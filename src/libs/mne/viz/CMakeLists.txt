@@ -90,6 +90,7 @@ set(SOURCES
   panels/panel.cpp
   panels/projectors_panel.cpp
   panels/spectrum_panel.cpp
+  panels/bids_panel.cpp
   gpu/brain_frame.cpp
   gpu/detail/software_shaders.cpp
   gpu/gpu_frame.cpp
@@ -102,6 +103,7 @@ set(SOURCES
   models/channel_table.cpp
   models/evoked_conditions.cpp
   models/item_list.cpp
+  models/item_tree.cpp
   models/spectrum_table.cpp
   views/brain_view_interaction.cpp
   views/brain_view_overlay.cpp
@@ -206,6 +208,7 @@ set(HEADERS
   panels/panel.h
   panels/projectors_panel.h
   panels/spectrum_panel.h
+  panels/bids_panel.h
   gpu/brain_frame.h
   gpu/gpu_frame.h
   gpu/software_renderer.h
@@ -218,6 +221,7 @@ set(HEADERS
   models/channel_table.h
   models/evoked_conditions.h
   models/item_list.h
+  models/item_tree.h
   models/spectrum_table.h
   views/brain_view_interaction.h
   views/brain_view_overlay.h

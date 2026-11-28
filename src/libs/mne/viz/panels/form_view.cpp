@@ -17,6 +17,7 @@
 #include "form_view.h"
 #include "panel.h"
 #include "../models/item_list.h"
+#include "../models/item_tree.h"
 #include "../figures/canvas.h"
 
 //=============================================================================================================
@@ -95,6 +96,7 @@ void pop_code_point(std::string& text)
 constexpr double kCheckBoxSize = 18.0;
 constexpr double kControlRadius = 4.0;
 constexpr double kRowInset = 16.0;
+constexpr double kTreeIndent = 16.0;
 
 std::string upper(std::string text)
 {
@@ -179,6 +181,16 @@ FormView::FormView(Panel& panel, Theme theme)
         });
         m_listListeners.emplace_back(list.get(), id);
     }
+    for (const auto& [key, tree] : panel.trees()) {
+        const int id = tree->add_listener([this, name = key](ItemTree::Change change) {
+            // Fewer visible nodes scroll less; the box keeps its size
+            if (change != ItemTree::Change::Selection && m_listScroll.contains(name)) {
+                scroll_list(name, m_listScroll[name]);
+            }
+            update();
+        });
+        m_treeListeners.emplace_back(tree.get(), id);
+    }
 }
 
 //=============================================================================================================
@@ -187,6 +199,9 @@ FormView::~FormView()
 {
     for (const auto& [list, id] : m_listListeners) {
         list->remove_listener(id);
+    }
+    for (const auto& [tree, id] : m_treeListeners) {
+        tree->remove_listener(id);
     }
     m_form.remove_listener(m_listener);
     m_form.remove_listener(m_structureListener);
@@ -326,10 +341,12 @@ void FormView::layout() const
             Row r;
             r.key = f->key;
             r.rect = Rect{t.padding, y, width, t.row_height};
-            // An item list: its label above a box of its visible rows
-            if (const ItemList* items = f->kind == SettingField::Kind::Custom ? list_of(f->key) : nullptr) {
+            // An item list or tree: its label above a box of its visible rows
+            if (f->kind == SettingField::Kind::Custom && is_list(f->key)) {
+                const ItemList* items = list_of(f->key);
+                const int visibleRows = items ? items->visible_rows() : tree_of(f->key)->visible_rows();
                 const double labelHeight = f->label.empty() ? inset : std::round(t.row_height * 0.75);
-                const double box = items->visible_rows() * list_row_height() + 2.0;
+                const double box = visibleRows * list_row_height() + 2.0;
                 r.rect.height = labelHeight + box + inset;
                 r.editor = Rect{r.rect.x + inset, y + labelHeight, width - 2.0 * inset, box};
                 m_rows.push_back(r);
@@ -469,6 +486,13 @@ bool FormView::handle_pointer(const PointerEvent& event)
             }
             return true;
         }
+        if (ItemTree* tree = f->kind == SettingField::Kind::Custom ? tree_of(f->key) : nullptr) {
+            commit();
+            m_pressedKey.clear();
+            m_listFocus = f->key;
+            click_tree(f->key, *tree, event);
+            return true;
+        }
         m_listFocus.clear();
         if (is_text_kind(f->kind)) {
             focus(f->key);
@@ -564,7 +588,7 @@ bool FormView::handle_wheel(const WheelEvent& event)
     Part part = Part::Editor;
     const Row* r = hit(event.x, event.y, &part);
     const SettingField* f = r ? m_form.field(r->key) : nullptr;
-    if (f && f->kind == SettingField::Kind::Custom && list_of(f->key)) {
+    if (f && f->kind == SettingField::Kind::Custom && is_list(f->key)) {
         const double before = m_listScroll[f->key];
         scroll_list(f->key, before - event.angle_delta_y / kWheelNotch * 3.0 * list_row_height());
         if (m_listScroll[f->key] != before) {
@@ -588,6 +612,35 @@ bool FormView::handle_wheel(const WheelEvent& event)
 
 bool FormView::handle_key(const KeyEvent& event)
 {
+    if (ItemTree* tree = m_focus.empty() ? tree_of(m_listFocus) : nullptr) {
+        bool handled = true;
+        switch (event.key) {
+            case Key::Delete:
+            case Key::Backspace:
+                return tree->request_remove();
+            case Key::Up:
+            case Key::Down:
+                tree->move_current(event.key == Key::Up ? -1 : 1);
+                break;
+            case Key::Left:
+                tree->collapse_or_ascend();
+                break;
+            case Key::Right:
+                tree->expand_or_descend();
+                break;
+            default:
+                handled = false;
+                break;
+        }
+        if (handled) {
+            const std::vector<int> visible = tree->visible_nodes();
+            if (const auto it = std::ranges::find(visible, tree->current()); it != visible.end()) {
+                reveal_list_row(m_listFocus, static_cast<int>(it - visible.begin()));
+            }
+            update();
+            return true;
+        }
+    }
     if (ItemList* items = m_focus.empty() ? list_of(m_listFocus) : nullptr) {
         switch (event.key) {
             case Key::Delete:
@@ -598,16 +651,7 @@ bool FormView::handle_key(const KeyEvent& event)
                 const int step = event.key == Key::Up ? -1 : 1;
                 const int next = std::clamp(items->current() < 0 ? 0 : items->current() + step, 0, items->count() - 1);
                 items->click(next);
-                // Keep the current item in the box
-                if (const Row* r = row_of_list(m_listFocus)) {
-                    const double top = next * list_row_height();
-                    const double scroll = m_listScroll[m_listFocus];
-                    if (top < scroll) {
-                        scroll_list(m_listFocus, top);
-                    } else if (top + list_row_height() > scroll + r->editor.height - 2.0) {
-                        scroll_list(m_listFocus, top + list_row_height() - (r->editor.height - 2.0));
-                    }
-                }
+                reveal_list_row(m_listFocus, next);
                 update();
                 return true;
             }
@@ -812,13 +856,17 @@ void FormView::draw_row(Canvas& canvas, const Row& r) const
     if (!m_form.is_enabled(f->key)) {
         canvas.set_opacity(kDisabledOpacity);
     }
-    if (const ItemList* items = f->kind == SettingField::Kind::Custom ? list_of(f->key) : nullptr) {
+    if (f->kind == SettingField::Kind::Custom && is_list(f->key)) {
         canvas.set_font(t.font(t.font_size));
         canvas.set_pen(t.text);
         const double left = r.rect.x + inset;
         canvas.draw_text(Rect{left, r.rect.y, r.rect.width - 2.0 * inset, r.editor.y - r.rect.y}, Align::Left | Align::VCenter,
                          elided(f->label, canvas.font(), r.rect.width - 2.0 * inset));
-        draw_list(canvas, r, *items);
+        if (const ItemList* items = list_of(f->key)) {
+            draw_list(canvas, r, *items);
+        } else {
+            draw_tree(canvas, r, *tree_of(f->key));
+        }
         canvas.restore();
         return;
     }
@@ -1035,9 +1083,73 @@ ItemList* FormView::list_of(const std::string& key) const
 
 //=============================================================================================================
 
+ItemTree* FormView::tree_of(const std::string& key) const
+{
+    return m_panel && !key.empty() ? m_panel->tree(key) : nullptr;
+}
+
+//=============================================================================================================
+
+bool FormView::is_list(const std::string& key) const
+{
+    return list_of(key) || tree_of(key);
+}
+
+//=============================================================================================================
+
+int FormView::list_count(const std::string& key) const
+{
+    if (const ItemList* items = list_of(key)) {
+        return items->count();
+    }
+    const ItemTree* tree = tree_of(key);
+    return tree ? static_cast<int>(tree->visible_nodes().size()) : 0;
+}
+
+//=============================================================================================================
+
 const FormView::Row* FormView::row_of_list(const std::string& key) const
 {
-    return list_of(key) ? row(key) : nullptr;
+    return is_list(key) ? row(key) : nullptr;
+}
+
+//=============================================================================================================
+
+void FormView::reveal_list_row(const std::string& key, int index)
+{
+    // Keep the current item in the box
+    if (const Row* r = row_of_list(key)) {
+        const double top = index * list_row_height();
+        const double scroll = m_listScroll[key];
+        if (top < scroll) {
+            scroll_list(key, top);
+        } else if (top + list_row_height() > scroll + r->editor.height - 2.0) {
+            scroll_list(key, top + list_row_height() - (r->editor.height - 2.0));
+        }
+    }
+}
+
+//=============================================================================================================
+
+bool FormView::click_tree(const std::string& key, ItemTree& tree, const PointerEvent& event)
+{
+    const std::vector<int> visible = tree.visible_nodes();
+    for (int index = 0; index < static_cast<int>(visible.size()); ++index) {
+        const std::optional<Rect> item = item_rect(key, index);
+        if (!item || !item->contains({event.x, event.y})) {
+            continue;
+        }
+        const int node = visible[static_cast<std::size_t>(index)];
+        if (const std::optional<Rect> marker = expander_rect(key, node); marker && marker->contains({event.x, event.y})) {
+            return tree.toggle(node);
+        }
+        tree.select(node);
+        if (event.type == PointerEvent::Type::DoubleClick) {
+            tree.toggle(node);
+        }
+        return true;
+    }
+    return false;
 }
 
 //=============================================================================================================
@@ -1051,12 +1163,11 @@ double FormView::list_row_height() const
 
 void FormView::scroll_list(const std::string& key, double offset) const
 {
-    const ItemList* items = list_of(key);
-    const Row* r = items ? row(key) : nullptr;
+    const Row* r = row_of_list(key);
     if (!r) {
         return;
     }
-    const double overflow = std::max(0.0, items->count() * list_row_height() - (r->editor.height - 2.0));
+    const double overflow = std::max(0.0, list_count(key) * list_row_height() - (r->editor.height - 2.0));
     m_listScroll[key] = std::clamp(offset, 0.0, overflow);
 }
 
@@ -1064,9 +1175,8 @@ void FormView::scroll_list(const std::string& key, double offset) const
 
 std::optional<Rect> FormView::item_rect(const std::string& key, int index) const
 {
-    const ItemList* items = list_of(key);
-    const Row* r = items ? row(key) : nullptr;
-    if (!r || index < 0 || index >= items->count()) {
+    const Row* r = row_of_list(key);
+    if (!r || index < 0 || index >= list_count(key)) {
         return std::nullopt;
     }
     const Rect box = r->editor.adjusted(1.0, 1.0, -1.0, -1.0);
@@ -1076,6 +1186,23 @@ std::optional<Rect> FormView::item_rect(const std::string& key, int index) const
         return std::nullopt;
     }
     return Rect{item.x, item.y - m_scroll, item.width, item.height};
+}
+
+//=============================================================================================================
+
+std::optional<Rect> FormView::expander_rect(const std::string& key, int node) const
+{
+    const ItemTree* tree = tree_of(key);
+    if (!tree || !tree->contains(node) || tree->node(node).children.empty()) {
+        return std::nullopt;
+    }
+    const std::vector<int> visible = tree->visible_nodes();
+    const auto it = std::ranges::find(visible, node);
+    const std::optional<Rect> item = it == visible.end() ? std::nullopt : item_rect(key, static_cast<int>(it - visible.begin()));
+    if (!item) {
+        return std::nullopt;
+    }
+    return Rect{item->x + m_theme.spacing + tree->depth(node) * kTreeIndent, item->y, kTreeIndent, item->height};
 }
 
 //=============================================================================================================
@@ -1110,6 +1237,59 @@ void FormView::draw_list(Canvas& canvas, const Row& r, const ItemList& list) con
         canvas.set_pen(selected ? t.accent_text : t.text);
         const Rect text = item.adjusted(t.spacing, 0.0, -t.spacing, 0.0);
         canvas.draw_text(text, Align::Left | Align::VCenter, elided(list.items()[static_cast<std::size_t>(index)], font, text.width));
+    }
+    canvas.restore();
+}
+
+//=============================================================================================================
+
+void FormView::draw_tree(Canvas& canvas, const Row& r, const ItemTree& tree) const
+{
+    const Theme& t = m_theme;
+    const Rect& e = r.editor;
+    canvas.set_pen(Pen{r.key == m_listFocus ? t.accent : t.field_border, 1.0});
+    canvas.set_brush(Brush::solid(t.field));
+    canvas.draw_rounded_rect(e.adjusted(0.5, 0.5, -0.5, -0.5), kControlRadius, kControlRadius);
+
+    const Rect box = e.adjusted(1.0, 1.0, -1.0, -1.0);
+    const double rowHeight = list_row_height();
+    const double scroll = m_listScroll.contains(r.key) ? m_listScroll.at(r.key) : 0.0;
+    const Font font = t.font(t.font_size);
+    const std::vector<int> visible = tree.visible_nodes();
+    canvas.save();
+    canvas.clip_rect(box);
+    canvas.set_font(font);
+    const int first = std::max(0, static_cast<int>(scroll / rowHeight));
+    for (int index = first; index < static_cast<int>(visible.size()); ++index) {
+        const Rect item{box.x, box.y + index * rowHeight - scroll, box.width, rowHeight};
+        if (item.y >= box.bottom()) {
+            break;
+        }
+        const int node = visible[static_cast<std::size_t>(index)];
+        const ItemTree::Node& current = tree.node(node);
+        const bool selected = tree.is_selected(node);
+        if (selected) {
+            canvas.set_pen(Pen::none());
+            canvas.set_brush(Brush::solid(t.accent));
+            canvas.draw_rect(item);
+        }
+        const double marker = item.x + t.spacing + tree.depth(node) * kTreeIndent;
+        if (!current.children.empty()) {
+            // A chevron: right when collapsed, down when expanded
+            const Point c{marker + kTreeIndent / 2.0, item.center().y};
+            const double arm = 3.5;
+            canvas.set_pen(line_pen(selected ? t.accent_text : t.muted_text, 1.5));
+            if (current.expanded) {
+                const std::array<Point, 3> down = {Point{c.x - arm, c.y - arm / 2.0}, Point{c.x, c.y + arm / 2.0}, Point{c.x + arm, c.y - arm / 2.0}};
+                canvas.draw_polyline(down);
+            } else {
+                const std::array<Point, 3> right = {Point{c.x - arm / 2.0, c.y - arm}, Point{c.x + arm / 2.0, c.y}, Point{c.x - arm / 2.0, c.y + arm}};
+                canvas.draw_polyline(right);
+            }
+        }
+        canvas.set_pen(selected ? t.accent_text : t.text);
+        const Rect text{marker + kTreeIndent, item.y, std::max(0.0, item.right() - t.spacing - marker - kTreeIndent), item.height};
+        canvas.draw_text(text, Align::Left | Align::VCenter, elided(current.text, font, text.width));
     }
     canvas.restore();
 }

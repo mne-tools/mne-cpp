@@ -34,12 +34,28 @@
 #include <QPointer>
 
 //=============================================================================================================
+// STL INCLUDES
+//=============================================================================================================
+
+#include <memory>
+
+//=============================================================================================================
 // FORWARD DECLARATIONS
 //=============================================================================================================
 
 namespace mne::analyze
 {
 class Communicator;
+}
+
+namespace mne::viz
+{
+class BidsPanel;
+}
+
+namespace mne::viz::qt
+{
+class BidsViewModel;
 }
 
 //=============================================================================================================
@@ -90,29 +106,23 @@ public:
 private:
     //=========================================================================================================
     /**
-     * Handles the event when the currently selected model was changed.
+     * @param[in] node   A node of the data model's BidsTree.
      *
-     * @param[in] data  The data from the currently selected QStandardItem.
+     * @return Its index in the data model; invalid for unknown nodes.
      */
-    void onCurrentlySelectedModelChanged(const QVariant& data);
+    QModelIndex indexOf(int node) const;
 
     //=========================================================================================================
     /**
-     * Triggers update to saved items in AnalyzeData
+     * Stores the selected item in AnalyzeData and publishes the model it carries.
      *
-     * @param[in] pIndex   index of newly selected item to be stored in AnalyzeData.
+     * @param[in] node   The selected node of the data model's BidsTree.
      */
-    void onCurrentItemChanged(const QModelIndex& pIndex);
-
-    //=========================================================================================================
-    /**
-     * Triggers removeal of item at index
-     *
-     * @param[in] index    model index of item to be removed.
-     */
-    void onRemoveItem(const QModelIndex& index);
+    void onNodeSelected(int node);
 
     QPointer<mne::analyze::Communicator> m_pCommu;
+    QPointer<mne::viz::qt::BidsViewModel> m_pModel; /**< The data model of AnalyzeData. */
+    std::shared_ptr<mne::viz::BidsPanel> m_pPanel;  /**< The panel browsing the data model. */
 };
 
 //=============================================================================================================

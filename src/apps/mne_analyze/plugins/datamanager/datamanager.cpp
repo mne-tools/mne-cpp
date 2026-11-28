@@ -21,7 +21,9 @@
 #include "datamanager.h"
 
 #include <mne/base/log.h>
-#include <mne/viz/backends/qt/viewers/bidsview.h>
+#include <mne/viz/backends/qt/kit/panelwidget.h>
+#include <mne/viz/backends/qt/viewers/helpers/bidsviewmodel.h>
+#include <mne/viz/panels/bids_panel.h>
 #include <anShared/Management/analyzedata.h>
 #include <anShared/Management/communicator.h>
 
@@ -43,6 +45,9 @@
 
 using namespace DATAMANAGERPLUGIN;
 using namespace mne::analyze;
+using mne::viz::BidsPanel;
+using mne::viz::qt::BidsViewModel;
+using mne::viz::qt::PanelWidget;
 
 //=============================================================================================================
 // DEFINE MEMBER METHODS
@@ -99,21 +104,70 @@ QMenu* DataManager::getMenu()
 QDockWidget* DataManager::getControl()
 {
     auto pControlDock = std::make_unique<QDockWidget>(getName());
-    mne::viz::qt::BidsView* pDataManagerBidsView = new mne::viz::qt::BidsView(pControlDock.get());
+    m_pModel = qobject_cast<BidsViewModel*>(m_pAnalyzeData->getDataModel());
+    m_pPanel = std::make_shared<BidsPanel>();
 
-    pDataManagerBidsView->setModel(m_pAnalyzeData->getDataModel());
+    // The panel reports node ids of the model's BidsTree; the model applies the edits
+    BidsPanel::Callbacks callbacks;
+    callbacks.selection_changed = [this](int node) {
+        onNodeSelected(node);
+    };
+    callbacks.add_subject = [this](const std::string& name) {
+        if (m_pModel) {
+            m_pModel->addSubject(QString::fromStdString(name));
+        }
+    };
+    callbacks.add_session = [this](int subject, const std::string& name) {
+        if (m_pModel) {
+            m_pModel->addSessionToSubject(indexOf(subject), QString::fromStdString(name));
+        }
+    };
+    callbacks.rename = [this](int node, const std::string& name) {
+        if (m_pModel) {
+            m_pModel->setData(indexOf(node), QString::fromStdString(name), Qt::DisplayRole);
+        }
+    };
+    callbacks.move_session = [this](int session, int subject) {
+        if (m_pModel) {
+            m_pModel->moveSessionToSubject(indexOf(subject), indexOf(session));
+        }
+    };
+    callbacks.move_data = [this](int item, int session) {
+        if (m_pModel) {
+            m_pModel->moveDataToSession(indexOf(session), indexOf(item));
+        }
+    };
+    callbacks.remove = [this](int node) {
+        m_pAnalyzeData->removeModel(indexOf(node));
+    };
+    m_pPanel->set_callbacks(std::move(callbacks));
 
-    connect(pDataManagerBidsView, &mne::viz::qt::BidsView::selectedModelChanged,
-            this, &DataManager::onCurrentlySelectedModelChanged, Qt::UniqueConnection);
-
-    connect(pDataManagerBidsView, &mne::viz::qt::BidsView::selectedItemChanged,
-            this, &DataManager::onCurrentItemChanged, Qt::UniqueConnection);
-
-    connect(pDataManagerBidsView, &mne::viz::qt::BidsView::removeItem,
-            this, &DataManager::onRemoveItem, Qt::UniqueConnection);
+    auto* pDataManagerView = new PanelWidget(m_pPanel, QString(), pControlDock.get());
+    if (m_pModel) {
+        m_pPanel->set_bids_tree(m_pModel->tree());
+        const auto refresh = [this]() {
+            if (m_pModel) {
+                m_pPanel->set_bids_tree(m_pModel->tree());
+            }
+        };
+        connect(m_pModel, &QAbstractItemModel::modelReset, pDataManagerView, refresh);
+        connect(m_pModel, &QAbstractItemModel::rowsInserted, pDataManagerView, refresh);
+        connect(m_pModel, &QAbstractItemModel::rowsRemoved, pDataManagerView, refresh);
+        // After the model renamed its tree node
+        connect(m_pModel, &QAbstractItemModel::dataChanged, pDataManagerView, refresh);
+        // New items are selected, as if the user picked them
+        connect(m_pModel, &BidsViewModel::newItemIndex, pDataManagerView, [this](const QModelIndex& index) {
+            const QVariant node = index.data(BIDS_ITEM_NODE);
+            if (m_pModel && node.isValid()) {
+                m_pPanel->set_bids_tree(m_pModel->tree());
+                m_pPanel->select(node.toInt());
+                onNodeSelected(node.toInt());
+            }
+        });
+    }
 
     pControlDock->setAllowedAreas(Qt::LeftDockWidgetArea | Qt::RightDockWidgetArea);
-    pControlDock->setWidget(pDataManagerBidsView);
+    pControlDock->setWidget(pDataManagerView);
     pControlDock->setObjectName(getName());
 
     return pControlDock.release();
@@ -147,23 +201,31 @@ QVector<EVENT_TYPE> DataManager::getEventSubscriptions(void) const
 
 //=============================================================================================================
 
-void DataManager::onCurrentlySelectedModelChanged(const QVariant& data)
+QModelIndex DataManager::indexOf(int node) const
 {
-    m_pCommu->publishEvent(EVENT_TYPE::SELECTED_MODEL_CHANGED, data);
+    if (!m_pModel || !m_pModel->tree().contains(node)) {
+        return QModelIndex();
+    }
+    QModelIndex index;
+    for (const int row : m_pModel->tree().path(node)) {
+        index = m_pModel->index(row, 0, index);
+    }
+    return index;
 }
 
 //=============================================================================================================
 
-void DataManager::onRemoveItem(const QModelIndex& index)
+void DataManager::onNodeSelected(int node)
 {
-    m_pAnalyzeData->removeModel(index);
-}
-
-//=============================================================================================================
-
-void DataManager::onCurrentItemChanged(const QModelIndex& pIndex)
-{
-    m_pAnalyzeData->newSelection(pIndex);
+    const QModelIndex index = indexOf(node);
+    if (!index.isValid()) {
+        return;
+    }
+    m_pAnalyzeData->newSelection(index);
+    // The item's model sits in its default user role
+    if (const QVariant model = index.data(Qt::UserRole + 1); !model.isNull()) {
+        m_pCommu->publishEvent(EVENT_TYPE::SELECTED_MODEL_CHANGED, model);
+    }
 }
 
 //=============================================================================================================

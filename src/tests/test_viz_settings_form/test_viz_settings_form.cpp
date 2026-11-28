@@ -17,6 +17,8 @@
 #include <mne/viz/forms/settings_form.h>
 #include <mne/viz/host/settings_store.h>
 #include <mne/viz/models/item_list.h>
+#include <mne/viz/models/item_tree.h>
+#include <mne/viz/panels/bids_panel.h>
 #include <mne/viz/panels/coregistration_panel.h>
 #include <mne/viz/panels/dipole_fit_panel.h>
 #include <mne/viz/panels/hpi_panel.h>
@@ -1083,6 +1085,105 @@ void test_control_3d_panel()
 // MAIN
 //=============================================================================================================
 
+void test_bids_panel()
+{
+    BidsPanel panel;
+    CHECK(panel.id() == "BidsView" && panel.tree(BidsPanel::tree_key) == &panel.items());
+    SettingsForm& f = panel.form();
+    CHECK(f.field("name") && !f.field("name")->persistent && !f.is_enabled("addSession") && !f.is_visible("move"));
+
+    // Without callbacks the panel edits its own tree and selects what it added
+    std::vector<int> picked;
+    BidsPanel::Callbacks callbacks;
+    callbacks.selection_changed = [&picked](int node) {
+        picked.push_back(node);
+    };
+    panel.set_callbacks(callbacks);
+    f.trigger("addSubject");
+    CHECK(panel.bids_tree().subjects().empty());
+    f.set_value("name", std::string("Alice B"));
+    f.trigger("addSubject");
+    CHECK(panel.bids_tree().subjects().size() == 1);
+    const int alice = panel.bids_tree().subjects().front();
+    CHECK(panel.bids_tree().node(alice).name == "sub-AliceB" && panel.selected() == alice && picked == std::vector<int>({alice}));
+    CHECK(panel.items().node(alice).text == "sub-AliceB" && f.is_enabled("addSession"));
+    f.set_value("name", std::string("pre"));
+    f.trigger("addSession");
+    const int pre = panel.bids_tree().node(alice).children.front();
+    CHECK(panel.bids_tree().node(pre).name == "ses-pre" && panel.selected() == pre && panel.items().node(pre).parent == alice);
+    f.set_value("name", std::string("ses-post"));
+    f.trigger("rename");
+    CHECK(panel.bids_tree().node(pre).name == "ses-post" && panel.items().node(pre).text == "ses-post");
+
+    // A tree of the owner: data move to other sessions, sessions to other subjects
+    BidsTree bids;
+    const int s1 = bids.add_subject("01");
+    const int ses1 = bids.add_session(s1, "01");
+    const BidsTree::Placement raw = bids.add_data_to_session(ses1, "raw.fif", BidsTree::Functional);
+    bids.add_to_data(raw.item, "average", 20);
+    const BidsTree::Placement t1 = bids.add_data_to_session(ses1, "T1.mgz", BidsTree::Anatomical);
+    const int s2 = bids.add_subject("02");
+    const int ses2 = bids.add_session(s2, "02");
+    panel.select(-1);
+    picked.clear();
+    panel.set_bids_tree(bids);
+    CHECK(panel.items().count() == 9 && panel.selected() == -1 && !f.is_enabled("remove"));
+    panel.select(raw.item);
+    CHECK(picked.empty() && f.get<bool>("canMove") && f.is_visible("move") && f.field("target")->label == "Move data to");
+    CHECK(f.field("target")->choices == std::vector<SettingChoice>({{std::to_string(ses2), "sub-02/ses-02"}}));
+    f.trigger("move");
+    const int func2 = panel.bids_tree().node(ses2).children.front();
+    CHECK(panel.bids_tree().node(raw.item).parent == func2 && !panel.bids_tree().contains(raw.folder) && panel.selected() == raw.item);
+    CHECK(panel.items().node(raw.item).parent == func2 && panel.items().children(raw.item).size() == 1);
+
+    // Folders and sub-items do not move
+    panel.select(func2);
+    CHECK(!f.get<bool>("canMove") && f.is_enabled("remove"));
+
+    // With callbacks the owner edits; the panel keeps its tree until handed a new one
+    std::vector<std::pair<int, int>> sessionMoves;
+    std::vector<int> removed;
+    std::vector<std::string> subjects;
+    callbacks.move_session = [&sessionMoves](int session, int subject) {
+        sessionMoves.emplace_back(session, subject);
+    };
+    callbacks.remove = [&removed](int node) {
+        removed.push_back(node);
+    };
+    callbacks.add_subject = [&subjects](const std::string& name) {
+        subjects.push_back(name);
+    };
+    panel.set_callbacks(callbacks);
+    panel.select(ses1);
+    CHECK(f.field("target")->choices == std::vector<SettingChoice>({{std::to_string(s2), "sub-02"}}));
+    f.trigger("move");
+    CHECK((sessionMoves == std::vector<std::pair<int, int>>({{ses1, s2}})) && panel.bids_tree().node(ses1).parent == s1);
+    f.trigger("addSubject");
+    CHECK(subjects == std::vector<std::string>({"ses-post"}) && panel.bids_tree().subjects().size() == 2);
+    f.trigger("remove");
+    CHECK(removed == std::vector<int>({ses1}));
+    // Delete in the tree removes all but subjects
+    CHECK(panel.items().request_remove() && removed.size() == 2);
+    panel.select(s1);
+    CHECK(!panel.items().request_remove() && removed.size() == 2);
+
+    // A new tree keeps collapsed nodes collapsed and expands new ones; a vanished selection is cleared silently
+    panel.items().set_expanded(ses1, false);
+    const int t1Item = t1.item;
+    bids.move_data(t1Item, ses2);
+    bids.remove(s1);
+    const int s3 = bids.add_subject("03");
+    const int ses3 = bids.add_session(s3, "03");
+    picked.clear();
+    panel.set_bids_tree(bids);
+    CHECK(panel.selected() == -1 && picked.empty() && !panel.items().contains(ses1));
+    CHECK(panel.items().is_expanded(s3) && panel.items().is_expanded(ses2) && panel.items().contains(ses3));
+    bids.rename(s3, "sub-03b");
+    panel.items().set_expanded(s3, false);
+    panel.set_bids_tree(bids);
+    CHECK(!panel.items().is_expanded(s3) && panel.items().node(s3).text == "sub-03b");
+}
+
 int main()
 {
     const std::vector<std::pair<const char*, std::function<void()>>> tests = {
@@ -1111,6 +1212,7 @@ int main()
         {"apply_to_panel", test_apply_to_panel},
         {"raw_view_panel", test_raw_view_panel},
         {"control_3d_panel", test_control_3d_panel},
+        {"bids_panel", test_bids_panel},
     };
     for (const auto& [name, test] : tests) {
         const int before = g_failures;

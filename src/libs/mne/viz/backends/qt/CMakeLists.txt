@@ -58,11 +58,11 @@ set(SOURCES
     viewers/multiviewwindow.cpp
     viewers/multiview.cpp
     kit/itemlistview.cpp
+    kit/itemtreeview.cpp
     kit/panelwidget.cpp
     kit/qttheme.cpp
     kit/sceneviewport.cpp
     kit/settingspanel.cpp
-    viewers/bidsview.cpp
     viewers/helpers/channeldatamodel.cpp
     viewers/helpers/channelrhiview.cpp
     viewers/helpers/channelrhirenderer.cpp
@@ -128,11 +128,11 @@ set(HEADERS
     viewers/multiviewwindow.h
     viewers/multiview.h
     kit/itemlistview.h
+    kit/itemtreeview.h
     kit/panelwidget.h
     kit/qttheme.h
     kit/sceneviewport.h
     kit/settingspanel.h
-    viewers/bidsview.h
     viewers/helpers/channeldatamodel.h
     viewers/helpers/channelrhiview.h
     viewers/helpers/channelrhirenderer.h
@@ -181,7 +181,6 @@ set(UI
     viewers/formfiles/scalecontrol.ui
     viewers/formfiles/progressview.ui
     viewers/formfiles/quickcontrolview.ui
-    viewers/formfiles/bidsview.ui
 )
 
 set(CMAKE_AUTOUIC_SEARCH_PATHS "${CMAKE_CURRENT_SOURCE_DIR}/viewers/formfiles")

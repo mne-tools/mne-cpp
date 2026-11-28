@@ -47,6 +47,7 @@ namespace mne::viz
 
 class Canvas;
 class ItemList;
+class ItemTree;
 class Panel;
 
 //=============================================================================================================
@@ -58,8 +59,11 @@ class Panel;
  * too), choices cycle with < and > buttons, text, path and directory fields are line edits, actions buttons, colours
  * swatches and info fields toned text. The item lists of a panel fill their custom fields as list boxes: a click
  * selects, Ctrl or Cmd extends the selection of multi-selection lists, the wheel scrolls them, the arrow keys move
- * the selection and Delete removes the selected items of removable lists. Disabled fields are greyed and ignore
- * input. The view follows the form: it
+ * the selection and Delete removes the selected items of removable lists. The item trees of a panel are list boxes
+ * of their visible nodes, indented by depth, with a marker in front of nodes with children: a click on the marker or
+ * a double click expands or collapses the node, a click selects it, Up and Down move the selection, Right expands or
+ * goes to the first child, Left collapses or goes to the parent and Delete asks the tree to remove the node. Disabled
+ * fields are greyed and ignore input. The view follows the form: it
  * lays out again when fields are added, removed or relabelled and repaints when values change. Content taller than
  * the surface scrolls with the wheel.
  *
@@ -214,8 +218,8 @@ public:
 
     //=========================================================================================================
     /**
-     * @param[in] key     Key of an item list of the panel.
-     * @param[in] index   Row of an item.
+     * @param[in] key     Key of an item list or item tree of the panel.
+     * @param[in] index   Row of an item; for trees the row among the visible nodes.
      *
      * @return Where the item is shown in view coordinates (scrolling applied), or nothing if the list or the item
      *         is not shown.
@@ -223,6 +227,18 @@ public:
      * @since 3.0.0
      */
     std::optional<Rect> item_rect(const std::string& key, int index) const;
+
+    //=========================================================================================================
+    /**
+     * @param[in] key    Key of an item tree of the panel.
+     * @param[in] node   Id of a node.
+     *
+     * @return Where the expand/collapse marker of the node is shown in view coordinates (scrolling applied), or
+     *         nothing if the node is not shown or has no children.
+     *
+     * @since 3.0.0
+     */
+    std::optional<Rect> expander_rect(const std::string& key, int node) const;
 
     //=========================================================================================================
     /**
@@ -284,10 +300,16 @@ private:
 
     void layout() const;
     ItemList* list_of(const std::string& key) const;
+    ItemTree* tree_of(const std::string& key) const;
+    bool is_list(const std::string& key) const;
+    int list_count(const std::string& key) const;
     const Row* row_of_list(const std::string& key) const;
+    void reveal_list_row(const std::string& key, int index);
+    bool click_tree(const std::string& key, ItemTree& tree, const PointerEvent& event);
     double list_row_height() const;
     void scroll_list(const std::string& key, double offset) const;
     void draw_list(Canvas& canvas, const Row& row, const ItemList& list) const;
+    void draw_tree(Canvas& canvas, const Row& row, const ItemTree& tree) const;
     void invalidate();
     const Row* row(const std::string& key) const;
     const Row* hit(double x, double y, Part* part) const;
@@ -322,6 +344,7 @@ private:
     std::string m_focus;
     std::string m_listFocus;
     std::vector<std::pair<ItemList*, int>> m_listListeners;
+    std::vector<std::pair<ItemTree*, int>> m_treeListeners;
     mutable std::map<std::string, double> m_listScroll;
     std::string m_editText;
     std::string m_editOriginal;

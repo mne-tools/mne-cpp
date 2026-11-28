@@ -16,6 +16,7 @@
 
 #include "panelwidget.h"
 #include "itemlistview.h"
+#include "itemtreeview.h"
 #include "qttheme.h"
 #include "sceneviewport.h"
 #include "settingspanel.h"
@@ -62,7 +63,7 @@ PanelWidget::PanelWidget(std::shared_ptr<Panel> panel, const QString& settingsPa
     layout->setContentsMargins(0, 0, 0, 0);
     m_formPanel = new SettingsPanel(m_panel->shared_form(), this);
     layout->addWidget(m_formPanel);
-    // The item lists fill the custom fields of their keys, again whenever the form rebuilds its widgets
+    // The item lists and trees fill the custom fields of their keys, again whenever the form rebuilds its widgets
     fillLists();
     connect(m_formPanel, &SettingsPanel::rebuilt, this, &PanelWidget::fillLists);
     if (m_panel->figure()) {
@@ -153,5 +154,12 @@ void PanelWidget::fillLists()
             continue;
         }
         container->layout()->addWidget(new ItemListView(list, container));
+    }
+    for (const auto& [key, tree] : m_panel->trees()) {
+        QWidget* container = m_formPanel->customWidget(key);
+        if (!container || !container->layout() || container->findChild<ItemTreeView*>()) {
+            continue;
+        }
+        container->layout()->addWidget(new ItemTreeView(tree, container));
     }
 }

@@ -1161,10 +1161,6 @@
     "src/libs/mne/viz/backends/qt/viewers/abstractview.h": {
       "modernize-use-nullptr": 1
     },
-    "src/libs/mne/viz/backends/qt/viewers/bidsview.h": {
-      "modernize-use-nullptr": 1,
-      "modernize-use-override": 7
-    },
     "src/libs/mne/viz/backends/qt/viewers/butterflyview.cpp": {
       "bugprone-integer-division": 1,
       "performance-for-range-copy": 1,

@@ -22,7 +22,10 @@
 #include <mne/viz/host/surface.h>
 #include <mne/base/string_utils.h>
 #include <mne/fiff/fiff_constants.h>
+#include <mne/viz/models/bids_tree.h>
 #include <mne/viz/models/item_list.h>
+#include <mne/viz/models/item_tree.h>
+#include <mne/viz/panels/bids_panel.h>
 #include <mne/viz/panels/channel_selection_panel.h>
 #include <mne/viz/panels/form_view.h>
 #include <mne/viz/panels/projectors_panel.h>
@@ -458,6 +461,191 @@ void test_lists_in_form_view()
     CHECK(panel.load_layout("Vectorview-mag.lout") && !panel.layout_map().empty());
 }
 
+void test_item_tree()
+{
+    ItemTree tree;
+    int items = 0;
+    int selections = 0;
+    int expansions = 0;
+    tree.add_listener([&](ItemTree::Change change) {
+        (change == ItemTree::Change::Items ? items : change == ItemTree::Change::Selection ? selections
+                                                                                           : expansions) += 1;
+    });
+    const int a = tree.add("a");
+    const int a1 = tree.add("a1", a);
+    const int a2 = tree.add("a2", a);
+    const int a11 = tree.add("a11", a1);
+    const int b = tree.add("b");
+    CHECK(tree.count() == 5 && tree.roots() == std::vector<int>({a, b}) && tree.children(a) == std::vector<int>({a1, a2}));
+    CHECK(tree.depth(a11) == 2 && tree.node(a11).parent == a1 && items == 5);
+    CHECK(tree.visible_nodes() == std::vector<int>({a, a1, a11, a2, b}));
+    CHECK(tree.toggle(a1) && !tree.is_expanded(a1) && !tree.toggle(a11) && expansions == 1);
+    CHECK(tree.visible_nodes() == std::vector<int>({a, a1, a2, b}));
+
+    // Selecting a hidden node expands its ancestors
+    tree.select(a11);
+    CHECK(tree.current() == a11 && tree.is_expanded(a1) && selections == 1 && expansions == 2);
+    tree.select(42);
+    CHECK(tree.current() == -1 && selections == 2);
+
+    // The keys of a tree view: Up and Down between visible rows, Right and Left in and out
+    CHECK(tree.move_current(1) && tree.current() == a);
+    CHECK(tree.move_current(1) && tree.current() == a1);
+    CHECK(tree.expand_or_descend() && tree.current() == a11);
+    CHECK(!tree.expand_or_descend() && tree.current() == a11);
+    CHECK(tree.collapse_or_ascend() && tree.current() == a1);
+    CHECK(tree.collapse_or_ascend() && !tree.is_expanded(a1) && tree.current() == a1);
+    CHECK(tree.expand_or_descend() && tree.is_expanded(a1) && tree.current() == a1);
+    CHECK(tree.move_current(10) && tree.current() == b && !tree.move_current(1));
+    CHECK(!tree.collapse_or_ascend() && tree.current() == b);
+
+    // Delete only asks the remove handler
+    CHECK(!tree.request_remove());
+    std::vector<int> asked;
+    tree.set_remove_handler([&asked](int id) {
+        asked.push_back(id);
+        return true;
+    });
+    CHECK(tree.request_remove() && asked == std::vector<int>({b}) && tree.contains(b));
+
+    // Owner ids: the selection and expansion survive, unknown parents become roots
+    tree.set_expanded(a, false);
+    tree.set_items({{10, "x", -1, true}, {11, "y", 10, false}, {12, "z", 11, true}, {-3, "skipped"}, {11, "again"}, {13, "w", 99, true}});
+    CHECK(tree.count() == 4 && tree.roots() == std::vector<int>({10, 13}) && tree.current() == -1);
+    CHECK(tree.visible_nodes() == std::vector<int>({10, 11, 13}));
+    tree.select(12);
+    tree.set_text(12, "zz");
+    CHECK(tree.node(12).text == "zz" && tree.is_expanded(11));
+    tree.remove(11);
+    CHECK(tree.count() == 2 && tree.current() == -1 && tree.children(10).empty() && tree.add("v", 10) == 14);
+    tree.set_all_expanded(false);
+    CHECK(!tree.is_expanded(10) && tree.visible_nodes() == std::vector<int>({10, 13}));
+    tree.clear();
+    CHECK(tree.count() == 0 && tree.visible_nodes().empty() && !tree.move_current(1));
+
+    ItemTree none(ItemTree::SelectionMode::None);
+    none.add("n");
+    none.select(0);
+    CHECK(none.current() == -1);
+}
+
+void test_tree_in_form_view()
+{
+    // The BIDS panel: its tree in FormView, clicked, expanded and collapsed, and driven with the keyboard
+    BidsTree bids;
+    const int subject = bids.add_subject("01");
+    const int session = bids.add_session(subject, "01");
+    const BidsTree::Placement raw = bids.add_data_to_session(session, "raw.fif", BidsTree::Functional);
+    const int average = bids.add_to_data(raw.item, "average", 20);
+    const int second = bids.add_subject("02");
+    const int secondSession = bids.add_session(second, "02");
+    BidsPanel panel;
+    std::vector<int> picked;
+    std::vector<int> removed;
+    BidsPanel::Callbacks callbacks;
+    callbacks.selection_changed = [&picked](int node) {
+        picked.push_back(node);
+    };
+    callbacks.remove = [&removed](int node) {
+        removed.push_back(node);
+    };
+    panel.set_callbacks(std::move(callbacks));
+    panel.set_bids_tree(bids);
+    panel.select(raw.item);
+
+    // As drawn with the bundled fonts, the raw file selected
+    {
+        const auto fonts = std::make_shared<FontLibrary>();
+        const FontTextMetrics metrics(fonts);
+        FormView golden(panel);
+        golden.set_text_metrics(&metrics);
+        GpuFrameTarget target;
+        target.pixel_width = 360;
+        target.pixel_height = 860;
+        SoftwareRenderer renderer;
+        renderer.set_fonts(fonts);
+        CHECK(scene_golden::matches_png(renderer.render(golden.frame(target), golden.resources()), GOLDEN_DIR "/bids_panel.png"));
+    }
+    panel.select(-1);
+    CHECK(picked.empty());
+
+    FormView view(panel);
+    CountingSurface surface;
+    view.attach(&surface);
+    view.set_view_size(360, 1200);
+    const std::string key = BidsPanel::tree_key;
+    const auto pointer = [&view](const Rect& rect, PointerEvent::Type type = PointerEvent::Type::Press) {
+        PointerEvent press;
+        press.type = type;
+        press.x = rect.x + rect.width - 4.0;
+        press.y = rect.center().y;
+        press.button = MouseButton::Left;
+        return view.handle_pointer(press);
+    };
+    // Rows: sub-01, ses-01, func, raw.fif, average, sub-02, ses-02
+    CHECK(view.item_rect(key, 6).has_value() && !view.item_rect(key, 7));
+    CHECK(view.expander_rect(key, second).has_value() && !view.expander_rect(key, average) && !view.expander_rect(key, secondSession));
+    CHECK(pointer(*view.item_rect(key, 3)) && panel.selected() == raw.item && picked == std::vector<int>({raw.item}));
+
+    // A click on a marker collapses the node; the rows below move up
+    const Rect marker = *view.expander_rect(key, session);
+    PointerEvent press;
+    press.type = PointerEvent::Type::Press;
+    press.x = marker.center().x;
+    press.y = marker.center().y;
+    press.button = MouseButton::Left;
+    const int updates = surface.updates;
+    CHECK(view.handle_pointer(press) && !panel.items().is_expanded(session) && surface.updates > updates);
+    CHECK(panel.selected() == raw.item && view.item_rect(key, 3).has_value() && !view.item_rect(key, 4));
+    CHECK(view.handle_pointer(press) && panel.items().is_expanded(session));
+
+    // A double click on a row selects and toggles it
+    CHECK(pointer(*view.item_rect(key, 0), PointerEvent::Type::DoubleClick) && panel.selected() == subject);
+    CHECK(!panel.items().is_expanded(subject) && !view.item_rect(key, 3));
+    CHECK(pointer(*view.item_rect(key, 0), PointerEvent::Type::DoubleClick) && panel.items().is_expanded(subject));
+
+    // The keys: Down and Up between rows, Left collapses or goes up, Right expands or goes down
+    press_key(view, Key::Down);
+    CHECK(panel.selected() == session);
+    press_key(view, Key::Left);
+    CHECK(!panel.items().is_expanded(session) && panel.selected() == session);
+    press_key(view, Key::Right);
+    CHECK(panel.items().is_expanded(session) && panel.selected() == session);
+    press_key(view, Key::Right);
+    CHECK(panel.selected() == raw.folder);
+    press_key(view, Key::Down);
+    press_key(view, Key::Down);
+    CHECK(panel.selected() == average);
+    press_key(view, Key::Left);
+    CHECK(panel.selected() == raw.item);
+    press_key(view, Key::Up);
+    CHECK(panel.selected() == raw.folder);
+
+    // Delete asks the owner to remove the node, but not a subject
+    press_key(view, Key::Delete);
+    CHECK(removed == std::vector<int>({raw.folder}));
+    panel.select(subject);
+    KeyEvent del;
+    del.key = Key::Delete;
+    CHECK(!view.handle_key(del) && removed.size() == 1);
+
+    // A box of fewer rows scrolls with the wheel and keeps the selection in view
+    panel.items().set_visible_rows(3);
+    view.set_view_size(360, 1200);
+    CHECK(!view.item_rect(key, 3));
+    press_key(view, Key::Down);
+    press_key(view, Key::Down);
+    press_key(view, Key::Down);
+    CHECK(panel.selected() == raw.item && view.item_rect(key, 3).has_value() && !view.item_rect(key, 0));
+    WheelEvent wheel;
+    const Rect box = *view.editor_rect(key);
+    wheel.x = box.center().x;
+    wheel.y = box.center().y;
+    wheel.angle_delta_y = 120.0;
+    CHECK(view.handle_wheel(wheel) && view.item_rect(key, 0).has_value());
+    view.attach(nullptr);
+}
+
 void test_panel_and_golden()
 {
     ProjectorsPanel panel;
@@ -511,6 +699,8 @@ int main()
     test_structure_and_visibility();
     test_item_list();
     test_lists_in_form_view();
+    test_item_tree();
+    test_tree_in_form_view();
     test_panel_and_golden();
     if (g_failures != 0) {
         std::fprintf(stderr, "%d check(s) failed\n", g_failures);

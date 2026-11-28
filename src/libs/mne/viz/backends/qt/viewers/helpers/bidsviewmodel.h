@@ -13,7 +13,7 @@
  * @brief    QStandardItemModel mirroring the BIDS dataset hierarchy (subjects / sessions / runs / derivatives).
  *
  * BidsViewModel rebuilds itself from a top-level dataset path and
- * exposes the BIDS tree to @ref mne::viz::qt::BidsView. Item roles carry the
+ * exposes the BIDS tree, e.g. to @ref mne::viz::BidsPanel. Item roles carry the
  * absolute path, the BIDS entity type and the loadable-by-this-app
  * flag so the surrounding plugin can react to double-clicks (load
  * raw, attach derivative, …) without re-walking the file system.
@@ -92,7 +92,7 @@ namespace mne::viz::qt
  *
  * Rebuilds itself from a top-level dataset path; item roles carry
  * the absolute path, BIDS entity type and loadable-by-this-app flag
- * so the host @ref BidsView can dispatch double-clicks without
+ * so the host of @ref mne::viz::BidsPanel can dispatch double-clicks without
  * re-walking the file system.
  */
 class VIZQTSHARED_EXPORT BidsViewModel : public QStandardItemModel

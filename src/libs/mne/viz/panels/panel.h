@@ -42,12 +42,13 @@ namespace mne::viz
 {
 
 class ItemList;
+class ItemTree;
 class SceneFigure;
 class SettingsStore;
 
 //=============================================================================================================
 /**
- * @brief Base of the toolkit-free tool panels: a title, a settings form with item lists, an optional figure,
+ * @brief Base of the toolkit-free tool panels: a title, a settings form with item lists and trees, an optional figure,
  * modes and persistence.
  *
  * @snippet ex_scene/main.cpp panel_usage
@@ -175,6 +176,27 @@ public:
 
     //=========================================================================================================
     /**
+     * @return The item trees by key; each sits in the custom field of its key, where hosts show it.
+     *
+     * @since 3.0.0
+     */
+    const std::map<std::string, std::shared_ptr<ItemTree>>& trees() const
+    {
+        return m_trees;
+    }
+
+    //=========================================================================================================
+    /**
+     * @param[in] key   Key of a tree.
+     *
+     * @return The tree, or null.
+     *
+     * @since 3.0.0
+     */
+    ItemTree* tree(const std::string& key) const;
+
+    //=========================================================================================================
+    /**
      * Restores the panel from @p store. By default the persistent form fields are read from
      * "<path>/<id>/<field key>".
      *
@@ -231,6 +253,22 @@ protected:
 
     //=========================================================================================================
     /**
+     * Adds an item tree in a custom field of the form; call it in the constructor.
+     *
+     * @param[in] key     Key of the field and the tree.
+     * @param[in] label   Label above the tree; empty for none.
+     * @param[in] tree    The tree.
+     * @param[in] group   Group of the field.
+     *
+     * @return The tree.
+     *
+     * @since 3.0.0
+     */
+    ItemTree& add_tree(const std::string& key, const std::string& label, std::shared_ptr<ItemTree> tree,
+                       const std::string& group = {});
+
+    //=========================================================================================================
+    /**
      * @param[in] path   Settings path of the host.
      * @param[in] name   Name below the panel's group.
      *
@@ -250,6 +288,7 @@ private:
     std::shared_ptr<SettingsForm> m_form;
     std::shared_ptr<SceneFigure> m_figure;
     std::map<std::string, std::shared_ptr<ItemList>> m_lists;
+    std::map<std::string, std::shared_ptr<ItemTree>> m_trees;
     int m_width = 0;
     GuiMode m_guiMode = GuiMode::Research;
     ProcessingMode m_processingMode = ProcessingMode::RealTime;

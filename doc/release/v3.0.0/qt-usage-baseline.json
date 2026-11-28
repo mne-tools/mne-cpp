@@ -56,7 +56,7 @@
       "viz",
       "viz/backends/sdl"
     ],
-    "tokens": 4170,
+    "tokens": 4105,
     "gui_outside_design": []
   },
   "libraries": {
@@ -273,22 +273,22 @@
       "by_category": {},
       "public_header_includes": 0,
       "q_object": 0,
-      "files": 227,
+      "files": 231,
       "modules": []
     },
     "viz/backends/qt": {
-      "tokens": 4170,
+      "tokens": 4105,
       "by_category": {
         "containers": 11,
         "files": 39,
-        "global": 662,
+        "global": 655,
         "gui": 1593,
-        "objects_signals": 369,
-        "other": 1116,
-        "strings": 375,
+        "objects_signals": 361,
+        "other": 1072,
+        "strings": 369,
         "time": 5
       },
-      "public_header_includes": 118,
+      "public_header_includes": 115,
       "q_object": 43,
       "files": 142,
       "modules": [

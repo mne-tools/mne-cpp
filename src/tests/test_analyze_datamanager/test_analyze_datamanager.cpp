@@ -84,10 +84,13 @@ void TestAnalyzeDataManager::selectsAndDeletesRecordings()
     });
 
     auto raw = data->loadModel<FiffRawViewModel>(rawPath);
-    QModelIndex rawIndex;
-    for (QStandardItem* item : data->getDataModel()->findItems(raw->getModelName(), Qt::MatchRecursive))
-        rawIndex = item->index();
-    QVERIFY(rawIndex.isValid());
+    // The panel's tree shows a copy of the data model; its row of the recording is found by name
+    const auto rawRow = [tree, &raw]() {
+        const QModelIndexList found = tree->model()->match(tree->model()->index(0, 0), Qt::DisplayRole, raw->getModelName(), 1,
+                                                           Qt::MatchRecursive | Qt::MatchExactly);
+        return found.isEmpty() ? QModelIndex() : found.first();
+    };
+    QTRY_VERIFY(rawRow().isValid());
 
     // Delete with nothing current removes nothing
     tree->setCurrentIndex(QModelIndex());
@@ -98,7 +101,7 @@ void TestAnalyzeDataManager::selectsAndDeletesRecordings()
 
     // Clicking the recording selects it for the other plugins
     tree->expandAll();
-    tree->setCurrentIndex(rawIndex);
+    tree->setCurrentIndex(rawRow());
     QTRY_VERIFY_WITH_TIMEOUT(!selected.isEmpty(), 5000);
     QCOMPARE(selected.last(), raw.staticCast<AbstractModel>());
 
@@ -106,7 +109,7 @@ void TestAnalyzeDataManager::selectsAndDeletesRecordings()
     auto events = QSharedPointer<EventModel>::create(raw);
     data->addModel<EventModel>(events, QStringLiteral("Events"));
     QCOMPARE(data->getModelsByType(ANSHAREDLIB_EVENT_MODEL).size(), 1);
-    tree->setCurrentIndex(rawIndex);
+    tree->setCurrentIndex(rawRow());
     QTest::keyClick(tree, Qt::Key_Delete);
     QTRY_VERIFY_WITH_TIMEOUT(removed.size() >= 2, 5000);
     QVERIFY(removed.contains(raw.staticCast<AbstractModel>()));

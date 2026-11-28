@@ -10767,9 +10767,11 @@
         "windows-2025-vs2026-qt-min": "absent"
       },
       "registry_classes": [
+        "BidsPanel",
         "ChannelSelectionPanel",
         "FormView",
         "ItemList",
+        "ItemTree",
         "Theme"
       ]
     },
@@ -11215,6 +11217,7 @@
         "EvokedSetModel",
         "FilterPlot",
         "ItemListView",
+        "ItemTreeView",
         "RtFiffRawView",
         "RtFiffRawViewDelegate",
         "RtFiffRawViewModel",

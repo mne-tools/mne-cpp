@@ -48,8 +48,8 @@ class SettingsPanel;
 
 //=============================================================================================================
 /**
- * @brief The Qt host of every viz::Panel: its form as a SettingsPanel with its item lists as ItemListViews, its
- * figure in a SceneViewport, its title, width, modes and settings.
+ * @brief The Qt host of every viz::Panel: its form as a SettingsPanel with its item lists as ItemListViews and its
+ * item trees as ItemTreeViews, its figure in a SceneViewport, its title, width, modes and settings.
  *
  * The widget shares the panel with its owner. It restores the panel from QSettings("MNECPP") under the settings
  * path when it is created and stores it when it is destroyed.

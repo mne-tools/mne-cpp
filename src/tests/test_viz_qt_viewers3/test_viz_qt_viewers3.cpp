@@ -33,7 +33,7 @@
 
 #include <mne/viz/backends/qt/kit/panelwidget.h>
 #include <mne/viz/panels/dipole_fit_panel.h>
-#include <mne/viz/backends/qt/viewers/bidsview.h>
+#include <mne/viz/panels/bids_panel.h>
 #include <mne/viz/backends/qt/viewers/butterflyview.h>
 #include <mne/viz/backends/qt/kit/panelwidget.h>
 #include <mne/viz/panels/artifact_panel.h>
@@ -95,7 +95,7 @@ private:
 private slots:
     void initTestCase();
     void construct_dipoleFitPanel();
-    void construct_bidsView();
+    void construct_bidsPanel();
     void construct_butterflyView();
     void construct_control3DPanel();
     void construct_artifactPanel();
@@ -143,9 +143,9 @@ void TestVizQtViewers3::construct_dipoleFitPanel()
 
 //=============================================================================================================
 
-void TestVizQtViewers3::construct_bidsView()
+void TestVizQtViewers3::construct_bidsPanel()
 {
-    BidsView* pView = new BidsView(m_pHolder.data());
+    auto* pView = new PanelWidget(std::make_shared<BidsPanel>(), QString(), m_pHolder.data());
     QVERIFY(pView != nullptr);
 
     pView->resize(320, 240);

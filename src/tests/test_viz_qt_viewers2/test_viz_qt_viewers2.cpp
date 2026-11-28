@@ -9,7 +9,7 @@
  * @date     March, 2026
  * @brief    Tests for additional disp viewer widget classes and helper models.
  *           Covers: PanelWidget (HPI, co-registration, forward solution, project, dipole fit, averaging,
- *           artifact rejection, trigger detection, raw view, average selection, apply to), BidsView,
+ *           artifact rejection, trigger detection, raw view, average selection, apply to, BIDS), ItemTreeView,
  *           ChannelSelectionView, AverageLayoutPanel,
  *           ButterflyView, SpectrumPanel, RtFiffRawViewModel, EvokedSetModel,
  *           ChannelInfoModel, and RtFiffRawView.
@@ -35,7 +35,9 @@
 #include <mne/viz/panels/filter_design_panel.h>
 #include <mne/viz/backends/qt/plots/helpers/scenepainter.h>
 #include <mne/viz/backends/qt/kit/settingspanel.h>
-#include <mne/viz/backends/qt/viewers/bidsview.h>
+#include <mne/viz/backends/qt/kit/itemtreeview.h>
+#include <mne/viz/models/item_tree.h>
+#include <mne/viz/panels/bids_panel.h>
 #include <mne/viz/backends/qt/kit/itemlistview.h>
 #include <mne/viz/models/item_list.h>
 #include <mne/viz/panels/channel_selection_panel.h>
@@ -388,9 +390,15 @@ private slots:
 
     //=========================================================================================================
     /**
-     * Verifies that BidsView constructs and survives all lifecycle transitions.
+     * Verifies that BidsPanel in a PanelWidget constructs and survives all lifecycle transitions.
      */
-    void bidsView_lifecycle();
+    void bidsPanel_lifecycle();
+
+    //=========================================================================================================
+    /**
+     * Verifies that ItemTreeView keeps nodes, expansion and selection in sync with its ItemTree both ways.
+     */
+    void itemTreeView_sync();
 
     //=========================================================================================================
     /**
@@ -585,9 +593,9 @@ private slots:
 
     //=========================================================================================================
     /**
-     * Verifies BidsView tree building, context-menu moves, selection and removal.
+     * Verifies BidsPanel over a BidsViewModel: tree building, moves through the form, selection and removal.
      */
-    void bidsView_treeMovesAndSelection();
+    void bidsPanel_treeMovesAndSelection();
 
     //=========================================================================================================
     /**
@@ -1674,17 +1682,71 @@ void TestVizQtViewers2::rawViewPanel_widget()
 
 //=============================================================================================================
 
-void TestVizQtViewers2::bidsView_lifecycle()
+void TestVizQtViewers2::bidsPanel_lifecycle()
 {
-    BidsView view;
+    PanelWidget view(std::make_shared<BidsPanel>(), QString());
 
     view.setGuiMode(AbstractView::GuiMode::Research);
     view.setProcessingMode(AbstractView::ProcessingMode::Offline);
     view.saveSettings();
     view.loadSettings();
     view.clearView();
+    QVERIFY(view.findChild<ItemTreeView*>() != nullptr);
 
     QApplication::processEvents();
+}
+
+//=============================================================================================================
+
+void TestVizQtViewers2::itemTreeView_sync()
+{
+    auto tree = std::make_shared<ItemTree>();
+    const int a = tree->add("a");
+    const int a1 = tree->add("a1", a);
+    const int a11 = tree->add("a11", a1);
+    const int b = tree->add("b");
+    tree->set_expanded(a1, false);
+    std::vector<int> asked;
+    tree->set_remove_handler([&asked](int id) {
+        asked.push_back(id);
+        return true;
+    });
+    ItemTreeView view(tree);
+    view.resize(240, 240);
+    view.show();
+    QVERIFY(QTest::qWaitForWindowExposed(&view));
+
+    QCOMPARE(view.model()->rowCount(), 2);
+    QCOMPARE(view.indexOf(a11).data().toString(), QStringLiteral("a11"));
+    QCOMPARE(view.indexOf(a11).parent(), view.indexOf(a1));
+    QVERIFY(!view.indexOf(42).isValid());
+    QVERIFY(view.isExpanded(view.indexOf(a)) && !view.isExpanded(view.indexOf(a1)));
+
+    // Qt to tree: selection and expansion
+    view.selectionModel()->setCurrentIndex(view.indexOf(b), QItemSelectionModel::ClearAndSelect);
+    QCOMPARE(tree->current(), b);
+    view.expand(view.indexOf(a1));
+    QVERIFY(tree->is_expanded(a1));
+    view.collapse(view.indexOf(a));
+    QVERIFY(!tree->is_expanded(a));
+
+    // Tree to Qt: selecting a hidden node expands its ancestors; new nodes and texts show
+    tree->select(a11);
+    QCOMPARE(view.currentIndex(), view.indexOf(a11));
+    QVERIFY(view.isExpanded(view.indexOf(a)) && view.isExpanded(view.indexOf(a1)));
+    tree->set_text(b, "bee");
+    tree->add("b1", b);
+    QCOMPARE(view.indexOf(b).data().toString(), QStringLiteral("bee"));
+    QCOMPARE(view.model()->rowCount(view.indexOf(b)), 1);
+    QCOMPARE(view.currentIndex(), view.indexOf(a11));
+
+    // Delete asks the tree's remove handler
+    view.setFocus();
+    QTest::keyClick(&view, Qt::Key_Delete);
+    QCOMPARE(asked, std::vector<int>({a11}));
+    tree->remove(a1);
+    QVERIFY(!view.currentIndex().isValid());
+    QCOMPARE(view.model()->rowCount(view.indexOf(a)), 0);
 }
 
 //=============================================================================================================
@@ -4614,15 +4676,56 @@ void TestVizQtViewers2::bidsViewModel_basics()
 
 //=============================================================================================================
 
-void TestVizQtViewers2::bidsView_treeMovesAndSelection()
+void TestVizQtViewers2::bidsPanel_treeMovesAndSelection()
 {
+    // Wired as the mne_analyze data manager: the panel mirrors the model's BidsTree and the model applies its edits
     BidsViewModel model;
-    BidsView view;
-    view.setModel(&model);
-    view.resize(400, 400);
+    auto panel = std::make_shared<BidsPanel>();
+    const auto indexOf = [&model](int node) {
+        QModelIndex index;
+        if (model.tree().contains(node)) {
+            for (const int row : model.tree().path(node)) {
+                index = model.index(row, 0, index);
+            }
+        }
+        return index;
+    };
+    const auto nodeOf = [](const QStandardItem* item) {
+        return item->data(BIDS_ITEM_NODE).toInt();
+    };
+    std::vector<int> picked;
+    std::vector<int> removed;
+    BidsPanel::Callbacks callbacks;
+    callbacks.selection_changed = [&picked](int node) {
+        picked.push_back(node);
+    };
+    callbacks.move_session = [&model, &indexOf](int session, int subject) {
+        model.moveSessionToSubject(indexOf(subject), indexOf(session));
+    };
+    callbacks.move_data = [&model, &indexOf](int item, int session) {
+        model.moveDataToSession(indexOf(session), indexOf(item));
+    };
+    callbacks.rename = [&model, &indexOf](int node, const std::string& name) {
+        model.itemFromIndex(indexOf(node))->setText(QString::fromStdString(name));
+    };
+    callbacks.remove = [&removed](int node) {
+        removed.push_back(node);
+    };
+    panel->set_callbacks(std::move(callbacks));
+    const auto refresh = [&model, &panel]() {
+        panel->set_bids_tree(model.tree());
+    };
+    QObject::connect(&model, &QAbstractItemModel::modelReset, refresh);
+    QObject::connect(&model, &QAbstractItemModel::rowsInserted, refresh);
+    QObject::connect(&model, &QAbstractItemModel::rowsRemoved, refresh);
+    // After the model renamed its tree node
+    QObject::connect(&model, &QStandardItemModel::itemChanged, refresh);
+
+    PanelWidget view(panel, QString());
+    view.resize(400, 640);
     view.show();
     QVERIFY(QTest::qWaitForWindowExposed(&view));
-    auto* tree = view.findChild<QTreeView*>();
+    auto* tree = view.findChild<ItemTreeView*>();
     QVERIFY(tree != nullptr);
 
     // sub-01/ses-01/func/raw.fif, then an average under it, a second subject and session
@@ -4649,80 +4752,83 @@ void TestVizQtViewers2::bidsView_treeMovesAndSelection()
     QCOMPARE(anat->data(BIDS_ITEM_SESSION).value<QModelIndex>(), ses1->index());
     QVERIFY(!model.addSessionToSubject(QStringLiteral("sub-nobody"), QStringLiteral("x")).isValid());
 
-    // Selecting an item emits its index and, when it carries data, that data
-    QSignalSpy itemSpy(&view, &BidsView::selectedItemChanged);
-    QSignalSpy modelSpy(&view, &BidsView::selectedModelChanged);
-    tree->selectionModel()->select(raw->index(), QItemSelectionModel::ClearAndSelect);
-    QCOMPARE(itemSpy.last().at(0).value<QModelIndex>(), raw->index());
-    QCOMPARE(modelSpy.last().at(0).toString(), QStringLiteral("payload"));
+    // The tree view shows the model's tree, all expanded
+    const int rawNode = nodeOf(raw);
+    const int ses1Node = nodeOf(ses1);
+    QCOMPARE(panel->items().count(), 9);
+    QCOMPARE(tree->model()->rowCount(), 2);
+    QCOMPARE(tree->indexOf(rawNode).data().toString(), QStringLiteral("raw.fif"));
+    QCOMPARE(tree->indexOf(nodeOf(average)).parent(), tree->indexOf(rawNode));
+    QVERIFY(tree->isExpanded(tree->indexOf(ses1Node)) && tree->isExpanded(tree->indexOf(rawNode)));
 
-    // Context menu on the raw file: move it to sub-Secondsubject/ses-preop
-    auto openMenuAt = [&view, tree](const QModelIndex& index) {
-        emit tree->customContextMenuRequested(tree->visualRect(index).center());
-        return view.findChildren<QMenu*>(Qt::FindDirectChildrenOnly).last();
-    };
-    auto actionNamed = [](QMenu* menu, const QString& text) -> QAction* {
-        QList<QAction*> pending = menu->actions();
-        while (!pending.isEmpty()) {
-            QAction* action = pending.takeFirst();
-            if (action->text() == text) {
-                return action;
-            }
-            if (action->menu()) {
-                pending += action->menu()->actions();
-            }
-        }
-        return nullptr;
-    };
-    tree->expandAll();
-    QMenu* menu = openMenuAt(raw->index());
-    QAction* moveData = actionNamed(menu, QStringLiteral("ses-preop"));
-    QVERIFY(moveData != nullptr);
-    QVERIFY(actionNamed(menu, QStringLiteral("Remove Data")) != nullptr);
-    moveData->trigger();
-    menu->close();
+    // Selecting in the view reports the node; the owner finds the item and its data
+    tree->selectionModel()->setCurrentIndex(tree->indexOf(rawNode), QItemSelectionModel::ClearAndSelect);
+    QCOMPARE(panel->selected(), rawNode);
+    QCOMPARE(picked, std::vector<int>({rawNode}));
+    QCOMPARE(model.itemFromIndex(indexOf(picked.back())), raw);
+    QCOMPARE(model.itemFromIndex(indexOf(picked.back()))->data().toString(), QStringLiteral("payload"));
+    // Selecting in the panel is silent
+    panel->select(nodeOf(anat));
+    QCOMPARE(tree->currentIndex(), tree->indexOf(nodeOf(anat)));
+    QCOMPARE(picked.size(), std::size_t(1));
+
+    // Collapsing in the view collapses the panel's tree, and a new model tree keeps it collapsed
+    tree->collapse(tree->indexOf(ses1Node));
+    QVERIFY(!panel->items().is_expanded(ses1Node));
+    panel->set_bids_tree(model.tree());
+    QVERIFY(!tree->isExpanded(tree->indexOf(ses1Node)));
+    panel->items().set_expanded(ses1Node, true);
+    QVERIFY(tree->isExpanded(tree->indexOf(ses1Node)));
+
+    // The form moves the raw file to sub-Secondsubject/ses-preop
+    panel->select(rawNode);
+    auto* target = view.findChild<QComboBox*>(QStringLiteral("target"));
+    auto* move = view.findChild<QPushButton*>(QStringLiteral("move"));
+    QVERIFY(target != nullptr && move != nullptr);
+    QVERIFY(move->isVisible());
+    QCOMPARE(target->count(), 1);
+    QCOMPARE(target->itemText(0), QStringLiteral("sub-Secondsubject/ses-preop"));
+    move->click();
     QStandardItem* ses2Item = model.item(1)->child(0);
     QCOMPARE(ses2Item->child(0)->text(), QStringLiteral("func"));
     QCOMPARE(ses2Item->child(0)->child(0)->text(), QStringLiteral("raw.fif"));
     // The emptied func folder of ses-01 is removed; anat stays
     QCOMPARE(model.item(0)->child(0)->rowCount(), 1);
     QCOMPARE(model.item(0)->child(0)->child(0)->text(), QStringLiteral("anat"));
+    QCOMPARE(tree->indexOf(rawNode).parent(), tree->indexOf(nodeOf(ses2Item->child(0))));
+    QCOMPARE(tree->model()->rowCount(tree->indexOf(ses1Node)), 1);
 
     // Move ses-01 (with its anat data) to the second subject
-    tree->expandAll();
-    menu = openMenuAt(model.item(0)->child(0)->index());
-    QAction* moveSession = actionNamed(menu, QStringLiteral("sub-Secondsubject"));
-    QVERIFY(moveSession != nullptr);
-    moveSession->trigger();
-    menu->close();
+    panel->select(ses1Node);
+    QCOMPARE(target->count(), 1);
+    QCOMPARE(target->itemText(0), QStringLiteral("sub-Secondsubject"));
+    move->click();
     QCOMPARE(model.item(0)->rowCount(), 0);
     QCOMPARE(model.item(1)->rowCount(), 2);
     QStandardItem* movedAnat = model.item(1)->child(1)->child(0)->child(0);
     QCOMPARE(movedAnat->text(), QStringLiteral("T1.mgz"));
     QCOMPARE(movedAnat->data(BIDS_ITEM_SUBJECT).value<QModelIndex>(), model.item(1)->index());
+    QCOMPARE(tree->indexOf(ses1Node).parent(), tree->indexOf(nodeOf(model.item(1))));
 
-    // Subject and empty-area menus offer add actions
-    tree->expandAll();
-    menu = openMenuAt(model.item(0)->index());
-    QVERIFY(actionNamed(menu, QStringLiteral("Add Session")) != nullptr);
-    menu->close();
-    emit tree->customContextMenuRequested(QPoint(5, tree->viewport()->height() - 5));
-    QVERIFY(actionNamed(view.findChildren<QMenu*>().last(), QStringLiteral("Add Subject")) != nullptr);
-    view.findChildren<QMenu*>().last()->close();
-    // Closed context menus do not stay alive
-    QCoreApplication::sendPostedEvents(nullptr, QEvent::DeferredDelete);
-    QCOMPARE(view.findChildren<QMenu*>().size(), 0);
+    // Subjects do not move; renaming goes through the model
+    panel->select(nodeOf(model.item(0)));
+    QVERIFY(!move->isVisible());
+    panel->form().set_value("name", std::string("sub-first"));
+    view.findChild<QPushButton*>(QStringLiteral("rename"))->click();
+    QCOMPARE(model.item(0)->text(), QStringLiteral("sub-first"));
+    QCOMPARE(tree->indexOf(nodeOf(model.item(0))).data().toString(), QStringLiteral("sub-first"));
 
     // Delete on a non-subject item asks the model owner to remove it
-    QSignalSpy removeSpy(&view, &BidsView::removeItem);
-    tree->setCurrentIndex(movedAnat->index());
-    QKeyEvent del(QEvent::KeyPress, Qt::Key_Delete, Qt::NoModifier);
-    QApplication::sendEvent(&view, &del);
-    QCOMPARE(removeSpy.size(), 1);
-    QVERIFY(model.removeItem(removeSpy.at(0).at(0).value<QModelIndex>()));
+    panel->select(nodeOf(movedAnat));
+    tree->setFocus();
+    QTest::keyClick(tree, Qt::Key_Delete);
+    QCOMPARE(removed, std::vector<int>({nodeOf(movedAnat)}));
+    QVERIFY(model.removeItem(indexOf(removed.front())));
     QCOMPARE(model.item(1)->child(1)->child(0)->rowCount(), 0);
+    QVERIFY(!panel->items().contains(removed.front()));
     QVERIFY(model.removeItem(model.item(0)->index()));
     QCOMPARE(model.rowCount(), 1);
+    QCOMPARE(tree->model()->rowCount(), 1);
 }
 
 //=============================================================================================================

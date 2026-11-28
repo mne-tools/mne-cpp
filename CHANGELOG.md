@@ -536,6 +536,13 @@ aliases; replace the old spelling as below.
   light options (colour, intensity). The mne_analyze control manager hosts it
   with the tree of the loaded 3D data in a custom field; the mne_scan 3D
   display uses it for screenshots and single or multiple views.
+- Panels get tree lists: `viz::ItemTree` is a toolkit-free tree model
+  (nodes, expansion, selection), added with `Panel::add_tree()` and shown by
+  `viz::qt::ItemTreeView` in Qt and by `FormView` without a toolkit (indented
+  rows with expand and collapse markers, clicks, double clicks and arrow
+  keys). `viz::BidsPanel` replaces `BidsView` in the mne_analyze data manager:
+  it browses a `BidsTree` and adds subjects and sessions, renames, moves and
+  removes nodes through panel actions instead of a context menu.
 - `ChannelRhiRenderer` hosts a `viz::TraceViewClient`, the same trace view
   client the SDL example runs, instead of wiring its own view, animator,
   markers and frame builder; its host becomes the client's `viz::Surface`.

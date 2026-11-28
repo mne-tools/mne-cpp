@@ -16,6 +16,7 @@
 
 #include "panel.h"
 #include "../models/item_list.h"
+#include "../models/item_tree.h"
 #include "../host/settings_store.h"
 
 //=============================================================================================================
@@ -61,6 +62,24 @@ ItemList& Panel::add_list(const std::string& key, const std::string& label, std:
     m_form->add_custom(key, label, group);
     ItemList& added = *list;
     m_lists.insert_or_assign(key, std::move(list));
+    return added;
+}
+
+//=============================================================================================================
+
+ItemTree* Panel::tree(const std::string& key) const
+{
+    const auto it = m_trees.find(key);
+    return it == m_trees.end() ? nullptr : it->second.get();
+}
+
+//=============================================================================================================
+
+ItemTree& Panel::add_tree(const std::string& key, const std::string& label, std::shared_ptr<ItemTree> tree, const std::string& group)
+{
+    m_form->add_custom(key, label, group);
+    ItemTree& added = *tree;
+    m_trees.insert_or_assign(key, std::move(tree));
     return added;
 }
 

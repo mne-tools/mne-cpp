@@ -165,8 +165,8 @@
       "modules": []
     },
     "viz/backends/qt": {
-      "tokens": 4170,
-      "public_header_includes": 118,
+      "tokens": 4105,
+      "public_header_includes": 115,
       "modules": [
         "Core",
         "Gui",
@@ -176,11 +176,11 @@
       "by_category": {
         "containers": 11,
         "files": 39,
-        "global": 662,
+        "global": 655,
         "gui": 1593,
-        "objects_signals": 369,
-        "other": 1116,
-        "strings": 375,
+        "objects_signals": 361,
+        "other": 1072,
+        "strings": 369,
         "time": 5
       }
     },
