@@ -275,6 +275,44 @@ Filters the selected channels of a corrected block with overlap-add across block
 
 ---
 
+### write_filtered(filtered, ring, block_start)
+
+Writes a block returned by `filter()` into the ring `ring:` the filtered rows go `filter_delay()` columns before `block_start`, the passthrough rows to `block_start`.
+
+Both spans wrap around the ring width.
+
+**Parameters:**
+
+- **filtered** : *const Filtered &*
+  `Filtered` block.
+
+- **ring** : *Eigen::Ref&lt; RingMatrix &gt;*
+  Display ring, channels by window samples.
+
+- **block_start** : *int*
+  Ring column of the first sample of the block; any integer, taken modulo the width.
+
+---
+
+### apply_sphara(ring, start, length)
+
+Applies the SPHARA operator in place to the columns [`start`, `start` + `length`) of `ring`, wrapped around the ring width.
+
+Callers check `applies_sphara()` first.
+
+**Parameters:**
+
+- **ring** : *Eigen::Ref&lt; RingMatrix &gt;*
+  Display ring, channels by window samples.
+
+- **start** : *int*
+  First ring column; any integer, taken modulo the width.
+
+- **length** : *int*
+  Number of columns.
+
+---
+
 ## Example
 
 No example of its own: Display pre-processing of the real-time raw view; driven by viz::qt::RtFiffRawViewModel and exercised by test_dsp_rt_raw_display, it has no standalone use without a real-time host.
