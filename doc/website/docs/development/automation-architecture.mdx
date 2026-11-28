@@ -1,0 +1,735 @@
+---
+title: Automation Architecture (Design)
+sidebar_label: Automation Architecture
+---
+
+# Automation Architecture (Design)
+
+:::info Status
+Design proposal, not yet implemented. It replaces MNE Analyze Studio as the way
+agents work with MNE-CPP and describes how releases reach users.
+:::
+
+## Motivation
+
+MNE-CPP is not a scripting library; MNE-Python already fills that role. MNE-CPP is a
+suite of **applications and tools**: analysis tools (about 85 command-line programs,
+MNE Browse, MNE Analyze, MNE Inspect) and real-time applications (MNE Scan,
+`mne_acq`), whose acquisition capabilities will grow substantially, with more
+devices, more modalities and longer real-time pipelines.
+
+Agents should be able to use all of it: the analysis tools throughout, the
+applications the way a user does, and acquisition under the operator's control.
+
+MNE Analyze Studio put an agent host (Workbench, Neuro Kernel, Skill Host) inside
+MNE-CPP. Every capability had to be wrapped as a *skill* by hand, the agent's user
+interface was ours to build, and the command-line tools and the real-time
+applications stayed out of reach.
+
+This design follows [PhotoCraft](https://github.com/storytold/photocraft) and the
+ArtCraft suite instead: native applications whose every action is a command, so the
+user interface, the command line, scripts and agents all drive the same running
+engine.
+
+### Automation first, agents as one client
+
+Whether every part of MNE-CPP *should* be driven by agents is an open question. The
+design does not depend on the answer. Its core is **automation**: every action is
+addressable, typed, validated, observable and recorded. That pays off without any
+agent:
+
+- Lab automation: scripted experiments, remote operation of an acquisition, unattended
+  overnight recordings with checks.
+- Testing: every application can be driven and inspected in CI, including against
+  replayed recordings.
+- Reproducibility: a session is a document that can be saved, compared and replayed.
+- Documentation: screenshots and walkthroughs rendered by driving the real
+  application.
+
+Agents are one more client of this, through a thin [MCP](https://modelcontextprotocol.io)
+adapter. If MCP is replaced by something else, only the adapter changes. Agent access
+is off by default, and in acquisition it starts as observe-only.
+
+## Principles
+
+1. **Applications are live engines.** Each application or tool runs an engine that
+   owns live state: devices, streams, the real-time pipeline, the recording and the
+   views. Agents and scripts work *with the running engine*, the way a user does, not
+   by calling library functions.
+2. **Everything is a command.** Every user-visible action, every device control and
+   every pipeline parameter is a command or a control with a stable id and a typed,
+   JSON Schema described parameter set, in one registry. Device controls appear in
+   the registry at run time, when the device is opened.
+3. **Three planes.** Samples flow on the data plane with hard deadlines and never
+   pass through automation. Commands go through the control plane. Status and quality
+   flow on the observation plane. Agents use only the control and observation planes.
+   Processing in the data plane can include trained models, such as decoders run
+   with ONNX Runtime; agents are clients and never run there.
+4. **State is a document.** A session (devices, streams, pipeline, paradigm,
+   recording, views) is described declaratively. Changes are diffs that can be
+   validated, reviewed, applied, undone and saved.
+5. **Time is first-class.** Every command, event and observation carries the sample
+   index and the host time. Commands can be scheduled at a sample or at the next
+   trigger, because no client, human or agent, reacts in real time.
+6. **The engine enforces safety.** Limits, permitted states, roles and rate limits
+   are checked in the engine, not in a frontend, so no client can bypass them.
+7. **The agent's user interface is the client's job.** Claude, ChatGPT, Copilot,
+   Cursor, LM Studio and others provide chat, planning, approval, tool search and
+   sandboxes in which the model writes code that calls tools. MNE-CPP provides
+   well-described tools with typed results, procedures (skills) and live views.
+8. **Installing and updating is one click.** Signed installers for every platform,
+   update notices in the applications, and a maintenance tool that updates in place.
+
+## Overview
+
+```mermaid
+flowchart TB
+  subgraph Engine["Engine (in every application and real-time tool)"]
+    direction TB
+    REG["Registry<br/>static commands + device controls + pipeline parameters"]
+    DOC["Session document<br/>devices · streams · pipeline · paradigm · recording · views"]
+    subgraph Planes[" "]
+      DP["Data plane<br/>acquisition threads · ring buffers · real-time pipeline"]
+      CP["Control plane<br/>queued commands · scheduled at samples"]
+      OP["Observation plane<br/>status · quality · alerts · previews"]
+    end
+    SAFE["Safety envelope<br/>limits · states · roles · rate limits"]
+  end
+  CP --> SAFE --> DP
+  DP --> OP
+  REG --> CP
+  DOC --> CP
+
+  GUI["Qt user interface<br/>MNE Scan · MNE Browse · MNE Analyze"] --> CP
+  CLI["Standalone tools and mne CLI"] --> CP
+  CTRL["Control channel<br/>JSON-RPC · loopback + token"] --> CP
+  OP --> GUI
+  OP --> CTRL
+  GW["mne mcp gateway<br/>finds running engines"] --> CTRL
+  Agents["MCP clients"] --> GW
+  EXT["LSL · FieldTrip buffer · shared memory"] -. samples .-> DP
+```
+
+## The engine
+
+### Three planes
+
+| Plane | Carries | Timing | Mechanism today |
+|---|---|---|---|
+| Data | Samples, triggers, real-time pipeline results | Hard deadlines, per block | Acquisition threads and ring memory in [`mne_acq`](https://github.com/mne-cpp/mne-cpp/tree/staging/src/libs/mne/acq), MNE Scan plugins |
+| Control | Commands, parameter changes, start/stop, recording | Milliseconds to seconds; applied at a sample boundary | `AcqDevice::write`/`invoke` through the control queue |
+| Observation | Status, quality metrics, alerts, decimated previews, screenshots | 1–10 Hz, on demand, or on a condition | `AcqControlEvent`, device statistics |
+
+The data plane never waits for the control or observation plane. Commands are queued
+and applied by the acquisition thread at a block boundary; observations are
+published without locks and decimated before they leave the engine. External
+consumers that need samples (analysis in Python, closed-loop software) get them
+through LSL, the FieldTrip buffer, shared memory or DLPack, not through automation.
+
+### Session document
+
+A session is a document, the way a layered image is a document in PhotoCraft:
+
+```yaml
+devices:
+  - name: meg
+    uri: neuromag://
+    controls: { hpi/enabled: true }
+  - name: stim
+    uri: lsl://Presentation
+pipeline: experiment.mna         # real-time graph: filter → HPI → averaging → display
+paradigm: { trigger_channel: STI101, events: { auditory/left: 1, auditory/right: 2 } }
+recording: { target: sub-01/ses-01/meg/sub-01_ses-01_task-aud_meg.fif, split_size: 2GB }
+views: [ raw_browser, averaging, hpi ]
+```
+
+Clients read it (`session_get`), propose a change as a patch (`session_plan`, which
+validates it and reports what would happen), and apply it (`session_apply`). The
+engine reconciles the running state with the document: it opens or closes devices,
+rewires the pipeline and changes controls, each at a safe point. Every applied patch
+is recorded, can be undone, and is saved with the session, so an experiment can be
+set up again exactly.
+
+### Session API
+
+Every frontend uses one API. A `Session` holds named data handles (an opened raw
+file, computed epochs, a forward solution, a device, a stream), runs commands as jobs
+with progress and cancellation, emits events, and records every invocation:
+
+```cpp
+JobHandle Session::dispatch(const CommandInvocation& invocation);   // id + JSON params + input handles + at
+PlanResult Session::plan(const SessionPatch& patch) const;          // validate a change, report what it would do
+JobHandle Session::apply(const SessionPatch& patch);                // reconcile the running state
+DataInfo Session::inspect(const DataHandle& handle) const;          // JSON summary, no bulk data
+const CommandRegistry& Session::registry() const;
+EventStream Session::events();                                      // progress, data changed, alerts
+std::vector<CommandInvocation> Session::history() const;            // replayable
+```
+
+The history is an MNA graph: saving a session saves a reproducible pipeline, and an
+MNA file can be replayed through the same `dispatch`. The engine, the registry and
+the control channel live in a new library, `mne_automation`, built on `mne_mna` and
+`mne_acq`.
+
+### Time
+
+Every command, event and observation carries both the sample index of the reference
+stream and the host time, kept consistent by the clock model
+([`AcqClockModel`](https://github.com/mne-cpp/mne-cpp/tree/staging/src/libs/mne/acq/acq_clock_model.h)). Commands take an
+`at` argument: `now`, a sample index, the next trigger of a given value, or the next
+stop. This is how slow clients, people and agents alike, make sample-accurate changes.
+
+## The registry
+
+### Static commands and live controls
+
+The registry holds two kinds of entries with one shape:
+
+- **Static commands**, registered at build time: application actions (`scan.start`,
+  `recording.start`, `view.open`) and processing operations from the MNA operation
+  registry ([`MnaOpSchema`](https://github.com/mne-cpp/mne-cpp/tree/staging/src/libs/mne/mna/mna_op_schema.h)).
+- **Live controls**, registered at run time: the controls of each opened device and
+  the parameters of each node in the real-time pipeline.
+
+The acquisition library already describes device controls the right way.
+[`AcqControlInfo`](https://github.com/mne-cpp/mne-cpp/tree/staging/src/libs/mne/acq/acq_control.h) has an id, label, group,
+description, kind (parameter, command, status), value type, unit, range, options, the
+device states in which it may be changed, and whether it changes the stream metadata.
+The registry adopts this shape for everything and adds what is missing:
+
+| Field | Purpose | Source today |
+|---|---|---|
+| `id` | Stable path: `scan.start`, `devices/meg/hpi/enabled`, `pipeline/averaging/n_averages`, `preprocessing.filter.bandpass` | `AcqControlInfo::id`, `MnaOpSchema::op_type` |
+| `label`, `group`, `menu_path`, `default_shortcut`, `description` | Menus, command palette, shortcuts, help and agent context | `AcqControlInfo` (label, group), `MnaOpSchema` (description); menu path and shortcut missing |
+| `kind` | `parameter`, `command`, `status`; for application commands `instant`, `dialog`, `interactive` (hands control to a tool, such as picking in the 3-D view); `job` (long running, cancellable) | `AcqControlKind` |
+| `inputs`, `outputs` | Data handles consumed and produced (`Raw`, `Epochs`, `Evoked`, `Covariance`, `Forward`, `Inverse`, `SourceEstimate`, streams) | `MnaOpSchema::input_ports`, `output_ports` |
+| `params` | JSON Schema 2020-12, including units and ranges | `AcqControlInfo` type, unit, range, options; `MnaOpSchema::attributes` |
+| `result` | JSON Schema of the structured result, so clients and model-written code get typed values | missing |
+| `ui_hints` | Slider ranges, units, log scale and grouping for generated dialogs and panels | partly `AcqControlInfo` (unit, range) |
+| `enabled` | Whether the command applies to the current state, e.g. it needs an open raw file | missing |
+| `examples` | Valid example parameter sets, checked against `params` in CI | missing |
+| `when` | States in which it may be changed (opened, running, stopped, recording) | `AcqControlWhen` |
+| `effects` | `observe`, `configure`, `acquire`, `record`, `stimulate`, `write_file`, `network` | missing |
+| `apply` | `immediate`, `block_boundary`, `restart_required` | partly `changesStreamInfo` |
+| `version` | Contract version, for deprecation | `MnaOpSchema::version` |
+| `binding` | `internal`, `cli` (an external program such as FreeSurfer, through a command template) or `script` | `MnaOpSchema::binding`, `executable`, `cli_template` |
+
+The parameter schema, the command-line parser, the generated dialog and the MCP tool
+are all generated from the same C++ declaration, so they cannot disagree.
+
+Clients are notified when entries appear or disappear (a device is opened, a node is
+added), so a user interface panel, a command-line completion and an agent's tool list
+stay current without code for each device.
+
+### Adding a device
+
+A device is added by implementing an `AcqBackend` and declaring its controls, as a
+built-in backend or as a shared library loaded at run time. The device then has a
+settings panel in MNE Scan, options in `mne_acq`, entries in the registry and MCP
+access with no further code. The synthetic backend and FIFF replay implement the same
+interface, so every device has a simulated twin with the same control surface.
+
+## Applications, tools and discovery
+
+### One engine, many frontends
+
+- **Qt applications** build menus, the command palette, settings panels and the
+  dialogs of simple commands from the registry. Complex views (the raw browser, the
+  3-D view, the Scan plugin graph) keep hand-written widgets but act through
+  commands, so undo and redo work per invocation.
+- **Real-time tools** such as `mne_acq` are engines without a window. They run as
+  long as needed and can be attached to by the control channel.
+- **Standalone command-line tools** stay standalone applications. A command is
+  implemented once in a library; the standalone executable and the `mne` dispatcher
+  both link it:
+
+  ```cpp
+  int main(int argc, char* argv[])
+  {
+      return mne::run_standalone("fiff.anonymize", argc, argv);
+  }
+  ```
+
+  The schema maps parameters to each tool's historic options (including the MNE-C
+  spellings). Every tool also describes itself (`--describe-json`), can be attached to
+  (`--control`) and can serve itself over MCP (`--mcp`).
+
+  The `mne` dispatcher adds what a single tool cannot: discovery, several commands in
+  one process without intermediate files, and batches over datasets:
+
+  ```bash
+  mne list                                    # all commands, grouped by category
+  mne preprocessing.filter.bandpass --help    # generated from the schema
+  mne run sample_raw.fif \
+    --cmd preprocessing.filter.bandpass --params '{"l_freq":1,"h_freq":40}' \
+    --cmd epochs.from_events --params '{"event_id":{"auditory/left":1},"tmin":-0.2,"tmax":0.5}' \
+    --out sample-epo.fif
+  mne batch --pipeline pipeline.mna --in ./bids --out ./derivatives
+  mne mcp                                     # the MCP gateway
+  ```
+
+  This changes what each command-line tool has to do, besides moving its logic out
+  of `main`:
+
+  - **Structured results.** `--json` prints the result as JSON matching the
+    command's `result` schema. Information tools (`mne_show_fiff`, `mne_list_bem`,
+    `mne_evoked_data_summary`, …) gain the most: their output becomes data instead
+    of text to be parsed.
+  - **Progress and errors as data.** `--progress json` writes progress as JSON lines
+    on stderr. Errors have a code, a message and a hint, and map to documented exit
+    codes.
+  - **No interaction.** No prompts on stdin; everything is a parameter. Existing
+    outputs are not overwritten unless `--overwrite` is given.
+  - **Deterministic.** The same inputs, parameters and seed give the same output, so
+    results can be cached and retried.
+
+Only one engine owns a device at a time. Long term, acquisition runs in a process of
+its own and the MNE Scan window attaches to it, so closing or restarting the window
+does not interrupt a recording.
+
+### Control channel
+
+A running engine can open a control channel: JSON-RPC 2.0 over a loopback WebSocket
+(or a Unix socket or named pipe) with a random token. It is off by default and enabled
+per launch (`--control`) or in the preferences. Methods are the registry entries plus
+`session.*` and `observe.*`, and what only a running application has:
+
+- `ui.inspect`: open windows, selected channels, current time window, view settings.
+- `ui.screenshot`: offscreen rendering of a view through `mne_viz`, also used to
+  render the screenshots in this documentation.
+- `ui.invoke`: trigger a menu action by command id.
+- MNE Scan: `scan.pipeline` (plugin graph), `scan.status` (buffers, sampling rates,
+  dropped samples), `scan.start` and `scan.stop`.
+
+Subscriptions push observations and registry changes.
+
+### Discovery
+
+Each engine with an open control channel publishes an instance file in the per-user
+settings folder (`instances/<app>-<pid>.json`: application, version, port, token,
+devices, session). The `mne mcp` gateway reads these files, so one MCP entry in a
+client reaches every running MNE-CPP application, the way ArtCraft's gateway reaches
+every Craft app. Client configurations never contain a port or a token.
+
+## Agents (MCP gateway)
+
+`mne mcp` is an MCP server generated from the registry. It targets the stateless MCP
+revision [2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28/changelog):
+there is no protocol session, so every tool takes the handles it works on (instance,
+session, device, data, job) as ordinary arguments. The handles are stable, readable
+ids minted by the engine (`scan@lab-meg-01`, `devices/meg`), not connection state, so
+a restarted client or a second agent can continue where another left off.
+
+### Tool design
+
+Tool search and code execution are now done by the client: Anthropic and OpenAI
+both search large tool sets natively and let the model write code that calls tools
+in a sandbox. The server's job is to make that work well, following the
+[MCP client best practices](https://modelcontextprotocol.io/docs/2026-07-28/develop/clients/client-best-practices)
+and [Anthropic's guidance on tool definitions](https://platform.claude.com/docs/en/agents-and-tools/tool-use/define-tools):
+
+- **Few, consolidated tools per resource** with an `action` parameter, rather than one
+  tool per operation or one per device control. Device controls and offline
+  commands are addressed by id through these tools, so the tool list stays short and
+  stable (good for prompt caching) while devices come and go.
+- **Namespaced names** (`mne_device`, `mne_observe`) so they stay unambiguous next to
+  other servers.
+- **Detailed descriptions and examples.** Several sentences per tool on what it does,
+  when to use it and what it does not return, plus `examples` from the registry.
+  Descriptions are tested like code (see [Simulation and replay](#simulation-and-replay)).
+- **Typed results.** Every tool has an `outputSchema` and returns `structuredContent`.
+  This is what lets a model write a script that, for example, loops over channels and
+  returns only the bad ones, instead of pulling every value through its context.
+- **High-signal answers.** Results are summaries with a `detail` level
+  (`summary`, `normal`, `full`), semantic ids instead of indices, and pagination.
+- **Annotations from effects.** Tool annotations are derived from the `effects` of
+  the commands a tool can run: `observe` only gives `readOnlyHint`; `acquire`,
+  `record` and `stimulate` act on hardware and people and give `openWorldHint`;
+  `stimulate` also gives `destructiveHint`; repeatable commands give
+  `idempotentHint`. Clients use them for approval prompts. The engine still enforces
+  the rules itself, because annotations are only hints.
+- **Deterministic order and change notifications.** `tools/list` is stable;
+  `listChanged` tells clients when the registry changes.
+
+| Tool | Actions |
+|---|---|
+| `mne_instances` | `list`, `launch` (an application, or a headless engine on a replay) |
+| `mne_session` | `get`, `plan`, `apply`, `undo`, `save` |
+| `mne_device` | `discover`, `controls`, `get`, `set`, `invoke` |
+| `mne_acquisition` | `start`, `stop`, `record_start`, `record_stop`, `annotate` |
+| `mne_observe` | `status`, `snapshot`, `wait`, `screenshot` |
+| `mne_data` | `open`, `inspect`, `preview`, `save`, `close` |
+| `mne_command` | `search`, `describe`, `run`, `batch`, for the long tail of offline commands |
+
+### Observation
+
+Agents observe in terms an operator would use, not in raw samples:
+
+- **`status`**: device and stream state, buffer fill, dropped samples, latency, clock
+  drift, and per channel: flat, noisy, saturated, line noise, impedance; head
+  position and movement from HPI; active alerts.
+- **`snapshot`**: a decimated summary of the last seconds, or a PNG of a view.
+- **`wait`**: wait for a condition with a timeout instead of polling, e.g. all
+  impedances below 10 kΩ, head movement above 5 mm, 100 averages reached, an alert
+  of severity warning or higher.
+
+### MCP extensions
+
+Where a client supports them, the gateway uses the official
+[MCP extensions](https://modelcontextprotocol.io/extensions/overview) and falls back
+to plain tools where it does not:
+
+| Extension | Used for | Fallback |
+|---|---|---|
+| [Events](https://modelcontextprotocol.io/extensions/events/overview) | Alerts and conditions as event types with arguments and a payload schema (`impedance_above`, `head_movement`, `averages_reached`, `recording_stopped`). Cursors let a client that was disconnected resume, so an agent can supervise an overnight recording. | `mne_observe` `wait` |
+| [Tasks](https://modelcontextprotocol.io/extensions/tasks/overview) | Long jobs (forward models, inverse operators, FreeSurfer, batch pipelines) and recordings as durable tasks with progress and mid-flight input. | `mne_command` job handles |
+| [Skills](https://modelcontextprotocol.io/extensions/skills/overview) | Standard operating procedures as [Agent Skills](https://agentskills.io/specification): an EEG cap and impedance check, an MEG recording with cHPI, an auditory evoked response check. Labs add their own. | The same `SKILL.md` files in the installation |
+| [MCP Apps](https://modelcontextprotocol.io/extensions/apps/overview) | Live views inside the conversation: the WebAssembly builds of MNE Browse, MNE Analyze and MNE Inspect served as `ui://` resources, showing the same session the agent works on. | `mne_observe` `screenshot` |
+
+Commands that need a person (`record`, `stimulate`) return an *input required* result
+([multi round-trip requests](https://modelcontextprotocol.io/specification/2026-07-28/basic/patterns/mrtr))
+so the client can ask. The authoritative approval is still the operator's, in the
+MNE-CPP application next to the device, because the person chatting with the agent
+may not be in the lab.
+
+### Transports, tracing and what is not used
+
+- **stdio** for the local gateway. **Streamable HTTP** with OAuth (or the
+  enterprise-managed authorization extension) later, for an agent on a workstation
+  that supervises the acquisition computer.
+- **OpenTelemetry** trace context from `_meta` is carried through the engine, so an
+  agent request, the commands it caused and the annotations in the recording can be
+  followed end to end.
+- MCP Roots, Sampling and Logging are deprecated and not used: folders come from the
+  gateway's configuration, the gateway never calls a model itself, and logs go to
+  stderr and OpenTelemetry.
+
+### Code, Python and computer use
+
+Because results are typed, the registry also generates client libraries (Python and
+TypeScript) for people and for code-mode sandboxes. Through
+[`mne_pybridge`](https://github.com/mne-cpp/mne-cpp/tree/staging/src/libs/mne/pybridge)
+and a bridge to MNE-Python, MNE-CPP commands are available from Python and notebooks
+without separate bindings for each function. Driving the graphical interface
+by screenshots and clicks (computer use) keeps working as a last resort, but every
+action it could take is also available as a command, which is faster and checkable.
+
+## Simulation and replay
+
+Every device has a simulated twin. Most device backends already open in a simulated
+mode (`neuromag://?simulate=1`, `brainamp://?simulate=1`, …), and `synthetic://` and
+FIFF replay in real time (`fiff:///data/raw.fif?realtime=1`) behave like hardware.
+They have the same controls, timing and alerts as the real device; the design adds
+fault injection (a flat channel, a saturated amplifier, dropped blocks, head
+movement). This serves three purposes:
+
+- Agents and scripts rehearse a procedure on a replay before running it live.
+- CI tests applications end to end without hardware.
+- An evaluation suite runs fixed tasks against real agents every night, e.g. "set up
+  the auditory paradigm, start recording, report when 100 averages are reached and
+  the N100 latency", to catch regressions in how usable the tools are. Transcripts
+  of failed runs show which descriptions, parameters or results to improve.
+
+## Safety and data protection
+
+Acquisition involves people, often patients, and hardware. The engine enforces:
+
+- **Roles and modes.** The operator always has priority. Agents run in one of three
+  modes, chosen by the operator: *observe* (read only, the default in acquisition),
+  *suggest* (proposed patches appear in the application for the operator to accept),
+  and *act within the envelope*.
+- **Safety envelope.** Per device and per session: allowed ranges, the states in
+  which a control may change, rate limits, and commands that always need the
+  operator (`stimulate`, stopping a running recording). `stimulate` is never
+  available headless.
+- **Emergency stop is local.** Stopping acquisition and stimulation is always
+  possible in the application and on the device, independently of any client.
+- **Recording integrity.** The recording is written by the data plane and cannot be
+  rewritten by a client. Every change made by a client is written into the recording
+  as an annotation and into the processing history, with the sample, the client and
+  the parameters, so the data documents how it was acquired.
+- **Consent.** Agent access is off until the user turns it on. Connected clients are
+  listed in the application and can be disconnected.
+- **Workspace capabilities.** File access goes through explicit read and write roots.
+- **Data is untrusted and stays local.** Text from data files (annotations,
+  comments, event names) is marked as data in tool results, because it can contain
+  injected instructions. Identifying information is removed from what is sent to the
+  model, and raw signals stay on the machine.
+- **Audit.** Every command from every client is logged with time, client, parameters
+  and trace id.
+- **Regulated use.** The control channel and the gateway are separate components and
+  can be left out of builds used under the [medical device process](medical-device.mdx);
+  any dependency they add is recorded as [SOUP](soup.mdx).
+
+## Analysis tools
+
+Analysis is where agents start. It carries the least risk, it is where most users
+and agents work today, and every analysis tool becomes usable by agents as soon as
+the registry and structured results exist.
+
+### What an agent can do
+
+- **Open** FIFF, EDF and BrainVision files and BIDS datasets (`mne_data` `open`) and
+  work on them through handles.
+- **Inspect** measurement info, channels, events, annotations, projectors, bad
+  channels and digitisation as JSON, at the level of detail it asks for.
+- **Run** every analysis step as a command, the same command the standalone tool
+  runs: filtering, bad channel and artefact detection, ICA, epochs and evoked
+  responses, covariance, BEM and forward models, inverse operators and source
+  estimates, connectivity, statistics, decoding (CSP, SPoC, SSD) and conversions.
+- **Look** at results: previews as PNG (traces, spectra, topographies, evoked
+  responses, source views) drawn offscreen by `mne_viz`; the same data live in MNE
+  Browse, MNE Analyze and MNE Inspect through the control channel; or inline in the
+  conversation through MCP Apps.
+- **Report** results with `mne_report`, the counterpart of `mne.Report`.
+- **Scale** a pipeline to every subject of a BIDS dataset as a batch of tasks that
+  run in parallel and write BIDS derivatives.
+
+### Pipelines
+
+Pipelines are MNA graphs. They are validated before they run (port types, units,
+coordinate frames) and support a dry run that reports outputs, run time and memory.
+Outputs carry their provenance (command, version, parameters, input hashes, build)
+in the FIFF processing history and as BIDS derivatives metadata; results are cached
+by their inputs, and existing files are never overwritten. Where an operation exists
+in MNE-Python, its command uses the same name and parameter names, so people and
+models who know MNE-Python can use it directly.
+
+### Results agents can trust
+
+- **Validated.** About 60 cross-validation test suites compare MNE-CPP with
+  MNE-Python, SciPy, NiBabel and MNE-BIDS. Each command names the reference it is
+  validated against, so an agent can say where a number comes from.
+- **Checked.** Commands declare checks before and after they run (MNA verification
+  checks such as "covariance is positive definite"), and quality metrics are commands
+  of their own, so an agent can verify its result before it builds on it.
+- **Reproducible.** Every session can be exported as an MNA pipeline and run again
+  by a person, a script or another agent.
+
+### From analysis to real-time use
+
+Models used in real-time pipelines, such as decoders for neurofeedback or
+brain-computer interfaces, come from the analysis tools. They are trained in C++ or
+in Python (`MLTrainer` runs the training scripts in `scripts/ml/training` in their
+own environment), exported to ONNX, evaluated on replayed recordings, and then run
+in MNE Scan or `mne_acq` with ONNX Runtime (`mne_ml`).
+
+Training and real-time use share their preprocessing: the offline pipeline uses the
+causal, streaming implementations of the same commands that run live, so a model sees
+the same features in real time as in training.
+
+## Installation and updates
+
+### Release channels
+
+| Channel | Trigger | Audience |
+|---|---|---|
+| Stable | Tag `v*` on `main` | Everyone; announced in the applications |
+| Preview | Weekly from `staging` when it has changed | Opt-in in the preferences |
+| Dev | Every relevant push to `staging` (the existing `dev_build`) | Developers |
+
+Each release publishes, with a `SHA256SUMS.txt` covering every file:
+
+| Platform | Installer | Without installing |
+|---|---|---|
+| Windows x64, arm64 | Signed online installer (`.exe`) | Portable `.zip` |
+| macOS universal | Signed, notarized `.dmg` | Signed command-line tools `.zip` |
+| Linux x86_64, aarch64 | Online installer, `.deb`, `.rpm` | `.AppImage` with `.zsync`, `.tar.gz` |
+| Web | Static site (WebAssembly) | — |
+
+### Installer and maintenance tool
+
+The [Qt Installer Framework](https://doc.qt.io/qtinstallerframework/) installer in
+[`scripts/packaging/installer`](https://github.com/mne-cpp/mne-cpp/tree/staging/scripts/packaging/installer) is already split
+into components (`org.mnecpp.apps`, `tools`, `sdk`, `runtime`, `sampledata`,
+`mnepython`, …). Today it is an offline installer. The change is to make it an online
+installer:
+
+1. CI publishes an IFW repository per channel (generated with `repogen`) to GitHub
+   Pages, e.g. `https://mne-cpp.github.io/repository/stable/<platform>/`, and adds it
+   as `<RemoteRepositories>` in `config.xml`.
+2. The installer downloads only the selected components. Sample data, the
+   MNE-Python environment and device drivers become optional components fetched on
+   demand, so a lab installs only the devices it has.
+3. The installed **MNE-CPP Maintenance Tool** updates, adds and removes components,
+   switches channels, and holds the agent settings: *Let AI agents use MNE-CPP* and
+   *Add to* buttons that write the `mne mcp` entry into Claude Desktop, Claude Code,
+   VS Code, Cursor and LM Studio (and *Copy* for any other client).
+
+### In-app update check
+
+Each application checks for a newer version once at startup in the background:
+
+- Request the channel's `Updates.xml` from the IFW repository (or the GitHub
+  latest-release endpoint for portable builds), with a short timeout and no personal
+  or measurement data.
+- On a newer version, show a non-modal notice with *Update now*, which starts the
+  maintenance tool in updater mode after the application has closed, and *Release
+  notes*.
+- *Help › Check for Updates* runs the same check on demand; the preferences can
+  switch the automatic check off. Package-managed installations (`.deb`, `.rpm`)
+  only show the notice.
+- **Never during acquisition.** While a device is open or a recording runs, no
+  notice is shown and nothing is downloaded; acquisition computers can pin a version
+  and turn checks off centrally.
+
+### Release flow
+
+```mermaid
+flowchart LR
+  A["Bump version<br/>CHANGELOG"] --> B["Merge staging → main<br/>tag v*"]
+  B --> C["CI: build, test, sign, notarize"]
+  C --> D["Draft GitHub Release<br/>+ SHA256SUMS + evidence bundle"]
+  C --> E["repogen → IFW repository<br/>(staged)"]
+  D --> F{"Maintainer publishes"}
+  E --> F
+  F --> G["Release public<br/>repository switched live"]
+  G --> H["Apps notice update<br/>maintenance tool installs it"]
+```
+
+Publishing the draft release and switching the repository live happen together, so
+the update notice never points to files that are not public yet. The existing
+release evidence scripts ([`scripts/release`](https://github.com/mne-cpp/mne-cpp/tree/staging/scripts/release)) attach the
+verification report to every release.
+
+## Migration from MNE Analyze Studio
+
+| Analyze Studio | Replaced by |
+|---|---|
+| Skill Host and skills (`mne.skills.temporal_filter`, MNA project skills) | Commands in the registry, exposed through `mne mcp` |
+| Neuro Kernel | The engine in each application |
+| Workbench chat and agent loop | The user's MCP client |
+| Workflow files | MNA pipelines and session documents |
+
+MNE Analyze Studio stays in the tree until the commands it uses are in the registry,
+then it is removed.
+
+## Implementation plan
+
+A shared foundation, then analysis first, because it is useful soonest at the least
+risk, then acquisition:
+
+1. **Registry and structured results.** `CommandRegistry` with typed parameters and
+   results built on `MnaOpSchema`, `run_standalone`, and `--json`, `--describe-json`
+   and structured errors in the command-line tools, starting with the information
+   tools (`mne_show_fiff`, `mne_list_bem`, …); the registry exported and checked in CI
+   (extending [`validate_api_registry.py`](https://github.com/mne-cpp/mne-cpp/tree/staging/scripts/validate_api_registry.py)).
+2. **Agents use the analysis tools.** `mne mcp` on MCP 2026-07-28 with `mne_data` and
+   `mne_command`, output schemas and annotations; the analysis tools in `src/tools`
+   moved to commands category by category (each stays a standalone executable); the
+   first evaluation tasks and skills on the sample data (raw data to a source
+   estimate and a report).
+3. **Analysis applications.** The command palette and the control channel in MNE
+   Browse, MNE Analyze and MNE Inspect; MCP Apps with their WebAssembly builds; the
+   Tasks extension for long jobs and batches.
+4. **Engine core in `mne_acq`.** Live device controls from `AcqControlInfo`, the
+   session document, instance files, observation of status, quality and alerts,
+   tested against `synthetic://` and FIFF replay; then the Events extension.
+5. **Safety.** Roles and modes, the safety envelope, and client changes written into
+   the recording as annotations.
+6. **MNE Scan as an engine.** Plugin settings as live controls, the real-time
+   pipeline as an MNA graph, a headless mode, and later acquisition in its own
+   process.
+7. **Online installer and update check.** IFW repository on GitHub Pages, device
+   drivers as components, signing and notarization, the in-app update check. This
+   step does not depend on the others and can start at any time.
+8. **Retire MNE Analyze Studio** and move its documentation to this design.
+
+## Further directions
+
+Ideas that keep the design open as models improve. None is needed for the first
+steps, but none should be made impossible by them.
+
+### Agents author, the engine executes
+
+As models get better, they will want to do more in real time than a slow client can.
+Rather than moving agents into the loop, let them write the real-time behaviour and
+let the engine run it:
+
+- **Rules and nodes written by agents.** A declarative rule ("when alpha power over
+  occipital channels stays above a threshold for 2 s, send trigger 5") or a small
+  processing node compiled to WebAssembly runs in the real-time pipeline with fixed
+  limits on time, memory and output, the way PhotoCraft runs sandboxed WebAssembly
+  plug-ins. A rule or node is checked against the safety envelope and run on a
+  replay before it can go live.
+- **Adaptive experiments in the slow loop.** Between blocks, an agent adjusts the
+  paradigm (a staircase on stimulus intensity, a neurofeedback threshold) through
+  commands scheduled at block boundaries.
+- **Guarded changes.** A patch can carry a check and a time window ("line noise on
+  EEG must not rise within 10 s"). If the check fails, the engine rolls the patch
+  back by itself and reports why.
+
+### Context agents can build on
+
+- **Lab memory and baselines.** Each site keeps a logbook as data: known bad
+  channels per system, typical noise levels, calibrations, cap sizes and head
+  positions from earlier sessions of a subject, versions of protocols. The engine
+  also keeps statistics from past sessions, so "is this noise level normal for this
+  system?" has an answer. Agents read this as resources and get better without any
+  model training.
+- **Machine-readable meaning.** Events carry
+  [HED](https://www.hedtags.org) tags, channels and units follow BIDS and SI, and
+  provenance follows BIDS-Prov, so an agent knows what a trigger *means* and not only
+  its value.
+- **BIDS-native recording.** The recording is written as a BIDS dataset from the
+  start, with sidecars filled from the session document, so data is ready for
+  analysis and for the next agent without conversion.
+- **A published catalog.** Each release publishes the registry as `registry.json`
+  together with a machine-readable list of changes, so agents, skills and client
+  libraries can adapt to a new version, and old command versions are deprecated with
+  a fixed notice period, the way MCP itself does it.
+
+### Trust and accountability
+
+- **One identity per agent, with scopes.** Instead of one token, each client gets
+  capabilities such as `observe:meg`, `configure:pipeline` or `record`. A monitoring
+  agent that watches every recording never gets more than `observe`. Tool lists and
+  results depend on the scopes presented.
+- **Site policy as code.** The safety envelope of a site is a versioned, signed file,
+  approved by the person responsible for the system. Agents can read it but never
+  change it.
+- **Reasons with every change.** Each change by an agent carries a short explanation
+  (not its reasoning), shown to the operator and stored with the annotation in the
+  recording.
+- **Flight recorder.** Every session keeps a complete, replayable log of commands,
+  events and observations, so an incident can be reproduced exactly with the same
+  engine version on a replay of the same data.
+
+### Verification against ground truth
+
+- **A simulated subject.** Combine the forward model (`mne_simu` already simulates
+  sensor data from a forward solution) with realistic noise and artefacts (blinks,
+  heartbeat, movement, line noise, a failing channel) into a device of its own.
+  Agents can then be scored on correct answers: did they find the true source, catch
+  the bad channel, notice the head movement.
+- **Every model size.** The evaluation suite runs against large cloud models and
+  small local ones, because many labs cannot send data off site.
+
+### Open to what comes next
+
+- **Local and offline.** Everything works with a local model in an MCP client and
+  without internet access, as in a shielded room or a hospital network.
+- **New modalities as streams.** OPM-MEG, fNIRS, eye tracking, EMG, motion capture,
+  audio, video, TMS and other stimulators are streams with typed metadata and
+  declared effects, so agents and user interfaces handle a new modality without new
+  concepts. A camera on the subject, with consent, becomes an observation a
+  multimodal model can use, for example to notice drowsiness.
+- **Protocol independence.** The control channel is the stable interface; MCP and
+  any agent-to-agent protocol that follows are adapters generated from the
+  registry.
+
+## References
+
+- PhotoCraft: [architecture](https://github.com/storytold/photocraft/blob/main/docs/architecture.md),
+  [MCP conventions](https://github.com/storytold/photocraft/blob/main/docs/mcp.md),
+  [releasing](https://github.com/storytold/photocraft/blob/main/docs/releasing.md)
+- [ArtCraft Launcher](https://github.com/storytold/craft-launcher): installing and
+  updating a suite of applications, and registering them with MCP clients
+- Model Context Protocol: [specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28/changelog),
+  [extensions](https://modelcontextprotocol.io/extensions/overview),
+  [client best practices](https://modelcontextprotocol.io/docs/2026-07-28/develop/clients/client-best-practices)
+- Anthropic: [defining tools](https://platform.claude.com/docs/en/agents-and-tools/tool-use/define-tools),
+  [programmatic tool calling](https://platform.claude.com/docs/en/agents-and-tools/tool-use/programmatic-tool-calling),
+  [tool search](https://platform.claude.com/docs/en/agents-and-tools/tool-use/tool-search-tool)
+- [Agent Skills specification](https://agentskills.io/specification)
+- [Qt Installer Framework: online installers and updates](https://doc.qt.io/qtinstallerframework/ifw-online-installers.html)

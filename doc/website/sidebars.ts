@@ -241,10 +241,16 @@ const sidebars: SidebarsConfig = {
     developmentSidebar: [
         {
             type: 'category',
+            label: 'Architecture',
+            items: [
+                'development/automation-architecture',
+            ],
+        },
+        {
+            type: 'category',
             label: 'Build & Deploy',
             items: [
                 'development/buildguide-cmake',
-                'development/agentic-architecture',
                 {
                     type: 'category',
                     label: 'WebAssembly',
@@ -311,6 +317,13 @@ const sidebars: SidebarsConfig = {
                         'development/analyze-datamodel',
                     ],
                 },
+            ],
+        },
+        {
+            type: 'category',
+            label: 'Research',
+            items: [
+                'development/neural-interface',
             ],
         },
     ],

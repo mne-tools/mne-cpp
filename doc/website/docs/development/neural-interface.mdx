@@ -1,370 +1,340 @@
 ---
-title: Neural Interface (Vision and Architecture)
+title: Neural Interface
 sidebar_label: Neural Interface
 ---
 
-# Neural Interface (Vision and Architecture)
+# Neural Interface
 
 :::info Status
-Vision and design proposal, not yet implemented. It builds on the
-[Automation Architecture](automation-architecture.mdx), which describes how the
-engines, the registry and agents work. This page describes where MNE-CPP is going and
-what that demands from its real-time core.
+In development. This page describes the real-time neural interface MNE-CPP is being
+built toward, the requirements it sets for the real-time core, and the order of work.
 :::
 
-## Vision
+## Aim
 
-MNE-CPP becomes **the real-time interface between a person's brain and AI models, in
-both directions**. It should feel like talking to an assistant on a phone, which
-answers as fast as a conversation, except that the brain is part of the
-conversation: what a person hears, means, notices, intends and, one day, says to
-themselves is read, understood and answered within the time the brain itself takes.
+MNE-CPP's real-time core is being developed into a neural interface: it decodes
+brain activity fast enough to close the loop, passes the decoded information to
+models, and returns their output to the person through the senses. Applications
+range from established ones, such as neurofeedback, brain-computer interfaces and
+auditory attention decoding, to the decoding of language, the long-term scientific
+goal.
 
-Neurodecoding, understanding the language of the brain, is at the centre. Closing the
-loop is the goal: decoded brain activity goes to a model, and the model's answer goes
-back to the person, through headphones as a second inner voice to begin with, and
-through richer channels later.
+The interface is characterised by three measures, in each direction:
 
-Whether such a link connects *consciousness*, biological and artificial, is beyond
-what anyone can measure today. What can be engineered and measured is how much
-information flows between brain and model, how fast, and how faithfully, in each
-direction. Every design decision is judged by these three numbers:
-
-| Measure | Meaning | Unit |
+| Measure | Definition | Unit |
 |---|---|---|
-| Bandwidth | Information that actually comes from the brain, beyond what a model would guess without it | bits per second |
-| Latency | Time the system adds to the brain's own processing, from the amplifier to the output | milliseconds, p50 and p99 |
-| Fidelity | Agreement between what was decoded and what was meant, and between what was sent and what was perceived | error rate, mutual information |
+| Information transfer rate | Information that comes from the brain, beyond what a model predicts without it | bits/s |
+| Added latency | Time the system adds to neural processing, from amplifier to output | ms, p50 and p99 |
+| Fidelity | Agreement between decoded and intended content, and between delivered and perceived output | error rate, mutual information |
 
-## Why C++
+## Principles
 
-Python is where models are trained and research is explored, and MNE-Python stays
-the reference for offline analysis. The loop that runs between a brain and a model,
-thousands of times a second and for hours, needs what only a systems language
-gives:
+These are requirements, not goals. The engine enforces them independently of any
+application or client, and a design that cannot meet one is not built.
 
-- **Deterministic latency.** No garbage collector, no global interpreter lock, no
-  interpreter between samples. The worst case matters more than the average, because
-  one late block is a gap the person notices.
-- **Control of memory.** Rings and buffers allocated once, aligned, locked in RAM,
-  on huge pages, bound to the right NUMA node, in pinned or GPU memory, and passed
-  without copies.
-- **Control of threads.** Each stage on its own core, at real-time priority, woken
-  in microseconds.
-- **Direct access to hardware.** SIMD, GPUs and NPUs, audio devices and amplifiers,
-  from one process and one clock.
-- **Small and portable.** The same engine on a lab workstation, a phone, an embedded
-  board and in the browser (WebAssembly), starting in milliseconds.
+### The person
 
-The numbers MNE-CPP reaches today, from the [Performance](../performance.mdx) page
-(Apple M4, reproducible with `mne_acq_bench` and `scripts/bench/run_benchmarks.py`):
+- **Consent and intent.** Decoding must run only with the person's informed consent
+  and only while they intend it, for example unlocked by an imagined keyword, as
+  shown for speech BCIs ([Kunz et al., 2025](https://doi.org/10.1016/j.cell.2025.06.015)).
+  The person must be able to pause or stop it at any time.
+- **Agency.** Model output must be distinguishable from the person's own thoughts (a
+  distinct voice, an onset cue), and a physical switch must turn it off.
+- **Provenance.** Decoded and model-generated content must be marked separately,
+  with confidence, in the output and in the recording.
+- **Privacy.** Neural data and decoded content must stay on the device unless the
+  person explicitly consents otherwise. Data is minimised, encrypted at rest, and
+  never collected as telemetry.
+- **Sensory output only.** Models must deliver output through the senses. Brain
+  stimulation stays within established research and clinical protocols with their
+  own approvals, behind hardware limits that work independently of the software.
 
-| | MNE-CPP today |
-|---|---|
-| Acquisition ring throughput, 4096 channels | 20.6 GB/s |
-| Commit-to-wake latency, spin reader | 0.12 µs p50, 0.25 µs p99, 8.3 µs p99.9 |
-| Loss-free acquisition | 1000 channels × 20 kHz |
-| Forward solution (oct-6, MEG+EEG, 3-layer BEM) | 2.6 s (MNE-Python: 9.8 s with 10 jobs) |
-| Start-up of a command-line tool | 12 ms, 2.9 MB (`import mne`: 129 ms, 43 MB) |
+### Safety
 
-These show the core is fast. What is missing is everything after the ring: streaming
-decoders, models and outputs, with the same discipline, and the measurement of the
-whole loop.
+- **Fail silent.** On a fault, a missed deadline, a disconnected sensor or
+  confidence below threshold, output to the person must stop. Late output is
+  dropped, never delivered.
+- **Independent stop.** Every output path must have a stop that does not depend on
+  the software that drives it.
+- **Verified before live.** A new or changed graph or model must pass validation on
+  replayed recordings before it runs with a person, and every model must be
+  versioned and identified by its hash.
+- **Risk analysis per change.** Every new output path, model class or device goes
+  through hazard analysis before release.
+
+### Science
+
+- **Reproducible claims.** Every published performance or decoding figure must be
+  reproducible with a script in the repository, with the analysis fixed in advance.
+- **Controls.** Decoding results must be reported against shuffled or zeroed neural
+  input and against chance (see [Evaluation](#evaluation)).
+- **Negative results count.** Failed decoders and missed targets are reported like
+  successful ones.
+
+### Standards
+
+Development follows IEC 62304 (software life cycle) and ISO 14971 (risk
+management), as for the rest of MNE-CPP's [medical device process](medical-device.mdx),
+together with IEC 62366-1 (usability) and IEC 81001-5-1 (security of health
+software). Clinical builds are developed under ISO 13485, and connected hardware
+must meet IEC 60601-1. Neural data is health data under the GDPR; AI components
+follow the EU AI Act; the ethical frame is the UNESCO Recommendation on the Ethics
+of Neurotechnology (2025). Research and clinical use are separate builds.
+
+## Scientific basis
+
+- Representations in the brain and in language models partly converge
+  ([Caucheteux & King, 2022](https://doi.org/10.1038/s42003-022-03036-1);
+  [Goldstein et al., 2022](https://doi.org/10.1038/s41593-022-01026-4)), which makes
+  shared embedding spaces a candidate interface between neural signals and models.
+- Perceived speech can be identified from 3 s of MEG among more than 1,000
+  segments with up to 41% accuracy on average
+  ([Défossez et al., 2023](https://arxiv.org/abs/2208.12266)).
+- Sentences typed during recording are decoded with a 32% character error rate from
+  MEG (19% in the best participants) and 67% from EEG
+  ([Lévy et al., 2025](https://arxiv.org/abs/2502.17480)).
+- Inner speech has been decoded in real time from intracortical recordings
+  ([Kunz et al., 2025](https://doi.org/10.1016/j.cell.2025.06.015)); non-invasive
+  inner speech decoding remains open.
+- Responses to errors, surprise and attention are robustly measurable with EEG and
+  MEG within 200–500 ms, which makes them the most reliable signals for closed loops
+  with models today.
+
+Decoders are therefore modality-independent and exchangeable: EEG, MEG, OPM-MEG,
+ECoG, sEEG and intracortical recordings feed the same pipeline.
 
 ## Architecture
 
-### Layers
-
 ```mermaid
 flowchart LR
-  subgraph Read["Read path"]
-    S["Sense<br/>amplifiers · OPM · implants<br/>(mne_acq)"] --> C["Clean<br/>causal filters · artefacts<br/>HPI · bad channels"]
-    C --> E["Encode<br/>features · sources<br/>neural embeddings"]
-    E --> D["Decode<br/>intent · attention · surprise<br/>words · meaning"]
-  end
-  D --> M["Respond<br/>language and speech models<br/>speculative, streaming"]
-  subgraph Write["Write path"]
-    M --> R["Render<br/>audio · visual · haptic<br/>stimulation"]
-  end
-  R -. "perceived?" .-> V["Verify<br/>brain response to the output"]
-  V --> D
-  G["Safety gates<br/>intent · agency · envelope"] --- D
-  G --- R
-  A["Supervision<br/>people and agents"] -. "control and observation planes" .-> M
+  S["Acquire<br/>(mne_acq)"] --> C["Clean<br/>causal filters · artefacts"]
+  C --> E["Encode<br/>features · sources · embeddings"]
+  E --> D["Decode<br/>attention · intent · language"]
+  D --> M["Respond<br/>models, streaming"]
+  M --> R["Render<br/>audio · visual · haptic"]
+  R -. "neural response" .-> D
 ```
 
-- **Sense** is the acquisition library with its rings, clocks and devices.
-- **Clean** and **Encode** turn raw samples into streams a model can use: cleaned
-  channels, source activity, features and embeddings from neural encoders.
-- **Decode** turns those streams into what the person intends, attends to, notices
-  and, at the far end, means.
-- **Respond** is the model: a language model, a speech model, or a policy.
-- **Render** brings the answer to the person.
-- **Verify** reads the brain's response to the output, which both checks that it
-  arrived and feeds the next decoding step.
+Each stage is a node in one real-time graph, every connection a time-stamped stream.
+The neural response to an output closes the loop: it confirms delivery and informs
+the next decoding step. Models are nodes with latency budgets and fallbacks;
+applications and assistants that operate MNE-CPP configure the graph but are never
+part of it.
 
-Every arrow is a stream with a timestamp, and every box is a node in one real-time
-graph, run by the engine described in the
-[Automation Architecture](automation-architecture.mdx#loop-tiers).
-
-### The brain as a native input for models
-
-Speech assistants became fast when audio stopped being turned into text before the
-model saw it; full-duplex speech models listen and speak at the same time, with
-about 200 ms between turns ([Moshi](https://arxiv.org/abs/2410.00037)). The same
-step applies to the brain: MNE-CPP delivers time-stamped streams of neural
-embeddings that a multimodal model reads directly, without text as a detour.
-
-There is a scientific basis for this bridge. Representations in the brain and in
-language models partly converge
-([Caucheteux & King, 2022](https://doi.org/10.1038/s42003-022-03036-1);
-[Goldstein et al., 2022](https://doi.org/10.1038/s41593-022-01026-4)), and
-perceived speech can be identified from a few seconds of MEG
-([Défossez et al., 2023](https://arxiv.org/abs/2208.12266)). A shared embedding space
-is a plausible meeting point for the language of the brain and the language of
-models.
-
-### Data kinds
-
-The pipeline carries more than samples:
-
-| Kind | Contents |
+| Stream | Contents |
 |---|---|
-| `Samples` | Channels × time, with sample index and clock (today's streams) |
-| `Features` | Band power, phase, covariance, source activity, per block |
-| `Embedding` | Vectors from a neural encoder, at a fixed frame rate |
-| `Distribution` | Probabilities over classes, tokens or candidates, with the evidence behind them |
-| `Text` | Tokens, each marked as *decoded* or *generated by a model*, with confidence |
-| `Audio`, `Visual`, `Haptic`, `Stimulus` | Output streams, scheduled at a sample of the reference clock |
-| `Event` | Triggers, detections, decisions, with sample and host time |
-
-Each stream has a schema, a rate, a clock and a latency it inherits from its
-upstream nodes, so every downstream node knows how old its input is.
+| `Samples` | Channels × time, with sample index and clock |
+| `Features` | Band power, phase, covariance, source activity |
+| `Embedding` | Encoder output at a fixed frame rate |
+| `Distribution` | Probabilities over classes, tokens or candidates |
+| `Text` | Tokens marked as decoded or generated, with confidence |
+| `Output` | Audio, visual, haptic or trigger signals, scheduled at a sample |
+| `Event` | Detections and decisions, with sample and host time |
 
 ## Latency
 
-### What the brain allows
+Neural responses to meaning arrive 200–500 ms after an event (the N400 peaks around
+400 ms); turn gaps in conversation are about 200 ms, and full-duplex speech models
+reach that ([Défossez et al., 2024](https://arxiv.org/abs/2410.00037)). Phase-locked
+loops need a few milliseconds. The target is to add as little as possible to neural
+processing time:
 
-The brain sets the pace for anything that involves meaning:
-
-- Responses to errors and to the unexpected arrive about 200–500 ms after an event;
-  the response to a word that does not fit (the N400) peaks around 400 ms.
-- Gaps between turns in a conversation are around 200 ms; the fastest speech
-  assistants answer in about the same time.
-- Reflexes to the brain's own rhythms, such as stimulating at a phase of an
-  oscillation, need a few milliseconds.
-
-The goal is therefore not "zero latency" but **adding as little as possible to the
-brain's own time**: under 5 ms in reflex loops and under 50 ms on top of the neural
-response in language loops.
-
-### Budgets
-
-| Loop | End to end | Breakdown (targets) |
+| Loop | Target | Examples |
 |---|---|---|
-| Reflex | under 5 ms | Amplifier block 1 ms · causal filter and detection under 0.5 ms · output under 1 ms · rest is the device |
-| Decoding | under 50 ms | Block 5–10 ms · cleaning 1 ms · encoder and decoder step under 5 ms · algorithmic delay of the method |
-| Language | under 250 ms p95, after the neural evidence | Decoder 10–30 ms · local model to first token 50–150 ms · speech to first audio 30–80 ms · audio device 5–10 ms |
+| Reflex | under 5 ms end to end | Phase-locked triggers, artefact gating |
+| Decoding | under 50 ms | Neurofeedback, attention decoding, BCI control |
+| Language | under 250 ms p95 after the neural evidence | Decoding → model → synthesized speech |
 
-**Algorithmic delay counts.** A linear-phase filter or a decoder that looks at a
-500 ms window adds its delay even on infinitely fast hardware. Real-time nodes use
-causal, minimum-phase filters and streaming methods, and declare their delay; the
-budget is checked when the graph is built, before anything runs.
+Algorithmic delay counts toward the budget: real-time nodes use causal,
+minimum-phase filters and streaming methods, and declare their delay so budgets are
+checked when the graph is built. In language loops, speculative execution hides
+model latency: likely responses are prepared while evidence accumulates and are
+committed or discarded when it crosses a threshold.
 
-### Speculation
+## Real-time architecture
 
-Most of the language loop's time can be hidden. While the neural evidence builds up,
-the model prepares the most likely answers. When the evidence passes a threshold,
-the engine commits one and starts speaking; if the evidence turns, it drops the
-prepared answers. This is speculative execution with commit and roll-back, the same
-idea that speeds up language models themselves, and it is what makes the system feel
-as if it answers in milliseconds.
+The real-time core is C++ because the loop requires bounded worst-case latency over
+hours of operation: no garbage collection or interpreter, explicit control of
+memory, threads and hardware, and one code base from workstation to phone. Models
+are trained in Python or C++, exported to ONNX and run inside the engine.
 
-## Performance architecture
+### Execution model
 
-The rules below extend what the acquisition ring already does to the whole loop.
+- **Run to completion.** A latency-critical chain (acquire, clean, decode, output)
+  runs on one isolated core per block, as a fused sequence of nodes without hand-offs
+  between threads. Every hand-off costs a wake-up (0.25–3.3 µs at p99 today, more
+  under load) and cold caches, so stages are not pipelined across threads for the sake of
+  structure.
+- **Asynchronous side branches.** A node whose compute exceeds the block period,
+  such as a large model, runs on its own cores with its own budget. The chain uses
+  its latest result and never waits for it.
+- **Cascades.** Small, fast models sit in the chain; larger models refine
+  asynchronously. The fast path never depends on the slow one.
+- **Compiled graphs.** A graph is validated, ordered and fused once: buffers are
+  planned by lifetime and reused, state is preallocated, and adjacent element-wise
+  kernels are merged. A call per node and block is cheap; work per sample must be
+  branch-free and dispatch-free. Changes are built off the hot path and swapped in
+  atomically at a block boundary, with state carried over.
+- **Bounded overload.** Each graph defines a degradation order: skip optional nodes,
+  switch to a smaller model, enlarge the block. Acquisition is never blocked, and
+  output to the person is never late; it is dropped.
 
-### The hot path
+### Kernels and data
 
-1. **No allocation, no locks, no copies.** Every buffer is allocated when the graph
-   is built. Stages exchange views into rings through single-producer,
-   single-consumer queues. Tensors go to inference engines through DLPack without
-   copies.
-2. **A compiled graph.** The real-time graph is checked, ordered and fused once when
-   it starts: adjacent kernels are merged, types are fixed, and there is no dynamic
-   dispatch or string lookup per block. Changes from the control plane swap in a new
-   graph at a block boundary.
-3. **Streaming state.** Filters, covariance, source estimates and models keep their
-   state between blocks and do constant work per sample or block: recursive filters,
-   sliding transforms, rank-one updates, and recurrent or state-space models instead
-   of recomputing a window.
-4. **Small blocks.** Block size is a parameter, down to single samples where the
-   device allows it, because the block length is latency.
-5. **One clock.** All streams, including audio output, are mapped to the reference
-   clock of the acquisition. Outputs are scheduled at a sample, not "as soon as
-   possible".
+- **Layout for the operation.** Recursive filters vectorise across channels, since
+  they are sequential in time; spatial filters, projections and inverse operators are
+  matrix products on contiguous blocks. Buffers are aligned to cache lines, and data
+  written by different threads never shares one.
+- **Denormals flushed to zero** on real-time threads; decaying recursive filters
+  otherwise slow down by orders of magnitude.
+- **Precision per node.** FP16 or INT8 for models where validated, FP32 for
+  filters, FP64 for ill-conditioned steps such as covariance inversion, each checked
+  against a double-precision reference.
 
-### Compute
+### Accelerators
 
-- **CPU:** vectorised kernels (Eigen today, `std::simd` as compilers support it),
-  data laid out for streaming, threads pinned to cores and kept warm.
-- **GPU and unified memory:** rings can already live in pinned, GPU or managed
-  memory (`AcqMemoryLocation`). On Apple silicon and phones, CPU, GPU and NPU share
-  memory, so data never moves; on discrete GPUs, persistent kernels avoid launch
-  overhead.
-- **NPU and accelerators:** models run through ONNX Runtime (`mne_ml`) with the
-  execution provider of the platform (Core ML, NNAPI or QNN, TensorRT, DirectML), in
-  reduced precision where accuracy allows.
-- **Models in the process.** The decoder, the language model and the speech model
-  run inside the engine, with warm caches and no network or serialisation in the
-  loop. Remote models are optional and only used outside the fast loops.
+- **Placement by measured latency.** Each node runs on the device that is fastest
+  *at its block size*, measured when the graph is built. For small blocks a CPU or an
+  NPU often beats a discrete GPU, whose launch and transfer costs dominate.
+- **No copies.** Unified memory on Apple silicon and phones; pinned rings and
+  CUDA graphs or persistent kernels on discrete GPUs; tensors through DLPack.
+- **Inference configured for real time.** ONNX Runtime (`mne_ml`) with input and
+  output bound to preallocated buffers, its threads pinned to reserved cores, and
+  spinning limited so it never competes with the acquisition core. Accelerators are
+  used through the platform's execution provider (Core ML, NNAPI or QNN, TensorRT,
+  DirectML).
+
+### Hard deadlines at the device
+
+General-purpose operating systems and phones give soft real time with measured
+tails. Loops that need guaranteed sub-millisecond response, such as phase-locked
+triggers, run at the device, on a microcontroller or FPGA next to the amplifier,
+configured by the engine from the same graph description and verified through
+recorded-back outputs.
+
+### Input, output and time
+
+- **Transport sets a floor.** USB polls every 1 ms (full speed) or 125 µs (high
+  speed); network amplifiers need dedicated interfaces. Devices with small blocks and
+  hardware timestamps are preferred.
+- **Low-latency audio.** Core Audio with audio workgroups, WASAPI exclusive mode,
+  PipeWire or ALSA, and AAudio in MMAP mode, with buffers of 64–128 frames. Bluetooth
+  audio typically adds 100 ms or more and is not used in language loops.
+- **One clock.** All streams, including outputs, are mapped to the acquisition's
+  reference clock; several devices are synchronised by hardware triggers or PTP
+  (IEEE 1588).
 
 ### Operating system
 
-- Real-time scheduling where available: `SCHED_FIFO` and isolated cores on Linux
-  (PREEMPT_RT for lab systems), time-constraint threads on macOS, MMCSS on Windows,
-  performance cores and audio-thread priority on phones.
-- Memory locked and on huge pages; no paging, no page faults in the loop.
-- A watchdog per node: a node that misses its deadline gets its fallback (hold,
-  drop, stay silent), and the miss is an alert, never a stall.
+Isolated cores without timer ticks and with interrupts routed elsewhere, fixed CPU
+frequency, `SCHED_FIFO` on PREEMPT_RT (mainline since Linux 6.12); time-constraint
+threads and audio workgroups on macOS and iOS; performance hints and AAudio on
+Android; MMCSS on Windows. Memory is locked, on huge pages, and touched before the
+loop starts, so no page fault happens in it.
 
 ### Measurement
 
-- **Every node reports** its compute time and its delay, as p50, p99 and p99.9.
-- **The whole loop is measured, not estimated.** Output signals (audio, triggers,
-  light) are recorded back as channels, so the time from the amplifier to the
-  person's ears is in the data.
-- **Budgets are tests.** CI runs the graphs on replayed recordings on reference
-  hardware (Apple silicon, x86 with an NVIDIA GPU, an Android phone) and fails when a
-  budget is exceeded. `mne_acq_bench` grows into this benchmark, and the
-  [Performance](../performance.mdx) page reports it.
+Outputs are recorded back as channels, so end-to-end latency is measured, not
+estimated. Every node records its compute time from the cycle counter into a
+per-thread lock-free ring, aggregated off the hot path as p50, p99 and p99.9. CI fails
+when a budget is exceeded on reference hardware (Apple silicon, x86 with an NVIDIA
+GPU, an Android phone).
 
-### Targets
-
-| | Today | Target |
+| | Current | Target |
 |---|---|---|
-| Ring commit-to-wake, p99.9 | 8–22 µs | under 10 µs on every reader |
+| Acquisition ring throughput, 4096 channels | 20.6 GB/s | – |
+| Commit-to-wake latency, p99.9 | 8–22 µs | under 10 µs |
 | Amplifier to cleaned block | not measured | under 2 ms plus device block |
-| Decoder step | not measured | under 5 ms, p99 |
-| Brain to ear, language loop | not measured | under 250 ms p95 after the neural evidence |
-| Jitter of scheduled outputs | not measured | under 1 ms p99.9 |
-| Missed deadlines | not measured | reported, below 1 in 10⁵ blocks |
+| Decoder step, p99 | not measured | under 5 ms |
+| Neural evidence to audio, p95 | not measured | under 250 ms |
+| Output jitter, p99.9 | not measured | under 1 ms |
+| Missed deadlines | not measured | reported; below 1 in 10⁵ blocks |
 
-## Where it runs
+Current values are from the [Performance](../performance.mdx) page (Apple M4,
+`mne_acq_bench`).
 
-The loop runs where its budget allows:
+### Platforms
 
-| Place | What runs there |
-|---|---|
-| On the body or at the device | Acquisition, cleaning, encoding, reflex loops, safety gates |
-| Phone or local accelerator | Decoding, a small language model, speech synthesis, the language loop |
-| Cloud, optional and with consent | Large models for slow tasks; never in the fast loops, since the network alone adds tens of milliseconds |
+Acquisition, cleaning, encoding and reflex loops run at the device; decoding and
+models on a workstation, phone or local accelerator; remote models only outside the
+fast loops. The core libraries build without Qt and already run as WebAssembly;
+Android, iOS and embedded Linux are planned build targets.
 
-MNE-CPP is well placed for this. Its libraries build without Qt (only the Qt
-backend of `mne_viz` uses it), and its viewers already run as WebAssembly. Android,
-iOS and embedded Linux become build targets in CI, with the same engine and registry
-everywhere. The session document records where each node runs.
+## Maintainability
 
-## Both directions
+High performance must not depend on everyone remembering the rules. The rules are
+checked by tools:
 
-### Reading
+- **One node interface.** A node declares its delay and cost, allocates only in
+  `prepare`, and processes blocks in a function the compiler checks for real-time
+  safety:
 
-Decoding whole thoughts without implants is still far away. Inner speech has been
-decoded in real time from implanted electrodes
-([Kunz et al., 2025](https://doi.org/10.1016/j.cell.2025.06.015)); without implants,
-sentences typed during MEG are decoded with a 32% character error rate on average and
-19% in the best participants, against 67% with EEG
-([Lévy et al., 2025](https://arxiv.org/abs/2502.17480)). Decoders are therefore
-swappable and independent of the modality: EEG, MEG, OPM-MEG, ECoG, sEEG and
-implants all feed the same graph.
+  ```cpp
+  class Node
+  {
+  public:
+      virtual NodeSpec spec() const = 0;                       // id, version, delay, cost, streams
+      virtual void prepare(const StreamInfo& in, Arena& arena) = 0;   // the only place that allocates
+      virtual void process(const BlockView& in, WriteView& out) noexcept [[clang::nonblocking]] = 0;
+      virtual void reset() noexcept = 0;
+  };
+  ```
 
-### Implicit feedback first
+- **Real-time safety checked by the compiler and at run time.** Clang's function
+  effect analysis rejects allocation, locks and blocking calls in `nonblocking`
+  functions at compile time, and
+  [RealtimeSanitizer](https://clang.llvm.org/docs/RealtimeSanitizer.html) catches the
+  rest in CI on replayed recordings.
+- **A real-time layer with enforced dependencies.** Real-time nodes live in their own
+  library, which may depend only on real-time-safe parts of MNE-CPP; the existing
+  dependency policy (`scripts/quality/dependency_policy.json`) enforces it.
+- **One implementation offline and online.** The same nodes run in analysis, on
+  replays and live, so training and real-time use see identical features and every
+  node is testable without hardware.
+- **Tests per node.** Bit-exact regression tests on replayed recordings, numerical
+  comparison with reference implementations (as in the existing MNE-Python
+  cross-validation suites), latency budget tests, and fuzzing of device protocols.
+- **Versioned models.** Models are identified by their hash and ship with a model
+  card: training data, metrics, ablation results and the node version they were
+  validated with.
+- **Stable boundaries.** Out-of-tree nodes use a stable C interface or sandboxed
+  WebAssembly, so the core can change without breaking them; platform-specific
+  scheduling and audio code lives in one place per platform.
 
-What works today without implants is decoding the brain's **reaction to the model**:
-an error signal when the model says something wrong, surprise when a word does not
-fit, attention, workload, confidence. That is already a closed loop with a language
-model: an assistant that notices disagreement before it is spoken, and that compares
-its own surprise at a word with the brain's. This is the first flagship application.
+## Evaluation
 
-### Writing
+Language models can produce plausible output without neural information. Every
+evaluation therefore reports:
 
-Output channels, in order of increasing invasiveness: audio (including bone
-conduction, as a second inner voice), visual (glasses), haptic, neurofeedback, and
-electrical, magnetic or ultrasound stimulation. Every output is a `stimulate` effect
-under the safety envelope, scheduled on the reference clock, and checked by the
-brain's response to it.
+- results with shuffled or zeroed neural input alongside the real input, counting
+  only the difference;
+- information transfer rate and mutual information with chance levels;
+- decoded and generated content separately;
+- results on replayed recordings with the analysis fixed in advance.
 
-### Learning on both sides
+## Work plan
 
-The person learns the system while the model learns the person. Online adaptation
-runs with versioned models, a fixed rate of change, automatic roll-back when quality
-drops, and drift detection. Each person's decoders and calibration form a
-**personal neural model** that belongs to them: encrypted, portable between devices,
-and used only with their consent.
-
-### Knowing the person's state
-
-Measures related to consciousness and vigilance, such as signal complexity, sleep
-and drowsiness, and the perturbational complexity index from TMS-EEG
-([Casali et al., 2013](https://doi.org/10.1126/scitranslmed.3006294)), can be
-computed in real time. They make the interface aware of the person's state (quiet
-when drowsy, slower when overloaded) and make MNE-CPP an instrument for research on
-consciousness itself.
-
-## Proving that the brain is driving
-
-A language model can make a system look as if it reads minds when it does not. Every
-evaluation therefore includes:
-
-- **Neural ablation.** The same graph runs with shuffled or zeroed neural input; what
-  remains is what the model would have said anyway, and only the difference counts.
-- **Bandwidth as the headline number.** Information transfer rate and mutual
-  information between neural input and output, with chance levels.
-- **Provenance per token.** Decoded and generated content are marked separately in
-  the output and in the recording.
-- **Fixed evaluations on replay.** Decoders are compared on the same replayed
-  recordings with the analysis fixed in advance.
-
-MNE-CPP can make these checks the standard for the field.
-
-## Safeguards
-
-Bandwidth into a person's mind needs safeguards that grow with it. They are enforced
-by the engine (see [Safety and data protection](automation-architecture.mdx#safety-and-data-protection)):
-
-- **Intent gating.** Decoding runs only when the person intends it, for example
-  unlocked by an imagined keyword, as demonstrated for speech BCIs.
-- **Agency.** A model's voice is clearly not the person's own (a distinct voice, a
-  sound before it speaks), and a physical switch turns it off.
-- **Local by default.** Neural data and decoded content stay on the device; nothing
-  leaves it without explicit consent, and no third party can inject content.
-- **Write path interlocks.** Stimulation has hardware limits that work independently
-  of the software.
-- **Research and clinical modes** are separate builds; clinical use follows the
-  [medical device process](medical-device.mdx).
-
-## Roadmap
-
-1. **Measure the loop.** End-to-end latency with outputs recorded back, budgets per
-   node, `mne_acq_bench` extended, budget tests in CI.
-2. **Streaming core.** The compiled real-time graph, causal streaming kernels,
-   streaming ONNX nodes with state, audio output as a clocked stream.
-3. **First closed loop.** Implicit feedback (errors, surprise, attention) and
-   auditory attention decoding with a local language model and speech over
-   headphones.
-4. **Edge and mobile.** Android, iOS and embedded builds with wearable EEG and OPM
-   sensors; placement of nodes in the session document.
-5. **Language decoding.** Typing and attempted speech from MEG and OPM, then
-   perceived speech, with ablation-controlled evaluation.
-6. **Inner speech and richer output.** Research on inner speech with intent gating,
-   and output channels beyond audio.
+1. **Latency measurement.** End-to-end measurement with outputs recorded back,
+   per-node timing, budget tests in CI.
+2. **Real-time layer.** The node interface, the run-to-completion executor, compiled
+   graphs, and function effect analysis and RealtimeSanitizer in CI.
+3. **Streaming kernels and models.** Causal streaming kernels, stateful ONNX nodes
+   with bound buffers, placement by measured latency, low-latency audio output as a
+   clocked stream.
+4. **First closed loops.** Error, surprise and attention responses, and auditory
+   attention decoding, with a local model and auditory output.
+5. **Mobile and embedded.** Android, iOS and embedded builds with wearable EEG and
+   OPM sensors.
+6. **Language decoding.** Typing and attempted speech from MEG and OPM, then
+   perceived speech.
+7. **Inner speech.** Research on non-invasive inner speech decoding with intent
+   gating.
 
 ## References
 
-- Défossez et al. (2024): [Moshi: a speech-text foundation model for real-time dialogue](https://arxiv.org/abs/2410.00037)
 - Caucheteux & King (2022): [Brains and algorithms partially converge in natural language processing](https://doi.org/10.1038/s42003-022-03036-1)
 - Goldstein et al. (2022): [Shared computational principles for language processing in humans and deep language models](https://doi.org/10.1038/s41593-022-01026-4)
 - Défossez et al. (2023): [Decoding speech perception from non-invasive brain recordings](https://arxiv.org/abs/2208.12266)
+- Défossez et al. (2024): [Moshi: a speech-text foundation model for real-time dialogue](https://arxiv.org/abs/2410.00037)
 - Lévy et al. (2025): [Brain-to-text decoding: a non-invasive approach via typing](https://arxiv.org/abs/2502.17480)
 - Kunz et al. (2025): [Inner speech in motor cortex and implications for speech neuroprostheses](https://doi.org/10.1016/j.cell.2025.06.015)
-- Casali et al. (2013): [A theoretically based index of consciousness independent of sensory processing and behavior](https://doi.org/10.1126/scitranslmed.3006294)
