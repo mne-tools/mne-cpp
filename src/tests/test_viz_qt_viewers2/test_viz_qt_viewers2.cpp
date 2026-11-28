@@ -2058,7 +2058,16 @@ void TestVizQtViewers2::butterflyPanel_drawsAveragesAcrossTheFullWidth()
         QPainter painter(&picture);
         paintScene(painter, viewport->picture(viewport->size()), view.font());
     }
-    QCOMPARE(picture, frame.convertToFormat(QImage::Format_RGB32));
+    // Text rasterises slightly differently per platform, so the frames agree in all but a few pixels
+    const QImage shown = frame.convertToFormat(QImage::Format_RGB32);
+    QCOMPARE(picture.size(), shown.size());
+    qsizetype differing = 0;
+    for (int y = 0; y < picture.height(); ++y) {
+        for (int x = 0; x < picture.width(); ++x) {
+            differing += std::abs(qGray(picture.pixel(x, y)) - qGray(shown.pixel(x, y))) > 48 ? 1 : 0;
+        }
+    }
+    QVERIFY2(differing * 50 < static_cast<qsizetype>(picture.width()) * picture.height(), qPrintable(QString::number(differing)));
     QTemporaryDir dir;
     const QString shot = dir.filePath(QStringLiteral("butterfly.svg"));
     QVERIFY(mne::viz::write_svg(viewport->picture(viewport->size()), shot.toStdU16String()).has_value());

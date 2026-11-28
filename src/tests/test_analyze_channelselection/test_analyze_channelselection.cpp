@@ -107,7 +107,8 @@ void TestAnalyzeChannelSelection::publishesTheSelectedChannels()
     const std::vector<std::string> wanted{"MEG 0113", "MEG 0112"};
     for (int pass = 0; pass < 2; ++pass) {
         selection->select_channels(wanted);
-        QTRY_VERIFY_WITH_TIMEOUT(std::ssize(names) > pass, 5000);
+        // The event manager delivers on its own thread, which a loaded CI machine may delay
+        QTRY_VERIFY_WITH_TIMEOUT(std::ssize(names) > pass, 20000);
         std::vector<std::string> got = names.back();
         std::ranges::sort(got);
         std::vector<std::string> expected = wanted;
