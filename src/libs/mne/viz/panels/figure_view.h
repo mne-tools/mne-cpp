@@ -112,7 +112,7 @@ public:
      * @param[in] metrics   Metrics of the fonts the host draws with; must outlive the view. Null restores the
      *                      approximate metrics.
      */
-    void set_text_metrics(const TextMetrics* metrics);
+    void set_text_metrics(const TextMetrics* metrics) override;
 
     //=========================================================================================================
     /**

@@ -23,8 +23,11 @@
  * The channels panel shows the item lists of the channel selection: its groups, their channels and the channels
  * picked by hand.
  *
- * Usage: ex_scene_sdl [--panel [projectors|compensator|average|spectrum|channels]] [--frames N]; with --frames the example renders N frames
- * and exits (SDL_VIDEODRIVER=dummy runs it without a display).
+ * With --browser the window shows the complete raw-data browser, TraceBrowserClient: the traces with the channel
+ * labels, the time ruler, the overview bar and the scroll bars, all drawn into one GPU frame.
+ *
+ * Usage: ex_scene_sdl [--browser | --panel [projectors|compensator|average|spectrum|channels]] [--frames N]; with --frames the example
+ * renders N frames and exits (SDL_VIDEODRIVER=dummy runs it without a display).
  */
 
 //=============================================================================================================
@@ -33,6 +36,7 @@
 
 #include <mne/viz/backends/sdl/sdl_host.h>
 #include <mne/viz/figures/font_text_metrics.h>
+#include <mne/viz/host/trace_browser_client.h>
 #include <mne/viz/host/trace_view_client.h>
 #include <mne/fiff/fiff_ch_info.h>
 #include <mne/fiff/fiff_constants.h>
@@ -237,6 +241,78 @@ int run_channel_selection(sdl::SdlHost& host, const TextMetrics& metrics)
 
 //=============================================================================================================
 /**
+ * Shows a 60 s synthetic recording in the complete raw-data browser: channel labels (click marks a channel bad,
+ * Shift+drag moves it), time ruler (right click adds or removes a reference mark), overview bar and scroll bars.
+ *
+ * @param[in] host      The window.
+ * @param[in] metrics   Metrics of the fonts the host draws with.
+ *
+ * @return The number of frames drawn.
+ */
+int run_browser(sdl::SdlHost& host, const TextMetrics& metrics)
+{
+    constexpr int kSeconds = 60;
+    TraceBuffer buffer;
+    std::vector<TraceBuffer::ChannelSpec> specs;
+    specs.reserve(kChannels);
+    for (int ch = 0; ch < kChannels; ++ch) {
+        TraceBuffer::ChannelSpec spec;
+        const bool eog = ch >= kChannels - 2;
+        spec.name = eog ? "EOG " + std::to_string(ch - kChannels + 3) : "EEG " + std::to_string(ch + 1);
+        spec.type_label = eog ? "EOG" : "EEG";
+        spec.color = eog ? Color{20, 90, 170} : Color{170, 55, 10};
+        spec.default_scale = 40e-6f;
+        spec.bad = ch == 5;
+        specs.push_back(std::move(spec));
+    }
+    buffer.set_channels(std::move(specs));
+    buffer.set_sample_rate(static_cast<float>(kSfreq));
+    buffer.set_capacity(kSeconds * static_cast<int>(kSfreq));
+    buffer.set_data(synthetic_block(0, kSeconds * static_cast<int>(kSfreq)), 0);
+
+    //! [trace_browser_client_usage]
+    TraceBrowserClient browser;
+    browser.set_source(&buffer);
+    browser.set_text_metrics(&metrics);
+    browser.set_sfreq(kSfreq);
+    browser.set_window_seconds(10.0);
+    browser.set_file_bounds(0, kSeconds * static_cast<int>(kSfreq) - 1);
+    std::vector<TraceMarkers::Event> events;
+    events.reserve(kSeconds / 2);
+    for (int second = 2; second < kSeconds; second += 2) {
+        const int type = 1 + (second / 2) % 3;
+        events.push_back({second * static_cast<int>(kSfreq), type, type == 1 ? Color{200, 30, 30} : Color{30, 140, 60}, std::to_string(type)});
+    }
+    browser.set_events(std::move(events));
+    browser.set_annotations({{5000, 6500, Color{0, 90, 200}, "blink"}});
+
+    // The application owns the data and the reference marks; the browser asks for changes
+    std::vector<TraceBrowserClient::ReferenceMark> marks;
+    TraceBrowserClient::Callbacks callbacks;
+    callbacks.channel_bad_toggled = [&](int channel, bool bad) {
+        buffer.set_channel_bad(channel, bad);
+        browser.data_changed();
+    };
+    callbacks.detrend_cycle_requested = [&] {
+        buffer.set_detrend(buffer.detrend() == Detrend::None ? Detrend::Mean : buffer.detrend() == Detrend::Mean ? Detrend::Linear
+                                                                                                                 : Detrend::None);
+        browser.data_changed();
+    };
+    callbacks.ruler_menu_requested = [&](const TraceBrowserClient::RulerMenu& menu) {
+        if (menu.nearest_marker >= 0) {
+            marks.erase(marks.begin() + menu.nearest_marker);
+        } else {
+            marks.push_back({menu.sample, Color{120, 0, 160}, "M" + std::to_string(marks.size() + 1)});
+        }
+        browser.set_reference_markers(marks);
+    };
+    browser.set_callbacks(std::move(callbacks));
+    return host.run(browser);
+    //! [trace_browser_client_usage]
+}
+
+//=============================================================================================================
+/**
  * Shows a tool panel through FormView, the toolkit-free view of any SettingsForm, without a view of its own.
  *
  * @param[in] host      The window.
@@ -304,8 +380,12 @@ int main(int argc, char* argv[])
     sdl::SdlHost::Options options;
     options.title = "MNE-CPP trace view (SDL3, no Qt)";
     std::string panel;
+    bool browser = false;
     for (int i = 1; i < argc; ++i) {
-        if (std::strcmp(argv[i], "--panel") == 0) {
+        if (std::strcmp(argv[i], "--browser") == 0) {
+            browser = true;
+            options.title = "MNE-CPP raw-data browser (SDL3, no Qt)";
+        } else if (std::strcmp(argv[i], "--panel") == 0) {
             const bool named = i + 1 < argc && std::strncmp(argv[i + 1], "--", 2) != 0;
             panel = named ? argv[++i] : "projectors";
             options.title = "MNE-CPP " + panel + " panel (SDL3, no Qt)";
@@ -330,6 +410,11 @@ int main(int argc, char* argv[])
     const FontTextMetrics metrics(options.fonts);
     //! [sdl_host_usage]
 
+    if (browser) {
+        const int frames = run_browser(host, metrics);
+        std::printf("Rendered %d frames of the raw-data browser with the SDL3 backend of mne_viz\n", frames);
+        return 0;
+    }
     if (!panel.empty()) {
         const int frames = run_panel(host, panel, metrics);
         std::printf("Rendered %d frames of the %s panel with the SDL3 backend of mne_viz\n", frames, panel.c_str());

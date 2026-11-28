@@ -1,0 +1,884 @@
+//=============================================================================================================
+/**
+ * SPDX-License-Identifier: BSD-3-Clause
+ * Copyright (c) 2026 MNE-CPP Authors
+ *
+ * @file     trace_browser_client.h
+ * @author   Christoph Dinh <christoph.dinh@mne-cpp.org>
+ * @since    3.0.0
+ * @date     November 2026
+ * @brief    TraceBrowserClient, the complete raw-data browser in one surface of any backend.
+ *
+ * The browser shows the traces of a TraceViewClient with the column of channel labels, the time ruler with its
+ * stimulus lane, the overview bar of the whole recording and the scroll bars around them, all drawn into the same
+ * GpuFrame: the traces with a viewport on their rectangle, every other part as a figure texture on its own
+ * rectangle. Pointer and wheel events are routed to the part under the pointer; a press keeps its part until the
+ * buttons are released.
+ */
+
+#ifndef VIZ_TRACE_BROWSER_CLIENT_H
+#define VIZ_TRACE_BROWSER_CLIENT_H
+
+//=============================================================================================================
+// INCLUDES
+//=============================================================================================================
+
+#include "../views/trace_browser.h"
+#include "../viz_global.h"
+#include "surface.h"
+#include "trace_view_client.h"
+
+//=============================================================================================================
+// STL INCLUDES
+//=============================================================================================================
+
+#include <array>
+#include <cstdint>
+#include <functional>
+#include <memory>
+#include <string>
+#include <vector>
+
+//=============================================================================================================
+// DEFINE NAMESPACE mne::viz
+//=============================================================================================================
+
+namespace mne::viz
+{
+
+//=============================================================================================================
+/**
+ * @brief The raw-data browser: traces, channel labels, time ruler, overview bar and scroll bars, hosted through a
+ * Surface.
+ *
+ * The data come from any TraceSource, e.g. a TraceBuffer; the browser shows its channels through a
+ * TraceChannelOrder, so the view, markers and callbacks count rows (logical channels) while the callbacks about
+ * channels report underlying source indices. The host tells the browser about changed data with data_changed().
+ *
+ * @snippet ex_scene_sdl/main.cpp trace_browser_client_usage
+ *
+ * @since 3.0.0
+ */
+class VIZSHARED_EXPORT TraceBrowserClient : public SurfaceClient
+{
+public:
+    /** A display setting the keyboard or the scroll-mode button toggles. */
+    enum class Toggle
+    {
+        Crosshair,           /**< The crosshair (key X). */
+        Butterfly,           /**< Butterfly mode (key B). */
+        Scalebars,           /**< The scalebars (key S). */
+        Events,              /**< The event lines (key E). */
+        Annotations,         /**< The annotation spans (Shift+A). */
+        EpochMarkers,        /**< The epoch markers (key G). */
+        Clipping,            /**< Red clipped segments (key C). */
+        ZScore,              /**< Z-scored traces (key Z). */
+        OverviewBar,         /**< The overview bar (key O). */
+        WheelScrollsChannels /**< Whether the vertical wheel scrolls channels rather than time (the mode button). */
+    };
+
+    /** A persistent marker on the time ruler. */
+    struct ReferenceMark
+    {
+        int sample = 0;    /**< Absolute sample. */
+        Color color;       /**< Line and chip colour. */
+        std::string label; /**< Chip text, e.g. "M1"; empty shows the sample. */
+    };
+
+    /** A right click on the time ruler: the host shows a menu to add, remove or clear reference marks. */
+    struct RulerMenu
+    {
+        double x = 0.0;          /**< Position of the click in the surface. */
+        double y = 0.0;          /**< Position of the click in the surface. */
+        int sample = 0;          /**< Absolute sample under the click. */
+        int nearest_marker = -1; /**< Index of the reference mark within 8 units of the click, or -1. */
+        int marker_count = 0;    /**< Number of reference marks. */
+    };
+
+    /** What the browser tells the application; every callback may be empty. */
+    struct Callbacks
+    {
+        std::function<void(int)> sample_clicked;                               /**< A click on the traces at an absolute sample. */
+        std::function<void(int)> scroll_changed;                               /**< The sample at the left edge changed. */
+        std::function<void(double)> zoom_changed;                              /**< The samples per pixel changed. */
+        std::function<void(int)> channel_offset_changed;                       /**< The first visible row changed. */
+        std::function<void(int, int)> range_selected;                          /**< A new annotation range, first and last sample. */
+        std::function<void(int, bool, int)> annotation_boundary_moved;         /**< Annotation index, start boundary, new sample. */
+        std::function<void(const TraceView::CursorData&)> cursor_data_changed; /**< The crosshair moved. */
+        std::function<void(int, bool)> channel_bad_toggled;                    /**< A label click or a double click on a trace asks to mark a source channel bad or good. */
+        std::function<void(const std::vector<int>&)> channel_order_changed;    /**< A label was dragged to another row; the new order of source channels. */
+        std::function<void(const RulerMenu&)> ruler_menu_requested;            /**< A right click on the time ruler. */
+        std::function<void(Toggle, bool)> toggled;                             /**< A key or the mode button toggled a setting. */
+        std::function<void(double)> scroll_speed_changed;                      /**< The keys [ and ] changed the scroll speed factor. */
+        std::function<void()> detrend_cycle_requested;                         /**< Key D: the host cycles the detrending of its source. */
+    };
+
+    //=========================================================================================================
+    /**
+     * Creates the browser without data, with a 10 s window and the default style.
+     *
+     * @since 3.0.0
+     */
+    TraceBrowserClient();
+
+    TraceBrowserClient(const TraceBrowserClient&) = delete;
+    TraceBrowserClient& operator=(const TraceBrowserClient&) = delete;
+
+    //=========================================================================================================
+    /**
+     * Destroys the browser.
+     *
+     * @since 3.0.0
+     */
+    ~TraceBrowserClient() override;
+
+    //=========================================================================================================
+    /**
+     * @param[in] callbacks     What the browser tells the application.
+     *
+     * @since 3.0.0
+     */
+    void set_callbacks(Callbacks callbacks);
+
+    // ── Data ──────────────────────────────────────────────────────────
+
+    //=========================================================================================================
+    /**
+     * Sets the channels and samples to show.
+     *
+     * @param[in] source    The data; it outlives the browser or is replaced first. nullptr shows none.
+     *
+     * @since 3.0.0
+     */
+    void set_source(const TraceSource* source);
+
+    //=========================================================================================================
+    /**
+     * @return The data, or nullptr.
+     *
+     * @since 3.0.0
+     */
+    const TraceSource* source() const
+    {
+        return m_order.source();
+    }
+
+    //=========================================================================================================
+    /**
+     * Tells the browser that the samples or channels of the source changed, e.g. new data streamed in or a
+     * channel was marked bad.
+     *
+     * @since 3.0.0
+     */
+    void data_changed();
+
+    //=========================================================================================================
+    /**
+     * @return The rows shown: the source's channels in display order.
+     *
+     * @since 3.0.0
+     */
+    const TraceChannelOrder& channels() const
+    {
+        return m_order;
+    }
+
+    // ── Parts ─────────────────────────────────────────────────────────
+
+    //=========================================================================================================
+    /**
+     * @return The trace area: view, markers, style, frame builder and animator.
+     *
+     * @since 3.0.0
+     */
+    TraceViewClient& traces()
+    {
+        return m_trace;
+    }
+
+    //=========================================================================================================
+    /**
+     * @return The trace view: viewport, channel window, overlays and input handling.
+     *
+     * @since 3.0.0
+     */
+    TraceView& view()
+    {
+        return m_trace.view();
+    }
+
+    //=========================================================================================================
+    /**
+     * @return The trace view.
+     *
+     * @since 3.0.0
+     */
+    const TraceView& view() const
+    {
+        return m_trace.view();
+    }
+
+    //=========================================================================================================
+    /**
+     * @return Events and epoch markers; use the setters of the browser, which also redraw the ruler and overview.
+     *
+     * @since 3.0.0
+     */
+    const TraceMarkers& markers() const
+    {
+        return m_trace.markers();
+    }
+
+    //=========================================================================================================
+    /**
+     * @param[in] metrics   Sizes of the label column, ruler, scroll bars and overview bar.
+     *
+     * @since 3.0.0
+     */
+    void set_metrics(const TraceBrowserMetrics& metrics);
+
+    //=========================================================================================================
+    /**
+     * @return The sizes of the fixed parts.
+     *
+     * @since 3.0.0
+     */
+    const TraceBrowserMetrics& metrics() const
+    {
+        return m_metrics;
+    }
+
+    //=========================================================================================================
+    /**
+     * @return Where the parts lie in the surface.
+     *
+     * @since 3.0.0
+     */
+    const TraceBrowserLayout& layout() const
+    {
+        return m_layout;
+    }
+
+    //=========================================================================================================
+    /**
+     * @return The rectangle of the traces in the surface.
+     *
+     * @since 3.0.0
+     */
+    Rect trace_rect() const
+    {
+        return m_layout.traces;
+    }
+
+    // ── Time axis ─────────────────────────────────────────────────────
+
+    //=========================================================================================================
+    /**
+     * Sets the sampling frequency of the time axis.
+     *
+     * @param[in] sfreq     Frequency in Hz.
+     *
+     * @since 3.0.0
+     */
+    void set_sfreq(double sfreq);
+
+    //=========================================================================================================
+    /**
+     * Sets how many seconds the traces span; with zoom() it sets the samples per pixel whenever the traces resize.
+     *
+     * @param[in] seconds   Window length; 0 or less leaves the samples per pixel to the view.
+     *
+     * @since 3.0.0
+     */
+    void set_window_seconds(double seconds);
+
+    //=========================================================================================================
+    /**
+     * @return The window length in seconds.
+     *
+     * @since 3.0.0
+     */
+    double window_seconds() const
+    {
+        return m_windowSeconds;
+    }
+
+    //=========================================================================================================
+    /**
+     * @param[in] factor    Zoom of the window, above 1 shows fewer seconds; at least 0.001.
+     *
+     * @since 3.0.0
+     */
+    void set_zoom(double factor);
+
+    //=========================================================================================================
+    /**
+     * @return The zoom of the window.
+     *
+     * @since 3.0.0
+     */
+    double zoom() const
+    {
+        return m_zoom;
+    }
+
+    //=========================================================================================================
+    /**
+     * Scrolls so that a sample is at the left edge.
+     *
+     * @param[in] sample    Absolute sample.
+     * @param[in] animate   Whether to animate the scroll (200 ms).
+     *
+     * @since 3.0.0
+     */
+    void scroll_to_sample(int sample, bool animate = true);
+
+    //=========================================================================================================
+    /**
+     * Sets the samples of the whole file, the range of the time scroll bar and overview bar.
+     *
+     * @param[in] first     First sample of the file, time 0 of the ruler.
+     * @param[in] last      Last sample of the file.
+     *
+     * @since 3.0.0
+     */
+    void set_file_bounds(int first, int last);
+
+    //=========================================================================================================
+    /**
+     * @return The first visible sample.
+     *
+     * @since 3.0.0
+     */
+    int first_visible_sample() const;
+
+    //=========================================================================================================
+    /**
+     * @return The number of visible samples.
+     *
+     * @since 3.0.0
+     */
+    int visible_sample_count() const;
+
+    //=========================================================================================================
+    /**
+     * @param[in] sample    Absolute sample.
+     *
+     * @return Its x in the surface, limited to the traces.
+     *
+     * @since 3.0.0
+     */
+    int sample_to_x(int sample) const;
+
+    //=========================================================================================================
+    /**
+     * @param[in] x     Position in the surface; limited to the traces.
+     *
+     * @return The absolute sample at @p x.
+     *
+     * @since 3.0.0
+     */
+    int x_to_sample(int x) const;
+
+    //=========================================================================================================
+    /**
+     * @param[in] factor    Wheel scroll multiplier.
+     *
+     * @since 3.0.0
+     */
+    void set_scroll_speed_factor(double factor);
+
+    //=========================================================================================================
+    /**
+     * @return The wheel scroll multiplier.
+     *
+     * @since 3.0.0
+     */
+    double scroll_speed_factor() const
+    {
+        return view().scroll_speed_factor();
+    }
+
+    //=========================================================================================================
+    /**
+     * @param[in] format    How the ruler labels time; Clock also switches the crosshair label to clock time.
+     *
+     * @since 3.0.0
+     */
+    void set_time_format(TraceTimeFormat format);
+
+    //=========================================================================================================
+    /**
+     * @return How the ruler labels time.
+     *
+     * @since 3.0.0
+     */
+    TraceTimeFormat time_format() const
+    {
+        return m_timeFormat;
+    }
+
+    //=========================================================================================================
+    /**
+     * Switches between seconds and clock time.
+     *
+     * @since 3.0.0
+     */
+    void toggle_time_format();
+
+    // ── Channels ──────────────────────────────────────────────────────
+
+    //=========================================================================================================
+    /**
+     * @param[in] hide  Whether bad channels are hidden.
+     *
+     * @since 3.0.0
+     */
+    void set_hide_bad_channels(bool hide);
+
+    //=========================================================================================================
+    /**
+     * @return Whether bad channels are hidden.
+     *
+     * @since 3.0.0
+     */
+    bool bad_channels_hidden() const
+    {
+        return m_order.hide_bad();
+    }
+
+    //=========================================================================================================
+    /**
+     * @param[in] names     Names of the channels to show; empty shows all. Derived channels are always shown.
+     *
+     * @since 3.0.0
+     */
+    void set_channel_filter(std::vector<std::string> names);
+
+    //=========================================================================================================
+    /**
+     * @param[in] order     Source channel indices in display order; empty for the source order.
+     *
+     * @since 3.0.0
+     */
+    void set_channel_order(std::vector<int> order);
+
+    //=========================================================================================================
+    /**
+     * @return The display order, empty for the source order.
+     *
+     * @since 3.0.0
+     */
+    const std::vector<int>& channel_order() const
+    {
+        return m_order.order();
+    }
+
+    //=========================================================================================================
+    /**
+     * Orders the channels by type (see TraceChannelOrder::sort_by_type()).
+     *
+     * @since 3.0.0
+     */
+    void sort_channels_by_type();
+
+    //=========================================================================================================
+    /**
+     * Shows the channels in the source order again.
+     *
+     * @since 3.0.0
+     */
+    void reset_channel_order();
+
+    //=========================================================================================================
+    /**
+     * @param[in] enabled   Whether all channels of a type are overlaid in one lane, labelled by type.
+     *
+     * @since 3.0.0
+     */
+    void set_butterfly_mode(bool enabled);
+
+    //=========================================================================================================
+    /**
+     * @return Whether butterfly mode is on.
+     *
+     * @since 3.0.0
+     */
+    bool butterfly_mode() const
+    {
+        return view().butterfly_mode();
+    }
+
+    // ── Markers ───────────────────────────────────────────────────────
+
+    //=========================================================================================================
+    /**
+     * @param[in] events    Events drawn on the traces, the ruler's stimulus lane and the overview bar.
+     *
+     * @since 3.0.0
+     */
+    void set_events(std::vector<TraceMarkers::Event> events);
+
+    //=========================================================================================================
+    /**
+     * @param[in] samples   Epoch trigger samples.
+     *
+     * @since 3.0.0
+     */
+    void set_epoch_markers(std::vector<int> samples);
+
+    //=========================================================================================================
+    /**
+     * @param[in] annotations   Annotation spans drawn on the traces and the overview bar.
+     *
+     * @since 3.0.0
+     */
+    void set_annotations(std::vector<TraceView::Annotation> annotations);
+
+    //=========================================================================================================
+    /**
+     * @param[in] enabled   Whether the right button selects annotation ranges and boundaries can be dragged.
+     *
+     * @since 3.0.0
+     */
+    void set_annotation_selection_enabled(bool enabled);
+
+    //=========================================================================================================
+    /**
+     * @param[in] visible   Whether the event lines are drawn.
+     *
+     * @since 3.0.0
+     */
+    void set_events_visible(bool visible);
+
+    //=========================================================================================================
+    /**
+     * @return Whether the event lines are drawn.
+     *
+     * @since 3.0.0
+     */
+    bool events_visible() const
+    {
+        return m_trace.markers().events_visible();
+    }
+
+    //=========================================================================================================
+    /**
+     * @param[in] visible   Whether the annotation spans are drawn.
+     *
+     * @since 3.0.0
+     */
+    void set_annotations_visible(bool visible);
+
+    //=========================================================================================================
+    /**
+     * @return Whether the annotation spans are drawn.
+     *
+     * @since 3.0.0
+     */
+    bool annotations_visible() const
+    {
+        return m_trace.markers().annotations_visible();
+    }
+
+    //=========================================================================================================
+    /**
+     * @param[in] visible   Whether the epoch markers are drawn.
+     *
+     * @since 3.0.0
+     */
+    void set_epoch_markers_visible(bool visible);
+
+    //=========================================================================================================
+    /**
+     * @return Whether the epoch markers are drawn.
+     *
+     * @since 3.0.0
+     */
+    bool epoch_markers_visible() const
+    {
+        return m_trace.markers().epoch_markers_visible();
+    }
+
+    //=========================================================================================================
+    /**
+     * @param[in] marks     Reference marks drawn on the time ruler.
+     *
+     * @since 3.0.0
+     */
+    void set_reference_markers(std::vector<ReferenceMark> marks);
+
+    //=========================================================================================================
+    /**
+     * @return The reference marks.
+     *
+     * @since 3.0.0
+     */
+    const std::vector<ReferenceMark>& reference_markers() const
+    {
+        return m_referenceMarks;
+    }
+
+    //=========================================================================================================
+    /**
+     * @param[in] sample        Absolute sample.
+     * @param[in] tolerance     Largest distance in logical units.
+     *
+     * @return The index of the reference mark nearest to @p sample within the tolerance, or -1.
+     *
+     * @since 3.0.0
+     */
+    int nearest_reference_marker(int sample, double tolerance = 8.0) const;
+
+    // ── Display ───────────────────────────────────────────────────────
+
+    //=========================================================================================================
+    /**
+     * @param[in] color     Background of the traces.
+     *
+     * @since 3.0.0
+     */
+    void set_background_color(Color color);
+
+    //=========================================================================================================
+    /**
+     * @return The background of the traces.
+     *
+     * @since 3.0.0
+     */
+    Color background_color() const
+    {
+        return m_trace.style().background;
+    }
+
+    //=========================================================================================================
+    /**
+     * @param[in] visible   Whether clipped segments of good channels are red.
+     *
+     * @since 3.0.0
+     */
+    void set_clipping_visible(bool visible);
+
+    //=========================================================================================================
+    /**
+     * @return Whether clipped segments are red.
+     *
+     * @since 3.0.0
+     */
+    bool clipping_visible() const
+    {
+        return m_trace.style().show_clipping;
+    }
+
+    //=========================================================================================================
+    /**
+     * @param[in] enabled   Whether the traces show z-scores.
+     *
+     * @since 3.0.0
+     */
+    void set_z_score_mode(bool enabled);
+
+    //=========================================================================================================
+    /**
+     * @return Whether the traces show z-scores.
+     *
+     * @since 3.0.0
+     */
+    bool z_score_mode() const
+    {
+        return m_trace.style().z_score;
+    }
+
+    //=========================================================================================================
+    /**
+     * @param[in] enabled   Whether the crosshair follows the pointer.
+     *
+     * @since 3.0.0
+     */
+    void set_crosshair_enabled(bool enabled);
+
+    //=========================================================================================================
+    /**
+     * @return Whether the crosshair is enabled.
+     *
+     * @since 3.0.0
+     */
+    bool crosshair_enabled() const
+    {
+        return view().crosshair_enabled();
+    }
+
+    //=========================================================================================================
+    /**
+     * @param[in] visible   Whether the scalebars are drawn.
+     *
+     * @since 3.0.0
+     */
+    void set_scalebars_visible(bool visible);
+
+    //=========================================================================================================
+    /**
+     * @return Whether the scalebars are drawn.
+     *
+     * @since 3.0.0
+     */
+    bool scalebars_visible() const
+    {
+        return view().scalebars_visible();
+    }
+
+    //=========================================================================================================
+    /**
+     * @param[in] visible   Whether the overview bar is shown.
+     *
+     * @since 3.0.0
+     */
+    void set_overview_visible(bool visible);
+
+    //=========================================================================================================
+    /**
+     * @return Whether the overview bar is shown.
+     *
+     * @since 3.0.0
+     */
+    bool overview_visible() const
+    {
+        return m_overviewVisible;
+    }
+
+    //=========================================================================================================
+    /**
+     * @param[in] channels  Whether the vertical wheel scrolls channel rows (true) or time.
+     *
+     * @since 3.0.0
+     */
+    void set_wheel_scrolls_channels(bool channels);
+
+    //=========================================================================================================
+    /**
+     * Describes what the label column shows at a point, as the tooltip of a channel.
+     *
+     * @param[in] x     Horizontal position in the surface.
+     * @param[in] y     Vertical position in the surface.
+     *
+     * @return Name, type, scale, level, bad and derived state of the channel under the point, or empty.
+     *
+     * @since 3.0.0
+     */
+    std::string tooltip(double x, double y) const override;
+
+    //=========================================================================================================
+    /**
+     * @param[in] y     Vertical position in the surface.
+     *
+     * @return The row of the label at @p y, or -1 outside the rows (and in butterfly mode).
+     *
+     * @since 3.0.0
+     */
+    int label_row_at(double y) const;
+
+    void attach(Surface* surface) override;
+    void set_text_metrics(const TextMetrics* metrics) override;
+    void resize(const SurfaceSize& size) override;
+    bool handle_pointer(const PointerEvent& event) override;
+    bool handle_wheel(const WheelEvent& event) override;
+    bool handle_key(const KeyEvent& event) override;
+    bool tick(std::int64_t now_ms) override;
+    GpuFrame frame(const GpuFrameTarget& target) override;
+    const GpuResources& resources() const override;
+
+private:
+    class ForwardSurface;
+
+    /** A press on a label: scrolls the rows when dragged, or moves the channel with Shift or from the strip. */
+    struct LabelDrag
+    {
+        bool active = false;
+        bool activated = false;
+        bool reorder = false;
+        double start_y = 0.0;
+        int start_first = 0;
+        int row = -1;
+        int drop_row = -1;
+    };
+
+    /** A press on a scroll bar's thumb. */
+    struct ThumbDrag
+    {
+        bool active = false;
+        double grab = 0.0; // pointer minus thumb start along the track
+    };
+
+    void install_effects();
+    void relayout();
+    void apply_window();
+    void refresh_rows();
+    void update() const;
+    void geometry_changed();
+    void overlay_changed();
+    void toggle_bad(int row);
+    void report(Toggle toggle, bool on) const;
+    TraceScrollBar time_scrollbar() const;
+    TraceScrollBar channel_scrollbar() const;
+    void time_range(int& first, int& last) const;
+    double label_lane_height() const;
+
+    bool pointer_traces(const PointerEvent& event);
+    bool pointer_labels(const PointerEvent& event);
+    bool pointer_ruler(const PointerEvent& event);
+    bool pointer_overview(const PointerEvent& event);
+    bool pointer_scrollbar(const PointerEvent& event, bool vertical);
+    bool pointer_mode_button(const PointerEvent& event);
+
+    void draw_header(Canvas& canvas) const;
+    void draw_labels(Canvas& canvas) const;
+    void draw_ruler(Canvas& canvas) const;
+    void draw_corner(Canvas& canvas) const;
+    void draw_channel_scrollbar(Canvas& canvas) const;
+    void draw_overview(Canvas& canvas);
+    void draw_bottom_bar(Canvas& canvas) const;
+    void rebuild_envelope();
+    GpuDraw chrome_draw(std::size_t index, const Rect& rect, DisplayList list, double scale);
+
+    std::unique_ptr<ForwardSurface> m_forward;
+    TraceViewClient m_trace;
+    TraceChannelOrder m_order;
+    Callbacks m_callbacks;
+    TraceBrowserMetrics m_metrics;
+    TraceBrowserLayout m_layout;
+    SurfaceSize m_size;
+    ApproximateTextMetrics m_approximateMetrics;
+    const TextMetrics* m_textMetrics = &m_approximateMetrics;
+
+    double m_windowSeconds = 10.0;
+    double m_zoom = 1.0;
+    int m_fileFirst = -1;
+    int m_fileLast = -1;
+    TraceTimeFormat m_timeFormat = TraceTimeFormat::Seconds;
+    bool m_overviewVisible = true;
+    std::vector<TraceMarkers::Event> m_rulerEvents; // sorted by sample
+    std::vector<ReferenceMark> m_referenceMarks;
+
+    TraceBrowserPart m_capture = TraceBrowserPart::None;
+    TraceBrowserPart m_hover = TraceBrowserPart::None;
+    LabelDrag m_labelDrag;
+    ThumbDrag m_thumbDrag;
+    bool m_overviewDrag = false;
+    bool m_modePressed = false;
+
+    std::shared_ptr<const Image> m_envelope;
+    std::vector<std::string> m_envelopeTypes;
+    std::uint64_t m_dataRevision = 0;
+    std::uint64_t m_envelopeRevision = ~std::uint64_t{0};
+    int m_envelopeWidth = 0;
+    int m_envelopeFirst = 0;
+    int m_envelopeLast = 0;
+
+    GpuHandle m_chromePipeline = 0;
+    GpuHandle m_chromeQuad = 0;
+    std::array<GpuHandle, 4> m_chromeTextures{};
+};
+
+} // namespace mne::viz
+
+#endif // VIZ_TRACE_BROWSER_CLIENT_H

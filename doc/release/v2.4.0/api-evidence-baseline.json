@@ -3,25 +3,25 @@
   "generated_by": "scripts/quality/audit_api_evidence.py",
   "policy": "scripts/quality/api_evidence_policy.json",
   "summary": {
-    "exported_classes": 554,
-    "exported_free_functions": 260,
-    "registered_classes": 726,
+    "exported_classes": 559,
+    "exported_free_functions": 264,
+    "registered_classes": 733,
     "exported_not_registered": 2,
     "registered_function_modules": 15,
-    "registered_header_only": 159,
+    "registered_header_only": 161,
     "registered_stale": 0,
-    "registered_with_test": 444,
+    "registered_with_test": 451,
     "registered_test_unresolved": 0,
-    "registered_with_example": 484,
+    "registered_with_example": 485,
     "registered_example_not_built": 0,
     "registered_with_python_equiv": 102,
     "registered_without_api_page": 0,
-    "with_snippet": 531,
-    "public_api_units": 728,
-    "example_eligible": 484,
-    "example_exempt": 244,
-    "eligible_backed_by_registry_example": 482,
-    "eligible_used_by_some_example": 408,
+    "with_snippet": 532,
+    "public_api_units": 735,
+    "example_eligible": 485,
+    "example_exempt": 250,
+    "eligible_backed_by_registry_example": 483,
+    "eligible_used_by_some_example": 409,
     "examples_on_disk": 82,
     "examples_built": 82
   },
@@ -225,13 +225,13 @@
       "with_snippet": 12
     },
     "viz": {
-      "public": 257,
-      "registered": 257,
-      "with_test": 218,
-      "eligible": 73,
-      "eligible_with_registry_example": 73,
-      "eligible_used_by_example": 56,
-      "with_snippet": 89
+      "public": 264,
+      "registered": 264,
+      "with_test": 225,
+      "eligible": 74,
+      "eligible_with_registry_example": 74,
+      "eligible_used_by_example": 57,
+      "with_snippet": 90
     }
   },
   "exported_free_functions": [
@@ -1271,6 +1271,11 @@
       "library": "viz"
     },
     {
+      "name": "toSceneKeyEvent",
+      "header": "viz/backends/qt/plots/helpers/sceneinput.h",
+      "library": "viz"
+    },
+    {
       "name": "paintScene",
       "header": "viz/backends/qt/plots/helpers/scenepainter.h",
       "library": "viz"
@@ -1513,6 +1518,21 @@
     {
       "name": "intersect_ray_sphere",
       "header": "viz/views/ray_picking.h",
+      "library": "viz"
+    },
+    {
+      "name": "trace_ruler_interval",
+      "header": "viz/views/trace_browser.h",
+      "library": "viz"
+    },
+    {
+      "name": "trace_ruler_ticks",
+      "header": "viz/views/trace_browser.h",
+      "library": "viz"
+    },
+    {
+      "name": "format_trace_time",
+      "header": "viz/views/trace_browser.h",
       "library": "viz"
     },
     {
@@ -13570,6 +13590,25 @@
       "exempt_reason": "registry: Qt Widgets builder of viz::SettingsForm used inside the settings views; exercised by test_viz_qt_viewers."
     },
     {
+      "name": "SurfaceView",
+      "header": "viz/backends/qt/kit/surfaceview.h",
+      "library": "viz",
+      "kind": "exported-class",
+      "exported": true,
+      "registered": true,
+      "registry_status": "documented",
+      "test": "test_viz_qt_surface_view",
+      "test_resolves": true,
+      "example": null,
+      "example_state": "none",
+      "including_examples": [],
+      "snippets": [],
+      "api_page": "doc/website/docs/api/viz-qt/surface-view.mdx",
+      "python_equiv": null,
+      "example_eligible": false,
+      "exempt_reason": "registry: Qt host of any viz::SurfaceClient; exercised by test_viz_qt_surface_view and used by the raw data browsers."
+    },
+    {
       "name": "Bar",
       "header": "viz/backends/qt/plots/bar.h",
       "library": "viz",
@@ -16944,6 +16983,29 @@
       "exempt_reason": "registry: Size value of Surface; passed by every backend to SurfaceClient::resize()."
     },
     {
+      "name": "TraceBrowserClient",
+      "header": "viz/host/trace_browser_client.h",
+      "library": "viz",
+      "kind": "exported-class",
+      "exported": true,
+      "registered": true,
+      "registry_status": "documented",
+      "test": "test_viz_trace_browser",
+      "test_resolves": true,
+      "example": "ex_scene_sdl",
+      "example_state": "built",
+      "including_examples": [
+        "ex_scene_sdl"
+      ],
+      "snippets": [
+        "ex_scene_sdl/main.cpp#trace_browser_client_usage"
+      ],
+      "api_page": "doc/website/docs/api/viz/trace-browser-client.mdx",
+      "python_equiv": null,
+      "example_eligible": true,
+      "exempt_reason": null
+    },
+    {
       "name": "TraceViewClient",
       "header": "viz/host/trace_view_client.h",
       "library": "viz",
@@ -17974,6 +18036,101 @@
       "python_equiv": null,
       "example_eligible": false,
       "exempt_reason": "registry: Sweeping window of the real-time raw-data view; driven by viz::qt::RtFiffRawViewModel and exercised by test_viz_trace_buffer, it has no standalone use without a real-time host."
+    },
+    {
+      "name": "TraceBrowserLayout",
+      "header": "viz/views/trace_browser.h",
+      "library": "viz",
+      "kind": "exported-class",
+      "exported": true,
+      "registered": true,
+      "registry_status": "documented",
+      "test": "test_viz_trace_browser",
+      "test_resolves": true,
+      "example": null,
+      "example_state": "none",
+      "including_examples": [],
+      "snippets": [],
+      "api_page": "doc/website/docs/api/viz/trace-browser-layout.mdx",
+      "python_equiv": null,
+      "example_eligible": false,
+      "exempt_reason": "registry: Part of TraceBrowserClient, shown through it in ex_scene_sdl --browser; covered by test_viz_trace_browser."
+    },
+    {
+      "name": "TraceBrowserMetrics",
+      "header": "viz/views/trace_browser.h",
+      "library": "viz",
+      "kind": "header-only",
+      "exported": false,
+      "registered": true,
+      "registry_status": "documented",
+      "test": "test_viz_trace_browser",
+      "test_resolves": true,
+      "example": null,
+      "example_state": "none",
+      "including_examples": [],
+      "snippets": [],
+      "api_page": "doc/website/docs/api/viz/trace-browser-metrics.mdx",
+      "python_equiv": null,
+      "example_eligible": false,
+      "exempt_reason": "registry: Part of TraceBrowserClient, shown through it in ex_scene_sdl --browser; covered by test_viz_trace_browser."
+    },
+    {
+      "name": "TraceChannelOrder",
+      "header": "viz/views/trace_browser.h",
+      "library": "viz",
+      "kind": "exported-class",
+      "exported": true,
+      "registered": true,
+      "registry_status": "documented",
+      "test": "test_viz_trace_browser",
+      "test_resolves": true,
+      "example": null,
+      "example_state": "none",
+      "including_examples": [],
+      "snippets": [],
+      "api_page": "doc/website/docs/api/viz/trace-channel-order.mdx",
+      "python_equiv": null,
+      "example_eligible": false,
+      "exempt_reason": "registry: Part of TraceBrowserClient, shown through it in ex_scene_sdl --browser; covered by test_viz_trace_browser."
+    },
+    {
+      "name": "TraceRulerTick",
+      "header": "viz/views/trace_browser.h",
+      "library": "viz",
+      "kind": "header-only",
+      "exported": false,
+      "registered": true,
+      "registry_status": "documented",
+      "test": "test_viz_trace_browser",
+      "test_resolves": true,
+      "example": null,
+      "example_state": "none",
+      "including_examples": [],
+      "snippets": [],
+      "api_page": "doc/website/docs/api/viz/trace-ruler-tick.mdx",
+      "python_equiv": null,
+      "example_eligible": false,
+      "exempt_reason": "registry: Part of TraceBrowserClient, shown through it in ex_scene_sdl --browser; covered by test_viz_trace_browser."
+    },
+    {
+      "name": "TraceScrollBar",
+      "header": "viz/views/trace_browser.h",
+      "library": "viz",
+      "kind": "exported-class",
+      "exported": true,
+      "registered": true,
+      "registry_status": "documented",
+      "test": "test_viz_trace_browser",
+      "test_resolves": true,
+      "example": null,
+      "example_state": "none",
+      "including_examples": [],
+      "snippets": [],
+      "api_page": "doc/website/docs/api/viz/trace-scroll-bar.mdx",
+      "python_equiv": null,
+      "example_eligible": false,
+      "exempt_reason": "registry: Part of TraceBrowserClient, shown through it in ex_scene_sdl --browser; covered by test_viz_trace_browser."
     },
     {
       "name": "TraceBuffer",

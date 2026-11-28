@@ -100,6 +100,7 @@ set(SOURCES
   gpu/trace_frame.cpp
   host/settings_store.cpp
   host/surface.cpp
+  host/trace_browser_client.cpp
   host/trace_view_client.cpp
   models/bids_tree.cpp
   models/channel_table.cpp
@@ -113,6 +114,7 @@ set(SOURCES
   views/pane_layout.cpp
   views/ray_picking.cpp
   views/sweep_buffer.cpp
+  views/trace_browser.cpp
   views/trace_buffer.cpp
   views/trace_geometry.cpp
   views/trace_markers.cpp
@@ -220,6 +222,7 @@ set(HEADERS
   host/dispatcher.h
   host/settings_store.h
   host/surface.h
+  host/trace_browser_client.h
   host/trace_view_client.h
   models/bids_tree.h
   models/channel_table.h
@@ -234,6 +237,7 @@ set(HEADERS
   views/pane_layout.h
   views/ray_picking.h
   views/sweep_buffer.h
+  views/trace_browser.h
   views/trace_buffer.h
   views/trace_geometry.h
   views/trace_markers.h

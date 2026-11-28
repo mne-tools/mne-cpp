@@ -62,6 +62,7 @@ set(SOURCES
     kit/qttheme.cpp
     kit/sceneviewport.cpp
     kit/settingspanel.cpp
+    kit/surfaceview.cpp
     viewers/helpers/channeldatamodel.cpp
     viewers/helpers/channelrhiview.cpp
     viewers/helpers/channelrhirenderer.cpp
@@ -131,6 +132,7 @@ set(HEADERS
     kit/qttheme.h
     kit/sceneviewport.h
     kit/settingspanel.h
+    kit/surfaceview.h
     viewers/helpers/channeldatamodel.h
     viewers/helpers/channelrhiview.h
     viewers/helpers/channelrhirenderer.h

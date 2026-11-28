@@ -29,6 +29,7 @@
 
 #include <cstdint>
 
+class QKeyEvent;
 class QMouseEvent;
 class QWheelEvent;
 
@@ -64,6 +65,17 @@ VIZQTSHARED_EXPORT viz::PointerEvent toScenePointerEvent(const QMouseEvent& even
  * @since 3.0.0
  */
 VIZQTSHARED_EXPORT viz::WheelEvent toSceneWheelEvent(const QWheelEvent& event);
+
+//=============================================================================================================
+/**
+ * @param[in] event   Key press.
+ *
+ * @return The key, its character for printable keys (typed text, or the key's letter in upper case) and the
+ *         modifiers of @p event, stamped with sceneTimestampMs().
+ *
+ * @since 3.0.0
+ */
+VIZQTSHARED_EXPORT viz::KeyEvent toSceneKeyEvent(const QKeyEvent& event);
 
 } // namespace mne::viz::qt
 

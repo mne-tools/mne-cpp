@@ -1,0 +1,647 @@
+//=============================================================================================================
+/**
+ * SPDX-License-Identifier: BSD-3-Clause
+ * Copyright (c) 2026 MNE-CPP Authors
+ *
+ * @file     test_viz_trace_browser.cpp
+ * @author   Christoph Dinh <christoph.dinh@mne-cpp.org>
+ * @since    3.0.0
+ * @date     November 2026
+ * @brief    Tests the toolkit-free raw-data browser: layout, hit-testing, scroll bars, ruler ticks, channel order
+ *           and TraceBrowserClient's input routing and frames, without Qt.
+ */
+
+//=============================================================================================================
+// INCLUDES
+//=============================================================================================================
+
+#include "../common/scene_golden.h"
+#include <mne/viz/gpu/software_renderer.h>
+#include <mne/viz/host/trace_browser_client.h>
+#include <mne/viz/views/trace_browser.h>
+#include <mne/viz/views/trace_buffer.h>
+
+//=============================================================================================================
+// EIGEN INCLUDES
+//=============================================================================================================
+
+#include <Eigen/Core>
+
+//=============================================================================================================
+// STL INCLUDES
+//=============================================================================================================
+
+#include <array>
+#include <cmath>
+#include <cstdio>
+#include <functional>
+#include <numbers>
+#include <string>
+#include <utility>
+#include <vector>
+
+//=============================================================================================================
+// USED NAMESPACES
+//=============================================================================================================
+
+using namespace mne::viz;
+
+namespace
+{
+
+int g_failures = 0;
+
+#define CHECK(condition)                                                                       \
+    do {                                                                                       \
+        if (!(condition)) {                                                                    \
+            std::fprintf(stderr, "%s:%d: CHECK(%s) failed\n", __FILE__, __LINE__, #condition); \
+            ++g_failures;                                                                      \
+        }                                                                                      \
+    } while (false)
+
+bool near(double a, double b, double tolerance = 1e-6)
+{
+    return std::abs(a - b) <= tolerance;
+}
+
+bool same(const Rect& a, const Rect& b)
+{
+    return near(a.x, b.x) && near(a.y, b.y) && near(a.width, b.width) && near(a.height, b.height);
+}
+
+/** Five channels A to E with constant values: C is bad, E is derived. */
+class TestSource : public TraceSource
+{
+public:
+    int channel_count() const override
+    {
+        return 5;
+    }
+
+    std::optional<Channel> channel(int index) const override
+    {
+        static constexpr std::array<const char*, 5> kTypes = {"EEG", "MEG grad", "EEG", "MEG mag", "STIM"};
+        if (index < 0 || index >= 5) {
+            return std::nullopt;
+        }
+        return Channel{std::string(1, static_cast<char>('A' + index)), kTypes[static_cast<std::size_t>(index)], 1.f, Color{}, index == 2};
+    }
+
+    float value_at(int index, int /*sample*/) const override
+    {
+        return 2.f + static_cast<float>(index);
+    }
+
+    int sample_count() const override
+    {
+        return 100;
+    }
+
+    bool is_virtual(int index) const override
+    {
+        return index == 4;
+    }
+};
+
+/** A recording of @p channels channels and 5 s at 1 kHz: EEG and MEG types, channel 2 bad. */
+void fill_buffer(TraceBuffer& buffer, int channels)
+{
+    std::vector<TraceBuffer::ChannelSpec> specs;
+    specs.reserve(static_cast<std::size_t>(channels));
+    for (int ch = 0; ch < channels; ++ch) {
+        TraceBuffer::ChannelSpec spec;
+        spec.name = "C" + std::to_string(ch);
+        spec.type_label = ch % 3 == 1 ? "MEG grad" : "EEG";
+        spec.color = ch % 3 == 1 ? Color{30, 60, 160} : Color{170, 55, 10};
+        spec.default_scale = 1.f;
+        spec.bad = ch == 2;
+        specs.push_back(std::move(spec));
+    }
+    buffer.set_channels(std::move(specs));
+    buffer.set_sample_rate(1000.f);
+    buffer.set_capacity(10000);
+    Eigen::MatrixXd data(channels, 5000);
+    for (int ch = 0; ch < channels; ++ch) {
+        for (int s = 0; s < 5000; ++s) {
+            data(ch, s) = 0.4 * std::sin(2.0 * std::numbers::pi * (3.0 + ch) * s / 1000.0);
+        }
+    }
+    buffer.set_data(data, 0);
+}
+
+PointerEvent pointer(PointerEvent::Type type, double x, double y, MouseButton button = MouseButton::Left,
+                     Modifier modifiers = Modifier::None)
+{
+    PointerEvent event;
+    event.type = type;
+    event.x = x;
+    event.y = y;
+    event.button = type == PointerEvent::Type::Move ? MouseButton::None : button;
+    event.modifiers = modifiers;
+    const bool held = type == PointerEvent::Type::Press || type == PointerEvent::Type::DoubleClick || type == PointerEvent::Type::Move;
+    event.buttons = held ? button_flag(button) : MouseButtons::None;
+    return event;
+}
+
+void click(TraceBrowserClient& client, double x, double y, MouseButton button = MouseButton::Left)
+{
+    client.handle_pointer(pointer(PointerEvent::Type::Press, x, y, button));
+    client.handle_pointer(pointer(PointerEvent::Type::Release, x, y, button));
+}
+
+void drag(TraceBrowserClient& client, double x0, double y0, double x1, double y1, Modifier modifiers = Modifier::None)
+{
+    client.handle_pointer(pointer(PointerEvent::Type::Press, x0, y0, MouseButton::Left, modifiers));
+    client.handle_pointer(pointer(PointerEvent::Type::Move, (x0 + x1) / 2.0, (y0 + y1) / 2.0, MouseButton::Left, modifiers));
+    client.handle_pointer(pointer(PointerEvent::Type::Move, x1, y1, MouseButton::Left, modifiers));
+    client.handle_pointer(pointer(PointerEvent::Type::Release, x1, y1, MouseButton::Left, modifiers));
+}
+
+KeyEvent character(char32_t c, Modifier modifiers = Modifier::None)
+{
+    KeyEvent key;
+    key.key = Key::Character;
+    key.character = c;
+    key.modifiers = modifiers;
+    return key;
+}
+
+SurfaceSize surface_size(int width, int height)
+{
+    SurfaceSize size;
+    size.width = width;
+    size.height = height;
+    size.pixel_width = width;
+    size.pixel_height = height;
+    return size;
+}
+
+//=============================================================================================================
+// TESTS
+//=============================================================================================================
+
+void test_layout()
+{
+    const TraceBrowserMetrics metrics;
+    const TraceBrowserLayout layout = TraceBrowserLayout::compute(800, 600, metrics, true);
+    CHECK(same(layout.header, {0, 0, 120, 44}));
+    CHECK(same(layout.ruler, {120, 0, 666, 44}));
+    CHECK(same(layout.corner, {786, 0, 14, 44}));
+    CHECK(same(layout.labels, {0, 44, 120, 494}));
+    CHECK(same(layout.traces, {120, 44, 666, 494}));
+    CHECK(same(layout.channel_scrollbar, {786, 44, 14, 494}));
+    CHECK(same(layout.overview, {0, 538, 800, 48}));
+    CHECK(same(layout.time_scrollbar, {0, 586, 756, 14}));
+    CHECK(same(layout.scroll_mode_button, {756, 586, 44, 14}));
+
+    CHECK(layout.hit_test(300, 300) == TraceBrowserPart::Traces);
+    CHECK(layout.hit_test(10, 300) == TraceBrowserPart::Labels);
+    CHECK(layout.hit_test(10, 10) == TraceBrowserPart::Header);
+    CHECK(layout.hit_test(300, 10) == TraceBrowserPart::Ruler);
+    CHECK(layout.hit_test(790, 10) == TraceBrowserPart::Corner);
+    CHECK(layout.hit_test(790, 300) == TraceBrowserPart::ChannelScrollBar);
+    CHECK(layout.hit_test(300, 560) == TraceBrowserPart::Overview);
+    CHECK(layout.hit_test(300, 590) == TraceBrowserPart::TimeScrollBar);
+    CHECK(layout.hit_test(780, 590) == TraceBrowserPart::ScrollModeButton);
+    // Shared edges belong to one part: the left and top edges of the traces are theirs
+    CHECK(layout.hit_test(120, 44) == TraceBrowserPart::Traces);
+    CHECK(layout.hit_test(119.9, 44) == TraceBrowserPart::Labels);
+    CHECK(layout.hit_test(-1, 0) == TraceBrowserPart::None && layout.hit_test(800, 300) == TraceBrowserPart::None);
+    CHECK(same(layout.rect_of(TraceBrowserPart::Overview), layout.overview) && layout.rect_of(TraceBrowserPart::None).empty());
+
+    // Without the overview bar the traces take its height
+    const TraceBrowserLayout hidden = TraceBrowserLayout::compute(800, 600, metrics, false);
+    CHECK(hidden.overview.empty() && near(hidden.traces.height, 542));
+    CHECK(hidden.hit_test(300, 560) == TraceBrowserPart::Traces);
+
+    // A window smaller than the fixed parts leaves the traces empty, never negative
+    const TraceBrowserLayout tiny = TraceBrowserLayout::compute(50, 30, metrics, true);
+    CHECK(tiny.traces.width == 0.0 && tiny.traces.height == 0.0 && tiny.labels.width == 50.0);
+    CHECK(tiny.time_scrollbar.height >= 0.0 && tiny.overview.height >= 0.0);
+}
+
+//=============================================================================================================
+
+void test_scrollbar()
+{
+    TraceScrollBar bar;
+    bar.maximum = 900.0;
+    bar.page = 100.0;
+    bar.value = 450.0;
+    const Rect track{0, 0, 200, 14};
+    // The thumb shows a tenth of the content, at the middle of the free track
+    CHECK(same(bar.thumb(track), {90, 0, 20, 14}));
+    CHECK(near(bar.value_at(track, 90), 450) && near(bar.value_at(track, 0), 0) && near(bar.value_at(track, 500), 900));
+    CHECK(bar.hit(track, 95, 5) == TraceScrollBar::Hit::Thumb && bar.hit(track, 10, 5) == TraceScrollBar::Hit::Before);
+    CHECK(bar.hit(track, 150, 5) == TraceScrollBar::Hit::After && bar.hit(track, 300, 5) == TraceScrollBar::Hit::None);
+    CHECK(near(bar.clamp(-5), 0) && near(bar.clamp(1000), 900));
+
+    // Vertical, everything visible: the thumb fills the track
+    TraceScrollBar channels;
+    channels.vertical = true;
+    channels.page = 12.0;
+    CHECK(same(channels.thumb({0, 10, 14, 300}), {0, 10, 14, 300}));
+    CHECK(near(channels.value_at({0, 10, 14, 300}, 100), 0));
+
+    // A long range keeps the thumb grabbable
+    TraceScrollBar longBar;
+    longBar.maximum = 100000.0;
+    longBar.page = 1.0;
+    longBar.value = 100000.0;
+    const Rect thumb = longBar.thumb(track);
+    CHECK(near(thumb.width, TraceScrollBar::kMinThumb) && near(thumb.right(), 200));
+}
+
+//=============================================================================================================
+
+void test_ruler_ticks()
+{
+    CHECK(near(trace_ruler_interval(10.0, 1000.0), 1.0));
+    CHECK(near(trace_ruler_interval(1.0, 1000.0), 0.1));
+    CHECK(near(trace_ruler_interval(1000.0, 1000.0), 60.0));
+    CHECK(trace_ruler_interval(0.0, 1000.0) == 0.0 && trace_ruler_interval(1.0, 0.0) == 0.0);
+
+    // 1 s majors 100 px apart, minors every 20 px
+    const std::vector<TraceRulerTick> ticks = trace_ruler_ticks(0.0, 10.0, 1000.0, 0, 400.0, TraceTimeFormat::Seconds);
+    CHECK(ticks.size() == 21);
+    int majors = 0;
+    for (const TraceRulerTick& tick : ticks) {
+        majors += tick.major ? 1 : 0;
+    }
+    CHECK(majors == 5);
+    CHECK(ticks.size() > 5 && ticks[5].major && near(ticks[5].x, 100.0) && ticks[5].label == "1.0 s");
+    CHECK(ticks.size() > 1 && !ticks[1].major && near(ticks[1].x, 20.0) && ticks[1].label.empty());
+
+    const std::vector<TraceRulerTick> clock = trace_ruler_ticks(0.0, 10.0, 1000.0, 0, 400.0, TraceTimeFormat::Clock);
+    CHECK(clock.size() > 5 && clock[5].label == "00:01.000");
+    // Samples are absolute; ticks count from the first file sample, also after scrolling
+    bool found = false;
+    for (const TraceRulerTick& tick : trace_ruler_ticks(1250.0, 10.0, 1000.0, 500, 400.0, TraceTimeFormat::Samples)) {
+        if (tick.major && near(tick.x, 25.0)) {
+            found = tick.label == "1500";
+        }
+    }
+    CHECK(found);
+
+    CHECK(format_trace_time(0.5) == "0.50 s");
+    CHECK(format_trace_time(5.0) == "5.0 s");
+    CHECK(format_trace_time(12.4) == "12 s");
+    CHECK(format_trace_time(75.3) == "1:15.3");
+    CHECK(format_trace_time(3725.0) == "1:02:05");
+    CHECK(format_trace_time(0.0042) == "4.2 ms");
+    CHECK(format_trace_time(-1.0) == "0.00 ms");
+    CHECK(format_trace_time(125.5, TraceTimeFormat::Clock) == "02:05.500");
+}
+
+//=============================================================================================================
+
+void test_channel_order()
+{
+    const TestSource source;
+    TraceChannelOrder order;
+    CHECK(order.channel_count() == 0 && !order.channel(0));
+    order.set_source(&source);
+    CHECK((order.rows() == std::vector<int>{0, 1, 2, 3, 4}));
+    order.set_hide_bad(true);
+    CHECK((order.rows() == std::vector<int>{0, 1, 3, 4}));
+    CHECK(order.channel(2)->name == "D" && order.actual(2) == 3 && order.row_of(3) == 2 && order.row_of(2) == -1);
+    CHECK(near(order.value_at(2, 0), 5.0) && near(order.rms(2, 0, 100), 5.0) && order.is_virtual(3) && order.sample_count() == 100);
+
+    // The filter keeps derived channels
+    order.set_hide_bad(false);
+    order.set_filter({"A", "D"});
+    CHECK((order.rows() == std::vector<int>{0, 3, 4}));
+    order.set_filter({});
+
+    // Sorting by type: MEG grad, MEG mag, EEG, then STIM
+    order.sort_by_type();
+    CHECK((order.order() == std::vector<int>{1, 3, 0, 2, 4}));
+    order.set_order({});
+
+    // Dragging down drops after the target, dragging up before it
+    CHECK(order.move(0, 2));
+    CHECK((order.order() == std::vector<int>{1, 2, 0, 3, 4}));
+    CHECK(order.move(3, 1));
+    CHECK((order.order() == std::vector<int>{1, 3, 2, 0, 4}));
+    CHECK(!order.move(1, 1) && !order.move(0, 7));
+
+    // Hidden channels keep their place in the order
+    order.set_order({});
+    order.set_hide_bad(true);
+    CHECK(order.move(0, 2));
+    CHECK((order.order() == std::vector<int>{1, 2, 3, 0, 4}));
+    CHECK((order.rows() == std::vector<int>{1, 3, 0, 4}));
+
+    // Refresh reports changed rows only
+    CHECK(!order.refresh());
+    order.set_source(nullptr);
+    CHECK(order.rows().empty() && !order.refresh());
+}
+
+//=============================================================================================================
+
+void test_client_mapping()
+{
+    TraceBuffer buffer;
+    fill_buffer(buffer, 8);
+    TraceBrowserClient client;
+    client.set_source(&buffer);
+    client.set_sfreq(1000.0);
+    client.set_window_seconds(2.0);
+    client.resize(surface_size(800, 600));
+    CHECK(same(client.trace_rect(), {120, 44, 666, 494}));
+    CHECK(client.view().view_width() == 666 && client.view().view_height() == 494);
+    const double spp = 2000.0 / 666.0;
+    CHECK(near(client.view().samples_per_pixel(), spp));
+    CHECK(client.x_to_sample(220) == static_cast<int>(std::lround(100 * spp)));
+    CHECK(client.sample_to_x(client.x_to_sample(220)) == 220);
+    CHECK(client.sample_to_x(-100) == 120 && client.x_to_sample(0) == 0);
+
+    // Zoom halves the window; the overview bar's height goes to the traces
+    client.set_zoom(2.0);
+    CHECK(near(client.view().samples_per_pixel(), spp / 2.0));
+    client.set_zoom(1.0);
+    client.set_overview_visible(false);
+    CHECK(client.view().view_height() == 542 && client.layout().overview.empty());
+    client.set_overview_visible(true);
+
+    // Hidden bad channels and filters change the rows the view scrolls through
+    CHECK(client.view().total_channels() == 8);
+    client.set_hide_bad_channels(true);
+    CHECK(client.view().total_channels() == 7 && client.channels().actual(2) == 3);
+    client.set_channel_filter({"C0", "C5"});
+    CHECK(client.view().total_channels() == 2);
+    client.set_channel_filter({});
+    client.set_hide_bad_channels(false);
+    client.sort_channels_by_type();
+    CHECK(client.channels().channel(0)->type_label == "MEG grad");
+    client.reset_channel_order();
+    CHECK(client.channel_order().empty());
+
+    // A bad flag set in the source is seen after data_changed()
+    client.set_hide_bad_channels(true);
+    buffer.set_channel_bad(0, true);
+    client.data_changed();
+    CHECK(client.view().total_channels() == 6 && client.channels().actual(0) == 1);
+}
+
+//=============================================================================================================
+
+void test_client_pointer()
+{
+    TraceBuffer buffer;
+    fill_buffer(buffer, 8);
+    TraceBrowserClient client;
+    client.set_source(&buffer);
+    client.set_sfreq(1000.0);
+    client.set_window_seconds(2.0);
+    client.resize(surface_size(800, 600));
+    client.view().set_visible_channel_count(4);
+
+    int clicked = -1;
+    std::vector<std::pair<int, bool>> badToggles;
+    std::vector<int> order;
+    int offset = -1;
+    TraceBrowserClient::RulerMenu menu;
+    std::vector<std::pair<TraceBrowserClient::Toggle, bool>> toggles;
+    TraceBrowserClient::Callbacks callbacks;
+    callbacks.sample_clicked = [&](int sample) {
+        clicked = sample;
+    };
+    callbacks.channel_bad_toggled = [&](int channel, bool bad) {
+        badToggles.emplace_back(channel, bad);
+    };
+    callbacks.channel_order_changed = [&](const std::vector<int>& newOrder) {
+        order = newOrder;
+    };
+    callbacks.channel_offset_changed = [&](int first) {
+        offset = first;
+    };
+    callbacks.ruler_menu_requested = [&](const TraceBrowserClient::RulerMenu& request) {
+        menu = request;
+    };
+    callbacks.toggled = [&](TraceBrowserClient::Toggle toggle, bool on) {
+        toggles.emplace_back(toggle, on);
+    };
+    client.set_callbacks(std::move(callbacks));
+
+    const TraceBrowserLayout layout = client.layout();
+    const double lane = layout.labels.height / 4.0;
+    const double spp = client.view().samples_per_pixel();
+
+    // A click on the traces reports the sample under it, in trace coordinates
+    click(client, 170, 100);
+    CHECK(std::abs(clicked - static_cast<int>(50 * spp)) <= 1);
+
+    // A click on a label asks to toggle its channel; the double click that follows does not toggle again
+    click(client, 60, layout.labels.y + lane * 1.5);
+    CHECK(badToggles.size() == 1 && badToggles[0] == std::make_pair(1, true));
+    client.handle_pointer(pointer(PointerEvent::Type::DoubleClick, 60, layout.labels.y + lane * 1.5));
+    client.handle_pointer(pointer(PointerEvent::Type::Release, 60, layout.labels.y + lane * 1.5));
+    CHECK(badToggles.size() == 1);
+    click(client, 60, layout.labels.y + lane * 2.5);
+    CHECK(badToggles.size() == 2 && badToggles[1] == std::make_pair(2, false));
+    CHECK(client.label_row_at(layout.labels.y + lane * 3.5) == 3 && client.label_row_at(layout.labels.y - 1) == -1);
+
+    // Dragging a label up scrolls to later channels, one row per lane
+    drag(client, 60, 300, 60, 300 - 2 * lane - 1);
+    CHECK(client.view().first_visible_channel() == 2 && offset == 2);
+    drag(client, 60, 100, 60, 100 + 5 * lane);
+    CHECK(client.view().first_visible_channel() == 0);
+    CHECK(badToggles.size() == 2);
+
+    // Shift-dragging a label (or dragging its colour strip) moves its channel to the row it is dropped on
+    drag(client, 60, layout.labels.y + lane * 0.5, 60, layout.labels.y + lane * 2.5, Modifier::Shift);
+    CHECK((order == std::vector<int>{1, 2, 0, 3, 4, 5, 6, 7}));
+    CHECK(client.channels().actual(2) == 0 && client.view().first_visible_channel() == 0);
+    drag(client, 4, layout.labels.y + lane * 3.5, 4, layout.labels.y + lane * 0.2);
+    CHECK((order == std::vector<int>{3, 1, 2, 0, 4, 5, 6, 7}));
+    CHECK(badToggles.size() == 2);
+    client.reset_channel_order();
+
+    // The channel scroll bar: the wheel steps one row, the track pages
+    WheelEvent wheel;
+    wheel.x = 790;
+    wheel.y = 300;
+    wheel.angle_delta_y = -120;
+    CHECK(client.handle_wheel(wheel) && client.view().first_visible_channel() == 1);
+    click(client, 790, layout.channel_scrollbar.bottom() - 2);
+    CHECK(client.view().first_visible_channel() == 4);
+
+    // Dragging the time scroll bar's thumb maps the track to the scrollable range
+    client.view().set_scroll_sample(0.0);
+    const double visible = client.visible_sample_count();
+    const double thumbLength = layout.time_scrollbar.width * visible / 5000.0;
+    const double free = layout.time_scrollbar.width - thumbLength;
+    drag(client, thumbLength / 2.0, layout.time_scrollbar.y + 7, thumbLength / 2.0 + free / 2.0, layout.time_scrollbar.y + 7);
+    CHECK(std::abs(client.view().scroll_sample() - (5000.0 - visible) / 2.0) < 2.0);
+
+    // A click on the overview bar scrolls the clicked time to the centre, animated
+    client.view().set_scroll_sample(0.0);
+    click(client, layout.overview.x + layout.overview.width * 0.5, layout.overview.y + 10);
+    CHECK(client.view().scroll_animation_running() && std::abs(client.view().scroll_target() - (2500.0 - visible / 2.0)) < 1.0);
+    client.tick(1000);
+    CHECK(std::abs(client.view().scroll_sample() - (2500.0 - visible / 2.0)) < 1.0);
+
+    // The wheel over the ruler scrolls time even in channel mode
+    const double before = client.view().scroll_sample();
+    wheel.x = 300;
+    wheel.y = 10;
+    CHECK(client.handle_wheel(wheel) && client.view().scroll_target() > before);
+    client.tick(2000);
+
+    // A right click on the ruler asks for its menu, with the nearest reference mark
+    client.view().set_scroll_sample(0.0);
+    client.set_reference_markers({{1000, Color{200, 0, 0}, "M1"}});
+    const double markX = layout.ruler.x + 1000.0 / spp;
+    click(client, markX + 3, 20, MouseButton::Right);
+    CHECK(menu.marker_count == 1 && menu.nearest_marker == 0 && std::abs(menu.sample - static_cast<int>(1000 + 3 * spp)) <= 1);
+    click(client, markX + 40, 20, MouseButton::Right);
+    CHECK(menu.nearest_marker == -1);
+
+    // The mode button switches what the vertical wheel scrolls
+    CHECK(client.view().wheel_scrolls_channels());
+    click(client, 780, 593);
+    CHECK(!client.view().wheel_scrolls_channels() && !toggles.empty() && toggles.back().first == TraceBrowserClient::Toggle::WheelScrollsChannels);
+
+    // The tooltip of a label describes its channel
+    client.view().set_first_visible_channel(0);
+    const std::string tip = client.tooltip(60, layout.labels.y + lane * 0.5);
+    CHECK(tip.starts_with("C0\nType: EEG\n") && tip.find("Bad: no") != std::string::npos);
+    CHECK(client.tooltip(300, 300).empty());
+}
+
+//=============================================================================================================
+
+void test_client_keys()
+{
+    TraceBuffer buffer;
+    fill_buffer(buffer, 8);
+    TraceBrowserClient client;
+    client.set_source(&buffer);
+    client.resize(surface_size(800, 600));
+    std::vector<std::pair<TraceBrowserClient::Toggle, bool>> toggles;
+    int detrend = 0;
+    TraceBrowserClient::Callbacks callbacks;
+    callbacks.toggled = [&](TraceBrowserClient::Toggle toggle, bool on) {
+        toggles.emplace_back(toggle, on);
+    };
+    callbacks.detrend_cycle_requested = [&] {
+        ++detrend;
+    };
+    client.set_callbacks(std::move(callbacks));
+
+    CHECK(client.handle_key(character(U'b')) && client.butterfly_mode());
+    CHECK(!toggles.empty() && toggles.back() == std::make_pair(TraceBrowserClient::Toggle::Butterfly, true));
+    // In butterfly mode the labels name the types and are not clickable
+    CHECK(client.label_row_at(300) == -1);
+    CHECK(client.handle_key(character(U'B')) && !client.butterfly_mode());
+    CHECK(client.handle_key(character(U'x')) && client.crosshair_enabled());
+    CHECK(client.handle_key(character(U's')) && client.scalebars_visible());
+    CHECK(client.handle_key(character(U'z')) && client.z_score_mode());
+    CHECK(client.handle_key(character(U'c')) && !client.clipping_visible());
+    CHECK(client.handle_key(character(U'e')) && !client.events_visible());
+    CHECK(client.handle_key(character(U'g')) && !client.epoch_markers_visible());
+    CHECK(!client.handle_key(character(U'a')) && client.annotations_visible());
+    CHECK(client.handle_key(character(U'A', Modifier::Shift)) && !client.annotations_visible());
+    CHECK(client.handle_key(character(U'o')) && !client.overview_visible() && client.layout().overview.empty());
+    CHECK(client.handle_key(character(U't')) && client.time_format() == TraceTimeFormat::Clock && client.view().clock_time_format());
+    CHECK(client.handle_key(character(U']')) && near(client.scroll_speed_factor(), 1.5));
+    CHECK(client.handle_key(character(U'd')) && detrend == 1);
+    CHECK(!client.handle_key(character(U'q')));
+    CHECK(toggles.size() == 10);
+
+    KeyEvent right;
+    right.key = Key::Right;
+    CHECK(client.handle_key(right) && client.view().scroll_animation_running());
+}
+
+//=============================================================================================================
+
+void test_client_frame()
+{
+    TraceBuffer buffer;
+    fill_buffer(buffer, 6);
+    TraceBrowserClient client;
+    client.set_source(&buffer);
+    client.set_sfreq(1000.0);
+    client.set_window_seconds(2.0);
+    client.set_file_bounds(0, 4999);
+    client.view().set_visible_channel_count(6);
+    client.view().set_scroll_sample(500.0);
+    client.set_events({{900, 1, Color{220, 0, 0}, "1"}, {1700, 2, Color{0, 140, 0}, "2"}});
+    client.set_annotations({{1100, 1300, Color{0, 90, 200}, "blink"}});
+    client.set_reference_markers({{2000, Color{120, 0, 160}, "M1"}});
+    client.set_background_color(Color::white());
+    client.resize(surface_size(640, 400));
+
+    GpuFrameTarget target;
+    target.pixel_width = 640;
+    target.pixel_height = 400;
+    const GpuFrame frame = client.frame(target);
+    CHECK(frame.pixel_width == 640 && frame.pixel_height == 400 && frame.passes.size() == 1);
+    const std::vector<GpuDraw>& draws = frame.passes[0].draws;
+    // Six traces and the marker overlay on the traces' rectangle, then the four figures around them
+    CHECK(draws.size() == 11);
+    if (draws.size() == 11) {
+        const GpuRect traces{120, 44, 506, 294};
+        CHECK(draws[0].viewport == traces && draws[0].scissor == traces && draws[6].viewport == traces);
+        CHECK(client.resources().pipeline(draws[0].pipeline)->shader == "channeldata");
+        CHECK(draws[7].viewport == (GpuRect{0, 0, 120, 338}));
+        CHECK(draws[8].viewport == (GpuRect{120, 0, 520, 44}));
+        CHECK(draws[9].viewport == (GpuRect{626, 44, 14, 294}));
+        CHECK(draws[10].viewport == (GpuRect{0, 338, 640, 62}));
+        for (std::size_t i = 6; i < draws.size(); ++i) {
+            CHECK(client.resources().pipeline(draws[i].pipeline)->shader == "overlay");
+        }
+    }
+
+    SoftwareRenderer renderer;
+    const Image image = renderer.render(frame, client.resources());
+    CHECK(image.width == 640 && image.height == 400);
+    // The overview bar is dark, the label column light
+    const Color overview = image.pixel(600, 350);
+    CHECK(overview.r < 100 && overview.g < 100);
+    CHECK(image.pixel(100, 300).r > 200);
+    CHECK(scene_golden::matches_png(image, GOLDEN_DIR "/trace_browser.png"));
+
+    // At twice the pixel density the rectangles scale, the layout does not
+    SurfaceSize hidpi = surface_size(640, 400);
+    hidpi.pixel_width = 1280;
+    hidpi.pixel_height = 800;
+    hidpi.device_pixel_ratio = 2.0;
+    client.resize(hidpi);
+    target.pixel_width = 1280;
+    target.pixel_height = 800;
+    target.device_pixel_ratio = 2.0;
+    const GpuFrame sharp = client.frame(target);
+    CHECK(!sharp.passes[0].draws.empty() && sharp.passes[0].draws[0].viewport == (GpuRect{240, 88, 1012, 588}));
+    CHECK(client.resources().texture(sharp.passes[0].draws.back().textures[0].texture)->pixel_width() == 1280);
+}
+
+} // namespace
+
+//=============================================================================================================
+// MAIN
+//=============================================================================================================
+
+int main()
+{
+    const std::vector<std::pair<const char*, std::function<void()>>> tests = {
+        {"layout", test_layout},
+        {"scrollbar", test_scrollbar},
+        {"ruler_ticks", test_ruler_ticks},
+        {"channel_order", test_channel_order},
+        {"client_mapping", test_client_mapping},
+        {"client_pointer", test_client_pointer},
+        {"client_keys", test_client_keys},
+        {"client_frame", test_client_frame},
+    };
+    for (const auto& [name, test] : tests) {
+        const int before = g_failures;
+        test();
+        std::printf("%s %s\n", g_failures == before ? "PASS" : "FAIL", name);
+    }
+    std::printf("%d failure(s)\n", g_failures);
+    return g_failures == 0 ? 0 : 1;
+}

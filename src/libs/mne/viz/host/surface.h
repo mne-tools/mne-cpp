@@ -31,6 +31,7 @@
 //=============================================================================================================
 
 #include <cstdint>
+#include <string>
 
 //=============================================================================================================
 // DEFINE NAMESPACE mne::viz
@@ -38,6 +39,8 @@
 
 namespace mne::viz
 {
+
+class TextMetrics;
 
 //=============================================================================================================
 /**
@@ -193,6 +196,30 @@ public:
      * @since 3.0.0
      */
     virtual bool tick(std::int64_t now_ms);
+
+    //=========================================================================================================
+    /**
+     * Sets the metrics of the font the host draws text with, so the client lays out text as it is drawn.
+     *
+     * @param[in] metrics   Metrics that outlive the client or are replaced first; nullptr restores the client's
+     *                      own metrics. The default ignores them.
+     *
+     * @since 3.0.0
+     */
+    virtual void set_text_metrics(const TextMetrics* metrics);
+
+    //=========================================================================================================
+    /**
+     * Describes what lies under the pointer, for a host that shows tooltips.
+     *
+     * @param[in] x     Horizontal position in logical units.
+     * @param[in] y     Vertical position in logical units.
+     *
+     * @return Plain text with line breaks, empty for no tooltip (the default).
+     *
+     * @since 3.0.0
+     */
+    virtual std::string tooltip(double x, double y) const;
 
     //=========================================================================================================
     /**

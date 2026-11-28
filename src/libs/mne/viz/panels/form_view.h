@@ -162,7 +162,7 @@ public:
      *
      * @since 3.0.0
      */
-    void set_text_metrics(const TextMetrics* metrics);
+    void set_text_metrics(const TextMetrics* metrics) override;
 
     //=========================================================================================================
     /**

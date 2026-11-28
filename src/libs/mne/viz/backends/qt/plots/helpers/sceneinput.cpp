@@ -20,6 +20,7 @@
 // QT INCLUDES
 //=============================================================================================================
 
+#include <QKeyEvent>
 #include <QMouseEvent>
 #include <QWheelEvent>
 
@@ -57,6 +58,23 @@ mne::viz::Modifier toSceneModifiers(Qt::KeyboardModifiers modifiers)
 }
 
 // Qt's mouse buttons and their scene counterparts
+constexpr std::array<std::pair<int, viz::Key>, 14> kKeys = {{
+    {Qt::Key_Escape, viz::Key::Escape},
+    {Qt::Key_Return, viz::Key::Return},
+    {Qt::Key_Enter, viz::Key::Return},
+    {Qt::Key_Tab, viz::Key::Tab},
+    {Qt::Key_Backspace, viz::Key::Backspace},
+    {Qt::Key_Delete, viz::Key::Delete},
+    {Qt::Key_Left, viz::Key::Left},
+    {Qt::Key_Right, viz::Key::Right},
+    {Qt::Key_Up, viz::Key::Up},
+    {Qt::Key_Down, viz::Key::Down},
+    {Qt::Key_Home, viz::Key::Home},
+    {Qt::Key_End, viz::Key::End},
+    {Qt::Key_PageUp, viz::Key::PageUp},
+    {Qt::Key_PageDown, viz::Key::PageDown},
+}};
+
 constexpr std::array<std::pair<Qt::MouseButton, viz::MouseButton>, 3> kButtons = {{
     {Qt::LeftButton, viz::MouseButton::Left},
     {Qt::RightButton, viz::MouseButton::Right},
@@ -107,4 +125,29 @@ mne::viz::WheelEvent mne::viz::qt::toSceneWheelEvent(const QWheelEvent& event)
     wheel.modifiers = toSceneModifiers(event.modifiers());
     wheel.timestamp_ms = sceneTimestampMs();
     return wheel;
+}
+
+//=============================================================================================================
+
+mne::viz::KeyEvent mne::viz::qt::toSceneKeyEvent(const QKeyEvent& event)
+{
+    viz::KeyEvent key;
+    key.modifiers = toSceneModifiers(event.modifiers());
+    key.timestamp_ms = sceneTimestampMs();
+    for (const auto& [qtKey, sceneKey] : kKeys) {
+        if (event.key() == qtKey) {
+            key.key = sceneKey;
+            return key;
+        }
+    }
+    // Printable keys: the typed character, or Qt's code of the key, which is its upper-case Latin-1 character
+    const QString typed = event.text();
+    if (typed.size() == 1 && typed.at(0).isPrint()) {
+        key.key = viz::Key::Character;
+        key.character = typed.at(0).unicode();
+    } else if (event.key() >= Qt::Key_Space && event.key() <= Qt::Key_ydiaeresis) {
+        key.key = viz::Key::Character;
+        key.character = static_cast<char32_t>(event.key());
+    }
+    return key;
 }

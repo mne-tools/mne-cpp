@@ -104,7 +104,7 @@ public:
      *
      * @since 3.0.0
      */
-    void set_text_metrics(const TextMetrics* metrics);
+    void set_text_metrics(const TextMetrics* metrics) override;
 
     //=========================================================================================================
     /**
@@ -113,6 +113,17 @@ public:
      * @since 3.0.0
      */
     TraceView& view()
+    {
+        return m_view;
+    }
+
+    //=========================================================================================================
+    /**
+     * @return The view.
+     *
+     * @since 3.0.0
+     */
+    const TraceView& view() const
     {
         return m_view;
     }
@@ -130,11 +141,33 @@ public:
 
     //=========================================================================================================
     /**
+     * @return Event and epoch markers drawn over the traces.
+     *
+     * @since 3.0.0
+     */
+    const TraceMarkers& markers() const
+    {
+        return m_markers;
+    }
+
+    //=========================================================================================================
+    /**
      * @return Colours and line widths of the frames.
      *
      * @since 3.0.0
      */
     TraceStyle& style()
+    {
+        return m_style;
+    }
+
+    //=========================================================================================================
+    /**
+     * @return Colours and line widths of the frames.
+     *
+     * @since 3.0.0
+     */
+    const TraceStyle& style() const
     {
         return m_style;
     }

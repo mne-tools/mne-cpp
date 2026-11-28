@@ -220,7 +220,7 @@ public:
      *
      * @return Whether it is virtual; false for an unknown channel.
      */
-    bool is_virtual(int index) const;
+    bool is_virtual(int index) const override;
 
     //=========================================================================================================
     /**
@@ -232,7 +232,7 @@ public:
      *
      * @return The RMS in physical units, 0 without data.
      */
-    float rms(int index, int first, int last) const;
+    float rms(int index, int first, int last) const override;
 
     // TraceSource; first_sample() is the absolute sample of the first stored sample, kept when no samples are stored
     int channel_count() const override;

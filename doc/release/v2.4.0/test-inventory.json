@@ -6,9 +6,9 @@
     "commit": "0800c9a1bf606c2df8c44e35fbb42ea13029b549"
   },
   "summary": {
-    "directories": 304,
+    "directories": 306,
     "registration": {
-      "unconditional": 291,
+      "unconditional": 293,
       "conditional": 10,
       "unregistered": 3
     },
@@ -22,7 +22,7 @@
       "sample-data": 21,
       "test-data": 123
     },
-    "gui": 49,
+    "gui": 50,
     "with_qskip": 101,
     "ci_excluded": {},
     "retry_paths": [],
@@ -85,6 +85,7 @@
           "test_viz_qt_colormap",
           "test_viz_qt_headless",
           "test_viz_qt_plots",
+          "test_viz_qt_surface_view",
           "test_viz_qt_svg_writer",
           "test_viz_qt_viewers",
           "test_viz_qt_viewers2",
@@ -92,6 +93,7 @@
           "test_viz_qt_viewstate",
           "test_viz_render",
           "test_viz_settings_form",
+          "test_viz_trace_browser",
           "test_viz_trace_buffer",
           "test_viz_trace_view",
           "test_viz_viewmodels"
@@ -214,6 +216,7 @@
           "test_viz_qt_colormap",
           "test_viz_qt_headless",
           "test_viz_qt_plots",
+          "test_viz_qt_surface_view",
           "test_viz_qt_svg_writer",
           "test_viz_qt_viewers",
           "test_viz_qt_viewers2",
@@ -221,6 +224,7 @@
           "test_viz_qt_viewstate",
           "test_viz_render",
           "test_viz_settings_form",
+          "test_viz_trace_browser",
           "test_viz_trace_buffer",
           "test_viz_trace_view",
           "test_viz_viewmodels"
@@ -343,6 +347,7 @@
           "test_viz_qt_colormap",
           "test_viz_qt_headless",
           "test_viz_qt_plots",
+          "test_viz_qt_surface_view",
           "test_viz_qt_svg_writer",
           "test_viz_qt_viewers",
           "test_viz_qt_viewers2",
@@ -350,6 +355,7 @@
           "test_viz_qt_viewstate",
           "test_viz_render",
           "test_viz_settings_form",
+          "test_viz_trace_browser",
           "test_viz_trace_buffer",
           "test_viz_trace_view",
           "test_viz_viewmodels"
@@ -472,6 +478,7 @@
           "test_viz_qt_colormap",
           "test_viz_qt_headless",
           "test_viz_qt_plots",
+          "test_viz_qt_surface_view",
           "test_viz_qt_svg_writer",
           "test_viz_qt_viewers",
           "test_viz_qt_viewers2",
@@ -479,6 +486,7 @@
           "test_viz_qt_viewstate",
           "test_viz_render",
           "test_viz_settings_form",
+          "test_viz_trace_browser",
           "test_viz_trace_buffer",
           "test_viz_trace_view",
           "test_viz_viewmodels"
@@ -601,6 +609,7 @@
           "test_viz_qt_colormap",
           "test_viz_qt_headless",
           "test_viz_qt_plots",
+          "test_viz_qt_surface_view",
           "test_viz_qt_svg_writer",
           "test_viz_qt_viewers",
           "test_viz_qt_viewers2",
@@ -608,6 +617,7 @@
           "test_viz_qt_viewstate",
           "test_viz_render",
           "test_viz_settings_form",
+          "test_viz_trace_browser",
           "test_viz_trace_buffer",
           "test_viz_trace_view",
           "test_viz_viewmodels"
@@ -730,6 +740,7 @@
           "test_viz_qt_colormap",
           "test_viz_qt_headless",
           "test_viz_qt_plots",
+          "test_viz_qt_surface_view",
           "test_viz_qt_svg_writer",
           "test_viz_qt_viewers",
           "test_viz_qt_viewers2",
@@ -737,6 +748,7 @@
           "test_viz_qt_viewstate",
           "test_viz_render",
           "test_viz_settings_form",
+          "test_viz_trace_browser",
           "test_viz_trace_buffer",
           "test_viz_trace_view",
           "test_viz_viewmodels"
@@ -11110,6 +11122,41 @@
       ]
     },
     {
+      "name": "test_viz_qt_surface_view",
+      "cmake": "src/tests/test_viz_qt_surface_view/CMakeLists.txt",
+      "registration": {
+        "state": "unconditional",
+        "via": "src/tests/CMakeLists.txt",
+        "conditions": [],
+        "early_return_guard": null,
+        "unregistered_reason": null
+      },
+      "add_test_names": [
+        "test_viz_qt_surface_view"
+      ],
+      "labels": [
+        "gui",
+        "unit"
+      ],
+      "timeout": 60,
+      "requirements": [],
+      "gui": true,
+      "qskip_sites": 0,
+      "spawns_processes": false,
+      "ci_excluded_on": [],
+      "ci": {
+        "macos-26": "absent",
+        "macos-26-qt-min": "absent",
+        "ubuntu-24.04": "absent",
+        "ubuntu-24.04-qt-min": "absent",
+        "windows-2025-vs2026": "absent",
+        "windows-2025-vs2026-qt-min": "absent"
+      },
+      "registry_classes": [
+        "SurfaceView"
+      ]
+    },
+    {
       "name": "test_viz_qt_svg_writer",
       "cmake": "src/tests/test_viz_qt_svg_writer/CMakeLists.txt",
       "registration": {
@@ -11423,6 +11470,45 @@
         "SpharaPanel",
         "TimeFrequencyPanel",
         "TriggerDetectionPanel"
+      ]
+    },
+    {
+      "name": "test_viz_trace_browser",
+      "cmake": "src/tests/test_viz_trace_browser/CMakeLists.txt",
+      "registration": {
+        "state": "unconditional",
+        "via": "src/tests/CMakeLists.txt",
+        "conditions": [],
+        "early_return_guard": null,
+        "unregistered_reason": null
+      },
+      "add_test_names": [
+        "test_viz_trace_browser"
+      ],
+      "labels": [
+        "unit"
+      ],
+      "timeout": 60,
+      "requirements": [],
+      "gui": false,
+      "qskip_sites": 0,
+      "spawns_processes": false,
+      "ci_excluded_on": [],
+      "ci": {
+        "macos-26": "absent",
+        "macos-26-qt-min": "absent",
+        "ubuntu-24.04": "absent",
+        "ubuntu-24.04-qt-min": "absent",
+        "windows-2025-vs2026": "absent",
+        "windows-2025-vs2026-qt-min": "absent"
+      },
+      "registry_classes": [
+        "TraceBrowserClient",
+        "TraceBrowserLayout",
+        "TraceBrowserMetrics",
+        "TraceChannelOrder",
+        "TraceRulerTick",
+        "TraceScrollBar"
       ]
     },
     {

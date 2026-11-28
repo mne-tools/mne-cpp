@@ -78,3 +78,16 @@ bool SurfaceClient::tick(std::int64_t /*now_ms*/)
 {
     return false;
 }
+
+//=============================================================================================================
+
+void SurfaceClient::set_text_metrics(const TextMetrics* /*metrics*/)
+{
+}
+
+//=============================================================================================================
+
+std::string SurfaceClient::tooltip(double /*x*/, double /*y*/) const
+{
+    return {};
+}

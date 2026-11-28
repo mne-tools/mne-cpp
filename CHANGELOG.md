@@ -552,6 +552,14 @@ aliases; replace the old spelling as below.
   plugin host it in a `PanelWidget`, freeze on double click through a
   callback and export screenshots from the figure's picture as SVG or PNG.
   `EvokedSetModel::butterflyTiming()` gives the figure its time axis.
+- The raw data browser is toolkit-free: `viz::TraceBrowserClient` draws the
+  traces with the channel labels (type colours, bad channels, drag to reorder,
+  tooltips, butterfly lanes), the time ruler (seconds, clock or sample labels,
+  event chips, reference marks), the overview bar and the scroll bars into one
+  GPU frame for any backend; its parts (`TraceBrowserLayout`,
+  `TraceScrollBar`, the ruler ticks, `TraceChannelOrder`) are tested on their
+  own. `qt::SurfaceView` hosts any `viz::SurfaceClient` in Qt, and
+  `ex_scene_sdl --browser` shows the browser in SDL3 without Qt.
 - `ChannelRhiRenderer` hosts a `viz::TraceViewClient`, the same trace view
   client the SDL example runs, instead of wiring its own view, animator,
   markers and frame builder; its host becomes the client's `viz::Surface`.

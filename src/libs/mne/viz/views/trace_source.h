@@ -138,6 +138,36 @@ public:
     {
         return {first, {}};
     }
+
+    //=========================================================================================================
+    /**
+     * Returns the RMS of a channel over a sample window, e.g. for a level bar next to its name. The default reads
+     * at most the last 1000 samples of the window with value_at().
+     *
+     * @param[in] index   Logical channel index.
+     * @param[in] first   Absolute first sample.
+     * @param[in] last    Absolute end sample (exclusive).
+     *
+     * @return The RMS in physical units, 0 without data.
+     *
+     * @since 3.0.0
+     */
+    virtual float rms(int index, int first, int last) const;
+
+    //=========================================================================================================
+    /**
+     * Tells whether a channel is derived by the host rather than recorded, e.g. a virtual or computed channel.
+     *
+     * @param[in] index   Logical channel index.
+     *
+     * @return Whether it is derived; false by default.
+     *
+     * @since 3.0.0
+     */
+    virtual bool is_virtual([[maybe_unused]] int index) const
+    {
+        return false;
+    }
 };
 
 } // namespace mne::viz

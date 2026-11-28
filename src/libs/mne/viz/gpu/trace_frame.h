@@ -132,6 +132,17 @@ public:
         return m_resources;
     }
 
+    /**
+     * @return The buffers, textures and pipelines of the frames, for a client that adds its own draws to the
+     *         frames, e.g. TraceBrowserClient's labels and rulers. Handles of the builder must not be released.
+     *
+     * @since 3.0.0
+     */
+    GpuResources& resources()
+    {
+        return m_resources;
+    }
+
 private:
     void upload_vertices();
     GpuDraw overlay_draw(GpuHandle texture, const TraceOverlayUniforms& uniforms) const;

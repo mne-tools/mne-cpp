@@ -92,6 +92,24 @@ std::vector<TraceSource::Group> TraceSource::groups() const
 
 //=============================================================================================================
 
+float TraceSource::rms(int index, int first, int last) const
+{
+    constexpr int kMax = 1000;
+    const int from = std::max({first, last - kMax, first_sample()});
+    const int to = std::min(last, first_sample() + sample_count());
+    if (to <= from) {
+        return 0.f;
+    }
+    double sum = 0.0;
+    for (int sample = from; sample < to; ++sample) {
+        const double value = value_at(index, sample);
+        sum += value * value;
+    }
+    return static_cast<float>(std::sqrt(sum / (to - from)));
+}
+
+//=============================================================================================================
+
 void TraceGeometry::set_prefetch_factor(double factor)
 {
     m_prefetchFactor = std::max(factor, 0.1);
