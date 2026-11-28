@@ -23,7 +23,6 @@
 // INCLUDES
 //=============================================================================================================
 
-#include "../../viz_qt_global.h"
 
 #include <mne/viz/figures/average_layout_figure.h>
 #include <mne/viz/figures/sensor_layout.h>
@@ -57,8 +56,11 @@ namespace mne::viz::qt
  *
  * The hosts of mne::viz::ChannelSelectionPanel pass it on when the selection changes; the average layout and the analysis plugins
  * show only these channels.
+ *
+ * Header-only, so it is not exported: an exported class with only inline members leaves MSVC users referencing
+ * imports the DLL never defines.
  */
-class VIZQTSHARED_EXPORT SelectionItem
+class SelectionItem
 {
 public:
     std::vector<std::string> m_sViewsToApply; /**< Names of the views the selection applies to. */
