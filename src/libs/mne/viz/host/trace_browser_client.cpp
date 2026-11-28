@@ -272,7 +272,11 @@ void TraceBrowserClient::install_effects()
         }
     };
     effects.channel_double_clicked = [this](int row) {
-        toggle_bad(row);
+        if (m_callbacks.trace_double_clicked) {
+            m_callbacks.trace_double_clicked(row);
+        } else {
+            toggle_bad(row);
+        }
     };
     m_trace.set_effects(std::move(effects));
 }
@@ -611,6 +615,22 @@ int TraceBrowserClient::nearest_reference_marker(int sample, double tolerance) c
 
 //=============================================================================================================
 
+void TraceBrowserClient::set_time_spacing(double spacing)
+{
+    m_trace.markers().set_time_spacers(view().first_file_sample(), spacing);
+    overlay_changed();
+}
+
+//=============================================================================================================
+
+void TraceBrowserClient::set_sweep_cursor(int sample)
+{
+    m_trace.markers().set_sweep_cursor(sample);
+    overlay_changed();
+}
+
+//=============================================================================================================
+
 void TraceBrowserClient::set_background_color(Color color)
 {
     m_trace.style().background = color;
@@ -658,6 +678,15 @@ void TraceBrowserClient::set_overview_visible(bool visible)
     }
     m_overviewVisible = visible;
     relayout();
+}
+
+//=============================================================================================================
+
+void TraceBrowserClient::set_time_locked(bool locked)
+{
+    m_timeLocked = locked;
+    view().set_frozen(locked);
+    update();
 }
 
 //=============================================================================================================
@@ -956,6 +985,9 @@ bool TraceBrowserClient::pointer_ruler(const PointerEvent& event)
 
 bool TraceBrowserClient::pointer_overview(const PointerEvent& event)
 {
+    if (m_timeLocked) {
+        return false;
+    }
     if (event.type == PointerEvent::Type::Press && event.button == MouseButton::Left) {
         m_overviewDrag = true;
     } else if (event.type == PointerEvent::Type::Release && event.button == MouseButton::Left) {
@@ -980,6 +1012,9 @@ bool TraceBrowserClient::pointer_overview(const PointerEvent& event)
 
 bool TraceBrowserClient::pointer_scrollbar(const PointerEvent& event, bool vertical)
 {
+    if (m_timeLocked && !vertical) {
+        return false;
+    }
     const Rect& track = vertical ? m_layout.channel_scrollbar : m_layout.time_scrollbar;
     const TraceScrollBar bar = vertical ? channel_scrollbar() : time_scrollbar();
     const double position = vertical ? event.y : event.x;
@@ -1057,7 +1092,16 @@ bool TraceBrowserClient::handle_wheel(const WheelEvent& event)
     WheelEvent local = event;
     local.x = std::max(event.x - m_layout.traces.x, 0.0);
     local.y = std::max(event.y - m_layout.traces.y, 0.0);
-    switch (m_layout.hit_test(event.x, event.y)) {
+    const TraceBrowserPart part = m_layout.hit_test(event.x, event.y);
+    if (m_timeLocked) {
+        // Only the vertical wheel over the traces and labels does something: it scrolls channels
+        if ((part != TraceBrowserPart::Traces && part != TraceBrowserPart::Labels) || has_flag(event.modifiers, Modifier::Ctrl) || std::abs(event.angle_delta_x) > std::abs(event.angle_delta_y)) {
+            return part == TraceBrowserPart::Traces || part == TraceBrowserPart::Labels;
+        }
+        view().set_first_visible_channel(view().first_visible_channel() + (event.angle_delta_y > 0.0 ? -1 : 1));
+        return true;
+    }
+    switch (part) {
         case TraceBrowserPart::Traces:
         case TraceBrowserPart::Labels:
             return m_trace.handle_wheel(local);
@@ -1090,6 +1134,10 @@ bool TraceBrowserClient::handle_wheel(const WheelEvent& event)
 bool TraceBrowserClient::handle_key(const KeyEvent& event)
 {
     const double visible = visible_sample_count();
+    if (m_timeLocked && (event.key != Key::Character || event.character == U'+' || event.character == U'=' || event.character == U'-')) {
+        // Neither scrolling nor zooming in time
+        return false;
+    }
     switch (event.key) {
         case Key::Left:
             view().scroll_by(-visible * 0.1, 150);

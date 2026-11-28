@@ -11,8 +11,7 @@
  *           Covers: PanelWidget (HPI, co-registration, forward solution, project, dipole fit, averaging,
  *           artifact rejection, trigger detection, raw view, average selection, apply to, BIDS), ItemTreeView,
  *           ChannelSelectionView, AverageLayoutPanel,
- *           ButterflyPanel, SpectrumPanel, RtFiffRawViewModel, EvokedSetModel,
- *           ChannelInfoModel, and RtFiffRawView.
+ *           ButterflyPanel, SpectrumPanel, EvokedSetModel, ChannelInfoModel, and RtRawBrowser in a SurfaceView.
  */
 
 //=============================================================================================================
@@ -54,14 +53,13 @@
 #include <mne/viz/panels/average_selection_panel.h>
 #include <mne/viz/panels/butterfly_panel.h>
 #include <mne/viz/panels/spectrum_panel.h>
-#include <mne/viz/backends/qt/viewers/rtfiffrawview.h>
-#include <mne/viz/backends/qt/viewers/helpers/rtfiffrawviewmodel.h>
+#include <mne/viz/backends/qt/kit/surfaceview.h>
+#include <mne/viz/host/rt_raw_browser.h>
 #include <mne/viz/backends/qt/viewers/helpers/evokedsetmodel.h>
 #include <mne/viz/backends/qt/viewers/helpers/channelinfomodel.h>
 #include <mne/viz/panels/dipole_fit_panel.h>
 #include <mne/viz/panels/apply_to_panel.h>
 #include <mne/viz/panels/control_3d_panel.h>
-#include <mne/viz/backends/qt/viewers/helpers/rtfiffrawviewdelegate.h>
 #include <mne/viz/backends/qt/viewers/helpers/bidsviewmodel.h>
 #include <mne/viz/backends/qt/viewers/helpers/mneoperator.h>
 #include <mne/viz/backends/qt/viewers/helpers/selectionitem.h>
@@ -418,27 +416,6 @@ private slots:
 
     //=========================================================================================================
     /**
-     * Verifies that RtFiffRawViewModel constructs, reports sensible defaults, and
-     * setScaling / setFiffInfo do not crash.
-     */
-    void rtFiffRawViewModel_basics();
-
-    //=========================================================================================================
-    /**
-     * Verifies RtFiffRawViewModel metadata, ring-buffer data flow, selection, freeze, and trigger state.
-     */
-    void rtFiffRawViewModel_dataFlow();
-    void rtFiffRawViewModel_projectionWrapFilterAndRoles();
-
-    //=========================================================================================================
-    /**
-     * Verifies that stream sample s lands in buffer column s mod N for raw data, filtered data and detected
-     * triggers, for block sizes that do and do not divide the buffer length.
-     */
-    void rtFiffRawViewModel_ringBufferWrap();
-
-    //=========================================================================================================
-    /**
      * Verifies that EvokedSetModel constructs, reports sensible defaults, and
      * setEvokedSet does not crash on an empty set.
      */
@@ -485,14 +462,6 @@ private slots:
 
     //=========================================================================================================
     /**
-     * Verifies that RtFiffRawView constructs, init does not crash,
-     * and lifecycle methods survive.
-     */
-    void rtFiffRawView_lifecycle();
-    void rtFiffRawView_paintsHidesRowsAndAddsEvents();
-
-    //=========================================================================================================
-    /**
      * Verifies DipoleFitPanel in a PanelWidget: parameter reports, the reported parameter set, models and the fit name.
      */
     void dipoleFitPanel_inPanelWidget();
@@ -523,20 +492,6 @@ private slots:
      * Verifies the apply-to panel in a widget: all views ticked, the "Select All" and "Clear Selected" buttons.
      */
     void applyToPanel_widget();
-
-    //=========================================================================================================
-    /**
-     * Verifies that RtFiffRawViewDelegate constructs with a null parent,
-     * basic setters compile and run.
-     */
-    void rtFiffRawViewDelegate_lifecycle();
-
-    //=========================================================================================================
-    /**
-     * Verifies RtFiffRawViewDelegate drawing: signal scale and polarity, time cursor, trigger threshold, the
-     * bad-channel tint and the signal color.
-     */
-    void rtFiffRawViewDelegate_paintsSignalCursorAndThreshold();
 
     //=========================================================================================================
     /**
@@ -575,10 +530,10 @@ private slots:
 
     //=========================================================================================================
     /**
-     * Verifies additional RtFiffRawViewModel methods that are safe to call
-     * without active data.
+     * Verifies RtRawBrowser hosted in a SurfaceView as mne_scan shows it: streamed data move the sweep cursor, a
+     * label click marks a channel, a double click freezes, and the screenshot figure paints with QPainter.
      */
-    void rtFiffRawViewModel_extended();
+    void rtRawBrowser_inSurfaceView();
 };
 
 //=============================================================================================================
@@ -2115,351 +2070,6 @@ void TestVizQtViewers2::spectrumPanel_inPanelWidget()
 
 //=============================================================================================================
 
-void TestVizQtViewers2::rtFiffRawViewModel_basics()
-{
-    RtFiffRawViewModel model;
-
-    // Defaults without data
-    QVERIFY(model.rowCount() >= 0);
-    QVERIFY(model.columnCount() >= 0);
-
-    int maxSamples = model.getMaxSamples();
-    Q_UNUSED(maxSamples);
-
-    int currentSampleIdx = model.getCurrentSampleIndex();
-    Q_UNUSED(currentSampleIdx);
-
-    bool frozen = model.isFreezed();
-    Q_UNUSED(frozen);
-
-    std::string trigName = model.getTriggerName();
-    Q_UNUSED(trigName);
-
-    double trigThreshold = model.getTriggerThreshold();
-    Q_UNUSED(trigThreshold);
-
-    int numSpacers = model.getNumberOfTimeSpacers();
-    Q_UNUSED(numSpacers);
-
-    // Scale map round-trip (safe — no threading)
-    std::map<int, float> scaleMap;
-    scaleMap[FIFFV_MEG_CH] = 1e-12f;
-    model.setScaling(scaleMap);
-    QVERIFY(qFuzzyCompare(model.getScaling().at(FIFFV_MEG_CH), 1e-12f));
-
-    QApplication::processEvents();
-}
-
-//=============================================================================================================
-
-void TestVizQtViewers2::rtFiffRawViewModel_dataFlow()
-{
-    RtFiffRawViewModel model;
-    auto info = createBrowserTestInfo();
-    model.setFiffInfo(info);
-
-    QCOMPARE(model.rowCount(), 4);
-    QCOMPARE(model.getKind(0), FIFFV_MEG_CH);
-    QCOMPARE(model.getUnit(0), FIFF_UNIT_T);
-    QCOMPARE(model.getCoil(0), FIFFV_COIL_VV_MAG_T3);
-    QCOMPARE(model.getKind(99), 0);
-    QCOMPARE(model.getUnit(99), FIFF_UNIT_NONE);
-    QCOMPARE(model.getCoil(99), FIFFV_COIL_NONE);
-
-    model.setSamplingInfo(100.0f, 1, true);
-    QCOMPARE(model.getMaxSamples(), 100);
-
-    QSignalSpy dataSpy(&model, &QAbstractItemModel::dataChanged);
-    Eigen::MatrixXd firstBlock = Eigen::MatrixXd::Zero(4, 60);
-    firstBlock.row(0).setConstant(1.0);
-    firstBlock.row(1).setConstant(-1.0);
-    firstBlock(3, 10) = 3.0;
-    model.addData(std::vector<Eigen::MatrixXd>{firstBlock});
-    QCOMPARE(model.getCurrentSampleIndex(), 60);
-    QCOMPARE(model.getLastBlock(), firstBlock);
-    QCOMPARE(dataSpy.size(), 1);
-
-    Eigen::MatrixXd secondBlock = Eigen::MatrixXd::Zero(4, 60);
-    secondBlock.row(0).setConstant(2.0);
-    secondBlock.row(2).setConstant(-2.0);
-    model.addData(std::vector<Eigen::MatrixXd>{secondBlock});
-    QCOMPARE(model.getCurrentSampleIndex(), 20);
-    QCOMPARE(model.getLastBlock(), secondBlock);
-    QCOMPARE(model.getMaxValueFromRawViewModel(0), static_cast<double>(1e-11f));
-    QCOMPARE(dataSpy.size(), 2);
-
-    model.addData(std::vector<Eigen::MatrixXd>{Eigen::MatrixXd::Zero(3, 10)});
-    QCOMPARE(model.getCurrentSampleIndex(), 20);
-    QCOMPARE(dataSpy.size(), 2);
-
-    model.toggleFreeze(QModelIndex());
-    QVERIFY(model.isFreezed());
-    model.toggleFreeze(QModelIndex());
-    QVERIFY(!model.isFreezed());
-
-    QSignalSpy selectionSpy(&model, &RtFiffRawViewModel::newSelection);
-    model.selectRows({0, 2, 99});
-    QCOMPARE(model.getIdxSelMap().size(), 2);
-    QCOMPARE(mne::viz::qt::detail::valueOr(model.getIdxSelMap(), 0), 0);
-    QCOMPARE(mne::viz::qt::detail::valueOr(model.getIdxSelMap(), 1), 2);
-    QCOMPARE(selectionSpy.size(), 1);
-    model.hideRows({0});
-    QCOMPARE(model.getIdxSelMap().size(), 1);
-    model.resetSelection();
-    QCOMPARE(model.getIdxSelMap().size(), 4);
-
-    model.markChBad(model.index(0, 0), true);
-    QVERIFY(std::ranges::contains(info->bads, "MEG 0111"));
-    model.markChBad(model.index(0, 0), false);
-    QVERIFY(!std::ranges::contains(info->bads, "MEG 0111"));
-    model.markChBad({model.index(0, 0), model.index(2, 0)}, true);
-    QVERIFY(std::ranges::contains(info->bads, "MEG 0111"));
-    QVERIFY(std::ranges::contains(info->bads, "MEG 0113"));
-
-    std::map<double, QColor> triggerColors;
-    triggerColors.insert_or_assign(3.0, Qt::red);
-    model.triggerInfoChanged(triggerColors, true, "STI 014", 1.0);
-    QVERIFY(model.triggerDetectionActive());
-    QCOMPARE(model.getTriggerName(), QStringLiteral("STI 014"));
-    QCOMPARE(model.getTriggerThreshold(), 1.0);
-    QCOMPARE(model.getCurrentTriggerIndex(), 3);
-
-    Eigen::MatrixXd triggerBlock = Eigen::MatrixXd::Zero(4, 20);
-    triggerBlock(3, 5) = 3.0;
-    model.updateSpharaActivation(true);
-    model.addData(std::vector<Eigen::MatrixXd>{triggerBlock});
-    model.updateSpharaActivation(false);
-    QVERIFY(!model.getDetectedTriggers().empty());
-
-    QApplication::processEvents();
-}
-
-//=============================================================================================================
-
-void TestVizQtViewers2::rtFiffRawViewModel_ringBufferWrap()
-{
-    const int N = 100;
-    auto column = [](const RtFiffRawViewModel& model, int row, int col) {
-        return model.data(model.index(row, 1)).value<RowVectorPair>().first[col];
-    };
-
-    // Raw: a ramp (value = stream index) must read back as column c = s mod N.
-    for (const int nBlock : {60, 64, 100, 37, 25}) {
-        RtFiffRawViewModel model;
-        auto info = createBrowserTestInfo();
-        model.setFiffInfo(info);
-        model.setSamplingInfo(100.0f, 1, true);
-        QCOMPARE(model.getMaxSamples(), N);
-
-        int iTotal = 0;
-        while (iTotal < 5 * N + 13) {
-            Eigen::MatrixXd block = Eigen::MatrixXd::Zero(4, nBlock);
-            for (int s = 0; s < nBlock; ++s) {
-                block.col(s).setConstant(iTotal + s);
-            }
-            model.addData(std::vector<Eigen::MatrixXd>{block});
-            iTotal += nBlock;
-
-            const int iCur = model.getCurrentSampleIndex();
-            QCOMPARE(iCur, (iTotal - 1) % N + 1);
-            QCOMPARE(model.getFirstSampleOffset(), iTotal - iCur);
-            QCOMPARE(model.getLastBlock(), block);
-            for (int c = 0; c < N; ++c) {
-                const int s = c < iCur ? model.getFirstSampleOffset() + c : model.getFirstSampleOffset() - N + c;
-                if (s >= 0 && column(model, 0, c) != s) {
-                    QFAIL(qPrintable(QStringLiteral("block %1, %2 samples: column %3 holds %4, expected %5")
-                                         .arg(nBlock)
-                                         .arg(iTotal)
-                                         .arg(c)
-                                         .arg(column(model, 0, c))
-                                         .arg(s)));
-                }
-            }
-        }
-    }
-
-    // Filtered: the overlap-add output equals the offline convolution, delayed by half the kernel.
-    {
-        RtFiffRawViewModel model;
-        auto info = createBrowserTestInfo();
-        model.setFiffInfo(info);
-        model.setSamplingInfo(100.0f, 1, true);
-        const FilterKernel kernel("lp", 0, 50, 0.2, 0.0, 0.05, 100.0, 0);
-        const Eigen::RowVectorXd& h = kernel.coefficients();
-        const int L = static_cast<int>(h.cols());
-        const int iDelay = L / 2;
-        model.setFilterChannelType("MEG");
-        model.setFilter({kernel});
-        model.setFilterActive(true);
-
-        const int nBlock = 64;
-        const int iTotal = 8 * nBlock;
-        Eigen::MatrixXd stream = Eigen::MatrixXd::Zero(4, iTotal);
-        for (int s = 0; s < iTotal; ++s) {
-            stream(0, s) = std::sin(0.13 * s) + 0.5 * std::sin(1.7 * s);
-            stream(3, s) = s % 7;
-        }
-        for (int b = 0; b < iTotal / nBlock; ++b) {
-            model.addData(std::vector<Eigen::MatrixXd>{stream.middleCols(b * nBlock, nBlock)});
-        }
-
-        // Samples from the second block on are final once the following half kernel has arrived.
-        for (int t = iTotal - N; t < iTotal - iDelay; ++t) {
-            double y = 0.0;
-            for (int j = 0; j < L && t + iDelay - j >= 0; ++j) {
-                y += h(j) * stream(0, t + iDelay - j);
-            }
-            if (std::fabs(column(model, 0, t % N) - y) > 1e-9) {
-                QFAIL(qPrintable(QStringLiteral("filtered sample %1 (column %2): %3, expected %4")
-                                     .arg(t)
-                                     .arg(t % N)
-                                     .arg(column(model, 0, t % N))
-                                     .arg(y)));
-            }
-        }
-        for (int t = iTotal - N; t < iTotal; ++t) {
-            QCOMPARE(column(model, 3, t % N), stream(3, t));
-        }
-
-        // A channel type that matches no channel leaves the MEG rows unfiltered.
-        model.setFilterChannelType("EEG");
-        model.addData(std::vector<Eigen::MatrixXd>{stream.middleCols(0, nBlock)});
-        for (int s = 0; s < nBlock; ++s) {
-            QCOMPARE(column(model, 0, (iTotal + s) % N), stream(0, s));
-        }
-    }
-
-    // Triggers: positions are buffer columns of the sweep they belong to.
-    {
-        RtFiffRawViewModel model;
-        auto info = createBrowserTestInfo();
-        model.setFiffInfo(info);
-        model.setSamplingInfo(100.0f, 1, true);
-        model.triggerInfoChanged({{2.0, Qt::red}}, true, "STI 014", 1.0);
-        QSignalSpy triggerSpy(&model, &RtFiffRawViewModel::triggerDetected);
-
-        // Pulses at stream samples 90 (before the wrap inside block 60..119) and 215 (after the wrap inside 180..239)
-        Eigen::MatrixXd stream = Eigen::MatrixXd::Zero(4, 240);
-        stream(3, 90) = 2.0;
-        stream(3, 215) = 2.0;
-        model.addData(std::vector<Eigen::MatrixXd>{stream.middleCols(0, 60)});
-        model.addData(std::vector<Eigen::MatrixXd>{stream.middleCols(60, 60)});
-        QCOMPARE(model.getDetectedTriggersOld(), (std::vector<std::pair<int, double>>{{90, 2.0}}));
-        QVERIFY(model.getDetectedTriggers().empty());
-        model.addData(std::vector<Eigen::MatrixXd>{stream.middleCols(120, 60)});
-        model.addData(std::vector<Eigen::MatrixXd>{stream.middleCols(180, 60)});
-        QCOMPARE(model.getDetectedTriggers(), (std::vector<std::pair<int, double>>{{15, 2.0}}));
-        QVERIFY(model.getDetectedTriggersOld().empty());
-        QCOMPARE(triggerSpy.size(), 2);
-    }
-}
-
-//=============================================================================================================
-
-void TestVizQtViewers2::rtFiffRawViewModel_projectionWrapFilterAndRoles()
-{
-    RtFiffRawViewModel model;
-    auto info = createBrowserTestInfo();
-    info->bads.clear();
-    model.setFiffInfo(info);
-    model.setSamplingInfo(100.0f, 1, true);
-
-    // An active projector removing the common mode of the three MEG channels
-    Eigen::MatrixXd vec(1, 3);
-    vec.setConstant(1.0 / std::sqrt(3.0));
-    FiffNamedMatrix vectors(1, 3, {}, StringList(info->ch_names.begin() + 0, info->ch_names.begin() + 0 + 3), vec);
-    model.updateProjection({FiffProj(FIFFV_PROJ_ITEM_FIELD, true, "common", vectors)});
-    model.updateCompensator(0);
-
-    // 3 blocks of 40 into a 100-sample buffer: the third fills the last 20 columns and wraps to columns 0..19,
-    // so column 10 holds sample 110
-    Eigen::MatrixXd block(4, 40);
-    for (int b = 0; b < 3; ++b) {
-        for (int s = 0; s < 40; ++s) {
-            const double t = 40 * b + s;
-            block(0, s) = 5.0 + std::sin(0.1 * t);
-            block(1, s) = 5.0;
-            block(2, s) = 5.0 - std::sin(0.1 * t);
-            block(3, s) = (s == 7) ? 2.0 : 0.0;
-        }
-        model.addData(std::vector<Eigen::MatrixXd>{block});
-    }
-    QCOMPARE(model.getCurrentSampleIndex(), 20);
-    const Eigen::MatrixXd last = model.getLastBlock();
-    for (int s = 0; s < 40; ++s) {
-        const double d = std::sin(0.1 * (80 + s));
-        QVERIFY(std::fabs(last(0, s) - d) < 1e-12);
-        QVERIFY(std::fabs(last(1, s)) < 1e-12);
-        QVERIFY(std::fabs(last(2, s) + d) < 1e-12);
-        QCOMPARE(last(3, s), s == 7 ? 2.0 : 0.0);
-    }
-
-    // data(): name, row pointer into the buffer, bad flag, background
-    model.setBackgroundColor(Qt::darkGray);
-    QCOMPARE(model.data(model.index(3, 0)).toString(), QStringLiteral("STI 014"));
-    const auto row = model.data(model.index(0, 1)).value<RowVectorPair>();
-    QCOMPARE(row.second, 100);
-    QVERIFY(std::fabs(row.first[10] - std::sin(0.1 * 110)) < 1e-12);
-    QCOMPARE(model.data(model.index(1, 2)).toBool(), false);
-    QCOMPARE(model.data(model.index(0, 0), Qt::BackgroundRole).value<QBrush>().color(), QColor(Qt::darkGray));
-    QVERIFY(!model.data(model.index(0, 0), Qt::ToolTipRole).isValid());
-    QCOMPARE(model.headerData(1, Qt::Horizontal).toString(), QStringLiteral("data plot"));
-    QCOMPARE(model.headerData(1, Qt::Horizontal, Qt::TextAlignmentRole).toInt(), static_cast<int>(Qt::AlignLeft));
-    QCOMPARE(model.headerData(2, Qt::Vertical).toString(), QStringLiteral("MEG 0113"));
-    QVERIFY(!model.headerData(0, Qt::Horizontal, Qt::ToolTipRole).isValid());
-
-    // Freezing keeps serving the snapshot while new data arrives
-    model.toggleFreeze(QModelIndex());
-    model.addData(std::vector<Eigen::MatrixXd>{block * 0.0});
-    const auto frozen = model.data(model.index(0, 1)).value<RowVectorPair>();
-    QVERIFY(std::fabs(frozen.first[10] - std::sin(0.1 * 110)) < 1e-12);
-    model.toggleFreeze(QModelIndex());
-
-    // Real-time filtering: a 50-tap low-pass on the MEG channels only, a pass-through on STIM
-    model.setFilterChannelType("MEG");
-    model.setFilter({FilterKernel("lp", 0, 50, 0.2, 0.0, 0.05, 100.0, 0)});
-    model.setFilterActive(true);
-    Eigen::MatrixXd tone(4, 50);
-    for (int s = 0; s < 50; ++s) {
-        tone.col(s) << std::sin(0.2 * s), 0.0, 0.0, s % 5;
-    }
-    for (int b = 0; b < 4; ++b) {
-        model.addData(std::vector<Eigen::MatrixXd>{tone});
-    }
-    const Eigen::MatrixXd filtered = model.getLastBlock();
-    QVERIFY(filtered.allFinite());
-    QCOMPARE(filtered.row(3), tone.row(3));
-    // The active common-mode projector leaves 2/3 of the tone on channel 0 and -1/3 on channels 1 and 2; filtering is linear
-    QVERIFY(filtered.row(1).cwiseAbs().maxCoeff() > 0.1);
-    QVERIFY((filtered.row(1) - filtered.row(2)).cwiseAbs().maxCoeff() < 1e-12);
-    QVERIFY((filtered.row(0) + 2.0 * filtered.row(1)).cwiseAbs().maxCoeff() < 1e-12);
-    model.setFilterActive(false);
-    QCOMPARE(model.getLastBlock().row(3), tone.row(3));
-
-    // Default scale per channel kind, overridden by setScaling
-    QCOMPARE(model.getMaxValueFromRawViewModel(3), 5.0);
-    model.setScaling({{FIFF_UNIT_T, 2e-12f}, {FIFFV_STIM_CH, 3.0f}});
-    QCOMPARE(model.getMaxValueFromRawViewModel(0), static_cast<double>(2e-12f));
-    QCOMPARE(model.getMaxValueFromRawViewModel(3), 3.0);
-
-    model.distanceTimeSpacerChanged(0);
-    QCOMPARE(model.getNumberOfTimeSpacers(), 0);
-    model.distanceTimeSpacerChanged(250);
-    QCOMPARE(model.getNumberOfTimeSpacers(), 3);
-    model.resetTriggerCounter();
-
-    std::vector<int> added;
-    model.addEvent(1);
-    QVERIFY(model.getEventsToDisplay(0, 10).empty());
-    model.setEventCallbacks([&added](int s) { added.push_back(s); },
-                            [](int b, int e) { return std::vector<int>{b, e}; });
-    model.addEvent(42);
-    QCOMPARE(added, std::vector<int>{42});
-    QCOMPARE(model.getEventsToDisplay(3, 9), (std::vector<int>{3, 9}));
-}
-
-//=============================================================================================================
-
 void TestVizQtViewers2::averageLayoutPanel_drawsEachChannelsAverage()
 {
     // A positive step on MEG0111 and a negative one on MEG0113, both from the stimulus onset
@@ -3284,201 +2894,6 @@ void TestVizQtViewers2::channelDataModel_bufferDetrendAndDecimation()
 
 //=============================================================================================================
 
-void TestVizQtViewers2::rtFiffRawView_lifecycle()
-{
-    // Construct only — init starts background threads, so skip it in unit tests
-    RtFiffRawView view("test_viz_qt_viewers2");
-
-    view.setGuiMode(AbstractView::GuiMode::Research);
-    view.setProcessingMode(AbstractView::ProcessingMode::Offline);
-    view.saveSettings();
-    view.loadSettings();
-    view.clearView();
-
-    QApplication::processEvents();
-}
-
-//=============================================================================================================
-
-void TestVizQtViewers2::rtFiffRawView_paintsHidesRowsAndAddsEvents()
-{
-    RtFiffRawView view(QStringLiteral("test_viz_qt_viewers2_rawview"));
-    view.resize(600, 400);
-    auto info = createBrowserTestInfo();
-    view.init(info);
-    QCOMPARE(view.getSamplingFreq(), 1000.0f);
-    auto* table = view.findChild<QTableView*>();
-    QVERIFY(table != nullptr);
-    // The delegate paints with QPainter, which a QRhiWidget viewport cannot take
-    QVERIFY(table && !qobject_cast<QRhiWidget*>(table->viewport()));
-    auto* model = qobject_cast<RtFiffRawViewModel*>(table->model());
-    QVERIFY(model != nullptr);
-
-    view.setWindowSize(1);
-    QCOMPARE(view.getWindowSize(), 1);
-    QCOMPARE(model->getMaxSamples(), 1000);
-    view.setSignalColor(Qt::darkBlue);
-    QCOMPARE(view.getSignalColor(), QColor(Qt::darkBlue));
-    view.setBackgroundColor(Qt::white);
-    QCOMPARE(view.getBackgroundColor(), QColor(Qt::white));
-    view.setScalingMap({{FIFF_UNIT_T, 2.0f}, {FIFFV_STIM_CH, 4.0f}});
-    QCOMPARE(view.getScalingMap().at(FIFF_UNIT_T), 2.0f);
-    view.setDistanceTimeSpacer(200);
-    QCOMPARE(view.getDistanceTimeSpacer(), 200);
-    view.triggerInfoChanged({{3.0, Qt::red}}, true, "STI 014", 1.0);
-
-    // Four blocks of 300 samples: the trigger channel steps to 3 every 250 samples
-    QSignalSpy triggerSpy(&view, &RtFiffRawView::triggerDetected);
-    for (int b = 0; b < 4; ++b) {
-        Eigen::MatrixXd block = Eigen::MatrixXd::Zero(4, 300);
-        for (int s = 0; s < 300; ++s) {
-            const int t = 300 * b + s;
-            block(0, s) = std::sin(0.02 * t);
-            block(2, s) = 0.5;
-            block(3, s) = (t % 250 < 5) ? 3.0 : 0.0;
-        }
-        view.addData(std::vector<Eigen::MatrixXd>{block});
-    }
-    QVERIFY(!triggerSpy.isEmpty());
-    QCOMPARE(view.getLastBlock().cols(), 300);
-    view.addData({});
-
-    view.show();
-    QVERIFY(QTest::qWaitForWindowExposed(&view));
-    QVERIFY(!view.grab().isNull());
-
-    // MEG0112 is bad in the test info: hiding bad channels leaves three rows that share the height
-    QVERIFY(!view.getBadChannelHideStatus());
-    view.hideBadChannels();
-    QVERIFY(view.getBadChannelHideStatus());
-    QVERIFY(table->isRowHidden(1));
-    const int h = table->height();
-    QCOMPARE(table->verticalHeader()->defaultSectionSize(), static_cast<int>(h * 4.0f / 3.0f));
-    view.hideBadChannels();
-    QVERIFY(!table->isRowHidden(1));
-    QCOMPARE(table->verticalHeader()->defaultSectionSize(), h);
-
-    view.setZoom(2.0);
-    QCOMPARE(view.getZoom(), 2.0);
-    QCOMPARE(table->verticalHeader()->defaultSectionSize(), static_cast<int>(h / 2.0f));
-
-    view.showSelectedChannelsOnly(std::vector<std::string>{"MEG 0111", "STI 014"});
-    QVERIFY(!table->isRowHidden(0));
-    QVERIFY(table->isRowHidden(2));
-    QVERIFY(!table->isRowHidden(3));
-    view.showSelectedChannelsOnly({"MEG 0111", "MEG 0112", "MEG 0113", "STI 014"});
-
-    // The context menu offers the event and bad-marking actions; trigger them as the user would
-    auto contextAction = [&view, table](const QPoint& pos, const QString& text) {
-        emit table->customContextMenuRequested(pos);
-        QMenu* menu = view.findChildren<QMenu*>().last();
-        for (QAction* action : menu->actions()) {
-            if (action->text() == text) {
-                action->trigger();
-            }
-        }
-        menu->close();
-    };
-    QSignalSpy markSpy(&view, &RtFiffRawView::channelMarkingChanged);
-    table->selectRow(2);
-    contextAction(table->visualRect(model->index(2, 1)).center(), QStringLiteral("Mark as bad"));
-    QVERIFY(std::ranges::contains(info->bads, "MEG 0113"));
-    contextAction(table->visualRect(model->index(2, 1)).center(), QStringLiteral("Mark as good"));
-    QVERIFY(!std::ranges::contains(info->bads, "MEG 0113"));
-    QCOMPARE(markSpy.size(), 2);
-
-    // Only show / hide / reset the selected rows
-    table->selectRow(0);
-    contextAction(table->visualRect(model->index(0, 1)).center(), QStringLiteral("Only show selection"));
-    QVERIFY(!table->isRowHidden(0));
-    QVERIFY(table->isRowHidden(3));
-    contextAction(table->visualRect(model->index(0, 1)).center(), QStringLiteral("Reset selection"));
-    QVERIFY(!table->isRowHidden(3));
-    table->selectRow(3);
-    contextAction(table->visualRect(model->index(3, 1)).center(), QStringLiteral("Hide selection"));
-    QVERIFY(table->isRowHidden(3));
-    contextAction(table->visualRect(model->index(0, 1)).center(), QStringLiteral("Reset selection"));
-
-    model->toggleFreeze(QModelIndex());
-    QVERIFY(!view.grab().isNull());
-    model->toggleFreeze(QModelIndex());
-
-    // "Add event": 1200 samples streamed into 1000 columns put the cursor at column 200 of sweep 2, so a click on
-    // column 100 is sample 1100 and a click on column 600 still shows sample 600 of the previous sweep
-    QSignalSpy eventSpy(&view, &RtFiffRawView::addSampleAsEvent);
-    QCOMPARE(model->getCurrentSampleIndex(), 200);
-    QCOMPARE(model->getFirstSampleOffset(), 1000);
-    const double dx = static_cast<double>(table->columnWidth(1)) / 1000.0;
-    const int xNew = static_cast<int>(100.5 * dx);
-    const int xOld = static_cast<int>(600.5 * dx);
-    contextAction(QPoint(xNew, 10), QStringLiteral("Add event"));
-    contextAction(QPoint(xOld, 10), QStringLiteral("Add event"));
-    QCOMPARE(eventSpy.size(), 2);
-    QVERIFY(qAbs(eventSpy.at(0).at(0).toInt() - 1100) <= 1.0 / dx + 1);
-    QVERIFY(qAbs(eventSpy.at(1).at(0).toInt() - 600) <= 1.0 / dx + 1);
-    QCOMPARE(eventSpy.at(0).at(0).toInt(), 1000 + static_cast<int>(xNew / dx));
-    QCOMPARE(eventSpy.at(1).at(0).toInt(), static_cast<int>(xOld / dx));
-    // Closed context menus do not stay alive
-    QCoreApplication::sendPostedEvents(nullptr, QEvent::DeferredDelete);
-    QCOMPARE(view.findChildren<QMenu*>().size(), 0);
-
-    // Crosshair: reports channel, time, displayed value and unit at the mouse, also in the previous sweep
-    QSignalSpy crosshairSpy(&view, &RtFiffRawView::cursorDataChanged);
-    auto hover = [table](const QPoint& pos) {
-        QMouseEvent move(QEvent::MouseMove, QPointF(pos), table->viewport()->mapToGlobal(QPointF(pos)), Qt::NoButton, Qt::NoButton, Qt::NoModifier);
-        QApplication::sendEvent(table->viewport(), &move);
-    };
-    const int yRow0 = table->visualRect(model->index(0, 1)).center().y();
-    hover(QPoint(xNew, yRow0));
-    QCOMPARE(crosshairSpy.size(), 0);
-    QVERIFY(!view.crosshairEnabled());
-    view.setCrosshairEnabled(true);
-    QVERIFY(view.crosshairEnabled());
-    for (const int x : {xNew, xOld}) {
-        hover(QPoint(x, yRow0));
-        const int iSample = (x == xNew ? 1000 : 0) + static_cast<int>(x / dx);
-        QVERIFY(!crosshairSpy.isEmpty());
-        QCOMPARE(crosshairSpy.last().at(2).toString(), QStringLiteral("MEG 0111"));
-        QCOMPARE(crosshairSpy.last().at(0).toFloat(), static_cast<float>(iSample / 1000.0));
-        QCOMPARE(crosshairSpy.last().at(1).toFloat(), static_cast<float>(std::sin(0.02 * iSample)));
-        QCOMPARE(crosshairSpy.last().at(3).toString(), QStringLiteral("T"));
-    }
-    const int iBefore = crosshairSpy.size();
-    hover(QPoint(xNew, table->visualRect(model->index(2, 1)).center().y()));
-    QCOMPARE(crosshairSpy.size(), iBefore + 1);
-    QCOMPARE(crosshairSpy.last().at(2).toString(), QStringLiteral("MEG 0113"));
-    QCOMPARE(crosshairSpy.last().at(1).toFloat(), 0.5f);
-
-    // The crosshair is drawn: a vertical line in its own color at the mouse position
-    hover(QPoint(xNew, yRow0));
-    QImage withCrosshair = view.grab().toImage();
-    const QPoint viewportOrigin = table->viewport()->mapTo(&view, QPoint(0, 0));
-    auto crosshairPixels = [&viewportOrigin, &table](const QImage& image, int x) {
-        int iCount = 0;
-        for (int y = 0; y < table->viewport()->height(); ++y) {
-            const QColor c = image.pixelColor(viewportOrigin + QPoint(x, y));
-            // Orange, also at the half intensity of an antialiased line between pixels
-            if (c.red() > 220 && c.green() < c.red() - 30 && c.blue() < c.green() - 30) {
-                ++iCount;
-            }
-        }
-        return iCount;
-    };
-    QVERIFY2(crosshairPixels(withCrosshair, xNew) > table->viewport()->height() / 2, qPrintable(QString::number(crosshairPixels(withCrosshair, xNew))));
-    view.setCrosshairEnabled(false);
-    QCOMPARE(crosshairPixels(view.grab().toImage(), xNew), 0);
-    const int iReports = crosshairSpy.size();
-    hover(QPoint(xOld, yRow0));
-    QCOMPARE(crosshairSpy.size(), iReports);
-
-    const QString shot = QDir::temp().filePath(QStringLiteral("test_viz_qt_viewers2_rawview.png"));
-    view.takeScreenshot(shot);
-    QVERIFY(QFile::exists(shot));
-    QFile::remove(shot);
-}
-
-//=============================================================================================================
-
 void TestVizQtViewers2::averageLayoutFigure_paintsScaledClampedCurves()
 {
     // Channel 1 of 2, 120 samples, stimulus at sample 30; "aud" ramps to 2x full scale, "vis" is inactive
@@ -3863,140 +3278,6 @@ void TestVizQtViewers2::applyToPanel_widget()
     qobject_cast<QPushButton*>(view.formPanel()->editor("selectAll"))->click();
     QCOMPARE(panel->selected_views(), all);
     QVERIFY(butterfly->isChecked());
-}
-
-//=============================================================================================================
-
-void TestVizQtViewers2::rtFiffRawViewDelegate_paintsSignalCursorAndThreshold()
-{
-    // 100-sample buffer; MEG0111 holds +0.5 of full scale, the stim channel steps to 4
-    RtFiffRawViewModel model;
-    auto info = createBrowserTestInfo();
-    info->bads.clear();
-    model.setFiffInfo(info);
-    model.setSamplingInfo(100.0f, 1, true);
-    model.setScaling({{FIFF_UNIT_T, 1e-12f}, {FIFFV_STIM_CH, 5.0f}});
-    model.triggerInfoChanged({{4.0, Qt::red}}, true, "STI 014", 2.5);
-    Eigen::MatrixXd block = Eigen::MatrixXd::Zero(4, 60);
-    block.row(0).setConstant(0.5e-12);
-    block.row(3).tail(30).setConstant(4.0);
-    model.addData(std::vector<Eigen::MatrixXd>{block});
-    QCOMPARE(model.getDetectedTriggers(), (std::vector<std::pair<int, double>>{{30, 4.0}}));
-
-    RtFiffRawViewDelegate delegate(nullptr);
-    delegate.initPainterPaths(&model);
-    delegate.setUpperItemIndex(-1);
-
-    // The view hides the name column, so the plot cell starts at x = 0
-    const QRect cell(0, 0, 200, 100);
-    auto render = [&](int iRow) {
-        QImage image(cell.width(), cell.height(), QImage::Format_RGB32);
-        image.fill(Qt::white);
-        QPainter painter(&image);
-        QStyleOptionViewItem option;
-        option.rect = cell;
-        delegate.paint(&painter, option, model.index(iRow, 1));
-        return image;
-    };
-    auto rowsWhere = [](const QImage& image, int x, const std::function<bool(QRgb)>& pred) {
-        QList<int> rows;
-        for (int y = 0; y < image.height(); ++y) {
-            if (pred(image.pixel(x, y))) {
-                rows << y;
-            }
-        }
-        return rows;
-    };
-    auto isSignal = [](QRgb c) {
-        return qBlue(c) > qRed(c) + 50 && qBlue(c) > qGreen(c) + 50;
-    };
-    auto isMarker = [](QRgb c) {
-        return qRed(c) > qGreen(c) + 50 && qRed(c) > qBlue(c) + 50;
-    };
-
-    // +0.5 of full scale sits a quarter of the height above the centre: y = 50 - 25
-    QImage image = render(0);
-    QList<int> rows = rowsWhere(image, 40, isSignal);
-    QVERIFY2(!rows.isEmpty() && std::abs(rows.first() - 25) <= 1, qPrintable(QString::number(rows.value(0, -1))));
-    // The time cursor is at sample 60 of 100, i.e. x = 120
-    QVERIFY2(rowsWhere(image, 120, isMarker).size() > 50, qPrintable(QString::number(rowsWhere(image, 120, isMarker).size())));
-    QVERIFY(rowsWhere(image, 100, isMarker).isEmpty());
-
-    // Recolored signal
-    delegate.setSignalColor(Qt::darkGreen);
-    QCOMPARE(delegate.getSignalColor(), QColor(Qt::darkGreen));
-    image = render(0);
-    QVERIFY(rowsWhere(image, 40, isSignal).isEmpty());
-    QVERIFY(!rowsWhere(image, 40, [](QRgb c) { return qGreen(c) > qRed(c) + 40 && qGreen(c) > qBlue(c) + 40; }).isEmpty());
-
-    // The trigger channel shows its detection threshold: 2.5 of 5 full scale is a quarter above the centre
-    image = render(3);
-    int iThreshold = 0;
-    for (int x = 0; x < 100; ++x) {
-        const QRgb c = image.pixel(x, 25);
-        if (qRed(c) > 200 && qGreen(c) < 150) {
-            ++iThreshold;
-        }
-    }
-    QVERIFY2(iThreshold > 30, qPrintable(QString::number(iThreshold)));
-
-    // A bad channel gets a reddish tint over the whole cell
-    info->bads = {"MEG 0111"};
-    image = render(0);
-    const QRgb background = image.pixel(5, 90);
-    QVERIFY2(qRed(background) > qBlue(background) + 10, qPrintable(QColor(background).name()));
-
-    // A cell that does not start at x = 0 (name column shown) draws the cursor at the same place within the cell
-    info->bads.clear();
-    {
-        QImage shifted(300, cell.height(), QImage::Format_RGB32);
-        shifted.fill(Qt::white);
-        QPainter painter(&shifted);
-        QStyleOptionViewItem option;
-        option.rect = QRect(100, 0, 200, 100);
-        delegate.paint(&painter, option, model.index(0, 1));
-        painter.end();
-        QVERIFY2(rowsWhere(shifted, 100 + 120, isMarker).size() > 50, qPrintable(QString::number(rowsWhere(shifted, 220, isMarker).size())));
-    }
-    // ... and so do detected triggers (stim step at sample 30) and added events (sample 50)
-    model.setEventCallbacks([](int) {}, [](int, int) { return std::vector<int>{50}; });
-    {
-        QImage shifted(300, cell.height(), QImage::Format_RGB32);
-        shifted.fill(Qt::white);
-        QPainter painter(&shifted);
-        QStyleOptionViewItem option;
-        option.rect = QRect(100, 0, 200, 100);
-        delegate.paint(&painter, option, model.index(3, 1));
-        painter.end();
-        auto isTrigger = [](QRgb c) {
-            return qRed(c) > 150 && qGreen(c) < 100 && qBlue(c) < 100;
-        };
-        auto isEvent = [](QRgb c) {
-            return qGreen(c) > qRed(c) + 60 && qGreen(c) > qBlue(c) + 60;
-        };
-        QVERIFY2(rowsWhere(shifted, 100 + 60, isTrigger).size() > 50, qPrintable(QString::number(rowsWhere(shifted, 160, isTrigger).size())));
-        QVERIFY2(rowsWhere(shifted, 100 + 100, isEvent).size() > 50, qPrintable(QString::number(rowsWhere(shifted, 200, isEvent).size())));
-    }
-
-    // Name column and size hints
-    QStyleOptionViewItem option;
-    option.rect = cell;
-    QCOMPARE(delegate.sizeHint(option, model.index(0, 0)), QSize(20, cell.height()));
-    QCOMPARE(delegate.sizeHint(option, model.index(0, 1)), cell.size());
-}
-
-//=============================================================================================================
-
-void TestVizQtViewers2::rtFiffRawViewDelegate_lifecycle()
-{
-    // Construct with null parent — default constructor path
-    RtFiffRawViewDelegate delegate(nullptr);
-
-    // Basic setter calls
-    delegate.setSignalColor(Qt::red);
-    delegate.setSignalColor(Qt::blue);
-
-    QApplication::processEvents();
 }
 
 //=============================================================================================================
@@ -4445,30 +3726,81 @@ void TestVizQtViewers2::mneOperator_basics()
 
 //=============================================================================================================
 
-void TestVizQtViewers2::rtFiffRawViewModel_extended()
+void TestVizQtViewers2::rtRawBrowser_inSurfaceView()
 {
-    RtFiffRawViewModel model;
+    RtRawBrowser browser;
+    auto info = createBrowserTestInfo();
+    browser.init(info);
+    browser.set_window_size(1);
+    int markings = 0;
+    std::vector<bool> frozen;
+    int triggers = 0;
+    RtRawBrowser::Callbacks callbacks;
+    callbacks.channel_marking_changed = [&markings] {
+        ++markings;
+    };
+    callbacks.frozen_changed = [&frozen](bool on) {
+        frozen.push_back(on);
+    };
+    callbacks.triggers_detected = [&triggers](int count, const SweepTraceSource::TriggerMap&) {
+        triggers = count;
+    };
+    browser.set_callbacks(std::move(callbacks));
+    browser.set_trigger_info({{3.0, Color{255, 0, 0}}}, true, "STI 014", 1.0);
 
-    // Safe setters that don't require FiffInfo
-    model.setFilterActive(true);
-    model.setFilterActive(false);
+    SurfaceView view;
+    view.setApi(QRhiWidget::Api::Null);
+    view.setClient(&browser.client());
+    view.resize(800, 600);
+    view.show();
+    QVERIFY(QTest::qWaitForWindowExposed(&view));
 
-    model.setBackgroundColor(Qt::white);
-    model.setBackgroundColor(Qt::black);
+    // Four blocks of 300 samples into a 1000-sample sweep: the cursor wraps to column 200
+    for (int b = 0; b < 4; ++b) {
+        Eigen::MatrixXd block = Eigen::MatrixXd::Zero(4, 300);
+        for (int s = 0; s < 300; ++s) {
+            const int t = 300 * b + s;
+            block(0, s) = 1e-11 * std::sin(0.02 * t);
+            block(3, s) = (t % 300 >= 100 && t % 300 < 105) ? 3.0 : 0.0;
+        }
+        QVERIFY(browser.add_data(std::vector<Eigen::MatrixXd>{block}));
+    }
+    QCOMPARE(browser.client().sweep_cursor(), 200);
+    QCOMPARE(triggers, 4);
+    // On screen: the flank at column 0 of this sweep and those of the previous sweep right of the cursor
+    QCOMPARE(browser.client().markers().events().size(), std::size_t{3});
 
-    model.distanceTimeSpacerChanged(0);   // sets to 1000
-    model.distanceTimeSpacerChanged(100); // sets to 100
-    model.distanceTimeSpacerChanged(-1);  // sets to 1000 (≤0 guard)
+    // A click on the label of MEG 0111 marks it bad
+    const Rect labels = browser.client().layout().labels;
+    const double lane = labels.height / 4.0;
+    QTest::mouseClick(&view, Qt::LeftButton, Qt::NoModifier, QPoint(60, static_cast<int>(labels.y + lane * 0.5)));
+    QCOMPARE(markings, 1);
+    QVERIFY(std::ranges::contains(info->bads, "MEG 0111"));
 
-    model.resetTriggerCounter();
+    // A double click on a trace freezes the display
+    const Rect traces = browser.client().trace_rect();
+    QTest::mouseDClick(&view, Qt::LeftButton, Qt::NoModifier, QPoint(static_cast<int>(traces.x + 100), static_cast<int>(traces.y + lane * 2.5)));
+    QVERIFY(browser.frozen());
+    QCOMPARE(frozen, std::vector<bool>{true});
 
-    // Scale map operations
-    std::map<int, float> scaleMap;
-    scaleMap[FIFFV_EEG_CH] = 1e-6f;
-    model.setScaling(scaleMap);
-    QVERIFY(qFuzzyCompare(model.getScaling().at(FIFFV_EEG_CH), 1e-6f));
+    // The screenshot: the figure painted with QPainter shows the sweep cursor at a fifth of the width
+    const QtTextMetrics metrics(view.font());
+    const DisplayList figure = browser.figure(400, 200, metrics);
+    QImage image(400, 200, QImage::Format_ARGB32_Premultiplied);
+    image.fill(Qt::transparent);
+    {
+        QPainter painter(&image);
+        paintScene(painter, figure, view.font());
+    }
+    bool cursorDrawn = false;
+    for (int x = 78; x <= 82; ++x) {
+        const QColor pixel = image.pixelColor(x, 100);
+        cursorDrawn = cursorDrawn || (pixel.red() > 200 && pixel.green() < 150 && pixel.blue() < 150);
+    }
+    QVERIFY(cursorDrawn);
+    QCOMPARE(image.pixelColor(300, 100).alpha(), 255);
 
-    QApplication::processEvents();
+    view.setClient(nullptr);
 }
 
 //=============================================================================================================

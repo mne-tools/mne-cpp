@@ -243,6 +243,7 @@ const sidebars: SidebarsConfig = {
             type: 'category',
             label: 'Architecture',
             items: [
+                'development/library-architecture',
                 'development/automation-architecture',
             ],
         },

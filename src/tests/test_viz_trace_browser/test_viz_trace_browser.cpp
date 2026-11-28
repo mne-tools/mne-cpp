@@ -38,6 +38,7 @@
 #include <numbers>
 #include <string>
 #include <utility>
+#include <variant>
 #include <vector>
 
 //=============================================================================================================
@@ -625,6 +626,89 @@ void test_client_frame()
 // MAIN
 //=============================================================================================================
 
+void test_client_sweep_mode()
+{
+    TraceBuffer buffer;
+    fill_buffer(buffer, 8);
+    TraceBrowserClient client;
+    client.set_source(&buffer);
+    client.set_sfreq(1000.0);
+    client.set_file_bounds(0, 1999);
+    client.set_window_seconds(2.0);
+    client.resize(surface_size(800, 600));
+    client.view().set_visible_channel_count(4);
+
+    std::vector<int> doubleClicked;
+    std::vector<std::pair<int, bool>> badToggles;
+    TraceBrowserClient::Callbacks callbacks;
+    callbacks.trace_double_clicked = [&](int row) {
+        doubleClicked.push_back(row);
+    };
+    callbacks.channel_bad_toggled = [&](int channel, bool bad) {
+        badToggles.emplace_back(channel, bad);
+    };
+    client.set_callbacks(std::move(callbacks));
+    const TraceBrowserLayout layout = client.layout();
+    const double lane = layout.traces.height / 4.0;
+
+    // A double click on a trace goes to trace_double_clicked instead of marking the channel bad
+    client.handle_pointer(pointer(PointerEvent::Type::Press, 300, layout.traces.y + lane * 2.5));
+    client.handle_pointer(pointer(PointerEvent::Type::Release, 300, layout.traces.y + lane * 2.5));
+    client.handle_pointer(pointer(PointerEvent::Type::DoubleClick, 300, layout.traces.y + lane * 2.5));
+    client.handle_pointer(pointer(PointerEvent::Type::Release, 300, layout.traces.y + lane * 2.5));
+    CHECK(doubleClicked == std::vector<int>{2});
+    CHECK(badToggles.empty());
+
+    // Locked time: neither keys, wheel, drags nor the time scroll bar move or zoom the window
+    client.set_time_locked(true);
+    CHECK(client.time_locked() && client.view().frozen());
+    const double spp = client.view().samples_per_pixel();
+    KeyEvent right;
+    right.key = Key::Right;
+    CHECK(!client.handle_key(right) && !client.handle_key(character(U'+')));
+    CHECK(client.handle_key(character(U'b')) && client.butterfly_mode());
+    client.set_butterfly_mode(false);
+    WheelEvent wheel;
+    wheel.x = 300;
+    wheel.y = 300;
+    wheel.angle_delta_y = 120;
+    wheel.modifiers = Modifier::Ctrl;
+    CHECK(client.handle_wheel(wheel) && near(client.view().samples_per_pixel(), spp));
+    wheel.modifiers = Modifier::None;
+    wheel.angle_delta_y = -120;
+    client.set_wheel_scrolls_channels(false);
+    CHECK(client.handle_wheel(wheel) && client.view().first_visible_channel() == 1 && client.view().scroll_sample() == 0.0);
+    wheel.y = layout.ruler.y + 2;
+    CHECK(!client.handle_wheel(wheel));
+    drag(client, 400, 300, 200, 300);
+    click(client, layout.time_scrollbar.right() - 30, layout.time_scrollbar.y + layout.time_scrollbar.height / 2);
+    CHECK(client.view().scroll_sample() == 0.0 && !client.view().scroll_animation_running());
+
+    // Spacers and the sweep cursor are drawn over the traces
+    client.set_time_spacing(250.0);
+    client.set_sweep_cursor(700);
+    CHECK(near(client.time_spacing(), 250.0) && client.sweep_cursor() == 700);
+    Canvas canvas(800, 100);
+    client.markers().draw_lines(canvas, 0.0, 800.0 / 2000.0);
+    int spacers = 0;
+    int cursors = 0;
+    for (const Command& command : canvas.display_list().commands) {
+        if (const auto* line = std::get_if<LineShape>(&command.shape)) {
+            spacers += line->pen.style == LineStyle::Dash ? 1 : 0;
+            if (line->pen.color == TraceMarkers::sweep_cursor_color()) {
+                ++cursors;
+                CHECK(near(line->from.x, 280.0));
+            }
+        }
+    }
+    CHECK(spacers == 9 && cursors == 1);
+    client.set_sweep_cursor(-5);
+    client.set_time_spacing(0.0);
+    CHECK(client.sweep_cursor() == -1 && client.time_spacing() == 0.0);
+}
+
+//=============================================================================================================
+
 int main()
 {
     const std::vector<std::pair<const char*, std::function<void()>>> tests = {
@@ -636,6 +720,7 @@ int main()
         {"client_pointer", test_client_pointer},
         {"client_keys", test_client_keys},
         {"client_frame", test_client_frame},
+        {"client_sweep_mode", test_client_sweep_mode},
     };
     for (const auto& [name, test] : tests) {
         const int before = g_failures;

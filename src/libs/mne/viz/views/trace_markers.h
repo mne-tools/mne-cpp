@@ -141,6 +141,45 @@ public:
 
     //=========================================================================================================
     /**
+     * Sets dashed time spacers: a line at every multiple of @p spacing samples from @p origin.
+     *
+     * @param[in] origin    Sample of a spacer, e.g. the first sample of the file.
+     * @param[in] spacing   Samples between two spacers; 0 or less draws none.
+     *
+     * @since 3.0.0
+     */
+    void set_time_spacers(double origin, double spacing);
+
+    /** @return The samples between two time spacers, 0 for none. */
+    double time_spacing() const
+    {
+        return m_spacing;
+    }
+
+    //=========================================================================================================
+    /**
+     * Sets the sweep cursor of a real-time view, the line where new samples overwrite the previous sweep.
+     *
+     * @param[in] sample    Absolute sample of the cursor; negative hides it.
+     *
+     * @since 3.0.0
+     */
+    void set_sweep_cursor(int sample);
+
+    /** @return The sample of the sweep cursor, -1 if hidden. */
+    int sweep_cursor() const
+    {
+        return m_sweepCursor;
+    }
+
+    /** @return The colour of the sweep cursor. */
+    static constexpr Color sweep_cursor_color()
+    {
+        return {233, 0, 43, 160};
+    }
+
+    //=========================================================================================================
+    /**
      * Draws the visible annotation spans into (0, 0, width, height) of @p canvas; sample s lies at
      * x = (s - first_sample) * pixels_per_sample.
      *
@@ -157,7 +196,8 @@ public:
 
     //=========================================================================================================
     /**
-     * Draws the visible event lines and epoch markers, mapped like draw_annotations().
+     * Draws the time spacers, the visible event lines and epoch markers and the sweep cursor, mapped like
+     * draw_annotations().
      *
      * @param[in] canvas              Canvas.
      * @param[in] first_sample        Sample at x = 0.
@@ -185,6 +225,9 @@ private:
     bool m_eventsVisible = true;
     bool m_annotationsVisible = true;
     bool m_epochMarkersVisible = true;
+    double m_spacerOrigin = 0.0;
+    double m_spacing = 0.0;
+    int m_sweepCursor = -1;
 };
 
 } // namespace mne::viz

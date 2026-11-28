@@ -1,0 +1,133 @@
+---
+title: Library Architecture (3.0 Design)
+sidebar_label: Library Architecture
+---
+
+# Library Architecture (3.0 Design)
+
+:::info Status
+Design for MNE-CPP 3.0, not yet implemented. It describes how the libraries are
+consolidated from 29 to 10, and where the [engine](automation-architecture.mdx)
+fits in.
+:::
+
+## Motivation
+
+MNE-CPP 2.x has 29 libraries. Several are small (`mne_report`, `mne_acq_lsl`,
+`mne_ieeg`, `mne_pybridge`, `mne_channels`, `mne_ml`, `mne_com` and `mne_decoding`
+each have under 2,000 lines), and some split one area of the field across several
+libraries. Each library carries a CMake target, an export macro, a place in the
+dependency order and, in shared builds, a file to install, sign and notarize.
+
+3.0 consolidates them into 10 libraries, each covering an area a user recognises,
+the way MNE-Python has one package with subpackages.
+
+## Principles
+
+- **A library is an area of the field**, not a file format or a single class. Its
+  folders are modules.
+- **Separate libraries only where dependencies differ**: a strictly lower layer, or
+  an external dependency that not every user wants (Qt, SDL).
+- **Strict layers, also inside libraries.** A library depends only on libraries in
+  lower layers, as today. Within a library, modules are ordered too, and the
+  dependency audit checks includes between modules, so merging does not let tangles
+  in.
+- **Code does not change.** Include paths (`<mne/fiff/...>`) and the namespace `mne`
+  stay; only CMake targets and export macros change.
+- **Static and shared builds.** Both remain supported. Libraries register their
+  commands, nodes and devices through explicit registration functions, as `mne_acq`
+  already does (`registerBrainAmpScheme()`), because a static link drops objects
+  that only register themselves.
+
+## Libraries
+
+```mermaid
+flowchart BT
+  base["mne_base"] --> acq["mne_acq"]
+  acq --> io["mne_io"]
+  io --> learn["mne_learn"]
+  learn --> source["mne_source"]
+  source --> dsp["mne_dsp"]
+  dsp --> engine["mne_engine"]
+  engine --> viz["mne_viz"]
+  viz --> vizqt["mne_viz_qt"]
+  viz --> vizsdl["mne_viz_sdl"]
+```
+
+Each library may use any library below it.
+
+| Library | Modules (2.x libraries) | Area |
+|---|---|---|
+| `mne_base` | base, math, pybridge | Errors, logging, JSON, CBOR and XML, threads, linear algebra, Python runner |
+| `mne_acq` | acq, acq_devices, com, lsl, acq_lsl, acq_polhemus | Real-time input and output: devices, network and serial transports, LSL, stimulation outputs |
+| `mne_io` | fiff, fs, mri, bids, mna, channels, ieeg, report, acq_fiff | File formats, datasets, sensors and montages, MNA projects, reports, FIFF and BIDS recording |
+| `mne_learn` | sts, decoding, ml | Statistics, decoding, ONNX models (ONNX Runtime optional) |
+| `mne_source` | mne, fwd, inv | Source spaces, BEM, forward and inverse modelling, dipoles, HPI |
+| `mne_dsp` | dsp (without `rt`), connectivity | Filtering, artefacts, ICA, time–frequency analysis, connectivity |
+| `mne_engine` | new; `dsp/rt` and MNA execution | Engine, node interface and executor, registry, setups, control channel |
+| `mne_viz` | viz | Toolkit-free figures, views and GPU frames |
+| `mne_viz_qt` | viz backends/qt | Qt backend |
+| `mne_viz_sdl` | viz backends/sdl | SDL backend |
+
+### Placement decisions
+
+- **`mne_acq` depends on `mne_base`.** LSL and Polhemus use its logging, JSON, XML
+  and string helpers. In 2.x, `mne_acq` was built without `mne_base`; a static link
+  keeps an acquisition program as small as before, because only what it uses is
+  linked.
+- **`mne_learn` sits below `mne_source`**, because inverse methods use ONNX models.
+- **Connectivity moves into `mne_dsp`**, because it needs forward and source
+  modelling, which sit below it.
+- **The FIFF and BIDS recorder moves into `mne_io`**, next to the formats it writes.
+- **`mne_engine` takes over the real-time nodes** now in `dsp/rt` and the execution
+  of MNA graphs, so offline and real-time graphs share one executor. The MNA file
+  format stays in `mne_io`. Domain libraries expose their algorithms as streaming
+  kernels; the engine wraps them as nodes.
+- **The visualization backends stay separate**, because they link Qt and SDL.
+- **Application libraries retire.** MNE Scan's `scShared`, `scMeas` and `scDisp`, and
+  the libraries of MNE Analyze, go away with the rewrites of both applications on the
+  engine and `mne_viz`.
+
+## Static and embedded builds
+
+In a static build, the number of libraries does not change the size of a program:
+the linker takes only what is referenced. For small acquisition programs and
+embedded targets, 3.0 adds:
+
+- **Dead-code elimination** in static release builds (function and data sections
+  with section garbage collection, or link-time optimisation).
+- **A size check in CI** of a minimal static acquisition program, so growth is
+  noticed.
+- **Explicit registration** in every library, so nothing disappears from a static
+  build without an error.
+
+## Migration
+
+| 2.x target | 3.0 target |
+|---|---|
+| `mne_base`, `mne_math`, `mne_pybridge` | `mne_base` |
+| `mne_acq`, `mne_acq_devices`, `mne_com`, `mne_lsl`, `mne_acq_lsl`, `mne_acq_polhemus` | `mne_acq` |
+| `mne_fiff`, `mne_fs`, `mne_mri`, `mne_bids`, `mne_mna`, `mne_channels`, `mne_ieeg`, `mne_report`, `mne_acq_fiff` | `mne_io` |
+| `mne_sts`, `mne_decoding`, `mne_ml` | `mne_learn` |
+| `mne_mne`, `mne_fwd`, `mne_inv` | `mne_source` |
+| `mne_dsp`, `mne_connectivity` | `mne_dsp` (real-time nodes in `mne_engine`) |
+| `mne_viz`, `mne_viz_qt`, `mne_viz_sdl` | unchanged |
+
+- **CMake:** the 2.x targets remain as aliases of the 3.0 targets for one release.
+- **Export macros:** one per library; the 2.x macros remain as aliases for one
+  release.
+- **Includes and namespace:** unchanged.
+- **Timing:** together with the other 3.0 changes (headers under `mne/`, one namespace
+  `mne`), so users migrate once.
+
+## Work plan
+
+1. **Policy.** New layers in `scripts/quality/dependency_policy.json` and module
+   order within libraries, checked by the dependency audit.
+2. **Targets.** Merge the CMake targets bottom up (`mne_base`, `mne_acq`, `mne_io`,
+   `mne_learn`, `mne_source`, `mne_dsp`), with alias targets and export macro
+   aliases.
+3. **Static builds.** Explicit registration in every library, dead-code elimination,
+   and the size check in CI.
+4. **Engine.** `mne_engine` with the nodes from `dsp/rt` and MNA execution.
+5. **Installer.** Fewer shared libraries to package, sign and notarize.

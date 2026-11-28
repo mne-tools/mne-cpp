@@ -98,6 +98,7 @@ set(SOURCES
   gpu/gpu_frame.cpp
   gpu/software_renderer.cpp
   gpu/trace_frame.cpp
+  host/rt_raw_browser.cpp
   host/settings_store.cpp
   host/surface.cpp
   host/trace_browser_client.cpp
@@ -108,6 +109,7 @@ set(SOURCES
   models/item_list.cpp
   models/item_tree.cpp
   models/spectrum_table.cpp
+  models/sweep_trace_source.cpp
   views/brain_view_interaction.cpp
   views/brain_view_overlay.cpp
   views/camera.cpp
@@ -220,6 +222,7 @@ set(HEADERS
   gpu/software_renderer.h
   gpu/trace_frame.h
   host/dispatcher.h
+  host/rt_raw_browser.h
   host/settings_store.h
   host/surface.h
   host/trace_browser_client.h
@@ -230,6 +233,7 @@ set(HEADERS
   models/item_list.h
   models/item_tree.h
   models/spectrum_table.h
+  models/sweep_trace_source.h
   views/brain_view_interaction.h
   views/brain_view_overlay.h
   views/camera.h

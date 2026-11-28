@@ -6,8 +6,9 @@ sidebar_label: Automation Architecture
 # Automation Architecture (Design)
 
 :::info Status
-Design proposal, not yet implemented. It replaces MNE Analyze Studio as the way
-agents work with MNE-CPP and describes how releases reach users.
+Design for MNE-CPP 3.0, not yet implemented. It replaces MNE Analyze Studio as the
+way agents work with MNE-CPP and describes how releases reach users. The libraries
+it builds on are described in [Library Architecture](library-architecture.mdx).
 :::
 
 ## Motivation
@@ -174,7 +175,8 @@ be replayed through the same `dispatch`.
 
 ### One new library
 
-The design adds one library, `mne_engine`, and no further granular ones. It holds the
+The design adds one library, `mne_engine`, and no further granular ones (see
+[Library Architecture](library-architecture.mdx)). It holds the
 engine, the registry, setups, the control channel and the node interface, and it takes
 over the real-time nodes now in `mne_dsp` (`dsp/rt`) and the execution of MNA graphs,
 so offline and real-time graphs share one executor. Domain libraries keep their

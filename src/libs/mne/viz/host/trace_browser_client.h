@@ -111,6 +111,7 @@ public:
         std::function<void(Toggle, bool)> toggled;                             /**< A key or the mode button toggled a setting. */
         std::function<void(double)> scroll_speed_changed;                      /**< The keys [ and ] changed the scroll speed factor. */
         std::function<void()> detrend_cycle_requested;                         /**< Key D: the host cycles the detrending of its source. */
+        std::function<void(int)> trace_double_clicked;                         /**< A double click on the trace of a row, e.g. to freeze a real-time view; if set, it replaces channel_bad_toggled for such clicks. */
     };
 
     //=========================================================================================================
@@ -630,6 +631,48 @@ public:
      */
     int nearest_reference_marker(int sample, double tolerance = 8.0) const;
 
+    //=========================================================================================================
+    /**
+     * Draws dashed time spacers on the traces, e.g. every 100 ms.
+     *
+     * @param[in] spacing   Samples between two spacers, counted from the first file sample; 0 or less draws none.
+     *
+     * @since 3.0.0
+     */
+    void set_time_spacing(double spacing);
+
+    //=========================================================================================================
+    /**
+     * @return The samples between two time spacers, 0 for none.
+     *
+     * @since 3.0.0
+     */
+    double time_spacing() const
+    {
+        return m_trace.markers().time_spacing();
+    }
+
+    //=========================================================================================================
+    /**
+     * Draws the sweep cursor of a real-time view, where new samples overwrite the previous sweep.
+     *
+     * @param[in] sample    Absolute sample of the cursor; negative hides it.
+     *
+     * @since 3.0.0
+     */
+    void set_sweep_cursor(int sample);
+
+    //=========================================================================================================
+    /**
+     * @return The sample of the sweep cursor, -1 if hidden.
+     *
+     * @since 3.0.0
+     */
+    int sweep_cursor() const
+    {
+        return m_trace.markers().sweep_cursor();
+    }
+
     // ── Display ───────────────────────────────────────────────────────
 
     //=========================================================================================================
@@ -748,6 +791,29 @@ public:
 
     //=========================================================================================================
     /**
+     * Locks the time axis, e.g. for the fixed window of a real-time sweep: the keys, wheel, drags, scroll bar and
+     * overview bar no longer scroll or zoom in time, and the vertical wheel always scrolls channels.
+     * set_window_seconds(), set_zoom() and scroll_to_sample() still apply.
+     *
+     * @param[in] locked    Whether time is locked.
+     *
+     * @since 3.0.0
+     */
+    void set_time_locked(bool locked);
+
+    //=========================================================================================================
+    /**
+     * @return Whether the time axis is locked.
+     *
+     * @since 3.0.0
+     */
+    bool time_locked() const
+    {
+        return m_timeLocked;
+    }
+
+    //=========================================================================================================
+    /**
      * @param[in] channels  Whether the vertical wheel scrolls channel rows (true) or time.
      *
      * @since 3.0.0
@@ -856,6 +922,7 @@ private:
     int m_fileLast = -1;
     TraceTimeFormat m_timeFormat = TraceTimeFormat::Seconds;
     bool m_overviewVisible = true;
+    bool m_timeLocked = false;
     std::vector<TraceMarkers::Event> m_rulerEvents; // sorted by sample
     std::vector<ReferenceMark> m_referenceMarks;
 

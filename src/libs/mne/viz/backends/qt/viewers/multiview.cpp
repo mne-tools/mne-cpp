@@ -17,7 +17,6 @@
 #include "multiview.h"
 #include <mne/base/log.h>
 #include "multiviewwindow.h"
-#include "rtfiffrawview.h"
 
 //=============================================================================================================
 // Qt INCLUDES

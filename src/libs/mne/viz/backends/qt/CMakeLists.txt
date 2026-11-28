@@ -52,7 +52,6 @@ set(SOURCES
     viewers/helpers/scalecontrol.cpp
     viewers/progressview.cpp
     viewers/quickcontrolview.cpp
-    viewers/rtfiffrawview.cpp
     viewers/multiviewwindow.cpp
     viewers/multiview.cpp
     kit/itemlistview.cpp
@@ -64,8 +63,6 @@ set(SOURCES
     kit/surfaceview.cpp
     viewers/helpers/channeldatamodel.cpp
     viewers/helpers/timerulerwidget.cpp
-    viewers/helpers/rtfiffrawviewmodel.cpp
-    viewers/helpers/rtfiffrawviewdelegate.cpp
     viewers/helpers/evokedsetmodel.cpp
     viewers/helpers/channelinfomodel.cpp
     viewers/helpers/mneoperator.cpp
@@ -116,7 +113,6 @@ set(HEADERS
     viewers/helpers/scalecontrol.h
     viewers/progressview.h
     viewers/quickcontrolview.h
-    viewers/rtfiffrawview.h
     viewers/multiviewwindow.h
     viewers/multiview.h
     kit/itemlistview.h
@@ -128,8 +124,6 @@ set(HEADERS
     kit/surfaceview.h
     viewers/helpers/channeldatamodel.h
     viewers/helpers/timerulerwidget.h
-    viewers/helpers/rtfiffrawviewdelegate.h
-    viewers/helpers/rtfiffrawviewmodel.h
     viewers/helpers/evokedsetmodel.h
     viewers/helpers/selectionitem.h
     viewers/helpers/channelinfomodel.h

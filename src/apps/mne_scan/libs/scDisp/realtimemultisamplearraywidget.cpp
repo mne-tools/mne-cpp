@@ -24,9 +24,12 @@
 #include <mne/viz/panels/channel_selection_panel.h>
 #include <mne/viz/panels/raw_view_panel.h>
 #include <mne/viz/panels/scaling_panel.h>
+#include <mne/viz/backends/qt/kit/surfaceview.h>
+#include <mne/viz/backends/qt/plots/helpers/scenepainter.h>
 #include <mne/viz/backends/qt/qtconversions.h>
 #include <mne/viz/backends/qt/viewers/helpers/channelinfomodel.h>
-#include <mne/viz/backends/qt/viewers/rtfiffrawview.h>
+#include <mne/viz/figures/svg_renderer.h>
+#include <mne/viz/host/rt_raw_browser.h>
 #include <mne/viz/panels/trigger_detection_panel.h>
 #include <scMeas/realtimemultisamplearray.h>
 #include <mne/dsp/filterkernel.h>
@@ -41,7 +44,10 @@
 #include <QDate>
 #include <QVBoxLayout>
 #include <QCheckBox>
+#include <QCoreApplication>
 #include <QDir>
+#include <QImage>
+#include <QPainter>
 #include <QSettings>
 #include <QToolBar>
 
@@ -49,6 +55,7 @@
 // STL INCLUDES
 //=============================================================================================================
 
+#include <algorithm>
 #include <map>
 #include <memory>
 #include <string>
@@ -81,8 +88,13 @@ RealTimeMultiSampleArrayWidget::~RealTimeMultiSampleArrayWidget()
 {
     QSettings settings("MNECPP");
 
-    if (m_pChannelDataView && m_pRTMSA) {
-        settings.setValue(QString("RTMSAW/showHideBad"), m_pChannelDataView->getBadChannelHideStatus());
+    if (m_pRawBrowser && m_pRTMSA) {
+        settings.setValue(QString("RTMSAW/showHideBad"), m_pRawBrowser->bad_channels_hidden());
+    }
+
+    // The view outlives the browser it shows as a child widget
+    if (m_pChannelDataView) {
+        m_pChannelDataView->setClient(nullptr);
     }
 }
 
@@ -104,8 +116,7 @@ void RealTimeMultiSampleArrayWidget::update(mne::scan::Measurement::SPtr pMeasur
             }
         }
         if (!m_pRTMSA->getMultiSampleArray().isEmpty()) {
-            //Add data to table view
-            m_pChannelDataView->addData(m_pRTMSA->getMultiSampleArray());
+            m_pRawBrowser->add_data(m_pRTMSA->getMultiSampleArray());
         }
     }
 }
@@ -115,8 +126,10 @@ void RealTimeMultiSampleArrayWidget::update(mne::scan::Measurement::SPtr pMeasur
 void RealTimeMultiSampleArrayWidget::initDisplayControllWidgets()
 {
     if (m_pFiffInfo) {
-        //Create table view and set layout
-        m_pChannelDataView = new RtFiffRawView(QString("MNESCAN/RTMSAW"), this);
+        //Create the sweep view and set layout
+        m_pRawBrowser = std::make_unique<viz::RtRawBrowser>();
+        m_pChannelDataView = new SurfaceView(this);
+        m_pChannelDataView->setClient(&m_pRawBrowser->client());
         m_pChannelDataView->hide();
 
         QVBoxLayout* rtmsaLayout = new QVBoxLayout(this);
@@ -150,7 +163,8 @@ void RealTimeMultiSampleArrayWidget::initDisplayControllWidgets()
         QString sRTMSAWName = m_pRTMSA->getName();
 
         m_pChannelDataView->show();
-        m_pChannelDataView->init(m_pFiffInfo);
+        m_pRawBrowser->init(m_pFiffInfo);
+        m_pRawBrowser->source().load_sphara((QCoreApplication::applicationDirPath() + QString("/../resources/mne_scan/plugins/noisereduction/SPHARA")).toStdString());
 
         if (settings.value(QString("RTMSAW/showHideBad"), false).toBool()) {
             this->onHideBadChannels();
@@ -168,7 +182,7 @@ void RealTimeMultiSampleArrayWidget::initDisplayControllWidgets()
             m_pChannelInfoModel->setLayout(layout);
         };
         callbacks.channels_shown = [this](const std::vector<std::string>& channels) {
-            m_pChannelDataView->showSelectedChannelsOnly(channels);
+            m_pRawBrowser->show_channels(channels);
         };
         m_pChannelSelection->set_callbacks(std::move(callbacks));
         m_pChannelSelectionView = std::make_shared<PanelWidget>(m_pChannelSelection, QString("MNESCAN/RTMSAW"), this);
@@ -180,11 +194,6 @@ void RealTimeMultiSampleArrayWidget::initDisplayControllWidgets()
                     m_pChannelSelection->set_mapped_channels(names);
                 });
 
-        connect(m_pChannelDataView.data(), &RtFiffRawView::channelMarkingChanged,
-                this, [this]() {
-                    m_pChannelSelection->update_bad_channels();
-                });
-
         m_pChannelInfoModel->setLayout(m_pChannelSelection->layout_map());
 
         //Init control widgets
@@ -194,45 +203,52 @@ void RealTimeMultiSampleArrayWidget::initDisplayControllWidgets()
         // The control widgets may outlive this widget in the quick control view
         const QPointer<RealTimeMultiSampleArrayWidget> self(this);
 
+        viz::RtRawBrowser::Callbacks browserCallbacks;
+        browserCallbacks.channel_marking_changed = [self]() {
+            if (self) {
+                self->m_pChannelSelection->update_bad_channels();
+            }
+        };
+
         // Quick control scaling
         auto pScaling = std::make_shared<viz::ScalingPanel>(m_pFiffInfo->get_channel_types());
         pScaling->set_callback([self](const std::map<int, float>& scaleMap) {
             if (self) {
-                self->m_pChannelDataView->setScalingMap(scaleMap);
+                self->m_pRawBrowser->set_scale_map(scaleMap);
             }
         });
         auto* pScalingView = new PanelWidget(pScaling, QString("MNESCAN/RTMSAW"), this);
         pScalingView->setObjectName("group_tab_View_Scaling");
         lControlWidgets.append(pScalingView);
 
-        m_pChannelDataView->setScalingMap(pScaling->scale_map());
+        m_pRawBrowser->set_scale_map(pScaling->scale_map());
 
         // Quick control channel data settings
         auto pChannelDataSettings = std::make_shared<viz::RawViewPanel>();
         viz::RawViewPanel::Callbacks viewCallbacks;
         viewCallbacks.signal_color_changed = [self](const viz::Color& color) {
             if (self) {
-                self->m_pChannelDataView->setSignalColor(toQColor(color));
+                self->m_pRawBrowser->set_signal_color(color);
             }
         };
         viewCallbacks.background_color_changed = [self](const viz::Color& color) {
             if (self) {
-                self->m_pChannelDataView->setBackgroundColor(toQColor(color));
+                self->m_pRawBrowser->set_background_color(color);
             }
         };
         viewCallbacks.zoom_changed = [self](double zoom) {
             if (self) {
-                self->m_pChannelDataView->setZoom(zoom);
+                self->m_pRawBrowser->set_zoom(zoom);
             }
         };
         viewCallbacks.window_size_changed = [self](int seconds) {
             if (self) {
-                self->m_pChannelDataView->setWindowSize(seconds);
+                self->m_pRawBrowser->set_window_size(seconds);
             }
         };
         viewCallbacks.time_spacer_changed = [self](int milliseconds) {
             if (self) {
-                self->m_pChannelDataView->setDistanceTimeSpacer(milliseconds);
+                self->m_pRawBrowser->set_time_spacer(milliseconds);
             }
         };
         viewCallbacks.screenshot_wanted = [self](const std::string& imageType) {
@@ -245,28 +261,28 @@ void RealTimeMultiSampleArrayWidget::initDisplayControllWidgets()
         pChannelDataSettingsView->setObjectName("group_tab_View_General");
         lControlWidgets.append(pChannelDataSettingsView);
 
-        m_pChannelDataView->setZoom(pChannelDataSettings->zoom());
-        m_pChannelDataView->setWindowSize(pChannelDataSettings->window_size());
-        m_pChannelDataView->setDistanceTimeSpacer(pChannelDataSettings->time_spacer());
-        m_pChannelDataView->setBackgroundColor(toQColor(pChannelDataSettings->background_color()));
-        m_pChannelDataView->setSignalColor(toQColor(pChannelDataSettings->signal_color()));
+        m_pRawBrowser->set_zoom(pChannelDataSettings->zoom());
+        m_pRawBrowser->set_window_size(pChannelDataSettings->window_size());
+        m_pRawBrowser->set_time_spacer(pChannelDataSettings->time_spacer());
+        m_pRawBrowser->set_background_color(pChannelDataSettings->background_color());
+        m_pRawBrowser->set_signal_color(pChannelDataSettings->signal_color());
 
         // Quick control trigger detection settings
         auto triggers = std::make_shared<TriggerDetectionPanel>();
         TriggerDetectionPanel::Callbacks triggerCallbacks;
-        triggerCallbacks.trigger_info_changed = [view = m_pChannelDataView](const std::map<double, std::string>& colors, bool active,
-                                                                            const std::string& channel, double threshold) {
-            if (view) {
-                std::map<double, QColor> qColors;
+        triggerCallbacks.trigger_info_changed = [self](const std::map<double, std::string>& colors, bool active,
+                                                       const std::string& channel, double threshold) {
+            if (self) {
+                std::map<double, viz::Color> lineColors;
                 for (const auto& [type, color] : colors) {
-                    qColors[type] = QColor(QString::fromStdString(color.substr(0, 7)));
+                    lineColors[type] = toColor(QColor(QString::fromStdString(color.substr(0, 7))));
                 }
-                view->triggerInfoChanged(qColors, active, channel, threshold);
+                self->m_pRawBrowser->set_trigger_info(std::move(lineColors), active, channel, threshold);
             }
         };
-        triggerCallbacks.reset_trigger_counter = [view = m_pChannelDataView] {
-            if (view) {
-                view->resetTriggerCounter();
+        triggerCallbacks.reset_trigger_counter = [self] {
+            if (self) {
+                self->m_pRawBrowser->reset_trigger_counter();
             }
         };
         triggers->set_callbacks(std::move(triggerCallbacks));
@@ -274,10 +290,10 @@ void RealTimeMultiSampleArrayWidget::initDisplayControllWidgets()
         pTriggerDetectionView->setObjectName("group_tab_View_Triggers");
         lControlWidgets.append(pTriggerDetectionView);
 
-        connect(m_pChannelDataView.data(), &RtFiffRawView::triggerDetected,
-                pTriggerDetectionView, [triggers](int total, const std::map<int, std::vector<std::pair<int, double>>>& detected) {
-                    triggers->set_detected_triggers(total, detected);
-                });
+        browserCallbacks.triggers_detected = [triggers](int total, const std::map<int, std::vector<std::pair<int, double>>>& detected) {
+            triggers->set_detected_triggers(total, detected);
+        };
+        m_pRawBrowser->set_callbacks(std::move(browserCallbacks));
 
         if (m_pFiffInfo) {
             triggers->init(*m_pFiffInfo);
@@ -328,20 +344,43 @@ void RealTimeMultiSampleArrayWidget::onMakeScreenshot(const QString& imageType)
         return;
     }
 
-    if (m_pChannelDataView.isNull()) {
+    if (!m_pRawBrowser || m_pChannelDataView.isNull()) {
         mne::Log::warning("[RealTimeMultiSampleArrayWidget::onMakeScreenshot] No data view - no screenshot was taken.");
         return;
     }
 
-    m_pChannelDataView->takeScreenshot(QString("./Screenshots/%1-%2-DataView.%3")
-                                           .arg(sDate, sTime, sSuffix));
+    // The traces as the view shows them, drawn at the size of their area
+    const viz::Rect traces = m_pRawBrowser->client().trace_rect();
+    const int width = std::max(static_cast<int>(traces.width), 1);
+    const int height = std::max(static_cast<int>(traces.height), 1);
+    const QtTextMetrics metrics(m_pChannelDataView->font());
+    const viz::DisplayList figure = m_pRawBrowser->figure(width, height, metrics);
+    const QString fileName = QString("./Screenshots/%1-%2-DataView.%3").arg(sDate, sTime, sSuffix);
+
+    if (sSuffix == "svg") {
+        viz::SvgOptions options;
+        options.metrics = &metrics;
+        if (const mne::Expected<void> written = viz::write_svg(figure, fileName.toStdString(), options); !written) {
+            mne::Log::warning("[RealTimeMultiSampleArrayWidget::onMakeScreenshot] Could not write {}.", fileName.toStdString());
+        }
+        return;
+    }
+
+    QImage image(width, height, QImage::Format_ARGB32_Premultiplied);
+    image.fill(Qt::transparent);
+    {
+        QPainter painter(&image);
+        painter.setRenderHint(QPainter::Antialiasing, true);
+        paintScene(painter, figure, m_pChannelDataView->font());
+    }
+    image.save(fileName);
 }
 
 //=============================================================================================================
 
 void RealTimeMultiSampleArrayWidget::onHideBadChannels()
 {
-    m_pChannelDataView->hideBadChannels();
+    m_pRawBrowser->set_hide_bad_channels(!m_pRawBrowser->bad_channels_hidden());
 
     if (m_pActionHideBad->toolTip() == "Show all bad channels") {
         m_pActionHideBad->setIcon(QIcon(":/images/hideBad.png"));
@@ -359,6 +398,6 @@ void RealTimeMultiSampleArrayWidget::onHideBadChannels()
 void RealTimeMultiSampleArrayWidget::updateViewport()
 {
     if (m_pChannelDataView) {
-        m_pChannelDataView->updateViewport();
+        m_pChannelDataView->update();
     }
 }

@@ -88,6 +88,21 @@ bool TraceMarkers::set_epoch_markers_visible(bool visible)
 
 //=============================================================================================================
 
+void TraceMarkers::set_time_spacers(double origin, double spacing)
+{
+    m_spacerOrigin = origin;
+    m_spacing = spacing > 0.0 ? spacing : 0.0;
+}
+
+//=============================================================================================================
+
+void TraceMarkers::set_sweep_cursor(int sample)
+{
+    m_sweepCursor = sample >= 0 ? sample : -1;
+}
+
+//=============================================================================================================
+
 void TraceMarkers::draw_annotations(Canvas& canvas, const TextMetrics& metrics, const Font& font,
                                     std::span<const TraceView::Annotation> annotations, double first_sample,
                                     double pixels_per_sample) const
@@ -143,6 +158,16 @@ void TraceMarkers::draw_lines(Canvas& canvas, double first_sample, double pixels
 {
     const double width = canvas.width();
     const double height = canvas.height();
+    // Spacers closer than 2 pixels would only darken the traces
+    if (m_spacing > 0.0 && pixels_per_sample > 0.0 && m_spacing * pixels_per_sample >= 2.0) {
+        canvas.set_pen(Pen{{0, 0, 0, 90}, 1.0, LineStyle::Dash});
+        const double last = first_sample + width / pixels_per_sample;
+        for (double sample = m_spacerOrigin + std::ceil((first_sample - m_spacerOrigin) / m_spacing) * m_spacing; sample <= last;
+             sample += m_spacing) {
+            const double x = (sample - first_sample) * pixels_per_sample;
+            canvas.draw_line({x, 0.0}, {x, height});
+        }
+    }
     if (m_eventsVisible) {
         for (const Event& event : m_events) {
             const double x = (static_cast<double>(event.sample) - first_sample) * pixels_per_sample;
@@ -160,6 +185,13 @@ void TraceMarkers::draw_lines(Canvas& canvas, double first_sample, double pixels
             if (outside(x, width)) {
                 continue;
             }
+            canvas.draw_line({x, 0.0}, {x, height});
+        }
+    }
+    if (m_sweepCursor >= 0) {
+        const double x = (static_cast<double>(m_sweepCursor) - first_sample) * pixels_per_sample;
+        if (!outside(x, width)) {
+            canvas.set_pen(Pen{sweep_cursor_color(), 2.0});
             canvas.draw_line({x, 0.0}, {x, height});
         }
     }

@@ -12,8 +12,8 @@
  * A real-time raw viewer corrects every incoming block with the active SSP projectors and the CTF compensator,
  * detects trigger flanks on one stimulus channel, optionally reduces noise with SPHARA and filters a selection
  * of channels with FIR kernels. RtRawDisplay does all of that block by block and keeps the filter overlap
- * between blocks; it also places filter output and SPHARA into the caller's ring-shaped display buffer. It has no GUI dependency; the Qt model
- * of the raw viewer (viz::qt::RtFiffRawViewModel) is an adapter around it.
+ * between blocks; it also places filter output and SPHARA into the caller's ring-shaped display buffer. It has no GUI dependency; the
+ * sweep of the real-time raw view (viz::SweepTraceSource) is an adapter around it.
  */
 
 #ifndef DSP_RT_RAW_DISPLAY_H

@@ -245,7 +245,7 @@ struct Ring
 namespace legacy
 {
 
-// RtFiffRawViewModel before the pre-processing moved to mne_dsp.
+// The raw view model of mne_scan before the pre-processing moved to mne_dsp.
 class RawModel
 {
 public:
@@ -631,7 +631,7 @@ private:
 } // namespace legacy
 
 //=============================================================================================================
-// current: RtFiffRawViewModel::addData on top of RtRawDisplay
+// current: SweepTraceSource::add_data on top of RtRawDisplay
 //=============================================================================================================
 
 class CurrentRawModel
