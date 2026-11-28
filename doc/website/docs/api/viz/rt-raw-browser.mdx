@@ -1,0 +1,360 @@
+---
+id: rt-raw-browser
+title: "mne::viz::RtRawBrowser"
+sidebar_label: RtRawBrowser
+sidebar_position: 206
+---
+
+# RtRawBrowser
+
+**Namespace:** `mne::viz` &nbsp;·&nbsp; **Library:** Visualization Library &nbsp;·&nbsp; **Source:** [`viz/host/rt_raw_browser.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/viz/host/rt_raw_browser.h)
+
+`#include <mne/viz/rt_raw_browser.h>`
+
+```cpp
+class mne::viz::RtRawBrowser
+```
+
+The real-time raw-data view: a [`SweepTraceSource`](/docs/api/viz/sweep-trace-source) shown by a [`TraceBrowserClient`](/docs/api/viz/trace-browser-client) in sweep mode.
+
+The browser shows the fixed window of the sweep with its time axis locked, the sweep cursor where new samples overwrite the previous sweep, dashed time spacers and the detected trigger flanks as event lines in the colour of their value. A double click on a trace freezes or thaws the display, a click on a channel label marks the channel bad or good. Host the `client()` in any [`Surface`](/docs/api/viz/surface), e.g. [`SurfaceView`](/docs/api/viz-qt/surface-view).
+
+```cpp
+RtRawBrowser browser;
+browser.init(info);                         // the channels and sampling frequency
+surfaceView->setClient(&browser.client());
+browser.add_data(blocks);                   // for every new block
+```
+
+---
+
+## Public Methods
+
+### RtRawBrowser()
+
+Creates the view without channels: a 10 s window, 16 channel rows and a time spacer every second.
+
+---
+
+### RtRawBrowser()
+
+---
+
+### operator=()
+
+---
+
+### set_callbacks(callbacks)
+
+**Parameters:**
+
+- **callbacks** : *Callbacks*
+  What the view tells the application.
+
+---
+
+### client()
+
+**Returns:**
+
+- *[TraceBrowserClient](/docs/api/viz/trace-browser-client) &* — The browser to host in a [`Surface`](/docs/api/viz/surface).
+
+---
+
+### client()
+
+**Returns:**
+
+- *const [TraceBrowserClient](/docs/api/viz/trace-browser-client) &* — The browser.
+
+---
+
+### source()
+
+**Returns:**
+
+- *[SweepTraceSource](/docs/api/viz/sweep-trace-source) &* — The data and their processing (projection, compensator, SPHARA, filters); call `refresh()` after changing them.
+
+---
+
+### source()
+
+**Returns:**
+
+- *const [SweepTraceSource](/docs/api/viz/sweep-trace-source) &* — The data.
+
+---
+
+### init(info)
+
+Shows the channels of a measurement and clears the sweep.
+
+**Parameters:**
+
+- **info** : *std::shared_ptr&lt; [FiffInfo](/docs/api/fiff/fiff-info) &gt;*
+  Measurement info, shared with the host: marking a channel bad edits its bads.
+
+---
+
+### add_data(blocks)
+
+Adds streamed blocks to the sweep and redraws.
+
+**Parameters:**
+
+- **blocks** : *std::span&lt; const Eigen::MatrixXd &gt;*
+  Blocks of channels x samples.
+
+**Returns:**
+
+- *bool* — Whether any block was added.
+
+---
+
+### last_block()
+
+**Returns:**
+
+- *Eigen::MatrixXd* — The last added block as displayed.
+
+---
+
+### refresh()
+
+Redraws the traces, the sweep cursor and the trigger lines, e.g.
+
+after a processing change of `source()`.
+
+---
+
+### set_window_size(seconds)
+
+**Parameters:**
+
+- **seconds** : *int*
+  Length of the sweep, at least 1 s.
+
+---
+
+### window_size()
+
+**Returns:**
+
+- *int* — The length of the sweep in seconds.
+
+---
+
+### set_zoom(channels)
+
+Sets how many channel rows are shown at once; fewer shown channels fill the view.
+
+**Parameters:**
+
+- **channels** : *double*
+  Number of rows, at least 1.
+
+---
+
+### zoom()
+
+**Returns:**
+
+- *double* — The number of channel rows shown at once.
+
+---
+
+### set_time_spacer(milliseconds)
+
+Sets the distance of the dashed time spacers; every second is marked as well.
+
+**Parameters:**
+
+- **milliseconds** : *int*
+  Distance; spacers divide every second evenly, so 300 ms gives three per second. 0 or less, or 1000 and more, marks seconds only.
+
+---
+
+### time_spacer()
+
+**Returns:**
+
+- *int* — The distance of the time spacers in milliseconds.
+
+---
+
+### set_background_color(color)
+
+**Parameters:**
+
+- **color** : *[Color](/docs/api/viz/color)*
+  Background of the traces.
+
+---
+
+### background_color()
+
+**Returns:**
+
+- *[Color](/docs/api/viz/color)* — The background of the traces.
+
+---
+
+### set_signal_color(color)
+
+**Parameters:**
+
+- **color** : *[Color](/docs/api/viz/color)*
+  Colour of the traces while not frozen.
+
+---
+
+### signal_color()
+
+**Returns:**
+
+- *[Color](/docs/api/viz/color)* — The colour of the traces while not frozen.
+
+---
+
+### set_scale_map(scale_map)
+
+**Parameters:**
+
+- **scale_map** : *std::map&lt; int, float &gt;*
+  Amplitudes per channel type (see `SweepTraceSource::set_scale_map()`).
+
+---
+
+### scale_map()
+
+**Returns:**
+
+- *const std::map&lt; int, float &gt; &* — The amplitudes per channel type.
+
+---
+
+### set_hide_bad_channels(hide)
+
+**Parameters:**
+
+- **hide** : *bool*
+  Whether bad channels are hidden.
+
+---
+
+### bad_channels_hidden()
+
+**Returns:**
+
+- *bool* — Whether bad channels are hidden.
+
+---
+
+### show_channels(names)
+
+Shows only the named channels.
+
+**Parameters:**
+
+- **names** : *std::vector&lt; std::string &gt;*
+  Channel names; empty shows every channel.
+
+---
+
+### set_channel_bad(channel, bad)
+
+Marks a channel bad or good and reports channel_marking_changed.
+
+**Parameters:**
+
+- **channel** : *int*
+  Channel index.
+
+- **bad** : *bool*
+  Whether the channel is bad.
+
+---
+
+### set_trigger_info(colors, active, channel, threshold)
+
+Sets the trigger detection and the colours of the trigger lines.
+
+**Parameters:**
+
+- **colors** : *std::map&lt; double, [Color](/docs/api/viz/color) &gt;*
+  Line colour per trigger value; other values are drawn black.
+
+- **active** : *bool*
+  Whether flanks are detected.
+
+- **channel** : *const std::string &*
+  Name of the stimulus channel.
+
+- **threshold** : *double*
+  Threshold of a flank.
+
+---
+
+### trigger_colors()
+
+**Returns:**
+
+- *const std::map&lt; double, [Color](/docs/api/viz/color) &gt; &* — The line colour per trigger value.
+
+---
+
+### reset_trigger_counter()
+
+Restarts counting the detected triggers.
+
+---
+
+### set_frozen(frozen)
+
+Freezes or thaws the display; data go on streaming into the sweep.
+
+**Parameters:**
+
+- **frozen** : *bool*
+  Whether to freeze.
+
+---
+
+### frozen()
+
+**Returns:**
+
+- *bool* — Whether the display is frozen.
+
+---
+
+### figure(width, height, metrics)
+
+Draws the traces as an image would show them: background, second bands, time spacers, traces, trigger lines and sweep cursor, e.g.
+
+for a screenshot.
+
+**Parameters:**
+
+- **width** : *int*
+  Width of the figure.
+
+- **height** : *int*
+  Height of the figure.
+
+- **metrics** : *const [TextMetrics](/docs/api/viz/text-metrics) &*
+  Measures text.
+
+**Returns:**
+
+- *[DisplayList](/docs/api/viz/display-list)* — The figure.
+
+---
+
+## Example
+
+No example of its own: Real-time raw browser of mne_scan's display widget, hosted in qt::SurfaceView; covered by test_viz_rt_sweep and test_viz_qt_viewers2.
+
+## Authors of this file
+
+- Christoph Dinh &lt;christoph.dinh@mne-cpp.org&gt;

@@ -7,33 +7,38 @@ sidebar_label: Library Architecture
 
 :::info Status
 Design for MNE-CPP 3.0, not yet implemented. It describes how the libraries are
-consolidated from 29 to 10, and where the [engine](automation-architecture.mdx)
+consolidated from 29 to 20, and where the [engine](automation-architecture.mdx)
 fits in.
 :::
 
 ## Motivation
 
-MNE-CPP 2.x has 29 libraries. Several are small (`mne_report`, `mne_acq_lsl`,
-`mne_ieeg`, `mne_pybridge`, `mne_channels`, `mne_ml`, `mne_com` and `mne_decoding`
-each have under 2,000 lines), and some split one area of the field across several
-libraries. Each library carries a CMake target, an export macro, a place in the
-dependency order and, in shared builds, a file to install, sign and notarize.
+MNE-CPP 2.x has 29 libraries. Most correspond to an area users recognise, but some
+split one area across several small libraries: acquisition alone is spread over six
+(`mne_acq`, `mne_acq_devices`, `mne_acq_fiff`, `mne_acq_lsl`, `mne_acq_polhemus`,
+`mne_lsl`, plus the transports in `mne_com`), and `mne_math` and `mne_pybridge` are
+thin layers over `mne_base`. Each library carries a CMake target, an export macro, a
+place in the dependency order and, in shared builds, a file to install, sign and
+notarize.
 
-3.0 consolidates them into 10 libraries, each covering an area a user recognises,
-the way MNE-Python has one package with subpackages.
+MNE-Python is the reference for granularity. It is organised in 21 subpackages and
+33 top-level modules (`mne.io`, `mne.preprocessing`, `mne.forward`,
+`mne.minimum_norm`, `mne.decoding`, `mne.viz`, …), with MNE-BIDS, MNE-Connectivity,
+MNE-LSL and MNE-Qt-Browser as separate packages. 3.0 keeps libraries at that
+granularity and merges only where an area is split or a library is too thin to
+stand alone.
 
 ## Principles
 
-- **A library is an area of the field**, not a file format or a single class. Its
-  folders are modules.
-- **Separate libraries only where dependencies differ**: a strictly lower layer, or
-  an external dependency that not every user wants (Qt, SDL).
-- **Strict layers, also inside libraries.** A library depends only on libraries in
-  lower layers, as today. Within a library, modules are ordered too, and the
-  dependency audit checks includes between modules, so merging does not let tangles
-  in.
+- **A library is an area of the field**, at the granularity of an MNE-Python
+  subpackage, not a single file format or class.
+- **Merge only what belongs together**: one area split across libraries, or a thin
+  library that only extends another.
+- **No new granular libraries.** The design adds one library, `mne_engine`.
+- **Strict layers.** A library depends only on libraries in lower layers, as today.
 - **Code does not change.** Include paths (`<mne/fiff/...>`) and the namespace `mne`
-  stay; only CMake targets and export macros change.
+  stay; merged libraries keep their folders as modules. Only CMake targets and export
+  macros change.
 - **Static and shared builds.** Both remain supported. Libraries register their
   commands, nodes and devices through explicit registration functions, as `mne_acq`
   already does (`registerBrainAmpScheme()`), because a static link drops objects
@@ -41,79 +46,71 @@ the way MNE-Python has one package with subpackages.
 
 ## Libraries
 
-```mermaid
-flowchart BT
-  base["mne_base"] --> acq["mne_acq"]
-  acq --> io["mne_io"]
-  io --> learn["mne_learn"]
-  learn --> source["mne_source"]
-  source --> dsp["mne_dsp"]
-  dsp --> engine["mne_engine"]
-  engine --> viz["mne_viz"]
-  viz --> vizqt["mne_viz_qt"]
-  viz --> vizsdl["mne_viz_sdl"]
-```
+| Library | 2.x libraries | Area | MNE-Python |
+|---|---|---|---|
+| `mne_base` | base, math, pybridge | Errors, logging, JSON, CBOR and XML, threads, linear algebra, Python runner | `mne.utils` |
+| `mne_fiff` | fiff | FIFF format, measurement info, raw data | `mne._fiff`, `mne.io` |
+| `mne_fs` | fs | FreeSurfer surfaces, labels, annotations | surface and label modules |
+| `mne_mri` | mri | MRI volumes and voxel geometry | transforms and volume modules |
+| `mne_mna` | mna | MNA projects and the operation registry | – |
+| `mne_report` | report | HTML reports | `mne.report` |
+| `mne_decoding` | decoding, ml | Spatial filters, classifiers, ONNX models (ONNX Runtime optional) | `mne.decoding` |
+| `mne_bids` | bids | BIDS datasets | MNE-BIDS |
+| `mne_sts` | sts | Statistics | `mne.stats` |
+| `mne_mne` | mne | Core data structures: raw, epochs, covariance, source spaces, BEM, forward and inverse operators | epochs, cov, source space and BEM modules |
+| `mne_channels` | channels, ieeg | Layouts, montages, channel selections, sEEG and ECoG implantation | `mne.channels` |
+| `mne_acq` | acq, acq_devices, acq_fiff, acq_lsl, acq_polhemus, lsl, com | Acquisition and stimulation: devices, transports, LSL, recording | MNE-LSL |
+| `mne_fwd` | fwd | Forward modelling | `mne.forward` |
+| `mne_inv` | inv | Inverse methods, beamformers, dipoles, HPI | `mne.minimum_norm`, `mne.beamformer`, `mne.inverse_sparse` |
+| `mne_connectivity` | connectivity | Connectivity | MNE-Connectivity |
+| `mne_dsp` | dsp (without `rt`) | Filtering, artefacts, ICA, time–frequency analysis | `mne.preprocessing`, `mne.time_frequency` |
+| `mne_engine` | new; `dsp/rt` and MNA execution | Engine, node interface and executor, registry, setups, control channel | – |
+| `mne_viz` | viz | Toolkit-free figures, views and GPU frames | `mne.viz` |
+| `mne_viz_qt` | viz backends/qt | Qt backend | MNE-Qt-Browser |
+| `mne_viz_sdl` | viz backends/sdl | SDL backend | – |
 
-Each library may use any library below it.
+### Layers
 
-| Library | Modules (2.x libraries) | Area |
-|---|---|---|
-| `mne_base` | base, math, pybridge | Errors, logging, JSON, CBOR and XML, threads, linear algebra, Python runner |
-| `mne_acq` | acq, acq_devices, com, lsl, acq_lsl, acq_polhemus | Real-time input and output: devices, network and serial transports, LSL, stimulation outputs |
-| `mne_io` | fiff, fs, mri, bids, mna, channels, ieeg, report, acq_fiff | File formats, datasets, sensors and montages, MNA projects, reports, FIFF and BIDS recording |
-| `mne_learn` | sts, decoding, ml | Statistics, decoding, ONNX models (ONNX Runtime optional) |
-| `mne_source` | mne, fwd, inv | Source spaces, BEM, forward and inverse modelling, dipoles, HPI |
-| `mne_dsp` | dsp (without `rt`), connectivity | Filtering, artefacts, ICA, time–frequency analysis, connectivity |
-| `mne_engine` | new; `dsp/rt` and MNA execution | Engine, node interface and executor, registry, setups, control channel |
-| `mne_viz` | viz | Toolkit-free figures, views and GPU frames |
-| `mne_viz_qt` | viz backends/qt | Qt backend |
-| `mne_viz_sdl` | viz backends/sdl | SDL backend |
-
-### Comparison with MNE-Python
-
-MNE-Python ships its core as one package of about the same size as MNE-CPP, with
-21 subpackages and 33 top-level modules. It splits off separate packages only where
-maintainers, dependencies or release cycles differ: MNE-BIDS, MNE-Connectivity,
-MNE-LSL and MNE-Qt-Browser, among others. MNE-CPP 3.0 stays more granular than
-that, because in C++ a library boundary is also enforced at build time, and because
-acquisition, the engine and the visualization backends have dependencies of their
-own. The modules inside each library correspond closely to MNE-Python's
-subpackages:
-
-| MNE-CPP 3.0 | MNE-Python |
+| Layer | Libraries |
 |---|---|
-| `mne_base` | `mne.utils` and helper modules |
-| `mne_acq` | MNE-LSL (separate package) |
-| `mne_io` | `mne.io`, `mne._fiff`, `mne.channels`, `mne.export`, `mne.report`; MNE-BIDS (separate package) |
-| `mne_learn` | `mne.stats`, `mne.decoding` |
-| `mne_source` | `mne.forward`, `mne.minimum_norm`, `mne.beamformer`, `mne.inverse_sparse`, `mne.source_space`, and the BEM, dipole and cHPI modules |
-| `mne_dsp` | `mne.preprocessing`, `mne.time_frequency`, the filter module; MNE-Connectivity (separate package) |
-| `mne_engine` | No counterpart; batch pipelines are closest to MNE-BIDS-Pipeline |
-| `mne_viz`, `mne_viz_qt` | `mne.viz`; MNE-Qt-Browser (separate package) |
+| Foundation | `mne_base` |
+| Formats and models | `mne_fiff`, `mne_fs`, `mne_mna`, `mne_report`, `mne_decoding` |
+| Data | `mne_mri`, `mne_bids`, `mne_sts`, `mne_mne` |
+| Sensors and acquisition | `mne_channels`, `mne_acq` |
+| Forward | `mne_fwd` |
+| Analysis | `mne_inv`, `mne_connectivity` |
+| Processing | `mne_dsp` |
+| Engine | `mne_engine` |
+| Visualization | `mne_viz` |
+| Backends | `mne_viz_qt`, `mne_viz_sdl` |
 
-The reasons MNE-Python keeps MNE-BIDS and MNE-Connectivity apart (their own
-maintainers, releases and installation) do not apply to libraries that are developed
-and released together in one repository, so they become modules of `mne_io` and
-`mne_dsp`.
+### Merges and moves
 
-### Placement decisions
-
-- **`mne_acq` depends on `mne_base`.** LSL and Polhemus use its logging, JSON, XML
-  and string helpers. In 2.x, `mne_acq` was built without `mne_base`; a static link
-  keeps an acquisition program as small as before, because only what it uses is
-  linked.
-- **`mne_learn` sits below `mne_source`**, because inverse methods use ONNX models.
-- **Connectivity moves into `mne_dsp`**, because it needs forward and source
-  modelling, which sit below it.
-- **The FIFF and BIDS recorder moves into `mne_io`**, next to the formats it writes.
+- **Acquisition becomes one library.** `mne_acq` takes the devices, the transports
+  of `mne_com`, LSL, Polhemus and the FIFF and BIDS recorder. It depends on
+  `mne_base`, and, for the recorder, on `mne_fiff` and `mne_bids`; in 2.x, `mne_acq`
+  was built without `mne_base`. A static link keeps an acquisition program as small
+  as before, because only what it uses is linked.
+- **`mne_math` and `mne_pybridge` join `mne_base`.** Both are thin layers that every
+  library above uses anyway.
+- **`mne_ml` joins `mne_decoding`**, as models and classifiers are one area.
+- **`mne_ieeg` joins `mne_channels`**, as MNE-Python handles sEEG and ECoG in
+  `mne.channels`.
 - **`mne_engine` takes over the real-time nodes** now in `dsp/rt` and the execution
   of MNA graphs, so offline and real-time graphs share one executor. The MNA file
-  format stays in `mne_io`. Domain libraries expose their algorithms as streaming
-  kernels; the engine wraps them as nodes.
-- **The visualization backends stay separate**, because they link Qt and SDL.
+  format and the operation registry stay in `mne_mna`. Domain libraries expose their
+  algorithms as streaming kernels; the engine wraps them as nodes.
 - **Application libraries retire.** MNE Scan's `scShared`, `scMeas` and `scDisp`, and
   the libraries of MNE Analyze, go away with the rewrites of both applications on the
   engine and `mne_viz`.
+
+### Alternative considered
+
+A consolidation into 10 libraries (for example one `mne_io` for all formats, one
+`mne_source` for `mne`, `mne_fwd` and `mne_inv`) would reduce targets further, but it
+is coarser than MNE-Python's subpackages and couples unrelated areas: reading a FIFF
+file would link acquisition, because the recorder would sit in the same library.
+Twenty libraries keep each area separate while removing the splits.
 
 ## Static and embedded builds
 
@@ -132,28 +129,26 @@ embedded targets, 3.0 adds:
 
 | 2.x target | 3.0 target |
 |---|---|
-| `mne_base`, `mne_math`, `mne_pybridge` | `mne_base` |
-| `mne_acq`, `mne_acq_devices`, `mne_com`, `mne_lsl`, `mne_acq_lsl`, `mne_acq_polhemus` | `mne_acq` |
-| `mne_fiff`, `mne_fs`, `mne_mri`, `mne_bids`, `mne_mna`, `mne_channels`, `mne_ieeg`, `mne_report`, `mne_acq_fiff` | `mne_io` |
-| `mne_sts`, `mne_decoding`, `mne_ml` | `mne_learn` |
-| `mne_mne`, `mne_fwd`, `mne_inv` | `mne_source` |
-| `mne_dsp`, `mne_connectivity` | `mne_dsp` (real-time nodes in `mne_engine`) |
-| `mne_viz`, `mne_viz_qt`, `mne_viz_sdl` | unchanged |
+| `mne_math`, `mne_pybridge` | `mne_base` |
+| `mne_acq_devices`, `mne_acq_fiff`, `mne_acq_lsl`, `mne_acq_polhemus`, `mne_lsl`, `mne_com` | `mne_acq` |
+| `mne_ml` | `mne_decoding` |
+| `mne_ieeg` | `mne_channels` |
+| all others | unchanged; `mne_dsp` without its real-time nodes, which move to `mne_engine` |
 
-- **CMake:** the 2.x targets remain as aliases of the 3.0 targets for one release.
-- **Export macros:** one per library; the 2.x macros remain as aliases for one
+- **CMake:** the merged 2.x targets remain as aliases of their 3.0 targets for one
   release.
+- **Export macros:** one per library; the merged libraries' macros remain as aliases
+  for one release.
 - **Includes and namespace:** unchanged.
 - **Timing:** together with the other 3.0 changes (headers under `mne/`, one namespace
   `mne`), so users migrate once.
 
 ## Work plan
 
-1. **Policy.** New layers in `scripts/quality/dependency_policy.json` and module
-   order within libraries, checked by the dependency audit.
-2. **Targets.** Merge the CMake targets bottom up (`mne_base`, `mne_acq`, `mne_io`,
-   `mne_learn`, `mne_source`, `mne_dsp`), with alias targets and export macro
-   aliases.
+1. **Policy.** New layers in `scripts/quality/dependency_policy.json`, checked by the
+   dependency audit.
+2. **Targets.** Merge `mne_base`, `mne_decoding`, `mne_channels` and `mne_acq`, with
+   alias targets and export macro aliases.
 3. **Static builds.** Explicit registration in every library, dead-code elimination,
    and the size check in CI.
 4. **Engine.** `mne_engine` with the nodes from `dsp/rt` and MNA execution.

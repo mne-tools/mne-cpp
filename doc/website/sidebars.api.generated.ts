@@ -801,7 +801,9 @@ const apiSidebar: SidebarsConfig['apiSidebar'] = [
         'api/viz/trace-browser-metrics',
         'api/viz/trace-scroll-bar',
         'api/viz/trace-ruler-tick',
-        'api/viz/trace-channel-order'
+        'api/viz/trace-channel-order',
+        'api/viz/sweep-trace-source',
+        'api/viz/rt-raw-browser'
       ],
     },
     {
@@ -832,9 +834,6 @@ const apiSidebar: SidebarsConfig['apiSidebar'] = [
         'api/viz-qt/plot',
         'api/viz-qt/progress-view',
         'api/viz-qt/quick-control-view',
-        'api/viz-qt/rt-fiff-raw-view',
-        'api/viz-qt/rt-fiff-raw-view-delegate',
-        'api/viz-qt/rt-fiff-raw-view-model',
         'api/viz-qt/scale-control',
         'api/viz-qt/selection-item',
         'api/viz-qt/spline',

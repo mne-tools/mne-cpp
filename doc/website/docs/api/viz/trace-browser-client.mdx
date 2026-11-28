@@ -549,6 +549,46 @@ Shows the channels in the source order again.
 
 ---
 
+### set_time_spacing(spacing)
+
+Draws dashed time spacers on the traces, e.g.
+
+every 100 ms.
+
+**Parameters:**
+
+- **spacing** : *double*
+  Samples between two spacers, counted from the first file sample; 0 or less draws none.
+
+---
+
+### time_spacing()
+
+**Returns:**
+
+- *double* — The samples between two time spacers, 0 for none.
+
+---
+
+### set_sweep_cursor(sample)
+
+Draws the sweep cursor of a real-time view, where new samples overwrite the previous sweep.
+
+**Parameters:**
+
+- **sample** : *int*
+  Absolute sample of the cursor; negative hides it.
+
+---
+
+### sweep_cursor()
+
+**Returns:**
+
+- *int* — The sample of the sweep cursor, -1 if hidden.
+
+---
+
 ### set_background_color(color)
 
 **Parameters:**
@@ -648,6 +688,27 @@ Shows the channels in the source order again.
 **Returns:**
 
 - *bool* — Whether the overview bar is shown.
+
+---
+
+### set_time_locked(locked)
+
+Locks the time axis, e.g.
+
+for the fixed window of a real-time sweep: the keys, wheel, drags, scroll bar and overview bar no longer scroll or zoom in time, and the vertical wheel always scrolls channels. `set_window_seconds()`, `set_zoom()` and `scroll_to_sample()` still apply.
+
+**Parameters:**
+
+- **locked** : *bool*
+  Whether time is locked.
+
+---
+
+### time_locked()
+
+**Returns:**
+
+- *bool* — Whether the time axis is locked.
 
 ---
 

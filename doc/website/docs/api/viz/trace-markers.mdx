@@ -130,6 +130,47 @@ Shows or hides the epoch markers.
 
 ---
 
+### set_time_spacers(origin, spacing)
+
+Sets dashed time spacers: a line at every multiple of `spacing` samples from `origin`.
+
+**Parameters:**
+
+- **origin** : *double*
+  Sample of a spacer, e.g. the first sample of the file.
+
+- **spacing** : *double*
+  Samples between two spacers; 0 or less draws none.
+
+---
+
+### time_spacing()
+
+**Returns:**
+
+- *double* — The samples between two time spacers, 0 for none.
+
+---
+
+### set_sweep_cursor(sample)
+
+Sets the sweep cursor of a real-time view, the line where new samples overwrite the previous sweep.
+
+**Parameters:**
+
+- **sample** : *int*
+  Absolute sample of the cursor; negative hides it.
+
+---
+
+### sweep_cursor()
+
+**Returns:**
+
+- *int* — The sample of the sweep cursor, -1 if hidden.
+
+---
+
 ### draw_annotations(canvas, metrics, font, annotations, first_sample, pixels_per_sample)
 
 Draws the visible annotation spans into (0, 0, width, height) of `canvas`; sample s lies at x = (s - first_sample) * pixels_per_sample.
@@ -158,7 +199,7 @@ Draws the visible annotation spans into (0, 0, width, height) of `canvas`; sampl
 
 ### draw_lines(canvas, first_sample, pixels_per_sample)
 
-Draws the visible event lines and epoch markers, mapped like `draw_annotations()`.
+Draws the time spacers, the visible event lines and epoch markers and the sweep cursor, mapped like `draw_annotations()`.
 
 **Parameters:**
 
@@ -196,6 +237,16 @@ Draws annotations, then event lines and epoch markers.
 
 - **pixels_per_sample** : *double*
   Horizontal scale.
+
+---
+
+## Static Methods
+
+### sweep_cursor_color()
+
+**Returns:**
+
+- *[Color](/docs/api/viz/color)* — The colour of the sweep cursor.
 
 ---
 
