@@ -791,7 +791,9 @@ const apiSidebar: SidebarsConfig['apiSidebar'] = [
         'api/viz/average-selection-panel',
         'api/viz/apply-to-panel',
         'api/viz/raw-view-panel',
-        'api/viz/control3-d-panel'
+        'api/viz/control3-d-panel',
+        'api/viz/item-tree',
+        'api/viz/bids-panel'
       ],
     },
     {
@@ -803,7 +805,6 @@ const apiSidebar: SidebarsConfig['apiSidebar'] = [
       items: [
         'api/viz-qt/abstract-view',
         'api/viz-qt/bar',
-        'api/viz-qt/bids-view',
         'api/viz-qt/bids-view-model',
         'api/viz-qt/butterfly-view',
         'api/viz-qt/channel-data-model',
@@ -875,7 +876,8 @@ const apiSidebar: SidebarsConfig['apiSidebar'] = [
         'api/viz-qt/brain-view-host',
         'api/viz-qt/brain-window',
         'api/viz-qt/qt-settings-store',
-        'api/viz-qt/item-list-view'
+        'api/viz-qt/item-list-view',
+        'api/viz-qt/item-tree-view'
       ],
     },
     {

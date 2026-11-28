@@ -17,7 +17,7 @@ class mne::viz::FormView
 
 Shows and edits a [`SettingsForm`](/docs/api/viz/settings-form) in a [`Surface`](/docs/api/viz/surface), drawn toolkit-free in the look of a [`Theme`](/docs/api/viz/theme).
 
-The title of the form comes first, then each group as a card with one row per visible field: the label on the left, the editor on the right. Bool fields are switches, numbers steppers with - and + buttons (the wheel steps too), choices cycle with &lt; and &gt; buttons, text, path and directory fields are line edits, actions buttons, colours swatches and info fields toned text. The item lists of a panel fill their custom fields as list boxes: a click selects, Ctrl or Cmd extends the selection of multi-selection lists, the wheel scrolls them, the arrow keys move the selection and Delete removes the selected items of removable lists. Disabled fields are greyed and ignore input. The view follows the form: it lays out again when fields are added, removed or relabelled and repaints when values change. Content taller than the surface scrolls with the wheel.
+The title of the form comes first, then each group as a card with one row per visible field: the label on the left, the editor on the right. Bool fields are switches, numbers steppers with - and + buttons (the wheel steps too), choices cycle with &lt; and &gt; buttons, text, path and directory fields are line edits, actions buttons, colours swatches and info fields toned text. The item lists of a panel fill their custom fields as list boxes: a click selects, Ctrl or Cmd extends the selection of multi-selection lists, the wheel scrolls them, the arrow keys move the selection and Delete removes the selected items of removable lists. The item trees of a panel are list boxes of their visible nodes, indented by depth, with a marker in front of nodes with children: a click on the marker or a double click expands or collapses the node, a click selects it, Up and Down move the selection, Right expands or goes to the first child, Left collapses or goes to the parent and Delete asks the tree to remove the node. Disabled fields are greyed and ignore input. The view follows the form: it lays out again when fields are added, removed or relabelled and repaints when values change. Content taller than the surface scrolls with the wheel.
 
 The form must outlive the view.
 
@@ -213,14 +213,30 @@ Scrolls the content, clamped so it stays in view.
 **Parameters:**
 
 - **key** : *const std::string &*
-  `Key` of an item list of the panel.
+  `Key` of an item list or item tree of the panel.
 
 - **index** : *int*
-  Row of an item.
+  Row of an item; for trees the row among the visible nodes.
 
 **Returns:**
 
 - *std::optional&lt; [Rect](/docs/api/viz/rect) &gt;* — Where the item is shown in view coordinates (scrolling applied), or nothing if the list or the item is not shown.
+
+---
+
+### expander_rect(key, node)
+
+**Parameters:**
+
+- **key** : *const std::string &*
+  `Key` of an item tree of the panel.
+
+- **node** : *int*
+  Id of a node.
+
+**Returns:**
+
+- *std::optional&lt; [Rect](/docs/api/viz/rect) &gt;* — Where the expand/collapse marker of the node is shown in view coordinates (scrolling applied), or nothing if the node is not shown or has no children.
 
 ---
 

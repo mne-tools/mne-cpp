@@ -1,0 +1,107 @@
+---
+id: bids-panel
+title: "mne::viz::BidsPanel"
+sidebar_label: BidsPanel
+sidebar_position: 196
+---
+
+# BidsPanel
+
+**Namespace:** `mne::viz` &nbsp;·&nbsp; **Library:** Visualization Library &nbsp;·&nbsp; **Source:** [`viz/panels/bids_panel.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/viz/panels/bids_panel.h)
+
+`#include <mne/viz/bids_panel.h>`
+
+```cpp
+class mne::viz::BidsPanel
+```
+
+Tool panel of a BIDS browser: the subjects, sessions, data-type folders and data items of a [`BidsTree`](/docs/api/viz/bids-tree) as an item tree, with actions to add subjects and sessions, rename, move and remove nodes.
+
+The panel shows a copy of the tree, which its owner hands over with `set_bids_tree()` after every change. Selecting a node and the actions report through the callbacks with [`BidsTree`](/docs/api/viz/bids-tree) node ids; the owner edits its tree and hands it over again. Without a callback for an action the panel edits its own copy instead. "Add Subject" adds a subject called as the name field, "Add Session" adds such a session to the subject of the selected node, "Rename" renames the selected node. Sessions move to another subject and functional, anatomical and behavioral data to another session with "Move". "Remove" removes the selected node; Delete in the tree does so for all nodes but subjects.
+
+### Inheritance
+
+```mermaid
+classDiagram
+    Panel <|-- BidsPanel
+    click Panel href "../../viz/panel/"
+```
+
+---
+
+## Public Methods
+
+### BidsPanel()
+
+Constructs the panel with an empty tree.
+
+---
+
+### ~BidsPanel()
+
+---
+
+### set_callbacks(callbacks)
+
+**Parameters:**
+
+- **callbacks** : *Callbacks*
+  What to call on user actions.
+
+---
+
+### set_bids_tree(tree)
+
+Shows a BIDS tree; silent.
+
+Nodes keep their expansion and the selection stays if its node is still there; new nodes are expanded.
+
+**Parameters:**
+
+- **tree** : *const [BidsTree](/docs/api/viz/bids-tree) &*
+  The tree, copied.
+
+---
+
+### bids_tree()
+
+**Returns:**
+
+- *const [BidsTree](/docs/api/viz/bids-tree) &* — The tree shown.
+
+---
+
+### select(node)
+
+Selects a node and expands its ancestors; silent.
+
+**Parameters:**
+
+- **node** : *int*
+  A node of the tree, or -1 for none.
+
+---
+
+### selected()
+
+**Returns:**
+
+- *int* — The selected node, or -1.
+
+---
+
+### items()
+
+**Returns:**
+
+- *[ItemTree](/docs/api/viz/item-tree) &* — The item tree the hosts show; its node ids are those of the [`BidsTree`](/docs/api/viz/bids-tree).
+
+---
+
+## Example
+
+No example of its own: Data browser panel of the MNE Analyze data manager, shown by the backends' panel hosts; test_viz_form_view draws it.
+
+## Authors of this file
+
+- Christoph Dinh &lt;christoph.dinh@mne-cpp.org&gt;

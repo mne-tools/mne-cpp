@@ -1,0 +1,76 @@
+---
+id: item-tree-view
+title: "mne::viz::qt::ItemTreeView"
+sidebar_label: ItemTreeView
+sidebar_position: 131
+---
+
+# ItemTreeView
+
+**Namespace:** `mne::viz::qt` &nbsp;·&nbsp; **Library:** Visualization: Qt Backend &nbsp;·&nbsp; **Source:** [`viz/backends/qt/kit/itemtreeview.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/viz/backends/qt/kit/itemtreeview.h)
+
+`#include <mne/viz/backends/qt/itemtreeview.h>`
+
+```cpp
+class mne::viz::qt::ItemTreeView
+```
+
+The Qt view of a [`ItemTree`](/docs/api/viz/item-tree): its nodes, their expansion and the selection kept in sync both ways, and Delete asking the tree to remove the selected node.
+
+### Inheritance
+
+```mermaid
+classDiagram
+    QTreeView <|-- ItemTreeView
+```
+
+---
+
+## Public Methods
+
+### ItemTreeView(tree, parent)
+
+Shows a tree.
+
+**Parameters:**
+
+- **tree** : *std::shared_ptr&lt; [ItemTree](/docs/api/viz/item-tree) &gt;*
+  The tree, shared with its owner.
+
+- **parent** : *QWidget **
+  Parent widget.
+
+---
+
+### ~ItemTreeView()
+
+---
+
+### tree()
+
+**Returns:**
+
+- *[ItemTree](/docs/api/viz/item-tree) &* — The tree.
+
+---
+
+### indexOf(node)
+
+**Parameters:**
+
+- **node** : *int*
+  Id of a node of the tree.
+
+**Returns:**
+
+- *QModelIndex* — Its index in the view's model; invalid for unknown ids.
+
+---
+
+## Example
+
+No example of its own: Qt view of any viz::ItemTree, created by PanelWidget for the trees of a panel; exercised by test_viz_qt_viewers2.
+
+## Authors of this file
+
+- Christoph Dinh &lt;christoph.dinh@mne-cpp.org&gt;

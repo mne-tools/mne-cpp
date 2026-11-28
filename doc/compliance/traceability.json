@@ -392,8 +392,8 @@
       "missing_tests": []
     },
     "viz": {
-      "classes": 178,
-      "tested": 169,
+      "classes": 180,
+      "tested": 171,
       "untested": [
         "ElectrodeObject",
         "GeometryInfo",
@@ -409,12 +409,11 @@
     },
     "viz_qt": {
       "classes": 75,
-      "tested": 44,
+      "tested": 45,
       "untested": [
         "AbstractTreeItem",
         "AbstractView",
         "Bar",
-        "BidsView",
         "BidsViewModel",
         "ButterflyView",
         "ChannelDataModel",

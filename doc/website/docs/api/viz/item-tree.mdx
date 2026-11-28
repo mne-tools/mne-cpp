@@ -1,0 +1,365 @@
+---
+id: item-tree
+title: "mne::viz::ItemTree"
+sidebar_label: ItemTree
+sidebar_position: 195
+---
+
+# ItemTree
+
+**Namespace:** `mne::viz` &nbsp;·&nbsp; **Library:** Visualization Library &nbsp;·&nbsp; **Source:** [`viz/models/item_tree.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/viz/models/item_tree.h)
+
+`#include <mne/viz/item_tree.h>`
+
+```cpp
+class mne::viz::ItemTree
+```
+
+Toolkit-free model of a tree view: its nodes, which of them are expanded, and the selected node.
+
+Panels hold item trees and hosts show them, e.g. [`ItemTreeView`](/docs/api/viz-qt/item-tree-view) in Qt and [`FormView`](/docs/api/viz/form-view) without a toolkit. Nodes are addressed by ids that stay valid until the node is removed; owners may choose the ids, e.g. those of their own model, with `set_items()`. The rows a host shows are the visible nodes: the roots and the children of expanded nodes, depth first. One node at a time is selected. Up and Down move the selection between the visible nodes, Right expands a node or goes to its first child and Left collapses it or goes to its parent. Delete asks the remove handler, if any, to remove the selected node; the tree itself does not remove it.
+
+---
+
+## Public Methods
+
+### ItemTree(mode)
+
+Constructs an empty tree.
+
+**Parameters:**
+
+- **mode** : *SelectionMode*
+  How nodes are selected.
+
+---
+
+### selection_mode()
+
+**Returns:**
+
+- *SelectionMode* — How nodes are selected.
+
+---
+
+### set_items(items)
+
+Replaces the nodes.
+
+Items with a negative or repeated id are skipped; items whose parent is unknown become roots. The selection stays if its node is still there.
+
+**Parameters:**
+
+- **items** : *const std::vector&lt; Item &gt; &*
+  The nodes, parents before their children.
+
+---
+
+### add(text, parent)
+
+Adds a node after the other children of `parent`.
+
+**Parameters:**
+
+- **text** : *std::string*
+  Displayed text.
+
+- **parent** : *int*
+  Id of the parent; -1 or an unknown id for a root.
+
+**Returns:**
+
+- *int* — Id of the new node.
+
+---
+
+### remove(id)
+
+Removes a node and everything below it.
+
+**Parameters:**
+
+- **id** : *int*
+  Id of the node; unknown ids are ignored.
+
+---
+
+### clear()
+
+Removes all nodes.
+
+---
+
+### set_text(id, text)
+
+**Parameters:**
+
+- **id** : *int*
+  Id of a node; unknown ids are ignored.
+
+- **text** : *std::string*
+  New text.
+
+---
+
+### contains(id)
+
+**Parameters:**
+
+- **id** : *int*
+  A node id.
+
+**Returns:**
+
+- *bool* — Whether the node exists.
+
+---
+
+### node(id)
+
+**Parameters:**
+
+- **id** : *int*
+  Id of an existing node.
+
+**Returns:**
+
+- *const Node &* — The node; throws std::out_of_range for unknown ids.
+
+---
+
+### roots()
+
+**Returns:**
+
+- *const std::vector&lt; int &gt; &* — Ids of the roots in display order.
+
+---
+
+### children(id)
+
+**Parameters:**
+
+- **id** : *int*
+  Id of a node, or -1 for the roots.
+
+**Returns:**
+
+- *const std::vector&lt; int &gt; &* — Ids of its children in display order; empty for unknown ids.
+
+---
+
+### count()
+
+**Returns:**
+
+- *int* — The number of nodes.
+
+---
+
+### depth(id)
+
+**Parameters:**
+
+- **id** : *int*
+  Id of an existing node.
+
+**Returns:**
+
+- *int* — Its depth; 0 for roots.
+
+---
+
+### set_expanded(id, expanded)
+
+Expands or collapses a node.
+
+**Parameters:**
+
+- **id** : *int*
+  Id of a node; unknown ids are ignored.
+
+- **expanded** : *bool*
+  Whether its children are shown.
+
+---
+
+### is_expanded(id)
+
+**Parameters:**
+
+- **id** : *int*
+  A node id.
+
+**Returns:**
+
+- *bool* — Whether the node exists and is expanded.
+
+---
+
+### toggle(id)
+
+Expands a collapsed node and collapses an expanded one, as a click on its marker does.
+
+**Parameters:**
+
+- **id** : *int*
+  Id of a node.
+
+**Returns:**
+
+- *bool* — Whether the node has children, so that something changed.
+
+---
+
+### set_all_expanded(expanded)
+
+Expands or collapses every node.
+
+**Parameters:**
+
+- **expanded** : *bool*
+  Whether the children are shown.
+
+---
+
+### visible_nodes()
+
+**Returns:**
+
+- *std::vector&lt; int &gt;* — Ids of the nodes a host shows, depth first: the roots and the children of expanded nodes.
+
+---
+
+### select(id)
+
+Selects a node and expands its ancestors, so that it shows; -1 or an unknown id clears the selection.
+
+**Parameters:**
+
+- **id** : *int*
+  Id of the node.
+
+---
+
+### current()
+
+**Returns:**
+
+- *int* — Id of the selected node, or -1.
+
+---
+
+### is_selected(id)
+
+**Parameters:**
+
+- **id** : *int*
+  A node id.
+
+**Returns:**
+
+- *bool* — Whether the node is selected.
+
+---
+
+### move_current(steps)
+
+Moves the selection between the visible nodes, as Up and Down do; without a selection the first visible node is selected.
+
+**Parameters:**
+
+- **steps** : *int*
+  Rows to move; negative moves up.
+
+**Returns:**
+
+- *bool* — Whether the selection changed.
+
+---
+
+### expand_or_descend()
+
+Expands the selected node or, if it is expanded, selects its first child, as Right does.
+
+**Returns:**
+
+- *bool* — Whether something changed.
+
+---
+
+### collapse_or_ascend()
+
+Collapses the selected node or, if it is collapsed or has no children, selects its parent, as Left does.
+
+**Returns:**
+
+- *bool* — Whether something changed.
+
+---
+
+### set_remove_handler(handler)
+
+**Parameters:**
+
+- **handler** : *std::function&lt; bool(int id)&gt;*
+  Called with the selected node when the user asks to remove it (Delete); returns whether the request was taken. Null for trees whose nodes are not removed by the user.
+
+---
+
+### request_remove()
+
+Asks the remove handler to remove the selected node, as Delete does.
+
+**Returns:**
+
+- *bool* — Whether the handler took the request; false without a handler or a selection.
+
+---
+
+### set_visible_rows(rows)
+
+**Parameters:**
+
+- **rows** : *int*
+  Rows a host shows without scrolling.
+
+---
+
+### visible_rows()
+
+**Returns:**
+
+- *int* — Rows a host shows without scrolling.
+
+---
+
+### add_listener(listener)
+
+**Parameters:**
+
+- **listener** : *std::function&lt; void(Change)&gt;*
+  Called after every change.
+
+**Returns:**
+
+- *int* — An id for `remove_listener()`.
+
+---
+
+### remove_listener(id)
+
+**Parameters:**
+
+- **id** : *int*
+  Id from `add_listener()`; unknown ids are ignored.
+
+---
+
+## Example
+
+No example of its own: Tree model of panels such as BidsPanel, shown by ItemTreeView and FormView; covered by test_viz_form_view.
+
+## Authors of this file
+
+- Christoph Dinh &lt;christoph.dinh@mne-cpp.org&gt;

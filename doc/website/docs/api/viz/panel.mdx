@@ -15,7 +15,7 @@ sidebar_position: 150
 class mne::viz::Panel
 ```
 
-Base of the toolkit-free tool panels: a title, a settings form with item lists, an optional figure, modes and persistence.
+Base of the toolkit-free tool panels: a title, a settings form with item lists and trees, an optional figure, modes and persistence.
 
 ```cpp title="src/examples/ex_scene/main.cpp"
 // A tool panel holds its state and rules once; every backend shows it with one generic host
@@ -48,6 +48,8 @@ classDiagram
     click AverageSelectionPanel href "../../viz/average-selection-panel/"
     Panel <|-- AveragingPanel
     click AveragingPanel href "../../viz/averaging-panel/"
+    Panel <|-- BidsPanel
+    click BidsPanel href "../../viz/bids-panel/"
     Panel <|-- ChannelSelectionPanel
     click ChannelSelectionPanel href "../../viz/channel-selection-panel/"
     Panel <|-- CompensatorPanel
@@ -232,6 +234,27 @@ Sets how the data arrive; panels hide or show options.
 **Returns:**
 
 - *[ItemList](/docs/api/viz/item-list) ** — The list, or null.
+
+---
+
+### trees()
+
+**Returns:**
+
+- *const std::map&lt; std::string, std::shared_ptr&lt; [ItemTree](/docs/api/viz/item-tree) &gt; &gt; &* — The item trees by key; each sits in the custom field of its key, where hosts show it.
+
+---
+
+### tree(key)
+
+**Parameters:**
+
+- **key** : *const std::string &*
+  `Key` of a tree.
+
+**Returns:**
+
+- *[ItemTree](/docs/api/viz/item-tree) ** — The tree, or null.
 
 ---
 
