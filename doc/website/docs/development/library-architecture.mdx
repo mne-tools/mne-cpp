@@ -21,9 +21,9 @@ of what you need tells you where it is, what to include and what to link, and li
 it brings nothing you did not ask for.
 
 The number of libraries follows from that, not the other way round. 3.0 goes from 29
-to 26 libraries, mostly by renaming, by grouping parts that belong together and by
-dissolving the catch-all `mne` library, at about the granularity of MNE-Python's 21
-subpackages.
+to 27 libraries, mostly by renaming, by grouping parts that belong together, by
+separating the data model from file formats and by dissolving the catch-all `mne`
+library, at about the granularity of MNE-Python's 21 subpackages.
 
 3.0 is a breaking release: libraries, headers and classes are renamed and moved
 without aliases or forwarding headers, and the release notes list every change.
@@ -37,9 +37,15 @@ without aliases or forwarding headers, and the release notes list every change.
 - **Names say what is inside**, in the words of the field. MNE-Python's names are used
   where they exist (`stats`, `channels`, `viz`); MNE's own abbreviations that every
   user knows stay (`fiff`, `fwd`, `inv`, `bids`, `mna`).
-- **The class tells the library.** Where a library prefixes its classes, the prefix is
-  the library: `FiffRawData` is in `fiff`, `BidsPath` in `bids`, `StatsTtest` in
-  `stats`, `PythonRunner` in `python`.
+- **Data is independent of formats.** Raw data, epochs, evoked responses and
+  covariances are the same whether they come from a FIFF file, an EDF file or a live
+  stream. They form the data model in `core`; `fiff` is a file format, as `lsl` is a
+  streaming protocol, and reads and writes that model.
+- **The class tells the library.** The data model in `core` is unprefixed, as at
+  MNE-Python's top level: `mne::Raw`, `mne::Epochs`, `mne::Evoked`,
+  `mne::Covariance`, `mne::Info`. Elsewhere the prefix is the library: `FiffStream` is
+  in `fiff`, `BidsPath` in `bids`, `StatsTtest` in `stats`, `PythonRunner` in
+  `python`.
 - **Parts are subfolders.** A library groups its parts in subfolders, which belong to
   it: `<mne/acq/devices/...>`, `<mne/ml/decoding/...>`, `<mne/channels/ieeg/...>`.
 - **Nothing is dragged in.** Grouping parts must not give a library's users
@@ -52,7 +58,8 @@ without aliases or forwarding headers, and the release notes list every change.
   `QtWebSockets`: Python interoperability, the Lab Streaming Layer.
 - **Every library has an umbrella header**, `<mne/fiff/fiff.h>`, as `acq` and `lsl`
   already do.
-- **No new granular libraries.** The design adds one library, `engine`.
+- **No new granular libraries.** 3.0 adds two: `core`, the data model taken out of
+  `fiff` and `mne`, and `engine`.
 
 ## Libraries
 
@@ -64,9 +71,10 @@ without aliases or forwarding headers, and the release notes list every change.
 | `python` | Running Python, managed environments, exchanging arrays | – | renamed from `pybridge` |
 | `lsl` | Lab Streaming Layer | MNE-LSL | – |
 | `report` | HTML reports | `mne.report` | – |
+| `core` | The data model, independent of file formats: measurement info, channels, digitisation, coordinate transforms, projections, compensation, raw data, epochs, evoked responses, covariance, events, annotations | `mne.Info`, `mne.io.Raw`, `mne.Epochs`, `mne.Evoked`, `mne.Covariance`, `mne.Annotations`, `mne.Transform` | new; the data structures of `fiff` and `mne` |
 | `acq` | Acquisition and stimulation: devices, streams, clocks, serial port | – | `acq_devices` and `acq_polhemus` join `acq` |
 | `acq_lsl` | Bridge between acquisition streams and LSL (`acq/lsl`) | – | – |
-| `fiff` | FIFF format, measurement info, raw data, epochs, covariance, projections, CTF compensation | `mne._fiff`, `mne.io` | takes these structures from `mne` |
+| `fiff` | The FIFF format: tags, streams, directory trees, and reading and writing the data model | `mne.io.fiff`, `mne._fiff` | its data structures move to `core` |
 | `fs` | FreeSurfer surfaces, labels, annotations | surface and label modules | – |
 | `mna` | MNA projects and the operation registry | – | MNA execution moves to `engine` |
 | `ml` | Model interface, tensors, training; `ml/decoding`, and `ml/encoding` for encoding models | `mne.decoding` | `decoding` becomes `ml/decoding`; ONNX Runtime moves to `ml_onnx` |
@@ -93,7 +101,7 @@ A library depends only on libraries in lower levels, as today:
 |---|---|
 | 0 | `base` |
 | 1 | `math`, `network` |
-| 2 | `python`, `lsl`, `report`, `acq` |
+| 2 | `python`, `lsl`, `report`, `acq`, `core` |
 | 3 | `fiff`, `fs`, `mna`, `ml`, `channels`, `acq_lsl` |
 | 4 | `mri`, `bids`, `stats`, `ml_onnx` |
 | 5 | `fwd`, `acq_fiff` |
@@ -110,7 +118,8 @@ A library depends only on libraries in lower levels, as today:
 | `acq_devices`, `acq_polhemus` into `acq` | `base`, `network` | Foundation only; in 2.x `acq` was built without `mne_base` |
 | `ieeg` into `channels` | none | Its BIDS reader moves to `bids`, so `channels` stays on `base` and `math` |
 | `decoding` into `ml` | `math`, `python` | Foundation only; ONNX Runtime stays out, in `ml_onnx` |
-| `mne` into `fiff`, `fwd` and `inv` | none | The structures that go to `fiff` need only `base`, `math` and `fiff`; `fwd` and `inv` already depend on everything the others need |
+| Data structures of `fiff` and `mne` into `core` | none | They need only `base` and `math`; `fiff` now depends on `core`, and code that only processes data no longer links the FIFF format |
+| Remaining `mne` into `fwd` and `inv` | none | `fwd` and `inv` already depend on everything these structures need |
 
 FIFF and BIDS recording and the LSL bridge stay in `acq_fiff` and `acq_lsl`, so a
 program that acquires without recording links neither FIFF, BIDS nor LSL.
@@ -124,6 +133,33 @@ program that acquires without recording links neither FIFF, BIDS nor LSL.
   people look for by name, and MNE-Python keeps the last two as packages of their own.
 - **Bridges and backends stay separate**: `acq_fiff`, `acq_lsl`, `ml_onnx`, `viz_qt`
   and `viz_sdl`, because each brings a dependency its parent does not need.
+
+### Data model and formats
+
+In MNE-Python, `mne.Epochs`, `mne.Evoked` and `mne.Covariance` are top-level objects,
+readers live per format in `mne.io` (`mne.io.fiff`, `mne.io.edf`,
+`mne.io.brainvision`, …), and the FIFF internals are private (`mne._fiff`). In
+MNE-CPP 2.x, the data model is part of the FIFF library (`FiffRawData`, `FiffEvoked`,
+`FiffCov`, `FiffInfo`), and `mne` duplicates parts of it. 3.0 separates them:
+
+| 2.x (`fiff`) | 3.0 (`core`) |
+|---|---|
+| `FiffInfo`, `FiffInfoBase`, `FiffChInfo` | `Info`, `ChannelInfo` |
+| `FiffDigPoint`, `FiffDigPointSet`, `FiffCoordTrans` | `DigPoint`, `DigPointSet`, `Transform` |
+| `FiffProj`, `FiffCtfComp` | `Projection`, `Compensation` |
+| `FiffRawData` | `Raw` |
+| `FiffEpochs`, `FiffEvoked`, `FiffEvokedSet` | `Epochs`, `Evoked`, `EvokedSet` |
+| `FiffCov` | `Covariance` |
+| `FiffEvents`, `FiffAnnotations` | `Events`, `Annotations` |
+| Channel kinds, coil types and units in `fiff_constants.h` | the measurement vocabulary in `core`, with the same values as FIFF |
+
+`fiff` keeps the format: `FiffStream`, `FiffTag`, `FiffDirNode`, `FiffId`, the tag
+kinds, and functions that read and write the data model (`read_raw_fif()`,
+`write_evoked_fif()`, …). Other formats read into the same model; the EDF and
+BrainVision readers, which live in `bids/readers` in 2.x, are grouped with `fiff` the
+way `mne.io` groups formats, decided with the 3.0 header layout.
+
+This is the largest change of 3.0: `FiffInfo` alone is used in about 240 files.
 
 ### Dissolving `mne`
 
@@ -140,7 +176,7 @@ and the library disappears:
 | `MNEBem`, `MNEBemSurface` | `FwdBem`, `FwdBemSurface` in `fwd`, next to `FwdBemModel` |
 | `MNESurface`, `MNETriangle`, `MNEMorphMap` | `FwdSurface`, `FwdTriangle`, `FwdMorphMap` in `fwd` |
 | `MNEInverseOperator`, `MNEMeasData`, `MNEMeasDataSet` | `InvOperator`, `InvMeasData`, `InvMeasDataSet` in `inv` |
-| `MNERawData`, `MNEEpochData`, `MNEEpochDataList`, `MNECovMatrix`, `MNEProjOp`, `MNECTFCompDataSet` | merged into `FiffRawData`, `FiffEpochs`, `FiffCov`, `FiffProj` and `FiffCtfComp` where they duplicate them; otherwise `Fiff`-prefixed in `fiff` |
+| `MNERawData`, `MNEEpochData`, `MNEEpochDataList`, `MNECovMatrix`, `MNEProjOp`, `MNECTFCompDataSet` | merged into `Raw`, `Epochs`, `Covariance`, `Projection` and `Compensation` in `core`, together with their `fiff` counterparts |
 | Remaining MNE-C helpers (named matrices, derivations, filter definitions, display surfaces, …) | move to the library that uses them and take its prefix |
 
 ## Consistency
@@ -200,7 +236,8 @@ changes (headers under `mne/`, one namespace `mne`), so users migrate once:
 | `MlOnnxModel` in `mne_ml`, `MLTrainer` | `ml_onnx`, `<mne/ml/backends/onnx/...>`; `MlTrainer` |
 | `mne_ieeg`, `<mne/ieeg/...>` | `channels`, `<mne/channels/ieeg/...>`; reading from BIDS in `bids` |
 | `mne_acq_devices`, `mne_acq_polhemus` | `acq` |
-| `mne_mne`, `<mne/mne/...>`, `MNE*` classes | `fiff`, `fwd` and `inv`, renamed as listed above |
+| `FiffInfo`, `FiffRawData`, `FiffEpochs`, `FiffEvoked`, `FiffCov`, … in `fiff` | `Info`, `Raw`, `Epochs`, `Evoked`, `Covariance`, … in `core`, `<mne/core/...>`; FIFF reading and writing in `fiff` |
+| `mne_mne`, `<mne/mne/...>`, `MNE*` classes | `core`, `fwd` and `inv`, renamed as listed above |
 | `dsp/rt` | `engine`, `<mne/engine/nodes/...>` |
 | `MNE-CPP::mne_<name>` | `MNE-CPP::<name>` |
 | Free functions in camel case (`registerBrainAmpScheme()`) | snake case (`register_brainamp_scheme()`) |
@@ -212,11 +249,12 @@ changes (headers under `mne/`, one namespace `mne`), so users migrate once:
    check that every library has its umbrella header.
 2. **Renames and merges.** `network`, `python`, `stats`, `ml/decoding`,
    `channels/ieeg` and `acq`.
-3. **Dissolve `mne`** into `fiff`, `fwd` and `inv`, merging the duplicated
-   structures with their `Fiff` counterparts.
-4. **Backends.** `ml_onnx` split from `ml`, and the contextual minimum norm moved to
+3. **Data model.** `core` with the data structures of `fiff` and `mne`, merging the
+   duplicates; `fiff` reduced to the FIFF format.
+4. **Dissolve `mne`**: the remaining structures into `fwd` and `inv`.
+5. **Backends.** `ml_onnx` split from `ml`, and the contextual minimum norm moved to
    the model interface.
-5. **Consistency fixes** and a module page per library.
-6. **Static builds.** Explicit registration in every library, dead-code elimination,
+6. **Consistency fixes** and a module page per library.
+7. **Static builds.** Explicit registration in every library, dead-code elimination,
    and the size check in CI.
-7. **Engine.** `engine` with the nodes from `dsp/rt` and MNA execution.
+8. **Engine.** `engine` with the nodes from `dsp/rt` and MNA execution.

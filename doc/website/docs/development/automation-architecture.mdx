@@ -175,8 +175,9 @@ be replayed through the same `dispatch`.
 
 ### One new library
 
-The design adds one library, `mne_engine`, and no further granular ones (see
-[Library Architecture](library-architecture.mdx)). It holds the
+The design adds one library, `mne_engine`, and no further granular ones; the
+[Library Architecture](library-architecture.mdx) describes where it sits among the
+others. It holds the
 engine, the registry, setups, the control channel and the node interface, and it takes
 over the real-time nodes now in `mne_dsp` (`dsp/rt`) and the execution of MNA graphs,
 so offline and real-time graphs share one executor. Domain libraries keep their
