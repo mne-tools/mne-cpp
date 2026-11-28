@@ -45,7 +45,8 @@ application or client, and a design that cannot meet one is not built.
 - **Privacy.** Neural data and decoded content must stay on the device unless the
   person explicitly consents otherwise. Data is minimised, encrypted at rest, and
   never collected as telemetry.
-- **Sensory output only.** Models must deliver output through the senses. Brain
+- **Sensory output only.** Models must deliver output through the senses. Graph
+  validation rejects any connection from a model node to a stimulation output. Brain
   stimulation stays within established research and clinical protocols with their
   own approvals, behind hardware limits that work independently of the software.
 
@@ -53,7 +54,8 @@ application or client, and a design that cannot meet one is not built.
 
 - **Fail silent.** On a fault, a missed deadline, a disconnected sensor or
   confidence below threshold, output to the person must stop. Late output is
-  dropped, never delivered.
+  dropped, never delivered, and outputs to a person always underrun to zero
+  (`AcqUnderrunFill::Zero`), never hold their last value.
 - **Independent stop.** Every output path must have a stop that does not depend on
   the software that drives it.
 - **Verified before live.** A new or changed graph or model must pass validation on
@@ -204,9 +206,9 @@ than it saves:
   written by different threads never shares one.
 - **Denormals flushed to zero** on real-time threads; decaying recursive filters
   otherwise slow down by orders of magnitude.
-- **Precision per node.** FP16 or INT8 for models where validated, FP32 for
-  filters, FP64 for ill-conditioned steps such as covariance inversion, each checked
-  against a double-precision reference.
+- **Double precision by default**, as in the rest of MNE-CPP. Single precision only
+  for kernels where it is measured to matter, validated against the double-precision
+  result. The precision of a model is part of the ONNX model.
 
 ### Accelerators
 
@@ -282,9 +284,10 @@ Android, iOS and embedded Linux are planned build targets.
 High performance must not depend on everyone remembering the rules. The rules are
 checked by tools:
 
-- **One node interface.** A node declares its delay and cost, allocates only in
-  `prepare`, and processes blocks in a function the compiler checks for real-time
-  safety:
+- **One node interface,** in `mne_engine`, the one library the design adds. Domain
+  libraries provide streaming kernels; the engine wraps them as nodes. A node
+  declares its delay and cost, allocates only in `prepare`, and processes blocks in a
+  function the compiler checks for real-time safety:
 
   ```cpp
   class Node
@@ -292,12 +295,13 @@ checked by tools:
   public:
       virtual NodeSpec spec() const = 0;                       // id, version, delay, cost, streams
       virtual void prepare(const StreamInfo& in, Arena& arena) = 0;   // the only place that allocates
-      virtual void process(const BlockView& in, WriteView& out) noexcept [[clang::nonblocking]] = 0;
+      virtual void process(const BlockView& in, WriteView& out) noexcept MNE_NONBLOCKING = 0;
       virtual void reset() noexcept = 0;
   };
   ```
 
-- **Real-time safety checked by the compiler and at run time.** Clang's function
+- **Real-time safety checked by the compiler and at run time.** `MNE_NONBLOCKING`
+  expands to `[[clang::nonblocking]]` on Clang and to nothing elsewhere. Clang's function
   effect analysis rejects allocation, locks and blocking calls in `nonblocking`
   functions at compile time, and
   [RealtimeSanitizer](https://clang.llvm.org/docs/RealtimeSanitizer.html) catches the
@@ -305,26 +309,31 @@ checked by tools:
 - **One standard for all libraries.** There is no separate real-time library.
   Every library meets the same rules, so every algorithm can run live: streaming
   APIs split into `prepare` and `process`, per-block functions are `noexcept` and
-  `nonblocking`, errors are returned as values (as `AcqExpected` does), and no
-  per-block call allocates. The rules are applied library by library, starting with
+  `nonblocking`, errors are returned as values (`std::expected`; `AcqExpected` in
+  the C++20 `mne_acq`), and no per-block call allocates. Existing functions stay as
+  convenience wrappers, so offline users see no break. The rules are applied library by library, starting with
   those on the real-time path (`mne_acq`, `mne_dsp`, `mne_inv`, `mne_ml`), and tracked
   by the existing quality audits in `scripts/quality`.
 - **A real-time capable thread pool.** The shared `ThreadPool` in `mne_base` gets
   persistent workers pinned to cores, no allocation or locking per parallel loop,
-  spin-then-sleep wake-up and fixed partitioning. Offline code gains lower overhead
-  for fine-grained parallelism as well.
-- **One implementation offline and online.** The same nodes run in analysis, on
-  replays and live, so training and real-time use see identical features and every
-  node is testable without hardware.
+  spin-then-sleep wake-up, and fixed partitioning next to today's guided scheduling,
+  which balances uneven offline work better. Offline code gains lower overhead for
+  fine-grained parallelism as well.
+- **Shared kernels offline and online.** Analysis and real-time nodes use the same
+  kernels; analysis may apply them non-causally (zero-phase filtering, whole-recording
+  estimates), while anything that trains or validates a real-time model uses the
+  causal variants, so it sees the same features as the live node. Every node is
+  testable on replays without hardware.
 - **Tests per node.** Bit-exact regression tests on replayed recordings, numerical
   comparison with reference implementations (as in the existing MNE-Python
   cross-validation suites), latency budget tests, and fuzzing of device protocols.
 - **Versioned models.** Models are identified by their hash and ship with a model
   card: training data, metrics, ablation results and the node version they were
   validated with.
-- **Stable boundaries.** Out-of-tree nodes use a stable C interface or sandboxed
-  WebAssembly, so the core can change without breaking them; platform-specific
-  scheduling and audio code lives in one place per platform.
+- **In-tree first.** Nodes are developed in the repository. A stable C interface or
+  sandboxed WebAssembly for out-of-tree nodes follows once the node interface has
+  settled. Platform-specific scheduling and audio code lives in one place per
+  platform.
 
 ## Evaluation
 
@@ -341,9 +350,9 @@ evaluation therefore reports:
 
 1. **Latency measurement.** End-to-end measurement with outputs recorded back,
    per-node timing, budget tests in CI.
-2. **Real-time standard.** The node interface, the executor with worker teams,
-   compiled graphs, the real-time capable `ThreadPool`, and function effect analysis
-   and RealtimeSanitizer in CI, applied library by library.
+2. **Real-time standard.** The node interface and the executor with worker teams in
+   `mne_engine`, compiled graphs, the real-time capable `ThreadPool`, and function
+   effect analysis and RealtimeSanitizer in CI, applied library by library.
 3. **Streaming kernels and models.** Causal streaming kernels, stateful ONNX nodes
    with bound buffers, placement by measured latency, low-latency audio output as a
    clocked stream.

@@ -70,18 +70,18 @@ std::uint64_t received = 0;
 
 Pick an acquisition device or its simulator, watch it, record it to FIFF and play the recording back.
 
-````cpp title="src/examples/ex_acq_devices/main.cpp, line 589"
+````cpp title="src/examples/ex_acq_devices/main.cpp, line 603"
     const auto width = static_cast<std::uint64_t>(m_width);
     std::erase_if(m_events, [&](const AcqEvent& e) { return e.sample + width < m_next; }); // overwritten
-    std::vector<ChannelRhiView::EventMarker> markers;
+    std::vector<TraceMarkers::Event> markers;
     markers.reserve(m_events.size() + 1);
     for (const AcqEvent& e : m_events) {
-        markers.push_back({static_cast<int>(e.sample % width), e.code, QColor(), std::to_string(e.code)});
+        markers.push_back({static_cast<int>(e.sample % width), e.code, Color::black(), std::to_string(e.code)});
     }
-    markers.push_back({static_cast<int>(m_next % width), 0, QColor(0, 110, 230), "now"});
+    markers.push_back({static_cast<int>(m_next % width), 0, Color{0, 110, 230}, "now"});
     std::sort(markers.begin(), markers.end(), [](const auto& a, const auto& b) { return a.sample < b.sample; });
-    m_view->setData(m_sweep, 0);
-    m_view->setEvents(markers);
+    m_model.setData(m_sweep, 0);
+    m_browser.set_events(std::move(markers));
     updateHeader();
 }
 if (ended) {

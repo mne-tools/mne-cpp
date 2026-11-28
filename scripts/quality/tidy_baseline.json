@@ -1177,10 +1177,6 @@
       "modernize-use-nullptr": 2,
       "modernize-use-override": 8
     },
-    "src/libs/mne/viz/backends/qt/viewers/helpers/channelrhiview.cpp": {
-      "bugprone-float-loop-counter": 2,
-      "bugprone-incorrect-roundings": 1
-    },
     "src/libs/mne/viz/backends/qt/viewers/helpers/draggableframelesswidget.h": {
       "modernize-use-nullptr": 1,
       "modernize-use-override": 5

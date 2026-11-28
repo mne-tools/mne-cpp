@@ -112,10 +112,10 @@ Creates an error with context (control path, allocates).
 
 Pick an acquisition device or its simulator, watch it, record it to FIFF and play the recording back.
 
-````cpp title="src/examples/ex_acq_devices/main.cpp, line 504"
-m_view->setFileBounds(0, static_cast<int>(m_width) - 1);
-m_view->setData(m_sweep, 0);
-m_view->scrollToSample(0, false);
+````cpp title="src/examples/ex_acq_devices/main.cpp, line 518"
+m_browser.set_file_bounds(0, static_cast<int>(m_width) - 1);
+m_model.setData(m_sweep, 0);
+m_browser.scroll_to_sample(0, false);
 if (const AcqError e = device->start(); !e.ok()) {
     m_recorder.reset();
     return fail(e.text());

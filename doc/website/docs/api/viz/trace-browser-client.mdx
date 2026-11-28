@@ -836,6 +836,27 @@ browser.set_events(std::move(events));
 browser.set_annotations({{5000, 6500, Color{0, 90, 200}, "blink"}});
 ````
 
+### [ex_acq_devices](../../examples/acq/ex_acq_devices.mdx)
+
+Pick an acquisition device or its simulator, watch it, record it to FIFF and play the recording back.
+
+````cpp title="src/examples/ex_acq_devices/main.cpp, line 235"
+m_info->setObjectName("info");
+m_browser.set_source(&m_model.buffer());
+m_browser.set_overview_visible(false);
+TraceBrowserClient::Callbacks callbacks;
+callbacks.channel_bad_toggled = [this](int channel, bool bad) {
+    m_model.setChannelBad(channel, bad);
+};
+m_browser.set_callbacks(std::move(callbacks));
+m_view = new SurfaceView;
+m_view->setClient(&m_browser);
+connect(&m_model, &ChannelDataModel::dataChanged, this, [this] { m_browser.data_changed(); });
+connect(&m_model, &ChannelDataModel::metaChanged, this, [this] { m_browser.data_changed(); });
+auto* display = new QWidget;
+auto* displayLayout = new QVBoxLayout(display);
+````
+
 ## Authors of this file
 
 - Christoph Dinh &lt;christoph.dinh@mne-cpp.org&gt;

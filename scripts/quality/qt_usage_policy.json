@@ -11,7 +11,7 @@
   "kept": {
     "$comment": "Library -> { use: reason } for Qt kept by decision D16.",
     "viz/backends/qt": {
-      "Generic surface host (trace browser)": "SurfaceView (kit/surfaceview.h) hosts any Qt-free viz::SurfaceClient in a QRhiWidget (events, ticks, tooltips, RhiFrameRenderer), so the raw data browsers can drop their Qt label, ruler and overview widgets for viz::TraceBrowserClient; it raises the viz/backends/qt ceilings once (tokens 4060 -> 4145, public header includes 113 -> 114) until ChannelDataView and RtFiffRawView go.",
+      "Generic surface host (trace browser)": "SurfaceView (kit/surfaceview.h) hosts any Qt-free viz::SurfaceClient in a QRhiWidget (events, ticks, tooltips, RhiFrameRenderer), so the raw data browsers can drop their Qt label, ruler and overview widgets for viz::TraceBrowserClient; it raises the viz/backends/qt ceilings once (tokens 4060 -> 4145, public header includes 113 -> 114); removing ChannelDataView with its label, ruler-free overview and RHI view widgets then lowered them to 3535 tokens.",
       "SvgWriter (QPaintEngine)": "Replaces QSvgGenerator so the vector export of widgets needs Qt Gui only; dropping the Qt Svg module raised the disp ceilings once (tokens 6025 -> 6159, public header includes 110 -> 112).",
       "QWindow hosts and scene viewports (phase 3)": "ChannelWindow (QWindow + QRhi swap chain) next to the ChannelRhiView QRhiWidget host, and SceneViewport replacing the QGraphicsView scenes, raised the disp ceilings once (tokens 4846 -> 4885, public header includes 82 -> 89); the QRhiWidget hosts go with phase 4.",
       "Qt input translation shared with the brain view": "toScenePointerEvent() and toSceneWheelEvent() (plots/helpers/sceneinput.h), which ChannelRhiRenderer and disp3D's BrainViewCore share instead of each translating Qt events, raised the disp ceilings once (tokens 4543 -> 4549); the brain view's camera, input, layout and overlay moving to mne_scene lowered disp3D from 1961 to 1807 tokens.",
@@ -166,8 +166,8 @@
       "modules": []
     },
     "viz/backends/qt": {
-      "tokens": 4145,
-      "public_header_includes": 114,
+      "tokens": 3535,
+      "public_header_includes": 93,
       "modules": [
         "Core",
         "Gui",
@@ -176,12 +176,12 @@
       ],
       "by_category": {
         "containers": 11,
-        "files": 37,
-        "global": 665,
-        "gui": 1604,
-        "objects_signals": 365,
-        "other": 1092,
-        "strings": 366,
+        "files": 35,
+        "global": 535,
+        "gui": 1404,
+        "objects_signals": 309,
+        "other": 915,
+        "strings": 321,
         "time": 5
       }
     },
@@ -474,8 +474,6 @@
         "src/libs/mne/viz/backends/qt/viewers/helpers/evokedsetmodel.*",
         "src/libs/mne/viz/backends/qt/viewers/helpers/rtfiffrawviewmodel.*",
         "src/libs/mne/viz/backends/qt/viewers/helpers/mneoperator.*",
-        "src/libs/mne/viz/backends/qt/viewers/helpers/channelrhirenderer.*",
-        "src/libs/mne/viz/backends/qt/viewers/helpers/channelwindow.*",
         "src/libs/mne/viz/backends/qt/viewers/helpers/selectionitem.*",
         "src/libs/mne/viz/backends/qt/3d/*"
       ],

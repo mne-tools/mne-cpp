@@ -31,6 +31,7 @@
 //=============================================================================================================
 
 #include <QtTest>
+#include <QSettings>
 #include <QDockWidget>
 
 //=============================================================================================================
@@ -70,6 +71,18 @@ void TestAnalyzeAveraging::averagesEveryEventCodeLikePython()
     const QString rawPath = QCoreApplication::applicationDirPath() + "/../resources/data/mne-cpp-test-data/MEG/sample/sample_audvis_trunc_raw.fif";
     if (!QFile::exists(rawPath))
         QSKIP("Sample test data not found");
+
+    // Stored settings equal to the ones set below: the panel restores them without reports, so the plugin must
+    // take them from the panel, the baseline correction included
+    const QString stored = QStringLiteral("MNEANALYZE/Averaging/AveragingSettingsView/");
+    {
+        QSettings settings(QStringLiteral("MNECPP"));
+        settings.setValue(stored + QStringLiteral("preStimSeconds"), 100);
+        settings.setValue(stored + QStringLiteral("postStimSeconds"), 300);
+        settings.setValue(stored + QStringLiteral("baselineFromSeconds"), -100);
+        settings.setValue(stored + QStringLiteral("baselineToSeconds"), 0);
+        settings.setValue(stored + QStringLiteral("doBaselineCorrection"), true);
+    }
 
     auto data = QSharedPointer<AnalyzeData>::create();
     auto plugin = std::make_unique<Averaging>();

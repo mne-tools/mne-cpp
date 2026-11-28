@@ -560,6 +560,14 @@ aliases; replace the old spelling as below.
   `TraceScrollBar`, the ruler ticks, `TraceChannelOrder`) are tested on their
   own. `qt::SurfaceView` hosts any `viz::SurfaceClient` in Qt, and
   `ex_scene_sdl --browser` shows the browser in SDL3 without Qt.
+- `ChannelDataView` and its Qt helpers `ChannelRhiView`, `ChannelRhiRenderer`,
+  `ChannelWindow`, `ChannelLabelPanel` and `OverviewBarWidget` are removed:
+  mne_browse, `mne_acq view` and `ex_acq_devices` show a
+  `viz::TraceBrowserClient` in a `qt::SurfaceView` on the `TraceBuffer` of
+  `ChannelDataModel`. Keyboard shortcuts, label clicks that mark channels bad,
+  the ruler's marker menu and mne_browse's `DataWindow/…` window size, zoom and
+  colour settings keep working; `mne_acq view --screenshot` renders on the CPU,
+  so it also works offscreen.
 - `ChannelRhiRenderer` hosts a `viz::TraceViewClient`, the same trace view
   client the SDL example runs, instead of wiring its own view, animator,
   markers and frame builder; its host becomes the client's `viz::Surface`.

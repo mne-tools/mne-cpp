@@ -65,7 +65,8 @@
       "library": "acq",
       "libraries": [
         "acq",
-        "viz_qt"
+        "viz_qt",
+        "viz"
       ],
       "tasks": [
         "real-time"

@@ -610,6 +610,8 @@ void Averaging::loadFullGui(std::shared_ptr<mne::FiffInfo> pInfo)
     m_fPostStim = static_cast<float>(m_pAveragingPanel->post_stim()) / 1000.f;
 
     m_bAutoRecompute = m_pAveragingPanel->auto_compute();
+    // The panel restores the baseline correction without reporting it
+    m_bBaseline = m_pAveragingPanel->baseline_correction();
 
     m_bLoaded = true;
 }

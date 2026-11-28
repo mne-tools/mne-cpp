@@ -42,7 +42,7 @@ agent:
   overnight recordings with checks.
 - Testing: every application can be driven and inspected in CI, including against
   replayed recordings.
-- Reproducibility: a session is a document that can be saved, compared and replayed.
+- Reproducibility: a setup is a document that can be saved, compared and replayed.
 - Documentation: screenshots and walkthroughs rendered by driving the real
   application.
 
@@ -65,7 +65,7 @@ is off by default, and in acquisition it starts as observe-only.
    flow on the observation plane. Agents use only the control and observation planes.
    Processing in the data plane can include trained models, such as decoders run
    with ONNX Runtime; agents are clients and never run there.
-4. **State is a document.** A session (devices, streams, pipeline, paradigm,
+4. **State is a document.** An engine's setup (devices, streams, pipeline, paradigm,
    recording, views) is described declaratively. Changes are diffs that can be
    validated, reviewed, applied, undone and saved.
 5. **Time is first-class.** Every command, event and observation carries the sample
@@ -87,7 +87,7 @@ flowchart TB
   subgraph Engine["Engine (in every application and real-time tool)"]
     direction TB
     REG["Registry<br/>static commands + device controls + pipeline parameters"]
-    DOC["Session document<br/>devices · streams · pipeline · paradigm · recording · views"]
+    DOC["Setup (MNA document)<br/>devices · streams · pipeline · paradigm · recording · views"]
     subgraph Planes[" "]
       DP["Data plane<br/>acquisition threads · ring buffers · real-time pipeline"]
       CP["Control plane<br/>queued commands · scheduled at samples"]
@@ -126,50 +126,60 @@ published without locks and decimated before they leave the engine. External
 consumers that need samples (analysis in Python, closed-loop software) get them
 through LSL, the FieldTrip buffer, shared memory or DLPack, not through automation.
 
-### Session document
+### Setup document
 
-A session is a document, the way a layered image is a document in PhotoCraft:
+An engine's setup is a document, the way a layered image is a document in
+PhotoCraft. It is stored as MNA (JSON, or CBOR through the existing codecs) and
+extends `MnaProject`, which already holds pipeline nodes. The word *session* stays
+reserved for BIDS sessions (`MnaSession`).
 
-```yaml
-devices:
-  - name: meg
-    uri: neuromag://
-    controls: { hpi/enabled: true }
-  - name: stim
-    uri: lsl://Presentation
-pipeline: experiment.mna         # real-time graph: filter → HPI → averaging → display
-paradigm: { trigger_channel: STI101, events: { auditory/left: 1, auditory/right: 2 } }
-recording: { target: sub-01/ses-01/meg/sub-01_ses-01_task-aud_meg.fif, split_size: 2GB }
-views: [ raw_browser, averaging, hpi ]
+```json
+{
+  "devices": [
+    { "name": "meg", "uri": "neuromag://", "controls": { "hpi/enabled": true } },
+    { "name": "stim", "uri": "lsl://Presentation" }
+  ],
+  "pipeline": "experiment.mna",
+  "paradigm": { "trigger_channel": "STI101", "events": { "auditory/left": 1, "auditory/right": 2 } },
+  "recording": { "target": "sub-01/ses-01/meg/sub-01_ses-01_task-aud_meg.fif", "split_size": "2GB" },
+  "views": ["raw_browser", "averaging", "hpi"]
+}
 ```
 
-Clients read it (`session_get`), propose a change as a patch (`session_plan`, which
-validates it and reports what would happen), and apply it (`session_apply`). The
-engine reconciles the running state with the document: it opens or closes devices,
-rewires the pipeline and changes controls, each at a safe point. Every applied patch
-is recorded, can be undone, and is saved with the session, so an experiment can be
-set up again exactly.
+Clients read it (`mne_setup` `get`), propose a change as a patch (`plan`, which
+validates it and reports what would happen), and apply it (`apply`). The engine
+reconciles the running state with the document: it opens or closes devices, rewires
+the pipeline and changes controls, each at a safe point. Every applied patch is
+recorded, can be undone, and is saved with the setup, so an experiment can be set up
+again exactly.
 
-### Session API
+### Engine API
 
-Every frontend uses one API. A `Session` holds named data handles (an opened raw
+Every frontend uses one API. An `Engine` holds named data handles (an opened raw
 file, computed epochs, a forward solution, a device, a stream), runs commands as jobs
 with progress and cancellation, emits events, and records every invocation:
 
 ```cpp
-JobHandle Session::dispatch(const CommandInvocation& invocation);   // id + JSON params + input handles + at
-PlanResult Session::plan(const SessionPatch& patch) const;          // validate a change, report what it would do
-JobHandle Session::apply(const SessionPatch& patch);                // reconcile the running state
-DataInfo Session::inspect(const DataHandle& handle) const;          // JSON summary, no bulk data
-const CommandRegistry& Session::registry() const;
-EventStream Session::events();                                      // progress, data changed, alerts
-std::vector<CommandInvocation> Session::history() const;            // replayable
+JobHandle Engine::dispatch(const CommandInvocation& invocation);   // id + JSON params + input handles + at
+PlanResult Engine::plan(const SetupPatch& patch) const;            // validate a change, report what it would do
+JobHandle Engine::apply(const SetupPatch& patch);                  // reconcile the running state
+DataInfo Engine::inspect(const DataHandle& handle) const;          // JSON summary, no bulk data
+const CommandRegistry& Engine::registry() const;
+EventStream Engine::events();                                      // progress, data changed, alerts
+std::vector<CommandInvocation> Engine::history() const;            // replayable
 ```
 
-The history is an MNA graph: saving a session saves a reproducible pipeline, and an
-MNA file can be replayed through the same `dispatch`. The engine, the registry and
-the control channel live in a new library, `mne_automation`, built on `mne_mna` and
-`mne_acq`.
+The history is an MNA graph: it saves as a reproducible pipeline, and an MNA file can
+be replayed through the same `dispatch`.
+
+### One new library
+
+The design adds one library, `mne_engine`, and no further granular ones. It holds the
+engine, the registry, setups, the control channel and the node interface, and it takes
+over the real-time nodes now in `mne_dsp` (`dsp/rt`) and the execution of MNA graphs,
+so offline and real-time graphs share one executor. Domain libraries keep their
+algorithms and expose them as streaming kernels; the engine wraps them as nodes. The
+MNA file format stays where it is.
 
 ### Time
 
@@ -223,8 +233,10 @@ stay current without code for each device.
 
 ### Adding a device
 
-A device is added by implementing an `AcqBackend` and declaring its controls, as a
-built-in backend or as a shared library loaded at run time. The device then has a
+A device is added by implementing an `AcqBackend` in `mne_acq` and declaring its
+controls; vendor SDKs are loaded at run time, as today. Loading MNE-CPP backends from
+separate shared libraries is deferred until the backend interface has settled. The
+device then has a
 settings panel in MNE Scan, options in `mne_acq`, entries in the registry and MCP
 access with no further code. The synthetic backend and FIFF replay implement the same
 interface, so every device has a simulated twin with the same control surface.
@@ -289,10 +301,12 @@ does not interrupt a recording.
 
 ### Control channel
 
-A running engine can open a control channel: JSON-RPC 2.0 over a loopback WebSocket
-(or a Unix socket or named pipe) with a random token. It is off by default and enabled
-per launch (`--control`) or in the preferences. Methods are the registry entries plus
-`session.*` and `observe.*`, and what only a running application has:
+A running engine can open a control channel: JSON-RPC 2.0 over loopback TCP or a
+local socket (Unix socket or named pipe), using the transports in `mne_com`, with a
+random token. A WebSocket endpoint is added only for browser clients. The channel is
+off by default and enabled per launch (`--control`) or in the preferences. Methods are
+the registry entries plus `setup.*` and `observe.*`, and what only a running
+application has:
 
 - `ui.inspect`: open windows, selected channels, current time window, view settings.
 - `ui.screenshot`: offscreen rendering of a view through `mne_viz`, also used to
@@ -307,7 +321,7 @@ Subscriptions push observations and registry changes.
 
 Each engine with an open control channel publishes an instance file in the per-user
 settings folder (`instances/<app>-<pid>.json`: application, version, port, token,
-devices, session). The `mne mcp` gateway reads these files, so one MCP entry in a
+devices, setup). The `mne mcp` gateway reads these files, so one MCP entry in a
 client reaches every running MNE-CPP application, the way ArtCraft's gateway reaches
 every Craft app. Client configurations never contain a port or a token.
 
@@ -316,7 +330,7 @@ every Craft app. Client configurations never contain a port or a token.
 `mne mcp` is an MCP server generated from the registry. It targets the stateless MCP
 revision [2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28/changelog):
 there is no protocol session, so every tool takes the handles it works on (instance,
-session, device, data, job) as ordinary arguments. The handles are stable, readable
+device, data, job) as ordinary arguments. The handles are stable, readable
 ids minted by the engine (`scan@lab-meg-01`, `devices/meg`), not connection state, so
 a restarted client or a second agent can continue where another left off.
 
@@ -354,7 +368,7 @@ and [Anthropic's guidance on tool definitions](https://platform.claude.com/docs/
 | Tool | Actions |
 |---|---|
 | `mne_instances` | `list`, `launch` (an application, or a headless engine on a replay) |
-| `mne_session` | `get`, `plan`, `apply`, `undo`, `save` |
+| `mne_setup` | `get`, `plan`, `apply`, `undo`, `save` |
 | `mne_device` | `discover`, `controls`, `get`, `set`, `invoke` |
 | `mne_acquisition` | `start`, `stop`, `record_start`, `record_stop`, `annotate` |
 | `mne_observe` | `status`, `snapshot`, `wait`, `screenshot` |
@@ -384,7 +398,7 @@ to plain tools where it does not:
 | [Events](https://modelcontextprotocol.io/extensions/events/overview) | Alerts and conditions as event types with arguments and a payload schema (`impedance_above`, `head_movement`, `averages_reached`, `recording_stopped`). Cursors let a client that was disconnected resume, so an agent can supervise an overnight recording. | `mne_observe` `wait` |
 | [Tasks](https://modelcontextprotocol.io/extensions/tasks/overview) | Long jobs (forward models, inverse operators, FreeSurfer, batch pipelines) and recordings as durable tasks with progress and mid-flight input. | `mne_command` job handles |
 | [Skills](https://modelcontextprotocol.io/extensions/skills/overview) | Standard operating procedures as [Agent Skills](https://agentskills.io/specification): an EEG cap and impedance check, an MEG recording with cHPI, an auditory evoked response check. Labs add their own. | The same `SKILL.md` files in the installation |
-| [MCP Apps](https://modelcontextprotocol.io/extensions/apps/overview) | Live views inside the conversation: the WebAssembly builds of MNE Browse, MNE Analyze and MNE Inspect served as `ui://` resources, showing the same session the agent works on. | `mne_observe` `screenshot` |
+| [MCP Apps](https://modelcontextprotocol.io/extensions/apps/overview) | Live views inside the conversation: the WebAssembly builds of MNE Browse, MNE Analyze and MNE Inspect served as `ui://` resources, showing the same data the agent works on. | `mne_observe` `screenshot` |
 
 Commands that need a person (`record`, `stimulate`) return an *input required* result
 ([multi round-trip requests](https://modelcontextprotocol.io/specification/2026-07-28/basic/patterns/mrtr))
@@ -438,7 +452,7 @@ Acquisition involves people, often patients, and hardware. The engine enforces:
   modes, chosen by the operator: *observe* (read only, the default in acquisition),
   *suggest* (proposed patches appear in the application for the operator to accept),
   and *act within the envelope*.
-- **Safety envelope.** Per device and per session: allowed ranges, the states in
+- **Safety envelope.** Per device and per setup: allowed ranges, the states in
   which a control may change, rate limits, and commands that always need the
   operator (`stimulate`, stopping a running recording). `stimulate` is never
   available headless.
@@ -503,7 +517,7 @@ models who know MNE-Python can use it directly.
 - **Checked.** Commands declare checks before and after they run (MNA verification
   checks such as "covariance is positive definite"), and quality metrics are commands
   of their own, so an agent can verify its result before it builds on it.
-- **Reproducible.** Every session can be exported as an MNA pipeline and run again
+- **Reproducible.** Every engine's history can be exported as an MNA pipeline and run again
   by a person, a script or another agent.
 
 ### From analysis to real-time use
@@ -599,7 +613,7 @@ verification report to every release.
 | Skill Host and skills (`mne.skills.temporal_filter`, MNA project skills) | Commands in the registry, exposed through `mne mcp` |
 | Neuro Kernel | The engine in each application |
 | Workbench chat and agent loop | The user's MCP client |
-| Workflow files | MNA pipelines and session documents |
+| Workflow files | MNA pipelines and setups |
 
 MNE Analyze Studio stays in the tree until the commands it uses are in the registry,
 then it is removed.
@@ -620,16 +634,18 @@ risk, then acquisition:
    first evaluation tasks and skills on the sample data (raw data to a source
    estimate and a report).
 3. **Analysis applications.** The command palette and the control channel in MNE
-   Browse, MNE Analyze and MNE Inspect; MCP Apps with their WebAssembly builds; the
-   Tasks extension for long jobs and batches.
-4. **Engine core in `mne_acq`.** Live device controls from `AcqControlInfo`, the
-   session document, instance files, observation of status, quality and alerts,
-   tested against `synthetic://` and FIFF replay; then the Events extension.
+   Browse and MNE Inspect, and a new MNE Analyze built on the engine and `mne_viz`;
+   MCP Apps with their WebAssembly builds; the Tasks extension for long jobs and
+   batches.
+4. **Engine with acquisition.** `mne_engine` with live device controls from
+   `AcqControlInfo`, setups, instance files, observation of status, quality and
+   alerts, tested against `synthetic://` and FIFF replay; then the Events extension.
 5. **Safety.** Roles and modes, the safety envelope, and client changes written into
    the recording as annotations.
-6. **MNE Scan as an engine.** Plugin settings as live controls, the real-time
+6. **New MNE Scan.** A rewrite on the engine and `mne_viz`, with a new user
+   interface: device controls and node parameters as live controls, the real-time
    pipeline as an MNA graph, a headless mode, and later acquisition in its own
-   process.
+   process. Today's plugins move over as nodes one at a time.
 7. **Online installer and update check.** IFW repository on GitHub Pages, device
    drivers as components, signing and notarization, the in-app update check. This
    step does not depend on the others and can start at any time.
@@ -672,7 +688,7 @@ let the engine run it:
   provenance follows BIDS-Prov, so an agent knows what a trigger *means* and not only
   its value.
 - **BIDS-native recording.** The recording is written as a BIDS dataset from the
-  start, with sidecars filled from the session document, so data is ready for
+  start, with sidecars filled from the setup, so data is ready for
   analysis and for the next agent without conversion.
 - **A published catalog.** Each release publishes the registry as `registry.json`
   together with a machine-readable list of changes, so agents, skills and client
@@ -691,7 +707,7 @@ let the engine run it:
 - **Reasons with every change.** Each change by an agent carries a short explanation
   (not its reasoning), shown to the operator and stored with the annotation in the
   recording.
-- **Flight recorder.** Every session keeps a complete, replayable log of commands,
+- **Flight recorder.** Every run keeps a complete, replayable log of commands,
   events and observations, so an incident can be reproduced exactly with the same
   engine version on a replay of the same data.
 

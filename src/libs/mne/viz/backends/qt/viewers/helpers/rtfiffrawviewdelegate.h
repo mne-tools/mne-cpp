@@ -17,7 +17,7 @@
  * @ref mne::viz::qt::RtFiffRawViewModel into a polyline drawn inside the cell
  * rectangle. It applies the active y-scaling, the SSP / compensation
  * operators, the trigger overlays and the bad-channel greying, and
- * is shared by @ref mne::viz::qt::ChannelDataView and the rolling raw browser.
+ * is shared by mne::viz::TraceBrowserClient and the rolling raw browser.
  */
 
 #ifndef RTFIFFRAWVIEWDELEGATE_H

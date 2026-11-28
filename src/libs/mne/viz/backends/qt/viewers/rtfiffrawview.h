@@ -18,7 +18,7 @@
  * in @c helpers/. It owns the scrollbars, the marker / annotation
  * machinery, the trigger-channel overlay and forwards mouse-driven
  * channel selection / re-ordering events to the parent
- * @ref mne::viz::qt::ChannelDataView.
+ * mne::viz::TraceBrowserClient.
  */
 
 #ifndef RTFIFFRAWVIEW_H
