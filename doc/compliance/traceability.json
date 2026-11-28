@@ -392,8 +392,8 @@
       "missing_tests": []
     },
     "viz": {
-      "classes": 177,
-      "tested": 168,
+      "classes": 178,
+      "tested": 169,
       "untested": [
         "ElectrodeObject",
         "GeometryInfo",
@@ -408,7 +408,7 @@
       "missing_tests": []
     },
     "viz_qt": {
-      "classes": 76,
+      "classes": 75,
       "tested": 44,
       "untested": [
         "AbstractTreeItem",
@@ -422,7 +422,6 @@
         "ChannelInfoModel",
         "ChannelLabelPanel",
         "ColorMap",
-        "Control3DView",
         "DraggableFramelessWidget",
         "Graph",
         "ImageSc",

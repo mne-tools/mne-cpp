@@ -790,7 +790,8 @@ const apiSidebar: SidebarsConfig['apiSidebar'] = [
         'api/viz/modality-selection-panel',
         'api/viz/average-selection-panel',
         'api/viz/apply-to-panel',
-        'api/viz/raw-view-panel'
+        'api/viz/raw-view-panel',
+        'api/viz/control3-d-panel'
       ],
     },
     {
@@ -812,7 +813,6 @@ const apiSidebar: SidebarsConfig['apiSidebar'] = [
         'api/viz-qt/channel-rhi-view',
         'api/viz-qt/color-map',
         'api/viz-qt/panel-widget',
-        'api/viz-qt/control3-d-view',
         'api/viz-qt/draggable-frameless-widget',
         'api/viz-qt/evoked-set-model',
         'api/viz-qt/filter-plot',

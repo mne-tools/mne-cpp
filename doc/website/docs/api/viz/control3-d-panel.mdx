@@ -1,0 +1,218 @@
+---
+id: control3-d-panel
+title: "mne::viz::Control3DPanel"
+sidebar_label: Control3DPanel
+sidebar_position: 194
+---
+
+# Control3DPanel
+
+**Namespace:** `mne::viz` &nbsp;·&nbsp; **Library:** Visualization Library &nbsp;·&nbsp; **Source:** [`viz/panels/control_3d_panel.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/viz/panels/control_3d_panel.h)
+
+`#include <mne/viz/control_3d_panel.h>`
+
+```cpp
+class mne::viz::Control3DPanel
+```
+
+Tool panel of 3D views: the loaded data, view options (full screen, automated rotation, coordinate axis, single or multiple views, scene colour, screenshot) and light options (colour and intensity).
+
+The loaded data is a Custom field (data_key) the host fills with its own tree view of the 3D model, since that model is hierarchical and edited in place. Which parts show is chosen with flags ("Data", "View", "Light"). The options are not persisted, as hosts do not apply them on start. Setters are silent; user edits call the callbacks.
+
+### Inheritance
+
+```mermaid
+classDiagram
+    Panel <|-- Control3DPanel
+    click Panel href "../../viz/panel/"
+```
+
+---
+
+## Public Methods
+
+### Control3DPanel(flags)
+
+Constructs the panel: black scene, white light of intensity 0, single view.
+
+**Parameters:**
+
+- **flags** : *const std::vector&lt; std::string &gt; &*
+  Parts to show: "Data", "View" and "Light".
+
+---
+
+### ~Control3DPanel()
+
+---
+
+### set_flags(flags)
+
+Chooses the parts shown.
+
+**Parameters:**
+
+- **flags** : *const std::vector&lt; std::string &gt; &*
+  Parts to show: "Data", "View" and "Light".
+
+---
+
+### shows_data()
+
+**Returns:**
+
+- *bool* — Whether the loaded data shows.
+
+---
+
+### shows_view()
+
+**Returns:**
+
+- *bool* — Whether the view options show.
+
+---
+
+### shows_light()
+
+**Returns:**
+
+- *bool* — Whether the light options show.
+
+---
+
+### set_callbacks(callbacks)
+
+**Parameters:**
+
+- **callbacks** : *Callbacks*
+  What to call on user edits.
+
+---
+
+### scene_color()
+
+**Returns:**
+
+- *[Color](/docs/api/viz/color)* — The scene colour.
+
+---
+
+### set_scene_color(color)
+
+**Parameters:**
+
+- **color** : *const [Color](/docs/api/viz/color) &*
+  Scene colour, without a report.
+
+---
+
+### light_color()
+
+**Returns:**
+
+- *[Color](/docs/api/viz/color)* — The light colour.
+
+---
+
+### set_light_color(color)
+
+**Parameters:**
+
+- **color** : *const [Color](/docs/api/viz/color) &*
+  Light colour, without a report.
+
+---
+
+### light_intensity()
+
+**Returns:**
+
+- *double* — The light intensity.
+
+---
+
+### set_light_intensity(value)
+
+**Parameters:**
+
+- **value** : *double*
+  Light intensity, without a report.
+
+---
+
+### full_screen()
+
+**Returns:**
+
+- *bool* — Whether full screen is on.
+
+---
+
+### set_full_screen(on)
+
+**Parameters:**
+
+- **on** : *bool*
+  Whether full screen is on, without a report.
+
+---
+
+### rotation()
+
+**Returns:**
+
+- *bool* — Whether the automated rotation is on.
+
+---
+
+### set_rotation(on)
+
+**Parameters:**
+
+- **on** : *bool*
+  Whether the automated rotation is on, without a report.
+
+---
+
+### coord_axis()
+
+**Returns:**
+
+- *bool* — Whether the coordinate axis shows.
+
+---
+
+### set_coord_axis(on)
+
+**Parameters:**
+
+- **on** : *bool*
+  Whether the coordinate axis shows, without a report.
+
+---
+
+### multi_view()
+
+**Returns:**
+
+- *bool* — Whether multiple views are chosen.
+
+---
+
+### set_multi_view(on)
+
+**Parameters:**
+
+- **on** : *bool*
+  Whether multiple views are chosen, without a report.
+
+---
+
+## Example
+
+No example of its own: Tool panel of the MNE Analyze and MNE Scan 3D views, shown by the backends' panel hosts; works like CompensatorPanel, whose example shows the pattern.
+
+## Authors of this file
+
+- Christoph Dinh &lt;christoph.dinh@mne-cpp.org&gt;
