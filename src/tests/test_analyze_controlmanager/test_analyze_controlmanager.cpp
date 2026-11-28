@@ -23,7 +23,6 @@
 #include <anShared/Utils/types.h>
 #include <mne/viz/backends/qt/kit/panelwidget.h>
 #include <mne/viz/backends/qt/kit/settingspanel.h>
-#include <mne/viz/backends/qt/viewers/control3dview.h>
 #include <mne/viz/panels/panel.h>
 
 //=============================================================================================================
@@ -35,6 +34,10 @@
 #include <QComboBox>
 #include <QDockWidget>
 #include <QDoubleSpinBox>
+#include <QMenu>
+#include <QMessageBox>
+#include <QStandardItemModel>
+#include <QTreeView>
 #include <QPushButton>
 #include <QSpinBox>
 
@@ -191,9 +194,9 @@ void TestAnalyzeControlManager::publishesViewSettings()
     QCOMPARE(view.last().m_iTimeSpacers, spacer->currentIndex() == 2 ? 500 : 1000);
 
     // 3D controls
-    auto* control3d = dock->findChild<mne::viz::qt::Control3DView*>();
+    auto* control3d = panelWidget("Control3DView");
     QVERIFY(control3d);
-    auto* rotate = control3d->findChild<QCheckBox*>("m_checkBox_rotate");
+    auto* rotate = qobject_cast<QCheckBox*>(control3d->formPanel()->editor("rotate"));
     QVERIFY(rotate);
     const bool rotateBefore = rotate->isChecked();
     rotate->click();
@@ -201,18 +204,53 @@ void TestAnalyzeControlManager::publishesViewSettings()
     QCOMPARE(view3d.last().m_settingsToApply, View3DParameters::rotation);
     QCOMPARE(view3d.last().m_bToggleRotation, !rotateBefore);
 
-    auto* coordAxis = control3d->findChild<QCheckBox*>("m_checkBox_coordAxis");
+    auto* coordAxis = qobject_cast<QCheckBox*>(control3d->formPanel()->editor("coordAxis"));
     const bool axisBefore = coordAxis->isChecked();
     coordAxis->click();
     QTRY_COMPARE_WITH_TIMEOUT(view3d.last().m_settingsToApply, View3DParameters::coordAxis, 5000);
     QCOMPARE(view3d.last().m_bToogleCoordAxis, !axisBefore);
 
-    auto* intensity = control3d->findChild<QDoubleSpinBox*>("m_doubleSpinBox_colorIntensity");
+    auto* intensity = qobject_cast<QDoubleSpinBox*>(control3d->formPanel()->editor("lightIntensity"));
     intensity->setValue(intensity->value() == 50.0 ? 60.0 : 50.0);
     QTRY_COMPARE_WITH_TIMEOUT(view3d.last().m_settingsToApply, View3DParameters::lightIntensity, 5000);
     QCOMPARE(view3d.last().m_dLightIntensity, intensity->value());
 
-    control3d->findChild<QPushButton*>("m_pushButton_takeScreenshot")->click();
+    // The loaded 3D data shows in a tree whose context menu toggles the header and removes items
+    auto* tree = control3d->findChild<QTreeView*>("m_treeView_loadedData");
+    QVERIFY(tree);
+    QStandardItemModel model;
+    model.appendRow(new QStandardItem(QStringLiteral("lh.pial")));
+    model.appendRow(new QStandardItem(QStringLiteral("rh.pial")));
+    tree->setModel(&model);
+    QCoreApplication::processEvents();
+    const auto contextAction = [tree](const QString& text) {
+        emit tree->customContextMenuRequested(tree->visualRect(tree->model()->index(1, 0)).center());
+        QPointer<QMenu> menu = tree->findChildren<QMenu*>().last();
+        for (QAction* action : menu->actions()) {
+            if (action->text() == text) {
+                action->trigger();
+                break;
+            }
+        }
+        if (menu) {
+            menu->close();
+        }
+    };
+    contextAction(QStringLiteral("Toggle header"));
+    QVERIFY(tree->isHeaderHidden());
+    contextAction(QStringLiteral("Toggle header"));
+    QVERIFY(!tree->isHeaderHidden());
+    QTimer::singleShot(0, [] {
+        if (auto* box = qobject_cast<QMessageBox*>(QApplication::activeModalWidget())) {
+            box->button(QMessageBox::Yes)->click();
+        }
+    });
+    contextAction(QStringLiteral("Remove"));
+    QCOMPARE(model.rowCount(), 1);
+    QCOMPARE(model.item(0)->text(), QStringLiteral("lh.pial"));
+    tree->setModel(nullptr);
+
+    qobject_cast<QPushButton*>(control3d->formPanel()->editor("takeScreenshot"))->click();
     QTRY_COMPARE_WITH_TIMEOUT(view3d.last().m_settingsToApply, View3DParameters::screenshot, 5000);
 }
 

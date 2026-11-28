@@ -3857,23 +3857,6 @@
       "python_url": null
     },
     {
-      "name": "Control3DView",
-      "module": "viz_qt",
-      "header": "viz/backends/qt/viewers/control3dview.h",
-      "origin": "custom",
-      "mne_c_tool": null,
-      "mne_python": null,
-      "sklearn": null,
-      "test": null,
-      "example": null,
-      "status": "documented",
-      "documented": true,
-      "sidebar_position": 20,
-      "guide": null,
-      "python_equiv": null,
-      "python_url": null
-    },
-    {
       "name": "DraggableFramelessWidget",
       "module": "viz_qt",
       "header": "viz/backends/qt/viewers/helpers/draggableframelesswidget.h",
@@ -15398,6 +15381,25 @@
       "example_exempt": true,
       "example_exempt_reason": "Display settings panel of MNE Scan and MNE Analyze, shown by the backends' panel hosts; works like CompensatorPanel, whose example shows the pattern.",
       "sidebar_position": 193
+    },
+    {
+      "origin": "custom",
+      "mne_c_tool": null,
+      "mne_python": null,
+      "sklearn": null,
+      "status": "documented",
+      "documented": true,
+      "guide": null,
+      "python_equiv": null,
+      "python_url": null,
+      "name": "Control3DPanel",
+      "module": "viz",
+      "header": "viz/panels/control_3d_panel.h",
+      "test": "test_viz_settings_form",
+      "example": null,
+      "example_exempt": true,
+      "example_exempt_reason": "Tool panel of the MNE Analyze and MNE Scan 3D views, shown by the backends' panel hosts; works like CompensatorPanel, whose example shows the pattern.",
+      "sidebar_position": 194
     }
   ],
   "parity": {

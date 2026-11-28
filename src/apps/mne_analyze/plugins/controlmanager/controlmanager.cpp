@@ -22,8 +22,9 @@
 #include <anShared/Management/communicator.h>
 #include <mne/viz/backends/qt/kit/panelwidget.h>
 #include <mne/viz/backends/qt/qtconversions.h>
-#include <mne/viz/backends/qt/viewers/control3dview.h>
+#include <mne/viz/backends/qt/kit/settingspanel.h>
 #include <mne/viz/panels/apply_to_panel.h>
+#include <mne/viz/panels/control_3d_panel.h>
 #include <mne/viz/panels/raw_view_panel.h>
 #include <mne/viz/panels/scaling_panel.h>
 #ifdef MNE_VIZ_QT_3D
@@ -34,7 +35,12 @@
 // QT INCLUDES
 //=============================================================================================================
 
+#include <QAction>
+#include <QLayout>
 #include <QListWidgetItem>
+#include <QMenu>
+#include <QMessageBox>
+#include <QTreeView>
 
 //=============================================================================================================
 // STL INCLUDES
@@ -175,24 +181,51 @@ QDockWidget* ControlManager::getControl()
     m_ViewParameters.m_sImageType = "";
 
     //View3D Settings
-    m_pControl3DView = new mne::viz::qt::Control3DView(QString("MNEANALYZE/%1").arg(this->getName()), pTabWidget, slControlFlags);
+    auto pControl3D = std::make_shared<Control3DPanel>(slControlFlags);
+    Control3DPanel::Callbacks control3DCallbacks;
+    control3DCallbacks.scene_color_changed = [self](const Color& color) {
+        if (self) {
+            self->onSceneColorChange(toQColor(color));
+        }
+    };
+    control3DCallbacks.rotation_changed = [self](bool on) {
+        if (self) {
+            self->onRotationChanged(on);
+        }
+    };
+    control3DCallbacks.coord_axis_changed = [self](bool on) {
+        if (self) {
+            self->onShowCoordAxis(on);
+        }
+    };
+    control3DCallbacks.full_screen_changed = [self](bool on) {
+        if (self) {
+            self->onShowFullScreen(on);
+        }
+    };
+    control3DCallbacks.light_color_changed = [self](const Color& color) {
+        if (self) {
+            self->onLightColorChanged(toQColor(color));
+        }
+    };
+    control3DCallbacks.light_intensity_changed = [self](double value) {
+        if (self) {
+            self->onLightIntensityChanged(value);
+        }
+    };
+    control3DCallbacks.screenshot_wanted = [self]() {
+        if (self) {
+            self->onTakeScreenshotChanged();
+        }
+    };
+    pControl3D->set_callbacks(std::move(control3DCallbacks));
+    auto* pControl3DView = new PanelWidget(pControl3D, QString("MNEANALYZE/%1").arg(this->getName()), pTabWidget);
+    if (QWidget* pDataContainer = pControl3DView->formPanel()->customWidget(Control3DPanel::data_key)) {
+        m_pDataTreeView = createDataTreeView(pDataContainer);
+        pDataContainer->layout()->addWidget(m_pDataTreeView);
+    }
 
-    pTabWidget->addTab(m_pControl3DView, "3D");
-
-    connect(m_pControl3DView, &mne::viz::qt::Control3DView::sceneColorChanged,
-            this, &ControlManager::onSceneColorChange);
-    connect(m_pControl3DView, &mne::viz::qt::Control3DView::rotationChanged,
-            this, &ControlManager::onRotationChanged);
-    connect(m_pControl3DView, &mne::viz::qt::Control3DView::showCoordAxis,
-            this, &ControlManager::onShowCoordAxis);
-    connect(m_pControl3DView, &mne::viz::qt::Control3DView::showFullScreen,
-            this, &ControlManager::onShowFullScreen);
-    connect(m_pControl3DView, &mne::viz::qt::Control3DView::lightColorChanged,
-            this, &ControlManager::onLightColorChanged);
-    connect(m_pControl3DView, &mne::viz::qt::Control3DView::lightIntensityChanged,
-            this, &ControlManager::onLightIntensityChanged);
-    connect(m_pControl3DView, &mne::viz::qt::Control3DView::takeScreenshotChanged,
-            this, &ControlManager::onTakeScreenshotChanged);
+    pTabWidget->addTab(pControl3DView, "3D");
 
     m_pApplyTo = std::make_shared<ApplyToPanel>();
     m_pApplyToView = new PanelWidget(m_pApplyTo, "", wrappedScrollArea);
@@ -335,11 +368,39 @@ void ControlManager::onMakeScreenshot(const QString& imageType)
 
 //=============================================================================================================
 
+QTreeView* ControlManager::createDataTreeView(QWidget* parent)
+{
+    auto* pTreeView = new QTreeView(parent);
+    pTreeView->setObjectName(QStringLiteral("m_treeView_loadedData"));
+    pTreeView->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Expanding);
+    pTreeView->setMinimumHeight(250);
+    pTreeView->setSelectionMode(QAbstractItemView::SingleSelection);
+    pTreeView->setSelectionBehavior(QAbstractItemView::SelectItems);
+    pTreeView->setContextMenuPolicy(Qt::CustomContextMenu);
+    connect(pTreeView, &QWidget::customContextMenuRequested, pTreeView, [pTreeView](const QPoint& pos) {
+        auto* pMenu = new QMenu(pTreeView);
+        pMenu->setAttribute(Qt::WA_DeleteOnClose);
+        connect(pMenu->addAction(tr("Toggle header")), &QAction::triggered, pTreeView, [pTreeView]() {
+            pTreeView->setHeaderHidden(!pTreeView->isHeaderHidden());
+        });
+        const QPersistentModelIndex index = pTreeView->indexAt(pos);
+        connect(pMenu->addAction(tr("Remove")), &QAction::triggered, pTreeView, [pTreeView, index]() {
+            if (index.isValid() && QMessageBox::question(pTreeView, tr("Remove item"), tr("Are you sure you want to delete the item?")) == QMessageBox::Yes && index.isValid()) {
+                pTreeView->model()->removeRow(index.row(), index.parent());
+            }
+        });
+        pMenu->popup(pTreeView->viewport()->mapToGlobal(pos));
+    });
+    return pTreeView;
+}
+
+//=============================================================================================================
+
 #ifdef MNE_VIZ_QT_3D
 void ControlManager::init3DGui(QSharedPointer<BrainTreeModel> pModel)
 {
-    if (m_pControl3DView)
-        m_pControl3DView->setModel(pModel.data());
+    if (m_pDataTreeView)
+        m_pDataTreeView->setModel(pModel.data());
 }
 #endif
 

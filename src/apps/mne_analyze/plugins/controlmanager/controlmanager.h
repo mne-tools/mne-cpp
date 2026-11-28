@@ -55,7 +55,6 @@ class ApplyToPanel;
 
 namespace mne::viz::qt
 {
-class Control3DView;
 class PanelWidget;
 }
 
@@ -238,9 +237,19 @@ private:
      */
     void onTakeScreenshotChanged();
 
+    //=========================================================================================================
+    /**
+     * Creates the tree view of the loaded 3D data, with a context menu to toggle the header and remove items.
+     *
+     * @param[in] parent   Container of the tree view.
+     *
+     * @return The tree view.
+     */
+    static QTreeView* createDataTreeView(QWidget* parent);
+
     QPointer<mne::analyze::Communicator> m_pCommu; /**< Communicator to send events trhoug hevent manager. */
 
-    QPointer<mne::viz::qt::Control3DView> m_pControl3DView; /**< Controls for 3d View. */
+    QPointer<QTreeView> m_pDataTreeView; /**< Tree of the loaded 3D data in the 3D controls; null until getControl() and after the dock is closed. */
 
     QPointer<mne::viz::qt::PanelWidget> m_pApplyToView;  /**< Shows m_pApplyTo; null until getControl() and after the dock is closed. */
     std::shared_ptr<mne::viz::ApplyToPanel> m_pApplyTo;  /**< Controls for selecting views to apply settings. */

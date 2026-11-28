@@ -53,11 +53,6 @@ class DigitizerSetTreeItem;
 class DipoleTreeItem;
 }
 
-namespace mne::viz::qt
-{
-class Control3DView;
-}
-
 namespace mne
 {
 class FiffCoordTrans;
@@ -209,8 +204,7 @@ private:
     QHash<const mne::analyze::AbstractModel*, QPersistentModelIndex> m_dipoleItems; /**< Scene item of each dipole fit model. */
     mne::viz::qt::BemTreeItem* m_pBemTreeCoreg;                                     /**< TThe BEM head model of the coregistration plugin. */
 
-    QPointer<mne::viz::qt::BrainView> m_pView3D;   /**< The Disp3D view; the main window owns it once getView() handed it over. */
-    mne::viz::qt::Control3DView* m_pControl3DView; /**< The 3D Control view. */
+    QPointer<mne::viz::qt::BrainView> m_pView3D; /**< The Disp3D view; the main window owns it once getView() handed it over. */
 
     bool m_bPickingActivated; /**< If Picking is activated*/
 

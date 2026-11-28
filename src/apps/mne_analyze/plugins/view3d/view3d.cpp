@@ -30,7 +30,6 @@
 #include <mne/viz/backends/qt/3d/model/items/digitizertreeitem.h>
 #include <mne/viz/backends/qt/3d/model/items/bemtreeitem.h>
 #include <mne/viz/backends/qt/3d/model/items/dipoletreeitem.h>
-#include <mne/viz/backends/qt/viewers/control3dview.h>
 #include <mne/fiff/fiff_dig_point_set.h>
 
 //=============================================================================================================

@@ -61,7 +61,6 @@ class RealTimeConnectivityEstimate;
 namespace mne::viz::qt
 {
 class QuickControlView;
-class Control3DView;
 }
 
 namespace mne

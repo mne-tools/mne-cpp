@@ -11396,6 +11396,7 @@
         "AveragingPanel",
         "CompensatorPanel",
         "ConnectivityPanel",
+        "Control3DPanel",
         "CoregistrationPanel",
         "CovariancePanel",
         "DipoleFitPanel",

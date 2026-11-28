@@ -530,6 +530,12 @@ aliases; replace the old spelling as below.
   pre-processing of the viewers is Qt-free. `test_dsp_display_preprocessing`
   runs the former model code next to `DisplayCorrection` and `RtRawDisplay`
   and checks identical output.
+- The 3D view controls are a toolkit-free panel: `viz::Control3DPanel`
+  replaces `Control3DView` with the view options (full screen, rotation,
+  coordinate axis, single or multiple views, scene colour, screenshot) and the
+  light options (colour, intensity). The mne_analyze control manager hosts it
+  with the tree of the loaded 3D data in a custom field; the mne_scan 3D
+  display uses it for screenshots and single or multiple views.
 - `ChannelRhiRenderer` hosts a `viz::TraceViewClient`, the same trace view
   client the SDL example runs, instead of wiring its own view, animator,
   markers and frame builder; its host becomes the client's `viz::Surface`.

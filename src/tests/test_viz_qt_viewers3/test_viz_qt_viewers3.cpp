@@ -35,9 +35,9 @@
 #include <mne/viz/panels/dipole_fit_panel.h>
 #include <mne/viz/backends/qt/viewers/bidsview.h>
 #include <mne/viz/backends/qt/viewers/butterflyview.h>
-#include <mne/viz/backends/qt/viewers/control3dview.h>
 #include <mne/viz/backends/qt/kit/panelwidget.h>
 #include <mne/viz/panels/artifact_panel.h>
+#include <mne/viz/panels/control_3d_panel.h>
 #include <mne/viz/panels/project_panel.h>
 #include <mne/viz/backends/qt/viewers/helpers/timerulerwidget.h>
 #include <mne/viz/backends/qt/viewers/helpers/channellabelpanel.h>
@@ -97,7 +97,7 @@ private slots:
     void construct_dipoleFitPanel();
     void construct_bidsView();
     void construct_butterflyView();
-    void construct_control3DView();
+    void construct_control3DPanel();
     void construct_artifactPanel();
     void construct_projectPanel();
     void construct_timeRulerWidget();
@@ -172,9 +172,9 @@ void TestVizQtViewers3::construct_butterflyView()
 
 //=============================================================================================================
 
-void TestVizQtViewers3::construct_control3DView()
+void TestVizQtViewers3::construct_control3DPanel()
 {
-    Control3DView* pView = new Control3DView(settingsPath(), m_pHolder.data());
+    auto* pView = new PanelWidget(std::make_shared<Control3DPanel>(), settingsPath(), m_pHolder.data());
     QVERIFY(pView != nullptr);
 
     pView->resize(320, 240);

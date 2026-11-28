@@ -66,6 +66,7 @@ set(SOURCES
   panels/average_layout_panel.cpp
   panels/channel_selection_panel.cpp
   panels/compensator_panel.cpp
+  panels/control_3d_panel.cpp
   panels/forward_panel.cpp
   panels/trigger_detection_panel.cpp
   panels/artifact_panel.cpp
@@ -181,6 +182,7 @@ set(HEADERS
   panels/average_layout_panel.h
   panels/channel_selection_panel.h
   panels/compensator_panel.h
+  panels/control_3d_panel.h
   panels/forward_panel.h
   panels/trigger_detection_panel.h
   panels/artifact_panel.h

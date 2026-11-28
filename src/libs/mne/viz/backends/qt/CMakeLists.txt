@@ -53,7 +53,6 @@ set(SOURCES
     viewers/progressview.cpp
     viewers/butterflyview.cpp
     viewers/quickcontrolview.cpp
-    viewers/control3dview.cpp
     viewers/channeldataview.cpp
     viewers/rtfiffrawview.cpp
     viewers/multiviewwindow.cpp
@@ -124,7 +123,6 @@ set(HEADERS
     viewers/progressview.h
     viewers/butterflyview.h
     viewers/quickcontrolview.h
-    viewers/control3dview.h
     viewers/channeldataview.h
     viewers/rtfiffrawview.h
     viewers/multiviewwindow.h
@@ -183,7 +181,6 @@ set(UI
     viewers/formfiles/scalecontrol.ui
     viewers/formfiles/progressview.ui
     viewers/formfiles/quickcontrolview.ui
-    viewers/formfiles/control3dview.ui
     viewers/formfiles/bidsview.ui
 )
 

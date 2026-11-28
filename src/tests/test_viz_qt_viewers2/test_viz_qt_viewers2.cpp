@@ -54,8 +54,8 @@
 #include <mne/viz/backends/qt/viewers/helpers/evokedsetmodel.h>
 #include <mne/viz/backends/qt/viewers/helpers/channelinfomodel.h>
 #include <mne/viz/panels/dipole_fit_panel.h>
-#include <mne/viz/backends/qt/viewers/control3dview.h>
 #include <mne/viz/panels/apply_to_panel.h>
+#include <mne/viz/panels/control_3d_panel.h>
 #include <mne/viz/backends/qt/viewers/helpers/rtfiffrawviewdelegate.h>
 #include <mne/viz/backends/qt/viewers/helpers/bidsviewmodel.h>
 #include <mne/viz/backends/qt/viewers/helpers/mneoperator.h>
@@ -104,19 +104,15 @@
 #include <QTableView>
 #include <QTableWidget>
 #include <QTemporaryDir>
-#include <QMessageBox>
 #include <QColorDialog>
 #include <QToolButton>
 #include <QFileDialog>
 #include <QFileInfo>
 #include <QLocale>
-#include <QRadioButton>
 #include <QVector3D>
 #include <QTimer>
 #include <QPointer>
 #include <QTreeView>
-#include <QStyledItemDelegate>
-#include <QStandardItemModel>
 #include <QStandardItem>
 #include <QKeyEvent>
 
@@ -265,22 +261,6 @@ void answerNextModal(const std::function<void(QWidget*)>& fn)
         } else {
             answerNextModal(fn);
         }
-    });
-}
-
-/** Clicks the button labelled sText on the next modal QMessageBox. */
-void clickNextMessageBoxButton(const QString& sText)
-{
-    answerNextModal([sText](QWidget* pModal) {
-        auto* pBox = qobject_cast<QMessageBox*>(pModal);
-        QVERIFY(pBox);
-        for (QAbstractButton* pButton : pBox->buttons()) {
-            if (pButton->text().remove(QLatin1Char('&')) == sText) {
-                pButton->click();
-                return;
-            }
-        }
-        QFAIL(qPrintable(QStringLiteral("no button ") + sText));
     });
 }
 
@@ -555,16 +535,16 @@ private slots:
 
     //=========================================================================================================
     /**
-     * Verifies that Control3DView constructs headlessly and basic setters
-     * do not crash.
+     * Verifies that Control3DPanel in a PanelWidget constructs headlessly and saves and loads its settings.
      */
-    void control3dView_lifecycle();
+    void control3dPanel_lifecycle();
 
     //=========================================================================================================
     /**
-     * Verifies Control3DView tool flags, view and light signals, color pickers and the data tree context menu.
+     * Verifies Control3DPanel in a PanelWidget: tool flags, view and light callbacks, colour pickers and the data
+     * container.
      */
-    void control3dView_flagsSignalsAndTree();
+    void control3dPanel_flagsAndCallbacks();
 
     //=========================================================================================================
     /**
@@ -4245,142 +4225,123 @@ void TestVizQtViewers2::dipoleFitPanel_inPanelWidget()
 
 //=============================================================================================================
 
-void TestVizQtViewers2::control3dView_flagsSignalsAndTree()
+void TestVizQtViewers2::control3dPanel_flagsAndCallbacks()
 {
-    Control3DView view(QString{}, nullptr, {"Data"});
+    auto panel = std::make_shared<mne::viz::Control3DPanel>(std::vector<std::string>{"Data"});
+    PanelWidget view(panel);
     view.show();
-    auto* pTree = view.findChild<QTreeView*>(QStringLiteral("m_treeView_loadedData"));
-    auto* pViewBox = view.findChild<QWidget*>(QStringLiteral("m_groupBox_viewOptions"));
-    auto* pLightBox = view.findChild<QWidget*>(QStringLiteral("m_groupBox_lightOptions"));
-    QVERIFY(pTree);
-    QVERIFY(pViewBox);
-    QVERIFY(pLightBox);
-    QVERIFY(!pTree->isHidden());
-    QVERIFY(pViewBox->isHidden());
-    QVERIFY(pLightBox->isHidden());
+    QCOMPARE(view.windowTitle(), QStringLiteral("3D Control"));
+    SettingsPanel* form = view.formPanel();
+    QWidget* data = form->customWidget(mne::viz::Control3DPanel::data_key);
+    QVERIFY(data && data->layout());
+    QVERIFY(data->isVisible());
+    QVERIFY(!form->editor("rotate") || !form->editor("rotate")->isVisible());
+    QVERIFY(!form->editor("lightIntensity") || !form->editor("lightIntensity")->isVisible());
 
-    // Enabling the tools (again) shows them and wires each control exactly once
-    view.setFlags({"View", "Light"});
-    view.setFlags({"View", "Light"});
-    QVERIFY(pTree->isHidden());
-    QVERIFY(!pViewBox->isHidden());
-    QVERIFY(!pLightBox->isHidden());
+    // Enabling the tools (again) shows them; the data container hides
+    panel->set_flags({"View", "Light"});
+    panel->set_flags({"View", "Light"});
+    QCoreApplication::processEvents();
+    QVERIFY(!form->customWidget(mne::viz::Control3DPanel::data_key)->isVisible());
+    QVERIFY(form->editor("rotate")->isVisible());
+    QVERIFY(form->editor("lightIntensity")->isVisible());
 
-    QSignalSpy fullSpy(&view, &Control3DView::showFullScreen);
-    QSignalSpy rotSpy(&view, &Control3DView::rotationChanged);
-    QSignalSpy axisSpy(&view, &Control3DView::showCoordAxis);
-    QSignalSpy shotSpy(&view, &Control3DView::takeScreenshotChanged);
-    QSignalSpy singleSpy(&view, &Control3DView::toggleSingleView);
-    QSignalSpy multiSpy(&view, &Control3DView::toggleMutiview);
-    QSignalSpy intensitySpy(&view, &Control3DView::lightIntensityChanged);
-    view.findChild<QCheckBox*>(QStringLiteral("m_checkBox_showFullScreen"))->click();
-    view.findChild<QCheckBox*>(QStringLiteral("m_checkBox_rotate"))->click();
-    view.findChild<QCheckBox*>(QStringLiteral("m_checkBox_coordAxis"))->click();
-    view.findChild<QPushButton*>(QStringLiteral("m_pushButton_takeScreenshot"))->click();
-    QTest::mousePress(view.findChild<QRadioButton*>(QStringLiteral("m_radioButton_multi")), Qt::LeftButton);
-    QTest::mousePress(view.findChild<QRadioButton*>(QStringLiteral("m_radioButton_single")), Qt::LeftButton);
-    auto* pIntensity = view.findChild<QDoubleSpinBox*>(QStringLiteral("m_doubleSpinBox_colorIntensity"));
-    pIntensity->setValue(pIntensity->value() + pIntensity->singleStep());
-    QCOMPARE(fullSpy.count(), 1);
-    QCOMPARE(rotSpy.count(), 1);
-    QCOMPARE(axisSpy.count(), 1);
-    QCOMPARE(shotSpy.count(), 1);
-    QCOMPARE(multiSpy.count(), 1);
-    QCOMPARE(singleSpy.count(), 1);
-    QCOMPARE(intensitySpy.count(), 1);
-    QCOMPARE(intensitySpy.last().at(0).toDouble(), pIntensity->value());
+    int full = 0;
+    int rotations = 0;
+    int axes = 0;
+    int shots = 0;
+    int singles = 0;
+    int multis = 0;
+    std::vector<double> intensities;
+    std::vector<mne::viz::Color> scenes;
+    std::vector<mne::viz::Color> lights;
+    mne::viz::Control3DPanel::Callbacks callbacks;
+    callbacks.full_screen_changed = [&full](bool on) {
+        full += on ? 1 : 0;
+    };
+    callbacks.rotation_changed = [&rotations](bool on) {
+        rotations += on ? 1 : 0;
+    };
+    callbacks.coord_axis_changed = [&axes](bool on) {
+        axes += on ? 1 : 0;
+    };
+    callbacks.screenshot_wanted = [&shots]() {
+        ++shots;
+    };
+    callbacks.single_view_wanted = [&singles]() {
+        ++singles;
+    };
+    callbacks.multi_view_wanted = [&multis]() {
+        ++multis;
+    };
+    callbacks.light_intensity_changed = [&intensities](double value) {
+        intensities.push_back(value);
+    };
+    callbacks.scene_color_changed = [&scenes](const mne::viz::Color& color) {
+        scenes.push_back(color);
+    };
+    callbacks.light_color_changed = [&lights](const mne::viz::Color& color) {
+        lights.push_back(color);
+    };
+    panel->set_callbacks(std::move(callbacks));
 
-    // Color pickers stream the color while choosing and keep the accepted one
-    auto pickColor = [](const QColor& color, bool bAccept) {
-        answerNextModal([color, bAccept](QWidget* pModal) {
+    qobject_cast<QCheckBox*>(form->editor("showFullScreen"))->click();
+    qobject_cast<QCheckBox*>(form->editor("rotate"))->click();
+    qobject_cast<QCheckBox*>(form->editor("coordAxis"))->click();
+    qobject_cast<QPushButton*>(form->editor("takeScreenshot"))->click();
+    auto* mode = qobject_cast<QComboBox*>(form->editor("viewMode"));
+    QVERIFY(mode);
+    mode->setCurrentIndex(1);
+    mode->setCurrentIndex(0);
+    auto* intensity = qobject_cast<QDoubleSpinBox*>(form->editor("lightIntensity"));
+    QVERIFY(intensity);
+    QCOMPARE(intensity->decimals(), 3);
+    intensity->setValue(intensity->value() + intensity->singleStep());
+    QCOMPARE(full, 1);
+    QCOMPARE(rotations, 1);
+    QCOMPARE(axes, 1);
+    QCOMPARE(shots, 1);
+    QCOMPARE(multis, 1);
+    QCOMPARE(singles, 1);
+    QCOMPARE(intensities, std::vector<double>{intensity->value()});
+    QVERIFY(panel->full_screen() && panel->rotation() && panel->coord_axis() && !panel->multi_view());
+
+    // The colour buttons pick scene and light colours
+    auto pickColor = [](const QColor& color) {
+        answerNextModal([color](QWidget* pModal) {
             auto* pDialog = qobject_cast<QColorDialog*>(pModal);
             QVERIFY(pDialog);
             pDialog->setCurrentColor(color);
-            if (bAccept) {
-                static_cast<QDialog*>(pDialog)->accept();
-            } else {
-                static_cast<QDialog*>(pDialog)->reject();
-            }
+            static_cast<QDialog*>(pDialog)->accept();
         });
     };
-    QSignalSpy sceneSpy(&view, &Control3DView::sceneColorChanged);
-    QSignalSpy lightSpy(&view, &Control3DView::lightColorChanged);
-    auto* pScene = view.findChild<QPushButton*>(QStringLiteral("m_pushButton_sceneColorPicker"));
-    auto* pLight = view.findChild<QPushButton*>(QStringLiteral("m_pushButton_lightColorPicker"));
-    pickColor(QColor(20, 40, 60), true);
-    pScene->click();
-    QCOMPARE(sceneSpy.last().at(0).value<QColor>(), QColor(20, 40, 60));
-    QVERIFY(pScene->styleSheet().contains(QStringLiteral("rgb(20, 40, 60)")));
-    pickColor(QColor(200, 100, 50), true);
-    pLight->click();
-    QCOMPARE(lightSpy.last().at(0).value<QColor>(), QColor(200, 100, 50));
-    QVERIFY(pLight->styleSheet().contains(QStringLiteral("rgb(200, 100, 50)")));
+    pickColor(QColor(20, 40, 60));
+    qobject_cast<QToolButton*>(form->editor("sceneColor"))->click();
+    QCOMPARE(scenes, (std::vector<mne::viz::Color>{{20, 40, 60, 255}}));
+    pickColor(QColor(200, 100, 50));
+    qobject_cast<QToolButton*>(form->editor("lightColor"))->click();
+    QCOMPARE(lights, (std::vector<mne::viz::Color>{{200, 100, 50, 255}}));
     QCOMPARE(view.findChildren<QColorDialog*>().size(), 0);
 
-    // Cancelling reverts the previewed color
-    pickColor(QColor(1, 2, 3), false);
-    pScene->click();
-    QCOMPARE(sceneSpy.last().at(0).value<QColor>(), QColor(20, 40, 60));
-    QVERIFY(pScene->styleSheet().contains(QStringLiteral("rgb(20, 40, 60)")));
-    pickColor(QColor(4, 5, 6), false);
-    pLight->click();
-    QCOMPARE(lightSpy.last().at(0).value<QColor>(), QColor(200, 100, 50));
-    QVERIFY(pLight->styleSheet().contains(QStringLiteral("rgb(200, 100, 50)")));
-
-    // Data tree: header toggle and confirmed removal through the context menu
-    view.setFlags({"Data"});
-    QStandardItemModel model(0, 2);
-    model.appendRow({new QStandardItem(QStringLiteral("lh.pial")), new QStandardItem(QStringLiteral("left"))});
-    model.appendRow({new QStandardItem(QStringLiteral("rh.pial")), new QStandardItem(QStringLiteral("right"))});
-    view.setModel(&model);
-    QStyledItemDelegate delegate;
-    view.setDelegate(&delegate);
-    QCOMPARE(pTree->itemDelegate(), &delegate);
-    QVERIFY(!pTree->isHeaderHidden());
-    QCoreApplication::processEvents();
-    auto contextAction = [&view, pTree](const QString& sText) {
-        emit pTree->customContextMenuRequested(pTree->visualRect(pTree->model()->index(1, 0)).center());
-        QPointer<QMenu> pMenu = view.findChildren<QMenu*>().last();
-        for (QAction* pAction : pMenu->actions()) {
-            if (pAction->text() == sText) {
-                pAction->trigger();
-                break;
-            }
-        }
-        if (pMenu) {
-            pMenu->close();
-        }
-    };
-    contextAction(QStringLiteral("Toggle header"));
-    QVERIFY(pTree->isHeaderHidden());
-    contextAction(QStringLiteral("Toggle header"));
-    QVERIFY(!pTree->isHeaderHidden());
-    clickNextMessageBoxButton(QStringLiteral("No"));
-    contextAction(QStringLiteral("Remove"));
-    QCOMPARE(model.rowCount(), 2);
-    clickNextMessageBoxButton(QStringLiteral("Yes"));
-    contextAction(QStringLiteral("Remove"));
-    QCOMPARE(model.rowCount(), 1);
-    QCOMPARE(model.item(0)->text(), QStringLiteral("lh.pial"));
-    // A closed context menu does not stay alive
-    QCoreApplication::sendPostedEvents(nullptr, QEvent::DeferredDelete);
-    QCOMPARE(view.findChildren<QMenu*>().size(), 0);
-
-    view.onTreeViewDescriptionHide();
-    QVERIFY(pTree->isColumnHidden(1));
-    view.onTreeViewDescriptionHide();
-    QVERIFY(!pTree->isColumnHidden(1));
+    // Setters are silent
+    panel->set_scene_color(mne::viz::Color{1, 2, 3, 255});
+    panel->set_multi_view(true);
+    panel->set_rotation(false);
+    QCOMPARE(scenes.size(), std::size_t{1});
+    QCOMPARE(multis, 1);
+    QCOMPARE(rotations, 1);
+    QCOMPARE(mode->currentIndex(), 1);
+    QVERIFY(!qobject_cast<QCheckBox*>(form->editor("rotate"))->isChecked());
 }
 
 //=============================================================================================================
 
-void TestVizQtViewers2::control3dView_lifecycle()
+void TestVizQtViewers2::control3dPanel_lifecycle()
 {
-    Control3DView view("test_viz_qt_viewers2");
-
-    // save/load are public; clearView is protected so we only call public API
+    PanelWidget view(std::make_shared<mne::viz::Control3DPanel>(), QStringLiteral("test_viz_qt_viewers2"));
     view.saveSettings();
     view.loadSettings();
+    view.clearView();
 
     QApplication::processEvents();
 }

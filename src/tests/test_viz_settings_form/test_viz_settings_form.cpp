@@ -27,6 +27,7 @@
 #include <mne/viz/panels/average_selection_panel.h>
 #include <mne/viz/panels/compensator_panel.h>
 #include <mne/viz/panels/connectivity_panel.h>
+#include <mne/viz/panels/control_3d_panel.h>
 #include <mne/viz/panels/filter_settings_panel.h>
 #include <mne/viz/figures/canvas.h>
 #include <mne/viz/figures/text_metrics.h>
@@ -1008,6 +1009,74 @@ void test_raw_view_panel()
     CHECK(!some.form().field("makeScreenshot")->hidden && some.form().field("viewZoomFactor")->persistent);
 }
 
+void test_control_3d_panel()
+{
+    Control3DPanel panel;
+    CHECK(panel.id() == "Control3DView" && panel.shows_data() && panel.shows_view() && panel.shows_light());
+    CHECK(panel.scene_color() == Color::black() && panel.light_color() == Color::white() && panel.light_intensity() == 0.0);
+    CHECK(!panel.full_screen() && !panel.rotation() && !panel.coord_axis() && !panel.multi_view());
+    CHECK(panel.form().field(Control3DPanel::data_key)->kind == SettingField::Kind::Custom);
+
+    std::vector<Color> scenes;
+    std::vector<Color> lights;
+    std::vector<double> intensities;
+    std::vector<std::string> events;
+    Control3DPanel::Callbacks callbacks;
+    callbacks.scene_color_changed = [&scenes](const Color& color) {
+        scenes.push_back(color);
+    };
+    callbacks.light_color_changed = [&lights](const Color& color) {
+        lights.push_back(color);
+    };
+    callbacks.light_intensity_changed = [&intensities](double value) {
+        intensities.push_back(value);
+    };
+    callbacks.rotation_changed = [&events](bool on) {
+        events.push_back(on ? "rotate" : "still");
+    };
+    callbacks.screenshot_wanted = [&events]() {
+        events.emplace_back("screenshot");
+    };
+    callbacks.single_view_wanted = [&events]() {
+        events.emplace_back("single");
+    };
+    callbacks.multi_view_wanted = [&events]() {
+        events.emplace_back("multi");
+    };
+    panel.set_callbacks(std::move(callbacks));
+    panel.form().set_value("sceneColor", std::string("#102030"));
+    panel.form().set_value("lightColor", std::string("#ff8000"));
+    panel.form().set_value("lightIntensity", 1.5);
+    panel.form().set_value("rotate", true);
+    panel.form().set_value("viewMode", std::string("multi"));
+    panel.form().set_value("viewMode", std::string("single"));
+    panel.form().trigger("takeScreenshot");
+    CHECK((scenes == std::vector<Color>{{16, 32, 48, 255}}) && (lights == std::vector<Color>{{255, 128, 0, 255}}));
+    CHECK((intensities == std::vector<double>{1.5}));
+    CHECK((events == std::vector<std::string>{"rotate", "multi", "single", "screenshot"}));
+
+    // Setters are silent
+    panel.set_scene_color(Color::white());
+    panel.set_light_intensity(2.0);
+    panel.set_rotation(false);
+    panel.set_multi_view(true);
+    CHECK(panel.scene_color() == Color::white() && panel.light_intensity() == 2.0 && !panel.rotation() && panel.multi_view());
+    CHECK(scenes.size() == 1 && intensities.size() == 1 && events.size() == 4);
+
+    // Flags show the parts; the options are not stored, as the hosts do not apply them on start
+    panel.set_flags({"View"});
+    CHECK(!panel.shows_data() && panel.shows_view() && !panel.shows_light());
+    CHECK(!panel.form().is_visible(Control3DPanel::data_key) && panel.form().is_visible("rotate"));
+    CHECK(!panel.form().is_visible("lightIntensity") && !panel.form().is_visible("lightColor"));
+    CHECK(events.size() == 4);
+    MemorySettingsStore store;
+    panel.save(store, "app");
+    CHECK(store.values().empty());
+    store.set_value("app/Control3DView/rotate", true);
+    panel.load(store, "app");
+    CHECK(!panel.rotation() && events.size() == 4);
+}
+
 } // namespace
 
 //=============================================================================================================
@@ -1041,6 +1110,7 @@ int main()
         {"average_selection_panel", test_average_selection_panel},
         {"apply_to_panel", test_apply_to_panel},
         {"raw_view_panel", test_raw_view_panel},
+        {"control_3d_panel", test_control_3d_panel},
     };
     for (const auto& [name, test] : tests) {
         const int before = g_failures;

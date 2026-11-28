@@ -31,7 +31,8 @@
 #include <mne/viz/backends/qt/3d/model/items/surfacetreeitem.h>
 #include <mne/viz/backends/qt/3d/model/items/bemtreeitem.h>
 #include <mne/viz/backends/qt/3d/model/items/digitizersettreeitem.h>
-#include <mne/viz/backends/qt/viewers/control3dview.h>
+#include <mne/viz/backends/qt/kit/panelwidget.h>
+#include <mne/viz/panels/control_3d_panel.h>
 #include <mne/fiff/fiff_ch_info.h>
 #include <mne/fiff/fiff_digitizer_data.h>
 #include <mne/mne/mne_msh_display_surface_set.h>
@@ -310,22 +311,32 @@ void RealTime3DWidget::initDisplayControllWidgets()
     //Init control widgets
     QList<QWidget*> lControlWidgets;
 
-    const std::vector<std::string> slControlFlags{"Data", "View", "Light"};
-    Control3DView* pControl3DView = new Control3DView("MNESCAN/RT3DW", this, slControlFlags);
+    auto pControl3D = std::make_shared<Control3DPanel>(std::vector<std::string>{"View", "Light"});
+    auto* pControl3DView = new PanelWidget(pControl3D, "MNESCAN/RT3DW", this);
     pControl3DView->setObjectName("group_tab_View_General");
     lControlWidgets.append(pControl3DView);
 
     // Note: BrainView does not support setSceneColor, startStopCameraRotation,
     // toggleCoordAxis, setLightColor, setLightIntensity directly.
     // Connect available BrainView slots:
-    connect(pControl3DView, &Control3DView::takeScreenshotChanged,
-            m_p3DView.data(), &BrainView::saveSnapshot);
-
-    connect(pControl3DView, &Control3DView::toggleSingleView,
-            m_p3DView.data(), &BrainView::showSingleView);
-
-    connect(pControl3DView, &Control3DView::toggleMutiview,
-            m_p3DView.data(), &BrainView::showMultiView);
+    const QPointer<BrainView> view = m_p3DView.data();
+    Control3DPanel::Callbacks callbacks;
+    callbacks.screenshot_wanted = [view]() {
+        if (view) {
+            view->saveSnapshot();
+        }
+    };
+    callbacks.single_view_wanted = [view]() {
+        if (view) {
+            view->showSingleView();
+        }
+    };
+    callbacks.multi_view_wanted = [view]() {
+        if (view) {
+            view->showMultiView();
+        }
+    };
+    pControl3D->set_callbacks(std::move(callbacks));
 
     emit displayControlWidgetsChanged(lControlWidgets, "3D View");
 
