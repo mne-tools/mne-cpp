@@ -304,7 +304,7 @@ does not interrupt a recording.
 ### Control channel
 
 A running engine can open a control channel: JSON-RPC 2.0 over loopback TCP or a
-local socket (Unix socket or named pipe), using the transports in `mne_com`, with a
+local socket (Unix socket or named pipe), using the transports in `mne_network`, with a
 random token. A WebSocket endpoint is added only for browser clients. The channel is
 off by default and enabled per launch (`--control`) or in the preferences. Methods are
 the registry entries plus `setup.*` and `observe.*`, and what only a running
@@ -423,9 +423,9 @@ may not be in the lab.
 ### Code, Python and computer use
 
 Because results are typed, the registry also generates client libraries (Python and
-TypeScript) for people and for code-mode sandboxes. Through
-[`mne_pybridge`](https://github.com/mne-cpp/mne-cpp/tree/staging/src/libs/mne/pybridge)
-and a bridge to MNE-Python, MNE-CPP commands are available from Python and notebooks
+TypeScript) for people and for code-mode sandboxes. Through the `python` library
+(`mne_pybridge` in 2.x, see [Library Architecture](library-architecture.mdx)) and a
+bridge to MNE-Python, MNE-CPP commands are available from Python and notebooks
 without separate bindings for each function. Driving the graphical interface
 by screenshots and clicks (computer use) keeps working as a last resort, but every
 action it could take is also available as a command, which is faster and checkable.
