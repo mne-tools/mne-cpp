@@ -1188,23 +1188,6 @@
       "modernize-use-nullptr": 1,
       "modernize-use-override": 5
     },
-    "src/libs/mne/viz/backends/qt/viewers/helpers/rtfiffrawviewdelegate.cpp": {
-      "bugprone-integer-division": 5,
-      "bugprone-switch-missing-default-case": 3
-    },
-    "src/libs/mne/viz/backends/qt/viewers/helpers/rtfiffrawviewdelegate.h": {
-      "modernize-use-nullptr": 1,
-      "modernize-use-override": 2
-    },
-    "src/libs/mne/viz/backends/qt/viewers/helpers/rtfiffrawviewmodel.cpp": {
-      "bugprone-switch-missing-default-case": 4,
-      "clang-analyzer-deadcode.DeadStores": 1,
-      "performance-unnecessary-value-param": 3
-    },
-    "src/libs/mne/viz/backends/qt/viewers/helpers/rtfiffrawviewmodel.h": {
-      "modernize-use-nullptr": 1,
-      "modernize-use-override": 5
-    },
     "src/libs/mne/viz/backends/qt/viewers/helpers/timerulerwidget.cpp": {
       "bugprone-incorrect-roundings": 1
     },
@@ -1219,13 +1202,6 @@
     },
     "src/libs/mne/viz/backends/qt/viewers/quickcontrolview.h": {
       "modernize-use-override": 1
-    },
-    "src/libs/mne/viz/backends/qt/viewers/rtfiffrawview.cpp": {
-      "clang-analyzer-deadcode.DeadStores": 1
-    },
-    "src/libs/mne/viz/backends/qt/viewers/rtfiffrawview.h": {
-      "modernize-use-nullptr": 1,
-      "modernize-use-override": 7
     },
     "src/libs/mne/viz/brain/realtime/rtsensordataworker.cpp": {
       "performance-unnecessary-copy-initialization": 1,

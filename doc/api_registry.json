@@ -3669,7 +3669,7 @@
       "mne_c_tool": null,
       "mne_python": null,
       "sklearn": null,
-      "test": null,
+      "test": "test_viz_qt_viewers",
       "example": null,
       "status": "documented",
       "documented": true,
@@ -3686,7 +3686,7 @@
       "mne_c_tool": null,
       "mne_python": null,
       "sklearn": null,
-      "test": null,
+      "test": "test_viz_qt_plots",
       "example": "ex_disp_plots",
       "example_snippet": [
         "ex_disp_plots/main.cpp#bar_usage"
@@ -3707,7 +3707,7 @@
       "mne_c_tool": null,
       "mne_python": null,
       "sklearn": null,
-      "test": null,
+      "test": "test_viz_qt_viewers2",
       "example": null,
       "status": "documented",
       "documented": true,
@@ -3855,7 +3855,7 @@
       "mne_c_tool": null,
       "mne_python": null,
       "sklearn": null,
-      "test": null,
+      "test": "test_viz_qt_plots",
       "example": "ex_disp_plots",
       "example_snippet": [
         "ex_disp_plots/main.cpp#image_sc_usage"
@@ -3876,7 +3876,7 @@
       "mne_c_tool": null,
       "mne_python": null,
       "sklearn": null,
-      "test": null,
+      "test": "test_viz_qt_plots",
       "example": "ex_disp_plots",
       "example_snippet": [
         "ex_disp_plots/main.cpp#line_plot_usage"
@@ -3939,7 +3939,7 @@
       "mne_c_tool": null,
       "mne_python": null,
       "sklearn": null,
-      "test": null,
+      "test": "test_viz_qt_viewers2",
       "example": null,
       "status": "documented",
       "documented": true,
@@ -4038,57 +4038,6 @@
       "python_url": null
     },
     {
-      "name": "RtFiffRawView",
-      "module": "viz_qt",
-      "header": "viz/backends/qt/viewers/rtfiffrawview.h",
-      "origin": "custom",
-      "mne_c_tool": null,
-      "mne_python": null,
-      "sklearn": null,
-      "test": "test_viz_qt_viewers2",
-      "example": null,
-      "status": "documented",
-      "documented": true,
-      "sidebar_position": 50,
-      "guide": null,
-      "python_equiv": null,
-      "python_url": null
-    },
-    {
-      "name": "RtFiffRawViewDelegate",
-      "module": "viz_qt",
-      "header": "viz/backends/qt/viewers/helpers/rtfiffrawviewdelegate.h",
-      "origin": "custom",
-      "mne_c_tool": null,
-      "mne_python": null,
-      "sklearn": null,
-      "test": "test_viz_qt_viewers2",
-      "example": null,
-      "status": "documented",
-      "documented": true,
-      "sidebar_position": 51,
-      "guide": null,
-      "python_equiv": null,
-      "python_url": null
-    },
-    {
-      "name": "RtFiffRawViewModel",
-      "module": "viz_qt",
-      "header": "viz/backends/qt/viewers/helpers/rtfiffrawviewmodel.h",
-      "origin": "custom",
-      "mne_c_tool": null,
-      "mne_python": null,
-      "sklearn": null,
-      "test": "test_viz_qt_viewers2",
-      "example": null,
-      "status": "documented",
-      "documented": true,
-      "sidebar_position": 52,
-      "guide": null,
-      "python_equiv": null,
-      "python_url": null
-    },
-    {
       "name": "ScaleControl",
       "module": "viz_qt",
       "header": "viz/backends/qt/viewers/helpers/scalecontrol.h",
@@ -4130,7 +4079,7 @@
       "mne_c_tool": null,
       "mne_python": null,
       "sklearn": null,
-      "test": null,
+      "test": "test_viz_qt_plots",
       "example": "ex_disp_plots",
       "example_snippet": [
         "ex_disp_plots/main.cpp#spline_usage"
@@ -4151,7 +4100,7 @@
       "mne_c_tool": null,
       "mne_python": null,
       "sklearn": null,
-      "test": null,
+      "test": "test_viz_qt_plots",
       "example": "ex_disp_plots",
       "example_snippet": [
         "ex_disp_plots/main.cpp#tf_plot_usage"
@@ -15471,6 +15420,44 @@
       "example_exempt": true,
       "example_exempt_reason": "Qt host of any viz::SurfaceClient; exercised by test_viz_qt_surface_view and used by the raw data browsers.",
       "sidebar_position": 132
+    },
+    {
+      "origin": "custom",
+      "mne_c_tool": null,
+      "mne_python": null,
+      "sklearn": null,
+      "status": "documented",
+      "documented": true,
+      "guide": null,
+      "python_equiv": null,
+      "python_url": null,
+      "name": "SweepTraceSource",
+      "module": "viz",
+      "header": "viz/models/sweep_trace_source.h",
+      "test": "test_viz_rt_sweep",
+      "example": null,
+      "example_exempt": true,
+      "example_exempt_reason": "Live-stream source of RtRawBrowser for mne_scan's real-time raw display; covered by test_viz_rt_sweep.",
+      "sidebar_position": 205
+    },
+    {
+      "origin": "custom",
+      "mne_c_tool": null,
+      "mne_python": null,
+      "sklearn": null,
+      "status": "documented",
+      "documented": true,
+      "guide": null,
+      "python_equiv": null,
+      "python_url": null,
+      "name": "RtRawBrowser",
+      "module": "viz",
+      "header": "viz/host/rt_raw_browser.h",
+      "test": "test_viz_rt_sweep",
+      "example": null,
+      "example_exempt": true,
+      "example_exempt_reason": "Real-time raw browser of mne_scan's display widget, hosted in qt::SurfaceView; covered by test_viz_rt_sweep and test_viz_qt_viewers2.",
+      "sidebar_position": 206
     }
   ],
   "parity": {

@@ -568,6 +568,17 @@ aliases; replace the old spelling as below.
   the ruler's marker menu and mne_browse's `DataWindow/…` window size, zoom and
   colour settings keep working; `mne_acq view --screenshot` renders on the CPU,
   so it also works offscreen.
+- The mne_scan real-time raw view is toolkit-free: `viz::RtRawBrowser` shows a
+  `viz::SweepTraceSource` (projection, compensation, SPHARA and filtering
+  through `mne::RtRawDisplay`, trigger flanks, freezing, per-type scaling and
+  bad marking) in a `TraceBrowserClient` hosted by `qt::SurfaceView`, and
+  replaces `RtFiffRawView`, `RtFiffRawViewModel` and `RtFiffRawViewDelegate`.
+  The sweep cursor, freezing by double click, trigger lines in the
+  TriggerDetectionPanel colours, channel selection, time spacers, colours,
+  zoom, window size and PNG/SVG screenshots keep working. `TraceBrowserClient`
+  gains a locked time axis, a sweep cursor, time spacers and a trace
+  double-click callback. Channel labels now show, an empty channel selection
+  shows all channels, and the view's context menu and threshold line are gone.
 - `ChannelRhiRenderer` hosts a `viz::TraceViewClient`, the same trace view
   client the SDL example runs, instead of wiring its own view, animator,
   markers and frame builder; its host becomes the client's `viz::Surface`.

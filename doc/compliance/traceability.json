@@ -392,8 +392,8 @@
       "missing_tests": []
     },
     "viz": {
-      "classes": 188,
-      "tested": 179,
+      "classes": 190,
+      "tested": 181,
       "untested": [
         "ElectrodeObject",
         "GeometryInfo",
@@ -408,27 +408,19 @@
       "missing_tests": []
     },
     "viz_qt": {
-      "classes": 68,
-      "tested": 48,
+      "classes": 65,
+      "tested": 53,
       "untested": [
         "AbstractTreeItem",
-        "AbstractView",
-        "Bar",
-        "BidsViewModel",
         "ChannelDisplayInfo",
         "DraggableFramelessWidget",
         "Graph",
-        "ImageSc",
-        "LinePlot",
         "LiveMarker",
-        "MNEOperator",
         "MultiViewWindow",
         "MultimodalScene",
         "Plot",
         "ScaleControl",
         "SensorTreeItem",
-        "Spline",
-        "TFplot",
         "TimeRulerEventMark",
         "TimeRulerReferenceMark"
       ],

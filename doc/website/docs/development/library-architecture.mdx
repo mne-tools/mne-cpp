@@ -69,6 +69,33 @@ Each library may use any library below it.
 | `mne_viz_qt` | viz backends/qt | Qt backend |
 | `mne_viz_sdl` | viz backends/sdl | SDL backend |
 
+### Comparison with MNE-Python
+
+MNE-Python ships its core as one package of about the same size as MNE-CPP, with
+21 subpackages and 33 top-level modules. It splits off separate packages only where
+maintainers, dependencies or release cycles differ: MNE-BIDS, MNE-Connectivity,
+MNE-LSL and MNE-Qt-Browser, among others. MNE-CPP 3.0 stays more granular than
+that, because in C++ a library boundary is also enforced at build time, and because
+acquisition, the engine and the visualization backends have dependencies of their
+own. The modules inside each library correspond closely to MNE-Python's
+subpackages:
+
+| MNE-CPP 3.0 | MNE-Python |
+|---|---|
+| `mne_base` | `mne.utils` and helper modules |
+| `mne_acq` | MNE-LSL (separate package) |
+| `mne_io` | `mne.io`, `mne._fiff`, `mne.channels`, `mne.export`, `mne.report`; MNE-BIDS (separate package) |
+| `mne_learn` | `mne.stats`, `mne.decoding` |
+| `mne_source` | `mne.forward`, `mne.minimum_norm`, `mne.beamformer`, `mne.inverse_sparse`, `mne.source_space`, and the BEM, dipole and cHPI modules |
+| `mne_dsp` | `mne.preprocessing`, `mne.time_frequency`, the filter module; MNE-Connectivity (separate package) |
+| `mne_engine` | No counterpart; batch pipelines are closest to MNE-BIDS-Pipeline |
+| `mne_viz`, `mne_viz_qt` | `mne.viz`; MNE-Qt-Browser (separate package) |
+
+The reasons MNE-Python keeps MNE-BIDS and MNE-Connectivity apart (their own
+maintainers, releases and installation) do not apply to libraries that are developed
+and released together in one repository, so they become modules of `mne_io` and
+`mne_dsp`.
+
 ### Placement decisions
 
 - **`mne_acq` depends on `mne_base`.** LSL and Polhemus use its logging, JSON, XML
