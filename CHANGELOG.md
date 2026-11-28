@@ -543,6 +543,15 @@ aliases; replace the old spelling as below.
   keys). `viz::BidsPanel` replaces `BidsView` in the mne_analyze data manager:
   it browses a `BidsTree` and adds subjects and sessions, renames, moves and
   removes nodes through panel actions instead of a context menu.
+- The butterfly plot is a toolkit-free panel: `viz::ButterflyPanel` with its
+  `viz::ButterflyFigure` replaces `ButterflyView` and keeps its id. It draws
+  the selected channels of the shown modalities with their active, coloured
+  averages, the stimulus line, the baseline and the time axis, in
+  configurable background and foreground colours (`ButterflyPlot::
+  set_foreground()`). mne_scan's evoked display and mne_analyze's averaging
+  plugin host it in a `PanelWidget`, freeze on double click through a
+  callback and export screenshots from the figure's picture as SVG or PNG.
+  `EvokedSetModel::butterflyTiming()` gives the figure its time axis.
 - `ChannelRhiRenderer` hosts a `viz::TraceViewClient`, the same trace view
   client the SDL example runs, instead of wiring its own view, animator,
   markers and frame builder; its host becomes the client's `viz::Surface`.

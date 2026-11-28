@@ -8,7 +8,7 @@
  * @since    3.0.0
  * @date     November 2026
  * @brief    Tests FigureView, the toolkit-free host of interactive figures, the sensor and average layout figures,
- *           AverageLayoutPanel and SpectrumPanel, with synthetic input and golden images.
+ *           AverageLayoutPanel, ButterflyPanel and SpectrumPanel, with synthetic input and golden images.
  */
 
 //=============================================================================================================
@@ -28,6 +28,7 @@
 #include <mne/viz/gpu/software_renderer.h>
 #include <mne/viz/host/surface.h>
 #include <mne/viz/panels/average_layout_panel.h>
+#include <mne/viz/panels/butterfly_panel.h>
 #include <mne/viz/panels/figure_view.h>
 #include <mne/viz/panels/spectrum_panel.h>
 
@@ -565,6 +566,140 @@ void test_spectrum_panel()
 
 //=============================================================================================================
 
+void test_butterfly_panel()
+{
+    // A magnetometer, a gradiometer, an EEG and a bad EOG channel; 100 samples at 1 kHz, 20 before the stimulus
+    auto info = std::make_shared<mne::FiffInfo>();
+    const char* names[] = {"MEG 0111", "MEG 0112", "EEG 001", "EOG 001"};
+    const int kinds[] = {FIFFV_MEG_CH, FIFFV_MEG_CH, FIFFV_EEG_CH, FIFFV_EOG_CH};
+    const int units[] = {FIFF_UNIT_T, FIFF_UNIT_T_M, FIFF_UNIT_V, FIFF_UNIT_V};
+    for (int i = 0; i < 4; ++i) {
+        mne::FiffChInfo ch;
+        ch.ch_name = names[i];
+        ch.kind = kinds[i];
+        ch.unit = units[i];
+        info->chs.push_back(ch);
+        info->ch_names.push_back(names[i]);
+    }
+    info->nchan = 4;
+    Eigen::MatrixXd aud = Eigen::MatrixXd::Zero(4, 100);
+    for (int s = 20; s < 100; ++s) {
+        aud(0, s) = std::sin((s - 20) / 10.0) * 0.8e-12;
+        aud(1, s) = std::cos((s - 20) / 15.0) * 0.5e-10;
+        aud(2, s) = -std::sin((s - 20) / 20.0) * 0.6e-5;
+        aud(3, s) = 0.4e-4;
+    }
+    EvokedAverages evoked;
+    evoked.averages = {{"aud", aud.data(), 100, 4}};
+    evoked.first_sample = -20;
+    evoked.bad = {false, false, false, true};
+    ButterflyFigure::Timing timing;
+    timing.samples = 100;
+    timing.pre_stim_samples = 20;
+    timing.sfreq = 1000.0f;
+    timing.baseline_from = -0.02f;
+    timing.baseline_to = 0.0f;
+
+    ButterflyPanel panel;
+    ButterflyFigure& figure = panel.butterfly();
+    CHECK(panel.id() == "ButterflyView");
+    CHECK(panel.figure().get() == &figure && !figure.zoomable());
+    CHECK(panel.form().fields().empty());
+
+    // Without the info the kinds are unknown and nothing is drawn
+    panel.set_evoked(evoked, timing);
+    CHECK(figure.channels().empty() && figure.timing().samples == 100);
+    panel.set_info(info);
+    CHECK(figure.channels().size() == 4 && figure.channels()[1].unit == FIFF_UNIT_T_M && figure.channels()[3].bad);
+    CHECK(figure.channels()[2].averages.size() == 1 && figure.channels()[2].averages[0].data == aud.data() + 2);
+
+    // Only selected channels of shown modalities are drawn, with their active averages
+    CHECK(!figure.shown(0) && figure.plot().channels().empty());
+    panel.show_all_channels();
+    CHECK(figure.selected_channels() == std::vector<int>({0, 1, 2, 3}));
+    CHECK(!figure.shown(0));
+    panel.set_modality_map({{"MAG", true}, {"GRAD", false}});
+    CHECK(figure.shown(0) && !figure.shown(1) && !figure.shown(2));
+    CHECK(figure.plot().channels().size() == 1 && figure.plot().channels()[0].traces.empty());
+    panel.set_average_activation({{"aud", true}});
+    panel.set_scale_map({{FIFF_UNIT_T, 2e-12f}});
+    ButterflyPlot plot = figure.plot();
+    CHECK(plot.channels().size() == 1 && plot.channels()[0].traces.size() == 1);
+    CHECK(near(plot.channels()[0].max_value, 2e-12, 1e-20));
+    CHECK(plot.channels()[0].traces[0].samples.size() == 100);
+    CHECK(near(plot.channels()[0].traces[0].samples[30], aud(0, 30), 1e-24));
+    CHECK(plot.channels()[0].traces[0].color == Color::black());
+    panel.set_average_colors({{"aud", Color{0, 0, 200}}});
+    CHECK(figure.plot().channels()[0].traces[0].color == (Color{0, 0, 200}));
+    panel.set_single_average_color(Color{0, 120, 0});
+    CHECK(panel.average_colors().at("aud") == (Color{0, 120, 0}) && figure.signal_color() == (Color{0, 120, 0}));
+
+    // All modalities: the bad EOG channel is faint
+    panel.set_modality_map({{"MAG", true}, {"GRAD", true}, {"EEG", true}, {"EOG", true}, {"MISC", true}});
+    plot = figure.plot();
+    CHECK(plot.channels().size() == 4 && plot.channels()[3].bad && !plot.channels()[2].bad);
+    panel.set_selected_channels({2});
+    CHECK(figure.plot().channels().size() == 1 && figure.shown(2) && !figure.shown(0));
+    // A selection holds until all channels are shown again, which also covers later evoked sets
+    panel.set_evoked(evoked, timing);
+    CHECK(figure.selected_channels() == std::vector<int>({2}));
+    panel.show_all_channels();
+    panel.set_average_activation({{"aud", false}});
+    CHECK(figure.plot().channels()[0].traces.empty());
+    panel.set_average_activation({{"aud", true}});
+
+    // The figure lays itself out to the view; the picture holds the stimulus and the time axis in the foreground
+    FigureView view(figure);
+    view.set_view_size(300, 150);
+    CHECK(near(figure.bounds().width, 300) && near(figure.bounds().height, 150));
+    figure.set_foreground(Color{0, 0, 120});
+    const DisplayList picture = figure.picture(300, 150, Font{});
+    CHECK(near(picture.width, 300) && contains(texts(picture), "0ms / Stimulus") && contains(texts(picture), "50ms"));
+    const std::size_t paths = std::ranges::count_if(picture.commands, [](const Command& command) {
+        return std::holds_alternative<PathShape>(command.shape);
+    });
+    CHECK(paths == 4);
+    const bool zeroLine = std::ranges::any_of(picture.commands, [](const Command& command) {
+        const auto* line = std::get_if<LineShape>(&command.shape);
+        return line && near(line->from.y, 75) && near(line->to.y, 75) && line->pen.color == (Color{0, 0, 120});
+    });
+    CHECK(zeroLine);
+    CHECK(contains(texts(view.draw()), "0ms / Stimulus"));
+
+    // A double click reports when wanted, otherwise it is left to the host
+    CHECK(!figure.double_click({10, 10}));
+    int doubleClicks = 0;
+    ButterflyPanel::Callbacks callbacks;
+    callbacks.double_clicked = [&doubleClicks]() {
+        ++doubleClicks;
+    };
+    panel.set_callbacks(std::move(callbacks));
+    view.handle_pointer(pointer(PointerEvent::Type::DoubleClick, 10, 10, MouseButton::Left));
+    CHECK(doubleClicks == 1);
+
+    // The averages over a dark background with a light foreground, drawn with the bundled fonts
+    figure.set_background(Color{20, 20, 40});
+    figure.set_foreground(Color{230, 230, 230});
+    panel.set_average_colors({{"aud", Color{255, 200, 0}}});
+    panel.set_scale_map({{FIFF_UNIT_T, 1e-12f}, {FIFF_UNIT_T_M, 1e-10f}, {FIFFV_EEG_CH, 1e-5f}, {FIFFV_EOG_CH, 1e-4f}});
+    const auto fonts = std::make_shared<FontLibrary>();
+    const FontTextMetrics metrics(fonts);
+    view.set_text_metrics(&metrics);
+    GpuFrameTarget target;
+    target.pixel_width = 320;
+    target.pixel_height = 160;
+    view.set_view_size(320, 160);
+    SoftwareRenderer renderer;
+    renderer.set_fonts(fonts);
+    CHECK(scene_golden::matches_png(renderer.render(view.frame(target), view.resources()), GOLDEN_DIR "/butterfly_panel.png"));
+
+    // Removing the evoked set leaves only the background
+    panel.clear_evoked();
+    CHECK(figure.channels().empty() && figure.timing().samples == 0 && figure.plot().channels().empty());
+}
+
+//=============================================================================================================
+
 void test_golden()
 {
     // A sensor layout with a selection and a rubber band, through the GPU frame of the view
@@ -650,6 +785,7 @@ int main()
     test_channel_scale();
     test_average_layout_panel();
     test_spectrum_panel();
+    test_butterfly_panel();
     test_golden();
     if (g_failures != 0) {
         std::fprintf(stderr, "%d check(s) failed\n", g_failures);

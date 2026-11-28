@@ -3717,23 +3717,6 @@
       "python_url": null
     },
     {
-      "name": "ButterflyView",
-      "module": "viz_qt",
-      "header": "viz/backends/qt/viewers/butterflyview.h",
-      "origin": "custom",
-      "mne_c_tool": null,
-      "mne_python": null,
-      "sklearn": null,
-      "test": null,
-      "example": null,
-      "status": "documented",
-      "documented": true,
-      "sidebar_position": 10,
-      "guide": null,
-      "python_equiv": null,
-      "python_url": null
-    },
-    {
       "name": "ChannelDataModel",
       "module": "viz_qt",
       "header": "viz/backends/qt/viewers/helpers/channeldatamodel.h",
@@ -15440,6 +15423,44 @@
       "example_exempt": true,
       "example_exempt_reason": "Qt view of any viz::ItemTree, created by PanelWidget for the trees of a panel; exercised by test_viz_qt_viewers2.",
       "sidebar_position": 131
+    },
+    {
+      "origin": "custom",
+      "mne_c_tool": null,
+      "mne_python": null,
+      "sklearn": null,
+      "status": "documented",
+      "documented": true,
+      "guide": null,
+      "python_equiv": null,
+      "python_url": null,
+      "name": "ButterflyFigure",
+      "module": "viz",
+      "header": "viz/figures/butterfly_figure.h",
+      "test": "test_viz_figure_view",
+      "example": null,
+      "example_exempt": true,
+      "example_exempt_reason": "The figure of ButterflyPanel; test_viz_figure_view draws it with synthetic averages.",
+      "sidebar_position": 197
+    },
+    {
+      "origin": "custom",
+      "mne_c_tool": null,
+      "mne_python": null,
+      "sklearn": null,
+      "status": "documented",
+      "documented": true,
+      "guide": null,
+      "python_equiv": null,
+      "python_url": null,
+      "name": "ButterflyPanel",
+      "module": "viz",
+      "header": "viz/panels/butterfly_panel.h",
+      "test": "test_viz_figure_view",
+      "example": null,
+      "example_exempt": true,
+      "example_exempt_reason": "Hosted by mne_scan and mne_analyze; test_viz_figure_view drives it with synthetic averages.",
+      "sidebar_position": 198
     }
   ],
   "parity": {

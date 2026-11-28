@@ -11,7 +11,7 @@
  *           Covers: PanelWidget (HPI, co-registration, forward solution, project, dipole fit, averaging,
  *           artifact rejection, trigger detection, raw view, average selection, apply to, BIDS), ItemTreeView,
  *           ChannelSelectionView, AverageLayoutPanel,
- *           ButterflyView, SpectrumPanel, RtFiffRawViewModel, EvokedSetModel,
+ *           ButterflyPanel, SpectrumPanel, RtFiffRawViewModel, EvokedSetModel,
  *           ChannelInfoModel, and RtFiffRawView.
  */
 
@@ -49,7 +49,7 @@
 #include <mne/viz/figures/sensor_layout_figure.h>
 #include <mne/viz/panels/average_layout_panel.h>
 #include <mne/viz/panels/average_selection_panel.h>
-#include <mne/viz/backends/qt/viewers/butterflyview.h>
+#include <mne/viz/panels/butterfly_panel.h>
 #include <mne/viz/panels/spectrum_panel.h>
 #include <mne/viz/backends/qt/viewers/rtfiffrawview.h>
 #include <mne/viz/backends/qt/viewers/helpers/rtfiffrawviewmodel.h>
@@ -422,11 +422,16 @@ private slots:
 
     //=========================================================================================================
     /**
-     * Verifies that ButterflyView constructs, accepts scale maps and modality maps,
-     * and survives lifecycle transitions.
+     * Verifies that the butterfly panel in a widget accepts scale maps and modality maps, and survives clearing.
      */
-    void butterflyView_lifecycle();
-    void butterflyView_drawsAveragesAcrossTheFullWidth();
+    void butterflyPanel_lifecycle();
+
+    //=========================================================================================================
+    /**
+     * Verifies that the butterfly panel in a widget draws a decimated average across the full width, double
+     * clicks report, and the screenshot holds the same frame.
+     */
+    void butterflyPanel_drawsAveragesAcrossTheFullWidth();
 
     //=========================================================================================================
     /**
@@ -1958,30 +1963,34 @@ void TestVizQtViewers2::averageSelectionPanel_widget()
 
 //=============================================================================================================
 
-void TestVizQtViewers2::butterflyView_lifecycle()
+void TestVizQtViewers2::butterflyPanel_lifecycle()
 {
-    ButterflyView view("test_viz_qt_viewers2");
+    auto panel = std::make_shared<mne::viz::ButterflyPanel>();
+    PanelWidget view(panel, QStringLiteral("test_viz_qt_viewers2"));
+    QCOMPARE(view.figureViewport()->figure(), &panel->butterfly());
 
     // Scale map with some channel types
     std::map<int, float> scaleMap;
     scaleMap[FIFFV_MEG_CH] = 1e-12f;
     scaleMap[FIFFV_EEG_CH] = 1e-6f;
-    view.setScaleMap(scaleMap);
+    panel->set_scale_map(scaleMap);
 
     // Modality map
     std::map<std::string, bool> modalMap;
     modalMap["MEG"] = true;
     modalMap["EEG"] = false;
-    view.setModalityMap(modalMap);
+    panel->set_modality_map(modalMap);
+    QCOMPARE(panel->butterfly().modality_map(), modalMap);
 
-    view.clearView();
+    panel->clear_evoked();
+    QVERIFY(panel->butterfly().channels().empty());
 
     QApplication::processEvents();
 }
 
 //=============================================================================================================
 
-void TestVizQtViewers2::butterflyView_drawsAveragesAcrossTheFullWidth()
+void TestVizQtViewers2::butterflyPanel_drawsAveragesAcrossTheFullWidth()
 {
     // One magnetometer average of 3 * width samples: the curve is decimated, and must still span the width
     auto set = std::make_shared<FiffEvokedSet>();
@@ -1998,39 +2007,67 @@ void TestVizQtViewers2::butterflyView_drawsAveragesAcrossTheFullWidth()
 
     auto model = std::make_shared<EvokedSetModel>();
     model->setEvokedSet(set);
-    ButterflyView view(QStringLiteral("test_viz_qt_viewers2_butterfly"));
+    auto panel = std::make_shared<mne::viz::ButterflyPanel>();
+    int doubleClicks = 0;
+    mne::viz::ButterflyPanel::Callbacks callbacks;
+    callbacks.double_clicked = [&doubleClicks]() {
+        ++doubleClicks;
+    };
+    panel->set_callbacks(std::move(callbacks));
+    PanelWidget view(panel, QStringLiteral("test_viz_qt_viewers2_butterfly"));
     view.resize(400, 200);
-    view.setEvokedSetModel(model);
-    view.setScaleMap({{FIFF_UNIT_T, 1e-12f}});
-    view.setModalityMap(std::map<std::string, bool>{{"MAG", true}});
-    view.setSelectedChannels({0});
-    view.setBackgroundColor(Qt::white);
-    view.setAverageActivation(std::make_shared<std::map<std::string, bool>>(std::map<std::string, bool>{{"aud", true}}));
-    view.setAverageActivation(std::make_shared<std::map<std::string, bool>>(std::map<std::string, bool>{{"aud", true}}));
-    view.setSingleAverageColor(Qt::black);
+    panel->set_info(std::make_shared<FiffInfo>(set->info));
+    panel->set_evoked(model->evokedAverages(), model->butterflyTiming());
+    panel->set_scale_map({{FIFF_UNIT_T, 1e-12f}});
+    panel->set_modality_map(std::map<std::string, bool>{{"MAG", true}});
+    panel->set_selected_channels({0});
+    view.figureViewport()->setBackgroundColor(Qt::white);
+    panel->butterfly().set_background(mne::viz::Color::white());
+    panel->set_average_activation({{"aud", true}});
+    panel->set_single_average_color(mne::viz::Color::black());
+    QCOMPARE(panel->butterfly().timing().samples, 1200);
+    QCOMPARE(panel->butterfly().timing().pre_stim_samples, 200);
+    QVERIFY(panel->butterfly().shown(0) && !panel->butterfly().shown(1));
     view.show();
-    view.dataUpdate();
     QVERIFY(QTest::qWaitForWindowExposed(&view));
 
-    // The constant 0.5e-12 T at scale 1e-12 T sits a quarter height above the centre: y = 50
-    const QImage frame = view.grab().toImage();
+    // The constant 0.5e-12 T at scale 1e-12 T sits a quarter height above the centre
+    SceneViewport* viewport = view.figureViewport();
+    const QImage frame = viewport->grab().toImage();
     QVERIFY(!frame.isNull());
+    const int quarter = frame.height() / 4;
     // Grid lines run the full height, so compare the curve row with the same column well below it
-    auto curveAt = [&frame](int x) {
+    auto curveAt = [&frame, quarter](int x) {
         int darkest = 255;
-        for (int y = 48; y <= 52; ++y) {
+        for (int y = quarter - 2; y <= quarter + 2; ++y) {
             darkest = std::min(darkest, qGray(frame.pixel(x, y)));
         }
-        return darkest < qGray(frame.pixel(x, 150)) - 40;
+        return darkest < qGray(frame.pixel(x, 3 * quarter)) - 40;
     };
     QVERIFY(curveAt(52));
-    QVERIFY2(curveAt(392), "decimated curve ends before the right edge");
+    QVERIFY2(curveAt(frame.width() - 8), "decimated curve ends before the right edge");
 
-    // The screenshot holds the same QPainter-drawn frame
+    // A double click reports instead of fitting the figure
+    QTest::mouseDClick(viewport, Qt::LeftButton, Qt::NoModifier, QPoint(100, 50));
+    QCOMPARE(doubleClicks, 1);
+
+    // The picture of the view holds the same frame, and the SVG export the same figure
+    QImage picture(viewport->size(), QImage::Format_RGB32);
+    picture.fill(Qt::white);
+    {
+        QPainter painter(&picture);
+        paintScene(painter, viewport->picture(viewport->size()), view.font());
+    }
+    QCOMPARE(picture, frame.convertToFormat(QImage::Format_RGB32));
     QTemporaryDir dir;
-    const QString shot = dir.filePath(QStringLiteral("butterfly.png"));
-    view.takeScreenshot(shot);
-    QCOMPARE(QImage(shot).convertToFormat(QImage::Format_RGB32), frame.convertToFormat(QImage::Format_RGB32));
+    const QString shot = dir.filePath(QStringLiteral("butterfly.svg"));
+    QVERIFY(mne::viz::write_svg(viewport->picture(viewport->size()), shot.toStdU16String()).has_value());
+    QFile svg(shot);
+    QVERIFY(svg.open(QIODevice::ReadOnly) && svg.readAll().contains("0ms / Stimulus"));
+
+    // Removing the evoked set leaves only the background
+    panel->clear_evoked();
+    QVERIFY(panel->butterfly().channels().empty() && panel->butterfly().timing().samples == 0);
 }
 
 //=============================================================================================================

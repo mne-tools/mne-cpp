@@ -34,7 +34,6 @@
 #include <mne/viz/backends/qt/kit/panelwidget.h>
 #include <mne/viz/panels/dipole_fit_panel.h>
 #include <mne/viz/panels/bids_panel.h>
-#include <mne/viz/backends/qt/viewers/butterflyview.h>
 #include <mne/viz/backends/qt/kit/panelwidget.h>
 #include <mne/viz/panels/artifact_panel.h>
 #include <mne/viz/panels/control_3d_panel.h>
@@ -96,7 +95,6 @@ private slots:
     void initTestCase();
     void construct_dipoleFitPanel();
     void construct_bidsPanel();
-    void construct_butterflyView();
     void construct_control3DPanel();
     void construct_artifactPanel();
     void construct_projectPanel();
@@ -152,20 +150,6 @@ void TestVizQtViewers3::construct_bidsPanel()
     pView->show();
     QVERIFY2(pView->size().isValid() && !pView->size().isEmpty(),
              "widget laid out to an empty geometry");
-
-    delete pView;
-}
-
-//=============================================================================================================
-
-void TestVizQtViewers3::construct_butterflyView()
-{
-    ButterflyView* pView = new ButterflyView(settingsPath(), m_pHolder.data());
-    QVERIFY(pView != nullptr);
-
-    pView->resize(320, 240);
-    pView->show();
-    pView->saveSettings();
 
     delete pView;
 }

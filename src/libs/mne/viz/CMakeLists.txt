@@ -36,6 +36,7 @@ set(SOURCES
   figures/average_layout_figure.cpp
   figures/average_tile.cpp
   figures/bar_chart.cpp
+  figures/butterfly_figure.cpp
   figures/butterfly_plot.cpp
   figures/canvas.cpp
   figures/channel_scale.cpp
@@ -85,6 +86,7 @@ set(SOURCES
   panels/scaling_panel.cpp
   panels/modality_selection_panel.cpp
   panels/average_selection_panel.cpp
+  panels/butterfly_panel.cpp
   panels/apply_to_panel.cpp
   panels/raw_view_panel.cpp
   panels/panel.cpp
@@ -151,6 +153,7 @@ set(HEADERS
   figures/average_layout_figure.h
   figures/average_tile.h
   figures/bar_chart.h
+  figures/butterfly_figure.h
   figures/butterfly_plot.h
   figures/canvas.h
   figures/channel_scale.h
@@ -203,6 +206,7 @@ set(HEADERS
   panels/scaling_panel.h
   panels/modality_selection_panel.h
   panels/average_selection_panel.h
+  panels/butterfly_panel.h
   panels/apply_to_panel.h
   panels/raw_view_panel.h
   panels/panel.h

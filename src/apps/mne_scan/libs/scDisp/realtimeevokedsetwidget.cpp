@@ -23,13 +23,13 @@
 #include <mne/viz/panels/channel_selection_panel.h>
 #include <mne/viz/backends/qt/viewers/helpers/channelinfomodel.h>
 #include <mne/viz/backends/qt/viewers/helpers/evokedsetmodel.h>
-#include <mne/viz/backends/qt/viewers/butterflyview.h>
 #include <mne/viz/backends/qt/kit/panelwidget.h>
 #include <mne/viz/backends/qt/kit/sceneviewport.h>
 #include <mne/viz/backends/qt/qtconversions.h>
 #include <mne/viz/backends/qt/viewers/helpers/selectionitem.h>
 #include <mne/viz/figures/svg_renderer.h>
 #include <mne/viz/panels/average_layout_panel.h>
+#include <mne/viz/panels/butterfly_panel.h>
 #include <mne/base/log.h>
 #include <mne/viz/panels/average_selection_panel.h>
 #include <mne/viz/panels/modality_selection_panel.h>
@@ -51,7 +51,6 @@
 #include <QGraphicsItem>
 #include <QDir>
 #include <QSettings>
-#include <QEvent>
 
 //=============================================================================================================
 // EIGEN INCLUDES
@@ -112,13 +111,19 @@ RealTimeEvokedSetWidget::RealTimeEvokedSetWidget(QSharedPointer<QTime>& pTime,
     m_pToolBox->hide();
 
     //Butterfly
-    m_pButterflyView = new ButterflyView("MNESCAN/RTESW", this);
-    m_pButterflyView->installEventFilter(this);
+    m_pButterfly = std::make_shared<viz::ButterflyPanel>();
+    viz::ButterflyPanel::Callbacks butterflyCallbacks;
+    butterflyCallbacks.double_clicked = [this]() {
+        if (m_pEvokedSetModel) {
+            m_pEvokedSetModel->toggleFreeze();
+        }
+    };
+    m_pButterfly->set_callbacks(std::move(butterflyCallbacks));
+    m_pButterflyView = new PanelWidget(m_pButterfly, "MNESCAN/RTESW", this);
 
     //2D layout plot
     m_pAverageLayout = std::make_shared<viz::AverageLayoutPanel>();
     m_pAverageLayoutView = new PanelWidget(m_pAverageLayout, "MNESCAN/RTESW", this);
-    //m_pAverageLayoutView->installEventFilter(this);
 
     m_pToolBox->insertItem(0, m_pButterflyView, QIcon(), "Butterfly plot");
     m_pToolBox->insertItem(0, m_pAverageLayoutView, QIcon(), "2D Layout plot");
@@ -211,7 +216,6 @@ void RealTimeEvokedSetWidget::initDisplayControllWidgets()
         std::shared_ptr<FiffEvokedSet> pEvokedSet = m_pRTESet->getValue();
         pEvokedSet->info = *m_pFiffInfo.get();
         m_pEvokedSetModel->setEvokedSet(pEvokedSet);
-        m_pButterflyView->setEvokedSetModel(m_pEvokedSetModel);
 
         //Init channel info and selection view
         m_pChannelInfoModel = std::make_shared<ChannelInfoModel>(m_pFiffInfo,
@@ -225,7 +229,13 @@ void RealTimeEvokedSetWidget::initDisplayControllWidgets()
             m_pChannelInfoModel->setLayout(layout);
         };
         callbacks.channels_shown = [this](const std::vector<std::string>& channels) {
-            m_pButterflyView->showSelectedChannelsOnly(channels);
+            // The butterfly plot draws the channels by their rows in the measurement info
+            std::vector<int> rows;
+            rows.reserve(channels.size());
+            for (const std::string& channel : channels) {
+                rows.push_back(m_pChannelInfoModel->getIndexFromOrigChName(channel));
+            }
+            m_pButterfly->set_selected_channels(std::move(rows));
         };
         callbacks.selection_changed = [this](const std::vector<viz::SensorLayout::Sensor>& sensors) {
             m_pAverageLayout->set_evoked(m_pEvokedSetModel->evokedAverages());
@@ -242,7 +252,7 @@ void RealTimeEvokedSetWidget::initDisplayControllWidgets()
                 });
 
         // Init the views. This needs to be done in the following order because we need to draw the items in the m_pChannelSelectionView first, hence we need to init it first.
-        m_pButterflyView->setChannelInfoModel(m_pChannelInfoModel);
+        m_pButterfly->set_info(m_pFiffInfo);
         m_pChannelSelection->update_data_view();
         // The selection names the channels by layout name; the channel info model knows their rows
         m_pAverageLayout->set_info(m_pFiffInfo);
@@ -252,8 +262,10 @@ void RealTimeEvokedSetWidget::initDisplayControllWidgets()
         connect(m_pEvokedSetModel.get(), &EvokedSetModel::dataChanged,
                 this, [this]() {
                     m_pAverageLayout->set_evoked(m_pEvokedSetModel->evokedAverages());
+                    m_pButterfly->set_evoked(m_pEvokedSetModel->evokedAverages(), m_pEvokedSetModel->butterflyTiming());
                 });
         m_pAverageLayout->set_evoked(m_pEvokedSetModel->evokedAverages());
+        m_pButterfly->set_evoked(m_pEvokedSetModel->evokedAverages(), m_pEvokedSetModel->butterflyTiming());
         m_pChannelInfoModel->setLayout(m_pChannelSelection->layout_map());
 
         //Init control widgets
@@ -267,7 +279,7 @@ void RealTimeEvokedSetWidget::initDisplayControllWidgets()
         auto pScaling = std::make_shared<viz::ScalingPanel>(m_pFiffInfo->get_channel_types());
         pScaling->set_callback([self](const std::map<int, float>& scaleMap) {
             if (self) {
-                self->m_pButterflyView->setScaleMap(scaleMap);
+                self->m_pButterfly->set_scale_map(scaleMap);
                 self->m_pAverageLayout->set_scale_map(scaleMap);
             }
         });
@@ -275,7 +287,7 @@ void RealTimeEvokedSetWidget::initDisplayControllWidgets()
         pScalingView->setObjectName("group_tab_View_Scaling");
         lControlWidgets.append(pScalingView);
 
-        m_pButterflyView->setScaleMap(pScaling->scale_map());
+        m_pButterfly->set_scale_map(pScaling->scale_map());
         m_pAverageLayout->set_scale_map(pScaling->scale_map());
 
         // Quick control channel data settings
@@ -284,7 +296,8 @@ void RealTimeEvokedSetWidget::initDisplayControllWidgets()
         viewCallbacks.background_color_changed = [self](const viz::Color& color) {
             if (self) {
                 self->m_pAverageLayoutView->figureViewport()->setBackgroundColor(toQColor(color));
-                self->m_pButterflyView->setBackgroundColor(toQColor(color));
+                self->m_pButterflyView->figureViewport()->setBackgroundColor(toQColor(color));
+                self->m_pButterfly->butterfly().set_background(color);
             }
         };
         viewCallbacks.screenshot_wanted = [self](const std::string& imageType) {
@@ -298,43 +311,44 @@ void RealTimeEvokedSetWidget::initDisplayControllWidgets()
         lControlWidgets.append(pChannelDataSettingsView);
 
         m_pAverageLayoutView->figureViewport()->setBackgroundColor(toQColor(pChannelDataSettings->background_color()));
-        m_pButterflyView->setBackgroundColor(toQColor(pChannelDataSettings->background_color()));
+        m_pButterflyView->figureViewport()->setBackgroundColor(toQColor(pChannelDataSettings->background_color()));
+        m_pButterfly->butterfly().set_background(pChannelDataSettings->background_color());
 
         // Quick control modality selection
         auto pModalitySelection = std::make_shared<viz::ModalitySelectionPanel>(m_pFiffInfo->chs);
         pModalitySelection->set_callback([self](const std::map<std::string, bool>& modalities) {
             if (self) {
-                self->m_pButterflyView->setModalityMap(modalities);
+                self->m_pButterfly->set_modality_map(modalities);
             }
         });
         auto* pModalitySelectionView = new PanelWidget(pModalitySelection, QString("MNESCAN/RTESW"), this);
         pModalitySelectionView->setObjectName("group_tab_View_Modalities");
         lControlWidgets.append(pModalitySelectionView);
 
-        m_pButterflyView->setModalityMap(pModalitySelection->modality_map());
+        m_pButterfly->set_modality_map(pModalitySelection->modality_map());
 
         // Quick control average selection
-        const auto setLayoutColors = [this](const std::shared_ptr<std::map<std::string, QColor>>& colors) {
-            m_pAverageLayout->set_average_colors(colors ? toColors(*colors) : std::map<std::string, viz::Color>{});
+        const auto setViewColors = [this](const std::shared_ptr<std::map<std::string, QColor>>& colors) {
+            const auto viewColors = colors ? toColors(*colors) : std::map<std::string, viz::Color>{};
+            m_pAverageLayout->set_average_colors(viewColors);
+            m_pButterfly->set_average_colors(viewColors);
         };
-        const auto setLayoutActivation = [this](const std::shared_ptr<std::map<std::string, bool>>& activation) {
-            m_pAverageLayout->set_average_activation(activation ? *activation : std::map<std::string, bool>{});
+        const auto setViewActivation = [this](const std::shared_ptr<std::map<std::string, bool>>& activation) {
+            const auto viewActivation = activation ? *activation : std::map<std::string, bool>{};
+            m_pAverageLayout->set_average_activation(viewActivation);
+            m_pButterfly->set_average_activation(viewActivation);
         };
 
         auto pAverageSelection = std::make_shared<viz::AverageSelectionPanel>();
         viz::AverageSelectionPanel::Callbacks selectionCallbacks;
-        selectionCallbacks.colors_changed = [self, setLayoutColors](const std::map<std::string, viz::Color>& colors) {
+        selectionCallbacks.colors_changed = [self, setViewColors](const std::map<std::string, viz::Color>& colors) {
             if (self) {
-                const auto qColors = std::make_shared<std::map<std::string, QColor>>(toQColors(colors));
-                self->m_pButterflyView->setAverageColor(qColors);
-                setLayoutColors(qColors);
+                setViewColors(std::make_shared<std::map<std::string, QColor>>(toQColors(colors)));
             }
         };
-        selectionCallbacks.activation_changed = [self, setLayoutActivation](const std::map<std::string, bool>& activation) {
+        selectionCallbacks.activation_changed = [self, setViewActivation](const std::map<std::string, bool>& activation) {
             if (self) {
-                const auto shared = std::make_shared<std::map<std::string, bool>>(activation);
-                self->m_pButterflyView->setAverageActivation(shared);
-                setLayoutActivation(shared);
+                setViewActivation(std::make_shared<std::map<std::string, bool>>(activation));
             }
         };
         pAverageSelection->set_callbacks(std::move(selectionCallbacks));
@@ -351,22 +365,15 @@ void RealTimeEvokedSetWidget::initDisplayControllWidgets()
                     pAverageSelection->set_average_colors(colors ? toColors(*colors) : std::map<std::string, viz::Color>{});
                 });
 
-        connect(m_pEvokedSetModel.get(), &EvokedSetModel::newAverageColorMap,
-                m_pButterflyView.data(), &ButterflyView::setAverageColor);
-        connect(m_pEvokedSetModel.get(), &EvokedSetModel::newAverageActivationMap,
-                m_pButterflyView.data(), &ButterflyView::setAverageActivation);
-
-        connect(m_pEvokedSetModel.get(), &EvokedSetModel::newAverageColorMap, this, setLayoutColors);
-        connect(m_pEvokedSetModel.get(), &EvokedSetModel::newAverageActivationMap, this, setLayoutActivation);
+        connect(m_pEvokedSetModel.get(), &EvokedSetModel::newAverageColorMap, this, setViewColors);
+        connect(m_pEvokedSetModel.get(), &EvokedSetModel::newAverageActivationMap, this, setViewActivation);
 
         const auto averageColors = std::make_shared<std::map<std::string, QColor>>(toQColors(pAverageSelection->average_colors()));
         const auto averageActivation = std::make_shared<std::map<std::string, bool>>(pAverageSelection->average_activation());
         m_pEvokedSetModel->setAverageActivation(averageActivation);
         m_pEvokedSetModel->setAverageColor(averageColors);
-        m_pButterflyView->setAverageActivation(averageActivation);
-        m_pButterflyView->setAverageColor(averageColors);
-        setLayoutActivation(averageActivation);
-        setLayoutColors(averageColors);
+        setViewActivation(averageActivation);
+        setViewColors(averageColors);
 
         emit displayControlWidgetsChanged(lControlWidgets, t_sRTESName);
 
@@ -383,7 +390,7 @@ void RealTimeEvokedSetWidget::updateViewport()
         m_pAverageLayoutView->figureViewport()->update();
     }
     if (m_pButterflyView) {
-        m_pButterflyView->updateViewport();
+        m_pButterflyView->figureViewport()->update();
     }
 }
 
@@ -435,26 +442,12 @@ void RealTimeEvokedSetWidget::onMakeScreenshot(const QString& imageType)
                                       bIsLayout ? "Layout" : "Butterfly",
                                       sSuffix);
 
-    if (bIsLayout) {
-        SceneViewport* viewport = m_pAverageLayoutView->figureViewport();
-        if (fileName.endsWith(".svg", Qt::CaseInsensitive)) {
-            if (const auto written = viz::write_svg(viewport->picture(viewport->size()), fileName.toStdU16String()); !written) {
-                mne::Log::warning("{}", written.error().what());
-            }
-        } else {
-            viewport->grab().save(fileName);
+    SceneViewport* viewport = (bIsLayout ? m_pAverageLayoutView : m_pButterflyView)->figureViewport();
+    if (fileName.endsWith(".svg", Qt::CaseInsensitive)) {
+        if (const auto written = viz::write_svg(viewport->picture(viewport->size()), fileName.toStdU16String()); !written) {
+            mne::Log::warning("{}", written.error().what());
         }
     } else {
-        m_pButterflyView->takeScreenshot(fileName);
+        viewport->grab().save(fileName);
     }
-}
-
-//=============================================================================================================
-
-bool RealTimeEvokedSetWidget::eventFilter(QObject* object, QEvent* event)
-{
-    if ((object == m_pButterflyView || object == m_pAverageLayoutView) && event->type() == QEvent::MouseButtonDblClick) {
-        m_pEvokedSetModel->toggleFreeze();
-    }
-    return false;
 }

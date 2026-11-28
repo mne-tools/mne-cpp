@@ -10687,6 +10687,8 @@
       "registry_classes": [
         "AverageLayoutFigure",
         "AverageLayoutPanel",
+        "ButterflyFigure",
+        "ButterflyPanel",
         "EvokedAverages",
         "FigureView",
         "SceneFigure",

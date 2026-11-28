@@ -15,7 +15,7 @@
  *
  * EvokedSetModel exposes one row per FIFF channel and one column per
  * condition; each cell yields the underlying time-series view
- * (plus colour / visibility) needed by @ref mne::viz::qt::ButterflyView and
+ * (plus colour / visibility) needed by @ref mne::viz::ButterflyPanel and
  * @ref mne::viz::AverageLayoutPanel. It also propagates baseline-correction,
  * SSP-projection and bad-channel updates so the visualisations stay
  * in sync with the latest pre-processing settings.
@@ -33,6 +33,7 @@
 #include <mne/dsp/filterkernel.h>
 #include <mne/fiff/fiff_types.h>
 #include <mne/viz/panels/average_layout_panel.h>
+#include <mne/viz/panels/butterfly_panel.h>
 
 //=============================================================================================================
 // QT INCLUDES
@@ -99,7 +100,7 @@ typedef std::pair<std::string, mne::viz::qt::RowVectorPair> AvrTypeRowVectorPair
  * @brief QAbstractTableModel wrapping a FiffEvokedSet (one row per channel, one column per condition).
  *
  * Propagates baseline-correction, SSP-projection and bad-channel
- * updates so connected views (@ref ButterflyView,
+ * updates so connected views (@ref mne::viz::ButterflyPanel,
  * @ref mne::viz::AverageLayoutPanel) stay in sync with the latest
  * pre-processing settings.
  */
@@ -335,6 +336,17 @@ public:
      * @since 3.0.0
      */
     viz::EvokedAverages evokedAverages() const;
+
+    //=========================================================================================================
+    /**
+     * The time axis as a butterfly plot shows it: the samples, the stimulus, the baseline, the time spacers and
+     * whether the data are frozen.
+     *
+     * @return The time axis.
+     *
+     * @since 3.0.0
+     */
+    viz::ButterflyFigure::Timing butterflyTiming() const;
 
     //=========================================================================================================
     /**

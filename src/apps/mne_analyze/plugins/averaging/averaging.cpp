@@ -32,9 +32,10 @@
 #include <mne/viz/backends/qt/qtconversions.h>
 #include <mne/viz/panels/average_layout_panel.h>
 #include <mne/viz/panels/average_selection_panel.h>
+#include <mne/viz/panels/butterfly_panel.h>
+#include <mne/viz/figures/svg_renderer.h>
 #include <mne/viz/panels/modality_selection_panel.h>
 #include <mne/viz/panels/raw_view_panel.h>
-#include <mne/viz/backends/qt/viewers/butterflyview.h>
 #include <mne/viz/backends/qt/viewers/helpers/selectionitem.h>
 #include <mne/dsp/filterkernel.h>
 #include <mne/dsp/rt/rt_filter.h>
@@ -145,15 +146,20 @@ QWidget* Averaging::getView()
     QTabWidget* pTabView = new QTabWidget(pAveragingViewWidget.get());
     QVBoxLayout* pAveragingViewLayout = new QVBoxLayout(pAveragingViewWidget.get());
 
-    m_pButterflyView = new mne::viz::qt::ButterflyView("", pTabView);
+    m_pButterfly = std::make_shared<mne::viz::ButterflyPanel>();
+    m_pButterflyView = new mne::viz::qt::PanelWidget(m_pButterfly, "", pTabView);
     m_pAverageLayout = std::make_shared<mne::viz::AverageLayoutPanel>();
     m_pAverageLayoutView = new mne::viz::qt::PanelWidget(m_pAverageLayout, "", pTabView);
 
     connect(this, &Averaging::showSelectedChannels,
-            m_pButterflyView.data(), &mne::viz::qt::ButterflyView::showSelectedChannels, Qt::UniqueConnection);
+            this, [this](const std::vector<int>& rows) {
+                m_pButterfly->set_selected_channels(rows);
+            });
 
     connect(this, &Averaging::showAllChannels,
-            m_pButterflyView.data(), &mne::viz::qt::ButterflyView::showAllChannels, Qt::UniqueConnection);
+            this, [this]() {
+                m_pButterfly->show_all_channels();
+            });
 
     connect(this, &Averaging::channelSelectionManagerChanged,
             this, [this](const QVariant& selectionData) {
@@ -490,6 +496,7 @@ void Averaging::loadFullGui(std::shared_ptr<mne::FiffInfo> pInfo)
 {
     m_pFiffInfo = pInfo;
     m_pAverageLayout->set_info(m_pFiffInfo);
+    m_pButterfly->set_info(m_pFiffInfo);
 
     if (m_bLoaded) {
         return;
@@ -500,6 +507,7 @@ void Averaging::loadFullGui(std::shared_ptr<mne::FiffInfo> pInfo)
     connect(m_pEvokedModel.get(), &mne::viz::qt::EvokedSetModel::dataChanged,
             this, [this]() {
                 m_pAverageLayout->set_evoked(m_pEvokedModel->evokedAverages());
+                m_pButterfly->set_evoked(m_pEvokedModel->evokedAverages(), m_pEvokedModel->butterflyTiming());
             });
     m_pAverageLayout->set_evoked(m_pEvokedModel->evokedAverages());
 
@@ -509,14 +517,14 @@ void Averaging::loadFullGui(std::shared_ptr<mne::FiffInfo> pInfo)
     //Modality selection
     auto pModalitySelection = std::make_shared<mne::viz::ModalitySelectionPanel>(m_pFiffInfo->chs);
     pModalitySelection->set_callback([self](const std::map<std::string, bool>& modalities) {
-        if (self && self->m_pButterflyView) {
-            self->m_pButterflyView->setModalityMap(modalities);
+        if (self) {
+            self->m_pButterfly->set_modality_map(modalities);
         }
     });
     auto* pModalitySelectionView = new mne::viz::qt::PanelWidget(pModalitySelection, QString("MNEANALYZE/AVERAGING"), m_pTabView);
     pModalitySelectionView->setObjectName("group_tab_View_Modalities");
 
-    m_pButterflyView->setModalityMap(pModalitySelection->modality_map());
+    m_pButterfly->set_modality_map(pModalitySelection->modality_map());
 
     // The colours and activations of the averages in the types of the evoked set model
     using AverageColors = decltype(m_pEvokedModel->getAverageColor());
@@ -527,26 +535,26 @@ void Averaging::loadFullGui(std::shared_ptr<mne::FiffInfo> pInfo)
     const auto toModelActivation = [](const std::map<std::string, bool>& activation) {
         return std::make_shared<AverageActivation::element_type>(activation);
     };
-    const auto setLayoutColors = [this](const AverageColors& colors) {
-        m_pAverageLayout->set_average_colors(colors ? mne::viz::qt::toColors(*colors) : std::map<std::string, mne::viz::Color>{});
+    const auto setViewColors = [this](const AverageColors& colors) {
+        const auto viewColors = colors ? mne::viz::qt::toColors(*colors) : std::map<std::string, mne::viz::Color>{};
+        m_pAverageLayout->set_average_colors(viewColors);
+        m_pButterfly->set_average_colors(viewColors);
     };
-    const auto setLayoutActivation = [this](const AverageActivation& activation) {
-        m_pAverageLayout->set_average_activation(activation ? *activation : std::map<std::string, bool>{});
+    const auto setViewActivation = [this](const AverageActivation& activation) {
+        const auto viewActivation = activation ? *activation : std::map<std::string, bool>{};
+        m_pAverageLayout->set_average_activation(viewActivation);
+        m_pButterfly->set_average_activation(viewActivation);
     };
 
     // Quick control average selection
     // Never shown: it only holds the average selection, so the plugin keeps it
     m_pAverageSelection = std::make_shared<mne::viz::AverageSelectionPanel>();
     mne::viz::AverageSelectionPanel::Callbacks selectionCallbacks;
-    selectionCallbacks.colors_changed = [this, toModelColors, setLayoutColors](const std::map<std::string, mne::viz::Color>& colors) {
-        const auto modelColors = toModelColors(colors);
-        m_pButterflyView->setAverageColor(modelColors);
-        setLayoutColors(modelColors);
+    selectionCallbacks.colors_changed = [toModelColors, setViewColors](const std::map<std::string, mne::viz::Color>& colors) {
+        setViewColors(toModelColors(colors));
     };
-    selectionCallbacks.activation_changed = [this, toModelActivation, setLayoutActivation](const std::map<std::string, bool>& activation) {
-        const auto modelActivation = toModelActivation(activation);
-        m_pButterflyView->setAverageActivation(modelActivation);
-        setLayoutActivation(modelActivation);
+    selectionCallbacks.activation_changed = [toModelActivation, setViewActivation](const std::map<std::string, bool>& activation) {
+        setViewActivation(toModelActivation(activation));
     };
     m_pAverageSelection->set_callbacks(std::move(selectionCallbacks));
     m_pAverageSelectionView = std::make_unique<mne::viz::qt::PanelWidget>(m_pAverageSelection, QString("MNEANALYZE/AVERAGING"));
@@ -561,24 +569,16 @@ void Averaging::loadFullGui(std::shared_ptr<mne::FiffInfo> pInfo)
                 m_pAverageSelection->set_average_colors(colors ? mne::viz::qt::toColors(*colors) : std::map<std::string, mne::viz::Color>{});
             });
 
-    connect(m_pEvokedModel.get(), &mne::viz::qt::EvokedSetModel::newAverageColorMap,
-            m_pButterflyView.data(), &mne::viz::qt::ButterflyView::setAverageColor, Qt::UniqueConnection);
-    connect(m_pEvokedModel.get(), &mne::viz::qt::EvokedSetModel::newAverageActivationMap,
-            m_pButterflyView.data(), &mne::viz::qt::ButterflyView::setAverageActivation, Qt::UniqueConnection);
-
-    connect(m_pEvokedModel.get(), &mne::viz::qt::EvokedSetModel::newAverageColorMap, this, setLayoutColors);
-    connect(m_pEvokedModel.get(), &mne::viz::qt::EvokedSetModel::newAverageActivationMap, this, setLayoutActivation);
+    connect(m_pEvokedModel.get(), &mne::viz::qt::EvokedSetModel::newAverageColorMap, this, setViewColors);
+    connect(m_pEvokedModel.get(), &mne::viz::qt::EvokedSetModel::newAverageActivationMap, this, setViewActivation);
 
     const auto averageColors = toModelColors(m_pAverageSelection->average_colors());
     const auto averageActivation = toModelActivation(m_pAverageSelection->average_activation());
     m_pEvokedModel->setAverageActivation(averageActivation);
     m_pEvokedModel->setAverageColor(averageColors);
 
-    m_pButterflyView->setAverageActivation(averageActivation);
-    m_pButterflyView->setAverageColor(averageColors);
-
-    setLayoutActivation(averageActivation);
-    setLayoutColors(averageColors);
+    setViewActivation(averageActivation);
+    setViewColors(averageColors);
 
     //Data customization:
     // Never shown: it only provides the view settings, so the plugin keeps it
@@ -586,7 +586,8 @@ void Averaging::loadFullGui(std::shared_ptr<mne::FiffInfo> pInfo)
     mne::viz::RawViewPanel::Callbacks viewCallbacks;
     viewCallbacks.background_color_changed = [this](const mne::viz::Color& color) {
         m_pAverageLayoutView->figureViewport()->setBackgroundColor(mne::viz::qt::toQColor(color));
-        m_pButterflyView->setBackgroundColor(mne::viz::qt::toQColor(color));
+        m_pButterflyView->figureViewport()->setBackgroundColor(mne::viz::qt::toQColor(color));
+        m_pButterfly->butterfly().set_background(color);
     };
     viewCallbacks.screenshot_wanted = [this](const std::string& imageType) {
         onMakeScreenshot(QString::fromStdString(imageType));
@@ -596,7 +597,8 @@ void Averaging::loadFullGui(std::shared_ptr<mne::FiffInfo> pInfo)
     m_pChannelDataSettingsView->setObjectName("group_tab_View_General");
 
     m_pAverageLayoutView->figureViewport()->setBackgroundColor(mne::viz::qt::toQColor(m_pChannelDataSettings->background_color()));
-    m_pButterflyView->setBackgroundColor(mne::viz::qt::toQColor(m_pChannelDataSettings->background_color()));
+    m_pButterflyView->figureViewport()->setBackgroundColor(mne::viz::qt::toQColor(m_pChannelDataSettings->background_color()));
+    m_pButterfly->butterfly().set_background(m_pChannelDataSettings->background_color());
 
     m_pTabView->addTab(pModalitySelectionView, "Modality");
 
@@ -639,7 +641,14 @@ void Averaging::onMakeScreenshot(const QString& imageType)
         fileName = QString("./Screenshots/%1-%2-ButterflyScreenshot.png").arg(sDate).arg(sTime);
     }
 
-    m_pButterflyView->takeScreenshot(fileName);
+    mne::viz::qt::SceneViewport* viewport = m_pButterflyView->figureViewport();
+    if (fileName.endsWith(".svg", Qt::CaseInsensitive)) {
+        if (const auto written = mne::viz::write_svg(viewport->picture(viewport->size()), fileName.toStdU16String()); !written) {
+            mne::Log::warning("{}", written.error().what());
+        }
+    } else if (fileName.endsWith(".png", Qt::CaseInsensitive)) {
+        viewport->grab().save(fileName);
+    }
 }
 
 //=============================================================================================================
@@ -670,7 +679,7 @@ void Averaging::setScalingMap(const QVariant& data)
         m_pAverageLayout->set_scale_map(data.value<mne::analyze::ScalingParameters>().m_mScalingMap);
     }
     if (std::ranges::contains(data.value<mne::analyze::ScalingParameters>().m_sViewsToApply, "butterflyview")) {
-        m_pButterflyView->setScaleMap(data.value<mne::analyze::ScalingParameters>().m_mScalingMap);
+        m_pButterfly->set_scale_map(data.value<mne::analyze::ScalingParameters>().m_mScalingMap);
     }
 }
 
@@ -686,12 +695,11 @@ void Averaging::setViewSettings(mne::analyze::ViewParameters viewParams)
 
     if (std::ranges::contains(viewParams.m_sViewsToApply, "butterflyview")) {
         if (viewParams.m_sSettingsToApply == mne::analyze::ViewParameters::all || viewParams.m_sSettingsToApply == mne::analyze::ViewParameters::background) {
-            m_pButterflyView->setBackgroundColor(viewParams.m_colorBackground);
-            m_pButterflyView->update();
+            m_pButterflyView->figureViewport()->setBackgroundColor(viewParams.m_colorBackground);
+            m_pButterfly->butterfly().set_background(mne::viz::qt::toColor(viewParams.m_colorBackground));
         }
         if (viewParams.m_sSettingsToApply == mne::analyze::ViewParameters::all || viewParams.m_sSettingsToApply == mne::analyze::ViewParameters::signal) {
-            m_pButterflyView->setSingleAverageColor(viewParams.m_colorSignal);
-            m_pButterflyView->update();
+            m_pButterfly->set_single_average_color(mne::viz::qt::toColor(viewParams.m_colorSignal));
         }
     }
 }
@@ -725,10 +733,8 @@ void Averaging::onModelRemoved(QSharedPointer<mne::analyze::AbstractModel> pRemo
 {
     //Butterfly view
     if (pRemovedModel->getType() == MODEL_TYPE::ANSHAREDLIB_AVERAGING_MODEL) {
-        if (m_pButterflyView->getEvokedSetModel()->getEvokedSet().get() == qSharedPointerCast<AveragingDataModel>(pRemovedModel)->getEvokedSet().get()) {
-            m_pButterflyView->clearView();
-        }
         if (m_pEvokedModel && m_pEvokedModel->getEvokedSet().get() == qSharedPointerCast<AveragingDataModel>(pRemovedModel)->getEvokedSet().get()) {
+            m_pButterfly->clear_evoked();
             m_pAverageLayout->clear_evoked();
         }
     }
@@ -745,11 +751,8 @@ void Averaging::setAutoCompute(bool bShouldAutoCompute)
 
 void Averaging::updateEvokedSetModel()
 {
-    m_pButterflyView->setEvokedSetModel(m_pEvokedModel);
-
-    m_pButterflyView->showAllChannels();
-    m_pButterflyView->dataUpdate();
-    m_pButterflyView->updateView();
+    m_pButterfly->show_all_channels();
+    m_pButterfly->set_evoked(m_pEvokedModel->evokedAverages(), m_pEvokedModel->butterflyTiming());
     m_pAverageLayout->set_evoked(m_pEvokedModel->evokedAverages());
 }
 

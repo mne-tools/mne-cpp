@@ -51,6 +51,7 @@ class Communicator;
 namespace mne::viz
 {
 class AverageLayoutPanel;
+class ButterflyPanel;
 class AveragingPanel;
 class AverageSelectionPanel;
 class RawViewPanel;
@@ -61,7 +62,6 @@ namespace mne::viz::qt
 class PanelWidget;
 class ChannelInfoModel;
 class EvokedSetModel;
-class ButterflyView;
 class SelectionItem;
 }
 
@@ -311,7 +311,8 @@ private:
     std::shared_ptr<mne::FiffInfo> m_pFiffInfo;                          /**< Pointer to info about loaded fiff data. */
 
     QPointer<mne::analyze::Communicator> m_pCommu;                  /**< To broadcst signals. */
-    QPointer<mne::viz::qt::ButterflyView> m_pButterflyView;         /**< The butterfly plot view. */
+    std::shared_ptr<mne::viz::ButterflyPanel> m_pButterfly;         /**< The butterfly plot. */
+    QPointer<mne::viz::qt::PanelWidget> m_pButterflyView;           /**< The butterfly plot view. */
     std::shared_ptr<mne::viz::AverageLayoutPanel> m_pAverageLayout; /**< The average layout plot. */
     QPointer<mne::viz::qt::PanelWidget> m_pAverageLayoutView;       /**< The average layout plot view. */
 

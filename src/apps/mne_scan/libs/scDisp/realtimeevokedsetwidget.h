@@ -21,7 +21,6 @@
 
 #include "scdisp_global.h"
 #include "measurementwidget.h"
-#include <mne/viz/backends/qt/viewers/butterflyview.h>
 
 //=============================================================================================================
 // QT INCLUDES
@@ -53,7 +52,6 @@ class FiffInfo;
 namespace mne::viz::qt
 {
 class EvokedSetModel;
-class ButterflyView;
 class PanelWidget;
 class ChannelInfoModel;
 class PanelWidget;
@@ -63,6 +61,7 @@ namespace mne::viz
 {
 class ChannelSelectionPanel;
 class AverageLayoutPanel;
+class ButterflyPanel;
 }
 
 class QVBoxLayout;
@@ -155,12 +154,6 @@ private:
      */
     void initDisplayControllWidgets();
 
-    //=========================================================================================================
-    /**
-     * Reimplemented eventFilter
-     */
-    bool virtual eventFilter(QObject* object, QEvent* event);
-
     std::shared_ptr<mne::viz::qt::EvokedSetModel> m_pEvokedSetModel;      /**< RTE data model. */
     QSharedPointer<mne::scan::RealTimeEvokedSet> m_pRTESet;               /**< The real-time evoked measurement. */
     std::shared_ptr<mne::viz::ChannelSelectionPanel> m_pChannelSelection; /**< Picks the channels to show. */
@@ -169,7 +162,8 @@ private:
     std::shared_ptr<mne::FiffInfo> m_pFiffInfo;                           /**< FiffInfo, which is used instead of ListChInfo*/
     std::shared_ptr<mne::viz::AverageLayoutPanel> m_pAverageLayout;       /**< 2D layout of the averages. */
     QPointer<mne::viz::qt::PanelWidget> m_pAverageLayoutView;             /**< 2D layout view for plotting averages*/
-    QPointer<mne::viz::qt::ButterflyView> m_pButterflyView;               /**< Butterfly plot. */
+    std::shared_ptr<mne::viz::ButterflyPanel> m_pButterfly;               /**< Butterfly plot of the averages. */
+    QPointer<mne::viz::qt::PanelWidget> m_pButterflyView;                 /**< Butterfly plot view. */
 
     QList<qint32> m_qListCurrentSelection; /**< Current selection list -> hack around C++11 lambda . */
 

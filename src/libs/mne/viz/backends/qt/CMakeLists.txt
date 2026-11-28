@@ -51,7 +51,6 @@ set(SOURCES
     viewers/abstractview.cpp
     viewers/helpers/scalecontrol.cpp
     viewers/progressview.cpp
-    viewers/butterflyview.cpp
     viewers/quickcontrolview.cpp
     viewers/channeldataview.cpp
     viewers/rtfiffrawview.cpp
@@ -121,7 +120,6 @@ set(HEADERS
     viewers/abstractview.h
     viewers/helpers/scalecontrol.h
     viewers/progressview.h
-    viewers/butterflyview.h
     viewers/quickcontrolview.h
     viewers/channeldataview.h
     viewers/rtfiffrawview.h

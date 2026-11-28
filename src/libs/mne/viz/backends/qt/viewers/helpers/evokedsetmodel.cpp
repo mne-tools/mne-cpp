@@ -40,6 +40,7 @@
 #include <cstddef>
 #include <memory>
 #include <span>
+#include <tuple>
 #include <utility>
 #include <vector>
 #include <iostream>
@@ -474,6 +475,20 @@ mne::viz::EvokedAverages EvokedSetModel::evokedAverages() const
         evoked.averages.push_back({comment, average.first, average.second, channels});
     }
     return evoked;
+}
+
+//=============================================================================================================
+
+mne::viz::ButterflyFigure::Timing EvokedSetModel::butterflyTiming() const
+{
+    viz::ButterflyFigure::Timing timing;
+    timing.samples = getNumSamples();
+    timing.pre_stim_samples = getNumPreStimSamples();
+    timing.sfreq = getSamplingFrequency();
+    std::tie(timing.baseline_from, timing.baseline_to) = getBaselineInfo();
+    timing.time_spacers = getNumberOfTimeSpacers() > 0;
+    timing.frozen = isFreezed();
+    return timing;
 }
 
 //=============================================================================================================

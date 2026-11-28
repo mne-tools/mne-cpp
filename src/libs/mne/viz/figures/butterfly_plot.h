@@ -97,6 +97,13 @@ public:
     void set_background(Color color);
 
     /**
+     * Sets the colour of the frame, the zero line and the time lines and their labels.
+     *
+     * @param[in] color   Foreground colour, black by default.
+     */
+    void set_foreground(Color color);
+
+    /**
      * Draws the traces half transparent, to compare a frozen average with live data.
      *
      * @param[in] frozen   Whether the traces are frozen.
@@ -144,6 +151,7 @@ private:
     bool m_timeSpacers = true;
     bool m_frozen = false;
     Color m_background = Color::white();
+    Color m_foreground = Color::black();
     std::vector<Channel> m_channels;
 };
 

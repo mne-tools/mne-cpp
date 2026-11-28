@@ -30,7 +30,6 @@
 
 #include "../viz_qt_global.h"
 #include "helpers/draggableframelesswidget.h"
-#include "butterflyview.h"
 
 //=============================================================================================================
 // STL INCLUDES

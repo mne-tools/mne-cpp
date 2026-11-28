@@ -66,6 +66,13 @@ void ButterflyPlot::set_background(Color color)
 
 //=============================================================================================================
 
+void ButterflyPlot::set_foreground(Color color)
+{
+    m_foreground = color;
+}
+
+//=============================================================================================================
+
 void ButterflyPlot::set_frozen(bool frozen)
 {
     m_frozen = frozen;
@@ -97,7 +104,7 @@ void ButterflyPlot::draw(Canvas& canvas, const Font& font) const
     canvas.set_font(font);
 
     // Background, its outline just outside the figure
-    canvas.set_pen(Color::black());
+    canvas.set_pen(m_foreground);
     canvas.set_brush(Brush::solid(m_background));
     canvas.draw_rect({-1, -1, static_cast<double>(w + 2), static_cast<double>(h + 2)});
     canvas.set_brush(Brush{});
@@ -136,7 +143,9 @@ void ButterflyPlot::draw(Canvas& canvas, const Font& font) const
     // A dashed line every 50 ms
     if (m_timeSpacers) {
         canvas.save();
-        canvas.set_pen(Pen{{0, 0, 0, 128}, 1, LineStyle::Dash});
+        Color spacerColor = m_foreground;
+        spacerColor.a = 128;
+        canvas.set_pen(Pen{spacerColor, 1, LineStyle::Dash});
         const double yEnd = h - 1;
         const float timeDistanceMSec = 50.0f;
         const float timeDistanceSamples = (timeDistanceMSec / 1000.0f) * m_sfreq;
@@ -161,7 +170,7 @@ void ButterflyPlot::draw(Canvas& canvas, const Font& font) const
 
     // Zero line
     canvas.save();
-    canvas.set_pen(Pen{Color::black(), 1, LineStyle::Dash});
+    canvas.set_pen(Pen{m_foreground, 1, LineStyle::Dash});
     // The zero line sits on a whole pixel
     const int zeroY = h / 2;
     canvas.draw_line({0, static_cast<double>(zeroY)}, {static_cast<double>(w), static_cast<double>(zeroY)});
