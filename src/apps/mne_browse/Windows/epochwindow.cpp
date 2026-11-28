@@ -211,9 +211,9 @@ void EpochWindow::jumpToEpoch(const QModelIndex& current, const QModelIndex& pre
 {
     Q_UNUSED(previous)
 
-    if (!current.isValid() || !m_pMainWindow || !m_pMainWindow->dataWindow() || !m_pMainWindow->dataWindow()->getChannelDataView()) {
+    if (!current.isValid() || !m_pMainWindow || !m_pMainWindow->dataWindow() || !m_pMainWindow->dataWindow()->getRawView()) {
         return;
     }
 
-    m_pMainWindow->dataWindow()->getChannelDataView()->scrollToSample(m_pEpochModel->sampleAt(current.row()), true);
+    m_pMainWindow->dataWindow()->getRawView()->scrollToSample(m_pEpochModel->sampleAt(current.row()), true);
 }

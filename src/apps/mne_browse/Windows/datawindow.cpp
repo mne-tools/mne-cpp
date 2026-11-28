@@ -183,11 +183,11 @@ void DataWindow::scaleData(const QMap<QString, double>& scaleMap)
     updateDataTableViews();
 
     // Forward to the GPU-based channel data view
-    if (m_pChannelDataView && m_pChannelDataView->model()) {
+    if (m_pRawView && m_pRawView->model()) {
         std::map<std::string, double> scales;
         for (auto it = scaleMap.cbegin(); it != scaleMap.cend(); ++it)
             scales[it.key().toStdString()] = it.value();
-        m_pChannelDataView->model()->setScaleMapFromStrings(scales);
+        m_pRawView->model()->setScaleMapFromStrings(scales);
     }
 }
 
@@ -273,8 +273,8 @@ void DataWindow::computeAutoScale()
     }
 
     // Apply to the GPU model (and cache in the view for restartChannelView)
-    if (m_pChannelDataView && !autoScaleMap.empty()) {
-        m_pChannelDataView->setScalingMap(autoScaleMap);
+    if (m_pRawView && !autoScaleMap.empty()) {
+        m_pRawView->setScalingMap(autoScaleMap);
         mne::Log::warning("[DataWindow] Auto-scale applied: {} channel types.", autoScaleMap.size());
         for (auto it = autoScaleMap.cbegin(); it != autoScaleMap.cend(); ++it)
             mne::Log::warning("  typeKey= {} scale= {}", it->first, it->second);
@@ -290,19 +290,19 @@ void DataWindow::updateDataTableViews()
 
     // Event type colours may have been changed in the event window
     bool colorsChanged = false;
-    for (mne::viz::qt::ChannelRhiView::EventMarker& ev : m_stimEvents) {
+    for (RawView::EventMarker& ev : m_stimEvents) {
         const QColor color = eventTypeColor(ev.type);
         colorsChanged = colorsChanged || ev.color != color;
         ev.color = color;
     }
-    if (colorsChanged && m_pChannelDataView) {
-        m_pChannelDataView->setEvents(m_stimEvents);
+    if (colorsChanged && m_pRawView) {
+        m_pRawView->setEvents(m_stimEvents);
     }
 }
 
 //=============================================================================================================
 
-const std::vector<mne::viz::qt::ChannelRhiView::EventMarker>& DataWindow::stimEvents() const
+const std::vector<RawView::EventMarker>& DataWindow::stimEvents() const
 {
     return m_stimEvents;
 }
@@ -358,9 +358,9 @@ void DataWindow::showSelectedChannelsOnly(const std::vector<std::string>& select
             ui->m_tableView_rawTableView->hideRow(i);
     }
 
-    // Also apply the filter to the GPU-accelerated ChannelDataView
-    if (m_pChannelDataView)
-        m_pChannelDataView->setChannelFilter(selectedChannels);
+    // Also apply the filter to the GPU-accelerated raw browser
+    if (m_pRawView)
+        m_pRawView->browser().set_channel_filter(selectedChannels);
 
     updateDataTableViews();
 }
@@ -395,18 +395,18 @@ void DataWindow::hideBadChannels(bool hideChannels)
             ui->m_tableView_rawTableView->showRow(i);
     }
 
-    if (m_pChannelDataView)
-        m_pChannelDataView->hideBadChannels(hideChannels);
+    if (m_pRawView)
+        m_pRawView->browser().set_hide_bad_channels(hideChannels);
 
     updateDataTableViews();
 }
 
 //*************************************************************************************************************
 
-void DataWindow::setAnnotations(const std::vector<mne::viz::qt::ChannelRhiView::AnnotationSpan>& annotations)
+void DataWindow::setAnnotations(const std::vector<RawView::AnnotationSpan>& annotations)
 {
-    if (m_pChannelDataView) {
-        m_pChannelDataView->setAnnotations(annotations);
+    if (m_pRawView) {
+        m_pRawView->setAnnotations(annotations);
     }
 }
 
@@ -414,8 +414,8 @@ void DataWindow::setAnnotations(const std::vector<mne::viz::qt::ChannelRhiView::
 
 void DataWindow::setAnnotationSelectionEnabled(bool enabled)
 {
-    if (m_pChannelDataView) {
-        m_pChannelDataView->setAnnotationSelectionEnabled(enabled);
+    if (m_pRawView) {
+        m_pRawView->browser().set_annotation_selection_enabled(enabled);
     }
 }
 
@@ -451,7 +451,7 @@ void DataWindow::addMarkerAtSample(int sample)
     const int markerId = marker.id;
     connect(marker.line, &DataMarker::markerMoved, this, [this, markerId]() {
         PersistentMarker* m = findMarker(markerId);
-        if (!m || !m->line || !m_pChannelDataView) {
+        if (!m || !m->line || !m_pRawView) {
             return;
         }
 
@@ -461,8 +461,8 @@ void DataWindow::addMarkerAtSample(int sample)
         }
 
         const int markerCenterX = m->line->geometry().left() + (RawSettingsConstants::DATA_MARKER_WIDTH / 2);
-        const int localMarkerX = m_pChannelDataView->mapFrom(this, QPoint(markerCenterX, viewportRect.center().y())).x();
-        m->sample = m_pChannelDataView->viewportXToSample(localMarkerX);
+        const int localMarkerX = m_pRawView->mapFrom(this, QPoint(markerCenterX, viewportRect.center().y())).x();
+        m->sample = m_pRawView->viewportXToSample(localMarkerX);
         if (m_pFiffReader && m_pFiffReader->isOpen()) {
             m->sample = qBound(m_pFiffReader->firstSample(), m->sample, m_pFiffReader->lastSample());
         }
@@ -567,7 +567,7 @@ int DataWindow::activeMarkerSample() const
         return marker->sample;
     }
 
-    return m_pChannelDataView ? m_pChannelDataView->firstVisibleSample() : m_iCurrentScrollSample;
+    return m_pRawView ? m_pRawView->firstVisibleSample() : m_iCurrentScrollSample;
 }
 
 //*************************************************************************************************************
@@ -589,10 +589,10 @@ void DataWindow::syncMarkersToViewport()
 
         bool visible = true;
         int markerX = viewportRect.left();
-        if (m_pChannelDataView) {
-            const int localViewportX = m_pChannelDataView->sampleToViewportX(marker.sample);
-            markerX = m_pChannelDataView->mapTo(this, QPoint(localViewportX, 0)).x() - (RawSettingsConstants::DATA_MARKER_WIDTH / 2);
-            visible = marker.sample >= m_pChannelDataView->firstVisibleSample() && marker.sample <= (m_pChannelDataView->firstVisibleSample() + m_pChannelDataView->visibleSampleCount());
+        if (m_pRawView) {
+            const int localViewportX = m_pRawView->sampleToViewportX(marker.sample);
+            markerX = m_pRawView->mapTo(this, QPoint(localViewportX, 0)).x() - (RawSettingsConstants::DATA_MARKER_WIDTH / 2);
+            visible = marker.sample >= m_pRawView->firstVisibleSample() && marker.sample <= (m_pRawView->firstVisibleSample() + m_pRawView->visibleSampleCount());
         }
 
         const int maxMarkerX = qMax(viewportRect.left(), viewportRect.right() - RawSettingsConstants::DATA_MARKER_WIDTH + 1);
@@ -619,11 +619,11 @@ void DataWindow::syncMarkersToViewport()
 
 void DataWindow::updateTimeRulerMarkers()
 {
-    if (!m_pChannelDataView) {
+    if (!m_pRawView) {
         return;
     }
 
-    std::vector<mne::viz::qt::TimeRulerReferenceMark> marks;
+    std::vector<RawView::ReferenceMark> marks;
     marks.reserve(m_dataMarkers.size());
     for (const PersistentMarker& marker : std::as_const(m_dataMarkers)) {
         QString label = QStringLiteral("M%1").arg(marker.id);
@@ -633,7 +633,7 @@ void DataWindow::updateTimeRulerMarkers()
         marks.push_back({marker.sample, marker.color, label.toStdString()});
     }
 
-    m_pChannelDataView->setReferenceMarkers(marks);
+    m_pRawView->setReferenceMarkers(marks);
 }
 
 //*************************************************************************************************************
@@ -670,12 +670,12 @@ void DataWindow::setVirtualChannels(const QVector<VirtualChannelDefinition>& vir
     m_virtualChannelDefinitions = virtualChannels;
     m_resolvedVirtualChannels.clear();
 
-    if (!m_pChannelDataView || !m_pChannelDataView->model()) {
+    if (!m_pRawView || !m_pRawView->model()) {
         return;
     }
 
     if (!reloadIfOpen) {
-        m_pChannelDataView->model()->setVirtualChannels({});
+        m_pRawView->model()->setVirtualChannels({});
         return;
     }
 
@@ -686,7 +686,7 @@ void DataWindow::setVirtualChannels(const QVector<VirtualChannelDefinition>& vir
     rebuildVirtualChannels();
 
     const int targetSample = qBound(m_pFiffReader->firstSample(),
-                                    m_pChannelDataView->firstVisibleSample(),
+                                    m_pRawView->firstVisibleSample(),
                                     m_pFiffReader->lastSample());
     restartChannelView(targetSample, false);
 }
@@ -849,29 +849,29 @@ void DataWindow::initMVCSettings()
     ui->m_gridLayout->setContentsMargins(0, 0, 0, 0);
     ui->m_gridLayout->setSpacing(0);
 
-    // ── ChannelDataView (GPU-accelerated, demand-paged) ───────────────
+    // ── Raw browser (GPU-accelerated, demand-paged) ───────────────────
     m_pFiffReader = new FiffBlockReader(this);
     connect(m_pFiffReader, &FiffBlockReader::blockLoaded,
             this, &DataWindow::onBlockLoaded);
 
-    m_pChannelDataView = new RawView("DataWindow", this);
-    m_pChannelDataView->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Expanding);
-    connect(m_pChannelDataView, &mne::viz::qt::ChannelDataView::scrollPositionChanged,
+    m_pRawView = new RawView("DataWindow", this);
+    m_pRawView->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Expanding);
+    connect(m_pRawView, &RawView::scrollPositionChanged,
             this, &DataWindow::onChannelViewScrollChanged);
-    connect(m_pChannelDataView, &mne::viz::qt::ChannelDataView::sampleRangeSelected,
+    connect(m_pRawView, &RawView::sampleRangeSelected,
             this, &DataWindow::annotationRangeSelected);
-    connect(m_pChannelDataView, &mne::viz::qt::ChannelDataView::annotationBoundaryMoved,
+    connect(m_pRawView, &RawView::annotationBoundaryMoved,
             this, &DataWindow::annotationBoundaryMoved);
-    connect(m_pChannelDataView, &mne::viz::qt::ChannelDataView::referenceMarkerAddRequested,
+    connect(m_pRawView, &RawView::referenceMarkerAddRequested,
             this, &DataWindow::addMarkerAtSample);
-    connect(m_pChannelDataView, &mne::viz::qt::ChannelDataView::referenceMarkerRemoveRequested,
+    connect(m_pRawView, &RawView::referenceMarkerRemoveRequested,
             this, &DataWindow::removeMarkerNearSample);
-    connect(m_pChannelDataView, &mne::viz::qt::ChannelDataView::referenceMarkersClearRequested,
+    connect(m_pRawView, &RawView::referenceMarkersClearRequested,
             this, &DataWindow::clearMarkers);
 
-    // Insert ChannelDataView into the grid at the same slot as the legacy QTableView
+    // Insert the raw browser into the grid at the same slot as the legacy QTableView
     // (row 1, col 0, rowspan 2, colspan 4) then hide the old widget.
-    ui->m_gridLayout->addWidget(m_pChannelDataView, 1, 0, 2, 4);
+    ui->m_gridLayout->addWidget(m_pRawView, 1, 0, 2, 4);
     ui->m_tableView_rawTableView->hide();
 
     // ── Legacy RawModel / QTableView (kept for filter / event sub-systems) ──
@@ -1002,7 +1002,7 @@ void DataWindow::onBlockLoaded(const Eigen::MatrixXd& matData, int firstSample)
         : filteredData;
 
     const Eigen::MatrixXd displayData = appendVirtualChannels(whitenedData);
-    auto* model = m_pChannelDataView->model();
+    auto* model = m_pRawView->model();
 
     // Determine whether this block is contiguous with existing model matData.
     // If not (e.g. jump happened while the block was in-flight), start fresh
@@ -1016,9 +1016,9 @@ void DataWindow::onBlockLoaded(const Eigen::MatrixXd& matData, int firstSample)
     }
 
     if (useSetData)
-        m_pChannelDataView->setData(displayData, firstSample);
+        m_pRawView->setData(displayData, firstSample);
     else
-        m_pChannelDataView->addData(displayData);
+        m_pRawView->addData(displayData);
 
     // ── Scan STIM channels for rising-edge events ─────────────────────
     auto fiffInfo = m_pFiffReader->fiffInfo();
@@ -1050,7 +1050,7 @@ void DataWindow::onBlockLoaded(const Eigen::MatrixXd& matData, int firstSample)
                     const quint64 key = makeStimEventKey(absSample, type);
 
                     if (!m_seenStimEventKeys.contains(key)) {
-                        mne::viz::qt::ChannelRhiView::EventMarker ev;
+                        RawView::EventMarker ev;
                         ev.sample = absSample;
                         ev.type = type;
                         ev.color = eventTypeColor(type);
@@ -1068,13 +1068,13 @@ void DataWindow::onBlockLoaded(const Eigen::MatrixXd& matData, int firstSample)
             m_iStimLastSample = firstSample + matData.cols() - 1;
             m_iStimLastValue = prevValue;
 
-            if (eventsChanged && m_pChannelDataView) {
+            if (eventsChanged && m_pRawView) {
                 std::sort(m_stimEvents.begin(), m_stimEvents.end(),
-                          [](const mne::viz::qt::ChannelRhiView::EventMarker& a,
-                             const mne::viz::qt::ChannelRhiView::EventMarker& b) {
+                          [](const RawView::EventMarker& a,
+                             const RawView::EventMarker& b) {
                               return a.sample < b.sample;
                           });
-                m_pChannelDataView->setEvents(m_stimEvents);
+                m_pRawView->setEvents(m_stimEvents);
             }
         }
     }
@@ -1095,7 +1095,7 @@ void DataWindow::rebuildVirtualChannels()
 {
     m_resolvedVirtualChannels.clear();
 
-    if (!m_pFiffReader || !m_pFiffReader->isOpen() || !m_pChannelDataView || !m_pChannelDataView->model()) {
+    if (!m_pFiffReader || !m_pFiffReader->isOpen() || !m_pRawView || !m_pRawView->model()) {
         return;
     }
 
@@ -1224,7 +1224,7 @@ void DataWindow::rebuildVirtualChannels()
         virtualDisplayInfo.push_back(resolvedChannel.displayInfo);
     }
 
-    m_pChannelDataView->model()->setVirtualChannels(virtualDisplayInfo);
+    m_pRawView->model()->setVirtualChannels(virtualDisplayInfo);
 }
 
 //=============================================================================================================
@@ -1292,7 +1292,7 @@ Eigen::MatrixXd DataWindow::applyUserDefinedFilter(const Eigen::MatrixXd& matDat
 
 void DataWindow::restartChannelView(int initialSample, bool clearAnnotations)
 {
-    if (!m_pFiffReader || !m_pFiffReader->isOpen() || !m_pChannelDataView) {
+    if (!m_pFiffReader || !m_pFiffReader->isOpen() || !m_pRawView) {
         return;
     }
 
@@ -1309,27 +1309,27 @@ void DataWindow::restartChannelView(int initialSample, bool clearAnnotations)
     m_iStimLastSample = std::numeric_limits<int>::min();
     m_iStimLastValue = 0;
 
-    m_pChannelDataView->setEvents({});
+    m_pRawView->setEvents({});
     if (clearAnnotations) {
-        m_pChannelDataView->setAnnotations({});
+        m_pRawView->setAnnotations({});
         clearMarkers();
     }
-    m_pChannelDataView->clearView();
-    m_pChannelDataView->init(fiffInfo);
-    m_pChannelDataView->setFileBounds(m_pFiffReader->firstSample(),
-                                      m_pFiffReader->lastSample());
-    m_pChannelDataView->hideBadChannels(m_bHideBadChannels);
-    m_pChannelDataView->setChannelFilter(m_slSelectedChannels);
+    m_pRawView->clearView();
+    m_pRawView->init(fiffInfo);
+    m_pRawView->browser().set_file_bounds(m_pFiffReader->firstSample(),
+                                          m_pFiffReader->lastSample());
+    m_pRawView->browser().set_hide_bad_channels(m_bHideBadChannels);
+    m_pRawView->browser().set_channel_filter(m_slSelectedChannels);
 
     const int blockSamples = static_cast<int>(kBlockSeconds * fiffInfo->sfreq);
-    m_pChannelDataView->model()->setMaxStoredSamples(kMaxBlocks * blockSamples);
+    m_pRawView->model()->setMaxStoredSamples(kMaxBlocks * blockSamples);
 
     m_iCurrentScrollSample = qBound(m_pFiffReader->firstSample(),
                                     initialSample,
                                     m_pFiffReader->lastSample());
     m_iNextLoadSample = m_iCurrentScrollSample;
 
-    m_pChannelDataView->scrollToSample(m_iCurrentScrollSample, false);
+    m_pRawView->scrollToSample(m_iCurrentScrollSample, false);
     syncMarkersToViewport();
     setRangeSampleLabels();
     setMarkerSampleLabel();
@@ -1357,7 +1357,7 @@ void DataWindow::onChannelViewScrollChanged(int sample)
     // block will complete, onBlockLoaded will detect non-contiguity and call
     // setData, and scheduleNextLoad will then load from the redirected position.
     if (m_pFiffReader && m_pFiffReader->isOpen()) {
-        auto* model = m_pChannelDataView->model();
+        auto* model = m_pRawView->model();
         if (model && model->totalSamples() > 0) {
             int modelFirst = model->firstSample();
             int modelEnd = modelFirst + model->totalSamples();
@@ -1414,10 +1414,10 @@ void DataWindow::initMarker()
 void DataWindow::initLabels()
 {
     //Setup range samples
-    if (m_pChannelDataView) {
-        connect(m_pChannelDataView, &mne::viz::qt::ChannelDataView::scrollPositionChanged,
+    if (m_pRawView) {
+        connect(m_pRawView, &RawView::scrollPositionChanged,
                 this, &DataWindow::setRangeSampleLabels);
-        connect(m_pChannelDataView, &mne::viz::qt::ChannelDataView::scrollPositionChanged,
+        connect(m_pRawView, &RawView::scrollPositionChanged,
                 this, &DataWindow::setMarkerSampleLabel);
     }
 }
@@ -1441,40 +1441,40 @@ void DataWindow::resizeEvent(QResizeEvent* event)
 
 void DataWindow::keyPressEvent(QKeyEvent* event)
 {
-    if (m_pChannelDataView) {
+    if (m_pRawView) {
         switch (event->key()) {
             case Qt::Key_Left:
                 if (event->modifiers() & Qt::ShiftModifier)
-                    m_pChannelDataView->scrollToSample(m_pChannelDataView->firstVisibleSample() - m_pChannelDataView->visibleSampleCount(), false);
+                    m_pRawView->scrollToSample(m_pRawView->firstVisibleSample() - m_pRawView->visibleSampleCount(), false);
                 else
-                    m_pChannelDataView->scrollToSample(m_pChannelDataView->firstVisibleSample() - static_cast<int>(RawSettingsConstants::RAWVIEW_KEYBOARD_SCROLL_STEP * m_pChannelDataView->scrollSpeedFactor()), false);
+                    m_pRawView->scrollToSample(m_pRawView->firstVisibleSample() - static_cast<int>(RawSettingsConstants::RAWVIEW_KEYBOARD_SCROLL_STEP * m_pRawView->browser().scroll_speed_factor()), false);
                 break;
             case Qt::Key_Right:
                 if (event->modifiers() & Qt::ShiftModifier)
-                    m_pChannelDataView->scrollToSample(m_pChannelDataView->firstVisibleSample() + m_pChannelDataView->visibleSampleCount(), false);
+                    m_pRawView->scrollToSample(m_pRawView->firstVisibleSample() + m_pRawView->visibleSampleCount(), false);
                 else
-                    m_pChannelDataView->scrollToSample(m_pChannelDataView->firstVisibleSample() + static_cast<int>(RawSettingsConstants::RAWVIEW_KEYBOARD_SCROLL_STEP * m_pChannelDataView->scrollSpeedFactor()), false);
+                    m_pRawView->scrollToSample(m_pRawView->firstVisibleSample() + static_cast<int>(RawSettingsConstants::RAWVIEW_KEYBOARD_SCROLL_STEP * m_pRawView->browser().scroll_speed_factor()), false);
                 break;
             case Qt::Key_Plus:
             case Qt::Key_Equal:
                 // Increase amplitude scale (zoom in vertically)
-                m_pChannelDataView->setZoom(m_pChannelDataView->zoom() * 1.25);
+                m_pRawView->setZoom(m_pRawView->zoom() * 1.25);
                 break;
             case Qt::Key_Minus:
                 // Decrease amplitude scale (zoom out vertically)
-                m_pChannelDataView->setZoom(m_pChannelDataView->zoom() / 1.25);
+                m_pRawView->setZoom(m_pRawView->zoom() / 1.25);
                 break;
             case Qt::Key_Home:
                 // Decrease visible time window (show less time = zoom in)
-                m_pChannelDataView->setWindowSize(m_pChannelDataView->windowSize() / 1.25f);
+                m_pRawView->setWindowSize(m_pRawView->windowSize() / 1.25f);
                 break;
             case Qt::Key_End:
                 // Increase visible time window (show more time = zoom out)
-                m_pChannelDataView->setWindowSize(m_pChannelDataView->windowSize() * 1.25f);
+                m_pRawView->setWindowSize(m_pRawView->windowSize() * 1.25f);
                 break;
             case Qt::Key_B:
                 // Toggle butterfly mode
-                m_pChannelDataView->setButterflyMode(!m_pChannelDataView->butterflyMode());
+                m_pRawView->browser().set_butterfly_mode(!m_pRawView->browser().butterfly_mode());
                 break;
             case Qt::Key_D:
                 if (event->modifiers() & Qt::ControlModifier) {
@@ -1485,65 +1485,54 @@ void DataWindow::keyPressEvent(QKeyEvent* event)
                         m_pMainWindow->toggleDarkMode();
                 } else {
                     // Cycle detrending: None → Mean → Linear → None
-                    auto mode = m_pChannelDataView->detrendMode();
-                    switch (mode) {
-                        case mne::viz::qt::DetrendMode::None:
-                            m_pChannelDataView->setDetrendMode(mne::viz::qt::DetrendMode::Mean);
-                            break;
-                        case mne::viz::qt::DetrendMode::Mean:
-                            m_pChannelDataView->setDetrendMode(mne::viz::qt::DetrendMode::Linear);
-                            break;
-                        case mne::viz::qt::DetrendMode::Linear:
-                            m_pChannelDataView->setDetrendMode(mne::viz::qt::DetrendMode::None);
-                            break;
-                    }
+                    m_pRawView->cycleDetrendMode();
                 }
                 break;
             case Qt::Key_S:
                 // Toggle scalebars
-                m_pChannelDataView->setScalebarsVisible(!m_pChannelDataView->scalebarsVisible());
+                m_pRawView->browser().set_scalebars_visible(!m_pRawView->browser().scalebars_visible());
                 break;
             case Qt::Key_X:
                 // Toggle crosshair cursor
-                m_pChannelDataView->setCrosshairEnabled(!m_pChannelDataView->crosshairEnabled());
+                m_pRawView->browser().set_crosshair_enabled(!m_pRawView->browser().crosshair_enabled());
                 break;
             case Qt::Key_E:
                 // Toggle event marker visibility
-                m_pChannelDataView->setEventsVisible(!m_pChannelDataView->eventsVisible());
+                m_pRawView->browser().set_events_visible(!m_pRawView->browser().events_visible());
                 break;
             case Qt::Key_G:
                 // Toggle epoch grid lines
-                m_pChannelDataView->setEpochMarkersVisible(!m_pChannelDataView->epochMarkersVisible());
+                m_pRawView->browser().set_epoch_markers_visible(!m_pRawView->browser().epoch_markers_visible());
                 break;
             case Qt::Key_C:
                 // Toggle clipping detection
-                m_pChannelDataView->setClippingVisible(!m_pChannelDataView->clippingVisible());
+                m_pRawView->browser().set_clipping_visible(!m_pRawView->browser().clipping_visible());
                 break;
             case Qt::Key_Z:
                 // Toggle z-score normalization
-                m_pChannelDataView->setZScoreMode(!m_pChannelDataView->zScoreMode());
+                m_pRawView->browser().set_z_score_mode(!m_pRawView->browser().z_score_mode());
                 break;
             case Qt::Key_A:
                 if (event->modifiers() & Qt::ShiftModifier) {
                     // Toggle annotation span visibility
-                    m_pChannelDataView->setAnnotationsVisible(!m_pChannelDataView->annotationsVisible());
+                    m_pRawView->browser().set_annotations_visible(!m_pRawView->browser().annotations_visible());
                 }
                 break;
             case Qt::Key_O:
                 // Toggle overview bar visibility
-                m_pChannelDataView->setOverviewBarVisible(!m_pChannelDataView->overviewBarVisible());
+                m_pRawView->browser().set_overview_visible(!m_pRawView->browser().overview_visible());
                 break;
             case Qt::Key_BracketRight:
                 // Increase scroll speed
-                m_pChannelDataView->setScrollSpeedFactor(m_pChannelDataView->scrollSpeedFactor() * 1.5f);
+                m_pRawView->browser().set_scroll_speed_factor(m_pRawView->browser().scroll_speed_factor() * 1.5);
                 break;
             case Qt::Key_BracketLeft:
                 // Decrease scroll speed
-                m_pChannelDataView->setScrollSpeedFactor(m_pChannelDataView->scrollSpeedFactor() / 1.5f);
+                m_pRawView->browser().set_scroll_speed_factor(m_pRawView->browser().scroll_speed_factor() / 1.5);
                 break;
             case Qt::Key_T:
                 // Toggle time format
-                if (m_pChannelDataView) {
+                if (m_pRawView) {
                     emit timeFormatToggleRequested();
                 }
                 break;
@@ -1783,8 +1772,8 @@ void DataWindow::setRangeSampleLabels()
     ui->m_horizontalSpacer_Min->setFixedWidth(0);
     ui->m_horizontalSpacer_Max->setFixedWidth(0);
 
-    const int minSampleRange = m_pChannelDataView ? m_pChannelDataView->firstVisibleSample() : 0;
-    const int maxSampleRange = minSampleRange + (m_pChannelDataView ? m_pChannelDataView->visibleSampleCount() : 0);
+    const int minSampleRange = m_pRawView ? m_pRawView->firstVisibleSample() : 0;
+    const int maxSampleRange = minSampleRange + (m_pRawView ? m_pRawView->visibleSampleCount() : 0);
 
     //Set values as string
     auto fiffInfo = m_pFiffReader ? m_pFiffReader->fiffInfo() : std::shared_ptr<mne::FiffInfo>();
@@ -1897,10 +1886,10 @@ void DataWindow::updateMarkerPosition()
 
 QRect DataWindow::markerViewportRect() const
 {
-    if (m_pChannelDataView) {
-        const QRect localViewportRect = m_pChannelDataView->signalViewportRect();
+    if (m_pRawView) {
+        const QRect localViewportRect = m_pRawView->signalViewportRect();
         if (!localViewportRect.isEmpty()) {
-            return QRect(m_pChannelDataView->mapTo(const_cast<DataWindow*>(this), localViewportRect.topLeft()),
+            return QRect(m_pRawView->mapTo(const_cast<DataWindow*>(this), localViewportRect.topLeft()),
                          localViewportRect.size());
         }
     }

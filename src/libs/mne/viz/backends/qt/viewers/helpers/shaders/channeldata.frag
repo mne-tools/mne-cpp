@@ -1,7 +1,7 @@
 #version 440
 
 //=============================================================================================================
-// Fragment shader for ChannelDataView GPU signal rendering.
+// Fragment shader for the GPU signal rendering of the raw-data trace browser.
 // Outputs per-channel solid colour, or red for clipped segments when enabled.
 //=============================================================================================================
 

@@ -41,7 +41,10 @@
 #include <mne/viz/backends/qt/kit/itemlistview.h>
 #include <mne/viz/models/item_list.h>
 #include <mne/viz/panels/channel_selection_panel.h>
-#include <mne/viz/backends/qt/viewers/channeldataview.h>
+#include <mne/viz/backends/qt/kit/surfaceview.h>
+#include <mne/viz/host/trace_browser_client.h>
+#include <mne/viz/figures/canvas.h>
+#include <mne/viz/views/trace_geometry.h>
 #include <mne/viz/backends/qt/kit/panelwidget.h>
 #include <mne/viz/backends/qt/kit/sceneviewport.h>
 #include <mne/viz/figures/svg_renderer.h>
@@ -61,7 +64,6 @@
 #include <mne/viz/backends/qt/viewers/helpers/rtfiffrawviewdelegate.h>
 #include <mne/viz/backends/qt/viewers/helpers/bidsviewmodel.h>
 #include <mne/viz/backends/qt/viewers/helpers/mneoperator.h>
-#include <mne/viz/backends/qt/viewers/helpers/channelrhiview.h>
 #include <mne/viz/backends/qt/viewers/helpers/selectionitem.h>
 #include <mne/viz/backends/qt/viewers/helpers/channeldatamodel.h>
 #include <mne/fiff/fiff_info.h>
@@ -73,7 +75,6 @@
 #include <mne/fiff/fiff_proj.h>
 #include <mne/dsp/filterkernel.h>
 #include <mne/dsp/filterio.h>
-#include <rhi/qrhi.h>
 
 //=============================================================================================================
 // QT INCLUDES
@@ -129,8 +130,12 @@
 //=============================================================================================================
 
 #include <algorithm>
+#include <cstdint>
 #include <functional>
+#include <limits>
 #include <memory>
+#include <utility>
+#include <vector>
 
 //=============================================================================================================
 // USED NAMESPACES
@@ -145,114 +150,6 @@ using Eigen::MatrixXd;
 
 namespace
 {
-
-/** Exposes the frame recording of ChannelRhiView so a test can render it into an offscreen QRhi. */
-class FrameChannelRhiView : public ChannelRhiView
-{
-public:
-    using ChannelRhiView::releaseResources;
-    using ChannelRhiView::renderFrame;
-};
-
-/** Paint engine that records the drawn text and lines, independent of the platform's glyph rasterisation. */
-class TextRecordingEngine : public QPaintEngine
-{
-public:
-    QStringList texts;
-    QList<QLineF> lines;
-
-    bool begin(QPaintDevice*) override
-    {
-        return true;
-    }
-    bool end() override
-    {
-        return true;
-    }
-    void updateState(const QPaintEngineState&) override
-    {
-    }
-    void drawPixmap(const QRectF&, const QPixmap&, const QRectF&) override
-    {
-    }
-    void drawPath(const QPainterPath&) override
-    {
-    }
-    void drawPolygon(const QPointF*, int, PolygonDrawMode) override
-    {
-    }
-    void drawLines(const QLineF* lineArray, int lineCount) override
-    {
-        for (int i = 0; i < lineCount; ++i) {
-            lines.append(state->transform().map(lineArray[i]));
-        }
-    }
-    void drawLines(const QLine* lineArray, int lineCount) override
-    {
-        for (int i = 0; i < lineCount; ++i) {
-            lines.append(state->transform().map(QLineF(lineArray[i])));
-        }
-    }
-    void drawRects(const QRectF*, int) override
-    {
-    }
-    void drawTextItem(const QPointF&, const QTextItem& textItem) override
-    {
-        texts.append(textItem.text());
-    }
-    Type type() const override
-    {
-        return QPaintEngine::User;
-    }
-};
-
-/** Paint device backed by TextRecordingEngine. */
-class TextRecordingDevice : public QPaintDevice
-{
-public:
-    explicit TextRecordingDevice(const QSize& size)
-    : m_size(size)
-    {
-    }
-    QPaintEngine* paintEngine() const override
-    {
-        return &m_engine;
-    }
-    QStringList texts() const
-    {
-        return m_engine.texts;
-    }
-    QList<QLineF> lines() const
-    {
-        return m_engine.lines;
-    }
-
-protected:
-    int metric(PaintDeviceMetric metric) const override
-    {
-        switch (metric) {
-            case PdmWidth:
-                return m_size.width();
-            case PdmHeight:
-                return m_size.height();
-            case PdmDpiX:
-            case PdmDpiY:
-            case PdmPhysicalDpiX:
-            case PdmPhysicalDpiY:
-                return 96;
-            case PdmDevicePixelRatio:
-                return 1;
-            case PdmDevicePixelRatioScaled:
-                return static_cast<int>(devicePixelRatioFScale());
-            default:
-                return QPaintDevice::metric(metric);
-        }
-    }
-
-private:
-    QSize m_size;
-    mutable TextRecordingEngine m_engine;
-};
 
 /** Runs fn on the next application-modal widget as soon as it is shown. */
 void answerNextModal(const std::function<void(QWidget*)>& fn)
@@ -306,6 +203,85 @@ Eigen::MatrixXd createBrowserTestData()
         data(3, sample) = (sample % 50 == 0) ? 3.0 : 0.0;
     }
     return data;
+}
+
+/** A TraceBrowserClient on a ChannelDataModel in a SurfaceView, wired as the applications wire them. */
+struct BrowserHost
+{
+    ChannelDataModel model;
+    TraceBrowserClient browser;
+    SurfaceView view;
+    std::vector<std::pair<int, bool>> badToggles;
+    std::vector<std::pair<TraceBrowserClient::Toggle, bool>> toggles;
+    std::vector<double> speeds;
+
+    BrowserHost()
+    {
+        browser.set_source(&model.buffer());
+        QObject::connect(&model, &ChannelDataModel::dataChanged, &view, [this] { browser.data_changed(); });
+        QObject::connect(&model, &ChannelDataModel::metaChanged, &view, [this] { browser.data_changed(); });
+        TraceBrowserClient::Callbacks callbacks;
+        callbacks.channel_bad_toggled = [this](int channel, bool bad) {
+            badToggles.emplace_back(channel, bad);
+            model.setChannelBad(channel, bad);
+        };
+        callbacks.toggled = [this](TraceBrowserClient::Toggle toggle, bool on) {
+            toggles.emplace_back(toggle, on);
+        };
+        callbacks.scroll_speed_changed = [this](double factor) {
+            speeds.push_back(factor);
+        };
+        callbacks.detrend_cycle_requested = [this] {
+            const DetrendMode mode = model.detrendMode();
+            model.setDetrendMode(mode == DetrendMode::None ? DetrendMode::Mean : mode == DetrendMode::Mean ? DetrendMode::Linear
+                                                                                                           : DetrendMode::None);
+        };
+        browser.set_callbacks(std::move(callbacks));
+        view.setApi(QRhiWidget::Api::Null);
+        view.setClient(&browser);
+    }
+
+    ~BrowserHost()
+    {
+        view.setClient(nullptr);
+    }
+
+    BrowserHost(const BrowserHost&) = delete;
+    BrowserHost& operator=(const BrowserHost&) = delete;
+
+    /** Loads the four test channels, samples 100 to 299 at 1 kHz, with @p rows rows on screen. */
+    void load(int rows)
+    {
+        model.init(createBrowserTestInfo());
+        browser.set_sfreq(1000.0);
+        browser.set_file_bounds(100, 299);
+        model.setData(createBrowserTestData(), 100);
+        browser.view().set_visible_channel_count(rows);
+    }
+
+    /** Ends the running scroll and zoom animations. */
+    void settle()
+    {
+        browser.tick(std::numeric_limits<std::int64_t>::max() / 4);
+    }
+};
+
+/** The image path of a raw browser: the traces as shown, drawn with draw_trace_figure() and paintScene(). */
+QImage renderBrowserImage(TraceBrowserClient& browser, const QSize& size)
+{
+    if (size.isEmpty()) {
+        return QImage();
+    }
+    const QFont font = QGuiApplication::font();
+    const QtTextMetrics metrics(font);
+    Canvas canvas(size.width(), size.height());
+    draw_trace_figure(canvas, metrics, Font{}, browser.view(), browser.channels(), browser.markers(), browser.traces().style());
+    QImage image(size, QImage::Format_RGB32);
+    const Color background = browser.background_color();
+    image.fill(QColor(background.r, background.g, background.b));
+    QPainter painter(&image);
+    paintScene(painter, canvas.display_list(), font);
+    return image;
 }
 
 }
@@ -480,40 +456,24 @@ private slots:
 
     //=========================================================================================================
     /**
-     * Verifies that ChannelDataView keeps the QRHI trace list in sync with the bad-channel
-     * visibility filter and viewport/sample mapping.
+     * Verifies a TraceBrowserClient in a SurfaceView on a ChannelDataModel: bad channels hidden and toggled from a
+     * label, the channel filter and the sample/x mapping.
      */
-    void channelDataView_hideBadChannelsAndMapping();
+    void traceBrowser_hidesFiltersAndMapsChannelData();
 
     //=========================================================================================================
     /**
-        * Verifies ChannelRhiView public state, clamping, signals, and overlays without rendering.
+     * Verifies the keyboard shortcuts of the browser through the SurfaceView: toggles, detrend cycling, scroll
+     * speed, time format, navigation and zoom.
      */
-    void channelRhiView_stateContracts();
+    void traceBrowser_keyboardShortcuts();
 
     //=========================================================================================================
     /**
-     * Verifies that ChannelRhiView::renderToImage() lays out rows and scales traces like the GPU path.
+     * Verifies the image path of the browser, draw_trace_figure() with paintScene(): rows, scales, clipping,
+     * butterfly and z-score as on screen.
      */
-    void channelRhiView_renderToImage();
-
-    //=========================================================================================================
-    /**
-     * Verifies that the GPU frame of ChannelRhiView draws the rows of renderToImage() in every display mode.
-     */
-    void channelRhiView_gpuFrame();
-
-    //=========================================================================================================
-    /**
-     * Verifies the values shown by the ChannelRhiView scalebar, crosshair and ruler overlays.
-     */
-    void channelRhiView_overlayValues();
-
-    //=========================================================================================================
-    /**
-     * Verifies the ChannelDataView keyboard shortcuts: toggles, detrend cycling, navigation and zoom.
-     */
-    void channelDataView_keyboardShortcuts();
+    void traceBrowser_renderToImage();
 
     //=========================================================================================================
     /**
@@ -521,7 +481,6 @@ private slots:
      * rubber-band selection.
      */
     void sensorLayoutFigure_zoomPanAndSelect();
-    void channelRhiView_rendersAndDrawsOverlays();
     void channelDataModel_bufferDetrendAndDecimation();
 
     //=========================================================================================================
@@ -2854,208 +2813,178 @@ void TestVizQtViewers2::channelInfoModel_basics()
 
 //=============================================================================================================
 
-void TestVizQtViewers2::channelDataView_hideBadChannelsAndMapping()
+void TestVizQtViewers2::traceBrowser_hidesFiltersAndMapsChannelData()
 {
-    ChannelDataView view(QStringLiteral("test_viz_qt_viewers2_channeldata"));
-    const auto info = createBrowserTestInfo();
+    BrowserHost host;
+    host.load(3);
+    host.browser.set_window_seconds(0.2);
+    host.browser.scroll_to_sample(100, false);
+    host.view.resize(900, 500);
+    host.view.show();
+    QVERIFY(QTest::qWaitForWindowExposed(&host.view));
+    TraceBrowserClient& browser = host.browser;
+    QCOMPARE(browser.channels().channel_count(), 4);
 
-    view.resize(900, 500);
-    view.init(info);
-    view.setFileBounds(100, 299);
-    view.setData(createBrowserTestData(), 100);
-    view.setWindowSize(0.2f);
-    view.scrollToSample(100, false);
-    if (view.layout()) {
-        view.layout()->activate();
-    }
+    browser.set_hide_bad_channels(true);
+    QVERIFY(browser.bad_channels_hidden());
+    QCOMPARE(browser.channels().channel_count(), 3);
+    browser.set_channel_filter({"MEG 0111", "MEG 0113"});
+    QCOMPARE(browser.channels().channel_count(), 2);
+    browser.set_channel_filter({});
+    QCOMPARE(browser.channels().channel_count(), 3);
 
-    auto* rhiView = view.findChild<ChannelRhiView*>();
-    QVERIFY(rhiView != nullptr);
-    QCOMPARE(rhiView->totalLogicalChannels(), 4);
+    // A click on the first label marks MEG 0111 bad in the model, so its row is hidden as well
+    const Rect labels = browser.layout().labels;
+    const double lane = labels.height / 3.0;
+    QTest::mouseClick(&host.view, Qt::LeftButton, Qt::NoModifier, QPoint(static_cast<int>(labels.x + 60.0), static_cast<int>(labels.y + lane * 0.5)));
+    QCOMPARE(host.badToggles.size(), std::size_t{1});
+    QVERIFY(host.badToggles.front() == std::make_pair(0, true));
+    QVERIFY(host.model.channelInfo(0).bad);
+    QCOMPARE(browser.channels().channel_count(), 2);
+    browser.set_hide_bad_channels(false);
+    QCOMPARE(browser.channels().channel_count(), 4);
 
-    view.hideBadChannels(true);
-    QCOMPARE(rhiView->totalLogicalChannels(), 3);
-
-    view.setChannelFilter({"MEG 0111", "MEG 0113"});
-    QCOMPARE(rhiView->totalLogicalChannels(), 2);
-
-    view.setChannelFilter({});
-    QCOMPARE(rhiView->totalLogicalChannels(), 3);
-
-    const QRect viewport = view.signalViewportRect();
-    QVERIFY(viewport.width() > 0);
-
-    const int sample = 150;
-    const int x = view.sampleToViewportX(sample);
-    const int roundTripSample = view.viewportXToSample(x);
-    QVERIFY(qAbs(roundTripSample - sample) <= 2);
-
-    QApplication::processEvents();
+    // Samples map onto the traces and back
+    QVERIFY(browser.trace_rect().width > 0.0);
+    QCOMPARE(browser.first_visible_sample(), 100);
+    QVERIFY(qAbs(browser.visible_sample_count() - 200) <= 2);
+    const int x = browser.sample_to_x(150);
+    QVERIFY(x > browser.trace_rect().x && x < browser.trace_rect().x + browser.trace_rect().width);
+    QVERIFY(qAbs(browser.x_to_sample(x) - 150) <= 2);
 }
 
 //=============================================================================================================
 
-void TestVizQtViewers2::channelRhiView_stateContracts()
+void TestVizQtViewers2::traceBrowser_keyboardShortcuts()
 {
-    ChannelDataView view(QStringLiteral("test_viz_qt_viewers2_rhi_state"));
-    const auto info = createBrowserTestInfo();
-    view.resize(800, 400);
-    view.init(info);
-    view.setFileBounds(100, 299);
-    view.setData(createBrowserTestData(), 100);
-    if (view.layout()) {
-        view.layout()->activate();
+    BrowserHost host;
+    host.load(4);
+    host.browser.set_window_seconds(0.05);
+    host.browser.scroll_to_sample(100, false);
+    host.view.resize(800, 400);
+    host.view.show();
+    QVERIFY(QTest::qWaitForWindowExposed(&host.view));
+    TraceBrowserClient& browser = host.browser;
+    using Toggle = TraceBrowserClient::Toggle;
+
+    // Each toggle key flips its state and reports the new state
+    struct KeyToggle
+    {
+        char key;
+        Qt::KeyboardModifiers modifiers;
+        Toggle toggle;
+        std::function<bool()> state;
+    };
+    const QList<KeyToggle> keyToggles = {
+        {'b', Qt::NoModifier, Toggle::Butterfly, [&browser] { return browser.butterfly_mode(); }},
+        {'s', Qt::NoModifier, Toggle::Scalebars, [&browser] { return browser.scalebars_visible(); }},
+        {'x', Qt::NoModifier, Toggle::Crosshair, [&browser] { return browser.crosshair_enabled(); }},
+        {'e', Qt::NoModifier, Toggle::Events, [&browser] { return browser.events_visible(); }},
+        {'g', Qt::NoModifier, Toggle::EpochMarkers, [&browser] { return browser.epoch_markers_visible(); }},
+        {'c', Qt::NoModifier, Toggle::Clipping, [&browser] { return browser.clipping_visible(); }},
+        {'z', Qt::NoModifier, Toggle::ZScore, [&browser] { return browser.z_score_mode(); }},
+        {'A', Qt::ShiftModifier, Toggle::Annotations, [&browser] { return browser.annotations_visible(); }},
+        {'o', Qt::NoModifier, Toggle::OverviewBar, [&browser] { return browser.overview_visible(); }},
+    };
+    for (const KeyToggle& keyToggle : keyToggles) {
+        for (int press = 0; press < 2; ++press) {
+            const bool before = keyToggle.state();
+            QTest::keyClick(&host.view, keyToggle.key, keyToggle.modifiers);
+            QCOMPARE(keyToggle.state(), !before);
+            QVERIFY(!host.toggles.empty() && host.toggles.back() == std::make_pair(keyToggle.toggle, !before));
+        }
     }
 
-    auto* rhiView = view.findChild<ChannelRhiView*>();
-    QVERIFY(rhiView != nullptr);
-    rhiView->resize(640, 360);
+    // Plain a is not a shortcut
+    const std::size_t reported = host.toggles.size();
+    const bool annotationsVisible = browser.annotations_visible();
+    QTest::keyClick(&host.view, 'a');
+    QCOMPARE(browser.annotations_visible(), annotationsVisible);
+    QCOMPARE(host.toggles.size(), reported);
 
-    QSignalSpy scrollSpy(rhiView, &ChannelRhiView::scrollSampleChanged);
-    QSignalSpy zoomSpy(rhiView, &ChannelRhiView::samplesPerPixelChanged);
-    QSignalSpy channelSpy(rhiView, &ChannelRhiView::channelOffsetChanged);
+    // D cycles the detrending of the model: none, mean, linear, none
+    host.model.setDetrendMode(DetrendMode::None);
+    for (const DetrendMode mode : {DetrendMode::Mean, DetrendMode::Linear, DetrendMode::None}) {
+        QTest::keyClick(&host.view, 'd');
+        QCOMPARE(host.model.detrendMode(), mode);
+    }
 
-    rhiView->setSamplesPerPixel(0.0f);
-    QCOMPARE(rhiView->samplesPerPixel(), 1.0e-4f);
-    QCOMPARE(zoomSpy.size(), 1);
-    rhiView->zoomTo(2.0f, 0);
-    QCOMPARE(rhiView->samplesPerPixel(), 2.0f);
-    QCOMPARE(rhiView->visibleSampleCount(), 1280);
+    // ] and [ change the scroll speed by a factor of 1.5
+    const double speed = browser.scroll_speed_factor();
+    QTest::keyClick(&host.view, ']');
+    QCOMPARE(browser.scroll_speed_factor(), speed * 1.5);
+    QTest::keyClick(&host.view, '[');
+    QCOMPARE(browser.scroll_speed_factor(), speed);
+    QCOMPARE(host.speeds.size(), std::size_t{2});
 
-    rhiView->setLastFileSample(299);
-    rhiView->setFirstFileSample(100);
-    rhiView->setScrollSample(-50.0f);
-    QCOMPARE(rhiView->visibleFirstSample(), 100);
-    rhiView->scrollTo(500.0f, 0);
-    QCOMPARE(rhiView->visibleFirstSample(), 100);
-    QVERIFY(!scrollSpy.isEmpty());
+    // T switches between seconds and clock time
+    QCOMPARE(browser.time_format(), TraceTimeFormat::Seconds);
+    QTest::keyClick(&host.view, 't');
+    QCOMPARE(browser.time_format(), TraceTimeFormat::Clock);
+    QTest::keyClick(&host.view, 't');
+    QCOMPARE(browser.time_format(), TraceTimeFormat::Seconds);
 
-    rhiView->setScrollSpeedFactor(0.0f);
-    QCOMPARE(rhiView->scrollSpeedFactor(), 0.25f);
-    rhiView->setScrollSpeedFactor(10.0f);
-    QCOMPARE(rhiView->scrollSpeedFactor(), 4.0f);
-    rhiView->setPrefetchFactor(0.0f);
+    // Navigation: arrows step 10 %, page keys 90 % of the visible window; Home/End go to the file bounds
+    const int visible = browser.visible_sample_count();
+    QVERIFY(visible > 0 && visible < 100);
+    const auto scrollsTo = [&host, &browser](Qt::Key key, double expected) {
+        QTest::keyClick(&host.view, key);
+        host.settle();
+        return std::fabs(browser.view().scroll_sample() - expected) < 1.0;
+    };
+    QVERIFY(scrollsTo(Qt::Key_End, 300.0 - visible));
+    QVERIFY(scrollsTo(Qt::Key_Home, 100.0));
+    QVERIFY(scrollsTo(Qt::Key_Right, 100.0 + 0.1 * visible));
+    QVERIFY(scrollsTo(Qt::Key_Left, 100.0));
+    QVERIFY(scrollsTo(Qt::Key_PageDown, 100.0 + 0.9 * visible));
+    QVERIFY(scrollsTo(Qt::Key_PageUp, 100.0));
+    // A key pressed while the previous scroll is still animating continues from its target
+    QTest::keyClick(&host.view, Qt::Key_Right);
+    QVERIFY(scrollsTo(Qt::Key_Right, 100.0 + 0.2 * visible));
+    QVERIFY(scrollsTo(Qt::Key_Home, 100.0));
 
-    rhiView->setVisibleChannelCount(2);
-    QCOMPARE(rhiView->visibleChannelCount(), 2);
-    rhiView->setFirstVisibleChannel(99);
-    QCOMPARE(rhiView->firstVisibleChannel(), 2);
-    QCOMPARE(channelSpy.size(), 1);
-    rhiView->setChannelIndices({0, 2});
-    QCOMPARE(rhiView->totalLogicalChannels(), 2);
-    QCOMPARE(rhiView->firstVisibleChannel(), 0);
-    rhiView->setChannelIndices({});
-    QCOMPARE(rhiView->totalLogicalChannels(), 4);
-
-    rhiView->setHideBadChannels(true);
-    QCOMPARE(rhiView->totalLogicalChannels(), 3);
-    rhiView->setButterflyMode(true);
-    QVERIFY(rhiView->butterflyMode());
-
-    rhiView->setFrozen(true);
-    QVERIFY(rhiView->isFrozen());
-    rhiView->setGridVisible(false);
-    QVERIFY(!rhiView->gridVisible());
-    rhiView->setWheelScrollsChannels(false);
-    QVERIFY(!rhiView->wheelScrollsChannels());
-    rhiView->setCrosshairEnabled(true);
-    QVERIFY(rhiView->crosshairEnabled());
-    rhiView->setCrosshairEnabled(false);
-    rhiView->setScalebarsVisible(false);
-    QVERIFY(!rhiView->scalebarsVisible());
-    rhiView->setBackgroundColor(Qt::darkBlue);
-    QCOMPARE(rhiView->backgroundColor(), QColor(Qt::darkBlue));
-    rhiView->setSfreq(-1.0f);
-
-    rhiView->setEvents({ChannelRhiView::EventMarker{120, 1, Qt::red, "event"}});
-    rhiView->setEventsVisible(false);
-    QVERIFY(!rhiView->eventsVisible());
-    rhiView->setEpochMarkers({125, 150});
-    rhiView->setEpochMarkersVisible(false);
-    QVERIFY(!rhiView->epochMarkersVisible());
-    rhiView->setClippingVisible(false);
-    QVERIFY(!rhiView->clippingVisible());
-    rhiView->setZScoreMode(true);
-    QVERIFY(rhiView->zScoreMode());
-    rhiView->setAnnotations({ChannelRhiView::AnnotationSpan{130, 145, Qt::yellow,
-                                                            "annotation"}});
-    rhiView->setAnnotationSelectionEnabled(true);
-    rhiView->setAnnotationsVisible(false);
-    QVERIFY(!rhiView->annotationsVisible());
-
-    QSignalSpy clickSpy(rhiView, &ChannelRhiView::sampleClicked);
-    QSignalSpy rangeSpy(rhiView, &ChannelRhiView::sampleRangeSelected);
-    QSignalSpy boundarySpy(rhiView, &ChannelRhiView::annotationBoundaryMoved);
-
-    rhiView->setSamplesPerPixel(0.5f);
-    rhiView->setFrozen(true);
-    QTest::mouseClick(rhiView, Qt::LeftButton, Qt::NoModifier, QPoint(40, 40));
-    QCOMPARE(clickSpy.size(), 1);
-    QCOMPARE(clickSpy.takeFirst().at(0).toInt(), 120);
-
-    QTest::mousePress(rhiView, Qt::LeftButton, Qt::NoModifier, QPoint(60, 40));
-    QTest::mouseMove(rhiView, QPoint(80, 40));
-    QTest::mouseRelease(rhiView, Qt::LeftButton, Qt::NoModifier, QPoint(80, 40));
-    QCOMPARE(boundarySpy.size(), 1);
-    QCOMPARE(boundarySpy.takeFirst().at(2).toInt(), 140);
-
-    QTest::mousePress(rhiView, Qt::RightButton, Qt::NoModifier, QPoint(100, 40));
-    QTest::mouseMove(rhiView, QPoint(200, 40));
-    QTest::mouseRelease(rhiView, Qt::RightButton, Qt::NoModifier, QPoint(200, 40));
-    QCOMPARE(rangeSpy.size(), 1);
-    QCOMPARE(rangeSpy.takeFirst().at(0).toInt(), 150);
-
-    rhiView->setAnnotationSelectionEnabled(false);
-    QTest::mousePress(rhiView, Qt::RightButton, Qt::NoModifier, QPoint(20, 20));
-    QTest::mouseMove(rhiView, QPoint(100, 22));
-    QTest::mouseRelease(rhiView, Qt::RightButton, Qt::NoModifier, QPoint(100, 22));
-
-    rhiView->setFrozen(false);
-    QTest::mouseClick(rhiView, Qt::LeftButton, Qt::NoModifier, QPoint(50, 40));
-    QCOMPARE(clickSpy.size(), 1);
-    QTest::mousePress(rhiView, Qt::LeftButton, Qt::AltModifier, QPoint(200, 40));
-    QTest::mouseMove(rhiView, QPoint(180, 40));
-    QTest::mouseRelease(rhiView, Qt::LeftButton, Qt::AltModifier, QPoint(180, 40));
-
-    rhiView->setWheelScrollsChannels(true);
-    rhiView->setFirstVisibleChannel(0);
-    QWheelEvent wheelEvent(QPointF(50, 40), QPointF(50, 40), QPoint(), QPoint(0, -120),
-                           Qt::NoButton, Qt::NoModifier, Qt::NoScrollPhase, false);
-    QApplication::sendEvent(rhiView, &wheelEvent);
-    QCOMPARE(rhiView->firstVisibleChannel(), 1);
-
-    QApplication::processEvents();
+    // + and = zoom in to 75 %, - zooms out by 1.33
+    const auto zoomsTo = [&host, &browser](char key, double expected) {
+        QTest::keyClick(&host.view, key);
+        host.settle();
+        return std::fabs(browser.view().samples_per_pixel() / expected - 1.0) < 1e-4;
+    };
+    const double spp = browser.view().samples_per_pixel();
+    QVERIFY(zoomsTo('+', spp * 0.75));
+    QVERIFY(zoomsTo('-', spp * 0.75 * 1.33));
+    QVERIFY(zoomsTo('=', spp * 0.75 * 1.33 * 0.75));
 }
 
 //=============================================================================================================
 
-void TestVizQtViewers2::channelRhiView_renderToImage()
+void TestVizQtViewers2::traceBrowser_renderToImage()
 {
-    ChannelDataView view(QStringLiteral("test_viz_qt_viewers2_rhi_image"));
-    const QImage blank = view.renderToImage(QSize(20, 10));
+    ChannelDataModel model;
+    TraceBrowserClient browser;
+    browser.set_source(&model.buffer());
+    browser.set_background_color(Color::white());
+    const QImage blank = renderBrowserImage(browser, QSize(20, 10));
     QCOMPARE(blank.size(), QSize(20, 10));
-    QCOMPARE(blank.pixelColor(10, 5), view.findChild<ChannelRhiView*>()->backgroundColor());
+    QCOMPARE(blank.pixelColor(10, 5), QColor(Qt::white));
 
-    view.init(createBrowserTestInfo());
-    const float amplitudeMax = view.model()->channelInfo(0).amplitudeMax;
+    model.init(createBrowserTestInfo());
+    const float amplitudeMax = model.channelInfo(0).amplitudeMax;
     QVERIFY(amplitudeMax > 0.f);
 
-    // Flat traces at known fractions of the row scale; MEG0112 is bad, STI014 stays at zero
+    // Flat traces at known fractions of the row scale; MEG 0112 is bad, STI 014 stays at zero
     Eigen::MatrixXd data = Eigen::MatrixXd::Zero(4, 200);
     data.row(0).setConstant(0.5 * amplitudeMax);
     data.row(1).setConstant(0.5 * amplitudeMax);
     data.row(2).setConstant(-3.0 * amplitudeMax);
-    view.setFileBounds(100, 299);
-    view.setData(data, 100);
-
-    auto* rhiView = view.findChild<ChannelRhiView*>();
-    QVERIFY(rhiView != nullptr);
-    rhiView->resize(400, 200);
-    rhiView->setSamplesPerPixel(200.f / 400.f);
-    rhiView->setScrollSample(100.f);
-    rhiView->setGridVisible(false);
-    rhiView->setSfreq(0.f);
-    rhiView->setBackgroundColor(Qt::white);
+    browser.set_file_bounds(100, 299);
+    model.setData(data, 100);
+    browser.data_changed();
+    // The traces as shown on a 400 x 200 surface: 200 samples across, four rows
+    browser.view().set_view_size(400, 200);
+    browser.view().set_visible_channel_count(4);
+    browser.view().set_samples_per_pixel(200.0 / 400.0);
+    browser.view().set_scroll_sample(100.0);
+    browser.traces().style().grid = false;
 
     // Rows of the drawn pixels in one column, with their colours
     const auto traceRows = [](const QImage& image, int x) {
@@ -3076,7 +3005,7 @@ void TestVizQtViewers2::channelRhiView_renderToImage()
     };
 
     // Four 50 px rows; +0.5 maps to 45 % of the half row, -3 is clamped to -2, which is clipped
-    QImage image = view.renderToImage(QSize(400, 200));
+    QImage image = renderBrowserImage(browser, QSize(400, 200));
     QCOMPARE(image.size(), QSize(400, 200));
     auto rows = traceRows(image, 200);
     QVERIFY2(hasRowNear(rows, 25.f - 0.5f * 22.5f), "positive trace above its row centre");
@@ -3089,15 +3018,15 @@ void TestVizQtViewers2::channelRhiView_renderToImage()
     }
 
     // The time span is kept at any output size
-    image = view.renderToImage(QSize(800, 100));
+    image = renderBrowserImage(browser, QSize(800, 100));
     QCOMPARE(image.size(), QSize(800, 100));
     rows = traceRows(image, 790);
     QVERIFY(hasRowNear(rows, 12.5f - 0.5f * 11.25f));
 
     // Butterfly: one row per channel type, bad channels hidden like on screen
-    rhiView->setHideBadChannels(true);
-    rhiView->setButterflyMode(true);
-    rows = traceRows(view.renderToImage(QSize(400, 200)), 200);
+    browser.set_hide_bad_channels(true);
+    browser.set_butterfly_mode(true);
+    rows = traceRows(renderBrowserImage(browser, QSize(400, 200)), 200);
     QVERIFY(hasRowNear(rows, 50.f - 0.5f * 45.f));
     QVERIFY(hasRowNear(rows, 50.f + 2.f * 45.f));
     QVERIFY(hasRowNear(rows, 150.f));
@@ -3106,9 +3035,9 @@ void TestVizQtViewers2::channelRhiView_renderToImage()
     }
 
     // Z-score: a flat trace has zero deviation and sits on the row centre, no clipping highlight
-    rhiView->setButterflyMode(false);
-    rhiView->setZScoreMode(true);
-    rows = traceRows(view.renderToImage(QSize(400, 150)), 200);
+    browser.set_butterfly_mode(false);
+    browser.set_z_score_mode(true);
+    rows = traceRows(renderBrowserImage(browser, QSize(400, 150)), 200);
     QVERIFY(!rows.isEmpty());
     for (const auto& [y, color] : rows) {
         QVERIFY(qAbs(y - 25) <= 1 || qAbs(y - 75) <= 1 || qAbs(y - 125) <= 1);
@@ -3116,158 +3045,15 @@ void TestVizQtViewers2::channelRhiView_renderToImage()
     }
 
     // Per-second bands belong to the grid and darken odd seconds by 8 %, like the overlay shader
-    rhiView->setZScoreMode(false);
-    rhiView->setSfreq(100.f);
-    QCOMPARE(view.renderToImage(QSize(400, 200)).pixelColor(350, 10), QColor(Qt::white));
-    rhiView->setGridVisible(true);
-    image = view.renderToImage(QSize(400, 200));
+    browser.set_z_score_mode(false);
+    browser.view().set_sfreq(100.0);
+    QCOMPARE(renderBrowserImage(browser, QSize(400, 200)).pixelColor(350, 10), QColor(Qt::white));
+    browser.traces().style().grid = true;
+    image = renderBrowserImage(browser, QSize(400, 200));
     QCOMPARE(image.pixelColor(150, 10), QColor(Qt::white));
     QCOMPARE(image.pixelColor(350, 10), QColor(235, 235, 235));
 
-    QVERIFY(view.renderToImage(QSize(0, 10)).isNull());
-}
-
-//=============================================================================================================
-
-void TestVizQtViewers2::channelRhiView_gpuFrame()
-{
-    // The platform's own backend renders real pixels; without one (e.g. Linux CI) the Null backend runs the code path
-    std::unique_ptr<QRhi> rhi;
-#if defined(Q_OS_MACOS)
-    QRhiMetalInitParams metalParams;
-    rhi.reset(QRhi::create(QRhi::Metal, &metalParams));
-#elif defined(Q_OS_WIN)
-    QRhiD3D11InitParams d3dParams;
-    rhi.reset(QRhi::create(QRhi::D3D11, &d3dParams, QRhi::PreferSoftwareRenderer));
-#endif
-    const bool realPixels = rhi != nullptr;
-    if (!rhi) {
-        QRhiNullInitParams nullParams;
-        rhi.reset(QRhi::create(QRhi::Null, &nullParams));
-    }
-    QVERIFY(rhi);
-
-    ChannelDataModel model;
-    model.init(createBrowserTestInfo());
-    const float amplitudeMax = model.channelInfo(0).amplitudeMax;
-    Eigen::MatrixXd data = Eigen::MatrixXd::Zero(4, 2000);
-    data.row(0).setConstant(0.5 * amplitudeMax);
-    data.row(1).setConstant(0.5 * amplitudeMax);
-    data.row(2).setConstant(-3.0 * amplitudeMax);
-    model.setData(data, 100);
-
-    FrameChannelRhiView view;
-    view.setModel(&model);
-    view.setFirstFileSample(100);
-    view.setLastFileSample(2099);
-    view.setSamplesPerPixel(0.5f);
-    view.setScrollSample(100.f);
-    view.setGridVisible(false);
-    view.setBackgroundColor(Qt::white);
-    view.setVisibleChannelCount(4);
-    view.setEvents({ChannelRhiView::EventMarker{150, 1, Qt::red, "event"}});
-    view.setAnnotations({ChannelRhiView::AnnotationSpan{160, 170, Qt::blue, "blink"}});
-    view.setEpochMarkers({180});
-    QTest::failOnWarning(QRegularExpression(QStringLiteral("ChannelRhiView")));
-
-    std::unique_ptr<QRhiTexture> color;
-    std::unique_ptr<QRhiTextureRenderTarget> target;
-    std::unique_ptr<QRhiRenderPassDescriptor> pass;
-    const auto frame = [&](const QSize& size) {
-        view.resize(size);
-        if (!color || color->pixelSize() != size) {
-            view.releaseResources();
-            target.reset();
-            pass.reset();
-            color.reset(rhi->newTexture(QRhiTexture::RGBA8, size, 1, QRhiTexture::RenderTarget | QRhiTexture::UsedAsTransferSource));
-            color->create();
-            target.reset(rhi->newTextureRenderTarget({QRhiColorAttachment(color.get())}));
-            pass.reset(target->newCompatibleRenderPassDescriptor());
-            target->setRenderPassDescriptor(pass.get());
-            target->create();
-        }
-        QRhiCommandBuffer* cb = nullptr;
-        if (rhi->beginOffscreenFrame(&cb) != QRhi::FrameOpSuccess) {
-            return QImage();
-        }
-        view.renderFrame(rhi.get(), target.get(), cb);
-        QRhiReadbackResult result;
-        QRhiResourceUpdateBatch* readback = rhi->nextResourceUpdateBatch();
-        readback->readBackTexture({color.get()}, &result);
-        cb->resourceUpdate(readback);
-        rhi->endOffscreenFrame();
-        QImage image(reinterpret_cast<const uchar*>(result.data.constData()), result.pixelSize.width(),
-                     result.pixelSize.height(), QImage::Format_RGBA8888);
-        image = image.convertToFormat(QImage::Format_RGB32);
-        return rhi->isYUpInFramebuffer() ? image.flipped() : image;
-    };
-    // Rows of the drawn (non-white) pixels in one column
-    const auto traceRows = [](const QImage& image, int x) {
-        QList<int> rows;
-        for (int y = 0; y < image.height(); ++y) {
-            if (image.pixelColor(x, y) != QColor(Qt::white)) {
-                rows.append(y);
-            }
-        }
-        return rows;
-    };
-    const auto near = [](const QList<int>& rows, int y) {
-        return std::any_of(rows.cbegin(), rows.cend(), [y](int row) { return qAbs(row - y) <= 1; });
-    };
-    // Every trace pixel of the CPU image has a GPU pixel next to it and vice versa, in a column without markers
-    const auto matchesImage = [&](const QSize& size, const char* mode) {
-        const QImage gpu = frame(size);
-        if (gpu.size() != size) {
-            return false;
-        }
-        if (!realPixels) {
-            return true;
-        }
-        const QList<int> gpuRows = traceRows(gpu, size.width() / 8);
-        const QList<int> cpuRows = traceRows(view.renderToImage(size), size.width() / 8);
-        const auto listed = [](const QList<int>& rows) {
-            StringList text;
-            for (const int row : rows) {
-                text.push_back(std::to_string(row));
-            }
-            return join(text, " ");
-        };
-        for (int y : cpuRows) {
-            if (!near(gpuRows, y)) {
-                Log::warning("{} CPU row {} missing on the GPU {}", mode, y, listed(gpuRows));
-                return false;
-            }
-        }
-        for (int y : gpuRows) {
-            if (!near(cpuRows, y)) {
-                Log::warning("{} GPU row {} missing in the image {}", mode, y, listed(cpuRows));
-                return false;
-            }
-        }
-        return !cpuRows.isEmpty();
-    };
-
-    QVERIFY(matchesImage(QSize(400, 200), "rows"));
-    // The event, annotation and epoch lines are composited on top
-    if (realPixels) {
-        const QImage gpu = frame(QSize(400, 200));
-        QVERIFY(traceRows(gpu, 100).size() > 150);
-        QVERIFY(traceRows(gpu, 130).size() > 150);
-        QVERIFY2(traceRows(gpu, 160).size() > 100, "dashed epoch marker");
-        QVERIFY(traceRows(gpu, 50).size() < 10);
-    }
-    view.setScrollSample(1500.f);
-    QVERIFY(matchesImage(QSize(400, 200), "scrolled"));
-    QVERIFY(matchesImage(QSize(300, 120), "resized"));
-    view.setHideBadChannels(true);
-    view.setButterflyMode(true);
-    QVERIFY(matchesImage(QSize(400, 200), "butterfly"));
-    view.setButterflyMode(false);
-    view.setZScoreMode(true);
-    QVERIFY(matchesImage(QSize(400, 200), "z-score"));
-    view.setModel(nullptr);
-    QCOMPARE(frame(QSize(400, 200)).size(), QSize(400, 200));
-    view.releaseResources();
+    QVERIFY(renderBrowserImage(browser, QSize(0, 10)).isNull());
 }
 
 //=============================================================================================================
@@ -3350,404 +3136,6 @@ void TestVizQtViewers2::sensorLayoutFigure_zoomPanAndSelect()
     QVERIFY(figure->sensor_layout().sensors()[1].highlighted);
     figure->clear();
     QVERIFY(figure->sensor_layout().sensors().empty());
-}
-
-//=============================================================================================================
-
-void TestVizQtViewers2::channelDataView_keyboardShortcuts()
-{
-    QSettings(QStringLiteral("MNECPP")).remove(QStringLiteral("test_viz_qt_viewers2_keys"));
-    ChannelDataView view(QStringLiteral("test_viz_qt_viewers2_keys"));
-    view.resize(800, 400);
-    view.init(createBrowserTestInfo());
-    view.setFileBounds(100, 299);
-    view.setData(createBrowserTestData(), 100);
-    view.setWindowSize(0.05f);
-    view.scrollToSample(100, false);
-    auto* rhiView = view.findChild<ChannelRhiView*>();
-    QVERIFY(rhiView != nullptr);
-    const auto pressKey = [&view](Qt::Key key, Qt::KeyboardModifiers modifiers = Qt::NoModifier) {
-        QKeyEvent event(QEvent::KeyPress, key, modifiers);
-        QApplication::sendEvent(&view, &event);
-    };
-
-    // Each toggle key flips its state and reports the new state
-    struct Toggle
-    {
-        Qt::Key key;
-        Qt::KeyboardModifiers modifiers;
-        std::function<bool()> state;
-        QSignalSpy* spy;
-    };
-    QSignalSpy butterflySpy(&view, &ChannelDataView::butterflyToggled);
-    QSignalSpy scalebarSpy(&view, &ChannelDataView::scalebarsToggled);
-    QSignalSpy crosshairSpy(&view, &ChannelDataView::crosshairToggled);
-    QSignalSpy eventsSpy(&view, &ChannelDataView::eventsVisibleToggled);
-    QSignalSpy epochSpy(&view, &ChannelDataView::epochMarkersToggled);
-    QSignalSpy clippingSpy(&view, &ChannelDataView::clippingToggled);
-    QSignalSpy zScoreSpy(&view, &ChannelDataView::zScoreModeToggled);
-    QSignalSpy annotationsSpy(&view, &ChannelDataView::annotationsVisibleToggled);
-    QSignalSpy overviewSpy(&view, &ChannelDataView::overviewBarToggled);
-    const QList<Toggle> toggles = {
-        {Qt::Key_B, Qt::NoModifier, [&view] { return view.butterflyMode(); }, &butterflySpy},
-        {Qt::Key_S, Qt::NoModifier, [&view] { return view.scalebarsVisible(); }, &scalebarSpy},
-        {Qt::Key_X, Qt::NoModifier, [&view] { return view.crosshairEnabled(); }, &crosshairSpy},
-        {Qt::Key_E, Qt::NoModifier, [&view] { return view.eventsVisible(); }, &eventsSpy},
-        {Qt::Key_G, Qt::NoModifier, [&view] { return view.epochMarkersVisible(); }, &epochSpy},
-        {Qt::Key_C, Qt::NoModifier, [&view] { return view.clippingVisible(); }, &clippingSpy},
-        {Qt::Key_Z, Qt::NoModifier, [&view] { return view.zScoreMode(); }, &zScoreSpy},
-        {Qt::Key_A, Qt::ShiftModifier, [&view] { return view.annotationsVisible(); }, &annotationsSpy},
-        {Qt::Key_O, Qt::NoModifier, [&view] { return view.overviewBarVisible(); }, &overviewSpy},
-    };
-    for (const Toggle& toggle : toggles) {
-        for (int press = 0; press < 2; ++press) {
-            const bool before = toggle.state();
-            pressKey(toggle.key, toggle.modifiers);
-            QCOMPARE(toggle.state(), !before);
-            QCOMPARE(toggle.spy->takeLast().at(0).toBool(), !before);
-        }
-    }
-
-    // Plain A is not a shortcut
-    const bool annotationsVisible = view.annotationsVisible();
-    pressKey(Qt::Key_A);
-    QCOMPARE(view.annotationsVisible(), annotationsVisible);
-    QVERIFY(annotationsSpy.isEmpty());
-
-    // D cycles detrending None -> Mean -> Linear -> None
-    view.setDetrendMode(DetrendMode::None);
-    for (const DetrendMode mode : {DetrendMode::Mean, DetrendMode::Linear, DetrendMode::None}) {
-        pressKey(Qt::Key_D);
-        QCOMPARE(view.detrendMode(), mode);
-    }
-
-    // ] and [ change the scroll speed by a factor of 1.5
-    QSignalSpy speedSpy(&view, &ChannelDataView::scrollSpeedChanged);
-    const float speed = view.scrollSpeedFactor();
-    pressKey(Qt::Key_BracketRight);
-    QCOMPARE(view.scrollSpeedFactor(), speed * 1.5f);
-    pressKey(Qt::Key_BracketLeft);
-    QCOMPARE(view.scrollSpeedFactor(), speed);
-    QCOMPARE(speedSpy.size(), 2);
-
-    // T switches between seconds and clock time
-    const bool clock = view.clockTimeFormat();
-    pressKey(Qt::Key_T);
-    QCOMPARE(view.clockTimeFormat(), !clock);
-    pressKey(Qt::Key_T);
-
-    // Navigation: arrows step 10 %, page keys 90 % of the visible window; Home/End go to the file bounds
-    const int visible = rhiView->visibleSampleCount();
-    QVERIFY(visible > 0 && visible < 100);
-    const auto scrollsTo = [&pressKey, rhiView](Qt::Key key, float expected) {
-        pressKey(key);
-        return QTest::qWaitFor([&] { return std::fabs(rhiView->scrollSample() - expected) < 0.5f; }, 2000);
-    };
-    QVERIFY(scrollsTo(Qt::Key_End, 300.f - visible));
-    QVERIFY(scrollsTo(Qt::Key_Home, 100.f));
-    QVERIFY(scrollsTo(Qt::Key_Right, 100.f + 0.1f * visible));
-    QVERIFY(scrollsTo(Qt::Key_Left, 100.f));
-    QVERIFY(scrollsTo(Qt::Key_PageDown, 100.f + 0.9f * visible));
-    QVERIFY(scrollsTo(Qt::Key_PageUp, 100.f));
-    // A key pressed while the previous scroll is still animating continues from its target
-    pressKey(Qt::Key_Right);
-    QVERIFY(scrollsTo(Qt::Key_Right, 100.f + 0.2f * visible));
-    QVERIFY(scrollsTo(Qt::Key_Home, 100.f));
-
-    // + / = zoom in to 75 %, - zooms out by 1.33
-    const auto zoomsTo = [&pressKey, rhiView](Qt::Key key, float expected) {
-        pressKey(key);
-        return QTest::qWaitFor([&] { return std::fabs(rhiView->samplesPerPixel() / expected - 1.f) < 1e-4f; }, 2000);
-    };
-    const float spp = rhiView->samplesPerPixel();
-    QVERIFY(zoomsTo(Qt::Key_Plus, spp * 0.75f));
-    QVERIFY(zoomsTo(Qt::Key_Minus, spp * 0.75f * 1.33f));
-    QVERIFY(zoomsTo(Qt::Key_Equal, spp * 0.75f * 1.33f * 0.75f));
-}
-
-//=============================================================================================================
-
-void TestVizQtViewers2::channelRhiView_overlayValues()
-{
-    ChannelDataModel model;
-    model.init(createBrowserTestInfo());
-    model.setData(createBrowserTestData(), 100);
-    ChannelRhiView view;
-    ChannelRhiView* rhiView = &view;
-    rhiView->setModel(&model);
-    rhiView->resize(400, 400);
-    rhiView->setAttribute(Qt::WA_DontShowOnScreen);
-    rhiView->show();
-    rhiView->setSfreq(1000.f);
-    rhiView->setFirstFileSample(100);
-    rhiView->setSamplesPerPixel(0.5f);
-    rhiView->setScrollSample(100.f);
-    rhiView->setVisibleChannelCount(4);
-    rhiView->setCrosshairEnabled(false);
-    // The crosshair, scalebars and ruler are part of the GPU frame, painted by the renderer: no child widget
-    QVERIFY(rhiView->findChildren<QWidget*>(Qt::FindDirectChildrenOnly).isEmpty());
-
-    const auto sendMouse = [rhiView](QEvent::Type type, Qt::MouseButton button, const QPoint& pos) {
-        QMouseEvent event(type, pos, rhiView->mapToGlobal(pos), type == QEvent::MouseMove ? Qt::NoButton : button,
-                          type == QEvent::MouseButtonRelease ? Qt::NoButton : button, Qt::NoModifier);
-        QApplication::sendEvent(rhiView, &event);
-    };
-
-    struct Recording
-    {
-        QStringList texts;
-        QList<QLineF> lines;
-    };
-    const auto paintOverlay = [rhiView]() {
-        TextRecordingDevice recorder(rhiView->size());
-        {
-            QPainter painter(&recorder);
-            rhiView->renderer()->paintHud(painter);
-        }
-        // Glyphs from a fallback font (e.g. the ruler's delta) arrive as separate items: rejoin them
-        QStringList texts;
-        for (const QString& text : recorder.texts()) {
-            if (!texts.isEmpty() && texts.last() == QStringLiteral("\u0394")) {
-                texts.last() += text;
-            } else {
-                texts.append(text);
-            }
-        }
-        return Recording{texts, recorder.lines()};
-    };
-    const auto textStartingWith = [](const QStringList& texts, const QString& prefix) {
-        for (const QString& text : texts) {
-            if (text.startsWith(prefix)) {
-                return text;
-            }
-        }
-        return QString();
-    };
-
-    // Scalebar: the bar length (vertical line between the two ticks) shows the labelled amplitude at the
-    // trace scale, where amplitudeMax spans 45 % of a 100 px row
-    rhiView->setScalebarsVisible(true);
-    Recording rec = paintOverlay();
-    const float magScale = model.channelInfo(0).amplitudeMax;
-    const QString magLabel = textStartingWith(rec.texts, QStringLiteral("MEG mag: "));
-    QVERIFY2(!magLabel.isEmpty(), qPrintable(rec.texts.join(u'|')));
-    float barPx = 0.f;
-    for (const QLineF& line : rec.lines) {
-        if (qFuzzyIsNull(line.dx()) && line.dy() != 0.f) {
-            barPx = qMax(barPx, static_cast<float>(qAbs(line.dy())));
-        }
-    }
-    QVERIFY(barPx > 0.f);
-    const float expectedPicoTesla = magScale * barPx / 45.f * 1e12f;
-    QCOMPARE(magLabel, QStringLiteral("MEG mag: %1 pT").arg(QString::number(expectedPicoTesla, 'f', 1)));
-    rhiView->setScalebarsVisible(false);
-
-    // Crosshair in row 0 at x = 40 px: sample 120, 20 ms after the first sample, value sin(20 * 0.05) T
-    rhiView->setCrosshairEnabled(true);
-    sendMouse(QEvent::MouseMove, Qt::NoButton, QPoint(40, 50));
-    rec = paintOverlay();
-    QCOMPARE(textStartingWith(rec.texts, QStringLiteral("MEG 0111")),
-             QStringLiteral("MEG 0111  0.020 s  %1 mT").arg(QString::number(std::sin(1.0) * 1e3, 'f', 1)));
-    rhiView->setClockTimeFormat(true);
-    QCOMPARE(textStartingWith(paintOverlay().texts, QStringLiteral("MEG 0111")),
-             QStringLiteral("MEG 0111  00:00.020  %1 mT").arg(QString::number(std::sin(1.0) * 1e3, 'f', 1)));
-    rhiView->setCrosshairEnabled(false);
-
-    // Ruler held from (100, 30) to (180, 75) in row 0: 80 px = 40 samples = 40 ms, -45 px = -amplitudeMax
-    sendMouse(QEvent::MouseButtonPress, Qt::RightButton, QPoint(100, 30));
-    sendMouse(QEvent::MouseMove, Qt::RightButton, QPoint(180, 75));
-    rec = paintOverlay();
-    QCOMPARE(textStartingWith(rec.texts, QStringLiteral("\u0394T")), QStringLiteral("\u0394T = 40.0 ms"));
-    QCOMPARE(textStartingWith(rec.texts, QStringLiteral("\u0394A")),
-             QStringLiteral("\u0394A = %1 nT").arg(QString::number(-magScale * 1e9f, 'f', 3)));
-    sendMouse(QEvent::MouseButtonRelease, Qt::RightButton, QPoint(180, 75));
-    QVERIFY(textStartingWith(paintOverlay().texts, QStringLiteral("\u0394T")).isEmpty());
-
-    // Annotation selection from 100 to 160 px: 30 samples = 30 ms
-    rhiView->setAnnotationSelectionEnabled(true);
-    sendMouse(QEvent::MouseButtonPress, Qt::RightButton, QPoint(100, 30));
-    sendMouse(QEvent::MouseMove, Qt::RightButton, QPoint(160, 30));
-    QVERIFY(paintOverlay().texts.contains(QStringLiteral("30 ms")));
-    sendMouse(QEvent::MouseButtonRelease, Qt::RightButton, QPoint(160, 30));
-    rhiView->setAnnotationSelectionEnabled(false);
-
-    // Wheel: vertical scrolls 15 % of the view in time, a horizontal swipe 10 %, both scaled by the scroll speed
-    rhiView->setWheelScrollsChannels(false);
-    rhiView->setLastFileSample(10000);
-    const auto wheel = [rhiView](const QPoint& delta) {
-        QWheelEvent event(QPointF(50, 40), QPointF(50, 40), QPoint(), delta, Qt::NoButton, Qt::NoModifier,
-                          Qt::NoScrollPhase, false);
-        QApplication::sendEvent(rhiView, &event);
-    };
-    const float viewSamples = 400.f * 0.5f;
-    // Scrolls land exactly on their target, not just within a fuzzy distance of it
-    const auto settlesAt = [rhiView](float target) {
-        return QTest::qWaitFor([&] { return rhiView->scrollSample() == target; }, 2000);
-    };
-    rhiView->setScrollSample(1000.f);
-    wheel(QPoint(0, -120));
-    QVERIFY(settlesAt(1000.f + 0.15f * viewSamples));
-    wheel(QPoint(0, 120));
-    QVERIFY(settlesAt(1000.f));
-    rhiView->setScrollSpeedFactor(2.f);
-    wheel(QPoint(-120, 0));
-    QVERIFY(settlesAt(1000.f + 2.f * 0.1f * viewSamples));
-    wheel(QPoint(120, 0));
-    QVERIFY(settlesAt(1000.f));
-    rhiView->setScrollSpeedFactor(1.f);
-    // Ticks arriving while the previous scroll is still animating add up
-    wheel(QPoint(0, -120));
-    wheel(QPoint(0, -120));
-    QVERIFY(settlesAt(1000.f + 2.f * 0.15f * viewSamples));
-    wheel(QPoint(0, 120));
-    wheel(QPoint(0, 120));
-    QVERIFY(settlesAt(1000.f));
-
-    // Frozen: wheel and drag do not scroll, a click still reports its sample
-    rhiView->setFrozen(true);
-    wheel(QPoint(0, -120));
-    wheel(QPoint(-120, 0));
-    QTest::qWait(150);
-    QCOMPARE(rhiView->scrollSample(), 1000.f);
-    QSignalSpy clickSpy(rhiView, &ChannelRhiView::sampleClicked);
-    sendMouse(QEvent::MouseButtonPress, Qt::LeftButton, QPoint(40, 50));
-    QCOMPARE(clickSpy.size(), 1);
-    QCOMPARE(clickSpy.at(0).at(0).toInt(), 1020);
-    sendMouse(QEvent::MouseButtonRelease, Qt::LeftButton, QPoint(40, 50));
-    rhiView->setFrozen(false);
-    // Freezing stops a scroll that is still animating
-    wheel(QPoint(0, -120));
-    rhiView->setFrozen(true);
-    const float frozenAt = rhiView->scrollSample();
-    QTest::qWait(150);
-    QCOMPARE(rhiView->scrollSample(), frozenAt);
-    rhiView->setFrozen(false);
-
-    // An hour into a 1 kHz recording a 5-sample step still scrolls (no relative fuzzy comparison)
-    rhiView->setLastFileSample(10000000);
-    rhiView->setScrollSample(3600000.f);
-    rhiView->setScrollSample(3600005.f);
-    QCOMPARE(qRound(rhiView->scrollSample() - 3600000.f), 5);
-    rhiView->setScrollSample(1000.f);
-
-    // Double-click marks the channel under the cursor bad and back
-    QVERIFY(!model.channelInfo(0).bad);
-    QMouseEvent doubleClick(QEvent::MouseButtonDblClick, QPointF(40, 50), rhiView->mapToGlobal(QPointF(40, 50)),
-                            Qt::LeftButton, Qt::LeftButton, Qt::NoModifier);
-    QApplication::sendEvent(rhiView, &doubleClick);
-    QVERIFY(model.channelInfo(0).bad);
-    QApplication::sendEvent(rhiView, &doubleClick);
-    QVERIFY(!model.channelInfo(0).bad);
-}
-
-//=============================================================================================================
-
-void TestVizQtViewers2::channelRhiView_rendersAndDrawsOverlays()
-{
-    ChannelDataView view(QStringLiteral("test_viz_qt_viewers2_rhi_render"));
-    view.resize(800, 400);
-    view.init(createBrowserTestInfo());
-    view.setFileBounds(100, 299);
-    view.setData(createBrowserTestData(), 100);
-    auto* rhiView = view.findChild<ChannelRhiView*>();
-    QVERIFY(rhiView != nullptr);
-    view.show();
-    QVERIFY(QTest::qWaitForWindowExposed(&view));
-    rhiView->setSfreq(1000.0f);
-    rhiView->setFirstFileSample(100);
-    rhiView->setLastFileSample(299);
-    rhiView->setSamplesPerPixel(0.25f);
-    rhiView->setScrollSample(100.0f);
-    rhiView->setVisibleChannelCount(4);
-    rhiView->setEvents({ChannelRhiView::EventMarker{120, 1, Qt::red, "event"}});
-    rhiView->setEpochMarkers({125, 150});
-    rhiView->setAnnotations({ChannelRhiView::AnnotationSpan{130, 145, Qt::yellow, "annotation"}});
-    const int laneCenterY = rhiView->height() / 8;
-
-    QSignalSpy cursorSpy(rhiView, &ChannelRhiView::cursorDataChanged);
-    rhiView->setCrosshairEnabled(true);
-    rhiView->setScalebarsVisible(true);
-    for (const bool butterfly : {false, true}) {
-        rhiView->setButterflyMode(butterfly);
-        for (const bool zScore : {false, true}) {
-            rhiView->setZScoreMode(zScore);
-            QVERIFY(!view.grab().isNull());
-        }
-        // Crosshair over channel row 0 at x = 80 px -> sample 100 + 80 * 0.25 = 120
-        QMouseEvent hover(QEvent::MouseMove, QPointF(80, laneCenterY), rhiView->mapToGlobal(QPointF(80, laneCenterY)),
-                          Qt::NoButton, Qt::NoButton, Qt::NoModifier);
-        QApplication::sendEvent(rhiView, &hover);
-        QVERIFY(!cursorSpy.isEmpty());
-        const QList<QVariant> args = cursorSpy.takeLast();
-        QCOMPARE(args.at(0).toFloat(), 0.02f);
-        if (butterfly) {
-            QCOMPARE(args.at(1).toFloat(), 0.0f);
-            QCOMPARE(args.at(3).toString(), QStringLiteral("T"));
-        } else {
-            QCOMPARE(args.at(2).toString(), QStringLiteral("MEG 0111"));
-            QVERIFY(std::fabs(args.at(1).toFloat() - static_cast<float>(std::sin(20 * 0.05))) < 1e-5f);
-        }
-        QVERIFY(!view.grab().isNull());
-    }
-    rhiView->setButterflyMode(false);
-
-    // Ruler measurements: free, horizontal and vertical snapping
-    rhiView->setAnnotationSelectionEnabled(false);
-    for (const QPoint& end : {QPoint(103, 63), QPoint(300, 62), QPoint(102, 200), QPoint(200, 150)}) {
-        QTest::mousePress(rhiView, Qt::RightButton, Qt::NoModifier, QPoint(100, 60));
-        QTest::mouseMove(rhiView, end);
-        QVERIFY(!view.grab().isNull());
-        QTest::mouseRelease(rhiView, Qt::RightButton, Qt::NoModifier, end);
-    }
-
-    // Annotation range selection overlay
-    rhiView->setAnnotationSelectionEnabled(true);
-    QSignalSpy rangeSpy(rhiView, &ChannelRhiView::sampleRangeSelected);
-    QTest::mousePress(rhiView, Qt::RightButton, Qt::NoModifier, QPoint(200, 40));
-    QTest::mouseMove(rhiView, QPoint(240, 40));
-    QVERIFY(!view.grab().isNull());
-    QTest::mouseRelease(rhiView, Qt::RightButton, Qt::NoModifier, QPoint(240, 40));
-    QCOMPARE(rangeSpy.size(), 1);
-    QCOMPARE(rangeSpy.at(0).at(0).toInt(), 150);
-    QCOMPARE(rangeSpy.at(0).at(1).toInt(), 160);
-
-    // Hovering an annotation edge, then dragging it and double-clicking
-    QSignalSpy boundarySpy(rhiView, &ChannelRhiView::annotationBoundaryMoved);
-    QTest::mouseMove(rhiView, QPoint(180, 40));
-    QTest::mousePress(rhiView, Qt::LeftButton, Qt::NoModifier, QPoint(180, 40));
-    QTest::mouseMove(rhiView, QPoint(160, 40));
-    QTest::mouseRelease(rhiView, Qt::LeftButton, Qt::NoModifier, QPoint(160, 40));
-    QCOMPARE(boundarySpy.size(), 1);
-    QCOMPARE(boundarySpy.at(0).at(2).toInt(), 140);
-    QTest::mouseDClick(rhiView, Qt::LeftButton, Qt::NoModifier, QPoint(150, 40));
-
-    // Middle-button and left drags pan, with inertia
-    rhiView->setAnnotationSelectionEnabled(false);
-    rhiView->setSamplesPerPixel(0.05f);
-    const float before = rhiView->scrollSample();
-    QTest::mousePress(rhiView, Qt::LeftButton, Qt::NoModifier, QPoint(300, 40));
-    QTest::mouseMove(rhiView, QPoint(260, 40));
-    QTest::mouseMove(rhiView, QPoint(200, 40));
-    QTest::mouseRelease(rhiView, Qt::LeftButton, Qt::NoModifier, QPoint(200, 40));
-    QVERIFY(rhiView->scrollSample() > before);
-    QTest::mousePress(rhiView, Qt::MiddleButton, Qt::NoModifier, QPoint(200, 40));
-    QTest::mouseMove(rhiView, QPoint(260, 40));
-    QTest::mouseRelease(rhiView, Qt::MiddleButton, Qt::NoModifier, QPoint(260, 40));
-
-    // Wheel: time scroll and Ctrl-zoom
-    rhiView->setWheelScrollsChannels(false);
-    const float spp = rhiView->samplesPerPixel();
-    QWheelEvent zoom(QPointF(50, 40), QPointF(50, 40), QPoint(), QPoint(0, 120), Qt::NoButton, Qt::ControlModifier,
-                     Qt::NoScrollPhase, false);
-    QApplication::sendEvent(rhiView, &zoom);
-    QTRY_VERIFY(std::fabs(rhiView->samplesPerPixel() - 0.8f * spp) < 1e-6f);
-    QWheelEvent scroll(QPointF(50, 40), QPointF(50, 40), QPoint(), QPoint(0, -120), Qt::NoButton, Qt::NoModifier,
-                       Qt::NoScrollPhase, false);
-    QApplication::sendEvent(rhiView, &scroll);
-
-    view.resize(600, 300);
-    QApplication::processEvents();
-    QVERIFY(!view.grab().isNull());
 }
 
 //=============================================================================================================

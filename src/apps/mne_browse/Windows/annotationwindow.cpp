@@ -204,12 +204,12 @@ void AnnotationWindow::jumpToAnnotation(const QModelIndex& current, const QModel
 {
     Q_UNUSED(previous)
 
-    if (!current.isValid() || !m_pMainWindow || !m_pMainWindow->dataWindow() || !m_pMainWindow->dataWindow()->getChannelDataView()) {
+    if (!current.isValid() || !m_pMainWindow || !m_pMainWindow->dataWindow() || !m_pMainWindow->dataWindow()->getRawView()) {
         return;
     }
 
     const QPair<int, int> range = m_pAnnotationModel->getSampleRange(current.row());
-    m_pMainWindow->dataWindow()->getChannelDataView()->scrollToSample(range.first, true);
+    m_pMainWindow->dataWindow()->getRawView()->scrollToSample(range.first, true);
 }
 
 //=============================================================================================================

@@ -27,6 +27,7 @@
 #include <mne/base/byte_stream.h>
 #include <mne/base/string_utils.h>
 #include <mne/base/thread_pool.h>
+#include <mne/viz/backends/qt/viewers/helpers/channeldatamodel.h>
 
 //=============================================================================================================
 // QT INCLUDES
@@ -1344,14 +1345,14 @@ void MainWindow::setupWindowWidgets()
             this, &MainWindow::recomputeEvoked);
 
     auto refreshAnnotationOverlay = [this]() {
-        std::vector<mne::viz::qt::ChannelRhiView::AnnotationSpan> spans;
+        std::vector<RawView::AnnotationSpan> spans;
         const QVector<AnnotationSpanData> modelSpans =
             m_pAnnotationWindow->getAnnotationModel()->getAnnotationSpans();
         spans.reserve(modelSpans.size());
         for (const AnnotationSpanData& modelSpan : modelSpans) {
             if (!m_pAnnotationWindow->isDescriptionVisible(modelSpan.label))
                 continue;
-            mne::viz::qt::ChannelRhiView::AnnotationSpan span;
+            RawView::AnnotationSpan span;
             span.startSample = modelSpan.startSample;
             span.endSample = modelSpan.endSample;
             span.color = modelSpan.color;
@@ -1373,13 +1374,13 @@ void MainWindow::setupWindowWidgets()
                 refreshReviewedEvokedSet(QStringLiteral("Evoked responses updated from the reviewed epochs."));
 
                 // Push epoch trigger positions to the signal view as dashed grid lines
-                if (m_pDataWindow && m_pDataWindow->getChannelDataView()) {
+                if (m_pDataWindow && m_pDataWindow->getRawView()) {
                     EpochModel* em = m_pEpochWindow->getEpochModel();
                     std::vector<int> triggers;
                     triggers.reserve(em->rowCount());
                     for (int r = 0; r < em->rowCount(); ++r)
                         triggers.push_back(em->sampleAt(r));
-                    m_pDataWindow->getChannelDataView()->setEpochMarkers(triggers);
+                    m_pDataWindow->getRawView()->browser().set_epoch_markers(triggers);
                 }
             });
 
@@ -1393,18 +1394,18 @@ void MainWindow::setupWindowWidgets()
 
     connect(m_pIcaWindow, &IcaWindow::icaCleaned,
             this, [this](const Eigen::MatrixXd& cleanedData) {
-                if (m_pDataWindow && m_pDataWindow->getChannelDataView()) {
-                    m_pDataWindow->getChannelDataView()->setData(cleanedData,
-                                                                 m_pDataWindow->firstSample());
+                if (m_pDataWindow && m_pDataWindow->getRawView()) {
+                    m_pDataWindow->getRawView()->setData(cleanedData,
+                                                         m_pDataWindow->firstSample());
                     statusBar()->showMessage(tr("ICA cleaning applied — data updated."), 5000);
                 }
             });
 
     connect(m_pIcaWindow, &IcaWindow::icaReset,
             this, [this](const Eigen::MatrixXd& originalData) {
-                if (m_pDataWindow && m_pDataWindow->getChannelDataView()) {
-                    m_pDataWindow->getChannelDataView()->setData(originalData,
-                                                                 m_pDataWindow->firstSample());
+                if (m_pDataWindow && m_pDataWindow->getRawView()) {
+                    m_pDataWindow->getRawView()->setData(originalData,
+                                                         m_pDataWindow->firstSample());
                     statusBar()->showMessage(tr("ICA reset — original data restored."), 5000);
                 }
             });
@@ -1419,9 +1420,9 @@ void MainWindow::setupWindowWidgets()
             });
 
     // Connect crosshair cursor data to status bar
-    // The signal is forwarded: ChannelRhiView → ChannelDataView → here
-    if (m_pDataWindow->getChannelDataView()) {
-        connect(m_pDataWindow->getChannelDataView(), &mne::viz::qt::ChannelDataView::cursorDataChanged,
+    // The browser reports it through the raw view
+    if (m_pDataWindow->getRawView()) {
+        connect(m_pDataWindow->getRawView(), &RawView::cursorDataChanged,
                 this, [this](float timeSec, float amplitude, const QString& channelName, const QString& unitLabel) {
                     auto fmtAmp = [](float amp, const QString& unit) -> QString {
                         float absAmp = qAbs(amp);
@@ -1438,7 +1439,7 @@ void MainWindow::setupWindowWidgets()
                         return QString::number(amp, 'f', 3) + QStringLiteral(" ") + unit;
                     };
                     QString timeStr;
-                    bool isClock = m_pDataWindow->getChannelDataView()->clockTimeFormat();
+                    bool isClock = m_pDataWindow->getRawView()->browser().time_format() == mne::viz::TraceTimeFormat::Clock;
                     if (isClock && timeSec >= 0.f) {
                         int totalMs = static_cast<int>(timeSec * 1000.f + 0.5f);
                         int m = totalMs / 60000;
@@ -1457,26 +1458,47 @@ void MainWindow::setupWindowWidgets()
                 });
 
         // Sync toolbar action checked states when toggled via keyboard shortcuts
-        connect(m_pDataWindow->getChannelDataView(), &mne::viz::qt::ChannelDataView::crosshairToggled,
-                m_pCrosshairAction, &QAction::setChecked);
-        connect(m_pDataWindow->getChannelDataView(), &mne::viz::qt::ChannelDataView::butterflyToggled,
-                m_pButterflyAction, &QAction::setChecked);
-        connect(m_pDataWindow->getChannelDataView(), &mne::viz::qt::ChannelDataView::scalebarsToggled,
-                m_pScalebarsAction, &QAction::setChecked);
-        connect(m_pDataWindow->getChannelDataView(), &mne::viz::qt::ChannelDataView::eventsVisibleToggled,
-                m_pEventsVisibleAction, &QAction::setChecked);
-        connect(m_pDataWindow->getChannelDataView(), &mne::viz::qt::ChannelDataView::annotationsVisibleToggled,
-                m_pAnnotationsVisibleAction, &QAction::setChecked);
-        connect(m_pDataWindow->getChannelDataView(), &mne::viz::qt::ChannelDataView::overviewBarToggled,
-                m_pOverviewBarAction, &QAction::setChecked);
-        connect(m_pDataWindow->getChannelDataView(), &mne::viz::qt::ChannelDataView::epochMarkersToggled,
-                m_pEpochMarkersAction, &QAction::setChecked);
-        connect(m_pDataWindow->getChannelDataView(), &mne::viz::qt::ChannelDataView::clippingToggled,
-                m_pClippingAction, &QAction::setChecked);
-        connect(m_pDataWindow->getChannelDataView(), &mne::viz::qt::ChannelDataView::zScoreModeToggled,
-                m_pZScoreAction, &QAction::setChecked);
-        connect(m_pDataWindow->getChannelDataView(), &mne::viz::qt::ChannelDataView::scrollSpeedChanged,
-                this, [this](float factor) {
+        connect(m_pDataWindow->getRawView(), &RawView::settingToggled,
+                this, [this](mne::viz::TraceBrowserClient::Toggle toggle, bool on) {
+                    using Toggle = mne::viz::TraceBrowserClient::Toggle;
+                    QAction* action = nullptr;
+                    switch (toggle) {
+                        case Toggle::Crosshair:
+                            action = m_pCrosshairAction;
+                            break;
+                        case Toggle::Butterfly:
+                            action = m_pButterflyAction;
+                            break;
+                        case Toggle::Scalebars:
+                            action = m_pScalebarsAction;
+                            break;
+                        case Toggle::Events:
+                            action = m_pEventsVisibleAction;
+                            break;
+                        case Toggle::Annotations:
+                            action = m_pAnnotationsVisibleAction;
+                            break;
+                        case Toggle::OverviewBar:
+                            action = m_pOverviewBarAction;
+                            break;
+                        case Toggle::EpochMarkers:
+                            action = m_pEpochMarkersAction;
+                            break;
+                        case Toggle::Clipping:
+                            action = m_pClippingAction;
+                            break;
+                        case Toggle::ZScore:
+                            action = m_pZScoreAction;
+                            break;
+                        case Toggle::WheelScrollsChannels:
+                            break;
+                    }
+                    if (action) {
+                        action->setChecked(on);
+                    }
+                });
+        connect(m_pDataWindow->getRawView(), &RawView::scrollSpeedChanged,
+                this, [this](double factor) {
                     statusBar()->showMessage(QString("Scroll speed: %1x").arg(factor, 0, 'f', 2), 2000);
                 });
     }
@@ -1484,9 +1506,9 @@ void MainWindow::setupWindowWidgets()
     // Connect time format toggle requested from DataWindow (via 'T' key)
     connect(m_pDataWindow, &DataWindow::timeFormatToggleRequested,
             this, [this]() {
-                if (m_pDataWindow->getChannelDataView()) {
-                    m_pDataWindow->getChannelDataView()->toggleTimeFormat();
-                    bool isClock = m_pDataWindow->getChannelDataView()->clockTimeFormat();
+                if (m_pDataWindow->getRawView()) {
+                    m_pDataWindow->getRawView()->browser().toggle_time_format();
+                    bool isClock = m_pDataWindow->getRawView()->browser().time_format() == mne::viz::TraceTimeFormat::Clock;
                     statusBar()->showMessage(isClock
                                                  ? QStringLiteral("Time format: mm:ss.ms")
                                                  : QStringLiteral("Time format: seconds"),
@@ -1567,15 +1589,15 @@ void MainWindow::createToolBar()
             m_pRemoveDCAction->setToolTip("Remove DC component");
             m_pDataWindow->setStatusTip(tr("Remove the DC component by subtracting the channel mean"));
             m_pDataWindow->getDataDelegate()->setRemoveDC(false);
-            if (m_pDataWindow->getChannelDataView())
-                m_pDataWindow->getChannelDataView()->setRemoveDC(false);
+            if (m_pDataWindow->getRawView())
+                m_pDataWindow->getRawView()->model()->setRemoveDC(false);
         } else {
             m_pRemoveDCAction->setIcon(QIcon(":/Resources/Images/addDC.png"));
             m_pRemoveDCAction->setToolTip("Add DC component");
             m_pRemoveDCAction->setStatusTip(tr("Add the DC component"));
             m_pDataWindow->getDataDelegate()->setRemoveDC(true);
-            if (m_pDataWindow->getChannelDataView())
-                m_pDataWindow->getChannelDataView()->setRemoveDC(true);
+            if (m_pDataWindow->getRawView())
+                m_pDataWindow->getRawView()->model()->setRemoveDC(true);
         }
 
         m_pDataWindow->updateDataTableViews();
@@ -1649,8 +1671,8 @@ void MainWindow::createToolBar()
     m_pCrosshairAction->setCheckable(true);
     m_pCrosshairAction->setStatusTip(tr("Toggle crosshair cursor overlay"));
     connect(m_pCrosshairAction, &QAction::triggered, [this](bool checked) {
-        if (m_pDataWindow && m_pDataWindow->getChannelDataView())
-            m_pDataWindow->getChannelDataView()->setCrosshairEnabled(checked);
+        if (m_pDataWindow && m_pDataWindow->getRawView())
+            m_pDataWindow->getRawView()->browser().set_crosshair_enabled(checked);
     });
     toolBar->addAction(m_pCrosshairAction);
 
@@ -1675,8 +1697,8 @@ void MainWindow::createToolBar()
     m_pButterflyAction->setCheckable(true);
     m_pButterflyAction->setStatusTip(tr("Overlay all channels of the same type"));
     connect(m_pButterflyAction, &QAction::triggered, [this](bool checked) {
-        if (m_pDataWindow && m_pDataWindow->getChannelDataView())
-            m_pDataWindow->getChannelDataView()->setButterflyMode(checked);
+        if (m_pDataWindow && m_pDataWindow->getRawView())
+            m_pDataWindow->getRawView()->browser().set_butterfly_mode(checked);
     });
     toolBar->addAction(m_pButterflyAction);
 
@@ -1695,8 +1717,8 @@ void MainWindow::createToolBar()
     m_pScalebarsAction->setCheckable(true);
     m_pScalebarsAction->setStatusTip(tr("Show amplitude scalebars on the signal view"));
     connect(m_pScalebarsAction, &QAction::triggered, [this](bool checked) {
-        if (m_pDataWindow && m_pDataWindow->getChannelDataView())
-            m_pDataWindow->getChannelDataView()->setScalebarsVisible(checked);
+        if (m_pDataWindow && m_pDataWindow->getRawView())
+            m_pDataWindow->getRawView()->browser().set_scalebars_visible(checked);
     });
     toolBar->addAction(m_pScalebarsAction);
 
@@ -1714,8 +1736,8 @@ void MainWindow::createToolBar()
     m_pEventsVisibleAction->setChecked(true);
     m_pEventsVisibleAction->setStatusTip(tr("Show or hide event marker lines on the raw data"));
     connect(m_pEventsVisibleAction, &QAction::triggered, [this](bool checked) {
-        if (m_pDataWindow && m_pDataWindow->getChannelDataView())
-            m_pDataWindow->getChannelDataView()->setEventsVisible(checked);
+        if (m_pDataWindow && m_pDataWindow->getRawView())
+            m_pDataWindow->getRawView()->browser().set_events_visible(checked);
     });
     toolBar->addAction(m_pEventsVisibleAction);
 
@@ -1738,8 +1760,8 @@ void MainWindow::createToolBar()
     m_pAnnotationsVisibleAction->setChecked(true);
     m_pAnnotationsVisibleAction->setStatusTip(tr("Show or hide annotation span overlays on the raw data"));
     connect(m_pAnnotationsVisibleAction, &QAction::triggered, [this](bool checked) {
-        if (m_pDataWindow && m_pDataWindow->getChannelDataView())
-            m_pDataWindow->getChannelDataView()->setAnnotationsVisible(checked);
+        if (m_pDataWindow && m_pDataWindow->getRawView())
+            m_pDataWindow->getRawView()->browser().set_annotations_visible(checked);
     });
     toolBar->addAction(m_pAnnotationsVisibleAction);
 
@@ -1757,8 +1779,8 @@ void MainWindow::createToolBar()
     m_pEpochMarkersAction->setChecked(true);
     m_pEpochMarkersAction->setStatusTip(tr("Show or hide dashed epoch trigger lines"));
     connect(m_pEpochMarkersAction, &QAction::triggered, [this](bool checked) {
-        if (m_pDataWindow && m_pDataWindow->getChannelDataView())
-            m_pDataWindow->getChannelDataView()->setEpochMarkersVisible(checked);
+        if (m_pDataWindow && m_pDataWindow->getRawView())
+            m_pDataWindow->getRawView()->browser().set_epoch_markers_visible(checked);
     });
     toolBar->addAction(m_pEpochMarkersAction);
 
@@ -1776,8 +1798,8 @@ void MainWindow::createToolBar()
     m_pClippingAction->setChecked(true);
     m_pClippingAction->setStatusTip(tr("Highlight clipped / saturated signal segments in red"));
     connect(m_pClippingAction, &QAction::triggered, [this](bool checked) {
-        if (m_pDataWindow && m_pDataWindow->getChannelDataView())
-            m_pDataWindow->getChannelDataView()->setClippingVisible(checked);
+        if (m_pDataWindow && m_pDataWindow->getRawView())
+            m_pDataWindow->getRawView()->browser().set_clipping_visible(checked);
     });
     toolBar->addAction(m_pClippingAction);
 
@@ -1795,8 +1817,8 @@ void MainWindow::createToolBar()
     m_pZScoreAction->setChecked(false);
     m_pZScoreAction->setStatusTip(tr("Normalize each channel by its z-score (mean/std) for uniform scaling"));
     connect(m_pZScoreAction, &QAction::triggered, [this](bool checked) {
-        if (m_pDataWindow && m_pDataWindow->getChannelDataView())
-            m_pDataWindow->getChannelDataView()->setZScoreMode(checked);
+        if (m_pDataWindow && m_pDataWindow->getRawView())
+            m_pDataWindow->getRawView()->browser().set_z_score_mode(checked);
     });
     toolBar->addAction(m_pZScoreAction);
 
@@ -1814,8 +1836,8 @@ void MainWindow::createToolBar()
     m_pOverviewBarAction->setChecked(true);
     m_pOverviewBarAction->setStatusTip(tr("Show or hide the overview navigation bar"));
     connect(m_pOverviewBarAction, &QAction::triggered, [this](bool checked) {
-        if (m_pDataWindow && m_pDataWindow->getChannelDataView())
-            m_pDataWindow->getChannelDataView()->setOverviewBarVisible(checked);
+        if (m_pDataWindow && m_pDataWindow->getRawView())
+            m_pDataWindow->getRawView()->browser().set_overview_visible(checked);
     });
     toolBar->addAction(m_pOverviewBarAction);
 
@@ -1833,8 +1855,8 @@ void MainWindow::createToolBar()
     timeFormatAction->setStatusTip(tr("Switch between seconds and clock time display"));
     connect(timeFormatAction, &QAction::triggered, [this](bool checked) {
         Q_UNUSED(checked);
-        if (m_pDataWindow && m_pDataWindow->getChannelDataView())
-            m_pDataWindow->getChannelDataView()->toggleTimeFormat();
+        if (m_pDataWindow && m_pDataWindow->getRawView())
+            m_pDataWindow->getRawView()->browser().toggle_time_format();
     });
     toolBar->addAction(timeFormatAction);
 
@@ -1851,8 +1873,8 @@ void MainWindow::createToolBar()
     QAction* sortByTypeAction = new QAction(sortIcon, tr("Sort channels by type"), this);
     sortByTypeAction->setStatusTip(tr("Group channels by type: MEG grad, MEG mag, EEG, EOG, ECG, ..."));
     connect(sortByTypeAction, &QAction::triggered, [this]() {
-        if (m_pDataWindow && m_pDataWindow->getChannelDataView())
-            m_pDataWindow->getChannelDataView()->sortChannelsByType();
+        if (m_pDataWindow && m_pDataWindow->getRawView())
+            m_pDataWindow->getRawView()->browser().sort_channels_by_type();
     });
     toolBar->addAction(sortByTypeAction);
 
@@ -1868,8 +1890,8 @@ void MainWindow::createToolBar()
     QAction* resetOrderAction = new QAction(resetOrderIcon, tr("Reset channel order"), this);
     resetOrderAction->setStatusTip(tr("Restore original channel order from file"));
     connect(resetOrderAction, &QAction::triggered, [this]() {
-        if (m_pDataWindow && m_pDataWindow->getChannelDataView())
-            m_pDataWindow->getChannelDataView()->resetChannelOrder();
+        if (m_pDataWindow && m_pDataWindow->getRawView())
+            m_pDataWindow->getRawView()->browser().reset_channel_order();
     });
     toolBar->addAction(resetOrderAction);
 
@@ -2221,7 +2243,7 @@ void MainWindow::setupMainWindow()
     setCentralWidget(m_pDataWindow);
     setAcceptDrops(true);
 
-    // Apply saved view states to the actual ChannelDataView
+    // Apply saved view states to the raw browser
     applyViewSettingsToDataView();
 }
 
@@ -2230,30 +2252,30 @@ void MainWindow::setupMainWindow()
 
 void MainWindow::applyViewSettingsToDataView()
 {
-    auto view = m_pDataWindow ? m_pDataWindow->getChannelDataView() : nullptr;
+    auto view = m_pDataWindow ? m_pDataWindow->getRawView() : nullptr;
     if (!view)
         return;
 
     if (m_pCrosshairAction)
-        view->setCrosshairEnabled(m_pCrosshairAction->isChecked());
+        view->browser().set_crosshair_enabled(m_pCrosshairAction->isChecked());
     if (m_pButterflyAction)
-        view->setButterflyMode(m_pButterflyAction->isChecked());
+        view->browser().set_butterfly_mode(m_pButterflyAction->isChecked());
     if (m_pScalebarsAction)
-        view->setScalebarsVisible(m_pScalebarsAction->isChecked());
+        view->browser().set_scalebars_visible(m_pScalebarsAction->isChecked());
     if (m_pEventsVisibleAction)
-        view->setEventsVisible(m_pEventsVisibleAction->isChecked());
+        view->browser().set_events_visible(m_pEventsVisibleAction->isChecked());
     if (m_pAnnotationsVisibleAction)
-        view->setAnnotationsVisible(m_pAnnotationsVisibleAction->isChecked());
+        view->browser().set_annotations_visible(m_pAnnotationsVisibleAction->isChecked());
     if (m_pOverviewBarAction)
-        view->setOverviewBarVisible(m_pOverviewBarAction->isChecked());
+        view->browser().set_overview_visible(m_pOverviewBarAction->isChecked());
     if (m_pEpochMarkersAction)
-        view->setEpochMarkersVisible(m_pEpochMarkersAction->isChecked());
+        view->browser().set_epoch_markers_visible(m_pEpochMarkersAction->isChecked());
     if (m_pClippingAction)
-        view->setClippingVisible(m_pClippingAction->isChecked());
+        view->browser().set_clipping_visible(m_pClippingAction->isChecked());
     if (m_pZScoreAction)
-        view->setZScoreMode(m_pZScoreAction->isChecked());
+        view->browser().set_z_score_mode(m_pZScoreAction->isChecked());
     if (m_pRemoveDCAction && m_pRemoveDCAction->toolTip().contains("Add"))
-        view->setRemoveDC(true);
+        view->model()->setRemoveDC(true);
 }
 
 
@@ -2721,7 +2743,7 @@ void MainWindow::openFile()
             s_wasmByteArray = fileContent;
             const bool ok = m_pDataWindow->loadFiffBuffer(fileContent, fileName);
             if (ok)
-                mne::Log::info("Fiff data file {} loaded (ChannelDataView).", fileName.toStdString());
+                mne::Log::info("Fiff data file {} loaded (raw browser).", fileName.toStdString());
             else
                 mne::Log::warning("ERROR loading fiff data file {}", fileName.toStdString());
 
@@ -3325,10 +3347,10 @@ bool MainWindow::loadRawFile(const QString& filename)
     m_pVirtualChannelWindow->setAvailableChannelNames({});
     m_pDataWindow->setVirtualChannels({}, false);
 
-    // ── ChannelDataView path: demand-paged, opens header only (fast) ──
+    // ── Raw browser path: demand-paged, opens header only (fast) ──
     const bool ok = m_pDataWindow->loadFiffFile(filename);
     if (ok)
-        mne::Log::info("Fiff data file {} loaded (ChannelDataView).", filename.toStdString());
+        mne::Log::info("Fiff data file {} loaded (raw browser).", filename.toStdString());
     else
         mne::Log::warning("ERROR loading fiff data file {}", filename.toStdString());
 
@@ -3826,13 +3848,13 @@ bool MainWindow::runEvokedComputation(bool promptForSettings)
     m_pEpochWindow->refreshFromModel();
 
     // Push epoch grid lines to the signal view (signal was blocked above)
-    if (m_pDataWindow && m_pDataWindow->getChannelDataView()) {
+    if (m_pDataWindow && m_pDataWindow->getRawView()) {
         EpochModel* em = m_pEpochWindow->getEpochModel();
         std::vector<int> triggers;
         triggers.reserve(em->rowCount());
         for (int r = 0; r < em->rowCount(); ++r)
             triggers.push_back(em->sampleAt(r));
-        m_pDataWindow->getChannelDataView()->setEpochMarkers(triggers);
+        m_pDataWindow->getRawView()->browser().set_epoch_markers(triggers);
     }
 
     if (!m_pEpochWindow->isVisible()) {

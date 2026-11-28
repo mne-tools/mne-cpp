@@ -160,11 +160,28 @@ are trained in Python or C++, exported to ONNX and run inside the engine.
 
 ### Execution model
 
-- **Run to completion.** A latency-critical chain (acquire, clean, decode, output)
-  runs on one isolated core per block, as a fused sequence of nodes without hand-offs
-  between threads. Every hand-off costs a wake-up (0.25–3.3 µs at p99 today, more
-  under load) and cold caches, so stages are not pipelined across threads for the sake of
-  structure.
+Single-core speed has largely stopped growing; more compute per block comes from
+more cores and from accelerators. The executor therefore uses threads wherever they
+shorten the time to a result, and avoids them only where coordination costs more
+than it saves:
+
+- **Data parallelism within a node.** Work larger than the cost of waking and
+  joining workers (a few microseconds with spinning workers) is split across a team
+  of persistent worker threads pinned to reserved cores: channels, sources,
+  frequency bands, model layers. This shortens latency, not only throughput.
+- **Small nodes stay on the chain's thread.** Where a node's work is smaller than a
+  hand-off (0.25–3.3 µs at p99 today, more under load), splitting it or passing it
+  to another thread makes it slower. Whether a node runs on one thread or on a team,
+  and how many cores it gets, is measured when the graph is built.
+- **Parallel chains.** Independent chains (several devices, several decoders) run on
+  their own cores at the same time.
+- **Pipelining for sustained rate.** Splitting a chain into stages on different
+  threads raises the rate a chain can sustain but adds hand-offs to its latency. It
+  is used when one block's work cannot be split further and would otherwise exceed
+  the block period.
+- **Deterministic partitions.** Work is split into fixed partitions and reduced in a
+  fixed order, so results are bit-identical regardless of thread timing and
+  regression tests stay exact.
 - **Asynchronous side branches.** A node whose compute exceeds the block period,
   such as a large model, runs on its own cores with its own budget. The chain uses
   its latest result and never waits for it.
@@ -285,9 +302,17 @@ checked by tools:
   functions at compile time, and
   [RealtimeSanitizer](https://clang.llvm.org/docs/RealtimeSanitizer.html) catches the
   rest in CI on replayed recordings.
-- **A real-time layer with enforced dependencies.** Real-time nodes live in their own
-  library, which may depend only on real-time-safe parts of MNE-CPP; the existing
-  dependency policy (`scripts/quality/dependency_policy.json`) enforces it.
+- **One standard for all libraries.** There is no separate real-time library.
+  Every library meets the same rules, so every algorithm can run live: streaming
+  APIs split into `prepare` and `process`, per-block functions are `noexcept` and
+  `nonblocking`, errors are returned as values (as `AcqExpected` does), and no
+  per-block call allocates. The rules are applied library by library, starting with
+  those on the real-time path (`mne_acq`, `mne_dsp`, `mne_inv`, `mne_ml`), and tracked
+  by the existing quality audits in `scripts/quality`.
+- **A real-time capable thread pool.** The shared `ThreadPool` in `mne_base` gets
+  persistent workers pinned to cores, no allocation or locking per parallel loop,
+  spin-then-sleep wake-up and fixed partitioning. Offline code gains lower overhead
+  for fine-grained parallelism as well.
 - **One implementation offline and online.** The same nodes run in analysis, on
   replays and live, so training and real-time use see identical features and every
   node is testable without hardware.
@@ -316,8 +341,9 @@ evaluation therefore reports:
 
 1. **Latency measurement.** End-to-end measurement with outputs recorded back,
    per-node timing, budget tests in CI.
-2. **Real-time layer.** The node interface, the run-to-completion executor, compiled
-   graphs, and function effect analysis and RealtimeSanitizer in CI.
+2. **Real-time standard.** The node interface, the executor with worker teams,
+   compiled graphs, the real-time capable `ThreadPool`, and function effect analysis
+   and RealtimeSanitizer in CI, applied library by library.
 3. **Streaming kernels and models.** Causal streaming kernels, stateful ONNX nodes
    with bound buffers, placement by measured latency, low-latency audio output as a
    clocked stream.

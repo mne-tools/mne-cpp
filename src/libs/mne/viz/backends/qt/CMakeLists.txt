@@ -52,7 +52,6 @@ set(SOURCES
     viewers/helpers/scalecontrol.cpp
     viewers/progressview.cpp
     viewers/quickcontrolview.cpp
-    viewers/channeldataview.cpp
     viewers/rtfiffrawview.cpp
     viewers/multiviewwindow.cpp
     viewers/multiview.cpp
@@ -64,11 +63,6 @@ set(SOURCES
     kit/settingspanel.cpp
     kit/surfaceview.cpp
     viewers/helpers/channeldatamodel.cpp
-    viewers/helpers/channelrhiview.cpp
-    viewers/helpers/channelrhirenderer.cpp
-    viewers/helpers/channelwindow.cpp
-    viewers/helpers/channellabelpanel.cpp
-    viewers/helpers/overviewbarwidget.cpp
     viewers/helpers/timerulerwidget.cpp
     viewers/helpers/rtfiffrawviewmodel.cpp
     viewers/helpers/rtfiffrawviewdelegate.cpp
@@ -122,7 +116,6 @@ set(HEADERS
     viewers/helpers/scalecontrol.h
     viewers/progressview.h
     viewers/quickcontrolview.h
-    viewers/channeldataview.h
     viewers/rtfiffrawview.h
     viewers/multiviewwindow.h
     viewers/multiview.h
@@ -134,11 +127,6 @@ set(HEADERS
     kit/settingspanel.h
     kit/surfaceview.h
     viewers/helpers/channeldatamodel.h
-    viewers/helpers/channelrhiview.h
-    viewers/helpers/channelrhirenderer.h
-    viewers/helpers/channelwindow.h
-    viewers/helpers/channellabelpanel.h
-    viewers/helpers/overviewbarwidget.h
     viewers/helpers/timerulerwidget.h
     viewers/helpers/rtfiffrawviewdelegate.h
     viewers/helpers/rtfiffrawviewmodel.h

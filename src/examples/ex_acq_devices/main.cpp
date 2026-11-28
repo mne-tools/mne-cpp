@@ -31,7 +31,9 @@
 #include <mne/acq/fiff/acq_fiff_replay.h>
 #include <mne/acq/fiff/acq_recorder.h>
 #include <mne/acq/lsl/acq_lsl.h>
-#include <mne/viz/backends/qt/viewers/channeldataview.h>
+#include <mne/viz/backends/qt/kit/surfaceview.h>
+#include <mne/viz/backends/qt/viewers/helpers/channeldatamodel.h>
+#include <mne/viz/host/trace_browser_client.h>
 
 //=============================================================================================================
 // QT INCLUDES
@@ -70,6 +72,7 @@
 #include <memory>
 #include <optional>
 #include <string>
+#include <utility>
 #include <vector>
 
 //=============================================================================================================
@@ -230,8 +233,17 @@ public:
         m_badge->setObjectName("badge");
         m_info = new QLabel;
         m_info->setObjectName("info");
-        m_view = new ChannelDataView("MNEACQ/devices");
-        m_view->setOverviewBarVisible(false);
+        m_browser.set_source(&m_model.buffer());
+        m_browser.set_overview_visible(false);
+        TraceBrowserClient::Callbacks callbacks;
+        callbacks.channel_bad_toggled = [this](int channel, bool bad) {
+            m_model.setChannelBad(channel, bad);
+        };
+        m_browser.set_callbacks(std::move(callbacks));
+        m_view = new SurfaceView;
+        m_view->setClient(&m_browser);
+        connect(&m_model, &ChannelDataModel::dataChanged, this, [this] { m_browser.data_changed(); });
+        connect(&m_model, &ChannelDataModel::metaChanged, this, [this] { m_browser.data_changed(); });
         auto* display = new QWidget;
         auto* displayLayout = new QVBoxLayout(display);
         auto* header = new QHBoxLayout;
@@ -291,6 +303,7 @@ public:
     ~DeviceWindow() override
     {
         stop_source();
+        m_view->setClient(nullptr); // the view is deleted after the browser
     }
 
     DeviceWindow(const DeviceWindow&) = delete;
@@ -499,11 +512,12 @@ private:
         m_sfreq = info->sfreq;
         m_width = std::max<Eigen::Index>(2, static_cast<Eigen::Index>(kWindowSeconds * m_sfreq));
         m_sweep = Eigen::MatrixXd::Zero(m_channels, m_width);
-        m_view->init(std::make_shared<mne::FiffInfo>(std::move(*fiffInfo)));
-        m_view->setWindowSize(static_cast<float>(kWindowSeconds));
-        m_view->setFileBounds(0, static_cast<int>(m_width) - 1);
-        m_view->setData(m_sweep, 0);
-        m_view->scrollToSample(0, false);
+        m_browser.set_sfreq(fiffInfo->sfreq);
+        m_model.init(std::make_shared<mne::FiffInfo>(std::move(*fiffInfo)));
+        m_browser.set_window_seconds(kWindowSeconds);
+        m_browser.set_file_bounds(0, static_cast<int>(m_width) - 1);
+        m_model.setData(m_sweep, 0);
+        m_browser.scroll_to_sample(0, false);
         if (const AcqError e = device->start(); !e.ok()) {
             m_recorder.reset();
             return fail(e.text());
@@ -588,15 +602,15 @@ private:
         if (added) {
             const auto width = static_cast<std::uint64_t>(m_width);
             std::erase_if(m_events, [&](const AcqEvent& e) { return e.sample + width < m_next; }); // overwritten
-            std::vector<ChannelRhiView::EventMarker> markers;
+            std::vector<TraceMarkers::Event> markers;
             markers.reserve(m_events.size() + 1);
             for (const AcqEvent& e : m_events) {
-                markers.push_back({static_cast<int>(e.sample % width), e.code, QColor(), std::to_string(e.code)});
+                markers.push_back({static_cast<int>(e.sample % width), e.code, Color::black(), std::to_string(e.code)});
             }
-            markers.push_back({static_cast<int>(m_next % width), 0, QColor(0, 110, 230), "now"});
+            markers.push_back({static_cast<int>(m_next % width), 0, Color{0, 110, 230}, "now"});
             std::sort(markers.begin(), markers.end(), [](const auto& a, const auto& b) { return a.sample < b.sample; });
-            m_view->setData(m_sweep, 0);
-            m_view->setEvents(markers);
+            m_model.setData(m_sweep, 0);
+            m_browser.set_events(std::move(markers));
             updateHeader();
         }
         if (ended) {
@@ -624,7 +638,9 @@ private:
     QPushButton* m_play = nullptr;
     QLabel* m_badge = nullptr;
     QLabel* m_info = nullptr;
-    ChannelDataView* m_view = nullptr;
+    ChannelDataModel m_model;
+    TraceBrowserClient m_browser;
+    SurfaceView* m_view = nullptr;
     QTimer m_timer;
     Mode m_mode = Mode::Idle;
     std::optional<AcqDevice> m_device;

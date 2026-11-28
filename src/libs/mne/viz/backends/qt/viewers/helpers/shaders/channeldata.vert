@@ -1,7 +1,7 @@
 #version 440
 
 //=============================================================================================================
-// Vertex shader for ChannelDataView GPU signal rendering.
+// Vertex shader for the GPU signal rendering of the raw-data trace browser.
 //
 // Vertex format: vec2(x_sampleOffset, y_amplitude)
 //   x_sampleOffset  — sample index relative to u_firstSampleInVbo

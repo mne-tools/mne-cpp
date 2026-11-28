@@ -241,7 +241,7 @@ void EventWindow::jumpToEvent(const QModelIndex& current, const QModelIndex& pre
         const int relativeSample = m_pEventModel->data(index, Qt::DisplayRole).toInt();
         const int absoluteSample = relativeSample + m_pEventModel->getFirstLastSample().first;
 
-        if (auto* channelView = m_pMainWindow->dataWindow()->getChannelDataView()) {
+        if (auto* channelView = m_pMainWindow->dataWindow()->getRawView()) {
             const int visibleSamples = qMax(1, channelView->visibleSampleCount());
             const int firstFileSample = m_pMainWindow->dataWindow()->firstSample();
             const int lastFileSample = m_pMainWindow->dataWindow()->lastSample();

@@ -27,8 +27,7 @@
 #include "../Models/fiffblockreader.h"
 #include "../Utils/sessionfilter.h"
 #include "../Views/rawview.h"
-#include <mne/viz/backends/qt/viewers/channeldataview.h>
-#include <mne/viz/backends/qt/viewers/helpers/channelrhiview.h>
+#include <mne/viz/backends/qt/viewers/helpers/channeldatamodel.h>
 #include <mne/fiff/fiff_cov.h>
 
 //=============================================================================================================
@@ -117,7 +116,7 @@ public:
 
     //=========================================================================================================
     /**
-     * Load a raw FIFF file into the ChannelDataView.
+     * Load a raw FIFF file into the raw browser view.
      * Only the file header is read immediately; data is demand-paged as the user scrolls.
      *
      * @param[in] path  Absolute path to the .fif file.
@@ -222,7 +221,7 @@ public:
      *
      * @return The event markers, sorted by sample.
      */
-    const std::vector<mne::viz::qt::ChannelRhiView::EventMarker>& stimEvents() const;
+    const std::vector<RawView::EventMarker>& stimEvents() const;
 
     //=========================================================================================================
     /**
@@ -246,27 +245,18 @@ public:
 
     //=========================================================================================================
     /**
-     * Returns the GPU-accelerated ChannelDataView (may be nullptr before loadFiffFile).
-     */
-    mne::viz::qt::ChannelDataView* getChannelDataView()
-    {
-        return m_pChannelDataView;
-    }
-
-    //=========================================================================================================
-    /**
      * Returns the application-level raw browser wrapper.
      */
     RawView* getRawView()
     {
-        return m_pChannelDataView;
+        return m_pRawView;
     }
 
     //=========================================================================================================
     /**
      * Set the browser annotation spans shown in the GPU raw view.
      */
-    void setAnnotations(const std::vector<mne::viz::qt::ChannelRhiView::AnnotationSpan>& annotations);
+    void setAnnotations(const std::vector<RawView::AnnotationSpan>& annotations);
 
     //=========================================================================================================
     /**
@@ -522,8 +512,8 @@ private:
      */
     QColor eventTypeColor(int type);
 
-    // ── ChannelDataView (GPU-accelerated renderer) ─────────────────────
-    RawView* m_pChannelDataView = nullptr;    /**< Application-level raw browser view wrapper. */
+    // ── Raw browser (GPU-accelerated renderer) ─────────────────────────
+    RawView* m_pRawView = nullptr;            /**< Application-level raw browser view wrapper. */
     FiffBlockReader* m_pFiffReader = nullptr; /**< Demand-paging FIFF reader. */
     int m_iNextLoadSample = 0;                /**< First sample of the next forward block to load. */
     int m_iCurrentScrollSample = 0;           /**< Last known scroll position (absolute sample). */
@@ -531,12 +521,12 @@ private:
     QString m_sFiffFilePath;                  /**< Path of the currently open FIFF file. */
 
     // ── STIM event cache ───────────────────────────────────────────────
-    std::vector<mne::viz::qt::ChannelRhiView::EventMarker> m_stimEvents; /**< Accumulated STIM-channel events across loaded blocks. */
-    QMap<int, QColor> m_eventTypeColors;                                 /**< Palette colours of codes the event model has no colour for. */
-    QSet<quint64> m_seenStimEventKeys;                                   /**< De-duplicates events when blocks are revisited. */
-    int m_iStimChannel = -1;                                             /**< Selected trigger channel index (prefer STI 014). */
-    int m_iStimLastSample = std::numeric_limits<int>::min();             /**< Last scanned sample on the trigger channel. */
-    int m_iStimLastValue = 0;                                            /**< Trigger value at m_iStimLastSample. */
+    std::vector<RawView::EventMarker> m_stimEvents;          /**< Accumulated STIM-channel events across loaded blocks. */
+    QMap<int, QColor> m_eventTypeColors;                     /**< Palette colours of codes the event model has no colour for. */
+    QSet<quint64> m_seenStimEventKeys;                       /**< De-duplicates events when blocks are revisited. */
+    int m_iStimChannel = -1;                                 /**< Selected trigger channel index (prefer STI 014). */
+    int m_iStimLastSample = std::numeric_limits<int>::min(); /**< Last scanned sample on the trigger channel. */
+    int m_iStimLastValue = 0;                                /**< Trigger value at m_iStimLastSample. */
 
     struct ResolvedVirtualChannel
     {
@@ -600,7 +590,7 @@ protected slots:
 
     //=========================================================================================================
     /**
-     * Called when the ChannelDataView scroll position changes.
+     * Called when the raw browser scroll position changes.
      * Triggers demand-loading of the next block when approaching the buffer edge.
      *
      * @param[in] sample  Current left-edge sample index.

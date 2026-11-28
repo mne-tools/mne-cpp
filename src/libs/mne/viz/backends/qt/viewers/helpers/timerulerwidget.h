@@ -7,7 +7,7 @@
  * @author   Christoph Dinh <christoph.dinh@mne-cpp.org>
  * @since    2.1.0
  * @date     March 2026
- * @brief    Horizontal time-axis ruler displayed beneath @ref mne::viz::qt::ChannelDataView with sample / second ticks.
+ * @brief    Horizontal time-axis ruler with sample / second ticks, displayed beneath a raw-data trace view.
  *
  * TimeRulerWidget paints the time axis aligned with the central raw
  * table, supports left-click drag for window scrolling and
@@ -72,7 +72,7 @@ struct TimeRulerReferenceMark
 
 //=============================================================================================================
 /**
- * @brief Horizontal time-axis ruler displayed beneath @ref ChannelDataView.
+ * @brief Horizontal time-axis ruler displayed beneath a raw-data trace view.
  *
  * Tick spacing adapts to the current zoom so labels stay readable
  * from milliseconds to minutes; supports left-click drag for window

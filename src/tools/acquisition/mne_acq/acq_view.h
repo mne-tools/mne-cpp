@@ -7,7 +7,7 @@
  * @author   Christoph Dinh <christoph.dinh@mne-cpp.org>
  * @since    3.0.0
  * @date     November 2026
- * @brief    mne_acq view: live traces of a source in a sweep display (ChannelDataView).
+ * @brief    mne_acq view: live traces of a source in a sweep display (viz::TraceBrowserClient in a qt::SurfaceView).
  */
 
 #ifndef MNE_ACQ_VIEW_H

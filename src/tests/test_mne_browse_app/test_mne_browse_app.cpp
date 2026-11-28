@@ -26,6 +26,8 @@
 #include <Models/averagemodel.h>
 #include <Models/virtualchannelmodel.h>
 #include <Windows/virtualchannelwindow.h>
+#include <Views/rawview.h>
+#include <mne/viz/backends/qt/kit/surfaceview.h>
 #include <mne/fiff/fiff_cov.h>
 #include <mne/fiff/fiff_evoked_set.h>
 #include <mne/fiff/fiff_raw_data.h>
@@ -60,7 +62,9 @@
 #include <QTemporaryDir>
 #include <QTimer>
 #include <QImage>
+#include <QMenu>
 #include <QMenuBar>
+#include <QPointer>
 #include <QPainter>
 #include <QRhiWidget>
 #include <QStandardPaths>
@@ -88,6 +92,7 @@ private slots:
     void recomputesEvokedLikePython();
     void computesAndSavesCovarianceLikePython();
     void eventMarkersUseEventTypeColors();
+    void rawViewRulerMenuShortcutsAndSettings();
     void savesAndOpensProjects();
     void writesRawCopyButNotOverItsSource();
     void annotatesDraggedRangeLikePython();
@@ -757,6 +762,82 @@ void TestMneBrowseApp::managesVirtualChannelsThroughTheirDialogs()
     findAction(window, "Load Virtual Channels...")->trigger();
     QCOMPARE(model->rowCount(), 2);
     QCOMPARE(model->virtualChannels().at(1).referenceWeights, weighted.referenceWeights);
+    window->hide();
+}
+
+//=============================================================================================================
+
+void TestMneBrowseApp::rawViewRulerMenuShortcutsAndSettings()
+{
+    const QString rawPath = QCoreApplication::applicationDirPath() + "/../resources/data/mne-cpp-test-data/MEG/sample/sample_audvis_trunc_raw.fif";
+    if (!QFile::exists(rawPath))
+        QSKIP("Sample test data not found");
+
+    auto* window = makeWindow();
+    window->resize(1200, 800);
+    window->show();
+    QVERIFY(QTest::qWaitForWindowExposed(window));
+    window->applyCommandLineOptions(rawPath, QString(), -1.0, -1.0);
+    DataWindow* dataWindow = window->dataWindow();
+    QTRY_VERIFY_WITH_TIMEOUT(!dataWindow->stimEvents().empty(), 10000);
+    RawView* view = dataWindow->getRawView();
+    QVERIFY(view != nullptr);
+    mne::viz::TraceBrowserClient& browser = view->browser();
+    QCoreApplication::processEvents();
+
+    // A right click on the time ruler opens the marker menu of the host
+    const auto rulerMenu = [view, &browser]() -> QMenu* {
+        const mne::viz::Rect ruler = browser.layout().ruler;
+        const QPoint at(static_cast<int>(ruler.x + ruler.width / 2.0), static_cast<int>(ruler.y + ruler.height / 2.0));
+        QTest::mouseClick(view->surfaceView(), Qt::RightButton, Qt::NoModifier, at);
+        return view->findChild<QMenu*>();
+    };
+    const auto actionTexts = [](QMenu* menu) {
+        QStringList texts;
+        for (QAction* action : menu->actions()) {
+            if (!action->isSeparator())
+                texts << action->text();
+        }
+        return texts;
+    };
+    QPointer<QMenu> menu = rulerMenu();
+    QVERIFY(menu);
+    QCOMPARE(actionTexts(menu), QStringList{"Add Marker Here"});
+    menu->actions().front()->trigger();
+    menu->close();
+    QTRY_VERIFY(!menu);
+    QCOMPARE(browser.reference_markers().size(), std::size_t{1});
+
+    // At the marker the menu offers to remove it and to clear all
+    menu = rulerMenu();
+    QVERIFY(menu);
+    QCOMPARE(actionTexts(menu), (QStringList{"Add Marker Here", "Remove Nearest Marker", "Clear All Markers"}));
+    menu->actions().back()->trigger();
+    menu->close();
+    QTRY_VERIFY(!menu);
+    QVERIFY(browser.reference_markers().empty());
+
+    // A shortcut of the browser updates the toolbar action
+    QAction* crosshair = findAction(window, "Toggle crosshair (X)");
+    QVERIFY(crosshair != nullptr);
+    const bool crosshairOn = browser.crosshair_enabled();
+    view->surfaceView()->setFocus();
+    QTest::keyClick(view->surfaceView(), 'x');
+    QCOMPARE(browser.crosshair_enabled(), !crosshairOn);
+    QCOMPARE(crosshair->isChecked(), !crosshairOn);
+    crosshair->trigger();
+    QCOMPARE(browser.crosshair_enabled(), crosshairOn);
+
+    // The window size is kept under the old settings keys
+    const float windowSize = view->windowSize();
+    view->setWindowSize(4.f);
+    QCOMPARE(browser.window_seconds(), 4.0);
+    QCOMPARE(QSettings().value("DataWindow/windowSizeSeconds").toFloat(), 4.f);
+    view->setWindowSize(windowSize);
+
+    // The image path draws the traces as shown
+    const QImage image = view->renderToImage(QSize(300, 200));
+    QCOMPARE(image.size(), QSize(300, 200));
     window->hide();
 }
 

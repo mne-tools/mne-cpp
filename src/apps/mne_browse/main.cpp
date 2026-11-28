@@ -198,7 +198,7 @@ int main(int argc, char* argv[])
 
     // Defer CLI option application until after the first event-loop iteration.
     // This ensures the window is fully laid out (widgets have non-zero sizes) before
-    // ChannelDataView::updateSamplesPerPixel() is called, which needs a valid width.
+    // the raw browser lays out its time window, which needs a valid width.
     if (!rawFile.isEmpty() || highpass >= 0.0 || lowpass >= 0.0) {
         MainWindow* win = mainWindow;
         QTimer::singleShot(0, win, [win, rawFile, eventsFile, highpass, lowpass]() {
