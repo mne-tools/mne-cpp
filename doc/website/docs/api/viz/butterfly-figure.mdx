@@ -1,0 +1,301 @@
+---
+id: butterfly-figure
+title: "mne::viz::ButterflyFigure"
+sidebar_label: ButterflyFigure
+sidebar_position: 197
+---
+
+# ButterflyFigure
+
+**Namespace:** `mne::viz` &nbsp;·&nbsp; **Library:** Visualization Library &nbsp;·&nbsp; **Source:** [`viz/figures/butterfly_figure.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/viz/figures/butterfly_figure.h)
+
+`#include <mne/viz/butterfly_figure.h>`
+
+```cpp
+class mne::viz::ButterflyFigure
+```
+
+The averages of the selected channels of the shown modalities drawn on top of each other, with the stimulus line, the baseline and the time axis, as a [`SceneFigure`](/docs/api/viz/scene-figure).
+
+Each channel is scaled by its entry in the scale map; each average is coloured by its comment and drawn only if its comment is active. Modalities are "MAG", "GRAD", "EEG", "EOG" and "MISC"; channels of modalities missing from the modality map are hidden. The figure is not zoomable: it lays the [`ButterflyPlot`](/docs/api/viz/butterfly-plot) out to the view size. `picture()` renders it at any size, e.g. to export it with `write_svg()` or `to_raster()`.
+
+### Inheritance
+
+```mermaid
+classDiagram
+    SceneFigure <|-- ButterflyFigure
+    click SceneFigure href "../../viz/scene-figure/"
+```
+
+---
+
+## Public Methods
+
+### set_channels(channels)
+
+Sets the channels, the rows of the evoked data.
+
+**Parameters:**
+
+- **channels** : *std::vector&lt; Channel &gt;*
+  The channels by row.
+
+---
+
+### channels()
+
+**Returns:**
+
+- *const std::vector&lt; Channel &gt; &* — The channels by row.
+
+---
+
+### set_timing(timing)
+
+**Parameters:**
+
+- **timing** : *Timing*
+  The time axis.
+
+---
+
+### timing()
+
+**Returns:**
+
+- *const Timing &* — The time axis.
+
+---
+
+### set_scale_map(scales)
+
+**Parameters:**
+
+- **scales** : *std::map&lt; int, float &gt;*
+  Value at the top edge, by channel kind, or by unit for MEG.
+
+---
+
+### set_modality_map(modalities)
+
+**Parameters:**
+
+- **modalities** : *std::map&lt; std::string, bool &gt;*
+  Whether each modality is shown: "MAG", "GRAD", "EEG", "EOG" and "MISC".
+
+---
+
+### modality_map()
+
+**Returns:**
+
+- *const std::map&lt; std::string, bool &gt; &* — Whether each modality is shown.
+
+---
+
+### set_selected_channels(rows)
+
+**Parameters:**
+
+- **rows** : *std::vector&lt; int &gt;*
+  The rows of the channels to draw; the others are hidden.
+
+---
+
+### selected_channels()
+
+**Returns:**
+
+- *const std::vector&lt; int &gt; &* — The rows of the channels to draw.
+
+---
+
+### set_average_activation(activation)
+
+**Parameters:**
+
+- **activation** : *std::map&lt; std::string, bool &gt;*
+  Whether each average, by comment, is drawn; averages missing here are not.
+
+---
+
+### set_average_colors(colors)
+
+**Parameters:**
+
+- **colors** : *std::map&lt; std::string, [Color](/docs/api/viz/color) &gt;*
+  Colour of each average, by comment; averages missing here take the signal colour.
+
+---
+
+### set_signal_color(color)
+
+**Parameters:**
+
+- **color** : *[Color](/docs/api/viz/color)*
+  Colour of averages without their own colour.
+
+---
+
+### signal_color()
+
+**Returns:**
+
+- *[Color](/docs/api/viz/color)* — The colour of averages without their own colour.
+
+---
+
+### set_background(color)
+
+**Parameters:**
+
+- **color** : *[Color](/docs/api/viz/color)*
+  Colour behind the averages.
+
+---
+
+### background()
+
+**Returns:**
+
+- *[Color](/docs/api/viz/color)* — The colour behind the averages.
+
+---
+
+### set_foreground(color)
+
+**Parameters:**
+
+- **color** : *[Color](/docs/api/viz/color)*
+  Colour of the frame, the zero line and the time lines and their labels.
+
+---
+
+### foreground()
+
+**Returns:**
+
+- *[Color](/docs/api/viz/color)* — The colour of the frame, the zero line and the time lines and their labels.
+
+---
+
+### set_double_click_handler(handler)
+
+**Parameters:**
+
+- **handler** : *std::function&lt; void()&gt;*
+  Called when the figure is double-clicked, e.g. to freeze the averages; empty to let the host handle double clicks.
+
+---
+
+### shown(row)
+
+**Parameters:**
+
+- **row** : *int*
+  Row of a channel.
+
+**Returns:**
+
+- *bool* — Whether the channel is selected and its modality shown.
+
+---
+
+### plot()
+
+**Returns:**
+
+- *[ButterflyPlot](/docs/api/viz/butterfly-plot)* — The plot as it is drawn: the shown channels with their active averages.
+
+---
+
+### picture(width, height, font)
+
+Renders the figure on a picture of its own.
+
+**Parameters:**
+
+- **width** : *double*
+  Width of the picture in pixels.
+
+- **height** : *double*
+  Height of the picture in pixels.
+
+- **font** : *const [Font](/docs/api/viz/font) &*
+  [`Font`](/docs/api/viz/font) of the time labels.
+
+**Returns:**
+
+- *[DisplayList](/docs/api/viz/display-list)* — The picture.
+
+---
+
+### bounds()
+
+**Returns:**
+
+- *[Rect](/docs/api/viz/rect)* — The area of the contents in scene coordinates; empty without contents.
+
+---
+
+### draw(canvas, metrics, font)
+
+Draws the contents in scene coordinates; the host has already mapped them to its window.
+
+**Parameters:**
+
+- **canvas** : *[Canvas](/docs/api/viz/canvas) &*
+  [`Canvas`](/docs/api/viz/canvas) to draw on.
+
+- **metrics** : *const [TextMetrics](/docs/api/viz/text-metrics) &*
+  Metrics of the host's fonts, to lay out text.
+
+- **font** : *const [Font](/docs/api/viz/font) &*
+  The host's base font.
+
+---
+
+### zoomable()
+
+**Returns:**
+
+- *bool* — Whether the host fits, zooms and pans the figure; otherwise it lays itself out to the view size.
+
+---
+
+### resize(width, height)
+
+The view size changed; figures that are not zoomable lay themselves out to it.
+
+**Parameters:**
+
+- **width** : *double*
+  Width of the view in pixels.
+
+- **height** : *double*
+  Height of the view in pixels.
+
+---
+
+### double_click(point)
+
+The left button was clicked twice.
+
+**Parameters:**
+
+- **point** : *[Point](/docs/api/viz/point)*
+  Scene coordinates of the click.
+
+**Returns:**
+
+- *bool* — Whether the figure used the click; otherwise the host fits a zoomable figure.
+
+---
+
+## Example
+
+No example of its own: The figure of ButterflyPanel; test_viz_figure_view draws it with synthetic averages.
+
+## Authors of this file
+
+- Christoph Dinh &lt;christoph.dinh@mne-cpp.org&gt;

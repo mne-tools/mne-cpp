@@ -1,0 +1,176 @@
+---
+id: butterfly-panel
+title: "mne::viz::ButterflyPanel"
+sidebar_label: ButterflyPanel
+sidebar_position: 198
+---
+
+# ButterflyPanel
+
+**Namespace:** `mne::viz` &nbsp;·&nbsp; **Library:** Visualization Library &nbsp;·&nbsp; **Source:** [`viz/panels/butterfly_panel.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/viz/panels/butterfly_panel.h)
+
+`#include <mne/viz/butterfly_panel.h>`
+
+```cpp
+class mne::viz::ButterflyPanel
+```
+
+Tool panel with the averages of all shown channels of an evoked set drawn on top of each other.
+
+The evoked data give the averages and bad channels by row, the measurement info the kinds and units, which pick each channel's modality and scale. A selection of rows, or all rows, is drawn.
+
+### Inheritance
+
+```mermaid
+classDiagram
+    Panel <|-- ButterflyPanel
+    click Panel href "../../viz/panel/"
+```
+
+---
+
+## Public Methods
+
+### ButterflyPanel()
+
+Constructs a panel without channels.
+
+---
+
+### ~ButterflyPanel()
+
+---
+
+### set_callbacks(callbacks)
+
+**Parameters:**
+
+- **callbacks** : *Callbacks*
+  The reports of the panel.
+
+---
+
+### butterfly()
+
+**Returns:**
+
+- *[ButterflyFigure](/docs/api/viz/butterfly-figure) &* — The figure of the averages.
+
+---
+
+### set_info(info)
+
+**Parameters:**
+
+- **info** : *std::shared_ptr&lt; const [FiffInfo](/docs/api/fiff/fiff-info) &gt;*
+  Kinds and units of the channels by row.
+
+---
+
+### set_evoked(evoked, timing)
+
+Shows the averages of an evoked set; the data must stay valid until the next call or `clear_evoked()`.
+
+**Parameters:**
+
+- **evoked** : *[EvokedAverages](/docs/api/viz/evoked-averages)*
+  The averages and bad channels.
+
+- **timing** : *[ButterflyFigure](/docs/api/viz/butterfly-figure)::Timing*
+  The time axis of the averages.
+
+---
+
+### clear_evoked()
+
+Removes the averages; only the background remains.
+
+---
+
+### set_scale_map(scales)
+
+**Parameters:**
+
+- **scales** : *std::map&lt; int, float &gt;*
+  Value at the top edge, by channel kind, or by unit for MEG.
+
+---
+
+### set_modality_map(modalities)
+
+**Parameters:**
+
+- **modalities** : *std::map&lt; std::string, bool &gt;*
+  Whether each modality is shown: "MAG", "GRAD", "EEG", "EOG" and "MISC".
+
+---
+
+### set_selected_channels(rows)
+
+Draws only the channels at `rows`.
+
+**Parameters:**
+
+- **rows** : *std::vector&lt; int &gt;*
+  Rows of the channels.
+
+---
+
+### show_all_channels()
+
+Draws all channels, also those of later evoked sets.
+
+---
+
+### set_average_colors(colors)
+
+**Parameters:**
+
+- **colors** : *std::map&lt; std::string, [Color](/docs/api/viz/color) &gt;*
+  Colour of each average, by comment.
+
+---
+
+### average_colors()
+
+**Returns:**
+
+- *const std::map&lt; std::string, [Color](/docs/api/viz/color) &gt; &* — The colour of each average, by comment.
+
+---
+
+### set_single_average_color(color)
+
+Gives all averages, and those without a colour of their own, the same colour.
+
+**Parameters:**
+
+- **color** : *[Color](/docs/api/viz/color)*
+  The colour.
+
+---
+
+### set_average_activation(activation)
+
+**Parameters:**
+
+- **activation** : *std::map&lt; std::string, bool &gt;*
+  Whether each average, by comment, is drawn.
+
+---
+
+### average_activation()
+
+**Returns:**
+
+- *const std::map&lt; std::string, bool &gt; &* — Whether each average, by comment, is drawn.
+
+---
+
+## Example
+
+No example of its own: Hosted by mne_scan and mne_analyze; test_viz_figure_view drives it with synthetic averages.
+
+## Authors of this file
+
+- Christoph Dinh &lt;christoph.dinh@mne-cpp.org&gt;

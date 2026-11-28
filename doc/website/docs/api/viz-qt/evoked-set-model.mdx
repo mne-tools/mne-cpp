@@ -17,7 +17,7 @@ class mne::viz::qt::EvokedSetModel
 
 QAbstractTableModel wrapping a [`FiffEvokedSet`](/docs/api/fiff/fiff-evoked-set) (one row per channel, one column per condition).
 
-Propagates baseline-correction, SSP-projection and bad-channel updates so connected views ([`ButterflyView`](/docs/api/viz-qt/butterfly-view), [`AverageLayoutPanel`](/docs/api/viz/average-layout-panel)) stay in sync with the latest pre-processing settings.
+Propagates baseline-correction, SSP-projection and bad-channel updates so connected views ([`ButterflyPanel`](/docs/api/viz/butterfly-panel), [`AverageLayoutPanel`](/docs/api/viz/average-layout-panel)) stay in sync with the latest pre-processing settings.
 
 ### Inheritance
 
@@ -341,6 +341,16 @@ The averages as an average layout shows them: the shown data of each average (fr
 **Returns:**
 
 - *[EvokedAverages](/docs/api/viz/evoked-averages)* — The averages; their data stay valid until the model's data change.
+
+---
+
+### butterflyTiming()
+
+The time axis as a butterfly plot shows it: the samples, the stimulus, the baseline, the time spacers and whether the data are frozen.
+
+**Returns:**
+
+- *viz::[ButterflyFigure](/docs/api/viz/butterfly-figure)::Timing* — The time axis.
 
 ---
 

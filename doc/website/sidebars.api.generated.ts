@@ -793,7 +793,9 @@ const apiSidebar: SidebarsConfig['apiSidebar'] = [
         'api/viz/raw-view-panel',
         'api/viz/control3-d-panel',
         'api/viz/item-tree',
-        'api/viz/bids-panel'
+        'api/viz/bids-panel',
+        'api/viz/butterfly-figure',
+        'api/viz/butterfly-panel'
       ],
     },
     {
@@ -806,7 +808,6 @@ const apiSidebar: SidebarsConfig['apiSidebar'] = [
         'api/viz-qt/abstract-view',
         'api/viz-qt/bar',
         'api/viz-qt/bids-view-model',
-        'api/viz-qt/butterfly-view',
         'api/viz-qt/channel-data-model',
         'api/viz-qt/channel-data-view',
         'api/viz-qt/channel-info-model',
