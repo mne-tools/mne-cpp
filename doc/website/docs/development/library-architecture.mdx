@@ -7,17 +7,16 @@ sidebar_label: Library Architecture
 
 :::info Status
 Design for MNE-CPP 3.0, not yet implemented. It describes how the libraries are
-consolidated from 29 to 20, and where the [engine](automation-architecture.mdx)
+consolidated from 29 to 21, and where the [engine](automation-architecture.mdx)
 fits in.
 :::
 
 ## Motivation
 
 MNE-CPP 2.x has 29 libraries. Most correspond to an area users recognise, but some
-split one area across several small libraries: acquisition alone is spread over six
-(`mne_acq`, `mne_acq_devices`, `mne_acq_fiff`, `mne_acq_lsl`, `mne_acq_polhemus`,
-`mne_lsl`, plus the transports in `mne_com`), and `mne_math` and `mne_pybridge` are
-thin layers over `mne_base`. Each library carries a CMake target, an export macro, a
+split one area across several small libraries: acquisition alone is spread over five
+(`mne_acq`, `mne_acq_devices`, `mne_acq_fiff`, `mne_acq_lsl`, `mne_acq_polhemus`), and
+`mne_math` and `mne_pybridge` are thin layers over `mne_base`. Each library carries a CMake target, an export macro, a
 place in the dependency order and, in shared builds, a file to install, sign and
 notarize.
 
@@ -54,12 +53,13 @@ stand alone.
 | `mne_mri` | mri | MRI volumes and voxel geometry | transforms and volume modules |
 | `mne_mna` | mna | MNA projects and the operation registry | – |
 | `mne_report` | report | HTML reports | `mne.report` |
-| `mne_decoding` | decoding, ml | Spatial filters, classifiers, ONNX models (ONNX Runtime optional) | `mne.decoding` |
+| `mne_ml` | ml, decoding | Machine learning: decoding and encoding models, spatial filters, ONNX inference and training (ONNX Runtime optional) | `mne.decoding`, which also holds encoding models |
+| `mne_com` | com, lsl | Transports and streaming protocols: TCP, UDP, serial, LSL; the control channel's transport | – |
 | `mne_bids` | bids | BIDS datasets | MNE-BIDS |
 | `mne_sts` | sts | Statistics | `mne.stats` |
 | `mne_mne` | mne | Core data structures: raw, epochs, covariance, source spaces, BEM, forward and inverse operators | epochs, cov, source space and BEM modules |
 | `mne_channels` | channels, ieeg | Layouts, montages, channel selections, sEEG and ECoG implantation | `mne.channels` |
-| `mne_acq` | acq, acq_devices, acq_fiff, acq_lsl, acq_polhemus, lsl, com | Acquisition and stimulation: devices, transports, LSL, recording | MNE-LSL |
+| `mne_acq` | acq, acq_devices, acq_fiff, acq_lsl, acq_polhemus | Acquisition and stimulation: devices, streams, clocks, recording | MNE-LSL |
 | `mne_fwd` | fwd | Forward modelling | `mne.forward` |
 | `mne_inv` | inv | Inverse methods, beamformers, dipoles, HPI | `mne.minimum_norm`, `mne.beamformer`, `mne.inverse_sparse` |
 | `mne_connectivity` | connectivity | Connectivity | MNE-Connectivity |
@@ -74,7 +74,7 @@ stand alone.
 | Layer | Libraries |
 |---|---|
 | Foundation | `mne_base` |
-| Formats and models | `mne_fiff`, `mne_fs`, `mne_mna`, `mne_report`, `mne_decoding` |
+| Formats, models and transports | `mne_fiff`, `mne_fs`, `mne_mna`, `mne_report`, `mne_ml`, `mne_com` |
 | Data | `mne_mri`, `mne_bids`, `mne_sts`, `mne_mne` |
 | Sensors and acquisition | `mne_channels`, `mne_acq` |
 | Forward | `mne_fwd` |
@@ -86,14 +86,19 @@ stand alone.
 
 ### Merges and moves
 
-- **Acquisition becomes one library.** `mne_acq` takes the devices, the transports
-  of `mne_com`, LSL, Polhemus and the FIFF and BIDS recorder. It depends on
-  `mne_base`, and, for the recorder, on `mne_fiff` and `mne_bids`; in 2.x, `mne_acq`
+- **Acquisition becomes one library.** `mne_acq` takes the devices, Polhemus, the
+  bridge to LSL streams and the FIFF and BIDS recorder. It depends on `mne_base` and
+  `mne_com`, and, for the recorder, on `mne_fiff` and `mne_bids`; in 2.x, `mne_acq`
   was built without `mne_base`. A static link keeps an acquisition program as small
   as before, because only what it uses is linked.
 - **`mne_math` and `mne_pybridge` join `mne_base`.** Both are thin layers that every
   library above uses anyway.
-- **`mne_ml` joins `mne_decoding`**, as models and classifiers are one area.
+- **Transports and protocols stay a library of their own.** `mne_com` keeps TCP,
+  UDP and serial and takes the LSL protocol from `mne_lsl`. Acquisition, the engine's
+  control channel and future network services all use it.
+- **`mne_decoding` joins `mne_ml`.** Decoding, encoding (predicting brain activity
+  from stimuli or model representations), spatial filters and model inference are one
+  area; the name does not suggest only one direction.
 - **`mne_ieeg` joins `mne_channels`**, as MNE-Python handles sEEG and ECoG in
   `mne.channels`.
 - **`mne_engine` takes over the real-time nodes** now in `dsp/rt` and the execution
@@ -110,7 +115,7 @@ A consolidation into 10 libraries (for example one `mne_io` for all formats, one
 `mne_source` for `mne`, `mne_fwd` and `mne_inv`) would reduce targets further, but it
 is coarser than MNE-Python's subpackages and couples unrelated areas: reading a FIFF
 file would link acquisition, because the recorder would sit in the same library.
-Twenty libraries keep each area separate while removing the splits.
+Twenty-one libraries keep each area separate while removing the splits.
 
 ## Static and embedded builds
 
@@ -130,8 +135,9 @@ embedded targets, 3.0 adds:
 | 2.x target | 3.0 target |
 |---|---|
 | `mne_math`, `mne_pybridge` | `mne_base` |
-| `mne_acq_devices`, `mne_acq_fiff`, `mne_acq_lsl`, `mne_acq_polhemus`, `mne_lsl`, `mne_com` | `mne_acq` |
-| `mne_ml` | `mne_decoding` |
+| `mne_acq_devices`, `mne_acq_fiff`, `mne_acq_lsl`, `mne_acq_polhemus` | `mne_acq` |
+| `mne_lsl` | `mne_com` |
+| `mne_decoding` | `mne_ml` |
 | `mne_ieeg` | `mne_channels` |
 | all others | unchanged; `mne_dsp` without its real-time nodes, which move to `mne_engine` |
 
@@ -147,8 +153,8 @@ embedded targets, 3.0 adds:
 
 1. **Policy.** New layers in `scripts/quality/dependency_policy.json`, checked by the
    dependency audit.
-2. **Targets.** Merge `mne_base`, `mne_decoding`, `mne_channels` and `mne_acq`, with
-   alias targets and export macro aliases.
+2. **Targets.** Merge `mne_base`, `mne_com`, `mne_ml`, `mne_channels` and
+   `mne_acq`, with alias targets and export macro aliases.
 3. **Static builds.** Explicit registration in every library, dead-code elimination,
    and the size check in CI.
 4. **Engine.** `mne_engine` with the nodes from `dsp/rt` and MNA execution.
