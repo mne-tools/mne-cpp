@@ -55,6 +55,22 @@ VectorXi rows_where(const std::vector<FiffChInfo>& chs, bool (*pick)(const FiffC
     return Map<const VectorXi>(rows.data(), static_cast<Index>(rows.size()));
 }
 
+// Calls fn(column, offset, length) for each piece of [start, start + length) wrapped into [0, size).
+template<typename Fn>
+void for_wrapped(int start, int length, int size, Fn fn)
+{
+    if (size <= 0) {
+        return;
+    }
+    start = ((start % size) + size) % size;
+    for (int done = 0; done < length;) {
+        const int piece = std::min(length - done, size - start);
+        fn(start, done, piece);
+        done += piece;
+        start = 0;
+    }
+}
+
 } // namespace
 
 //=============================================================================================================
@@ -263,4 +279,35 @@ std::optional<RtRawDisplay::Filtered> RtRawDisplay::filter(const MatrixXd& corre
 
     m_drawFilterFront = true;
     return result;
+}
+
+//=============================================================================================================
+
+void RtRawDisplay::write_filtered(const Filtered& filtered, Ref<RingMatrix> ring, int block_start) const
+{
+    const int width = static_cast<int>(ring.cols());
+    const int cols = static_cast<int>(filtered.data.cols());
+
+    // Filter output sample k of this block belongs filter_delay() samples before the block start.
+    for_wrapped(block_start - filter_delay(), cols, width, [&](int column, int offset, int length) {
+        for (int row : filtered.filtered_rows) {
+            ring.row(row).segment(column, length) = filtered.data.row(row).segment(offset, length);
+        }
+    });
+
+    // Channels that are not filtered show the unfiltered block at its own position.
+    for_wrapped(block_start, cols, width, [&](int column, int offset, int length) {
+        for (int row : filtered.passthrough_rows) {
+            ring.row(row).segment(column, length) = filtered.data.row(row).segment(offset, length);
+        }
+    });
+}
+
+//=============================================================================================================
+
+void RtRawDisplay::apply_sphara(Ref<RingMatrix> ring, int start, int length) const
+{
+    for_wrapped(start, length, static_cast<int>(ring.cols()), [&](int column, int, int count) {
+        ring.middleCols(column, count) = m_sphara * ring.middleCols(column, count);
+    });
 }

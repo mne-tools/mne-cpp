@@ -12,7 +12,7 @@
  * A real-time raw viewer corrects every incoming block with the active SSP projectors and the CTF compensator,
  * detects trigger flanks on one stimulus channel, optionally reduces noise with SPHARA and filters a selection
  * of channels with FIR kernels. RtRawDisplay does all of that block by block and keeps the filter overlap
- * between blocks; the caller places the results into its display buffer. It has no GUI dependency; the Qt model
+ * between blocks; it also places filter output and SPHARA into the caller's ring-shaped display buffer. It has no GUI dependency; the Qt model
  * of the raw viewer (viz::qt::RtFiffRawViewModel) is an adapter around it.
  */
 
@@ -62,6 +62,9 @@ class FiffInfo;
 class DSPSHARED_EXPORT RtRawDisplay
 {
 public:
+    /** Ring-shaped display buffer, channels by window samples, written column by column. */
+    using RingMatrix = Eigen::Matrix<double, Eigen::Dynamic, Eigen::Dynamic, Eigen::RowMajor>;
+
     //=========================================================================================================
     /**
      * @brief One block after SSP and compensator, with the trigger flanks found in it.
@@ -351,6 +354,32 @@ public:
      * @since 3.0.0
      */
     std::optional<Filtered> filter(const Eigen::MatrixXd& corrected);
+
+    //=========================================================================================================
+    /**
+     * Writes a block returned by filter() into the ring @p ring: the filtered rows go filter_delay() columns
+     * before @p block_start, the passthrough rows to @p block_start. Both spans wrap around the ring width.
+     *
+     * @param[in] filtered      Filtered block.
+     * @param[in, out] ring     Display ring, channels by window samples.
+     * @param[in] block_start   Ring column of the first sample of the block; any integer, taken modulo the width.
+     *
+     * @since 3.0.0
+     */
+    void write_filtered(const Filtered& filtered, Eigen::Ref<RingMatrix> ring, int block_start) const;
+
+    //=========================================================================================================
+    /**
+     * Applies the SPHARA operator in place to the columns [@p start, @p start + @p length) of @p ring, wrapped
+     * around the ring width. Callers check applies_sphara() first.
+     *
+     * @param[in, out] ring     Display ring, channels by window samples.
+     * @param[in] start         First ring column; any integer, taken modulo the width.
+     * @param[in] length        Number of columns.
+     *
+     * @since 3.0.0
+     */
+    void apply_sphara(Eigen::Ref<RingMatrix> ring, int start, int length) const;
 
 private:
     std::shared_ptr<const FiffInfo> m_info;

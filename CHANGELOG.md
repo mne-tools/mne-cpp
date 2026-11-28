@@ -524,6 +524,12 @@ aliases; replace the old spelling as below.
   `SettingsStore::child_keys()` lists the keys of a group;
   `viz::parse_setting_color()` and `viz::setting_color()` convert colour field
   values.
+- `mne::RtRawDisplay` also writes the filter output and applies SPHARA directly
+  in the wrapping display buffer of the real-time raw view, so
+  `RtFiffRawViewModel` only manages the Qt model and the sweep; the display
+  pre-processing of the viewers is Qt-free. `test_dsp_display_preprocessing`
+  runs the former model code next to `DisplayCorrection` and `RtRawDisplay`
+  and checks identical output.
 - `ChannelRhiRenderer` hosts a `viz::TraceViewClient`, the same trace view
   client the SDL example runs, instead of wiring its own view, animator,
   markers and frame builder; its host becomes the client's `viz::Surface`.

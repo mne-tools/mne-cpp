@@ -253,7 +253,7 @@ void RtFiffRawViewModel::addData(std::span<const MatrixXd> data)
             if (!doFilter) {
                 matDataFiltered.middleCols(iCol, iLength).setZero();
                 if (doSphara) {
-                    matDataRaw.middleCols(iCol, iLength) = m_display.sphara_operator() * matDataRaw.middleCols(iCol, iLength);
+                    m_display.apply_sphara(matDataRaw, iCol, iLength);
                 }
             }
 
@@ -275,9 +275,7 @@ void RtFiffRawViewModel::addData(std::span<const MatrixXd> data)
 
             //Perform SPHARA on filtered data after actual filtering - SPHARA should be applied on the best possible data
             if (doSphara) {
-                viz::for_wrapped_span(iBlockStart - m_display.filter_delay(), nCol, iMaxCols, [&](int iCol, int, int iLength) {
-                    matDataFiltered.middleCols(iCol, iLength) = m_display.sphara_operator() * matDataFiltered.middleCols(iCol, iLength);
-                });
+                m_display.apply_sphara(matDataFiltered, iBlockStart - m_display.filter_delay(), nCol);
             }
         }
     }
@@ -564,27 +562,9 @@ void RtFiffRawViewModel::markChBad(QModelIndexList chlist, bool status)
 void RtFiffRawViewModel::writeFiltered(const MatrixXd& data, int iDataIndex)
 {
     const std::optional<mne::RtRawDisplay::Filtered> filtered = m_display.filter(data);
-    if (!filtered) {
-        return;
+    if (filtered) {
+        m_display.write_filtered(*filtered, m_sweep.filtered(), iDataIndex);
     }
-
-    MatrixXdR& matDataFiltered = m_sweep.filtered();
-    const int iMaxCols = static_cast<int>(matDataFiltered.cols());
-    const int nCol = static_cast<int>(data.cols());
-
-    //Filter output sample k of this block belongs iFilterDelay samples before the block start
-    viz::for_wrapped_span(iDataIndex - m_display.filter_delay(), nCol, iMaxCols, [&](int iCol, int iOffset, int iLength) {
-        for (int iRow : filtered->filtered_rows) {
-            matDataFiltered.row(iRow).segment(iCol, iLength) = filtered->data.row(iRow).segment(iOffset, iLength);
-        }
-    });
-
-    //Fill filtered data with raw data if the channel was not filtered
-    viz::for_wrapped_span(iDataIndex, nCol, iMaxCols, [&](int iCol, int iOffset, int iLength) {
-        for (int iRow : filtered->passthrough_rows) {
-            matDataFiltered.row(iRow).segment(iCol, iLength) = data.row(iRow).segment(iOffset, iLength);
-        }
-    });
 }
 
 //=============================================================================================================
