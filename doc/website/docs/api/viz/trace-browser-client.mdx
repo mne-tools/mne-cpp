@@ -1,0 +1,841 @@
+---
+id: trace-browser-client
+title: "mne::viz::TraceBrowserClient"
+sidebar_label: TraceBrowserClient
+sidebar_position: 199
+---
+
+# TraceBrowserClient
+
+**Namespace:** `mne::viz` &nbsp;·&nbsp; **Library:** Visualization Library &nbsp;·&nbsp; **Source:** [`viz/host/trace_browser_client.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/viz/host/trace_browser_client.h)
+
+`#include <mne/viz/trace_browser_client.h>`
+
+```cpp
+class mne::viz::TraceBrowserClient
+```
+
+The raw-data browser: traces, channel labels, time ruler, overview bar and scroll bars, hosted through a [`Surface`](/docs/api/viz/surface).
+
+The data come from any [`TraceSource`](/docs/api/viz/trace-source), e.g. a [`TraceBuffer`](/docs/api/viz/trace-buffer); the browser shows its channels through a [`TraceChannelOrder`](/docs/api/viz/trace-channel-order), so the view, markers and callbacks count rows (logical channels) while the callbacks about channels report underlying source indices. The host tells the browser about changed data with `data_changed()`.
+
+```cpp title="src/examples/ex_scene_sdl/main.cpp"
+TraceBrowserClient browser;
+browser.set_source(&buffer);
+browser.set_text_metrics(&metrics);
+browser.set_sfreq(kSfreq);
+browser.set_window_seconds(10.0);
+browser.set_file_bounds(0, kSeconds * static_cast<int>(kSfreq) - 1);
+std::vector<TraceMarkers::Event> events;
+events.reserve(kSeconds / 2);
+for (int second = 2; second < kSeconds; second += 2) {
+    const int type = 1 + (second / 2) % 3;
+    events.push_back({second * static_cast<int>(kSfreq), type, type == 1 ? Color{200, 30, 30} : Color{30, 140, 60}, std::to_string(type)});
+}
+browser.set_events(std::move(events));
+browser.set_annotations({{5000, 6500, Color{0, 90, 200}, "blink"}});
+
+// The application owns the data and the reference marks; the browser asks for changes
+std::vector<TraceBrowserClient::ReferenceMark> marks;
+TraceBrowserClient::Callbacks callbacks;
+callbacks.channel_bad_toggled = [&](int channel, bool bad) {
+    buffer.set_channel_bad(channel, bad);
+    browser.data_changed();
+};
+callbacks.detrend_cycle_requested = [&] {
+    buffer.set_detrend(buffer.detrend() == Detrend::None ? Detrend::Mean : buffer.detrend() == Detrend::Mean ? Detrend::Linear
+                                                                                                             : Detrend::None);
+    browser.data_changed();
+};
+callbacks.ruler_menu_requested = [&](const TraceBrowserClient::RulerMenu& menu) {
+    if (menu.nearest_marker >= 0) {
+        marks.erase(marks.begin() + menu.nearest_marker);
+    } else {
+        marks.push_back({menu.sample, Color{120, 0, 160}, "M" + std::to_string(marks.size() + 1)});
+    }
+    browser.set_reference_markers(marks);
+};
+browser.set_callbacks(std::move(callbacks));
+return host.run(browser);
+```
+
+### Inheritance
+
+```mermaid
+classDiagram
+    SurfaceClient <|-- TraceBrowserClient
+    click SurfaceClient href "../../viz/surface-client/"
+```
+
+---
+
+## Public Methods
+
+### TraceBrowserClient()
+
+Creates the browser without data, with a 10 s window and the default style.
+
+---
+
+### TraceBrowserClient()
+
+---
+
+### operator=()
+
+---
+
+### ~TraceBrowserClient()
+
+Destroys the browser.
+
+---
+
+### set_callbacks(callbacks)
+
+**Parameters:**
+
+- **callbacks** : *Callbacks*
+  What the browser tells the application.
+
+---
+
+### set_source(source)
+
+Sets the channels and samples to show.
+
+**Parameters:**
+
+- **source** : *const [TraceSource](/docs/api/viz/trace-source) **
+  The data; it outlives the browser or is replaced first. nullptr shows none.
+
+---
+
+### source()
+
+**Returns:**
+
+- *const [TraceSource](/docs/api/viz/trace-source) ** — The data, or nullptr.
+
+---
+
+### data_changed()
+
+Tells the browser that the samples or channels of the source changed, e.g.
+
+new data streamed in or a channel was marked bad.
+
+---
+
+### channels()
+
+**Returns:**
+
+- *const [TraceChannelOrder](/docs/api/viz/trace-channel-order) &* — The rows shown: the source's channels in display order.
+
+---
+
+### traces()
+
+**Returns:**
+
+- *[TraceViewClient](/docs/api/viz/trace-view-client) &* — The trace area: view, markers, style, frame builder and animator.
+
+---
+
+### view()
+
+**Returns:**
+
+- *[TraceView](/docs/api/viz/trace-view) &* — The trace view: viewport, channel window, overlays and input handling.
+
+---
+
+### view()
+
+**Returns:**
+
+- *const [TraceView](/docs/api/viz/trace-view) &* — The trace view.
+
+---
+
+### markers()
+
+**Returns:**
+
+- *const [TraceMarkers](/docs/api/viz/trace-markers) &* — Events and epoch markers; use the setters of the browser, which also redraw the ruler and overview.
+
+---
+
+### set_metrics(metrics)
+
+**Parameters:**
+
+- **metrics** : *const [TraceBrowserMetrics](/docs/api/viz/trace-browser-metrics) &*
+  Sizes of the label column, ruler, scroll bars and overview bar.
+
+---
+
+### metrics()
+
+**Returns:**
+
+- *const [TraceBrowserMetrics](/docs/api/viz/trace-browser-metrics) &* — The sizes of the fixed parts.
+
+---
+
+### layout()
+
+**Returns:**
+
+- *const [TraceBrowserLayout](/docs/api/viz/trace-browser-layout) &* — Where the parts lie in the surface.
+
+---
+
+### trace_rect()
+
+**Returns:**
+
+- *[Rect](/docs/api/viz/rect)* — The rectangle of the traces in the surface.
+
+---
+
+### set_sfreq(sfreq)
+
+Sets the sampling frequency of the time axis.
+
+**Parameters:**
+
+- **sfreq** : *double*
+  Frequency in Hz.
+
+---
+
+### set_window_seconds(seconds)
+
+Sets how many seconds the traces span; with `zoom()` it sets the samples per pixel whenever the traces resize.
+
+**Parameters:**
+
+- **seconds** : *double*
+  Window length; 0 or less leaves the samples per pixel to the view.
+
+---
+
+### window_seconds()
+
+**Returns:**
+
+- *double* — The window length in seconds.
+
+---
+
+### set_zoom(factor)
+
+**Parameters:**
+
+- **factor** : *double*
+  Zoom of the window, above 1 shows fewer seconds; at least 0.001.
+
+---
+
+### zoom()
+
+**Returns:**
+
+- *double* — The zoom of the window.
+
+---
+
+### scroll_to_sample(sample, animate)
+
+Scrolls so that a sample is at the left edge.
+
+**Parameters:**
+
+- **sample** : *int*
+  Absolute sample.
+
+- **animate** : *bool*
+  Whether to animate the scroll (200 ms).
+
+---
+
+### set_file_bounds(first, last)
+
+Sets the samples of the whole file, the range of the time scroll bar and overview bar.
+
+**Parameters:**
+
+- **first** : *int*
+  First sample of the file, time 0 of the ruler.
+
+- **last** : *int*
+  Last sample of the file.
+
+---
+
+### first_visible_sample()
+
+**Returns:**
+
+- *int* — The first visible sample.
+
+---
+
+### visible_sample_count()
+
+**Returns:**
+
+- *int* — The number of visible samples.
+
+---
+
+### sample_to_x(sample)
+
+**Parameters:**
+
+- **sample** : *int*
+  Absolute sample.
+
+**Returns:**
+
+- *int* — Its x in the surface, limited to the traces.
+
+---
+
+### x_to_sample(x)
+
+**Parameters:**
+
+- **x** : *int*
+  Position in the surface; limited to the traces.
+
+**Returns:**
+
+- *int* — The absolute sample at `x`.
+
+---
+
+### set_scroll_speed_factor(factor)
+
+**Parameters:**
+
+- **factor** : *double*
+  Wheel scroll multiplier.
+
+---
+
+### scroll_speed_factor()
+
+**Returns:**
+
+- *double* — The wheel scroll multiplier.
+
+---
+
+### set_time_format(format)
+
+**Parameters:**
+
+- **format** : *TraceTimeFormat*
+  How the ruler labels time; Clock also switches the crosshair label to clock time.
+
+---
+
+### time_format()
+
+**Returns:**
+
+- *TraceTimeFormat* — How the ruler labels time.
+
+---
+
+### toggle_time_format()
+
+Switches between seconds and clock time.
+
+---
+
+### set_hide_bad_channels(hide)
+
+**Parameters:**
+
+- **hide** : *bool*
+  Whether bad channels are hidden.
+
+---
+
+### bad_channels_hidden()
+
+**Returns:**
+
+- *bool* — Whether bad channels are hidden.
+
+---
+
+### set_channel_filter(names)
+
+**Parameters:**
+
+- **names** : *std::vector&lt; std::string &gt;*
+  Names of the channels to show; empty shows all. Derived channels are always shown.
+
+---
+
+### set_channel_order(order)
+
+**Parameters:**
+
+- **order** : *std::vector&lt; int &gt;*
+  Source channel indices in display order; empty for the source order.
+
+---
+
+### channel_order()
+
+**Returns:**
+
+- *const std::vector&lt; int &gt; &* — The display order, empty for the source order.
+
+---
+
+### sort_channels_by_type()
+
+Orders the channels by type (see `TraceChannelOrder::sort_by_type()`).
+
+---
+
+### reset_channel_order()
+
+Shows the channels in the source order again.
+
+---
+
+### set_butterfly_mode(enabled)
+
+**Parameters:**
+
+- **enabled** : *bool*
+  Whether all channels of a type are overlaid in one lane, labelled by type.
+
+---
+
+### butterfly_mode()
+
+**Returns:**
+
+- *bool* — Whether butterfly mode is on.
+
+---
+
+### set_events(events)
+
+**Parameters:**
+
+- **events** : *std::vector&lt; [TraceMarkers](/docs/api/viz/trace-markers)::Event &gt;*
+  Events drawn on the traces, the ruler's stimulus lane and the overview bar.
+
+---
+
+### set_epoch_markers(samples)
+
+**Parameters:**
+
+- **samples** : *std::vector&lt; int &gt;*
+  Epoch trigger samples.
+
+---
+
+### set_annotations(annotations)
+
+**Parameters:**
+
+- **annotations** : *std::vector&lt; [TraceView](/docs/api/viz/trace-view)::Annotation &gt;*
+  Annotation spans drawn on the traces and the overview bar.
+
+---
+
+### set_annotation_selection_enabled(enabled)
+
+**Parameters:**
+
+- **enabled** : *bool*
+  Whether the right button selects annotation ranges and boundaries can be dragged.
+
+---
+
+### set_events_visible(visible)
+
+**Parameters:**
+
+- **visible** : *bool*
+  Whether the event lines are drawn.
+
+---
+
+### events_visible()
+
+**Returns:**
+
+- *bool* — Whether the event lines are drawn.
+
+---
+
+### set_annotations_visible(visible)
+
+**Parameters:**
+
+- **visible** : *bool*
+  Whether the annotation spans are drawn.
+
+---
+
+### annotations_visible()
+
+**Returns:**
+
+- *bool* — Whether the annotation spans are drawn.
+
+---
+
+### set_epoch_markers_visible(visible)
+
+**Parameters:**
+
+- **visible** : *bool*
+  Whether the epoch markers are drawn.
+
+---
+
+### epoch_markers_visible()
+
+**Returns:**
+
+- *bool* — Whether the epoch markers are drawn.
+
+---
+
+### set_reference_markers(marks)
+
+**Parameters:**
+
+- **marks** : *std::vector&lt; ReferenceMark &gt;*
+  Reference marks drawn on the time ruler.
+
+---
+
+### reference_markers()
+
+**Returns:**
+
+- *const std::vector&lt; ReferenceMark &gt; &* — The reference marks.
+
+---
+
+### nearest_reference_marker(sample, tolerance)
+
+**Parameters:**
+
+- **sample** : *int*
+  Absolute sample.
+
+- **tolerance** : *double*
+  Largest distance in logical units.
+
+**Returns:**
+
+- *int* — The index of the reference mark nearest to `sample` within the tolerance, or -1.
+
+---
+
+### set_background_color(color)
+
+**Parameters:**
+
+- **color** : *[Color](/docs/api/viz/color)*
+  Background of the traces.
+
+---
+
+### background_color()
+
+**Returns:**
+
+- *[Color](/docs/api/viz/color)* — The background of the traces.
+
+---
+
+### set_clipping_visible(visible)
+
+**Parameters:**
+
+- **visible** : *bool*
+  Whether clipped segments of good channels are red.
+
+---
+
+### clipping_visible()
+
+**Returns:**
+
+- *bool* — Whether clipped segments are red.
+
+---
+
+### set_z_score_mode(enabled)
+
+**Parameters:**
+
+- **enabled** : *bool*
+  Whether the traces show z-scores.
+
+---
+
+### z_score_mode()
+
+**Returns:**
+
+- *bool* — Whether the traces show z-scores.
+
+---
+
+### set_crosshair_enabled(enabled)
+
+**Parameters:**
+
+- **enabled** : *bool*
+  Whether the crosshair follows the pointer.
+
+---
+
+### crosshair_enabled()
+
+**Returns:**
+
+- *bool* — Whether the crosshair is enabled.
+
+---
+
+### set_scalebars_visible(visible)
+
+**Parameters:**
+
+- **visible** : *bool*
+  Whether the scalebars are drawn.
+
+---
+
+### scalebars_visible()
+
+**Returns:**
+
+- *bool* — Whether the scalebars are drawn.
+
+---
+
+### set_overview_visible(visible)
+
+**Parameters:**
+
+- **visible** : *bool*
+  Whether the overview bar is shown.
+
+---
+
+### overview_visible()
+
+**Returns:**
+
+- *bool* — Whether the overview bar is shown.
+
+---
+
+### set_wheel_scrolls_channels(channels)
+
+**Parameters:**
+
+- **channels** : *bool*
+  Whether the vertical wheel scrolls channel rows (true) or time.
+
+---
+
+### tooltip(x, y)
+
+Describes what the label column shows at a point, as the tooltip of a channel.
+
+**Parameters:**
+
+- **x** : *double*
+  Horizontal position in the surface.
+
+- **y** : *double*
+  Vertical position in the surface.
+
+**Returns:**
+
+- *std::string* — Name, type, scale, level, bad and derived state of the channel under the point, or empty.
+
+---
+
+### label_row_at(y)
+
+**Parameters:**
+
+- **y** : *double*
+  Vertical position in the surface.
+
+**Returns:**
+
+- *int* — The row of the label at `y`, or -1 outside the rows (and in butterfly mode).
+
+---
+
+### attach(surface)
+
+Connects the client to the surface that shows it, or disconnects it with nullptr.
+
+**Parameters:**
+
+- **surface** : *[Surface](/docs/api/viz/surface) **
+  The host's surface; it outlives the connection.
+
+---
+
+### set_text_metrics(metrics)
+
+Sets the metrics of the font the host draws text with, so the client lays out text as it is drawn.
+
+**Parameters:**
+
+- **metrics** : *const [TextMetrics](/docs/api/viz/text-metrics) **
+  Metrics that outlive the client or are replaced first; nullptr restores the client's own metrics. The default ignores them.
+
+---
+
+### resize(size)
+
+The surface changed its size.
+
+**Parameters:**
+
+- **size** : *const [SurfaceSize](/docs/api/viz/surface-size) &*
+  The new size.
+
+---
+
+### handle_pointer(event)
+
+A pointer pressed, moved, released or double-clicked over the surface.
+
+**Parameters:**
+
+- **event** : *const [PointerEvent](/docs/api/viz/pointer-event) &*
+  The pointer event.
+
+**Returns:**
+
+- *bool* — Whether the client used the event.
+
+---
+
+### handle_wheel(event)
+
+The wheel turned or the touchpad scrolled over the surface.
+
+**Parameters:**
+
+- **event** : *const [WheelEvent](/docs/api/viz/wheel-event) &*
+  The wheel event.
+
+**Returns:**
+
+- *bool* — Whether the client used the event.
+
+---
+
+### handle_key(event)
+
+A key was pressed while the surface had the focus.
+
+**Parameters:**
+
+- **event** : *const [KeyEvent](/docs/api/viz/key-event) &*
+  The key event.
+
+**Returns:**
+
+- *bool* — Whether the client used the event.
+
+---
+
+### tick(now_ms)
+
+Advances animations before a frame.
+
+**Parameters:**
+
+- **now_ms** : *std::int64_t*
+  The surface's clock.
+
+**Returns:**
+
+- *bool* — Whether an animation still runs, so the host should draw another frame.
+
+---
+
+### frame(target)
+
+Describes the next frame.
+
+**Parameters:**
+
+- **target** : *const [GpuFrameTarget](/docs/api/viz/gpu-frame-target) &*
+  Pixel size and clip-space correction of the host's render target.
+
+**Returns:**
+
+- *[GpuFrame](/docs/api/viz/gpu-frame)* — The frame, referring to `resources()`.
+
+---
+
+### resources()
+
+**Returns:**
+
+- *const [GpuResources](/docs/api/viz/gpu-resources) &* — Buffers, textures and pipelines the frames refer to.
+
+---
+
+## Example
+
+- Start here: [ex_scene_sdl](../../examples/viz/ex_scene_sdl.mdx) — Trace view in an SDL3 window, without Qt: mne_scene's view and software renderer in another toolkit.
+- Full source: [`src/examples/ex_scene_sdl/main.cpp`](https://github.com/mne-tools/mne-cpp/tree/staging/src/examples/ex_scene_sdl/main.cpp)
+- Build target: `ex_scene_sdl` (runs under CTest)
+
+## Used in examples
+
+### [ex_scene_sdl](../../examples/viz/ex_scene_sdl.mdx)
+
+Trace view in an SDL3 window, without Qt: mne_scene's view and software renderer in another toolkit.
+
+````cpp title="src/examples/ex_scene_sdl/main.cpp, line 274"
+TraceBrowserClient browser;
+browser.set_source(&buffer);
+browser.set_text_metrics(&metrics);
+browser.set_sfreq(kSfreq);
+browser.set_window_seconds(10.0);
+browser.set_file_bounds(0, kSeconds * static_cast<int>(kSfreq) - 1);
+std::vector<TraceMarkers::Event> events;
+events.reserve(kSeconds / 2);
+for (int second = 2; second < kSeconds; second += 2) {
+    const int type = 1 + (second / 2) % 3;
+    events.push_back({second * static_cast<int>(kSfreq), type, type == 1 ? Color{200, 30, 30} : Color{30, 140, 60}, std::to_string(type)});
+}
+browser.set_events(std::move(events));
+browser.set_annotations({{5000, 6500, Color{0, 90, 200}, "blink"}});
+````
+
+## Authors of this file
+
+- Christoph Dinh &lt;christoph.dinh@mne-cpp.org&gt;

@@ -25,6 +25,8 @@ Channels are addressed by their logical index: the position in the list of chann
 classDiagram
     TraceSource <|-- TraceBuffer
     click TraceBuffer href "../../viz/trace-buffer/"
+    TraceSource <|-- TraceChannelOrder
+    click TraceChannelOrder href "../../viz/trace-channel-order/"
 ```
 
 ---
@@ -117,6 +119,46 @@ Returns the trace of a channel over a sample window, decimated to min/max pairs 
 **Returns:**
 
 - *[TraceVertices](/docs/api/viz/trace-vertices)* — The vertices, empty if there is no data; first_sample is clamped to the loaded data.
+
+---
+
+### rms(index, first, last)
+
+Returns the RMS of a channel over a sample window, e.g.
+
+for a level bar next to its name. The default reads at most the last 1000 samples of the window with `value_at()`.
+
+**Parameters:**
+
+- **index** : *int*
+  Logical channel index.
+
+- **first** : *int*
+  Absolute first sample.
+
+- **last** : *int*
+  Absolute end sample (exclusive).
+
+**Returns:**
+
+- *float* — The RMS in physical units, 0 without data.
+
+---
+
+### is_virtual(index)
+
+Tells whether a channel is derived by the host rather than recorded, e.g.
+
+a virtual or computed channel.
+
+**Parameters:**
+
+- **index** : *int*
+  Logical channel index.
+
+**Returns:**
+
+- *bool* — Whether it is derived; false by default.
 
 ---
 

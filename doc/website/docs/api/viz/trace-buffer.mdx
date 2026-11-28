@@ -341,21 +341,21 @@ No example of its own: Sample store and channel resolution of the raw-data trace
 
 Trace view in an SDL3 window, without Qt: mne_scene's view and software renderer in another toolkit.
 
-````cpp title="src/examples/ex_scene_sdl/main.cpp, line 339"
-// The channels and the first seconds of the recording
+````cpp title="src/examples/ex_scene_sdl/main.cpp, line 254"
+constexpr int kSeconds = 60;
 TraceBuffer buffer;
 std::vector<TraceBuffer::ChannelSpec> specs;
+specs.reserve(kChannels);
 for (int ch = 0; ch < kChannels; ++ch) {
     TraceBuffer::ChannelSpec spec;
-    spec.name = "EEG " + std::to_string(ch + 1);
-    spec.type_label = "EEG";
-    spec.color = Color{170, 55, 10};
+    const bool eog = ch >= kChannels - 2;
+    spec.name = eog ? "EOG " + std::to_string(ch - kChannels + 3) : "EEG " + std::to_string(ch + 1);
+    spec.type_label = eog ? "EOG" : "EEG";
+    spec.color = eog ? Color{20, 90, 170} : Color{170, 55, 10};
     spec.default_scale = 40e-6f;
     spec.bad = ch == 5;
     specs.push_back(std::move(spec));
 }
-buffer.set_channels(std::move(specs));
-buffer.set_sample_rate(static_cast<float>(kSfreq));
 ````
 
 ## Authors of this file

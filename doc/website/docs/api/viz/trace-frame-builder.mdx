@@ -99,6 +99,14 @@ Describes the next frame; streams vertices and redraws the textures as needed.
 
 ---
 
+### resources()
+
+**Returns:**
+
+- *[GpuResources](/docs/api/viz/gpu-resources) &* — The buffers, textures and pipelines of the frames, for a client that adds its own draws to the frames, e.g. [`TraceBrowserClient`](/docs/api/viz/trace-browser-client)'s labels and rulers. Handles of the builder must not be released.
+
+---
+
 ## Static Methods
 
 ### overlay_prefetch()

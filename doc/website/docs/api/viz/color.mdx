@@ -51,6 +51,23 @@ No example of its own: RGBA value type taken by pens, brushes and plots; shown i
 
 ## Used in examples
 
+### [ex_scene_sdl](../../examples/viz/ex_scene_sdl.mdx)
+
+Trace view in an SDL3 window, without Qt: mne_scene's view and software renderer in another toolkit.
+
+````cpp title="src/examples/ex_scene_sdl/main.cpp, line 152"
+panel.set_info(info);
+panel.set_selection(std::move(selection));
+panel.set_scale_map({{FIFFV_EEG_CH, 1e-5f}});
+panel.set_average_colors({{"auditory", Color{31, 111, 235}}});
+EvokedAverages evoked;
+evoked.averages = {{"auditory", auditory.data(), kSamples, kSensors}};
+evoked.first_sample = -kPreStimulus;
+evoked.bad.assign(kSensors, false);
+evoked.bad[5] = true;
+panel.set_evoked(std::move(evoked));
+````
+
 ### [ex_scene](../../examples/viz/ex_scene.mdx)
 
 Scene library: draw a figure on a Canvas, plot a line chart, and write both as SVG and PNG without Qt.
@@ -80,23 +97,6 @@ Eigen::Vector3f markerMax;
 marker->boundingBox(markerMin, markerMax);
 ok &= expect(static_cast<int>(marker->vertexCount()) == MeshFactory::sphereVertexCount(1) && rod->indexCount() > 0 && std::abs(markerMax.z() - 0.055f) < 1e-4f,
              "MeshFactory: the marker sphere spans 5 mm around its centre, the rod has triangles");
-````
-
-### [ex_scene_sdl](../../examples/viz/ex_scene_sdl.mdx)
-
-Trace view in an SDL3 window, without Qt: mne_scene's view and software renderer in another toolkit.
-
-````cpp title="src/examples/ex_scene_sdl/main.cpp, line 148"
-panel.set_info(info);
-panel.set_selection(std::move(selection));
-panel.set_scale_map({{FIFFV_EEG_CH, 1e-5f}});
-panel.set_average_colors({{"auditory", Color{31, 111, 235}}});
-EvokedAverages evoked;
-evoked.averages = {{"auditory", auditory.data(), kSamples, kSensors}};
-evoked.first_sample = -kPreStimulus;
-evoked.bad.assign(kSensors, false);
-evoked.bad[5] = true;
-panel.set_evoked(std::move(evoked));
 ````
 
 ## Authors of this file

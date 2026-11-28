@@ -1,0 +1,301 @@
+---
+id: trace-channel-order
+title: "mne::viz::TraceChannelOrder"
+sidebar_label: TraceChannelOrder
+sidebar_position: 204
+---
+
+# TraceChannelOrder
+
+**Namespace:** `mne::viz` &nbsp;·&nbsp; **Library:** Visualization Library &nbsp;·&nbsp; **Source:** [`viz/views/trace_browser.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/viz/views/trace_browser.h)
+
+`#include <mne/viz/trace_browser.h>`
+
+```cpp
+class mne::viz::TraceChannelOrder
+```
+
+The channels of a [`TraceSource`](/docs/api/viz/trace-source) in another order, filtered by name and without bad channels if asked.
+
+The browser shows the rows of this source: the order (all channels when empty), restricted to the names of the filter (derived channels always stay) and without bad channels when they are hidden. Call `refresh()` after the underlying channels changed, e.g. a channel was marked bad.
+
+### Inheritance
+
+```mermaid
+classDiagram
+    TraceSource <|-- TraceChannelOrder
+    click TraceSource href "../../viz/trace-source/"
+```
+
+---
+
+## Public Methods
+
+### set_source(source)
+
+Sets the underlying channels.
+
+**Parameters:**
+
+- **source** : *const [TraceSource](/docs/api/viz/trace-source) **
+  The channels; they outlive this object or are replaced first. nullptr shows none.
+
+---
+
+### source()
+
+**Returns:**
+
+- *const [TraceSource](/docs/api/viz/trace-source) ** — The underlying channels, or nullptr.
+
+---
+
+### set_order(order)
+
+Sets the order of the underlying channels.
+
+**Parameters:**
+
+- **order** : *std::vector&lt; int &gt;*
+  Underlying channel indices in display order; empty for the source order. Unknown indices are skipped, channels not listed are not shown.
+
+---
+
+### order()
+
+**Returns:**
+
+- *const std::vector&lt; int &gt; &* — The order, empty for the source order.
+
+---
+
+### set_filter(names)
+
+Restricts the rows to channels of the given names.
+
+**Parameters:**
+
+- **names** : *std::vector&lt; std::string &gt;*
+  `Channel` names; empty shows every channel. Derived channels are always shown.
+
+---
+
+### filter()
+
+**Returns:**
+
+- *const std::vector&lt; std::string &gt; &* — The channel names of the filter, empty without a filter.
+
+---
+
+### set_hide_bad(hide)
+
+**Parameters:**
+
+- **hide** : *bool*
+  Whether bad channels are left out.
+
+---
+
+### hide_bad()
+
+**Returns:**
+
+- *bool* — Whether bad channels are left out.
+
+---
+
+### refresh()
+
+Recomputes the rows from the source.
+
+**Returns:**
+
+- *bool* — Whether the rows changed.
+
+---
+
+### rows()
+
+**Returns:**
+
+- *const std::vector&lt; int &gt; &* — The underlying channel index of every row.
+
+---
+
+### actual(row)
+
+**Parameters:**
+
+- **row** : *int*
+  A row.
+
+**Returns:**
+
+- *int* — The underlying channel index of the row, -1 for no row.
+
+---
+
+### row_of(channel)
+
+**Parameters:**
+
+- **channel** : *int*
+  An underlying channel index.
+
+**Returns:**
+
+- *int* — The row showing it, -1 if it is not shown.
+
+---
+
+### move(from_row, to_row)
+
+Moves the channel of one row to another row, e.g.
+
+after a label was dragged; channels that are not shown keep their place in the order.
+
+**Parameters:**
+
+- **from_row** : *int*
+  Row of the moved channel.
+
+- **to_row** : *int*
+  Row it moves to.
+
+**Returns:**
+
+- *bool* — Whether the order changed.
+
+---
+
+### sort_by_type()
+
+Orders the channels by type: MEG grad, MEG mag, EEG, EOG, ECG, EMG, STIM, MISC, then the rest, keeping the source order within a type.
+
+---
+
+### channel_count()
+
+**Returns:**
+
+- *int* — The number of logical channels the view scrolls through.
+
+---
+
+### channel(index)
+
+**Parameters:**
+
+- **index** : *int*
+  Logical channel index.
+
+**Returns:**
+
+- *std::optional&lt; Channel &gt;* — The channel, or nothing if `index` maps to no channel.
+
+---
+
+### value_at(index, sample)
+
+**Parameters:**
+
+- **index** : *int*
+  Logical channel index.
+
+- **sample** : *int*
+  Absolute sample index.
+
+**Returns:**
+
+- *float* — The raw value of the channel at `sample` in physical units, 0 if unknown.
+
+---
+
+### first_sample()
+
+**Returns:**
+
+- *int* — The first sample that can be scrolled to (the first loaded sample).
+
+---
+
+### sample_count()
+
+**Returns:**
+
+- *int* — The number of loaded samples from `first_sample()` on.
+
+---
+
+### vertices(index, first, last, pixel_width)
+
+Returns the trace of a channel over a sample window, decimated to min/max pairs when the window has more than two samples per pixel (see `decimate_trace()`).
+
+**Parameters:**
+
+- **index** : *int*
+  Logical channel index.
+
+- **first** : *int*
+  Absolute first sample.
+
+- **last** : *int*
+  Absolute end sample (exclusive).
+
+- **pixel_width** : *int*
+  Pixels the window spans.
+
+**Returns:**
+
+- *[TraceVertices](/docs/api/viz/trace-vertices)* — The vertices, empty if there is no data; first_sample is clamped to the loaded data.
+
+---
+
+### rms(index, first, last)
+
+Returns the RMS of a channel over a sample window, e.g.
+
+for a level bar next to its name. The default reads at most the last 1000 samples of the window with `value_at()`.
+
+**Parameters:**
+
+- **index** : *int*
+  Logical channel index.
+
+- **first** : *int*
+  Absolute first sample.
+
+- **last** : *int*
+  Absolute end sample (exclusive).
+
+**Returns:**
+
+- *float* — The RMS in physical units, 0 without data.
+
+---
+
+### is_virtual(index)
+
+Tells whether a channel is derived by the host rather than recorded, e.g.
+
+a virtual or computed channel.
+
+**Parameters:**
+
+- **index** : *int*
+  Logical channel index.
+
+**Returns:**
+
+- *bool* — Whether it is derived; false by default.
+
+---
+
+## Example
+
+No example of its own: Part of TraceBrowserClient, shown through it in ex_scene_sdl --browser; covered by test_viz_trace_browser.
+
+## Authors of this file
+
+- Christoph Dinh &lt;christoph.dinh@mne-cpp.org&gt;

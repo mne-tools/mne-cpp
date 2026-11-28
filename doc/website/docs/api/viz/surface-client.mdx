@@ -25,6 +25,8 @@ classDiagram
     click FigureView href "../../viz/figure-view/"
     SurfaceClient <|-- FormView
     click FormView href "../../viz/form-view/"
+    SurfaceClient <|-- TraceBrowserClient
+    click TraceBrowserClient href "../../viz/trace-browser-client/"
     SurfaceClient <|-- TraceViewClient
     click TraceViewClient href "../../viz/trace-view-client/"
 ```
@@ -126,6 +128,35 @@ Advances animations before a frame.
 **Returns:**
 
 - *bool* — Whether an animation still runs, so the host should draw another frame.
+
+---
+
+### set_text_metrics(metrics)
+
+Sets the metrics of the font the host draws text with, so the client lays out text as it is drawn.
+
+**Parameters:**
+
+- **metrics** : *const [TextMetrics](/docs/api/viz/text-metrics) **
+  Metrics that outlive the client or are replaced first; nullptr restores the client's own metrics. The default ignores them.
+
+---
+
+### tooltip(x, y)
+
+Describes what lies under the pointer, for a host that shows tooltips.
+
+**Parameters:**
+
+- **x** : *double*
+  Horizontal position in logical units.
+
+- **y** : *double*
+  Vertical position in logical units.
+
+**Returns:**
+
+- *std::string* — Plain text with line breaks, empty for no tooltip (the default).
 
 ---
 

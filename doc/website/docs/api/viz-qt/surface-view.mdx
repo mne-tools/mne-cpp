@@ -1,0 +1,103 @@
+---
+id: surface-view
+title: "mne::viz::qt::SurfaceView"
+sidebar_label: SurfaceView
+sidebar_position: 132
+---
+
+# SurfaceView
+
+**Namespace:** `mne::viz::qt` &nbsp;·&nbsp; **Library:** Visualization: Qt Backend &nbsp;·&nbsp; **Source:** [`viz/backends/qt/kit/surfaceview.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/viz/backends/qt/kit/surfaceview.h)
+
+`#include <mne/viz/backends/qt/surfaceview.h>`
+
+```cpp
+class mne::viz::qt::SurfaceView
+```
+
+A QRhiWidget that hosts any [`SurfaceClient`](/docs/api/viz/surface-client), e.g.
+
+a [`TraceBrowserClient`](/docs/api/viz/trace-browser-client).
+
+### Inheritance
+
+```mermaid
+classDiagram
+    QRhiWidget <|-- SurfaceView
+```
+
+---
+
+## Public Methods
+
+### SurfaceView(parent)
+
+Creates the view without a client, with the graphics API of the platform.
+
+**Parameters:**
+
+- **parent** : *QWidget **
+  Parent widget.
+
+---
+
+### ~SurfaceView()
+
+Detaches the client and releases the GPU resources.
+
+---
+
+### setClient(client)
+
+Shows a client; the previous one is detached.
+
+**Parameters:**
+
+- **client** : *[SurfaceClient](/docs/api/viz/surface-client) **
+  The client, not owned; it outlives the view or is replaced first. nullptr shows nothing.
+
+---
+
+### client()
+
+**Returns:**
+
+- *[SurfaceClient](/docs/api/viz/surface-client) ** — The client, or nullptr.
+
+---
+
+### addShaderPrefix(prefix)
+
+Adds a resource directory where the shaders of the client's pipelines are looked up; the trace shaders are found without one.
+
+**Parameters:**
+
+- **prefix** : *const std::string &*
+  Resource path ending with '/'.
+
+---
+
+### renderFrame(rhi, target, cb)
+
+Ticks the client's animations and records its frame into a render target; `render()` does so for the widget's own target.
+
+**Parameters:**
+
+- **rhi** : *QRhi **
+  The QRhi of the target.
+
+- **target** : *QRhiRenderTarget **
+  The render target.
+
+- **cb** : *QRhiCommandBuffer **
+  The command buffer of the frame.
+
+---
+
+## Example
+
+No example of its own: Qt host of any viz::SurfaceClient; exercised by test_viz_qt_surface_view and used by the raw data browsers.
+
+## Authors of this file
+
+- Christoph Dinh &lt;christoph.dinh@mne-cpp.org&gt;

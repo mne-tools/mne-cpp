@@ -1,0 +1,87 @@
+---
+id: trace-browser-layout
+title: "mne::viz::TraceBrowserLayout"
+sidebar_label: TraceBrowserLayout
+sidebar_position: 200
+---
+
+# TraceBrowserLayout
+
+**Namespace:** `mne::viz` &nbsp;·&nbsp; **Library:** Visualization Library &nbsp;·&nbsp; **Source:** [`viz/views/trace_browser.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/viz/views/trace_browser.h)
+
+`#include <mne/viz/trace_browser.h>`
+
+```cpp
+struct mne::viz::TraceBrowserLayout
+```
+
+Where the parts of the browser lie in a window.
+
+The ruler and the header sit on top, the labels, traces and channel scroll bar in the middle, the overview bar (when visible) and the time scroll bar with the scroll-mode button at the bottom.
+
+---
+
+## Public Methods
+
+### hit_test(x, y)
+
+**Parameters:**
+
+- **x** : *double*
+  Horizontal position in the window.
+
+- **y** : *double*
+  Vertical position in the window.
+
+**Returns:**
+
+- *TraceBrowserPart* — The part under the point.
+
+---
+
+### rect_of(part)
+
+**Parameters:**
+
+- **part** : *TraceBrowserPart*
+  A part.
+
+**Returns:**
+
+- *[Rect](/docs/api/viz/rect)* — Its rectangle; empty for `TraceBrowserPart::None`.
+
+---
+
+## Static Methods
+
+### compute(width, height, metrics, overview_visible)
+
+Lays the browser out in a window.
+
+**Parameters:**
+
+- **width** : *double*
+  Width of the window.
+
+- **height** : *double*
+  Height of the window.
+
+- **metrics** : *const [TraceBrowserMetrics](/docs/api/viz/trace-browser-metrics) &*
+  Sizes of the fixed parts.
+
+- **overview_visible** : *bool*
+  Whether the overview bar is shown.
+
+**Returns:**
+
+- *[TraceBrowserLayout](/docs/api/viz/trace-browser-layout)* — The layout; parts that do not fit are empty.
+
+---
+
+## Example
+
+No example of its own: Part of TraceBrowserClient, shown through it in ex_scene_sdl --browser; covered by test_viz_trace_browser.
+
+## Authors of this file
+
+- Christoph Dinh &lt;christoph.dinh@mne-cpp.org&gt;

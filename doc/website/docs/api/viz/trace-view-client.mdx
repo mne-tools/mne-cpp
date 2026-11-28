@@ -107,6 +107,14 @@ Sets the text metrics used to lay out labels.
 
 ---
 
+### view()
+
+**Returns:**
+
+- *const [TraceView](/docs/api/viz/trace-view) &* — The view.
+
+---
+
 ### markers()
 
 **Returns:**
@@ -115,11 +123,27 @@ Sets the text metrics used to lay out labels.
 
 ---
 
+### markers()
+
+**Returns:**
+
+- *const [TraceMarkers](/docs/api/viz/trace-markers) &* — Event and epoch markers drawn over the traces.
+
+---
+
 ### style()
 
 **Returns:**
 
 - *[TraceStyle](/docs/api/viz/trace-style) &* — Colours and line widths of the frames.
+
+---
+
+### style()
+
+**Returns:**
+
+- *const [TraceStyle](/docs/api/viz/trace-style) &* — Colours and line widths of the frames.
 
 ---
 
@@ -230,7 +254,7 @@ Describes the next frame.
 
 Trace view in an SDL3 window, without Qt: mne_scene's view and software renderer in another toolkit.
 
-````cpp title="src/examples/ex_scene_sdl/main.cpp, line 358"
+````cpp title="src/examples/ex_scene_sdl/main.cpp, line 443"
 TraceViewClient client;
 client.style().background = Color{250, 250, 250};
 TraceView& view = client.view();

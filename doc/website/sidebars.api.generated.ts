@@ -795,7 +795,13 @@ const apiSidebar: SidebarsConfig['apiSidebar'] = [
         'api/viz/item-tree',
         'api/viz/bids-panel',
         'api/viz/butterfly-figure',
-        'api/viz/butterfly-panel'
+        'api/viz/butterfly-panel',
+        'api/viz/trace-browser-client',
+        'api/viz/trace-browser-layout',
+        'api/viz/trace-browser-metrics',
+        'api/viz/trace-scroll-bar',
+        'api/viz/trace-ruler-tick',
+        'api/viz/trace-channel-order'
       ],
     },
     {
@@ -878,7 +884,8 @@ const apiSidebar: SidebarsConfig['apiSidebar'] = [
         'api/viz-qt/brain-window',
         'api/viz-qt/qt-settings-store',
         'api/viz-qt/item-list-view',
-        'api/viz-qt/item-tree-view'
+        'api/viz-qt/item-tree-view',
+        'api/viz-qt/surface-view'
       ],
     },
     {
