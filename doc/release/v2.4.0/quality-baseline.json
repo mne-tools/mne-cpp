@@ -11,7 +11,7 @@
   },
   "gates": {
     "G1_test_integrity": {
-      "registered": 302,
+      "registered": 303,
       "conditional": 10,
       "unregistered": 3,
       "without_labels": 0,
@@ -93,6 +93,7 @@
           "test_viz_qt_viewers3",
           "test_viz_qt_viewstate",
           "test_viz_render",
+          "test_viz_rt_sweep",
           "test_viz_settings_form",
           "test_viz_trace_browser",
           "test_viz_trace_buffer",
@@ -159,6 +160,7 @@
           "test_viz_qt_viewers3",
           "test_viz_qt_viewstate",
           "test_viz_render",
+          "test_viz_rt_sweep",
           "test_viz_settings_form",
           "test_viz_trace_browser",
           "test_viz_trace_buffer",
@@ -225,6 +227,7 @@
           "test_viz_qt_viewers3",
           "test_viz_qt_viewstate",
           "test_viz_render",
+          "test_viz_rt_sweep",
           "test_viz_settings_form",
           "test_viz_trace_browser",
           "test_viz_trace_buffer",
@@ -291,6 +294,7 @@
           "test_viz_qt_viewers3",
           "test_viz_qt_viewstate",
           "test_viz_render",
+          "test_viz_rt_sweep",
           "test_viz_settings_form",
           "test_viz_trace_browser",
           "test_viz_trace_buffer",
@@ -357,6 +361,7 @@
           "test_viz_qt_viewers3",
           "test_viz_qt_viewstate",
           "test_viz_render",
+          "test_viz_rt_sweep",
           "test_viz_settings_form",
           "test_viz_trace_browser",
           "test_viz_trace_buffer",
@@ -423,6 +428,7 @@
           "test_viz_qt_viewers3",
           "test_viz_qt_viewstate",
           "test_viz_render",
+          "test_viz_rt_sweep",
           "test_viz_settings_form",
           "test_viz_trace_browser",
           "test_viz_trace_buffer",
@@ -451,12 +457,12 @@
       }
     },
     "G3_api_documentation": {
-      "public_api_units": 728,
+      "public_api_units": 727,
       "exported_not_registered": 2,
       "example_eligible": 485,
       "eligible_backed_percent": 99.59,
       "snippets": 532,
-      "registered_test_percent": 62.4
+      "registered_test_percent": 63.45
     },
     "G4_screenshots": {
       "referenced_images": 19,
