@@ -40,6 +40,25 @@ Tracking sheet: [`doc/dev-notes/v2.3.0-requirements.md`](https://github.com/mne-
 - `mne_analyze` plugin parity (Sections H/M/L in
   [`optimization-requirements.md`](https://github.com/mne-tools/mne-cpp/blob/main/doc/dev-notes/optimization-requirements.md)).
 
+## v3.0.0 — Draft
+
+Tracking sheet: [`doc/dev-notes/v3.0.0-requirements.md`](https://github.com/mne-tools/mne-cpp/blob/main/doc/dev-notes/v3.0.0-requirements.md)
+
+- **Acquisition SDK** — headless `mne_acq` with synthetic, FIFF replay, LSL,
+  BrainFlow and vendor sources, recording to FIFF and BIDS, and the
+  `mne_acq` command-line tool.
+- **Library architecture** — 27 libraries, a format-independent data model
+  (`core`), file formats in `io`, `mne` dissolved, one name per library;
+  a breaking release without compatibility layer.
+- **Engine and real-time standard** — one executor for offline and real-time
+  graphs, real-time rules checked by the compiler and sanitizers, end-to-end
+  latency measured.
+- **Automation and agents** — every action a command, structured results
+  from every tool, an MCP gateway; MNE Analyze Studio retired.
+- **Rewritten MNE Scan and MNE Analyze** on the engine and `mne_viz`.
+- **Online installer and in-app updates.**
+- Coverage above 82%, an example gallery with a figure for every example.
+
 ## How to influence the roadmap
 
 - File a feature request: https://github.com/mne-tools/mne-cpp/issues/new/choose
