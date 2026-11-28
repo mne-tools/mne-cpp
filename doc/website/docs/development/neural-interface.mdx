@@ -220,7 +220,7 @@ than it saves:
   NPU often beats a discrete GPU, whose launch and transfer costs dominate.
 - **No copies.** Unified memory on Apple silicon and phones; pinned rings and
   CUDA graphs or persistent kernels on discrete GPUs; tensors through DLPack.
-- **Inference configured for real time.** ONNX Runtime (`mne_ml`) with input and
+- **Inference configured for real time.** ONNX Runtime (`mne_ml_onnx`) with input and
   output bound to preallocated buffers, its threads pinned to reserved cores, and
   spinning limited so it never competes with the acquisition core. Accelerators are
   used through the platform's execution provider (Core ML, NNAPI or QNN, TensorRT,

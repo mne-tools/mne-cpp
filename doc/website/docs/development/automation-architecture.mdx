@@ -528,7 +528,7 @@ Models used in real-time pipelines, such as decoders for neurofeedback or
 brain-computer interfaces, come from the analysis tools. They are trained in C++ or
 in Python (`MLTrainer` runs the training scripts in `scripts/ml/training` in their
 own environment), exported to ONNX, evaluated on replayed recordings, and then run
-in MNE Scan or `mne_acq` with ONNX Runtime (`mne_ml`).
+in MNE Scan or `mne_acq` with ONNX Runtime (`mne_ml_onnx`).
 
 Training and real-time use share their preprocessing: the offline pipeline uses the
 causal, streaming implementations of the same commands that run live, so a model sees

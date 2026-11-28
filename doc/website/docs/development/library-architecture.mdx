@@ -7,8 +7,9 @@ sidebar_label: Library Architecture
 
 :::info Status
 Design for MNE-CPP 3.0, not yet implemented. It describes how the libraries are
-organised so that programmers find things where they expect them, and where the
-[engine](automation-architecture.mdx) fits in.
+organised so that programmers find things where they expect them, without pulling in
+dependencies they do not need, and where the [engine](automation-architecture.mdx)
+fits in.
 :::
 
 ## Goal
@@ -16,11 +17,12 @@ organised so that programmers find things where they expect them, and where the
 A programmer should find things without searching. In Qt, knowing that a class
 handles TCP tells you it is `QTcpSocket`, in the module `QtNetwork`, included as
 `<QTcpSocket>` and linked as `Qt6::Network`. MNE-CPP 3.0 aims for the same: the name
-of what you need tells you where it is, what to include and what to link.
+of what you need tells you where it is, what to include and what to link, and linking
+it brings nothing you did not ask for.
 
 The number of libraries follows from that, not the other way round. 3.0 goes from 29
-to 25 libraries, mainly by renaming and by grouping parts that already belong
-together, at about the granularity of MNE-Python's 21 subpackages.
+to 27 libraries, mostly by renaming and by grouping parts that belong together, at
+about the granularity of MNE-Python's 21 subpackages.
 
 ## Principles
 
@@ -35,11 +37,15 @@ together, at about the granularity of MNE-Python's 21 subpackages.
   the library: `FiffRawData` is in `fiff`, `BidsPath` in `bids`, `StatsTtest` in
   `stats`, `PythonRunner` in `python`.
 - **Parts are subfolders.** A library groups its parts in subfolders, which belong to
-  it: `<mne/acq/devices/...>`, `<mne/ml/decoding/...>`. The one exception is a backend
-  that brings an external dependency, which is its own library in a subfolder
-  (`viz/backends/qt`).
+  it: `<mne/acq/devices/...>`, `<mne/ml/decoding/...>`, `<mne/channels/ieeg/...>`.
+- **Nothing is dragged in.** Grouping parts must not give a library's users
+  dependencies they would not otherwise need. Besides what its purpose requires, a
+  library may depend only on the foundation, `base`, `math`, `network` and `python`,
+  which are small and have no external dependencies. A part that needs more stays its
+  own library in its subfolder, as a bridge or a backend: `acq/fiff`, `acq/lsl`,
+  `ml/backends/onnx`, `viz/backends/qt`, `viz/backends/sdl`.
 - **A distinct capability is its own library, however small**, like `QtSerialPort` or
-  `QtWebSockets`: Python interoperability, the Lab Streaming Layer, intracranial EEG.
+  `QtWebSockets`: Python interoperability, the Lab Streaming Layer.
 - **Every library has an umbrella header**, `<mne/fiff/fiff.h>`, as `acq` and `lsl`
   already do.
 - **No new granular libraries.** The design adds one library, `engine`.
@@ -54,17 +60,19 @@ together, at about the granularity of MNE-Python's 21 subpackages.
 | `python` | Running Python, managed environments, exchanging arrays | – | renamed from `pybridge` |
 | `lsl` | Lab Streaming Layer | MNE-LSL | – |
 | `report` | HTML reports | `mne.report` | – |
+| `acq` | Acquisition and stimulation: devices, streams, clocks, serial port | – | `acq_devices` and `acq_polhemus` join `acq` |
+| `acq_lsl` | Bridge between acquisition streams and LSL (`acq/lsl`) | – | – |
 | `fiff` | FIFF format, measurement info, raw data | `mne._fiff`, `mne.io` | – |
 | `fs` | FreeSurfer surfaces, labels, annotations | surface and label modules | – |
 | `mna` | MNA projects and the operation registry | – | MNA execution moves to `engine` |
-| `ml` | Models, tensors, ONNX inference and training; `ml/decoding`, and `ml/encoding` for encoding models | `mne.decoding` | `decoding` becomes `ml/decoding` |
+| `ml` | Model interface, tensors, training; `ml/decoding`, and `ml/encoding` for encoding models | `mne.decoding` | `decoding` becomes `ml/decoding`; ONNX Runtime moves to `ml_onnx` |
+| `channels` | Layouts, montages, channel selections; `channels/ieeg` for sEEG and ECoG | `mne.channels` | `ieeg` becomes `channels/ieeg` |
+| `ml_onnx` | ONNX Runtime backend of `ml` (`ml/backends/onnx`) | – | split from `ml` |
 | `mri` | MRI volumes and voxel geometry | transforms and volume modules | – |
-| `bids` | BIDS datasets | MNE-BIDS | – |
+| `bids` | BIDS datasets, including iEEG implantations | MNE-BIDS | takes the BIDS reader of `ieeg` |
 | `stats` | Statistics | `mne.stats` | renamed from `sts` |
 | `mne` | Core data structures: raw, epochs, covariance, source spaces, BEM, forward and inverse operators | epochs, cov, source space and BEM modules | name open, see below |
-| `channels` | Layouts, montages, channel selections | `mne.channels` | – |
-| `ieeg` | sEEG and ECoG: implantation, references, cortical maps | `mne.channels` | – |
-| `acq` | Acquisition and stimulation: devices, streams, clocks, serial port, recording, LSL bridge | – | `acq_devices`, `acq_fiff`, `acq_lsl` and `acq_polhemus` join their parent `acq` |
+| `acq_fiff` | FIFF replay and FIFF and BIDS recording (`acq/fiff`) | – | – |
 | `fwd` | Forward modelling | `mne.forward` | – |
 | `inv` | Inverse methods, beamformers, dipoles, HPI | `mne.minimum_norm`, `mne.beamformer`, `mne.inverse_sparse` | – |
 | `connectivity` | Connectivity | MNE-Connectivity | – |
@@ -76,35 +84,42 @@ together, at about the granularity of MNE-Python's 21 subpackages.
 
 ### Layers
 
-A library depends only on libraries in lower layers, as today:
+A library depends only on libraries in lower levels, as today:
 
-| Layer | Libraries |
+| Level | Libraries |
 |---|---|
-| Foundation | `base` |
-| Core | `math`, `network` |
-| Support | `python`, `lsl`, `report` |
-| Formats and models | `fiff`, `fs`, `mna`, `ml` |
-| Data | `mri`, `bids`, `stats`, `mne` |
-| Sensors and acquisition | `channels`, `ieeg`, `acq` |
-| Forward | `fwd` |
-| Analysis | `inv`, `connectivity` |
-| Processing | `dsp` |
-| Engine | `engine` |
-| Visualization | `viz` |
-| Backends | `viz_qt`, `viz_sdl` |
+| 0 | `base` |
+| 1 | `math`, `network` |
+| 2 | `python`, `lsl`, `report`, `acq` |
+| 3 | `fiff`, `fs`, `mna`, `ml`, `channels`, `acq_lsl` |
+| 4 | `mri`, `bids`, `stats`, `mne`, `ml_onnx` |
+| 5 | `fwd`, `acq_fiff` |
+| 6 | `inv`, `connectivity` |
+| 7 | `dsp` |
+| 8 | `engine` |
+| 9 | `viz` |
+| 10 | `viz_qt`, `viz_sdl` |
 
-`acq` now depends on `base`, `network`, `lsl`, `fiff` and `bids`; in 2.x it was built
-without `mne_base`. A static link keeps an acquisition program as small as before,
-because only what it uses is linked.
+### What each merge brings in
+
+| Merge | New dependencies for users | Why it is acceptable |
+|---|---|---|
+| `acq_devices`, `acq_polhemus` into `acq` | `base`, `network` | Foundation only; in 2.x `acq` was built without `mne_base` |
+| `ieeg` into `channels` | none | Its BIDS reader moves to `bids`, so `channels` stays on `base` and `math` |
+| `decoding` into `ml` | `math`, `python` | Foundation only; ONNX Runtime stays out, in `ml_onnx` |
+
+FIFF and BIDS recording and the LSL bridge stay in `acq_fiff` and `acq_lsl`, so a
+program that acquires without recording links neither FIFF, BIDS nor LSL.
 
 ### Kept separate on purpose
 
 - **`math` and `python` stay out of `base`.** Linear algebra is an area of its own,
   and Python interoperability needs a Python installation at run time; hiding either
-  in `base` would make it hard to find and pull it into every program.
-- **`lsl`, `ieeg`, `bids` and `connectivity` stay separate.** Each is a technology or
-  area people look for by name, and MNE-Python keeps the last two as packages of their
-  own.
+  in `base` would make it hard to find.
+- **`lsl`, `bids` and `connectivity` stay separate.** Each is a technology or area
+  people look for by name, and MNE-Python keeps the last two as packages of their own.
+- **Bridges and backends stay separate**: `acq_fiff`, `acq_lsl`, `ml_onnx`, `viz_qt`
+  and `viz_sdl`, because each brings a dependency its parent does not need.
 
 ### Open: the name of `mne`
 
@@ -125,6 +140,10 @@ Smaller fixes that make the libraries read as one:
 - **Class prefixes that match the library:** `StsCovEstimators` becomes
   `StatsCovEstimators`; `MlIcaLabel` moves with `decoding` into `ml`, where its prefix
   belongs.
+- **Models through the interface.** Libraries use models through `MlModel`; a program
+  that runs ONNX models links `ml_onnx`, which registers its backend. The contextual
+  minimum norm in `inv`, which uses `MlOnnxModel` directly today, moves to the
+  interface, so `inv` no longer pulls in ONNX Runtime.
 - **A module page per library** in the documentation, with its purpose, its umbrella
   header, its classes and an example, as Qt has for each module.
 
@@ -133,6 +152,8 @@ Smaller fixes that make the libraries read as one:
 - **10 libraries** (one `io` for all formats, one `source` for `mne`, `fwd` and `inv`)
   would be coarser than MNE-Python's subpackages and couple unrelated areas: reading a
   FIFF file would link acquisition.
+- **One `acq` including recording and LSL** would make every acquisition program link
+  FIFF, BIDS and LSL.
 - **Merging `math` and `python` into `base`** would save two targets but hide both
   behind a name that does not say what is inside.
 
@@ -142,7 +163,7 @@ In a static build, the number of libraries does not change the size of a program
 the linker takes only what is referenced. For small acquisition programs and
 embedded targets, 3.0 adds:
 
-- **Explicit registration** in every library, as `acq` already does
+- **Explicit registration** in every library and backend, as `acq` already does
   (`register_gusbamp_scheme()`), because a static link drops objects that only
   register themselves.
 - **Dead-code elimination** in static release builds (function and data sections
@@ -158,12 +179,15 @@ embedded targets, 3.0 adds:
 | `mne_pybridge`, `<mne/pybridge/...>` | `python`, `<mne/python/...>` |
 | `mne_sts`, `<mne/sts/...>` | `stats`, `<mne/stats/...>` |
 | `mne_decoding`, `<mne/decoding/...>` | `ml`, `<mne/ml/decoding/...>` |
-| `mne_acq_devices`, `mne_acq_fiff`, `mne_acq_lsl`, `mne_acq_polhemus` | `acq` (include paths unchanged) |
+| `MlOnnxModel` in `mne_ml` | `ml_onnx`, `<mne/ml/backends/onnx/...>` |
+| `mne_ieeg`, `<mne/ieeg/...>` | `channels`, `<mne/channels/ieeg/...>`; reading from BIDS in `bids` |
+| `mne_acq_devices`, `mne_acq_polhemus` | `acq` (include paths unchanged) |
+| `mne_acq_fiff`, `mne_acq_lsl` | `acq_fiff`, `acq_lsl` (unchanged) |
 | `dsp/rt` | `engine`, `<mne/engine/nodes/...>` |
 | `MNE-CPP::mne_<name>` | `MNE-CPP::<name>` |
 
 - **CMake:** the 2.x targets remain as aliases for one release.
-- **Headers:** the renamed folders keep forwarding headers at their 2.x paths for one
+- **Headers:** moved headers keep forwarding headers at their 2.x paths for one
   release.
 - **Timing:** together with the other 3.0 changes (headers under `mne/`, one namespace
   `mne`), so users migrate once.
@@ -171,11 +195,14 @@ embedded targets, 3.0 adds:
 ## Work plan
 
 1. **Decide the name of `mne`.**
-2. **Policy.** New layers in `scripts/quality/dependency_policy.json`, checked by the
-   dependency audit, and a check that every library has its umbrella header.
-3. **Renames and merges.** `network`, `python`, `stats`, `ml/decoding` and `acq`, with
-   alias targets and forwarding headers.
-4. **Consistency fixes** and a module page per library.
-5. **Static builds.** Explicit registration in every library, dead-code elimination,
+2. **Policy.** New levels in `scripts/quality/dependency_policy.json`, checked by the
+   dependency audit, with each merge's allowed dependencies as listed above, and a
+   check that every library has its umbrella header.
+3. **Renames and merges.** `network`, `python`, `stats`, `ml/decoding`,
+   `channels/ieeg` and `acq`, with alias targets and forwarding headers.
+4. **Backends.** `ml_onnx` split from `ml`, and the contextual minimum norm moved to
+   the model interface.
+5. **Consistency fixes** and a module page per library.
+6. **Static builds.** Explicit registration in every library, dead-code elimination,
    and the size check in CI.
-6. **Engine.** `engine` with the nodes from `dsp/rt` and MNA execution.
+7. **Engine.** `engine` with the nodes from `dsp/rt` and MNA execution.
