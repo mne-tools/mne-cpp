@@ -6,9 +6,9 @@
     "commit": "0800c9a1bf606c2df8c44e35fbb42ea13029b549"
   },
   "summary": {
-    "directories": 306,
+    "directories": 305,
     "registration": {
-      "unconditional": 293,
+      "unconditional": 292,
       "conditional": 10,
       "unregistered": 3
     },
@@ -81,7 +81,6 @@
           "test_viz_qt_brain_window",
           "test_viz_qt_brainsurface",
           "test_viz_qt_brainview",
-          "test_viz_qt_channel_window",
           "test_viz_qt_colormap",
           "test_viz_qt_headless",
           "test_viz_qt_plots",
@@ -212,7 +211,6 @@
           "test_viz_qt_brain_window",
           "test_viz_qt_brainsurface",
           "test_viz_qt_brainview",
-          "test_viz_qt_channel_window",
           "test_viz_qt_colormap",
           "test_viz_qt_headless",
           "test_viz_qt_plots",
@@ -343,7 +341,6 @@
           "test_viz_qt_brain_window",
           "test_viz_qt_brainsurface",
           "test_viz_qt_brainview",
-          "test_viz_qt_channel_window",
           "test_viz_qt_colormap",
           "test_viz_qt_headless",
           "test_viz_qt_plots",
@@ -474,7 +471,6 @@
           "test_viz_qt_brain_window",
           "test_viz_qt_brainsurface",
           "test_viz_qt_brainview",
-          "test_viz_qt_channel_window",
           "test_viz_qt_colormap",
           "test_viz_qt_headless",
           "test_viz_qt_plots",
@@ -605,7 +601,6 @@
           "test_viz_qt_brain_window",
           "test_viz_qt_brainsurface",
           "test_viz_qt_brainview",
-          "test_viz_qt_channel_window",
           "test_viz_qt_colormap",
           "test_viz_qt_headless",
           "test_viz_qt_plots",
@@ -736,7 +731,6 @@
           "test_viz_qt_brain_window",
           "test_viz_qt_brainsurface",
           "test_viz_qt_brainview",
-          "test_viz_qt_channel_window",
           "test_viz_qt_colormap",
           "test_viz_qt_headless",
           "test_viz_qt_plots",
@@ -7491,7 +7485,7 @@
         "test-data"
       ],
       "gui": true,
-      "qskip_sites": 8,
+      "qskip_sites": 9,
       "spawns_processes": false,
       "ci_excluded_on": [],
       "ci": {
@@ -10978,44 +10972,6 @@
       ]
     },
     {
-      "name": "test_viz_qt_channel_window",
-      "cmake": "src/tests/test_viz_qt_channel_window/CMakeLists.txt",
-      "registration": {
-        "state": "unconditional",
-        "via": "src/tests/CMakeLists.txt",
-        "conditions": [],
-        "early_return_guard": null,
-        "unregistered_reason": null
-      },
-      "add_test_names": [
-        "test_viz_qt_channel_window"
-      ],
-      "labels": [
-        "gui",
-        "unit"
-      ],
-      "timeout": 60,
-      "requirements": [],
-      "gui": false,
-      "qskip_sites": 0,
-      "spawns_processes": false,
-      "ci_excluded_on": [],
-      "ci": {
-        "macos-26": "absent",
-        "macos-26-qt-min": "absent",
-        "ubuntu-24.04": "absent",
-        "ubuntu-24.04-qt-min": "absent",
-        "windows-2025-vs2026": "absent",
-        "windows-2025-vs2026-qt-min": "absent"
-      },
-      "registry_classes": [
-        "ChannelRhiHost",
-        "ChannelRhiRenderer",
-        "ChannelWindow",
-        "RhiFrameRenderer"
-      ]
-    },
-    {
       "name": "test_viz_qt_colormap",
       "cmake": "src/tests/test_viz_qt_colormap/CMakeLists.txt",
       "registration": {
@@ -11045,7 +11001,9 @@
         "windows-2025-vs2026": "absent",
         "windows-2025-vs2026-qt-min": "absent"
       },
-      "registry_classes": []
+      "registry_classes": [
+        "ColorMap"
+      ]
     },
     {
       "name": "test_viz_qt_headless",
@@ -11153,6 +11111,7 @@
         "windows-2025-vs2026-qt-min": "absent"
       },
       "registry_classes": [
+        "RhiFrameRenderer",
         "SurfaceView"
       ]
     },
@@ -11223,7 +11182,10 @@
         "windows-2025-vs2026-qt-min": "absent"
       },
       "registry_classes": [
+        "MultiView",
         "PanelWidget",
+        "ProgressView",
+        "QuickControlView",
         "SettingsPanel"
       ]
     },
@@ -11261,8 +11223,8 @@
         "windows-2025-vs2026-qt-min": "absent"
       },
       "registry_classes": [
-        "ChannelDataView",
-        "ChannelRhiView",
+        "ChannelDataModel",
+        "ChannelInfoModel",
         "EvokedSetModel",
         "FilterPlot",
         "ItemListView",
@@ -11305,7 +11267,9 @@
         "windows-2025-vs2026": "absent",
         "windows-2025-vs2026-qt-min": "absent"
       },
-      "registry_classes": []
+      "registry_classes": [
+        "TimeRulerWidget"
+      ]
     },
     {
       "name": "test_viz_qt_viewstate",

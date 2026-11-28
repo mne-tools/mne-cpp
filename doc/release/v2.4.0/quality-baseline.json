@@ -11,7 +11,7 @@
   },
   "gates": {
     "G1_test_integrity": {
-      "registered": 303,
+      "registered": 302,
       "conditional": 10,
       "unregistered": 3,
       "without_labels": 0,
@@ -83,7 +83,6 @@
           "test_viz_qt_brain_window",
           "test_viz_qt_brainsurface",
           "test_viz_qt_brainview",
-          "test_viz_qt_channel_window",
           "test_viz_qt_colormap",
           "test_viz_qt_headless",
           "test_viz_qt_plots",
@@ -150,7 +149,6 @@
           "test_viz_qt_brain_window",
           "test_viz_qt_brainsurface",
           "test_viz_qt_brainview",
-          "test_viz_qt_channel_window",
           "test_viz_qt_colormap",
           "test_viz_qt_headless",
           "test_viz_qt_plots",
@@ -217,7 +215,6 @@
           "test_viz_qt_brain_window",
           "test_viz_qt_brainsurface",
           "test_viz_qt_brainview",
-          "test_viz_qt_channel_window",
           "test_viz_qt_colormap",
           "test_viz_qt_headless",
           "test_viz_qt_plots",
@@ -284,7 +281,6 @@
           "test_viz_qt_brain_window",
           "test_viz_qt_brainsurface",
           "test_viz_qt_brainview",
-          "test_viz_qt_channel_window",
           "test_viz_qt_colormap",
           "test_viz_qt_headless",
           "test_viz_qt_plots",
@@ -351,7 +347,6 @@
           "test_viz_qt_brain_window",
           "test_viz_qt_brainsurface",
           "test_viz_qt_brainview",
-          "test_viz_qt_channel_window",
           "test_viz_qt_colormap",
           "test_viz_qt_headless",
           "test_viz_qt_plots",
@@ -418,7 +413,6 @@
           "test_viz_qt_brain_window",
           "test_viz_qt_brainsurface",
           "test_viz_qt_brainview",
-          "test_viz_qt_channel_window",
           "test_viz_qt_colormap",
           "test_viz_qt_headless",
           "test_viz_qt_plots",
@@ -457,12 +451,12 @@
       }
     },
     "G3_api_documentation": {
-      "public_api_units": 735,
+      "public_api_units": 728,
       "exported_not_registered": 2,
       "example_eligible": 485,
       "eligible_backed_percent": 99.59,
       "snippets": 532,
-      "registered_test_percent": 61.53
+      "registered_test_percent": 62.4
     },
     "G4_screenshots": {
       "referenced_images": 19,
