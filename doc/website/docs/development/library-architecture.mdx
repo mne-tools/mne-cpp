@@ -21,8 +21,12 @@ of what you need tells you where it is, what to include and what to link, and li
 it brings nothing you did not ask for.
 
 The number of libraries follows from that, not the other way round. 3.0 goes from 29
-to 27 libraries, mostly by renaming and by grouping parts that belong together, at
-about the granularity of MNE-Python's 21 subpackages.
+to 26 libraries, mostly by renaming, by grouping parts that belong together and by
+dissolving the catch-all `mne` library, at about the granularity of MNE-Python's 21
+subpackages.
+
+3.0 is a breaking release: libraries, headers and classes are renamed and moved
+without aliases or forwarding headers, and the release notes list every change.
 
 ## Principles
 
@@ -62,7 +66,7 @@ about the granularity of MNE-Python's 21 subpackages.
 | `report` | HTML reports | `mne.report` | – |
 | `acq` | Acquisition and stimulation: devices, streams, clocks, serial port | – | `acq_devices` and `acq_polhemus` join `acq` |
 | `acq_lsl` | Bridge between acquisition streams and LSL (`acq/lsl`) | – | – |
-| `fiff` | FIFF format, measurement info, raw data | `mne._fiff`, `mne.io` | – |
+| `fiff` | FIFF format, measurement info, raw data, epochs, covariance, projections, CTF compensation | `mne._fiff`, `mne.io` | takes these structures from `mne` |
 | `fs` | FreeSurfer surfaces, labels, annotations | surface and label modules | – |
 | `mna` | MNA projects and the operation registry | – | MNA execution moves to `engine` |
 | `ml` | Model interface, tensors, training; `ml/decoding`, and `ml/encoding` for encoding models | `mne.decoding` | `decoding` becomes `ml/decoding`; ONNX Runtime moves to `ml_onnx` |
@@ -71,10 +75,9 @@ about the granularity of MNE-Python's 21 subpackages.
 | `mri` | MRI volumes and voxel geometry | transforms and volume modules | – |
 | `bids` | BIDS datasets, including iEEG implantations | MNE-BIDS | takes the BIDS reader of `ieeg` |
 | `stats` | Statistics | `mne.stats` | renamed from `sts` |
-| `mne` | Core data structures: raw, epochs, covariance, source spaces, BEM, forward and inverse operators | epochs, cov, source space and BEM modules | name open, see below |
 | `acq_fiff` | FIFF replay and FIFF and BIDS recording (`acq/fiff`) | – | – |
-| `fwd` | Forward modelling | `mne.forward` | – |
-| `inv` | Inverse methods, beamformers, dipoles, HPI | `mne.minimum_norm`, `mne.beamformer`, `mne.inverse_sparse` | – |
+| `fwd` | Forward modelling, forward solutions, source spaces, BEM, surfaces, morph maps | `mne.forward`, `mne.source_space`, BEM and surface modules | takes these structures from `mne` |
+| `inv` | Inverse operators and methods, beamformers, dipoles, HPI | `mne.minimum_norm`, `mne.beamformer`, `mne.inverse_sparse` | takes the inverse operator from `mne` |
 | `connectivity` | Connectivity | MNE-Connectivity | – |
 | `dsp` | Filtering, artefacts, ICA, time–frequency analysis | `mne.preprocessing`, `mne.time_frequency` | real-time nodes move to `engine` |
 | `engine` | Engine, nodes (`engine/nodes`), executor, registry, setups, control channel | – | new |
@@ -92,7 +95,7 @@ A library depends only on libraries in lower levels, as today:
 | 1 | `math`, `network` |
 | 2 | `python`, `lsl`, `report`, `acq` |
 | 3 | `fiff`, `fs`, `mna`, `ml`, `channels`, `acq_lsl` |
-| 4 | `mri`, `bids`, `stats`, `mne`, `ml_onnx` |
+| 4 | `mri`, `bids`, `stats`, `ml_onnx` |
 | 5 | `fwd`, `acq_fiff` |
 | 6 | `inv`, `connectivity` |
 | 7 | `dsp` |
@@ -107,6 +110,7 @@ A library depends only on libraries in lower levels, as today:
 | `acq_devices`, `acq_polhemus` into `acq` | `base`, `network` | Foundation only; in 2.x `acq` was built without `mne_base` |
 | `ieeg` into `channels` | none | Its BIDS reader moves to `bids`, so `channels` stays on `base` and `math` |
 | `decoding` into `ml` | `math`, `python` | Foundation only; ONNX Runtime stays out, in `ml_onnx` |
+| `mne` into `fiff`, `fwd` and `inv` | none | The structures that go to `fiff` need only `base`, `math` and `fiff`; `fwd` and `inv` already depend on everything the others need |
 
 FIFF and BIDS recording and the LSL bridge stay in `acq_fiff` and `acq_lsl`, so a
 program that acquires without recording links neither FIFF, BIDS nor LSL.
@@ -121,19 +125,30 @@ program that acquires without recording links neither FIFF, BIDS nor LSL.
 - **Bridges and backends stay separate**: `acq_fiff`, `acq_lsl`, `ml_onnx`, `viz_qt`
   and `viz_sdl`, because each brings a dependency its parent does not need.
 
-### Open: the name of `mne`
+### Dissolving `mne`
 
-`<mne/mne/...>` and `MNE-CPP::mne` read badly. The library holds the core data
-structures inherited from MNE-C, with classes prefixed `Mne`. 3.0 either keeps the
-name and documents it, or renames the folder (for example to `core`) while the class
-names stay. This is decided before the 3.0 header layout is final.
+MNE-Python has no `mne.mne`: each core object lives with the area that owns it, and
+the important ones are exported at the top level (`mne.Forward`, `mne.SourceSpaces`,
+`mne.Epochs`, `mne.Covariance`). In 2.x, the `mne` library holds 58 classes ported
+from MNE-C, several of which duplicate `fiff` classes. 3.0 moves each to its owner,
+and the library disappears:
+
+| 2.x (`mne`) | 3.0 |
+|---|---|
+| `MNEForwardSolution` | `FwdSolution` in `fwd` |
+| `MNESourceSpaces`, `MNESourceSpace`, `MNEHemisphere` | `FwdSourceSpaces`, `FwdSourceSpace`, `FwdHemisphere` in `fwd` |
+| `MNEBem`, `MNEBemSurface` | `FwdBem`, `FwdBemSurface` in `fwd`, next to `FwdBemModel` |
+| `MNESurface`, `MNETriangle`, `MNEMorphMap` | `FwdSurface`, `FwdTriangle`, `FwdMorphMap` in `fwd` |
+| `MNEInverseOperator`, `MNEMeasData`, `MNEMeasDataSet` | `InvOperator`, `InvMeasData`, `InvMeasDataSet` in `inv` |
+| `MNERawData`, `MNEEpochData`, `MNEEpochDataList`, `MNECovMatrix`, `MNEProjOp`, `MNECTFCompDataSet` | merged into `FiffRawData`, `FiffEpochs`, `FiffCov`, `FiffProj` and `FiffCtfComp` where they duplicate them; otherwise `Fiff`-prefixed in `fiff` |
+| Remaining MNE-C helpers (named matrices, derivations, filter definitions, display surfaces, …) | move to the library that uses them and take its prefix |
 
 ## Consistency
 
 Smaller fixes that make the libraries read as one:
 
-- **CMake targets without the repeated prefix:** `MNE-CPP::fiff`, like `Qt6::Network`;
-  `MNE-CPP::mne_fiff` stays as an alias for one release.
+- **CMake targets without the repeated prefix:** `MNE-CPP::fiff`, like `Qt6::Network`,
+  instead of `MNE-CPP::mne_fiff`.
 - **One capitalisation of acronyms:** `MlTrainer`, like `MlModel`.
 - **One style for free functions,** snake case as in `base`:
   `register_brainamp_scheme()` next to `register_gusbamp_scheme()`.
@@ -171,35 +186,34 @@ embedded targets, 3.0 adds:
 - **A size check in CI** of a minimal static acquisition program, so growth is
   noticed.
 
-## Migration
+## Breaking changes
+
+3.0 renames and moves without a compatibility layer, together with the other 3.0
+changes (headers under `mne/`, one namespace `mne`), so users migrate once:
 
 | 2.x | 3.0 |
 |---|---|
 | `mne_com`, `<mne/com/...>` | `network`, `<mne/network/...>`; `SerialPort` in `<mne/acq/...>` |
 | `mne_pybridge`, `<mne/pybridge/...>` | `python`, `<mne/python/...>` |
-| `mne_sts`, `<mne/sts/...>` | `stats`, `<mne/stats/...>` |
+| `mne_sts`, `<mne/sts/...>`, `StsCovEstimators` | `stats`, `<mne/stats/...>`, `StatsCovEstimators` |
 | `mne_decoding`, `<mne/decoding/...>` | `ml`, `<mne/ml/decoding/...>` |
-| `MlOnnxModel` in `mne_ml` | `ml_onnx`, `<mne/ml/backends/onnx/...>` |
+| `MlOnnxModel` in `mne_ml`, `MLTrainer` | `ml_onnx`, `<mne/ml/backends/onnx/...>`; `MlTrainer` |
 | `mne_ieeg`, `<mne/ieeg/...>` | `channels`, `<mne/channels/ieeg/...>`; reading from BIDS in `bids` |
-| `mne_acq_devices`, `mne_acq_polhemus` | `acq` (include paths unchanged) |
-| `mne_acq_fiff`, `mne_acq_lsl` | `acq_fiff`, `acq_lsl` (unchanged) |
+| `mne_acq_devices`, `mne_acq_polhemus` | `acq` |
+| `mne_mne`, `<mne/mne/...>`, `MNE*` classes | `fiff`, `fwd` and `inv`, renamed as listed above |
 | `dsp/rt` | `engine`, `<mne/engine/nodes/...>` |
 | `MNE-CPP::mne_<name>` | `MNE-CPP::<name>` |
-
-- **CMake:** the 2.x targets remain as aliases for one release.
-- **Headers:** moved headers keep forwarding headers at their 2.x paths for one
-  release.
-- **Timing:** together with the other 3.0 changes (headers under `mne/`, one namespace
-  `mne`), so users migrate once.
+| Free functions in camel case (`registerBrainAmpScheme()`) | snake case (`register_brainamp_scheme()`) |
 
 ## Work plan
 
-1. **Decide the name of `mne`.**
-2. **Policy.** New levels in `scripts/quality/dependency_policy.json`, checked by the
+1. **Policy.** New levels in `scripts/quality/dependency_policy.json`, checked by the
    dependency audit, with each merge's allowed dependencies as listed above, and a
    check that every library has its umbrella header.
-3. **Renames and merges.** `network`, `python`, `stats`, `ml/decoding`,
-   `channels/ieeg` and `acq`, with alias targets and forwarding headers.
+2. **Renames and merges.** `network`, `python`, `stats`, `ml/decoding`,
+   `channels/ieeg` and `acq`.
+3. **Dissolve `mne`** into `fiff`, `fwd` and `inv`, merging the duplicated
+   structures with their `Fiff` counterparts.
 4. **Backends.** `ml_onnx` split from `ml`, and the contextual minimum norm moved to
    the model interface.
 5. **Consistency fixes** and a module page per library.

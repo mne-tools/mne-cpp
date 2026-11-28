@@ -313,8 +313,8 @@ checked by tools:
   Every library meets the same rules, so every algorithm can run live: streaming
   APIs split into `prepare` and `process`, per-block functions are `noexcept` and
   `nonblocking`, errors are returned as values (`std::expected`; `AcqExpected` in
-  `mne_acq`), and no per-block call allocates. Existing functions stay as
-  convenience wrappers, so offline users see no break. The rules are applied library by library, starting with
+  `mne_acq`), and no per-block call allocates. Whole-recording functions for
+  offline analysis are built on the same streaming kernels. The rules are applied library by library, starting with
   those on the real-time path (`mne_acq`, `mne_dsp`, `mne_inv`, `mne_ml`), and tracked
   by the existing quality audits in `scripts/quality`.
 - **A real-time capable thread pool.** The shared `ThreadPool` in `mne_base` gets
