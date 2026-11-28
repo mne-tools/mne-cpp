@@ -244,6 +244,7 @@ const sidebars: SidebarsConfig = {
             label: 'Build & Deploy',
             items: [
                 'development/buildguide-cmake',
+                'development/agentic-architecture',
                 {
                     type: 'category',
                     label: 'WebAssembly',
