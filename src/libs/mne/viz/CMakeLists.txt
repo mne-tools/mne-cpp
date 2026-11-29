@@ -300,7 +300,6 @@ target_link_libraries(${PROJECT_NAME} PUBLIC
   mne_fwd
   mne_inv
   mne_connectivity
-  mne_ieeg
   mne_dsp
   Eigen3::Eigen)
 

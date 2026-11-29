@@ -16,7 +16,7 @@
 //=============================================================================================================
 
 #include <mne/viz/brain/electrodeobject.h>
-#include <mne/ieeg/ieeg_implantation.h>
+#include <mne/channels/ieeg/ieeg_implantation.h>
 
 //=============================================================================================================
 // QT INCLUDES

@@ -86,7 +86,7 @@ GITHUB_BLOB = "https://github.com/mne-tools/mne-cpp/blob/staging"
 LIBRARIES = {
     "acq": "Acquisition", "connectivity": "Connectivity", "ml": "Machine Learning",
     "stats": "Statistics", "inv": "Inverse", "fwd": "Forward", "viz_qt": "Visualization (Qt)", "viz_sdl": "Visualization (SDL)",
-    "viz": "Visualization", "dsp": "Signal Processing", "ieeg": "iEEG", "bids": "BIDS",
+    "viz": "Visualization", "dsp": "Signal Processing", "bids": "BIDS",
     "lsl": "Lab Streaming Layer", "network": "Network", "mna": "MNA Pipelines", "mri": "MRI", "fs": "FreeSurfer",
     "mne": "MNE Core", "fiff": "FIFF I/O", "math": "Math", "channels": "Channels", "pybridge": "Python Bridge", "report": "Report", "base": "Base",
 }

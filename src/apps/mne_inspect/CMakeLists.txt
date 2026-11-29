@@ -103,7 +103,7 @@ target_link_libraries(mne_inspect_demo_fixtures PUBLIC
     Qt${QT_VERSION_MAJOR}::Core
     Qt${QT_VERSION_MAJOR}::Gui
     mne_viz_qt
-    mne_ieeg
+    mne_channels
     mne_mri
     mne_fiff
     Eigen3::Eigen

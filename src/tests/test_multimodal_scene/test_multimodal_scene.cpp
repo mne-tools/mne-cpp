@@ -17,7 +17,7 @@
 #include <mne/viz/backends/qt/3d/scene/multimodalscene.h>
 #include <mne/viz/brain/pickresult.h>
 #include <mne/viz/brain/electrodeobject.h>
-#include <mne/ieeg/ieeg_implantation.h>
+#include <mne/channels/ieeg/ieeg_implantation.h>
 
 //=============================================================================================================
 // QT INCLUDES

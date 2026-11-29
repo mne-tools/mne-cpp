@@ -32,7 +32,7 @@
 #include <mne/viz/host/settings_store.h>
 #include <mne/viz/brain/dipoleobject.h>
 #include <mne/viz/brain/electrodeobject.h>
-#include <mne/ieeg/ieeg_implantation.h>
+#include <mne/channels/ieeg/ieeg_implantation.h>
 #include <mne/viz/brain/networkobject.h>
 #include <mne/viz/brain/polylineobject.h>
 #include <mne/viz/backends/qt/3d/renderable/sliceobject.h>

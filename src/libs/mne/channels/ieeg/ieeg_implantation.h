@@ -15,14 +15,14 @@
  * display build on these neighbourhoods.
  */
 
-#ifndef IEEG_IMPLANTATION_H
-#define IEEG_IMPLANTATION_H
+#ifndef CHANNELS_IEEG_IMPLANTATION_H
+#define CHANNELS_IEEG_IMPLANTATION_H
 
 //=============================================================================================================
 // INCLUDES
 //=============================================================================================================
 
-#include "ieeg_global.h"
+#include <mne/channels/channels_global.h>
 
 //=============================================================================================================
 // EIGEN INCLUDES
@@ -61,7 +61,7 @@ enum class IeegLeadType
  *
  * @snippet ex_ieeg/main.cpp ieeg_implantation_usage
  */
-struct IEEGSHARED_EXPORT IeegContact
+struct CHANNELSSHARED_EXPORT IeegContact
 {
     std::string name;                                   /**< Contact (channel) name, e.g. "LA3". */
     Eigen::Vector3f position = Eigen::Vector3f::Zero(); /**< Position in metres, in the frame of the implantation. */
@@ -74,7 +74,7 @@ struct IEEGSHARED_EXPORT IeegContact
  *
  * @snippet ex_ieeg/main.cpp ieeg_implantation_usage
  */
-struct IEEGSHARED_EXPORT IeegLead
+struct CHANNELSSHARED_EXPORT IeegLead
 {
     std::string name;                        /**< Lead name, e.g. "LA" or "GridA". */
     IeegLeadType type = IeegLeadType::Depth; /**< Lead type. */
@@ -89,7 +89,7 @@ struct IEEGSHARED_EXPORT IeegLead
  *
  * @snippet ex_ieeg/main.cpp ieeg_implantation_usage
  */
-class IEEGSHARED_EXPORT IeegImplantation
+class CHANNELSSHARED_EXPORT IeegImplantation
 {
 public:
     /** Leads whose closest neighbouring contacts are nearer than this are depth leads. */
@@ -111,22 +111,6 @@ public:
      * @param[in] coordinateSystem  Name of the frame of the positions, e.g. "ACPC".
      */
     explicit IeegImplantation(const std::vector<IeegContact>& contacts, const std::string& coordinateSystem = {});
-
-    //=========================================================================================================
-    /**
-     * Read a BIDS iEEG `*_electrodes.tsv`.
-     *
-     * Units and the coordinate system come from the `*_coordsystem.json` in the same folder that
-     * shares the longest name prefix; without one the file is refused, since the units are then
-     * unknown. Contacts without coordinates are skipped. The `group` column assigns leads and
-     * the `dimension` column ("[4x8]") the grid shape; a `type` naming depth, strip or grid sets
-     * the lead type. Otherwise names and spacing decide, as in the constructor.
-     *
-     * @param[in]  electrodesTsv  Path to the *_electrodes.tsv file.
-     * @param[out] error          Optional: why the file was refused.
-     * @return The implantation; empty when the file was refused or has no placed contacts.
-     */
-    static IeegImplantation readBids(const std::string& electrodesTsv, std::string* error = nullptr);
 
     /** @return All contacts. */
     const std::vector<IeegContact>& contacts() const
@@ -194,4 +178,4 @@ private:
 
 } // namespace mne
 
-#endif // IEEG_IMPLANTATION_H
+#endif // CHANNELS_IEEG_IMPLANTATION_H

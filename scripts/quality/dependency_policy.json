@@ -69,8 +69,7 @@
       "description": "Estimators that consume the forward solution.",
       "libraries": [
         "mne_inv",
-        "mne_connectivity",
-        "mne_ieeg"
+        "mne_connectivity"
       ]
     },
     {
@@ -167,19 +166,12 @@
       },
       {
         "name": "channels", "level": 3, "from": ["mne_channels"],
-        "merges": [
-          {
-            "library": "mne_ieeg", "allowed": [],
-            "drops": [{"library": "mne_bids", "reason": "The BIDS reader of ieeg moves to bids (T13.2), so channels stays on base and math."}]
-          }
-        ],
         "change": "ieeg becomes channels/ieeg"
       },
       {"name": "acq_lsl", "level": 3, "from": ["mne_acq_lsl"]},
       {"name": "mri", "level": 4, "from": ["mne_mri"]},
       {
         "name": "bids", "level": 4, "from": ["mne_bids"],
-        "parts": [{"from": "mne_ieeg", "what": "BIDS reader of iEEG implantations"}],
         "change": "takes the BIDS reader of ieeg; its format readers move to io"
       },
       {"name": "stats", "level": 4, "from": ["mne_stats"], "change": "renamed from sts"},
@@ -213,9 +205,7 @@
       {"name": "viz_qt", "level": 10, "from": ["mne_viz_qt"]},
       {"name": "viz_sdl", "level": 10, "from": ["mne_viz_sdl"]}
     ],
-    "level_exceptions": [
-      {"from": "channels", "to": "bids", "edges": ["mne_ieeg -> mne_bids"], "reason": "The BIDS reader of ieeg moves to bids with T13.2; channels then depends on base and math only."}
-    ]
+    "level_exceptions": []
   },
   "$exception_schema": {
     "$comment": "Required shape of every entry in 'exceptions'. An exception is a dated promise: it must name the edge, an owner, a rationale, and an expiry date. Expired exceptions fail the audit, and exceptions for edges that no longer exist are reported as stale so they cannot accumulate.",

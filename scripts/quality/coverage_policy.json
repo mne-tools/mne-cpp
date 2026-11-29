@@ -73,7 +73,6 @@
     "src/libs/mne/fiff/": 91.0,
     "src/libs/mne/fs/": 92.0,
     "src/libs/mne/fwd/": 92.0,
-    "src/libs/mne/ieeg/": 98.0,
     "src/libs/mne/inv/": 93.0,
     "src/libs/mne/lsl/": 87.0,
     "src/libs/mne/math/": 97.0,

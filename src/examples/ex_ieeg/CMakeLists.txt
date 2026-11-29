@@ -16,7 +16,7 @@ endif()
 
 target_link_libraries(${PROJECT_NAME} PRIVATE
   Qt${QT_VERSION_MAJOR}::Core
-  mne_ieeg
+  mne_channels
   mne_viz
   Eigen3::Eigen
 )

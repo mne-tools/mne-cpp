@@ -1378,7 +1378,7 @@ _LIBRARY_OVERVIEW_DEV_FILES: Dict[str, str] = {
     "inv": "inverse.mdx",
     "dsp": "dsp.mdx",
     "connectivity": "connectivity.mdx",
-    "ieeg": "ieeg.mdx",
+    "channels": "channels.mdx",
     "ml": "ml.mdx",
     "stats": "stats.mdx",
     "mna": "mna.mdx",

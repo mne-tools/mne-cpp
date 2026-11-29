@@ -39,7 +39,7 @@ target_link_libraries(${PROJECT_NAME} PRIVATE
     ${QT_REQUIRED_COMPONENT_LIBS}
     inspect_electrodes
     mne_viz_qt
-    mne_ieeg
+    mne_channels
     mne_mri
     mne_fiff
     mne_base

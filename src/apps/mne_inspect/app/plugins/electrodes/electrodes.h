@@ -127,7 +127,7 @@ public:
     //=========================================================================================================
     /**
      * Load sEEG / ECoG contacts from a BIDS iEEG `*_electrodes.tsv`, read and grouped into
-     * leads by mne::IeegImplantation::readBids.
+     * leads by mne::read_implantation_bids.
      *
      * Positions in "ACPC" or "ScanRAS" are scanner RAS of the subject's T1, as MNE-BIDS reads
      * them; they are moved into the surface RAS of the FreeSurfer surfaces using the T1 header,

@@ -3,20 +3,21 @@
  * SPDX-License-Identifier: BSD-3-Clause
  * Copyright (c) 2026 MNE-CPP Authors
  *
- * @file     test_ieeg.cpp
+ * @file     test_channels_ieeg.cpp
  * @author   Christoph Dinh <christoph.dinh@mne-cpp.org>
  * @since    2.4.0
  * @date     October 2026
- * @brief    Tests for mne_ieeg: lead grouping, BIDS iEEG reading, bipolar montages and surface mapping.
+ * @brief    Tests for channels/ieeg: lead grouping, BIDS iEEG reading, bipolar montages and surface mapping.
  */
 
 //=============================================================================================================
 // INCLUDES
 //=============================================================================================================
 
-#include <mne/ieeg/ieeg_implantation.h>
-#include <mne/ieeg/ieeg_reference.h>
-#include <mne/ieeg/ieeg_surface_map.h>
+#include <mne/bids/bids_implantation.h>
+#include <mne/channels/ieeg/ieeg_implantation.h>
+#include <mne/channels/ieeg/ieeg_reference.h>
+#include <mne/channels/ieeg/ieeg_surface_map.h>
 #include <mne/dsp/eeg_reference.h>
 #include <mne/fiff/fiff_info.h>
 
@@ -64,9 +65,9 @@ void writeFile(const QString& path, const QByteArray& content)
 
 //=============================================================================================================
 /**
- * DECLARE CLASS TestIeeg
+ * DECLARE CLASS TestChannelsIeeg
  */
-class TestIeeg : public QObject
+class TestChannelsIeeg : public QObject
 {
     Q_OBJECT
 
@@ -81,7 +82,7 @@ private slots:
 
 //=============================================================================================================
 
-void TestIeeg::readsBidsUnitsAndDeclarations()
+void TestChannelsIeeg::readsBidsUnitsAndDeclarations()
 {
     QTemporaryDir dir;
     QVERIFY(dir.isValid());
@@ -101,7 +102,7 @@ void TestIeeg::readsBidsUnitsAndDeclarations()
     writeFile(dir.filePath(QStringLiteral("sub-01_ses-02_coordsystem.json")),
               R"({"iEEGCoordinateSystem": "Other", "iEEGCoordinateUnits": "cm"})");
     std::string error;
-    IeegImplantation implantation = IeegImplantation::readBids(tsv.toStdString(), &error);
+    IeegImplantation implantation = read_implantation_bids(tsv.toStdString(), &error);
     QVERIFY2(error.empty(), error.c_str());
     QVERIFY(!implantation.isScannerRas());
     QVERIFY(implantation.contacts()[1].position.isApprox(Eigen::Vector3f(0.0f, 0.0f, 0.01f))); // cm -> m
@@ -115,19 +116,19 @@ void TestIeeg::readsBidsUnitsAndDeclarations()
 
     writeFile(dir.filePath(QStringLiteral("sub-01_ses-02_coordsystem.json")),
               R"({"iEEGCoordinateSystem": "ScanRAS", "iEEGCoordinateUnits": "m"})");
-    implantation = IeegImplantation::readBids(tsv.toStdString());
+    implantation = read_implantation_bids(tsv.toStdString());
     QVERIFY(implantation.isScannerRas());
     QVERIFY(implantation.contacts()[1].position.isApprox(Eigen::Vector3f(0.0f, 0.0f, 1.0f)));
 
     // Only contacts without coordinates: nothing to place
     writeFile(tsv, "name\tx\ty\tz\nA1\tn/a\tn/a\tn/a\nA2\t1\tn/a\t0\n");
-    QVERIFY(IeegImplantation::readBids(tsv.toStdString(), &error).empty());
+    QVERIFY(read_implantation_bids(tsv.toStdString(), &error).empty());
     QVERIFY2(error.find("no contacts") != std::string::npos, error.c_str());
 }
 
 //=============================================================================================================
 
-void TestIeeg::handlesDegenerateInput()
+void TestChannelsIeeg::handlesDegenerateInput()
 {
     IeegImplantation implantation({contact("A1", 0, 0, 0), contact("A2", 0, 0, 3), contact("A3", 0, 0, 6), contact("A4", 0, 0, 9)});
     QVERIFY(!implantation.setLeadType("nope", IeegLeadType::Grid));
@@ -157,7 +158,7 @@ void TestIeeg::handlesDegenerateInput()
 
 //=============================================================================================================
 
-void TestIeeg::groupsContactsIntoLeads()
+void TestChannelsIeeg::groupsContactsIntoLeads()
 {
     // File order is not lead order; numbers order a lead, A' never merges with A
     const IeegImplantation implantation({contact("LA10", 0, 0, 31.5),
@@ -193,7 +194,7 @@ void TestIeeg::groupsContactsIntoLeads()
 
 //=============================================================================================================
 
-void TestIeeg::readsBidsElectrodes()
+void TestChannelsIeeg::readsBidsElectrodes()
 {
     QTemporaryDir dir;
     QVERIFY(dir.isValid());
@@ -213,17 +214,17 @@ void TestIeeg::readsBidsElectrodes()
 
     // Units are unknown without a coordsystem sidecar, so the file is refused
     std::string error;
-    QVERIFY(IeegImplantation::readBids(tsv.toStdString(), &error).empty());
+    QVERIFY(read_implantation_bids(tsv.toStdString(), &error).empty());
     QVERIFY2(error.find("_coordsystem.json") != std::string::npos, error.c_str());
 
     writeFile(dir.filePath(QStringLiteral("sub-01_ses-01_coordsystem.json")),
               R"({"iEEGCoordinateSystem": "ACPC", "iEEGCoordinateUnits": "furlong"})");
-    QVERIFY(IeegImplantation::readBids(tsv.toStdString(), &error).empty());
+    QVERIFY(read_implantation_bids(tsv.toStdString(), &error).empty());
     QVERIFY2(error.find("furlong") != std::string::npos, error.c_str());
 
     writeFile(dir.filePath(QStringLiteral("sub-01_ses-01_coordsystem.json")),
               R"({"iEEGCoordinateSystem": "ACPC", "iEEGCoordinateUnits": "mm"})");
-    const IeegImplantation implantation = IeegImplantation::readBids(tsv.toStdString(), &error);
+    const IeegImplantation implantation = read_implantation_bids(tsv.toStdString(), &error);
     QCOMPARE(implantation.contacts().size(), 8);
     QCOMPARE(implantation.coordinateSystem(), std::string("ACPC"));
     QVERIFY(implantation.contacts()[1].position.isApprox(Eigen::Vector3f(0.01f, 0.0f, 0.0f))); // mm -> m
@@ -255,7 +256,7 @@ void TestIeeg::readsBidsElectrodes()
 
 //=============================================================================================================
 
-void TestIeeg::bipolarPairsFollowLeads()
+void TestChannelsIeeg::bipolarPairsFollowLeads()
 {
     // A depth lead whose last contact is too far for a neighbour, and six grid contacts of unknown shape
     std::vector<IeegContact> contacts = {contact("LA1", 0, 0, 0), contact("LA2", 0, 0, 3.5), contact("LA3", 0, 0, 7),
@@ -310,7 +311,7 @@ void TestIeeg::bipolarPairsFollowLeads()
 
 //=============================================================================================================
 
-void TestIeeg::surfaceMapMatchesStcNearSensors()
+void TestChannelsIeeg::surfaceMapMatchesStcNearSensors()
 {
     // Vertices every 2 mm along x; contacts at 0.8 mm and 8 mm; the reach is 5 mm
     Eigen::MatrixX3f vertices = Eigen::MatrixX3f::Zero(6, 3);
@@ -348,5 +349,5 @@ void TestIeeg::surfaceMapMatchesStcNearSensors()
 
 //=============================================================================================================
 
-QTEST_GUILESS_MAIN(TestIeeg)
-#include "test_ieeg.moc"
+QTEST_GUILESS_MAIN(TestChannelsIeeg)
+#include "test_channels_ieeg.moc"

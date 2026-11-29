@@ -101,10 +101,10 @@ component_management:
       name: libs/mne/fwd
       paths:
         - src/libs/mne/fwd/**
-    - component_id: libs_ieeg
-      name: libs/mne/ieeg
+    - component_id: libs_channels_ieeg
+      name: libs/mne/channels/ieeg
       paths:
-        - src/libs/mne/ieeg/**
+        - src/libs/mne/channels/ieeg/**
     - component_id: libs_inv
       name: libs/mne/inv
       paths:

@@ -72,7 +72,6 @@ add_subdirectory(mne/viz)
 if(BUILD_VIZ_SDL) # the SDL3 backend of mne_viz; needs SDL3
   add_subdirectory(mne/viz/backends/sdl)
 endif()
-add_subdirectory(mne/ieeg)
 add_subdirectory(mne/fs)
 add_subdirectory(mne/mri)
 

@@ -72,11 +72,6 @@
       "code_lines": 6,
       "code_blocks": 5
     },
-    "src/libs/mne/ieeg": {
-      "markers": 0,
-      "code_lines": 0,
-      "code_blocks": 0
-    },
     "src/libs/mne/inv": {
       "markers": 13,
       "code_lines": 90,

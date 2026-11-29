@@ -19,7 +19,8 @@
 #include <mne/base/log.h>
 #include "electrodes.h"
 
-#include <mne/ieeg/ieeg_implantation.h>
+#include <mne/bids/bids_implantation.h>
+#include <mne/channels/ieeg/ieeg_implantation.h>
 #include <mne/mri/mri_vol_data.h>
 #include <mne/viz/backends/qt/3d/scene/multimodalscene.h>
 #include <mne/fiff/fiff_constants.h>
@@ -277,7 +278,7 @@ bool ElectrodesPlugin::loadCsv(const QString& path)
 bool ElectrodesPlugin::loadBids(const QString& path, const QString& t1Path)
 {
     std::string error;
-    mne::IeegImplantation implantation = mne::IeegImplantation::readBids(path.toStdString(), &error);
+    mne::IeegImplantation implantation = mne::read_implantation_bids(path.toStdString(), &error);
     m_lastError = QString::fromStdString(error);
     if (implantation.empty()) {
         Log::warning("ElectrodesPlugin::loadBids: {}", m_lastError.toStdString());

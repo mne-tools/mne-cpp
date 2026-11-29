@@ -14,14 +14,14 @@
  * The result is a sparse vertices x contacts matrix W, and vertex data = W * contact data.
  */
 
-#ifndef IEEG_SURFACE_MAP_H
-#define IEEG_SURFACE_MAP_H
+#ifndef CHANNELS_IEEG_SURFACE_MAP_H
+#define CHANNELS_IEEG_SURFACE_MAP_H
 
 //=============================================================================================================
 // INCLUDES
 //=============================================================================================================
 
-#include "ieeg_global.h"
+#include <mne/channels/channels_global.h>
 
 //=============================================================================================================
 // EIGEN INCLUDES
@@ -55,7 +55,7 @@ enum class IeegSurfaceMapMode
  *
  * @snippet ex_ieeg/main.cpp ieeg_surface_map_usage
  */
-class IEEGSHARED_EXPORT IeegSurfaceMap
+class CHANNELSSHARED_EXPORT IeegSurfaceMap
 {
 public:
     //=========================================================================================================
@@ -82,4 +82,4 @@ public:
 
 } // namespace mne
 
-#endif // IEEG_SURFACE_MAP_H
+#endif // CHANNELS_IEEG_SURFACE_MAP_H

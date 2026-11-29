@@ -18,7 +18,7 @@
 
 #include "instancing.h"
 #include "../figures/colormap.h"
-#include <mne/ieeg/ieeg_surface_map.h>
+#include <mne/channels/ieeg/ieeg_surface_map.h>
 #include <mne/viz/views/ray_picking.h>
 
 //=============================================================================================================

@@ -95,11 +95,6 @@
       "public_header_includes": 0,
       "modules": []
     },
-    "ieeg": {
-      "tokens": 0,
-      "public_header_includes": 0,
-      "modules": []
-    },
     "inv": {
       "tokens": 0,
       "public_header_includes": 0,

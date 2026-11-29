@@ -18,9 +18,9 @@
 // INCLUDES
 //=============================================================================================================
 
-#include <mne/ieeg/ieeg_implantation.h>
-#include <mne/ieeg/ieeg_reference.h>
-#include <mne/ieeg/ieeg_surface_map.h>
+#include <mne/channels/ieeg/ieeg_implantation.h>
+#include <mne/channels/ieeg/ieeg_reference.h>
+#include <mne/channels/ieeg/ieeg_surface_map.h>
 #include <mne/base/string_utils.h>
 #include <mne/viz/brain/brain_snapshot.h>
 #include <mne/viz/brain/brainsurface.h>
@@ -256,7 +256,7 @@ int main(int argc, char* argv[])
     }
     const IeegImplantation implantation(contacts, "ACPC");
     const IeegLead& lead = implantation.leads().front(); // contacts ordered LA1, LA2, LA3
-    // IeegImplantation::readBids("sub-01_electrodes.tsv") reads the same from BIDS iEEG
+    // read_implantation_bids("sub-01_electrodes.tsv") (mne_bids) reads the same from BIDS iEEG
     //! [ieeg_implantation_usage]
     ok &= expect(implantation.leads().size() == 1 && lead.name == "LA" && lead.type == IeegLeadType::Depth && lead.contacts == std::vector<int>({1, 2, 0}),
                  "IeegImplantation: one depth lead LA, ordered by contact number");

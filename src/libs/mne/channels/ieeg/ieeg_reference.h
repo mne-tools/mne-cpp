@@ -15,14 +15,14 @@
  * along the rows and columns of a grid.
  */
 
-#ifndef IEEG_REFERENCE_H
-#define IEEG_REFERENCE_H
+#ifndef CHANNELS_IEEG_REFERENCE_H
+#define CHANNELS_IEEG_REFERENCE_H
 
 //=============================================================================================================
 // INCLUDES
 //=============================================================================================================
 
-#include "ieeg_global.h"
+#include <mne/channels/channels_global.h>
 
 //=============================================================================================================
 // EIGEN INCLUDES
@@ -53,7 +53,7 @@ class IeegImplantation;
  *
  * @snippet ex_ieeg/main.cpp ieeg_reference_usage
  */
-struct IEEGSHARED_EXPORT IeegBipolarPair
+struct CHANNELSSHARED_EXPORT IeegBipolarPair
 {
     int anode = -1;                                     /**< Contact index of the anode. */
     int cathode = -1;                                   /**< Contact index of the cathode. */
@@ -67,7 +67,7 @@ struct IEEGSHARED_EXPORT IeegBipolarPair
  *
  * @snippet ex_ieeg/main.cpp ieeg_reference_usage
  */
-class IEEGSHARED_EXPORT IeegReference
+class CHANNELSSHARED_EXPORT IeegReference
 {
 public:
     /** Contacts further apart than this are not paired: they are not neighbours on one lead. */
@@ -97,4 +97,4 @@ public:
 
 } // namespace mne
 
-#endif // IEEG_REFERENCE_H
+#endif // CHANNELS_IEEG_REFERENCE_H

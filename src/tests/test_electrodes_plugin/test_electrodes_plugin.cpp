@@ -21,7 +21,7 @@
 #include <mne/viz/brain/electrodeobject.h>
 #include <mne/viz/backends/qt/3d/scene/multimodalscene.h>
 #include <mne/viz/brain/pickresult.h>
-#include <mne/ieeg/ieeg_implantation.h>
+#include <mne/channels/ieeg/ieeg_implantation.h>
 #include <mne/base/log.h>
 #include "../common/scoped_log_capture.h"
 #include <mne/mri/mri_types.h>

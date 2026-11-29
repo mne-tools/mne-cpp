@@ -35,8 +35,8 @@
       "missing_tests": []
     },
     "channels": {
-      "classes": 8,
-      "tested": 8,
+      "classes": 14,
+      "tested": 14,
       "untested": [],
       "missing_tests": []
     },
@@ -172,12 +172,6 @@
         "FwdThreadArg",
         "fitUserRec"
       ],
-      "missing_tests": []
-    },
-    "ieeg": {
-      "classes": 6,
-      "tested": 6,
-      "untested": [],
       "missing_tests": []
     },
     "inv": {

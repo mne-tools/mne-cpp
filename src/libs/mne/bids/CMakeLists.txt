@@ -16,6 +16,7 @@ set(SOURCES
   bids_event.cpp
   bids_dataset_description.cpp
   bids_raw_data.cpp
+  bids_implantation.cpp
   readers/bids_edf_reader.cpp
   readers/bids_brain_vision_reader.cpp
 )
@@ -31,6 +32,7 @@ set(HEADERS
   bids_tsv.h
   bids_dataset_description.h
   bids_raw_data.h
+  bids_implantation.h
   readers/bids_abstract_format_reader.h
   readers/bids_edf_reader.h
   readers/bids_brain_vision_reader.h
@@ -41,7 +43,7 @@ add_library(${PROJECT_NAME} ${SOURCES} ${HEADERS})
 target_include_directories(${PROJECT_NAME} PUBLIC $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/../..> $<INSTALL_INTERFACE:include>)
 
 # FiffInfo/FiffRawData appear in the public headers, so consumers need mne_fiff too
-target_link_libraries(${PROJECT_NAME} PUBLIC mne_fiff)
+target_link_libraries(${PROJECT_NAME} PUBLIC mne_fiff mne_channels)
 target_link_libraries(${PROJECT_NAME} PRIVATE
   mne_base
   Eigen3::Eigen)
