@@ -722,6 +722,14 @@ aliases; replace the old spelling as below.
   GPU frames, or SVG) or a FreeSurfer surface with a source estimate (PNG)
   headless, without Qt, a window system or a GPU, on the software backend of
   `mne_viz`; `--autoscale` scales channel types to their signals.
+- Every new example comes with a figure (T8.6): the example template in
+  `resources/wizards/mnecpp/example` is a CMake project whose Qt-free
+  `main.cpp` computes a result from data and saves it as a captioned figure
+  with `viz::FigureWriter`, and the new guide *Writing an Example* covers
+  where examples live, the file comment the gallery page is built from, the
+  G11 figure rules, `run_examples.py --check`, the figure ratchet and the
+  registry entries. `test_example_template` keeps the template free of qmake
+  files and placeholders and checks that it writes a figure.
 - The remaining 28 console-only examples publish figures of what they
   compute (T8.4 batch 2), with estimate and ground truth together where one
   exists: forward and inverse (sensitivity maps, dipole fields as TopoMaps,

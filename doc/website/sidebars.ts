@@ -283,6 +283,7 @@ const sidebars: SidebarsConfig = {
                 'development/contr-git',
                 'development/contr-docuimprovements',
                 'development/writingtest',
+                'development/contr-examples',
                 'development/quality',
             ],
         },

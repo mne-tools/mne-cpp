@@ -1,0 +1,200 @@
+---
+title: Writing an Example
+sidebar_label: Writing an Example
+---
+
+# Writing an Example
+
+An example is a small program that shows one task with MNE-CPP. Each example has a page in the
+[example gallery](../examples/index.mdx). The page shows the text of the example's file comment, the figures the
+example writes and its console output. Every example writes at least one figure. This page explains how to add one.
+
+## Where examples live
+
+Each example is a folder `src/examples/ex_<topic>/` with two files:
+
+- `CMakeLists.txt` builds the program `ex_<topic>`.
+- `main.cpp` holds the code. Larger examples may add more `.cpp` and `.h` files.
+
+Register the folder in [`src/examples/CMakeLists.txt`](https://github.com/mne-tools/mne-cpp/blob/staging/src/examples/CMakeLists.txt)
+with `add_subdirectory(ex_<topic>)`. The file has two sections:
+
+- **Qt-free examples** come first, inside `if(NOT WASM)`. They link the libraries only, for example
+  `mne_base`, `mne_fiff` and `mne_viz`. Prefer this section for new examples.
+- **Qt examples** come after `if(NOT MNE_BUILD_QT) return() endif()`. Use it only when the example needs
+  `mne_viz_qt` or another Qt module, for example for a 3-D view or a Qt widget.
+
+The programs are written to `out/Release/examples/`.
+
+## Start from the template
+
+[`resources/wizards/mnecpp/example/`](https://github.com/mne-tools/mne-cpp/tree/staging/resources/wizards/mnecpp/example)
+holds a template for a Qt-free example. It has a `CMakeLists.txt`, a `main.cpp` and a `wizard.json` for Qt Creator.
+The `main.cpp` reads EEG data, computes the global field power and saves it as a figure. Replace the computation
+with your own and keep the structure.
+
+To use it without Qt Creator, copy `CMakeLists.txt` and `main.cpp` to `src/examples/ex_<topic>/` and replace every
+`%{...}` placeholder:
+
+| Placeholder | Value |
+|-------------|-------|
+| `%{ProjectName}` | The program name, `ex_<topic>` |
+| `%{CppFileName}` | `main.cpp` |
+| `%{author}`, `%{eMail}` | Your name and e-mail address |
+| `%{Since}` | The MNE-CPP version the example first appears in, e.g. `3.0.0` |
+| `%{Month}`, `%{Year}` | The current month and year |
+| `%{exDescription}` | One sentence for the gallery, without the final full stop |
+
+In Qt Creator, copy `resources/wizards/mnecpp` to your wizard directory (see [Coding Conventions](contr-style.mdx)).
+Then choose **MNE-CPP Example** under *New Project* and create the project in `src/examples`.
+The wizard fills in the placeholders. Add the `add_subdirectory` line yourself and open the MNE-CPP root project.
+
+## The file comment
+
+`main.cpp` starts with the SPDX header from the [coding conventions](contr-style.mdx). The gallery page takes its
+text from this comment ([`generate_examples.py`](https://github.com/mne-tools/mne-cpp/blob/staging/scripts/doxy2mdx/generate_examples.py)):
+
+```cpp
+//=============================================================================================================
+/**
+ * SPDX-License-Identifier: BSD-3-Clause
+ * Copyright (c) 2026 MNE-CPP Authors
+ *
+ * @file     main.cpp
+ * @author   Jane Doe <jane.doe@example.org>
+ * @since    3.0.0
+ * @date     November 2026
+ * @brief    Compute the global field power of a raw recording.
+ *
+ * Reads the first seconds of the EEG channels of a raw FIFF file and computes their global field power.
+ * With MNE_CPP_FIGURE_DIR set, the global field power over time is saved there as a figure.
+ */
+```
+
+- The `@brief` is the summary of the page and of the gallery card. It may continue on the next lines.
+- The paragraphs after an empty line are the description of the page. Say what the example computes and
+  which figures it writes.
+- Put `@brief` after the other tags. The text ends at the next tag or at the end of the comment.
+
+Include sections follow the banners in [AGENTS.md](https://github.com/mne-tools/mne-cpp/blob/staging/AGENTS.md).
+The `#include <mne/...>` lines decide which library the page is filed under.
+
+## Every example writes a figure
+
+The gallery rule G11 asks for at least one figure per example. The figure shows the result the example computes,
+from its own data. Where a known answer exists, show the estimate and the truth together.
+
+The figures are generated on the fly. Every website build runs the examples and publishes what they write.
+Nothing is committed: `doc/website/static/img/examples/` is git-ignored.
+
+[`run_examples.py --check`](https://github.com/mne-tools/mne-cpp/blob/staging/scripts/doxy2mdx/run_examples.py)
+applies the G11 rules. The build fails when an example:
+
+- exits with a code other than 0,
+- writes no figure,
+- writes a PNG that does not decode or is smaller than 400 x 300 pixels,
+- writes a figure of one colour only,
+- writes a figure without a caption.
+
+The example runs with its default options and without a display. So give every option a default, for example a
+file from `resources/data/mne-cpp-test-data` or `resources/data/MNE-sample-data` next to the binary
+(`<binary>/../resources/data/...`). An example with an interactive window saves its figures and exits when
+`MNE_CPP_FIGURE_DIR` is set.
+
+### Saving figures
+
+Figures are written only when the environment variable `MNE_CPP_FIGURE_DIR` is set. Without it, saving does nothing.
+So save your figures unconditionally. Files are named `01_<name>.png`, `02_<name>.png`, ... in the order they are
+saved. The caption is stored in the PNG and shown below the figure. Write a caption that says what the figure shows.
+
+- **Qt-free examples** use `mne::viz::FigureWriter::save` from `mne/viz/figures/figure_writer.h`. It takes a
+  `viz::DisplayList` (for example from `LineChart::render`, `SceneFigure` or a `Canvas`), a `RasterImage` or an
+  RGBA `Image` (for example from `BrainSnapshot`):
+
+  ```cpp
+  viz::LineChart chart;
+  chart.set_title("Global field power");
+  chart.add_series(time, gfp, "GFP");
+  const viz::FontTextMetrics metrics(viz::FontLibrary::shared());
+  viz::FigureWriter::save(chart.render(900, 450, metrics, viz::Font{"", 0.0, 13.0}), "global_field_power",
+                          "Global field power of the EEG channels over the first 5 s.");
+  ```
+
+- **Qt examples** use `mne::viz::qt::FigureExporter::save` from
+  `mne/viz/backends/qt/plots/helpers/figureexporter.h`. It renders a `QWidget` offscreen or writes a `QImage`.
+  It numbers its figures together with `FigureWriter`.
+
+## Run it locally
+
+Build the example and run it with a figure directory:
+
+```bash
+cmake --build build/developer-dynamic --target ex_<topic>
+MNE_CPP_FIGURE_DIR=$PWD/figures ./out/Release/examples/ex_<topic>
+```
+
+Then check it as the website build does:
+
+```bash
+python3 scripts/doxy2mdx/run_examples.py --check ex_<topic>
+```
+
+This writes the figures and the console output to `doc/website/static/img/examples/ex_<topic>/`. Look at the figures.
+Then regenerate the gallery pages and commit the new page under `doc/website/docs/examples/`:
+
+```bash
+python3 scripts/doxy2mdx/generate_examples.py
+```
+
+## The figure ratchet
+
+[`audit_example_figures.py`](https://github.com/mne-tools/mne-cpp/blob/staging/scripts/quality/audit_example_figures.py)
+scans the sources of every example for a call of `FigureWriter::save` or `FigureExporter::save`.
+Examples without such a call are listed in `scripts/quality/example_figures_policy.json`. This list may only shrink:
+
+- `--check` fails on an example without a figure call that is not listed.
+- `--check` fails on a listed example that has a figure call now. Take it off the list.
+
+Do not add a new example to the list. A new example comes with a figure.
+
+```bash
+python3 scripts/quality/audit_example_figures.py --check
+```
+
+## Register the example
+
+Every example needs an entry in `examples.entries` of [`doc/api_registry.json`](https://github.com/mne-tools/mne-cpp/blob/staging/doc/api_registry.json).
+`generate_examples.py` fails without one:
+
+```json
+"ex_<topic>": {
+  "title": "Compute the global field power of a raw recording",
+  "tasks": ["signal-analysis"],
+  "modalities": ["eeg"],
+  "level": "start"
+}
+```
+
+The `title` is unique. `tasks`, `modalities` and `level` take the values in `examples.facets`. An optional
+`library` files the page under another library than the one derived from the includes.
+
+An example is also the place where the API reference shows how a class is used. Mark a region in the source:
+
+```cpp
+//! [global_field_power]
+const RowVectorXd gfp = ...;
+//! [global_field_power]
+```
+
+Then name it in the class entry in `classes`: set `"example": "ex_<topic>"` and add
+`"ex_<topic>/main.cpp#global_field_power"` to `example_snippet`. Each marker appears exactly twice in a file.
+`scripts/validate_api_registry.py` checks the references.
+
+## Checklist
+
+- The folder `src/examples/ex_<topic>/` has a `CMakeLists.txt` and a `main.cpp` and is added to
+  `src/examples/CMakeLists.txt`.
+- The file comment has a `@brief` and a description.
+- The example runs without options and writes at least one captioned figure.
+- `run_examples.py --check ex_<topic>` and `audit_example_figures.py --check` pass.
+- `doc/api_registry.json` has an entry for the example, and the generated page is committed.

@@ -970,6 +970,8 @@ EXCLUDE_PATTERNS: tuple[str, ...] = (
     "doc/website/.docusaurus/*",
     "doc/website/node_modules/*",
     "doc/website/build/*",
+    # Qt Creator templates: the year and author are %{...} placeholders until a file is generated
+    "resources/wizards/*",
 )
 
 
@@ -1055,6 +1057,10 @@ def iter_in_scope(repo_root: Path) -> list[Path]:
                 continue
             # Prune the third-party trees under src/3rdparty.
             if rel_parts == ("src",) and d == "3rdparty":
+                prune.append(d)
+                continue
+            # Prune the Qt Creator templates (see EXCLUDE_PATTERNS).
+            if rel_parts == ("resources",) and d == "wizards":
                 prune.append(d)
                 continue
             # Inside doc/website prune everything except src/.
