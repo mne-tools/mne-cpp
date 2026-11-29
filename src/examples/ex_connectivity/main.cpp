@@ -13,6 +13,9 @@
  * @since    0.1.0
  * @date     July, 2016
  * @brief    Sensor- or source-level functional connectivity of averaged MEG/EEG data with a selectable metric, shown as a 3D network.
+ *
+ * With MNE_CPP_FIGURE_DIR set, the network of the chosen metric is rendered on the CPU (BrainSnapshot) next to its
+ * connectivity matrix and written as a figure, and the example exits instead of opening the interactive view.
  */
 
 //=============================================================================================================
@@ -38,6 +41,14 @@
 #include <mne/fiff/fiff_events.h>
 #include <mne/viz/backends/qt/kit/panelwidget.h>
 #include <mne/viz/panels/connectivity_panel.h>
+#include <mne/viz/brain/brain_snapshot.h>
+#include <mne/viz/brain/brainsurface.h>
+#include <mne/viz/brain/networkobject.h>
+#include <mne/viz/figures/canvas.h>
+#include <mne/viz/figures/figure_writer.h>
+#include <mne/viz/figures/font_library.h>
+#include <mne/viz/figures/font_text_metrics.h>
+#include <mne/viz/figures/image_plot.h>
 
 //=============================================================================================================
 // QT INCLUDES
@@ -56,7 +67,12 @@
 // STL INCLUDES
 //=============================================================================================================
 
+#include <filesystem>
+#include <format>
+#include <limits>
 #include <memory>
+#include <string>
+#include <vector>
 
 //=============================================================================================================
 // USED NAMESPACES
@@ -66,6 +82,143 @@ using namespace mne::viz;
 using namespace mne::viz::qt;
 using namespace mne;
 using namespace Eigen;
+
+//=============================================================================================================
+// DEFINE GLOBAL METHODS
+//=============================================================================================================
+
+namespace
+{
+
+//=============================================================================================================
+/**
+ * Appends the commands of @p panel to @p figure, moved by (x, y).
+ *
+ * @param[in, out] figure   The figure.
+ * @param[in] panel         The panel.
+ * @param[in] x             Left edge of the panel in the figure.
+ * @param[in] y             Top edge of the panel in the figure.
+ */
+void place(DisplayList& figure, const DisplayList& panel, double x, double y)
+{
+    const mne::viz::Transform shift = mne::viz::Transform::translation(x, y);
+    figure.commands.reserve(figure.commands.size() + panel.commands.size());
+    for (Command command : panel.commands) {
+        command.transform = command.transform * shift;
+        for (Clip& clip : command.clips) {
+            clip.transform = clip.transform * shift;
+        }
+        figure.commands.push_back(std::move(command));
+    }
+}
+
+//=============================================================================================================
+/**
+ * Renders a network from above, its edges above a threshold, over the translucent inflated surfaces.
+ *
+ * @param[in] network     The network, normalized.
+ * @param[in] surfaces    The inflated surfaces the nodes lie on, or none for sensor-level networks.
+ * @param[in] threshold   Edges with smaller weights are not drawn.
+ * @param[in] width       Width in logical pixels.
+ * @param[in] height      Height in logical pixels.
+ *
+ * @return The image, at twice the size.
+ */
+std::shared_ptr<const Image> renderNetwork(const Network& network, FsSurfaceSet* surfaces, double threshold, int width, int height)
+{
+    NetworkObject glyphs;
+    glyphs.load(network);
+    glyphs.setThreshold(threshold);
+    BrainSnapshot snapshot;
+    if (surfaces) {
+        for (auto& [hemi, surface] : surfaces->data()) {
+            auto brainSurface = std::make_shared<BrainSurface>();
+            brainSurface->fromSurface(surface);
+            brainSurface->setHemi(hemi);
+            brainSurface->setTissueType(BrainSurface::TissueBrain);
+            brainSurface->translateX(-surface.offset().x()); // where the node positions put the hemisphere
+            snapshot.set_surface(std::format("{}_inflated", hemi == 0 ? "lh" : "rh"), brainSurface);
+        }
+    }
+    snapshot.view().surfaceType = "inflated";
+    snapshot.view().brainShader = Holographic;
+    snapshot.view().visibility.network = true;
+    snapshot.view().preset = static_cast<int>(ViewPreset::Top);
+    snapshot.scene().network = &glyphs;
+    Eigen::Vector3f low = Eigen::Vector3f::Constant(std::numeric_limits<float>::max());
+    Eigen::Vector3f high = Eigen::Vector3f::Constant(std::numeric_limits<float>::lowest());
+    for (const NetworkNode& node : network.nodes()) {
+        low = low.cwiseMin(node.position());
+        high = high.cwiseMax(node.position());
+    }
+    if (!network.nodes().empty()) {
+        snapshot.set_camera((low + high) * 0.5f, (high - low).maxCoeff());
+    }
+    return std::make_shared<const Image>(snapshot.render(width, height, 2.0));
+}
+
+//=============================================================================================================
+/**
+ * @param[in] network   The network.
+ * @param[in] title     Title above the matrix.
+ *
+ * @return The weight of every pair of nodes as an image plot.
+ */
+ImagePlot matrixPlot(const Network& network, const std::string& title)
+{
+    const Eigen::MatrixXd weights = network.connectivity_matrix();
+    const Eigen::MatrixXd rowMajor = weights.transpose(); // Eigen stores columns; ImagePlot reads rows
+    ImagePlot plot;
+    plot.set_data(static_cast<int>(weights.rows()), static_cast<int>(weights.cols()), std::vector<double>(rowMajor.data(), rowMajor.data() + rowMajor.size()));
+    plot.set_colormap("Viridis");
+    plot.set_color_range(0.0, 1.0);
+    plot.set_title(title);
+    plot.set_x_label("node");
+    plot.set_y_label("node");
+    plot.set_colorbar_label("weight");
+    return plot;
+}
+
+//=============================================================================================================
+/**
+ * Writes the network from above next to its connectivity matrix.
+ *
+ * @param[in] network     The network, normalized.
+ * @param[in] surfaces    The inflated surfaces the nodes lie on, or none for sensor-level networks.
+ * @param[in] trials      Number of trials it was computed from.
+ *
+ * @return Whether the figure was written.
+ */
+bool writeNetworkFigure(const Network& network, FsSurfaceSet* surfaces, int trials)
+{
+    constexpr double kThreshold = 0.9;
+    constexpr double kWidth = 480.0;
+    constexpr double kHeight = 450.0;
+    constexpr double kTitle = 30.0;
+    const FontTextMetrics metrics(FontLibrary::shared());
+    const Font font{"", 0.0, 13.0};
+    const auto [lower, upper] = network.frequency_range();
+    Canvas canvas(kWidth + kHeight, kTitle + kHeight, Color::white());
+    canvas.set_antialiasing(true);
+    canvas.set_font(font);
+    canvas.draw_image(Rect{0.0, kTitle, kWidth, kHeight}, renderNetwork(network, surfaces, kThreshold, static_cast<int>(kWidth), static_cast<int>(kHeight)), true);
+    canvas.set_pen(Color{51, 51, 51});
+    canvas.draw_text(Rect{0.0, 0.0, kWidth, kTitle}, Align::HCenter | Align::VCenter,
+                     std::format("{} network from above, weights >= {:g}", network.method(), kThreshold));
+    DisplayList figure = canvas.take();
+    place(figure, matrixPlot(network, std::format("{} matrix, {:g} to {:g} Hz", network.method(), lower, upper)).render(kHeight, kHeight + kTitle, metrics, font),
+          kWidth, 0.0);
+    const auto strong = (network.connectivity_matrix(EdgeSet::full, false).array() >= kThreshold).count();
+    const std::filesystem::path written = FigureWriter::save(
+        figure, "network",
+        std::format("{} connectivity of {} {} nodes from {} trials, averaged over {:g} to {:g} Hz and normalized: the {} {} with weights of at least {:g} "
+                    "from above (left) and all node pairs (right).",
+                    network.method(), network.nodes().size(), surfaces ? "source" : "sensor", trials, lower, upper, strong, strong == 1 ? "edge" : "edges",
+                    kThreshold));
+    return !written.empty();
+}
+
+} // namespace
 
 //=============================================================================================================
 // MAIN
@@ -357,6 +510,15 @@ int main(int argc, char* argv[])
 
         pConnectivitySettingsManager->m_settings.append(connectivityData);
         pConnectivitySettingsManager->m_dataListOriginal.append(connectivityData);
+    }
+
+    // Figures for the documentation: rendered without a window, then the example ends
+    if (FigureWriter::enabled()) {
+        pConnectivitySettingsManager->onNumberTrialsChanged(iNumTrials);
+        pConnectivitySettingsManager->onFreqBandChanged(7.0f, 13.0f);
+        const bool written = !pConnectivitySettingsManager->m_networkData.empty() &&
+            writeNetworkFigure(pConnectivitySettingsManager->m_networkData.front(), bDoSourceLoc ? &tSurfSetInflated : nullptr, iNumTrials);
+        return written ? 0 : 1;
     }
 
     //Create NetworkView

@@ -11,6 +11,9 @@
  * @since    0.1.0
  * @date     July, 2012
  * @brief    Cluster the forward solution by cortical parcellation and compute an MNE, dSPM or sLORETA estimate of an evoked response.
+ *
+ * With MNE_CPP_FIGURE_DIR set, the estimate at its peak is rendered on the cortex on the CPU (BrainSnapshot) and written
+ * as a figure with the time course of the peak source, and the example exits instead of opening the interactive view.
  */
 
 //=============================================================================================================
@@ -26,6 +29,14 @@
 #include <mne/inv/minimum_norm/inv_minimum_norm.h>
 #include <mne/viz/backends/qt/3d/view/brainview.h>
 #include <mne/viz/backends/qt/3d/model/braintreemodel.h>
+#include <mne/viz/brain/brain_snapshot.h>
+#include <mne/viz/brain/brainsurface.h>
+#include <mne/viz/figures/canvas.h>
+#include <mne/viz/figures/colormap.h>
+#include <mne/viz/figures/figure_writer.h>
+#include <mne/viz/figures/font_library.h>
+#include <mne/viz/figures/font_text_metrics.h>
+#include <mne/viz/figures/line_chart.h>
 #include <mne/math/linalg.h>
 #include <mne/base/log.h>
 
@@ -43,7 +54,15 @@
 // STL INCLUDES
 //=============================================================================================================
 
+#include <algorithm>
+#include <array>
+#include <cstdint>
+#include <format>
 #include <iostream>
+#include <memory>
+#include <string>
+#include <utility>
+#include <vector>
 
 //=============================================================================================================
 // USED NAMESPACES
@@ -53,6 +72,277 @@ using namespace mne;
 using namespace Eigen;
 using namespace mne::viz;
 using namespace mne::viz::qt;
+
+//=============================================================================================================
+// DEFINE GLOBAL METHODS
+//=============================================================================================================
+
+namespace
+{
+
+//=============================================================================================================
+/**
+ * The vertices of each source of a hemisphere: those of its cluster for a clustered source space, else the
+ * source's own vertex.
+ *
+ * @param[in] src    The source spaces of the forward solution.
+ * @param[in] hemi   Hemisphere, 0 for left, 1 for right.
+ *
+ * @return One list of vertices per source of the hemisphere.
+ */
+std::vector<Eigen::VectorXi> sourceVertices(const MNESourceSpaces& src, int hemi)
+{
+    std::vector<Eigen::VectorXi> vertices;
+    const MNEHemisphere* hemisphere = hemi < src.size() ? src.hemisphereAt(hemi) : nullptr;
+    if (!hemisphere) {
+        return vertices;
+    }
+    if (std::ssize(hemisphere->cluster_info.clusterVertnos) == hemisphere->vertno.size()) {
+        return hemisphere->cluster_info.clusterVertnos;
+    }
+    vertices.reserve(static_cast<std::size_t>(hemisphere->vertno.size()));
+    for (const int vertex : hemisphere->vertno) {
+        vertices.push_back(Eigen::VectorXi::Constant(1, vertex));
+    }
+    return vertices;
+}
+
+//=============================================================================================================
+/**
+ * Spreads the values of sources over a surface: the vertices of each source take its value, then in each step
+ * every vertex without a value takes the mean of its neighbours that have one, until all connected vertices have
+ * a value, as the smoothing steps of mne_render do; then a few steps of averaging over the neighbours smooth the
+ * result.
+ *
+ * @param[in] surface    The surface.
+ * @param[in] vertices   The vertices of each source.
+ * @param[in] values     The value of each source.
+ *
+ * @return One value per vertex of the surface.
+ */
+Eigen::VectorXf spreadOverSurface(const FsSurface& surface, const std::vector<Eigen::VectorXi>& vertices, const Eigen::VectorXd& values)
+{
+    const auto count = static_cast<std::size_t>(surface.rr().rows());
+    std::vector<std::vector<int>> neighbours(count);
+    for (Eigen::Index t = 0; t < surface.tris().rows(); ++t) {
+        for (int k = 0; k < 3; ++k) {
+            const int a = surface.tris()(t, k);
+            const int b = surface.tris()(t, (k + 1) % 3);
+            neighbours[static_cast<std::size_t>(a)].push_back(b);
+            neighbours[static_cast<std::size_t>(b)].push_back(a);
+        }
+    }
+    Eigen::VectorXf value = Eigen::VectorXf::Zero(static_cast<Eigen::Index>(count));
+    std::vector<bool> known(count, false);
+    for (std::size_t source = 0; source < vertices.size() && std::cmp_less(source, values.size()); ++source) {
+        for (const int vertex : vertices[source]) {
+            if (vertex >= 0 && std::cmp_less(vertex, count)) {
+                value[vertex] = static_cast<float>(values[static_cast<Eigen::Index>(source)]);
+                known[static_cast<std::size_t>(vertex)] = true;
+            }
+        }
+    }
+    for (bool grown = true; grown;) {
+        grown = false;
+        Eigen::VectorXf next = value;
+        std::vector<bool> nextKnown = known;
+        for (std::size_t v = 0; v < count; ++v) {
+            if (known[v]) {
+                continue;
+            }
+            float sum = 0.f;
+            int n = 0;
+            for (const int w : neighbours[v]) {
+                if (known[static_cast<std::size_t>(w)]) {
+                    sum += value[w];
+                    ++n;
+                }
+            }
+            if (n > 0) {
+                next[static_cast<Eigen::Index>(v)] = sum / static_cast<float>(n);
+                nextKnown[v] = true;
+                grown = true;
+            }
+        }
+        value = std::move(next);
+        known = std::move(nextKnown);
+    }
+    // A few smoothing steps soften the borders between the patches of the sources
+    for (int step = 0; step < 5; ++step) {
+        Eigen::VectorXf next = value;
+        for (std::size_t v = 0; v < count; ++v) {
+            float sum = value[static_cast<Eigen::Index>(v)];
+            for (const int w : neighbours[v]) {
+                sum += value[w];
+            }
+            next[static_cast<Eigen::Index>(v)] = sum / static_cast<float>(neighbours[v].size() + 1);
+        }
+        value = std::move(next);
+    }
+    return value;
+}
+
+//=============================================================================================================
+/**
+ * The name of a source: the parcellation label of its cluster, or its vertex.
+ *
+ * @param[in] src      The source spaces of the forward solution.
+ * @param[in] source   Index of the source, the sources of the left hemisphere first.
+ *
+ * @return The name, e.g. "lh G_temp_sup-Lateral" or "rh vertex 1234".
+ */
+std::string sourceName(const MNESourceSpaces& src, Eigen::Index source)
+{
+    const Eigen::Index nLh = src.size() > 0 ? src[0].vertno.size() : 0;
+    const int hemi = source < nLh ? 0 : 1;
+    const Eigen::Index k = source - (hemi == 0 ? 0 : nLh);
+    const MNEHemisphere* hemisphere = hemi < src.size() ? src.hemisphereAt(hemi) : nullptr;
+    if (!hemisphere || k >= hemisphere->vertno.size()) {
+        return std::format("source {}", source);
+    }
+    const std::vector<std::string>& labels = hemisphere->cluster_info.clusterLabelNames;
+    if (std::ssize(labels) == hemisphere->vertno.size()) {
+        return std::format("{} {}", hemi == 0 ? "lh" : "rh", labels[static_cast<std::size_t>(k)]);
+    }
+    return std::format("{} vertex {}", hemi == 0 ? "lh" : "rh", hemisphere->vertno(k));
+}
+
+//=============================================================================================================
+/**
+ * Writes the source estimate at its peak after the stimulus on the cortex of both hemispheres, from the left and from the right,
+ * and the time course of the source with the largest value.
+ *
+ * @param[in] stc        The source estimate, the sources of the left hemisphere first.
+ * @param[in] src        The source spaces of the forward solution of the estimate.
+ * @param[in] surfaces   Surfaces of the hemispheres the estimate is shown on.
+ * @param[in] method     Name of the estimate, e.g. "dSPM".
+ * @param[in] what       What was estimated, for the captions.
+ *
+ * @return Whether the figures were written.
+ */
+bool writeSourceEstimateFigures(const InvSourceEstimate& stc, const MNESourceSpaces& src, FsSurfaceSet& surfaces, const std::string& method, const std::string& what)
+{
+    if (stc.data.size() == 0 || stc.times.size() != stc.data.cols() || src.size() == 0) {
+        return false;
+    }
+    // The peak: the largest magnitude after the stimulus, or over all times if there is no sample after it
+    Eigen::Index firstSample = 0;
+    while (firstSample < stc.times.size() && stc.times(firstSample) < 0.f) {
+        ++firstSample;
+    }
+    if (firstSample == stc.times.size()) {
+        firstSample = 0;
+    }
+    Eigen::Index peakSource = 0;
+    Eigen::Index peakSample = 0;
+    const double peak = stc.data.rightCols(stc.data.cols() - firstSample).cwiseAbs().maxCoeff(&peakSource, &peakSample);
+    peakSample += firstSample;
+    const double threshold = 0.5 * peak;
+    const double peakTime = stc.times(peakSample);
+    const Eigen::Index nSourcesLh = src[0].vertno.size();
+
+    // Both hemispheres, the values at the peak spread over the cortex and coloured above half the peak
+    BrainSnapshot snapshot;
+    std::string surfaceType;
+    for (const auto& [hemi, surface] : surfaces.data()) {
+        const bool left = surface.hemi() == 0;
+        const Eigen::Index first = left ? 0 : nSourcesLh;
+        const Eigen::Index count = left ? nSourcesLh : stc.data.rows() - nSourcesLh;
+        if (count <= 0 || first + count > stc.data.rows()) {
+            continue;
+        }
+        const Eigen::VectorXf activity = spreadOverSurface(surface, sourceVertices(src, surface.hemi()), stc.data.col(peakSample).segment(first, count).cwiseAbs());
+        std::vector<std::uint32_t> colors(static_cast<std::size_t>(activity.size()), 0u);
+        for (Eigen::Index v = 0; v < activity.size(); ++v) {
+            if (activity[v] >= threshold && peak > threshold) {
+                const Color c = map_color(Colormap::Hot, std::clamp((activity[v] - threshold) / (peak - threshold), 0.0, 1.0));
+                colors[static_cast<std::size_t>(v)] = std::uint32_t{c.r} | (std::uint32_t{c.g} << 8) | (std::uint32_t{c.b} << 16) | (0xFFu << 24);
+            }
+        }
+        auto brainSurface = std::make_shared<BrainSurface>();
+        brainSurface->fromSurface(surface);
+        brainSurface->setHemi(surface.hemi());
+        brainSurface->setTissueType(BrainSurface::TissueBrain);
+        brainSurface->applySourceEstimateColors(colors);
+        surfaceType = surface.surf().empty() ? "inflated" : surface.surf();
+        snapshot.set_surface(std::format("{}_{}", left ? "lh" : "rh", surfaceType), brainSurface);
+    }
+    if (surfaceType.empty()) {
+        return false;
+    }
+    const auto lh = snapshot.surfaces().find("lh_" + surfaceType);
+    const auto rh = snapshot.surfaces().find("rh_" + surfaceType);
+    if (surfaceType == "inflated" && lh != snapshot.surfaces().end() && rh != snapshot.surfaces().end()) {
+        // Inflated hemispheres overlap; the brain view moves them 5 mm apart
+        const float lhMaxX = lh->second->maxX();
+        const float rhMinX = rh->second->minX();
+        lh->second->translateX(-0.0025f - lhMaxX);
+        rh->second->translateX(0.0025f - rhMinX);
+    }
+    snapshot.view().surfaceType = surfaceType;
+    snapshot.view().overlayMode = ModeSourceEstimate;
+    snapshot.view().zoom = 3.f;
+    snapshot.set_background(Color::white());
+
+    // The left hemisphere from the left and the right one from the right, above a colour bar
+    const FontTextMetrics metrics(FontLibrary::shared());
+    const Font font{"", 0.0, 13.0};
+    constexpr double kWidth = 480.0;
+    constexpr double kHeight = 400.0;
+    constexpr double kBar = 70.0;
+    Canvas canvas(2 * kWidth, kHeight + kBar, Color::white());
+    canvas.set_antialiasing(true);
+    canvas.set_font(font);
+    canvas.set_pen(Color::black());
+    const std::array<std::pair<ViewPreset, const char*>, 2> views{{{ViewPreset::Left, "left hemisphere from the left"}, {ViewPreset::Right, "right hemisphere from the right"}}};
+    for (std::size_t i = 0; i < views.size(); ++i) {
+        snapshot.view().preset = static_cast<int>(views[i].first);
+        const auto image = std::make_shared<const Image>(snapshot.render(static_cast<int>(kWidth), static_cast<int>(kHeight), 2.0));
+        const double left = static_cast<double>(i) * kWidth;
+        canvas.draw_image(Rect{left, 0.0, kWidth, kHeight}, image, true);
+        canvas.draw_text(Rect{left, 8.0, kWidth, 24.0}, Align::HCenter | Align::VCenter, views[i].second);
+    }
+    std::vector<GradientStop> stops;
+    stops.reserve(11);
+    for (int i = 0; i <= 10; ++i) {
+        stops.push_back({0.1 * i, map_color(Colormap::Hot, 0.1 * i)});
+    }
+    const Rect bar{kWidth - 200.0, kHeight + 8.0, 400.0, 16.0};
+    canvas.fill_rect(bar, Brush::linear_gradient({bar.x, 0.0}, {bar.x + bar.width, 0.0}, std::move(stops)));
+    canvas.draw_text(Rect{bar.x - 110.0, bar.y, 100.0, bar.height}, Align::Right | Align::VCenter, std::format("{:.3g}", threshold));
+    canvas.draw_text(Rect{bar.x + bar.width + 10.0, bar.y, 100.0, bar.height}, Align::Left | Align::VCenter, std::format("{:.3g}", peak));
+    canvas.draw_text(Rect{0.0, bar.y + bar.height + 6.0, 2 * kWidth, 24.0}, Align::HCenter | Align::VCenter,
+                     std::format("|{}| at t = {:.0f} ms; below half the peak not coloured", method, 1000.0 * peakTime));
+    bool written = !FigureWriter::save(canvas.take(), "source_estimate",
+                                       std::format("{} {} at its peak after the stimulus, t = {:.0f} ms, on the {} surfaces: the values of the {} sources spread over the "
+                                                   "cortex and coloured from half the peak value {:.3g} upwards; the largest is at {}.",
+                                                   method, what, 1000.0 * peakTime, surfaceType, stc.data.rows(), peak, sourceName(src, peakSource)))
+                        .empty();
+
+    // The time course of the source with the peak and the mean magnitude over all sources
+    const std::vector<double> times(stc.times.data(), stc.times.data() + stc.times.size());
+    std::vector<double> course(times.size());
+    std::vector<double> mean(times.size());
+    for (Eigen::Index t = 0; t < stc.data.cols(); ++t) {
+        course[static_cast<std::size_t>(t)] = stc.data(peakSource, t);
+        mean[static_cast<std::size_t>(t)] = stc.data.col(t).cwiseAbs().mean();
+    }
+    LineChart chart;
+    chart.set_title(std::format("{} time course at the peak source", method));
+    chart.set_x_label("time (s)");
+    chart.set_y_label(method);
+    chart.add_series(times, course, sourceName(src, peakSource), Color{200, 30, 30});
+    chart.add_series(times, mean, "mean |value| over all sources", Color{90, 90, 90});
+    chart.add_series({peakTime, peakTime}, {std::min(0.0, *std::ranges::min_element(course)), peak}, std::format("peak, {:.0f} ms", 1000.0 * peakTime), Color{40, 90, 200}, LineStyle::Dash);
+    written &= !FigureWriter::save(chart.render(900, 460, metrics, font), "peak_time_course",
+                                   std::format("{} time course of the source with the largest value ({}, red) and the mean magnitude over all {} "
+                                               "sources (grey); the dashed line marks the peak shown on the cortex.",
+                                               method, sourceName(src, peakSource), stc.data.rows()))
+                    .empty();
+    return written;
+}
+
+} // namespace
 
 //=============================================================================================================
 // MAIN
@@ -258,6 +548,19 @@ int main(int argc, char* argv[])
     //    sample += (qint32)ceil(0.106/sourceEstimate.tstep); //100ms
     //    sourceEstimate = sourceEstimate.reduce(sample, 1);
 
+    if (!t_sFileNameStc.isEmpty()) {
+        if (auto written = sourceEstimate.write(t_sFileNameStc.toStdU16String()); !written) {
+            Log::warning("{}", written.error().what());
+        }
+    }
+
+    // Figures for the documentation: rendered without a window, then the example ends
+    if (FigureWriter::enabled()) {
+        const bool written = writeSourceEstimateFigures(sourceEstimate, t_clusteredFwd.src, t_surfSet, method.toStdString(),
+                                                        std::format("estimate of '{}' on the clustered forward solution", evoked.comment));
+        return written ? 0 : 1;
+    }
+
     // Write source estimate to temp files for visualization
     int nVertLh = t_clusteredFwd.src[0].nuse;
     InvSourceEstimate stcLh, stcRh;
@@ -305,12 +608,6 @@ int main(int argc, char* argv[])
         pBrainView->startRealtimeStreaming();
     });
     pBrainView->loadSourceEstimate(lhStcPath.toStdU16String(), rhStcPath.toStdU16String());
-
-    if (!t_sFileNameStc.isEmpty()) {
-        if (auto written = sourceEstimate.write(t_sFileNameStc.toStdU16String()); !written) {
-            Log::warning("{}", written.error().what());
-        }
-    }
 
     pBrainView->show();
 

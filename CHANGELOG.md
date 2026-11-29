@@ -663,6 +663,27 @@ aliases; replace the old spelling as below.
   GPU frames, or SVG) or a FreeSurfer surface with a source estimate (PNG)
   headless, without Qt, a window system or a GPU, on the software backend of
   `mne_viz`; `--autoscale` scales channel types to their signals.
+- The 3-D examples that ended in an interactive view publish figures, and
+  the gallery runs every example except `ex_scene_sdl` (T8.5): the
+  minimum-norm examples show the estimate at its peak on the cortex and the
+  peak time course, the RAP-MUSIC examples the localized dipole pairs on each
+  hemisphere (and the pair correlation per window), `ex_connectivity` and
+  `ex_connectivity_comparison` the network over the cortex and the matrix per
+  metric, `ex_coreg` the digitizer points on the scalp after the fiducial
+  alignment and after ICP, `ex_read_fwd_disp_3D` and `ex_fs` the
+  parcellation, `ex_disp3d_scene` the interpolated grid, a picked sEEG contact
+  and an MRI slice, `ex_ieeg` a lead with painted values and bipolar traces,
+  `ex_interpolation` the evoked magnetometer field on the head surface, and
+  `ex_lsl` published against received samples over loopback.
+  `ex_connectivity_performance` runs a short sweep by default (`--full` for
+  the original one) and `ex_connectivity_comparison` computes only the
+  frequency bins it uses (seconds instead of about 10 minutes). Fixed along
+  the way: epoch times relative to the event and a pre-stimulus baseline in
+  the raw inverse examples, the `doMovie` option of
+  `ex_clustered_inverse_pwl_rap_music_raw`, the forward solution restricted to
+  the channels read in the ROI and single-trial RAP-MUSIC examples, and the
+  sensors of `ex_interpolation` moved into MRI coordinates (`--trans`). 29 of
+  82 examples remain without a figure.
 - Fourteen more examples publish figures of what they compute, through the
   Qt-free `viz::FigureWriter` (T8.4, first batch): `ex_dsp_analysis` (Welch
   peaks, envelope correlation), `ex_dsp_artifacts` (planted defects, detected

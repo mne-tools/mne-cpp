@@ -11,6 +11,10 @@
  * @since    0.1.0
  * @date     March, 2014
  * @brief    Localize dipole pairs in single trials of a raw recording with Powell RAP-MUSIC on a clustered forward solution.
+ *
+ * With MNE_CPP_FIGURE_DIR set, the first 20 s are localized (see --numSamples), the dipole pairs of the best-correlated
+ * window are rendered on the cortex on the CPU (BrainSnapshot) and written as figures with the correlation of the pairs
+ * over the windows, and the example exits instead of opening the interactive view.
  */
 
 //=============================================================================================================
@@ -29,6 +33,16 @@
 #include <mne/inv/rap_music/inv_pwl_rap_music.h>
 #include <mne/viz/backends/qt/3d/view/brainview.h>
 #include <mne/viz/backends/qt/3d/model/braintreemodel.h>
+#include <mne/viz/brain/brain_snapshot.h>
+#include <mne/viz/brain/brainsurface.h>
+#include <mne/viz/brain/dipoleobject.h>
+#include <mne/viz/figures/canvas.h>
+#include <mne/viz/figures/figure_writer.h>
+#include <mne/viz/figures/font_library.h>
+#include <mne/viz/figures/font_text_metrics.h>
+#include <mne/inv/dipole_fit/inv_ecd_set.h>
+#include <mne/inv/rap_music/inv_dipole.h>
+#include <mne/viz/figures/line_chart.h>
 #include <mne/base/log.h>
 
 //=============================================================================================================
@@ -44,7 +58,15 @@
 // STL INCLUDES
 //=============================================================================================================
 
+#include <algorithm>
+#include <array>
+#include <cstdint>
+#include <format>
 #include <iostream>
+#include <memory>
+#include <string>
+#include <utility>
+#include <vector>
 
 //=============================================================================================================
 // USED NAMESPACES
@@ -53,6 +75,354 @@
 using namespace mne;
 using namespace mne::viz;
 using namespace mne::viz::qt;
+
+//=============================================================================================================
+// DEFINE GLOBAL METHODS
+//=============================================================================================================
+
+namespace
+{
+
+//=============================================================================================================
+/**
+ * Grows regions over a surface: the seed vertices of each region belong to it, then in each step every free
+ * vertex next to a region joins it.
+ *
+ * @param[in] surface   The surface.
+ * @param[in] seeds     The seed vertices of each region.
+ * @param[in] steps     Number of steps.
+ *
+ * @return The region of each vertex, -1 for none.
+ */
+std::vector<int> growRegions(const FsSurface& surface, const std::vector<Eigen::VectorXi>& seeds, int steps)
+{
+    const auto count = static_cast<std::size_t>(surface.rr().rows());
+    std::vector<std::vector<int>> neighbours(count);
+    for (Eigen::Index t = 0; t < surface.tris().rows(); ++t) {
+        for (int k = 0; k < 3; ++k) {
+            const int a = surface.tris()(t, k);
+            const int b = surface.tris()(t, (k + 1) % 3);
+            neighbours[static_cast<std::size_t>(a)].push_back(b);
+            neighbours[static_cast<std::size_t>(b)].push_back(a);
+        }
+    }
+    std::vector<int> region(count, -1);
+    for (std::size_t r = 0; r < seeds.size(); ++r) {
+        for (const int vertex : seeds[r]) {
+            if (vertex >= 0 && std::cmp_less(vertex, count)) {
+                region[static_cast<std::size_t>(vertex)] = static_cast<int>(r);
+            }
+        }
+    }
+    for (int step = 0; step < steps; ++step) {
+        std::vector<int> next = region;
+        for (std::size_t v = 0; v < count; ++v) {
+            if (region[v] >= 0) {
+                continue;
+            }
+            for (const int w : neighbours[v]) {
+                if (region[static_cast<std::size_t>(w)] >= 0) {
+                    next[v] = region[static_cast<std::size_t>(w)];
+                    break;
+                }
+            }
+        }
+        region = std::move(next);
+    }
+    return region;
+}
+
+//=============================================================================================================
+/**
+ * @param[in] pair   Index of a dipole pair.
+ *
+ * @return The colour of the pair in the figures.
+ */
+Color pairColor(std::size_t pair)
+{
+    const std::array<Color, 8> palette{{{31, 119, 180}, {44, 160, 44}, {148, 103, 189}, {23, 190, 207}, {255, 127, 14}, {227, 119, 194}, {140, 86, 75}, {188, 189, 34}}};
+    return palette[pair % palette.size()];
+}
+
+//=============================================================================================================
+/**
+ * The vertices of each source of a hemisphere: those of its cluster for a clustered source space, else the
+ * source's own vertex.
+ *
+ * @param[in] src    The source spaces of the forward solution.
+ * @param[in] hemi   Hemisphere, 0 for left, 1 for right.
+ *
+ * @return One list of vertices per source of the hemisphere.
+ */
+std::vector<Eigen::VectorXi> sourceVerticesOf(const MNESourceSpaces& src, int hemi)
+{
+    std::vector<Eigen::VectorXi> vertices;
+    const MNEHemisphere* hemisphere = hemi < src.size() ? src.hemisphereAt(hemi) : nullptr;
+    if (!hemisphere) {
+        return vertices;
+    }
+    if (std::ssize(hemisphere->cluster_info.clusterVertnos) == hemisphere->vertno.size()) {
+        return hemisphere->cluster_info.clusterVertnos;
+    }
+    vertices.reserve(static_cast<std::size_t>(hemisphere->vertno.size()));
+    for (const int vertex : hemisphere->vertno) {
+        vertices.push_back(Eigen::VectorXi::Constant(1, vertex));
+    }
+    return vertices;
+}
+
+//=============================================================================================================
+/**
+ * One located dipole: its hemisphere, the vertex it sits on, the vertices of its cluster and its name.
+ */
+struct LocatedSource
+{
+    int hemi = 0;             /**< Hemisphere, 0 for left, 1 for right. */
+    int vertex = -1;          /**< Vertex of the source, the centroid of a cluster. */
+    Eigen::VectorXi vertices; /**< Vertices of its cluster, or the vertex. */
+    std::string name;         /**< Parcellation label of the cluster, or the vertex. */
+};
+
+//=============================================================================================================
+/**
+ * Finds a source of the forward solution on the cortex.
+ *
+ * @param[in] src      The source spaces of the forward solution.
+ * @param[in] source   Index of the source, the sources of the left hemisphere first.
+ *
+ * @return The source; its vertex is -1 if the index is out of range.
+ */
+LocatedSource locateSource(const MNESourceSpaces& src, int source)
+{
+    LocatedSource located;
+    const int nLh = src.size() > 0 ? static_cast<int>(src[0].vertno.size()) : 0;
+    located.hemi = source < nLh ? 0 : 1;
+    const int k = source - (located.hemi == 0 ? 0 : nLh);
+    const MNEHemisphere* hemisphere = located.hemi < src.size() ? src.hemisphereAt(located.hemi) : nullptr;
+    if (!hemisphere || k < 0 || k >= hemisphere->vertno.size()) {
+        return located;
+    }
+    const MNEClusterInfo& clusters = hemisphere->cluster_info;
+    const auto index = static_cast<std::size_t>(k);
+    const char* hemiName = located.hemi == 0 ? "lh" : "rh";
+    if (std::ssize(clusters.centroidVertno) == hemisphere->vertno.size() && std::ssize(clusters.clusterVertnos) == hemisphere->vertno.size()) {
+        located.vertex = clusters.centroidVertno[index];
+        located.vertices = clusters.clusterVertnos[index];
+        located.name = index < clusters.clusterLabelNames.size() ? std::format("{} {}", hemiName, clusters.clusterLabelNames[index]) : std::format("{} cluster {}", hemiName, k);
+    } else {
+        located.vertex = hemisphere->vertno(k);
+        located.vertices = Eigen::VectorXi::Constant(1, located.vertex);
+        located.name = std::format("{} vertex {}", hemiName, located.vertex);
+    }
+    return located;
+}
+
+//=============================================================================================================
+/**
+ * Writes the dipole pairs RAP-MUSIC found on the cortex, each hemisphere from outside and from the midline: the
+ * cluster of each dipole coloured by pair and an arrow along each dipole moment, sized by the correlation of its
+ * pair and drawn just above the cortex.
+ *
+ * @param[in] pairs          The dipole pairs.
+ * @param[in] fwd            The forward solution RAP-MUSIC scanned.
+ * @param[in] surfaces       Surfaces of the hemispheres the dipoles are shown on.
+ * @param[in] what           What was localized, for the caption.
+ * @param[in] markScanned    Whether to tint the clusters RAP-MUSIC scanned, when they are only some regions.
+ *
+ * @return Whether the figure was written.
+ */
+bool writeDipolePairFigure(const std::vector<InvDipolePair<double>>& pairs, const MNEForwardSolution& fwd, FsSurfaceSet& surfaces, const std::string& what,
+                           bool markScanned = false)
+{
+    // The dipoles on their vertices, the moments turned from the coordinate frame of the forward solution into MRI coordinates
+    Eigen::Matrix3f toMri = Eigen::Matrix3f::Identity();
+    if (fwd.coord_frame == FIFFV_COORD_HEAD) {
+        toMri = fwd.mri_head_t.from == FIFFV_COORD_MRI ? Eigen::Matrix3f(fwd.mri_head_t.invrot()) : Eigen::Matrix3f(fwd.mri_head_t.rot());
+    }
+    std::array<std::vector<Eigen::VectorXi>, 2> seeds;
+    std::array<std::vector<std::size_t>, 2> seedPair;
+    std::array<std::vector<std::pair<int, Eigen::Vector3f>>, 2> moments;
+    for (std::size_t p = 0; p < pairs.size(); ++p) {
+        const InvDipolePair<double>& pair = pairs[p];
+        for (const auto& [index, dipole] : {std::pair{pair.m_iIdx1, &pair.m_Dipole1}, std::pair{pair.m_iIdx2, &pair.m_Dipole2}}) {
+            const LocatedSource located = locateSource(fwd.src, index);
+            if (located.vertex < 0) {
+                continue;
+            }
+            const auto h = static_cast<std::size_t>(located.hemi);
+            const Eigen::Vector3f moment(static_cast<float>(dipole->phi_x()), static_cast<float>(dipole->phi_y()), static_cast<float>(dipole->phi_z()));
+            seeds[h].push_back(located.vertices);
+            seedPair[h].push_back(p);
+            moments[h].emplace_back(located.vertex, static_cast<float>(pair.m_vCorrelation) * (toMri * moment).normalized());
+        }
+    }
+
+    // Each hemisphere on its own, from outside and from the midline
+    const FontTextMetrics metrics(FontLibrary::shared());
+    const Font font{"", 0.0, 13.0};
+    constexpr double kWidth = 480.0;
+    constexpr double kHeight = 340.0;
+    constexpr double kRow = 22.0;
+    const double legendTop = 2 * kHeight + 6.0;
+    Canvas canvas(2 * kWidth, legendTop + 6.0 + kRow * static_cast<double>(std::max<std::size_t>(pairs.size(), 1)), Color::white());
+    canvas.set_antialiasing(true);
+    canvas.set_font(font);
+    canvas.set_pen(Color::black());
+    std::string surfaceType;
+    for (const auto& [index, surface] : surfaces.data()) {
+        const auto h = static_cast<std::size_t>(surface.hemi() == 0 ? 0 : 1);
+        std::vector<std::uint32_t> colors(static_cast<std::size_t>(surface.rr().rows()), 0u);
+        const auto paint = [&colors](std::size_t v, Color c) {
+            colors[v] = std::uint32_t{c.r} | (std::uint32_t{c.g} << 8) | (std::uint32_t{c.b} << 16) | (0xFFu << 24);
+        };
+        if (markScanned) {
+            const std::vector<int> scanned = growRegions(surface, sourceVerticesOf(fwd.src, static_cast<int>(h)), 3);
+            for (std::size_t v = 0; v < scanned.size(); ++v) {
+                if (scanned[v] >= 0) {
+                    paint(v, Color{245, 220, 140});
+                }
+            }
+        }
+        const std::vector<int> region = growRegions(surface, seeds[h], 3);
+        for (std::size_t v = 0; v < region.size(); ++v) {
+            if (region[v] >= 0) {
+                paint(v, pairColor(seedPair[h][static_cast<std::size_t>(region[v])]));
+            }
+        }
+        auto brainSurface = std::make_shared<BrainSurface>();
+        brainSurface->fromSurface(surface);
+        brainSurface->setHemi(static_cast<int>(h));
+        brainSurface->setTissueType(BrainSurface::TissueBrain);
+        brainSurface->applySourceEstimateColors(colors);
+        surfaceType = surface.surf().empty() ? "inflated" : surface.surf();
+
+        InvEcdSet ecds;
+        for (const auto& [vertex, moment] : moments[h]) {
+            if (vertex < surface.rr().rows()) {
+                InvEcd ecd;
+                ecd.valid = true;
+                // Just above the cortex, so that the arrow shows on the opaque surface
+                ecd.rd = surface.rr().row(vertex).transpose() + 0.004f * surface.nn().row(vertex).transpose();
+                ecd.Q = moment;
+                ecd.good = moment.norm();
+                ecds.push_back(ecd);
+            }
+        }
+        DipoleObject arrows;
+        arrows.load(ecds);
+
+        BrainSnapshot snapshot;
+        snapshot.set_surface(std::format("{}_{}", h == 0 ? "lh" : "rh", surfaceType), brainSurface);
+        snapshot.scene().dipoles.push_back(&arrows);
+        snapshot.view().surfaceType = surfaceType;
+        snapshot.view().overlayMode = ModeSourceEstimate;
+        snapshot.view().zoom = 5.f;
+        snapshot.set_background(Color::white());
+        const std::array<std::pair<ViewPreset, const char*>, 2> views{{{h == 0 ? ViewPreset::Left : ViewPreset::Right, "lateral"}, {h == 0 ? ViewPreset::Right : ViewPreset::Left, "medial"}}};
+        for (std::size_t i = 0; i < views.size(); ++i) {
+            snapshot.view().preset = static_cast<int>(views[i].first);
+            const auto image = std::make_shared<const Image>(snapshot.render(static_cast<int>(kWidth), static_cast<int>(kHeight), 2.0));
+            const Rect target{static_cast<double>(i) * kWidth, static_cast<double>(h) * kHeight, kWidth, kHeight};
+            canvas.draw_image(target, image, true);
+            canvas.draw_text(Rect{target.x, target.y + 8.0, kWidth, 24.0}, Align::HCenter | Align::VCenter, std::format("{} hemisphere, {}", h == 0 ? "left" : "right", views[i].second));
+        }
+    }
+    if (surfaceType.empty()) {
+        return false;
+    }
+    for (std::size_t p = 0; p < pairs.size(); ++p) {
+        const double y = legendTop + kRow * static_cast<double>(p);
+        const Color color = pairColor(p);
+        canvas.set_pen(color);
+        canvas.set_brush(Brush::solid(color));
+        canvas.draw_ellipse({40.0, y + kRow / 2.0}, 6.0, 6.0);
+        canvas.set_pen(Color::black());
+        canvas.draw_text(Rect{54.0, y, 2 * kWidth - 60.0, kRow}, Align::Left | Align::VCenter,
+                         std::format("pair {}: {} and {}, subspace correlation {:.3f}", p + 1, locateSource(fwd.src, pairs[p].m_iIdx1).name,
+                                     locateSource(fwd.src, pairs[p].m_iIdx2).name, pairs[p].m_vCorrelation));
+    }
+    if (pairs.empty()) {
+        canvas.draw_text(Rect{0.0, legendTop, 2 * kWidth, kRow}, Align::HCenter | Align::VCenter, "no dipole pair found");
+    }
+    return !FigureWriter::save(canvas.take(), "dipole_pairs",
+                               std::format("RAP-MUSIC localized {} dipole pair{} in {}; on the {} surfaces{}, the cluster of each dipole is coloured by "
+                                           "pair and an arrow points along each dipole moment, sized by the subspace correlation of its pair.",
+                                           pairs.size(), pairs.size() == 1 ? "" : "s", what, surfaceType, markScanned ? ", with the scanned regions in light yellow" : ""))
+                .empty();
+}
+
+//=============================================================================================================
+/**
+ * Localizes the dipole pairs of each window of the data again, as the example did, to keep the pairs, and writes
+ * the pairs of the window with the best-correlated first pair on the cortex and the subspace correlation of each
+ * pair over the windows.
+ *
+ * @param[in] rapMusic   The RAP-MUSIC the example used.
+ * @param[in] data       The data, channels by samples.
+ * @param[in] window     Samples per window.
+ * @param[in] tmin       Time of the first sample in seconds.
+ * @param[in] tstep      Time between samples in seconds.
+ * @param[in] fwd        The forward solution RAP-MUSIC scanned.
+ * @param[in] surfaces   Surfaces of the hemispheres the dipoles are shown on.
+ * @param[in] what          What was localized, for the captions.
+ * @param[in] markScanned   Whether to tint the clusters RAP-MUSIC scanned, when they are only some regions.
+ *
+ * @return Whether the figures were written.
+ */
+bool writeWindowFigures(const InvPwlRapMusic& rapMusic, const Eigen::MatrixXd& data, Eigen::Index window, float tmin, float tstep, const MNEForwardSolution& fwd,
+                        FsSurfaceSet& surfaces, const std::string& what, bool markScanned = false)
+{
+    if (window <= 0 || data.cols() < window) {
+        return false;
+    }
+    const Eigen::Index windows = (data.cols() + window - 1) / window;
+    std::vector<double> centres;
+    std::vector<std::vector<InvDipolePair<double>>> found;
+    centres.reserve(static_cast<std::size_t>(windows));
+    found.reserve(static_cast<std::size_t>(windows));
+    std::size_t maxPairs = 0;
+    std::size_t best = 0;
+    for (Eigen::Index w = 0; w < windows; ++w) {
+        const Eigen::Index start = std::min(w * window, data.cols() - window);
+        std::vector<InvDipolePair<double>> pairs;
+        rapMusic.calculateInverse(data.middleCols(start, window), pairs);
+        centres.push_back(tmin + tstep * (static_cast<double>(start) + 0.5 * static_cast<double>(window)));
+        maxPairs = std::max(maxPairs, pairs.size());
+        if (!pairs.empty() && (best >= found.size() || found[best].empty() || pairs[0].m_vCorrelation > found[best][0].m_vCorrelation)) {
+            best = found.size();
+        }
+        found.push_back(std::move(pairs));
+    }
+    const double from = centres[best] - 0.5 * tstep * static_cast<double>(window);
+    const double to = centres[best] + 0.5 * tstep * static_cast<double>(window);
+    bool written = writeDipolePairFigure(found[best], fwd, surfaces, std::format("the window {:.2f} to {:.2f} s of {}, the one with the best-correlated first pair", from, to, what), markScanned);
+
+    // The subspace correlation of each pair over the windows
+    const FontTextMetrics metrics(FontLibrary::shared());
+    const Font font{"", 0.0, 13.0};
+    LineChart chart;
+    chart.set_title("RAP-MUSIC subspace correlation per window");
+    chart.set_x_label("time (s)");
+    chart.set_y_label("subspace correlation");
+    for (std::size_t p = 0; p < maxPairs; ++p) {
+        std::vector<double> correlation(found.size(), 0.0);
+        for (std::size_t w = 0; w < found.size(); ++w) {
+            if (p < found[w].size()) {
+                correlation[w] = found[w][p].m_vCorrelation;
+            }
+        }
+        chart.add_series(centres, correlation, std::format("pair {}", p + 1), pairColor(p));
+    }
+    chart.add_series({centres[best], centres[best]}, {0.0, 1.0}, "window shown on the cortex", Color{0, 0, 0}, LineStyle::Dash);
+    written &= !FigureWriter::save(chart.render(900, 460, metrics, font), "correlation_per_window",
+                                   std::format("Subspace correlation of each dipole pair RAP-MUSIC found in the {} windows of {} samples of {}, in the order "
+                                               "found (0 where fewer pairs were found); the dashed line marks the window whose pairs are shown on the cortex.",
+                                               found.size(), window, what))
+                    .empty();
+    return written;
+}
+
+} // namespace
 
 //=============================================================================================================
 // MAIN
@@ -91,6 +461,7 @@ int main(int argc, char* argv[])
     QCommandLineOption hemiOption("hemi", "Selected hemisphere <hemi>.", "hemi", "2");
     QCommandLineOption inSamplesOption("inSamples", "Timing is set in samples.", "inSamples", "true");
     QCommandLineOption keepCompOption("keepComp", "Keep compensators.", "keepComp", "true");
+    QCommandLineOption numSamplesOption("numSamples", "<number> of samples to localize from the start of the recording; 12000 (20 s) for the documentation figures.", "number", "100000");
 
     parser.addOption(inputOption);
     parser.addOption(fwdOption);
@@ -103,6 +474,7 @@ int main(int argc, char* argv[])
     parser.addOption(hemiOption);
     parser.addOption(inSamplesOption);
     parser.addOption(keepCompOption);
+    parser.addOption(numSamplesOption);
 
     parser.process(a);
 
@@ -119,7 +491,11 @@ int main(int argc, char* argv[])
     float stcOverlap = 0.0f;
 
     qint32 startSample = 0;
-    qint32 numSample = 100000;
+    qint32 numSample = parser.value(numSamplesOption).toInt();
+    if (FigureWriter::enabled() && !parser.isSet(numSamplesOption)) {
+        // The documentation figures localize the first 20 s, which keeps the run short
+        numSample = 12000;
+    }
 
     bool in_samples = false;
     if (parser.value(inSamplesOption) == "false" || parser.value(inSamplesOption) == "0") {
@@ -160,6 +536,15 @@ int main(int argc, char* argv[])
     bool want_stim = false;
 
     RowVectorXi picks = raw.info.pick_types(want_meg, want_eeg, want_stim, include); //, raw.info.bads);
+
+    // The forward solution has MEG and EEG channels: keep those that are read, and read them in its order
+    StringList pickedNames;
+    pickedNames.reserve(static_cast<std::size_t>(picks.size()));
+    for (Eigen::Index k = 0; k < picks.size(); ++k) {
+        pickedNames.push_back(raw.info.ch_names[static_cast<std::size_t>(picks(k))]);
+    }
+    t_Fwd = t_Fwd.pick_channels(pickedNames);
+    picks = FiffInfoBase::pick_channels(raw.info.ch_names, t_Fwd.info.ch_names);
 
     // SSP operator and CTF compensation, both applied by read_raw_segment
     raw.activate_projections();
@@ -289,6 +674,18 @@ int main(int argc, char* argv[])
     //    }
     //    sample += (qint32)ceil(0.106/sourceEstimate.tstep); //100ms
     //    sourceEstimate = sourceEstimate.reduce(sample, 1);
+    if (!t_sFileNameStc.isEmpty()) {
+        if (auto written = sourceEstimate.write(t_sFileNameStc.toStdU16String()); !written) {
+            Log::warning("{}", written.error().what());
+        }
+    }
+
+    // Figures for the documentation: the dipole pairs per window, rendered without a window, then the example ends
+    if (FigureWriter::enabled()) {
+        const bool written = writeWindowFigures(t_pwlRapMusic, data, samplesStcWindow, tmin, tstep, t_clusteredFwd, t_surfSet, std::format("raw MEG data from {:.1f} to {:.1f} s", tmin, tmin + static_cast<float>(data.cols()) * tstep));
+        return written ? 0 : 1;
+    }
+
     // Write source estimate to temp files for visualization
     int nVertLh = t_clusteredFwd.src[0].nuse;
     InvSourceEstimate stcLh, stcRh;
@@ -330,12 +727,6 @@ int main(int argc, char* argv[])
         pBrainView->startRealtimeStreaming();
     });
     pBrainView->loadSourceEstimate(lhStcPath.toStdU16String(), rhStcPath.toStdU16String());
-
-    if (!t_sFileNameStc.isEmpty()) {
-        if (auto written = sourceEstimate.write(t_sFileNameStc.toStdU16String()); !written) {
-            Log::warning("{}", written.error().what());
-        }
-    }
 
     pBrainView->show();
 

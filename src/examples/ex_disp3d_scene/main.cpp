@@ -12,7 +12,9 @@
  * Runs without a GPU: it exercises the CPU side that feeds the renderer.
  * Geodesic distances on a 4 x 4 grid equal scipy.sparse.csgraph.dijkstra
  * (Manhattan distances); everything else is a closed form. Exits non-zero on
- * any mismatch.
+ * any mismatch. With MNE_CPP_FIGURE_DIR set, the interpolated grid with its
+ * sensors, the sEEG lead with the picking ray and the MRI slice are rendered on
+ * the CPU (BrainSnapshot) and written as a figure.
  */
 
 //=============================================================================================================
@@ -41,6 +43,12 @@
 #include <mne/viz/backends/qt/3d/view/brainview.h>
 #include <mne/viz/backends/qt/3d/view/multiviewlayout.h>
 #include <mne/viz/backends/qt/qtconversions.h>
+#include <mne/viz/brain/brain_snapshot.h>
+#include <mne/viz/figures/canvas.h>
+#include <mne/viz/figures/colormap.h>
+#include <mne/viz/figures/figure_writer.h>
+#include <mne/viz/figures/font_library.h>
+#include <mne/viz/figures/font_text_metrics.h>
 
 #include <mne/connectivity/network/network.h>
 #include <mne/inv/dipole_fit/inv_ecd_set.h>
@@ -52,12 +60,16 @@
 
 #include <QApplication>
 #include <QImage>
+#include <QPainter>
 
 //=============================================================================================================
 // STL INCLUDES
 //=============================================================================================================
 
+#include <algorithm>
+#include <array>
 #include <cmath>
+#include <cstdint>
 #include <cstdlib>
 #include <filesystem>
 #include <format>
@@ -66,6 +78,7 @@
 #include <print>
 #include <string>
 #include <string_view>
+#include <tuple>
 #include <vector>
 
 //=============================================================================================================
@@ -88,6 +101,121 @@ bool expect(bool condition, std::string_view what)
 {
     std::println("{} {}", condition ? "  ok  " : "  FAIL", what);
     return condition;
+}
+
+
+//=============================================================================================================
+/**
+ * Renders the example's scene data, each in a pane of its own, and writes them as a figure: the 4 x 4 grid
+ * coloured by the interpolated values with the two sensors above it, the sEEG lead with the selected contact
+ * and the ray that picks it, and the axial MRI slice.
+ *
+ * @param[in] vertices    Grid vertices, one grid unit per row.
+ * @param[in] values      Interpolated value per vertex.
+ * @param[in] sensors     Sensor positions in grid units.
+ * @param[in] sensorValues Value of each sensor.
+ * @param[in] electrodes  The lead.
+ * @param[in] rayOrigin   Origin of the picking ray, in metres.
+ * @param[in] slice       The MRI slice, in millimetres.
+ */
+void writeSceneFigure(const MatrixX3f& vertices, const VectorXf& values, const MatrixX3f& sensors, const Vector2f& sensorValues,
+                      const ElectrodeObject& electrodes, const Vector3f& rayOrigin, const SliceObject& slice)
+{
+    constexpr float kUnit = 0.01f; // one grid unit drawn as 1 cm
+    const float low = sensorValues.minCoeff();
+    const float range = std::max(sensorValues.maxCoeff() - low, 1e-6f);
+    const auto colorOf = [&](float value) {
+        return map_color(Colormap::Viridis, std::clamp((value - low) / range, 0.0f, 1.0f));
+    };
+
+    // The grid, two triangles per cell, coloured by the interpolated values
+    MatrixX3i triangles(18, 3);
+    int t = 0;
+    for (int j = 0; j < 3; ++j) {
+        for (int i = 0; i < 3; ++i) {
+            const int v = 4 * j + i;
+            triangles.row(t++) << v, v + 1, v + 5;
+            triangles.row(t++) << v, v + 5, v + 4;
+        }
+    }
+    auto grid = std::make_shared<BrainSurface>();
+    grid->createFromData(vertices * kUnit, triangles, Color{180, 180, 180});
+    grid->setHemi(0);
+    std::vector<std::uint32_t> colors(static_cast<std::size_t>(values.size()));
+    for (Index v = 0; v < values.size(); ++v) {
+        colors[static_cast<std::size_t>(v)] = packABGR(colorOf(values(v)).r, colorOf(values(v)).g, colorOf(values(v)).b);
+    }
+    grid->applySourceEstimateColors(colors);
+
+    const FontTextMetrics metrics(FontLibrary::shared());
+    const Font font{"", 0.0, 13.0};
+    const Color text{51, 51, 51};
+    constexpr double kSize = 400.0;
+    constexpr double kTitle = 30.0;
+    Canvas canvas(3 * kSize, kTitle + kSize, Color::white());
+    canvas.set_antialiasing(true);
+    canvas.set_font(font);
+    const auto drawPane = [&](BrainSnapshot& snapshot, int pane, const std::string& title) {
+        const auto image = std::make_shared<const Image>(snapshot.render(static_cast<int>(kSize), static_cast<int>(kSize), 2.0));
+        const double left = pane * kSize;
+        canvas.draw_image(Rect{left, kTitle, kSize, kSize}, image, true);
+        canvas.set_pen(text);
+        canvas.draw_text(Rect{left, 0.0, kSize, kTitle}, Align::HCenter | Align::VCenter, title);
+    };
+
+    BrainSnapshot interpolation;
+    interpolation.set_surface("lh_pial", grid);
+    for (Index s = 0; s < sensors.rows(); ++s) {
+        const Vector3f position = sensors.row(s).transpose() * kUnit;
+        interpolation.set_surface(std::format("dig_extra_sensor_{}", s), MeshFactory::createSphere(position, 0.0015f, colorOf(sensorValues(s)), 3));
+        interpolation.set_surface(std::format("dig_extra_link_{}", s), MeshFactory::createCylinder(position, Vector3f(position.x(), position.y(), 0.0f), 0.0002f, Color{90, 90, 90}));
+    }
+    interpolation.view().overlayMode = ModeSourceEstimate;
+    interpolation.view().visibility.dig = interpolation.view().visibility.digExtra = true;
+    interpolation.view().preset = static_cast<int>(ViewPreset::Perspective);
+    interpolation.set_camera(Vector3f(0.015f, 0.015f, 0.002f), 0.045f);
+    interpolation.set_background(Color::white());
+    drawPane(interpolation, 0, std::format("interpolation from {:g} to {:g} (sensors)", sensorValues(0), sensorValues(1)));
+
+    BrainSnapshot lead;
+    lead.scene().electrodes = &electrodes;
+    lead.set_surface("dig_extra_ray", MeshFactory::createCylinder(Vector3f(rayOrigin.x(), rayOrigin.y(), 0.02f), Vector3f(rayOrigin.x(), rayOrigin.y(), 0.0035f), 0.0002f, Color{230, 120, 20}));
+    lead.view().visibility.dig = lead.view().visibility.digExtra = true;
+    lead.view().preset = static_cast<int>(ViewPreset::Front);
+    const Vector3f leadCenter = 0.5f * (electrodes.boundingBoxMin() + electrodes.boundingBoxMax());
+    lead.set_camera(Vector3f(leadCenter.x(), leadCenter.y(), leadCenter.z() + 0.006f), 0.03f);
+    lead.set_background(Color::white());
+    drawPane(lead, 1, std::format("sEEG lead, the ray picks {}", electrodes.selectedContact()));
+
+    // The slice in metres; the intensity window of the example in 8-bit grey values
+    const QImage rgba = slice.image().convertToFormat(QImage::Format_RGBA8888);
+    Image pixels = Image::transparent(rgba.width(), rgba.height());
+    for (int y = 0; y < rgba.height(); ++y) {
+        const uchar* line = rgba.constScanLine(y);
+        std::copy_n(line, static_cast<std::size_t>(rgba.width()) * 4, pixels.rgba.begin() + static_cast<std::ptrdiff_t>(y) * rgba.width() * 4);
+    }
+    std::vector<float> quad;
+    slice.generateQuadVertices(quad);
+    BrainSliceLayer layer;
+    layer.image = BrainTextureView{&pixels, 1};
+    for (std::size_t i = 0; i < std::min(quad.size(), layer.quad.size()); ++i) {
+        layer.quad[i] = i % 5 < 3 ? 0.001f * quad[i] : quad[i];
+    }
+    layer.opacity = 1.0f;
+    layer.window_center = slice.windowCenter() / 255.0f;
+    layer.window_width = slice.windowWidth() / 255.0f;
+    BrainSnapshot mri;
+    mri.scene().slices.push_back(layer);
+    mri.view().preset = static_cast<int>(ViewPreset::Perspective);
+    mri.set_camera(Vector3f::Zero(), 0.26f);
+    mri.set_background(Color::black()); // as in the brain view; the slice is see-through where it is dark
+    drawPane(mri, 2, "axial MRI slice at z = 0 mm");
+
+    FigureWriter::save(canvas.take(), "scene_data",
+                       std::format("Left: the 4 x 4 grid coloured by the values interpolated from the two sensors above vertices 0 and 15 (vertex 5 = {:g}); "
+                                   "middle: the 4-contact sEEG lead with {} selected by the ray cast down through it; right: the axial slice the "
+                                   "SliceObject spans from -128 to 128 mm.",
+                                   values(5), electrodes.selectedContact()));
 }
 
 } // namespace
@@ -155,8 +283,15 @@ int main(int argc, char* argv[])
                  "ElectrodeObject: 4 contacts on one shaft, a ray through LH3 picks it");
 
     //! [slice_object_usage]
-    QImage axial(256, 256, QImage::Format_Grayscale8);
-    axial.fill(128);
+    QImage axial(256, 256, QImage::Format_Grayscale8); // a phantom: head, brain and two ventricles
+    axial.fill(0);
+    QPainter phantom(&axial);
+    phantom.setPen(Qt::NoPen);
+    for (const auto& [grey, x, rx, ry] : {std::tuple{90, 128, 100, 120}, std::tuple{170, 128, 86, 106}, std::tuple{40, 112, 8, 30}, std::tuple{40, 144, 8, 30}}) {
+        phantom.setBrush(QColor(grey, grey, grey));
+        phantom.drawEllipse(QPoint(x, 128), rx, ry);
+    }
+    phantom.end();
     Matrix4d voxelToWorld = Matrix4d::Identity(); // 1 mm voxels, origin at the volume centre
     voxelToWorld.block<3, 1>(0, 3) = Vector3d(-128.0, -128.0, -128.0);
     SliceObject slice;
@@ -381,6 +516,10 @@ int main(int argc, char* argv[])
     view.setViewCount(1);
     //! [brain_view_usage]
     ok &= expect(twoPanes && view.viewCount() == 1, "BrainView switches between two panes and a single view");
+
+    if (FigureWriter::enabled()) {
+        writeSceneFigure(vertices, atVertices, sensors, Vector2f(1.0f, 4.0f), electrodes, Vector3f(0.017f, -0.020f, 1.0f), slice);
+    }
 
     std::println("{}", ok ? "All disp3D scene checks passed." : "disp3D scene checks FAILED.");
     return ok ? EXIT_SUCCESS : EXIT_FAILURE;
