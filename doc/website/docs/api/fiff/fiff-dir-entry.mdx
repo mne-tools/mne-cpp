@@ -82,7 +82,7 @@ for (const FiffDirEntry& entry : blocks.front()->dir) {
         break;
     }
     if (entry.kind == FIFF_FIRST_SAMPLE) {
-        if (const std::optional<FiffTag> tag = stream.read_tag(entry.pos)) {
+        if (const std::optional<FiffTag> tag = stream.read_tag(entry.pos); tag && tag->to_int()) {
             firstSample = *tag->to_int();
         }
         continue;

@@ -44,9 +44,9 @@ The documented classes this example uses most:
 | [`AcqChannelInfo`](../../api/acq/acq-channel-info.mdx) | Acquisition |
 | [`AcqStreamInfo`](../../api/acq/acq-stream-info.mdx) | Acquisition |
 | [`AcqWriter`](../../api/acq/acq-writer.mdx) | Acquisition |
+| [`FigureExporter`](../../api/viz-qt/figure-exporter.mdx) | Visualization (Qt) |
 | [`AcqDevice`](../../api/acq/acq-device.mdx) | Acquisition |
 | [`AcqError`](../../api/acq/acq-error.mdx) | Acquisition |
-| [`AcqEvent`](../../api/acq/acq-event.mdx) | Acquisition |
 
 ## Used in the API reference
 
@@ -849,6 +849,10 @@ int main(int argc, char* argv[])
         } else {
             uri = arg;
         }
+    }
+    // For the gallery: write the figure after a few seconds and exit instead of running until the window closes
+    if (seconds <= 0.0 && !FigureExporter::directory().empty()) {
+        seconds = 3.0;
     }
 
     auto device = AcqDevice::open(uri);

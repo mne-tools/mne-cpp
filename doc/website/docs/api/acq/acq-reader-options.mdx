@@ -80,7 +80,7 @@ while (auto view = reader->acquire(1, std::chrono::seconds(5))) {
 
 Live multi-channel, multi-rate scope of a streaming source with a closed-loop stimulator on the same clock.
 
-````cpp title="src/examples/ex_acq_scope/main.cpp, line 822"
+````cpp title="src/examples/ex_acq_scope/main.cpp, line 826"
 AcqReaderOptions gating;
 gating.gating = true; // the emulated DAC: it consumes what was written or plays fill
 auto dac = stimulator->stream().reader(AcqReader::ReadMode::Lossless, gating);
