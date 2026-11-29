@@ -32,7 +32,7 @@ set(MNE_LIBS_REQUIRED
     rtserver_fiffsimulator
     mne_fiff
     mne_base
-    mne_com
+    mne_network
     mne_math
 )
 

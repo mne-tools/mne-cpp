@@ -16,7 +16,7 @@
 
 #include <mne/base/base_global.h>
 #include <mne/lsl/lsl.h>
-#include <mne/com/udp_socket.h>
+#include <mne/network/udp_socket.h>
 #include <mne/lsl/lsl_protocol.h>
 
 //=============================================================================================================

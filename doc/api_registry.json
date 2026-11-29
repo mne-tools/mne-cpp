@@ -170,12 +170,12 @@
       "sidebar_position": 14,
       "namespace": "mne"
     },
-    "com": {
-      "dir": "src/libs/mne/com",
-      "sidebar_label": "Communication Library",
+    "network": {
+      "dir": "src/libs/mne/network",
+      "sidebar_label": "Network Library",
       "origin": "custom",
-      "include": "com",
-      "dir_slug": "com",
+      "include": "network",
+      "dir_slug": "network",
       "sidebar_position": 15,
       "namespace": "mne"
     },
@@ -7055,16 +7055,16 @@
     },
     {
       "name": "SerialPort",
-      "module": "com",
-      "header": "com/serial_port.h",
+      "module": "acq",
+      "header": "acq/devices/serial_port.h",
       "origin": "custom",
       "mne_c_tool": null,
       "mne_python": null,
       "sklearn": null,
-      "test": "test_com",
-      "example": "ex_com",
+      "test": "test_network",
+      "example": "ex_network",
       "example_snippet": [
-        "ex_com/main.cpp#serial_usage"
+        "ex_network/main.cpp#serial_usage"
       ],
       "example_mode": "run",
       "status": "documented",
@@ -7076,16 +7076,16 @@
     },
     {
       "name": "TcpSocket",
-      "module": "com",
-      "header": "com/tcp_socket.h",
+      "module": "network",
+      "header": "network/tcp_socket.h",
       "origin": "custom",
       "mne_c_tool": null,
       "mne_python": null,
       "sklearn": null,
-      "test": "test_com",
-      "example": "ex_com",
+      "test": "test_network",
+      "example": "ex_network",
       "example_snippet": [
-        "ex_com/main.cpp#tcp_usage"
+        "ex_network/main.cpp#tcp_usage"
       ],
       "example_mode": "run",
       "status": "documented",
@@ -7097,16 +7097,16 @@
     },
     {
       "name": "UdpSocket",
-      "module": "com",
-      "header": "com/udp_socket.h",
+      "module": "network",
+      "header": "network/udp_socket.h",
       "origin": "custom",
       "mne_c_tool": null,
       "mne_python": null,
       "sklearn": null,
-      "test": "test_com",
-      "example": "ex_com",
+      "test": "test_network",
+      "example": "ex_network",
       "example_snippet": [
-        "ex_com/main.cpp#udp_usage"
+        "ex_network/main.cpp#udp_usage"
       ],
       "example_mode": "run",
       "status": "documented",
@@ -7118,16 +7118,16 @@
     },
     {
       "name": "TcpServer",
-      "module": "com",
-      "header": "com/tcp_server.h",
+      "module": "network",
+      "header": "network/tcp_server.h",
       "origin": "custom",
       "mne_c_tool": null,
       "mne_python": null,
       "sklearn": null,
-      "test": "test_com",
-      "example": "ex_com",
+      "test": "test_network",
+      "example": "ex_network",
       "example_snippet": [
-        "ex_com/main.cpp#tcp_server_usage"
+        "ex_network/main.cpp#tcp_server_usage"
       ],
       "example_mode": "run",
       "status": "documented",
@@ -7139,16 +7139,16 @@
     },
     {
       "name": "UdpDatagram",
-      "module": "com",
-      "header": "com/udp_socket.h",
+      "module": "network",
+      "header": "network/udp_socket.h",
       "origin": "custom",
       "mne_c_tool": null,
       "mne_python": null,
       "sklearn": null,
-      "test": "test_com",
-      "example": "ex_com",
+      "test": "test_network",
+      "example": "ex_network",
       "example_snippet": [
-        "ex_com/main.cpp#udp_reply_usage"
+        "ex_network/main.cpp#udp_reply_usage"
       ],
       "example_mode": "run",
       "status": "documented",
@@ -19058,7 +19058,7 @@
         "level": "start",
         "library": "base"
       },
-      "ex_com": {
+      "ex_network": {
         "title": "Receive datagrams and talk to a TCP server with timeouts",
         "tasks": [
           "infrastructure"
@@ -19067,7 +19067,7 @@
           "generic"
         ],
         "level": "start",
-        "library": "com"
+        "library": "network"
       },
       "ex_pybridge": {
         "title": "Run Python scripts and read what NumPy prints",

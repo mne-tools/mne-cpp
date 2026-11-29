@@ -201,7 +201,7 @@ cmake --install build-noqt --prefix "$HOME/mne-cpp-sdk"
 ```
 
 This builds all libraries except `mne_viz_qt`, every command-line tool, and the examples that use the libraries
-only (`ex_base`, `ex_channels`, `ex_com`, `ex_mna`, `ex_make_layout`, `ex_scene`, `ex_acq_performance`,
+only (`ex_base`, `ex_channels`, `ex_network`, `ex_mna`, `ex_make_layout`, `ex_scene`, `ex_acq_performance`,
 `ex_acq_polhemus`); with `BUILD_TESTS=ON` those examples run as tests, and `test_tool_smoke` runs every tool with
 `--help` and `--version`. The unit tests use QtTest and are built with Qt only. A tool uses Qt only for a window it
 opens and is built without that window when Qt is off: `mne_screenshot_regression` then reports that it cannot

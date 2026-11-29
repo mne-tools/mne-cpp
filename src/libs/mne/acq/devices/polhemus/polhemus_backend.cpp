@@ -26,7 +26,7 @@
 #include "../../acq_device_registry.h"
 #include "../../acq_thread.h"
 #include "../../detail/acq_uri_params.h"
-#include <mne/com/serial_port.h>
+#include <mne/acq/devices/serial_port.h>
 
 //=============================================================================================================
 // STL INCLUDES

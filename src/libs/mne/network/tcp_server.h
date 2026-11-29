@@ -10,14 +10,14 @@
  * @brief    A listening TCP socket that accepts connections with a timeout, for programs that serve data over TCP.
  */
 
-#ifndef COM_TCP_SERVER_H
-#define COM_TCP_SERVER_H
+#ifndef NETWORK_TCP_SERVER_H
+#define NETWORK_TCP_SERVER_H
 
 //=============================================================================================================
 // INCLUDES
 //=============================================================================================================
 
-#include "com_global.h"
+#include "network_global.h"
 #include "tcp_socket.h"
 
 //=============================================================================================================
@@ -41,9 +41,9 @@ namespace mne
 /**
  * A listening TCP socket; move-only, closed on destruction. Accepted connections are TcpSocket objects.
  *
- * @snippet ex_com/main.cpp tcp_server_usage
+ * @snippet ex_network/main.cpp tcp_server_usage
  */
-class COMSHARED_EXPORT TcpServer
+class NETWORKSHARED_EXPORT TcpServer
 {
 public:
     TcpServer() = default;
@@ -83,4 +83,4 @@ private:
 
 } // namespace mne
 
-#endif // COM_TCP_SERVER_H
+#endif // NETWORK_TCP_SERVER_H

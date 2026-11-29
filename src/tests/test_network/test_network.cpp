@@ -3,21 +3,21 @@
  * SPDX-License-Identifier: BSD-3-Clause
  * Copyright (c) 2026 MNE-CPP Authors
  *
- * @file     test_com.cpp
+ * @file     test_network.cpp
  * @author   Christoph Dinh <christoph.dinh@mne-cpp.org>
  * @since    3.0.0
  * @date     November 2026
- * @brief    Tests of the transports of mne_com against loopback peers and a pseudo-terminal.
+ * @brief    Tests of the transports of mne_network against loopback peers and a pseudo-terminal.
  */
 
 //=============================================================================================================
 // INCLUDES
 //=============================================================================================================
 
-#include <mne/com/serial_port.h>
-#include <mne/com/tcp_server.h>
-#include <mne/com/tcp_socket.h>
-#include <mne/com/udp_socket.h>
+#include <mne/acq/devices/serial_port.h>
+#include <mne/network/tcp_server.h>
+#include <mne/network/tcp_socket.h>
+#include <mne/network/udp_socket.h>
 #ifndef _WIN32
 #include <arpa/inet.h>
 #include <fcntl.h>
@@ -113,9 +113,9 @@ std::string text(std::span<const std::byte> data)
 
 //=============================================================================================================
 /**
- * DECLARE CLASS TestCom
+ * DECLARE CLASS TestNetwork
  */
-class TestCom : public QObject
+class TestNetwork : public QObject
 {
     Q_OBJECT
 
@@ -139,7 +139,7 @@ private slots:
 
 //=============================================================================================================
 
-void TestCom::tcpExchangesBytes()
+void TestNetwork::tcpExchangesBytes()
 {
 #ifdef _WIN32
     QSKIP("the peer uses POSIX sockets");
@@ -172,7 +172,7 @@ void TestCom::tcpExchangesBytes()
 
 //=============================================================================================================
 
-void TestCom::tcpReadTimesOutWithoutConsuming()
+void TestNetwork::tcpReadTimesOutWithoutConsuming()
 {
 #ifdef _WIN32
     QSKIP("the peer uses POSIX sockets");
@@ -192,7 +192,7 @@ void TestCom::tcpReadTimesOutWithoutConsuming()
 
 //=============================================================================================================
 
-void TestCom::tcpReportsAHalfAnswerAndAClosedPeer()
+void TestNetwork::tcpReportsAHalfAnswerAndAClosedPeer()
 {
 #ifdef _WIN32
     QSKIP("the peer uses POSIX sockets");
@@ -211,7 +211,7 @@ void TestCom::tcpReportsAHalfAnswerAndAClosedPeer()
 
 //=============================================================================================================
 
-void TestCom::tcpConnectFails()
+void TestNetwork::tcpConnectFails()
 {
     auto refused = TcpSocket::connect("127.0.0.1", 1, 5s); // Windows retries a refused connection for about 2 s
     QVERIFY(!refused);
@@ -223,7 +223,7 @@ void TestCom::tcpConnectFails()
 
 //=============================================================================================================
 
-void TestCom::tcpServerAcceptsAndReadsWhatArrived()
+void TestNetwork::tcpServerAcceptsAndReadsWhatArrived()
 {
     auto server = TcpServer::listen("127.0.0.1", 0);
     QVERIFY2(server, server ? "" : server.error().message().c_str());
@@ -262,7 +262,7 @@ void TestCom::tcpServerAcceptsAndReadsWhatArrived()
 
 //=============================================================================================================
 
-void TestCom::tcpWriteTimesOutWhenThePeerDoesNotRead()
+void TestNetwork::tcpWriteTimesOutWhenThePeerDoesNotRead()
 {
     auto server = TcpServer::listen("127.0.0.1", 0);
     QVERIFY(server);
@@ -290,7 +290,7 @@ void TestCom::tcpWriteTimesOutWhenThePeerDoesNotRead()
 
 //=============================================================================================================
 
-void TestCom::udpReceivesDatagrams()
+void TestNetwork::udpReceivesDatagrams()
 {
 #ifdef _WIN32
     QSKIP("the sender uses POSIX sockets");
@@ -325,7 +325,7 @@ void TestCom::udpReceivesDatagrams()
 
 //=============================================================================================================
 
-void TestCom::udpSharesAMulticastGroup()
+void TestNetwork::udpSharesAMulticastGroup()
 {
     // Two members of a group on one port both receive what a sender on this machine sends to the group
     const std::string group = "239.255.43.21";
@@ -359,7 +359,7 @@ void TestCom::udpSharesAMulticastGroup()
 
 //=============================================================================================================
 
-void TestCom::udpBindFails()
+void TestNetwork::udpBindFails()
 {
     QVERIFY(UdpSocket::bind("localhost", 0).error() == std::errc::invalid_argument); // an address, not a name
     auto taken = UdpSocket::bind("127.0.0.1", 0);
@@ -369,7 +369,7 @@ void TestCom::udpBindFails()
 
 //=============================================================================================================
 
-void TestCom::udpAnswersTheSender()
+void TestNetwork::udpAnswersTheSender()
 {
     auto server = UdpSocket::bind("127.0.0.1", 0);
     auto client = UdpSocket::bind("127.0.0.1", 0);
@@ -393,7 +393,7 @@ void TestCom::udpAnswersTheSender()
 
 //=============================================================================================================
 
-void TestCom::udpSharesAPortAndBroadcasts()
+void TestNetwork::udpSharesAPortAndBroadcasts()
 {
     // Services on one machine share a port they all listen on, each a member of the group
     const std::string group = "239.255.43.22";
@@ -432,7 +432,7 @@ void TestCom::udpSharesAPortAndBroadcasts()
 
 //=============================================================================================================
 
-void TestCom::serialExchangesBytes()
+void TestNetwork::serialExchangesBytes()
 {
 #ifdef _WIN32
     QSKIP("the device end uses a POSIX pseudo-terminal");
@@ -460,7 +460,7 @@ void TestCom::serialExchangesBytes()
 
 //=============================================================================================================
 
-void TestCom::serialOpenFails()
+void TestNetwork::serialOpenFails()
 {
     QVERIFY(SerialPort::open("/no/such/port", 9600).error() == std::errc::no_such_file_or_directory);
 #ifndef _WIN32
@@ -474,7 +474,7 @@ void TestCom::serialOpenFails()
 
 //=============================================================================================================
 
-void TestCom::serialDrainsOnClose()
+void TestNetwork::serialDrainsOnClose()
 {
 #ifdef _WIN32
     QSKIP("the device end uses a POSIX pseudo-terminal");
@@ -500,7 +500,7 @@ void TestCom::serialDrainsOnClose()
 
 //=============================================================================================================
 
-void TestCom::socketsMove()
+void TestNetwork::socketsMove()
 {
     auto first = UdpSocket::bind("127.0.0.1", 0);
     QVERIFY(first);
@@ -518,5 +518,5 @@ void TestCom::socketsMove()
 // MAIN
 //=============================================================================================================
 
-QTEST_GUILESS_MAIN(TestCom)
-#include "test_com.moc"
+QTEST_GUILESS_MAIN(TestNetwork)
+#include "test_network.moc"

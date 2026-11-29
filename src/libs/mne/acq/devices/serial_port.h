@@ -10,14 +10,14 @@
  * @brief    A raw 8N1 serial port without flow control, for devices that talk over RS-232 or USB-serial.
  */
 
-#ifndef COM_SERIAL_PORT_H
-#define COM_SERIAL_PORT_H
+#ifndef ACQ_DEVICES_SERIAL_PORT_H
+#define ACQ_DEVICES_SERIAL_PORT_H
 
 //=============================================================================================================
 // INCLUDES
 //=============================================================================================================
 
-#include "com_global.h"
+#include "acq_devices_global.h"
 
 //=============================================================================================================
 // STL INCLUDES
@@ -42,9 +42,9 @@ namespace mne
 /**
  * An open serial port; move-only, closed on destruction after its output has gone out.
  *
- * @snippet ex_com/main.cpp serial_usage
+ * @snippet ex_network/main.cpp serial_usage
  */
-class COMSHARED_EXPORT SerialPort
+class ACQDEVICESSHARED_EXPORT SerialPort
 {
 public:
     SerialPort() = default;
@@ -97,8 +97,8 @@ private:
 };
 
 /** @return The serial ports of this machine, USB-serial adapters first. */
-COMSHARED_EXPORT std::vector<std::string> list_serial_ports();
+ACQDEVICESSHARED_EXPORT std::vector<std::string> list_serial_ports();
 
 } // namespace mne
 
-#endif // COM_SERIAL_PORT_H
+#endif // ACQ_DEVICES_SERIAL_PORT_H

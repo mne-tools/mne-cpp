@@ -28,9 +28,9 @@
 
 #include <mne/base/log.h>
 #include <mne/base/string_utils.h>
-#include <mne/com/tcp_server.h>
-#include <mne/com/tcp_socket.h>
-#include <mne/com/udp_socket.h>
+#include <mne/network/tcp_server.h>
+#include <mne/network/tcp_socket.h>
+#include <mne/network/udp_socket.h>
 
 //=============================================================================================================
 // STL INCLUDES

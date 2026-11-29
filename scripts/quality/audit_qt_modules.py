@@ -117,7 +117,7 @@ RULES: dict[str, dict[str, Any]] = {
     },
     "Network": {
         "verdict": "own",
-        "replacement": "com library sockets (src/libs/mne/com: tcp_socket, tcp_server, udp_socket)",
+        "replacement": "network library sockets (src/libs/mne/network: tcp_socket, tcp_server, udp_socket)",
         "classes": {"QNetworkAccessManager": "no HTTP client in com; needs an own one or a third-party library",
                     "QNetworkRequest": "no HTTP client in com; needs an own one or a third-party library",
                     "QNetworkReply": "no HTTP client in com; needs an own one or a third-party library",
@@ -126,7 +126,7 @@ RULES: dict[str, dict[str, Any]] = {
                     "QLocalServer": "com has no local (Unix socket / named pipe) server; TCP loopback via com "
                                     "tcp_server, or add a local server to com"},
     },
-    "SerialPort": {"verdict": "own", "replacement": "com library serial_port (src/libs/mne/com/serial_port.h)",
+    "SerialPort": {"verdict": "own", "replacement": "acq serial port (src/libs/mne/acq/devices/serial_port.h)",
                    "classes": {}},
     "Svg": {
         "verdict": "own/gui",

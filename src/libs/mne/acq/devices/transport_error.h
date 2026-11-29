@@ -7,7 +7,7 @@
  * @author   Christoph Dinh <christoph.dinh@mne-cpp.org>
  * @since    3.0.0
  * @date     November, 2026
- * @brief    The errors of the mne_com transports as acquisition errors.
+ * @brief    The errors of the mne_network transports as acquisition errors.
  */
 
 #ifndef ACQ_DEVICES_TRANSPORT_ERROR_H

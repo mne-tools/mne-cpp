@@ -2,12 +2,11 @@
 # Copyright (c) 2012-2026 MNE-CPP Authors
 #   Christoph Dinh <christoph.dinh@mne-cpp.org>
 
-# mne_com: TCP, UDP and serial transports to devices and servers. Standard C++ and the system's sockets only.
+# mne_network: TCP and UDP transports to devices and servers. Standard C++ and the system's sockets only.
 cmake_minimum_required(VERSION 3.21)
-project(mne_com LANGUAGES CXX)
+project(mne_network LANGUAGES CXX)
 
 set(SOURCES
-    serial_port.cpp
     tcp_server.cpp
     tcp_socket.cpp
     udp_socket.cpp
@@ -18,8 +17,7 @@ set(PRIVATE_HEADERS
 )
 
 set(HEADERS
-    com_global.h
-    serial_port.h
+    network_global.h
     tcp_server.h
     tcp_socket.h
     udp_socket.h
@@ -36,7 +34,7 @@ endif()
 
 set_target_properties(${PROJECT_NAME} PROPERTIES CXX_VISIBILITY_PRESET hidden VISIBILITY_INLINES_HIDDEN ON)
 
-target_compile_definitions(${PROJECT_NAME} PRIVATE MNE_COM_LIBRARY)
+target_compile_definitions(${PROJECT_NAME} PRIVATE MNE_NETWORK_LIBRARY)
 
 if(NOT BUILD_SHARED_LIBS)
     target_compile_definitions(${PROJECT_NAME} PUBLIC STATICBUILD)
@@ -51,7 +49,7 @@ install(TARGETS ${PROJECT_NAME} ${MNE_CPP_EXPORT_SET}
 # Install public headers for SDK
 foreach(_header ${HEADERS})
     install(FILES "${CMAKE_CURRENT_SOURCE_DIR}/${_header}"
-        DESTINATION include/mne/com
+        DESTINATION include/mne/network
         COMPONENT sdk
     )
 endforeach()

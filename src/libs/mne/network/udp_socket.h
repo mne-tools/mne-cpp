@@ -10,14 +10,14 @@
  * @brief    A UDP socket bound to a local port or a multicast group, for devices that send their data as datagrams.
  */
 
-#ifndef COM_UDP_SOCKET_H
-#define COM_UDP_SOCKET_H
+#ifndef NETWORK_UDP_SOCKET_H
+#define NETWORK_UDP_SOCKET_H
 
 //=============================================================================================================
 // INCLUDES
 //=============================================================================================================
 
-#include "com_global.h"
+#include "network_global.h"
 
 //=============================================================================================================
 // STL INCLUDES
@@ -42,7 +42,7 @@ namespace mne
 /**
  * @brief Size and sender of a datagram received with UdpSocket::receive_from().
  *
- * @snippet ex_com/main.cpp udp_reply_usage
+ * @snippet ex_network/main.cpp udp_reply_usage
  */
 struct UdpDatagram
 {
@@ -54,9 +54,9 @@ struct UdpDatagram
 /**
  * A bound UDP socket; move-only, closed on destruction.
  *
- * @snippet ex_com/main.cpp udp_usage
+ * @snippet ex_network/main.cpp udp_usage
  */
-class COMSHARED_EXPORT UdpSocket
+class NETWORKSHARED_EXPORT UdpSocket
 {
 public:
     UdpSocket() = default;
@@ -147,4 +147,4 @@ private:
 
 } // namespace mne
 
-#endif // COM_UDP_SOCKET_H
+#endif // NETWORK_UDP_SOCKET_H

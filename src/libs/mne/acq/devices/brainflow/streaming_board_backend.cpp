@@ -27,7 +27,7 @@
 #include "../../acq_device_registry.h"
 #include "../../acq_thread.h"
 #include "../../detail/acq_uri_params.h"
-#include <mne/com/udp_socket.h>
+#include <mne/network/udp_socket.h>
 
 //=============================================================================================================
 // STL INCLUDES

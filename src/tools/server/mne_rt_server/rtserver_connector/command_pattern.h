@@ -30,7 +30,7 @@ namespace RTSERVER
 /**
  * @brief Base of every command: an action that can be queued and executed later.
  *
- * @snippet ex_com/main.cpp command_pattern_usage
+ * @snippet ex_network/main.cpp command_pattern_usage
  */
 class ICommand
 {

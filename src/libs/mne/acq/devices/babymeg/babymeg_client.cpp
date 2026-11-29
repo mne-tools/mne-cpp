@@ -20,7 +20,7 @@
 
 #include "babymeg_transport.h"
 #include "../transport_error.h"
-#include <mne/com/tcp_socket.h>
+#include <mne/network/tcp_socket.h>
 
 //=============================================================================================================
 // STL INCLUDES

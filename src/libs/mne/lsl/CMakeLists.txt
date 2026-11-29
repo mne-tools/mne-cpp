@@ -28,10 +28,10 @@ add_library(${PROJECT_NAME} ${SOURCES} ${HEADERS} lsl_protocol.h)
 
 target_include_directories(${PROJECT_NAME} PUBLIC $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/../..> $<INSTALL_INTERFACE:include>)
 
-# Sockets of mne_com; lsl_protocol.h (internal, not installed) includes its UdpSocket
+# Sockets of mne_network; lsl_protocol.h (internal, not installed) includes its UdpSocket
 target_link_libraries(${PROJECT_NAME} PRIVATE
   mne_base
-  mne_com)
+  mne_network)
 
 target_compile_definitions(${PROJECT_NAME} PRIVATE MNE_LSL_LIBRARY)
 

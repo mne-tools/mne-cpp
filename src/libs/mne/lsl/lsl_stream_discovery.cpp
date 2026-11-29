@@ -21,7 +21,7 @@
 #include "lsl_stream_discovery.h"
 #include "lsl_protocol.h"
 
-#include <mne/com/udp_socket.h>
+#include <mne/network/udp_socket.h>
 
 //=============================================================================================================
 // STL INCLUDES

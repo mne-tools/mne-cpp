@@ -7,7 +7,7 @@
  * @author   Christoph Dinh <christoph.dinh@mne-cpp.org>
  * @since    3.0.0
  * @date     November 2026
- * @brief    Communication library: receive datagrams and talk to a TCP server with timeouts.
+ * @brief    Network library: receive datagrams and talk to a TCP server with timeouts.
  *
  * Runs on this machine only: it sends itself a datagram and connects to a port nothing listens on. Every step
  * checks its result and the example exits non-zero on a mismatch.
@@ -17,10 +17,10 @@
 // INCLUDES
 //=============================================================================================================
 
-#include <mne/com/serial_port.h>
-#include <mne/com/tcp_server.h>
-#include <mne/com/tcp_socket.h>
-#include <mne/com/udp_socket.h>
+#include <mne/acq/devices/serial_port.h>
+#include <mne/network/tcp_server.h>
+#include <mne/network/tcp_socket.h>
+#include <mne/network/udp_socket.h>
 #include <mne/viz/figures/display_list.h>
 #include <mne/viz/figures/figure_writer.h>
 #include <mne/viz/figures/font_library.h>

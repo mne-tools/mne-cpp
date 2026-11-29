@@ -70,11 +70,6 @@
       "public_header_includes": 0,
       "modules": []
     },
-    "com": {
-      "tokens": 0,
-      "public_header_includes": 0,
-      "modules": []
-    },
     "connectivity": {
       "tokens": 0,
       "public_header_includes": 0,
@@ -141,6 +136,11 @@
       "modules": []
     },
     "mri": {
+      "tokens": 0,
+      "public_header_includes": 0,
+      "modules": []
+    },
+    "network": {
       "tokens": 0,
       "public_header_includes": 0,
       "modules": []
@@ -1012,7 +1012,7 @@
     }
   },
   "qt_modules": {
-    "$comment": "Qt modules each target of mne_viz_qt and the applications may request or use (audit_qt_modules.py --check). Entries may only shrink; a new target gets 'default'. Decisions 2026-11-22: mne_viz_qt (then disp and disp3D) ends at Core, Gui, GuiPrivate (QRhi include path only), ShaderTools (build time) and Widgets; Concurrent and Network are gone (mne::ThreadPool, mne_com); Svg is gone (mne::viz::qt::SvgWriter).",
+    "$comment": "Qt modules each target of mne_viz_qt and the applications may request or use (audit_qt_modules.py --check). Entries may only shrink; a new target gets 'default'. Decisions 2026-11-22: mne_viz_qt (then disp and disp3D) ends at Core, Gui, GuiPrivate (QRhi include path only), ShaderTools (build time) and Widgets; Concurrent and Network are gone (mne::ThreadPool, mne_network); Svg is gone (mne::viz::qt::SvgWriter).",
     "default": [
       "Core",
       "Gui",

@@ -24,7 +24,7 @@
 #include "brainflow_library.h"
 #include "../acq_devices_global.h"
 #include "../../acq_stream.h"
-#include <mne/com/udp_socket.h>
+#include <mne/network/udp_socket.h>
 
 //=============================================================================================================
 // STL INCLUDES

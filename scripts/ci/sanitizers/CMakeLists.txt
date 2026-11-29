@@ -3,7 +3,7 @@
 #   Christoph Dinh <christoph.dinh@mne-cpp.org>
 
 # Builds mne_acq, its FIFF bridge mne_acq_fiff (with the FIFF and BIDS libraries it needs), the device sources
-# mne_acq_devices (with mne_com) and every
+# mne_acq_devices (with mne_network) and every
 # src/tests/test_acq_* test with one sanitizer set, without the rest of MNE-CPP. Eigen is taken from
 # src/3rdparty/eigen. Usage: cmake -S scripts/ci/sanitizers -B build-tsan -DMNE_SANITIZE=thread
 cmake_minimum_required(VERSION 3.21)
@@ -24,7 +24,7 @@ find_package(Qt6 REQUIRED COMPONENTS Core Test)
 get_filename_component(MNE_ROOT "${CMAKE_CURRENT_SOURCE_DIR}/../../.." ABSOLUTE)
 find_package(Eigen3 REQUIRED NO_MODULE PATHS "${MNE_ROOT}/src/3rdparty/eigen")
 add_subdirectory("${MNE_ROOT}/src/libs/mne/acq" acq)
-foreach(_lib base math fiff bids acq/fiff lsl acq/lsl com acq/devices)
+foreach(_lib base math fiff bids acq/fiff lsl acq/lsl network acq/devices)
     add_subdirectory("${MNE_ROOT}/src/libs/mne/${_lib}" "lib_${_lib}")
 endforeach()
 

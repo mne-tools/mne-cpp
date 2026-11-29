@@ -70,9 +70,9 @@ component_management:
       paths:
         - src/libs/mne/bids/**
     - component_id: libs_com
-      name: libs/mne/com
+      name: libs/mne/network
       paths:
-        - src/libs/mne/com/**
+        - src/libs/mne/network/**
     - component_id: libs_connectivity
       name: libs/mne/connectivity
       paths:

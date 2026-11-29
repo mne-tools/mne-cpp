@@ -87,7 +87,7 @@ LIBRARIES = {
     "acq": "Acquisition", "connectivity": "Connectivity", "decoding": "Decoding", "ml": "Machine Learning",
     "sts": "Statistics", "inv": "Inverse", "fwd": "Forward", "viz_qt": "Visualization (Qt)", "viz_sdl": "Visualization (SDL)",
     "viz": "Visualization", "dsp": "Signal Processing", "ieeg": "iEEG", "bids": "BIDS",
-    "lsl": "Lab Streaming Layer", "com": "Communication", "mna": "MNA Pipelines", "mri": "MRI", "fs": "FreeSurfer",
+    "lsl": "Lab Streaming Layer", "network": "Network", "mna": "MNA Pipelines", "mri": "MRI", "fs": "FreeSurfer",
     "mne": "MNE Core", "fiff": "FIFF I/O", "math": "Math", "channels": "Channels", "pybridge": "Python Bridge", "report": "Report", "base": "Base",
 }
 DATASETS = {

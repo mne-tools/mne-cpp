@@ -21,7 +21,7 @@
 
 #include <mne/fiff/fiff_info.h>
 #include <rtserver_connector/command_manager.h>
-#include <mne/com/tcp_server.h>
+#include <mne/network/tcp_server.h>
 
 //=============================================================================================================
 // EIGEN INCLUDES

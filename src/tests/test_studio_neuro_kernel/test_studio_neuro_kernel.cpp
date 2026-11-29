@@ -15,8 +15,8 @@
 #include <backendchannel.h>
 #include <jsonrpcmessage.h>
 
-#include <mne/com/tcp_server.h>
-#include <mne/com/tcp_socket.h>
+#include <mne/network/tcp_server.h>
+#include <mne/network/tcp_socket.h>
 
 #include <QJsonArray>
 #include <QElapsedTimer>

@@ -3,8 +3,8 @@
   "source": "doc/api_registry.json",
   "modules": {
     "acq": {
-      "classes": 55,
-      "tested": 52,
+      "classes": 56,
+      "tested": 53,
       "untested": [
         "AcquiredPoints",
         "DigitizedPoint",
@@ -37,12 +37,6 @@
     "channels": {
       "classes": 8,
       "tested": 8,
-      "untested": [],
-      "missing_tests": []
-    },
-    "com": {
-      "classes": 5,
-      "tested": 5,
       "untested": [],
       "missing_tests": []
     },
@@ -366,6 +360,12 @@
         "MriSlicer",
         "MriVolData"
       ],
+      "missing_tests": []
+    },
+    "network": {
+      "classes": 4,
+      "tested": 4,
+      "untested": [],
       "missing_tests": []
     },
     "pybridge": {

@@ -22,7 +22,7 @@
 
 #include <mne/fiff/fiff_stream.h>
 #include <mne/fiff/fiff_info.h>
-#include <mne/com/tcp_socket.h>
+#include <mne/network/tcp_socket.h>
 
 //=============================================================================================================
 // EIGEN INCLUDES

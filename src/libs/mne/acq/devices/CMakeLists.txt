@@ -10,6 +10,7 @@ project(mne_acq_devices
 
 set(SOURCES
   acq_devices.cpp
+  serial_port.cpp
   brainamp/brainamp_backend.cpp
   brainamp/brainamp_simulator.cpp
   tmsi/tmsi_backend.cpp
@@ -67,6 +68,7 @@ set(PRIVATE_HEADERS
 set(HEADERS
   acq_devices_global.h
   acq_devices.h
+  serial_port.h
 )
 
 # Brain Products' BrainAmpIoCtl.h is not redistributable
@@ -92,7 +94,9 @@ add_library(${PROJECT_NAME} ${SOURCES} ${HEADERS} ${PRIVATE_HEADERS})
 
 target_include_directories(${PROJECT_NAME} PUBLIC $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/../../..> $<INSTALL_INTERFACE:include>)
 target_link_libraries(${PROJECT_NAME} PUBLIC mne_acq)
-target_link_libraries(${PROJECT_NAME} PRIVATE mne_com)
+target_link_libraries(${PROJECT_NAME} PRIVATE mne_network)
+# serial_port.h uses std::expected
+target_compile_features(${PROJECT_NAME} PUBLIC cxx_std_23)
 
 if(_brainamp_hardware)
   target_include_directories(${PROJECT_NAME} PRIVATE "${MNE_BRAINAMP_SDK_DIR}")

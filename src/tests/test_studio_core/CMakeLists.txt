@@ -59,7 +59,7 @@ set(MNE_LIBS_REQUIRED
     mne_analyze_studio_core
     mne_fiff
     mne_base
-    mne_com
+    mne_network
     mne_math
 )
 

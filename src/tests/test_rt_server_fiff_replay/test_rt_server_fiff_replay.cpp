@@ -24,8 +24,8 @@
 #include <mne/acq/fiff/acq_fiff.h>
 #include <mne/fiff/fiff_raw_data.h>
 #include <mne/fiff/fiff_stream.h>
-#include <mne/com/tcp_server.h>
-#include <mne/com/tcp_socket.h>
+#include <mne/network/tcp_server.h>
+#include <mne/network/tcp_socket.h>
 
 //=============================================================================================================
 // QT INCLUDES

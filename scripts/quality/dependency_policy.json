@@ -14,12 +14,12 @@
       "libraries": [
         "mne_math",
         "mne_acq",
-        "mne_com"
+        "mne_network"
       ]
     },
     {
       "name": "support",
-      "description": "Cross-cutting services used by everything above: the Python bridge, HTML reports and the Lab Streaming Layer on the transports of mne_com.",
+      "description": "Cross-cutting services used by everything above: the Python bridge, HTML reports and the Lab Streaming Layer on the transports of mne_network.",
       "libraries": [
         "mne_pybridge",
         "mne_report",
@@ -135,7 +135,7 @@
     "libraries": [
       {"name": "base", "level": 0, "from": ["mne_base"]},
       {"name": "math", "level": 1, "from": ["mne_math"]},
-      {"name": "network", "level": 1, "from": ["mne_com"], "change": "renamed from com; the serial port moves to acq"},
+      {"name": "network", "level": 1, "from": ["mne_network"], "change": "renamed from com; the serial port moves to acq"},
       {"name": "python", "level": 2, "from": ["mne_pybridge"], "change": "renamed from pybridge"},
       {"name": "lsl", "level": 2, "from": ["mne_lsl"]},
       {"name": "report", "level": 2, "from": ["mne_report"]},
@@ -145,7 +145,6 @@
           {"library": "mne_acq_devices", "allowed": ["base", "network"]},
           {"library": "mne_acq_polhemus", "allowed": ["base", "network"]}
         ],
-        "parts": [{"from": "mne_com", "what": "serial port"}],
         "change": "acq_devices and acq_polhemus join acq"
       },
       {

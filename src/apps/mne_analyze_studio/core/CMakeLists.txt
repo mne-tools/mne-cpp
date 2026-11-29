@@ -76,7 +76,7 @@ target_link_libraries(${PROJECT_NAME} PUBLIC
     mne_fiff
     mne_base
     mne_bids
-    mne_com
+    mne_network
     mne_fs
     Eigen3::Eigen
 )

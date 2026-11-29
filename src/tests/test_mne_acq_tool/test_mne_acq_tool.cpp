@@ -16,7 +16,7 @@
 
 #include <mne/acq/acq.h>
 #include <mne/base/string_utils.h>
-#include <mne/com/udp_socket.h>
+#include <mne/network/udp_socket.h>
 #include <mne/fiff/fiff_raw_data.h>
 #include <mne/lsl/lsl_stream_discovery.h>
 #include <mne/lsl/lsl_stream_inlet.h>

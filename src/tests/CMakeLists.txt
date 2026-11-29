@@ -236,7 +236,7 @@ add_subdirectory(test_fiff_fs_library)
 add_subdirectory(test_inv_rt_library)
 
 # Communication library tests
-add_subdirectory(test_com)
+add_subdirectory(test_network)
 
 # Utils, disp, and mne_viz_qt coverage tests
 add_subdirectory(test_channels_layout_selection)

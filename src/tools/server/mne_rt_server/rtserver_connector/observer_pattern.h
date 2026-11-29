@@ -41,7 +41,7 @@ class Subject;
 /**
  * @brief Receives the notifications of the subjects it is attached to.
  *
- * @snippet ex_com/main.cpp observer_pattern_usage
+ * @snippet ex_network/main.cpp observer_pattern_usage
  */
 class IObserver
 {
@@ -63,7 +63,7 @@ public:
  *
  * The subject does not own its observers; detach an observer before it is destroyed.
  *
- * @snippet ex_com/main.cpp observer_pattern_usage
+ * @snippet ex_network/main.cpp observer_pattern_usage
  */
 class Subject
 {

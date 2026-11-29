@@ -10,14 +10,14 @@
  * @brief    A blocking TCP client connection with timeouts, for devices and servers that send their data over TCP.
  */
 
-#ifndef COM_TCP_SOCKET_H
-#define COM_TCP_SOCKET_H
+#ifndef NETWORK_TCP_SOCKET_H
+#define NETWORK_TCP_SOCKET_H
 
 //=============================================================================================================
 // INCLUDES
 //=============================================================================================================
 
-#include "com_global.h"
+#include "network_global.h"
 
 //=============================================================================================================
 // STL INCLUDES
@@ -41,9 +41,9 @@ namespace mne
 /**
  * A connected TCP socket; move-only, closed on destruction.
  *
- * @snippet ex_com/main.cpp tcp_usage
+ * @snippet ex_network/main.cpp tcp_usage
  */
-class COMSHARED_EXPORT TcpSocket
+class NETWORKSHARED_EXPORT TcpSocket
 {
 public:
     TcpSocket() = default;
@@ -124,4 +124,4 @@ private:
 
 } // namespace mne
 
-#endif // COM_TCP_SOCKET_H
+#endif // NETWORK_TCP_SOCKET_H

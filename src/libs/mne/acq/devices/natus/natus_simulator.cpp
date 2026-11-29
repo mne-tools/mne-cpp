@@ -17,7 +17,7 @@
 #include "natus_transport.h"
 #include "../transport_error.h"
 #include "../../acq_device.h"
-#include <mne/com/udp_socket.h>
+#include <mne/network/udp_socket.h>
 
 //=============================================================================================================
 // STL INCLUDES

@@ -19,7 +19,7 @@
 #include <mne/acq/acq_device.h>
 #include <mne/acq/acq_device_registry.h>
 #include <mne/acq/devices/acq_devices.h>
-#include <mne/com/udp_socket.h>
+#include <mne/network/udp_socket.h>
 #if !defined(_WIN32)
 #include <arpa/inet.h>
 #include <fcntl.h>

@@ -24,7 +24,7 @@ target_link_libraries(${PROJECT_NAME} PRIVATE
     mne_acq
     mne_fiff
     mne_base
-    mne_com
+    mne_network
     mne_lsl
     Eigen3::Eigen)
 
