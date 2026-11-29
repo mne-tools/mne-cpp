@@ -22,7 +22,7 @@ what is still open. MNE-CPP itself is not a certified medical device.
 | Few, contained dependencies | The acquisition, processing and file libraries build and pass their tests without Qt; Qt is confined to the display layers and each target has an allowlist of Qt modules | Qt-free SDK job on Linux, macOS and Windows; `audit_qt_usage.py`, `audit_qt_modules.py`, `audit_dependencies.py` |
 | Pinned dependency versions | `src/3rdparty/external_deps.env` pins Qt, Eigen, ONNX Runtime and Emscripten; zlib is pinned with its SHA-256 | the SOUP check reads the pins |
 | Verification | Unit and integration tests on Linux, macOS and Windows, numerical parity with MNE-Python on shared data, sanitizer builds of the acquisition library, warnings as errors on three compilers | CI on every push |
-| Coverage | Line coverage floor of 60 % overall and per-library floors for acq, dsp, fiff, fwd, inv and mne (90.5 % to 94.5 %), floors per scope and per unit (every library, application, MNE Scan plugin and tool; a new unit must reach 80 %, 60 %, 50 % or 70 %), all of which may only rise (`scripts/quality/coverage_policy.json`) | coverage gate in CI (`check_coverage_gate.py`) |
+| Coverage | Line coverage floor of 60 % overall and per-library floors for acq, dsp, fiff, fwd, inv and mne (90.5 % to 94.5 %), floors per scope and per unit (every library, application, MNE Scan plugin and tool; a new unit must reach 80 %, 60 %, 50 % or 80 % (libraries, applications, plugins, tools)), all of which may only rise (`scripts/quality/coverage_policy.json`) | coverage gate in CI (`check_coverage_gate.py`) |
 
 ## Roadmap
 

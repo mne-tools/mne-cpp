@@ -30,7 +30,7 @@
     },
     "src/tools/": {
       "unit_depth": 2,
-      "unit_line_percent": 70.0,
+      "unit_line_percent": 80.0,
       "line_percent": 63.1
     }
   },

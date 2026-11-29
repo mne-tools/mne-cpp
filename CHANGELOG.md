@@ -306,7 +306,7 @@ aliases; replace the old spelling as below.
   and tool to a floor of its own (`unit_floors` in `coverage_policy.json`,
   whole percents seeded from the last coverage run); a unit without a floor
   must reach the G2 minimum of its scope (`scope_minimums`: libraries 80%,
-  applications 60%, plugins 50%, tools 70%). `check_coverage_gate.py
+  applications 60%, plugins 50%, tools 80%). `check_coverage_gate.py
   --update-floors` raises floors and never lowers them.
 - `scripts/quality/check_dead_code.py` counts TODO/FIXME/HACK markers and
   commented-out code per library and area; the Quality job fails when a count
