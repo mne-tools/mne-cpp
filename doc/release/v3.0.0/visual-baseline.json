@@ -1,0 +1,258 @@
+{
+  "schema_version": 1,
+  "generated_by": "scripts/quality/audit_visual_assets.py",
+  "summary": {
+    "manifest_shots": 19,
+    "referenced_images": 19,
+    "referenced_without_producer": 0,
+    "produced_without_consumer": 0,
+    "implemented_kinds": [
+      "mne_align_app",
+      "mne_analyze_studio_app",
+      "mne_inspect_app",
+      "mne_scan_app",
+      "scene_only",
+      "widget_mockup"
+    ],
+    "placeholder_workflows": [],
+    "doc_shots_run_in_ci": true,
+    "regression_jobs": [
+      {
+        "workflow": ".github/workflows/screenshot-regression.yml",
+        "invocations": 2,
+        "compares_to_golden": false
+      }
+    ],
+    "golden_references": 19
+  },
+  "images": [
+    {
+      "id": "inspect-multimodal/load-electrodes",
+      "kind": "mne_inspect_app",
+      "size": [
+        1440,
+        900
+      ],
+      "producer": "implemented",
+      "consumers": [
+        "doc/website/docs/manual/mne-inspect-multimodal.mdx"
+      ]
+    },
+    {
+      "id": "inspect-multimodal/load-mri",
+      "kind": "mne_inspect_app",
+      "size": [
+        1440,
+        900
+      ],
+      "producer": "implemented",
+      "consumers": [
+        "doc/website/docs/manual/mne-inspect-multimodal.mdx"
+      ]
+    },
+    {
+      "id": "inspect-multimodal/overview",
+      "kind": "mne_inspect_app",
+      "size": [
+        1440,
+        900
+      ],
+      "producer": "implemented",
+      "consumers": [
+        "doc/website/docs/manual/mne-inspect-multimodal.mdx"
+      ]
+    },
+    {
+      "id": "inspect-multimodal/pick-dock",
+      "kind": "mne_inspect_app",
+      "size": [
+        1440,
+        900
+      ],
+      "producer": "implemented",
+      "consumers": [
+        "doc/website/docs/manual/mne-inspect-multimodal.mdx"
+      ]
+    },
+    {
+      "id": "mne-align/overview",
+      "kind": "mne_align_app",
+      "size": [
+        1280,
+        800
+      ],
+      "producer": "implemented",
+      "consumers": [
+        "doc/website/docs/manual/mne-align.mdx"
+      ]
+    },
+    {
+      "id": "mne-align/step1-setup",
+      "kind": "mne_align_app",
+      "size": [
+        1280,
+        800
+      ],
+      "producer": "implemented",
+      "consumers": [
+        "doc/website/docs/manual/mne-align.mdx"
+      ]
+    },
+    {
+      "id": "mne-align/step2-fiducials",
+      "kind": "mne_align_app",
+      "size": [
+        1280,
+        800
+      ],
+      "producer": "implemented",
+      "consumers": [
+        "doc/website/docs/manual/mne-align.mdx"
+      ]
+    },
+    {
+      "id": "mne-align/step3-eeg-cap",
+      "kind": "mne_align_app",
+      "size": [
+        1280,
+        800
+      ],
+      "producer": "implemented",
+      "consumers": [
+        "doc/website/docs/manual/mne-align.mdx"
+      ]
+    },
+    {
+      "id": "mne-align/step4-head-shape",
+      "kind": "mne_align_app",
+      "size": [
+        1280,
+        800
+      ],
+      "producer": "implemented",
+      "consumers": [
+        "doc/website/docs/manual/mne-align.mdx"
+      ]
+    },
+    {
+      "id": "mne-align/step5-verify",
+      "kind": "mne_align_app",
+      "size": [
+        1280,
+        800
+      ],
+      "producer": "implemented",
+      "consumers": [
+        "doc/website/docs/manual/mne-align.mdx"
+      ]
+    },
+    {
+      "id": "mne-align/step6-save",
+      "kind": "mne_align_app",
+      "size": [
+        1280,
+        800
+      ],
+      "producer": "implemented",
+      "consumers": [
+        "doc/website/docs/manual/mne-align.mdx"
+      ]
+    },
+    {
+      "id": "mne-align/step7-done",
+      "kind": "mne_align_app",
+      "size": [
+        1280,
+        800
+      ],
+      "producer": "implemented",
+      "consumers": [
+        "doc/website/docs/manual/mne-align.mdx"
+      ]
+    },
+    {
+      "id": "mne-analyze-studio/source-estimation-multimodal-demo",
+      "kind": "mne_analyze_studio_app",
+      "size": [
+        1440,
+        900
+      ],
+      "producer": "implemented",
+      "consumers": [
+        "doc/website/docs/manual/mne-analyze-studio.mdx"
+      ]
+    },
+    {
+      "id": "mne-analyze-studio/temporal-filter-demo",
+      "kind": "mne_analyze_studio_app",
+      "size": [
+        1440,
+        900
+      ],
+      "producer": "implemented",
+      "consumers": [
+        "doc/website/docs/manual/mne-analyze-studio.mdx"
+      ]
+    },
+    {
+      "id": "mne-analyze-studio/workbench-overview",
+      "kind": "mne_analyze_studio_app",
+      "size": [
+        1440,
+        900
+      ],
+      "producer": "implemented",
+      "consumers": [
+        "doc/website/docs/manual/mne-analyze-studio.mdx"
+      ]
+    },
+    {
+      "id": "mne-scan/main-window",
+      "kind": "mne_scan_app",
+      "size": [
+        1280,
+        800
+      ],
+      "producer": "implemented",
+      "consumers": [
+        "doc/website/docs/manual/mne-scan-quickstart.mdx"
+      ]
+    },
+    {
+      "id": "mne-scan/pipeline-fiffsim-writetofile",
+      "kind": "mne_scan_app",
+      "size": [
+        1280,
+        800
+      ],
+      "producer": "implemented",
+      "consumers": [
+        "doc/website/docs/manual/mne-scan-quickstart.mdx"
+      ]
+    },
+    {
+      "id": "mne-scan/plugin-toolbar",
+      "kind": "mne_scan_app",
+      "size": [
+        1280,
+        800
+      ],
+      "producer": "implemented",
+      "consumers": [
+        "doc/website/docs/manual/mne-scan-hardware.mdx"
+      ]
+    },
+    {
+      "id": "mne-scan/writetofile-setup",
+      "kind": "mne_scan_app",
+      "size": [
+        1280,
+        800
+      ],
+      "producer": "implemented",
+      "consumers": [
+        "doc/website/docs/manual/mne-scan-deployment.mdx"
+      ]
+    }
+  ]
+}

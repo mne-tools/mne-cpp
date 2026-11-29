@@ -262,7 +262,7 @@ class TestPolicy(unittest.TestCase):
     def test_policy_is_consistent_with_release_gate_g2(self) -> None:
         policy = gate.load_policy(gate.POLICY_FILE)
         self.assertGreater(policy["line_floor_percent"], 20.0)
-        self.assertLessEqual(policy["line_floor_percent"], 60.0)
+        self.assertLessEqual(policy["line_floor_percent"], 82.0)  # the v3.0.0 G2 combined minimum
         self.assertEqual(0.1, policy["max_regression_points"])
 
     def test_unit_minimums_are_the_v3_g2_floors(self) -> None:

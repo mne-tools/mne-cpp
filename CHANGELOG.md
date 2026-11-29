@@ -354,6 +354,15 @@ aliases; replace the old spelling as below.
   the inverse operator (it now applies the MNE estimate and projects it
   through the forward solution, as `mne.apply_forward`);
   `mne_inverse_pipeline` reported success for nodes it cannot run.
+- The project version is 3.0.0 (`MNE_CPP_VERSION`; the website still offers
+  the released 2.4.0 as stable, read from the newest dated CHANGELOG section).
+  The quality evidence is re-pinned into `doc/release/v3.0.0` from Staging run
+  `46225758279` (T0.2): `generate_quality_report.py`, the quality page, the
+  MNE-Python gap report and the evidence bundle take their release directory
+  from the project version, and the dashboard reads its coverage targets from
+  the G2 table of `doc/dev-notes/v3.0.0-requirements.md` (combined 82%,
+  libraries 90%, applications 70%, tools 85% line). `doc/release/v2.4.0` stays
+  as the record of 2.4.0. The coverage floors are ratcheted to that run.
 - The coverage gate also holds every library, application, MNE Scan plugin
   and tool to a floor of its own (`unit_floors` in `coverage_policy.json`,
   whole percents seeded from the last coverage run); a unit without a floor

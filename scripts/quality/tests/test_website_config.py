@@ -212,7 +212,7 @@ class TestQualityPage(unittest.TestCase):
     def test_numbers_match_the_source_json(self) -> None:
         """Every gate and library figure on the page equals the quality JSON."""
         page = pages.build()
-        release = _REPO_ROOT / "doc" / "release" / "v2.4.0"
+        release = _REPO_ROOT / "doc" / "release" / f"v{build_check.project_version()}"
         dashboard = json.loads((release / "quality-baseline.json").read_text(encoding="utf-8"))
         coverage = json.loads((release / "coverage-baseline.json").read_text(encoding="utf-8"))
         api = json.loads((release / "api-evidence-baseline.json").read_text(encoding="utf-8"))
@@ -225,12 +225,11 @@ class TestQualityPage(unittest.TestCase):
                          gates["Library branch coverage"][1])
 
         libraries = _table(page, "| Library |")
-        # The v2.4.0 baseline predates src/libs/mne and keys its libraries by src/libraries/
-        expected = {key.split("/")[2] for key in coverage["components"] if key.startswith("src/libraries/")}
+        expected = {key.split("/")[3] for key in coverage["components"] if key.startswith("src/libs/mne/")}
         self.assertEqual(expected, set(libraries))
         for lib, cells in libraries.items():
             with self.subTest(library=lib):
-                totals = coverage["components"][f"src/libraries/{lib}"]
+                totals = coverage["components"][f"src/libs/mne/{lib}"]
                 self.assertEqual(f"{totals['line_percent']:.1f}%", cells[0])
                 evidence = api["by_library"].get(lib)
                 if evidence and evidence["eligible"]:
@@ -328,7 +327,10 @@ class TestVersionRouting(unittest.TestCase):
         declared = re.search(r"^const stableVersion = '([^']+)'", config, re.MULTILINE).group(1)
         # Docusaurus validates every named export of the config module as a config field.
         self.assertNotRegex(config, r"(?m)^export (?!default)")
-        self.assertEqual(build_check.project_version(), declared)
+        # The site offers the released version as stable; the project version is ahead of it between releases.
+        self.assertEqual(build_check.released_version(), declared)
+        released = tuple(int(part) for part in declared.split("."))
+        self.assertLessEqual(released, tuple(int(part) for part in build_check.project_version().split(".")))
         self.assertNotRegex(config.replace(f"'{declared}'", ""), r"\b\d+\.\d+\.\d+\b(?!-)")
 
     def test_workflows_check_the_channel_they_deploy(self) -> None:

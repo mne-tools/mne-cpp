@@ -38,8 +38,9 @@ class EvidenceBundleTest(unittest.TestCase):
         self._tmp.cleanup()
 
     def build(self, **kwargs):
-        args = dict(out=self.bundle, reports=REPO_ROOT / "doc" / "release" / "v2.4.0", onboarding=None,
-                    signing=None, ci_run="https://ci/run/1", commit="abc", version="2.4.0")
+        args = dict(out=self.bundle, reports=evidence_bundle.release_dir(REPO_ROOT), onboarding=None,
+                    signing=None, ci_run="https://ci/run/1", commit="abc",
+                    version=evidence_bundle.project_version(REPO_ROOT))
         args.update(kwargs)
         return evidence_bundle.build(**args)
 

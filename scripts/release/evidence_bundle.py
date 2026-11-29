@@ -4,7 +4,7 @@
 #   Christoph Dinh <christoph.dinh@mne-cpp.org>
 """Release evidence bundle.
 
-``build`` collects the generated release reports (``doc/release/v2.4.0``), the
+``build`` collects the generated release reports (``doc/release/v<version>``), the
 onboarding reports of the documented setup path and, once a release exists, its
 signing evidence into one directory with a checksummed ``index.json`` that maps
 every gate G1-G8 to the files that justify it::
@@ -13,7 +13,7 @@ every gate G1-G8 to the files that justify it::
         [--onboarding DIR] [--signing release-evidence.json] [--ci-run URL]
 
 ``pin-onboarding`` records the onboarding reports of one CI run, with the setup
-time history, in ``doc/release/v2.4.0/onboarding-results.json`` for the dashboard.
+time history, in ``doc/release/v<version>/onboarding-results.json`` for the dashboard.
 
 ``verify`` checks a bundle offline: every listed file is present with its
 checksum, nothing unlisted was added, and every gate points at existing files::
@@ -34,8 +34,6 @@ import sys
 from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
-# The release whose reports scripts/quality/generate_quality_report.py maintains
-RELEASE_DIR = Path("doc") / "release" / "v2.4.0"
 
 # gate -> report files (relative to the bundle's reports/ directory) that justify it
 REPORT_GATES = {
@@ -57,6 +55,11 @@ def project_version(root: Path) -> str:
     text = (root / "src" / "CMakeLists.txt").read_text(encoding="utf-8")
     return ".".join(re.search(rf"set\(MNE_CPP_VERSION_{part}\s+(\d+)\)", text).group(1)
                     for part in ("MAJOR", "MINOR", "PATCH"))
+
+
+def release_dir(root: Path) -> Path:
+    """The release whose reports scripts/quality/generate_quality_report.py maintains: that of the project version."""
+    return root / "doc" / "release" / f"v{project_version(root)}"
 
 
 def onboarding_summary(reports: list[Path]) -> dict:
@@ -154,7 +157,7 @@ def main(argv: list[str] | None = None) -> int:
     commands = parser.add_subparsers(dest="command", required=True)
     build_parser = commands.add_parser("build", help="assemble a bundle")
     build_parser.add_argument("--out", type=Path, required=True)
-    build_parser.add_argument("--reports", type=Path, help=f"default: {RELEASE_DIR}")
+    build_parser.add_argument("--reports", type=Path, help="default: doc/release/v<project version>")
     build_parser.add_argument("--onboarding", type=Path, help="directory holding onboarding-*.json")
     build_parser.add_argument("--signing", type=Path, help="release-evidence.json of a published release")
     build_parser.add_argument("--ci-run", help="URL of the CI run the reports were pinned to")
@@ -169,13 +172,13 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
 
     if args.command == "pin-onboarding":
-        target = args.repo_root / RELEASE_DIR / "onboarding-results.json"
+        target = release_dir(args.repo_root) / "onboarding-results.json"
         pinned = pin_onboarding(target, sorted(args.reports.rglob("onboarding-*.json")), args.run, args.date)
         print(f"wrote {target} ({', '.join(pinned['results'])})")
         return 0
     if args.command == "build":
         version = project_version(args.repo_root)
-        reports = args.reports or args.repo_root / RELEASE_DIR
+        reports = args.reports or release_dir(args.repo_root)
         commit = subprocess.run(["git", "rev-parse", "HEAD"], cwd=args.repo_root, capture_output=True,
                                 text=True, check=True).stdout.strip()
         build(args.out, reports, args.onboarding, args.signing, args.ci_run, commit, version)

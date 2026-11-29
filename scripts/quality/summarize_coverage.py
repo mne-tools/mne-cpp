@@ -55,6 +55,9 @@ from dataclasses import dataclass, field
 from pathlib import Path, PurePosixPath
 from typing import Callable
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import release_paths  # noqa: E402
+
 SCOPES = ("libs", "apps", "tools")
 POLICY_FILE = Path(__file__).resolve().parent / "coverage_policy.json"
 TRANSLATION_UNIT_SUFFIXES = (".c", ".cc", ".cpp", ".cxx")
@@ -374,7 +377,7 @@ def render_markdown(summary: dict) -> str:
     totals = summary["totals"]
     model = summary["codecov_model"]
     lines = [
-        "# MNE-CPP v2.4.0 coverage baseline",
+        f"# MNE-CPP v{release_paths.project_version()} coverage baseline",
         "",
         f"Commit: `{summary['source']['commit'] or 'unspecified'}`",
         f"Coverage source: {summary['source']['coverage_url'] or 'local LCOV input'}",

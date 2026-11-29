@@ -32,7 +32,7 @@ from typing import Any
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import gap_analysis as ga  # noqa: E402  (shares the inventory scope)
 
-OUT_PATH = ga.REPO_ROOT / "doc" / "release" / "v2.4.0" / "mne-python-api.json"
+OUT_PATH = ga.OUT_DIR / "mne-python-api.json"
 SCHEMA_VERSION = 1
 
 

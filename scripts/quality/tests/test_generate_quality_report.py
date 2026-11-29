@@ -79,3 +79,43 @@ class DashboardTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class ReleasePathTests(unittest.TestCase):
+    """T0.2: the report follows the project version and the G2 table of its requirements."""
+
+    def setUp(self) -> None:
+        self._tmp = tempfile.TemporaryDirectory()
+        self.root = Path(self._tmp.name)
+        (self.root / "src").mkdir()
+        (self.root / "src" / "CMakeLists.txt").write_text(
+            "set(MNE_CPP_VERSION_MAJOR 4)\nset(MNE_CPP_VERSION_MINOR 1)\nset(MNE_CPP_VERSION_PATCH 2)\n")
+        (self.root / "CHANGELOG.md").write_text("## [Unreleased]\n\n## [4.0.0] - 2027-01-02\n\n## [3.0.0] - 2026-12-01\n")
+
+    def tearDown(self) -> None:
+        self._tmp.cleanup()
+
+    def test_release_dir_and_requirements_follow_the_cmake_version(self) -> None:
+        paths = report.release_paths
+        self.assertEqual(paths.release_dir(self.root), self.root / "doc" / "release" / "v4.1.2")
+        self.assertEqual(paths.requirements_doc(self.root), self.root / "doc" / "dev-notes" / "v4.1.2-requirements.md")
+        self.assertEqual(paths.released_version(self.root), "4.0.0")
+        self.assertEqual(report.RELEASE_DIR, paths.release_dir(report.REPO_ROOT))
+
+    def test_thresholds_are_read_from_the_g2_table(self) -> None:
+        doc = ("### G2 - Coverage\n\n| Scope | old | new |\n|---|---:|---:|\n"
+               "| Combined (gate model) | 1% | **>= 82% line / >= 62% branch** |\n| Codecov project | 1% | **>= 81%** |\n"
+               "| Libraries | 1% | >= 90% line / >= 70% branch |\n| Applications | 1% | >= 70% line |\n"
+               "| Tools | 1% | >= 85.5% line / >= 60% branch |\n\n### G9 - Other\n\n| Tools | x | >= 1% line |\n")
+        self.assertEqual(report.release_paths.coverage_thresholds(doc), {
+            "coverage_line_combined": 82.0, "coverage_branch_combined": 62.0,
+            "coverage_line_libraries": 90.0, "coverage_branch_libraries": 70.0,
+            "coverage_line_applications": 70.0,
+            "coverage_line_tools": 85.5, "coverage_branch_tools": 60.0})
+        with self.assertRaises(ValueError):
+            report.release_paths.coverage_thresholds(doc.replace("| Tools | 1% | >= 85.5% line / >= 60% branch |\n", ""))
+
+    def test_dashboard_uses_the_thresholds_of_the_requirements(self) -> None:
+        text = report.release_paths.requirements_doc(report.REPO_ROOT).read_text(encoding="utf-8")
+        expected = report.release_paths.coverage_thresholds(text)
+        self.assertEqual({key: report.THRESHOLDS[key] for key in expected}, expected)

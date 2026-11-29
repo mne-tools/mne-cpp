@@ -5,16 +5,16 @@ MNE-C SVN) to identify features and algorithms not yet ported.
 
 > **Parity numbers below are machine-rendered from `doc/api_registry.json`.**
 > The authoritative, per-API machine-readable inventory lives in
-> [`doc/release/v2.4.0/mne-python-gap.json`](../release/v2.4.0/mne-python-gap.json)
+> [`doc/release/v3.0.0/mne-python-gap.json`](../release/v3.0.0/mne-python-gap.json)
 > and its rendered view
-> [`mne-python-gap.md`](../release/v2.4.0/mne-python-gap.md), both produced
+> [`mne-python-gap.md`](../release/v3.0.0/mne-python-gap.md), both produced
 > by `scripts/parity/gap_analysis.py`. Regenerate them before quoting any
 > parity figure. The domain narratives further below are hand-maintained
 > context and must not contradict the generated data.
 
 - Generated reference: **MNE-Python 1.11.0** (pinned 1.11.x).
-- Inventoried public APIs: **443** — implemented **195**, partial **96**, missing **144**, not-applicable **8**.
-- Machine-rendered parity: **55.9%** of 435 in-scope APIs (implemented + ½·partial; not-applicable excluded).
+- Inventoried public APIs: **443** — implemented **195**, partial **95**, missing **145**, not-applicable **8**.
+- Machine-rendered parity: **55.7%** of 435 in-scope APIs (implemented + ½·partial; not-applicable excluded).
 
 ---
 
@@ -654,7 +654,7 @@ is a modern plugin-based Qt application with QRhi rendering and WebAssembly supp
 
 > **Authoritative counts are machine-generated.** For the exact, per-API,
 > versioned gap totals against the pinned MNE-Python reference, see
-> [`doc/release/v2.4.0/mne-python-gap.md`](../release/v2.4.0/mne-python-gap.md)
+> [`doc/release/v3.0.0/mne-python-gap.md`](../release/v3.0.0/mne-python-gap.md)
 > (rendered from `doc/api_registry.json`). The priority buckets below are a
 > hand-maintained planning view and must not contradict that data.
 

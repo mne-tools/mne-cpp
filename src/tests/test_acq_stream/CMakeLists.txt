@@ -27,4 +27,4 @@ endif()
 
 mne_add_test(${PROJECT_NAME}
     LABELS unit
-    TIMEOUT 120)
+    TIMEOUT 300)

@@ -24,7 +24,7 @@ This tool does only what a machine can do reliably:
 3. **Detect drift** and fail loudly when the human data and the pinned Python
    reference disagree — Python APIs classified nowhere, or parity records that
    name a symbol the reference no longer exports.
-4. **Render** ``doc/release/v2.4.0/mne-python-gap.{json,md}`` and refresh the
+4. **Render** ``doc/release/v<version>/mne-python-gap.{json,md}`` and refresh the
    header of ``doc/dev-notes/gap-analysis.md`` from that same data.
 
 So the maintainer edits the registry (data); the script keeps the reports and
@@ -53,7 +53,10 @@ from typing import Any, Dict, List, Optional, Tuple
 # ---------------------------------------------------------------------------
 REPO_ROOT = Path(__file__).resolve().parents[2]
 REGISTRY_PATH = REPO_ROOT / "doc" / "api_registry.json"
-OUT_DIR = REPO_ROOT / "doc" / "release" / "v2.4.0"
+sys.path.insert(0, str(REPO_ROOT / "scripts" / "quality"))
+import release_paths  # noqa: E402
+
+OUT_DIR = release_paths.release_dir(REPO_ROOT)
 OUT_JSON = OUT_DIR / "mne-python-gap.json"
 OUT_MD = OUT_DIR / "mne-python-gap.md"
 GAP_DOC = REPO_ROOT / "doc" / "dev-notes" / "gap-analysis.md"
@@ -541,9 +544,9 @@ def refresh_gap_doc(report: Dict[str, Any]) -> None:
         "> **Parity numbers below are machine-rendered from "
         "`doc/api_registry.json`.**",
         "> The authoritative, per-API machine-readable inventory lives in",
-        "> [`doc/release/v2.4.0/mne-python-gap.json`](../release/v2.4.0/mne-python-gap.json)",
+        f"> [`doc/release/{OUT_DIR.name}/mne-python-gap.json`](../release/{OUT_DIR.name}/mne-python-gap.json)",
         "> and its rendered view",
-        "> [`mne-python-gap.md`](../release/v2.4.0/mne-python-gap.md), both produced",
+        f"> [`mne-python-gap.md`](../release/{OUT_DIR.name}/mne-python-gap.md), both produced",
         "> by `scripts/parity/gap_analysis.py`. Regenerate them before quoting any",
         "> parity figure. The domain narratives further below are hand-maintained",
         "> context and must not contradict the generated data.",

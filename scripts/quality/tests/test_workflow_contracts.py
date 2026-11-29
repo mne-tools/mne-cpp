@@ -8,6 +8,7 @@ workflow must agree with that declaration.
 """
 
 import json
+import math
 import re
 import subprocess
 import sys
@@ -121,8 +122,12 @@ class WorkflowContracts(unittest.TestCase):
 
     def test_coverage_floor_is_the_release_minimum(self) -> None:
         policy = json.loads((REPO_ROOT / "scripts" / "quality" / "coverage_policy.json").read_text(encoding="utf-8"))
-        self.assertGreaterEqual(policy["line_floor_percent"],
-                                generate_quality_report.THRESHOLDS["coverage_line_combined"])
+        # The floor is the release minimum, or until the release reaches it the pinned combined coverage
+        # rounded down to 0.1 point, so the ratchet follows every re-pin (T0.2).
+        pinned = json.loads((generate_quality_report.RELEASE_DIR / "coverage-baseline.json").read_text(
+            encoding="utf-8"))["totals"]["line_percent"]
+        target = min(generate_quality_report.THRESHOLDS["coverage_line_combined"], math.floor(pinned * 10) / 10)
+        self.assertGreaterEqual(policy["line_floor_percent"], target)
 
     def test_every_gate_runs_on_pull_requests_staging_and_main(self) -> None:
         for name in ("pull-request.yml", "staging.yml", "main.yml"):

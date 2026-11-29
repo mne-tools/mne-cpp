@@ -1,0 +1,3654 @@
+{
+  "schema_version": 1,
+  "generated_by": "scripts/quality/audit_parity_baseline.py",
+  "reference_environment": {
+    "registry_mne_python_ref": "1.11.0",
+    "registry_mne_python_pinned": "1.11",
+    "ci_python_versions": [
+      "3.10"
+    ],
+    "ci_pip_packages": [
+      "bids-validator-deno==3.0.2",
+      "brainflow==5.23.0",
+      "clang-tidy==22.1.8",
+      "fastcov==1.17",
+      "mne-bids==0.17.0",
+      "mne==1.11.0",
+      "numpy==2.2.6",
+      "pip==26.2.1",
+      "pylsl==1.18.6",
+      "scikit-learn==1.7.2",
+      "scipy==1.15.3"
+    ],
+    "ci_unpinned_packages": [],
+    "lock_file": "scripts/parity/reference_lock.json",
+    "lock_mismatch": []
+  },
+  "summary": {
+    "claims": 368,
+    "by_evidence": {
+      "cross-validated-static": 176,
+      "cross-validated-live": 1,
+      "tested": 190,
+      "unverified": 1
+    },
+    "by_claim": {
+      "equivalent": 139,
+      "exceeds": 0,
+      "implemented": 134,
+      "partial": 95
+    },
+    "equivalence_without_static_evidence": [],
+    "by_source": {
+      "classes": {
+        "cross-validated-static": 32,
+        "cross-validated-live": 0,
+        "tested": 72,
+        "unverified": 1
+      },
+      "parity": {
+        "cross-validated-static": 144,
+        "cross-validated-live": 1,
+        "tested": 118,
+        "unverified": 0
+      }
+    },
+    "tests_by_relation": {
+      "cross-validated-static": [
+        "test_analyze_averaging",
+        "test_analyze_dipolefit",
+        "test_anshared_models",
+        "test_bids",
+        "test_channels_standard_montage",
+        "test_compute_raw_inverse",
+        "test_dsp_annotate_artifact",
+        "test_dsp_artifact_detect",
+        "test_dsp_csd",
+        "test_dsp_eeg_reference",
+        "test_dsp_eog_regression",
+        "test_dsp_firfilter",
+        "test_dsp_morlet_tfr",
+        "test_dsp_multitaper",
+        "test_dsp_simulate",
+        "test_dsp_welch_psd",
+        "test_edf2fiff_rwr",
+        "test_epochs",
+        "test_field_map",
+        "test_fiff_coord_trans",
+        "test_fiff_core_python",
+        "test_fiff_cov_python",
+        "test_fiff_dig_point_python",
+        "test_fiff_evoked_python",
+        "test_fiff_fs_library",
+        "test_fiff_info",
+        "test_fiff_io_evoked_info",
+        "test_fiff_proj_python",
+        "test_fiff_raw_formats_python",
+        "test_fiff_raw_io",
+        "test_fiff_raw_save_python",
+        "test_fiff_stream_python",
+        "test_filtering",
+        "test_fs_annotation_labels",
+        "test_fs_io",
+        "test_fwd_bem_driver_python",
+        "test_fwd_python",
+        "test_inv_beamformer_python",
+        "test_inv_dipole_fit_python",
+        "test_inv_eloreta_python",
+        "test_inv_lcmv_python",
+        "test_inv_sparse",
+        "test_math_spectral",
+        "test_mne_browse_app",
+        "test_mne_cov_python",
+        "test_mne_ctf_comp_python",
+        "test_mne_flash_bem",
+        "test_mne_forward_ops",
+        "test_mne_label_python",
+        "test_mne_raw_data_python",
+        "test_mne_source_space_ops_python",
+        "test_mne_source_space_python",
+        "test_mne_surf2bem",
+        "test_mne_watershed_bem",
+        "test_resolution_matrix",
+        "test_sensor_field_mapper",
+        "test_source_estimate_io",
+        "test_source_estimate_types",
+        "test_spectral_connectivity",
+        "test_sts_cluster",
+        "test_surface_laplacian",
+        "test_tool_data_pipeline",
+        "test_tool_forward_surface",
+        "test_tool_inverse_estimates",
+        "test_tool_inverse_operator",
+        "test_tool_list_source_space"
+      ],
+      "cross-validated-live": [
+        "test_acq_devices",
+        "test_acq_dlpack",
+        "test_acq_lsl",
+        "test_acq_recorder",
+        "test_crossval_covariance",
+        "test_ml_trainer",
+        "test_mne_acq_tool",
+        "test_mne_compute_raw_inverse",
+        "test_pybridge_python_runner",
+        "test_tool_conversion_extended"
+      ]
+    }
+  },
+  "denominator": {
+    "note": "gap_analysis.py inventories 14 public MNE-Python namespaces; mne.viz, mne.report internals, mne.utils, mne.datasets and mne.gui are excluded by design, so any percentage is 'of the inventoried namespaces', not 'of MNE-Python'.",
+    "source": "doc/release/v3.0.0/mne-python-gap.json"
+  },
+  "percent_claims": [
+    {
+      "path": "doc/dev-notes/gap-analysis.md",
+      "line": 17,
+      "text": "parity: **55.7%",
+      "status": "generated-with-denominator"
+    },
+    {
+      "path": "doc/dev-notes/v3.0.0-requirements.md",
+      "line": 289,
+      "text": "100% line in the local coverage build, oracle values from MNE-Python",
+      "status": "unsupported"
+    },
+    {
+      "path": "doc/dev-notes/v3.0.0-requirements.md",
+      "line": 290,
+      "text": "100% line in the local coverage build, oracle values from MNE-Python",
+      "status": "unsupported"
+    }
+  ],
+  "claims": [
+    {
+      "source": "classes",
+      "mne_cpp": "FiffStream",
+      "python": "mne.io.fiff.FiffStream",
+      "claimed": "implemented",
+      "equivalence": "equivalent",
+      "test": "test_fiff_raw_io",
+      "evidence": "cross-validated-static",
+      "tolerance": "exact"
+    },
+    {
+      "source": "classes",
+      "mne_cpp": "FiffRawData",
+      "python": "mne.io.Raw",
+      "claimed": "implemented",
+      "equivalence": "equivalent",
+      "test": "test_fiff_raw_formats_python",
+      "evidence": "cross-validated-static",
+      "tolerance": "1e-12 to 1e-06"
+    },
+    {
+      "source": "classes",
+      "mne_cpp": "FiffInfo",
+      "python": "mne.Info",
+      "claimed": "implemented",
+      "equivalence": null,
+      "test": "test_fiff_info",
+      "evidence": "tested"
+    },
+    {
+      "source": "classes",
+      "mne_cpp": "FiffDeviceInfo",
+      "python": "mne.Info[\"device_info\"]",
+      "claimed": "implemented",
+      "equivalence": null,
+      "test": "test_fiff_stream_python",
+      "evidence": "tested"
+    },
+    {
+      "source": "classes",
+      "mne_cpp": "FiffEvoked",
+      "python": "mne.Evoked",
+      "claimed": "implemented",
+      "equivalence": "equivalent",
+      "test": "test_fiff_io_evoked_info",
+      "evidence": "cross-validated-static",
+      "tolerance": "1e-06 to 0.01"
+    },
+    {
+      "source": "classes",
+      "mne_cpp": "FiffEpochs",
+      "python": "mne.Epochs",
+      "claimed": "implemented",
+      "equivalence": "equivalent",
+      "test": "test_epochs",
+      "evidence": "cross-validated-static",
+      "tolerance": "1e-10"
+    },
+    {
+      "source": "classes",
+      "mne_cpp": "FiffCov",
+      "python": "mne.Covariance",
+      "claimed": "implemented",
+      "equivalence": "equivalent",
+      "test": "test_fiff_cov_python",
+      "evidence": "cross-validated-static",
+      "tolerance": "1e-09"
+    },
+    {
+      "source": "classes",
+      "mne_cpp": "FiffProj",
+      "python": "mne.Projection",
+      "claimed": "implemented",
+      "equivalence": null,
+      "test": "test_fiff_proj_python",
+      "evidence": "tested"
+    },
+    {
+      "source": "classes",
+      "mne_cpp": "FiffCoordTrans",
+      "python": "mne.transforms.Transform",
+      "claimed": "implemented",
+      "equivalence": null,
+      "test": "test_fiff_coord_trans",
+      "evidence": "tested"
+    },
+    {
+      "source": "classes",
+      "mne_cpp": "FiffAnnotations",
+      "python": "mne.Annotations",
+      "claimed": "implemented",
+      "equivalence": null,
+      "test": "test_fiff_annotations",
+      "evidence": "tested"
+    },
+    {
+      "source": "classes",
+      "mne_cpp": "FiffAnnotationEventUtils",
+      "python": "mne.events_from_annotations",
+      "claimed": "implemented",
+      "equivalence": null,
+      "test": "test_fiff_annotation_event_utils",
+      "evidence": "tested"
+    },
+    {
+      "source": "classes",
+      "mne_cpp": "MNEForwardSolution",
+      "python": "mne.Forward",
+      "claimed": "implemented",
+      "equivalence": "equivalent",
+      "test": "test_mne_forward_ops",
+      "evidence": "cross-validated-static",
+      "tolerance": "1e-12 to 0.001"
+    },
+    {
+      "source": "classes",
+      "mne_cpp": "MNEInverseOperator",
+      "python": "mne.InverseOperator",
+      "claimed": "implemented",
+      "equivalence": null,
+      "test": "test_tool_inverse_operator",
+      "evidence": "tested"
+    },
+    {
+      "source": "classes",
+      "mne_cpp": "MNESourceSpace",
+      "python": "mne.SourceSpaces",
+      "claimed": "implemented",
+      "equivalence": null,
+      "test": "test_mne_source_data",
+      "evidence": "tested"
+    },
+    {
+      "source": "classes",
+      "mne_cpp": "MNEBem",
+      "python": "mne.make_bem_model",
+      "claimed": "implemented",
+      "equivalence": null,
+      "test": "test_fwd_bem_data",
+      "evidence": "tested"
+    },
+    {
+      "source": "classes",
+      "mne_cpp": "MneICP",
+      "python": "mne.coreg.Coregistration",
+      "claimed": "implemented",
+      "equivalence": null,
+      "test": "test_coregistration",
+      "evidence": "tested"
+    },
+    {
+      "source": "classes",
+      "mne_cpp": "ComputeFwd",
+      "python": "mne.make_forward_solution",
+      "claimed": "implemented",
+      "equivalence": "equivalent",
+      "test": "test_fwd_python",
+      "evidence": "cross-validated-static",
+      "tolerance": "1e-06 to 0.001"
+    },
+    {
+      "source": "classes",
+      "mne_cpp": "FwdBemModel",
+      "python": "mne.make_bem_model",
+      "claimed": "implemented",
+      "equivalence": null,
+      "test": "test_fwd_bem_data",
+      "evidence": "tested"
+    },
+    {
+      "source": "classes",
+      "mne_cpp": "FwdEegSphereModel",
+      "python": "mne.make_sphere_model",
+      "claimed": "implemented",
+      "equivalence": "equivalent",
+      "test": "test_fwd_python",
+      "evidence": "cross-validated-static",
+      "tolerance": "1e-06 to 0.001"
+    },
+    {
+      "source": "classes",
+      "mne_cpp": "InvMinimumNorm",
+      "python": "mne.minimum_norm.apply_inverse",
+      "claimed": "implemented",
+      "equivalence": "equivalent",
+      "test": "test_compute_raw_inverse",
+      "evidence": "cross-validated-static",
+      "tolerance": "exact"
+    },
+    {
+      "source": "classes",
+      "mne_cpp": "InvLCMV",
+      "python": "mne.beamformer.make_lcmv / apply_lcmv",
+      "claimed": "implemented",
+      "equivalence": "equivalent",
+      "test": "test_inv_lcmv_python",
+      "evidence": "cross-validated-static",
+      "tolerance": "1e-06"
+    },
+    {
+      "source": "classes",
+      "mne_cpp": "InvDICS",
+      "python": "mne.beamformer.make_dics / apply_dics",
+      "claimed": "implemented",
+      "equivalence": "equivalent",
+      "test": "test_inv_lcmv_python",
+      "evidence": "cross-validated-static",
+      "tolerance": "1e-06"
+    },
+    {
+      "source": "classes",
+      "mne_cpp": "InvRapMusic",
+      "python": "mne.beamformer.rap_music",
+      "claimed": "implemented",
+      "equivalence": null,
+      "test": "test_inv_dipole_rap_mne",
+      "evidence": "tested"
+    },
+    {
+      "source": "classes",
+      "mne_cpp": "InvTrapMusic",
+      "python": "mne.beamformer.trap_music",
+      "claimed": "implemented",
+      "equivalence": null,
+      "test": "test_trap_music",
+      "evidence": "tested"
+    },
+    {
+      "source": "classes",
+      "mne_cpp": "InvDipoleFit",
+      "python": "mne.fit_dipole",
+      "claimed": "implemented",
+      "equivalence": "equivalent",
+      "test": "test_inv_dipole_fit_python",
+      "evidence": "cross-validated-static",
+      "tolerance": "1e-12 to 0.02"
+    },
+    {
+      "source": "classes",
+      "mne_cpp": "InvMxne",
+      "python": "mne.inverse_sparse.mixed_norm",
+      "claimed": "implemented",
+      "equivalence": "equivalent",
+      "test": "test_inv_sparse",
+      "evidence": "cross-validated-static",
+      "tolerance": "exact"
+    },
+    {
+      "source": "classes",
+      "mne_cpp": "InvGammaMap",
+      "python": "mne.inverse_sparse.gamma_map",
+      "claimed": "implemented",
+      "equivalence": "equivalent",
+      "test": "test_inv_sparse",
+      "evidence": "cross-validated-static",
+      "tolerance": "exact"
+    },
+    {
+      "source": "classes",
+      "mne_cpp": "InvTfMxne",
+      "python": "mne.inverse_sparse.tf_mixed_norm",
+      "claimed": "implemented",
+      "equivalence": null,
+      "test": "test_tf_mxne",
+      "evidence": "tested"
+    },
+    {
+      "source": "classes",
+      "mne_cpp": "InvHpiFit",
+      "python": "mne.chpi",
+      "claimed": "implemented",
+      "equivalence": null,
+      "test": "test_hpiFit",
+      "evidence": "tested"
+    },
+    {
+      "source": "classes",
+      "mne_cpp": "InvSourceEstimate",
+      "python": "mne.SourceEstimate",
+      "claimed": "implemented",
+      "equivalence": null,
+      "test": "test_source_estimate_types",
+      "evidence": "tested"
+    },
+    {
+      "source": "classes",
+      "mne_cpp": "InvVectorSourceEstimate",
+      "python": "mne.VectorSourceEstimate",
+      "claimed": "implemented",
+      "equivalence": "equivalent",
+      "test": "test_source_estimate_types",
+      "evidence": "cross-validated-static",
+      "tolerance": "1e-15 to 1e-07"
+    },
+    {
+      "source": "classes",
+      "mne_cpp": "InvVolumeSourceEstimate",
+      "python": "mne.VolumeSourceEstimate",
+      "claimed": "implemented",
+      "equivalence": null,
+      "test": "test_source_estimate_types",
+      "evidence": "tested"
+    },
+    {
+      "source": "classes",
+      "mne_cpp": "InvSourceEstimateIO",
+      "python": "mne.SourceEstimate.save / read",
+      "claimed": "implemented",
+      "equivalence": "equivalent",
+      "test": "test_source_estimate_io",
+      "evidence": "cross-validated-static",
+      "tolerance": "1e-06 to 1e-05"
+    },
+    {
+      "source": "classes",
+      "mne_cpp": "InvLabelTimeCourse",
+      "python": "mne.extract_label_time_course",
+      "claimed": "implemented",
+      "equivalence": null,
+      "test": "test_label_time_course",
+      "evidence": "tested"
+    },
+    {
+      "source": "classes",
+      "mne_cpp": "InvResolutionMatrix",
+      "python": "mne.minimum_norm.make_inverse_resolution_matrix",
+      "claimed": "implemented",
+      "equivalence": null,
+      "test": "test_resolution_matrix",
+      "evidence": "tested"
+    },
+    {
+      "source": "classes",
+      "mne_cpp": "InvConvenience",
+      "python": "mne.minimum_norm.apply_inverse_epochs / apply_inverse_raw / apply_inverse_cov",
+      "claimed": "implemented",
+      "equivalence": null,
+      "test": "test_inv_convenience",
+      "evidence": "tested"
+    },
+    {
+      "source": "classes",
+      "mne_cpp": "SourceMorph",
+      "python": "mne.SourceMorph",
+      "claimed": "implemented",
+      "equivalence": null,
+      "test": "test_source_morph",
+      "evidence": "tested"
+    },
+    {
+      "source": "classes",
+      "mne_cpp": "FilterKernel",
+      "python": "mne.filter.create_filter",
+      "claimed": "implemented",
+      "equivalence": null,
+      "test": "test_filter_kernel",
+      "evidence": "tested"
+    },
+    {
+      "source": "classes",
+      "mne_cpp": "FirFilter",
+      "python": "mne.filter.filter_data",
+      "claimed": "implemented",
+      "equivalence": "equivalent",
+      "test": "test_dsp_firfilter",
+      "evidence": "cross-validated-static",
+      "tolerance": "1e-10 to 1e-08"
+    },
+    {
+      "source": "classes",
+      "mne_cpp": "IirFilter",
+      "python": "mne.filter.filter_data (method='iir')",
+      "claimed": "implemented",
+      "equivalence": null,
+      "test": "test_dsp_iirfilter",
+      "evidence": "tested"
+    },
+    {
+      "source": "classes",
+      "mne_cpp": "ICA",
+      "python": "mne.preprocessing.ICA (fastica)",
+      "claimed": "implemented",
+      "equivalence": null,
+      "test": "test_dsp_ica",
+      "evidence": "tested"
+    },
+    {
+      "source": "classes",
+      "mne_cpp": "PicardIca",
+      "python": "mne.preprocessing.ICA (picard)",
+      "claimed": "implemented",
+      "equivalence": null,
+      "test": "test_picard_ica",
+      "evidence": "tested"
+    },
+    {
+      "source": "classes",
+      "mne_cpp": "ExtendedInfomax",
+      "python": "mne.preprocessing.ICA (infomax)",
+      "claimed": "implemented",
+      "equivalence": null,
+      "test": "test_dsp_infomax",
+      "evidence": "tested"
+    },
+    {
+      "source": "classes",
+      "mne_cpp": "SSS",
+      "python": "mne.preprocessing.maxwell_filter",
+      "claimed": "implemented",
+      "equivalence": null,
+      "test": "test_dsp_sss",
+      "evidence": "tested"
+    },
+    {
+      "source": "classes",
+      "mne_cpp": "BadChannelsMaxwell",
+      "python": "mne.preprocessing.find_bad_channels_maxwell",
+      "claimed": "implemented",
+      "equivalence": null,
+      "test": "test_dsp_bad_channels_maxwell",
+      "evidence": "tested"
+    },
+    {
+      "source": "classes",
+      "mne_cpp": "BadChannelsLof",
+      "python": "mne.preprocessing._lof",
+      "claimed": "implemented",
+      "equivalence": null,
+      "test": "test_dsp_bad_channels_lof",
+      "evidence": "tested"
+    },
+    {
+      "source": "classes",
+      "mne_cpp": "EogRegression",
+      "python": "mne.preprocessing.EOGRegression",
+      "claimed": "implemented",
+      "equivalence": "equivalent",
+      "test": "test_dsp_eog_regression",
+      "evidence": "cross-validated-static",
+      "tolerance": "1e-15 to 0.3"
+    },
+    {
+      "source": "classes",
+      "mne_cpp": "EegReference",
+      "python": "mne.set_eeg_reference",
+      "claimed": "implemented",
+      "equivalence": "equivalent",
+      "test": "test_dsp_eeg_reference",
+      "evidence": "cross-validated-static",
+      "tolerance": "exact"
+    },
+    {
+      "source": "classes",
+      "mne_cpp": "StimArtifact",
+      "python": "mne.preprocessing.fix_stim_artifact",
+      "claimed": "implemented",
+      "equivalence": null,
+      "test": "test_dsp_stim_artifact",
+      "evidence": "tested"
+    },
+    {
+      "source": "classes",
+      "mne_cpp": "FilterChpi",
+      "python": "mne.chpi.filter_chpi",
+      "claimed": "implemented",
+      "equivalence": null,
+      "test": "test_dsp_filter_chpi",
+      "evidence": "tested"
+    },
+    {
+      "source": "classes",
+      "mne_cpp": "AnnotateArtifact",
+      "python": "mne.preprocessing.annotate_muscle_zscore / annotate_amplitude",
+      "claimed": "implemented",
+      "equivalence": "equivalent",
+      "test": "test_dsp_annotate_artifact",
+      "evidence": "cross-validated-static",
+      "tolerance": "1e-14 to 1e-06"
+    },
+    {
+      "source": "classes",
+      "mne_cpp": "BridgedElectrodes",
+      "python": "mne.preprocessing.compute_bridged_electrodes",
+      "claimed": "implemented",
+      "equivalence": null,
+      "test": "test_dsp_bridged_electrodes",
+      "evidence": "tested"
+    },
+    {
+      "source": "classes",
+      "mne_cpp": "FineCalibration",
+      "python": "mne.preprocessing.read_fine_calibration",
+      "claimed": "implemented",
+      "equivalence": null,
+      "test": "test_fine_calibration",
+      "evidence": "tested"
+    },
+    {
+      "source": "classes",
+      "mne_cpp": "MaxwellMovementComp",
+      "python": "mne.preprocessing.maxwell_filter (head_pos)",
+      "claimed": "implemented",
+      "equivalence": null,
+      "test": "test_maxwell_movement_comp",
+      "evidence": "tested"
+    },
+    {
+      "source": "classes",
+      "mne_cpp": "SurfaceLaplacian",
+      "python": "mne.preprocessing.compute_current_source_density",
+      "claimed": "implemented",
+      "equivalence": "equivalent",
+      "test": "test_surface_laplacian",
+      "evidence": "cross-validated-static",
+      "tolerance": "1e-06"
+    },
+    {
+      "source": "classes",
+      "mne_cpp": "PeakFinder",
+      "python": "mne.preprocessing.peak_finder",
+      "claimed": "implemented",
+      "equivalence": null,
+      "test": "test_dsp_peak_finder",
+      "evidence": "tested"
+    },
+    {
+      "source": "classes",
+      "mne_cpp": "WelchPsd",
+      "python": "mne.time_frequency.psd_welch",
+      "claimed": "implemented",
+      "equivalence": null,
+      "test": "test_dsp_welch_psd",
+      "evidence": "tested"
+    },
+    {
+      "source": "classes",
+      "mne_cpp": "MultitaperPsd",
+      "python": "mne.time_frequency.psd_array_multitaper",
+      "claimed": "implemented",
+      "equivalence": "equivalent",
+      "test": "test_dsp_multitaper",
+      "evidence": "cross-validated-static",
+      "tolerance": "1e-06"
+    },
+    {
+      "source": "classes",
+      "mne_cpp": "MorletTfr",
+      "python": "mne.time_frequency.tfr_morlet",
+      "claimed": "implemented",
+      "equivalence": "equivalent",
+      "test": "test_dsp_morlet_tfr",
+      "evidence": "cross-validated-static",
+      "tolerance": "1e-10 to 0.1"
+    },
+    {
+      "source": "classes",
+      "mne_cpp": "MultitaperTfr",
+      "python": "mne.time_frequency.tfr_multitaper",
+      "claimed": "implemented",
+      "equivalence": "equivalent",
+      "test": "test_dsp_multitaper",
+      "evidence": "cross-validated-static",
+      "tolerance": "1e-06"
+    },
+    {
+      "source": "classes",
+      "mne_cpp": "Resample",
+      "python": "mne.filter.resample",
+      "claimed": "implemented",
+      "equivalence": null,
+      "test": "test_dsp_resample",
+      "evidence": "tested"
+    },
+    {
+      "source": "classes",
+      "mne_cpp": "Xdawn",
+      "python": "mne.preprocessing.Xdawn",
+      "claimed": "implemented",
+      "equivalence": null,
+      "test": "test_dsp_xdawn",
+      "evidence": "tested"
+    },
+    {
+      "source": "classes",
+      "mne_cpp": "ConnectivityAec",
+      "python": "mne_connectivity.envelope_correlation",
+      "claimed": "implemented",
+      "equivalence": null,
+      "test": "test_connectivity_aec",
+      "evidence": "tested"
+    },
+    {
+      "source": "classes",
+      "mne_cpp": "Simulate",
+      "python": "mne.simulation.simulate_stc / simulate_evoked",
+      "claimed": "implemented",
+      "equivalence": "equivalent",
+      "test": "test_dsp_simulate",
+      "evidence": "cross-validated-static",
+      "tolerance": "1e-15 to 1e-10"
+    },
+    {
+      "source": "classes",
+      "mne_cpp": "Coherence",
+      "python": "mne_connectivity.spectral_connectivity_epochs (method='coh')",
+      "claimed": "implemented",
+      "equivalence": null,
+      "test": "test_connectivity_metrics",
+      "evidence": "tested"
+    },
+    {
+      "source": "classes",
+      "mne_cpp": "PhaseLockingValue",
+      "python": "mne_connectivity.spectral_connectivity_epochs (method='plv')",
+      "claimed": "implemented",
+      "equivalence": null,
+      "test": "test_connectivity_metrics",
+      "evidence": "tested"
+    },
+    {
+      "source": "classes",
+      "mne_cpp": "PhaseLagIndex",
+      "python": "mne_connectivity.spectral_connectivity_epochs (method='pli')",
+      "claimed": "implemented",
+      "equivalence": null,
+      "test": "test_connectivity_metrics",
+      "evidence": "tested"
+    },
+    {
+      "source": "classes",
+      "mne_cpp": "GrangerCausality",
+      "python": "mne_connectivity.spectral_connectivity_epochs (method='gc')",
+      "claimed": "implemented",
+      "equivalence": null,
+      "test": "test_spectral_connectivity",
+      "evidence": "tested"
+    },
+    {
+      "source": "classes",
+      "mne_cpp": "PartialDirectedCoherence",
+      "python": "mne_connectivity.spectral_connectivity_epochs (method='pdc')",
+      "claimed": "implemented",
+      "equivalence": null,
+      "test": "test_spectral_connectivity",
+      "evidence": "tested"
+    },
+    {
+      "source": "classes",
+      "mne_cpp": "DirectedTransferFunction",
+      "python": "mne_connectivity.spectral_connectivity_epochs (method='dtf')",
+      "claimed": "implemented",
+      "equivalence": null,
+      "test": "test_spectral_connectivity",
+      "evidence": "tested"
+    },
+    {
+      "source": "classes",
+      "mne_cpp": "DecodingCsp",
+      "python": "mne.decoding.CSP",
+      "claimed": "implemented",
+      "equivalence": null,
+      "test": "test_decoding_csp",
+      "evidence": "tested"
+    },
+    {
+      "source": "classes",
+      "mne_cpp": "DecodingSpoc",
+      "python": "mne.decoding.SPoC",
+      "claimed": "implemented",
+      "equivalence": null,
+      "test": "test_decoding_spoc",
+      "evidence": "tested"
+    },
+    {
+      "source": "classes",
+      "mne_cpp": "DecodingSsd",
+      "python": "mne.decoding.SSD",
+      "claimed": "implemented",
+      "equivalence": null,
+      "test": "test_decoding_ssd",
+      "evidence": "tested"
+    },
+    {
+      "source": "classes",
+      "mne_cpp": "MlIcaLabel",
+      "python": "mne_icalabel",
+      "claimed": "implemented",
+      "equivalence": null,
+      "test": "test_ica_label",
+      "evidence": "tested"
+    },
+    {
+      "source": "classes",
+      "mne_cpp": "StsCovEstimators",
+      "python": "mne.cov (compute_covariance methods)",
+      "claimed": "implemented",
+      "equivalence": null,
+      "test": "test_sts_cov_estimators",
+      "evidence": "tested"
+    },
+    {
+      "source": "classes",
+      "mne_cpp": "ShrunkCovariance",
+      "python": "mne.cov (compute_covariance methods)",
+      "claimed": "implemented",
+      "equivalence": null,
+      "test": "test_sts_cov_estimators",
+      "evidence": "tested"
+    },
+    {
+      "source": "classes",
+      "mne_cpp": "FactorAnalysisCovariance",
+      "python": "mne.cov (compute_covariance methods)",
+      "claimed": "implemented",
+      "equivalence": null,
+      "test": "test_sts_cov_estimators",
+      "evidence": "tested"
+    },
+    {
+      "source": "classes",
+      "mne_cpp": "StatsCluster",
+      "python": "mne.stats.permutation_cluster_test",
+      "claimed": "implemented",
+      "equivalence": "equivalent",
+      "test": "test_sts_cluster",
+      "evidence": "cross-validated-static",
+      "tolerance": "1e-10 to 0.05"
+    },
+    {
+      "source": "classes",
+      "mne_cpp": "StatsAdjacency",
+      "python": "mne.stats.combine_adjacency",
+      "claimed": "implemented",
+      "equivalence": "equivalent",
+      "test": "test_sts_cluster",
+      "evidence": "cross-validated-static",
+      "tolerance": "1e-10 to 0.05"
+    },
+    {
+      "source": "classes",
+      "mne_cpp": "FsSurface",
+      "python": "mne.read_surface",
+      "claimed": "implemented",
+      "equivalence": null,
+      "test": "test_fs",
+      "evidence": "tested"
+    },
+    {
+      "source": "classes",
+      "mne_cpp": "FsAnnotation",
+      "python": "mne.read_annot",
+      "claimed": "implemented",
+      "equivalence": null,
+      "test": "test_fs_annotation_labels",
+      "evidence": "tested"
+    },
+    {
+      "source": "classes",
+      "mne_cpp": "FsLabel",
+      "python": "mne.read_label",
+      "claimed": "implemented",
+      "equivalence": null,
+      "test": "test_fs_annotation_labels",
+      "evidence": "tested"
+    },
+    {
+      "source": "classes",
+      "mne_cpp": "FsLabelUtils",
+      "python": "mne.grow_labels / mne.split_label / mne.stc_to_label",
+      "claimed": "implemented",
+      "equivalence": null,
+      "test": "test_label_utils",
+      "evidence": "tested"
+    },
+    {
+      "source": "classes",
+      "mne_cpp": "Linalg",
+      "python": "numpy.linalg / scipy.linalg",
+      "claimed": "implemented",
+      "equivalence": null,
+      "test": "test_math_numerics",
+      "evidence": "tested"
+    },
+    {
+      "source": "classes",
+      "mne_cpp": "SimplexAlgorithm",
+      "python": "scipy.optimize.fmin",
+      "claimed": "implemented",
+      "equivalence": null,
+      "test": "test_hpiFit",
+      "evidence": "tested"
+    },
+    {
+      "source": "classes",
+      "mne_cpp": "Sphere",
+      "python": "mne.make_sphere_model",
+      "claimed": "implemented",
+      "equivalence": null,
+      "test": "test_math_sphere",
+      "evidence": "tested"
+    },
+    {
+      "source": "classes",
+      "mne_cpp": "BIDSPath",
+      "python": "mne_bids.BIDSPath",
+      "claimed": "implemented",
+      "equivalence": "equivalent",
+      "test": "test_bids",
+      "evidence": "cross-validated-static",
+      "tolerance": "1e-07 to 0.001"
+    },
+    {
+      "source": "classes",
+      "mne_cpp": "BidsRawData",
+      "python": "mne_bids.read_raw_bids",
+      "claimed": "implemented",
+      "equivalence": "equivalent",
+      "test": "test_bids",
+      "evidence": "cross-validated-static",
+      "tolerance": "1e-07 to 0.001"
+    },
+    {
+      "source": "classes",
+      "mne_cpp": "StandardMontage",
+      "python": "mne.channels.make_standard_montage",
+      "claimed": "implemented",
+      "equivalence": "equivalent",
+      "test": "test_channels_standard_montage",
+      "evidence": "cross-validated-static",
+      "tolerance": "1e-12 to 0.005"
+    },
+    {
+      "source": "classes",
+      "mne_cpp": "Report",
+      "python": "mne.Report",
+      "claimed": "implemented",
+      "equivalence": null,
+      "test": "test_report",
+      "evidence": "tested"
+    },
+    {
+      "source": "classes",
+      "mne_cpp": "ConnectivitySettings",
+      "python": "mne_connectivity.spectral_connectivity_epochs",
+      "claimed": "implemented",
+      "equivalence": null,
+      "test": null,
+      "evidence": "unverified"
+    },
+    {
+      "source": "classes",
+      "mne_cpp": "RtHpi",
+      "python": "mne.chpi.compute_head_pos",
+      "claimed": "implemented",
+      "equivalence": null,
+      "test": "test_inv_rt_library",
+      "evidence": "tested"
+    },
+    {
+      "source": "classes",
+      "mne_cpp": "FiffDigMontage",
+      "python": "mne.channels.DigMontage",
+      "claimed": "implemented",
+      "equivalence": null,
+      "test": "test_fiff_dig_point_python",
+      "evidence": "tested"
+    },
+    {
+      "source": "classes",
+      "mne_cpp": "MatrixIo",
+      "python": "numpy.savetxt / numpy.loadtxt",
+      "claimed": "implemented",
+      "equivalence": null,
+      "test": "test_math_matrix_io",
+      "evidence": "tested"
+    },
+    {
+      "source": "classes",
+      "mne_cpp": "MatFile",
+      "python": "scipy.io.savemat",
+      "claimed": "implemented",
+      "equivalence": null,
+      "test": "test_math_matrix_io",
+      "evidence": "tested"
+    },
+    {
+      "source": "classes",
+      "mne_cpp": "MNEMneData",
+      "python": "mne.minimum_norm.estimate_snr",
+      "claimed": "implemented",
+      "equivalence": "equivalent",
+      "test": "test_inv_eloreta_python",
+      "evidence": "cross-validated-static",
+      "tolerance": "1e-12 to 0.0001"
+    },
+    {
+      "source": "classes",
+      "mne_cpp": "IeegImplantation",
+      "python": "mne.channels.DigMontage (iEEG)",
+      "claimed": "implemented",
+      "equivalence": null,
+      "test": "test_ieeg",
+      "evidence": "tested"
+    },
+    {
+      "source": "classes",
+      "mne_cpp": "IeegReference",
+      "python": "mne.set_bipolar_reference",
+      "claimed": "implemented",
+      "equivalence": null,
+      "test": "test_ieeg",
+      "evidence": "tested"
+    },
+    {
+      "source": "classes",
+      "mne_cpp": "IeegSurfaceMap",
+      "python": "mne.stc_near_sensors",
+      "claimed": "implemented",
+      "equivalence": null,
+      "test": "test_ieeg",
+      "evidence": "tested"
+    },
+    {
+      "source": "classes",
+      "mne_cpp": "ArtifactDetectProjParams",
+      "python": "mne.preprocessing.compute_proj_ecg",
+      "claimed": "implemented",
+      "equivalence": "equivalent",
+      "test": "test_dsp_artifact_detect",
+      "evidence": "cross-validated-static",
+      "tolerance": "1e-05"
+    },
+    {
+      "source": "classes",
+      "mne_cpp": "IirStreamFilter",
+      "python": "scipy.signal.sosfilt with zi",
+      "claimed": "implemented",
+      "equivalence": null,
+      "test": "test_dsp_iirfilter",
+      "evidence": "tested"
+    },
+    {
+      "source": "classes",
+      "mne_cpp": "FilterResponsePlot",
+      "python": "mne.viz.plot_filter",
+      "claimed": "implemented",
+      "equivalence": null,
+      "test": "test_viz_render",
+      "evidence": "tested"
+    },
+    {
+      "source": "classes",
+      "mne_cpp": "TopoInterpolator",
+      "python": "mne.viz.plot_topomap (image interpolation)",
+      "claimed": "implemented",
+      "equivalence": null,
+      "test": "test_viz_topomap_python",
+      "evidence": "tested"
+    },
+    {
+      "source": "classes",
+      "mne_cpp": "TopoInterpolatorOptions",
+      "python": "mne.viz.plot_topomap (image_interp, extrapolate, border)",
+      "claimed": "implemented",
+      "equivalence": null,
+      "test": "test_viz_topomap_python",
+      "evidence": "tested"
+    },
+    {
+      "source": "classes",
+      "mne_cpp": "TopoMapFigure",
+      "python": "mne.viz.plot_topomap",
+      "claimed": "implemented",
+      "equivalence": null,
+      "test": "test_viz_topomap_python",
+      "evidence": "tested"
+    },
+    {
+      "source": "parity",
+      "mne_cpp": "mne::MNEEpochDataList",
+      "python": "mne.BaseEpochs",
+      "claimed": "partial",
+      "equivalence": null,
+      "test": "test_mne_library",
+      "evidence": "tested"
+    },
+    {
+      "source": "parity",
+      "mne_cpp": "ECD (mne)",
+      "python": "mne.Dipole",
+      "claimed": "implemented",
+      "equivalence": "equivalent",
+      "test": "test_inv_dipole_fit_python",
+      "evidence": "cross-validated-static",
+      "tolerance": "1e-12 to 0.02"
+    },
+    {
+      "source": "parity",
+      "mne_cpp": "mne::MNEEpochData, mne::FiffEpochs::makeFixedLengthEpochs",
+      "python": "mne.EpochsArray",
+      "claimed": "partial",
+      "equivalence": null,
+      "test": "test_epochs",
+      "evidence": "tested"
+    },
+    {
+      "source": "parity",
+      "mne_cpp": "FiffEvoked (constructed directly)",
+      "python": "mne.EvokedArray",
+      "claimed": "implemented",
+      "equivalence": null,
+      "test": "test_fiff_io_evoked_info",
+      "evidence": "tested"
+    },
+    {
+      "source": "parity",
+      "mne_cpp": "Label (mne)",
+      "python": "mne.Label",
+      "claimed": "implemented",
+      "equivalence": "equivalent",
+      "test": "test_fs_annotation_labels",
+      "evidence": "cross-validated-static",
+      "tolerance": "1e-06"
+    },
+    {
+      "source": "parity",
+      "mne_cpp": "mne::InvVolumeSourceEstimate",
+      "python": "mne.VolSourceEstimate",
+      "claimed": "partial",
+      "equivalence": null,
+      "test": "test_source_estimate_types",
+      "evidence": "cross-validated-static",
+      "tolerance": "1e-15 to 1e-07"
+    },
+    {
+      "source": "parity",
+      "mne_cpp": "mne::addReferenceChannels",
+      "python": "mne.add_reference_channels",
+      "claimed": "implemented",
+      "equivalence": "equivalent",
+      "test": "test_dsp_eeg_reference",
+      "evidence": "cross-validated-static",
+      "tolerance": "exact"
+    },
+    {
+      "source": "parity",
+      "mne_cpp": "mne::annotations_from_events",
+      "python": "mne.annotations_from_events",
+      "claimed": "implemented",
+      "equivalence": null,
+      "test": "test_fiff_annotation_event_utils",
+      "evidence": "tested"
+    },
+    {
+      "source": "parity",
+      "mne_cpp": "mne::apply_forward",
+      "python": "mne.apply_forward",
+      "claimed": "implemented",
+      "equivalence": "equivalent",
+      "test": "test_mne_forward_ops",
+      "evidence": "cross-validated-static",
+      "tolerance": "1e-12 to 0.001"
+    },
+    {
+      "source": "parity",
+      "mne_cpp": "mne::apply_forward",
+      "python": "mne.apply_forward_raw",
+      "claimed": "partial",
+      "equivalence": null,
+      "test": "test_mne_forward_ops",
+      "evidence": "tested"
+    },
+    {
+      "source": "parity",
+      "mne_cpp": "mne_average_forward_solutions (CLI)",
+      "python": "mne.average_forward_solutions",
+      "claimed": "implemented",
+      "equivalence": null,
+      "test": "test_tool_data_pipeline",
+      "evidence": "tested"
+    },
+    {
+      "source": "parity",
+      "mne_cpp": "mne::InvBeamformer",
+      "python": "mne.beamformer.Beamformer",
+      "claimed": "partial",
+      "equivalence": null,
+      "test": "test_inv_lcmv_python",
+      "evidence": "tested"
+    },
+    {
+      "source": "parity",
+      "mne_cpp": "InvDICS::applyDICS",
+      "python": "mne.beamformer.apply_dics",
+      "claimed": "implemented",
+      "equivalence": "equivalent",
+      "test": "test_inv_lcmv_python",
+      "evidence": "cross-validated-static",
+      "tolerance": "1e-06"
+    },
+    {
+      "source": "parity",
+      "mne_cpp": "InvDICS::applyDICSCsd",
+      "python": "mne.beamformer.apply_dics_csd",
+      "claimed": "implemented",
+      "equivalence": "equivalent",
+      "test": "test_inv_lcmv_python",
+      "evidence": "cross-validated-static",
+      "tolerance": "1e-06"
+    },
+    {
+      "source": "parity",
+      "mne_cpp": "InvDICS::applyDICSEpochs",
+      "python": "mne.beamformer.apply_dics_epochs",
+      "claimed": "implemented",
+      "equivalence": null,
+      "test": "test_inv_lcmv_python",
+      "evidence": "tested"
+    },
+    {
+      "source": "parity",
+      "mne_cpp": "Lcmv",
+      "python": "mne.beamformer.apply_lcmv",
+      "claimed": "implemented",
+      "equivalence": "equivalent",
+      "test": "test_inv_lcmv_python",
+      "evidence": "cross-validated-static",
+      "tolerance": "1e-06"
+    },
+    {
+      "source": "parity",
+      "mne_cpp": "Lcmv (partial)",
+      "python": "mne.beamformer.apply_lcmv_cov",
+      "claimed": "partial",
+      "equivalence": null,
+      "test": "test_inv_lcmv_python",
+      "evidence": "cross-validated-static",
+      "tolerance": "1e-06"
+    },
+    {
+      "source": "parity",
+      "mne_cpp": "InvLCMV::applyLCMVEpochs",
+      "python": "mne.beamformer.apply_lcmv_epochs",
+      "claimed": "implemented",
+      "equivalence": null,
+      "test": "test_inv_lcmv_python",
+      "evidence": "tested"
+    },
+    {
+      "source": "parity",
+      "mne_cpp": "InvLCMV::applyLCMVRaw",
+      "python": "mne.beamformer.apply_lcmv_raw",
+      "claimed": "implemented",
+      "equivalence": null,
+      "test": "test_inv_lcmv_python",
+      "evidence": "tested"
+    },
+    {
+      "source": "parity",
+      "mne_cpp": "Dics",
+      "python": "mne.beamformer.make_dics",
+      "claimed": "implemented",
+      "equivalence": "equivalent",
+      "test": "test_inv_lcmv_python",
+      "evidence": "cross-validated-static",
+      "tolerance": "1e-06"
+    },
+    {
+      "source": "parity",
+      "mne_cpp": "Lcmv",
+      "python": "mne.beamformer.make_lcmv",
+      "claimed": "implemented",
+      "equivalence": "equivalent",
+      "test": "test_inv_lcmv_python",
+      "evidence": "cross-validated-static",
+      "tolerance": "1e-06"
+    },
+    {
+      "source": "parity",
+      "mne_cpp": "mne::InvLCMV::makeLCMVResolutionMatrix",
+      "python": "mne.beamformer.make_lcmv_resolution_matrix",
+      "claimed": "implemented",
+      "equivalence": "equivalent",
+      "test": "test_inv_lcmv_python",
+      "evidence": "cross-validated-static",
+      "tolerance": "1e-06"
+    },
+    {
+      "source": "parity",
+      "mne_cpp": "FiffInfoBase::channel_indices_by_type",
+      "python": "mne.channel_indices_by_type",
+      "claimed": "implemented",
+      "equivalence": "equivalent",
+      "test": "test_fiff_core_python",
+      "evidence": "cross-validated-static",
+      "tolerance": "1e-12 to 1e-09"
+    },
+    {
+      "source": "parity",
+      "mne_cpp": "FiffInfoBase::channel_type",
+      "python": "mne.channel_type",
+      "claimed": "implemented",
+      "equivalence": "equivalent",
+      "test": "test_fiff_core_python",
+      "evidence": "cross-validated-static",
+      "tolerance": "1e-12 to 1e-09"
+    },
+    {
+      "source": "parity",
+      "mne_cpp": "mne::FiffDigPointSet",
+      "python": "mne.channels.DigMontage",
+      "claimed": "partial",
+      "equivalence": null,
+      "test": "test_fiff_dig_point_python",
+      "evidence": "tested"
+    },
+    {
+      "source": "parity",
+      "mne_cpp": "mne::MNELayout",
+      "python": "mne.channels.Layout",
+      "claimed": "implemented",
+      "equivalence": null,
+      "test": "test_mne_library",
+      "evidence": "tested"
+    },
+    {
+      "source": "parity",
+      "mne_cpp": "mne::ChannelDerivation::apply",
+      "python": "mne.channels.combine_channels",
+      "claimed": "partial",
+      "equivalence": null,
+      "test": "test_dsp_channel_derivation",
+      "evidence": "tested"
+    },
+    {
+      "source": "parity",
+      "mne_cpp": "mne::fitMatchedPoints",
+      "python": "mne.channels.compute_dev_head_t",
+      "claimed": "partial",
+      "equivalence": null,
+      "test": "test_coregistration",
+      "evidence": "tested"
+    },
+    {
+      "source": "parity",
+      "mne_cpp": "mne::StatsAdjacency::fromChannelPositions",
+      "python": "mne.channels.find_ch_adjacency",
+      "claimed": "partial",
+      "equivalence": null,
+      "test": "test_sts_cluster",
+      "evidence": "tested"
+    },
+    {
+      "source": "parity",
+      "mne_cpp": "processFile (CLI)",
+      "python": "mne.channels.fix_mag_coil_types",
+      "claimed": "implemented",
+      "equivalence": null,
+      "test": "test_tool_data_pipeline",
+      "evidence": "tested"
+    },
+    {
+      "source": "parity",
+      "mne_cpp": "mne::LayoutMaker::make_layout",
+      "python": "mne.channels.generate_2d_layout",
+      "claimed": "partial",
+      "equivalence": null,
+      "test": "test_channels_layout_selection",
+      "evidence": "tested"
+    },
+    {
+      "source": "parity",
+      "mne_cpp": "FiffDigPointSet(std::vector<FiffDigPoint>)",
+      "python": "mne.channels.make_dig_montage",
+      "claimed": "partial",
+      "equivalence": null,
+      "test": "test_fiff_dig_point_python",
+      "evidence": "tested"
+    },
+    {
+      "source": "parity",
+      "mne_cpp": "LayoutMaker::make_layout (CLI)",
+      "python": "mne.channels.make_eeg_layout",
+      "claimed": "implemented",
+      "equivalence": null,
+      "test": "test_tool_surface_math",
+      "evidence": "tested"
+    },
+    {
+      "source": "parity",
+      "mne_cpp": "mne::StandardMontage::montage",
+      "python": "mne.channels.make_standard_montage",
+      "claimed": "partial",
+      "equivalence": null,
+      "test": "test_channels_standard_montage",
+      "evidence": "cross-validated-static",
+      "tolerance": "1e-12 to 0.005"
+    },
+    {
+      "source": "parity",
+      "mne_cpp": "mne::LayoutLoader::read_elc",
+      "python": "mne.channels.read_custom_montage",
+      "claimed": "partial",
+      "equivalence": null,
+      "test": "test_channels_layout_selection",
+      "evidence": "tested"
+    },
+    {
+      "source": "parity",
+      "mne_cpp": "mne::FiffDigMontage::read_captrak",
+      "python": "mne.channels.read_dig_captrak",
+      "claimed": "implemented",
+      "equivalence": "equivalent",
+      "test": "test_fiff_dig_point_python",
+      "evidence": "cross-validated-static",
+      "tolerance": "1e-06"
+    },
+    {
+      "source": "parity",
+      "mne_cpp": "mne::FiffDigMontage::read_neuroscan_dat",
+      "python": "mne.channels.read_dig_dat",
+      "claimed": "implemented",
+      "equivalence": "equivalent",
+      "test": "test_fiff_dig_point_python",
+      "evidence": "cross-validated-static",
+      "tolerance": "1e-06"
+    },
+    {
+      "source": "parity",
+      "mne_cpp": "mne::FiffDigMontage::read_egi",
+      "python": "mne.channels.read_dig_egi",
+      "claimed": "implemented",
+      "equivalence": "equivalent",
+      "test": "test_fiff_dig_point_python",
+      "evidence": "cross-validated-static",
+      "tolerance": "1e-06"
+    },
+    {
+      "source": "parity",
+      "mne_cpp": "mne dig I/O",
+      "python": "mne.channels.read_dig_fif",
+      "claimed": "implemented",
+      "equivalence": "equivalent",
+      "test": "test_fiff_dig_point_python",
+      "evidence": "cross-validated-static",
+      "tolerance": "1e-06"
+    },
+    {
+      "source": "parity",
+      "mne_cpp": "readHpts (CLI)",
+      "python": "mne.channels.read_dig_hpts",
+      "claimed": "implemented",
+      "equivalence": null,
+      "test": "test_tool_conversion_functions",
+      "evidence": "tested"
+    },
+    {
+      "source": "parity",
+      "mne_cpp": "mne::FiffDigMontage::read_localite",
+      "python": "mne.channels.read_dig_localite",
+      "claimed": "implemented",
+      "equivalence": "equivalent",
+      "test": "test_fiff_dig_point_python",
+      "evidence": "cross-validated-static",
+      "tolerance": "1e-06"
+    },
+    {
+      "source": "parity",
+      "mne_cpp": "mne::FiffDigMontage::read_polhemus_isotrak",
+      "python": "mne.channels.read_dig_polhemus_isotrak",
+      "claimed": "implemented",
+      "equivalence": "equivalent",
+      "test": "test_fiff_dig_point_python",
+      "evidence": "cross-validated-static",
+      "tolerance": "1e-06"
+    },
+    {
+      "source": "parity",
+      "mne_cpp": "mne::viz::qt layout I/O",
+      "python": "mne.channels.read_layout",
+      "claimed": "implemented",
+      "equivalence": null,
+      "test": "test_mne_library",
+      "evidence": "tested"
+    },
+    {
+      "source": "parity",
+      "mne_cpp": "mne::FiffDigMontage::read_polhemus_fastscan",
+      "python": "mne.channels.read_polhemus_fastscan",
+      "claimed": "implemented",
+      "equivalence": "equivalent",
+      "test": "test_fiff_dig_point_python",
+      "evidence": "cross-validated-static",
+      "tolerance": "1e-06"
+    },
+    {
+      "source": "parity",
+      "mne_cpp": "mne::SelectionIO::read_sel",
+      "python": "mne.channels.read_vectorview_selection",
+      "claimed": "partial",
+      "equivalence": null,
+      "test": "test_channels_layout_selection",
+      "evidence": "tested"
+    },
+    {
+      "source": "parity",
+      "mne_cpp": "mne_rename_channels (CLI)",
+      "python": "mne.channels.rename_channels",
+      "claimed": "implemented",
+      "equivalence": null,
+      "test": "test_tool_preproc_helpers",
+      "evidence": "tested"
+    },
+    {
+      "source": "parity",
+      "mne_cpp": "FiffDigPointSet::transform_to_head",
+      "python": "mne.channels.transform_to_head",
+      "claimed": "implemented",
+      "equivalence": "equivalent",
+      "test": "test_fiff_coord_trans",
+      "evidence": "cross-validated-static",
+      "tolerance": "1e-07 to 1e-06"
+    },
+    {
+      "source": "parity",
+      "mne_cpp": "FiffEvoked::combine",
+      "python": "mne.combine_evoked",
+      "claimed": "implemented",
+      "equivalence": "equivalent",
+      "test": "test_fiff_io_evoked_info",
+      "evidence": "cross-validated-static",
+      "tolerance": "1e-06 to 0.01"
+    },
+    {
+      "source": "parity",
+      "mne_cpp": "StsCovEstimators / RtCov",
+      "python": "mne.compute_covariance",
+      "claimed": "implemented",
+      "equivalence": null,
+      "test": "test_sts_cov_estimators",
+      "evidence": "tested"
+    },
+    {
+      "source": "parity",
+      "mne_cpp": "FiffProj::compute_from_raw",
+      "python": "mne.compute_proj_epochs",
+      "claimed": "implemented",
+      "equivalence": "equivalent",
+      "test": "test_fiff_core_python",
+      "evidence": "cross-validated-static",
+      "tolerance": "1e-12 to 1e-09"
+    },
+    {
+      "source": "parity",
+      "mne_cpp": "FiffProj::compute_from_evoked",
+      "python": "mne.compute_proj_evoked",
+      "claimed": "implemented",
+      "equivalence": "equivalent",
+      "test": "test_fiff_core_python",
+      "evidence": "cross-validated-static",
+      "tolerance": "1e-12 to 1e-09"
+    },
+    {
+      "source": "parity",
+      "mne_cpp": "mne::FiffProj::compute_from_raw",
+      "python": "mne.compute_proj_raw",
+      "claimed": "partial",
+      "equivalence": null,
+      "test": "test_fiff_core_python",
+      "evidence": "tested"
+    },
+    {
+      "source": "parity",
+      "mne_cpp": "mne::Linalg::rank",
+      "python": "mne.compute_rank",
+      "claimed": "partial",
+      "equivalence": null,
+      "test": "test_math_numerics",
+      "evidence": "tested"
+    },
+    {
+      "source": "parity",
+      "mne_cpp": "StsCovEstimators",
+      "python": "mne.compute_raw_covariance",
+      "claimed": "implemented",
+      "equivalence": null,
+      "test": "test_sts_cov_estimators",
+      "evidence": "tested"
+    },
+    {
+      "source": "parity",
+      "mne_cpp": "mne::SourceMorph::compute, MNEMorphMap::compute",
+      "python": "mne.compute_source_morph",
+      "claimed": "partial",
+      "equivalence": null,
+      "test": "test_source_morph",
+      "evidence": "tested"
+    },
+    {
+      "source": "parity",
+      "mne_cpp": "mne::FiffEpochs::concatenateEpochs",
+      "python": "mne.concatenate_epochs",
+      "claimed": "implemented",
+      "equivalence": "equivalent",
+      "test": "test_epochs",
+      "evidence": "cross-validated-static",
+      "tolerance": "1e-10"
+    },
+    {
+      "source": "parity",
+      "mne_cpp": "FiffEvents::concatenate",
+      "python": "mne.concatenate_events",
+      "claimed": "implemented",
+      "equivalence": "equivalent",
+      "test": "test_fiff_core_python",
+      "evidence": "cross-validated-static",
+      "tolerance": "1e-12 to 1e-09"
+    },
+    {
+      "source": "parity",
+      "mne_cpp": "FiffRawData concatenation",
+      "python": "mne.concatenate_raws",
+      "claimed": "implemented",
+      "equivalence": null,
+      "test": "test_fiff_raw_io",
+      "evidence": "tested"
+    },
+    {
+      "source": "parity",
+      "mne_cpp": "MNEForwardSolution",
+      "python": "mne.convert_forward_solution",
+      "claimed": "implemented",
+      "equivalence": "equivalent",
+      "test": "test_fwd_python",
+      "evidence": "cross-validated-static",
+      "tolerance": "1e-06 to 0.001"
+    },
+    {
+      "source": "parity",
+      "mne_cpp": "mne::count_annotations",
+      "python": "mne.count_annotations",
+      "claimed": "implemented",
+      "equivalence": null,
+      "test": "test_fiff_annotation_event_utils",
+      "evidence": "tested"
+    },
+    {
+      "source": "parity",
+      "mne_cpp": "FiffEvents::count",
+      "python": "mne.count_events",
+      "claimed": "implemented",
+      "equivalence": "equivalent",
+      "test": "test_fiff_core_python",
+      "evidence": "cross-validated-static",
+      "tolerance": "1e-12 to 1e-09"
+    },
+    {
+      "source": "parity",
+      "mne_cpp": "FiffInfo (constructed directly)",
+      "python": "mne.create_info",
+      "claimed": "implemented",
+      "equivalence": null,
+      "test": "test_fiff_info",
+      "evidence": "tested"
+    },
+    {
+      "source": "parity",
+      "mne_cpp": "MNEBemSurface::makeScalpSurfaces",
+      "python": "mne.decimate_surface",
+      "claimed": "partial",
+      "equivalence": null,
+      "test": "test_tool_data_pipeline",
+      "evidence": "tested"
+    },
+    {
+      "source": "parity",
+      "mne_cpp": "DecodingCsp",
+      "python": "mne.decoding.CSP",
+      "claimed": "implemented",
+      "equivalence": null,
+      "test": "test_decoding_csp",
+      "evidence": "tested"
+    },
+    {
+      "source": "parity",
+      "mne_cpp": "FirFilter::filterData",
+      "python": "mne.decoding.FilterEstimator",
+      "claimed": "partial",
+      "equivalence": null,
+      "test": "test_dsp_annotate_artifact",
+      "evidence": "tested"
+    },
+    {
+      "source": "parity",
+      "mne_cpp": "DecodingSpoc",
+      "python": "mne.decoding.SPoC",
+      "claimed": "implemented",
+      "equivalence": null,
+      "test": "test_decoding_spoc",
+      "evidence": "tested"
+    },
+    {
+      "source": "parity",
+      "mne_cpp": "DecodingSsd",
+      "python": "mne.decoding.SSD",
+      "claimed": "implemented",
+      "equivalence": null,
+      "test": "test_decoding_ssd",
+      "evidence": "tested"
+    },
+    {
+      "source": "parity",
+      "mne_cpp": "DecodingCsp::filters/patterns",
+      "python": "mne.decoding.SpatialFilter",
+      "claimed": "partial",
+      "equivalence": null,
+      "test": "test_decoding_csp",
+      "evidence": "tested"
+    },
+    {
+      "source": "parity",
+      "mne_cpp": "FirFilter::filterData",
+      "python": "mne.decoding.TemporalFilter",
+      "claimed": "partial",
+      "equivalence": null,
+      "test": "test_dsp_annotate_artifact",
+      "evidence": "tested"
+    },
+    {
+      "source": "parity",
+      "mne_cpp": "MorletTfr::computeMultiChannel",
+      "python": "mne.decoding.TimeFrequency",
+      "claimed": "partial",
+      "equivalence": null,
+      "test": "test_dsp_morlet_tfr",
+      "evidence": "tested"
+    },
+    {
+      "source": "parity",
+      "mne_cpp": "mne::Xdawn::fit/apply",
+      "python": "mne.decoding.XdawnTransformer",
+      "claimed": "implemented",
+      "equivalence": null,
+      "test": "test_dsp_xdawn",
+      "evidence": "tested"
+    },
+    {
+      "source": "parity",
+      "mne_cpp": "mne::events_from_annotations",
+      "python": "mne.events_from_annotations",
+      "claimed": "implemented",
+      "equivalence": null,
+      "test": "test_fiff_annotation_event_utils",
+      "evidence": "tested"
+    },
+    {
+      "source": "parity",
+      "mne_cpp": "FiffEvents::find_events",
+      "python": "mne.find_events",
+      "claimed": "implemented",
+      "equivalence": "equivalent",
+      "test": "test_fiff_core_python",
+      "evidence": "cross-validated-static",
+      "tolerance": "1e-12 to 1e-09"
+    },
+    {
+      "source": "parity",
+      "mne_cpp": "FiffEvents::find_stim_steps",
+      "python": "mne.find_stim_steps",
+      "claimed": "implemented",
+      "equivalence": "equivalent",
+      "test": "test_fiff_core_python",
+      "evidence": "cross-validated-static",
+      "tolerance": "1e-12 to 1e-09"
+    },
+    {
+      "source": "parity",
+      "mne_cpp": "mne::apply_forward",
+      "python": "mne.forward.apply_forward",
+      "claimed": "implemented",
+      "equivalence": "equivalent",
+      "test": "test_mne_forward_ops",
+      "evidence": "cross-validated-static",
+      "tolerance": "1e-12 to 0.001"
+    },
+    {
+      "source": "parity",
+      "mne_cpp": "mne::apply_forward",
+      "python": "mne.forward.apply_forward_raw",
+      "claimed": "partial",
+      "equivalence": null,
+      "test": "test_mne_forward_ops",
+      "evidence": "tested"
+    },
+    {
+      "source": "parity",
+      "mne_cpp": "mne_average_forward_solutions (CLI)",
+      "python": "mne.forward.average_forward_solutions",
+      "claimed": "implemented",
+      "equivalence": null,
+      "test": "test_tool_data_pipeline",
+      "evidence": "tested"
+    },
+    {
+      "source": "parity",
+      "mne_cpp": "MNEForwardSolution::compute_depth_prior",
+      "python": "mne.forward.compute_depth_prior",
+      "claimed": "implemented",
+      "equivalence": "equivalent",
+      "test": "test_mne_forward_ops",
+      "evidence": "cross-validated-static",
+      "tolerance": "1e-12 to 0.001"
+    },
+    {
+      "source": "parity",
+      "mne_cpp": "MNEForwardSolution::compute_orient_prior",
+      "python": "mne.forward.compute_orient_prior",
+      "claimed": "implemented",
+      "equivalence": "equivalent",
+      "test": "test_mne_forward_ops",
+      "evidence": "cross-validated-static",
+      "tolerance": "1e-12 to 0.001"
+    },
+    {
+      "source": "parity",
+      "mne_cpp": "MNEForwardSolution",
+      "python": "mne.forward.convert_forward_solution",
+      "claimed": "implemented",
+      "equivalence": "equivalent",
+      "test": "test_fwd_python",
+      "evidence": "cross-validated-static",
+      "tolerance": "1e-06 to 0.001"
+    },
+    {
+      "source": "parity",
+      "mne_cpp": "MNEForwardSolution::isFixedOrient",
+      "python": "mne.forward.is_fixed_orient",
+      "claimed": "implemented",
+      "equivalence": "equivalent",
+      "test": "test_mne_forward_ops",
+      "evidence": "cross-validated-static",
+      "tolerance": "1e-12 to 0.001"
+    },
+    {
+      "source": "parity",
+      "mne_cpp": "mne::FwdFieldMap::computeMegMapping/computeEegMapping",
+      "python": "mne.forward.make_field_map",
+      "claimed": "partial",
+      "equivalence": null,
+      "test": "test_field_map",
+      "evidence": "cross-validated-static",
+      "tolerance": "1e-20 to 0.05"
+    },
+    {
+      "source": "parity",
+      "mne_cpp": "ComputeFwd (partial)",
+      "python": "mne.forward.make_forward_dipole",
+      "claimed": "partial",
+      "equivalence": null,
+      "test": "test_tool_forward_generation",
+      "evidence": "tested"
+    },
+    {
+      "source": "parity",
+      "mne_cpp": "MNEForwardSolution::read",
+      "python": "mne.forward.read_forward_solution",
+      "claimed": "implemented",
+      "equivalence": "equivalent",
+      "test": "test_mne_forward_ops",
+      "evidence": "cross-validated-static",
+      "tolerance": "1e-12 to 0.001"
+    },
+    {
+      "source": "parity",
+      "mne_cpp": "MNEForwardSolution (partial)",
+      "python": "mne.forward.restrict_forward_to_label",
+      "claimed": "partial",
+      "equivalence": null,
+      "test": "test_mne_label_python",
+      "evidence": "cross-validated-static",
+      "tolerance": "1e-12 to 1e-05"
+    },
+    {
+      "source": "parity",
+      "mne_cpp": "FwdCoilSet::read_coil_defs",
+      "python": "mne.forward.use_coil_def",
+      "claimed": "partial",
+      "equivalence": null,
+      "test": "test_fwd_bem_field_computation",
+      "evidence": "tested"
+    },
+    {
+      "source": "parity",
+      "mne_cpp": "MNEForwardSolution::write",
+      "python": "mne.forward.write_forward_solution",
+      "claimed": "implemented",
+      "equivalence": "equivalent",
+      "test": "test_mne_forward_ops",
+      "evidence": "cross-validated-static",
+      "tolerance": "1e-12 to 0.001"
+    },
+    {
+      "source": "parity",
+      "mne_cpp": "MNEBem(QIODevice&)",
+      "python": "mne.get_head_surf",
+      "claimed": "partial",
+      "equivalence": null,
+      "test": "test_mne_library",
+      "evidence": "tested"
+    },
+    {
+      "source": "parity",
+      "mne_cpp": "mne helmet surface",
+      "python": "mne.get_meg_helmet_surf",
+      "claimed": "implemented",
+      "equivalence": "equivalent",
+      "test": "test_field_map",
+      "evidence": "cross-validated-static",
+      "tolerance": "1e-20 to 0.05"
+    },
+    {
+      "source": "parity",
+      "mne_cpp": "mne::FsAtlasLookup::load",
+      "python": "mne.get_volume_labels_from_aseg",
+      "claimed": "partial",
+      "equivalence": null,
+      "test": "test_fs_atlas_lookup",
+      "evidence": "tested"
+    },
+    {
+      "source": "parity",
+      "mne_cpp": "generateIcoVertices",
+      "python": "mne.grade_to_tris",
+      "claimed": "partial",
+      "equivalence": null,
+      "test": "test_mne_source_space_ops_python",
+      "evidence": "tested"
+    },
+    {
+      "source": "parity",
+      "mne_cpp": "MNESourceSpace::gradeToVertices",
+      "python": "mne.grade_to_vertices",
+      "claimed": "implemented",
+      "equivalence": "equivalent",
+      "test": "test_mne_source_space_ops_python",
+      "evidence": "cross-validated-static",
+      "tolerance": "1e-06 to 1e-05"
+    },
+    {
+      "source": "parity",
+      "mne_cpp": "FiffEvokedSet::computeGrandAverage",
+      "python": "mne.grand_average",
+      "claimed": "partial",
+      "equivalence": null,
+      "test": "test_fiff_io_evoked_info",
+      "evidence": "cross-validated-static",
+      "tolerance": "1e-06 to 0.01"
+    },
+    {
+      "source": "parity",
+      "mne_cpp": "FsLabelUtils::growCircularLabel",
+      "python": "mne.grow_labels",
+      "claimed": "partial",
+      "equivalence": null,
+      "test": "test_fs_annotation_labels",
+      "evidence": "cross-validated-static",
+      "tolerance": "1e-06"
+    },
+    {
+      "source": "parity",
+      "mne_cpp": "mne (partial)",
+      "python": "mne.head_to_mni",
+      "claimed": "partial",
+      "equivalence": null,
+      "test": "test_fiff_core_python",
+      "evidence": "cross-validated-static",
+      "tolerance": "1e-12 to 1e-09"
+    },
+    {
+      "source": "parity",
+      "mne_cpp": "FiffCoordTrans::apply_inverse_trans (head -> MRI) x 1000",
+      "python": "mne.head_to_mri",
+      "claimed": "partial",
+      "equivalence": null,
+      "test": "test_fiff_coord_trans",
+      "evidence": "cross-validated-static",
+      "tolerance": "1e-07 to 1e-06"
+    },
+    {
+      "source": "parity",
+      "mne_cpp": "InvGammaMap::compute",
+      "python": "mne.inverse_sparse.gamma_map",
+      "claimed": "partial",
+      "equivalence": null,
+      "test": "test_inv_sparse",
+      "evidence": "cross-validated-static",
+      "tolerance": "exact"
+    },
+    {
+      "source": "parity",
+      "mne_cpp": "InvMxne::compute",
+      "python": "mne.inverse_sparse.mixed_norm",
+      "claimed": "partial",
+      "equivalence": null,
+      "test": "test_inv_sparse",
+      "evidence": "cross-validated-static",
+      "tolerance": "exact"
+    },
+    {
+      "source": "parity",
+      "mne_cpp": "mne::InvTfMxne::compute",
+      "python": "mne.inverse_sparse.tf_mixed_norm",
+      "claimed": "partial",
+      "equivalence": null,
+      "test": "test_tf_mxne",
+      "evidence": "tested"
+    },
+    {
+      "source": "parity",
+      "mne_cpp": "FiffRawData (BaseRaw)",
+      "python": "mne.io.BaseRaw",
+      "claimed": "implemented",
+      "equivalence": null,
+      "test": "test_fiff_raw_io",
+      "evidence": "tested"
+    },
+    {
+      "source": "parity",
+      "mne_cpp": "FiffRawData (constructed directly)",
+      "python": "mne.io.RawArray",
+      "claimed": "implemented",
+      "equivalence": null,
+      "test": "test_fiff_raw_io",
+      "evidence": "tested"
+    },
+    {
+      "source": "parity",
+      "mne_cpp": "FiffAnonymizer (CLI)",
+      "python": "mne.io.anonymize_info",
+      "claimed": "implemented",
+      "equivalence": null,
+      "test": "test_mne_anonymize",
+      "evidence": "tested"
+    },
+    {
+      "source": "parity",
+      "mne_cpp": "FiffRawData concatenation",
+      "python": "mne.io.concatenate_raws",
+      "claimed": "implemented",
+      "equivalence": null,
+      "test": "test_fiff_raw_io",
+      "evidence": "tested"
+    },
+    {
+      "source": "parity",
+      "mne_cpp": "FIFFV_MEG_CH",
+      "python": "mne.io.get_channel_type_constants",
+      "claimed": "partial",
+      "equivalence": null,
+      "test": "test_fiff_core_python",
+      "evidence": "cross-validated-static",
+      "tolerance": "1e-12 to 1e-09"
+    },
+    {
+      "source": "parity",
+      "mne_cpp": "FiffDigPointSet::read, FiffDigitizerData",
+      "python": "mne.io.read_fiducials",
+      "claimed": "implemented",
+      "equivalence": null,
+      "test": "test_mne_library",
+      "evidence": "tested"
+    },
+    {
+      "source": "parity",
+      "mne_cpp": "FiffInfo::read",
+      "python": "mne.io.read_info",
+      "claimed": "implemented",
+      "equivalence": "equivalent",
+      "test": "test_fiff_stream_python",
+      "evidence": "cross-validated-static",
+      "tolerance": "1e-07 to 1e-05"
+    },
+    {
+      "source": "parity",
+      "mne_cpp": "BidsRawData::create_reader",
+      "python": "mne.io.read_raw",
+      "claimed": "partial",
+      "equivalence": null,
+      "test": "test_bids",
+      "evidence": "cross-validated-static",
+      "tolerance": "1e-07 to 0.001"
+    },
+    {
+      "source": "parity",
+      "mne_cpp": "mne::EDFReader / mne_edf2fiff (CLI)",
+      "python": "mne.io.read_raw_bdf",
+      "claimed": "implemented",
+      "equivalence": "equivalent",
+      "test": "test_bids",
+      "evidence": "cross-validated-static",
+      "tolerance": "1e-07 to 0.001"
+    },
+    {
+      "source": "parity",
+      "mne_cpp": "mne::BrainVisionReader / mne_brain_vision2fiff (CLI)",
+      "python": "mne.io.read_raw_brainvision",
+      "claimed": "implemented",
+      "equivalence": "equivalent",
+      "test": "test_bids",
+      "evidence": "cross-validated-static",
+      "tolerance": "1e-07 to 0.001"
+    },
+    {
+      "source": "parity",
+      "mne_cpp": "mne_ctf2fiff (CLI)",
+      "python": "mne.io.read_raw_ctf",
+      "claimed": "implemented",
+      "equivalence": null,
+      "test": "test_tool_conversion_extended",
+      "evidence": "cross-validated-live",
+      "tolerance": "1e-20 to 0.0001"
+    },
+    {
+      "source": "parity",
+      "mne_cpp": "mne::EDFReader / mne_edf2fiff (CLI)",
+      "python": "mne.io.read_raw_edf",
+      "claimed": "implemented",
+      "equivalence": "equivalent",
+      "test": "test_edf2fiff_rwr",
+      "evidence": "cross-validated-static",
+      "tolerance": "1e-06 to 1e-05"
+    },
+    {
+      "source": "parity",
+      "mne_cpp": "mne_eximia2fiff (CLI)",
+      "python": "mne.io.read_raw_eximia",
+      "claimed": "implemented",
+      "equivalence": "equivalent",
+      "test": "test_tool_data_pipeline",
+      "evidence": "cross-validated-static",
+      "tolerance": "1e-07 to 1e-06"
+    },
+    {
+      "source": "parity",
+      "mne_cpp": "FiffRawData::read",
+      "python": "mne.io.read_raw_fif",
+      "claimed": "implemented",
+      "equivalence": "equivalent",
+      "test": "test_fiff_raw_formats_python",
+      "evidence": "cross-validated-static",
+      "tolerance": "1e-12 to 1e-06"
+    },
+    {
+      "source": "parity",
+      "mne_cpp": "mne_kit2fiff (CLI)",
+      "python": "mne.io.read_raw_kit",
+      "claimed": "implemented",
+      "equivalence": null,
+      "test": "test_tool_conversion_extended",
+      "evidence": "tested"
+    },
+    {
+      "source": "parity",
+      "mne_cpp": "mne_show_fiff (CLI)",
+      "python": "mne.io.show_fiff",
+      "claimed": "implemented",
+      "equivalence": null,
+      "test": "test_tool_show_fiff",
+      "evidence": "tested"
+    },
+    {
+      "source": "parity",
+      "mne_cpp": "FiffDigPointSet::write",
+      "python": "mne.io.write_fiducials",
+      "claimed": "implemented",
+      "equivalence": null,
+      "test": "test_fiff_fs_library",
+      "evidence": "tested"
+    },
+    {
+      "source": "parity",
+      "mne_cpp": "FiffInfo::write",
+      "python": "mne.io.write_info",
+      "claimed": "implemented",
+      "equivalence": null,
+      "test": "test_fiff_info",
+      "evidence": "tested"
+    },
+    {
+      "source": "parity",
+      "mne_cpp": "InvLabelTimeCourse::computeSignFlip",
+      "python": "mne.label_sign_flip",
+      "claimed": "partial",
+      "equivalence": null,
+      "test": "test_label_time_course",
+      "evidence": "tested"
+    },
+    {
+      "source": "parity",
+      "mne_cpp": "FsLabelUtils::labelsToStc",
+      "python": "mne.labels_to_stc",
+      "claimed": "partial",
+      "equivalence": null,
+      "test": "test_label_utils",
+      "evidence": "tested"
+    },
+    {
+      "source": "parity",
+      "mne_cpp": "FiffCov (ad-hoc)",
+      "python": "mne.make_ad_hoc_cov",
+      "claimed": "implemented",
+      "equivalence": null,
+      "test": "test_fiff_cov",
+      "evidence": "tested"
+    },
+    {
+      "source": "parity",
+      "mne_cpp": "mne_surf2bem (CLI)",
+      "python": "mne.make_bem_model",
+      "claimed": "implemented",
+      "equivalence": null,
+      "test": "test_mne_surf2bem",
+      "evidence": "tested"
+    },
+    {
+      "source": "parity",
+      "mne_cpp": "mne_setup_forward_model (CLI)",
+      "python": "mne.make_bem_solution",
+      "claimed": "implemented",
+      "equivalence": "equivalent",
+      "test": "test_fwd_bem_driver_python",
+      "evidence": "cross-validated-static",
+      "tolerance": "1e-06 to 0.02"
+    },
+    {
+      "source": "parity",
+      "mne_cpp": "mne::FwdFieldMap::computeMegMapping/computeEegMapping",
+      "python": "mne.make_field_map",
+      "claimed": "partial",
+      "equivalence": null,
+      "test": "test_field_map",
+      "evidence": "cross-validated-static",
+      "tolerance": "1e-20 to 0.05"
+    },
+    {
+      "source": "parity",
+      "mne_cpp": "mne::FiffEpochs::makeFixedLengthEpochs",
+      "python": "mne.make_fixed_length_epochs",
+      "claimed": "implemented",
+      "equivalence": "equivalent",
+      "test": "test_epochs",
+      "evidence": "cross-validated-static",
+      "tolerance": "1e-10"
+    },
+    {
+      "source": "parity",
+      "mne_cpp": "FiffEvents::make_fixed_length",
+      "python": "mne.make_fixed_length_events",
+      "claimed": "implemented",
+      "equivalence": "equivalent",
+      "test": "test_fiff_core_python",
+      "evidence": "cross-validated-static",
+      "tolerance": "1e-12 to 1e-09"
+    },
+    {
+      "source": "parity",
+      "mne_cpp": "ComputeFwd (partial)",
+      "python": "mne.make_forward_dipole",
+      "claimed": "partial",
+      "equivalence": null,
+      "test": "test_tool_forward_generation",
+      "evidence": "tested"
+    },
+    {
+      "source": "parity",
+      "mne_cpp": "mne_forward_solution (CLI) / ComputeFwd",
+      "python": "mne.make_forward_solution",
+      "claimed": "implemented",
+      "equivalence": "equivalent",
+      "test": "test_fwd_python",
+      "evidence": "cross-validated-static",
+      "tolerance": "1e-06 to 0.001"
+    },
+    {
+      "source": "parity",
+      "mne_cpp": "mne_make_sphere_bem (CLI)",
+      "python": "mne.make_sphere_model",
+      "claimed": "implemented",
+      "equivalence": "equivalent",
+      "test": "test_fwd_python",
+      "evidence": "cross-validated-static",
+      "tolerance": "1e-06 to 0.001"
+    },
+    {
+      "source": "parity",
+      "mne_cpp": "FiffEvents::merge",
+      "python": "mne.merge_events",
+      "claimed": "implemented",
+      "equivalence": "equivalent",
+      "test": "test_fiff_core_python",
+      "evidence": "cross-validated-static",
+      "tolerance": "1e-12 to 1e-09"
+    },
+    {
+      "source": "parity",
+      "mne_cpp": "MinimumNorm",
+      "python": "mne.minimum_norm.apply_inverse",
+      "claimed": "implemented",
+      "equivalence": "equivalent",
+      "test": "test_inv_eloreta_python",
+      "evidence": "cross-validated-static",
+      "tolerance": "1e-12 to 0.0001"
+    },
+    {
+      "source": "parity",
+      "mne_cpp": "mne::apply_inverse_epochs",
+      "python": "mne.minimum_norm.apply_inverse_epochs",
+      "claimed": "implemented",
+      "equivalence": "equivalent",
+      "test": "test_inv_eloreta_python",
+      "evidence": "cross-validated-static",
+      "tolerance": "1e-12 to 0.0001"
+    },
+    {
+      "source": "parity",
+      "mne_cpp": "mne_compute_raw_inverse (CLI)",
+      "python": "mne.minimum_norm.apply_inverse_raw",
+      "claimed": "implemented",
+      "equivalence": "equivalent",
+      "test": "test_inv_eloreta_python",
+      "evidence": "cross-validated-static",
+      "tolerance": "1e-12 to 0.0001"
+    },
+    {
+      "source": "parity",
+      "mne_cpp": "MNEInverseOperator rank",
+      "python": "mne.minimum_norm.compute_rank_inverse",
+      "claimed": "implemented",
+      "equivalence": null,
+      "test": "test_tool_inverse_operator",
+      "evidence": "tested"
+    },
+    {
+      "source": "parity",
+      "mne_cpp": "mne::compute_source_psd",
+      "python": "mne.minimum_norm.compute_source_psd",
+      "claimed": "partial",
+      "equivalence": null,
+      "test": "test_inv_convenience",
+      "evidence": "tested"
+    },
+    {
+      "source": "parity",
+      "mne_cpp": "mne::estimate_snr",
+      "python": "mne.minimum_norm.estimate_snr",
+      "claimed": "implemented",
+      "equivalence": "equivalent",
+      "test": "test_inv_eloreta_python",
+      "evidence": "cross-validated-static",
+      "tolerance": "1e-12 to 0.0001"
+    },
+    {
+      "source": "parity",
+      "mne_cpp": "mne::InvResolutionMatrix::getCtf/getCtfs",
+      "python": "mne.minimum_norm.get_cross_talk",
+      "claimed": "partial",
+      "equivalence": null,
+      "test": "test_resolution_matrix",
+      "evidence": "tested"
+    },
+    {
+      "source": "parity",
+      "mne_cpp": "mne::InvResolutionMatrix::getPsf/getPsfs",
+      "python": "mne.minimum_norm.get_point_spread",
+      "claimed": "partial",
+      "equivalence": null,
+      "test": "test_resolution_matrix",
+      "evidence": "tested"
+    },
+    {
+      "source": "parity",
+      "mne_cpp": "MNEInverseOperator",
+      "python": "mne.minimum_norm.make_inverse_operator",
+      "claimed": "implemented",
+      "equivalence": "equivalent",
+      "test": "test_inv_eloreta_python",
+      "evidence": "cross-validated-static",
+      "tolerance": "1e-12 to 0.0001"
+    },
+    {
+      "source": "parity",
+      "mne_cpp": "MNEInverseOperator::prepare",
+      "python": "mne.minimum_norm.prepare_inverse_operator",
+      "claimed": "implemented",
+      "equivalence": "equivalent",
+      "test": "test_inv_eloreta_python",
+      "evidence": "cross-validated-static",
+      "tolerance": "1e-12 to 0.0001"
+    },
+    {
+      "source": "parity",
+      "mne_cpp": "MNEInverseOperator::read",
+      "python": "mne.minimum_norm.read_inverse_operator",
+      "claimed": "implemented",
+      "equivalence": null,
+      "test": "test_tool_inverse_operator",
+      "evidence": "cross-validated-static",
+      "tolerance": "1e-06 to 0.001"
+    },
+    {
+      "source": "parity",
+      "mne_cpp": "mne::InvResolutionMatrix::peakLocalisationError/spatialSpread",
+      "python": "mne.minimum_norm.resolution_metrics",
+      "claimed": "partial",
+      "equivalence": null,
+      "test": "test_resolution_matrix",
+      "evidence": "cross-validated-static",
+      "tolerance": "1e-09"
+    },
+    {
+      "source": "parity",
+      "mne_cpp": "MNEInverseOperator::write",
+      "python": "mne.minimum_norm.write_inverse_operator",
+      "claimed": "implemented",
+      "equivalence": null,
+      "test": "test_inv_eloreta_python",
+      "evidence": "tested"
+    },
+    {
+      "source": "parity",
+      "mne_cpp": "mne_morph_labels (CLI)",
+      "python": "mne.morph_labels",
+      "claimed": "implemented",
+      "equivalence": null,
+      "test": "test_tool_surface_math",
+      "evidence": "tested"
+    },
+    {
+      "source": "parity",
+      "mne_cpp": "FiffInfoBase::pick_channels",
+      "python": "mne.pick_channels",
+      "claimed": "implemented",
+      "equivalence": "equivalent",
+      "test": "test_fiff_info",
+      "evidence": "cross-validated-static",
+      "tolerance": "1e-10"
+    },
+    {
+      "source": "parity",
+      "mne_cpp": "FiffCov picking",
+      "python": "mne.pick_channels_cov",
+      "claimed": "implemented",
+      "equivalence": "equivalent",
+      "test": "test_inv_lcmv_python",
+      "evidence": "cross-validated-static",
+      "tolerance": "1e-06"
+    },
+    {
+      "source": "parity",
+      "mne_cpp": "MNEForwardSolution::pick_channels",
+      "python": "mne.pick_channels_forward",
+      "claimed": "implemented",
+      "equivalence": "equivalent",
+      "test": "test_inv_lcmv_python",
+      "evidence": "cross-validated-static",
+      "tolerance": "1e-06"
+    },
+    {
+      "source": "parity",
+      "mne_cpp": "FiffInfoBase::pick_channels_regexp",
+      "python": "mne.pick_channels_regexp",
+      "claimed": "implemented",
+      "equivalence": "equivalent",
+      "test": "test_fiff_core_python",
+      "evidence": "cross-validated-static",
+      "tolerance": "1e-12 to 1e-09"
+    },
+    {
+      "source": "parity",
+      "mne_cpp": "FiffEvents::pick",
+      "python": "mne.pick_events",
+      "claimed": "implemented",
+      "equivalence": "equivalent",
+      "test": "test_fiff_core_python",
+      "evidence": "cross-validated-static",
+      "tolerance": "1e-12 to 1e-09"
+    },
+    {
+      "source": "parity",
+      "mne_cpp": "FiffInfo::pick_info",
+      "python": "mne.pick_info",
+      "claimed": "implemented",
+      "equivalence": "equivalent",
+      "test": "test_fiff_info",
+      "evidence": "cross-validated-static",
+      "tolerance": "1e-10"
+    },
+    {
+      "source": "parity",
+      "mne_cpp": "FiffInfoBase::pick_types",
+      "python": "mne.pick_types",
+      "claimed": "partial",
+      "equivalence": null,
+      "test": "test_fiff_info",
+      "evidence": "cross-validated-static",
+      "tolerance": "1e-10"
+    },
+    {
+      "source": "parity",
+      "mne_cpp": "MNEForwardSolution::pick_types",
+      "python": "mne.pick_types_forward",
+      "claimed": "implemented",
+      "equivalence": "equivalent",
+      "test": "test_mne_forward_ops",
+      "evidence": "cross-validated-static",
+      "tolerance": "1e-12 to 0.001"
+    },
+    {
+      "source": "parity",
+      "mne_cpp": "mne::EogRegression",
+      "python": "mne.preprocessing.EOGRegression",
+      "claimed": "partial",
+      "equivalence": null,
+      "test": "test_dsp_eog_regression",
+      "evidence": "cross-validated-static",
+      "tolerance": "1e-15 to 0.3"
+    },
+    {
+      "source": "parity",
+      "mne_cpp": "mne::ICA::run/excludeComponents, ExtendedInfomax",
+      "python": "mne.preprocessing.ICA",
+      "claimed": "partial",
+      "equivalence": null,
+      "test": "test_dsp_ica",
+      "evidence": "tested"
+    },
+    {
+      "source": "parity",
+      "mne_cpp": "mne::annotateAmplitude",
+      "python": "mne.preprocessing.annotate_amplitude",
+      "claimed": "implemented",
+      "equivalence": "equivalent",
+      "test": "test_dsp_annotate_artifact",
+      "evidence": "cross-validated-static",
+      "tolerance": "1e-14 to 1e-06"
+    },
+    {
+      "source": "parity",
+      "mne_cpp": "mne::annotateMusclZscore",
+      "python": "mne.preprocessing.annotate_muscle_zscore",
+      "claimed": "implemented",
+      "equivalence": "equivalent",
+      "test": "test_dsp_annotate_artifact",
+      "evidence": "cross-validated-static",
+      "tolerance": "1e-14 to 1e-06"
+    },
+    {
+      "source": "parity",
+      "mne_cpp": "mne::SurfaceLaplacian::compute",
+      "python": "mne.preprocessing.compute_current_source_density",
+      "claimed": "implemented",
+      "equivalence": "equivalent",
+      "test": "test_surface_laplacian",
+      "evidence": "cross-validated-static",
+      "tolerance": "1e-06"
+    },
+    {
+      "source": "parity",
+      "mne_cpp": "SSS basis (mne)",
+      "python": "mne.preprocessing.compute_maxwell_basis",
+      "claimed": "implemented",
+      "equivalence": null,
+      "test": "test_dsp_sss",
+      "evidence": "tested"
+    },
+    {
+      "source": "parity",
+      "mne_cpp": "ArtifactDetect::computeProjEcg",
+      "python": "mne.preprocessing.compute_proj_ecg",
+      "claimed": "implemented",
+      "equivalence": "equivalent",
+      "test": "test_dsp_artifact_detect",
+      "evidence": "cross-validated-static",
+      "tolerance": "1e-05"
+    },
+    {
+      "source": "parity",
+      "mne_cpp": "ArtifactDetect::computeProjEog",
+      "python": "mne.preprocessing.compute_proj_eog",
+      "claimed": "implemented",
+      "equivalence": "equivalent",
+      "test": "test_dsp_artifact_detect",
+      "evidence": "cross-validated-static",
+      "tolerance": "1e-05"
+    },
+    {
+      "source": "parity",
+      "mne_cpp": "detectEcg, EpochExtractor::extract",
+      "python": "mne.preprocessing.create_ecg_epochs",
+      "claimed": "partial",
+      "equivalence": null,
+      "test": "test_dsp_artifact_detect",
+      "evidence": "cross-validated-static",
+      "tolerance": "1e-05"
+    },
+    {
+      "source": "parity",
+      "mne_cpp": "detectEog, EpochExtractor::extract",
+      "python": "mne.preprocessing.create_eog_epochs",
+      "claimed": "partial",
+      "equivalence": null,
+      "test": "test_dsp_artifact_detect",
+      "evidence": "cross-validated-static",
+      "tolerance": "1e-05"
+    },
+    {
+      "source": "parity",
+      "mne_cpp": "BadChannelsLof (skigen LOF)",
+      "python": "mne.preprocessing.find_bad_channels_lof",
+      "claimed": "implemented",
+      "equivalence": null,
+      "test": "test_dsp_bad_channels_lof",
+      "evidence": "tested"
+    },
+    {
+      "source": "parity",
+      "mne_cpp": "mne::findBadChannelsMaxwell",
+      "python": "mne.preprocessing.find_bad_channels_maxwell",
+      "claimed": "partial",
+      "equivalence": null,
+      "test": "test_dsp_bad_channels_maxwell",
+      "evidence": "tested"
+    },
+    {
+      "source": "parity",
+      "mne_cpp": "ArtifactDetect::detectEcg",
+      "python": "mne.preprocessing.find_ecg_events",
+      "claimed": "implemented",
+      "equivalence": "equivalent",
+      "test": "test_dsp_artifact_detect",
+      "evidence": "cross-validated-static",
+      "tolerance": "1e-05"
+    },
+    {
+      "source": "parity",
+      "mne_cpp": "ArtifactDetect::detectEog",
+      "python": "mne.preprocessing.find_eog_events",
+      "claimed": "implemented",
+      "equivalence": "equivalent",
+      "test": "test_dsp_artifact_detect",
+      "evidence": "cross-validated-static",
+      "tolerance": "1e-05"
+    },
+    {
+      "source": "parity",
+      "mne_cpp": "detectEcg",
+      "python": "mne.preprocessing.ica_find_ecg_events",
+      "claimed": "partial",
+      "equivalence": null,
+      "test": "test_dsp_artifact_detect",
+      "evidence": "cross-validated-static",
+      "tolerance": "1e-05"
+    },
+    {
+      "source": "parity",
+      "mne_cpp": "detectEog",
+      "python": "mne.preprocessing.ica_find_eog_events",
+      "claimed": "partial",
+      "equivalence": null,
+      "test": "test_dsp_artifact_detect",
+      "evidence": "cross-validated-static",
+      "tolerance": "1e-05"
+    },
+    {
+      "source": "parity",
+      "mne_cpp": "Infomax ICA (mne)",
+      "python": "mne.preprocessing.infomax",
+      "claimed": "implemented",
+      "equivalence": null,
+      "test": "test_dsp_ica",
+      "evidence": "tested"
+    },
+    {
+      "source": "parity",
+      "mne_cpp": "SSS/tSSS (mne)",
+      "python": "mne.preprocessing.maxwell_filter",
+      "claimed": "partial",
+      "equivalence": null,
+      "test": "test_dsp_sss",
+      "evidence": "tested"
+    },
+    {
+      "source": "parity",
+      "mne_cpp": "mne::peakFinderMne",
+      "python": "mne.preprocessing.peak_finder",
+      "claimed": "implemented",
+      "equivalence": "equivalent",
+      "test": "test_dsp_artifact_detect",
+      "evidence": "cross-validated-static",
+      "tolerance": "1e-05"
+    },
+    {
+      "source": "parity",
+      "mne_cpp": "mne::EogRegression::fitApply",
+      "python": "mne.preprocessing.regress_artifact",
+      "claimed": "partial",
+      "equivalence": null,
+      "test": "test_dsp_eog_regression",
+      "evidence": "tested"
+    },
+    {
+      "source": "parity",
+      "mne_cpp": "mne::FineCalibration::write",
+      "python": "mne.preprocessing.write_fine_calibration",
+      "claimed": "implemented",
+      "equivalence": null,
+      "test": "test_fine_calibration",
+      "evidence": "tested"
+    },
+    {
+      "source": "parity",
+      "mne_cpp": "FiffAnnotations::read",
+      "python": "mne.read_annotations",
+      "claimed": "implemented",
+      "equivalence": null,
+      "test": "test_fiff_annotations",
+      "evidence": "tested"
+    },
+    {
+      "source": "parity",
+      "mne_cpp": "mne BEM",
+      "python": "mne.read_bem_solution",
+      "claimed": "implemented",
+      "equivalence": null,
+      "test": "test_fwd_bem_driver_python",
+      "evidence": "tested"
+    },
+    {
+      "source": "parity",
+      "mne_cpp": "mne_list_bem (CLI) / mne",
+      "python": "mne.read_bem_surfaces",
+      "claimed": "implemented",
+      "equivalence": "equivalent",
+      "test": "test_mne_source_space_ops_python",
+      "evidence": "cross-validated-static",
+      "tolerance": "1e-06 to 1e-05"
+    },
+    {
+      "source": "parity",
+      "mne_cpp": "FiffCov::FiffCov(io)",
+      "python": "mne.read_cov",
+      "claimed": "implemented",
+      "equivalence": "equivalent",
+      "test": "test_fiff_cov_python",
+      "evidence": "cross-validated-static",
+      "tolerance": "1e-09"
+    },
+    {
+      "source": "parity",
+      "mne_cpp": "InvEcdSet::read_dipoles_dip",
+      "python": "mne.read_dipole",
+      "claimed": "partial",
+      "equivalence": null,
+      "test": "test_inv_dipole_rap_mne",
+      "evidence": "tested"
+    },
+    {
+      "source": "parity",
+      "mne_cpp": "FiffEpochs / MNEEpochDataList",
+      "python": "mne.read_epochs",
+      "claimed": "implemented",
+      "equivalence": null,
+      "test": "test_epochs",
+      "evidence": "tested"
+    },
+    {
+      "source": "parity",
+      "mne_cpp": "FiffEvents::read, read_fif, read_ascii",
+      "python": "mne.read_events",
+      "claimed": "implemented",
+      "equivalence": null,
+      "test": "test_fiff_data_types",
+      "evidence": "tested"
+    },
+    {
+      "source": "parity",
+      "mne_cpp": "FiffEvoked::read",
+      "python": "mne.read_evokeds",
+      "claimed": "implemented",
+      "equivalence": "equivalent",
+      "test": "test_fiff_evoked_python",
+      "evidence": "cross-validated-static",
+      "tolerance": "1e-12 to 1e-06"
+    },
+    {
+      "source": "parity",
+      "mne_cpp": "MNEForwardSolution::read",
+      "python": "mne.read_forward_solution",
+      "claimed": "implemented",
+      "equivalence": "equivalent",
+      "test": "test_mne_forward_ops",
+      "evidence": "cross-validated-static",
+      "tolerance": "1e-12 to 0.001"
+    },
+    {
+      "source": "parity",
+      "mne_cpp": "FsAtlasLookup::initLookupTable",
+      "python": "mne.read_freesurfer_lut",
+      "claimed": "partial",
+      "equivalence": null,
+      "test": "test_fs_atlas_lookup",
+      "evidence": "tested"
+    },
+    {
+      "source": "parity",
+      "mne_cpp": "Label::read (mne)",
+      "python": "mne.read_label",
+      "claimed": "implemented",
+      "equivalence": "equivalent",
+      "test": "test_mne_label_python",
+      "evidence": "cross-validated-static",
+      "tolerance": "1e-12 to 1e-05"
+    },
+    {
+      "source": "parity",
+      "mne_cpp": "mne_annot2labels (CLI) / mne",
+      "python": "mne.read_labels_from_annot",
+      "claimed": "implemented",
+      "equivalence": "equivalent",
+      "test": "test_fs_annotation_labels",
+      "evidence": "cross-validated-static",
+      "tolerance": "1e-06"
+    },
+    {
+      "source": "parity",
+      "mne_cpp": "mne_make_morph_maps (CLI)",
+      "python": "mne.read_morph_map",
+      "claimed": "implemented",
+      "equivalence": "equivalent",
+      "test": "test_mne_source_space_ops_python",
+      "evidence": "cross-validated-static",
+      "tolerance": "1e-06 to 1e-05"
+    },
+    {
+      "source": "parity",
+      "mne_cpp": "FiffProj::read",
+      "python": "mne.read_proj",
+      "claimed": "implemented",
+      "equivalence": "equivalent",
+      "test": "test_fiff_stream_python",
+      "evidence": "cross-validated-static",
+      "tolerance": "1e-07 to 1e-05"
+    },
+    {
+      "source": "parity",
+      "mne_cpp": "InvSourceEstimate::read, read_w",
+      "python": "mne.read_source_estimate",
+      "claimed": "partial",
+      "equivalence": null,
+      "test": "test_source_estimate_io",
+      "evidence": "tested"
+    },
+    {
+      "source": "parity",
+      "mne_cpp": "MNESourceSpace::read",
+      "python": "mne.read_source_spaces",
+      "claimed": "implemented",
+      "equivalence": "equivalent",
+      "test": "test_mne_source_space_python",
+      "evidence": "cross-validated-static",
+      "tolerance": "0.001"
+    },
+    {
+      "source": "parity",
+      "mne_cpp": "FiffCoordTransSet::readMniTransform",
+      "python": "mne.read_talxfm",
+      "claimed": "implemented",
+      "equivalence": null,
+      "test": "test_fiff_core_python",
+      "evidence": "tested"
+    },
+    {
+      "source": "parity",
+      "mne_cpp": "FiffCoordTrans::read",
+      "python": "mne.read_trans",
+      "claimed": "implemented",
+      "equivalence": "equivalent",
+      "test": "test_fiff_fs_library",
+      "evidence": "cross-validated-static",
+      "tolerance": "1e-10 to 0.5"
+    },
+    {
+      "source": "parity",
+      "mne_cpp": "readTriFile (CLI)",
+      "python": "mne.read_tri",
+      "claimed": "implemented",
+      "equivalence": null,
+      "test": "test_tool_conversion_functions",
+      "evidence": "tested"
+    },
+    {
+      "source": "parity",
+      "mne_cpp": "SelectionIO::read_sel",
+      "python": "mne.read_vectorview_selection",
+      "claimed": "partial",
+      "equivalence": null,
+      "test": "test_channels_layout_selection",
+      "evidence": "tested"
+    },
+    {
+      "source": "parity",
+      "mne_cpp": "mne_rename_channels (CLI)",
+      "python": "mne.rename_channels",
+      "claimed": "implemented",
+      "equivalence": null,
+      "test": "test_tool_preproc_helpers",
+      "evidence": "tested"
+    },
+    {
+      "source": "parity",
+      "mne_cpp": "mne_sensitivity_map (CLI)",
+      "python": "mne.sensitivity_map",
+      "claimed": "partial",
+      "equivalence": null,
+      "test": "test_tool_data_pipeline",
+      "evidence": "tested"
+    },
+    {
+      "source": "parity",
+      "mne_cpp": "mne::setBipolarReference",
+      "python": "mne.set_bipolar_reference",
+      "claimed": "implemented",
+      "equivalence": "equivalent",
+      "test": "test_dsp_eeg_reference",
+      "evidence": "cross-validated-static",
+      "tolerance": "exact"
+    },
+    {
+      "source": "parity",
+      "mne_cpp": "mne::setEegReference",
+      "python": "mne.set_eeg_reference",
+      "claimed": "implemented",
+      "equivalence": "equivalent",
+      "test": "test_dsp_eeg_reference",
+      "evidence": "cross-validated-static",
+      "tolerance": "exact"
+    },
+    {
+      "source": "parity",
+      "mne_cpp": "mne_make_source_space (CLI)",
+      "python": "mne.setup_source_space",
+      "claimed": "implemented",
+      "equivalence": null,
+      "test": "test_tool_forward_generation",
+      "evidence": "tested"
+    },
+    {
+      "source": "parity",
+      "mne_cpp": "mne_volume_source_space (CLI)",
+      "python": "mne.setup_volume_source_space",
+      "claimed": "implemented",
+      "equivalence": "equivalent",
+      "test": "test_mne_source_space_ops_python",
+      "evidence": "cross-validated-static",
+      "tolerance": "1e-06 to 1e-05"
+    },
+    {
+      "source": "parity",
+      "mne_cpp": "mne::simulateEvoked",
+      "python": "mne.simulation.simulate_evoked",
+      "claimed": "partial",
+      "equivalence": null,
+      "test": "test_dsp_simulate",
+      "evidence": "cross-validated-static",
+      "tolerance": "1e-15 to 1e-10"
+    },
+    {
+      "source": "parity",
+      "mne_cpp": "mne::simulateStc",
+      "python": "mne.simulation.simulate_sparse_stc",
+      "claimed": "partial",
+      "equivalence": null,
+      "test": "test_dsp_simulate",
+      "evidence": "tested"
+    },
+    {
+      "source": "parity",
+      "mne_cpp": "mne::simulateStcFromWaveforms",
+      "python": "mne.simulation.simulate_stc",
+      "claimed": "partial",
+      "equivalence": null,
+      "test": "test_dsp_simulate",
+      "evidence": "tested"
+    },
+    {
+      "source": "parity",
+      "mne_cpp": "MNESourceSpace::read",
+      "python": "mne.source_space.read_source_spaces",
+      "claimed": "implemented",
+      "equivalence": "equivalent",
+      "test": "test_mne_source_space_python",
+      "evidence": "cross-validated-static",
+      "tolerance": "0.001"
+    },
+    {
+      "source": "parity",
+      "mne_cpp": "mne_make_source_space (CLI)",
+      "python": "mne.source_space.setup_source_space",
+      "claimed": "implemented",
+      "equivalence": null,
+      "test": "test_tool_forward_generation",
+      "evidence": "tested"
+    },
+    {
+      "source": "parity",
+      "mne_cpp": "mne_volume_source_space (CLI)",
+      "python": "mne.source_space.setup_volume_source_space",
+      "claimed": "implemented",
+      "equivalence": "equivalent",
+      "test": "test_mne_source_space_ops_python",
+      "evidence": "cross-validated-static",
+      "tolerance": "1e-06 to 1e-05"
+    },
+    {
+      "source": "parity",
+      "mne_cpp": "MNESourceSpace::write",
+      "python": "mne.source_space.write_source_spaces",
+      "claimed": "implemented",
+      "equivalence": null,
+      "test": "test_mne_source_data",
+      "evidence": "tested"
+    },
+    {
+      "source": "parity",
+      "mne_cpp": "StatsAdjacency::fromSourceSpace",
+      "python": "mne.spatial_src_adjacency",
+      "claimed": "implemented",
+      "equivalence": "equivalent",
+      "test": "test_sts_cluster",
+      "evidence": "cross-validated-static",
+      "tolerance": "1e-10 to 0.05"
+    },
+    {
+      "source": "parity",
+      "mne_cpp": "StatsAdjacency",
+      "python": "mne.spatial_tris_adjacency",
+      "claimed": "implemented",
+      "equivalence": "equivalent",
+      "test": "test_sts_cluster",
+      "evidence": "cross-validated-static",
+      "tolerance": "1e-10 to 0.05"
+    },
+    {
+      "source": "parity",
+      "mne_cpp": "StatsAdjacency::fromSourceSpaceTemporal",
+      "python": "mne.spatio_temporal_src_adjacency",
+      "claimed": "implemented",
+      "equivalence": "equivalent",
+      "test": "test_sts_cluster",
+      "evidence": "cross-validated-static",
+      "tolerance": "1e-10 to 0.05"
+    },
+    {
+      "source": "parity",
+      "mne_cpp": "StatsAdjacency",
+      "python": "mne.spatio_temporal_tris_adjacency",
+      "claimed": "implemented",
+      "equivalence": "equivalent",
+      "test": "test_sts_cluster",
+      "evidence": "cross-validated-static",
+      "tolerance": "1e-10 to 0.05"
+    },
+    {
+      "source": "parity",
+      "mne_cpp": "mne (partial)",
+      "python": "mne.split_label",
+      "claimed": "partial",
+      "equivalence": null,
+      "test": "test_fs_annotation_labels",
+      "evidence": "tested"
+    },
+    {
+      "source": "parity",
+      "mne_cpp": "mne::StatsMcCorrection::bonferroni",
+      "python": "mne.stats.bonferroni_correction",
+      "claimed": "implemented",
+      "equivalence": "equivalent",
+      "test": "test_sts_cluster",
+      "evidence": "cross-validated-static",
+      "tolerance": "1e-10 to 0.05"
+    },
+    {
+      "source": "parity",
+      "mne_cpp": "mne::StatsAdjacency::combine",
+      "python": "mne.stats.combine_adjacency",
+      "claimed": "implemented",
+      "equivalence": "equivalent",
+      "test": "test_sts_cluster",
+      "evidence": "cross-validated-static",
+      "tolerance": "1e-10 to 0.05"
+    },
+    {
+      "source": "parity",
+      "mne_cpp": "StatsCluster f-test",
+      "python": "mne.stats.f_oneway",
+      "claimed": "implemented",
+      "equivalence": "equivalent",
+      "test": "test_sts_cluster",
+      "evidence": "cross-validated-static",
+      "tolerance": "1e-10 to 0.05"
+    },
+    {
+      "source": "parity",
+      "mne_cpp": "mne::StatsMcCorrection::fdr",
+      "python": "mne.stats.fdr_correction",
+      "claimed": "implemented",
+      "equivalence": "equivalent",
+      "test": "test_sts_cluster",
+      "evidence": "cross-validated-static",
+      "tolerance": "1e-10 to 0.05"
+    },
+    {
+      "source": "parity",
+      "mne_cpp": "StatsCluster::oneSamplePermutationTest",
+      "python": "mne.stats.permutation_cluster_1samp_test",
+      "claimed": "implemented",
+      "equivalence": "equivalent",
+      "test": "test_sts_cluster",
+      "evidence": "cross-validated-static",
+      "tolerance": "1e-10 to 0.05"
+    },
+    {
+      "source": "parity",
+      "mne_cpp": "StatsCluster::fTestPermutationTest",
+      "python": "mne.stats.permutation_cluster_test",
+      "claimed": "implemented",
+      "equivalence": "equivalent",
+      "test": "test_sts_cluster",
+      "evidence": "cross-validated-static",
+      "tolerance": "1e-10 to 0.05"
+    },
+    {
+      "source": "parity",
+      "mne_cpp": "mne::StatsTtest::permutation",
+      "python": "mne.stats.permutation_t_test",
+      "claimed": "implemented",
+      "equivalence": "equivalent",
+      "test": "test_sts_cluster",
+      "evidence": "cross-validated-static",
+      "tolerance": "1e-10 to 0.05"
+    },
+    {
+      "source": "parity",
+      "mne_cpp": "StatsCluster",
+      "python": "mne.stats.spatio_temporal_cluster_1samp_test",
+      "claimed": "implemented",
+      "equivalence": "equivalent",
+      "test": "test_sts_cluster",
+      "evidence": "cross-validated-static",
+      "tolerance": "1e-10 to 0.05"
+    },
+    {
+      "source": "parity",
+      "mne_cpp": "StatsCluster",
+      "python": "mne.stats.spatio_temporal_cluster_test",
+      "claimed": "implemented",
+      "equivalence": "equivalent",
+      "test": "test_sts_cluster",
+      "evidence": "cross-validated-static",
+      "tolerance": "1e-10 to 0.05"
+    },
+    {
+      "source": "parity",
+      "mne_cpp": "StatsCluster",
+      "python": "mne.stats.ttest_1samp_no_p",
+      "claimed": "implemented",
+      "equivalence": "equivalent",
+      "test": "test_sts_cluster",
+      "evidence": "cross-validated-static",
+      "tolerance": "1e-10 to 0.05"
+    },
+    {
+      "source": "parity",
+      "mne_cpp": "StatsCluster t-test",
+      "python": "mne.stats.ttest_ind_no_p",
+      "claimed": "implemented",
+      "equivalence": "equivalent",
+      "test": "test_sts_cluster",
+      "evidence": "cross-validated-static",
+      "tolerance": "1e-10 to 0.05"
+    },
+    {
+      "source": "parity",
+      "mne_cpp": "IeegSurfaceMap::weights",
+      "python": "mne.stc_near_sensors",
+      "claimed": "partial",
+      "equivalence": null,
+      "test": "test_ieeg",
+      "evidence": "tested"
+    },
+    {
+      "source": "parity",
+      "mne_cpp": "FsLabelUtils::stcToLabel",
+      "python": "mne.stc_to_label",
+      "claimed": "implemented",
+      "equivalence": null,
+      "test": "test_label_utils",
+      "evidence": "tested"
+    },
+    {
+      "source": "parity",
+      "mne_cpp": "MorletTfrResult, MultitaperTfrResult",
+      "python": "mne.time_frequency.AverageTFR",
+      "claimed": "partial",
+      "equivalence": null,
+      "test": "test_dsp_morlet_tfr",
+      "evidence": "tested"
+    },
+    {
+      "source": "parity",
+      "mne_cpp": "MorletTfrResult",
+      "python": "mne.time_frequency.AverageTFRArray",
+      "claimed": "partial",
+      "equivalence": null,
+      "test": "test_dsp_morlet_tfr",
+      "evidence": "tested"
+    },
+    {
+      "source": "parity",
+      "mne_cpp": "MultitaperTfrResult",
+      "python": "mne.time_frequency.BaseTFR",
+      "claimed": "partial",
+      "equivalence": null,
+      "test": "test_dsp_multitaper",
+      "evidence": "tested"
+    },
+    {
+      "source": "parity",
+      "mne_cpp": "mne::CsdResult",
+      "python": "mne.time_frequency.CrossSpectralDensity",
+      "claimed": "partial",
+      "equivalence": null,
+      "test": "test_dsp_csd",
+      "evidence": "tested"
+    },
+    {
+      "source": "parity",
+      "mne_cpp": "MorletTfr::computeMultiChannel",
+      "python": "mne.time_frequency.RawTFR",
+      "claimed": "partial",
+      "equivalence": null,
+      "test": "test_dsp_morlet_tfr",
+      "evidence": "tested"
+    },
+    {
+      "source": "parity",
+      "mne_cpp": "MorletTfrResult",
+      "python": "mne.time_frequency.RawTFRArray",
+      "claimed": "partial",
+      "equivalence": null,
+      "test": "test_dsp_morlet_tfr",
+      "evidence": "tested"
+    },
+    {
+      "source": "parity",
+      "mne_cpp": "mne::WelchPsdResult, MultitaperPsdResult",
+      "python": "mne.time_frequency.Spectrum",
+      "claimed": "partial",
+      "equivalence": null,
+      "test": "test_dsp_welch_psd",
+      "evidence": "tested"
+    },
+    {
+      "source": "parity",
+      "mne_cpp": "mne::WelchPsdResult, MultitaperPsdResult",
+      "python": "mne.time_frequency.SpectrumArray",
+      "claimed": "partial",
+      "equivalence": null,
+      "test": "test_dsp_welch_psd",
+      "evidence": "tested"
+    },
+    {
+      "source": "parity",
+      "mne_cpp": "Csd::computeFourier",
+      "python": "mne.time_frequency.csd_array_fourier",
+      "claimed": "partial",
+      "equivalence": null,
+      "test": "test_dsp_csd",
+      "evidence": "cross-validated-static",
+      "tolerance": "1e-10 to 1e-06"
+    },
+    {
+      "source": "parity",
+      "mne_cpp": "Csd::computeMorlet",
+      "python": "mne.time_frequency.csd_array_morlet",
+      "claimed": "partial",
+      "equivalence": null,
+      "test": "test_dsp_csd",
+      "evidence": "cross-validated-static",
+      "tolerance": "1e-10 to 1e-06"
+    },
+    {
+      "source": "parity",
+      "mne_cpp": "Csd::computeMultitaper",
+      "python": "mne.time_frequency.csd_array_multitaper",
+      "claimed": "partial",
+      "equivalence": null,
+      "test": "test_dsp_csd",
+      "evidence": "cross-validated-static",
+      "tolerance": "1e-10 to 1e-06"
+    },
+    {
+      "source": "parity",
+      "mne_cpp": "Csd::computeFourier",
+      "python": "mne.time_frequency.csd_fourier",
+      "claimed": "partial",
+      "equivalence": null,
+      "test": "test_dsp_csd",
+      "evidence": "cross-validated-static",
+      "tolerance": "1e-10 to 1e-06"
+    },
+    {
+      "source": "parity",
+      "mne_cpp": "Csd::computeMorlet",
+      "python": "mne.time_frequency.csd_morlet",
+      "claimed": "partial",
+      "equivalence": null,
+      "test": "test_dsp_csd",
+      "evidence": "cross-validated-static",
+      "tolerance": "1e-10 to 1e-06"
+    },
+    {
+      "source": "parity",
+      "mne_cpp": "Csd::computeMultitaper",
+      "python": "mne.time_frequency.csd_multitaper",
+      "claimed": "partial",
+      "equivalence": null,
+      "test": "test_dsp_csd",
+      "evidence": "cross-validated-static",
+      "tolerance": "1e-10 to 1e-06"
+    },
+    {
+      "source": "parity",
+      "mne_cpp": "mne::Dpss::compute",
+      "python": "mne.time_frequency.dpss_windows",
+      "claimed": "implemented",
+      "equivalence": "equivalent",
+      "test": "test_dsp_multitaper",
+      "evidence": "cross-validated-static",
+      "tolerance": "1e-06"
+    },
+    {
+      "source": "parity",
+      "mne_cpp": "MorletTfr::buildWavelet",
+      "python": "mne.time_frequency.morlet",
+      "claimed": "partial",
+      "equivalence": null,
+      "test": "test_dsp_morlet_tfr",
+      "evidence": "cross-validated-static",
+      "tolerance": "1e-10 to 0.1"
+    },
+    {
+      "source": "parity",
+      "mne_cpp": "mne::MultitaperPsd::compute",
+      "python": "mne.time_frequency.psd_array_multitaper",
+      "claimed": "partial",
+      "equivalence": null,
+      "test": "test_dsp_multitaper",
+      "evidence": "cross-validated-static",
+      "tolerance": "1e-06"
+    },
+    {
+      "source": "parity",
+      "mne_cpp": "mne::WelchPsd::compute",
+      "python": "mne.time_frequency.psd_array_welch",
+      "claimed": "partial",
+      "equivalence": null,
+      "test": "test_dsp_welch_psd",
+      "evidence": "cross-validated-static",
+      "tolerance": "1e-10 to 0.1"
+    },
+    {
+      "source": "parity",
+      "mne_cpp": "Spectrogram::make_spectrogram",
+      "python": "mne.time_frequency.stft",
+      "claimed": "partial",
+      "equivalence": null,
+      "test": "test_dsp_spectrogram",
+      "evidence": "tested"
+    },
+    {
+      "source": "parity",
+      "mne_cpp": "mne::Spectral::calculateFFTFreqs",
+      "python": "mne.time_frequency.stftfreq",
+      "claimed": "implemented",
+      "equivalence": "equivalent",
+      "test": "test_math_spectral",
+      "evidence": "cross-validated-static",
+      "tolerance": "1e-12 to 0.01"
+    },
+    {
+      "source": "parity",
+      "mne_cpp": "MorletTfr::computeMultiChannel",
+      "python": "mne.time_frequency.tfr_array_morlet",
+      "claimed": "partial",
+      "equivalence": null,
+      "test": "test_dsp_morlet_tfr",
+      "evidence": "cross-validated-static",
+      "tolerance": "1e-10 to 0.1"
+    },
+    {
+      "source": "parity",
+      "mne_cpp": "mne::MultitaperTfr::computeArray",
+      "python": "mne.time_frequency.tfr_array_multitaper",
+      "claimed": "partial",
+      "equivalence": null,
+      "test": "test_dsp_multitaper",
+      "evidence": "cross-validated-static",
+      "tolerance": "1e-06"
+    },
+    {
+      "source": "parity",
+      "mne_cpp": "MorletTfr::compute",
+      "python": "mne.time_frequency.tfr_morlet",
+      "claimed": "partial",
+      "equivalence": null,
+      "test": "test_dsp_morlet_tfr",
+      "evidence": "cross-validated-static",
+      "tolerance": "1e-10 to 0.1"
+    },
+    {
+      "source": "parity",
+      "mne_cpp": "mne::MultitaperTfr::computeArray",
+      "python": "mne.time_frequency.tfr_multitaper",
+      "claimed": "partial",
+      "equivalence": null,
+      "test": "test_dsp_multitaper",
+      "evidence": "cross-validated-static",
+      "tolerance": "1e-06"
+    },
+    {
+      "source": "parity",
+      "mne_cpp": "mne::MNEBem::transform",
+      "python": "mne.transform_surface_to",
+      "claimed": "implemented",
+      "equivalence": null,
+      "test": "test_mne_data_types",
+      "evidence": "tested"
+    },
+    {
+      "source": "parity",
+      "mne_cpp": "FwdCoilSet::read_coil_defs",
+      "python": "mne.use_coil_def",
+      "claimed": "partial",
+      "equivalence": null,
+      "test": "test_fwd_bem_field_computation",
+      "evidence": "tested"
+    },
+    {
+      "source": "parity",
+      "mne_cpp": "FiffCoordTransSet::headToMni",
+      "python": "mne.vertex_to_mni",
+      "claimed": "partial",
+      "equivalence": null,
+      "test": "test_fiff_core_python",
+      "evidence": "tested"
+    },
+    {
+      "source": "parity",
+      "mne_cpp": "mne::compute_whitener",
+      "python": "mne.whiten_evoked",
+      "claimed": "partial",
+      "equivalence": null,
+      "test": "test_inv_convenience",
+      "evidence": "tested"
+    },
+    {
+      "source": "parity",
+      "mne_cpp": "FwdBemModel::fwd_bem_save_model",
+      "python": "mne.write_bem_solution",
+      "claimed": "implemented",
+      "equivalence": "equivalent",
+      "test": "test_fwd_bem_driver_python",
+      "evidence": "cross-validated-static",
+      "tolerance": "1e-06 to 0.02"
+    },
+    {
+      "source": "parity",
+      "mne_cpp": "mne::MNEBem::write",
+      "python": "mne.write_bem_surfaces",
+      "claimed": "implemented",
+      "equivalence": null,
+      "test": "test_mne_data_types",
+      "evidence": "tested"
+    },
+    {
+      "source": "parity",
+      "mne_cpp": "FiffCov::write",
+      "python": "mne.write_cov",
+      "claimed": "implemented",
+      "equivalence": null,
+      "test": "test_fiff_cov",
+      "evidence": "tested"
+    },
+    {
+      "source": "parity",
+      "mne_cpp": "FiffEvents::write, write_fif, write_ascii",
+      "python": "mne.write_events",
+      "claimed": "implemented",
+      "equivalence": null,
+      "test": "test_fiff_core_python",
+      "evidence": "tested"
+    },
+    {
+      "source": "parity",
+      "mne_cpp": "FiffEvoked::write",
+      "python": "mne.write_evokeds",
+      "claimed": "implemented",
+      "equivalence": null,
+      "test": "test_fiff_io_evoked_info",
+      "evidence": "tested"
+    },
+    {
+      "source": "parity",
+      "mne_cpp": "MNEForwardSolution::write",
+      "python": "mne.write_forward_solution",
+      "claimed": "implemented",
+      "equivalence": "equivalent",
+      "test": "test_mne_forward_ops",
+      "evidence": "cross-validated-static",
+      "tolerance": "1e-12 to 0.001"
+    },
+    {
+      "source": "parity",
+      "mne_cpp": "MNEBem::write, --id 4",
+      "python": "mne.write_head_bem",
+      "claimed": "implemented",
+      "equivalence": null,
+      "test": "test_mne_surf2bem",
+      "evidence": "tested"
+    },
+    {
+      "source": "parity",
+      "mne_cpp": "writeLabel",
+      "python": "mne.write_label",
+      "claimed": "partial",
+      "equivalence": null,
+      "test": "test_tool_data_pipeline",
+      "evidence": "tested"
+    },
+    {
+      "source": "parity",
+      "mne_cpp": "FiffProj::write",
+      "python": "mne.write_proj",
+      "claimed": "implemented",
+      "equivalence": "equivalent",
+      "test": "test_fiff_stream_python",
+      "evidence": "cross-validated-static",
+      "tolerance": "1e-07 to 1e-05"
+    },
+    {
+      "source": "parity",
+      "mne_cpp": "MNESourceSpace::write",
+      "python": "mne.write_source_spaces",
+      "claimed": "implemented",
+      "equivalence": null,
+      "test": "test_mne_source_data",
+      "evidence": "tested"
+    },
+    {
+      "source": "parity",
+      "mne_cpp": "mne_flash_bem, mne_setup_forward_model (tool-private FreeSurfer writers)",
+      "python": "mne.write_surface",
+      "claimed": "partial",
+      "equivalence": null,
+      "test": "test_mne_flash_bem",
+      "evidence": "cross-validated-static",
+      "tolerance": "exact"
+    },
+    {
+      "source": "parity",
+      "mne_cpp": "FiffCoordTrans::write",
+      "python": "mne.write_trans",
+      "claimed": "implemented",
+      "equivalence": "equivalent",
+      "test": "test_fiff_coord_trans",
+      "evidence": "cross-validated-static",
+      "tolerance": "1e-07 to 1e-06"
+    }
+  ]
+}

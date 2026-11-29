@@ -10,7 +10,7 @@
 #      current (doc/build-api-docs.sh --check) and the @snippet contract.
 #   2. Examples gallery: committed pages current; the figures and console output
 #      of the examples' run (G11), generated on the fly, never committed.
-#   3. Quality page matches doc/release/v2.4.0/*.json.
+#   3. Quality page matches doc/release/v<version>/*.json.
 #   4. Screenshots: every manifest shot present and valid (validate_screenshots.py).
 #   5. Docusaurus build: broken links, anchors and images fail it.
 #   6. Version routing of the built site for the requested channel.

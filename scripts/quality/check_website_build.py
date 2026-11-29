@@ -11,8 +11,9 @@
 # @brief    Verify a built Docusaurus site has the base URL and version label of its channel.
 """Check that a built site routes and labels the version it is deployed as.
 
-The stable site is served from ``/`` and labelled ``vX.Y.Z`` (the project
-version in ``src/CMakeLists.txt``); the dev site is served from ``/dev/`` and
+The stable site is served from ``/`` and labelled ``vX.Y.Z``, the released
+version (the newest dated section of ``CHANGELOG.md``, which is the project
+version of ``src/CMakeLists.txt`` on a release); the dev site is served from ``/dev/`` and
 labelled ``dev (latest)``.  A dev build with the stable base URL would overwrite
 the stable root on deploy, so the check reads the generated HTML.
 
@@ -28,6 +29,9 @@ import argparse
 import re
 import sys
 from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from release_paths import released_version  # noqa: E402,F401  (what the site offers as stable)
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 SITE_URL = "https://mne-cpp.github.io"
@@ -105,7 +109,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("build", type=Path, help="Docusaurus build directory")
     parser.add_argument("--channel", choices=("stable", "dev"), required=True)
     args = parser.parse_args(argv)
-    version = project_version()
+    version = released_version()
     problems = check(args.build, args.channel, version)
     for problem in problems:
         print(f"FAIL: {problem}")
