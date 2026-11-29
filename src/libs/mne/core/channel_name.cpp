@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: BSD-3-Clause
  * Copyright (c) 2026 MNE-CPP Authors
  *
- * @file     fiff_ch_name.cpp
+ * @file     channel_name.cpp
  * @author   Christoph Dinh <christoph.dinh@mne-cpp.org>
  * @since    3.0.0
  * @date     November 2026
@@ -14,7 +14,7 @@
 // INCLUDES
 //=============================================================================================================
 
-#include "fiff_ch_name.h"
+#include "channel_name.h"
 
 //=============================================================================================================
 // STL INCLUDES

@@ -23,7 +23,7 @@
 
 #include "fiff_evoked.h"
 
-#include "fiff_ch_name.h"
+#include <mne/core/channel_name.h>
 #include "fiff_stream.h"
 #include "fiff_tag.h"
 #include "fiff_dir_node.h"

@@ -52,7 +52,7 @@
 #include <mne/mne/mne_inverse_operator.h>
 #include <mne/fiff/fiff_cov.h>
 #include <mne/fiff/fiff_evoked.h>
-#include <mne/fiff/fiff_ch_name.h>
+#include <mne/core/channel_name.h>
 #include <mne/fiff/fiff_raw_data.h>
 #include <mne/fs/fs_label.h>
 

@@ -27,7 +27,7 @@
 #include "rt_inv_op.h"
 
 #include <mne/base/log.h>
-#include <mne/fiff/fiff_ch_name.h>
+#include <mne/core/channel_name.h>
 #include <mne/fiff/fiff_proj.h>
 #include <mne/math/linalg.h>
 

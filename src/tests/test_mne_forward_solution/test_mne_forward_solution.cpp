@@ -23,7 +23,7 @@
 #include <mne/mne/mne_forward_solution.h>
 #include <mne/mne/mne.h>
 #include <mne/fiff/fiff.h>
-#include <mne/fiff/fiff_ch_name.h>
+#include <mne/core/channel_name.h>
 #include <mne/fiff/fiff_info.h>
 #include <mne/fiff/fiff_named_matrix.h>
 

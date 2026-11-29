@@ -48,7 +48,7 @@
 #include <mne/inv/inv_source_estimate.h>
 #include <mne/mne/mne_forward_solution.h>
 #include <mne/fs/fs_label.h>
-#include <mne/fiff/fiff_ch_name.h>
+#include <mne/core/channel_name.h>
 #include <mne/fiff/fiff_cov.h>
 #include <mne/fiff/fiff_evoked.h>
 #include <mne/fiff/fiff_info.h>

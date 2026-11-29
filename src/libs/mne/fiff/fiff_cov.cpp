@@ -25,7 +25,7 @@
 
 #include "fiff_cov.h"
 
-#include "fiff_ch_name.h"
+#include <mne/core/channel_name.h>
 #include "fiff_stream.h"
 #include "fiff_raw_data.h"
 #include "fiff_evoked_set.h"

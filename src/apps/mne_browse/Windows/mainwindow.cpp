@@ -20,7 +20,7 @@
 #include <mne/base/log.h>
 #include "mainwindow.h"
 
-#include <mne/fiff/fiff_ch_name.h>
+#include <mne/core/channel_name.h>
 #include <mne/fiff/fiff_stream.h>
 #include <mne/inv/minimum_norm/inv_minimum_norm.h>
 #include <mne/inv/inv_source_estimate.h>

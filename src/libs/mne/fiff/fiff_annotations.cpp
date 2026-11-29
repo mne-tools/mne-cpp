@@ -20,7 +20,7 @@
 
 #include "fiff_annotations.h"
 
-#include "fiff_ch_name.h"
+#include <mne/core/channel_name.h>
 #include "fiff_annotations_json.h"
 #include <mne/base/byte_stream.h>
 #include <mne/base/string_utils.h>

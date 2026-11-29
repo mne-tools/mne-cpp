@@ -29,7 +29,7 @@
 #include <mne/base/string_utils.h>
 #include <mne/fiff/fiff_types.h>
 #include <mne/fiff/fiff_coord_trans.h>
-#include <mne/fiff/fiff_ch_name.h>
+#include <mne/core/channel_name.h>
 #include <mne/fiff/fiff_evoked.h>
 
 //=============================================================================================================

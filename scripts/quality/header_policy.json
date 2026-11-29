@@ -4,6 +4,7 @@
   "enforced": [
     "mne_acq",
     "mne_connectivity",
+    "mne_core",
     "mne_fiff",
     "mne_fwd",
     "mne_lsl",

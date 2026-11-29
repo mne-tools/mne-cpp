@@ -1372,6 +1372,7 @@ def _short_module_label(mod: dict, fallback: str) -> str:
 # the contents of that file are embedded as the library's API landing page
 # (``docs/api/<module>/index.mdx``) and the sidebar category links to it.
 _LIBRARY_OVERVIEW_DEV_FILES: Dict[str, str] = {
+    "core": "core.mdx",
     "fiff": "fiff.mdx",
     "mne": "mne.mdx",
     "fwd": "fwd.mdx",

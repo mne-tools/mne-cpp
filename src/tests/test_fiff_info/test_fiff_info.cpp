@@ -12,7 +12,7 @@
 
 #include <mne/base/log.h>
 
-#include <mne/fiff/fiff_ch_name.h>
+#include <mne/core/channel_name.h>
 #include <mne/fiff/fiff_info_base.h>
 #include <mne/fiff/fiff_info.h>
 #include <mne/fiff/fiff_proj.h>

@@ -41,7 +41,7 @@
 #include <mne/mne/mne_source_space.h>
 #include <mne/mne/mne_cortical_map.h>
 #include <mne/fiff/fiff_cov.h>
-#include <mne/fiff/fiff_ch_name.h>
+#include <mne/core/channel_name.h>
 #include <mne/fiff/fiff_evoked.h>
 #include <mne/fs/fs_label.h>
 #include <mne/fs/fs_annotationset.h>

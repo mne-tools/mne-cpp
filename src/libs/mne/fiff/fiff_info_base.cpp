@@ -24,7 +24,7 @@
 
 #include "fiff_info_base.h"
 
-#include "fiff_ch_name.h"
+#include <mne/core/channel_name.h>
 #include <mne/base/log.h>
 #include <mne/base/string_utils.h>
 

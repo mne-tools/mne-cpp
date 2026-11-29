@@ -18,7 +18,7 @@
 #include <mne/inv/inv_source_estimate.h>
 #include <mne/mne/mne_source_spaces.h>
 #include <mne/inv/dipole_fit/inv_ecd_set.h>
-#include <mne/fiff/fiff_ch_name.h>
+#include <mne/core/channel_name.h>
 #include <mne/fiff/fiff_cov.h>
 #include <mne/fiff/fiff_evoked_set.h>
 #include <mne/fiff/fiff_raw_data.h>

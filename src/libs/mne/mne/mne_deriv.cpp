@@ -20,7 +20,7 @@
 
 #include "mne_deriv.h"
 
-#include <mne/fiff/fiff_ch_name.h>
+#include <mne/core/channel_name.h>
 #include <mne/base/string_utils.h>
 
 //=============================================================================================================

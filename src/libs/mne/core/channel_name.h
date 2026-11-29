@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: BSD-3-Clause
  * Copyright (c) 2026 MNE-CPP Authors
  *
- * @file     fiff_ch_name.h
+ * @file     channel_name.h
  * @author   Christoph Dinh <christoph.dinh@mne-cpp.org>
  * @since    3.0.0
  * @date     November 2026
@@ -14,14 +14,14 @@
  * denote the same channel if they are equal once spaces are dropped and letter case is ignored.
  */
 
-#ifndef FIFF_CH_NAME_H
-#define FIFF_CH_NAME_H
+#ifndef CORE_CHANNEL_NAME_H
+#define CORE_CHANNEL_NAME_H
 
 //=============================================================================================================
 // INCLUDES
 //=============================================================================================================
 
-#include "fiff_global.h"
+#include "core_global.h"
 #include <mne/base/string_utils.h>
 
 //=============================================================================================================
@@ -44,7 +44,7 @@ namespace mne
  * @return Whether @p a and @p b name the same channel: equal once spaces are dropped and letter case is ignored,
  *         so "MEG 0113" matches "MEG0113" and "meg0113".
  */
-FIFFSHARED_EXPORT bool same_channel(std::string_view a, std::string_view b) noexcept;
+CORESHARED_EXPORT bool same_channel(std::string_view a, std::string_view b) noexcept;
 
 /**
  * @param[in] names   Channel names.
@@ -52,7 +52,7 @@ FIFFSHARED_EXPORT bool same_channel(std::string_view a, std::string_view b) noex
  *
  * @return The index of @p name in @p names, an exact match before one by same_channel(); -1 if there is none.
  */
-FIFFSHARED_EXPORT int channel_index(const mne::StringList& names, std::string_view name) noexcept;
+CORESHARED_EXPORT int channel_index(const mne::StringList& names, std::string_view name) noexcept;
 
 /**
  * @param[in] names   Channel names.
@@ -67,4 +67,4 @@ inline bool has_channel(const mne::StringList& names, std::string_view name) noe
 
 } // namespace mne
 
-#endif // FIFF_CH_NAME_H
+#endif // CORE_CHANNEL_NAME_H

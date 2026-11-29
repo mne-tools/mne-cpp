@@ -22,7 +22,7 @@
 //=============================================================================================================
 
 #include "inv_convenience.h"
-#include <mne/fiff/fiff_ch_name.h>
+#include <mne/core/channel_name.h>
 #include <mne/base/log.h>
 #include <mne/base/string_utils.h>
 #include "minimum_norm/inv_minimum_norm.h"

@@ -18,12 +18,13 @@
     },
     {
       "name": "support",
-      "description": "Cross-cutting services used by everything above: the Python bridge, HTML reports, the Lab Streaming Layer on the transports of mne_network, and the standard-C++ acquisition library with its device sources, their simulators, the serial port and the Polhemus coregistration.",
+      "description": "Cross-cutting services used by everything above: the Python bridge, HTML reports, the Lab Streaming Layer on the transports of mne_network, the standard-C++ acquisition library with its device sources, their simulators, the serial port and the Polhemus coregistration, and the data model independent of file formats (mne_core).",
       "libraries": [
         "mne_pybridge",
         "mne_report",
         "mne_lsl",
-        "mne_acq"
+        "mne_acq",
+        "mne_core"
       ]
     },
     {
@@ -140,7 +141,7 @@
         "change": "acq_devices and acq_polhemus join acq"
       },
       {
-        "name": "core", "level": 2, "from": [], "dependencies": ["base", "math"],
+        "name": "core", "level": 2, "from": ["mne_core"], "dependencies": ["base", "math"],
         "parts": [
           {"from": "mne_fiff", "what": "data model: FiffInfo, FiffChInfo, FiffDigPoint, FiffCoordTrans, FiffProj, FiffCtfComp, FiffRawData, FiffEpochs, FiffEvoked, FiffEvokedSet, FiffCov, FiffEvents, FiffAnnotations, the measurement vocabulary"},
           {"from": "mne_mne", "what": "MNERawData, MNEEpochData, MNECovMatrix, MNEProjOp, MNECTFCompDataSet, merged with their fiff counterparts"}

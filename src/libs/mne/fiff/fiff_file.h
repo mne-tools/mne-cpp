@@ -32,9 +32,10 @@
 #define FIFF_FILE_H
 
 //=============================================================================================================
-// DEFINE NAMESPACE mne
+// INCLUDES
 //=============================================================================================================
 
+#include <mne/core/constants.h>
 
 /*
  * Tag numbers < 100 are only used during the acquisition
@@ -425,19 +426,6 @@ inline constexpr auto FIFFB_SSS_BASES = 505;         /**< SSS bases. */
 inline constexpr auto FIFFB_SMARTSHIELD = 510; /**< SmartShield data. */
 
 /*
- * Different aspects of data
- */
-
-inline constexpr auto FIFFV_ASPECT_AVERAGE = 100; /**< Normal average of epochs. */
-inline constexpr auto FIFFV_ASPECT_STD_ERR = 101; /**< Std. error of mean. */
-inline constexpr auto FIFFV_ASPECT_SINGLE = 102;  /**< Single epoch cut out from the continuous data. */
-inline constexpr auto FIFFV_ASPECT_SUBAVERAGE = 103;
-inline constexpr auto FIFFV_ASPECT_ALTAVERAGE = 104;    /**< Alternating subaverage. */
-inline constexpr auto FIFFV_ASPECT_SAMPLE = 105;        /**< A sample cut out by graph. */
-inline constexpr auto FIFFV_ASPECT_POWER_DENSITY = 106; /**< Power density spectrum. */
-inline constexpr auto FIFFV_ASPECT_DIPOLE_WAVE = 200;   /**< Dipole amplitude curve. */
-
-/*
  * Tags used in data files
  */
 
@@ -575,16 +563,6 @@ inline constexpr auto FIFF_PROJ_AIM = 502;     /**< Projct description. */
 inline constexpr auto FIFF_PROJ_PERSONS = 503; /**< Persons participating in the project. */
 inline constexpr auto FIFF_PROJ_COMMENT = 504; /**< Comment about the project. */
 
-/**< Special values used in the project tags. */
-
-inline constexpr auto FIFFV_SEX_UNKNOWN = 0;
-inline constexpr auto FIFFV_SEX_MALE = 1;
-inline constexpr auto FIFFV_SEX_FEMALE = 2;
-
-inline constexpr auto FIFFV_HAND_RIGHT = 1;
-inline constexpr auto FIFFV_HAND_LEFT = 2;
-inline constexpr auto FIFFV_HAND_AMBIDEXTROUS = 3;
-
 /*
  * Event list saving...
  */
@@ -624,12 +602,6 @@ inline constexpr auto FIFF_DECOUPLER_MATRIX = 800;
 inline constexpr auto FIFFB_PROCESSING_HISTORY = 900; /**< Processing history block. */
 inline constexpr auto FIFFB_PROCESSING_RECORD = 901;  /**< Can contain several processing records. */
 
-/*
- * Aspect values used to save characteristic curves of SQUIDs.
- */
-inline constexpr auto FIFFV_ASPECT_IFII_LOW = 1100;
-inline constexpr auto FIFFV_ASPECT_IFII_HIGH = 1101;
-inline constexpr auto FIFFV_ASPECT_GATE = 1102;
 /*
  * References
  */
@@ -812,24 +784,6 @@ inline constexpr auto FIFF_PROJ_ITEM_CH_NAME_LIST = 3417;
 #define FIFF_XFIT_PROJ_ITEM_NVEC FIFF_PROJ_ITEM_NVEC
 #define FIFF_XFIT_PROJ_ITEM_VECTORS FIFF_PROJ_ITEM_VECTORS
 #define FIFF_XFIT_PROJ_ITEM_COMMENT FIFF_PROJ_ITEM_COMMENT
-/*
- * The FIFF_PROJ_ITEM_KIND is an integer,
- * one of the following
- */
-inline constexpr auto FIFFV_PROJ_ITEM_NONE = 0;
-inline constexpr auto FIFFV_PROJ_ITEM_FIELD = 1;
-inline constexpr auto FIFFV_PROJ_ITEM_DIP_FIX = 2;
-inline constexpr auto FIFFV_PROJ_ITEM_DIP_ROT = 3;
-inline constexpr auto FIFFV_PROJ_ITEM_HOMOG_GRAD = 4;
-inline constexpr auto FIFFV_PROJ_ITEM_HOMOG_FIELD = 5;
-inline constexpr auto FIFFV_PROJ_ITEM_EEG_AVREF = 10;
-
-#define FIFFV_XFIT_PROJ_ITEM_NONE FIFFV_PROJ_ITEM_NONE
-#define FIFFV_XFIT_PROJ_ITEM_FIELD FIFFV_PROJ_ITEM_FIELD
-#define FIFFV_XFIT_PROJ_ITEM_DIP_FIX FIFFV_PROJ_ITEM_DIP_FIX
-#define FIFFV_XFIT_PROJ_ITEM_DIP_ROT FIFFV_PROJ_ITEM_DIP_ROT
-#define FIFFV_XFIT_PROJ_ITEM_HOMOG_GRAD FIFFV_PROJ_ITEM_HOMOG_GRAD
-#define FIFFV_XFIT_PROJ_ITEM_HOMOG_FIELD FIFFV_PROJ_ITEM_HOMOG_FIELD
 
 inline constexpr auto FIFF_XPLOTTER_LAYOUT = 3501; /**< xplotter layout tag. */
 

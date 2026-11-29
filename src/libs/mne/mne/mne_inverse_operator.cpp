@@ -27,7 +27,7 @@
 
 #include "mne_inverse_operator.h"
 
-#include <mne/fiff/fiff_ch_name.h>
+#include <mne/core/channel_name.h>
 #include <mne/base/log.h>
 #include <mne/base/thread_pool.h>
 #include <mne/base/string_utils.h>

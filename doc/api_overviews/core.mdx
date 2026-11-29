@@ -1,0 +1,54 @@
+---
+title: Core Library
+sidebar_label: Core Library
+---
+
+# Core Library (`mne_core`)
+
+The Core library is the **data model** of MNE-CPP, independent of file formats: the measurement vocabulary
+(channel kinds, coil types, units, coordinate frames) and the data structures that describe and carry a recording.
+It plays the part of `mne.Info`, `mne.io.Raw`, `mne.Epochs`, `mne.Evoked`, `mne.Covariance`, `mne.Annotations` and
+`mne.transforms.Transform` in MNE-Python. Reading and writing these structures is the job of the file formats built
+on it; `mne_core` itself depends only on `mne_base`, `mne_math` and Eigen, so code that only processes data links no
+file format.
+
+```cmake
+find_package(MNE-CPP REQUIRED COMPONENTS core)
+target_link_libraries(my_app PRIVATE MNE-CPP::mne_core)
+```
+
+```cpp
+#include <mne/core/core.h>   // the whole library
+```
+
+## Class Inventory
+
+### Measurement Vocabulary
+
+| Header | Description | MNE-Python | MNE-C |
+|---|---|---|---|
+| `constants.h` | Channel kinds (`FIFFV_MEG_CH`, `FIFFV_EEG_CH`, …), coil types (`FIFFV_COIL_*`), units and multipliers (`FIFF_UNIT_*`, `FIFF_UNITM_*`), coordinate frames (`FIFFV_COORD_*`, `FIFFV_MNE_COORD_*`), digitizer point kinds (`FIFFV_POINT_*`), data aspects (`FIFFV_ASPECT_*`), projection and covariance kinds — with the values of the FIFF format | `mne._fiff.constants.FIFF` | `fiff_constants.h` |
+| `channel_name.h` | `same_channel()`, `channel_index()`, `has_channel()`: channel names matched across naming conventions ("MEG 0113" and "MEG0113") | — | — |
+
+## Usage Example
+
+```cpp
+#include <mne/core/channel_name.h>
+#include <mne/core/constants.h>
+
+using namespace mne;
+
+const StringList names{"MEG 0113", "MEG 0112", "EEG 001"};
+const int index = channel_index(names, "MEG0113");   // 0: the same channel in the other naming convention
+const bool eeg = same_channel(names[2], "eeg001");    // true: spaces and letter case do not matter
+
+// The vocabulary keeps the values of the FIFF format, so kinds and units compare as stored in a file
+const int kind = FIFFV_MEG_CH;   // 1
+const int unit = FIFF_UNIT_T;    // 112, tesla
+```
+
+## See Also
+
+- [Library API Overview](/docs/api) — All MNE-CPP libraries
+- [Fiff Library](/docs/api/fiff/) — Reading and writing the data model in the FIFF format
+- [Library Architecture](/docs/development/library-architecture) — Why the data model is separate from the file formats

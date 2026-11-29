@@ -34,7 +34,7 @@
 #include <mne/mne/mne.h>
 #include <mne/mne/mne_global.h>
 #include <mne/mne/mne_surface_patch.h>
-#include <mne/fiff/fiff_ch_name.h>
+#include <mne/core/channel_name.h>
 #include <mne/fiff/fiff_info.h>
 #include <mne/fiff/fiff_cov.h>
 #include <mne/fiff/fiff_coord_trans.h>

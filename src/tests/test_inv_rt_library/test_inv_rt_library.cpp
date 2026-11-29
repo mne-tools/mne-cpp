@@ -21,6 +21,7 @@
 
 #include <mne/base/log.h>
 
+#include <mne/core/channel_name.h>
 #include <mne/fiff/fiff.h>
 #include <mne/fiff/fiff_raw_data.h>
 #include <mne/fiff/fiff_constants.h>

@@ -8,6 +8,15 @@
     "mne_c_ref": "SVN r12960"
   },
   "modules": {
+    "core": {
+      "dir": "src/libs/mne/core",
+      "sidebar_label": "Core Library",
+      "origin": "mne-c + mne-python",
+      "include": "core",
+      "dir_slug": "core",
+      "sidebar_position": 0,
+      "namespace": "mne"
+    },
     "fiff": {
       "dir": "src/libs/mne/fiff",
       "sidebar_label": "FIFF Library",

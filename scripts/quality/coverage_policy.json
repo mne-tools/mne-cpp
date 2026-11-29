@@ -5,6 +5,7 @@
   "library_floors": {
     "$comment": "Line coverage floors of the libraries on the safety-relevant signal path (doc/website/docs/development/medical-device.mdx), so a weak library cannot hide behind the global figure. Keys are path prefixes of the filtered report; each floor is a ratchet about one point below the coverage CI measured (staging 123363ccd7: acq 91.74, dsp 95.55, fiff 91.44, fwd 92.58, inv 93.44, mne 91.59) and may only rise.",
     "src/libs/mne/acq/": 90.5,
+    "src/libs/mne/core/": 90.5,
     "src/libs/mne/dsp/": 94.5,
     "src/libs/mne/fiff/": 90.5,
     "src/libs/mne/fwd/": 91.5,
@@ -68,6 +69,7 @@
     "src/libs/mne/bids/": 91.0,
     "src/libs/mne/channels/": 96.0,
     "src/libs/mne/connectivity/": 91.0,
+    "src/libs/mne/core/": 91.0,
     "src/libs/mne/dsp/": 95.0,
     "src/libs/mne/fiff/": 91.0,
     "src/libs/mne/fs/": 92.0,

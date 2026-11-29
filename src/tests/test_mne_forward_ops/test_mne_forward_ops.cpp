@@ -9,7 +9,7 @@
  */
 //=============================================================================================================
 
-#include <mne/fiff/fiff_ch_name.h>
+#include <mne/core/channel_name.h>
 
 #include <QtTest/QtTest>
 #include <mne/base/string_utils.h>

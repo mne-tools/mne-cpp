@@ -40,6 +40,7 @@
 #include "../../tools/preprocessing/mne_create_comp_data/main.cpp"
 #undef main
 
+#include <mne/core/channel_name.h>
 #include <mne/fiff/fiff_cov.h>
 #include <mne/fiff/fiff_dir_node.h>
 #include <mne/fiff/fiff_events.h>

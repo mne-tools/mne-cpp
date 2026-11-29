@@ -34,7 +34,7 @@
 #include <mne/fwd/fwd_eeg_sphere_model_set.h>
 #include <mne/fwd/compute_fwd/compute_fwd.h>
 #include <mne/fwd/compute_fwd/compute_fwd_settings.h>
-#include <mne/fiff/fiff_ch_name.h>
+#include <mne/core/channel_name.h>
 #include <mne/fiff/fiff_raw_data.h>
 #include <mne/fiff/fiff_coord_trans.h>
 #include <mne/base/string_utils.h>

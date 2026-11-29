@@ -10,7 +10,6 @@ set(SOURCES
     fiff_tag.cpp
     fiff_coord_trans.cpp
     fiff_ch_info.cpp
-    fiff_ch_name.cpp
     fiff_proj.cpp
     fiff_named_matrix.cpp
     fiff_raw_data.cpp
@@ -54,7 +53,6 @@ set(HEADERS
     fiff_tag.h
     fiff_coord_trans.h
     fiff_ch_info.h
-    fiff_ch_name.h
     fiff_proj.h
     fiff_named_matrix.h
     fiff_ctf_comp.h
@@ -101,6 +99,8 @@ set(MNE_LIBS_REQUIRED
     mne_math
 )
 
+# The FIFF format reads and writes the data model, so its API is in the types of mne_core.
+target_link_libraries(${PROJECT_NAME} PUBLIC mne_core)
 target_link_libraries(${PROJECT_NAME} PRIVATE
     ${MNE_LIBS_REQUIRED}
     Eigen3::Eigen)

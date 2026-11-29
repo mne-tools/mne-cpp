@@ -81,6 +81,10 @@ component_management:
       name: libs/mne/viz
       paths:
         - src/libs/mne/viz/**
+    - component_id: libs_core
+      name: libs/mne/core
+      paths:
+        - src/libs/mne/core/**
     - component_id: libs_dsp
       name: libs/mne/dsp
       paths:

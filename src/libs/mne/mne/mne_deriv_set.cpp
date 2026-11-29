@@ -19,7 +19,7 @@
 
 #include "mne_deriv_set.h"
 
-#include <mne/fiff/fiff_ch_name.h>
+#include <mne/core/channel_name.h>
 #include <mne/base/log.h>
 #include <mne/base/string_utils.h>
 #include <mne/fiff/fiff_constants.h>

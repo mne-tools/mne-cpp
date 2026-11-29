@@ -66,6 +66,7 @@ endif()
 add_subdirectory(mne/report)
 add_subdirectory(mne/lsl)
 
+add_subdirectory(mne/core)
 add_subdirectory(mne/fiff)
 add_subdirectory(mne/bids)
 add_subdirectory(mne/viz)

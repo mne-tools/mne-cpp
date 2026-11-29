@@ -23,6 +23,7 @@
 // INCLUDES
 //=============================================================================================================
 
+#include <mne/core/channel_name.h>
 #include <mne/fiff/fiff.h>
 #include <mne/base/string_utils.h>
 #include <mne/fiff/fiff_evoked.h>
