@@ -307,6 +307,20 @@ jobs:
         echo "CC=gcc-14" >> "$GITHUB_ENV"
         echo "CXX=g++-14" >> "$GITHUB_ENV"
 
+    - name: Load external dependency versions
+      shell: bash
+      run: ./scripts/ci/load_external_deps.sh max
+
+    # mne_acq computes the Polhemus coregistration with Eigen since its devices joined it (T13.2).
+    - name: Download Eigen
+      env:
+        GH_TOKEN: ${{ github.token }}
+      run: |
+        ./scripts/ci/download_toolchain.sh \
+          --kind eigen \
+          --version "$EIGEN_VERSION" \
+          --output-dir "$GITHUB_WORKSPACE/src/3rdparty/eigen"
+
     - name: Build mne_acq_bench
       run: |
         cmake -S scripts/ci/acq_bench -B build-bench -DCMAKE_BUILD_TYPE=Release -DACQ_ROOT="$GITHUB_WORKSPACE"
