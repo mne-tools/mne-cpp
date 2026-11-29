@@ -16,6 +16,17 @@
 
 MNE-CPP is an open-source, cross-platform C++ framework for real-time and offline processing of functional brain imaging data: non-invasive MEG and EEG as well as invasive intracranial recordings (sEEG and ECoG). It provides modular libraries and ready-to-use applications — from data browsing and 3D visualization to real-time acquisition and source localization. For documentation please visit [mne-cpp.github.io](https://mne-cpp.github.io/).
 
+Why MNE-CPP
+-----------
+
+It is foreseeable that AI will help decode the language of the brain.
+
+**We believe that understanding the language of the brain must belong to society.**
+
+MNE-CPP builds this understanding in the open: real-time acquisition, validated analysis and neural decoding in fast, portable C++, with open methods, open formats and open models that run on your own machines, and with every person's data remaining their own.
+
+Bring your ideas, your code and your agents — see [Contributing](CONTRIBUTING.md).
+
 Try it now
 ----------
 

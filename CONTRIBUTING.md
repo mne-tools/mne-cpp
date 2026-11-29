@@ -4,6 +4,26 @@ Thanks for your interest in MNE-CPP. The full workflow is described in the
 [Contribution Guide](https://mne-cpp.github.io/docs/development/contr-guide) and the
 [Coding Conventions](https://mne-cpp.github.io/docs/development/contr-style).
 
+## Why contribute
+
+It is foreseeable that AI will help decode the language of the brain.
+
+**We believe that understanding the language of the brain must belong to society.**
+
+MNE-CPP builds this understanding in the open, and every contribution moves it forward. Bring your ideas, your code and
+your agents.
+
+## Contributing with agents
+
+Contributions written with coding agents are welcome on the same terms as any other:
+
+- **Start from an issue or a planned task.** The release requirements in [`doc/dev-notes/`](doc/dev-notes) list tasks
+  with acceptance criteria, and the [design pages](https://mne-cpp.github.io/docs/development/library-architecture)
+  describe where MNE-CPP is heading.
+- **Point your agent to [`AGENTS.md`](AGENTS.md).** It holds the conventions the tooling enforces.
+- **You are responsible for every line.** Review the change, run the checks below, and say in the pull request what the
+  agent did.
+
 ## Before you open a pull request
 
 - **Open or reference an issue first** for anything beyond a small, self-evident fix, so the change can be discussed
