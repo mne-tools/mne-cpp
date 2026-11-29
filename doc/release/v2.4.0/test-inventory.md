@@ -29,7 +29,7 @@ CI evidence: https://github.com/mne-tools/mne-cpp/actions/runs/39457390522 (comm
 
 | Requirement | Tests |
 |---|---:|
-| freesurfer | 2 |
+| freesurfer | 3 |
 | python | 13 |
 | sample-data | 21 |
 | test-data | 123 |

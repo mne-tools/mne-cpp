@@ -17,7 +17,7 @@
     "without_labels": 0,
     "without_timeout": 0,
     "requirements": {
-      "freesurfer": 2,
+      "freesurfer": 3,
       "python": 13,
       "sample-data": 21,
       "test-data": 123
@@ -10249,10 +10249,11 @@
       ],
       "timeout": 300,
       "requirements": [
+        "freesurfer",
         "test-data"
       ],
       "gui": false,
-      "qskip_sites": 6,
+      "qskip_sites": 8,
       "spawns_processes": true,
       "ci_excluded_on": [],
       "ci": {
