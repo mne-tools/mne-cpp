@@ -43,7 +43,7 @@ using namespace RTSERVER;
 // DEFINE MEMBER METHODS
 //=============================================================================================================
 
-MNERTServer::MNERTServer()
+MNERTServer::MNERTServer(const std::string& simFile)
 : m_fiffStreamServer(m_commandManager)
 , m_connectorManager(&m_fiffStreamServer, m_commandManager)
 {
@@ -65,7 +65,7 @@ MNERTServer::MNERTServer()
     //
     // Load Connectors
     //
-    m_connectorManager.loadConnectors();
+    m_connectorManager.loadConnectors(simFile);
 
     // ### Connect everything ###
     m_connectorManager.connectActiveConnector();
@@ -74,26 +74,37 @@ MNERTServer::MNERTServer()
     for (const auto& connector : m_connectorManager.getConnectors()) {
         m_commandServer.registerCommandManager(connector->getCommandManager());
     }
+}
 
-    // ### Run everything ###
-    //
-    // Run instruction server
-    //
+//=============================================================================================================
+
+bool MNERTServer::listen(std::uint16_t port)
+{
+    // Clients find the data port next to the command port, so a free pair is searched for port 0
+    constexpr int kFreePairAttempts = 64;
+    const int t_iAttempts = port == 0 ? kFreePairAttempts : 1;
     std::string t_sError;
-    if (!m_commandServer.listen(4217, t_sError)) {
-        mne::Log::info("Unable to start the command server: {}", t_sError);
-        return;
+    for (int attempt = 0; attempt < t_iAttempts; ++attempt) {
+        //
+        // Run instruction server
+        //
+        if (!m_commandServer.listen(port, t_sError)) {
+            mne::Log::critical("Unable to start the command server: {}", t_sError);
+            return false;
+        }
+        //
+        // Run data server
+        //
+        const std::uint16_t t_iCommandPort = m_commandServer.serverPort();
+        if (t_iCommandPort < 65535 && m_fiffStreamServer.listen(static_cast<std::uint16_t>(t_iCommandPort + 1), t_sError)) {
+            // Both servers listen on all interfaces
+            mne::Log::info("mne_rt_server is running on\n\tHost:\t\t{} (all interfaces)\n\tcommand port:\t{}\n\tfiff data port:\t{}\n", mne::host_name(), m_commandServer.serverPort(), m_fiffStreamServer.serverPort());
+            return true;
+        }
+        m_commandServer.close();
     }
-    //
-    // Run data server
-    //
-    if (!m_fiffStreamServer.listen(4218, t_sError)) {
-        mne::Log::info("Unable to start the fiff stream server: {}", t_sError);
-        return;
-    }
-
-    // Both servers listen on all interfaces
-    mne::Log::info("mne_rt_server is running on\n\tHost:\t\t{} (all interfaces)\n\tcommand port:\t{}\n\tfiff data port:\t{}\n", mne::host_name(), m_commandServer.serverPort(), m_fiffStreamServer.serverPort());
+    mne::Log::critical("Unable to start the fiff stream server: {}", t_sError);
+    return false;
 }
 
 //=============================================================================================================

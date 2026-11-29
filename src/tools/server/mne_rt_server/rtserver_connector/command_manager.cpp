@@ -29,6 +29,12 @@
 #include <mne/base/log.h>
 
 //=============================================================================================================
+// STL INCLUDES
+//=============================================================================================================
+
+#include <format>
+
+//=============================================================================================================
 // USED NAMESPACES
 //=============================================================================================================
 
@@ -130,17 +136,19 @@ void CommandManager::update(Subject* p_pSubject)
     Command& t_command = it->second;
 
     // check if number of parameters is right
-    if (t_rawCommand.count() >= t_command.count()) {
-        t_command.isJson() = t_rawCommand.isJson();
+    t_command.isJson() = t_rawCommand.isJson();
+    bool t_bValid = t_rawCommand.count() >= t_command.count();
 
-        //Parse Parameters
-        for (std::uint32_t i = 0; i < t_command.count(); ++i) {
-            if (!t_command.pValues()[i].convertFrom(t_rawCommand.pValues()[i])) {
-                return;
-            }
-        }
+    //Parse Parameters
+    for (std::uint32_t i = 0; t_bValid && i < t_command.count(); ++i) {
+        t_bValid = t_command.pValues()[i].convertFrom(t_rawCommand.pValues()[i]);
+    }
 
+    if (t_bValid) {
         t_command.execute();
+    } else {
+        // The client waits for a reply to every command
+        t_command.reply(std::format("\t{} needs {}\r\n\n", t_command.command(), t_command.toStringList()[1]));
     }
 }
 

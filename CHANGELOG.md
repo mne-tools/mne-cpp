@@ -315,6 +315,15 @@ aliases; replace the old spelling as below.
   LISP arrays; `mne_mna_bids_converter pack` stores paths relative to the
   packed directory; `mne_kit2fiff` rejects headers it cannot read instead of
   running on (the real KIT/Ricoh format is still open).
+- `mne_rt_server` and `mne_acq_bench` are tested over loopback (T1.6; 95%
+  line coverage each, from 30% and 3%): the streamed samples are compared bit
+  for bit with `FiffRawData::read_raw_segment`. `mne_rt_server` gains
+  `-p/--port` (0 picks a free pair; it exits with 1 instead of hanging when
+  the ports are taken), `--file` applies to the run and no longer rewrites
+  `FiffSimulation.cfg`, every command is answered (also with missing or
+  invalid parameters) and `measinfo` accepts aliases. `mne_acq_bench` gains
+  `--rows` to run rows by name prefix and reports samples, blocks and lost
+  samples of single-stream runs.
 - The coverage gate also holds every library, application, MNE Scan plugin
   and tool to a floor of its own (`unit_floors` in `coverage_policy.json`,
   whole percents seeded from the last coverage run); a unit without a floor

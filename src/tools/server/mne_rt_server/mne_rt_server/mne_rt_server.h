@@ -30,7 +30,9 @@
 //=============================================================================================================
 
 #include <condition_variable>
+#include <cstdint>
 #include <mutex>
+#include <string>
 
 //=============================================================================================================
 // DEFINE NAMESPACE RTSERVER
@@ -48,9 +50,11 @@ class MNERTServer
 public:
     //=========================================================================================================
     /**
-     * Sets up the commands and the connectors and starts both servers.
+     * Sets up the commands and the connectors.
+     *
+     * @param[in] simFile    The file the FIFF simulator replays; empty for the one of its configuration (@since 3.0.0).
      */
-    MNERTServer();
+    explicit MNERTServer(const std::string& simFile = {});
 
     MNERTServer(const MNERTServer&) = delete;
     MNERTServer& operator=(const MNERTServer&) = delete;
@@ -72,6 +76,18 @@ public:
      * Inserts the commands of the server.
      */
     void init();
+
+    //=========================================================================================================
+    /**
+     * Starts the command server and, on the next port, the FIFF data server, as clients expect them.
+     *
+     * @param[in] port   The command port; 0 for any free pair of consecutive ports.
+     *
+     * @return True if both servers listen.
+     *
+     * @since 3.0.0
+     */
+    bool listen(std::uint16_t port);
 
     //=========================================================================================================
     /**

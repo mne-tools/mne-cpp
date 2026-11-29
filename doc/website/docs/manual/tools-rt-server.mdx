@@ -20,7 +20,8 @@ mne_rt_server [options]
 
 | Option | Description |
 |---|---|
-| `-f, --file <filePath>` | FIFF file to stream via the FiffSimulator plugin |
+| `-f, --file <filePath>` | FIFF file to stream via the FiffSimulator plugin, for this run (`FiffSimulation.cfg` is left unchanged); a file that does not exist falls back to the configured one |
+| `-p, --port <port>` | Command port (default 4217); the FIFF data port is the next one. `0` picks a free pair of ports, which the server prints. The server exits with 1 if the ports are taken |
 
 ## Description
 
@@ -37,6 +38,11 @@ The server uses a plugin-based connector architecture:
 Clients read the active connector through the `rtserver://` source of the acquisition library
 (host and command port as target, e.g. `rtserver://127.0.0.1:4217?simfile=sample_audvis_raw.fif`),
 as the FiffSimulator plugin of MNE Scan does.
+
+The command port answers every command, in the dialect of the request (text or JSON); a command with missing or
+invalid parameters is answered with the parameters it needs, e.g. `selcon needs [Connector ID]`. `measinfo`,
+`start` and `stop` take the ID or the alias of a FIFF stream client. `close` stops the server, which then exits
+with 0.
 
 ### Use Cases
 

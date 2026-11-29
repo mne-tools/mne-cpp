@@ -211,13 +211,13 @@ void ConnectorManager::connectCommands()
 
 //=============================================================================================================
 
-void ConnectorManager::loadConnectors()
+void ConnectorManager::loadConnectors(const std::string& simFile)
 {
     clearConnectorActivation();
 
     // The known connectors, created directly
     std::vector<std::unique_ptr<IConnector>> t_connectors;
-    t_connectors.push_back(std::make_unique<FIFFSIMULATORRTSERVERPLUGIN::FiffSimulator>());
+    t_connectors.push_back(std::make_unique<FIFFSIMULATORRTSERVERPLUGIN::FiffSimulator>(simFile));
 
     for (auto& t_pIConnector : t_connectors) {
         t_pIConnector->setStatus(false);

@@ -39,6 +39,7 @@
 #include <format>
 #include <fstream>
 #include <string>
+#include <utility>
 
 //=============================================================================================================
 // USED NAMESPACES
@@ -107,8 +108,9 @@ std::string applicationDirPath()
 // DEFINE MEMBER METHODS
 //=============================================================================================================
 
-FiffSimulator::FiffSimulator()
+FiffSimulator::FiffSimulator(std::string simFile)
 : m_sResourceDataPath(std::format("{}/../resources/data/MNE-sample-data/MEG/sample/sample_audvis_raw.fif", applicationDirPath()))
+, m_sSimFile(std::move(simFile))
 , m_uiBufferSampleSize(200) //(4)
 , m_AccelerationFactor(1.0)
 , m_TrueSamplingRate(0.0)
@@ -271,6 +273,10 @@ const char* FiffSimulator::getMetaData() const
 
 void FiffSimulator::init()
 {
+    if (!m_sSimFile.empty()) {
+        m_sResourceDataPath = m_sSimFile;
+        return;
+    }
     //
     // Read cfg file
     //

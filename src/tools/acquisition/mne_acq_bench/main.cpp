@@ -44,9 +44,11 @@
 #include <ctime>
 #include <filesystem>
 #include <fstream>
+#include <initializer_list>
 #include <optional>
 #include <random>
 #include <string>
+#include <string_view>
 #include <thread>
 #include <vector>
 
@@ -65,21 +67,39 @@ namespace
 {
 using Clock = std::chrono::steady_clock;
 
+/** What one stream run moved: the oracle of a paced run, whose sample count follows from its rate and duration. */
+struct StreamCounts
+{
+    std::uint64_t samples = 0; /**< Samples per channel the consumer received (the recorder wrote). */
+    std::uint64_t blocks = 0;  /**< Blocks the producer wrote. */
+    std::uint64_t lost = 0;    /**< Samples the consumer's reader (the recorder) lost. */
+};
+
 struct Metric
 {
     std::string name;
     double value = 0.0;
     const char* unit = "";
     bool higherIsBetter = false;
-    double target = 0.0; /**< Performance target, 0 if none; a minimum if higherIsBetter, else a maximum. */
+    double target = 0.0;                               /**< Performance target, 0 if none; a minimum if higherIsBetter, else a maximum. */
+    std::optional<StreamCounts> counts = std::nullopt; /**< What the run moved, for rows of a single stream run. */
 };
 
 struct Settings
 {
     bool quick = false;
     int repeats = 3;
-    double pacedSeconds = 0.0; /**< Duration of each paced run; 0 = 2 s with --quick, else 10 s. */
+    double pacedSeconds = 0.0;     /**< Duration of each paced run; 0 = 2 s with --quick, else 10 s. */
+    std::vector<std::string> rows; /**< Name prefixes of the rows to measure; empty = all. */
 };
+
+/** @return Whether --rows selects one of the rows @p names, which one measurement yields. */
+bool wanted(const Settings& s, std::initializer_list<std::string_view> names)
+{
+    return s.rows.empty() || std::ranges::any_of(names, [&s](std::string_view name) {
+               return std::ranges::any_of(s.rows, [name](const std::string& prefix) { return name.starts_with(prefix); });
+           });
+}
 
 double secondsSince(Clock::time_point start)
 {
@@ -293,6 +313,7 @@ struct StreamResult
 {
     double gigabytesPerSecond = -1.0; /**< -1 if a sample was lost, corrupted or not delivered. */
     double cpuSecondsPerGigabyte = 0.0;
+    StreamCounts counts;
 };
 
 /**
@@ -336,6 +357,7 @@ StreamResult streamThroughput(const StreamCase& c)
     std::uint64_t byteSum = 0;
     std::uint64_t wrong = 0;
     std::uint64_t received = 0;
+    std::uint64_t blocks = 0;
     pinTo(c.cpus[0]);
     std::thread consumer([&] {
         pinTo(c.cpus[1]);
@@ -401,6 +423,7 @@ StreamResult streamThroughput(const StreamCase& c)
         while (committed < total) {
             while (g < total && g - committed < kInFlight * block && writer->grant(block).ok()) {
                 g += block;
+                ++blocks;
                 granted.store(g, std::memory_order_release);
             }
             const std::uint64_t done = written.load(std::memory_order_acquire);
@@ -428,6 +451,7 @@ StreamResult streamThroughput(const StreamCase& c)
                 std::memset(view->part(p).data, fillByte(written), view->part(p).samples * frame);
             }
             writer->commit(block);
+            ++blocks;
             expectedSum += static_cast<std::uint64_t>(fillByte(written)) * block * frame;
         }
     }
@@ -440,12 +464,15 @@ StreamResult streamThroughput(const StreamCase& c)
         viewer.join();
     }
     const AcqStreamStats producer = writer->stream().stats();
-    if (received != total || reader->stats().lost != 0 || wrong != 0 || byteSum != expectedSum ||
-        producer.underrun != 0) {
-        return {};
+    StreamResult result;
+    result.counts = {received, blocks, reader->stats().lost};
+    if (received != total || result.counts.lost != 0 || wrong != 0 || byteSum != expectedSum || producer.underrun != 0) {
+        return result;
     }
     const double gigabytes = static_cast<double>(total * frame) / 1e9;
-    return {gigabytes / s, cpu / gigabytes};
+    result.gigabytesPerSecond = gigabytes / s;
+    result.cpuSecondsPerGigabyte = cpu / gigabytes;
+    return result;
 }
 
 #if defined(MNE_ACQ_BENCH_RECORDING)
@@ -454,6 +481,7 @@ struct RecordResult
     double ratePerChannel = -1.0; /**< Producer rate in kS/s per channel; -1 if the recorder lost a sample. */
     double producerGigabytesPerSecond = 0.0;
     double diskMegabytesPerSecond = 0.0; /**< Bytes the recorder wrote per second until everything was on disk. */
+    StreamCounts counts;
 };
 
 /**
@@ -522,6 +550,7 @@ RecordResult recordRun(std::size_t channels, AcqSampleFormat format, double rate
         return {};
     }
     const std::uint64_t total = std::max<std::uint64_t>(bytes / frame / block, 1) * block;
+    RecordResult result;
     const auto start = Clock::now();
     for (std::uint64_t written = 0; written < total; written += block) {
         if (rate > 0.0) {
@@ -535,6 +564,7 @@ RecordResult recordRun(std::size_t channels, AcqSampleFormat format, double rate
             std::memset(view->part(p).data, static_cast<int>(written % 251), view->part(p).samples * frame);
         }
         writer->commit(block);
+        ++result.counts.blocks;
     }
     const double produced = secondsSince(start);
     writer->finish();
@@ -543,7 +573,8 @@ RecordResult recordRun(std::size_t channels, AcqSampleFormat format, double rate
     }
     const double recorded = secondsSince(start);
     const AcqRecorderStats stats = recorder->stats();
-    RecordResult result;
+    result.counts.samples = stats.samples;
+    result.counts.lost = stats.lost;
     result.producerGigabytesPerSecond = static_cast<double>(total * frame) / 1e9 / produced;
     result.diskMegabytesPerSecond = static_cast<double>(stats.bytes) / 1e6 / recorded;
     if (stats.samples == total && (rate <= 0.0 || stats.lost == 0)) {
@@ -594,8 +625,10 @@ std::vector<Metric> run(const Settings& s)
     std::vector<Metric> metrics;
     const int ops = s.quick ? 200000 : 2000000;
     for (const int readers : {1, 2, 4, 8}) {
-        metrics.push_back({"op_cost_" + std::to_string(readers) + "_readers",
-                           best(s, false, [&] { return opCost(readers, ops); }), "ns", false});
+        const std::string name = "op_cost_" + std::to_string(readers) + "_readers";
+        if (wanted(s, {name})) {
+            metrics.push_back({name, best(s, false, [&] { return opCost(readers, ops); }), "ns", false});
+        }
     }
     const int commits = s.quick ? 2000 : 20000;
     const struct
@@ -604,6 +637,10 @@ std::vector<Metric> run(const Settings& s)
         const char* name;
     } modes[] = {{AcqReader::ReadMode::LowLatency, "spin"}, {AcqReader::ReadMode::Lossless, "block"}};
     for (const auto& m : modes) {
+        const std::string prefix = std::string("wake_") + m.name + "_";
+        if (!wanted(s, {prefix + "p50", prefix + "p99", prefix + "p999"})) {
+            continue;
+        }
         std::array<double, 3> bestLatency{1e18, 1e18, 1e18};
         for (int r = 0; r < s.repeats; ++r) {
             const auto l = wakeLatency(m.mode, commits);
@@ -611,24 +648,25 @@ std::vector<Metric> run(const Settings& s)
                 bestLatency[i] = std::min(bestLatency[i], l[i]);
             }
         }
-        const std::string prefix = std::string("wake_") + m.name + "_";
         metrics.push_back({prefix + "p50", bestLatency[0], "ns", false});
         metrics.push_back({prefix + "p99", bestLatency[1], "ns", false, m.mode == AcqReader::ReadMode::LowLatency ? 50000.0 : 0.0});
         metrics.push_back({prefix + "p999", bestLatency[2], "ns", false});
     }
-    std::array<double, 3> output{1e18, 1e18, 1e18};
-    for (int r = 0; r < s.repeats; ++r) {
-        const auto l = wakeLatency(AcqReader::ReadMode::LowLatency, commits, AcqDirection::Output);
-        for (std::size_t i = 0; i < 3; ++i) {
-            output[i] = std::min(output[i], l[i]);
+    if (wanted(s, {"wake_output_p50", "wake_output_p99", "wake_output_p999"})) {
+        std::array<double, 3> output{1e18, 1e18, 1e18};
+        for (int r = 0; r < s.repeats; ++r) {
+            const auto l = wakeLatency(AcqReader::ReadMode::LowLatency, commits, AcqDirection::Output);
+            for (std::size_t i = 0; i < 3; ++i) {
+                output[i] = std::min(output[i], l[i]);
+            }
         }
+        metrics.push_back({"wake_output_p50", output[0], "ns", false});
+        metrics.push_back({"wake_output_p99", output[1], "ns", false});
+        metrics.push_back({"wake_output_p999", output[2], "ns", false});
     }
-    metrics.push_back({"wake_output_p50", output[0], "ns", false});
-    metrics.push_back({"wake_output_p99", output[1], "ns", false});
-    metrics.push_back({"wake_output_p999", output[2], "ns", false});
     // Pinned producer and consumer on the ring's NUMA node: no migration, so no cold caches after a move.
     const std::optional<CpuPair> pair = pinnablePair();
-    if (pair) {
+    if (pair && wanted(s, {"wake_spin_pinned_p50", "wake_spin_pinned_p99", "wake_spin_pinned_p999"})) {
         std::array<double, 3> pinned{1e18, 1e18, 1e18};
         for (int r = 0; r < s.repeats; ++r) {
             const auto l = onOwnThread([&] {
@@ -649,28 +687,28 @@ std::vector<Metric> run(const Settings& s)
     const auto gbps = [&](const StreamCase& c) {
         return best(streams, true, [&] { return streamThroughput(c).gigabytesPerSecond; });
     };
+    const auto ring = [&](const std::string& name, const StreamCase& c) {
+        if (wanted(s, {name})) {
+            metrics.push_back({name, gbps(c), "GB/s", true});
+        }
+    };
     for (const std::size_t channels : {1U, 64U, 1024U, 4096U}) {
-        metrics.push_back({"ring_int16_" + std::to_string(channels) + "_ch",
-                           gbps({channels, AcqSampleFormat::Int16, Feed::Copy, false, 0.0, bytes / 8, {}}), "GB/s", true});
+        ring("ring_int16_" + std::to_string(channels) + "_ch", {channels, AcqSampleFormat::Int16, Feed::Copy, false, 0.0, bytes / 8, {}});
     }
 
     // Ring knobs on the 1,024-channel stream.
     AcqStreamOptions knob;
     knob.lockMemory = true;
-    metrics.push_back({"ring_int16_1024_ch_locked", gbps({1024, AcqSampleFormat::Int16, Feed::Copy, false, 0.0, bytes / 8, knob}),
-                       "GB/s", true});
+    ring("ring_int16_1024_ch_locked", {1024, AcqSampleFormat::Int16, Feed::Copy, false, 0.0, bytes / 8, knob});
     knob = {};
     knob.mirror = false;
-    metrics.push_back({"ring_int16_1024_ch_unmirrored",
-                       gbps({1024, AcqSampleFormat::Int16, Feed::Copy, false, 0.0, bytes / 8, knob}), "GB/s", true});
+    ring("ring_int16_1024_ch_unmirrored", {1024, AcqSampleFormat::Int16, Feed::Copy, false, 0.0, bytes / 8, knob});
     knob.hugePages = true;
-    metrics.push_back({"ring_int16_1024_ch_hugepages",
-                       gbps({1024, AcqSampleFormat::Int16, Feed::Copy, false, 0.0, bytes / 8, knob}), "GB/s", true});
+    ring("ring_int16_1024_ch_hugepages", {1024, AcqSampleFormat::Int16, Feed::Copy, false, 0.0, bytes / 8, knob});
 
     // A digitizer card writing by DMA (4 channels, any rate up to its limit) and an output stream to a device.
-    metrics.push_back({"dma_int16_4_ch", gbps({4, AcqSampleFormat::Int16, Feed::Dma, false, 0.0, bytes / 8, {}}), "GB/s", true});
-    metrics.push_back({"output_float32_64_ch", gbps({64, AcqSampleFormat::Float32, Feed::Output, false, 0.0, bytes / 8, {}}),
-                       "GB/s", true});
+    ring("dma_int16_4_ch", {4, AcqSampleFormat::Int16, Feed::Dma, false, 0.0, bytes / 8, {}});
+    ring("output_float32_64_ch", {64, AcqSampleFormat::Float32, Feed::Output, false, 0.0, bytes / 8, {}});
 
     // 1,000 float32 channels: sustained with a recorder plus a display, and paced at 20 kHz without loss.
     AcqStreamOptions wide;
@@ -689,11 +727,14 @@ std::vector<Metric> run(const Settings& s)
         }
         return bestRun;
     };
-    const StreamResult bestSustained = sustainedRun(kUnpinned);
-    metrics.push_back({"sustained_float32_1000_ch_2_readers", bestSustained.gigabytesPerSecond, "GB/s", true, 2.0});
-    metrics.push_back({"cpu_sustained_float32_1000_ch", bestSustained.cpuSecondsPerGigabyte, "s/GB", false});
-    if (pair) {
-        metrics.push_back({"sustained_float32_1000_ch_pinned", sustainedRun(*pair).gigabytesPerSecond, "GB/s", true, 2.0});
+    if (wanted(s, {"sustained_float32_1000_ch_2_readers", "cpu_sustained_float32_1000_ch"})) {
+        const StreamResult bestSustained = sustainedRun(kUnpinned);
+        metrics.push_back({"sustained_float32_1000_ch_2_readers", bestSustained.gigabytesPerSecond, "GB/s", true, 2.0, bestSustained.counts});
+        metrics.push_back({"cpu_sustained_float32_1000_ch", bestSustained.cpuSecondsPerGigabyte, "s/GB", false});
+    }
+    if (pair && wanted(s, {"sustained_float32_1000_ch_pinned"})) {
+        const StreamResult pinned = sustainedRun(*pair);
+        metrics.push_back({"sustained_float32_1000_ch_pinned", pinned.gigabytesPerSecond, "GB/s", true, 2.0, pinned.counts});
     }
 
     // Paced rate sweep, all without loss: a 64-channel EEG at 1 kHz, 1,000 channels at 20 kHz, and a 4-channel
@@ -701,12 +742,16 @@ std::vector<Metric> run(const Settings& s)
     const double pacedSeconds = s.pacedSeconds > 0.0 ? s.pacedSeconds : (s.quick ? 2.0 : 10.0);
     const auto paced = [&](const char* name, std::size_t channels, AcqSampleFormat format, double rate, bool display,
                            const AcqStreamOptions& options) {
+        if (!wanted(s, {name})) {
+            return;
+        }
         const double bytesPerSecond = rate * static_cast<double>(channels * bytesPerSample(format));
         const StreamCase c{channels, format, Feed::Copy, display, rate,
                            static_cast<std::uint64_t>(pacedSeconds * bytesPerSecond), options};
-        const double measured = streamThroughput(c).gigabytesPerSecond;
+        const StreamResult result = streamThroughput(c);
+        const double measured = result.gigabytesPerSecond;
         metrics.push_back({name, measured < 0.0 ? -1.0 : measured * 1e9 / bytesPerSecond * rate / 1e3, "kS/s per ch", true,
-                           rate / 1e3 * 0.99});
+                           rate / 1e3 * 0.99, result.counts});
     };
     paced("paced_float32_64_ch_1_khz", 64, AcqSampleFormat::Float32, 1000.0, true, {});
     paced("paced_float32_1000_ch_20_khz", 1000, AcqSampleFormat::Float32, 20000.0, true, wide);
@@ -715,27 +760,39 @@ std::vector<Metric> run(const Settings& s)
 #if defined(MNE_ACQ_BENCH_RECORDING)
     // Recording to FIFF: 256 channels at 20 kHz must reach the disk without a lost sample; flat out, the
     // recorder's reader must not slow the producer below the ring rate (compare ring_int16_64_ch).
-    const RecordResult paced256 = recordRun(256, AcqSampleFormat::Float32, 20000.0,
-                                            static_cast<std::uint64_t>(pacedSeconds * 20000.0 * 256 * 4));
-    metrics.push_back({"record_float32_256_ch_20_khz", paced256.ratePerChannel, "kS/s per ch", true, 20.0 * 0.99});
-    const RecordResult flatOut = recordRun(64, AcqSampleFormat::Int16, 0.0, bytes / 8);
-    metrics.push_back({"record_producer_int16_64_ch", flatOut.producerGigabytesPerSecond, "GB/s", true});
-    metrics.push_back({"record_disk_int16_64_ch", flatOut.diskMegabytesPerSecond, "MB/s", true});
+    if (wanted(s, {"record_float32_256_ch_20_khz"})) {
+        const RecordResult paced256 = recordRun(256, AcqSampleFormat::Float32, 20000.0,
+                                                static_cast<std::uint64_t>(pacedSeconds * 20000.0 * 256 * 4));
+        metrics.push_back({"record_float32_256_ch_20_khz", paced256.ratePerChannel, "kS/s per ch", true, 20.0 * 0.99, paced256.counts});
+    }
+    if (wanted(s, {"record_producer_int16_64_ch", "record_disk_int16_64_ch"})) {
+        const RecordResult flatOut = recordRun(64, AcqSampleFormat::Int16, 0.0, bytes / 8);
+        metrics.push_back({"record_producer_int16_64_ch", flatOut.producerGigabytesPerSecond, "GB/s", true, 0.0, flatOut.counts});
+        metrics.push_back({"record_disk_int16_64_ch", flatOut.diskMegabytesPerSecond, "MB/s", true});
+    }
 #endif
 
     const int trials = s.quick ? 50 : 200;
     for (const AcqSampleFormat f : {AcqSampleFormat::Int16, AcqSampleFormat::Int24Packed, AcqSampleFormat::Int32,
                                     AcqSampleFormat::Float32}) {
-        metrics.push_back({"decode_" + std::string(sampleFormatName(f)) + "_to_float",
-                           best(s, true, [&] { return decodeRate<float>(f, trials); }), "Gelem/s", true});
+        const std::string name = "decode_" + std::string(sampleFormatName(f)) + "_to_float";
+        if (wanted(s, {name})) {
+            metrics.push_back({name, best(s, true, [&] { return decodeRate<float>(f, trials); }), "Gelem/s", true});
+        }
     }
-    metrics.push_back({"decode_ComplexInt16_to_cfloat",
-                       best(s, true, [&] { return decodeRate<std::complex<float>>(AcqSampleFormat::ComplexInt16, trials); }),
-                       "Gelem/s", true});
+    if (wanted(s, {"decode_ComplexInt16_to_cfloat"})) {
+        metrics.push_back({"decode_ComplexInt16_to_cfloat",
+                           best(s, true, [&] { return decodeRate<std::complex<float>>(AcqSampleFormat::ComplexInt16, trials); }),
+                           "Gelem/s", true});
+    }
     for (const AcqSampleFormat f : {AcqSampleFormat::Int16, AcqSampleFormat::Float32}) {
-        metrics.push_back({"encode_float_to_" + std::string(sampleFormatName(f)),
-                           best(s, true, [&] { return encodeRate(f, trials); }), "Gelem/s", true});
+        const std::string name = "encode_float_to_" + std::string(sampleFormatName(f));
+        if (wanted(s, {name})) {
+            metrics.push_back({name, best(s, true, [&] { return encodeRate(f, trials); }), "Gelem/s", true});
+        }
     }
+    // A measurement yields all of its rows; only the selected ones are reported
+    std::erase_if(metrics, [&s](const Metric& m) { return !wanted(s, {m.name}); });
     return metrics;
 }
 
@@ -743,11 +800,17 @@ bool writeJson(const std::string& path, const std::vector<Metric>& metrics, cons
 {
     JsonArray list;
     for (const Metric& m : metrics) {
-        list.append(JsonObject{{"name", m.name},
-                               {"value", m.value},
-                               {"unit", m.unit},
-                               {"better", m.higherIsBetter ? "higher" : "lower"},
-                               {"target", m.target}});
+        JsonObject metric{{"name", m.name},
+                          {"value", m.value},
+                          {"unit", m.unit},
+                          {"better", m.higherIsBetter ? "higher" : "lower"},
+                          {"target", m.target}};
+        if (m.counts) {
+            metric.insert("samples", static_cast<double>(m.counts->samples));
+            metric.insert("blocks", static_cast<double>(m.counts->blocks));
+            metric.insert("lost", static_cast<double>(m.counts->lost));
+        }
+        list.append(metric);
     }
     const JsonObject report{{"tool", "mne_acq_bench"},
                             {"version", MNE_CPP_VERSION},
@@ -786,6 +849,11 @@ int main(int argc, char* argv[])
                        "Duration of each paced run, e.g. 600 for a soak test (default 10, or 2 with --quick).",
                        "s",
                        {}});
+    parser.add_option({{"rows"},
+                       "Measure only these rows: comma-separated name prefixes, e.g. paced_,decode_int16 (default all). "
+                       "The JSON report gives the samples, blocks and lost samples of single stream runs.",
+                       "prefixes",
+                       {}});
     parser.process(argc, argv, "mne_acq_bench", MNE_CPP_VERSION);
 
     Settings settings;
@@ -804,11 +872,29 @@ int main(int argc, char* argv[])
         }
         settings.pacedSeconds = *seconds;
     }
+    if (parser.is_set("rows")) {
+        const std::string rows = parser.value("rows");
+        for (std::size_t begin = 0; begin <= rows.size();) {
+            const std::size_t end = std::min(rows.find(',', begin), rows.size());
+            if (end > begin) {
+                settings.rows.push_back(rows.substr(begin, end - begin));
+            }
+            begin = end + 1;
+        }
+        if (settings.rows.empty()) {
+            Log::critical("--rows needs at least one row name prefix");
+            return 1;
+        }
+    }
 
     std::println("mne_acq_bench {} (mne_acq {}), {} hardware threads", MNE_CPP_VERSION, acq_build_hash(),
                  std::thread::hardware_concurrency());
     std::fflush(stdout);
     const std::vector<Metric> metrics = run(settings);
+    if (metrics.empty()) {
+        Log::critical("--rows '{}' selects no row", parser.value("rows"));
+        return 1;
+    }
     bool lost = false;
     for (const Metric& m : metrics) {
         std::print("  {:<38} {:>12.4g} {:<12}", m.name, m.value, m.unit);

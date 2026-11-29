@@ -73,8 +73,10 @@ public:
     //=========================================================================================================
     /**
      * Creates the known connectors and activates the default one of plugin.cfg, or the first one.
+     *
+     * @param[in] simFile    The file the FIFF simulator replays; empty for the one of its configuration.
      */
-    void loadConnectors();
+    void loadConnectors(const std::string& simFile = {});
 
     //=========================================================================================================
     /**

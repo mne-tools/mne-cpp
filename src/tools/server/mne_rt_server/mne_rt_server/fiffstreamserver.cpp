@@ -118,13 +118,16 @@ void FiffStreamServer::comClist(const Command& /*p_command*/)
 
 void FiffStreamServer::comMeasinfo(const Command& p_command)
 {
-    const std::int32_t t_id = p_command.pValues()[0].toInt();
+    // An ID or an alias, as for start and stop
+    std::int32_t t_id = -1;
+    std::string t_sOutput = parseToId(p_command.pValues()[0].toString(), t_id);
 
     if (t_id != -1) {
         requestMeasInfo(t_id);
 
-        m_commandManager["measinfo"].reply(std::format("\tsend measurement info to FiffStreamClient (ID: {})\r\n\n", t_id));
+        t_sOutput += std::format("\tsend measurement info to FiffStreamClient (ID: {})\r\n\n", t_id);
     }
+    m_commandManager["measinfo"].reply(t_sOutput);
 }
 
 //=============================================================================================================

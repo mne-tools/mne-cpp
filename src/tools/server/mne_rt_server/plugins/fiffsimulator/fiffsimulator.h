@@ -66,8 +66,10 @@ public:
     //=========================================================================================================
     /**
      * Constructs a FiffSimulator.
+     *
+     * @param[in] simFile    The file to replay; empty for the one of FiffSimulation.cfg (@since 3.0.0).
      */
-    FiffSimulator();
+    explicit FiffSimulator(std::string simFile = {});
 
     //=========================================================================================================
     /**
@@ -104,7 +106,7 @@ private:
 
     //=========================================================================================================
     /**
-     * Reads the simulation file name from FiffSimulation.cfg.
+     * Reads the simulation file name from FiffSimulation.cfg, unless the server was given one.
      */
     void init();
 
@@ -122,6 +124,7 @@ private:
     std::optional<mne::AcqReader> m_reader; /**< Reader of the replay's stream. */
     mne::FiffRawData m_RawInfo;             /**< Holds the fiff raw measurement information. */
     std::string m_sResourceDataPath;        /**< Holds the path to the Fiff resource simulation file.*/
+    std::string m_sSimFile;                 /**< The file the server was given, which FiffSimulation.cfg does not override. */
     std::uint32_t m_uiBufferSampleSize;     /**< Sample size of the buffer. */
     float m_AccelerationFactor;             /**< Acceleration factor to simulate different sampling rates. */
     float m_TrueSamplingRate;               /**< The true sampling rate of the fif file. */

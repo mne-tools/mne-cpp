@@ -42,8 +42,7 @@ endif()
 
 add_dependencies(${PROJECT_NAME} mne_rt_server)
 
-# The server listens on the fixed ports 4217 and 4218.
+# The servers listen on free pairs of ports (--port 0), so the test runs in parallel with others.
 mne_add_test(${PROJECT_NAME}
     LABELS integration
-    TIMEOUT 120)
-set_tests_properties(${PROJECT_NAME} PROPERTIES RUN_SERIAL TRUE)
+    TIMEOUT 60)

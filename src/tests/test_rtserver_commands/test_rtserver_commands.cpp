@@ -571,16 +571,21 @@ void TestRtServerCommands::testCommandManagerUpdate()
 void TestRtServerCommands::testCommandManagerUpdateRejectsBadParameter()
 {
     CommandManager mgr;
-    mgr.insert("selcon", Command("selcon", "Select", {"ConID"}, {CommandValue(0)}, true));
+    mgr.insert("selcon", Command("selcon", "Select", {"ConID"}, {CommandValue(0)}, {"Connector ID"}, true));
     CommandParser parser;
     parser.attach(&mgr);
     int executed = 0;
     mgr["selcon"].connectExecuted([&executed](const Command&) { ++executed; });
+    std::vector<std::string> replies;
+    mgr.connectResponse([&replies](const std::string& reply, const Command&) { replies.push_back(reply); });
 
     mne::StringList parsed;
     QVERIFY(parser.parse("selcon abc", parsed)); // known command ...
     QVERIFY(parser.parse("selcon", parsed));     // ... and too few parameters
     QCOMPARE(executed, 0);
+    // A client waits for the reply to every command, so a rejected one is answered too
+    const std::vector<std::string> expected(2, "\tselcon needs [Connector ID]\r\n\n");
+    QCOMPARE(replies, expected);
 }
 
 //=============================================================================================================
