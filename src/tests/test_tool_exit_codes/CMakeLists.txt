@@ -39,7 +39,8 @@ target_link_libraries(${PROJECT_NAME} PRIVATE
 )
 
 # Keep process-driven tests tied to the current tool sources. Optional tools
-# that are disabled in a build are not targets and remain runtime skips.
+# that are disabled in a build are not targets and remain runtime skips; every
+# tool that is a target here must be found and run by the test.
 set(CLI_TOOL_TARGETS
     mne_brain_vision2fiff
     mne_convert_ctf_markers
@@ -60,12 +61,17 @@ set(CLI_TOOL_TARGETS
     mne_average_forward_solutions
     mne_check_surface
     mne_fit_sphere_to_surf
+    mne_flash_bem
     mne_forward_solution
     mne_make_scalp_surfaces
     mne_make_source_space
     mne_make_sphere_bem
     mne_prepare_bem_model
+    mne_setup_forward_model
+    mne_setup_mri
+    mne_surf2bem
     mne_transform_points
+    mne_watershed_bem
     mne_check_eeg_locations
     mne_collect_transforms
     mne_compare_fif_files
@@ -75,6 +81,7 @@ set(CLI_TOOL_TARGETS
     mne_list_proj
     mne_list_source_space
     mne_sensor_locations
+    mne_show_fiff
     mne_show_mna
     mne_average_estimates
     mne_compute_cmne
@@ -123,11 +130,23 @@ set(CLI_TOOL_TARGETS
     mne_acq_bench
 )
 
+set(BUILT_CLI_TOOLS "")
 foreach(CLI_TOOL_TARGET IN LISTS CLI_TOOL_TARGETS)
     if(TARGET ${CLI_TOOL_TARGET})
         add_dependencies(${PROJECT_NAME} ${CLI_TOOL_TARGET})
+        get_target_property(CLI_TOOL_NAME ${CLI_TOOL_TARGET} OUTPUT_NAME)
+        if(NOT CLI_TOOL_NAME)
+            set(CLI_TOOL_NAME ${CLI_TOOL_TARGET})
+        endif()
+        list(APPEND BUILT_CLI_TOOLS ${CLI_TOOL_NAME})
     endif()
 endforeach()
+list(JOIN BUILT_CLI_TOOLS "," BUILT_CLI_TOOLS_TEXT)
+
+# The contract table is checked against the tool directories of the source tree
+target_compile_definitions(${PROJECT_NAME} PRIVATE
+    MNE_CPP_SOURCE_DIR="${CMAKE_CURRENT_SOURCE_DIR}/../.."
+    BUILT_CLI_TOOLS="${BUILT_CLI_TOOLS_TEXT}")
 
 set_target_properties(${PROJECT_NAME} PROPERTIES
   WIN32_EXECUTABLE FALSE

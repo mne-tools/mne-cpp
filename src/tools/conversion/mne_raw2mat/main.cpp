@@ -81,11 +81,12 @@ int main(int argc, char* argv[])
     }
 
     // Load raw data
-    FiffRawData raw(mne::path_from_utf8(rawFile));
-    if (raw.info.empty()) {
+    auto rawRead = FiffRawData::read(mne::path_from_utf8(rawFile));
+    if (!rawRead || rawRead->info.empty()) {
         Log::critical("Cannot read raw: {}", rawFile);
         return 1;
     }
+    FiffRawData& raw = *rawRead;
 
     int nChan = raw.info.nchan;
     double sfreq = raw.info.sfreq;

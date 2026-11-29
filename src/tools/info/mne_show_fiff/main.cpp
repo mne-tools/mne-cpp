@@ -51,6 +51,10 @@ using namespace SHOWFIFF;
 int main(int argc, char* argv[])
 {
     MNEShowFiffSettings settings(&argc, argv);
+    if (settings.inname.empty()) {
+        mne::Log::critical("No input file: specify --in.");
+        return 1;
+    }
     if (!MNEFiffContents::show_fiff_contents(stdout, settings)) {
         mne::Log::critical("Cannot read {}", settings.inname);
         return 1;

@@ -55,6 +55,7 @@ int main(int argc, char* argv[])
     // Command Line Parser
     mne::CommandLineParser parser("MNE Rt Server");
     parser.add_help_option();
+    parser.add_version_option();
     parser.add_option({{"f", "file"}, "File to stream.", "filePath", {}});
     parser.process(argc, argv, "mne_rt_server", MNE_CPP_VERSION);
 

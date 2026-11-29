@@ -145,7 +145,7 @@ bool MNEShowFiffSettings::check_args(int* argc, char** argv)
             exit(0);
         } else if (strcmp(argv[k], "--help") == 0) {
             usage(argv[0]);
-            exit(1);
+            exit(0);
         } else if (strcmp(argv[k], "--in") == 0) {
             found = 2;
             if (k == *argc - 1) {

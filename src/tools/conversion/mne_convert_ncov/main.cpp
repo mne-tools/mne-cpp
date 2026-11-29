@@ -104,12 +104,12 @@ int main(int argc, char* argv[])
     //=========================================================================
     // Read measurement info for channel names and types
     //=========================================================================
-    FiffRawData raw(mne::path_from_utf8(measFile));
-    if (raw.info.empty()) {
+    auto rawRead = FiffRawData::read(mne::path_from_utf8(measFile));
+    if (!rawRead || rawRead->info.empty()) {
         Log::critical("Cannot read measurement info from: {}", measFile);
         return 1;
     }
-    const FiffInfo& info = raw.info;
+    const FiffInfo& info = rawRead->info;
 
     // Classify channels
     std::vector<int> megIdx, eegIdx;

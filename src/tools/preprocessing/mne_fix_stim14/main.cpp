@@ -168,6 +168,7 @@ int main(int argc, char* argv[])
 
     const StringList& files = parser.positional_arguments();
     if (files.empty()) {
+        Log::critical("No input files specified.");
         std::print("{}", parser.help_text("mne_fix_stim14"));
         return 1;
     }

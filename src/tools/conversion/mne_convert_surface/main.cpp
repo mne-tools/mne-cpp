@@ -406,7 +406,7 @@ int main(int argc, char* argv[])
     }
 
     if (inputFile.empty()) {
-        Log::info("No input file specified.");
+        Log::critical("No input file specified.");
         return 1;
     }
     if (outputFile.empty()) {

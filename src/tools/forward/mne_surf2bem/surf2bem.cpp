@@ -69,6 +69,7 @@ int Surf2Bem::run()
     const std::vector<SurfaceInput>& inputs = m_settings.surfaces();
 
     if (inputs.empty()) {
+        Log::critical("No input surface: specify --surf or --tri.");
         Log::info("Usage: mne_surf2bem [options]");
         Log::info("Use --help for available options.");
         return 1;

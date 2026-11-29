@@ -174,11 +174,12 @@ bool is_svg(const std::string& file)
 int render_raw(const CommandLineParser& parser, const std::string& outFile, int width, int height, double scale)
 {
     const std::string rawFile = parser.value("raw");
-    FiffRawData raw(path_from_utf8(rawFile));
-    if (raw.info.nchan <= 0) {
+    auto rawRead = FiffRawData::read(path_from_utf8(rawFile));
+    if (!rawRead || rawRead->info.nchan <= 0) {
         Log::critical("Cannot read raw data from {}", rawFile);
         return 1;
     }
+    FiffRawData& raw = *rawRead;
     const double sfreq = raw.info.sfreq;
     const double start = to_double(parser.value("start")).value_or(0.0);
     const double duration = std::max(to_double(parser.value("duration")).value_or(10.0), 1.0 / sfreq);

@@ -87,11 +87,12 @@ int main(int argc, char* argv[])
     float mindist = mindistMm / 1000.0f;
 
     // Read BEM file - find innermost surface
-    MNEBem bem(path_from_utf8(bemFile));
-    if (bem.size() == 0) {
+    auto bemRead = MNEBem::read(path_from_utf8(bemFile));
+    if (!bemRead || bemRead->size() == 0) {
         Log::critical("Cannot read BEM from: {}", bemFile);
         return 1;
     }
+    MNEBem& bem = *bemRead;
 
     // Find inner skull surface (smallest = innermost)
     int innerIdx = 0;

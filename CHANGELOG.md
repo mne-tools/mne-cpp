@@ -274,6 +274,20 @@ aliases; replace the old spelling as below.
 - The coverage gate holds acq, dsp, fiff, fwd, inv and mne to their own line
   coverage floors (`library_floors` in `scripts/quality/coverage_policy.json`),
   so a weak library on the signal path cannot hide behind the total.
+- `test_tool_exit_codes` is a command-line contract table over every tool in
+  `src/tools`: `--help` names the tool, `--version` reports the release
+  version, and unknown options, missing inputs and nonexistent input files
+  exit non-zero with a message on stderr; a tool without a table row fails
+  the test. The sweep fixed 18 tools: eleven that crashed on a nonexistent
+  input (`mne_check_eeg_locations`, `mne_check_surface`, `mne_convert_ncov`,
+  `mne_raw2mat`, `mne_list_proj`, `mne_compensate_data`,
+  `mne_dacq_annotator`, `mne_insert_4D_comp`, `mne_make_eeg_layout`,
+  `mne_render`, `mne_volume_source_space`), the `--version` output of
+  `mne_surf2bem`, `mne_anonymize`, `mne_dipole_fit`, `mne_rt_server` and
+  `mne_screenshot_regression`, `mne_show_fiff --help` exiting 1, eight tools
+  that reported a missing input on stdout only, `mne_dacq_annotator`
+  exiting 0 without arguments, and `mne_flash_bem` creating a mistyped
+  subjects directory.
 - The coverage gate also holds every library, application, MNE Scan plugin
   and tool to a floor of its own (`unit_floors` in `coverage_policy.json`,
   whole percents seeded from the last coverage run); a unit without a floor

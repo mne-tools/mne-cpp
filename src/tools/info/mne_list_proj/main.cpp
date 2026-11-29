@@ -87,7 +87,12 @@ int main(int argc, char* argv[])
     }
 
     // Read measurement info
-    FiffRawData raw(path_from_utf8(measName));
+    auto rawRead = FiffRawData::read(path_from_utf8(measName));
+    if (!rawRead) {
+        Log::critical("Cannot read {}: {}", measName, rawRead.error().what());
+        return 1;
+    }
+    FiffRawData& raw = *rawRead;
 
     if (raw.info.chs.empty()) {
         Log::critical("No channel information found in {}", measName);

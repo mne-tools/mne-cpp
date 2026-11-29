@@ -82,11 +82,12 @@ int main(int argc, char* argv[])
     }
 
     // Open input file
-    FiffRawData raw(path_from_utf8(inFile));
-    if (raw.info.empty()) {
+    auto rawRead = FiffRawData::read(path_from_utf8(inFile));
+    if (!rawRead || rawRead->info.empty()) {
         Log::critical("Cannot read raw data from: {}", inFile);
         return 1;
     }
+    FiffRawData& raw = *rawRead;
 
     int currentComp = raw.info.get_current_comp();
     Log::info("Current compensation grade: {}", currentComp);

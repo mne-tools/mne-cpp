@@ -102,11 +102,12 @@ int main(int argc, char* argv[])
     }
 
     // Read the FIFF file to get channel info
-    FiffRawData raw(path_from_utf8(fifName));
-    if (raw.info.empty()) {
+    auto rawRead = FiffRawData::read(path_from_utf8(fifName));
+    if (!rawRead || rawRead->info.empty()) {
         Log::critical("Cannot read FIFF file: {}", fifName);
         return 1;
     }
+    FiffRawData& raw = *rawRead;
 
     // Collect EEG channel positions
     struct EegCh

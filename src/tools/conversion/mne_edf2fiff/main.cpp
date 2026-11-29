@@ -63,6 +63,7 @@ int main(int argc, char* argv[])
     const std::string sInputFile = parser.value("fileIn");
     std::string sOutputFile = parser.value("fileOut");
     if (sInputFile.empty()) {
+        Log::critical("--fileIn is required.");
         std::print("{}", parser.help_text("mne_edf2fiff"));
         return 1;
     }

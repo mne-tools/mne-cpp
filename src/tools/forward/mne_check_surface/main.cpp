@@ -210,11 +210,12 @@ int main(int argc, char* argv[])
 
     if (!bemFile.empty()) {
         // Read BEM from FIFF
-        MNEBem bem(path_from_utf8(bemFile));
-        if (bem.size() == 0) {
+        auto bemRead = MNEBem::read(path_from_utf8(bemFile));
+        if (!bemRead || bemRead->size() == 0) {
             Log::critical("Cannot read BEM from: {}", bemFile);
             return 1;
         }
+        const MNEBem& bem = *bemRead;
         Log::info("Read {} surfaces from {}\n", bem.size(), bemFile);
         for (int i = 0; i < std::ssize(bem); ++i)
             surfs.push_back(bem[i]);

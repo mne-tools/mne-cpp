@@ -376,7 +376,7 @@ bool InvDipoleFitSettings::check_args(int* argc, char** argv)
             found = 1;
             gui = true;
         } else if (strcmp(argv[k], "--version") == 0) {
-            mne::Log::info("{} compiled at {}", argv[0], mne::build_date_time());
+            mne::Log::info("{} version {} compiled at {}", argv[0], MNE_CPP_VERSION, mne::build_date_time());
             exit(0);
         } else if (strcmp(argv[k], "--help") == 0) {
             usage(argv[0]);

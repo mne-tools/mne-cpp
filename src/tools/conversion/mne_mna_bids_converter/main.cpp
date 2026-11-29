@@ -575,7 +575,8 @@ int main(int argc, char* argv[])
 
     // Check for help/version flags
     if (args.empty() || contains("-h") || contains("--help")) {
-        printUsage(stdout);
+        // Without any arguments the usage is the diagnostic, so it goes to stderr
+        printUsage(args.empty() ? stderr : stdout);
         return args.empty() ? 1 : 0;
     }
     if (contains("--version")) {

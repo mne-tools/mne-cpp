@@ -59,10 +59,12 @@ int main(int argc, char* argv[])
 {
     QApplication app(argc, argv);
     app.setApplicationName("mne_screenshot_regression");
+    app.setApplicationVersion(MNE_CPP_VERSION);
 
     QCommandLineParser parser;
     parser.setApplicationDescription("Headless screenshot regression for mne_viz_qt");
     parser.addHelpOption();
+    parser.addVersionOption();
 
     parser.addOption({{"s", "subjects-dir"}, "FreeSurfer subjects directory.", "path"});
     parser.addOption({"subject", "Subject name (e.g. sample).", "name", "sample"});

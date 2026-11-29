@@ -447,12 +447,12 @@ int main(int argc, char* argv[])
     //=========================================================================================================
 
     if (!parser.is_set("in")) {
-        Log::info("Error: --in option is required.\n");
+        Log::critical("Error: --in option is required.");
         std::print("{}", parser.help_text("mne_compute_raw_inverse"));
         return 1;
     }
     if (!parser.is_set("inv")) {
-        Log::info("Error: --inv option is required.\n");
+        Log::critical("Error: --inv option is required.");
         std::print("{}", parser.help_text("mne_compute_raw_inverse"));
         return 1;
     }
@@ -466,7 +466,7 @@ int main(int argc, char* argv[])
     const std::string outName = parser.value("out");
 
     if (!labelDir.empty() && outName.empty()) {
-        Log::info("Error: --out option must be specified with --labeldir.\n");
+        Log::critical("Error: --out option must be specified with --labeldir.");
         std::print("{}", parser.help_text("mne_compute_raw_inverse"));
         return 1;
     }

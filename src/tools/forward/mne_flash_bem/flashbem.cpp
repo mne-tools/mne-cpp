@@ -233,6 +233,12 @@ int FlashBem::run()
     std::string flashBemDir = bemDir + "/flash";
     std::string flashDir = m_settings.flashDir();
 
+    // Everything below is created inside the subject directory, so a mistyped one must not be created silently
+    if (!dirExists(subjectDir)) {
+        Log::critical("Could not find the subject directory {}", subjectDir);
+        return 1;
+    }
+
     const std::string startTime = currentDateTimeText();
 
     Log::info("{}", "");

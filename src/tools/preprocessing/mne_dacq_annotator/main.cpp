@@ -161,17 +161,23 @@ int main(int argc, char* argv[])
     std::string outFile = parser.value("out");
     bool doList = parser.is_set("list");
 
+    if (measFile.empty() && eventsFile.empty() && !parser.is_set("add")) {
+        Log::critical("Give --meas or --events, or --add with --out.");
+        return 1;
+    }
+
     //=========================================================================
     // Read measurement info
     //=========================================================================
     float sfreq = 0.0f;
 
     if (!measFile.empty()) {
-        FiffRawData rawData(path_from_utf8(measFile));
-        if (rawData.info.empty()) {
+        auto rawRead = FiffRawData::read(path_from_utf8(measFile));
+        if (!rawRead || rawRead->info.empty()) {
             Log::critical("Cannot read measurement info from: {}", measFile);
             return 1;
         }
+        FiffRawData& rawData = *rawRead;
         sfreq = rawData.info.sfreq;
         Log::info("Measurement: {} channels, sfreq = {:.1f} Hz", rawData.info.nchan, sfreq);
 

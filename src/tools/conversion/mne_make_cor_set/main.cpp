@@ -306,7 +306,7 @@ int main(int argc, char* argv[])
     const std::string outFile = parser.value("out");
 
     if (corDir.empty() && mghFile.empty()) {
-        Log::info("Either --dir or --mgh must be specified.");
+        Log::critical("Either --dir or --mgh must be specified.");
         return 1;
     }
     if (outFile.empty()) {

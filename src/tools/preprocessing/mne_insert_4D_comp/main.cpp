@@ -239,20 +239,20 @@ int main(int argc, char* argv[])
     const std::string outFile = parser.value("out");
 
     if (inFile.empty() || refFile.empty() || outFile.empty()) {
-        Log::info("Required: --in, --ref, --out");
+        Log::critical("Required: --in, --ref, --out");
         return 1;
     }
 
     //
     // Read input FIFF
     //
-    FiffRawData raw(path_from_utf8(inFile));
-    if (!raw.info.empty()) {
-        Log::info("Read input: {} channels at {:.1f} Hz", raw.info.nchan, raw.info.sfreq);
-    } else {
+    auto rawRead = FiffRawData::read(path_from_utf8(inFile));
+    if (!rawRead || rawRead->info.empty()) {
         Log::critical("Failed to read input FIFF: {}", inFile);
         return 1;
     }
+    FiffRawData& raw = *rawRead;
+    Log::info("Read input: {} channels at {:.1f} Hz", raw.info.nchan, raw.info.sfreq);
 
     //
     // Read reference data

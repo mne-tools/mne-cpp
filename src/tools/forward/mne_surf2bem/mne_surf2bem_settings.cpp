@@ -91,7 +91,7 @@ MNESurf2BemSettings::MNESurf2BemSettings(int* argc, char** argv)
             m_iExitCode = 0;
             return;
         } else if (arg == "--version") {
-            mne::Log::info("mne_surf2bem version 2.0 (mne-cpp port)");
+            mne::Log::info("mne_surf2bem {}", MNE_CPP_VERSION);
             mne::Log::info("Based on MNE C version 1.8 by Matti Hamalainen");
             m_bShouldExit = true;
             m_iExitCode = 0;
