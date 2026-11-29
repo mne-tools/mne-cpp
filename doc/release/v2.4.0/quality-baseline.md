@@ -22,6 +22,7 @@ Coverage from `0800c9a1b` (https://github.com/mne-tools/mne-cpp/actions/runs/394
 | G6 | Pinned reference environment | MNE-Python 1.11.0; lock `scripts/parity/reference_lock.json`; CI installs exactly the lock | met |
 | G6 | Equivalent/exceeds claims are cross-validated | equivalent 139, exceeds 0, implemented 134, partial 95; 0 without embedded MNE-Python values | met |
 | G6 | Every claim has evidence, none compares live | cross-validated-static 174, cross-validated-live 0, tested 193, unverified 1 | **open** |
+| G11 | Every example publishes a figure | 65 of 82 examples without a figure (ratchet ceiling 65, may only fall) | **open** |
 | G8 | Documented setup works on linux | passed in 31 min, checkout 0.8 GiB; setup minutes over pinned runs: 22 -> 20 -> 18 -> 16 -> 31 | met |
 | G8 | Documented setup works on macos | passed in 26 min, checkout 1.0 GiB; setup minutes over pinned runs: 27 -> 31 -> 23 -> 29 -> 26 | met |
 | G8 | Documented setup works on windows | passed in 64 min, checkout 1.5 GiB; setup minutes over pinned runs: 1 -> 1 -> 2 -> 1 -> 64 | met |

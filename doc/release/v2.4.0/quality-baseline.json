@@ -515,6 +515,11 @@
       },
       "equivalence_without_static_evidence": []
     },
+    "G11_example_gallery": {
+      "examples": 82,
+      "without_figure": 65,
+      "ratchet_ceiling": 65
+    },
     "G8_onboarding": {
       "run": "https://github.com/mne-tools/mne-cpp/actions/runs/39457174548",
       "results": {
