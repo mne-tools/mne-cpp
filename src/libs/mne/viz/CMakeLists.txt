@@ -61,6 +61,8 @@ set(SOURCES
   figures/ticks.cpp
   figures/vector_plot.cpp
   figures/theme.cpp
+  figures/topo_interpolator.cpp
+  figures/topo_map_figure.cpp
   panels/form_view.cpp
   panels/figure_view.cpp
   forms/settings_form.cpp
@@ -183,6 +185,8 @@ set(HEADERS
   figures/system_fonts.h
   figures/text_metrics.h
   figures/ticks.h
+  figures/topo_interpolator.h
+  figures/topo_map_figure.h
   figures/vector_plot.h
   figures/theme.h
   panels/form_view.h

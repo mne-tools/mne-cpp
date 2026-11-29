@@ -14629,6 +14629,69 @@
       "sidebar_position": 166
     },
     {
+      "name": "TopoInterpolator",
+      "module": "viz",
+      "header": "viz/figures/topo_interpolator.h",
+      "origin": "mne-python",
+      "mne_c_tool": null,
+      "mne_python": "mne.viz.plot_topomap (image interpolation)",
+      "sklearn": null,
+      "test": "test_viz_topomap_python",
+      "example": "ex_scene",
+      "example_snippet": [
+        "ex_scene/main.cpp#topo_map_usage"
+      ],
+      "example_mode": "run",
+      "status": "documented",
+      "documented": true,
+      "sidebar_position": 207,
+      "guide": null,
+      "python_equiv": "mne.viz.plot_topomap (image interpolation)",
+      "python_url": "https://mne.tools/stable/generated/mne.viz.plot_topomap.html"
+    },
+    {
+      "name": "TopoInterpolatorOptions",
+      "module": "viz",
+      "header": "viz/figures/topo_interpolator.h",
+      "origin": "mne-python",
+      "mne_c_tool": null,
+      "mne_python": "mne.viz.plot_topomap (image_interp, extrapolate, border)",
+      "sklearn": null,
+      "test": "test_viz_topomap_python",
+      "example": "ex_scene",
+      "example_snippet": [
+        "ex_scene/main.cpp#topo_map_usage"
+      ],
+      "example_mode": "run",
+      "status": "documented",
+      "documented": true,
+      "sidebar_position": 209,
+      "guide": null,
+      "python_equiv": "mne.viz.plot_topomap (image_interp, extrapolate, border)",
+      "python_url": "https://mne.tools/stable/generated/mne.viz.plot_topomap.html"
+    },
+    {
+      "name": "TopoMapFigure",
+      "module": "viz",
+      "header": "viz/figures/topo_map_figure.h",
+      "origin": "mne-python",
+      "mne_c_tool": null,
+      "mne_python": "mne.viz.plot_topomap",
+      "sklearn": null,
+      "test": "test_viz_topomap_python",
+      "example": "ex_scene",
+      "example_snippet": [
+        "ex_scene/main.cpp#topo_map_usage"
+      ],
+      "example_mode": "run",
+      "status": "documented",
+      "documented": true,
+      "sidebar_position": 208,
+      "guide": null,
+      "python_equiv": "mne.viz.plot_topomap",
+      "python_url": "https://mne.tools/stable/generated/mne.viz.plot_topomap.html"
+    },
+    {
       "origin": "custom",
       "mne_c_tool": null,
       "mne_python": null,

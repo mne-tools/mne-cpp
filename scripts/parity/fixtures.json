@@ -156,6 +156,15 @@
         "src/tests/test_viz_fonts/data/fonts_sample.png": "f03fad024c37a77a617a0a455de93603082e42ae681365c720f7dd5981e8df4e"
       }
     },
+    "test_viz_topomap_python": {
+      "generators": [
+        "src/tests/test_viz_topomap_python/data/make_topomap_oracle.py"
+      ],
+      "fixtures": {
+        "src/tests/test_viz_topomap_python/data/topo_map.png": "1518892ac3cb1f25c43acc6988301efa7f047ad50e4fce6037a0d32ecec455e1",
+        "src/tests/test_viz_topomap_python/data/topomap_oracle.json": "1d731fa570feecf296f8c8c5d7d46897811908d66da4bb2bf5de81f8a4c21018"
+      }
+    },
     "test_viz_trace_browser": {
       "generators": [],
       "fixtures": {

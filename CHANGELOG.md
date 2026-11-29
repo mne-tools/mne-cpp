@@ -590,6 +590,16 @@ aliases; replace the old spelling as below.
   GPU frames, or SVG) or a FreeSurfer surface with a source estimate (PNG)
   headless, without Qt, a window system or a GPU, on the software backend of
   `mne_viz`; `--autoscale` scales channel types to their signals.
+- New figure `viz::TopoMapFigure`, the counterpart of `mne.viz.plot_topomap`:
+  sensor values of a `SensorLayout` interpolated over the head, with contour
+  lines at round values, head, nose and ears, sensor markers (bad ones red)
+  and a colour bar, drawn headless like every `SceneFigure`. The field comes
+  from `viz::TopoInterpolator`, which reproduces MNE's interpolation: the
+  extra points of its "head", "local" and "box" extrapolation with the
+  "mean" border, the Delaunay triangulation and SciPy's Clough-Tocher,
+  linear or nearest interpolation. `test_viz_topomap_python` compares it
+  with MNE-Python 1.11 on a fixed grid (largest difference 1e-12 of the
+  range).
 - `mne_viz` sits in its own "visualization" layer above the data and
   processing libraries, like MNE-Python's `mne.viz`, so the content of the
   brain view can move out of the Qt backend into `viz/brain/`. First moved:

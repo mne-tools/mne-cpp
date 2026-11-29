@@ -40,11 +40,13 @@ namespace scene_golden
  * Compares an image with a golden PNG, ignoring alpha. Small differences from floating-point contraction on other
  * CPUs are tolerated: up to one pixel in 500 may differ by more than 2 in a channel.
  *
- * @param[in] image   Rendered image.
+ * @param[in] rgb     Rendered image; a mne::viz::Image is compared through its RGB channels.
  * @param[in] path    Golden PNG file.
  *
  * @return Whether the image matches; the difference is printed otherwise.
  */
+inline bool matches_png(const mne::RasterImage& rgb, const std::string& path);
+
 inline bool matches_png(const mne::viz::Image& image, const std::string& path)
 {
     mne::RasterImage rgb(image.width, image.height);
@@ -54,6 +56,11 @@ inline bool matches_png(const mne::viz::Image& image, const std::string& path)
             rgb.set_pixel(x, y, {c.r, c.g, c.b});
         }
     }
+    return matches_png(rgb, path);
+}
+
+inline bool matches_png(const mne::RasterImage& rgb, const std::string& path)
+{
     const char* update = std::getenv("MNE_UPDATE_GOLDEN");
     if (update && std::strcmp(update, "1") == 0) {
         return rgb.save_png(path).has_value();
