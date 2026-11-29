@@ -10,6 +10,8 @@
  * @since    0.1.0
  * @date     January, 2015
  * @brief    Project the 3D sensor positions of a FIFF file onto a 2D channel layout.
+ *
+ * With MNE_CPP_FIGURE_DIR set, the written layout is drawn with the channel names and saved there as a figure.
  */
 
 //=============================================================================================================
@@ -21,17 +23,26 @@
 #include <mne/channels/layoutmaker.h>
 #include <mne/fiff/fiff.h>
 
+#include <mne/viz/figures/canvas.h>
+#include <mne/viz/figures/figure_writer.h>
+#include <mne/viz/figures/font_library.h>
+#include <mne/viz/figures/font_text_metrics.h>
+#include <mne/viz/figures/sensor_layout.h>
+
 //=============================================================================================================
 // STL INCLUDES
 //=============================================================================================================
 
+#include <algorithm>
 #include <cstdlib>
 #include <filesystem>
+#include <format>
 #include <map>
 #include <optional>
 #include <print>
 #include <string>
 #include <string_view>
+#include <utility>
 #include <vector>
 
 //=============================================================================================================
@@ -107,5 +118,69 @@ int main(int argc, char* argv[])
         return EXIT_FAILURE;
     }
     std::println("Wrote {}", options["--fileOut"]);
+
+    // One dot per box centre; sensors at the same place (e.g. the two gradiometers of a pair) share a dot, labelled
+    // with the endings that differ, as "0113/2" for MEG 0113 and MEG 0112, after the prefix all names share
+    std::map<std::pair<double, double>, std::vector<std::string>> places;
+    for (std::size_t i = 0; i < corners->size(); ++i) {
+        places[{(*corners)[i].x() + layoutOptions.box_width / 2.0, (*corners)[i].y() + layoutOptions.box_height / 2.0}].push_back(i < names.size() ? names[i] : std::string());
+    }
+    const auto commonPrefix = [](const std::vector<std::string>& strings) {
+        std::size_t common = strings.empty() ? 0 : strings.front().size();
+        for (const std::string& s : strings) {
+            common = std::min<std::size_t>(common, std::ranges::mismatch(s, strings.front()).in1 - s.begin());
+        }
+        return common;
+    };
+    const std::size_t shared = commonPrefix(names);
+    std::vector<viz::SensorLayout::Sensor> sensors;
+    std::vector<std::string> labels;
+    sensors.reserve(places.size());
+    labels.reserve(places.size());
+    for (const auto& [position, here] : places) {
+        const std::size_t common = commonPrefix(here);
+        std::string label = here.front().substr(std::min(shared, common), common - std::min(shared, common));
+        for (std::size_t k = 0; k < here.size(); ++k) {
+            label += (k == 0 ? "" : "/") + here[k].substr(common);
+        }
+        labels.push_back(std::move(label));
+        viz::SensorLayout::Sensor sensor;
+        sensor.position = {position.first, position.second};
+        sensors.push_back(std::move(sensor));
+    }
+    viz::SensorLayout layout;
+    layout.set_sensors(std::move(sensors));
+
+    // The dots fitted into the figure below a title, the labels above them in the figure's font size
+    const viz::FontTextMetrics metrics(viz::FontLibrary::shared());
+    const viz::Font font{"", 0.0, 12.0};
+    const double width = 960.0;
+    const double height = 900.0;
+    const viz::Rect bounds = layout.bounds();
+    const double scale = std::min((width - 100.0) / bounds.width, (height - 100.0) / bounds.height);
+    viz::Canvas canvas(width, height, viz::Color::white());
+    canvas.set_antialiasing(true);
+    canvas.set_pen(viz::Color{51, 51, 51});
+    canvas.set_font(viz::Font{"", 0.0, 17.0, true});
+    canvas.draw_text(viz::Rect{0, 10, width, 40}, viz::Align::Center,
+                     std::format("{} sensors at {} positions{}", positions.size(), places.size(),
+                                 shared > 0 ? ", labelled without \"" + names.front().substr(0, shared) + "\"" : std::string()));
+    canvas.save();
+    canvas.translate(width / 2.0, 70.0 + (height - 80.0) / 2.0);
+    canvas.scale(scale, scale);
+    canvas.translate(-bounds.center().x, -bounds.center().y);
+    const viz::Transform toFigure = canvas.transform();
+    layout.draw(canvas, metrics, font);
+    canvas.restore();
+    canvas.set_font(font);
+    const double line = metrics.height(font);
+    for (std::size_t i = 0; i < labels.size(); ++i) {
+        const viz::Point dot = toFigure.map(layout.scene_position(i));
+        canvas.draw_text(viz::Rect{dot.x - 60, dot.y - 11 - line, 120, line}, viz::Align::HCenter | viz::Align::Bottom, labels[i]);
+    }
+    viz::FigureWriter::save(canvas.take(), "layout",
+                            std::format("The 2-D layout written to {}: the {} sensors of {} projected onto a disk of radius {:g}, one dot per position, "
+                                        "labelled with the channel names there.",
+                                        options["--fileOut"], positions.size(), input.filename().string(), layoutOptions.radius));
     return EXIT_SUCCESS;
 }

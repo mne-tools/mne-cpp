@@ -12,7 +12,8 @@
  *
  * Reads the sample recording of the MNE-CPP test data and compares every value
  * with MNE-Python 1.11 (read_raw_fif, read_cov, read_evokeds, read_trans,
- * find_events). Exits non-zero on any mismatch.
+ * find_events). Exits non-zero on any mismatch. With MNE_CPP_FIGURE_DIR set, the sensors and digitizer points
+ * of the recording are rendered in head coordinates and written as a figure.
  */
 
 //=============================================================================================================
@@ -43,6 +44,13 @@
 #include <mne/fiff/fiff_sparse_matrix.h>
 #include <mne/fiff/fiff_stream.h>
 #include <mne/fiff/fiff_tag.h>
+#include <mne/viz/brain/brain_snapshot.h>
+#include <mne/viz/brain/brainsurface.h>
+#include <mne/viz/brain/meshfactory.h>
+#include <mne/viz/figures/canvas.h>
+#include <mne/viz/figures/figure_writer.h>
+#include <mne/viz/figures/font_library.h>
+#include <mne/viz/figures/font_text_metrics.h>
 
 //=============================================================================================================
 // QT INCLUDES
@@ -58,7 +66,9 @@
 //=============================================================================================================
 
 #include <sstream>
+#include <array>
 #include <cmath>
+#include <format>
 #include <cstdlib>
 #include <filesystem>
 #include <fstream>
@@ -91,6 +101,114 @@ bool expect(bool condition, std::string_view what)
 bool near(double value, double expected, double relTol = 1e-6)
 {
     return std::fabs(value - expected) <= relTol * std::fabs(expected);
+}
+
+//=============================================================================================================
+/**
+ * Renders the MEG sensors (magnetometer coils, moved into head coordinates with dev_head_t), the EEG electrodes
+ * and the digitizer points of @p info from the front and from the left, and writes them as a figure.
+ *
+ * @param[in] info   The measurement info.
+ */
+void write_sensor_figure(const FiffInfo& info)
+{
+    using namespace mne::viz;
+    if (!FigureWriter::enabled()) {
+        return;
+    }
+    const Color megColor{90, 110, 140};
+    const Color eegColor{230, 160, 30};
+    const Color cardinalColor{210, 40, 40};
+    const Color hpiColor{40, 160, 60};
+    const Color extraColor{60, 130, 220};
+
+    BrainSnapshot snapshot;
+    std::vector<Eigen::Vector3f> eeg;
+    eeg.reserve(info.chs.size());
+    Eigen::Vector3f center = Eigen::Vector3f::Zero();
+    int magnetometers = 0;
+    for (const FiffChInfo& ch : info.chs) {
+        if (ch.kind == FIFFV_MEG_CH && ch.unit == FIFF_UNIT_T) {
+            // One magnetometer per sensor location; its coil frame in head coordinates
+            Eigen::Matrix4f coil = Eigen::Matrix4f::Identity();
+            coil.block<3, 1>(0, 0) = ch.chpos.ex;
+            coil.block<3, 1>(0, 1) = ch.chpos.ey;
+            coil.block<3, 1>(0, 2) = ch.chpos.ez;
+            coil.block<3, 1>(0, 3) = ch.chpos.r0;
+            const Eigen::Matrix4f head = info.dev_head_t.trans * coil;
+            snapshot.set_surface(std::format("sens_meg_mag_{}", ch.ch_name), MeshFactory::createPlate(head.block<3, 1>(0, 3), head, megColor, 0.014f));
+            center += head.block<3, 1>(0, 3);
+            ++magnetometers;
+        } else if (ch.kind == FIFFV_EEG_CH) {
+            eeg.push_back(ch.chpos.r0); // EEG electrodes are in head coordinates already
+        }
+    }
+    snapshot.set_surface("sens_eeg_electrodes", MeshFactory::createBatchedSpheres(eeg, 0.004f, eegColor));
+
+    std::vector<Eigen::Vector3f> cardinal;
+    std::vector<Eigen::Vector3f> hpi;
+    std::vector<Eigen::Vector3f> extra;
+    cardinal.reserve(info.dig.size());
+    hpi.reserve(info.dig.size());
+    extra.reserve(info.dig.size());
+    for (const FiffDigPoint& point : info.dig) {
+        const Eigen::Vector3f r(point.r[0], point.r[1], point.r[2]);
+        if (point.kind == FIFFV_POINT_CARDINAL) {
+            cardinal.push_back(r);
+        } else if (point.kind == FIFFV_POINT_HPI) {
+            hpi.push_back(r);
+        } else if (point.kind == FIFFV_POINT_EXTRA) {
+            extra.push_back(r);
+        }
+    }
+    snapshot.set_surface("dig_cardinal", MeshFactory::createBatchedSpheres(cardinal, 0.006f, cardinalColor));
+    snapshot.set_surface("dig_hpi", MeshFactory::createBatchedSpheres(hpi, 0.005f, hpiColor));
+    snapshot.set_surface("dig_extra", MeshFactory::createBatchedSpheres(extra, 0.003f, extraColor));
+
+    ViewVisibilityProfile& visible = snapshot.view().visibility;
+    visible.sensMeg = visible.sensMegMag = visible.sensEeg = true;
+    visible.dig = visible.digCardinal = visible.digHpi = visible.digExtra = true;
+    // Sensors are drawn translucent with a glow, as in the brain view, so they show on its black background
+    const Color background = Color::black();
+    const Color text{230, 230, 230};
+    snapshot.set_camera(center / static_cast<float>(std::max(magnetometers, 1)), 0.3f);
+
+    // From the front and from the left, side by side under a legend
+    const FontTextMetrics metrics(FontLibrary::shared());
+    const Font font{"", 0.0, 13.0};
+    constexpr double kWidth = 480.0;
+    constexpr double kHeight = 440.0;
+    constexpr double kLegend = 36.0;
+    Canvas canvas(2 * kWidth, kLegend + kHeight, background);
+    canvas.set_antialiasing(true);
+    canvas.set_font(font);
+    const std::array<std::pair<Color, std::string>, 5> legend{{{megColor, std::format("{} MEG sensors", magnetometers)},
+                                                               {eegColor, std::format("{} EEG electrodes", eeg.size())},
+                                                               {cardinalColor, "LPA, nasion, RPA"},
+                                                               {hpiColor, std::format("{} HPI coils", hpi.size())},
+                                                               {extraColor, std::format("{} head shape points", extra.size())}}};
+    double x = 12.0;
+    for (const auto& [color, label] : legend) {
+        canvas.set_pen(color);
+        canvas.set_brush(Brush::solid(color));
+        canvas.draw_ellipse({x + 6.0, kLegend / 2.0}, 6.0, 6.0);
+        canvas.set_pen(text);
+        canvas.draw_text(Rect{x + 18.0, 0.0, 240.0, kLegend}, Align::Left | Align::VCenter, label);
+        x += 40.0 + metrics.advance(font, label);
+    }
+    const std::array<std::pair<ViewPreset, const char*>, 2> views{{{ViewPreset::Front, "from the front"}, {ViewPreset::Left, "from the left"}}};
+    for (std::size_t i = 0; i < views.size(); ++i) {
+        snapshot.view().preset = static_cast<int>(views[i].first);
+        const auto image = std::make_shared<const Image>(snapshot.render(static_cast<int>(kWidth), static_cast<int>(kHeight), 2.0));
+        const double left = static_cast<double>(i) * kWidth;
+        canvas.draw_image(Rect{left, kLegend, kWidth, kHeight}, image, true);
+        canvas.set_pen(text);
+        canvas.draw_text(Rect{left, kLegend + kHeight - 28.0, kWidth, 24.0}, Align::HCenter | Align::VCenter, views[i].second);
+    }
+    FigureWriter::save(canvas.take(), "sensors_head",
+                       std::format("The {} MEG sensor locations moved into head coordinates with dev_head_t, the EEG electrodes and the "
+                                   "digitizer points of the recording, from the front and from the left.",
+                                   magnetometers));
 }
 
 } // namespace
@@ -277,6 +395,10 @@ int main(int argc, char* argv[])
     FiffIO io(QString(dir + "/sample_audvis-ave.fif").toStdU16String()); // detects what the file holds (raw, evoked, fwd, ...)
     //! [fiff_io_usage]
     ok &= expect(io.evoked.size() == 4 && io.raw.empty(), "FiffIO finds the 4 evoked sets in an -ave.fif file");
+
+    //! [fiff_api_figure]
+    write_sensor_figure(info);
+    //! [fiff_api_figure]
 
     std::println("{}", ok ? "All fiff checks passed." : "fiff checks FAILED.");
     return ok ? EXIT_SUCCESS : EXIT_FAILURE;

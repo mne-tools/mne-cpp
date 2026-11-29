@@ -10,6 +10,8 @@
  * @since    0.1.0
  * @date     July, 2012
  * @brief     Compute tangential gradient amplitudes from planar gradiometer data
+ *
+ * With MNE_CPP_FIGURE_DIR set, the amplitudes of the first condition at its peak are written as a topographic map.
  */
 
 //=============================================================================================================
@@ -21,6 +23,11 @@
 #include <mne/base/log.h>
 #include <mne/fiff/fiff.h>
 #include <mne/mne/mne.h>
+#include <mne/viz/brain/sensorfieldmapper.h>
+#include <mne/viz/figures/figure_writer.h>
+#include <mne/viz/figures/font_library.h>
+#include <mne/viz/figures/font_text_metrics.h>
+#include <mne/viz/figures/topo_map_figure.h>
 
 //=============================================================================================================
 // QT INCLUDES
@@ -41,7 +48,11 @@
 //=============================================================================================================
 
 #include <algorithm>
+#include <cmath>
+#include <format>
 #include <iostream>
+#include <numbers>
+#include <string>
 #include <vector>
 
 //=============================================================================================================
@@ -50,6 +61,95 @@
 
 using namespace mne;
 using namespace Eigen;
+
+//=============================================================================================================
+// DEFINE GLOBAL METHODS
+//=============================================================================================================
+
+namespace
+{
+
+//=============================================================================================================
+/**
+ * Writes the tangential gradient amplitudes of the first condition at its peak after the stimulus as a
+ * topographic map, on the 2-D sensor positions mne.viz.plot_topomap uses for Vectorview gradiometers: the
+ * position of the first gradiometer of each pair, projected azimuthally around the head sphere fitted to the
+ * head shape points, moved into device coordinates with z = 0.
+ *
+ * @param[in] set     The evoked data sets; row pairs(p, 0) of the first holds the squared amplitude of pair p.
+ * @param[in] pairs   The gradiometer pairs by row.
+ * @param[in] npair   Number of pairs.
+ */
+void write_grad_amp_figure(const FiffEvokedSet& set, const MatrixXi& pairs, int npair)
+{
+    const FiffInfo& info = set.info;
+    const FiffEvoked& evoked = set.evoked.front();
+    std::vector<int> good;
+    good.reserve(static_cast<std::size_t>(npair));
+    for (int p = 0; p < npair; ++p) {
+        if (!std::ranges::contains(info.bads, info.ch_names[static_cast<std::size_t>(pairs(p, 0))]) && !std::ranges::contains(info.bads, info.ch_names[static_cast<std::size_t>(pairs(p, 1))])) {
+            good.push_back(p);
+        }
+    }
+
+    // The peak: the largest amplitude of any good pair after the stimulus
+    Index peak = 0;
+    double peakValue = -1.0;
+    for (Index t = 0; t < evoked.data.cols(); ++t) {
+        for (const int p : good) {
+            if (evoked.times(t) > 0.0f && evoked.data(pairs(p, 0), t) > peakValue) {
+                peakValue = evoked.data(pairs(p, 0), t);
+                peak = t;
+            }
+        }
+    }
+
+    float radius = 0.0f;
+    const Vector3f originHead = viz::SensorFieldMapper::fitSphereOrigin(info, &radius);
+    float origin[3] = {originHead.x(), originHead.y(), originHead.z()};
+    FiffCoordTrans::apply_trans(origin, info.dev_head_t.inverted(), true);
+    const Vector3d center(origin[0], origin[1], 0.0);
+
+    std::vector<viz::SensorLayout::Sensor> sensors;
+    std::vector<double> values;
+    sensors.reserve(good.size());
+    values.reserve(good.size());
+    for (const int p : good) {
+        const Vector3d r = info.chs[static_cast<std::size_t>(pairs(p, 0))].chpos.r0.cast<double>() - center;
+        const double polar = std::acos(r.z() / r.norm());
+        const double azimuth = std::atan2(r.y(), r.x());
+        const double distance = polar * r.norm() / (std::numbers::pi / 2.0);
+        std::string name = info.ch_names[static_cast<std::size_t>(pairs(p, 0))];
+        name.back() = 'x';
+        sensors.push_back({name, {center.x() + distance * std::cos(azimuth), center.y() + distance * std::sin(azimuth)}});
+        values.push_back(std::sqrt(evoked.data(pairs(p, 0), peak)) * 1e13); // T/m -> fT/cm
+    }
+
+    const auto strongest = static_cast<std::size_t>(std::ranges::max_element(values) - values.begin());
+    const std::string strongestName = sensors[strongest].name;
+    const double strongestValue = values[strongest];
+    const char* side = sensors[strongest].position.x > center.x() ? "right" : "left";
+
+    viz::TopoMapFigure map;
+    viz::TopoInterpolatorOptions options;
+    options.extrapolation = viz::TopoExtrapolation::Local; // MNE's extrapolate="local", as for MEG
+    map.set_options(options);
+    map.set_sensors(std::move(sensors));
+    map.set_head({center.x(), center.y()}, radius);
+    map.set_values(std::move(values));
+    map.set_norm(true);
+    map.set_resolution(128);
+    map.set_colormap("Viridis");
+    map.set_colorbar_label("fT/cm");
+    map.set_title(std::format("{}: tangential gradient amplitude at {:.0f} ms", evoked.comment, 1000.0 * evoked.times(peak)));
+    const viz::FontTextMetrics metrics(viz::FontLibrary::shared());
+    viz::FigureWriter::save(map.picture(800, 640, metrics, viz::Font{"", 0.0, 13.0}), "grad_amp",
+                            std::format("Tangential gradient amplitude sqrt(b1^2 + b2^2) of the {} good gradiometer pairs in the '{}' response "
+                                        "{:.0f} ms after the stimulus, when it peaks: {:.0f} fT/cm at {} over the {} hemisphere.",
+                                        good.size(), evoked.comment, 1000.0 * evoked.times(peak), strongestValue, strongestName, side));
+}
+
+} // namespace
 
 //=============================================================================================================
 // MAIN
@@ -173,6 +273,11 @@ int main(int argc, char* argv[])
         printf(".");
     }
     printf("[done]\n");
+
+    // The loop above leaves out the last data set, so the first holds amplitudes only if there are several
+    if (p_FiffEvokedSet.evoked.size() > 1) {
+        write_grad_amp_figure(p_FiffEvokedSet, pairs, npair);
+    }
 
     //Compose the selection name list
     for (qint32 i = 0; i < npair; ++i) {

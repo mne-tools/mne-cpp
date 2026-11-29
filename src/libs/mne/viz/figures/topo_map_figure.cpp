@@ -72,6 +72,23 @@ std::size_t cell(int r, int c, int n)
     return static_cast<std::size_t>(r) * static_cast<std::size_t>(n) + static_cast<std::size_t>(c);
 }
 
+// The polygon with each vertex moved by distance away from the centroid of the vertices
+std::vector<Point> pushed_out(const std::vector<Point>& polygon, double distance)
+{
+    Point center{0.0, 0.0};
+    for (const Point& p : polygon) {
+        center = center + p;
+    }
+    center = center * (1.0 / static_cast<double>(std::max<std::size_t>(polygon.size(), 1)));
+    std::vector<Point> out;
+    out.reserve(polygon.size());
+    for (const Point& p : polygon) {
+        const double r = std::hypot(p.x - center.x, p.y - center.y);
+        out.push_back(r > 0.0 ? p + (p - center) * (distance / r) : p);
+    }
+    return out;
+}
+
 Color opaque(Color c)
 {
     c.a = 255;
@@ -319,13 +336,15 @@ void TopoMapFigure::update()
         const int n = m_resolution;
         const double step = 2.0 * m_clipRadius / (n - 1);
         const bool local = m_options.extrapolation == TopoExtrapolation::Local && !m_interpolator->mask().empty();
+        // A rim of one and a half cells beyond the mask keeps its edge smooth; paint() covers it
+        const std::vector<Point> rim = local ? pushed_out(m_interpolator->mask(), 1.5 * step) : std::vector<Point>{};
         auto image = std::make_shared<Image>(Image::transparent(n, n));
         m_field.reserve(m_locations.size());
         for (int r = 0; r < n; ++r) {
             for (int c = 0; c < n; ++c) {
                 const Point p{m_origin.x - m_clipRadius + c * step, m_origin.y + m_clipRadius - r * step};
                 // A rim of one and a half cells beyond the clip circle keeps its edge smooth; paint() covers it
-                const bool shown = local ? in_polygon(m_interpolator->mask(), p)
+                const bool shown = local ? in_polygon(rim, p)
                                          : std::hypot(p.x - m_origin.x, p.y - m_origin.y) <= m_clipRadius + 1.5 * step;
                 const double v = shown ? m_interpolator->value(m_locations[cell(r, c, n)]) : kNaN;
                 m_field.push_back(v);
@@ -487,10 +506,17 @@ void TopoMapFigure::paint(Canvas& canvas, double width, double height, const Tex
                 }
             }
         }
-        if (!local) {
-            // Cover the rim beyond the clip circle
-            const double rim = 2.5 * step * scale + 2;
-            canvas.set_pen(Pen{m_background, rim});
+        // Cover the rim beyond the clip circle or the mask
+        const double rim = 2.5 * step * scale + 2;
+        canvas.set_pen(Pen{m_background, rim, LineStyle::Solid, LineCap::Round, LineJoin::Round});
+        if (local) {
+            std::vector<Point> edge;
+            edge.reserve(m_interpolator->mask().size());
+            for (const Point& p : pushed_out(m_interpolator->mask(), rim / 2 / scale)) {
+                edge.push_back(map(p));
+            }
+            canvas.draw_polygon(edge);
+        } else {
             canvas.draw_ellipse(map(m_origin), m_clipRadius * scale + rim / 2, m_clipRadius * scale + rim / 2);
         }
     }

@@ -641,6 +641,21 @@ aliases; replace the old spelling as below.
   GPU frames, or SVG) or a FreeSurfer surface with a source estimate (PNG)
   headless, without Qt, a window system or a GPU, on the software backend of
   `mne_viz`; `--autoscale` scales channel types to their signals.
+- Fourteen more examples publish figures of what they compute, through the
+  Qt-free `viz::FigureWriter` (T8.4, first batch): `ex_dsp_analysis` (Welch
+  peaks, envelope correlation), `ex_dsp_artifacts` (planted defects, detected
+  spans, repaired EEG), `ex_dsp_maxwell` (raw before and after SSS against the
+  true dipole, bad-channel scores), `ex_dsp_preprocessing` (ICA, epochs and
+  xDAWN against the planted ground truth), `ex_dsp_rt` (running average,
+  noise spectrum), `ex_filtering` (band-passed raw, filter response),
+  `ex_make_layout` (the projected layout), `ex_fiff_api` (sensors and
+  digitizer points in head coordinates, 3-D), `ex_fiff_io` and
+  `ex_read_write_raw` (source and copy), `ex_fiff_sniffer` (both byte
+  orders), `ex_fiff_structure` (fixed-length epochs, CTF compensation),
+  `ex_find_evoked` (a butterfly per condition) and `ex_evoked_grad_amp`
+  (gradiometer amplitude topomap at the peak, matching MNE-Python). 49 of 82
+  examples remain without a figure. `ex_fiff_io` writes its copy to a
+  temporary directory instead of a missing `sample_write/`.
 - Headless figures for examples, 3-D scenes included: `viz::FigureWriter`
   writes the figures of examples and tools as captioned PNG files to
   `MNE_CPP_FIGURE_DIR` without Qt, numbered `NN_<name>.png` per process with

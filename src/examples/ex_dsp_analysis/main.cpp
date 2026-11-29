@@ -11,7 +11,8 @@
  *
  * Every check runs on a synthetic signal and compares with SciPy 1.15
  * (signal.welch, signal.find_peaks, signal.peak_prominences, signal.hilbert)
- * or a closed form. Exits non-zero on any mismatch.
+ * or a closed form. Exits non-zero on any mismatch. With MNE_CPP_FIGURE_DIR set, the Welch spectra with their
+ * detected peaks and the envelope correlation matrices are written there as figures.
  */
 
 //=============================================================================================================
@@ -28,6 +29,12 @@
 
 #include <mne/inv/inv_source_estimate.h>
 
+#include <mne/viz/figures/figure_writer.h>
+#include <mne/viz/figures/font_library.h>
+#include <mne/viz/figures/font_text_metrics.h>
+#include <mne/viz/figures/image_plot.h>
+#include <mne/viz/figures/line_chart.h>
+
 //=============================================================================================================
 // QT INCLUDES
 //=============================================================================================================
@@ -42,7 +49,11 @@
 #include <cstdlib>
 #include <format>
 #include <print>
+#include <string>
 #include <string_view>
+#include <tuple>
+#include <utility>
+#include <vector>
 
 //=============================================================================================================
 // USED NAMESPACES
@@ -86,6 +97,25 @@ double toneAmplitude(const RowVectorXd& signal, double freqHz, double sFreq)
         im += signal(n) * std::sin(2.0 * kPi * freqHz * static_cast<double>(n) / sFreq);
     }
     return 2.0 * std::hypot(re, im) / static_cast<double>(signal.size());
+}
+
+std::vector<double> values(const RowVectorXd& row)
+{
+    return {row.data(), row.data() + row.size()};
+}
+
+/** Draws @p panel into @p figure with its top-left corner at (@p x, @p y). */
+void place(viz::DisplayList& figure, const viz::DisplayList& panel, double x, double y)
+{
+    const viz::Transform shift = viz::Transform::translation(x, y);
+    figure.commands.reserve(figure.commands.size() + panel.commands.size());
+    for (viz::Command command : panel.commands) {
+        command.transform = command.transform * shift;
+        for (viz::Clip& clip : command.clips) {
+            clip.transform = clip.transform * shift;
+        }
+        figure.commands.push_back(std::move(command));
+    }
 }
 
 } // namespace
@@ -197,6 +227,48 @@ int main(int argc, char* argv[])
     //! [simulate_stc_usage]
     ok &= expect(stc.data.rows() == 5 && stc.data.row(1) == waveforms.row(0) && stc.data.row(4) == waveforms.row(1) && stc.data.row(0).isZero() && std::fabs(stc.tstep - 0.01f) < 1e-7f && random.data.cols() == 100 && std::fabs(random.data.row(2).maxCoeff() - 1.0) < 0.01 && random.data.row(0).isZero(),
                  "simulateStcFromWaveforms places rows on their vertices; simulateStc draws a unit Gaussian bump");
+
+    const viz::FontTextMetrics metrics(viz::FontLibrary::shared());
+    const viz::Font font{"", 0.0, 13.0};
+
+    // Welch spectra up to 60 Hz of the two tones before and after the 20 Hz low-pass, peaks found on the spectra
+    const int shown = 61;
+    const WelchPsdResult lowPassed = WelchPsd::compute(smooth, sFreq, 250, 0.5, WelchPsd::Hann);
+    const RowVectorXd freqs = welch.vecFreqs.head(shown);
+    const RowVectorXd psd = welch.matPsd.row(0).head(shown);
+    PeakFinderParams onSpectrum;
+    onSpectrum.dMinHeight = 0.1 * psd.maxCoeff();
+    viz::LineChart spectra;
+    spectra.set_title("Welch PSD of sin 10 Hz + 0.5 cos 40 Hz");
+    spectra.set_x_label("frequency (Hz)");
+    spectra.set_y_label("PSD (unit\u00b2/Hz)");
+    spectra.add_series(values(freqs), values(psd), "original");
+    spectra.add_series(values(freqs), values(lowPassed.matPsd.row(0).head(shown)), "20 Hz FIR low-pass", viz::Color{230, 120, 0});
+    std::string peakLabel = "peakFinder";
+    for (const auto& [bin, power] : peakFinder(psd.transpose(), onSpectrum)) {
+        spectra.add_series({freqs(bin), freqs(bin)}, {0.0, power}, std::exchange(peakLabel, std::string()), viz::Color{200, 0, 0}, viz::LineStyle::Dash);
+    }
+    viz::FigureWriter::save(spectra.render(900, 480, metrics, font), "welch_peaks",
+                            "Welch PSD of the two tones with the peaks peakFinder detects at 10 and 40 Hz (red); the 20 Hz FIR low-pass keeps 10 Hz and removes 40 Hz.");
+
+    // Envelope correlation of the three signals, plain and orthogonalized, side by side
+    viz::DisplayList matrices{900, 450, viz::Color::white(), {}};
+    for (const auto& [matrix, title, x] : {std::tuple{&aec, "Envelope correlation", 0.0}, std::tuple{&aecOrth, "Orthogonalized envelope correlation", 450.0}}) {
+        const MatrixXd rowMajor = matrix->transpose(); // Eigen stores columns; ImagePlot reads rows
+        viz::ImagePlot plot;
+        plot.set_data(3, 3, std::vector<double>(rowMajor.data(), rowMajor.data() + rowMajor.size()));
+        plot.set_colormap("RedBlue");
+        plot.set_color_range(-1.0, 1.0);
+        plot.set_title(title);
+        plot.set_x_label("signal (0 = a, 1 = b, 2 = c)");
+        plot.set_y_label("signal");
+        plot.set_colorbar_label("r");
+        place(matrices, plot.render(450, 450, metrics, font), x, 0.0);
+    }
+    viz::FigureWriter::save(matrices, "envelope_correlation",
+                            std::format("Amplitude envelope correlation of three signals: a and b share an envelope (r = {:.2f}), c has its own (r = {:.2f}); "
+                                        "after orthogonalization (right) the a-b coupling stays at r = {:.2f}.",
+                                        aec(0, 1), aec(0, 2), aecOrth(0, 1)));
 
     std::println("{}", ok ? "All dsp analysis checks passed." : "dsp analysis checks FAILED.");
     return ok ? EXIT_SUCCESS : EXIT_FAILURE;

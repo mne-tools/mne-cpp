@@ -11,7 +11,9 @@
  *           recordings to another application.
  *
  * Compares every value with MNE-Python 1.11 (make_fixed_length_epochs, make_compensator, fiff_open,
- * read_raw_fif) on the sample recording and a CTF test file. Exits non-zero on any mismatch.
+ * read_raw_fif) on the sample recording and a CTF test file. Exits non-zero on any mismatch. With
+ * MNE_CPP_FIGURE_DIR set, the epochs with their average and a CTF channel before and after compensation are
+ * written as figures.
  */
 
 //=============================================================================================================
@@ -29,6 +31,10 @@
 #include <mne/fiff/fiff_raw_dir.h>
 #include <mne/fiff/fiff_stream.h>
 #include <mne/fiff/fiff_time.h>
+#include <mne/viz/figures/figure_writer.h>
+#include <mne/viz/figures/font_library.h>
+#include <mne/viz/figures/font_text_metrics.h>
+#include <mne/viz/figures/line_chart.h>
 
 //=============================================================================================================
 // QT INCLUDES
@@ -46,9 +52,11 @@
 
 #include <cmath>
 #include <cstdlib>
+#include <format>
 #include <limits>
 #include <print>
 #include <string_view>
+#include <vector>
 
 //=============================================================================================================
 // USED NAMESPACES
@@ -156,6 +164,60 @@ int main(int argc, char* argv[])
     const FiffRawData sharedRaw(arrived.empty() ? shared : arrived.front());
     ok &= expect(arrived.size() == 1 && sharedRaw.last_samp - sharedRaw.first_samp + 1 == 6007,
                  "FiffFileSharer: the consumer gets the shared recording and it reads back with all 6007 samples");
+
+    //! [fiff_structure_figure]
+    // The epochs of the first channel and their average, and the first CTF channel before and after compensation
+    const viz::FontTextMetrics metrics(viz::FontLibrary::shared());
+    const viz::Font font{"", 0.0, 13.0};
+    const Eigen::Index channel = 0;
+    const double toFtPerCm = 1e13; // T/m -> fT/cm
+    viz::LineChart epochChart;
+    for (const FiffEpochData& epoch : epochs) {
+        std::vector<double> t(static_cast<std::size_t>(epoch.data.cols()));
+        std::vector<double> y(t.size());
+        for (std::size_t i = 0; i < t.size(); ++i) {
+            t[i] = static_cast<double>(i) / sfreq;
+            y[i] = epoch.data(channel, static_cast<Eigen::Index>(i)) * toFtPerCm;
+        }
+        epochChart.add_series(t, y, &epoch == &epochs.front() ? std::format("{} epochs", epochs.size()) : std::string(), viz::Color{190, 190, 190});
+    }
+    std::vector<double> averageY(static_cast<std::size_t>(average.data.cols()));
+    for (std::size_t i = 0; i < averageY.size(); ++i) {
+        averageY[i] = average.data(channel, static_cast<Eigen::Index>(i)) * toFtPerCm;
+    }
+    epochChart.add_series(epochChart.series().front().x, averageY, "average", viz::Color{20, 90, 180});
+    epochChart.set_title(std::format("{}: fixed-length epochs of 2 s and their average", raw.info.ch_names.front()));
+    epochChart.set_x_label("time in epoch (s)");
+    epochChart.set_y_label("fT/cm");
+    viz::FigureWriter::save(epochChart.render(880, 480, metrics, font), "fixed_length_epochs",
+                            std::format("The {} fixed-length 2 s epochs of {} (grey) and their average (blue): the epochs are not time-locked "
+                                        "to events, so most of their activity averages out.",
+                                        epochs.size(), raw.info.ch_names.front()));
+
+    MatrixXd ctfData;
+    MatrixXd ctfTimes;
+    if (ctf.read_raw_segment(ctfData, ctfTimes) && compensator.cols() == ctfData.rows()) {
+        const MatrixXd compensated = compensator * ctfData;
+        std::vector<double> t(static_cast<std::size_t>(ctfData.cols()));
+        std::vector<double> before(t.size());
+        std::vector<double> after(t.size());
+        for (std::size_t i = 0; i < t.size(); ++i) {
+            t[i] = 1000.0 * ctfTimes(0, static_cast<Eigen::Index>(i));
+            before[i] = 1e12 * ctfData(channel, static_cast<Eigen::Index>(i)); // T -> pT
+            after[i] = 1e12 * compensated(channel, static_cast<Eigen::Index>(i));
+        }
+        viz::LineChart ctfChart;
+        ctfChart.add_series(t, before, "uncompensated (grade 0)", viz::Color{120, 120, 120});
+        ctfChart.add_series(t, after, "compensated (grade 1)", viz::Color{200, 60, 20});
+        ctfChart.set_title(std::format("{}: first-order gradient compensation", ctf.info.ch_names.front()));
+        ctfChart.set_x_label("time (ms)");
+        ctfChart.set_y_label("pT");
+        viz::FigureWriter::save(ctfChart.render(880, 480, metrics, font), "ctf_compensation",
+                                std::format("CTF channel {} before and after the grade-1 compensator, which subtracts weighted "
+                                            "reference channels from every MEG channel.",
+                                            ctf.info.ch_names.front()));
+    }
+    //! [fiff_structure_figure]
 
     std::println("{}", ok ? "All fiff structure checks passed." : "fiff structure checks FAILED.");
     return ok ? EXIT_SUCCESS : EXIT_FAILURE;
