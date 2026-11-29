@@ -783,6 +783,10 @@ int main(int argc, char* argv[])
             uri = arg;
         }
     }
+    // For the gallery: write the figure after a few seconds and exit instead of running until the window closes
+    if (seconds <= 0.0 && !FigureExporter::directory().empty()) {
+        seconds = 3.0;
+    }
 
     auto device = AcqDevice::open(uri);
     if (!device) {

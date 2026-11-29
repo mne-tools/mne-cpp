@@ -67,6 +67,7 @@
 #include <algorithm>
 #include <array>
 #include <chrono>
+#include <cstdlib>
 #include <filesystem>
 #include <format>
 #include <memory>
@@ -693,6 +694,11 @@ int main(int argc, char* argv[])
     DeviceWindow window(folder);
     window.show();
     if (!parser.isSet(sourceOpt)) {
+        // For the gallery (MNE_CPP_FIGURE_DIR set): show the window briefly and exit instead of waiting for the user
+        if (std::getenv("MNE_CPP_FIGURE_DIR")) {
+            runFor(1.0);
+            return 0;
+        }
         return QApplication::exec();
     }
 
