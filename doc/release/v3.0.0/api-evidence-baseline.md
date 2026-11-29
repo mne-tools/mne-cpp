@@ -48,7 +48,7 @@ Public API units (exported classes, registered function namespaces and header-on
 | `mne` | 65 | 65 | 6 | 42 | 42 | 38 | 49 |
 | `mri` | 8 | 8 | 0 | 8 | 8 | 8 | 8 |
 | `network` | 4 | 4 | 4 | 4 | 4 | 4 | 4 |
-| `python` | 4 | 4 | 4 | 4 | 4 | 4 | 4 |
+| `pybridge` | 4 | 4 | 4 | 4 | 4 | 4 | 4 |
 | `report` | 1 | 1 | 1 | 1 | 1 | 1 | 1 |
 | `stats` | 12 | 12 | 8 | 12 | 12 | 12 | 12 |
 | `viz` | 261 | 261 | 239 | 79 | 79 | 66 | 95 |

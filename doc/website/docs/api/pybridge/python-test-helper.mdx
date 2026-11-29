@@ -7,9 +7,9 @@ sidebar_position: 41
 
 # PythonTestHelper
 
-**Namespace:** `mne` &nbsp;·&nbsp; **Library:** Python Library &nbsp;·&nbsp; **Source:** [`python/python_test_helper.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/python/python_test_helper.h)
+**Namespace:** `mne` &nbsp;·&nbsp; **Library:** Python Bridge Library &nbsp;·&nbsp; **Source:** [`pybridge/python_test_helper.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/pybridge/python_test_helper.h)
 
-`#include <mne/python/python_test_helper.h>`
+`#include <mne/pybridge/python_test_helper.h>`
 
 ```cpp
 class mne::PythonTestHelper
@@ -32,7 +32,7 @@ Each `eval` call honours its timeout; a run that exceeds it is killed and report
 
 Test helper for MNE-Python cross-validation.
 
-```cpp title="src/examples/ex_python/main.cpp"
+```cpp title="src/examples/ex_pybridge/main.cpp"
 PythonTestHelper helper;                                                                    // oracle access for tests
 const std::optional<MatrixXd> fromNumpy = helper.eval_matrix("print('1 2'); print('3 4')"); // one line per row
 ```
@@ -84,7 +84,7 @@ Runs Python code.
 
 **Returns:**
 
-- *[PythonRunnerResult](/docs/api/python/python-runner-result)* — Exit code and captured output.
+- *[PythonRunnerResult](/docs/api/pybridge/python-runner-result)* — Exit code and captured output.
 
 ---
 
@@ -182,7 +182,7 @@ Runs a Python script.
 
 **Returns:**
 
-- *[PythonRunnerResult](/docs/api/python/python-runner-result)* — Exit code and captured output.
+- *[PythonRunnerResult](/docs/api/pybridge/python-runner-result)* — Exit code and captured output.
 
 ---
 
@@ -206,17 +206,17 @@ Runs a Python script.
 
 ## Example
 
-- Start here: [ex_python](../../examples/python/ex_python.mdx) — Python bridge: run a script with arguments and progress reporting, and read a matrix NumPy prints.
-- Full source: [`src/examples/ex_python/main.cpp`](https://github.com/mne-tools/mne-cpp/tree/staging/src/examples/ex_python/main.cpp)
-- Build target: `ex_python` (runs under CTest)
+- Start here: [ex_pybridge](../../examples/pybridge/ex_pybridge.mdx) — Python bridge: run a script with arguments and progress reporting, and read a matrix NumPy prints.
+- Full source: [`src/examples/ex_pybridge/main.cpp`](https://github.com/mne-tools/mne-cpp/tree/staging/src/examples/ex_pybridge/main.cpp)
+- Build target: `ex_pybridge` (runs under CTest)
 
 ## Used in examples
 
-### [ex_python](../../examples/python/ex_python.mdx)
+### [ex_pybridge](../../examples/pybridge/ex_pybridge.mdx)
 
 Python bridge: run a script with arguments and progress reporting, and read a matrix NumPy prints.
 
-````cpp title="src/examples/ex_python/main.cpp, line 86"
+````cpp title="src/examples/ex_pybridge/main.cpp, line 86"
 const PythonRunnerResult run = python.run_code("import sys\nprint('[progress] 50% half')\nprint(sum(map(int, sys.argv[1:])))", {"2", "3"});
 PythonTestHelper helper;                                                                    // oracle access for tests
 const std::optional<MatrixXd> fromNumpy = helper.eval_matrix("print('1 2'); print('3 4')"); // one line per row

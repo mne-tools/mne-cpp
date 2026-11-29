@@ -352,15 +352,15 @@ const apiSidebar: SidebarsConfig['apiSidebar'] = [
       collapsed: true,
       link: {type: 'doc', id: 'api/ml/index'},
       items: [
-        'api/ml/decoding-csp',
         'api/ml/ml-tensor',
-        'api/ml/decoding-spoc',
         'api/ml/ml-model',
-        'api/ml/decoding-ssd',
         'api/ml/ml-onnx-model',
         'api/ml/ml-trainer',
-        'api/ml/ml-ica-label',
-        'api/ml/ica-label-result'
+        'api/ml/ica-label-result',
+        'api/ml/decoding-csp',
+        'api/ml/decoding-spoc',
+        'api/ml/decoding-ssd',
+        'api/ml/ml-ica-label'
       ],
     },
     {
@@ -508,7 +508,6 @@ const apiSidebar: SidebarsConfig['apiSidebar'] = [
       collapsed: true,
       link: {type: 'doc', id: 'api/channels/index'},
       items: [
-        'api/channels/ieeg-implantation',
         'api/channels/standard-montage',
         'api/channels/ieeg-contact',
         'api/channels/ieeg-lead',
@@ -521,20 +520,21 @@ const apiSidebar: SidebarsConfig['apiSidebar'] = [
         'api/channels/electrode-position',
         'api/channels/electrode-layout',
         'api/channels/layout-options',
-        'api/channels/channel-selection'
+        'api/channels/channel-selection',
+        'api/channels/ieeg-implantation'
       ],
     },
     {
       type: 'category',
-      label: "Python Library",
+      label: "Python Bridge Library",
       collapsible: true,
       collapsed: true,
-      link: {type: 'doc', id: 'api/python/index'},
+      link: {type: 'doc', id: 'api/pybridge/index'},
       items: [
-        'api/python/python-runner',
-        'api/python/python-test-helper',
-        'api/python/python-runner-config',
-        'api/python/python-runner-result'
+        'api/pybridge/python-runner',
+        'api/pybridge/python-test-helper',
+        'api/pybridge/python-runner-config',
+        'api/pybridge/python-runner-result'
       ],
     },
     {
@@ -900,7 +900,6 @@ const apiSidebar: SidebarsConfig['apiSidebar'] = [
       link: {type: 'doc', id: 'api/acq/index'},
       items: [
         'api/acq/acq-stream',
-        'api/acq/serial-port',
         'api/acq/acq-writer',
         'api/acq/acq-reader',
         'api/acq/acq-error',
@@ -954,7 +953,8 @@ const apiSidebar: SidebarsConfig['apiSidebar'] = [
         'api/acq/acquired-points',
         'api/acq/digitized-point',
         'api/acq/acq-control-info',
-        'api/acq/acq-control-event'
+        'api/acq/acq-control-event',
+        'api/acq/serial-port'
       ],
     }
 ];

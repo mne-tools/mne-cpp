@@ -47,7 +47,7 @@
       "mne",
       "mri",
       "network",
-      "python",
+      "pybridge",
       "report",
       "stats",
       "viz",
@@ -209,7 +209,7 @@
       "files": 8,
       "modules": []
     },
-    "python": {
+    "pybridge": {
       "tokens": 0,
       "by_category": {},
       "public_header_includes": 0,

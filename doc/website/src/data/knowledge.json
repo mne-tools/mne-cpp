@@ -49,7 +49,7 @@
     "fiff": "FIFF I/O",
     "math": "Math",
     "channels": "Channels",
-    "python": "Python",
+    "pybridge": "Python Bridge",
     "report": "Report",
     "base": "Base"
   },
@@ -1551,14 +1551,14 @@
       "topics": []
     },
     {
-      "name": "ex_python",
+      "name": "ex_pybridge",
       "title": "Run Python scripts and read what NumPy prints",
       "brief": "Python bridge: run a script with arguments and progress reporting, and read a matrix NumPy prints",
-      "url": "/docs/examples/python/ex_python/",
-      "library": "python",
+      "url": "/docs/examples/pybridge/ex_pybridge/",
+      "library": "pybridge",
       "libraries": [
         "viz",
-        "python"
+        "pybridge"
       ],
       "tasks": [
         "infrastructure"

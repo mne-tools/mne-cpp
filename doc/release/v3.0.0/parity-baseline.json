@@ -135,7 +135,7 @@
         "test_ml_trainer",
         "test_mne_acq_tool",
         "test_mne_compute_raw_inverse",
-        "test_python_runner",
+        "test_pybridge_python_runner",
         "test_tool_conversion_extended"
       ]
     }

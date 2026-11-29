@@ -140,7 +140,7 @@ Rectify and z-score each source over time (Eq.
 
 Train the CMNE LSTM model by invoking the Python training script.
 
-This is a convenience wrapper that calls `scripts/ml/training/train_cmne_lstm.py` via [`PythonRunner`](/docs/api/python/python-runner). The heavy lifting (PyTorch LSTM training + ONNX export) happens in Python; C++ only launches the process and streams its output.
+This is a convenience wrapper that calls `scripts/ml/training/train_cmne_lstm.py` via [`PythonRunner`](/docs/api/pybridge/python-runner). The heavy lifting (PyTorch LSTM training + ONNX export) happens in Python; C++ only launches the process and streams its output.
 
 **Parameters:**
 
@@ -185,7 +185,7 @@ This is a convenience wrapper that calls `scripts/ml/training/train_cmne_lstm.py
 
 **Returns:**
 
-- *[PythonRunnerResult](/docs/api/python/python-runner-result)* — [`PythonRunnerResult`](/docs/api/python/python-runner-result) with exit code, captured output and progress.
+- *[PythonRunnerResult](/docs/api/pybridge/python-runner-result)* — [`PythonRunnerResult`](/docs/api/pybridge/python-runner-result) with exit code, captured output and progress.
 
 ---
 

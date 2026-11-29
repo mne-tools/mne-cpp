@@ -179,7 +179,7 @@
       "eligible_used_by_example": 4,
       "with_snippet": 4
     },
-    "python": {
+    "pybridge": {
       "public": 4,
       "registered": 4,
       "with_test": 4,
@@ -1219,8 +1219,8 @@
     },
     {
       "name": "parse_progress_line",
-      "header": "python/python_runner.h",
-      "library": "python"
+      "header": "pybridge/python_runner.h",
+      "library": "pybridge"
     },
     {
       "name": "html_escape",
@@ -12533,98 +12533,98 @@
     },
     {
       "name": "PythonRunner",
-      "header": "python/python_runner.h",
-      "library": "python",
+      "header": "pybridge/python_runner.h",
+      "library": "pybridge",
       "kind": "exported-class",
       "exported": true,
       "registered": true,
       "registry_status": "documented",
-      "test": "test_python_runner",
+      "test": "test_pybridge_python_runner",
       "test_resolves": true,
-      "example": "ex_python",
+      "example": "ex_pybridge",
       "example_state": "built",
       "including_examples": [
-        "ex_python"
+        "ex_pybridge"
       ],
       "snippets": [
-        "ex_python/main.cpp#python_runner_usage",
-        "ex_python/main.cpp#python_runner_usage",
-        "ex_python/main.cpp#python_runner_usage"
+        "ex_pybridge/main.cpp#python_runner_usage",
+        "ex_pybridge/main.cpp#python_runner_usage",
+        "ex_pybridge/main.cpp#python_runner_usage"
       ],
-      "api_page": "doc/website/docs/api/python/python-runner.mdx",
+      "api_page": "doc/website/docs/api/pybridge/python-runner.mdx",
       "python_equiv": null,
       "example_eligible": true,
       "exempt_reason": null
     },
     {
       "name": "PythonRunnerConfig",
-      "header": "python/python_runner.h",
-      "library": "python",
+      "header": "pybridge/python_runner.h",
+      "library": "pybridge",
       "kind": "exported-class",
       "exported": true,
       "registered": true,
       "registry_status": "documented",
-      "test": "test_python_runner",
+      "test": "test_pybridge_python_runner",
       "test_resolves": true,
-      "example": "ex_python",
+      "example": "ex_pybridge",
       "example_state": "built",
       "including_examples": [
-        "ex_python"
+        "ex_pybridge"
       ],
       "snippets": [
-        "ex_python/main.cpp#python_runner_usage",
-        "ex_python/main.cpp#python_runner_usage",
-        "ex_python/main.cpp#python_runner_usage"
+        "ex_pybridge/main.cpp#python_runner_usage",
+        "ex_pybridge/main.cpp#python_runner_usage",
+        "ex_pybridge/main.cpp#python_runner_usage"
       ],
-      "api_page": "doc/website/docs/api/python/python-runner-config.mdx",
+      "api_page": "doc/website/docs/api/pybridge/python-runner-config.mdx",
       "python_equiv": null,
       "example_eligible": true,
       "exempt_reason": null
     },
     {
       "name": "PythonRunnerResult",
-      "header": "python/python_runner.h",
-      "library": "python",
+      "header": "pybridge/python_runner.h",
+      "library": "pybridge",
       "kind": "exported-class",
       "exported": true,
       "registered": true,
       "registry_status": "documented",
-      "test": "test_python_runner",
+      "test": "test_pybridge_python_runner",
       "test_resolves": true,
-      "example": "ex_python",
+      "example": "ex_pybridge",
       "example_state": "built",
       "including_examples": [
-        "ex_python"
+        "ex_pybridge"
       ],
       "snippets": [
-        "ex_python/main.cpp#python_runner_usage",
-        "ex_python/main.cpp#python_runner_usage",
-        "ex_python/main.cpp#python_runner_usage"
+        "ex_pybridge/main.cpp#python_runner_usage",
+        "ex_pybridge/main.cpp#python_runner_usage",
+        "ex_pybridge/main.cpp#python_runner_usage"
       ],
-      "api_page": "doc/website/docs/api/python/python-runner-result.mdx",
+      "api_page": "doc/website/docs/api/pybridge/python-runner-result.mdx",
       "python_equiv": null,
       "example_eligible": true,
       "exempt_reason": null
     },
     {
       "name": "PythonTestHelper",
-      "header": "python/python_test_helper.h",
-      "library": "python",
+      "header": "pybridge/python_test_helper.h",
+      "library": "pybridge",
       "kind": "exported-class",
       "exported": true,
       "registered": true,
       "registry_status": "documented",
-      "test": "test_python_runner",
+      "test": "test_pybridge_python_runner",
       "test_resolves": true,
-      "example": "ex_python",
+      "example": "ex_pybridge",
       "example_state": "built",
       "including_examples": [
-        "ex_python"
+        "ex_pybridge"
       ],
       "snippets": [
-        "ex_python/main.cpp#python_test_helper_usage"
+        "ex_pybridge/main.cpp#python_test_helper_usage"
       ],
-      "api_page": "doc/website/docs/api/python/python-test-helper.mdx",
+      "api_page": "doc/website/docs/api/pybridge/python-test-helper.mdx",
       "python_equiv": null,
       "example_eligible": true,
       "exempt_reason": null
@@ -15860,7 +15860,7 @@
         "ex_mne_api",
         "ex_mri",
         "ex_network",
-        "ex_python",
+        "ex_pybridge",
         "ex_read_bem",
         "ex_read_fwd",
         "ex_read_fwd_disp_3D",
@@ -16009,7 +16009,7 @@
         "ex_mne_api",
         "ex_mri",
         "ex_network",
-        "ex_python",
+        "ex_pybridge",
         "ex_read_bem",
         "ex_read_fwd",
         "ex_read_fwd_disp_3D",
@@ -16155,7 +16155,7 @@
         "ex_mne_api",
         "ex_mri",
         "ex_network",
-        "ex_python",
+        "ex_pybridge",
         "ex_read_bem",
         "ex_read_fwd_disp_3D",
         "ex_read_write_raw",
@@ -16295,7 +16295,7 @@
         "ex_mna",
         "ex_mne_api",
         "ex_network",
-        "ex_python",
+        "ex_pybridge",
         "ex_report",
         "ex_roi_clustered_inverse_pwl_rap_music",
         "ex_scene",

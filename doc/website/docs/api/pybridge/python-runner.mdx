@@ -7,9 +7,9 @@ sidebar_position: 40
 
 # PythonRunner
 
-**Namespace:** `mne` &nbsp;·&nbsp; **Library:** Python Library &nbsp;·&nbsp; **Source:** [`python/python_runner.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/python/python_runner.h)
+**Namespace:** `mne` &nbsp;·&nbsp; **Library:** Python Bridge Library &nbsp;·&nbsp; **Source:** [`pybridge/python_runner.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/pybridge/python_runner.h)
 
-`#include <mne/python/python_runner.h>`
+`#include <mne/pybridge/python_runner.h>`
 
 ```cpp
 class mne::PythonRunner
@@ -17,11 +17,11 @@ class mne::PythonRunner
 
 Runs Python scripts and one-liners in a child process.
 
-Output is streamed line by line to the optional callbacks and to [`Log`](/docs/api/base/log), and collected into the [`PythonRunnerResult`](/docs/api/python/python-runner-result). Lines of the form `"[progress] 42.5%"` or `"[progress] 42.5% Training epoch 10/50"` are reported as progress. No Python embedding or linkage is required.
+Output is streamed line by line to the optional callbacks and to [`Log`](/docs/api/base/log), and collected into the [`PythonRunnerResult`](/docs/api/pybridge/python-runner-result). Lines of the form `"[progress] 42.5%"` or `"[progress] 42.5% Training epoch 10/50"` are reported as progress. No Python embedding or linkage is required.
 
 Python script launcher with streaming output and progress reporting.
 
-```cpp title="src/examples/ex_python/main.cpp"
+```cpp title="src/examples/ex_pybridge/main.cpp"
 PythonRunner python; // "python3" from PATH; a timeout or venv is set via PythonRunnerConfig
 std::vector<std::string> progress;
 python.set_progress_callback([&](float pct, std::string_view message) { progress.push_back(std::format("{} {}", pct, message)); });
@@ -44,7 +44,7 @@ Constructs a runner with an explicit configuration.
 
 **Parameters:**
 
-- **config** : *[PythonRunnerConfig](/docs/api/python/python-runner-config)*
+- **config** : *[PythonRunnerConfig](/docs/api/pybridge/python-runner-config)*
   Interpreter, environment and limits.
 
 ---
@@ -55,7 +55,7 @@ Replaces the configuration.
 
 **Parameters:**
 
-- **config** : *[PythonRunnerConfig](/docs/api/python/python-runner-config)*
+- **config** : *[PythonRunnerConfig](/docs/api/pybridge/python-runner-config)*
   Interpreter, environment and limits.
 
 ---
@@ -64,7 +64,7 @@ Replaces the configuration.
 
 **Returns:**
 
-- *const [PythonRunnerConfig](/docs/api/python/python-runner-config) &* — The current configuration; after a successful `ensure_venv` it names the venv interpreter.
+- *const [PythonRunnerConfig](/docs/api/pybridge/python-runner-config) &* — The current configuration; after a successful `ensure_venv` it names the venv interpreter.
 
 ---
 
@@ -104,7 +104,7 @@ Runs a script and waits for it to finish.
 
 **Returns:**
 
-- *[PythonRunnerResult](/docs/api/python/python-runner-result)* — Exit code, captured output and last progress.
+- *[PythonRunnerResult](/docs/api/pybridge/python-runner-result)* — Exit code, captured output and last progress.
 
 ---
 
@@ -122,7 +122,7 @@ Runs Python code (`python` -c) and waits for it to finish.
 
 **Returns:**
 
-- *[PythonRunnerResult](/docs/api/python/python-runner-result)* — Exit code, captured output and last progress.
+- *[PythonRunnerResult](/docs/api/pybridge/python-runner-result)* — Exit code, captured output and last progress.
 
 ---
 
@@ -165,7 +165,7 @@ Without a `venv_dir` it does nothing and succeeds.
 
 **Returns:**
 
-- *[PythonRunnerResult](/docs/api/python/python-runner-result)* — The outcome of the venv setup.
+- *[PythonRunnerResult](/docs/api/pybridge/python-runner-result)* — The outcome of the venv setup.
 
 ---
 
@@ -183,7 +183,7 @@ Calls `ensure_venv`, then runs the script inside the venv.
 
 **Returns:**
 
-- *[PythonRunnerResult](/docs/api/python/python-runner-result)* — The venv setup error, or the outcome of the run.
+- *[PythonRunnerResult](/docs/api/pybridge/python-runner-result)* — The venv setup error, or the outcome of the run.
 
 ---
 
@@ -197,17 +197,17 @@ Calls `ensure_venv`, then runs the script inside the venv.
 
 ## Example
 
-- Start here: [ex_python](../../examples/python/ex_python.mdx) — Python bridge: run a script with arguments and progress reporting, and read a matrix NumPy prints.
-- Full source: [`src/examples/ex_python/main.cpp`](https://github.com/mne-tools/mne-cpp/tree/staging/src/examples/ex_python/main.cpp)
-- Build target: `ex_python` (runs under CTest)
+- Start here: [ex_pybridge](../../examples/pybridge/ex_pybridge.mdx) — Python bridge: run a script with arguments and progress reporting, and read a matrix NumPy prints.
+- Full source: [`src/examples/ex_pybridge/main.cpp`](https://github.com/mne-tools/mne-cpp/tree/staging/src/examples/ex_pybridge/main.cpp)
+- Build target: `ex_pybridge` (runs under CTest)
 
 ## Used in examples
 
-### [ex_python](../../examples/python/ex_python.mdx)
+### [ex_pybridge](../../examples/pybridge/ex_pybridge.mdx)
 
 Python bridge: run a script with arguments and progress reporting, and read a matrix NumPy prints.
 
-````cpp title="src/examples/ex_python/main.cpp, line 83"
+````cpp title="src/examples/ex_pybridge/main.cpp, line 83"
 PythonRunner python; // "python3" from PATH; a timeout or venv is set via PythonRunnerConfig
 std::vector<std::string> progress;
 python.set_progress_callback([&](float pct, std::string_view message) { progress.push_back(std::format("{} {}", pct, message)); });

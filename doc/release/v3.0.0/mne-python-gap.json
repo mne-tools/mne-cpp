@@ -2805,7 +2805,7 @@
       "kind": "function",
       "domain": "cov",
       "status": "implemented",
-      "mne_cpp": "StsCovEstimators / RtCov",
+      "mne_cpp": "StatsCovEstimators / RtCov",
       "note": "epochs covariance",
       "evidence": "parity-record",
       "equivalence": ""
@@ -2817,7 +2817,7 @@
       "kind": "function",
       "domain": "cov",
       "status": "implemented",
-      "mne_cpp": "StsCovEstimators",
+      "mne_cpp": "StatsCovEstimators",
       "note": "raw covariance",
       "evidence": "parity-record",
       "equivalence": ""

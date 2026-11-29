@@ -38,7 +38,6 @@
           "test_ml_decoding_ssd",
           "test_mne_acq_bench",
           "test_network",
-          "test_python_runner",
           "test_stats_cluster",
           "test_stats_cov_estimators",
           "test_tool_forward_surface",
@@ -96,7 +95,6 @@
           "test_decoding_spoc",
           "test_decoding_ssd",
           "test_ieeg",
-          "test_pybridge_python_runner",
           "test_sts_cluster",
           "test_sts_cov_estimators"
         ]
@@ -112,7 +110,6 @@
           "test_ml_decoding_ssd",
           "test_mne_acq_bench",
           "test_network",
-          "test_python_runner",
           "test_stats_cluster",
           "test_stats_cov_estimators",
           "test_tool_forward_surface",
@@ -170,7 +167,6 @@
           "test_decoding_spoc",
           "test_decoding_ssd",
           "test_ieeg",
-          "test_pybridge_python_runner",
           "test_sts_cluster",
           "test_sts_cov_estimators"
         ]
@@ -186,7 +182,6 @@
           "test_ml_decoding_ssd",
           "test_mne_acq_bench",
           "test_network",
-          "test_python_runner",
           "test_stats_cluster",
           "test_stats_cov_estimators",
           "test_tool_forward_surface",
@@ -244,7 +239,6 @@
           "test_decoding_spoc",
           "test_decoding_ssd",
           "test_ieeg",
-          "test_pybridge_python_runner",
           "test_sts_cluster",
           "test_sts_cov_estimators"
         ]
@@ -260,7 +254,6 @@
           "test_ml_decoding_ssd",
           "test_mne_acq_bench",
           "test_network",
-          "test_python_runner",
           "test_stats_cluster",
           "test_stats_cov_estimators",
           "test_tool_forward_surface",
@@ -318,7 +311,6 @@
           "test_decoding_spoc",
           "test_decoding_ssd",
           "test_ieeg",
-          "test_pybridge_python_runner",
           "test_sts_cluster",
           "test_sts_cov_estimators"
         ]
@@ -334,7 +326,6 @@
           "test_ml_decoding_ssd",
           "test_mne_acq_bench",
           "test_network",
-          "test_python_runner",
           "test_stats_cluster",
           "test_stats_cov_estimators",
           "test_tool_forward_surface",
@@ -392,7 +383,6 @@
           "test_decoding_spoc",
           "test_decoding_ssd",
           "test_ieeg",
-          "test_pybridge_python_runner",
           "test_sts_cluster",
           "test_sts_cov_estimators"
         ]
@@ -408,7 +398,6 @@
           "test_ml_decoding_ssd",
           "test_mne_acq_bench",
           "test_network",
-          "test_python_runner",
           "test_stats_cluster",
           "test_stats_cov_estimators",
           "test_tool_forward_surface",
@@ -466,7 +455,6 @@
           "test_decoding_spoc",
           "test_decoding_ssd",
           "test_ieeg",
-          "test_pybridge_python_runner",
           "test_sts_cluster",
           "test_sts_cov_estimators"
         ]
@@ -8695,8 +8683,8 @@
       "registry_classes": []
     },
     {
-      "name": "test_python_runner",
-      "cmake": "src/tests/test_python_runner/CMakeLists.txt",
+      "name": "test_pybridge_python_runner",
+      "cmake": "src/tests/test_pybridge_python_runner/CMakeLists.txt",
       "registration": {
         "state": "unconditional",
         "via": "src/tests/CMakeLists.txt",
@@ -8705,7 +8693,7 @@
         "unregistered_reason": null
       },
       "add_test_names": [
-        "test_python_runner"
+        "test_pybridge_python_runner"
       ],
       "labels": [
         "integration"
@@ -8720,12 +8708,12 @@
       "spawns_processes": false,
       "ci_excluded_on": [],
       "ci": {
-        "macos-26": "absent",
-        "macos-26-qt-min": "absent",
-        "ubuntu-24.04": "absent",
-        "ubuntu-24.04-qt-min": "absent",
-        "windows-2025-vs2026": "absent",
-        "windows-2025-vs2026-qt-min": "absent"
+        "macos-26": "run",
+        "macos-26-qt-min": "run",
+        "ubuntu-24.04": "run",
+        "ubuntu-24.04-qt-min": "run",
+        "windows-2025-vs2026": "run",
+        "windows-2025-vs2026-qt-min": "run"
       },
       "registry_classes": [
         "PythonRunner",

@@ -10,9 +10,9 @@ description: "Python bridge: run a script with arguments and progress reporting,
 
 Python bridge: run a script with arguments and progress reporting, and read a matrix NumPy prints.
 
-<ExampleFacts name="ex_python" />
+<ExampleFacts name="ex_pybridge" />
 
-**Libraries:** [Visualization](../../api/viz/index.mdx), [Python](../../api/python/index.mdx)
+**Libraries:** [Visualization](../../api/viz/index.mdx), [Python Bridge](../../api/pybridge/index.mdx)
 
 ## What it demonstrates
 
@@ -20,13 +20,13 @@ Every step checks its result and the example exits non-zero on a mismatch. Witho
 
 ## Results
 
-<ExampleResults example="ex_python" />
+<ExampleResults example="ex_pybridge" />
 
 ## Build and run
 
 ```bash
-cmake --build build/developer-dynamic --target ex_python
-./out/Release/examples/ex_python
+cmake --build build/developer-dynamic --target ex_pybridge
+./out/Release/examples/ex_pybridge
 ```
 
 ## Key API
@@ -35,8 +35,8 @@ The documented classes this example uses most:
 
 | Class | Library |
 |---|---|
-| [`PythonTestHelper`](../../api/python/python-test-helper.mdx) | Python |
-| [`PythonRunner`](../../api/python/python-runner.mdx) | Python |
+| [`PythonTestHelper`](../../api/pybridge/python-test-helper.mdx) | Python Bridge |
+| [`PythonRunner`](../../api/pybridge/python-runner.mdx) | Python Bridge |
 | [`Color`](../../api/viz/color.mdx) | Visualization |
 | [`FigureWriter`](../../api/viz/figure-writer.mdx) | Visualization |
 | [`Font`](../../api/viz/font.mdx) | Visualization |
@@ -46,16 +46,16 @@ The documented classes this example uses most:
 
 ## Used in the API reference
 
-- [PythonRunnerConfig](../../api/python/python-runner-config.mdx)
-- [PythonRunnerResult](../../api/python/python-runner-result.mdx)
-- [PythonRunner](../../api/python/python-runner.mdx)
-- [PythonTestHelper](../../api/python/python-test-helper.mdx)
+- [PythonRunnerConfig](../../api/pybridge/python-runner-config.mdx)
+- [PythonRunnerResult](../../api/pybridge/python-runner-result.mdx)
+- [PythonRunner](../../api/pybridge/python-runner.mdx)
+- [PythonTestHelper](../../api/pybridge/python-test-helper.mdx)
 
 ## Source
 
-[`src/examples/ex_python`](https://github.com/mne-tools/mne-cpp/tree/staging/src/examples/ex_python) on GitHub.
+[`src/examples/ex_pybridge`](https://github.com/mne-tools/mne-cpp/tree/staging/src/examples/ex_pybridge) on GitHub.
 
-````cpp title="src/examples/ex_python/main.cpp" showLineNumbers
+````cpp title="src/examples/ex_pybridge/main.cpp" showLineNumbers
 //=============================================================================================================
 /**
  * SPDX-License-Identifier: BSD-3-Clause
@@ -75,8 +75,8 @@ The documented classes this example uses most:
 // INCLUDES
 //=============================================================================================================
 
-#include <mne/python/python_runner.h>
-#include <mne/python/python_test_helper.h>
+#include <mne/pybridge/python_runner.h>
+#include <mne/pybridge/python_test_helper.h>
 #include <mne/viz/figures/figure_writer.h>
 #include <mne/viz/figures/font_library.h>
 #include <mne/viz/figures/font_text_metrics.h>
@@ -152,7 +152,7 @@ int main(int argc, char* argv[])
                      "PythonRunner passes arguments and parses [progress] lines");
         ok &= expect(fromNumpy && *fromNumpy == (Matrix2d() << 1, 2, 3, 4).finished(), "PythonTestHelper reads a matrix");
 
-        //! [python_figure]
+        //! [pybridge_figure]
         // The same damped 3 Hz oscillation computed by Python (printed at full precision, read back as a matrix) and in C++
         constexpr int kSamples = 400;
         const std::optional<MatrixXd> fromPython =
@@ -186,12 +186,12 @@ int main(int argc, char* argv[])
                                                 "(blue) lies on the same values computed in C++ (red dashed); max difference {:.1g}.",
                                                 maxDiff));
         }
-        //! [python_figure]
+        //! [pybridge_figure]
     } else {
         std::println("  skip  PythonRunner (python3 not found)");
     }
 
-    std::println("{}", ok ? "All python checks passed." : "python checks FAILED.");
+    std::println("{}", ok ? "All pybridge checks passed." : "pybridge checks FAILED.");
     return ok ? EXIT_SUCCESS : EXIT_FAILURE;
 }
 ````
