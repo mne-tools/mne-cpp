@@ -136,17 +136,68 @@ No example of its own: Rectangle value type taken by Canvas; shown in the ex_sce
 
 ## Used in examples
 
-### [ex_scene](../../examples/viz/ex_scene.mdx)
+### [ex_dsp_artifacts](../../examples/viz/ex_dsp_artifacts.mdx)
 
-Scene library: draw a figure on a Canvas, plot a line chart, and write both as SVG and PNG without Qt.
+Artifact detection and repair with the dsp library on a recording with planted defects.
 
-````cpp title="src/examples/ex_scene/main.cpp, line 96"
-canvas.set_brush(Brush::solid({70, 130, 180}));
-canvas.draw_rounded_rect({20, 20, 80, 50}, 6, 6);
-canvas.set_pen(Color::black());
-canvas.draw_text(Rect{0, 80, 200, 30}, Align::Center, "Hello scene");
-const DisplayList figure = canvas.take();
+````cpp title="src/examples/ex_dsp_artifacts/main.cpp, line 177"
+titleFont.bold = true;
+canvas.set_font(titleFont);
+canvas.set_pen(viz::Color{51, 51, 51});
+canvas.draw_text(viz::Rect{0, 4, width, top - 4}, viz::Align::Center, title);
+canvas.set_font(font);
+const double lane = traceHeight / static_cast<double>(channels.size());
+for (std::size_t row = 0; row < channels.size(); ++row) {
+    canvas.set_pen(channels[row].bad ? viz::Color{200, 0, 0} : viz::Color{51, 51, 51});
+    canvas.draw_text(viz::Rect{0, top + (static_cast<double>(row) + 0.5) * lane - line, nameWidth - 8, 2 * line},
+                     viz::Align::Right | viz::Align::VCenter, channels[row].name);
+}
+canvas.set_pen(viz::Color{51, 51, 51});
+const double seconds = static_cast<double>(data.cols()) / sfreq;
+for (const double t : viz::nice_ticks(0.0, seconds, 10)) {
 ````
+
+### [ex_dsp_maxwell](../../examples/viz/ex_dsp_maxwell.mdx)
+
+DSP Maxwell filtering: SSS, bad-channel detection, movement compensation, fine calibration and cHPI removal.
+
+````cpp title="src/examples/ex_dsp_maxwell/main.cpp, line 165"
+titleFont.bold = true;
+canvas.set_font(titleFont);
+canvas.set_pen(viz::Color{51, 51, 51});
+canvas.draw_text(viz::Rect{0, 4, width, top - 4}, viz::Align::Center, title);
+canvas.set_font(font);
+const double lane = traceHeight / static_cast<double>(channels.size());
+for (std::size_t row = 0; row < channels.size(); ++row) {
+    canvas.set_pen(channels[row].bad ? viz::Color{200, 0, 0} : viz::Color{51, 51, 51});
+    canvas.draw_text(viz::Rect{0, top + (static_cast<double>(row) + 0.5) * lane - line, nameWidth - 8, 2 * line},
+                     viz::Align::Right | viz::Align::VCenter, channels[row].name);
+}
+canvas.set_pen(viz::Color{51, 51, 51});
+const double seconds = static_cast<double>(data.cols()) / sfreq;
+for (const double t : viz::nice_ticks(0.0, seconds, 10)) {
+````
+
+### [ex_fiff_io](../../examples/viz/ex_fiff_io.mdx)
+
+Read the data sets of a FIFF file through the generic FiffIO interface and write its raw data back to disk.
+
+````cpp title="src/examples/ex_fiff_io/main.cpp, line 89"
+    const viz::Transform shift{1.0, 0.0, 0.0, 1.0, x, y};
+    const viz::Clip bounds{viz::Rect{0.0, 0.0, part.width, part.height}, shift};
+    figure.commands.reserve(figure.commands.size() + part.commands.size());
+    for (viz::Command command : part.commands) {
+        command.transform = command.transform * shift;
+        for (viz::Clip& clip : command.clips) {
+            clip.transform = clip.transform * shift;
+        }
+        command.clips.push_back(bounds);
+        figure.commands.push_back(std::move(command));
+    }
+}
+````
+
+Also used in [ex_fiff_sniffer](../../examples/fiff/ex_fiff_sniffer.mdx), [ex_filtering](../../examples/viz/ex_filtering.mdx), [ex_read_write_raw](../../examples/viz/ex_read_write_raw.mdx), [ex_fiff_api](../../examples/viz/ex_fiff_api.mdx), [ex_find_evoked](../../examples/viz/ex_find_evoked.mdx), [ex_make_layout](../../examples/viz/ex_make_layout.mdx), [ex_scene](../../examples/viz/ex_scene.mdx).
 
 ## Authors of this file
 

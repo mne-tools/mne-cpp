@@ -1,0 +1,40 @@
+---
+id: png-text
+title: "mne::PngText"
+sidebar_label: PngText
+sidebar_position: 95
+---
+
+# PngText
+
+**Namespace:** `mne` &nbsp;·&nbsp; **Library:** Base Library &nbsp;·&nbsp; **Source:** [`base/raster_image.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/base/raster_image.h)
+
+`#include <mne/base/raster_image.h>`
+
+```cpp
+struct mne::PngText
+```
+
+A text chunk of a PNG file, e.g.
+
+the caption of a figure under the keyword "Description".
+
+```cpp title="src/examples/ex_scene/main.cpp"
+// Figures of examples: with MNE_CPP_FIGURE_DIR set they are written there as NN_<name>.png with their caption,
+// rendered at twice their size with the bundled fonts; otherwise nothing is written
+FigureWriter::save(typeset, "line_chart", "A 5 Hz sine on a LineChart, typeset in the bundled Source Sans 3.");
+FigureWriter::save(topoMap.picture(480, 400, fontMetrics, Font{"", 0.0, 13.0}), "topo_map",
+                   "TopoMapFigure of a left-right gradient over six EEG sensors, interpolated as mne.viz.plot_topomap does.");
+```
+
+---
+
+## Example
+
+- Start here: [ex_scene](../../examples/viz/ex_scene.mdx) — Scene library: draw a figure on a Canvas, plot a line chart, and write both as SVG and PNG without Qt.
+- Full source: [`src/examples/ex_scene/main.cpp`](https://github.com/mne-tools/mne-cpp/tree/staging/src/examples/ex_scene/main.cpp)
+- Build target: `ex_scene` (runs under CTest)
+
+## Authors of this file
+
+- Christoph Dinh &lt;christoph.dinh@mne-cpp.org&gt;

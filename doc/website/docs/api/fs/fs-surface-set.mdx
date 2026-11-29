@@ -259,11 +259,21 @@ Reads different surface files and assembles them to a [`FsSurfaceSet`](/docs/api
 
 Load the pial, inflated, original and white FreeSurfer surfaces of a subject and show them in 3D.
 
-````cpp title="src/examples/ex_fs_surface/main.cpp, line 81"
-//
-// pial
-//
-FsSurfaceSet tSurfSetPial(subject.toStdString(), hemi, "pial", subjectPath.toStdU16String());
+````cpp title="src/examples/ex_fs_surface/main.cpp, line 77"
+BrainSnapshot snapshot;
+FsSurfaceSet surfaces(subject, 2, type, subjectPath);
+for (const auto& [hemi, surface] : surfaces.data()) {
+    auto brainSurface = std::make_shared<BrainSurface>();
+    brainSurface->fromSurface(surface);
+    brainSurface->setHemi(surface.hemi());
+    brainSurface->setTissueType(BrainSurface::TissueBrain);
+    snapshot.set_surface(std::format("{}_{}", surface.hemi() == 0 ? "lh" : "rh", type), brainSurface);
+}
+const auto lh = snapshot.surfaces().find("lh_" + type);
+const auto rh = snapshot.surfaces().find("rh_" + type);
+if (lh == snapshot.surfaces().end() || rh == snapshot.surfaces().end()) {
+    return false;
+}
 ````
 
 ### [ex_fs](../../examples/fs/ex_fs.mdx)

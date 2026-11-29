@@ -16,7 +16,7 @@ Scene library: draw a figure on a Canvas, plot a line chart, and write both as S
 
 ## What it demonstrates
 
-Every step checks its result and the example exits non-zero on a mismatch. All files are written to a temporary directory.
+Every step checks its result and the example exits non-zero on a mismatch. All files are written to a temporary directory; with MNE_CPP_FIGURE_DIR set, the line chart, a topographic map and a 3-D brain scene are written there as figures, too.
 
 ## Results
 
@@ -35,27 +35,30 @@ The documented classes this example uses most:
 
 | Class | Library |
 |---|---|
-| [`Font`](../../api/viz/font.mdx) | Visualization |
 | [`Color`](../../api/viz/color.mdx) | Visualization |
+| [`Font`](../../api/viz/font.mdx) | Visualization |
 | [`DisplayList`](../../api/viz/display-list.mdx) | Visualization |
+| [`BrainSurface`](../../api/viz/brain-surface.mdx) | Visualization |
+| [`FigureWriter`](../../api/viz/figure-writer.mdx) | Visualization |
+| [`MeshFactory`](../../api/viz/mesh-factory.mdx) | Visualization |
 | [`AverageLayout`](../../api/viz/average-layout.mdx) | Visualization |
-| [`Canvas`](../../api/viz/canvas.mdx) | Visualization |
-| [`CompensatorPanel`](../../api/viz/compensator-panel.mdx) | Visualization |
-| [`FontFace`](../../api/viz/font-face.mdx) | Visualization |
-| [`FontLibrary`](../../api/viz/font-library.mdx) | Visualization |
+| [`BrainSnapshot`](../../api/viz/brain-snapshot.mdx) | Visualization |
 
 ## Used in the API reference
 
+- [PngText](../../api/base/png-text.mdx)
 - [ApproximateTextMetrics](../../api/viz/approximate-text-metrics.mdx)
 - [AverageLayout](../../api/viz/average-layout.mdx)
 - [AverageTile](../../api/viz/average-tile.mdx)
 - [BarChart](../../api/viz/bar-chart.mdx)
+- [BrainSnapshot](../../api/viz/brain-snapshot.mdx)
+- [BrainSurface](../../api/viz/brain-surface.mdx)
 - [Brush](../../api/viz/brush.mdx)
 - [ButterflyPlot](../../api/viz/butterfly-plot.mdx)
 - [Canvas](../../api/viz/canvas.mdx)
-- [Color](../../api/viz/color.mdx)
 - [CompensatorPanel](../../api/viz/compensator-panel.mdx)
 - [DisplayList](../../api/viz/display-list.mdx)
+- [FigureWriter](../../api/viz/figure-writer.mdx)
 - [FilterResponsePlot](../../api/viz/filter-response-plot.mdx)
 - [FontFace](../../api/viz/font-face.mdx)
 - [FontLibrary](../../api/viz/font-library.mdx)
@@ -63,12 +66,12 @@ The documented classes this example uses most:
 - [FontTextMetrics](../../api/viz/font-text-metrics.mdx)
 - [Font](../../api/viz/font.mdx)
 - [ImagePlot](../../api/viz/image-plot.mdx)
+- [Image](../../api/viz/image.mdx)
 - [LineChart](../../api/viz/line-chart.mdx)
 - [MemorySettingsStore](../../api/viz/memory-settings-store.mdx)
+- [MeshFactory](../../api/viz/mesh-factory.mdx)
 - [Panel](../../api/viz/panel.mdx)
-- [Pen](../../api/viz/pen.mdx)
 - [RasterOptions](../../api/viz/raster-options.mdx)
-- [Rect](../../api/viz/rect.mdx)
 - [SensorLayout](../../api/viz/sensor-layout.mdx)
 - [SettingField](../../api/viz/setting-field.mdx)
 - [SettingsForm](../../api/viz/settings-form.mdx)
@@ -98,15 +101,21 @@ The documented classes this example uses most:
  * @brief    Scene library: draw a figure on a Canvas, plot a line chart, and write both as SVG and PNG without Qt.
  *
  * Every step checks its result and the example exits non-zero on a mismatch.
- * All files are written to a temporary directory.
+ * All files are written to a temporary directory; with MNE_CPP_FIGURE_DIR set, the line chart, a topographic map
+ * and a 3-D brain scene are written there as figures, too.
  */
 
 //=============================================================================================================
 // INCLUDES
 //=============================================================================================================
 
+#include <mne/viz/brain/brain_snapshot.h>
+#include <mne/viz/brain/brainsurface.h>
+#include <mne/viz/brain/meshfactory.h>
 #include <mne/viz/figures/average_layout.h>
 #include <mne/viz/figures/canvas.h>
+#include <mne/viz/figures/colormap.h>
+#include <mne/viz/figures/figure_writer.h>
 #include <mne/viz/figures/filter_response_plot.h>
 #include <mne/viz/figures/font_library.h>
 #include <mne/viz/figures/font_text_metrics.h>
@@ -330,6 +339,53 @@ int main()
     ok &= expect(typesetPng && face->family() == "Source Sans 3" && kerning < 0.0, "text is typeset in the bundled font, kerned");
     std::println("        installed UI font: {}", installed ? installed->family() : std::string("none"));
 
+    //! [figure_writer_usage]
+    // Figures of examples: with MNE_CPP_FIGURE_DIR set they are written there as NN_<name>.png with their caption,
+    // rendered at twice their size with the bundled fonts; otherwise nothing is written
+    FigureWriter::save(typeset, "line_chart", "A 5 Hz sine on a LineChart, typeset in the bundled Source Sans 3.");
+    FigureWriter::save(topoMap.picture(480, 400, fontMetrics, Font{"", 0.0, 13.0}), "topo_map",
+                       "TopoMapFigure of a left-right gradient over six EEG sensors, interpolated as mne.viz.plot_topomap does.");
+    //! [figure_writer_usage]
+
+    //! [brain_snapshot_usage]
+    // A 3-D brain scene rendered on the CPU, without a window system or GPU: two hemispheres in a translucent head
+    BrainSnapshot brain;
+    brain.set_surface("lh_pial", MeshFactory::createSphere(Eigen::Vector3f(-0.032f, 0.f, 0.f), 0.03f, Color{200, 190, 180}, 3));
+    brain.set_surface("rh_pial", MeshFactory::createSphere(Eigen::Vector3f(0.032f, 0.f, 0.f), 0.03f, Color{200, 190, 180}, 3));
+    const std::shared_ptr<BrainSurface> head = MeshFactory::createSphere(Eigen::Vector3f::Zero(), 0.085f, Color{230, 190, 160}, 3);
+    head->setTissueType(BrainSurface::TissueSkin);
+    brain.set_surface("bem_head", head);
+
+    // A source estimate on the left hemisphere: one packed colour per vertex (red in the low byte), opaque where active
+    std::shared_ptr<BrainSurface> lh = brain.surfaces().at("lh_pial");
+    const Eigen::MatrixX3f positions = lh->vertexPositions();
+    std::vector<std::uint32_t> activity(static_cast<std::size_t>(positions.rows()), 0u);
+    for (Eigen::Index v = 0; v < positions.rows(); ++v) {
+        const double distance = (positions.row(v).transpose() - Eigen::Vector3f(-0.045f, 0.01f, 0.025f)).norm();
+        if (distance < 0.03) {
+            const Color c = map_color(Colormap::Hot, 1.0 - 0.6 * distance / 0.03);
+            activity[static_cast<std::size_t>(v)] = std::uint32_t{c.r} | (std::uint32_t{c.g} << 8) | (std::uint32_t{c.b} << 16) | (0xFFu << 24);
+        }
+    }
+    lh->applySourceEstimateColors(activity);
+
+    // As a pane of the brain view: source estimate colours, the head as a translucent shell, the perspective
+    // camera a little closer than the fitted distance
+    brain.view().overlayMode = ModeSourceEstimate;
+    brain.view().bemShader = Holographic;
+    brain.view().preset = static_cast<int>(ViewPreset::Perspective);
+    brain.view().zoom = 6.f;
+    const Image picture = brain.render(480, 360, 2.0);
+    FigureWriter::save(picture, "brain_snapshot", "BrainSnapshot of two hemispheres in a translucent head, a source estimate on the left one.");
+    //! [brain_snapshot_usage]
+    int lit = 0;
+    for (int row = 0; row < picture.height; ++row) {
+        for (int column = 0; column < picture.width; ++column) {
+            lit += picture.pixel(column, row) == Color::black() ? 0 : 1;
+        }
+    }
+    ok &= expect(picture.width == 960 && lit > picture.width * picture.height / 10, "the brain scene is rendered on the CPU");
+
     std::error_code removeError;
     std::filesystem::remove_all(dir, removeError);
     ok &= expect(!removeError, std::format("the example's files were removed{}", removeError ? ": " + removeError.message() : std::string()));
@@ -339,5 +395,6 @@ int main()
 
 ## Related examples
 
+- [Make a 2D channel layout from sensor positions](../viz/ex_make_layout.mdx) — Project the 3D sensor positions of a FIFF file onto a 2D channel layout.
 - [Run the trace view in an SDL3 window instead of Qt](../viz/ex_scene_sdl.mdx) — Trace view in an SDL3 window, without Qt: mne_scene's view and software renderer in another toolkit.
 

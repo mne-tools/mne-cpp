@@ -662,6 +662,7 @@
       "library": "dsp",
       "libraries": [
         "inv",
+        "viz",
         "dsp"
       ],
       "tasks": [
@@ -680,9 +681,10 @@
       "name": "ex_dsp_artifacts",
       "title": "Detect and repair artifacts",
       "brief": "Artifact detection and repair with the dsp library on a recording with planted defects",
-      "url": "/docs/examples/dsp/ex_dsp_artifacts/",
-      "library": "dsp",
+      "url": "/docs/examples/viz/ex_dsp_artifacts/",
+      "library": "viz",
       "libraries": [
+        "viz",
         "dsp",
         "fiff",
         "base"
@@ -722,9 +724,10 @@
       "name": "ex_dsp_maxwell",
       "title": "Maxwell filtering (SSS) and movement compensation",
       "brief": "DSP Maxwell filtering: SSS, bad-channel detection, movement compensation, fine calibration and cHPI removal",
-      "url": "/docs/examples/dsp/ex_dsp_maxwell/",
-      "library": "dsp",
+      "url": "/docs/examples/viz/ex_dsp_maxwell/",
+      "library": "viz",
       "libraries": [
+        "viz",
         "dsp",
         "fiff",
         "base"
@@ -742,9 +745,10 @@
       "name": "ex_dsp_preprocessing",
       "title": "Preprocessing tools on simulated data",
       "brief": "Preprocessing tools of the dsp library on synthetic data with a known ground truth",
-      "url": "/docs/examples/dsp/ex_dsp_preprocessing/",
-      "library": "dsp",
+      "url": "/docs/examples/viz/ex_dsp_preprocessing/",
+      "library": "viz",
       "libraries": [
+        "viz",
         "dsp",
         "mne"
       ],
@@ -766,6 +770,7 @@
       "library": "dsp",
       "libraries": [
         "connectivity",
+        "viz",
         "dsp",
         "mne",
         "fiff",
@@ -809,9 +814,10 @@
       "name": "ex_evoked_grad_amp",
       "title": "Tangential amplitude of planar gradiometers",
       "brief": "Compute tangential gradient amplitudes from planar gradiometer data",
-      "url": "/docs/examples/mne/ex_evoked_grad_amp/",
-      "library": "mne",
+      "url": "/docs/examples/viz/ex_evoked_grad_amp/",
+      "library": "viz",
       "libraries": [
+        "viz",
         "mne",
         "fiff",
         "base"
@@ -829,9 +835,10 @@
       "name": "ex_fiff_api",
       "title": "Tour of the FIFF data structures",
       "brief": "FIFF library: measurement info, channels, digitizer, transforms, projectors, covariance, events, annotations, evoked sets and the low-level file structure",
-      "url": "/docs/examples/fiff/ex_fiff_api/",
-      "library": "fiff",
+      "url": "/docs/examples/viz/ex_fiff_api/",
+      "library": "viz",
       "libraries": [
+        "viz",
         "fiff"
       ],
       "tasks": [
@@ -852,9 +859,10 @@
       "name": "ex_fiff_io",
       "title": "Read any FIFF file with FiffIO",
       "brief": "Read the data sets of a FIFF file through the generic FiffIO interface and write its raw data back to disk",
-      "url": "/docs/examples/mne/ex_fiff_io/",
-      "library": "mne",
+      "url": "/docs/examples/viz/ex_fiff_io/",
+      "library": "viz",
       "libraries": [
+        "viz",
         "mne",
         "fiff",
         "base"
@@ -877,8 +885,10 @@
       "library": "fiff",
       "libraries": [
         "connectivity",
+        "viz",
         "mne",
-        "fiff"
+        "fiff",
+        "base"
       ],
       "tasks": [
         "io"
@@ -894,9 +904,10 @@
       "name": "ex_fiff_structure",
       "title": "Epochs, compensation and the FIFF file directory",
       "brief": "FIFF library: fixed-length epochs, CTF compensation, the file directory and raw buffers, and handing recordings to another application",
-      "url": "/docs/examples/fiff/ex_fiff_structure/",
-      "library": "fiff",
+      "url": "/docs/examples/viz/ex_fiff_structure/",
+      "library": "viz",
       "libraries": [
+        "viz",
         "fiff"
       ],
       "tasks": [
@@ -915,9 +926,10 @@
       "name": "ex_filtering",
       "title": "Band-pass filter a raw recording",
       "brief": "Band-pass filter the MEG channels of a raw FIFF recording with a cosine FIR filter and write the result",
-      "url": "/docs/examples/dsp/ex_filtering/",
-      "library": "dsp",
+      "url": "/docs/examples/viz/ex_filtering/",
+      "library": "viz",
       "libraries": [
+        "viz",
         "dsp",
         "fiff",
         "base"
@@ -938,9 +950,10 @@
       "name": "ex_find_evoked",
       "title": "List the conditions of an evoked file",
       "brief": "List the evoked data sets (conditions) stored in a FIFF file",
-      "url": "/docs/examples/mne/ex_find_evoked/",
-      "library": "mne",
+      "url": "/docs/examples/viz/ex_find_evoked/",
+      "library": "viz",
       "libraries": [
+        "viz",
         "mne",
         "fiff",
         "base"
@@ -985,6 +998,7 @@
       "library": "fs",
       "libraries": [
         "viz_qt",
+        "viz",
         "fs",
         "base"
       ],
@@ -1382,9 +1396,10 @@
       "name": "ex_make_layout",
       "title": "Make a 2D channel layout from sensor positions",
       "brief": "Project the 3D sensor positions of a FIFF file onto a 2D channel layout",
-      "url": "/docs/examples/fiff/ex_make_layout/",
-      "library": "fiff",
+      "url": "/docs/examples/viz/ex_make_layout/",
+      "library": "viz",
       "libraries": [
+        "viz",
         "fiff",
         "channels",
         "base"
@@ -1661,9 +1676,10 @@
       "name": "ex_read_write_raw",
       "title": "Copy a raw recording to a new FIFF file",
       "brief": "Copy a raw FIFF recording buffer by buffer into a new file with FiffStream",
-      "url": "/docs/examples/fiff/ex_read_write_raw/",
-      "library": "fiff",
+      "url": "/docs/examples/viz/ex_read_write_raw/",
+      "library": "viz",
       "libraries": [
+        "viz",
         "fiff",
         "base"
       ],
@@ -1936,21 +1952,21 @@
           "start": false,
           "title": "Tour of the FIFF data structures",
           "brief": "FIFF library: measurement info, channels, digitizer, transforms, projectors, covariance, events, annotations, evoked sets and the low-level file structure",
-          "url": "/docs/examples/fiff/ex_fiff_api/"
+          "url": "/docs/examples/viz/ex_fiff_api/"
         },
         {
           "name": "ex_read_write_raw",
           "start": false,
           "title": "Copy a raw recording to a new FIFF file",
           "brief": "Copy a raw FIFF recording buffer by buffer into a new file with FiffStream",
-          "url": "/docs/examples/fiff/ex_read_write_raw/"
+          "url": "/docs/examples/viz/ex_read_write_raw/"
         },
         {
           "name": "ex_fiff_structure",
           "start": false,
           "title": "Epochs, compensation and the FIFF file directory",
           "brief": "FIFF library: fixed-length epochs, CTF compensation, the file directory and raw buffers, and handing recordings to another application",
-          "url": "/docs/examples/fiff/ex_fiff_structure/"
+          "url": "/docs/examples/viz/ex_fiff_structure/"
         },
         {
           "name": "ex_read_evoked",
@@ -2027,7 +2043,7 @@
           "start": false,
           "title": "List the conditions of an evoked file",
           "brief": "List the evoked data sets (conditions) stored in a FIFF file",
-          "url": "/docs/examples/mne/ex_find_evoked/"
+          "url": "/docs/examples/viz/ex_find_evoked/"
         }
       ]
     },
@@ -2081,7 +2097,7 @@
           "start": false,
           "title": "Tour of the FIFF data structures",
           "brief": "FIFF library: measurement info, channels, digitizer, transforms, projectors, covariance, events, annotations, evoked sets and the low-level file structure",
-          "url": "/docs/examples/fiff/ex_fiff_api/"
+          "url": "/docs/examples/viz/ex_fiff_api/"
         },
         {
           "name": "ex_hpiFit",
@@ -2132,7 +2148,7 @@
           "start": false,
           "title": "Tour of the FIFF data structures",
           "brief": "FIFF library: measurement info, channels, digitizer, transforms, projectors, covariance, events, annotations, evoked sets and the low-level file structure",
-          "url": "/docs/examples/fiff/ex_fiff_api/"
+          "url": "/docs/examples/viz/ex_fiff_api/"
         }
       ]
     },
@@ -2177,7 +2193,7 @@
           "start": false,
           "title": "Band-pass filter a raw recording",
           "brief": "Band-pass filter the MEG channels of a raw FIFF recording with a cosine FIR filter and write the result",
-          "url": "/docs/examples/dsp/ex_filtering/"
+          "url": "/docs/examples/viz/ex_filtering/"
         },
         {
           "name": "ex_dsp_analysis",

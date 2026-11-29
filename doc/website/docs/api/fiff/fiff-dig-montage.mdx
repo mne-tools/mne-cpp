@@ -144,18 +144,18 @@ Reads a Neuroscan .dat electrode file ("name number x y z" per line), as mne.cha
 
 ## Example
 
-- Start here: [ex_fiff_api](../../examples/fiff/ex_fiff_api.mdx) — FIFF library: measurement info, channels, digitizer, transforms, projectors, covariance, events, annotations, evoked sets and the low-level file structure.
+- Start here: [ex_fiff_api](../../examples/viz/ex_fiff_api.mdx) — FIFF library: measurement info, channels, digitizer, transforms, projectors, covariance, events, annotations, evoked sets and the low-level file structure.
 - Full source: [`src/examples/ex_fiff_api/main.cpp`](https://github.com/mne-tools/mne-cpp/tree/staging/src/examples/ex_fiff_api/main.cpp)
 - Build target: `ex_fiff_api` (runs under CTest)
 - Data: [mne-cpp-test-data](https://github.com/mne-tools/mne-cpp-test-data)
 
 ## Used in examples
 
-### [ex_fiff_api](../../examples/fiff/ex_fiff_api.mdx)
+### [ex_fiff_api](../../examples/viz/ex_fiff_api.mdx)
 
 FIFF library: measurement info, channels, digitizer, transforms, projectors, covariance, events, annotations, evoked sets and the low-level file structure.
 
-````cpp title="src/examples/ex_fiff_api/main.cpp, line 135"
+````cpp title="src/examples/ex_fiff_api/main.cpp, line 253"
 const std::filesystem::path datPath = tmp.filePath("electrodes.dat").toStdString();
 std::ofstream(datPath) << "Nz 78 0 0.1 0\nLPA 76 -0.08 0 0\nRPA 82 0.08 0 0\nFz 1 0 0.06 0.08\nCz 2 0 0 0.1\n";
 const auto montage = FiffDigMontage::read_neuroscan_dat(datPath); // mne::Expected, like mne.channels.read_dig_dat

@@ -40,17 +40,17 @@ const SurfaceLaplacianResult csd = SurfaceLaplacian::compute(eeg, electrodes, 1e
 
 ## Example
 
-- Start here: [ex_dsp_preprocessing](../../examples/dsp/ex_dsp_preprocessing.mdx) — Preprocessing tools of the dsp library on synthetic data with a known ground truth.
+- Start here: [ex_dsp_preprocessing](../../examples/viz/ex_dsp_preprocessing.mdx) — Preprocessing tools of the dsp library on synthetic data with a known ground truth.
 - Full source: [`src/examples/ex_dsp_preprocessing/main.cpp`](https://github.com/mne-tools/mne-cpp/tree/staging/src/examples/ex_dsp_preprocessing/main.cpp)
 - Build target: `ex_dsp_preprocessing` (runs under CTest)
 
 ## Used in examples
 
-### [ex_dsp_preprocessing](../../examples/dsp/ex_dsp_preprocessing.mdx)
+### [ex_dsp_preprocessing](../../examples/viz/ex_dsp_preprocessing.mdx)
 
 Preprocessing tools of the dsp library on synthetic data with a known ground truth.
 
-````cpp title="src/examples/ex_dsp_preprocessing/main.cpp, line 218"
+````cpp title="src/examples/ex_dsp_preprocessing/main.cpp, line 269"
 const SurfaceLaplacianResult csd = SurfaceLaplacian::compute(eeg, electrodes, 1e-5, 4, 50, 0.09);
 // mne.preprocessing.compute_current_source_density(sphere=(0, 0, 0, 0.09), lambda2=1e-5, stiffness=4), sample 3
 VectorXd mneCsd(8);

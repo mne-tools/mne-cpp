@@ -142,7 +142,7 @@ classDiagram
 
 Scene library: draw a figure on a Canvas, plot a line chart, and write both as SVG and PNG without Qt.
 
-````cpp title="src/examples/ex_scene/main.cpp, line 239"
+````cpp title="src/examples/ex_scene/main.cpp, line 245"
 // Installed fonts, found without a font service; FontLibrary falls back to them
 const std::shared_ptr<const FontFace> installed = SystemFonts::shared()->face(Font{});
 ok &= expect(typesetPng && face->family() == "Source Sans 3" && kerning < 0.0, "text is typeset in the bundled font, kerned");

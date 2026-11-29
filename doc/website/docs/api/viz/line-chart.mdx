@@ -218,18 +218,70 @@ Draws the plot into the rectangle (0, 0, width, height) of `canvas`.
 
 ## Used in examples
 
-### [ex_scene](../../examples/viz/ex_scene.mdx)
+### [ex_dsp_preprocessing](../../examples/viz/ex_dsp_preprocessing.mdx)
 
-Scene library: draw a figure on a Canvas, plot a line chart, and write both as SVG and PNG without Qt.
+Preprocessing tools of the dsp library on synthetic data with a known ground truth.
 
-````cpp title="src/examples/ex_scene/main.cpp, line 109"
-LineChart plot;
-plot.set_title("5 Hz sine");
-plot.set_x_label("time (s)");
-plot.add_series(x, y, "signal");
-const ApproximateTextMetrics metrics;
-const DisplayList chart = plot.render(480, 320, metrics, Font{"", 0.0, 13.0});
+````cpp title="src/examples/ex_dsp_preprocessing/main.cpp, line 292"
+        viz::LineChart chart;
+        chart.set_title(methods[method].first + ": " + sourceNames[source]);
+        if (source == 2) {
+            chart.set_x_label("time (s)");
+        }
+        chart.add_series(first, values(matched(*methods[method].second, sources.row(source)).head(250)), {}, methodColors[method]);
+        chart.add_series(first, values(sources.row(source).head(250)), {}, truthColor, viz::LineStyle::Dash);
+        place(icaFigure, chart.render(320, 200, metrics, font), 320.0 * method, 200.0 * source);
+    }
+}
+viz::FigureWriter::save(icaFigure, "ica_sources",
+                        std::format("The square, sine and sawtooth sources (dashed) and the components FastICA, Picard and extended Infomax unmix from "
+                                    "three mixtures (worst |r| {:.4f}, {:.4f}, {:.4f}).",
+                                    worstRecovery(ica.matSources, sources), worstRecovery(picard.matSources, sources),
 ````
+
+### [ex_dsp_rt](../../examples/dsp/ex_dsp_rt.mdx)
+
+DSP real-time workers: averaging, covariance, noise spectrum, connectivity, HPI fitting and inverse operators.
+
+````cpp title="src/examples/ex_dsp_rt/main.cpp, line 307"
+const RowVectorXf& times = averaging.evoked().evoked.front().times;
+const std::vector<double> seconds(times.data(), times.data() + times.size());
+viz::LineChart averages;
+averages.set_title("RtAveraging: MEG 0111 after each block");
+averages.set_x_label("time relative to the trigger (s)");
+averages.set_y_label("average");
+std::string levels;
+for (std::size_t block = 0; block < running.size(); ++block) {
+    levels += std::format("{}{:g}", block == 0 ? "" : (block + 1 == running.size() ? " and " : ", "), running.at(block)(30));
+    const int shade = 200 - static_cast<int>(block) * 50;
+    averages.add_series(seconds, {running[block].data(), running[block].data() + running[block].size()},
+                        std::format("{} epoch{}", block + 1, block == 0 ? "" : "s"), viz::Color{static_cast<std::uint8_t>(shade), static_cast<std::uint8_t>(shade), 255});
+}
+viz::FigureWriter::save(averages.render(900, 460, metrics, font), "running_average",
+````
+
+### [ex_fiff_structure](../../examples/viz/ex_fiff_structure.mdx)
+
+FIFF library: fixed-length epochs, CTF compensation, the file directory and raw buffers, and handing recordings to another application.
+
+````cpp title="src/examples/ex_fiff_structure/main.cpp, line 171"
+const viz::Font font{"", 0.0, 13.0};
+const Eigen::Index channel = 0;
+const double toFtPerCm = 1e13; // T/m -> fT/cm
+viz::LineChart epochChart;
+for (const FiffEpochData& epoch : epochs) {
+    std::vector<double> t(static_cast<std::size_t>(epoch.data.cols()));
+    std::vector<double> y(t.size());
+    for (std::size_t i = 0; i < t.size(); ++i) {
+        t[i] = static_cast<double>(i) / sfreq;
+        y[i] = epoch.data(channel, static_cast<Eigen::Index>(i)) * toFtPerCm;
+    }
+    epochChart.add_series(t, y, &epoch == &epochs.front() ? std::format("{} epochs", epochs.size()) : std::string(), viz::Color{190, 190, 190});
+}
+std::vector<double> averageY(static_cast<std::size_t>(average.data.cols()));
+````
+
+Also used in [ex_scene](../../examples/viz/ex_scene.mdx), [ex_dsp_analysis](../../examples/dsp/ex_dsp_analysis.mdx), [ex_dsp_artifacts](../../examples/viz/ex_dsp_artifacts.mdx), [ex_dsp_maxwell](../../examples/viz/ex_dsp_maxwell.mdx).
 
 ## Authors of this file
 

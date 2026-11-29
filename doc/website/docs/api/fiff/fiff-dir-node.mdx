@@ -197,18 +197,18 @@ Copies directory subtrees from fidin to fidout.
 
 ## Example
 
-- Start here: [ex_fiff_api](../../examples/fiff/ex_fiff_api.mdx) — FIFF library: measurement info, channels, digitizer, transforms, projectors, covariance, events, annotations, evoked sets and the low-level file structure.
+- Start here: [ex_fiff_api](../../examples/viz/ex_fiff_api.mdx) — FIFF library: measurement info, channels, digitizer, transforms, projectors, covariance, events, annotations, evoked sets and the low-level file structure.
 - Full source: [`src/examples/ex_fiff_api/main.cpp`](https://github.com/mne-tools/mne-cpp/tree/staging/src/examples/ex_fiff_api/main.cpp)
 - Build target: `ex_fiff_api` (runs under CTest)
 - Data: [mne-cpp-test-data](https://github.com/mne-tools/mne-cpp-test-data)
 
 ## Used in examples
 
-### [ex_fiff_api](../../examples/fiff/ex_fiff_api.mdx)
+### [ex_fiff_api](../../examples/viz/ex_fiff_api.mdx)
 
 FIFF library: measurement info, channels, digitizer, transforms, projectors, covariance, events, annotations, evoked sets and the low-level file structure.
 
-````cpp title="src/examples/ex_fiff_api/main.cpp, line 226"
+````cpp title="src/examples/ex_fiff_api/main.cpp, line 344"
 FiffStream stream(QString(dir + "/sample_audvis-ave.fif").toStdU16String());
 const bool opened = stream.open();
 const std::vector<std::shared_ptr<FiffDirNode>> measNodes = stream.dirtree()->dir_tree_find(FIFFB_MEAS_INFO);
@@ -223,9 +223,21 @@ ok &= expect(opened && measNodes.size() == 1 && nchan && *nchan->to_int() == 376
 
 Read a FIFF file from a memory buffer with a chosen byte order and summarise its contents.
 
-````cpp title="src/examples/ex_fiff_sniffer/main.cpp, line 100"
-mne::FiffInfo FifInfo;
-std::shared_ptr<mne::FiffDirNode> DirNode;
+````cpp title="src/examples/ex_fiff_sniffer/main.cpp, line 236"
+const std::vector<std::shared_ptr<FiffDirNode>> blocks = stream.dirtree()->dir_tree_find(FIFFB_RAW_DATA);
+if (blocks.empty() || info.nchan <= 0 || info.sfreq <= 0.0) {
+    return;
+}
+const std::array<const char*, 10> names{"MEG 0113", "MEG 0112", "MEG 0111", "MEG 1332", "MEG 1333", "MEG 1331", "EEG 001", "EEG 002", "EOG 061", "STI 014"};
+std::vector<viz::TraceBuffer::ChannelSpec> channels;
+std::vector<std::size_t> rows;
+channels.reserve(names.size());
+rows.reserve(names.size());
+for (const char* name : names) {
+    const auto found = std::ranges::find(info.ch_names, name);
+    if (found != info.ch_names.end()) {
+        rows.push_back(static_cast<std::size_t>(found - info.ch_names.begin()));
+        channels.push_back(trace_channel(info.chs[rows.back()], std::ranges::contains(info.bads, name)));
 ````
 
 ## Authors of this file

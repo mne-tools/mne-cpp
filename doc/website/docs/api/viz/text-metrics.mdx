@@ -175,6 +175,48 @@ int run_average_layout(sdl::SdlHost& host, const TextMetrics& metrics)
     for (int i = 0; i < kSensors; ++i) {
 ````
 
+### [ex_dsp_artifacts](../../examples/viz/ex_dsp_artifacts.mdx)
+
+Artifact detection and repair with the dsp library on a recording with planted defects.
+
+````cpp title="src/examples/ex_dsp_artifacts/main.cpp, line 137"
+ */
+viz::DisplayList trace_panel(const std::string& title, const MatrixXd& data, double sfreq, const std::vector<viz::TraceBuffer::ChannelSpec>& channels,
+                             const std::vector<viz::TraceView::Annotation>& spans, const viz::TraceMarkers& markers, double width,
+                             double height, const viz::TextMetrics& metrics, const viz::Font& font)
+{
+    const double line = metrics.height(font);
+    double nameWidth = 0.0;
+    for (const viz::TraceBuffer::ChannelSpec& channel : channels) {
+        nameWidth = std::max(nameWidth, metrics.advance(font, channel.name) + 16.0);
+    }
+    const double top = 2 * line + 8;
+    const double traceWidth = std::floor(width - nameWidth - 16);
+    const double traceHeight = std::floor(height - top - 2 * line - 18);
+````
+
+### [ex_dsp_maxwell](../../examples/viz/ex_dsp_maxwell.mdx)
+
+DSP Maxwell filtering: SSS, bad-channel detection, movement compensation, fine calibration and cHPI removal.
+
+````cpp title="src/examples/ex_dsp_maxwell/main.cpp, line 125"
+ */
+viz::DisplayList trace_panel(const std::string& title, const MatrixXd& data, double sfreq, const std::vector<viz::TraceBuffer::ChannelSpec>& channels,
+                             const std::vector<viz::TraceView::Annotation>& spans, const viz::TraceMarkers& markers, double width,
+                             double height, const viz::TextMetrics& metrics, const viz::Font& font)
+{
+    const double line = metrics.height(font);
+    double nameWidth = 0.0;
+    for (const viz::TraceBuffer::ChannelSpec& channel : channels) {
+        nameWidth = std::max(nameWidth, metrics.advance(font, channel.name) + 16.0);
+    }
+    const double top = 2 * line + 8;
+    const double traceWidth = std::floor(width - nameWidth - 16);
+    const double traceHeight = std::floor(height - top - 2 * line - 18);
+````
+
+Also used in [ex_filtering](../../examples/viz/ex_filtering.mdx).
+
 ## Authors of this file
 
 - Christoph Dinh &lt;christoph.dinh@mne-cpp.org&gt;

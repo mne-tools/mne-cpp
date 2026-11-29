@@ -17,6 +17,8 @@ class mne::viz::qt::FigureExporter
 
 Writes captioned figures to `MNE_CPP_FIGURE_DIR`.
 
+Numbering and writing are done by the Qt-free [`FigureWriter`](/docs/api/viz/figure-writer), so a program that saves Qt widgets and Qt-free figures keeps one order of figures.
+
 ```cpp title="src/examples/ex_disp_plots/main.cpp"
 // Written only when MNE_CPP_FIGURE_DIR names a directory
 FigureExporter::save(line, "line_plot", "LinePlot: one period of a sine wave.");

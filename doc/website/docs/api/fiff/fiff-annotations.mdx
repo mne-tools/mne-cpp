@@ -355,18 +355,18 @@ Reads annotations from a .json or .csv file; other extensions are tried as JSON,
 
 ## Example
 
-- Start here: [ex_fiff_api](../../examples/fiff/ex_fiff_api.mdx) — FIFF library: measurement info, channels, digitizer, transforms, projectors, covariance, events, annotations, evoked sets and the low-level file structure.
+- Start here: [ex_fiff_api](../../examples/viz/ex_fiff_api.mdx) — FIFF library: measurement info, channels, digitizer, transforms, projectors, covariance, events, annotations, evoked sets and the low-level file structure.
 - Full source: [`src/examples/ex_fiff_api/main.cpp`](https://github.com/mne-tools/mne-cpp/tree/staging/src/examples/ex_fiff_api/main.cpp)
 - Build target: `ex_fiff_api` (runs under CTest)
 - Data: [mne-cpp-test-data](https://github.com/mne-tools/mne-cpp-test-data)
 
 ## Used in examples
 
-### [ex_fiff_api](../../examples/fiff/ex_fiff_api.mdx)
+### [ex_fiff_api](../../examples/viz/ex_fiff_api.mdx)
 
 FIFF library: measurement info, channels, digitizer, transforms, projectors, covariance, events, annotations, evoked sets and the low-level file structure.
 
-````cpp title="src/examples/ex_fiff_api/main.cpp, line 205"
+````cpp title="src/examples/ex_fiff_api/main.cpp, line 323"
 MatrixXi firstThree = events.events.topRows(3);
 FiffAnnotations annotations = annotations_from_events(firstThree, info.sfreq, {{1, "auditory/left"}, {2, "auditory/right"}}, raw.first_samp);
 annotations.append(0.5, 1.0, "BAD_blink"); // onset s, duration s, description
@@ -379,11 +379,11 @@ ok &= expect(annotationsWritten && annotationsBack.size() == 4 && std::fabs(anno
              "FiffAnnotations: events become onsets in seconds and back, with descriptions as codes");
 ````
 
-### [ex_dsp_artifacts](../../examples/dsp/ex_dsp_artifacts.mdx)
+### [ex_dsp_artifacts](../../examples/viz/ex_dsp_artifacts.mdx)
 
 Artifact detection and repair with the dsp library on a recording with planted defects.
 
-````cpp title="src/examples/ex_dsp_artifacts/main.cpp, line 224"
+````cpp title="src/examples/ex_dsp_artifacts/main.cpp, line 330"
 AnnotateAmplitudeParams amplitude;
 amplitude.flat = 1e-12; // consecutive samples within 1 pV of each other
 StringList flatChannels;

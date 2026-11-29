@@ -36,6 +36,27 @@ const std::vector<std::uint8_t> png = frame.encode_png(); // or frame.save_png(p
 
 ## Used in examples
 
+### [ex_fs_surface](../../examples/fs/ex_fs_surface.mdx)
+
+Load the pial, inflated, original and white FreeSurfer surfaces of a subject and show them in 3D.
+
+````cpp title="src/examples/ex_fs_surface/main.cpp, line 111"
+    RasterImage figure(views[0].width + views[1].width, views[0].height, Rgb{255, 255, 255});
+    for (std::size_t i = 0; i < views.size(); ++i) {
+        const int left = static_cast<int>(i) * views[0].width;
+        for (int y = 0; y < views[i].height; ++y) {
+            for (int x = 0; x < views[i].width; ++x) {
+                const Color c = views[i].pixel(x, y);
+                figure.set_pixel(left + x, y, Rgb{c.r, c.g, c.b});
+            }
+        }
+    }
+    const std::filesystem::path written = FigureWriter::save(
+        figure, type, std::format("The {} surfaces of both hemispheres of '{}' from above and from the left, rendered on the CPU.", type, subject));
+    return !written.empty();
+}
+````
+
 ### [ex_base](../../examples/base/ex_base.mdx)
 
 Base library: logging, byte streams, string and path helpers, JSON, CBOR, SHA-256, processes, the thread pool and the circular buffer.

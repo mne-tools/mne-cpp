@@ -136,6 +136,15 @@ const bool bigEndian = memory.data()[0] == std::byte{0x01}; // most significant 
 ok &= expect(bigEndian && memory.size() == 2, "MemoryByteStream stores values most significant byte first");
 ````
 
+### [ex_fiff_sniffer](../../examples/fiff/ex_fiff_sniffer.mdx)
+
+Read a FIFF file from a memory buffer with a chosen byte order and summarise its contents.
+
+````cpp title="src/examples/ex_fiff_sniffer/main.cpp, line 382"
+mne::FiffStream stream(std::make_unique<mne::MemoryByteStream>(std::move(bytes)));
+stream.set_little_endian(littleEndian);
+````
+
 ## Authors of this file
 
 - Christoph Dinh &lt;christoph.dinh@mne-cpp.org&gt;

@@ -87,18 +87,18 @@ Consumer: creates the shared directory if needed, removes the files of earlier s
 
 ## Example
 
-- Start here: [ex_fiff_structure](../../examples/fiff/ex_fiff_structure.mdx) — FIFF library: fixed-length epochs, CTF compensation, the file directory and raw buffers, and handing recordings to another application.
+- Start here: [ex_fiff_structure](../../examples/viz/ex_fiff_structure.mdx) — FIFF library: fixed-length epochs, CTF compensation, the file directory and raw buffers, and handing recordings to another application.
 - Full source: [`src/examples/ex_fiff_structure/main.cpp`](https://github.com/mne-tools/mne-cpp/tree/staging/src/examples/ex_fiff_structure/main.cpp)
 - Build target: `ex_fiff_structure` (runs under CTest)
 - Data: [mne-cpp-test-data](https://github.com/mne-tools/mne-cpp-test-data)
 
 ## Used in examples
 
-### [ex_fiff_structure](../../examples/fiff/ex_fiff_structure.mdx)
+### [ex_fiff_structure](../../examples/viz/ex_fiff_structure.mdx)
 
 FIFF library: fixed-length epochs, CTF compensation, the file directory and raw buffers, and handing recordings to another application.
 
-````cpp title="src/examples/ex_fiff_structure/main.cpp, line 148"
+````cpp title="src/examples/ex_fiff_structure/main.cpp, line 156"
 // Hand a finished recording to another application through a shared directory.
 const std::filesystem::path shared = std::filesystem::path(tmp.path().toStdU16String()) / "shared";
 FiffFileSharer consumer(shared);

@@ -64,6 +64,28 @@ Shows another pointer shape over the surface.
 
 No example of its own: Interface a backend implements to host a view; mne::viz::sdl::SdlHost implements it and ex_scene_sdl uses it.
 
+## Used in examples
+
+### [ex_dsp_preprocessing](../../examples/viz/ex_dsp_preprocessing.mdx)
+
+Preprocessing tools of the dsp library on synthetic data with a known ground truth.
+
+````cpp title="src/examples/ex_dsp_preprocessing/main.cpp, line 342"
+xdawnChart.add_series(channelAxis, plantedPattern, "planted", truthColor, viz::LineStyle::Dash);
+viz::LineChart csdChart;
+csdChart.set_title("Surface Laplacian at sample 3");
+csdChart.set_x_label("electrode");
+csdChart.add_series(values(RowVectorXd::LinSpaced(8, 0.0, 7.0)), {csd.matData.col(3).data(), csd.matData.col(3).data() + 8}, "MNE-CPP", viz::Color{20, 90, 180});
+csdChart.add_series(values(RowVectorXd::LinSpaced(8, 0.0, 7.0)), {mneCsd.data(), mneCsd.data() + mneCsd.size()}, "MNE-Python", truthColor, viz::LineStyle::Dash);
+viz::DisplayList patterns{960, 460, viz::Color::white(), {}};
+place(patterns, xdawnChart.render(480, 460, metrics, font), 0.0, 0.0);
+place(patterns, csdChart.render(480, 460, metrics, font), 480.0, 0.0);
+viz::FigureWriter::save(patterns, "xdawn_csd",
+                        std::format("Left: the xDAWN pattern of the target response matches the planted channel weights 1 : 0.5 : 0 : 0 (ratio {:.2f}); "
+                                    "right: the current source density of eight electrodes equals mne.preprocessing.compute_current_source_density.",
+                                    pattern(1) / pattern(0)));
+````
+
 ## Authors of this file
 
 - Christoph Dinh &lt;christoph.dinh@mne-cpp.org&gt;

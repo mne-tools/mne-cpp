@@ -3,25 +3,25 @@
   "generated_by": "scripts/quality/audit_api_evidence.py",
   "policy": "scripts/quality/api_evidence_policy.json",
   "summary": {
-    "exported_classes": 553,
+    "exported_classes": 555,
     "exported_free_functions": 264,
-    "registered_classes": 728,
+    "registered_classes": 731,
     "exported_not_registered": 2,
     "registered_function_modules": 15,
-    "registered_header_only": 162,
+    "registered_header_only": 163,
     "registered_stale": 0,
-    "registered_with_test": 463,
+    "registered_with_test": 466,
     "registered_test_unresolved": 0,
-    "registered_with_example": 488,
+    "registered_with_example": 491,
     "registered_example_not_built": 0,
     "registered_with_python_equiv": 105,
     "registered_without_api_page": 0,
-    "with_snippet": 535,
-    "public_api_units": 730,
-    "example_eligible": 488,
+    "with_snippet": 538,
+    "public_api_units": 733,
+    "example_eligible": 491,
     "example_exempt": 242,
-    "eligible_backed_by_registry_example": 486,
-    "eligible_used_by_some_example": 412,
+    "eligible_backed_by_registry_example": 489,
+    "eligible_used_by_some_example": 417,
     "examples_on_disk": 82,
     "examples_built": 82
   },
@@ -36,13 +36,13 @@
       "with_snippet": 51
     },
     "base": {
-      "public": 29,
-      "registered": 29,
-      "with_test": 29,
-      "eligible": 29,
-      "eligible_with_registry_example": 29,
-      "eligible_used_by_example": 27,
-      "with_snippet": 29
+      "public": 30,
+      "registered": 30,
+      "with_test": 30,
+      "eligible": 30,
+      "eligible_with_registry_example": 30,
+      "eligible_used_by_example": 28,
+      "with_snippet": 30
     },
     "bids": {
       "public": 14,
@@ -225,13 +225,13 @@
       "with_snippet": 12
     },
     "viz": {
-      "public": 259,
-      "registered": 259,
-      "with_test": 237,
-      "eligible": 77,
-      "eligible_with_registry_example": 77,
-      "eligible_used_by_example": 60,
-      "with_snippet": 93
+      "public": 261,
+      "registered": 261,
+      "with_test": 239,
+      "eligible": 79,
+      "eligible_with_registry_example": 79,
+      "eligible_used_by_example": 64,
+      "with_snippet": 95
     }
   },
   "exported_free_functions": [
@@ -3550,6 +3550,32 @@
       "exempt_reason": null
     },
     {
+      "name": "PngText",
+      "header": "base/raster_image.h",
+      "library": "base",
+      "kind": "header-only",
+      "exported": false,
+      "registered": true,
+      "registry_status": "documented",
+      "test": "test_base_raster_image",
+      "test_resolves": true,
+      "example": "ex_scene",
+      "example_state": "built",
+      "including_examples": [
+        "ex_base"
+      ],
+      "snippets": [
+        "ex_base/main.cpp#raster_image_usage",
+        "ex_base/main.cpp#raster_image_usage",
+        "ex_scene/main.cpp#figure_writer_usage",
+        "ex_base/main.cpp#raster_image_usage"
+      ],
+      "api_page": "doc/website/docs/api/base/png-text.mdx",
+      "python_equiv": null,
+      "example_eligible": true,
+      "exempt_reason": null
+    },
+    {
       "name": "PointF",
       "header": "base/raster_image.h",
       "library": "base",
@@ -3567,6 +3593,7 @@
       "snippets": [
         "ex_base/main.cpp#raster_image_usage",
         "ex_base/main.cpp#raster_image_usage",
+        "ex_scene/main.cpp#figure_writer_usage",
         "ex_base/main.cpp#raster_image_usage"
       ],
       "api_page": "doc/website/docs/api/base/point-f.mdx",
@@ -3592,6 +3619,7 @@
       "snippets": [
         "ex_base/main.cpp#raster_image_usage",
         "ex_base/main.cpp#raster_image_usage",
+        "ex_scene/main.cpp#figure_writer_usage",
         "ex_base/main.cpp#raster_image_usage"
       ],
       "api_page": "doc/website/docs/api/base/raster-image.mdx",
@@ -3617,6 +3645,7 @@
       "snippets": [
         "ex_base/main.cpp#raster_image_usage",
         "ex_base/main.cpp#raster_image_usage",
+        "ex_scene/main.cpp#figure_writer_usage",
         "ex_base/main.cpp#raster_image_usage"
       ],
       "api_page": "doc/website/docs/api/base/rgb.mdx",
@@ -14310,6 +14339,31 @@
       "exempt_reason": null
     },
     {
+      "name": "BrainSnapshot",
+      "header": "viz/brain/brain_snapshot.h",
+      "library": "viz",
+      "kind": "exported-class",
+      "exported": true,
+      "registered": true,
+      "registry_status": "documented",
+      "test": "test_viz_brain_view",
+      "test_resolves": true,
+      "example": "ex_scene",
+      "example_state": "built",
+      "including_examples": [
+        "ex_fiff_api",
+        "ex_fs_surface",
+        "ex_scene"
+      ],
+      "snippets": [
+        "ex_scene/main.cpp#brain_snapshot_usage"
+      ],
+      "api_page": "doc/website/docs/api/viz/brain-snapshot.mdx",
+      "python_equiv": null,
+      "example_eligible": true,
+      "exempt_reason": null
+    },
+    {
       "name": "BrainFrameComposer",
       "header": "viz/brain/brainframecomposer.h",
       "library": "viz",
@@ -14417,7 +14471,10 @@
       "example": "ex_disp3d_scene",
       "example_state": "built",
       "including_examples": [
-        "ex_disp3d_scene"
+        "ex_disp3d_scene",
+        "ex_fiff_api",
+        "ex_fs_surface",
+        "ex_scene"
       ],
       "snippets": [
         "ex_disp3d_scene/main.cpp#brain_surface_usage",
@@ -14441,7 +14498,10 @@
       "example": "ex_disp3d_scene",
       "example_state": "built",
       "including_examples": [
-        "ex_disp3d_scene"
+        "ex_disp3d_scene",
+        "ex_fiff_api",
+        "ex_fs_surface",
+        "ex_scene"
       ],
       "snippets": [
         "ex_disp3d_scene/main.cpp#brain_surface_usage",
@@ -14582,7 +14642,9 @@
       "example": "ex_disp3d_scene",
       "example_state": "built",
       "including_examples": [
-        "ex_disp3d_scene"
+        "ex_disp3d_scene",
+        "ex_fiff_api",
+        "ex_scene"
       ],
       "snippets": [
         "ex_disp3d_scene/main.cpp#mesh_factory_usage"
@@ -14962,7 +15024,8 @@
       "example": "ex_disp3d_scene",
       "example_state": "built",
       "including_examples": [
-        "ex_disp3d_scene"
+        "ex_disp3d_scene",
+        "ex_evoked_grad_amp"
       ],
       "snippets": [
         "ex_disp3d_scene/main.cpp#sensor_field_mapper_usage"
@@ -15177,7 +15240,9 @@
       "test_resolves": true,
       "example": "ex_scene",
       "example_state": "built",
-      "including_examples": [],
+      "including_examples": [
+        "ex_find_evoked"
+      ],
       "snippets": [
         "ex_scene/main.cpp#scene_usage"
       ],
@@ -15199,6 +15264,15 @@
       "example": "ex_scene",
       "example_state": "built",
       "including_examples": [
+        "ex_dsp_artifacts",
+        "ex_dsp_maxwell",
+        "ex_fiff_api",
+        "ex_fiff_io",
+        "ex_fiff_sniffer",
+        "ex_filtering",
+        "ex_find_evoked",
+        "ex_make_layout",
+        "ex_read_write_raw",
         "ex_scene"
       ],
       "snippets": [
@@ -15420,6 +15494,44 @@
       "exempt_reason": "registry: Shape recorded by Canvas::draw_text(); read by the backends."
     },
     {
+      "name": "FigureWriter",
+      "header": "viz/figures/figure_writer.h",
+      "library": "viz",
+      "kind": "exported-class",
+      "exported": true,
+      "registered": true,
+      "registry_status": "documented",
+      "test": "test_viz_figure_view",
+      "test_resolves": true,
+      "example": "ex_scene",
+      "example_state": "built",
+      "including_examples": [
+        "ex_dsp_analysis",
+        "ex_dsp_artifacts",
+        "ex_dsp_maxwell",
+        "ex_dsp_preprocessing",
+        "ex_dsp_rt",
+        "ex_evoked_grad_amp",
+        "ex_fiff_api",
+        "ex_fiff_io",
+        "ex_fiff_sniffer",
+        "ex_fiff_structure",
+        "ex_filtering",
+        "ex_find_evoked",
+        "ex_fs_surface",
+        "ex_make_layout",
+        "ex_read_write_raw",
+        "ex_scene"
+      ],
+      "snippets": [
+        "ex_scene/main.cpp#figure_writer_usage"
+      ],
+      "api_page": "doc/website/docs/api/viz/figure-writer.mdx",
+      "python_equiv": null,
+      "example_eligible": true,
+      "exempt_reason": null
+    },
+    {
       "name": "FilterResponseFigure",
       "header": "viz/figures/filter_response_figure.h",
       "library": "viz",
@@ -15451,6 +15563,7 @@
       "example": "ex_scene",
       "example_state": "built",
       "including_examples": [
+        "ex_filtering",
         "ex_scene"
       ],
       "snippets": [
@@ -15495,6 +15608,20 @@
       "example": "ex_scene",
       "example_state": "built",
       "including_examples": [
+        "ex_dsp_analysis",
+        "ex_dsp_artifacts",
+        "ex_dsp_maxwell",
+        "ex_dsp_preprocessing",
+        "ex_dsp_rt",
+        "ex_evoked_grad_amp",
+        "ex_fiff_api",
+        "ex_fiff_io",
+        "ex_fiff_sniffer",
+        "ex_fiff_structure",
+        "ex_filtering",
+        "ex_find_evoked",
+        "ex_make_layout",
+        "ex_read_write_raw",
         "ex_scene"
       ],
       "snippets": [
@@ -15581,6 +15708,20 @@
       "example": "ex_scene",
       "example_state": "built",
       "including_examples": [
+        "ex_dsp_analysis",
+        "ex_dsp_artifacts",
+        "ex_dsp_maxwell",
+        "ex_dsp_preprocessing",
+        "ex_dsp_rt",
+        "ex_evoked_grad_amp",
+        "ex_fiff_api",
+        "ex_fiff_io",
+        "ex_fiff_sniffer",
+        "ex_fiff_structure",
+        "ex_filtering",
+        "ex_find_evoked",
+        "ex_make_layout",
+        "ex_read_write_raw",
         "ex_scene",
         "ex_scene_sdl"
       ],
@@ -15661,7 +15802,9 @@
       "test_resolves": true,
       "example": "ex_scene",
       "example_state": "built",
-      "including_examples": [],
+      "including_examples": [
+        "ex_dsp_analysis"
+      ],
       "snippets": [
         "ex_scene/main.cpp#scene_usage"
       ],
@@ -15683,6 +15826,12 @@
       "example": "ex_scene",
       "example_state": "built",
       "including_examples": [
+        "ex_dsp_analysis",
+        "ex_dsp_artifacts",
+        "ex_dsp_maxwell",
+        "ex_dsp_preprocessing",
+        "ex_dsp_rt",
+        "ex_fiff_structure",
         "ex_scene"
       ],
       "snippets": [
@@ -15749,6 +15898,7 @@
       "example": "ex_scene",
       "example_state": "built",
       "including_examples": [
+        "ex_make_layout",
         "ex_scene"
       ],
       "snippets": [
@@ -16109,6 +16259,7 @@
       "example": "ex_scene",
       "example_state": "built",
       "including_examples": [
+        "ex_evoked_grad_amp",
         "ex_scene"
       ],
       "snippets": [
@@ -18069,6 +18220,12 @@
       "example": null,
       "example_state": "none",
       "including_examples": [
+        "ex_dsp_artifacts",
+        "ex_dsp_maxwell",
+        "ex_fiff_io",
+        "ex_fiff_sniffer",
+        "ex_filtering",
+        "ex_read_write_raw",
         "ex_scene_sdl"
       ],
       "snippets": [],
@@ -18089,7 +18246,14 @@
       "test_resolves": true,
       "example": null,
       "example_state": "none",
-      "including_examples": [],
+      "including_examples": [
+        "ex_dsp_artifacts",
+        "ex_dsp_maxwell",
+        "ex_fiff_io",
+        "ex_fiff_sniffer",
+        "ex_filtering",
+        "ex_read_write_raw"
+      ],
       "snippets": [],
       "api_page": "doc/website/docs/api/viz/trace-draw.mdx",
       "python_equiv": null,
@@ -18108,7 +18272,14 @@
       "test_resolves": true,
       "example": null,
       "example_state": "none",
-      "including_examples": [],
+      "including_examples": [
+        "ex_dsp_artifacts",
+        "ex_dsp_maxwell",
+        "ex_fiff_io",
+        "ex_fiff_sniffer",
+        "ex_filtering",
+        "ex_read_write_raw"
+      ],
       "snippets": [],
       "api_page": "doc/website/docs/api/viz/trace-geometry.mdx",
       "python_equiv": null,
@@ -18127,7 +18298,14 @@
       "test_resolves": true,
       "example": null,
       "example_state": "none",
-      "including_examples": [],
+      "including_examples": [
+        "ex_dsp_artifacts",
+        "ex_dsp_maxwell",
+        "ex_fiff_io",
+        "ex_fiff_sniffer",
+        "ex_filtering",
+        "ex_read_write_raw"
+      ],
       "snippets": [],
       "api_page": "doc/website/docs/api/viz/trace-style.mdx",
       "python_equiv": null,
@@ -18146,7 +18324,14 @@
       "test_resolves": true,
       "example": null,
       "example_state": "none",
-      "including_examples": [],
+      "including_examples": [
+        "ex_dsp_artifacts",
+        "ex_dsp_maxwell",
+        "ex_fiff_io",
+        "ex_fiff_sniffer",
+        "ex_filtering",
+        "ex_read_write_raw"
+      ],
       "snippets": [],
       "api_page": "doc/website/docs/api/viz/trace-uniforms.mdx",
       "python_equiv": null,
@@ -18165,7 +18350,14 @@
       "test_resolves": true,
       "example": null,
       "example_state": "none",
-      "including_examples": [],
+      "including_examples": [
+        "ex_dsp_artifacts",
+        "ex_dsp_maxwell",
+        "ex_fiff_io",
+        "ex_fiff_sniffer",
+        "ex_filtering",
+        "ex_read_write_raw"
+      ],
       "snippets": [],
       "api_page": "doc/website/docs/api/viz/trace-markers.mdx",
       "python_equiv": null,
@@ -18222,7 +18414,14 @@
       "test_resolves": true,
       "example": null,
       "example_state": "none",
-      "including_examples": [],
+      "including_examples": [
+        "ex_dsp_artifacts",
+        "ex_dsp_maxwell",
+        "ex_fiff_io",
+        "ex_fiff_sniffer",
+        "ex_filtering",
+        "ex_read_write_raw"
+      ],
       "snippets": [],
       "api_page": "doc/website/docs/api/viz/trace-view.mdx",
       "python_equiv": null,

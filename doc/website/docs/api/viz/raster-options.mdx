@@ -60,7 +60,7 @@ const Expected<void> png = to_raster(chart).save_png(dir / "plot.png");
 
 Scene library: draw a figure on a Canvas, plot a line chart, and write both as SVG and PNG without Qt.
 
-````cpp title="src/examples/ex_scene/main.cpp, line 225"
+````cpp title="src/examples/ex_scene/main.cpp, line 231"
 const std::shared_ptr<const FontLibrary> fonts = FontLibrary::shared();
 const FontTextMetrics fontMetrics(fonts);
 const DisplayList typeset = plot.render(480, 320, fontMetrics, Font{"", 0.0, 13.0});

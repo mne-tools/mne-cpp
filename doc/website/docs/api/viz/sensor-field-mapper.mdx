@@ -334,6 +334,18 @@ const std::string headKey = SensorFieldMapper::findHeadSurfaceKey(sceneSurfaces)
 ok &= expect(std::abs(contourSpacing - 50e-15f) < 1e-20f && headKey == "bem_head", "SensorFieldMapper: 50 fT contours, EEG map on bem_head");
 ````
 
+### [ex_evoked_grad_amp](../../examples/viz/ex_evoked_grad_amp.mdx)
+
+Compute tangential gradient amplitudes from planar gradiometer data.
+
+````cpp title="src/examples/ex_evoked_grad_amp/main.cpp, line 107"
+float radius = 0.0f;
+const Vector3f originHead = viz::SensorFieldMapper::fitSphereOrigin(info, &radius);
+float origin[3] = {originHead.x(), originHead.y(), originHead.z()};
+FiffCoordTrans::apply_trans(origin, info.dev_head_t.inverted(), true);
+const Vector3d center(origin[0], origin[1], 0.0);
+````
+
 ## Authors of this file
 
 - Christoph Dinh &lt;christoph.dinh@mne-cpp.org&gt;

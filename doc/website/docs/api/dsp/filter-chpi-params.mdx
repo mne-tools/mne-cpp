@@ -32,18 +32,18 @@ filterChpi(chpi, info, sFreq, coilFreqs, chpiParams);
 
 ## Example
 
-- Start here: [ex_dsp_maxwell](../../examples/dsp/ex_dsp_maxwell.mdx) — DSP Maxwell filtering: SSS, bad-channel detection, movement compensation, fine calibration and cHPI removal.
+- Start here: [ex_dsp_maxwell](../../examples/viz/ex_dsp_maxwell.mdx) — DSP Maxwell filtering: SSS, bad-channel detection, movement compensation, fine calibration and cHPI removal.
 - Full source: [`src/examples/ex_dsp_maxwell/main.cpp`](https://github.com/mne-tools/mne-cpp/tree/staging/src/examples/ex_dsp_maxwell/main.cpp)
 - Build target: `ex_dsp_maxwell` (runs under CTest)
 - Data: [mne-cpp-test-data](https://github.com/mne-tools/mne-cpp-test-data)
 
 ## Used in examples
 
-### [ex_dsp_maxwell](../../examples/dsp/ex_dsp_maxwell.mdx)
+### [ex_dsp_maxwell](../../examples/viz/ex_dsp_maxwell.mdx)
 
 DSP Maxwell filtering: SSS, bad-channel detection, movement compensation, fine calibration and cHPI removal.
 
-````cpp title="src/examples/ex_dsp_maxwell/main.cpp, line 195"
+````cpp title="src/examples/ex_dsp_maxwell/main.cpp, line 303"
 const std::vector<double> coilFreqs{83.0};
 FilterChpiParams chpiParams; // +-2 Hz order-4 notches on the MEG channels only
 filterChpi(chpi, info, sFreq, coilFreqs, chpiParams);

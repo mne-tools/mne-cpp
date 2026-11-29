@@ -521,18 +521,18 @@ This corresponds to the old sizeof(fiffTagRec) - sizeof(fiff_data_t *).
 
 ## Example
 
-- Start here: [ex_fiff_api](../../examples/fiff/ex_fiff_api.mdx) — FIFF library: measurement info, channels, digitizer, transforms, projectors, covariance, events, annotations, evoked sets and the low-level file structure.
+- Start here: [ex_fiff_api](../../examples/viz/ex_fiff_api.mdx) — FIFF library: measurement info, channels, digitizer, transforms, projectors, covariance, events, annotations, evoked sets and the low-level file structure.
 - Full source: [`src/examples/ex_fiff_api/main.cpp`](https://github.com/mne-tools/mne-cpp/tree/staging/src/examples/ex_fiff_api/main.cpp)
 - Build target: `ex_fiff_api` (runs under CTest)
 - Data: [mne-cpp-test-data](https://github.com/mne-tools/mne-cpp-test-data)
 
 ## Used in examples
 
-### [ex_fiff_api](../../examples/fiff/ex_fiff_api.mdx)
+### [ex_fiff_api](../../examples/viz/ex_fiff_api.mdx)
 
 FIFF library: measurement info, channels, digitizer, transforms, projectors, covariance, events, annotations, evoked sets and the low-level file structure.
 
-````cpp title="src/examples/ex_fiff_api/main.cpp, line 226"
+````cpp title="src/examples/ex_fiff_api/main.cpp, line 344"
 FiffStream stream(QString(dir + "/sample_audvis-ave.fif").toStdU16String());
 const bool opened = stream.open();
 const std::vector<std::shared_ptr<FiffDirNode>> measNodes = stream.dirtree()->dir_tree_find(FIFFB_MEAS_INFO);
@@ -541,6 +541,27 @@ const FiffId fileId = stream.id();
 stream.close();
 ok &= expect(opened && measNodes.size() == 1 && nchan && *nchan->to_int() == 376 && !fileId.empty() && fileId.version > 0,
              "FiffStream/FiffDirNode/FiffTag/FiffId: the FIFF_NCHAN tag of the measurement block reads 376");
+````
+
+### [ex_fiff_sniffer](../../examples/fiff/ex_fiff_sniffer.mdx)
+
+Read a FIFF file from a memory buffer with a chosen byte order and summarise its contents.
+
+````cpp title="src/examples/ex_fiff_sniffer/main.cpp, line 272"
+    if (const std::optional<FiffTag> tag = stream.read_tag(entry.pos)) {
+        firstSample = *tag->to_int();
+    }
+    continue;
+}
+if (entry.kind != FIFF_DATA_BUFFER) {
+    continue;
+}
+const std::optional<FiffTag> tag = stream.read_tag(entry.pos);
+if (!tag || (tag->type != FIFFT_DAU_PACK16 && tag->type != FIFFT_SHORT && tag->type != FIFFT_INT && tag->type != FIFFT_FLOAT)) {
+    return;
+}
+const std::size_t bytes = tag->type == FIFFT_INT || tag->type == FIFFT_FLOAT ? 4 : 2;
+integers = tag->type != FIFFT_FLOAT;
 ````
 
 ## Authors of this file

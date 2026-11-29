@@ -191,11 +191,53 @@ Draws the sensors in scene coordinates with the current transform of `canvas`.
 
 ## Used in examples
 
+### [ex_make_layout](../../examples/viz/ex_make_layout.mdx)
+
+Project the 3D sensor positions of a FIFF file onto a 2D channel layout.
+
+````cpp title="src/examples/ex_make_layout/main.cpp, line 133"
+    return common;
+};
+const std::size_t shared = commonPrefix(names);
+std::vector<viz::SensorLayout::Sensor> sensors;
+std::vector<std::string> labels;
+sensors.reserve(places.size());
+labels.reserve(places.size());
+for (const auto& [position, here] : places) {
+    const std::size_t common = commonPrefix(here);
+    std::string label = here.front().substr(std::min(shared, common), common - std::min(shared, common));
+    for (std::size_t k = 0; k < here.size(); ++k) {
+        label += (k == 0 ? "" : "/") + here[k].substr(common);
+    }
+    labels.push_back(std::move(label));
+````
+
+### [ex_evoked_grad_amp](../../examples/viz/ex_evoked_grad_amp.mdx)
+
+Compute tangential gradient amplitudes from planar gradiometer data.
+
+````cpp title="src/examples/ex_evoked_grad_amp/main.cpp, line 113"
+std::vector<viz::SensorLayout::Sensor> sensors;
+std::vector<double> values;
+sensors.reserve(good.size());
+values.reserve(good.size());
+for (const int p : good) {
+    const Vector3d r = info.chs[static_cast<std::size_t>(pairs(p, 0))].chpos.r0.cast<double>() - center;
+    const double polar = std::acos(r.z() / r.norm());
+    const double azimuth = std::atan2(r.y(), r.x());
+    const double distance = polar * r.norm() / (std::numbers::pi / 2.0);
+    std::string name = info.ch_names[static_cast<std::size_t>(pairs(p, 0))];
+    name.back() = 'x';
+    sensors.push_back({name, {center.x() + distance * std::cos(azimuth), center.y() + distance * std::sin(azimuth)}});
+    values.push_back(std::sqrt(evoked.data(pairs(p, 0), peak)) * 1e13); // T/m -> fT/cm
+}
+````
+
 ### [ex_scene](../../examples/viz/ex_scene.mdx)
 
 Scene library: draw a figure on a Canvas, plot a line chart, and write both as SVG and PNG without Qt.
 
-````cpp title="src/examples/ex_scene/main.cpp, line 140"
+````cpp title="src/examples/ex_scene/main.cpp, line 146"
 // Three sensors of an .lout layout; the click selects the middle one, as in the channel selection view
 SensorLayout sensors;
 sensors.set_sensors({{"MEG 0111", {0.0, 0.0}}, {"MEG 0121", {6.0, 0.0}}, {"MEG 0131", {12.0, 0.0}}});

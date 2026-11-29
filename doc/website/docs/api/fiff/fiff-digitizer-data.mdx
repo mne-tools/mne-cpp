@@ -87,18 +87,18 @@ Reads the digitizer data of a FIFF file: the points of its isotrak block in head
 
 ## Example
 
-- Start here: [ex_fiff_api](../../examples/fiff/ex_fiff_api.mdx) — FIFF library: measurement info, channels, digitizer, transforms, projectors, covariance, events, annotations, evoked sets and the low-level file structure.
+- Start here: [ex_fiff_api](../../examples/viz/ex_fiff_api.mdx) — FIFF library: measurement info, channels, digitizer, transforms, projectors, covariance, events, annotations, evoked sets and the low-level file structure.
 - Full source: [`src/examples/ex_fiff_api/main.cpp`](https://github.com/mne-tools/mne-cpp/tree/staging/src/examples/ex_fiff_api/main.cpp)
 - Build target: `ex_fiff_api` (runs under CTest)
 - Data: [mne-cpp-test-data](https://github.com/mne-tools/mne-cpp-test-data)
 
 ## Used in examples
 
-### [ex_fiff_api](../../examples/fiff/ex_fiff_api.mdx)
+### [ex_fiff_api](../../examples/viz/ex_fiff_api.mdx)
 
 FIFF library: measurement info, channels, digitizer, transforms, projectors, covariance, events, annotations, evoked sets and the low-level file structure.
 
-````cpp title="src/examples/ex_fiff_api/main.cpp, line 253"
+````cpp title="src/examples/ex_fiff_api/main.cpp, line 371"
 FiffDigitizerData digData;
 digData.points = info.dig;
 digData.coord_frame = FIFFV_COORD_HEAD;
@@ -112,15 +112,13 @@ ok &= expect(digData.nfids() == 3 && (Map<Vector3f>(digData.mri_fids[0].r) - Vec
 
 Read a FIFF file from a memory buffer with a chosen byte order and summarise its contents.
 
-````cpp title="src/examples/ex_fiff_sniffer/main.cpp, line 136"
-            const FiffDigitizerData& digData = *read;
-            std::cout << "Digitizer data found.\n";
-            std::cout << "Number of digitizer points: " << digData.points.size() << "\n";
-            for (auto& point : digData.points) {
-                if (point.kind == FIFFV_POINT_HPI) {
-                    std::cout << "HPI Point " << point.ident << " - " << point.r[0] << ", " << point.r[1] << ", " << point.r[2] << "\n";
-                }
-            }
+````cpp title="src/examples/ex_fiff_sniffer/main.cpp, line 422"
+    const FiffDigitizerData& digData = *read;
+    std::cout << "Digitizer data found.\n";
+    std::cout << "Number of digitizer points: " << digData.points.size() << "\n";
+    for (auto& point : digData.points) {
+        if (point.kind == FIFFV_POINT_HPI) {
+            std::cout << "HPI Point " << point.ident << " - " << point.r[0] << ", " << point.r[1] << ", " << point.r[2] << "\n";
         }
     }
 }

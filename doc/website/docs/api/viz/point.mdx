@@ -23,6 +23,45 @@ A point, or a vector between two points.
 
 No example of its own: Coordinate pair taken by Canvas and the plots.
 
+## Used in examples
+
+### [ex_fiff_sniffer](../../examples/fiff/ex_fiff_sniffer.mdx)
+
+Read a FIFF file from a memory buffer with a chosen byte order and summarise its contents.
+
+````cpp title="src/examples/ex_fiff_sniffer/main.cpp, line 406"
+            std::cout << "HPI Point " << point.ident << " - " << point.r[0] << ", " << point.r[1] << ", " << point.r[2] << "\n";
+        }
+    }
+}
+count = 0;
+for (auto& data : p_fiffIO.evoked) {
+    std::cout << "--- \n";
+    std::cout << "Evoked Set " << count << "\n";
+    std::cout << "Sample frequency: " << data->info.sfreq << "\n";
+    std::cout << "LineFreq: " << data->info.linefreq << " | Highpass: " << data->info.highpass << " | Lowpass: " << data->info.lowpass << "\n";
+    std::cout << "Num. averaged epochs: " << data->nave << "\n";
+}
+std::cout << "--- \n";
+std::cout << "--------------------------------------\n";
+````
+
+### [ex_make_layout](../../examples/viz/ex_make_layout.mdx)
+
+Project the 3D sensor positions of a FIFF file onto a 2D channel layout.
+
+````cpp title="src/examples/ex_make_layout/main.cpp, line 178"
+        const viz::Point dot = toFigure.map(layout.scene_position(i));
+        canvas.draw_text(viz::Rect{dot.x - 60, dot.y - 11 - line, 120, line}, viz::Align::HCenter | viz::Align::Bottom, labels[i]);
+    }
+    viz::FigureWriter::save(canvas.take(), "layout",
+                            std::format("The 2-D layout written to {}: the {} sensors of {} projected onto a disk of radius {:g}, one dot per position, "
+                                        "labelled with the channel names there.",
+                                        options["--fileOut"], positions.size(), input.filename().string(), layoutOptions.radius));
+    return EXIT_SUCCESS;
+}
+````
+
 ## Authors of this file
 
 - Christoph Dinh &lt;christoph.dinh@mne-cpp.org&gt;

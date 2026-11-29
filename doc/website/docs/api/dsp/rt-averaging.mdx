@@ -26,9 +26,11 @@ Moving mean of the newest epochs of every event code, updated with each block.
 ```cpp title="src/examples/ex_dsp_rt/main.cpp"
 // 20 samples before and 80 from each onset on stim row 2, the mean of the newest 10 epochs per event code
 RtAveraging averaging(info, {.pre_stim = 20, .post_stim = 80, .trigger_channel = 2, .averages = 10});
+std::vector<RowVectorXd> running; // MEG0111 of the average after each block
 for (const MatrixXd& block : blocks) {
     for (const int code : averaging.update(block)) {
         std::println("event {}: {} epochs averaged", code, averaging.evoked().evoked.front().nave);
+        running.push_back(averaging.evoked().evoked.front().data.row(0));
     }
 }
 ```
@@ -112,20 +114,20 @@ Drops all epochs and evoked responses and starts a new stream.
 
 DSP real-time workers: averaging, covariance, noise spectrum, connectivity, HPI fitting and inverse operators.
 
-````cpp title="src/examples/ex_dsp_rt/main.cpp, line 137"
+````cpp title="src/examples/ex_dsp_rt/main.cpp, line 146"
 // 20 samples before and 80 from each onset on stim row 2, the mean of the newest 10 epochs per event code
 RtAveraging averaging(info, {.pre_stim = 20, .post_stim = 80, .trigger_channel = 2, .averages = 10});
+std::vector<RowVectorXd> running; // MEG0111 of the average after each block
 for (const MatrixXd& block : blocks) {
     for (const int code : averaging.update(block)) {
         std::println("event {}: {} epochs averaged", code, averaging.evoked().evoked.front().nave);
+        running.push_back(averaging.evoked().evoked.front().data.row(0));
     }
 }
 // Average of k = 1..4 is 2.5 after the trigger and 0 before it; MEG0121 stays at -2
 bool avgOk = averaging.evoked().evoked.size() == 1;
 if (avgOk) {
     const FiffEvoked& evoked = averaging.evoked().evoked.front();
-    avgOk = evoked.nave == nBlocks && evoked.data.cols() == 100 && evoked.comment == "1" && std::fabs(evoked.data(0, 30) - 2.5) < 1e-12 && std::fabs(evoked.data(0, 10)) < 1e-12 && std::fabs(evoked.data(1, 60) + 2.0) < 1e-12 && std::fabs(evoked.times(20)) < 1e-6;
-}
 ````
 
 ## Authors of this file

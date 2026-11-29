@@ -33,18 +33,18 @@ const auto posBack = MaxwellMovementComp::read_head_pos(posPath);
 
 ## Example
 
-- Start here: [ex_dsp_maxwell](../../examples/dsp/ex_dsp_maxwell.mdx) — DSP Maxwell filtering: SSS, bad-channel detection, movement compensation, fine calibration and cHPI removal.
+- Start here: [ex_dsp_maxwell](../../examples/viz/ex_dsp_maxwell.mdx) — DSP Maxwell filtering: SSS, bad-channel detection, movement compensation, fine calibration and cHPI removal.
 - Full source: [`src/examples/ex_dsp_maxwell/main.cpp`](https://github.com/mne-tools/mne-cpp/tree/staging/src/examples/ex_dsp_maxwell/main.cpp)
 - Build target: `ex_dsp_maxwell` (runs under CTest)
 - Data: [mne-cpp-test-data](https://github.com/mne-tools/mne-cpp-test-data)
 
 ## Used in examples
 
-### [ex_dsp_maxwell](../../examples/dsp/ex_dsp_maxwell.mdx)
+### [ex_dsp_maxwell](../../examples/viz/ex_dsp_maxwell.mdx)
 
 DSP Maxwell filtering: SSS, bad-channel detection, movement compensation, fine calibration and cHPI removal.
 
-````cpp title="src/examples/ex_dsp_maxwell/main.cpp, line 158"
+````cpp title="src/examples/ex_dsp_maxwell/main.cpp, line 266"
 std::vector<HeadPosEntry> headPos(1); // one position from t = 0: identity rotation, no translation
 MaxwellMoveCompParams moveParams;
 moveParams.origin = params.origin;

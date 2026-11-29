@@ -256,44 +256,70 @@ No example of its own: Event, epoch and annotation markers of the trace view; dr
 
 ## Used in examples
 
-### [ex_acq_devices](../../examples/acq/ex_acq_devices.mdx)
+### [ex_dsp_artifacts](../../examples/viz/ex_dsp_artifacts.mdx)
 
-Pick an acquisition device or its simulator, watch it, record it to FIFF and play the recording back.
+Artifact detection and repair with the dsp library on a recording with planted defects.
 
-````cpp title="src/examples/ex_acq_devices/main.cpp, line 603"
-    const auto width = static_cast<std::uint64_t>(m_width);
-    std::erase_if(m_events, [&](const AcqEvent& e) { return e.sample + width < m_next; }); // overwritten
-    std::vector<TraceMarkers::Event> markers;
-    markers.reserve(m_events.size() + 1);
-    for (const AcqEvent& e : m_events) {
-        markers.push_back({static_cast<int>(e.sample % width), e.code, Color::black(), std::to_string(e.code)});
+````cpp title="src/examples/ex_dsp_artifacts/main.cpp, line 136"
+ * per-second bands, with the channel names on the left, a title above and the time in seconds below.
+ */
+viz::DisplayList trace_panel(const std::string& title, const MatrixXd& data, double sfreq, const std::vector<viz::TraceBuffer::ChannelSpec>& channels,
+                             const std::vector<viz::TraceView::Annotation>& spans, const viz::TraceMarkers& markers, double width,
+                             double height, const viz::TextMetrics& metrics, const viz::Font& font)
+{
+    const double line = metrics.height(font);
+    double nameWidth = 0.0;
+    for (const viz::TraceBuffer::ChannelSpec& channel : channels) {
+        nameWidth = std::max(nameWidth, metrics.advance(font, channel.name) + 16.0);
     }
-    markers.push_back({static_cast<int>(m_next % width), 0, Color{0, 110, 230}, "now"});
-    std::sort(markers.begin(), markers.end(), [](const auto& a, const auto& b) { return a.sample < b.sample; });
-    m_model.setData(m_sweep, 0);
-    m_browser.set_events(std::move(markers));
-    updateHeader();
-}
-if (ended) {
+    const double top = 2 * line + 8;
+    const double traceWidth = std::floor(width - nameWidth - 16);
+    const double traceHeight = std::floor(height - top - 2 * line - 18);
 ````
 
-### [ex_scene_sdl](../../examples/viz/ex_scene_sdl.mdx)
+### [ex_filtering](../../examples/viz/ex_filtering.mdx)
 
-Trace view in an SDL3 window, without Qt: mne_scene's view and software renderer in another toolkit.
+Band-pass filter the MEG channels of a raw FIFF recording with a cosine FIR filter and write the result.
 
-````cpp title="src/examples/ex_scene_sdl/main.cpp, line 277"
-browser.set_sfreq(kSfreq);
-browser.set_window_seconds(10.0);
-browser.set_file_bounds(0, kSeconds * static_cast<int>(kSfreq) - 1);
-std::vector<TraceMarkers::Event> events;
-events.reserve(kSeconds / 2);
-for (int second = 2; second < kSeconds; second += 2) {
-    const int type = 1 + (second / 2) % 3;
-    events.push_back({second * static_cast<int>(kSfreq), type, type == 1 ? Color{200, 30, 30} : Color{30, 140, 60}, std::to_string(type)});
-}
-browser.set_events(std::move(events));
-browser.set_annotations({{5000, 6500, Color{0, 90, 200}, "blink"}});
+````cpp title="src/examples/ex_filtering/main.cpp, line 96"
+ * per-second bands, with the channel names on the left, a title above and the time in seconds below.
+ */
+viz::DisplayList trace_panel(const std::string& title, const MatrixXd& data, double sfreq, const std::vector<viz::TraceBuffer::ChannelSpec>& channels,
+                             const std::vector<viz::TraceView::Annotation>& spans, const viz::TraceMarkers& markers, double width,
+                             double height, const viz::TextMetrics& metrics, const viz::Font& font)
+{
+    const double line = metrics.height(font);
+    double nameWidth = 0.0;
+    for (const viz::TraceBuffer::ChannelSpec& channel : channels) {
+        nameWidth = std::max(nameWidth, metrics.advance(font, channel.name) + 16.0);
+    }
+    const double top = 2 * line + 8;
+    const double traceWidth = std::floor(width - nameWidth - 16);
+    const double traceHeight = std::floor(height - top - 2 * line - 18);
 ````
+
+### [ex_dsp_maxwell](../../examples/viz/ex_dsp_maxwell.mdx)
+
+DSP Maxwell filtering: SSS, bad-channel detection, movement compensation, fine calibration and cHPI removal.
+
+````cpp title="src/examples/ex_dsp_maxwell/main.cpp, line 124"
+ * per-second bands, with the channel names on the left, a title above and the time in seconds below.
+ */
+viz::DisplayList trace_panel(const std::string& title, const MatrixXd& data, double sfreq, const std::vector<viz::TraceBuffer::ChannelSpec>& channels,
+                             const std::vector<viz::TraceView::Annotation>& spans, const viz::TraceMarkers& markers, double width,
+                             double height, const viz::TextMetrics& metrics, const viz::Font& font)
+{
+    const double line = metrics.height(font);
+    double nameWidth = 0.0;
+    for (const viz::TraceBuffer::ChannelSpec& channel : channels) {
+        nameWidth = std::max(nameWidth, metrics.advance(font, channel.name) + 16.0);
+    }
+    const double top = 2 * line + 8;
+    const double traceWidth = std::floor(width - nameWidth - 16);
+    const double traceHeight = std::floor(height - top - 2 * line - 18);
+````
+
+Also used in [ex_acq_devices](../../examples/acq/ex_acq_devices.mdx), [ex_fiff_io](../../examples/viz/ex_fiff_io.mdx), [ex_fiff_sniffer](../../examples/fiff/ex_fiff_sniffer.mdx), [ex_read_write_raw](../../examples/viz/ex_read_write_raw.mdx), [ex_scene_sdl](../../examples/viz/ex_scene_sdl.mdx).
 
 ## Authors of this file
 

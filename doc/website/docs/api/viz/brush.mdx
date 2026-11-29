@@ -82,11 +82,32 @@ No example of its own: Fill of shapes; a value type set on Canvas, used in the e
 
 ## Used in examples
 
+### [ex_fiff_api](../../examples/viz/ex_fiff_api.mdx)
+
+FIFF library: measurement info, channels, digitizer, transforms, projectors, covariance, events, annotations, evoked sets and the low-level file structure.
+
+````cpp title="src/examples/ex_fiff_api/main.cpp, line 192"
+    canvas.set_pen(color);
+    canvas.set_brush(Brush::solid(color));
+    canvas.draw_ellipse({x + 6.0, kLegend / 2.0}, 6.0, 6.0);
+    canvas.set_pen(text);
+    canvas.draw_text(Rect{x + 18.0, 0.0, 240.0, kLegend}, Align::Left | Align::VCenter, label);
+    x += 40.0 + metrics.advance(font, label);
+}
+const std::array<std::pair<ViewPreset, const char*>, 2> views{{{ViewPreset::Front, "from the front"}, {ViewPreset::Left, "from the left"}}};
+for (std::size_t i = 0; i < views.size(); ++i) {
+    snapshot.view().preset = static_cast<int>(views[i].first);
+    const auto image = std::make_shared<const Image>(snapshot.render(static_cast<int>(kWidth), static_cast<int>(kHeight), 2.0));
+    const double left = static_cast<double>(i) * kWidth;
+    canvas.draw_image(Rect{left, kLegend, kWidth, kHeight}, image, true);
+    canvas.set_pen(text);
+````
+
 ### [ex_scene](../../examples/viz/ex_scene.mdx)
 
 Scene library: draw a figure on a Canvas, plot a line chart, and write both as SVG and PNG without Qt.
 
-````cpp title="src/examples/ex_scene/main.cpp, line 93"
+````cpp title="src/examples/ex_scene/main.cpp, line 99"
 Canvas canvas(200, 120, Color::white());
 canvas.set_antialiasing(true);
 canvas.set_pen(Pen{{50, 100, 150}, 1.5});

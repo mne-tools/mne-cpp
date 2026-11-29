@@ -186,6 +186,24 @@ Number of vertices in a subdivided icosahedron (for picking calculations).
 
 ## Used in examples
 
+### [ex_fiff_api](../../examples/viz/ex_fiff_api.mdx)
+
+FIFF library: measurement info, channels, digitizer, transforms, projectors, covariance, events, annotations, evoked sets and the low-level file structure.
+
+````cpp title="src/examples/ex_fiff_api/main.cpp, line 136"
+        coil.block<3, 1>(0, 2) = ch.chpos.ez;
+        coil.block<3, 1>(0, 3) = ch.chpos.r0;
+        const Eigen::Matrix4f head = info.dev_head_t.trans * coil;
+        snapshot.set_surface(std::format("sens_meg_mag_{}", ch.ch_name), MeshFactory::createPlate(head.block<3, 1>(0, 3), head, megColor, 0.014f));
+        center += head.block<3, 1>(0, 3);
+        ++magnetometers;
+    } else if (ch.kind == FIFFV_EEG_CH) {
+        eeg.push_back(ch.chpos.r0); // EEG electrodes are in head coordinates already
+    }
+}
+snapshot.set_surface("sens_eeg_electrodes", MeshFactory::createBatchedSpheres(eeg, 0.004f, eegColor));
+````
+
 ### [ex_disp3d_scene](../../examples/viz_qt/ex_disp3d_scene.mdx)
 
 Disp3D scene data: sensor-to-surface interpolation, electrodes, MRI slices, video overlay and layers.
@@ -199,6 +217,20 @@ Eigen::Vector3f markerMax;
 marker->boundingBox(markerMin, markerMax);
 ok &= expect(static_cast<int>(marker->vertexCount()) == MeshFactory::sphereVertexCount(1) && rod->indexCount() > 0 && std::abs(markerMax.z() - 0.055f) < 1e-4f,
              "MeshFactory: the marker sphere spans 5 mm around its centre, the rod has triangles");
+````
+
+### [ex_scene](../../examples/viz/ex_scene.mdx)
+
+Scene library: draw a figure on a Canvas, plot a line chart, and write both as SVG and PNG without Qt.
+
+````cpp title="src/examples/ex_scene/main.cpp, line 260"
+// A 3-D brain scene rendered on the CPU, without a window system or GPU: two hemispheres in a translucent head
+BrainSnapshot brain;
+brain.set_surface("lh_pial", MeshFactory::createSphere(Eigen::Vector3f(-0.032f, 0.f, 0.f), 0.03f, Color{200, 190, 180}, 3));
+brain.set_surface("rh_pial", MeshFactory::createSphere(Eigen::Vector3f(0.032f, 0.f, 0.f), 0.03f, Color{200, 190, 180}, 3));
+const std::shared_ptr<BrainSurface> head = MeshFactory::createSphere(Eigen::Vector3f::Zero(), 0.085f, Color{230, 190, 160}, 3);
+head->setTissueType(BrainSurface::TissueSkin);
+brain.set_surface("bem_head", head);
 ````
 
 ## Authors of this file

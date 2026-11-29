@@ -76,6 +76,67 @@ Sets pixel (`x`, `y`), which must lie in the image.
 
 No example of its own: RGBA pixels drawn by Canvas::draw_image(); a plain value type.
 
+## Used in examples
+
+### [ex_fiff_api](../../examples/viz/ex_fiff_api.mdx)
+
+FIFF library: measurement info, channels, digitizer, transforms, projectors, covariance, events, annotations, evoked sets and the low-level file structure.
+
+````cpp title="src/examples/ex_fiff_api/main.cpp, line 201"
+        snapshot.view().preset = static_cast<int>(views[i].first);
+        const auto image = std::make_shared<const Image>(snapshot.render(static_cast<int>(kWidth), static_cast<int>(kHeight), 2.0));
+        const double left = static_cast<double>(i) * kWidth;
+        canvas.draw_image(Rect{left, kLegend, kWidth, kHeight}, image, true);
+        canvas.set_pen(text);
+        canvas.draw_text(Rect{left, kLegend + kHeight - 28.0, kWidth, 24.0}, Align::HCenter | Align::VCenter, views[i].second);
+    }
+    FigureWriter::save(canvas.take(), "sensors_head",
+                       std::format("The {} MEG sensor locations moved into head coordinates with dev_head_t, the EEG electrodes and the "
+                                   "digitizer points of the recording, from the front and from the left.",
+                                   magnetometers));
+}
+````
+
+### [ex_fs_surface](../../examples/fs/ex_fs_surface.mdx)
+
+Load the pial, inflated, original and white FreeSurfer surfaces of a subject and show them in 3D.
+
+````cpp title="src/examples/ex_fs_surface/main.cpp, line 102"
+constexpr int kWidth = 480;
+constexpr int kHeight = 400;
+constexpr double kScale = 2.0;
+std::array<Image, 2> views;
+const std::array<ViewPreset, 2> presets = {ViewPreset::Top, ViewPreset::Left};
+for (std::size_t i = 0; i < views.size(); ++i) {
+    snapshot.view().preset = static_cast<int>(presets[i]);
+    views[i] = snapshot.render(kWidth, kHeight, kScale);
+}
+RasterImage figure(views[0].width + views[1].width, views[0].height, Rgb{255, 255, 255});
+for (std::size_t i = 0; i < views.size(); ++i) {
+    const int left = static_cast<int>(i) * views[0].width;
+    for (int y = 0; y < views[i].height; ++y) {
+        for (int x = 0; x < views[i].width; ++x) {
+````
+
+### [ex_scene](../../examples/viz/ex_scene.mdx)
+
+Scene library: draw a figure on a Canvas, plot a line chart, and write both as SVG and PNG without Qt.
+
+````cpp title="src/examples/ex_scene/main.cpp, line 284"
+brain.view().bemShader = Holographic;
+brain.view().preset = static_cast<int>(ViewPreset::Perspective);
+brain.view().zoom = 6.f;
+const Image picture = brain.render(480, 360, 2.0);
+FigureWriter::save(picture, "brain_snapshot", "BrainSnapshot of two hemispheres in a translucent head, a source estimate on the left one.");
+int lit = 0;
+for (int row = 0; row < picture.height; ++row) {
+    for (int column = 0; column < picture.width; ++column) {
+        lit += picture.pixel(column, row) == Color::black() ? 0 : 1;
+    }
+}
+ok &= expect(picture.width == 960 && lit > picture.width * picture.height / 10, "the brain scene is rendered on the CPU");
+````
+
 ## Authors of this file
 
 - Christoph Dinh &lt;christoph.dinh@mne-cpp.org&gt;

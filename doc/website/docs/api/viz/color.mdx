@@ -51,55 +51,58 @@ No example of its own: RGBA value type taken by pens, brushes and plots; shown i
 
 ## Used in examples
 
-### [ex_scene_sdl](../../examples/viz/ex_scene_sdl.mdx)
+### [ex_dsp_artifacts](../../examples/viz/ex_dsp_artifacts.mdx)
 
-Trace view in an SDL3 window, without Qt: mne_scene's view and software renderer in another toolkit.
+Artifact detection and repair with the dsp library on a recording with planted defects.
 
-````cpp title="src/examples/ex_scene_sdl/main.cpp, line 152"
-panel.set_info(info);
-panel.set_selection(std::move(selection));
-panel.set_scale_map({{FIFFV_EEG_CH, 1e-5f}});
-panel.set_average_colors({{"auditory", Color{31, 111, 235}}});
-EvokedAverages evoked;
-evoked.averages = {{"auditory", auditory.data(), kSamples, kSensors}};
-evoked.first_sample = -kPreStimulus;
-evoked.bad.assign(kSensors, false);
-evoked.bad[5] = true;
-panel.set_evoked(std::move(evoked));
+````cpp title="src/examples/ex_dsp_artifacts/main.cpp, line 164"
+view.set_visible_channel_count(static_cast<int>(channels.size()));
+view.set_annotations(spans);
+viz::TraceStyle style;
+style.background = viz::Color::white();
+style.show_clipping = false;
+style.grid = false;
+viz::Canvas traces(traceWidth, traceHeight, viz::Color::white());
+viz::draw_trace_figure(traces, metrics, font, view, buffer, markers, style);
 ````
 
-### [ex_scene](../../examples/viz/ex_scene.mdx)
+### [ex_dsp_maxwell](../../examples/viz/ex_dsp_maxwell.mdx)
 
-Scene library: draw a figure on a Canvas, plot a line chart, and write both as SVG and PNG without Qt.
+DSP Maxwell filtering: SSS, bad-channel detection, movement compensation, fine calibration and cHPI removal.
 
-````cpp title="src/examples/ex_scene/main.cpp, line 92"
-// Qt:   QPainter p(&widget); p.setPen(...); p.drawRect(...); p.drawText(...);
-Canvas canvas(200, 120, Color::white());
-canvas.set_antialiasing(true);
-canvas.set_pen(Pen{{50, 100, 150}, 1.5});
-canvas.set_brush(Brush::solid({70, 130, 180}));
-canvas.draw_rounded_rect({20, 20, 80, 50}, 6, 6);
-canvas.set_pen(Color::black());
-canvas.draw_text(Rect{0, 80, 200, 30}, Align::Center, "Hello scene");
-const DisplayList figure = canvas.take();
+````cpp title="src/examples/ex_dsp_maxwell/main.cpp, line 152"
+view.set_visible_channel_count(static_cast<int>(channels.size()));
+view.set_annotations(spans);
+viz::TraceStyle style;
+style.background = viz::Color::white();
+style.show_clipping = false;
+style.grid = false;
+viz::Canvas traces(traceWidth, traceHeight, viz::Color::white());
+viz::draw_trace_figure(traces, metrics, font, view, buffer, markers, style);
 ````
 
-### [ex_disp3d_scene](../../examples/viz_qt/ex_disp3d_scene.mdx)
+### [ex_fiff_io](../../examples/viz/ex_fiff_io.mdx)
 
-Disp3D scene data: sensor-to-surface interpolation, electrodes, MRI slices, video overlay and layers.
+Read the data sets of a FIFF file through the generic FiffIO interface and write its raw data back to disk.
 
-````cpp title="src/examples/ex_disp3d_scene/main.cpp, line 247"
-// A 5 mm marker sphere above the patch and a 2 cm rod along x, both ready for the renderer
-const auto marker = MeshFactory::createSphere(Eigen::Vector3f(0.01f, 0.01f, 0.05f), 0.005f, Color{255, 0, 0, 255}, 1);
-const auto rod = MeshFactory::createCylinder(Eigen::Vector3f::Zero(), Eigen::Vector3f(0.02f, 0.0f, 0.0f), 0.001f, Color{0, 0, 255, 255});
-Eigen::Vector3f markerMin;
-Eigen::Vector3f markerMax;
-marker->boundingBox(markerMin, markerMax);
-ok &= expect(static_cast<int>(marker->vertexCount()) == MeshFactory::sphereVertexCount(1) && rod->indexCount() > 0 && std::abs(markerMax.z() - 0.055f) < 1e-4f,
-             "MeshFactory: the marker sphere spans 5 mm around its centre, the rod has triangles");
+````cpp title="src/examples/ex_fiff_io/main.cpp, line 115"
+    case FIFFV_MEG_CH:
+        spec.color = ch.unit == FIFF_UNIT_T_M ? viz::Color{20, 90, 180} : viz::Color{0, 130, 70};
+        break;
+    case FIFFV_EEG_CH:
+        spec.color = viz::Color{40, 40, 40};
+        break;
+    case FIFFV_STIM_CH:
+        spec.color = viz::Color{180, 100, 0};
+        break;
+    default:
+        spec.color = viz::Color{130, 0, 130};
+        break;
+}
+return spec;
 ````
 
-Also used in [ex_acq_devices](../../examples/acq/ex_acq_devices.mdx).
+Also used in [ex_fiff_sniffer](../../examples/fiff/ex_fiff_sniffer.mdx), [ex_read_write_raw](../../examples/viz/ex_read_write_raw.mdx), [ex_scene](../../examples/viz/ex_scene.mdx), [ex_fiff_api](../../examples/viz/ex_fiff_api.mdx), [ex_dsp_preprocessing](../../examples/viz/ex_dsp_preprocessing.mdx), [ex_filtering](../../examples/viz/ex_filtering.mdx), [ex_scene_sdl](../../examples/viz/ex_scene_sdl.mdx), [ex_fiff_structure](../../examples/viz/ex_fiff_structure.mdx), [ex_find_evoked](../../examples/viz/ex_find_evoked.mdx), [ex_disp3d_scene](../../examples/viz_qt/ex_disp3d_scene.mdx), [ex_dsp_analysis](../../examples/dsp/ex_dsp_analysis.mdx), [ex_acq_devices](../../examples/acq/ex_acq_devices.mdx), [ex_dsp_rt](../../examples/dsp/ex_dsp_rt.mdx), [ex_fs_surface](../../examples/fs/ex_fs_surface.mdx), [ex_make_layout](../../examples/viz/ex_make_layout.mdx).
 
 ## Authors of this file
 

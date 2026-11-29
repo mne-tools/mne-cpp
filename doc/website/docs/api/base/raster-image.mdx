@@ -198,7 +198,7 @@ The font covers digits, letters (upper-case letters are drawn as lower-case ones
 
 ---
 
-### save_png(path)
+### save_png(path, text)
 
 Writes the image as an 8-bit RGB PNG file.
 
@@ -207,21 +207,48 @@ Writes the image as an 8-bit RGB PNG file.
 - **path** : *const std::filesystem::path &*
   Output file.
 
+- **text** : *const std::vector&lt; [PngText](/docs/api/base/png-text) &gt; &*
+  Text chunks written before the image data, as `encode_png()` does.
+
 **Returns:**
 
 - *[Expected](/docs/api/base/expected)&lt; void &gt;* — Nothing, or an Io error if the file cannot be written.
 
 ---
 
-### encode_png()
+### encode_png(text)
+
+Encodes the image as an 8-bit RGB PNG file.
+
+Each text chunk is written before the image data, as tEXt when its value is Latin-1 (including ASCII) and as uncompressed iTXt in UTF-8 otherwise; chunks whose keyword is empty, longer than 79 characters or not Latin-1 are left out.
+
+**Parameters:**
+
+- **text** : *const std::vector&lt; [PngText](/docs/api/base/png-text) &gt; &*
+  Text chunks, e.g. \{\{"Description", caption\}\}; none by default.
 
 **Returns:**
 
-- *std::vector&lt; std::uint8_t &gt;* — The image encoded as an 8-bit RGB PNG file.
+- *std::vector&lt; std::uint8_t &gt;* — The file contents.
 
 ---
 
 ## Static Methods
+
+### png_text(png)
+
+Reads the text chunks of a PNG file: tEXt, zTXt and iTXt (compressed or not), in file order.
+
+**Parameters:**
+
+- **png** : *std::span&lt; const std::uint8_t &gt;*
+  The file contents.
+
+**Returns:**
+
+- *std::vector&lt; [PngText](/docs/api/base/png-text) &gt;* — The chunks with keyword and value in UTF-8; none for a file that is no PNG, and damaged chunks are skipped.
+
+---
 
 ### decode_png(png)
 
@@ -275,6 +302,27 @@ frame.fill_polygon(triangle, {255, 128, 0}); // anti-aliased edges
 frame.draw_text(2, 47, "t = 12.5 ms", {255, 255, 255});
 const std::vector<std::uint8_t> png = frame.encode_png(); // or frame.save_png(path)
 ok &= expect(frame.pixel(32, 30) == Rgb{255, 128, 0} && png.size() > 8 && png[1] == 'P', "RasterImage filled a triangle and encoded a PNG");
+````
+
+### [ex_fs_surface](../../examples/fs/ex_fs_surface.mdx)
+
+Load the pial, inflated, original and white FreeSurfer surfaces of a subject and show them in 3D.
+
+````cpp title="src/examples/ex_fs_surface/main.cpp, line 111"
+    RasterImage figure(views[0].width + views[1].width, views[0].height, Rgb{255, 255, 255});
+    for (std::size_t i = 0; i < views.size(); ++i) {
+        const int left = static_cast<int>(i) * views[0].width;
+        for (int y = 0; y < views[i].height; ++y) {
+            for (int x = 0; x < views[i].width; ++x) {
+                const Color c = views[i].pixel(x, y);
+                figure.set_pixel(left + x, y, Rgb{c.r, c.g, c.b});
+            }
+        }
+    }
+    const std::filesystem::path written = FigureWriter::save(
+        figure, type, std::format("The {} surfaces of both hemispheres of '{}' from above and from the left, rendered on the CPU.", type, subject));
+    return !written.empty();
+}
 ````
 
 ## Authors of this file

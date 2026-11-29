@@ -174,11 +174,26 @@ Draws the plot onto `canvas`, filling its size.
 
 ## Used in examples
 
+### [ex_filtering](../../examples/viz/ex_filtering.mdx)
+
+Band-pass filter the MEG channels of a raw FIFF recording with a cosine FIR filter and write the result.
+
+````cpp title="src/examples/ex_filtering/main.cpp, line 268"
+viz::FilterResponsePlot responsePlot;
+responsePlot.set_title("Cosine FIR band-pass, 1024 taps");
+responsePlot.set_response(magnitude, 50.0);
+responsePlot.set_cutoffs({kernel.highpass_freq(), kernel.lowpass_freq()});
+viz::FigureWriter::save(responsePlot.render(900, 460, metrics, font), "filter_response",
+                        std::format("Magnitude response of the 1024-tap cosine FIR band-pass the example applies, computed from its coefficients: the "
+                                    "pass band from {:g} to {:g} Hz lies between the red lines.",
+                                    kernel.highpass_freq(), kernel.lowpass_freq()));
+````
+
 ### [ex_scene](../../examples/viz/ex_scene.mdx)
 
 Scene library: draw a figure on a Canvas, plot a line chart, and write both as SVG and PNG without Qt.
 
-````cpp title="src/examples/ex_scene/main.cpp, line 126"
+````cpp title="src/examples/ex_scene/main.cpp, line 132"
 FilterResponsePlot response;
 response.set_title("Low pass 30 Hz");
 response.set_response(magnitude, 125.0);

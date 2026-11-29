@@ -1920,6 +1920,7 @@
         "windows-2025-vs2026-qt-min": "absent"
       },
       "registry_classes": [
+        "PngText",
         "PointF",
         "RasterImage",
         "Rgb"
@@ -10653,6 +10654,7 @@
         "BrainScenePane",
         "BrainSliceLayer",
         "BrainSliceUniforms",
+        "BrainSnapshot",
         "BrainSurfaceStreams",
         "BrainSurfaceUniforms",
         "BrainTextureView",
@@ -10710,6 +10712,7 @@
         "ButterflyPanel",
         "EvokedAverages",
         "FigureView",
+        "FigureWriter",
         "SceneFigure",
         "SensorLayoutFigure",
         "SpectrumFigure",

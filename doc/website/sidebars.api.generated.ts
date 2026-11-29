@@ -506,7 +506,8 @@ const apiSidebar: SidebarsConfig['apiSidebar'] = [
         'api/base/command-line-option',
         'api/base/raster-image',
         'api/base/rgb',
-        'api/base/point-f'
+        'api/base/point-f',
+        'api/base/png-text'
       ],
     },
     {
@@ -806,7 +807,9 @@ const apiSidebar: SidebarsConfig['apiSidebar'] = [
         'api/viz/rt-raw-browser',
         'api/viz/topo-interpolator',
         'api/viz/topo-map-figure',
-        'api/viz/topo-interpolator-options'
+        'api/viz/topo-interpolator-options',
+        'api/viz/figure-writer',
+        'api/viz/brain-snapshot'
       ],
     },
     {

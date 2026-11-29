@@ -550,18 +550,18 @@ Performs a Procrustes alignment between two sets of corresponding 3D points.
 
 ## Example
 
-- Start here: [ex_fiff_api](../../examples/fiff/ex_fiff_api.mdx) — FIFF library: measurement info, channels, digitizer, transforms, projectors, covariance, events, annotations, evoked sets and the low-level file structure.
+- Start here: [ex_fiff_api](../../examples/viz/ex_fiff_api.mdx) — FIFF library: measurement info, channels, digitizer, transforms, projectors, covariance, events, annotations, evoked sets and the low-level file structure.
 - Full source: [`src/examples/ex_fiff_api/main.cpp`](https://github.com/mne-tools/mne-cpp/tree/staging/src/examples/ex_fiff_api/main.cpp)
 - Build target: `ex_fiff_api` (runs under CTest)
 - Data: [mne-cpp-test-data](https://github.com/mne-tools/mne-cpp-test-data)
 
 ## Used in examples
 
-### [ex_fiff_api](../../examples/fiff/ex_fiff_api.mdx)
+### [ex_fiff_api](../../examples/viz/ex_fiff_api.mdx)
 
 FIFF library: measurement info, channels, digitizer, transforms, projectors, covariance, events, annotations, evoked sets and the low-level file structure.
 
-````cpp title="src/examples/ex_fiff_api/main.cpp, line 145"
+````cpp title="src/examples/ex_fiff_api/main.cpp, line 263"
 const std::filesystem::path trans = (dir + "/all-trans.fif").toStdU16String();
 const FiffCoordTrans headToMri(trans, FIFFV_COORD_HEAD, FIFFV_COORD_MRI); // throws mne::Error if it is missing
 const FiffCoordTrans devHead = info.dev_head_t;                           // device -> head, from the measurement info
@@ -605,7 +605,7 @@ ok &= expect(take.size() == headShape.rows() && (headToMri.rot() - trueRot).norm
              "fitMatchedPoints/discard3DPointOutliers/performIcp recover the known head-to-MRI transform");
 ````
 
-Also used in [ex_compute_forward](../../examples/fwd/ex_compute_forward.mdx), [ex_fwd_api](../../examples/fwd/ex_fwd_api.mdx), [ex_hpiFit](../../examples/inv/ex_hpiFit.mdx), [ex_mri](../../examples/mri/ex_mri.mdx).
+Also used in [ex_compute_forward](../../examples/fwd/ex_compute_forward.mdx), [ex_evoked_grad_amp](../../examples/viz/ex_evoked_grad_amp.mdx), [ex_fwd_api](../../examples/fwd/ex_fwd_api.mdx), [ex_hpiFit](../../examples/inv/ex_hpiFit.mdx), [ex_mri](../../examples/mri/ex_mri.mdx).
 
 ## Authors of this file
 

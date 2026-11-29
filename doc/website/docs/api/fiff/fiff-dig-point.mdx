@@ -54,21 +54,32 @@ Size of the old struct (fiffDigPointRec) 5*int = 5*4 = 20.
 
 ## Example
 
-- Start here: [ex_fiff_api](../../examples/fiff/ex_fiff_api.mdx) — FIFF library: measurement info, channels, digitizer, transforms, projectors, covariance, events, annotations, evoked sets and the low-level file structure.
+- Start here: [ex_fiff_api](../../examples/viz/ex_fiff_api.mdx) — FIFF library: measurement info, channels, digitizer, transforms, projectors, covariance, events, annotations, evoked sets and the low-level file structure.
 - Full source: [`src/examples/ex_fiff_api/main.cpp`](https://github.com/mne-tools/mne-cpp/tree/staging/src/examples/ex_fiff_api/main.cpp)
 - Build target: `ex_fiff_api` (runs under CTest)
 - Data: [mne-cpp-test-data](https://github.com/mne-tools/mne-cpp-test-data)
 
 ## Used in examples
 
-### [ex_fiff_api](../../examples/fiff/ex_fiff_api.mdx)
+### [ex_fiff_api](../../examples/viz/ex_fiff_api.mdx)
 
 FIFF library: measurement info, channels, digitizer, transforms, projectors, covariance, events, annotations, evoked sets and the low-level file structure.
 
-````cpp title="src/examples/ex_fiff_api/main.cpp, line 131"
-// mne: 146 points; dig[0] = LPA at (-0.0713766, 0, 5.1e-9)
-ok &= expect(digitizer.size() == 146 && cardinal.size() == 3 && cardinal[0].ident == FIFFV_POINT_LPA && std::fabs(cardinal[0].r[0] + 0.07137661f) < 1e-7f,
-             "FiffDigPointSet/FiffDigPoint: 146 points, LPA at x = -71.38 mm");
+````cpp title="src/examples/ex_fiff_api/main.cpp, line 151"
+cardinal.reserve(info.dig.size());
+hpi.reserve(info.dig.size());
+extra.reserve(info.dig.size());
+for (const FiffDigPoint& point : info.dig) {
+    const Eigen::Vector3f r(point.r[0], point.r[1], point.r[2]);
+    if (point.kind == FIFFV_POINT_CARDINAL) {
+        cardinal.push_back(r);
+    } else if (point.kind == FIFFV_POINT_HPI) {
+        hpi.push_back(r);
+    } else if (point.kind == FIFFV_POINT_EXTRA) {
+        extra.push_back(r);
+    }
+}
+snapshot.set_surface("dig_cardinal", MeshFactory::createBatchedSpheres(cardinal, 0.006f, cardinalColor));
 ````
 
 ## Authors of this file

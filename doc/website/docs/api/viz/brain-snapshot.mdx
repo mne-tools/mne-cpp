@@ -1,0 +1,264 @@
+---
+id: brain-snapshot
+title: "mne::viz::BrainSnapshot"
+sidebar_label: BrainSnapshot
+sidebar_position: 211
+---
+
+# BrainSnapshot
+
+**Namespace:** `mne::viz` &nbsp;·&nbsp; **Library:** Visualization Library &nbsp;·&nbsp; **Source:** [`viz/brain/brain_snapshot.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/viz/brain/brain_snapshot.h)
+
+`#include <mne/viz/brain_snapshot.h>`
+
+```cpp
+class mne::viz::BrainSnapshot
+```
+
+Renders a 3-D brain scene into an image on the CPU: the headless counterpart of the brain view.
+
+The scene is what the brain view draws: surfaces under the keys of the brain view ("lh_pial", "rh_inflated", "bem_head", "sens_meg_...", "sens_eeg_...", "dig_...", "srcsp_..."), source estimate colours on them, dipoles, intracranial electrodes, a connectivity network and MRI slices. A [`SubView`](/docs/api/viz/sub-view) chooses, as for a pane of the brain view, the brain surface type, the shaders, the overlay mode, what is visible and the camera preset, rotation and zoom. Frames are composed by [`BrainFrameComposer`](/docs/api/viz/brain-frame-composer) and executed by [`SoftwareRenderer`](/docs/api/viz/software-renderer), so the image is the same on every platform and needs neither Qt, a window system nor a GPU, e.g. for the figures of examples ([`FigureWriter`](/docs/api/viz/figure-writer)), documentation and tests.
+
+By default the camera looks at the centre of the bounding box of the surfaces the view shows, from a distance set by its largest extent, as the brain view does; `set_camera()` fixes centre and extent instead.
+
+```cpp title="src/examples/ex_scene/main.cpp"
+// A 3-D brain scene rendered on the CPU, without a window system or GPU: two hemispheres in a translucent head
+BrainSnapshot brain;
+brain.set_surface("lh_pial", MeshFactory::createSphere(Eigen::Vector3f(-0.032f, 0.f, 0.f), 0.03f, Color{200, 190, 180}, 3));
+brain.set_surface("rh_pial", MeshFactory::createSphere(Eigen::Vector3f(0.032f, 0.f, 0.f), 0.03f, Color{200, 190, 180}, 3));
+const std::shared_ptr<BrainSurface> head = MeshFactory::createSphere(Eigen::Vector3f::Zero(), 0.085f, Color{230, 190, 160}, 3);
+head->setTissueType(BrainSurface::TissueSkin);
+brain.set_surface("bem_head", head);
+
+// A source estimate on the left hemisphere: one packed colour per vertex (red in the low byte), opaque where active
+std::shared_ptr<BrainSurface> lh = brain.surfaces().at("lh_pial");
+const Eigen::MatrixX3f positions = lh->vertexPositions();
+std::vector<std::uint32_t> activity(static_cast<std::size_t>(positions.rows()), 0u);
+for (Eigen::Index v = 0; v < positions.rows(); ++v) {
+    const double distance = (positions.row(v).transpose() - Eigen::Vector3f(-0.045f, 0.01f, 0.025f)).norm();
+    if (distance < 0.03) {
+        const Color c = map_color(Colormap::Hot, 1.0 - 0.6 * distance / 0.03);
+        activity[static_cast<std::size_t>(v)] = std::uint32_t{c.r} | (std::uint32_t{c.g} << 8) | (std::uint32_t{c.b} << 16) | (0xFFu << 24);
+    }
+}
+lh->applySourceEstimateColors(activity);
+
+// As a pane of the brain view: source estimate colours, the head as a translucent shell, the perspective
+// camera a little closer than the fitted distance
+brain.view().overlayMode = ModeSourceEstimate;
+brain.view().bemShader = Holographic;
+brain.view().preset = static_cast<int>(ViewPreset::Perspective);
+brain.view().zoom = 6.f;
+const Image picture = brain.render(480, 360, 2.0);
+FigureWriter::save(picture, "brain_snapshot", "BrainSnapshot of two hemispheres in a translucent head, a source estimate on the left one.");
+```
+
+---
+
+## Public Methods
+
+### set_surface(key, surface)
+
+Adds, replaces or (with nullptr) removes a surface.
+
+**Parameters:**
+
+- **key** : *const std::string &*
+  `Key` as in the brain view, e.g. "lh_pial", "bem_head" or "sens_meg_grad_0"; its prefix decides how the surface is drawn and which visibility flag of `view()` applies.
+
+- **surface** : *std::shared_ptr&lt; [BrainSurface](/docs/api/viz/brain-surface) &gt;*
+  The surface, e.g. one of [`MeshFactory`](/docs/api/viz/mesh-factory) or read with `BrainSurface::fromSurface()`.
+
+---
+
+### surfaces()
+
+**Returns:**
+
+- *SurfaceMap &* — The surfaces by key, to add, change or remove surfaces.
+
+---
+
+### surfaces()
+
+**Returns:**
+
+- *const SurfaceMap &* — The surfaces by key.
+
+---
+
+### scene()
+
+The other content of the scene: dipoles, electrodes, the network, the head path, MRI slices, the video layer, field map keys and whether surfaces are lit.
+
+Its `surfaces` member is ignored; `render()` uses `surfaces()`. The objects and images it points to must outlive `render()`.
+
+**Returns:**
+
+- *[BrainScene](/docs/api/viz/brain-scene) &* — The scene, to change.
+
+---
+
+### scene()
+
+**Returns:**
+
+- *const [BrainScene](/docs/api/viz/brain-scene) &* — The other content of the scene, see `scene()`.
+
+---
+
+### view()
+
+What the image shows and from where, as a pane of the brain view: surface type (e.g.
+
+"pial" or "inflated"), brain and BEM shaders, overlay mode (ModeSourceEstimate shows source estimate colours), visibility profile, camera preset, rotation, zoom and pan.
+
+**Returns:**
+
+- *[SubView](/docs/api/viz/sub-view) &* — The view, to change.
+
+---
+
+### view()
+
+**Returns:**
+
+- *const [SubView](/docs/api/viz/sub-view) &* — The view, see `view()`.
+
+---
+
+### set_background(color)
+
+Sets the colour around the scene.
+
+**Parameters:**
+
+- **color** : *[Color](/docs/api/viz/color)*
+  Background; black by default, as in the brain view.
+
+---
+
+### background()
+
+**Returns:**
+
+- *[Color](/docs/api/viz/color)* — The colour around the scene.
+
+---
+
+### set_camera(center, size)
+
+Fixes the point the camera looks at and the extent of the scene, which sets the camera distance.
+
+**Parameters:**
+
+- **center** : *const Eigen::Vector3f &*
+  [`Point`](/docs/api/viz/point) looked at, in scene coordinates (metres).
+
+- **size** : *float*
+  Extent of the scene; sizes of 0.01 and below count as 0.3, as in [`OrbitCamera`](/docs/api/viz/orbit-camera).
+
+---
+
+### fit_camera()
+
+Returns to the default camera, which fits the bounding box of the shown surfaces.
+
+---
+
+### camera()
+
+**Returns:**
+
+- *[OrbitCamera](/docs/api/viz/orbit-camera)* — The camera of `render()`: centre and extent as set by `set_camera()`, or else of the bounding box of the visible surfaces the view shows (the origin and 0.3 without any).
+
+---
+
+### render(width, height, scale)
+
+Renders the scene.
+
+**Parameters:**
+
+- **width** : *int*
+  Width in logical pixels, at least 1.
+
+- **height** : *int*
+  Height in logical pixels, at least 1.
+
+- **scale** : *double*
+  [`Image`](/docs/api/viz/image) pixels per logical pixel, e.g. 2 for a high-resolution image.
+
+**Returns:**
+
+- *[Image](/docs/api/viz/image)* — The RGBA image of width * scale x height * scale pixels, not premultiplied.
+
+---
+
+## Example
+
+- Start here: [ex_scene](../../examples/viz/ex_scene.mdx) — Scene library: draw a figure on a Canvas, plot a line chart, and write both as SVG and PNG without Qt.
+- Full source: [`src/examples/ex_scene/main.cpp`](https://github.com/mne-tools/mne-cpp/tree/staging/src/examples/ex_scene/main.cpp)
+- Build target: `ex_scene` (runs under CTest)
+
+## Used in examples
+
+### [ex_scene](../../examples/viz/ex_scene.mdx)
+
+Scene library: draw a figure on a Canvas, plot a line chart, and write both as SVG and PNG without Qt.
+
+````cpp title="src/examples/ex_scene/main.cpp, line 260"
+// A 3-D brain scene rendered on the CPU, without a window system or GPU: two hemispheres in a translucent head
+BrainSnapshot brain;
+brain.set_surface("lh_pial", MeshFactory::createSphere(Eigen::Vector3f(-0.032f, 0.f, 0.f), 0.03f, Color{200, 190, 180}, 3));
+brain.set_surface("rh_pial", MeshFactory::createSphere(Eigen::Vector3f(0.032f, 0.f, 0.f), 0.03f, Color{200, 190, 180}, 3));
+const std::shared_ptr<BrainSurface> head = MeshFactory::createSphere(Eigen::Vector3f::Zero(), 0.085f, Color{230, 190, 160}, 3);
+head->setTissueType(BrainSurface::TissueSkin);
+brain.set_surface("bem_head", head);
+````
+
+### [ex_fiff_api](../../examples/viz/ex_fiff_api.mdx)
+
+FIFF library: measurement info, channels, digitizer, transforms, projectors, covariance, events, annotations, evoked sets and the low-level file structure.
+
+````cpp title="src/examples/ex_fiff_api/main.cpp, line 125"
+BrainSnapshot snapshot;
+std::vector<Eigen::Vector3f> eeg;
+eeg.reserve(info.chs.size());
+Eigen::Vector3f center = Eigen::Vector3f::Zero();
+int magnetometers = 0;
+for (const FiffChInfo& ch : info.chs) {
+    if (ch.kind == FIFFV_MEG_CH && ch.unit == FIFF_UNIT_T) {
+        // One magnetometer per sensor location; its coil frame in head coordinates
+        Eigen::Matrix4f coil = Eigen::Matrix4f::Identity();
+        coil.block<3, 1>(0, 0) = ch.chpos.ex;
+        coil.block<3, 1>(0, 1) = ch.chpos.ey;
+        coil.block<3, 1>(0, 2) = ch.chpos.ez;
+        coil.block<3, 1>(0, 3) = ch.chpos.r0;
+        const Eigen::Matrix4f head = info.dev_head_t.trans * coil;
+````
+
+### [ex_fs_surface](../../examples/fs/ex_fs_surface.mdx)
+
+Load the pial, inflated, original and white FreeSurfer surfaces of a subject and show them in 3D.
+
+````cpp title="src/examples/ex_fs_surface/main.cpp, line 77"
+BrainSnapshot snapshot;
+FsSurfaceSet surfaces(subject, 2, type, subjectPath);
+for (const auto& [hemi, surface] : surfaces.data()) {
+    auto brainSurface = std::make_shared<BrainSurface>();
+    brainSurface->fromSurface(surface);
+    brainSurface->setHemi(surface.hemi());
+    brainSurface->setTissueType(BrainSurface::TissueBrain);
+    snapshot.set_surface(std::format("{}_{}", surface.hemi() == 0 ? "lh" : "rh", type), brainSurface);
+}
+const auto lh = snapshot.surfaces().find("lh_" + type);
+const auto rh = snapshot.surfaces().find("rh_" + type);
+if (lh == snapshot.surfaces().end() || rh == snapshot.surfaces().end()) {
+    return false;
+}
+````
+
+## Authors of this file
+
+- Christoph Dinh &lt;christoph.dinh@mne-cpp.org&gt;

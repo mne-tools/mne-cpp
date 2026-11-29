@@ -127,17 +127,17 @@ Write derivation rules in MNE-C derivation text syntax, readable by readDefiniti
 
 ## Example
 
-- Start here: [ex_dsp_preprocessing](../../examples/dsp/ex_dsp_preprocessing.mdx) — Preprocessing tools of the dsp library on synthetic data with a known ground truth.
+- Start here: [ex_dsp_preprocessing](../../examples/viz/ex_dsp_preprocessing.mdx) — Preprocessing tools of the dsp library on synthetic data with a known ground truth.
 - Full source: [`src/examples/ex_dsp_preprocessing/main.cpp`](https://github.com/mne-tools/mne-cpp/tree/staging/src/examples/ex_dsp_preprocessing/main.cpp)
 - Build target: `ex_dsp_preprocessing` (runs under CTest)
 
 ## Used in examples
 
-### [ex_dsp_preprocessing](../../examples/dsp/ex_dsp_preprocessing.mdx)
+### [ex_dsp_preprocessing](../../examples/viz/ex_dsp_preprocessing.mdx)
 
 Preprocessing tools of the dsp library on synthetic data with a known ground truth.
 
-````cpp title="src/examples/ex_dsp_preprocessing/main.cpp, line 193"
+````cpp title="src/examples/ex_dsp_preprocessing/main.cpp, line 244"
 const StringList names = {"LH1", "LH2", "LH3", "RA1"};
 const std::vector<DerivationRule> bipolar = ChannelDerivation::buildBipolar(names); // LH1-LH2, LH2-LH3
 const std::vector<DerivationRule> average = ChannelDerivation::buildCommonAverage(names);

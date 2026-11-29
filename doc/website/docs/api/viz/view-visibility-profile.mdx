@@ -99,6 +99,22 @@ Save this profile to QSettings under the given key prefix.
 - Full source: [`src/examples/ex_disp3d_scene/main.cpp`](https://github.com/mne-tools/mne-cpp/tree/staging/src/examples/ex_disp3d_scene/main.cpp)
 - Build target: `ex_disp3d_scene` (runs under CTest)
 
+## Used in examples
+
+### [ex_fiff_api](../../examples/viz/ex_fiff_api.mdx)
+
+FIFF library: measurement info, channels, digitizer, transforms, projectors, covariance, events, annotations, evoked sets and the low-level file structure.
+
+````cpp title="src/examples/ex_fiff_api/main.cpp, line 168"
+ViewVisibilityProfile& visible = snapshot.view().visibility;
+visible.sensMeg = visible.sensMegMag = visible.sensEeg = true;
+visible.dig = visible.digCardinal = visible.digHpi = visible.digExtra = true;
+// Sensors are drawn translucent with a glow, as in the brain view, so they show on its black background
+const Color background = Color::black();
+const Color text{230, 230, 230};
+snapshot.set_camera(center / static_cast<float>(std::max(magnetometers, 1)), 0.3f);
+````
+
 ## Authors of this file
 
 - Christoph Dinh &lt;christoph.dinh@mne-cpp.org&gt;

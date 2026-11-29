@@ -1248,18 +1248,18 @@ Opens the source file, locates the FIFFB_PROCESSING_HISTORY block, reads all tag
 
 ## Example
 
-- Start here: [ex_fiff_api](../../examples/fiff/ex_fiff_api.mdx) — FIFF library: measurement info, channels, digitizer, transforms, projectors, covariance, events, annotations, evoked sets and the low-level file structure.
+- Start here: [ex_fiff_api](../../examples/viz/ex_fiff_api.mdx) — FIFF library: measurement info, channels, digitizer, transforms, projectors, covariance, events, annotations, evoked sets and the low-level file structure.
 - Full source: [`src/examples/ex_fiff_api/main.cpp`](https://github.com/mne-tools/mne-cpp/tree/staging/src/examples/ex_fiff_api/main.cpp)
 - Build target: `ex_fiff_api` (runs under CTest)
 - Data: [mne-cpp-test-data](https://github.com/mne-tools/mne-cpp-test-data)
 
 ## Used in examples
 
-### [ex_fiff_api](../../examples/fiff/ex_fiff_api.mdx)
+### [ex_fiff_api](../../examples/viz/ex_fiff_api.mdx)
 
 FIFF library: measurement info, channels, digitizer, transforms, projectors, covariance, events, annotations, evoked sets and the low-level file structure.
 
-````cpp title="src/examples/ex_fiff_api/main.cpp, line 226"
+````cpp title="src/examples/ex_fiff_api/main.cpp, line 344"
 FiffStream stream(QString(dir + "/sample_audvis-ave.fif").toStdU16String());
 const bool opened = stream.open();
 const std::vector<std::shared_ptr<FiffDirNode>> measNodes = stream.dirtree()->dir_tree_find(FIFFB_MEAS_INFO);
@@ -1274,16 +1274,28 @@ ok &= expect(opened && measNodes.size() == 1 && nchan && *nchan->to_int() == 376
 
 Read a FIFF file from a memory buffer with a chosen byte order and summarise its contents.
 
-````cpp title="src/examples/ex_fiff_sniffer/main.cpp, line 96"
-mne::FiffStream stream(std::make_unique<mne::MemoryByteStream>(std::move(bytes)));
-stream.set_little_endian(littleEndian);
+````cpp title="src/examples/ex_fiff_sniffer/main.cpp, line 231"
+ * @param[in] stream   The opened stream.
+ * @param[in] info     Its measurement info.
+ */
+void write_byte_order_figure(FiffStream& stream, const FiffInfo& info)
+{
+    const std::vector<std::shared_ptr<FiffDirNode>> blocks = stream.dirtree()->dir_tree_find(FIFFB_RAW_DATA);
+    if (blocks.empty() || info.nchan <= 0 || info.sfreq <= 0.0) {
+        return;
+    }
+    const std::array<const char*, 10> names{"MEG 0113", "MEG 0112", "MEG 0111", "MEG 1332", "MEG 1333", "MEG 1331", "EEG 001", "EEG 002", "EOG 061", "STI 014"};
+    std::vector<viz::TraceBuffer::ChannelSpec> channels;
+    std::vector<std::size_t> rows;
+    channels.reserve(names.size());
+    rows.reserve(names.size());
 ````
 
-### [ex_fiff_structure](../../examples/fiff/ex_fiff_structure.mdx)
+### [ex_fiff_structure](../../examples/viz/ex_fiff_structure.mdx)
 
 FIFF library: fixed-length epochs, CTF compensation, the file directory and raw buffers, and handing recordings to another application.
 
-````cpp title="src/examples/ex_fiff_structure/main.cpp, line 118"
+````cpp title="src/examples/ex_fiff_structure/main.cpp, line 126"
 FiffStream stream(rawPath.toStdU16String());
 ok &= stream.open();
 const std::vector<FiffDirEntry>& directory = stream.dir(); // every tag (kind, type, size, position) + a kind -1 end
@@ -1294,7 +1306,7 @@ ok &= expect(directory.size() == 641 && directory.back().kind == -1 && created.s
              "FiffDirEntry/FiffTime: the 640 tags of mne fiff_open plus the end entry; the file id was written at 1411146352 s");
 ````
 
-Also used in [ex_read_write_raw](../../examples/fiff/ex_read_write_raw.mdx).
+Also used in [ex_read_write_raw](../../examples/viz/ex_read_write_raw.mdx).
 
 ## Authors of this file
 

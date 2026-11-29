@@ -463,12 +463,12 @@
       }
     },
     "G3_api_documentation": {
-      "public_api_units": 730,
+      "public_api_units": 733,
       "exported_not_registered": 2,
-      "example_eligible": 488,
+      "example_eligible": 491,
       "eligible_backed_percent": 99.59,
-      "snippets": 535,
-      "registered_test_percent": 63.6
+      "snippets": 538,
+      "registered_test_percent": 63.75
     },
     "G4_screenshots": {
       "referenced_images": 19,
@@ -517,8 +517,8 @@
     },
     "G11_example_gallery": {
       "examples": 82,
-      "without_figure": 65,
-      "ratchet_ceiling": 65
+      "without_figure": 49,
+      "ratchet_ceiling": 49
     },
     "G8_onboarding": {
       "run": "https://github.com/mne-tools/mne-cpp/actions/runs/39457174548",

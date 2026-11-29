@@ -130,33 +130,34 @@ classDiagram
 
 ## Used in examples
 
-### [ex_scene](../../examples/viz/ex_scene.mdx)
+### [ex_dsp_analysis](../../examples/dsp/ex_dsp_analysis.mdx)
 
-Scene library: draw a figure on a Canvas, plot a line chart, and write both as SVG and PNG without Qt.
+DSP library: Welch PSD, FIR filtering, peak finding, envelope correlation, SPHARA and simulation.
 
-````cpp title="src/examples/ex_scene/main.cpp, line 223"
-// Text in the bundled Source Sans 3, laid out with the metrics of what is drawn; without RasterOptions::fonts
-// the bitmap font draws, as above
-const std::shared_ptr<const FontLibrary> fonts = FontLibrary::shared();
-const FontTextMetrics fontMetrics(fonts);
-const DisplayList typeset = plot.render(480, 320, fontMetrics, Font{"", 0.0, 13.0});
-RasterOptions fontOptions;
-fontOptions.fonts = fonts.get();
-const Expected<void> typesetPng = to_raster(typeset, fontOptions).save_png(dir / "plot_fonts.png");
-// One face: glyphs, advances and pair kerning in font units
-const std::shared_ptr<const FontFace> face = FontLibrary::sans();
-const std::uint32_t t = face->glyph_index(U'T');
-const double kerning = face->kerning(t, face->glyph_index(U'o')) * 13.0 / face->units_per_em(); // pixels at 13 px
+````cpp title="src/examples/ex_dsp_analysis/main.cpp, line 231"
+const viz::FontTextMetrics metrics(viz::FontLibrary::shared());
+const viz::Font font{"", 0.0, 13.0};
 ````
 
-### [ex_scene_sdl](../../examples/viz/ex_scene_sdl.mdx)
+### [ex_dsp_artifacts](../../examples/viz/ex_dsp_artifacts.mdx)
 
-Trace view in an SDL3 window, without Qt: mne_scene's view and software renderer in another toolkit.
+Artifact detection and repair with the dsp library on a recording with planted defects.
 
-````cpp title="src/examples/ex_scene_sdl/main.cpp, line 409"
-// The layouts measure the text with the fonts the host draws it with
-const FontTextMetrics metrics(options.fonts);
+````cpp title="src/examples/ex_dsp_artifacts/main.cpp, line 359"
+const viz::FontTextMetrics metrics(viz::FontLibrary::shared());
+const viz::Font font{"", 0.0, 13.0};
 ````
+
+### [ex_dsp_maxwell](../../examples/viz/ex_dsp_maxwell.mdx)
+
+DSP Maxwell filtering: SSS, bad-channel detection, movement compensation, fine calibration and cHPI removal.
+
+````cpp title="src/examples/ex_dsp_maxwell/main.cpp, line 316"
+const viz::FontTextMetrics metrics(viz::FontLibrary::shared());
+const viz::Font font{"", 0.0, 13.0};
+````
+
+Also used in [ex_dsp_preprocessing](../../examples/viz/ex_dsp_preprocessing.mdx), [ex_dsp_rt](../../examples/dsp/ex_dsp_rt.mdx), [ex_evoked_grad_amp](../../examples/viz/ex_evoked_grad_amp.mdx), [ex_fiff_api](../../examples/viz/ex_fiff_api.mdx), [ex_fiff_io](../../examples/viz/ex_fiff_io.mdx), [ex_fiff_sniffer](../../examples/fiff/ex_fiff_sniffer.mdx), [ex_fiff_structure](../../examples/viz/ex_fiff_structure.mdx), [ex_filtering](../../examples/viz/ex_filtering.mdx), [ex_find_evoked](../../examples/viz/ex_find_evoked.mdx), [ex_make_layout](../../examples/viz/ex_make_layout.mdx), [ex_read_write_raw](../../examples/viz/ex_read_write_raw.mdx), [ex_scene](../../examples/viz/ex_scene.mdx), [ex_scene_sdl](../../examples/viz/ex_scene_sdl.mdx).
 
 ## Authors of this file
 

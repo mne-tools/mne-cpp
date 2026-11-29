@@ -28,17 +28,17 @@ const MatrixXd cleaned = ICA::excludeComponents(mixed, ica, {0}); // drop compon
 
 ## Example
 
-- Start here: [ex_dsp_preprocessing](../../examples/dsp/ex_dsp_preprocessing.mdx) — Preprocessing tools of the dsp library on synthetic data with a known ground truth.
+- Start here: [ex_dsp_preprocessing](../../examples/viz/ex_dsp_preprocessing.mdx) — Preprocessing tools of the dsp library on synthetic data with a known ground truth.
 - Full source: [`src/examples/ex_dsp_preprocessing/main.cpp`](https://github.com/mne-tools/mne-cpp/tree/staging/src/examples/ex_dsp_preprocessing/main.cpp)
 - Build target: `ex_dsp_preprocessing` (runs under CTest)
 
 ## Used in examples
 
-### [ex_dsp_preprocessing](../../examples/dsp/ex_dsp_preprocessing.mdx)
+### [ex_dsp_preprocessing](../../examples/viz/ex_dsp_preprocessing.mdx)
 
 Preprocessing tools of the dsp library on synthetic data with a known ground truth.
 
-````cpp title="src/examples/ex_dsp_preprocessing/main.cpp, line 123"
+````cpp title="src/examples/ex_dsp_preprocessing/main.cpp, line 174"
 const IcaResult ica = ICA::run(mixed, 3);                         // FastICA, logcosh, fixed seed
 const MatrixXd cleaned = ICA::excludeComponents(mixed, ica, {0}); // drop component 0, back-project the rest
 ok &= expect(worstRecovery(ica.matSources, sources) > 0.99, std::format("FastICA recovers all sources (worst |r| {:g})", worstRecovery(ica.matSources, sources)));

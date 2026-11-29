@@ -187,6 +187,29 @@ Draws the plot into the rectangle (0, 0, width, height) of `canvas`.
 - Full source: [`src/examples/ex_scene/main.cpp`](https://github.com/mne-tools/mne-cpp/tree/staging/src/examples/ex_scene/main.cpp)
 - Build target: `ex_scene` (runs under CTest)
 
+## Used in examples
+
+### [ex_find_evoked](../../examples/viz/ex_find_evoked.mdx)
+
+List the evoked data sets (conditions) stored in a FIFF file.
+
+````cpp title="src/examples/ex_find_evoked/main.cpp, line 171"
+const FiffEvoked& evoked = set.evoked[i];
+ButterflyPlot plot;
+plot.set_timing(static_cast<int>(evoked.data.cols()), -evoked.first, static_cast<float>(info.sfreq));
+plot.set_baseline(evoked.times(0), 0.0f);
+std::vector<ButterflyPlot::Channel> channels;
+channels.reserve(static_cast<std::size_t>(info.nchan));
+for (int ch = 0; ch < info.nchan && ch < evoked.data.rows(); ++ch) {
+    const ChannelType type = channel_type(info.chs[static_cast<std::size_t>(ch)]);
+    if (type == ChannelType::Other || std::ranges::contains(info.bads, info.ch_names[static_cast<std::size_t>(ch)])) {
+        continue;
+    }
+    const Eigen::RowVectorXd row = corrected[i].row(ch);
+    channels.push_back({{{std::vector<double>(row.data(), row.data() + row.size()), type_color(type)}}, peaks[type], false});
+}
+````
+
 ## Authors of this file
 
 - Christoph Dinh &lt;christoph.dinh@mne-cpp.org&gt;

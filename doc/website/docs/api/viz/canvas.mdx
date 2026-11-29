@@ -423,21 +423,43 @@ Draws `image` scaled into `target`.
 
 ## Used in examples
 
-### [ex_scene](../../examples/viz/ex_scene.mdx)
+### [ex_dsp_artifacts](../../examples/viz/ex_dsp_artifacts.mdx)
 
-Scene library: draw a figure on a Canvas, plot a line chart, and write both as SVG and PNG without Qt.
+Artifact detection and repair with the dsp library on a recording with planted defects.
 
-````cpp title="src/examples/ex_scene/main.cpp, line 92"
-// Qt:   QPainter p(&widget); p.setPen(...); p.drawRect(...); p.drawText(...);
-Canvas canvas(200, 120, Color::white());
-canvas.set_antialiasing(true);
-canvas.set_pen(Pen{{50, 100, 150}, 1.5});
-canvas.set_brush(Brush::solid({70, 130, 180}));
-canvas.draw_rounded_rect({20, 20, 80, 50}, 6, 6);
-canvas.set_pen(Color::black());
-canvas.draw_text(Rect{0, 80, 200, 30}, Align::Center, "Hello scene");
-const DisplayList figure = canvas.take();
+````cpp title="src/examples/ex_dsp_artifacts/main.cpp, line 167"
+style.background = viz::Color::white();
+style.show_clipping = false;
+style.grid = false;
+viz::Canvas traces(traceWidth, traceHeight, viz::Color::white());
+viz::draw_trace_figure(traces, metrics, font, view, buffer, markers, style);
 ````
+
+### [ex_dsp_maxwell](../../examples/viz/ex_dsp_maxwell.mdx)
+
+DSP Maxwell filtering: SSS, bad-channel detection, movement compensation, fine calibration and cHPI removal.
+
+````cpp title="src/examples/ex_dsp_maxwell/main.cpp, line 155"
+style.background = viz::Color::white();
+style.show_clipping = false;
+style.grid = false;
+viz::Canvas traces(traceWidth, traceHeight, viz::Color::white());
+viz::draw_trace_figure(traces, metrics, font, view, buffer, markers, style);
+````
+
+### [ex_fiff_io](../../examples/viz/ex_fiff_io.mdx)
+
+Read the data sets of a FIFF file through the generic FiffIO interface and write its raw data back to disk.
+
+````cpp title="src/examples/ex_fiff_io/main.cpp, line 180"
+view.set_first_visible_channel(0);
+viz::TraceStyle style;
+style.background = viz::Color::white();
+viz::Canvas traces(traceWidth, traceHeight, style.background);
+viz::draw_trace_figure(traces, metrics, font, view, buffer, viz::TraceMarkers{}, style);
+````
+
+Also used in [ex_fiff_sniffer](../../examples/fiff/ex_fiff_sniffer.mdx), [ex_filtering](../../examples/viz/ex_filtering.mdx), [ex_read_write_raw](../../examples/viz/ex_read_write_raw.mdx), [ex_find_evoked](../../examples/viz/ex_find_evoked.mdx), [ex_scene](../../examples/viz/ex_scene.mdx), [ex_fiff_api](../../examples/viz/ex_fiff_api.mdx), [ex_make_layout](../../examples/viz/ex_make_layout.mdx).
 
 ## Authors of this file
 

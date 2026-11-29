@@ -295,6 +295,29 @@ Draws the plot into the rectangle (0, 0, width, height) of `canvas`; nothing wit
 - Full source: [`src/examples/ex_scene/main.cpp`](https://github.com/mne-tools/mne-cpp/tree/staging/src/examples/ex_scene/main.cpp)
 - Build target: `ex_scene` (runs under CTest)
 
+## Used in examples
+
+### [ex_dsp_analysis](../../examples/dsp/ex_dsp_analysis.mdx)
+
+DSP library: Welch PSD, FIR filtering, peak finding, envelope correlation, SPHARA and simulation.
+
+````cpp title="src/examples/ex_dsp_analysis/main.cpp, line 257"
+    const MatrixXd rowMajor = matrix->transpose(); // Eigen stores columns; ImagePlot reads rows
+    viz::ImagePlot plot;
+    plot.set_data(3, 3, std::vector<double>(rowMajor.data(), rowMajor.data() + rowMajor.size()));
+    plot.set_colormap("RedBlue");
+    plot.set_color_range(-1.0, 1.0);
+    plot.set_title(title);
+    plot.set_x_label("signal (0 = a, 1 = b, 2 = c)");
+    plot.set_y_label("signal");
+    plot.set_colorbar_label("r");
+    place(matrices, plot.render(450, 450, metrics, font), x, 0.0);
+}
+viz::FigureWriter::save(matrices, "envelope_correlation",
+                        std::format("Amplitude envelope correlation of three signals: a and b share an envelope (r = {:.2f}), c has its own (r = {:.2f}); "
+                                    "after orthogonalization (right) the a-b coupling stays at r = {:.2f}.",
+````
+
 ## Authors of this file
 
 - Christoph Dinh &lt;christoph.dinh@mne-cpp.org&gt;

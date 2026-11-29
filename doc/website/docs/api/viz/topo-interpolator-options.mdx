@@ -48,11 +48,32 @@ const double atCentre = field.value_at({0.0, 0.0});
 
 ## Used in examples
 
+### [ex_evoked_grad_amp](../../examples/viz/ex_evoked_grad_amp.mdx)
+
+Compute tangential gradient amplitudes from planar gradiometer data.
+
+````cpp title="src/examples/ex_evoked_grad_amp/main.cpp, line 133"
+viz::TopoMapFigure map;
+viz::TopoInterpolatorOptions options;
+options.extrapolation = viz::TopoExtrapolation::Local; // MNE's extrapolate="local", as for MEG
+map.set_options(options);
+map.set_sensors(std::move(sensors));
+map.set_head({center.x(), center.y()}, radius);
+map.set_values(std::move(values));
+map.set_norm(true);
+map.set_resolution(128);
+map.set_colormap("Viridis");
+map.set_colorbar_label("fT/cm");
+map.set_title(std::format("{}: tangential gradient amplitude at {:.0f} ms", evoked.comment, 1000.0 * evoked.times(peak)));
+const viz::FontTextMetrics metrics(viz::FontLibrary::shared());
+viz::FigureWriter::save(map.picture(800, 640, metrics, viz::Font{"", 0.0, 13.0}), "grad_amp",
+````
+
 ### [ex_scene](../../examples/viz/ex_scene.mdx)
 
 Scene library: draw a figure on a Canvas, plot a line chart, and write both as SVG and PNG without Qt.
 
-````cpp title="src/examples/ex_scene/main.cpp, line 156"
+````cpp title="src/examples/ex_scene/main.cpp, line 162"
 topoMap.set_colorbar_label("uV");
 const Expected<void> topoPng = to_raster(topoMap.picture(360, 300, metrics, Font{"", 0.0, 13.0})).save_png(dir / "topomap.png");
 // The interpolator alone, e.g. for a fixed grid re-evaluated for every sample

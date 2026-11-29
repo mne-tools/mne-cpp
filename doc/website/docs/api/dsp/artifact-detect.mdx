@@ -138,17 +138,17 @@ SSP projectors for blink artifacts as mne.preprocessing.compute_proj_eog does (s
 
 ## Example
 
-- Start here: [ex_dsp_artifacts](../../examples/dsp/ex_dsp_artifacts.mdx) — Artifact detection and repair with the dsp library on a recording with planted defects.
+- Start here: [ex_dsp_artifacts](../../examples/viz/ex_dsp_artifacts.mdx) — Artifact detection and repair with the dsp library on a recording with planted defects.
 - Full source: [`src/examples/ex_dsp_artifacts/main.cpp`](https://github.com/mne-tools/mne-cpp/tree/staging/src/examples/ex_dsp_artifacts/main.cpp)
 - Build target: `ex_dsp_artifacts` (runs under CTest)
 
 ## Used in examples
 
-### [ex_dsp_artifacts](../../examples/dsp/ex_dsp_artifacts.mdx)
+### [ex_dsp_artifacts](../../examples/viz/ex_dsp_artifacts.mdx)
 
 Artifact detection and repair with the dsp library on a recording with planted defects.
 
-````cpp title="src/examples/ex_dsp_artifacts/main.cpp, line 139"
+````cpp title="src/examples/ex_dsp_artifacts/main.cpp, line 245"
 ArtifactDetect::EcgParams ecg;                                                      // mne find_ecg_events defaults: 5-35 Hz, automatic QRS threshold
 ArtifactDetect::EogParams eog;                                                      // mne find_eog_events defaults: 1-10 Hz, automatic peak threshold
 const std::vector<int> beats = ArtifactDetect::detectEcg(data, info, kSFreq, ecg);  // R-peak samples on the ECG channel

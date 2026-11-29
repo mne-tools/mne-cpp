@@ -1,0 +1,180 @@
+---
+id: figure-writer
+title: "mne::viz::FigureWriter"
+sidebar_label: FigureWriter
+sidebar_position: 210
+---
+
+# FigureWriter
+
+**Namespace:** `mne::viz` &nbsp;·&nbsp; **Library:** Visualization Library &nbsp;·&nbsp; **Source:** [`viz/figures/figure_writer.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/viz/figures/figure_writer.h)
+
+`#include <mne/viz/figure_writer.h>`
+
+```cpp
+class mne::viz::FigureWriter
+```
+
+Writes the figures of examples and tools as PNG files into the directory named by `MNE_CPP_FIGURE_DIR`.
+
+Without the environment variable nothing is written, so a program saves its figures unconditionally and stays quiet in normal runs. Files are named `NN_<name>.png` with one counter per process (01, 02, ...), so the figures keep the order in which they were saved; the caption is stored in the PNG `Description` text chunk, where the example gallery reads it. [`FigureExporter`](/docs/api/viz-qt/figure-exporter) writes through this class, so programs that save Qt widgets and Qt-free figures keep one numbering.
+
+```cpp title="src/examples/ex_scene/main.cpp"
+// Figures of examples: with MNE_CPP_FIGURE_DIR set they are written there as NN_<name>.png with their caption,
+// rendered at twice their size with the bundled fonts; otherwise nothing is written
+FigureWriter::save(typeset, "line_chart", "A 5 Hz sine on a LineChart, typeset in the bundled Source Sans 3.");
+FigureWriter::save(topoMap.picture(480, 400, fontMetrics, Font{"", 0.0, 13.0}), "topo_map",
+                   "TopoMapFigure of a left-right gradient over six EEG sensors, interpolated as mne.viz.plot_topomap does.");
+```
+
+---
+
+## Static Methods
+
+### directory()
+
+**Returns:**
+
+- *std::filesystem::path* — The value of `MNE_CPP_FIGURE_DIR`, or an empty path when figures are not written.
+
+---
+
+### enabled()
+
+**Returns:**
+
+- *bool* — Whether figures are written, i.e. whether `MNE_CPP_FIGURE_DIR` is set.
+
+---
+
+### next_path(name)
+
+Takes the next figure number and returns the file of that figure; the file is not written.
+
+**Parameters:**
+
+- **name** : *const std::string &*
+  File name stem; characters other than letters, digits, '-' and '*' become '*'.
+
+**Returns:**
+
+- *std::filesystem::path* — `directory()` / "NN_&lt;name&gt;.png", or an empty path (without taking a number) when figures are not written.
+
+---
+
+### save(image, name, caption)
+
+Writes `image` as the next figure.
+
+**Parameters:**
+
+- **image** : *const [RasterImage](/docs/api/base/raster-image) &*
+  The figure.
+
+- **name** : *const std::string &*
+  File name stem, as for `next_path()`.
+
+- **caption** : *const std::string &*
+  Caption shown below the figure, stored in the PNG `Description` text chunk.
+
+**Returns:**
+
+- *std::filesystem::path* — The path of the written PNG, or an empty path when figures are not written, the image is empty or writing failed.
+
+---
+
+### save(image, name, caption)
+
+Writes an RGBA image, e.g.
+
+one of [`SoftwareRenderer`](/docs/api/viz/software-renderer) or [`BrainSnapshot`](/docs/api/viz/brain-snapshot), as the next figure, composed over white.
+
+**Parameters:**
+
+- **image** : *const [Image](/docs/api/viz/image) &*
+  The figure, not premultiplied.
+
+- **name** : *const std::string &*
+  File name stem, as for `next_path()`.
+
+- **caption** : *const std::string &*
+  Caption shown below the figure.
+
+**Returns:**
+
+- *std::filesystem::path* — The path of the written PNG, or an empty path as for save(const RasterImage&, ...).
+
+---
+
+### save(figure, name, caption, scale)
+
+Renders a figure with `to_raster()` and the bundled fonts (`FontLibrary::shared()`), anti-aliased, and writes it as the next figure.
+
+A figure without background is drawn on white.
+
+**Parameters:**
+
+- **figure** : *const [DisplayList](/docs/api/viz/display-list) &*
+  The figure, e.g. of a [`SceneFigure`](/docs/api/viz/scene-figure), [`LineChart`](/docs/api/viz/line-chart) or [`Canvas`](/docs/api/viz/canvas).
+
+- **name** : *const std::string &*
+  File name stem, as for `next_path()`.
+
+- **caption** : *const std::string &*
+  Caption shown below the figure.
+
+- **scale** : *double*
+  [`Image`](/docs/api/viz/image) pixels per figure pixel; 2 gives sharp figures on high-resolution screens.
+
+**Returns:**
+
+- *std::filesystem::path* — The path of the written PNG, or an empty path as for save(const RasterImage&, ...).
+
+---
+
+## Example
+
+- Start here: [ex_scene](../../examples/viz/ex_scene.mdx) — Scene library: draw a figure on a Canvas, plot a line chart, and write both as SVG and PNG without Qt.
+- Full source: [`src/examples/ex_scene/main.cpp`](https://github.com/mne-tools/mne-cpp/tree/staging/src/examples/ex_scene/main.cpp)
+- Build target: `ex_scene` (runs under CTest)
+
+## Used in examples
+
+### [ex_dsp_preprocessing](../../examples/viz/ex_dsp_preprocessing.mdx)
+
+Preprocessing tools of the dsp library on synthetic data with a known ground truth.
+
+````cpp title="src/examples/ex_dsp_preprocessing/main.cpp, line 302"
+viz::FigureWriter::save(icaFigure, "ica_sources",
+                        std::format("The square, sine and sawtooth sources (dashed) and the components FastICA, Picard and extended Infomax unmix from "
+                                    "three mixtures (worst |r| {:.4f}, {:.4f}, {:.4f}).",
+                                    worstRecovery(ica.matSources, sources), worstRecovery(picard.matSources, sources),
+                                    worstRecovery(infomax.matSources, sources)));
+````
+
+### [ex_scene](../../examples/viz/ex_scene.mdx)
+
+Scene library: draw a figure on a Canvas, plot a line chart, and write both as SVG and PNG without Qt.
+
+````cpp title="src/examples/ex_scene/main.cpp, line 252"
+// Figures of examples: with MNE_CPP_FIGURE_DIR set they are written there as NN_<name>.png with their caption,
+// rendered at twice their size with the bundled fonts; otherwise nothing is written
+FigureWriter::save(typeset, "line_chart", "A 5 Hz sine on a LineChart, typeset in the bundled Source Sans 3.");
+FigureWriter::save(topoMap.picture(480, 400, fontMetrics, Font{"", 0.0, 13.0}), "topo_map",
+                   "TopoMapFigure of a left-right gradient over six EEG sensors, interpolated as mne.viz.plot_topomap does.");
+````
+
+### [ex_dsp_analysis](../../examples/dsp/ex_dsp_analysis.mdx)
+
+DSP library: Welch PSD, FIR filtering, peak finding, envelope correlation, SPHARA and simulation.
+
+````cpp title="src/examples/ex_dsp_analysis/main.cpp, line 251"
+viz::FigureWriter::save(spectra.render(900, 480, metrics, font), "welch_peaks",
+                        "Welch PSD of the two tones with the peaks peakFinder detects at 10 and 40 Hz (red); the 20 Hz FIR low-pass keeps 10 Hz and removes 40 Hz.");
+````
+
+Also used in [ex_dsp_artifacts](../../examples/viz/ex_dsp_artifacts.mdx), [ex_dsp_maxwell](../../examples/viz/ex_dsp_maxwell.mdx), [ex_dsp_rt](../../examples/dsp/ex_dsp_rt.mdx), [ex_fiff_api](../../examples/viz/ex_fiff_api.mdx), [ex_fiff_io](../../examples/viz/ex_fiff_io.mdx), [ex_fiff_sniffer](../../examples/fiff/ex_fiff_sniffer.mdx), [ex_fiff_structure](../../examples/viz/ex_fiff_structure.mdx), [ex_filtering](../../examples/viz/ex_filtering.mdx), [ex_fs_surface](../../examples/fs/ex_fs_surface.mdx), [ex_read_write_raw](../../examples/viz/ex_read_write_raw.mdx), [ex_evoked_grad_amp](../../examples/viz/ex_evoked_grad_amp.mdx), [ex_find_evoked](../../examples/viz/ex_find_evoked.mdx), [ex_make_layout](../../examples/viz/ex_make_layout.mdx).
+
+## Authors of this file
+
+- Christoph Dinh &lt;christoph.dinh@mne-cpp.org&gt;

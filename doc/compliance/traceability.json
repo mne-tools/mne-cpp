@@ -13,8 +13,8 @@
       "missing_tests": []
     },
     "base": {
-      "classes": 29,
-      "tested": 29,
+      "classes": 30,
+      "tested": 30,
       "untested": [],
       "missing_tests": []
     },
@@ -392,8 +392,8 @@
       "missing_tests": []
     },
     "viz": {
-      "classes": 193,
-      "tested": 184,
+      "classes": 195,
+      "tested": 186,
       "untested": [
         "ElectrodeObject",
         "GeometryInfo",

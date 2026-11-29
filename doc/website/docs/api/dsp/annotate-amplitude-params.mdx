@@ -28,17 +28,17 @@ const FiffAnnotations flatSpans = annotateAmplitude(loose, info, kSFreq, amplitu
 
 ## Example
 
-- Start here: [ex_dsp_artifacts](../../examples/dsp/ex_dsp_artifacts.mdx) — Artifact detection and repair with the dsp library on a recording with planted defects.
+- Start here: [ex_dsp_artifacts](../../examples/viz/ex_dsp_artifacts.mdx) — Artifact detection and repair with the dsp library on a recording with planted defects.
 - Full source: [`src/examples/ex_dsp_artifacts/main.cpp`](https://github.com/mne-tools/mne-cpp/tree/staging/src/examples/ex_dsp_artifacts/main.cpp)
 - Build target: `ex_dsp_artifacts` (runs under CTest)
 
 ## Used in examples
 
-### [ex_dsp_artifacts](../../examples/dsp/ex_dsp_artifacts.mdx)
+### [ex_dsp_artifacts](../../examples/viz/ex_dsp_artifacts.mdx)
 
 Artifact detection and repair with the dsp library on a recording with planted defects.
 
-````cpp title="src/examples/ex_dsp_artifacts/main.cpp, line 221"
+````cpp title="src/examples/ex_dsp_artifacts/main.cpp, line 327"
 MatrixXd loose = data;
 loose.row(3).segment(250, 50).setConstant(loose(3, 250));
 AnnotateAmplitudeParams amplitude;

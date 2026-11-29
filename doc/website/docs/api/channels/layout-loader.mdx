@@ -80,11 +80,11 @@ ok &= expect(cap && cap->names == StringList({"Fp1", "Cz"}) && cap->unit == "mm"
              "LayoutLoader reads the electrode names, positions and unit of an .elc file");
 ````
 
-### [ex_make_layout](../../examples/fiff/ex_make_layout.mdx)
+### [ex_make_layout](../../examples/viz/ex_make_layout.mdx)
 
 Project the 3D sensor positions of a FIFF file onto a 2D channel layout.
 
-````cpp title="src/examples/ex_make_layout/main.cpp, line 89"
+````cpp title="src/examples/ex_make_layout/main.cpp, line 100"
     if (const auto cap = LayoutLoader::read_elc(input)) {
         positions = cap->positions_3d;
         names = cap->names;
