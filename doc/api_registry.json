@@ -4566,9 +4566,9 @@
       "python_url": null
     },
     {
-      "name": "FiffCtfComp",
-      "module": "fiff",
-      "header": "fiff/fiff_ctf_comp.h",
+      "name": "Compensation",
+      "module": "core",
+      "header": "core/compensation.h",
       "origin": "mne-c",
       "mne_c_tool": null,
       "mne_python": null,

@@ -25,7 +25,7 @@
 #include <mne/dsp/sphara.h>
 #include <mne/core/channel_info.h>
 #include <mne/fiff/fiff_constants.h>
-#include <mne/fiff/fiff_ctf_comp.h>
+#include <mne/core/compensation.h>
 #include <mne/fiff/fiff_info.h>
 #include <mne/fiff/fiff_proj.h>
 #include <mne/math/matrix_io.h>
@@ -125,7 +125,7 @@ std::shared_ptr<FiffInfo> makeInfo(const std::vector<std::string>& bads = {})
     info->bads = bads;
 
     // Grade 1 compensation of the gradiometers from the reference magnetometers.
-    FiffCtfComp comp;
+    Compensation comp;
     comp.kind = 1;
     comp.ctfkind = 1;
     comp.save_calibrated = false;
@@ -330,7 +330,7 @@ public:
     void update_compensator(int to)
     {
         m_bCompActivated = to != 0;
-        FiffCtfComp newComp;
+        Compensation newComp;
         m_pFiffInfo->make_compensator(0, to, newComp);
         m_matComp = newComp.data.data;
         m_matSparseCompMult = m_matComp.sparseView();
@@ -600,7 +600,7 @@ public:
     void update_compensator(int to)
     {
         m_bCompActivated = to != 0;
-        FiffCtfComp newComp;
+        Compensation newComp;
         m_info.make_compensator(0, to, newComp);
         m_matComp = newComp.data.data;
         m_matSparseCompMult = tripletSparse(m_matComp);

@@ -25,7 +25,7 @@
 #include <mne/core/dig_point.h>
 #include <mne/core/digitizer_data.h>
 #include <mne/core/named_matrix.h>
-#include <mne/fiff/fiff_ctf_comp.h>
+#include <mne/core/compensation.h>
 #include <mne/fiff/fiff_cov.h>
 #include <mne/base/log.h>
 #include <mne/fiff/fiff_trans_io.h>
@@ -399,7 +399,7 @@ void TestFiffCoverage::testCtfCompRoundTrip()
     FiffStream stream(rawPath().toStdU16String());
     QVERIFY(stream.open());
 
-    std::vector<FiffCtfComp> comps;
+    std::vector<Compensation> comps;
     FiffInfo info;
     std::shared_ptr<FiffDirNode> nodeInfo;
     stream.read_meas_info(stream.dirtree(), info, nodeInfo);
@@ -408,7 +408,7 @@ void TestFiffCoverage::testCtfCompRoundTrip()
 
     if (comps.empty()) {
         // Create synthetic CTF comp data
-        FiffCtfComp comp;
+        Compensation comp;
         comp.ctfkind = 101;
         comp.kind = 101;
         comp.save_calibrated = false;
@@ -449,11 +449,11 @@ void TestFiffCoverage::testCtfCompRoundTrip()
         ch.cal = cal;
         chs.push_back(ch);
     }
-    FiffCtfComp raw;
+    Compensation raw;
     raw.ctfkind = 1194410578;
     raw.save_calibrated = false;
     raw.data = NamedMatrix(2, 3, {"MEG 0111", "MEG 0121"}, {"REF01", "REF02", "REF03"}, MatrixXd::Constant(2, 3, 1.0));
-    const auto writeComps = [](const QString& path, const std::vector<FiffCtfComp>& list) {
+    const auto writeComps = [](const QString& path, const std::vector<Compensation>& list) {
         auto w = FiffStream::start_file(path.toStdU16String());
         w->write_ctf_comp(list);
         w->end_file();
@@ -461,14 +461,14 @@ void TestFiffCoverage::testCtfCompRoundTrip()
     };
     const auto readComps = [&chs](const QString& path) {
         FiffStream r(path.toStdU16String());
-        std::vector<FiffCtfComp> read;
+        std::vector<Compensation> read;
         if (r.open())
             read = r.read_ctf_comp(r.dirtree(), chs);
         return read;
     };
     const QString firstPath = m_tmpDir.path() + "/ctf_comp_raw.fif";
     writeComps(firstPath, {raw});
-    const std::vector<FiffCtfComp> first = readComps(firstPath);
+    const std::vector<Compensation> first = readComps(firstPath);
     QCOMPARE(first.size(), 1);
     QCOMPARE(first[0].kind, 1);
     MatrixXd calibrated(2, 3);
@@ -476,12 +476,12 @@ void TestFiffCoverage::testCtfCompRoundTrip()
     QVERIFY(first[0].data.data.isApprox(calibrated));
     const QString secondPath = m_tmpDir.path() + "/ctf_comp_again.fif";
     writeComps(secondPath, first);
-    const std::vector<FiffCtfComp> second = readComps(secondPath);
+    const std::vector<Compensation> second = readComps(secondPath);
     QCOMPARE(second.size(), 1);
     QVERIFY2(second[0].data.data.isApprox(calibrated), qPrintable(QString::number(second[0].data.data(0, 0))));
 
     // A compensator naming a channel the data lack makes the set unusable (mne raises), not half-read
-    FiffCtfComp unknown = raw;
+    Compensation unknown = raw;
     unknown.ctfkind = 1194476114;
     unknown.data = NamedMatrix(1, 1, {"MEG 0111"}, {"REF99"}, MatrixXd::Ones(1, 1));
     const QString brokenPath = m_tmpDir.path() + "/ctf_comp_unknown.fif";

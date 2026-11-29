@@ -41,7 +41,7 @@
 #include "fiff_id.h"
 #include <mne/core/channel_info.h>
 #include <mne/core/dig_point.h>
-#include "fiff_ctf_comp.h"
+#include <mne/core/compensation.h>
 #include <mne/core/transform.h>
 #include "fiff_proj.h"
 

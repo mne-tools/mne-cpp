@@ -237,7 +237,7 @@ void test_info_paths_colors_and_removal()
 
 void test_compensator_panel()
 {
-    std::vector<mne::FiffCtfComp> comps(3);
+    std::vector<mne::Compensation> comps(3);
     comps[0].kind = 1;
     comps[1].kind = 2;
     comps[2].kind = 3;

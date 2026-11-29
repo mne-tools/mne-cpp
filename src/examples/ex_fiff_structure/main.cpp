@@ -21,7 +21,7 @@
 //=============================================================================================================
 
 #include <mne/fiff/fiff_constants.h>
-#include <mne/fiff/fiff_ctf_comp.h>
+#include <mne/core/compensation.h>
 #include <mne/fiff/fiff_data_ref.h>
 #include <mne/fiff/fiff_dir_entry.h>
 #include <mne/fiff/fiff_epochs.h>
@@ -142,15 +142,15 @@ int main(int argc, char* argv[])
     ok &= expect(FiffDataRef::storage_size() == 24 && reference.size > std::numeric_limits<qint32>::max(), "FiffDataRef: 24-byte record with 64-bit size and offset");
 
     //! [fiff_ctf_comp_usage]
-    // CTF third-order gradient compensation: info.comps holds one FiffCtfComp per grade.
+    // CTF third-order gradient compensation: info.comps holds one Compensation per grade.
     const FiffRawData ctf(parser.value(ctfOption).toStdString());
-    FiffCtfComp toGrade1;
+    Compensation toGrade1;
     ok &= ctf.info.make_compensator(0, 1, toGrade1); // uncompensated -> grade 1
     //! [fiff_ctf_comp_usage]
     // mne._fiff.compensator.make_compensator(info, 0, 1) on ctf_grade0_raw.fif: 36 x 36, ||C - I||_F = 0.1947596520139745
     const MatrixXd& compensator = toGrade1.data.data;
     ok &= expect(ctf.info.comps.size() == 5 && compensator.rows() == 36 && std::abs((compensator - MatrixXd::Identity(36, 36)).norm() - 0.1947596520139745) < 1e-6,
-                 "FiffCtfComp: 5 compensation grades; the grade-1 compensator matches mne make_compensator");
+                 "Compensation: 5 compensation grades; the grade-1 compensator matches mne make_compensator");
 
     //! [fiff_file_sharer_usage]
     // Hand a finished recording to another application through a shared directory.

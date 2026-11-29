@@ -36,7 +36,7 @@ flowchart TD
         Ch[ChannelInfo]
         Dig[DigPointSet]
         Proj[FiffProj]
-        CTF[FiffCtfComp]
+        CTF[Compensation]
         Trans[Transform]
     end
 
@@ -95,7 +95,7 @@ flowchart TD
 | Class | Description | MNE-Python | MNE-C |
 |---|---|---|---|
 | `FiffProj` | Signal Space Projection (SSP) operator — one projection vector with kind and description | `mne.Projection` | `mneProj` |
-| `FiffCtfComp` | CTF software gradient compensation data: compensation matrix and calibration | `mne.Info['comps']` | `mneCtfComp` |
+| `Compensation` | CTF software gradient compensation data: compensation matrix and calibration | `mne.Info['comps']` | `mneCtfComp` |
 
 **Key utility methods on `FiffInfo`:**
 - `make_compensator()` — create a compensation matrix for a given grade

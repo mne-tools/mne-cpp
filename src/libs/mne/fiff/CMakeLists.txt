@@ -10,7 +10,6 @@ set(SOURCES
     fiff_tag.cpp
     fiff_proj.cpp
     fiff_raw_data.cpp
-    fiff_ctf_comp.cpp
     fiff_id.cpp
     fiff_info.cpp
     fiff_cov.cpp
@@ -46,7 +45,6 @@ set(HEADERS
     fiff_constants.h
     fiff_tag.h
     fiff_proj.h
-    fiff_ctf_comp.h
     fiff_info.h
     fiff_raw_data.h
     fiff_dir_entry.h

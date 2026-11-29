@@ -977,7 +977,7 @@ void RawModel::updateCompensator(int to)
             return;
         }
 
-        FiffCtfComp newComp;
+        Compensation newComp;
 
         if (to != 0) {
             this->m_pFiffInfo->make_compensator(0, to, newComp); //Do this always from 0 since we always read new raw data, we never actually perform a multiplication on already existing data

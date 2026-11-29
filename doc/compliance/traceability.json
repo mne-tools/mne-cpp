@@ -62,11 +62,12 @@
       "missing_tests": []
     },
     "core": {
-      "classes": 9,
+      "classes": 10,
       "tested": 2,
       "untested": [
         "ChannelInfo",
         "ChannelPosition",
+        "Compensation",
         "DigPoint",
         "DigPointSet",
         "DigitizerData",
@@ -128,13 +129,12 @@
       "missing_tests": []
     },
     "fiff": {
-      "classes": 30,
+      "classes": 29,
       "tested": 11,
       "untested": [
         "AverageCategory",
         "AverageDescription",
         "FiffAnnotation",
-        "FiffCtfComp",
         "FiffDataRef",
         "FiffDirEntry",
         "FiffDirNode",

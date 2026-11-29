@@ -37,7 +37,7 @@
 #include <mne/core/dig_point.h>
 #include <mne/core/dig_point_set.h>
 #include <mne/fiff/fiff_proj.h>
-#include <mne/fiff/fiff_ctf_comp.h>
+#include <mne/core/compensation.h>
 #include <mne/core/named_matrix.h>
 #include <mne/fiff/fiff_dir_node.h>
 #include <mne/fiff/fiff_dir_entry.h>

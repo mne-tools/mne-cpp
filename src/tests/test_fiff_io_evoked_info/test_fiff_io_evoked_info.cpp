@@ -505,7 +505,7 @@ void TestFiffIoEvokedInfo::fiffInfo_makeCompensator()
 {
     FiffRawData raw(rawPath().toStdString());
 
-    FiffCtfComp comp;
+    Compensation comp;
     bool ok = raw.info.make_compensator(0, 0, comp);
     // from==to returns false (identity, no transformation needed)
     QVERIFY(!ok);

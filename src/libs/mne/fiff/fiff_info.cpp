@@ -159,7 +159,7 @@ std::int32_t FiffInfo::get_current_comp()
 
 //=============================================================================================================
 
-bool FiffInfo::make_compensator(fiff_int_t from, fiff_int_t to, FiffCtfComp& ctf_comp, bool exclude_comp_chs) const
+bool FiffInfo::make_compensator(fiff_int_t from, fiff_int_t to, Compensation& ctf_comp, bool exclude_comp_chs) const
 {
     MatrixXd C1, C2, comp_tmp;
 

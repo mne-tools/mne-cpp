@@ -31,7 +31,6 @@
 #include "fiff_byte_swap.h"
 #include "fiff_constants.h"
 #include "fiff_cov.h"
-#include "fiff_ctf_comp.h"
 #include "fiff_data_ref.h"
 #include "fiff_dig_io.h"
 #include "fiff_dir_entry.h"

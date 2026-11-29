@@ -253,7 +253,7 @@ public:
     Eigen::RowVectorXd cals;          /**< Calibration values. */
     std::vector<FiffRawDir> rawdir;   /**< The data buffers and skips, in sample order. */
     Eigen::MatrixXd proj;             /**< SSP operator to apply to the data. */
-    FiffCtfComp comp;                 /**< Compensator. */
+    Compensation comp;                /**< Compensator. */
 
 private:
     static mne::Expected<FiffRawData> read(std::unique_ptr<FiffStream> stream, bool allow_maxshield);

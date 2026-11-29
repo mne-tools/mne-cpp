@@ -657,7 +657,7 @@ void TestFiffRWR::writersStable()
             QVERIFY(!raw.info.projs.empty());
             stream->write_proj(raw.info.projs);
         } else if (writer == "ctf-comp") {
-            FiffCtfComp comp;
+            Compensation comp;
             comp.ctfkind = 3;
             comp.kind = 3;
             comp.save_calibrated = true;

@@ -47,12 +47,12 @@ The documented classes this example uses most:
 | [`DisplayList`](../../api/viz/display-list.mdx) | Visualization |
 | [`Log`](../../api/base/log.mdx) | Base |
 | [`Command`](../../api/viz/command.mdx) | Visualization |
-| [`FiffCtfComp`](../../api/fiff/fiff-ctf-comp.mdx) | FIFF I/O |
+| [`Compensation`](../../api/fiff/fiff-ctf-comp.mdx) | FIFF I/O |
 | [`FiffEvoked`](../../api/fiff/fiff-evoked.mdx) | FIFF I/O |
 
 ## Used in the API reference
 
-- [FiffCtfComp](../../api/fiff/fiff-ctf-comp.mdx)
+- [Compensation](../../api/fiff/fiff-ctf-comp.mdx)
 - [FiffEvokedSet](../../api/fiff/fiff-evoked-set.mdx)
 - [Clip](../../api/viz/clip.mdx)
 
@@ -289,7 +289,7 @@ int main(int argc, char* argv[])
         p_FiffEvokedSet.compensate_to(dest_comp);
 
     //example for compensator generation
-    FiffCtfComp comp;
+    Compensation comp;
     if (dest_comp > 0) {
         Log::debug("This part needs to be debugged");
         p_FiffEvokedSet.info.make_compensator(comp_now, dest_comp, comp); //ToDo: make_compensator needs to be debugged

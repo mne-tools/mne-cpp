@@ -43,7 +43,7 @@
 
 #include <mne/core/channel_info.h>
 #include <mne/fiff/fiff_proj.h>
-#include <mne/fiff/fiff_ctf_comp.h>
+#include <mne/core/compensation.h>
 #include <mne/fiff/fiff_evoked_set.h>
 #include <mne/fiff/fiff_constants.h>
 
@@ -323,7 +323,7 @@ void TestVizQtViewers::scalingPanel_widget()
 void TestVizQtViewers::panelWidget_compensators()
 {
     const QString path = QStringLiteral("test_viz_qt_viewers_compensators_%1").arg(QCoreApplication::applicationPid());
-    std::vector<FiffCtfComp> comps(2);
+    std::vector<Compensation> comps(2);
     comps[0].kind = 1;
     comps[1].kind = 3;
     std::vector<int> chosen;

@@ -54,7 +54,7 @@ The documented classes this example uses most:
 
 ## Used in the API reference
 
-- [FiffCtfComp](../../api/fiff/fiff-ctf-comp.mdx)
+- [Compensation](../../api/fiff/fiff-ctf-comp.mdx)
 - [FiffProj](../../api/fiff/fiff-proj.mdx)
 - [AverageLayoutFigure](../../api/viz/average-layout-figure.mdx)
 - [AverageLayoutPanel](../../api/viz/average-layout-panel.mdx)
@@ -418,7 +418,7 @@ int run_panel(sdl::SdlHost& host, const std::string& which, const TextMetrics& m
     std::unique_ptr<Panel> panel;
     if (which == "compensator") {
         auto compensator = std::make_unique<CompensatorPanel>();
-        std::vector<mne::FiffCtfComp> comps(3);
+        std::vector<mne::Compensation> comps(3);
         for (int i = 0; i < 3; ++i) {
             comps[static_cast<std::size_t>(i)].kind = i + 1;
         }

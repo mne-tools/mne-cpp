@@ -137,7 +137,7 @@ bool FiffEvokedSet::compensate_to(fiff_int_t to)
         return false;
     }
 
-    FiffCtfComp ctf_comp;
+    Compensation ctf_comp;
     if (!info.make_compensator(now, to, ctf_comp)) {
         Log::warning("[FiffEvokedSet::compensate_to] Cannot change compensation from grade {} to {}.", now, to);
         return false;

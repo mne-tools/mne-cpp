@@ -34,7 +34,7 @@
 #include "fiff_annotations_json.h"
 #include "fiff_tag.h"
 #include "fiff_dir_node.h"
-#include "fiff_ctf_comp.h"
+#include <mne/core/compensation.h>
 #include "fiff_info.h"
 #include "fiff_info_base.h"
 #include "fiff_raw_data.h"
@@ -933,9 +933,9 @@ bool FiffStream::read_cov(const std::shared_ptr<FiffDirNode>& p_Node, fiff_int_t
 
 //=============================================================================================================
 
-std::vector<FiffCtfComp> FiffStream::read_ctf_comp(const std::shared_ptr<FiffDirNode>& p_Node, const std::vector<ChannelInfo>& p_Chs)
+std::vector<Compensation> FiffStream::read_ctf_comp(const std::shared_ptr<FiffDirNode>& p_Node, const std::vector<ChannelInfo>& p_Chs)
 {
-    std::vector<FiffCtfComp> compdata;
+    std::vector<Compensation> compdata;
     std::vector<std::shared_ptr<FiffDirNode>> t_qListComps = p_Node->dir_tree_find(FIFFB_MNE_CTF_COMP_DATA);
 
     std::int32_t k, p;
@@ -963,7 +963,7 @@ std::vector<FiffCtfComp> FiffStream::read_ctf_comp(const std::shared_ptr<FiffDir
         //
         //   Get the compensation kind and map it to a simple number
         //
-        FiffCtfComp one;
+        Compensation one;
         one.ctfkind = *t_pTag->to_int();
 
         t_pTag.reset();
@@ -1368,7 +1368,7 @@ bool FiffStream::read_meas_info(const std::shared_ptr<FiffDirNode>& p_Node, Fiff
     //
     //   Load the CTF compensation data
     //
-    std::vector<FiffCtfComp> comps = this->read_ctf_comp(meas_info[0], chs); //ToDo Member Function
+    std::vector<Compensation> comps = this->read_ctf_comp(meas_info[0], chs); //ToDo Member Function
     //
     //   Load the bad channel list
     //
@@ -2285,7 +2285,7 @@ fiff_long_t FiffStream::write_cov(const FiffCov& p_FiffCov)
 
 //=============================================================================================================
 
-fiff_long_t FiffStream::write_ctf_comp(const std::vector<FiffCtfComp>& comps)
+fiff_long_t FiffStream::write_ctf_comp(const std::vector<Compensation>& comps)
 {
     fiff_long_t pos = tell();
 
@@ -2296,7 +2296,7 @@ fiff_long_t FiffStream::write_ctf_comp(const std::vector<FiffCtfComp>& comps)
     //
     this->start_block(FIFFB_MNE_CTF_COMP);
     for (std::int32_t k = 0; k < std::ssize(comps); ++k) {
-        FiffCtfComp comp(comps[k]);
+        Compensation comp(comps[k]);
         this->start_block(FIFFB_MNE_CTF_COMP_DATA);
         //
         //    Write the compensation kind

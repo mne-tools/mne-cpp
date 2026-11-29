@@ -18,7 +18,7 @@
 #include <mne/fiff/fiff.h>
 #include <mne/fiff/fiff_raw_data.h>
 #include <mne/fiff/fiff_info.h>
-#include <mne/fiff/fiff_ctf_comp.h>
+#include <mne/core/compensation.h>
 #include <mne/fiff/fiff_stream.h>
 #include <mne/base/command_line.h>
 #include <mne/base/log.h>
@@ -102,7 +102,7 @@ int main(int argc, char* argv[])
     }
 
     // Make compensator matrix
-    FiffCtfComp comp;
+    Compensation comp;
     if (!raw.info.make_compensator(currentComp, grade, comp)) {
         Log::critical("Cannot create compensator from grade {} to {}", currentComp, grade);
         return 1;

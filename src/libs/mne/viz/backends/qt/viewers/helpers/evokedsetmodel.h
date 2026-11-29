@@ -398,7 +398,7 @@ public:
     /**
      * Update the compensator
      *
-     * @param[in] to    Compensator to use in fiff constant format FiffCtfComp.kind (NOT FiffCtfComp.ctfkind).
+     * @param[in] to    Compensator to use in fiff constant format Compensation.kind (NOT Compensation.ctfkind).
      */
     void updateCompensator(int to);
 

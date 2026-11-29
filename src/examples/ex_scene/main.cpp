@@ -210,7 +210,7 @@ int main()
     //! [panel_usage]
     // A tool panel holds its state and rules once; every backend shows it with one generic host
     // (viz::qt::PanelWidget for Qt) and stores it through a SettingsStore
-    std::vector<mne::FiffCtfComp> comps(2);
+    std::vector<mne::Compensation> comps(2);
     comps[0].kind = 1;
     comps[1].kind = 3;
     CompensatorPanel compensators;

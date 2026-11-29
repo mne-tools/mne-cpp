@@ -80,7 +80,7 @@ namespace mne
 
 class FiffStream;
 class FiffTag;
-class FiffCtfComp;
+class Compensation;
 class FiffRawData;
 class FiffInfo;
 class FiffInfoBase;
@@ -397,7 +397,7 @@ public:
      * @return the CTF software compensation data, or none if a compensator is incomplete or names a
      *         channel that is missing from, or ambiguous in, p_Chs.
      */
-    std::vector<FiffCtfComp> read_ctf_comp(const std::shared_ptr<FiffDirNode>& p_Node, const std::vector<ChannelInfo>& p_Chs);
+    std::vector<Compensation> read_ctf_comp(const std::shared_ptr<FiffDirNode>& p_Node, const std::vector<ChannelInfo>& p_Chs);
 
     //=========================================================================================================
     /**
@@ -652,7 +652,7 @@ public:
      *
      * @return the position where the ctf compensators struct was written to.
      */
-    fiff_long_t write_ctf_comp(const std::vector<FiffCtfComp>& comps);
+    fiff_long_t write_ctf_comp(const std::vector<Compensation>& comps);
 
     //=========================================================================================================
     /**

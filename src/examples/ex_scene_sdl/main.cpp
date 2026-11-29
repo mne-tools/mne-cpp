@@ -336,7 +336,7 @@ int run_panel(sdl::SdlHost& host, const std::string& which, const TextMetrics& m
     std::unique_ptr<Panel> panel;
     if (which == "compensator") {
         auto compensator = std::make_unique<CompensatorPanel>();
-        std::vector<mne::FiffCtfComp> comps(3);
+        std::vector<mne::Compensation> comps(3);
         for (int i = 0; i < 3; ++i) {
             comps[static_cast<std::size_t>(i)].kind = i + 1;
         }

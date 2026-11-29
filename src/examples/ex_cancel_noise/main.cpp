@@ -226,7 +226,7 @@ int main(int argc, char* argv[])
         p_FiffEvokedSet.compensate_to(dest_comp);
 
     //example for compensator generation
-    FiffCtfComp comp;
+    Compensation comp;
     if (dest_comp > 0) {
         Log::debug("This part needs to be debugged");
         p_FiffEvokedSet.info.make_compensator(comp_now, dest_comp, comp); //ToDo: make_compensator needs to be debugged

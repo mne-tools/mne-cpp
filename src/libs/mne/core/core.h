@@ -24,6 +24,7 @@
 #include "channel_info.h"
 #include "channel_name.h"
 #include "channel_position.h"
+#include "compensation.h"
 #include "constants.h"
 #include "core_global.h"
 #include "dig_montage.h"

@@ -345,7 +345,7 @@ public:
 
     //=========================================================================================================
     /**
-     * @param[in] to    Compensator, as FiffCtfComp.kind.
+     * @param[in] to    Compensator, as Compensation.kind.
      *
      * @since 3.0.0
      */

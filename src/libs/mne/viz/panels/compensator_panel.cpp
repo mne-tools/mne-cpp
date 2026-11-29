@@ -82,16 +82,16 @@ std::string CompensatorPanel::field_key(int kind)
 
 //=============================================================================================================
 
-void CompensatorPanel::set_compensators(const std::vector<mne::FiffCtfComp>& comps)
+void CompensatorPanel::set_compensators(const std::vector<mne::Compensation>& comps)
 {
-    for (const mne::FiffCtfComp& comp : m_comps) {
+    for (const mne::Compensation& comp : m_comps) {
         form().remove(field_key(comp.kind));
     }
     m_comps = comps;
     m_selected = 0;
     int restored = 0;
     m_updating = true;
-    for (const mne::FiffCtfComp& comp : m_comps) {
+    for (const mne::Compensation& comp : m_comps) {
         const bool on = m_active.try_emplace(comp.kind, false).first->second;
         SettingField field;
         field.key = field_key(comp.kind);
@@ -116,13 +116,13 @@ void CompensatorPanel::set_compensators(const std::vector<mne::FiffCtfComp>& com
 void CompensatorPanel::select(int to)
 {
     m_updating = true;
-    for (const mne::FiffCtfComp& comp : m_comps) {
+    for (const mne::Compensation& comp : m_comps) {
         const bool on = comp.kind == to;
         form().set_value(field_key(comp.kind), on);
         m_active[comp.kind] = on;
     }
     m_updating = false;
-    const bool shown = std::any_of(m_comps.begin(), m_comps.end(), [to](const mne::FiffCtfComp& comp) {
+    const bool shown = std::any_of(m_comps.begin(), m_comps.end(), [to](const mne::Compensation& comp) {
         return comp.kind == to;
     });
     m_selected = shown ? to : 0;
@@ -153,7 +153,7 @@ void CompensatorPanel::load(const SettingsStore& store, const std::string& path)
         const std::string_view entry(stored.data() + begin, end - begin);
         const std::size_t colon = entry.find(':');
         int kind = 0;
-        if (colon != std::string_view::npos && std::from_chars(entry.data(), entry.data() + colon, kind).ec == std::errc()) {
+        if (colon != std::string_view::npos && std::from_chars(stored.data() + begin, stored.data() + begin + colon, kind).ec == std::errc()) {
             m_active[kind] = entry.substr(colon + 1) == "1";
         }
         begin = end + 1;

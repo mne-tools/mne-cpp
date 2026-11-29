@@ -3,13 +3,13 @@
  * SPDX-License-Identifier: BSD-3-Clause
  * Copyright (c) 2012-2026 MNE-CPP Authors
  *
- * @file     fiff_ctf_comp.cpp
+ * @file     compensation.cpp
  * @author   Christoph Dinh <christoph.dinh@mne-cpp.org>;
  *           Lorenz Esch <lorenz.esch@tu-ilmenau.de>;
  *           Gabriel Motta <gabrielbenmotta@gmail.com>
  * @since    0.1.0
  * @date     October 2012
- * @brief    Implementation of @ref FiffCtfComp: read / write of FIFFB_MNE_CTF_COMP_DATA blocks and the gradient-compensation matrix algebra.
+ * @brief    Implementation of @ref Compensation: read / write of FIFFB_MNE_CTF_COMP_DATA blocks and the gradient-compensation matrix algebra.
  *
  * Implements the matrix lookups used by @c FiffRawData::compensate to
  * shift continuous data between CTF software-compensation grades.
@@ -19,7 +19,7 @@
 // INCLUDES
 //=============================================================================================================
 
-#include "fiff_ctf_comp.h"
+#include "compensation.h"
 
 #include <mne/base/log.h>
 
@@ -40,7 +40,7 @@ using namespace Eigen;
 // DEFINE MEMBER METHODS
 //=============================================================================================================
 
-FiffCtfComp::FiffCtfComp()
+Compensation::Compensation()
 : ctfkind(-1)
 , kind(-1)
 , save_calibrated(false)
@@ -49,25 +49,25 @@ FiffCtfComp::FiffCtfComp()
 
 //=============================================================================================================
 
-FiffCtfComp::FiffCtfComp(const FiffCtfComp& p_FiffCtfComp)
-: ctfkind(p_FiffCtfComp.ctfkind)
-, kind(p_FiffCtfComp.kind)
-, save_calibrated(p_FiffCtfComp.save_calibrated)
-, rowcals(p_FiffCtfComp.rowcals)
-, colcals(p_FiffCtfComp.colcals)
-, data(p_FiffCtfComp.data)
+Compensation::Compensation(const Compensation& p_Compensation)
+: ctfkind(p_Compensation.ctfkind)
+, kind(p_Compensation.kind)
+, save_calibrated(p_Compensation.save_calibrated)
+, rowcals(p_Compensation.rowcals)
+, colcals(p_Compensation.colcals)
+, data(p_Compensation.data)
 {
 }
 
 //=============================================================================================================
 
-FiffCtfComp::~FiffCtfComp()
+Compensation::~Compensation()
 {
 }
 
 //=============================================================================================================
 
-void FiffCtfComp::clear()
+void Compensation::clear()
 {
     ctfkind = -1;
     kind = -1;
@@ -101,7 +101,7 @@ int uniqueChannel(const std::vector<ChannelInfo>& chs, const std::string& name)
 
 } // namespace
 
-bool FiffCtfComp::calibrate(const std::vector<ChannelInfo>& chs)
+bool Compensation::calibrate(const std::vector<ChannelInfo>& chs)
 {
     rowcals = MatrixXd::Ones(data.data.rows(), 1);
     colcals = MatrixXd::Ones(data.data.cols(), 1);

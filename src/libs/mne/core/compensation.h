@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: BSD-3-Clause
  * Copyright (c) 2012-2026 MNE-CPP Authors
  *
- * @file     fiff_ctf_comp.h
+ * @file     compensation.h
  * @author   Christoph Dinh <christoph.dinh@mne-cpp.org>;
  *           Christof Pieloth <pieloth@labp.htwk-leipzig.de>;
  *           Lorenz Esch <lorenz.esch@tu-ilmenau.de>;
@@ -18,7 +18,7 @@
  * signals from each gradiometer. The compensation state is stored as a
  * list of named matrices under @c FIFFB_MNE_CTF_COMP /
  * @c FIFFB_MNE_CTF_COMP_DATA, one matrix per supported compensation
- * grade. @ref mne::FiffCtfComp is the C++ wrapper for one of those matrices: a
+ * grade. @ref mne::Compensation is the C++ wrapper for one of those matrices: a
  * kind tag selecting the grade, save-as-calibrated flag, and a
  * @ref mne::NamedMatrix whose rows are the gradiometer channel names and
  * columns the reference channels.
@@ -29,17 +29,17 @@
  * @c mne.io.ctf.RawCTF._comp behaviour in MNE-Python.
  */
 
-#ifndef FIFF_CTF_COMP_H
-#define FIFF_CTF_COMP_H
+#ifndef CORE_COMPENSATION_H
+#define CORE_COMPENSATION_H
 
 //=============================================================================================================
 // INCLUDES
 //=============================================================================================================
 
-#include "fiff_global.h"
-#include "fiff_types.h"
-#include <mne/core/channel_info.h>
-#include <mne/core/named_matrix.h>
+#include "core_global.h"
+#include "channel_info.h"
+#include "named_matrix.h"
+#include <mne/base/string_utils.h>
 
 //=============================================================================================================
 // EIGEN INCLUDES
@@ -51,6 +51,7 @@
 // STL INCLUDES
 //=============================================================================================================
 
+#include <cstdint>
 #include <vector>
 #include <memory>
 
@@ -65,7 +66,7 @@ namespace mne
 /**
  * @brief One CTF software-gradient compensation matrix: grade kind, calibration flag and the gradiometer × reference named matrix.
  *
- * A list of @ref FiffCtfComp lives inside @ref FiffInfo and lets raw /
+ * A list of @ref Compensation lives inside @ref FiffInfo and lets raw /
  * evoked data be moved between compensation grades by chaining the
  * appropriate matrices. The @c save_calibrated flag controls whether the
  * matrix was stored already-calibrated (and therefore must not be
@@ -73,22 +74,22 @@ namespace mne
  *
  * @snippet ex_fiff_structure/main.cpp fiff_ctf_comp_usage
  */
-class FIFFSHARED_EXPORT FiffCtfComp
+class CORESHARED_EXPORT Compensation
 {
 public:
     //=========================================================================================================
     /**
      * Constructs the CTF software compensation data
      */
-    FiffCtfComp();
+    Compensation();
 
     //=========================================================================================================
     /**
      * Copy constructor.
      *
-     * @param[in] p_FiffCtfComp   CTF software compensation data which should be copied.
+     * @param[in] p_Compensation   CTF software compensation data which should be copied.
      */
-    FiffCtfComp(const FiffCtfComp& p_FiffCtfComp);
+    Compensation(const Compensation& p_Compensation);
 
     //=========================================================================================================
     /**
@@ -101,13 +102,13 @@ public:
      *
      * @return reference to this object.
      */
-    FiffCtfComp& operator=(const FiffCtfComp& other) = default;
+    Compensation& operator=(const Compensation& other) = default;
 
     //=========================================================================================================
     /**
      * Destroys the CTF software compensation data.
      */
-    ~FiffCtfComp();
+    ~Compensation();
 
     //=========================================================================================================
     /**
@@ -129,8 +130,8 @@ public:
     bool calibrate(const std::vector<ChannelInfo>& chs);
 
 public:
-    fiff_int_t ctfkind;      /**< CTF kind. */
-    fiff_int_t kind;         /**< Fiff kind -> fiff_constants.h. */
+    std::int32_t ctfkind;    /**< CTF kind. */
+    std::int32_t kind;       /**< Fiff kind -> fiff_constants.h. */
     bool save_calibrated;    /**< If data should be saved calibrated. */
     Eigen::MatrixXd rowcals; /**< Row calibrations. */
     Eigen::MatrixXd colcals; /**< Column calibrations. */
@@ -138,4 +139,4 @@ public:
 };
 } // NAMESPACE
 
-#endif // FIFF_CTF_COMP_H
+#endif // CORE_COMPENSATION_H

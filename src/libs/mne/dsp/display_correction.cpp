@@ -15,7 +15,7 @@
 //=============================================================================================================
 
 #include "display_correction.h"
-#include <mne/fiff/fiff_ctf_comp.h>
+#include <mne/core/compensation.h>
 #include <mne/fiff/fiff_info.h>
 
 //=============================================================================================================
@@ -74,7 +74,7 @@ void DisplayCorrection::update_compensator(const FiffInfo& info, int to)
     m_compActive = to != 0;
 
     // Always from grade 0: the viewer receives uncompensated data and never re-applies to corrected data.
-    FiffCtfComp comp;
+    Compensation comp;
     info.make_compensator(0, to, comp);
     m_comp = comp.data.data;
 

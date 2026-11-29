@@ -19,7 +19,7 @@
 
 #include "../viz_global.h"
 #include "panel.h"
-#include <mne/fiff/fiff_ctf_comp.h>
+#include <mne/core/compensation.h>
 
 //=============================================================================================================
 // STL INCLUDES
@@ -62,10 +62,10 @@ public:
      *
      * @param[in] comps   Compensators of the measurement info.
      */
-    void set_compensators(const std::vector<mne::FiffCtfComp>& comps);
+    void set_compensators(const std::vector<mne::Compensation>& comps);
 
     /** @return The compensators shown. */
-    const std::vector<mne::FiffCtfComp>& compensators() const
+    const std::vector<mne::Compensation>& compensators() const
     {
         return m_comps;
     }
@@ -103,7 +103,7 @@ public:
 private:
     void toggled(int kind, bool on);
 
-    std::vector<mne::FiffCtfComp> m_comps;
+    std::vector<mne::Compensation> m_comps;
     std::map<int, bool> m_active; /**< Remembered state per grade. */
     int m_selected = 0;
     bool m_updating = false;

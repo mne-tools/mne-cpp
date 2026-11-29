@@ -427,7 +427,7 @@ Read the CTF software compensation data from the given node
 
 **Returns:**
 
-- *std::vector&lt; [FiffCtfComp](/docs/api/fiff/fiff-ctf-comp) &gt;* — the CTF software compensation data, or none if a compensator is incomplete or names a channel that is missing from, or ambiguous in, p_Chs.
+- *std::vector&lt; [Compensation](/docs/api/fiff/fiff-ctf-comp) &gt;* — the CTF software compensation data, or none if a compensator is incomplete or names a channel that is missing from, or ambiguous in, p_Chs.
 
 ---
 
@@ -676,7 +676,7 @@ Writes the CTF compensation data into a fif file
 
 **Parameters:**
 
-- **comps** : *const std::vector&lt; [FiffCtfComp](/docs/api/fiff/fiff-ctf-comp) &gt; &*
+- **comps** : *const std::vector&lt; [Compensation](/docs/api/fiff/fiff-ctf-comp) &gt; &*
   The compensation data to write.
 
 **Returns:**

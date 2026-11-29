@@ -47,7 +47,7 @@
 #include <mne/fiff/fiff_evoked_set.h>
 #include <mne/fiff/fiff_proj.h>
 #include <mne/fiff/fiff_info.h>
-#include <mne/fiff/fiff_ctf_comp.h>
+#include <mne/core/compensation.h>
 #include <mne/core/transform.h>
 #include <mne/core/transform_set.h>
 #include <mne/fiff/fiff_stream.h>
@@ -184,10 +184,10 @@ FiffInfo makeInfo(const std::vector<ChannelInfo>& chs)
     return info;
 }
 
-FiffCtfComp makeComp(int kind, const MatrixXd& data)
+Compensation makeComp(int kind, const MatrixXd& data)
 {
     // Column order deliberately reversed relative to the channel list.
-    FiffCtfComp comp;
+    Compensation comp;
     comp.kind = kind;
     comp.ctfkind = kind;
     comp.data = NamedMatrix(2, 2, {"MEG1", "MEG2"}, {"REF2", "REF1"}, data);
@@ -700,7 +700,7 @@ void TestFiffCorePython::makeCompensator_matchesPython()
     info.comps.push_back(makeComp(1, (MatrixXd(2, 2) << 0.1, 0.2, 0.3, 0.4).finished()));
     info.comps.push_back(makeComp(3, (MatrixXd(2, 2) << 0.5, -0.1, 0.2, 0.05).finished()));
 
-    FiffCtfComp comp;
+    Compensation comp;
     QVERIFY(info.make_compensator(from, to, comp, exclude));
 
     const MatrixXd& m = comp.data.data;
@@ -721,7 +721,7 @@ void TestFiffCorePython::makeCompensator_errors()
     FiffInfo info = makeInfo(chs);
     info.comps.push_back(makeComp(1, MatrixXd::Ones(2, 2)));
 
-    FiffCtfComp comp;
+    Compensation comp;
     // Grade not present, on either side.
     QVERIFY(!info.make_compensator(0, 2, comp));
     QVERIFY(!info.make_compensator(2, 0, comp));
@@ -740,7 +740,7 @@ void TestFiffCorePython::makeCompensator_errors()
 
     // Excluding the reference channels from a reference-only info leaves nothing.
     FiffInfo refsOnly = makeInfo({makeChannel("REF1", FIFFV_REF_MEG_CH, FIFF_UNIT_T), makeChannel("REF2", FIFFV_REF_MEG_CH, FIFF_UNIT_T)});
-    FiffCtfComp refComp;
+    Compensation refComp;
     refComp.kind = 1;
     refComp.data = NamedMatrix(1, 2, {"REF1"}, {"REF2", "REF1"}, MatrixXd::Ones(1, 2));
     refsOnly.comps.push_back(refComp);

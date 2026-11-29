@@ -20,7 +20,7 @@ Base of the toolkit-free tool panels: a title, a settings form with item lists a
 ```cpp title="src/examples/ex_scene/main.cpp"
 // A tool panel holds its state and rules once; every backend shows it with one generic host
 // (viz::qt::PanelWidget for Qt) and stores it through a SettingsStore
-std::vector<mne::FiffCtfComp> comps(2);
+std::vector<mne::Compensation> comps(2);
 comps[0].kind = 1;
 comps[1].kind = 3;
 CompensatorPanel compensators;
@@ -327,7 +327,7 @@ Trace view in an SDL3 window, without Qt: mne_scene's view and software renderer
 std::unique_ptr<Panel> panel;
 if (which == "compensator") {
     auto compensator = std::make_unique<CompensatorPanel>();
-    std::vector<mne::FiffCtfComp> comps(3);
+    std::vector<mne::Compensation> comps(3);
     for (int i = 0; i < 3; ++i) {
         comps[static_cast<std::size_t>(i)].kind = i + 1;
     }
