@@ -27,6 +27,9 @@
 #include <mne/viz/figures/font_text_metrics.h>
 #include <mne/viz/figures/line_chart.h>
 #ifdef _WIN32
+#ifndef NOMINMAX
+#define NOMINMAX // keep std::min/std::max usable
+#endif
 #include <winsock2.h>
 #include <ws2tcpip.h>
 #else
