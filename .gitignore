@@ -119,3 +119,7 @@ src/tools/inverse/mne_compute_cmne/output/
 
 # MNE sample data that CI links into the workspace
 /mne_data/
+
+# Example gallery: figures and console output generated on the fly by scripts/doxy2mdx/run_examples.py (G11)
+/doc/website/static/img/examples/
+/doc/website/src/data/example-results.json

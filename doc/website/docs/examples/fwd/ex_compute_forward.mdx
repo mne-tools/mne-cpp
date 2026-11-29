@@ -16,69 +16,7 @@ Compute the MEG/EEG forward solution of the sample subject from its BEM, source 
 
 ## Results
 
-````text title="Console output"
-Opening raw data resources/data/mne-cpp-test-data/MEG/sample/sample_audvis_trunc_raw.fif...
-Creating tag directory for resources/data/mne-cpp-test-data/MEG/sample/sample_audvis_trunc_raw.fif...
-	Read a total of 4 projection items:
-		PCA-v1 (1 x 102) idle
-		PCA-v2 (1 x 102) idle
-		PCA-v3 (1 x 102) idle
-		Average EEG reference (1 x 60) idle
-	Range : 12900 ... 18906  =     42.956 ...    62.955 secs
-Ready.
-Source space                 : resources/data/MNE-sample-data/subjects/sample/bem/sample-oct-6-src.fif
-MRI -> head transform source : resources/data/mne-cpp-test-data/MEG/sample/all-trans.fif
-Measurement data             : resources/data/mne-cpp-test-data/MEG/sample/sample_audvis_trunc_raw.fif
-BEM model                    : resources/data/MNE-sample-data/subjects/sample/bem/sample-5120-5120-5120-bem.fif
-Accurate field computations
-Do computations in head coordinates.
-Free source orientations
-Destination for the solution : resources/data/mne-cpp-test-data/Result/sample_audvis-meg-eeg-oct-6-fwd.fif
-Reading resources/data/MNE-sample-data/subjects/sample/bem/sample-oct-6-src.fif...
-Creating tag directory for resources/data/MNE-sample-data/subjects/sample/bem/sample-oct-6-src.fif...
-Read 2 source spaces a total of 8196 active source locations
-Creating tag directory for resources/data/mne-cpp-test-data/MEG/sample/all-trans.fif... [×2]
-Coordinate transformation: MRI (surface RAS) -> head
-	 0.999310  0.009985 -0.035787	  -3.17 mm
-	 0.012759  0.812405  0.582954	   6.86 mm
-	 0.034894 -0.583009  0.811716	  28.88 mm
-	 0.000000  0.000000  0.000000      1.00
-Read 306 MEG channels from resources/data/mne-cpp-test-data/MEG/sample/sample_audvis_trunc_raw.fif
-Read  60 EEG channels from resources/data/mne-cpp-test-data/MEG/sample/sample_audvis_trunc_raw.fif
-Coordinate transformation: MEG device -> head
-	 0.991420 -0.039936 -0.124467	  -6.13 mm
-	 0.060661  0.984012  0.167456	   0.06 mm
-	 0.115790 -0.173570  0.977991	  64.74 mm
-	 0.000000  0.000000  0.000000      1.00
-84 coil definitions read
-Creating tag directory for resources/data/mne-cpp-test-data/MEG/sample/sample_audvis_trunc_raw.fif... [×2]
-Head coordinate coil definitions created.
-Source spaces are now in head coordinates.
-Setting up the BEM model using resources/data/MNE-sample-data/subjects/sample/bem/sample-5120-5120-5120-bem-sol.fif...
-Loading surfaces...
-Creating tag directory for resources/data/MNE-sample-data/subjects/sample/bem/sample-5120-5120-5120-bem-sol.fif...
-	Triangle 
-normals and neighboring triangles...
-[done]
-	Vertex neighbors...
-[done]
-	Distances between neighboring vertices...
-[15360 distances done]
-Creating tag directory for resources/data/MNE-sample-data/subjects/sample/bem/sample-5120-5120-5120-bem-sol.fif...
-	Triangle 
-normals and neighboring triangles...
-[done]
-	Vertex neighbors...
-[done]
-	Distances between neighboring vertices...
-[15360 distances done]
-Creating tag directory for resources/data/MNE-sample-data/subjects/sample/bem/sample-5120-5120-5120-bem-sol.fif...
-	Triangle 
-normals and neighboring triangles...
-[done]
-	Vertex neighbors...
-… 100 more lines
-````
+<ExampleResults example="ex_compute_forward" />
 
 ## Background
 

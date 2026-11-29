@@ -101,6 +101,11 @@ def render(coverage: dict, api: dict, tests: dict, parity: dict, dashboard: dict
         f"| Tool line coverage | {thresholds['coverage_line_tools']:.0f}% | {_pct(g2['line_tools'])} |",
         f"| Eligible APIs with an executable example | {thresholds['example_eligible_backed']:.0f}% "
         f"| {_pct(g3['eligible_backed_percent'])} of {g3['example_eligible']} |",
+    ]
+    g11 = dashboard["gates"].get("G11_example_gallery")
+    if g11:
+        lines.append(f"| Examples without a figure (G11, may only fall) | 0 | {g11['without_figure']} of {g11['examples']} |")
+    lines += [
         "",
         "## Libraries",
         "",

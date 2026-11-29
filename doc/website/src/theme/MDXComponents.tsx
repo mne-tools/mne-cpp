@@ -9,7 +9,7 @@
 import MDXComponents from '@theme-original/MDXComponents';
 import Connections from '@site/src/components/Connections';
 import ExampleFacts from '@site/src/components/ExampleFacts';
-import { ExampleFigure, ExampleFigures } from '@site/src/components/ExampleFigures';
+import { ExampleFigure, ExampleFigures, ExampleResults } from '@site/src/components/ExampleFigures';
 import ExamplesExplorer from '@site/src/components/ExamplesExplorer';
 
 export default {
@@ -18,5 +18,6 @@ export default {
     ExampleFacts,
     ExampleFigure,
     ExampleFigures,
+    ExampleResults,
     ExamplesExplorer,
 };

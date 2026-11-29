@@ -14,15 +14,21 @@
 Every ``src/examples/ex_*`` directory becomes one page under
 ``doc/website/docs/examples/<library>/``, titled with the ``title`` of its
 registry entry: the ``@brief`` and description of its ``main.cpp``, the figures
-and console output of its last run, the scientific topics it demonstrates (with
+and console output of its run (``<ExampleResults>``), the scientific topics it demonstrates (with
 the manual sections and API pages of each), the data it needs, how to build and
 run it, its command-line options, the registered classes it uses, the API pages
 that quote it, related examples and the full source.
 
-The figures and console output are committed under
-``doc/website/static/img/examples/<name>/`` by ``scripts/doxy2mdx/run_examples.py``:
-``*.png`` written by ``mne::disp::FigureExporter`` (caption in the PNG's
-``Description`` text chunk) and ``output.txt``.
+The figures and console output are generated on the fly, never committed (G11):
+``scripts/doxy2mdx/run_examples.py`` writes them to
+``doc/website/static/img/examples/<name>/`` (git-ignored), ``*.png`` written by
+``mne::viz::FigureWriter`` or ``mne::viz::qt::FigureExporter`` (caption in the
+PNG's ``Description`` text chunk) and ``output.txt``. The committed pages only
+name the example; ``doc/website/src/data/example-results.json`` (git-ignored,
+written on every run, also with ``--results-only``) lists the figures, captions
+and console output for the ``ExampleResults`` and ``ExamplesExplorer``
+components. ``--require-figures`` fails when an example that is not listed in
+``scripts/quality/example_figures_policy.json`` has no figure.
 
 Examples are filed under their primary library: the ``library`` of their entry
 in ``doc/api_registry.json`` ``examples``, else the most specific library they
@@ -35,13 +41,15 @@ explorer metadata (tasks, modalities, level, libraries) to the website's
 
 Usage
 -----
-    python3 scripts/doxy2mdx/generate_examples.py           # rewrite the pages
+    python3 scripts/doxy2mdx/generate_examples.py           # rewrite the pages and the results
     python3 scripts/doxy2mdx/generate_examples.py --check   # fail when stale
+    python3 scripts/doxy2mdx/generate_examples.py --results-only --require-figures  # results of a run, G11
 
 Exit codes
 ----------
     0   pages written, or committed pages are current
-    1   committed pages are stale, missing or orphaned, or a registry reference does not resolve
+    1   committed pages are stale, missing or orphaned, a registry reference does not resolve, or (with
+        ``--require-figures``) an example that has to publish a figure has none
 """
 
 from __future__ import annotations
@@ -67,6 +75,8 @@ EXAMPLES = Path("src/examples")
 OUT = Path("doc/website/docs/examples")
 API = Path("doc/website/docs/api")
 DATA = Path("doc/website/src/data/knowledge.json")
+RESULTS = Path("doc/website/src/data/example-results.json")
+FIGURE_POLICY = Path("scripts/quality/example_figures_policy.json")
 REDIRECTS = Path("doc/website/static/docs/examples")
 GALLERY = Path("doc/website/static/img/examples")
 OUTPUT_LINES = 60
@@ -193,39 +203,54 @@ def png_caption(path: Path) -> str:
     return ""
 
 
-def gallery(name: str, root: Path = REPO_ROOT) -> tuple[list[tuple[str, str]], str]:
-    """([(site URL, caption)] of the committed figures in file order, console output) of one example."""
-    folder = root / GALLERY / name
+def gallery(name: str, root: Path = REPO_ROOT, folder: Path | None = None) -> tuple[list[tuple[str, str]], str]:
+    """([(site URL, caption)] of the generated figures in file order, console output) of one example."""
+    base = folder if folder is not None else root / GALLERY
+    folder = base / name
     if not folder.is_dir():
         return [], ""
-    figures = [("/" + png.relative_to(root / "doc/website/static").as_posix(), png_caption(png))
+    figures = [(f"/{GALLERY.relative_to('doc/website/static').as_posix()}/{name}/{png.name}", png_caption(png))
                for png in sorted(folder.glob("*.png"))]
     output = folder / "output.txt"
     return figures, output.read_text(encoding="utf-8").rstrip() if output.is_file() else ""
 
 
+def console_lines(output: str) -> list[str]:
+    """Console output for a page: repeated lines folded into one with a count, at most OUTPUT_LINES lines."""
+    text: list[str] = []
+    for line in output.splitlines():
+        repeats = re.fullmatch(r"(.*) \[×(\d+)\]", text[-1]) if text else None
+        if text and line == (repeats.group(1) if repeats else text[-1]):
+            text[-1] = f"{line} [×{int(repeats.group(2)) + 1 if repeats else 2}]"
+        else:
+            text.append(line)
+    if len(text) > OUTPUT_LINES:
+        text = text[:OUTPUT_LINES] + [f"… {len(text) - OUTPUT_LINES} more lines"]
+    return text
+
+
 def _results(name: str, root: Path) -> list[str]:
-    figures, output = gallery(name, root)
-    if not figures and not output:
-        return []
-    lines = ["## Results", ""]
-    if figures:
-        lines += ["<ExampleFigures>"]
-        lines += [f'  <ExampleFigure src="{url}" caption={{{json.dumps(caption, ensure_ascii=False)}}} />'
-                  for url, caption in figures]
-        lines += ["</ExampleFigures>", ""]
-    if output:
-        text = []
-        for line in output.splitlines():
-            repeats = re.fullmatch(r"(.*) \[×(\d+)\]", text[-1]) if text else None
-            if text and line == (repeats.group(1) if repeats else text[-1]):
-                text[-1] = f"{line} [×{int(repeats.group(2)) + 1 if repeats else 2}]"
-            else:
-                text.append(line)
-        if len(text) > OUTPUT_LINES:
-            text = text[:OUTPUT_LINES] + [f"… {len(text) - OUTPUT_LINES} more lines"]
-        lines += ["````text title=\"Console output\"", *text, "````", ""]
-    return lines
+    return ["## Results", "", f'<ExampleResults example="{name}" />', ""]
+
+
+def results_json(root: Path = REPO_ROOT, folder: Path | None = None) -> str:
+    """The figures, captions and console output of every example's last run, for the website components."""
+    entries = {}
+    for src in sorted((root / EXAMPLES).glob("ex_*/")):
+        figures, output = gallery(src.name, root, folder)
+        entries[src.name] = {"figures": [{"src": url, "caption": caption} for url, caption in figures],
+                             "output": console_lines(output)}
+    data = {"$comment": "Generated by scripts/doxy2mdx/generate_examples.py from the results of run_examples.py "
+                        "— not committed, do not edit.", "examples": entries}
+    return json.dumps(data, indent=2, ensure_ascii=False) + "\n"
+
+
+def missing_figures(root: Path = REPO_ROOT, folder: Path | None = None) -> list[str]:
+    """Examples without a figure that are not listed as such in the figure policy (G11)."""
+    policy = root / FIGURE_POLICY
+    listed = set(json.loads(policy.read_text(encoding="utf-8")).get("without_figure", [])) if policy.is_file() else set()
+    return [src.name for src in sorted((root / EXAMPLES).glob("ex_*/"))
+            if src.name not in listed and not gallery(src.name, root, folder)[0]]
 
 
 def _library_link(lib: str, root: Path) -> str:
@@ -386,9 +411,7 @@ def _knowledge_json(root: Path, know: kn.Knowledge, briefs: dict[str, str]) -> s
     for name in sorted(briefs):
         libs = example_info(root / EXAMPLES / name)[0]
         entry = know.examples.get(name, {})
-        figures = gallery(name, root)[0]
-        examples.append({"name": name, "title": title_of(name, root), "brief": briefs[name],
-                         "thumbnail": figures[0][0] if figures else "", "url": example_url(name),
+        examples.append({"name": name, "title": title_of(name, root), "brief": briefs[name], "url": example_url(name),
                          "library": primary_library(root / EXAMPLES / name, root), "libraries": libs,
                          "tasks": entry.get("tasks", []), "modalities": entry.get("modalities", []),
                          "level": entry.get("level", ""), "topics": kn.topics_of_example(know, name)})
@@ -465,10 +488,29 @@ def _clear(directory: Path) -> None:
         stale.unlink() if stale.is_file() else stale.rmdir()
 
 
+def write_results(root: Path = REPO_ROOT, folder: Path | None = None) -> None:
+    (root / RESULTS).parent.mkdir(parents=True, exist_ok=True)
+    (root / RESULTS).write_text(results_json(root, folder), encoding="utf-8")
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--check", action="store_true", help="fail when the committed pages differ")
+    parser.add_argument("--results-only", action="store_true",
+                        help=f"only write {RESULTS} from the figures and output of the last run")
+    parser.add_argument("--figures", type=Path, default=None,
+                        help=f"results of run_examples.py, one directory per example (default: {GALLERY})")
+    parser.add_argument("--require-figures", action="store_true",
+                        help="fail when an example that has to publish a figure has none (G11)")
     args = parser.parse_args(argv)
+    folder = args.figures.resolve() if args.figures else None
+    missing = missing_figures(REPO_ROOT, folder) if args.require_figures else []
+    for name in missing:
+        print(f"FAIL: {name} published no figure; it is not listed in {FIGURE_POLICY} (G11)")
+    if args.results_only:
+        write_results(REPO_ROOT, folder)
+        print(f"wrote {RESULTS}")
+        return 1 if missing else 0
     try:
         if not args.check:
             # Generate aside first: a failure must not leave the committed gallery half deleted.
@@ -483,8 +525,9 @@ def main(argv: list[str] | None = None) -> int:
                 if data.is_file():
                     (REPO_ROOT / DATA).parent.mkdir(parents=True, exist_ok=True)
                     shutil.copyfile(data, REPO_ROOT / DATA)
-            print(f"wrote {OUT}, {DATA} and {REDIRECTS}")
-            return 0
+            write_results(REPO_ROOT, folder)
+            print(f"wrote {OUT}, {DATA}, {RESULTS} and {REDIRECTS}")
+            return 1 if missing else 0
         with tempfile.TemporaryDirectory() as tmp:
             out, data, redirects = Path(tmp) / "out", Path(tmp) / "data" / DATA.name, Path(tmp) / "redirects"
             out.mkdir()
@@ -505,8 +548,7 @@ def main(argv: list[str] | None = None) -> int:
         print(f"FAIL: {path.relative_to(REPO_ROOT)} is stale; run python3 scripts/doxy2mdx/generate_examples.py")
     if not bad:
         print(f"PASS: {OUT}, {DATA} and {REDIRECTS} match src/examples and doc/api_registry.json.")
-    return 1 if bad else 0
-
+    return 1 if bad or missing else 0
 
 if __name__ == "__main__":
     sys.exit(main())

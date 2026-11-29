@@ -4,7 +4,8 @@
 
 # ---------------------------------------------------------------------------
 # Reusable workflow: the documentation gate.
-# Generates the screenshots (_reusable-doc-shots.yml), then runs
+# Generates the screenshots (_reusable-doc-shots.yml) and the figures of the
+# examples gallery (_reusable-example-figures.yml), then runs
 # doc/check-docs.sh - the same script developers run locally - and uploads the
 # built site, the Doxygen warning log and the screenshots for diagnosis.
 # Deploying is left to the calling workflow, which downloads `website-<channel>`.
@@ -28,9 +29,13 @@ jobs:
     uses: ./.github/workflows/_reusable-doc-shots.yml
     secrets: inherit
 
+  ExampleFigures:
+    uses: ./.github/workflows/_reusable-example-figures.yml
+    secrets: inherit
+
   Docs:
     runs-on: ubuntu-24.04
-    needs: DocShots
+    needs: [DocShots, ExampleFigures]
 
     steps:
     - name: Clone repository
@@ -70,9 +75,17 @@ jobs:
         name: doc-screenshots
         path: ${{ runner.temp }}/doc-screenshots
 
-    # Gates G3/G4: API docs, snippets, quality page, screenshots, site build, version routing.
+    - name: Download example figures
+      uses: actions/download-artifact@v8
+      with:
+        name: example-figures
+        path: ${{ runner.temp }}/example-figures
+
+    # Gates G3/G4/G11: API docs, snippets, gallery, quality page, screenshots, site build, version routing.
     - name: Documentation gate
-      run: doc/check-docs.sh --channel "${{ inputs.channel }}" --screenshots "$RUNNER_TEMP/doc-screenshots"
+      run: |
+        doc/check-docs.sh --channel "${{ inputs.channel }}" --screenshots "$RUNNER_TEMP/doc-screenshots" \
+          --example-figures "$RUNNER_TEMP/example-figures"
 
     - name: Upload Doxygen warning log
       if: always()

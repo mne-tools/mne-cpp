@@ -16,73 +16,7 @@ L2 minimum-norm or dSPM estimate of the sample evoked response from a precompute
 
 ## Results
 
-<ExampleFigures>
-  <ExampleFigure src="/img/examples/ex_inverse_mne/01_time_courses.png" caption={"dSPM time courses of the five sources with the largest peak, SNR 3, baseline -200 to 0 ms."} />
-</ExampleFigures>
-
-````text title="Console output"
-Reading resources/data/MNE-sample-data/MEG/sample/sample_audvis-ave.fif ...
-Creating tag directory for resources/data/MNE-sample-data/MEG/sample/sample_audvis-ave.fif...
-	Read a total of 4 projection items:
-		PCA-v1 (1 x 102) active
-		PCA-v2 (1 x 102) active
-		PCA-v3 (1 x 102) active
-		Average EEG reference (1 x 60) active
-	Found the data of interest:
-		t =    -199.80 ...     499.49 ms (Left Auditory)
-		nave = 55 - aspect type = 100
-
-	Preprocessing...
-	376 channels remain after picking
-	Created an SSP operator (subspace dimension = 4)
-	4 projection items activated.
-	SSP projectors applied to the evoked data
-Applying baseline correction ... (mode: mean)
-[Numerics::rescale] Applying baseline correction ... (mode: mean)
-Reading inverse operator decomposition from resources/data/MNE-sample-data/MEG/sample/sample_audvis-meg-eeg-oct-6-meg-eeg-inv.fif...
-Creating tag directory for resources/data/MNE-sample-data/MEG/sample/sample_audvis-meg-eeg-oct-6-meg-eeg-inv.fif...
-	Reading inverse operator info...
-[done]
-	Reading inverse operator decomposition...
-[done]
-	364 x 364 full covariance (kind = 1) found.
-	Read a total of 4 projection items:
-		PCA-v1 (1 x 102) active
-		PCA-v2 (1 x 102) active
-		PCA-v3 (1 x 102) active
-		Average EEG reference (1 x 60) active
-	Noise covariance matrix read.
-	22494 x 22494 diagonal covariance (kind = 2) found.
-	Source covariance matrix read.
-	22494 x 22494 diagonal covariance (kind = 6) found.
-	Orientation priors read.
-	22494 x 22494 diagonal covariance (kind = 5) found.
-	Depth priors read.
-Did not find the desired covariance matrix
-	Reading a source space...
-	Computing patch statistics...
-	Patch information added...
-	[done]
-	Reading a source space...
-	Computing patch statistics...
-	Patch information added...
-	[done]
-	2 source spaces read
-	Read a total of 4 projection items:
-		PCA-v1 (1 x 102) active
-		PCA-v2 (1 x 102) active
-		PCA-v3 (1 x 102) active
-		Average EEG reference (1 x 60) active
-	Source spaces transformed to the inverse solution coordinate frame
-	Set minimum norm method to dSPM.
-Preparing the inverse operator for use...
-	Scaled noise and source covariance from nave = 1 to nave = 55
-	Created the regularized inverter
-	Created an SSP operator (subspace dimension = 4)
-	Created the whitener using a full noise covariance matrix (4 small eigenvalues omitted)
-	Computing noise-normalization factors (dSPM)...
-… 26 more lines
-````
+<ExampleResults example="ex_inverse_mne" />
 
 ## Background
 

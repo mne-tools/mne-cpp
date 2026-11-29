@@ -53,6 +53,24 @@ def _table(page: str, header: str) -> dict[str, list[str]]:
     return rows
 
 
+def _example_figures(folder: Path) -> Path:
+    """One captioned PNG for every example that has to publish a figure, as run_examples.py writes them."""
+    import struct
+    import zlib
+
+    policy = json.loads((_REPO_ROOT / "scripts/quality/example_figures_policy.json").read_text(encoding="utf-8"))
+    def chunk(kind: bytes, data: bytes) -> bytes:
+        return struct.pack(">I", len(data)) + kind + data + struct.pack(">I", zlib.crc32(kind + data))
+    png = (b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", struct.pack(">IIBBBBB", 1, 1, 8, 2, 0, 0, 0))
+           + chunk(b"tEXt", b"Description\x00Figure") + chunk(b"IDAT", zlib.compress(b"\x00\x00\x00\x00"))
+           + chunk(b"IEND", b""))
+    for example in sorted((_REPO_ROOT / "src/examples").glob("ex_*/")):
+        if example.name not in policy["without_figure"]:
+            (folder / example.name).mkdir(parents=True)
+            (folder / example.name / "01_figure.png").write_bytes(png)
+    return folder
+
+
 class TestStrictConfig(unittest.TestCase):
     def setUp(self) -> None:
         self.config = (_WEBSITE / "docusaurus.config.ts").read_text(encoding="utf-8")
@@ -92,14 +110,20 @@ class TestStrictConfig(unittest.TestCase):
         docs = (_WORKFLOWS / "_reusable-docs.yml").read_text(encoding="utf-8")
         self.assertIn("uses: ./.github/workflows/_reusable-doc-shots.yml", docs)
         body = docs[docs.index("\n  Docs:\n"):]
-        self.assertRegex(body[:200], r"needs: DocShots")
+        self.assertRegex(body[:200], r"needs: \[DocShots, ExampleFigures\]")
         self.assertLess(body.index("name: doc-screenshots"), body.index("doc/check-docs.sh"))
+        # G11: the gallery comes from the examples run in the same workflow, never from the repository
+        self.assertIn("uses: ./.github/workflows/_reusable-example-figures.yml", docs)
+        self.assertLess(body.index("name: example-figures"), body.index("--example-figures"))
+        figures = (_WORKFLOWS / "_reusable-example-figures.yml").read_text(encoding="utf-8")
+        self.assertLess(figures.index("run_examples.py --check"), figures.index("name: example-figures"))
         shots = (_WORKFLOWS / "_reusable-doc-shots.yml").read_text(encoding="utf-8")
         self.assertLess(shots.index("--target doc-shots"), shots.index("validate_screenshots.py"))
         script = (_REPO_ROOT / "doc" / "check-docs.sh").read_text(encoding="utf-8")
         script = script[script.index("set -euo pipefail"):]
-        order = ["build-api-docs.sh --check", "render_quality_pages.py --check", "validate_screenshots.py",
-                 "npm run build", "check_website_build.py"]
+        order = ["build-api-docs.sh --check", "run_examples.py --check",
+                 "--check --require-figures", "render_quality_pages.py --check", "validate_screenshots.py",
+                 "--results-only", "npm run build", "check_website_build.py"]
         self.assertEqual(order, sorted(order, key=script.index))
 
     @unittest.skipUnless(shutil.which("doxygen") and shutil.which("bash"), "needs Doxygen and bash")
@@ -114,11 +138,28 @@ class TestStrictConfig(unittest.TestCase):
                 (shots / f"{shot['id']}.png").parent.mkdir(parents=True, exist_ok=True)
             # Every image is missing except one 1x1 placeholder.
             (shots / f"{manifest['shots'][0]['id']}.png").write_bytes(b"\x89PNG\r\n\x1a\n")
+            figures = _example_figures(Path(temp) / "figures")
             run = subprocess.run(["bash", str(_REPO_ROOT / "doc" / "check-docs.sh"), "--channel", "dev",
-                                  "--screenshots", str(shots), "--skip-site"],
+                                  "--screenshots", str(shots), "--example-figures", str(figures), "--skip-site"],
                                  capture_output=True, text=True)
         self.assertEqual(run.returncode, 1, run.stdout + run.stderr)
         self.assertIn("FAIL", run.stdout)
+        self.assertNotIn("published no figure", run.stdout)
+
+    @unittest.skipUnless(shutil.which("doxygen") and shutil.which("bash"), "needs Doxygen and bash")
+    def test_gate_script_fails_on_a_missing_example_figure(self) -> None:
+        """AC-T8.1-1: an example that has to publish a figure and wrote none fails doc/check-docs.sh."""
+        import subprocess
+
+        with tempfile.TemporaryDirectory() as temp:
+            figures = _example_figures(Path(temp) / "figures")
+            removed = sorted(figures.iterdir())[0]
+            shutil.rmtree(removed)
+            run = subprocess.run(["bash", str(_REPO_ROOT / "doc" / "check-docs.sh"), "--channel", "dev",
+                                  "--example-figures", str(figures), "--skip-site"],
+                                 capture_output=True, text=True)
+        self.assertNotEqual(run.returncode, 0, run.stdout + run.stderr)
+        self.assertIn(f"FAIL: {removed.name} published no figure", run.stdout)
 
     def test_deployment_waits_for_the_docs_gate(self) -> None:
         """A failing documentation gate blocks deployment; the deployed site is the checked build."""

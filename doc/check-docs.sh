@@ -8,17 +8,22 @@
 #
 #   1. API docs: Doxygen without warnings, registry == XML, committed pages
 #      current (doc/build-api-docs.sh --check) and the @snippet contract.
-#   2. Quality page matches doc/release/v2.4.0/*.json.
-#   3. Screenshots: every manifest shot present and valid (validate_screenshots.py).
-#   4. Docusaurus build: broken links, anchors and images fail it.
-#   5. Version routing of the built site for the requested channel.
+#   2. Examples gallery: committed pages current; the figures and console output
+#      of the examples' run (G11), generated on the fly, never committed.
+#   3. Quality page matches doc/release/v2.4.0/*.json.
+#   4. Screenshots: every manifest shot present and valid (validate_screenshots.py).
+#   5. Docusaurus build: broken links, anchors and images fail it.
+#   6. Version routing of the built site for the requested channel.
 #
 # Usage (from any directory):
-#   doc/check-docs.sh --channel dev|stable [--screenshots <dir>] [--skip-site]
+#   doc/check-docs.sh --channel dev|stable [--screenshots <dir>] [--example-figures <dir>] [--skip-site]
 #
-#   --screenshots <dir>  generated PNGs (default: doc/website/static/img/manual/auto,
-#                        produced by `cmake --build <build> --target doc-shots`)
-#   --skip-site          stop after step 3 (no Node.js needed)
+#   --screenshots <dir>      generated PNGs (default: doc/website/static/img/manual/auto,
+#                            produced by `cmake --build <build> --target doc-shots`)
+#   --example-figures <dir>  results of scripts/doxy2mdx/run_examples.py --check, one directory
+#                            per example (the `example-figures` artifact in CI); without it the
+#                            built examples in out/Release/examples are run first
+#   --skip-site              stop after step 4 (no Node.js needed)
 #
 # Exit codes: 0 all checks passed, 1 a check failed, 2 usage or setup error.
 
@@ -29,13 +34,16 @@ cd "$REPO_ROOT"
 
 CHANNEL=""
 SCREENSHOTS="doc/website/static/img/manual/auto"
+EXAMPLE_FIGURES=""
+GALLERY="doc/website/static/img/examples"
 BUILD_SITE=true
 while [ $# -gt 0 ]; do
   case "$1" in
     --channel) CHANNEL="${2:-}"; shift 2 ;;
     --screenshots) SCREENSHOTS="${2:-}"; shift 2 ;;
+    --example-figures) EXAMPLE_FIGURES="${2:-}"; shift 2 ;;
     --skip-site) BUILD_SITE=false; shift ;;
-    -h|--help) sed -n '5,23p' "$0"; exit 0 ;;
+    -h|--help) sed -n '5,28p' "$0"; exit 0 ;;
     *) echo "error: unknown argument '$1'" >&2; exit 2 ;;
   esac
 done
@@ -50,7 +58,13 @@ step "API docs (Doxygen, registry, generated pages)"
 doc/build-api-docs.sh --check
 
 step "Examples gallery"
-python3 scripts/doxy2mdx/generate_examples.py --check
+if [ -z "$EXAMPLE_FIGURES" ]; then
+  # Locally the gallery comes from the built examples, as in CI (G11)
+  [ -d out/Release/examples ] || { echo "error: no built examples in out/Release/examples; build them or pass --example-figures" >&2; exit 2; }
+  python3 scripts/doxy2mdx/run_examples.py --check --out "$GALLERY"
+  EXAMPLE_FIGURES="$GALLERY"
+fi
+python3 scripts/doxy2mdx/generate_examples.py --check --require-figures --figures "$EXAMPLE_FIGURES"
 
 step "Doxygen @snippet contract"
 MNE_REQUIRE_DOXYGEN=1 python3 -m unittest scripts/quality/tests/test_doxygen_snippets.py
@@ -71,6 +85,14 @@ if [ "$(cd "$SCREENSHOTS" && pwd)" != "$REPO_ROOT/doc/website/static/img/manual/
   rm -rf doc/website/static/img/manual/auto
   mkdir -p doc/website/static/img/manual
   cp -R "$SCREENSHOTS" doc/website/static/img/manual/auto
+fi
+
+# The site lists the figures of the examples' run and serves them from the static directory.
+python3 scripts/doxy2mdx/generate_examples.py --results-only --figures "$EXAMPLE_FIGURES"
+if [ "$(cd "$EXAMPLE_FIGURES" && pwd)" != "$REPO_ROOT/$GALLERY" ]; then
+  rm -rf "$GALLERY"
+  mkdir -p "$(dirname "$GALLERY")"
+  cp -R "$EXAMPLE_FIGURES" "$GALLERY"
 fi
 
 step "Docusaurus build ($CHANNEL)"

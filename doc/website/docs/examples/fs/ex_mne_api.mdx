@@ -20,69 +20,7 @@ Reads the sample BEM, source space and raw recording and compares what it finds 
 
 ## Results
 
-````text title="Console output"
-Creating tag directory for resources/data/mne-cpp-test-data/subjects/sample/bem/sample-5120-bem.fif...
-	Reading a BEM surface...
-	Completing triangulation info...
-Adding additional geometry info
-
-[done]
-
-	[done]
-
-	1 bem surfaces read
-
-  ok   MNEBem/MNEBemSurface: inner skull with 2562 vertices and normals like mne.read_bem_surfaces
-  ok   MNEProjectToSurface: closest triangles, points and distances match an exhaustive search
-[MNELIB::discardOutliers]  0 digitizers discarded.
-[MNELIB::icp] ICP was successful and converged after  1  iterations with RMSE dist:  6.8275e-06  mm.
-  ok   fitMatchedPoints/discard3DPointOutliers/performIcp recover the known head-to-MRI transform
-Creating tag directory for resources/data/mne-cpp-test-data/subjects/sample/bem/sample-oct-6-src.fif...
-	Reading a source space...
-	Computing patch statistics...
-	Patch information added...
-	[done]
-
-	Completing triangulation info...
-[done]
-
-	Completing selection triangulation info...
-[done]
-
-	Completing triangle and vertex neighboring info...
-[done]
-
-	Reading a source space...
-	Computing patch statistics...
-	Patch information added...
-	[done]
-
-	Completing triangulation info...
-[done]
-
-	Completing selection triangulation info...
-[done]
-
-	Completing triangle and vertex neighboring info...
-[done]
-
-	2 source spaces read
-
-  ok   MNESourceSpaces/MNEHemisphere: oct-6 source space with patches like mne.read_source_spaces
-Triangle file : 
-created by gramfort on Thu Sep 15 19:44:31 2011 nvert = 155407 ntri = 310810
-
-	Triangle 
-and vertex 
-normals and neighboring triangles...
-[done]
-
-	Vertex neighbors...
-[done]
-
-	Distances between neighboring vertices...
-… 351 more lines
-````
+<ExampleResults example="ex_mne_api" />
 
 ## Build and run
 

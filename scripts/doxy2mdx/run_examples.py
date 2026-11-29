@@ -12,20 +12,29 @@
 """Run the built examples and collect their figures and console output for the website.
 
 Every example runs with its default options, ``MNE_CPP_FIGURE_DIR`` pointing at
-``doc/website/static/img/examples/<name>/`` and ``QT_QPA_PLATFORM=offscreen``.
-The PNGs it writes through ``mne::disp::FigureExporter`` and its console output
-(``output.txt``, with the repository path made relative) replace the previous
-results, which ``generate_examples.py`` then embeds into the example's page.
+a scratch directory and ``QT_QPA_PLATFORM=offscreen``. The PNGs it writes
+through ``mne::viz::FigureWriter`` or ``mne::viz::qt::FigureExporter`` and its
+console output (``output.txt``, with the repository path made relative) replace
+the previous results in ``<out>/<name>/`` (default
+``doc/website/static/img/examples``, which is not committed: the gallery is
+generated on the fly, G11). ``generate_examples.py`` then lists them on the
+example's page.
 
 An example that fails, or needs data that is not installed, keeps its previous
 results and is reported. The examples need the MNE sample dataset in
 ``resources/data/MNE-sample-data`` and ``resources/data/mne-cpp-test-data``.
 
+``--check`` applies the rules of G11 to every example that ran: it exits 0, and
+each figure decodes, is at least 400 x 300 pixels, is not of one colour and has
+a caption; an example that is not listed in
+``scripts/quality/example_figures_policy.json`` (the examples without a figure
+yet) writes at least one figure, and a skipped example has to be listed.
+
 Usage
 -----
     python3 scripts/doxy2mdx/run_examples.py                       # every example
     python3 scripts/doxy2mdx/run_examples.py ex_averaging ex_tf_plot
-    python3 scripts/doxy2mdx/run_examples.py --bin out/Release/examples
+    python3 scripts/doxy2mdx/run_examples.py --bin out/Release/examples --out /tmp/figures --check
 """
 
 from __future__ import annotations
@@ -44,7 +53,13 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 import generate_examples as gen  # noqa: E402
 
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "quality"))
+
+import audit_example_figures  # noqa: E402
+import validate_screenshots  # noqa: E402
+
 TIMEOUT = 600
+MIN_WIDTH, MIN_HEIGHT = 400, 300
 # Messages of the offscreen platform plugin, not of the example.
 QT_NOISE = re.compile(r"Populating font family aliases|does not support propagateSizeHints")
 # Examples that need a network or end in an interactive 3D view that does not close on its own.
@@ -101,8 +116,22 @@ def capture(command: list[str], cwd: str, env: dict[str, str]) -> tuple[int, str
     return returncode, b"".join(chunks).decode("utf-8", "replace").replace("\r\n", "\n")
 
 
-def run(name: str, binary: Path, root: Path) -> tuple[bool, str]:
-    """Run one example into a scratch directory; on success move its results into the gallery."""
+def figure_problems(png: Path) -> list[str]:
+    """Violations of the G11 figure rules: decodes, at least 400 x 300 pixels, not of one colour, captioned."""
+    try:
+        image = validate_screenshots.decode_png(png.read_bytes())
+    except validate_screenshots.PngError as error:
+        return [f"{png.name}: {error}"]
+    problems = [f"{png.name}: {p}" for p in validate_screenshots.image_problems(image, None) if p.startswith("blank")]
+    if image.width < MIN_WIDTH or image.height < MIN_HEIGHT:
+        problems.append(f"{png.name}: {image.width} x {image.height} pixels, smaller than {MIN_WIDTH} x {MIN_HEIGHT}")
+    if not gen.png_caption(png).strip():
+        problems.append(f"{png.name}: no caption (Description text chunk)")
+    return problems
+
+
+def run(name: str, binary: Path, root: Path, out: Path | None = None) -> tuple[bool, str]:
+    """Run one example into a scratch directory; on success move its results into <out>/<name>."""
     with tempfile.TemporaryDirectory() as tmp:
         figures = Path(tmp) / "figures"
         figures.mkdir()
@@ -116,7 +145,7 @@ def run(name: str, binary: Path, root: Path) -> tuple[bool, str]:
         if returncode != 0:
             tail = "\n    ".join(output.strip().splitlines()[-5:])
             return False, f"exit code {returncode}\n    {tail}"
-        target = root / gen.GALLERY / name
+        target = (out if out is not None else root / gen.GALLERY) / name
         shutil.rmtree(target, ignore_errors=True)
         target.mkdir(parents=True)
         for png in sorted(figures.glob("*.png")):
@@ -130,29 +159,43 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("names", nargs="*", help="examples to run (default: all)")
     parser.add_argument("--bin", type=Path, default=gen.REPO_ROOT / "out/Release/examples",
                         help="directory of the built examples")
+    parser.add_argument("--out", type=Path, default=gen.REPO_ROOT / gen.GALLERY,
+                        help="directory the results go to, one subdirectory per example")
+    parser.add_argument("--check", action="store_true", help="fail on examples that break the G11 rules")
     args = parser.parse_args(argv)
     root = gen.REPO_ROOT
-    names = args.names or [p.name for p in sorted((root / gen.EXAMPLES).glob("ex_*/"))]
+    out = args.out.resolve()
+    names = args.names or audit_example_figures.examples(root)
+    without = set(audit_example_figures.load_policy().get("without_figure", []))
     failed = []
     skipped = 0
     for name in names:
         if name in SKIP:
             print(f"skip {name}: {SKIP[name]}")
             skipped += 1
+            if args.check and name not in without:
+                failed.append(name)
+                print(f"FAIL {name}: skipped, but not listed as an example without a figure")
             continue
         binary = executable(args.bin.resolve(), name)
         if binary is None:
             failed.append(name)
             print(f"FAIL {name}: not built in {args.bin}")
             continue
-        ok, message = run(name, binary, root)
+        ok, message = run(name, binary, root, out)
+        if ok and args.check:
+            pngs = sorted((out / name).glob("*.png"))
+            problems = [p for png in pngs for p in figure_problems(png)]
+            if not pngs and name not in without:
+                problems.append("wrote no figure")
+            if problems:
+                ok, message = False, "\n    ".join([message, *problems])
         print(f"{'ok  ' if ok else 'FAIL'} {name}: {message}", flush=True)
         if not ok:
             failed.append(name)
     print(f"\n{len(names) - len(failed) - skipped} of {len(names)} examples ran, {skipped} skipped; regenerate the pages with "
           "python3 scripts/doxy2mdx/generate_examples.py")
     return 1 if failed else 0
-
 
 if __name__ == "__main__":
     sys.exit(main())

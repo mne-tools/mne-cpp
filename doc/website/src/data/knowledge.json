@@ -60,7 +60,6 @@
       "name": "ex_acq_devices",
       "title": "Try every acquisition device or its simulator: watch, record, play back",
       "brief": "Pick an acquisition device or its simulator, watch it, record it to FIFF and play the recording back",
-      "thumbnail": "",
       "url": "/docs/examples/acq/ex_acq_devices/",
       "library": "acq",
       "libraries": [
@@ -82,7 +81,6 @@
       "name": "ex_acq_oddball",
       "title": "Recover the P300 from a streaming oddball session",
       "brief": "Recover the P300 from a streaming oddball session by trigger-locked averaging",
-      "thumbnail": "",
       "url": "/docs/examples/acq/ex_acq_oddball/",
       "library": "acq",
       "libraries": [
@@ -103,7 +101,6 @@
       "name": "ex_acq_performance",
       "title": "Closed-loop acquisition and stimulation at full rate",
       "brief": "Closed-loop acquisition and stimulation with mne_acq, and its sustained throughput per device class",
-      "thumbnail": "",
       "url": "/docs/examples/acq/ex_acq_performance/",
       "library": "acq",
       "libraries": [
@@ -122,7 +119,6 @@
       "name": "ex_acq_polhemus",
       "title": "Digitise fiducials with a Polhemus Fastrak",
       "brief": "Polhemus digitiser: stream stylus poses, register fiducials captured with the button, collect points",
-      "thumbnail": "",
       "url": "/docs/examples/acq/ex_acq_polhemus/",
       "library": "acq",
       "libraries": [
@@ -142,7 +138,6 @@
       "name": "ex_acq_record",
       "title": "Record a running source to FIFF and BIDS",
       "brief": "Record an acquisition source to FIFF and to a BIDS dataset while it runs, and read the file back",
-      "thumbnail": "",
       "url": "/docs/examples/acq/ex_acq_record/",
       "library": "acq",
       "libraries": [
@@ -164,7 +159,6 @@
       "name": "ex_acq_scope",
       "title": "Watch a multi-channel stream live with a closed-loop stimulator",
       "brief": "Live multi-channel, multi-rate scope of a streaming source with a closed-loop stimulator on the same clock",
-      "thumbnail": "",
       "url": "/docs/examples/acq/ex_acq_scope/",
       "library": "acq",
       "libraries": [
@@ -184,7 +178,6 @@
       "name": "ex_averaging",
       "title": "Average epochs into an evoked response",
       "brief": "Average stimulus-locked epochs of a raw FIFF recording into an evoked response, with event selection and EOG rejection",
-      "thumbnail": "/img/examples/ex_averaging/01_evoked.png",
       "url": "/docs/examples/mne/ex_averaging/",
       "library": "mne",
       "libraries": [
@@ -210,7 +203,6 @@
       "name": "ex_base",
       "title": "Log, read binary files and run work on a thread pool",
       "brief": "Base library: logging, byte streams, string and path helpers, JSON, CBOR, SHA-256, processes, the thread pool and the circular buffer",
-      "thumbnail": "",
       "url": "/docs/examples/base/ex_base/",
       "library": "base",
       "libraries": [
@@ -229,7 +221,6 @@
       "name": "ex_bids",
       "title": "Read and write BIDS datasets",
       "brief": "BIDS library: paths, sidecar TSVs, BrainVision/EDF readers and a raw-data round trip",
-      "thumbnail": "",
       "url": "/docs/examples/bids/ex_bids/",
       "library": "bids",
       "libraries": [
@@ -250,7 +241,6 @@
       "name": "ex_cancel_noise",
       "title": "Change the CTF gradient compensation grade",
       "brief": "Build the CTF software gradient compensator that converts an evoked data set between compensation grades",
-      "thumbnail": "",
       "url": "/docs/examples/mne/ex_cancel_noise/",
       "library": "mne",
       "libraries": [
@@ -271,7 +261,6 @@
       "name": "ex_channels",
       "title": "Montages, layouts and selections",
       "brief": "Channels library: montages, layouts and selections",
-      "thumbnail": "",
       "url": "/docs/examples/channels/ex_channels/",
       "library": "channels",
       "libraries": [
@@ -290,7 +279,6 @@
       "name": "ex_clustered_inverse_mne",
       "title": "MNE, dSPM and sLORETA with a clustered forward model",
       "brief": "Cluster the forward solution by cortical parcellation and compute an MNE, dSPM or sLORETA estimate of an evoked response",
-      "thumbnail": "",
       "url": "/docs/examples/inv/ex_clustered_inverse_mne/",
       "library": "inv",
       "libraries": [
@@ -318,7 +306,6 @@
       "name": "ex_clustered_inverse_mne_raw",
       "title": "Source estimate from raw data with a clustered forward model",
       "brief": "Average a raw recording and compute an MNE, dSPM or sLORETA estimate with a parcellation-clustered forward solution",
-      "thumbnail": "",
       "url": "/docs/examples/inv/ex_clustered_inverse_mne_raw/",
       "library": "inv",
       "libraries": [
@@ -345,7 +332,6 @@
       "name": "ex_clustered_inverse_pwl_rap_music_raw",
       "title": "Powell RAP-MUSIC on raw data with a clustered forward model",
       "brief": "Average a raw recording and localize dipole pairs with Powell RAP-MUSIC on a parcellation-clustered forward solution",
-      "thumbnail": "",
       "url": "/docs/examples/inv/ex_clustered_inverse_pwl_rap_music_raw/",
       "library": "inv",
       "libraries": [
@@ -370,7 +356,6 @@
       "name": "ex_clustered_inverse_rap_music_raw",
       "title": "RAP-MUSIC on raw data with a clustered forward model",
       "brief": "Average a raw recording and localize dipole pairs with RAP-MUSIC on a parcellation-clustered forward solution",
-      "thumbnail": "",
       "url": "/docs/examples/inv/ex_clustered_inverse_rap_music_raw/",
       "library": "inv",
       "libraries": [
@@ -397,7 +382,6 @@
       "name": "ex_com",
       "title": "Receive datagrams and talk to a TCP server with timeouts",
       "brief": "Communication library: receive datagrams and talk to a TCP server with timeouts",
-      "thumbnail": "",
       "url": "/docs/examples/com/ex_com/",
       "library": "com",
       "libraries": [
@@ -416,7 +400,6 @@
       "name": "ex_compute_forward",
       "title": "Compute the MEG/EEG forward solution",
       "brief": "Compute the MEG/EEG forward solution of the sample subject from its BEM, source space and head-MRI transform",
-      "thumbnail": "",
       "url": "/docs/examples/fwd/ex_compute_forward/",
       "library": "fwd",
       "libraries": [
@@ -442,7 +425,6 @@
       "name": "ex_connectivity",
       "title": "Functional connectivity shown as a 3D network",
       "brief": "Sensor- or source-level functional connectivity of averaged MEG/EEG data with a selectable metric, shown as a 3D network",
-      "thumbnail": "",
       "url": "/docs/examples/connectivity/ex_connectivity/",
       "library": "connectivity",
       "libraries": [
@@ -473,7 +455,6 @@
       "name": "ex_connectivity_comparison",
       "title": "Compare connectivity metrics side by side",
       "brief": "Compare connectivity metrics side by side on the same averaged sensor- or source-level data",
-      "thumbnail": "",
       "url": "/docs/examples/connectivity/ex_connectivity_comparison/",
       "library": "connectivity",
       "libraries": [
@@ -502,7 +483,6 @@
       "name": "ex_connectivity_metrics",
       "title": "Connectivity metrics on simulated coupled signals",
       "brief": "Connectivity metrics on synthetic data with a known coupling",
-      "thumbnail": "/img/examples/ex_connectivity_metrics/01_trials.png",
       "url": "/docs/examples/connectivity/ex_connectivity_metrics/",
       "library": "connectivity",
       "libraries": [
@@ -524,7 +504,6 @@
       "name": "ex_connectivity_performance",
       "title": "Benchmark connectivity methods",
       "brief": "Benchmark the run time of connectivity methods over channel and sample counts",
-      "thumbnail": "",
       "url": "/docs/examples/connectivity/ex_connectivity_performance/",
       "library": "connectivity",
       "libraries": [
@@ -548,7 +527,6 @@
       "name": "ex_coreg",
       "title": "Coregister digitizer points to the head surface",
       "brief": "Coregistration workflow: fit digitizer points to the head surface with ICP",
-      "thumbnail": "",
       "url": "/docs/examples/viz_qt/ex_coreg/",
       "library": "viz_qt",
       "libraries": [
@@ -570,7 +548,6 @@
       "name": "ex_decoding",
       "title": "Spatial decoding and ICA component labelling",
       "brief": "Spatial decoders and ICA labelling on synthetic mixtures with a known ground truth",
-      "thumbnail": "",
       "url": "/docs/examples/decoding/ex_decoding/",
       "library": "decoding",
       "libraries": [
@@ -589,7 +566,6 @@
       "name": "ex_disp",
       "title": "Plot raw data as image, line and time-frequency maps",
       "brief": "Disp library widgets: image map, line plot and time-frequency plot of raw data",
-      "thumbnail": "/img/examples/ex_disp/01_image_sc.png",
       "url": "/docs/examples/viz_qt/ex_disp/",
       "library": "viz_qt",
       "libraries": [
@@ -612,7 +588,6 @@
       "name": "ex_disp3d_scene",
       "title": "Build a 3D scene of sensors, electrodes and MRI slices",
       "brief": "Disp3D scene data: sensor-to-surface interpolation, electrodes, MRI slices, video overlay and layers",
-      "thumbnail": "",
       "url": "/docs/examples/viz_qt/ex_disp3d_scene/",
       "library": "viz_qt",
       "libraries": [
@@ -639,7 +614,6 @@
       "name": "ex_disp_3D",
       "title": "Show a source estimate on the cortex in 3D",
       "brief": "Compute a clustered MNE, dSPM or sLORETA estimate of the sample evoked response and show it on the cortex with Disp3D",
-      "thumbnail": "",
       "url": "/docs/examples/viz_qt/ex_disp_3D/",
       "library": "viz_qt",
       "libraries": [
@@ -665,7 +639,6 @@
       "name": "ex_disp_plots",
       "title": "Plot types and colour maps",
       "brief": "Disp plots: colour maps, bar and spline histograms, line plots, image and time-frequency maps",
-      "thumbnail": "/img/examples/ex_disp_plots/01_line_plot.png",
       "url": "/docs/examples/viz_qt/ex_disp_plots/",
       "library": "viz_qt",
       "libraries": [
@@ -685,7 +658,6 @@
       "name": "ex_dsp_analysis",
       "title": "Spectra, filters, peaks and envelopes",
       "brief": "DSP library: Welch PSD, FIR filtering, peak finding, envelope correlation, SPHARA and simulation",
-      "thumbnail": "",
       "url": "/docs/examples/dsp/ex_dsp_analysis/",
       "library": "dsp",
       "libraries": [
@@ -708,7 +680,6 @@
       "name": "ex_dsp_artifacts",
       "title": "Detect and repair artifacts",
       "brief": "Artifact detection and repair with the dsp library on a recording with planted defects",
-      "thumbnail": "",
       "url": "/docs/examples/dsp/ex_dsp_artifacts/",
       "library": "dsp",
       "libraries": [
@@ -730,7 +701,6 @@
       "name": "ex_dsp_filter",
       "title": "Design and apply an FIR filter",
       "brief": "FIR filter design, application and storage with the dsp library",
-      "thumbnail": "/img/examples/ex_dsp_filter/01_frequency_response.png",
       "url": "/docs/examples/dsp/ex_dsp_filter/",
       "library": "dsp",
       "libraries": [
@@ -752,7 +722,6 @@
       "name": "ex_dsp_maxwell",
       "title": "Maxwell filtering (SSS) and movement compensation",
       "brief": "DSP Maxwell filtering: SSS, bad-channel detection, movement compensation, fine calibration and cHPI removal",
-      "thumbnail": "",
       "url": "/docs/examples/dsp/ex_dsp_maxwell/",
       "library": "dsp",
       "libraries": [
@@ -773,7 +742,6 @@
       "name": "ex_dsp_preprocessing",
       "title": "Preprocessing tools on simulated data",
       "brief": "Preprocessing tools of the dsp library on synthetic data with a known ground truth",
-      "thumbnail": "",
       "url": "/docs/examples/dsp/ex_dsp_preprocessing/",
       "library": "dsp",
       "libraries": [
@@ -794,7 +762,6 @@
       "name": "ex_dsp_rt",
       "title": "Real-time averaging, covariance and inverse workers",
       "brief": "DSP real-time workers: averaging, covariance, noise spectrum, connectivity, HPI fitting and inverse operators",
-      "thumbnail": "",
       "url": "/docs/examples/dsp/ex_dsp_rt/",
       "library": "dsp",
       "libraries": [
@@ -821,7 +788,6 @@
       "name": "ex_dsp_spectral",
       "title": "Spectral analysis and filtering of known signals",
       "brief": "Spectral and filtering tools of the dsp library on signals with known content",
-      "thumbnail": "/img/examples/ex_dsp_spectral/01_multitaper_psd.png",
       "url": "/docs/examples/dsp/ex_dsp_spectral/",
       "library": "dsp",
       "libraries": [
@@ -843,7 +809,6 @@
       "name": "ex_evoked_grad_amp",
       "title": "Tangential amplitude of planar gradiometers",
       "brief": "Compute tangential gradient amplitudes from planar gradiometer data",
-      "thumbnail": "",
       "url": "/docs/examples/mne/ex_evoked_grad_amp/",
       "library": "mne",
       "libraries": [
@@ -864,7 +829,6 @@
       "name": "ex_fiff_api",
       "title": "Tour of the FIFF data structures",
       "brief": "FIFF library: measurement info, channels, digitizer, transforms, projectors, covariance, events, annotations, evoked sets and the low-level file structure",
-      "thumbnail": "",
       "url": "/docs/examples/fiff/ex_fiff_api/",
       "library": "fiff",
       "libraries": [
@@ -888,7 +852,6 @@
       "name": "ex_fiff_io",
       "title": "Read any FIFF file with FiffIO",
       "brief": "Read the data sets of a FIFF file through the generic FiffIO interface and write its raw data back to disk",
-      "thumbnail": "",
       "url": "/docs/examples/mne/ex_fiff_io/",
       "library": "mne",
       "libraries": [
@@ -910,7 +873,6 @@
       "name": "ex_fiff_sniffer",
       "title": "Parse a FIFF file from a memory buffer",
       "brief": "Read a FIFF file from a memory buffer with a chosen byte order and summarise its contents",
-      "thumbnail": "",
       "url": "/docs/examples/fiff/ex_fiff_sniffer/",
       "library": "fiff",
       "libraries": [
@@ -932,7 +894,6 @@
       "name": "ex_fiff_structure",
       "title": "Epochs, compensation and the FIFF file directory",
       "brief": "FIFF library: fixed-length epochs, CTF compensation, the file directory and raw buffers, and handing recordings to another application",
-      "thumbnail": "",
       "url": "/docs/examples/fiff/ex_fiff_structure/",
       "library": "fiff",
       "libraries": [
@@ -954,7 +915,6 @@
       "name": "ex_filtering",
       "title": "Band-pass filter a raw recording",
       "brief": "Band-pass filter the MEG channels of a raw FIFF recording with a cosine FIR filter and write the result",
-      "thumbnail": "",
       "url": "/docs/examples/dsp/ex_filtering/",
       "library": "dsp",
       "libraries": [
@@ -978,7 +938,6 @@
       "name": "ex_find_evoked",
       "title": "List the conditions of an evoked file",
       "brief": "List the evoked data sets (conditions) stored in a FIFF file",
-      "thumbnail": "",
       "url": "/docs/examples/mne/ex_find_evoked/",
       "library": "mne",
       "libraries": [
@@ -1002,7 +961,6 @@
       "name": "ex_fs",
       "title": "Read FreeSurfer surfaces, labels and atlases",
       "brief": "FreeSurfer library: surfaces, curvature, parcellations, labels and an atlas volume",
-      "thumbnail": "",
       "url": "/docs/examples/fs/ex_fs/",
       "library": "fs",
       "libraries": [
@@ -1023,7 +981,6 @@
       "name": "ex_fs_surface",
       "title": "Show FreeSurfer surfaces in 3D",
       "brief": "Load the pial, inflated, original and white FreeSurfer surfaces of a subject and show them in 3D",
-      "thumbnail": "",
       "url": "/docs/examples/fs/ex_fs_surface/",
       "library": "fs",
       "libraries": [
@@ -1045,7 +1002,6 @@
       "name": "ex_fwd_api",
       "title": "Coils, BEM models and forward solutions",
       "brief": "Forward library: coil definitions, BEM and sphere models, field maps and forward solutions",
-      "thumbnail": "",
       "url": "/docs/examples/fwd/ex_fwd_api/",
       "library": "fwd",
       "libraries": [
@@ -1069,7 +1025,6 @@
       "name": "ex_histogram",
       "title": "Histogram of source amplitudes",
       "brief": "Histogram of the source amplitudes of a clustered MNE, dSPM or sLORETA estimate of the sample evoked response",
-      "thumbnail": "/img/examples/ex_histogram/01_histogram.png",
       "url": "/docs/examples/inv/ex_histogram/",
       "library": "inv",
       "libraries": [
@@ -1095,7 +1050,6 @@
       "name": "ex_hpiFit",
       "title": "Fit continuous HPI coils",
       "brief": "Fit continuous HPI coils on raw data with SSP and write the head positions for comparison with MaxFilter",
-      "thumbnail": "",
       "url": "/docs/examples/inv/ex_hpiFit/",
       "library": "inv",
       "libraries": [
@@ -1121,7 +1075,6 @@
       "name": "ex_ieeg",
       "title": "sEEG leads, bipolar montages and surface painting",
       "brief": "IEEG library: group sEEG contacts into a lead, derive a bipolar montage and paint contact values onto a surface",
-      "thumbnail": "",
       "url": "/docs/examples/ieeg/ex_ieeg/",
       "library": "ieeg",
       "libraries": [
@@ -1140,7 +1093,6 @@
       "name": "ex_interpolation",
       "title": "Interpolate sensor values onto a surface",
       "brief": "Map evoked MEG values onto a surface mesh with surface-constrained distances (GeometryInfo) and interpolation weights",
-      "thumbnail": "",
       "url": "/docs/examples/viz_qt/ex_interpolation/",
       "library": "viz_qt",
       "libraries": [
@@ -1163,7 +1115,6 @@
       "name": "ex_inv_api",
       "title": "Tour of the inverse library",
       "brief": "Inverse library: minimum-norm estimates, resolution matrices, label time courses, sparse solvers and source-estimate I/O",
-      "thumbnail": "",
       "url": "/docs/examples/inv/ex_inv_api/",
       "library": "inv",
       "libraries": [
@@ -1189,7 +1140,6 @@
       "name": "ex_inv_beamformer",
       "title": "LCMV and DICS beamformers and RAP-MUSIC scanners",
       "brief": "Inverse library: LCMV and DICS beamformers and the RAP-MUSIC family of dipole scanners",
-      "thumbnail": "",
       "url": "/docs/examples/inv/ex_inv_beamformer/",
       "library": "inv",
       "libraries": [
@@ -1216,7 +1166,6 @@
       "name": "ex_inv_dipole_fit",
       "title": "Fit an equivalent current dipole",
       "brief": "Inverse library: equivalent current dipole fitting in a sphere model",
-      "thumbnail": "",
       "url": "/docs/examples/inv/ex_inv_dipole_fit/",
       "library": "inv",
       "libraries": [
@@ -1239,7 +1188,6 @@
       "name": "ex_inv_hpi",
       "title": "Estimate the head position from HPI coils",
       "brief": "Inverse library: continuous head position (HPI) fitting",
-      "thumbnail": "",
       "url": "/docs/examples/inv/ex_inv_hpi/",
       "library": "inv",
       "libraries": [
@@ -1262,7 +1210,6 @@
       "name": "ex_inverse_cmne",
       "title": "Contextual minimum-norm estimate (CMNE)",
       "brief": "Contextual minimum-norm estimate (CMNE) of the auditory evoked response in both auditory cortices",
-      "thumbnail": "/img/examples/ex_inverse_cmne/01_cmne_left.png",
       "url": "/docs/examples/inv/ex_inverse_cmne/",
       "library": "inv",
       "libraries": [
@@ -1288,7 +1235,6 @@
       "name": "ex_inverse_mne",
       "title": "Compute an MNE or dSPM source estimate",
       "brief": "L2 minimum-norm or dSPM estimate of the sample evoked response from a precomputed inverse operator",
-      "thumbnail": "/img/examples/ex_inverse_mne/01_time_courses.png",
       "url": "/docs/examples/inv/ex_inverse_mne/",
       "library": "inv",
       "libraries": [
@@ -1314,7 +1260,6 @@
       "name": "ex_inverse_mne_raw",
       "title": "Source estimate of an evoked response from raw data",
       "brief": "Average epochs of a raw recording and compute an MNE, dSPM or sLORETA source estimate of the response",
-      "thumbnail": "",
       "url": "/docs/examples/inv/ex_inverse_mne_raw/",
       "library": "inv",
       "libraries": [
@@ -1342,7 +1287,6 @@
       "name": "ex_inverse_pwl_rap_music",
       "title": "Localize dipoles with Powell RAP-MUSIC",
       "brief": "Localize dipole pairs in the sample evoked response with Powell-accelerated RAP-MUSIC on a clustered forward solution",
-      "thumbnail": "",
       "url": "/docs/examples/inv/ex_inverse_pwl_rap_music/",
       "library": "inv",
       "libraries": [
@@ -1368,7 +1312,6 @@
       "name": "ex_inverse_rap_music",
       "title": "Localize dipoles with RAP-MUSIC",
       "brief": "Localize dipole pairs in the sample evoked response with RAP-MUSIC on a clustered forward solution",
-      "thumbnail": "",
       "url": "/docs/examples/inv/ex_inverse_rap_music/",
       "library": "inv",
       "libraries": [
@@ -1394,7 +1337,6 @@
       "name": "ex_lsl",
       "title": "Stream data with Lab Streaming Layer",
       "brief": "LSL library: publish a stream, discover it and receive its samples over loopback",
-      "thumbnail": "",
       "url": "/docs/examples/lsl/ex_lsl/",
       "library": "lsl",
       "libraries": [
@@ -1416,7 +1358,6 @@
       "name": "ex_make_inverse_operator",
       "title": "Make and apply MEG, EEG and combined inverse operators",
       "brief": "Assemble MEG+EEG, MEG-only and EEG-only inverse operators from a forward solution and a regularized noise covariance, then apply them",
-      "thumbnail": "",
       "url": "/docs/examples/inv/ex_make_inverse_operator/",
       "library": "inv",
       "libraries": [
@@ -1441,7 +1382,6 @@
       "name": "ex_make_layout",
       "title": "Make a 2D channel layout from sensor positions",
       "brief": "Project the 3D sensor positions of a FIFF file onto a 2D channel layout",
-      "thumbnail": "",
       "url": "/docs/examples/fiff/ex_make_layout/",
       "library": "fiff",
       "libraries": [
@@ -1462,7 +1402,6 @@
       "name": "ex_math",
       "title": "Linear algebra and numerics helpers",
       "brief": "Math library on inputs with known answers",
-      "thumbnail": "",
       "url": "/docs/examples/math/ex_math/",
       "library": "math",
       "libraries": [
@@ -1481,7 +1420,6 @@
       "name": "ex_ml",
       "title": "Run ONNX models with the ML library",
       "brief": "ML library: tensors, ONNX inference through the MlModel interface, and the Python trainer",
-      "thumbnail": "",
       "url": "/docs/examples/ml/ex_ml/",
       "library": "ml",
       "libraries": [
@@ -1500,7 +1438,6 @@
       "name": "ex_mna",
       "title": "Build and run an MNA processing graph",
       "brief": "MNA library: register operations, build and run a graph, bind parameters and save a project",
-      "thumbnail": "",
       "url": "/docs/examples/mna/ex_mna/",
       "library": "mna",
       "libraries": [
@@ -1519,7 +1456,6 @@
       "name": "ex_mne_api",
       "title": "BEM surfaces, source spaces and epochs",
       "brief": "MNE library: BEM surfaces, surface projection, ICP, source spaces and epochs",
-      "thumbnail": "",
       "url": "/docs/examples/fs/ex_mne_api/",
       "library": "fs",
       "libraries": [
@@ -1543,7 +1479,6 @@
       "name": "ex_mri",
       "title": "Read MGH, MGZ and NIfTI volumes",
       "brief": "MRI library: MGH/MGZ and NIfTI volumes, voxel/RAS transforms, slicing and COR sets",
-      "thumbnail": "",
       "url": "/docs/examples/mri/ex_mri/",
       "library": "mri",
       "libraries": [
@@ -1564,7 +1499,6 @@
       "name": "ex_pybridge",
       "title": "Run Python scripts and read what NumPy prints",
       "brief": "Python bridge: run a script with arguments and progress reporting, and read a matrix NumPy prints",
-      "thumbnail": "",
       "url": "/docs/examples/pybridge/ex_pybridge/",
       "library": "pybridge",
       "libraries": [
@@ -1583,7 +1517,6 @@
       "name": "ex_read_bem",
       "title": "Read and write a BEM model",
       "brief": "Read a BEM model from FIFF, write it back and verify the round trip",
-      "thumbnail": "",
       "url": "/docs/examples/mne/ex_read_bem/",
       "library": "mne",
       "libraries": [
@@ -1606,7 +1539,6 @@
       "name": "ex_read_epochs",
       "title": "Read epochs from a raw recording",
       "brief": "Read stimulus-locked epochs from a raw FIFF recording with event selection and artifact rejection",
-      "thumbnail": "/img/examples/ex_read_epochs/01_epochs_image.png",
       "url": "/docs/examples/mne/ex_read_epochs/",
       "library": "mne",
       "libraries": [
@@ -1632,7 +1564,6 @@
       "name": "ex_read_evoked",
       "title": "Read an evoked response",
       "brief": "Read an evoked data set from FIFF and print its measurement info and coordinate transforms",
-      "thumbnail": "/img/examples/ex_read_evoked/01_eeg.png",
       "url": "/docs/examples/mne/ex_read_evoked/",
       "library": "mne",
       "libraries": [
@@ -1657,7 +1588,6 @@
       "name": "ex_read_fwd",
       "title": "Read and cluster a forward solution",
       "brief": "Read a forward solution, print its gain matrix and source geometry, and cluster it by cortical parcellation",
-      "thumbnail": "",
       "url": "/docs/examples/fs/ex_read_fwd/",
       "library": "fs",
       "libraries": [
@@ -1683,7 +1613,6 @@
       "name": "ex_read_fwd_disp_3D",
       "title": "Show a source space with its parcellation in 3D",
       "brief": "Read a forward solution and show its source space with the FreeSurfer parcellation in 3D",
-      "thumbnail": "",
       "url": "/docs/examples/viz_qt/ex_read_fwd_disp_3D/",
       "library": "viz_qt",
       "libraries": [
@@ -1707,7 +1636,6 @@
       "name": "ex_read_raw",
       "title": "Read a segment of raw data",
       "brief": "Read a segment of a raw FIFF recording with channel picking, SSP projectors and CTF compensation",
-      "thumbnail": "/img/examples/ex_read_raw/01_raw.png",
       "url": "/docs/examples/mne/ex_read_raw/",
       "library": "mne",
       "libraries": [
@@ -1733,7 +1661,6 @@
       "name": "ex_read_write_raw",
       "title": "Copy a raw recording to a new FIFF file",
       "brief": "Copy a raw FIFF recording buffer by buffer into a new file with FiffStream",
-      "thumbnail": "",
       "url": "/docs/examples/fiff/ex_read_write_raw/",
       "library": "fiff",
       "libraries": [
@@ -1756,7 +1683,6 @@
       "name": "ex_report",
       "title": "Summarise an analysis run as an HTML report",
       "brief": "Report library: summarise an analysis run, figures included, as a self-contained HTML page",
-      "thumbnail": "",
       "url": "/docs/examples/report/ex_report/",
       "library": "report",
       "libraries": [
@@ -1775,7 +1701,6 @@
       "name": "ex_roi_clustered_inverse_pwl_rap_music",
       "title": "Powell RAP-MUSIC restricted to regions of interest",
       "brief": "Restrict the forward solution to selected parcellation labels and localize dipole pairs with Powell RAP-MUSIC",
-      "thumbnail": "",
       "url": "/docs/examples/inv/ex_roi_clustered_inverse_pwl_rap_music/",
       "library": "inv",
       "libraries": [
@@ -1800,7 +1725,6 @@
       "name": "ex_scene",
       "title": "Draw figures and plots without Qt and write them as SVG and PNG",
       "brief": "Scene library: draw a figure on a Canvas, plot a line chart, and write both as SVG and PNG without Qt",
-      "thumbnail": "",
       "url": "/docs/examples/viz/ex_scene/",
       "library": "viz",
       "libraries": [
@@ -1819,7 +1743,6 @@
       "name": "ex_scene_sdl",
       "title": "Run the trace view in an SDL3 window instead of Qt",
       "brief": "Trace view in an SDL3 window, without Qt: mne_scene's view and software renderer in another toolkit",
-      "thumbnail": "",
       "url": "/docs/examples/viz/ex_scene_sdl/",
       "library": "viz",
       "libraries": [
@@ -1841,7 +1764,6 @@
       "name": "ex_spectral",
       "title": "Multitaper spectra and cross-spectral density",
       "brief": "Multitaper spectra, power spectral density and cross-spectral density of random test signals",
-      "thumbnail": "/img/examples/ex_spectral/01_hanning.png",
       "url": "/docs/examples/viz_qt/ex_spectral/",
       "library": "viz_qt",
       "libraries": [
@@ -1863,7 +1785,6 @@
       "name": "ex_st_clustered_inverse_pwl_rap_music",
       "title": "Single-trial dipole localization with Powell RAP-MUSIC",
       "brief": "Localize dipole pairs in single trials of a raw recording with Powell RAP-MUSIC on a clustered forward solution",
-      "thumbnail": "",
       "url": "/docs/examples/inv/ex_st_clustered_inverse_pwl_rap_music/",
       "library": "inv",
       "libraries": [
@@ -1887,7 +1808,6 @@
       "name": "ex_sts_statistics",
       "title": "Statistical tests on data with known answers",
       "brief": "Statistics library on small literal data sets with known answers",
-      "thumbnail": "",
       "url": "/docs/examples/sts/ex_sts_statistics/",
       "library": "sts",
       "libraries": [
@@ -1906,7 +1826,6 @@
       "name": "ex_tf_plot",
       "title": "Time-frequency plot of an evoked channel",
       "brief": "Spectrogram of one evoked channel shown as a time-frequency plot",
-      "thumbnail": "/img/examples/ex_tf_plot/01_spectrogram.png",
       "url": "/docs/examples/viz_qt/ex_tf_plot/",
       "library": "viz_qt",
       "libraries": [
@@ -1931,7 +1850,6 @@
       "name": "ex_warp",
       "title": "Thin-plate-spline warping",
       "brief": "Example demonstrating thin-plate-spline (TPS) warping with mne::Warp",
-      "thumbnail": "",
       "url": "/docs/examples/math/ex_warp/",
       "library": "math",
       "libraries": [

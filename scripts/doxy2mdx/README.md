@@ -122,17 +122,28 @@ one `example_snippet`. Classes that do not yet are listed in the policy's
 and sidebar label; the program name appears as a tag) besides its `tasks`,
 `modalities` and `level`.
 
-Figures come from running the examples. A program writes a figure with
-`mne::disp::FigureExporter::save(widget, name, caption)`, which does nothing
-unless `MNE_CPP_FIGURE_DIR` is set. To refresh the gallery after building the
-examples (sample data in `resources/data`):
+Figures come from running the examples, on the fly (G11): nothing of a run is
+committed. A program writes a figure with `mne::viz::FigureWriter::save(...)`
+(Qt-free) or `mne::viz::qt::FigureExporter::save(widget, name, caption)`, which
+do nothing unless `MNE_CPP_FIGURE_DIR` is set. To build the gallery locally
+after building the examples (sample data in `resources/data`):
 
 ```bash
-python3 scripts/doxy2mdx/run_examples.py [ex_name ...]
+python3 scripts/doxy2mdx/run_examples.py --check [ex_name ...]
 python3 scripts/doxy2mdx/generate_examples.py
 ```
 
 `run_examples.py` stores the PNGs and the console output (`output.txt`) under
-`doc/website/static/img/examples/<name>/`; the generator embeds them as the
-page's `## Results` section and uses the first figure as the explorer
-thumbnail. These files are committed, so CI only checks the pages against them.
+`doc/website/static/img/examples/<name>/` (git-ignored); `--check` applies the
+G11 rules (exit 0; every figure decodes, is at least 400 x 300, not of one
+colour and captioned; every example outside
+`scripts/quality/example_figures_policy.json` writes one). The committed page
+only names the example in its `## Results` section (`<ExampleResults>`); the
+generator lists the figures, captions and console output of the run in
+`doc/website/src/data/example-results.json` (git-ignored), from which the page
+and the explorer thumbnail are drawn. In CI the `ExampleFigures` job
+(`_reusable-example-figures.yml`) runs the examples and uploads them as
+`example-figures`; the docs job passes them to `doc/check-docs.sh
+--example-figures`, which fails on an example that has to publish a figure and
+has none. `scripts/quality/audit_example_figures.py --check` keeps the list of
+examples without a figure from growing.

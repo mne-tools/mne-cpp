@@ -43,6 +43,7 @@ from typing import Any, Callable
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import audit_api_evidence  # noqa: E402
+import audit_example_figures  # noqa: E402
 import audit_maintainability  # noqa: E402
 import audit_parity_baseline  # noqa: E402
 import audit_qt_usage  # noqa: E402
@@ -180,6 +181,12 @@ def build_dashboard(sections: dict[str, dict[str, Any]]) -> dict[str, Any]:
             "equivalence_without_static_evidence": parity["summary"]["equivalence_without_static_evidence"],
         },
     }
+    figures = audit_example_figures.build_report()
+    gates["G11_example_gallery"] = {
+        "examples": figures["examples"],
+        "without_figure": len(figures["without_figure"]),
+        "ratchet_ceiling": len(audit_example_figures.load_policy().get("without_figure", [])),
+    }
     onboarding = RELEASE_DIR / "onboarding-results.json"
     if onboarding.is_file():
         pinned = json.loads(onboarding.read_text(encoding="utf-8"))
@@ -252,6 +259,11 @@ def dashboard_rows(report: dict[str, Any]) -> list[tuple[str, str, str, str]]:
          ", ".join(f"{k} {v}" for k, v in g6["claims_by_evidence"].items()),
          status(g6["claims_by_evidence"]["unverified"] == 0 and g6["claims_by_evidence"]["cross-validated-live"] == 0)),
     ]
+    g11 = g.get("G11_example_gallery")
+    if g11:
+        rows.append(("G11", "Every example publishes a figure",
+                     f"{g11['without_figure']} of {g11['examples']} examples without a figure "
+                     f"(ratchet ceiling {g11['ratchet_ceiling']}, may only fall)", status(g11["without_figure"] == 0)))
     for os_name, run in g.get("G8_onboarding", {}).get("results", {}).items():
         trend = " -> ".join(f"{m}" for m in g["G8_onboarding"]["trend"].get(os_name, []))
         rows.append(("G8", f"Documented setup works on {os_name}",

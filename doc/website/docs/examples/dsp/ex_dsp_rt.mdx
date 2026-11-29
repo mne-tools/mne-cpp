@@ -20,69 +20,7 @@ Each worker is fed blocks the way MNE Scan feeds it and its result is compared w
 
 ## Results
 
-````text title="Console output"
-No projector specified for these data.
-
-	No projector specified for these data.
-
-	No projector specified for these data.
-
-	No projector specified for these data.
-
-  ok   RtAveragingWorker: 4 epochs average to 2.5 after the trigger, 0 before it
-	No projector specified for these data.
-
-	No projector specified for these data.
-
-	No projector specified for these data.
-
-	No projector specified for these data.
-
-  ok   RtAveraging delivers the 4-epoch average on the caller's thread
-	0 projection items activated.
-
-	Nothing to regularize within EEG data.
-
-	Nothing to regularize within GRAD data.
-
-	Regularize MAG: 0.050000
-
-  ok   RtCov: covariance of 4000 samples matches numpy.cov off the diagonal (4.83896e-25)
-  ok   RtNoiseWorker: 25 Hz at -9.6521 dB, 50 Hz at -29.6587 dB match scipy.signal.welch
-  ok   RtNoise emits the same spectrum from its worker thread
-Coherence::calculate - Resetting to full spectrum
-Total 0
-Connectivity::calculateMultiMethods - Calculated QList("COH") for 5 trials in 0 msecs.
-Total 0
-Connectivity::calculateMultiMethods - Calculated QList("COH") for 5 trials in 0 msecs.
-  ok   RtConnectivity equals Connectivity::calculate (coherence 0.419)
-Opening raw data resources/data/mne-cpp-test-data/MEG/sample/test_hpiFit_raw.fif...
-
-Creating tag directory for resources/data/mne-cpp-test-data/MEG/sample/test_hpiFit_raw.fif...
-	Range : 6600 ... 12720  =     11.000 ...    21.200 secs
-Ready.
-84 coil definitions read
-  ok   RtHpiWorker fits 4 coils (GoF >= 0.9974) like InvHpiFit
-Opening raw data resources/data/mne-cpp-test-data/MEG/sample/sample_audvis_trunc_raw.fif...
-
-Creating tag directory for resources/data/mne-cpp-test-data/MEG/sample/sample_audvis_trunc_raw.fif...
-Line frequency is not defined
-
-	Read a total of 4 projection items:
-
-		PCA-v1 (1 x 102) idle
-
-		PCA-v2 (1 x 102) idle
-
-		PCA-v3 (1 x 102) idle
-
-		Average EEG reference (1 x 60) idle
-
-	Range : 12900 ... 18906  =     42.956 ...    62.955 secs
-Ready.
-Reading forward solution from resources/data/mne-cpp-test-data/Result/ref-sample_audvis-meg-eeg-oct-6-fwd.fif...
-… 90 more lines
-````
+<ExampleResults example="ex_dsp_rt" />
 
 ## Background
 

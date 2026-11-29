@@ -20,21 +20,7 @@ A 40 Hz low-pass is designed with both design methods, its frequency response is
 
 ## Results
 
-<ExampleFigures>
-  <ExampleFigure src="/img/examples/ex_dsp_filter/01_frequency_response.png" caption={"Magnitude response of the three 40 Hz low-pass designs: 10 Hz passes, 100 Hz is stopped."} />
-  <ExampleFigure src="/img/examples/ex_dsp_filter/02_filtered_signal.png" caption={"filterData and the block-wise FilterOverlapAdd both keep the 10 Hz tone and remove the 100 Hz tone."} />
-</ExampleFigures>
-
-````text title="Console output"
-ok   lp40 (Cosine): |H(10 Hz)| 1.00088, |H(100 Hz)| 5.34946e-05
-  ok   lp40pm (Tschebyscheff): |H(10 Hz)| 1.00109, |H(100 Hz)| 0.00099451
-  ok   CosineFilter response at 10/40/100 Hz: 1 / 0.345491 / 0
-  ok   ParksMcClellan 65 taps: |H(10 Hz)| 0.96602, |H(100 Hz)| 0.00986415
-  ok   filterData removes 100 Hz and keeps 10 Hz in phase (max error 0.00092553)
-  ok   overlap-add over 4 blocks equals the delayed 10 Hz tone (max error 0.00092553)
-  ok   FilterIO round trip keeps 256 taps (max error 4.22132e-08)
-All dsp filter checks passed.
-````
+<ExampleResults example="ex_dsp_filter" />
 
 ## Background
 

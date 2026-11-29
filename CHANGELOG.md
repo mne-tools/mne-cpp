@@ -274,6 +274,20 @@ aliases; replace the old spelling as below.
 - The coverage gate holds acq, dsp, fiff, fwd, inv and mne to their own line
   coverage floors (`library_floors` in `scripts/quality/coverage_policy.json`),
   so a weak library on the signal path cannot hide behind the total.
+- The examples gallery is generated on the fly (G11): the `ExampleFigures`
+  CI job (`_reusable-example-figures.yml`) builds and runs every example with
+  the sample and test data, checks its figures (`run_examples.py --check`:
+  exit 0, figures that decode, are at least 400 x 300, not of one colour and
+  captioned) and hands them to the docs job as the `example-figures`
+  artifact. The 83 committed gallery images and console outputs are gone and
+  `doc/website/static/img/examples/` is git-ignored; example pages show the
+  run through `<ExampleResults>` from the generated
+  `src/data/example-results.json`, and `doc/check-docs.sh` (which runs the
+  built examples locally, or takes `--example-figures`) fails on an example
+  that has to publish a figure and has none. The examples still without a
+  figure are listed in `scripts/quality/example_figures_policy.json` (65 of
+  82) and may only become fewer (`audit_example_figures.py --check`, shown on
+  the quality dashboard).
 - `test_tool_exit_codes` is a command-line contract table over every tool in
   `src/tools`: `--help` names the tool, `--version` reports the release
   version, and unknown options, missing inputs and nonexistent input files

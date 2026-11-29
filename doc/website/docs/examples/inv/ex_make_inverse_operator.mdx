@@ -16,69 +16,7 @@ Assemble MEG+EEG, MEG-only and EEG-only inverse operators from a forward solutio
 
 ## Results
 
-````text title="Console output"
-Reading resources/data/MNE-sample-data/MEG/sample/sample_audvis-ave.fif ...
-Creating tag directory for resources/data/MNE-sample-data/MEG/sample/sample_audvis-ave.fif...
-	Read a total of 4 projection items:
-		PCA-v1 (1 x 102) active
-		PCA-v2 (1 x 102) active
-		PCA-v3 (1 x 102) active
-		Average EEG reference (1 x 60) active
-	Found the data of interest:
-		t =    -199.80 ...     499.49 ms (Left Auditory)
-		nave = 55 - aspect type = 100
-
-	Preprocessing...
-	376 channels remain after picking
-	Created an SSP operator (subspace dimension = 4)
-	4 projection items activated.
-	SSP projectors applied to the evoked data
-	No baseline correction applied
-Reading forward solution from resources/data/MNE-sample-data/MEG/sample/sample_audvis-meg-eeg-oct-6-fwd.fif...
-Creating tag directory for resources/data/MNE-sample-data/MEG/sample/sample_audvis-meg-eeg-oct-6-fwd.fif...
-	Reading a source space...
-	Computing patch statistics...
-	Patch information added...
-	[done]
-	Completing triangulation info...
-[done]
-	Completing selection triangulation info...
-[done]
-	Completing triangle and vertex neighboring info...
-[done]
-	Reading a source space...
-	Computing patch statistics...
-	Patch information added...
-	[done]
-	Completing triangulation info...
-[done]
-	Completing selection triangulation info...
-[done]
-	Completing triangle and vertex neighboring info...
-[done]
-	2 source spaces read
-MEG solution found
-EEG solution found
-	Read MEG forward solution (7498 sources, 306 channels, free orientations)
-	Read EEG forward solution (7498 sources, 60 channels, free orientations)
-	MEG and EEG forward solutions combined
-	Source spaces transformed to the forward solution coordinate frame
-	Converting to surface-based source orientations...
-	Average patch normals will be employed in the rotation to the local surface coordinates...
-[done]
-Creating tag directory for resources/data/MNE-sample-data/MEG/sample/sample_audvis-cov.fif...
-	366 x 366 full covariance (kind = 1) found.
-	Read a total of 4 projection items:
-		PCA-v1 (1 x 102) active
-		PCA-v2 (1 x 102) active
-		PCA-v3 (1 x 102) active
-		Average EEG reference (1 x 60) active
-	8 projection items activated.
-	Regularize EEG: 0.100000
-	Created an SSP operator for EEG (dimension = 1).
-	Regularize GRAD: 0.050000
-… 182 more lines
-````
+<ExampleResults example="ex_make_inverse_operator" />
 
 ## Background
 

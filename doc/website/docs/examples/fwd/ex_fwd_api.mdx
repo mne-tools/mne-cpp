@@ -20,69 +20,7 @@ Computes fields of a single dipole and a label-restricted forward solution for t
 
 ## Results
 
-````text title="Console output"
-Opening raw data resources/data/mne-cpp-test-data/MEG/sample/sample_audvis_trunc_raw.fif...
-
-Creating tag directory for resources/data/mne-cpp-test-data/MEG/sample/sample_audvis_trunc_raw.fif...
-Line frequency is not defined
-
-	Read a total of 4 projection items:
-
-		PCA-v1 (1 x 102) idle
-
-		PCA-v2 (1 x 102) idle
-
-		PCA-v3 (1 x 102) idle
-
-		Average EEG reference (1 x 60) idle
-
-	Range : 12900 ... 18906  =     42.956 ...    62.955 secs
-Ready.
-84 coil definitions read
-  ok   FwdCoilSet/FwdCoil: 306 accurate MEG coils, MEG0113 a planar gradiometer with 8 points
-Creating tag directory for resources/data/mne-cpp-test-data/subjects/sample/bem/sample-5120-bem.fif...
-	Triangle 
-normals and neighboring triangles...
-[done]
-
-	Vertex neighbors...
-[done]
-
-	Distances between neighboring vertices...
-[15360 distances done]
-
-Creating tag directory for resources/data/mne-cpp-test-data/subjects/sample/bem/sample-5120-bem-sol.fif...
-
-Loaded linear collocation BEM solution from resources/data/mne-cpp-test-data/subjects/sample/bem/sample-5120-bem-sol.fif
-Creating tag directory for resources/data/mne-cpp-test-data/MEG/sample/all-trans.fif...
-  ok   FwdBemModel/FwdBemSolution: single-layer BEM field matches mne.make_forward_dipole
-Selected model: Default
-Equiv. model fitting -> RV = 0.00561599 %
-mu1 = 0.944851	lambda1 = 0.136825
-mu2 = 0.667792	lambda2 = 0.683665
-mu3 = -0.296584	lambda3 = -0.01012
-Defined EEG sphere model with rad =   90.00 mm
-  ok   FwdEegSphereModel/FwdEegSphereModelSet/FwdEegSphereLayer: 4-layer sphere potentials match mne
-  ok   FwdFieldMap maps 305 good MEG channels onto surface points like mne
-Source space                 : resources/data/mne-cpp-test-data/subjects/sample/bem/sample-oct-6-src.fif
-MRI -> head transform source : resources/data/mne-cpp-test-data/MEG/sample/all-trans.fif
-Measurement data             : resources/data/mne-cpp-test-data/MEG/sample/sample_audvis_trunc_raw.fif
-Sphere model                 : origin at (   0.00    0.00   40.00) mm
-EEG model file not specified; using default.
-Available EEG sphere models:
-	Default : 4 :   0.900 :   0.330 :   0.920 :   1.000 :   0.970 :   0.004 :   1.000 :   0.330
-Selected model: Default
-Equiv. model fitting -> RV = 0.00561599 %
-mu1 = 0.944851	lambda1 = 0.136825
-mu2 = 0.667792	lambda2 = 0.683665
-mu3 = -0.296584	lambda3 = -0.01012
-Defined EEG sphere model with rad =   90.00 mm
-Using EEG sphere model "Default" with scalp radius    90.0 mm
-Do not scale the electrode locations to scalp
-Accurate field computations
-Do computations in head coordinates.
-… 138 more lines
-````
+<ExampleResults example="ex_fwd_api" />
 
 ## Background
 

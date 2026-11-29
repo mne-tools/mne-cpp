@@ -61,7 +61,7 @@ class GenerateExamplesTest(unittest.TestCase):
         self.assertIn("[Inverse](../../api/inv/index.mdx), [FIFF I/O](../../api/fiff/index.mdx)", page)
         self.assertIn("- [InvDipole](../../api/inv/inv-dipole.mdx)", page)
         self.assertIn("| [ex_demo](./inv/ex_demo.mdx) |", index)
-        self.assertNotIn("## Results", page)
+        self.assertIn('## Results\n\n<ExampleResults example="ex_demo" />\n', page)
 
     def test_title_figures_and_output(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
@@ -85,19 +85,37 @@ class GenerateExamplesTest(unittest.TestCase):
             page = (out / "inv" / "ex_demo.mdx").read_text()
             other = (out / "inv" / "ex_other.mdx").read_text()
             examples = {e["name"]: e for e in json.loads(data.read_text())["examples"]}
+            results = json.loads(gen.results_json(root))["examples"]
+        # The committed pages and topics carry no run results: figures and output are generated on the fly (G11)
         self.assertIn('title: "Fit <dipoles>"\nsidebar_label: "Fit <dipoles>"', page)
         self.assertIn("# Fit &lt;dipoles&gt;\n", page)
-        self.assertLess(page.index('src="/img/examples/ex_demo/01_field.png" caption={"Field map"}'),
-                        page.index('src="/img/examples/ex_demo/02_fit.png" caption={"Dipole \\"fit\\" in µm"}'))
-        self.assertIn('caption={"Plain"}', page)
-        self.assertIn("same [×3]\nline 0\n", page)
-        self.assertIn(f"line {gen.OUTPUT_LINES - 2}\n… 6 more lines\n", page)
-        self.assertNotIn(f"line {gen.OUTPUT_LINES - 1}\n", page)
+        self.assertIn('<ExampleResults example="ex_demo" />', page)
+        self.assertNotIn("/img/examples/", page)
         self.assertIn("- [Fit &lt;dipoles&gt;](../inv/ex_demo.mdx) — ex_demo brief.", other)
-        self.assertNotIn("## Results", other)
-        self.assertEqual((examples["ex_demo"]["title"], examples["ex_demo"]["thumbnail"]),
-                         ("Fit <dipoles>", "/img/examples/ex_demo/01_field.png"))
-        self.assertEqual(examples["ex_other"]["thumbnail"], "")
+        self.assertEqual(examples["ex_demo"]["title"], "Fit <dipoles>")
+        self.assertNotIn("thumbnail", examples["ex_demo"])
+        demo = results["ex_demo"]
+        self.assertEqual([f["src"] for f in demo["figures"]], ["/img/examples/ex_demo/01_field.png",
+                                                               "/img/examples/ex_demo/02_fit.png",
+                                                               "/img/examples/ex_demo/03_plain.png"])
+        self.assertEqual([f["caption"] for f in demo["figures"]], ["Field map", 'Dipole "fit" in µm', "Plain"])
+        self.assertEqual(demo["output"][:2], ["same [×3]", "line 0"])
+        self.assertEqual(demo["output"][-2:], [f"line {gen.OUTPUT_LINES - 2}", "… 6 more lines"])
+        self.assertEqual(results["ex_other"], {"figures": [], "output": []})
+
+    def test_require_figures_follows_the_policy(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            for name in ("ex_a", "ex_b", "ex_c"):
+                (root / gen.EXAMPLES / name).mkdir(parents=True)
+            figures = root / "figures"
+            _png(figures / "ex_a" / "01_x.png", "X")
+            (root / gen.FIGURE_POLICY).parent.mkdir(parents=True)
+            (root / gen.FIGURE_POLICY).write_text(json.dumps({"without_figure": ["ex_b"]}))
+            # ex_b may still lack a figure; ex_c, not listed, fails; removing ex_a's figure fails ex_a too
+            self.assertEqual(gen.missing_figures(root, figures), ["ex_c"])
+            (figures / "ex_a" / "01_x.png").unlink()
+            self.assertEqual(gen.missing_figures(root, figures), ["ex_a", "ex_c"])
 
     def test_usages_rank_examples_and_cut_excerpts(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
