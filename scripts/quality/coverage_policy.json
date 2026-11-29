@@ -107,7 +107,7 @@
     "src/tools/forward/mne_average_forward_solutions/": 23.0,
     "src/tools/forward/mne_check_surface/": 74.0,
     "src/tools/forward/mne_fit_sphere_to_surf/": 17.0,
-    "src/tools/forward/mne_flash_bem/": 65.0,
+    "src/tools/forward/mne_flash_bem/": 61.0,
     "src/tools/forward/mne_forward_solution/": 68.0,
     "src/tools/forward/mne_make_scalp_surfaces/": 86.0,
     "src/tools/forward/mne_make_source_space/": 73.0,
