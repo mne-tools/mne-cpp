@@ -12,7 +12,7 @@ IEEG library: group sEEG contacts into a lead, derive a bipolar montage and pain
 
 <ExampleFacts name="ex_ieeg" />
 
-**Libraries:** [Visualization](../../api/viz/index.mdx), [iEEG](../../api/ieeg/index.mdx), [Base](../../api/base/index.mdx)
+**Libraries:** [Visualization](../../api/viz/index.mdx), [Channels](../../api/channels/index.mdx), [Base](../../api/base/index.mdx)
 
 ## What it demonstrates
 
@@ -36,22 +36,22 @@ The documented classes this example uses most:
 | Class | Library |
 |---|---|
 | [`Color`](../../api/viz/color.mdx) | Visualization |
-| [`IeegImplantation`](../../api/ieeg/ieeg-implantation.mdx) | iEEG |
-| [`IeegReference`](../../api/ieeg/ieeg-reference.mdx) | iEEG |
+| [`IeegImplantation`](../../api/channels/ieeg-implantation.mdx) | Channels |
+| [`IeegReference`](../../api/channels/ieeg-reference.mdx) | Channels |
 | [`FigureWriter`](../../api/viz/figure-writer.mdx) | Visualization |
-| [`IeegBipolarPair`](../../api/ieeg/ieeg-bipolar-pair.mdx) | iEEG |
-| [`IeegSurfaceMap`](../../api/ieeg/ieeg-surface-map.mdx) | iEEG |
+| [`IeegBipolarPair`](../../api/channels/ieeg-bipolar-pair.mdx) | Channels |
+| [`IeegSurfaceMap`](../../api/channels/ieeg-surface-map.mdx) | Channels |
 | [`BrainSurface`](../../api/viz/brain-surface.mdx) | Visualization |
 | [`DisplayList`](../../api/viz/display-list.mdx) | Visualization |
 
 ## Used in the API reference
 
-- [IeegBipolarPair](../../api/ieeg/ieeg-bipolar-pair.mdx)
-- [IeegContact](../../api/ieeg/ieeg-contact.mdx)
-- [IeegImplantation](../../api/ieeg/ieeg-implantation.mdx)
-- [IeegLead](../../api/ieeg/ieeg-lead.mdx)
-- [IeegReference](../../api/ieeg/ieeg-reference.mdx)
-- [IeegSurfaceMap](../../api/ieeg/ieeg-surface-map.mdx)
+- [IeegBipolarPair](../../api/channels/ieeg-bipolar-pair.mdx)
+- [IeegContact](../../api/channels/ieeg-contact.mdx)
+- [IeegImplantation](../../api/channels/ieeg-implantation.mdx)
+- [IeegLead](../../api/channels/ieeg-lead.mdx)
+- [IeegReference](../../api/channels/ieeg-reference.mdx)
+- [IeegSurfaceMap](../../api/channels/ieeg-surface-map.mdx)
 - [ElectrodeObject](../../api/viz/electrode-object.mdx)
 - [FontLibrary](../../api/viz/font-library.mdx)
 - [FontTextMetrics](../../api/viz/font-text-metrics.mdx)
@@ -81,9 +81,9 @@ The documented classes this example uses most:
 // INCLUDES
 //=============================================================================================================
 
-#include <mne/ieeg/ieeg_implantation.h>
-#include <mne/ieeg/ieeg_reference.h>
-#include <mne/ieeg/ieeg_surface_map.h>
+#include <mne/channels/ieeg/ieeg_implantation.h>
+#include <mne/channels/ieeg/ieeg_reference.h>
+#include <mne/channels/ieeg/ieeg_surface_map.h>
 #include <mne/base/string_utils.h>
 #include <mne/viz/brain/brain_snapshot.h>
 #include <mne/viz/brain/brainsurface.h>
@@ -319,7 +319,7 @@ int main(int argc, char* argv[])
     }
     const IeegImplantation implantation(contacts, "ACPC");
     const IeegLead& lead = implantation.leads().front(); // contacts ordered LA1, LA2, LA3
-    // IeegImplantation::readBids("sub-01_electrodes.tsv") reads the same from BIDS iEEG
+    // read_implantation_bids("sub-01_electrodes.tsv") (mne_bids) reads the same from BIDS iEEG
     //! [ieeg_implantation_usage]
     ok &= expect(implantation.leads().size() == 1 && lead.name == "LA" && lead.type == IeegLeadType::Depth && lead.contacts == std::vector<int>({1, 2, 0}),
                  "IeegImplantation: one depth lead LA, ordered by contact number");

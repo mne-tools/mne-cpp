@@ -37,9 +37,9 @@ Equivalence claims without static cross-validation: none
 
 `cross-validated-live` tests call whatever `mne` is installed, so they are neither pinned nor deterministic.
 
-Tests comparing against embedded MNE-Python values: `test_analyze_averaging`, `test_analyze_dipolefit`, `test_anshared_models`, `test_bids`, `test_channels_standard_montage`, `test_compute_raw_inverse`, `test_dsp_annotate_artifact`, `test_dsp_artifact_detect`, `test_dsp_csd`, `test_dsp_eeg_reference`, `test_dsp_eog_regression`, `test_dsp_firfilter`, `test_dsp_morlet_tfr`, `test_dsp_multitaper`, `test_dsp_simulate`, `test_dsp_welch_psd`, `test_edf2fiff_rwr`, `test_epochs`, `test_field_map`, `test_fiff_coord_trans`, `test_fiff_core_python`, `test_fiff_cov_python`, `test_fiff_dig_point_python`, `test_fiff_evoked_python`, `test_fiff_fs_library`, `test_fiff_info`, `test_fiff_io_evoked_info`, `test_fiff_proj_python`, `test_fiff_raw_formats_python`, `test_fiff_raw_io`, `test_fiff_raw_save_python`, `test_fiff_stream_python`, `test_filtering`, `test_fs_annotation_labels`, `test_fs_io`, `test_fwd_bem_driver_python`, `test_fwd_python`, `test_inv_beamformer_python`, `test_inv_dipole_fit_python`, `test_inv_eloreta_python`, `test_inv_lcmv_python`, `test_inv_sparse`, `test_math_spectral`, `test_mne_anonymize`, `test_mne_anonymize_gui`, `test_mne_browse_app`, `test_mne_cov_python`, `test_mne_ctf_comp_python`, `test_mne_flash_bem`, `test_mne_forward_ops`, `test_mne_label_python`, `test_mne_raw_data_python`, `test_mne_source_space_ops_python`, `test_mne_source_space_python`, `test_mne_surf2bem`, `test_mne_watershed_bem`, `test_resolution_matrix`, `test_sensor_field_mapper`, `test_source_estimate_io`, `test_source_estimate_types`, `test_spectral_connectivity`, `test_sts_cluster`, `test_surface_laplacian`, `test_tool_data_pipeline`, `test_tool_forward_surface`, `test_tool_info_helpers`, `test_tool_inverse_estimates`, `test_tool_inverse_operator`, `test_tool_list_source_space`, `test_tool_preproc_helpers`
+Tests comparing against embedded MNE-Python values: `test_analyze_averaging`, `test_analyze_dipolefit`, `test_anshared_models`, `test_bids`, `test_channels_standard_montage`, `test_compute_raw_inverse`, `test_dsp_annotate_artifact`, `test_dsp_artifact_detect`, `test_dsp_csd`, `test_dsp_eeg_reference`, `test_dsp_eog_regression`, `test_dsp_firfilter`, `test_dsp_morlet_tfr`, `test_dsp_multitaper`, `test_dsp_simulate`, `test_dsp_welch_psd`, `test_edf2fiff_rwr`, `test_epochs`, `test_field_map`, `test_fiff_coord_trans`, `test_fiff_core_python`, `test_fiff_cov_python`, `test_fiff_dig_point_python`, `test_fiff_evoked_python`, `test_fiff_fs_library`, `test_fiff_info`, `test_fiff_io_evoked_info`, `test_fiff_proj_python`, `test_fiff_raw_formats_python`, `test_fiff_raw_io`, `test_fiff_raw_save_python`, `test_fiff_stream_python`, `test_filtering`, `test_fs_annotation_labels`, `test_fs_io`, `test_fwd_bem_driver_python`, `test_fwd_python`, `test_inv_beamformer_python`, `test_inv_dipole_fit_python`, `test_inv_eloreta_python`, `test_inv_lcmv_python`, `test_inv_sparse`, `test_math_spectral`, `test_mne_anonymize`, `test_mne_anonymize_gui`, `test_mne_browse_app`, `test_mne_cov_python`, `test_mne_ctf_comp_python`, `test_mne_flash_bem`, `test_mne_forward_ops`, `test_mne_label_python`, `test_mne_raw_data_python`, `test_mne_source_space_ops_python`, `test_mne_source_space_python`, `test_mne_surf2bem`, `test_mne_watershed_bem`, `test_resolution_matrix`, `test_sensor_field_mapper`, `test_source_estimate_io`, `test_source_estimate_types`, `test_spectral_connectivity`, `test_stats_cluster`, `test_surface_laplacian`, `test_tool_data_pipeline`, `test_tool_forward_surface`, `test_tool_info_helpers`, `test_tool_inverse_estimates`, `test_tool_inverse_operator`, `test_tool_list_source_space`, `test_tool_preproc_helpers`
 
-Tests running MNE-Python live: `test_acq_devices`, `test_acq_dlpack`, `test_acq_lsl`, `test_acq_recorder`, `test_crossval_covariance`, `test_ml_trainer`, `test_mne_acq_tool`, `test_mne_compute_raw_inverse`, `test_pybridge_python_runner`, `test_tool_conversion_extended`
+Tests running MNE-Python live: `test_acq_devices`, `test_acq_dlpack`, `test_acq_lsl`, `test_acq_recorder`, `test_crossval_covariance`, `test_ml_trainer`, `test_mne_acq_tool`, `test_mne_compute_raw_inverse`, `test_python_runner`, `test_tool_conversion_extended`
 
 ## Denominator
 
@@ -171,23 +171,23 @@ Tolerance is the range of comparison thresholds the test asserts (`exact` when i
 | `mne.simulation.simulate_stc / simulate_evoked` | `Simulate` | equivalent | `test_dsp_simulate` | 1e-15 to 1e-10 |
 | `mne.source_space.read_source_spaces` | `MNESourceSpace::read` | equivalent | `test_mne_source_space_python` | 0.001 |
 | `mne.source_space.setup_volume_source_space` | `mne_volume_source_space (CLI)` | equivalent | `test_mne_source_space_ops_python` | 1e-06 to 1e-05 |
-| `mne.spatial_src_adjacency` | `StatsAdjacency::fromSourceSpace` | equivalent | `test_sts_cluster` | 1e-10 to 0.05 |
-| `mne.spatial_tris_adjacency` | `StatsAdjacency` | equivalent | `test_sts_cluster` | 1e-10 to 0.05 |
-| `mne.spatio_temporal_src_adjacency` | `StatsAdjacency::fromSourceSpaceTemporal` | equivalent | `test_sts_cluster` | 1e-10 to 0.05 |
-| `mne.spatio_temporal_tris_adjacency` | `StatsAdjacency` | equivalent | `test_sts_cluster` | 1e-10 to 0.05 |
-| `mne.stats.bonferroni_correction` | `mne::StatsMcCorrection::bonferroni` | equivalent | `test_sts_cluster` | 1e-10 to 0.05 |
-| `mne.stats.combine_adjacency` | `StatsAdjacency` | equivalent | `test_sts_cluster` | 1e-10 to 0.05 |
-| `mne.stats.combine_adjacency` | `mne::StatsAdjacency::combine` | equivalent | `test_sts_cluster` | 1e-10 to 0.05 |
-| `mne.stats.f_oneway` | `StatsCluster f-test` | equivalent | `test_sts_cluster` | 1e-10 to 0.05 |
-| `mne.stats.fdr_correction` | `mne::StatsMcCorrection::fdr` | equivalent | `test_sts_cluster` | 1e-10 to 0.05 |
-| `mne.stats.permutation_cluster_1samp_test` | `StatsCluster::oneSamplePermutationTest` | equivalent | `test_sts_cluster` | 1e-10 to 0.05 |
-| `mne.stats.permutation_cluster_test` | `StatsCluster` | equivalent | `test_sts_cluster` | 1e-10 to 0.05 |
-| `mne.stats.permutation_cluster_test` | `StatsCluster::fTestPermutationTest` | equivalent | `test_sts_cluster` | 1e-10 to 0.05 |
-| `mne.stats.permutation_t_test` | `mne::StatsTtest::permutation` | equivalent | `test_sts_cluster` | 1e-10 to 0.05 |
-| `mne.stats.spatio_temporal_cluster_1samp_test` | `StatsCluster` | equivalent | `test_sts_cluster` | 1e-10 to 0.05 |
-| `mne.stats.spatio_temporal_cluster_test` | `StatsCluster` | equivalent | `test_sts_cluster` | 1e-10 to 0.05 |
-| `mne.stats.ttest_1samp_no_p` | `StatsCluster` | equivalent | `test_sts_cluster` | 1e-10 to 0.05 |
-| `mne.stats.ttest_ind_no_p` | `StatsCluster t-test` | equivalent | `test_sts_cluster` | 1e-10 to 0.05 |
+| `mne.spatial_src_adjacency` | `StatsAdjacency::fromSourceSpace` | equivalent | `test_stats_cluster` | 1e-10 to 0.05 |
+| `mne.spatial_tris_adjacency` | `StatsAdjacency` | equivalent | `test_stats_cluster` | 1e-10 to 0.05 |
+| `mne.spatio_temporal_src_adjacency` | `StatsAdjacency::fromSourceSpaceTemporal` | equivalent | `test_stats_cluster` | 1e-10 to 0.05 |
+| `mne.spatio_temporal_tris_adjacency` | `StatsAdjacency` | equivalent | `test_stats_cluster` | 1e-10 to 0.05 |
+| `mne.stats.bonferroni_correction` | `mne::StatsMcCorrection::bonferroni` | equivalent | `test_stats_cluster` | 1e-10 to 0.05 |
+| `mne.stats.combine_adjacency` | `StatsAdjacency` | equivalent | `test_stats_cluster` | 1e-10 to 0.05 |
+| `mne.stats.combine_adjacency` | `mne::StatsAdjacency::combine` | equivalent | `test_stats_cluster` | 1e-10 to 0.05 |
+| `mne.stats.f_oneway` | `StatsCluster f-test` | equivalent | `test_stats_cluster` | 1e-10 to 0.05 |
+| `mne.stats.fdr_correction` | `mne::StatsMcCorrection::fdr` | equivalent | `test_stats_cluster` | 1e-10 to 0.05 |
+| `mne.stats.permutation_cluster_1samp_test` | `StatsCluster::oneSamplePermutationTest` | equivalent | `test_stats_cluster` | 1e-10 to 0.05 |
+| `mne.stats.permutation_cluster_test` | `StatsCluster` | equivalent | `test_stats_cluster` | 1e-10 to 0.05 |
+| `mne.stats.permutation_cluster_test` | `StatsCluster::fTestPermutationTest` | equivalent | `test_stats_cluster` | 1e-10 to 0.05 |
+| `mne.stats.permutation_t_test` | `mne::StatsTtest::permutation` | equivalent | `test_stats_cluster` | 1e-10 to 0.05 |
+| `mne.stats.spatio_temporal_cluster_1samp_test` | `StatsCluster` | equivalent | `test_stats_cluster` | 1e-10 to 0.05 |
+| `mne.stats.spatio_temporal_cluster_test` | `StatsCluster` | equivalent | `test_stats_cluster` | 1e-10 to 0.05 |
+| `mne.stats.ttest_1samp_no_p` | `StatsCluster` | equivalent | `test_stats_cluster` | 1e-10 to 0.05 |
+| `mne.stats.ttest_ind_no_p` | `StatsCluster t-test` | equivalent | `test_stats_cluster` | 1e-10 to 0.05 |
 | `mne.time_frequency.dpss_windows` | `mne::Dpss::compute` | equivalent | `test_dsp_multitaper` | 1e-06 |
 | `mne.time_frequency.psd_array_multitaper` | `MultitaperPsd` | equivalent | `test_dsp_multitaper` | 1e-06 |
 | `mne.time_frequency.stftfreq` | `mne::Spectral::calculateFFTFreqs` | equivalent | `test_math_spectral` | 1e-12 to 0.01 |

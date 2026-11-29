@@ -37,37 +37,85 @@
       },
       "ci_not_executed": {
         "macos-26": [
+          "test_channels_ieeg",
+          "test_ml_decoding_csp",
+          "test_ml_decoding_spoc",
+          "test_ml_decoding_ssd",
           "test_mne_acq_bench",
+          "test_network",
+          "test_python_runner",
+          "test_stats_cluster",
+          "test_stats_cov_estimators",
           "test_tool_forward_surface",
           "test_tool_inverse_estimates",
           "test_tool_smoke"
         ],
         "macos-26-qt-min": [
+          "test_channels_ieeg",
+          "test_ml_decoding_csp",
+          "test_ml_decoding_spoc",
+          "test_ml_decoding_ssd",
           "test_mne_acq_bench",
+          "test_network",
+          "test_python_runner",
+          "test_stats_cluster",
+          "test_stats_cov_estimators",
           "test_tool_forward_surface",
           "test_tool_inverse_estimates",
           "test_tool_smoke"
         ],
         "ubuntu-24.04": [
+          "test_channels_ieeg",
+          "test_ml_decoding_csp",
+          "test_ml_decoding_spoc",
+          "test_ml_decoding_ssd",
           "test_mne_acq_bench",
+          "test_network",
+          "test_python_runner",
+          "test_stats_cluster",
+          "test_stats_cov_estimators",
           "test_tool_forward_surface",
           "test_tool_inverse_estimates",
           "test_tool_smoke"
         ],
         "ubuntu-24.04-qt-min": [
+          "test_channels_ieeg",
+          "test_ml_decoding_csp",
+          "test_ml_decoding_spoc",
+          "test_ml_decoding_ssd",
           "test_mne_acq_bench",
+          "test_network",
+          "test_python_runner",
+          "test_stats_cluster",
+          "test_stats_cov_estimators",
           "test_tool_forward_surface",
           "test_tool_inverse_estimates",
           "test_tool_smoke"
         ],
         "windows-2025-vs2026": [
+          "test_channels_ieeg",
+          "test_ml_decoding_csp",
+          "test_ml_decoding_spoc",
+          "test_ml_decoding_ssd",
           "test_mne_acq_bench",
+          "test_network",
+          "test_python_runner",
+          "test_stats_cluster",
+          "test_stats_cov_estimators",
           "test_tool_forward_surface",
           "test_tool_inverse_estimates",
           "test_tool_smoke"
         ],
         "windows-2025-vs2026-qt-min": [
+          "test_channels_ieeg",
+          "test_ml_decoding_csp",
+          "test_ml_decoding_spoc",
+          "test_ml_decoding_ssd",
           "test_mne_acq_bench",
+          "test_network",
+          "test_python_runner",
+          "test_stats_cluster",
+          "test_stats_cov_estimators",
           "test_tool_forward_surface",
           "test_tool_inverse_estimates",
           "test_tool_smoke"
@@ -148,8 +196,8 @@
     },
     "G13_less_qt": {
       "libraries": {
-        "count": 29,
-        "qt_free": 28,
+        "count": 25,
+        "qt_free": 24,
         "qt_by_design": [
           "viz/backends/qt"
         ],

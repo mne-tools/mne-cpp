@@ -32,7 +32,15 @@
         "failures": 0,
         "skipped": 0,
         "registered_not_executed": [
+          "test_channels_ieeg",
+          "test_ml_decoding_csp",
+          "test_ml_decoding_spoc",
+          "test_ml_decoding_ssd",
           "test_mne_acq_bench",
+          "test_network",
+          "test_python_runner",
+          "test_stats_cluster",
+          "test_stats_cov_estimators",
           "test_tool_forward_surface",
           "test_tool_inverse_estimates",
           "test_tool_smoke"
@@ -82,7 +90,15 @@
           "ex_read_raw",
           "ex_report",
           "ex_scene",
-          "ex_sts_statistics"
+          "ex_sts_statistics",
+          "test_com",
+          "test_decoding_csp",
+          "test_decoding_spoc",
+          "test_decoding_ssd",
+          "test_ieeg",
+          "test_pybridge_python_runner",
+          "test_sts_cluster",
+          "test_sts_cov_estimators"
         ]
       },
       "macos-26-qt-min": {
@@ -90,7 +106,15 @@
         "failures": 0,
         "skipped": 0,
         "registered_not_executed": [
+          "test_channels_ieeg",
+          "test_ml_decoding_csp",
+          "test_ml_decoding_spoc",
+          "test_ml_decoding_ssd",
           "test_mne_acq_bench",
+          "test_network",
+          "test_python_runner",
+          "test_stats_cluster",
+          "test_stats_cov_estimators",
           "test_tool_forward_surface",
           "test_tool_inverse_estimates",
           "test_tool_smoke"
@@ -140,7 +164,15 @@
           "ex_read_raw",
           "ex_report",
           "ex_scene",
-          "ex_sts_statistics"
+          "ex_sts_statistics",
+          "test_com",
+          "test_decoding_csp",
+          "test_decoding_spoc",
+          "test_decoding_ssd",
+          "test_ieeg",
+          "test_pybridge_python_runner",
+          "test_sts_cluster",
+          "test_sts_cov_estimators"
         ]
       },
       "ubuntu-24.04": {
@@ -148,7 +180,15 @@
         "failures": 0,
         "skipped": 0,
         "registered_not_executed": [
+          "test_channels_ieeg",
+          "test_ml_decoding_csp",
+          "test_ml_decoding_spoc",
+          "test_ml_decoding_ssd",
           "test_mne_acq_bench",
+          "test_network",
+          "test_python_runner",
+          "test_stats_cluster",
+          "test_stats_cov_estimators",
           "test_tool_forward_surface",
           "test_tool_inverse_estimates",
           "test_tool_smoke"
@@ -198,7 +238,15 @@
           "ex_read_raw",
           "ex_report",
           "ex_scene",
-          "ex_sts_statistics"
+          "ex_sts_statistics",
+          "test_com",
+          "test_decoding_csp",
+          "test_decoding_spoc",
+          "test_decoding_ssd",
+          "test_ieeg",
+          "test_pybridge_python_runner",
+          "test_sts_cluster",
+          "test_sts_cov_estimators"
         ]
       },
       "ubuntu-24.04-qt-min": {
@@ -206,7 +254,15 @@
         "failures": 0,
         "skipped": 0,
         "registered_not_executed": [
+          "test_channels_ieeg",
+          "test_ml_decoding_csp",
+          "test_ml_decoding_spoc",
+          "test_ml_decoding_ssd",
           "test_mne_acq_bench",
+          "test_network",
+          "test_python_runner",
+          "test_stats_cluster",
+          "test_stats_cov_estimators",
           "test_tool_forward_surface",
           "test_tool_inverse_estimates",
           "test_tool_smoke"
@@ -256,7 +312,15 @@
           "ex_read_raw",
           "ex_report",
           "ex_scene",
-          "ex_sts_statistics"
+          "ex_sts_statistics",
+          "test_com",
+          "test_decoding_csp",
+          "test_decoding_spoc",
+          "test_decoding_ssd",
+          "test_ieeg",
+          "test_pybridge_python_runner",
+          "test_sts_cluster",
+          "test_sts_cov_estimators"
         ]
       },
       "windows-2025-vs2026": {
@@ -264,7 +328,15 @@
         "failures": 0,
         "skipped": 2,
         "registered_not_executed": [
+          "test_channels_ieeg",
+          "test_ml_decoding_csp",
+          "test_ml_decoding_spoc",
+          "test_ml_decoding_ssd",
           "test_mne_acq_bench",
+          "test_network",
+          "test_python_runner",
+          "test_stats_cluster",
+          "test_stats_cov_estimators",
           "test_tool_forward_surface",
           "test_tool_inverse_estimates",
           "test_tool_smoke"
@@ -314,7 +386,15 @@
           "ex_read_raw",
           "ex_report",
           "ex_scene",
-          "ex_sts_statistics"
+          "ex_sts_statistics",
+          "test_com",
+          "test_decoding_csp",
+          "test_decoding_spoc",
+          "test_decoding_ssd",
+          "test_ieeg",
+          "test_pybridge_python_runner",
+          "test_sts_cluster",
+          "test_sts_cov_estimators"
         ]
       },
       "windows-2025-vs2026-qt-min": {
@@ -322,7 +402,15 @@
         "failures": 0,
         "skipped": 2,
         "registered_not_executed": [
+          "test_channels_ieeg",
+          "test_ml_decoding_csp",
+          "test_ml_decoding_spoc",
+          "test_ml_decoding_ssd",
           "test_mne_acq_bench",
+          "test_network",
+          "test_python_runner",
+          "test_stats_cluster",
+          "test_stats_cov_estimators",
           "test_tool_forward_surface",
           "test_tool_inverse_estimates",
           "test_tool_smoke"
@@ -372,7 +460,15 @@
           "ex_read_raw",
           "ex_report",
           "ex_scene",
-          "ex_sts_statistics"
+          "ex_sts_statistics",
+          "test_com",
+          "test_decoding_csp",
+          "test_decoding_spoc",
+          "test_decoding_ssd",
+          "test_ieeg",
+          "test_pybridge_python_runner",
+          "test_sts_cluster",
+          "test_sts_cov_estimators"
         ]
       }
     }
@@ -1758,6 +1854,45 @@
       "registry_classes": []
     },
     {
+      "name": "test_channels_ieeg",
+      "cmake": "src/tests/test_channels_ieeg/CMakeLists.txt",
+      "registration": {
+        "state": "unconditional",
+        "via": "src/tests/CMakeLists.txt",
+        "conditions": [],
+        "early_return_guard": null,
+        "unregistered_reason": null
+      },
+      "add_test_names": [
+        "test_channels_ieeg"
+      ],
+      "labels": [
+        "unit"
+      ],
+      "timeout": 60,
+      "requirements": [],
+      "gui": false,
+      "qskip_sites": 0,
+      "spawns_processes": false,
+      "ci_excluded_on": [],
+      "ci": {
+        "macos-26": "absent",
+        "macos-26-qt-min": "absent",
+        "ubuntu-24.04": "absent",
+        "ubuntu-24.04-qt-min": "absent",
+        "windows-2025-vs2026": "absent",
+        "windows-2025-vs2026-qt-min": "absent"
+      },
+      "registry_classes": [
+        "IeegBipolarPair",
+        "IeegContact",
+        "IeegImplantation",
+        "IeegLead",
+        "IeegReference",
+        "IeegSurfaceMap"
+      ]
+    },
+    {
       "name": "test_channels_layout_selection",
       "cmake": "src/tests/test_channels_layout_selection/CMakeLists.txt",
       "registration": {
@@ -1830,44 +1965,6 @@
       "registry_classes": [
         "ElectrodePosition",
         "StandardMontage"
-      ]
-    },
-    {
-      "name": "test_com",
-      "cmake": "src/tests/test_com/CMakeLists.txt",
-      "registration": {
-        "state": "unconditional",
-        "via": "src/tests/CMakeLists.txt",
-        "conditions": [],
-        "early_return_guard": null,
-        "unregistered_reason": null
-      },
-      "add_test_names": [
-        "test_com"
-      ],
-      "labels": [
-        "unit"
-      ],
-      "timeout": 60,
-      "requirements": [],
-      "gui": false,
-      "qskip_sites": 8,
-      "spawns_processes": false,
-      "ci_excluded_on": [],
-      "ci": {
-        "macos-26": "run",
-        "macos-26-qt-min": "run",
-        "ubuntu-24.04": "run",
-        "ubuntu-24.04-qt-min": "run",
-        "windows-2025-vs2026": "run",
-        "windows-2025-vs2026-qt-min": "run"
-      },
-      "registry_classes": [
-        "SerialPort",
-        "TcpServer",
-        "TcpSocket",
-        "UdpDatagram",
-        "UdpSocket"
       ]
     },
     {
@@ -2219,108 +2316,6 @@
         "windows-2025-vs2026-qt-min": "run"
       },
       "registry_classes": []
-    },
-    {
-      "name": "test_decoding_csp",
-      "cmake": "src/tests/test_decoding_csp/CMakeLists.txt",
-      "registration": {
-        "state": "unconditional",
-        "via": "src/tests/CMakeLists.txt",
-        "conditions": [],
-        "early_return_guard": null,
-        "unregistered_reason": null
-      },
-      "add_test_names": [
-        "test_decoding_csp"
-      ],
-      "labels": [
-        "unit"
-      ],
-      "timeout": 60,
-      "requirements": [],
-      "gui": false,
-      "qskip_sites": 0,
-      "spawns_processes": false,
-      "ci_excluded_on": [],
-      "ci": {
-        "macos-26": "run",
-        "macos-26-qt-min": "run",
-        "ubuntu-24.04": "run",
-        "ubuntu-24.04-qt-min": "run",
-        "windows-2025-vs2026": "run",
-        "windows-2025-vs2026-qt-min": "run"
-      },
-      "registry_classes": [
-        "DecodingCsp"
-      ]
-    },
-    {
-      "name": "test_decoding_spoc",
-      "cmake": "src/tests/test_decoding_spoc/CMakeLists.txt",
-      "registration": {
-        "state": "unconditional",
-        "via": "src/tests/CMakeLists.txt",
-        "conditions": [],
-        "early_return_guard": null,
-        "unregistered_reason": null
-      },
-      "add_test_names": [
-        "test_decoding_spoc"
-      ],
-      "labels": [
-        "unit"
-      ],
-      "timeout": 60,
-      "requirements": [],
-      "gui": false,
-      "qskip_sites": 0,
-      "spawns_processes": false,
-      "ci_excluded_on": [],
-      "ci": {
-        "macos-26": "run",
-        "macos-26-qt-min": "run",
-        "ubuntu-24.04": "run",
-        "ubuntu-24.04-qt-min": "run",
-        "windows-2025-vs2026": "run",
-        "windows-2025-vs2026-qt-min": "run"
-      },
-      "registry_classes": [
-        "DecodingSpoc"
-      ]
-    },
-    {
-      "name": "test_decoding_ssd",
-      "cmake": "src/tests/test_decoding_ssd/CMakeLists.txt",
-      "registration": {
-        "state": "unconditional",
-        "via": "src/tests/CMakeLists.txt",
-        "conditions": [],
-        "early_return_guard": null,
-        "unregistered_reason": null
-      },
-      "add_test_names": [
-        "test_decoding_ssd"
-      ],
-      "labels": [
-        "unit"
-      ],
-      "timeout": 60,
-      "requirements": [],
-      "gui": false,
-      "qskip_sites": 0,
-      "spawns_processes": false,
-      "ci_excluded_on": [],
-      "ci": {
-        "macos-26": "run",
-        "macos-26-qt-min": "run",
-        "ubuntu-24.04": "run",
-        "ubuntu-24.04-qt-min": "run",
-        "windows-2025-vs2026": "run",
-        "windows-2025-vs2026-qt-min": "run"
-      },
-      "registry_classes": [
-        "DecodingSsd"
-      ]
     },
     {
       "name": "test_dipole_fit",
@@ -5451,45 +5446,6 @@
       ]
     },
     {
-      "name": "test_ieeg",
-      "cmake": "src/tests/test_ieeg/CMakeLists.txt",
-      "registration": {
-        "state": "unconditional",
-        "via": "src/tests/CMakeLists.txt",
-        "conditions": [],
-        "early_return_guard": null,
-        "unregistered_reason": null
-      },
-      "add_test_names": [
-        "test_ieeg"
-      ],
-      "labels": [
-        "unit"
-      ],
-      "timeout": 60,
-      "requirements": [],
-      "gui": false,
-      "qskip_sites": 0,
-      "spawns_processes": false,
-      "ci_excluded_on": [],
-      "ci": {
-        "macos-26": "run",
-        "macos-26-qt-min": "run",
-        "ubuntu-24.04": "run",
-        "ubuntu-24.04-qt-min": "run",
-        "windows-2025-vs2026": "run",
-        "windows-2025-vs2026-qt-min": "run"
-      },
-      "registry_classes": [
-        "IeegBipolarPair",
-        "IeegContact",
-        "IeegImplantation",
-        "IeegLead",
-        "IeegReference",
-        "IeegSurfaceMap"
-      ]
-    },
-    {
       "name": "test_interpolation",
       "cmake": "src/tests/test_interpolation/CMakeLists.txt",
       "registration": {
@@ -6405,6 +6361,108 @@
       },
       "registry_classes": [
         "MaxwellMovementComp"
+      ]
+    },
+    {
+      "name": "test_ml_decoding_csp",
+      "cmake": "src/tests/test_ml_decoding_csp/CMakeLists.txt",
+      "registration": {
+        "state": "unconditional",
+        "via": "src/tests/CMakeLists.txt",
+        "conditions": [],
+        "early_return_guard": null,
+        "unregistered_reason": null
+      },
+      "add_test_names": [
+        "test_ml_decoding_csp"
+      ],
+      "labels": [
+        "unit"
+      ],
+      "timeout": 60,
+      "requirements": [],
+      "gui": false,
+      "qskip_sites": 0,
+      "spawns_processes": false,
+      "ci_excluded_on": [],
+      "ci": {
+        "macos-26": "absent",
+        "macos-26-qt-min": "absent",
+        "ubuntu-24.04": "absent",
+        "ubuntu-24.04-qt-min": "absent",
+        "windows-2025-vs2026": "absent",
+        "windows-2025-vs2026-qt-min": "absent"
+      },
+      "registry_classes": [
+        "DecodingCsp"
+      ]
+    },
+    {
+      "name": "test_ml_decoding_spoc",
+      "cmake": "src/tests/test_ml_decoding_spoc/CMakeLists.txt",
+      "registration": {
+        "state": "unconditional",
+        "via": "src/tests/CMakeLists.txt",
+        "conditions": [],
+        "early_return_guard": null,
+        "unregistered_reason": null
+      },
+      "add_test_names": [
+        "test_ml_decoding_spoc"
+      ],
+      "labels": [
+        "unit"
+      ],
+      "timeout": 60,
+      "requirements": [],
+      "gui": false,
+      "qskip_sites": 0,
+      "spawns_processes": false,
+      "ci_excluded_on": [],
+      "ci": {
+        "macos-26": "absent",
+        "macos-26-qt-min": "absent",
+        "ubuntu-24.04": "absent",
+        "ubuntu-24.04-qt-min": "absent",
+        "windows-2025-vs2026": "absent",
+        "windows-2025-vs2026-qt-min": "absent"
+      },
+      "registry_classes": [
+        "DecodingSpoc"
+      ]
+    },
+    {
+      "name": "test_ml_decoding_ssd",
+      "cmake": "src/tests/test_ml_decoding_ssd/CMakeLists.txt",
+      "registration": {
+        "state": "unconditional",
+        "via": "src/tests/CMakeLists.txt",
+        "conditions": [],
+        "early_return_guard": null,
+        "unregistered_reason": null
+      },
+      "add_test_names": [
+        "test_ml_decoding_ssd"
+      ],
+      "labels": [
+        "unit"
+      ],
+      "timeout": 60,
+      "requirements": [],
+      "gui": false,
+      "qskip_sites": 0,
+      "spawns_processes": false,
+      "ci_excluded_on": [],
+      "ci": {
+        "macos-26": "absent",
+        "macos-26-qt-min": "absent",
+        "ubuntu-24.04": "absent",
+        "ubuntu-24.04-qt-min": "absent",
+        "windows-2025-vs2026": "absent",
+        "windows-2025-vs2026-qt-min": "absent"
+      },
+      "registry_classes": [
+        "DecodingSsd"
       ]
     },
     {
@@ -8468,6 +8526,44 @@
       ]
     },
     {
+      "name": "test_network",
+      "cmake": "src/tests/test_network/CMakeLists.txt",
+      "registration": {
+        "state": "unconditional",
+        "via": "src/tests/CMakeLists.txt",
+        "conditions": [],
+        "early_return_guard": null,
+        "unregistered_reason": null
+      },
+      "add_test_names": [
+        "test_network"
+      ],
+      "labels": [
+        "unit"
+      ],
+      "timeout": 60,
+      "requirements": [],
+      "gui": false,
+      "qskip_sites": 8,
+      "spawns_processes": false,
+      "ci_excluded_on": [],
+      "ci": {
+        "macos-26": "absent",
+        "macos-26-qt-min": "absent",
+        "ubuntu-24.04": "absent",
+        "ubuntu-24.04-qt-min": "absent",
+        "windows-2025-vs2026": "absent",
+        "windows-2025-vs2026-qt-min": "absent"
+      },
+      "registry_classes": [
+        "SerialPort",
+        "TcpServer",
+        "TcpSocket",
+        "UdpDatagram",
+        "UdpSocket"
+      ]
+    },
+    {
       "name": "test_network_visualization",
       "cmake": "src/tests/test_network_visualization/CMakeLists.txt",
       "registration": {
@@ -8599,8 +8695,8 @@
       "registry_classes": []
     },
     {
-      "name": "test_pybridge_python_runner",
-      "cmake": "src/tests/test_pybridge_python_runner/CMakeLists.txt",
+      "name": "test_python_runner",
+      "cmake": "src/tests/test_python_runner/CMakeLists.txt",
       "registration": {
         "state": "unconditional",
         "via": "src/tests/CMakeLists.txt",
@@ -8609,7 +8705,7 @@
         "unregistered_reason": null
       },
       "add_test_names": [
-        "test_pybridge_python_runner"
+        "test_python_runner"
       ],
       "labels": [
         "integration"
@@ -8624,12 +8720,12 @@
       "spawns_processes": false,
       "ci_excluded_on": [],
       "ci": {
-        "macos-26": "run",
-        "macos-26-qt-min": "run",
-        "ubuntu-24.04": "run",
-        "ubuntu-24.04-qt-min": "run",
-        "windows-2025-vs2026": "run",
-        "windows-2025-vs2026-qt-min": "run"
+        "macos-26": "absent",
+        "macos-26-qt-min": "absent",
+        "ubuntu-24.04": "absent",
+        "ubuntu-24.04-qt-min": "absent",
+        "windows-2025-vs2026": "absent",
+        "windows-2025-vs2026-qt-min": "absent"
       },
       "registry_classes": [
         "PythonRunner",
@@ -9265,8 +9361,8 @@
       ]
     },
     {
-      "name": "test_sts_cluster",
-      "cmake": "src/tests/test_sts_cluster/CMakeLists.txt",
+      "name": "test_stats_cluster",
+      "cmake": "src/tests/test_stats_cluster/CMakeLists.txt",
       "registration": {
         "state": "unconditional",
         "via": "src/tests/CMakeLists.txt",
@@ -9275,7 +9371,7 @@
         "unregistered_reason": null
       },
       "add_test_names": [
-        "test_sts_cluster"
+        "test_stats_cluster"
       ],
       "labels": [
         "parity",
@@ -9288,12 +9384,12 @@
       "spawns_processes": false,
       "ci_excluded_on": [],
       "ci": {
-        "macos-26": "run",
-        "macos-26-qt-min": "run",
-        "ubuntu-24.04": "run",
-        "ubuntu-24.04-qt-min": "run",
-        "windows-2025-vs2026": "run",
-        "windows-2025-vs2026-qt-min": "run"
+        "macos-26": "absent",
+        "macos-26-qt-min": "absent",
+        "ubuntu-24.04": "absent",
+        "ubuntu-24.04-qt-min": "absent",
+        "windows-2025-vs2026": "absent",
+        "windows-2025-vs2026-qt-min": "absent"
       },
       "registry_classes": [
         "StatsAdjacency",
@@ -9304,8 +9400,8 @@
       ]
     },
     {
-      "name": "test_sts_cov_estimators",
-      "cmake": "src/tests/test_sts_cov_estimators/CMakeLists.txt",
+      "name": "test_stats_cov_estimators",
+      "cmake": "src/tests/test_stats_cov_estimators/CMakeLists.txt",
       "registration": {
         "state": "unconditional",
         "via": "src/tests/CMakeLists.txt",
@@ -9314,7 +9410,7 @@
         "unregistered_reason": null
       },
       "add_test_names": [
-        "test_sts_cov_estimators"
+        "test_stats_cov_estimators"
       ],
       "labels": [
         "unit"
@@ -9326,17 +9422,17 @@
       "spawns_processes": false,
       "ci_excluded_on": [],
       "ci": {
-        "macos-26": "run",
-        "macos-26-qt-min": "run",
-        "ubuntu-24.04": "run",
-        "ubuntu-24.04-qt-min": "run",
-        "windows-2025-vs2026": "run",
-        "windows-2025-vs2026-qt-min": "run"
+        "macos-26": "absent",
+        "macos-26-qt-min": "absent",
+        "ubuntu-24.04": "absent",
+        "ubuntu-24.04-qt-min": "absent",
+        "windows-2025-vs2026": "absent",
+        "windows-2025-vs2026-qt-min": "absent"
       },
       "registry_classes": [
         "FactorAnalysisCovariance",
         "ShrunkCovariance",
-        "StsCovEstimators"
+        "StatsCovEstimators"
       ]
     },
     {

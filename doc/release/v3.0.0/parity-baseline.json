@@ -116,7 +116,7 @@
         "test_source_estimate_io",
         "test_source_estimate_types",
         "test_spectral_connectivity",
-        "test_sts_cluster",
+        "test_stats_cluster",
         "test_surface_laplacian",
         "test_tool_data_pipeline",
         "test_tool_forward_surface",
@@ -135,7 +135,7 @@
         "test_ml_trainer",
         "test_mne_acq_tool",
         "test_mne_compute_raw_inverse",
-        "test_pybridge_python_runner",
+        "test_python_runner",
         "test_tool_conversion_extended"
       ]
     }
@@ -832,7 +832,7 @@
       "python": "mne.decoding.CSP",
       "claimed": "implemented",
       "equivalence": null,
-      "test": "test_decoding_csp",
+      "test": "test_ml_decoding_csp",
       "evidence": "tested"
     },
     {
@@ -841,7 +841,7 @@
       "python": "mne.decoding.SPoC",
       "claimed": "implemented",
       "equivalence": null,
-      "test": "test_decoding_spoc",
+      "test": "test_ml_decoding_spoc",
       "evidence": "tested"
     },
     {
@@ -850,7 +850,7 @@
       "python": "mne.decoding.SSD",
       "claimed": "implemented",
       "equivalence": null,
-      "test": "test_decoding_ssd",
+      "test": "test_ml_decoding_ssd",
       "evidence": "tested"
     },
     {
@@ -864,11 +864,11 @@
     },
     {
       "source": "classes",
-      "mne_cpp": "StsCovEstimators",
+      "mne_cpp": "StatsCovEstimators",
       "python": "mne.cov (compute_covariance methods)",
       "claimed": "implemented",
       "equivalence": null,
-      "test": "test_sts_cov_estimators",
+      "test": "test_stats_cov_estimators",
       "evidence": "tested"
     },
     {
@@ -877,7 +877,7 @@
       "python": "mne.cov (compute_covariance methods)",
       "claimed": "implemented",
       "equivalence": null,
-      "test": "test_sts_cov_estimators",
+      "test": "test_stats_cov_estimators",
       "evidence": "tested"
     },
     {
@@ -886,7 +886,7 @@
       "python": "mne.cov (compute_covariance methods)",
       "claimed": "implemented",
       "equivalence": null,
-      "test": "test_sts_cov_estimators",
+      "test": "test_stats_cov_estimators",
       "evidence": "tested"
     },
     {
@@ -895,7 +895,7 @@
       "python": "mne.stats.permutation_cluster_test",
       "claimed": "implemented",
       "equivalence": "equivalent",
-      "test": "test_sts_cluster",
+      "test": "test_stats_cluster",
       "evidence": "cross-validated-static",
       "tolerance": "1e-10 to 0.05"
     },
@@ -905,7 +905,7 @@
       "python": "mne.stats.combine_adjacency",
       "claimed": "implemented",
       "equivalence": "equivalent",
-      "test": "test_sts_cluster",
+      "test": "test_stats_cluster",
       "evidence": "cross-validated-static",
       "tolerance": "1e-10 to 0.05"
     },
@@ -1072,7 +1072,7 @@
       "python": "mne.channels.DigMontage (iEEG)",
       "claimed": "implemented",
       "equivalence": null,
-      "test": "test_ieeg",
+      "test": "test_channels_ieeg",
       "evidence": "tested"
     },
     {
@@ -1081,7 +1081,7 @@
       "python": "mne.set_bipolar_reference",
       "claimed": "implemented",
       "equivalence": null,
-      "test": "test_ieeg",
+      "test": "test_channels_ieeg",
       "evidence": "tested"
     },
     {
@@ -1090,7 +1090,7 @@
       "python": "mne.stc_near_sensors",
       "claimed": "implemented",
       "equivalence": null,
-      "test": "test_ieeg",
+      "test": "test_channels_ieeg",
       "evidence": "tested"
     },
     {
@@ -1420,7 +1420,7 @@
       "python": "mne.channels.find_ch_adjacency",
       "claimed": "partial",
       "equivalence": null,
-      "test": "test_sts_cluster",
+      "test": "test_stats_cluster",
       "evidence": "tested"
     },
     {
@@ -1606,11 +1606,11 @@
     },
     {
       "source": "parity",
-      "mne_cpp": "StsCovEstimators / RtCov",
+      "mne_cpp": "StatsCovEstimators / RtCov",
       "python": "mne.compute_covariance",
       "claimed": "implemented",
       "equivalence": null,
-      "test": "test_sts_cov_estimators",
+      "test": "test_stats_cov_estimators",
       "evidence": "tested"
     },
     {
@@ -1653,11 +1653,11 @@
     },
     {
       "source": "parity",
-      "mne_cpp": "StsCovEstimators",
+      "mne_cpp": "StatsCovEstimators",
       "python": "mne.compute_raw_covariance",
       "claimed": "implemented",
       "equivalence": null,
-      "test": "test_sts_cov_estimators",
+      "test": "test_stats_cov_estimators",
       "evidence": "tested"
     },
     {
@@ -1751,7 +1751,7 @@
       "python": "mne.decoding.CSP",
       "claimed": "implemented",
       "equivalence": null,
-      "test": "test_decoding_csp",
+      "test": "test_ml_decoding_csp",
       "evidence": "tested"
     },
     {
@@ -1769,7 +1769,7 @@
       "python": "mne.decoding.SPoC",
       "claimed": "implemented",
       "equivalence": null,
-      "test": "test_decoding_spoc",
+      "test": "test_ml_decoding_spoc",
       "evidence": "tested"
     },
     {
@@ -1778,7 +1778,7 @@
       "python": "mne.decoding.SSD",
       "claimed": "implemented",
       "equivalence": null,
-      "test": "test_decoding_ssd",
+      "test": "test_ml_decoding_ssd",
       "evidence": "tested"
     },
     {
@@ -1787,7 +1787,7 @@
       "python": "mne.decoding.SpatialFilter",
       "claimed": "partial",
       "equivalence": null,
-      "test": "test_decoding_csp",
+      "test": "test_ml_decoding_csp",
       "evidence": "tested"
     },
     {
@@ -3109,7 +3109,7 @@
       "python": "mne.spatial_src_adjacency",
       "claimed": "implemented",
       "equivalence": "equivalent",
-      "test": "test_sts_cluster",
+      "test": "test_stats_cluster",
       "evidence": "cross-validated-static",
       "tolerance": "1e-10 to 0.05"
     },
@@ -3119,7 +3119,7 @@
       "python": "mne.spatial_tris_adjacency",
       "claimed": "implemented",
       "equivalence": "equivalent",
-      "test": "test_sts_cluster",
+      "test": "test_stats_cluster",
       "evidence": "cross-validated-static",
       "tolerance": "1e-10 to 0.05"
     },
@@ -3129,7 +3129,7 @@
       "python": "mne.spatio_temporal_src_adjacency",
       "claimed": "implemented",
       "equivalence": "equivalent",
-      "test": "test_sts_cluster",
+      "test": "test_stats_cluster",
       "evidence": "cross-validated-static",
       "tolerance": "1e-10 to 0.05"
     },
@@ -3139,7 +3139,7 @@
       "python": "mne.spatio_temporal_tris_adjacency",
       "claimed": "implemented",
       "equivalence": "equivalent",
-      "test": "test_sts_cluster",
+      "test": "test_stats_cluster",
       "evidence": "cross-validated-static",
       "tolerance": "1e-10 to 0.05"
     },
@@ -3158,7 +3158,7 @@
       "python": "mne.stats.bonferroni_correction",
       "claimed": "implemented",
       "equivalence": "equivalent",
-      "test": "test_sts_cluster",
+      "test": "test_stats_cluster",
       "evidence": "cross-validated-static",
       "tolerance": "1e-10 to 0.05"
     },
@@ -3168,7 +3168,7 @@
       "python": "mne.stats.combine_adjacency",
       "claimed": "implemented",
       "equivalence": "equivalent",
-      "test": "test_sts_cluster",
+      "test": "test_stats_cluster",
       "evidence": "cross-validated-static",
       "tolerance": "1e-10 to 0.05"
     },
@@ -3178,7 +3178,7 @@
       "python": "mne.stats.f_oneway",
       "claimed": "implemented",
       "equivalence": "equivalent",
-      "test": "test_sts_cluster",
+      "test": "test_stats_cluster",
       "evidence": "cross-validated-static",
       "tolerance": "1e-10 to 0.05"
     },
@@ -3188,7 +3188,7 @@
       "python": "mne.stats.fdr_correction",
       "claimed": "implemented",
       "equivalence": "equivalent",
-      "test": "test_sts_cluster",
+      "test": "test_stats_cluster",
       "evidence": "cross-validated-static",
       "tolerance": "1e-10 to 0.05"
     },
@@ -3198,7 +3198,7 @@
       "python": "mne.stats.permutation_cluster_1samp_test",
       "claimed": "implemented",
       "equivalence": "equivalent",
-      "test": "test_sts_cluster",
+      "test": "test_stats_cluster",
       "evidence": "cross-validated-static",
       "tolerance": "1e-10 to 0.05"
     },
@@ -3208,7 +3208,7 @@
       "python": "mne.stats.permutation_cluster_test",
       "claimed": "implemented",
       "equivalence": "equivalent",
-      "test": "test_sts_cluster",
+      "test": "test_stats_cluster",
       "evidence": "cross-validated-static",
       "tolerance": "1e-10 to 0.05"
     },
@@ -3218,7 +3218,7 @@
       "python": "mne.stats.permutation_t_test",
       "claimed": "implemented",
       "equivalence": "equivalent",
-      "test": "test_sts_cluster",
+      "test": "test_stats_cluster",
       "evidence": "cross-validated-static",
       "tolerance": "1e-10 to 0.05"
     },
@@ -3228,7 +3228,7 @@
       "python": "mne.stats.spatio_temporal_cluster_1samp_test",
       "claimed": "implemented",
       "equivalence": "equivalent",
-      "test": "test_sts_cluster",
+      "test": "test_stats_cluster",
       "evidence": "cross-validated-static",
       "tolerance": "1e-10 to 0.05"
     },
@@ -3238,7 +3238,7 @@
       "python": "mne.stats.spatio_temporal_cluster_test",
       "claimed": "implemented",
       "equivalence": "equivalent",
-      "test": "test_sts_cluster",
+      "test": "test_stats_cluster",
       "evidence": "cross-validated-static",
       "tolerance": "1e-10 to 0.05"
     },
@@ -3248,7 +3248,7 @@
       "python": "mne.stats.ttest_1samp_no_p",
       "claimed": "implemented",
       "equivalence": "equivalent",
-      "test": "test_sts_cluster",
+      "test": "test_stats_cluster",
       "evidence": "cross-validated-static",
       "tolerance": "1e-10 to 0.05"
     },
@@ -3258,7 +3258,7 @@
       "python": "mne.stats.ttest_ind_no_p",
       "claimed": "implemented",
       "equivalence": "equivalent",
-      "test": "test_sts_cluster",
+      "test": "test_stats_cluster",
       "evidence": "cross-validated-static",
       "tolerance": "1e-10 to 0.05"
     },
@@ -3268,7 +3268,7 @@
       "python": "mne.stc_near_sensors",
       "claimed": "partial",
       "equivalence": null,
-      "test": "test_ieeg",
+      "test": "test_channels_ieeg",
       "evidence": "tested"
     },
     {

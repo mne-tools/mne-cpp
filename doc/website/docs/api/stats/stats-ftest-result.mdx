@@ -1,0 +1,50 @@
+---
+id: stats-ftest-result
+title: "mne::StatsFtestResult"
+sidebar_label: StatsFtestResult
+sidebar_position: 9
+---
+
+# StatsFtestResult
+
+**Namespace:** `mne` &nbsp;·&nbsp; **Library:** Statistics Library &nbsp;·&nbsp; **Source:** [`stats/stats_ftest.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/stats/stats_ftest.h)
+
+`#include <mne/stats/stats_ftest.h>`
+
+```cpp
+struct mne::StatsFtestResult
+```
+
+Result structure for F-tests.
+
+Per-call output of a one-way ANOVA F-test: F-statistics, p-values, and between/within degrees of freedom.
+
+```cpp title="src/examples/ex_stats/main.cpp"
+const StatsFtestResult anova = StatsFtest::oneWay({a, b, c}); // one-way ANOVA per column
+```
+
+---
+
+## Example
+
+- Start here: [ex_stats](../../examples/stats/ex_stats.mdx) — Statistics library on small literal data sets with known answers.
+- Full source: [`src/examples/ex_stats/main.cpp`](https://github.com/mne-tools/mne-cpp/tree/staging/src/examples/ex_stats/main.cpp)
+- Build target: `ex_stats` (runs under CTest)
+
+## Used in examples
+
+### [ex_stats](../../examples/stats/ex_stats.mdx)
+
+Statistics library on small literal data sets with known answers.
+
+````cpp title="src/examples/ex_stats/main.cpp, line 162"
+const StatsFtestResult anova = StatsFtest::oneWay({a, b, c}); // one-way ANOVA per column
+// scipy.stats.f_oneway
+ok &= expectRow(anova.matFstat, {31.736745886654532, 0.5648535564853556, 0.6174200661521498}, 1e-10, "F = scipy");
+ok &= expectRow(anova.matPval, {4.076262200363868e-06, 0.5800772485078302, 0.5524898704594713}, 1e-10, "ANOVA p = scipy");
+ok &= expect(anova.dfBetween == 2 && anova.dfWithin == 15, "df 2 and 15");
+````
+
+## Authors of this file
+
+- Christoph Dinh &lt;christoph.dinh@mne-cpp.org&gt;

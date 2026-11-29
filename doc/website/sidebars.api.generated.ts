@@ -347,29 +347,20 @@ const apiSidebar: SidebarsConfig['apiSidebar'] = [
     },
     {
       type: 'category',
-      label: "Decoding Library",
-      collapsible: true,
-      collapsed: true,
-      link: {type: 'doc', id: 'api/decoding/index'},
-      items: [
-        'api/decoding/decoding-csp',
-        'api/decoding/decoding-spoc',
-        'api/decoding/decoding-ssd',
-        'api/decoding/ml-ica-label',
-        'api/decoding/ica-label-result'
-      ],
-    },
-    {
-      type: 'category',
       label: "Machine Learning Library",
       collapsible: true,
       collapsed: true,
       link: {type: 'doc', id: 'api/ml/index'},
       items: [
+        'api/ml/decoding-csp',
         'api/ml/ml-tensor',
+        'api/ml/decoding-spoc',
         'api/ml/ml-model',
+        'api/ml/decoding-ssd',
         'api/ml/ml-onnx-model',
-        'api/ml/ml-trainer'
+        'api/ml/ml-trainer',
+        'api/ml/ml-ica-label',
+        'api/ml/ica-label-result'
       ],
     },
     {
@@ -377,20 +368,20 @@ const apiSidebar: SidebarsConfig['apiSidebar'] = [
       label: "Statistics Library",
       collapsible: true,
       collapsed: true,
-      link: {type: 'doc', id: 'api/sts/index'},
+      link: {type: 'doc', id: 'api/stats/index'},
       items: [
-        'api/sts/sts-cov-estimators',
-        'api/sts/stats-cluster',
-        'api/sts/stats-adjacency',
-        'api/sts/stats-ftest',
-        'api/sts/stats-mc-correction',
-        'api/sts/stats-source-metrics',
-        'api/sts/stats-ttest',
-        'api/sts/stats-cluster-result',
-        'api/sts/stats-ftest-result',
-        'api/sts/stats-ttest-result',
-        'api/sts/shrunk-covariance',
-        'api/sts/factor-analysis-covariance'
+        'api/stats/stats-cov-estimators',
+        'api/stats/stats-cluster',
+        'api/stats/stats-adjacency',
+        'api/stats/stats-ftest',
+        'api/stats/stats-mc-correction',
+        'api/stats/stats-source-metrics',
+        'api/stats/stats-ttest',
+        'api/stats/stats-cluster-result',
+        'api/stats/stats-ftest-result',
+        'api/stats/stats-ttest-result',
+        'api/stats/shrunk-covariance',
+        'api/stats/factor-analysis-covariance'
       ],
     },
     {
@@ -517,7 +508,13 @@ const apiSidebar: SidebarsConfig['apiSidebar'] = [
       collapsed: true,
       link: {type: 'doc', id: 'api/channels/index'},
       items: [
+        'api/channels/ieeg-implantation',
         'api/channels/standard-montage',
+        'api/channels/ieeg-contact',
+        'api/channels/ieeg-lead',
+        'api/channels/ieeg-reference',
+        'api/channels/ieeg-bipolar-pair',
+        'api/channels/ieeg-surface-map',
         'api/channels/layout-loader',
         'api/channels/layout-maker',
         'api/channels/selection-io',
@@ -529,15 +526,15 @@ const apiSidebar: SidebarsConfig['apiSidebar'] = [
     },
     {
       type: 'category',
-      label: "Python Bridge Library",
+      label: "Python Library",
       collapsible: true,
       collapsed: true,
-      link: {type: 'doc', id: 'api/pybridge/index'},
+      link: {type: 'doc', id: 'api/python/index'},
       items: [
-        'api/pybridge/python-runner',
-        'api/pybridge/python-test-helper',
-        'api/pybridge/python-runner-config',
-        'api/pybridge/python-runner-result'
+        'api/python/python-runner',
+        'api/python/python-test-helper',
+        'api/python/python-runner-config',
+        'api/python/python-runner-result'
       ],
     },
     {
@@ -552,16 +549,15 @@ const apiSidebar: SidebarsConfig['apiSidebar'] = [
     },
     {
       type: 'category',
-      label: "Communication Library",
+      label: "Network Library",
       collapsible: true,
       collapsed: true,
-      link: {type: 'doc', id: 'api/com/index'},
+      link: {type: 'doc', id: 'api/network/index'},
       items: [
-        'api/com/serial-port',
-        'api/com/tcp-socket',
-        'api/com/udp-socket',
-        'api/com/tcp-server',
-        'api/com/udp-datagram'
+        'api/network/tcp-socket',
+        'api/network/udp-socket',
+        'api/network/tcp-server',
+        'api/network/udp-datagram'
       ],
     },
     {
@@ -888,21 +884,6 @@ const apiSidebar: SidebarsConfig['apiSidebar'] = [
     },
     {
       type: 'category',
-      label: "iEEG Library",
-      collapsible: true,
-      collapsed: true,
-      link: {type: 'doc', id: 'api/ieeg/index'},
-      items: [
-        'api/ieeg/ieeg-implantation',
-        'api/ieeg/ieeg-contact',
-        'api/ieeg/ieeg-lead',
-        'api/ieeg/ieeg-reference',
-        'api/ieeg/ieeg-bipolar-pair',
-        'api/ieeg/ieeg-surface-map'
-      ],
-    },
-    {
-      type: 'category',
       label: "Visualization: SDL Backend",
       collapsible: true,
       collapsed: true,
@@ -919,6 +900,7 @@ const apiSidebar: SidebarsConfig['apiSidebar'] = [
       link: {type: 'doc', id: 'api/acq/index'},
       items: [
         'api/acq/acq-stream',
+        'api/acq/serial-port',
         'api/acq/acq-writer',
         'api/acq/acq-reader',
         'api/acq/acq-error',

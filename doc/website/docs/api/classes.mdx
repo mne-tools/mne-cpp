@@ -185,9 +185,9 @@ All 731 documented public classes in MNE-CPP, sorted alphabetically.
 | [CsdResult](/docs/api/dsp/csd-result) | DSP Library | `dsp/csd.h` |
 | [DataLoader](/docs/api/viz/data-loader) | Visualization Library | `viz/brain/dataloader.h` |
 | [DebiasedSquaredWeightedPhaseLagIndex](/docs/api/connectivity/debiased-squared-weighted-phase-lag-index) | Connectivity Library | `connectivity/metrics/debiasedsquaredweightedphaselagindex.h` |
-| [DecodingCsp](/docs/api/decoding/decoding-csp) | Decoding Library | `decoding/decoding_csp.h` |
-| [DecodingSpoc](/docs/api/decoding/decoding-spoc) | Decoding Library | `decoding/decoding_spoc.h` |
-| [DecodingSsd](/docs/api/decoding/decoding-ssd) | Decoding Library | `decoding/decoding_ssd.h` |
+| [DecodingCsp](/docs/api/ml/decoding-csp) | Machine Learning Library | `ml/decoding/decoding_csp.h` |
+| [DecodingSpoc](/docs/api/ml/decoding-spoc) | Machine Learning Library | `ml/decoding/decoding_spoc.h` |
+| [DecodingSsd](/docs/api/ml/decoding-ssd) | Machine Learning Library | `ml/decoding/decoding_ssd.h` |
 | [DerivationRule](/docs/api/dsp/derivation-rule) | DSP Library | `dsp/channel_derivation.h` |
 | [DigitizedPoint](/docs/api/acq/digitized-point) | Acquisition Library | `acq/devices/polhemus/acquired_points.h` |
 | [DigitizerSetTreeItem](/docs/api/viz-qt/digitizer-set-tree-item) | Visualization: Qt Backend | `viz/backends/qt/3d/model/items/digitizersettreeitem.h` |
@@ -218,7 +218,7 @@ All 731 documented public classes in MNE-CPP, sorted alphabetically.
 | [EvokedSetModel](/docs/api/viz-qt/evoked-set-model) | Visualization: Qt Backend | `viz/backends/qt/viewers/helpers/evokedsetmodel.h` |
 | [Expected](/docs/api/base/expected) | Base Library | `base/error.h` |
 | [ExtendedInfomax](/docs/api/dsp/extended-infomax) | DSP Library | `dsp/extended_infomax.h` |
-| [FactorAnalysisCovariance](/docs/api/sts/factor-analysis-covariance) | Statistics Library | `sts/sts_cov_estimators.h` |
+| [FactorAnalysisCovariance](/docs/api/stats/factor-analysis-covariance) | Statistics Library | `stats/stats_cov_estimators.h` |
 | [FiffAnnotation](/docs/api/fiff/fiff-annotation) | FIFF Library | `fiff/fiff_annotations.h` |
 | [FiffAnnotationEventUtils](/docs/api/fiff/fiff-annotation-event-utils) | FIFF Library | `fiff/fiff_annotation_event_utils.h` |
 | [FiffAnnotations](/docs/api/fiff/fiff-annotations) | FIFF Library | `fiff/fiff_annotations.h` |
@@ -328,14 +328,14 @@ All 731 documented public classes in MNE-CPP, sorted alphabetically.
 | [HpiPanel](/docs/api/viz/hpi-panel) | Visualization Library | `viz/panels/hpi_panel.h` |
 | [HPISortStruct](/docs/api/inv/hpi-sort-struct) | Inverse Library | `inv/hpi/inv_hpi_fit_data.h` |
 | [ICA](/docs/api/dsp/ica) | DSP Library | `dsp/ica.h` |
-| [IcaLabelResult](/docs/api/decoding/ica-label-result) | Decoding Library | `decoding/decoding_ica_label.h` |
+| [IcaLabelResult](/docs/api/ml/ica-label-result) | Machine Learning Library | `ml/decoding/decoding_ica_label.h` |
 | [IcaResult](/docs/api/dsp/ica-result) | DSP Library | `dsp/ica.h` |
-| [IeegBipolarPair](/docs/api/ieeg/ieeg-bipolar-pair) | iEEG Library | `ieeg/ieeg_reference.h` |
-| [IeegContact](/docs/api/ieeg/ieeg-contact) | iEEG Library | `ieeg/ieeg_implantation.h` |
-| [IeegImplantation](/docs/api/ieeg/ieeg-implantation) | iEEG Library | `ieeg/ieeg_implantation.h` |
-| [IeegLead](/docs/api/ieeg/ieeg-lead) | iEEG Library | `ieeg/ieeg_implantation.h` |
-| [IeegReference](/docs/api/ieeg/ieeg-reference) | iEEG Library | `ieeg/ieeg_reference.h` |
-| [IeegSurfaceMap](/docs/api/ieeg/ieeg-surface-map) | iEEG Library | `ieeg/ieeg_surface_map.h` |
+| [IeegBipolarPair](/docs/api/channels/ieeg-bipolar-pair) | Channels Library | `channels/ieeg/ieeg_reference.h` |
+| [IeegContact](/docs/api/channels/ieeg-contact) | Channels Library | `channels/ieeg/ieeg_implantation.h` |
+| [IeegImplantation](/docs/api/channels/ieeg-implantation) | Channels Library | `channels/ieeg/ieeg_implantation.h` |
+| [IeegLead](/docs/api/channels/ieeg-lead) | Channels Library | `channels/ieeg/ieeg_implantation.h` |
+| [IeegReference](/docs/api/channels/ieeg-reference) | Channels Library | `channels/ieeg/ieeg_reference.h` |
+| [IeegSurfaceMap](/docs/api/channels/ieeg-surface-map) | Channels Library | `channels/ieeg/ieeg_surface_map.h` |
 | [IirBiquad](/docs/api/dsp/iir-biquad) | DSP Library | `dsp/iirfilter.h` |
 | [IirFilter](/docs/api/dsp/iir-filter) | DSP Library | `dsp/iirfilter.h` |
 | [IirStreamFilter](/docs/api/dsp/iir-stream-filter) | DSP Library | `dsp/iirfilter.h` |
@@ -426,7 +426,7 @@ All 731 documented public classes in MNE-CPP, sorted alphabetically.
 | [MemorySettingsStore](/docs/api/viz/memory-settings-store) | Visualization Library | `viz/host/settings_store.h` |
 | [MeshFactory](/docs/api/viz/mesh-factory) | Visualization Library | `viz/brain/meshfactory.h` |
 | [MinimumNormPanel](/docs/api/viz/minimum-norm-panel) | Visualization Library | `viz/panels/minimum_norm_panel.h` |
-| [MlIcaLabel](/docs/api/decoding/ml-ica-label) | Decoding Library | `decoding/decoding_ica_label.h` |
+| [MlIcaLabel](/docs/api/ml/ml-ica-label) | Machine Learning Library | `ml/decoding/decoding_ica_label.h` |
 | [MlModel](/docs/api/ml/ml-model) | Machine Learning Library | `ml/ml_model.h` |
 | [MlOnnxModel](/docs/api/ml/ml-onnx-model) | Machine Learning Library | `ml/ml_onnx_model.h` |
 | [MlTensor](/docs/api/ml/ml-tensor) | Machine Learning Library | `ml/ml_tensor.h` |
@@ -568,10 +568,10 @@ All 731 documented public classes in MNE-CPP, sorted alphabetically.
 | [ProgressView](/docs/api/viz-qt/progress-view) | Visualization: Qt Backend | `viz/backends/qt/viewers/progressview.h` |
 | [ProjectorsPanel](/docs/api/viz/projectors-panel) | Visualization Library | `viz/panels/projectors_panel.h` |
 | [ProjectPanel](/docs/api/viz/project-panel) | Visualization Library | `viz/panels/project_panel.h` |
-| [PythonRunner](/docs/api/pybridge/python-runner) | Python Bridge Library | `pybridge/python_runner.h` |
-| [PythonRunnerConfig](/docs/api/pybridge/python-runner-config) | Python Bridge Library | `pybridge/python_runner.h` |
-| [PythonRunnerResult](/docs/api/pybridge/python-runner-result) | Python Bridge Library | `pybridge/python_runner.h` |
-| [PythonTestHelper](/docs/api/pybridge/python-test-helper) | Python Bridge Library | `pybridge/python_test_helper.h` |
+| [PythonRunner](/docs/api/python/python-runner) | Python Library | `python/python_runner.h` |
+| [PythonRunnerConfig](/docs/api/python/python-runner-config) | Python Library | `python/python_runner.h` |
+| [PythonRunnerResult](/docs/api/python/python-runner-result) | Python Library | `python/python_runner.h` |
+| [PythonTestHelper](/docs/api/python/python-test-helper) | Python Library | `python/python_test_helper.h` |
 | [QtSettingsStore](/docs/api/viz-qt/qt-settings-store) | Visualization: Qt Backend | `viz/backends/qt/qtsettingsstore.h` |
 | [QtTextMetrics](/docs/api/viz-qt/qt-text-metrics) | Visualization: Qt Backend | `viz/backends/qt/plots/helpers/scenepainter.h` |
 | [QuickControlView](/docs/api/viz-qt/quick-control-view) | Visualization: Qt Backend | `viz/backends/qt/viewers/quickcontrolview.h` |
@@ -624,14 +624,14 @@ All 731 documented public classes in MNE-CPP, sorted alphabetically.
 | [SensorLayoutFigure](/docs/api/viz/sensor-layout-figure) | Visualization Library | `viz/figures/sensor_layout_figure.h` |
 | [SensorStreamSession](/docs/api/viz/sensor-stream-session) | Visualization Library | `viz/brain/realtime/sensorstreamsession.h` |
 | [SensorTreeItem](/docs/api/viz-qt/sensor-tree-item) | Visualization: Qt Backend | `viz/backends/qt/3d/model/items/sensortreeitem.h` |
-| [SerialPort](/docs/api/com/serial-port) | Communication Library | `com/serial_port.h` |
+| [SerialPort](/docs/api/acq/serial-port) | Acquisition Library | `acq/devices/serial_port.h` |
 | [SettingChoice](/docs/api/viz/setting-choice) | Visualization Library | `viz/forms/settings_form.h` |
 | [SettingField](/docs/api/viz/setting-field) | Visualization Library | `viz/forms/settings_form.h` |
 | [SettingsForm](/docs/api/viz/settings-form) | Visualization Library | `viz/forms/settings_form.h` |
 | [SettingsPanel](/docs/api/viz-qt/settings-panel) | Visualization: Qt Backend | `viz/backends/qt/kit/settingspanel.h` |
 | [SettingsStore](/docs/api/viz/settings-store) | Visualization Library | `viz/host/settings_store.h` |
 | [Sha256](/docs/api/base/sha256) | Base Library | `base/sha256.h` |
-| [ShrunkCovariance](/docs/api/sts/shrunk-covariance) | Statistics Library | `sts/sts_cov_estimators.h` |
+| [ShrunkCovariance](/docs/api/stats/shrunk-covariance) | Statistics Library | `stats/stats_cov_estimators.h` |
 | [SimplexAlgorithm](/docs/api/math/simplex-algorithm) | Math Library | `math/simplex_algorithm.h` |
 | [Simulate](/docs/api/dsp/simulate) | DSP Library | `dsp/simulate.h` |
 | [SimulateStcParams](/docs/api/dsp/simulate-stc-params) | DSP Library | `dsp/simulate.h` |
@@ -659,21 +659,21 @@ All 731 documented public classes in MNE-CPP, sorted alphabetically.
 | [SSS](/docs/api/dsp/sss) | DSP Library | `dsp/sss.h` |
 | [SSSParams](/docs/api/dsp/sss-params) | DSP Library | `dsp/sss.h` |
 | [StandardMontage](/docs/api/channels/standard-montage) | Channels Library | `channels/standard_montage.h` |
-| [StatsAdjacency](/docs/api/sts/stats-adjacency) | Statistics Library | `sts/sts_adjacency.h` |
-| [StatsCluster](/docs/api/sts/stats-cluster) | Statistics Library | `sts/sts_cluster.h` |
-| [StatsClusterResult](/docs/api/sts/stats-cluster-result) | Statistics Library | `sts/sts_cluster.h` |
-| [StatsFtest](/docs/api/sts/stats-ftest) | Statistics Library | `sts/sts_ftest.h` |
-| [StatsFtestResult](/docs/api/sts/stats-ftest-result) | Statistics Library | `sts/sts_ftest.h` |
-| [StatsMcCorrection](/docs/api/sts/stats-mc-correction) | Statistics Library | `sts/sts_correction.h` |
-| [StatsSourceMetrics](/docs/api/sts/stats-source-metrics) | Statistics Library | `sts/sts_source_metrics.h` |
-| [StatsTtest](/docs/api/sts/stats-ttest) | Statistics Library | `sts/sts_ttest.h` |
-| [StatsTtestResult](/docs/api/sts/stats-ttest-result) | Statistics Library | `sts/sts_ttest.h` |
+| [StatsAdjacency](/docs/api/stats/stats-adjacency) | Statistics Library | `stats/stats_adjacency.h` |
+| [StatsCluster](/docs/api/stats/stats-cluster) | Statistics Library | `stats/stats_cluster.h` |
+| [StatsClusterResult](/docs/api/stats/stats-cluster-result) | Statistics Library | `stats/stats_cluster.h` |
+| [StatsCovEstimators](/docs/api/stats/stats-cov-estimators) | Statistics Library | `stats/stats_cov_estimators.h` |
+| [StatsFtest](/docs/api/stats/stats-ftest) | Statistics Library | `stats/stats_ftest.h` |
+| [StatsFtestResult](/docs/api/stats/stats-ftest-result) | Statistics Library | `stats/stats_ftest.h` |
+| [StatsMcCorrection](/docs/api/stats/stats-mc-correction) | Statistics Library | `stats/stats_correction.h` |
+| [StatsSourceMetrics](/docs/api/stats/stats-source-metrics) | Statistics Library | `stats/stats_source_metrics.h` |
+| [StatsTtest](/docs/api/stats/stats-ttest) | Statistics Library | `stats/stats_ttest.h` |
+| [StatsTtestResult](/docs/api/stats/stats-ttest-result) | Statistics Library | `stats/stats_ttest.h` |
 | [StcLoadingWorker](/docs/api/viz/stc-loading-worker) | Visualization Library | `viz/brain/realtime/stcloadingworker.h` |
 | [StimArtifact](/docs/api/dsp/stim-artifact) | DSP Library | `dsp/stim_artifact.h` |
 | [stream_info](/docs/api/lsl/stream_info) | LSL Library | `lsl/lsl_stream_info.h` |
 | [stream_inlet](/docs/api/lsl/stream_inlet) | LSL Library | `lsl/lsl_stream_inlet.h` |
 | [stream_outlet](/docs/api/lsl/stream_outlet) | LSL Library | `lsl/lsl_stream_outlet.h` |
-| [StsCovEstimators](/docs/api/sts/sts-cov-estimators) | Statistics Library | `sts/sts_cov_estimators.h` |
 | [SubView](/docs/api/viz/sub-view) | Visualization Library | `viz/brain/viewstate.h` |
 | [Surface](/docs/api/viz/surface) | Visualization Library | `viz/host/surface.h` |
 | [SurfaceClient](/docs/api/viz/surface-client) | Visualization Library | `viz/host/surface.h` |
@@ -689,8 +689,8 @@ All 731 documented public classes in MNE-CPP, sorted alphabetically.
 | [SystemFontInfo](/docs/api/viz/system-font-info) | Visualization Library | `viz/figures/system_fonts.h` |
 | [SystemFonts](/docs/api/viz/system-fonts) | Visualization Library | `viz/figures/system_fonts.h` |
 | [TaperedSpectraInputData](/docs/api/math/tapered-spectra-input-data) | Math Library | `math/spectral.h` |
-| [TcpServer](/docs/api/com/tcp-server) | Communication Library | `com/tcp_server.h` |
-| [TcpSocket](/docs/api/com/tcp-socket) | Communication Library | `com/tcp_socket.h` |
+| [TcpServer](/docs/api/network/tcp-server) | Network Library | `network/tcp_server.h` |
+| [TcpSocket](/docs/api/network/tcp-socket) | Network Library | `network/tcp_socket.h` |
 | [TextMetrics](/docs/api/viz/text-metrics) | Visualization Library | `viz/figures/text_metrics.h` |
 | [TextShape](/docs/api/viz/text-shape) | Visualization Library | `viz/figures/display_list.h` |
 | [TFplot](/docs/api/viz-qt/t-fplot) | Visualization: Qt Backend | `viz/backends/qt/plots/tfplot.h` |
@@ -725,8 +725,8 @@ All 731 documented public classes in MNE-CPP, sorted alphabetically.
 | [TrapMusicDipole](/docs/api/inv/trap-music-dipole) | Inverse Library | `inv/rap_music/inv_trap_music.h` |
 | [TriggerDetectionPanel](/docs/api/viz/trigger-detection-panel) | Visualization Library | `viz/panels/trigger_detection_panel.h` |
 | [TriggerFlank](/docs/api/dsp/trigger-flank) | DSP Library | `dsp/rt/rt_detect_trigger.h` |
-| [UdpDatagram](/docs/api/com/udp-datagram) | Communication Library | `com/udp_socket.h` |
-| [UdpSocket](/docs/api/com/udp-socket) | Communication Library | `com/udp_socket.h` |
+| [UdpDatagram](/docs/api/network/udp-datagram) | Network Library | `network/udp_socket.h` |
+| [UdpSocket](/docs/api/network/udp-socket) | Network Library | `network/udp_socket.h` |
 | [UnbiasedSquaredPhaseLagIndex](/docs/api/connectivity/unbiased-squared-phase-lag-index) | Connectivity Library | `connectivity/metrics/unbiasedsquaredphaselagindex.h` |
 | [VectorPlot](/docs/api/viz/vector-plot) | Visualization Library | `viz/figures/vector_plot.h` |
 | [VertexData](/docs/api/viz/vertex-data) | Visualization Library | `viz/brain/brainsurface.h` |

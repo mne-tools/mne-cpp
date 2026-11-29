@@ -26,24 +26,19 @@
     }
   },
   "summary": {
-    "libraries": 29,
+    "libraries": 25,
     "qt_free": [
       "acq",
-      "acq/devices",
-      "acq/devices/polhemus",
       "acq/fiff",
       "acq/lsl",
       "base",
       "bids",
       "channels",
-      "com",
       "connectivity",
-      "decoding",
       "dsp",
       "fiff",
       "fs",
       "fwd",
-      "ieeg",
       "inv",
       "lsl",
       "math",
@@ -51,9 +46,10 @@
       "mna",
       "mne",
       "mri",
-      "pybridge",
+      "network",
+      "python",
       "report",
-      "sts",
+      "stats",
       "viz",
       "viz/backends/sdl"
     ],
@@ -66,23 +62,7 @@
       "by_category": {},
       "public_header_includes": 0,
       "q_object": 0,
-      "files": 42,
-      "modules": []
-    },
-    "acq/devices": {
-      "tokens": 0,
-      "by_category": {},
-      "public_header_includes": 0,
-      "q_object": 0,
-      "files": 50,
-      "modules": []
-    },
-    "acq/devices/polhemus": {
-      "tokens": 0,
-      "by_category": {},
-      "public_header_includes": 0,
-      "q_object": 0,
-      "files": 9,
+      "files": 101,
       "modules": []
     },
     "acq/fiff": {
@@ -114,7 +94,7 @@
       "by_category": {},
       "public_header_includes": 0,
       "q_object": 0,
-      "files": 23,
+      "files": 25,
       "modules": []
     },
     "channels": {
@@ -122,15 +102,7 @@
       "by_category": {},
       "public_header_includes": 0,
       "q_object": 0,
-      "files": 9,
-      "modules": []
-    },
-    "com": {
-      "tokens": 0,
-      "by_category": {},
-      "public_header_includes": 0,
-      "q_object": 0,
-      "files": 10,
+      "files": 15,
       "modules": []
     },
     "connectivity": {
@@ -139,14 +111,6 @@
       "public_header_includes": 0,
       "q_object": 0,
       "files": 41,
-      "modules": []
-    },
-    "decoding": {
-      "tokens": 0,
-      "by_category": {},
-      "public_header_includes": 0,
-      "q_object": 0,
-      "files": 9,
       "modules": []
     },
     "dsp": {
@@ -181,14 +145,6 @@
       "files": 27,
       "modules": []
     },
-    "ieeg": {
-      "tokens": 0,
-      "by_category": {},
-      "public_header_includes": 0,
-      "q_object": 0,
-      "files": 7,
-      "modules": []
-    },
     "inv": {
       "tokens": 0,
       "by_category": {},
@@ -218,7 +174,7 @@
       "by_category": {},
       "public_header_includes": 0,
       "q_object": 0,
-      "files": 9,
+      "files": 17,
       "modules": []
     },
     "mna": {
@@ -245,7 +201,15 @@
       "files": 14,
       "modules": []
     },
-    "pybridge": {
+    "network": {
+      "tokens": 0,
+      "by_category": {},
+      "public_header_includes": 0,
+      "q_object": 0,
+      "files": 8,
+      "modules": []
+    },
+    "python": {
       "tokens": 0,
       "by_category": {},
       "public_header_includes": 0,
@@ -261,7 +225,7 @@
       "files": 3,
       "modules": []
     },
-    "sts": {
+    "stats": {
       "tokens": 0,
       "by_category": {},
       "public_header_includes": 0,

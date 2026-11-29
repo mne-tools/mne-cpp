@@ -1,0 +1,208 @@
+---
+id: udp-socket
+title: "mne::UdpSocket"
+sidebar_label: UdpSocket
+sidebar_position: 3
+---
+
+# UdpSocket
+
+**Namespace:** `mne` &nbsp;·&nbsp; **Library:** Network Library &nbsp;·&nbsp; **Source:** [`network/udp_socket.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/network/udp_socket.h)
+
+`#include <mne/network/udp_socket.h>`
+
+```cpp
+class mne::UdpSocket
+```
+
+A bound UDP socket; move-only, closed on destruction.
+
+```cpp title="src/examples/ex_network/main.cpp"
+auto udp = UdpSocket::bind("127.0.0.1", 0); // 0: the system chooses the port
+if (!udp) {
+    std::println("cannot receive: {}", udp.error().message());
+    return EXIT_FAILURE;
+}
+send_datagram(udp->port(), "sample block");
+std::array<std::byte, 1500> datagram{};
+const auto size = udp->receive(datagram, 1s);
+```
+
+---
+
+## Public Methods
+
+### UdpSocket()
+
+---
+
+### ~UdpSocket()
+
+---
+
+### UdpSocket(other)
+
+---
+
+### operator=(other)
+
+---
+
+### UdpSocket()
+
+---
+
+### operator=()
+
+---
+
+### join_group(group, interface_address)
+
+Joins a multicast group in addition to one given to `bind()`.
+
+**Parameters:**
+
+- **group** : *const std::string &*
+  Multicast group (224.0.0.0 to 239.255.255.255).
+
+- **interface_address** : *const std::string &*
+  IPv4 address of the local interface, e.g. 127.0.0.1 for loopback; empty for the interface the system chooses.
+
+**Returns:**
+
+- *std::error_code* — Empty, invalid_argument for an address that is no IPv4 address, or the system's error.
+
+---
+
+### set_multicast_interface(interface_address)
+
+Chooses the interface that datagrams to multicast groups leave through; they also reach the members on this machine.
+
+**Parameters:**
+
+- **interface_address** : *const std::string &*
+  IPv4 address of the local interface, e.g. 127.0.0.1; empty for the interface of the default route.
+
+**Returns:**
+
+- *std::error_code* — Empty, invalid_argument for an address that is no IPv4 address, or the system's error.
+
+---
+
+### port()
+
+**Returns:**
+
+- *std::uint16_t* — The local port the socket is bound to.
+
+---
+
+### receive(buffer, timeout)
+
+**Parameters:**
+
+- **buffer** : *std::span&lt; std::byte &gt;*
+  Destination; a longer datagram is cut.
+
+- **timeout** : *std::chrono::milliseconds*
+  Maximum wait.
+
+**Returns:**
+
+- *std::expected&lt; std::size_t, std::error_code &gt;* — The size of the next datagram, timed_out if none arrived, or the system's error.
+
+---
+
+### receive_from(buffer, timeout)
+
+As `receive()`, with the sender, e.g.
+
+to answer it.
+
+**Parameters:**
+
+- **buffer** : *std::span&lt; std::byte &gt;*
+  Destination; a longer datagram is cut.
+
+- **timeout** : *std::chrono::milliseconds*
+  Maximum wait; 0 only takes a datagram that has arrived.
+
+**Returns:**
+
+- *std::expected&lt; [UdpDatagram](/docs/api/network/udp-datagram), std::error_code &gt;* — Size and sender of the next datagram, timed_out if none arrived, or the system's error.
+
+---
+
+### send_to(datagram, address, port)
+
+Sends one datagram.
+
+To a multicast group it leaves through the interface of the default route, or the one set with `set_multicast_interface()`, and also reaches the members on this machine; 255.255.255.255 is the broadcast address of the local network.
+
+**Parameters:**
+
+- **datagram** : *std::span&lt; const std::byte &gt;*
+  The datagram.
+
+- **address** : *const std::string &*
+  Destination IPv4 address.
+
+- **port** : *std::uint16_t*
+  Destination port.
+
+**Returns:**
+
+- *std::error_code* — Empty, invalid_argument for an address that is no IPv4 address, or the system's error.
+
+---
+
+## Static Methods
+
+### bind(address, port, shared)
+
+**Parameters:**
+
+- **address** : *const std::string &*
+  Local IPv4 address to receive on, e.g. 0.0.0.0 for all; a multicast group (224.0.0.0 to 239.255.255.255) is joined on the interface of the default route, and its port is shared with the other members on this machine.
+
+- **port** : *std::uint16_t*
+  Local port; 0 lets the system choose one.
+
+- **shared** : *bool*
+  Whether other sockets on this machine may bind the same port too, e.g. several services listening for the same queries; always so for a multicast group.
+
+**Returns:**
+
+- *std::expected&lt; UdpSocket, std::error_code &gt;* — The bound socket, invalid_argument for an address that is no IPv4 address, or the system's error (e.g. address_in_use).
+
+---
+
+## Example
+
+- Start here: [ex_network](../../examples/network/ex_network.mdx) — Network library: receive datagrams and talk to a TCP server with timeouts.
+- Full source: [`src/examples/ex_network/main.cpp`](https://github.com/mne-tools/mne-cpp/tree/staging/src/examples/ex_network/main.cpp)
+- Build target: `ex_network` (runs under CTest)
+
+## Used in examples
+
+### [ex_network](../../examples/network/ex_network.mdx)
+
+Network library: receive datagrams and talk to a TCP server with timeouts.
+
+````cpp title="src/examples/ex_network/main.cpp, line 126"
+std::println("UDP: a device sends datagrams to a port");
+auto udp = UdpSocket::bind("127.0.0.1", 0); // 0: the system chooses the port
+if (!udp) {
+    std::println("cannot receive: {}", udp.error().message());
+    return EXIT_FAILURE;
+}
+send_datagram(udp->port(), "sample block");
+std::array<std::byte, 1500> datagram{};
+const auto size = udp->receive(datagram, 1s);
+ok &= expect(size && *size == 12, "one datagram of 12 bytes arrives");
+ok &= expect(udp->receive(datagram, 50ms).error() == std::errc::timed_out, "no second one: timed_out");
+````
+
+## Authors of this file
+
+- Christoph Dinh &lt;christoph.dinh@mne-cpp.org&gt;

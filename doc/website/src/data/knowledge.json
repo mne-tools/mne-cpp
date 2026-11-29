@@ -31,19 +31,17 @@
   "libraries": {
     "acq": "Acquisition",
     "connectivity": "Connectivity",
-    "decoding": "Decoding",
     "ml": "Machine Learning",
-    "sts": "Statistics",
+    "stats": "Statistics",
     "inv": "Inverse",
     "fwd": "Forward",
     "viz_qt": "Visualization (Qt)",
     "viz_sdl": "Visualization (SDL)",
     "viz": "Visualization",
     "dsp": "Signal Processing",
-    "ieeg": "iEEG",
     "bids": "BIDS",
     "lsl": "Lab Streaming Layer",
-    "com": "Communication",
+    "network": "Network",
     "mna": "MNA Pipelines",
     "mri": "MRI",
     "fs": "FreeSurfer",
@@ -51,7 +49,7 @@
     "fiff": "FIFF I/O",
     "math": "Math",
     "channels": "Channels",
-    "pybridge": "Python Bridge",
+    "python": "Python",
     "report": "Report",
     "base": "Base"
   },
@@ -390,25 +388,6 @@
       ]
     },
     {
-      "name": "ex_com",
-      "title": "Receive datagrams and talk to a TCP server with timeouts",
-      "brief": "Communication library: receive datagrams and talk to a TCP server with timeouts",
-      "url": "/docs/examples/com/ex_com/",
-      "library": "com",
-      "libraries": [
-        "viz",
-        "com"
-      ],
-      "tasks": [
-        "infrastructure"
-      ],
-      "modalities": [
-        "generic"
-      ],
-      "level": "start",
-      "topics": []
-    },
-    {
       "name": "ex_compute_forward",
       "title": "Compute the MEG/EEG forward solution",
       "brief": "Compute the MEG/EEG forward solution of the sample subject from its BEM, source space and head-MRI transform",
@@ -564,10 +543,10 @@
       "name": "ex_decoding",
       "title": "Spatial decoding and ICA component labelling",
       "brief": "Spatial decoders and ICA labelling on synthetic mixtures with a known ground truth",
-      "url": "/docs/examples/decoding/ex_decoding/",
-      "library": "decoding",
+      "url": "/docs/examples/ml/ex_decoding/",
+      "library": "ml",
       "libraries": [
-        "decoding",
+        "ml",
         "viz"
       ],
       "tasks": [
@@ -612,7 +591,7 @@
         "inv",
         "viz_qt",
         "viz",
-        "ieeg",
+        "channels",
         "base"
       ],
       "tasks": [
@@ -1115,7 +1094,7 @@
       "library": "viz",
       "libraries": [
         "viz",
-        "ieeg",
+        "channels",
         "base"
       ],
       "tasks": [
@@ -1552,14 +1531,34 @@
       "topics": []
     },
     {
-      "name": "ex_pybridge",
+      "name": "ex_network",
+      "title": "Receive datagrams and talk to a TCP server with timeouts",
+      "brief": "Network library: receive datagrams and talk to a TCP server with timeouts",
+      "url": "/docs/examples/network/ex_network/",
+      "library": "network",
+      "libraries": [
+        "acq",
+        "viz",
+        "network"
+      ],
+      "tasks": [
+        "infrastructure"
+      ],
+      "modalities": [
+        "generic"
+      ],
+      "level": "start",
+      "topics": []
+    },
+    {
+      "name": "ex_python",
       "title": "Run Python scripts and read what NumPy prints",
       "brief": "Python bridge: run a script with arguments and progress reporting, and read a matrix NumPy prints",
-      "url": "/docs/examples/pybridge/ex_pybridge/",
-      "library": "pybridge",
+      "url": "/docs/examples/python/ex_python/",
+      "library": "python",
       "libraries": [
         "viz",
-        "pybridge"
+        "python"
       ],
       "tasks": [
         "infrastructure"
@@ -1869,13 +1868,13 @@
       "topics": []
     },
     {
-      "name": "ex_sts_statistics",
+      "name": "ex_stats",
       "title": "Statistical tests on data with known answers",
       "brief": "Statistics library on small literal data sets with known answers",
-      "url": "/docs/examples/sts/ex_sts_statistics/",
-      "library": "sts",
+      "url": "/docs/examples/stats/ex_stats/",
+      "library": "stats",
       "libraries": [
-        "sts",
+        "stats",
         "viz"
       ],
       "tasks": [

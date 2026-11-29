@@ -59,8 +59,8 @@ middle, and visualization at the top.
 | Library | Namespace | Purpose |
 |---------|-----------|---------|
 | [**Base**](/docs/api/base/) | `mne` | Foundation of every library: logging, error results, byte streams, string and path helpers, thread pool, circular buffer |
-| [**Channels**](/docs/api/channels/) | `mne` | Sensor layouts, channel selections and standard EEG montages |
-| [**Pybridge**](/docs/api/pybridge/) | `mne` | Running Python scripts and MNE-Python cross-validation from C++ |
+| [**Channels**](/docs/api/channels/) | `mne` | Sensor layouts, channel selections and standard EEG montages; sEEG and ECoG implantations, bipolar montages and surface mapping (`channels/ieeg`) |
+| [**Python**](/docs/api/python/) | `mne` | Running Python scripts and MNE-Python cross-validation from C++ |
 | [**Report**](/docs/api/report/) | `mne` | Self-contained HTML reports of analysis results, like `mne.Report` |
 | [**Math**](/docs/api/math/) | `mne` | Mathematical algorithms and geometry: linear algebra, optimization, spectral estimation, K-Means, sphere fitting |
 | [**Fs**](/docs/api/fs/) | `mne` | FreeSurfer surface and annotation I/O |
@@ -78,10 +78,10 @@ middle, and visualization at the top.
 | [**Dsp**](/docs/api/dsp/) | `mne` | Digital signal processing: filtering, spectrograms, real-time averaging, trigger detection, SPHARA, HPI, noise reduction |
 | [**Connectivity**](/docs/api/connectivity/) | `mne` | Functional connectivity metrics: Coherence, Cross-Correlation, PLV, PLI, WPLI, and variants |
 | [**Lsl**](/docs/api/lsl/) | `mne` | Lab Streaming Layer (LSL) integration for real-time data exchange |
-| [**Com**](/docs/api/com/) | `mne` | Real-time client for `mne_rt_server`: command protocol, command/data connections, measurement metadata |
+| [**Network**](/docs/api/network/) | `mne` | TCP and UDP transports with timeouts: connections, servers, datagrams |
 | [**Mna**](/docs/api/mna/) | `mne` | MNA graph engine: analysis pipeline specification (`.mna`/`.mnx`), operator schemas, batch and stream execution |
-| [**Ml**](/docs/api/ml/) | `mne` | Machine learning: ONNX Runtime inference, linear models, feature pipelines, scalers, tensors |
-| [**Sts**](/docs/api/sts/) | `mne` | Statistics: t-tests, F-tests, cluster permutation, covariance estimators (Ledoit-Wolf, shrinkage), source-level metrics |
+| [**Ml**](/docs/api/ml/) | `mne` | Machine learning: ONNX Runtime inference, linear models, feature pipelines, scalers, tensors; spatial decoders CSP, SPoC, SSD (`ml/decoding`) |
+| [**Stats**](/docs/api/stats/) | `mne` | Statistics: t-tests, F-tests, cluster permutation, covariance estimators (Ledoit-Wolf, shrinkage), source-level metrics |
 
 ### Visualization Libraries
 

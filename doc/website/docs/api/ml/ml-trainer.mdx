@@ -15,9 +15,9 @@ sidebar_position: 4
 class mne::MLTrainer
 ```
 
-Launches Python training scripts via [`PythonRunner`](/docs/api/pybridge/python-runner) with automatic venv handling and prerequisite checks.
+Launches Python training scripts via [`PythonRunner`](/docs/api/python/python-runner) with automatic venv handling and prerequisite checks.
 
-Training logic (PyTorch, scikit-learn, MNE-Python, …) lives entirely in the .py scripts under `scripts/ml/training/` and runs in a child process; no Python embedding or `libpython` linkage is required. If the configured [`PythonRunnerConfig`](/docs/api/pybridge/python-runner-config) carries a `venv_dir`, the runner creates and updates the venv before each script invocation so dependencies are pinned per training job.
+Training logic (PyTorch, scikit-learn, MNE-Python, …) lives entirely in the .py scripts under `scripts/ml/training/` and runs in a child process; no Python embedding or `libpython` linkage is required. If the configured [`PythonRunnerConfig`](/docs/api/python/python-runner-config) carries a `venv_dir`, the runner creates and updates the venv before each script invocation so dependencies are pinned per training job.
 
 ```cpp title="src/examples/ex_ml/main.cpp"
 QTemporaryDir dir;
@@ -34,28 +34,28 @@ const mne::PythonRunnerResult result = trainer.run(script.fileName().toStdString
 
 ### MLTrainer()
 
-Construct an [`MLTrainer`](/docs/api/ml/ml-trainer) with default [`PythonRunner`](/docs/api/pybridge/python-runner) configuration.
+Construct an [`MLTrainer`](/docs/api/ml/ml-trainer) with default [`PythonRunner`](/docs/api/python/python-runner) configuration.
 
 ---
 
 ### MLTrainer(config)
 
-Construct an [`MLTrainer`](/docs/api/ml/ml-trainer) with explicit [`PythonRunner`](/docs/api/pybridge/python-runner) configuration.
+Construct an [`MLTrainer`](/docs/api/ml/ml-trainer) with explicit [`PythonRunner`](/docs/api/python/python-runner) configuration.
 
 **Parameters:**
 
-- **config** : *const [PythonRunnerConfig](/docs/api/pybridge/python-runner-config) &*
-  [`PythonRunner`](/docs/api/pybridge/python-runner) configuration to use.
+- **config** : *const [PythonRunnerConfig](/docs/api/python/python-runner-config) &*
+  [`PythonRunner`](/docs/api/python/python-runner) configuration to use.
 
 ---
 
 ### runner()
 
-Access the underlying [`PythonRunner`](/docs/api/pybridge/python-runner) for callback/config changes.
+Access the underlying [`PythonRunner`](/docs/api/python/python-runner) for callback/config changes.
 
 **Returns:**
 
-- *[PythonRunner](/docs/api/pybridge/python-runner) &* — Reference to the [`PythonRunner`](/docs/api/pybridge/python-runner) instance.
+- *[PythonRunner](/docs/api/python/python-runner) &* — Reference to the [`PythonRunner`](/docs/api/python/python-runner) instance.
 
 ---
 
@@ -63,7 +63,7 @@ Access the underlying [`PythonRunner`](/docs/api/pybridge/python-runner) for cal
 
 Run a training script.
 
-If the [`PythonRunner`](/docs/api/pybridge/python-runner) is configured with a venv_dir and package_dir, the venv is created/updated automatically before the script runs.
+If the [`PythonRunner`](/docs/api/python/python-runner) is configured with a venv_dir and package_dir, the venv is created/updated automatically before the script runs.
 
 **Parameters:**
 
@@ -75,7 +75,7 @@ If the [`PythonRunner`](/docs/api/pybridge/python-runner) is configured with a v
 
 **Returns:**
 
-- *[PythonRunnerResult](/docs/api/pybridge/python-runner-result)* — [`PythonRunnerResult`](/docs/api/pybridge/python-runner-result) with exit code, output, and progress.
+- *[PythonRunnerResult](/docs/api/python/python-runner-result)* — [`PythonRunnerResult`](/docs/api/python/python-runner-result) with exit code, output, and progress.
 
 ---
 

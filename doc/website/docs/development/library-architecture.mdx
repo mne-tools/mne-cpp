@@ -6,10 +6,12 @@ sidebar_label: Library Architecture
 # Library Architecture (3.0 Design)
 
 :::info Status
-Design for MNE-CPP 3.0, not yet implemented. It describes how the libraries are
-organised so that programmers find things where they expect them, without pulling in
-dependencies they do not need, and where the [engine](automation-architecture.mdx)
-fits in.
+Design for MNE-CPP 3.0, partly implemented: the renames and merges of step 2 of the
+work plan are done (`network`, `python`, `stats`, `ml/decoding`, `channels/ieeg`, and
+`acq` with its devices); `core`, `io`, `engine`, `ml_onnx` and the dissolution of `mne`
+are not yet. It describes how the libraries are organised so that programmers find
+things where they expect them, without pulling in dependencies they do not need, and
+where the [engine](automation-architecture.mdx) fits in.
 :::
 
 ## Goal

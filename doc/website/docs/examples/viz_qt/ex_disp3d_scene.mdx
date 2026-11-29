@@ -12,7 +12,7 @@ Disp3D scene data: sensor-to-surface interpolation, electrodes, MRI slices, vide
 
 <ExampleFacts name="ex_disp3d_scene" />
 
-**Libraries:** [Connectivity](../../api/connectivity/index.mdx), [Inverse](../../api/inv/index.mdx), [Visualization (Qt)](../../api/viz-qt/index.mdx), [Visualization](../../api/viz/index.mdx), [iEEG](../../api/ieeg/index.mdx), [Base](../../api/base/index.mdx)
+**Libraries:** [Connectivity](../../api/connectivity/index.mdx), [Inverse](../../api/inv/index.mdx), [Visualization (Qt)](../../api/viz-qt/index.mdx), [Visualization](../../api/viz/index.mdx), [Channels](../../api/channels/index.mdx), [Base](../../api/base/index.mdx)
 
 ## What it demonstrates
 
@@ -46,9 +46,9 @@ The documented classes this example uses most:
 
 ## Used in the API reference
 
+- [IeegContact](../../api/channels/ieeg-contact.mdx)
+- [IeegImplantation](../../api/channels/ieeg-implantation.mdx)
 - [NetworkEdge](../../api/connectivity/network-edge.mdx)
-- [IeegContact](../../api/ieeg/ieeg-contact.mdx)
-- [IeegImplantation](../../api/ieeg/ieeg-implantation.mdx)
 - [InvEcd](../../api/inv/inv-ecd.mdx)
 - [BrainSliceLayer](../../api/viz/brain-slice-layer.mdx)
 - [BrainSnapshot](../../api/viz/brain-snapshot.mdx)
@@ -125,7 +125,7 @@ The documented classes this example uses most:
 #include <mne/viz/host/settings_store.h>
 #include <mne/viz/brain/dipoleobject.h>
 #include <mne/viz/brain/electrodeobject.h>
-#include <mne/ieeg/ieeg_implantation.h>
+#include <mne/channels/ieeg/ieeg_implantation.h>
 #include <mne/viz/brain/networkobject.h>
 #include <mne/viz/brain/polylineobject.h>
 #include <mne/viz/backends/qt/3d/renderable/sliceobject.h>

@@ -31,7 +31,7 @@ may only fall ([Qt usage report](https://github.com/mne-tools/mne-cpp/tree/stagi
 
 | Criterion | Current | Status |
 |---|---|---|
-| Libraries Qt-free except `viz_qt` | 28 of 29 libraries Qt-free; 3,125 Qt tokens in `viz/backends/qt` | met |
+| Libraries Qt-free except `viz_qt` | 24 of 25 libraries Qt-free; 3,125 Qt tokens in `viz/backends/qt` | met |
 | Command-line tools Qt-free except window code | 2 of 85 tools use Qt (acquisition/mne_acq, visualization/mne_screenshot_regression); 0 Qt tokens in 0 non-window files, 0 std-replaceable tokens in window files | met |
 | Applications: no Qt in non-UI files | 167 non-UI files with 3,510 Qt tokens in 27 of 28 applications and MNE Scan plugins; 282 UI files, 22,227 Qt tokens in all | **open** |
 
@@ -42,28 +42,28 @@ among example-eligible APIs.
 
 | Library | Line | Branch | Tests | Examples |
 |---|---:|---:|---:|---:|
-| `acq` | 91.7% | 72.6% | 7 | 37 / 39 (95%) |
+| `acq` | 91.7% | 72.6% | 8 | 38 / 40 (95%) |
 | `base` | 94.5% | 83.3% | 12 | 30 / 30 (100%) |
 | `bids` | 91.2% | 76.3% | 1 | 14 / 14 (100%) |
-| `channels` | 95.3% | 89.2% | 2 | 8 / 8 (100%) |
-| `com` | 86.6% | 62.8% | 1 | 5 / 5 (100%) |
+| `channels` | 95.3% | 89.2% | 3 | 14 / 14 (100%) |
+| `com` | 86.6% | 62.8% | 0 | — |
 | `connectivity` | 91.7% | 67.1% | 2 | 19 / 19 (100%) |
-| `decoding` | 93.1% | 57.4% | 4 | 5 / 5 (100%) |
+| `decoding` | 93.1% | 57.4% | 0 | — |
 | `dsp` | 95.6% | 66.0% | 30 | 78 / 78 (100%) |
 | `fiff` | 91.4% | 74.8% | 12 | 39 / 39 (100%) |
 | `fs` | 92.7% | 65.0% | 3 | 8 / 8 (100%) |
 | `fwd` | 92.6% | 68.8% | 2 | 9 / 9 (100%) |
-| `ieeg` | 98.2% | 81.3% | 1 | 6 / 6 (100%) |
+| `ieeg` | 98.2% | 81.3% | 0 | — |
 | `inv` | 93.5% | 65.7% | 15 | 46 / 46 (100%) |
 | `lsl` | 87.9% | 63.2% | 1 | 4 / 4 (100%) |
 | `math` | 97.1% | 65.3% | 7 | 9 / 9 (100%) |
-| `ml` | 92.2% | 65.2% | 2 | 4 / 4 (100%) |
+| `ml` | 92.2% | 65.2% | 6 | 9 / 9 (100%) |
 | `mna` | 90.3% | 80.5% | 0 | 22 / 22 (100%) |
 | `mne` | 91.6% | 71.9% | 6 | 42 / 42 (100%) |
 | `mri` | 90.7% | 70.5% | 0 | 8 / 8 (100%) |
-| `pybridge` | 70.0% | 48.7% | 1 | 4 / 4 (100%) |
+| `pybridge` | 70.0% | 48.7% | 0 | — |
 | `report` | 97.4% | 94.4% | 1 | 1 / 1 (100%) |
-| `sts` | 91.8% | 64.1% | 2 | 12 / 12 (100%) |
+| `sts` | 91.8% | 64.1% | 0 | — |
 | `viz` | 90.8% | 68.4% | 21 | 79 / 79 (100%) |
 
 ## MNE-Python parity evidence

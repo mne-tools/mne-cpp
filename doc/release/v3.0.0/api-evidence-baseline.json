@@ -4,7 +4,7 @@
   "policy": "scripts/quality/api_evidence_policy.json",
   "summary": {
     "exported_classes": 555,
-    "exported_free_functions": 264,
+    "exported_free_functions": 265,
     "registered_classes": 731,
     "exported_not_registered": 2,
     "registered_function_modules": 15,
@@ -27,13 +27,13 @@
   },
   "by_library": {
     "acq": {
-      "public": 57,
-      "registered": 55,
-      "with_test": 52,
-      "eligible": 39,
-      "eligible_with_registry_example": 37,
-      "eligible_used_by_example": 10,
-      "with_snippet": 51
+      "public": 58,
+      "registered": 56,
+      "with_test": 53,
+      "eligible": 40,
+      "eligible_with_registry_example": 38,
+      "eligible_used_by_example": 11,
+      "with_snippet": 52
     },
     "base": {
       "public": 30,
@@ -54,22 +54,13 @@
       "with_snippet": 14
     },
     "channels": {
-      "public": 8,
-      "registered": 8,
-      "with_test": 8,
-      "eligible": 8,
-      "eligible_with_registry_example": 8,
-      "eligible_used_by_example": 8,
-      "with_snippet": 8
-    },
-    "com": {
-      "public": 5,
-      "registered": 5,
-      "with_test": 5,
-      "eligible": 5,
-      "eligible_with_registry_example": 5,
-      "eligible_used_by_example": 5,
-      "with_snippet": 5
+      "public": 14,
+      "registered": 14,
+      "with_test": 14,
+      "eligible": 14,
+      "eligible_with_registry_example": 14,
+      "eligible_used_by_example": 14,
+      "with_snippet": 14
     },
     "connectivity": {
       "public": 20,
@@ -79,15 +70,6 @@
       "eligible_with_registry_example": 19,
       "eligible_used_by_example": 17,
       "with_snippet": 20
-    },
-    "decoding": {
-      "public": 5,
-      "registered": 5,
-      "with_test": 4,
-      "eligible": 5,
-      "eligible_with_registry_example": 5,
-      "eligible_used_by_example": 5,
-      "with_snippet": 5
     },
     "dsp": {
       "public": 80,
@@ -125,15 +107,6 @@
       "eligible_used_by_example": 2,
       "with_snippet": 10
     },
-    "ieeg": {
-      "public": 6,
-      "registered": 6,
-      "with_test": 6,
-      "eligible": 6,
-      "eligible_with_registry_example": 6,
-      "eligible_used_by_example": 6,
-      "with_snippet": 6
-    },
     "inv": {
       "public": 55,
       "registered": 55,
@@ -162,13 +135,13 @@
       "with_snippet": 12
     },
     "ml": {
-      "public": 4,
-      "registered": 4,
-      "with_test": 4,
-      "eligible": 4,
-      "eligible_with_registry_example": 4,
-      "eligible_used_by_example": 4,
-      "with_snippet": 4
+      "public": 9,
+      "registered": 9,
+      "with_test": 8,
+      "eligible": 9,
+      "eligible_with_registry_example": 9,
+      "eligible_used_by_example": 9,
+      "with_snippet": 9
     },
     "mna": {
       "public": 22,
@@ -197,7 +170,16 @@
       "eligible_used_by_example": 8,
       "with_snippet": 8
     },
-    "pybridge": {
+    "network": {
+      "public": 4,
+      "registered": 4,
+      "with_test": 4,
+      "eligible": 4,
+      "eligible_with_registry_example": 4,
+      "eligible_used_by_example": 4,
+      "with_snippet": 4
+    },
+    "python": {
       "public": 4,
       "registered": 4,
       "with_test": 4,
@@ -215,7 +197,7 @@
       "eligible_used_by_example": 1,
       "with_snippet": 1
     },
-    "sts": {
+    "stats": {
       "public": 12,
       "registered": 12,
       "with_test": 8,
@@ -418,6 +400,11 @@
     {
       "name": "brainflow_board",
       "header": "acq/devices/brainflow/brainflow_stream.h",
+      "library": "acq"
+    },
+    {
+      "name": "list_serial_ports",
+      "header": "acq/devices/serial_port.h",
       "library": "acq"
     },
     {
@@ -926,9 +913,9 @@
       "library": "base"
     },
     {
-      "name": "list_serial_ports",
-      "header": "com/serial_port.h",
-      "library": "com"
+      "name": "read_implantation_bids",
+      "header": "bids/bids_implantation.h",
+      "library": "bids"
     },
     {
       "name": "compute_connectivity",
@@ -1232,8 +1219,8 @@
     },
     {
       "name": "parse_progress_line",
-      "header": "pybridge/python_runner.h",
-      "library": "pybridge"
+      "header": "python/python_runner.h",
+      "library": "python"
     },
     {
       "name": "html_escape",
@@ -2785,6 +2772,29 @@
       "exempt_reason": null
     },
     {
+      "name": "SerialPort",
+      "header": "acq/devices/serial_port.h",
+      "library": "acq",
+      "kind": "exported-class",
+      "exported": true,
+      "registered": true,
+      "registry_status": "documented",
+      "test": "test_network",
+      "test_resolves": true,
+      "example": "ex_network",
+      "example_state": "built",
+      "including_examples": [
+        "ex_network"
+      ],
+      "snippets": [
+        "ex_network/main.cpp#serial_usage"
+      ],
+      "api_page": "doc/website/docs/api/acq/serial-port.mdx",
+      "python_equiv": null,
+      "example_eligible": true,
+      "exempt_reason": null
+    },
+    {
       "name": "AcqBidsPath",
       "header": "acq/fiff/acq_recorder.h",
       "library": "acq",
@@ -4060,6 +4070,155 @@
       "exempt_reason": null
     },
     {
+      "name": "IeegContact",
+      "header": "channels/ieeg/ieeg_implantation.h",
+      "library": "channels",
+      "kind": "exported-class",
+      "exported": true,
+      "registered": true,
+      "registry_status": "documented",
+      "test": "test_channels_ieeg",
+      "test_resolves": true,
+      "example": "ex_ieeg",
+      "example_state": "built",
+      "including_examples": [
+        "ex_disp3d_scene",
+        "ex_ieeg"
+      ],
+      "snippets": [
+        "ex_ieeg/main.cpp#ieeg_implantation_usage",
+        "ex_ieeg/main.cpp#ieeg_implantation_usage",
+        "ex_ieeg/main.cpp#ieeg_implantation_usage"
+      ],
+      "api_page": "doc/website/docs/api/channels/ieeg-contact.mdx",
+      "python_equiv": null,
+      "example_eligible": true,
+      "exempt_reason": null
+    },
+    {
+      "name": "IeegImplantation",
+      "header": "channels/ieeg/ieeg_implantation.h",
+      "library": "channels",
+      "kind": "exported-class",
+      "exported": true,
+      "registered": true,
+      "registry_status": "documented",
+      "test": "test_channels_ieeg",
+      "test_resolves": true,
+      "example": "ex_ieeg",
+      "example_state": "built",
+      "including_examples": [
+        "ex_disp3d_scene",
+        "ex_ieeg"
+      ],
+      "snippets": [
+        "ex_ieeg/main.cpp#ieeg_implantation_usage",
+        "ex_ieeg/main.cpp#ieeg_implantation_usage",
+        "ex_ieeg/main.cpp#ieeg_implantation_usage"
+      ],
+      "api_page": "doc/website/docs/api/channels/ieeg-implantation.mdx",
+      "python_equiv": "mne.channels.DigMontage (iEEG)",
+      "example_eligible": true,
+      "exempt_reason": null
+    },
+    {
+      "name": "IeegLead",
+      "header": "channels/ieeg/ieeg_implantation.h",
+      "library": "channels",
+      "kind": "exported-class",
+      "exported": true,
+      "registered": true,
+      "registry_status": "documented",
+      "test": "test_channels_ieeg",
+      "test_resolves": true,
+      "example": "ex_ieeg",
+      "example_state": "built",
+      "including_examples": [
+        "ex_disp3d_scene",
+        "ex_ieeg"
+      ],
+      "snippets": [
+        "ex_ieeg/main.cpp#ieeg_implantation_usage",
+        "ex_ieeg/main.cpp#ieeg_implantation_usage",
+        "ex_ieeg/main.cpp#ieeg_implantation_usage"
+      ],
+      "api_page": "doc/website/docs/api/channels/ieeg-lead.mdx",
+      "python_equiv": null,
+      "example_eligible": true,
+      "exempt_reason": null
+    },
+    {
+      "name": "IeegBipolarPair",
+      "header": "channels/ieeg/ieeg_reference.h",
+      "library": "channels",
+      "kind": "exported-class",
+      "exported": true,
+      "registered": true,
+      "registry_status": "documented",
+      "test": "test_channels_ieeg",
+      "test_resolves": true,
+      "example": "ex_ieeg",
+      "example_state": "built",
+      "including_examples": [
+        "ex_ieeg"
+      ],
+      "snippets": [
+        "ex_ieeg/main.cpp#ieeg_reference_usage",
+        "ex_ieeg/main.cpp#ieeg_reference_usage"
+      ],
+      "api_page": "doc/website/docs/api/channels/ieeg-bipolar-pair.mdx",
+      "python_equiv": null,
+      "example_eligible": true,
+      "exempt_reason": null
+    },
+    {
+      "name": "IeegReference",
+      "header": "channels/ieeg/ieeg_reference.h",
+      "library": "channels",
+      "kind": "exported-class",
+      "exported": true,
+      "registered": true,
+      "registry_status": "documented",
+      "test": "test_channels_ieeg",
+      "test_resolves": true,
+      "example": "ex_ieeg",
+      "example_state": "built",
+      "including_examples": [
+        "ex_ieeg"
+      ],
+      "snippets": [
+        "ex_ieeg/main.cpp#ieeg_reference_usage",
+        "ex_ieeg/main.cpp#ieeg_reference_usage"
+      ],
+      "api_page": "doc/website/docs/api/channels/ieeg-reference.mdx",
+      "python_equiv": "mne.set_bipolar_reference",
+      "example_eligible": true,
+      "exempt_reason": null
+    },
+    {
+      "name": "IeegSurfaceMap",
+      "header": "channels/ieeg/ieeg_surface_map.h",
+      "library": "channels",
+      "kind": "exported-class",
+      "exported": true,
+      "registered": true,
+      "registry_status": "documented",
+      "test": "test_channels_ieeg",
+      "test_resolves": true,
+      "example": "ex_ieeg",
+      "example_state": "built",
+      "including_examples": [
+        "ex_ieeg"
+      ],
+      "snippets": [
+        "ex_ieeg/main.cpp#ieeg_surface_map_usage"
+      ],
+      "api_page": "doc/website/docs/api/channels/ieeg-surface-map.mdx",
+      "python_equiv": "mne.stc_near_sensors",
+      "example_eligible": true,
+      "exempt_reason": null
+    },
+    {
       "name": "ElectrodeLayout",
       "header": "channels/layoutloader.h",
       "library": "channels",
@@ -4252,123 +4411,6 @@
       ],
       "api_page": "doc/website/docs/api/channels/standard-montage.mdx",
       "python_equiv": "mne.channels.make_standard_montage",
-      "example_eligible": true,
-      "exempt_reason": null
-    },
-    {
-      "name": "SerialPort",
-      "header": "com/serial_port.h",
-      "library": "com",
-      "kind": "exported-class",
-      "exported": true,
-      "registered": true,
-      "registry_status": "documented",
-      "test": "test_com",
-      "test_resolves": true,
-      "example": "ex_com",
-      "example_state": "built",
-      "including_examples": [
-        "ex_com"
-      ],
-      "snippets": [
-        "ex_com/main.cpp#serial_usage"
-      ],
-      "api_page": "doc/website/docs/api/com/serial-port.mdx",
-      "python_equiv": null,
-      "example_eligible": true,
-      "exempt_reason": null
-    },
-    {
-      "name": "TcpServer",
-      "header": "com/tcp_server.h",
-      "library": "com",
-      "kind": "exported-class",
-      "exported": true,
-      "registered": true,
-      "registry_status": "documented",
-      "test": "test_com",
-      "test_resolves": true,
-      "example": "ex_com",
-      "example_state": "built",
-      "including_examples": [
-        "ex_com"
-      ],
-      "snippets": [
-        "ex_com/main.cpp#tcp_server_usage"
-      ],
-      "api_page": "doc/website/docs/api/com/tcp-server.mdx",
-      "python_equiv": null,
-      "example_eligible": true,
-      "exempt_reason": null
-    },
-    {
-      "name": "TcpSocket",
-      "header": "com/tcp_socket.h",
-      "library": "com",
-      "kind": "exported-class",
-      "exported": true,
-      "registered": true,
-      "registry_status": "documented",
-      "test": "test_com",
-      "test_resolves": true,
-      "example": "ex_com",
-      "example_state": "built",
-      "including_examples": [
-        "ex_com"
-      ],
-      "snippets": [
-        "ex_com/main.cpp#tcp_usage"
-      ],
-      "api_page": "doc/website/docs/api/com/tcp-socket.mdx",
-      "python_equiv": null,
-      "example_eligible": true,
-      "exempt_reason": null
-    },
-    {
-      "name": "UdpDatagram",
-      "header": "com/udp_socket.h",
-      "library": "com",
-      "kind": "header-only",
-      "exported": false,
-      "registered": true,
-      "registry_status": "documented",
-      "test": "test_com",
-      "test_resolves": true,
-      "example": "ex_com",
-      "example_state": "built",
-      "including_examples": [
-        "ex_com"
-      ],
-      "snippets": [
-        "ex_com/main.cpp#udp_reply_usage",
-        "ex_com/main.cpp#udp_usage"
-      ],
-      "api_page": "doc/website/docs/api/com/udp-datagram.mdx",
-      "python_equiv": null,
-      "example_eligible": true,
-      "exempt_reason": null
-    },
-    {
-      "name": "UdpSocket",
-      "header": "com/udp_socket.h",
-      "library": "com",
-      "kind": "exported-class",
-      "exported": true,
-      "registered": true,
-      "registry_status": "documented",
-      "test": "test_com",
-      "test_resolves": true,
-      "example": "ex_com",
-      "example_state": "built",
-      "including_examples": [
-        "ex_com"
-      ],
-      "snippets": [
-        "ex_com/main.cpp#udp_reply_usage",
-        "ex_com/main.cpp#udp_usage"
-      ],
-      "api_page": "doc/website/docs/api/com/udp-socket.mdx",
-      "python_equiv": null,
       "example_eligible": true,
       "exempt_reason": null
     },
@@ -4845,123 +4887,6 @@
       ],
       "api_page": "doc/website/docs/api/connectivity/network-node.mdx",
       "python_equiv": null,
-      "example_eligible": true,
-      "exempt_reason": null
-    },
-    {
-      "name": "DecodingCsp",
-      "header": "decoding/decoding_csp.h",
-      "library": "decoding",
-      "kind": "exported-class",
-      "exported": true,
-      "registered": true,
-      "registry_status": "done",
-      "test": "test_decoding_csp",
-      "test_resolves": true,
-      "example": "ex_decoding",
-      "example_state": "built",
-      "including_examples": [
-        "ex_decoding"
-      ],
-      "snippets": [
-        "ex_decoding/main.cpp#decoding_csp_fit_transform"
-      ],
-      "api_page": "doc/website/docs/api/decoding/decoding-csp.mdx",
-      "python_equiv": "mne.decoding.CSP",
-      "example_eligible": true,
-      "exempt_reason": null
-    },
-    {
-      "name": "IcaLabelResult",
-      "header": "decoding/decoding_ica_label.h",
-      "library": "decoding",
-      "kind": "exported-class",
-      "exported": true,
-      "registered": true,
-      "registry_status": "documented",
-      "test": null,
-      "test_resolves": false,
-      "example": "ex_decoding",
-      "example_state": "built",
-      "including_examples": [
-        "ex_decoding"
-      ],
-      "snippets": [
-        "ex_decoding/main.cpp#ml_ica_label_classify",
-        "ex_decoding/main.cpp#ml_ica_label_classify"
-      ],
-      "api_page": "doc/website/docs/api/decoding/ica-label-result.mdx",
-      "python_equiv": null,
-      "example_eligible": true,
-      "exempt_reason": null
-    },
-    {
-      "name": "MlIcaLabel",
-      "header": "decoding/decoding_ica_label.h",
-      "library": "decoding",
-      "kind": "exported-class",
-      "exported": true,
-      "registered": true,
-      "registry_status": "done",
-      "test": "test_ica_label",
-      "test_resolves": true,
-      "example": "ex_decoding",
-      "example_state": "built",
-      "including_examples": [
-        "ex_decoding"
-      ],
-      "snippets": [
-        "ex_decoding/main.cpp#ml_ica_label_classify",
-        "ex_decoding/main.cpp#ml_ica_label_classify"
-      ],
-      "api_page": "doc/website/docs/api/decoding/ml-ica-label.mdx",
-      "python_equiv": "mne_icalabel",
-      "example_eligible": true,
-      "exempt_reason": null
-    },
-    {
-      "name": "DecodingSpoc",
-      "header": "decoding/decoding_spoc.h",
-      "library": "decoding",
-      "kind": "exported-class",
-      "exported": true,
-      "registered": true,
-      "registry_status": "done",
-      "test": "test_decoding_spoc",
-      "test_resolves": true,
-      "example": "ex_decoding",
-      "example_state": "built",
-      "including_examples": [
-        "ex_decoding"
-      ],
-      "snippets": [
-        "ex_decoding/main.cpp#decoding_spoc_fit_transform"
-      ],
-      "api_page": "doc/website/docs/api/decoding/decoding-spoc.mdx",
-      "python_equiv": "mne.decoding.SPoC",
-      "example_eligible": true,
-      "exempt_reason": null
-    },
-    {
-      "name": "DecodingSsd",
-      "header": "decoding/decoding_ssd.h",
-      "library": "decoding",
-      "kind": "exported-class",
-      "exported": true,
-      "registered": true,
-      "registry_status": "done",
-      "test": "test_decoding_ssd",
-      "test_resolves": true,
-      "example": "ex_decoding",
-      "example_state": "built",
-      "including_examples": [
-        "ex_decoding"
-      ],
-      "snippets": [
-        "ex_decoding/main.cpp#decoding_ssd_fit_transform"
-      ],
-      "api_page": "doc/website/docs/api/decoding/decoding-ssd.mdx",
-      "python_equiv": "mne.decoding.SSD",
       "example_eligible": true,
       "exempt_reason": null
     },
@@ -8409,155 +8334,6 @@
       "exempt_reason": "registry: Per-thread work item of the parallel dipole loop inside ComputeFwd; built and consumed only by FwdBemModel, never by callers."
     },
     {
-      "name": "IeegContact",
-      "header": "ieeg/ieeg_implantation.h",
-      "library": "ieeg",
-      "kind": "exported-class",
-      "exported": true,
-      "registered": true,
-      "registry_status": "documented",
-      "test": "test_ieeg",
-      "test_resolves": true,
-      "example": "ex_ieeg",
-      "example_state": "built",
-      "including_examples": [
-        "ex_disp3d_scene",
-        "ex_ieeg"
-      ],
-      "snippets": [
-        "ex_ieeg/main.cpp#ieeg_implantation_usage",
-        "ex_ieeg/main.cpp#ieeg_implantation_usage",
-        "ex_ieeg/main.cpp#ieeg_implantation_usage"
-      ],
-      "api_page": "doc/website/docs/api/ieeg/ieeg-contact.mdx",
-      "python_equiv": null,
-      "example_eligible": true,
-      "exempt_reason": null
-    },
-    {
-      "name": "IeegImplantation",
-      "header": "ieeg/ieeg_implantation.h",
-      "library": "ieeg",
-      "kind": "exported-class",
-      "exported": true,
-      "registered": true,
-      "registry_status": "documented",
-      "test": "test_ieeg",
-      "test_resolves": true,
-      "example": "ex_ieeg",
-      "example_state": "built",
-      "including_examples": [
-        "ex_disp3d_scene",
-        "ex_ieeg"
-      ],
-      "snippets": [
-        "ex_ieeg/main.cpp#ieeg_implantation_usage",
-        "ex_ieeg/main.cpp#ieeg_implantation_usage",
-        "ex_ieeg/main.cpp#ieeg_implantation_usage"
-      ],
-      "api_page": "doc/website/docs/api/ieeg/ieeg-implantation.mdx",
-      "python_equiv": "mne.channels.DigMontage (iEEG)",
-      "example_eligible": true,
-      "exempt_reason": null
-    },
-    {
-      "name": "IeegLead",
-      "header": "ieeg/ieeg_implantation.h",
-      "library": "ieeg",
-      "kind": "exported-class",
-      "exported": true,
-      "registered": true,
-      "registry_status": "documented",
-      "test": "test_ieeg",
-      "test_resolves": true,
-      "example": "ex_ieeg",
-      "example_state": "built",
-      "including_examples": [
-        "ex_disp3d_scene",
-        "ex_ieeg"
-      ],
-      "snippets": [
-        "ex_ieeg/main.cpp#ieeg_implantation_usage",
-        "ex_ieeg/main.cpp#ieeg_implantation_usage",
-        "ex_ieeg/main.cpp#ieeg_implantation_usage"
-      ],
-      "api_page": "doc/website/docs/api/ieeg/ieeg-lead.mdx",
-      "python_equiv": null,
-      "example_eligible": true,
-      "exempt_reason": null
-    },
-    {
-      "name": "IeegBipolarPair",
-      "header": "ieeg/ieeg_reference.h",
-      "library": "ieeg",
-      "kind": "exported-class",
-      "exported": true,
-      "registered": true,
-      "registry_status": "documented",
-      "test": "test_ieeg",
-      "test_resolves": true,
-      "example": "ex_ieeg",
-      "example_state": "built",
-      "including_examples": [
-        "ex_ieeg"
-      ],
-      "snippets": [
-        "ex_ieeg/main.cpp#ieeg_reference_usage",
-        "ex_ieeg/main.cpp#ieeg_reference_usage"
-      ],
-      "api_page": "doc/website/docs/api/ieeg/ieeg-bipolar-pair.mdx",
-      "python_equiv": null,
-      "example_eligible": true,
-      "exempt_reason": null
-    },
-    {
-      "name": "IeegReference",
-      "header": "ieeg/ieeg_reference.h",
-      "library": "ieeg",
-      "kind": "exported-class",
-      "exported": true,
-      "registered": true,
-      "registry_status": "documented",
-      "test": "test_ieeg",
-      "test_resolves": true,
-      "example": "ex_ieeg",
-      "example_state": "built",
-      "including_examples": [
-        "ex_ieeg"
-      ],
-      "snippets": [
-        "ex_ieeg/main.cpp#ieeg_reference_usage",
-        "ex_ieeg/main.cpp#ieeg_reference_usage"
-      ],
-      "api_page": "doc/website/docs/api/ieeg/ieeg-reference.mdx",
-      "python_equiv": "mne.set_bipolar_reference",
-      "example_eligible": true,
-      "exempt_reason": null
-    },
-    {
-      "name": "IeegSurfaceMap",
-      "header": "ieeg/ieeg_surface_map.h",
-      "library": "ieeg",
-      "kind": "exported-class",
-      "exported": true,
-      "registered": true,
-      "registry_status": "documented",
-      "test": "test_ieeg",
-      "test_resolves": true,
-      "example": "ex_ieeg",
-      "example_state": "built",
-      "including_examples": [
-        "ex_ieeg"
-      ],
-      "snippets": [
-        "ex_ieeg/main.cpp#ieeg_surface_map_usage"
-      ],
-      "api_page": "doc/website/docs/api/ieeg/ieeg-surface-map.mdx",
-      "python_equiv": "mne.stc_near_sensors",
-      "example_eligible": true,
-      "exempt_reason": null
-    },
-    {
       "name": "InvBeamformer",
       "header": "inv/beamformer/inv_beamformer.h",
       "library": "inv",
@@ -10268,6 +10044,123 @@
       ],
       "api_page": "doc/website/docs/api/math/warp.mdx",
       "python_equiv": null,
+      "example_eligible": true,
+      "exempt_reason": null
+    },
+    {
+      "name": "DecodingCsp",
+      "header": "ml/decoding/decoding_csp.h",
+      "library": "ml",
+      "kind": "exported-class",
+      "exported": true,
+      "registered": true,
+      "registry_status": "done",
+      "test": "test_ml_decoding_csp",
+      "test_resolves": true,
+      "example": "ex_decoding",
+      "example_state": "built",
+      "including_examples": [
+        "ex_decoding"
+      ],
+      "snippets": [
+        "ex_decoding/main.cpp#decoding_csp_fit_transform"
+      ],
+      "api_page": "doc/website/docs/api/ml/decoding-csp.mdx",
+      "python_equiv": "mne.decoding.CSP",
+      "example_eligible": true,
+      "exempt_reason": null
+    },
+    {
+      "name": "IcaLabelResult",
+      "header": "ml/decoding/decoding_ica_label.h",
+      "library": "ml",
+      "kind": "exported-class",
+      "exported": true,
+      "registered": true,
+      "registry_status": "documented",
+      "test": null,
+      "test_resolves": false,
+      "example": "ex_decoding",
+      "example_state": "built",
+      "including_examples": [
+        "ex_decoding"
+      ],
+      "snippets": [
+        "ex_decoding/main.cpp#ml_ica_label_classify",
+        "ex_decoding/main.cpp#ml_ica_label_classify"
+      ],
+      "api_page": "doc/website/docs/api/ml/ica-label-result.mdx",
+      "python_equiv": null,
+      "example_eligible": true,
+      "exempt_reason": null
+    },
+    {
+      "name": "MlIcaLabel",
+      "header": "ml/decoding/decoding_ica_label.h",
+      "library": "ml",
+      "kind": "exported-class",
+      "exported": true,
+      "registered": true,
+      "registry_status": "done",
+      "test": "test_ica_label",
+      "test_resolves": true,
+      "example": "ex_decoding",
+      "example_state": "built",
+      "including_examples": [
+        "ex_decoding"
+      ],
+      "snippets": [
+        "ex_decoding/main.cpp#ml_ica_label_classify",
+        "ex_decoding/main.cpp#ml_ica_label_classify"
+      ],
+      "api_page": "doc/website/docs/api/ml/ml-ica-label.mdx",
+      "python_equiv": "mne_icalabel",
+      "example_eligible": true,
+      "exempt_reason": null
+    },
+    {
+      "name": "DecodingSpoc",
+      "header": "ml/decoding/decoding_spoc.h",
+      "library": "ml",
+      "kind": "exported-class",
+      "exported": true,
+      "registered": true,
+      "registry_status": "done",
+      "test": "test_ml_decoding_spoc",
+      "test_resolves": true,
+      "example": "ex_decoding",
+      "example_state": "built",
+      "including_examples": [
+        "ex_decoding"
+      ],
+      "snippets": [
+        "ex_decoding/main.cpp#decoding_spoc_fit_transform"
+      ],
+      "api_page": "doc/website/docs/api/ml/decoding-spoc.mdx",
+      "python_equiv": "mne.decoding.SPoC",
+      "example_eligible": true,
+      "exempt_reason": null
+    },
+    {
+      "name": "DecodingSsd",
+      "header": "ml/decoding/decoding_ssd.h",
+      "library": "ml",
+      "kind": "exported-class",
+      "exported": true,
+      "registered": true,
+      "registry_status": "done",
+      "test": "test_ml_decoding_ssd",
+      "test_resolves": true,
+      "example": "ex_decoding",
+      "example_state": "built",
+      "including_examples": [
+        "ex_decoding"
+      ],
+      "snippets": [
+        "ex_decoding/main.cpp#decoding_ssd_fit_transform"
+      ],
+      "api_page": "doc/website/docs/api/ml/decoding-ssd.mdx",
+      "python_equiv": "mne.decoding.SSD",
       "example_eligible": true,
       "exempt_reason": null
     },
@@ -12545,99 +12438,193 @@
       "exempt_reason": null
     },
     {
-      "name": "PythonRunner",
-      "header": "pybridge/python_runner.h",
-      "library": "pybridge",
+      "name": "TcpServer",
+      "header": "network/tcp_server.h",
+      "library": "network",
       "kind": "exported-class",
       "exported": true,
       "registered": true,
       "registry_status": "documented",
-      "test": "test_pybridge_python_runner",
+      "test": "test_network",
       "test_resolves": true,
-      "example": "ex_pybridge",
+      "example": "ex_network",
       "example_state": "built",
       "including_examples": [
-        "ex_pybridge"
+        "ex_network"
       ],
       "snippets": [
-        "ex_pybridge/main.cpp#python_runner_usage",
-        "ex_pybridge/main.cpp#python_runner_usage",
-        "ex_pybridge/main.cpp#python_runner_usage"
+        "ex_network/main.cpp#tcp_server_usage"
       ],
-      "api_page": "doc/website/docs/api/pybridge/python-runner.mdx",
+      "api_page": "doc/website/docs/api/network/tcp-server.mdx",
+      "python_equiv": null,
+      "example_eligible": true,
+      "exempt_reason": null
+    },
+    {
+      "name": "TcpSocket",
+      "header": "network/tcp_socket.h",
+      "library": "network",
+      "kind": "exported-class",
+      "exported": true,
+      "registered": true,
+      "registry_status": "documented",
+      "test": "test_network",
+      "test_resolves": true,
+      "example": "ex_network",
+      "example_state": "built",
+      "including_examples": [
+        "ex_network"
+      ],
+      "snippets": [
+        "ex_network/main.cpp#tcp_usage"
+      ],
+      "api_page": "doc/website/docs/api/network/tcp-socket.mdx",
+      "python_equiv": null,
+      "example_eligible": true,
+      "exempt_reason": null
+    },
+    {
+      "name": "UdpDatagram",
+      "header": "network/udp_socket.h",
+      "library": "network",
+      "kind": "header-only",
+      "exported": false,
+      "registered": true,
+      "registry_status": "documented",
+      "test": "test_network",
+      "test_resolves": true,
+      "example": "ex_network",
+      "example_state": "built",
+      "including_examples": [
+        "ex_network"
+      ],
+      "snippets": [
+        "ex_network/main.cpp#udp_reply_usage",
+        "ex_network/main.cpp#udp_usage"
+      ],
+      "api_page": "doc/website/docs/api/network/udp-datagram.mdx",
+      "python_equiv": null,
+      "example_eligible": true,
+      "exempt_reason": null
+    },
+    {
+      "name": "UdpSocket",
+      "header": "network/udp_socket.h",
+      "library": "network",
+      "kind": "exported-class",
+      "exported": true,
+      "registered": true,
+      "registry_status": "documented",
+      "test": "test_network",
+      "test_resolves": true,
+      "example": "ex_network",
+      "example_state": "built",
+      "including_examples": [
+        "ex_network"
+      ],
+      "snippets": [
+        "ex_network/main.cpp#udp_reply_usage",
+        "ex_network/main.cpp#udp_usage"
+      ],
+      "api_page": "doc/website/docs/api/network/udp-socket.mdx",
+      "python_equiv": null,
+      "example_eligible": true,
+      "exempt_reason": null
+    },
+    {
+      "name": "PythonRunner",
+      "header": "python/python_runner.h",
+      "library": "python",
+      "kind": "exported-class",
+      "exported": true,
+      "registered": true,
+      "registry_status": "documented",
+      "test": "test_python_runner",
+      "test_resolves": true,
+      "example": "ex_python",
+      "example_state": "built",
+      "including_examples": [
+        "ex_python"
+      ],
+      "snippets": [
+        "ex_python/main.cpp#python_runner_usage",
+        "ex_python/main.cpp#python_runner_usage",
+        "ex_python/main.cpp#python_runner_usage"
+      ],
+      "api_page": "doc/website/docs/api/python/python-runner.mdx",
       "python_equiv": null,
       "example_eligible": true,
       "exempt_reason": null
     },
     {
       "name": "PythonRunnerConfig",
-      "header": "pybridge/python_runner.h",
-      "library": "pybridge",
+      "header": "python/python_runner.h",
+      "library": "python",
       "kind": "exported-class",
       "exported": true,
       "registered": true,
       "registry_status": "documented",
-      "test": "test_pybridge_python_runner",
+      "test": "test_python_runner",
       "test_resolves": true,
-      "example": "ex_pybridge",
+      "example": "ex_python",
       "example_state": "built",
       "including_examples": [
-        "ex_pybridge"
+        "ex_python"
       ],
       "snippets": [
-        "ex_pybridge/main.cpp#python_runner_usage",
-        "ex_pybridge/main.cpp#python_runner_usage",
-        "ex_pybridge/main.cpp#python_runner_usage"
+        "ex_python/main.cpp#python_runner_usage",
+        "ex_python/main.cpp#python_runner_usage",
+        "ex_python/main.cpp#python_runner_usage"
       ],
-      "api_page": "doc/website/docs/api/pybridge/python-runner-config.mdx",
+      "api_page": "doc/website/docs/api/python/python-runner-config.mdx",
       "python_equiv": null,
       "example_eligible": true,
       "exempt_reason": null
     },
     {
       "name": "PythonRunnerResult",
-      "header": "pybridge/python_runner.h",
-      "library": "pybridge",
+      "header": "python/python_runner.h",
+      "library": "python",
       "kind": "exported-class",
       "exported": true,
       "registered": true,
       "registry_status": "documented",
-      "test": "test_pybridge_python_runner",
+      "test": "test_python_runner",
       "test_resolves": true,
-      "example": "ex_pybridge",
+      "example": "ex_python",
       "example_state": "built",
       "including_examples": [
-        "ex_pybridge"
+        "ex_python"
       ],
       "snippets": [
-        "ex_pybridge/main.cpp#python_runner_usage",
-        "ex_pybridge/main.cpp#python_runner_usage",
-        "ex_pybridge/main.cpp#python_runner_usage"
+        "ex_python/main.cpp#python_runner_usage",
+        "ex_python/main.cpp#python_runner_usage",
+        "ex_python/main.cpp#python_runner_usage"
       ],
-      "api_page": "doc/website/docs/api/pybridge/python-runner-result.mdx",
+      "api_page": "doc/website/docs/api/python/python-runner-result.mdx",
       "python_equiv": null,
       "example_eligible": true,
       "exempt_reason": null
     },
     {
       "name": "PythonTestHelper",
-      "header": "pybridge/python_test_helper.h",
-      "library": "pybridge",
+      "header": "python/python_test_helper.h",
+      "library": "python",
       "kind": "exported-class",
       "exported": true,
       "registered": true,
       "registry_status": "documented",
-      "test": "test_pybridge_python_runner",
+      "test": "test_python_runner",
       "test_resolves": true,
-      "example": "ex_pybridge",
+      "example": "ex_python",
       "example_state": "built",
       "including_examples": [
-        "ex_pybridge"
+        "ex_python"
       ],
       "snippets": [
-        "ex_pybridge/main.cpp#python_test_helper_usage"
+        "ex_python/main.cpp#python_test_helper_usage"
       ],
-      "api_page": "doc/website/docs/api/pybridge/python-test-helper.mdx",
+      "api_page": "doc/website/docs/api/python/python-test-helper.mdx",
       "python_equiv": null,
       "example_eligible": true,
       "exempt_reason": null
@@ -12667,288 +12654,288 @@
     },
     {
       "name": "StatsAdjacency",
-      "header": "sts/sts_adjacency.h",
-      "library": "sts",
+      "header": "stats/stats_adjacency.h",
+      "library": "stats",
       "kind": "exported-class",
       "exported": true,
       "registered": true,
       "registry_status": "done",
-      "test": "test_sts_cluster",
+      "test": "test_stats_cluster",
       "test_resolves": true,
-      "example": "ex_sts_statistics",
+      "example": "ex_stats",
       "example_state": "built",
       "including_examples": [
-        "ex_sts_statistics"
+        "ex_stats"
       ],
       "snippets": [
-        "ex_sts_statistics/main.cpp#stats_adjacency_usage"
+        "ex_stats/main.cpp#stats_adjacency_usage"
       ],
-      "api_page": "doc/website/docs/api/sts/stats-adjacency.mdx",
+      "api_page": "doc/website/docs/api/stats/stats-adjacency.mdx",
       "python_equiv": "mne.stats.combine_adjacency",
       "example_eligible": true,
       "exempt_reason": null
     },
     {
       "name": "StatsCluster",
-      "header": "sts/sts_cluster.h",
-      "library": "sts",
+      "header": "stats/stats_cluster.h",
+      "library": "stats",
       "kind": "exported-class",
       "exported": true,
       "registered": true,
       "registry_status": "done",
-      "test": "test_sts_cluster",
+      "test": "test_stats_cluster",
       "test_resolves": true,
-      "example": "ex_sts_statistics",
+      "example": "ex_stats",
       "example_state": "built",
       "including_examples": [
-        "ex_sts_statistics"
+        "ex_stats"
       ],
       "snippets": [
-        "ex_sts_statistics/main.cpp#stats_cluster_usage",
-        "ex_sts_statistics/main.cpp#stats_cluster_usage"
+        "ex_stats/main.cpp#stats_cluster_usage",
+        "ex_stats/main.cpp#stats_cluster_usage"
       ],
-      "api_page": "doc/website/docs/api/sts/stats-cluster.mdx",
+      "api_page": "doc/website/docs/api/stats/stats-cluster.mdx",
       "python_equiv": "mne.stats.permutation_cluster_test",
       "example_eligible": true,
       "exempt_reason": null
     },
     {
       "name": "StatsClusterResult",
-      "header": "sts/sts_cluster.h",
-      "library": "sts",
+      "header": "stats/stats_cluster.h",
+      "library": "stats",
       "kind": "exported-class",
       "exported": true,
       "registered": true,
       "registry_status": "documented",
       "test": null,
       "test_resolves": false,
-      "example": "ex_sts_statistics",
+      "example": "ex_stats",
       "example_state": "built",
       "including_examples": [
-        "ex_sts_statistics"
+        "ex_stats"
       ],
       "snippets": [
-        "ex_sts_statistics/main.cpp#stats_cluster_usage",
-        "ex_sts_statistics/main.cpp#stats_cluster_usage"
+        "ex_stats/main.cpp#stats_cluster_usage",
+        "ex_stats/main.cpp#stats_cluster_usage"
       ],
-      "api_page": "doc/website/docs/api/sts/stats-cluster-result.mdx",
+      "api_page": "doc/website/docs/api/stats/stats-cluster-result.mdx",
       "python_equiv": null,
       "example_eligible": true,
       "exempt_reason": null
     },
     {
       "name": "StatsMcCorrection",
-      "header": "sts/sts_correction.h",
-      "library": "sts",
+      "header": "stats/stats_correction.h",
+      "library": "stats",
       "kind": "exported-class",
       "exported": true,
       "registered": true,
       "registry_status": "documented",
-      "test": "test_sts_cluster",
+      "test": "test_stats_cluster",
       "test_resolves": true,
-      "example": "ex_sts_statistics",
+      "example": "ex_stats",
       "example_state": "built",
       "including_examples": [
-        "ex_sts_statistics"
+        "ex_stats"
       ],
       "snippets": [
-        "ex_sts_statistics/main.cpp#stats_mc_correction_usage"
+        "ex_stats/main.cpp#stats_mc_correction_usage"
       ],
-      "api_page": "doc/website/docs/api/sts/stats-mc-correction.mdx",
+      "api_page": "doc/website/docs/api/stats/stats-mc-correction.mdx",
       "python_equiv": null,
       "example_eligible": true,
       "exempt_reason": null
     },
     {
       "name": "FactorAnalysisCovariance",
-      "header": "sts/sts_cov_estimators.h",
-      "library": "sts",
+      "header": "stats/stats_cov_estimators.h",
+      "library": "stats",
       "kind": "header-only",
       "exported": false,
       "registered": true,
       "registry_status": "done",
-      "test": "test_sts_cov_estimators",
+      "test": "test_stats_cov_estimators",
       "test_resolves": true,
-      "example": "ex_sts_statistics",
+      "example": "ex_stats",
       "example_state": "built",
       "including_examples": [
-        "ex_sts_statistics"
+        "ex_stats"
       ],
       "snippets": [
-        "ex_sts_statistics/main.cpp#sts_cov_templates_usage",
-        "ex_sts_statistics/main.cpp#sts_cov_templates_usage",
-        "ex_sts_statistics/main.cpp#sts_cov_estimators_usage"
+        "ex_stats/main.cpp#stats_cov_templates_usage",
+        "ex_stats/main.cpp#stats_cov_templates_usage",
+        "ex_stats/main.cpp#stats_cov_estimators_usage"
       ],
-      "api_page": "doc/website/docs/api/sts/factor-analysis-covariance.mdx",
+      "api_page": "doc/website/docs/api/stats/factor-analysis-covariance.mdx",
       "python_equiv": "mne.cov (compute_covariance methods)",
       "example_eligible": true,
       "exempt_reason": null
     },
     {
       "name": "ShrunkCovariance",
-      "header": "sts/sts_cov_estimators.h",
-      "library": "sts",
+      "header": "stats/stats_cov_estimators.h",
+      "library": "stats",
       "kind": "header-only",
       "exported": false,
       "registered": true,
       "registry_status": "done",
-      "test": "test_sts_cov_estimators",
+      "test": "test_stats_cov_estimators",
       "test_resolves": true,
-      "example": "ex_sts_statistics",
+      "example": "ex_stats",
       "example_state": "built",
       "including_examples": [
-        "ex_sts_statistics"
+        "ex_stats"
       ],
       "snippets": [
-        "ex_sts_statistics/main.cpp#sts_cov_templates_usage",
-        "ex_sts_statistics/main.cpp#sts_cov_templates_usage",
-        "ex_sts_statistics/main.cpp#sts_cov_estimators_usage"
+        "ex_stats/main.cpp#stats_cov_templates_usage",
+        "ex_stats/main.cpp#stats_cov_templates_usage",
+        "ex_stats/main.cpp#stats_cov_estimators_usage"
       ],
-      "api_page": "doc/website/docs/api/sts/shrunk-covariance.mdx",
+      "api_page": "doc/website/docs/api/stats/shrunk-covariance.mdx",
       "python_equiv": "mne.cov (compute_covariance methods)",
       "example_eligible": true,
       "exempt_reason": null
     },
     {
-      "name": "StsCovEstimators",
-      "header": "sts/sts_cov_estimators.h",
-      "library": "sts",
+      "name": "StatsCovEstimators",
+      "header": "stats/stats_cov_estimators.h",
+      "library": "stats",
       "kind": "exported-class",
       "exported": true,
       "registered": true,
       "registry_status": "done",
-      "test": "test_sts_cov_estimators",
+      "test": "test_stats_cov_estimators",
       "test_resolves": true,
-      "example": "ex_sts_statistics",
+      "example": "ex_stats",
       "example_state": "built",
       "including_examples": [
-        "ex_sts_statistics"
+        "ex_stats"
       ],
       "snippets": [
-        "ex_sts_statistics/main.cpp#sts_cov_templates_usage",
-        "ex_sts_statistics/main.cpp#sts_cov_templates_usage",
-        "ex_sts_statistics/main.cpp#sts_cov_estimators_usage"
+        "ex_stats/main.cpp#stats_cov_templates_usage",
+        "ex_stats/main.cpp#stats_cov_templates_usage",
+        "ex_stats/main.cpp#stats_cov_estimators_usage"
       ],
-      "api_page": "doc/website/docs/api/sts/sts-cov-estimators.mdx",
+      "api_page": "doc/website/docs/api/stats/stats-cov-estimators.mdx",
       "python_equiv": "mne.cov (compute_covariance methods)",
       "example_eligible": true,
       "exempt_reason": null
     },
     {
       "name": "StatsFtest",
-      "header": "sts/sts_ftest.h",
-      "library": "sts",
+      "header": "stats/stats_ftest.h",
+      "library": "stats",
       "kind": "exported-class",
       "exported": true,
       "registered": true,
       "registry_status": "documented",
-      "test": "test_sts_cluster",
+      "test": "test_stats_cluster",
       "test_resolves": true,
-      "example": "ex_sts_statistics",
+      "example": "ex_stats",
       "example_state": "built",
       "including_examples": [
-        "ex_sts_statistics"
+        "ex_stats"
       ],
       "snippets": [
-        "ex_sts_statistics/main.cpp#stats_ftest_usage",
-        "ex_sts_statistics/main.cpp#stats_ftest_usage"
+        "ex_stats/main.cpp#stats_ftest_usage",
+        "ex_stats/main.cpp#stats_ftest_usage"
       ],
-      "api_page": "doc/website/docs/api/sts/stats-ftest.mdx",
+      "api_page": "doc/website/docs/api/stats/stats-ftest.mdx",
       "python_equiv": null,
       "example_eligible": true,
       "exempt_reason": null
     },
     {
       "name": "StatsFtestResult",
-      "header": "sts/sts_ftest.h",
-      "library": "sts",
+      "header": "stats/stats_ftest.h",
+      "library": "stats",
       "kind": "exported-class",
       "exported": true,
       "registered": true,
       "registry_status": "documented",
       "test": null,
       "test_resolves": false,
-      "example": "ex_sts_statistics",
+      "example": "ex_stats",
       "example_state": "built",
       "including_examples": [
-        "ex_sts_statistics"
+        "ex_stats"
       ],
       "snippets": [
-        "ex_sts_statistics/main.cpp#stats_ftest_usage",
-        "ex_sts_statistics/main.cpp#stats_ftest_usage"
+        "ex_stats/main.cpp#stats_ftest_usage",
+        "ex_stats/main.cpp#stats_ftest_usage"
       ],
-      "api_page": "doc/website/docs/api/sts/stats-ftest-result.mdx",
+      "api_page": "doc/website/docs/api/stats/stats-ftest-result.mdx",
       "python_equiv": null,
       "example_eligible": true,
       "exempt_reason": null
     },
     {
       "name": "StatsSourceMetrics",
-      "header": "sts/sts_source_metrics.h",
-      "library": "sts",
+      "header": "stats/stats_source_metrics.h",
+      "library": "stats",
       "kind": "exported-class",
       "exported": true,
       "registered": true,
       "registry_status": "documented",
       "test": null,
       "test_resolves": false,
-      "example": "ex_sts_statistics",
+      "example": "ex_stats",
       "example_state": "built",
       "including_examples": [
-        "ex_sts_statistics"
+        "ex_stats"
       ],
       "snippets": [
-        "ex_sts_statistics/main.cpp#stats_source_metrics_usage"
+        "ex_stats/main.cpp#stats_source_metrics_usage"
       ],
-      "api_page": "doc/website/docs/api/sts/stats-source-metrics.mdx",
+      "api_page": "doc/website/docs/api/stats/stats-source-metrics.mdx",
       "python_equiv": null,
       "example_eligible": true,
       "exempt_reason": null
     },
     {
       "name": "StatsTtest",
-      "header": "sts/sts_ttest.h",
-      "library": "sts",
+      "header": "stats/stats_ttest.h",
+      "library": "stats",
       "kind": "exported-class",
       "exported": true,
       "registered": true,
       "registry_status": "documented",
-      "test": "test_sts_cluster",
+      "test": "test_stats_cluster",
       "test_resolves": true,
-      "example": "ex_sts_statistics",
+      "example": "ex_stats",
       "example_state": "built",
       "including_examples": [
-        "ex_sts_statistics"
+        "ex_stats"
       ],
       "snippets": [
-        "ex_sts_statistics/main.cpp#stats_ttest_usage",
-        "ex_sts_statistics/main.cpp#stats_ttest_usage"
+        "ex_stats/main.cpp#stats_ttest_usage",
+        "ex_stats/main.cpp#stats_ttest_usage"
       ],
-      "api_page": "doc/website/docs/api/sts/stats-ttest.mdx",
+      "api_page": "doc/website/docs/api/stats/stats-ttest.mdx",
       "python_equiv": null,
       "example_eligible": true,
       "exempt_reason": null
     },
     {
       "name": "StatsTtestResult",
-      "header": "sts/sts_ttest.h",
-      "library": "sts",
+      "header": "stats/stats_ttest.h",
+      "library": "stats",
       "kind": "exported-class",
       "exported": true,
       "registered": true,
       "registry_status": "documented",
       "test": null,
       "test_resolves": false,
-      "example": "ex_sts_statistics",
+      "example": "ex_stats",
       "example_state": "built",
       "including_examples": [
-        "ex_sts_statistics"
+        "ex_stats"
       ],
       "snippets": [
-        "ex_sts_statistics/main.cpp#stats_ttest_usage",
-        "ex_sts_statistics/main.cpp#stats_ttest_usage"
+        "ex_stats/main.cpp#stats_ttest_usage",
+        "ex_stats/main.cpp#stats_ttest_usage"
       ],
-      "api_page": "doc/website/docs/api/sts/stats-ttest-result.mdx",
+      "api_page": "doc/website/docs/api/stats/stats-ttest-result.mdx",
       "python_equiv": null,
       "example_eligible": true,
       "exempt_reason": null
@@ -15466,14 +15453,14 @@
         "ex_bids",
         "ex_cancel_noise",
         "ex_channels",
-        "ex_com",
         "ex_decoding",
         "ex_hpiFit",
         "ex_inv_dipole_fit",
         "ex_math",
         "ex_mne_api",
+        "ex_network",
         "ex_report",
-        "ex_sts_statistics"
+        "ex_stats"
       ],
       "snippets": [
         "ex_scene/main.cpp#scene_usage"
@@ -15502,14 +15489,14 @@
         "ex_bids",
         "ex_cancel_noise",
         "ex_channels",
-        "ex_com",
         "ex_decoding",
         "ex_hpiFit",
         "ex_inv_dipole_fit",
         "ex_math",
         "ex_mne_api",
+        "ex_network",
         "ex_report",
-        "ex_sts_statistics"
+        "ex_stats"
       ],
       "snippets": [
         "ex_scene/main.cpp#scene_usage"
@@ -15538,14 +15525,14 @@
         "ex_bids",
         "ex_cancel_noise",
         "ex_channels",
-        "ex_com",
         "ex_decoding",
         "ex_hpiFit",
         "ex_inv_dipole_fit",
         "ex_math",
         "ex_mne_api",
+        "ex_network",
         "ex_report",
-        "ex_sts_statistics"
+        "ex_stats"
       ],
       "snippets": [
         "ex_scene/main.cpp#scene_usage"
@@ -15574,14 +15561,14 @@
         "ex_bids",
         "ex_cancel_noise",
         "ex_channels",
-        "ex_com",
         "ex_decoding",
         "ex_hpiFit",
         "ex_inv_dipole_fit",
         "ex_math",
         "ex_mne_api",
+        "ex_network",
         "ex_report",
-        "ex_sts_statistics"
+        "ex_stats"
       ],
       "snippets": [
         "ex_scene/main.cpp#scene_usage"
@@ -15610,14 +15597,14 @@
         "ex_bids",
         "ex_cancel_noise",
         "ex_channels",
-        "ex_com",
         "ex_decoding",
         "ex_hpiFit",
         "ex_inv_dipole_fit",
         "ex_math",
         "ex_mne_api",
+        "ex_network",
         "ex_report",
-        "ex_sts_statistics"
+        "ex_stats"
       ],
       "snippets": [
         "ex_scene/main.cpp#scene_usage"
@@ -15646,14 +15633,14 @@
         "ex_bids",
         "ex_cancel_noise",
         "ex_channels",
-        "ex_com",
         "ex_decoding",
         "ex_hpiFit",
         "ex_inv_dipole_fit",
         "ex_math",
         "ex_mne_api",
+        "ex_network",
         "ex_report",
-        "ex_sts_statistics"
+        "ex_stats"
       ],
       "snippets": [
         "ex_scene/main.cpp#scene_usage"
@@ -15682,14 +15669,14 @@
         "ex_bids",
         "ex_cancel_noise",
         "ex_channels",
-        "ex_com",
         "ex_decoding",
         "ex_hpiFit",
         "ex_inv_dipole_fit",
         "ex_math",
         "ex_mne_api",
+        "ex_network",
         "ex_report",
-        "ex_sts_statistics"
+        "ex_stats"
       ],
       "snippets": [
         "ex_scene/main.cpp#scene_usage"
@@ -15718,14 +15705,14 @@
         "ex_bids",
         "ex_cancel_noise",
         "ex_channels",
-        "ex_com",
         "ex_decoding",
         "ex_hpiFit",
         "ex_inv_dipole_fit",
         "ex_math",
         "ex_mne_api",
+        "ex_network",
         "ex_report",
-        "ex_sts_statistics"
+        "ex_stats"
       ],
       "snippets": [
         "ex_scene/main.cpp#scene_usage"
@@ -15754,14 +15741,14 @@
         "ex_bids",
         "ex_cancel_noise",
         "ex_channels",
-        "ex_com",
         "ex_decoding",
         "ex_hpiFit",
         "ex_inv_dipole_fit",
         "ex_math",
         "ex_mne_api",
+        "ex_network",
         "ex_report",
-        "ex_sts_statistics"
+        "ex_stats"
       ],
       "snippets": [
         "ex_scene/main.cpp#scene_usage"
@@ -15790,14 +15777,14 @@
         "ex_bids",
         "ex_cancel_noise",
         "ex_channels",
-        "ex_com",
         "ex_decoding",
         "ex_hpiFit",
         "ex_inv_dipole_fit",
         "ex_math",
         "ex_mne_api",
+        "ex_network",
         "ex_report",
-        "ex_sts_statistics"
+        "ex_stats"
       ],
       "snippets": [
         "ex_scene/main.cpp#scene_usage"
@@ -15831,7 +15818,6 @@
         "ex_clustered_inverse_mne_raw",
         "ex_clustered_inverse_pwl_rap_music_raw",
         "ex_clustered_inverse_rap_music_raw",
-        "ex_com",
         "ex_compute_forward",
         "ex_connectivity",
         "ex_connectivity_comparison",
@@ -15873,7 +15859,8 @@
         "ex_mna",
         "ex_mne_api",
         "ex_mri",
-        "ex_pybridge",
+        "ex_network",
+        "ex_python",
         "ex_read_bem",
         "ex_read_fwd",
         "ex_read_fwd_disp_3D",
@@ -15882,7 +15869,7 @@
         "ex_roi_clustered_inverse_pwl_rap_music",
         "ex_scene",
         "ex_st_clustered_inverse_pwl_rap_music",
-        "ex_sts_statistics",
+        "ex_stats",
         "ex_warp"
       ],
       "snippets": [
@@ -15981,7 +15968,6 @@
         "ex_clustered_inverse_mne_raw",
         "ex_clustered_inverse_pwl_rap_music_raw",
         "ex_clustered_inverse_rap_music_raw",
-        "ex_com",
         "ex_compute_forward",
         "ex_connectivity",
         "ex_connectivity_comparison",
@@ -16022,7 +16008,8 @@
         "ex_mna",
         "ex_mne_api",
         "ex_mri",
-        "ex_pybridge",
+        "ex_network",
+        "ex_python",
         "ex_read_bem",
         "ex_read_fwd",
         "ex_read_fwd_disp_3D",
@@ -16031,7 +16018,7 @@
         "ex_roi_clustered_inverse_pwl_rap_music",
         "ex_scene",
         "ex_st_clustered_inverse_pwl_rap_music",
-        "ex_sts_statistics",
+        "ex_stats",
         "ex_warp"
       ],
       "snippets": [
@@ -16129,7 +16116,6 @@
         "ex_clustered_inverse_mne_raw",
         "ex_clustered_inverse_pwl_rap_music_raw",
         "ex_clustered_inverse_rap_music_raw",
-        "ex_com",
         "ex_compute_forward",
         "ex_connectivity",
         "ex_connectivity_comparison",
@@ -16168,7 +16154,8 @@
         "ex_mna",
         "ex_mne_api",
         "ex_mri",
-        "ex_pybridge",
+        "ex_network",
+        "ex_python",
         "ex_read_bem",
         "ex_read_fwd_disp_3D",
         "ex_read_write_raw",
@@ -16177,7 +16164,7 @@
         "ex_scene",
         "ex_scene_sdl",
         "ex_st_clustered_inverse_pwl_rap_music",
-        "ex_sts_statistics",
+        "ex_stats",
         "ex_warp"
       ],
       "snippets": [
@@ -16261,7 +16248,7 @@
         "ex_connectivity",
         "ex_connectivity_comparison",
         "ex_dsp_analysis",
-        "ex_sts_statistics"
+        "ex_stats"
       ],
       "snippets": [
         "ex_scene/main.cpp#scene_usage"
@@ -16288,7 +16275,6 @@
         "ex_cancel_noise",
         "ex_clustered_inverse_mne",
         "ex_clustered_inverse_mne_raw",
-        "ex_com",
         "ex_connectivity_performance",
         "ex_decoding",
         "ex_disp_3D",
@@ -16308,7 +16294,8 @@
         "ex_ml",
         "ex_mna",
         "ex_mne_api",
-        "ex_pybridge",
+        "ex_network",
+        "ex_python",
         "ex_report",
         "ex_roi_clustered_inverse_pwl_rap_music",
         "ex_scene",
