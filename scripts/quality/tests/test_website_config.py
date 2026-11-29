@@ -126,6 +126,20 @@ class TestStrictConfig(unittest.TestCase):
                  "--results-only", "npm run build", "check_website_build.py"]
         self.assertEqual(order, sorted(order, key=script.index))
 
+    @unittest.skipUnless(shutil.which("bash") and shutil.which("sed"), "needs bash and sed")
+    def test_example_figures_job_builds_every_example_target(self) -> None:
+        """The ExampleFigures job picks every ex_* target from `cmake --build --target help`, upper case included."""
+        import re
+        import subprocess
+
+        figures = (_WORKFLOWS / "_reusable-example-figures.yml").read_text(encoding="utf-8")
+        command = re.search(r"\| (sed -n '[^']*')", figures)
+        self.assertIsNotNone(command)
+        listing = "The following are some of the valid targets for this Makefile:\n... all\n... ex_disp_3D\n" \
+                  "... ex_fiff_io\n... mne_fiff\n... ex_read_fwd_disp_3D\n"
+        run = subprocess.run(["bash", "-c", command.group(1)], input=listing, capture_output=True, text=True, check=True)
+        self.assertEqual(run.stdout.split(), ["ex_disp_3D", "ex_fiff_io", "ex_read_fwd_disp_3D"])
+
     @unittest.skipUnless(shutil.which("doxygen") and shutil.which("bash"), "needs Doxygen and bash")
     def test_gate_script_fails_on_a_broken_screenshot(self) -> None:
         """A missing or blank screenshot injected into the generated set fails doc/check-docs.sh."""

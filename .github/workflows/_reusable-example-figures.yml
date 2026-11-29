@@ -123,7 +123,7 @@ jobs:
       run: |
         cmake -B build -S . -DCMAKE_BUILD_TYPE=Release -DUSE_ONNXRUNTIME=ON -DMNE_WARNINGS_AS_ERRORS=ON \
           -DMNE_PRECOMPILED_HEADERS=ON -DBUILD_TESTS=OFF
-        targets=$(cmake --build build --target help | sed -n 's/^\.\.\. \(ex_[a-z0-9_]*\).*/\1/p' | sort -u)
+        targets=$(cmake --build build --target help | sed -n 's/^\.\.\. \(ex_[A-Za-z0-9_]*\).*/\1/p' | sort -u)
         # shellcheck disable=SC2086
         cmake --build build --parallel "$(nproc)" --target $targets
 
