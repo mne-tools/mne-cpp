@@ -12,6 +12,7 @@
  * Measures the per-call cost of the stream protocol, commit-to-wake latency, sustained ring throughput over a
  * channel sweep and the converters, and writes a table and optionally a JSON report. The measured code is
  * standard C++ against the mne_acq API only, so the tool also builds against an older mne_acq for A/B runs.
+ * With --soak it runs sources by URI at their nominal rate instead and checks every sample (acq_soak.h).
  */
 
 //=============================================================================================================
@@ -26,6 +27,7 @@
 #if defined(MNE_ACQ_BENCH_RECORDING) // the standalone A/B build has no FIFF bridge
 #include <mne/acq/fiff/acq_recorder.h>
 #endif
+#include "acq_soak.h"
 
 //=============================================================================================================
 // STL INCLUDES
@@ -43,6 +45,7 @@
 #include <print>
 #include <ctime>
 #include <filesystem>
+#include <format>
 #include <fstream>
 #include <initializer_list>
 #include <optional>
@@ -796,6 +799,66 @@ std::vector<Metric> run(const Settings& s)
     return metrics;
 }
 
+/** @return The non-empty items of the comma-separated @p text. */
+std::vector<std::string> splitList(const std::string& text)
+{
+    std::vector<std::string> items;
+    for (std::size_t begin = 0; begin <= text.size();) {
+        const std::size_t end = std::min(text.find(',', begin), text.size());
+        if (end > begin) {
+            items.push_back(text.substr(begin, end - begin));
+        }
+        begin = end + 1;
+    }
+    return items;
+}
+
+/** Runs the soak of @p soak, prints a line per run and writes @p json if not empty. @return The exit code. */
+int soakMode(const acqbench::SoakSettings& soak, const std::string& json)
+{
+    std::println("mne_acq_bench {} (mne_acq {}) soak, {} s per run{}", MNE_CPP_VERSION, acq_build_hash(), soak.seconds,
+                 soak.gap > 0 ? std::format(", dropping {} samples on purpose", soak.gap) : std::string());
+    std::fflush(stdout);
+    const std::vector<acqbench::SoakResult> results = acqbench::runSoak(soak);
+    JsonArray runs;
+    bool passed = true;
+    for (const acqbench::SoakResult& r : results) {
+        std::println("  {:<10} {:>5} ch x {:>8.1f} Hz {:>7.1f} s  samples {:>10}  blocks {:>8}  lost {:>6}  reported {:>6}  "
+                     "unreported {:>3}  gaps {:>2}{}  {}",
+                     r.source, r.channels, r.nominalRate, r.seconds, r.samples, r.blocks, r.lost, r.reported, r.unreported(),
+                     r.gaps, r.gapRun ? std::format("  injected {:>6}", r.injected) : std::string(),
+                     r.violations.empty() ? "passed" : "FAILED");
+        for (const std::string& violation : r.violations) {
+            std::println("    {}", violation);
+        }
+        passed &= r.violations.empty();
+        runs.append(acqbench::soakJson(r));
+    }
+    std::fflush(stdout);
+    if (!json.empty()) {
+        const JsonObject report{{"tool", "mne_acq_bench"},
+                                {"mode", "soak"},
+                                {"version", MNE_CPP_VERSION},
+                                {"build", acq_build_hash()},
+                                {"seconds", soak.seconds},
+                                {"gap", soak.gap},
+                                {"threads", static_cast<int>(std::thread::hardware_concurrency())},
+                                {"passed", passed},
+                                {"runs", runs}};
+        std::ofstream file(path_from_utf8(json), std::ios::binary | std::ios::trunc);
+        file << JsonDocument(report).to_json();
+        if (!file.flush()) {
+            Log::critical("Cannot write {}", json);
+            return 1;
+        }
+    }
+    if (!passed) {
+        Log::critical("A soak run lost samples without reporting them, delivered wrong data or missed its rate");
+        return 1;
+    }
+    return 0;
+}
+
 bool writeJson(const std::string& path, const std::vector<Metric>& metrics, const Settings& s)
 {
     JsonArray list;
@@ -839,14 +902,16 @@ int main(int argc, char* argv[])
         "62.5 MHz that must not lose a sample, recording to FIFF (paced without loss, and flat out), and the "
         "decode/encode converters. Where threads can be pinned, the "
         "spinning wake-up and the 1,000-channel stream are repeated with producer and consumer pinned to two CPUs of "
-        "the ring's NUMA node. Every value is the best of --repeats runs.");
+        "the ring's NUMA node. Every value is the best of --repeats runs. With --soak, sources run by URI at their "
+        "nominal rate instead, and every sample is checked.");
     parser.add_help_option();
     parser.add_version_option();
     parser.add_option({{"quick"}, "Short runs (about 10 s), for CI regression checks.", {}, {}});
     parser.add_option({{"repeats"}, "Runs per measurement.", "n", "3"});
     parser.add_option({{"json"}, "Also write the results as JSON.", "file", {}});
     parser.add_option({{"paced-seconds"},
-                       "Duration of each paced run, e.g. 600 for a soak test (default 10, or 2 with --quick).",
+                       "Duration of each paced run and of each --soak run, e.g. 600 for a 10-minute soak (default 10, or 2 "
+                       "with --quick).",
                        "s",
                        {}});
     parser.add_option({{"rows"},
@@ -854,6 +919,19 @@ int main(int argc, char* argv[])
                        "The JSON report gives the samples, blocks and lost samples of single stream runs.",
                        "prefixes",
                        {}});
+    parser.add_option({{"soak"},
+                       "Soak test instead of the rows: runs each source (synthetic, fiff, lsl, comma-separated, or all) "
+                       "by URI at its nominal rate for --paced-seconds through a lossless reader and checks that sample "
+                       "indices are contiguous, every lost sample is reported, delivered + lost = committed and the data "
+                       "equal the reference. Exit code 1 on any violation; --json writes the counts of every run.",
+                       "sources",
+                       {}});
+    parser.add_option({{"soak-gap"},
+                       "With --soak: drop this many samples on purpose in every run (synthetic and fiff: rounded up to "
+                       "whole blocks of 64) and check that exactly they are reported, as one discontinuity.",
+                       "n",
+                       {}});
+    parser.add_option({{"fiff"}, "Raw FIFF file that the fiff:// soak replays in a loop.", "file", {}});
     parser.process(argc, argv, "mne_acq_bench", MNE_CPP_VERSION);
 
     Settings settings;
@@ -873,18 +951,55 @@ int main(int argc, char* argv[])
         settings.pacedSeconds = *seconds;
     }
     if (parser.is_set("rows")) {
-        const std::string rows = parser.value("rows");
-        for (std::size_t begin = 0; begin <= rows.size();) {
-            const std::size_t end = std::min(rows.find(',', begin), rows.size());
-            if (end > begin) {
-                settings.rows.push_back(rows.substr(begin, end - begin));
-            }
-            begin = end + 1;
-        }
+        settings.rows = splitList(parser.value("rows"));
         if (settings.rows.empty()) {
             Log::critical("--rows needs at least one row name prefix");
             return 1;
         }
+    }
+
+    if (parser.is_set("soak")) {
+        if (parser.is_set("rows")) {
+            Log::critical("--soak and --rows exclude each other");
+            return 1;
+        }
+        acqbench::SoakSettings soak;
+        soak.seconds = settings.pacedSeconds > 0.0 ? settings.pacedSeconds : (settings.quick ? 2.0 : 10.0);
+        soak.sources = splitList(parser.value("soak"));
+        if (soak.sources == std::vector<std::string>{"all"}) {
+            soak.sources = {"synthetic", "fiff", "lsl"};
+        }
+        if (soak.sources.empty()) {
+            Log::critical("--soak needs at least one source: synthetic, fiff, lsl or all");
+            return 1;
+        }
+        for (const std::string& source : soak.sources) {
+            if (const std::string why = acqbench::soakUnavailable(source); !why.empty()) {
+                Log::critical("--soak: {}", why);
+                return 1;
+            }
+        }
+        if (parser.is_set("soak-gap")) {
+            const std::optional<int> gap = to_int(parser.value("soak-gap"));
+            if (!gap || *gap < 1) {
+                Log::critical("--soak-gap needs a positive integer, got '{}'", parser.value("soak-gap"));
+                return 1;
+            }
+            soak.gap = static_cast<std::uint64_t>(*gap);
+        }
+        if (std::ranges::find(soak.sources, "fiff") != soak.sources.end()) {
+            soak.fiffPath = parser.value("fiff");
+            std::error_code error;
+            if (soak.fiffPath.empty() || !std::filesystem::is_regular_file(path_from_utf8(soak.fiffPath), error)) {
+                Log::critical("--soak fiff needs --fiff with a raw FIFF file, got '{}'", soak.fiffPath);
+                return 1;
+            }
+        }
+        return soakMode(soak, parser.is_set("json") ? parser.value("json") : std::string());
+    }
+    if (parser.is_set("soak-gap") || parser.is_set("fiff")) {
+        Log::critical("--soak-gap and --fiff need --soak");
+        return 1;
     }
 
     std::println("mne_acq_bench {} (mne_acq {}), {} hardware threads", MNE_CPP_VERSION, acq_build_hash(),

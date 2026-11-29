@@ -293,6 +293,13 @@ jobs:
     permissions:
       contents: read
 
+  # ── G10: synthetic://, fiff:// and lsl:// soaked for 10 minutes each ────
+  AcqSoak:
+    if: ${{ !inputs.release_only }}
+    uses: ./.github/workflows/_reusable-acq-soak.yml
+    permissions:
+      contents: read
+
   # ── Performance page numbers, measured on a CI runner ───────────────────
   # The website's numbers come from a quiet developer machine; this job
   # measures the acquisition suite on every push so drifts show up, and keeps
@@ -644,7 +651,7 @@ jobs:
   # it when a later nightly passes.
   NightlyStatus:
     runs-on: ubuntu-24.04
-    needs: [Changes, Quality, Tests, TestsMinQt, Sanitizers, Compiled, WasmBuild, CreateDevRelease, Linux, MacOS, Windows, SDK, Installer, Doxygen, Docs, Website, WebAssembly, ReleaseEvidence]
+    needs: [Changes, Quality, Tests, TestsMinQt, Sanitizers, AcqSoak, Compiled, WasmBuild, CreateDevRelease, Linux, MacOS, Windows, SDK, Installer, Doxygen, Docs, Website, WebAssembly, ReleaseEvidence]
     if: always() && github.event_name == 'schedule' && needs.Changes.outputs.release == 'true'
     permissions:
       issues: write

@@ -1,0 +1,126 @@
+# SPDX-License-Identifier: BSD-3-Clause
+# Copyright (c) 2026 MNE-CPP Authors
+#   Christoph Dinh <christoph.dinh@mne-cpp.org>
+
+# ---------------------------------------------------------------------------
+# Reusable workflow: G10 acquisition soak
+# Called by staging.yml.
+# Builds mne_acq_bench without Qt (with the FIFF bridge and the in-tree LSL)
+# and runs synthetic://, fiff:// (a looped replay of the sample data) and
+# lsl:// (fed by an in-process outlet over loopback) for ten minutes each at
+# their nominal rate, then each once more with a gap of known size dropped on
+# purpose. A run fails on a lost, unreported, repeated or wrong sample, on
+# delivered + lost != committed, on a missed rate, or when the gap is not
+# reported exactly, as one discontinuity. The JSON reports are uploaded.
+# ---------------------------------------------------------------------------
+name: Reusable AcqSoak
+
+on:
+  workflow_call:
+    inputs:
+      seconds:
+        description: Duration of each soak run in seconds.
+        type: number
+        default: 600
+      gap:
+        description: Samples each gap run drops on purpose.
+        type: number
+        default: 1000
+
+env:
+  FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: 'true'
+
+jobs:
+  AcqSoak:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+
+    strategy:
+      fail-fast: false
+      matrix:
+        source: ["synthetic", "fiff", "lsl"]
+
+    steps:
+    - name: Clone repository
+      uses: actions/checkout@v5
+
+    # <print> needs libstdc++ 14; the runner defaults to GCC 13.
+    - name: Use GCC 14
+      run: |
+        echo "CC=gcc-14" >> "$GITHUB_ENV"
+        echo "CXX=g++-14" >> "$GITHUB_ENV"
+
+    - name: Load external dependency versions
+      shell: bash
+      run: ./scripts/ci/load_external_deps.sh max
+
+    - name: Download Eigen
+      env:
+        GH_TOKEN: ${{ github.token }}
+      run: |
+        ./scripts/ci/download_toolchain.sh \
+          --kind eigen \
+          --version "$EIGEN_VERSION" \
+          --output-dir "$GITHUB_WORKSPACE/src/3rdparty/eigen"
+
+    # fiff:// replays the sample data's raw file; only that directory is checked out.
+    - name: Clone the sample data (fiff)
+      if: matrix.source == 'fiff'
+      run: |
+        git clone --depth 1 --filter=blob:none --sparse https://github.com/mne-tools/mne-cpp-test-data.git \
+          resources/data/mne-cpp-test-data
+        git -C resources/data/mne-cpp-test-data sparse-checkout set MEG/sample
+        echo "SOAK_ARGS=--fiff $GITHUB_WORKSPACE/resources/data/mne-cpp-test-data/MEG/sample/sample_audvis_trunc_raw.fif" >> "$GITHUB_ENV"
+
+    # The Qt-free configuration has every library mne_acq_bench needs (mne_acq_fiff, mne_acq_lsl, mne_lsl).
+    - name: Build mne_acq_bench
+      id: build
+      run: |
+        cmake -S . -B build-soak -DCMAKE_BUILD_TYPE=Release -DCMAKE_DISABLE_FIND_PACKAGE_Qt6=ON \
+          -DBUILD_TESTS=OFF -DBUILD_EXAMPLES=OFF -DUSE_ONNXRUNTIME=OFF -DBINARY_OUTPUT_DIRECTORY="$GITHUB_WORKSPACE/build-soak/out"
+        cmake --build build-soak --target mne_acq_bench -j "$(nproc)"
+
+    - name: Soak at the nominal rate
+      env:
+        SOURCE: ${{ matrix.source }}
+        SECONDS_PER_RUN: ${{ inputs.seconds }}
+      run: |
+        read -ra extra <<< "${SOAK_ARGS:-}"
+        build-soak/out/bin/mne_acq_bench --soak "$SOURCE" --paced-seconds "$SECONDS_PER_RUN" "${extra[@]}" \
+          --json "acq-soak-$SOURCE.json"
+
+    - name: Soak with an injected gap
+      if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+      env:
+        SOURCE: ${{ matrix.source }}
+        GAP: ${{ inputs.gap }}
+      run: |
+        read -ra extra <<< "${SOAK_ARGS:-}"
+        build-soak/out/bin/mne_acq_bench --soak "$SOURCE" --soak-gap "$GAP" --paced-seconds 30 "${extra[@]}" \
+          --json "acq-soak-gap-$SOURCE.json"
+
+    - name: Summary
+      if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+      run: |
+        python3 - "acq-soak-${{ matrix.source }}.json" "acq-soak-gap-${{ matrix.source }}.json" <<'EOF' >> "$GITHUB_STEP_SUMMARY"
+        import json, pathlib, sys
+        print("| run | Hz | s | samples | blocks | lost | reported | unreported | gaps | injected | result |")
+        print("|---|---|---|---|---|---|---|---|---|---|---|")
+        for path in sys.argv[1:]:
+            if not pathlib.Path(path).exists():
+                print(f"| {path} | | | | | | | | | | missing |")
+                continue
+            for r in json.loads(pathlib.Path(path).read_text())["runs"]:
+                name = r["source"] + (" (gap)" if r["gap_run"] else "")
+                result = "passed" if r["passed"] else "FAILED: " + "; ".join(r["violations"])
+                print(f"| {name} | {r['nominal_rate']:.1f} | {r['seconds']:.0f} | {r['samples']} | {r['blocks']} | {r['lost']} "
+                      f"| {r['reported']} | {r['unreported']} | {r['gaps']} | {r['injected']} | {result} |")
+        EOF
+
+    - name: Upload reports
+      if: always()
+      uses: actions/upload-artifact@v7
+      with:
+        name: acq-soak-${{ matrix.source }}
+        path: acq-soak-*.json
+        if-no-files-found: ignore

@@ -1,0 +1,105 @@
+---
+title: mne_acq_bench
+sidebar_label: mne_acq_bench
+sidebar_position: 12
+---
+
+# mne_acq_bench
+
+## Overview
+
+`mne_acq_bench` measures and checks the acquisition library (`mne_acq`). By default it runs the performance
+suite: per-call cost of the stream protocol, commit-to-wake latency, verified ring throughput over a channel
+sweep, a DMA card, an output stream, paced runs that must not lose a sample, recording to FIFF and the
+decode/encode converters. The [Performance](../performance.mdx) page shows its numbers.
+
+With `--soak` it runs acquisition sources instead: each source is opened by its URI at its nominal rate and every
+sample it delivers is checked. This is the acquisition integrity check of the release (gate G10): sources run for
+ten minutes each in CI with no lost sample, and a gap dropped on purpose must be reported with its exact size.
+
+## Usage
+
+```bash
+mne_acq_bench [--quick] [--repeats n] [--paced-seconds s] [--rows prefixes] [--json file]
+mne_acq_bench --soak <sources> [--paced-seconds s] [--soak-gap n] [--fiff file] [--json file]
+```
+
+## Options
+
+| Option | Description |
+|---|---|
+| `--quick` | Short runs (about 10 s), for CI regression checks; soak runs last 2 s instead of 10 s |
+| `--repeats <n>` | Runs per measurement (default 3); every value is the best of them |
+| `--paced-seconds <s>` | Duration of each paced run and of each soak run (default 10, or 2 with `--quick`), e.g. 600 for a 10-minute soak |
+| `--rows <prefixes>` | Measure only the rows whose names start with one of these comma-separated prefixes, e.g. `paced_,decode_int16` |
+| `--soak <sources>` | Soak runs instead of the rows: `synthetic`, `fiff`, `lsl`, comma-separated, or `all` |
+| `--soak-gap <n>` | With `--soak`: drop `n` samples on purpose in every run and check that exactly they are reported |
+| `--fiff <file>` | Raw FIFF file that the `fiff` soak replays in a loop |
+| `--json <file>` | Also write the results as JSON |
+| `-h, --help` | Displays help |
+| `-v, --version` | Displays the version |
+
+## Soak Runs
+
+Each source runs through a lossless reader for `--paced-seconds`, paced in real time:
+
+| Source | URI | Rate | Reference the data are compared with |
+|---|---|---|---|
+| `synthetic` | `synthetic://?eeg=64&sfreq=1000&seed=7` (64 EEG channels and a trigger channel) | 1 kHz | The same session generated without pacing; every sample is a function of the seed, its index and its channel |
+| `fiff` | `fiff://<file>?loop=1` | The file's | One unpaced pass over the file; the looped stream repeats it |
+| `lsl` | `lsl://<name>` of an outlet of the in-tree LSL in the same process, over loopback (8 float64 channels) | 1 kHz | The payload: channel `c` of the sample with index `i` carries `i * channels + c` |
+
+A run fails when:
+
+- a sample index is skipped without the reader reporting the skipped samples as lost, or goes back;
+- samples are missing from the sequence (`lsl`: from the payload index) that the reader did not report (`unreported` is not 0);
+- delivered plus reported lost samples differ from the samples the source committed;
+- a delivered sample differs from the reference;
+- a view is overwritten while it is held;
+- fewer than 98 % of the samples of the nominal rate were committed over the run;
+- a soak run loses any sample at all.
+
+With `--soak-gap n` the runs drop samples on purpose instead: after one second the checked reader stalls at
+sample P while the producer may commit up to sample P + n + ring capacity only, so the ring overwrites exactly
+n samples the reader has not taken. `synthetic://` and `fiff://` are held there by a second, gating reader, which
+lets the producer commit whole blocks of 64 samples only, so n is rounded up to whole blocks; `lsl://` is held by
+its outlet, which stops pushing at that sample. The reader must then report exactly these samples as lost, at one
+discontinuity, before the producer goes on. Rings hold at least 65,536 samples or 2 s, so gap runs use fast
+sources, which overrun the ring in 2 to 4 s: `synthetic://` with 4 EEG channels at 32,768 Hz, `fiff://` at
+64 times the file's rate, and the LSL outlet with 4 channels at 32,768 Hz. A gap run lasts at least until one
+second after its gap.
+
+The exit code is 1 if any run fails. The JSON report (`"mode": "soak"`) has one entry per run with `source`,
+`uri`, `channels`, `nominal_rate`, `rate`, `seconds`, `committed`, `samples` (delivered), `blocks` (views),
+`lost` (missing from the sequence), `reported`, `unreported`, `gaps` (discontinuities), `index_skipped`,
+`requested_gap`, `injected`, `mismatched`, `overruns`, `passed` and the `violations`.
+
+## Exit Codes
+
+| Code | Meaning |
+|---|---|
+| 0 | Success |
+| 1 | Usage error, a stream run that lost, corrupted or did not deliver samples, a failed soak run, or the JSON report could not be written |
+
+## Examples
+
+The performance suite, quickly, as the regression check in CI runs it:
+
+```bash
+mne_acq_bench --quick --repeats 1 --json acq.json
+```
+
+The ten-minute soak of every source, as CI runs it, and the gap runs:
+
+```bash
+mne_acq_bench --soak all --paced-seconds 600 \
+  --fiff resources/data/mne-cpp-test-data/MEG/sample/sample_audvis_trunc_raw.fif --json soak.json
+mne_acq_bench --soak all --soak-gap 1000 --paced-seconds 30 \
+  --fiff resources/data/mne-cpp-test-data/MEG/sample/sample_audvis_trunc_raw.fif --json soak-gap.json
+```
+
+## See Also
+
+[mne_acq](tools-acq.mdx) opens the same URIs to list, record, view and re-publish sources.
+
+[Performance](../performance.mdx) shows the numbers of the performance suite.

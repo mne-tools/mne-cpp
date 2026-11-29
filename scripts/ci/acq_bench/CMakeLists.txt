@@ -28,6 +28,10 @@ else()
 endif()
 add_executable(mne_acq_bench "${ACQ_ROOT}/src/tools/acquisition/mne_acq_bench/main.cpp")
 target_link_libraries(mne_acq_bench PRIVATE mne_acq)
+# The soak runs (synthetic:// only here: this build has no FIFF bridge and no LSL) live next to main.cpp since 3.0
+if(EXISTS "${ACQ_ROOT}/src/tools/acquisition/mne_acq_bench/acq_soak.cpp")
+  target_sources(mne_acq_bench PRIVATE "${ACQ_ROOT}/src/tools/acquisition/mne_acq_bench/acq_soak.cpp")
+endif()
 # The tool is standard C++ since 3.0; older commits need Qt Core
 file(READ "${ACQ_ROOT}/src/tools/acquisition/mne_acq_bench/main.cpp" _bench_source)
 if(_bench_source MATCHES "QCoreApplication")

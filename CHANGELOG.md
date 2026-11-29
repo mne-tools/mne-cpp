@@ -438,6 +438,17 @@ aliases; replace the old spelling as below.
   the SDL window of `mne_acq view` and the Qt-free stand-in of
   `mne_screenshot_regression`'s brain render are listed in
   `coverage_policy.json` with their reason, as the SDL backend already was.
+- Acquisition sources are soaked for ten minutes in CI (T3.1, G10):
+  `mne_acq_bench --soak synthetic,fiff,lsl` reads each source by URI at its
+  nominal rate through a lossless reader and checks every sample: contiguous
+  indices, every lost sample reported, delivered plus lost equal to
+  committed, and data equal to the reference (the unpaced session, the file,
+  or the sample-index payload of an in-process LSL outlet over loopback).
+  `--soak-gap n` drops exactly n samples on purpose and requires them to be
+  reported as one discontinuity of that size. The Staging job `AcqSoak`
+  (`_reusable-acq-soak.yml`) soaks each source for 600 s on Linux and runs
+  the gap runs; `test_mne_acq_soak` runs the same checks for a few seconds
+  per source. New manual page: `mne_acq_bench`.
 - The coverage gate also holds every library, application, MNE Scan plugin
   and tool to a floor of its own (`unit_floors` in `coverage_policy.json`,
   whole percents seeded from the last coverage run); a unit without a floor
