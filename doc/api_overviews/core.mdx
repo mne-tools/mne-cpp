@@ -39,6 +39,10 @@ target_link_libraries(my_app PRIVATE MNE-CPP::mne_core)
 | `NamedMatrix` | Matrix with labelled rows and columns, shared-data semantics | Internal | `mneNamedMatrix` |
 | `Transform` | Rigid-body coordinate transformation (4 × 4 homogeneous matrix) between two frames | `mne.transforms.Transform` | `fiffCoordTrans` |
 | `TransformSet` | Chain of transforms (e.g., head → MRI → MNI Talairach) | `mne.transforms` collection | — |
+| `DigPoint` | Single digitised point: kind (cardinal/HPI/EEG/extra), ident, 3D position | `mne._fiff._digitization.DigPoint` | `fiffDigPoint` |
+| `DigPointSet` | Ordered collection of digitiser points with coordinate transform support | `mne.Info['dig']` | — |
+| `DigitizerData` | Digitiser point set with associated head-to-device transformation | `mne.Info['dig']` + transforms | — |
+| `DigMontage` | Digitizer points with the names of their EEG electrodes | `mne.channels.DigMontage` | — |
 
 ## Usage Example
 

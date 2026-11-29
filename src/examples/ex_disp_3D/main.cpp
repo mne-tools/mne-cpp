@@ -44,11 +44,12 @@
 #include <mne/inv/inv_source_estimate.h>
 #include <mne/mne/mne_bem.h>
 
-#include <mne/fiff/fiff_dig_point_set.h>
+#include <mne/core/dig_point_set.h>
 
 #include <mne/inv/minimum_norm/inv_minimum_norm.h>
 
 #include <mne/base/log.h>
+#include <mne/fiff/fiff_dig_io.h>
 
 //=============================================================================================================
 // QT INCLUDES
@@ -554,7 +555,7 @@ int main(int argc, char* argv[])
     pBrainView->loadSensors((QCoreApplication::applicationDirPath() + "/../resources/general/sensorSurfaces/306m_rt.fif").toStdU16String());
 
     // Read and show digitizer points
-    FiffDigPointSet t_Dig((QCoreApplication::applicationDirPath() + "/../resources/data/MNE-sample-data/MEG/sample/sample_audvis-ave.fif").toStdString());
+    DigPointSet t_Dig = read_dig_fif((QCoreApplication::applicationDirPath() + "/../resources/data/MNE-sample-data/MEG/sample/sample_audvis-ave.fif").toStdString()).value();
 
     pModel->addDigitizerData(t_Dig.points());
 

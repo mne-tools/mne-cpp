@@ -22,13 +22,14 @@
 #include <mne/fiff/fiff_info.h>
 #include <mne/fiff/fiff_info_base.h>
 #include <mne/core/transform.h>
-#include <mne/fiff/fiff_dig_point.h>
-#include <mne/fiff/fiff_digitizer_data.h>
+#include <mne/core/dig_point.h>
+#include <mne/core/digitizer_data.h>
 #include <mne/core/named_matrix.h>
 #include <mne/fiff/fiff_ctf_comp.h>
 #include <mne/fiff/fiff_cov.h>
 #include <mne/base/log.h>
 #include <mne/fiff/fiff_trans_io.h>
+#include <mne/fiff/fiff_dig_io.h>
 
 //=============================================================================================================
 // QT INCLUDES
@@ -216,7 +217,7 @@ void TestFiffCoverage::testReadDigitizerDataPoints()
     QVERIFY(raw.info.dig.size() > 0);
     // At least fiducials (3 cardinal + HPI coils)
     int nCardinal = 0;
-    for (const FiffDigPoint& p : raw.info.dig) {
+    for (const DigPoint& p : raw.info.dig) {
         if (p.kind == FIFFV_POINT_CARDINAL)
             nCardinal++;
     }

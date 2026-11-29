@@ -442,7 +442,7 @@ Reads the digitizer data below a node, as MNE-C's load_digitizer_data (digitizer
 
 **Returns:**
 
-- *[Expected](/docs/api/base/expected)&lt; [FiffDigitizerData](/docs/api/fiff/fiff-digitizer-data) &gt;* — The data, all points active, or NotFound if the node holds no digitizer points.
+- *[Expected](/docs/api/base/expected)&lt; [DigitizerData](/docs/api/fiff/fiff-digitizer-data) &gt;* — The data, all points active, or NotFound if the node holds no digitizer points.
 
 ---
 
@@ -693,7 +693,7 @@ Writes a digitizer data point into a fif file
 
 **Parameters:**
 
-- **dig** : *const [FiffDigPoint](/docs/api/fiff/fiff-dig-point) &*
+- **dig** : *const [DigPoint](/docs/api/fiff/fiff-dig-point) &*
   The point to write.
 
 **Returns:**

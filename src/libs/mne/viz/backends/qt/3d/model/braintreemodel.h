@@ -34,7 +34,7 @@
 #include <mne/fs/fs_annotation.h>
 #include <mne/mne/mne_bem_surface.h>
 #include <mne/mne/mne_source_spaces.h>
-#include <mne/fiff/fiff_dig_point.h>
+#include <mne/core/dig_point.h>
 #include <mne/connectivity/network/network.h>
 
 //=============================================================================================================
@@ -90,7 +90,7 @@ public:
     void addDipoles(const mne::InvEcdSet& set);
 
     // Add digitizer points with proper categorization (Cardinal, HPI, EEG, Extra)
-    void addDigitizerData(std::span<const mne::FiffDigPoint> digitizerPoints);
+    void addDigitizerData(std::span<const mne::DigPoint> digitizerPoints);
 
     // Add source space points
     void addSourceSpace(const mne::MNESourceSpaces& srcSpace);

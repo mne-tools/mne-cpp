@@ -19,7 +19,7 @@
 #include <mne/base/string_utils.h>
 #include <mne/fiff/fiff.h>
 #include <mne/fiff/fiff_info.h>
-#include <mne/fiff/fiff_dig_point_set.h>
+#include <mne/core/dig_point_set.h>
 #include <mne/inv/hpi/inv_hpi_fit.h>
 #include <mne/inv/hpi/inv_hpi_data_updater.h>
 #include <mne/math/matrix_io.h>
@@ -279,7 +279,7 @@ int main(int argc, char* argv[])
 
     std::vector<double> vecError(lFreqs.size());
     VectorXd vecGoF;
-    FiffDigPointSet fittedPointSet;
+    DigPointSet fittedPointSet;
 
     // setup Projectors
     // Use SSP + SGM + calibration

@@ -17,7 +17,7 @@
 
 #include <mne/fiff/fiff_stream.h>
 #include <mne/fiff/fiff_file.h>
-#include <mne/fiff/fiff_dig_point.h>
+#include <mne/core/dig_point.h>
 #include <mne/fiff/fiff_tag.h>
 #include <mne/fiff/fiff_dir_entry.h>
 
@@ -83,7 +83,7 @@ static std::vector<DigPt> readFifDig(const std::string& filename)
         if (stream.dir()[k].kind == FIFF_DIG_POINT) {
             std::optional<FiffTag> tag;
             tag = stream.read_tag(stream.dir()[k].pos);
-            FiffDigPoint dp = tag->to_dig_point();
+            DigPoint dp = tag->to_dig_point();
             DigPt p;
             p.kind = dp.kind;
             p.ident = dp.ident;
@@ -152,7 +152,7 @@ static bool writeFifDig(const std::string& filename, const std::vector<DigPt>& p
 
     outStream->start_block(FIFFB_ISOTRAK);
     for (const DigPt& p : points) {
-        FiffDigPoint dp;
+        DigPoint dp;
         dp.kind = p.kind;
         dp.ident = p.ident;
         dp.r[0] = p.r[0];

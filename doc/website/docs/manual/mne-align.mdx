@@ -69,7 +69,7 @@ Re-running ICP after editing fiducials produces a new fit. Returning to an earli
 Two save actions are exposed:
 
 - **Save -trans.fif…** writes the head→MRI rigid transform as a `Transform` via `mne::Transform::write`. The suggested filename derives from the BEM stem (e.g. `subject01-trans.fif`). The transform is what downstream tools (`mne_forward_solution`, `mne_compute_mne`, mne-python's `read_trans`) expect.
-- **Save digitisation FIFF…** writes the captured `ISOTRAK` point set (cardinal, EEG, HSP) via `mne::FiffDigPointSet::write` — useful for archiving the raw capture independently of the transform.
+- **Save digitisation FIFF…** writes the captured `ISOTRAK` point set (cardinal, EEG, HSP) via `mne::DigPointSet::write` — useful for archiving the raw capture independently of the transform.
 
 ![Step 6 — Save](/img/manual/auto/mne-align/step6-save.png)
 

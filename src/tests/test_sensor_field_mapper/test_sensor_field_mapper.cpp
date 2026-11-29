@@ -13,7 +13,7 @@
 #include <mne/viz/brain/sensorfieldmapper.h>
 
 #include <mne/fiff/fiff_constants.h>
-#include <mne/fiff/fiff_dig_point.h>
+#include <mne/core/dig_point.h>
 #include <mne/fiff/fiff_info.h>
 #include <mne/fiff/fiff_raw_data.h>
 #include <mne/fiff/fiff_evoked.h>
@@ -34,9 +34,9 @@ using namespace mne::viz::qt;
 namespace
 {
 
-FiffDigPoint makeDigPoint(int kind, const Vector3f& position, int coordFrame = FIFFV_COORD_HEAD)
+DigPoint makeDigPoint(int kind, const Vector3f& position, int coordFrame = FIFFV_COORD_HEAD)
 {
-    FiffDigPoint point;
+    DigPoint point;
     point.kind = kind;
     point.coord_frame = coordFrame;
     point.r[0] = position.x();

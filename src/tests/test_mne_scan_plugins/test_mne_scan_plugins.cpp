@@ -1095,7 +1095,7 @@ void TestMneScanPlugins::tmsiStreamsTheSimulatedAmplifier()
     QCOMPARE(info->chs[72].ch_name, std::string("STI 014"));
     QCOMPARE(info->chs[72].kind, FIFFV_STIM_CH);
     QVERIFY(info->chs[0].chpos.r0.norm() > 0.05); // on the head, in metres
-    QCOMPARE(std::count_if(info->dig.begin(), info->dig.end(), [](const FiffDigPoint& p) { return p.kind == FIFFV_POINT_CARDINAL; }), 3);
+    QCOMPARE(std::count_if(info->dig.begin(), info->dig.end(), [](const DigPoint& p) { return p.kind == FIFFV_POINT_CARDINAL; }), 3);
     QMutexLocker locker(&mutex);
     bool keyed = false;
     for (const Eigen::MatrixXd& data : blocks) {

@@ -20,12 +20,13 @@
 #include <mne/fiff/fiff_evoked_set.h>
 #include <mne/fiff/fiff_constants.h>
 #include <mne/fiff/fiff_stream.h>
-#include <mne/fiff/fiff_dig_point_set.h>
+#include <mne/core/dig_point_set.h>
 #include <mne/mne/mne_bem.h>
 #include <mne/base/log.h>
 #include <mne/base/string_utils.h>
 #include <mne/fs/fs_surface.h>
 #include <mne/fiff/fiff_trans_io.h>
+#include <mne/fiff/fiff_dig_io.h>
 
 //=============================================================================================================
 // EIGEN INCLUDES
@@ -79,7 +80,7 @@ DataLoader::SensorLoadResult DataLoader::loadSensors(const std::filesystem::path
         return result;
 
     FiffInfo info;
-    FiffDigPointSet digSet;
+    DigPointSet digSet;
     FiffStream stream(fifPath);
 
     if (stream.open()) {
@@ -239,7 +240,7 @@ DataLoader::SensorLoadResult DataLoader::loadSensors(const std::filesystem::path
         result.digitizerPoints = info.dig;
         result.hasDigitizer = true;
     } else if (!result.hasInfo) {
-        if (auto dig = FiffDigPointSet::read(fifPath); dig && !dig->empty()) {
+        if (auto dig = read_dig_fif(fifPath); dig && !dig->empty()) {
             result.digitizerPoints = std::move(*dig);
             result.hasDigitizer = true;
         }

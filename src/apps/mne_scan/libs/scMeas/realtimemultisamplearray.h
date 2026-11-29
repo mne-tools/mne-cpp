@@ -46,7 +46,7 @@
 namespace mne
 {
 class FiffInfo;
-class FiffDigitizerData;
+class DigitizerData;
 }
 
 //=============================================================================================================
@@ -174,7 +174,7 @@ public:
      *
      * @return the current set digitizer data
      */
-    inline std::shared_ptr<mne::FiffDigitizerData> digitizerData();
+    inline std::shared_ptr<mne::DigitizerData> digitizerData();
 
     //=========================================================================================================
     /**
@@ -214,13 +214,13 @@ public:
      *
      * @param[in] digData   digitizer data from measurment
      */
-    void setDigitizerData(std::shared_ptr<mne::FiffDigitizerData> digData);
+    void setDigitizerData(std::shared_ptr<mne::DigitizerData> digData);
 
 private:
     mutable QMutex m_qMutex; /**< Mutex to ensure thread safety. */
 
-    std::shared_ptr<mne::FiffInfo> m_pFiffInfo_orig;                   /**< Original Fiff Info if initialized by fiff info. */
-    std::shared_ptr<mne::FiffDigitizerData> m_pFiffDigitizerData_orig; /**< Original Fiff Digitizer Data */
+    std::shared_ptr<mne::FiffInfo> m_pFiffInfo_orig;           /**< Original Fiff Info if initialized by fiff info. */
+    std::shared_ptr<mne::DigitizerData> m_pDigitizerData_orig; /**< Original Fiff Digitizer Data */
 
     QString m_sXMLLayoutFile;            /**< Layout file name. */
     float m_fSamplingRate;               /**< Sampling rate of the RealTimeSampleArray.*/
@@ -305,10 +305,10 @@ inline std::shared_ptr<mne::FiffInfo> RealTimeMultiSampleArray::info()
     return m_pFiffInfo_orig;
 }
 
-inline std::shared_ptr<mne::FiffDigitizerData> RealTimeMultiSampleArray::digitizerData()
+inline std::shared_ptr<mne::DigitizerData> RealTimeMultiSampleArray::digitizerData()
 {
     QMutexLocker locker(&m_qMutex);
-    return m_pFiffDigitizerData_orig;
+    return m_pDigitizerData_orig;
 }
 
 //=============================================================================================================

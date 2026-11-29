@@ -73,7 +73,7 @@ enum class ElectrodeSource
  *
  * Responsibilities:
  *   - Load sEEG / ECoG contact positions from BIDS iEEG (`*_electrodes.tsv`),
- *     FIFF (`FiffDigPointSet`) or CSV (`label,x,y,z[,lead,type]`).
+ *     FIFF (`DigPointSet`) or CSV (`label,x,y,z[,lead,type]`).
  *   - Group contacts into the depth leads, strips and grids of an
  *     `mne::IeegImplantation`.
  *   - Hand the resulting `mne::viz::ElectrodeObject` to the host through
@@ -98,7 +98,7 @@ public:
     /**
      * Load digitiser points from a FIFF file.
      *
-     * Reads `FiffDigPointSet`, keeps points whose kind is `FIFFV_POINT_EEG`
+     * Reads `DigPointSet`, keeps points whose kind is `FIFFV_POINT_EEG`
      * or `FIFFV_POINT_EXTRA`, and groups them into a single lead named after
      * the file. Existing data is replaced.
      *

@@ -88,11 +88,11 @@ class FiffCov;
 class FiffProj;
 class FiffEvokedSet;
 class NamedMatrix;
-class FiffDigPoint;
+class DigPoint;
 class ChannelInfo;
 class ChannelPosition;
 class Transform;
-class FiffDigitizerData;
+class DigitizerData;
 class FiffAnnotations;
 struct FiffDeviceInfo;
 
@@ -408,7 +408,7 @@ public:
      *
      * @return The data, all points active, or NotFound if the node holds no digitizer points.
      */
-    [[nodiscard]] mne::Expected<FiffDigitizerData> read_digitizer_data(const std::shared_ptr<FiffDirNode>& node);
+    [[nodiscard]] mne::Expected<DigitizerData> read_digitizer_data(const std::shared_ptr<FiffDirNode>& node);
 
     //=========================================================================================================
     /**
@@ -664,7 +664,7 @@ public:
      *
      * @return the position where the digitizer points struct was written to.
      */
-    fiff_long_t write_dig_point(const FiffDigPoint& dig);
+    fiff_long_t write_dig_point(const DigPoint& dig);
 
     //=========================================================================================================
     /**

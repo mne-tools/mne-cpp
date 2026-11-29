@@ -29,7 +29,7 @@
 #include <mne/fiff/fiff_annotations.h>
 #include <mne/fiff/fiff_raw_data.h>
 #include <mne/fiff/fiff_cov.h>
-#include <mne/fiff/fiff_digitizer_data.h>
+#include <mne/core/digitizer_data.h>
 #include <mne/fiff/fiff_info.h>
 #include <mne/fiff/fiff_tag.h>
 #include <mne/fiff/fiff_dir_node.h>
@@ -38,8 +38,9 @@
 #include <mne/core/named_matrix.h>
 #include <mne/core/transform.h>
 #include <mne/fiff/fiff_constants.h>
-#include <mne/fiff/fiff_dig_point_set.h>
+#include <mne/core/dig_point_set.h>
 #include <mne/fiff/fiff_trans_io.h>
+#include <mne/fiff/fiff_dig_io.h>
 
 //=============================================================================================================
 // QT INCLUDES
@@ -274,7 +275,7 @@ void TestFiffStreamPython::coordTrans()
     truncated.type = FIFFT_COORD_TRANS_STRUCT;
     QCOMPARE(truncated.to_coord_trans().from, mne::Transform().from);
     truncated.type = FIFFT_DIG_POINT_STRUCT;
-    QCOMPARE(truncated.to_dig_point().kind, FiffDigPoint().kind);
+    QCOMPARE(truncated.to_dig_point().kind, DigPoint().kind);
     truncated.type = FIFFT_ID_STRUCT;
     QCOMPARE(truncated.to_fiff_id().version, FiffId().version);
     truncated.type = FIFFT_CH_INFO_STRUCT;
@@ -439,7 +440,7 @@ void TestFiffStreamPython::readsMeasInfo()
     QVERIFY(stream.read_meas_info(stream.dirtree(), info, meas));
 
     // The Isotrak's own FIFF_MNE_COORD_FRAME overrides the head-frame default.
-    const FiffDigitizerData digData = stream.read_digitizer_data(stream.dirtree()).value();
+    const DigitizerData digData = stream.read_digitizer_data(stream.dirtree()).value();
     QCOMPARE(digData.coord_frame, FIFFV_COORD_MRI);
     QCOMPARE(digData.points.size(), std::size_t{3});
     QCOMPARE(digData.points[2].coord_frame, FIFFV_COORD_MRI);
@@ -465,7 +466,7 @@ void TestFiffStreamPython::readsMeasInfo()
     QVERIFY((info.dev_ctf_t.trans - devCtf).cwiseAbs().maxCoeff() < 1e-6f);
 
     QCOMPARE(info.dig.size(), 3);
-    for (const FiffDigPoint& d : info.dig)
+    for (const DigPoint& d : info.dig)
         QCOMPARE(d.coord_frame, FIFFV_COORD_MRI);
     QVERIFY((Map<const Vector3f>(info.dig[1].r) - Vector3f(0.0f, 0.1f, 0.0f)).norm() < 1e-7f);
     QCOMPARE(info.dig_trans.from, FIFFV_COORD_MRI);
@@ -634,7 +635,7 @@ void TestFiffStreamPython::refusesUnwritablePath()
     RowVectorXd cals;
     QVERIFY(!FiffStream::start_writing_raw(path.toStdString(), info, cals));
     QVERIFY(!write_trans(path.toStdString(), mne::Transform()));
-    QVERIFY(!FiffDigPointSet().write(path.toStdString()));
+    QVERIFY(!write_dig(path.toStdString(), DigPointSet()));
     QVERIFY(!QFileInfo::exists(path));
 
     // The channel list, not the nchan field (-1 when never set), decides what is written.
@@ -642,7 +643,7 @@ void TestFiffStreamPython::refusesUnwritablePath()
     // (mne.io.read_raw_fif reads the same three points, both strings and the 4 mm CTF shift).
     info.nchan = -1;
     for (int k = 0; k < 3; ++k) {
-        FiffDigPoint point;
+        DigPoint point;
         point.kind = FIFFV_POINT_CARDINAL;
         point.ident = k + 1;
         point.coord_frame = FIFFV_COORD_HEAD;

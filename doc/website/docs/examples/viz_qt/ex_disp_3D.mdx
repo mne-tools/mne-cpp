@@ -67,7 +67,7 @@ The documented classes this example uses most:
 
 ## Used in the API reference
 
-- [FiffDigPointSet](../../api/fiff/fiff-dig-point-set.mdx)
+- [DigPointSet](../../api/fiff/fiff-dig-point-set.mdx)
 - [MNEBem](../../api/mne/mne-bem.mdx)
 - [MNESourceSpaces](../../api/mne/mne-source-spaces.mdx)
 - [GradientStop](../../api/viz/gradient-stop.mdx)
@@ -123,7 +123,7 @@ The documented classes this example uses most:
 #include <mne/inv/inv_source_estimate.h>
 #include <mne/mne/mne_bem.h>
 
-#include <mne/fiff/fiff_dig_point_set.h>
+#include <mne/core/dig_point_set.h>
 
 #include <mne/inv/minimum_norm/inv_minimum_norm.h>
 
@@ -633,7 +633,7 @@ int main(int argc, char* argv[])
     pBrainView->loadSensors((QCoreApplication::applicationDirPath() + "/../resources/general/sensorSurfaces/306m_rt.fif").toStdU16String());
 
     // Read and show digitizer points
-    FiffDigPointSet t_Dig((QCoreApplication::applicationDirPath() + "/../resources/data/MNE-sample-data/MEG/sample/sample_audvis-ave.fif").toStdString());
+    DigPointSet t_Dig((QCoreApplication::applicationDirPath() + "/../resources/data/MNE-sample-data/MEG/sample/sample_audvis-ave.fif").toStdString());
 
     pModel->addDigitizerData(t_Dig.points());
 

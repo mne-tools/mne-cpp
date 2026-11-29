@@ -25,7 +25,7 @@
 #include <mne/fiff/fiff_stream.h>
 #include <mne/fiff/fiff_dir_node.h>
 #include <mne/fiff/fiff_tag.h>
-#include <mne/fiff/fiff_dig_point.h>
+#include <mne/core/dig_point.h>
 #include <mne/mne/mne_bem.h>
 #include <mne/mne/mne_forward_solution.h>
 #include <mne/fiff/fiff_trans_io.h>
@@ -912,7 +912,7 @@ private slots:
 
         mne::FiffRawData raw(outPath.toStdString());
         QCOMPARE(raw.info.dig.size(), 4);
-        for (const mne::FiffDigPoint& p : raw.info.dig)
+        for (const mne::DigPoint& p : raw.info.dig)
             QCOMPARE(p.coord_frame, FIFFV_COORD_HEAD);
         QCOMPARE(raw.info.dig[1].ident, FIFFV_POINT_NASION);
         QVERIFY(std::abs(raw.info.dig[1].r[0]) < 1e-6f && raw.info.dig[1].r[1] > 0.0f);

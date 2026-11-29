@@ -31,8 +31,8 @@
 #include "../inv_global.h"
 #include "inv_sensor_set.h"
 #include <mne/core/channel_info.h>
-#include <mne/fiff/fiff_dig_point_set.h>
-#include <mne/fiff/fiff_dig_point.h>
+#include <mne/core/dig_point_set.h>
+#include <mne/core/dig_point.h>
 
 //=============================================================================================================
 // STL INCLUDES
@@ -48,7 +48,7 @@
 namespace mne
 {
 class FiffInfo;
-class FiffDigPointSet;
+class DigPointSet;
 }
 
 //=============================================================================================================
@@ -142,7 +142,7 @@ private:
      * @param[in]   dig             The digitizer points to extract the hpi coils from.
      *
      */
-    void updateHpiDigitizer(const mne::FiffDigPointSet& dig);
+    void updateHpiDigitizer(const mne::DigPointSet& dig);
 
     //=========================================================================================================
     /**

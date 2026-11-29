@@ -20,7 +20,7 @@
 
 #include <mne/fiff/fiff_constants.h>
 #include <mne/core/transform.h>
-#include <mne/fiff/fiff_dig_point.h>
+#include <mne/core/dig_point.h>
 #include <mne/fiff/fiff_file.h>
 #include <mne/mne/mne_bem.h>
 #include <mne/mne/mne_icp.h>
@@ -358,13 +358,13 @@ void Align3DView::rebuildDigitizerLayer()
         return;
     }
 
-    std::vector<mne::FiffDigPoint> fiffPts;
+    std::vector<mne::DigPoint> fiffPts;
     fiffPts.reserve(m_pPoints->points().size());
 
     const QMatrix4x4 devToMri = trackerToMri();
 
     for (const auto& pt : m_pPoints->points()) {
-        mne::FiffDigPoint dig;
+        mne::DigPoint dig;
         dig.coord_frame = FIFFV_COORD_HEAD;
         const QVector3D pos = devToMri.map(toQt(pt.position));
         dig.r[0] = pos.x();

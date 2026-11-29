@@ -84,8 +84,8 @@ The documented classes this example uses most:
 // INCLUDES
 //=============================================================================================================
 
-#include "mne/fiff/fiff_dig_point_set.h"
-#include "mne/fiff/fiff_dig_point.h"
+#include "mne/core/dig_point_set.h"
+#include "mne/core/dig_point.h"
 #include "mne/core/transform.h"
 #include "mne/mne/mne_bem.h"
 #include "mne/mne/mne_bem_surface.h"
@@ -344,11 +344,11 @@ int main(int argc, char* argv[])
     std::shared_ptr<MNEProjectToSurface> mneSurfacePoints = std::make_shared<MNEProjectToSurface>(*bemSurface);
 
     // read digitizer data
-    const FiffDigPointSet dig(parser.value(digOption).toStdString());
-    FiffDigPointSet digSetSrc = dig.pick_types({FIFFV_POINT_CARDINAL}); // Fiducials Head-Space
-    FiffDigPointSet digSetDst = digSetSrc;
+    const DigPointSet dig(parser.value(digOption).toStdString());
+    DigPointSet digSetSrc = dig.pick_types({FIFFV_POINT_CARDINAL}); // Fiducials Head-Space
+    DigPointSet digSetDst = digSetSrc;
     digSetDst.apply_transform(transHeadMriRef);
-    FiffDigPointSet digSetHsp = dig.pick_types({FIFFV_POINT_CARDINAL, FIFFV_POINT_HPI, FIFFV_POINT_EXTRA, FIFFV_POINT_EEG}); // Head shape points Head-Space
+    DigPointSet digSetHsp = dig.pick_types({FIFFV_POINT_CARDINAL, FIFFV_POINT_HPI, FIFFV_POINT_EXTRA, FIFFV_POINT_EEG}); // Head shape points Head-Space
 
     // Initial Fiducial Alignment
     // Declare variables

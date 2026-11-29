@@ -5,7 +5,7 @@
 //=============================================================================================================
 // test_fiff_fs_library.cpp — Comprehensive tests for the FIFF and FS (FreeSurfer) libraries
 //
-// Covers: FiffRawData, FiffEvokedSet, FiffDigPointSet, FiffInfo, FiffInfoBase,
+// Covers: FiffRawData, FiffEvokedSet, DigPointSet, FiffInfo, FiffInfoBase,
 //         Transform, NamedMatrix, FiffEvents,
 //         FsSurface, FsSurfaceSet, FsAnnotation, FsAnnotationSet, FsLabel, FsColortable
 //=============================================================================================================
@@ -28,17 +28,17 @@
 #include <mne/fiff/fiff_stream.h>
 #include <mne/fiff/fiff_proj.h>
 #include <mne/fiff/fiff_events.h>
-#include <mne/fiff/fiff_dig_point_set.h>
+#include <mne/core/dig_point_set.h>
 #include <mne/fiff/fiff_info.h>
 #include <mne/fiff/fiff_info_base.h>
 #include <mne/core/transform.h>
 #include <mne/base/string_utils.h>
-#include <mne/fiff/fiff_dig_point.h>
+#include <mne/core/dig_point.h>
 #include <mne/core/named_matrix.h>
 #include <mne/core/channel_info.h>
 #include <mne/fiff/fiff_tag.h>
 #include <mne/fiff/fiff_data_ref.h>
-#include <mne/fiff/fiff_digitizer_data.h>
+#include <mne/core/digitizer_data.h>
 #include <mne/fiff/fiff_global.h>
 #include <mne/fiff/fiff_id.h>
 #include <Eigen/Sparse>
@@ -55,6 +55,7 @@
 #include <mne/fs/fs_colortable.h>
 #include <mne/fs/fs_global.h>
 #include <mne/fiff/fiff_trans_io.h>
+#include <mne/fiff/fiff_dig_io.h>
 #include <cstdlib>
 
 using namespace mne;
@@ -413,9 +414,9 @@ void TestFiffFsLibrary::fiff_evokedSetCompensate()
 
 void TestFiffFsLibrary::fiff_digPointSetRoundtrip()
 {
-    FiffDigPointSet digSet;
+    DigPointSet digSet;
     for (int i = 0; i < 5; i++) {
-        FiffDigPoint pt;
+        DigPoint pt;
         pt.kind = FIFFV_POINT_EXTRA;
         pt.ident = i;
         pt.r[0] = 0.01f * i;
@@ -430,25 +431,25 @@ void TestFiffFsLibrary::fiff_digPointSetRoundtrip()
     QTemporaryDir scratch;
     QString tmpPath = scratch.filePath("test_dig_tmp.fif");
     QFile::remove(tmpPath);
-    QVERIFY(digSet.write(tmpPath.toStdString()).has_value());
+    QVERIFY(write_dig(tmpPath.toStdString(), digSet).has_value());
 
     // Read back
     {
-        FiffDigPointSet readSet(tmpPath.toStdString());
+        DigPointSet readSet = read_dig_fif(tmpPath.toStdString()).value();
         QVERIFY(readSet.size() > 0);
     }
 
-    FiffDigPointSet extras = digSet.pick_types({FIFFV_POINT_EXTRA});
+    DigPointSet extras = digSet.pick_types({FIFFV_POINT_EXTRA});
     QCOMPARE(extras.size(), std::size_t{5});
 
     // operator[]
-    FiffDigPoint& pt0 = digSet[0];
+    DigPoint& pt0 = digSet[0];
     QCOMPARE(pt0.kind, FIFFV_POINT_EXTRA);
 
     QCOMPARE(digSet.points().size(), std::size_t{5});
 
     // clear
-    FiffDigPointSet copy(digSet);
+    DigPointSet copy(digSet);
     copy.clear();
     QVERIFY(copy.empty());
 
@@ -1249,7 +1250,7 @@ void TestFiffFsLibrary::fiffStream_writeCoordTrans()
 void TestFiffFsLibrary::fiffStream_writeDigPoint()
 {
     auto stream = FiffStream::start_file(std::make_unique<mne::MemoryByteStream>());
-    FiffDigPoint digPoint;
+    DigPoint digPoint;
     digPoint.kind = FIFFV_POINT_HPI;
     digPoint.ident = 1;
     digPoint.r[0] = 0.06f;
@@ -1407,7 +1408,7 @@ void TestFiffFsLibrary::fiff_microCoveragePush()
 {
     qint32 storageSize = FiffDataRef::storage_size();
     QVERIFY(storageSize > 0);
-    FiffDigitizerData digData;
+    DigitizerData digData;
     QVERIFY(digData.nfids() == 0);
     auto stream = FiffStream::start_file(std::make_unique<mne::MemoryByteStream>());
     fiff_int_t val2 = 1;

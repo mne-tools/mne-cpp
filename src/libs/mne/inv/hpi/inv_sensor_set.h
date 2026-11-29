@@ -58,7 +58,7 @@ class FwdCoilSet;
 namespace mne
 {
 class Transform;
-class FiffDigPointSet;
+class DigPointSet;
 class ChannelInfo;
 }
 

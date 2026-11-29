@@ -16,8 +16,8 @@
 // INCLUDES
 //=============================================================================================================
 
-#include "mne/fiff/fiff_dig_point_set.h"
-#include "mne/fiff/fiff_dig_point.h"
+#include "mne/core/dig_point_set.h"
+#include "mne/core/dig_point.h"
 #include "mne/core/transform.h"
 #include "mne/mne/mne_bem.h"
 #include "mne/mne/mne_bem_surface.h"
@@ -26,6 +26,7 @@
 #include <mne/base/log.h>
 #include <mne/base/string_utils.h>
 #include <mne/fiff/fiff_trans_io.h>
+#include <mne/fiff/fiff_dig_io.h>
 
 //=============================================================================================================
 // QT INCLUDES
@@ -113,11 +114,11 @@ void TestCoregistration::initTestCase()
     std::shared_ptr<MNEProjectToSurface> mneSurfacePoints = std::make_shared<MNEProjectToSurface>(*bemSurface);
 
     // read digitizer data
-    const FiffDigPointSet dig((QCoreApplication::applicationDirPath() + "/../resources/data/mne-cpp-test-data/MEG/sample/sample_audvis-ave.fif").toStdString());
-    FiffDigPointSet digSetSrc = dig.pick_types({FIFFV_POINT_CARDINAL}); // Fiducials Head-Space
-    FiffDigPointSet digSetDst = digSetSrc;                              // Fiducials MRI-Space
+    const DigPointSet dig = read_dig_fif((QCoreApplication::applicationDirPath() + "/../resources/data/mne-cpp-test-data/MEG/sample/sample_audvis-ave.fif").toStdString()).value();
+    DigPointSet digSetSrc = dig.pick_types({FIFFV_POINT_CARDINAL}); // Fiducials Head-Space
+    DigPointSet digSetDst = digSetSrc;                              // Fiducials MRI-Space
     digSetDst.apply_transform(transFitMatchedRef);
-    FiffDigPointSet digSetHsp = dig.pick_types({FIFFV_POINT_CARDINAL, FIFFV_POINT_HPI, FIFFV_POINT_EXTRA}); // Head shape points Head-Space
+    DigPointSet digSetHsp = dig.pick_types({FIFFV_POINT_CARDINAL, FIFFV_POINT_HPI, FIFFV_POINT_EXTRA}); // Head shape points Head-Space
 
     // Initial Fiducial Alignment
     // Declare variables

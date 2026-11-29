@@ -12,6 +12,9 @@ set(SOURCES
     named_matrix.cpp
     transform.cpp
     transform_set.cpp
+    dig_point.cpp
+    dig_point_set.cpp
+    digitizer_data.cpp
 )
 
 set(HEADERS
@@ -24,6 +27,10 @@ set(HEADERS
     named_matrix.h
     transform.h
     transform_set.h
+    dig_point.h
+    dig_point_set.h
+    dig_montage.h
+    digitizer_data.h
 )
 
 add_library(${PROJECT_NAME} ${SOURCES} ${HEADERS})

@@ -23,7 +23,7 @@
 #include <mne/fiff/fiff_evoked.h>
 #include <mne/fiff/fiff_evoked_set.h>
 #include <mne/fiff/fiff_constants.h>
-#include <mne/fiff/fiff_dig_point_set.h>
+#include <mne/core/dig_point_set.h>
 
 using namespace mne;
 using namespace Eigen;
@@ -538,7 +538,7 @@ private slots:
             QSKIP("No test data");
         FiffRawData raw((m_sDataPath + "/MEG/sample/sample_audvis_trunc_raw.fif").toStdString());
 
-        FiffDigPointSet digSet = raw.info.dig;
+        DigPointSet digSet = raw.info.dig;
         if (digSet.size() == 0)
             QSKIP("No dig points");
 
@@ -546,7 +546,7 @@ private slots:
 
         // Check that dig points have valid coordinates
         for (int i = 0; i < std::ssize(digSet); ++i) {
-            FiffDigPoint dp = digSet[i];
+            DigPoint dp = digSet[i];
             QVERIFY(dp.kind >= 0);
         }
     }

@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: BSD-3-Clause
  * Copyright (c) 2016-2026 MNE-CPP Authors
  *
- * @file     fiff_dig_point_set.h
+ * @file     dig_point_set.h
  * @author   Jana Kiesel <jana.kiesel@tu-ilmenau.de>;
  *           Christoph Dinh <christoph.dinh@mne-cpp.org>;
  *           Lorenz Esch <lorenz.esch@tu-ilmenau.de>;
@@ -14,43 +14,37 @@
  * @date     July 2016
  * @brief    Container for the FIFF_DIG_POINT records of a measurement (a parsed FIFFB_ISOTRAK block).
  *
- * @ref mne::FiffDigPointSet holds the head-coordinate point cloud associated
+ * @ref mne::DigPointSet holds the head-coordinate point cloud associated
  * with one recording: cardinal fiducials, HPI coil positions, EEG
  * electrodes and the extra head-shape samples. It is what
  * @ref mne::FiffStream returns when asked for the contents of an
  * @c FIFFB_ISOTRAK / @c FIFFB_HPI_MEAS block, and what
- * @ref mne::FiffDigitizerData consumes when constructing a digitization
+ * @ref mne::DigitizerData consumes when constructing a digitization
  * view for the registration GUIs. Round-trips with the @c info['dig']
  * list in MNE-Python.
  */
 
-#ifndef FIFFLIB_FIFF_DIG_POINT_SET_H
-#define FIFFLIB_FIFF_DIG_POINT_SET_H
+#ifndef CORE_DIG_POINT_SET_H
+#define CORE_DIG_POINT_SET_H
 
 //=============================================================================================================
 // INCLUDES
 //=============================================================================================================
 
-#include "fiff_global.h"
-#include "fiff_stream.h"
-#include "fiff_dig_point.h"
-#include <mne/base/error.h>
+#include "core_global.h"
+#include <mne/base/string_utils.h>
+#include "dig_point.h"
 
 //=============================================================================================================
 // STL INCLUDES
 //=============================================================================================================
 
 #include <cstddef>
-#include <filesystem>
 #include <initializer_list>
 #include <memory>
 #include <span>
 #include <string>
 #include <vector>
-
-//=============================================================================================================
-// FORWARD DECLARATIONS
-//=============================================================================================================
 
 //=============================================================================================================
 // DEFINE NAMESPACE mne
@@ -63,12 +57,12 @@ namespace mne
 // mne FORWARD DECLARATIONS
 //=============================================================================================================
 
-class FiffDigPoint;
-class FiffDirNode;
+class DigPoint;
+class Transform;
 
 //=============================================================================================================
 /**
- * @brief Collection of @ref FiffDigPoint records as parsed from a FIFFB_ISOTRAK block.
+ * @brief Collection of @ref DigPoint records as parsed from a FIFFB_ISOTRAK block.
  *
  * A contiguous range of points with the container interface of std::vector, plus
  * the selection, transformation and file operations of mne.io.Info["dig"].
@@ -76,18 +70,18 @@ class FiffDirNode;
  * @snippet ex_fiff_api/main.cpp fiff_dig_point_set_usage
  */
 
-class FIFFSHARED_EXPORT FiffDigPointSet
+class CORESHARED_EXPORT DigPointSet
 {
 public:
-    using value_type = FiffDigPoint;                                  /**< Element type. */
-    using iterator = std::vector<FiffDigPoint>::iterator;             /**< Iterator. */
-    using const_iterator = std::vector<FiffDigPoint>::const_iterator; /**< Constant iterator. */
+    using value_type = DigPoint;                                  /**< Element type. */
+    using iterator = std::vector<DigPoint>::iterator;             /**< Iterator. */
+    using const_iterator = std::vector<DigPoint>::const_iterator; /**< Constant iterator. */
 
     //=========================================================================================================
     /**
      * Constructs an empty set.
      */
-    FiffDigPointSet() = default;
+    DigPointSet() = default;
 
     //=========================================================================================================
     /**
@@ -95,35 +89,7 @@ public:
      *
      * @param[in] points   The digitizer points.
      */
-    explicit FiffDigPointSet(std::vector<FiffDigPoint> points);
-
-    //=========================================================================================================
-    /**
-     * Reads the digitizer points of a FIFF file, like read(); throws mne::Error if it cannot.
-     *
-     * @param[in] path   The file.
-     */
-    explicit FiffDigPointSet(const std::filesystem::path& path);
-
-    //=========================================================================================================
-    /**
-     * Reads the digitizer points of a FIFF file, like mne.io.read_info(path)["dig"].
-     *
-     * @param[in] path   The file.
-     *
-     * @return The points, or why the file cannot be read.
-     */
-    [[nodiscard]] static mne::Expected<FiffDigPointSet> read(const std::filesystem::path& path);
-
-    //=========================================================================================================
-    /**
-     * Reads the digitizer points of the isotrak block of a FIFF stream, opening it if needed.
-     *
-     * @param[in, out] stream   The stream.
-     *
-     * @return The points, which are none if the stream holds no isotrak block, or why the stream cannot be read.
-     */
-    [[nodiscard]] static mne::Expected<FiffDigPointSet> read(FiffStream& stream);
+    explicit DigPointSet(std::vector<DigPoint> points);
 
     /** @return Whether the set holds no point. */
     bool empty() const noexcept
@@ -148,19 +114,19 @@ public:
      *
      * @param[in] point   The point.
      */
-    void push_back(const FiffDigPoint& point)
+    void push_back(const DigPoint& point)
     {
         m_points.push_back(point);
     }
 
     /** @return The first point; the set must not be empty. */
-    const FiffDigPoint& front() const
+    const DigPoint& front() const
     {
         return m_points.front();
     }
 
     /** @return The last point; the set must not be empty. */
-    const FiffDigPoint& back() const
+    const DigPoint& back() const
     {
         return m_points.back();
     }
@@ -170,7 +136,7 @@ public:
      *
      * @return Point @p idx.
      */
-    const FiffDigPoint& operator[](std::size_t idx) const
+    const DigPoint& operator[](std::size_t idx) const
     {
         return m_points[idx];
     }
@@ -180,7 +146,7 @@ public:
      *
      * @return Point @p idx.
      */
-    FiffDigPoint& operator[](std::size_t idx)
+    DigPoint& operator[](std::size_t idx)
     {
         return m_points[idx];
     }
@@ -203,28 +169,10 @@ public:
     } /**< @return Past the last point. */
 
     /** @return The points, contiguous in memory. */
-    std::span<const FiffDigPoint> points() const noexcept
+    std::span<const DigPoint> points() const noexcept
     {
         return m_points;
     }
-
-    //=========================================================================================================
-    /**
-     * Writes the points to a FIFF file, replacing it, like mne.io.write_info writes info["dig"].
-     *
-     * @param[in] path   The file.
-     *
-     * @return Nothing, or why the file cannot be written.
-     */
-    [[nodiscard]] mne::Expected<void> write(const std::filesystem::path& path) const;
-
-    //=========================================================================================================
-    /**
-     * Writes the points as an isotrak block inside a measurement info block.
-     *
-     * @param[in, out] stream   The stream.
-     */
-    void write_to_stream(FiffStream& stream) const;
 
     //=========================================================================================================
     /**
@@ -233,10 +181,10 @@ public:
      *
      * @return The points of those kinds, in their order in this set.
      */
-    FiffDigPointSet pick_types(std::span<const int> kinds) const;
+    DigPointSet pick_types(std::span<const int> kinds) const;
 
     /** @copydoc pick_types(std::span<const int>) const */
-    FiffDigPointSet pick_types(std::initializer_list<int> kinds) const
+    DigPointSet pick_types(std::initializer_list<int> kinds) const
     {
         return pick_types(std::span<const int>(kinds.begin(), kinds.size()));
     }
@@ -260,9 +208,9 @@ public:
     bool transform_to_head();
 
 private:
-    std::vector<FiffDigPoint> m_points;
+    std::vector<DigPoint> m_points;
 };
 
 } // namespace mne
 
-#endif // FIFFLIB_FIFF_DIG_POINT_SET_H
+#endif // CORE_DIG_POINT_SET_H

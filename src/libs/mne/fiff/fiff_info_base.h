@@ -40,7 +40,7 @@
 #include "fiff_types.h"
 #include "fiff_id.h"
 #include <mne/core/channel_info.h>
-#include "fiff_dig_point.h"
+#include <mne/core/dig_point.h>
 #include "fiff_ctf_comp.h"
 #include <mne/core/transform.h>
 #include "fiff_proj.h"

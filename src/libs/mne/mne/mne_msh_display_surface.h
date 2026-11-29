@@ -62,7 +62,7 @@ class MNEMshColorScaleDef;
 
 namespace mne
 {
-class FiffDigitizerData;
+class DigitizerData;
 }
 
 namespace mne
@@ -152,8 +152,8 @@ public:
      *
      * @return OK on success, FAIL on error.
      */
-    int align_fiducials(mne::FiffDigitizerData& head_dig,
-                        const mne::FiffDigitizerData& mri_dig,
+    int align_fiducials(mne::DigitizerData& head_dig,
+                        const mne::DigitizerData& mri_dig,
                         int niter,
                         int scale_head,
                         float omit_dist,
@@ -166,7 +166,7 @@ public:
      * @param[in]  mri_fid  MRI fiducial locations (LPA, nasion, RPA rows), in m.
      * @param[out] scales   Receives the per-axis scale factors (all set to 1 if a sphere fit fails).
      */
-    void get_head_scale(mne::FiffDigitizerData& dig,
+    void get_head_scale(mne::DigitizerData& dig,
                         const Eigen::Matrix<float, 3, 3, Eigen::RowMajor>& mri_fid,
                         Eigen::Vector3f& scales);
 
@@ -178,7 +178,7 @@ public:
      *
      * @return Number of points discarded.
      */
-    int discard_outlier_digitizer_points(mne::FiffDigitizerData& d,
+    int discard_outlier_digitizer_points(mne::DigitizerData& d,
                                          float maxdist) const;
 
     /**
@@ -188,7 +188,7 @@ public:
      * @param[in]      do_all     If true, include inactive and discarded points.
      * @param[in]      do_approx  If true, start the closest-point search from the previously found triangles.
      */
-    void calculate_digitizer_distances(mne::FiffDigitizerData& dig,
+    void calculate_digitizer_distances(mne::DigitizerData& dig,
                                        bool do_all, bool do_approx) const;
 
     /**
@@ -201,7 +201,7 @@ public:
      *
      * @return OK on success, FAIL if no adjustable transform exists, fewer than 3 points are active, or the fit fails.
      */
-    int iterate_alignment_once(mne::FiffDigitizerData& dig,
+    int iterate_alignment_once(mne::DigitizerData& dig,
                                int nasion_weight,
                                const std::optional<Eigen::Vector3f>& nasion_mri,
                                int last_step) const;
@@ -213,7 +213,7 @@ public:
      *
      * @return RMS distance of the active, non-discarded points, in m.
      */
-    float rms_digitizer_distance(mne::FiffDigitizerData& dig) const;
+    float rms_digitizer_distance(mne::DigitizerData& dig) const;
 
     /**
      * Scale a display surface's bounding box and all vertex positions.

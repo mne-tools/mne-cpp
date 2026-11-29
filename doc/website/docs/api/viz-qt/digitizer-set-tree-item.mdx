@@ -17,7 +17,7 @@ class mne::viz::qt::DigitizerSetTreeItem
 
 [`DigitizerSetTreeItem`](/docs/api/viz-qt/digitizer-set-tree-item) is a container item that groups digitizer points by category.
 
-It parses a list of [`FiffDigPoint`](/docs/api/fiff/fiff-dig-point) entries and creates child [`DigitizerTreeItem`](/docs/api/viz-qt/digitizer-tree-item) instances for each category: Cardinal (Nasion, LPA, RPA), HPI, EEG, and Extra (head shape).
+It parses a list of [`DigPoint`](/docs/api/fiff/fiff-dig-point) entries and creates child [`DigitizerTreeItem`](/docs/api/viz-qt/digitizer-tree-item) instances for each category: Cardinal (Nasion, LPA, RPA), HPI, EEG, and Extra (head shape).
 
 This matches the mne_viz_qt [`DigitizerSetTreeItem`](/docs/api/viz-qt/digitizer-set-tree-item) pattern, providing per-category color coding, sizing, and independent visibility control.
 
@@ -52,7 +52,7 @@ Constructs a [`DigitizerSetTreeItem`](/docs/api/viz-qt/digitizer-set-tree-item) 
 - **text** : *const QString &*
   Display text (e.g. "Digitizer").
 
-- **digitizerPoints** : *std::span&lt; const [FiffDigPoint](/docs/api/fiff/fiff-dig-point) &gt;*
+- **digitizerPoints** : *std::span&lt; const [DigPoint](/docs/api/fiff/fiff-dig-point) &gt;*
   List of FIFF digitizer points to categorize.
 
 ---

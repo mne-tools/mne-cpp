@@ -41,7 +41,7 @@
 #include "../scene/sourceestimatemanager.h"
 #include "../scene/rtsensorstreammanager.h"
 #include <mne/core/transform.h>
-#include <mne/fiff/fiff_dig_point_set.h>
+#include <mne/core/dig_point_set.h>
 #include <mne/viz/views/brain_view_interaction.h>
 #include <mne/viz/views/brain_view_overlay.h>
 #include <mne/viz/views/camera.h>
@@ -1650,7 +1650,7 @@ private:
 
     // ── Coordinate transforms ──────────────────────────────────────────
     mne::Transform m_headToMriTrans;                              /**< Head-to-MRI coordinate transform. */
-    mne::FiffDigPointSet m_cardinalDigPoints;                     /**< Cardinal dig points from last sensor load. */
+    mne::DigPointSet m_cardinalDigPoints;                         /**< Cardinal dig points from last sensor load. */
     bool m_applySensorTrans = true;                               /**< Whether to apply the transform to sensors/digitizers. */
     std::filesystem::path m_megHelmetOverridePath;                /**< Optional override path for MEG helmet surface. */
     Eigen::Matrix4f m_devHeadTrans = Eigen::Matrix4f::Identity(); /**< Device→Head transformation from last sensor load. */

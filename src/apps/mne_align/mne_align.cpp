@@ -18,8 +18,8 @@
 #include "align_wizard.h"
 
 #include <mne/fiff/fiff_constants.h>
-#include <mne/fiff/fiff_dig_point.h>
-#include <mne/fiff/fiff_dig_point_set.h>
+#include <mne/core/dig_point.h>
+#include <mne/core/dig_point_set.h>
 #include <mne/mne/mne_bem.h>
 #include <mne/mne/mne_bem_surface.h>
 #include <mne/mne/mne_icp.h>
@@ -27,6 +27,7 @@
 #include <mne/core/transform.h>
 #include <mne/base/string_utils.h>
 #include <mne/fiff/fiff_trans_io.h>
+#include <mne/fiff/fiff_dig_io.h>
 
 #include <QAction>
 #include <QCloseEvent>
@@ -409,11 +410,11 @@ void MneAlign::onWizardStepChanged(MNEALIGN::AlignStep step)
 
 void MneAlign::onWizardSaveDigitisation(const QString& outPath)
 {
-    FiffDigPointSet set;
+    DigPointSet set;
     int eegIdent = 1;
     int hspIdent = 1;
     for (const auto& p : m_pPoints->points()) {
-        FiffDigPoint dig;
+        DigPoint dig;
         dig.coord_frame = FIFFV_COORD_HEAD;
         dig.r[0] = p.position.x();
         dig.r[1] = p.position.y();
@@ -435,7 +436,7 @@ void MneAlign::onWizardSaveDigitisation(const QString& outPath)
         set.push_back(dig);
     }
 
-    if (auto written = set.write(outPath.toStdU16String()); !written) {
+    if (auto written = write_dig(outPath.toStdU16String(), set); !written) {
         QMessageBox::warning(this, windowTitle(),
                              QStringLiteral("Save digitisation failed:\n%1").arg(QString::fromStdString(written.error().what())));
         return;

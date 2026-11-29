@@ -43,9 +43,9 @@
 #include <mne/core/transform.h>
 #include <mne/core/channel_info.h>
 #include <mne/core/channel_position.h>
-#include "fiff_dig_point.h"
+#include <mne/core/dig_point.h>
 #include "fiff_id.h"
-#include "fiff_digitizer_data.h"
+#include <mne/core/digitizer_data.h>
 #include <mne/base/log.h>
 #include <mne/math/linalg.h>
 #include <mne/math/numerics.h>
@@ -1011,9 +1011,9 @@ std::vector<FiffCtfComp> FiffStream::read_ctf_comp(const std::shared_ptr<FiffDir
 
 //=============================================================================================================
 
-mne::Expected<FiffDigitizerData> FiffStream::read_digitizer_data(const std::shared_ptr<FiffDirNode>& node)
+mne::Expected<DigitizerData> FiffStream::read_digitizer_data(const std::shared_ptr<FiffDirNode>& node)
 {
-    FiffDigitizerData dig;
+    DigitizerData dig;
     std::vector<std::shared_ptr<FiffDirNode>> blocks = node->dir_tree_find(FIFFB_ISOTRAK);
     dig.coord_frame = FIFFV_COORD_HEAD;
     if (blocks.empty()) {
@@ -1039,7 +1039,7 @@ mne::Expected<FiffDigitizerData> FiffStream::read_digitizer_data(const std::shar
     if (dig.points.empty()) {
         return mne::fail(mne::ErrorCode::NotFound, "no digitizer points in {}", this->stream_name());
     }
-    for (FiffDigPoint& point : dig.points) {
+    for (DigPoint& point : dig.points) {
         point.coord_frame = dig.coord_frame;
     }
     dig.filename = mne::path_from_utf8(this->stream_name());
@@ -1294,7 +1294,7 @@ bool FiffStream::read_meas_info(const std::shared_ptr<FiffDirNode>& p_Node, Fiff
     //
     std::vector<std::shared_ptr<FiffDirNode>> isotrak = meas_info[0]->dir_tree_find(FIFFB_ISOTRAK);
 
-    FiffDigPointSet dig;
+    DigPointSet dig;
     fiff_int_t coord_frame = FIFFV_COORD_HEAD;
     mne::Transform dig_trans;
     std::int32_t k = 0;
@@ -1317,7 +1317,7 @@ bool FiffStream::read_meas_info(const std::shared_ptr<FiffDirNode>& p_Node, Fiff
             }
         }
     }
-    for (FiffDigPoint& point : dig)
+    for (DigPoint& point : dig)
         point.coord_frame = coord_frame;
 
     if (!dig_trans.empty()) //if exist('dig_trans','var')
@@ -2326,7 +2326,7 @@ fiff_long_t FiffStream::write_ctf_comp(const std::vector<FiffCtfComp>& comps)
 
 //=============================================================================================================
 
-fiff_long_t FiffStream::write_dig_point(const FiffDigPoint& dig)
+fiff_long_t FiffStream::write_dig_point(const DigPoint& dig)
 {
     fiff_long_t pos = tell();
 

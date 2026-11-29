@@ -17,7 +17,7 @@
 
 #include <mne/fiff/fiff_stream.h>
 #include <mne/fiff/fiff_file.h>
-#include <mne/fiff/fiff_dig_point.h>
+#include <mne/core/dig_point.h>
 #include <mne/core/transform.h>
 
 #include <mne/base/command_line.h>
@@ -64,7 +64,7 @@ using namespace Eigen;
 
 //=============================================================================================================
 
-struct DigPoint
+struct CtfDigPoint
 {
     int kind; // FIFFV_POINT_CARDINAL, FIFFV_POINT_HPI, FIFFV_POINT_EXTRA, FIFFV_POINT_EEG
     int ident;
@@ -98,9 +98,9 @@ static std::optional<float> ctfDigToFloat(std::string_view text)
  * Format: one point per line with x y z coordinates in cm.
  * First three points are fiducials (nasion, left ear, right ear).
  */
-static std::vector<DigPoint> readCtfDig(const std::string& filename, [[maybe_unused]] bool numFids)
+static std::vector<CtfDigPoint> readCtfDig(const std::string& filename, [[maybe_unused]] bool numFids)
 {
-    std::vector<DigPoint> points;
+    std::vector<CtfDigPoint> points;
     std::ifstream in(mne::path_from_utf8(filename));
     if (!in) {
         Log::critical("Cannot open CTF digitization file: {}", filename);
@@ -124,7 +124,7 @@ static std::vector<DigPoint> readCtfDig(const std::string& filename, [[maybe_unu
         if (!x || !y || !z)
             continue;
 
-        DigPoint p;
+        CtfDigPoint p;
         // Convert from cm to meters
         p.r[0] = *x / 100.0f;
         p.r[1] = *y / 100.0f;
@@ -158,7 +158,7 @@ static std::vector<DigPoint> readCtfDig(const std::string& filename, [[maybe_unu
  *   Y axis toward the nasion
  *   Z axis up (x cross y)
  */
-static bool computeHeadTransform(const DigPoint& nasion, const DigPoint& lpa, const DigPoint& rpa,
+static bool computeHeadTransform(const CtfDigPoint& nasion, const CtfDigPoint& lpa, const CtfDigPoint& rpa,
                                  Matrix4f& trans)
 {
     Vector3f n(nasion.r[0], nasion.r[1], nasion.r[2]);
@@ -216,7 +216,7 @@ int main(int argc, char* argv[])
         return 1;
     }
 
-    std::vector<DigPoint> points = readCtfDig(ctfName, numFids);
+    std::vector<CtfDigPoint> points = readCtfDig(ctfName, numFids);
     const auto pointCount = static_cast<long long>(points.size());
     if (points.size() < 3) {
         Log::critical("Need at least 3 fiducial points, got {}", pointCount);
@@ -230,7 +230,7 @@ int main(int argc, char* argv[])
     computeHeadTransform(points[0], points[1], points[2], headTrans);
 
     // Transform all points to head coordinates
-    for (DigPoint& p : points) {
+    for (CtfDigPoint& p : points) {
         Vector3f r(p.r[0], p.r[1], p.r[2]);
         Vector3f rt = headTrans.block<3, 3>(0, 0) * r + headTrans.block<3, 1>(0, 3);
         p.r[0] = rt(0);
@@ -247,8 +247,8 @@ int main(int argc, char* argv[])
         }
 
         outStream->start_block(FIFFB_ISOTRAK);
-        for (const DigPoint& p : points) {
-            FiffDigPoint dp;
+        for (const CtfDigPoint& p : points) {
+            mne::DigPoint dp;
             dp.kind = p.kind;
             dp.ident = p.ident;
             dp.r[0] = p.r[0];
@@ -269,7 +269,7 @@ int main(int argc, char* argv[])
             Log::critical("Cannot open hpts file: {}", hptsName);
             return 1;
         }
-        for (const DigPoint& p : points) {
+        for (const CtfDigPoint& p : points) {
             std::string cat;
             if (p.kind == FIFFV_POINT_CARDINAL)
                 cat = "cardinal";

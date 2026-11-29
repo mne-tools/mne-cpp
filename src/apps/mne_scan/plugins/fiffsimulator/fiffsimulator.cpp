@@ -24,7 +24,7 @@
 #include <mne/acq/acq_device_registry.h>
 #include <mne/acq/devices/acq_devices.h>
 #include <mne/acq/fiff/acq_fiff.h>
-#include <mne/fiff/fiff_digitizer_data.h>
+#include <mne/core/digitizer_data.h>
 #include <mne/fiff/fiff_info.h>
 #include <scMeas/realtimemultisamplearray.h>
 
@@ -124,7 +124,7 @@ bool FiffSimulator::start()
     auto info = std::make_shared<mne::FiffInfo>(std::move(*fiffInfo));
     if (info->dig.size() > 0) {
         // The recording's isotrak, which the HPI plugin fits the coils to
-        auto digitizers = std::make_shared<mne::FiffDigitizerData>();
+        auto digitizers = std::make_shared<mne::DigitizerData>();
         digitizers->points = info->dig;
         digitizers->coord_frame = FIFFV_COORD_HEAD;
         digitizers->active.assign(info->dig.size(), true);

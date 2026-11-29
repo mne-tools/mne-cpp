@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: BSD-3-Clause
  * Copyright (c) 2026 MNE-CPP Authors
  *
- * @file     test_fiff_dig_point_python.cpp
+ * @file     test_core_dig_point_python.cpp
  * @author   Christoph Dinh <christoph.dinh@mne-cpp.org>
  * @since    2.4.0
  * @date     July, 2026
@@ -40,13 +40,14 @@
 // INCLUDES
 //=============================================================================================================
 
-#include <mne/fiff/fiff_dig_montage.h>
-#include <mne/fiff/fiff_dig_point_set.h>
-#include <mne/fiff/fiff_dig_point.h>
+#include <mne/fiff/fiff_montage_io.h>
+#include <mne/core/dig_point_set.h>
+#include <mne/core/dig_point.h>
 #include <mne/fiff/fiff_constants.h>
 #include <mne/core/transform.h>
 #include <mne/fiff/fiff_file.h>
 #include <mne/fiff/fiff_stream.h>
+#include <mne/fiff/fiff_dig_io.h>
 
 //=============================================================================================================
 // QT INCLUDES
@@ -75,21 +76,21 @@ using namespace mne;
 
 //=============================================================================================================
 /**
- * DECLARE CLASS TestFiffDigPointPython
+ * DECLARE CLASS TestCoreDigPointPython
  *
- * @brief The TestFiffDigPointPython class checks the digitizer reader against mne-python.
+ * @brief The TestCoreDigPointPython class checks the digitizer reader against mne-python.
  */
-class TestFiffDigPointPython : public QObject
+class TestCoreDigPointPython : public QObject
 {
     Q_OBJECT
 
 public:
-    TestFiffDigPointPython() = default;
+    TestCoreDigPointPython() = default;
 
 private:
     static QString rawPath();
 
-    FiffDigPointSet m_dig;
+    DigPointSet m_dig;
 
 private slots:
     void initTestCase();
@@ -114,27 +115,27 @@ private slots:
 // DEFINE METHODS
 //=============================================================================================================
 
-QString TestFiffDigPointPython::rawPath()
+QString TestCoreDigPointPython::rawPath()
 {
     return QCoreApplication::applicationDirPath() + "/../resources/data/mne-cpp-test-data/MEG/sample/sample_audvis_trunc_raw.fif";
 }
 
 //=============================================================================================================
 
-void TestFiffDigPointPython::initTestCase()
+void TestCoreDigPointPython::initTestCase()
 {
     if (!QFile::exists(rawPath())) {
         QSKIP("Raw test data not found");
     }
 
-    m_dig = FiffDigPointSet(rawPath().toStdString());
+    m_dig = read_dig_fif(rawPath().toStdString()).value();
 
     QCOMPARE(m_dig.size(), 146);
 }
 
 //=============================================================================================================
 
-void TestFiffDigPointPython::countByKind_matchesPython_data()
+void TestCoreDigPointPython::countByKind_matchesPython_data()
 {
     QTest::addColumn<int>("kind");
     QTest::addColumn<int>("count");
@@ -150,7 +151,7 @@ void TestFiffDigPointPython::countByKind_matchesPython_data()
 
 //=============================================================================================================
 
-void TestFiffDigPointPython::countByKind_matchesPython()
+void TestCoreDigPointPython::countByKind_matchesPython()
 {
     QFETCH(int, kind);
     QFETCH(int, count);
@@ -167,7 +168,7 @@ void TestFiffDigPointPython::countByKind_matchesPython()
 
 //=============================================================================================================
 
-void TestFiffDigPointPython::cardinals_matchPython_data()
+void TestCoreDigPointPython::cardinals_matchPython_data()
 {
     QTest::addColumn<int>("ident");
     QTest::addColumn<QString>("name");
@@ -188,7 +189,7 @@ void TestFiffDigPointPython::cardinals_matchPython_data()
 
 //=============================================================================================================
 
-void TestFiffDigPointPython::cardinals_matchPython()
+void TestCoreDigPointPython::cardinals_matchPython()
 {
     QFETCH(int, ident);
     QFETCH(QString, name);
@@ -198,7 +199,7 @@ void TestFiffDigPointPython::cardinals_matchPython()
 
     bool found = false;
     for (qint32 i = 0; i < std::ssize(m_dig); ++i) {
-        const FiffDigPoint& p = m_dig[i];
+        const DigPoint& p = m_dig[i];
         if (p.kind != FIFFV_POINT_CARDINAL || p.ident != ident) {
             continue;
         }
@@ -233,14 +234,14 @@ void TestFiffDigPointPython::cardinals_matchPython()
 
 //=============================================================================================================
 
-void TestFiffDigPointPython::allPoints_matchPython()
+void TestCoreDigPointPython::allPoints_matchPython()
 {
     // Summing every coordinate pins all 146 points rather than the handful
     // checked individually above, so a point read at the wrong offset shows up.
     double rSum = 0.0;
     int identSum = 0;
     for (qint32 i = 0; i < std::ssize(m_dig); ++i) {
-        const FiffDigPoint& p = m_dig[i];
+        const DigPoint& p = m_dig[i];
         rSum += static_cast<double>(p.r[0]) + static_cast<double>(p.r[1]) + static_cast<double>(p.r[2]);
         identSum += static_cast<int>(p.ident);
     }
@@ -259,13 +260,13 @@ void TestFiffDigPointPython::allPoints_matchPython()
 
 //=============================================================================================================
 
-void TestFiffDigPointPython::writeRoundTrip()
+void TestCoreDigPointPython::writeRoundTrip()
 {
     // The written isotrak file reads back with every point; mne.channels.read_dig_fif reads it too (146 points).
     QTemporaryDir dir;
     const std::string path = dir.filePath("dig.fif").toStdString();
-    QVERIFY(m_dig.write(path).has_value());
-    const FiffDigPointSet back(path);
+    QVERIFY(write_dig(path, m_dig).has_value());
+    const DigPointSet back = read_dig_fif(path).value();
     QCOMPARE(back.size(), m_dig.size());
     for (qint32 i = 0; i < std::ssize(m_dig); ++i) {
         QCOMPARE(back[i].kind, m_dig[i].kind);
@@ -274,10 +275,10 @@ void TestFiffDigPointPython::writeRoundTrip()
             QCOMPARE(back[i].r[c], m_dig[i].r[c]);
     }
 
-    QCOMPARE(m_dig.write(std::filesystem::path()).error().code, mne::ErrorCode::Io);
-    QCOMPARE(m_dig.write(dir.filePath("missing/dig.fif").toStdString()).error().code, mne::ErrorCode::NotFound);
-    QCOMPARE(m_dig.write(dir.path().toStdString()).error().code, mne::ErrorCode::Io);
-    QVERIFY_THROWS_EXCEPTION(mne::Error, FiffDigPointSet(dir.filePath("absent.fif").toStdString()));
+    QCOMPARE(write_dig(std::filesystem::path(), m_dig).error().code, mne::ErrorCode::Io);
+    QCOMPARE(write_dig(dir.filePath("missing/dig.fif").toStdString(), m_dig).error().code, mne::ErrorCode::NotFound);
+    QCOMPARE(write_dig(dir.path().toStdString(), m_dig).error().code, mne::ErrorCode::Io);
+    QVERIFY_THROWS_EXCEPTION(mne::Error, std::ignore = read_dig_fif(dir.filePath("absent.fif").toStdString()).value());
 
     // FIFF_MNE_COORD_FRAME in the isotrak block puts every point into that frame, as mne's _read_dig_fif
     const std::string framed = dir.filePath("framed.fif").toStdString();
@@ -294,13 +295,13 @@ void TestFiffDigPointPython::writeRoundTrip()
     stream->end_block(FIFFB_MEAS);
     stream->end_file();
     stream.reset();
-    const FiffDigPointSet inMri(framed);
+    const DigPointSet inMri = read_dig_fif(framed).value();
     QCOMPARE(inMri.size(), 2);
     QCOMPARE(inMri[0].coord_frame, FIFFV_COORD_MRI);
     QCOMPARE(inMri[1].coord_frame, FIFFV_COORD_MRI);
 
     // A transform and its inverse cancel
-    FiffDigPointSet moved = inMri;
+    DigPointSet moved = inMri;
     mne::Transform shift;
     shift.trans = Eigen::Matrix4f::Identity();
     shift.trans(0, 3) = 0.5f;
@@ -314,13 +315,13 @@ void TestFiffDigPointPython::writeRoundTrip()
 
 //=============================================================================================================
 
-void TestFiffDigPointPython::coordFrame_isHeadEverywhere()
+void TestCoreDigPointPython::coordFrame_isHeadEverywhere()
 {
     // Every point in this file is in head coordinates. A point left in device
     // or unknown coordinates would be silently combined with the rest and
     // shift the coregistration.
     for (qint32 i = 0; i < std::ssize(m_dig); ++i) {
-        const FiffDigPoint& p = m_dig[i];
+        const DigPoint& p = m_dig[i];
         QVERIFY2(p.coord_frame == FIFFV_COORD_HEAD,
                  qPrintable(QString("point %1 is in coordinate frame %2, expected %3 (head)")
                                 .arg(i)
@@ -362,7 +363,7 @@ void compareRows(const Point& actual, const Point& expected, const char* what)
 
 //=============================================================================================================
 
-void TestFiffDigPointPython::polhemusIsotrak_matchesPython_data()
+void TestCoreDigPointPython::polhemusIsotrak_matchesPython_data()
 {
     // Reference values produced by mne.channels.read_dig_polhemus_isotrak:
     // cardinals (LPA, nasion, RPA) first, then the points as HPI coils (.elp),
@@ -396,7 +397,7 @@ void TestFiffDigPointPython::polhemusIsotrak_matchesPython_data()
 
 //=============================================================================================================
 
-void TestFiffDigPointPython::polhemusIsotrak_matchesPython()
+void TestCoreDigPointPython::polhemusIsotrak_matchesPython()
 {
     QFETCH(QString, file);
     QFETCH(QStringList, chNames);
@@ -407,10 +408,10 @@ void TestFiffDigPointPython::polhemusIsotrak_matchesPython()
     QFETCH(Point, last);
     QFETCH(Point, sum);
 
-    const auto montage = FiffDigMontage::read_polhemus_isotrak(digFile(file), stdNames(chNames), unit.toStdString());
+    const auto montage = read_dig_polhemus_isotrak(digFile(file), stdNames(chNames), unit.toStdString());
     QVERIFY(montage.has_value());
     QCOMPARE(montage->ch_names, stdNames(chNames));
-    const FiffDigPointSet& dig = montage->dig;
+    const DigPointSet& dig = montage->dig;
     QCOMPARE(dig.size(), std::size_t(count));
     for (int i = 0; i < kindIdents.size() / 2; ++i) {
         QCOMPARE(dig[i].kind, kindIdents[2 * i]);
@@ -425,14 +426,14 @@ void TestFiffDigPointPython::polhemusIsotrak_matchesPython()
     if (kindIdents.size() / 2 < std::ssize(dig)) // head shape points are numbered 1..n after the cardinals
         QCOMPARE(dig.back().ident, static_cast<int>(dig.size()) - 3);
     compareRows({dig[0].r[0], dig[0].r[1], dig[0].r[2]}, first, "first point");
-    const FiffDigPoint& end = dig[dig.size() - 1];
+    const DigPoint& end = dig[dig.size() - 1];
     compareRows({end.r[0], end.r[1], end.r[2]}, last, "last point");
     compareRows(total, sum, "sum");
 }
 
 //=============================================================================================================
 
-void TestFiffDigPointPython::polhemusFastscan_matchesPython_data()
+void TestCoreDigPointPython::polhemusFastscan_matchesPython_data()
 {
     // Reference values produced by mne.channels.read_polhemus_fastscan (millimetres -> metres).
     QTest::addColumn<QString>("file");
@@ -450,7 +451,7 @@ void TestFiffDigPointPython::polhemusFastscan_matchesPython_data()
 
 //=============================================================================================================
 
-void TestFiffDigPointPython::polhemusFastscan_matchesPython()
+void TestCoreDigPointPython::polhemusFastscan_matchesPython()
 {
     QFETCH(QString, file);
     QFETCH(int, count);
@@ -458,7 +459,7 @@ void TestFiffDigPointPython::polhemusFastscan_matchesPython()
     QFETCH(Point, last);
     QFETCH(Point, sum);
 
-    const auto read = FiffDigMontage::read_polhemus_fastscan(digFile(file));
+    const auto read = read_polhemus_fastscan(digFile(file));
     QVERIFY(read.has_value());
     const Eigen::MatrixX3d& points = *read;
     QCOMPARE(points.rows(), count);
@@ -468,21 +469,21 @@ void TestFiffDigPointPython::polhemusFastscan_matchesPython()
     compareRows({total(0), total(1), total(2)}, sum, "sum");
 
     // In metres the same file is a thousand times larger
-    const auto metres = FiffDigMontage::read_polhemus_fastscan(digFile(file), "m");
+    const auto metres = read_polhemus_fastscan(digFile(file), "m");
     QVERIFY(metres.has_value());
     QVERIFY(metres->isApprox(1000.0 * points));
 }
 
 //=============================================================================================================
 
-void TestFiffDigPointPython::polhemusReaders_rejectBadInput()
+void TestCoreDigPointPython::polhemusReaders_rejectBadInput()
 {
     // Each of these raises in mne-python.
     const std::vector<std::string> oneName{"Fp1"};
-    QCOMPARE(FiffDigMontage::read_polhemus_isotrak(digFile("test.elp"), oneName).error().code, mne::ErrorCode::Format);
-    QCOMPARE(FiffDigMontage::read_polhemus_isotrak(digFile("test.elp"), {}, "inch").error().code, mne::ErrorCode::Format);
-    QCOMPARE(FiffDigMontage::read_polhemus_isotrak(digFile("test_elp.txt")).error().code, mne::ErrorCode::Format);
-    QCOMPARE(FiffDigMontage::read_polhemus_isotrak(digFile("missing.hsp")).error().code, mne::ErrorCode::Io);
+    QCOMPARE(read_dig_polhemus_isotrak(digFile("test.elp"), oneName).error().code, mne::ErrorCode::Format);
+    QCOMPARE(read_dig_polhemus_isotrak(digFile("test.elp"), {}, "inch").error().code, mne::ErrorCode::Format);
+    QCOMPARE(read_dig_polhemus_isotrak(digFile("test_elp.txt")).error().code, mne::ErrorCode::Format);
+    QCOMPARE(read_dig_polhemus_isotrak(digFile("missing.hsp")).error().code, mne::ErrorCode::Io);
 
     // A FastSCAN file whose header does not name FastSCAN is rejected unless asked not to
     QTemporaryDir dir;
@@ -493,16 +494,16 @@ void TestFiffDigPointPython::polhemusReaders_rejectBadInput()
     out.write(in.readAll().replace("FastSCAN", "XxxxXXXX"));
     out.close();
     const std::filesystem::path other = out.fileName().toStdString();
-    QVERIFY(!FiffDigMontage::read_polhemus_fastscan(other).has_value());
-    const auto points = FiffDigMontage::read_polhemus_fastscan(other, "mm", false);
+    QVERIFY(!read_polhemus_fastscan(other).has_value());
+    const auto points = read_polhemus_fastscan(other, "mm", false);
     QVERIFY(points.has_value());
     QCOMPARE(points->rows(), 8);
-    QVERIFY(!FiffDigMontage::read_polhemus_fastscan(digFile("test.elp")).has_value());
+    QVERIFY(!read_polhemus_fastscan(digFile("test.elp")).has_value());
 }
 
 //=============================================================================================================
 
-void TestFiffDigPointPython::montageReaders_matchPython_data()
+void TestCoreDigPointPython::montageReaders_matchPython_data()
 {
     // Reference values produced by mne.channels.read_dig_captrak, read_dig_egi (whose
     // centimetres are scaled to metres here, as mne.io.read_raw_egi does),
@@ -536,7 +537,7 @@ void TestFiffDigPointPython::montageReaders_matchPython_data()
 
 //=============================================================================================================
 
-void TestFiffDigPointPython::montageReaders_matchPython()
+void TestCoreDigPointPython::montageReaders_matchPython()
 {
     QFETCH(QString, file);
     QFETCH(int, count);
@@ -547,13 +548,13 @@ void TestFiffDigPointPython::montageReaders_matchPython()
     QFETCH(Point, sum);
 
     const std::filesystem::path path = digFile(file);
-    const auto montage = file.endsWith(".bvct") ? FiffDigMontage::read_captrak(path)
-        : file.endsWith(".xml")                 ? FiffDigMontage::read_egi(path)
-        : file.endsWith(".csv")                 ? FiffDigMontage::read_localite(path, "Nasion", "LPA", "RPA")
-                                                : FiffDigMontage::read_neuroscan_dat(path);
+    const auto montage = file.endsWith(".bvct") ? read_dig_captrak(path)
+        : file.endsWith(".xml")                 ? read_dig_egi(path)
+        : file.endsWith(".csv")                 ? read_dig_localite(path, "Nasion", "LPA", "RPA")
+                                                : read_dig_dat(path);
     QVERIFY(montage.has_value());
     const std::vector<std::string>& names = montage->ch_names;
-    const FiffDigPointSet& dig = montage->dig;
+    const DigPointSet& dig = montage->dig;
 
     QCOMPARE(names.size(), std::size_t(count));
     QCOMPARE(names.front(), firstLastNames.first().toStdString());
@@ -572,14 +573,14 @@ void TestFiffDigPointPython::montageReaders_matchPython()
     QCOMPARE(dig[dig.size() - 2].ident, lastIdents[0]);
     QCOMPARE(dig[dig.size() - 1].ident, lastIdents[1]);
     compareRows({dig[0].r[0], dig[0].r[1], dig[0].r[2]}, first, "first point");
-    const FiffDigPoint& end = dig[dig.size() - 1];
+    const DigPoint& end = dig[dig.size() - 1];
     compareRows({end.r[0], end.r[1], end.r[2]}, last, "last point");
     compareRows(total, sum, "sum");
 }
 
 //=============================================================================================================
 
-void TestFiffDigPointPython::montageReaders_rejectBadInput()
+void TestCoreDigPointPython::montageReaders_rejectBadInput()
 {
     QTemporaryDir dir;
     const auto file = [&dir](const QString& name, const QByteArray& content) {
@@ -594,24 +595,24 @@ void TestFiffDigPointPython::montageReaders_rejectBadInput()
 
     // Isotrak .hsp: the three fiducials, then "<count> 3" and the points (in cm here)
     const QByteArray fiducials = "% position of fiducials\n%F 1 0 0\n%F 0 1 0\n%F 0 -1 0\n% points\n";
-    const auto hsp = FiffDigMontage::read_polhemus_isotrak(file("a.hsp", fiducials + "2 3\n1 2 3\n4 5 6\n"), {}, "cm");
+    const auto hsp = read_dig_polhemus_isotrak(file("a.hsp", fiducials + "2 3\n1 2 3\n4 5 6\n"), {}, "cm");
     QVERIFY(hsp.has_value());
     QCOMPARE(hsp->dig.size(), std::size_t{5});
     QCOMPARE(hsp->dig[4].r[2], 0.06f);
-    const auto fiducialsOnly = FiffDigMontage::read_polhemus_isotrak(file("b.hsp", fiducials.left(fiducials.size() - 9)));
+    const auto fiducialsOnly = read_dig_polhemus_isotrak(file("b.hsp", fiducials.left(fiducials.size() - 9)));
     QVERIFY(fiducialsOnly.has_value());
     QCOMPARE(fiducialsOnly->dig.size(), std::size_t{3});
-    QVERIFY(!FiffDigMontage::read_polhemus_isotrak(file("c.hsp", fiducials + "2 4\n1 2 3 4\n")).has_value());
-    QVERIFY(!FiffDigMontage::read_polhemus_isotrak(file("d.hsp", fiducials + "2 3\n1 2 3\n")).has_value());
-    QVERIFY(!FiffDigMontage::read_polhemus_isotrak(file("e.hsp", fiducials + "x 3\n")).has_value());
-    QVERIFY(!FiffDigMontage::read_polhemus_isotrak(file("f.hsp", "% position of fiducials\n%F 1 0\n")).has_value());
-    QVERIFY(!FiffDigMontage::read_polhemus_isotrak(file("g.hsp", "no fiducials\n")).has_value());
+    QVERIFY(!read_dig_polhemus_isotrak(file("c.hsp", fiducials + "2 4\n1 2 3 4\n")).has_value());
+    QVERIFY(!read_dig_polhemus_isotrak(file("d.hsp", fiducials + "2 3\n1 2 3\n")).has_value());
+    QVERIFY(!read_dig_polhemus_isotrak(file("e.hsp", fiducials + "x 3\n")).has_value());
+    QVERIFY(!read_dig_polhemus_isotrak(file("f.hsp", "% position of fiducials\n%F 1 0\n")).has_value());
+    QVERIFY(!read_dig_polhemus_isotrak(file("g.hsp", "no fiducials\n")).has_value());
 
     // FastSCAN: a known unit, a .txt that exists, three numbers per row
-    QVERIFY(!FiffDigMontage::read_polhemus_fastscan(file("a.txt", "% FastSCAN\n1 2 3\n"), "inch").has_value());
-    QCOMPARE(FiffDigMontage::read_polhemus_fastscan(missing("missing.txt")).error().code, mne::ErrorCode::Io);
-    QVERIFY(!FiffDigMontage::read_polhemus_fastscan(file("b.txt", "% FastSCAN\n1 2\n")).has_value());
-    QVERIFY(!FiffDigMontage::read_polhemus_fastscan(file("c.txt", "% FastSCAN\n1 2 x\n")).has_value());
+    QVERIFY(!read_polhemus_fastscan(file("a.txt", "% FastSCAN\n1 2 3\n"), "inch").has_value());
+    QCOMPARE(read_polhemus_fastscan(missing("missing.txt")).error().code, mne::ErrorCode::Io);
+    QVERIFY(!read_polhemus_fastscan(file("b.txt", "% FastSCAN\n1 2\n")).has_value());
+    QVERIFY(!read_polhemus_fastscan(file("c.txt", "% FastSCAN\n1 2 x\n")).has_value());
 
     // CapTrak: every electrode has a position, and the three fiducials are there
     const auto captrak = [](const QByteArray& electrodes) {
@@ -619,10 +620,10 @@ void TestFiffDigPointPython::montageReaders_rejectBadInput()
     };
     const QByteArray nasion = "<CapTrakElectrode><Name>Nasion</Name><X>0</X><Y>90</Y><Z>0</Z></CapTrakElectrode>"
                               "<CapTrakElectrode><Name>LPA</Name><X>-80</X><Y>0</Y><Z>0</Z></CapTrakElectrode>";
-    QVERIFY(!FiffDigMontage::read_captrak(file("a.bvct", captrak(nasion))).has_value());
-    QVERIFY(!FiffDigMontage::read_captrak(file("b.bvct", captrak(nasion + "<CapTrakElectrode><Name>RPA</Name><X>80</X></CapTrakElectrode>"))).has_value());
-    QVERIFY(!FiffDigMontage::read_captrak(file("c.bvct", captrak(nasion).chopped(4))).has_value());
-    QVERIFY(!FiffDigMontage::read_captrak(missing("missing.bvct")).has_value());
+    QVERIFY(!read_dig_captrak(file("a.bvct", captrak(nasion))).has_value());
+    QVERIFY(!read_dig_captrak(file("b.bvct", captrak(nasion + "<CapTrakElectrode><Name>RPA</Name><X>80</X></CapTrakElectrode>"))).has_value());
+    QVERIFY(!read_dig_captrak(file("c.bvct", captrak(nasion).chopped(4))).has_value());
+    QVERIFY(!read_dig_captrak(missing("missing.bvct")).has_value());
 
     // EGI: sensors of an unknown type are skipped, a sensor needs a number, all fiducials must be present
     const auto egi = [](const QByteArray& sensors) {
@@ -632,36 +633,36 @@ void TestFiffDigPointPython::montageReaders_rejectBadInput()
         return "<sensor><name>" + name + "</name><number>" + number + "</number><type>" + QByteArray::number(type) + "</type><x>1</x><y>2</y><z>3</z></sensor>";
     };
     const QByteArray egiFiducials = sensor("Nasion", "1", 2) + sensor("Left periauricular point", "2", 2) + sensor("Right periauricular point", "3", 2);
-    const auto egiMontage = FiffDigMontage::read_egi(file("a.xml", egi(egiFiducials + sensor("", "4", 0) + sensor("", "5", 7) + sensor("", "6", 1))));
+    const auto egiMontage = read_dig_egi(file("a.xml", egi(egiFiducials + sensor("", "4", 0) + sensor("", "5", 7) + sensor("", "6", 1))));
     QVERIFY(egiMontage.has_value());
     QCOMPARE(egiMontage->ch_names, std::vector<std::string>({"EEG 004", "EEG 002"}));
-    QVERIFY(!FiffDigMontage::read_egi(file("b.xml", egi(egiFiducials + sensor("", "x", 0)))).has_value());
-    QVERIFY(!FiffDigMontage::read_egi(file("c.xml", egi(sensor("Nasion", "1", 2) + sensor("", "4", 0)))).has_value());
+    QVERIFY(!read_dig_egi(file("b.xml", egi(egiFiducials + sensor("", "x", 0)))).has_value());
+    QVERIFY(!read_dig_egi(file("c.xml", egi(sensor("Nasion", "1", 2) + sensor("", "4", 0)))).has_value());
 
     // Localite: five comma-separated fields per row, fiducials that exist (or none asked for)
     const QByteArray localite = "#,name,x,y,z\n0,Nasion,0,90,0\n1,ch01,10,20,30\n\n";
-    const auto csv = FiffDigMontage::read_localite(file("a.csv", localite), "Nasion");
+    const auto csv = read_dig_localite(file("a.csv", localite), "Nasion");
     QVERIFY(csv.has_value());
     QCOMPARE(csv->dig.size(), std::size_t{2});
     QCOMPARE(csv->dig[0].ident, FIFFV_POINT_NASION);
-    QCOMPARE(FiffDigMontage::read_localite(file("b.csv", localite), "Nasion", "LPA", "RPA").error().code, mne::ErrorCode::NotFound);
-    QCOMPARE(FiffDigMontage::read_localite(file("c.csv", localite + "2,ch02,1,2\n"), "Nasion").error().code, mne::ErrorCode::Format);
-    QCOMPARE(FiffDigMontage::read_localite(missing("missing.csv"), "Nasion", "LPA", "RPA").error().code, mne::ErrorCode::Io);
+    QCOMPARE(read_dig_localite(file("b.csv", localite), "Nasion", "LPA", "RPA").error().code, mne::ErrorCode::NotFound);
+    QCOMPARE(read_dig_localite(file("c.csv", localite + "2,ch02,1,2\n"), "Nasion").error().code, mne::ErrorCode::Format);
+    QCOMPARE(read_dig_localite(missing("missing.csv"), "Nasion", "LPA", "RPA").error().code, mne::ErrorCode::Io);
 
     // Neuroscan .dat: "name number x y z" rows; without fiducials only the electrodes remain
-    const auto dat = FiffDigMontage::read_neuroscan_dat(file("a.dat", "Fz 1 0 1 2\n"));
+    const auto dat = read_dig_dat(file("a.dat", "Fz 1 0 1 2\n"));
     QVERIFY(dat.has_value());
     QCOMPARE(dat->dig.size(), std::size_t{1});
     QCOMPARE(dat->dig[0].kind, FIFFV_POINT_EEG);
     QCOMPARE(dat->ch_names, std::vector<std::string>{"Fz"});
-    QVERIFY(!FiffDigMontage::read_neuroscan_dat(file("b.dat", "Fz 1 0 1\n")).has_value());
-    QVERIFY(!FiffDigMontage::read_neuroscan_dat(file("c.dat", "Fz 1 0 x 2\n")).has_value());
-    QCOMPARE(FiffDigMontage::read_neuroscan_dat(missing("missing.dat")).error().code, mne::ErrorCode::Io);
+    QVERIFY(!read_dig_dat(file("b.dat", "Fz 1 0 1\n")).has_value());
+    QVERIFY(!read_dig_dat(file("c.dat", "Fz 1 0 x 2\n")).has_value());
+    QCOMPARE(read_dig_dat(missing("missing.dat")).error().code, mne::ErrorCode::Io);
 }
 
 //=============================================================================================================
 // MAIN
 //=============================================================================================================
 
-QTEST_GUILESS_MAIN(TestFiffDigPointPython)
-#include "test_fiff_dig_point_python.moc"
+QTEST_GUILESS_MAIN(TestCoreDigPointPython)
+#include "test_core_dig_point_python.moc"

@@ -15,11 +15,12 @@
 
 #include <format>
 #include <mne/fiff/fiff_constants.h>
-#include <mne/fiff/fiff_dig_point.h>
-#include <mne/fiff/fiff_dig_point_set.h>
+#include <mne/core/dig_point.h>
+#include <mne/core/dig_point_set.h>
 
 #include <mne/channels/standard_montage.h>
 #include <mne/base/string_utils.h>
+#include <mne/fiff/fiff_dig_io.h>
 
 #include <QComboBox>
 #include <QFile>
@@ -974,9 +975,9 @@ void AlignWizard::onLoadDigiFiff()
     if (path.isEmpty())
         return;
 
-    mne::FiffDigPointSet set;
+    mne::DigPointSet set;
     try {
-        set = mne::FiffDigPointSet(path.toStdU16String());
+        set = read_dig_fif(path.toStdU16String()).value();
     } catch (const std::exception& e) {
         QMessageBox::warning(this, QStringLiteral("Load digitisation"),
                              QStringLiteral("Failed to read %1:\n%2").arg(path, QString::fromUtf8(e.what())));
@@ -993,7 +994,7 @@ void AlignWizard::onLoadDigiFiff()
     int hspIdent = 1;
     int eegIdent = 1;
     for (qint32 i = 0; i < std::ssize(set); ++i) {
-        const mne::FiffDigPoint& dp = set[i];
+        const mne::DigPoint& dp = set[i];
         DigitizedPoint p;
         p.position = Eigen::Vector3f(dp.r[0], dp.r[1], dp.r[2]);
         switch (dp.kind) {

@@ -20,7 +20,8 @@
 #include <mne/base/log.h>
 #include <mne/base/string_utils.h>
 #include <mne/fiff/fiff_constants.h>
-#include <mne/fiff/fiff_dig_point.h>
+#include <mne/core/dig_point.h>
+#include <mne/fiff/fiff_dig_io.h>
 
 //=============================================================================================================
 // STL INCLUDES
@@ -357,13 +358,13 @@ void HpiPanel::set_movement(double movement, double rotation)
 
 //=============================================================================================================
 
-void HpiPanel::set_digitizers(const mne::FiffDigPointSet& digitizers)
+void HpiPanel::set_digitizers(const mne::DigPointSet& digitizers)
 {
     int coils = 0;
     int fiducials = 0;
     int eeg = 0;
     int additional = 0;
-    for (const FiffDigPoint& point : digitizers) {
+    for (const DigPoint& point : digitizers) {
         switch (point.kind) {
             case FIFFV_POINT_HPI:
                 ++coils;
@@ -404,9 +405,9 @@ bool HpiPanel::load_digitizers(const std::filesystem::path& file)
     m_updating = updating;
 
     std::error_code error;
-    FiffDigPointSet digitizers;
+    DigPointSet digitizers;
     if (std::filesystem::is_regular_file(file, error)) {
-        if (auto read = FiffDigPointSet::read(file)) {
+        if (auto read = read_dig_fif(file)) {
             digitizers = std::move(*read);
         }
     }

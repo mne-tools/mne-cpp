@@ -89,9 +89,9 @@ std::optional<Vector3d> find(const mne::ElectrodeLayout& layout, const QString& 
     return layout.positions_3d[static_cast<std::size_t>(it - layout.names.begin())];
 }
 
-FiffDigPoint digPoint(int kind, int ident, const Vector3d& r)
+DigPoint digPoint(int kind, int ident, const Vector3d& r)
 {
-    FiffDigPoint point;
+    DigPoint point;
     point.kind = kind;
     point.ident = ident;
     for (int k = 0; k < 3; ++k) {
@@ -179,7 +179,7 @@ void EEGoSports::applyElectrodeLayout(FiffInfo& info) const
     }
 
     // Cardinal points: tracked ones from their own file, or electrodes lowered by the set shifts
-    FiffDigPointSet dig;
+    DigPointSet dig;
     const std::vector<std::tuple<int, QString, QString, double>> cardinals = {
         {FIFFV_POINT_LPA, "LPA", m_sLPA, m_dLPAShift}, {FIFFV_POINT_NASION, "Nasion", m_sNasion, m_dNasionShift}, {FIFFV_POINT_RPA, "RPA", m_sRPA, m_dRPAShift}};
     const auto tracked = m_bUseTrackedCardinalMode && !m_sCardinalFilePath.isEmpty() ? readLayout(m_sCardinalFilePath) : std::nullopt;

@@ -166,7 +166,7 @@ void TMSI::applyElectrodeLayout(FiffInfo& info) const
         center /= static_cast<double>(positions.size());
     }
 
-    FiffDigPointSet dig;
+    DigPointSet dig;
     // Fiducials approximated from the electrodes next to them: LE2, Z1, RE2 lowered by 1, 6 and 1 cm
     const std::vector<std::tuple<const char*, int, double>> cardinals = {{"LE2", FIFFV_POINT_LPA, 0.01},
                                                                          {"Z1", FIFFV_POINT_NASION, 0.06},
@@ -177,7 +177,7 @@ void TMSI::applyElectrodeLayout(FiffInfo& info) const
             Log::warning("[TMSI] {} not found. Check the loaded layout.", name);
             continue;
         }
-        FiffDigPoint point;
+        DigPoint point;
         point.kind = FIFFV_POINT_CARDINAL;
         point.ident = ident;
         const Vector3d r = positions[static_cast<std::size_t>(it - layout->names.begin())] - Vector3d(0.0, 0.0, drop);
@@ -207,7 +207,7 @@ void TMSI::applyElectrodeLayout(FiffInfo& info) const
         ch.chpos.ey << 0.0f, 1.0f, 0.0f;
         ch.chpos.ez << 0.0f, 0.0f, 1.0f;
 
-        FiffDigPoint point;
+        DigPoint point;
         point.kind = FIFFV_POINT_EEG;
         point.ident = static_cast<int>(electrode);
         for (int k = 0; k < 3; ++k) {

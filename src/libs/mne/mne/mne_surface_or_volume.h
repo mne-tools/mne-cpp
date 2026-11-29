@@ -69,7 +69,7 @@ inline constexpr auto TAG_OLD_SURF_GEOM = 20;
 
 namespace mne
 {
-class FiffDigitizerData;
+class DigitizerData;
 class FiffStream;
 }
 

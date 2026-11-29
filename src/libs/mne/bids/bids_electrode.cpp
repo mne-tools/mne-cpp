@@ -17,6 +17,7 @@
 #include "bids_electrode.h"
 
 #include "bids_tsv.h"
+#include <mne/core/constants.h>
 #include <mne/base/string_utils.h>
 
 //=============================================================================================================
@@ -104,11 +105,11 @@ bool BidsElectrode::write_tsv(const std::filesystem::path& path,
 
 //=============================================================================================================
 
-mne::FiffDigPointSet BidsElectrode::to_fiff_dig_points(
+mne::DigPointSet BidsElectrode::to_fiff_dig_points(
     std::span<const BidsElectrode> electrodes,
     const mne::Transform& trans)
 {
-    FiffDigPointSet digSet;
+    DigPointSet digSet;
     int ident = 1;
 
     const bool hasTransform = !trans.empty();
@@ -122,7 +123,7 @@ mne::FiffDigPointSet BidsElectrode::to_fiff_dig_points(
             continue;
         }
 
-        FiffDigPoint point;
+        DigPoint point;
         point.kind = FIFFV_POINT_EEG;
         point.ident = ident++;
         point.coord_frame = hasTransform ? trans.to : FIFFV_COORD_UNKNOWN;

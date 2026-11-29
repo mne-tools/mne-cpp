@@ -31,7 +31,7 @@ flowchart TD
     subgraph Meta["Metadata"]
         Info[FiffInfo]
         Ch[ChannelInfo]
-        Dig[FiffDigPointSet]
+        Dig[DigPointSet]
         Proj[FiffProj]
         CTF[FiffCtfComp]
         Trans[Transform]
@@ -66,6 +66,9 @@ The data model of `mne_core` holds no file I/O; these functions read and write i
 | `read_trans_ascii()` | `fiff_trans_io.h` | A transform from an MNE-C text file (rotation and translation in mm) | — |
 | `read_mni_transform()` | `fiff_trans_io.h` | The RAS → MNI Talairach transform of a FreeSurfer `talairach.xfm` file | `mne.read_talxfm()` |
 | `read_trans_chain()`, `write_trans_chain()` | `fiff_trans_io.h` | The head → MRI → MNI → Talairach chain of a `TransformSet` | — |
+| `read_dig_fif()`, `write_dig()` | `fiff_dig_io.h` | Digitizer points (the `FIFFB_ISOTRAK` block) | `mne.channels.read_dig_fif()`, `mne.io.write_dig()` |
+| `read_digitizer_data()` | `fiff_dig_io.h` | Digitizer points with MRI fiducials and the head → MRI transform | — |
+| `read_dig_polhemus_isotrak()`, `read_polhemus_fastscan()`, `read_dig_captrak()`, `read_dig_egi()`, `read_dig_localite()`, `read_dig_dat()` | `fiff_montage_io.h` | A `DigMontage` from the digitizer formats of Polhemus, BrainVision CapTrak, EGI, Localite and Neuroscan | `mne.channels.read_dig_*()` |
 
 ### Data Containers
 
@@ -89,9 +92,6 @@ The data model of `mne_core` holds no file I/O; these functions read and write i
 
 | Class | Description | MNE-Python | MNE-C |
 |---|---|---|---|
-| `FiffDigPoint` | Single digitised point: kind (cardinal/HPI/EEG/extra), ident, 3D position | `mne._fiff._digitization.DigPoint` | `fiffDigPoint` |
-| `FiffDigPointSet` | Ordered collection of digitiser points with coordinate transform support | `mne.Info['dig']` | — |
-| `FiffDigitizerData` | Digitiser point set with associated head-to-device transformation | `mne.Info['dig']` + transforms | — |
 
 ### Calibration & Correction
 

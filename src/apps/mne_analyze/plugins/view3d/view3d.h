@@ -56,7 +56,7 @@ class DipoleTreeItem;
 namespace mne
 {
 class Transform;
-class FiffDigPointSet;
+class DigPointSet;
 }
 
 namespace mne
@@ -125,13 +125,13 @@ private:
     /**
      * Updates the digitizer set for the coregistration.
      */
-    void updateCoregDigitizer(const mne::FiffDigPointSet& digSet);
+    void updateCoregDigitizer(const mne::DigPointSet& digSet);
 
     //=========================================================================================================
     /**
      * Updates the mri fiducials stored as digitizer set for the coregistration.
      */
-    void updateCoregMriFid(const mne::FiffDigPointSet& digSetFid);
+    void updateCoregMriFid(const mne::DigPointSet& digSetFid);
 
     //=========================================================================================================
     /**

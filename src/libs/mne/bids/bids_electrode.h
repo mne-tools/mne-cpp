@@ -17,7 +17,7 @@
  * declared there.
  *
  * @ref mne::BidsElectrode::to_fiff_dig_points "BidsElectrode::to_fiff_dig_points" converts a list of records into a
- * @c mne::FiffDigPointSet of EEG digitizer points so the rest of
+ * @c mne::DigPointSet of EEG digitizer points so the rest of
  * MNE-CPP — channel registration, forward modelling, 3-D rendering —
  * can consume BIDS electrodes through the same interface it uses for
  * FIFF digitization. An optional @c Transform is applied while
@@ -36,8 +36,8 @@
 //=============================================================================================================
 
 #include "bids_global.h"
-#include <mne/fiff/fiff_dig_point.h>
-#include <mne/fiff/fiff_dig_point_set.h>
+#include <mne/core/dig_point.h>
+#include <mne/core/dig_point_set.h>
 #include <mne/core/transform.h>
 
 //=============================================================================================================
@@ -95,7 +95,7 @@ struct BIDSSHARED_EXPORT BidsElectrode
      * @brief Convert a list of BIDS electrodes to a FIFF digitizer point set.
      *
      * Each electrode with valid numeric x/y/z coordinates is converted to a
-     * FiffDigPoint with kind FIFFV_POINT_EEG. Electrodes with "n/a" coordinates
+     * DigPoint with kind FIFFV_POINT_EEG. Electrodes with "n/a" coordinates
      * are skipped.
      *
      * If a coordinate transform is supplied, the positions are transformed from
@@ -105,9 +105,9 @@ struct BIDSSHARED_EXPORT BidsElectrode
      * @param[in] electrodes    List of BIDS electrode records.
      * @param[in] trans         Optional coordinate transform (BIDS frame → head).
      *                          Pass a default-constructed Transform to skip.
-     * @return FiffDigPointSet with one point per valid electrode.
+     * @return DigPointSet with one point per valid electrode.
      */
-    static mne::FiffDigPointSet to_fiff_dig_points(
+    static mne::DigPointSet to_fiff_dig_points(
         std::span<const BidsElectrode> electrodes,
         const mne::Transform& trans = mne::Transform());
 };

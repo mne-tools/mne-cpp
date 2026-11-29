@@ -62,7 +62,7 @@
 #include <mne/inv/inv_source_estimate.h>
 #include <mne/viz/brain/viewstate.h>
 #include <mne/viz/backends/qt/qtconversions.h>
-#include <mne/fiff/fiff_dig_point.h>
+#include <mne/core/dig_point.h>
 #include <mne/fiff/fiff_constants.h>
 #include <mne/core/transform_set.h>
 #include <mne/fiff/fiff_stream.h>
@@ -1357,9 +1357,9 @@ void TestVizQtBrainview::digitizerSetTreeItem_basics()
     QVERIFY(emptyItem.categoryItem(FIFFV_POINT_CARDINAL) == nullptr);
 
     // Build a list with one point of each known kind
-    std::vector<mne::FiffDigPoint> pts;
+    std::vector<mne::DigPoint> pts;
 
-    mne::FiffDigPoint cardinal;
+    mne::DigPoint cardinal;
     cardinal.kind = FIFFV_POINT_CARDINAL;
     cardinal.ident = FIFFV_POINT_NASION;
     cardinal.r[0] = 0.0f;
@@ -1367,7 +1367,7 @@ void TestVizQtBrainview::digitizerSetTreeItem_basics()
     cardinal.r[2] = 0.0f;
     pts.push_back(cardinal);
 
-    mne::FiffDigPoint lpa;
+    mne::DigPoint lpa;
     lpa.kind = FIFFV_POINT_CARDINAL;
     lpa.ident = FIFFV_POINT_LPA;
     lpa.r[0] = -0.07f;
@@ -1375,7 +1375,7 @@ void TestVizQtBrainview::digitizerSetTreeItem_basics()
     lpa.r[2] = 0.0f;
     pts.push_back(lpa);
 
-    mne::FiffDigPoint hpi;
+    mne::DigPoint hpi;
     hpi.kind = FIFFV_POINT_HPI;
     hpi.ident = 1;
     hpi.r[0] = 0.01f;
@@ -1383,7 +1383,7 @@ void TestVizQtBrainview::digitizerSetTreeItem_basics()
     hpi.r[2] = 0.06f;
     pts.push_back(hpi);
 
-    mne::FiffDigPoint eeg;
+    mne::DigPoint eeg;
     eeg.kind = FIFFV_POINT_EEG;
     eeg.ident = 1;
     eeg.r[0] = 0.02f;
@@ -1391,7 +1391,7 @@ void TestVizQtBrainview::digitizerSetTreeItem_basics()
     eeg.r[2] = 0.07f;
     pts.push_back(eeg);
 
-    mne::FiffDigPoint extra;
+    mne::DigPoint extra;
     extra.kind = FIFFV_POINT_EXTRA;
     extra.ident = 1;
     extra.r[0] = 0.03f;
@@ -1874,8 +1874,8 @@ void TestVizQtBrainview::brainTreeModel_advanced()
     model.addDigitizerData({});
 
     // addDigitizerData with a real set of points
-    std::vector<mne::FiffDigPoint> pts;
-    mne::FiffDigPoint nasion;
+    std::vector<mne::DigPoint> pts;
+    mne::DigPoint nasion;
     nasion.kind = FIFFV_POINT_CARDINAL;
     nasion.ident = FIFFV_POINT_NASION;
     nasion.r[0] = 0.0f;
@@ -1883,7 +1883,7 @@ void TestVizQtBrainview::brainTreeModel_advanced()
     nasion.r[2] = 0.0f;
     pts.push_back(nasion);
 
-    mne::FiffDigPoint hpi;
+    mne::DigPoint hpi;
     hpi.kind = FIFFV_POINT_HPI;
     hpi.ident = 1;
     hpi.r[0] = 0.01f;

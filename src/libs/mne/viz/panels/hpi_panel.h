@@ -20,7 +20,7 @@
 #include "../viz_global.h"
 #include "panel.h"
 #include <mne/base/json.h>
-#include <mne/fiff/fiff_dig_point_set.h>
+#include <mne/core/dig_point_set.h>
 
 //=============================================================================================================
 // EIGEN INCLUDES
@@ -66,7 +66,7 @@ public:
     struct Callbacks
     {
         std::function<void(const std::vector<int>& frequencies)> coil_frequencies_changed; /**< Coil frequencies in Hz, -1 for none. */
-        std::function<void(const mne::FiffDigPointSet& digitizers, const std::filesystem::path& file)>
+        std::function<void(const mne::DigPointSet& digitizers, const std::filesystem::path& file)>
             digitizers_changed;                                           /**< Digitizers were loaded from a file. */
         std::function<void()> order_frequencies;                          /**< "Order coil frequencies" was clicked. */
         std::function<void()> single_fit;                                 /**< "Perform single HPI fit" was clicked. */
@@ -124,7 +124,7 @@ public:
      *
      * @param[in] digitizers   The digitizer points.
      */
-    void set_digitizers(const mne::FiffDigPointSet& digitizers);
+    void set_digitizers(const mne::DigPointSet& digitizers);
 
     //=========================================================================================================
     /**

@@ -34,11 +34,12 @@
 #include <mne/viz/backends/qt/kit/panelwidget.h>
 #include <mne/viz/panels/control_3d_panel.h>
 #include <mne/core/channel_info.h>
-#include <mne/fiff/fiff_digitizer_data.h>
+#include <mne/core/digitizer_data.h>
 #include <mne/mne/mne_msh_display_surface_set.h>
 #include <mne/mne/mne_msh_display_surface.h>
 #include <mne/mne/mne_surface_or_volume.h>
 #include <mne/base/string_utils.h>
+#include <mne/fiff/fiff_dig_io.h>
 
 //=============================================================================================================
 // QT INCLUDES
@@ -196,13 +197,13 @@ void RealTime3DWidget::update(mne::scan::Measurement::SPtr pMeasurement)
             const QString digitizerFile = QString::fromStdString(mne::utf8_from_path(pHpiFitResult->digitizerFile));
             if (m_sFilePathDigitizers != digitizerFile && m_pBemHeadAvr) {
                 //Add all digitizer but additional points to the 3D view
-                FiffDigPointSet digSet(pHpiFitResult->digitizerFile);
+                DigPointSet digSet = read_dig_fif(pHpiFitResult->digitizerFile).value();
                 addDigSetToView(digSet);
                 alignFiducials(digitizerFile);
             }
-            if (!m_pFiffDigitizerData && m_pBemHeadAvr) {
+            if (!m_pDigitizerData && m_pBemHeadAvr) {
                 if (auto pDigData = pRTHR->digitizerData()) {
-                    m_pFiffDigitizerData = pDigData;
+                    m_pDigitizerData = pDigData;
                     addDigSetToView(pDigData->points);
                     alignFiducials(pDigData);
                 }
@@ -226,9 +227,9 @@ void RealTime3DWidget::update(mne::scan::Measurement::SPtr pMeasurement)
 
 //=============================================================================================================
 
-void RealTime3DWidget::addDigSetToView(const mne::FiffDigPointSet& digSet)
+void RealTime3DWidget::addDigSetToView(const mne::DigPointSet& digSet)
 {
-    const FiffDigPointSet digSetWithoutAdditional = digSet.pick_types({FIFFV_POINT_HPI, FIFFV_POINT_CARDINAL, FIFFV_POINT_EEG, FIFFV_POINT_EXTRA});
+    const DigPointSet digSetWithoutAdditional = digSet.pick_types({FIFFV_POINT_HPI, FIFFV_POINT_CARDINAL, FIFFV_POINT_EEG, FIFFV_POINT_EXTRA});
     m_pData3DModel->addDigitizerData(digSetWithoutAdditional.points());
 }
 
@@ -238,14 +239,14 @@ void RealTime3DWidget::alignFiducials(const QString& sFilePath)
 {
     m_sFilePathDigitizers = sFilePath;
 
-    std::shared_ptr<mne::FiffDigitizerData> t_digData = std::make_shared<mne::FiffDigitizerData>(sFilePath.toStdU16String());
+    std::shared_ptr<mne::DigitizerData> t_digData = std::make_shared<mne::DigitizerData>(read_digitizer_data(sFilePath.toStdU16String()).value());
 
     alignFiducials(t_digData);
 }
 
 //=============================================================================================================
 
-void RealTime3DWidget::alignFiducials(const std::shared_ptr<mne::FiffDigitizerData>& pDigData)
+void RealTime3DWidget::alignFiducials(const std::shared_ptr<mne::DigitizerData>& pDigData)
 {
     std::unique_ptr<MNEMshDisplaySurfaceSet> pMneMshDisplaySurfaceSet = std::make_unique<MNEMshDisplaySurfaceSet>();
     pMneMshDisplaySurfaceSet->add_bem_surface((QCoreApplication::applicationDirPath() + "/../resources/general/hpiAlignment/fsaverage-head.fif").toStdU16String(),
@@ -258,7 +259,7 @@ void RealTime3DWidget::alignFiducials(const std::shared_ptr<mne::FiffDigitizerDa
 
 
     Eigen::Vector3f scales;
-    QScopedPointer<FiffDigitizerData> t_digDataReference(new FiffDigitizerData((QCoreApplication::applicationDirPath() + "/../resources/general/hpiAlignment/fsaverage-fiducials.fif").toStdU16String()));
+    QScopedPointer<DigitizerData> t_digDataReference(new DigitizerData(read_digitizer_data((QCoreApplication::applicationDirPath() + "/../resources/general/hpiAlignment/fsaverage-fiducials.fif").toStdU16String()).value()));
     surface->align_fiducials(*pDigData,
                              *t_digDataReference,
                              10,
@@ -285,7 +286,7 @@ void RealTime3DWidget::applyAlignmentTransform(QMatrix4x4& invMat)
 
 //=============================================================================================================
 
-QMatrix4x4 RealTime3DWidget::calculateInverseMatrix(const std::shared_ptr<mne::FiffDigitizerData>& pDigData,
+QMatrix4x4 RealTime3DWidget::calculateInverseMatrix(const std::shared_ptr<mne::DigitizerData>& pDigData,
                                                     float scale) const
 {
     QMatrix4x4 invMat;

@@ -3,21 +3,21 @@
  * SPDX-License-Identifier: BSD-3-Clause
  * Copyright (c) 2026 MNE-CPP Authors
  *
- * @file     fiff_dig_montage.cpp
+ * @file     fiff_montage_io.cpp
  * @author   Christoph Dinh <christoph.dinh@mne-cpp.org>
  * @since    3.0.0
  * @date     November 2026
- * @brief    Implementation of @ref FiffDigMontage: the digitizer file readers of mne.channels.
+ * @brief    Implementation of @ref DigMontage: the digitizer file readers of mne.channels.
  */
 
 //=============================================================================================================
 // INCLUDES
 //=============================================================================================================
 
-#include "fiff_dig_montage.h"
+#include "fiff_montage_io.h"
 
 #include "fiff_constants.h"
-#include "fiff_dig_point.h"
+#include <mne/core/dig_point.h>
 #include <mne/base/xml.h>
 #include <mne/base/log.h>
 #include <mne/base/string_utils.h>
@@ -165,7 +165,7 @@ struct Montage
     void addElectrode(std::string name, const Vector3d& r)
     {
         if (const auto it = std::ranges::find(chNames, name); it != chNames.end()) {
-            mne::Log::warning("[FiffDigMontage] duplicate electrode {} - the last position is used", name);
+            mne::Log::warning("[DigMontage] duplicate electrode {} - the last position is used", name);
             chPos[static_cast<std::size_t>(it - chNames.begin())] = r;
             return;
         }
@@ -191,11 +191,11 @@ struct Montage
 
 // The dig points of mne's make_dig_montage: cardinals, HPI coils, head shape, then electrodes,
 // which keep the number at the end of their names when every name has one (1..n otherwise).
-FiffDigMontage makeDigMontage(Montage montage)
+DigMontage makeDigMontage(Montage montage)
 {
-    std::vector<FiffDigPoint> points;
+    std::vector<DigPoint> points;
     const auto append = [&points](int kind, int ident, const Vector3d& r) {
-        FiffDigPoint point;
+        DigPoint point;
         point.kind = kind;
         point.ident = ident;
         point.coord_frame = FIFFV_COORD_UNKNOWN;
@@ -225,7 +225,7 @@ FiffDigMontage makeDigMontage(Montage montage)
     }
     for (std::size_t i = 0; i < montage.chPos.size(); ++i)
         append(FIFFV_POINT_EEG, idents.empty() ? static_cast<int>(i) + 1 : idents[i], montage.chPos[i]);
-    return {FiffDigPointSet(std::move(points)), std::move(montage.chNames)};
+    return {DigPointSet(std::move(points)), std::move(montage.chNames)};
 }
 
 using XmlRecord = std::map<std::string, std::string, std::less<>>;
@@ -281,9 +281,9 @@ std::optional<Vector3d> recordPosition(const XmlRecord& record, const std::array
 // DEFINE MEMBER METHODS
 //=============================================================================================================
 
-Expected<FiffDigMontage> FiffDigMontage::read_polhemus_isotrak(const std::filesystem::path& path,
-                                                               std::span<const std::string> ch_names,
-                                                               std::string_view unit)
+Expected<DigMontage> mne::read_dig_polhemus_isotrak(const std::filesystem::path& path,
+                                                    std::span<const std::string> ch_names,
+                                                    std::string_view unit)
 {
     const std::string file = mne::utf8_from_path(path);
     const std::optional<double> scale = unitScale(unit);
@@ -322,7 +322,7 @@ Expected<FiffDigMontage> FiffDigMontage::read_polhemus_isotrak(const std::filesy
 
 //=============================================================================================================
 
-Expected<MatrixX3d> FiffDigMontage::read_polhemus_fastscan(const std::filesystem::path& path, std::string_view unit, bool require_header)
+Expected<MatrixX3d> mne::read_polhemus_fastscan(const std::filesystem::path& path, std::string_view unit, bool require_header)
 {
     const std::string file = mne::utf8_from_path(path);
     const std::optional<double> scale = unitScale(unit);
@@ -356,7 +356,7 @@ Expected<MatrixX3d> FiffDigMontage::read_polhemus_fastscan(const std::filesystem
 
 //=============================================================================================================
 
-Expected<FiffDigMontage> FiffDigMontage::read_captrak(const std::filesystem::path& path)
+Expected<DigMontage> mne::read_dig_captrak(const std::filesystem::path& path)
 {
     const Expected<std::vector<XmlRecord>> electrodes = readXmlRecords(path, "CapTrakElectrode");
     if (!electrodes)
@@ -383,7 +383,7 @@ Expected<FiffDigMontage> FiffDigMontage::read_captrak(const std::filesystem::pat
 
 //=============================================================================================================
 
-Expected<FiffDigMontage> FiffDigMontage::read_egi(const std::filesystem::path& path)
+Expected<DigMontage> mne::read_dig_egi(const std::filesystem::path& path)
 {
     const Expected<std::vector<XmlRecord>> sensors = readXmlRecords(path, "sensor");
     if (!sensors)
@@ -411,7 +411,7 @@ Expected<FiffDigMontage> FiffDigMontage::read_egi(const std::filesystem::path& p
                     montage.rpa = r;
                 break;
             default:
-                mne::Log::warning("[FiffDigMontage::read_egi] skipping sensor {} of unknown type", *number);
+                mne::Log::warning("[read_dig_egi] skipping sensor {} of unknown type", *number);
         }
     }
     if (!montage.nasion || !montage.lpa || !montage.rpa)
@@ -421,10 +421,10 @@ Expected<FiffDigMontage> FiffDigMontage::read_egi(const std::filesystem::path& p
 
 //=============================================================================================================
 
-Expected<FiffDigMontage> FiffDigMontage::read_localite(const std::filesystem::path& path,
-                                                       std::string_view nasion,
-                                                       std::string_view lpa,
-                                                       std::string_view rpa)
+Expected<DigMontage> mne::read_dig_localite(const std::filesystem::path& path,
+                                            std::string_view nasion,
+                                            std::string_view lpa,
+                                            std::string_view rpa)
 {
     const std::string file = mne::utf8_from_path(path);
     const Expected<std::string> text = readText(path);
@@ -454,7 +454,7 @@ Expected<FiffDigMontage> FiffDigMontage::read_localite(const std::filesystem::pa
 
 //=============================================================================================================
 
-Expected<FiffDigMontage> FiffDigMontage::read_neuroscan_dat(const std::filesystem::path& path)
+Expected<DigMontage> mne::read_dig_dat(const std::filesystem::path& path)
 {
     const std::string file = mne::utf8_from_path(path);
     const Expected<std::string> text = readText(path);

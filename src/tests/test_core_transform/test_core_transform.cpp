@@ -19,8 +19,8 @@
 #include <mne/base/log.h>
 #include <mne/fiff/fiff_constants.h>
 #include <mne/core/transform.h>
-#include <mne/fiff/fiff_dig_point.h>
-#include <mne/fiff/fiff_dig_point_set.h>
+#include <mne/core/dig_point.h>
+#include <mne/core/dig_point_set.h>
 #include <mne/fiff/fiff_trans_io.h>
 
 //=============================================================================================================
@@ -155,7 +155,7 @@ void TestCoreTransform::transformToHeadMatchesMnePython()
     // Reference values produced by mne.channels.transform_to_head(make_dig_montage(ch_pos={E1, E2},
     // nasion, lpa, rpa, coord_frame="unknown")) (mne 1.11).
     auto point = [](int kind, int ident, float x, float y, float z) {
-        FiffDigPoint p;
+        DigPoint p;
         p.kind = kind;
         p.ident = ident;
         p.coord_frame = FIFFV_COORD_UNKNOWN;
@@ -164,11 +164,11 @@ void TestCoreTransform::transformToHeadMatchesMnePython()
         p.r[2] = z;
         return p;
     };
-    FiffDigPointSet dig({point(FIFFV_POINT_CARDINAL, FIFFV_POINT_LPA, -0.071f, 0.008f, -0.013f),
-                         point(FIFFV_POINT_CARDINAL, FIFFV_POINT_NASION, 0.012f, 0.105f, 0.021f),
-                         point(FIFFV_POINT_CARDINAL, FIFFV_POINT_RPA, 0.077f, 0.011f, -0.004f),
-                         point(FIFFV_POINT_EEG, 1, 0.02f, 0.05f, 0.09f),
-                         point(FIFFV_POINT_EEG, 2, -0.06f, -0.03f, 0.07f)});
+    DigPointSet dig({point(FIFFV_POINT_CARDINAL, FIFFV_POINT_LPA, -0.071f, 0.008f, -0.013f),
+                     point(FIFFV_POINT_CARDINAL, FIFFV_POINT_NASION, 0.012f, 0.105f, 0.021f),
+                     point(FIFFV_POINT_CARDINAL, FIFFV_POINT_RPA, 0.077f, 0.011f, -0.004f),
+                     point(FIFFV_POINT_EEG, 1, 0.02f, 0.05f, 0.09f),
+                     point(FIFFV_POINT_EEG, 2, -0.06f, -0.03f, 0.07f)});
     QVERIFY(dig.transform_to_head());
 
     const double expected[5][3] = {{-8.6855529027317899e-02, 0.0, 0.0},
@@ -183,7 +183,7 @@ void TestCoreTransform::transformToHeadMatchesMnePython()
         }
     }
 
-    FiffDigPointSet noFiducials;
+    DigPointSet noFiducials;
     noFiducials.push_back(point(FIFFV_POINT_EEG, 1, 0.02f, 0.05f, 0.09f));
     QVERIFY(!noFiducials.transform_to_head());
 }
@@ -207,7 +207,7 @@ void TestCoreTransform::readersReportWhyTheyFail()
         QVERIFY(std::string_view(error.what()).contains("missing-trans.fif"));
     }
     QVERIFY_THROWS_EXCEPTION(mne::Error, std::ignore = read_trans(missing).value());
-    QVERIFY_THROWS_EXCEPTION(mne::Error, read_trans(transPath().toStdU16String(), FIFFV_COORD_MRI, FIFFV_COORD_DEVICE).value());
+    QVERIFY_THROWS_EXCEPTION(mne::Error, std::ignore = read_trans(transPath().toStdU16String(), FIFFV_COORD_MRI, FIFFV_COORD_DEVICE).value());
     const mne::Transform mriHead = read_trans(transPath().toStdU16String(), FIFFV_COORD_MRI, FIFFV_COORD_HEAD).value();
     QCOMPARE(mriHead.to, FIFFV_COORD_HEAD);
 

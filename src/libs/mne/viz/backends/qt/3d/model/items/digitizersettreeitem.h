@@ -27,7 +27,7 @@
 //=============================================================================================================
 
 #include "../../../viz_qt_global.h"
-#include <mne/fiff/fiff_dig_point.h>
+#include <mne/core/dig_point.h>
 
 //=============================================================================================================
 // QT INCLUDES
@@ -53,7 +53,7 @@ class DigitizerTreeItem;
 //=============================================================================================================
 /**
  * DigitizerSetTreeItem is a container item that groups digitizer points by category.
- * It parses a list of FiffDigPoint entries and creates child DigitizerTreeItem instances
+ * It parses a list of DigPoint entries and creates child DigitizerTreeItem instances
  * for each category: Cardinal (Nasion, LPA, RPA), HPI, EEG, and Extra (head shape).
  *
  * This matches the mne_viz_qt DigitizerSetTreeItem pattern, providing per-category
@@ -80,7 +80,7 @@ public:
      * @param[in] digitizerPoints List of FIFF digitizer points to categorize.
      */
     explicit DigitizerSetTreeItem(const QString& text,
-                                  std::span<const mne::FiffDigPoint> digitizerPoints);
+                                  std::span<const mne::DigPoint> digitizerPoints);
     ~DigitizerSetTreeItem() = default;
 
     //=========================================================================================================

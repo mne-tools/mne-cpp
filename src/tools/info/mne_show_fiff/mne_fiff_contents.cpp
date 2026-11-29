@@ -199,7 +199,7 @@ void MNEFiffContents::print_transform(std::FILE* out, const FiffTag& tag)
 
 void MNEFiffContents::print_dig_point(std::FILE* out, const FiffTag& tag)
 {
-    FiffDigPoint point = tag.to_dig_point();
+    DigPoint point = tag.to_dig_point();
     switch (point.kind) {
         case FIFFV_POINT_CARDINAL:
             std::print(out, "\tcardinal {:3} ", point.ident);

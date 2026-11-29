@@ -53,7 +53,7 @@
 namespace mne
 {
 class FiffInfo;
-class FiffDigitizerData;
+class DigitizerData;
 }
 
 //=============================================================================================================
@@ -136,7 +136,7 @@ public:
      *
      * @return the current set digitizer data
      */
-    inline std::shared_ptr<mne::FiffDigitizerData> digitizerData() const;
+    inline std::shared_ptr<mne::DigitizerData> digitizerData() const;
 
     //=========================================================================================================
     /**
@@ -144,7 +144,7 @@ public:
      *
      * @param[in] digData   digitizer data from measurment
      */
-    void setDigitizerData(std::shared_ptr<mne::FiffDigitizerData> digData);
+    void setDigitizerData(std::shared_ptr<mne::DigitizerData> digData);
 
     //=========================================================================================================
     /**
@@ -180,9 +180,9 @@ private:
     mutable QMutex m_qMutex; /**< Mutex to ensure thread safety. */
     bool m_bInitialized;     /**< If values are stored.*/
 
-    QSharedPointer<mne::HpiFitResult> m_pHpiFitResult;      /**< The HPI fit result. */
-    std::shared_ptr<mne::FiffInfo> m_pFiffInfo;             /**< The Fiff Info. */
-    std::shared_ptr<mne::FiffDigitizerData> m_pFiffDigData; /**< The Fiff Digigtizer Data */
+    QSharedPointer<mne::HpiFitResult> m_pHpiFitResult;  /**< The HPI fit result. */
+    std::shared_ptr<mne::FiffInfo> m_pFiffInfo;         /**< The Fiff Info. */
+    std::shared_ptr<mne::DigitizerData> m_pFiffDigData; /**< The Fiff Digigtizer Data */
 
     QVector<Eigen::Vector3f> m_vecHeadPositions; /**< Head origin in device coordinates for every fit so far, oldest first. */
     int m_iMaxHeadPositions;                     /**< Ring size of m_vecHeadPositions. Zero disables recording. */
@@ -198,7 +198,7 @@ inline bool RealTimeHpiResult::isInitialized() const
     return m_bInitialized;
 }
 
-inline std::shared_ptr<mne::FiffDigitizerData> RealTimeHpiResult::digitizerData() const
+inline std::shared_ptr<mne::DigitizerData> RealTimeHpiResult::digitizerData() const
 {
     QMutexLocker locker(&m_qMutex);
     return m_pFiffDigData;

@@ -17,8 +17,8 @@
 
 #include <mne/core/channel_info.h>
 #include <mne/fiff/fiff_constants.h>
-#include <mne/fiff/fiff_dig_point.h>
-#include <mne/fiff/fiff_dig_point_set.h>
+#include <mne/core/dig_point.h>
+#include <mne/core/dig_point_set.h>
 #include <mne/fiff/fiff_info.h>
 #include <mne/fiff/fiff_stream.h>
 #include <mne/base/command_line.h>
@@ -131,7 +131,7 @@ FiffInfo eximiaInfo()
 
 // eXimia digitizer text, as MNE-C's mne_eximia2fiff reads it: "Scalp" lines naming Left, Nasion or Right are
 // the fiducials and "Point ... Original" lines the EEG electrodes (number in the fifth column); x y z in mm
-bool readDigitizer(const std::string& path, FiffDigPointSet& points)
+bool readDigitizer(const std::string& path, DigPointSet& points)
 {
     std::ifstream in(mne::path_from_utf8(path));
     if (!in) {
@@ -143,7 +143,7 @@ bool readDigitizer(const std::string& path, FiffDigPointSet& points)
         if (line.ends_with('\r'))
             line.pop_back();
         const std::vector<std::string_view> f = mne::split_whitespace(line);
-        FiffDigPoint p;
+        DigPoint p;
         if (line.contains("Scalp")) {
             p.kind = FIFFV_POINT_CARDINAL;
             p.ident = line.contains("Left") ? FIFFV_POINT_LPA

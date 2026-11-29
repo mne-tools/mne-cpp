@@ -590,10 +590,10 @@ void FiffTag::convert_tag_data(FiffTag& tag, int from_endian, int to_endian)
 
         case FIFFT_DIG_POINT_STRUCT:
 
-            np = static_cast<int>(tag.size() / FiffDigPoint::storage_size());
+            np = static_cast<int>(tag.size() / FiffTag::dig_point_struct_size);
 
             for (k = 0; k < np; k++) {
-                offset = tag.data() + k * FiffDigPoint::storage_size();
+                offset = tag.data() + k * FiffTag::dig_point_struct_size;
                 ithis = reinterpret_cast<fiff_int_t*>(offset);
                 fthis = reinterpret_cast<float*>(offset);
 

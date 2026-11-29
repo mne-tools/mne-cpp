@@ -19,7 +19,7 @@
 #include "realtimehpiresult.h"
 
 #include <time.h>
-#include <mne/fiff/fiff_digitizer_data.h>
+#include <mne/core/digitizer_data.h>
 
 //=============================================================================================================
 // STL INCLUDES
@@ -130,7 +130,7 @@ void RealTimeHpiResult::setHeadPositionHistorySize(int iMaxPositions)
 
 //=============================================================================================================
 
-void RealTimeHpiResult::setDigitizerData(std::shared_ptr<mne::FiffDigitizerData> digData)
+void RealTimeHpiResult::setDigitizerData(std::shared_ptr<mne::DigitizerData> digData)
 {
     QMutexLocker lock(&m_qMutex);
     m_pFiffDigData = std::move(digData);

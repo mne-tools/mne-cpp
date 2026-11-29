@@ -815,10 +815,10 @@
     "src/libs/mne/fiff/fiff_cov.cpp": {
       "performance-unnecessary-copy-initialization": 1
     },
-    "src/libs/mne/fiff/fiff_dig_point_set.cpp": {
+    "src/libs/mne/core/dig_point_set.cpp": {
       "performance-unnecessary-value-param": 2
     },
-    "src/libs/mne/fiff/fiff_digitizer_data.cpp": {
+    "src/libs/mne/core/digitizer_data.cpp": {
       "bugprone-switch-missing-default-case": 1
     },
     "src/libs/mne/fiff/fiff_dir_node.cpp": {

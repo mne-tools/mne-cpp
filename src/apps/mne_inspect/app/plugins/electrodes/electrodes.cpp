@@ -24,9 +24,10 @@
 #include <mne/mri/mri_vol_data.h>
 #include <mne/viz/backends/qt/3d/scene/multimodalscene.h>
 #include <mne/fiff/fiff_constants.h>
-#include <mne/fiff/fiff_dig_point.h>
-#include <mne/fiff/fiff_dig_point_set.h>
+#include <mne/core/dig_point.h>
+#include <mne/core/dig_point_set.h>
 #include <mne/fiff/fiff_stream.h>
+#include <mne/fiff/fiff_dig_io.h>
 
 //=============================================================================================================
 // QT INCLUDES
@@ -166,12 +167,12 @@ void ElectrodesPlugin::setImplantation(const mne::IeegImplantation& implantation
 
 bool ElectrodesPlugin::loadFiff(const QString& path)
 {
-    const auto dig = FiffDigPointSet::read(path.toStdU16String());
+    const auto dig = read_dig_fif(path.toStdU16String());
     if (!dig) {
         Log::warning("ElectrodesPlugin::loadFiff: {}", dig.error().what());
         return false;
     }
-    const FiffDigPointSet picked = dig->pick_types({FIFFV_POINT_EEG, FIFFV_POINT_EXTRA});
+    const DigPointSet picked = dig->pick_types({FIFFV_POINT_EEG, FIFFV_POINT_EXTRA});
 
     if (picked.empty()) {
         Log::warning("ElectrodesPlugin::loadFiff: no EEG/EXTRA points in {}", path.toStdString());
@@ -183,7 +184,7 @@ bool ElectrodesPlugin::loadFiff(const QString& path)
     std::vector<mne::IeegContact> contacts;
     contacts.reserve(std::size_t(picked.size()));
     for (qint32 i = 0; i < std::ssize(picked); ++i) {
-        const FiffDigPoint& dp = picked[i];
+        const DigPoint& dp = picked[i];
         mne::IeegContact contact;
         contact.name = QStringLiteral("%1_%2").arg(lead).arg(dp.ident).toStdString();
         contact.position = Eigen::Vector3f(dp.r[0], dp.r[1], dp.r[2]);

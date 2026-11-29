@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: BSD-3-Clause
  * Copyright (c) 2017-2026 MNE-CPP Authors
  *
- * @file     fiff_digitizer_data.h
+ * @file     digitizer_data.h
  * @author   Lorenz Esch <lorenz.esch@tu-ilmenau.de>;
  *           Matti Hamalainen <msh@nmr.mgh.harvard.edu>;
  *           Christoph Dinh <christoph.dinh@mne-cpp.org>
@@ -11,7 +11,7 @@
  * @date     April 2017
  * @brief    High-level digitization data: dig points plus the device→head transform and fitting metadata that together define a coregistration source.
  *
- * Where @ref mne::FiffDigPointSet is a flat point list, @ref mne::FiffDigitizerData
+ * Where @ref mne::DigPointSet is a flat point list, @ref mne::DigitizerData
  * is the registration-ready view: the dig points themselves, the
  * device→head @ref mne::Transform recovered from HPI fits, the per-coil
  * goodness of fit, and any comments that travelled with the block. It is
@@ -21,18 +21,18 @@
  * the MEG sensor frame.
  */
 
-#ifndef FIFF_DIGITIZER_DATA_H
-#define FIFF_DIGITIZER_DATA_H
+#ifndef CORE_DIGITIZER_DATA_H
+#define CORE_DIGITIZER_DATA_H
 
 //=============================================================================================================
 // INCLUDES
 //=============================================================================================================
 
-#include "fiff_global.h"
-#include "fiff_types.h"
-#include <mne/core/transform.h>
-#include "fiff_dig_point_set.h"
-#include <mne/base/error.h>
+#include "core_global.h"
+#include <mne/base/string_utils.h>
+#include "transform.h"
+#include "dig_point_set.h"
+#include "constants.h"
 
 //=============================================================================================================
 // EIGEN INCLUDES
@@ -59,7 +59,7 @@ namespace mne
 /**
  * @brief Registration-ready digitization data: dig points, device→head transform and HPI fit metadata.
  *
- * Pairs a @ref FiffDigPointSet with the @ref Transform that maps it
+ * Pairs a @ref DigPointSet with the @ref Transform that maps it
  * into the head frame, plus optional HPI goodness-of-fit values. Used by
  * the coregistration GUI and by every downstream tool that needs a single
  * self-contained record describing where a subject's head sat in the
@@ -67,31 +67,11 @@ namespace mne
  *
  * @snippet ex_fiff_api/main.cpp fiff_digitizer_data_usage
  */
-class FIFFSHARED_EXPORT FiffDigitizerData
+class CORESHARED_EXPORT DigitizerData
 {
 public:
     /** Constructs empty digitizer data. */
-    FiffDigitizerData() = default;
-
-    //=========================================================================================================
-    /**
-     * Reads the digitizer data of a FIFF file like read(); throws mne::Error if it cannot.
-     *
-     * @param[in] path   The FIFF file.
-     */
-    explicit FiffDigitizerData(const std::filesystem::path& path);
-
-    //=========================================================================================================
-    /**
-     * Reads the digitizer data of a FIFF file: the points of its isotrak block in head coordinates,
-     * or of its MRI set in MRI coordinates.
-     *
-     * @param[in] path   The FIFF file.
-     *
-     * @return The data, or why the file cannot be read: Io if it cannot be opened, NotFound if it
-     *         holds no digitizer points.
-     */
-    [[nodiscard]] static mne::Expected<FiffDigitizerData> read(const std::filesystem::path& path);
+    DigitizerData() = default;
 
     //=========================================================================================================
     /**
@@ -115,11 +95,11 @@ public:
     std::filesystem::path filename;                                         /**< Source file. */
     std::optional<Transform> head_mri_t;                                    /**< Head to MRI coordinate transformation. */
     std::optional<Transform> head_mri_t_adj;                                /**< Adjusted head to MRI transformation. */
-    FiffDigPointSet points;                                                 /**< The digitizer points. */
+    DigPointSet points;                                                     /**< The digitizer points. */
     int coord_frame = FIFFV_COORD_UNKNOWN;                                  /**< The coordinate frame of the points. */
     std::vector<bool> active;                                               /**< Which points are active. */
     std::vector<bool> discard;                                              /**< Which points should be discarded. */
-    FiffDigPointSet mri_fids;                                               /**< MRI coordinate system fiducials. */
+    DigPointSet mri_fids;                                                   /**< MRI coordinate system fiducials. */
     bool show = false;                                                      /**< Whether the digitizer data should be shown. */
     bool show_minimal = false;                                              /**< Show fiducials and coils only. */
     Eigen::VectorXf dist;                                                   /**< Distance of each point from the head surface. */
@@ -130,4 +110,4 @@ public:
 
 } // NAMESPACE
 
-#endif // FIFF_DIGITIZER_DATA_H
+#endif // CORE_DIGITIZER_DATA_H

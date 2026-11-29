@@ -207,7 +207,7 @@ void BrainTreeModel::addSourceSpace(const mne::MNESourceSpaces& srcSpace)
 
 //=============================================================================================================
 
-void BrainTreeModel::addDigitizerData(std::span<const mne::FiffDigPoint> digitizerPoints)
+void BrainTreeModel::addDigitizerData(std::span<const mne::DigPoint> digitizerPoints)
 {
     if (digitizerPoints.empty())
         return;

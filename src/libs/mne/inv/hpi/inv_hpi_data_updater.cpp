@@ -111,9 +111,9 @@ void InvHpiDataUpdater::updateSensors(const std::vector<mne::ChannelInfo>& lChan
 
 //=============================================================================================================
 
-void InvHpiDataUpdater::updateHpiDigitizer(const FiffDigPointSet& dig)
+void InvHpiDataUpdater::updateHpiDigitizer(const DigPointSet& dig)
 {
-    const FiffDigPointSet coils = dig.pick_types({FIFFV_POINT_HPI});
+    const DigPointSet coils = dig.pick_types({FIFFV_POINT_HPI});
     if (coils.empty()) {
         mne::Log::warning("InvHpiFit::updateHpiDigitizer - No HPI coils digitized. Returning.");
         return;

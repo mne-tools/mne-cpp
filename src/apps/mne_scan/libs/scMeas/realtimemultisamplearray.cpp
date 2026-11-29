@@ -20,7 +20,7 @@
 
 #include <mne/base/log.h>
 #include <mne/fiff/fiff_info.h>
-#include <mne/fiff/fiff_digitizer_data.h>
+#include <mne/core/digitizer_data.h>
 
 //=============================================================================================================
 // STL INCLUDES
@@ -45,7 +45,7 @@ using namespace Eigen;
 RealTimeMultiSampleArray::RealTimeMultiSampleArray(QObject* parent)
 : Measurement(QMetaType::fromName("RealTimeMultiSampleArray::SPtr").id(), parent)
 , m_pFiffInfo_orig(nullptr)
-, m_pFiffDigitizerData_orig(nullptr)
+, m_pDigitizerData_orig(nullptr)
 , m_fSamplingRate(0)
 , m_iMultiArraySize(10)
 , m_bChInfoIsInit(false)
@@ -142,8 +142,8 @@ void RealTimeMultiSampleArray::setValue(const MatrixXd& mat)
 
 //=============================================================================================================
 
-void RealTimeMultiSampleArray::setDigitizerData(std::shared_ptr<mne::FiffDigitizerData> digData)
+void RealTimeMultiSampleArray::setDigitizerData(std::shared_ptr<mne::DigitizerData> digData)
 {
     QMutexLocker locker(&m_qMutex);
-    m_pFiffDigitizerData_orig = std::move(digData);
+    m_pDigitizerData_orig = std::move(digData);
 }

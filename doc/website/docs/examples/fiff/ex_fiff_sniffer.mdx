@@ -57,7 +57,7 @@ The documented classes this example uses most:
 ## Used in the API reference
 
 - [MemoryByteStream](../../api/base/memory-byte-stream.mdx)
-- [FiffDigitizerData](../../api/fiff/fiff-digitizer-data.mdx)
+- [DigitizerData](../../api/fiff/fiff-digitizer-data.mdx)
 - [FiffDirEntry](../../api/fiff/fiff-dir-entry.mdx)
 - [FiffDirNode](../../api/fiff/fiff-dir-node.mdx)
 - [FiffIO](../../api/fiff/fiff-io.mdx)
@@ -93,7 +93,7 @@ The documented classes this example uses most:
 #include <mne/mne/mne.h>
 #include <mne/fiff/fiff_io.h>
 #include <mne/fiff/fiff_stream.h>
-#include <mne/fiff/fiff_digitizer_data.h>
+#include <mne/core/digitizer_data.h>
 ////////////////////////
 #include <mne/connectivity/network/network.h>
 #include <mne/core/channel_info.h>
@@ -503,7 +503,7 @@ int main(int argc, char* argv[])
                 std::cout << "--------------------------------------\n";
             }
             if (auto read = stream.read_digitizer_data(stream.dirtree())) {
-                const FiffDigitizerData& digData = *read;
+                const DigitizerData& digData = *read;
                 std::cout << "Digitizer data found.\n";
                 std::cout << "Number of digitizer points: " << digData.points.size() << "\n";
                 for (auto& point : digData.points) {

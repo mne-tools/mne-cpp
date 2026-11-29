@@ -44,7 +44,7 @@ namespace mne::viz::qt
 //=============================================================================================================
 
 DigitizerSetTreeItem::DigitizerSetTreeItem(const QString& text,
-                                           std::span<const mne::FiffDigPoint> digitizerPoints)
+                                           std::span<const mne::DigPoint> digitizerPoints)
 : QStandardItem(text)
 {
     setCheckable(true);

@@ -10,17 +10,17 @@
         "src/tests/test_fiff_core_python/data/sample-talairach.xfm": "cb91021e61481f6160f6951f04af5aadc47142bd8d2806809d82a4a02f23b3e1"
       }
     },
-    "test_fiff_dig_point_python": {
+    "test_core_dig_point_python": {
       "generators": [],
       "fixtures": {
-        "src/tests/test_fiff_dig_point_python/data/captrak_coords.bvct": "8eb2422a815449e70097eb5b5fb40cc64fa46a289002ca0e6884ecaba00f7844",
-        "src/tests/test_fiff_dig_point_python/data/coordinates.xml": "d2b42941b1fd8033a7f873e4abc8367001892d740a443c05fa01d7f87b9c9ff3",
-        "src/tests/test_fiff_dig_point_python/data/localite.csv": "419d12cba0115be4e3c2050c82aac31eb0bd95e9fc2375010a307c6df7381a97",
-        "src/tests/test_fiff_dig_point_python/data/neuroscan.dat": "d675338490dfdc83697b493865390fab6f6b30ec1b09c8bc59e45b0cfef8ccb6",
-        "src/tests/test_fiff_dig_point_python/data/test.elp": "47ff733e3ae3ca510bd08b7e47a76dcd5116f5f07c434e36a20508c06a3a1bb3",
-        "src/tests/test_fiff_dig_point_python/data/test.hsp": "ad19db208b94d47b25dfa0fa9347370b8e18632a625e6b7ee755f3c4d650bdbd",
-        "src/tests/test_fiff_dig_point_python/data/test_elp.txt": "06ac4a77861b97bdf3355882949a5c3548ed56e53d901ea2f4808c35b8b82535",
-        "src/tests/test_fiff_dig_point_python/data/test_hsp.txt": "e89251039f0e4bca921eb655d2b1365ecc79937b0dd2a0c27c28735c5e75f177"
+        "src/tests/test_core_dig_point_python/data/captrak_coords.bvct": "8eb2422a815449e70097eb5b5fb40cc64fa46a289002ca0e6884ecaba00f7844",
+        "src/tests/test_core_dig_point_python/data/coordinates.xml": "d2b42941b1fd8033a7f873e4abc8367001892d740a443c05fa01d7f87b9c9ff3",
+        "src/tests/test_core_dig_point_python/data/localite.csv": "419d12cba0115be4e3c2050c82aac31eb0bd95e9fc2375010a307c6df7381a97",
+        "src/tests/test_core_dig_point_python/data/neuroscan.dat": "d675338490dfdc83697b493865390fab6f6b30ec1b09c8bc59e45b0cfef8ccb6",
+        "src/tests/test_core_dig_point_python/data/test.elp": "47ff733e3ae3ca510bd08b7e47a76dcd5116f5f07c434e36a20508c06a3a1bb3",
+        "src/tests/test_core_dig_point_python/data/test.hsp": "ad19db208b94d47b25dfa0fa9347370b8e18632a625e6b7ee755f3c4d650bdbd",
+        "src/tests/test_core_dig_point_python/data/test_elp.txt": "06ac4a77861b97bdf3355882949a5c3548ed56e53d901ea2f4808c35b8b82535",
+        "src/tests/test_core_dig_point_python/data/test_hsp.txt": "e89251039f0e4bca921eb655d2b1365ecc79937b0dd2a0c27c28735c5e75f177"
       }
     },
     "test_fiff_evoked_python": {

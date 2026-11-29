@@ -43,8 +43,8 @@
 #include <mne/base/log.h>
 #include <mne/fiff/fiff_stream.h>
 #include <mne/core/transform.h>
-#include <mne/fiff/fiff_digitizer_data.h>
-#include <mne/fiff/fiff_dig_point.h>
+#include <mne/core/digitizer_data.h>
+#include <mne/core/dig_point.h>
 #include <mne/math/sphere.h>
 
 //=============================================================================================================

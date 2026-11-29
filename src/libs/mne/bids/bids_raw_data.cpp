@@ -156,7 +156,7 @@ void applyElectrodePositions(FiffInfo& info,
         if (elec.x == "n/a" || elec.y == "n/a" || elec.z == "n/a")
             continue;
 
-        FiffDigPoint dp;
+        DigPoint dp;
         const auto ordinal = chOrdinal.find(elec.name);
         dp.kind = ordinal != chOrdinal.end() ? FIFFV_POINT_EEG : FIFFV_POINT_EXTRA;
         dp.ident = ordinal != chOrdinal.end() ? ordinal->second : extraIdent++;
@@ -282,7 +282,7 @@ std::vector<BidsElectrode> buildElectrodeRecords(const FiffInfo& info)
 {
     std::vector<BidsElectrode> records;
 
-    std::map<int, const FiffDigPoint*> digByIdent;
+    std::map<int, const DigPoint*> digByIdent;
     for (const auto& dp : info.dig) {
         if (dp.kind == FIFFV_POINT_EEG || dp.kind == FIFFV_POINT_EXTRA)
             digByIdent[dp.ident] = &dp;
@@ -305,7 +305,7 @@ std::vector<BidsElectrode> buildElectrodeRecords(const FiffInfo& info)
         bool hasPosition = false;
 
         if (const auto it = digByIdent.find(digIdx); it != digByIdent.end()) {
-            const FiffDigPoint* dp = it->second;
+            const DigPoint* dp = it->second;
             if (std::isfinite(dp->r[0]) && std::isfinite(dp->r[1]) && std::isfinite(dp->r[2])) {
                 rec.x = coordinate(dp->r[0]);
                 rec.y = coordinate(dp->r[1]);

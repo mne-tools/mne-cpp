@@ -110,8 +110,8 @@ enum EVENT_TYPE
     LOADING_START,               ///< [QString] send to start status bar loaidng bar and message
     LOADING_END,                 ///< [QString] send to end status bar loading bar and message
     SELECTED_BEM_CHANGED,        ///< [QSharedPointer<mne::analyze::BemDataModel>] event send whenever the Bem file within the coregistration changed
-    NEW_DIGITIZER_ADDED,         ///< [mne::FiffDigPointSet] event send whenever new digitizers are loaded
-    NEW_FIDUCIALS_ADDED,         ///< [mne::FiffDigPointSet] event send whenever new fiducials are loaded
+    NEW_DIGITIZER_ADDED,         ///< [mne::DigPointSet] event send whenever new digitizers are loaded
+    NEW_FIDUCIALS_ADDED,         ///< [mne::DigPointSet] event send whenever new fiducials are loaded
     NEW_TRANS_AVAILABE,          ///< [mne::Transform] event send whenever a new head-mri transformation is available
     FID_PICKING_STATUS,          ///< [bool] event send whenever status of fiducial picking has changed
     NEW_FIDUCIAL_PICKED,         ///< [QVector3D] event send whenever a new fiducial was picked

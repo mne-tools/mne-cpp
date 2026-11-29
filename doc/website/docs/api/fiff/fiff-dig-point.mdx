@@ -1,18 +1,18 @@
 ---
 id: fiff-dig-point
-title: "mne::FiffDigPoint"
-sidebar_label: FiffDigPoint
+title: "mne::DigPoint"
+sidebar_label: DigPoint
 sidebar_position: 17
 ---
 
-# FiffDigPoint
+# DigPoint
 
-**Namespace:** `mne` &nbsp;·&nbsp; **Library:** FIFF Library &nbsp;·&nbsp; **Source:** [`fiff/fiff_dig_point.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/fiff/fiff_dig_point.h)
+**Namespace:** `mne` &nbsp;·&nbsp; **Library:** FIFF Library &nbsp;·&nbsp; **Source:** [`core/dig_point.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/core/dig_point.h)
 
-`#include <mne/fiff/fiff_dig_point.h>`
+`#include <mne/core/dig_point.h>`
 
 ```cpp
-class mne::FiffDigPoint
+class mne::DigPoint
 ```
 
 One digitizer point: kind (cardinal/HPI/EEG/extra), ident, 3D position in `FIFFV_COORD_HEAD`.
@@ -20,21 +20,21 @@ One digitizer point: kind (cardinal/HPI/EEG/extra), ident, 3D position in `FIFFV
 Field layout matches `fiffDigPointRec` on disk. The (`kind`, `ident`) pair is the lookup key used everywhere else in the codebase — for example, the LPA/Nasion/RPA fiducials are found by searching for `kind` == `FIFFV_POINT_CARDINAL` and `ident` == 1 / 2 / 3.
 
 ```cpp title="src/examples/ex_fiff_api/main.cpp"
-const FiffDigPointSet& digitizer = info.dig;                             // 146 points in head coordinates
-FiffDigPointSet cardinal = digitizer.pick_types({FIFFV_POINT_CARDINAL}); // LPA, nasion, RPA
+const DigPointSet& digitizer = info.dig;                             // 146 points in head coordinates
+DigPointSet cardinal = digitizer.pick_types({FIFFV_POINT_CARDINAL}); // LPA, nasion, RPA
 ```
 
 ---
 
 ## Public Methods
 
-### FiffDigPoint()
+### DigPoint()
 
 Constructs the digitization point description.
 
 ---
 
-### ~FiffDigPoint()
+### ~DigPoint()
 
 Destroys the digitization point description.
 
@@ -69,7 +69,7 @@ FIFF library: measurement info, channels, digitizer, transforms, projectors, cov
 cardinal.reserve(info.dig.size());
 hpi.reserve(info.dig.size());
 extra.reserve(info.dig.size());
-for (const FiffDigPoint& point : info.dig) {
+for (const DigPoint& point : info.dig) {
     const Eigen::Vector3f r(point.r[0], point.r[1], point.r[2]);
     if (point.kind == FIFFV_POINT_CARDINAL) {
         cardinal.push_back(r);
@@ -87,7 +87,7 @@ snapshot.set_surface("dig_cardinal", MeshFactory::createBatchedSpheres(cardinal,
 Inverse library: continuous head position (HPI) fitting.
 
 ````cpp title="src/examples/ex_inv_hpi/main.cpp, line 186"
-    const FiffDigPoint& point = fit.fittedCoils[static_cast<std::size_t>(c)];
+    const DigPoint& point = fit.fittedCoils[static_cast<std::size_t>(c)];
     device.row(c) << point.r[0], point.r[1], point.r[2];
 }
 const MatrixXd fitted = 1000.0 * fit.devHeadTrans.apply_trans(device).cast<double>();

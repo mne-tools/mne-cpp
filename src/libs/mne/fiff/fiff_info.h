@@ -22,7 +22,7 @@
  * subject info, experimenter, projector list (@ref mne::FiffProj), CTF
  * software compensation list (@ref mne::FiffCtfComp), HPI fit results, the
  * device→head and CTF compensation transforms, the @c FIFFB_ISOTRAK
- * digitization (@ref mne::FiffDigPoint), and the per-channel calibration vectors.
+ * digitization (@ref mne::DigPoint), and the per-channel calibration vectors.
  *
  * Every higher-level container in mne_fiff (@ref mne::FiffRawData,
  * @ref mne::FiffEvoked, @ref mne::FiffCov, @ref mne::FiffEvokedSet) carries a
@@ -43,7 +43,7 @@
 #include "fiff_types.h"
 #include "fiff_id.h"
 #include <mne/core/channel_info.h>
-#include "fiff_dig_point_set.h"
+#include <mne/core/dig_point_set.h>
 #include "fiff_ctf_comp.h"
 #include <mne/core/transform.h>
 #include "fiff_proj.h"
@@ -97,7 +97,7 @@ struct FiffDeviceInfo
  * Materializes the union of the tags found in @c FIFFB_MEAS /
  * @c FIFFB_MEAS_INFO: @c sfreq, @c lowpass / @c highpass / @c line_freq,
  * @c meas_date, @c experimenter, @c projs (@ref FiffProj),
- * @c comps (@ref FiffCtfComp), @c dig (@ref FiffDigPoint),
+ * @c comps (@ref FiffCtfComp), @c dig (@ref DigPoint),
  * @c hpi_results / @c hpi_meas, @c dev_head_t / @c ctf_head_t, plus the
  * @ref FiffInfoBase channel / bads / sfreq subset. Drop-in counterpart of
  * @c mne.Info in MNE-Python.
@@ -313,7 +313,7 @@ public:                                //Public because it's a mne struct
     std::string utc_offset;            /**< UTC offset of related meas_date (sHH:MM).*/
     fiff_int_t gantry_angle;           /**< Tilt angle of the dewar in degrees.*/
     Transform dev_ctf_t;               /**< Device to CTF coordinate transformation. */
-    FiffDigPointSet dig;               /**< The digitization points. */
+    DigPointSet dig;                   /**< The digitization points. */
     Transform dig_trans;               /**< Digitizer coordinate transformation. */
     std::vector<FiffProj> projs;       /**< List of available SSP projectors. */
     std::vector<FiffCtfComp> comps;    /**< List of available CTF software compensators. */

@@ -31,8 +31,8 @@
 #include <mne/base/log.h>
 #include <mne/fiff/fiff_stream.h>
 #include <mne/core/transform.h>
-#include <mne/fiff/fiff_digitizer_data.h>
-#include <mne/fiff/fiff_dig_point.h>
+#include <mne/core/digitizer_data.h>
+#include <mne/core/dig_point.h>
 #include <mne/math/sphere.h>
 
 //=============================================================================================================
@@ -86,8 +86,8 @@ MNEMshDisplaySurface::~MNEMshDisplaySurface() = default;
 // Alignment functions (moved from MNESurfaceOrVolume)
 //=============================================================================================================
 
-int MNEMshDisplaySurface::align_fiducials(FiffDigitizerData& head_dig,
-                                          const FiffDigitizerData& mri_dig,
+int MNEMshDisplaySurface::align_fiducials(DigitizerData& head_dig,
+                                          const DigitizerData& mri_dig,
                                           int niter,
                                           int scale_head,
                                           float omit_dist,
@@ -99,11 +99,11 @@ int MNEMshDisplaySurface::align_fiducials(FiffDigitizerData& head_dig,
     bool head_fid_found[3] = {false, false, false};
     bool mri_fid_found[3] = {false, false, false};
     int j, k;
-    FiffDigPoint p;
+    DigPoint p;
     float nasion_weight = 5.0;
 
     for (j = 0; j < 2; j++) {
-        const FiffDigitizerData& d = (j == 0) ? head_dig : mri_dig;
+        const DigitizerData& d = (j == 0) ? head_dig : mri_dig;
         FidMatrix& fid = (j == 0) ? head_fid : mri_fid;
         bool* found = (j == 0) ? head_fid_found : mri_fid_found;
 
@@ -181,7 +181,7 @@ int MNEMshDisplaySurface::align_fiducials(FiffDigitizerData& head_dig,
 //=============================================================================================================
 
 // Simple head size fit
-void MNEMshDisplaySurface::get_head_scale(mne::FiffDigitizerData& dig,
+void MNEMshDisplaySurface::get_head_scale(mne::DigitizerData& dig,
                                           const Eigen::Matrix<float, 3, 3, Eigen::RowMajor>& mri_fid,
                                           Eigen::Vector3f& scales)
 {
@@ -232,7 +232,7 @@ void MNEMshDisplaySurface::get_head_scale(mne::FiffDigitizerData& dig,
 
 //=============================================================================================================
 
-int MNEMshDisplaySurface::discard_outlier_digitizer_points(mne::FiffDigitizerData& d,
+int MNEMshDisplaySurface::discard_outlier_digitizer_points(mne::DigitizerData& d,
                                                            float maxdist) const
 /*
       * Discard outlier digitizer points
@@ -262,14 +262,14 @@ int MNEMshDisplaySurface::discard_outlier_digitizer_points(mne::FiffDigitizerDat
 
 //=============================================================================================================
 
-void MNEMshDisplaySurface::calculate_digitizer_distances(mne::FiffDigitizerData& dig,
+void MNEMshDisplaySurface::calculate_digitizer_distances(mne::DigitizerData& dig,
                                                          bool do_all, bool do_approx) const
 /*
  * Calculate the distances from the scalp surface
  */
 {
     int k, nactive;
-    FiffDigPoint point;
+    DigPoint point;
     assert(dig.head_mri_t);
     const mne::Transform& t = (dig.head_mri_t_adj && !dig.head_mri_t_adj->empty()) ? *dig.head_mri_t_adj : *dig.head_mri_t;
     int nstep = 4;
@@ -369,7 +369,7 @@ void MNEMshDisplaySurface::calculate_digitizer_distances(mne::FiffDigitizerData&
 
 //=============================================================================================================
 
-int MNEMshDisplaySurface::iterate_alignment_once(mne::FiffDigitizerData& dig,                      /* The digitizer data */
+int MNEMshDisplaySurface::iterate_alignment_once(mne::DigitizerData& dig,                          /* The digitizer data */
                                                  int nasion_weight,                                /* Weight for the nasion */
                                                  const std::optional<Eigen::Vector3f>& nasion_mri, /* Fixed correspondence point for the nasion (optional) */
                                                  int last_step) const                              /* Is this the last iteration step */
@@ -381,7 +381,7 @@ int MNEMshDisplaySurface::iterate_alignment_once(mne::FiffDigitizerData& dig,   
     Eigen::MatrixXf rr_mri(static_cast<int>(dig.points.size()), 3);
     Eigen::VectorXf w = Eigen::VectorXf::Zero(static_cast<int>(dig.points.size()));
     int k, nactive;
-    FiffDigPoint point;
+    DigPoint point;
     mne::Transform t;
     float max_diff = 40e-3f;
 
@@ -444,7 +444,7 @@ int MNEMshDisplaySurface::iterate_alignment_once(mne::FiffDigitizerData& dig,   
 
 //=============================================================================================================
 
-float MNEMshDisplaySurface::rms_digitizer_distance(mne::FiffDigitizerData& dig) const
+float MNEMshDisplaySurface::rms_digitizer_distance(mne::DigitizerData& dig) const
 {
     float rms;
     int k, nactive;

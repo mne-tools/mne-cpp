@@ -23,7 +23,7 @@
 #include "scdisp_global.h"
 #include "measurementwidget.h"
 #include <mne/core/transform.h>
-#include <mne/fiff/fiff_digitizer_data.h>
+#include <mne/core/digitizer_data.h>
 #include <mne/fs/fs_surfaceset.h>
 #include <mne/fs/fs_annotationset.h>
 
@@ -66,7 +66,7 @@ class QuickControlView;
 
 namespace mne
 {
-class FiffDigPointSet;
+class DigPointSet;
 }
 
 //=============================================================================================================
@@ -140,7 +140,7 @@ protected:
      *
      * @param[in] pDigData      New digitizer data
      */
-    void alignFiducials(const std::shared_ptr<mne::FiffDigitizerData>& pDigData);
+    void alignFiducials(const std::shared_ptr<mne::DigitizerData>& pDigData);
 
     //=========================================================================================================
     /**
@@ -148,7 +148,7 @@ protected:
      *
      * @param[in] digSet    set of digitizer points
      */
-    void addDigSetToView(const mne::FiffDigPointSet& digSet);
+    void addDigSetToView(const mne::DigPointSet& digSet);
 
     //=========================================================================================================
     /**
@@ -159,7 +159,7 @@ protected:
      *
      * @return
      */
-    QMatrix4x4 calculateInverseMatrix(const std::shared_ptr<mne::FiffDigitizerData>& pDigData,
+    QMatrix4x4 calculateInverseMatrix(const std::shared_ptr<mne::DigitizerData>& pDigData,
                                       float scale) const;
 
     //=========================================================================================================
@@ -182,8 +182,8 @@ protected:
      */
     void createGUI();
 
-    QString m_sFilePathDigitizers;                                /**< Path to loaded fiff file with digitizer data. */
-    std::shared_ptr<mne::FiffDigitizerData> m_pFiffDigitizerData; /**< Fiff digitizer data for current measurement. */
+    QString m_sFilePathDigitizers;                        /**< Path to loaded fiff file with digitizer data. */
+    std::shared_ptr<mne::DigitizerData> m_pDigitizerData; /**< Fiff digitizer data for current measurement. */
 
     int m_iNumberBadChannels; /**< The last received number of bad channels. */
 

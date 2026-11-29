@@ -57,6 +57,7 @@
 #include <mne/fiff/fiff_dir_node.h>
 #include <mne/fiff/fiff_tag.h>
 #include <mne/fiff/fiff_stream.h>
+#include <mne/fiff/fiff_dig_io.h>
 
 //=============================================================================================================
 // QT INCLUDES
@@ -407,7 +408,7 @@ void TestToolConversionExtended::testReadCtfDigBasic()
         << "1.0 2.0 3.0\n"; // Extra point
     file.close();
 
-    std::vector<DigPoint> points = readCtfDig(digPath.toStdString(), true);
+    std::vector<CtfDigPoint> points = readCtfDig(digPath.toStdString(), true);
     QCOMPARE(std::ssize(points), 5);
     // First 3 should be fiducials
     QCOMPARE(points[0].kind, FIFFV_POINT_CARDINAL);
@@ -430,7 +431,7 @@ void TestToolConversionExtended::testReadCtfDigFiducials()
 
     // The fiducials get their FIFF identifiers with and without --numfids
     for (const bool numFids : {true, false}) {
-        std::vector<DigPoint> points = readCtfDig(digPath.toStdString(), numFids);
+        std::vector<CtfDigPoint> points = readCtfDig(digPath.toStdString(), numFids);
         QCOMPARE(std::ssize(points), 3);
         QCOMPARE(points[0].ident, FIFFV_POINT_NASION);
         QCOMPARE(points[1].ident, FIFFV_POINT_LPA);
@@ -450,7 +451,7 @@ void TestToolConversionExtended::testReadCtfDigCoordConversion()
         << "5.0 0.0 0.0\n";
     file.close();
 
-    std::vector<DigPoint> points = readCtfDig(digPath.toStdString(), true);
+    std::vector<CtfDigPoint> points = readCtfDig(digPath.toStdString(), true);
     QVERIFY(!points.empty());
     // 10 cm = 0.10 m
     QVERIFY(qAbs(points[0].r[0] - 0.10f) < 1e-4f);
@@ -461,7 +462,7 @@ void TestToolConversionExtended::testReadCtfDigCoordConversion()
 void TestToolConversionExtended::testComputeHeadTransformIdentity()
 {
     // Nasion on +Y, LPA on -X, RPA on +X → should give identity-like transform
-    DigPoint nasion, lpa, rpa;
+    CtfDigPoint nasion, lpa, rpa;
     nasion.r[0] = 0.0f;
     nasion.r[1] = 0.1f;
     nasion.r[2] = 0.0f;
@@ -488,7 +489,7 @@ void TestToolConversionExtended::testComputeHeadTransformIdentity()
 void TestToolConversionExtended::testComputeHeadTransformOrthogonal()
 {
     // Verify the rotation component is orthogonal
-    DigPoint nasion, lpa, rpa;
+    CtfDigPoint nasion, lpa, rpa;
     nasion.r[0] = 0.0f;
     nasion.r[1] = 0.09f;
     nasion.r[2] = 0.02f;
@@ -512,7 +513,7 @@ void TestToolConversionExtended::testComputeHeadTransformOrthogonal()
 void TestToolConversionExtended::testComputeHeadTransformRotated()
 {
     // Apply a known rotation to standard fiducials and verify transform
-    DigPoint nasion, lpa, rpa;
+    CtfDigPoint nasion, lpa, rpa;
     // Rotated 45° around Z
     float c = std::cos(std::numbers::pi / 4), s = std::sin(std::numbers::pi / 4);
     nasion.r[0] = -0.08f * s;
@@ -967,7 +968,7 @@ void TestToolConversionExtended::testTufts2FiffMatchesOracle()
         QCOMPARE(ch.kind, FIFFV_EEG_CH);
         QVERIFY(std::abs(ch.cal - cals(k)) <= 1e-6 * cals(k));
         QVERIFY((ch.chpos.r0.cast<double>() - positions.row(k).transpose()).norm() < 1e-7);
-        const FiffDigPoint& dig = info.dig[static_cast<std::size_t>(k)];
+        const DigPoint& dig = info.dig[static_cast<std::size_t>(k)];
         QCOMPARE(dig.kind, k < 3 ? FIFFV_POINT_CARDINAL : FIFFV_POINT_EEG);
         QVERIFY((Vector3d(dig.r[0], dig.r[1], dig.r[2]) - positions.row(k).transpose()).norm() < 1e-7);
     }
@@ -1014,11 +1015,11 @@ void TestToolConversionExtended::testCtfDig2FiffMatchesNeuromagHeadFrame()
         QCOMPARE(runTool("mne_ctf_dig2fiff", QStringList{"--ctf", dataPath("synth_dig.txt"), "--fif", outPath("synth-dig.fif"), "--hpts", outPath("dig.hpts")} + extra),
                  0);
 
-        auto points = FiffDigPointSet::read(path_from_utf8(outPath("synth-dig.fif").toStdString()));
+        auto points = read_dig_fif(path_from_utf8(outPath("synth-dig.fif").toStdString()));
         QVERIFY(points);
         QCOMPARE(static_cast<Index>(points->size()), head.rows());
         for (int k = 0; k < head.rows(); ++k) {
-            const FiffDigPoint& point = (*points)[static_cast<std::size_t>(k)];
+            const DigPoint& point = (*points)[static_cast<std::size_t>(k)];
             QCOMPARE(point.kind, dig["kinds"].toArray()[k].toInt());
             QCOMPARE(point.ident, dig["idents"].toArray()[k].toInt());
             QCOMPARE(point.coord_frame, FIFFV_COORD_HEAD);

@@ -89,7 +89,7 @@
 #include <mne/core/channel_info.h>
 #include <mne/core/channel_position.h>
 #include "fiff_dir_entry.h"
-#include "fiff_dig_point.h"
+#include <mne/core/dig_point.h>
 
 //=============================================================================================================
 // EIGEN INCLUDES
@@ -353,7 +353,7 @@ public:
      *
      * @return Fiff point descriptor.
      */
-    inline FiffDigPoint to_dig_point() const;
+    inline DigPoint to_dig_point() const;
 
     //=========================================================================================================
     /**
@@ -515,6 +515,9 @@ public:
 
     /** Bytes of a coordinate transform record (fiffCoordTransRec) in a file: two frames and 24 floats. @since 3.0.0 */
     static constexpr std::int32_t coord_trans_struct_size = 26 * 4;
+
+    /** Bytes of a digitizer point record (fiffDigPointRec) in a file: kind, ident and 3 floats. @since 3.0.0 */
+    static constexpr std::int32_t dig_point_struct_size = 5 * 4;
 
     //
     // Payload
@@ -702,10 +705,10 @@ inline FiffId FiffTag::to_fiff_id() const
 
 //=============================================================================================================
 
-inline FiffDigPoint FiffTag::to_dig_point() const
+inline DigPoint FiffTag::to_dig_point() const
 {
-    FiffDigPoint t_fiffDigPoint;
-    if (this->is_matrix() || this->data_type() != FIFFT_DIG_POINT_STRUCT || this->size() < static_cast<std::size_t>(FiffDigPoint::storage_size()))
+    DigPoint t_fiffDigPoint;
+    if (this->is_matrix() || this->data_type() != FIFFT_DIG_POINT_STRUCT || this->size() < static_cast<std::size_t>(dig_point_struct_size))
         return t_fiffDigPoint;
     else {
         auto* t_pInt32 = reinterpret_cast<const std::int32_t*>(this->data());

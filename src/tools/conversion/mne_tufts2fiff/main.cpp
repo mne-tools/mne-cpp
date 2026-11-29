@@ -325,10 +325,10 @@ int main(int argc, char* argv[])
 
     // Digitization points (if electrode positions provided)
     if (elpPositions.rows() > 0) {
-        std::vector<FiffDigPoint> points;
+        std::vector<DigPoint> points;
         points.reserve(static_cast<std::size_t>(elpPositions.rows()));
         for (int k = 0; k < elpPositions.rows(); k++) {
-            FiffDigPoint dig;
+            DigPoint dig;
             dig.kind = (k < 3) ? FIFFV_POINT_CARDINAL : FIFFV_POINT_EEG;
             dig.ident = (k < 3) ? (k + 1) : (k - 2);
             dig.r[0] = elpPositions(k, 0);
@@ -337,7 +337,7 @@ int main(int argc, char* argv[])
             dig.coord_frame = FIFFV_COORD_HEAD;
             points.push_back(dig);
         }
-        info.dig = FiffDigPointSet(std::move(points));
+        info.dig = DigPointSet(std::move(points));
     }
 
     Eigen::RowVectorXd writeCals;

@@ -62,10 +62,10 @@ Align MEG and MRI coordinate systems using fiducial points and ICP.
 
 **Parameters:**
 
-- **head_dig** : *[FiffDigitizerData](/docs/api/fiff/fiff-digitizer-data) &*
+- **head_dig** : *[DigitizerData](/docs/api/fiff/fiff-digitizer-data) &*
   MEG digitizer data (transformed in-place).
 
-- **mri_dig** : *const [FiffDigitizerData](/docs/api/fiff/fiff-digitizer-data) &*
+- **mri_dig** : *const [DigitizerData](/docs/api/fiff/fiff-digitizer-data) &*
   MRI digitizer data with fiducial locations.
 
 - **niter** : *int*
@@ -92,7 +92,7 @@ Compute a uniform head scale factor by fitting spheres.
 
 **Parameters:**
 
-- **dig** : *[FiffDigitizerData](/docs/api/fiff/fiff-digitizer-data) &*
+- **dig** : *[DigitizerData](/docs/api/fiff/fiff-digitizer-data) &*
   Digitizer data; points with positive z are used for the sphere fit.
 
 - **mri_fid** : *const Eigen::Matrix3f &*
@@ -109,7 +109,7 @@ Mark digitizer points whose distance to the head surface exceeds maxdist.
 
 **Parameters:**
 
-- **d** : *[FiffDigitizerData](/docs/api/fiff/fiff-digitizer-data) &*
+- **d** : *[DigitizerData](/docs/api/fiff/fiff-digitizer-data) &*
   Digitizer data; its discard flags and distances are updated.
 
 - **maxdist** : *float*
@@ -127,7 +127,7 @@ Compute the distance from each active digitizer point to the head surface.
 
 **Parameters:**
 
-- **dig** : *[FiffDigitizerData](/docs/api/fiff/fiff-digitizer-data) &*
+- **dig** : *[DigitizerData](/docs/api/fiff/fiff-digitizer-data) &*
   Digitizer data; dist, closest and closest_point are updated.
 
 - **do_all** : *bool*
@@ -144,7 +144,7 @@ Perform one iteration of ICP-like alignment.
 
 **Parameters:**
 
-- **dig** : *[FiffDigitizerData](/docs/api/fiff/fiff-digitizer-data) &*
+- **dig** : *[DigitizerData](/docs/api/fiff/fiff-digitizer-data) &*
   Digitizer data; head_mri_t_adj and distances are updated.
 
 - **nasion_weight** : *int*
@@ -168,7 +168,7 @@ Compute the RMS distance from active digitizer points to the head surface.
 
 **Parameters:**
 
-- **dig** : *[FiffDigitizerData](/docs/api/fiff/fiff-digitizer-data) &*
+- **dig** : *[DigitizerData](/docs/api/fiff/fiff-digitizer-data) &*
   Digitizer data; distances are recomputed if not valid.
 
 **Returns:**

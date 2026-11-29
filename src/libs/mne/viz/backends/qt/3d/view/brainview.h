@@ -42,7 +42,7 @@
 #include "../scene/sourceestimatemanager.h"
 #include "../scene/rtsensorstreammanager.h"
 #include <mne/core/transform.h>
-#include <mne/fiff/fiff_dig_point_set.h>
+#include <mne/core/dig_point_set.h>
 
 //=============================================================================================================
 // QT INCLUDES

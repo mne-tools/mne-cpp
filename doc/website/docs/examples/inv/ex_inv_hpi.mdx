@@ -58,7 +58,7 @@ The documented classes this example uses most:
 
 ## Used in the API reference
 
-- [FiffDigPoint](../../api/fiff/fiff-dig-point.mdx)
+- [DigPoint](../../api/fiff/fiff-dig-point.mdx)
 - [CoilParam](../../api/inv/coil-param.mdx)
 - [DipFitError](../../api/inv/dip-fit-error.mdx)
 - [HpiFitResult](../../api/inv/hpi-fit-result.mdx)
@@ -262,7 +262,7 @@ void write_coil_figure(const FiffInfo& info, const MatrixXd& digitized, const Hp
     }
     MatrixX3f device(coils, 3);
     for (Index c = 0; c < coils; ++c) {
-        const FiffDigPoint& point = fit.fittedCoils[static_cast<std::size_t>(c)];
+        const DigPoint& point = fit.fittedCoils[static_cast<std::size_t>(c)];
         device.row(c) << point.r[0], point.r[1], point.r[2];
     }
     const MatrixXd fitted = 1000.0 * fit.devHeadTrans.apply_trans(device).cast<double>();
@@ -277,7 +277,7 @@ void write_coil_figure(const FiffInfo& info, const MatrixXd& digitized, const Hp
     const viz::Color green{40, 160, 70};
     std::vector<Marker> overview;
     overview.reserve(info.dig.size() + static_cast<std::size_t>(2 * coils));
-    for (const FiffDigPoint& point : info.dig) {
+    for (const DigPoint& point : info.dig) {
         if (point.kind == FIFFV_POINT_EXTRA || point.kind == FIFFV_POINT_EEG || point.kind == FIFFV_POINT_CARDINAL) {
             overview.push_back({Vector2d(1000.0 * point.r[0], 1000.0 * point.r[1]), grey, 2.0});
         }

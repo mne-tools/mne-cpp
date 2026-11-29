@@ -68,7 +68,7 @@
 #include <mne/core/channel_info.h>
 #include <mne/core/transform.h>
 #include <mne/fiff/fiff_evoked_set.h>
-#include <mne/fiff/fiff_dig_point.h>
+#include <mne/core/dig_point.h>
 #include <mne/core/named_matrix.h>
 #include <mne/fiff/fiff_proj.h>
 #include <mne/dsp/filterkernel.h>
@@ -575,7 +575,7 @@ void TestVizQtViewers2::hpiPanel_inPanelWidget()
     callbacks.fitting_window_size_changed = [&windows](int samples) {
         windows.push_back(samples);
     };
-    callbacks.digitizers_changed = [&digitizerFiles](const FiffDigPointSet&, const std::filesystem::path& file) {
+    callbacks.digitizers_changed = [&digitizerFiles](const DigPointSet&, const std::filesystem::path& file) {
         digitizerFiles.push_back(file);
     };
     callbacks.single_fit = [&singleFits] {
@@ -587,12 +587,12 @@ void TestVizQtViewers2::hpiPanel_inPanelWidget()
     };
 
     // 4 HPI coils, 3 fiducials, 2 EEG and 1 extra point
-    FiffDigPointSet points;
+    DigPointSet points;
     const QVector<int> kinds = {FIFFV_POINT_CARDINAL, FIFFV_POINT_CARDINAL, FIFFV_POINT_CARDINAL, FIFFV_POINT_HPI,
                                 FIFFV_POINT_HPI, FIFFV_POINT_HPI, FIFFV_POINT_HPI, FIFFV_POINT_EEG,
                                 FIFFV_POINT_EEG, FIFFV_POINT_EXTRA};
     for (int i = 0; i < kinds.size(); ++i) {
-        FiffDigPoint p;
+        DigPoint p;
         p.kind = kinds[i];
         p.ident = i + 1;
         points.push_back(p);

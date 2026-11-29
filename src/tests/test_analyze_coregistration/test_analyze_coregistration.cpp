@@ -24,8 +24,9 @@
 #include <mne/core/transform.h>
 #include <mne/base/string_utils.h>
 #include <mne/base/thread_pool.h>
-#include <mne/fiff/fiff_dig_point_set.h>
+#include <mne/core/dig_point_set.h>
 #include <mne/fiff/fiff_trans_io.h>
+#include <mne/fiff/fiff_dig_io.h>
 
 //=============================================================================================================
 // QT INCLUDES
@@ -89,10 +90,10 @@ void prepareFit(CoRegistration& plugin, AnalyzeData& data, CoregistrationPanel* 
     auto bem = data.loadModel<BemDataModel>(sampleFile("subjects/sample/bem/sample-1280-1280-1280-bem.fif"));
     plugin.handleEvent(QSharedPointer<Event>::create(SELECTED_MODEL_CHANGED, nullptr, QVariant::fromValue(bem.staticCast<AbstractModel>())));
     const QString avePath = sampleFile("MEG/sample/sample_audvis-ave.fif");
-    FiffDigPointSet fids = FiffDigPointSet(avePath.toStdString()).pick_types({FIFFV_POINT_CARDINAL});
+    DigPointSet fids = read_dig_fif(avePath.toStdString()).value().pick_types({FIFFV_POINT_CARDINAL});
     fids.apply_transform(read_trans(sampleFile("MEG/sample/all-trans.fif").toStdU16String(), FIFFV_COORD_HEAD, FIFFV_COORD_MRI).value());
     const QString fidPath = sDir + "/sample-fiducials.fif";
-    QVERIFY(fids.write(fidPath.toStdString()));
+    QVERIFY(write_dig(fidPath.toStdString(), fids));
     view->form().set_value("digitizerFile", utf8(avePath));
     view->form().set_value("fiducialFile", utf8(fidPath));
     view->form().trigger("fitFiducials");
@@ -164,10 +165,10 @@ void TestAnalyzeCoregistration::fitsFiducialsByIdentity()
     // Stored in another order than the digitizer's, they must still be matched by identity.
     const QString avePath = sampleFile("MEG/sample/sample_audvis-ave.fif");
     const mne::Transform reference = read_trans(sampleFile("MEG/sample/all-trans.fif").toStdU16String(), FIFFV_COORD_HEAD, FIFFV_COORD_MRI).value();
-    FiffDigPointSet fids = FiffDigPointSet(avePath.toStdString()).pick_types({FIFFV_POINT_CARDINAL});
+    DigPointSet fids = read_dig_fif(avePath.toStdString()).value().pick_types({FIFFV_POINT_CARDINAL});
     QCOMPARE(fids.size(), 3);
     fids.apply_transform(reference);
-    FiffDigPointSet reordered;
+    DigPointSet reordered;
     for (int ident : {FIFFV_POINT_NASION, FIFFV_POINT_RPA, FIFFV_POINT_LPA}) {
         for (int i = 0; i < std::ssize(fids); ++i) {
             if (fids[i].ident == ident)
@@ -176,7 +177,7 @@ void TestAnalyzeCoregistration::fitsFiducialsByIdentity()
     }
     QTemporaryDir dir;
     const QString fidPath = dir.filePath("sample-fiducials.fif");
-    QVERIFY(reordered.write(fidPath.toStdString()));
+    QVERIFY(write_dig(fidPath.toStdString(), reordered));
 
     view->form().set_value("digitizerFile", utf8(avePath));
     view->form().set_value("fiducialFile", utf8(fidPath));

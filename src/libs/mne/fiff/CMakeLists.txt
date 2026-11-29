@@ -13,7 +13,6 @@ set(SOURCES
     fiff_ctf_comp.cpp
     fiff_id.cpp
     fiff_info.cpp
-    fiff_dig_point.cpp
     fiff_cov.cpp
     fiff_stream.cpp
     fiff_info_base.cpp
@@ -24,16 +23,15 @@ set(SOURCES
     fiff_evoked_set.cpp
     fiff_events.cpp
     fiff_io.cpp
-    fiff_dig_montage.cpp
-    fiff_dig_point_set.cpp
+    fiff_montage_io.cpp
     fiff_dir_node.cpp
     fiff_explain.cpp
     fiff_sparse_matrix.cpp
-    fiff_digitizer_data.cpp
     fiff_file_sharer.cpp
     fiff_annotations.cpp
     fiff_annotation_event_utils.cpp
     fiff_trans_io.cpp
+    fiff_dig_io.cpp
 )
 
 set(HEADERS
@@ -53,7 +51,6 @@ set(HEADERS
     fiff_raw_data.h
     fiff_dir_entry.h
     fiff_raw_dir.h
-    fiff_dig_point.h
     fiff_cov.h
     fiff_stream.h
     fiff_info_base.h
@@ -62,16 +59,15 @@ set(HEADERS
     fiff_evoked_set.h
     fiff_events.h
     fiff_io.h
-    fiff_dig_montage.h
-    fiff_dig_point_set.h
+    fiff_montage_io.h
     fiff_dir_node.h
     fiff_sparse_matrix.h
-    fiff_digitizer_data.h
     fiff_file_sharer.h
     fiff_annotations.h
     fiff_annotation_event_utils.h
     fiff_byte_swap.h
     fiff_trans_io.h
+    fiff_dig_io.h
 )
 
 # MNE-C's tag, block, unit and channel-kind names, behind FiffExplain, compiled in as bytes

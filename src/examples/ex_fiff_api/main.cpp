@@ -28,9 +28,9 @@
 #include <mne/core/transform.h>
 #include <mne/core/transform_set.h>
 #include <mne/fiff/fiff_cov.h>
-#include <mne/fiff/fiff_dig_montage.h>
-#include <mne/fiff/fiff_dig_point_set.h>
-#include <mne/fiff/fiff_digitizer_data.h>
+#include <mne/fiff/fiff_montage_io.h>
+#include <mne/core/dig_point_set.h>
+#include <mne/core/digitizer_data.h>
 #include <mne/fiff/fiff_dir_node.h>
 #include <mne/fiff/fiff_events.h>
 #include <mne/fiff/fiff_explain.h>
@@ -152,7 +152,7 @@ void write_sensor_figure(const FiffInfo& info)
     cardinal.reserve(info.dig.size());
     hpi.reserve(info.dig.size());
     extra.reserve(info.dig.size());
-    for (const FiffDigPoint& point : info.dig) {
+    for (const DigPoint& point : info.dig) {
         const Eigen::Vector3f r(point.r[0], point.r[1], point.r[2]);
         if (point.kind == FIFFV_POINT_CARDINAL) {
             cardinal.push_back(r);
@@ -244,21 +244,21 @@ int main(int argc, char* argv[])
                  "ChannelInfo/ChannelPosition: MEG0113 is a 3012 planar gradiometer at (-0.1066, 0.0464, -0.0604) m");
 
     //! [fiff_dig_point_set_usage]
-    const FiffDigPointSet& digitizer = info.dig;                             // 146 points in head coordinates
-    FiffDigPointSet cardinal = digitizer.pick_types({FIFFV_POINT_CARDINAL}); // LPA, nasion, RPA
+    const DigPointSet& digitizer = info.dig;                             // 146 points in head coordinates
+    DigPointSet cardinal = digitizer.pick_types({FIFFV_POINT_CARDINAL}); // LPA, nasion, RPA
     //! [fiff_dig_point_set_usage]
     // mne: 146 points; dig[0] = LPA at (-0.0713766, 0, 5.1e-9)
     ok &= expect(digitizer.size() == 146 && cardinal.size() == 3 && cardinal[0].ident == FIFFV_POINT_LPA && std::fabs(cardinal[0].r[0] + 0.07137661f) < 1e-7f,
-                 "FiffDigPointSet/FiffDigPoint: 146 points, LPA at x = -71.38 mm");
+                 "DigPointSet/DigPoint: 146 points, LPA at x = -71.38 mm");
 
     const std::filesystem::path datPath = tmp.filePath("electrodes.dat").toStdString();
     std::ofstream(datPath) << "Nz 78 0 0.1 0\nLPA 76 -0.08 0 0\nRPA 82 0.08 0 0\nFz 1 0 0.06 0.08\nCz 2 0 0 0.1\n";
     //! [fiff_dig_montage_usage]
-    const auto montage = FiffDigMontage::read_neuroscan_dat(datPath); // mne::Expected, like mne.channels.read_dig_dat
+    const auto montage = read_dig_dat(datPath); // mne::Expected, like mne.channels.read_dig_dat
     //! [fiff_dig_montage_usage]
     ok &= expect(montage && montage->ch_names == std::vector<std::string>{"Fz", "Cz"} && montage->dig.size() == 5 && montage->dig[0].ident == FIFFV_POINT_LPA &&
                      montage->dig[4].kind == FIFFV_POINT_EEG,
-                 "FiffDigMontage: the Neuroscan .dat file holds Fz and Cz after LPA, nasion and RPA");
+                 "DigMontage: the Neuroscan .dat file holds Fz and Cz after LPA, nasion and RPA");
 
     //! [fiff_coord_trans_usage]
     const std::filesystem::path trans = (dir + "/all-trans.fif").toStdU16String();
@@ -369,14 +369,14 @@ int main(int argc, char* argv[])
                  "FiffExplain/FiffDirNode::print: the tree of all-trans.fif lists the blocks and tags mne.io.show_fiff shows");
 
     //! [fiff_digitizer_data_usage]
-    FiffDigitizerData digData;
+    DigitizerData digData;
     digData.points = info.dig;
     digData.coord_frame = FIFFV_COORD_HEAD;
     digData.head_mri_t_adj = headToMri;
     digData.pick_cardinal_fiducials(); // LPA, nasion and RPA moved into MRI coordinates
     //! [fiff_digitizer_data_usage]
     // mne: apply_trans(invert_transform(mri_head_t), dig[0]["r"]) = (-0.06925742, 0.01058946, -0.02500086)
-    ok &= expect(digData.nfids() == 3 && (Map<Vector3f>(digData.mri_fids[0].r) - Vector3f(-0.06925742f, 0.01058946f, -0.02500086f)).norm() < 1e-6f, "FiffDigitizerData moves the 3 cardinal fiducials into MRI coordinates");
+    ok &= expect(digData.nfids() == 3 && (Map<Vector3f>(digData.mri_fids[0].r) - Vector3f(-0.06925742f, 0.01058946f, -0.02500086f)).norm() < 1e-6f, "DigitizerData moves the 3 cardinal fiducials into MRI coordinates");
 
     //! [fiff_sparse_matrix_usage]
     SparseMatrix<double> eigen(3, 4);

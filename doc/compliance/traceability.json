@@ -62,11 +62,14 @@
       "missing_tests": []
     },
     "core": {
-      "classes": 5,
-      "tested": 1,
+      "classes": 9,
+      "tested": 2,
       "untested": [
         "ChannelInfo",
         "ChannelPosition",
+        "DigPoint",
+        "DigPointSet",
+        "DigitizerData",
         "NamedMatrix",
         "TransformSet"
       ],
@@ -125,17 +128,14 @@
       "missing_tests": []
     },
     "fiff": {
-      "classes": 34,
-      "tested": 12,
+      "classes": 30,
+      "tested": 11,
       "untested": [
         "AverageCategory",
         "AverageDescription",
         "FiffAnnotation",
         "FiffCtfComp",
         "FiffDataRef",
-        "FiffDigPoint",
-        "FiffDigPointSet",
-        "FiffDigitizerData",
         "FiffDirEntry",
         "FiffDirNode",
         "FiffEpochData",

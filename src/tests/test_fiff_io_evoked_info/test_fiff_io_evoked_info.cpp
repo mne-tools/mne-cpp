@@ -7,7 +7,7 @@
 //
 // Covers: FiffIO (read/write/setup), FiffEvokedSet (read/pick/compensate/grand average/
 //         compute averages/artifact checks/baseline), FiffInfo (write/readMegEeg/make_compensator/
-//         get_current_comp/pick_info), FiffDigitizerData (construction/pick fiducials),
+//         get_current_comp/pick_info), DigitizerData (construction/pick fiducials),
 //         FiffFileSharer (construction)
 //=============================================================================================================
 
@@ -34,10 +34,11 @@
 #include <mne/fiff/fiff_info.h>
 #include <mne/core/channel_info.h>
 #include <mne/fiff/fiff_io.h>
-#include <mne/fiff/fiff_digitizer_data.h>
+#include <mne/core/digitizer_data.h>
 #include <mne/fiff/fiff_file_sharer.h>
 #include <mne/core/transform.h>
-#include <mne/fiff/fiff_dig_point.h>
+#include <mne/core/dig_point.h>
+#include <mne/fiff/fiff_dig_io.h>
 
 using namespace mne;
 using namespace Eigen;
@@ -98,7 +99,7 @@ private slots:
     void fiffInfo_writeToStream();
     void fiffInfo_readMegEegChannels();
 
-    // ── FiffDigitizerData ──
+    // ── DigitizerData ──
     void digitizerData_defaultConstruction();
     void digitizerData_copyConstruction();
     void digitizerData_assignment();
@@ -546,12 +547,12 @@ void TestFiffIoEvokedInfo::fiffInfo_readMegEegChannels()
 }
 
 //=============================================================================================================
-// FiffDigitizerData tests
+// DigitizerData tests
 //=============================================================================================================
 
 void TestFiffIoEvokedInfo::digitizerData_defaultConstruction()
 {
-    FiffDigitizerData dd;
+    DigitizerData dd;
     QVERIFY(dd.points.empty());
     QCOMPARE(dd.coord_frame, FIFFV_COORD_UNKNOWN);
     QVERIFY(!dd.dist_valid);
@@ -559,12 +560,12 @@ void TestFiffIoEvokedInfo::digitizerData_defaultConstruction()
 
 void TestFiffIoEvokedInfo::digitizerData_copyConstruction()
 {
-    FiffDigitizerData orig;
-    orig.points.push_back(FiffDigPoint());
+    DigitizerData orig;
+    orig.points.push_back(DigPoint());
     orig.coord_frame = FIFFV_COORD_HEAD;
     orig.head_mri_t = mne::Transform(FIFFV_COORD_HEAD, FIFFV_COORD_MRI, Matrix4f::Identity());
 
-    FiffDigitizerData copy(orig);
+    DigitizerData copy(orig);
     QCOMPARE(copy.points.size(), std::size_t{1});
     QVERIFY(copy.head_mri_t.has_value());
     QCOMPARE(copy.coord_frame, (int)FIFFV_COORD_HEAD);
@@ -572,11 +573,11 @@ void TestFiffIoEvokedInfo::digitizerData_copyConstruction()
 
 void TestFiffIoEvokedInfo::digitizerData_assignment()
 {
-    FiffDigitizerData orig;
+    DigitizerData orig;
     orig.filename = "dig.fif";
     orig.coord_frame = FIFFV_COORD_MRI;
 
-    FiffDigitizerData assigned;
+    DigitizerData assigned;
     assigned = orig;
     QCOMPARE(assigned.filename, std::filesystem::path("dig.fif"));
     QCOMPARE(assigned.coord_frame, (int)FIFFV_COORD_MRI);
@@ -584,17 +585,17 @@ void TestFiffIoEvokedInfo::digitizerData_assignment()
 
 void TestFiffIoEvokedInfo::digitizerData_readFromFile()
 {
-    const FiffDigitizerData dd(rawPath().toStdString());
+    const DigitizerData dd = read_digitizer_data(rawPath().toStdString()).value();
     QCOMPARE(dd.points.size(), std::size_t{146});
     QCOMPARE(dd.coord_frame, FIFFV_COORD_HEAD);
 }
 
 void TestFiffIoEvokedInfo::digitizerData_pickCardinalFiducials()
 {
-    FiffDigitizerData dd;
+    DigitizerData dd;
 
     // Add cardinal fiducial points
-    FiffDigPoint dp1;
+    DigPoint dp1;
     dp1.kind = FIFFV_POINT_CARDINAL;
     dp1.ident = FIFFV_POINT_LPA;
     dp1.r[0] = -0.07f;
@@ -603,7 +604,7 @@ void TestFiffIoEvokedInfo::digitizerData_pickCardinalFiducials()
     dp1.coord_frame = FIFFV_COORD_HEAD;
     dd.points.push_back(dp1);
 
-    FiffDigPoint dp2;
+    DigPoint dp2;
     dp2.kind = FIFFV_POINT_CARDINAL;
     dp2.ident = FIFFV_POINT_RPA;
     dp2.r[0] = 0.07f;
@@ -612,7 +613,7 @@ void TestFiffIoEvokedInfo::digitizerData_pickCardinalFiducials()
     dp2.coord_frame = FIFFV_COORD_HEAD;
     dd.points.push_back(dp2);
 
-    FiffDigPoint dp3;
+    DigPoint dp3;
     dp3.kind = FIFFV_POINT_CARDINAL;
     dp3.ident = FIFFV_POINT_NASION;
     dp3.r[0] = 0.0f;

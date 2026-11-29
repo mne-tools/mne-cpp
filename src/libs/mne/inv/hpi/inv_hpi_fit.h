@@ -37,8 +37,8 @@
 #include "inv_sensor_set.h"
 #include "inv_signal_model.h"
 #include <mne/core/channel_info.h>
-#include <mne/fiff/fiff_dig_point_set.h>
-#include <mne/fiff/fiff_dig_point.h>
+#include <mne/core/dig_point_set.h>
+#include <mne/core/dig_point.h>
 #include <mne/core/transform.h>
 
 //=============================================================================================================
@@ -69,7 +69,7 @@ namespace mne
 {
 class FiffInfo;
 class Transform;
-class FiffDigPointSet;
+class DigPointSet;
 }
 
 //=============================================================================================================
@@ -116,7 +116,7 @@ struct CoilParam
 struct HpiFitResult
 {
     std::vector<int> hpiFreqs;
-    mne::FiffDigPointSet fittedCoils;
+    mne::DigPointSet fittedCoils;
     mne::Transform devHeadTrans;
     std::vector<double> errorDistances;
     Eigen::VectorXd GoF;
@@ -318,7 +318,7 @@ private:
      * @return The final fitted positions in form of a digitizer set.
      *
      */
-    mne::FiffDigPointSet getFittedPointSet(const Eigen::MatrixXd& matCoilsDev);
+    mne::DigPointSet getFittedPointSet(const Eigen::MatrixXd& matCoilsDev);
 
     //=========================================================================================================
     /**

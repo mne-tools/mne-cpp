@@ -9,17 +9,18 @@
 #include <Eigen/Dense>
 
 #include <mne/fiff/fiff_events.h>
-#include <mne/fiff/fiff_dig_point_set.h>
-#include <mne/fiff/fiff_dig_point.h>
+#include <mne/core/dig_point_set.h>
+#include <mne/core/dig_point.h>
 #include <mne/fiff/fiff_evoked_set.h>
 #include <mne/fiff/fiff_evoked.h>
 #include <mne/core/transform.h>
 #include <mne/base/string_utils.h>
 #include <mne/fiff/fiff_constants.h>
 #include <mne/fiff/fiff_proj.h>
-#include <mne/fiff/fiff_digitizer_data.h>
+#include <mne/core/digitizer_data.h>
 #include <mne/fiff/fiff_dir_node.h>
 #include <mne/fiff/fiff_trans_io.h>
+#include <mne/fiff/fiff_dig_io.h>
 
 using namespace mne;
 using namespace Eigen;
@@ -61,11 +62,11 @@ private slots:
     }
 
     //=========================================================================
-    // FiffDigPointSet
+    // DigPointSet
     //=========================================================================
-    static FiffDigPoint digPoint(int kind, int ident, float x, float y, float z)
+    static DigPoint digPoint(int kind, int ident, float x, float y, float z)
     {
-        FiffDigPoint p;
+        DigPoint p;
         p.kind = kind;
         p.ident = ident;
         p.coord_frame = FIFFV_COORD_HEAD;
@@ -75,18 +76,18 @@ private slots:
         return p;
     }
 
-    static FiffDigPointSet fiducialsAndEeg()
+    static DigPointSet fiducialsAndEeg()
     {
-        return FiffDigPointSet({digPoint(FIFFV_POINT_CARDINAL, FIFFV_POINT_LPA, -0.07f, 0.0f, 0.0f),
-                                digPoint(FIFFV_POINT_CARDINAL, FIFFV_POINT_NASION, 0.0f, 0.07f, 0.0f),
-                                digPoint(FIFFV_POINT_CARDINAL, FIFFV_POINT_RPA, 0.07f, 0.0f, 0.0f),
-                                digPoint(FIFFV_POINT_EEG, 1, 0.0f, 0.0f, 0.09f),
-                                digPoint(FIFFV_POINT_EXTRA, 1, 0.0f, -0.05f, 0.05f)});
+        return DigPointSet({digPoint(FIFFV_POINT_CARDINAL, FIFFV_POINT_LPA, -0.07f, 0.0f, 0.0f),
+                            digPoint(FIFFV_POINT_CARDINAL, FIFFV_POINT_NASION, 0.0f, 0.07f, 0.0f),
+                            digPoint(FIFFV_POINT_CARDINAL, FIFFV_POINT_RPA, 0.07f, 0.0f, 0.0f),
+                            digPoint(FIFFV_POINT_EEG, 1, 0.0f, 0.0f, 0.09f),
+                            digPoint(FIFFV_POINT_EXTRA, 1, 0.0f, -0.05f, 0.05f)});
     }
 
     void digPointSet_container()
     {
-        FiffDigPointSet dps;
+        DigPointSet dps;
         QVERIFY(dps.empty());
         QCOMPARE(dps.size(), std::size_t{0});
 
@@ -96,9 +97,9 @@ private slots:
         QCOMPARE(dps.points().size(), std::size_t{1});
         QCOMPARE(dps.points().data(), &dps[0]);
 
-        const FiffDigPointSet copy = fiducialsAndEeg();
+        const DigPointSet copy = fiducialsAndEeg();
         int eeg = 0;
-        for (const FiffDigPoint& point : copy) {
+        for (const DigPoint& point : copy) {
             eeg += point.kind == FIFFV_POINT_EEG ? 1 : 0;
         }
         QCOMPARE(eeg, 1);
@@ -109,13 +110,13 @@ private slots:
 
     void digPointSet_pick_types()
     {
-        const FiffDigPointSet dps = fiducialsAndEeg();
-        const FiffDigPointSet cardinal = dps.pick_types({FIFFV_POINT_CARDINAL});
+        const DigPointSet dps = fiducialsAndEeg();
+        const DigPointSet cardinal = dps.pick_types({FIFFV_POINT_CARDINAL});
         QCOMPARE(cardinal.size(), std::size_t{3});
         QCOMPARE(cardinal[1].ident, FIFFV_POINT_NASION);
 
         const std::vector<int> kinds{FIFFV_POINT_EXTRA, FIFFV_POINT_EEG};
-        const FiffDigPointSet head = dps.pick_types(kinds);
+        const DigPointSet head = dps.pick_types(kinds);
         QCOMPARE(head.size(), std::size_t{2});
         QCOMPARE(head[0].kind, FIFFV_POINT_EEG); // keeps the order of the set
         QVERIFY(dps.pick_types({FIFFV_POINT_HPI}).empty());
@@ -123,7 +124,7 @@ private slots:
 
     void digPointSet_apply_transform()
     {
-        FiffDigPointSet dps({digPoint(FIFFV_POINT_CARDINAL, FIFFV_POINT_LPA, 1.0f, 0.0f, 0.0f)});
+        DigPointSet dps({digPoint(FIFFV_POINT_CARDINAL, FIFFV_POINT_LPA, 1.0f, 0.0f, 0.0f)});
         mne::Transform trans;
         trans.from = FIFFV_COORD_HEAD;
         trans.to = FIFFV_COORD_MRI;
@@ -139,12 +140,12 @@ private slots:
 
     void digPointSet_writeRead()
     {
-        const FiffDigPointSet dps = fiducialsAndEeg();
+        const DigPointSet dps = fiducialsAndEeg();
         QTemporaryDir dir;
         const std::filesystem::path path = dir.filePath("dig.fif").toStdString();
-        QVERIFY(dps.write(path).has_value());
+        QVERIFY(write_dig(path, dps).has_value());
 
-        const auto read = FiffDigPointSet::read(path);
+        const auto read = read_dig_fif(path);
         QVERIFY(read.has_value());
         QCOMPARE(read->size(), dps.size());
         for (std::size_t i = 0; i < dps.size(); ++i) {
@@ -152,21 +153,21 @@ private slots:
             QCOMPARE((*read)[i].ident, dps[i].ident);
             QCOMPARE((*read)[i].r[0], dps[i].r[0]);
         }
-        QCOMPARE(FiffDigPointSet(path).size(), dps.size());
+        QCOMPARE(read_dig_fif(path).value().size(), dps.size());
     }
 
     void digPointSet_errors()
     {
         QTemporaryDir dir;
         const std::filesystem::path missing = dir.filePath("missing.fif").toStdString();
-        const auto read = FiffDigPointSet::read(missing);
+        const auto read = read_dig_fif(missing);
         QVERIFY(!read.has_value());
-        QVERIFY_THROWS_EXCEPTION(mne::Error, FiffDigPointSet{missing});
+        QVERIFY_THROWS_EXCEPTION(mne::Error, std::ignore = read_dig_fif(missing).value());
 
-        const auto write = fiducialsAndEeg().write(dir.filePath("no/such/dir/dig.fif").toStdString());
+        const auto write = write_dig(dir.filePath("no/such/dir/dig.fif").toStdString(), fiducialsAndEeg());
         QVERIFY(!write.has_value());
         QCOMPARE(write.error().code, mne::ErrorCode::NotFound);
-        QVERIFY(!fiducialsAndEeg().write({}).has_value());
+        QVERIFY(!write_dig({}, fiducialsAndEeg()).has_value());
     }
 
     //=========================================================================
@@ -418,19 +419,19 @@ private slots:
     }
 
     //=========================================================================
-    // FiffDigitizerData — coverage tests
+    // DigitizerData — coverage tests
     //=========================================================================
     void digitizerData_defaultCtor()
     {
-        FiffDigitizerData dd;
+        DigitizerData dd;
         QCOMPARE(dd.points.size(), 0);
     }
 
     void digitizerData_copyAndAssign()
     {
         // Covers copy constructor and assignment operator (lines ~73-93)
-        FiffDigitizerData dd;
-        FiffDigPoint p;
+        DigitizerData dd;
+        DigPoint p;
         p.kind = FIFFV_POINT_CARDINAL;
         p.ident = FIFFV_POINT_LPA;
         p.coord_frame = FIFFV_COORD_HEAD;
@@ -440,12 +441,12 @@ private slots:
         dd.points.push_back(p);
 
         // Copy
-        FiffDigitizerData dd2(dd);
+        DigitizerData dd2(dd);
         QCOMPARE(dd2.points.size(), 1);
         QVERIFY(qAbs(dd2.points[0].r[0] - 1.0f) < 1e-5f);
 
         // Assign
-        FiffDigitizerData dd3;
+        DigitizerData dd3;
         dd3 = dd;
         QCOMPARE(dd3.points.size(), 1);
     }

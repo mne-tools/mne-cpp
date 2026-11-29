@@ -23,7 +23,7 @@
 #include "hpi_global.h"
 #include <mne/base/circular_buffer.h>
 #include <scShared/Plugins/abstractalgorithm.h>
-#include <mne/fiff/fiff_dig_point_set.h>
+#include <mne/core/dig_point_set.h>
 
 //=============================================================================================================
 // QT INCLUDES
@@ -52,9 +52,9 @@
 namespace mne
 {
 class FiffInfo;
-class FiffDigPointSet;
+class DigPointSet;
 class Transform;
-class FiffDigitizerData;
+class DigitizerData;
 }
 
 namespace mne
@@ -175,7 +175,7 @@ private:
      * @param[in] digitizers   The new digitizers.
      * @param[in] sFilePath    The file path to the new digitizers.
      */
-    void onDigitizersChanged(const mne::FiffDigPointSet& digitizers,
+    void onDigitizersChanged(const mne::DigPointSet& digitizers,
                              const std::filesystem::path& sFilePath);
 
     //=========================================================================================================
@@ -266,7 +266,7 @@ private:
      *
      * @param[in] fiffDig   input fiff digitizer information
      */
-    void initFiffDigitizers(const std::shared_ptr<mne::FiffDigitizerData>& fiffDig);
+    void initFiffDigitizers(const std::shared_ptr<mne::DigitizerData>& fiffDig);
 
     //=========================================================================================================
     /**
@@ -299,7 +299,7 @@ private:
     Eigen::MatrixXd m_matCompProjectors; /**< Holds the matrix with the SSP and compensator projectors.*/
 
     std::shared_ptr<mne::FiffInfo> m_pFiffInfo; /**< Fiff measurement info.*/
-    std::shared_ptr<mne::FiffDigitizerData> m_pFiffDigitizerData;
+    std::shared_ptr<mne::DigitizerData> m_pDigitizerData;
     std::shared_ptr<mne::CircularBuffer<Eigen::MatrixXd>> m_pCircularBuffer; /**< Holds incoming raw data. */
 
     mne::scan::PluginInputData<mne::scan::RealTimeMultiSampleArray>::SPtr m_pHpiInput; /**< The RealTimeMultiSampleArray of the Hpi input.*/
@@ -314,7 +314,7 @@ signals:
                                 double dRotation);
     void devHeadTransAvailable(const mne::Transform& devHeadTrans);
 
-    void newDigitizerList(const mne::FiffDigPointSet& digitizers);
+    void newDigitizerList(const mne::DigPointSet& digitizers);
 };
 } // NAMESPACE
 

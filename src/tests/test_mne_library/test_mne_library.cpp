@@ -35,8 +35,8 @@
 #include <mne/fiff/fiff_info.h>
 #include <mne/core/channel_info.h>
 #include <mne/core/transform.h>
-#include <mne/fiff/fiff_dig_point.h>
-#include <mne/fiff/fiff_digitizer_data.h>
+#include <mne/core/dig_point.h>
+#include <mne/core/digitizer_data.h>
 
 #include <mne/mne/mne.h>
 #include <mne/fiff/fiff_events.h>
@@ -67,6 +67,7 @@
 #include <mne/mne/mne_msh_picked.h>
 
 #include <mne/fwd/fwd_bem_model.h>
+#include <mne/fiff/fiff_dig_io.h>
 #include <algorithm>
 #include <cmath>
 #include <numbers>
@@ -1124,7 +1125,7 @@ void TestMneLibrary::displaySurf_alignFiducials()
     QCOMPARE(set.add_bem_surface((dir + "fsaverage-head.fif").toStdU16String(), FIFFV_BEM_SURF_ID_HEAD, "head", 1, 1), 0);
     MNEMshDisplaySurface* surf = set.surfs[0].get();
     const MatrixX3f mriRr = surf->rr;
-    FiffDigitizerData mriDig((dir + "fsaverage-fiducials.fif").toStdString());
+    DigitizerData mriDig = read_digitizer_data((dir + "fsaverage-fiducials.fif").toStdString()).value();
     QCOMPARE(mriDig.points.size(), std::size_t{3});
 
     // mne-python get_ras_to_neuromag_trans(nasion, lpa, rpa) of the fsaverage fiducials.
@@ -1135,7 +1136,7 @@ void TestMneLibrary::displaySurf_alignFiducials()
         0.0f, 0.0f, 0.0f, 1.0f;
     const float s = static_cast<float>(headScale);
     Vector3f nasionHead = Vector3f::Zero();
-    for (const FiffDigPoint& fid : mriDig.points)
+    for (const DigPoint& fid : mriDig.points)
         if (fid.ident == FIFFV_POINT_NASION)
             nasionHead = s * (mriHead.topLeftCorner<3, 3>() * Map<const Vector3f>(fid.r) + mriHead.topRightCorner<3, 1>());
     const Matrix3f tilt = AngleAxisf(static_cast<float>(tiltDeg * std::numbers::pi / 180.0), Vector3f::UnitX()).toRotationMatrix();
@@ -1144,17 +1145,17 @@ void TestMneLibrary::displaySurf_alignFiducials()
         return Vector3f(tilt * (h - nasionHead) + nasionHead);
     };
 
-    FiffDigitizerData headDig;
+    DigitizerData headDig;
     headDig.coord_frame = FIFFV_COORD_HEAD;
-    for (const FiffDigPoint& fid : mriDig.points) {
-        FiffDigPoint p = fid;
+    for (const DigPoint& fid : mriDig.points) {
+        DigPoint p = fid;
         Map<Vector3f>(p.r) = toHead(Map<const Vector3f>(fid.r));
         headDig.points.push_back(p);
     }
     for (int k = 0; k < surf->np; k += 20) {
         if (mriRr(k, 2) < 0.0f)
             continue;
-        FiffDigPoint p;
+        DigPoint p;
         p.kind = FIFFV_POINT_EXTRA;
         p.ident = k;
         Map<Vector3f>(p.r) = toHead(Vector3f(mriRr.row(k).transpose()));
@@ -1162,7 +1163,7 @@ void TestMneLibrary::displaySurf_alignFiducials()
     }
     for (int i = 0; i < outliers; ++i) {
         const Vector3f r = mriRr.row(350 * (i + 1)).transpose();
-        FiffDigPoint p;
+        DigPoint p;
         p.kind = FIFFV_POINT_EXTRA;
         p.ident = -1;
         Map<Vector3f>(p.r) = toHead(Vector3f(r + 0.03f * r.normalized()));
@@ -1212,13 +1213,13 @@ void TestMneLibrary::displaySurf_alignment()
     static_cast<MNESurfaceOrVolume&>(*dispSurf) = std::move(static_cast<MNESurfaceOrVolume&>(*surf));
     QVERIFY(dispSurf->np > 0);
 
-    FiffDigitizerData headDig;
+    DigitizerData headDig;
     headDig.coord_frame = FIFFV_COORD_HEAD;
 
     float cardinals[3][3] = {{-0.07f, 0, 0}, {0, 0.08f, 0}, {0.07f, 0, 0}};
     int cardIdents[3] = {FIFFV_POINT_LPA, FIFFV_POINT_NASION, FIFFV_POINT_RPA};
     for (int i = 0; i < 3; i++) {
-        FiffDigPoint pt;
+        DigPoint pt;
         pt.kind = FIFFV_POINT_CARDINAL;
         pt.ident = cardIdents[i];
         pt.r[0] = cardinals[i][0];
@@ -1229,7 +1230,7 @@ void TestMneLibrary::displaySurf_alignment()
         headDig.discard.push_back(false);
     }
     for (int i = 0; i < 10; i++) {
-        FiffDigPoint pt;
+        DigPoint pt;
         pt.kind = FIFFV_POINT_EXTRA;
         pt.ident = i;
         float theta = (float)i / 10 * 2.0f * (float)std::numbers::pi;

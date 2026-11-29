@@ -25,13 +25,14 @@
 #include <anShared/Model/bemdatamodel.h>
 #include <mne/viz/backends/qt/kit/panelwidget.h>
 #include <mne/viz/panels/coregistration_panel.h>
-#include <mne/fiff/fiff_dig_point_set.h>
+#include <mne/core/dig_point_set.h>
 #include <mne/mne/mne_bem.h>
 #include <mne/mne/mne_project_to_surface.h>
 #include <mne/mne/mne_icp.h>
 #include <mne/base/string_utils.h>
 #include <mne/base/thread_pool.h>
 #include <mne/fiff/fiff_trans_io.h>
+#include <mne/fiff/fiff_dig_io.h>
 
 //=============================================================================================================
 // QT INCLUDES
@@ -74,11 +75,11 @@ CoRegistration::CoRegistration()
 {
     m_vecBemDataModels = QVector<QSharedPointer<mne::analyze::AbstractModel>>();
 
-    // init fiducial dig point set with three FiffDigPoints
-    m_digFidMri = FiffDigPointSet();
-    FiffDigPoint digLPA = FiffDigPoint();
-    FiffDigPoint digNAS = FiffDigPoint();
-    FiffDigPoint digRPA = FiffDigPoint();
+    // init fiducial dig point set with three DigPoints
+    m_digFidMri = DigPointSet();
+    DigPoint digLPA = DigPoint();
+    DigPoint digNAS = DigPoint();
+    DigPoint digRPA = DigPoint();
 
     digLPA.kind = FIFFV_POINT_CARDINAL;
     digNAS.kind = FIFFV_POINT_CARDINAL;
@@ -90,7 +91,7 @@ CoRegistration::CoRegistration()
     digNAS.coord_frame = FIFFV_COORD_MRI;
     digRPA.coord_frame = FIFFV_COORD_MRI;
 
-    m_digFidMri = FiffDigPointSet({digLPA, digNAS, digRPA});
+    m_digFidMri = DigPointSet({digLPA, digNAS, digRPA});
     m_iFiducial = 0;
 }
 
@@ -340,7 +341,7 @@ void CoRegistration::onPickedFiducialChanged(const int iFiducial)
 
 void CoRegistration::onDigitizersChanged(const std::filesystem::path& sFilePath)
 {
-    auto digSet = FiffDigPointSet::read(sFilePath);
+    auto digSet = read_dig_fif(sFilePath);
     if (!digSet) {
         Log::warning("[CoRegistration::onDigitizersChanged] {}", digSet.error().what());
         return;
@@ -364,7 +365,7 @@ void CoRegistration::onDigitizersChanged(const std::filesystem::path& sFilePath)
 
 void CoRegistration::onFiducialsChanged(const std::filesystem::path& sFilePath)
 {
-    auto fiducials = FiffDigPointSet::read(sFilePath);
+    auto fiducials = read_dig_fif(sFilePath);
     if (!fiducials) {
         Log::warning("[CoRegistration::onFiducialsChanged] {}", fiducials.error().what());
         return;
@@ -380,7 +381,7 @@ void CoRegistration::onFiducialsChanged(const std::filesystem::path& sFilePath)
 
 void CoRegistration::onStoreFiducials(const std::filesystem::path& sFilePath)
 {
-    if (auto written = m_digFidMri.write(sFilePath); !written) {
+    if (auto written = write_dig(sFilePath, m_digFidMri); !written) {
         Log::warning("[CoRegistration::onStoreFiducials] {}", written.error().what());
     }
 }
@@ -468,8 +469,8 @@ void CoRegistration::onFitFiducials()
     const int fiducials[3] = {FIFFV_POINT_LPA, FIFFV_POINT_NASION, FIFFV_POINT_RPA};
     const float weights[3] = {fWeightLPA, fWeightNAS, fWeightRPA};
     for (int i = 0; i < 3; ++i) {
-        const FiffDigPoint* pHead = nullptr;
-        const FiffDigPoint* pMri = nullptr;
+        const DigPoint* pHead = nullptr;
+        const DigPoint* pMri = nullptr;
         for (int k = 0; k < std::ssize(m_digSetHead); ++k) {
             if (m_digSetHead[k].kind == FIFFV_POINT_CARDINAL && m_digSetHead[k].ident == fiducials[i])
                 pHead = &m_digSetHead[k];
@@ -579,7 +580,7 @@ void CoRegistration::setIcpProperties()
 //=============================================================================================================
 
 mne::Transform CoRegistration::computeICP(mne::Transform transInit,
-                                          FiffDigPointSet digSetHead,
+                                          DigPointSet digSetHead,
                                           MNEBem bemHead)
 {
     // get values from members
@@ -604,7 +605,7 @@ mne::Transform CoRegistration::computeICP(mne::Transform transInit,
     std::shared_ptr<MNEProjectToSurface> mneSurfacePoints = std::make_shared<MNEProjectToSurface>(*bemSurface);
 
     // get selected digitizers
-    FiffDigPointSet digSetHSP = digSetHead.pick_types(lPickHSP);
+    DigPointSet digSetHSP = digSetHead.pick_types(lPickHSP);
 
     VectorXf vecWeightsICP(digSetHSP.size()); // Weigths vector
     MatrixXf matHsp(digSetHSP.size(), 3);

@@ -4614,9 +4614,9 @@
       "python_url": null
     },
     {
-      "name": "FiffDigPoint",
-      "module": "fiff",
-      "header": "fiff/fiff_dig_point.h",
+      "name": "DigPoint",
+      "module": "core",
+      "header": "core/dig_point.h",
       "origin": "mne-c",
       "mne_c_tool": null,
       "mne_python": null,
@@ -4638,14 +4638,14 @@
       "python_url": null
     },
     {
-      "name": "FiffDigMontage",
-      "module": "fiff",
-      "header": "fiff/fiff_dig_montage.h",
+      "name": "DigMontage",
+      "module": "core",
+      "header": "core/dig_montage.h",
       "origin": "mne-python",
       "mne_c_tool": null,
       "mne_python": "mne.channels.DigMontage",
       "sklearn": null,
-      "test": "test_fiff_dig_point_python",
+      "test": "test_core_dig_point_python",
       "example": "ex_fiff_api",
       "example_snippet": [
         "ex_fiff_api/main.cpp#fiff_dig_montage_usage"
@@ -4662,9 +4662,9 @@
       "python_url": null
     },
     {
-      "name": "FiffDigPointSet",
-      "module": "fiff",
-      "header": "fiff/fiff_dig_point_set.h",
+      "name": "DigPointSet",
+      "module": "core",
+      "header": "core/dig_point_set.h",
       "origin": "mne-c",
       "mne_c_tool": null,
       "mne_python": null,
@@ -4686,9 +4686,9 @@
       "python_url": null
     },
     {
-      "name": "FiffDigitizerData",
-      "module": "fiff",
-      "header": "fiff/fiff_digitizer_data.h",
+      "name": "DigitizerData",
+      "module": "core",
+      "header": "core/digitizer_data.h",
       "origin": "mne-c",
       "mne_c_tool": null,
       "mne_python": null,
@@ -15830,9 +15830,9 @@
       {
         "python": "mne.channels.DigMontage",
         "status": "partial",
-        "mne_cpp": "mne::FiffDigPointSet",
+        "mne_cpp": "mne::DigPointSet",
         "note": "no channel-name→position montage API",
-        "test": "test_fiff_dig_point_python"
+        "test": "test_core_dig_point_python"
       },
       {
         "python": "mne.channels.Layout",
@@ -15915,9 +15915,9 @@
       {
         "python": "mne.channels.make_dig_montage",
         "status": "partial",
-        "mne_cpp": "FiffDigPointSet(std::vector<FiffDigPoint>)",
+        "mne_cpp": "DigPointSet(std::vector<DigPoint>)",
         "note": "no name→position mapping",
-        "test": "test_fiff_dig_point_python"
+        "test": "test_core_dig_point_python"
       },
       {
         "python": "mne.channels.make_eeg_layout",
@@ -15955,9 +15955,9 @@
       {
         "python": "mne.channels.read_dig_captrak",
         "status": "implemented",
-        "mne_cpp": "mne::FiffDigMontage::read_captrak",
+        "mne_cpp": "mne::read_dig_captrak",
         "note": "",
-        "test": "test_fiff_dig_point_python",
+        "test": "test_core_dig_point_python",
         "equivalence": "equivalent"
       },
       {
@@ -15969,17 +15969,17 @@
       {
         "python": "mne.channels.read_dig_dat",
         "status": "implemented",
-        "mne_cpp": "mne::FiffDigMontage::read_neuroscan_dat",
+        "mne_cpp": "mne::read_dig_dat",
         "note": "",
-        "test": "test_fiff_dig_point_python",
+        "test": "test_core_dig_point_python",
         "equivalence": "equivalent"
       },
       {
         "python": "mne.channels.read_dig_egi",
         "status": "implemented",
-        "mne_cpp": "mne::FiffDigMontage::read_egi",
+        "mne_cpp": "mne::read_dig_egi",
         "note": "positions in metres; mne.channels.read_dig_egi keeps the file's centimetres",
-        "test": "test_fiff_dig_point_python",
+        "test": "test_core_dig_point_python",
         "equivalence": "equivalent"
       },
       {
@@ -15987,7 +15987,7 @@
         "status": "implemented",
         "mne_cpp": "mne dig I/O",
         "note": "",
-        "test": "test_fiff_dig_point_python",
+        "test": "test_core_dig_point_python",
         "equivalence": "equivalent"
       },
       {
@@ -16000,17 +16000,17 @@
       {
         "python": "mne.channels.read_dig_localite",
         "status": "implemented",
-        "mne_cpp": "mne::FiffDigMontage::read_localite",
+        "mne_cpp": "mne::read_dig_localite",
         "note": "",
-        "test": "test_fiff_dig_point_python",
+        "test": "test_core_dig_point_python",
         "equivalence": "equivalent"
       },
       {
         "python": "mne.channels.read_dig_polhemus_isotrak",
         "status": "implemented",
-        "mne_cpp": "mne::FiffDigMontage::read_polhemus_isotrak",
+        "mne_cpp": "mne::read_dig_polhemus_isotrak",
         "note": "",
-        "test": "test_fiff_dig_point_python",
+        "test": "test_core_dig_point_python",
         "equivalence": "equivalent"
       },
       {
@@ -16023,9 +16023,9 @@
       {
         "python": "mne.channels.read_polhemus_fastscan",
         "status": "implemented",
-        "mne_cpp": "mne::FiffDigMontage::read_polhemus_fastscan",
+        "mne_cpp": "mne::read_polhemus_fastscan",
         "note": "",
-        "test": "test_fiff_dig_point_python",
+        "test": "test_core_dig_point_python",
         "equivalence": "equivalent"
       },
       {
@@ -16045,7 +16045,7 @@
       {
         "python": "mne.channels.transform_to_head",
         "status": "implemented",
-        "mne_cpp": "FiffDigPointSet::transform_to_head",
+        "mne_cpp": "DigPointSet::transform_to_head",
         "note": "Fiducials must be present (no sphere-projected fallback).",
         "test": "test_core_transform",
         "equivalence": "equivalent"
@@ -16680,7 +16680,7 @@
       {
         "python": "mne.io.read_fiducials",
         "status": "implemented",
-        "mne_cpp": "FiffDigPointSet::read, FiffDigitizerData",
+        "mne_cpp": "read_dig_fif, read_digitizer_data",
         "note": "",
         "test": "test_mne_library"
       },
@@ -16889,7 +16889,7 @@
       {
         "python": "mne.io.write_fiducials",
         "status": "implemented",
-        "mne_cpp": "FiffDigPointSet::write",
+        "mne_cpp": "write_dig",
         "note": "",
         "test": "test_fiff_fs_library"
       },

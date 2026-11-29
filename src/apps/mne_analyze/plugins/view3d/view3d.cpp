@@ -30,7 +30,7 @@
 #include <mne/viz/backends/qt/3d/model/items/digitizertreeitem.h>
 #include <mne/viz/backends/qt/3d/model/items/bemtreeitem.h>
 #include <mne/viz/backends/qt/3d/model/items/dipoletreeitem.h>
-#include <mne/fiff/fiff_dig_point_set.h>
+#include <mne/core/dig_point_set.h>
 
 //=============================================================================================================
 // USED NAMESPACES
@@ -138,10 +138,10 @@ void View3D::handleEvent(QSharedPointer<Event> e)
             updateCoregBem(e->getData().value<QSharedPointer<mne::analyze::BemDataModel>>());
             break;
         case EVENT_TYPE::NEW_DIGITIZER_ADDED:
-            updateCoregDigitizer(e->getData().value<FiffDigPointSet>());
+            updateCoregDigitizer(e->getData().value<DigPointSet>());
             break;
         case EVENT_TYPE::NEW_FIDUCIALS_ADDED:
-            updateCoregMriFid(e->getData().value<FiffDigPointSet>());
+            updateCoregMriFid(e->getData().value<DigPointSet>());
             break;
         case EVENT_TYPE::NEW_TRANS_AVAILABE:
             updateCoregTrans(e->getData().value<mne::Transform>());
@@ -205,14 +205,14 @@ void View3D::updateCoregBem(QSharedPointer<mne::analyze::BemDataModel> pNewModel
 
 //=============================================================================================================
 
-void View3D::updateCoregDigitizer(const FiffDigPointSet& digSet)
+void View3D::updateCoregDigitizer(const DigPointSet& digSet)
 {
     m_p3DModel->addDigitizerData(digSet.points());
     return;
 }
 
 //=============================================================================================================
-void View3D::updateCoregMriFid(const FiffDigPointSet& digSetFid)
+void View3D::updateCoregMriFid(const DigPointSet& digSetFid)
 {
     m_p3DModel->addDigitizerData(digSetFid.points());
     return;

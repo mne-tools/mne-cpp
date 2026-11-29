@@ -300,7 +300,7 @@ void TestBids::testElectrodesReadTsv()
     // As digitizer points: n/a positions are skipped; without a transform the frame is unknown,
     // with one the points are moved into its target frame
     electrodes[1].y = "n/a";
-    const mne::FiffDigPointSet plain = BidsElectrode::to_fiff_dig_points(electrodes);
+    const mne::DigPointSet plain = BidsElectrode::to_fiff_dig_points(electrodes);
     QCOMPARE(plain.size(), std::size_t{9});
     QCOMPARE(plain[1].ident, 2);
     QCOMPARE(plain[0].kind, FIFFV_POINT_EEG);
@@ -310,7 +310,7 @@ void TestBids::testElectrodesReadTsv()
     shift.from = FIFFV_COORD_MRI;
     shift.to = FIFFV_COORD_HEAD;
     shift.trans(0, 3) = 0.5f;
-    const mne::FiffDigPointSet moved = BidsElectrode::to_fiff_dig_points(electrodes, shift);
+    const mne::DigPointSet moved = BidsElectrode::to_fiff_dig_points(electrodes, shift);
     QCOMPARE(moved[0].coord_frame, FIFFV_COORD_HEAD);
     QCOMPARE(moved[0].r[0], x + 0.5f);
 }
@@ -1088,7 +1088,7 @@ void TestBids::testWriteFromInfoAndReadRejects()
     // S1 and D1 have no position at all
     info.chs[1].chpos.r0 = Eigen::Vector3f(0.25f, 0.5f, 0.125f);
     for (const auto& [ident, r] : {std::pair{1, Eigen::Vector3f(0.1f, 0.2f, 0.3f)}, std::pair{2, Eigen::Vector3f(NAN, 0.0f, 0.0f)}}) {
-        mne::FiffDigPoint dp;
+        mne::DigPoint dp;
         dp.kind = FIFFV_POINT_EEG;
         dp.ident = ident;
         dp.coord_frame = FIFFV_COORD_HEAD;

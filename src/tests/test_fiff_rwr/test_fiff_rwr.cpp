@@ -19,11 +19,12 @@
 #include <mne/base/log.h>
 #include <mne/fiff/fiff.h>
 #include <mne/core/transform_set.h>
-#include <mne/fiff/fiff_dig_point_set.h>
+#include <mne/core/dig_point_set.h>
 #include <mne/mne/mne_forward_solution.h>
 #include <mne/base/byte_stream.h>
 #include <mne/fiff/fiff_stream.h>
 #include <mne/fiff/fiff_trans_io.h>
+#include <mne/fiff/fiff_dig_io.h>
 
 //=============================================================================================================
 // QT INCLUDES
@@ -635,10 +636,10 @@ void TestFiffRWR::writersStable()
         QVERIFY(written.open(QIODevice::ReadOnly));
         bytes = written.readAll();
     } else if (writer == "dig") {
-        FiffDigPointSet dig((meg + "sample_audvis_trunc_raw.fif").toStdString());
+        DigPointSet dig = read_dig_fif((meg + "sample_audvis_trunc_raw.fif").toStdString()).value();
         QVERIFY(dig.size() > 0);
         const QString path = m_tempDir.filePath("stable-dig.fif");
-        QVERIFY(dig.write(path.toStdString()));
+        QVERIFY(write_dig(path.toStdString(), dig));
         QFile written(path);
         QVERIFY(written.open(QIODevice::ReadOnly));
         bytes = written.readAll();

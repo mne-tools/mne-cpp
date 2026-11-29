@@ -34,7 +34,7 @@
 #include <mne/fiff/fiff_info.h>
 #include <mne/fiff/fiff_evoked.h>
 #include <mne/core/transform.h>
-#include <mne/fiff/fiff_dig_point_set.h>
+#include <mne/core/dig_point_set.h>
 #include <mne/mne/mne_source_spaces.h>
 #include <mne/inv/dipole_fit/inv_ecd_set.h>
 
@@ -116,7 +116,7 @@ public:
         std::vector<SensorPlacement> megGrad; ///< MEG gradiometers.
         std::vector<SensorPlacement> megMag;  ///< MEG magnetometers.
         std::vector<SensorPlacement> eeg;     ///< EEG electrodes.
-        mne::FiffDigPointSet digitizerPoints;
+        mne::DigPointSet digitizerPoints;
 
         std::shared_ptr<BrainSurface> helmetSurface; ///< May be null
 

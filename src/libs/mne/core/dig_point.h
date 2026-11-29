@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: BSD-3-Clause
  * Copyright (c) 2012-2026 MNE-CPP Authors
  *
- * @file     fiff_dig_point.h
+ * @file     dig_point.h
  * @author   Matti Hamalainen <msh@nmr.mgh.harvard.edu>;
  *           Christoph Dinh <christoph.dinh@mne-cpp.org>;
  *           Christof Pieloth <pieloth@labp.htwk-leipzig.de>;
@@ -25,21 +25,21 @@
  * samples), a per-kind index, and the (x, y, z) position in metres in the
  * @c FIFFV_COORD_HEAD frame.
  *
- * @ref mne::FiffDigPoint wraps that record. The point cloud assembled from
+ * @ref mne::DigPoint wraps that record. The point cloud assembled from
  * all dig points drives head-shape based coregistration and the iterative
  * closest-point fit in @c mne_analyze, mirroring the
  * @c info['dig'] list consumed by @c mne.io.Info in MNE-Python.
  */
 
-#ifndef FIFF_DIG_POINT_H
-#define FIFF_DIG_POINT_H
+#ifndef CORE_DIG_POINT_H
+#define CORE_DIG_POINT_H
 
 //=============================================================================================================
 // INCLUDES
 //=============================================================================================================
 
-#include "fiff_global.h"
-#include "fiff_types.h"
+#include "core_global.h"
+#include <mne/base/string_utils.h>
 
 //=============================================================================================================
 // STL INCLUDES
@@ -66,44 +66,32 @@ namespace mne
  *
  * @snippet ex_fiff_api/main.cpp fiff_dig_point_set_usage
  */
-class FIFFSHARED_EXPORT FiffDigPoint
+class CORESHARED_EXPORT DigPoint
 {
 public:
     //=========================================================================================================
     /**
      * Constructs the digitization point description
      */
-    FiffDigPoint();
+    DigPoint();
 
     //=========================================================================================================
     /**
      * Destroys the digitization point description
      */
-    ~FiffDigPoint() = default;
-
-    //=========================================================================================================
-    /**
-     * Size of the old struct (fiffDigPointRec) 5*int = 5*4 = 20
-     *
-     * @return the size of the old struct fiffDigPointRec.
-     */
-    inline static std::int32_t storage_size();
+    ~DigPoint() = default;
 
 public:
-    fiff_int_t kind;        /**< FIFFV_POINT_CARDINAL, FIFFV_POINT_HPI, FIFFV_POINT_EXTRA or FIFFV_POINT_EEG. */
-    fiff_int_t ident;       /**< Number identifying this point. */
-    fiff_float_t r[3];      /**< Point location. */
-    fiff_int_t coord_frame; /**< Newly added to stay consistent with fiff MATLAB implementation. */
+    std::int32_t kind;        /**< FIFFV_POINT_CARDINAL, FIFFV_POINT_HPI, FIFFV_POINT_EXTRA or FIFFV_POINT_EEG. */
+    std::int32_t ident;       /**< Number identifying this point. */
+    float r[3];               /**< Point location. */
+    std::int32_t coord_frame; /**< Newly added to stay consistent with fiff MATLAB implementation. */
 };
 
 //=============================================================================================================
 // INLINE DEFINITIONS
 //=============================================================================================================
 
-inline std::int32_t FiffDigPoint::storage_size()
-{
-    return sizeof(FiffDigPoint::kind) + sizeof(FiffDigPoint::ident) + sizeof(FiffDigPoint::r); // coord_frame is not part of on-disk format
-}
 } // NAMESPACE
 
-#endif // FIFF_DIG_POINT_H
+#endif // CORE_DIG_POINT_H

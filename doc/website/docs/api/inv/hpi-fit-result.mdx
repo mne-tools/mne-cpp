@@ -56,7 +56,7 @@ void write_coil_figure(const FiffInfo& info, const MatrixXd& digitized, const Hp
     }
     MatrixX3f device(coils, 3);
     for (Index c = 0; c < coils; ++c) {
-        const FiffDigPoint& point = fit.fittedCoils[static_cast<std::size_t>(c)];
+        const DigPoint& point = fit.fittedCoils[static_cast<std::size_t>(c)];
         device.row(c) << point.r[0], point.r[1], point.r[2];
     }
 ````

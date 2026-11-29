@@ -20,7 +20,7 @@
 #include <mne/fiff/fiff_evoked_set.h>
 #include <mne/fiff/fiff_raw_data.h>
 #include <mne/fiff/fiff_stream.h>
-#include <mne/fiff/fiff_dig_point_set.h>
+#include <mne/core/dig_point_set.h>
 #include <mne/core/transform.h>
 
 using namespace mne;
@@ -525,10 +525,10 @@ private slots:
         QVERIFY(!raw.info.chs.empty());
     }
 
-    // === FiffDigPointSet tests ===
-    void testFiffDigPointSetCtor()
+    // === DigPointSet tests ===
+    void testDigPointSetCtor()
     {
-        FiffDigPointSet dps;
+        DigPointSet dps;
         QCOMPARE(dps.size(), 0);
     }
 

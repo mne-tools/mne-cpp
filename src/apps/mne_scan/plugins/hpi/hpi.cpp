@@ -28,7 +28,7 @@
 #include <scMeas/realtimehpiresult.h>
 #include <mne/dsp/rt/rt_hpi.h>
 #include <mne/fiff/fiff_info.h>
-#include <mne/fiff/fiff_digitizer_data.h>
+#include <mne/core/digitizer_data.h>
 
 //=============================================================================================================
 // QT INCLUDES
@@ -150,7 +150,7 @@ void Hpi::resetState()
     m_pCircularBuffer->clear();
 
     m_pFiffInfo.reset();
-    m_pFiffDigitizerData.reset();
+    m_pDigitizerData.reset();
 }
 
 //=============================================================================================================
@@ -224,7 +224,7 @@ void Hpi::manageInitialization(QSharedPointer<mne::scan::RealTimeMultiSampleArra
     if (!m_bPluginControlWidgetsInit) {
         initPluginControlWidgets();
     }
-    if (!m_pFiffDigitizerData && m_pFiffInfo) {
+    if (!m_pDigitizerData && m_pFiffInfo) {
         initFiffDigitizers(pRTMSA->digitizerData());
     }
 }
@@ -257,13 +257,13 @@ void Hpi::initFiffInfo(std::shared_ptr<mne::FiffInfo> info)
 
 //=============================================================================================================
 
-void Hpi::initFiffDigitizers(const std::shared_ptr<mne::FiffDigitizerData>& fiffDig)
+void Hpi::initFiffDigitizers(const std::shared_ptr<mne::DigitizerData>& fiffDig)
 {
     if (fiffDig) {
         m_mutex.lock();
-        m_pFiffDigitizerData = fiffDig;
-        m_pHpiOutput->measurementData()->setDigitizerData(m_pFiffDigitizerData);
-        m_pFiffInfo->dig = m_pFiffDigitizerData->points; //temp solution. refactor fit function so this isn't necessary.
+        m_pDigitizerData = fiffDig;
+        m_pHpiOutput->measurementData()->setDigitizerData(m_pDigitizerData);
+        m_pFiffInfo->dig = m_pDigitizerData->points; //temp solution. refactor fit function so this isn't necessary.
         m_mutex.unlock();
 
         updateDigitizerInfo();
@@ -274,7 +274,7 @@ void Hpi::initFiffDigitizers(const std::shared_ptr<mne::FiffDigitizerData>& fiff
 
 void Hpi::updateDigitizerInfo()
 {
-    emit newDigitizerList(m_pFiffDigitizerData->points);
+    emit newDigitizerList(m_pDigitizerData->points);
 }
 
 //=============================================================================================================
@@ -297,7 +297,7 @@ void Hpi::initPluginControlWidgets()
         callbacks.coil_frequencies_changed = [this](const std::vector<int>& frequencies) {
             onCoilFrequenciesChanged(frequencies);
         };
-        callbacks.digitizers_changed = [this](const mne::FiffDigPointSet& digitizers, const std::filesystem::path& file) {
+        callbacks.digitizers_changed = [this](const mne::DigPointSet& digitizers, const std::filesystem::path& file) {
             onDigitizersChanged(digitizers, file);
         };
         callbacks.order_frequencies = [this]() {
@@ -350,7 +350,7 @@ void Hpi::initPluginControlWidgets()
                 panel->set_movement(movement, rotation);
             },
             Qt::BlockingQueuedConnection);
-        connect(this, &Hpi::newDigitizerList, pPanelWidget, [this, panel](const mne::FiffDigPointSet& digitizers) {
+        connect(this, &Hpi::newDigitizerList, pPanelWidget, [this, panel](const mne::DigPointSet& digitizers) {
             panel->set_digitizers(digitizers);
             onCoilFrequenciesChanged(panel->coil_frequencies());
         });
@@ -368,8 +368,8 @@ void Hpi::initPluginControlWidgets()
         // in which case the newDigitizerList signal was emitted with nobody
         // connected to it. Push the current list so they show up right away.
         m_mutex.lock();
-        const bool bHaveDigitizers = !!m_pFiffDigitizerData;
-        const mne::FiffDigPointSet digitizers = bHaveDigitizers ? m_pFiffDigitizerData->points : mne::FiffDigPointSet();
+        const bool bHaveDigitizers = !!m_pDigitizerData;
+        const mne::DigPointSet digitizers = bHaveDigitizers ? m_pDigitizerData->points : mne::DigPointSet();
         m_mutex.unlock();
 
         if (bHaveDigitizers) {
@@ -463,7 +463,7 @@ void Hpi::onAllowedRotationChanged(double dAllowedRotation)
 
 //=============================================================================================================
 
-void Hpi::onDigitizersChanged(const mne::FiffDigPointSet& digitizers,
+void Hpi::onDigitizersChanged(const mne::DigPointSet& digitizers,
                               const std::filesystem::path& sFilePath)
 {
     m_mutex.lock();

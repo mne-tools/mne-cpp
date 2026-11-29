@@ -50,7 +50,7 @@ namespace mne
 {
 class FiffInfo;
 class Transform;
-class FiffDigPointSet;
+class DigPointSet;
 }
 
 //=============================================================================================================

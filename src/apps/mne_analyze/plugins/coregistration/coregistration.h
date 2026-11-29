@@ -22,8 +22,8 @@
 #include "coregistration_global.h"
 #include <anShared/Plugins/abstractplugin.h>
 #include <mne/core/transform.h>
-#include <mne/fiff/fiff_dig_point.h>
-#include <mne/fiff/fiff_dig_point_set.h>
+#include <mne/core/dig_point.h>
+#include <mne/core/dig_point_set.h>
 
 //=============================================================================================================
 // QT INCLUDES
@@ -64,8 +64,8 @@ class MNEBem;
 
 namespace mne
 {
-class FiffDigPoint;
-class FiffDigPointSet;
+class DigPoint;
+class DigPointSet;
 class Transform;
 }
 //=============================================================================================================
@@ -217,7 +217,7 @@ private:
      * @return The resulting coordinate transformation from head to mri space.
      */
     mne::Transform computeICP(mne::Transform transInit,
-                              mne::FiffDigPointSet digSetHSP,
+                              mne::DigPointSet digSetHSP,
                               mne::MNEBem bemHead);
 
     //=========================================================================================================
@@ -315,8 +315,8 @@ private:
     QVector<QSharedPointer<mne::analyze::AbstractModel>> m_vecBemDataModels; /**< Vector with all available Bem Models. */
     std::shared_ptr<mne::MNEBem> m_pBem;                                     /**< The currently selected Bem model. */
     QString m_sCurrentSelectedBem;                                           /**< The name of the currently selected Bem. */
-    mne::FiffDigPointSet m_digSetHead;                                       /**< The currently selected digitizer set. */
-    mne::FiffDigPointSet m_digFidMri;                                        /**< The currently selected mri fiducials. */
+    mne::DigPointSet m_digSetHead;                                           /**< The currently selected digitizer set. */
+    mne::DigPointSet m_digFidMri;                                            /**< The currently selected mri fiducials. */
     mne::Transform m_transHeadMri;                                           /**< The resulting head-mri transformation. */
 
     int m_iFiducial;             /**< Currently selected fiducial. */
