@@ -19,6 +19,10 @@
 
 #include <mne/pybridge/python_runner.h>
 #include <mne/pybridge/python_test_helper.h>
+#include <mne/viz/figures/figure_writer.h>
+#include <mne/viz/figures/font_library.h>
+#include <mne/viz/figures/font_text_metrics.h>
+#include <mne/viz/figures/line_chart.h>
 
 //=============================================================================================================
 // QT INCLUDES
@@ -30,8 +34,11 @@
 // STL INCLUDES
 //=============================================================================================================
 
+#include <cmath>
 #include <cstdlib>
 #include <format>
+#include <numbers>
+#include <algorithm>
 #include <optional>
 #include <print>
 #include <string>
@@ -86,6 +93,42 @@ int main(int argc, char* argv[])
         ok &= expect(run.success && run.std_out.ends_with("5") && progress == std::vector<std::string>{"50 half"},
                      "PythonRunner passes arguments and parses [progress] lines");
         ok &= expect(fromNumpy && *fromNumpy == (Matrix2d() << 1, 2, 3, 4).finished(), "PythonTestHelper reads a matrix");
+
+        //! [pybridge_figure]
+        // The same damped 3 Hz oscillation computed by Python (printed at full precision, read back as a matrix) and in C++
+        constexpr int kSamples = 400;
+        const std::optional<MatrixXd> fromPython =
+            helper.eval_matrix("import math\nprint(' '.join(repr(math.exp(-k / 120) * math.sin(2 * math.pi * 3 * k / 200)) for k in range(400)))");
+        std::vector<double> t(kSamples);
+        std::vector<double> inCpp(kSamples);
+        std::vector<double> inPython(kSamples);
+        double maxDiff = -1.0;
+        if (fromPython && fromPython->rows() == 1 && fromPython->cols() == kSamples) {
+            maxDiff = 0.0;
+            for (int k = 0; k < kSamples; ++k) {
+                const auto i = static_cast<std::size_t>(k);
+                t[i] = k / 200.0;
+                inCpp[i] = std::exp(-k / 120.0) * std::sin(2.0 * std::numbers::pi * 3.0 * k / 200.0);
+                inPython[i] = (*fromPython)(0, k);
+                maxDiff = std::max(maxDiff, std::fabs(inPython[i] - inCpp[i]));
+            }
+        }
+        ok &= expect(maxDiff >= 0.0 && maxDiff < 1e-12, std::format("{} values computed by Python match C++ (max difference {:g})", kSamples, maxDiff));
+        if (maxDiff >= 0.0) {
+            const viz::FontTextMetrics metrics(viz::FontLibrary::shared());
+            const viz::Font font{"", 0.0, 13.0};
+            viz::LineChart chart;
+            chart.set_title("exp(-t / 0.6 s) sin(2 pi 3 Hz t), computed twice");
+            chart.set_x_label("time (s)");
+            chart.set_y_label("value");
+            chart.add_series(t, inPython, "Python (PythonTestHelper::eval_matrix)", viz::Color{70, 130, 180});
+            chart.add_series(t, inCpp, "C++ (std::exp, std::sin)", viz::Color{200, 60, 40}, viz::LineStyle::Dash);
+            viz::FigureWriter::save(chart.render(900, 460, metrics, font), "python_vs_cpp",
+                                    std::format("A damped oscillation computed by a Python process and read back through PythonTestHelper "
+                                                "(blue) lies on the same values computed in C++ (red dashed); max difference {:.1g}.",
+                                                maxDiff));
+        }
+        //! [pybridge_figure]
     } else {
         std::println("  skip  PythonRunner (python3 not found)");
     }

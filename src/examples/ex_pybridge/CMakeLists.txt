@@ -17,6 +17,7 @@ endif()
 
 target_link_libraries(${PROJECT_NAME} PRIVATE
   mne_pybridge
+  mne_viz
 )
 
 if(NOT BUILD_SHARED_LIBS)

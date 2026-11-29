@@ -18,6 +18,12 @@
 //=============================================================================================================
 
 #include <mne/report/report.h>
+#include <mne/viz/figures/display_list.h>
+#include <mne/viz/figures/figure_writer.h>
+#include <mne/viz/figures/font_library.h>
+#include <mne/viz/figures/font_text_metrics.h>
+#include <mne/viz/figures/line_chart.h>
+#include <mne/viz/figures/svg_renderer.h>
 
 //=============================================================================================================
 // QT INCLUDES
@@ -37,6 +43,7 @@
 #include <system_error>
 #include <string>
 #include <string_view>
+#include <vector>
 
 //=============================================================================================================
 // USED NAMESPACES
@@ -59,19 +66,22 @@ bool expect(bool condition, std::string_view what)
 
 //=============================================================================================================
 
-/** A damped 10 Hz oscillation as an SVG line plot, standing in for a rendered evoked response. */
-std::string evokedSvg()
+/** A damped 10 Hz oscillation as a line chart, standing in for a rendered evoked response. */
+viz::DisplayList evokedFigure()
 {
-    std::string points;
-    for (int i = 0; i <= 400; ++i) {
-        const double t = i / 1000.0;
-        const double v = std::exp(-t / 0.08) * std::sin(2.0 * 3.141592653589793 * 10.0 * t);
-        points += std::format("{:.1f},{:.1f} ", 20.0 + i * 1.5, 110.0 - v * 90.0);
+    std::vector<double> t(401);
+    std::vector<double> v(401);
+    for (std::size_t i = 0; i < t.size(); ++i) {
+        t[i] = static_cast<double>(i);
+        v[i] = 100.0 * std::exp(-t[i] / 80.0) * std::sin(2.0 * 3.141592653589793 * 10.0 * t[i] / 1000.0);
     }
-    return std::format("<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"640\" height=\"220\">"
-                       "<line x1=\"20\" y1=\"110\" x2=\"620\" y2=\"110\" stroke=\"#999\"/>"
-                       "<polyline fill=\"none\" stroke=\"#2980b9\" stroke-width=\"2\" points=\"{}\"/></svg>",
-                       points);
+    viz::LineChart chart;
+    chart.set_title("MEG 1332");
+    chart.set_x_label("time (ms)");
+    chart.set_y_label("amplitude (a.u.)");
+    chart.add_series(t, v, "evoked response");
+    const viz::FontTextMetrics metrics(viz::FontLibrary::shared());
+    return chart.render(900, 460, metrics, viz::Font{"", 0.0, 13.0});
 }
 
 } // namespace
@@ -91,7 +101,8 @@ int main(int argc, char* argv[])
     report.add_key_value("Data", {{"Raw file", "sample_audvis_raw.fif"}, {"Channels", "306 MEG, 60 EEG"}});
     report.add_table("Inverse", {"Parameter", "Value"}, {{"Method", "dSPM"}, {"SNR", "3"}, {"Depth", "0.8"}});
     report.add_text("Notes", "Bad channels MEG 2443 and EEG 053 were excluded.");
-    report.add_image("Evoked response", evokedSvg(), ImageFormat::Svg, "MEG 1332, 0 to 400 ms"); // or add_image_file("...", "plot.png")
+    const viz::DisplayList evoked = evokedFigure();
+    report.add_image("Evoked response", viz::to_svg(evoked), ImageFormat::Svg, "MEG 1332, 0 to 400 ms"); // or add_image_file("...", "plot.png")
     report.add_code("Pipeline", "mne_process_raw --raw sample_audvis_raw.fif --lowpass 40");
     const std::string html = report.to_html();
     report.save(path); // one self-contained page: open it in any browser
@@ -104,6 +115,14 @@ int main(int argc, char* argv[])
     std::error_code ec;
     ok &= expect(std::filesystem::file_size(path, ec) == html.size(), "Report saves the page"); // fixed-width timestamp
     std::filesystem::remove(path);
+
+    //! [report_figure]
+    // The figure the report embeds as SVG, written as PNG for this page
+    viz::FigureWriter::save(evoked, "report_figure",
+                            std::format("The figure of the report's Evoked response section: a damped 10 Hz oscillation drawn with "
+                                        "viz::LineChart, embedded as a {}-byte SVG in the {}-byte self-contained HTML page.",
+                                        viz::to_svg(evoked).size(), html.size()));
+    //! [report_figure]
 
     std::println("{}", ok ? "All report checks passed." : "report checks FAILED.");
     return ok ? EXIT_SUCCESS : EXIT_FAILURE;

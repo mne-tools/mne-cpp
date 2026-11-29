@@ -1,34 +1,6 @@
 {
   "$comment": "Examples that publish no figure yet (G11, T8.1). The list may only shrink: audit_example_figures.py --check fails on a new example without a figure and on a listed example that has one. 65 of 82 on 29 Nov 2026 (night), 29 of 82 the same morning.",
   "without_figure": [
-    "ex_acq_devices",
-    "ex_acq_performance",
-    "ex_acq_polhemus",
-    "ex_base",
-    "ex_bids",
-    "ex_cancel_noise",
-    "ex_channels",
-    "ex_com",
-    "ex_compute_forward",
-    "ex_decoding",
-    "ex_fwd_api",
-    "ex_hpiFit",
-    "ex_inv_api",
-    "ex_inv_beamformer",
-    "ex_inv_dipole_fit",
-    "ex_inv_hpi",
-    "ex_make_inverse_operator",
-    "ex_math",
-    "ex_ml",
-    "ex_mna",
-    "ex_mne_api",
-    "ex_mri",
-    "ex_pybridge",
-    "ex_read_bem",
-    "ex_read_fwd",
-    "ex_report",
-    "ex_scene_sdl",
-    "ex_sts_statistics",
-    "ex_warp"
+    "ex_scene_sdl"
   ]
 }

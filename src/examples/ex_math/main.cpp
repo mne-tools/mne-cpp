@@ -28,6 +28,13 @@
 #include <mne/math/spectral.h>
 #include <mne/math/sphere.h>
 #include <mne/math/warp.h>
+#include <mne/viz/figures/canvas.h>
+#include <mne/viz/figures/display_list.h>
+#include <mne/viz/figures/figure_writer.h>
+#include <mne/viz/figures/font_library.h>
+#include <mne/viz/figures/font_text_metrics.h>
+#include <mne/viz/figures/line_chart.h>
+#include <mne/viz/figures/ticks.h>
 
 //=============================================================================================================
 // QT INCLUDES
@@ -39,14 +46,18 @@
 // STL INCLUDES
 //=============================================================================================================
 
+#include <algorithm>
 #include <cmath>
 #include <cstdlib>
 #include <filesystem>
 #include <format>
 #include <initializer_list>
+#include <limits>
 #include <print>
 #include <string>
 #include <string_view>
+#include <utility>
+#include <vector>
 
 //=============================================================================================================
 // USED NAMESPACES
@@ -80,6 +91,172 @@ bool expectValues(const MatrixXd& actual, std::initializer_list<double> expected
         err = std::max(err, std::fabs(actual.data()[k++] - value)); // column-major, as NumPy ravel(order="F")
     }
     return expect(k == actual.size() && err < tol, std::format("{} (max error {:g})", what, err));
+}
+
+//=============================================================================================================
+/** Draws @p panel into @p figure with its top-left corner at (@p x, @p y); the figure grows to hold it. */
+void place(viz::DisplayList& figure, const viz::DisplayList& panel, double x, double y)
+{
+    figure.width = std::max(figure.width, x + panel.width);
+    figure.height = std::max(figure.height, y + panel.height);
+    figure.background = figure.background ? figure.background : panel.background;
+    const viz::Transform shift = viz::Transform::translation(x, y);
+    figure.commands.reserve(figure.commands.size() + panel.commands.size());
+    for (viz::Command command : panel.commands) {
+        command.transform = command.transform * shift;
+        for (viz::Clip& clip : command.clips) {
+            clip.transform = clip.transform * shift;
+        }
+        figure.commands.push_back(std::move(command));
+    }
+}
+
+//=============================================================================================================
+/** Points drawn as dots, optionally named. */
+struct Markers
+{
+    std::string label;                   /**< Legend entry. */
+    viz::Color color;                    /**< Fill colour. */
+    std::vector<Eigen::Vector2d> points; /**< Positions in data units. */
+    double radius = 4.0;                 /**< Dot radius in pixels. */
+    std::vector<std::string> names = {}; /**< Text next to each point, none if empty. */
+};
+
+//=============================================================================================================
+/** A polyline in data units. */
+struct Curve
+{
+    std::string label;                            /**< Legend entry, none if empty. */
+    viz::Color color;                             /**< Line colour. */
+    std::vector<Eigen::Vector2d> points;          /**< Vertices in data units. */
+    viz::LineStyle style = viz::LineStyle::Solid; /**< Dash pattern. */
+};
+
+//=============================================================================================================
+/** A scatter plot with equal scales on both axes, ticks, axis labels and a legend row below the axes. */
+viz::DisplayList scatter_panel(const std::string& title, const std::string& xLabel, const std::string& yLabel, const std::vector<Curve>& curves,
+                               const std::vector<Markers>& markers, double width, double height, const viz::TextMetrics& metrics, const viz::Font& font)
+{
+    const double line = metrics.height(font);
+    const double left = 64.0;
+    const double top = 2.0 * line + 12.0;
+    const double plotWidth = width - left - 16.0;
+    const double plotHeight = height - top - 5.0 * line - 34.0; // two legend rows below
+    Eigen::Vector2d lo = Eigen::Vector2d::Constant(std::numeric_limits<double>::max());
+    Eigen::Vector2d hi = Eigen::Vector2d::Constant(std::numeric_limits<double>::lowest());
+    for (const Curve& c : curves) {
+        for (const Eigen::Vector2d& p : c.points) {
+            lo = lo.cwiseMin(p);
+            hi = hi.cwiseMax(p);
+        }
+    }
+    for (const Markers& m : markers) {
+        for (const Eigen::Vector2d& p : m.points) {
+            lo = lo.cwiseMin(p);
+            hi = hi.cwiseMax(p);
+        }
+    }
+    const Eigen::Vector2d centre = 0.5 * (lo + hi);
+    const Eigen::Vector2d span = (hi - lo).cwiseMax(1e-12) * 1.15;
+    const double scale = std::min(plotWidth / span.x(), plotHeight / span.y()); // pixels per data unit, equal on both axes
+    const auto toPixel = [&](const Eigen::Vector2d& p) {
+        return viz::Point{left + 0.5 * plotWidth + (p.x() - centre.x()) * scale, top + 0.5 * plotHeight - (p.y() - centre.y()) * scale};
+    };
+    const double xMin = centre.x() - 0.5 * plotWidth / scale;
+    const double xMax = centre.x() + 0.5 * plotWidth / scale;
+    const double yMin = centre.y() - 0.5 * plotHeight / scale;
+    const double yMax = centre.y() + 0.5 * plotHeight / scale;
+
+    viz::Canvas canvas(width, height, viz::Color::white());
+    canvas.set_antialiasing(true);
+    viz::Font titleFont = font;
+    titleFont.pixel_size *= 1.25;
+    titleFont.bold = true;
+    canvas.set_font(titleFont);
+    canvas.set_pen(viz::Color{51, 51, 51});
+    canvas.draw_text(viz::Rect{0, 4, width, 1.5 * line}, viz::Align::Center, title);
+    canvas.set_font(font);
+    for (const double t : viz::nice_ticks(xMin, xMax, 8)) {
+        const double x = toPixel({t, 0.0}).x;
+        canvas.set_pen(viz::Pen{{230, 230, 230}, 1});
+        canvas.draw_line({x, top}, {x, top + plotHeight});
+        canvas.set_pen(viz::Color{51, 51, 51});
+        canvas.draw_text(viz::Rect{x - 40, top + plotHeight + 4, 80, line}, viz::Align::HCenter | viz::Align::Top, viz::tick_label(t));
+    }
+    for (const double t : viz::nice_ticks(yMin, yMax, 6)) {
+        const double y = toPixel({0.0, t}).y;
+        canvas.set_pen(viz::Pen{{230, 230, 230}, 1});
+        canvas.draw_line({left, y}, {left + plotWidth, y});
+        canvas.set_pen(viz::Color{51, 51, 51});
+        canvas.draw_text(viz::Rect{0, y - line, left - 8, 2 * line}, viz::Align::Right | viz::Align::VCenter, viz::tick_label(t));
+    }
+    canvas.draw_text(viz::Rect{left, top + plotHeight + line + 6, plotWidth, line}, viz::Align::Center, xLabel);
+    canvas.save();
+    canvas.translate(14.0, top + 0.5 * plotHeight);
+    canvas.rotate(-90.0);
+    canvas.draw_text(viz::Rect{-0.5 * plotHeight, -line, plotHeight, 2 * line}, viz::Align::Center, yLabel);
+    canvas.restore();
+
+    canvas.save();
+    canvas.clip_rect(viz::Rect{left, top, plotWidth, plotHeight});
+    for (const Curve& c : curves) {
+        std::vector<viz::Point> pixels;
+        pixels.reserve(c.points.size());
+        for (const Eigen::Vector2d& p : c.points) {
+            pixels.push_back(toPixel(p));
+        }
+        canvas.set_pen(viz::Pen{c.color, 1.5, c.style});
+        canvas.draw_polyline(pixels);
+    }
+    for (const Markers& m : markers) {
+        canvas.set_pen(viz::Pen{viz::Color{255, 255, 255}, 0.8});
+        canvas.set_brush(viz::Brush::solid(m.color));
+        for (std::size_t i = 0; i < m.points.size(); ++i) {
+            const viz::Point p = toPixel(m.points[i]);
+            canvas.draw_ellipse(p, m.radius, m.radius);
+            if (i < m.names.size()) {
+                canvas.set_pen(viz::Color{51, 51, 51});
+                canvas.draw_text(viz::Rect{p.x + m.radius + 2, p.y - line, 80, 2 * line}, viz::Align::Left | viz::Align::VCenter, m.names[i]);
+                canvas.set_pen(viz::Pen{viz::Color{255, 255, 255}, 0.8});
+            }
+        }
+    }
+    canvas.restore();
+    canvas.set_brush(viz::Brush{});
+    canvas.set_pen(viz::Pen{{136, 136, 136}, 1});
+    canvas.draw_rect(viz::Rect{left, top, plotWidth, plotHeight});
+
+    // Legend below the axis label, wrapped onto a second row when it does not fit
+    double x = left;
+    double y = top + plotHeight + 2.0 * line + 14.0;
+    const auto next = [&](double itemWidth) {
+        if (x > left && x + itemWidth > width - 8.0) {
+            x = left;
+            y += line + 6.0;
+        }
+    };
+    for (const Curve& c : curves) {
+        if (c.label.empty()) {
+            continue;
+        }
+        next(30 + metrics.advance(font, c.label));
+        canvas.set_pen(viz::Pen{c.color, 1.5, c.style});
+        canvas.draw_line({x, y + 0.5 * line}, {x + 24, y + 0.5 * line});
+        canvas.set_pen(viz::Color{51, 51, 51});
+        canvas.draw_text(viz::Rect{x + 30, y, 400, line}, viz::Align::Left | viz::Align::VCenter, c.label);
+        x += 30 + metrics.advance(font, c.label) + 20;
+    }
+    for (const Markers& m : markers) {
+        next(16 + metrics.advance(font, m.label));
+        canvas.set_pen(viz::Pen{viz::Color{255, 255, 255}, 0.8});
+        canvas.set_brush(viz::Brush::solid(m.color));
+        canvas.draw_ellipse({x + 6, y + 0.5 * line}, m.radius, m.radius);
+        canvas.set_brush(viz::Brush{});
+        canvas.set_pen(viz::Color{51, 51, 51});
+        canvas.draw_text(viz::Rect{x + 16, y, 400, line}, viz::Align::Left | viz::Align::VCenter, m.label);
+        x += 16 + metrics.advance(font, m.label) + 20;
+    }
+    return canvas.take();
 }
 
 } // namespace
@@ -211,6 +388,80 @@ int main(int argc, char* argv[])
     //! [mat_file_usage]
     ok &= expect(written.has_value() && std::filesystem::file_size(matPath) == 128 + 104 + 72, "MAT-file holds both variables");
     std::filesystem::remove(matPath);
+
+    //! [math_figures]
+    const viz::FontTextMetrics metrics(viz::FontLibrary::shared());
+    const viz::Font font{"", 0.0, 13.0};
+    viz::LineChart spectrum;
+    spectrum.set_title("PSD of a 10 Hz sine of amplitude 2 (Hann taper)");
+    spectrum.set_x_label("frequency (Hz)");
+    spectrum.set_y_label("power spectral density (1/Hz)");
+    spectrum.add_series(std::vector<double>(freqs.data(), freqs.data() + freqs.size()), std::vector<double>(psd.data(), psd.data() + psd.size()), "PSD");
+    spectrum.add_series({10.0, 10.0}, {0.0, psd.maxCoeff()}, "10 Hz (expected peak)", viz::Color{150, 150, 150}, viz::LineStyle::Dash);
+    viz::FigureWriter::save(spectrum.render(900, 460, metrics, font), "spectrum",
+                            std::format("Spectral::psdFromTaperedSpectra of a 10 Hz sine: the peak lies at {:g} Hz and the integrated PSD, {:.3f}, "
+                                        "equals the variance 2 of the signal.",
+                                        freqs(peak), power));
+
+    // Sphere fit, k-means and thin-plate spline warp, each with the answer it must reproduce
+    const viz::Color gray{150, 150, 150};
+    const viz::Color blue{70, 130, 180};
+    const viz::Color red{200, 60, 40};
+    const viz::Color orange{221, 132, 82};
+    viz::DisplayList fits;
+    // Oblique view (azimuth 30 deg), so that no two of the six points project onto each other; the sphere's outline is a circle
+    const auto project = [](const Vector3f& p) {
+        return Vector2d(1000.0 * (0.866 * p.x() + 0.5 * p.y()), 1000.0 * static_cast<double>(p.z()));
+    };
+    const auto outline = [](const Vector2d& centre, double radius) {
+        std::vector<Vector2d> circle;
+        circle.reserve(121);
+        for (int i = 0; i <= 120; ++i) {
+            circle.emplace_back(centre + radius * Vector2d(std::cos(2.0 * kPi * i / 120.0), std::sin(2.0 * kPi * i / 120.0)));
+        }
+        return circle;
+    };
+    Markers measured{"points on the sphere", blue, {}};
+    for (Index i = 0; i < points.rows(); ++i) {
+        measured.points.push_back(project(points.row(i).transpose()));
+    }
+    place(fits,
+          scatter_panel("Sphere::fit_sphere", "oblique horizontal (mm)", "z (mm)",
+                        {{"fitted sphere", red, outline(project(sphere.center()), 1000.0 * static_cast<double>(sphere.radius()))},
+                         {"true sphere (radius 90 mm)", gray, outline(project(Vector3f(0.0f, 0.0f, 0.04f)), 90.0), viz::LineStyle::Dash}},
+                        {measured, {"fitted centre", red, {project(sphere.center())}, 3.0}}, 440, 500, metrics, font),
+          0.0, 0.0);
+    Markers groupA{"cluster 1", blue, {}};
+    Markers groupB{"cluster 2", orange, {}};
+    for (Index i = 0; i < X.rows(); ++i) {
+        (idx(i) == idx(0) ? groupA : groupB).points.emplace_back(X(i, 0), X(i, 1));
+    }
+    Markers means{"centroids", red, {}, 6.0};
+    for (Index k = 0; k < centroids.rows(); ++k) {
+        means.points.emplace_back(centroids(k, 0), centroids(k, 1));
+    }
+    place(fits, scatter_panel("KMeans, k = 2", "x", "y", {}, {groupA, groupB, means}, 440, 500, metrics, font), 440.0, 0.0);
+    Markers sourceMarks{"source landmarks", gray, {}};
+    Markers destMarks{"target landmarks", blue, {}};
+    for (Index i = 0; i < sourceLm.rows(); ++i) {
+        sourceMarks.points.emplace_back(static_cast<double>(sourceLm(i, 0)), static_cast<double>(sourceLm(i, 1)));
+        destMarks.points.emplace_back(static_cast<double>(destLm(i, 0)), static_cast<double>(destLm(i, 1)));
+    }
+    Markers before{"vertices", orange, {}};
+    Markers after{"warped vertices", red, {}};
+    std::vector<Curve> moves;
+    for (Index i = 0; i < vertices.rows(); ++i) {
+        before.points.emplace_back(static_cast<double>(vertices(i, 0)), static_cast<double>(vertices(i, 1)));
+        after.points.emplace_back(static_cast<double>(warped(i, 0)), static_cast<double>(warped(i, 1)));
+        moves.push_back({"", gray, {before.points.back(), after.points.back()}});
+    }
+    place(fits, scatter_panel("Warp (thin-plate spline), x-y view", "x", "y", moves, {sourceMarks, destMarks, before, after}, 440, 500, metrics, font),
+          880.0, 0.0);
+    viz::FigureWriter::save(fits, "fits",
+                            std::format("Known answers: the sphere fitted to six points matches the true sphere (radius {:.2f} mm); k-means "
+                                        "finds both groups and their means; the spline warp moves the vertices by the landmark translation.",
+                                        1000.0 * static_cast<double>(sphere.radius())));
+    //! [math_figures]
 
     std::println("{}", ok ? "All math checks passed." : "Math checks FAILED.");
     return ok ? EXIT_SUCCESS : EXIT_FAILURE;

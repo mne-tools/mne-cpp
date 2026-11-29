@@ -24,6 +24,13 @@
 #include <mne/decoding/decoding_ica_label.h>
 #include <mne/decoding/decoding_spoc.h>
 #include <mne/decoding/decoding_ssd.h>
+#include <mne/viz/figures/canvas.h>
+#include <mne/viz/figures/display_list.h>
+#include <mne/viz/figures/figure_writer.h>
+#include <mne/viz/figures/font_library.h>
+#include <mne/viz/figures/font_text_metrics.h>
+#include <mne/viz/figures/line_chart.h>
+#include <mne/viz/figures/ticks.h>
 
 //=============================================================================================================
 // QT INCLUDES
@@ -35,12 +42,16 @@
 // STL INCLUDES
 //=============================================================================================================
 
+#include <algorithm>
+#include <array>
 #include <cmath>
 #include <cstdlib>
 #include <format>
 #include <print>
 #include <random>
+#include <string>
 #include <string_view>
+#include <utility>
 #include <vector>
 
 //=============================================================================================================
@@ -99,6 +110,130 @@ bool expect(bool condition, std::string_view what)
 {
     std::println("{} {}", condition ? "  ok  " : "  FAIL", what);
     return condition;
+}
+
+//=============================================================================================================
+/** Draws @p panel into @p figure with its top-left corner at (@p x, @p y); the figure grows to hold it. */
+void place(viz::DisplayList& figure, const viz::DisplayList& panel, double x, double y)
+{
+    figure.width = std::max(figure.width, x + panel.width);
+    figure.height = std::max(figure.height, y + panel.height);
+    figure.background = figure.background ? figure.background : panel.background;
+    const viz::Transform shift = viz::Transform::translation(x, y);
+    figure.commands.reserve(figure.commands.size() + panel.commands.size());
+    for (viz::Command command : panel.commands) {
+        command.transform = command.transform * shift;
+        for (viz::Clip& clip : command.clips) {
+            clip.transform = clip.transform * shift;
+        }
+        figure.commands.push_back(std::move(command));
+    }
+}
+
+//=============================================================================================================
+/** @return @p v scaled to unit length, with the sign that makes its dot product with @p reference positive. */
+VectorXd aligned_unit(const VectorXd& v, const VectorXd& reference)
+{
+    const VectorXd unit = v / v.norm();
+    return unit.dot(reference) < 0.0 ? VectorXd(-unit) : unit;
+}
+
+//=============================================================================================================
+/** One bar per channel of a spatial pattern. */
+struct BarSeries
+{
+    std::string label;
+    viz::Color color;
+    VectorXd values;
+};
+
+//=============================================================================================================
+/** Grouped bars, one group per channel, with a value axis, a zero line and a legend. */
+viz::DisplayList bar_panel(const std::string& title, const std::vector<BarSeries>& series, double width, double height,
+                           const viz::TextMetrics& metrics, const viz::Font& font)
+{
+    const double line = metrics.height(font);
+    const double left = 56.0;
+    const double top = 3.0 * line + 22.0;
+    const double plotWidth = width - left - 12.0;
+    const double plotHeight = height - top - 2.0 * line - 20.0;
+    const auto groups = static_cast<Index>(series.front().values.size());
+    double lo = 0.0;
+    double hi = 0.0;
+    for (const BarSeries& s : series) {
+        lo = std::min(lo, s.values.minCoeff());
+        hi = std::max(hi, s.values.maxCoeff());
+    }
+    const double pad = 0.08 * (hi - lo);
+    lo = lo < 0.0 ? lo - pad : 0.0;
+    hi += pad;
+    const auto yOf = [&](double v) {
+        return top + (hi - v) / (hi - lo) * plotHeight;
+    };
+
+    viz::Canvas canvas(width, height, viz::Color::white());
+    canvas.set_antialiasing(true);
+    viz::Font titleFont = font;
+    titleFont.pixel_size *= 1.25;
+    titleFont.bold = true;
+    canvas.set_font(titleFont);
+    canvas.set_pen(viz::Color{51, 51, 51});
+    canvas.draw_text(viz::Rect{0, 4, width, 1.5 * line}, viz::Align::Center, title);
+    canvas.set_font(font);
+    for (const double tick : viz::nice_ticks(lo, hi, 6)) {
+        const double y = yOf(tick);
+        canvas.set_pen(viz::Pen{{225, 225, 225}, 1});
+        canvas.draw_line({left, y}, {left + plotWidth, y});
+        canvas.set_pen(viz::Color{51, 51, 51});
+        canvas.draw_text(viz::Rect{0, y - line, left - 8, 2 * line}, viz::Align::Right | viz::Align::VCenter, viz::tick_label(tick));
+    }
+    const double groupWidth = plotWidth / static_cast<double>(groups);
+    const double barWidth = 0.7 * groupWidth / static_cast<double>(series.size());
+    for (Index g = 0; g < groups; ++g) {
+        const double groupLeft = left + static_cast<double>(g) * groupWidth;
+        for (std::size_t s = 0; s < series.size(); ++s) {
+            const double x = groupLeft + 0.15 * groupWidth + static_cast<double>(s) * barWidth;
+            const double y0 = yOf(0.0);
+            const double y1 = yOf(series[s].values(g));
+            canvas.fill_rect(viz::Rect{x, std::min(y0, y1), barWidth - 2.0, std::fabs(y1 - y0)}, viz::Brush::solid(series[s].color));
+        }
+        canvas.set_pen(viz::Color{51, 51, 51});
+        canvas.draw_text(viz::Rect{groupLeft, top + plotHeight + 6, groupWidth, line}, viz::Align::HCenter | viz::Align::Top,
+                         std::format("ch {}", g));
+    }
+    canvas.set_pen(viz::Color{51, 51, 51});
+    canvas.draw_line({left, yOf(0.0)}, {left + plotWidth, yOf(0.0)});
+    canvas.draw_text(viz::Rect{left, height - line - 4, plotWidth, line}, viz::Align::Center, "channel");
+    double legendX = left;
+    for (const BarSeries& s : series) { // legend row between title and axes
+        const double y = 1.5 * line + 12.0;
+        canvas.fill_rect(viz::Rect{legendX, y + 2, 12, line - 4}, viz::Brush::solid(s.color));
+        canvas.draw_text(viz::Rect{legendX + 18, y, 200, line}, viz::Align::Left | viz::Align::VCenter, s.label);
+        legendX += 18 + metrics.advance(font, s.label) + 24;
+    }
+    canvas.set_pen(viz::Pen{{136, 136, 136}, 1});
+    canvas.draw_rect(viz::Rect{left, top, plotWidth, plotHeight});
+    return canvas.take();
+}
+
+//=============================================================================================================
+/** A line chart of the first @p samples of each of @p series (label, values at kSFreq), the first solid, the others dashed. */
+viz::DisplayList trace_chart(const std::string& title, const std::vector<std::pair<std::string, VectorXd>>& series, int samples,
+                             double width, double height, const viz::TextMetrics& metrics, const viz::Font& font)
+{
+    static constexpr std::array<viz::Color, 2> kColors = {viz::Color{70, 130, 180}, viz::Color{200, 60, 40}};
+    viz::LineChart chart;
+    chart.set_title(title);
+    chart.set_x_label("time (s)");
+    std::vector<double> t(static_cast<std::size_t>(samples));
+    for (int i = 0; i < samples; ++i) {
+        t[static_cast<std::size_t>(i)] = i / kSFreq;
+    }
+    for (std::size_t s = 0; s < series.size(); ++s) {
+        const std::vector<double> y(series[s].second.data(), series[s].second.data() + samples);
+        chart.add_series(t, y, series[s].first, kColors[s % kColors.size()], s == 0 ? viz::LineStyle::Solid : viz::LineStyle::Dash);
+    }
+    return chart.render(width, height, metrics, font);
 }
 
 } // namespace
@@ -198,6 +333,73 @@ int main(int argc, char* argv[])
     ok &= expect(labels.size() == 4 && labels[0].label == IcaComponentLabel::Eog && labels[1].label == IcaComponentLabel::Ecg && labels[2].label == IcaComponentLabel::Muscle && labels[3].label == IcaComponentLabel::Brain,
                  "ICA labels: EOG, ECG, muscle, brain");
     ok &= expect(reject == std::vector<int>({0, 1, 2}), "components 0-2 are rejected");
+
+    //! [decoding_figures]
+    const viz::FontTextMetrics metrics(viz::FontLibrary::shared());
+    const viz::Font font{"", 0.0, 13.0};
+    const viz::Color truthColor{160, 160, 160};
+    const viz::Color estimateColor{70, 130, 180};
+
+    // Patterns (columns of the pseudoinverse of the filters) against the mixing columns of the sources they should find
+    viz::DisplayList patterns;
+    for (Index k = 0; k < std::min<Index>(2, csp.patterns().cols()); ++k) {
+        const VectorXd pattern = csp.patterns().col(k);
+        const int source = std::fabs(pattern.dot(mixing.col(0).normalized())) >= std::fabs(pattern.dot(mixing.col(1).normalized())) ? 0 : 1;
+        const VectorXd truth = mixing.col(source).normalized();
+        place(patterns,
+              bar_panel(std::format("CSP component {} vs source {}", k, source),
+                        {{"true mixing", truthColor, truth}, {"CSP pattern", estimateColor, aligned_unit(pattern, truth)}}, 380, 460, metrics, font),
+              380.0 * static_cast<double>(k), 0.0);
+    }
+    if (spoc.patterns().cols() > 0) {
+        const VectorXd truth = mixing.col(2).normalized();
+        place(patterns,
+              bar_panel("SPoC component 0 vs source 2", {{"true mixing", truthColor, truth}, {"SPoC pattern", estimateColor, aligned_unit(spoc.patterns().col(0), truth)}},
+                        380, 460, metrics, font),
+              760.0, 0.0);
+    }
+    viz::FigureWriter::save(patterns, "patterns",
+                            "Spatial patterns (blue) of the two CSP components and of the SPoC component next to the true mixing columns "
+                            "(grey) of the sources they were built to find, each scaled to unit length; the CSP patterns are the "
+                            "pseudoinverse of the two kept filters only, so they approximate the mixing columns less closely.");
+
+    // The labelled ICA components with the EOG and ECG references they were matched to, first 4 s
+    constexpr int kShown = 800;
+    viz::DisplayList components;
+    for (std::size_t k = 0; k < std::min<std::size_t>(labels.size(), 4); ++k) {
+        const IcaLabelResult& label = labels[k];
+        if (label.componentIndex < 0 || label.componentIndex >= icaSources.rows()) {
+            continue;
+        }
+        std::vector<std::pair<std::string, VectorXd>> series{{std::format("component {}", label.componentIndex), icaSources.row(label.componentIndex).transpose()}};
+        if (label.label == IcaComponentLabel::Eog) {
+            series.emplace_back("EOG reference", eog.row(0).transpose());
+        } else if (label.label == IcaComponentLabel::Ecg) {
+            series.emplace_back("ECG reference", ecg.row(0).transpose());
+        }
+        const std::size_t row = k / 2;
+        const std::size_t column = k % 2;
+        place(components,
+              trace_chart(std::format("component {}: {} ({:.0f} % confidence)", label.componentIndex, IcaLabelResult::labelToString(label.label),
+                                      100.0 * label.confidence),
+                          series, kShown, 560, 240, metrics, font),
+              560.0 * static_cast<double>(column), 240.0 * static_cast<double>(row));
+    }
+    viz::FigureWriter::save(components, "ica_labels",
+                            "The four ICA components with the label and confidence the classifier gave them; the EOG and ECG reference "
+                            "channels (red dashed) lie on the components labelled ocular and cardiac.");
+
+    // SSD: the strongest component against the planted 10 Hz rhythm, scaled by least squares (sign and amplitude are free)
+    const VectorXd planted = ssdSources.row(3).transpose();
+    VectorXd recovered = rhythm.row(0).transpose();
+    recovered *= recovered.dot(planted) / recovered.squaredNorm();
+    viz::FigureWriter::save(trace_chart("SSD component 0 vs planted 10 Hz source", {{"planted source 3", planted}, {"SSD component 0, scaled", recovered}}, 400,
+                                        900, 460, metrics, font),
+                            "ssd_component",
+                            std::format("The first 2 s of the SSD component with the best 8-12 Hz signal-to-noise ratio (red dashed) on the 10 Hz "
+                                        "source planted in the mixture (blue); correlation |r| = {:.3f}.",
+                                        ssdCorr));
+    //! [decoding_figures]
 
     std::println("{}", ok ? "All decoding checks passed." : "Decoding checks FAILED.");
     return ok ? EXIT_SUCCESS : EXIT_FAILURE;

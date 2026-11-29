@@ -28,19 +28,27 @@
 #include <mne/mna/mna_project.h>
 #include <mne/mna/mna_registry_loader.h>
 #include <mne/mna/mna_verification.h>
+#include <mne/viz/figures/figure_writer.h>
+#include <mne/viz/figures/font_library.h>
+#include <mne/viz/figures/font_text_metrics.h>
+#include <mne/viz/figures/line_chart.h>
 
 //=============================================================================================================
 // STL INCLUDES
 //=============================================================================================================
 
+#include <algorithm>
 #include <any>
+#include <cmath>
 #include <cstdlib>
 #include <filesystem>
 #include <format>
 #include <fstream>
+#include <numbers>
 #include <print>
 #include <string>
 #include <string_view>
+#include <vector>
 
 //=============================================================================================================
 // USED NAMESPACES
@@ -233,6 +241,46 @@ int main()
                      fromJson->pipeline.size() == 3 && fromCbor->pipeline.size() == 3 && fromCbor->pipeline[1].inputs[0].source_node_id == "source" &&
                      fromJson->pipeline[1].attributes["gain"].to_double() == 2.0,
                  "MnaIO round-trips the 3-node pipeline through .mna and .mnx");
+
+    //! [mna_signal_figure]
+    // Drive the graph with a signal, one incremental run per sample. The binding sets the gain of the next run from the
+    // input of this one, so shift::out(t) = clamp(2 x(t - 1), 0, 5) x(t) + 0.5.
+    constexpr int kRuns = 200;
+    std::vector<double> run(kRuns);
+    std::vector<double> input(kRuns);
+    std::vector<double> output(kRuns);
+    std::vector<double> expected(kRuns);
+    for (int i = 0; i < kRuns; ++i) {
+        const double x = 1.5 + 1.5 * std::sin(2.0 * std::numbers::pi * 3.0 * i / kRuns);
+        const double gain = i == 0 ? graph.param_tree.param("scale/gain").to_double() : std::clamp(2.0 * input[static_cast<std::size_t>(i - 1)], 0.0, 5.0);
+        graph.node("source").attributes["value"] = x;
+        graph.node("source").dirty = true;
+        MnaGraphExecutor::execute_incremental(graph, ctx);
+        const auto k = static_cast<std::size_t>(i);
+        run[k] = i;
+        input[k] = x;
+        output[k] = number(ctx.results, "shift::out");
+        expected[k] = gain * x + 0.5;
+    }
+    double sweepError = 0.0;
+    for (int i = 0; i < kRuns; ++i) {
+        sweepError = std::max(sweepError, std::fabs(output[static_cast<std::size_t>(i)] - expected[static_cast<std::size_t>(i)]));
+    }
+    ok &= expect(sweepError < 1e-12, std::format("{} incremental runs follow clamp(2 x(t-1), 0, 5) x(t) + 0.5 (max error {:g})", kRuns, sweepError));
+
+    const viz::FontTextMetrics metrics(viz::FontLibrary::shared());
+    const viz::Font font{"", 0.0, 13.0};
+    viz::LineChart chart;
+    chart.set_title("source -> scale -> shift, one incremental run per sample");
+    chart.set_x_label("run");
+    chart.set_y_label("value");
+    chart.add_series(run, input, "source::out (input)", viz::Color{70, 130, 180});
+    chart.add_series(run, output, "shift::out (output)", viz::Color{85, 168, 104});
+    chart.add_series(run, expected, "clamp(2 x(t-1), 0, 5) x(t) + 0.5", viz::Color{200, 60, 40}, viz::LineStyle::Dash);
+    viz::FigureWriter::save(chart.render(900, 460, metrics, font), "graph_signal",
+                            "A sine fed through the executed graph: the output (green) follows the gain the parameter binding sets "
+                            "from the previous input, exactly as the closed form (red dashed) predicts.");
+    //! [mna_signal_figure]
 
     std::filesystem::remove_all(dir, ec);
     std::println("{}", ok ? "All mna checks passed." : "mna checks FAILED.");

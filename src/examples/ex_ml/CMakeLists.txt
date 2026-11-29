@@ -20,6 +20,7 @@ target_link_libraries(${PROJECT_NAME} PRIVATE
   mne_ml
   mne_pybridge
   mne_base
+  mne_viz
   Eigen3::Eigen
 )
 

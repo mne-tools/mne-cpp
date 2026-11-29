@@ -663,6 +663,22 @@ aliases; replace the old spelling as below.
   GPU frames, or SVG) or a FreeSurfer surface with a source estimate (PNG)
   headless, without Qt, a window system or a GPU, on the software backend of
   `mne_viz`; `--autoscale` scales channel types to their signals.
+- The remaining 28 console-only examples publish figures of what they
+  compute (T8.4 batch 2), with estimate and ground truth together where one
+  exists: forward and inverse (sensitivity maps, dipole fields as TopoMaps,
+  sphere vs BEM, dSPM, LCMV and RAP-MUSIC on the cortex, dipole and HPI coil
+  fits, head positions against MaxFilter, ICP convergence, source-space
+  filtering, parcel clusters), `ex_cancel_noise` (CTF compensation),
+  `ex_mri` (orthogonal slices), `ex_warp`, `ex_bids` (BrainVision and EDF
+  round trips), `ex_decoding` (CSP/SPoC patterns, ICA labels, SSD),
+  `ex_math`, `ex_ml` (ONNX output against the reference), `ex_mna`,
+  `ex_sts_statistics` (cluster map), the acquisition examples
+  (`ex_acq_devices` records a short `synthetic://` session instead of
+  opening its window when figures are requested), `ex_base`, `ex_channels`,
+  `ex_com`, `ex_pybridge` and `ex_report` (its evoked figure is a
+  `viz::LineChart` embedded as SVG). Only `ex_scene_sdl`, an SDL3 window,
+  remains without a figure; options added for the figures: `--maxfilter`
+  (`ex_hpiFit`), `--ctf` (`ex_cancel_noise`).
 - The 3-D examples that ended in an interactive view publish figures, and
   the gallery runs every example except `ex_scene_sdl` (T8.5): the
   minimum-norm examples show the estimate at its peak on the cortex and the

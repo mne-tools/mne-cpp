@@ -7,7 +7,7 @@ project(ex_acq_performance LANGUAGES CXX)
 
 # Standard C++20 only: links mne_acq and nothing else.
 add_executable(${PROJECT_NAME} main.cpp)
-target_link_libraries(${PROJECT_NAME} PRIVATE mne_acq)
+target_link_libraries(${PROJECT_NAME} PRIVATE mne_acq mne_viz)
 
 if(BUILD_TESTS)
     mne_add_test(${PROJECT_NAME} LABELS example integration TIMEOUT 300

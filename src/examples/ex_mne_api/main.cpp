@@ -65,6 +65,16 @@
 #include <mne/mne/mne_sparse_named_matrix.h>
 #include <mne/mne/mne_sss_data.h>
 #include <mne/mne/mne_surface.h>
+#include <mne/base/log.h>
+#include <mne/viz/brain/brain_snapshot.h>
+#include <mne/viz/brain/brainsurface.h>
+#include <mne/viz/brain/meshfactory.h>
+#include <mne/viz/figures/canvas.h>
+#include <mne/viz/figures/display_list.h>
+#include <mne/viz/figures/figure_writer.h>
+#include <mne/viz/figures/font_library.h>
+#include <mne/viz/figures/font_text_metrics.h>
+#include <mne/viz/figures/line_chart.h>
 
 //=============================================================================================================
 // QT INCLUDES
@@ -86,12 +96,15 @@
 //=============================================================================================================
 
 #include <algorithm>
+#include <array>
 #include <cmath>
 #include <cstdlib>
 #include <format>
 #include <memory>
 #include <print>
+#include <string>
 #include <string_view>
+#include <utility>
 #include <vector>
 #include <numbers>
 
@@ -118,6 +131,165 @@ bool expect(bool condition, std::string_view what)
 bool near(double value, double expected, double relTol)
 {
     return std::fabs(value - expected) <= relTol * std::fabs(expected);
+}
+
+//=============================================================================================================
+/**
+ * Copies @p part into @p figure with its top-left corner at (@p x, @p y), clipped to its own size.
+ *
+ * @param[in, out] figure   The figure.
+ * @param[in]      part     A figure drawn on its own.
+ * @param[in]      x        Left edge in the figure.
+ * @param[in]      y        Top edge in the figure.
+ */
+void place(viz::DisplayList& figure, const viz::DisplayList& part, double x, double y)
+{
+    const viz::Transform shift{1.0, 0.0, 0.0, 1.0, x, y};
+    const viz::Clip bounds{viz::Rect{0.0, 0.0, part.width, part.height}, shift};
+    figure.commands.reserve(figure.commands.size() + part.commands.size());
+    for (viz::Command command : part.commands) {
+        command.transform = command.transform * shift;
+        for (viz::Clip& clip : command.clips) {
+            clip.transform = clip.transform * shift;
+        }
+        command.clips.push_back(bounds);
+        figure.commands.push_back(std::move(command));
+    }
+}
+
+//=============================================================================================================
+/**
+ * Writes the inner skull with the sources of the source space, those filter_source_spaces() keeps and those it
+ * drops, from the front, the left and above.
+ *
+ * @param[in] skull    The inner skull, MRI coordinates.
+ * @param[in] src      The source space, MRI coordinates.
+ * @param[in] kept     The filtered source spaces, for which sources are in use.
+ */
+void write_source_space_figure(const MNEBemSurface& skull, const MNESourceSpaces& src, const std::vector<std::unique_ptr<MNESourceSpace>>& kept)
+{
+    std::vector<Vector3f> inside;
+    std::vector<Vector3f> dropped;
+    for (int h = 0; h < src.size() && h < static_cast<int>(kept.size()); ++h) {
+        const MNESourceSpace& space = src[h];
+        inside.reserve(inside.size() + static_cast<std::size_t>(space.nuse));
+        for (const int vertex : space.vertno) {
+            const bool keep = vertex < kept[static_cast<std::size_t>(h)]->inuse.size() && kept[static_cast<std::size_t>(h)]->inuse(vertex) != 0;
+            (keep ? inside : dropped).push_back(space.rr.row(vertex).transpose());
+        }
+    }
+    viz::BrainSnapshot snapshot;
+    auto mesh = std::make_shared<viz::BrainSurface>();
+    mesh->fromBemSurface(skull, viz::Color{230, 150, 90, 255});
+    mesh->setTissueType(viz::BrainSurface::TissueInnerSkull);
+    snapshot.set_surface("bem_inner_skull", mesh);
+    const viz::Color blue{90, 150, 240};
+    const viz::Color red{240, 50, 40};
+    snapshot.set_surface("srcsp_kept", viz::MeshFactory::createBatchedSpheres(inside, 0.0011f, blue));
+    snapshot.set_surface("srcsp_dropped", viz::MeshFactory::createBatchedSpheres(dropped, 0.0018f, red));
+    snapshot.view().visibility.lh = snapshot.view().visibility.rh = false;
+    snapshot.view().visibility.sourceSpace = true;
+    snapshot.view().bemShader = viz::Holographic;
+
+    const viz::FontTextMetrics metrics(viz::FontLibrary::shared());
+    const viz::Font font{"", 0.0, 13.0};
+    constexpr double kView = 320.0;
+    constexpr double kHeight = 330.0;
+    constexpr double kLegend = 34.0;
+    viz::Canvas canvas(3.0 * kView, kLegend + kHeight, viz::Color::black());
+    canvas.set_antialiasing(true);
+    canvas.set_font(font);
+    const viz::Color text{230, 230, 230};
+    const std::array<std::pair<viz::Color, std::string>, 3> legend{{{{230, 150, 90, 255}, std::format("inner skull ({} triangles)", skull.ntri)},
+                                                                    {blue, std::format("{} sources kept", inside.size())},
+                                                                    {red, std::format("{} sources closer than 5 mm to the skull", dropped.size())}}};
+    double x = 12.0;
+    for (const auto& [color, label] : legend) {
+        canvas.set_pen(color);
+        canvas.set_brush(viz::Brush::solid(color));
+        canvas.draw_ellipse({x + 6.0, kLegend / 2.0}, 6.0, 6.0);
+        canvas.set_pen(text);
+        canvas.draw_text(viz::Rect{x + 18.0, 0.0, 400.0, kLegend}, viz::Align::Left | viz::Align::VCenter, label);
+        x += 40.0 + metrics.advance(font, label);
+    }
+    const std::array<std::pair<viz::ViewPreset, const char*>, 3> views{{{viz::ViewPreset::Front, "from the front"}, {viz::ViewPreset::Left, "from the left"}, {viz::ViewPreset::Top, "from above"}}};
+    for (std::size_t v = 0; v < views.size(); ++v) {
+        snapshot.view().preset = static_cast<int>(views[v].first);
+        const auto image = std::make_shared<const viz::Image>(snapshot.render(static_cast<int>(kView), static_cast<int>(kHeight), 2.0));
+        canvas.draw_image(viz::Rect{static_cast<double>(v) * kView, kLegend, kView, kHeight}, image, true);
+        canvas.set_pen(text);
+        canvas.draw_text(viz::Rect{static_cast<double>(v) * kView, kLegend + 4.0, kView, 24.0}, viz::Align::Center, views[v].second);
+    }
+    viz::FigureWriter::save(canvas.take(), "bem_source_space",
+                            std::format("The inner skull of the BEM and the {} sources of the oct-6 source space in MRI coordinates: "
+                                        "filter_source_spaces() keeps the {} inside the skull and at least 5 mm from it (blue) and drops "
+                                        "{} (red), as mne does for mindist=5.",
+                                        inside.size() + dropped.size(), inside.size(), dropped.size()));
+}
+
+//=============================================================================================================
+/**
+ * Runs the ICP of the example again, one iteration at a time from a rough start, and writes, per iteration, the
+ * RMS distance of the points to the surface and the error of the transform against the known one.
+ *
+ * @param[in] surface   The surface the points are fitted to.
+ * @param[in] points    The points, head coordinates.
+ * @param[in] start     The starting transform.
+ * @param[in] trueRot   The rotation the points were moved by.
+ * @param[in] trueMove  The translation the points were moved by.
+ */
+void write_icp_figure(const std::shared_ptr<MNEProjectToSurface>& surface, const MatrixXf& points, const FiffCoordTrans& start, const Matrix3f& trueRot,
+                      const Vector3f& trueMove)
+{
+    std::vector<double> iterations;
+    std::array<std::vector<double>, 3> curves; // RMS distance (mm), rotation error (deg), translation error (mm)
+    FiffCoordTrans trans = start;
+    const Log::Level previous = Log::set_level(Log::Level::Critical); // one message per iteration otherwise
+    constexpr int kMaxIterations = 100;
+    for (int iteration = 0; iteration <= kMaxIterations; ++iteration) {
+        MatrixXf onSurface;
+        VectorXi triangle;
+        VectorXf distance;
+        const MatrixXf moved = trans.apply_trans(MatrixX3f(points));
+        if (!surface->find_closest_on_surface(moved, static_cast<int>(moved.rows()), onSurface, triangle, distance)) {
+            break;
+        }
+        iterations.push_back(iteration);
+        curves[0].push_back(1000.0 * std::sqrt(distance.squaredNorm() / static_cast<double>(distance.size())));
+        curves[1].push_back(AngleAxisf(trueRot.transpose() * trans.rot()).angle() * 180.0 / std::numbers::pi);
+        curves[2].push_back(1000.0 * (trans.move() - trueMove).norm());
+        const Vector3f before = trans.move();
+        float rmse = 0.0f;
+        if (iteration == kMaxIterations || !performIcp(surface, points, trans, rmse, false, 1, 1e-6f) || (trans.move() - before).norm() < 1e-8f) {
+            break;
+        }
+    }
+    Log::set_level(previous);
+    if (iterations.size() < 2) {
+        return;
+    }
+
+    const viz::FontTextMetrics metrics(viz::FontLibrary::shared());
+    const viz::Font font{"", 0.0, 13.0};
+    constexpr double kWidth = 320.0;
+    constexpr double kHeight = 380.0;
+    viz::DisplayList figure{3.0 * kWidth, kHeight, viz::Color::white(), {}};
+    const std::array<std::pair<const char*, const char*>, 3> panels{{{"distance to the skull (RMS)", "mm"}, {"rotation error", "degrees"}, {"translation error", "mm"}}};
+    const std::array<viz::Color, 3> colors{viz::Color{30, 100, 200}, viz::Color{200, 60, 40}, viz::Color{40, 150, 70}};
+    for (std::size_t p = 0; p < panels.size(); ++p) {
+        viz::LineChart chart;
+        chart.add_series(iterations, curves[p], {}, colors[p]);
+        chart.set_title(panels[p].first);
+        chart.set_x_label("ICP iteration");
+        chart.set_y_label(panels[p].second);
+        place(figure, chart.render(kWidth, kHeight, metrics, font), static_cast<double>(p) * kWidth, 0.0);
+    }
+    viz::FigureWriter::save(figure, "icp_convergence",
+                            std::format("ICP of the {} points onto the inner skull from the identity, without the alignment of the matched "
+                                        "points (which is exact for these noise-free points): the RMS distance to the surface falls from "
+                                        "{:.2f} mm to {:.3f} mm and the transform reaches the known one within {:.3f} degrees and {:.3f} mm after "
+                                        "{} iterations.",
+                                        points.rows(), curves[0].front(), curves[0].back(), curves[1].back(), curves[2].back(), iterations.back()));
 }
 
 } // namespace
@@ -226,6 +398,11 @@ int main(int argc, char* argv[])
     // mne.source_space._source_space._filter_source_spaces(inner skull, limit=5.0): 3732 and 3766 sources left
     ok &= expect(spaces.size() == 2 && spaces[0]->nuse == 3732 && spaces[1]->nuse == 3766,
                  "MNESourceSpace::filter_source_spaces keeps the sources mne keeps at mindist 5 mm");
+
+    if (viz::FigureWriter::enabled()) {
+        write_source_space_figure(innerSkull, src, spaces);
+        write_icp_figure(surface, kept, FiffCoordTrans(FIFFV_COORD_HEAD, FIFFV_COORD_MRI, Matrix4f::Identity()), trueRot, trueMove);
+    }
 
     //! [mne_epoch_data_list_usage]
     QFile rawFile(data + "/MEG/sample/sample_audvis_trunc_raw.fif");

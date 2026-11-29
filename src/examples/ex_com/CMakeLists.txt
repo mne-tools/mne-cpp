@@ -7,7 +7,7 @@ project(ex_com LANGUAGES CXX)
 
 add_executable(${PROJECT_NAME} main.cpp)
 
-target_link_libraries(${PROJECT_NAME} PRIVATE mne_com)
+target_link_libraries(${PROJECT_NAME} PRIVATE mne_com mne_viz)
 if(WIN32)
     target_link_libraries(${PROJECT_NAME} PRIVATE ws2_32)
 endif()

@@ -35,6 +35,7 @@ set(MNE_LIBS_REQUIRED
   mne_fs
   mne_base
     mne_math
+  mne_viz
 )
 
 target_link_libraries(${PROJECT_NAME} PRIVATE
@@ -42,6 +43,10 @@ target_link_libraries(${PROJECT_NAME} PRIVATE
   ${MNE_LIBS_REQUIRED}
   Eigen3::Eigen
 )
+
+# A CTF recording stored at compensation grade 0, also used by test_mne_ctf_comp_python
+target_compile_definitions(${PROJECT_NAME} PRIVATE
+    MNE_CTF_FILE="${CMAKE_CURRENT_SOURCE_DIR}/../../tests/test_mne_ctf_comp_python/data/ctf_grade0_raw.fif")
 
 set_target_properties(${PROJECT_NAME} PROPERTIES
     MACOSX_BUNDLE FALSE

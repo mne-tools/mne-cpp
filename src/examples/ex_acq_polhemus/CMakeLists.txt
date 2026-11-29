@@ -11,6 +11,7 @@ target_link_libraries(${PROJECT_NAME} PRIVATE
   Eigen3::Eigen
   mne_acq_polhemus
   mne_acq_devices
+  mne_viz
 )
 
 set_target_properties(${PROJECT_NAME} PROPERTIES MACOSX_BUNDLE FALSE WIN32_EXECUTABLE FALSE)

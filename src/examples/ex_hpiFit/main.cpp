@@ -25,17 +25,14 @@
 #include <mne/math/matrix_io.h>
 #include <mne/base/log.h>
 #include <mne/fwd/fwd_coil_set.h>
+#include <mne/viz/figures/display_list.h>
+#include <mne/viz/figures/figure_writer.h>
+#include <mne/viz/figures/font_library.h>
+#include <mne/viz/figures/font_text_metrics.h>
+#include <mne/viz/figures/line_chart.h>
 
 //=============================================================================================================
-// STL INCLUDES
-//=============================================================================================================
-
-#include <iostream>
-#include <memory>
-#include <vector>
-
-//=============================================================================================================
-// Qt INCLUDES
+// QT INCLUDES
 //=============================================================================================================
 
 #include <QtCore/QCoreApplication>
@@ -45,11 +42,139 @@
 #include <QElapsedTimer>
 
 //=============================================================================================================
+// EIGEN INCLUDES
+//=============================================================================================================
+
+#include <Eigen/Core>
+#include <Eigen/Geometry>
+
+//=============================================================================================================
+// STL INCLUDES
+//=============================================================================================================
+
+#include <algorithm>
+#include <array>
+#include <cmath>
+#include <format>
+#include <iostream>
+#include <memory>
+#include <numbers>
+#include <string>
+#include <utility>
+#include <vector>
+
+//=============================================================================================================
 // USED NAMESPACES
 //=============================================================================================================
 
 using namespace mne;
 using namespace Eigen;
+
+//=============================================================================================================
+// DEFINE GLOBAL METHODS
+//=============================================================================================================
+
+namespace
+{
+
+//=============================================================================================================
+/**
+ * Copies @p part into @p figure with its top-left corner at (@p x, @p y), clipped to its own size.
+ *
+ * @param[in, out] figure   The figure.
+ * @param[in]      part     A figure drawn on its own.
+ * @param[in]      x        Left edge in the figure.
+ * @param[in]      y        Top edge in the figure.
+ */
+void place(viz::DisplayList& figure, const viz::DisplayList& part, double x, double y)
+{
+    const viz::Transform shift{1.0, 0.0, 0.0, 1.0, x, y};
+    const viz::Clip bounds{viz::Rect{0.0, 0.0, part.width, part.height}, shift};
+    figure.commands.reserve(figure.commands.size() + part.commands.size());
+    for (viz::Command command : part.commands) {
+        command.transform = command.transform * shift;
+        for (viz::Clip& clip : command.clips) {
+            clip.transform = clip.transform * shift;
+        }
+        command.clips.push_back(bounds);
+        figure.commands.push_back(std::move(command));
+    }
+}
+
+//=============================================================================================================
+/**
+ * @param[in] position   Head positions, one row per fit, in the MaxFilter layout of InvHpiFit::storeHeadPosition().
+ * @param[in] row        Row of @p position.
+ * @param[in] reference  Rotation the angle is measured from.
+ *
+ * @return The angle in degrees between the device-to-head rotation of row @p row and @p reference.
+ */
+double rotation_angle(const MatrixXd& position, Index row, const Quaterniond& reference)
+{
+    const Vector3d q = position.block<1, 3>(row, 1).transpose();
+    const Quaterniond rotation(std::sqrt(std::max(0.0, 1.0 - q.squaredNorm())), q.x(), q.y(), q.z());
+    return reference.angularDistance(rotation) * 180.0 / std::numbers::pi;
+}
+
+//=============================================================================================================
+/**
+ * Writes the fitted head position (x, y, z of the device-to-head translation and the rotation away from the
+ * dev_head_t of the file) over time, together with the MaxFilter head positions of the same recording, if
+ * given, as a figure.
+ *
+ * @param[in] position    The fits, one row per fit in the layout of InvHpiFit::storeHeadPosition().
+ * @param[in] times       Start of the window of each fit in s.
+ * @param[in] window      Length of the windows in s.
+ * @param[in] maxfilter   MaxFilter head positions in the same layout, time in s in column 0; may be empty.
+ * @param[in] devHeadT    The dev_head_t of the file.
+ */
+void write_head_position_figure(const MatrixXd& position, const std::vector<double>& times, double window, const MatrixXd& maxfilter, const FiffCoordTrans& devHeadT)
+{
+    if (position.rows() < 2 || position.cols() < 7) {
+        return;
+    }
+    const Quaterniond reference(devHeadT.trans.block<3, 3>(0, 0).cast<double>());
+    const bool hasReference = maxfilter.rows() > 0 && maxfilter.cols() >= 7;
+    std::vector<double> referenceTimes;
+    if (hasReference) {
+        referenceTimes.assign(maxfilter.col(0).data(), maxfilter.col(0).data() + maxfilter.rows());
+    }
+
+    const viz::FontTextMetrics metrics(viz::FontLibrary::shared());
+    const viz::Font font{"", 0.0, 13.0};
+    constexpr double kWidth = 480.0;
+    constexpr double kHeight = 300.0;
+    viz::DisplayList figure{2.0 * kWidth, 2.0 * kHeight, viz::Color::white(), {}};
+    const std::array<std::pair<std::string, std::string>, 4> panels{{{"x", "mm"}, {"y", "mm"}, {"z", "mm"}, {"rotation from dev_head_t", "degrees"}}};
+    for (std::size_t p = 0; p < panels.size(); ++p) {
+        const auto value = [&](const MatrixXd& fits, Index row) {
+            return p < 3 ? 1000.0 * fits(row, static_cast<Index>(4 + p)) : rotation_angle(fits, row, reference);
+        };
+        std::vector<double> fitted(static_cast<std::size_t>(position.rows()));
+        for (Index row = 0; row < position.rows(); ++row) {
+            fitted[static_cast<std::size_t>(row)] = value(position, row);
+        }
+        viz::LineChart chart;
+        chart.add_series(times, fitted, "MNE-CPP", viz::Color{30, 100, 200});
+        if (hasReference) {
+            std::vector<double> expected(static_cast<std::size_t>(maxfilter.rows()));
+            for (Index row = 0; row < maxfilter.rows(); ++row) {
+                expected[static_cast<std::size_t>(row)] = value(maxfilter, row);
+            }
+            chart.add_series(referenceTimes, expected, "MaxFilter", viz::Color{220, 110, 20}, viz::LineStyle::Dash);
+        }
+        chart.set_title(panels[p].first);
+        chart.set_x_label("time (s)");
+        chart.set_y_label(panels[p].second);
+        place(figure, chart.render(kWidth, kHeight, metrics, font), p % 2 == 0 ? 0.0 : kWidth, p < 2 ? 0.0 : kHeight);
+    }
+    viz::FigureWriter::save(figure, "head_position",
+                            std::format("Head position from {} continuous HPI fits of {:.0f} ms windows, plotted at their start: the "
+                                        "device-to-head translation (x, y, z) and the rotation away from the dev_head_t of the file{}.",
+                                        position.rows(), 1000.0 * window, hasReference ? ", with the MaxFilter head positions of the same recording dashed" : ""));
+}
+
+} // namespace
 
 //=============================================================================================================
 // MAIN
@@ -87,6 +212,7 @@ int main(int argc, char* argv[])
     QCommandLineOption inVerbose("verbose", "Print to command line [0,1].", "in", "1");
     QCommandLineOption inFast("fast", "Do fast fits [0,1].", "in", "0");
     QCommandLineOption outName("fileOut", "The output file name for movement data.", "out", "position.txt");
+    QCommandLineOption inMaxFilter("maxfilter", "MaxFilter head positions of the input file, for comparison in the figure.", "in", QCoreApplication::applicationDirPath() + "/../resources/data/mne-cpp-test-data/Result/ref_hpiFit_pos.txt");
 
     parser.addOption(inFile);
     parser.addOption(inWindow);
@@ -96,6 +222,7 @@ int main(int argc, char* argv[])
     parser.addOption(inVerbose);
     parser.addOption(inFast);
     parser.addOption(outName);
+    parser.addOption(inMaxFilter);
 
     parser.process(a);
 
@@ -252,4 +379,15 @@ int main(int argc, char* argv[])
     if (bSave) {
         mne::write_matrix(matPosition, QString(QCoreApplication::applicationDirPath() + "/MNE-sample-data/" + sNameOut).toStdString());
     }
+
+    // Each fit starts iQuantumT samples after the previous one
+    std::vector<double> vecFitTimes(static_cast<std::size_t>(vecTime.size()));
+    for (std::size_t i = 0; i < vecFitTimes.size(); ++i) {
+        vecFitTimes[i] = vecTime(static_cast<Index>(i)) * iQuantumT / pFiffInfo->sfreq;
+    }
+    MatrixXd matMaxFilter;
+    if (QFile::exists(parser.value(inMaxFilter))) {
+        mne::read_matrix(matMaxFilter, parser.value(inMaxFilter).toStdString());
+    }
+    write_head_position_figure(matPosition, vecFitTimes, fWindow, matMaxFilter, pFiffInfo->dev_head_t);
 }
