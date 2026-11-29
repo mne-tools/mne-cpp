@@ -5,13 +5,15 @@
 cmake_minimum_required(VERSION 3.14)
 project(test_tool_inverse_operator LANGUAGES CXX)
 
-set(CMAKE_AUTOUIC ON)
 set(CMAKE_AUTOMOC ON)
-set(CMAKE_AUTORCC ON)
 
-set(QT_REQUIRED_COMPONENTS Core Test)
-find_package(QT NAMES Qt6 Qt5 REQUIRED COMPONENTS ${QT_REQUIRED_COMPONENTS})
-find_package(Qt${QT_VERSION_MAJOR} REQUIRED COMPONENTS ${QT_REQUIRED_COMPONENTS})
+if(WITH_CODE_COV)
+  add_compile_options("--coverage" "-O1" "-g")
+  add_link_options("--coverage")
+endif()
+
+find_package(QT NAMES Qt6 Qt5 REQUIRED COMPONENTS Core Test)
+find_package(Qt${QT_VERSION_MAJOR} REQUIRED COMPONENTS Core Test)
 
 set(SOURCES test_tool_inverse_operator.cpp)
 
@@ -21,10 +23,18 @@ else()
     add_executable(${PROJECT_NAME} ${SOURCES})
 endif()
 
-set(QT_REQUIRED_COMPONENT_LIBS ${QT_REQUIRED_COMPONENTS})
-list(TRANSFORM QT_REQUIRED_COMPONENT_LIBS PREPEND "Qt${QT_VERSION_MAJOR}::")
+target_link_libraries(${PROJECT_NAME} PRIVATE
+    Qt${QT_VERSION_MAJOR}::Core
+    Qt${QT_VERSION_MAJOR}::Test
+    mne_inv
+    mne_mne
+    mne_fiff
+    mne_fs
+    mne_base
+    Eigen3::Eigen
+)
 
-target_link_libraries(${PROJECT_NAME} PRIVATE ${QT_REQUIRED_COMPONENT_LIBS})
+target_compile_definitions(${PROJECT_NAME} PRIVATE DATA_DIR="${CMAKE_CURRENT_SOURCE_DIR}/data")
 
 set_target_properties(${PROJECT_NAME} PROPERTIES
   WIN32_EXECUTABLE FALSE
@@ -37,8 +47,16 @@ endif()
 
 enable_testing()
 mne_add_test(${PROJECT_NAME}
-    LABELS integration
+    LABELS integration parity
     TIMEOUT 120
     REQUIRES_DATA
         mne-cpp-test-data/MEG/sample
-        mne-cpp-test-data/Result)
+        mne-cpp-test-data/Result
+        mne-cpp-test-data/subjects/sample
+    REQUIRES_TARGETS
+        mne_inverse_operator
+        mne_compute_mne
+        mne_inverse_pipeline)
+if(NOT BUILD_SHARED_LIBS)
+    target_compile_definitions(${PROJECT_NAME} PRIVATE STATICBUILD)
+endif()

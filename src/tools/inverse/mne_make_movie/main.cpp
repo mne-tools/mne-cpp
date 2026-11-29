@@ -45,7 +45,9 @@
 #include <filesystem>
 #include <format>
 #include <fstream>
+#include <set>
 #include <string>
+#include <vector>
 
 //=============================================================================================================
 // USED NAMESPACES
@@ -351,10 +353,19 @@ int main(int argc, char* argv[])
         Log::info("Computing inverse: {}, SNR={:.1f}, lambda2={:.4f}", method, snr, lambda2);
 
         InvMinimumNorm minimumNorm(invOp, lambda2, method);
-        stcLH = minimumNorm.calculateInverse(evoked);
-        if (stcLH.empty()) {
+        const InvSourceEstimate stc = minimumNorm.calculateInverse(evoked);
+        if (stc.empty()) {
             Log::critical("Inverse computation failed.");
             return 1;
+        }
+
+        // The estimate lists the sources of the left hemisphere first, then those of the right one
+        const std::vector<VectorXi> vertno = invOp.src.get_vertno();
+        const Index nLh = vertno.empty() ? stc.data.rows() : vertno[0].size();
+        stcLH = InvSourceEstimate(stc.data.topRows(nLh), stc.vertices.head(nLh), stc.tmin, stc.tstep);
+        if (stc.data.rows() > nLh) {
+            stcRH = InvSourceEstimate(stc.data.bottomRows(stc.data.rows() - nLh), stc.vertices.tail(stc.data.rows() - nLh), stc.tmin,
+                                      stc.tstep);
         }
 
         // Resolve subject from inverse operator if not specified
@@ -405,7 +416,20 @@ int main(int argc, char* argv[])
             return 1;
         }
 
-        Log::info("Extracting label time course for {} vertices", static_cast<long long>(label.vertices.size()));
+        // The rows of the label's hemisphere whose source vertex lies in the label
+        const InvSourceEstimate& labelStc = label.hemi == 1 ? stcRH : stcLH;
+        const std::set<int> labelVertices(label.vertices.data(), label.vertices.data() + label.vertices.size());
+        std::vector<Index> rows;
+        for (Index i = 0; i < labelStc.vertices.size(); ++i) {
+            if (labelVertices.contains(labelStc.vertices(i)))
+                rows.push_back(i);
+        }
+        if (rows.empty()) {
+            Log::critical("No source of the {} hemisphere lies in label {}", label.hemi == 1 ? "right" : "left", labelFile);
+            return 1;
+        }
+        Log::info("Extracting label time course for {} of {} label vertices", static_cast<long long>(rows.size()),
+                  static_cast<long long>(label.vertices.size()));
 
         std::ofstream out(path_from_utf8(labelOutFile));
         if (!out) {
@@ -416,16 +440,9 @@ int main(int argc, char* argv[])
         for (int t = tStartIdx; t <= tEndIdx; t += tStepIdx) {
             const double time = refStc.tmin + t * refStc.tstep;
             double meanVal = 0.0;
-            int count = 0;
-            for (int v = 0; v < label.vertices.size(); ++v) {
-                const int vi = label.vertices(v);
-                if (vi < refStc.data.rows()) {
-                    meanVal += refStc.data(vi, t);
-                    count++;
-                }
-            }
-            if (count > 0)
-                meanVal /= count;
+            for (const Index row : rows)
+                meanVal += labelStc.data(row, t);
+            meanVal /= static_cast<double>(rows.size());
             out << format_number(time, 'f', 6) << "\t" << format_number(meanVal, 'e', 6) << "\n";
         }
 
@@ -453,12 +470,12 @@ int main(int argc, char* argv[])
 
     int frameCount = 0;
 
-    auto renderHemi = [&](const std::string& hemi) {
+    auto renderHemi = [&](const std::string& hemi) -> bool {
         const std::string surfPath = subjectsDir + "/" + subject + "/surf/" + hemi + "." + surfName;
         FsSurface surf;
         if (!FsSurface::read(path_from_utf8(surfPath), surf)) {
             Log::critical("Cannot read surface: {}", surfPath);
-            return;
+            return false;
         }
         Log::info("Loaded surface {}: {} vertices, {} triangles", surfPath, static_cast<int>(surf.rr().rows()), static_cast<int>(surf.tris().rows()));
 
@@ -466,7 +483,7 @@ int main(int argc, char* argv[])
         const InvSourceEstimate& hemiStc = (hemi == "lh") ? stcLH : stcRH;
         if (hemiStc.empty()) {
             Log::info("No STC data for {} hemisphere, skipping.", hemi);
-            return;
+            return true;
         }
 
         for (int t = tStartIdx; t <= tEndIdx; t += tStepIdx) {
@@ -491,16 +508,15 @@ int main(int argc, char* argv[])
             const std::string framePath = std::format("{}-{}-{:05}.png", pngPrefix, hemi, frameCount);
             if (!frame.save_png(path_from_utf8(framePath))) {
                 Log::critical("Cannot save frame: {}", framePath);
-                return;
+                return false;
             }
             frameCount++;
         }
+        return true;
     };
 
-    if (doLH)
-        renderHemi("lh");
-    if (doRH)
-        renderHemi("rh");
+    if ((doLH && !renderHemi("lh")) || (doRH && !renderHemi("rh")))
+        return 1;
 
     Log::info("Exported {} frame(s) to {}-*.png", frameCount, pngPrefix);
     Log::info("\nTo create a movie, use:");

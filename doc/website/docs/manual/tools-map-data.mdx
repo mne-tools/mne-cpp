@@ -9,6 +9,8 @@ sidebar_label: mne_map_data
 
 `mne_map_data` maps evoked data between sensor arrays via forward/inverse operators. It source-localizes the input evoked data using the inverse operator, then projects the source estimate through the forward solution (with target sensor geometry) to produce mapped evoked data on a different sensor array.
 
+For each data set the MNE estimate of all source orientation components (MNE-Python's `apply_inverse` with `pick_ori="vector"`) is projected through the free-orientation forward solution, as `mne.apply_forward` does. The output has the channels of the forward solution, in its order, with their information taken from the `--to` file. Without `--inv` the inverse operator is made from the forward solution with an identity noise covariance (loose 0.2, depth 0.8). The forward solution must have free source orientations and the sources of the inverse operator.
+
 This is a C++ port of the original MNE-C tool by Matti Hämäläinen.
 
 ## Usage

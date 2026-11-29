@@ -67,7 +67,7 @@ For averaged evoked data, typical SNR values are 1.0–3.0. The number of averag
 
 ### Label-Based Analysis
 
-The `--label` option restricts the inverse computation to a specific cortical region defined by a FreeSurfer label file. Multiple labels can be specified. This is useful for ROI-based analyses.
+The `--label` option restricts the inverse computation to a specific cortical region defined by a FreeSurfer label file. Multiple labels can be specified. This is useful for ROI-based analyses. Label and `--labeldir` estimates use the same number of averages as the full source space estimate.
 
 The `--labeldir` option processes all labels in a directory and computes the average source waveform for each label, which is useful for atlas-based analyses.
 

@@ -23,6 +23,8 @@
 #include <mne/mna/mna_graph.h>
 #include <mne/mna/mna_graph_executor.h>
 #include <mne/mna/mna_op_registry.h>
+#include <mne/mna/mna_node.h>
+#include <mne/mna/mna_types.h>
 
 #include <mne/base/command_line.h>
 #include <mne/base/log.h>
@@ -119,6 +121,21 @@ int main(int argc, char* argv[])
             Log::critical("  {}", err);
         return 1;
     }
+
+    //
+    // A node the executor would skip: an op without implementation in this tool that does not run as a program or script
+    //
+    bool runnable = true;
+    for (const MnaNode& node : graph.nodes()) {
+        if (node.exec_mode != MnaNodeExecMode::Ipc && node.exec_mode != MnaNodeExecMode::Script &&
+            !MnaOpRegistry::instance().op_func(node.op_type)) {
+            Log::critical("Node '{}': op '{}' has no implementation in mne_inverse_pipeline; run it with exec_mode \"ipc\" or \"script\".",
+                          node.id, node.op_type);
+            runnable = false;
+        }
+    }
+    if (!runnable)
+        return 1;
 
     //
     // Dry run — stop here

@@ -368,11 +368,19 @@ int main(int argc, char* argv[])
 
     Log::info("\nReading noise covariance from {}...", parser.value("noisecov"));
 
-    FiffCov noiseCov(path_from_utf8(parser.value("noisecov")));
-
-    if (noiseCov.data.rows() == 0) {
+    auto noiseCovRead = FiffCov::read(path_from_utf8(parser.value("noisecov")));
+    if (!noiseCovRead || noiseCovRead->data.rows() == 0) {
         Log::critical("Error: Could not read noise covariance from {}", parser.value("noisecov"));
         return 1;
+    }
+    FiffCov& noiseCov = *noiseCovRead;
+
+    // A diagonal covariance file holds the variances only; regularisation and whitening need the full matrix
+    if (noiseCov.diag) {
+        Log::info("  Expanding the diagonal noise covariance to a full matrix.");
+        const VectorXd variances = noiseCov.data.col(0);
+        noiseCov.data = variances.asDiagonal();
+        noiseCov.diag = false;
     }
 
     Log::info("  Noise covariance: {} x {}", static_cast<int>(noiseCov.data.rows()), static_cast<int>(noiseCov.data.cols()));

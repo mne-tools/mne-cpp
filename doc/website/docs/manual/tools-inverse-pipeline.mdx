@@ -9,6 +9,8 @@ sidebar_label: mne_inverse_pipeline
 
 `mne_inverse_pipeline` executes an MNA graph-based pipeline for inverse source estimation. It reads a `.mna` project file describing a pipeline of processing nodes (load → filter → covariance → forward → inverse), validates the directed acyclic graph (DAG), and executes it in topological order.
 
+Nodes run as external programs (`"exec_mode": "ipc"`, for example the MNE-CPP command-line tools) or as scripts (`"exec_mode": "script"`); a node fails the pipeline when one of its verification checks with severity `error` fails. A node of a built-in operator that this tool has no implementation of is rejected when the project is validated, instead of being skipped.
+
 ## Usage
 
 ```bash

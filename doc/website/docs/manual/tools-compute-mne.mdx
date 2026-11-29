@@ -39,7 +39,7 @@ mne_compute_mne [options]
 | `--tmax <time/ms>` | End time for analysis in ms. |
 | `--bmin <time/ms>` | Baseline start time in ms. |
 | `--bmax <time/ms>` | Baseline end time in ms. |
-| `--baselines <file>` | Per-channel baselines file (one line per channel: name value). |
+| `--baselines <file>` | Per-channel baselines file (one line per channel: name value; the value is the last word, so names may contain spaces such as `MEG 0113`). |
 | `--out, --stcout <basename>` | Base name of the output: `-lh.stc`/`-rh.stc` for surface, `-vl.stc` for volume source spaces |
 | `--collapse` | Collapse source estimates across labels |
 | `--collapse1` | Collapse time axis with L1 norm (mean absolute value per source). |

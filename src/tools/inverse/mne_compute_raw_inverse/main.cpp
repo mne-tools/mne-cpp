@@ -23,6 +23,7 @@
 #include <mne/fiff/fiff.h>
 #include <mne/fiff/fiff_evoked.h>
 #include <mne/fiff/fiff_raw_data.h>
+#include <mne/fiff/fiff_ch_name.h>
 #include <mne/fiff/fiff_info.h>
 #include <mne/fiff/fiff_stream.h>
 #include <mne/fiff/fiff_dir_node.h>
@@ -221,6 +222,7 @@ static InvSourceEstimate processLabel(const std::string& labelFile,
                                       float tstep,
                                       float lambda2,
                                       const std::string& method,
+                                      int nave,
                                       bool pickNormal)
 {
     // Read the label
@@ -241,7 +243,7 @@ static InvSourceEstimate processLabel(const std::string& labelFile,
 
     // Set up minimum norm with label restriction
     InvMinimumNorm minimumNorm(invOp, lambda2, method);
-    minimumNorm.doInverseSetup(1, pickNormal);
+    minimumNorm.doInverseSetup(nave, pickNormal);
 
     // Compute inverse for all data
     InvSourceEstimate stc = minimumNorm.calculateInverse(data, tmin, tstep, pickNormal);
@@ -281,6 +283,7 @@ static InvSourceEstimate processLabelDir(const std::string& labelDir,
                                          float tstep,
                                          float lambda2,
                                          const std::string& method,
+                                         int nave,
                                          StringList& labelNames)
 {
     const StringList labelFiles = findLabelsInDir(labelDir);
@@ -293,7 +296,7 @@ static InvSourceEstimate processLabelDir(const std::string& labelDir,
 
     // Compute full inverse solution first (with pickNormal=true for labeldir)
     InvMinimumNorm minimumNorm(invOp, lambda2, method);
-    minimumNorm.doInverseSetup(1, true);
+    minimumNorm.doInverseSetup(nave, true);
 
     InvSourceEstimate fullStc = minimumNorm.calculateInverse(data, tmin, tstep, true);
     if (fullStc.empty()) {
@@ -571,7 +574,7 @@ int main(int argc, char* argv[])
             StringList labelNames;
             InvSourceEstimate stc = processLabelDir(labelDir, inverseOperator,
                                                     inputData, tmin, tstep,
-                                                    lambda2, method, labelNames);
+                                                    lambda2, method, curNave, labelNames);
 
             if (stc.empty()) {
                 Log::critical("Error: FsLabel directory processing failed.");
@@ -612,7 +615,7 @@ int main(int argc, char* argv[])
 
                 InvSourceEstimate stc = processLabel(labelFile, inverseOperator,
                                                      inputData, tmin, tstep,
-                                                     lambda2, method, pickNormal);
+                                                     lambda2, method, curNave, pickNormal);
 
                 if (stc.empty()) {
                     Log::warning("Warning: Skipping label {} (no result).", labelFile);
@@ -739,16 +742,15 @@ int main(int argc, char* argv[])
 
         FiffRawData raw(path_from_utf8(inName));
 
-        // Pick channels that match the inverse operator
-        StringList invChNames;
-        for (int i = 0; i < static_cast<int>(inverseOperator.noise_cov.names.size()); ++i) {
-            invChNames.push_back(inverseOperator.noise_cov.names[i]);
-        }
-
-        RowVectorXi picks = raw.info.pick_channels(invChNames);
-        if (picks.size() == 0) {
-            Log::critical("Error: No matching channels found between raw data and inverse operator.");
-            return 1;
+        // Pick the raw channels of the inverse operator, in the operator's channel order
+        const StringList& invChNames = inverseOperator.noise_cov.names;
+        RowVectorXi picks(static_cast<Index>(invChNames.size()));
+        for (int i = 0; i < static_cast<int>(invChNames.size()); ++i) {
+            picks(i) = mne::channel_index(raw.info.ch_names, invChNames[i]);
+            if (picks(i) < 0) {
+                Log::critical("Error: The raw data has no channel {} of the inverse operator.", invChNames[i]);
+                return 1;
+            }
         }
 
         Log::info("  Picked {} channels from raw data", static_cast<int>(picks.size()));

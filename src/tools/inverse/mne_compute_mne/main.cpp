@@ -224,8 +224,8 @@ static void scaleData(MatrixXd& data, double scaleTo, double scaleBy, bool siCur
 /**
  * @brief Read per-channel baseline values from a text file.
  *
- * File format: one line per channel with "channel_name baseline_value".
- * Lines starting with '#' are ignored.
+ * File format: one line per channel with "channel_name baseline_value"; the value is the last word, so channel
+ * names may contain spaces ("MEG 0113"). Lines starting with '#' are ignored.
  *
  * @param[in]  fileName    Path to the baselines file.
  * @param[in]  ch_names    Channel names from the evoked data.
@@ -251,9 +251,10 @@ static bool readBaselines(const std::string& fileName,
             continue;
         const std::vector<std::string_view> parts = split_whitespace(line);
         if (parts.size() >= 2) {
-            const int idx = mne::channel_index(ch_names, std::string(parts[0]));
+            const std::string_view name = trimmed(line.substr(0, static_cast<std::size_t>(parts.back().data() - line.data())));
+            const int idx = mne::channel_index(ch_names, std::string(name));
             if (idx >= 0) {
-                baselines(idx) = to_double(parts[1]).value_or(0.0);
+                baselines(idx) = to_double(parts.back()).value_or(0.0);
                 nFound++;
             }
         }

@@ -340,6 +340,20 @@ aliases; replace the old spelling as below.
   reorders the layers; `mne_morph_labels` writes label positions in
   millimetres. `mne_surf2bem --ico` stops with an error instead of being
   ignored (decimation is not implemented).
+- Inverse tools are tested against `mne.minimum_norm` and MNE-C's sample
+  inverse operators (T1.4; all seven at 89% line coverage or more):
+  `mne_inverse_operator`, `mne_compute_mne`, `mne_compute_raw_inverse`,
+  `mne_make_movie`, `mne_map_data`, `mne_smooth` and `mne_inverse_pipeline`.
+  Ten defects are fixed: `mne_compute_raw_inverse` took the first raw
+  channels instead of the operator's and ignored the number of averages for
+  labels; `mne_compute_mne --baselines` ignored channel names with spaces;
+  `mne_inverse_operator` built a rank-1 whitener from a diagonal noise
+  covariance and aborted on a missing one; `mne_make_movie` read label
+  vertices as data rows, drew both hemispheres as the left one and exited 0
+  on a failed read or write; `mne_map_data` failed on real data and ignored
+  the inverse operator (it now applies the MNE estimate and projects it
+  through the forward solution, as `mne.apply_forward`);
+  `mne_inverse_pipeline` reported success for nodes it cannot run.
 - The coverage gate also holds every library, application, MNE Scan plugin
   and tool to a floor of its own (`unit_floors` in `coverage_policy.json`,
   whole percents seeded from the last coverage run); a unit without a floor
