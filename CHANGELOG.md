@@ -292,6 +292,11 @@ aliases; replace the old spelling as below.
   library's access header, and caps cross-library include style and relative
   `../` includes per library so they can only fall (`header_policy.json`).
   `--fix` regenerates the enforced access headers.
+- `dependency_policy.json` describes the 27 libraries of the 3.0 layout with
+  their levels and the 2.x libraries they are made of; `audit_dependencies.py
+  --check` fails when a library maps to no 3.0 library, a merge adds anything
+  other than the foundation dependencies it lists (`base`, `math`,
+  `network`, `python`), or a dependency does not point to a lower level.
 - Packages and the Qt builds leave out Qt Svg: the deploy scripts drop the
   svg image format and icon engine plugins (and with them QtSvg), and the Qt
   configure steps skip `qtsvg`. MNE-CPP writes SVG with its own writer and

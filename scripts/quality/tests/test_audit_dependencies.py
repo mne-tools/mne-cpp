@@ -28,6 +28,7 @@ import datetime
 import importlib.util
 import io
 import json
+import re
 import sys
 import tempfile
 import unittest
@@ -106,6 +107,7 @@ class AuditTestCase(unittest.TestCase):
         findings += exception_findings
         findings += audit.check_edges(graph, index, names, policy, exempt)
         findings += audit.check_external(graph, policy)
+        findings += audit.check_layout(graph, policy)
         return self.codes(findings)
 
 
@@ -395,6 +397,129 @@ class TestExceptions(AuditTestCase):
 
 
 # --------------------------------------------------------------------------------------------------------
+# The 3.0 layout: mapping, merges and levels (T13.1)
+# --------------------------------------------------------------------------------------------------------
+
+
+class TestLayout30(AuditTestCase):
+    def setUp(self) -> None:
+        super().setUp()
+        self.add_library("base")
+        self.add_library("math", ["mne_base"])
+        self.add_library("com")
+        self.add_library("acq")
+        self.add_library("devices", ["mne_acq", "mne_com"])
+        self.add_library("channels", ["mne_base", "mne_math"])
+        self.add_library("bids", ["mne_base"])
+        self.layers = [
+            ("base", ["mne_base"]),
+            ("core", ["mne_math", "mne_com", "mne_acq"]),
+            ("io", ["mne_devices", "mne_channels", "mne_bids"]),
+        ]
+
+    def layout(self, **extra) -> dict:
+        layout = {
+            "foundation": ["base", "math", "network", "python"],
+            "libraries": [
+                {"name": "base", "level": 0, "from": ["mne_base"]},
+                {"name": "math", "level": 1, "from": ["mne_math"]},
+                {"name": "network", "level": 1, "from": ["mne_com"]},
+                {"name": "python", "level": 2, "from": []},
+                {"name": "acq", "level": 2, "from": ["mne_acq"],
+                 "merges": [{"library": "mne_devices", "allowed": ["network"]}]},
+                {"name": "channels", "level": 3, "from": ["mne_channels"]},
+                {"name": "bids", "level": 4, "from": ["mne_bids"]},
+            ],
+            "level_exceptions": [],
+        }
+        layout.update(extra)
+        return layout
+
+    def entry(self, policy: dict, name: str) -> dict:
+        return next(e for e in policy["layout_3_0"]["libraries"] if e["name"] == name)
+
+    def test_layout_without_violations_passes(self) -> None:
+        self.assertEqual([], self.evaluate(self.policy(self.layers, layout_3_0=self.layout())))
+
+    def test_merge_adding_a_foundation_dependency_it_does_not_list_fails(self) -> None:
+        policy = self.policy(self.layers, layout_3_0=self.layout())
+        self.entry(policy, "acq")["merges"][0]["allowed"] = []
+        self.assertIn("DEP043", self.evaluate(policy))
+
+    def test_merge_adding_a_non_foundation_dependency_fails(self) -> None:
+        """A synthetic ieeg that needs bids, merged into channels, drags bids in."""
+        self.add_library("ieeg", ["mne_base", "mne_bids"])
+        self.layers.append(("analysis", ["mne_ieeg"]))
+        policy = self.policy(self.layers, layout_3_0=self.layout())
+        self.entry(policy, "channels")["merges"] = [{"library": "mne_ieeg", "allowed": []}]
+        codes = self.evaluate(policy)
+        self.assertIn("DEP043", codes)
+
+        # Allowing it does not help: only the foundation may be allowed.
+        self.entry(policy, "channels")["merges"][0]["allowed"] = ["bids"]
+        codes = self.evaluate(policy)
+        self.assertIn("DEP044", codes)
+        self.assertIn("DEP043", codes)
+
+    def test_dependency_that_leaves_with_a_part_may_be_dropped_with_a_reason(self) -> None:
+        self.add_library("ieeg", ["mne_base", "mne_bids"])
+        self.layers.append(("analysis", ["mne_ieeg"]))
+        policy = self.policy(self.layers, layout_3_0=self.layout(
+            level_exceptions=[{"from": "channels", "to": "bids", "reason": "the BIDS reader moves to bids"}]))
+        self.entry(policy, "channels")["merges"] = [{"library": "mne_ieeg", "allowed": [],
+                                                     "drops": [{"library": "mne_bids", "reason": "moves to bids"}]}]
+        self.assertEqual([], self.evaluate(policy))
+        self.entry(policy, "channels")["merges"][0]["drops"][0]["reason"] = ""
+        self.assertIn("DEP047", self.evaluate(policy))
+
+    def test_upward_dependency_fails(self) -> None:
+        self.add_library("ieeg", ["mne_bids"])
+        self.layers.append(("analysis", ["mne_ieeg"]))
+        policy = self.policy(self.layers, layout_3_0=self.layout())
+        self.entry(policy, "channels")["merges"] = [
+            {"library": "mne_ieeg", "allowed": [], "drops": [{"library": "mne_bids", "reason": "moves to bids"}]}]
+        self.assertIn("DEP045", self.evaluate(policy))
+
+    def test_same_level_dependency_fails(self) -> None:
+        self.add_library("extra", ["mne_bids"])
+        self.layers.append(("top", ["mne_extra"]))
+        policy = self.policy(self.layers, layout_3_0=self.layout())
+        policy["layout_3_0"]["libraries"].append({"name": "extra", "level": 4, "from": ["mne_extra"]})
+        self.assertIn("DEP045", self.evaluate(policy))
+
+    def test_level_exception_suppresses_the_violation_and_goes_stale(self) -> None:
+        self.add_library("ieeg", ["mne_bids"])
+        self.layers.append(("analysis", ["mne_ieeg"]))
+        exception = {"from": "channels", "to": "bids", "reason": "the BIDS reader moves to bids"}
+        policy = self.policy(self.layers, layout_3_0=self.layout(level_exceptions=[exception]))
+        self.entry(policy, "channels")["merges"] = [
+            {"library": "mne_ieeg", "allowed": [], "drops": [{"library": "mne_bids", "reason": "moves to bids"}]}]
+        self.assertEqual([], self.evaluate(policy))
+
+        (self.libraries / "ieeg" / "CMakeLists.txt").write_text(
+            LIBRARY_TEMPLATE.format(name="mne_ieeg", deps="    mne_base", external=""), encoding="utf-8")
+        self.layers[-1] = ("analysis", ["mne_ieeg"])
+        findings = audit.check_layout(self.graph(), policy)
+        self.assertEqual(["DEP046", "DEP046"], self.codes(findings))
+        self.assertTrue(all(f.severity == "warning" for f in findings))
+
+    def test_library_without_a_3_0_library_fails(self) -> None:
+        self.add_library("ghost")
+        self.layers.append(("top", ["mne_ghost"]))
+        self.assertIn("DEP040", self.evaluate(self.policy(self.layers, layout_3_0=self.layout())))
+
+    def test_library_mapped_twice_fails(self) -> None:
+        policy = self.policy(self.layers, layout_3_0=self.layout())
+        self.entry(policy, "python")["from"] = ["mne_com"]
+        self.assertIn("DEP041", self.evaluate(policy))
+
+    def test_layout_naming_an_unknown_library_fails(self) -> None:
+        policy = self.policy(self.layers, layout_3_0=self.layout())
+        self.entry(policy, "python")["from"] = ["mne_pybridge"]
+        self.assertIn("DEP042", self.evaluate(policy))
+
+
+# --------------------------------------------------------------------------------------------------------
 # The shipped policy must describe the tree it ships with
 # --------------------------------------------------------------------------------------------------------
 
@@ -422,6 +547,22 @@ class TestShippedArchitecture(unittest.TestCase):
         self.assertEqual(sorted(assigned), sorted(set(assigned)), "a library is listed in two layers")
         graph = audit.build_graph(audit.LIBRARIES_DIR, policy.get("variable_prefixes", {}))
         self.assertEqual(sorted(graph), sorted(assigned))
+
+    def test_the_3_0_levels_match_the_library_architecture_page(self) -> None:
+        """The levels in the policy are the 'Layers' table of library-architecture.mdx."""
+        page = audit.REPO_ROOT / "doc" / "website" / "docs" / "development" / "library-architecture.mdx"
+        text = page.read_text(encoding="utf-8")
+        table = text.split("### Layers", 1)[1].split("###", 1)[0]
+        documented: dict[str, int] = {}
+        for line in table.splitlines():
+            cells = [c.strip() for c in line.strip().strip("|").split("|")]
+            if len(cells) == 2 and cells[0].isdigit():
+                for name in re.findall(r"`([a-z_]+)`", cells[1]):
+                    documented[name] = int(cells[0])
+        policy = json.loads(audit.POLICY_FILE.read_text(encoding="utf-8"))
+        levels = {e["name"]: e["level"] for e in policy["layout_3_0"]["libraries"]}
+        self.assertEqual(27, len(levels))
+        self.assertEqual(documented, levels)
 
     def test_every_layer_states_what_it_is_for(self) -> None:
         policy = json.loads(audit.POLICY_FILE.read_text(encoding="utf-8"))

@@ -240,6 +240,10 @@ are described as `SettingsForm`s (`forms/`) and the table, spectrum and BIDS bro
 
 A backend depends on `mne_viz` only, never on another backend, and `mne_viz` never includes from `backends/`;
 `scripts/quality/audit_dependencies.py` enforces both through the layering in `dependency_policy.json`.
+The same policy maps every library to the 3.0 layout of the [Library Architecture](library-architecture.mdx)
+(`layout_3_0`): the audit fails when a library maps to no 3.0 library, when a merge adds a dependency other
+than the foundation ones it lists (`base`, `math`, `network`, `python`), or when an edge, in 3.0 names, does
+not point to a lower level.
 
 ### Via Qt Creator
 

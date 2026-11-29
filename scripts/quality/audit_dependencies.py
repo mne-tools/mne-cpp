@@ -24,7 +24,11 @@ declared layering, and fails on anything that breaks it:
 * an edge into the same or a higher layer,
 * a cycle,
 * an explicitly forbidden edge,
-* a third-party dependency nobody signed off on.
+* a third-party dependency nobody signed off on,
+* against the 3.0 layout (``layout_3_0``, T13.1): a library that maps to no 3.0
+  library, a merge that adds a dependency other than the foundation ones it
+  lists (``base``, ``math``, ``network``, ``python``), or an edge that, in 3.0
+  names, does not point to a lower level.
 
 Escape hatches exist, because architecture rules that cannot be bent get
 deleted instead.  An exception must name an owner, a rationale, and an expiry
@@ -588,6 +592,165 @@ def check_exceptions(
 
 
 # --------------------------------------------------------------------------------------------------------
+# 3.0 layout (T13.1)
+# --------------------------------------------------------------------------------------------------------
+
+
+def layout_mapping(policy: dict[str, Any]) -> dict[str, str]:
+    """2.x library -> the 3.0 library it becomes as a whole (first claim wins)."""
+    mapping: dict[str, str] = {}
+    for entry in policy.get("layout_3_0", {}).get("libraries", []):
+        sources = list(entry.get("from", [])) + [m.get("library") for m in entry.get("merges", [])]
+        for source in sources:
+            if source:
+                mapping.setdefault(source, entry.get("name", ""))
+    return mapping
+
+
+def check_layout(graph: dict[str, Library], policy: dict[str, Any]) -> list[Finding]:
+    """The 3.0 layout: every library maps to one 3.0 library, merges add only foundation
+    dependencies, and every edge, in 3.0 names, points to a lower level."""
+    layout = policy.get("layout_3_0")
+    if not layout:
+        return []
+    location = policy_location()
+    findings: list[Finding] = []
+    entries = [e for e in layout.get("libraries", []) if isinstance(e, dict)]
+
+    levels: dict[str, int] = {}
+    for entry in entries:
+        name, level = entry.get("name"), entry.get("level")
+        if not name or not isinstance(level, int):
+            findings.append(error("DEP047", location, f"3.0 library entry {entry!r} needs a 'name' and an integer 'level'."))
+        elif name in levels:
+            findings.append(error("DEP047", location, f"3.0 library '{name}' is listed twice."))
+        else:
+            levels[name] = level
+
+    foundation = set(layout.get("foundation", []))
+    for name in sorted(foundation - set(levels)):
+        findings.append(error("DEP047", location, f"foundation library '{name}' is not a 3.0 library."))
+
+    # (1) every 2.x library maps to exactly one 3.0 library
+    claims: dict[str, list[str]] = {}
+    for entry in entries:
+        sources = list(entry.get("from", [])) + [m.get("library") for m in entry.get("merges", [])]
+        for source in sources:
+            claims.setdefault(str(source), []).append(str(entry.get("name")))
+        for part in entry.get("parts", []):
+            if part.get("from") not in graph:
+                findings.append(error("DEP042", location, f"3.0 library '{entry.get('name')}' takes a part of "
+                                      f"'{part.get('from')}', which is not a library under src/libs/mne."))
+    for source, targets in sorted(claims.items()):
+        if source not in graph:
+            findings.append(error("DEP042", location, f"the 3.0 layout names '{source}', which is not a library "
+                                  "under src/libs/mne."))
+        if len(targets) > 1:
+            findings.append(error("DEP041", location, f"'{source}' maps to more than one 3.0 library: "
+                                  f"{', '.join(targets)}."))
+    for name, library in sorted(graph.items()):
+        if name not in claims:
+            findings.append(error("DEP040", library.cmake_path, f"'{name}' does not map to a library of the 3.0 "
+                                  "layout. Add it to 'layout_3_0' ('from' or 'merges')."))
+
+    mapping = layout_mapping(policy)
+
+    def mapped(dependencies: list[str], own: str) -> set[str]:
+        return {mapping[d] for d in dependencies if d in mapping and mapping[d] != own}
+
+    # (2) a merge adds only the foundation dependencies it is allowed
+    for entry in entries:
+        target = str(entry.get("name"))
+        primary = (entry.get("from") or [None])[0]
+        if primary in graph:
+            existing = mapped(graph[primary].depends_on, target)
+        else:
+            existing = set(entry.get("dependencies", []))
+        for name in sorted(set(entry.get("dependencies", [])) - set(levels)):
+            findings.append(error("DEP047", location, f"'{target}' declares dependency '{name}', which is not a "
+                                  "3.0 library."))
+
+        if len(entry.get("from", [])) > 1:
+            findings.append(error("DEP047", location, f"'{target}' continues more than one 2.x library; list the "
+                                  "others under 'merges' with their allowed dependencies."))
+        sources = [(str(m.get("library")), m) for m in entry.get("merges", [])]
+        for source, merge in sources:
+            label = f"merge of '{source}' into '{target}'"
+            allowed = set(merge.get("allowed", []))
+            for name in sorted(allowed - foundation):
+                findings.append(error("DEP044", location, f"{label} allows '{name}', which is not a foundation "
+                                      f"library ({', '.join(sorted(foundation))}); a merge may drag nothing else in."))
+            dropped: dict[str, str] = {}
+            for drop in merge.get("drops", []):
+                if not drop.get("library") or not drop.get("reason"):
+                    findings.append(error("DEP047", location, f"{label}: every drop needs a 'library' and a 'reason'."))
+                    continue
+                dropped[str(drop["library"])] = str(drop["reason"])
+            if source not in graph:
+                continue
+            for name in sorted(dropped):
+                if name not in graph[source].depends_on:
+                    findings.append(warning("DEP046", location, f"{label} drops '{name}', which '{source}' no "
+                                            "longer links. Delete the drop."))
+            for dependency in graph[source].depends_on:
+                three = mapping.get(dependency)
+                if three is None or three == target or three in existing or dependency in dropped:
+                    continue
+                if three in allowed and three in foundation:
+                    continue
+                kind = "the foundation" if three in foundation else "outside the foundation"
+                findings.append(error("DEP043", graph[source].cmake_path, f"{label} adds '{three}' (via "
+                                      f"'{dependency}', {kind}), which '{target}' does not have and the merge does "
+                                      "not allow. A merge may add only the foundation dependencies it lists."))
+
+    # (3) dependencies point to lower levels of the 3.0 layout
+    exceptions: dict[tuple[str, str], dict[str, Any]] = {}
+    for entry in layout.get("level_exceptions", []):
+        key = (str(entry.get("from")), str(entry.get("to")))
+        if not entry.get("reason") or key[0] not in levels or key[1] not in levels:
+            findings.append(error("DEP047", location, f"level exception {entry!r} needs 3.0 libraries 'from' and "
+                                  "'to' and a 'reason'."))
+            continue
+        exceptions[key] = entry
+    seen: set[tuple[str, str]] = set()
+    for name, library in sorted(graph.items()):
+        here = mapping.get(name)
+        if here not in levels:
+            continue
+        for dependency in library.depends_on:
+            there = mapping.get(dependency)
+            if there not in levels or there == here:
+                continue
+            if levels[there] < levels[here]:
+                continue
+            seen.add((here, there))
+            if (here, there) in exceptions:
+                continue
+            relation = "its own level" if levels[there] == levels[here] else "a higher level"
+            findings.append(error("DEP045", library.cmake_path, f"'{name}' -> '{dependency}' becomes '{here}' "
+                                  f"(level {levels[here]}) -> '{there}' (level {levels[there]}), which is in "
+                                  f"{relation} of the 3.0 layout."))
+    for key in sorted(set(exceptions) - seen):
+        findings.append(warning("DEP046", location, f"level exception '{key[0]}' -> '{key[1]}' is no longer "
+                                "needed. Delete it."))
+    return findings
+
+
+def render_layout(graph: dict[str, Library], policy: dict[str, Any]) -> str:
+    layout = policy.get("layout_3_0", {})
+    entries = sorted(layout.get("libraries", []), key=lambda e: (e.get("level", 0), e.get("name", "")))
+    lines = [f"3.0 layout ({len(entries)} libraries)", ""]
+    for entry in entries:
+        sources = list(entry.get("from", [])) + [m.get("library", "") for m in entry.get("merges", [])]
+        parts = [p.get("from", "") for p in entry.get("parts", [])]
+        text = ", ".join(sources) if sources else "new"
+        if parts:
+            text += "; parts of " + ", ".join(parts)
+        lines.append(f"  {entry.get('level', '?'):>2}  {entry.get('name', ''):13} <- {text}")
+    return "\n".join(lines)
+
+
+# --------------------------------------------------------------------------------------------------------
 # Reporting
 # --------------------------------------------------------------------------------------------------------
 
@@ -677,12 +840,14 @@ def run(args: argparse.Namespace) -> int:
     findings += exception_findings
     findings += check_edges(graph, index, layer_names, policy, exempt)
     findings += check_external(graph, policy)
+    findings += check_layout(graph, policy)
 
     errors = [f for f in findings if f.severity == "error"]
 
     if args.format == "json":
         payload = graph_as_dict(graph, index, layer_names)
         payload["findings"] = [f.as_dict() for f in findings]
+        payload["layout_3_0"] = {name: mapping for name, mapping in sorted(layout_mapping(policy).items())}
         print(json.dumps(payload, indent=2, sort_keys=True))
         return 1 if (errors and args.check) else 0
 
@@ -692,6 +857,9 @@ def run(args: argparse.Namespace) -> int:
 
     print(render_text(graph, index, layer_names))
     print()
+    if policy.get("layout_3_0"):
+        print(render_layout(graph, policy))
+        print()
 
     if findings:
         for finding in sorted(findings, key=lambda f: (f.severity != "error", f.code, f.location)):

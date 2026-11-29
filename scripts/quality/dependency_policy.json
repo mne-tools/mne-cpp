@@ -129,6 +129,97 @@
   "ignored_variables": [
     "CMAKE_DL_LIBS"
   ],
+  "$layout_3_0_comment": "The 27 libraries of the 3.0 layout (T13.1, D20; doc/website/docs/development/library-architecture.mdx) with their levels and the 2.x libraries they are made of. 'from' names the 2.x library the 3.0 library continues (renamed or unchanged; empty for a new library), 'merges' the 2.x libraries merged into it as a whole. A merge may add only the dependencies in its 'allowed' list, and those only from the foundation; a dependency that leaves with a part moving elsewhere is listed in 'drops' with its reason. 'parts' records partial moves (a part of a 2.x library that goes to another 3.0 library); their dependencies are checked once the part is code of its own (T13.2-T13.5). A new library without a 2.x predecessor may state its designed 'dependencies', which a merge into it is checked against. Every 2.x library maps to exactly one 3.0 library, and every edge, mapped to 3.0 names, must point to a lower level; edges that do not yet are listed in 'level_exceptions' with their reason.",
+  "layout_3_0": {
+    "foundation": ["base", "math", "network", "python"],
+    "libraries": [
+      {"name": "base", "level": 0, "from": ["mne_base"]},
+      {"name": "math", "level": 1, "from": ["mne_math"]},
+      {"name": "network", "level": 1, "from": ["mne_com"], "change": "renamed from com; the serial port moves to acq"},
+      {"name": "python", "level": 2, "from": ["mne_pybridge"], "change": "renamed from pybridge"},
+      {"name": "lsl", "level": 2, "from": ["mne_lsl"]},
+      {"name": "report", "level": 2, "from": ["mne_report"]},
+      {
+        "name": "acq", "level": 2, "from": ["mne_acq"],
+        "merges": [
+          {"library": "mne_acq_devices", "allowed": ["base", "network"]},
+          {"library": "mne_acq_polhemus", "allowed": ["base", "network"]}
+        ],
+        "parts": [{"from": "mne_com", "what": "serial port"}],
+        "change": "acq_devices and acq_polhemus join acq"
+      },
+      {
+        "name": "core", "level": 2, "from": [], "dependencies": ["base", "math"],
+        "parts": [
+          {"from": "mne_fiff", "what": "data model: FiffInfo, FiffChInfo, FiffDigPoint, FiffCoordTrans, FiffProj, FiffCtfComp, FiffRawData, FiffEpochs, FiffEvoked, FiffEvokedSet, FiffCov, FiffEvents, FiffAnnotations, the measurement vocabulary"},
+          {"from": "mne_mne", "what": "MNERawData, MNEEpochData, MNECovMatrix, MNEProjOp, MNECTFCompDataSet, merged with their fiff counterparts"}
+        ],
+        "change": "new; the data structures of fiff and mne"
+      },
+      {
+        "name": "io", "level": 3, "from": ["mne_fiff"],
+        "parts": [{"from": "mne_bids", "what": "EDF and BrainVision readers (bids/readers)"}],
+        "change": "renamed from fiff, whose data structures move to core"
+      },
+      {"name": "fs", "level": 3, "from": ["mne_fs"]},
+      {"name": "mna", "level": 3, "from": ["mne_mna"], "change": "MNA execution moves to engine"},
+      {
+        "name": "ml", "level": 3, "from": ["mne_ml"],
+        "merges": [{"library": "mne_decoding", "allowed": ["math", "python"]}],
+        "change": "decoding becomes ml/decoding; ONNX Runtime moves to ml_onnx"
+      },
+      {
+        "name": "channels", "level": 3, "from": ["mne_channels"],
+        "merges": [
+          {
+            "library": "mne_ieeg", "allowed": [],
+            "drops": [{"library": "mne_bids", "reason": "The BIDS reader of ieeg moves to bids (T13.2), so channels stays on base and math."}]
+          }
+        ],
+        "change": "ieeg becomes channels/ieeg"
+      },
+      {"name": "acq_lsl", "level": 3, "from": ["mne_acq_lsl"]},
+      {"name": "mri", "level": 4, "from": ["mne_mri"]},
+      {
+        "name": "bids", "level": 4, "from": ["mne_bids"],
+        "parts": [{"from": "mne_ieeg", "what": "BIDS reader of iEEG implantations"}],
+        "change": "takes the BIDS reader of ieeg; its format readers move to io"
+      },
+      {"name": "stats", "level": 4, "from": ["mne_sts"], "change": "renamed from sts"},
+      {
+        "name": "ml_onnx", "level": 4, "from": [],
+        "parts": [{"from": "mne_ml", "what": "ONNX Runtime backend (MlOnnxModel), ml/backends/onnx"}],
+        "change": "split from ml"
+      },
+      {"name": "acq_fiff", "level": 5, "from": ["mne_acq_fiff"]},
+      {
+        "name": "fwd", "level": 5, "from": ["mne_fwd"],
+        "merges": [{"library": "mne_mne", "allowed": []}],
+        "change": "takes forward solutions, source spaces, BEM, surfaces and morph maps from mne"
+      },
+      {
+        "name": "inv", "level": 6, "from": ["mne_inv"],
+        "parts": [{"from": "mne_mne", "what": "MNEInverseOperator, MNEMeasData, MNEMeasDataSet"}],
+        "change": "takes the inverse operator from mne"
+      },
+      {"name": "connectivity", "level": 6, "from": ["mne_connectivity"]},
+      {"name": "dsp", "level": 7, "from": ["mne_dsp"], "change": "real-time nodes move to engine"},
+      {
+        "name": "engine", "level": 8, "from": [],
+        "parts": [
+          {"from": "mne_dsp", "what": "real-time nodes (dsp/rt)"},
+          {"from": "mne_mna", "what": "MNA execution"}
+        ],
+        "change": "new"
+      },
+      {"name": "viz", "level": 9, "from": ["mne_viz"]},
+      {"name": "viz_qt", "level": 10, "from": ["mne_viz_qt"]},
+      {"name": "viz_sdl", "level": 10, "from": ["mne_viz_sdl"]}
+    ],
+    "level_exceptions": [
+      {"from": "channels", "to": "bids", "edges": ["mne_ieeg -> mne_bids"], "reason": "The BIDS reader of ieeg moves to bids with T13.2; channels then depends on base and math only."}
+    ]
+  },
   "$exception_schema": {
     "$comment": "Required shape of every entry in 'exceptions'. An exception is a dated promise: it must name the edge, an owner, a rationale, and an expiry date. Expired exceptions fail the audit, and exceptions for edges that no longer exist are reported as stale so they cannot accumulate.",
     "from": "mne_example",
