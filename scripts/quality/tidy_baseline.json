@@ -2,7 +2,7 @@
   "clean_modules": [
     "src/libs/mne/acq/",
     "src/libs/mne/connectivity/",
-    "src/libs/mne/decoding/"
+    "src/libs/mne/ml/decoding/"
   ],
   "findings": {
     "src/apps/mne_analyze/libs/anShared/Management/analyzedata.cpp": {
@@ -1225,13 +1225,13 @@
     "src/tests/test_cortical_surface_picking/test_cortical_surface_picking.cpp": {
       "clang-analyzer-core.CallAndMessage": 1
     },
-    "src/tests/test_decoding_csp/test_decoding_csp.cpp": {
+    "src/tests/test_ml_decoding_csp/test_ml_decoding_csp.cpp": {
       "bugprone-random-generator-seed": 1
     },
-    "src/tests/test_decoding_spoc/test_decoding_spoc.cpp": {
+    "src/tests/test_ml_decoding_spoc/test_ml_decoding_spoc.cpp": {
       "bugprone-random-generator-seed": 1
     },
-    "src/tests/test_decoding_ssd/test_decoding_ssd.cpp": {
+    "src/tests/test_ml_decoding_ssd/test_ml_decoding_ssd.cpp": {
       "bugprone-random-generator-seed": 1
     },
     "src/tests/test_viz_qt_viewstate/test_viz_qt_viewstate.cpp": {

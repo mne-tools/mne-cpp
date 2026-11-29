@@ -33,14 +33,14 @@
  * target vector must be aligned one-to-one with the epoch list.
  */
 
-#ifndef DECODING_SPOC_H
-#define DECODING_SPOC_H
+#ifndef ML_DECODING_SPOC_H
+#define ML_DECODING_SPOC_H
 
 //=============================================================================================================
 // INCLUDES
 //=============================================================================================================
 
-#include "decoding_global.h"
+#include <mne/ml/ml_global.h>
 
 //=============================================================================================================
 // EIGEN INCLUDES
@@ -85,11 +85,11 @@ namespace mne
  * filtered in the relevant frequency band; the target vector @f$z@f$
  * is a real-valued vector of length @c n_epochs.
  *
- * @see mne_decoding, @c mne.decoding.SPoC
+ * @see mne_ml, @c mne.decoding.SPoC
  *
  * @snippet ex_decoding/main.cpp decoding_spoc_fit_transform
  */
-class DECODINGSHARED_EXPORT DecodingSpoc
+class MLSHARED_EXPORT DecodingSpoc
 {
 public:
     //=========================================================================================================
@@ -191,4 +191,4 @@ private:
 
 } // namespace mne
 
-#endif // DECODING_SPOC_H
+#endif // ML_DECODING_SPOC_H

@@ -34,7 +34,6 @@
         "mne_fs",
         "mne_ml",
         "mne_mna",
-        "mne_decoding",
         "mne_channels"
       ]
     },
@@ -164,7 +163,6 @@
       {"name": "mna", "level": 3, "from": ["mne_mna"], "change": "MNA execution moves to engine"},
       {
         "name": "ml", "level": 3, "from": ["mne_ml"],
-        "merges": [{"library": "mne_decoding", "allowed": ["math", "python"]}],
         "change": "decoding becomes ml/decoding; ONNX Runtime moves to ml_onnx"
       },
       {

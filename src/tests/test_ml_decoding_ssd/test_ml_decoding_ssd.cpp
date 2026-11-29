@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: BSD-3-Clause
  * Copyright (c) 2026 MNE-CPP Authors
  *
- * @file     test_decoding_ssd.cpp
+ * @file     test_ml_decoding_ssd.cpp
  * @author   Christoph Dinh <christoph.dinh@mne-cpp.org>
  * @since    2.3.0
  * @date     May, 2026
@@ -14,7 +14,7 @@
 // INCLUDES
 //=============================================================================================================
 
-#include <mne/decoding/decoding_ssd.h>
+#include <mne/ml/decoding/decoding_ssd.h>
 
 //=============================================================================================================
 // QT INCLUDES
@@ -74,7 +74,7 @@ static MatrixXd generateSsdData(int nChannels = 6, double sfreq = 256.0,
 
 //=============================================================================================================
 
-class TestDecodingSsd : public QObject
+class TestMlDecodingSsd : public QObject
 {
     Q_OBJECT
 
@@ -91,7 +91,7 @@ private slots:
 
 //=============================================================================================================
 
-void TestDecodingSsd::testConstruction()
+void TestMlDecodingSsd::testConstruction()
 {
     DecodingSsd ssd;
     QVERIFY(!ssd.isFitted());
@@ -102,7 +102,7 @@ void TestDecodingSsd::testConstruction()
 
 //=============================================================================================================
 
-void TestDecodingSsd::testFitAndIsFitted()
+void TestMlDecodingSsd::testFitAndIsFitted()
 {
     MatrixXd data = generateSsdData();
 
@@ -119,7 +119,7 @@ void TestDecodingSsd::testFitAndIsFitted()
 
 //=============================================================================================================
 
-void TestDecodingSsd::testTransform()
+void TestMlDecodingSsd::testTransform()
 {
     MatrixXd data = generateSsdData();
 
@@ -133,7 +133,7 @@ void TestDecodingSsd::testTransform()
 
 //=============================================================================================================
 
-void TestDecodingSsd::testFitTransform()
+void TestMlDecodingSsd::testFitTransform()
 {
     MatrixXd data = generateSsdData();
 
@@ -145,7 +145,7 @@ void TestDecodingSsd::testFitTransform()
 
 //=============================================================================================================
 
-void TestDecodingSsd::testApply()
+void TestMlDecodingSsd::testApply()
 {
     MatrixXd data = generateSsdData();
 
@@ -159,7 +159,7 @@ void TestDecodingSsd::testApply()
 
 //=============================================================================================================
 
-void TestDecodingSsd::testSignalEnhancement()
+void TestMlDecodingSsd::testSignalEnhancement()
 {
     MatrixXd data = generateSsdData(6, 256.0, 4.0);
 
@@ -174,7 +174,7 @@ void TestDecodingSsd::testSignalEnhancement()
 
 //=============================================================================================================
 
-void TestDecodingSsd::testNotFittedThrows()
+void TestMlDecodingSsd::testNotFittedThrows()
 {
     DecodingSsd ssd;
     MatrixXd data = MatrixXd::Random(6, 500);
@@ -189,7 +189,7 @@ void TestDecodingSsd::testNotFittedThrows()
 
 //=============================================================================================================
 
-void TestDecodingSsd::testInvalidBandsThrows()
+void TestMlDecodingSsd::testInvalidBandsThrows()
 {
     MatrixXd data = generateSsdData();
     DecodingSsd ssd;
@@ -205,5 +205,5 @@ void TestDecodingSsd::testInvalidBandsThrows()
 
 //=============================================================================================================
 
-QTEST_GUILESS_MAIN(TestDecodingSsd)
-#include "test_decoding_ssd.moc"
+QTEST_GUILESS_MAIN(TestMlDecodingSsd)
+#include "test_ml_decoding_ssd.moc"

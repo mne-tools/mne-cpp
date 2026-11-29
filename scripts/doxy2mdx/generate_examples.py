@@ -84,7 +84,7 @@ GITHUB_BLOB = "https://github.com/mne-tools/mne-cpp/blob/staging"
 
 # Most specific first: an example is filed under the first library it includes.
 LIBRARIES = {
-    "acq": "Acquisition", "connectivity": "Connectivity", "decoding": "Decoding", "ml": "Machine Learning",
+    "acq": "Acquisition", "connectivity": "Connectivity", "ml": "Machine Learning",
     "stats": "Statistics", "inv": "Inverse", "fwd": "Forward", "viz_qt": "Visualization (Qt)", "viz_sdl": "Visualization (SDL)",
     "viz": "Visualization", "dsp": "Signal Processing", "ieeg": "iEEG", "bids": "BIDS",
     "lsl": "Lab Streaming Layer", "network": "Network", "mna": "MNA Pipelines", "mri": "MRI", "fs": "FreeSurfer",

@@ -5,7 +5,7 @@ sidebar_label: "ML"
 
 # ML Library API
 
-The `mne_ml` library (`mne_ml` namespace) provides machine learning infrastructure for MNE-CPP: ONNX Runtime inference for pre-trained neural networks, tensor data structures, and a launcher for Python training scripts. Classical estimators live in the libraries that use them, such as the covariance shrinkage in `mne_stats` and the Local Outlier Factor in `mne_dsp`. The primary use case is [CMNE](/docs/manual/glossary#general-concepts) (Contextual Minimum-Norm Estimate) inference, where an LSTM network trained in Python is deployed via ONNX Runtime in C++.
+The `mne_ml` library (`mne_ml` namespace) provides machine learning infrastructure for MNE-CPP: ONNX Runtime inference for pre-trained neural networks, tensor data structures, a launcher for Python training scripts and, in `ml/decoding`, the spatial decoders of `mne.decoding` (CSP, SPoC, SSD) and ICA component labelling. Classical estimators live in the libraries that use them, such as the covariance shrinkage in `mne_stats` and the Local Outlier Factor in `mne_dsp`. The primary use case is [CMNE](/docs/manual/glossary#general-concepts) (Contextual Minimum-Norm Estimate) inference, where an LSTM network trained in Python is deployed via ONNX Runtime in C++.
 
 ```cmake
 target_link_libraries(my_app PRIVATE mne_ml)
@@ -21,6 +21,10 @@ Dependencies: `mne_base`, `mne_math`, `mne_pybridge` (except on WebAssembly), Qt
 | `MlOnnxModel` | `ml/ml_onnx_model.h` | ONNX Runtime backed model for neural network inference |
 | `MlTensor` | `ml/ml_tensor.h` | N-dimensional row-major float32 tensor with zero-copy semantics |
 | `MLTrainer` | `ml/ml_trainer.h` | Python training script launcher (not available in WASM builds) |
+| `DecodingCsp` | `ml/decoding/decoding_csp.h` | Common Spatial Patterns (`mne.decoding.CSP`) |
+| `DecodingSpoc` | `ml/decoding/decoding_spoc.h` | Source Power Comodulation (`mne.decoding.SPoC`) |
+| `DecodingSsd` | `ml/decoding/decoding_ssd.h` | Spatio-Spectral Decomposition (`mne.decoding.SSD`) |
+| `MlIcaLabel` | `ml/decoding/decoding_ica_label.h` | ICA component labelling |
 
 ### Enumerations (`ml/ml_types.h`)
 

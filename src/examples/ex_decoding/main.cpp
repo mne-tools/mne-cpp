@@ -20,10 +20,10 @@
 // INCLUDES
 //=============================================================================================================
 
-#include <mne/decoding/decoding_csp.h>
-#include <mne/decoding/decoding_ica_label.h>
-#include <mne/decoding/decoding_spoc.h>
-#include <mne/decoding/decoding_ssd.h>
+#include <mne/ml/decoding/decoding_csp.h>
+#include <mne/ml/decoding/decoding_ica_label.h>
+#include <mne/ml/decoding/decoding_spoc.h>
+#include <mne/ml/decoding/decoding_ssd.h>
 #include <mne/viz/figures/canvas.h>
 #include <mne/viz/figures/display_list.h>
 #include <mne/viz/figures/figure_writer.h>

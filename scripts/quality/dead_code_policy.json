@@ -52,11 +52,6 @@
       "code_lines": 11,
       "code_blocks": 8
     },
-    "src/libs/mne/decoding": {
-      "markers": 0,
-      "code_lines": 0,
-      "code_blocks": 0
-    },
     "src/libs/mne/dsp": {
       "markers": 0,
       "code_lines": 9,

@@ -26,7 +26,7 @@ list(TRANSFORM QT_REQUIRED_COMPONENT_LIBS PREPEND "Qt${QT_VERSION_MAJOR}::")
 
 target_link_libraries(${PROJECT_NAME} PRIVATE
     ${QT_REQUIRED_COMPONENT_LIBS}
-    mne_decoding
+    mne_ml
     mne_base
     mne_math
     Eigen3::Eigen

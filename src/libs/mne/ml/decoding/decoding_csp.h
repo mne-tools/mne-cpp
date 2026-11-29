@@ -35,14 +35,14 @@
  * is purely spatial.
  */
 
-#ifndef DECODING_CSP_H
-#define DECODING_CSP_H
+#ifndef ML_DECODING_CSP_H
+#define ML_DECODING_CSP_H
 
 //=============================================================================================================
 // INCLUDES
 //=============================================================================================================
 
-#include "decoding_global.h"
+#include <mne/ml/ml_global.h>
 
 //=============================================================================================================
 // EIGEN INCLUDES
@@ -91,11 +91,11 @@ namespace mne
  * into sensor space, which is what the application layer uses to render
  * CSP topographies side-by-side with the discriminative scores.
  *
- * @see mne_decoding, @c mne.decoding.CSP
+ * @see mne_ml, @c mne.decoding.CSP
  *
  * @snippet ex_decoding/main.cpp decoding_csp_fit_transform
  */
-class DECODINGSHARED_EXPORT DecodingCsp
+class MLSHARED_EXPORT DecodingCsp
 {
 public:
     //=========================================================================================================
@@ -220,4 +220,4 @@ private:
 
 } // namespace mne
 
-#endif // DECODING_CSP_H
+#endif // ML_DECODING_CSP_H

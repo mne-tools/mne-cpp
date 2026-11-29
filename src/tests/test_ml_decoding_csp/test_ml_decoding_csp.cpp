@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: BSD-3-Clause
  * Copyright (c) 2026 MNE-CPP Authors
  *
- * @file     test_decoding_csp.cpp
+ * @file     test_ml_decoding_csp.cpp
  * @author   Christoph Dinh <christoph.dinh@mne-cpp.org>
  * @since    2.3.0
  * @date     May, 2026
@@ -14,7 +14,7 @@
 // INCLUDES
 //=============================================================================================================
 
-#include <mne/decoding/decoding_csp.h>
+#include <mne/ml/decoding/decoding_csp.h>
 
 //=============================================================================================================
 // QT INCLUDES
@@ -82,7 +82,7 @@ static void generateBciData(std::vector<MatrixXd>& epochs,
 
 //=============================================================================================================
 
-class TestDecodingCsp : public QObject
+class TestMlDecodingCsp : public QObject
 {
     Q_OBJECT
 
@@ -101,7 +101,7 @@ private slots:
 
 //=============================================================================================================
 
-void TestDecodingCsp::testConstruction()
+void TestMlDecodingCsp::testConstruction()
 {
     DecodingCsp csp;
     QVERIFY(!csp.isFitted());
@@ -112,7 +112,7 @@ void TestDecodingCsp::testConstruction()
 
 //=============================================================================================================
 
-void TestDecodingCsp::testFitAndIsFitted()
+void TestMlDecodingCsp::testFitAndIsFitted()
 {
     std::vector<MatrixXd> epochs;
     VectorXi y;
@@ -132,7 +132,7 @@ void TestDecodingCsp::testFitAndIsFitted()
 
 //=============================================================================================================
 
-void TestDecodingCsp::testTransformAveragePower()
+void TestMlDecodingCsp::testTransformAveragePower()
 {
     std::vector<MatrixXd> epochs;
     VectorXi y;
@@ -151,7 +151,7 @@ void TestDecodingCsp::testTransformAveragePower()
 
 //=============================================================================================================
 
-void TestDecodingCsp::testTransformCspSpace()
+void TestMlDecodingCsp::testTransformCspSpace()
 {
     std::vector<MatrixXd> epochs;
     VectorXi y;
@@ -168,7 +168,7 @@ void TestDecodingCsp::testTransformCspSpace()
 
 //=============================================================================================================
 
-void TestDecodingCsp::testFitTransform()
+void TestMlDecodingCsp::testFitTransform()
 {
     std::vector<MatrixXd> epochs;
     VectorXi y;
@@ -183,7 +183,7 @@ void TestDecodingCsp::testFitTransform()
 
 //=============================================================================================================
 
-void TestDecodingCsp::testInverseTransform()
+void TestMlDecodingCsp::testInverseTransform()
 {
     std::vector<MatrixXd> epochs;
     VectorXi y;
@@ -201,7 +201,7 @@ void TestDecodingCsp::testInverseTransform()
 
 //=============================================================================================================
 
-void TestDecodingCsp::testClassSeparability()
+void TestMlDecodingCsp::testClassSeparability()
 {
     std::vector<MatrixXd> epochs;
     VectorXi y;
@@ -231,7 +231,7 @@ void TestDecodingCsp::testClassSeparability()
 
 //=============================================================================================================
 
-void TestDecodingCsp::testNotFittedThrows()
+void TestMlDecodingCsp::testNotFittedThrows()
 {
     DecodingCsp csp;
     std::vector<MatrixXd> epochs = {MatrixXd::Random(8, 100)};
@@ -246,7 +246,7 @@ void TestDecodingCsp::testNotFittedThrows()
 
 //=============================================================================================================
 
-void TestDecodingCsp::testMismatchedLabelsThrows()
+void TestMlDecodingCsp::testMismatchedLabelsThrows()
 {
     std::vector<MatrixXd> epochs = {MatrixXd::Random(8, 100),
                                     MatrixXd::Random(8, 100)};
@@ -260,7 +260,7 @@ void TestDecodingCsp::testMismatchedLabelsThrows()
 
 //=============================================================================================================
 
-void TestDecodingCsp::testNonBinaryClassThrows()
+void TestMlDecodingCsp::testNonBinaryClassThrows()
 {
     std::vector<MatrixXd> epochs = {MatrixXd::Random(8, 100),
                                     MatrixXd::Random(8, 100),
@@ -275,5 +275,5 @@ void TestDecodingCsp::testNonBinaryClassThrows()
 
 //=============================================================================================================
 
-QTEST_GUILESS_MAIN(TestDecodingCsp)
-#include "test_decoding_csp.moc"
+QTEST_GUILESS_MAIN(TestMlDecodingCsp)
+#include "test_ml_decoding_csp.moc"

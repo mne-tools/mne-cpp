@@ -61,14 +61,6 @@
       ],
       "missing_tests": []
     },
-    "decoding": {
-      "classes": 5,
-      "tested": 4,
-      "untested": [
-        "IcaLabelResult"
-      ],
-      "missing_tests": []
-    },
     "dsp": {
       "classes": 80,
       "tested": 35,
@@ -247,9 +239,11 @@
       "missing_tests": []
     },
     "ml": {
-      "classes": 4,
-      "tested": 4,
-      "untested": [],
+      "classes": 9,
+      "tested": 8,
+      "untested": [
+        "IcaLabelResult"
+      ],
       "missing_tests": []
     },
     "mna": {

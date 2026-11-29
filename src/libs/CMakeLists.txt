@@ -92,7 +92,6 @@ endif()
 
 add_subdirectory(mne/mna)
 add_subdirectory(mne/ml)
-add_subdirectory(mne/decoding)
 add_subdirectory(mne/stats)
 
 include(${CMAKE_CURRENT_LIST_DIR}/../../cmake/MneQtFree.cmake)

@@ -69,7 +69,6 @@
     "src/libs/mne/channels/": 95.0,
     "src/libs/mne/network/": 86.0,
     "src/libs/mne/connectivity/": 91.0,
-    "src/libs/mne/decoding/": 93.0,
     "src/libs/mne/dsp/": 95.0,
     "src/libs/mne/fiff/": 91.0,
     "src/libs/mne/fs/": 92.0,

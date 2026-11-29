@@ -71,15 +71,6 @@
       "sidebar_position": 20,
       "namespace": "mne"
     },
-    "decoding": {
-      "dir": "src/libs/mne/decoding",
-      "sidebar_label": "Decoding Library",
-      "origin": "mne-python",
-      "include": "decoding",
-      "dir_slug": "decoding",
-      "sidebar_position": 7,
-      "namespace": "mne"
-    },
     "ml": {
       "dir": "src/libs/mne/ml",
       "sidebar_label": "Machine Learning Library",
@@ -2708,13 +2699,13 @@
     },
     {
       "name": "DecodingCsp",
-      "module": "decoding",
-      "header": "decoding/decoding_csp.h",
+      "module": "ml",
+      "header": "ml/decoding/decoding_csp.h",
       "origin": "mne-python",
       "mne_c_tool": null,
       "mne_python": "mne.decoding.CSP",
       "sklearn": null,
-      "test": "test_decoding_csp",
+      "test": "test_ml_decoding_csp",
       "example": "ex_decoding",
       "example_snippet": [
         "ex_decoding/main.cpp#decoding_csp_fit_transform"
@@ -2730,13 +2721,13 @@
     },
     {
       "name": "DecodingSpoc",
-      "module": "decoding",
-      "header": "decoding/decoding_spoc.h",
+      "module": "ml",
+      "header": "ml/decoding/decoding_spoc.h",
       "origin": "mne-python",
       "mne_c_tool": null,
       "mne_python": "mne.decoding.SPoC",
       "sklearn": null,
-      "test": "test_decoding_spoc",
+      "test": "test_ml_decoding_spoc",
       "example": "ex_decoding",
       "example_snippet": [
         "ex_decoding/main.cpp#decoding_spoc_fit_transform"
@@ -2752,13 +2743,13 @@
     },
     {
       "name": "DecodingSsd",
-      "module": "decoding",
-      "header": "decoding/decoding_ssd.h",
+      "module": "ml",
+      "header": "ml/decoding/decoding_ssd.h",
       "origin": "mne-python",
       "mne_c_tool": null,
       "mne_python": "mne.decoding.SSD",
       "sklearn": null,
-      "test": "test_decoding_ssd",
+      "test": "test_ml_decoding_ssd",
       "example": "ex_decoding",
       "example_snippet": [
         "ex_decoding/main.cpp#decoding_ssd_fit_transform"
@@ -2774,8 +2765,8 @@
     },
     {
       "name": "MlIcaLabel",
-      "module": "decoding",
-      "header": "decoding/decoding_ica_label.h",
+      "module": "ml",
+      "header": "ml/decoding/decoding_ica_label.h",
       "origin": "mne-python",
       "mne_c_tool": null,
       "mne_python": "mne_icalabel",
@@ -8989,8 +8980,8 @@
     },
     {
       "name": "IcaLabelResult",
-      "module": "decoding",
-      "header": "decoding/decoding_ica_label.h",
+      "module": "ml",
+      "header": "ml/decoding/decoding_ica_label.h",
       "origin": "mne-python",
       "mne_c_tool": null,
       "mne_python": null,
@@ -16201,7 +16192,7 @@
         "status": "implemented",
         "mne_cpp": "DecodingCsp",
         "note": "",
-        "test": "test_decoding_csp"
+        "test": "test_ml_decoding_csp"
       },
       {
         "python": "mne.decoding.EMS",
@@ -16245,14 +16236,14 @@
         "status": "implemented",
         "mne_cpp": "DecodingSpoc",
         "note": "",
-        "test": "test_decoding_spoc"
+        "test": "test_ml_decoding_spoc"
       },
       {
         "python": "mne.decoding.SSD",
         "status": "implemented",
         "mne_cpp": "DecodingSsd",
         "note": "",
-        "test": "test_decoding_ssd"
+        "test": "test_ml_decoding_ssd"
       },
       {
         "python": "mne.decoding.Scaler",
@@ -16271,7 +16262,7 @@
         "status": "partial",
         "mne_cpp": "DecodingCsp::filters/patterns",
         "note": "no shared base class; each decoder has its own filters/patterns",
-        "test": "test_decoding_csp"
+        "test": "test_ml_decoding_csp"
       },
       {
         "python": "mne.decoding.TemporalFilter",

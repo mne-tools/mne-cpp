@@ -36,14 +36,14 @@
  * site works regardless of the upstream filtering history.
  */
 
-#ifndef DECODING_SSD_H
-#define DECODING_SSD_H
+#ifndef ML_DECODING_SSD_H
+#define ML_DECODING_SSD_H
 
 //=============================================================================================================
 // INCLUDES
 //=============================================================================================================
 
-#include "decoding_global.h"
+#include <mne/ml/ml_global.h>
 
 //=============================================================================================================
 // EIGEN INCLUDES
@@ -84,11 +84,11 @@ namespace mne
  * the call most downstream pipelines (connectivity, inverse modelling)
  * want when SSD is used purely as a preprocessor.
  *
- * @see mne_decoding, @c mne.decoding.SSD
+ * @see mne_ml, @c mne.decoding.SSD
  *
  * @snippet ex_decoding/main.cpp decoding_ssd_fit_transform
  */
-class DECODINGSHARED_EXPORT DecodingSsd
+class MLSHARED_EXPORT DecodingSsd
 {
 public:
     //=========================================================================================================
@@ -199,4 +199,4 @@ private:
 
 } // namespace mne
 
-#endif // DECODING_SSD_H
+#endif // ML_DECODING_SSD_H

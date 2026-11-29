@@ -77,10 +77,10 @@ component_management:
       name: libs/mne/connectivity
       paths:
         - src/libs/mne/connectivity/**
-    - component_id: libs_decoding
-      name: libs/mne/decoding
+    - component_id: libs_ml_decoding
+      name: libs/mne/ml/decoding
       paths:
-        - src/libs/mne/decoding/**
+        - src/libs/mne/ml/decoding/**
     - component_id: libs_viz
       name: libs/mne/viz
       paths:

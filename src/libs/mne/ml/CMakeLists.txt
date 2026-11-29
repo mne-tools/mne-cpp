@@ -9,6 +9,10 @@ set(SOURCES
   ml_tensor.cpp
   ml_onnx_model.cpp
   ml_trainer.cpp
+  decoding/decoding_csp.cpp
+  decoding/decoding_spoc.cpp
+  decoding/decoding_ssd.cpp
+  decoding/decoding_ica_label.cpp
 )
 
 set(HEADERS
@@ -18,6 +22,10 @@ set(HEADERS
   ml_model.h
   ml_onnx_model.h
   ml_trainer.h
+  decoding/decoding_csp.h
+  decoding/decoding_spoc.h
+  decoding/decoding_ssd.h
+  decoding/decoding_ica_label.h
 )
 
 add_library(${PROJECT_NAME} ${SOURCES} ${HEADERS})

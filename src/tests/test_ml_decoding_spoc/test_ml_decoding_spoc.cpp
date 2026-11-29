@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: BSD-3-Clause
  * Copyright (c) 2026 MNE-CPP Authors
  *
- * @file     test_decoding_spoc.cpp
+ * @file     test_ml_decoding_spoc.cpp
  * @author   Christoph Dinh <christoph.dinh@mne-cpp.org>
  * @since    2.3.0
  * @date     May, 2026
@@ -14,7 +14,7 @@
 // INCLUDES
 //=============================================================================================================
 
-#include <mne/decoding/decoding_spoc.h>
+#include <mne/ml/decoding/decoding_spoc.h>
 
 //=============================================================================================================
 // QT INCLUDES
@@ -76,7 +76,7 @@ static void generateSpocData(std::vector<MatrixXd>& epochs,
 
 //=============================================================================================================
 
-class TestDecodingSpoc : public QObject
+class TestMlDecodingSpoc : public QObject
 {
     Q_OBJECT
 
@@ -92,7 +92,7 @@ private slots:
 
 //=============================================================================================================
 
-void TestDecodingSpoc::testConstruction()
+void TestMlDecodingSpoc::testConstruction()
 {
     DecodingSpoc spoc;
     QVERIFY(!spoc.isFitted());
@@ -100,7 +100,7 @@ void TestDecodingSpoc::testConstruction()
 
 //=============================================================================================================
 
-void TestDecodingSpoc::testFitAndIsFitted()
+void TestMlDecodingSpoc::testFitAndIsFitted()
 {
     std::vector<MatrixXd> epochs;
     VectorXd target;
@@ -116,7 +116,7 @@ void TestDecodingSpoc::testFitAndIsFitted()
 
 //=============================================================================================================
 
-void TestDecodingSpoc::testTransformAveragePower()
+void TestMlDecodingSpoc::testTransformAveragePower()
 {
     std::vector<MatrixXd> epochs;
     VectorXd target;
@@ -133,7 +133,7 @@ void TestDecodingSpoc::testTransformAveragePower()
 
 //=============================================================================================================
 
-void TestDecodingSpoc::testFitTransform()
+void TestMlDecodingSpoc::testFitTransform()
 {
     std::vector<MatrixXd> epochs;
     VectorXd target;
@@ -157,7 +157,7 @@ void TestDecodingSpoc::testFitTransform()
 
 //=============================================================================================================
 
-void TestDecodingSpoc::testCorrelationWithTarget()
+void TestMlDecodingSpoc::testCorrelationWithTarget()
 {
     std::vector<MatrixXd> epochs;
     VectorXd target;
@@ -187,7 +187,7 @@ void TestDecodingSpoc::testCorrelationWithTarget()
 
 //=============================================================================================================
 
-void TestDecodingSpoc::testNotFittedThrows()
+void TestMlDecodingSpoc::testNotFittedThrows()
 {
     DecodingSpoc spoc;
     std::vector<MatrixXd> epochs = {MatrixXd::Random(6, 100)};
@@ -203,7 +203,7 @@ void TestDecodingSpoc::testNotFittedThrows()
 
 //=============================================================================================================
 
-void TestDecodingSpoc::testMismatchedSizeThrows()
+void TestMlDecodingSpoc::testMismatchedSizeThrows()
 {
     std::vector<MatrixXd> epochs = {MatrixXd::Random(6, 100),
                                     MatrixXd::Random(6, 100)};
@@ -217,5 +217,5 @@ void TestDecodingSpoc::testMismatchedSizeThrows()
 
 //=============================================================================================================
 
-QTEST_GUILESS_MAIN(TestDecodingSpoc)
-#include "test_decoding_spoc.moc"
+QTEST_GUILESS_MAIN(TestMlDecodingSpoc)
+#include "test_ml_decoding_spoc.moc"

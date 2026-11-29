@@ -33,14 +33,14 @@
  * model file — which makes the labelling fully reproducible.
  */
 
-#ifndef DECODING_ICA_LABEL_H
-#define DECODING_ICA_LABEL_H
+#ifndef ML_DECODING_ICA_LABEL_H
+#define ML_DECODING_ICA_LABEL_H
 
 //=============================================================================================================
 // INCLUDES
 //=============================================================================================================
 
-#include "decoding_global.h"
+#include <mne/ml/ml_global.h>
 
 //=============================================================================================================
 // EIGEN INCLUDES
@@ -97,7 +97,7 @@ enum class IcaComponentLabel
  *
  * @snippet ex_decoding/main.cpp ml_ica_label_classify
  */
-struct DECODINGSHARED_EXPORT IcaLabelResult
+struct MLSHARED_EXPORT IcaLabelResult
 {
     int componentIndex;      /**< 0-based component index. */
     IcaComponentLabel label; /**< Assigned label. */
@@ -130,7 +130,7 @@ struct DECODINGSHARED_EXPORT IcaLabelResult
  *
  * @snippet ex_decoding/main.cpp ml_ica_label_classify
  */
-class DECODINGSHARED_EXPORT MlIcaLabel
+class MLSHARED_EXPORT MlIcaLabel
 {
 public:
     //=========================================================================================================
@@ -193,4 +193,4 @@ private:
 
 } // namespace mne
 
-#endif // DECODING_ICA_LABEL_H
+#endif // ML_DECODING_ICA_LABEL_H
