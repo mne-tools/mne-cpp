@@ -134,6 +134,8 @@ private slots:
     void readsASegmentStartingOnTheLastSampleOfABuffer();
     void writersStable_data();
     void writersStable();
+    void textWritersStable_data();
+    void textWritersStable();
     void cleanupTestCase();
 
 private:
@@ -580,6 +582,13 @@ void TestFiffRWR::writersStable_data()
     QTest::newRow("transform") << "trans" << qulonglong(0x9199331869f76d3eULL) << qlonglong(212) << false;
     QTest::newRow("digitizer") << "dig" << qulonglong(0xc59bdb7c1024cdc8ULL) << qlonglong(5468) << false;
     QTest::newRow("forward") << "fwd" << qulonglong(0x176c6bb765acd4afULL) << qlonglong(55425088) << true;
+    QTest::newRow("measurement info") << "info" << qulonglong(0x3a8485e41ad36da0ULL) << qlonglong(53605) << false;
+    QTest::newRow("measurement info base") << "info-base" << qulonglong(0xf6ba5b4a5ee62e4dULL) << qlonglong(42649) << false;
+    QTest::newRow("projectors") << "proj" << qulonglong(0xbc9768556b2fef88ULL) << qlonglong(5645) << false;
+    QTest::newRow("ctf compensation") << "ctf-comp" << qulonglong(0x16fc963a65138333ULL) << qlonglong(416) << false;
+    QTest::newRow("transform set") << "trans-set" << qulonglong(0x449b0ff7e89ecc01ULL) << qlonglong(212) << false;
+    QTest::newRow("events") << "events" << qulonglong(0xa367ccc3bd1ccabcULL) << qlonglong(448) << false;
+    QTest::newRow("annotations") << "annotations" << qulonglong(0x84761ef57e4193cbULL) << qlonglong(274) << false;
 }
 
 //=============================================================================================================
@@ -630,6 +639,51 @@ void TestFiffRWR::writersStable()
         QFile written(path);
         QVERIFY(written.open(QIODevice::ReadOnly));
         bytes = written.readAll();
+    } else if (writer == "info" || writer == "info-base" || writer == "proj" || writer == "ctf-comp" || writer == "trans-set" || writer == "annotations") {
+        const FiffRawData raw((meg + "sample_audvis_trunc_raw.fif").toStdString());
+        auto memory = std::make_unique<mne::MemoryByteStream>();
+        const mne::MemoryByteStream& written = *memory;
+        auto stream = FiffStream::start_file(std::move(memory));
+        QVERIFY(stream);
+        if (writer == "info") {
+            raw.info.writeToStream(*stream);
+        } else if (writer == "info-base") {
+            stream->write_info_base(raw.info);
+        } else if (writer == "proj") {
+            QVERIFY(!raw.info.projs.empty());
+            stream->write_proj(raw.info.projs);
+        } else if (writer == "ctf-comp") {
+            FiffCtfComp comp;
+            comp.ctfkind = 3;
+            comp.kind = 3;
+            comp.save_calibrated = true;
+            MatrixXd data(2, 3);
+            data << 0.5, -1.25, 2.0, 1e-3, 3.5, -0.75;
+            comp.data = FiffNamedMatrix(2, 3, {"MEG 0111", "MEG 0112"}, {"REF 001", "REF 002", "REF 003"}, data);
+            stream->write_ctf_comp({comp});
+        } else if (writer == "trans-set") {
+            FiffCoordTransSet transforms;
+            QVERIFY(transforms.read((meg + "all-trans.fif").toStdString()) > 0);
+            transforms.write(*stream);
+        } else {
+            FiffAnnotations annotations;
+            annotations.append(1.5, 0.25, "BAD_blink");
+            annotations.append(3.0, 0.0, "stim", {"STI 014"});
+            const fiff_int_t origTime[2] = {1038942070, 720100};
+            stream->write_annotations(annotations, origTime);
+        }
+        stream->end_file();
+        stream->close();
+        bytes = bytesOf(written);
+    } else if (writer == "events") {
+        const FiffRawData raw((meg + "sample_audvis_trunc_raw.fif").toStdString());
+        const auto events = FiffEvents::find_events(raw);
+        QVERIFY(events && !events->empty());
+        const QString path = m_tempDir.filePath("stable-eve.fif");
+        QVERIFY(events->write_fif(path.toStdString()));
+        QFile written(path);
+        QVERIFY(written.open(QIODevice::ReadOnly));
+        bytes = written.readAll();
     } else if (writer == "fwd") {
         const mne::MNEForwardSolution fwd((testDataDir() + "/Result/ref-sample_audvis-meg-eeg-oct-6-fwd.fif").toStdU16String());
         const QString path = m_tempDir.filePath("stable-fwd.fif");
@@ -643,6 +697,46 @@ void TestFiffRWR::writersStable()
     QVERIFY(!stable.isEmpty());
     QCOMPARE(qlonglong(stable.size()), size);
     QCOMPARE(qulonglong(fnv1a(layoutOnly ? tagLayout(stable) : stable)), hash);
+}
+
+//=============================================================================================================
+
+void TestFiffRWR::textWritersStable_data()
+{
+    QTest::addColumn<QString>("writer");
+    QTest::addColumn<qulonglong>("hash");
+    QTest::addColumn<qlonglong>("size");
+    QTest::newRow("events ascii") << "events-ascii" << qulonglong(0x196810c87269c8c6ULL) << qlonglong(650);
+    QTest::newRow("annotations json") << "annotations-json" << qulonglong(0x7f5e65282821e745ULL) << qlonglong(502);
+    QTest::newRow("annotations csv") << "annotations-csv" << qulonglong(0xc26b8ce060e522fbULL) << qlonglong(55);
+}
+
+//=============================================================================================================
+
+void TestFiffRWR::textWritersStable()
+{
+    QFETCH(QString, writer);
+    QFETCH(qulonglong, hash);
+    QFETCH(qlonglong, size);
+
+    // Pins the text files the event and annotation writers produce, so moving them cannot change the files
+    const QString path = m_tempDir.filePath("stable-" + writer + ".txt");
+    if (writer == "events-ascii") {
+        const FiffRawData raw((testDataDir() + "/MEG/sample/sample_audvis_trunc_raw.fif").toStdString());
+        const auto events = FiffEvents::find_events(raw);
+        QVERIFY(events && !events->empty());
+        QVERIFY(events->write_ascii(path.toStdString(), raw.info.sfreq));
+    } else {
+        FiffAnnotations annotations;
+        annotations.append(1.5, 0.25, "BAD_blink");
+        annotations.append(3.0, 0.0, "stim", {"STI 014"});
+        QVERIFY(writer == "annotations-json" ? annotations.write_json(path.toStdString()) : annotations.write_csv(path.toStdString()));
+    }
+    QFile written(path);
+    QVERIFY(written.open(QIODevice::ReadOnly));
+    const QByteArray bytes = written.readAll();
+    QCOMPARE(qlonglong(bytes.size()), size);
+    QCOMPARE(qulonglong(fnv1a(bytes)), hash);
 }
 
 //=============================================================================================================
