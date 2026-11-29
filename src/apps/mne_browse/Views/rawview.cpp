@@ -101,9 +101,9 @@ void RawView::setupCallbacks()
     callbacks.annotation_boundary_moved = [this](int index, bool start, int sample) {
         emit annotationBoundaryMoved(index, start, sample);
     };
-    callbacks.cursor_data_changed = [this](const TraceView::CursorData& data) {
-        emit cursorDataChanged(data.time_sec, data.amplitude, QString::fromStdString(data.channel_name),
-                               QString::fromStdString(data.unit_label));
+    callbacks.cursor_data_changed = [this](const TraceView::CursorData& cursor) {
+        emit cursorDataChanged(cursor.time_sec, cursor.amplitude, QString::fromStdString(cursor.channel_name),
+                               QString::fromStdString(cursor.unit_label));
     };
     callbacks.channel_bad_toggled = [this](int channel, bool bad) {
         m_pModel->setChannelBad(channel, bad);
