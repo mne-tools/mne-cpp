@@ -1,0 +1,314 @@
+#!/usr/bin/env python3
+# SPDX-License-Identifier: BSD-3-Clause
+# Copyright (c) 2026 MNE-CPP Authors
+#   Christoph Dinh <christoph.dinh@mne-cpp.org>
+
+#
+# @since    3.0.0
+# @date     November, 2026
+#
+#
+# @brief    Fixtures for the access-header and include-style checker (T11.1).
+"""Fixtures for ``scripts/quality/check_headers.py``.
+
+Each case builds a synthetic ``src/libs/mne`` in a temporary directory and runs the
+checker on it; the sabotage cases (AC-T11.1-1, AC-T11.1-2, a relative include, a wrong
+include style) must fail, the clean tree and the real tree must pass.
+
+Run with::
+
+    python3 -m unittest discover -s scripts/quality/tests -v
+"""
+
+from __future__ import annotations
+
+import contextlib
+import copy
+import importlib.util
+import io
+import json
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+_SCRIPT_PATH = Path(__file__).resolve().parents[1] / "check_headers.py"
+sys.path.insert(0, str(_SCRIPT_PATH.parent))
+_spec = importlib.util.spec_from_file_location("check_headers", _SCRIPT_PATH)
+assert _spec is not None and _spec.loader is not None
+checker = importlib.util.module_from_spec(_spec)
+sys.modules["check_headers"] = checker
+_spec.loader.exec_module(checker)
+
+import include_sections  # noqa: E402
+
+CMAKE_TEMPLATE = """\
+project({name} LANGUAGES CXX)
+
+set(HEADERS
+{headers}
+)
+
+set(PRIVATE_HEADERS
+    detail/{stem}_impl.h
+)
+
+add_library(${{PROJECT_NAME}} ${{HEADERS}})
+
+foreach(_header ${{HEADERS}})
+    get_filename_component(_dir "${{_header}}" DIRECTORY)
+    install(FILES "${{CMAKE_CURRENT_SOURCE_DIR}}/${{_header}}"
+        DESTINATION include/mne/{directory}/${{_dir}}
+        COMPONENT sdk
+    )
+endforeach()
+"""
+
+ACCESS_HEADER = """\
+//=============================================================================================================
+/**
+ * SPDX-License-Identifier: BSD-3-Clause
+ * Copyright (c) 2026 MNE-CPP Authors
+ *
+ * @file     {stem}.h
+ * @brief    Access header of mne_{stem}.
+ */
+
+#ifndef {guard}
+#define {guard}
+
+{includes}
+#endif // {guard}
+"""
+
+
+class HeaderTestCase(unittest.TestCase):
+    def setUp(self) -> None:
+        self._tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self._tmp.cleanup)
+        self.root = Path(self._tmp.name)
+        self.libs = self.root / "src" / "libs" / "mne"
+        self.libs.mkdir(parents=True)
+        self.policy_path = self.root / "header_policy.json"
+        self.policy = {"enforced": [], "not_access_headers": {}, "optional": {}, "ceilings": {}}
+
+    def write(self, relative: str, text: str = "#pragma once\n") -> Path:
+        path = self.libs / relative
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(text, encoding="utf-8")
+        return path
+
+    def add_library(self, directory: str, headers: list[str], access: list[str] | None = None) -> None:
+        """A library installing ``headers``; ``access`` lists the includes of its access header."""
+        stem = Path(directory).name
+        listed = list(headers)
+        if access is not None:
+            listed.insert(0, f"{stem}.h")
+        self.write(
+            f"{directory}/CMakeLists.txt",
+            CMAKE_TEMPLATE.format(
+                name=f"mne_{directory.replace('/', '_')}",
+                headers="\n".join(f"    {h}" for h in listed),
+                stem=stem,
+                directory=directory,
+            ),
+        )
+        for header in headers:
+            self.write(f"{directory}/{header}")
+        self.write(f"{directory}/detail/{stem}_impl.h")
+        if access is not None:
+            guard = f"{stem.upper()}_H"
+            includes = "".join(f'#include "{h}"\n' for h in access)
+            self.write(f"{directory}/{stem}.h", ACCESS_HEADER.format(stem=stem, guard=guard, includes=includes))
+
+    def run_checker(self, *extra: str) -> tuple[int, str]:
+        self.policy_path.write_text(json.dumps(self.policy), encoding="utf-8")
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            status = checker.main(["--root", str(self.root), "--policy", str(self.policy_path), "--verbose", *extra])
+        return status, out.getvalue()
+
+    def clean_tree(self) -> None:
+        self.add_library("fiff", ["fiff_global.h", "fiff_tag.h", "io/fiff_stream.h"],
+                         access=["fiff_global.h", "fiff_tag.h", "io/fiff_stream.h"])
+        self.add_library("inv", ["inv_global.h", "inv_operator.h", "sub/inv_part.h"])
+        self.write("inv/inv_operator.cpp", '#include "inv_operator.h"\n#include <mne/fiff/fiff_tag.h>\n#include <vector>\n')
+        self.write("inv/sub/inv_part.cpp", '#include "inv_part.h"\n#include <mne/inv/inv_global.h>\n')
+        self.policy["enforced"] = ["mne_fiff"]
+
+
+class TestPublicHeaders(HeaderTestCase):
+    def test_public_headers_come_from_the_install_list(self) -> None:
+        self.clean_tree()
+        libraries = checker.discover_libraries(self.libs)
+        self.assertEqual(["fiff.h", "fiff_global.h", "fiff_tag.h", "io/fiff_stream.h"], libraries["fiff"].public)
+
+    def test_direct_install_files_is_read(self) -> None:
+        self.write("ml/CMakeLists.txt", "project(mne_ml)\ninstall(FILES ml.h ml_model.h DESTINATION include/mne/ml)\n"
+                                        "install(FILES libort.so DESTINATION lib)\n")
+        self.assertEqual(["ml.h", "ml_model.h"], checker.discover_libraries(self.libs)["ml"].public)
+
+    def test_private_headers_are_recognised(self) -> None:
+        for private in ("detail/a.h", "a_p.h", "backends/onnx/a.h"):
+            self.assertTrue(checker.is_private(private), private)
+        self.assertFalse(checker.is_private("figures/a.h"))
+
+
+class TestCleanTree(HeaderTestCase):
+    def test_clean_tree_passes(self) -> None:
+        self.clean_tree()
+        status, output = self.run_checker()
+        self.assertEqual(0, status, output)
+
+
+class TestCompleteness(HeaderTestCase):
+    def test_new_public_header_without_access_header_update_fails_and_fix_repairs_it(self) -> None:
+        """AC-T11.1-1."""
+        self.clean_tree()
+        cmake = self.libs / "fiff" / "CMakeLists.txt"
+        cmake.write_text(cmake.read_text(encoding="utf-8").replace("    fiff_tag.h\n", "    fiff_tag.h\n    fiff_dir.h\n"),
+                         encoding="utf-8")
+        self.write("fiff/fiff_dir.h")
+
+        status, output = self.run_checker()
+        self.assertEqual(1, status, output)
+        self.assertIn("misses the public header fiff_dir.h", output)
+
+        status, output = self.run_checker("--fix")
+        self.assertEqual(0, status, output)
+        text = (self.libs / "fiff" / "fiff.h").read_text(encoding="utf-8")
+        self.assertIn('#include "fiff_dir.h"', text)
+        self.assertIn("@file     fiff.h", text)
+        self.assertIn("#ifndef FIFF_H", text)
+        self.assertEqual([], include_sections.check(text))
+        root = text.index('#include "fiff_dir.h"')
+        self.assertLess(root, text.index('#include "io/fiff_stream.h"'), "root headers come before subdirectories")
+        self.assertEqual(0, self.run_checker()[0])
+
+    def test_private_header_in_access_header_fails(self) -> None:
+        self.clean_tree()
+        path = self.libs / "fiff" / "fiff.h"
+        path.write_text(path.read_text(encoding="utf-8").replace(
+            '#include "fiff_tag.h"', '#include "fiff_tag.h"\n#include "detail/fiff_impl.h"'), encoding="utf-8")
+        status, output = self.run_checker()
+        self.assertEqual(1, status)
+        self.assertIn("private header detail/fiff_impl.h", output)
+
+    def test_fix_generates_a_missing_access_header(self) -> None:
+        self.clean_tree()
+        self.policy["enforced"].append("mne_inv")
+        self.assertEqual(1, self.run_checker()[0])
+        status, output = self.run_checker("--fix")
+        self.assertEqual(0, status, output)
+        text = (self.libs / "inv" / "inv.h").read_text(encoding="utf-8")
+        self.assertIn("@file     inv.h", text)
+        self.assertIn("mne_inv", text)
+        self.assertIn('#include "sub/inv_part.h"', text)
+        self.assertEqual([], include_sections.check(text))
+
+    def test_incomplete_access_header_of_a_reported_library_does_not_fail(self) -> None:
+        self.clean_tree()
+        self.policy["enforced"] = []
+        path = self.libs / "fiff" / "fiff.h"
+        path.write_text(path.read_text(encoding="utf-8").replace('#include "fiff_tag.h"\n', ""), encoding="utf-8")
+        status, output = self.run_checker("--fix")
+        self.assertEqual(0, status, output)
+        self.assertIn("incomplete, 1 of 3 public headers missing", output)
+        self.assertNotIn("fiff_tag.h", path.read_text(encoding="utf-8"), "--fix leaves reported libraries alone")
+
+    def test_optional_header_may_be_left_out(self) -> None:
+        self.clean_tree()
+        path = self.libs / "fiff" / "fiff.h"
+        path.write_text(path.read_text(encoding="utf-8").replace('#include "fiff_tag.h"\n', ""), encoding="utf-8")
+        self.assertEqual(1, self.run_checker()[0])
+        self.policy["optional"] = {"mne_fiff": {"fiff_tag.h": "needs Eigen"}}
+        self.assertEqual(0, self.run_checker()[0])
+
+
+class TestIncludes(HeaderTestCase):
+    def test_access_header_include_from_another_library_fails(self) -> None:
+        """AC-T11.1-2: <mne/fiff/fiff.h> in src/libs/mne/inv fails."""
+        self.clean_tree()
+        self.write("inv/inv_operator.cpp", '#include "inv_operator.h"\n#include <mne/fiff/fiff.h>\n')
+        status, output = self.run_checker()
+        self.assertEqual(1, status)
+        self.assertIn("access header of mne_fiff", output)
+
+    def test_header_listed_as_not_an_access_header_may_be_included(self) -> None:
+        self.clean_tree()
+        self.write("inv/inv_operator.cpp", '#include "inv_operator.h"\n#include <mne/fiff/fiff.h>\n')
+        self.policy["enforced"] = []
+        self.policy["not_access_headers"] = {"mne_fiff": "facade class, resolved by T13.3/T13.4 (D18)"}
+        self.assertEqual(0, self.run_checker()[0])
+
+    def test_relative_include_fails(self) -> None:
+        self.clean_tree()
+        self.write("inv/sub/inv_part.cpp", '#include "inv_part.h"\n#include "../inv_global.h"\n')
+        status, output = self.run_checker()
+        self.assertEqual(1, status)
+        self.assertIn('relative include "../inv_global.h"', output)
+
+    def test_quoted_include_across_libraries_fails(self) -> None:
+        self.clean_tree()
+        self.write("inv/inv_operator.cpp", '#include "inv_operator.h"\n#include "mne/fiff/fiff_tag.h"\n')
+        status, output = self.run_checker()
+        self.assertEqual(1, status)
+        self.assertIn("write <mne/fiff/fiff_tag.h>", output)
+
+    def test_angle_include_within_a_library_fails(self) -> None:
+        self.clean_tree()
+        self.write("inv/inv_operator.cpp", '#include <mne/inv/inv_operator.h>\n')
+        status, output = self.run_checker()
+        self.assertEqual(1, status)
+        self.assertIn('write "inv_operator.h"', output)
+
+    def test_angle_include_of_a_parent_directory_within_a_library_passes(self) -> None:
+        """From inv/sub, quoting inv_global.h would need '../', so <mne/inv/...> is the right style."""
+        self.clean_tree()
+        status, output = self.run_checker()
+        self.assertEqual(0, status, output)
+
+    def test_count_at_the_ceiling_passes_and_above_fails(self) -> None:
+        self.clean_tree()
+        self.write("inv/sub/inv_part.cpp", '#include "inv_part.h"\n#include "../inv_global.h"\n')
+        self.policy["ceilings"] = {"relative": {"mne_inv": 1}}
+        self.assertEqual(0, self.run_checker()[0])
+        self.write("inv/sub/inv_more.cpp", '#include "../inv_operator.h"\n')
+        status, output = self.run_checker()
+        self.assertEqual(1, status)
+        self.assertIn("relative: mne_inv has 2, ceiling 1", output)
+
+    def test_policy_naming_an_unknown_library_fails(self) -> None:
+        self.clean_tree()
+        self.policy["ceilings"] = {"style": {"mne_ghost": 1}}
+        status, output = self.run_checker()
+        self.assertEqual(1, status)
+        self.assertIn("'mne_ghost' is not a library", output)
+
+    def test_nested_library_is_its_own_library(self) -> None:
+        """acq/fiff includes acq across a library boundary and must use <mne/acq/...>."""
+        self.add_library("acq", ["acq_error.h"])
+        self.add_library("acq/fiff", ["acq_fiff.h"])
+        self.write("acq/fiff/acq_fiff.cpp", '#include "acq_fiff.h"\n#include <mne/acq/acq_error.h>\n')
+        self.assertEqual(0, self.run_checker()[0])
+        self.write("acq/fiff/acq_fiff.cpp", '#include "acq_fiff.h"\n#include "../acq_error.h"\n')
+        self.assertEqual(1, self.run_checker()[0])
+
+
+class TestShippedTree(unittest.TestCase):
+    def test_current_tree_passes(self) -> None:
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            status = checker.main([])
+        self.assertEqual(0, status, out.getvalue())
+
+    def test_report_is_deterministic(self) -> None:
+        policy = checker.load_policy(checker.POLICY_FILE)
+        first = checker.build_report(checker.REPO_ROOT, copy.deepcopy(policy))
+        second = checker.build_report(checker.REPO_ROOT, copy.deepcopy(policy))
+        self.assertEqual([f.as_dict() for f in first["findings"]], [f.as_dict() for f in second["findings"]])
+        self.assertEqual(first["counts"], second["counts"])
+
+
+if __name__ == "__main__":
+    unittest.main()

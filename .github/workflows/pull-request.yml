@@ -136,6 +136,10 @@ jobs:
     - name: Check Qt module allowlists
       run: python3 scripts/quality/audit_qt_modules.py --check
 
+    # T11.1: access headers complete; no access-header, cross-style or relative includes above their ceilings.
+    - name: Check access headers and include style
+      run: python3 scripts/quality/check_headers.py
+
     # TASK 12: TODO/FIXME/HACK markers and commented-out code per area may only fall (dead_code_policy.json).
     - name: Check TODO and commented-out code ceilings
       run: python3 scripts/quality/check_dead_code.py --ceilings

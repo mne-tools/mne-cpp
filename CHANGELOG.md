@@ -285,6 +285,13 @@ aliases; replace the old spelling as below.
   rises above its ceiling in `dead_code_policy.json` (today 76 markers and 961
   commented-out lines, down from 114 and about 2,170 on 8 Nov 2026), and
   `--update` lowers the ceilings after a clean-up.
+- `scripts/quality/check_headers.py` checks that each library's access header
+  `<mne/<lib>/<lib>.h>` includes every header the library installs and no
+  private one (enforced for acq, connectivity, fiff, fwd, lsl and mne; the
+  others are reported until T13.2), that no library includes another
+  library's access header, and caps cross-library include style and relative
+  `../` includes per library so they can only fall (`header_policy.json`).
+  `--fix` regenerates the enforced access headers.
 - Packages and the Qt builds leave out Qt Svg: the deploy scripts drop the
   svg image format and icon engine plugins (and with them QtSvg), and the Qt
   configure steps skip `qtsvg`. MNE-CPP writes SVG with its own writer and

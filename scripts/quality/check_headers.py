@@ -1,0 +1,548 @@
+#!/usr/bin/env python3
+# SPDX-License-Identifier: BSD-3-Clause
+# Copyright (c) 2026 MNE-CPP Authors
+#   Christoph Dinh <christoph.dinh@mne-cpp.org>
+
+#
+# @since    3.0.0
+# @date     November, 2026
+#
+#
+# @brief    Access headers and include style of the libraries (T11.1).
+"""Check the access headers and the include style of ``src/libs/mne``.
+
+Every library is a directory under ``src/libs/mne`` whose ``CMakeLists.txt`` calls
+``project()``; nested libraries such as ``acq/fiff`` count separately, and a file belongs
+to the deepest library that contains it. A library's public headers are the headers its
+``CMakeLists.txt`` installs (the list that ``install(FILES ...)`` receives, usually
+``foreach(_header ${HEADERS})``), read as text like ``audit_dependencies.py`` does.
+
+Rules
+-----
+``completeness``  The access header ``<mne/<lib>/<lib>.h>`` includes every public header
+                  of its library and nothing else of it: no missing public header, no
+                  private header (``*_p.h``, ``detail/``, ``backends/``) and no header the
+                  library does not install. Enforced for the libraries in the policy's
+                  ``enforced`` list; all others are reported, not enforced (generation is
+                  off until T13.2).
+``access``        No library includes the access header of another library
+                  (``#include <mne/fiff/fiff.h>`` in ``src/libs/mne/inv`` fails). Headers
+                  at the access-header path that are not access headers today (the facade
+                  classes ``Fiff``, ``MNE``, ``Fwd``) are listed in ``not_access_headers``.
+``style``         Across library boundaries ``#include <mne/<lib>/file.h>``; within a
+                  library ``#include "file.h"`` relative to the including file, and
+                  ``<mne/<lib>/...>`` only where a quoted include would need ``../``.
+``relative``      No relative include (a path with a ``..`` component).
+
+The counts of ``access``, ``style`` and ``relative`` per library may not exceed the
+policy's ``ceilings`` (today's values), so they can only fall.
+
+Usage
+-----
+    python3 scripts/quality/check_headers.py                   # check, exit 1 on a violation
+    python3 scripts/quality/check_headers.py --verbose         # also list every finding
+    python3 scripts/quality/check_headers.py --fix             # regenerate the enforced access headers
+    python3 scripts/quality/check_headers.py --json report.json
+    python3 scripts/quality/check_headers.py --print-ceilings  # ceilings equal to today's counts
+
+Exit codes
+----------
+    0   no violation (or ``--fix`` repaired every completeness finding)
+    1   at least one violation
+"""
+
+from __future__ import annotations
+
+import argparse
+import datetime as _datetime
+import json
+import re
+import sys
+from dataclasses import dataclass, field
+from pathlib import Path, PurePosixPath
+from typing import Any
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from audit_dependencies import collect_variables, expand, strip_cmake_comments  # noqa: E402
+
+REPO_ROOT = Path(__file__).resolve().parents[2]
+POLICY_FILE = Path(__file__).resolve().parent / "header_policy.json"
+LIBRARIES_SUBDIR = PurePosixPath("src/libs/mne")
+SOURCE_EXTENSIONS = {".h", ".hpp", ".hh", ".inl", ".tpp", ".c", ".cc", ".cpp", ".cxx", ".mm"}
+HEADER_EXTENSIONS = {".h", ".hpp", ".hh"}
+RATCHETED_RULES = ("access", "style", "relative")
+SEPARATOR = "//" + "=" * 109
+
+_PROJECT_RE = re.compile(r"^[ \t]*project\s*\(\s*([A-Za-z0-9_.+-]+)", re.MULTILINE | re.IGNORECASE)
+_FOREACH_RE = re.compile(
+    r"\bforeach\s*\(\s*([A-Za-z_]\w*)\s+([^)]*)\)(.*?)\bendforeach\s*\(\s*\)", re.DOTALL | re.IGNORECASE
+)
+_INSTALL_FILES_RE = re.compile(r"\binstall\s*\(\s*FILES\s+(.*?)\)", re.DOTALL | re.IGNORECASE)
+_INCLUDE_RE = re.compile(r'^[ \t]*#[ \t]*include[ \t]*([<"])([^>"]+)[>"]', re.MULTILINE)
+_GUARD_RE = re.compile(r"^[ \t]*#[ \t]*ifndef[ \t]+(\w+)[ \t]*\n[ \t]*#[ \t]*define[ \t]+\1\b", re.MULTILINE)
+
+
+# --------------------------------------------------------------------------------------------------------
+# Libraries and their public headers
+# --------------------------------------------------------------------------------------------------------
+
+
+@dataclass
+class Library:
+    name: str
+    directory: str  # relative to src/libs/mne, posix
+    public: list[str] = field(default_factory=list)  # relative to the library directory
+
+    @property
+    def include_prefix(self) -> str:
+        return f"mne/{self.directory}"
+
+    @property
+    def access_header(self) -> str:
+        return f"{PurePosixPath(self.directory).name}.h"
+
+
+def is_private(relative: str) -> bool:
+    """``*_p.h``, ``detail/`` and ``backends/`` are implementation, never API."""
+    path = PurePosixPath(relative)
+    return path.stem.endswith("_p") or "detail" in path.parts[:-1] or "backends" in path.parts[:-1]
+
+
+def _strip_source_dir(token: str) -> str:
+    for prefix in ("${CMAKE_CURRENT_SOURCE_DIR}/", "${CMAKE_CURRENT_LIST_DIR}/", "${PROJECT_SOURCE_DIR}/"):
+        if token.startswith(prefix):
+            return token[len(prefix):]
+    return token
+
+
+def installed_headers(text: str) -> list[str]:
+    """The header paths a CMakeLists.txt passes to ``install(FILES ...)``, relative to its directory."""
+    variables = collect_variables(text)
+    headers: list[str] = []
+
+    def add(token: str) -> None:
+        token = _strip_source_dir(token)
+        if PurePosixPath(token).suffix in HEADER_EXTENSIONS and "${" not in token and token not in headers:
+            headers.append(token)
+
+    loop_spans: list[tuple[int, int]] = []
+    for match in _FOREACH_RE.finditer(text):
+        loop_var, items, body = match.groups()
+        install = _INSTALL_FILES_RE.search(body)
+        if install is None or f"${{{loop_var}}}" not in install.group(1) or "include" not in install.group(1):
+            continue
+        loop_spans.append(match.span())
+        values, _ = expand([t.strip('"') for t in items.split()], variables)
+        for value in values:
+            add(value)
+
+    for match in _INSTALL_FILES_RE.finditer(text):
+        if any(start <= match.start() < end for start, end in loop_spans):
+            continue
+        body = match.group(1)
+        if "DESTINATION" not in body or not re.search(r"DESTINATION\s+\"?include", body):
+            continue
+        files = body.split("DESTINATION")[0]
+        values, _ = expand([t.strip('"') for t in files.split()], variables)
+        for value in values:
+            add(value)
+    return sorted(headers)
+
+
+def discover_libraries(libraries_dir: Path) -> dict[str, Library]:
+    """Every library under ``libraries_dir``, keyed by its directory relative to it."""
+    libraries: dict[str, Library] = {}
+    for cmake in sorted(libraries_dir.rglob("CMakeLists.txt")):
+        if cmake.parent == libraries_dir:
+            continue
+        text = strip_cmake_comments(cmake.read_text(encoding="utf-8"))
+        match = _PROJECT_RE.search(text)
+        if match is None:
+            continue
+        directory = cmake.parent.relative_to(libraries_dir).as_posix()
+        libraries[directory] = Library(match.group(1), directory, installed_headers(text))
+    return libraries
+
+
+def owner_of(relative: str, directories: list[str]) -> str | None:
+    """The deepest library directory that contains ``relative`` (both relative to src/libs/mne)."""
+    best: str | None = None
+    for directory in directories:
+        if relative == directory or relative.startswith(directory + "/"):
+            if best is None or len(directory) > len(best):
+                best = directory
+    return best
+
+
+# --------------------------------------------------------------------------------------------------------
+# Findings
+# --------------------------------------------------------------------------------------------------------
+
+
+@dataclass(frozen=True)
+class Finding:
+    rule: str
+    library: str
+    location: str
+    message: str
+
+    def render(self) -> str:
+        return f"{self.rule:12} {self.location}: {self.message}"
+
+    def as_dict(self) -> dict[str, str]:
+        return {"rule": self.rule, "library": self.library, "location": self.location, "message": self.message}
+
+
+def _normalise(path: PurePosixPath) -> PurePosixPath | None:
+    parts: list[str] = []
+    for part in path.parts:
+        if part == "..":
+            if not parts:
+                return None
+            parts.pop()
+        elif part != ".":
+            parts.append(part)
+    return PurePosixPath(*parts) if parts else None
+
+
+def access_headers(libraries: dict[str, Library], libraries_dir: Path, policy: dict[str, Any]) -> dict[str, str]:
+    """Path (relative to src/libs/mne) -> library name, for the access headers that exist and are access headers."""
+    not_access = {k for k in policy.get("not_access_headers", {}) if not k.startswith("$")}
+    result: dict[str, str] = {}
+    for directory, library in libraries.items():
+        path = f"{directory}/{library.access_header}"
+        if library.name in not_access or not (libraries_dir / path).is_file():
+            continue
+        result[path] = library.name
+    return result
+
+
+def scan_includes(
+    repo_root: Path, libraries: dict[str, Library], policy: dict[str, Any]
+) -> list[Finding]:
+    """Findings of the rules ``access``, ``style`` and ``relative`` over every source file."""
+    libraries_dir = repo_root / LIBRARIES_SUBDIR
+    directories = sorted(libraries)
+    access = access_headers(libraries, libraries_dir, policy)
+    findings: list[Finding] = []
+
+    for path in sorted(libraries_dir.rglob("*")):
+        if path.suffix not in SOURCE_EXTENSIONS or not path.is_file():
+            continue
+        relative = path.relative_to(libraries_dir).as_posix()
+        own = owner_of(relative, directories)
+        if own is None:
+            continue
+        own_name = libraries[own].name
+        location = f"{LIBRARIES_SUBDIR}/{relative}"
+        file_dir = PurePosixPath(relative).parent
+        text = path.read_text(encoding="utf-8", errors="replace")
+
+        for match in _INCLUDE_RE.finditer(text):
+            delimiter, target = match.groups()
+            line = text.count("\n", 0, match.start()) + 1
+            where = f"{location}:{line}"
+            spelled = f"<{target}>" if delimiter == "<" else f'"{target}"'
+
+            if ".." in PurePosixPath(target).parts:
+                findings.append(Finding("relative", own_name, where, f"relative include {spelled}"))
+                continue
+
+            if delimiter == "<":
+                if not target.startswith("mne/"):
+                    continue
+                resolved = PurePosixPath(target[len("mne/"):]).as_posix()
+                quoted_ok = False
+                via_root = False
+            else:
+                candidate = _normalise(file_dir / target)
+                if candidate is not None and (libraries_dir / candidate.as_posix()).is_file():
+                    resolved = candidate.as_posix()
+                    quoted_ok = True
+                    via_root = False
+                elif target.startswith("mne/") and (libraries_dir / target[len("mne/"):]).is_file():
+                    resolved = target[len("mne/"):]
+                    quoted_ok = False
+                    via_root = True
+                else:
+                    continue  # generated or third-party header
+
+            target_owner = owner_of(resolved, directories)
+            if target_owner is None:
+                continue
+
+            if target_owner != own:
+                other = libraries[target_owner].name
+                if delimiter == '"':
+                    findings.append(Finding(
+                        "style", own_name, where,
+                        f"{spelled} includes {other} across a library boundary; write <mne/{resolved}>"))
+                elif resolved in access:
+                    findings.append(Finding(
+                        "access", own_name, where,
+                        f"{spelled} is the access header of {other}; include the headers this file uses"))
+                continue
+
+            if via_root:
+                findings.append(Finding(
+                    "style", own_name, where, f'{spelled} is in the same library; write "<path relative to this file>"'))
+            elif delimiter == "<" and not quoted_ok:
+                inside = PurePosixPath(resolved)
+                if file_dir in inside.parents:
+                    short = inside.relative_to(file_dir).as_posix()
+                    findings.append(Finding(
+                        "style", own_name, where, f'{spelled} is in the same library; write "{short}"'))
+    return findings
+
+
+def check_completeness(
+    libraries: dict[str, Library], libraries_dir: Path, policy: dict[str, Any]
+) -> tuple[list[Finding], dict[str, dict[str, Any]]]:
+    """Completeness findings of every library and a status summary per library."""
+    enforced = set(policy.get("enforced", []))
+    not_access = {k: v for k, v in policy.get("not_access_headers", {}).items() if not k.startswith("$")}
+    optional_all = {k: v for k, v in policy.get("optional", {}).items() if not k.startswith("$")}
+    findings: list[Finding] = []
+    status: dict[str, dict[str, Any]] = {}
+
+    for directory, library in sorted(libraries.items(), key=lambda item: item[1].name):
+        access_rel = library.access_header
+        access_path = libraries_dir / directory / access_rel
+        location = f"{LIBRARIES_SUBDIR}/{directory}/{access_rel}"
+        optional = set(optional_all.get(library.name, {}))
+        expected = [h for h in library.public if h != access_rel and not is_private(h) and h not in optional]
+        entry: dict[str, Any] = {"enforced": library.name in enforced, "public_headers": len(expected)}
+        status[library.name] = entry
+
+        if library.name in not_access:
+            entry["state"] = "not an access header"
+            entry["reason"] = not_access[library.name]
+            continue
+        if not access_path.is_file():
+            entry["state"] = "absent"
+            if library.name in enforced:
+                findings.append(Finding("completeness", library.name, location, "access header is missing"))
+            continue
+
+        included: list[str] = []
+        problems: list[str] = []
+        text = access_path.read_text(encoding="utf-8", errors="replace")
+        for match in _INCLUDE_RE.finditer(text):
+            delimiter, target = match.groups()
+            if delimiter == "<":
+                prefix = library.include_prefix + "/"
+                if not target.startswith(prefix):
+                    continue
+                relative = target[len(prefix):]
+            else:
+                normalised = _normalise(PurePosixPath(target))
+                if normalised is None:
+                    continue
+                relative = normalised.as_posix()
+            included.append(relative)
+            if is_private(relative):
+                problems.append(f"includes the private header {relative}")
+            elif relative not in library.public:
+                problems.append(f"includes {relative}, which {library.name} does not install")
+
+        missing = [h for h in expected if h not in included]
+        problems += [f"misses the public header {h}" for h in missing]
+        entry["state"] = "complete" if not problems else "incomplete"
+        entry["missing"] = len(missing)
+        if library.name in enforced:
+            findings += [Finding("completeness", library.name, location, p) for p in problems]
+    return findings, status
+
+
+# --------------------------------------------------------------------------------------------------------
+# Generation
+# --------------------------------------------------------------------------------------------------------
+
+
+def generate_access_header(library: Library, libraries_dir: Path, policy: dict[str, Any]) -> str:
+    """The access header of ``library``: its public headers, sorted, grouped by subdirectory."""
+    optional = set(policy.get("optional", {}).get(library.name, {}))
+    access_rel = library.access_header
+    headers = [h for h in library.public if h != access_rel and not is_private(h) and h not in optional]
+    path = libraries_dir / library.directory / access_rel
+    existing = path.read_text(encoding="utf-8") if path.is_file() else ""
+
+    stem = PurePosixPath(library.directory).name
+    end = existing.find("*/")
+    if existing.startswith(SEPARATOR) and "@file" in existing[: end if end >= 0 else 0]:
+        block = existing[: end + 2]
+    else:
+        today = _datetime.date.today()
+        block = "\n".join([
+            SEPARATOR,
+            "/**",
+            " * SPDX-License-Identifier: BSD-3-Clause",
+            f" * Copyright (c) {today.year} MNE-CPP Authors",
+            " *",
+            f" * @file     {access_rel}",
+            f" * @author   {policy.get('generated_author', 'MNE-CPP Authors')}",
+            " * @since    3.0.0",
+            f" * @date     {today.strftime('%B %Y')}",
+            f" * @brief    Access header of {library.name}: includes its complete public API.",
+            " */",
+        ])
+    guard_match = _GUARD_RE.search(existing)
+    guard = guard_match.group(1) if guard_match else f"{stem.upper()}_{stem.upper()}_H"
+
+    groups: dict[str, list[str]] = {}
+    for header in headers:
+        groups.setdefault(PurePosixPath(header).parent.as_posix(), []).append(header)
+    ordered = sorted(groups, key=lambda d: (d != ".", d))
+
+    lines = [block, "", f"#ifndef {guard}", f"#define {guard}", "", SEPARATOR, "// INCLUDES", SEPARATOR, ""]
+    for position, directory in enumerate(ordered):
+        if position:
+            lines.append("")
+        lines += [f'#include "{h}"' for h in sorted(groups[directory])]
+    lines += ["", f"#endif // {guard}", ""]
+    return "\n".join(lines)
+
+
+# --------------------------------------------------------------------------------------------------------
+# Ceilings and report
+# --------------------------------------------------------------------------------------------------------
+
+
+def count_by_rule(findings: list[Finding]) -> dict[str, dict[str, int]]:
+    counts: dict[str, dict[str, int]] = {rule: {} for rule in RATCHETED_RULES}
+    for finding in findings:
+        if finding.rule in counts:
+            counts[finding.rule][finding.library] = counts[finding.rule].get(finding.library, 0) + 1
+    return {rule: dict(sorted(values.items())) for rule, values in counts.items()}
+
+
+def check_ceilings(counts: dict[str, dict[str, int]], policy: dict[str, Any]) -> tuple[list[str], list[str]]:
+    """Failures above a ceiling, and notes where a ceiling can be lowered."""
+    ceilings = policy.get("ceilings", {})
+    failures: list[str] = []
+    notes: list[str] = []
+    for rule in RATCHETED_RULES:
+        limits = {k: v for k, v in ceilings.get(rule, {}).items() if not k.startswith("$")}
+        for library in sorted(set(limits) | set(counts.get(rule, {}))):
+            count = counts.get(rule, {}).get(library, 0)
+            limit = int(limits.get(library, 0))
+            if count > limit:
+                failures.append(f"{rule}: {library} has {count}, ceiling {limit}")
+            elif count < limit:
+                notes.append(f"{rule}: {library} has {count}, ceiling {limit}; lower the ceiling")
+    return failures, notes
+
+
+def build_report(repo_root: Path, policy: dict[str, Any]) -> dict[str, Any]:
+    libraries_dir = repo_root / LIBRARIES_SUBDIR
+    libraries = discover_libraries(libraries_dir)
+    include_findings = scan_includes(repo_root, libraries, policy)
+    completeness, status = check_completeness(libraries, libraries_dir, policy)
+    counts = count_by_rule(include_findings)
+    failures, notes = check_ceilings(counts, policy)
+    failures += [f"completeness: {f.library}: {f.message}" for f in completeness]
+    return {
+        "libraries": libraries,
+        "findings": include_findings + completeness,
+        "access_headers": status,
+        "counts": counts,
+        "failures": failures,
+        "notes": notes,
+    }
+
+
+def known_libraries_problems(libraries: dict[str, Library], policy: dict[str, Any]) -> list[str]:
+    """Policy entries that name no library."""
+    names = {library.name for library in libraries.values()}
+    problems: list[str] = []
+    mentioned = list(policy.get("enforced", []))
+    for key in ("not_access_headers", "optional"):
+        mentioned += [k for k in policy.get(key, {}) if not k.startswith("$")]
+    for rule in RATCHETED_RULES:
+        mentioned += [k for k in policy.get("ceilings", {}).get(rule, {}) if not k.startswith("$")]
+    for name in sorted(set(mentioned)):
+        if name not in names:
+            problems.append(f"policy: '{name}' is not a library under {LIBRARIES_SUBDIR}")
+    return problems
+
+
+def render_text(report: dict[str, Any], verbose: bool) -> str:
+    lines = ["Access headers"]
+    for name, entry in sorted(report["access_headers"].items()):
+        mark = "enforced" if entry["enforced"] else "reported"
+        detail = entry["state"]
+        if entry["state"] == "incomplete":
+            detail += f", {entry['missing']} of {entry['public_headers']} public headers missing"
+        lines.append(f"  {name:20} {mark:9} {detail}")
+    lines.append("")
+    lines.append("Include rules (count per library)")
+    for rule in RATCHETED_RULES:
+        values = report["counts"].get(rule, {})
+        total = sum(values.values())
+        listed = ", ".join(f"{k} {v}" for k, v in values.items()) or "none"
+        lines.append(f"  {rule:9} {total:5}  {listed}")
+    if verbose:
+        lines.append("")
+        lines += [finding.render() for finding in report["findings"]]
+    if report["notes"]:
+        lines.append("")
+        lines += [f"note: {note}" for note in report["notes"]]
+    lines.append("")
+    if report["failures"]:
+        lines += [f"FAIL {failure}" for failure in report["failures"]]
+        lines.append(f"{len(report['failures'])} violation(s)")
+    else:
+        lines.append("OK: access headers and includes follow the rules.")
+    return "\n".join(lines)
+
+
+def load_policy(path: Path) -> dict[str, Any]:
+    return json.loads(path.read_text(encoding="utf-8"))
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(description="Check the access headers and include style of the libraries.")
+    parser.add_argument("--root", type=Path, default=REPO_ROOT, help="repository root (default: this checkout)")
+    parser.add_argument("--policy", type=Path, default=POLICY_FILE, help="path to header_policy.json")
+    parser.add_argument("--fix", action="store_true", help="regenerate the enforced access headers that fail")
+    parser.add_argument("--verbose", action="store_true", help="list every finding")
+    parser.add_argument("--json", type=Path, dest="json_path", help="write the report as JSON")
+    parser.add_argument("--print-ceilings", action="store_true", help="print ceilings equal to today's counts")
+    args = parser.parse_args(argv)
+
+    root = args.root.resolve()
+    policy = load_policy(args.policy)
+    libraries_dir = root / LIBRARIES_SUBDIR
+    report = build_report(root, policy)
+
+    if args.fix:
+        to_fix = sorted({f.library for f in report["findings"] if f.rule == "completeness"})
+        by_name = {library.name: library for library in report["libraries"].values()}
+        for name in to_fix:
+            library = by_name[name]
+            path = libraries_dir / library.directory / library.access_header
+            path.write_text(generate_access_header(library, libraries_dir, policy), encoding="utf-8")
+            print(f"regenerated {LIBRARIES_SUBDIR}/{library.directory}/{library.access_header}")
+        report = build_report(root, policy)
+
+    report["failures"] = known_libraries_problems(report["libraries"], policy) + report["failures"]
+
+    if args.print_ceilings:
+        print(json.dumps({rule: report["counts"][rule] for rule in RATCHETED_RULES}, indent=2))
+        return 0
+
+    if args.json_path:
+        payload = {
+            "access_headers": report["access_headers"],
+            "counts": report["counts"],
+            "failures": report["failures"],
+            "findings": [f.as_dict() for f in report["findings"]],
+        }
+        args.json_path.write_text(json.dumps(payload, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+
+    print(render_text(report, args.verbose))
+    return 1 if report["failures"] else 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

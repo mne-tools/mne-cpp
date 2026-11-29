@@ -94,6 +94,16 @@ their kind, in this order, and leaves out a banner without includes:
 `--fix` regroups them; a group under `#if` moves as a whole, and a block that
 defines a macro between includes is left for you to arrange.
 
+Inside `src/libs/mne`, include a header of another library as `<mne/<lib>/file.h>`
+and a header of the same library as `"file.h"`, relative to the including file;
+use `<mne/<lib>/...>` within a library only where the quoted path would need
+`../`. Never include another library's access header (`<mne/fiff/fiff.h>`): include
+the headers the file uses. An access header `<mne/<lib>/<lib>.h>` includes every
+public header of its library (the headers its `CMakeLists.txt` installs) and no
+private one (`*_p.h`, `detail/`, `backends/`). `scripts/quality/check_headers.py`
+checks these rules against the ceilings in `header_policy.json`, which may only
+fall; `--fix` regenerates the access headers the policy enforces.
+
 Use exactly this version: other clang-format releases lay out some constructs
 differently and the check would fail. Most IDEs can run clang-format on save;
 point them at the pinned binary (`which clang-format` after the `pip install`).
