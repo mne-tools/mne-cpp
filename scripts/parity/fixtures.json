@@ -113,6 +113,29 @@
         "src/tests/test_mne_ctf_comp_python/data/ctf_grade3_raw.fif": "66a014728d64722458ff98197f5cb4fb83369587e97f0e3ae5f3612977095c72"
       }
     },
+    "test_mne_flash_bem": {
+      "generators": [
+        "src/tests/test_mne_flash_bem/data/make_flash_fixtures.py"
+      ],
+      "fixtures": {
+        "src/tests/test_mne_flash_bem/data/inner_skull.surf": "3a341acdebec6410c19c72ab8bade39f8815189cb4ad0029c3f4b0606740439c",
+        "src/tests/test_mne_flash_bem/data/inner_skull.tri": "ff753b1ccc72cca9e0abaf816720b41c64b40ba33d63a514ba21c13f05dc282a",
+        "src/tests/test_mne_flash_bem/data/outer_skin.surf": "f4790043fd73d786ba6705705649c823643e536da1c2766637f352c26015763b",
+        "src/tests/test_mne_flash_bem/data/outer_skin.tri": "b5eb4ad758682e306487d56d29ed8a65cbd81ff00fdbc7da3f82a8abd6ca6211",
+        "src/tests/test_mne_flash_bem/data/outer_skull.surf": "9b28be75f3b923c3905c4d66f9a19204e165c42f6f60ac2e63de9c1040947ae2",
+        "src/tests/test_mne_flash_bem/data/outer_skull.tri": "ec26463d199919dfc6471d873d40f93fe63a141bbd43d01742fec94a9e3ac4b7",
+        "src/tests/test_mne_flash_bem/data/volume.mgz": "1a93c840b9c4616232fe6ad1b38504297f0662f3b8c845fd319aba081090b22a"
+      }
+    },
+    "test_mne_setup_mri": {
+      "generators": [
+        "src/tests/test_mne_setup_mri/data/make_setup_mri_fixtures.py"
+      ],
+      "fixtures": {
+        "src/tests/test_mne_setup_mri/data/T1.mgz": "4f6b77ae08184889cb1648095dd52bd02406152c66824e1f4bc75f54986f19e2",
+        "src/tests/test_mne_setup_mri/data/brain.mgh": "9c7f7ceb5e428dcdb967637daaf66e7c214e155d45a4203a690aee6821f1449b"
+      }
+    },
     "test_mne_source_space_ops_python": {
       "generators": [
         "src/tests/test_mne_source_space_ops_python/make_bem_normals_fixture.py",
@@ -130,6 +153,34 @@
         "src/tests/test_mne_source_space_ops_python/data/morph-subjects/small/surf/lh.sphere.reg": "3b68873a255b30e04b118d6a5c9f29ffe886de35694ec0d46c0ba4e52743ac82",
         "src/tests/test_mne_source_space_ops_python/data/morph-subjects/small/surf/rh.sphere.reg": "aaf4baaeb2173d60906449ba13c0a6428b1ddf2ef984f2e9850d1a8bc3c2c419",
         "src/tests/test_mne_source_space_ops_python/data/sample-vol25-src.fif": "9e31c11f1e9547e7386e3253283a558bef399359b1fd406baae0552b2e1a7f82"
+      }
+    },
+    "test_mne_surf2bem": {
+      "generators": [
+        "src/tests/test_mne_surf2bem/data/make_surf2bem_oracle.py"
+      ],
+      "fixtures": {
+        "src/tests/test_mne_surf2bem/data/brain.surf": "034011f091eacda17b32576c9f36cb83cb160966607bf46aefa43a178f70e2c6",
+        "src/tests/test_mne_surf2bem/data/head.surf": "1f19dc2fc59789d6fe726b51077818718b8f21678e8f2411c32fa2f2ed4d0cbe",
+        "src/tests/test_mne_surf2bem/data/head_numbered.tri": "cac02c391ce995a93832ba50eb5a59cfb54ed03eed50315498d59fbebd379ead",
+        "src/tests/test_mne_surf2bem/data/head_plain.tri": "fb5a3728cf4669e53457366332aef7b7a83d59b40de73fabdb665ea90a165c1c",
+        "src/tests/test_mne_surf2bem/data/shift_reference.fif": "46244858492c165086b5e2ba5f43a8ec1c767289a2cb935df7070482c2067b1f",
+        "src/tests/test_mne_surf2bem/data/skull.surf": "82424402f9a31630d49fae7322985323fdcc5bb2005813e60ec43fbc2ddc8c2c",
+        "src/tests/test_mne_surf2bem/data/three_layer_reference.fif": "913b71131f214d77d440983b9a16abcb1378bd78eab3dd9acc74bc0d8cd8cc8c",
+        "src/tests/test_mne_surf2bem/data/tri_reference.fif": "d155f6312eb1a00fcf77e7c34c013ef5bafa17714bf550de37ef73bdeb79ef91"
+      }
+    },
+    "test_mne_watershed_bem": {
+      "generators": [
+        "src/tests/test_mne_watershed_bem/data/make_watershed_fixtures.py"
+      ],
+      "fixtures": {
+        "src/tests/test_mne_watershed_bem/data/T1.mgz": "c8bc0b2c09bc6c406a5eedcb9dd92ea4ba2a66d74aa8ba360a575bded537d090",
+        "src/tests/test_mne_watershed_bem/data/head_bem_reference.fif": "46e9cc06c55e8cfdaee1d4a2b2b0ddedf3de8351804e7d78bed561a67f847d83",
+        "src/tests/test_mne_watershed_bem/data/ws_brain_surface": "163a20a4d5a1c51f9fc8f93b0fac4c36d6c93fcf25dbf4055cc3bd7001b74e10",
+        "src/tests/test_mne_watershed_bem/data/ws_inner_skull_surface": "fa840ed67d40dd187f2c4811b2cd9854783527ea82bdd2b90b0d8d861297ce0b",
+        "src/tests/test_mne_watershed_bem/data/ws_outer_skin_surface": "812eeedda596efb75c0981362d25ca53fdabea25e46ff990c82ebabddd3a4aeb",
+        "src/tests/test_mne_watershed_bem/data/ws_outer_skull_surface": "8846cb25b473279becdb495fbb0f2c266d5fa207a12fcce88ac5b55a79f519c7"
       }
     },
     "test_source_estimate_io": {
@@ -175,6 +226,31 @@
       "generators": [],
       "fixtures": {
         "src/tests/test_tool_data_pipeline/data/eximia.nxe": "6e8cfa23ada042b960babfaaf98588eb2587e6c909cd48942891336f018e3e48"
+      }
+    },
+    "test_tool_forward_surface": {
+      "generators": [
+        "src/tests/test_tool_forward_surface/data/make_forward_surface_oracle.py"
+      ],
+      "fixtures": {
+        "src/tests/test_tool_forward_surface/data/avg-fwd.fif": "bfe71d55154b12a46956d1ca21ccc5bdadda73b92fbcfb113ea88331ec97b421",
+        "src/tests/test_tool_forward_surface/data/from-to-morph.fif": "ddde16ffa4d6c595d991d06eaee7e1b92d99322a82f2769c5efe054d4ccddaa0",
+        "src/tests/test_tool_forward_surface/data/fwd-src.fif": "df5f9da8789aa8b67840a7288d95d71597be521fb6ae33c952a11761f62b54d2",
+        "src/tests/test_tool_forward_surface/data/fwd_a-fwd.fif": "34de1908711bbf4e88d7509c6c8ae88bfbc2cd23ed71777cd1b64a1658f1f076",
+        "src/tests/test_tool_forward_surface/data/fwd_b-fwd.fif": "8528ee0d591333c9002a2529955e266ccdd968926c28b562a98f415557738ba7",
+        "src/tests/test_tool_forward_surface/data/fwd_meas.fif": "67fb0cdd357fab29615194632d176cd54686a43dffd85506c191b09940dd773b",
+        "src/tests/test_tool_forward_surface/data/lh.input.label": "97edf27ddc0ccf58d3f65982f1a51a29a2e19447e35fcb5f56dcb416798ba32c",
+        "src/tests/test_tool_forward_surface/data/morphed-lh.label": "80b67445756e679145c8c2f0014a0e3202fb8485af9c380e149e6a03cde6aeae",
+        "src/tests/test_tool_forward_surface/data/sphere_fit-bem.fif": "93c27fbd53b6c12053edd57a652ef7b2d00e519177abfbe3854b5ac40d8cc00d",
+        "src/tests/test_tool_forward_surface/data/sphere_fit.surf": "eff07d4ff55b4a9aa7bae35d17cd368339a06d88eae1fc0a0c0525ff71ceb40c",
+        "src/tests/test_tool_forward_surface/data/sphere_fit_reference.txt": "4a83bcd6e60b661f5fb93a7454424ae56a79e089a1f536a4682d0faf3beeecf7",
+        "src/tests/test_tool_forward_surface/data/subjects/from/surf/lh.sphere.reg": "0e1581149e861f0d2701e985020215427eaf1690399120b17cbd41dfa9b05c00",
+        "src/tests/test_tool_forward_surface/data/subjects/from/surf/rh.sphere.reg": "470d469ce521cafde494f7217192fec2aab86588736faff8734a56a50dc8c819",
+        "src/tests/test_tool_forward_surface/data/subjects/to/surf/lh.sphere.reg": "6a6d1c3113889d45f880e7aa43a0986a8b96e203f9caf0feefe2fc5f26a16790",
+        "src/tests/test_tool_forward_surface/data/subjects/to/surf/lh.white": "f5ae3b8d0517054c1f1ae0280ca61eb059c3aefe23786b8644f2d4a7a21a61c0",
+        "src/tests/test_tool_forward_surface/data/subjects/to/surf/rh.sphere.reg": "0766145c32a8caa297a4e35631416795311b6fb189b7d2f371c235936f45b6b6",
+        "src/tests/test_tool_forward_surface/data/vol-src-reference.fif": "4a3e34829ee495e2214a0a59f287ed554156e72cfc43b21774207b2ef506f968",
+        "src/tests/test_tool_forward_surface/data/vol_bem.fif": "21563309c2e573e299f30a2eddf3fb04543e107e5ce006ee12aa25a4574b619d"
       }
     },
     "test_viz_brain_view": {

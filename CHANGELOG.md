@@ -324,6 +324,22 @@ aliases; replace the old spelling as below.
   invalid parameters) and `measinfo` accepts aliases. `mne_acq_bench` gains
   `--rows` to run rows by name prefix and reports samples, blocks and lost
   samples of single-stream runs.
+- Forward and surface tools are tested against MNE-Python and MNE-C
+  conventions (T1.3; all ten above 88% line coverage, `mne_watershed_bem`
+  and `mne_flash_bem` from 35% and 65%): `mne_watershed_bem` and
+  `mne_flash_bem` run on every platform against a FreeSurfer stub
+  (`mne_freesurfer_stub`) that logs each call and writes its outputs, and
+  `test_tool_forward_surface` checks `mne_forward_solution`,
+  `mne_average_forward_solutions`, `mne_make_morph_maps`,
+  `mne_morph_labels`, `mne_volume_source_space` and
+  `mne_fit_sphere_to_surf`. Seven defects are fixed: `mne_watershed_bem` and
+  `mne_fit_sphere_to_surf` read surfaces whose names name no hemisphere;
+  `mne_flash_bem` and `mne_surf2bem` read the numbered `.tri` files of
+  `mri_make_bem_surfaces`; `mne_flash_bem` writes its surfaces in
+  millimetres; `mne_surf2bem` keeps each surface's conductivity when it
+  reorders the layers; `mne_morph_labels` writes label positions in
+  millimetres. `mne_surf2bem --ico` stops with an error instead of being
+  ignored (decimation is not implemented).
 - The coverage gate also holds every library, application, MNE Scan plugin
   and tool to a floor of its own (`unit_floors` in `coverage_policy.json`,
   whole percents seeded from the last coverage run); a unit without a floor

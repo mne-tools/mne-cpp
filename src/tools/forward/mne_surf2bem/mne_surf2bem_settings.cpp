@@ -78,7 +78,7 @@ MNESurf2BemSettings::MNESurf2BemSettings(int* argc, char** argv)
             mne::Log::info("  --meters          Coordinates in meters (ASCII files only, default: mm).");
             mne::Log::info("  --coordf no       Coordinate frame for ASCII file vertices.");
             mne::Log::info("  --shift val       Shift vertices by val [mm] along normals.");
-            mne::Log::info("  --ico number      Downsample to icosahedron subdivision (0-6).");
+            mne::Log::info("  --ico number      Downsample to icosahedron subdivision (0-6); not supported yet.");
             mne::Log::info("  --sigma val       Compartment conductivity [S/m].");
             mne::Log::info("  --force           Load surface despite topological defects.");
             mne::Log::info("  --check           Perform topology and solid angle checks.");

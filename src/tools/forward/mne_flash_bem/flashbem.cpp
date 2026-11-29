@@ -59,6 +59,7 @@
 #include <format>
 #include <fstream>
 #include <print>
+#include <sstream>
 #include <string>
 #include <string_view>
 #include <system_error>
@@ -176,6 +177,80 @@ std::string currentDateTimeText()
                        local.tm_min,
                        local.tm_sec,
                        local.tm_year + 1900);
+}
+
+// Reads an ASCII triangle file as mne_convert_surface --tri --swap does (mne_load_ascii_surface of MNE-C, read_tri
+// of MNE-Python): mri_make_bem_surfaces numbers every vertex and triangle line ("k x y z", "k v1 v2 v3"), plain files
+// do not, and vertex lines may carry normals (6/7 items) or patch geometry (14/17 items). The triangles are
+// clockwise and 1-based; they come back counterclockwise and 0-based, the vertices in mm.
+bool readTriFile(const std::string& fileName, MatrixX3f& rr, MatrixX3i& tris)
+{
+    std::ifstream in(path_from_utf8(fileName));
+    if (!in) {
+        Log::critical("Could not open {}", fileName);
+        return false;
+    }
+    std::string line;
+    int nvert = 0;
+    if (!std::getline(in, line) || !(std::istringstream(line) >> nvert) || nvert <= 0) {
+        Log::critical("Invalid vertex count in {}", fileName);
+        return false;
+    }
+    std::vector<std::string> lines;
+    lines.reserve(static_cast<std::size_t>(nvert));
+    for (int k = 0; k < nvert && std::getline(in, line); ++k)
+        lines.push_back(line);
+    std::size_t items = 0;
+    if (!lines.empty()) {
+        std::istringstream first(lines.front());
+        for (std::string item; first >> item;)
+            ++items;
+    }
+    if (std::ssize(lines) != nvert || (items != 3 && items != 4 && items != 6 && items != 7 && items != 14 && items != 17)) {
+        Log::critical("Cannot understand the vertex lines of {}", fileName);
+        return false;
+    }
+    const bool numbered = items == 4 || items == 7;
+
+    rr.resize(nvert, 3);
+    for (int k = 0; k < nvert; ++k) {
+        std::istringstream vertex(lines[static_cast<std::size_t>(k)]);
+        int number = 0;
+        double x = 0.0, y = 0.0, z = 0.0;
+        if (numbered)
+            vertex >> number;
+        // Read as double and round to float, as QTextStream did
+        if (!(vertex >> x >> y >> z)) {
+            Log::critical("Error reading vertex {} from {}", k, fileName);
+            return false;
+        }
+        rr(k, 0) = static_cast<float>(x);
+        rr(k, 1) = static_cast<float>(y);
+        rr(k, 2) = static_cast<float>(z);
+    }
+
+    int ntri = 0;
+    in >> ntri;
+    if (ntri <= 0) {
+        Log::critical("Invalid triangle count in {}", fileName);
+        return false;
+    }
+    tris.resize(ntri, 3);
+    for (int k = 0; k < ntri; ++k) {
+        int number = 0, v1 = 0, v2 = 0, v3 = 0;
+        if (numbered)
+            in >> number;
+        in >> v1 >> v2 >> v3;
+        if (!in || std::min({v1, v2, v3}) < 1 || std::max({v1, v2, v3}) > nvert) {
+            Log::critical("Error reading triangle {} from {}", k, fileName);
+            return false;
+        }
+        // Swap winding order (--swap) and convert from 1-based to 0-based
+        tris(k, 0) = v1 - 1;
+        tris(k, 1) = v3 - 1;
+        tris(k, 2) = v2 - 1;
+    }
+    return true;
 }
 
 // Runs a program with its output forwarded to this process's standard output and error
@@ -840,46 +915,13 @@ bool FlashBem::convertTriToSurf(const std::string& bemDir, const std::string& pa
             Log::info("mne_convert_surface not found, using built-in conversion.");
 
             // Read .tri file
-            std::ifstream in(path_from_utf8(triDst));
-            if (!in) {
-                Log::critical("Could not open {}", triDst);
+            MatrixX3f rr;
+            MatrixX3i tris;
+            if (!readTriFile(triDst, rr, tris)) {
                 return false;
             }
-
-            int nvert = 0;
-            in >> nvert;
-            if (nvert <= 0) {
-                Log::critical("Invalid vertex count in {}", triDst);
-                return false;
-            }
-
-            MatrixX3f rr(nvert, 3);
-            for (int k = 0; k < nvert; ++k) {
-                // Read as double and round to float, as QTextStream did
-                double x = 0.0, y = 0.0, z = 0.0;
-                in >> x >> y >> z;
-                rr(k, 0) = static_cast<float>(x);
-                rr(k, 1) = static_cast<float>(y);
-                rr(k, 2) = static_cast<float>(z);
-            }
-
-            int ntri = 0;
-            in >> ntri;
-            if (ntri <= 0) {
-                Log::critical("Invalid triangle count in {}", triDst);
-                return false;
-            }
-
-            MatrixX3i tris(ntri, 3);
-            for (int k = 0; k < ntri; ++k) {
-                int v1 = 0, v2 = 0, v3 = 0;
-                in >> v1 >> v2 >> v3;
-                // Swap winding order (--swap) and convert from 1-based to 0-based
-                tris(k, 0) = v1 - 1;
-                tris(k, 1) = v3 - 1; // Swapped
-                tris(k, 2) = v2 - 1; // Swapped
-            }
-            in.close();
+            const auto nvert = static_cast<int>(rr.rows());
+            const auto ntri = static_cast<int>(tris.rows());
 
             Log::info("Read {} vertices, {} triangles from {}", nvert, ntri, triDst);
 
@@ -897,8 +939,8 @@ bool FlashBem::convertTriToSurf(const std::string& bemDir, const std::string& pa
 
             // mri_make_bem_surfaces already writes the .tri vertices in
             // surface RAS coordinates, in millimetres, so no vox-to-surface-RAS
-            // transform is applied here; only the unit conversion is needed.
-            rr /= 1000.0f;
+            // transform is applied here. FreeSurfer surfaces are in millimetres
+            // too, so the vertices are written as read (as make_flash_bem does).
 
             //
             // Write as FreeSurfer binary surface (big-endian triangle format)

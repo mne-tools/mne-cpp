@@ -46,6 +46,7 @@ target_link_libraries(${PROJECT_NAME} PRIVATE
 if(TARGET mne_surf2bem)
     add_dependencies(${PROJECT_NAME} mne_surf2bem)
 endif()
+target_compile_definitions(${PROJECT_NAME} PRIVATE DATA_DIR="${CMAKE_CURRENT_SOURCE_DIR}/data")
 
 set_target_properties(${PROJECT_NAME} PROPERTIES
   WIN32_EXECUTABLE FALSE
@@ -60,7 +61,7 @@ endif()
 # Register with CTest
 enable_testing()
 mne_add_test(${PROJECT_NAME}
-    LABELS integration
+    LABELS integration parity
     TIMEOUT 120
     REQUIRES_TARGETS mne_surf2bem)
 if(NOT BUILD_SHARED_LIBS)

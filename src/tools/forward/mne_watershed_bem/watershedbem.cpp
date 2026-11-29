@@ -367,13 +367,12 @@ bool WatershedBem::convertSurfaces(const std::string& wsDir, const std::string& 
             Log::info("Verifying surface: {}", surfPath);
         }
 
-        // Read surface to verify it is valid
-        FsSurface surf;
-        FsSurface::read(path_from_utf8(surfPath), surf, false);
-        if (surf.rr().rows() == 0) {
+        // Read surface to verify it is valid; the watershed surface names name no hemisphere, which FsSurface::read() requires
+        const auto surf = FsSurface::read_geometry(path_from_utf8(surfPath));
+        if (!surf || surf->rr.rows() == 0) {
             Log::warning("FsSurface {} has no vertices.", surfPath);
         } else if (m_settings.verbose()) {
-            Log::info("  {} vertices, {} triangles", static_cast<int>(surf.rr().rows()), static_cast<int>(surf.tris().rows()));
+            Log::info("  {} vertices, {} triangles", static_cast<int>(surf->rr.rows()), static_cast<int>(surf->tris.rows()));
         }
     }
 
@@ -389,37 +388,36 @@ bool WatershedBem::createBemFif(const std::string& surfFile, const std::string& 
     // Equivalent to: mne_surf2bem --surf $surfFile --id 4 --fif $fifFile
     //
     // Steps:
-    //   1. Read FreeSurfer surface via mne::FsSurface
+    //   1. Read FreeSurfer surface via mne::FsSurface::read_geometry
     //   2. Create MNEBemSurface with head surface ID (4)
     //   3. Write BEM FIFF file via MNEBem::write()
     //
 
-    // Read the FreeSurfer outer skin surface
-    FsSurface fsSurface;
-    FsSurface::read(path_from_utf8(surfFile), fsSurface, false);
+    // Read the FreeSurfer outer skin surface (its name names no hemisphere, which FsSurface::read() requires)
+    const auto fsSurface = FsSurface::read_geometry(path_from_utf8(surfFile));
 
-    if (fsSurface.rr().rows() == 0 || fsSurface.tris().rows() == 0) {
+    if (!fsSurface || fsSurface->rr.rows() == 0 || fsSurface->tris.rows() == 0) {
         Log::critical("Failed to read surface from {}", surfFile);
         return false;
     }
 
-    Log::info("Read surface: {} vertices, {} triangles", static_cast<int>(fsSurface.rr().rows()), static_cast<int>(fsSurface.tris().rows()));
+    Log::info("Read surface: {} vertices, {} triangles", static_cast<int>(fsSurface->rr.rows()), static_cast<int>(fsSurface->tris.rows()));
 
     //
     // Create BEM surface
-    //   mne::FsSurface stores vertices in meters (divided by 1000 during read).
+    //   mne::FsSurface::read_geometry returns vertices in meters (divided by 1000 during read).
     //   MNEBemSurface expects vertices in meters as well.
     //
     MNEBemSurface bemSurface;
     bemSurface.id = FIFFV_BEM_SURF_ID_HEAD; // 4 = head surface
-    bemSurface.np = static_cast<int>(fsSurface.rr().rows());
-    bemSurface.ntri = static_cast<int>(fsSurface.tris().rows());
+    bemSurface.np = static_cast<int>(fsSurface->rr.rows());
+    bemSurface.ntri = static_cast<int>(fsSurface->tris.rows());
     bemSurface.coord_frame = FIFFV_COORD_MRI;
     bemSurface.sigma = 0.0f; // Default conductivity
 
     // Copy vertex coordinates and triangles
-    bemSurface.rr = fsSurface.rr();
-    bemSurface.itris = fsSurface.tris();
+    bemSurface.rr = fsSurface->rr;
+    bemSurface.itris = fsSurface->tris;
 
     // Compute vertex normals
     bemSurface.nn = FsSurface::compute_normals(Eigen::MatrixX3f(bemSurface.rr), Eigen::MatrixX3i(bemSurface.itris));

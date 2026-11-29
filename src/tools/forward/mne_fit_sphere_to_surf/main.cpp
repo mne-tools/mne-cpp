@@ -88,11 +88,10 @@ int main(int argc, char* argv[])
         loaded = true;
     }
 
-    // Attempt FreeSurfer surface
+    // Attempt FreeSurfer surface; BEM surface names such as outer_skin.surf name no hemisphere, which FsSurface::read() requires
     if (!loaded) {
-        FsSurface surf;
-        if (FsSurface::read(path_from_utf8(surfName), surf, false)) {
-            vertices = surf.rr();
+        if (auto surf = FsSurface::read_geometry(path_from_utf8(surfName))) {
+            vertices = surf->rr;
             Log::info("Read FreeSurfer surface: {} vertices", static_cast<int>(vertices.rows()));
             loaded = true;
         }

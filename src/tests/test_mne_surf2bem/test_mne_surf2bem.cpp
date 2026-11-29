@@ -17,6 +17,10 @@
  *             - Multiple surface conversion with BEM IDs
  *             - FsSurface topology checks
  *             - Output BEM file validation via MNEBem::read()
+ *             - Oracles from MNE-Python's mne_surf2bem port, mne.bem._surfaces_to_bem (data/): three layers with
+ *               their own conductivities, ASCII triangle files numbered as mri_make_bem_surfaces writes them and
+ *               plain, and a vertex shift along the normals as MNE-C does it
+ *             - Every command-line and input error
  */
 
 //=============================================================================================================
@@ -24,6 +28,7 @@
 //=============================================================================================================
 
 #include <mne/base/log.h>
+#include <mne/base/string_utils.h>
 #include <mne/mne/mne_bem.h>
 #include <mne/mne/mne_bem_surface.h>
 
@@ -43,6 +48,17 @@
 //=============================================================================================================
 
 using namespace mne;
+
+namespace
+{
+
+// A file in the fixture directory
+QString dataFile(const QString& name)
+{
+    return QStringLiteral(DATA_DIR) + "/" + name;
+}
+
+} // namespace
 
 //=============================================================================================================
 /**
@@ -68,6 +84,11 @@ private slots:
     void testMultiSurfConversion();
     void testSurfConversionWithCheck();
     void testOverwriteOutput();
+    void testThreeLayerOracle();
+    void testTriOracle();
+    void testShiftOracle();
+    void testArgumentErrors();
+    void testInputErrors();
 
     void cleanupTestCase();
 
@@ -76,12 +97,15 @@ private:
     QString findSubjectsDir();
     QString findSurfaceFile(const QString& name);
     void setupProcess(QProcess& proc);
+    int run(const QStringList& args);
+    void compareBem(const QString& made, const QString& reference, float scale = 1.0f);
 
     QString m_sAppPath;      /**< Path to the mne_surf2bem executable. */
     bool m_bAppAvailable;    /**< Whether the app is found. */
     bool m_bDataAvailable;   /**< Whether sample data is found. */
     QString m_sSubjectsDir;  /**< Path to subjects dir. */
     QTemporaryDir m_tempDir; /**< Temporary directory for test output. */
+    QString m_sLastOutput;   /**< Standard output and error of the last run(). */
 };
 
 //=============================================================================================================
@@ -539,6 +563,180 @@ void TestMneSurf2Bem::testOverwriteOutput()
         QCOMPARE(proc.exitCode(), 0);
         QVERIFY2(QFileInfo::exists(outputFif), "Second run should overwrite output");
     }
+}
+
+//=============================================================================================================
+
+int TestMneSurf2Bem::run(const QStringList& args)
+{
+    QProcess proc;
+    setupProcess(proc);
+    proc.start(m_sAppPath, args);
+    if (!proc.waitForFinished(30000)) {
+        proc.kill();
+        return -1;
+    }
+    m_sLastOutput = QString::fromLocal8Bit(proc.readAllStandardOutput() + proc.readAllStandardError());
+    return proc.exitStatus() == QProcess::NormalExit ? proc.exitCode() : -1;
+}
+
+//=============================================================================================================
+
+void TestMneSurf2Bem::compareBem(const QString& made, const QString& reference, float scale)
+{
+    auto bem = MNEBem::read(path_from_utf8(made.toStdString()));
+    QVERIFY2(bem.has_value(), qPrintable(m_sLastOutput));
+    auto ref = MNEBem::read(path_from_utf8(reference.toStdString()));
+    QVERIFY(ref.has_value());
+    QCOMPARE(bem->size(), ref->size());
+    for (std::size_t k = 0; k < ref->size(); ++k) {
+        const MNEBemSurface& surf = (*bem)[k];
+        const MNEBemSurface& expected = (*ref)[k];
+        QCOMPARE(surf.id, expected.id);
+        QCOMPARE(surf.np, expected.np);
+        QCOMPARE(surf.ntri, expected.ntri);
+        QCOMPARE(surf.sigma, expected.sigma);
+        QVERIFY(surf.itris == expected.itris);
+        QVERIFY2((surf.rr - scale * expected.rr).cwiseAbs().maxCoeff() < 1e-7f * scale, qPrintable(QString::number(k)));
+        QVERIFY2((surf.nn - expected.nn).cwiseAbs().maxCoeff() < 1e-5f, qPrintable(QString::number(k)));
+    }
+}
+
+//=============================================================================================================
+
+void TestMneSurf2Bem::testThreeLayerOracle()
+{
+    if (!m_bAppAvailable) {
+        QSKIP("mne_surf2bem executable not found");
+    }
+
+    // Given out of order, each surface must keep its own conductivity when the layers are reordered
+    const QString out = m_tempDir.filePath("three_layer-bem.fif");
+    QCOMPARE(run({"--surf", dataFile("head.surf"), "--id", "4", "--sigma", "0.31",
+                  "--surf", dataFile("brain.surf"), "--id", "1", "--sigma", "0.33",
+                  "--surf", dataFile("skull.surf"), "--id", "3", "--sigma", "0.0042",
+                  "--checkmore", "--force", "--fif", out}),
+             0);
+    QVERIFY(m_sLastOutput.contains("Surfaces passed the basic topology checks."));
+    compareBem(out, dataFile("three_layer_reference.fif"));
+}
+
+//=============================================================================================================
+
+void TestMneSurf2Bem::testTriOracle()
+{
+    if (!m_bAppAvailable) {
+        QSKIP("mne_surf2bem executable not found");
+    }
+
+    // The numbered, clockwise layout of mri_make_bem_surfaces with --swap, and plain counterclockwise lines
+    const QString numbered = m_tempDir.filePath("tri_numbered-bem.fif");
+    QCOMPARE(run({"--tri", dataFile("head_numbered.tri"), "--swap", "--id", "4", "--check", "--fif", numbered}), 0);
+    compareBem(numbered, dataFile("tri_reference.fif"));
+    const QString plain = m_tempDir.filePath("tri_plain-bem.fif");
+    QCOMPARE(run({"--tri", dataFile("head_plain.tri"), "--id", "4", "--fif", plain}), 0);
+    compareBem(plain, dataFile("tri_reference.fif"));
+
+    // --meters keeps the coordinates as they are; --coordf sets the frame of ASCII vertices
+    const QString meters = m_tempDir.filePath("tri_meters-bem.fif");
+    QCOMPARE(run({"--tri", dataFile("head_plain.tri"), "--id", "4", "--meters", "--coordf", "4", "--fif", meters}), 0);
+    compareBem(meters, dataFile("tri_reference.fif"), 1000.0f);
+    auto bem = MNEBem::read(path_from_utf8(meters.toStdString()));
+    QVERIFY(bem.has_value());
+    QCOMPARE((*bem)[0].coord_frame, 4);
+}
+
+//=============================================================================================================
+
+void TestMneSurf2Bem::testShiftOracle()
+{
+    if (!m_bAppAvailable) {
+        QSKIP("mne_surf2bem executable not found");
+    }
+
+    const QString out = m_tempDir.filePath("shift-bem.fif");
+    QCOMPARE(run({"--surf", dataFile("head.surf"), "--id", "4", "--shift", "5", "--fif", out}), 0);
+    QVERIFY(m_sLastOutput.contains("vertex locations shifted by"));
+    compareBem(out, dataFile("shift_reference.fif"));
+}
+
+//=============================================================================================================
+
+void TestMneSurf2Bem::testArgumentErrors()
+{
+    if (!m_bAppAvailable) {
+        QSKIP("mne_surf2bem executable not found");
+    }
+
+    const QString surf = dataFile("head.surf");
+    const QList<QPair<QStringList, QString>> cases = {
+        {{"--surf"}, "--surf : argument required."},
+        {{"--surf", surf, "--fif"}, "--fif: argument required."},
+        {{"--surf", surf, "--id"}, "--id: argument required."},
+        {{"--surf", surf, "--id", "x"}, "Illegal number: x"},
+        {{"--id", "4"}, "Specify surface before its id."},
+        {{"--swap"}, "Specify surface before --swap."},
+        {{"--meters"}, "Specify surface before --meters."},
+        {{"--coordf"}, "--coordf: argument required."},
+        {{"--coordf", "x"}, "Illegal number: x"},
+        {{"--surf", surf, "--ico"}, "--ico: argument required."},
+        {{"--surf", surf, "--ico", "x"}, "Illegal number: x"},
+        {{"--ico", "3"}, "Specify surface before --ico."},
+        {{"--surf", surf, "--ico", "9"}, "--ico value should be between 0 and 6."},
+        {{"--surf", surf, "--ico", "3"}, "--ico is not supported"},
+        {{"--surf", surf, "--sigma"}, "--sigma: argument required."},
+        {{"--surf", surf, "--sigma", "x"}, "Illegal number: x"},
+        {{"--sigma", "0.3"}, "Specify surface before its conductivity."},
+        {{"--surf", surf, "--shift"}, "--shift: argument required."},
+        {{"--surf", surf, "--shift", "x"}, "Incomprehensible value: x"},
+        {{"--shift", "5"}, "Specify the surface before the vertex shift."},
+        {{"--bogus"}, "Unrecognized argument: --bogus"},
+    };
+    for (const auto& [args, message] : cases) {
+        QVERIFY2(run(args) != 0, qPrintable(args.join(' ')));
+        QVERIFY2(m_sLastOutput.contains(message), qPrintable(args.join(' ') + ": " + m_sLastOutput));
+    }
+
+    // Without --fif nothing is written; two surfaces are not checked
+    QCOMPARE(run({"--surf", surf, "--id", "4", "--surf", dataFile("brain.surf"), "--id", "1", "--check"}), 0);
+    QVERIFY(m_sLastOutput.contains("Topology checks skipped."));
+    QVERIFY(m_sLastOutput.contains("No output requested."));
+}
+
+//=============================================================================================================
+
+void TestMneSurf2Bem::testInputErrors()
+{
+    if (!m_bAppAvailable) {
+        QSKIP("mne_surf2bem executable not found");
+    }
+
+    const auto write = [this](const QString& name, const QByteArray& content) {
+        QFile file(m_tempDir.filePath(name));
+        if (file.open(QIODevice::WriteOnly))
+            file.write(content);
+        return file.fileName();
+    };
+    const QList<QPair<QString, QString>> cases = {
+        {m_tempDir.filePath("missing.tri"), "Could not open ASCII triangle file"},
+        {write("count.tri", "0\n"), "Invalid vertex count"},
+        {write("items.tri", "3\n0 0 0 0 0\n1 0 0 0 0\n0 1 0 0 0\n1\n1 2 3\n"), "cannot understand 5-item lines"},
+        {write("short.tri", "3\n0 0 0\n1 0 0\n"), "Error reading vertex 2"},
+        {write("vertex.tri", "3\n0 0 0\n1 x 0\n0 1 0\n1\n1 2 3\n"), "Error reading vertex 1"},
+        {write("ntri.tri", "3\n0 0 0\n1 0 0\n0 1 0\n0\n"), "Invalid triangle count"},
+        {write("index.tri", "3\n0 0 0\n1 0 0\n0 1 0\n1\n1 2 4\n"), "Error reading triangle 0"},
+    };
+    for (const auto& [file, message] : cases) {
+        QVERIFY2(run({"--tri", file, "--id", "4", "--fif", m_tempDir.filePath("bad-bem.fif")}) != 0, qPrintable(file));
+        QVERIFY2(m_sLastOutput.contains(message), qPrintable(file + ": " + m_sLastOutput));
+    }
+
+    // Surfaces that do not nest fail the topology checks
+    QVERIFY(run({"--surf", dataFile("brain.surf"), "--id", "4", "--surf", dataFile("skull.surf"), "--id", "3",
+                 "--surf", dataFile("head.surf"), "--id", "1", "--check", "--fif", m_tempDir.filePath("nest-bem.fif")}) != 0);
+
+    // An output that cannot be written
+    QVERIFY(run({"--surf", dataFile("head.surf"), "--id", "4", "--fif", m_tempDir.filePath("no/such/dir/out.fif")}) != 0);
 }
 
 //=============================================================================================================

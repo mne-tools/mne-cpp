@@ -39,9 +39,11 @@
 // STL INCLUDES
 //=============================================================================================================
 
+#include <algorithm>
 #include <cstdio>
 #include <format>
 #include <fstream>
+#include <sstream>
 #include <string>
 #include <vector>
 
@@ -73,6 +75,15 @@ int Surf2Bem::run()
         Log::info("Usage: mne_surf2bem [options]");
         Log::info("Use --help for available options.");
         return 1;
+    }
+
+    // Downsampling to an icosahedron subdivision is not implemented; ignoring --ico would write a BEM of a
+    // different density than requested
+    for (const SurfaceInput& input : inputs) {
+        if (input.ico >= 0) {
+            Log::critical("--ico is not supported: decimate {} to the requested icosahedron grade beforehand.", input.fileName);
+            return 1;
+        }
     }
 
     //
@@ -114,6 +125,10 @@ int Surf2Bem::run()
         }
 
         surfs[k].id = inputs[k].id;
+        // Before orderSurfaces() reorders the surfaces, while k still names this surface's input
+        if (inputs[k].sigma > 0.0f) {
+            surfs[k].sigma = inputs[k].sigma;
+        }
         Log::info("{} read. id = {}\n", inputs[k].fileName, inputs[k].id);
         fflush(stderr);
     }
@@ -161,13 +176,10 @@ int Surf2Bem::run()
     // Step 5: Write BEM FIFF output
     //
     if (!m_settings.outputFile().empty()) {
-        // Build MNEBem from surfaces, applying conductivities
+        // Build MNEBem from the surfaces, which carry their conductivities
         MNEBem bem;
-        for (std::size_t k = 0; k < surfs.size(); ++k) {
-            if (inputs[k].sigma > 0.0f) {
-                surfs[k].sigma = inputs[k].sigma;
-            }
-            bem.push_back(surfs[k]);
+        for (const MNEBemSurface& surf : surfs) {
+            bem.push_back(surf);
         }
 
 
@@ -221,16 +233,18 @@ bool Surf2Bem::readFreeSurferSurface(const SurfaceInput& input, MNEBemSurface& b
 bool Surf2Bem::readAsciiTriSurface(const SurfaceInput& input, MNEBemSurface& bemSurf)
 {
     //
-    // Read ASCII triangle file
+    // Read ASCII triangle file, as mne_load_ascii_surface of MNE-C does
     //
     // Format:
     //   nvert
-    //   x1 y1 z1
-    //   x2 y2 z2
+    //   [k] x1 y1 z1 [nx ny nz]   (mri_make_bem_surfaces numbers its lines)
     //   ...
     //   ntri
-    //   v1 v2 v3   (1-based vertex indices)
+    //   [k] v1 v2 v3              (1-based vertex indices, numbered if the vertices are)
     //   ...
+    //
+    // A vertex line has 3, 4 (numbered), 6, 7 (with normals), 14 or 17 (with patch geometry) items; the
+    // coordinates are always the first three after the number.
     //
     std::ifstream in(path_from_utf8(input.fileName));
     if (!in) {
@@ -239,20 +253,40 @@ bool Surf2Bem::readAsciiTriSurface(const SurfaceInput& input, MNEBemSurface& bem
     }
 
     // Read number of vertices
+    std::string line;
     int nvert = 0;
-    in >> nvert;
-    if (nvert <= 0) {
+    if (!std::getline(in, line) || !(std::istringstream(line) >> nvert) || nvert <= 0) {
         Log::critical("Invalid vertex count in {}", input.fileName);
         return false;
     }
 
     // Read vertices
     MatrixX3f rr(nvert, 3);
+    bool numbered = false;
     for (int k = 0; k < nvert; ++k) {
+        if (!std::getline(in, line)) {
+            Log::critical("Error reading vertex {} from {}", k, input.fileName);
+            return false;
+        }
+        if (k == 0) {
+            std::istringstream items(line);
+            std::size_t count = 0;
+            for (std::string item; items >> item;)
+                ++count;
+            if (count != 3 && count != 4 && count != 6 && count != 7 && count != 14 && count != 17) {
+                Log::critical("{}: cannot understand {}-item lines.", input.fileName, count);
+                return false;
+            }
+            numbered = count == 4 || count == 7;
+        }
+        std::istringstream vertex(line);
+        int number = 0;
+        if (numbered)
+            vertex >> number;
         // Read as double and round to float, as QTextStream did
         double x = 0.0, y = 0.0, z = 0.0;
-        in >> x >> y >> z;
-        if (!in) {
+        vertex >> x >> y >> z;
+        if (!vertex) {
             Log::critical("Error reading vertex {} from {}", k, input.fileName);
             return false;
         }
@@ -272,9 +306,11 @@ bool Surf2Bem::readAsciiTriSurface(const SurfaceInput& input, MNEBemSurface& bem
     // Read triangles (1-based in file, convert to 0-based)
     MatrixX3i tris(ntri, 3);
     for (int k = 0; k < ntri; ++k) {
-        int v1 = 0, v2 = 0, v3 = 0;
+        int number = 0, v1 = 0, v2 = 0, v3 = 0;
+        if (numbered)
+            in >> number;
         in >> v1 >> v2 >> v3;
-        if (!in) {
+        if (!in || std::min({v1, v2, v3}) < 1 || std::max({v1, v2, v3}) > nvert) {
             Log::critical("Error reading triangle {} from {}", k, input.fileName);
             return false;
         }

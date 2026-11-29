@@ -23,14 +23,14 @@ mne_surf2bem [options]
 | Option | Description |
 |---|---|
 | `--surf <name>` | Input FreeSurfer binary surface file |
-| `--tri <name>` | Input ASCII triangle file |
+| `--tri <name>` | Input ASCII triangle file, with plain or numbered lines (as `mri_make_bem_surfaces` writes them) |
 | `--fif <name>` | Output FIFF BEM surface file |
 | `--id <id>` | BEM surface ID: 1 = brain, 3 = skull, 4 = head. Applies to the last `--surf` or `--tri` specified. |
 | `--swap` | Swap vertex winding order (for ASCII files) |
 | `--meters` | Coordinates are in meters (default: millimeters) |
 | `--coordf <no>` | Coordinate frame for ASCII vertices |
 | `--shift <val>` | Shift vertices along normals by specified amount (mm) |
-| `--ico <number>` | Downsample to icosahedron subdivision level (0–6) |
+| `--ico <number>` | Downsample to icosahedron subdivision level (0–6); not supported yet, the run stops with an error |
 | `--sigma <val>` | Compartment conductivity (S/m) |
 | `--force` | Load the surface despite topological defects |
 | `--check` | Perform topology and solid angle checks |

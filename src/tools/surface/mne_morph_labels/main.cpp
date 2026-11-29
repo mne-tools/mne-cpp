@@ -179,11 +179,13 @@ int main(int argc, char* argv[])
     }
     out << "#Morphed from " << fromSubject << " to " << toSubject << "\n";
     out << morphedSet.size() << "\n";
+    // Label files hold the positions in millimetres; FsSurface holds them in meters
     for (int v : morphedSet) {
         if (v < dstWhite.rr().rows()) {
+            const Vector3f posMm = 1000.0f * dstWhite.rr().row(v).transpose();
             out << std::format("{}  {:8.4f}  {:8.4f}  {:8.4f}  {:10.6f}\n",
                                v,
-                               mne::tie_away_from_zero(dstWhite.rr()(v, 0), 4), mne::tie_away_from_zero(dstWhite.rr()(v, 1), 4), mne::tie_away_from_zero(dstWhite.rr()(v, 2), 4),
+                               mne::tie_away_from_zero(posMm(0), 4), mne::tie_away_from_zero(posMm(1), 4), mne::tie_away_from_zero(posMm(2), 4),
                                0.0);
         }
     }

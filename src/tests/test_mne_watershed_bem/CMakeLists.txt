@@ -42,6 +42,12 @@ target_link_libraries(${PROJECT_NAME} PRIVATE
   Eigen3::Eigen
 )
 
+# FreeSurfer is replaced by copies of mne_freesurfer_stub that write the fixtures in data/
+add_dependencies(${PROJECT_NAME} mne_freesurfer_stub)
+target_compile_definitions(${PROJECT_NAME} PRIVATE
+  DATA_DIR="${CMAKE_CURRENT_SOURCE_DIR}/data"
+  MNE_FREESURFER_STUB="$<TARGET_FILE:mne_freesurfer_stub>")
+
 set_target_properties(${PROJECT_NAME} PROPERTIES
   WIN32_EXECUTABLE FALSE
   MACOSX_BUNDLE FALSE
@@ -55,10 +61,8 @@ endif()
 # Register with CTest
 enable_testing()
 mne_add_test(${PROJECT_NAME}
-    LABELS integration
-    TIMEOUT 60
-    PLATFORMS Linux Darwin
-    SKIP_REASON "needs FreeSurfer's mri_watershed, which has no Windows build")
+    LABELS integration parity
+    TIMEOUT 60)
 if(NOT BUILD_SHARED_LIBS)
     target_compile_definitions(${PROJECT_NAME} PRIVATE STATICBUILD)
 endif()

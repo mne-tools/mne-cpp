@@ -12,6 +12,9 @@
  *           Tests cover:
  *             - Running with --help exits cleanly and produces expected output
  *             - Running without required environment/args produces an error
+ *             - The orchestration against a stubbed mri_watershed (common/freesurfer_stub): the command line
+ *               matches the one of MNE-C's mne_watershed_bem script and mne.bem.make_watershed_bem, and the head
+ *               BEM equals the one MNE-Python's mne_surf2bem port makes of the same surface (data/)
  *             - Full execution with sample data (requires FreeSurfer)
  */
 
@@ -19,7 +22,11 @@
 // INCLUDES
 //=============================================================================================================
 
+#include "../common/freesurfer_stub.h"
 #include <mne/base/log.h>
+#include <mne/base/string_utils.h>
+#include <mne/fiff/fiff_constants.h>
+#include <mne/mne/mne_bem.h>
 
 //=============================================================================================================
 // QT INCLUDES
@@ -58,6 +65,10 @@ private slots:
     void testMissingSubjectsDir();
     void testMissingFreeSurferHome();
     void testNonExistentSubjectDir();
+    void testStubMgzRun();
+    void testStubCorDirGcaAtlas();
+    void testStubExistingOutput();
+    void testStubFailures();
     void testFullRun();
 
     void cleanupTestCase();
@@ -66,6 +77,8 @@ private:
     QString findApplication();
     QString findSubjectsDir();
     bool hasFreeSurfer();
+    QString makeSubject(const QString& subjectsDir, bool mgz);
+    int runStubbed(const FreeSurferStub& stub, const QStringList& args, const QString& fail = QString(), const QString& omit = QString());
 
     QString m_sAppPath;          /**< Path to the mne_watershed_bem executable. */
     bool m_bAppAvailable;        /**< Whether the app is found. */
@@ -74,6 +87,7 @@ private:
     QString m_sSubjectsDir;      /**< Path to subjects dir. */
     QString m_sFreeSurferHome;   /**< Path to FreeSurfer home. */
     QTemporaryDir m_tempDir;     /**< Temporary directory for test output. */
+    QString m_sLastOutput;       /**< Standard output and error of the last runStubbed(). */
 };
 
 //=============================================================================================================
@@ -312,6 +326,180 @@ void TestMneWatershedBem::testNonExistentSubjectDir()
 
     QVERIFY2(proc.exitCode() != 0,
              "Should fail when subject directory does not exist");
+}
+
+//=============================================================================================================
+
+QString TestMneWatershedBem::makeSubject(const QString& subjectsDir, bool mgz)
+{
+    // A subject with either mri/T1.mgz or a COR directory mri/T1, and no bem directory yet
+    const QString mriDir = subjectsDir + "/sample/mri";
+    if (mgz) {
+        QDir().mkpath(mriDir);
+        QFile::copy(QStringLiteral(DATA_DIR "/T1.mgz"), mriDir + "/T1.mgz");
+    } else {
+        QDir().mkpath(mriDir + "/T1");
+        QFile cor(mriDir + "/T1/COR-001");
+        if (cor.open(QIODevice::WriteOnly))
+            cor.write(QByteArray(256 * 256, '\0'));
+    }
+    return subjectsDir + "/sample";
+}
+
+//=============================================================================================================
+
+int TestMneWatershedBem::runStubbed(const FreeSurferStub& stub, const QStringList& args, const QString& fail, const QString& omit)
+{
+    QProcess proc;
+    QProcessEnvironment env = stub.environment(fail, omit);
+    env.remove("SUBJECT");
+    env.remove("SUBJECTS_DIR");
+    proc.setProcessEnvironment(env);
+    proc.start(m_sAppPath, args);
+    if (!proc.waitForFinished(30000)) {
+        proc.kill();
+        return -1;
+    }
+    m_sLastOutput = QString::fromLocal8Bit(proc.readAllStandardOutput() + proc.readAllStandardError());
+    return proc.exitStatus() == QProcess::NormalExit ? proc.exitCode() : -1;
+}
+
+//=============================================================================================================
+
+void TestMneWatershedBem::testStubMgzRun()
+{
+    if (!m_bAppAvailable) {
+        QSKIP("mne_watershed_bem executable not found");
+    }
+
+    FreeSurferStub stub(m_tempDir.filePath("fs_mgz"), DATA_DIR);
+    QVERIFY(stub.install({"mri_watershed"}));
+    const QString subjectsDir = m_tempDir.filePath("subjects_mgz");
+    const QString subjectDir = makeSubject(subjectsDir, true);
+    const QString wsDir = subjectDir + "/bem/watershed";
+
+    QCOMPARE(runStubbed(stub, {"--subject", "sample", "--subjects-dir", subjectsDir, "--atlas", "--preflood", "15", "--verbose"}), 0);
+
+    // The command line of the mne_watershed_bem script and of mne.bem.make_watershed_bem
+    const QList<QStringList> calls = stub.calls();
+    QCOMPARE(calls.size(), 1);
+    const QStringList expected = {"mri_watershed", "-h", "15", "-atlas", "-useSRAS", "-surf", wsDir + "/sample",
+                                  subjectDir + "/mri/T1.mgz", wsDir + "/ws"};
+    QCOMPARE(calls.front(), expected);
+    for (const QString& surface : QStringList{"brain", "inner_skull", "outer_skull", "outer_skin"})
+        QVERIFY(QFileInfo::exists(wsDir + "/sample_" + surface + "_surface"));
+
+    // The head BEM against mne.bem._surfaces_to_bem of the outer skin surface
+    auto made = mne::MNEBem::read(mne::path_from_utf8((subjectDir + "/bem/sample-head.fif").toStdString()));
+    QVERIFY2(made.has_value(), qPrintable(m_sLastOutput));
+    auto reference = mne::MNEBem::read(mne::path_from_utf8(DATA_DIR "/head_bem_reference.fif"));
+    QVERIFY(reference.has_value());
+    QCOMPARE(made->size(), std::size_t(1));
+    const mne::MNEBemSurface& surf = (*made)[0];
+    const mne::MNEBemSurface& ref = (*reference)[0];
+    QCOMPARE(surf.id, FIFFV_BEM_SURF_ID_HEAD);
+    QCOMPARE(surf.coord_frame, ref.coord_frame);
+    QCOMPARE(surf.np, ref.np);
+    QCOMPARE(surf.ntri, ref.ntri);
+    QVERIFY(surf.itris == ref.itris);
+    QVERIFY((surf.rr - ref.rr).cwiseAbs().maxCoeff() < 1e-7f);
+    QVERIFY((surf.nn - ref.nn).cwiseAbs().maxCoeff() < 1e-5f);
+}
+
+//=============================================================================================================
+
+void TestMneWatershedBem::testStubCorDirGcaAtlas()
+{
+    if (!m_bAppAvailable) {
+        QSKIP("mne_watershed_bem executable not found");
+    }
+
+    FreeSurferStub stub(m_tempDir.filePath("fs_cor"), DATA_DIR);
+    QVERIFY(stub.install({"mri_watershed"}));
+    const QString subjectsDir = m_tempDir.filePath("subjects_cor");
+    const QString subjectDir = makeSubject(subjectsDir, false);
+    const QString wsDir = subjectDir + "/bem/watershed";
+
+    // A COR directory is passed as is and needs no surface conversion; --gcaatlas adds the atlas and transform
+    QCOMPARE(runStubbed(stub, {"--subject", "sample", "--subjects-dir", subjectsDir, "--gcaatlas", "--preflood", "x"}), 0);
+    const QStringList expected = {"mri_watershed", "-atlas", "-T1", "-brain_atlas",
+                                  stub.home() + "/average/RB_all_withskull_2007-08-08.gca",
+                                  subjectDir + "/mri/transforms/talairach_with_skull.lta",
+                                  "-useSRAS", "-surf", wsDir + "/sample", subjectDir + "/mri/T1", wsDir + "/ws"};
+    QCOMPARE(stub.calls().value(0), expected);
+    QVERIFY(m_sLastOutput.contains("Invalid preflood value"));
+    QVERIFY(QFileInfo(subjectDir + "/bem/sample-head.fif").size() > 0);
+}
+
+//=============================================================================================================
+
+void TestMneWatershedBem::testStubExistingOutput()
+{
+    if (!m_bAppAvailable) {
+        QSKIP("mne_watershed_bem executable not found");
+    }
+
+    FreeSurferStub stub(m_tempDir.filePath("fs_existing"), DATA_DIR);
+    QVERIFY(stub.install({"mri_watershed"}));
+    const QString subjectsDir = m_tempDir.filePath("subjects_existing");
+    const QString subjectDir = makeSubject(subjectsDir, true);
+    const QString wsDir = subjectDir + "/bem/watershed";
+    QVERIFY(QDir().mkpath(wsDir));
+    QFile stale(wsDir + "/stale");
+    QVERIFY(stale.open(QIODevice::WriteOnly));
+    stale.close();
+
+    // An existing watershed directory is kept without --overwrite and replaced with it
+    const QStringList args = {"--subject", "sample", "--subjects-dir", subjectsDir};
+    QVERIFY(runStubbed(stub, args) != 0);
+    QVERIFY(m_sLastOutput.contains("--overwrite"));
+    QVERIFY(stub.calls().isEmpty());
+    QVERIFY(QFileInfo::exists(wsDir + "/stale"));
+
+    QCOMPARE(runStubbed(stub, QStringList(args) << "--overwrite"), 0);
+    QVERIFY(!QFileInfo::exists(wsDir + "/stale"));
+    QCOMPARE(stub.calls().size(), 1);
+}
+
+//=============================================================================================================
+
+void TestMneWatershedBem::testStubFailures()
+{
+    if (!m_bAppAvailable) {
+        QSKIP("mne_watershed_bem executable not found");
+    }
+
+    FreeSurferStub stub(m_tempDir.filePath("fs_fail"), DATA_DIR);
+    const QString subjectsDir = m_tempDir.filePath("subjects_fail");
+    const QString subjectDir = makeSubject(subjectsDir, true);
+    const QString headFif = subjectDir + "/bem/sample-head.fif";
+    const QStringList args = {"--subject", "sample", "--subjects-dir", subjectsDir, "--overwrite"};
+
+    // No mri_watershed in $FREESURFER_HOME/bin
+    QVERIFY(QDir().mkpath(stub.binDir()));
+    QVERIFY(runStubbed(stub, args) != 0);
+    QVERIFY(m_sLastOutput.contains("Could not find mri_watershed"));
+
+    // mri_watershed fails
+    QVERIFY(stub.install({"mri_watershed"}));
+    QVERIFY(runStubbed(stub, args, "mri_watershed") != 0);
+    QVERIFY(m_sLastOutput.contains("mri_watershed failed with exit code 3"));
+    QVERIFY(!QFileInfo::exists(headFif));
+
+    // A missing inner surface is reported, but only the outer skin is needed for the head BEM
+    QCOMPARE(runStubbed(stub, args, QString(), "sample_brain_surface"), 0);
+    QVERIFY(m_sLastOutput.contains("Watershed surface not found"));
+    QVERIFY(QFileInfo::exists(headFif));
+
+    QVERIFY(runStubbed(stub, args, QString(), "sample_outer_skin_surface") != 0);
+    QVERIFY(m_sLastOutput.contains("Failed to read surface"));
+    QVERIFY(!QFileInfo::exists(headFif));
+
+    // No MRI data in the subject
+    const QString emptySubjects = m_tempDir.filePath("subjects_nomri");
+    QVERIFY(QDir().mkpath(emptySubjects + "/sample"));
+    QVERIFY(runStubbed(stub, {"--subject", "sample", "--subjects-dir", emptySubjects}) != 0);
+    QVERIFY(m_sLastOutput.contains("Could not find the MRI data"));
 }
 
 //=============================================================================================================
