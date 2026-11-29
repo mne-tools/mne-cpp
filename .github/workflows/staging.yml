@@ -258,6 +258,7 @@ jobs:
     permissions:
       contents: read
       actions: write  # prune superseded ccache entries
+      id-token: write  # Codecov upload by OIDC where the fork has no CODECOV_TOKEN
     with:
       with_code_coverage: true
       upload_codecov: true
@@ -529,6 +530,8 @@ jobs:
         path: doc/website/build
 
     - name: Deploy to mne-cpp.github.io/dev/
+      # Forks have no token for the mne-cpp organisation's repositories
+      if: github.repository == 'mne-tools/mne-cpp'
       env:
         GH_TOKEN: ${{ secrets.GH_PAT || secrets.GITHUB_TOKEN }}
       run: |

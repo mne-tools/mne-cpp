@@ -131,6 +131,8 @@ Some workflows require GitHub repository secrets (configured in **Settings → S
 | `CODECOV_TOKEN` | Main workflow | Token for uploading coverage to Codecov |
 | `COVERITY_TOKEN` | `coverity.yml` | Authentication token for Coverity Scan |
 
+A fork runs the same pipelines without these secrets. Its Codecov upload authenticates with GitHub's OIDC token instead of `CODECOV_TOKEN` (the repository must be activated on codecov.io), and the steps that push to repositories of the `mne-cpp` organisation (dev website, WebAssembly) are skipped, because a fork has no token for them.
+
 ## Adding or Modifying a Workflow
 
 To add a new workflow:

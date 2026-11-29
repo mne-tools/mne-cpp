@@ -430,6 +430,14 @@ aliases; replace the old spelling as below.
   SDK on the prefix path, on Linux, macOS and Windows. This found that the
   archives held headers and CMake files but no libraries: they now install
   the `runtime` component as well as `sdk`.
+- A fork runs the Staging pipeline without the secrets of `mne-tools`
+  (T0.1): its Codecov upload authenticates with GitHub's OIDC token where
+  `CODECOV_TOKEN` is missing, and the dev website is deployed only from
+  `mne-tools/mne-cpp`, like the WebAssembly build. The coverage report no
+  longer fails on two translation units the coverage build does not compile:
+  the SDL window of `mne_acq view` and the Qt-free stand-in of
+  `mne_screenshot_regression`'s brain render are listed in
+  `coverage_policy.json` with their reason, as the SDL backend already was.
 - The coverage gate also holds every library, application, MNE Scan plugin
   and tool to a floor of its own (`unit_floors` in `coverage_policy.json`,
   whole percents seeded from the last coverage run); a unit without a floor

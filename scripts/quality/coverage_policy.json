@@ -198,6 +198,14 @@
     {
       "pattern": "src/libs/mne/viz/backends/sdl/*",
       "reason": "Built only with BUILD_VIZ_SDL=ON, which needs SDL3; the coverage build has no SDL3. The Qt-free CI job builds the SDL backend and runs ex_scene_sdl with the dummy video driver."
+    },
+    {
+      "pattern": "src/tools/acquisition/mne_acq/acq_view_sdl.cpp",
+      "reason": "The SDL window of mne_acq view, built only with mne_viz_sdl (BUILD_VIZ_SDL=ON, SDL3); the coverage build has no SDL3 and builds acq_view_qt.cpp instead. The Qt-free CI job builds it."
+    },
+    {
+      "pattern": "src/tools/visualization/mne_screenshot_regression/brain_render_unavailable.cpp",
+      "reason": "Built only without mne_viz_qt (MNE_BUILD_QT=OFF), where it reports that rendering is unavailable; the coverage build has Qt and builds brain_render_qt.cpp instead. The Qt-free CI job builds it and test_tool_smoke runs the tool."
     }
   ]
 }

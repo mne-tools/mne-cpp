@@ -514,12 +514,23 @@ jobs:
     # ── Coverage: Codecov upload ──────────────────────────────────────────
     # File fixes would drop brace-only lines that gcov counts, so Codecov's
     # totals would no longer match the report the gate measured.
-    # Forks without the secret skip the upload; Codecov refuses tokenless uploads to a protected branch.
+    # Codecov refuses tokenless uploads to a protected branch, so forks without the secret authenticate with
+    # GitHub's OIDC token instead (the caller grants id-token: write).
     - name: Upload coverage to Codecov
       if: matrix.os == 'ubuntu-24.04' && inputs.upload_codecov && env.HAS_CODECOV_TOKEN == 'true'
       uses: codecov/codecov-action@v6
       with:
         token: ${{ secrets.CODECOV_TOKEN }}
+        files: coverage_filtered.info
+        disable_search: true
+        disable_file_fixes: true
+        fail_ci_if_error: true
+
+    - name: Upload coverage to Codecov (OIDC, forks without the secret)
+      if: matrix.os == 'ubuntu-24.04' && inputs.upload_codecov && env.HAS_CODECOV_TOKEN != 'true'
+      uses: codecov/codecov-action@v6
+      with:
+        use_oidc: true
         files: coverage_filtered.info
         disable_search: true
         disable_file_fixes: true
