@@ -331,7 +331,7 @@ void TestToolInverseEstimates::testRawInverseEvokedMatchesPython()
 {
     // All four sets, named after the data file and each set's comment; set 1 is compared with MNE-Python
     const QString ave = scratch("evk-ave.fif");
-    QVERIFY(QFile::link(m_sAveFile, ave) || QFile::copy(m_sAveFile, ave));
+    QVERIFY(QFile::copy(m_sAveFile, ave)); // QFile::link writes a .lnk shortcut on Windows, which no reader opens
     const Result result = run("mne_compute_raw_inverse", {"--in", ave, "--inv", m_sInvFile, "--snr", "3", "--spm", "--bmin", "-200", "--bmax", "0"});
     QVERIFY2(result.exitCode == 0, qPrintable(result.output));
     for (const char* comment : {"left_auditory", "right_auditory", "left_visual", "right_visual"})

@@ -383,7 +383,7 @@ void TestToolInverseOperator::initTestCase()
     // The forward solution under a name ending in -fwd.fif, so the operator gets the default name <base>-inv.fif.
     // --proj is ignored because the noise covariance has projectors of its own.
     m_sFwdFile = scratch("sample_audvis-meg-eeg-oct-6-fwd.fif");
-    QVERIFY(QFile::link(fwdFile, m_sFwdFile) || QFile::copy(fwdFile, m_sFwdFile));
+    QVERIFY(QFile::copy(fwdFile, m_sFwdFile)); // QFile::link writes a .lnk shortcut on Windows, which no reader opens
     const Result result = run("mne_inverse_operator", {"--fwd", m_sFwdFile, "--noisecov", m_sCovFile, "--proj", fixture("pca-proj.fif")});
     QVERIFY2(result.exitCode == 0, qPrintable(result.output));
     QVERIFY(result.output.contains("ignoring --proj files"));
@@ -665,7 +665,7 @@ void TestToolInverseOperator::testComputeMneDefaultNames()
 {
     // Without --out the estimate is named after the data: <base>-dspm[-set<n>]-<hemi>.stc and <fwd base>-fwd-mne
     const QString ave = scratch("evk-ave.fif");
-    QVERIFY(QFile::link(m_sAveFile, ave) || QFile::copy(m_sAveFile, ave));
+    QVERIFY(QFile::copy(m_sAveFile, ave)); // QFile::link writes a .lnk shortcut on Windows, which no reader opens
     Result result = run("mne_compute_mne", {"--inv", m_sInvFile, "--meas", ave, "--set", "1", "--spm", "--nave", "10", "--SIcurrents", "--tmin", "80", "--tmax", "120"});
     QVERIFY2(result.exitCode == 0, qPrintable(result.output));
     StcPair stc;
