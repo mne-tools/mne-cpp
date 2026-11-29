@@ -37,9 +37,11 @@ if(WITH_CODE_COV)
 endif()
 
 add_subdirectory(test_mne_testing_helper)
+# Every command-line tool, also without Qt
+add_subdirectory(test_tool_smoke)
 
 # The tests below are QtTest programs. Without Qt, the Qt-free examples registered as tests in
-# src/examples cover the libraries.
+# src/examples and test_tool_smoke cover the libraries and the tools.
 if(NOT MNE_BUILD_QT)
   return()
 endif()

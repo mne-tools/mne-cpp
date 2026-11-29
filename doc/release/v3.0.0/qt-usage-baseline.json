@@ -317,26 +317,25 @@
         "acquisition/mne_acq",
         "visualization/mne_screenshot_regression"
       ],
-      "tokens": 36,
+      "tokens": 13,
       "non_ui_tokens": 0,
-      "ui_replaceable_tokens": 2,
+      "ui_replaceable_tokens": 0,
       "ui_files": 2,
       "non_ui_files": 0,
-      "files": 148
+      "files": 153
     },
     "units": {
       "acquisition/mne_acq": {
-        "tokens": 15,
+        "tokens": 7,
         "by_category": {
-          "gui": 3,
-          "objects_signals": 4,
-          "other": 3,
-          "strings": 3,
+          "objects_signals": 2,
+          "other": 2,
+          "strings": 1,
           "time": 2
         },
         "non_ui_tokens": 0,
         "ui_replaceable_tokens": 0,
-        "files": 3,
+        "files": 5,
         "ui_files": 1,
         "non_ui_files": 0,
         "modules": [
@@ -1174,21 +1173,17 @@
         "modules": []
       },
       "visualization/mne_screenshot_regression": {
-        "tokens": 21,
+        "tokens": 6,
         "by_category": {
-          "files": 2,
-          "gui": 8,
-          "other": 2,
-          "strings": 9
+          "other": 1,
+          "strings": 5
         },
         "non_ui_tokens": 0,
-        "ui_replaceable_tokens": 2,
-        "files": 1,
+        "ui_replaceable_tokens": 0,
+        "files": 4,
         "ui_files": 1,
         "non_ui_files": 0,
         "modules": [
-          "Core",
-          "Gui",
           "Widgets"
         ]
       }

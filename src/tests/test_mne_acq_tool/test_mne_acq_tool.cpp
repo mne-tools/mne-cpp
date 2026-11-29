@@ -454,14 +454,16 @@ void TestMneAcqTool::viewShowsLiveTraces()
     const QString shot = dir.filePath(QStringLiteral("view.png"));
     QProcess tool;
     QProcessEnvironment env = QProcessEnvironment::systemEnvironment();
+    // The window is an SDL3 window where mne_viz_sdl is built, otherwise a Qt window; neither needs a display
     env.insert(QStringLiteral("QT_QPA_PLATFORM"), QStringLiteral("offscreen"));
+    env.insert(QStringLiteral("SDL_VIDEODRIVER"), QStringLiteral("dummy"));
     tool.setProcessEnvironment(env);
     tool.start(toolPath(), {QStringLiteral("view"), QStringLiteral("synthetic://?eeg=4&sfreq=500&seed=2"), QStringLiteral("--window"), QStringLiteral("2"), QStringLiteral("--duration"), QStringLiteral("2"), QStringLiteral("--screenshot"), shot});
     QVERIFY(tool.waitForFinished(60000));
     const QString out = QString::fromUtf8(tool.readAllStandardOutput());
     const QString err = QString::fromUtf8(tool.readAllStandardError());
     if (tool.exitCode() == 2 && err.contains(QStringLiteral("display library"))) {
-        QSKIP("mne_acq was built without mne_disp");
+        QSKIP("mne_acq was built without a display library");
     }
     QVERIFY2(tool.exitCode() == 0, qPrintable(out + err));
     const QRegularExpressionMatch shown = QRegularExpression(QStringLiteral("Showed (\\d+) samples")).match(out);

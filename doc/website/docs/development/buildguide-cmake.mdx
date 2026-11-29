@@ -180,7 +180,7 @@ cmake --build build --config Release --parallel %NUMBER_OF_PROCESSORS%
 | `BUILD_VIZ_SDL` | `OFF` | Build `mne_viz_sdl`, the SDL3 backend of `mne_viz`, and `ex_scene_sdl`, the trace view in an SDL3 window instead of Qt; needs SDL3 (`find_package(SDL3)`, e.g. `-DSDL3_DIR=$(brew --prefix sdl3)/lib/cmake/SDL3`) |
 | `BUILD_TESTS` | `OFF` | Build unit tests |
 | `BUILD_ALL` | `OFF` | Enable apps, examples, and tests |
-| `MNE_BUILD_QT` | `ON` | Build the Qt-based parts: the display libraries, applications, CLI tools, plugins and the QtTest tests. Switches itself off when Qt is not found (see [Libraries without Qt](#libraries-without-qt)) |
+| `MNE_BUILD_QT` | `ON` | Build the Qt-based parts: the display libraries, applications, plugins, the windows of CLI tools and the QtTest tests. Switches itself off when Qt is not found (see [Libraries without Qt](#libraries-without-qt)) |
 | `WASM` | `OFF` | Configure for WebAssembly (see [WebAssembly](wasm.mdx)) |
 
 `mne_base` compresses with the system's zlib. Where there is none (as on a plain Windows machine), CMake downloads the zlib release pinned by `MNE_CPP_ZLIB_VERSION` and `MNE_CPP_ZLIB_SHA256` at configure time and builds it into the library; for an offline build, set `FETCHCONTENT_SOURCE_DIR_MNECPP_ZLIB` to an unpacked zlib source tree.
@@ -188,8 +188,8 @@ cmake --build build --config Release --parallel %NUMBER_OF_PROCESSORS%
 
 ### Libraries without Qt
 
-Only `mne_viz_qt` (the Qt backend of `mne_viz`), the applications, the CLI tools and the plugins use Qt.
-To build the other libraries without it, configure with `-DMNE_BUILD_QT=OFF`, or leave Qt off
+Only `mne_viz_qt` (the Qt backend of `mne_viz`), the applications, the plugins and the windows of two CLI tools
+use Qt. To build the other libraries and the CLI tools without it, configure with `-DMNE_BUILD_QT=OFF`, or leave Qt off
 `CMAKE_PREFIX_PATH`: CMake then reports that Qt was not found and switches `MNE_BUILD_QT` off for that
 configuration. Eigen is still required.
 
@@ -200,9 +200,13 @@ ctest --test-dir build-noqt
 cmake --install build-noqt --prefix "$HOME/mne-cpp-sdk"
 ```
 
-This builds all libraries except `mne_viz_qt`, and the examples that use the libraries only
-(`ex_base`, `ex_channels`, `ex_com`, `ex_mna`, `ex_make_layout`, `ex_scene`, `ex_acq_performance`, `ex_acq_polhemus`);
-with `BUILD_TESTS=ON` those examples run as tests. The unit tests use QtTest and are built with Qt only.
+This builds all libraries except `mne_viz_qt`, every command-line tool, and the examples that use the libraries
+only (`ex_base`, `ex_channels`, `ex_com`, `ex_mna`, `ex_make_layout`, `ex_scene`, `ex_acq_performance`,
+`ex_acq_polhemus`); with `BUILD_TESTS=ON` those examples run as tests, and `test_tool_smoke` runs every tool with
+`--help` and `--version`. The unit tests use QtTest and are built with Qt only. A tool uses Qt only for a window it
+opens and is built without that window when Qt is off: `mne_screenshot_regression` then reports that it cannot
+render (exit code 1), and `mne_acq view` shows its traces in an SDL3 window when `BUILD_VIZ_SDL=ON`, or else
+reports that it is unavailable (exit code 2).
 The installed `MNE-CPPConfig.cmake` neither looks for Qt nor passes it on to your targets.
 `scripts/ci/qt_free_sdk.sh` does all of this with Qt hidden from CMake, checks that nothing installed
 refers to Qt and builds `scripts/ci/sdk_consumer` against the install tree; CI runs it on Linux, macOS and

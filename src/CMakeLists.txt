@@ -33,7 +33,7 @@ endif()
 option(BUILD_EXAMPLES "Build examples" ON)
 option(BUILD_VIZ_SDL "Build mne_viz_sdl, the SDL3 backend of mne_viz, and its example ex_scene_sdl; needs SDL3" OFF)
 option(BUILD_APPLICATIONS "Build applications" ON)
-option(BUILD_TOOLS "Build CLI tools (when BUILD_APPLICATIONS is ON)" ON)
+option(BUILD_TOOLS "Build CLI tools (when BUILD_APPLICATIONS is ON), with or without Qt" ON)
 option(BUILD_TESTS "Build tests" OFF)
 
 option(BUILD_ALL "Build entire project" OFF)
@@ -248,9 +248,9 @@ if(${CMAKE_SOURCE_DIR} STREQUAL ${CMAKE_BINARY_DIR})
 endif()
 
 ##==============================================================================
-## Qt: only the display libraries, applications, CLI tools, plugins and the QtTest tests need it
+## Qt: only the display libraries, applications, plugins, the windows of CLI tools and the QtTest tests need it
 
-option(MNE_BUILD_QT "Build the Qt-based parts: display libraries, applications, CLI tools, plugins and Qt tests/examples" ON)
+option(MNE_BUILD_QT "Build the Qt-based parts: display libraries, applications, plugins, tool windows and Qt tests/examples" ON)
 
 if(MNE_BUILD_QT)
   # ── Pre-find all Qt components once ────────────────────────────────────────
@@ -279,8 +279,9 @@ if(MNE_BUILD_QT)
   else()
     message(WARNING
       "[MNE-CPP] Qt 6 was not found, so MNE_BUILD_QT is switched off for this configuration: only the "
-      "Qt-free libraries, their examples and tests are built. To build the display libraries, applications, "
-      "CLI tools and plugins as well, put Qt 6 on CMAKE_PREFIX_PATH (./init.sh downloads it). "
+      "Qt-free libraries, the CLI tools, their examples and tests are built. To build the display libraries, "
+      "applications, plugins and the windows of the CLI tools as well, put Qt 6 on CMAKE_PREFIX_PATH (./init.sh "
+      "downloads it). "
       "Pass -DMNE_BUILD_QT=OFF to build without Qt on purpose.")
     set(MNE_BUILD_QT OFF)
   endif()
@@ -288,8 +289,8 @@ if(MNE_BUILD_QT)
 endif()
 
 if(NOT MNE_BUILD_QT)
-  message(STATUS "[MNE-CPP] MNE_BUILD_QT is OFF: building the Qt-free libraries, examples and tests only "
-                 "(no mne_viz_qt, applications, CLI tools, plugins or QtTest tests)")
+  message(STATUS "[MNE-CPP] MNE_BUILD_QT is OFF: building the Qt-free libraries, CLI tools, examples and tests only "
+                 "(no mne_viz_qt, applications, plugins, Qt tool windows or QtTest tests)")
 endif()
 
 # CMAKE_INSTALL_RPATH_USE_LINK_PATH skips directories inside the project, such as the Qt init.sh downloads into src/3rdparty
@@ -421,12 +422,13 @@ endif()
 
 add_subdirectory(libs)
 
-# The applications (with their plugins) and the CLI tools are Qt programs.
+# The applications (with their plugins) are Qt programs. The CLI tools are not: a tool uses Qt only for a window it
+# opens, and without Qt it is built without that window.
 if(MNE_BUILD_QT AND BUILD_APPLICATIONS)
   add_subdirectory(apps)
 endif()
 
-if(MNE_BUILD_QT AND BUILD_APPLICATIONS AND BUILD_TOOLS)
+if(BUILD_APPLICATIONS AND BUILD_TOOLS)
   add_subdirectory(tools)
 endif()
 

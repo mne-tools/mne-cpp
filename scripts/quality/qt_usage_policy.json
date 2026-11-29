@@ -200,17 +200,16 @@
     },
     "ceilings": {
       "acquisition/mne_acq": {
-        "tokens": 15,
+        "tokens": 7,
         "non_ui_tokens": 0,
         "non_ui_files": 0,
         "modules": [
           "Widgets"
         ],
         "by_category": {
-          "gui": 3,
-          "objects_signals": 4,
-          "other": 3,
-          "strings": 3,
+          "objects_signals": 2,
+          "other": 2,
+          "strings": 1,
           "time": 2
         }
       },
@@ -464,19 +463,15 @@
         "qt_free": true
       },
       "visualization/mne_screenshot_regression": {
-        "tokens": 21,
+        "tokens": 6,
         "non_ui_tokens": 0,
         "non_ui_files": 0,
         "modules": [
-          "Core",
-          "Gui",
           "Widgets"
         ],
         "by_category": {
-          "files": 2,
-          "gui": 8,
-          "other": 2,
-          "strings": 9
+          "other": 1,
+          "strings": 5
         }
       }
     }

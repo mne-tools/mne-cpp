@@ -113,6 +113,22 @@ Shows `client` and runs the event loop until the window closes, Escape is presse
 
 ---
 
+### close()
+
+Ends `run()` before its next frame, e.g.
+
+from `before_frame` when the application is done; the window stays open until the host is destroyed.
+
+---
+
+### size()
+
+**Returns:**
+
+- *const [SurfaceSize](/docs/api/viz/surface-size) &* — The size of the window as the client last saw it; zero before the first frame of `run()`.
+
+---
+
 ### request_update()
 
 Asks for a new frame; the host calls `SurfaceClient::frame()` soon, at most once per display refresh.

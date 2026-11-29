@@ -6,8 +6,8 @@ CI evidence: https://github.com/mne-tools/mne-cpp/actions/runs/46225758279 (comm
 
 ## Registration
 
-- Test directories: 310
-- Registered unconditionally: 297
+- Test directories: 311
+- Registered unconditionally: 298
 - Registered behind a CMake condition or early `return()`: 10
 - Not registered: 3
 - Registered without `LABELS`: 0
@@ -18,12 +18,12 @@ CI evidence: https://github.com/mne-tools/mne-cpp/actions/runs/46225758279 (comm
 
 | Platform | Executed | Failures | Skipped | Registered but not executed |
 |---|---:|---:|---:|---|
-| macos-26 | 349 | 0 | 0 | `test_mne_acq_bench`, `test_tool_forward_surface`, `test_tool_inverse_estimates` |
-| macos-26-qt-min | 349 | 0 | 0 | `test_mne_acq_bench`, `test_tool_forward_surface`, `test_tool_inverse_estimates` |
-| ubuntu-24.04 | 349 | 0 | 0 | `test_mne_acq_bench`, `test_tool_forward_surface`, `test_tool_inverse_estimates` |
-| ubuntu-24.04-qt-min | 349 | 0 | 0 | `test_mne_acq_bench`, `test_tool_forward_surface`, `test_tool_inverse_estimates` |
-| windows-2025-vs2026 | 349 | 0 | 2 | `test_mne_acq_bench`, `test_tool_forward_surface`, `test_tool_inverse_estimates` |
-| windows-2025-vs2026-qt-min | 349 | 0 | 2 | `test_mne_acq_bench`, `test_tool_forward_surface`, `test_tool_inverse_estimates` |
+| macos-26 | 349 | 0 | 0 | `test_mne_acq_bench`, `test_tool_forward_surface`, `test_tool_inverse_estimates`, `test_tool_smoke` |
+| macos-26-qt-min | 349 | 0 | 0 | `test_mne_acq_bench`, `test_tool_forward_surface`, `test_tool_inverse_estimates`, `test_tool_smoke` |
+| ubuntu-24.04 | 349 | 0 | 0 | `test_mne_acq_bench`, `test_tool_forward_surface`, `test_tool_inverse_estimates`, `test_tool_smoke` |
+| ubuntu-24.04-qt-min | 349 | 0 | 0 | `test_mne_acq_bench`, `test_tool_forward_surface`, `test_tool_inverse_estimates`, `test_tool_smoke` |
+| windows-2025-vs2026 | 349 | 0 | 2 | `test_mne_acq_bench`, `test_tool_forward_surface`, `test_tool_inverse_estimates`, `test_tool_smoke` |
+| windows-2025-vs2026-qt-min | 349 | 0 | 2 | `test_mne_acq_bench`, `test_tool_forward_surface`, `test_tool_inverse_estimates`, `test_tool_smoke` |
 
 ## Run-time requirements (lexical signals)
 

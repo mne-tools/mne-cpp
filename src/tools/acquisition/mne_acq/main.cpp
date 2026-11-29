@@ -17,7 +17,9 @@
  *   mne_acq view <uri> [--window s] [--duration s] [--screenshot file.png]   live traces in a sweep display
  *
  * record and stream run until the duration has passed, the source ends (e.g. a file replay without loop) or
- * Ctrl+C. Exit codes: 0 success, 1 usage error, 2 the source or the output failed.
+ * Ctrl+C. view opens an SDL3 window (mne_viz_sdl) or, in builds without it, a Qt window (mne_viz_qt); a build
+ * with neither reports view as unavailable. Exit codes: 0 success, 1 usage error, 2 the source or the output
+ * failed or view is unavailable.
  */
 
 //=============================================================================================================
@@ -449,7 +451,7 @@ int main(int argc, char* argv[])
         std::fflush(stderr);
         return runAcqView(argc, argv, *device, *window, *duration, parser.value("screenshot"));
 #else
-        std::print(stderr, "mne_acq: view needs a build with the display library (mne_disp)\n");
+        std::print(stderr, "mne_acq: view is unavailable: this build has no display library (mne_viz_sdl or mne_viz_qt)\n");
         return kRunError;
 #endif
     }

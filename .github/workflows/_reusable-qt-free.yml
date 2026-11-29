@@ -7,7 +7,8 @@
 # Called by pull-request.yml, staging.yml and main.yml.
 # No Qt is downloaded: scripts/ci/qt_free_sdk.sh configures MNE-CPP with
 # find_package(Qt6) disabled (MNE_BUILD_QT switches itself off), builds and
-# tests the Qt-free libraries, examples and tests, installs the SDK, checks
+# tests the Qt-free libraries, command-line tools, examples and tests (ctest,
+# with a --help/--version smoke test of every tool), installs the SDK, checks
 # that nothing installed refers to Qt and builds scripts/ci/sdk_consumer
 # against the install tree alone. On Windows there is no system zlib, so the
 # pinned zlib release is built as well.
@@ -63,7 +64,7 @@ jobs:
       run: |
         call scripts\ci\download_toolchain.bat --kind eigen --version "%EIGEN_VERSION%" --output-dir "%GITHUB_WORKSPACE%\src\3rdparty\eigen"
 
-    # ex_scene_sdl runs the trace view in an SDL3 window instead of Qt (a second host of mne_viz)
+    # ex_scene_sdl and mne_acq view run the trace view in an SDL3 window instead of Qt (a second host of mne_viz)
     - name: Install SDL3 (macOS)
       if: runner.os == 'macOS'
       run: |

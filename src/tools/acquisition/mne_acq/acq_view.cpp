@@ -7,7 +7,7 @@
  * @author   Christoph Dinh <christoph.dinh@mne-cpp.org>
  * @since    3.0.0
  * @date     November 2026
- * @brief    mne_acq view: live traces of a source in a sweep display (viz::TraceBrowserClient in a qt::SurfaceView).
+ * @brief    mne_acq view without a toolkit: channels, sweep, events and screenshot of the live trace display.
  */
 
 //=============================================================================================================
@@ -18,18 +18,12 @@
 
 #include <mne/acq/acq_eigen.h>
 #include <mne/acq/fiff/acq_fiff.h>
-#include <mne/viz/backends/qt/kit/surfaceview.h>
-#include <mne/viz/backends/qt/viewers/helpers/channeldatamodel.h>
+#include <mne/base/raster_image.h>
+#include <mne/base/string_utils.h>
+#include <mne/fiff/fiff_constants.h>
+#include <mne/fiff/fiff_info.h>
+#include <mne/viz/figures/font_library.h>
 #include <mne/viz/gpu/software_renderer.h>
-#include <mne/viz/host/trace_browser_client.h>
-
-//=============================================================================================================
-// QT INCLUDES
-//=============================================================================================================
-
-#include <QApplication>
-#include <QImage>
-#include <QTimer>
 
 //=============================================================================================================
 // STL INCLUDES
@@ -38,13 +32,8 @@
 #include <algorithm>
 #include <chrono>
 #include <cmath>
-#include <cstdint>
-#include <cstdio>
-#include <memory>
-#include <print>
-#include <string>
+#include <map>
 #include <utility>
-#include <vector>
 
 //=============================================================================================================
 // USED NAMESPACES
@@ -52,7 +41,6 @@
 
 using namespace mne;
 using namespace mne::viz;
-using namespace mne::viz::qt;
 using namespace std::chrono_literals;
 
 //=============================================================================================================
@@ -62,143 +50,234 @@ using namespace std::chrono_literals;
 namespace
 {
 
-/** Draws the whole browser, traces, labels, ruler and bars, on the CPU; works without a GPU or a display. */
-QImage renderWindow(TraceBrowserClient& browser, const QSize& size)
+// Scale map keys of the MEG gradiometers and magnetometers, below the FIFF channel kinds
+constexpr int kMegGradKey = -1;
+constexpr int kMegMagKey = -2;
+
+// Amplitude scales in physical units, as in the raw-data browsers of MNE-CPP
+std::map<int, float> defaultScales()
 {
-    SurfaceSize surface;
-    surface.width = size.width();
-    surface.height = size.height();
-    surface.pixel_width = size.width();
-    surface.pixel_height = size.height();
-    browser.resize(surface);
-    GpuFrameTarget target;
-    target.pixel_width = size.width();
-    target.pixel_height = size.height();
-    SoftwareRenderer renderer;
-    const Image image = renderer.render(browser.frame(target), browser.resources());
-    return QImage(image.rgba.data(), image.width, image.height, image.width * 4, QImage::Format_RGBA8888).copy();
+    return {{kMegGradKey, 400e-13F},
+            {kMegMagKey, 1.2e-12F},
+            {FIFFV_EEG_CH, 30e-6F},
+            {FIFFV_EOG_CH, 150e-6F},
+            {FIFFV_EMG_CH, 1e-3F},
+            {FIFFV_ECG_CH, 1e-3F},
+            {FIFFV_STIM_CH, 5.0F},
+            {FIFFV_MISC_CH, 1.0F}};
+}
+
+// Dark colours, readable on the light background; none uses the signal colour
+std::optional<Color> colorForKind(int kind)
+{
+    switch (kind) {
+        case FIFFV_MEG_CH:
+            return Color{20, 90, 180, 255};
+        case FIFFV_EEG_CH:
+            return Color{170, 55, 10, 255};
+        case FIFFV_EOG_CH:
+            return Color{130, 0, 130, 255};
+        case FIFFV_ECG_CH:
+            return Color{190, 15, 45, 255};
+        case FIFFV_EMG_CH:
+            return Color{20, 110, 20, 255};
+        case FIFFV_STIM_CH:
+            return Color{180, 100, 0, 255};
+        default:
+            return std::nullopt;
+    }
+}
+
+std::string typeLabel(const FiffChInfo& info)
+{
+    switch (info.kind) {
+        case FIFFV_MEG_CH:
+            return info.unit == FIFF_UNIT_T_M ? "MEG grad" : "MEG mag";
+        case FIFFV_EEG_CH:
+            return "EEG";
+        case FIFFV_EOG_CH:
+            return "EOG";
+        case FIFFV_ECG_CH:
+            return "ECG";
+        case FIFFV_EMG_CH:
+            return "EMG";
+        case FIFFV_STIM_CH:
+            return "STIM";
+        default:
+            return "MISC";
+    }
+}
+
+std::vector<TraceBuffer::ChannelSpec> channelSpecs(const FiffInfo& info)
+{
+    std::vector<TraceBuffer::ChannelSpec> specs;
+    specs.reserve(info.chs.size());
+    for (std::size_t ch = 0; ch < info.chs.size(); ++ch) {
+        const FiffChInfo& chInfo = info.chs[ch];
+        TraceBuffer::ChannelSpec spec;
+        spec.name = ch < info.ch_names.size() ? info.ch_names[ch] : chInfo.ch_name;
+        spec.type_label = typeLabel(chInfo);
+        spec.color = colorForKind(chInfo.kind);
+        if (chInfo.kind == FIFFV_MEG_CH) {
+            const bool grad = chInfo.unit == FIFF_UNIT_T_M;
+            spec.scale_keys = {grad ? kMegGradKey : kMegMagKey, FIFFV_MEG_CH};
+            spec.default_scale = grad ? 400e-13F : 1.2e-12F;
+        } else {
+            spec.scale_keys = {chInfo.kind};
+        }
+        spec.bad = std::ranges::contains(info.bads, spec.name);
+        specs.push_back(std::move(spec));
+    }
+    return specs;
 }
 
 } // namespace
 
-int runAcqView(int& argc, char** argv, AcqDevice& device, double window, double duration, const std::string& screenshot)
+//=============================================================================================================
+// DEFINE MEMBER METHODS
+//=============================================================================================================
+
+AcqView::AcqView(AcqDevice& device, double window)
+: m_device(device)
+, m_window(window)
 {
-    const QApplication app(argc, argv);
-    auto reader = device.stream().reader(AcqReader::ReadMode::Lossless);
-    if (!reader) {
-        std::print(stderr, "mne_acq: {}\n", reader.error().text());
-        return 2;
-    }
-    const auto streamInfo = reader->stream().info();
-    auto fiffInfo = toFiffInfo(*streamInfo);
-    if (!fiffInfo) {
-        std::print(stderr, "mne_acq: {}\n", fiffInfo.error().text());
-        return 2;
-    }
-    const auto channels = static_cast<Eigen::Index>(streamInfo->channels.size());
-    // Sweep display: a fixed window that the newest samples overwrite from left to right, so traces stand still.
-    const auto width = std::max<Eigen::Index>(2, static_cast<Eigen::Index>(std::lround(window * streamInfo->sfreq)));
-
-    ChannelDataModel model;
-    TraceBrowserClient browser;
-    browser.set_source(&model.buffer());
-    SurfaceView view;
-    QObject::connect(&model, &ChannelDataModel::dataChanged, &view, [&browser] { browser.data_changed(); });
-    QObject::connect(&model, &ChannelDataModel::metaChanged, &view, [&browser] { browser.data_changed(); });
+    m_buffer.set_scale_map(defaultScales());
+    m_buffer.set_signal_color(Color{0, 128, 0, 255});
+    m_buffer.add_listener([this](TraceBuffer::Change /*change*/) { m_browser.data_changed(); });
+    m_browser.set_source(&m_buffer);
     TraceBrowserClient::Callbacks callbacks;
-    callbacks.channel_bad_toggled = [&model](int channel, bool bad) {
-        model.setChannelBad(channel, bad);
+    callbacks.channel_bad_toggled = [this](int channel, bool bad) {
+        m_buffer.set_channel_bad(channel, bad);
     };
-    callbacks.detrend_cycle_requested = [&model] {
+    callbacks.detrend_cycle_requested = [this] {
         // None, mean, linear, none: the cycle of the key D
-        const DetrendMode mode = model.detrendMode();
-        model.setDetrendMode(mode == DetrendMode::None ? DetrendMode::Mean : mode == DetrendMode::Mean ? DetrendMode::Linear
-                                                                                                       : DetrendMode::None);
+        const Detrend mode = m_buffer.detrend();
+        m_buffer.set_detrend(mode == Detrend::None ? Detrend::Mean : mode == Detrend::Mean ? Detrend::Linear
+                                                                                           : Detrend::None);
     };
-    browser.set_callbacks(std::move(callbacks));
-    view.setWindowTitle(QStringLiteral("mne_acq view %1").arg(QString::fromStdString(device.description().uri)));
-    view.resize(1200, 700);
-    model.init(std::make_shared<mne::FiffInfo>(*fiffInfo));
-    browser.set_sfreq(fiffInfo->sfreq);
-    browser.set_overview_visible(false);
-    browser.set_window_seconds(window);
-    Eigen::MatrixXd sweep = Eigen::MatrixXd::Zero(channels, width);
-    browser.set_file_bounds(0, static_cast<int>(width) - 1);
-    model.setData(sweep, 0);
-    browser.scroll_to_sample(0, false);
-    view.setClient(&browser);
-    view.show();
+    m_browser.set_callbacks(std::move(callbacks));
+}
 
-    if (const AcqError started = device.start(); !started.ok()) {
-        std::print(stderr, "mne_acq: {}\n", started.text());
-        return 2;
+//=============================================================================================================
+
+std::string AcqView::open()
+{
+    auto reader = m_device.stream().reader(AcqReader::ReadMode::Lossless);
+    if (!reader) {
+        return reader.error().text();
     }
-
-    std::vector<AcqEvent> events;
-    Eigen::MatrixXd block;
-    std::uint64_t next = 0;
-    bool ended = false;
-    bool shotSaved = true;
-    const auto startTime = std::chrono::steady_clock::now();
-    QTimer timer;
-    QObject::connect(&timer, &QTimer::timeout, [&] {
-        bool added = false;
-        for (;;) {
-            auto acquired = reader->acquire(0, 0ms);
-            if (!acquired) {
-                const AcqErrorCode code = acquired.error().code();
-                ended = code == AcqErrorCode::EndOfStream || code == AcqErrorCode::DeviceStopped;
-                break;
-            }
-            AcqBlockView& acquiredView = *acquired;
-            if (acquiredView.sampleCount() == 0) {
-                static_cast<void>(reader->release(acquiredView));
-                break;
-            }
-            block.resize(channels, static_cast<Eigen::Index>(acquiredView.sampleCount()));
-            const AcqError decoded = decode(acquiredView, ref(block));
-            for (const auto* part : {&acquiredView.events().first, &acquiredView.events().second}) {
-                events.insert(events.end(), part->begin(), part->end());
-            }
-            const std::uint64_t first = acquiredView.firstSample();
-            if (reader->release(acquiredView).ok() && decoded.ok()) {
-                for (Eigen::Index i = 0; i < block.cols(); ++i) {
-                    sweep.col(static_cast<Eigen::Index>((first + static_cast<std::uint64_t>(i)) % static_cast<std::uint64_t>(width))) = block.col(i);
-                }
-                next = first + static_cast<std::uint64_t>(block.cols());
-                added = true;
-            }
-        }
-        if (added) {
-            const auto bar = static_cast<int>(next % static_cast<std::uint64_t>(width));
-            // Events older than one sweep have been overwritten.
-            std::erase_if(events, [&](const AcqEvent& e) { return e.sample + static_cast<std::uint64_t>(width) < next; });
-            std::vector<TraceMarkers::Event> markers;
-            markers.reserve(events.size() + 1);
-            for (const AcqEvent& e : events) {
-                markers.push_back({static_cast<int>(e.sample % static_cast<std::uint64_t>(width)), e.code, Color::black(), std::to_string(e.code)});
-            }
-            markers.push_back({bar, 0, Color{0, 110, 230}, "now"});
-            // The time ruler lays out the chips from left to right.
-            std::sort(markers.begin(), markers.end(), [](const auto& a, const auto& b) { return a.sample < b.sample; });
-            model.setData(sweep, 0);
-            browser.set_events(std::move(markers));
-        }
-        const bool timeUp = duration > 0.0 && std::chrono::steady_clock::now() - startTime >= std::chrono::duration<double>(duration);
-        if (ended || timeUp || !view.isVisible()) {
-            timer.stop();
-            shotSaved = screenshot.empty() || renderWindow(browser, view.size()).save(QString::fromStdString(screenshot));
-            QCoreApplication::quit();
-        }
-    });
-    timer.start(33);
-    QApplication::exec();
-    device.close();
-
-    if (!shotSaved) {
-        std::print(stderr, "mne_acq: cannot write {}\n", screenshot);
-        return 2;
+    m_reader.emplace(std::move(*reader));
+    const auto streamInfo = m_reader->stream().info();
+    const auto fiffInfo = toFiffInfo(*streamInfo);
+    if (!fiffInfo) {
+        return fiffInfo.error().text();
     }
-    std::print("Showed {} samples\n", next);
-    return 0;
+    m_channels = static_cast<Eigen::Index>(streamInfo->channels.size());
+    // Sweep display: a fixed window that the newest samples overwrite from left to right, so traces stand still.
+    m_width = std::max<Eigen::Index>(2, static_cast<Eigen::Index>(std::lround(m_window * streamInfo->sfreq)));
+
+    m_buffer.set_channels(channelSpecs(*fiffInfo));
+    m_browser.set_sfreq(fiffInfo->sfreq);
+    m_browser.set_overview_visible(false);
+    m_browser.set_window_seconds(m_window);
+    m_sweep = Eigen::MatrixXd::Zero(m_channels, m_width);
+    m_browser.set_file_bounds(0, static_cast<int>(m_width) - 1);
+    m_buffer.set_data(m_sweep, 0);
+    m_browser.scroll_to_sample(0, false);
+    return {};
+}
+
+//=============================================================================================================
+
+std::string AcqView::start()
+{
+    const AcqError started = m_device.start();
+    return started.ok() ? std::string() : started.text();
+}
+
+//=============================================================================================================
+
+void AcqView::poll()
+{
+    if (!m_reader) {
+        return;
+    }
+    const auto width = static_cast<std::uint64_t>(m_width);
+    bool added = false;
+    for (;;) {
+        auto acquired = m_reader->acquire(0, 0ms);
+        if (!acquired) {
+            const AcqErrorCode code = acquired.error().code();
+            m_ended = code == AcqErrorCode::EndOfStream || code == AcqErrorCode::DeviceStopped;
+            break;
+        }
+        AcqBlockView& acquiredView = *acquired;
+        if (acquiredView.sampleCount() == 0) {
+            static_cast<void>(m_reader->release(acquiredView));
+            break;
+        }
+        m_block.resize(m_channels, static_cast<Eigen::Index>(acquiredView.sampleCount()));
+        const AcqError decoded = decode(acquiredView, ref(m_block));
+        for (const auto* part : {&acquiredView.events().first, &acquiredView.events().second}) {
+            m_events.insert(m_events.end(), part->begin(), part->end());
+        }
+        const std::uint64_t first = acquiredView.firstSample();
+        if (m_reader->release(acquiredView).ok() && decoded.ok()) {
+            for (Eigen::Index i = 0; i < m_block.cols(); ++i) {
+                m_sweep.col(static_cast<Eigen::Index>((first + static_cast<std::uint64_t>(i)) % width)) = m_block.col(i);
+            }
+            m_next = first + static_cast<std::uint64_t>(m_block.cols());
+            added = true;
+        }
+    }
+    if (!added) {
+        return;
+    }
+    const auto bar = static_cast<int>(m_next % width);
+    // Events older than one sweep have been overwritten.
+    std::erase_if(m_events, [&](const AcqEvent& e) { return e.sample + width < m_next; });
+    std::vector<TraceMarkers::Event> markers;
+    markers.reserve(m_events.size() + 1);
+    for (const AcqEvent& e : m_events) {
+        markers.push_back({static_cast<int>(e.sample % width), e.code, Color::black(), std::to_string(e.code)});
+    }
+    markers.push_back({bar, 0, Color{0, 110, 230}, "now"});
+    // The time ruler lays out the chips from left to right.
+    std::sort(markers.begin(), markers.end(), [](const auto& a, const auto& b) { return a.sample < b.sample; });
+    m_buffer.set_data(m_sweep, 0);
+    m_browser.set_events(std::move(markers));
+}
+
+//=============================================================================================================
+
+std::string AcqView::title() const
+{
+    return "mne_acq view " + m_device.description().uri;
+}
+
+//=============================================================================================================
+
+bool AcqView::save_screenshot(const std::string& path, int width, int height)
+{
+    SurfaceSize surface;
+    surface.width = width;
+    surface.height = height;
+    surface.pixel_width = width;
+    surface.pixel_height = height;
+    m_browser.resize(surface);
+    GpuFrameTarget target;
+    target.pixel_width = width;
+    target.pixel_height = height;
+    SoftwareRenderer renderer;
+    renderer.set_fonts(FontLibrary::shared());
+    const Image image = renderer.render(m_browser.frame(target), m_browser.resources());
+    // The browser paints an opaque background; compose over white all the same
+    RasterImage rgb(image.width, image.height, Rgb{255, 255, 255});
+    for (int y = 0; y < image.height; ++y) {
+        for (int x = 0; x < image.width; ++x) {
+            const Color c = image.pixel(x, y);
+            rgb.blend_pixel(x, y, Rgb{c.r, c.g, c.b}, c.a);
+        }
+    }
+    return image.width > 0 && image.height > 0 && rgb.save_png(path_from_utf8(path)).has_value();
 }

@@ -5,7 +5,8 @@
 #
 # Proves that MNE-CPP's libraries build, test, install and are consumed without Qt:
 #   1. configures a clean build with Qt hidden from CMake (MNE_BUILD_QT switches itself off),
-#   2. builds the Qt-free libraries, examples and tests and runs the tests,
+#   2. builds the Qt-free libraries, command-line tools, examples and tests and runs the tests (test_tool_smoke
+#      runs every tool with --help and --version),
 #   3. installs the SDK and checks that neither its CMake package nor its libraries refer to Qt,
 #   4. builds and runs scripts/ci/sdk_consumer against the install tree alone.
 #

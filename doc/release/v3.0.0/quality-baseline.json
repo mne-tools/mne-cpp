@@ -14,7 +14,7 @@
   },
   "gates": {
     "G1_test_integrity": {
-      "registered": 307,
+      "registered": 308,
       "conditional": 10,
       "unregistered": 3,
       "without_labels": 0,
@@ -39,32 +39,38 @@
         "macos-26": [
           "test_mne_acq_bench",
           "test_tool_forward_surface",
-          "test_tool_inverse_estimates"
+          "test_tool_inverse_estimates",
+          "test_tool_smoke"
         ],
         "macos-26-qt-min": [
           "test_mne_acq_bench",
           "test_tool_forward_surface",
-          "test_tool_inverse_estimates"
+          "test_tool_inverse_estimates",
+          "test_tool_smoke"
         ],
         "ubuntu-24.04": [
           "test_mne_acq_bench",
           "test_tool_forward_surface",
-          "test_tool_inverse_estimates"
+          "test_tool_inverse_estimates",
+          "test_tool_smoke"
         ],
         "ubuntu-24.04-qt-min": [
           "test_mne_acq_bench",
           "test_tool_forward_surface",
-          "test_tool_inverse_estimates"
+          "test_tool_inverse_estimates",
+          "test_tool_smoke"
         ],
         "windows-2025-vs2026": [
           "test_mne_acq_bench",
           "test_tool_forward_surface",
-          "test_tool_inverse_estimates"
+          "test_tool_inverse_estimates",
+          "test_tool_smoke"
         ],
         "windows-2025-vs2026-qt-min": [
           "test_mne_acq_bench",
           "test_tool_forward_surface",
-          "test_tool_inverse_estimates"
+          "test_tool_inverse_estimates",
+          "test_tool_smoke"
         ]
       },
       "ci_failures": 0,
@@ -156,13 +162,11 @@
           "acquisition/mne_acq",
           "visualization/mne_screenshot_regression"
         ],
-        "tokens": 36,
+        "tokens": 13,
         "non_ui_tokens": 0,
         "non_ui_files": 0,
-        "ui_replaceable_tokens": 2,
-        "with_qt_outside_window": [
-          "visualization/mne_screenshot_regression"
-        ]
+        "ui_replaceable_tokens": 0,
+        "with_qt_outside_window": []
       },
       "applications": {
         "count": 28,

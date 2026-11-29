@@ -143,6 +143,29 @@ public:
      */
     int run(SurfaceClient& client, const std::function<void(std::int64_t)>& before_frame = {});
 
+    //=========================================================================================================
+    /**
+     * Ends run() before its next frame, e.g. from @c before_frame when the application is done; the window stays
+     * open until the host is destroyed.
+     *
+     * @since 3.0.0
+     */
+    void close()
+    {
+        m_closeRequested = true;
+    }
+
+    //=========================================================================================================
+    /**
+     * @return The size of the window as the client last saw it; zero before the first frame of run().
+     *
+     * @since 3.0.0
+     */
+    const SurfaceSize& size() const
+    {
+        return m_size;
+    }
+
     void request_update() override;
     void set_cursor(CursorShape shape) override;
     std::int64_t now_ms() const override;
@@ -163,6 +186,7 @@ private:
     SoftwareRenderer m_software;
     std::function<bool(const KeyEvent&)> m_keyHandler;
     bool m_updateRequested = true;
+    bool m_closeRequested = false;
 };
 
 } // namespace mne::viz::sdl

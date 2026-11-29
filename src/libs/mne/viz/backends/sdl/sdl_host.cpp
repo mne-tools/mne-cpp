@@ -233,6 +233,7 @@ int SdlHost::run(SurfaceClient& client, const std::function<void(std::int64_t)>&
     SDL_StartTextInput(m_window);
     m_size = SurfaceSize{};
     m_updateRequested = true;
+    m_closeRequested = false;
 
     int frames = 0;
     while (m_options.frame_limit < 0 || frames < m_options.frame_limit) {
@@ -242,6 +243,9 @@ int SdlHost::run(SurfaceClient& client, const std::function<void(std::int64_t)>&
         const std::int64_t now = now_ms();
         if (before_frame) {
             before_frame(now);
+        }
+        if (m_closeRequested) {
+            break;
         }
 
         SurfaceSize size;

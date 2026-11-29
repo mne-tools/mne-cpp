@@ -401,6 +401,16 @@ aliases; replace the old spelling as below.
   documented return codes of `AcqReader::acquire`, `AcqWriter::create`,
   `AcqStream::writer`, `AcqRecorder::start` and `toFiffInfo` now match the
   code.
+- Command-line tools build without Qt (T10.9): the Qt-free build
+  (`MNE_BUILD_QT=OFF`) builds every tool, and `test_tool_smoke` runs each
+  with `--help` and `--version` in both builds. A tool uses Qt only for a
+  window it opens: `mne_screenshot_regression` reads its options and surfaces
+  and compares PNG files with `mne_base` (`CommandLineParser`, `RasterImage`)
+  and keeps Qt only for the offscreen brain render; `mne_acq view` draws its
+  traces with `mne_viz` in an SDL3 window (`mne_viz_sdl`, new
+  `SdlHost::close()` and `SdlHost::size()`), or in a Qt window where SDL is not
+  built. Six inverse and forward tools no longer link the Qt library
+  `mne_events`, which they did not use.
 - The coverage gate also holds every library, application, MNE Scan plugin
   and tool to a floor of its own (`unit_floors` in `coverage_policy.json`,
   whole percents seeded from the last coverage run); a unit without a floor

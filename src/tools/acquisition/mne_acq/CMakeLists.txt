@@ -16,13 +16,18 @@ set_target_properties(${PROJECT_NAME} PROPERTIES
     WIN32_EXECUTABLE FALSE
 )
 
-# view (live traces) needs the display library and Qt Widgets, confined to acq_view.cpp; the other commands stay
-# headless and Qt-free.
-if(TARGET mne_viz_qt)
+# view (live traces) is drawn by mne_viz without a toolkit (acq_view.cpp) and shown in an SDL3 window through
+# mne_viz_sdl, or, where that is not built, in a Qt window through mne_viz_qt, confined to acq_view_qt.cpp. Without
+# either the other commands stay and view reports that it is unavailable.
+if(TARGET mne_viz_sdl)
+    target_sources(${PROJECT_NAME} PRIVATE acq_view.cpp acq_view.h acq_view_sdl.cpp)
+    target_link_libraries(${PROJECT_NAME} PRIVATE mne_viz_sdl mne_viz mne_fiff Eigen3::Eigen)
+    target_compile_definitions(${PROJECT_NAME} PRIVATE MNE_ACQ_VIEW)
+elseif(TARGET mne_viz_qt)
     find_package(QT NAMES Qt6 Qt5 REQUIRED COMPONENTS Widgets)
     find_package(Qt${QT_VERSION_MAJOR} REQUIRED COMPONENTS Widgets)
-    target_sources(${PROJECT_NAME} PRIVATE acq_view.cpp acq_view.h)
-    target_link_libraries(${PROJECT_NAME} PRIVATE Qt${QT_VERSION_MAJOR}::Widgets mne_viz_qt mne_fiff Eigen3::Eigen)
+    target_sources(${PROJECT_NAME} PRIVATE acq_view.cpp acq_view.h acq_view_qt.cpp)
+    target_link_libraries(${PROJECT_NAME} PRIVATE Qt${QT_VERSION_MAJOR}::Widgets mne_viz_qt mne_viz mne_fiff Eigen3::Eigen)
     target_compile_definitions(${PROJECT_NAME} PRIVATE MNE_ACQ_VIEW)
 endif()
 

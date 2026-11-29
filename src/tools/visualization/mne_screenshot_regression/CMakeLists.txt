@@ -5,41 +5,24 @@
 cmake_minimum_required(VERSION 3.14)
 project(mne_screenshot_regression LANGUAGES CXX)
 
-set(CMAKE_AUTOUIC ON)
-set(CMAKE_AUTOMOC ON)
-set(CMAKE_AUTORCC ON)
-
-set(QT_REQUIRED_COMPONENTS Core Gui Widgets)
-find_package(QT NAMES Qt6 Qt5 REQUIRED COMPONENTS ${QT_REQUIRED_COMPONENTS})
-find_package(Qt${QT_VERSION_MAJOR} REQUIRED COMPONENTS ${QT_REQUIRED_COMPONENTS})
-
-set(SOURCES
-    main.cpp
-)
-
-if(${QT_VERSION_MAJOR} GREATER_EQUAL 6)
-    qt_add_executable(${PROJECT_NAME} MANUAL_FINALIZATION ${SOURCES})
-else()
-    add_executable(${PROJECT_NAME} ${SOURCES})
-endif()
-
-set(QT_REQUIRED_COMPONENT_LIBS ${QT_REQUIRED_COMPONENTS})
-list(TRANSFORM QT_REQUIRED_COMPONENT_LIBS PREPEND "Qt${QT_VERSION_MAJOR}::")
-
-set(MNE_LIBS_REQUIRED
-    mne_viz_qt
-    mne_fs
-    mne_fiff
-    mne_mne
-    mne_base
-    mne_math
-)
+# Reading the surfaces, the PNG codec and the comparison need no Qt; only the offscreen brain view does, and it is
+# confined to brain_render_qt.cpp. Without mne_viz_qt the tool reports the rendering as unavailable.
+add_executable(${PROJECT_NAME} main.cpp brain_render.h)
 
 target_link_libraries(${PROJECT_NAME} PRIVATE
-    ${QT_REQUIRED_COMPONENT_LIBS}
-    ${MNE_LIBS_REQUIRED}
+    mne_fs
+    mne_base
     Eigen3::Eigen
 )
+
+if(TARGET mne_viz_qt)
+    find_package(QT NAMES Qt6 Qt5 REQUIRED COMPONENTS Widgets)
+    find_package(Qt${QT_VERSION_MAJOR} REQUIRED COMPONENTS Widgets)
+    target_sources(${PROJECT_NAME} PRIVATE brain_render_qt.cpp)
+    target_link_libraries(${PROJECT_NAME} PRIVATE Qt${QT_VERSION_MAJOR}::Widgets mne_viz_qt)
+else()
+    target_sources(${PROJECT_NAME} PRIVATE brain_render_unavailable.cpp)
+endif()
 
 set_target_properties(${PROJECT_NAME} PROPERTIES
     MACOSX_BUNDLE FALSE
@@ -51,10 +34,6 @@ install(TARGETS ${PROJECT_NAME}
     RUNTIME DESTINATION bin COMPONENT applications
     LIBRARY DESTINATION lib COMPONENT applications
 )
-
-if(QT_VERSION_MAJOR EQUAL 6)
-    qt_finalize_executable(${PROJECT_NAME})
-endif()
 
 if(NOT BUILD_SHARED_LIBS)
     target_compile_definitions(${PROJECT_NAME} PRIVATE STATICBUILD)
