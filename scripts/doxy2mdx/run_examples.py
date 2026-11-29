@@ -67,7 +67,7 @@ SKIP = {"ex_lsl": "needs a Lab Streaming Layer network",
         "ex_connectivity_performance": "benchmark sweep of several hours"} | {name: "interactive 3D view" for name in (
     "ex_clustered_inverse_mne", "ex_clustered_inverse_mne_raw", "ex_clustered_inverse_pwl_rap_music_raw",
     "ex_clustered_inverse_rap_music_raw", "ex_connectivity", "ex_connectivity_comparison", "ex_coreg", "ex_disp_3D",
-    "ex_fs_surface", "ex_inverse_mne_raw", "ex_inverse_pwl_rap_music", "ex_inverse_rap_music", "ex_read_fwd_disp_3D",
+    "ex_inverse_mne_raw", "ex_inverse_pwl_rap_music", "ex_inverse_rap_music", "ex_read_fwd_disp_3D",
     "ex_roi_clustered_inverse_pwl_rap_music", "ex_st_clustered_inverse_pwl_rap_music")}
 
 

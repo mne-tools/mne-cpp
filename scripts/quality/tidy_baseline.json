@@ -1238,7 +1238,6 @@
       "bugprone-float-loop-counter": 1
     },
     "src/tests/test_viz_qt_plots/test_viz_qt_plots.cpp": {
-      "bugprone-float-loop-counter": 4,
       "clang-analyzer-cplusplus.NewDeleteLeaks": 2
     },
     "src/tests/test_viz_qt_viewers2/test_viz_qt_viewers2.cpp": {

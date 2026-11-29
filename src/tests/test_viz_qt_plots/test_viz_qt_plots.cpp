@@ -24,6 +24,7 @@
 #include <mne/viz/backends/qt/plots/bar.h>
 #include <mne/viz/backends/qt/plots/tfplot.h>
 #include <mne/viz/backends/qt/plots/graph.h>
+#include <mne/viz/figures/figure_writer.h>
 
 //=============================================================================================================
 // QT INCLUDES
@@ -131,7 +132,8 @@ void TestVizQtPlots::testJetMonotonicity()
     // then decreases. Test the increasing region only (0.375 to 0.875).
     int prevR = 0;
     bool generallyIncreasing = true;
-    for (double v = 0.375; v <= 0.875; v += 0.05) {
+    for (int step = 0; step <= 10; ++step) {
+        const double v = 0.375 + 0.05 * step;
         QRgb c = ColorMap::valueToJet(v);
         int r = qRed(c);
         if (r < prevR - 10) { // Allow small dips due to interpolation
@@ -149,7 +151,8 @@ void TestVizQtPlots::testHotMonotonicity()
     // Hot colormap: brightness should generally increase from 0 to 1
     double prevBrightness = 0;
     bool increasing = true;
-    for (double v = 0.0; v <= 1.0; v += 0.1) {
+    for (int step = 0; step <= 10; ++step) {
+        const double v = 0.1 * step;
         QRgb c = ColorMap::valueToHot(v);
         double brightness = (qRed(c) + qGreen(c) + qBlue(c)) / 3.0;
         if (brightness < prevBrightness - 5) {
@@ -167,7 +170,8 @@ void TestVizQtPlots::testBoneMonotonicity()
     // Bone: brightness should increase from 0 to 1
     double prevBrightness = 0;
     bool increasing = true;
-    for (double v = 0.0; v <= 1.0; v += 0.1) {
+    for (int step = 0; step <= 10; ++step) {
+        const double v = 0.1 * step;
         QRgb c = ColorMap::valueToBone(v);
         double brightness = (qRed(c) + qGreen(c) + qBlue(c)) / 3.0;
         if (brightness < prevBrightness - 5) {
@@ -230,7 +234,8 @@ void TestVizQtPlots::testViridisNegatedInverse()
     QCOMPARE(qGreen(v1), qGreen(n0));
     QCOMPARE(qBlue(v1), qBlue(n0));
 
-    for (double v = 0.1; v < 1.0; v += 0.1) {
+    for (int step = 1; step < 10; ++step) {
+        const double v = 0.1 * step;
         QRgb normal = ColorMap::valueToViridis(v);
         QRgb negated = ColorMap::valueToViridisNegated(1.0 - v);
         QVERIFY(std::abs(qRed(normal) - qRed(negated)) <= 3);
@@ -504,10 +509,13 @@ void TestVizQtPlots::testFigureExporter()
     QImage plain(10, 10, QImage::Format_RGB32);
     plain.fill(Qt::white);
     const std::filesystem::path second = FigureExporter::save(plain, "a b/c", "Plain");
+    // Qt-free figures continue the numbering
+    const std::filesystem::path third = FigureWriter::save(mne::RasterImage(4, 4), "raster", "Raster");
     qunsetenv("MNE_CPP_FIGURE_DIR");
 
     QCOMPARE(first.filename(), std::filesystem::path("01_ramp.png"));
     QCOMPARE(second.filename(), std::filesystem::path("02_a_b_c.png"));
+    QCOMPARE(third.filename(), std::filesystem::path("03_raster.png"));
     QImageReader reader(QString::fromStdString(first.string()));
     QCOMPARE(reader.text("Description"), QString("A ramp \u00b5V"));
     const QImage image = reader.read();

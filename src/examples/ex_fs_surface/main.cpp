@@ -10,6 +10,9 @@
  * @since    0.1.0
  * @date     July, 2012
  * @brief    Load the pial, inflated, original and white FreeSurfer surfaces of a subject and show them in 3D.
+ *
+ * With MNE_CPP_FIGURE_DIR set, the pial, inflated and white surfaces are rendered on the CPU (BrainSnapshot) and
+ * written as figures, and the example exits instead of opening the interactive view.
  */
 
 //=============================================================================================================
@@ -18,6 +21,9 @@
 
 #include <mne/viz/backends/qt/3d/view/brainview.h>
 #include <mne/viz/backends/qt/3d/model/braintreemodel.h>
+#include <mne/viz/brain/brain_snapshot.h>
+#include <mne/viz/brain/brainsurface.h>
+#include <mne/viz/figures/figure_writer.h>
 
 #include <mne/fs/fs_surfaceset.h>
 
@@ -31,12 +37,93 @@
 #include <QCommandLineParser>
 
 //=============================================================================================================
+// STL INCLUDES
+//=============================================================================================================
+
+#include <array>
+#include <filesystem>
+#include <format>
+#include <memory>
+#include <string>
+
+//=============================================================================================================
 // USED NAMESPACES
 //=============================================================================================================
 
 using namespace mne;
 using namespace mne::viz;
 using namespace mne::viz::qt;
+
+//=============================================================================================================
+// DEFINE GLOBAL METHODS
+//=============================================================================================================
+
+namespace
+{
+
+//=============================================================================================================
+/**
+ * Renders one surface type of both hemispheres from above and from the left on the CPU and writes the views as
+ * figures.
+ *
+ * @param[in] subject       Subject name.
+ * @param[in] subjectPath   FreeSurfer subjects directory.
+ * @param[in] type          Surface type, e.g. "pial".
+ *
+ * @return Whether the surfaces were read and the figure written.
+ */
+bool writeSurfaceFigure(const std::string& subject, const std::filesystem::path& subjectPath, const std::string& type)
+{
+    BrainSnapshot snapshot;
+    FsSurfaceSet surfaces(subject, 2, type, subjectPath);
+    for (const auto& [hemi, surface] : surfaces.data()) {
+        auto brainSurface = std::make_shared<BrainSurface>();
+        brainSurface->fromSurface(surface);
+        brainSurface->setHemi(surface.hemi());
+        brainSurface->setTissueType(BrainSurface::TissueBrain);
+        snapshot.set_surface(std::format("{}_{}", surface.hemi() == 0 ? "lh" : "rh", type), brainSurface);
+    }
+    const auto lh = snapshot.surfaces().find("lh_" + type);
+    const auto rh = snapshot.surfaces().find("rh_" + type);
+    if (lh == snapshot.surfaces().end() || rh == snapshot.surfaces().end()) {
+        return false;
+    }
+    if (type == "inflated") {
+        // Inflated hemispheres overlap; the brain view moves them 5 mm apart
+        const float lhMaxX = lh->second->maxX();
+        const float rhMinX = rh->second->minX();
+        lh->second->translateX(-0.0025f - lhMaxX);
+        rh->second->translateX(0.0025f - rhMinX);
+    }
+    snapshot.view().surfaceType = type;
+    snapshot.set_background(Color::white());
+
+    // From above and from the left, side by side
+    constexpr int kWidth = 480;
+    constexpr int kHeight = 400;
+    constexpr double kScale = 2.0;
+    std::array<Image, 2> views;
+    const std::array<ViewPreset, 2> presets = {ViewPreset::Top, ViewPreset::Left};
+    for (std::size_t i = 0; i < views.size(); ++i) {
+        snapshot.view().preset = static_cast<int>(presets[i]);
+        views[i] = snapshot.render(kWidth, kHeight, kScale);
+    }
+    RasterImage figure(views[0].width + views[1].width, views[0].height, Rgb{255, 255, 255});
+    for (std::size_t i = 0; i < views.size(); ++i) {
+        const int left = static_cast<int>(i) * views[0].width;
+        for (int y = 0; y < views[i].height; ++y) {
+            for (int x = 0; x < views[i].width; ++x) {
+                const Color c = views[i].pixel(x, y);
+                figure.set_pixel(left + x, y, Rgb{c.r, c.g, c.b});
+            }
+        }
+    }
+    const std::filesystem::path written = FigureWriter::save(
+        figure, type, std::format("The {} surfaces of both hemispheres of '{}' from above and from the left, rendered on the CPU.", type, subject));
+    return !written.empty();
+}
+
+} // namespace
 
 //=============================================================================================================
 // MAIN
@@ -77,6 +164,18 @@ int main(int argc, char* argv[])
     int hemi = parser.value(hemiOption).toInt();
     QString subject = parser.value(subjectOption);
     QString subjectPath = parser.value(subjectPathOption);
+
+    // Figures for the documentation: rendered without a window, then the example ends
+    if (FigureWriter::enabled()) {
+        bool written = true;
+        for (const char* type : {"pial", "inflated", "white"}) {
+            written &= writeSurfaceFigure(subject.toStdString(), subjectPath.toStdU16String(), type);
+        }
+        if (!written) {
+            Log::critical("Cannot read the surfaces of {} in {}", subject.toStdString(), subjectPath.toStdString());
+        }
+        return written ? 0 : 1;
+    }
 
     //
     // pial

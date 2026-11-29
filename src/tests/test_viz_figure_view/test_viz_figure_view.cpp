@@ -22,6 +22,7 @@
 #include <mne/viz/figures/average_layout_figure.h>
 #include <mne/viz/figures/canvas.h>
 #include <mne/viz/figures/channel_scale.h>
+#include <mne/viz/figures/figure_writer.h>
 #include <mne/viz/figures/font_library.h>
 #include <mne/viz/figures/font_text_metrics.h>
 #include <mne/viz/figures/sensor_layout_figure.h>
@@ -46,6 +47,10 @@
 #include <cmath>
 #include <cstdint>
 #include <cstdio>
+#include <cstdlib>
+#include <filesystem>
+#include <fstream>
+#include <iterator>
 #include <limits>
 #include <memory>
 #include <optional>
@@ -770,6 +775,74 @@ void test_golden()
     CHECK(scene_golden::matches_png(tiles, GOLDEN_DIR "/average_layout_panel.png"));
 }
 
+
+// Sets or (with nullptr) removes MNE_CPP_FIGURE_DIR
+void set_figure_dir(const char* value)
+{
+#ifdef _WIN32
+    _putenv_s("MNE_CPP_FIGURE_DIR", value ? value : "");
+#else
+    if (value) {
+        setenv("MNE_CPP_FIGURE_DIR", value, 1);
+    } else {
+        unsetenv("MNE_CPP_FIGURE_DIR");
+    }
+#endif
+}
+
+std::string png_caption(const std::filesystem::path& path)
+{
+    std::ifstream in(path, std::ios::binary);
+    const std::vector<std::uint8_t> bytes((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
+    for (const mne::PngText& chunk : mne::RasterImage::png_text(bytes)) {
+        if (chunk.keyword == "Description") {
+            return chunk.value;
+        }
+    }
+    return {};
+}
+
+void test_figure_writer()
+{
+    const std::filesystem::path dir = std::filesystem::path(OUTPUT_DIR) / "figure_writer";
+    std::filesystem::remove_all(dir);
+    const mne::RasterImage plain(40, 30, mne::Rgb{200, 30, 40});
+
+    // Nothing is written without MNE_CPP_FIGURE_DIR
+    set_figure_dir(nullptr);
+    CHECK(!FigureWriter::enabled() && FigureWriter::directory().empty() && FigureWriter::next_path("a").empty());
+    CHECK(FigureWriter::save(plain, "a", "First").empty());
+    CHECK(!std::filesystem::exists(dir));
+
+    // With it, figures are numbered in the order they are saved, captioned and their directory is created
+    set_figure_dir((dir / "figures").string().c_str());
+    CHECK(FigureWriter::enabled() && FigureWriter::directory() == dir / "figures");
+    const std::filesystem::path first = FigureWriter::save(plain, "a", "First figure");
+    Canvas canvas(100, 50, Color::white());
+    canvas.set_brush(Brush::solid({70, 130, 180}));
+    canvas.draw_rect({10, 10, 30, 20});
+    canvas.draw_text(Rect{0, 30, 100, 20}, Align::Center, "Scene");
+    const std::filesystem::path second = FigureWriter::save(canvas.take(), "b c/d", "Second figure, 3 \u00b5V \u2265 0");
+    Image rgba = Image::transparent(8, 6);
+    rgba.set_pixel(1, 1, Color{0, 0, 255, 255});
+    const std::filesystem::path third = FigureWriter::save(rgba, "rgba", "Third");
+    const std::filesystem::path reserved = FigureWriter::next_path("next");
+    CHECK(FigureWriter::save(mne::RasterImage(0, 0), "empty", "Empty").empty());
+    set_figure_dir(nullptr);
+
+    CHECK(first.filename() == "01_a.png" && second.filename() == "02_b_c_d.png" && third.filename() == "03_rgba.png");
+    CHECK(reserved.filename() == "04_next.png" && !std::filesystem::exists(reserved));
+    CHECK(png_caption(first) == "First figure");
+    CHECK(png_caption(second) == "Second figure, 3 \u00b5V \u2265 0");
+    const mne::Expected<mne::RasterImage> figure = mne::RasterImage::load_png(second);
+    // Twice the figure size; the rectangle is filled
+    CHECK(figure && figure->width() == 200 && figure->height() == 100 && figure->pixel(50, 30) == (mne::Rgb{70, 130, 180}));
+    // Transparent pixels of an RGBA image are white
+    const mne::Expected<mne::RasterImage> composed = mne::RasterImage::load_png(third);
+    CHECK(composed && composed->pixel(0, 0) == (mne::Rgb{255, 255, 255}) && composed->pixel(1, 1) == (mne::Rgb{0, 0, 255}));
+    std::filesystem::remove_all(dir);
+}
+
 } // namespace
 
 //=============================================================================================================
@@ -787,6 +860,7 @@ int main()
     test_spectrum_panel();
     test_butterfly_panel();
     test_golden();
+    test_figure_writer();
     if (g_failures != 0) {
         std::fprintf(stderr, "%d check(s) failed\n", g_failures);
         return 1;

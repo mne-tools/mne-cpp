@@ -8,6 +8,7 @@ project(mne_viz
 )
 
 set(SOURCES
+  brain/brain_snapshot.cpp
   brain/brainframecomposer.cpp
   brain/brainsurface.cpp
   brain/dataloader.cpp
@@ -41,6 +42,7 @@ set(SOURCES
   figures/canvas.cpp
   figures/channel_scale.cpp
   figures/colormap.cpp
+  figures/figure_writer.cpp
   figures/filter_response_figure.cpp
   figures/filter_response_plot.cpp
   figures/font_face.cpp
@@ -127,6 +129,7 @@ set(SOURCES
 )
 
 set(HEADERS
+  brain/brain_snapshot.h
   brain/brainframecomposer.h
   brain/brainsurface.h
   brain/dataloader.h
@@ -165,6 +168,7 @@ set(HEADERS
   figures/channel_scale.h
   figures/colormap.h
   figures/display_list.h
+  figures/figure_writer.h
   figures/filter_response_figure.h
   figures/filter_response_plot.h
   figures/font_face.h

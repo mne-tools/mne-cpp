@@ -16,7 +16,8 @@
 
 #include "figureexporter.h"
 
-#include <mne/base/string_utils.h>
+#include <mne/base/raster_image.h>
+#include <mne/viz/figures/figure_writer.h>
 
 //=============================================================================================================
 // QT INCLUDES
@@ -31,10 +32,7 @@
 // STL INCLUDES
 //=============================================================================================================
 
-#include <atomic>
-#include <cstdlib>
-#include <format>
-#include <system_error>
+#include <cstdint>
 
 //=============================================================================================================
 // USED NAMESPACES
@@ -50,8 +48,6 @@ using namespace mne::viz::qt;
 namespace
 {
 
-std::atomic<int> figureCount{0};
-
 constexpr qreal kPixelRatio = 2.0;
 
 } // namespace
@@ -62,8 +58,7 @@ constexpr qreal kPixelRatio = 2.0;
 
 std::filesystem::path FigureExporter::directory()
 {
-    const char* dir = std::getenv("MNE_CPP_FIGURE_DIR");
-    return dir ? mne::path_from_utf8(dir) : std::filesystem::path();
+    return FigureWriter::directory();
 }
 
 //=============================================================================================================
@@ -97,22 +92,17 @@ std::filesystem::path FigureExporter::save(const QImage& image,
                                            const std::string& name,
                                            const std::string& caption)
 {
-    const std::filesystem::path dir = directory();
-    std::error_code error;
-    if (dir.empty() || image.isNull() || (std::filesystem::create_directories(dir, error), error)) {
+    if (image.isNull() || !FigureWriter::enabled()) {
         return {};
     }
-    std::string stem;
-    for (const char c : name) {
-        const bool safe = (c >= 'A' && c <= 'Z') || (c >= 'a' && c <= 'z') || (c >= '0' && c <= '9') || c == '_' || c == '-';
-        if (safe) {
-            stem += c;
-        } else if ((static_cast<unsigned char>(c) & 0xC0) != 0x80) {
-            stem += '_'; // one '_' per character, not per UTF-8 byte
+    // Numbered and written by FigureWriter, so Qt and Qt-free figures of a program share one order
+    const QImage figure = image.convertToFormat(QImage::Format_RGB888);
+    mne::RasterImage rgb(figure.width(), figure.height());
+    for (int y = 0; y < figure.height(); ++y) {
+        const auto* line = reinterpret_cast<const std::uint8_t*>(figure.constScanLine(y));
+        for (int x = 0; x < figure.width(); ++x) {
+            rgb.set_pixel(x, y, mne::Rgb{line[3 * x], line[3 * x + 1], line[3 * x + 2]});
         }
     }
-    const std::filesystem::path path = dir / mne::path_from_utf8(std::format("{:02}_{}.png", figureCount.fetch_add(1) + 1, stem));
-    QImage figure = image.convertToFormat(QImage::Format_RGB32);
-    figure.setText("Description", QString::fromStdString(caption));
-    return figure.save(QString::fromStdString(mne::utf8_from_path(path)), "PNG") ? path : std::filesystem::path();
+    return FigureWriter::save(rgb, name, caption);
 }

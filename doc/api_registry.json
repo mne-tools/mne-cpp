@@ -7747,6 +7747,27 @@
       "python_url": null
     },
     {
+      "name": "PngText",
+      "module": "base",
+      "header": "base/raster_image.h",
+      "origin": "custom",
+      "mne_c_tool": null,
+      "mne_python": null,
+      "sklearn": null,
+      "test": "test_base_raster_image",
+      "example": "ex_scene",
+      "example_snippet": [
+        "ex_scene/main.cpp#figure_writer_usage"
+      ],
+      "example_mode": "run",
+      "status": "documented",
+      "documented": true,
+      "sidebar_position": 95,
+      "guide": null,
+      "python_equiv": null,
+      "python_url": null
+    },
+    {
       "name": "Rgb",
       "module": "base",
       "header": "base/raster_image.h",
@@ -14669,6 +14690,48 @@
       "guide": null,
       "python_equiv": "mne.viz.plot_topomap (image_interp, extrapolate, border)",
       "python_url": "https://mne.tools/stable/generated/mne.viz.plot_topomap.html"
+    },
+    {
+      "name": "FigureWriter",
+      "module": "viz",
+      "header": "viz/figures/figure_writer.h",
+      "origin": "custom",
+      "mne_c_tool": null,
+      "mne_python": null,
+      "sklearn": null,
+      "test": "test_viz_figure_view",
+      "example": "ex_scene",
+      "example_snippet": [
+        "ex_scene/main.cpp#figure_writer_usage"
+      ],
+      "example_mode": "run",
+      "status": "documented",
+      "documented": true,
+      "sidebar_position": 210,
+      "guide": null,
+      "python_equiv": null,
+      "python_url": null
+    },
+    {
+      "name": "BrainSnapshot",
+      "module": "viz",
+      "header": "viz/brain/brain_snapshot.h",
+      "origin": "custom",
+      "mne_c_tool": null,
+      "mne_python": null,
+      "sklearn": null,
+      "test": "test_viz_brain_view",
+      "example": "ex_scene",
+      "example_snippet": [
+        "ex_scene/main.cpp#brain_snapshot_usage"
+      ],
+      "example_mode": "run",
+      "status": "documented",
+      "documented": true,
+      "sidebar_position": 211,
+      "guide": null,
+      "python_equiv": null,
+      "python_url": null
     },
     {
       "name": "TopoMapFigure",

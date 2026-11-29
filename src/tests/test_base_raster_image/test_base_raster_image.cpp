@@ -20,6 +20,7 @@
 // QT INCLUDES
 //=============================================================================================================
 
+#include <QFile>
 #include <QImage>
 #include <QTemporaryDir>
 #include <QtTest>
@@ -32,6 +33,9 @@
 #include <array>
 #include <cmath>
 #include <numbers>
+#include <span>
+#include <string>
+#include <string_view>
 #include <vector>
 
 //=============================================================================================================
@@ -59,6 +63,8 @@ private slots:
     void blendPixelMixesByAlpha();
     void overlappingPolygonsBlendOnce();
     void savePngReportsUnwritablePaths();
+    void pngTextRoundTripsAndQtReadsIt();
+    void pngTextReadsQtWrittenChunks();
 };
 
 //=============================================================================================================
@@ -267,6 +273,68 @@ void TestBaseRasterImage::savePngReportsUnwritablePaths()
     QVERIFY(image.save_png(path));
     QCOMPARE(QImage(dir.filePath("frame.png")).pixel(3, 3), qRgb(1, 2, 3));
     QCOMPARE(image.save_png(dir.filePath("missing/frame.png").toStdU16String()).error().code, ErrorCode::Io);
+}
+
+//=============================================================================================================
+
+void TestBaseRasterImage::pngTextRoundTripsAndQtReadsIt()
+{
+    const RasterImage image(5, 3, {1, 2, 3});
+    const std::string latin1 = "Évoked response, 3 µV";
+    const std::string unicode = "Alpha band α ≥ 8 Hz";
+    const std::vector<std::uint8_t> png = image.encode_png({{"Description", latin1}, {"Title", unicode}, {"", "no keyword"}});
+
+    // Latin-1 values are tEXt, others iTXt, both before the image data; chunks without keyword are left out
+    const std::string_view bytes(reinterpret_cast<const char*>(png.data()), png.size());
+    QVERIFY(bytes.find("tEXtDescription") < bytes.find("iTXtTitle"));
+    QVERIFY(bytes.find("iTXtTitle") < bytes.find("IDAT"));
+    const std::vector<PngText> text = RasterImage::png_text(png);
+    QCOMPARE(text.size(), std::size_t{2});
+    QVERIFY((text[0] == PngText{"Description", latin1}));
+    QVERIFY((text[1] == PngText{"Title", unicode}));
+
+    // Another reader decodes the text and the pixels
+    QImage decoded;
+    QVERIFY(decoded.loadFromData(png.data(), static_cast<int>(png.size()), "PNG"));
+    QCOMPARE(decoded.text("Description"), QString::fromStdString(latin1));
+    QCOMPARE(decoded.text("Title"), QString::fromStdString(unicode));
+    QCOMPARE(decoded.pixel(4, 2), qRgb(1, 2, 3));
+
+    // Existing calls write no text; other data has none
+    QVERIFY(RasterImage::png_text(image.encode_png()).empty());
+    QVERIFY(RasterImage::png_text(std::vector<std::uint8_t>{1, 2, 3}).empty());
+}
+
+//=============================================================================================================
+
+void TestBaseRasterImage::pngTextReadsQtWrittenChunks()
+{
+    // Qt compresses long values (zTXt, compressed iTXt)
+    const std::string shortText = "short";
+    const std::string longLatin1 = std::string(200, 'x') + " é";
+    const std::string longUnicode = std::string(200, 'y') + " ≥";
+    QImage qt(4, 4, QImage::Format_RGB32);
+    qt.fill(Qt::white);
+    qt.setText("Short", QString::fromStdString(shortText));
+    qt.setText("LongLatin", QString::fromStdString(longLatin1));
+    qt.setText("LongUnicode", QString::fromStdString(longUnicode));
+    QTemporaryDir dir;
+    const QString path = dir.filePath(QStringLiteral("text.png"));
+    QVERIFY(qt.save(path, "PNG"));
+    QFile file(path);
+    QVERIFY(file.open(QIODevice::ReadOnly));
+    const QByteArray data = file.readAll();
+    const std::vector<PngText> text = RasterImage::png_text(std::span(reinterpret_cast<const std::uint8_t*>(data.constData()),
+                                                                      static_cast<std::size_t>(data.size())));
+    const auto valueOf = [&text](const std::string& keyword) {
+        const auto it = std::find_if(text.begin(), text.end(), [&keyword](const PngText& chunk) {
+            return chunk.keyword == keyword;
+        });
+        return it == text.end() ? std::string("<missing>") : it->value;
+    };
+    QCOMPARE(valueOf("Short"), shortText);
+    QCOMPARE(valueOf("LongLatin"), longLatin1);
+    QCOMPARE(valueOf("LongUnicode"), longUnicode);
 }
 
 //=============================================================================================================

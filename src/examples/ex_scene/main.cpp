@@ -10,15 +10,21 @@
  * @brief    Scene library: draw a figure on a Canvas, plot a line chart, and write both as SVG and PNG without Qt.
  *
  * Every step checks its result and the example exits non-zero on a mismatch.
- * All files are written to a temporary directory.
+ * All files are written to a temporary directory; with MNE_CPP_FIGURE_DIR set, the line chart, a topographic map
+ * and a 3-D brain scene are written there as figures, too.
  */
 
 //=============================================================================================================
 // INCLUDES
 //=============================================================================================================
 
+#include <mne/viz/brain/brain_snapshot.h>
+#include <mne/viz/brain/brainsurface.h>
+#include <mne/viz/brain/meshfactory.h>
 #include <mne/viz/figures/average_layout.h>
 #include <mne/viz/figures/canvas.h>
+#include <mne/viz/figures/colormap.h>
+#include <mne/viz/figures/figure_writer.h>
 #include <mne/viz/figures/filter_response_plot.h>
 #include <mne/viz/figures/font_library.h>
 #include <mne/viz/figures/font_text_metrics.h>
@@ -241,6 +247,53 @@ int main()
     //! [system_fonts_usage]
     ok &= expect(typesetPng && face->family() == "Source Sans 3" && kerning < 0.0, "text is typeset in the bundled font, kerned");
     std::println("        installed UI font: {}", installed ? installed->family() : std::string("none"));
+
+    //! [figure_writer_usage]
+    // Figures of examples: with MNE_CPP_FIGURE_DIR set they are written there as NN_<name>.png with their caption,
+    // rendered at twice their size with the bundled fonts; otherwise nothing is written
+    FigureWriter::save(typeset, "line_chart", "A 5 Hz sine on a LineChart, typeset in the bundled Source Sans 3.");
+    FigureWriter::save(topoMap.picture(480, 400, fontMetrics, Font{"", 0.0, 13.0}), "topo_map",
+                       "TopoMapFigure of a left-right gradient over six EEG sensors, interpolated as mne.viz.plot_topomap does.");
+    //! [figure_writer_usage]
+
+    //! [brain_snapshot_usage]
+    // A 3-D brain scene rendered on the CPU, without a window system or GPU: two hemispheres in a translucent head
+    BrainSnapshot brain;
+    brain.set_surface("lh_pial", MeshFactory::createSphere(Eigen::Vector3f(-0.032f, 0.f, 0.f), 0.03f, Color{200, 190, 180}, 3));
+    brain.set_surface("rh_pial", MeshFactory::createSphere(Eigen::Vector3f(0.032f, 0.f, 0.f), 0.03f, Color{200, 190, 180}, 3));
+    const std::shared_ptr<BrainSurface> head = MeshFactory::createSphere(Eigen::Vector3f::Zero(), 0.085f, Color{230, 190, 160}, 3);
+    head->setTissueType(BrainSurface::TissueSkin);
+    brain.set_surface("bem_head", head);
+
+    // A source estimate on the left hemisphere: one packed colour per vertex (red in the low byte), opaque where active
+    std::shared_ptr<BrainSurface> lh = brain.surfaces().at("lh_pial");
+    const Eigen::MatrixX3f positions = lh->vertexPositions();
+    std::vector<std::uint32_t> activity(static_cast<std::size_t>(positions.rows()), 0u);
+    for (Eigen::Index v = 0; v < positions.rows(); ++v) {
+        const double distance = (positions.row(v).transpose() - Eigen::Vector3f(-0.045f, 0.01f, 0.025f)).norm();
+        if (distance < 0.03) {
+            const Color c = map_color(Colormap::Hot, 1.0 - 0.6 * distance / 0.03);
+            activity[static_cast<std::size_t>(v)] = std::uint32_t{c.r} | (std::uint32_t{c.g} << 8) | (std::uint32_t{c.b} << 16) | (0xFFu << 24);
+        }
+    }
+    lh->applySourceEstimateColors(activity);
+
+    // As a pane of the brain view: source estimate colours, the head as a translucent shell, the perspective
+    // camera a little closer than the fitted distance
+    brain.view().overlayMode = ModeSourceEstimate;
+    brain.view().bemShader = Holographic;
+    brain.view().preset = static_cast<int>(ViewPreset::Perspective);
+    brain.view().zoom = 6.f;
+    const Image picture = brain.render(480, 360, 2.0);
+    FigureWriter::save(picture, "brain_snapshot", "BrainSnapshot of two hemispheres in a translucent head, a source estimate on the left one.");
+    //! [brain_snapshot_usage]
+    int lit = 0;
+    for (int row = 0; row < picture.height; ++row) {
+        for (int column = 0; column < picture.width; ++column) {
+            lit += picture.pixel(column, row) == Color::black() ? 0 : 1;
+        }
+    }
+    ok &= expect(picture.width == 960 && lit > picture.width * picture.height / 10, "the brain scene is rendered on the CPU");
 
     std::error_code removeError;
     std::filesystem::remove_all(dir, removeError);

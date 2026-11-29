@@ -16,6 +16,8 @@ target_link_libraries(${PROJECT_NAME} PRIVATE
 
 # Golden PNG files; MNE_UPDATE_GOLDEN=1 rewrites them from the current output
 target_compile_definitions(${PROJECT_NAME} PRIVATE GOLDEN_DIR="${CMAKE_CURRENT_SOURCE_DIR}/data")
+# Scratch directory of the FigureWriter test
+target_compile_definitions(${PROJECT_NAME} PRIVATE OUTPUT_DIR="${CMAKE_CURRENT_BINARY_DIR}")
 
 set_target_properties(${PROJECT_NAME} PROPERTIES
   WIN32_EXECUTABLE FALSE

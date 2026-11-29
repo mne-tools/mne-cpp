@@ -29,7 +29,10 @@
 #include <fstream>
 #include <iterator>
 #include <limits>
+#include <optional>
+#include <string>
 #include <string_view>
+#include <utility>
 
 //=============================================================================================================
 // USED NAMESPACES
@@ -174,6 +177,127 @@ void appendChunk(std::vector<std::uint8_t>& out, const char (&type)[5], std::spa
     uLong crc = crc32(0L, Z_NULL, 0);
     crc = crc32(crc, out.data() + typeStart, static_cast<uInt>(out.size() - typeStart));
     appendBig32(out, static_cast<std::uint32_t>(crc));
+}
+
+std::uint32_t readBig32(std::span<const std::uint8_t> bytes, std::size_t at)
+{
+    return (std::uint32_t{bytes[at]} << 24) | (std::uint32_t{bytes[at + 1]} << 16) | (std::uint32_t{bytes[at + 2]} << 8) | std::uint32_t{bytes[at + 3]};
+}
+
+constexpr std::array<std::uint8_t, 8> kPngSignature = {0x89, 'P', 'N', 'G', '\r', '\n', 0x1A, '\n'};
+
+bool hasPngSignature(std::span<const std::uint8_t> png)
+{
+    return png.size() >= kPngSignature.size() && std::equal(kPngSignature.begin(), kPngSignature.end(), png.begin());
+}
+
+// UTF-8 text as Latin-1, or nothing when it is no valid UTF-8 or has a character beyond U+00FF
+std::optional<std::string> latin1FromUtf8(std::string_view utf8)
+{
+    std::string latin1;
+    latin1.reserve(utf8.size());
+    for (std::size_t i = 0; i < utf8.size(); ++i) {
+        const auto lead = static_cast<unsigned char>(utf8[i]);
+        if (lead < 0x80) {
+            latin1 += static_cast<char>(lead);
+        } else if ((lead == 0xC2 || lead == 0xC3) && i + 1 < utf8.size() && (static_cast<unsigned char>(utf8[i + 1]) & 0xC0) == 0x80) {
+            latin1 += static_cast<char>(((lead & 0x03) << 6) | (static_cast<unsigned char>(utf8[i + 1]) & 0x3F));
+            ++i;
+        } else {
+            return std::nullopt;
+        }
+    }
+    return latin1;
+}
+
+// A keyword of 1 to 79 printable Latin-1 characters, as the PNG specification requires
+std::optional<std::string> pngKeyword(std::string_view utf8)
+{
+    std::optional<std::string> keyword = latin1FromUtf8(utf8);
+    if (!keyword || keyword->empty() || keyword->size() > 79) {
+        return std::nullopt;
+    }
+    for (const char c : *keyword) {
+        const auto code = static_cast<unsigned char>(c);
+        if (code < 32 || (code > 126 && code < 161)) {
+            return std::nullopt;
+        }
+    }
+    return keyword;
+}
+
+// The data of a zlib stream, or nothing when it is damaged or inflates beyond 16 MiB
+std::optional<std::string> inflateText(std::span<const std::uint8_t> data)
+{
+    constexpr std::size_t kMaxSize = std::size_t{16} << 20;
+    std::vector<std::uint8_t> input(data.begin(), data.end());
+    z_stream stream{};
+    if (inflateInit(&stream) != Z_OK) {
+        return std::nullopt;
+    }
+    stream.next_in = input.data();
+    stream.avail_in = static_cast<uInt>(input.size());
+    std::string text;
+    std::array<std::uint8_t, 4096> buffer{};
+    int status = Z_OK;
+    while (status == Z_OK && text.size() <= kMaxSize) {
+        stream.next_out = buffer.data();
+        stream.avail_out = static_cast<uInt>(buffer.size());
+        status = inflate(&stream, Z_NO_FLUSH);
+        const std::size_t produced = buffer.size() - stream.avail_out;
+        text.append(reinterpret_cast<const char*>(buffer.data()), produced);
+    }
+    inflateEnd(&stream);
+    if (status != Z_STREAM_END) {
+        return std::nullopt;
+    }
+    return text;
+}
+
+// One tEXt, zTXt or iTXt chunk, or nothing when it is damaged
+std::optional<PngText> readTextChunk(std::string_view type, std::span<const std::uint8_t> data)
+{
+    const std::string_view body(reinterpret_cast<const char*>(data.data()), data.size());
+    const std::size_t keywordEnd = body.find('\0');
+    if (keywordEnd == std::string_view::npos || keywordEnd == 0) {
+        return std::nullopt;
+    }
+    PngText chunk{latin1_to_utf8(body.substr(0, keywordEnd)), {}};
+    const std::size_t at = keywordEnd + 1;
+    if (type == "tEXt") {
+        chunk.value = latin1_to_utf8(body.substr(at));
+    } else if (type == "zTXt") {
+        // Compression method 0 (deflate), then the compressed Latin-1 text
+        if (at >= body.size() || body[at] != 0) {
+            return std::nullopt;
+        }
+        const std::optional<std::string> text = inflateText(data.subspan(at + 1));
+        if (!text) {
+            return std::nullopt;
+        }
+        chunk.value = latin1_to_utf8(*text);
+    } else {
+        // Compression flag and method, language tag, translated keyword, then the UTF-8 text
+        if (at + 2 > body.size()) {
+            return std::nullopt;
+        }
+        const bool compressed = body[at] != 0;
+        const std::size_t languageEnd = body.find('\0', at + 2);
+        const std::size_t translatedEnd = languageEnd == std::string_view::npos ? languageEnd : body.find('\0', languageEnd + 1);
+        if (translatedEnd == std::string_view::npos) {
+            return std::nullopt;
+        }
+        if (compressed) {
+            std::optional<std::string> text = inflateText(data.subspan(translatedEnd + 1));
+            if (!text) {
+                return std::nullopt;
+            }
+            chunk.value = std::move(*text);
+        } else {
+            chunk.value = std::string(body.substr(translatedEnd + 1));
+        }
+    }
+    return chunk;
 }
 
 } // namespace
@@ -381,9 +505,9 @@ void RasterImage::draw_text(int x, int baseline, std::string_view text, Rgb colo
 
 //=============================================================================================================
 
-std::vector<std::uint8_t> RasterImage::encode_png() const
+std::vector<std::uint8_t> RasterImage::encode_png(const std::vector<PngText>& text) const
 {
-    std::vector<std::uint8_t> png = {0x89, 'P', 'N', 'G', '\r', '\n', 0x1A, '\n'};
+    std::vector<std::uint8_t> png(kPngSignature.begin(), kPngSignature.end());
 
     std::vector<std::uint8_t> header;
     appendBig32(header, static_cast<std::uint32_t>(m_width));
@@ -391,6 +515,26 @@ std::vector<std::uint8_t> RasterImage::encode_png() const
     // 8 bits per sample, colour type 2 (RGB), deflate, adaptive filtering, no interlace
     header.insert(header.end(), {8, 2, 0, 0, 0});
     appendChunk(png, "IHDR", header);
+
+    // Text before the image data, so readers that stop at the image data still find it
+    for (const PngText& chunk : text) {
+        const std::optional<std::string> keyword = pngKeyword(chunk.keyword);
+        if (!keyword) {
+            continue;
+        }
+        const std::string_view value = std::string_view(chunk.value).substr(0, std::string_view(chunk.value).find('\0'));
+        std::vector<std::uint8_t> data(keyword->begin(), keyword->end());
+        data.push_back(0);
+        if (const std::optional<std::string> latin1 = latin1FromUtf8(value)) {
+            data.insert(data.end(), latin1->begin(), latin1->end());
+            appendChunk(png, "tEXt", data);
+        } else {
+            // Uncompressed, without language tag and translated keyword
+            data.insert(data.end(), {0, 0, 0, 0});
+            data.insert(data.end(), value.begin(), value.end());
+            appendChunk(png, "iTXt", data);
+        }
+    }
 
     // Every row starts with its filter type; "Sub" (1) stores the difference to the pixel on the left
     const std::size_t stride = static_cast<std::size_t>(m_width) * 3;
@@ -416,12 +560,11 @@ std::vector<std::uint8_t> RasterImage::encode_png() const
 
 Expected<RasterImage> RasterImage::decode_png(std::span<const std::uint8_t> png)
 {
-    static constexpr std::array<std::uint8_t, 8> kSignature = {0x89, 'P', 'N', 'G', '\r', '\n', 0x1A, '\n'};
-    if (png.size() < kSignature.size() || !std::equal(kSignature.begin(), kSignature.end(), png.begin())) {
+    if (!hasPngSignature(png)) {
         return fail(ErrorCode::Format, "not a PNG file");
     }
     const auto big32 = [&png](std::size_t at) {
-        return (std::uint32_t{png[at]} << 24) | (std::uint32_t{png[at + 1]} << 16) | (std::uint32_t{png[at + 2]} << 8) | std::uint32_t{png[at + 3]};
+        return readBig32(png, at);
     };
 
     std::uint32_t width = 0;
@@ -429,7 +572,7 @@ Expected<RasterImage> RasterImage::decode_png(std::span<const std::uint8_t> png)
     int channels = 0;
     std::vector<std::uint8_t> compressed;
     bool ended = false;
-    for (std::size_t at = kSignature.size(); at + 12 <= png.size() && !ended;) {
+    for (std::size_t at = kPngSignature.size(); at + 12 <= png.size() && !ended;) {
         const std::size_t length = big32(at);
         const std::string_view type(reinterpret_cast<const char*>(png.data() + at + 4), 4);
         if (at + 12 + length > png.size()) {
@@ -523,6 +666,32 @@ Expected<RasterImage> RasterImage::decode_png(std::span<const std::uint8_t> png)
 
 //=============================================================================================================
 
+std::vector<PngText> RasterImage::png_text(std::span<const std::uint8_t> png)
+{
+    std::vector<PngText> text;
+    if (!hasPngSignature(png)) {
+        return text;
+    }
+    for (std::size_t at = kPngSignature.size(); at + 12 <= png.size();) {
+        const std::size_t length = readBig32(png, at);
+        if (length > png.size() - at - 12) {
+            break;
+        }
+        const std::string_view type(reinterpret_cast<const char*>(png.data() + at + 4), 4);
+        if (type == "tEXt" || type == "zTXt" || type == "iTXt") {
+            if (std::optional<PngText> chunk = readTextChunk(type, png.subspan(at + 8, length))) {
+                text.push_back(std::move(*chunk));
+            }
+        } else if (type == "IEND") {
+            break;
+        }
+        at += 12 + length;
+    }
+    return text;
+}
+
+//=============================================================================================================
+
 Expected<RasterImage> RasterImage::load_png(const std::filesystem::path& path)
 {
     std::ifstream in(path, std::ios::binary);
@@ -539,9 +708,9 @@ Expected<RasterImage> RasterImage::load_png(const std::filesystem::path& path)
 
 //=============================================================================================================
 
-Expected<void> RasterImage::save_png(const std::filesystem::path& path) const
+Expected<void> RasterImage::save_png(const std::filesystem::path& path, const std::vector<PngText>& text) const
 {
-    const std::vector<std::uint8_t> png = encode_png();
+    const std::vector<std::uint8_t> png = encode_png(text);
     std::ofstream out(path, std::ios::binary | std::ios::trunc);
     out.write(reinterpret_cast<const char*>(png.data()), static_cast<std::streamsize>(png.size()));
     if (!out.flush()) {

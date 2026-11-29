@@ -166,7 +166,7 @@
       "modules": []
     },
     "viz/backends/qt": {
-      "tokens": 3127,
+      "tokens": 3125,
       "public_header_includes": 87,
       "modules": [
         "Core",
@@ -181,7 +181,7 @@
         "gui": 1303,
         "objects_signals": 262,
         "other": 783,
-        "strings": 302,
+        "strings": 300,
         "time": 5
       }
     },

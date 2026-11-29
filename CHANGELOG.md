@@ -641,6 +641,18 @@ aliases; replace the old spelling as below.
   GPU frames, or SVG) or a FreeSurfer surface with a source estimate (PNG)
   headless, without Qt, a window system or a GPU, on the software backend of
   `mne_viz`; `--autoscale` scales channel types to their signals.
+- Headless figures for examples, 3-D scenes included: `viz::FigureWriter`
+  writes the figures of examples and tools as captioned PNG files to
+  `MNE_CPP_FIGURE_DIR` without Qt, numbered `NN_<name>.png` per process with
+  the caption in the PNG's `Description` chunk; `viz::qt::FigureExporter`
+  writes through it, so Qt and Qt-free figures share one order.
+  `viz::BrainSnapshot` renders a brain scene (cortical surfaces with source
+  estimates, BEM, sensors, digitizers, electrodes, dipoles, MRI slices) on the
+  CPU through `BrainFrameComposer` and `SoftwareRenderer`, without a window
+  system or GPU. `RasterImage` writes and reads PNG text chunks (`PngText`,
+  `png_text()`). `ex_scene` writes a line chart, a topomap and a brain
+  snapshot, and `ex_fs_surface` writes its pial, inflated and white surfaces
+  instead of opening the 3-D view when figures are requested.
 - New figure `viz::TopoMapFigure`, the counterpart of `mne.viz.plot_topomap`:
   sensor values of a `SensorLayout` interpolated over the head, with contour
   lines at round values, head, nose and ears, sensor markers (bad ones red)

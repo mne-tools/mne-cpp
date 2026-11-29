@@ -17,6 +17,7 @@
 
 #include "../common/scene_golden.h"
 #include <mne/viz/gpu/brain_frame.h>
+#include <mne/viz/brain/brain_snapshot.h>
 #include <mne/viz/brain/brainframecomposer.h>
 #include <mne/viz/brain/brainsurface.h>
 #include <mne/viz/brain/meshfactory.h>
@@ -24,6 +25,7 @@
 #include <mne/viz/views/brain_view_overlay.h>
 #include <mne/viz/views/camera.h>
 #include <mne/viz/figures/canvas.h>
+#include <mne/viz/figures/colormap.h>
 #include <mne/viz/views/pane_layout.h>
 #include <mne/viz/views/ray_picking.h>
 #include <mne/viz/gpu/software_renderer.h>
@@ -53,6 +55,7 @@
 #include <iterator>
 #include <map>
 #include <memory>
+#include <set>
 #include <string>
 #include <utility>
 #include <vector>
@@ -990,6 +993,99 @@ void test_brain_frame_composer()
     CHECK(disks == 2);
 }
 
+
+void test_brain_snapshot()
+{
+    BrainSnapshot snapshot;
+
+    // Two hemispheres with a source estimate peaking on top of the left one
+    for (const auto& [key, x] : {std::pair<const char*, float>{"lh_pial", -0.032f}, std::pair<const char*, float>{"rh_pial", 0.032f}}) {
+        std::shared_ptr<BrainSurface> hemisphere = MeshFactory::createSphere(Eigen::Vector3f(x, 0.f, 0.f), 0.03f, Color{200, 190, 180}, 3);
+        const Eigen::MatrixX3f positions = hemisphere->vertexPositions();
+        std::vector<std::uint32_t> colors(static_cast<std::size_t>(positions.rows()), 0u);
+        for (Eigen::Index v = 0; v < positions.rows(); ++v) {
+            const float distance = (positions.row(v).transpose() - Eigen::Vector3f(-0.035f, 0.01f, 0.03f)).norm();
+            const double activity = std::clamp(1.0 - distance / 0.04, 0.0, 1.0);
+            if (activity > 0.2) {
+                const Color c = map_color(Colormap::Hot, 0.3 + 0.7 * activity);
+                colors[static_cast<std::size_t>(v)] = std::uint32_t{c.r} | (std::uint32_t{c.g} << 8) | (std::uint32_t{c.b} << 16) | (0xFFu << 24);
+            }
+        }
+        hemisphere->applySourceEstimateColors(colors);
+        snapshot.set_surface(key, hemisphere);
+    }
+    // A white surface that the pial view does not show, a translucent head, EEG electrodes, MEG sensors and fiducials
+    snapshot.set_surface("lh_white", MeshFactory::createSphere(Eigen::Vector3f(-0.032f, 0.f, 0.f), 0.5f, Color{255, 255, 255}, 1));
+    std::shared_ptr<BrainSurface> head = MeshFactory::createSphere(Eigen::Vector3f::Zero(), 0.085f, Color{230, 190, 160}, 3);
+    head->setTissueType(BrainSurface::TissueSkin);
+    snapshot.set_surface("bem_head", head);
+    std::vector<Eigen::Vector3f> electrodes;
+    std::vector<Eigen::Vector3f> fiducials = {{0.f, 0.085f, -0.01f}, {-0.085f, 0.f, -0.01f}, {0.085f, 0.f, -0.01f}};
+    for (int k = 0; k < 12; ++k) {
+        const float angle = static_cast<float>(k) * 0.5236f;
+        electrodes.emplace_back(0.07f * std::cos(angle), 0.07f * std::sin(angle), 0.05f);
+        if (k % 3 == 0) {
+            const Eigen::Vector3f center(0.11f * std::cos(angle), 0.11f * std::sin(angle), 0.03f);
+            Eigen::Matrix4f orientation = Eigen::Matrix4f::Identity();
+            orientation.block<3, 3>(0, 0) = Eigen::AngleAxisf(angle, Eigen::Vector3f::UnitZ()).toRotationMatrix();
+            snapshot.set_surface("sens_meg_mag_" + std::to_string(k), MeshFactory::createPlate(center, orientation, Color{120, 160, 255}, 0.02f));
+        }
+    }
+    snapshot.set_surface("sens_eeg_cap", MeshFactory::createBatchedSpheres(electrodes, 0.005f, Color{255, 220, 0}, 1));
+    snapshot.set_surface("dig_cardinal_0", MeshFactory::createBatchedSpheres(fiducials, 0.006f, Color{0, 200, 80}, 1));
+
+    // An axial MRI slice below the hemispheres
+    Image mri = Image::transparent(32, 32);
+    for (int y = 0; y < 32; ++y) {
+        for (int x = 0; x < 32; ++x) {
+            const double r = std::hypot(x - 15.5, y - 15.5) / 16.0;
+            const auto level = static_cast<std::uint8_t>(std::clamp(255.0 * (1.0 - r) * (0.6 + 0.4 * std::cos(r * 18.0)), 0.0, 255.0));
+            mri.set_pixel(x, y, Color{level, level, level, 255});
+        }
+    }
+    BrainSliceLayer slice;
+    slice.image = BrainTextureView{&mri, 1};
+    slice.quad = {-0.08f, -0.08f, -0.035f, 0.f, 1.f, 0.08f, -0.08f, -0.035f, 1.f, 1.f, -0.08f, 0.08f, -0.035f, 0.f, 0.f, 0.08f, 0.08f, -0.035f, 1.f, 0.f};
+    snapshot.scene().slices.push_back(slice);
+
+    SubView& view = snapshot.view();
+    view.overlayMode = ModeSourceEstimate;
+    view.bemShader = Holographic;
+    view.visibility.sensMeg = true;
+    view.visibility.sensMegMag = true;
+    view.visibility.sensEeg = true;
+    view.visibility.dig = true;
+    view.visibility.digCardinal = true;
+    snapshot.set_background(Color{20, 20, 30});
+
+    // The camera fits the shown surfaces: the MEG sensors span the scene, the large white surface is not shown
+    const OrbitCamera fitted = snapshot.camera();
+    CHECK(fitted.scene_center().norm() < 0.02f);
+    CHECK(fitted.scene_size() > 0.2f && fitted.scene_size() < 0.25f);
+
+    const Image image = snapshot.render(320, 240);
+    CHECK(image.width == 320 && image.height == 240);
+    std::set<std::uint32_t> colors;
+    for (int y = 0; y < image.height; ++y) {
+        for (int x = 0; x < image.width; ++x) {
+            const Color c = image.pixel(x, y);
+            colors.insert(std::uint32_t{c.r} | (std::uint32_t{c.g} << 8) | (std::uint32_t{c.b} << 16));
+        }
+    }
+    CHECK(colors.size() > 500);
+    CHECK(image.pixel(0, 0) == (Color{20, 20, 30, 255}));
+    CHECK(scene_golden::matches_png(image, GOLDEN_DIR "/brain_snapshot.png"));
+
+    // Twice the pixels at scale 2; a fixed camera; removed surfaces are gone
+    CHECK(snapshot.render(40, 30, 2.0).width == 80);
+    snapshot.set_camera(Eigen::Vector3f(0.f, 0.f, 0.f), 1.f);
+    CHECK(snapshot.camera().scene_size() == 1.f);
+    snapshot.fit_camera();
+    CHECK(near(snapshot.camera().scene_size(), fitted.scene_size()));
+    snapshot.set_surface("lh_white", nullptr);
+    CHECK(!snapshot.surfaces().contains("lh_white") && snapshot.surfaces().size() == 9);
+}
+
 } // namespace
 
 //=============================================================================================================
@@ -1012,6 +1108,7 @@ int main()
         {"brain_frame", test_brain_frame},
         {"brain_frame_textured", test_brain_frame_textured},
         {"brain_frame_composer", test_brain_frame_composer},
+        {"brain_snapshot", test_brain_snapshot},
     };
     for (const auto& [name, test] : tests) {
         const int before = g_failures;

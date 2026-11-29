@@ -54,6 +54,9 @@ namespace mne::viz::qt
 /**
  * Writes captioned figures to @c MNE_CPP_FIGURE_DIR.
  *
+ * Numbering and writing are done by the Qt-free viz::FigureWriter, so a program that saves Qt widgets and Qt-free
+ * figures keeps one order of figures.
+ *
  * @snippet ex_disp_plots/main.cpp figure_export
  */
 class VIZQTSHARED_EXPORT FigureExporter

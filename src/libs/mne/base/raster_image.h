@@ -30,6 +30,7 @@
 #include <cstdint>
 #include <filesystem>
 #include <span>
+#include <string>
 #include <string_view>
 #include <vector>
 
@@ -69,6 +70,22 @@ struct PointF
 {
     double x = 0.0; /**< Horizontal position, growing to the right. */
     double y = 0.0; /**< Vertical position, growing downwards. */
+};
+
+//=============================================================================================================
+/**
+ * A text chunk of a PNG file, e.g. the caption of a figure under the keyword "Description".
+ *
+ * @snippet ex_scene/main.cpp figure_writer_usage
+ *
+ * @since 3.0.0
+ */
+struct PngText
+{
+    std::string keyword; /**< Keyword of 1 to 79 Latin-1 characters in UTF-8, e.g. "Description", "Title" or "Software". */
+    std::string value;   /**< Text in UTF-8; it ends at a NUL character. */
+
+    friend bool operator==(const PngText&, const PngText&) = default;
 };
 
 //=============================================================================================================
@@ -199,16 +216,38 @@ public:
      * Writes the image as an 8-bit RGB PNG file.
      *
      * @param[in] path   Output file.
+     * @param[in] text   Text chunks written before the image data, as encode_png() does.
      *
      * @return Nothing, or an Io error if the file cannot be written.
      */
-    [[nodiscard]] Expected<void> save_png(const std::filesystem::path& path) const;
+    [[nodiscard]] Expected<void> save_png(const std::filesystem::path& path, const std::vector<PngText>& text = {}) const;
 
     //=========================================================================================================
     /**
-     * @return The image encoded as an 8-bit RGB PNG file.
+     * Encodes the image as an 8-bit RGB PNG file.
+     *
+     * Each text chunk is written before the image data, as tEXt when its value is Latin-1 (including ASCII) and as
+     * uncompressed iTXt in UTF-8 otherwise; chunks whose keyword is empty, longer than 79 characters or not Latin-1
+     * are left out.
+     *
+     * @param[in] text   Text chunks, e.g. {{"Description", caption}}; none by default.
+     *
+     * @return The file contents.
      */
-    std::vector<std::uint8_t> encode_png() const;
+    std::vector<std::uint8_t> encode_png(const std::vector<PngText>& text = {}) const;
+
+    //=========================================================================================================
+    /**
+     * Reads the text chunks of a PNG file: tEXt, zTXt and iTXt (compressed or not), in file order.
+     *
+     * @param[in] png   The file contents.
+     *
+     * @return The chunks with keyword and value in UTF-8; none for a file that is no PNG, and damaged chunks are
+     *         skipped.
+     *
+     * @since 3.0.0
+     */
+    static std::vector<PngText> png_text(std::span<const std::uint8_t> png);
 
     //=========================================================================================================
     /**
