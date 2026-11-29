@@ -140,6 +140,67 @@
       },
       "equivalence_without_static_evidence": []
     },
+    "G13_less_qt": {
+      "libraries": {
+        "count": 29,
+        "qt_free": 28,
+        "qt_by_design": [
+          "viz/backends/qt"
+        ],
+        "tokens_by_design": 3125,
+        "with_qt_outside_design": []
+      },
+      "tools": {
+        "count": 85,
+        "with_qt": [
+          "acquisition/mne_acq",
+          "visualization/mne_screenshot_regression"
+        ],
+        "tokens": 36,
+        "non_ui_tokens": 0,
+        "non_ui_files": 0,
+        "ui_replaceable_tokens": 2,
+        "with_qt_outside_window": [
+          "visualization/mne_screenshot_regression"
+        ]
+      },
+      "applications": {
+        "count": 28,
+        "tokens": 22227,
+        "non_ui_tokens": 3510,
+        "ui_files": 282,
+        "non_ui_files": 167,
+        "with_non_ui_qt": [
+          "mne_align",
+          "mne_analyze",
+          "mne_analyze_studio",
+          "mne_anonymize_gui",
+          "mne_browse",
+          "mne_inspect",
+          "mne_scan",
+          "mne_scan/plugins/averaging",
+          "mne_scan/plugins/babymeg",
+          "mne_scan/plugins/brainamp",
+          "mne_scan/plugins/brainflowboard",
+          "mne_scan/plugins/covariance",
+          "mne_scan/plugins/dummytoolbox",
+          "mne_scan/plugins/eegosports",
+          "mne_scan/plugins/fiffsimulator",
+          "mne_scan/plugins/ftbuffer",
+          "mne_scan/plugins/gusbamp",
+          "mne_scan/plugins/hpi",
+          "mne_scan/plugins/lsladapter",
+          "mne_scan/plugins/natus",
+          "mne_scan/plugins/neuromag",
+          "mne_scan/plugins/neuronalconnectivity",
+          "mne_scan/plugins/noisereduction",
+          "mne_scan/plugins/rtclustmne",
+          "mne_scan/plugins/rtfwd",
+          "mne_scan/plugins/tmsi",
+          "mne_scan/plugins/writetofile"
+        ]
+      }
+    },
     "G11_example_gallery": {
       "examples": 82,
       "without_figure": 1,

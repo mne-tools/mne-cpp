@@ -31,6 +31,7 @@ from collections import defaultdict
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import audit_qt_usage  # noqa: E402
 import release_paths  # noqa: E402
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
@@ -114,6 +115,21 @@ def render(coverage: dict, api: dict, tests: dict, parity: dict, dashboard: dict
     g11 = dashboard["gates"].get("G11_example_gallery")
     if g11:
         lines.append(f"| Examples without a figure (G11, may only fall) | 0 | {g11['without_figure']} of {g11['examples']} |")
+    g13 = dashboard["gates"].get("G13_less_qt")
+    if g13:
+        lines += [
+            "",
+            "## Less Qt (G13)",
+            "",
+            "Qt stays only as the user-interface toolkit. Qt usage of every library, command-line tool and application",
+            "may only fall ([Qt usage report]"
+            f"(https://github.com/mne-tools/mne-cpp/tree/staging/doc/release/v{version}/qt-usage-baseline.md)).",
+            "",
+            "| Criterion | Current | Status |",
+            "|---|---|---|",
+        ]
+        lines += [f"| {criterion} | {current} | {'met' if ok else '**open**'} |"
+                  for criterion, current, ok in audit_qt_usage.g13_rows(g13)]
     lines += [
         "",
         "## Libraries",

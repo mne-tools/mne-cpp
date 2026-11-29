@@ -39,7 +39,7 @@ class DashboardTests(unittest.TestCase):
     def test_one_command_writes_every_report(self) -> None:
         self.assertEqual(self.exit_code, 0)
         for stem in ("test-inventory", "api-evidence-baseline", "visual-baseline",
-                     "maintainability-baseline", "parity-baseline", "quality-baseline"):
+                     "maintainability-baseline", "parity-baseline", "quality-baseline", "qt-usage-baseline"):
             self.assertIn(f"{stem}.json", self.files)
             self.assertIn(f"{stem}.md", self.files)
         self.assertIn("coverage-baseline.md", self.files)
@@ -67,6 +67,52 @@ class DashboardTests(unittest.TestCase):
         row = next(line for line in report.render_dashboard(dashboard).splitlines() if "runs in CI" in line)
         self.assertTrue(row.endswith("| **open** |"), row)
         self.assertIn("test_new", row)
+
+    def test_dashboard_has_a_g13_row_per_scope(self) -> None:
+        """AC-T10.1-2 / AC-T10.8-2: libraries, tools and applications each have a G13 row with an honest status."""
+        dashboard = json.loads(self.files["quality-baseline.json"])
+        g13 = dashboard["gates"]["G13_less_qt"]
+        qt = json.loads(self.files["qt-usage-baseline.json"])
+        self.assertEqual(g13["libraries"]["count"], len(qt["libraries"]))
+        self.assertEqual(g13["tools"]["count"], qt["tools"]["summary"]["units"])
+        self.assertEqual(g13["applications"]["non_ui_files"], qt["applications"]["summary"]["non_ui_files"])
+        rows = [line for line in self.files["quality-baseline.md"].splitlines() if line.startswith("| G13 |")]
+        self.assertEqual([row.split(" | ")[1] for row in rows], [
+            "Libraries Qt-free except `viz_qt`", "Command-line tools Qt-free except window code",
+            "Applications: no Qt in non-UI files"])
+        expected = [not g13["libraries"]["with_qt_outside_design"], not g13["tools"]["with_qt_outside_window"],
+                    g13["applications"]["non_ui_files"] == 0]
+        self.assertEqual([row.endswith("| met |") for row in rows], expected)
+        self.assertIn("[Qt usage](qt-usage-baseline.md)", self.files["quality-baseline.md"])
+
+    def test_g13_rows_follow_the_numbers(self) -> None:
+        dashboard = json.loads(self.files["quality-baseline.json"])
+        g13 = dashboard["gates"]["G13_less_qt"]
+        g13["libraries"]["with_qt_outside_design"] = []
+        g13["tools"]["with_qt_outside_window"] = []
+        g13["applications"]["non_ui_files"] = 0
+        statuses = [row[3] for row in report.dashboard_rows(dashboard) if row[0] == "G13"]
+        self.assertEqual(statuses, ["met", "met", "met"])
+        g13["libraries"]["with_qt_outside_design"] = ["fiff"]
+        g13["tools"]["with_qt_outside_window"] = ["conversion/mne_a"]
+        g13["applications"]["non_ui_files"] = 1
+        rows = [row for row in report.dashboard_rows(dashboard) if row[0] == "G13"]
+        self.assertEqual([row[3] for row in rows], ["**open**"] * 3)
+        self.assertIn("fiff", rows[0][2])
+
+    def test_website_page_shows_the_g13_rows(self) -> None:
+        dashboard = json.loads(self.files["quality-baseline.json"])
+        load = lambda name: json.loads((report.RELEASE_DIR / name).read_text(encoding="utf-8"))  # noqa: E731
+        registry = json.loads((report.REPO_ROOT / "doc" / "api_registry.json").read_text(encoding="utf-8"))
+        page = report.render_quality_pages.render(
+            load("coverage-baseline.json"), json.loads(self.files["api-evidence-baseline.json"]),
+            json.loads(self.files["test-inventory.json"]), json.loads(self.files["parity-baseline.json"]),
+            dashboard, registry, report.VERSION)
+        self.assertIn("## Less Qt (G13)", page)
+        for criterion, _, ok in report.audit_qt_usage.g13_rows(dashboard["gates"]["G13_less_qt"]):
+            self.assertIn(f"| {criterion} |", page)
+            row = next(line for line in page.splitlines() if line.startswith(f"| {criterion} |"))
+            self.assertTrue(row.endswith("| met |" if ok else "| **open** |"), row)
 
     def test_check_detects_a_stale_report(self) -> None:
         with tempfile.TemporaryDirectory() as temp:

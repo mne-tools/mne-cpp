@@ -26,7 +26,10 @@ Coverage from `3e9e14a16` (https://github.com/mne-tools/mne-cpp/actions/runs/462
 | G8 | Documented setup works on linux | passed in 31 min, checkout 0.8 GiB; setup minutes over pinned runs: 22 -> 20 -> 18 -> 16 -> 31 | met |
 | G8 | Documented setup works on macos | passed in 26 min, checkout 1.0 GiB; setup minutes over pinned runs: 27 -> 31 -> 23 -> 29 -> 26 | met |
 | G8 | Documented setup works on windows | passed in 64 min, checkout 1.5 GiB; setup minutes over pinned runs: 1 -> 1 -> 2 -> 1 -> 64 | met |
+| G13 | Libraries Qt-free except `viz_qt` | 28 of 29 libraries Qt-free; 3,125 Qt tokens in `viz/backends/qt` | met |
+| G13 | Command-line tools Qt-free except window code | 2 of 85 tools use Qt (acquisition/mne_acq, visualization/mne_screenshot_regression); 0 Qt tokens in 0 non-window files, 2 std-replaceable tokens in window files (visualization/mne_screenshot_regression) | **open** |
+| G13 | Applications: no Qt in non-UI files | 167 non-UI files with 3,510 Qt tokens in 27 of 28 applications and MNE Scan plugins; 282 UI files, 22,227 Qt tokens in all | **open** |
 
-Detailed reports: [test inventory](test-inventory.md), [coverage](coverage-baseline.md), [API evidence](api-evidence-baseline.md), [visual](visual-baseline.md), [maintainability](maintainability-baseline.md), [parity evidence](parity-baseline.md), [MNE-Python gap](mne-python-gap.md).
+Detailed reports: [test inventory](test-inventory.md), [coverage](coverage-baseline.md), [API evidence](api-evidence-baseline.md), [visual](visual-baseline.md), [maintainability](maintainability-baseline.md), [parity evidence](parity-baseline.md), [MNE-Python gap](mne-python-gap.md), [Qt usage](qt-usage-baseline.md).
 
 G7 (signed artifacts) is verified on the tagged release; see `release-evidence.json` on the release page.

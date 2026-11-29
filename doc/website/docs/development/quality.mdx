@@ -24,6 +24,17 @@ Coverage is measured on commit `3e9e14a16`.
 | Eligible APIs with an executable example | 100% | 99.6% of 491 |
 | Examples without a figure (G11, may only fall) | 0 | 1 of 82 |
 
+## Less Qt (G13)
+
+Qt stays only as the user-interface toolkit. Qt usage of every library, command-line tool and application
+may only fall ([Qt usage report](https://github.com/mne-tools/mne-cpp/tree/staging/doc/release/v3.0.0/qt-usage-baseline.md)).
+
+| Criterion | Current | Status |
+|---|---|---|
+| Libraries Qt-free except `viz_qt` | 28 of 29 libraries Qt-free; 3,125 Qt tokens in `viz/backends/qt` | met |
+| Command-line tools Qt-free except window code | 2 of 85 tools use Qt (acquisition/mne_acq, visualization/mne_screenshot_regression); 0 Qt tokens in 0 non-window files, 2 std-replaceable tokens in window files (visualization/mne_screenshot_regression) | **open** |
+| Applications: no Qt in non-UI files | 167 non-UI files with 3,510 Qt tokens in 27 of 28 applications and MNE Scan plugins; 282 UI files, 22,227 Qt tokens in all | **open** |
+
 ## Libraries
 
 Coverage per library, tests that exercise a registered class, and registered examples

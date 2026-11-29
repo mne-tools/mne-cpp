@@ -383,6 +383,14 @@ aliases; replace the old spelling as below.
   its text event file `-eve.fif` and took `--add`/`--remove` only once.
   `mne_process_raw` still parses but does not apply its filter options and
   `--split`.
+- The Qt usage of command-line tools and applications is measured and may
+  only fall (T10.8): `audit_qt_usage.py` reports every tool and application
+  (each MNE Scan plugin on its own) with Qt tokens by category, linked Qt
+  modules and the files that use Qt, split into user-interface files and the
+  rest; `qt_usage_policy.json` holds a ceiling per tool and application, and a
+  Qt-free tool fails CI on a single Qt token, include or link. The quality
+  dashboard shows one G13 row each for libraries, tools and applications
+  (T10.1).
 - The coverage gate also holds every library, application, MNE Scan plugin
   and tool to a floor of its own (`unit_floors` in `coverage_policy.json`,
   whole percents seeded from the last coverage run); a unit without a floor

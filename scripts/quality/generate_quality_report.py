@@ -19,6 +19,7 @@ Regenerates, from the working tree plus the pinned CI evidence in
 * ``visual-baseline.{json,md}``         (``audit_visual_assets.py``)
 * ``maintainability-baseline.{json,md}`` (``audit_maintainability.py``)
 * ``parity-baseline.{json,md}``         (``audit_parity_baseline.py``)
+* ``qt-usage-baseline.{json,md}``       (``audit_qt_usage.py``; libraries, tools and applications, G13)
 * ``quality-baseline.{json,md}``        gate-by-gate dashboard
 
 ``coverage-baseline.json`` and ``ci-test-results.json`` are inputs, not
@@ -180,6 +181,8 @@ def build_dashboard(sections: dict[str, dict[str, Any]]) -> dict[str, Any]:
             "equivalence_without_static_evidence": parity["summary"]["equivalence_without_static_evidence"],
         },
     }
+    qt_usage = sections.get("qt-usage-baseline") or audit_qt_usage.build_report()
+    gates["G13_less_qt"] = audit_qt_usage.g13_summary(qt_usage)
     figures = audit_example_figures.build_report()
     gates["G11_example_gallery"] = {
         "examples": figures["examples"],
@@ -269,6 +272,9 @@ def dashboard_rows(report: dict[str, Any]) -> list[tuple[str, str, str, str]]:
                      f"{'passed' if run['ok'] else 'failed at `' + str(run['failed_step']) + '`'} in "
                      f"{run['total_seconds'] / 60:.0f} min, checkout {run['checkout_bytes'] / 2**30:.1f} GiB; "
                      f"setup minutes over pinned runs: {trend}", status(run["ok"])))
+    if "G13_less_qt" in g:
+        rows += [("G13", criterion, current, status(ok))
+                 for criterion, current, ok in audit_qt_usage.g13_rows(g["G13_less_qt"])]
     return rows
 
 
@@ -289,7 +295,7 @@ def render_dashboard(report: dict[str, Any]) -> str:
         "Detailed reports: [test inventory](test-inventory.md), [coverage](coverage-baseline.md), "
         "[API evidence](api-evidence-baseline.md), [visual](visual-baseline.md), "
         "[maintainability](maintainability-baseline.md), [parity evidence](parity-baseline.md), "
-        "[MNE-Python gap](mne-python-gap.md).",
+        "[MNE-Python gap](mne-python-gap.md), [Qt usage](qt-usage-baseline.md).",
         "",
         "G7 (signed artifacts) is verified on the tagged release; see `release-evidence.json` on the release page.",
     ]
@@ -302,7 +308,7 @@ def expected_outputs(out_dir: Path = RELEASE_DIR, qt_dir: Path = QT_RELEASE_DIR)
         qt_dir / "qt-usage-baseline.json": _json(qt_report),
         qt_dir / "qt-usage-baseline.md": audit_qt_usage.render_markdown(qt_report),
     }
-    data: dict[str, dict[str, Any]] = {}
+    data: dict[str, dict[str, Any]] = {"qt-usage-baseline": qt_report}
     for name, (report, render) in section_reports().items():
         data[name] = report
         outputs[out_dir / f"{name}.json"] = _json(report)

@@ -307,5 +307,1542 @@
       "files": 3,
       "modules": []
     }
+  },
+  "tools": {
+    "scan_root": "src/tools",
+    "kept": {},
+    "summary": {
+      "units": 85,
+      "with_qt": [
+        "acquisition/mne_acq",
+        "visualization/mne_screenshot_regression"
+      ],
+      "tokens": 36,
+      "non_ui_tokens": 0,
+      "ui_replaceable_tokens": 2,
+      "ui_files": 2,
+      "non_ui_files": 0,
+      "files": 148
+    },
+    "units": {
+      "acquisition/mne_acq": {
+        "tokens": 15,
+        "by_category": {
+          "gui": 3,
+          "objects_signals": 4,
+          "other": 3,
+          "strings": 3,
+          "time": 2
+        },
+        "non_ui_tokens": 0,
+        "ui_replaceable_tokens": 0,
+        "files": 3,
+        "ui_files": 1,
+        "non_ui_files": 0,
+        "modules": [
+          "Widgets"
+        ]
+      },
+      "acquisition/mne_acq_bench": {
+        "tokens": 0,
+        "by_category": {},
+        "non_ui_tokens": 0,
+        "ui_replaceable_tokens": 0,
+        "files": 1,
+        "ui_files": 0,
+        "non_ui_files": 0,
+        "modules": []
+      },
+      "conversion/mne_brain_vision2fiff": {
+        "tokens": 0,
+        "by_category": {},
+        "non_ui_tokens": 0,
+        "ui_replaceable_tokens": 0,
+        "files": 1,
+        "ui_files": 0,
+        "non_ui_files": 0,
+        "modules": []
+      },
+      "conversion/mne_convert_ctf_markers": {
+        "tokens": 0,
+        "by_category": {},
+        "non_ui_tokens": 0,
+        "ui_replaceable_tokens": 0,
+        "files": 1,
+        "ui_files": 0,
+        "non_ui_files": 0,
+        "modules": []
+      },
+      "conversion/mne_convert_dig_data": {
+        "tokens": 0,
+        "by_category": {},
+        "non_ui_tokens": 0,
+        "ui_replaceable_tokens": 0,
+        "files": 1,
+        "ui_files": 0,
+        "non_ui_files": 0,
+        "modules": []
+      },
+      "conversion/mne_convert_lspcov": {
+        "tokens": 0,
+        "by_category": {},
+        "non_ui_tokens": 0,
+        "ui_replaceable_tokens": 0,
+        "files": 1,
+        "ui_files": 0,
+        "non_ui_files": 0,
+        "modules": []
+      },
+      "conversion/mne_convert_ncov": {
+        "tokens": 0,
+        "by_category": {},
+        "non_ui_tokens": 0,
+        "ui_replaceable_tokens": 0,
+        "files": 1,
+        "ui_files": 0,
+        "non_ui_files": 0,
+        "modules": []
+      },
+      "conversion/mne_convert_surface": {
+        "tokens": 0,
+        "by_category": {},
+        "non_ui_tokens": 0,
+        "ui_replaceable_tokens": 0,
+        "files": 1,
+        "ui_files": 0,
+        "non_ui_files": 0,
+        "modules": []
+      },
+      "conversion/mne_ctf2fiff": {
+        "tokens": 0,
+        "by_category": {},
+        "non_ui_tokens": 0,
+        "ui_replaceable_tokens": 0,
+        "files": 1,
+        "ui_files": 0,
+        "non_ui_files": 0,
+        "modules": []
+      },
+      "conversion/mne_ctf_dig2fiff": {
+        "tokens": 0,
+        "by_category": {},
+        "non_ui_tokens": 0,
+        "ui_replaceable_tokens": 0,
+        "files": 1,
+        "ui_files": 0,
+        "non_ui_files": 0,
+        "modules": []
+      },
+      "conversion/mne_edf2fiff": {
+        "tokens": 0,
+        "by_category": {},
+        "non_ui_tokens": 0,
+        "ui_replaceable_tokens": 0,
+        "files": 1,
+        "ui_files": 0,
+        "non_ui_files": 0,
+        "modules": []
+      },
+      "conversion/mne_epochs2mat": {
+        "tokens": 0,
+        "by_category": {},
+        "non_ui_tokens": 0,
+        "ui_replaceable_tokens": 0,
+        "files": 1,
+        "ui_files": 0,
+        "non_ui_files": 0,
+        "modules": []
+      },
+      "conversion/mne_eximia2fiff": {
+        "tokens": 0,
+        "by_category": {},
+        "non_ui_tokens": 0,
+        "ui_replaceable_tokens": 0,
+        "files": 1,
+        "ui_files": 0,
+        "non_ui_files": 0,
+        "modules": []
+      },
+      "conversion/mne_kit2fiff": {
+        "tokens": 0,
+        "by_category": {},
+        "non_ui_tokens": 0,
+        "ui_replaceable_tokens": 0,
+        "files": 1,
+        "ui_files": 0,
+        "non_ui_files": 0,
+        "modules": []
+      },
+      "conversion/mne_make_cor_set": {
+        "tokens": 0,
+        "by_category": {},
+        "non_ui_tokens": 0,
+        "ui_replaceable_tokens": 0,
+        "files": 1,
+        "ui_files": 0,
+        "non_ui_files": 0,
+        "modules": []
+      },
+      "conversion/mne_mna_bids_converter": {
+        "tokens": 0,
+        "by_category": {},
+        "non_ui_tokens": 0,
+        "ui_replaceable_tokens": 0,
+        "files": 1,
+        "ui_files": 0,
+        "non_ui_files": 0,
+        "modules": []
+      },
+      "conversion/mne_raw2mat": {
+        "tokens": 0,
+        "by_category": {},
+        "non_ui_tokens": 0,
+        "ui_replaceable_tokens": 0,
+        "files": 1,
+        "ui_files": 0,
+        "non_ui_files": 0,
+        "modules": []
+      },
+      "conversion/mne_tufts2fiff": {
+        "tokens": 0,
+        "by_category": {},
+        "non_ui_tokens": 0,
+        "ui_replaceable_tokens": 0,
+        "files": 1,
+        "ui_files": 0,
+        "non_ui_files": 0,
+        "modules": []
+      },
+      "forward/mne_average_forward_solutions": {
+        "tokens": 0,
+        "by_category": {},
+        "non_ui_tokens": 0,
+        "ui_replaceable_tokens": 0,
+        "files": 1,
+        "ui_files": 0,
+        "non_ui_files": 0,
+        "modules": []
+      },
+      "forward/mne_check_surface": {
+        "tokens": 0,
+        "by_category": {},
+        "non_ui_tokens": 0,
+        "ui_replaceable_tokens": 0,
+        "files": 1,
+        "ui_files": 0,
+        "non_ui_files": 0,
+        "modules": []
+      },
+      "forward/mne_fit_sphere_to_surf": {
+        "tokens": 0,
+        "by_category": {},
+        "non_ui_tokens": 0,
+        "ui_replaceable_tokens": 0,
+        "files": 1,
+        "ui_files": 0,
+        "non_ui_files": 0,
+        "modules": []
+      },
+      "forward/mne_flash_bem": {
+        "tokens": 0,
+        "by_category": {},
+        "non_ui_tokens": 0,
+        "ui_replaceable_tokens": 0,
+        "files": 5,
+        "ui_files": 0,
+        "non_ui_files": 0,
+        "modules": []
+      },
+      "forward/mne_forward_solution": {
+        "tokens": 0,
+        "by_category": {},
+        "non_ui_tokens": 0,
+        "ui_replaceable_tokens": 0,
+        "files": 1,
+        "ui_files": 0,
+        "non_ui_files": 0,
+        "modules": []
+      },
+      "forward/mne_make_scalp_surfaces": {
+        "tokens": 0,
+        "by_category": {},
+        "non_ui_tokens": 0,
+        "ui_replaceable_tokens": 0,
+        "files": 1,
+        "ui_files": 0,
+        "non_ui_files": 0,
+        "modules": []
+      },
+      "forward/mne_make_source_space": {
+        "tokens": 0,
+        "by_category": {},
+        "non_ui_tokens": 0,
+        "ui_replaceable_tokens": 0,
+        "files": 1,
+        "ui_files": 0,
+        "non_ui_files": 0,
+        "modules": []
+      },
+      "forward/mne_make_sphere_bem": {
+        "tokens": 0,
+        "by_category": {},
+        "non_ui_tokens": 0,
+        "ui_replaceable_tokens": 0,
+        "files": 1,
+        "ui_files": 0,
+        "non_ui_files": 0,
+        "modules": []
+      },
+      "forward/mne_prepare_bem_model": {
+        "tokens": 0,
+        "by_category": {},
+        "non_ui_tokens": 0,
+        "ui_replaceable_tokens": 0,
+        "files": 1,
+        "ui_files": 0,
+        "non_ui_files": 0,
+        "modules": []
+      },
+      "forward/mne_setup_forward_model": {
+        "tokens": 0,
+        "by_category": {},
+        "non_ui_tokens": 0,
+        "ui_replaceable_tokens": 0,
+        "files": 5,
+        "ui_files": 0,
+        "non_ui_files": 0,
+        "modules": []
+      },
+      "forward/mne_setup_mri": {
+        "tokens": 0,
+        "by_category": {},
+        "non_ui_tokens": 0,
+        "ui_replaceable_tokens": 0,
+        "files": 5,
+        "ui_files": 0,
+        "non_ui_files": 0,
+        "modules": []
+      },
+      "forward/mne_surf2bem": {
+        "tokens": 0,
+        "by_category": {},
+        "non_ui_tokens": 0,
+        "ui_replaceable_tokens": 0,
+        "files": 7,
+        "ui_files": 0,
+        "non_ui_files": 0,
+        "modules": []
+      },
+      "forward/mne_transform_points": {
+        "tokens": 0,
+        "by_category": {},
+        "non_ui_tokens": 0,
+        "ui_replaceable_tokens": 0,
+        "files": 1,
+        "ui_files": 0,
+        "non_ui_files": 0,
+        "modules": []
+      },
+      "forward/mne_watershed_bem": {
+        "tokens": 0,
+        "by_category": {},
+        "non_ui_tokens": 0,
+        "ui_replaceable_tokens": 0,
+        "files": 5,
+        "ui_files": 0,
+        "non_ui_files": 0,
+        "modules": []
+      },
+      "info/mne_check_eeg_locations": {
+        "tokens": 0,
+        "by_category": {},
+        "non_ui_tokens": 0,
+        "ui_replaceable_tokens": 0,
+        "files": 1,
+        "ui_files": 0,
+        "non_ui_files": 0,
+        "modules": []
+      },
+      "info/mne_collect_transforms": {
+        "tokens": 0,
+        "by_category": {},
+        "non_ui_tokens": 0,
+        "ui_replaceable_tokens": 0,
+        "files": 1,
+        "ui_files": 0,
+        "non_ui_files": 0,
+        "modules": []
+      },
+      "info/mne_compare_fif_files": {
+        "tokens": 0,
+        "by_category": {},
+        "non_ui_tokens": 0,
+        "ui_replaceable_tokens": 0,
+        "files": 1,
+        "ui_files": 0,
+        "non_ui_files": 0,
+        "modules": []
+      },
+      "info/mne_evoked_data_summary": {
+        "tokens": 0,
+        "by_category": {},
+        "non_ui_tokens": 0,
+        "ui_replaceable_tokens": 0,
+        "files": 1,
+        "ui_files": 0,
+        "non_ui_files": 0,
+        "modules": []
+      },
+      "info/mne_list_bem": {
+        "tokens": 0,
+        "by_category": {},
+        "non_ui_tokens": 0,
+        "ui_replaceable_tokens": 0,
+        "files": 1,
+        "ui_files": 0,
+        "non_ui_files": 0,
+        "modules": []
+      },
+      "info/mne_list_coil_def": {
+        "tokens": 0,
+        "by_category": {},
+        "non_ui_tokens": 0,
+        "ui_replaceable_tokens": 0,
+        "files": 1,
+        "ui_files": 0,
+        "non_ui_files": 0,
+        "modules": []
+      },
+      "info/mne_list_proj": {
+        "tokens": 0,
+        "by_category": {},
+        "non_ui_tokens": 0,
+        "ui_replaceable_tokens": 0,
+        "files": 1,
+        "ui_files": 0,
+        "non_ui_files": 0,
+        "modules": []
+      },
+      "info/mne_list_source_space": {
+        "tokens": 0,
+        "by_category": {},
+        "non_ui_tokens": 0,
+        "ui_replaceable_tokens": 0,
+        "files": 1,
+        "ui_files": 0,
+        "non_ui_files": 0,
+        "modules": []
+      },
+      "info/mne_sensor_locations": {
+        "tokens": 0,
+        "by_category": {},
+        "non_ui_tokens": 0,
+        "ui_replaceable_tokens": 0,
+        "files": 1,
+        "ui_files": 0,
+        "non_ui_files": 0,
+        "modules": []
+      },
+      "info/mne_show_fiff": {
+        "tokens": 0,
+        "by_category": {},
+        "non_ui_tokens": 0,
+        "ui_replaceable_tokens": 0,
+        "files": 5,
+        "ui_files": 0,
+        "non_ui_files": 0,
+        "modules": []
+      },
+      "info/mne_show_mna": {
+        "tokens": 0,
+        "by_category": {},
+        "non_ui_tokens": 0,
+        "ui_replaceable_tokens": 0,
+        "files": 1,
+        "ui_files": 0,
+        "non_ui_files": 0,
+        "modules": []
+      },
+      "inverse/mne_average_estimates": {
+        "tokens": 0,
+        "by_category": {},
+        "non_ui_tokens": 0,
+        "ui_replaceable_tokens": 0,
+        "files": 1,
+        "ui_files": 0,
+        "non_ui_files": 0,
+        "modules": []
+      },
+      "inverse/mne_compute_cmne": {
+        "tokens": 0,
+        "by_category": {},
+        "non_ui_tokens": 0,
+        "ui_replaceable_tokens": 0,
+        "files": 1,
+        "ui_files": 0,
+        "non_ui_files": 0,
+        "modules": []
+      },
+      "inverse/mne_compute_mne": {
+        "tokens": 0,
+        "by_category": {},
+        "non_ui_tokens": 0,
+        "ui_replaceable_tokens": 0,
+        "files": 1,
+        "ui_files": 0,
+        "non_ui_files": 0,
+        "modules": []
+      },
+      "inverse/mne_compute_raw_inverse": {
+        "tokens": 0,
+        "by_category": {},
+        "non_ui_tokens": 0,
+        "ui_replaceable_tokens": 0,
+        "files": 1,
+        "ui_files": 0,
+        "non_ui_files": 0,
+        "modules": []
+      },
+      "inverse/mne_inverse_operator": {
+        "tokens": 0,
+        "by_category": {},
+        "non_ui_tokens": 0,
+        "ui_replaceable_tokens": 0,
+        "files": 1,
+        "ui_files": 0,
+        "non_ui_files": 0,
+        "modules": []
+      },
+      "inverse/mne_inverse_pipeline": {
+        "tokens": 0,
+        "by_category": {},
+        "non_ui_tokens": 0,
+        "ui_replaceable_tokens": 0,
+        "files": 1,
+        "ui_files": 0,
+        "non_ui_files": 0,
+        "modules": []
+      },
+      "inverse/mne_label_ssp": {
+        "tokens": 0,
+        "by_category": {},
+        "non_ui_tokens": 0,
+        "ui_replaceable_tokens": 0,
+        "files": 1,
+        "ui_files": 0,
+        "non_ui_files": 0,
+        "modules": []
+      },
+      "inverse/mne_make_movie": {
+        "tokens": 0,
+        "by_category": {},
+        "non_ui_tokens": 0,
+        "ui_replaceable_tokens": 0,
+        "files": 1,
+        "ui_files": 0,
+        "non_ui_files": 0,
+        "modules": []
+      },
+      "inverse/mne_make_uniform_stc": {
+        "tokens": 0,
+        "by_category": {},
+        "non_ui_tokens": 0,
+        "ui_replaceable_tokens": 0,
+        "files": 1,
+        "ui_files": 0,
+        "non_ui_files": 0,
+        "modules": []
+      },
+      "inverse/mne_map_data": {
+        "tokens": 0,
+        "by_category": {},
+        "non_ui_tokens": 0,
+        "ui_replaceable_tokens": 0,
+        "files": 1,
+        "ui_files": 0,
+        "non_ui_files": 0,
+        "modules": []
+      },
+      "inverse/mne_process_stc": {
+        "tokens": 0,
+        "by_category": {},
+        "non_ui_tokens": 0,
+        "ui_replaceable_tokens": 0,
+        "files": 1,
+        "ui_files": 0,
+        "non_ui_files": 0,
+        "modules": []
+      },
+      "inverse/mne_sensitivity_map": {
+        "tokens": 0,
+        "by_category": {},
+        "non_ui_tokens": 0,
+        "ui_replaceable_tokens": 0,
+        "files": 1,
+        "ui_files": 0,
+        "non_ui_files": 0,
+        "modules": []
+      },
+      "inverse/mne_smooth": {
+        "tokens": 0,
+        "by_category": {},
+        "non_ui_tokens": 0,
+        "ui_replaceable_tokens": 0,
+        "files": 1,
+        "ui_files": 0,
+        "non_ui_files": 0,
+        "modules": []
+      },
+      "inverse/mne_volume_data2mri": {
+        "tokens": 0,
+        "by_category": {},
+        "non_ui_tokens": 0,
+        "ui_replaceable_tokens": 0,
+        "files": 1,
+        "ui_files": 0,
+        "non_ui_files": 0,
+        "modules": []
+      },
+      "preprocessing/mne_add_to_meas_info": {
+        "tokens": 0,
+        "by_category": {},
+        "non_ui_tokens": 0,
+        "ui_replaceable_tokens": 0,
+        "files": 1,
+        "ui_files": 0,
+        "non_ui_files": 0,
+        "modules": []
+      },
+      "preprocessing/mne_add_triggers": {
+        "tokens": 0,
+        "by_category": {},
+        "non_ui_tokens": 0,
+        "ui_replaceable_tokens": 0,
+        "files": 1,
+        "ui_files": 0,
+        "non_ui_files": 0,
+        "modules": []
+      },
+      "preprocessing/mne_anonymize": {
+        "tokens": 0,
+        "by_category": {},
+        "non_ui_tokens": 0,
+        "ui_replaceable_tokens": 0,
+        "files": 6,
+        "ui_files": 0,
+        "non_ui_files": 0,
+        "modules": []
+      },
+      "preprocessing/mne_change_baselines": {
+        "tokens": 0,
+        "by_category": {},
+        "non_ui_tokens": 0,
+        "ui_replaceable_tokens": 0,
+        "files": 1,
+        "ui_files": 0,
+        "non_ui_files": 0,
+        "modules": []
+      },
+      "preprocessing/mne_change_nave": {
+        "tokens": 0,
+        "by_category": {},
+        "non_ui_tokens": 0,
+        "ui_replaceable_tokens": 0,
+        "files": 1,
+        "ui_files": 0,
+        "non_ui_files": 0,
+        "modules": []
+      },
+      "preprocessing/mne_compensate_data": {
+        "tokens": 0,
+        "by_category": {},
+        "non_ui_tokens": 0,
+        "ui_replaceable_tokens": 0,
+        "files": 1,
+        "ui_files": 0,
+        "non_ui_files": 0,
+        "modules": []
+      },
+      "preprocessing/mne_copy_processing_history": {
+        "tokens": 0,
+        "by_category": {},
+        "non_ui_tokens": 0,
+        "ui_replaceable_tokens": 0,
+        "files": 1,
+        "ui_files": 0,
+        "non_ui_files": 0,
+        "modules": []
+      },
+      "preprocessing/mne_cov2proj": {
+        "tokens": 0,
+        "by_category": {},
+        "non_ui_tokens": 0,
+        "ui_replaceable_tokens": 0,
+        "files": 1,
+        "ui_files": 0,
+        "non_ui_files": 0,
+        "modules": []
+      },
+      "preprocessing/mne_create_comp_data": {
+        "tokens": 0,
+        "by_category": {},
+        "non_ui_tokens": 0,
+        "ui_replaceable_tokens": 0,
+        "files": 1,
+        "ui_files": 0,
+        "non_ui_files": 0,
+        "modules": []
+      },
+      "preprocessing/mne_dacq_annotator": {
+        "tokens": 0,
+        "by_category": {},
+        "non_ui_tokens": 0,
+        "ui_replaceable_tokens": 0,
+        "files": 1,
+        "ui_files": 0,
+        "non_ui_files": 0,
+        "modules": []
+      },
+      "preprocessing/mne_fix_mag_coil_types": {
+        "tokens": 0,
+        "by_category": {},
+        "non_ui_tokens": 0,
+        "ui_replaceable_tokens": 0,
+        "files": 1,
+        "ui_files": 0,
+        "non_ui_files": 0,
+        "modules": []
+      },
+      "preprocessing/mne_fix_stim14": {
+        "tokens": 0,
+        "by_category": {},
+        "non_ui_tokens": 0,
+        "ui_replaceable_tokens": 0,
+        "files": 1,
+        "ui_files": 0,
+        "non_ui_files": 0,
+        "modules": []
+      },
+      "preprocessing/mne_insert_4D_comp": {
+        "tokens": 0,
+        "by_category": {},
+        "non_ui_tokens": 0,
+        "ui_replaceable_tokens": 0,
+        "files": 1,
+        "ui_files": 0,
+        "non_ui_files": 0,
+        "modules": []
+      },
+      "preprocessing/mne_make_derivations": {
+        "tokens": 0,
+        "by_category": {},
+        "non_ui_tokens": 0,
+        "ui_replaceable_tokens": 0,
+        "files": 1,
+        "ui_files": 0,
+        "non_ui_files": 0,
+        "modules": []
+      },
+      "preprocessing/mne_mark_bad_channels": {
+        "tokens": 0,
+        "by_category": {},
+        "non_ui_tokens": 0,
+        "ui_replaceable_tokens": 0,
+        "files": 1,
+        "ui_files": 0,
+        "non_ui_files": 0,
+        "modules": []
+      },
+      "preprocessing/mne_process_raw": {
+        "tokens": 0,
+        "by_category": {},
+        "non_ui_tokens": 0,
+        "ui_replaceable_tokens": 0,
+        "files": 3,
+        "ui_files": 0,
+        "non_ui_files": 0,
+        "modules": []
+      },
+      "preprocessing/mne_rename_channels": {
+        "tokens": 0,
+        "by_category": {},
+        "non_ui_tokens": 0,
+        "ui_replaceable_tokens": 0,
+        "files": 1,
+        "ui_files": 0,
+        "non_ui_files": 0,
+        "modules": []
+      },
+      "preprocessing/mne_toggle_skips": {
+        "tokens": 0,
+        "by_category": {},
+        "non_ui_tokens": 0,
+        "ui_replaceable_tokens": 0,
+        "files": 1,
+        "ui_files": 0,
+        "non_ui_files": 0,
+        "modules": []
+      },
+      "server/mne_rt_server": {
+        "tokens": 0,
+        "by_category": {},
+        "non_ui_tokens": 0,
+        "ui_replaceable_tokens": 0,
+        "files": 29,
+        "ui_files": 0,
+        "non_ui_files": 0,
+        "modules": []
+      },
+      "simulation/mne_simu": {
+        "tokens": 0,
+        "by_category": {},
+        "non_ui_tokens": 0,
+        "ui_replaceable_tokens": 0,
+        "files": 1,
+        "ui_files": 0,
+        "non_ui_files": 0,
+        "modules": []
+      },
+      "surface/mne_add_patch_info": {
+        "tokens": 0,
+        "by_category": {},
+        "non_ui_tokens": 0,
+        "ui_replaceable_tokens": 0,
+        "files": 1,
+        "ui_files": 0,
+        "non_ui_files": 0,
+        "modules": []
+      },
+      "surface/mne_annot2labels": {
+        "tokens": 0,
+        "by_category": {},
+        "non_ui_tokens": 0,
+        "ui_replaceable_tokens": 0,
+        "files": 1,
+        "ui_files": 0,
+        "non_ui_files": 0,
+        "modules": []
+      },
+      "surface/mne_make_eeg_layout": {
+        "tokens": 0,
+        "by_category": {},
+        "non_ui_tokens": 0,
+        "ui_replaceable_tokens": 0,
+        "files": 1,
+        "ui_files": 0,
+        "non_ui_files": 0,
+        "modules": []
+      },
+      "surface/mne_make_morph_maps": {
+        "tokens": 0,
+        "by_category": {},
+        "non_ui_tokens": 0,
+        "ui_replaceable_tokens": 0,
+        "files": 1,
+        "ui_files": 0,
+        "non_ui_files": 0,
+        "modules": []
+      },
+      "surface/mne_morph_labels": {
+        "tokens": 0,
+        "by_category": {},
+        "non_ui_tokens": 0,
+        "ui_replaceable_tokens": 0,
+        "files": 1,
+        "ui_files": 0,
+        "non_ui_files": 0,
+        "modules": []
+      },
+      "surface/mne_volume_source_space": {
+        "tokens": 0,
+        "by_category": {},
+        "non_ui_tokens": 0,
+        "ui_replaceable_tokens": 0,
+        "files": 1,
+        "ui_files": 0,
+        "non_ui_files": 0,
+        "modules": []
+      },
+      "visualization/mne_render": {
+        "tokens": 0,
+        "by_category": {},
+        "non_ui_tokens": 0,
+        "ui_replaceable_tokens": 0,
+        "files": 1,
+        "ui_files": 0,
+        "non_ui_files": 0,
+        "modules": []
+      },
+      "visualization/mne_screenshot_regression": {
+        "tokens": 21,
+        "by_category": {
+          "files": 2,
+          "gui": 8,
+          "other": 2,
+          "strings": 9
+        },
+        "non_ui_tokens": 0,
+        "ui_replaceable_tokens": 2,
+        "files": 1,
+        "ui_files": 1,
+        "non_ui_files": 0,
+        "modules": [
+          "Core",
+          "Gui",
+          "Widgets"
+        ]
+      }
+    }
+  },
+  "applications": {
+    "scan_root": "src/apps",
+    "kept": {},
+    "summary": {
+      "units": 28,
+      "with_qt": [
+        "mne_align",
+        "mne_analyze",
+        "mne_analyze_studio",
+        "mne_anonymize_gui",
+        "mne_browse",
+        "mne_dipole_fit",
+        "mne_inspect",
+        "mne_scan",
+        "mne_scan/plugins/averaging",
+        "mne_scan/plugins/babymeg",
+        "mne_scan/plugins/brainamp",
+        "mne_scan/plugins/brainflowboard",
+        "mne_scan/plugins/covariance",
+        "mne_scan/plugins/dummytoolbox",
+        "mne_scan/plugins/eegosports",
+        "mne_scan/plugins/fiffsimulator",
+        "mne_scan/plugins/ftbuffer",
+        "mne_scan/plugins/gusbamp",
+        "mne_scan/plugins/hpi",
+        "mne_scan/plugins/lsladapter",
+        "mne_scan/plugins/natus",
+        "mne_scan/plugins/neuromag",
+        "mne_scan/plugins/neuronalconnectivity",
+        "mne_scan/plugins/noisereduction",
+        "mne_scan/plugins/rtclustmne",
+        "mne_scan/plugins/rtfwd",
+        "mne_scan/plugins/tmsi",
+        "mne_scan/plugins/writetofile"
+      ],
+      "tokens": 22227,
+      "non_ui_tokens": 3510,
+      "ui_replaceable_tokens": 3297,
+      "ui_files": 282,
+      "non_ui_files": 167,
+      "files": 494
+    },
+    "units": {
+      "mne_align": {
+        "tokens": 693,
+        "by_category": {
+          "containers": 11,
+          "files": 17,
+          "global": 19,
+          "gui": 108,
+          "objects_signals": 87,
+          "other": 168,
+          "strings": 279,
+          "time": 4
+        },
+        "non_ui_tokens": 39,
+        "ui_replaceable_tokens": 28,
+        "files": 13,
+        "ui_files": 8,
+        "non_ui_files": 3,
+        "modules": [
+          "Core",
+          "Gui",
+          "Widgets"
+        ]
+      },
+      "mne_analyze": {
+        "tokens": 3215,
+        "by_category": {
+          "containers": 156,
+          "files": 91,
+          "global": 475,
+          "gui": 243,
+          "objects_signals": 428,
+          "other": 861,
+          "smart_pointers": 321,
+          "strings": 596,
+          "threads": 35,
+          "time": 9
+        },
+        "non_ui_tokens": 332,
+        "ui_replaceable_tokens": 535,
+        "files": 111,
+        "ui_files": 55,
+        "non_ui_files": 36,
+        "modules": [
+          "Core",
+          "Widgets"
+        ]
+      },
+      "mne_analyze_studio": {
+        "tokens": 9073,
+        "by_category": {
+          "containers": 251,
+          "files": 302,
+          "global": 438,
+          "gui": 327,
+          "json": 2026,
+          "objects_signals": 339,
+          "other": 1111,
+          "regex": 21,
+          "smart_pointers": 12,
+          "strings": 4227,
+          "threads": 3,
+          "time": 16
+        },
+        "non_ui_tokens": 2407,
+        "ui_replaceable_tokens": 1608,
+        "files": 104,
+        "ui_files": 43,
+        "non_ui_files": 60,
+        "modules": [
+          "Core",
+          "Widgets"
+        ]
+      },
+      "mne_anonymize_gui": {
+        "tokens": 233,
+        "by_category": {
+          "files": 28,
+          "global": 21,
+          "objects_signals": 51,
+          "other": 28,
+          "smart_pointers": 4,
+          "strings": 73,
+          "time": 28
+        },
+        "non_ui_tokens": 64,
+        "ui_replaceable_tokens": 19,
+        "files": 5,
+        "ui_files": 3,
+        "non_ui_files": 2,
+        "modules": [
+          "Core",
+          "Widgets"
+        ]
+      },
+      "mne_browse": {
+        "tokens": 4689,
+        "by_category": {
+          "containers": 217,
+          "files": 205,
+          "global": 680,
+          "gui": 401,
+          "json": 65,
+          "objects_signals": 396,
+          "other": 1417,
+          "random": 3,
+          "regex": 2,
+          "smart_pointers": 32,
+          "strings": 1253,
+          "threads": 4,
+          "time": 14
+        },
+        "non_ui_tokens": 327,
+        "ui_replaceable_tokens": 504,
+        "files": 73,
+        "ui_files": 61,
+        "non_ui_files": 11,
+        "modules": [
+          "Core",
+          "Widgets"
+        ]
+      },
+      "mne_dipole_fit": {
+        "tokens": 7,
+        "by_category": {
+          "files": 1,
+          "objects_signals": 4,
+          "other": 1,
+          "strings": 1
+        },
+        "non_ui_tokens": 0,
+        "ui_replaceable_tokens": 1,
+        "files": 1,
+        "ui_files": 1,
+        "non_ui_files": 0,
+        "modules": [
+          "Core",
+          "Widgets"
+        ]
+      },
+      "mne_inspect": {
+        "tokens": 1264,
+        "by_category": {
+          "containers": 11,
+          "files": 106,
+          "global": 48,
+          "gui": 49,
+          "objects_signals": 49,
+          "other": 571,
+          "regex": 1,
+          "strings": 424,
+          "time": 5
+        },
+        "non_ui_tokens": 11,
+        "ui_replaceable_tokens": 118,
+        "files": 11,
+        "ui_files": 9,
+        "non_ui_files": 2,
+        "modules": [
+          "Core",
+          "Gui",
+          "Widgets"
+        ]
+      },
+      "mne_scan": {
+        "tokens": 1764,
+        "by_category": {
+          "containers": 101,
+          "files": 46,
+          "global": 245,
+          "gui": 212,
+          "json": 4,
+          "objects_signals": 215,
+          "other": 418,
+          "smart_pointers": 150,
+          "strings": 262,
+          "threads": 85,
+          "time": 26
+        },
+        "non_ui_tokens": 278,
+        "ui_replaceable_tokens": 270,
+        "files": 82,
+        "ui_files": 50,
+        "non_ui_files": 31,
+        "modules": [
+          "Core",
+          "Gui",
+          "Widgets"
+        ]
+      },
+      "mne_scan/plugins/averaging": {
+        "tokens": 53,
+        "by_category": {
+          "global": 17,
+          "gui": 3,
+          "objects_signals": 5,
+          "smart_pointers": 4,
+          "strings": 11,
+          "threads": 13
+        },
+        "non_ui_tokens": 2,
+        "ui_replaceable_tokens": 17,
+        "files": 4,
+        "ui_files": 2,
+        "non_ui_files": 1,
+        "modules": [
+          "Core",
+          "Widgets"
+        ]
+      },
+      "mne_scan/plugins/babymeg": {
+        "tokens": 24,
+        "by_category": {
+          "global": 4,
+          "gui": 2,
+          "objects_signals": 2,
+          "smart_pointers": 4,
+          "strings": 11,
+          "threads": 1
+        },
+        "non_ui_tokens": 2,
+        "ui_replaceable_tokens": 5,
+        "files": 4,
+        "ui_files": 2,
+        "non_ui_files": 1,
+        "modules": [
+          "Core",
+          "Widgets"
+        ]
+      },
+      "mne_scan/plugins/brainamp": {
+        "tokens": 78,
+        "by_category": {
+          "files": 2,
+          "global": 4,
+          "gui": 3,
+          "objects_signals": 2,
+          "other": 3,
+          "smart_pointers": 6,
+          "strings": 57,
+          "threads": 1
+        },
+        "non_ui_tokens": 2,
+        "ui_replaceable_tokens": 9,
+        "files": 4,
+        "ui_files": 2,
+        "non_ui_files": 1,
+        "modules": [
+          "Core",
+          "Widgets"
+        ]
+      },
+      "mne_scan/plugins/brainflowboard": {
+        "tokens": 23,
+        "by_category": {
+          "global": 4,
+          "gui": 2,
+          "objects_signals": 1,
+          "smart_pointers": 4,
+          "strings": 11,
+          "threads": 1
+        },
+        "non_ui_tokens": 2,
+        "ui_replaceable_tokens": 5,
+        "files": 4,
+        "ui_files": 2,
+        "non_ui_files": 1,
+        "modules": [
+          "Core",
+          "Widgets"
+        ]
+      },
+      "mne_scan/plugins/covariance": {
+        "tokens": 42,
+        "by_category": {
+          "files": 2,
+          "global": 9,
+          "gui": 3,
+          "objects_signals": 7,
+          "smart_pointers": 6,
+          "strings": 13,
+          "threads": 2
+        },
+        "non_ui_tokens": 2,
+        "ui_replaceable_tokens": 10,
+        "files": 4,
+        "ui_files": 2,
+        "non_ui_files": 1,
+        "modules": [
+          "Core",
+          "Widgets"
+        ]
+      },
+      "mne_scan/plugins/dummytoolbox": {
+        "tokens": 24,
+        "by_category": {
+          "global": 5,
+          "gui": 3,
+          "objects_signals": 2,
+          "smart_pointers": 5,
+          "strings": 8,
+          "threads": 1
+        },
+        "non_ui_tokens": 2,
+        "ui_replaceable_tokens": 6,
+        "files": 4,
+        "ui_files": 2,
+        "non_ui_files": 1,
+        "modules": [
+          "Core",
+          "Widgets"
+        ]
+      },
+      "mne_scan/plugins/eegosports": {
+        "tokens": 141,
+        "by_category": {
+          "containers": 1,
+          "files": 2,
+          "global": 18,
+          "gui": 15,
+          "objects_signals": 8,
+          "other": 48,
+          "smart_pointers": 8,
+          "strings": 38,
+          "threads": 3
+        },
+        "non_ui_tokens": 2,
+        "ui_replaceable_tokens": 14,
+        "files": 10,
+        "ui_files": 8,
+        "non_ui_files": 1,
+        "modules": [
+          "Core",
+          "Widgets"
+        ]
+      },
+      "mne_scan/plugins/fiffsimulator": {
+        "tokens": 24,
+        "by_category": {
+          "global": 4,
+          "gui": 2,
+          "objects_signals": 2,
+          "smart_pointers": 4,
+          "strings": 11,
+          "threads": 1
+        },
+        "non_ui_tokens": 2,
+        "ui_replaceable_tokens": 5,
+        "files": 4,
+        "ui_files": 2,
+        "non_ui_files": 1,
+        "modules": [
+          "Core",
+          "Widgets"
+        ]
+      },
+      "mne_scan/plugins/ftbuffer": {
+        "tokens": 23,
+        "by_category": {
+          "global": 4,
+          "gui": 2,
+          "objects_signals": 1,
+          "smart_pointers": 4,
+          "strings": 11,
+          "threads": 1
+        },
+        "non_ui_tokens": 2,
+        "ui_replaceable_tokens": 5,
+        "files": 4,
+        "ui_files": 2,
+        "non_ui_files": 1,
+        "modules": [
+          "Core",
+          "Widgets"
+        ]
+      },
+      "mne_scan/plugins/gusbamp": {
+        "tokens": 23,
+        "by_category": {
+          "global": 4,
+          "gui": 2,
+          "objects_signals": 1,
+          "smart_pointers": 4,
+          "strings": 11,
+          "threads": 1
+        },
+        "non_ui_tokens": 2,
+        "ui_replaceable_tokens": 5,
+        "files": 4,
+        "ui_files": 2,
+        "non_ui_files": 1,
+        "modules": [
+          "Core",
+          "Widgets"
+        ]
+      },
+      "mne_scan/plugins/hpi": {
+        "tokens": 68,
+        "by_category": {
+          "global": 15,
+          "gui": 3,
+          "objects_signals": 12,
+          "other": 2,
+          "smart_pointers": 6,
+          "strings": 27,
+          "threads": 3
+        },
+        "non_ui_tokens": 2,
+        "ui_replaceable_tokens": 9,
+        "files": 4,
+        "ui_files": 2,
+        "non_ui_files": 1,
+        "modules": [
+          "Core",
+          "Widgets"
+        ]
+      },
+      "mne_scan/plugins/lsladapter": {
+        "tokens": 59,
+        "by_category": {
+          "containers": 8,
+          "global": 8,
+          "gui": 2,
+          "objects_signals": 15,
+          "other": 4,
+          "smart_pointers": 7,
+          "strings": 11,
+          "threads": 4
+        },
+        "non_ui_tokens": 14,
+        "ui_replaceable_tokens": 15,
+        "files": 6,
+        "ui_files": 2,
+        "non_ui_files": 3,
+        "modules": [
+          "Core",
+          "Widgets"
+        ]
+      },
+      "mne_scan/plugins/natus": {
+        "tokens": 23,
+        "by_category": {
+          "global": 4,
+          "gui": 2,
+          "objects_signals": 1,
+          "smart_pointers": 4,
+          "strings": 11,
+          "threads": 1
+        },
+        "non_ui_tokens": 2,
+        "ui_replaceable_tokens": 5,
+        "files": 4,
+        "ui_files": 2,
+        "non_ui_files": 1,
+        "modules": [
+          "Core",
+          "Widgets"
+        ]
+      },
+      "mne_scan/plugins/neuromag": {
+        "tokens": 23,
+        "by_category": {
+          "global": 4,
+          "gui": 2,
+          "objects_signals": 1,
+          "smart_pointers": 4,
+          "strings": 11,
+          "threads": 1
+        },
+        "non_ui_tokens": 2,
+        "ui_replaceable_tokens": 5,
+        "files": 4,
+        "ui_files": 2,
+        "non_ui_files": 1,
+        "modules": [
+          "Core",
+          "Widgets"
+        ]
+      },
+      "mne_scan/plugins/neuronalconnectivity": {
+        "tokens": 62,
+        "by_category": {
+          "global": 14,
+          "gui": 3,
+          "objects_signals": 5,
+          "smart_pointers": 6,
+          "strings": 26,
+          "threads": 8
+        },
+        "non_ui_tokens": 2,
+        "ui_replaceable_tokens": 14,
+        "files": 4,
+        "ui_files": 2,
+        "non_ui_files": 1,
+        "modules": [
+          "Core",
+          "Widgets"
+        ]
+      },
+      "mne_scan/plugins/noisereduction": {
+        "tokens": 61,
+        "by_category": {
+          "global": 15,
+          "gui": 3,
+          "objects_signals": 9,
+          "smart_pointers": 4,
+          "strings": 28,
+          "threads": 2
+        },
+        "non_ui_tokens": 2,
+        "ui_replaceable_tokens": 6,
+        "files": 4,
+        "ui_files": 2,
+        "non_ui_files": 1,
+        "modules": [
+          "Core",
+          "Widgets"
+        ]
+      },
+      "mne_scan/plugins/rtclustmne": {
+        "tokens": 109,
+        "by_category": {
+          "files": 1,
+          "global": 17,
+          "gui": 3,
+          "objects_signals": 11,
+          "smart_pointers": 12,
+          "strings": 57,
+          "threads": 8
+        },
+        "non_ui_tokens": 2,
+        "ui_replaceable_tokens": 21,
+        "files": 4,
+        "ui_files": 2,
+        "non_ui_files": 1,
+        "modules": [
+          "Core",
+          "Widgets"
+        ]
+      },
+      "mne_scan/plugins/rtfwd": {
+        "tokens": 113,
+        "by_category": {
+          "global": 10,
+          "gui": 3,
+          "objects_signals": 25,
+          "other": 4,
+          "smart_pointers": 6,
+          "strings": 63,
+          "threads": 2
+        },
+        "non_ui_tokens": 2,
+        "ui_replaceable_tokens": 8,
+        "files": 4,
+        "ui_files": 2,
+        "non_ui_files": 1,
+        "modules": [
+          "Core",
+          "Widgets"
+        ]
+      },
+      "mne_scan/plugins/tmsi": {
+        "tokens": 134,
+        "by_category": {
+          "containers": 1,
+          "global": 20,
+          "gui": 17,
+          "objects_signals": 8,
+          "other": 54,
+          "smart_pointers": 10,
+          "strings": 20,
+          "threads": 3,
+          "time": 1
+        },
+        "non_ui_tokens": 2,
+        "ui_replaceable_tokens": 14,
+        "files": 10,
+        "ui_files": 8,
+        "non_ui_files": 1,
+        "modules": [
+          "Core",
+          "Widgets"
+        ]
+      },
+      "mne_scan/plugins/writetofile": {
+        "tokens": 182,
+        "by_category": {
+          "files": 19,
+          "global": 26,
+          "gui": 10,
+          "objects_signals": 13,
+          "other": 15,
+          "smart_pointers": 13,
+          "strings": 65,
+          "threads": 4,
+          "time": 17
+        },
+        "non_ui_tokens": 2,
+        "ui_replaceable_tokens": 36,
+        "files": 4,
+        "ui_files": 2,
+        "non_ui_files": 1,
+        "modules": [
+          "Core",
+          "Widgets"
+        ]
+      }
+    }
   }
 }

@@ -191,6 +191,831 @@
       "modules": []
     }
   },
+  "tools": {
+    "$comment": "Command-line tools, one unit per src/tools/<group>/<tool> (T10.8). A tool is Qt-free or links Qt only for a window it opens (G13, T10.9): tokens, non-UI tokens and non-UI files may only fall, a qt_free tool stays Qt-free; a rise needs a reasoned 'kept' entry (audit_qt_usage.py --print-ceilings tools).",
+    "scan_root": "src/tools",
+    "depth": 2,
+    "kept": {
+      "$comment": "Unit -> { use: reason } for a Qt use that raises a ceiling (G13)."
+    },
+    "ceilings": {
+      "acquisition/mne_acq": {
+        "tokens": 15,
+        "non_ui_tokens": 0,
+        "non_ui_files": 0,
+        "modules": [
+          "Widgets"
+        ],
+        "by_category": {
+          "gui": 3,
+          "objects_signals": 4,
+          "other": 3,
+          "strings": 3,
+          "time": 2
+        }
+      },
+      "acquisition/mne_acq_bench": {
+        "qt_free": true
+      },
+      "conversion/mne_brain_vision2fiff": {
+        "qt_free": true
+      },
+      "conversion/mne_convert_ctf_markers": {
+        "qt_free": true
+      },
+      "conversion/mne_convert_dig_data": {
+        "qt_free": true
+      },
+      "conversion/mne_convert_lspcov": {
+        "qt_free": true
+      },
+      "conversion/mne_convert_ncov": {
+        "qt_free": true
+      },
+      "conversion/mne_convert_surface": {
+        "qt_free": true
+      },
+      "conversion/mne_ctf2fiff": {
+        "qt_free": true
+      },
+      "conversion/mne_ctf_dig2fiff": {
+        "qt_free": true
+      },
+      "conversion/mne_edf2fiff": {
+        "qt_free": true
+      },
+      "conversion/mne_epochs2mat": {
+        "qt_free": true
+      },
+      "conversion/mne_eximia2fiff": {
+        "qt_free": true
+      },
+      "conversion/mne_kit2fiff": {
+        "qt_free": true
+      },
+      "conversion/mne_make_cor_set": {
+        "qt_free": true
+      },
+      "conversion/mne_mna_bids_converter": {
+        "qt_free": true
+      },
+      "conversion/mne_raw2mat": {
+        "qt_free": true
+      },
+      "conversion/mne_tufts2fiff": {
+        "qt_free": true
+      },
+      "forward/mne_average_forward_solutions": {
+        "qt_free": true
+      },
+      "forward/mne_check_surface": {
+        "qt_free": true
+      },
+      "forward/mne_fit_sphere_to_surf": {
+        "qt_free": true
+      },
+      "forward/mne_flash_bem": {
+        "qt_free": true
+      },
+      "forward/mne_forward_solution": {
+        "qt_free": true
+      },
+      "forward/mne_make_scalp_surfaces": {
+        "qt_free": true
+      },
+      "forward/mne_make_source_space": {
+        "qt_free": true
+      },
+      "forward/mne_make_sphere_bem": {
+        "qt_free": true
+      },
+      "forward/mne_prepare_bem_model": {
+        "qt_free": true
+      },
+      "forward/mne_setup_forward_model": {
+        "qt_free": true
+      },
+      "forward/mne_setup_mri": {
+        "qt_free": true
+      },
+      "forward/mne_surf2bem": {
+        "qt_free": true
+      },
+      "forward/mne_transform_points": {
+        "qt_free": true
+      },
+      "forward/mne_watershed_bem": {
+        "qt_free": true
+      },
+      "info/mne_check_eeg_locations": {
+        "qt_free": true
+      },
+      "info/mne_collect_transforms": {
+        "qt_free": true
+      },
+      "info/mne_compare_fif_files": {
+        "qt_free": true
+      },
+      "info/mne_evoked_data_summary": {
+        "qt_free": true
+      },
+      "info/mne_list_bem": {
+        "qt_free": true
+      },
+      "info/mne_list_coil_def": {
+        "qt_free": true
+      },
+      "info/mne_list_proj": {
+        "qt_free": true
+      },
+      "info/mne_list_source_space": {
+        "qt_free": true
+      },
+      "info/mne_sensor_locations": {
+        "qt_free": true
+      },
+      "info/mne_show_fiff": {
+        "qt_free": true
+      },
+      "info/mne_show_mna": {
+        "qt_free": true
+      },
+      "inverse/mne_average_estimates": {
+        "qt_free": true
+      },
+      "inverse/mne_compute_cmne": {
+        "qt_free": true
+      },
+      "inverse/mne_compute_mne": {
+        "qt_free": true
+      },
+      "inverse/mne_compute_raw_inverse": {
+        "qt_free": true
+      },
+      "inverse/mne_inverse_operator": {
+        "qt_free": true
+      },
+      "inverse/mne_inverse_pipeline": {
+        "qt_free": true
+      },
+      "inverse/mne_label_ssp": {
+        "qt_free": true
+      },
+      "inverse/mne_make_movie": {
+        "qt_free": true
+      },
+      "inverse/mne_make_uniform_stc": {
+        "qt_free": true
+      },
+      "inverse/mne_map_data": {
+        "qt_free": true
+      },
+      "inverse/mne_process_stc": {
+        "qt_free": true
+      },
+      "inverse/mne_sensitivity_map": {
+        "qt_free": true
+      },
+      "inverse/mne_smooth": {
+        "qt_free": true
+      },
+      "inverse/mne_volume_data2mri": {
+        "qt_free": true
+      },
+      "preprocessing/mne_add_to_meas_info": {
+        "qt_free": true
+      },
+      "preprocessing/mne_add_triggers": {
+        "qt_free": true
+      },
+      "preprocessing/mne_anonymize": {
+        "qt_free": true
+      },
+      "preprocessing/mne_change_baselines": {
+        "qt_free": true
+      },
+      "preprocessing/mne_change_nave": {
+        "qt_free": true
+      },
+      "preprocessing/mne_compensate_data": {
+        "qt_free": true
+      },
+      "preprocessing/mne_copy_processing_history": {
+        "qt_free": true
+      },
+      "preprocessing/mne_cov2proj": {
+        "qt_free": true
+      },
+      "preprocessing/mne_create_comp_data": {
+        "qt_free": true
+      },
+      "preprocessing/mne_dacq_annotator": {
+        "qt_free": true
+      },
+      "preprocessing/mne_fix_mag_coil_types": {
+        "qt_free": true
+      },
+      "preprocessing/mne_fix_stim14": {
+        "qt_free": true
+      },
+      "preprocessing/mne_insert_4D_comp": {
+        "qt_free": true
+      },
+      "preprocessing/mne_make_derivations": {
+        "qt_free": true
+      },
+      "preprocessing/mne_mark_bad_channels": {
+        "qt_free": true
+      },
+      "preprocessing/mne_process_raw": {
+        "qt_free": true
+      },
+      "preprocessing/mne_rename_channels": {
+        "qt_free": true
+      },
+      "preprocessing/mne_toggle_skips": {
+        "qt_free": true
+      },
+      "server/mne_rt_server": {
+        "qt_free": true
+      },
+      "simulation/mne_simu": {
+        "qt_free": true
+      },
+      "surface/mne_add_patch_info": {
+        "qt_free": true
+      },
+      "surface/mne_annot2labels": {
+        "qt_free": true
+      },
+      "surface/mne_make_eeg_layout": {
+        "qt_free": true
+      },
+      "surface/mne_make_morph_maps": {
+        "qt_free": true
+      },
+      "surface/mne_morph_labels": {
+        "qt_free": true
+      },
+      "surface/mne_volume_source_space": {
+        "qt_free": true
+      },
+      "visualization/mne_render": {
+        "qt_free": true
+      },
+      "visualization/mne_screenshot_regression": {
+        "tokens": 21,
+        "non_ui_tokens": 0,
+        "non_ui_files": 0,
+        "modules": [
+          "Core",
+          "Gui",
+          "Widgets"
+        ],
+        "by_category": {
+          "files": 2,
+          "gui": 8,
+          "other": 2,
+          "strings": 9
+        }
+      }
+    }
+  },
+  "applications": {
+    "$comment": "Applications, one unit per src/apps/<app> and per MNE Scan plugin (T10.8). Qt only in their user interface (G13, T10.10): tokens, non-UI tokens and non-UI files may only fall; a rise needs a reasoned 'kept' entry (audit_qt_usage.py --print-ceilings applications).",
+    "scan_root": "src/apps",
+    "depth": 1,
+    "split": [
+      "mne_scan/plugins"
+    ],
+    "kept": {
+      "$comment": "Unit -> { use: reason } for a Qt use that raises a ceiling (G13)."
+    },
+    "ceilings": {
+      "mne_align": {
+        "tokens": 693,
+        "non_ui_tokens": 39,
+        "non_ui_files": 3,
+        "modules": [
+          "Core",
+          "Gui",
+          "Widgets"
+        ],
+        "by_category": {
+          "containers": 11,
+          "files": 17,
+          "global": 19,
+          "gui": 108,
+          "objects_signals": 87,
+          "other": 168,
+          "strings": 279,
+          "time": 4
+        }
+      },
+      "mne_analyze": {
+        "tokens": 3215,
+        "non_ui_tokens": 332,
+        "non_ui_files": 36,
+        "modules": [
+          "Core",
+          "Widgets"
+        ],
+        "by_category": {
+          "containers": 156,
+          "files": 91,
+          "global": 475,
+          "gui": 243,
+          "objects_signals": 428,
+          "other": 861,
+          "smart_pointers": 321,
+          "strings": 596,
+          "threads": 35,
+          "time": 9
+        }
+      },
+      "mne_analyze_studio": {
+        "tokens": 9073,
+        "non_ui_tokens": 2407,
+        "non_ui_files": 60,
+        "modules": [
+          "Core",
+          "Widgets"
+        ],
+        "by_category": {
+          "containers": 251,
+          "files": 302,
+          "global": 438,
+          "gui": 327,
+          "json": 2026,
+          "objects_signals": 339,
+          "other": 1111,
+          "regex": 21,
+          "smart_pointers": 12,
+          "strings": 4227,
+          "threads": 3,
+          "time": 16
+        }
+      },
+      "mne_anonymize_gui": {
+        "tokens": 233,
+        "non_ui_tokens": 64,
+        "non_ui_files": 2,
+        "modules": [
+          "Core",
+          "Widgets"
+        ],
+        "by_category": {
+          "files": 28,
+          "global": 21,
+          "objects_signals": 51,
+          "other": 28,
+          "smart_pointers": 4,
+          "strings": 73,
+          "time": 28
+        }
+      },
+      "mne_browse": {
+        "tokens": 4689,
+        "non_ui_tokens": 327,
+        "non_ui_files": 11,
+        "modules": [
+          "Core",
+          "Widgets"
+        ],
+        "by_category": {
+          "containers": 217,
+          "files": 205,
+          "global": 680,
+          "gui": 401,
+          "json": 65,
+          "objects_signals": 396,
+          "other": 1417,
+          "random": 3,
+          "regex": 2,
+          "smart_pointers": 32,
+          "strings": 1253,
+          "threads": 4,
+          "time": 14
+        }
+      },
+      "mne_dipole_fit": {
+        "tokens": 7,
+        "non_ui_tokens": 0,
+        "non_ui_files": 0,
+        "modules": [
+          "Core",
+          "Widgets"
+        ],
+        "by_category": {
+          "files": 1,
+          "objects_signals": 4,
+          "other": 1,
+          "strings": 1
+        }
+      },
+      "mne_inspect": {
+        "tokens": 1264,
+        "non_ui_tokens": 11,
+        "non_ui_files": 2,
+        "modules": [
+          "Core",
+          "Gui",
+          "Widgets"
+        ],
+        "by_category": {
+          "containers": 11,
+          "files": 106,
+          "global": 48,
+          "gui": 49,
+          "objects_signals": 49,
+          "other": 571,
+          "regex": 1,
+          "strings": 424,
+          "time": 5
+        }
+      },
+      "mne_scan": {
+        "tokens": 1764,
+        "non_ui_tokens": 278,
+        "non_ui_files": 31,
+        "modules": [
+          "Core",
+          "Gui",
+          "Widgets"
+        ],
+        "by_category": {
+          "containers": 101,
+          "files": 46,
+          "global": 245,
+          "gui": 212,
+          "json": 4,
+          "objects_signals": 215,
+          "other": 418,
+          "smart_pointers": 150,
+          "strings": 262,
+          "threads": 85,
+          "time": 26
+        }
+      },
+      "mne_scan/plugins/averaging": {
+        "tokens": 53,
+        "non_ui_tokens": 2,
+        "non_ui_files": 1,
+        "modules": [
+          "Core",
+          "Widgets"
+        ],
+        "by_category": {
+          "global": 17,
+          "gui": 3,
+          "objects_signals": 5,
+          "smart_pointers": 4,
+          "strings": 11,
+          "threads": 13
+        }
+      },
+      "mne_scan/plugins/babymeg": {
+        "tokens": 24,
+        "non_ui_tokens": 2,
+        "non_ui_files": 1,
+        "modules": [
+          "Core",
+          "Widgets"
+        ],
+        "by_category": {
+          "global": 4,
+          "gui": 2,
+          "objects_signals": 2,
+          "smart_pointers": 4,
+          "strings": 11,
+          "threads": 1
+        }
+      },
+      "mne_scan/plugins/brainamp": {
+        "tokens": 78,
+        "non_ui_tokens": 2,
+        "non_ui_files": 1,
+        "modules": [
+          "Core",
+          "Widgets"
+        ],
+        "by_category": {
+          "files": 2,
+          "global": 4,
+          "gui": 3,
+          "objects_signals": 2,
+          "other": 3,
+          "smart_pointers": 6,
+          "strings": 57,
+          "threads": 1
+        }
+      },
+      "mne_scan/plugins/brainflowboard": {
+        "tokens": 23,
+        "non_ui_tokens": 2,
+        "non_ui_files": 1,
+        "modules": [
+          "Core",
+          "Widgets"
+        ],
+        "by_category": {
+          "global": 4,
+          "gui": 2,
+          "objects_signals": 1,
+          "smart_pointers": 4,
+          "strings": 11,
+          "threads": 1
+        }
+      },
+      "mne_scan/plugins/covariance": {
+        "tokens": 42,
+        "non_ui_tokens": 2,
+        "non_ui_files": 1,
+        "modules": [
+          "Core",
+          "Widgets"
+        ],
+        "by_category": {
+          "files": 2,
+          "global": 9,
+          "gui": 3,
+          "objects_signals": 7,
+          "smart_pointers": 6,
+          "strings": 13,
+          "threads": 2
+        }
+      },
+      "mne_scan/plugins/dummytoolbox": {
+        "tokens": 24,
+        "non_ui_tokens": 2,
+        "non_ui_files": 1,
+        "modules": [
+          "Core",
+          "Widgets"
+        ],
+        "by_category": {
+          "global": 5,
+          "gui": 3,
+          "objects_signals": 2,
+          "smart_pointers": 5,
+          "strings": 8,
+          "threads": 1
+        }
+      },
+      "mne_scan/plugins/eegosports": {
+        "tokens": 141,
+        "non_ui_tokens": 2,
+        "non_ui_files": 1,
+        "modules": [
+          "Core",
+          "Widgets"
+        ],
+        "by_category": {
+          "containers": 1,
+          "files": 2,
+          "global": 18,
+          "gui": 15,
+          "objects_signals": 8,
+          "other": 48,
+          "smart_pointers": 8,
+          "strings": 38,
+          "threads": 3
+        }
+      },
+      "mne_scan/plugins/fiffsimulator": {
+        "tokens": 24,
+        "non_ui_tokens": 2,
+        "non_ui_files": 1,
+        "modules": [
+          "Core",
+          "Widgets"
+        ],
+        "by_category": {
+          "global": 4,
+          "gui": 2,
+          "objects_signals": 2,
+          "smart_pointers": 4,
+          "strings": 11,
+          "threads": 1
+        }
+      },
+      "mne_scan/plugins/ftbuffer": {
+        "tokens": 23,
+        "non_ui_tokens": 2,
+        "non_ui_files": 1,
+        "modules": [
+          "Core",
+          "Widgets"
+        ],
+        "by_category": {
+          "global": 4,
+          "gui": 2,
+          "objects_signals": 1,
+          "smart_pointers": 4,
+          "strings": 11,
+          "threads": 1
+        }
+      },
+      "mne_scan/plugins/gusbamp": {
+        "tokens": 23,
+        "non_ui_tokens": 2,
+        "non_ui_files": 1,
+        "modules": [
+          "Core",
+          "Widgets"
+        ],
+        "by_category": {
+          "global": 4,
+          "gui": 2,
+          "objects_signals": 1,
+          "smart_pointers": 4,
+          "strings": 11,
+          "threads": 1
+        }
+      },
+      "mne_scan/plugins/hpi": {
+        "tokens": 68,
+        "non_ui_tokens": 2,
+        "non_ui_files": 1,
+        "modules": [
+          "Core",
+          "Widgets"
+        ],
+        "by_category": {
+          "global": 15,
+          "gui": 3,
+          "objects_signals": 12,
+          "other": 2,
+          "smart_pointers": 6,
+          "strings": 27,
+          "threads": 3
+        }
+      },
+      "mne_scan/plugins/lsladapter": {
+        "tokens": 59,
+        "non_ui_tokens": 14,
+        "non_ui_files": 3,
+        "modules": [
+          "Core",
+          "Widgets"
+        ],
+        "by_category": {
+          "containers": 8,
+          "global": 8,
+          "gui": 2,
+          "objects_signals": 15,
+          "other": 4,
+          "smart_pointers": 7,
+          "strings": 11,
+          "threads": 4
+        }
+      },
+      "mne_scan/plugins/natus": {
+        "tokens": 23,
+        "non_ui_tokens": 2,
+        "non_ui_files": 1,
+        "modules": [
+          "Core",
+          "Widgets"
+        ],
+        "by_category": {
+          "global": 4,
+          "gui": 2,
+          "objects_signals": 1,
+          "smart_pointers": 4,
+          "strings": 11,
+          "threads": 1
+        }
+      },
+      "mne_scan/plugins/neuromag": {
+        "tokens": 23,
+        "non_ui_tokens": 2,
+        "non_ui_files": 1,
+        "modules": [
+          "Core",
+          "Widgets"
+        ],
+        "by_category": {
+          "global": 4,
+          "gui": 2,
+          "objects_signals": 1,
+          "smart_pointers": 4,
+          "strings": 11,
+          "threads": 1
+        }
+      },
+      "mne_scan/plugins/neuronalconnectivity": {
+        "tokens": 62,
+        "non_ui_tokens": 2,
+        "non_ui_files": 1,
+        "modules": [
+          "Core",
+          "Widgets"
+        ],
+        "by_category": {
+          "global": 14,
+          "gui": 3,
+          "objects_signals": 5,
+          "smart_pointers": 6,
+          "strings": 26,
+          "threads": 8
+        }
+      },
+      "mne_scan/plugins/noisereduction": {
+        "tokens": 61,
+        "non_ui_tokens": 2,
+        "non_ui_files": 1,
+        "modules": [
+          "Core",
+          "Widgets"
+        ],
+        "by_category": {
+          "global": 15,
+          "gui": 3,
+          "objects_signals": 9,
+          "smart_pointers": 4,
+          "strings": 28,
+          "threads": 2
+        }
+      },
+      "mne_scan/plugins/rtclustmne": {
+        "tokens": 109,
+        "non_ui_tokens": 2,
+        "non_ui_files": 1,
+        "modules": [
+          "Core",
+          "Widgets"
+        ],
+        "by_category": {
+          "files": 1,
+          "global": 17,
+          "gui": 3,
+          "objects_signals": 11,
+          "smart_pointers": 12,
+          "strings": 57,
+          "threads": 8
+        }
+      },
+      "mne_scan/plugins/rtfwd": {
+        "tokens": 113,
+        "non_ui_tokens": 2,
+        "non_ui_files": 1,
+        "modules": [
+          "Core",
+          "Widgets"
+        ],
+        "by_category": {
+          "global": 10,
+          "gui": 3,
+          "objects_signals": 25,
+          "other": 4,
+          "smart_pointers": 6,
+          "strings": 63,
+          "threads": 2
+        }
+      },
+      "mne_scan/plugins/tmsi": {
+        "tokens": 134,
+        "non_ui_tokens": 2,
+        "non_ui_files": 1,
+        "modules": [
+          "Core",
+          "Widgets"
+        ],
+        "by_category": {
+          "containers": 1,
+          "global": 20,
+          "gui": 17,
+          "objects_signals": 8,
+          "other": 54,
+          "smart_pointers": 10,
+          "strings": 20,
+          "threads": 3,
+          "time": 1
+        }
+      },
+      "mne_scan/plugins/writetofile": {
+        "tokens": 182,
+        "non_ui_tokens": 2,
+        "non_ui_files": 1,
+        "modules": [
+          "Core",
+          "Widgets"
+        ],
+        "by_category": {
+          "files": 19,
+          "global": 26,
+          "gui": 10,
+          "objects_signals": 13,
+          "other": 15,
+          "smart_pointers": 13,
+          "strings": 65,
+          "threads": 4,
+          "time": 17
+        }
+      }
+    }
+  },
   "qt_modules": {
     "$comment": "Qt modules each target of mne_viz_qt and the applications may request or use (audit_qt_modules.py --check). Entries may only shrink; a new target gets 'default'. Decisions 2026-11-22: mne_viz_qt (then disp and disp3D) ends at Core, Gui, GuiPrivate (QRhi include path only), ShaderTools (build time) and Widgets; Concurrent and Network are gone (mne::ThreadPool, mne_com); Svg is gone (mne::viz::qt::SvgWriter).",
     "default": [
