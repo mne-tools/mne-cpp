@@ -1,6 +1,6 @@
 {
   "$comment": "Policy for scripts/quality/check_headers.py (T11.1). The access header of a library is <mne/<lib>/<lib>.h>; its public headers are the ones its CMakeLists.txt installs. Ceilings may only fall: lower them in the commit that removes a violation (check_headers.py --print-ceilings).",
-  "$enforced_comment": "Libraries whose access header must be complete; check_headers.py --fix regenerates these (sorted, grouped by subdirectory). Measured 29 Nov 2026: acq, connectivity, fiff, fwd, lsl and mne have complete access headers (the Fiff, MNE and Fwd facade classes are gone; fiff.h, mne.h and fwd.h only include their library). viz.h misses 77 of 124 public headers (panels, brain, figures, host, models, views) and stays reported until T11.2. Generation for the other libraries is off until T13.2 renames them; they are reported, not enforced.",
+  "$enforced_comment": "Libraries whose access header must be complete; check_headers.py --fix regenerates these (sorted, grouped by subdirectory). Measured 29 Nov 2026: acq (with its devices since T13.2), connectivity, fiff, fwd, lsl and mne have complete access headers (the Fiff, MNE and Fwd facade classes are gone; fiff.h, mne.h and fwd.h only include their library). viz.h misses 77 of 124 public headers (panels, brain, figures, host, models, views) and stays reported until T11.2. Generation for the other libraries is off until T13.2 renames them; they are reported, not enforced.",
   "enforced": [
     "mne_acq",
     "mne_connectivity",
@@ -17,7 +17,9 @@
   "optional": {
     "mne_acq": {
       "acq_eigen.h": "Opt-in Eigen adapter: mne_acq builds with the C++20 standard library only, so the access header must not require Eigen.",
-      "acq_dlpack.h": "Opt-in DLPack export: needs <dlpack/dlpack.h>, which the access header must not require."
+      "acq_dlpack.h": "Opt-in DLPack export: needs <dlpack/dlpack.h>, which the access header must not require.",
+      "devices/polhemus/acquired_points.h": "Opt-in Polhemus coregistration: its API is in Eigen types, which the access header must not require (D9).",
+      "devices/polhemus/polhemus_coregistration.h": "Opt-in Polhemus coregistration: its API is in Eigen types, which the access header must not require (D9)."
     }
   },
   "$generated_author_comment": "@author of an access header that --fix creates from scratch; an existing header keeps its own block.",
@@ -31,11 +33,9 @@
       "mne_mne": 6
     },
     "relative": {
-      "mne_acq": 12,
-      "mne_acq_devices": 112,
+      "mne_acq": 130,
       "mne_acq_fiff": 17,
       "mne_acq_lsl": 7,
-      "mne_acq_polhemus": 7,
       "mne_bids": 1,
       "mne_connectivity": 72,
       "mne_dsp": 13,

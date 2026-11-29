@@ -5,7 +5,7 @@ sidebar_label: TMSI
 # TMSI
 
 The TMSI plugin streams TMSi Refa and Porti amplifiers into MNE Scan through the `tmsi://` source of the
-`mne_acq_devices` library. Without an amplifier it simulates one.
+`mne_acq` library. Without an amplifier it simulates one.
 
 ## Building and running
 
@@ -26,7 +26,7 @@ The ExG inputs are named and placed after the electrodes of the cap layout chose
 
 ## Simulation and scripting
 
-The same source is available to every program that links `mne_acq_devices`:
+The same source is available to every program that links `mne_acq`:
 
 ```cpp
 #include <mne/acq/acq_device.h>

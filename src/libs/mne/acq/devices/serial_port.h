@@ -17,7 +17,7 @@
 // INCLUDES
 //=============================================================================================================
 
-#include "acq_devices_global.h"
+#include <mne/acq/acq_global.h>
 
 //=============================================================================================================
 // STL INCLUDES
@@ -44,7 +44,7 @@ namespace mne
  *
  * @snippet ex_network/main.cpp serial_usage
  */
-class ACQDEVICESSHARED_EXPORT SerialPort
+class ACQSHARED_EXPORT SerialPort
 {
 public:
     SerialPort() = default;
@@ -97,7 +97,7 @@ private:
 };
 
 /** @return The serial ports of this machine, USB-serial adapters first. */
-ACQDEVICESSHARED_EXPORT std::vector<std::string> list_serial_ports();
+ACQSHARED_EXPORT std::vector<std::string> list_serial_ports();
 
 } // namespace mne
 

@@ -9,8 +9,7 @@ add_executable(${PROJECT_NAME} main.cpp)
 
 target_link_libraries(${PROJECT_NAME} PRIVATE
   Eigen3::Eigen
-  mne_acq_polhemus
-  mne_acq_devices
+  mne_acq
   mne_viz
 )
 

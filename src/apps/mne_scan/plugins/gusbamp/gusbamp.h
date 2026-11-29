@@ -52,7 +52,7 @@ namespace GUSBAMPPLUGIN
  * GUSBAmp...
  *
  * @brief EEG connector for up to four synchronised g.tec g.USBamps through the gusbamp:// source of
- *        mne_acq_devices, which can also simulate them.
+ *        mne_acq, which can also simulate them.
  */
 class GUSBAMPSHARED_EXPORT GUSBAmp : public mne::scan::AbstractSensor
 {

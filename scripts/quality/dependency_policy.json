@@ -10,20 +10,20 @@
     },
     {
       "name": "core",
-      "description": "Numerics and transport primitives (TCP, UDP and serial transports among them), built only on the base library or on the standard library alone.",
+      "description": "Numerics and transport primitives (TCP and UDP transports), built only on the base library or on the standard library alone.",
       "libraries": [
         "mne_math",
-        "mne_acq",
         "mne_network"
       ]
     },
     {
       "name": "support",
-      "description": "Cross-cutting services used by everything above: the Python bridge, HTML reports and the Lab Streaming Layer on the transports of mne_network.",
+      "description": "Cross-cutting services used by everything above: the Python bridge, HTML reports, the Lab Streaming Layer on the transports of mne_network, and the standard-C++ acquisition library with its device sources, their simulators, the serial port and the Polhemus coregistration.",
       "libraries": [
         "mne_pybridge",
         "mne_report",
-        "mne_lsl"
+        "mne_lsl",
+        "mne_acq"
       ]
     },
     {
@@ -49,12 +49,10 @@
     },
     {
       "name": "acquisition",
-      "description": "Bridges of the standard-C++ acquisition core to FIFF, BIDS and LSL (measurement-info conversion, recording, the lsl:// source), the EEG amplifier sources with their simulators, and the Polhemus digitiser.",
+      "description": "Bridges of the standard-C++ acquisition library to FIFF, BIDS and LSL (measurement-info conversion, recording, the lsl:// source).",
       "libraries": [
-        "mne_acq_devices",
         "mne_acq_fiff",
-        "mne_acq_lsl",
-        "mne_acq_polhemus"
+        "mne_acq_lsl"
       ]
     },
     {
@@ -139,10 +137,6 @@
       {"name": "report", "level": 2, "from": ["mne_report"]},
       {
         "name": "acq", "level": 2, "from": ["mne_acq"],
-        "merges": [
-          {"library": "mne_acq_devices", "allowed": ["base", "network"]},
-          {"library": "mne_acq_polhemus", "allowed": ["base", "network"]}
-        ],
         "change": "acq_devices and acq_polhemus join acq"
       },
       {

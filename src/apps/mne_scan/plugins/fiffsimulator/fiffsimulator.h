@@ -49,7 +49,7 @@ namespace FIFFSIMULATORPLUGIN
 
 //=============================================================================================================
 /**
- * @brief Streams the FIFF file simulator of an mne_rt_server through the rtserver:// source of mne_acq_devices,
+ * @brief Streams the FIFF file simulator of an mne_rt_server through the rtserver:// source of mne_acq,
  *        which can also simulate the server.
  */
 class FIFFSIMULATORSHARED_EXPORT FiffSimulator : public mne::scan::AbstractSensor

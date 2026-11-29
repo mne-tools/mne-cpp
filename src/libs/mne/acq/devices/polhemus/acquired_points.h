@@ -23,7 +23,7 @@
 // INCLUDES
 //=============================================================================================================
 
-#include "acq_polhemus_global.h"
+#include <mne/acq/acq_global.h>
 
 //=============================================================================================================
 // EIGEN INCLUDES
@@ -82,7 +82,7 @@ enum class FiducialId
  *
  * @snippet ex_acq_polhemus/main.cpp acquired_points_usage
  */
-struct ACQPOLHEMUSSHARED_EXPORT DigitizedPoint
+struct ACQSHARED_EXPORT DigitizedPoint
 {
     PointKind kind = PointKind::HeadShape;
     std::string label;                                  ///< Human label ("NAS", "Cz", "HSP-42", …).
@@ -100,7 +100,7 @@ struct ACQPOLHEMUSSHARED_EXPORT DigitizedPoint
  *
  * @snippet ex_acq_polhemus/main.cpp acquired_points_usage
  */
-class ACQPOLHEMUSSHARED_EXPORT AcquiredPoints
+class ACQSHARED_EXPORT AcquiredPoints
 {
 public:
     /**

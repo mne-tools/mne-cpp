@@ -5,7 +5,7 @@ sidebar_label: EEGoSports
 # EEGoSports
 
 The EEGoSports plugin streams ANT Neuro eego amplifiers into MNE Scan through the `eego://` source of the
-`mne_acq_devices` library. Without an amplifier it simulates one.
+`mne_acq` library. Without an amplifier it simulates one.
 
 ## Building and running
 
@@ -26,7 +26,7 @@ given distance. The bipolar inputs are `BIP 1` onwards, the trigger input `STI 0
 
 ## Simulation and scripting
 
-The same source is available to every program that links `mne_acq_devices`:
+The same source is available to every program that links `mne_acq`:
 
 ```cpp
 #include <mne/acq/acq_device.h>

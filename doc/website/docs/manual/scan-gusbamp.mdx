@@ -5,7 +5,7 @@ sidebar_label: GUSBAmp
 # GUSBAmp
 
 The GUSBAmp plugin streams up to four synchronised g.tec g.USBamp amplifiers into MNE Scan through the `gusbamp://`
-source of the `mne_acq_devices` library. Without amplifiers it simulates them.
+source of the `mne_acq` library. Without amplifiers it simulates them.
 
 ## Building and running
 
@@ -26,7 +26,7 @@ without their hardware filters, unipolar, with no common reference or ground.
 
 ## Simulation and scripting
 
-The same source is available to every program that links `mne_acq_devices`:
+The same source is available to every program that links `mne_acq`:
 
 ```cpp
 #include <mne/acq/acq_device.h>

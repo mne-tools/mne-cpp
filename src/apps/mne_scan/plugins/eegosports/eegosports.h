@@ -61,7 +61,7 @@ namespace EEGOSPORTSPLUGIN
 /**
  * EEGoSports.
  *
- * @brief EEG connector for ANT Neuro eego amplifiers through the eego:// source of mne_acq_devices, which can also
+ * @brief EEG connector for ANT Neuro eego amplifiers through the eego:// source of mne_acq, which can also
  *        simulate the amplifier.
  */
 class EEGOSPORTSSHARED_EXPORT EEGoSports : public mne::scan::AbstractSensor

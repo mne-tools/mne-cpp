@@ -5,7 +5,7 @@ sidebar_label: Neuromag
 # Neuromag
 
 The Neuromag plugin streams a Neuromag / MEGIN (Elekta) Vectorview or TRIUX MEG system into MNE Scan through the
-`neuromag://` source of the `mne_acq_devices` library. It reads the acquisition software (DACQ) directly, the way the
+`neuromag://` source of the `mne_acq` library. It reads the acquisition software (DACQ) directly, the way the
 Neuromag plugin of `mne_rt_server` did until 2020. Without a system it simulates one.
 
 ## Building and running
@@ -33,7 +33,7 @@ runs on the acquisition workstation.
 
 ## Simulation and scripting
 
-The same source is available to every program that links `mne_acq_devices`:
+The same source is available to every program that links `mne_acq`:
 
 ```cpp
 #include <mne/acq/acq_device.h>

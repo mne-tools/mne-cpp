@@ -28,7 +28,7 @@ set(CMAKE_SHARED_LIBRARY_PREFIX "")
 set(CMAKE_STATIC_LIBRARY_PREFIX "")
 
 # Plugins live in bin/mne_scan_plugins/, one level deeper than the executables, so their own libraries
-# (e.g. libmne_acq_devices, which no executable links) must be found relative to the plugin itself.
+# (libraries no executable links) must be found relative to the plugin itself.
 if(APPLE)
   list(APPEND CMAKE_INSTALL_RPATH "@loader_path/../../lib")
 elseif(UNIX)

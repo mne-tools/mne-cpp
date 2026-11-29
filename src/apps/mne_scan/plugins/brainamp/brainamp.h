@@ -57,7 +57,7 @@ class BrainAMPSetupProjectWidget;
 /**
  * BrainAMP...
  *
- * @brief EEG connector for Brain Products BrainAmp amplifiers through the brainamp:// source of mne_acq_devices,
+ * @brief EEG connector for Brain Products BrainAmp amplifiers through the brainamp:// source of mne_acq,
  *        which can also simulate the amplifier.
  */
 class BRAINAMPSHARED_EXPORT BrainAMP : public mne::scan::AbstractSensor

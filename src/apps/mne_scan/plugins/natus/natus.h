@@ -50,7 +50,7 @@ namespace NATUSPLUGIN
 //=============================================================================================================
 /**
  * @brief Receives a Natus Quantum amplifier from the datagrams of its streaming machine through the natus:// source
- *        of mne_acq_devices, which can also simulate it.
+ *        of mne_acq, which can also simulate it.
  */
 class NATUSSHARED_EXPORT Natus : public mne::scan::AbstractSensor
 {

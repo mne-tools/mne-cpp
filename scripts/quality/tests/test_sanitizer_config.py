@@ -17,7 +17,7 @@ from pathlib import Path
 _REPO_ROOT = Path(__file__).resolve().parents[3]
 _LIBS = _REPO_ROOT / "src" / "libs" / "mne"
 _SANITIZERS = _REPO_ROOT / "scripts" / "ci" / "sanitizers" / "CMakeLists.txt"
-_SUBLIBRARIES = ("acq/devices", "acq/fiff", "acq/lsl")
+_SUBLIBRARIES = ("acq/fiff", "acq/lsl")
 
 
 def library_links() -> dict[str, set[str]]:

@@ -6,7 +6,7 @@ sidebar_label: MNE Align
 
 `mne_align` is the standalone coregistration helper that ships with mne-cpp (since v2.3.0). It walks an operator through a seven-step wizard that takes a subject's head BEM, the corresponding live or recorded digitisation, and produces a `-trans.fif` head→MRI transform suitable for downstream forward / inverse modelling.
 
-The app is built on the same `MultimodalScene` foundation as `mne_inspect`, and integrates direct serial capture from a Polhemus FASTRAK digitiser through the `polhemus://` source of `mne_acq_devices`. It also accepts a previously recorded digitisation FIFF file when no hardware is available.
+The app is built on the same `MultimodalScene` foundation as `mne_inspect`, and integrates direct serial capture from a Polhemus FASTRAK digitiser through the `polhemus://` source of `mne_acq`. It also accepts a previously recorded digitisation FIFF file when no hardware is available.
 
 ![mne_align overview](/img/manual/auto/mne-align/overview.png)
 
@@ -81,7 +81,7 @@ A summary lists the BEM, cap, captured counts, ICP source / RMSE, and the path o
 
 ## Hardware: Polhemus FASTRAK
 
-`mne_align` talks to the FASTRAK over a serial port through the `polhemus://` source of `mne_acq_devices` (`src/libs/mne/acq/devices/polhemus/`). Use **Digitizer → Connect…** to attach: a dialog lists the serial ports, USB-serial adapters first, and a *Simulated digitizer* that sweeps a stylus over a head for offline testing. A port not listed can be typed in.
+`mne_align` talks to the FASTRAK over a serial port through the `polhemus://` source of `mne_acq` (`src/libs/mne/acq/devices/polhemus/`). Use **Digitizer → Connect…** to attach: a dialog lists the serial ports, USB-serial adapters first, and a *Simulated digitizer* that sweeps a stylus over a head for offline testing. A port not listed can be typed in.
 
 The active pen station (1 – 4) is selected from the toolbar `Pen:` combo. Only samples from the active station are treated as captures — additional sensors (e.g. a reference attached to the subject's forehead) can stream concurrently without polluting the capture buffer.
 

@@ -14,6 +14,12 @@ set(CMAKE_CXX_STANDARD 23)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(BUILD_SHARED_LIBS OFF)
 
+# Since T13.2 mne_acq links mne_base and mne_network, and Eigen privately (the Polhemus coregistration)
+if(EXISTS "${ACQ_ROOT}/src/libs/mne/network")
+  find_package(Eigen3 REQUIRED NO_MODULE PATHS "${ACQ_ROOT}/src/3rdparty/eigen"
+                                               "${CMAKE_CURRENT_SOURCE_DIR}/../../../src/3rdparty/eigen")
+  add_subdirectory("${ACQ_ROOT}/src/libs/mne/network" network)
+endif()
 # Commits before the move to src/libs/mne compare against this one
 if(EXISTS "${ACQ_ROOT}/src/libs/mne/acq")
   add_subdirectory("${ACQ_ROOT}/src/libs/mne/acq" acq)

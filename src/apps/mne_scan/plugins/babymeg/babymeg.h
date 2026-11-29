@@ -56,7 +56,7 @@ namespace BABYMEGPLUGIN
 
 //=============================================================================================================
 /**
- * @brief Streams the acquisition server of a BabyMEG system through the babymeg:// source of mne_acq_devices, which
+ * @brief Streams the acquisition server of a BabyMEG system through the babymeg:// source of mne_acq, which
  *        can also simulate it, with the system's projectors, compensators and bad channels.
  */
 class BABYMEGSHARED_EXPORT BabyMEG : public mne::scan::AbstractSensor

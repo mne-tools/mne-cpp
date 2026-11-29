@@ -5,7 +5,7 @@ sidebar_label: BrainAmp
 # BrainAmp
 
 The BrainAmp plugin streams Brain Products BrainAmp amplifiers into MNE Scan through the `brainamp://` source of the
-`mne_acq_devices` library. Without an amplifier it simulates one.
+`mne_acq` library. Without an amplifier it simulates one.
 
 ## Building
 
@@ -32,7 +32,7 @@ The amplifier samples at 5000 Hz. The marker word arrives as the stimulus channe
 
 ## Simulation and scripting
 
-The same source is available to every program that links `mne_acq_devices`:
+The same source is available to every program that links `mne_acq`:
 
 ```cpp
 #include <mne/acq/acq_device.h>

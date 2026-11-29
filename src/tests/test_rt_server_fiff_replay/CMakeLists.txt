@@ -21,7 +21,6 @@ target_link_libraries(${PROJECT_NAME} PRIVATE
     Qt${QT_VERSION_MAJOR}::Core
     Qt${QT_VERSION_MAJOR}::Test
     mne_acq
-    mne_acq_devices
     mne_acq_fiff
     mne_network
     mne_fiff

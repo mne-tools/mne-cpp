@@ -51,7 +51,7 @@ namespace NEUROMAGPLUGIN
  * Neuromag...
  *
  * @brief MEG connector for the data acquisition of Neuromag (MEGIN) Vectorview and TRIUX systems through the
- *        neuromag:// source of mne_acq_devices, which can also simulate it.
+ *        neuromag:// source of mne_acq, which can also simulate it.
  */
 class NEUROMAGSHARED_EXPORT Neuromag : public mne::scan::AbstractSensor
 {

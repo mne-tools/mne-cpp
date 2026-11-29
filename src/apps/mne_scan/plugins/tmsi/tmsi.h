@@ -68,7 +68,7 @@ namespace TMSIPLUGIN
 /**
  * TMSI...
  *
- * @brief EEG connector for TMSi Refa and Porti amplifiers through the tmsi:// source of mne_acq_devices, which can
+ * @brief EEG connector for TMSi Refa and Porti amplifiers through the tmsi:// source of mne_acq, which can
  *        also simulate the amplifier.
  */
 class TMSISHARED_EXPORT TMSI : public mne::scan::AbstractSensor

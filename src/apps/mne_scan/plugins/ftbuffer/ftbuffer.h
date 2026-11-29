@@ -52,7 +52,7 @@ namespace FTBUFFERPLUGIN
  * FtBuffer...
  *
  * @brief Reads a FieldTrip buffer server, e.g. the one neuromag2ft fills on a Neuromag acquisition computer,
- *        through the ftbuffer:// source of mne_acq_devices, which can also simulate it.
+ *        through the ftbuffer:// source of mne_acq, which can also simulate it.
  */
 class FTBUFFER_EXPORT FtBuffer : public mne::scan::AbstractSensor
 {

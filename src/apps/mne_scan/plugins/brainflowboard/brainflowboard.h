@@ -47,7 +47,7 @@ namespace BRAINFLOWBOARDPLUGIN
 
 //=============================================================================================================
 /**
- * @brief Streams any board BrainFlow supports through the brainflow:// source of mne_acq_devices, which loads an
+ * @brief Streams any board BrainFlow supports through the brainflow:// source of mne_acq, which loads an
  *        installed BrainFlow at run time.
  */
 class BRAINFLOWBOARD_EXPORT BrainFlowBoard : public mne::scan::AbstractSensor

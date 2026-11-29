@@ -84,10 +84,6 @@ add_subdirectory(mne/dsp)
 add_subdirectory(mne/acq)
 add_subdirectory(mne/acq/fiff)
 add_subdirectory(mne/acq/lsl)
-add_subdirectory(mne/acq/devices)
-if(NOT WASM) # WebAssembly has no serial ports
-  add_subdirectory(mne/acq/devices/polhemus)
-endif()
 
 add_subdirectory(mne/mna)
 add_subdirectory(mne/ml)

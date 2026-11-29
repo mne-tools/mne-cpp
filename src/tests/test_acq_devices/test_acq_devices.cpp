@@ -7,7 +7,7 @@
  * @author   Christoph Dinh <christoph.dinh@mne-cpp.org>
  * @since    3.0.0
  * @date     November 2026
- * @brief    Tests for the vendor device sources of mne_acq_devices, run against their simulators.
+ * @brief    Tests for the vendor device sources of mne_acq, run against their simulators.
  */
 
 //=============================================================================================================

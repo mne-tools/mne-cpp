@@ -32,7 +32,7 @@
 // INCLUDES
 //=============================================================================================================
 
-#include "acq_devices_global.h"
+#include <mne/acq/acq_global.h>
 #include "../acq_error.h"
 
 //=============================================================================================================
@@ -49,7 +49,7 @@ namespace mne
  *
  * @return Success, or the error of the registration.
  */
-ACQDEVICESSHARED_EXPORT AcqError registerBrainAmpScheme();
+ACQSHARED_EXPORT AcqError registerBrainAmpScheme();
 
 /**
  * Registers the tmsi:// scheme (TMSi Refa and Porti) with AcqDeviceRegistry::instance(), as
@@ -57,7 +57,7 @@ ACQDEVICESSHARED_EXPORT AcqError registerBrainAmpScheme();
  *
  * @return Success, or the error of the registration.
  */
-ACQDEVICESSHARED_EXPORT AcqError registerTmsiScheme();
+ACQSHARED_EXPORT AcqError registerTmsiScheme();
 
 /**
  * Registers the gusbamp:// scheme (g.tec g.USBamp, up to four synchronised) with AcqDeviceRegistry::instance(), as
@@ -65,7 +65,7 @@ ACQDEVICESSHARED_EXPORT AcqError registerTmsiScheme();
  *
  * @return Success, or the error of the registration.
  */
-ACQDEVICESSHARED_EXPORT AcqError register_gusbamp_scheme();
+ACQSHARED_EXPORT AcqError register_gusbamp_scheme();
 
 /**
  * Registers the eego:// scheme (ANT Neuro eego) with AcqDeviceRegistry::instance(), as registerBrainAmpScheme() does
@@ -73,7 +73,7 @@ ACQDEVICESSHARED_EXPORT AcqError register_gusbamp_scheme();
  *
  * @return Success, or the error of the registration.
  */
-ACQDEVICESSHARED_EXPORT AcqError register_eego_scheme();
+ACQSHARED_EXPORT AcqError register_eego_scheme();
 
 /**
  * Registers the neuromag:// scheme (the data acquisition of Neuromag/MEGIN MEG systems) with
@@ -81,7 +81,7 @@ ACQDEVICESSHARED_EXPORT AcqError register_eego_scheme();
  *
  * @return Success, or the error of the registration.
  */
-ACQDEVICESSHARED_EXPORT AcqError register_neuromag_scheme();
+ACQSHARED_EXPORT AcqError register_neuromag_scheme();
 
 /**
  * Registers the polhemus:// scheme (Polhemus Fastrak and FastSCAN digitizers on a serial port) with
@@ -89,7 +89,7 @@ ACQDEVICESSHARED_EXPORT AcqError register_neuromag_scheme();
  *
  * @return Success, or the error of the registration.
  */
-ACQDEVICESSHARED_EXPORT AcqError register_polhemus_scheme();
+ACQSHARED_EXPORT AcqError register_polhemus_scheme();
 
 /**
  * Registers the ftbuffer:// scheme (a FieldTrip buffer server, e.g. filled by neuromag2ft) with
@@ -97,7 +97,7 @@ ACQDEVICESSHARED_EXPORT AcqError register_polhemus_scheme();
  *
  * @return Success, or the error of the registration.
  */
-ACQDEVICESSHARED_EXPORT AcqError register_ftbuffer_scheme();
+ACQSHARED_EXPORT AcqError register_ftbuffer_scheme();
 
 /**
  * Registers the rtserver:// scheme (the active connector of an mne_rt_server) with AcqDeviceRegistry::instance(),
@@ -105,7 +105,7 @@ ACQDEVICESSHARED_EXPORT AcqError register_ftbuffer_scheme();
  *
  * @return Success, or the error of the registration.
  */
-ACQDEVICESSHARED_EXPORT AcqError register_rtserver_scheme();
+ACQSHARED_EXPORT AcqError register_rtserver_scheme();
 
 /**
  * Registers the natus:// scheme (a Natus Quantum amplifier through the datagrams of its streaming machine) with
@@ -113,7 +113,7 @@ ACQDEVICESSHARED_EXPORT AcqError register_rtserver_scheme();
  *
  * @return Success, or the error of the registration.
  */
-ACQDEVICESSHARED_EXPORT AcqError register_natus_scheme();
+ACQSHARED_EXPORT AcqError register_natus_scheme();
 
 /**
  * Registers the babymeg:// scheme (the acquisition server of a BabyMEG system) with AcqDeviceRegistry::instance(), as
@@ -121,7 +121,7 @@ ACQDEVICESSHARED_EXPORT AcqError register_natus_scheme();
  *
  * @return Success, or the error of the registration.
  */
-ACQDEVICESSHARED_EXPORT AcqError register_babymeg_scheme();
+ACQSHARED_EXPORT AcqError register_babymeg_scheme();
 
 /**
  * Registers the brainflow:// scheme (any board BrainFlow supports, through BrainFlow's library loaded at run time)
@@ -129,7 +129,7 @@ ACQDEVICESSHARED_EXPORT AcqError register_babymeg_scheme();
  *
  * @return Success, or the error of the registration.
  */
-ACQDEVICESSHARED_EXPORT AcqError register_brainflow_scheme();
+ACQSHARED_EXPORT AcqError register_brainflow_scheme();
 
 /**
  * Registers the streaming_board:// scheme (what a BrainFlow session streams with add_streamer, received without
@@ -137,7 +137,7 @@ ACQDEVICESSHARED_EXPORT AcqError register_brainflow_scheme();
  *
  * @return Success, or the error of the registration.
  */
-ACQDEVICESSHARED_EXPORT AcqError register_streaming_board_scheme();
+ACQSHARED_EXPORT AcqError register_streaming_board_scheme();
 
 /**
  * Registers the brainflow_file:// scheme (a file BrainFlow wrote, replayed without BrainFlow) with
@@ -145,7 +145,7 @@ ACQDEVICESSHARED_EXPORT AcqError register_streaming_board_scheme();
  *
  * @return Success, or the error of the registration.
  */
-ACQDEVICESSHARED_EXPORT AcqError register_brainflow_file_scheme();
+ACQSHARED_EXPORT AcqError register_brainflow_file_scheme();
 
 /**
  * Registers every scheme of this library, as the functions above do one by one; for programs that offer all
@@ -153,7 +153,7 @@ ACQDEVICESSHARED_EXPORT AcqError register_brainflow_file_scheme();
  *
  * @return Success, or the first error of a registration.
  */
-ACQDEVICESSHARED_EXPORT AcqError register_device_schemes();
+ACQSHARED_EXPORT AcqError register_device_schemes();
 
 } // namespace mne
 

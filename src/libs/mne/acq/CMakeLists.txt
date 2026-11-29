@@ -2,17 +2,22 @@
 # Copyright (c) 2026 MNE-CPP Authors
 #   Christoph Dinh <christoph.dinh@mne-cpp.org>
 
-# mne_acq depends on the C++20 standard library only (no Qt, no Eigen), so this file also works as a
-# top-level project for embedded and cross builds: cmake -S src/libs/mne/acq -B build-acq
+# mne_acq: acquisition and stimulation (streams, clocks, the device sources in devices/ with their simulators,
+# the serial port and the Polhemus coregistration). It depends on mne_base and mne_network only (no Qt; Eigen
+# privately), so this file also works as a top-level project for embedded and cross builds:
+# cmake -S src/libs/mne/acq -B build-acq
 cmake_minimum_required(VERSION 3.21)
 project(mne_acq
   LANGUAGES CXX
 )
 
 if(PROJECT_IS_TOP_LEVEL)
-    set(CMAKE_CXX_STANDARD 20)
+    set(CMAKE_CXX_STANDARD 23)
     set(CMAKE_CXX_STANDARD_REQUIRED ON)
     set(CMAKE_CXX_EXTENSIONS OFF)
+    find_package(Eigen3 REQUIRED NO_MODULE)
+    add_subdirectory(../base base)
+    add_subdirectory(../network network)
 endif()
 
 set(SOURCES
@@ -30,6 +35,41 @@ set(SOURCES
   acq_device.cpp
   acq_device_registry.cpp
   backends/acq_synthetic_backend.cpp
+  devices/acq_devices.cpp
+  devices/serial_port.cpp
+  devices/brainamp/brainamp_backend.cpp
+  devices/brainamp/brainamp_simulator.cpp
+  devices/tmsi/tmsi_backend.cpp
+  devices/tmsi/tmsi_simulator.cpp
+  devices/gusbamp/gusbamp_backend.cpp
+  devices/gusbamp/gusbamp_simulator.cpp
+  devices/eego/eego_backend.cpp
+  devices/eego/eego_simulator.cpp
+  devices/eego/eego_driver.cpp
+  devices/neuromag/neuromag_backend.cpp
+  devices/neuromag/neuromag_fiff.cpp
+  devices/neuromag/neuromag_simulator.cpp
+  devices/polhemus/fastrak_record.cpp
+  devices/polhemus/polhemus_backend.cpp
+  devices/polhemus/polhemus_simulator.cpp
+  devices/polhemus/polhemus_coregistration.cpp
+  devices/ftbuffer/ftbuffer_backend.cpp
+  devices/ftbuffer/ftbuffer_client.cpp
+  devices/ftbuffer/ftbuffer_simulator.cpp
+  devices/babymeg/babymeg_backend.cpp
+  devices/babymeg/babymeg_client.cpp
+  devices/babymeg/babymeg_info.cpp
+  devices/babymeg/babymeg_simulator.cpp
+  devices/natus/natus_backend.cpp
+  devices/natus/natus_simulator.cpp
+  devices/rtserver/rtserver_backend.cpp
+  devices/rtserver/rtserver_client.cpp
+  devices/rtserver/rtserver_simulator.cpp
+  devices/brainflow/brainflow_backend.cpp
+  devices/brainflow/brainflow_library.cpp
+  devices/brainflow/brainflow_stream.cpp
+  devices/brainflow/streaming_board_backend.cpp
+  devices/brainflow/brainflow_file_backend.cpp
 )
 
 set(PRIVATE_HEADERS
@@ -42,6 +82,23 @@ set(PRIVATE_HEADERS
   detail/acq_synthetic_backend.h
   detail/acq_shared_library.h
   detail/acq_fiff_codes.h
+  devices/trigger_word.h
+  devices/transport_error.h
+  devices/brainamp/brainamp_transport.h
+  devices/tmsi/tmsi_transport.h
+  devices/gusbamp/gusbamp_transport.h
+  devices/eego/eego_transport.h
+  devices/neuromag/neuromag_fiff.h
+  devices/neuromag/neuromag_transport.h
+  devices/polhemus/fastrak_record.h
+  devices/polhemus/polhemus_transport.h
+  devices/ftbuffer/ftbuffer_transport.h
+  devices/babymeg/babymeg_transport.h
+  devices/natus/natus_transport.h
+  devices/rtserver/rtserver_transport.h
+  devices/brainflow/brainflow_library.h
+  devices/brainflow/brainflow_stream.h
+  devices/brainflow/brainflow_boards.inc
 )
 
 set(HEADERS
@@ -64,7 +121,30 @@ set(HEADERS
   acq_device_registry.h
   acq_eigen.h
   acq_dlpack.h
+  devices/acq_devices.h
+  devices/serial_port.h
+  devices/polhemus/acquired_points.h
+  devices/polhemus/polhemus_coregistration.h
 )
+
+# Brain Products' BrainAmpIoCtl.h is not redistributable
+set(MNE_BRAINAMP_SDK_DIR "${CMAKE_SOURCE_DIR}/src/apps/mne_scan/plugins/brainamp" CACHE PATH
+    "Directory with BrainAmpIoCtl.h; the BrainAmp driver interface is built on Windows when it is there")
+set(_brainamp_hardware OFF)
+if(WIN32 AND EXISTS "${MNE_BRAINAMP_SDK_DIR}/BrainAmpIoCtl.h")
+  set(_brainamp_hardware ON)
+  list(APPEND SOURCES devices/brainamp/brainamp_driver_win32.cpp)
+endif()
+
+# The TMSi SDK and the g.USBamp API are system DLLs, loaded at run time
+if(WIN32)
+  list(APPEND SOURCES devices/tmsi/tmsi_driver_win32.cpp devices/gusbamp/gusbamp_driver_win32.cpp)
+endif()
+
+# The Neuromag acquisition runs on Linux; its client uses POSIX sockets and shared memory
+if(UNIX AND NOT EMSCRIPTEN)
+  list(APPEND SOURCES devices/neuromag/neuromag_dacq_posix.cpp)
+endif()
 
 set(FILE_TO_UPDATE acq_global.cpp)
 
@@ -75,7 +155,9 @@ set_source_files_properties(${FILE_TO_UPDATE} PROPERTIES OBJECT_DEPENDS "${SOURC
 add_library(${PROJECT_NAME} ${SOURCES} ${HEADERS} ${PRIVATE_HEADERS})
 
 find_package(Threads REQUIRED)
-target_link_libraries(${PROJECT_NAME} PUBLIC Threads::Threads)
+target_link_libraries(${PROJECT_NAME} PUBLIC Threads::Threads mne_base)
+# The device sources talk TCP and UDP through mne_network; the Polhemus coregistration computes with Eigen
+target_link_libraries(${PROJECT_NAME} PRIVATE mne_network Eigen3::Eigen)
 target_link_libraries(${PROJECT_NAME} PRIVATE ${CMAKE_DL_LIBS}) # runtime-loaded device libraries
 if(WIN32)
     target_link_libraries(${PROJECT_NAME} PRIVATE avrt) # MMCSS for realtime threads
@@ -83,11 +165,16 @@ endif()
 
 target_include_directories(${PROJECT_NAME} PUBLIC $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/../..> $<INSTALL_INTERFACE:include>)
 
-target_compile_features(${PROJECT_NAME} PUBLIC cxx_std_20)
+# devices/serial_port.h uses std::expected
+target_compile_features(${PROJECT_NAME} PUBLIC cxx_std_23)
 # Export only ACQSHARED_EXPORT symbols everywhere, as Windows DLLs do, so a missing export fails on every OS.
 set_target_properties(${PROJECT_NAME} PROPERTIES CXX_VISIBILITY_PRESET hidden VISIBILITY_INLINES_HIDDEN ON)
 
 target_compile_definitions(${PROJECT_NAME} PRIVATE MNE_ACQ_LIBRARY)
+if(_brainamp_hardware)
+    target_include_directories(${PROJECT_NAME} PRIVATE "${MNE_BRAINAMP_SDK_DIR}")
+    target_compile_definitions(${PROJECT_NAME} PUBLIC MNE_ACQ_BRAINAMP_HARDWARE)
+endif()
 # The converters define their arithmetic (multiply, then add): no FMA contraction on any target.
 if(MSVC)
     set_source_files_properties(acq_convert.cpp PROPERTIES COMPILE_OPTIONS "/fp:precise;/fp:contract-")
@@ -110,8 +197,9 @@ install(TARGETS ${PROJECT_NAME} ${MNE_CPP_EXPORT_SET}
 )
 
 foreach(_header ${HEADERS})
+    get_filename_component(_dir "${_header}" DIRECTORY)
     install(FILES "${CMAKE_CURRENT_SOURCE_DIR}/${_header}"
-        DESTINATION include/mne/acq
+        DESTINATION include/mne/acq/${_dir}
         COMPONENT sdk
     )
 endforeach()

@@ -22,7 +22,7 @@
 //=============================================================================================================
 
 #include "brainflow_library.h"
-#include "../acq_devices_global.h"
+#include <mne/acq/acq_global.h>
 #include "../../acq_stream.h"
 #include <mne/network/udp_socket.h>
 
@@ -50,13 +50,13 @@ namespace mne::detail
  * @return The board's id and description from the table generated from BrainFlow, nullopt for a board it does not
  *         hold.
  */
-ACQDEVICESSHARED_EXPORT std::optional<std::pair<int, BrainFlowDescription>> builtin_brainflow_board(std::string_view board);
+ACQSHARED_EXPORT std::optional<std::pair<int, BrainFlowDescription>> builtin_brainflow_board(std::string_view board);
 
 /**
  * @param[in] board   A BrainFlow board id or name.
  * @return The board's id and description: from the generated table, else from BrainFlow if it is installed.
  */
-ACQDEVICESSHARED_EXPORT AcqExpected<std::pair<int, BrainFlowDescription>> brainflow_board(std::string_view board);
+ACQSHARED_EXPORT AcqExpected<std::pair<int, BrainFlowDescription>> brainflow_board(std::string_view board);
 
 /** @return The places to look for BrainFlow's BoardController: MNE_CPP_BRAINFLOW_LIB, pip's brainflow, the system. */
 std::vector<std::string> brainflow_library_candidates();
@@ -130,7 +130,7 @@ private:
  * Sends samples in a board's layout as BrainFlow's streamer does: @p batch samples per datagram. The EEG rows get
  * the values given, the package row counts samples modulo 256, and the marker and timestamp rows get theirs.
  */
-class ACQDEVICESSHARED_EXPORT BrainFlowStreamer
+class ACQSHARED_EXPORT BrainFlowStreamer
 {
 public:
     /**

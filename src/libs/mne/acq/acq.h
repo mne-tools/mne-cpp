@@ -7,7 +7,7 @@
  * @author   Christoph Dinh <christoph.dinh@mne-cpp.org>
  * @since    3.0.0
  * @date     November 2026
- * @brief    Umbrella header of mne_acq, the headless acquisition and stimulation library (C++20 standard library only).
+ * @brief    Umbrella header of mne_acq, the headless acquisition and stimulation library (standard C++, mne_base and mne_network).
  *
  * Quick start (the complete program; Eigen via the optional acq_eigen.h):
  * @code
@@ -40,8 +40,10 @@
  *
  * Layers: AcqDevice and AcqDeviceRegistry form the control path; AcqStream, AcqReader, AcqWriter and
  * the views form the data path, which after start() performs no heap allocation and takes no lock, in
- * both directions. Backend authors implement AcqBackend. The library builds without Qt, Eigen or
- * exceptions for embedded targets; FIFF users include fiff/acq_fiff.h and link mne_acq_fiff.
+ * both directions. Backend authors implement AcqBackend. The device sources and their simulators are in
+ * devices/ (register_device_schemes()), with the SerialPort they use. The library builds without Qt and
+ * keeps Eigen out of its public headers apart from the optional acq_eigen.h and the Polhemus coregistration
+ * (devices/polhemus); FIFF users include fiff/acq_fiff.h and link mne_acq_fiff.
  */
 
 #ifndef ACQ_H
@@ -63,5 +65,7 @@
 #include "acq_stream_info.h"
 #include "acq_thread.h"
 #include "acq_timebase.h"
+#include "devices/acq_devices.h"
+#include "devices/serial_port.h"
 
 #endif // ACQ_H

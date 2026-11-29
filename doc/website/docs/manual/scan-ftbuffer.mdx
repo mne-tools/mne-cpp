@@ -5,7 +5,7 @@ sidebar_label: FieldTrip Buffer
 
 # FieldTrip Buffer
 
-The FtBuffer plugin reads a FieldTrip buffer server through the `ftbuffer://` source of the `mne_acq_devices` library.
+The FtBuffer plugin reads a FieldTrip buffer server through the `ftbuffer://` source of the `mne_acq` library.
 It is only a client: it reads what a producer puts into the buffer and has no access to the device itself. Without a
 server it simulates `neuromag2ft` on a Neuromag system.
 
@@ -50,7 +50,7 @@ acquisition computer itself.
 
 ## Simulation and scripting
 
-The same source is available to every program that links `mne_acq_devices`:
+The same source is available to every program that links `mne_acq`:
 
 ```cpp
 #include <mne/acq/acq_device.h>

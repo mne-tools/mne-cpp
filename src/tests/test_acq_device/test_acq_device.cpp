@@ -338,12 +338,13 @@ private slots:
 
 void TestAcqDevice::testRegistryListsCompiledSchemes()
 {
+    // synthetic:// is built in; the device sources of devices/ register themselves when their objects are linked
     const auto schemes = AcqDeviceRegistry::instance().schemes();
-    QCOMPARE(schemes.size(), std::size_t(1));
-    QCOMPARE(schemes[0].scheme, std::string("synthetic"));
-    QVERIFY(!schemes[0].description.empty());
-    QCOMPARE(schemes[0].exampleUri, std::string("synthetic://"));
-    QVERIFY(schemes[0].parameters.size() >= 10);
+    const auto synthetic = std::find_if(schemes.begin(), schemes.end(), [](const AcqSchemeInfo& info) { return info.scheme == "synthetic"; });
+    QVERIFY(synthetic != schemes.end());
+    QVERIFY(!synthetic->description.empty());
+    QCOMPARE(synthetic->exampleUri, std::string("synthetic://"));
+    QVERIFY(synthetic->parameters.size() >= 10);
 }
 
 //=============================================================================================================

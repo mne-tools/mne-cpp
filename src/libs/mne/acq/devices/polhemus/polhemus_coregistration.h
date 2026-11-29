@@ -45,7 +45,7 @@
 // INCLUDES
 //=============================================================================================================
 
-#include "acq_polhemus_global.h"
+#include <mne/acq/acq_global.h>
 #include "acquired_points.h"
 #include <mne/base/json.h>
 
@@ -87,7 +87,7 @@ namespace mne
  *
  * @snippet ex_acq_polhemus/main.cpp polhemus_coregistration_usage
  */
-class ACQPOLHEMUSSHARED_EXPORT PolhemusCoregistration
+class ACQSHARED_EXPORT PolhemusCoregistration
 {
 public:
     enum class PivotState
