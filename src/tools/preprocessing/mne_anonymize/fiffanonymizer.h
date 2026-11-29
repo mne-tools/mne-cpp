@@ -61,8 +61,8 @@ struct FiffAnonymizerCallbacks
     std::function<void(double)> readingIdFileVersion;                 /**< FIFF standard version of the file ID tag. */
     std::function<void(std::int64_t)> readingIdMeasurementDate;       /**< Measurement date in an ID tag, seconds since the epoch. */
     std::function<void(const std::string&)> readingIdMac;             /**< MAC address in the file ID tag. */
-    std::function<void(std::int64_t)> readingFileMeasurementDate;     /**< Measurement date tag, seconds since the epoch. */
-    std::function<void(const std::string&)> readingFileComment;       /**< File comment. */
+    std::function<void(std::int64_t)> readingFileMeasurementDate;     /**< Measurement date tag of the measurement info, seconds since the epoch. */
+    std::function<void(const std::string&)> readingFileComment;       /**< Description (comment) of the measurement info. */
     std::function<void(const std::string&)> readingFileExperimenter;  /**< Experimenter. */
     std::function<void(int)> readingSubjectId;                        /**< Subject id. */
     std::function<void(const std::string&)> readingSubjectFirstName;  /**< Subject first name. */

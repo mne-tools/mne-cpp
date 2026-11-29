@@ -51,6 +51,13 @@ target_link_libraries(${PROJECT_NAME} PRIVATE
   Eigen3::Eigen
 )
 
+# The input fixture and MNE-Python oracle of test_mne_anonymize; mne_anonymize_gui is run with --no-gui
+if(TARGET mne_anonymize_gui)
+  add_dependencies(${PROJECT_NAME} mne_anonymize_gui)
+endif()
+target_compile_definitions(${PROJECT_NAME} PRIVATE
+  ANONYMIZE_DATA_DIR="${CMAKE_CURRENT_SOURCE_DIR}/../test_mne_anonymize/data")
+
 set_target_properties(${PROJECT_NAME} PROPERTIES
   WIN32_EXECUTABLE FALSE
   MACOSX_BUNDLE FALSE
@@ -62,7 +69,7 @@ endif()
 
 enable_testing()
 mne_add_test(${PROJECT_NAME}
-    LABELS integration gui
+    LABELS integration gui parity
     TIMEOUT 120
     REQUIRES_DATA
         mne-cpp-test-data/MEG/sample)

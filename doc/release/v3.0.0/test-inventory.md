@@ -31,10 +31,10 @@ CI evidence: https://github.com/mne-tools/mne-cpp/actions/runs/46225758279 (comm
 |---|---:|
 | freesurfer | 3 |
 | python | 14 |
-| sample-data | 22 |
+| sample-data | 23 |
 | test-data | 124 |
 | GUI (`QTEST_MAIN`) | 50 |
-| Contains `QSKIP` | 103 |
+| Contains `QSKIP` | 104 |
 
 ## Conditional and unregistered tests
 

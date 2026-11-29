@@ -1,0 +1,265 @@
+{
+ "input": {
+  "meas_date": [
+   1614834367,
+   123456
+  ],
+  "file_id": {
+   "version": 65540,
+   "machid": [
+    808661043,
+    808661043
+   ],
+   "secs": 0,
+   "usecs": 2147483647
+  },
+  "meas_id": {
+   "version": 65539,
+   "machid": [
+    305419896,
+    180150000
+   ],
+   "secs": 1614830767,
+   "usecs": 654321
+  },
+  "experimenter": "Dr. Alice Example",
+  "description": "Session of Jane Q. Doe",
+  "proj_id": 42,
+  "proj_name": "Secret project",
+  "utc_offset": "+01:00",
+  "subject_info": {
+   "id": 7,
+   "his_id": "HIS-12345",
+   "last_name": "Doe",
+   "first_name": "Jane",
+   "middle_name": "Quinn",
+   "birthday": 2446224,
+   "sex": 2,
+   "hand": 2,
+   "weight": 61.5,
+   "height": 172.0
+  },
+  "device_info": {
+   "type": "TRIUX",
+   "model": "neo",
+   "serial": "SN-0815",
+   "site": "Example Hospital"
+  },
+  "helium_info": {
+   "he_level_raw": 80.5,
+   "helium_level": 79.0,
+   "orig_file_guid": "0123-abcd",
+   "meas_date": [
+    1614830400,
+    0
+   ]
+  },
+  "dig": [
+   [
+    -0.07999999821186066,
+    0.0,
+    0.0
+   ],
+   [
+    0.0,
+    0.10000000149011612,
+    0.0
+   ],
+   [
+    0.07999999821186066,
+    0.0,
+    0.0
+   ],
+   [
+    0.05000000074505806,
+    0.0,
+    0.05000000074505806
+   ],
+   [
+    -0.05000000074505806,
+    0.0,
+    0.05000000074505806
+   ],
+   [
+    0.0,
+    0.05000000074505806,
+    0.05999999865889549
+   ]
+  ]
+ },
+ "default": {
+  "meas_date": [
+   946684800,
+   0
+  ],
+  "file_id": {
+   "version": 65540,
+   "machid": [
+    808661043,
+    808661043
+   ],
+   "secs": 0,
+   "usecs": 2147483647
+  },
+  "meas_id": {
+   "version": 65539,
+   "machid": [
+    0,
+    0
+   ],
+   "secs": 946681200,
+   "usecs": 530865
+  },
+  "experimenter": "mne_anonymize",
+  "description": "Anonymized using a time shift to preserve age at acquisition",
+  "proj_id": 0,
+  "proj_name": "mne_anonymize",
+  "utc_offset": null,
+  "subject_info": {
+   "id": 0,
+   "his_id": "0",
+   "last_name": "mne_anonymize",
+   "first_name": "mne_anonymize",
+   "middle_name": "mne_anonymize",
+   "birthday": 2438491,
+   "sex": 0,
+   "weight": 0.0,
+   "height": 0.0
+  },
+  "device_info": {
+   "type": "TRIUX",
+   "model": "neo",
+   "serial": "mne_anonymize",
+   "site": "mne_anonymize"
+  },
+  "helium_info": {
+   "he_level_raw": 80.5,
+   "helium_level": 79.0,
+   "orig_file_guid": "mne_anonymize",
+   "meas_date": [
+    946680832,
+    876544
+   ]
+  },
+  "dig": [
+   [
+    -0.07999999821186066,
+    0.0,
+    0.0
+   ],
+   [
+    0.0,
+    0.10000000149011612,
+    0.0
+   ],
+   [
+    0.07999999821186066,
+    0.0,
+    0.0
+   ],
+   [
+    0.05000000074505806,
+    0.0,
+    0.05000000074505806
+   ],
+   [
+    -0.05000000074505806,
+    0.0,
+    0.05000000074505806
+   ],
+   [
+    0.0,
+    0.05000000074505806,
+    0.05999999865889549
+   ]
+  ]
+ },
+ "daysback": {
+  "meas_date": [
+   1611810367,
+   123456
+  ],
+  "file_id": {
+   "version": 65540,
+   "machid": [
+    808661043,
+    808661043
+   ],
+   "secs": 0,
+   "usecs": 2147483647
+  },
+  "meas_id": {
+   "version": 65539,
+   "machid": [
+    0,
+    0
+   ],
+   "secs": 1611806767,
+   "usecs": 654321
+  },
+  "experimenter": "mne_anonymize",
+  "description": "Anonymized using a time shift to preserve age at acquisition",
+  "proj_id": 0,
+  "proj_name": "mne_anonymize",
+  "utc_offset": null,
+  "subject_info": {
+   "id": 0,
+   "his_id": "0",
+   "last_name": "mne_anonymize",
+   "first_name": "mne_anonymize",
+   "middle_name": "mne_anonymize",
+   "birthday": 2446189,
+   "sex": 0,
+   "weight": 0.0,
+   "height": 0.0
+  },
+  "device_info": {
+   "type": "TRIUX",
+   "model": "neo",
+   "serial": "mne_anonymize",
+   "site": "mne_anonymize"
+  },
+  "helium_info": {
+   "he_level_raw": 80.5,
+   "helium_level": 79.0,
+   "orig_file_guid": "mne_anonymize",
+   "meas_date": [
+    1611806400,
+    0
+   ]
+  },
+  "dig": [
+   [
+    -0.07999999821186066,
+    0.0,
+    0.0
+   ],
+   [
+    0.0,
+    0.10000000149011612,
+    0.0
+   ],
+   [
+    0.07999999821186066,
+    0.0,
+    0.0
+   ],
+   [
+    0.05000000074505806,
+    0.0,
+    0.05000000074505806
+   ],
+   [
+    -0.05000000074505806,
+    0.0,
+    0.05000000074505806
+   ],
+   [
+    0.0,
+    0.05000000074505806,
+    0.05999999865889549
+   ]
+  ],
+  "days": 35
+ }
+}

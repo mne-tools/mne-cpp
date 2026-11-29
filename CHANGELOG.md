@@ -363,6 +363,26 @@ aliases; replace the old spelling as below.
   the G2 table of `doc/dev-notes/v3.0.0-requirements.md` (combined 82%,
   libraries 90%, applications 70%, tools 85% line). `doc/release/v2.4.0` stays
   as the record of 2.4.0. The coverage floors are ratcheted to that run.
+- Preprocessing and info tools are tested against MNE-Python and MNE-C
+  conventions (T1.5; all eleven above 86% line coverage, `mne_add_to_meas_info`
+  and `mne_change_baselines` from 19% and 18%). `mne_anonymize` and
+  `mne_anonymize_gui` (offscreen) are checked against `Raw.anonymize()`; the
+  remaining differences to MNE-Python are listed on its manual page. Fixed:
+  `mne_anonymize` crashed on every MNE-Python file with annotations, kept the
+  device serial number and site, the helium file GUID and the microseconds of
+  a replaced measurement date, and exited 0 on option errors;
+  `mne_anonymize_gui` wrote the subject's real birthday into the output, its
+  MNE-environment checkbox did nothing, it built wrong output paths, reported
+  success after a failed write and cut IDs, weights and heights at 99;
+  `mne_compensate_data` calibrated its output twice; `mne_add_to_meas_info`
+  appended its tags after the end of the file, where no reader finds them;
+  `mne_process_raw` weighted covariances of several definitions wrongly and
+  included the stim channel, and ignored `--allevents`, `--grad` and (for the
+  saved data) `--projon`; `mne_create_comp_data` failed on comment lines and
+  stored the weights unnegated and uncalibrated; `mne_dacq_annotator` named
+  its text event file `-eve.fif` and took `--add`/`--remove` only once.
+  `mne_process_raw` still parses but does not apply its filter options and
+  `--split`.
 - The coverage gate also holds every library, application, MNE Scan plugin
   and tool to a floor of its own (`unit_floors` in `coverage_policy.json`,
   whole percents seeded from the last coverage run); a unit without a floor

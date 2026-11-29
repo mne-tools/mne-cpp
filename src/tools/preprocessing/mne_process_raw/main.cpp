@@ -373,6 +373,11 @@ int main(int argc, char* argv[])
     // Event files
     settings.eventFiles = parser.values("events");
     settings.eventsOutFiles = parser.values("eventsout");
+    settings.saveAllEvents = parser.is_set("allevents");
+
+    // Software gradient compensation
+    if (parser.is_set("grad"))
+        settings.compensateTo = to_int(parser.value("grad")).value_or(-1);
 
     // Trigger settings
     // Underscores stand for spaces, as in MNE-C

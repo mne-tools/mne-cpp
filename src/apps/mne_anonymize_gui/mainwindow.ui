@@ -683,6 +683,12 @@
                     <property name="buttonSymbols">
                      <enum>QAbstractSpinBox::NoButtons</enum>
                     </property>
+                    <property name="minimum">
+                     <double>0.000000</double>
+                    </property>
+                    <property name="maximum">
+                     <double>100000.000000</double>
+                    </property>
                    </widget>
                   </item>
                   <item row="5" column="2">
@@ -753,6 +759,12 @@
                     <property name="buttonSymbols">
                      <enum>QAbstractSpinBox::NoButtons</enum>
                     </property>
+                    <property name="minimum">
+                     <number>-2147483647</number>
+                    </property>
+                    <property name="maximum">
+                     <number>2147483647</number>
+                    </property>
                    </widget>
                   </item>
                   <item row="1" column="2">
@@ -769,6 +781,12 @@
                    <widget class="QDoubleSpinBox" name="doubleSpinBoxSubjectWeightExtra">
                     <property name="buttonSymbols">
                      <enum>QAbstractSpinBox::NoButtons</enum>
+                    </property>
+                    <property name="minimum">
+                     <double>0.000000</double>
+                    </property>
+                    <property name="maximum">
+                     <double>100000.000000</double>
                     </property>
                    </widget>
                   </item>
@@ -863,6 +881,12 @@
                     </property>
                     <property name="buttonSymbols">
                      <enum>QAbstractSpinBox::NoButtons</enum>
+                    </property>
+                    <property name="minimum">
+                     <number>-2147483647</number>
+                    </property>
+                    <property name="maximum">
+                     <number>2147483647</number>
                     </property>
                    </widget>
                   </item>

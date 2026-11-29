@@ -35,6 +35,27 @@ target_link_libraries(${PROJECT_NAME} PRIVATE
     Eigen3::Eigen
 )
 
+# The tool tests run the built preprocessing tools
+foreach(CLI_TOOL IN ITEMS
+    mne_add_to_meas_info
+    mne_change_baselines
+    mne_compensate_data
+    mne_create_comp_data
+    mne_dacq_annotator
+    mne_fix_stim14
+    mne_make_derivations
+    mne_process_raw
+    mne_toggle_skips
+)
+    if(TARGET ${CLI_TOOL})
+        add_dependencies(${PROJECT_NAME} ${CLI_TOOL})
+    endif()
+endforeach()
+
+target_compile_definitions(${PROJECT_NAME} PRIVATE
+    TOOL_DATA_DIR="${CMAKE_CURRENT_SOURCE_DIR}/data"
+    CTF_COMP_DATA_DIR="${CMAKE_CURRENT_SOURCE_DIR}/../test_mne_ctf_comp_python/data")
+
 set_target_properties(${PROJECT_NAME} PROPERTIES
     WIN32_EXECUTABLE FALSE
     MACOSX_BUNDLE FALSE
@@ -45,6 +66,6 @@ if(QT_VERSION_MAJOR EQUAL 6)
 endif()
 
 mne_add_test(${PROJECT_NAME}
-    LABELS unit
+    LABELS unit parity
     TIMEOUT 60
     WORKING_DIRECTORY ${CMAKE_RUNTIME_OUTPUT_DIRECTORY})

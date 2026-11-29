@@ -98,6 +98,8 @@
         "test_inv_lcmv_python",
         "test_inv_sparse",
         "test_math_spectral",
+        "test_mne_anonymize",
+        "test_mne_anonymize_gui",
         "test_mne_browse_app",
         "test_mne_cov_python",
         "test_mne_ctf_comp_python",
@@ -118,9 +120,11 @@
         "test_surface_laplacian",
         "test_tool_data_pipeline",
         "test_tool_forward_surface",
+        "test_tool_info_helpers",
         "test_tool_inverse_estimates",
         "test_tool_inverse_operator",
-        "test_tool_list_source_space"
+        "test_tool_list_source_space",
+        "test_tool_preproc_helpers"
       ],
       "cross-validated-live": [
         "test_acq_devices",
@@ -157,6 +161,12 @@
       "path": "doc/dev-notes/v3.0.0-requirements.md",
       "line": 290,
       "text": "100% line in the local coverage build, oracle values from MNE-Python",
+      "status": "unsupported"
+    },
+    {
+      "path": "doc/dev-notes/v3.0.0-requirements.md",
+      "line": 291,
+      "text": "98.4% in the local coverage build; oracle values from MNE-Python",
       "status": "unsupported"
     }
   ],

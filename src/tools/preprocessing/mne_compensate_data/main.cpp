@@ -139,7 +139,7 @@ int main(int argc, char* argv[])
     for (int start = 0; start < data.cols(); start += chunkSize) {
         int end = std::min(start + chunkSize, static_cast<int>(data.cols()));
         MatrixXd chunk = data.block(0, start, data.rows(), end - start);
-        outStream->write_raw_buffer(chunk);
+        outStream->write_raw_buffer(chunk, cals);
     }
 
     outStream->finish_writing_raw();

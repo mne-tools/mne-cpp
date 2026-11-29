@@ -147,9 +147,9 @@ int main(int argc, char* argv[])
     parser.add_help_option();
     parser.add_version_option();
     parser.add_option({{"meas"}, "Input FIFF measurement file.", "file", {}});
-    parser.add_option({{"events"}, "Event file to read/edit (default: <meas>-eve.fif).", "file", {}});
-    parser.add_option({{"add"}, "Add event: sample:before:after[:comment].", "spec", {}});
-    parser.add_option({{"remove"}, "Remove event at sample number.", "sample", {}});
+    parser.add_option({{"events"}, "Text event file to read/edit (default: <meas>.eve).", "file", {}});
+    parser.add_option({{"add"}, "Add event: sample:before:after[:comment] (repeatable).", "spec", {}});
+    parser.add_option({{"remove"}, "Remove events at sample number (repeatable).", "sample", {}});
     parser.add_option({{"list"}, "List all events.", {}, {}});
     parser.add_option({{"out"}, "Output event file (default: overwrite --events).", "file", {}});
     parser.add_option({{"stim-ch"}, "Extract events from stimulus channel.", "name", {}});
@@ -181,11 +181,11 @@ int main(int argc, char* argv[])
         sfreq = rawData.info.sfreq;
         Log::info("Measurement: {} channels, sfreq = {:.1f} Hz", rawData.info.nchan, sfreq);
 
-        // Default events file
+        // Default events file: a text file, which MNE names .eve (-eve.fif is a FIFF event file)
         if (eventsFile.empty()) {
             const std::filesystem::path measPath = path_from_utf8(measFile);
             const std::filesystem::path dir = measPath.parent_path();
-            eventsFile = (dir.empty() ? std::string(".") : utf8_from_path(dir)) + "/" + utf8_from_path(measPath.stem()) + "-eve.fif";
+            eventsFile = (dir.empty() ? std::string(".") : utf8_from_path(dir)) + "/" + utf8_from_path(measPath.stem()) + ".eve";
         }
     }
 
@@ -270,8 +270,7 @@ int main(int argc, char* argv[])
     //=========================================================================
     // Add events
     //=========================================================================
-    if (parser.is_set("add")) {
-        const std::string spec = parser.value("add");
+    for (const std::string& spec : parser.values("add")) {
         const StringList parts = split(spec, ':');
         if (parts.size() < 3) {
             Log::critical("Invalid event spec '{}'. Use sample:before:after[:comment].", spec);
@@ -286,17 +285,18 @@ int main(int argc, char* argv[])
 
         events.push_back(ev);
         Log::info("Added event: sample={}, before={}, after={}{}", ev.sample, ev.before, ev.after, ev.comment.empty() ? std::string() : ", comment=" + ev.comment);
-
-        // Sort by sample
-        std::sort(events.begin(), events.end(),
-                  [](const EventEntry& a, const EventEntry& b) { return a.sample < b.sample; });
+    }
+    // Sort by sample; events at the same sample keep their order
+    if (parser.is_set("add")) {
+        std::stable_sort(events.begin(), events.end(),
+                         [](const EventEntry& a, const EventEntry& b) { return a.sample < b.sample; });
     }
 
     //=========================================================================
     // Remove events
     //=========================================================================
-    if (parser.is_set("remove")) {
-        int removeSample = to_int(parser.value("remove")).value_or(0);
+    for (const std::string& sample : parser.values("remove")) {
+        int removeSample = to_int(sample).value_or(0);
         int removed = 0;
         for (int i = static_cast<int>(events.size()) - 1; i >= 0; --i) {
             if (events[i].sample == removeSample) {

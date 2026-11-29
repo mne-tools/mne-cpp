@@ -98,8 +98,14 @@ static bool readAsciiMatrix(const std::string& filename,
     for (std::string line; std::getline(file, line);)
         lines.push_back(std::move(line));
     std::size_t next = 0;
+    // As MNE-C (read_ascii_data.c), empty lines and comment lines starting with '#' do not count
     const auto readLine = [&]() -> std::string_view {
-        return next < lines.size() ? trimmed(lines[next++]) : std::string_view();
+        while (next < lines.size()) {
+            const std::string_view line = trimmed(lines[next++]);
+            if (!line.empty() && !line.starts_with('#'))
+                return line;
+        }
+        return {};
     };
 
     // First line: nrow ncol
@@ -126,11 +132,12 @@ static bool readAsciiMatrix(const std::string& filename,
     data.resize(nrow, ncol);
     rowNames.clear();
     for (int r = 0; r < nrow; r++) {
-        if (next >= lines.size()) {
+        const std::string_view line = readLine();
+        if (line.empty()) {
             Log::critical("Unexpected end of matrix file at row {}", r);
             return false;
         }
-        const StringList parts = splitFields(readLine());
+        const StringList parts = splitFields(line);
         if (std::ssize(parts) >= ncol + 1) {
             rowNames.push_back(parts[0]);
             for (int c = 0; c < ncol; c++) {
@@ -142,6 +149,9 @@ static bool readAsciiMatrix(const std::string& filename,
             for (int c = 0; c < ncol; c++) {
                 data(r, c) = matrixValue(parts[c]);
             }
+        } else {
+            Log::critical("Row {} of the matrix file has {} values instead of {}", r + 1, parts.size(), ncol);
+            return false;
         }
     }
 
@@ -159,13 +169,12 @@ int main(int argc, char* argv[])
     parser.add_option({{"in"}, "Input ASCII matrix file.", "file", {}});
     parser.add_option({{"kind"}, "CTF compensation kind (e.g. 101, 201, 301).", "kind", {}});
     parser.add_option({{"out"}, "Output FIFF file.", "file", {}});
-    parser.add_option({{"calibrated"}, "Matrix data is already calibrated.", {}, {}});
+    parser.add_option({{"calibrated"}, "Accepted for compatibility: the matrix is always marked calibrated, as MNE-C does.", {}, {}});
     parser.process(argc, argv, "mne_create_comp_data", PROGRAM_VERSION);
 
     const std::string inFile = parser.value("in");
     const std::string outFile = parser.value("out");
     int ctfKind = to_int(parser.value("kind")).value_or(0);
-    bool calibrated = parser.is_set("calibrated");
 
     if (inFile.empty()) {
         Log::critical("Input matrix file (--in) is required.");
@@ -173,6 +182,10 @@ int main(int argc, char* argv[])
     }
     if (!parser.is_set("kind")) {
         Log::critical("Compensation kind (--kind) is required.");
+        return 1;
+    }
+    if (ctfKind <= 0) {
+        Log::critical("--kind: argument should be a positive number.");
         return 1;
     }
     if (outFile.empty()) {
@@ -190,6 +203,9 @@ int main(int argc, char* argv[])
 
     int nrow = static_cast<int>(data.rows());
     int ncol = static_cast<int>(data.cols());
+
+    // As MNE-C (mne_create_comp_data): the file holds the weights with the opposite sign, and they are calibrated
+    data = -data;
 
     //
     // Write FIFF output with CTF compensation data
@@ -209,7 +225,7 @@ int main(int argc, char* argv[])
     stream->write_int(FIFF_MNE_CTF_COMP_KIND, &kind);
 
     // Calibrated flag
-    fiff_int_t cal = calibrated ? 1 : 0;
+    fiff_int_t cal = 1;
     stream->write_int(FIFF_MNE_CTF_COMP_CALIBRATED, &cal);
 
     // Write the named matrix
@@ -220,7 +236,7 @@ int main(int argc, char* argv[])
     stream->end_block(FIFFB_MNE_CTF_COMP);
     stream->end_file();
 
-    Log::info("Wrote CTF compensation data (kind={}, {}x{}, {}) to {}", ctfKind, nrow, ncol, calibrated ? "calibrated" : "uncalibrated", outFile);
+    Log::info("Wrote CTF compensation data (kind={}, {}x{}) to {}", ctfKind, nrow, ncol, outFile);
 
     return 0;
 }

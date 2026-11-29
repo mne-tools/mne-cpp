@@ -1,0 +1,5 @@
+# Derivations
+"bipolar 12" = "EEG 001" - "EEG 002"
+"weighted" = 0.5 * "EEG 003" + 2 * "EEG 001" - 0.25 * "EEG 004" + "EEG 003"
+"cancelled" = "EEG 002" - "EEG 002"
+"mean 34" = 0.5 * "EEG 003" + 0.5 * "EEG 004"

@@ -37,17 +37,9 @@ endif()
 set(QT_REQUIRED_COMPONENT_LIBS ${QT_REQUIRED_COMPONENTS})
 list(TRANSFORM QT_REQUIRED_COMPONENT_LIBS PREPEND "Qt${QT_VERSION_MAJOR}::")
 
-set(MNE_LIBS_REQUIRED 
-  mne_dsp
-  mne_connectivity
-  mne_inv
-  mne_fwd
-  mne_mne
+set(MNE_LIBS_REQUIRED
   mne_fiff
-  mne_fs
   mne_base
-    mne_math
-  mne_viz_qt
 )
 
 target_link_libraries(${PROJECT_NAME} PRIVATE
@@ -55,6 +47,12 @@ target_link_libraries(${PROJECT_NAME} PRIVATE
   ${MNE_LIBS_REQUIRED}
   Eigen3::Eigen
 )
+
+# The tests run the mne_anonymize binary and read the fixtures of data/make_anonymize_oracle.py
+if(TARGET mne_anonymize)
+  add_dependencies(${PROJECT_NAME} mne_anonymize)
+endif()
+target_compile_definitions(${PROJECT_NAME} PRIVATE ANONYMIZE_DATA_DIR="${CMAKE_CURRENT_SOURCE_DIR}/data")
 
 set_target_properties(${PROJECT_NAME} PROPERTIES
   WIN32_EXECUTABLE FALSE
@@ -69,7 +67,7 @@ endif()
 # Register with CTest
 enable_testing()
 mne_add_test(${PROJECT_NAME}
-    LABELS integration
+    LABELS integration parity
     TIMEOUT 60
     REQUIRES_DATA
         mne-cpp-test-data/MEG/sample)

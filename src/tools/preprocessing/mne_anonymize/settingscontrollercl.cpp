@@ -82,6 +82,8 @@ const char* const kDescription =
     "\n - Project's Comment (only with brute option)"
     "\n - MNE Toolbox info: Working Directory"
     "\n - MNE Toolbox info: Command line used"
+    "\n - Serial number and site of the acquisition device"
+    "\n - Original file GUID of the helium info"
     "\n "
     "\n - Additionally if there is MRI data present in the file a warning message will appear.\n"
     "\nmne_anonymize works on the command line; mne_anonymize_gui is its graphical user interface.\n";
@@ -230,10 +232,10 @@ void SettingsControllerCl::initParser()
 
 //=============================================================================================================
 
-void SettingsControllerCl::showHelp() const
+void SettingsControllerCl::showHelp(int exitCode) const
 {
     std::print("{}", m_parser.help_text(m_sProgramName));
-    std::exit(0);
+    std::exit(exitCode);
 }
 
 //=============================================================================================================
@@ -287,7 +289,7 @@ int SettingsControllerCl::parseInputs(const std::vector<std::string>& arguments)
     if (m_parser.is_set("measurement_date")) {
         if (m_parser.is_set("measurement_date_offset")) {
             mne::Log::critical("You cannot specify the measurement date and the measurement date offset at the same time.");
-            showHelp();
+            showHelp(1);
         }
         m_pAnonymizer->setMeasurementDate(m_parser.value("measurement_date"));
     }
@@ -299,8 +301,8 @@ int SettingsControllerCl::parseInputs(const std::vector<std::string>& arguments)
 
     if (m_parser.is_set("subject_birthday")) {
         if (m_parser.is_set("subject_birthday_offset")) {
-            mne::Log::critical("You cannot specify the subject's birthday and subject's birthday offsetthe same time.");
-            showHelp();
+            mne::Log::critical("You cannot specify the subject's birthday and the subject's birthday offset at the same time.");
+            showHelp(1);
         }
         m_pAnonymizer->setSubjectBirthday(m_parser.value("subject_birthday"));
     }
@@ -347,7 +349,7 @@ int SettingsControllerCl::parseInOutFiles()
                 std::print("{}", m_parser.help_text(m_sProgramName));
                 std::exit(1);
             }
-            showHelp();
+            showHelp(1);
         }
     }
 

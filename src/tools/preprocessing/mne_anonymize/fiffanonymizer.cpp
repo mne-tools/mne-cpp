@@ -33,6 +33,7 @@
 
 #include <algorithm>
 #include <array>
+#include <cmath>
 #include <cstring>
 #include <ctime>
 #include <format>
@@ -57,6 +58,27 @@ constexpr std::int64_t kJulianDayOfEpoch = 2440588; // Julian day of 1970-01-01
 
 // QDate's range is much wider than year_month_day's; dates outside it are not shown, as QDate would show them oddly
 constexpr std::int64_t kMaxShownDays = 11'000'000;
+
+// FIFF_ORIG_FILE_GUID of the helium info block (FIFFB_HELIUM), which mne/fiff does not name
+constexpr mne::fiff_int_t kFiffOrigFileGuid = 158;
+
+// The first value of @p tag if it holds values of the FIFF data type @p type
+template<typename T>
+std::optional<T> firstValue(const mne::FiffTag& tag, mne::fiff_int_t type)
+{
+    if (tag.is_matrix() || tag.data_type() != type || tag.size() < sizeof(T)) {
+        return std::nullopt;
+    }
+    T value{};
+    std::memcpy(&value, tag.data(), sizeof(T));
+    return value;
+}
+
+// A tag whose data type does not fit its kind cannot be read; it is copied unchanged
+void warnUnexpectedType(const mne::FiffTag& tag)
+{
+    mne::Log::warning("Tag {} has the unexpected data type {}; it is copied unchanged.", tag.kind, tag.data_type());
+}
 
 template<typename Function, typename... Args>
 void notify(const Function& function, Args&&... args)
@@ -470,23 +492,39 @@ void FiffAnonymizer::censorTag()
             break;
         }
         case FIFF_MEAS_DATE: {
-            const std::int64_t inMeasDate = *m_pTag->to_int();
-            notify(m_callbacks.readingFileMeasurementDate, inMeasDate);
+            // [secs, usecs] as integers; MNE-Python writes the orig_time of its annotations as two doubles
+            const std::optional<std::int32_t> intSecs = firstValue<std::int32_t>(*m_pTag, FIFFT_INT);
+            const std::optional<double> doubleSecs = firstValue<double>(*m_pTag, FIFFT_DOUBLE);
+            if (!intSecs && !doubleSecs) {
+                warnUnexpectedType(*m_pTag);
+                break;
+            }
+            const std::int64_t inMeasDate = intSecs ? *intSecs : static_cast<std::int64_t>(std::floor(*doubleSecs));
+            // The date of the measurement, not those of the helium info or the annotations
+            if (!m_blockTypeList.empty() && m_blockTypeList.back() == FIFFB_MEAS_INFO) {
+                notify(m_callbacks.readingFileMeasurementDate, inMeasDate);
+            }
 
             const std::int64_t outMeasDate = censorMeasurementDate(inMeasDate);
             const bool outMeasDateValid = m_bUseMeasurementDateOffset || isValidDate(m_dMeasurementDate);
 
-            mne::fiff_int_t outData[1];
-            outData[0] = static_cast<int32_t>(outMeasDate);
-            memcpy(m_pTag->data(), reinterpret_cast<char*>(outData), sizeof(mne::fiff_int_t));
+            // A replaced date has no fraction of a second; a shift by whole days keeps it
+            const std::size_t values = m_bUseMeasurementDateOffset ? 1 : 2;
+            if (intSecs) {
+                const std::array<std::int32_t, 2> outData{static_cast<std::int32_t>(outMeasDate), 0};
+                std::memcpy(m_pTag->data(), outData.data(), std::min(values * sizeof(std::int32_t), m_pTag->size()));
+            } else {
+                const std::array<double, 2> outData{static_cast<double>(outMeasDate), 0.0};
+                std::memcpy(m_pTag->data(), outData.data(), std::min(values * sizeof(double), m_pTag->size()));
+            }
             printIfVerbose("Measurement date changed: " + formatLocalDateTime(inMeasDate) + " -> " + (outMeasDateValid ? formatLocalDateTime(outMeasDate) : std::string()));
             break;
         }
         case FIFF_COMMENT: {
             std::string inStr(tagText());
-            notify(m_callbacks.readingFileComment, inStr);
 
             if (!m_blockTypeList.empty() && m_blockTypeList.back() == FIFFB_MEAS_INFO) {
+                notify(m_callbacks.readingFileComment, inStr);
                 std::string outStr(m_sDefaultString);
                 setTagText(outStr);
                 printIfVerbose("Description of the measurement block changed: " + inStr + " -> " + outStr);
@@ -503,7 +541,12 @@ void FiffAnonymizer::censorTag()
             break;
         }
         case FIFF_SUBJ_ID: {
-            int32_t inSubjID(*m_pTag->to_int());
+            const std::optional<std::int32_t> in = firstValue<std::int32_t>(*m_pTag, FIFFT_INT);
+            if (!in) {
+                warnUnexpectedType(*m_pTag);
+                break;
+            }
+            int32_t inSubjID(*in);
             notify(m_callbacks.readingSubjectId, inSubjID);
             int32_t outSubjID(m_iSubjectId);
             memcpy(m_pTag->data(), &outSubjID, sizeof(int32_t));
@@ -535,7 +578,12 @@ void FiffAnonymizer::censorTag()
             break;
         }
         case FIFF_SUBJ_BIRTH_DAY: {
-            const std::int64_t inBirthday = *m_pTag->to_julian();
+            const std::optional<std::int32_t> in = firstValue<std::int32_t>(*m_pTag, FIFFT_JULIAN);
+            if (!in) {
+                warnUnexpectedType(*m_pTag);
+                break;
+            }
+            const std::int64_t inBirthday = *in;
             notify(m_callbacks.readingSubjectBirthday, inBirthday);
             std::optional<std::int64_t> outBirthday;
 
@@ -552,7 +600,12 @@ void FiffAnonymizer::censorTag()
             break;
         }
         case FIFF_SUBJ_SEX: {
-            int32_t inSubjectSex(*m_pTag->to_int());
+            const std::optional<std::int32_t> in = firstValue<std::int32_t>(*m_pTag, FIFFT_INT);
+            if (!in) {
+                warnUnexpectedType(*m_pTag);
+                break;
+            }
+            int32_t inSubjectSex(*in);
             notify(m_callbacks.readingSubjectSex, inSubjectSex);
             if (m_bBruteMode) {
                 int32_t outSubjSex(m_iSubjectSex);
@@ -562,7 +615,12 @@ void FiffAnonymizer::censorTag()
             break;
         }
         case FIFF_SUBJ_HAND: {
-            int32_t inSubjectHand(*m_pTag->to_int());
+            const std::optional<std::int32_t> in = firstValue<std::int32_t>(*m_pTag, FIFFT_INT);
+            if (!in) {
+                warnUnexpectedType(*m_pTag);
+                break;
+            }
+            int32_t inSubjectHand(*in);
             notify(m_callbacks.readingSubjectHand, inSubjectHand);
             if (m_bBruteMode) {
                 int32_t newSubjHand(m_iSubjectHand);
@@ -572,7 +630,12 @@ void FiffAnonymizer::censorTag()
             break;
         }
         case FIFF_SUBJ_WEIGHT: {
-            float inWeight(*m_pTag->to_float());
+            const std::optional<float> in = firstValue<float>(*m_pTag, FIFFT_FLOAT);
+            if (!in) {
+                warnUnexpectedType(*m_pTag);
+                break;
+            }
+            float inWeight(*in);
             notify(m_callbacks.readingSubjectWeight, inWeight);
             if (m_bBruteMode) {
                 float outWeight(m_fSubjectWeight);
@@ -582,7 +645,12 @@ void FiffAnonymizer::censorTag()
             break;
         }
         case FIFF_SUBJ_HEIGHT: {
-            float inHeight(*m_pTag->to_float());
+            const std::optional<float> in = firstValue<float>(*m_pTag, FIFFT_FLOAT);
+            if (!in) {
+                warnUnexpectedType(*m_pTag);
+                break;
+            }
+            float inHeight(*in);
             notify(m_callbacks.readingSubjectHeight, inHeight);
             if (m_bBruteMode) {
                 float outHeight(m_fSubjectHeight);
@@ -608,7 +676,12 @@ void FiffAnonymizer::censorTag()
             break;
         }
         case FIFF_PROJ_ID: {
-            int32_t inProjID(*m_pTag->to_int());
+            const std::optional<std::int32_t> in = firstValue<std::int32_t>(*m_pTag, FIFFT_INT);
+            if (!in) {
+                warnUnexpectedType(*m_pTag);
+                break;
+            }
+            int32_t inProjID(*in);
             notify(m_callbacks.readingProjectId, inProjID);
             if (m_bBruteMode) {
                 int32_t newProjID(m_iProjectId);
@@ -653,6 +726,19 @@ void FiffAnonymizer::censorTag()
                 setTagText(outStr);
                 printIfVerbose("Project comment changed: " + inStr + " -> " + outStr);
             }
+            break;
+        }
+        case FIFF_DEVICE_SERIAL:
+        case FIFF_DEVICE_SITE:
+        case kFiffOrigFileGuid: {
+            // As MNE-Python's anonymize_info: the device's serial number and site and the helium info's file GUID
+            const std::string inStr(tagText());
+            const std::string outStr(m_sDefaultString);
+            setTagText(outStr);
+            const char* const field = m_pTag->kind == FIFF_DEVICE_SERIAL ? "Device serial number"
+                : m_pTag->kind == FIFF_DEVICE_SITE                       ? "Device site"
+                                                                         : "Original file GUID";
+            printIfVerbose(std::string(field) + " changed: " + inStr + " -> " + outStr);
             break;
         }
         case FIFF_MRI_PIXEL_DATA: {

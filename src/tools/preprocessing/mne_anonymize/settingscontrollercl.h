@@ -138,9 +138,11 @@ protected:
 
     //=========================================================================================================
     /**
-     * Prints the help text and exits with 0, like QCommandLineParser::showHelp().
+     * Prints the help text and exits, like QCommandLineParser::showHelp().
+     *
+     * @param[in] exitCode   The exit code: 0 when the help was asked for, 1 after an error in the options.
      */
-    [[noreturn]] void showHelp() const;
+    [[noreturn]] void showHelp(int exitCode = 0) const;
 
 private:
     //=========================================================================================================

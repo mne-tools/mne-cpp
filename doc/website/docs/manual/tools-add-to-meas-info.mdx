@@ -29,7 +29,7 @@ mne_add_to_meas_info [options]
 
 ## Description
 
-This utility reads all tags from a source FIFF file and appends them to the measurement info block of a destination FIFF file. This is useful for adding metadata (e.g., digitization points, coordinate transforms) to an existing measurement file.
+This utility reads all tags from a source FIFF file, blocks included, and inserts them at the end of the measurement info block of a destination FIFF file, as MNE-C does. This is useful for adding metadata (e.g., digitization points, coordinate transforms) to an existing measurement file; `mne.io.read_info` and the MNE-CPP readers find them there.
 
 ### Example
 

@@ -33,6 +33,7 @@
 
 #include <memory>
 #include <algorithm>
+#include <cmath>
 #include <iterator>
 #include <vector>
 #include <exception>
@@ -48,6 +49,58 @@
 using namespace MNEPROCESSRAWAPP;
 using namespace mne;
 using namespace Eigen;
+
+//=============================================================================================================
+// DEFINE STATIC FUNCTIONS
+//=============================================================================================================
+
+namespace
+{
+
+/**
+ * Combines the covariances of the definitions of one description as MNE-C (compute_cov.c) does: every definition is
+ * a category whose sums of squares add up, normalised by the samples of all of them, as mne.compute_covariance does
+ * for several event types.
+ *
+ * @param[in] covs           The covariance of each definition, as FiffCov::compute_from_epochs gives it.
+ * @param[in] epochSamples   The samples of one epoch of each definition.
+ * @param[in] removeMean     Whether the evoked response of every event code was removed.
+ * @return The combined covariance.
+ */
+FiffCov combineDefinitions(const std::vector<FiffCov>& covs, const std::vector<int>& epochSamples, bool removeMean)
+{
+    FiffCov combined = covs.front();
+    MatrixXd sum = MatrixXd::Zero(combined.dim, combined.dim);
+    double norm = 0.0;
+    int samples = 0;
+    for (std::size_t k = 0; k < covs.size(); ++k) {
+        // compute_from_epochs: nfree is the number of samples less one, the norm without the mean
+        // samples x (epochs - 1) of every event code
+        const int total = covs[k].nfree + 1;
+        const double weight = removeMean ? total - epochSamples[k] : total - 1;
+        sum += covs[k].data * weight;
+        norm += weight;
+        samples += total;
+    }
+    combined.data = sum / (removeMean ? norm : samples - 1.0);
+    combined.nfree = samples - 1;
+    return combined;
+}
+
+/** @return The MEG and EEG channels of @p info, those of an MNE-C covariance matrix (mne_ch_selection_meg_eeg). */
+StringList megEegChannels(const FiffInfo& info)
+{
+    StringList names;
+    names.reserve(info.chs.size());
+    for (const FiffChInfo& ch : info.chs) {
+        if (ch.kind == FIFFV_MEG_CH || ch.kind == FIFFV_EEG_CH) {
+            names.push_back(ch.ch_name);
+        }
+    }
+    return names;
+}
+
+} // namespace
 
 //=============================================================================================================
 // DEFINE MEMBER METHODS
@@ -155,6 +208,17 @@ int BatchProcessor::run(const ProcessingSettings& settings)
 
         Log::info("Opened: {} ( {} channels, sfreq = {} Hz )", rawName, raw.info.nchan, raw.info.sfreq);
 
+        // As in MNE-C, the data are read at the requested software gradient compensation
+        if (settings.compensateTo >= 0 && settings.compensateTo != raw.info.get_current_comp()) {
+            const int current = raw.info.get_current_comp();
+            if (!raw.info.make_compensator(current, settings.compensateTo, raw.comp)) {
+                Log::critical("Cannot change the compensation of {} from grade {} to {}", rawName, current, settings.compensateTo);
+                return 1;
+            }
+            raw.info.set_current_comp(settings.compensateTo);
+            Log::info("Compensation changed from grade {} to {}", current, settings.compensateTo);
+        }
+
         //---------------------------------------------------------------------
         // Step 1: Event detection / loading
         //---------------------------------------------------------------------
@@ -176,7 +240,7 @@ int BatchProcessor::run(const ProcessingSettings& settings)
             // Detect from trigger channel
             Log::info("Detecting events from trigger channel {}", settings.digTrigger);
             // As in MNE-C (mne_raw_scan_triggers), a mask of 0 means no masking.
-            if (auto found = FiffEvents::find_events(raw, settings.digTrigger.empty() ? std::string("STI 014") : settings.digTrigger, settings.digTriggerMask == 0 ? 0xFFFFFFFFu : settings.digTriggerMask)) {
+            if (auto found = FiffEvents::find_events(raw, settings.digTrigger.empty() ? std::string("STI 014") : settings.digTrigger, settings.digTriggerMask == 0 ? 0xFFFFFFFFu : settings.digTriggerMask, !settings.saveAllEvents)) {
                 fiffEvents = std::move(*found);
             } else {
                 Log::warning("{}", found.error().what());
@@ -248,21 +312,27 @@ int BatchProcessor::run(const ProcessingSettings& settings)
                     raw.info.projs = loadedProjs;
                 }
             }
+        }
 
-            // Activate/deactivate projections
-            if (settings.projOn >= 0) {
+        // Activate/deactivate projections; as in MNE-C, the data saved, averaged and used for covariances are
+        // then projected
+        if (settings.projOn >= 0) {
+            raw.proj = MatrixXd();
+            if (settings.projOn > 0) {
+                raw.activate_projections();
+            } else {
                 for (auto& proj : raw.info.projs) {
-                    proj.active = (settings.projOn > 0);
+                    proj.active = false;
                 }
-                Log::info("Projections turned {}", (settings.projOn ? "on." : "off."));
             }
+            Log::info("Projections turned {}", (settings.projOn ? "on." : "off."));
+        }
 
-            // Report projection status
-            if (!raw.info.projs.empty()) {
-                Log::info("\n--- Projection status ---");
-                for (const auto& proj : raw.info.projs) {
-                    Log::info("  {} {}", proj.desc, (proj.active ? "[active]" : "[off]"));
-                }
+        // Report projection status
+        if (!raw.info.projs.empty()) {
+            Log::info("\n--- Projection status ---");
+            for (const auto& proj : raw.info.projs) {
+                Log::info("  {} {}", proj.desc, (proj.active ? "[active]" : "[off]"));
             }
         }
 
@@ -338,6 +408,7 @@ int BatchProcessor::run(const ProcessingSettings& settings)
 
             // Compute covariance per definition, then combine
             std::vector<FiffCov> defCovs;
+            std::vector<int> defEpochSamples;
             std::string covLog = "Computing covariance matrix\n";
 
             for (int d = 0; d < std::ssize(covDesc.defs); ++d) {
@@ -358,16 +429,15 @@ int BatchProcessor::run(const ProcessingSettings& settings)
 
                 if (defCov.dim > 0) {
                     defCovs.push_back(defCov);
+                    defEpochSamples.push_back(static_cast<int>(std::lround(def.tmax * raw.info.sfreq) - std::lround(def.tmin * raw.info.sfreq) + 1));
                     std::format_to(std::back_inserter(covLog), "  Definition {}: {} degrees of freedom\n", d + 1, defCov.nfree);
                 }
             }
 
-            // Combine all definitions into a single covariance
             FiffCov cov;
-            if (defCovs.size() == 1) {
-                cov = defCovs[0];
-            } else if (defCovs.size() > 1) {
-                cov = FiffCov::compute_grand_average(defCovs);
+            if (!defCovs.empty()) {
+                cov = combineDefinitions(defCovs, defEpochSamples, covDesc.removeSampleMean);
+                cov = cov.pick_channels(megEegChannels(raw.info));
             }
 
             if (cov.dim > 0) {

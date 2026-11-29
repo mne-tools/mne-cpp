@@ -48,8 +48,8 @@ It is important to remark that tags will not be deleted. The information in the 
 
 | Tag | Description | Default Anonymization Value |
 |-----|-------------|-----------------------------|
-|`FIFF_FILE_ID`, `FIFF_BLOCK_ID`, `FIFF_PARENT_FILE_ID`, `FIFF_PARENT_BLOCK_ID`, `FIFF_REF_FILE_ID`, `FIFF_REF_BLOCK_ID`| The ID tag includes a measurement date and unique machine ID. The machine ID usually contains the hardware address of the primary LAN card. | 2000/01/01 and 00:00:00:00:00:00:00:00 |
-|`FIFF_MEAS_DATE`| The date of the measurement. | 2000/01/01 |
+|`FIFF_FILE_ID`, `FIFF_BLOCK_ID`, `FIFF_PARENT_FILE_ID`, `FIFF_PARENT_BLOCK_ID`, `FIFF_REF_FILE_ID`, `FIFF_REF_BLOCK_ID`| The ID tag includes a measurement date and unique machine ID. The machine ID usually contains the hardware address of the primary LAN card. | 2000/01/01 01:01:00 (local time) and 00:00:00:00:00:00:00:00 |
+|`FIFF_MEAS_DATE`| The date of the measurement; also the date of the helium info and the `orig_time` of MNE-Python's annotations. | 2000/01/01 01:01:00 (local time), without fractions of a second |
 |`FIFF_COMMENT` in the measurement block | Holds a (textual) description of the acquisition system. | 'mne_anonymize' |
 |`FIFF_EXPERIMENTER`| The experimenter's name. | 'mne_anonymize' |
 |`FIFF_SUBJ_ID`| The Subject ID. | 0 |
@@ -61,7 +61,7 @@ It is important to remark that tags will not be deleted. The information in the 
 |`FIFF_SUBJ_HAND`| The handnes of the subject. | 0 *brute mode only*|
 |`FIFF_SUBJ_WEIGHT`| The weight of the subject. | 0 *brute mode only* |
 |`FIFF_SUBJ_HEIGHT`| The height of the subject. | 0 *brute mode only* |
-|`FIFF_SUBJ_COMMENT`| Comment about the subject. | 2000/01/01 |
+|`FIFF_SUBJ_COMMENT`| Comment about the subject. | 'mne_anonymize' |
 |`FIFF_SUBJ_HIS_ID`| The subject's ID used in the Hospital Information System.| 'mne_anonymize' |
 |`FIFF_PROJ_ID`| The project ID. | 0 *brute mode only* |
 |`FIFF_PROJ_NAME`| The project name. | 'mne_anonymize' *brute mode only* |
@@ -70,10 +70,14 @@ It is important to remark that tags will not be deleted. The information in the 
 |`FIFF_PROJ_COMMENT`| Comment about the project | 'mne_anonymize' *brute mode only* |
 |`FIFF_MNE_ENV_WORKING_DIR` | Working directory where the file was created. | 'mne_anonymize' *mne_environment or brute mode only* | 
 |`FIFF_MNE_ENV_COMMAND_LINE` | The command used to create the file. | 'mne_anonymize' *mne_environment or brute mode only* |
+|`FIFF_DEVICE_SERIAL`, `FIFF_DEVICE_SITE` | Serial number and site of the acquisition device. | 'mne_anonymize' |
+|`FIFF_ORIG_FILE_GUID` | GUID of the original file in the helium info. | 'mne_anonymize' |
 
 | **Please note:** MNE Anonymize can also alter the measurement date or the subject's birthday date, by offsetting it some number of days before or after the date which is stored in the input file. |
 
 | **Please note:** MNE Anonymize substitutes the information in the `FIFF_SUBJ_HIS_ID` tag because some laboratories use that field to store other subject specific information. If the `--his` option is used on the command line, followed by some text, the `FIFF_SUBJ_HIS_ID` tag will be substituted with the text specified. |
+
+| **Please note:** MNE-Python's `Raw.anonymize()` clears the same information with some different conventions: it moves the measurement date to 2000-01-01 00:00:00 UTC and every other date (IDs, birthday, helium info) by the same time span, so that the subject's age is kept; it writes '0' as HIS ID and 'mne_anonymize' as middle name, always clears sex, weight, height and the project's ID and name, removes the handedness and the UTC offset, and writes a description of its own. `mne_anonymize --measurement_date_offset N --subject_birthday_offset N --brute` matches `Raw.anonymize(daysback=N)` in the measurement date, the birthday, the helium info and the annotations. |
 
 | **Please note:** In case the input fiff file contains MRI data, beware that a subject's face can be reconstructed from it. The current implementation of MNE Anonymize can not anonymize MRI data. |
 

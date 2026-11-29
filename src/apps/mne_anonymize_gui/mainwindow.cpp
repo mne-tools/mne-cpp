@@ -307,6 +307,9 @@ void MainWindow::setupConnections()
     QObject::connect(m_pUi->checkBoxBruteMode, &QCheckBox::checkStateChanged,
                      this, &MainWindow::checkBoxBruteModeChanged);
 
+    QObject::connect(m_pUi->checkBoxMNEEnvironment, &QCheckBox::toggled,
+                     this, &MainWindow::mneEnvironmentModeChanged);
+
     QObject::connect(m_pUi->checkBoxMeasurementDateOffset, &QCheckBox::checkStateChanged,
                      this, &MainWindow::checkBoxMeasurementDateOffsetStateChanged);
     QObject::connect(m_pUi->spinBoxMeasurementDateOffset, QOverload<int>::of(&QSpinBox::valueChanged),
@@ -347,6 +350,13 @@ void MainWindow::setOutFile(const QString& s)
 void MainWindow::setCheckBoxBruteMode(bool b)
 {
     m_pUi->checkBoxBruteMode->setChecked(b);
+}
+
+//=============================================================================================================
+
+void MainWindow::setCheckBoxMNEEnvironment(bool b)
+{
+    m_pUi->checkBoxMNEEnvironment->setChecked(b);
 }
 
 //=============================================================================================================
@@ -482,8 +492,8 @@ void MainWindow::setLineEditSubjectLastName(const QString& ln)
 
 void MainWindow::setLineEditSubjectBirthday(QDate b)
 {
-    m_pUi->dateEditBirthdayDate->setEnabled(true);
-    m_pUi->dateEditBirthdayDate->setDate(b);
+    m_pUi->dateEditSubjectBirthdayExtra->setEnabled(true);
+    m_pUi->dateEditSubjectBirthdayExtra->setDate(b);
 }
 
 //=============================================================================================================

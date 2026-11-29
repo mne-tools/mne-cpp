@@ -114,6 +114,16 @@ public:
 
     //=========================================================================================================
     /**
+     * @brief Sets the state of the checkbox that anonymizes the MNE environment information.
+     *
+     * @param[in] b The desired state of the checkbox.
+     *
+     * @since 3.0.0
+     */
+    void setCheckBoxMNEEnvironment(bool b);
+
+    //=========================================================================================================
+    /**
      * @brief Sets the state of the Measuremenet date control in the user interface..
      *
      * @details Allows the controller to set state of the measurement date control, according to the command line arguments of the
@@ -247,6 +257,16 @@ signals:
      *
      */
     void bruteModeChanged(bool b);
+
+    //=========================================================================================================
+    /**
+     * @brief Signal triggered when the checkbox that anonymizes the MNE environment information changes.
+     *
+     * @param[in] b State of the checkbox.
+     *
+     * @since 3.0.0
+     */
+    void mneEnvironmentModeChanged(bool b);
 
     //=========================================================================================================
     /**

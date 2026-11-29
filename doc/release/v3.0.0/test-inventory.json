@@ -19,11 +19,11 @@
     "requirements": {
       "freesurfer": 3,
       "python": 14,
-      "sample-data": 22,
+      "sample-data": 23,
       "test-data": 124
     },
     "gui": 50,
-    "with_qskip": 103,
+    "with_qskip": 104,
     "ci_excluded": {},
     "retry_paths": [],
     "ci": {
@@ -6998,6 +6998,7 @@
       ],
       "labels": [
         "integration",
+        "parity",
         "requires-data"
       ],
       "timeout": 60,
@@ -7036,13 +7037,14 @@
       "labels": [
         "gui",
         "integration",
+        "parity",
         "requires-data"
       ],
       "timeout": 120,
       "requirements": [],
       "gui": true,
-      "qskip_sites": 0,
-      "spawns_processes": false,
+      "qskip_sites": 1,
+      "spawns_processes": true,
       "ci_excluded_on": [],
       "ci": {
         "macos-26": "run",
@@ -9934,6 +9936,7 @@
         "test_tool_info_helpers"
       ],
       "labels": [
+        "parity",
         "unit"
       ],
       "timeout": 60,
@@ -9942,7 +9945,7 @@
       ],
       "gui": false,
       "qskip_sites": 0,
-      "spawns_processes": false,
+      "spawns_processes": true,
       "ci_excluded_on": [],
       "ci": {
         "macos-26": "run",
@@ -10114,15 +10117,17 @@
         "test_tool_preproc_helpers"
       ],
       "labels": [
+        "parity",
         "unit"
       ],
       "timeout": 60,
       "requirements": [
+        "sample-data",
         "test-data"
       ],
       "gui": false,
       "qskip_sites": 0,
-      "spawns_processes": false,
+      "spawns_processes": true,
       "ci_excluded_on": [],
       "ci": {
         "macos-26": "run",

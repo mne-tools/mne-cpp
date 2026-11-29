@@ -25,13 +25,15 @@ mne_create_comp_data [options]
 | `--in <file>` | Input ASCII matrix file **(required)** |
 | `--kind <kind>` | CTF compensation kind (e.g., 101, 201, 301) **(required)** |
 | `--out <file>` | Output FIFF file **(required)** |
-| `--calibrated` | Matrix data is already calibrated |
+| `--calibrated` | Accepted for compatibility; the matrix is always marked calibrated, as MNE-C does |
 | `--help` | Print help |
 | `--version` | Print version |
 
 ## Description
 
-This utility reads an ASCII matrix file containing compensation data (with row and column names) and writes it as FIFF-formatted CTF compensation data. The compensation kind parameter specifies the gradient compensation order (e.g., 101 for first-order, 201 for second-order, 301 for third-order).
+This utility reads an ASCII matrix file containing compensation data (with row and column names) and writes it as FIFF-formatted CTF compensation data. The compensation kind parameter, a positive number, specifies the gradient compensation order (e.g., 101 for first-order, 201 for second-order, 301 for third-order).
+
+The matrix file starts with the number of rows and columns, followed by the column names and one line per row with its name and values; empty lines and lines starting with `#` are skipped. As in MNE-C, the values are stored with the opposite sign and the matrix is marked calibrated.
 
 ### Example
 

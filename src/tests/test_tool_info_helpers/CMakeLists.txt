@@ -36,6 +36,12 @@ target_link_libraries(${PROJECT_NAME} PRIVATE
     Eigen3::Eigen
 )
 
+# The mne_list_bem tests run the built tool
+if(TARGET mne_list_bem)
+    add_dependencies(${PROJECT_NAME} mne_list_bem)
+endif()
+target_compile_definitions(${PROJECT_NAME} PRIVATE TOOL_DATA_DIR="${CMAKE_CURRENT_SOURCE_DIR}/data")
+
 set_target_properties(${PROJECT_NAME} PROPERTIES
     WIN32_EXECUTABLE FALSE
     MACOSX_BUNDLE FALSE
@@ -46,6 +52,6 @@ if(QT_VERSION_MAJOR EQUAL 6)
 endif()
 
 mne_add_test(${PROJECT_NAME}
-    LABELS unit
+    LABELS unit parity
     TIMEOUT 60
     WORKING_DIRECTORY ${CMAKE_RUNTIME_OUTPUT_DIRECTORY})

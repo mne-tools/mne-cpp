@@ -85,6 +85,11 @@ SettingsControllerGui::SettingsControllerGui(const std::vector<std::string>& arg
     initParser();
     m_bGuiMode = true;
     parseInputs(arguments);
+    if (m_pAnonymizer->isFileInSet() && !m_pAnonymizer->isFileOutSet()) {
+        // The default output file, as on the command line and when the input file is chosen in the window
+        generateDefaultOutputFileName();
+        m_pAnonymizer->setOutFile(absoluteFilePath(m_fiOutFile).toStdString());
+    }
     setupCommunication();
 
     initializeOptionsState();
@@ -115,7 +120,10 @@ void SettingsControllerGui::executeAnonymizer()
         return;
     }
     m_pWin->statusMsg("Anonymizing the input file into the output file.", 2000);
-    m_pAnonymizer->anonymizeFile();
+    if (m_pAnonymizer->anonymizeFile() != 0) {
+        m_pWin->winPopup("The input file could not be anonymized into the output file.");
+        return;
+    }
     m_pWin->outputFileReady();
 }
 
@@ -182,10 +190,10 @@ void SettingsControllerGui::fileOutChanged(const QString& strOutFile)
     QFileInfo newfiOutFile(strOutFile);
     if (newfiOutFile.isDir()) {
         const QFileInfo fiInFile(absoluteFilePath(m_fiInFile));
-        QString fileOutDefaultName(newfiOutFile.absolutePath() + fiInFile.baseName() +
-                                   "_anonymized." + fiInFile.completeSuffix());
+        const QString fileOutDefaultName(QDir(newfiOutFile.absoluteFilePath()).filePath(fiInFile.baseName() + "_anonymized." + fiInFile.completeSuffix()));
         m_fiOutFile = mne::path_from_utf8(fileOutDefaultName.toStdString());
         m_pWin->setOutFile(absoluteFilePath(m_fiOutFile));
+        m_pAnonymizer->setOutFile(absoluteFilePath(m_fiOutFile).toStdString());
         return;
     }
 
@@ -221,6 +229,9 @@ void SettingsControllerGui::setupCommunication()
     FiffAnonymizer* anonymizer = m_pAnonymizer.get();
     QObject::connect(m_pWin.data(), &MainWindow::bruteModeChanged, this, [anonymizer](bool b) {
         anonymizer->setBruteMode(b);
+    });
+    QObject::connect(m_pWin.data(), &MainWindow::mneEnvironmentModeChanged, this, [anonymizer](bool b) {
+        anonymizer->setMNEEnvironmentMode(b);
     });
     QObject::connect(m_pWin.data(), &MainWindow::measurementDateChanged, this, [anonymizer](const QDateTime& d) {
         anonymizer->setMeasurementDate(toYearMonthDay(d.date()));
@@ -345,6 +356,7 @@ void SettingsControllerGui::initializeOptionsState()
     }
 
     m_pWin->setCheckBoxBruteMode(m_pAnonymizer->getBruteMode());
+    m_pWin->setCheckBoxMNEEnvironment(m_pAnonymizer->getMNEEnvironmentMode());
     m_pWin->setMeasurementDate(QDateTime(toQDate(m_pAnonymizer->getMeasurementDate()), QTime(1, 1, 0)));
     m_pWin->setCheckBoxMeasurementDateOffset(m_pAnonymizer->getUseMeasurementDayOffset());
     m_pWin->setMeasurementDateOffset(m_pAnonymizer->getMeasurementDayOffset());

@@ -8,6 +8,8 @@
  * @since    3.0.0
  * @date     November 2026
  * @brief    Drives the main window of mne_anonymize_gui: read a file, set options, anonymize.
+ *
+ *           Reference values are generated with MNE-Python 1.11 by test_mne_anonymize/data/make_anonymize_oracle.py.
  */
 
 //=============================================================================================================
@@ -18,6 +20,7 @@
 #include "settingscontrollergui.h"
 #include <mne/fiff/fiff_constants.h>
 #include <mne/fiff/fiff_file.h>
+#include <mne/fiff/fiff_id.h>
 #include <mne/fiff/fiff_stream.h>
 #include <mne/fiff/fiff_tag.h>
 
@@ -25,14 +28,24 @@
 // QT INCLUDES
 //=============================================================================================================
 
+#include <QAbstractButton>
 #include <QApplication>
 #include <QCheckBox>
+#include <QComboBox>
 #include <QDateEdit>
 #include <QDateTimeEdit>
+#include <QDoubleSpinBox>
 #include <QFileDialog>
+#include <QJsonArray>
+#include <QJsonDocument>
+#include <QJsonObject>
+#include <QLabel>
 #include <QLineEdit>
 #include <QMessageBox>
+#include <QPlainTextEdit>
+#include <QProcess>
 #include <QPushButton>
+#include <QSettings>
 #include <QSpinBox>
 #include <QStatusBar>
 #include <QTemporaryDir>
@@ -44,6 +57,8 @@
 // STL INCLUDES
 //=============================================================================================================
 
+#include <array>
+#include <cstring>
 #include <memory>
 #include <optional>
 #include <string>
@@ -132,6 +147,96 @@ void answerNextDialog(const QString& file, QString* messageText)
     });
 }
 
+// The value of the first integer or Julian tag of @p kind in @p file
+std::optional<fiff_int_t> intTag(const QString& file, fiff_int_t kind)
+{
+    FiffStream stream(file.toStdU16String());
+    if (!stream.open()) {
+        return std::nullopt;
+    }
+    std::optional<FiffTag> tag;
+    while ((tag = stream.read_tag()) && tag->kind != kind) {
+    }
+    if (!tag || tag->size() < sizeof(fiff_int_t)) {
+        return std::nullopt;
+    }
+    fiff_int_t value = 0;
+    std::memcpy(&value, tag->data(), sizeof(fiff_int_t));
+    return value;
+}
+
+// The input file and the MNE-Python oracle of test_mne_anonymize (data/make_anonymize_oracle.py)
+QString dataPath(const QString& name)
+{
+    return QStringLiteral(ANONYMIZE_DATA_DIR "/") + name;
+}
+
+QJsonObject oracleInput()
+{
+    QFile file(dataPath("anonymize_oracle.json"));
+    if (!file.open(QIODevice::ReadOnly)) {
+        return {};
+    }
+    return QJsonDocument::fromJson(file.readAll()).object()["input"].toObject();
+}
+
+// The Julian day number of 2000-01-01, the birthday mne_anonymize writes by default
+constexpr fiff_int_t kJulianDay2000 = 2451545;
+
+// Writes a FIFF file with the project, MNE environment and MRI tags that MNE-Python does not write, and IDs above 99
+bool writeProjectFile(const QString& path)
+{
+    const std::unique_ptr<FiffStream> stream = FiffStream::start_file(path.toStdU16String());
+    if (!stream) {
+        return false;
+    }
+    stream->start_block(FIFFB_MEAS);
+    stream->start_block(FIFFB_MEAS_INFO);
+    stream->start_block(FIFFB_PROJECT);
+    const fiff_int_t projectId = 4242;
+    stream->write_int(FIFF_PROJ_ID, &projectId);
+    stream->write_string(FIFF_PROJ_AIM, "Find Jane");
+    stream->write_string(FIFF_PROJ_PERSONS, "Alice, Bob");
+    stream->write_string(FIFF_PROJ_COMMENT, "Pilot");
+    stream->end_block(FIFFB_PROJECT);
+    stream->start_block(FIFFB_SUBJECT);
+    const fiff_int_t subjectId = 123456;
+    stream->write_int(FIFF_SUBJ_ID, &subjectId);
+    const float height = 185.5f;
+    stream->write_float(FIFF_SUBJ_HEIGHT, &height);
+    stream->write_string(FIFF_SUBJ_COMMENT, "allergic to latex");
+    stream->end_block(FIFFB_SUBJECT);
+    stream->end_block(FIFFB_MEAS_INFO);
+    stream->start_block(FIFFB_MNE_ENV);
+    stream->write_string(FIFF_MNE_ENV_WORKING_DIR, "/home/jane");
+    stream->write_string(FIFF_MNE_ENV_COMMAND_LINE, "mne_process_raw --raw jane.fif");
+    stream->end_block(FIFFB_MNE_ENV);
+    stream->start_block(FIFFB_MRI_SLICE);
+    const std::array<fiff_int_t, 4> pixels{1, 2, 3, 4};
+    stream->write_int(FIFF_MRI_PIXEL_DATA, pixels.data(), 4);
+    stream->end_block(FIFFB_MRI_SLICE);
+    stream->end_block(FIFFB_MEAS);
+    stream->end_file();
+    return true;
+}
+
+// Clicks @p button; a message box that opens meanwhile is closed, so that it fails the test instead of blocking it
+QString clickWithoutDialog(QAbstractButton* button)
+{
+    QString text;
+    QTimer timer;
+    timer.setInterval(20);
+    QObject::connect(&timer, &QTimer::timeout, [&text]() {
+        if (auto* box = qobject_cast<QMessageBox*>(QApplication::activeModalWidget())) {
+            text = box->text();
+            box->reject();
+        }
+    });
+    timer.start();
+    QTest::mouseClick(button, Qt::LeftButton);
+    return text;
+}
+
 std::vector<std::string> arguments(const QStringList& list)
 {
     std::vector<std::string> args{"mne_anonymize_gui"};
@@ -152,7 +257,16 @@ class TestMneAnonymizeGui : public QObject
     Q_OBJECT
 
 private slots:
+    void initTestCase();
     void testPresetsFromCommandLine();
+    void testReadDataShowsTheInput();
+    void testReadDataShowsProjectAndEnvironment();
+    void testMneEnvironmentCheckBox();
+    void testOutputDirectory();
+    void testDefaultOutputFromCommandLine();
+    void testFailedAnonymizationIsReported();
+    void testRunAndClose();
+    void testNoGuiOption();
     void testReadAndAnonymize();
     void testInvalidPathsAreRejected();
     void testFileDialogs();
@@ -160,6 +274,16 @@ private slots:
     void testOptionsPanelAndNarrowWindow();
     void cleanup();
 };
+
+//=============================================================================================================
+
+void TestMneAnonymizeGui::initTestCase()
+{
+    // mne_anonymize_gui keeps no settings; should it ever, they must not come from or go to the user's
+    QCoreApplication::setOrganizationName("MNE-CPP-Tests");
+    QCoreApplication::setApplicationName("test_mne_anonymize_gui");
+    QSettings().clear();
+}
 
 //=============================================================================================================
 
@@ -357,6 +481,218 @@ void TestMneAnonymizeGui::testOptionsPanelAndNarrowWindow()
     window->resize(1600, window->height());
     QCoreApplication::processEvents();
     QCOMPARE(child<QLineEdit>("lineEditInFile")->text(), fileIn);
+}
+
+//=============================================================================================================
+
+void TestMneAnonymizeGui::testReadDataShowsTheInput()
+{
+    // The fields of the input file, as MNE-Python reads them, and an anonymization with the options of the window
+    const QJsonObject input = oracleInput();
+    QVERIFY(!input.isEmpty());
+    const QJsonObject subject = input["subject_info"].toObject();
+    QTemporaryDir dir;
+    const QString fileIn = QFileInfo(dir.filePath("phi_raw.fif")).absoluteFilePath();
+    QVERIFY(QFile::copy(dataPath("phi_raw.fif"), fileIn));
+
+    SettingsControllerGui controller(arguments({"--in", fileIn}));
+    MainWindow* window = mainWindow();
+    QVERIFY(window);
+    window->resize(1200, 800);
+    child<QCheckBox>("checkBoxShowOptions")->setChecked(true);
+    QCOMPARE(clickWithoutDialog(child<QPushButton>("pushButtonReadData")), QString());
+    QCOMPARE(window->statusBar()->currentMessage(), QString("Input file information read correctly."));
+
+    QCOMPARE(child<QLineEdit>("lineEditIdFileVersionExtra")->text(), QString("1.4"));
+    const QJsonArray machid = input["file_id"].toObject()["machid"].toArray();
+    FiffId fileId;
+    fileId.machid[0] = machid[0].toInt();
+    fileId.machid[1] = machid[1].toInt();
+    QCOMPARE(child<QLineEdit>("lineEditIdMACAddressExtra")->text(), QString::fromStdString(fileId.toMachidString()));
+    // The last ID of the file is the measurement ID
+    QCOMPARE(child<QDateTimeEdit>("dateTimeIdMeasurementDateExtra")->dateTime().toSecsSinceEpoch(),
+             static_cast<qint64>(input["meas_id"].toObject()["secs"].toInt()));
+    QCOMPARE(child<QDateTimeEdit>("dateTimeFileMeasurementDateExtra")->dateTime().toSecsSinceEpoch(),
+             static_cast<qint64>(input["meas_date"].toArray()[0].toInt()));
+    QCOMPARE(child<QLineEdit>("lineEditFileExperimenterExtra")->text(), input["experimenter"].toString());
+    QCOMPARE(child<QPlainTextEdit>("plainTextFileCommentExtra")->toPlainText(), input["description"].toString());
+    QCOMPARE(child<QSpinBox>("spinBoxSubjectIDExtra")->value(), subject["id"].toInt());
+    QCOMPARE(child<QLineEdit>("lineEditSubjectFirstNameExtra")->text(), subject["first_name"].toString());
+    QCOMPARE(child<QLineEdit>("lineEditSubjectMiddleNameExtra")->text(), subject["middle_name"].toString());
+    QCOMPARE(child<QLineEdit>("lineEditSubjectLastNameExtra")->text(), subject["last_name"].toString());
+    QCOMPARE(child<QDateEdit>("dateEditSubjectBirthdayExtra")->date(), QDate::fromJulianDay(subject["birthday"].toInt()));
+    QCOMPARE(child<QComboBox>("comboBoxSubjectSexExtra")->currentIndex(), subject["sex"].toInt());
+    QCOMPARE(child<QComboBox>("comboBoxSubjectHandExtra")->currentIndex(), subject["hand"].toInt());
+    QCOMPARE(child<QDoubleSpinBox>("doubleSpinBoxSubjectWeightExtra")->value(), subject["weight"].toDouble());
+    QCOMPARE(child<QDoubleSpinBox>("doubleSpinBoxSubjectHeightExtra")->value(), subject["height"].toDouble());
+    QCOMPARE(child<QLineEdit>("lineEditSubjectHisIdExtra")->text(), subject["his_id"].toString());
+    QCOMPARE(child<QSpinBox>("spinBoxProjectIDExtra")->value(), input["proj_id"].toInt());
+    QCOMPARE(child<QLineEdit>("lineEditProjectNameExtra")->text(), input["proj_name"].toString());
+    QVERIFY(child<QLabel>("labelSubjectMriDataFoundExtra")->isHidden());
+
+    // Reading the subject's birthday leaves the birthday the output gets
+    QCOMPARE(child<QDateEdit>("dateEditBirthdayDate")->date(), QDate(2000, 1, 1));
+    const QString fileOut = QFileInfo(dir.filePath("phi_raw_anonymized.fif")).absoluteFilePath();
+    QCOMPARE(child<QLineEdit>("lineEditOutFile")->text(), fileOut);
+    QCOMPARE(clickWithoutDialog(child<QPushButton>("pushButtonAnonymizeFile")), QString());
+    QCOMPARE(window->statusBar()->currentMessage(), QString("Your file is ready!"));
+    QCOMPARE(intTag(fileOut, FIFF_SUBJ_BIRTH_DAY), std::optional<fiff_int_t>(kJulianDay2000));
+    QCOMPARE(stringTag(fileOut, FIFF_SUBJ_FIRST_NAME), std::optional<std::string>("mne_anonymize"));
+    QCOMPARE(stringTag(fileOut, FIFF_DEVICE_SERIAL), std::optional<std::string>("mne_anonymize"));
+}
+
+//=============================================================================================================
+
+void TestMneAnonymizeGui::testReadDataShowsProjectAndEnvironment()
+{
+    QTemporaryDir dir;
+    const QString fileIn = QFileInfo(dir.filePath("project.fif")).absoluteFilePath();
+    QVERIFY(writeProjectFile(fileIn));
+
+    SettingsControllerGui controller(arguments({"--in", fileIn}));
+    MainWindow* window = mainWindow();
+    QVERIFY(window);
+    child<QCheckBox>("checkBoxShowOptions")->setChecked(true);
+    QCOMPARE(clickWithoutDialog(child<QPushButton>("pushButtonReadData")), QString());
+
+    QCOMPARE(child<QSpinBox>("spinBoxSubjectIDExtra")->value(), 123456);
+    QCOMPARE(child<QDoubleSpinBox>("doubleSpinBoxSubjectHeightExtra")->value(), 185.5);
+    QCOMPARE(child<QSpinBox>("spinBoxProjectIDExtra")->value(), 4242);
+    QCOMPARE(child<QLineEdit>("lineEditProjectAimExtra")->text(), QString("Find Jane"));
+    QCOMPARE(child<QLineEdit>("lineEditProjectPersonsExtra")->text(), QString("Alice, Bob"));
+    QCOMPARE(child<QPlainTextEdit>("plainTextEditProjectCommentExtra")->toPlainText(), QString("Pilot"));
+    QCOMPARE(child<QLineEdit>("lineEditSubjectCommentExtra")->text(), QString("allergic to latex"));
+    QCOMPARE(child<QLineEdit>("lineEditMNEEnvironmentWorkingDirExtra")->text(), QString("/home/jane"));
+    QCOMPARE(child<QLineEdit>("lineEditMNEEnvironmentCommandExtra")->text(), QString("mne_process_raw --raw jane.fif"));
+    QVERIFY(!child<QLabel>("labelSubjectMriDataFoundExtra")->isHidden());
+}
+
+//=============================================================================================================
+
+void TestMneAnonymizeGui::testMneEnvironmentCheckBox()
+{
+    QTemporaryDir dir;
+    const QString fileIn = QFileInfo(dir.filePath("project.fif")).absoluteFilePath();
+    const QString fileOut = QFileInfo(dir.filePath("project_anonymized.fif")).absoluteFilePath();
+    QVERIFY(writeProjectFile(fileIn));
+
+    {
+        // Unchecked, the MNE environment is kept
+        SettingsControllerGui controller(arguments({"--in", fileIn}));
+        QVERIFY(!child<QCheckBox>("checkBoxMNEEnvironment")->isChecked());
+        QCOMPARE(clickWithoutDialog(child<QPushButton>("pushButtonAnonymizeFile")), QString());
+        QCOMPARE(stringTag(fileOut, FIFF_MNE_ENV_WORKING_DIR), std::optional<std::string>("/home/jane"));
+
+        // Checked, it is anonymized
+        child<QCheckBox>("checkBoxMNEEnvironment")->setChecked(true);
+        QCOMPARE(clickWithoutDialog(child<QPushButton>("pushButtonAnonymizeFile")), QString());
+        QCOMPARE(stringTag(fileOut, FIFF_MNE_ENV_WORKING_DIR), std::optional<std::string>("mne_anonymize"));
+        QCOMPARE(stringTag(fileOut, FIFF_MNE_ENV_COMMAND_LINE), std::optional<std::string>("mne_anonymize"));
+    }
+
+    // --mne_environment checks it
+    SettingsControllerGui controller(arguments({"--in", fileIn, "--mne_environment"}));
+    QVERIFY(child<QCheckBox>("checkBoxMNEEnvironment")->isChecked());
+}
+
+//=============================================================================================================
+
+void TestMneAnonymizeGui::testOutputDirectory()
+{
+    // An output directory takes the default name of the output file in that directory
+    QTemporaryDir dir;
+    QVERIFY(QDir(dir.path()).mkdir("out"));
+    const QString fileIn = QFileInfo(dir.filePath("subject.fif")).absoluteFilePath();
+    QVERIFY(writeSubjectFile(fileIn));
+    const QString outDir = QFileInfo(dir.filePath("out")).absoluteFilePath();
+    const QString fileOut = QDir(outDir).filePath("subject_anonymized.fif");
+
+    SettingsControllerGui controller(arguments({"--in", fileIn}));
+    QVERIFY(mainWindow());
+    mainWindow()->resize(1200, 800);
+    QLineEdit* outFile = child<QLineEdit>("lineEditOutFile");
+    outFile->setText(outDir);
+    emit outFile->editingFinished();
+    QCOMPARE(outFile->text(), fileOut);
+
+    QCOMPARE(clickWithoutDialog(child<QPushButton>("pushButtonAnonymizeFile")), QString());
+    QCOMPARE(stringTag(fileOut, FIFF_SUBJ_FIRST_NAME), std::optional<std::string>("mne_anonymize"));
+}
+
+//=============================================================================================================
+
+void TestMneAnonymizeGui::testDefaultOutputFromCommandLine()
+{
+    // With --in the output file is the default one, as on the command line; reading the data keeps it
+    QTemporaryDir dir;
+    const QString fileIn = QFileInfo(dir.filePath("subject.fif")).absoluteFilePath();
+    QVERIFY(writeSubjectFile(fileIn));
+    const QString fileOut = QFileInfo(dir.filePath("subject_anonymized.fif")).absoluteFilePath();
+
+    SettingsControllerGui controller(arguments({"--in", fileIn}));
+    MainWindow* window = mainWindow();
+    QVERIFY(window);
+    window->resize(1200, 800);
+    QCOMPARE(child<QLineEdit>("lineEditOutFile")->text(), fileOut);
+    child<QCheckBox>("checkBoxShowOptions")->setChecked(true);
+    QCOMPARE(clickWithoutDialog(child<QPushButton>("pushButtonReadData")), QString());
+    QCOMPARE(clickWithoutDialog(child<QPushButton>("pushButtonAnonymizeFile")), QString());
+    QCOMPARE(window->statusBar()->currentMessage(), QString("Your file is ready!"));
+    QCOMPARE(stringTag(fileOut, FIFF_SUBJ_HIS_ID), std::optional<std::string>("mne_anonymize"));
+}
+
+//=============================================================================================================
+
+void TestMneAnonymizeGui::testFailedAnonymizationIsReported()
+{
+    QTemporaryDir dir;
+    const QString fileIn = QFileInfo(dir.filePath("subject.fif")).absoluteFilePath();
+    QVERIFY(writeSubjectFile(fileIn));
+
+    SettingsControllerGui controller(arguments({"--in", fileIn, "--out", dir.filePath("no/such/dir/out.fif")}));
+    MainWindow* window = mainWindow();
+    QVERIFY(window);
+    QCOMPARE(clickWithoutDialog(child<QPushButton>("pushButtonAnonymizeFile")),
+             QString("The input file could not be anonymized into the output file."));
+    QVERIFY(window->statusBar()->currentMessage() != QString("Your file is ready!"));
+}
+
+//=============================================================================================================
+
+void TestMneAnonymizeGui::testRunAndClose()
+{
+    SettingsControllerGui controller(arguments({}));
+    MainWindow* window = mainWindow();
+    QVERIFY(window);
+    QCOMPARE(controller.run(), 0);
+    QVERIFY(window->close());
+    QVERIFY(!window->isVisible());
+}
+
+//=============================================================================================================
+
+void TestMneAnonymizeGui::testNoGuiOption()
+{
+    // The command-line version is mne_anonymize; mne_anonymize_gui refuses --no-gui
+    const QString binDir = QCoreApplication::applicationDirPath() + "/../bin/";
+    QString path;
+    for (const QString& candidate : {binDir + "mne_anonymize_gui.app/Contents/MacOS/mne_anonymize_gui",
+                                     binDir + "mne_anonymize_gui.exe", binDir + "mne_anonymize_gui"}) {
+        if (QFileInfo(candidate).isFile()) {
+            path = candidate;
+            break;
+        }
+    }
+    if (path.isEmpty()) {
+        QSKIP("mne_anonymize_gui is not built");
+    }
+    QProcess process;
+    process.setProcessChannelMode(QProcess::MergedChannels);
+    process.start(path, {"--no-gui"});
+    QVERIFY(process.waitForFinished(30000));
+    QCOMPARE(process.exitStatus(), QProcess::NormalExit);
+    QCOMPARE(process.exitCode(), 1);
+    QVERIFY(QString::fromUtf8(process.readAll()).contains("for the command-line version run mne_anonymize"));
 }
 
 //=============================================================================================================

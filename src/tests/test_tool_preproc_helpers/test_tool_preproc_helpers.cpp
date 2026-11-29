@@ -7,7 +7,13 @@
  * @author   Christoph Dinh <christoph.dinh@mne-cpp.org>
  * @since    2.1.0
  * @date     June, 2026
- * @brief    Tests for preprocessing tool helper functions.
+ * @brief    Tests for preprocessing tool helper functions and runs of the preprocessing tools.
+ *
+ *           The tool runs use the fixtures of data/ (make_preproc_oracle.py) and compare the outputs with what
+ *           MNE-Python gives for the same inputs (mne.find_events, mne.Epochs.average, mne.compute_covariance,
+ *           mne.compute_proj_epochs, mne.Evoked.apply_baseline, read_raw_fif of skipped data) and with the
+ *           conventions of the MNE-C tools. mne_compensate_data is compared with the CTF fixtures of
+ *           test_mne_ctf_comp_python, written by apply_gradient_compensation.
  */
 
 //=============================================================================================================
@@ -34,6 +40,16 @@
 #include "../../tools/preprocessing/mne_create_comp_data/main.cpp"
 #undef main
 
+#include <mne/fiff/fiff_cov.h>
+#include <mne/fiff/fiff_dir_node.h>
+#include <mne/fiff/fiff_events.h>
+#include <mne/fiff/fiff_evoked_set.h>
+#include <mne/fiff/fiff_raw_data.h>
+#include <mne/fiff/fiff_stream.h>
+#include <mne/mne/mne_deriv.h>
+#include <mne/mne/mne_deriv_set.h>
+#include <mne/mne/mne_sparse_named_matrix.h>
+
 //=============================================================================================================
 // QT INCLUDES
 //=============================================================================================================
@@ -43,6 +59,22 @@
 #include <QTemporaryFile>
 #include <QTemporaryDir>
 #include <QTextStream>
+#include <QDir>
+#include <QJsonArray>
+#include <QJsonDocument>
+#include <QJsonObject>
+#include <QProcess>
+
+//=============================================================================================================
+// STL INCLUDES
+//=============================================================================================================
+
+#include <algorithm>
+#include <array>
+#include <cmath>
+#include <optional>
+#include <utility>
+#include <vector>
 
 //=============================================================================================================
 
@@ -96,10 +128,38 @@ private slots:
     void testReadAsciiMatrixNames();
     void testReadAsciiMatrixValues();
 
+    // --- Tool runs against the MNE-Python oracle and MNE-C conventions ---
+    void testProcessRawAveragesCovAndEvents();
+    void testProcessRawEventFilesAndDecimation();
+    void testProcessRawProjections();
+    void testProcessRawOptionsAndErrors();
+    void testProcessRawCompensation();
+    void testCompensateDataMatchesMnePython();
+    void testCompensateDataErrors();
+    void testChangeBaselinesMatchesApplyBaseline();
+    void testDacqAnnotatorStimChannelMatchesFindEvents();
+    void testDacqAnnotatorEditsEvents();
+    void testDacqAnnotatorErrors();
+    void testFixStim14KeepsLowBits();
+    void testFixStim14Errors();
+    void testToggleSkipsMatchesMnePython();
+    void testAddToMeasInfoInsertsIntoMeasInfo();
+    void testAddToMeasInfoErrors();
+    void testMakeDerivationsMatchesMneC();
+    void testCreateCompDataMatchesMneC();
+    void testCreateCompDataErrors();
+
     void cleanupTestCase();
 
 private:
+    /** Runs the tool @p name of the build with @p args in @p workDir; returns its exit code, -1 if it did not finish. */
+    int runTool(const QString& name, const QStringList& args, QString* output = nullptr, const QString& workDir = {}) const;
+    /** @return A writable copy of the fixture @p name in the temporary directory, named @p target if given. */
+    QString copyFixture(const QString& name, const QString& target = {}) const;
+
     QString m_sResourcePath;
+    QString m_binDir;
+    QJsonObject m_oracle;
     QTemporaryDir m_tmpDir;
 };
 
@@ -109,7 +169,13 @@ void TestToolPreprocHelpers::initTestCase()
 {
     QString binDir = QCoreApplication::applicationDirPath();
     m_sResourcePath = binDir + "/../resources/data/mne-cpp-test-data/";
+    m_binDir = binDir + "/../bin";
     QVERIFY(m_tmpDir.isValid());
+
+    QFile oracle(QStringLiteral(TOOL_DATA_DIR "/preproc_oracle.json"));
+    QVERIFY(oracle.open(QIODevice::ReadOnly));
+    m_oracle = QJsonDocument::fromJson(oracle.readAll()).object();
+    QVERIFY(!m_oracle.isEmpty());
 }
 
 //=============================================================================================================
@@ -573,6 +639,831 @@ void TestToolPreprocHelpers::testReadAsciiMatrixValues()
     QVERIFY(qAbs(data(0, 1) - (-2.5)) < 1e-10);
     QVERIFY(qAbs(data(1, 0) - 3.14) < 1e-10);
     QVERIFY(qAbs(data(1, 1) - 0.0) < 1e-10);
+}
+
+//=============================================================================================================
+// Tool runs against the MNE-Python oracle
+//=============================================================================================================
+
+namespace
+{
+
+/** @return The fixture @p name of data/. */
+QString dataPath(const QString& name)
+{
+    return QStringLiteral(TOOL_DATA_DIR "/") + name;
+}
+
+/** @return The raw file of test_mne_ctf_comp_python at the compensation grade @p grade, written by MNE-Python. */
+QString ctfPath(int grade)
+{
+    return QStringLiteral(CTF_COMP_DATA_DIR "/ctf_grade%1_raw.fif").arg(grade);
+}
+
+/** @return All samples of @p raw, channels x samples. */
+MatrixXd rawSamples(const FiffRawData& raw)
+{
+    MatrixXd data;
+    MatrixXd times;
+    if (!raw.read_raw_segment(data, times)) {
+        return {};
+    }
+    return data;
+}
+
+/** @return The events of the oracle entry @p value, events x [sample, before, after]. */
+MatrixXi oracleEvents(const QJsonValue& value)
+{
+    const QJsonArray rows = value.toArray();
+    MatrixXi events(rows.size(), 3);
+    for (int r = 0; r < rows.size(); ++r) {
+        for (int c = 0; c < 3; ++c) {
+            events(r, c) = rows[r].toArray()[c].toInt();
+        }
+    }
+    return events;
+}
+
+/** @return The matrix of the oracle entry @p value. */
+MatrixXd oracleMatrix(const QJsonValue& value)
+{
+    const QJsonArray rows = value.toArray();
+    MatrixXd matrix(rows.size(), rows.isEmpty() ? 0 : rows[0].toArray().size());
+    for (int r = 0; r < rows.size(); ++r) {
+        for (int c = 0; c < matrix.cols(); ++c) {
+            matrix(r, c) = rows[r].toArray()[c].toDouble();
+        }
+    }
+    return matrix;
+}
+
+/** @return The strings of the oracle entry @p value. */
+StringList oracleStrings(const QJsonValue& value)
+{
+    const QJsonArray items = value.toArray();
+    StringList strings;
+    strings.reserve(static_cast<std::size_t>(items.size()));
+    for (qsizetype k = 0; k < items.size(); ++k) {
+        strings.push_back(items[k].toString().toStdString());
+    }
+    return strings;
+}
+
+/** @return The events of an mne_dacq_annotator text file, events x [sample, before, after], and their comments. */
+MatrixXi readTextEvents(const QString& path, QStringList* comments = nullptr)
+{
+    QFile file(path);
+    if (!file.open(QIODevice::ReadOnly | QIODevice::Text)) {
+        return {};
+    }
+    std::vector<std::array<int, 3>> rows;
+    for (const QString& line : QString::fromUtf8(file.readAll()).split('\n')) {
+        if (line.trimmed().isEmpty() || line.startsWith('#')) {
+            continue;
+        }
+        const QStringList fields = line.split('\t');
+        rows.push_back({fields[0].toInt(), fields[1].toInt(), fields[2].toInt()});
+        if (comments) {
+            comments->append(fields.size() > 3 ? fields[3] : QString());
+        }
+    }
+    MatrixXi events(static_cast<Index>(rows.size()), 3);
+    for (std::size_t r = 0; r < rows.size(); ++r) {
+        events.row(static_cast<Index>(r)) << rows[r][0], rows[r][1], rows[r][2];
+    }
+    return events;
+}
+
+/**
+ * Compares the averages of @p actualPath with the MNE-Python averages of @p expectedPath: the data channels as they
+ * are, the stimulus channel with the baseline [@p bmin, @p bmax] subtracted, which MNE-C subtracts from every channel.
+ */
+void compareAverages(const QString& actualPath, const QString& expectedPath, float bmin, float bmax)
+{
+    auto actual = FiffEvokedSet::read(actualPath.toStdString(), {}, {}, false);
+    auto expected = FiffEvokedSet::read(expectedPath.toStdString(), {}, {}, false);
+    QVERIFY2(actual, qPrintable(actualPath));
+    QVERIFY(expected);
+    QCOMPARE(actual->evoked.size(), expected->evoked.size());
+    for (std::size_t k = 0; k < expected->evoked.size(); ++k) {
+        const FiffEvoked& a = actual->evoked[k];
+        const FiffEvoked& e = expected->evoked[k];
+        QCOMPARE(a.comment, e.comment);
+        QCOMPARE(a.nave, e.nave);
+        QCOMPARE(a.first, e.first);
+        QCOMPARE(a.last, e.last);
+        const double scale = e.data.topRows(4).cwiseAbs().maxCoeff();
+        for (int c = 0; c < e.info.nchan; ++c) {
+            const int row = channel_index(a.info.ch_names, e.info.ch_names[c]);
+            QVERIFY2(row >= 0, e.info.ch_names[c].c_str());
+            RowVectorXd want = e.data.row(c);
+            double tolerance = 1e-5 * scale;
+            if (e.info.chs[c].kind == FIFFV_STIM_CH) {
+                const Array<bool, 1, Dynamic> base = (e.times.array() >= bmin - 1e-4f) && (e.times.array() <= bmax + 1e-4f);
+                double sum = 0.0;
+                for (Index s = 0; s < want.size(); ++s) {
+                    sum += base(s) ? want(s) : 0.0;
+                }
+                want.array() -= sum / static_cast<double>(base.count());
+                tolerance = 1e-5;
+            }
+            QVERIFY2((a.data.row(row) - want).cwiseAbs().maxCoeff() <= tolerance, e.info.ch_names[c].c_str());
+        }
+    }
+}
+
+/** @return The events of the FIFF event file @p path, events x [sample, before, after]; none if it cannot be read. */
+MatrixXi readFifEvents(const QString& path)
+{
+    auto events = FiffEvents::read_fif(path.toStdString());
+    return events ? events->events : MatrixXi();
+}
+
+/** Compares the events @p actual with @p expected. */
+void compareEvents(const MatrixXi& actual, const MatrixXi& expected)
+{
+    QCOMPARE(actual.rows(), expected.rows());
+    QCOMPARE(actual.cols(), expected.cols());
+    for (Index r = 0; r < expected.rows(); ++r) {
+        QVERIFY2(actual.row(r) == expected.row(r), qPrintable(QStringLiteral("event %1 at %2").arg(r).arg(expected(r, 0))));
+    }
+}
+
+/** @return The SSP projectors of the FIFF file @p path. */
+std::vector<FiffProj> readProjectors(const QString& path)
+{
+    FiffStream stream(path.toStdString());
+    if (!stream.open()) {
+        return {};
+    }
+    const std::vector<std::shared_ptr<FiffDirNode>> nodes = stream.dirtree()->dir_tree_find(FIFFB_PROJ);
+    return nodes.empty() ? std::vector<FiffProj>() : stream.read_proj(nodes.front());
+}
+
+/** @return The weights of the projector @p proj on the channels @p names. */
+VectorXd projectorWeights(const FiffProj& proj, const StringList& names)
+{
+    VectorXd weights = VectorXd::Zero(static_cast<Index>(names.size()));
+    for (std::size_t c = 0; c < names.size(); ++c) {
+        const int col = channel_index(proj.data.col_names, names[c]);
+        if (col >= 0) {
+            weights(static_cast<Index>(c)) = proj.data.data(0, col);
+        }
+    }
+    return weights;
+}
+
+/** @return The number of tags of @p kind in the FIFF file @p path. */
+int countTags(const QString& path, fiff_int_t kind)
+{
+    FiffStream stream(path.toStdString());
+    if (!stream.open()) {
+        return -1;
+    }
+    return static_cast<int>(std::ranges::count_if(stream.dir(), [kind](const FiffDirEntry& entry) { return entry.kind == kind; }));
+}
+
+/** @return The integer of the tag @p kind in @p node. */
+int nodeInt(FiffStream& stream, const std::shared_ptr<FiffDirNode>& node, fiff_int_t kind)
+{
+    const std::optional<FiffTag> tag = node->find_tag(stream, kind);
+    return tag && tag->to_int() ? *tag->to_int() : -1;
+}
+
+/** Writes @p text to @p path. */
+bool writeText(const QString& path, const QByteArray& text)
+{
+    QFile file(path);
+    return file.open(QIODevice::WriteOnly | QIODevice::Text) && file.write(text) == text.size();
+}
+
+/** @return The contents of the file @p path. */
+QByteArray fileBytes(const QString& path)
+{
+    QFile file(path);
+    return file.open(QIODevice::ReadOnly) ? file.readAll() : QByteArray();
+}
+
+} // namespace
+
+//=============================================================================================================
+
+int TestToolPreprocHelpers::runTool(const QString& name, const QStringList& args, QString* output, const QString& workDir) const
+{
+    QString path = m_binDir + "/" + name;
+#ifdef Q_OS_WIN
+    path += ".exe";
+#endif
+    QProcess process;
+    process.setProcessChannelMode(QProcess::MergedChannels);
+    if (!workDir.isEmpty()) {
+        process.setWorkingDirectory(workDir);
+    }
+    process.start(path, args);
+    if (!process.waitForFinished(30000) || process.exitStatus() != QProcess::NormalExit) {
+        return -1;
+    }
+    if (output) {
+        *output = QString::fromUtf8(process.readAll());
+    }
+    return process.exitCode();
+}
+
+//=============================================================================================================
+
+QString TestToolPreprocHelpers::copyFixture(const QString& name, const QString& target) const
+{
+    QString path = m_tmpDir.filePath(target.isEmpty() ? name : target);
+    QFile::remove(path);
+    if (!QFile::copy(dataPath(name), path)) {
+        return {};
+    }
+    QFile::setPermissions(path, QFile::ReadOwner | QFile::WriteOwner);
+    return path;
+}
+
+//=============================================================================================================
+
+void TestToolPreprocHelpers::testProcessRawAveragesCovAndEvents()
+{
+    // Two runs, averaged and covariance per run and over both, against mne.Epochs.average,
+    // mne.compute_covariance(keep_sample_mean=False), mne.combine_evoked(weights='nave') and mne.find_events
+    const QString dir = m_tmpDir.filePath("process");
+    QVERIFY(QDir().mkpath(dir));
+    for (const char* run : {"run1_raw.fif", "run2_raw.fif"}) {
+        QVERIFY(QFile::copy(dataPath(run), dir + "/" + run));
+    }
+    QVERIFY(writeText(dir + "/codes.ave",
+                      "average {\n"
+                      "    category {\n        name \"Code 1\"\n        event 1\n        tmin -0.1\n        tmax 0.3\n"
+                      "        bmin -0.1\n        bmax 0.0\n    }\n"
+                      "    category {\n        name \"Code 2\"\n        event 2\n        tmin -0.1\n        tmax 0.3\n"
+                      "        bmin -0.1\n        bmax 0.0\n    }\n"
+                      "}\n"));
+    // The two codes are two definitions of one covariance, as the two event types of mne.compute_covariance
+    QVERIFY(writeText(dir + "/codes.cov",
+                      "cov {\n"
+                      "    def {\n        event 1\n        tmin -0.1\n        tmax 0.3\n        bmin -0.1\n        bmax 0.0\n    }\n"
+                      "    def {\n        event 2\n        tmin -0.1\n        tmax 0.3\n        bmin -0.1\n        bmax 0.0\n    }\n"
+                      "}\n"));
+
+    QString output;
+    QCOMPARE(runTool("mne_process_raw",
+                     {"--raw", dir + "/run1_raw.fif", "--raw", dir + "/run2_raw.fif",
+                      "--eventsout", dir + "/run1-eve.fif", "--eventsout", dir + "/run2-eve.fif",
+                      "--ave", dir + "/codes.ave", "--saveavetag", "-tag-ave",
+                      "--cov", dir + "/codes.cov", "--savecovtag", "-tag-cov",
+                      "--gave", dir + "/grand-ave.fif", "--gcov", dir + "/grand-cov.fif", "--filteroff"},
+                     &output),
+             0);
+
+    compareEvents(readFifEvents(dir + "/run1-eve.fif"), oracleEvents(m_oracle["run1_events"]));
+    compareEvents(readFifEvents(dir + "/run2-eve.fif"), oracleEvents(m_oracle["run2_events"]));
+
+    compareAverages(dir + "/run1-tag-ave.fif", dataPath("expected_run1-ave.fif"), -0.1f, 0.0f);
+    if (QTest::currentTestFailed()) {
+        return;
+    }
+    compareAverages(dir + "/grand-ave.fif", dataPath("expected_grand-ave.fif"), -0.1f, 0.0f);
+    if (QTest::currentTestFailed()) {
+        return;
+    }
+
+    // MNE-C picks the MEG and EEG channels and normalises by the samples of all definitions
+    auto cov1 = FiffCov::read((dir + "/run1-tag-cov.fif").toStdString());
+    auto cov2 = FiffCov::read((dir + "/run2-tag-cov.fif").toStdString());
+    auto expected = FiffCov::read(dataPath("expected_run1-cov.fif").toStdString());
+    QVERIFY(cov1 && cov2 && expected);
+    QCOMPARE(cov1->names, expected->names);
+    QCOMPARE(cov1->nfree, expected->nfree);
+    QVERIFY((cov1->data - expected->data).cwiseAbs().maxCoeff() <= 1e-6 * expected->data.cwiseAbs().maxCoeff());
+
+    // MNE-C grand_average.c: the runs weighted by their degrees of freedom
+    auto grand = FiffCov::read((dir + "/grand-cov.fif").toStdString());
+    QVERIFY(grand);
+    QCOMPARE(grand->nfree, cov1->nfree + cov2->nfree);
+    const MatrixXd weighted = (cov1->data * cov1->nfree + cov2->data * cov2->nfree) / static_cast<double>(cov1->nfree + cov2->nfree);
+    QVERIFY((grand->data - weighted).cwiseAbs().maxCoeff() <= 1e-9 * weighted.cwiseAbs().maxCoeff());
+}
+
+//=============================================================================================================
+
+void TestToolPreprocHelpers::testProcessRawEventFilesAndDecimation()
+{
+    const QString dir = m_tmpDir.filePath("process_events");
+    QVERIFY(QDir().mkpath(dir + "/here"));
+    const QString raw = dir + "/run1_raw.fif";
+    QVERIFY(QFile::copy(dataPath("run1_raw.fif"), raw));
+
+    // --allevents saves every transition, as mne.find_events(output='step', consecutive=True); underscores in
+    // --digtrig stand for spaces
+    QCOMPARE(runTool("mne_process_raw", {"--raw", raw, "--allevents", "--digtrig", "STI_014", "--digtrigmask", "0xff", "--eventsout", dir + "/all-eve.fif"}), 0);
+    compareEvents(readFifEvents(dir + "/all-eve.fif"), oracleEvents(m_oracle["run1_events_all"]));
+
+    // Averages of events read from that file, saved where the description says
+    QVERIFY(writeText(dir + "/code1.ave",
+                      QStringLiteral("average {\n    outfile %1/described-ave.fif\n"
+                                     "    category {\n        name \"Code 1\"\n        event 1\n        tmin -0.1\n"
+                                     "        tmax 0.3\n        bmin -0.1\n        bmax 0.0\n    }\n"
+                                     "    category {\n        name \"Code 2\"\n        event 2\n        tmin -0.1\n"
+                                     "        tmax 0.3\n        bmin -0.1\n        bmax 0.0\n    }\n}\n")
+                          .arg(dir)
+                          .toUtf8()));
+    QVERIFY(writeText(dir + "/code1.cov",
+                      QStringLiteral("cov {\n    outfile %1/described-cov.fif\n    def {\n        event 1\n        event 2\n"
+                                     "        tmin -0.1\n        tmax 0.3\n        bmin -0.1\n        bmax 0.0\n    }\n}\n")
+                          .arg(dir)
+                          .toUtf8()));
+    QCOMPARE(runTool("mne_process_raw", {"--raw", raw, "--events", dir + "/all-eve.fif", "--ave", dir + "/code1.ave", "--cov", dir + "/code1.cov"}), 0);
+    compareAverages(dir + "/described-ave.fif", dataPath("expected_run1-ave.fif"), -0.1f, 0.0f);
+    // One definition of both codes is the covariance of the two event types of mne.compute_covariance
+    auto described = FiffCov::read((dir + "/described-cov.fif").toStdString());
+    auto expected = FiffCov::read(dataPath("expected_run1-cov.fif").toStdString());
+    QVERIFY(described && expected);
+    QCOMPARE(described->names, expected->names);
+    QVERIFY((described->data - expected->data).cwiseAbs().maxCoeff() <= 1e-6 * expected->data.cwiseAbs().maxCoeff());
+
+    // Decimation keeps every fourth sample; the first sample is divided by the factor, as in MNE-C
+    QCOMPARE(runTool("mne_process_raw", {"--raw", raw, "--decim", "4", "--save", dir + "/decim_raw.fif", "--filteroff"}), 0);
+    const FiffRawData input(raw.toStdString());
+    const FiffRawData decimated((dir + "/decim_raw.fif").toStdString());
+    QCOMPARE(decimated.info.sfreq, input.info.sfreq / 4.0f);
+    QCOMPARE(decimated.first_samp, input.first_samp / 4);
+    const MatrixXd original = rawSamples(input);
+    const MatrixXd kept = rawSamples(decimated);
+    QCOMPARE(kept.cols(), (original.cols() + 3) / 4);
+    for (Index s = 0; s < kept.cols(); ++s) {
+        QVERIFY((kept.col(s) - original.col(4 * s)).cwiseAbs().maxCoeff() <= 1e-12);
+    }
+
+    // --savehere writes the tagged output to the working directory given by --cd
+    QCOMPARE(runTool("mne_process_raw", {"--cd", dir + "/here", "--raw", raw, "--ave", dir + "/code1.ave", "--saveavetag", "-here-ave", "--savehere"}), 0);
+    QVERIFY(QFile::exists(dir + "/here/run1-here-ave.fif"));
+    QVERIFY(QFile::exists(dir + "/here/run1-here-ave.log"));
+}
+
+//=============================================================================================================
+
+void TestToolPreprocHelpers::testProcessRawProjections()
+{
+    const QString dir = m_tmpDir.filePath("process_proj");
+    QVERIFY(QDir().mkpath(dir));
+    const QString raw = dir + "/run1_raw.fif";
+    QVERIFY(QFile::copy(dataPath("run1_raw.fif"), raw));
+    const StringList eeg{"EEG 001", "EEG 002", "EEG 003", "EEG 004"};
+
+    // SSP vectors of the epochs of code 1 against mne.compute_proj_epochs (equal up to the sign)
+    QCOMPARE(runTool("mne_process_raw",
+                     {"--raw", raw, "--makeproj", "--projevent", "1", "--projtmin", "-0.1", "--projtmax", "0.3",
+                      "--projngrad", "0", "--projnmag", "0", "--projneeg", "2", "--projeegrej", "1000", "--saveprojtag", "-tag-proj"}),
+             0);
+    const std::vector<FiffProj> made = readProjectors(dir + "/run1-tag-proj.fif");
+    const std::vector<FiffProj> expected = readProjectors(dataPath("expected_run1-proj.fif"));
+    QCOMPARE(made.size(), std::size_t(2));
+    QCOMPARE(expected.size(), std::size_t(2));
+    MatrixXd basis(4, 2);
+    for (std::size_t k = 0; k < 2; ++k) {
+        const VectorXd a = projectorWeights(made[k], eeg);
+        const VectorXd e = projectorWeights(expected[k], eeg);
+        QVERIFY2(std::abs(a.dot(e)) / (a.norm() * e.norm()) > 1.0 - 1e-6, made[k].desc.c_str());
+        basis.col(static_cast<Index>(k)) = e / e.norm();
+    }
+
+    // --projon saves the data projected and the projectors active: (I - U U^T) x on the EEG channels
+    QCOMPARE(runTool("mne_process_raw", {"--raw", raw, "--proj", dataPath("expected_run1-proj.fif"), "--projon", "--save", dir + "/on_raw.fif", "--filteroff"}), 0);
+    const FiffRawData input(raw.toStdString());
+    const MatrixXd original = rawSamples(input);
+    const FiffRawData on((dir + "/on_raw.fif").toStdString());
+    QCOMPARE(on.info.projs.size(), std::size_t(2));
+    QVERIFY(on.info.projs[0].active && on.info.projs[1].active);
+    const MatrixXd projected = rawSamples(on);
+    const MatrixXd want = (MatrixXd::Identity(4, 4) - basis * basis.transpose()) * original.topRows(4);
+    QVERIFY((projected.topRows(4) - want).cwiseAbs().maxCoeff() <= 1e-6 * original.topRows(4).cwiseAbs().maxCoeff());
+    QVERIFY((projected.row(4) - original.row(4)).cwiseAbs().maxCoeff() <= 1e-12);
+
+    // --projoff keeps the data and the projectors inactive
+    QCOMPARE(runTool("mne_process_raw", {"--raw", raw, "--proj", dataPath("expected_run1-proj.fif"), "--projoff", "--save", dir + "/off_raw.fif", "--filteroff"}), 0);
+    const FiffRawData off((dir + "/off_raw.fif").toStdString());
+    QCOMPARE(off.info.projs.size(), std::size_t(2));
+    QVERIFY(!off.info.projs[0].active && !off.info.projs[1].active);
+    QVERIFY((rawSamples(off) - original).cwiseAbs().maxCoeff() <= 1e-12);
+}
+
+//=============================================================================================================
+
+void TestToolPreprocHelpers::testProcessRawOptionsAndErrors()
+{
+    const QString dir = m_tmpDir.filePath("process_errors");
+    QVERIFY(QDir().mkpath(dir));
+    const QString raw = dir + "/run1_raw.fif";
+    QVERIFY(QFile::copy(dataPath("run1_raw.fif"), raw));
+    QString output;
+
+    QCOMPARE(runTool("mne_process_raw", {"--help"}, &output), 0);
+    QVERIFY(output.contains("Usage: mne_process_raw"));
+    QCOMPARE(runTool("mne_process_raw", {"--version"}, &output), 0);
+    QVERIFY(output.contains("mne_process_raw"));
+    QCOMPARE(runTool("mne_process_raw", {}, &output), 1);
+    QVERIFY(output.contains("At least one --raw"));
+    QCOMPARE(runTool("mne_process_raw", {"--no-such-option"}, &output), 1);
+    QVERIFY(output.contains("Unknown option: no-such-option"));
+    // A missing value of the last option is ignored, as MNE-C does
+    QCOMPARE(runTool("mne_process_raw", {"--raw"}, &output), 1);
+    QCOMPARE(runTool("mne_process_raw", {"--raw", dir + "/missing_raw.fif"}, &output), 1);
+    QCOMPARE(runTool("mne_process_raw", {"--raw", raw, "--ave", dir + "/missing.ave"}, &output), 1);
+    QCOMPARE(runTool("mne_process_raw", {"--raw", raw, "--cov", dir + "/missing.cov"}, &output), 1);
+
+    // An unreadable event file falls back to the trigger channel
+    QCOMPARE(runTool("mne_process_raw", {"--raw", raw, "--events", dir + "/missing-eve.fif", "--eventsout", dir + "/found-eve.fif", "--grad", "0", "--allowmaxshield", "--anon", "--split", "100", "--filtersize", "4096", "--highpass", "1", "--lowpass", "40", "--highpassw", "0.5", "--lowpassw", "5"},
+                     &output),
+             0);
+    compareEvents(readFifEvents(dir + "/found-eve.fif"), oracleEvents(m_oracle["run1_events"]));
+
+    // No covariance and no projector without the events they need; a missing trigger channel finds no events
+    QVERIFY(writeText(dir + "/none.cov", "cov {\n    def {\n        event 9\n        tmin -0.1\n        tmax 0.3\n    }\n}\n"));
+    QCOMPARE(runTool("mne_process_raw", {"--raw", raw, "--cov", dir + "/none.cov", "--savecovtag", "-none-cov", "--makeproj", "--projevent", "9", "--saveprojtag", "-none-proj", "--digtrig", "STI 999"},
+                     &output),
+             0);
+    QVERIFY(!QFile::exists(dir + "/run1-none-cov.fif"));
+    QVERIFY(!QFile::exists(dir + "/run1-none-proj.fif"));
+}
+
+//=============================================================================================================
+
+void TestToolPreprocHelpers::testProcessRawCompensation()
+{
+    // --grad reads the data at another compensation grade, as mne apply_gradient_compensation does
+    const QString out = m_tmpDir.filePath("process_grade0_raw.fif");
+    QCOMPARE(runTool("mne_process_raw", {"--raw", ctfPath(3), "--grad", "0", "--save", out, "--filteroff"}), 0);
+    FiffRawData compensated(out.toStdString());
+    QCOMPARE(compensated.info.get_current_comp(), 0);
+    const MatrixXd a = rawSamples(compensated);
+    const MatrixXd e = rawSamples(FiffRawData(ctfPath(0).toStdString()));
+    const MatrixXd input = rawSamples(FiffRawData(ctfPath(3).toStdString()));
+    QCOMPARE(a.rows(), e.rows());
+    QCOMPARE(a.cols(), e.cols());
+    for (Index c = 0; c < e.rows(); ++c) {
+        const double scale = std::max(e.row(c).cwiseAbs().maxCoeff(), input.row(c).cwiseAbs().maxCoeff());
+        QVERIFY((a.row(c) - e.row(c)).cwiseAbs().maxCoeff() <= 1e-6 * scale);
+    }
+    QCOMPARE(runTool("mne_process_raw", {"--raw", ctfPath(3), "--grad", "7", "--save", out, "--filteroff"}), 1);
+}
+
+//=============================================================================================================
+
+void TestToolPreprocHelpers::testCompensateDataMatchesMnePython()
+{
+    // The same CTF data at the grades 0, 1 and 3, written by mne apply_gradient_compensation
+    const std::array<std::pair<int, int>, 4> changes{{{3, 0}, {0, 3}, {1, 3}, {3, 1}}};
+    for (const auto& [from, to] : changes) {
+        const QString out = m_tmpDir.filePath(QStringLiteral("comp_%1_%2_raw.fif").arg(from).arg(to));
+        QString output;
+        QCOMPARE(runTool("mne_compensate_data", {"--in", ctfPath(from), "--out", out, "--grade", QString::number(to)}, &output), 0);
+        FiffRawData compensated(out.toStdString());
+        const FiffRawData expected(ctfPath(to).toStdString());
+        const MatrixXd input = rawSamples(FiffRawData(ctfPath(from).toStdString()));
+        QCOMPARE(compensated.info.get_current_comp(), to);
+        QCOMPARE(compensated.info.ch_names, expected.info.ch_names);
+        const MatrixXd a = rawSamples(compensated);
+        const MatrixXd e = rawSamples(expected);
+        QCOMPARE(a.cols(), e.cols());
+        for (Index c = 0; c < e.rows(); ++c) {
+            // Compensation cancels most of a channel; float samples carry the precision of the input
+            const double scale = std::max(e.row(c).cwiseAbs().maxCoeff(), input.row(c).cwiseAbs().maxCoeff());
+            QVERIFY2((a.row(c) - e.row(c)).cwiseAbs().maxCoeff() <= 1e-6 * scale,
+                     qPrintable(QStringLiteral("%1 -> %2, channel %3").arg(from).arg(to).arg(c)));
+        }
+    }
+
+    // At the requested grade already, the file is copied
+    const QString same = m_tmpDir.filePath("comp_same_raw.fif");
+    QCOMPARE(runTool("mne_compensate_data", {"--in", ctfPath(3), "--out", same, "--grade", "3"}), 0);
+    QCOMPARE(fileBytes(same), fileBytes(ctfPath(3)));
+}
+
+//=============================================================================================================
+
+void TestToolPreprocHelpers::testCompensateDataErrors()
+{
+    const QString out = m_tmpDir.filePath("comp_error_raw.fif");
+    QCOMPARE(runTool("mne_compensate_data", {"--out", out, "--grade", "1"}), 1);
+    QCOMPARE(runTool("mne_compensate_data", {"--in", ctfPath(3), "--grade", "1"}), 1);
+    QCOMPARE(runTool("mne_compensate_data", {"--in", ctfPath(3), "--out", out}), 1);
+    QCOMPARE(runTool("mne_compensate_data", {"--in", m_tmpDir.filePath("missing_raw.fif"), "--out", out, "--grade", "1"}), 1);
+    // There is no compensation of the grade 7
+    QCOMPARE(runTool("mne_compensate_data", {"--in", ctfPath(3), "--out", out, "--grade", "7"}), 1);
+}
+
+//=============================================================================================================
+
+void TestToolPreprocHelpers::testChangeBaselinesMatchesApplyBaseline()
+{
+    // Against mne.Evoked.apply_baseline((-0.05, 0.0))
+    const QString out = m_tmpDir.filePath("baselined-ave.fif");
+    QCOMPARE(runTool("mne_change_baselines", {"--meas", dataPath("evoked_nobase-ave.fif"), "--bmin", "-0.05", "--bmax", "0", "--out", out}), 0);
+    auto actual = FiffEvokedSet::read(out.toStdString(), {}, {}, false);
+    auto expected = FiffEvokedSet::read(dataPath("expected_baseline-ave.fif").toStdString(), {}, {}, false);
+    QVERIFY(actual && expected);
+    QCOMPARE(actual->evoked.size(), expected->evoked.size());
+    for (std::size_t k = 0; k < expected->evoked.size(); ++k) {
+        QCOMPARE(actual->evoked[k].comment, expected->evoked[k].comment);
+        const MatrixXd& e = expected->evoked[k].data;
+        QVERIFY((actual->evoked[k].data - e).cwiseAbs().maxCoeff() <= 1e-5 * e.cwiseAbs().maxCoeff());
+    }
+
+    const QString in = dataPath("evoked_nobase-ave.fif");
+    QCOMPARE(runTool("mne_change_baselines", {"--bmin", "0", "--bmax", "0.1", "--out", out}), 1);
+    QCOMPARE(runTool("mne_change_baselines", {"--meas", in, "--bmax", "0.1", "--out", out}), 1);
+    QCOMPARE(runTool("mne_change_baselines", {"--meas", in, "--bmin", "0", "--out", out}), 1);
+    QCOMPARE(runTool("mne_change_baselines", {"--meas", in, "--bmin", "0", "--bmax", "0.1"}), 1);
+    QCOMPARE(runTool("mne_change_baselines", {"--meas", dataPath("run1_raw.fif"), "--bmin", "0", "--bmax", "0.1", "--out", out}), 1);
+    QCOMPARE(runTool("mne_change_baselines", {"--meas", in, "--bmin", "0", "--bmax", "0.1", "--out", m_tmpDir.filePath("no/such/dir-ave.fif")}), 1);
+}
+
+//=============================================================================================================
+
+void TestToolPreprocHelpers::testDacqAnnotatorStimChannelMatchesFindEvents()
+{
+    // Rising edges of STI 014 against mne.find_events: [sample, 0, code]
+    const QString out = m_tmpDir.filePath("stim.eve");
+    QCOMPARE(runTool("mne_dacq_annotator", {"--meas", dataPath("run1_raw.fif"), "--stim-ch", "STI 014", "--thresh", "0.5", "--out", out}), 0);
+    compareEvents(readTextEvents(out), oracleEvents(m_oracle["run1_events"]));
+
+    // Without --out, next to the measurement as <meas>.eve
+    const QString meas = copyFixture("run1_raw.fif", "annotated_raw.fif");
+    QCOMPARE(runTool("mne_dacq_annotator", {"--meas", meas, "--stim-ch", "STI 014"}), 0);
+    compareEvents(readTextEvents(m_tmpDir.filePath("annotated_raw.eve")), oracleEvents(m_oracle["run1_events"]));
+}
+
+//=============================================================================================================
+
+void TestToolPreprocHelpers::testDacqAnnotatorEditsEvents()
+{
+    const QString events = m_tmpDir.filePath("edit.eve");
+    QVERIFY(writeText(events, "# existing\n200\t0\t1\tfirst\n\n400 0 2\n1 2\n"));
+    const QString out = m_tmpDir.filePath("edited.eve");
+    QString output;
+    QCOMPARE(runTool("mne_dacq_annotator", {"--meas", dataPath("run1_raw.fif"), "--events", events, "--add", "300:0:5:button:left", "--add", "100:0:3", "--remove", "400", "--list", "--out", out},
+                     &output),
+             0);
+    QStringList comments;
+    MatrixXi want(3, 3);
+    want << 100, 0, 3, 200, 0, 1, 300, 0, 5;
+    compareEvents(readTextEvents(out, &comments), want);
+    QCOMPARE(comments, QStringList({"", "first", "button:left"}));
+    // The list gives the times at 200 Hz
+    QVERIFY(output.contains("(t=1.500 s)"));
+    QVERIFY(output.contains("Total: 3 event(s)"));
+
+    // Edits without a measurement, written back to the event file
+    QCOMPARE(runTool("mne_dacq_annotator", {"--events", out, "--remove", "200"}), 0);
+    want.resize(2, 3);
+    want << 100, 0, 3, 300, 0, 5;
+    compareEvents(readTextEvents(out), want);
+    QCOMPARE(runTool("mne_dacq_annotator", {"--events", out, "--list"}, &output), 0);
+    QVERIFY(output.contains("Total: 2 event(s)"));
+}
+
+//=============================================================================================================
+
+void TestToolPreprocHelpers::testDacqAnnotatorErrors()
+{
+    const QString meas = dataPath("run1_raw.fif");
+    QCOMPARE(runTool("mne_dacq_annotator", {}), 1);
+    QCOMPARE(runTool("mne_dacq_annotator", {"--meas", m_tmpDir.filePath("missing_raw.fif"), "--list"}), 1);
+    QCOMPARE(runTool("mne_dacq_annotator", {"--events", m_tmpDir.filePath("x.eve"), "--stim-ch", "STI 014"}), 1);
+    QCOMPARE(runTool("mne_dacq_annotator", {"--meas", meas, "--stim-ch", "STI 999", "--out", m_tmpDir.filePath("x.eve")}), 1);
+    QCOMPARE(runTool("mne_dacq_annotator", {"--events", m_tmpDir.filePath("x.eve"), "--add", "12:3"}), 1);
+    QCOMPARE(runTool("mne_dacq_annotator", {"--add", "12:0:3"}), 1);
+    QCOMPARE(runTool("mne_dacq_annotator", {"--events", m_tmpDir.filePath("x.eve"), "--add", "12:0:3", "--out", m_tmpDir.filePath("no/such/dir.eve")}), 1);
+    QCOMPARE(runTool("mne_dacq_annotator", {"--meas", meas, "--stim-ch", "STI 014", "--out", m_tmpDir.filePath("no/such/dir.eve")}), 1);
+}
+
+//=============================================================================================================
+
+void TestToolPreprocHelpers::testFixStim14KeepsLowBits()
+{
+    // MNE-C: STI 014 gets the range 1 and keeps the low byte of its stored 16-bit samples (stored = value / 2
+    // at the range 2 of the fixture); STI101 and STI201 keep the low 16 bits of their 32-bit samples
+    const QString stim16 = copyFixture("stim16_raw.fif");
+    const QString stim32 = copyFixture("stim32_raw.fif");
+    QString output;
+    QCOMPARE(runTool("mne_fix_stim14", {stim16}, &output), 0);
+    QCOMPARE(runTool("mne_fix_stim14", {"--32", stim32}, &output), 0);
+
+    const FiffRawData fixed16(stim16.toStdString());
+    const int sti014 = channel_index(fixed16.info.ch_names, "STI 014");
+    QCOMPARE(fixed16.info.chs[static_cast<std::size_t>(sti014)].range, 1.0f);
+    const MatrixXd data16 = rawSamples(fixed16);
+    const QJsonArray input16 = m_oracle["stim16_input"].toArray();
+    QCOMPARE(data16.cols(), static_cast<Index>(input16.size()));
+    for (int s = 0; s < input16.size(); ++s) {
+        QCOMPARE(data16(sti014, s), static_cast<double>(std::llround(input16[s].toDouble() / 2.0) & 0xFF));
+    }
+
+    const FiffRawData fixed32(stim32.toStdString());
+    const MatrixXd data32 = rawSamples(fixed32);
+    const MatrixXd input32 = oracleMatrix(m_oracle["stim32_input"]);
+    for (int k = 0; k < 2; ++k) {
+        const int row = channel_index(fixed32.info.ch_names, k == 0 ? "STI101" : "STI201");
+        for (Index s = 0; s < input32.cols(); ++s) {
+            QCOMPARE(data32(row, s), static_cast<double>(std::llround(input32(k, s)) & 0xFFFF));
+        }
+    }
+    // Fixed files are left as they are
+    QCOMPARE(runTool("mne_fix_stim14", {stim16}, &output), 0);
+    QVERIFY(output.contains("0 samples fixed"));
+}
+
+//=============================================================================================================
+
+void TestToolPreprocHelpers::testFixStim14Errors()
+{
+    QString output;
+    QCOMPARE(runTool("mne_fix_stim14", {}, &output), 1);
+    QVERIFY(output.contains("No input files"));
+
+    // Float buffers are refused and stay as they were; one refused file fails the run but the others are fixed
+    const QString floats = copyFixture("run1_raw.fif", "floats_raw.fif");
+    const QByteArray before = fileBytes(floats);
+    const QString stim16 = copyFixture("stim16_raw.fif", "stim16_second_raw.fif");
+    QCOMPARE(runTool("mne_fix_stim14", {floats, stim16}, &output), 1);
+    QVERIFY(output.contains("16-bit buffers only"));
+    QCOMPARE(fileBytes(floats), before);
+    QVERIFY(output.contains("samples fixed"));
+
+    QCOMPARE(runTool("mne_fix_stim14", {"--32", copyFixture("stim16_raw.fif", "no_sti101_raw.fif")}, &output), 1);
+    QVERIFY(output.contains("Neither STI101 nor STI201"));
+    QCOMPARE(runTool("mne_fix_stim14", {"--32", floats}, &output), 1);
+    QCOMPARE(runTool("mne_fix_stim14", {copyFixture("stim32_raw.fif", "no_sti014_raw.fif")}, &output), 1);
+    QVERIFY(output.contains("STI 014 not found"));
+    QCOMPARE(runTool("mne_fix_stim14", {m_tmpDir.filePath("missing_raw.fif")}, &output), 1);
+    QCOMPARE(runTool("mne_fix_stim14", {copyFixture("meas_add.fif", "no_info.fif")}, &output), 1);
+    QVERIFY(output.contains("no measurement info"));
+}
+
+//=============================================================================================================
+
+void TestToolPreprocHelpers::testToggleSkipsMatchesMnePython()
+{
+    // MNE-Python reads 600 samples with the skip and 500 once it is a FIFF_MNE_DATA_SKIP_NOP
+    const QJsonObject skip = m_oracle["skip"].toObject();
+    const QString raw = copyFixture("skip_raw.fif");
+    const auto samples = [](const QString& path) {
+        const FiffRawData skipped(path.toStdString());
+        return skipped.last_samp - skipped.first_samp + 1;
+    };
+    QCOMPARE(samples(raw), skip["n_times"].toInt());
+    QCOMPARE(countTags(raw, FIFF_DATA_SKIP), skip["n_skips"].toInt());
+
+    QString output;
+    QCOMPARE(runTool("mne_toggle_skips", {"--raw", raw}, &output), 0);
+    QVERIFY(output.contains("1 skips turned off, 0 skips turned on"));
+    QCOMPARE(countTags(raw, FIFF_DATA_SKIP), 0);
+    QCOMPARE(countTags(raw, FIFF_MNE_DATA_SKIP_NOP), skip["n_skips"].toInt());
+    QCOMPARE(samples(raw), skip["toggled_n_times"].toInt());
+
+    QCOMPARE(runTool("mne_toggle_skips", {"--raw", raw}, &output), 0);
+    QVERIFY(output.contains("0 skips turned off, 1 skips turned on"));
+    QCOMPARE(countTags(raw, FIFF_DATA_SKIP), skip["n_skips"].toInt());
+    QCOMPARE(samples(raw), skip["n_times"].toInt());
+
+    QCOMPARE(runTool("mne_toggle_skips", {}), 1);
+    QCOMPARE(runTool("mne_toggle_skips", {"--raw", m_tmpDir.filePath("missing_raw.fif")}), 1);
+}
+
+//=============================================================================================================
+
+void TestToolPreprocHelpers::testAddToMeasInfoInsertsIntoMeasInfo()
+{
+    // As MNE-C, the tags, blocks included, go into the measurement info, where mne.io.read_info finds them
+    const QString dest = copyFixture("run1_raw.fif", "added_raw.fif");
+    const MatrixXd before = rawSamples(FiffRawData(dest.toStdString()));
+    QString output;
+    QCOMPARE(runTool("mne_add_to_meas_info", {"--add", dataPath("meas_add.fif"), "--dest", dest}, &output), 0);
+
+    const QJsonObject added = m_oracle["meas_add"].toObject();
+    const FiffRawData raw(dest.toStdString());
+    QCOMPARE(QString::fromStdString(raw.info.description), added["description"].toString());
+    QCOMPARE(QString::fromStdString(raw.info.experimenter), added["experimenter"].toString());
+    const QJsonArray dig = added["dig"].toArray();
+    QCOMPARE(raw.info.dig.size(), static_cast<std::size_t>(dig.size()));
+    for (int k = 0; k < dig.size(); ++k) {
+        const QJsonArray point = dig[k].toArray();
+        QCOMPARE(raw.info.dig[static_cast<std::size_t>(k)].kind, point[0].toInt());
+        QCOMPARE(raw.info.dig[static_cast<std::size_t>(k)].ident, point[1].toInt());
+        for (int i = 0; i < 3; ++i) {
+            QVERIFY(std::abs(raw.info.dig[static_cast<std::size_t>(k)].r[i] - point[2 + i].toDouble()) < 1e-7);
+        }
+    }
+    const MatrixXd after = rawSamples(raw);
+    QCOMPARE(after.rows(), before.rows());
+    QCOMPARE(after.cols(), before.cols());
+    QVERIFY(after == before);
+
+    FiffStream stream(dest.toStdString());
+    QVERIFY(stream.open());
+    const std::vector<std::shared_ptr<FiffDirNode>> infos = stream.dirtree()->dir_tree_find(FIFFB_MEAS_INFO);
+    QCOMPARE(infos.size(), std::size_t(1));
+    QVERIFY(infos.front()->has_tag(FIFF_DESCRIPTION));
+    QCOMPARE(infos.front()->dir_tree_find(FIFFB_ISOTRAK).size(), std::size_t(1));
+}
+
+//=============================================================================================================
+
+void TestToolPreprocHelpers::testAddToMeasInfoErrors()
+{
+    const QString dest = copyFixture("run1_raw.fif", "add_errors_raw.fif");
+    QString output;
+    QCOMPARE(runTool("mne_add_to_meas_info", {"--add", dataPath("meas_add.fif")}, &output), 1);
+    QVERIFY(output.contains("Both --add and --dest are required"));
+    QCOMPARE(runTool("mne_add_to_meas_info", {"--add", m_tmpDir.filePath("missing.fif"), "--dest", dest}), 1);
+    QCOMPARE(runTool("mne_add_to_meas_info", {"--add", dataPath("meas_add.fif"), "--dest", m_tmpDir.filePath("missing_raw.fif")}), 1);
+    QCOMPARE(runTool("mne_add_to_meas_info", {"--add", dataPath("meas_add.fif"), "--dest", copyFixture("meas_add.fif", "no_meas_info.fif")}, &output), 1);
+    QVERIFY(output.contains("Meas info block not found"));
+
+    // A file without tags adds nothing
+    const QString empty = m_tmpDir.filePath("empty.fif");
+    {
+        auto stream = FiffStream::start_file(empty.toStdString());
+        QVERIFY(stream);
+        stream->end_file();
+        stream->close();
+    }
+    const QByteArray before = fileBytes(dest);
+    QCOMPARE(runTool("mne_add_to_meas_info", {"--add", empty, "--dest", dest}, &output), 0);
+    QVERIFY2(output.contains("No tags to add"), qPrintable(output));
+    QCOMPARE(fileBytes(dest), before);
+}
+
+//=============================================================================================================
+
+void TestToolPreprocHelpers::testMakeDerivationsMatchesMneC()
+{
+    // MNE-C interpret.c: channels in the order of their first use, repeated weights summed, empty derivations omitted
+    const QString out = m_tmpDir.filePath("derivations.fif");
+    QCOMPARE(runTool("mne_make_derivations", {"--in", dataPath("derivations.txt"), "--out", out}), 0);
+    const std::optional<MNEDerivSet> set = MNEDerivSet::read(out.toStdString());
+    QVERIFY(set && set->derivs.size() == 1);
+    const MNESparseNamedMatrix& matrix = *set->derivs.front()->deriv_data;
+    const QJsonObject oracle = m_oracle["derivations"].toObject();
+    QCOMPARE(matrix.rowlist, oracleStrings(oracle["names"]));
+    QCOMPARE(matrix.collist, oracleStrings(oracle["channels"]));
+    const MatrixXd dense = matrix.data.eigen().cast<double>().toDense();
+    QVERIFY((dense - oracleMatrix(oracle["data"])).cwiseAbs().maxCoeff() < 1e-6);
+
+    QCOMPARE(runTool("mne_make_derivations", {"--out", out}), 1);
+    QCOMPARE(runTool("mne_make_derivations", {"--in", dataPath("derivations.txt")}), 1);
+    QCOMPARE(runTool("mne_make_derivations", {"--in", m_tmpDir.filePath("missing.txt"), "--out", out}), 1);
+    QCOMPARE(runTool("mne_make_derivations", {"--in", dataPath("derivations.txt"), "--out", m_tmpDir.filePath("no/such/dir.fif")}), 1);
+}
+
+//=============================================================================================================
+
+void TestToolPreprocHelpers::testCreateCompDataMatchesMneC()
+{
+    // MNE-C read_ascii_data.c: comments skipped, the weights stored with the opposite sign and marked calibrated
+    const QString out = m_tmpDir.filePath("comp.fif");
+    QCOMPARE(runTool("mne_create_comp_data", {"--in", dataPath("comp_matrix.txt"), "--kind", "101", "--out", out}), 0);
+    FiffStream stream(out.toStdString());
+    QVERIFY(stream.open());
+    const std::vector<std::shared_ptr<FiffDirNode>> nodes = stream.dirtree()->dir_tree_find(FIFFB_MNE_CTF_COMP_DATA);
+    QCOMPARE(nodes.size(), std::size_t(1));
+    QCOMPARE(nodeInt(stream, nodes.front(), FIFF_MNE_CTF_COMP_KIND), 101);
+    QCOMPARE(nodeInt(stream, nodes.front(), FIFF_MNE_CTF_COMP_CALIBRATED), 1);
+    FiffNamedMatrix matrix;
+    QVERIFY(stream.read_named_matrix(nodes.front(), FIFF_MNE_CTF_COMP_DATA, matrix));
+    const QJsonObject oracle = m_oracle["comp_matrix"].toObject();
+    QCOMPARE(matrix.row_names, oracleStrings(oracle["rows"]));
+    QCOMPARE(matrix.col_names, oracleStrings(oracle["cols"]));
+    QVERIFY((matrix.data - oracleMatrix(oracle["data"])).cwiseAbs().maxCoeff() < 1e-6);
+}
+
+//=============================================================================================================
+
+void TestToolPreprocHelpers::testCreateCompDataErrors()
+{
+    const QString in = dataPath("comp_matrix.txt");
+    const QString out = m_tmpDir.filePath("comp_error.fif");
+    QCOMPARE(runTool("mne_create_comp_data", {"--kind", "101", "--out", out}), 1);
+    QCOMPARE(runTool("mne_create_comp_data", {"--in", in, "--out", out}), 1);
+    QCOMPARE(runTool("mne_create_comp_data", {"--in", in, "--kind", "101"}), 1);
+    QString output;
+    QCOMPARE(runTool("mne_create_comp_data", {"--in", in, "--kind", "0", "--out", out}, &output), 1);
+    QVERIFY(output.contains("positive number"));
+    QCOMPARE(runTool("mne_create_comp_data", {"--in", m_tmpDir.filePath("missing.txt"), "--kind", "101", "--out", out}), 1);
+    QCOMPARE(runTool("mne_create_comp_data", {"--in", in, "--kind", "101", "--out", m_tmpDir.filePath("no/such/dir.fif")}), 1);
+
+    const QString bad = m_tmpDir.filePath("bad_matrix.txt");
+    QVERIFY(writeText(bad, "0 3\nA B C\n"));
+    QCOMPARE(runTool("mne_create_comp_data", {"--in", bad, "--kind", "101", "--out", out}, &output), 1);
+    QVERIFY(output.contains("Invalid dimensions"));
+    QVERIFY(writeText(bad, "2 3\nA B C\nR1 1 2 3\n"));
+    QCOMPARE(runTool("mne_create_comp_data", {"--in", bad, "--kind", "101", "--out", out}, &output), 1);
+    QVERIFY(output.contains("Unexpected end"));
+    QVERIFY(writeText(bad, "2 3\nA B C\nR1 1 2 3\nR2 1\n"));
+    QCOMPARE(runTool("mne_create_comp_data", {"--in", bad, "--kind", "101", "--out", out}, &output), 1);
+    QVERIFY(output.contains("instead of 3"));
 }
 
 //=============================================================================================================

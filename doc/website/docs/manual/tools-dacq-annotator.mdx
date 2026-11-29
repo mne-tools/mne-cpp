@@ -24,9 +24,9 @@ mne_dacq_annotator [options]
 | Option | Description |
 |---|---|
 | `--meas <file>` | Input FIFF measurement file |
-| `--events <file>` | Event file to read/edit (default: `<meas>-eve.fif`) |
-| `--add <spec>` | Add event; `spec` is `sample:before:after[:comment]` |
-| `--remove <sample>` | Remove the event at the given sample number |
+| `--events <file>` | Text event file to read/edit (default: `<meas>.eve`, next to the measurement) |
+| `--add <spec>` | Add event; `spec` is `sample:before:after[:comment]` (repeatable) |
+| `--remove <sample>` | Remove the events at the given sample number (repeatable) |
 | `--list` | List all events in the file |
 | `--out <file>` | Output event file (default: overwrite `--events`) |
 | `--stim-ch <name>` | Extract events from the named stimulus channel |
@@ -50,7 +50,7 @@ Add a manual annotation at sample 12345 with a 50-sample lead-in / 100-sample le
 mne_dacq_annotator \
     --meas sample_audvis_raw.fif \
     --add 12345:50:100:button_press \
-    --out sample_audvis-eve.fif
+    --out sample_audvis.eve
 ```
 
 Extract events from `STI 014` using a 0.5 V threshold:
@@ -59,7 +59,7 @@ Extract events from `STI 014` using a 0.5 V threshold:
 mne_dacq_annotator \
     --meas sample_audvis_raw.fif \
     --stim-ch "STI 014" --thresh 0.5 \
-    --out sample_audvis-eve.fif
+    --out sample_audvis.eve
 ```
 
 ## See Also

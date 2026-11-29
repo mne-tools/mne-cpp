@@ -1,0 +1,5 @@
+# 4D compensation weights
+2 3
+REF1 REF2 REF3
+MEG1 0.5 -1.25 2e-3
+MEG2 -0.125 0.75 1.5

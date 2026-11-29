@@ -82,7 +82,7 @@ At minimum, one `--raw` file must be specified. All other options are optional a
 
 | Option | Description |
 |---|---|
-| `--save <file>` | Save processed (filtered, projected) raw data to file |
+| `--save <file>` | Save processed (compensated, projected, decimated) raw data to file |
 | `--decim <factor>` | Decimation (down-sampling) factor (default: 1) |
 | `--split <MB>` | Split output files at this size in megabytes |
 | `--anon` | Omit subject information from the output file |
@@ -115,7 +115,7 @@ The processing pipeline proceeds in the following order for each input file:
 1. **Open raw data** — Load the FIFF raw data file and apply gradient compensation if requested.
 2. **Attach events** — Load events from an external file or detect them automatically from the digital trigger channel.
 3. **Load projections** — Read SSP vectors from external projection files and optionally activate them.
-4. **Filter and save** — If `--save` is specified, apply the filter and decimation settings and write the processed raw data to a new file.
+4. **Save** — If `--save` is specified, apply the decimation and write the processed raw data to a new file.
 5. **Compute averages** — If `--ave` is specified, parse the averaging description file(s) and compute epoch-based averages with artifact rejection.
 6. **Compute covariance** — If `--cov` is specified, parse the covariance description file(s) and estimate noise-covariance matrices from the specified baseline epochs.
 7. **Compute SSP** — If `--makeproj` is specified, create new signal-space projection operators from the data.
@@ -127,7 +127,7 @@ When multiple `--raw` files are given, the pipeline processes each file independ
 Events are detected from the digital trigger channel (default: `STI 014`). The trigger channel is scanned for transitions from zero to a nonzero value (rising edges). The event code is taken from the trigger channel value at the transition point.
 
 - Use `--digtrigmask` to mask out specific bits (e.g., `0xFF` to consider only the low 8 bits).
-- Use `--allevents` to detect all transitions (not just rising edges), which is useful when trigger lines carry multiple overlapping codes.
+- Use `--allevents` to detect and save all transitions (not just rising edges), as `mne.find_events(output='step', consecutive=True)` gives them, which is useful when trigger lines carry multiple overlapping codes.
 
 :::tip
 Since the sampling clock and stimulation devices are usually not synchronized, trigger bits may not all transition at the same sample. The event detector automatically handles this by checking subsequent samples for additional transitions.
@@ -187,16 +187,22 @@ The `--makeproj` option computes new SSP operators from the raw data. This is ty
 The SSP algorithm:
 1. Selects epochs around the specified event code (`--projevent`)
 2. Computes the covariance matrix of these epochs
-3. Extracts the leading eigenvectors as the noise subspace basis
+3. Extracts the leading eigenvectors as the noise subspace basis, as `mne.compute_proj_epochs` does
 4. Saves the resulting projection operator
 
 Separate components are computed for gradiometers (`--projngrad`), magnetometers (`--projnmag`), and EEG channels (`--projneeg`). Rejection thresholds (`--projgradrej`, `--projmagrej`, `--projeegrej`) exclude noisy epochs from the computation.
 
+With `--projon` the projectors are active and the data that are saved, averaged and used for covariance matrices are projected; with `--projoff` they stay as they are.
+
 For the mathematical background on SSP, see [Signal-Space Projection](ssp.mdx).
+
+### Covariance Matrices
+
+As in MNE-C, the definitions of one covariance description are categories of one matrix: the evoked response of every event code is removed (unless `keepsamplemean` is given) and the sums of squares of all definitions are normalized together, as `mne.compute_covariance(keep_sample_mean=False)` does for several event types. The matrix holds the MEG and EEG channels. The grand covariance weights every run by its degrees of freedom.
 
 ### Filtering and Decimation
 
-`mne_process_raw` applies an FFT-based FIR filter to the data before saving. The filter is specified by high-pass and low-pass corner frequencies and their transition bandwidths.
+The filter options (`--highpass`, `--lowpass`, their widths, `--filtersize` and `--filteroff`) are accepted for compatibility with MNE-C, but the data are not filtered yet; `--split` is accepted but the output is not split. Decimation keeps every `--decim`-th sample, and the first sample of the output is the first sample of the input divided by the factor.
 
 :::important
 When decimating, the output sampling frequency must be at least three times the low-pass filter corner frequency to satisfy the Nyquist criterion and avoid aliasing.
@@ -271,12 +277,11 @@ mne_process_raw --raw empty_room.fif \
     --saveprojtag _emptyroom
 ```
 
-### Save filtered data with anonymization
+### Save data without subject information
 
 ```bash
 mne_process_raw --raw patient_data.fif \
-    --highpass 1 --lowpass 100 \
-    --save filtered_anon.fif --anon
+    --save anon_raw.fif --anon
 ```
 
 ## See Also
