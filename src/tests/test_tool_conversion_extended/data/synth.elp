@@ -1,0 +1,6 @@
+% electrode positions (mm)
+Nz	0	95	0
+LPA	-75	0	0
+RPA	75	0	0
+Cz	0	0	100
+short 1 2

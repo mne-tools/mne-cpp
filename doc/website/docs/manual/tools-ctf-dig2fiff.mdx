@@ -33,7 +33,7 @@ At least one of `--fif` or `--hpts` must be specified.
 
 ## Description
 
-This utility reads CTF digitization text files and converts the data to FIFF and/or hpts format. It automatically identifies the three fiducial points (nasion, left pre-auricular, right pre-auricular) to compute the head coordinate transformation, then transforms all digitization points to the head coordinate frame.
+This utility reads CTF digitization text files (one point per line, `x y z` in cm) and converts the data to FIFF and/or hpts format. The first three points are the fiducials (nasion, left pre-auricular, right pre-auricular); they define the Neuromag head coordinate frame as `mne.transforms.get_ras_to_neuromag_trans` does (x from LPA toward RPA, y toward the nasion, z up), and all points are transformed to it. The fiducials get the FIFF identifiers of nasion, LPA and RPA, with or without `--numfids`; the other points are extra points.
 
 ### Example
 

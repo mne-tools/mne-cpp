@@ -38,6 +38,13 @@ target_link_libraries(${PROJECT_NAME} PRIVATE
   Eigen3::Eigen
 )
 
+# The CLI tests run the built tools
+foreach(CLI_TOOL IN ITEMS mne_mna_bids_converter mne_show_mna)
+    if(TARGET ${CLI_TOOL})
+        add_dependencies(${PROJECT_NAME} ${CLI_TOOL})
+    endif()
+endforeach()
+
 set_target_properties(${PROJECT_NAME} PROPERTIES
   WIN32_EXECUTABLE FALSE
   MACOSX_BUNDLE FALSE

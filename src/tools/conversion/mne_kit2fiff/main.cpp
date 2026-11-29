@@ -127,6 +127,11 @@ public:
             m_stream->seek(m_stream->size());
     }
 
+    std::uint64_t size() const
+    {
+        return m_stream->size();
+    }
+
     template<typename T>
     T read()
     {
@@ -173,6 +178,15 @@ static bool parseSqdHeader(const std::string& sqdPath, KitDatasetInfo& info)
         info.dataOffset = KIT_HEADER_SIZE;
 
     Log::info("KIT dataset: system={}, {} channels, {} samples, {:.1f} Hz", info.systemId, info.nChannels, info.nSamples, info.sfreq);
+
+    // The 16-bit samples must lie inside the file; anything else is not this layout (e.g. a KIT/Ricoh file with a
+    // directory header as mne.io.read_raw_kit reads it)
+    const std::uint64_t dataBytes = 2ull * static_cast<std::uint64_t>(std::max(info.nChannels, 0)) * static_cast<std::uint64_t>(std::max(info.nSamples, 0));
+    if (info.nChannels <= 0 || info.nSamples <= 0 || !(info.sfreq > 0.0) || static_cast<std::uint64_t>(info.dataOffset) + dataBytes > ds.size()) {
+        Log::critical("Unsupported SQD header in {}: {} channels, {} samples, {} Hz, data at {} in {} bytes", sqdPath,
+                      info.nChannels, info.nSamples, info.sfreq, info.dataOffset, ds.size());
+        return false;
+    }
 
     // Initialize sensors with default info
     for (int c = 0; c < info.nChannels; ++c) {

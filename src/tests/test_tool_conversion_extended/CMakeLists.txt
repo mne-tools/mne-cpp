@@ -36,6 +36,21 @@ target_link_libraries(${PROJECT_NAME} PRIVATE
     Eigen3::Eigen
 )
 
+# The tool tests run the built conversion tools
+foreach(CLI_TOOL IN ITEMS
+    mne_convert_ctf_markers
+    mne_convert_lspcov
+    mne_ctf2fiff
+    mne_ctf_dig2fiff
+    mne_kit2fiff
+    mne_make_cor_set
+    mne_tufts2fiff
+)
+    if(TARGET ${CLI_TOOL})
+        add_dependencies(${PROJECT_NAME} ${CLI_TOOL})
+    endif()
+endforeach()
+
 set_target_properties(${PROJECT_NAME} PROPERTIES
     WIN32_EXECUTABLE FALSE
     MACOSX_BUNDLE FALSE
@@ -49,6 +64,7 @@ enable_testing()
 mne_add_test(${PROJECT_NAME}
     LABELS unit
     TIMEOUT 60)
+target_compile_definitions(${PROJECT_NAME} PRIVATE TOOL_DATA_DIR="${CMAKE_CURRENT_SOURCE_DIR}/data")
 if(NOT BUILD_SHARED_LIBS)
     target_compile_definitions(${PROJECT_NAME} PRIVATE STATICBUILD)
 endif()

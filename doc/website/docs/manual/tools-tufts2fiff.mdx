@@ -32,7 +32,7 @@ mne_tufts2fiff [options]
 
 ## Description
 
-This utility reads Tufts University raw EEG data format and converts it to FIFF. It applies calibration factors when provided and includes electrode positions as digitization points in the output file.
+This utility reads Tufts University raw EEG data format and converts it to FIFF. The samples are stored as read, with the calibration factors (when provided) as the calibration of each channel, so FIFF readers return calibrated data. Electrode positions are written as channel locations and digitization points.
 
 ### Example
 

@@ -32,7 +32,7 @@ Either `--dir` or `--mgh` must be specified.
 
 ## Description
 
-This utility converts FreeSurfer MRI data to the FIFF format used by MNE tools. It reads either a directory of COR slice files or an mgh/mgz volume file, and writes a FIFF file containing the MRI data with proper coordinate transforms and voxel metadata.
+This utility converts FreeSurfer MRI data to the FIFF format used by MNE tools. It reads either a directory of COR slice files or an mgh/mgz volume file (unsigned char, int, short or float voxels, clipped to 0-255), and writes a FIFF file containing the 8-bit slices and the voxel-to-MRI (surface RAS) transform of a conformed 256³ 1 mm volume, FreeSurfer's `vox2ras-tkr`.
 
 ### Workflow Context
 

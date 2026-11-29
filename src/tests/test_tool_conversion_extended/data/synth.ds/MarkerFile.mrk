@@ -1,0 +1,47 @@
+PATH OF DATASET:
+synth.ds
+
+
+NUMBER OF MARKERS:
+2
+
+
+CLASSGROUPID:
+3
+NAME:
+stim
+COMMENT:
+
+COLOR:
+red
+EDITABLE:
+Yes
+CLASSID:
+1
+NUMBER OF SAMPLES:
+2
+LIST OF SAMPLES:
+TRIAL NUMBER		TIME FROM SYNC POINT (in seconds)
+                  +0				+0.005
+                  +1				+0
+
+
+CLASSGROUPID:
+3
+NAME:
+resp
+COMMENT:
+
+COLOR:
+red
+EDITABLE:
+Yes
+CLASSID:
+2
+NUMBER OF SAMPLES:
+1
+LIST OF SAMPLES:
+TRIAL NUMBER		TIME FROM SYNC POINT (in seconds)
+                  +0				+0.01
+
+

@@ -1,0 +1,9 @@
+# CTF digitizer points: nasion, left, right, extra (cm)
+9.5 0.5 0.2
+0.3 7.2 -0.4
+-0.2 -7.6 0.1
+1.0 2.0
+x y z
+
+4 3 8
+-2 -1 9.5

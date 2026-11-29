@@ -15,6 +15,7 @@
 // INCLUDES
 //=============================================================================================================
 
+#include <mne/base/byte_stream.h>
 #include <mne/base/command_line.h>
 #include <mne/base/log.h>
 #include <mne/base/string_utils.h>
@@ -24,10 +25,16 @@
 //=============================================================================================================
 
 #include <algorithm>
+#include <array>
+#include <cmath>
+#include <cstdint>
+#include <filesystem>
 #include <fstream>
+#include <optional>
 #include <ostream>
 #include <print>
 #include <string>
+#include <string_view>
 #include <vector>
 
 //=============================================================================================================
@@ -43,33 +50,43 @@
 
 //=============================================================================================================
 
+/** One marker: a trial and the time from its sync point. */
+struct CtfMarkerSample
+{
+    int trial = 0;
+    double time = 0.0; // s
+};
+
 struct CtfMarker
 {
     std::string name;
-    int eventId;
-    std::vector<int> samples;
+    int eventId = 0;
+    std::vector<CtfMarkerSample> samples;
+};
 
-    bool operator==(const CtfMarker& other) const
-    {
-        return name == other.name && eventId == other.eventId;
-    }
+/** What the event samples are computed from: sample = trial * nSamples + preTrigger + round(time * sfreq). */
+struct CtfTiming
+{
+    double sfreq = 0.0;
+    int nSamples = 0;   // samples per trial, 0 if unknown
+    int preTrigger = 0; // samples before the sync point of each trial
 };
 
 //=============================================================================================================
 
 /**
- * Parse CTF MarkerFile format.
+ * Parse a CTF MarkerFile.mrk.
  *
- * The format consists of marker definitions with:
- *   MARKER CLASSIFICATION
- *   NAME: marker_name
- *   COMMENT:
- *   COLOR: color_name
- *   EDITABLE: Yes/No
- *   COPY DATA TO: No
- *   CLASSID: N
- *   NUMBER OF MARKERS: M
- *   LIST OF MARKERS:
+ * Each key stands on its own line and its value on the next one, as in MarkerFile.mrk (MNE-C read_marker_file.c,
+ * mne/io/ctf/markers.py); a value on the key line itself is accepted as well:
+ *   NUMBER OF MARKERS:      (classes)
+ *   NAME:
+ *   marker_name
+ *   CLASSID:
+ *   N
+ *   NUMBER OF SAMPLES:      (markers of this class; NUMBER OF MARKERS after NAME means the same)
+ *   M
+ *   LIST OF SAMPLES:        (or LIST OF MARKERS)
  *   TRIAL NUMBER       TIME FROM SYNC POINT (in seconds)
  *   trial_num           time
  *   ...
@@ -83,76 +100,50 @@ static std::vector<CtfMarker> parseCtfMarkers(const std::string& filename)
         return markers;
     }
 
-    CtfMarker current{};
-    int classId = 0;
-    bool inList = false;
-    int nMarkers = 0;
+    std::vector<std::string> lines;
+    for (std::string rawLine; std::getline(in, rawLine);)
+        lines.emplace_back(mne::trimmed(rawLine));
 
-    std::string rawLine;
-    while (std::getline(in, rawLine)) {
-        const std::string line(mne::trimmed(rawLine));
+    CtfMarker current;
+    int nSamples = 0;
+    for (std::size_t i = 0; i < lines.size(); ++i) {
+        const std::string_view line = lines[i];
+        // The value of a key: the rest of its line, or else the next line
+        const auto value = [&lines, &i, line](std::size_t keyLength) -> std::string_view {
+            const std::string_view rest = mne::trimmed(line.substr(keyLength));
+            if (!rest.empty() || i + 1 >= lines.size())
+                return rest;
+            return lines[++i];
+        };
 
         if (line.starts_with("NAME:")) {
             current = CtfMarker{};
-            current.name = std::string(mne::trimmed(std::string_view(line).substr(5)));
-            inList = false;
-            continue;
-        }
-
-        if (line.starts_with("CLASSID:")) {
-            classId = mne::to_int(std::string_view(line).substr(8)).value_or(0);
-            current.eventId = classId;
-            continue;
-        }
-
-        if (line.starts_with("NUMBER OF MARKERS:")) {
-            nMarkers = mne::to_int(std::string_view(line).substr(18)).value_or(0);
-            continue;
-        }
-
-        if (line.starts_with("LIST OF MARKERS:")) {
-            inList = true;
-            // Skip header line
-            std::string header;
-            std::getline(in, header);
-            continue;
-        }
-
-        if (inList && !line.empty() && !line.starts_with("MARKER")) {
-            // Parse trial_number and time
-            const std::vector<std::string_view> parts = mne::split_whitespace(line);
-            if (parts.size() >= 2) {
-                // The sample is derived from the trial number and time;
-                // for simplicity, we use the time as a sample index if it's an integer,
-                // or store trial_number as sample position
-                int sample = mne::to_int(parts[0]).value_or(0);
-                current.samples.push_back(sample);
-            }
-
-            if (std::ssize(current.samples) >= nMarkers && nMarkers > 0) {
-                inList = false;
-                if (!current.name.empty()) {
-                    markers.push_back(current);
-                    current = CtfMarker{};
+            current.name = std::string(value(5));
+            nSamples = 0;
+        } else if (line.starts_with("CLASSID:")) {
+            current.eventId = mne::to_int(value(8)).value_or(0);
+        } else if (line.starts_with("NUMBER OF SAMPLES:") || line.starts_with("NUMBER OF MARKERS:")) {
+            const int count = mne::to_int(value(18)).value_or(0);
+            // Before the first NAME, NUMBER OF MARKERS is the number of classes
+            if (!current.name.empty())
+                nSamples = count;
+        } else if (line.starts_with("LIST OF SAMPLES:") || line.starts_with("LIST OF MARKERS:")) {
+            ++i; // column header
+            for (int k = 0; k < nSamples && i + 1 < lines.size(); ++k) {
+                const std::vector<std::string_view> parts = mne::split_whitespace(lines[++i]);
+                const std::optional<int> trial = parts.size() >= 2 ? mne::to_int(parts[0]) : std::nullopt;
+                const std::optional<double> time = parts.size() >= 2 ? mne::to_double(parts[1]) : std::nullopt;
+                if (!trial || !time) {
+                    mne::Log::warning("Skipping marker line '{}' in {}", lines[i], filename);
+                    continue;
                 }
+                current.samples.push_back({*trial, *time});
             }
-            continue;
-        }
-
-        // Start of new marker classification block
-        if (line.starts_with("MARKER CLASSIFICATION")) {
-            if (!current.name.empty() && !current.samples.empty()) {
+            if (!current.name.empty() && !current.samples.empty())
                 markers.push_back(current);
-            }
             current = CtfMarker{};
-            inList = false;
+            nSamples = 0;
         }
-    }
-
-    // Add last marker if pending
-    if (!current.name.empty() && !current.samples.empty() &&
-        std::ranges::find(markers, current) == markers.end()) {
-        markers.push_back(current);
     }
 
     return markers;
@@ -160,25 +151,70 @@ static std::vector<CtfMarker> parseCtfMarkers(const std::string& filename)
 
 //=============================================================================================================
 
+/**
+ * Reads the timing of a CTF dataset from its res4 file (MNE-C read_res4.c, mne/io/ctf/res4.py): samples per trial
+ * (int32 at 1288), sampling rate (double at 1296) and pre-trigger samples (int32 at 1316), all big-endian.
+ */
+static bool readCtfTiming(const std::string& dsPath, CtfTiming& timing)
+{
+    const std::filesystem::path dir = mne::path_from_utf8(dsPath);
+    std::string stem = mne::utf8_from_path(dir.filename());
+    if (stem.empty())
+        stem = mne::utf8_from_path(dir.parent_path().filename());
+    if (stem.ends_with(".ds"))
+        stem.resize(stem.size() - 3);
+    const std::filesystem::path res4 = dir / mne::path_from_utf8(stem + ".res4");
+    auto stream = mne::FileByteStream::open(res4, mne::FileByteStream::Mode::Read);
+    std::int32_t nSamples = 0;
+    std::int32_t preTrigger = 0;
+    double sfreq = 0.0;
+    if (!stream || !stream->seek(1288) || !stream->read_big_endian(nSamples) || !stream->seek(1296) || !stream->read_big_endian(sfreq) || !stream->seek(1316) || !stream->read_big_endian(preTrigger)) {
+        mne::Log::critical("Cannot read the res4 file {}", mne::utf8_from_path(res4));
+        return false;
+    }
+    timing = {sfreq, nSamples, preTrigger};
+    return true;
+}
+
+//=============================================================================================================
+
 int main(int argc, char* argv[])
 {
     mne::CommandLineParser parser("Convert CTF marker files to MNE event format.\n\n"
-                                  "Output format: sample 0 event_id (one event per line).");
+                                  "Output format: sample 0 event_id (one event per line), where sample counts from the\n"
+                                  "start of the data: trial * samples per trial + pre-trigger samples + time * sfreq.");
     parser.add_help_option();
     parser.add_version_option();
-    parser.add_option({{"markers"}, "CTF marker file.", "file", {}});
+    parser.add_option({{"markers"}, "CTF marker file (default: MarkerFile.mrk of --ds).", "file", {}});
+    parser.add_option({{"ds"}, "CTF .ds directory; its res4 file gives the timing of the markers.", "dir", {}});
+    parser.add_option({{"sfreq"}, "Sampling frequency, for marker files of continuous (single-trial) data.", "Hz", {}});
     parser.add_option({{"out"}, "Output event file (text format).", "file", {}});
     parser.process(argc, argv, "mne_convert_ctf_markers", PROGRAM_VERSION);
 
-    const std::string markersFile = parser.value("markers");
+    const std::string dsPath = parser.value("ds");
+    std::string markersFile = parser.value("markers");
     const std::string outFile = parser.value("out");
+    if (markersFile.empty() && !dsPath.empty())
+        markersFile = mne::utf8_from_path(mne::path_from_utf8(dsPath) / "MarkerFile.mrk");
 
     if (markersFile.empty()) {
-        mne::Log::critical("--markers is required.");
+        mne::Log::critical("--markers or --ds is required.");
         return 1;
     }
     if (outFile.empty()) {
         mne::Log::critical("--out is required.");
+        return 1;
+    }
+
+    CtfTiming timing;
+    if (!dsPath.empty()) {
+        if (!readCtfTiming(dsPath, timing))
+            return 1;
+    } else if (parser.is_set("sfreq")) {
+        timing.sfreq = mne::to_double(parser.value("sfreq")).value_or(0.0);
+    }
+    if (!(timing.sfreq > 0.0)) {
+        mne::Log::critical("A positive sampling frequency is required: give --ds or --sfreq.");
         return 1;
     }
 
@@ -189,25 +225,31 @@ int main(int argc, char* argv[])
         return 1;
     }
 
+    // Event samples, in file order
+    std::vector<std::array<int, 2>> events; // sample, event id
+    for (const CtfMarker& marker : markers) {
+        mne::Log::info("Marker '{}' (id={}): {} events", marker.name, marker.eventId, static_cast<long long>(marker.samples.size()));
+        for (const CtfMarkerSample& sample : marker.samples) {
+            if (sample.trial != 0 && timing.nSamples <= 0) {
+                mne::Log::critical("Marker '{}' is in trial {}; the samples per trial come from --ds.", marker.name, sample.trial);
+                return 1;
+            }
+            const long long offset = static_cast<long long>(sample.trial) * timing.nSamples + timing.preTrigger;
+            events.push_back({static_cast<int>(offset + std::llround(sample.time * timing.sfreq)), marker.eventId});
+        }
+    }
+    std::ranges::stable_sort(events, {}, [](const std::array<int, 2>& event) { return event[0]; });
+
     // Write MNE event format
     std::ofstream out(mne::path_from_utf8(outFile));
     if (!out) {
         mne::Log::critical("Cannot open output file: {}", outFile);
         return 1;
     }
-
-    int totalEvents = 0;
-
-    for (const CtfMarker& marker : markers) {
-        mne::Log::info("Marker '{}' (id={}): {} events", marker.name, marker.eventId, static_cast<long long>(marker.samples.size()));
-
-        for (int sample : marker.samples) {
-            std::print(out, "{} 0 {}\n", sample, marker.eventId);
-            ++totalEvents;
-        }
-    }
+    for (const auto& [sample, eventId] : events)
+        std::print(out, "{} 0 {}\n", sample, eventId);
 
     out.close();
-    mne::Log::info("Written {} events to: {}", totalEvents, outFile);
+    mne::Log::info("Written {} events to: {}", static_cast<long long>(events.size()), outFile);
     return 0;
 }

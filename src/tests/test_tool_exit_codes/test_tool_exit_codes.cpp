@@ -129,7 +129,7 @@ const QList<ToolContract>& contractTable()
 
         // Conversion
         tool("tools/conversion/mne_brain_vision2fiff", {"--vhdr", M, "--out", O}),
-        tool("tools/conversion/mne_convert_ctf_markers", {"--markers", M, "--out", O}),
+        tool("tools/conversion/mne_convert_ctf_markers", {"--markers", M, "--sfreq", "1000", "--out", O}),
         tool("tools/conversion/mne_convert_dig_data", {"--fif", M, "--hptsout", O}),
         // An unreadable --meas used to escape as an uncaught mne::Error and abort the tool
         tool("tools/conversion/mne_convert_lspcov", {"--lspcov", M, "--meas", M, "--outasc", O}),

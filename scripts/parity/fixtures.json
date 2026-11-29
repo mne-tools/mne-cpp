@@ -132,6 +132,51 @@
         "src/tests/test_mne_source_space_ops_python/data/sample-vol25-src.fif": "9e31c11f1e9547e7386e3253283a558bef399359b1fd406baae0552b2e1a7f82"
       }
     },
+    "test_source_estimate_io": {
+      "generators": [
+        "src/tests/test_source_estimate_io/make_stc_fixtures.py"
+      ],
+      "fixtures": {
+        "src/tests/test_source_estimate_io/data/py-lh.stc": "54494ae305d19e008244e5636348dcb4c11e010226383c881c84ef94580026f5",
+        "src/tests/test_source_estimate_io/data/py-rh.stc": "e41278cb4c0ad620bc327f385892715e2fb7a05bb9bdd11c39a9e1464e1c4d75",
+        "src/tests/test_source_estimate_io/data/pyw-lh.w": "01444d86c1d2fdd4640c2136fde73fb29aac660d9c46e5882ce0c8d6fe4c16d4",
+        "src/tests/test_source_estimate_io/data/pyw-rh.w": "e5c464bb489166c1e07af41a44c631a6fa8a82d729cefbf5fdf1370f102b8d54"
+      }
+    },
+    "test_tool_conversion_extended": {
+      "generators": [
+        "src/tests/test_tool_conversion_extended/data/make_conversion_fixtures.py"
+      ],
+      "fixtures": {
+        "src/tests/test_tool_conversion_extended/data/conversion_oracle.json": "a55fa4bf6b28cf5b2d9985ac0924ca122815d7b55421881c8b8407626d94b516",
+        "src/tests/test_tool_conversion_extended/data/float.mgh": "574ef286ca39fbb5baed12640f993b193a0e0e511372874695d55d4f9da19a13",
+        "src/tests/test_tool_conversion_extended/data/float.mgz": "811acf22a4edb777e2802a585602af767b6a01cc43bd9df0128a057d108bbb87",
+        "src/tests/test_tool_conversion_extended/data/int.mgh": "0bb1a7879f46ad37e08c7a5c60ecd286041fc16f95ab3155bcdc19400e9427f2",
+        "src/tests/test_tool_conversion_extended/data/long.mgh": "7785cbba361b2f549b6e586210e10168d94e75ef9d5b878c0397e22a0b1e4062",
+        "src/tests/test_tool_conversion_extended/data/lspcov-expected-cov.fif": "a1200c23d82be3a1a0a958605acfd9914d535dc4002f78c3b792ef4bee0b2a5c",
+        "src/tests/test_tool_conversion_extended/data/lspcov-meas-raw.fif": "3b5741fcdb498438b0a00b8cf16888389c70f9d8cfca6875b076727a3e229621",
+        "src/tests/test_tool_conversion_extended/data/lspcov.lsp": "80da347a4b9ef69c20df6214f18bfa0e66e5c9b38a7ce2af53cad9b8727a730f",
+        "src/tests/test_tool_conversion_extended/data/short.mgh": "dba735f65f70a3e2d104de231602fd8688ded7a0672bb52c9472001bf38f6570",
+        "src/tests/test_tool_conversion_extended/data/synth.cal": "a3305c457782c79ad976518b3444fb872c5fb9d23c58ffd89f218e2495d85ca5",
+        "src/tests/test_tool_conversion_extended/data/synth.ds/MarkerFile.mrk": "fb4f06f8e55ce64afc6a3afd75cdde7a95c95d82afc2389935993de243d18c85",
+        "src/tests/test_tool_conversion_extended/data/synth.ds/synth.meg4": "39400f16753be83831c778a2e479577b64764906e1f3dbef193c2f31d0df4e8a",
+        "src/tests/test_tool_conversion_extended/data/synth.ds/synth.res4": "3c7d93211bc3ffee8982e78388d0f9909408e92d75ad7f564722e82abb550806",
+        "src/tests/test_tool_conversion_extended/data/synth.elp": "b5e4c5077b8fda70a88043b9418f95b9614151ac1457f139acc524f214a2ff5f",
+        "src/tests/test_tool_conversion_extended/data/synth.hpi": "b8139507ed126dee38e57162f73d7f9feaa5daa226f4bb237854a946ef95628e",
+        "src/tests/test_tool_conversion_extended/data/synth.sns": "2c3931c21fefe6f1d03f3712b0e17db7c7923ff95faa5ff62355850d036cf7d3",
+        "src/tests/test_tool_conversion_extended/data/synth.sqd": "b699ebdcaca3d3187f4cf3e63286cee584919881a4c27877c940210140d57ec1",
+        "src/tests/test_tool_conversion_extended/data/synth.tufts": "6a7bdd5e305311bd3d194819c79091441997e509a252c06918ee8f84abee958d",
+        "src/tests/test_tool_conversion_extended/data/synth_dig.txt": "8785984bcdbb9b1f72de3407410640a7be39d9face974d25180cf8be65e1393b",
+        "src/tests/test_tool_conversion_extended/data/uchar.mgh": "6a07f7ece2e68adc10131b20ec2091175c9f4063708d11725e34b69477fba9c9",
+        "src/tests/test_tool_conversion_extended/data/version2.mgh": "433841e29609b19e61c44f28b53ad17a3b3c2abb14abbf7b022eac9d5e61cc81"
+      }
+    },
+    "test_tool_data_pipeline": {
+      "generators": [],
+      "fixtures": {
+        "src/tests/test_tool_data_pipeline/data/eximia.nxe": "6e8cfa23ada042b960babfaaf98588eb2587e6c909cd48942891336f018e3e48"
+      }
+    },
     "test_viz_brain_view": {
       "generators": [],
       "fixtures": {
@@ -155,21 +200,6 @@
       "generators": [],
       "fixtures": {
         "src/tests/test_viz_fonts/data/fonts_sample.png": "f03fad024c37a77a617a0a455de93603082e42ae681365c720f7dd5981e8df4e"
-      }
-    },
-    "test_viz_topomap_python": {
-      "generators": [
-        "src/tests/test_viz_topomap_python/data/make_topomap_oracle.py"
-      ],
-      "fixtures": {
-        "src/tests/test_viz_topomap_python/data/topo_map.png": "1518892ac3cb1f25c43acc6988301efa7f047ad50e4fce6037a0d32ecec455e1",
-        "src/tests/test_viz_topomap_python/data/topomap_oracle.json": "1d731fa570feecf296f8c8c5d7d46897811908d66da4bb2bf5de81f8a4c21018"
-      }
-    },
-    "test_viz_trace_browser": {
-      "generators": [],
-      "fixtures": {
-        "src/tests/test_viz_trace_browser/data/trace_browser.png": "1eee15f03cceeff0b046bc901be7e26d2bf79a0a95ff7d4a05325cf02d0d2ad4"
       }
     },
     "test_viz_form_view": {
@@ -207,6 +237,21 @@
         "src/tests/test_viz_render/data/vector_plot.svg": "f4d3fc30fcb7a12d0868364ae0e27bb0187220085c7f1cacd75d38227423a20b"
       }
     },
+    "test_viz_topomap_python": {
+      "generators": [
+        "src/tests/test_viz_topomap_python/data/make_topomap_oracle.py"
+      ],
+      "fixtures": {
+        "src/tests/test_viz_topomap_python/data/topo_map.png": "1518892ac3cb1f25c43acc6988301efa7f047ad50e4fce6037a0d32ecec455e1",
+        "src/tests/test_viz_topomap_python/data/topomap_oracle.json": "1d731fa570feecf296f8c8c5d7d46897811908d66da4bb2bf5de81f8a4c21018"
+      }
+    },
+    "test_viz_trace_browser": {
+      "generators": [],
+      "fixtures": {
+        "src/tests/test_viz_trace_browser/data/trace_browser.png": "1eee15f03cceeff0b046bc901be7e26d2bf79a0a95ff7d4a05325cf02d0d2ad4"
+      }
+    },
     "test_viz_trace_view": {
       "generators": [],
       "fixtures": {
@@ -215,23 +260,6 @@
         "src/tests/test_viz_trace_view/data/trace_markers.svg": "8be2f1768ce82b725726a2d2420d75d31ddbf7abd2e0ea7877ece696adcae723",
         "src/tests/test_viz_trace_view/data/trace_view_overlays.svg": "0d06988f7b3a675b0d2f4790943062f7219b1c1e62574ef7f6c6ef86f7f2afd5",
         "src/tests/test_viz_trace_view/data/trace_view_selection.svg": "83cbd091c34813ac658699769e265b33247f6782d9a1c3239bae28cea3a4ba92"
-      }
-    },
-    "test_source_estimate_io": {
-      "generators": [
-        "src/tests/test_source_estimate_io/make_stc_fixtures.py"
-      ],
-      "fixtures": {
-        "src/tests/test_source_estimate_io/data/py-lh.stc": "54494ae305d19e008244e5636348dcb4c11e010226383c881c84ef94580026f5",
-        "src/tests/test_source_estimate_io/data/py-rh.stc": "e41278cb4c0ad620bc327f385892715e2fb7a05bb9bdd11c39a9e1464e1c4d75",
-        "src/tests/test_source_estimate_io/data/pyw-lh.w": "01444d86c1d2fdd4640c2136fde73fb29aac660d9c46e5882ce0c8d6fe4c16d4",
-        "src/tests/test_source_estimate_io/data/pyw-rh.w": "e5c464bb489166c1e07af41a44c631a6fa8a82d729cefbf5fdf1370f102b8d54"
-      }
-    },
-    "test_tool_data_pipeline": {
-      "generators": [],
-      "fixtures": {
-        "src/tests/test_tool_data_pipeline/data/eximia.nxe": "6e8cfa23ada042b960babfaaf98588eb2587e6c909cd48942891336f018e3e48"
       }
     }
   }

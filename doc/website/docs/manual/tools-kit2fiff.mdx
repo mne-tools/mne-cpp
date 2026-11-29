@@ -34,6 +34,8 @@ mne_kit2fiff [options]
 
 The tool reads KIT MEG data and converts it to FIFF format. Optionally, sensor layout information (`--sns`) and HPI coil positions (`--hpi`) can be provided for accurate coordinate transformations. Stimulus channels can be specified with `--stim` to be included as trigger channels in the output.
 
+The tool reads a simple fixed-offset header (channels, sampling rate, samples and data offset at bytes 128-155, 16-bit samples). KIT/Ricoh `.sqd`/`.con` files with the directory header that `mne.io.read_raw_kit` reads are not supported yet; the tool rejects a header whose samples do not fit in the file.
+
 ### Workflow Context
 
 This tool is the entry point for processing KIT MEG data with MNE:

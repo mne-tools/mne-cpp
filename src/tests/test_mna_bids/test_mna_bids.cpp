@@ -41,6 +41,7 @@
 #include <QFile>
 #include <QFileInfo>
 #include <QCoreApplication>
+#include <QMap>
 
 //=============================================================================================================
 // STL INCLUDES
@@ -102,6 +103,11 @@ private slots:
     void testConverterPackScansBidsTree();
     void testConverterConvert();
     void testConverterInvalidCommand();
+    void testConverterVersionAndMissingArguments();
+    void testConverterExtractReferencesAndFallbacks();
+    void testConverterPackFlatDirectoryRoles();
+    void testConverterPackFailures();
+    void testConverterConvertMnxToMnaAndErrors();
 
     // ── Edge cases ──────────────────────────────────────────────────
     void testExtractEmptyProject();
@@ -127,6 +133,8 @@ private:
     static void extractAll(const MnaProject& project, const QString& dir);
     void createBidsTree(const QString& rootDir);
     QString findTool(const QString& name);
+    /** Runs mne_mna_bids_converter with @p args in @p workDir; returns its exit code, -1 if it did not finish. */
+    int runConverter(const QStringList& args, const QString& workDir = {}, QString* output = nullptr) const;
 
     QTemporaryDir m_tempDir;
     QString m_showMnaPath;
@@ -782,6 +790,268 @@ void TestMnaBids::testConverterInvalidCommand()
     proc.start(m_converterPath, QStringList() << "foobar");
     QVERIFY(proc.waitForFinished(5000));
     QVERIFY(proc.exitCode() != 0);
+}
+
+int TestMnaBids::runConverter(const QStringList& args, const QString& workDir, QString* output) const
+{
+    QProcess proc;
+    proc.setProcessChannelMode(QProcess::MergedChannels);
+    if (!workDir.isEmpty())
+        proc.setWorkingDirectory(workDir);
+    proc.start(m_converterPath, args);
+    if (!proc.waitForFinished(10000) || proc.exitStatus() != QProcess::NormalExit)
+        return -1;
+    if (output)
+        *output = QString::fromUtf8(proc.readAll());
+    return proc.exitCode();
+}
+
+void TestMnaBids::testConverterVersionAndMissingArguments()
+{
+    if (m_converterPath.isEmpty())
+        QSKIP("mne_mna_bids_converter not found");
+
+    QString output;
+    QCOMPARE(runConverter({"--version"}, {}, &output), 0);
+    QVERIFY2(output.contains("mne_mna_bids_converter " MNE_CPP_VERSION), qPrintable(output));
+    // Without arguments the usage goes to stderr with exit code 1
+    QCOMPARE(runConverter({}, {}, &output), 1);
+    QVERIFY(output.contains("Usage: mne_mna_bids_converter"));
+    for (const char* command : {"extract", "pack", "convert"}) {
+        QCOMPARE(runConverter({QString::fromLatin1(command), m_tempDir.filePath("only-one")}), 1);
+    }
+    QCOMPARE(runConverter({"extract", m_tempDir.filePath("missing.mnx"), m_tempDir.filePath("x")}), 1);
+    QCOMPARE(runConverter({"convert", m_tempDir.filePath("missing.mna"), m_tempDir.filePath("x.mnx")}), 1);
+}
+
+void TestMnaBids::testConverterExtractReferencesAndFallbacks()
+{
+    if (m_converterPath.isEmpty())
+        QSKIP("mne_mna_bids_converter not found");
+
+    // A project without subjects cannot be extracted
+    MnaProject empty;
+    empty.name = "Empty";
+    QVERIFY(write(empty, m_tempDir.filePath("x_empty.mna")));
+    QCOMPARE(runConverter({"extract", m_tempDir.filePath("x_empty.mna"), m_tempDir.filePath("x_empty_out")}), 1);
+
+    // Linked files are copied from beside the project (an absolute path stays absolute); embedded files without a
+    // path go to sub-<subject>/ses-<session>/<anat|bem|meg|source|other>/file_<n>
+    const QString root = m_tempDir.filePath("x_refs");
+    QVERIFY(QDir().mkpath(root + "/src/data"));
+    QFile linked(root + "/src/data/linked.fif");
+    QVERIFY(linked.open(QIODevice::WriteOnly));
+    linked.write("linked bytes");
+    linked.close();
+    QFile absolute(root + "/absolute.bin");
+    QVERIFY(absolute.open(QIODevice::WriteOnly));
+    absolute.write("absolute bytes");
+    absolute.close();
+
+    MnaProject proj;
+    proj.name = "Refs";
+    MnaSubject subj;
+    subj.id = "p1";
+    MnaSession sess;
+    sess.id = "s1";
+    MnaRecording rec;
+    rec.id = "r1";
+    const auto linkedRef = [](const std::string& path) {
+        MnaFileRef ref;
+        ref.role = MnaFileRole::Raw;
+        ref.path = path;
+        ref.embedded = false;
+        return ref;
+    };
+    rec.files.push_back(linkedRef("data/linked.fif"));
+    rec.files.push_back(linkedRef("data/missing.fif"));
+    rec.files.push_back(linkedRef(QDir(root).filePath("absolute.bin").toStdString()));
+    const std::vector<MnaFileRole> roles = {MnaFileRole::Surface, MnaFileRole::Bem, MnaFileRole::Digitizer,
+                                            MnaFileRole::SourceEstimate, MnaFileRole::Custom};
+    for (std::size_t k = 0; k < roles.size(); ++k) {
+        MnaFileRef ref;
+        ref.role = roles[k];
+        ref.embedded = true;
+        ref.data.assign(k + 1, std::byte{0x5a});
+        rec.files.push_back(ref);
+    }
+    MnaFileRef emptyEmbedded;
+    emptyEmbedded.role = MnaFileRole::Raw;
+    emptyEmbedded.path = "empty.bin";
+    emptyEmbedded.embedded = true;
+    rec.files.push_back(emptyEmbedded);
+    MnaFileRef blocked;
+    blocked.role = MnaFileRole::Raw;
+    blocked.path = "blocker/x.bin";
+    blocked.embedded = true;
+    blocked.data.assign(3, std::byte{1});
+    rec.files.push_back(blocked);
+    sess.recordings.push_back(rec);
+    subj.sessions.push_back(sess);
+    proj.subjects.push_back(subj);
+    QVERIFY(write(proj, root + "/src/refs.mna"));
+
+    const QString out = root + "/out";
+    QVERIFY(QDir().mkpath(out));
+    QFile blocker(out + "/blocker");
+    QVERIFY(blocker.open(QIODevice::WriteOnly));
+    blocker.close();
+    QString log;
+    QCOMPARE(runConverter({"extract", root + "/src/refs.mna", out + "/"}, {}, &log), 0);
+    // An absolute path is its own target, which is not copied onto itself; the blocked file fails as well
+    QVERIFY2(log.contains("Extracted: 6  Skipped: 2"), qPrintable(log));
+    QVERIFY2(log.contains("(copy error)"), qPrintable(log));
+
+    const auto contents = [](const QString& path) {
+        QFile file(path);
+        return file.open(QIODevice::ReadOnly) ? file.readAll() : QByteArray("<missing>");
+    };
+    QCOMPARE(contents(out + "/data/linked.fif"), QByteArray("linked bytes"));
+    QCOMPARE(contents(QDir(root).filePath("absolute.bin")), QByteArray("absolute bytes"));
+    const QStringList dirs = {"anat", "bem", "meg", "source", "other"};
+    for (int k = 0; k < dirs.size(); ++k) {
+        // file_<n> counts the files extracted before it, starting with the linked one
+        const QString path = QString("%1/sub-p1/ses-s1/%2/file_%3").arg(out, dirs[k]).arg(k + 1);
+        QCOMPARE(contents(path), QByteArray(k + 1, '\x5a'));
+    }
+    QVERIFY(!QFile::exists(out + "/empty.bin"));
+
+    // The sidecar keeps every reference, none embedded
+    const MnaProject sidecar = read(out + "/project.mna");
+    QCOMPARE(sidecar.subjects[0].sessions[0].recordings[0].files.size(), rec.files.size());
+    for (const MnaFileRef& ref : sidecar.subjects[0].sessions[0].recordings[0].files)
+        QVERIFY(!ref.embedded && ref.data.empty());
+
+    // A sidecar that cannot be written fails the extraction
+    const QString blockedOut = root + "/out2";
+    QVERIFY(QDir().mkpath(blockedOut + "/project.mna"));
+    QCOMPARE(runConverter({"extract", root + "/src/refs.mna", blockedOut}), 1);
+}
+
+void TestMnaBids::testConverterPackFlatDirectoryRoles()
+{
+    if (m_converterPath.isEmpty())
+        QSKIP("mne_mna_bids_converter not found");
+
+    // A flat directory is one subject "." with session "01"; the roles follow the file names, hidden files are
+    // skipped, and a file in an eeg/ directory of a BIDS tree defaults to Raw
+    const QString root = m_tempDir.filePath("x_flat");
+    QVERIFY(QDir().mkpath(root + "/flat"));
+    const QMap<QString, MnaFileRole> expected = {
+        {"lh.white", MnaFileRole::Surface}, {"lh.aparc.annot", MnaFileRole::Annotation}, {"brain.stc", MnaFileRole::SourceEstimate}, {"sample-bem.fif", MnaFileRole::Bem}, {"sample-oct-6-src.fif", MnaFileRole::SourceSpace}, {"all-trans.fif", MnaFileRole::Transform}, {"sample-ave.fif", MnaFileRole::Evoked}, {"sample-fwd.fif", MnaFileRole::Forward}, {"sample-inv.fif", MnaFileRole::Inverse}, {"noise-cov.fif", MnaFileRole::Covariance}, {"sample_raw.fif", MnaFileRole::Raw}, {"head_dig.fif", MnaFileRole::Digitizer}, {"README", MnaFileRole::Custom}};
+    for (auto it = expected.begin(); it != expected.end(); ++it) {
+        QFile file(root + "/flat/" + it.key());
+        QVERIFY(file.open(QIODevice::WriteOnly));
+        file.write(it.key().toUtf8());
+    }
+    QFile hidden(root + "/flat/.DS_Store");
+    QVERIFY(hidden.open(QIODevice::WriteOnly));
+    hidden.close();
+
+    // Relative input with a trailing separator, run from the parent directory; --no-embed for an .mnx
+    QCOMPARE(runConverter({"pack", "flat/", "flat.mnx", "--no-embed"}, root), 0);
+    MnaProject packed = read(root + "/flat.mnx");
+    QCOMPARE(packed.subjects.size(), std::size_t(1));
+    QCOMPARE(packed.subjects[0].id, std::string("."));
+    QCOMPARE(packed.subjects[0].sessions[0].id, std::string("01"));
+    const std::vector<MnaFileRef>& files = packed.subjects[0].sessions[0].recordings[0].files;
+    QCOMPARE(static_cast<qsizetype>(files.size()), expected.size());
+    for (const MnaFileRef& ref : files) {
+        // Relative to the packed directory, however it was given (it used to keep the "flat/" of the argument)
+        const QString name = QString::fromStdString(ref.path);
+        QVERIFY2(expected.contains(name), qPrintable(name));
+        QVERIFY2(ref.role == expected[name], qPrintable(name));
+        QVERIFY(!ref.embedded);
+        QCOMPARE(ref.size_bytes, static_cast<std::int64_t>(name.toUtf8().size()));
+        QCOMPARE(ref.format, name.contains('.') ? name.section('.', -1).toStdString() : std::string());
+    }
+
+    // --embed for an .mna; a BIDS eeg/ directory gives its unknown files the role Raw
+    QVERIFY(QDir().mkpath(root + "/bids/sub-x/ses-2/eeg"));
+    QFile eeg(root + "/bids/sub-x/ses-2/eeg/recording.bin");
+    QVERIFY(eeg.open(QIODevice::WriteOnly));
+    eeg.write("eeg");
+    eeg.close();
+    QCOMPARE(runConverter({"pack", root + "/bids", root + "/bids.mna", "--embed"}), 0);
+    packed = read(root + "/bids.mna");
+    QCOMPARE(packed.subjects[0].id, std::string("x"));
+    QCOMPARE(packed.subjects[0].sessions[0].id, std::string("2"));
+    const MnaFileRef& raw = packed.subjects[0].sessions[0].recordings[0].files.at(0);
+    QVERIFY(raw.role == MnaFileRole::Raw);
+    QCOMPARE(raw.path, std::string("sub-x/ses-2/eeg/recording.bin"));
+}
+
+void TestMnaBids::testConverterPackFailures()
+{
+    if (m_converterPath.isEmpty())
+        QSKIP("mne_mna_bids_converter not found");
+
+    const QString root = m_tempDir.filePath("x_packfail");
+    createBidsTree(root);
+
+    // An unreadable sidecar, an output that cannot be written
+    QFile sidecar(root + "/project.mna");
+    QVERIFY(sidecar.open(QIODevice::WriteOnly));
+    sidecar.write("not a project");
+    sidecar.close();
+    QCOMPARE(runConverter({"pack", root, m_tempDir.filePath("x_packfail.mnx")}), 1);
+    QVERIFY(QFile::remove(root + "/project.mna"));
+    QCOMPARE(runConverter({"pack", root, m_tempDir.filePath("no/such/dir/x.mnx")}), 1);
+
+    // A sidecar naming a file that is gone keeps the reference without data
+    MnaProject proj = createTestProject(false);
+    proj.subjects[0].sessions[0].recordings[0].files[0].path = "sub-sample/ses-01/anat/gone.pial";
+    QVERIFY(write(proj, root + "/project.mna"));
+    QCOMPARE(runConverter({"pack", root, m_tempDir.filePath("x_packgone.mnx")}), 0);
+    const MnaProject packed = read(m_tempDir.filePath("x_packgone.mnx"));
+    QVERIFY(!packed.subjects[0].sessions[0].recordings[0].files[0].embedded);
+    QVERIFY(packed.subjects[0].sessions[0].recordings[0].files[1].embedded);
+
+#ifdef Q_OS_UNIX
+    // A file that cannot be read while scanning is listed without data
+    QVERIFY(QFile::remove(root + "/project.mna"));
+    const QString locked = root + "/sub-sample/ses-01/meg/sample_raw.fif";
+    QVERIFY(QFile::setPermissions(locked, QFileDevice::WriteOwner));
+    QFile probe(locked);
+    if (!probe.open(QIODevice::ReadOnly)) {
+        QCOMPARE(runConverter({"pack", root, m_tempDir.filePath("x_packlocked.mnx")}), 0);
+        const MnaProject scanned = read(m_tempDir.filePath("x_packlocked.mnx"));
+        bool found = false;
+        for (const MnaFileRef& ref : scanned.subjects[0].sessions[0].recordings[0].files) {
+            if (ref.path == "sub-sample/ses-01/meg/sample_raw.fif") {
+                found = true;
+                QVERIFY(ref.data.empty());
+            }
+        }
+        QVERIFY(found);
+    }
+    QVERIFY(QFile::setPermissions(locked, QFileDevice::ReadOwner | QFileDevice::WriteOwner));
+#endif
+}
+
+void TestMnaBids::testConverterConvertMnxToMnaAndErrors()
+{
+    if (m_converterPath.isEmpty())
+        QSKIP("mne_mna_bids_converter not found");
+
+    // .mnx -> .mna drops the embedded data and keeps the references
+    const MnaProject proj = createTestProject(true);
+    QVERIFY(write(proj, m_tempDir.filePath("x_conv.mnx")));
+    QString log;
+    QCOMPARE(runConverter({"convert", m_tempDir.filePath("x_conv.mnx"), m_tempDir.filePath("x_conv.mna")}, {}, &log), 0);
+    QVERIFY2(log.contains("embedded data will be dropped"), qPrintable(log));
+    const MnaProject converted = read(m_tempDir.filePath("x_conv.mna"));
+    const auto& files = converted.subjects[0].sessions[0].recordings[0].files;
+    QCOMPARE(files.size(), proj.subjects[0].sessions[0].recordings[0].files.size());
+    for (std::size_t k = 0; k < files.size(); ++k) {
+        QVERIFY(!files[k].embedded && files[k].data.empty());
+        QCOMPARE(files[k].path, proj.subjects[0].sessions[0].recordings[0].files[k].path);
+    }
+
+    // .mna -> .mnx keeps a reference whose file is missing; an output that cannot be written fails
+    QCOMPARE(runConverter({"convert", m_tempDir.filePath("x_conv.mna"), m_tempDir.filePath("x_conv2.mnx")}, {}, &log), 0);
+    QVERIFY2(log.contains("keeping as reference"), qPrintable(log));
+    QCOMPARE(runConverter({"convert", m_tempDir.filePath("x_conv.mna"), m_tempDir.filePath("no/such/dir/x.mnx")}), 1);
 }
 
 //=============================================================================================================

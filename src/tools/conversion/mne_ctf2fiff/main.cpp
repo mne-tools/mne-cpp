@@ -69,8 +69,11 @@ constexpr auto CTF_SEN_TYPE_REF_GRAD = 1; // Reference gradiometer
 constexpr auto CTF_SEN_TYPE_EEG = 9;      // EEG channel
 constexpr auto CTF_SEN_TYPE_STIM = 11;    // Stimulus/trigger
 
-// CTF res4 structure sizes
-constexpr auto CTF_RES4_HEADER_SIZE = 1844;
+// CTF res4 layout (MNE-C read_res4.c, mne/io/ctf/res4.py)
+constexpr auto CTF_RES4_NSAMP_OFFSET = 1288; // int32 samples per trial, int16 channels
+constexpr auto CTF_RES4_SFREQ_OFFSET = 1296; // double sampling rate, double epoch time, int16 trials
+constexpr auto CTF_RES4_RDLEN_OFFSET = 1836; // int32 length of the run description
+constexpr auto CTF_RES4_HEADER_SIZE = 1844;  // end of the general header, start of the run description
 constexpr auto CTF_SENSOR_RECORD_SIZE = 1328;
 constexpr auto CTF_SENSOR_NAME_SIZE = 32;
 constexpr auto CTF_MAX_COILS = 8;
@@ -179,95 +182,70 @@ static bool parseRes4(CtfDatasetInfo& info)
         return false;
     }
 
-    // Skip header identifier (8 bytes: "MEG41RS" or "MEG42RS")
+    // Header identifier (8 bytes: "MEG41RS" or "MEG42RS")
     char headerTag[9] = {0};
     ds.readRaw(headerTag, 8);
     Log::info("Res4 tag: {}", headerTag);
 
-    // Skip appName (256 bytes), DataOrigin (256 bytes), DataDescription (256 bytes)
-    ds.skip(256 + 256 + 256);
-
-    // General header fields
-    info.nChannels = ds.read<std::int16_t>();
-
-    // Skip some reserved bytes (2 bytes)
-    ds.skip(2);
-
-    // Read sample rate and sample count
-    // After the padding, at offset 1844 - some_offset
-    // The res4 layout varies by version, but typically:
-    // Offset 780: nSamples (int32)
-    // Offset 784: nTrials (int16)
-    // Offset 796: sampleRate (double)
-    ds.seek(776);
+    // General header: samples per trial, channels, sampling rate, epoch time and trials at fixed offsets
+    ds.seek(CTF_RES4_NSAMP_OFFSET);
     info.nSamples = ds.read<std::int32_t>();
-    info.nTrials = ds.read<std::int16_t>();
-
-    ds.skip(6); // padding to align to 8-byte boundary
-
-    // Skip to sample rate position
-    ds.seek(788);
+    info.nChannels = ds.read<std::int16_t>();
+    ds.seek(CTF_RES4_SFREQ_OFFSET);
     info.sfreq = ds.read<double>();
+    ds.skip(8); // epoch time
+    info.nTrials = ds.read<std::int16_t>();
+    ds.seek(CTF_RES4_RDLEN_OFFSET);
+    const std::int32_t runDescLength = ds.read<std::int32_t>();
 
-    // Read data time (epoch length in seconds)
-    double epochTime = ds.read<double>();
-
-    // Skip to number of samples if still 0
-    if (info.nSamples <= 0 || info.sfreq <= 0) {
-        // Try alternative approach: compute from epoch time
-        if (info.sfreq > 0 && epochTime > 0)
-            info.nSamples = static_cast<int>(epochTime * info.sfreq);
+    if (info.nChannels <= 0 || info.nSamples <= 0 || info.nTrials <= 0 || !(info.sfreq > 0.0)) {
+        Log::critical("Invalid res4 header in {}: {} channels, {} samples/trial, {} trials, {} Hz", info.res4Path,
+                      info.nChannels, info.nSamples, info.nTrials, info.sfreq);
+        return false;
     }
-
     Log::info("Res4: {} channels, {} samples/trial, {} trials, {:.1f} Hz", info.nChannels, info.nSamples, info.nTrials, info.sfreq);
 
-    // Seek to sensor records (at fixed offset after general header)
-    ds.seek(CTF_RES4_HEADER_SIZE);
+    // The run description, then the filters (frequency, class, type, parameter count, parameters)
+    ds.seek(CTF_RES4_HEADER_SIZE + static_cast<std::uint64_t>(std::max(runDescLength, 0)));
+    const std::int16_t nFilters = ds.read<std::int16_t>();
+    for (int f = 0; f < nFilters; ++f) {
+        ds.skip(8 + 4 + 4);
+        const std::int16_t nPars = ds.read<std::int16_t>();
+        ds.skip(8 * static_cast<std::uint64_t>(std::max<std::int16_t>(nPars, 0)));
+    }
 
-    // Read sensor information records
-    for (int c = 0; c < info.nChannels; ++c) {
-        const std::uint64_t startPos = ds.pos();
-
-        CtfSensorInfo sen;
-        memset(&sen, 0, sizeof(sen));
-
-        // Sensor name (32 bytes)
+    // All channel names, then one sensor record per channel
+    info.sensors.assign(static_cast<std::size_t>(info.nChannels), CtfSensorInfo{});
+    for (CtfSensorInfo& sen : info.sensors)
         ds.readRaw(sen.name, CTF_SENSOR_NAME_SIZE);
 
-        // Sensor type (2 bytes)
+    for (CtfSensorInfo& sen : info.sensors) {
+        const std::uint64_t startPos = ds.pos();
+
         sen.sensorType = ds.read<std::int16_t>();
+        ds.skip(2 + 4); // original run number, CTF coil type
 
-        // Skip to gains (fixed offsets within sensor record)
-        // original_run_no(2), ctfCoilType(4), reserved(4)
-        ds.skip(2 + 4 + 4);
-
-        // properGain, qGain, ioGain, ioOffset (each 8 bytes)
         sen.properGain = ds.read<double>();
         sen.qGain = ds.read<double>();
         sen.ioGain = ds.read<double>();
         sen.ioOffset = ds.read<double>();
 
-        // Number of coils (2 bytes)
-        const std::int16_t nCoils = ds.read<std::int16_t>();
-        sen.nCoils = std::min(static_cast<int>(nCoils), CTF_MAX_COILS);
+        sen.nCoils = std::clamp(static_cast<int>(ds.read<std::int16_t>()), 0, CTF_MAX_COILS);
+        ds.skip(2 + 4); // gradiometer order, padding
 
-        ds.skip(2); // padding
-
-        // Read coil positions
+        // Coil records: position (cm), padding, normal, padding, turns, padding, area (cm^2)
         for (int j = 0; j < sen.nCoils; ++j) {
-            // CTF coordinates are in cm, convert to m
             sen.coils[j].x = ds.read<double>() * 0.01;
             sen.coils[j].y = ds.read<double>() * 0.01;
             sen.coils[j].z = ds.read<double>() * 0.01;
+            ds.skip(8);
             sen.coils[j].ox = ds.read<double>();
             sen.coils[j].oy = ds.read<double>();
             sen.coils[j].oz = ds.read<double>();
-            sen.coils[j].area = ds.read<double>() * 1e-4; // cm^2 to m^2
+            ds.skip(8 + 2 + 4 + 2);
+            sen.coils[j].area = ds.read<double>() * 1e-4;
         }
 
-        info.sensors.push_back(sen);
-
-        // Skip to next sensor record
         ds.seek(startPos + CTF_SENSOR_RECORD_SIZE);
     }
 
@@ -301,9 +279,9 @@ static bool readMeg4Data(const CtfDatasetInfo& info, MatrixXd& data)
             double gainFactor = 1.0;
             const CtfSensorInfo& sen = info.sensors[c];
 
-            // Total gain: properGain * qGain * ioGain
-            if (sen.properGain != 0.0 && sen.qGain != 0.0 && sen.ioGain != 0.0)
-                gainFactor = 1.0 / (sen.properGain * sen.qGain * sen.ioGain);
+            // Calibration as in MNE-C and MNE-Python: 1 / (properGain * qGain); the I/O gain is not applied
+            if (sen.properGain != 0.0 && sen.qGain != 0.0)
+                gainFactor = 1.0 / (sen.properGain * sen.qGain);
 
             for (int s = 0; s < info.nSamples; ++s) {
                 double val = 0.0;

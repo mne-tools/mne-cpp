@@ -150,8 +150,8 @@ private:
         if (atEnd())
             return false;
         std::getline(m_stream, m_buffer);
-        // Strip comments (lines starting with ; or #)
-        if (m_buffer.starts_with(';') || m_buffer.starts_with('#')) {
+        // Strip comment lines (starting with ;); '#' starts the LISP array prefix of the matrix, e.g. #2A((...))
+        if (m_buffer.starts_with(';')) {
             m_buffer.clear();
         }
         m_pos = 0;

@@ -36,6 +36,7 @@
 //=============================================================================================================
 
 #include <algorithm>
+#include <array>
 #include <cmath>
 #include <cstdlib>
 #include <format>
@@ -97,7 +98,7 @@ static std::optional<float> ctfDigToFloat(std::string_view text)
  * Format: one point per line with x y z coordinates in cm.
  * First three points are fiducials (nasion, left ear, right ear).
  */
-static std::vector<DigPoint> readCtfDig(const std::string& filename, bool numFids)
+static std::vector<DigPoint> readCtfDig(const std::string& filename, [[maybe_unused]] bool numFids)
 {
     std::vector<DigPoint> points;
     std::ifstream in(mne::path_from_utf8(filename));
@@ -130,20 +131,11 @@ static std::vector<DigPoint> readCtfDig(const std::string& filename, bool numFid
         p.r[2] = *z / 100.0f;
 
         if (lineNo < 3) {
-            // First three points are fiducials
+            // First three points are fiducials: nasion, left and right auricular, with the FIFF identifiers. With
+            // --numfids MNE-C reads fiducials labelled 1, 2, 3 instead of by name; the output is the same.
+            constexpr std::array<int, 3> fiducials = {FIFFV_POINT_NASION, FIFFV_POINT_LPA, FIFFV_POINT_RPA};
             p.kind = FIFFV_POINT_CARDINAL;
-            if (numFids) {
-                // 1=nasion, 2=left auricular, 3=right auricular
-                p.ident = lineNo + 1;
-            } else {
-                // Standard order: nasion, left ear, right ear
-                if (lineNo == 0)
-                    p.ident = FIFFV_POINT_NASION;
-                else if (lineNo == 1)
-                    p.ident = FIFFV_POINT_LPA;
-                else
-                    p.ident = FIFFV_POINT_RPA;
-            }
+            p.ident = fiducials[static_cast<std::size_t>(lineNo)];
         } else {
             p.kind = FIFFV_POINT_EXTRA;
             p.ident = lineNo - 3 + 1;
@@ -159,12 +151,12 @@ static std::vector<DigPoint> readCtfDig(const std::string& filename, bool numFid
 //=============================================================================================================
 
 /**
- * Compute head coordinate transform from fiducial points (nasion, LPA, RPA).
- * The Neuromag head coordinate system:
- *   Origin at midpoint between LPA and RPA
- *   X axis toward nasion
- *   Z axis up (y x z = right hand)
- *   Y axis toward LPA
+ * Compute head coordinate transform from fiducial points (nasion, LPA, RPA), like
+ * mne.transforms.get_ras_to_neuromag_trans. The Neuromag head coordinate system:
+ *   X axis from LPA toward RPA
+ *   Origin where the X axis meets its perpendicular through the nasion
+ *   Y axis toward the nasion
+ *   Z axis up (x cross y)
  */
 static bool computeHeadTransform(const DigPoint& nasion, const DigPoint& lpa, const DigPoint& rpa,
                                  Matrix4f& trans)
@@ -173,11 +165,10 @@ static bool computeHeadTransform(const DigPoint& nasion, const DigPoint& lpa, co
     Vector3f l(lpa.r[0], lpa.r[1], lpa.r[2]);
     Vector3f r(rpa.r[0], rpa.r[1], rpa.r[2]);
 
-    Vector3f origin = 0.5f * (l + r);
-    Vector3f ex = (n - origin).normalized();
-    Vector3f ez_tmp = (r - l).normalized();
-    Vector3f ey = ez_tmp.cross(ex).normalized();
-    Vector3f ez = ex.cross(ey).normalized();
+    Vector3f ex = (r - l).normalized();
+    Vector3f origin = l + (n - l).dot(ex) * ex;
+    Vector3f ey = (n - origin).normalized();
+    Vector3f ez = ex.cross(ey);
 
     trans = Matrix4f::Identity();
     trans(0, 0) = ex(0);

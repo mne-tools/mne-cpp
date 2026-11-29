@@ -170,21 +170,19 @@ static bool writeMriDescription(const std::string& filename,
     stream->write_float(FIFF_MRI_HEIGHT_M, &fval);
     stream->write_float(FIFF_MRI_DEPTH_M, &fval);
 
-    // Voxel-to-RAS coordinate transform (identity * 0.001 for COR data)
+    // Voxel to MRI (surface RAS) coordinates in m: FreeSurfer's vox2ras-tkr of a conformed 256^3 1 mm volume,
+    // x = 128 - column, y = slice - 128, z = 128 - row (mm)
     FiffCoordTrans t;
-    t.from = FIFFV_COORD_MRI;
-    t.to = FIFFV_MNE_COORD_RAS;
-    t.trans = Matrix4f::Identity();
-    // COR convention: center at (128,128,128), 1mm voxels
-    t.trans(0, 3) = -0.128f;
-    t.trans(1, 3) = 0.128f;
-    t.trans(2, 3) = 0.128f;
-    // Axes: COR x = -R, y = A, z = S in RAS
+    t.from = FIFFV_MNE_COORD_MRI_VOXEL;
+    t.to = FIFFV_COORD_MRI;
+    t.trans = Matrix4f::Zero();
     t.trans(0, 0) = -0.001f;
-    t.trans(1, 1) = 0.0f;
+    t.trans(0, 3) = 0.128f;
     t.trans(1, 2) = 0.001f;
+    t.trans(1, 3) = -0.128f;
     t.trans(2, 1) = -0.001f;
-    t.trans(2, 2) = 0.0f;
+    t.trans(2, 3) = 0.128f;
+    t.trans(3, 3) = 1.0f;
     t.invtrans = t.trans.inverse();
     stream->write_coord_trans(t);
 

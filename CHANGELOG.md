@@ -302,6 +302,19 @@ aliases; replace the old spelling as below.
   that reported a missing input on stdout only, `mne_dacq_annotator`
   exiting 0 without arguments, and `mne_flash_bem` creating a mistyped
   subjects directory.
+- Conversion tools are tested against MNE-Python read-backs of synthetic
+  fixtures (T1.2; all eight above 96% line coverage) and nine defects are
+  fixed: `mne_ctf2fiff` reads the CTF res4 layout of MNE-C and MNE-Python and
+  calibrates with 1/(proper gain x Q gain), matching `mne.io.read_raw_ctf`;
+  `mne_convert_ctf_markers` reads real `MarkerFile.mrk` files and gives event
+  samples from trial, time and the dataset timing (`--ds`, `--sfreq`);
+  `mne_tufts2fiff` writes standard raw buffers that MNE-Python reads, without
+  double calibration; `mne_ctf_dig2fiff` uses the Neuromag head frame and the
+  FIFF fiducial identifiers; `mne_make_cor_set` writes FreeSurfer's
+  voxel-to-surface-RAS transform; `mne_convert_lspcov` reads `#2A((...))`
+  LISP arrays; `mne_mna_bids_converter pack` stores paths relative to the
+  packed directory; `mne_kit2fiff` rejects headers it cannot read instead of
+  running on (the real KIT/Ricoh format is still open).
 - The coverage gate also holds every library, application, MNE Scan plugin
   and tool to a floor of its own (`unit_floors` in `coverage_policy.json`,
   whole percents seeded from the last coverage run); a unit without a floor

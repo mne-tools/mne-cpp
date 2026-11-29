@@ -311,38 +311,21 @@ int main(int argc, char* argv[])
         }
     }
 
-    // Apply calibrations
-    for (int c = 0; c < nch; c++) {
-        if (cals.size() > c && cals(c) != 0.0f) {
-            data.row(c) *= cals(c);
-        }
-    }
-
+    // The samples stay in A/D units; readers apply the calibration of each channel (ch.cal) as with any raw FIFF file
     //
-    // Write FIFF output
+    // Write FIFF output: measurement info, digitization points and 10 s raw buffers of samples x channels
     //
-    auto stream = FiffStream::start_file(mne::path_from_utf8(outFile));
-    if (!stream) {
-        Log::critical("Cannot create output FIFF file.");
-        return 1;
-    }
-
-    // Measurement info
-    stream->start_block(FIFFB_MEAS);
-    stream->start_block(FIFFB_MEAS_INFO);
-
-    fiff_int_t nchan = nch;
-    stream->write_int(FIFF_NCHAN, &nchan);
-    float sfreq = header.sFreq;
-    stream->write_float(FIFF_SFREQ, &sfreq);
-
-    for (int k = 0; k < nch; k++) {
-        stream->write_ch_info(chs[k]);
-    }
+    FiffInfo info;
+    info.sfreq = header.sFreq;
+    info.nchan = nch;
+    info.chs = chs;
+    for (const FiffChInfo& ch : chs)
+        info.ch_names.push_back(ch.ch_name);
 
     // Digitization points (if electrode positions provided)
     if (elpPositions.rows() > 0) {
-        stream->start_block(FIFFB_ISOTRAK);
+        std::vector<FiffDigPoint> points;
+        points.reserve(static_cast<std::size_t>(elpPositions.rows()));
         for (int k = 0; k < elpPositions.rows(); k++) {
             FiffDigPoint dig;
             dig.kind = (k < 3) ? FIFFV_POINT_CARDINAL : FIFFV_POINT_EEG;
@@ -351,30 +334,24 @@ int main(int argc, char* argv[])
             dig.r[1] = elpPositions(k, 1);
             dig.r[2] = elpPositions(k, 2);
             dig.coord_frame = FIFFV_COORD_HEAD;
-            stream->write_dig_point(dig);
+            points.push_back(dig);
         }
-        stream->end_block(FIFFB_ISOTRAK);
+        info.dig = FiffDigPointSet(std::move(points));
     }
 
-    stream->end_block(FIFFB_MEAS_INFO);
+    Eigen::RowVectorXd writeCals;
+    auto stream = FiffStream::start_writing_raw(mne::path_from_utf8(outFile), info, writeCals);
+    if (!stream) {
+        Log::critical("Cannot create output FIFF file.");
+        return 1;
+    }
 
-    // Raw data
-    stream->start_block(FIFFB_RAW_DATA);
-
-    // Write in 10-second buffers
-    int bufSize = static_cast<int>(10.0f * header.sFreq);
+    const int bufSize = std::max(1, static_cast<int>(10.0f * header.sFreq));
     for (int start = 0; start < nSamples; start += bufSize) {
-        int end = std::min(start + bufSize, nSamples);
-        MatrixXf buf = data.block(0, start, nch, end - start);
-
-        fiff_int_t firstSamp = start;
-        stream->write_int(FIFF_FIRST_SAMPLE, &firstSamp);
-        stream->write_float_matrix(FIFF_DATA_BUFFER, buf);
+        const int end = std::min(start + bufSize, nSamples);
+        stream->write_raw_buffer(data.block(0, start, nch, end - start).cast<double>());
     }
-
-    stream->end_block(FIFFB_RAW_DATA);
-    stream->end_block(FIFFB_MEAS);
-    stream->end_file();
+    stream->finish_writing_raw();
 
     Log::info("Wrote FIFF: {} channels, {} samples at {:.1f} Hz to {}", nch, nSamples, header.sFreq, outFile);
 

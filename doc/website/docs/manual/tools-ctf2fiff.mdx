@@ -29,9 +29,11 @@ mne_ctf2fiff [options]
 
 ## Description
 
-The tool reads all channels, triggers, and metadata from a CTF dataset directory and writes them in FIFF format. The CTF `.ds` directory must contain the `.meg4` data file and the `.res4` resource file.
+The tool reads the channels and data of a CTF dataset directory and writes them in FIFF format. The CTF `.ds` directory must contain the `.meg4` data file and the `.res4` resource file. All trials are concatenated, and each channel is calibrated with `1 / (proper gain * Q gain)` as in MNE-C and `mne.io.read_raw_ctf`.
 
 After conversion, the data retains its original compensation grade. Use `mne_compensate_data` to change the compensation grade if needed.
+
+The conversion is simpler than `mne.io.read_raw_ctf`: the coil locations stay in the CTF device frame, the device-to-head transform is the identity (the `.hc` file is not read), and neither the compensation coefficients nor the markers are written. Convert the markers with [mne_convert_ctf_markers](tools-convert-ctf-markers.mdx).
 
 ### Workflow Context
 

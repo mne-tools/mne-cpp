@@ -112,13 +112,11 @@ static std::string cleanPath(const std::string& path)
 }
 
 /**
- * @return @p path relative to the directory @p dir (taken absolute), both cleaned and joined with '/'; a relative
- *         @p path is only cleaned.
+ * @return @p path relative to the directory @p dir, both taken absolute (relative ones against the working
+ *         directory), cleaned and joined with '/'.
  */
 static std::string relativeFilePath(const std::string& dir, const std::string& path)
 {
-    if (!fsPath(path).is_absolute())
-        return cleanPath(path);
     std::error_code error;
     const std::filesystem::path base = std::filesystem::absolute(fsPath(dir), error).lexically_normal();
     const std::filesystem::path target = std::filesystem::absolute(fsPath(path), error).lexically_normal();
