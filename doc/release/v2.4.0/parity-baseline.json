@@ -25,17 +25,17 @@
     "lock_mismatch": []
   },
   "summary": {
-    "claims": 365,
+    "claims": 368,
     "by_evidence": {
       "cross-validated-static": 174,
       "cross-validated-live": 0,
-      "tested": 190,
+      "tested": 193,
       "unverified": 1
     },
     "by_claim": {
       "equivalent": 139,
       "exceeds": 0,
-      "implemented": 131,
+      "implemented": 134,
       "partial": 95
     },
     "equivalence_without_static_evidence": [],
@@ -43,7 +43,7 @@
       "classes": {
         "cross-validated-static": 32,
         "cross-validated-live": 0,
-        "tested": 69,
+        "tested": 72,
         "unverified": 1
       },
       "parity": {
@@ -1090,6 +1090,33 @@
       "claimed": "implemented",
       "equivalence": null,
       "test": "test_viz_render",
+      "evidence": "tested"
+    },
+    {
+      "source": "classes",
+      "mne_cpp": "TopoInterpolator",
+      "python": "mne.viz.plot_topomap (image interpolation)",
+      "claimed": "implemented",
+      "equivalence": null,
+      "test": "test_viz_topomap_python",
+      "evidence": "tested"
+    },
+    {
+      "source": "classes",
+      "mne_cpp": "TopoInterpolatorOptions",
+      "python": "mne.viz.plot_topomap (image_interp, extrapolate, border)",
+      "claimed": "implemented",
+      "equivalence": null,
+      "test": "test_viz_topomap_python",
+      "evidence": "tested"
+    },
+    {
+      "source": "classes",
+      "mne_cpp": "TopoMapFigure",
+      "python": "mne.viz.plot_topomap",
+      "claimed": "implemented",
+      "equivalence": null,
+      "test": "test_viz_topomap_python",
       "evidence": "tested"
     },
     {

@@ -392,8 +392,8 @@
       "missing_tests": []
     },
     "viz": {
-      "classes": 190,
-      "tested": 181,
+      "classes": 193,
+      "tested": 184,
       "untested": [
         "ElectrodeObject",
         "GeometryInfo",

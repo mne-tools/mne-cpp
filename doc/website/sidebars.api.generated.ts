@@ -803,7 +803,10 @@ const apiSidebar: SidebarsConfig['apiSidebar'] = [
         'api/viz/trace-ruler-tick',
         'api/viz/trace-channel-order',
         'api/viz/sweep-trace-source',
-        'api/viz/rt-raw-browser'
+        'api/viz/rt-raw-browser',
+        'api/viz/topo-interpolator',
+        'api/viz/topo-map-figure',
+        'api/viz/topo-interpolator-options'
       ],
     },
     {

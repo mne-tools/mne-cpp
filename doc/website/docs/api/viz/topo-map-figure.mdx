@@ -1,0 +1,394 @@
+---
+id: topo-map-figure
+title: "mne::viz::TopoMapFigure"
+sidebar_label: TopoMapFigure
+sidebar_position: 208
+---
+
+# TopoMapFigure
+
+**Namespace:** `mne::viz` &nbsp;·&nbsp; **Library:** Visualization Library &nbsp;·&nbsp; **Source:** [`viz/figures/topo_map_figure.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/viz/figures/topo_map_figure.h)
+
+:::info[Python equivalent]
+[`mne.viz.plot_topomap`](https://mne.tools/stable/generated/mne.viz.plot_topomap.html) in MNE-Python.
+:::
+
+`#include <mne/viz/topo_map_figure.h>`
+
+```cpp
+class mne::viz::TopoMapFigure
+```
+
+A topographic map: sensor values interpolated over the head ([`TopoInterpolator`](/docs/api/viz/topo-interpolator)), coloured, with contour lines, the outline of head, nose and ears, the sensors as markers and a colour bar, as a [`SceneFigure`](/docs/api/viz/scene-figure).
+
+The sensors are those of a [`SensorLayout`](/docs/api/viz/sensor-layout), in layout units with y pointing up; hidden and bad sensors take no part in the map, bad ones are drawn red. Without `set_head()` the head is the smallest circle around the bounding-box centre of the sensors that holds them all. As in mne.viz.plot_topomap the map is clipped to the head, enlarged when sensors lie outside it, or to the hull of the sensors with `TopoExtrapolation::Local`; the colour range is symmetric around 0 (from 0 for norms) unless set, and the contour lines lie at round values.
+
+The figure is not zoomable: it lays itself out to the view size. `picture()` renders it at any size, e.g. to export it with `write_svg()` or `to_raster()`.
+
+```cpp title="src/examples/ex_scene/main.cpp"
+// mne.viz.plot_topomap: a left-right gradient over six sensors, interpolated as MNE does (Clough-Tocher)
+TopoMapFigure topoMap;
+topoMap.set_sensors({{"Fz", {0.0, 0.6}}, {"C3", {-0.6, 0.0}}, {"Cz", {0.0, 0.0}}, {"C4", {0.6, 0.0}}, {"Pz", {0.0, -0.6}}, {"Oz", {0.0, -0.95}}});
+topoMap.set_head({0.0, 0.0}, 1.0);
+topoMap.set_values({0.0, -2.0, 0.0, 2.0, 0.0, 0.0});
+topoMap.set_colorbar_label("uV");
+const Expected<void> topoPng = to_raster(topoMap.picture(360, 300, metrics, Font{"", 0.0, 13.0})).save_png(dir / "topomap.png");
+// The interpolator alone, e.g. for a fixed grid re-evaluated for every sample
+TopoInterpolatorOptions options;
+options.interpolation = TopoInterpolation::Cubic; // MNE's image_interp="cubic"
+options.extrapolation = TopoExtrapolation::Head;  // MNE's extrapolate="head", as for EEG
+TopoInterpolator field({{0.0, 0.6}, {-0.6, 0.0}, {0.6, 0.0}, {0.0, -0.6}}, {0.0, 0.0}, 1.0, options);
+field.set_values(std::vector<double>{0.0, -1.0, 1.0, 0.0});
+const double atCentre = field.value_at({0.0, 0.0});
+```
+
+### Inheritance
+
+```mermaid
+classDiagram
+    SceneFigure <|-- TopoMapFigure
+    click SceneFigure href "../../viz/scene-figure/"
+```
+
+---
+
+## Public Methods
+
+### TopoMapFigure()
+
+---
+
+### set_sensors(sensors)
+
+Sets the sensors; their values are reset.
+
+**Parameters:**
+
+- **sensors** : *std::vector&lt; [SensorLayout](/docs/api/viz/sensor-layout)::Sensor &gt;*
+  The sensors with their layout positions.
+
+---
+
+### sensors()
+
+**Returns:**
+
+- *const std::vector&lt; [SensorLayout](/docs/api/viz/sensor-layout)::Sensor &gt; &* — The sensors.
+
+---
+
+### set_head(origin, radius)
+
+Places the head.
+
+**Parameters:**
+
+- **origin** : *[Point](/docs/api/viz/point)*
+  Centre of the head in layout units.
+
+- **radius** : *double*
+  Radius of the head in layout units.
+
+---
+
+### fit_head()
+
+Fits the head around the sensors again, as without `set_head()`.
+
+---
+
+### head_origin()
+
+**Returns:**
+
+- *[Point](/docs/api/viz/point)* — The centre of the head.
+
+---
+
+### head_radius()
+
+**Returns:**
+
+- *double* — The radius of the head.
+
+---
+
+### clip_radius()
+
+**Returns:**
+
+- *double* — The radius the map is clipped to: the head radius, or 1.01 times the farthest sensor beyond it.
+
+---
+
+### set_options(options)
+
+**Parameters:**
+
+- **options** : *[TopoInterpolatorOptions](/docs/api/viz/topo-interpolator-options)*
+  [`Interpolation`](/docs/api/viz/interpolation), extrapolation, border value and spacing.
+
+---
+
+### options()
+
+**Returns:**
+
+- *const [TopoInterpolatorOptions](/docs/api/viz/topo-interpolator-options) &* — [`Interpolation`](/docs/api/viz/interpolation), extrapolation, border value and spacing.
+
+---
+
+### set_values(values)
+
+Sets the values; nothing is drawn but the outline while there are not as many values as sensors.
+
+**Parameters:**
+
+- **values** : *std::vector&lt; double &gt;*
+  One value per sensor, in the order of the sensors.
+
+---
+
+### values()
+
+**Returns:**
+
+- *const std::vector&lt; double &gt; &* — The values, one per sensor.
+
+---
+
+### set_norm(norm)
+
+**Parameters:**
+
+- **norm** : *bool*
+  Whether the values are norms, e.g. gradiometer amplitudes: the colour range starts at 0.
+
+---
+
+### set_color_range(min, max)
+
+Maps `min` to the low and `max` to the high end of the colour map, instead of the automatic range.
+
+**Parameters:**
+
+- **min** : *double*
+  Value at the low end.
+
+- **max** : *double*
+  Value at the high end.
+
+---
+
+### reset_color_range()
+
+Returns to the automatic colour range: +-max|value|, or 0 to max for norms.
+
+---
+
+### color_min()
+
+**Returns:**
+
+- *double* — The value at the low end of the colour map.
+
+---
+
+### color_max()
+
+**Returns:**
+
+- *double* — The value at the high end of the colour map.
+
+---
+
+### set_colormap(name)
+
+**Parameters:**
+
+- **name** : *std::string*
+  Colour map name (see `map_color()`); "RedBlue" by default.
+
+---
+
+### set_contours(count)
+
+**Parameters:**
+
+- **count** : *int*
+  About how many contour lines to draw (MNE's `contours`, 6 by default); 0 for none.
+
+---
+
+### contour_levels()
+
+**Returns:**
+
+- *std::vector&lt; double &gt;* — The values of the contour lines, inside the colour range.
+
+---
+
+### set_resolution(cells)
+
+**Parameters:**
+
+- **cells** : *int*
+  Grid points along each side of the map (MNE's `res`, 64 by default), at least 2.
+
+---
+
+### resolution()
+
+**Returns:**
+
+- *int* — The grid points along each side of the map.
+
+---
+
+### field()
+
+**Returns:**
+
+- *const std::vector&lt; double &gt; &* — The interpolated field on the grid over the clip circle, row by row from the top; NaN where nothing is drawn. Empty without values.
+
+---
+
+### set_title(title)
+
+**Parameters:**
+
+- **title** : *std::string*
+  Title above the map.
+
+---
+
+### set_colorbar_label(label)
+
+**Parameters:**
+
+- **label** : *std::string*
+  Label of the colour bar, e.g. the unit.
+
+---
+
+### set_show_names(show)
+
+**Parameters:**
+
+- **show** : *bool*
+  Whether the sensor names are drawn next to their markers.
+
+---
+
+### set_background(color)
+
+**Parameters:**
+
+- **color** : *[Color](/docs/api/viz/color)*
+  Colour behind the map.
+
+---
+
+### picture(width, height, metrics, font)
+
+Renders the figure on a picture of its own.
+
+**Parameters:**
+
+- **width** : *double*
+  Width of the picture in pixels.
+
+- **height** : *double*
+  Height of the picture in pixels.
+
+- **metrics** : *const [TextMetrics](/docs/api/viz/text-metrics) &*
+  Measures the text.
+
+- **font** : *const [Font](/docs/api/viz/font) &*
+  [`Font`](/docs/api/viz/font) of ticks, labels and names.
+
+**Returns:**
+
+- *[DisplayList](/docs/api/viz/display-list)* — The picture.
+
+---
+
+### bounds()
+
+**Returns:**
+
+- *[Rect](/docs/api/viz/rect)* — The area of the contents in scene coordinates; empty without contents.
+
+---
+
+### draw(canvas, metrics, font)
+
+Draws the contents in scene coordinates; the host has already mapped them to its window.
+
+**Parameters:**
+
+- **canvas** : *[Canvas](/docs/api/viz/canvas) &*
+  [`Canvas`](/docs/api/viz/canvas) to draw on.
+
+- **metrics** : *const [TextMetrics](/docs/api/viz/text-metrics) &*
+  Metrics of the host's fonts, to lay out text.
+
+- **font** : *const [Font](/docs/api/viz/font) &*
+  The host's base font.
+
+---
+
+### zoomable()
+
+**Returns:**
+
+- *bool* — Whether the host fits, zooms and pans the figure; otherwise it lays itself out to the view size.
+
+---
+
+### resize(width, height)
+
+The view size changed; figures that are not zoomable lay themselves out to it.
+
+**Parameters:**
+
+- **width** : *double*
+  Width of the view in pixels.
+
+- **height** : *double*
+  Height of the view in pixels.
+
+---
+
+## Example
+
+- Start here: [ex_scene](../../examples/viz/ex_scene.mdx) — Scene library: draw a figure on a Canvas, plot a line chart, and write both as SVG and PNG without Qt.
+- Full source: [`src/examples/ex_scene/main.cpp`](https://github.com/mne-tools/mne-cpp/tree/staging/src/examples/ex_scene/main.cpp)
+- Build target: `ex_scene` (runs under CTest)
+
+## Used in examples
+
+### [ex_scene](../../examples/viz/ex_scene.mdx)
+
+Scene library: draw a figure on a Canvas, plot a line chart, and write both as SVG and PNG without Qt.
+
+````cpp title="src/examples/ex_scene/main.cpp, line 151"
+// mne.viz.plot_topomap: a left-right gradient over six sensors, interpolated as MNE does (Clough-Tocher)
+TopoMapFigure topoMap;
+topoMap.set_sensors({{"Fz", {0.0, 0.6}}, {"C3", {-0.6, 0.0}}, {"Cz", {0.0, 0.0}}, {"C4", {0.6, 0.0}}, {"Pz", {0.0, -0.6}}, {"Oz", {0.0, -0.95}}});
+topoMap.set_head({0.0, 0.0}, 1.0);
+topoMap.set_values({0.0, -2.0, 0.0, 2.0, 0.0, 0.0});
+topoMap.set_colorbar_label("uV");
+const Expected<void> topoPng = to_raster(topoMap.picture(360, 300, metrics, Font{"", 0.0, 13.0})).save_png(dir / "topomap.png");
+// The interpolator alone, e.g. for a fixed grid re-evaluated for every sample
+TopoInterpolatorOptions options;
+options.interpolation = TopoInterpolation::Cubic; // MNE's image_interp="cubic"
+options.extrapolation = TopoExtrapolation::Head;  // MNE's extrapolate="head", as for EEG
+TopoInterpolator field({{0.0, 0.6}, {-0.6, 0.0}, {0.6, 0.0}, {0.0, -0.6}}, {0.0, 0.0}, 1.0, options);
+field.set_values(std::vector<double>{0.0, -1.0, 1.0, 0.0});
+const double atCentre = field.value_at({0.0, 0.0});
+````
+
+## Authors of this file
+
+- Christoph Dinh &lt;christoph.dinh@mne-cpp.org&gt;

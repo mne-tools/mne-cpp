@@ -72,6 +72,9 @@ The documented classes this example uses most:
 - [SvgOptions](../../api/viz/svg-options.mdx)
 - [SystemFonts](../../api/viz/system-fonts.mdx)
 - [TextMetrics](../../api/viz/text-metrics.mdx)
+- [TopoInterpolatorOptions](../../api/viz/topo-interpolator-options.mdx)
+- [TopoInterpolator](../../api/viz/topo-interpolator.mdx)
+- [TopoMapFigure](../../api/viz/topo-map-figure.mdx)
 - [VectorPlot](../../api/viz/vector-plot.mdx)
 
 ## Source
@@ -111,6 +114,8 @@ The documented classes this example uses most:
 #include <mne/viz/panels/compensator_panel.h>
 #include <mne/viz/figures/svg_renderer.h>
 #include <mne/viz/figures/text_metrics.h>
+#include <mne/viz/figures/topo_interpolator.h>
+#include <mne/viz/figures/topo_map_figure.h>
 
 //=============================================================================================================
 // STL INCLUDES
@@ -225,6 +230,24 @@ int main()
     sensors.draw(sensorCanvas, metrics, Font{"", 0.0, 13.0});
     //! [sensor_layout_usage]
     ok &= expect(sensors.selected() == std::vector<std::size_t>{1}, "a click selects the sensor under it");
+
+    //! [topo_map_usage]
+    // mne.viz.plot_topomap: a left-right gradient over six sensors, interpolated as MNE does (Clough-Tocher)
+    TopoMapFigure topoMap;
+    topoMap.set_sensors({{"Fz", {0.0, 0.6}}, {"C3", {-0.6, 0.0}}, {"Cz", {0.0, 0.0}}, {"C4", {0.6, 0.0}}, {"Pz", {0.0, -0.6}}, {"Oz", {0.0, -0.95}}});
+    topoMap.set_head({0.0, 0.0}, 1.0);
+    topoMap.set_values({0.0, -2.0, 0.0, 2.0, 0.0, 0.0});
+    topoMap.set_colorbar_label("uV");
+    const Expected<void> topoPng = to_raster(topoMap.picture(360, 300, metrics, Font{"", 0.0, 13.0})).save_png(dir / "topomap.png");
+    // The interpolator alone, e.g. for a fixed grid re-evaluated for every sample
+    TopoInterpolatorOptions options;
+    options.interpolation = TopoInterpolation::Cubic; // MNE's image_interp="cubic"
+    options.extrapolation = TopoExtrapolation::Head;  // MNE's extrapolate="head", as for EEG
+    TopoInterpolator field({{0.0, 0.6}, {-0.6, 0.0}, {0.6, 0.0}, {0.0, -0.6}}, {0.0, 0.0}, 1.0, options);
+    field.set_values(std::vector<double>{0.0, -1.0, 1.0, 0.0});
+    const double atCentre = field.value_at({0.0, 0.0});
+    //! [topo_map_usage]
+    ok &= expect(topoPng && topoMap.color_max() == 2.0 && std::abs(atCentre) < 1e-6, "the topomap is symmetric around 0 and zero between opposite sensors");
 
     //! [average_layout_usage]
     // One tile per channel at its layout position, as plot_evoked_topo arranges them

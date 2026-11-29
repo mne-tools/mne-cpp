@@ -274,7 +274,7 @@
       "by_category": {},
       "public_header_includes": 0,
       "q_object": 0,
-      "files": 243,
+      "files": 247,
       "modules": []
     },
     "viz/backends/qt": {

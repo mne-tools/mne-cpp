@@ -11,7 +11,7 @@
   },
   "gates": {
     "G1_test_integrity": {
-      "registered": 303,
+      "registered": 304,
       "conditional": 10,
       "unregistered": 3,
       "without_labels": 0,
@@ -95,6 +95,7 @@
           "test_viz_render",
           "test_viz_rt_sweep",
           "test_viz_settings_form",
+          "test_viz_topomap_python",
           "test_viz_trace_browser",
           "test_viz_trace_buffer",
           "test_viz_trace_view",
@@ -162,6 +163,7 @@
           "test_viz_render",
           "test_viz_rt_sweep",
           "test_viz_settings_form",
+          "test_viz_topomap_python",
           "test_viz_trace_browser",
           "test_viz_trace_buffer",
           "test_viz_trace_view",
@@ -229,6 +231,7 @@
           "test_viz_render",
           "test_viz_rt_sweep",
           "test_viz_settings_form",
+          "test_viz_topomap_python",
           "test_viz_trace_browser",
           "test_viz_trace_buffer",
           "test_viz_trace_view",
@@ -296,6 +299,7 @@
           "test_viz_render",
           "test_viz_rt_sweep",
           "test_viz_settings_form",
+          "test_viz_topomap_python",
           "test_viz_trace_browser",
           "test_viz_trace_buffer",
           "test_viz_trace_view",
@@ -363,6 +367,7 @@
           "test_viz_render",
           "test_viz_rt_sweep",
           "test_viz_settings_form",
+          "test_viz_topomap_python",
           "test_viz_trace_browser",
           "test_viz_trace_buffer",
           "test_viz_trace_view",
@@ -430,6 +435,7 @@
           "test_viz_render",
           "test_viz_rt_sweep",
           "test_viz_settings_form",
+          "test_viz_topomap_python",
           "test_viz_trace_browser",
           "test_viz_trace_buffer",
           "test_viz_trace_view",
@@ -457,12 +463,12 @@
       }
     },
     "G3_api_documentation": {
-      "public_api_units": 727,
+      "public_api_units": 730,
       "exported_not_registered": 2,
-      "example_eligible": 485,
+      "example_eligible": 488,
       "eligible_backed_percent": 99.59,
-      "snippets": 532,
-      "registered_test_percent": 63.45
+      "snippets": 535,
+      "registered_test_percent": 63.6
     },
     "G4_screenshots": {
       "referenced_images": 19,
@@ -494,17 +500,17 @@
         "missing": 145,
         "not-applicable": 8
       },
-      "claims": 365,
+      "claims": 368,
       "claims_by_evidence": {
         "cross-validated-static": 174,
         "cross-validated-live": 0,
-        "tested": 190,
+        "tested": 193,
         "unverified": 1
       },
       "claims_by_status": {
         "equivalent": 139,
         "exceeds": 0,
-        "implemented": 131,
+        "implemented": 134,
         "partial": 95
       },
       "equivalence_without_static_evidence": []
