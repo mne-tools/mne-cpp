@@ -274,6 +274,12 @@ aliases; replace the old spelling as below.
 - The coverage gate holds acq, dsp, fiff, fwd, inv and mne to their own line
   coverage floors (`library_floors` in `scripts/quality/coverage_policy.json`),
   so a weak library on the signal path cannot hide behind the total.
+- The coverage gate also holds every library, application, MNE Scan plugin
+  and tool to a floor of its own (`unit_floors` in `coverage_policy.json`,
+  whole percents seeded from the last coverage run); a unit without a floor
+  must reach the G2 minimum of its scope (`scope_minimums`: libraries 80%,
+  applications 60%, plugins 50%, tools 70%). `check_coverage_gate.py
+  --update-floors` raises floors and never lowers them.
 - Packages and the Qt builds leave out Qt Svg: the deploy scripts drop the
   svg image format and icon engine plugins (and with them QtSvg), and the Qt
   configure steps skip `qtsvg`. MNE-CPP writes SVG with its own writer and
