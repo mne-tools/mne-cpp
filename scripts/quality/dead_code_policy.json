@@ -1,0 +1,151 @@
+{
+  "$comment": "Policy for scripts/quality/check_dead_code.py (v3.0.0 TASK 12, T12.1). Ceilings per area of TODO/FIXME/HACK marker lines (any case), full-line comment lines that look like code (ending in ';', '{' or '}' or starting with a control statement) and their blocks (runs of consecutive lines). Counts may only fall: lower the ceilings with check_dead_code.py --update in the commit that resolves TODOs or deletes commented-out code (T12.2, T12.3); an area without an entry has ceilings of 0, so a renamed library moves its entry. Seeded from the tree of 29 Nov 2026 (baseline of 8 Nov 2026 in doc/dev-notes/v3.0.0-requirements.md: 114 markers, about 2,170 lines in about 1,065 blocks; the same checker on the 8 Nov tree counts 112 markers, 2,028 lines, 973 blocks).",
+  "scan_root": "src",
+  "split_areas": [
+    "src/libs/mne"
+  ],
+  "skip_dirs": {
+    "3rdparty": "Third-party sources (Eigen, Qt, ...); not ours and never read.",
+    "external": "Vendored external sources; not ours."
+  },
+  "skip_files": {
+    "^(?:ui|moc|qrc)_": "Qt uic/moc/rcc output; generated at build time (directories ending in _autogen are skipped too)."
+  },
+  "ceilings": {
+    "src/apps": {
+      "markers": 21,
+      "code_lines": 319,
+      "code_blocks": 172
+    },
+    "src/examples": {
+      "markers": 7,
+      "code_lines": 327,
+      "code_blocks": 156
+    },
+    "src/libs/mne/acq": {
+      "markers": 0,
+      "code_lines": 1,
+      "code_blocks": 1
+    },
+    "src/libs/mne/base": {
+      "markers": 0,
+      "code_lines": 0,
+      "code_blocks": 0
+    },
+    "src/libs/mne/bids": {
+      "markers": 0,
+      "code_lines": 0,
+      "code_blocks": 0
+    },
+    "src/libs/mne/channels": {
+      "markers": 0,
+      "code_lines": 0,
+      "code_blocks": 0
+    },
+    "src/libs/mne/com": {
+      "markers": 0,
+      "code_lines": 0,
+      "code_blocks": 0
+    },
+    "src/libs/mne/connectivity": {
+      "markers": 0,
+      "code_lines": 11,
+      "code_blocks": 8
+    },
+    "src/libs/mne/decoding": {
+      "markers": 0,
+      "code_lines": 0,
+      "code_blocks": 0
+    },
+    "src/libs/mne/dsp": {
+      "markers": 0,
+      "code_lines": 9,
+      "code_blocks": 6
+    },
+    "src/libs/mne/fiff": {
+      "markers": 13,
+      "code_lines": 69,
+      "code_blocks": 34
+    },
+    "src/libs/mne/fs": {
+      "markers": 0,
+      "code_lines": 1,
+      "code_blocks": 1
+    },
+    "src/libs/mne/fwd": {
+      "markers": 1,
+      "code_lines": 6,
+      "code_blocks": 5
+    },
+    "src/libs/mne/ieeg": {
+      "markers": 0,
+      "code_lines": 0,
+      "code_blocks": 0
+    },
+    "src/libs/mne/inv": {
+      "markers": 13,
+      "code_lines": 90,
+      "code_blocks": 39
+    },
+    "src/libs/mne/lsl": {
+      "markers": 0,
+      "code_lines": 0,
+      "code_blocks": 0
+    },
+    "src/libs/mne/math": {
+      "markers": 0,
+      "code_lines": 9,
+      "code_blocks": 9
+    },
+    "src/libs/mne/ml": {
+      "markers": 0,
+      "code_lines": 0,
+      "code_blocks": 0
+    },
+    "src/libs/mne/mna": {
+      "markers": 0,
+      "code_lines": 0,
+      "code_blocks": 0
+    },
+    "src/libs/mne/mne": {
+      "markers": 14,
+      "code_lines": 54,
+      "code_blocks": 22
+    },
+    "src/libs/mne/mri": {
+      "markers": 0,
+      "code_lines": 2,
+      "code_blocks": 1
+    },
+    "src/libs/mne/pybridge": {
+      "markers": 0,
+      "code_lines": 0,
+      "code_blocks": 0
+    },
+    "src/libs/mne/report": {
+      "markers": 0,
+      "code_lines": 0,
+      "code_blocks": 0
+    },
+    "src/libs/mne/sts": {
+      "markers": 0,
+      "code_lines": 1,
+      "code_blocks": 1
+    },
+    "src/libs/mne/viz": {
+      "markers": 1,
+      "code_lines": 14,
+      "code_blocks": 7
+    },
+    "src/tests": {
+      "markers": 0,
+      "code_lines": 45,
+      "code_blocks": 27
+    },
+    "src/tools": {
+      "markers": 6,
+      "code_lines": 3,
+      "code_blocks": 3
+    }
+  }
+}

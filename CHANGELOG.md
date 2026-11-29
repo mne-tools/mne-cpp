@@ -280,6 +280,11 @@ aliases; replace the old spelling as below.
   must reach the G2 minimum of its scope (`scope_minimums`: libraries 80%,
   applications 60%, plugins 50%, tools 70%). `check_coverage_gate.py
   --update-floors` raises floors and never lowers them.
+- `scripts/quality/check_dead_code.py` counts TODO/FIXME/HACK markers and
+  commented-out code per library and area; the Quality job fails when a count
+  rises above its ceiling in `dead_code_policy.json` (today 76 markers and 961
+  commented-out lines, down from 114 and about 2,170 on 8 Nov 2026), and
+  `--update` lowers the ceilings after a clean-up.
 - Packages and the Qt builds leave out Qt Svg: the deploy scripts drop the
   svg image format and icon engine plugins (and with them QtSvg), and the Qt
   configure steps skip `qtsvg`. MNE-CPP writes SVG with its own writer and

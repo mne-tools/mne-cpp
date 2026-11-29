@@ -430,6 +430,10 @@ jobs:
     - name: Check Qt module allowlists
       run: python3 scripts/quality/audit_qt_modules.py --check
 
+    # TASK 12: TODO/FIXME/HACK markers and commented-out code per area may only fall (dead_code_policy.json).
+    - name: Check TODO and commented-out code ceilings
+      run: python3 scripts/quality/check_dead_code.py --ceilings
+
     # IEC 62304: every third-party target is in the SOUP catalog; SOUP, SBOM and traceability pages are current.
     - name: Check SOUP inventory and traceability
       run: |
