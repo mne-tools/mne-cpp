@@ -423,6 +423,13 @@ aliases; replace the old spelling as below.
   `SdlHost::close()` and `SdlHost::size()`), or in a Qt window where SDL is not
   built. Six inverse and forward tools no longer link the Qt library
   `mne_events`, which they did not use.
+- The SDK archives are consumed as users get them (T5.2): `release-sdk.yml`
+  runs in nightly and release runs (job `SDK` of `staging.yml` and
+  `main.yml`), and its new `ConsumeSDK` job unpacks each archive on a fresh
+  runner and builds and runs `scripts/ci/sdk_consumer` with only the unpacked
+  SDK on the prefix path, on Linux, macOS and Windows. This found that the
+  archives held headers and CMake files but no libraries: they now install
+  the `runtime` component as well as `sdk`.
 - The coverage gate also holds every library, application, MNE Scan plugin
   and tool to a floor of its own (`unit_floors` in `coverage_policy.json`,
   whole percents seeded from the last coverage run); a unit without a floor

@@ -419,6 +419,13 @@ jobs:
     uses: ./.github/workflows/release-windows.yml
     secrets: inherit
 
+  # SDK archives, each unpacked and consumed by scripts/ci/sdk_consumer (G9)
+  SDK:
+    if: startsWith(github.ref, 'refs/tags/')
+    needs: CreateRelease
+    uses: ./.github/workflows/release-sdk.yml
+    secrets: inherit
+
   # ── Installers (after all platform builds) ───────────────────────────────
   Installer:
     if: startsWith(github.ref, 'refs/tags/')

@@ -59,6 +59,7 @@ GitHub-hosted runners are shared by every repository in the `mne-tools` organiza
 
 - Creates or updates the **`dev_build`** pre-release on GitHub with the latest development binaries
 - Invokes the platform-specific release workflows (`release-linux.yml`, `release-macos.yml`, `release-windows.yml`, `release-installer.yml`) to produce development binaries tagged as `dev_build`
+- Builds the **SDK archives** (`release-sdk.yml`) for Linux, macOS and Windows, unpacks each on a fresh runner and builds and runs `scripts/ci/sdk_consumer` against it with only the unpacked SDK on the prefix path; release tags run the same workflow
 - Deploys the **dev** version of the documentation website to `/dev/` and Doxygen API docs to `/dev/`
 
 A failing nightly opens a "Nightly staging build failed" issue, which closes automatically when a later nightly passes. **CodeQL** security analysis, on a full build, runs weekly, on `main` and on manual dispatch (`codeql.yml`).

@@ -10,9 +10,12 @@ name: Release SDK
 #   - Libraries (shared + static)
 #   - CMake config files
 #   - Example .mna files
+# and builds and runs scripts/ci/sdk_consumer against each archive, unpacked
+# elsewhere, with only the unpacked SDK on the prefix path (G9).
 
 on:
   workflow_call:
+  workflow_dispatch:
 
 concurrency:
   group: release-sdk-${{ github.ref }}
@@ -80,7 +83,10 @@ jobs:
       run: cmake --build build --parallel "$(nproc)"
 
     - name: Install SDK
-      run: cmake --install build --component sdk
+      run: |
+        for component in runtime sdk; do
+          cmake --install build --component "$component"
+        done
 
     - name: Copy examples
       run: |
@@ -143,7 +149,10 @@ jobs:
       run: cmake --build build --parallel "$(sysctl -n hw.ncpu)"
 
     - name: Install SDK
-      run: cmake --install build --component sdk
+      run: |
+        for component in runtime sdk; do
+          cmake --install build --component "$component"
+        done
 
     - name: Copy examples
       run: |
@@ -209,7 +218,11 @@ jobs:
       run: cmake --build build --config Release --parallel $env:NUMBER_OF_PROCESSORS
 
     - name: Install SDK
-      run: cmake --install build --component sdk --config Release
+      shell: bash
+      run: |
+        for component in runtime sdk; do
+          cmake --install build --component "$component" --config Release
+        done
 
     - name: Package
       shell: bash
@@ -222,3 +235,72 @@ jobs:
       with:
         name: mne-cpp-sdk-windows-x64
         path: ${{ runner.temp }}/mne-cpp-sdk-${{ env.MNE_CPP_VERSION }}-windows-x64.zip
+
+  # ── The archives as a user gets them: unpack and build a consumer ─────────
+  ConsumeSDK:
+    needs: [LinuxSDK, macOSSDK, WindowsSDK]
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-24.04
+            artifact: mne-cpp-sdk-linux-x64
+          - os: macos-15
+            artifact: mne-cpp-sdk-macos-arm64
+          - os: windows-2025-vs2026
+            artifact: mne-cpp-sdk-windows-x64
+    runs-on: ${{ matrix.os }}
+    steps:
+    - name: Clone repository
+      uses: actions/checkout@v5
+
+    - name: Use GCC 14 (Linux)
+      if: runner.os == 'Linux'
+      run: |
+        echo "CC=gcc-14" >> "$GITHUB_ENV"
+        echo "CXX=g++-14" >> "$GITHUB_ENV"
+
+    - name: Download SDK archive
+      uses: actions/download-artifact@v8
+      with:
+        name: ${{ matrix.artifact }}
+        path: ${{ runner.temp }}/archive
+
+    - name: Unpack SDK
+      shell: bash
+      run: |
+        mkdir -p "$RUNNER_TEMP/unpacked"
+        cd "$RUNNER_TEMP/unpacked"
+        for archive in "$RUNNER_TEMP"/archive/*; do
+          case "$archive" in
+            *.zip) 7z x -y "$archive" > /dev/null ;;
+            *) tar xzf "$archive" ;;
+          esac
+        done
+        test -d sdk/lib/cmake
+
+    - name: Build and run the SDK consumer (Linux|MacOS)
+      if: runner.os != 'Windows'
+      run: |
+        env -u CMAKE_PREFIX_PATH cmake -S scripts/ci/sdk_consumer -B "$RUNNER_TEMP/sdk-consumer" \
+          -DCMAKE_BUILD_TYPE=Release -DCMAKE_PREFIX_PATH="$RUNNER_TEMP/unpacked/sdk"
+        cmake --build "$RUNNER_TEMP/sdk-consumer"
+        ctest --test-dir "$RUNNER_TEMP/sdk-consumer" --output-on-failure --no-tests=error
+
+    - name: Build and run the SDK consumer (Windows)
+      if: runner.os == 'Windows'
+      shell: pwsh
+      run: |
+        $vsInstallPath = & "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe" -latest -products * -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath
+        $vcvarsPath = Join-Path $vsInstallPath 'VC\Auxiliary\Build\vcvars64.bat'
+        cmd.exe /c "call `"$vcvarsPath`" && set > %temp%\vcvars.txt"
+        Get-Content "$env:temp\vcvars.txt" | Foreach-Object { if ($_ -match "^(.*?)=(.*)$") { Set-Content "env:\$($matches[1])" $matches[2] } }
+        $sdk = Join-Path $env:RUNNER_TEMP 'unpacked\sdk'
+        $consumer = Join-Path $env:RUNNER_TEMP 'sdk-consumer'
+        $env:CMAKE_PREFIX_PATH = $null
+        cmake -S scripts/ci/sdk_consumer -B $consumer "-DCMAKE_PREFIX_PATH=$sdk"
+        if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+        cmake --build $consumer --config Release
+        if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+        ctest --test-dir $consumer -C Release --output-on-failure --no-tests=error
+        exit $LASTEXITCODE

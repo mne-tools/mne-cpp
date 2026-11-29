@@ -231,6 +231,13 @@ jobs:
     uses: ./.github/workflows/release-windows.yml
     secrets: inherit
 
+  # SDK archives, each unpacked and consumed by scripts/ci/sdk_consumer (G9)
+  SDK:
+    needs: CreateDevRelease
+    if: ${{ !cancelled() && needs.CreateDevRelease.result == 'success' }}
+    uses: ./.github/workflows/release-sdk.yml
+    secrets: inherit
+
   # ── Installers (after all platform builds) ─────────────────────────────
   Installer:
     needs: [Linux, MacOS, Windows]
@@ -634,7 +641,7 @@ jobs:
   # it when a later nightly passes.
   NightlyStatus:
     runs-on: ubuntu-24.04
-    needs: [Changes, Quality, Tests, TestsMinQt, Sanitizers, Compiled, WasmBuild, CreateDevRelease, Linux, MacOS, Windows, Installer, Doxygen, Docs, Website, WebAssembly, ReleaseEvidence]
+    needs: [Changes, Quality, Tests, TestsMinQt, Sanitizers, Compiled, WasmBuild, CreateDevRelease, Linux, MacOS, Windows, SDK, Installer, Doxygen, Docs, Website, WebAssembly, ReleaseEvidence]
     if: always() && github.event_name == 'schedule' && needs.Changes.outputs.release == 'true'
     permissions:
       issues: write
