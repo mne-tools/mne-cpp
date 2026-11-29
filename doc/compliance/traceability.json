@@ -61,6 +61,16 @@
       ],
       "missing_tests": []
     },
+    "core": {
+      "classes": 3,
+      "tested": 0,
+      "untested": [
+        "ChannelInfo",
+        "ChannelPosition",
+        "NamedMatrix"
+      ],
+      "missing_tests": []
+    },
     "dsp": {
       "classes": 80,
       "tested": 35,
@@ -114,14 +124,12 @@
       "missing_tests": []
     },
     "fiff": {
-      "classes": 39,
+      "classes": 36,
       "tested": 13,
       "untested": [
         "AverageCategory",
         "AverageDescription",
         "FiffAnnotation",
-        "FiffChInfo",
-        "FiffChPos",
         "FiffCoordTransSet",
         "FiffCtfComp",
         "FiffDataRef",
@@ -137,7 +145,6 @@
         "FiffIO",
         "FiffId",
         "FiffInfoBase",
-        "FiffNamedMatrix",
         "FiffRawDir",
         "FiffSparseMatrix",
         "FiffTag",

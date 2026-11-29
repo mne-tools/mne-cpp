@@ -99,8 +99,8 @@ private:
     QTemporaryDir m_dir;
     QString m_labelPath;
     FiffRawData m_raw;
-    std::vector<FiffChInfo> m_meg;
-    std::vector<FiffChInfo> m_eeg;
+    std::vector<ChannelInfo> m_meg;
+    std::vector<ChannelInfo> m_eeg;
     MNEForwardSolution m_ref;
     VectorXi m_v1Sel;
 
@@ -145,7 +145,7 @@ void TestFwdPython::initTestCase()
     QVERIFY(m_dir.isValid());
 
     m_raw = FiffRawData(data("MEG/sample/sample_audvis_trunc_raw.fif").toStdString());
-    for (const FiffChInfo& ch : m_raw.info.chs) {
+    for (const ChannelInfo& ch : m_raw.info.chs) {
         if (ch.kind == FIFFV_MEG_CH) {
             m_meg.push_back(ch);
         } else if (ch.kind == FIFFV_EEG_CH) {

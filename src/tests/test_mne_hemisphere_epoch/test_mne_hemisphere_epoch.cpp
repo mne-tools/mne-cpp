@@ -573,7 +573,7 @@ private slots:
         fwd.source_ori = FIFFV_MNE_FREE_ORI;
 
         // sol with proper dimensions
-        fwd.sol = FiffNamedMatrix();
+        fwd.sol = NamedMatrix();
         fwd.sol.data = MatrixXd::Random(10, 12); // 4 sources * 3 orientations
         fwd.sol.ncol = 12;
         fwd.sol.nrow = 10;

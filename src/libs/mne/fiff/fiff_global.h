@@ -15,10 +15,10 @@
  * Houses every class that round-trips an Elekta/Neuromag FIFF file:
  * the stream layer (mne::FiffStream, mne::FiffTag, mne::FiffDirNode,
  * mne::FiffDirEntry), the measurement metadata (mne::FiffInfo,
- * mne::FiffChInfo, mne::FiffCoordTrans, mne::FiffId, mne::FiffDigPoint),
+ * mne::ChannelInfo, mne::FiffCoordTrans, mne::FiffId, mne::FiffDigPoint),
  * the data containers (mne::FiffRawData, mne::FiffEvoked,
  * mne::FiffEvokedSet, mne::FiffCov, mne::FiffProj, mne::FiffCtfComp,
- * mne::FiffNamedMatrix, mne::FiffSparseMatrix) and the convenience facade
+ * mne::NamedMatrix, mne::FiffSparseMatrix) and the convenience facade
  * @c FIFF. Surface-level parity with @c mne.io.fiff in MNE-Python.
  *
  * @c FIFFSHARED_EXPORT marks the public symbols: exported when building the shared library, imported by

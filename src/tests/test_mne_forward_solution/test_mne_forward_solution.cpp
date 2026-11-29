@@ -25,7 +25,7 @@
 #include <mne/fiff/fiff.h>
 #include <mne/core/channel_name.h>
 #include <mne/fiff/fiff_info.h>
-#include <mne/fiff/fiff_named_matrix.h>
+#include <mne/core/named_matrix.h>
 
 //=============================================================================================================
 // QT INCLUDES

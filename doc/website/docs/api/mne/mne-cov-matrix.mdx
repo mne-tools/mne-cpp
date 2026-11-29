@@ -164,7 +164,7 @@ Assign channel-type classifications (MEG mag, MEG grad, EEG) to channels in this
 
 **Parameters:**
 
-- **chs** : *const std::vector&lt; [FiffChInfo](/docs/api/fiff/fiff-ch-info) &gt; &*
+- **chs** : *const std::vector&lt; [ChannelInfo](/docs/api/fiff/fiff-ch-info) &gt; &*
   Channel information list.
 
 - **nchan** : *int*
@@ -226,7 +226,7 @@ Pick designated channels from this covariance matrix, optionally omitting MEG-EE
 - **omit_meg_eeg** : *bool*
   If true, zero out MEG-EEG cross entries.
 
-- **chs** : *std::span&lt; const [FiffChInfo](/docs/api/fiff/fiff-ch-info) &gt;*
+- **chs** : *std::span&lt; const [ChannelInfo](/docs/api/fiff/fiff-ch-info) &gt;*
   One channel info per name in `new_names` (for MEG/EEG classification); when empty, names starting with "MEG" are MEG channels.
 
 **Returns:**

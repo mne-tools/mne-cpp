@@ -102,7 +102,7 @@ private slots:
         mne::FiffInfo info;
         const QList<int> kinds{FIFFV_STIM_CH, FIFFV_EEG_CH, FIFFV_MEG_CH};
         for (int k = 0; k < kinds.size(); ++k) {
-            mne::FiffChInfo ch;
+            mne::ChannelInfo ch;
             ch.kind = kinds[k];
             ch.chpos.r0 = Vector3f(k + 1.0f, 2.0f * k, -1.0f);
             info.chs.push_back(ch);

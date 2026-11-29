@@ -659,7 +659,7 @@ void TestFiffRWR::writersStable()
             comp.save_calibrated = true;
             MatrixXd data(2, 3);
             data << 0.5, -1.25, 2.0, 1e-3, 3.5, -0.75;
-            comp.data = FiffNamedMatrix(2, 3, {"MEG 0111", "MEG 0112"}, {"REF 001", "REF 002", "REF 003"}, data);
+            comp.data = NamedMatrix(2, 3, {"MEG 0111", "MEG 0112"}, {"REF 001", "REF 002", "REF 003"}, data);
             stream->write_ctf_comp({comp});
         } else if (writer == "trans-set") {
             FiffCoordTransSet transforms;

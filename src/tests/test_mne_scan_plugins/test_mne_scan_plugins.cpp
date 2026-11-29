@@ -487,7 +487,7 @@ void TestMneScanPlugins::estimatesTheCovariance()
     const FiffCov& estimate = *cov->getValue();
     // MEG and EEG channels, like mne.compute_raw_covariance(raw.pick(["meg", "eeg"]))
     int dataChannels = 0;
-    for (const FiffChInfo& ch : m_info->chs)
+    for (const ChannelInfo& ch : m_info->chs)
         dataChannels += (ch.kind == FIFFV_MEG_CH || ch.kind == FIFFV_EEG_CH) ? 1 : 0;
     QCOMPARE(estimate.data.rows(), dataChannels);
     QCOMPARE(estimate.names.size(), dataChannels);

@@ -267,7 +267,7 @@ bool MNEEpochDataList::checkForArtifact(const MatrixXd& data,
     }
 
     for (int i = 0; i < std::ssize(pFiffInfo.chs); ++i) {
-        const FiffChInfo& ch = pFiffInfo.chs.at(i);
+        const ChannelInfo& ch = pFiffInfo.chs.at(i);
         const char* key = nullptr;
         if (ch.kind == FIFFV_MEG_CH && ch.unit == FIFF_UNIT_T) {
             key = "mag";

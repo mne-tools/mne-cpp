@@ -60,11 +60,11 @@ using namespace mne;
 //============================= mne_read_forward_solution.c =============================
 
 int mne_read_meg_comp_eeg_ch_info_32(const std::filesystem::path& name,
-                                     std::vector<mne::FiffChInfo>& megp, /* MEG channels */
+                                     std::vector<mne::ChannelInfo>& megp, /* MEG channels */
                                      int* nmegp,
-                                     std::vector<mne::FiffChInfo>& meg_compp,
+                                     std::vector<mne::ChannelInfo>& meg_compp,
                                      int* nmeg_compp,
-                                     std::vector<mne::FiffChInfo>& eegp, /* EEG channels */
+                                     std::vector<mne::ChannelInfo>& eegp, /* EEG channels */
                                      int* neegp,
                                      FiffCoordTrans* meg_head_t)
 /*
@@ -74,18 +74,18 @@ int mne_read_meg_comp_eeg_ch_info_32(const std::filesystem::path& name,
 {
     FiffStream stream(name);
 
-    std::vector<mne::FiffChInfo> chs;
+    std::vector<mne::ChannelInfo> chs;
     int nchan = 0;
-    std::vector<mne::FiffChInfo> meg;
+    std::vector<mne::ChannelInfo> meg;
     int nmeg = 0;
-    std::vector<mne::FiffChInfo> meg_comp;
+    std::vector<mne::ChannelInfo> meg_comp;
     int nmeg_comp = 0;
-    std::vector<mne::FiffChInfo> eeg;
+    std::vector<mne::ChannelInfo> eeg;
     int neeg = 0;
     std::vector<std::shared_ptr<FiffDirNode>> nodes;
     std::shared_ptr<FiffDirNode> info;
     std::optional<FiffTag> t_pTag;
-    mne::FiffChInfo this_ch;
+    mne::ChannelInfo this_ch;
     FiffCoordTrans t;
     fiff_int_t kind, pos;
     int j, k, to_find;
@@ -119,7 +119,7 @@ int mne_read_meg_comp_eeg_ch_info_32(const std::filesystem::path& name,
                 nchan = *t_pTag->to_int();
 
                 for (j = 0; j < nchan; j++) {
-                    chs.push_back(FiffChInfo());
+                    chs.push_back(ChannelInfo());
                     chs[j].scanNo = -1;
                 }
                 to_find = nchan;
@@ -325,14 +325,14 @@ std::unique_ptr<MNECTFCompDataSet> MNECTFCompDataSet::read(const std::filesystem
     int ncomp;
     int kind, k;
     std::optional<FiffTag> t_pTag;
-    std::vector<FiffChInfo> chs;
+    std::vector<ChannelInfo> chs;
     int nch = 0;
     int calibrated;
     /*
         * Read the channel information
         */
     {
-        std::vector<FiffChInfo> comp_chs, temp;
+        std::vector<ChannelInfo> comp_chs, temp;
         int ncompch = 0;
 
         if (mne_read_meg_comp_eeg_ch_info_32(name,
@@ -423,9 +423,9 @@ std::unique_ptr<MNECTFCompDataSet> MNECTFCompDataSet::read(const std::filesystem
 
 //=============================================================================================================
 
-int MNECTFCompDataSet::make_comp(const std::vector<FiffChInfo>& chList,
+int MNECTFCompDataSet::make_comp(const std::vector<ChannelInfo>& chList,
                                  int nChan,
-                                 std::vector<FiffChInfo> compchs,
+                                 std::vector<ChannelInfo> compchs,
                                  int nCompChan) /* How many of these */
 /*
      * Make compensation data to apply to a set of channels to yield (or uncompensated) compensated data
@@ -561,7 +561,7 @@ int MNECTFCompDataSet::make_comp(const std::vector<FiffChInfo>& chList,
 
 //=============================================================================================================
 
-int MNECTFCompDataSet::set_comp(std::vector<mne::FiffChInfo>& chs,
+int MNECTFCompDataSet::set_comp(std::vector<mne::ChannelInfo>& chs,
                                 int nch,
                                 int comp)
 /*
@@ -735,7 +735,7 @@ int MNECTFCompDataSet::apply_transpose(bool do_it, Eigen::MatrixXf& data)
 
 //=============================================================================================================
 
-int MNECTFCompDataSet::get_comp(const std::vector<mne::FiffChInfo>& chs, int nch)
+int MNECTFCompDataSet::get_comp(const std::vector<mne::ChannelInfo>& chs, int nch)
 {
     int res = MNE_CTFV_NOGRAD;
     int first_comp, comp;
@@ -797,9 +797,9 @@ std::string MNECTFCompDataSet::explain_comp(int kind)
 //=============================================================================================================
 
 int MNECTFCompDataSet::set_compensation(int compensate_to,
-                                        std::vector<FiffChInfo>& chList,
+                                        std::vector<ChannelInfo>& chList,
                                         int nchan,
-                                        std::vector<FiffChInfo> comp_chs,
+                                        std::vector<ChannelInfo> comp_chs,
                                         int ncomp_chan) /* How many */
 /*
      * Make data which has the third-order gradient compensation applied

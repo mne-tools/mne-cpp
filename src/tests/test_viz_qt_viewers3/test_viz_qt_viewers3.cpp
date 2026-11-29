@@ -39,7 +39,7 @@
 #include <mne/viz/panels/control_3d_panel.h>
 #include <mne/viz/panels/project_panel.h>
 #include <mne/viz/backends/qt/viewers/helpers/timerulerwidget.h>
-#include <mne/fiff/fiff_ch_info.h>
+#include <mne/core/channel_info.h>
 #include <mne/fiff/fiff_info.h>
 
 //=============================================================================================================
@@ -164,7 +164,7 @@ void TestVizQtViewers3::construct_artifactPanel()
 {
     // An empty channel list is the interesting case: it is what the view gets
     // before any data is loaded, and it is where an unguarded index would fault.
-    auto* pView = new PanelWidget(std::make_shared<ArtifactPanel>(std::vector<mne::FiffChInfo>()), settingsPath(),
+    auto* pView = new PanelWidget(std::make_shared<ArtifactPanel>(std::vector<mne::ChannelInfo>()), settingsPath(),
                                   m_pHolder.data());
     QVERIFY(pView != nullptr);
 

@@ -18,7 +18,7 @@
 #include <mne/fwd/fwd_thread_arg.h>
 #include <mne/fwd/compute_fwd/compute_fwd_settings.h>
 
-#include <mne/fiff/fiff_ch_info.h>
+#include <mne/core/channel_info.h>
 #include <mne/fiff/fiff_coord_trans.h>
 #include <mne/fiff/fiff_constants.h>
 
@@ -248,7 +248,7 @@ private slots:
 
     void fwdCoil_createEegEl()
     {
-        FiffChInfo ch;
+        ChannelInfo ch;
         ch.ch_name = "EEG 001";
         ch.kind = FIFFV_EEG_CH;
         ch.chpos.r0[0] = 0.05f;
@@ -273,9 +273,9 @@ private slots:
 
     void fwdCoilSet_createEegEls()
     {
-        std::vector<FiffChInfo> chs;
+        std::vector<ChannelInfo> chs;
         for (int i = 0; i < 3; ++i) {
-            FiffChInfo ch;
+            ChannelInfo ch;
             ch.ch_name = (QString("EEG%1").arg(i + 1, 3, 10, QChar('0'))).toStdString();
             ch.kind = FIFFV_EEG_CH;
             ch.chpos.r0[0] = 0.05f * (i + 1);

@@ -80,7 +80,7 @@ namespace
 {
 
 /** Trace colour, type label and amplitude scale of a channel, as the raw browser shows them. */
-TraceBuffer::ChannelSpec channel_spec(const FiffChInfo& info, const std::string& name, bool bad)
+TraceBuffer::ChannelSpec channel_spec(const ChannelInfo& info, const std::string& name, bool bad)
 {
     TraceBuffer::ChannelSpec spec;
     spec.name = name;

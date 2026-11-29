@@ -18,11 +18,14 @@
 #define CORE_H
 
 //=============================================================================================================
-// CORE LIBRARY HEADERS
+// INCLUDES
 //=============================================================================================================
 
-#include "core_global.h"
-#include "constants.h"
+#include "channel_info.h"
 #include "channel_name.h"
+#include "channel_position.h"
+#include "constants.h"
+#include "core_global.h"
+#include "named_matrix.h"
 
 #endif // CORE_H

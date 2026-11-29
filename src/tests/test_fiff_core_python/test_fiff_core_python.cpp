@@ -108,7 +108,7 @@ enum class ChType
     Other
 };
 
-ChType chType(const FiffChInfo& ch)
+ChType chType(const ChannelInfo& ch)
 {
     if (ch.kind == FIFFV_MEG_CH) {
         return ch.unit == FIFF_UNIT_T ? ChType::Mag : ChType::Grad;
@@ -163,20 +163,20 @@ RejectionParams noRejection()
     return rej;
 }
 
-FiffChInfo makeChannel(const QString& name, int kind, int unit)
+ChannelInfo makeChannel(const QString& name, int kind, int unit)
 {
-    FiffChInfo ch;
+    ChannelInfo ch;
     ch.ch_name = name.toStdString();
     ch.kind = kind;
     ch.unit = unit;
     return ch;
 }
 
-FiffInfo makeInfo(const std::vector<FiffChInfo>& chs)
+FiffInfo makeInfo(const std::vector<ChannelInfo>& chs)
 {
     FiffInfo info;
     info.chs = chs;
-    for (const FiffChInfo& ch : chs) {
+    for (const ChannelInfo& ch : chs) {
         info.ch_names.push_back(ch.ch_name);
     }
     info.nchan = static_cast<int>(chs.size());
@@ -189,7 +189,7 @@ FiffCtfComp makeComp(int kind, const MatrixXd& data)
     FiffCtfComp comp;
     comp.kind = kind;
     comp.ctfkind = kind;
-    comp.data = FiffNamedMatrix(2, 2, {"MEG1", "MEG2"}, {"REF2", "REF1"}, data);
+    comp.data = NamedMatrix(2, 2, {"MEG1", "MEG2"}, {"REF2", "REF1"}, data);
     return comp;
 }
 
@@ -716,7 +716,7 @@ void TestFiffCorePython::makeCompensator_matchesPython()
 
 void TestFiffCorePython::makeCompensator_errors()
 {
-    const std::vector<FiffChInfo> chs{makeChannel("MEG1", FIFFV_MEG_CH, FIFF_UNIT_T), makeChannel("MEG2", FIFFV_MEG_CH, FIFF_UNIT_T), makeChannel("REF1", FIFFV_REF_MEG_CH, FIFF_UNIT_T), makeChannel("REF2", FIFFV_REF_MEG_CH, FIFF_UNIT_T)};
+    const std::vector<ChannelInfo> chs{makeChannel("MEG1", FIFFV_MEG_CH, FIFF_UNIT_T), makeChannel("MEG2", FIFFV_MEG_CH, FIFF_UNIT_T), makeChannel("REF1", FIFFV_REF_MEG_CH, FIFF_UNIT_T), makeChannel("REF2", FIFFV_REF_MEG_CH, FIFF_UNIT_T)};
     FiffInfo info = makeInfo(chs);
     info.comps.push_back(makeComp(1, MatrixXd::Ones(2, 2)));
 
@@ -731,7 +731,7 @@ void TestFiffCorePython::makeCompensator_errors()
     QVERIFY(!missing.make_compensator(0, 1, comp));
 
     // Two channels with the same name make the column ambiguous.
-    std::vector<FiffChInfo> duplicated = chs;
+    std::vector<ChannelInfo> duplicated = chs;
     duplicated.push_back(makeChannel("REF1", FIFFV_REF_MEG_CH, FIFF_UNIT_T));
     FiffInfo ambiguous = makeInfo(duplicated);
     ambiguous.comps.push_back(makeComp(1, MatrixXd::Ones(2, 2)));
@@ -741,7 +741,7 @@ void TestFiffCorePython::makeCompensator_errors()
     FiffInfo refsOnly = makeInfo({makeChannel("REF1", FIFFV_REF_MEG_CH, FIFF_UNIT_T), makeChannel("REF2", FIFFV_REF_MEG_CH, FIFF_UNIT_T)});
     FiffCtfComp refComp;
     refComp.kind = 1;
-    refComp.data = FiffNamedMatrix(1, 2, {"REF1"}, {"REF2", "REF1"}, MatrixXd::Ones(1, 2));
+    refComp.data = NamedMatrix(1, 2, {"REF1"}, {"REF2", "REF1"}, MatrixXd::Ones(1, 2));
     refsOnly.comps.push_back(refComp);
     QVERIFY(refsOnly.make_compensator(0, 1, comp, false));
     QVERIFY(!refsOnly.make_compensator(0, 1, comp, true));

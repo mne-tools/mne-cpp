@@ -154,7 +154,7 @@ def _build_xref_map(xml_dir: Optional[Path] = None) -> None:
 
     if _XREF_MAP:
         # Sort by length descending so longer names match first
-        # (e.g. "mne::FiffChInfo" before "FiffChInfo").
+        # (e.g. "mne::ChannelInfo" before "ChannelInfo").
         sorted_names = sorted(_XREF_MAP.keys(), key=len, reverse=True)
         escaped = [re.escape(n) for n in sorted_names]
         # Negative lookahead (?!-) prevents matching "MNE" in "MNE-Python"
@@ -166,7 +166,7 @@ def _build_xref_map(xml_dir: Optional[Path] = None) -> None:
 def linkify_type(type_str: str, *, self_name: str = "") -> str:
     """Replace known MNE-CPP class names in *type_str* with MDX links.
 
-    ``FiffChInfo`` becomes ``[FiffChInfo](/docs/api/fiff/fiff-ch-info)``.
+    ``ChannelInfo`` becomes ``[ChannelInfo](/docs/api/fiff/fiff-ch-info)``.
     The class's own name (*self_name*) is never linked to avoid
     self-referential links on a class's own page.
 

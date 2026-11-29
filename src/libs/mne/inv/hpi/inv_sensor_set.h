@@ -59,7 +59,7 @@ namespace mne
 {
 class FiffCoordTrans;
 class FiffDigPointSet;
-class FiffChInfo;
+class ChannelInfo;
 }
 
 //=============================================================================================================
@@ -265,7 +265,7 @@ public:
      *
      * @return Sensor set built from the MEG coil definitions, or an empty set if channelList is empty or holds a channel without a MEG coil.
      */
-    InvSensorSet updateSensorSet(const std::vector<mne::FiffChInfo>& channelList,
+    InvSensorSet updateSensorSet(const std::vector<mne::ChannelInfo>& channelList,
                                  const Accuracy& accuracy);
 
 private:

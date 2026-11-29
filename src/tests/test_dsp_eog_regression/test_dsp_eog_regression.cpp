@@ -16,7 +16,7 @@
 
 #include <mne/dsp/eog_regression.h>
 #include <mne/fiff/fiff_info.h>
-#include <mne/fiff/fiff_ch_info.h>
+#include <mne/core/channel_info.h>
 #include <mne/fiff/fiff_constants.h>
 
 //=============================================================================================================
@@ -76,7 +76,7 @@ private:
                             FIFFV_EOG_CH, FIFFV_EOG_CH};
 
         for (int i = 0; i < 5; ++i) {
-            FiffChInfo ch;
+            ChannelInfo ch;
             ch.scanNo = i + 1;
             ch.logNo = i + 1;
             ch.kind = kinds[i];
@@ -174,7 +174,7 @@ private slots:
         const QList<int> kinds{FIFFV_SEEG_CH, FIFFV_SEEG_CH, FIFFV_SEEG_CH, FIFFV_STIM_CH, FIFFV_EOG_CH, FIFFV_EOG_CH};
         const StringList names{"EEG1", "EEG2", "EEG3", "STI", "EOG1", "EOG2"};
         for (int i = 0; i < 6; ++i) {
-            FiffChInfo ch;
+            ChannelInfo ch;
             ch.kind = kinds[i];
             ch.ch_name = names[i];
             info.chs.push_back(ch);
@@ -350,7 +350,7 @@ private slots:
         QList<int> kinds = {FIFFV_MEG_CH, FIFFV_EEG_CH};
 
         for (int i = 0; i < 2; ++i) {
-            FiffChInfo ch;
+            ChannelInfo ch;
             ch.scanNo = i + 1;
             ch.logNo = i + 1;
             ch.kind = kinds[i];

@@ -86,7 +86,7 @@ MNECTFCompData::~MNECTFCompData()
 
 //=============================================================================================================
 
-int MNECTFCompData::calibrate(const std::vector<mne::FiffChInfo>& chs, int nch, bool do_it)
+int MNECTFCompData::calibrate(const std::vector<mne::ChannelInfo>& chs, int nch, bool do_it)
 {
     Eigen::VectorXf col_cals(this->data->ncol());
     Eigen::VectorXf row_cals(this->data->nrow());

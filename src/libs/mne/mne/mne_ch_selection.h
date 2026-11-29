@@ -41,7 +41,7 @@
 
 namespace mne
 {
-class FiffChInfo;
+class ChannelInfo;
 }
 
 //=============================================================================================================
@@ -89,7 +89,7 @@ public:
      *
      * @return The number of definitions matched to a recorded channel (derivations excluded).
      */
-    int assign_channels(std::span<const mne::FiffChInfo> chs, const MNEDeriv* deriv = nullptr);
+    int assign_channels(std::span<const mne::ChannelInfo> chs, const MNEDeriv* deriv = nullptr);
 
     //=========================================================================================================
     /**

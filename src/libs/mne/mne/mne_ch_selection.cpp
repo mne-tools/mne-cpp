@@ -22,7 +22,7 @@
 #include "mne_types.h"
 #include <mne/base/log.h>
 #include <mne/base/string_utils.h>
-#include <mne/fiff/fiff_ch_info.h>
+#include <mne/core/channel_info.h>
 
 //=============================================================================================================
 // STL INCLUDES
@@ -52,7 +52,7 @@ MNEChSelection MNEChSelection::these(std::string selname, std::span<const std::s
 
 //=============================================================================================================
 
-int MNEChSelection::assign_channels(std::span<const FiffChInfo> chs, const MNEDeriv* deriv)
+int MNEChSelection::assign_channels(std::span<const ChannelInfo> chs, const MNEDeriv* deriv)
 {
     chspick = chdef;
     chspick_nospace = chdef;

@@ -94,7 +94,7 @@ VectorXd coilField(const FiffInfo& info, const std::vector<int>& meg, const Vect
 {
     VectorXd b(meg.size());
     for (int k = 0; k < std::ssize(meg); ++k) {
-        const FiffChInfo& ch = info.chs[meg[k]];
+        const ChannelInfo& ch = info.chs[meg[k]];
         const Vector3d r = ch.chpos.r0.cast<double>() - pos;
         const double d = r.norm();
         const Vector3d dipole = (3.0 * r * r.dot(moment) / (d * d) - moment) / (d * d * d);
@@ -212,7 +212,7 @@ int main(int argc, char* argv[])
     bool ok = info.nchan > 0;
 
     // Gradiometers measure field differences in T/m; this example models every MEG coil as a point magnetometer.
-    for (FiffChInfo& ch : info.chs) {
+    for (ChannelInfo& ch : info.chs) {
         if (ch.kind == FIFFV_MEG_CH) {
             ch.unit = FIFF_UNIT_T;
         }

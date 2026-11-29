@@ -20,7 +20,7 @@
 
 #include <mne/fiff/fiff_stream.h>
 #include <mne/fiff/fiff_info.h>
-#include <mne/fiff/fiff_ch_info.h>
+#include <mne/core/channel_info.h>
 #include <mne/fiff/fiff_types.h>
 #include <mne/base/byte_stream.h>
 #include <mne/base/command_line.h>
@@ -301,7 +301,7 @@ static bool readMeg4Data(const CtfDatasetInfo& info, MatrixXd& data)
 // Map CTF sensor type to FIFF channel kind
 //=============================================================================================================
 
-static void mapCtfToFiff(const CtfSensorInfo& sen, FiffChInfo& ch)
+static void mapCtfToFiff(const CtfSensorInfo& sen, ChannelInfo& ch)
 {
     ch.ch_name = mne::latin1_to_utf8(std::string_view(sen.name, strnlen(sen.name, CTF_SENSOR_NAME_SIZE)));
 
@@ -468,7 +468,7 @@ int main(int argc, char* argv[])
     fiffInfo.dev_head_t = devHeadTrans;
 
     for (int c = 0; c < nChan; ++c) {
-        FiffChInfo ch;
+        ChannelInfo ch;
         ch.scanNo = c + 1;
         ch.logNo = c + 1;
         mapCtfToFiff(info.sensors[c], ch);

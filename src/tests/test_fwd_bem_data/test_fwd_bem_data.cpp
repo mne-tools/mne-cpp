@@ -471,7 +471,7 @@ private slots:
     {
         // No channels give an empty coil set, not a null one
         FwdCoilSet coilDefs;
-        auto coils = coilDefs.create_meg_coils(std::vector<FiffChInfo>(), 0, FWD_COIL_ACCURACY_NORMAL);
+        auto coils = coilDefs.create_meg_coils(std::vector<ChannelInfo>(), 0, FWD_COIL_ACCURACY_NORMAL);
         QVERIFY(coils);
         QCOMPARE(coils->ncoil(), 0);
     }

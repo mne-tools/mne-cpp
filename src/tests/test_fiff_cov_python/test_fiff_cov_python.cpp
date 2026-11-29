@@ -320,7 +320,7 @@ void TestFiffCovPython::regularize_matchesPython()
     const FiffCov noEeg = cov.regularize(info, 0.1, 0.05, 0.0, proj);
     QCOMPARE(noEeg.data(mne::index_of(noEeg.names, "EEG 001"), mne::index_of(noEeg.names, "EEG 001")), cov.data(mne::index_of(cov.names, "EEG 001"), mne::index_of(cov.names, "EEG 001")));
     StringList eegNames;
-    for (const FiffChInfo& ch : info.chs) {
+    for (const ChannelInfo& ch : info.chs) {
         if (ch.kind == FIFFV_EEG_CH)
             eegNames.push_back(ch.ch_name);
     }

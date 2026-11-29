@@ -60,7 +60,7 @@
 namespace mne
 {
 class FiffInfo;
-class FiffChInfo;
+class ChannelInfo;
 }
 
 namespace mne
@@ -626,9 +626,9 @@ private:
     mne::FilterKernel m_filterKernel;                   /**< List of currently active filters. */
 
     // fiff stuff
-    QSharedPointer<mne::FiffIO> m_pFiffIO;          /**< Fiff IO. */
-    std::shared_ptr<mne::FiffInfo> m_pFiffInfo;     /**< Fiff info of whole fiff file. */
-    std::vector<mne::FiffChInfo> m_ChannelInfoList; /**< List of FiffChInfo objects that holds the corresponding channels information. */
+    QSharedPointer<mne::FiffIO> m_pFiffIO;           /**< Fiff IO. */
+    std::shared_ptr<mne::FiffInfo> m_pFiffInfo;      /**< Fiff info of whole fiff file. */
+    std::vector<mne::ChannelInfo> m_ChannelInfoList; /**< List of ChannelInfo objects that holds the corresponding channels information. */
 
     std::map<int, float> m_qMapChScaling; /**< Channel scaling map. */
 

@@ -86,7 +86,7 @@ namespace
 {
 
 /** mne-python's channel type name for @p ch, or an empty string for a kind outside the standard. */
-std::string channelTypeName(const FiffChInfo& ch)
+std::string channelTypeName(const ChannelInfo& ch)
 {
     // mne-python's _first_rule (by kind) refined by _second_rules (MEG by unit, EEG/fNIRS/eye tracking by coil type)
     static const std::unordered_map<int, std::string> byKind{
@@ -300,11 +300,11 @@ FiffInfoBase FiffInfoBase::pick_info(const RowVectorXi* sel) const
 }
 //=============================================================================================================
 
-void FiffInfoBase::mne_read_meg_comp_eeg_ch_info(std::vector<FiffChInfo>& megp,
+void FiffInfoBase::mne_read_meg_comp_eeg_ch_info(std::vector<ChannelInfo>& megp,
                                                  int& nmegp,
-                                                 std::vector<FiffChInfo>& meg_compp,
+                                                 std::vector<ChannelInfo>& meg_compp,
                                                  int& nmeg_compp,
-                                                 std::vector<FiffChInfo>& eegp,
+                                                 std::vector<ChannelInfo>& eegp,
                                                  int& neegp,
                                                  FiffCoordTrans& meg_head_t,
                                                  FiffId& idp) const
@@ -330,7 +330,7 @@ void FiffInfoBase::mne_read_meg_comp_eeg_ch_info(std::vector<FiffChInfo>& megp,
 StringList FiffInfoBase::get_channel_types()
 {
     StringList types;
-    for (const FiffChInfo& ch : chs) {
+    for (const ChannelInfo& ch : chs) {
         std::string type = channelTypeName(ch);
         if (!type.empty() && std::find(types.begin(), types.end(), type) == types.end())
             types.push_back(std::move(type));

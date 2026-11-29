@@ -31,7 +31,7 @@
 #include <mne/mne/mne_triangle.h>
 #include <mne/mne/mne_source_space.h>
 #include <mne/fiff/fiff_stream.h>
-#include <mne/fiff/fiff_named_matrix.h>
+#include <mne/core/named_matrix.h>
 #include <mne/base/string_utils.h>
 #include <mne/base/thread_pool.h>
 
@@ -2528,8 +2528,8 @@ int FwdBemModel::compute_forward_meg(std::vector<std::unique_ptr<MNESourceSpace>
                                      bool fixed_ori,
                                      const Vector3f& r0,
                                      bool use_threads,
-                                     FiffNamedMatrix& resp,
-                                     FiffNamedMatrix& resp_grad,
+                                     NamedMatrix& resp,
+                                     NamedMatrix& resp_grad,
                                      bool bDoGrad)
 /*
  * Compute the MEG forward solution
@@ -2749,8 +2749,8 @@ int FwdBemModel::compute_forward_eeg(std::vector<std::unique_ptr<MNESourceSpace>
                                      bool fixed_ori,
                                      FwdEegSphereModel* eeg_model,
                                      bool use_threads,
-                                     FiffNamedMatrix& resp,
-                                     FiffNamedMatrix& resp_grad,
+                                     NamedMatrix& resp,
+                                     NamedMatrix& resp_grad,
                                      bool bDoGrad)
 /*
      * Compute the EEG forward solution

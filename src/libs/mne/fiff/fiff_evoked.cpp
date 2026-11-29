@@ -247,7 +247,7 @@ Expected<FiffEvoked> FiffEvokedFile::read(int set, const FiffEvoked::Baseline& b
     //
     fiff_int_t nchan = 0;
     float sfreq = -1.0f;
-    std::vector<FiffChInfo> chs;
+    std::vector<ChannelInfo> chs;
     fiff_int_t tag_kind, pos, first = 0, last = 0;
     std::optional<FiffTag> t_pTag;
     std::string comment;

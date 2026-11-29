@@ -275,7 +275,7 @@ std::string FiffTag::info() const
 
 //=============================================================================================================
 
-void FiffTag::convert_ch_pos(FiffChPos* pos)
+void FiffTag::convert_ch_pos(ChannelPosition* pos)
 {
     int k;
     pos->coil_type = swap_int(pos->coil_type);
@@ -553,9 +553,9 @@ void FiffTag::convert_tag_data(FiffTag& tag, int from_endian, int to_endian)
 
         case FIFFT_CH_INFO_STRUCT:
 
-            np = static_cast<int>(tag.size() / FiffChInfo::storage_size());
+            np = static_cast<int>(tag.size() / FiffTag::ch_info_struct_size);
             for (k = 0; k < np; k++) {
-                offset = tag.data() + k * FiffChInfo::storage_size();
+                offset = tag.data() + k * FiffTag::ch_info_struct_size;
                 ithis = reinterpret_cast<fiff_int_t*>(offset);
                 fthis = reinterpret_cast<float*>(offset);
 
@@ -575,9 +575,9 @@ void FiffTag::convert_tag_data(FiffTag& tag, int from_endian, int to_endian)
 
         case FIFFT_CH_POS_STRUCT:
 
-            np = static_cast<int>(tag.size() / FiffChPos::storage_size());
+            np = static_cast<int>(tag.size() / FiffTag::ch_pos_struct_size);
             for (k = 0; k < np; ++k) {
-                offset = tag.data() + k * FiffChPos::storage_size();
+                offset = tag.data() + k * FiffTag::ch_pos_struct_size;
                 ithis = reinterpret_cast<fiff_int_t*>(offset);
                 fthis = reinterpret_cast<float*>(offset);
 

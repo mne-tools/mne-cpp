@@ -284,9 +284,9 @@ int main(int argc, char* argv[])
     //
     // Create reference channel info
     //
-    std::vector<FiffChInfo> refChs;
+    std::vector<ChannelInfo> refChs;
     for (int k = 0; k < nRefCh; k++) {
-        FiffChInfo ch;
+        ChannelInfo ch;
         ch.scanNo = raw.info.nchan + k + 1;
         ch.logNo = k + 1;
         ch.kind = FIFFV_REF_MEG_CH;

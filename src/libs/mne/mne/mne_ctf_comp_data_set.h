@@ -114,9 +114,9 @@ public:
      *
      * @return OK on success, FAIL on error.
      */
-    int make_comp(const std::vector<mne::FiffChInfo>& chList,
+    int make_comp(const std::vector<mne::ChannelInfo>& chList,
                   int nChan,
-                  std::vector<mne::FiffChInfo> compchs,
+                  std::vector<mne::ChannelInfo> compchs,
                   int nCompChan);
 
     //=========================================================================================================
@@ -130,7 +130,7 @@ public:
      *
      * @return Number of channels modified.
      */
-    static int set_comp(std::vector<mne::FiffChInfo>& chs,
+    static int set_comp(std::vector<mne::ChannelInfo>& chs,
                         int nch,
                         int comp);
 
@@ -184,7 +184,7 @@ public:
      * @return The uniform compensation grade, or FAIL if channels have
      *         inconsistent compensation.
      */
-    static int get_comp(const std::vector<mne::FiffChInfo>& chs, int nch);
+    static int get_comp(const std::vector<mne::ChannelInfo>& chs, int nch);
 
     //=========================================================================================================
     /**
@@ -221,15 +221,15 @@ public:
      * @return OK on success, FAIL on error.
      */
     int set_compensation(int compensate_to,
-                         std::vector<mne::FiffChInfo>& chList,
+                         std::vector<mne::ChannelInfo>& chList,
                          int nchan,
-                         std::vector<mne::FiffChInfo> comp_chs,
+                         std::vector<mne::ChannelInfo> comp_chs,
                          int ncomp_chan);
 
 public:
     std::vector<std::unique_ptr<MNECTFCompData>> comps; /**< All available compensation data sets. */
     int ncomp;                                          /**< Number of compensation data sets. */
-    std::vector<mne::FiffChInfo> chs;                   /**< Channel information associated with compensation. */
+    std::vector<mne::ChannelInfo> chs;                  /**< Channel information associated with compensation. */
     int nch;                                            /**< Number of channels. */
     std::unique_ptr<MNECTFCompData> undo;               /**< Compensation data to undo the current state. */
     std::unique_ptr<MNECTFCompData> current;            /**< Compiled compensation operator for the current target grade. */

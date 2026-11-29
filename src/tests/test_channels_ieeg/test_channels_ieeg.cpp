@@ -291,7 +291,7 @@ void TestChannelsIeeg::bipolarPairsFollowLeads()
     FiffInfo info;
     StringList anodes, cathodes;
     for (const IeegContact& c : contacts) {
-        FiffChInfo ch;
+        ChannelInfo ch;
         ch.ch_name = c.name;
         ch.kind = FIFFV_SEEG_CH;
         info.chs.push_back(ch);

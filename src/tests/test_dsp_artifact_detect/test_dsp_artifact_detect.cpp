@@ -21,7 +21,7 @@
 #include <mne/dsp/peak_finder.h>
 #include <mne/fiff/fiff_raw_data.h>
 #include <mne/fiff/fiff_info.h>
-#include <mne/fiff/fiff_ch_info.h>
+#include <mne/core/channel_info.h>
 #include <mne/fiff/fiff_constants.h>
 #include <numbers>
 
@@ -38,14 +38,14 @@ static FiffInfo makeInfoWithEcgEog(int nMeg, bool hasEcg, bool hasEog)
 
     // MEG channels
     for (int i = 0; i < nMeg; ++i, ++idx) {
-        FiffChInfo ch;
+        ChannelInfo ch;
         ch.kind = FIFFV_MEG_CH;
         ch.unit = 112; // Tesla
         info.chs.push_back(ch);
     }
 
     if (hasEcg) {
-        FiffChInfo ch;
+        ChannelInfo ch;
         ch.kind = FIFFV_ECG_CH;
         ch.ch_name = "ECG 001";
         info.chs.push_back(ch);
@@ -53,7 +53,7 @@ static FiffInfo makeInfoWithEcgEog(int nMeg, bool hasEcg, bool hasEog)
     }
 
     if (hasEog) {
-        FiffChInfo ch;
+        ChannelInfo ch;
         ch.kind = FIFFV_EOG_CH;
         ch.ch_name = "EOG 001";
         info.chs.push_back(ch);
@@ -238,7 +238,7 @@ private slots:
         FiffInfo info;
         // Two EOG channels
         for (int i = 0; i < 2; ++i) {
-            FiffChInfo ch;
+            ChannelInfo ch;
             ch.kind = FIFFV_EOG_CH;
             ch.ch_name = (QString("EOG%1").arg(i + 1)).toStdString();
             info.chs.push_back(ch);
@@ -314,7 +314,7 @@ private slots:
         const QStringList names{"M1", "M2", "M3", "ECG", "EOG1", "EOG2"};
         const int kinds[] = {FIFFV_MEG_CH, FIFFV_MEG_CH, FIFFV_MEG_CH, FIFFV_ECG_CH, FIFFV_EOG_CH, FIFFV_EOG_CH};
         for (int k = 0; k < 6; ++k) {
-            FiffChInfo ch;
+            ChannelInfo ch;
             ch.kind = kinds[k];
             ch.unit = k < 3 ? FIFF_UNIT_T : FIFF_UNIT_V;
             ch.ch_name = names[k].toStdString();
@@ -332,7 +332,7 @@ private slots:
             const double std = std::sqrt((row.array() - mean).square().mean());
             const MatrixXd source = (ecg ? 3.0 : 1.0) * row / std;
             FiffInfo srcInfo;
-            FiffChInfo ch;
+            ChannelInfo ch;
             ch.kind = ecg ? FIFFV_ECG_CH : FIFFV_EOG_CH;
             ch.ch_name = "ICA000";
             srcInfo.chs.push_back(ch);

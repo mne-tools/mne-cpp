@@ -116,7 +116,7 @@ private:
     {
         mne::FiffInfo info;
         for (const std::string& name : names) {
-            mne::FiffChInfo ch;
+            mne::ChannelInfo ch;
             ch.ch_name = name;
             ch.scanNo = ch.logNo = static_cast<int>(info.chs.size()) + 1;
             ch.kind = name.starts_with("STI") ? FIFFV_STIM_CH : FIFFV_EEG_CH;
@@ -2976,7 +2976,7 @@ private slots:
         QVERIFY(!raw.info.empty());
         int megCount = 0;
         int eegCount = 0;
-        for (const mne::FiffChInfo& channel : raw.info.chs) {
+        for (const mne::ChannelInfo& channel : raw.info.chs) {
             if (channel.kind == FIFFV_MEG_CH || channel.kind == FIFFV_REF_MEG_CH) {
                 ++megCount;
             } else if (channel.kind == FIFFV_EEG_CH) {

@@ -300,7 +300,7 @@ void LSLAdapter::prepareFiffInfo(const mne::stream_info& stream)
         for (int i = 0; i < m_pFiffInfo->nchan; ++i) {
             // create information for each channel
             QString sChType;
-            FiffChInfo fChInfo;
+            ChannelInfo fChInfo;
 
             // set channel name
             sChType = QString("EEG ");

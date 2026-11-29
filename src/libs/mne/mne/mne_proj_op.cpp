@@ -146,7 +146,7 @@ std::unique_ptr<MNEProjOp> MNEProjOp::dup() const
 
 //=============================================================================================================
 
-std::unique_ptr<MNEProjOp> MNEProjOp::create_average_eeg_ref(std::span<const FiffChInfo> chs)
+std::unique_ptr<MNEProjOp> MNEProjOp::create_average_eeg_ref(std::span<const ChannelInfo> chs)
 {
     StringList names;
     for (const auto& ch : chs)
@@ -182,7 +182,7 @@ int MNEProjOp::affect(std::span<const std::string> list) const
 
 //=============================================================================================================
 
-int MNEProjOp::affect_chs(std::span<const FiffChInfo> chs) const
+int MNEProjOp::affect_chs(std::span<const ChannelInfo> chs) const
 {
     StringList list;
     list.reserve(chs.size());
@@ -617,9 +617,9 @@ bool MNEProjOp::project_dvector(Eigen::Ref<Eigen::VectorXd> vec, bool do_complem
 //=============================================================================================================
 
 mne::Expected<std::unique_ptr<MNEProjOp>> MNEProjOp::make_projection(const std::vector<std::filesystem::path>& projnames,
-                                                                     std::span<const FiffChInfo> chs)
+                                                                     std::span<const ChannelInfo> chs)
 {
-    const bool has_eeg = std::ranges::any_of(chs, [](const FiffChInfo& ch) { return ch.kind == FIFFV_EEG_CH; });
+    const bool has_eeg = std::ranges::any_of(chs, [](const ChannelInfo& ch) { return ch.kind == FIFFV_EEG_CH; });
 
     if (projnames.empty() && !has_eeg)
         return nullptr;

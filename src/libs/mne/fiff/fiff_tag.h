@@ -86,8 +86,8 @@
 #include "fiff_types.h"
 #include "fiff_id.h"
 #include "fiff_coord_trans.h"
-#include "fiff_ch_info.h"
-#include "fiff_ch_pos.h"
+#include <mne/core/channel_info.h>
+#include <mne/core/channel_position.h>
 #include "fiff_dir_entry.h"
 #include "fiff_dig_point.h"
 
@@ -369,7 +369,7 @@ public:
      *
      * @return Fiff channel info descriptor.
      */
-    inline FiffChInfo to_ch_info() const;
+    inline ChannelInfo to_ch_info() const;
 
     //=========================================================================================================
     /**
@@ -421,7 +421,7 @@ public:
      *
      * @param[in, out] pos    coil position descriptor to convert.
      */
-    static void convert_ch_pos(FiffChPos* pos);
+    static void convert_ch_pos(ChannelPosition* pos);
 
     /*
      * Data type conversions for the little endian systems.
@@ -506,6 +506,12 @@ public:
      * @return the byte size of the on-disk tag info header.
      */
     inline static std::int32_t storage_size();
+
+    /** Bytes of a channel position record (fiffChPosRec) in a file: the coil type and 12 floats. @since 3.0.0 */
+    static constexpr std::int32_t ch_pos_struct_size = 13 * 4;
+
+    /** Bytes of a channel info record (fiffChInfoRec) in a file: 7 numbers, the position and a 16-byte name. @since 3.0.0 */
+    static constexpr std::int32_t ch_info_struct_size = 7 * 4 + ch_pos_struct_size + 16;
 
     //
     // Payload
@@ -756,22 +762,22 @@ inline FiffCoordTrans FiffTag::to_coord_trans() const
 /**
  * to fiff CH INFO STRUCT
  */
-inline FiffChInfo FiffTag::to_ch_info() const
+inline ChannelInfo FiffTag::to_ch_info() const
 {
-    FiffChInfo p_FiffChInfo;
+    ChannelInfo p_ChannelInfo;
 
-    if (this->is_matrix() || this->data_type() != FIFFT_CH_INFO_STRUCT || this->size() < static_cast<std::size_t>(FiffChInfo::storage_size()))
-        return p_FiffChInfo;
+    if (this->is_matrix() || this->data_type() != FIFFT_CH_INFO_STRUCT || this->size() < static_cast<std::size_t>(ch_info_struct_size))
+        return p_ChannelInfo;
     else {
         auto* t_pInt32 = reinterpret_cast<const std::int32_t*>(this->data());
-        p_FiffChInfo.scanNo = t_pInt32[0];
-        p_FiffChInfo.logNo = t_pInt32[1];
-        p_FiffChInfo.kind = t_pInt32[2];
+        p_ChannelInfo.scanNo = t_pInt32[0];
+        p_ChannelInfo.logNo = t_pInt32[1];
+        p_ChannelInfo.kind = t_pInt32[2];
         auto* t_pFloat = reinterpret_cast<const float*>(this->data());
-        p_FiffChInfo.range = t_pFloat[3];
-        p_FiffChInfo.cal = t_pFloat[4];
+        p_ChannelInfo.range = t_pFloat[3];
+        p_ChannelInfo.cal = t_pFloat[4];
 
-        p_FiffChInfo.chpos.coil_type = t_pInt32[5];
+        p_ChannelInfo.chpos.coil_type = t_pInt32[5];
 
         //
         //   Read the coil coordinate system definition
@@ -779,60 +785,60 @@ inline FiffChInfo FiffTag::to_ch_info() const
         std::int32_t r;
         // r0
         for (r = 0; r < 3; ++r)
-            p_FiffChInfo.chpos.r0[r] = t_pFloat[6 + r];
+            p_ChannelInfo.chpos.r0[r] = t_pFloat[6 + r];
         // ex
         for (r = 0; r < 3; ++r)
-            p_FiffChInfo.chpos.ex[r] = t_pFloat[6 + 3 + r];
+            p_ChannelInfo.chpos.ex[r] = t_pFloat[6 + 3 + r];
         // ey
         for (r = 0; r < 3; ++r)
-            p_FiffChInfo.chpos.ey[r] = t_pFloat[6 + 6 + r];
+            p_ChannelInfo.chpos.ey[r] = t_pFloat[6 + 6 + r];
         // ez
         for (r = 0; r < 3; ++r)
-            p_FiffChInfo.chpos.ez[r] = t_pFloat[6 + 9 + r];
+            p_ChannelInfo.chpos.ez[r] = t_pFloat[6 + 9 + r];
 
-        p_FiffChInfo.coord_frame = FIFFV_COORD_UNKNOWN;
+        p_ChannelInfo.coord_frame = FIFFV_COORD_UNKNOWN;
 
         //
         //   Convert loc into a more useful format
         //
-        if (p_FiffChInfo.kind == FIFFV_MEG_CH || p_FiffChInfo.kind == FIFFV_REF_MEG_CH) {
-            p_FiffChInfo.coil_trans.setIdentity(4, 4);
+        if (p_ChannelInfo.kind == FIFFV_MEG_CH || p_ChannelInfo.kind == FIFFV_REF_MEG_CH) {
+            p_ChannelInfo.coil_trans.setIdentity(4, 4);
             // r0
             for (r = 0; r < 3; ++r)
-                p_FiffChInfo.coil_trans(r, 3) = p_FiffChInfo.chpos.r0[r];
+                p_ChannelInfo.coil_trans(r, 3) = p_ChannelInfo.chpos.r0[r];
             // ex
             for (r = 0; r < 3; ++r)
-                p_FiffChInfo.coil_trans(r, 0) = p_FiffChInfo.chpos.ex[r];
+                p_ChannelInfo.coil_trans(r, 0) = p_ChannelInfo.chpos.ex[r];
             // ey
             for (r = 0; r < 3; ++r)
-                p_FiffChInfo.coil_trans(r, 1) = p_FiffChInfo.chpos.ey[r];
+                p_ChannelInfo.coil_trans(r, 1) = p_ChannelInfo.chpos.ey[r];
             // ez
             for (r = 0; r < 3; ++r)
-                p_FiffChInfo.coil_trans(r, 2) = p_FiffChInfo.chpos.ez[r];
+                p_ChannelInfo.coil_trans(r, 2) = p_ChannelInfo.chpos.ez[r];
 
-            p_FiffChInfo.coord_frame = FIFFV_COORD_DEVICE;
-        } else if (p_FiffChInfo.kind == FIFFV_EEG_CH) {
-            if (p_FiffChInfo.chpos.ex.norm() > 0) {
-                p_FiffChInfo.eeg_loc.block(0, 0, 3, 1) = p_FiffChInfo.chpos.r0.block(0, 0, 3, 1);
-                p_FiffChInfo.eeg_loc.block(0, 1, 3, 1) = p_FiffChInfo.chpos.ex.block(0, 0, 3, 1);
+            p_ChannelInfo.coord_frame = FIFFV_COORD_DEVICE;
+        } else if (p_ChannelInfo.kind == FIFFV_EEG_CH) {
+            if (p_ChannelInfo.chpos.ex.norm() > 0) {
+                p_ChannelInfo.eeg_loc.block(0, 0, 3, 1) = p_ChannelInfo.chpos.r0.block(0, 0, 3, 1);
+                p_ChannelInfo.eeg_loc.block(0, 1, 3, 1) = p_ChannelInfo.chpos.ex.block(0, 0, 3, 1);
             } else {
-                p_FiffChInfo.eeg_loc.block(0, 0, 3, 1) = p_FiffChInfo.chpos.r0.block(0, 0, 3, 1);
+                p_ChannelInfo.eeg_loc.block(0, 0, 3, 1) = p_ChannelInfo.chpos.r0.block(0, 0, 3, 1);
             }
-            p_FiffChInfo.coord_frame = FIFFV_COORD_HEAD;
+            p_ChannelInfo.coord_frame = FIFFV_COORD_HEAD;
         }
         //
         //   Unit and exponent
         //
-        p_FiffChInfo.unit = t_pInt32[18];
-        p_FiffChInfo.unit_mul = t_pInt32[19];
+        p_ChannelInfo.unit = t_pInt32[18];
+        p_ChannelInfo.unit_mul = t_pInt32[19];
 
         //
         //   Handle the channel name
         //
         const auto* name = reinterpret_cast<const char*>(data()) + 80;
-        p_FiffChInfo.ch_name.assign(name, std::find(name, name + 16, '\0'));
+        p_ChannelInfo.ch_name.assign(name, std::find(name, name + 16, '\0'));
 
-        return p_FiffChInfo;
+        return p_ChannelInfo;
     }
 }
 

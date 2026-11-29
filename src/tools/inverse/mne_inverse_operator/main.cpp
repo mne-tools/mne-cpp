@@ -138,15 +138,15 @@ static FiffInfo buildInfoFromForward(const MNEForwardSolution& forward,
         if (eegNames.size() > 0) {
             RowVectorXd vecOnes = RowVectorXd::Ones(eegNames.size());
             MatrixXd data = vecOnes / sqrt(static_cast<double>(eegNames.size()));
-            FiffNamedMatrix projData(1, static_cast<int>(eegNames.size()),
-                                     {},
-                                     eegNames,
-                                     data);
+            NamedMatrix projData(1, static_cast<int>(eegNames.size()),
+                                 {},
+                                 eegNames,
+                                 data);
             FiffProj eegAvRef;
             eegAvRef.kind = FIFFV_MNE_PROJ_ITEM_EEG_AVREF;
             eegAvRef.active = true;
             eegAvRef.desc = "Average EEG reference";
-            eegAvRef.data = FiffNamedMatrix(projData);
+            eegAvRef.data = NamedMatrix(projData);
             info.projs.push_back(eegAvRef);
         }
     }

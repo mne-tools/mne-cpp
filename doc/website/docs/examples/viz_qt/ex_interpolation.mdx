@@ -54,7 +54,7 @@ The documented classes this example uses most:
 | [`Interpolation`](../../api/viz/interpolation.mdx) | Visualization |
 | [`GeometryInfo`](../../api/viz/geometry-info.mdx) | Visualization |
 | [`BrainSurface`](../../api/viz/brain-surface.mdx) | Visualization |
-| [`FiffChInfo`](../../api/fiff/fiff-ch-info.mdx) | FIFF I/O |
+| [`ChannelInfo`](../../api/fiff/fiff-ch-info.mdx) | FIFF I/O |
 | [`FigureWriter`](../../api/viz/figure-writer.mdx) | Visualization |
 | [`BrainSnapshot`](../../api/viz/brain-snapshot.mdx) | Visualization |
 
@@ -285,7 +285,7 @@ int main(int argc, char* argv[])
 
     // Build sensor position matrices
     int nEeg = 0, nMeg = 0;
-    for (const FiffChInfo& info : evoked.info.chs) {
+    for (const ChannelInfo& info : evoked.info.chs) {
         if (info.kind == FIFFV_EEG_CH && info.unit == FIFF_UNIT_V)
             ++nEeg;
         if (info.kind == FIFFV_MEG_CH && info.unit == FIFF_UNIT_T)
@@ -294,7 +294,7 @@ int main(int argc, char* argv[])
     MatrixX3f eegSensors(nEeg, 3);
     MatrixX3f megSensors(nMeg, 3);
     int iEeg = 0, iMeg = 0;
-    for (const FiffChInfo& info : evoked.info.chs) {
+    for (const ChannelInfo& info : evoked.info.chs) {
         if (info.kind == FIFFV_EEG_CH && info.unit == FIFF_UNIT_V) {
             eegSensors.row(iEeg++) = info.chpos.r0.transpose();
         }

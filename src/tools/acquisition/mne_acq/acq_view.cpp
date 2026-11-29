@@ -88,7 +88,7 @@ std::optional<Color> colorForKind(int kind)
     }
 }
 
-std::string typeLabel(const FiffChInfo& info)
+std::string typeLabel(const ChannelInfo& info)
 {
     switch (info.kind) {
         case FIFFV_MEG_CH:
@@ -113,7 +113,7 @@ std::vector<TraceBuffer::ChannelSpec> channelSpecs(const FiffInfo& info)
     std::vector<TraceBuffer::ChannelSpec> specs;
     specs.reserve(info.chs.size());
     for (std::size_t ch = 0; ch < info.chs.size(); ++ch) {
-        const FiffChInfo& chInfo = info.chs[ch];
+        const ChannelInfo& chInfo = info.chs[ch];
         TraceBuffer::ChannelSpec spec;
         spec.name = ch < info.ch_names.size() ? info.ch_names[ch] : chInfo.ch_name;
         spec.type_label = typeLabel(chInfo);

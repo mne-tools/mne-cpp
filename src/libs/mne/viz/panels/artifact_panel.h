@@ -19,7 +19,7 @@
 
 #include "../viz_global.h"
 #include "panel.h"
-#include <mne/fiff/fiff_ch_info.h>
+#include <mne/core/channel_info.h>
 
 //=============================================================================================================
 // STL INCLUDES
@@ -55,7 +55,7 @@ public:
     /**
      * @param[in] channels   The channels whose types get a threshold.
      */
-    explicit ArtifactPanel(const std::vector<mne::FiffChInfo>& channels = {});
+    explicit ArtifactPanel(const std::vector<mne::ChannelInfo>& channels = {});
 
     ~ArtifactPanel() override;
 
@@ -74,7 +74,7 @@ public:
      *
      * @param[in] channels   The channels whose types get a threshold.
      */
-    void set_channels(const std::vector<mne::FiffChInfo>& channels);
+    void set_channels(const std::vector<mne::ChannelInfo>& channels);
 
     //=========================================================================================================
     /**

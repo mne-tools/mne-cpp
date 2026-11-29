@@ -383,7 +383,7 @@ void TestFieldMap::initTestCase()
     QVERIFY(templates != nullptr);
 
     // Classify channels (matching Python's pick_types)
-    std::vector<FiffChInfo> megChs, eegChs;
+    std::vector<ChannelInfo> megChs, eegChs;
     StringList megChNames, eegChNames;
     for (int k = 0; k < std::ssize(m_evoked.info.chs); ++k) {
         const auto& ch = m_evoked.info.chs[k];
@@ -552,7 +552,7 @@ void TestFieldMap::testMappingProjectorVariants()
         QSKIP("Needs MEG and EEG data");
 
     StringList eegNames;
-    for (const FiffChInfo& ch : m_evoked.info.chs) {
+    for (const ChannelInfo& ch : m_evoked.info.chs) {
         if (ch.kind == FIFFV_EEG_CH && !std::ranges::contains(m_evoked.info.bads, ch.ch_name))
             eegNames.push_back(ch.ch_name);
     }
@@ -1016,7 +1016,7 @@ void TestFieldMap::testHelmetFieldMap()
 
     // ── Compute C++ mapping with helmet surface + auto origin ──────────
     // Build MEG channel names matching C++ ordering
-    std::vector<FiffChInfo> megChs;
+    std::vector<ChannelInfo> megChs;
     StringList cppMegChNames;
     for (int k = 0; k < std::ssize(m_evoked.info.chs); ++k) {
         const auto& ch = m_evoked.info.chs[k];

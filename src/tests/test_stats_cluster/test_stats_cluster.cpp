@@ -717,7 +717,7 @@ void TestStatsCluster::testTrisAdjacencyMatchesMne()
     // Channels at x = 0, 1, 2, 3 and 10: neighbours lie within 3x the median nearest-neighbour distance
     mne::FiffInfo info;
     for (const float x : {0.0f, 1.0f, 2.0f, 3.0f, 10.0f}) {
-        mne::FiffChInfo ch;
+        mne::ChannelInfo ch;
         ch.ch_name = QString("EEG%1").arg(static_cast<int>(x)).toStdString();
         ch.chpos.r0 = Eigen::Vector3f(x, 0.0f, 0.0f);
         info.chs.push_back(ch);

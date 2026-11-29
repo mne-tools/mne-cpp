@@ -18,7 +18,7 @@
 #include <mne/fiff/fiff_stream.h>
 #include <mne/fiff/fiff_info.h>
 #include <mne/fiff/fiff_raw_data.h>
-#include <mne/fiff/fiff_ch_info.h>
+#include <mne/core/channel_info.h>
 #include <mne/fiff/fiff_constants.h>
 
 #include <mne/base/command_line.h>
@@ -95,7 +95,7 @@ int main(int argc, char* argv[])
 
     std::vector<EegEntry> eegChannels;
     for (int k = 0; k < raw.info.nchan; ++k) {
-        const FiffChInfo& ch = raw.info.chs[k];
+        const ChannelInfo& ch = raw.info.chs[k];
         if (ch.kind == FIFFV_EEG_CH) {
             EegEntry e;
             e.index = k;

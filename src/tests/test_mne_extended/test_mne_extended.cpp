@@ -308,7 +308,7 @@ private slots:
     {
         // Create a synthetic FiffInfo with one MEG channel
         FiffInfo info;
-        FiffChInfo ch;
+        ChannelInfo ch;
         ch.ch_name = "MEG 0001";
         ch.kind = FIFFV_MEG_CH;
         ch.chpos.coil_type = FIFFV_COIL_VV_MAG_T3;
@@ -342,7 +342,7 @@ private slots:
     {
         // Create synthetic epochs and average
         FiffInfo info;
-        FiffChInfo ch;
+        ChannelInfo ch;
         ch.ch_name = "MEG 0001";
         ch.kind = FIFFV_MEG_CH;
         ch.chpos.coil_type = FIFFV_COIL_VV_MAG_T3;

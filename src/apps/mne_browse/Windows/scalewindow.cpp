@@ -124,7 +124,7 @@ void ScaleWindow::hideSpinBoxes(std::shared_ptr<FiffInfo>& pCurrentFiffInfo)
     ui->m_label_STIM->hide();
 
     //Show only spin boxes and labels which type are present in the current loaded fiffinfo
-    const std::vector<FiffChInfo>& channelList = pCurrentFiffInfo->chs;
+    const std::vector<ChannelInfo>& channelList = pCurrentFiffInfo->chs;
     for (int i = 0; i < std::ssize(channelList); i++) {
         switch (channelList.at(i).kind) {
             case FIFFV_MEG_CH: {

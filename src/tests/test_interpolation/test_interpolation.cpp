@@ -101,13 +101,13 @@ void TestInterpolation::initTestCase()
     }
     // Build sensor position matrix
     int nMegSensors = 0;
-    for (const FiffChInfo& info : evoked.info.chs) {
+    for (const ChannelInfo& info : evoked.info.chs) {
         if (info.kind == FIFFV_MEG_CH && info.unit == FIFF_UNIT_T)
             ++nMegSensors;
     }
     matMegSensors.resize(nMegSensors, 3);
     int sIdx = 0;
-    for (const FiffChInfo& info : evoked.info.chs) {
+    for (const ChannelInfo& info : evoked.info.chs) {
         if (info.kind == FIFFV_MEG_CH && info.unit == FIFF_UNIT_T) {
             matMegSensors.row(sIdx++) = info.chpos.r0.transpose();
         }

@@ -24,7 +24,7 @@
 #include <mne/fiff/fiff_coord_trans.h>
 #include <mne/fiff/fiff_dig_point.h>
 #include <mne/fiff/fiff_digitizer_data.h>
-#include <mne/fiff/fiff_named_matrix.h>
+#include <mne/core/named_matrix.h>
 #include <mne/fiff/fiff_ctf_comp.h>
 #include <mne/fiff/fiff_cov.h>
 #include <mne/base/log.h>
@@ -100,7 +100,7 @@ private slots:
     void testCoordTransInverse();
     void testCoordTransApply();
 
-    // --- FiffNamedMatrix ---
+    // --- NamedMatrix ---
     void testNamedMatrixConstruction();
     void testNamedMatrixTranspose();
 
@@ -374,7 +374,7 @@ void TestFiffCoverage::testReadNamedMatrix()
     std::vector<std::shared_ptr<FiffDirNode>> nodes = stream.dirtree()->dir_tree_find(FIFFB_MNE_FORWARD_SOLUTION);
     if (!nodes.empty()) {
         megNode = nodes[0];
-        FiffNamedMatrix namedMat;
+        NamedMatrix namedMat;
         bool ok = stream.read_named_matrix(megNode, FIFF_MNE_FORWARD_SOLUTION, namedMat);
         if (ok) {
             QVERIFY(namedMat.nrow > 0);
@@ -410,7 +410,7 @@ void TestFiffCoverage::testCtfCompRoundTrip()
         comp.ctfkind = 101;
         comp.kind = 101;
         comp.save_calibrated = false;
-        FiffNamedMatrix& data = comp.data;
+        NamedMatrix& data = comp.data;
         data.nrow = 2;
         data.ncol = 3;
         data.data = MatrixXd::Ones(2, 3);
@@ -439,9 +439,9 @@ void TestFiffCoverage::testCtfCompRoundTrip()
 
     // Read compensators are calibrated in memory and written back uncalibrated (mne _write_ctf_comp),
     // so a read-write-read round trip returns the same matrix
-    std::vector<FiffChInfo> chs;
+    std::vector<ChannelInfo> chs;
     for (const auto& [name, cal] : {std::pair{"MEG 0111", 2.0f}, std::pair{"MEG 0121", 4.0f}, std::pair{"REF01", 0.5f}, std::pair{"REF02", 8.0f}, std::pair{"REF03", 1.0f}}) {
-        FiffChInfo ch;
+        ChannelInfo ch;
         ch.ch_name = name;
         ch.range = 1.0f;
         ch.cal = cal;
@@ -450,7 +450,7 @@ void TestFiffCoverage::testCtfCompRoundTrip()
     FiffCtfComp raw;
     raw.ctfkind = 1194410578;
     raw.save_calibrated = false;
-    raw.data = FiffNamedMatrix(2, 3, {"MEG 0111", "MEG 0121"}, {"REF01", "REF02", "REF03"}, MatrixXd::Constant(2, 3, 1.0));
+    raw.data = NamedMatrix(2, 3, {"MEG 0111", "MEG 0121"}, {"REF01", "REF02", "REF03"}, MatrixXd::Constant(2, 3, 1.0));
     const auto writeComps = [](const QString& path, const std::vector<FiffCtfComp>& list) {
         auto w = FiffStream::start_file(path.toStdU16String());
         w->write_ctf_comp(list);
@@ -481,7 +481,7 @@ void TestFiffCoverage::testCtfCompRoundTrip()
     // A compensator naming a channel the data lack makes the set unusable (mne raises), not half-read
     FiffCtfComp unknown = raw;
     unknown.ctfkind = 1194476114;
-    unknown.data = FiffNamedMatrix(1, 1, {"MEG 0111"}, {"REF99"}, MatrixXd::Ones(1, 1));
+    unknown.data = NamedMatrix(1, 1, {"MEG 0111"}, {"REF99"}, MatrixXd::Ones(1, 1));
     const QString brokenPath = m_tmpDir.path() + "/ctf_comp_unknown.fif";
     writeComps(brokenPath, {raw, unknown});
     QVERIFY(readComps(brokenPath).empty());
@@ -545,7 +545,7 @@ void TestFiffCoverage::testCoordTransApply()
 }
 
 //=============================================================================================================
-// FiffNamedMatrix
+// NamedMatrix
 //=============================================================================================================
 
 void TestFiffCoverage::testNamedMatrixConstruction()
@@ -554,7 +554,7 @@ void TestFiffCoverage::testNamedMatrixConstruction()
     StringList colNames{"col1", "col2", "col3"};
     MatrixXd data = MatrixXd::Random(2, 3);
 
-    FiffNamedMatrix nm(2, 3, rowNames, colNames, data);
+    NamedMatrix nm(2, 3, rowNames, colNames, data);
     QCOMPARE(nm.nrow, 2);
     QCOMPARE(nm.ncol, 3);
     QCOMPARE(nm.row_names.size(), 2);
@@ -570,7 +570,7 @@ void TestFiffCoverage::testNamedMatrixTranspose()
     MatrixXd data(2, 3);
     data << 1, 2, 3, 4, 5, 6;
 
-    FiffNamedMatrix nm(2, 3, rowNames, colNames, data);
+    NamedMatrix nm(2, 3, rowNames, colNames, data);
     nm.transpose_named_matrix(); // in-place transpose
 
     QCOMPARE(nm.nrow, 3);

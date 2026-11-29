@@ -299,7 +299,7 @@ private slots:
         FiffInfo info;
         info.nchan = nSensors;
         for (int i = 0; i < nSensors; ++i) {
-            FiffChInfo ch;
+            ChannelInfo ch;
             ch.ch_name = "CH" + std::to_string(i);
             ch.kind = FIFFV_MEG_CH;
             ch.unit = FIFF_UNIT_T;
@@ -509,7 +509,7 @@ private slots:
         fwd.nsource = 2;
         fwd.nchan = nSensors;
 
-        FiffNamedMatrix solData;
+        NamedMatrix solData;
         solData.data = MatrixXd::Random(nSensors, nSources);
         solData.nrow = nSensors;
         solData.ncol = nSources;
@@ -520,7 +520,7 @@ private slots:
         FiffInfo info;
         info.nchan = nSensors;
         for (int i = 0; i < nSensors; ++i) {
-            FiffChInfo ch;
+            ChannelInfo ch;
             ch.ch_name = (QString("CH%1").arg(i)).toStdString();
             ch.kind = FIFFV_MEG_CH;
             ch.unit = FIFF_UNIT_T;
@@ -721,7 +721,7 @@ private slots:
     //=========================================================================
     void namedMatrix_construction()
     {
-        FiffNamedMatrix nm;
+        NamedMatrix nm;
         QCOMPARE(nm.nrow, -1);
         QCOMPARE(nm.ncol, -1);
         QVERIFY(nm.data.rows() == 0);
@@ -739,7 +739,7 @@ private slots:
         QCOMPARE(nm.col_names.size(), 4);
 
         // Copy constructor
-        FiffNamedMatrix nm2(nm);
+        NamedMatrix nm2(nm);
         QCOMPARE(nm2.nrow, 3);
         QCOMPARE(nm2.ncol, 4);
         QCOMPARE(nm2.data.rows(), 3);
@@ -749,7 +749,7 @@ private slots:
 
     void namedMatrix_transpose()
     {
-        FiffNamedMatrix nm;
+        NamedMatrix nm;
         nm.nrow = 2;
         nm.ncol = 3;
         nm.data = MatrixXd::Random(2, 3);
@@ -1333,7 +1333,7 @@ private slots:
 
     void fiffProj_constructorWithData()
     {
-        FiffNamedMatrix data;
+        NamedMatrix data;
         data.nrow = 1;
         data.ncol = 3;
         data.row_names.push_back("vec1");
@@ -1351,7 +1351,7 @@ private slots:
 
     void fiffProj_copyCtor()
     {
-        FiffNamedMatrix data;
+        NamedMatrix data;
         data.nrow = 1;
         data.ncol = 2;
         data.row_names.push_back("v1");
@@ -1369,7 +1369,7 @@ private slots:
 
     void fiffProj_activateProjs()
     {
-        FiffNamedMatrix data;
+        NamedMatrix data;
         data.nrow = 1;
         data.ncol = 2;
         data.row_names.push_back("v1");
@@ -1392,7 +1392,7 @@ private slots:
     void fiffProj_makeProjector()
     {
         // Create a simple projection vector and make a projector matrix
-        FiffNamedMatrix data;
+        NamedMatrix data;
         data.nrow = 1;
         data.ncol = 3;
         data.row_names.push_back("v1");

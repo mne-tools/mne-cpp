@@ -137,7 +137,7 @@ public:
      *
      * @return A new projection operator, or nullptr if no EEG channels are found.
      */
-    static std::unique_ptr<MNEProjOp> create_average_eeg_ref(std::span<const mne::FiffChInfo> chs);
+    static std::unique_ptr<MNEProjOp> create_average_eeg_ref(std::span<const mne::ChannelInfo> chs);
 
     /**
      * Count how many active projection vectors affect a given list of
@@ -157,7 +157,7 @@ public:
      *
      * @return Number of affecting projection vectors (0 if none).
      */
-    int affect_chs(std::span<const mne::FiffChInfo> chs) const;
+    int affect_chs(std::span<const mne::ChannelInfo> chs) const;
 
     /**
      * Apply the compiled projection operator to a data vector in-place.
@@ -212,7 +212,7 @@ public:
      *         any of @p chs, or the error of a file that cannot be read.
      */
     [[nodiscard]] static mne::Expected<std::unique_ptr<MNEProjOp>> make_projection(const std::vector<std::filesystem::path>& projnames,
-                                                                                   std::span<const mne::FiffChInfo> chs);
+                                                                                   std::span<const mne::ChannelInfo> chs);
 
     /**
      * Write a formatted summary of all projection items to a text stream,

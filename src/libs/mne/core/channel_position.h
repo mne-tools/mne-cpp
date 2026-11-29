@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: BSD-3-Clause
  * Copyright (c) 2012-2026 MNE-CPP Authors
  *
- * @file     fiff_ch_pos.h
+ * @file     channel_position.h
  * @author   Matti Hamalainen <msh@nmr.mgh.harvard.edu>;
  *           Christoph Dinh <christoph.dinh@mne-cpp.org>;
  *           Christof Pieloth <pieloth@labp.htwk-leipzig.de>;
@@ -16,7 +16,7 @@
  *
  * A FIFF channel info record carries a sub-record describing where the
  * sensing element sits in the device coordinate frame (@c FIFFV_COORD_DEVICE)
- * and how it is oriented. @ref mne::FiffChPos owns that sub-record: a 3-vector
+ * and how it is oriented. @ref mne::ChannelPosition owns that sub-record: a 3-vector
  * @c r0 with the coil origin in metres plus three orthonormal 3-vectors
  * @c ex, @c ey, @c ez encoding the coil-local axes (typically used by the
  * forward solution to integrate over the coil pickup area).
@@ -27,15 +27,20 @@
  * entries in MNE-Python.
  */
 
-#ifndef FIFF_CH_POS_H
-#define FIFF_CH_POS_H
+#ifndef CORE_CHANNEL_POSITION_H
+#define CORE_CHANNEL_POSITION_H
 
 //=============================================================================================================
 // INCLUDES
 //=============================================================================================================
 
-#include "fiff_global.h"
-#include "fiff_types.h"
+#include "core_global.h"
+
+//=============================================================================================================
+// EIGEN INCLUDES
+//=============================================================================================================
+
+#include <Eigen/Core>
 
 //=============================================================================================================
 // STL INCLUDES
@@ -62,22 +67,22 @@ namespace mne
  *
  * @snippet ex_fiff_api/main.cpp fiff_info_usage
  */
-class FIFFSHARED_EXPORT FiffChPos
+class CORESHARED_EXPORT ChannelPosition
 {
 public:
     //=========================================================================================================
     /**
      * Constructs the coil position descriptor.
      */
-    FiffChPos();
+    ChannelPosition();
 
     //=========================================================================================================
     /**
      * Copy constructor.
      *
-     * @param[in] p_FiffChPos  Coil position descriptor which should be copied.
+     * @param[in] p_ChannelPosition  Coil position descriptor which should be copied.
      */
-    FiffChPos(const FiffChPos& p_FiffChPos);
+    ChannelPosition(const ChannelPosition& p_ChannelPosition);
 
     //=========================================================================================================
     /**
@@ -90,21 +95,13 @@ public:
      *
      * @return reference to this object.
      */
-    FiffChPos& operator=(const FiffChPos& other) = default;
+    ChannelPosition& operator=(const ChannelPosition& other) = default;
 
     //=========================================================================================================
     /**
      * Destroys the coil position descriptor.
      */
-    ~FiffChPos();
-
-    //=========================================================================================================
-    /**
-     * Size of the old struct (fiffChPosRec) 13*int = 13*4 = 52
-     *
-     * @return the size of the old struct fiffChPosRec.
-     */
-    inline static std::int32_t storage_size();
+    ~ChannelPosition();
 
     //=========================================================================================================
     /**
@@ -115,28 +112,21 @@ public:
      *
      * @return true if equal, false otherwise.
      */
-    friend bool operator==(const FiffChPos& a, const FiffChPos& b);
+    friend bool operator==(const ChannelPosition& a, const ChannelPosition& b);
 
 public:
-    fiff_int_t coil_type; /**< What kind of coil. */
-    Eigen::Vector3f r0;   /**< Coil coordinate system origin. */
-    Eigen::Vector3f ex;   /**< Coil coordinate system x-axis unit vector. */
-    Eigen::Vector3f ey;   /**< Coil coordinate system y-axis unit vector. */
-    Eigen::Vector3f ez;   /**< Coil coordinate system z-axis unit vector. */
+    std::int32_t coil_type; /**< What kind of coil. */
+    Eigen::Vector3f r0;     /**< Coil coordinate system origin. */
+    Eigen::Vector3f ex;     /**< Coil coordinate system x-axis unit vector. */
+    Eigen::Vector3f ey;     /**< Coil coordinate system y-axis unit vector. */
+    Eigen::Vector3f ez;     /**< Coil coordinate system z-axis unit vector. */
 };
 
 //=============================================================================================================
 // INLINE DEFINITIONS
 //=============================================================================================================
 
-inline std::int32_t FiffChPos::storage_size()
-{
-    return sizeof(FiffChPos::coil_type) + sizeof(FiffChPos::r0) + sizeof(FiffChPos::ex) + sizeof(FiffChPos::ey) + sizeof(FiffChPos::ez);
-}
-
-//=============================================================================================================
-
-inline bool operator==(const FiffChPos& a, const FiffChPos& b)
+inline bool operator==(const ChannelPosition& a, const ChannelPosition& b)
 {
     return (a.coil_type == b.coil_type &&
             a.r0.isApprox(b.r0, 0.0001f) &&
@@ -146,4 +136,4 @@ inline bool operator==(const FiffChPos& a, const FiffChPos& b)
 }
 } // NAMESPACE
 
-#endif // FIFF_CH_POS_H
+#endif // CORE_CHANNEL_POSITION_H

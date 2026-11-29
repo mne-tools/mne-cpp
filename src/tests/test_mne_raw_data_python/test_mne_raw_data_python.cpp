@@ -319,8 +319,8 @@ void TestMneRawDataPython::projectsSegment()
     m_raw->proj.reset();
 
     // Without projection files EEG channels still get MNE-C's average reference; MEG alone needs nothing
-    std::vector<FiffChInfo> eeg, meg, stim;
-    for (const FiffChInfo& ch : std::as_const(m_raw->info->chInfo)) {
+    std::vector<ChannelInfo> eeg, meg, stim;
+    for (const ChannelInfo& ch : std::as_const(m_raw->info->chInfo)) {
         (ch.kind == FIFFV_EEG_CH ? eeg : ch.kind == FIFFV_MEG_CH ? meg
                                                                  : stim)
             .push_back(ch);

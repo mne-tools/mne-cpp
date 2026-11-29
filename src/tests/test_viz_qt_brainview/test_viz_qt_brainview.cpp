@@ -891,7 +891,7 @@ void TestVizQtBrainview::rtSensorInterpolationMatWorker_basics()
     }
 
     // Same mapping as FwdFieldMap with the origin fitted to the head shape (MNE-Python's make_field_map origin="auto")
-    std::vector<mne::FiffChInfo> eegChs;
+    std::vector<mne::ChannelInfo> eegChs;
     eegChs.reserve(pick.size());
     for (int k : pick) {
         eegChs.push_back(evoked.info.chs[k]);

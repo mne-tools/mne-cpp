@@ -172,7 +172,7 @@ public:
     std::string filename;                            /**< Path to the source FIFF file. */
     mne::FiffId meas_id;                             /**< Measurement block ID from the FIFF file. */
     mne::FiffTime meas_date;                         /**< Measurement date / time stamp. */
-    std::vector<mne::FiffChInfo> chs;                /**< Channel information list. */
+    std::vector<mne::ChannelInfo> chs;               /**< Channel information list. */
     std::unique_ptr<mne::FiffCoordTrans> meg_head_t; /**< MEG device ↔ head coordinate transform. */
     std::unique_ptr<mne::FiffCoordTrans> mri_head_t; /**< MRI ↔ head coordinate transform. */
     float sfreq;                                     /**< Sampling frequency (Hz). */

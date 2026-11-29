@@ -92,7 +92,7 @@ StringList megEegChannels(const FiffInfo& info)
 {
     StringList names;
     names.reserve(info.chs.size());
-    for (const FiffChInfo& ch : info.chs) {
+    for (const ChannelInfo& ch : info.chs) {
         if (ch.kind == FIFFV_MEG_CH || ch.kind == FIFFV_EEG_CH) {
             names.push_back(ch.ch_name);
         }

@@ -150,7 +150,7 @@ Count how many active projection vectors affect the given channels.
 
 **Parameters:**
 
-- **chs** : *std::span&lt; const [FiffChInfo](/docs/api/fiff/fiff-ch-info) &gt;*
+- **chs** : *std::span&lt; const [ChannelInfo](/docs/api/fiff/fiff-ch-info) &gt;*
   Channels to test.
 
 **Returns:**
@@ -286,7 +286,7 @@ Builds a uniform-weight vector ( $1/\sqrt\{N_\{\text\{EEG\}\}\}$) across all EEG
 
 **Parameters:**
 
-- **chs** : *std::span&lt; const [FiffChInfo](/docs/api/fiff/fiff-ch-info) &gt;*
+- **chs** : *std::span&lt; const [ChannelInfo](/docs/api/fiff/fiff-ch-info) &gt;*
   Channels to search for EEG channels.
 
 **Returns:**
@@ -343,7 +343,7 @@ Refactored: make_projection (dipole_fit_setup.c)
 - **projnames** : *const std::vector&lt; std::filesystem::path &gt; &*
   FIFF files containing projection data.
 
-- **chs** : *std::span&lt; const [FiffChInfo](/docs/api/fiff/fiff-ch-info) &gt;*
+- **chs** : *std::span&lt; const [ChannelInfo](/docs/api/fiff/fiff-ch-info) &gt;*
   The selected channels.
 
 **Returns:**

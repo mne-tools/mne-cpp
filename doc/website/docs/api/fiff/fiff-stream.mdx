@@ -422,7 +422,7 @@ Read the CTF software compensation data from the given node
 - **p_Node** : *const std::shared_ptr&lt; [FiffDirNode](/docs/api/fiff/fiff-dir-node) &gt; &*
   The node of interest.
 
-- **p_Chs** : *const std::vector&lt; [FiffChInfo](/docs/api/fiff/fiff-ch-info) &gt; &*
+- **p_Chs** : *const std::vector&lt; [ChannelInfo](/docs/api/fiff/fiff-ch-info) &gt; &*
   channels with the calibration info.
 
 **Returns:**
@@ -503,7 +503,7 @@ Reads a named matrix.
 - **matkind** : *fiff_int_t*
   The matrix kind to look for.
 
-- **mat** : *[FiffNamedMatrix](/docs/api/fiff/fiff-named-matrix) &*
+- **mat** : *[NamedMatrix](/docs/api/fiff/fiff-named-matrix) &*
   The named matrix.
 
 **Returns:**
@@ -614,7 +614,7 @@ Writes a channel information record to a fif file The type, cal, unit, and pos m
 
 **Parameters:**
 
-- **ch** : *const [FiffChInfo](/docs/api/fiff/fiff-ch-info) &*
+- **ch** : *const [ChannelInfo](/docs/api/fiff/fiff-ch-info) &*
   The channel information structure to write.
 
 **Returns:**
@@ -629,7 +629,7 @@ Writes a channel position to a fif file.
 
 **Parameters:**
 
-- **chpos** : *const [FiffChPos](/docs/api/fiff/fiff-ch-pos) &*
+- **chpos** : *const [ChannelPosition](/docs/api/fiff/fiff-ch-pos) &*
   Channel position structure to write.
 
 **Returns:**
@@ -949,7 +949,7 @@ Writes a named single-precision floating-point matrix
 - **kind** : *fiff_int_t*
   The tag kind to use for the data.
 
-- **mat** : *const [FiffNamedMatrix](/docs/api/fiff/fiff-named-matrix) &*
+- **mat** : *const [NamedMatrix](/docs/api/fiff/fiff-named-matrix) &*
   The data matrix.
 
 **Returns:**

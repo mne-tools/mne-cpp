@@ -23,7 +23,7 @@
 #include <mne/fiff/fiff.h>
 #include <mne/fiff/fiff_annotation_event_utils.h>
 #include <mne/fiff/fiff_annotations.h>
-#include <mne/fiff/fiff_ch_info.h>
+#include <mne/core/channel_info.h>
 #include <mne/fiff/fiff_constants.h>
 #include <mne/fiff/fiff_coord_trans.h>
 #include <mne/fiff/fiff_coord_trans_set.h>
@@ -38,7 +38,7 @@
 #include <mne/fiff/fiff_id.h>
 #include <mne/fiff/fiff_info.h>
 #include <mne/fiff/fiff_io.h>
-#include <mne/fiff/fiff_named_matrix.h>
+#include <mne/core/named_matrix.h>
 #include <mne/fiff/fiff_proj.h>
 #include <mne/fiff/fiff_raw_data.h>
 #include <mne/fiff/fiff_sparse_matrix.h>
@@ -127,7 +127,7 @@ void write_sensor_figure(const FiffInfo& info)
     eeg.reserve(info.chs.size());
     Eigen::Vector3f center = Eigen::Vector3f::Zero();
     int magnetometers = 0;
-    for (const FiffChInfo& ch : info.chs) {
+    for (const ChannelInfo& ch : info.chs) {
         if (ch.kind == FIFFV_MEG_CH && ch.unit == FIFF_UNIT_T) {
             // One magnetometer per sensor location; its coil frame in head coordinates
             Eigen::Matrix4f coil = Eigen::Matrix4f::Identity();
@@ -232,7 +232,7 @@ int main(int argc, char* argv[])
     //! [fiff_info_usage]
     FiffRawData raw((dir + "/sample_audvis_trunc_raw.fif").toStdString()); // reads the measurement info, raw data is read on demand
     const FiffInfo& info = raw.info;                                       // channels, sampling rate, bads, projectors, digitizer, transforms
-    const FiffChInfo& first = info.chs[0];
+    const ChannelInfo& first = info.chs[0];
     const RowVectorXi megPicks = info.pick_types(true, false, false, {}, info.bads); // good MEG channels
     //! [fiff_info_usage]
     // mne.io.read_raw_fif: 376 channels at 300.307 Hz, bads MEG 2443 + EEG 053, 4 projectors
@@ -240,7 +240,7 @@ int main(int argc, char* argv[])
                  "FiffInfo: 376 channels at 300.307 Hz, 2 bads, 4 projectors, 305 good MEG channels");
     // ch 0: MEG 0113, planar gradiometer 3012 at (-0.1066, 0.0464, -0.0604) m, cal 3.16e-9
     ok &= expect(first.ch_name == "MEG 0113" && first.kind == FIFFV_MEG_CH && first.chpos.coil_type == FIFFV_COIL_VV_PLANAR_T1 && (first.chpos.r0 - Vector3f(-0.1066f, 0.0464f, -0.0604f)).norm() < 1e-6f && near(first.cal, 3.1600000394149674e-09),
-                 "FiffChInfo/FiffChPos: MEG0113 is a 3012 planar gradiometer at (-0.1066, 0.0464, -0.0604) m");
+                 "ChannelInfo/ChannelPosition: MEG0113 is a 3012 planar gradiometer at (-0.1066, 0.0464, -0.0604) m");
 
     //! [fiff_dig_point_set_usage]
     const FiffDigPointSet& digitizer = info.dig;                             // 146 points in head coordinates
@@ -299,7 +299,7 @@ int main(int argc, char* argv[])
     FiffProj::activate_projs(projs);
     //! [fiff_proj_usage]
     ok &= expect(pca.desc == "PCA-v1" && !pca.active && pca.data.nrow == 1 && pca.data.ncol == 102 && projs[0].active,
-                 "FiffProj/FiffNamedMatrix: PCA-v1 is 1 x 102 and inactive until activated");
+                 "FiffProj/NamedMatrix: PCA-v1 is 1 x 102 and inactive until activated");
 
     //! [fiff_cov_usage]
     FiffCov cov((dir + "/sample_audvis-cov.fif").toStdString());

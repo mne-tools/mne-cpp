@@ -64,7 +64,7 @@ inline constexpr auto DELEGATE_PLOT_HEIGHT = 40; //height of a single plot (row)
 inline constexpr auto DELEGATE_DX = 1;           //each DX pixel a sample is plot -> plot resolution
 inline constexpr auto DELEGATE_NHLINES = 6;      //number of horizontal lines within a single plot (row)
 
-//maximum values for different channels types according to FiffChInfo
+//maximum values for different channels types according to ChannelInfo
 inline constexpr auto DELEGATE_MAX_MEG_GRAD = 1e-10; // kind=FIFFV_MEG_CH && unit=FIFF_UNIT_T_M
 inline constexpr auto DELEGATE_MAX_MEG_MAG = 1e-11;  // kind=FIFFV_MEG_CH && unit=FIFF_UNIT_T
 inline constexpr auto DELEGATE_MAX_EEG = 1e-4;       // kind=FIFFV_EEG_CH

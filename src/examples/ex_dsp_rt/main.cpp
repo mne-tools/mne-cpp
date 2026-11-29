@@ -97,7 +97,7 @@ std::shared_ptr<FiffInfo> makeInfo(double sfreq)
     std::shared_ptr<FiffInfo> info = std::make_shared<FiffInfo>();
     info->sfreq = sfreq;
     for (const QString& name : {QStringLiteral("MEG 0111"), QStringLiteral("MEG 0121"), QStringLiteral("STI 014")}) {
-        FiffChInfo ch;
+        ChannelInfo ch;
         ch.ch_name = name.toStdString();
         ch.kind = name.startsWith("STI") ? FIFFV_STIM_CH : FIFFV_MEG_CH;
         ch.unit = name.startsWith("STI") ? FIFF_UNIT_NONE : FIFF_UNIT_T;

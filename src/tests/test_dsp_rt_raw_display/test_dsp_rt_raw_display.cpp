@@ -16,7 +16,7 @@
 
 #include <mne/dsp/display_correction.h>
 #include <mne/dsp/rt/rt_raw_display.h>
-#include <mne/fiff/fiff_ch_info.h>
+#include <mne/core/channel_info.h>
 #include <mne/fiff/fiff_constants.h>
 #include <mne/fiff/fiff_info.h>
 #include <mne/fiff/fiff_proj.h>
@@ -51,7 +51,7 @@ std::shared_ptr<FiffInfo> makeInfo()
     auto info = std::make_shared<FiffInfo>();
     info->sfreq = 100.0;
     for (int i = 0; i < 4; ++i) {
-        FiffChInfo ch;
+        ChannelInfo ch;
         ch.kind = i < 3 ? FIFFV_EEG_CH : FIFFV_STIM_CH;
         ch.ch_name = i < 3 ? "EEG00" + std::to_string(i + 1) : "STI014";
         ch.range = 1.0f;
@@ -69,7 +69,7 @@ FiffProj averageReference(bool active)
     StringList rows;
     StringList cols = {"EEG001", "EEG002", "EEG003"};
     MatrixXd vec = RowVector3d::Constant(1.0 / std::sqrt(3.0));
-    FiffNamedMatrix data(1, 3, rows, cols, vec);
+    NamedMatrix data(1, 3, rows, cols, vec);
     return FiffProj(FIFFV_PROJ_ITEM_EEG_AVREF, active, "Average EEG reference", data);
 }
 

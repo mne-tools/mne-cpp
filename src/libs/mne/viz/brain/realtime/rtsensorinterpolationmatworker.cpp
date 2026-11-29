@@ -21,7 +21,7 @@
 #include "../sensorfieldmapper.h"
 #include <mne/base/string_utils.h>
 #include <mne/fwd/fwd_field_map.h>
-#include <mne/fiff/fiff_ch_info.h>
+#include <mne/core/channel_info.h>
 #include <mne/fiff/fiff_constants.h>
 #include <mne/fiff/fiff_coord_trans.h>
 #include <mne/fwd/fwd_coil_set.h>
@@ -172,7 +172,7 @@ void RtSensorInterpolationMatWorker::computeMapping()
     mne::Log::debug("RtSensorInterpolationMatWorker: Computing mapping matrices...");
 
     // ── Classify channels ──────────────────────────────────────────────
-    std::vector<FiffChInfo> megChs, eegChs;
+    std::vector<ChannelInfo> megChs, eegChs;
     std::vector<int> megPick, eegPick;
 
     for (int k = 0; k < std::ssize(evoked.info.chs); ++k) {

@@ -20,7 +20,7 @@
 #include "peak_finder.h"
 #include <mne/base/log.h>
 #include <mne/fiff/fiff_constants.h>
-#include <mne/fiff/fiff_ch_info.h>
+#include <mne/core/channel_info.h>
 #include <mne/fiff/fiff_evoked.h>
 
 //=============================================================================================================
@@ -97,7 +97,7 @@ std::vector<FiffProj> exgProjectors(const MatrixXd& data, const FiffInfo& info, 
 
     std::vector<double> limits(picks.size(), 0.0);
     for (int c = 0; c < std::ssize(picks); ++c) {
-        const FiffChInfo& ch = pickedInfo.chs[c];
+        const ChannelInfo& ch = pickedInfo.chs[c];
         if (ch.kind == FIFFV_MEG_CH) {
             limits[c] = ch.unit == FIFF_UNIT_T ? p.dMagReject : p.dGradReject;
         } else if (ch.kind == FIFFV_EEG_CH) {

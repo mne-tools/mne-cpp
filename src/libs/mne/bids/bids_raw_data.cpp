@@ -110,7 +110,7 @@ void applyChannelsTsv(FiffInfo& info, const std::vector<BidsChannel>& channels)
 
     info.bads.clear();
 
-    for (FiffChInfo& fiffCh : info.chs) {
+    for (ChannelInfo& fiffCh : info.chs) {
         auto it = channelMap.find(fiffCh.ch_name);
         if (it == channelMap.end())
             continue;
@@ -260,7 +260,7 @@ std::vector<BidsChannel> buildChannelRecords(const FiffInfo& info)
     std::vector<BidsChannel> records;
     records.reserve(info.chs.size());
 
-    for (const FiffChInfo& ch : info.chs) {
+    for (const ChannelInfo& ch : info.chs) {
         BidsChannel rec;
         rec.name = ch.ch_name;
         rec.type = bids_lookup(FIFF_KIND_TO_BIDS_TYPE, ch.kind).value_or("MISC");
@@ -293,7 +293,7 @@ std::vector<BidsElectrode> buildElectrodeRecords(const FiffInfo& info)
     };
     int digIdx = 0;
 
-    for (const FiffChInfo& ch : info.chs) {
+    for (const ChannelInfo& ch : info.chs) {
         if (ch.kind != FIFFV_EEG_CH && ch.kind != FIFFV_ECOG_CH &&
             ch.kind != FIFFV_SEEG_CH && ch.kind != FIFFV_DBS_CH)
             continue;

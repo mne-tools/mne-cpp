@@ -16,8 +16,8 @@
 #include <mne/fiff/fiff_info_base.h>
 #include <mne/fiff/fiff_info.h>
 #include <mne/fiff/fiff_proj.h>
-#include <mne/fiff/fiff_named_matrix.h>
-#include <mne/fiff/fiff_ch_info.h>
+#include <mne/core/named_matrix.h>
+#include <mne/core/channel_info.h>
 #include <mne/fiff/fiff_raw_data.h>
 #include <mne/fiff/fiff_cov.h>
 #include <mne/fiff/fiff_evoked.h>
@@ -40,9 +40,9 @@ private:
         return !m_sDataPath.isEmpty();
     }
 
-    FiffChInfo makeCh(const QString& name, int kind, int unit, int coilType)
+    ChannelInfo makeCh(const QString& name, int kind, int unit, int coilType)
     {
-        FiffChInfo ch;
+        ChannelInfo ch;
         ch.ch_name = name.toStdString();
         ch.kind = kind;
         ch.unit = unit;
@@ -214,11 +214,11 @@ private slots:
         FiffInfoBase info2 = makeSyntheticInfoBase(2);
         QVERIFY(info1 == info2);
         // ez was left uninitialized, so this held only when the stack happened to be finite.
-        alignas(FiffChPos) unsigned char storage[sizeof(FiffChPos)];
+        alignas(ChannelPosition) unsigned char storage[sizeof(ChannelPosition)];
         std::memset(storage, 0xff, sizeof(storage));
-        FiffChPos* pos = new (storage) FiffChPos;
+        ChannelPosition* pos = new (storage) ChannelPosition;
         QVERIFY(pos->r0.isZero() && pos->ex.isZero() && pos->ey.isZero() && pos->ez.isZero());
-        pos->~FiffChPos();
+        pos->~ChannelPosition();
     }
 
     void info_defaultIsDeterministic()
@@ -295,7 +295,7 @@ private slots:
 
     void proj_parameterizedCtor()
     {
-        FiffNamedMatrix data;
+        NamedMatrix data;
         data.nrow = 1;
         data.ncol = 3;
         data.data = MatrixXd::Ones(1, 3) / std::sqrt(3.0);
@@ -331,7 +331,7 @@ private slots:
 
     void proj_makeProjector()
     {
-        FiffNamedMatrix data;
+        NamedMatrix data;
         data.nrow = 1;
         data.ncol = 3;
         data.data = MatrixXd::Ones(1, 3) / std::sqrt(3.0);

@@ -23,7 +23,7 @@
 #include <mne/dsp/rt/rt_detect_trigger.h>
 #include <mne/dsp/rt/rt_raw_display.h>
 #include <mne/dsp/sphara.h>
-#include <mne/fiff/fiff_ch_info.h>
+#include <mne/core/channel_info.h>
 #include <mne/fiff/fiff_constants.h>
 #include <mne/fiff/fiff_ctf_comp.h>
 #include <mne/fiff/fiff_info.h>
@@ -89,9 +89,9 @@ constexpr std::array<int, 12> kBlockSizes = {40, 64, 37, 70, 20, 64, 64, 50, 33,
 // Measurement setup
 //=============================================================================================================
 
-FiffChInfo channel(const std::string& name, int kind, int coil, int unit)
+ChannelInfo channel(const std::string& name, int kind, int coil, int unit)
 {
-    FiffChInfo ch;
+    ChannelInfo ch;
     ch.ch_name = name;
     ch.kind = kind;
     ch.chpos.coil_type = coil;
@@ -118,7 +118,7 @@ std::shared_ptr<FiffInfo> makeInfo(const std::vector<std::string>& bads = {})
         channel("STI014", FIFFV_STIM_CH, FIFFV_COIL_NONE, FIFF_UNIT_NONE),
     };
     info->ch_names.reserve(info->chs.size());
-    for (const FiffChInfo& ch : info->chs) {
+    for (const ChannelInfo& ch : info->chs) {
         info->ch_names.push_back(ch.ch_name);
     }
     info->nchan = static_cast<int>(info->chs.size());
@@ -132,7 +132,7 @@ std::shared_ptr<FiffInfo> makeInfo(const std::vector<std::string>& bads = {})
     const StringList rows = {"MEG0111", "MEG0112"};
     const StringList cols = {"REF001", "REF002"};
     const MatrixXd weights = (MatrixXd(2, 2) << 0.3, -0.2, 0.1, 0.4).finished();
-    comp.data = FiffNamedMatrix(2, 2, rows, cols, weights);
+    comp.data = NamedMatrix(2, 2, rows, cols, weights);
     info->comps.push_back(comp);
     return info;
 }
@@ -143,7 +143,7 @@ FiffProj averageReference(bool active)
     StringList rows;
     StringList cols = {"EEG001", "EEG002", "EEG003", "EEG004"};
     MatrixXd vec = RowVector4d::Constant(0.5);
-    FiffNamedMatrix data(1, 4, rows, cols, vec);
+    NamedMatrix data(1, 4, rows, cols, vec);
     return FiffProj(FIFFV_PROJ_ITEM_EEG_AVREF, active, "Average EEG reference", data);
 }
 
@@ -153,7 +153,7 @@ FiffProj gradientProjector(bool active)
     StringList rows;
     StringList cols = {"MEG0111", "MEG0112"};
     MatrixXd vec = RowVector2d(0.6, 0.8);
-    FiffNamedMatrix data(1, 2, rows, cols, vec);
+    NamedMatrix data(1, 2, rows, cols, vec);
     return FiffProj(FIFFV_PROJ_ITEM_FIELD, active, "Gradiometer field", data);
 }
 
@@ -288,7 +288,7 @@ public:
         m_vecIndicesFirstBabyMEG.resize(0);
         m_vecIndicesFirstEEG.resize(0);
         for (int r = 0; r < std::ssize(m_pFiffInfo->chs); ++r) {
-            const FiffChInfo& ch = m_pFiffInfo->chs.at(static_cast<std::size_t>(r));
+            const ChannelInfo& ch = m_pFiffInfo->chs.at(static_cast<std::size_t>(r));
             if (ch.chpos.coil_type == 3012) {
                 m_vecIndicesFirstVV.conservativeResize(m_vecIndicesFirstVV.rows() + 1);
                 m_vecIndicesFirstVV(m_vecIndicesFirstVV.rows() - 1) = r;
@@ -383,7 +383,7 @@ public:
     {
         m_sFilterChannelType = channelType;
         m_filterChannelList.clear();
-        for (const FiffChInfo& ch : m_pFiffInfo->chs) {
+        for (const ChannelInfo& ch : m_pFiffInfo->chs) {
             if (ch.kind == FIFFV_MEG_CH || ch.kind == FIFFV_EEG_CH || ch.kind == FIFFV_EOG_CH || ch.kind == FIFFV_ECG_CH ||
                 ch.kind == FIFFV_EMG_CH) {
                 if (m_sFilterChannelType == "All" || ch.ch_name.find(m_sFilterChannelType) != std::string::npos) {

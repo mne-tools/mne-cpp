@@ -35,7 +35,7 @@
 #include <mne/fiff/fiff_dir_node.h>
 #include <mne/fiff/fiff_explain.h>
 #include <mne/fiff/fiff_proj.h>
-#include <mne/fiff/fiff_named_matrix.h>
+#include <mne/core/named_matrix.h>
 #include <mne/fiff/fiff_coord_trans.h>
 #include <mne/fiff/fiff_constants.h>
 #include <mne/fiff/fiff_dig_point_set.h>
@@ -144,7 +144,7 @@ void TestFiffStreamPython::initTestCase()
         im << 1, 2, 3, 4, 5, 6;
         w->write_int_matrix(FIFF_MNE_SOURCE_SPACE_TRIANGLES, im);
 
-        FiffNamedMatrix named;
+        NamedMatrix named;
         named.nrow = 2;
         named.ncol = 3;
         named.row_names.push_back("R1");
@@ -158,7 +158,7 @@ void TestFiffStreamPython::initTestCase()
 
         std::vector<FiffProj> projs;
         for (int k = 0; k < 2; ++k) {
-            FiffNamedMatrix vec;
+            NamedMatrix vec;
             vec.nrow = 1;
             vec.ncol = 3;
             vec.col_names.push_back("MEG 0113");
@@ -225,7 +225,7 @@ void TestFiffStreamPython::intMatrix()
 void TestFiffStreamPython::namedMatrix()
 {
     QVERIFY(findBlock(FIFFB_MNE_NAMED_MATRIX));
-    FiffNamedMatrix back;
+    NamedMatrix back;
     QVERIFY(m_stream->read_named_matrix(m_stream->dirtree(), FIFF_MNE_CTF_COMP_DATA, back));
     QCOMPARE(back.nrow, 2);
     QCOMPARE(back.ncol, 3);
@@ -277,7 +277,7 @@ void TestFiffStreamPython::coordTrans()
     truncated.type = FIFFT_ID_STRUCT;
     QCOMPARE(truncated.to_fiff_id().version, FiffId().version);
     truncated.type = FIFFT_CH_INFO_STRUCT;
-    QCOMPARE(truncated.to_ch_info().ch_name, FiffChInfo().ch_name);
+    QCOMPARE(truncated.to_ch_info().ch_name, ChannelInfo().ch_name);
 }
 
 //=============================================================================================================
@@ -623,7 +623,7 @@ void TestFiffStreamPython::refusesUnwritablePath()
     QTemporaryDir dir;
     const QString path = dir.filePath(QStringLiteral("no/such/dir/out.fif"));
     FiffInfo info;
-    FiffChInfo ch;
+    ChannelInfo ch;
     ch.ch_name = "EEG 001";
     ch.kind = FIFFV_EEG_CH;
     info.chs.push_back(ch);
@@ -693,7 +693,7 @@ void TestFiffStreamPython::writesAnnotationsAndDevice()
     QTemporaryDir dir;
     QVERIFY(dir.isValid());
     FiffInfo info;
-    FiffChInfo ch;
+    ChannelInfo ch;
     ch.ch_name = "EEG 001";
     ch.kind = FIFFV_EEG_CH;
     ch.unit = FIFF_UNIT_V;

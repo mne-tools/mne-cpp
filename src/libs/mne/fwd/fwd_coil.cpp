@@ -20,7 +20,7 @@
 #include "fwd_coil.h"
 
 #include <mne/base/log.h>
-#include <mne/fiff/fiff_ch_info.h>
+#include <mne/core/channel_info.h>
 #include <stdio.h>
 
 //=============================================================================================================
@@ -101,7 +101,7 @@ FwdCoil::~FwdCoil()
 
 //=============================================================================================================
 
-std::unique_ptr<FwdCoil> FwdCoil::create_eeg_el(const FiffChInfo& ch, const FiffCoordTrans& t)
+std::unique_ptr<FwdCoil> FwdCoil::create_eeg_el(const ChannelInfo& ch, const FiffCoordTrans& t)
 {
     if (ch.kind != FIFFV_EEG_CH) {
         mne::Log::warning("{} is not an EEG channel. Cannot create an electrode definition.", ch.ch_name);

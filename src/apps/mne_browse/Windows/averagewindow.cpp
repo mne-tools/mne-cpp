@@ -67,7 +67,7 @@ using namespace MNEBROWSE;
 namespace
 {
 
-bool matchesButterflySelection(const mne::FiffChInfo& channelInfo,
+bool matchesButterflySelection(const mne::ChannelInfo& channelInfo,
                                const QString& selectionText)
 {
     if (selectionText == QLatin1String("EEG")) {
@@ -922,7 +922,7 @@ bool AverageWindow::populateLayoutFromEvoked(const QModelIndexList& selectedRows
     SelectionItem selItem;
     const mne::FiffInfo& info = firstEvoked->info;
     for (int ch = 0; ch < std::ssize(info.chs); ++ch) {
-        const mne::FiffChInfo& chInfo = info.chs[ch];
+        const mne::ChannelInfo& chInfo = info.chs[ch];
 
         if (!showAll) {
             if (chInfo.kind != filterKind)

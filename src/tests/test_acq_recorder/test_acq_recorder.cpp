@@ -521,7 +521,7 @@ void TestAcqRecorder::convertsFiffInfo()
     fiff.bads.push_back("MEG 0113");
     const int kinds[] = {FIFFV_MEG_CH, FIFFV_EEG_CH, FIFFV_STIM_CH, FIFFV_RESP_CH, FIFFV_BIO_CH};
     for (int k = 0; k < 5; ++k) {
-        FiffChInfo ch;
+        ChannelInfo ch;
         ch.ch_name = k == 0 ? std::string("MEG 0113") : "CH " + std::to_string(k);
         ch.kind = kinds[k];
         ch.scanNo = k + 1;

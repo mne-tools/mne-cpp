@@ -23,7 +23,7 @@ class mne::FiffProj
 
 Single SSP projection item: kind, active flag, desired flag and the named projection vector matrix.
 
-Maps one `FIFFB_PROJ_ITEM` block to a C++ value: description, kind, `nvec`, `active`, plus a [`FiffNamedMatrix`](/docs/api/fiff/fiff-named-matrix) whose row names are the channels the projector acts on. Multiple [`FiffProj`](/docs/api/fiff/fiff-proj) instances form the `info`['projs'] list and are combined into one projection operator by `make_projector` when raw / evoked data is loaded.
+Maps one `FIFFB_PROJ_ITEM` block to a C++ value: description, kind, `nvec`, `active`, plus a [`NamedMatrix`](/docs/api/fiff/fiff-named-matrix) whose row names are the channels the projector acts on. Multiple [`FiffProj`](/docs/api/fiff/fiff-proj) instances form the `info`['projs'] list and are combined into one projection operator by `make_projector` when raw / evoked data is loaded.
 
 ```cpp title="src/examples/ex_fiff_api/main.cpp"
 const FiffProj& pca = info.projs[0]; // "PCA-v1", 1 vector over 102 magnetometers, inactive
@@ -84,7 +84,7 @@ Constructor.
 - **p_desc** : *std::string*
   Human-readable description of the projector.
 
-- **p_data** : *[FiffNamedMatrix](/docs/api/fiff/fiff-named-matrix) &*
+- **p_data** : *[NamedMatrix](/docs/api/fiff/fiff-named-matrix) &*
   Projection vectors with channel names; a deep copy is stored.
 
 ---
@@ -224,7 +224,7 @@ const FiffProj& pca = info.projs[0]; // "PCA-v1", 1 vector over 102 magnetometer
 std::vector<FiffProj> projs = info.projs;
 FiffProj::activate_projs(projs);
 ok &= expect(pca.desc == "PCA-v1" && !pca.active && pca.data.nrow == 1 && pca.data.ncol == 102 && projs[0].active,
-             "FiffProj/FiffNamedMatrix: PCA-v1 is 1 x 102 and inactive until activated");
+             "FiffProj/NamedMatrix: PCA-v1 is 1 x 102 and inactive until activated");
 ````
 
 ### [ex_mne_api](../../examples/viz/ex_mne_api.mdx)

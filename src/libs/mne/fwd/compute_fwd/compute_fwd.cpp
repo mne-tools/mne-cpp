@@ -80,9 +80,9 @@ void ComputeFwd::initFwd()
     m_mri_head_t = FiffCoordTrans();
     m_meg_head_t = FiffCoordTrans();
 
-    m_listMegChs = std::vector<FiffChInfo>();
-    m_listEegChs = std::vector<FiffChInfo>();
-    m_listCompChs = std::vector<FiffChInfo>();
+    m_listMegChs = std::vector<ChannelInfo>();
+    m_listEegChs = std::vector<ChannelInfo>();
+    m_listCompChs = std::vector<ChannelInfo>();
 
     int iNMeg = 0;
     int iNEeg = 0;
@@ -264,7 +264,7 @@ void ComputeFwd::initFwd()
         m_listEegChs.clear();
         iNEeg = 0;
     } else {
-        if (!FiffChInfo::checkEegLocations(m_listEegChs, iNEeg)) {
+        if (!ChannelInfo::checkEegLocations(m_listEegChs, iNEeg)) {
             return;
         }
     }

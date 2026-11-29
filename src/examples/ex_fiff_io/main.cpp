@@ -106,7 +106,7 @@ void place(viz::DisplayList& figure, const viz::DisplayList& part, double x, dou
  *
  * @return The channel as a lane of the raw traces, coloured by its type.
  */
-viz::TraceBuffer::ChannelSpec trace_channel(const FiffChInfo& ch, bool bad)
+viz::TraceBuffer::ChannelSpec trace_channel(const ChannelInfo& ch, bool bad)
 {
     viz::TraceBuffer::ChannelSpec spec;
     spec.name = ch.ch_name;

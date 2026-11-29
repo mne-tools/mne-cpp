@@ -25,7 +25,7 @@
 #include "inv_sensor_set.h"
 
 #include <mne/fwd/fwd_coil_set.h>
-#include <mne/fiff/fiff_ch_info.h>
+#include <mne/core/channel_info.h>
 #include <mne/base/string_utils.h>
 
 //=============================================================================================================
@@ -123,7 +123,7 @@ InvSensorSetCreator::InvSensorSetCreator()
 
 //=============================================================================================================
 
-InvSensorSet InvSensorSetCreator::updateSensorSet(const std::vector<mne::FiffChInfo>& channelList,
+InvSensorSet InvSensorSetCreator::updateSensorSet(const std::vector<mne::ChannelInfo>& channelList,
                                                   const Accuracy& accuracy)
 {
     if (channelList.empty()) {

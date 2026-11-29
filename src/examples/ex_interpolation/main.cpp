@@ -214,7 +214,7 @@ int main(int argc, char* argv[])
 
     // Build sensor position matrices
     int nEeg = 0, nMeg = 0;
-    for (const FiffChInfo& info : evoked.info.chs) {
+    for (const ChannelInfo& info : evoked.info.chs) {
         if (info.kind == FIFFV_EEG_CH && info.unit == FIFF_UNIT_V)
             ++nEeg;
         if (info.kind == FIFFV_MEG_CH && info.unit == FIFF_UNIT_T)
@@ -223,7 +223,7 @@ int main(int argc, char* argv[])
     MatrixX3f eegSensors(nEeg, 3);
     MatrixX3f megSensors(nMeg, 3);
     int iEeg = 0, iMeg = 0;
-    for (const FiffChInfo& info : evoked.info.chs) {
+    for (const ChannelInfo& info : evoked.info.chs) {
         if (info.kind == FIFFV_EEG_CH && info.unit == FIFF_UNIT_V) {
             eegSensors.row(iEeg++) = info.chpos.r0.transpose();
         }

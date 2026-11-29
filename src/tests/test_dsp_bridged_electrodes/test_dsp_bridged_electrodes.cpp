@@ -16,7 +16,7 @@
 
 #include <mne/dsp/bridged_electrodes.h>
 #include <mne/fiff/fiff_info.h>
-#include <mne/fiff/fiff_ch_info.h>
+#include <mne/core/channel_info.h>
 #include <mne/fiff/fiff_constants.h>
 
 //=============================================================================================================
@@ -62,7 +62,7 @@ private:
         info.sfreq = 1000.0;
 
         for (int i = 0; i < nEeg; ++i) {
-            FiffChInfo ch;
+            ChannelInfo ch;
             ch.scanNo = i + 1;
             ch.logNo = i + 1;
             ch.kind = FIFFV_EEG_CH;
@@ -199,7 +199,7 @@ private slots:
         info.nchan = 3;
         info.sfreq = 1000.0;
         for (int i = 0; i < 3; ++i) {
-            FiffChInfo ch;
+            ChannelInfo ch;
             ch.scanNo = i + 1;
             ch.logNo = i + 1;
             ch.kind = FIFFV_MEG_CH;

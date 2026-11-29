@@ -23,7 +23,7 @@
 #include <mne/fiff/fiff_digitizer_data.h>
 ////////////////////////
 #include <mne/connectivity/network/network.h>
-#include <mne/fiff/fiff_ch_info.h>
+#include <mne/core/channel_info.h>
 #include <mne/mne/mne_msh_display_surface_set.h>
 #include <mne/mne/mne_surface_or_volume.h>
 #include <mne/base/endian.h>
@@ -105,7 +105,7 @@ void place(viz::DisplayList& figure, const viz::DisplayList& part, double x, dou
  *
  * @return The channel as a lane of the raw traces, coloured by its type.
  */
-viz::TraceBuffer::ChannelSpec trace_channel(const FiffChInfo& ch, bool bad)
+viz::TraceBuffer::ChannelSpec trace_channel(const ChannelInfo& ch, bool bad)
 {
     viz::TraceBuffer::ChannelSpec spec;
     spec.name = ch.ch_name;
@@ -310,7 +310,7 @@ void write_byte_order_figure(FiffStream& stream, const FiffInfo& info)
                     value = v;
                     other = std::isfinite(mne::byte_swap(v)) ? mne::byte_swap(v) : 0.0f;
                 }
-                const FiffChInfo& ch = info.chs[rows[c]];
+                const ChannelInfo& ch = info.chs[rows[c]];
                 asStream[c].push_back(value * ch.cal * ch.range);
                 asOther[c].push_back(other * ch.cal * ch.range);
             }

@@ -19,7 +19,7 @@
 #include <mne/mne/mne_source_space.h>
 #include <mne/fiff/fiff_stream.h>
 #include <mne/fiff/fiff_proj.h>
-#include <mne/fiff/fiff_named_matrix.h>
+#include <mne/core/named_matrix.h>
 #include <mne/fiff/fiff_types.h>
 #include <mne/base/command_line.h>
 #include <mne/base/log.h>
@@ -214,7 +214,7 @@ int main(int argc, char* argv[])
 
             const StringList rowNames{std::format("Label-SSP-{}-comp-{}", baseName(labelFile), k + 1)};
 
-            FiffNamedMatrix namedMat(1, fwd.nchan, rowNames, chNames, projData);
+            NamedMatrix namedMat(1, fwd.nchan, rowNames, chNames, projData);
             FiffProj proj(FIFFV_PROJ_ITEM_FIELD, false,
                           std::format("Label-SSP {} #{}", baseName(labelFile), k + 1),
                           namedMat);

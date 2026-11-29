@@ -30,6 +30,14 @@ target_link_libraries(my_app PRIVATE MNE-CPP::mne_core)
 | `constants.h` | Channel kinds (`FIFFV_MEG_CH`, `FIFFV_EEG_CH`, …), coil types (`FIFFV_COIL_*`), units and multipliers (`FIFF_UNIT_*`, `FIFF_UNITM_*`), coordinate frames (`FIFFV_COORD_*`, `FIFFV_MNE_COORD_*`), digitizer point kinds (`FIFFV_POINT_*`), data aspects (`FIFFV_ASPECT_*`), projection and covariance kinds — with the values of the FIFF format | `mne._fiff.constants.FIFF` | `fiff_constants.h` |
 | `channel_name.h` | `same_channel()`, `channel_index()`, `has_channel()`: channel names matched across naming conventions ("MEG 0113" and "MEG0113") | — | — |
 
+### Data Model
+
+| Class | Description | MNE-Python | MNE-C |
+|---|---|---|---|
+| `ChannelInfo` | Per-channel metadata: name, type (MEG/EEG/STIM/…), unit, calibration, location | `mne.Info['chs'][i]` | `fiffChInfo` |
+| `ChannelPosition` | Sensor position and orientation: integration-point location + two ex/ey vectors | `mne.Info['chs'][i]['loc']` | `fiffChPos` |
+| `NamedMatrix` | Matrix with labelled rows and columns, shared-data semantics | Internal | `mneNamedMatrix` |
+
 ## Usage Example
 
 ```cpp

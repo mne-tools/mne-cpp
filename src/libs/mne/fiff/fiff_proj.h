@@ -35,7 +35,7 @@
 
 #include "fiff_global.h"
 #include "fiff_types.h"
-#include "fiff_named_matrix.h"
+#include <mne/core/named_matrix.h>
 
 //=============================================================================================================
 // EIGEN INCLUDES
@@ -71,7 +71,7 @@ class FiffEvoked;
  * @brief Single SSP projection item: kind, active flag, desired flag and the named projection vector matrix.
  *
  * Maps one @c FIFFB_PROJ_ITEM block to a C++ value: description, kind,
- * @c nvec, @c active, plus a @ref FiffNamedMatrix whose row names are the
+ * @c nvec, @c active, plus a @ref NamedMatrix whose row names are the
  * channels the projector acts on. Multiple @ref FiffProj instances form
  * the @c info['projs'] list and are combined into one projection
  * operator by @c make_projector when raw / evoked data is loaded.
@@ -120,7 +120,7 @@ public:
     explicit FiffProj(fiff_int_t p_kind,
                       bool p_active,
                       std::string p_desc,
-                      FiffNamedMatrix& p_data);
+                      NamedMatrix& p_data);
 
     //=========================================================================================================
     /**
@@ -220,7 +220,7 @@ public:
     bool active;      /**< If fiff projector active. */
     std::string desc; /**< Projector description. */
 
-    FiffNamedMatrix data; /**< Projector data, rows are equal to the length of channels. */
+    NamedMatrix data; /**< Projector data, rows are equal to the length of channels. */
 };
 
 //=============================================================================================================

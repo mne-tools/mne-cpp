@@ -29,7 +29,7 @@
 
 #include "mne_global.h"
 #include "mne_deriv.h"
-#include <mne/fiff/fiff_ch_info.h>
+#include <mne/core/channel_info.h>
 
 //=============================================================================================================
 // STL INCLUDES

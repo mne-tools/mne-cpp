@@ -147,7 +147,7 @@ FiffProj::FiffProj(const FiffProj& p_FiffProj)
 
 //=============================================================================================================
 
-FiffProj::FiffProj(fiff_int_t p_kind, bool p_active, std::string p_desc, FiffNamedMatrix& p_data)
+FiffProj::FiffProj(fiff_int_t p_kind, bool p_active, std::string p_desc, NamedMatrix& p_data)
 : kind(p_kind)
 , active(p_active)
 , desc(std::move(p_desc))

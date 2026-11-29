@@ -1,28 +1,28 @@
 ---
 id: fiff-ch-info
-title: "mne::FiffChInfo"
-sidebar_label: FiffChInfo
+title: "mne::ChannelInfo"
+sidebar_label: ChannelInfo
 sidebar_position: 12
 ---
 
-# FiffChInfo
+# ChannelInfo
 
-**Namespace:** `mne` &nbsp;·&nbsp; **Library:** FIFF Library &nbsp;·&nbsp; **Source:** [`fiff/fiff_ch_info.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/fiff/fiff_ch_info.h)
+**Namespace:** `mne` &nbsp;·&nbsp; **Library:** FIFF Library &nbsp;·&nbsp; **Source:** [`core/channel_info.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/core/channel_info.h)
 
-`#include <mne/fiff/fiff_ch_info.h>`
+`#include <mne/core/channel_info.h>`
 
 ```cpp
-class mne::FiffChInfo
+class mne::ChannelInfo
 ```
 
 Per-channel FIFF descriptor: identifiers, kind, calibration, coil type, channel-frame coil position and SI unit.
 
-Holds the exact field set of the on-disk `fiffChInfoRec:` `scanno`, `logno`, `kind`, `range`, `cal`, `coil_type`, the embedded [`FiffChPos`](/docs/api/fiff/fiff-ch-pos) coil location, `unit` and `unit_mul`. The `ch_name` string lives next to the record because the FIFF stream stores it as a separate `FIFF_CH_NAME` tag in modern files.
+Holds the exact field set of the on-disk `fiffChInfoRec:` `scanno`, `logno`, `kind`, `range`, `cal`, `coil_type`, the embedded [`ChannelPosition`](/docs/api/fiff/fiff-ch-pos) coil location, `unit` and `unit_mul`. The `ch_name` string lives next to the record because the FIFF stream stores it as a separate `FIFF_CH_NAME` tag in modern files.
 
 ```cpp title="src/examples/ex_fiff_api/main.cpp"
 FiffRawData raw((dir + "/sample_audvis_trunc_raw.fif").toStdString()); // reads the measurement info, raw data is read on demand
 const FiffInfo& info = raw.info;                                       // channels, sampling rate, bads, projectors, digitizer, transforms
-const FiffChInfo& first = info.chs[0];
+const ChannelInfo& first = info.chs[0];
 const RowVectorXi megPicks = info.pick_types(true, false, false, {}, info.bads); // good MEG channels
 ```
 
@@ -30,19 +30,19 @@ const RowVectorXi megPicks = info.pick_types(true, false, false, {}, info.bads);
 
 ## Public Methods
 
-### FiffChInfo()
+### ChannelInfo()
 
 Constructs the channel info descriptor.
 
 ---
 
-### FiffChInfo(p_FiffChInfo)
+### ChannelInfo(p_ChannelInfo)
 
 Copy constructor.
 
 **Parameters:**
 
-- **p_FiffChInfo** : *const FiffChInfo &*
+- **p_ChannelInfo** : *const ChannelInfo &*
   Channel Info descriptor which should be copied.
 
 ---
@@ -55,16 +55,16 @@ Every member has value semantics, so the compiler-generated member-wise assignme
 
 **Parameters:**
 
-- **other** : *const [FiffChInfo](/docs/api/fiff/fiff-ch-info) &*
+- **other** : *const [ChannelInfo](/docs/api/fiff/fiff-ch-info) &*
   Object to assign from.
 
 **Returns:**
 
-- *[FiffChInfo](/docs/api/fiff/fiff-ch-info) &* — reference to this object.
+- *[ChannelInfo](/docs/api/fiff/fiff-ch-info) &* — reference to this object.
 
 ---
 
-### ~FiffChInfo()
+### ~ChannelInfo()
 
 Destroys the channel info descriptor.
 
@@ -102,7 +102,7 @@ Formerly mne_check_chinfo (MNE C).
 
 **Parameters:**
 
-- **chs** : *const std::vector&lt; [FiffChInfo](/docs/api/fiff/fiff-ch-info) &gt; &*
+- **chs** : *const std::vector&lt; [ChannelInfo](/docs/api/fiff/fiff-ch-info) &gt; &*
   The list of channel info structures to check.
 
 - **nch** : *int*
@@ -131,7 +131,7 @@ Forward library: coil definitions, BEM and sphere models, field maps and forward
 sphere->setTissueType(viz::BrainSurface::TissueSkin);
 snapshot.set_surface("bem_head", sphere);
 int magnetometers = 0;
-for (const FiffChInfo& ch : info.chs) {
+for (const ChannelInfo& ch : info.chs) {
     if (ch.kind == FIFFV_MEG_CH && ch.unit == FIFF_UNIT_T) {
         Eigen::Matrix4f coil = Eigen::Matrix4f::Identity();
         coil.block<3, 1>(0, 0) = ch.chpos.ex;
@@ -152,7 +152,7 @@ FIFF library: measurement info, channels, digitizer, transforms, projectors, cov
 eeg.reserve(info.chs.size());
 Eigen::Vector3f center = Eigen::Vector3f::Zero();
 int magnetometers = 0;
-for (const FiffChInfo& ch : info.chs) {
+for (const ChannelInfo& ch : info.chs) {
     if (ch.kind == FIFFV_MEG_CH && ch.unit == FIFF_UNIT_T) {
         // One magnetometer per sensor location; its coil frame in head coordinates
         Eigen::Matrix4f coil = Eigen::Matrix4f::Identity();
@@ -173,7 +173,7 @@ Compute the MEG/EEG forward solution of the sample subject from its BEM, source 
  *
  * @return 0 for a planar gradiometer, 1 for a magnetometer, 2 for an EEG electrode, -1 otherwise.
  */
-int sensor_type(const FiffChInfo& ch)
+int sensor_type(const ChannelInfo& ch)
 {
     if (ch.kind == FIFFV_MEG_CH) {
         return ch.unit == FIFF_UNIT_T_M ? 0 : 1;

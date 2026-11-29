@@ -148,9 +148,9 @@ void TestMneInvCoverage::testCheckChNamesMatch()
 {
     // Create a simple FiffInfo with known channels
     FiffInfo info;
-    FiffChInfo ch1;
+    ChannelInfo ch1;
     ch1.ch_name = "MEG 0111";
-    FiffChInfo ch2;
+    ChannelInfo ch2;
     ch2.ch_name = "MEG 0121";
     info.chs.push_back(ch1);
     info.chs.push_back(ch2);
@@ -164,7 +164,7 @@ void TestMneInvCoverage::testCheckChNamesMatch()
     invOp.noise_cov.names.push_back("MEG 0111");
     invOp.noise_cov.names.push_back("MEG 0121");
     // eigen_fields must have matching col_names for check_ch_names to pass
-    invOp.eigen_fields = FiffNamedMatrix();
+    invOp.eigen_fields = NamedMatrix();
     invOp.eigen_fields.col_names.push_back("MEG 0111");
     invOp.eigen_fields.col_names.push_back("MEG 0121");
 
@@ -176,7 +176,7 @@ void TestMneInvCoverage::testCheckChNamesMatch()
 void TestMneInvCoverage::testCheckChNamesMismatch()
 {
     FiffInfo info;
-    FiffChInfo ch1;
+    ChannelInfo ch1;
     ch1.ch_name = "MEG 0111";
     info.chs.push_back(ch1);
     info.nchan = 1;

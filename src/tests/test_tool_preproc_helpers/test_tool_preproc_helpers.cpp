@@ -1432,7 +1432,7 @@ void TestToolPreprocHelpers::testCreateCompDataMatchesMneC()
     QCOMPARE(nodes.size(), std::size_t(1));
     QCOMPARE(nodeInt(stream, nodes.front(), FIFF_MNE_CTF_COMP_KIND), 101);
     QCOMPARE(nodeInt(stream, nodes.front(), FIFF_MNE_CTF_COMP_CALIBRATED), 1);
-    FiffNamedMatrix matrix;
+    NamedMatrix matrix;
     QVERIFY(stream.read_named_matrix(nodes.front(), FIFF_MNE_CTF_COMP_DATA, matrix));
     const QJsonObject oracle = m_oracle["comp_matrix"].toObject();
     QCOMPARE(matrix.row_names, oracleStrings(oracle["rows"]));

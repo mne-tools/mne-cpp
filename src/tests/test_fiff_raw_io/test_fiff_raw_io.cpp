@@ -32,13 +32,13 @@
 #include <mne/fiff/fiff_cov.h>
 #include <mne/fiff/fiff_info.h>
 #include <mne/fiff/fiff_info_base.h>
-#include <mne/fiff/fiff_ch_info.h>
+#include <mne/core/channel_info.h>
 #include <mne/fiff/fiff_coord_trans.h>
 #include <mne/fiff/fiff_dig_point.h>
 #include <mne/fiff/fiff_dig_point_set.h>
 #include <mne/fiff/fiff_proj.h>
 #include <mne/fiff/fiff_ctf_comp.h>
-#include <mne/fiff/fiff_named_matrix.h>
+#include <mne/core/named_matrix.h>
 #include <mne/fiff/fiff_dir_node.h>
 #include <mne/fiff/fiff_dir_entry.h>
 #include <mne/fiff/fiff_id.h>
@@ -248,7 +248,7 @@ private slots:
 
         // Check channel info details
         for (int i = 0; i < qMin(info.nchan, 5); ++i) {
-            const FiffChInfo& ch = info.chs[i];
+            const ChannelInfo& ch = info.chs[i];
             QVERIFY(!ch.ch_name.empty());
             QVERIFY(ch.kind > 0);
             QVERIFY(ch.cal != 0.0);
@@ -709,11 +709,11 @@ private slots:
     }
 
     //=========================================================================
-    // FiffNamedMatrix: operations
+    // NamedMatrix: operations
     //=========================================================================
     void fiffNamedMatrix_transposeInPlace()
     {
-        FiffNamedMatrix nm;
+        NamedMatrix nm;
         nm.nrow = 2;
         nm.ncol = 3;
         nm.row_names.push_back("R1");

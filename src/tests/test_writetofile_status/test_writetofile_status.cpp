@@ -18,7 +18,7 @@
 #include <memory>
 #include <writetofile/FormFiles/writetofilestatuswidget.h>
 
-#include <mne/fiff/fiff_ch_info.h>
+#include <mne/core/channel_info.h>
 #include <mne/fiff/fiff_dir_node.h>
 #include <mne/fiff/fiff_info.h>
 #include <mne/fiff/fiff_stream.h>
@@ -172,7 +172,7 @@ void TestWriteToFileStatus::recording_refusesUnwritableFile()
     WriteToFile plugin;
     plugin.m_pFiffInfo = std::make_shared<mne::FiffInfo>();
     plugin.m_pFiffInfo->sfreq = 1000.0;
-    mne::FiffChInfo ch;
+    mne::ChannelInfo ch;
     ch.ch_name = "EEG 001";
     ch.kind = FIFFV_EEG_CH;
     plugin.m_pFiffInfo->chs.push_back(ch);

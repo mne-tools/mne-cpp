@@ -120,7 +120,7 @@ The documented classes this example uses most:
 #include <mne/viz/figures/font_text_metrics.h>
 #include <mne/viz/host/trace_browser_client.h>
 #include <mne/viz/host/trace_view_client.h>
-#include <mne/fiff/fiff_ch_info.h>
+#include <mne/core/channel_info.h>
 #include <mne/fiff/fiff_constants.h>
 #include <mne/fiff/fiff_info.h>
 #include <mne/viz/panels/average_layout_panel.h>
@@ -210,7 +210,7 @@ int run_average_layout(sdl::SdlHost& host, const TextMetrics& metrics)
     for (int i = 0; i < kSensors; ++i) {
         const int row = i / 4;
         const int column = i % 4;
-        mne::FiffChInfo channel;
+        mne::ChannelInfo channel;
         channel.ch_name = "EEG " + std::to_string(i + 1);
         channel.kind = FIFFV_EEG_CH;
         channel.unit = FIFF_UNIT_V;
@@ -268,7 +268,7 @@ int run_spectrum(sdl::SdlHost& host, const TextMetrics& metrics)
     info->sfreq = kSfreq;
     Eigen::MatrixXd spectra(kSpectrumChannels, kBins);
     for (int i = 0; i < kSpectrumChannels; ++i) {
-        mne::FiffChInfo channel;
+        mne::ChannelInfo channel;
         channel.ch_name = "EEG " + std::to_string(i + 1);
         info->chs.push_back(channel);
         info->ch_names.push_back(channel.ch_name);

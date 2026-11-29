@@ -20,7 +20,7 @@
 #include <mne/fiff/fiff_proj.h>
 #include <mne/fiff/fiff_raw_data.h>
 #include <mne/fiff/fiff_stream.h>
-#include <mne/fiff/fiff_named_matrix.h>
+#include <mne/core/named_matrix.h>
 
 #include <Eigen/Core>
 

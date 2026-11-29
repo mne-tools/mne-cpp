@@ -29,7 +29,7 @@
 #include <mne/core/channel_name.h>
 #include <mne/base/log.h>
 #include <mne/base/string_utils.h>
-#include <mne/fiff/fiff_ch_info.h>
+#include <mne/core/channel_info.h>
 #include <mne/fiff/fiff_info.h>
 
 //=============================================================================================================
@@ -103,7 +103,7 @@ void InvHpiDataUpdater::updateChannels(const std::shared_ptr<FiffInfo>& pFiffInf
 
 //=============================================================================================================
 
-void InvHpiDataUpdater::updateSensors(const std::vector<mne::FiffChInfo>& lChannels)
+void InvHpiDataUpdater::updateSensors(const std::vector<mne::ChannelInfo>& lChannels)
 {
     const Accuracy accuracy = Accuracy::high;
     m_sensors = m_sensorSetCreator.updateSensorSet(lChannels, accuracy);
@@ -139,7 +139,7 @@ void InvHpiDataUpdater::checkForUpdate(const std::shared_ptr<FiffInfo>& pFiffInf
 
 //=============================================================================================================
 
-bool InvHpiDataUpdater::checkIfChanged(const StringList& lBads, const std::vector<mne::FiffChInfo>& lChannels)
+bool InvHpiDataUpdater::checkIfChanged(const StringList& lBads, const std::vector<mne::ChannelInfo>& lChannels)
 {
     bool bUpdate = false;
     if (!(m_lBads == lBads) || !(m_lChannels == lChannels)) {

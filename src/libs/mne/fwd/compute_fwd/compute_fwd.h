@@ -64,7 +64,7 @@
 
 namespace mne
 {
-class FiffNamedMatrix;
+class NamedMatrix;
 }
 
 namespace mne
@@ -164,10 +164,10 @@ private:
     std::unique_ptr<FwdBemModel> m_bemModel;                    /**< BEM model. */
     bool m_bInitialized = false;                                /**< Whether initFwd completed. */
 
-    std::vector<mne::FiffChInfo> m_listMegChs;  /**< MEG channel information. */
-    std::vector<mne::FiffChInfo> m_listEegChs;  /**< EEG channel information. */
-    std::vector<mne::FiffChInfo> m_listCompChs; /**< Compensator channel list. */
-    int m_iNChan = 0;                           /**< Number of channels. */
+    std::vector<mne::ChannelInfo> m_listMegChs;  /**< MEG channel information. */
+    std::vector<mne::ChannelInfo> m_listEegChs;  /**< EEG channel information. */
+    std::vector<mne::ChannelInfo> m_listCompChs; /**< Compensator channel list. */
+    int m_iNChan = 0;                            /**< Number of channels. */
 
     mne::FiffId m_mri_id;             /**< MRI file ID. */
     mne::FiffId m_meas_id;            /**< Measurement ID. */
@@ -177,10 +177,10 @@ private:
     std::shared_ptr<mne::FiffInfoBase> m_pInfoBase;  /**< Measurement info. */
     std::shared_ptr<ComputeFwdSettings> m_pSettings; /**< Forward computation settings. */
 
-    mne::FiffNamedMatrix m_meg_forward;      /**< MEG forward matrix. */
-    mne::FiffNamedMatrix m_meg_forward_grad; /**< MEG gradient forward matrix. */
-    mne::FiffNamedMatrix m_eeg_forward;      /**< EEG forward matrix. */
-    mne::FiffNamedMatrix m_eeg_forward_grad; /**< EEG gradient forward matrix. */
+    mne::NamedMatrix m_meg_forward;      /**< MEG forward matrix. */
+    mne::NamedMatrix m_meg_forward_grad; /**< MEG gradient forward matrix. */
+    mne::NamedMatrix m_eeg_forward;      /**< EEG forward matrix. */
+    mne::NamedMatrix m_eeg_forward_grad; /**< EEG gradient forward matrix. */
 
     std::filesystem::path m_qPath; /**< Coil definition file path. */
 };

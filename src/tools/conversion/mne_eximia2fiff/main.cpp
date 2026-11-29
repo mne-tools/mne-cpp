@@ -15,7 +15,7 @@
 // INCLUDES
 //=============================================================================================================
 
-#include <mne/fiff/fiff_ch_info.h>
+#include <mne/core/channel_info.h>
 #include <mne/fiff/fiff_constants.h>
 #include <mne/fiff/fiff_dig_point.h>
 #include <mne/fiff/fiff_dig_point_set.h>
@@ -104,7 +104,7 @@ FiffInfo eximiaInfo()
     info.nchan = kChannels;
     const StringList names = channelNames();
     for (int c = 0; c < kChannels; ++c) {
-        FiffChInfo ch;
+        ChannelInfo ch;
         ch.ch_name = names[c];
         ch.scanNo = c + 1;
         ch.logNo = c + 1;

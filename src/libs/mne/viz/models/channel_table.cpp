@@ -122,7 +122,7 @@ std::string ChannelTable::text(int row, Column column) const
         return {};
     }
 
-    const FiffChInfo& ch = m_info->chs[static_cast<std::size_t>(row)];
+    const ChannelInfo& ch = m_info->chs[static_cast<std::size_t>(row)];
     const auto at = [row](const std::vector<std::string>& names) {
         return row < std::ssize(names) ? names[static_cast<std::size_t>(row)] : std::string();
     };
@@ -166,7 +166,7 @@ std::string ChannelTable::text(int row, Column column) const
 
 std::string ChannelTable::meg_type(int row) const
 {
-    const FiffChInfo& ch = m_info->chs.at(static_cast<std::size_t>(row));
+    const ChannelInfo& ch = m_info->chs.at(static_cast<std::size_t>(row));
     if (ch.kind == FIFFV_MEG_CH) {
         if (ch.unit == FIFF_UNIT_T_M) {
             return "MEG_grad";
@@ -231,7 +231,7 @@ void ChannelTable::map_layout()
     m_aliases = m_info->ch_names;
     m_mappedNames = m_aliases;
 
-    const std::vector<FiffChInfo>& chs = m_info->chs;
+    const std::vector<ChannelInfo>& chs = m_info->chs;
     for (std::size_t i = 0; i < chs.size() && i < m_mappedNames.size(); ++i) {
         switch (chs[i].kind) {
             case FIFFV_MEG_CH:

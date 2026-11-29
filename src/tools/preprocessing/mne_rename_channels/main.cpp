@@ -18,7 +18,7 @@
 #include <mne/fiff/fiff_stream.h>
 #include <mne/fiff/fiff_tag.h>
 #include <mne/fiff/fiff_dir_entry.h>
-#include <mne/fiff/fiff_ch_info.h>
+#include <mne/core/channel_info.h>
 
 #include <mne/base/command_line.h>
 #include <mne/base/log.h>
@@ -211,7 +211,7 @@ int main(int argc, char* argv[])
         if (stream->dir()[k].kind == FIFF_CH_INFO) {
             std::optional<FiffTag> tag;
             tag = stream->read_tag(stream->dir()[k].pos);
-            FiffChInfo ch = tag->to_ch_info();
+            ChannelInfo ch = tag->to_ch_info();
 
             for (const ChannelAlias& a : aliases) {
                 if (ch.ch_name == a.from) {

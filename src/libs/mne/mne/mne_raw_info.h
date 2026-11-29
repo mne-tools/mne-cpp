@@ -166,7 +166,7 @@ public:
                              float* sfreq,
                              float* highpass,
                              float* lowpass,
-                             std::vector<mne::FiffChInfo>& chp,
+                             std::vector<mne::ChannelInfo>& chp,
                              mne::FiffCoordTrans& trans,
                              mne::FiffTime& start_time);
 
@@ -193,7 +193,7 @@ public:
                              float* sfreq,
                              float* highpass,
                              float* lowpass,
-                             std::vector<mne::FiffChInfo>& chp,
+                             std::vector<mne::ChannelInfo>& chp,
                              mne::FiffCoordTrans& trans);
 
     /**
@@ -218,7 +218,7 @@ public:
     std::string filename;                       /**< The name of the file this comes from. */
     std::unique_ptr<mne::FiffId> id;            /**< Measurement id from the file. */
     int nchan;                                  /**< Number of channels. */
-    std::vector<mne::FiffChInfo> chInfo;        /**< Channel info data . */
+    std::vector<mne::ChannelInfo> chInfo;       /**< Channel info data . */
     int coord_frame;                            /**< Which coordinate frame are the
                                          * positions defined in?
                                          */

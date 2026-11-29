@@ -167,9 +167,9 @@ private slots:
         // Per-electrode potentials are the series evaluated at each electrode, and vanish for dipoles outside the brain
         QVERIFY(model->fwd_setup_eeg_sphere_model(0.09f, false, 0));
         QVERIFY(std::abs(model->layers[0].rad - 0.07f) < 1e-6f);
-        std::vector<mne::FiffChInfo> chs;
+        std::vector<mne::ChannelInfo> chs;
         for (const Eigen::Vector3f& r : {Eigen::Vector3f(0.0f, 0.0f, 0.09f), Eigen::Vector3f(0.09f, 0.0f, 0.0f), Eigen::Vector3f(0.0f, -0.0636f, 0.0636f)}) {
-            mne::FiffChInfo ch;
+            mne::ChannelInfo ch;
             ch.ch_name = (QStringLiteral("EEG%1").arg(chs.size())).toStdString();
             ch.kind = FIFFV_EEG_CH;
             ch.chpos.coil_type = FIFFV_COIL_EEG;
@@ -271,7 +271,7 @@ private slots:
         FiffInfo info;
         info.nchan = nSensors;
         for (int i = 0; i < nSensors; ++i) {
-            FiffChInfo ch;
+            ChannelInfo ch;
             ch.ch_name = (QString("MEG%1").arg(i)).toStdString();
             ch.kind = FIFFV_MEG_CH;
             ch.unit = FIFF_UNIT_T;

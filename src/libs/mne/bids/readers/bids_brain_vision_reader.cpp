@@ -198,9 +198,9 @@ int bytesPerValue(BVBinaryFormat format)
 // BrainVisionChannelInfo
 //=============================================================================================================
 
-FiffChInfo BrainVisionChannelInfo::to_fiff_ch_info() const
+ChannelInfo BrainVisionChannelInfo::to_fiff_ch_info() const
 {
-    FiffChInfo info;
+    ChannelInfo info;
     info.scanNo = channelNumber;
     info.logNo = channelNumber;
 

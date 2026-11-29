@@ -380,7 +380,7 @@ public:
     std::unique_ptr<mne::FiffCoordTrans> mri_head_t; /**< MRI <-> head coordinate transformation. */
     std::unique_ptr<mne::FiffCoordTrans> meg_head_t; /**< MEG <-> head coordinate transformation. */
     int coord_frame;                                 /**< Common coordinate frame. */
-    std::vector<mne::FiffChInfo> chs;                /**< Channels. */
+    std::vector<mne::ChannelInfo> chs;               /**< Channels. */
     int nmeg;                                        /**< How many MEG. */
     int neeg;                                        /**< How many EEG. */
     StringList ch_names;                             /**< List of all channel names. */

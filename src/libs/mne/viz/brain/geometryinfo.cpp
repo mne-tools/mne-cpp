@@ -438,8 +438,8 @@ VectorXi GeometryInfo::filterBadChannels(const std::shared_ptr<Eigen::MatrixXd>&
                                          std::int32_t iSensorType)
 {
     std::vector<int> vecBadColumns;
-    std::vector<const FiffChInfo*> vecSensors;
-    for (const FiffChInfo& s : fiffInfo.chs) {
+    std::vector<const ChannelInfo*> vecSensors;
+    for (const ChannelInfo& s : fiffInfo.chs) {
         if (s.kind == iSensorType && (s.unit == FIFF_UNIT_T || s.unit == FIFF_UNIT_V)) {
             vecSensors.push_back(&s);
         }

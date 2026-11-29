@@ -211,7 +211,7 @@ private:
 
 signals:
     void stimChannelsChanged(const std::map<std::string, int>& mapStimChsIndexNames);
-    void fiffChInfoChanged(const std::vector<mne::FiffChInfo>& fiffChInfoList);
+    void fiffChInfoChanged(const std::vector<mne::ChannelInfo>& fiffChInfoList);
     void evokedSetChanged(const mne::FiffEvokedSet& evokedSet);
 };
 } // NAMESPACE

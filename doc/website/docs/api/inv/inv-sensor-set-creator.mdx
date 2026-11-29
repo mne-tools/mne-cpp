@@ -21,8 +21,8 @@ Builds [`InvSensorSet`](/docs/api/inv/inv-sensor-set) objects from [`FiffInfo`](
 
 ```cpp title="src/examples/ex_inv_hpi/main.cpp"
 InvSensorSetCreator creator; // reads resources/general/coilDefinitions/coil_def.dat
-std::vector<FiffChInfo> megChannels;
-for (const FiffChInfo& ch : info->chs) {
+std::vector<ChannelInfo> megChannels;
+for (const ChannelInfo& ch : info->chs) {
     if (ch.kind == FIFFV_MEG_CH)
         megChannels.push_back(ch);
 }
@@ -45,7 +45,7 @@ Update [`InvSensorSet`](/docs/api/inv/inv-sensor-set) from new channel list with
 
 **Parameters:**
 
-- **channelList** : *const std::vector&lt; [FiffChInfo](/docs/api/fiff/fiff-ch-info) &gt; &*
+- **channelList** : *const std::vector&lt; [ChannelInfo](/docs/api/fiff/fiff-ch-info) &gt; &*
   The channel list to create the MEG sensor set from.
 
 - **accuracy** : *const Accuracy &*
@@ -72,8 +72,8 @@ Inverse library: continuous head position (HPI) fitting.
 
 ````cpp title="src/examples/ex_inv_hpi/main.cpp, line 286"
 InvSensorSetCreator creator; // reads resources/general/coilDefinitions/coil_def.dat
-std::vector<FiffChInfo> megChannels;
-for (const FiffChInfo& ch : info->chs) {
+std::vector<ChannelInfo> megChannels;
+for (const ChannelInfo& ch : info->chs) {
     if (ch.kind == FIFFV_MEG_CH)
         megChannels.push_back(ch);
 }

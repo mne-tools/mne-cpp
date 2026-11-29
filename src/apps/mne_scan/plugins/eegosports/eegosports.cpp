@@ -202,7 +202,7 @@ void EEGoSports::applyElectrodeLayout(FiffInfo& info) const
 
     std::size_t electrode = 0;
     for (std::size_t c = 0; c < info.chs.size() && electrode < layout->positions_3d.size(); ++c) {
-        FiffChInfo& ch = info.chs[c];
+        ChannelInfo& ch = info.chs[c];
         if (ch.kind != FIFFV_EEG_CH) {
             continue;
         }

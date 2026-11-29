@@ -36,7 +36,7 @@
 #include "../inv_global.h"
 #include "inv_sensor_set.h"
 #include "inv_signal_model.h"
-#include <mne/fiff/fiff_ch_info.h>
+#include <mne/core/channel_info.h>
 #include <mne/fiff/fiff_dig_point_set.h>
 #include <mne/fiff/fiff_dig_point.h>
 #include <mne/fiff/fiff_coord_trans.h>

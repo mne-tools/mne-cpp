@@ -875,7 +875,7 @@ void TestBids::testBrainVisionReaderVariants()
         BrainVisionChannelInfo ch;
         ch.name = name.toStdString();
         ch.unit = unit.toStdString();
-        const mne::FiffChInfo info = ch.to_fiff_ch_info();
+        const mne::ChannelInfo info = ch.to_fiff_ch_info();
         QVERIFY2(info.kind == kind && info.unit_mul == mul, qPrintable(name));
         QCOMPARE(info.unit, unit == "C" ? FIFF_UNIT_NONE : FIFF_UNIT_V);
     }
@@ -1003,7 +1003,7 @@ void TestBids::testWriteSidecarsPerDatatype()
     for (const auto& [name, kind, unit] : {std::tuple{"MEG 001", FIFFV_MEG_CH, FIFF_UNIT_T},
                                            std::tuple{"EEG 001", FIFFV_EEG_CH, FIFF_UNIT_V},
                                            std::tuple{"STI 101", FIFFV_STIM_CH, FIFF_UNIT_NONE}}) {
-        mne::FiffChInfo ch;
+        mne::ChannelInfo ch;
         ch.ch_name = name;
         ch.kind = kind;
         ch.unit = unit;
@@ -1075,7 +1075,7 @@ void TestBids::testWriteFromInfoAndReadRejects()
     info.linefreq = 60.0f;
     const QList<std::pair<QString, int>> chans = {{"E1", FIFFV_EEG_CH}, {"G1", FIFFV_ECOG_CH}, {"S1", FIFFV_SEEG_CH}, {"D1", FIFFV_DBS_CH}, {"EOG", FIFFV_EOG_CH}, {"ECG", FIFFV_ECG_CH}, {"EMG", FIFFV_EMG_CH}, {"MISC", FIFFV_MISC_CH}, {"RESP", FIFFV_RESP_CH}, {"TRG", FIFFV_STIM_CH}, {"MEG", FIFFV_MEG_CH}, {"ODD", 9999}};
     for (const auto& [name, kind] : chans) {
-        mne::FiffChInfo ch;
+        mne::ChannelInfo ch;
         ch.ch_name = name.toStdString();
         ch.kind = kind;
         ch.unit = FIFF_UNIT_V;

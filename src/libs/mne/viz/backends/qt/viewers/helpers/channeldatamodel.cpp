@@ -92,7 +92,7 @@ std::optional<viz::Color> colorForKind(int kind)
     }
 }
 
-std::string typeLabelFor(const FiffChInfo& info)
+std::string typeLabelFor(const ChannelInfo& info)
 {
     switch (info.kind) {
         case FIFFV_MEG_CH:
@@ -364,7 +364,7 @@ std::vector<viz::TraceBuffer::ChannelSpec> ChannelDataModel::channelSpecs() cons
     specs.reserve(static_cast<std::size_t>(realChannelCount) + m_virtualDisplayInfo.size());
 
     for (int ch = 0; ch < realChannelCount; ++ch) {
-        const FiffChInfo& info = m_pFiffInfo->chs[ch];
+        const ChannelInfo& info = m_pFiffInfo->chs[ch];
         viz::TraceBuffer::ChannelSpec spec;
         spec.name = m_pFiffInfo->ch_names[ch];
         spec.type_label = typeLabelFor(info);

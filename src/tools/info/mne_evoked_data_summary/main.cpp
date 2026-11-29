@@ -140,7 +140,7 @@ int main(int argc, char* argv[])
         // Count channel types
         std::map<std::string, int> typeCounts;
         for (int c = 0; c < std::ssize(evoked.info.chs); ++c) {
-            const FiffChInfo& ch = evoked.info.chs[c];
+            const ChannelInfo& ch = evoked.info.chs[c];
             const std::string typeName = coilTypeName(ch.kind, ch.chpos.coil_type);
             typeCounts[typeName]++;
         }

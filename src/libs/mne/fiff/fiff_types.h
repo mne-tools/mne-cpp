@@ -28,7 +28,7 @@
  * Note: the leftover "Old fiff_type declarations - replace them"
  * heading on the previous header line reflects an in-progress cleanup
  * toward strongly typed C++ replacements; new code should prefer the
- * class wrappers (@ref mne::FiffId, @ref mne::FiffChInfo, ...) over the legacy
+ * class wrappers (@ref mne::FiffId, @ref mne::ChannelInfo, ...) over the legacy
  * "Rec" struct aliases re-exported for backwards compatibility.
  */
 

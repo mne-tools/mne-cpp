@@ -38,7 +38,7 @@
 #include "mne_forward_solution.h"
 #include <mne/fiff/fiff_types.h>
 #include <mne/base/error.h>
-#include <mne/fiff/fiff_named_matrix.h>
+#include <mne/core/named_matrix.h>
 #include <mne/fiff/fiff_proj.h>
 #include <mne/fiff/fiff_cov.h>
 #include <mne/fiff/fiff_info.h>
@@ -338,8 +338,8 @@ public:
     Eigen::MatrixXf source_nn;             /**< Source-normal vectors (nsource x 3, or nsource*3 x 3 for free). */
     Eigen::VectorXd sing;                  /**< Singular values of the whitened lead field. */
     bool eigen_leads_weighted = false;     /**< True if eigenleads already include R^{0.5} weighting. */
-    mne::FiffNamedMatrix eigen_leads;      /**< Right singular vectors (eigenleads), sources x components. */
-    mne::FiffNamedMatrix eigen_fields;     /**< Left singular vectors (eigenfields), channels x components. */
+    mne::NamedMatrix eigen_leads;          /**< Right singular vectors (eigenleads), sources x components. */
+    mne::NamedMatrix eigen_fields;         /**< Left singular vectors (eigenfields), channels x components. */
     mne::FiffCov noise_cov;                /**< Noise covariance matrix. */
     mne::FiffCov source_cov;               /**< Source covariance matrix (depth + orientation weighting). */
     mne::FiffCov orient_prior;             /**< Orientation prior (loose-constraint weighting). */

@@ -43,7 +43,7 @@ using namespace Eigen;
 namespace
 {
 
-VectorXi rows_where(const std::vector<FiffChInfo>& chs, bool (*pick)(const FiffChInfo&))
+VectorXi rows_where(const std::vector<ChannelInfo>& chs, bool (*pick)(const ChannelInfo&))
 {
     std::vector<int> rows;
     rows.reserve(chs.size());
@@ -95,10 +95,10 @@ void RtRawDisplay::set_info(std::shared_ptr<const FiffInfo> info)
     update_compensator(0);
     set_filter_channel_type(m_filterChannelType);
 
-    m_indicesVVGrad = rows_where(m_info->chs, [](const FiffChInfo& ch) { return ch.chpos.coil_type == FIFFV_COIL_VV_PLANAR_T1; });
-    m_indicesVVMag = rows_where(m_info->chs, [](const FiffChInfo& ch) { return ch.chpos.coil_type == FIFFV_COIL_VV_MAG_T3; });
-    m_indicesBabyMEGInner = rows_where(m_info->chs, [](const FiffChInfo& ch) { return ch.chpos.coil_type == FIFFV_COIL_BABY_MAG; });
-    m_indicesEEG = rows_where(m_info->chs, [](const FiffChInfo& ch) { return ch.kind == FIFFV_EEG_CH; });
+    m_indicesVVGrad = rows_where(m_info->chs, [](const ChannelInfo& ch) { return ch.chpos.coil_type == FIFFV_COIL_VV_PLANAR_T1; });
+    m_indicesVVMag = rows_where(m_info->chs, [](const ChannelInfo& ch) { return ch.chpos.coil_type == FIFFV_COIL_VV_MAG_T3; });
+    m_indicesBabyMEGInner = rows_where(m_info->chs, [](const ChannelInfo& ch) { return ch.chpos.coil_type == FIFFV_COIL_BABY_MAG; });
+    m_indicesEEG = rows_where(m_info->chs, [](const ChannelInfo& ch) { return ch.kind == FIFFV_EEG_CH; });
 }
 
 //=============================================================================================================
@@ -196,7 +196,7 @@ void RtRawDisplay::set_filter_channel_type(const std::string& type)
     }
 
     for (std::size_t r = 0; r < m_info->chs.size(); ++r) {
-        const FiffChInfo& ch = m_info->chs[r];
+        const ChannelInfo& ch = m_info->chs[r];
         const bool filterable = ch.kind == FIFFV_MEG_CH || ch.kind == FIFFV_EEG_CH || ch.kind == FIFFV_EOG_CH ||
             ch.kind == FIFFV_ECG_CH || ch.kind == FIFFV_EMG_CH;
         m_filteredRows[r] = filterable && (type == "All" || ch.ch_name.find(type) != std::string::npos);

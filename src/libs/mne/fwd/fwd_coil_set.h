@@ -24,7 +24,7 @@
  *
  * Mirrors @c fwdCoilSetRec from MNE-C; @c create_meg_coils() is the
  * counterpart of @c read_meg_coils()/@c make_meg_coils() and is the only
- * route by which raw @c FiffChInfo records become objects the forward
+ * route by which raw @c ChannelInfo records become objects the forward
  * solver can integrate against.
  */
 
@@ -95,7 +95,7 @@ public:
      *
      * @return   The created meg coil.
      */
-    std::unique_ptr<FwdCoil> create_meg_coil(const mne::FiffChInfo& ch, int acc, const mne::FiffCoordTrans& t = mne::FiffCoordTrans());
+    std::unique_ptr<FwdCoil> create_meg_coil(const mne::ChannelInfo& ch, int acc, const mne::FiffCoordTrans& t = mne::FiffCoordTrans());
 
     //=========================================================================================================
     /**
@@ -109,7 +109,7 @@ public:
      *
      * @return   The created meg coil set.
      */
-    std::unique_ptr<FwdCoilSet> create_meg_coils(const std::vector<mne::FiffChInfo>& chs,
+    std::unique_ptr<FwdCoilSet> create_meg_coils(const std::vector<mne::ChannelInfo>& chs,
                                                  int nch,
                                                  int acc,
                                                  const mne::FiffCoordTrans& t = mne::FiffCoordTrans());
@@ -125,7 +125,7 @@ public:
      *
      * @return   The created meg coil set.
      */
-    static std::unique_ptr<FwdCoilSet> create_eeg_els(const std::vector<mne::FiffChInfo>& chs,
+    static std::unique_ptr<FwdCoilSet> create_eeg_els(const std::vector<mne::ChannelInfo>& chs,
                                                       int nch,
                                                       const mne::FiffCoordTrans& t = mne::FiffCoordTrans());
 

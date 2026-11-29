@@ -934,7 +934,7 @@ void TestInvDipoleFitPython::selectsNoiseCov()
     MNEMeasData meas;
     for (int k = 0; k < kN; ++k) {
         names.push_back(QStringLiteral("MEG%1").arg(k, 4, 10, QChar(u'0')).toStdString());
-        FiffChInfo ch;
+        ChannelInfo ch;
         ch.ch_name = names.back();
         meas.chs.push_back(ch);
     }

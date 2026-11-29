@@ -52,13 +52,18 @@
       "code_lines": 11,
       "code_blocks": 8
     },
+    "src/libs/mne/core": {
+      "markers": 1,
+      "code_lines": 0,
+      "code_blocks": 0
+    },
     "src/libs/mne/dsp": {
       "markers": 0,
       "code_lines": 9,
       "code_blocks": 6
     },
     "src/libs/mne/fiff": {
-      "markers": 13,
+      "markers": 12,
       "code_lines": 69,
       "code_blocks": 34
     },

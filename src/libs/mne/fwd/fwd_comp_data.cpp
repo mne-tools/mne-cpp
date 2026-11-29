@@ -101,8 +101,8 @@ int FwdCompData::fwd_make_ctf_comp_coils(MNECTFCompDataSet* set,
                                          FwdCoilSet* coils,
                                          FwdCoilSet* comp_coils)
 {
-    std::vector<FiffChInfo> chs;
-    std::vector<FiffChInfo> compchs;
+    std::vector<ChannelInfo> chs;
+    std::vector<ChannelInfo> compchs;
     int nchan = 0;
     int ncomp = 0;
     int k, res;
@@ -115,7 +115,7 @@ int FwdCompData::fwd_make_ctf_comp_coils(MNECTFCompDataSet* set,
     }
 
     for (k = 0; k < coils->ncoil(); k++) {
-        chs.push_back(FiffChInfo());
+        chs.push_back(ChannelInfo());
         FwdCoil* coil = coils->coils[k].get();
         chs[k].ch_name = coil->chname;
         chs[k].chpos.coil_type = coil->type;
@@ -124,7 +124,7 @@ int FwdCompData::fwd_make_ctf_comp_coils(MNECTFCompDataSet* set,
     nchan = coils->ncoil();
     if (comp_coils && comp_coils->ncoil() > 0) {
         for (k = 0; k < comp_coils->ncoil(); k++) {
-            compchs.push_back(FiffChInfo());
+            compchs.push_back(ChannelInfo());
             FwdCoil* coil = comp_coils->coils[k].get();
             compchs[k].ch_name = coil->chname;
             compchs[k].chpos.coil_type = coil->type;

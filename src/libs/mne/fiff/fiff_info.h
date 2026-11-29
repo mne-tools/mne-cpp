@@ -17,7 +17,7 @@
  * @ref mne::FiffInfo is the C++ counterpart of MNE-Python's
  * @c mne.Info dictionary. It collects everything stored under
  * @c FIFFB_MEAS / @c FIFFB_MEAS_INFO of a FIFF file: per-channel
- * descriptors (@ref mne::FiffChInfo via @ref mne::FiffInfoBase), sampling frequency,
+ * descriptors (@ref mne::ChannelInfo via @ref mne::FiffInfoBase), sampling frequency,
  * lowpass / highpass filter cutoffs, line frequency, measurement date,
  * subject info, experimenter, projector list (@ref mne::FiffProj), CTF
  * software compensation list (@ref mne::FiffCtfComp), HPI fit results, the
@@ -42,7 +42,7 @@
 #include "fiff_info_base.h"
 #include "fiff_types.h"
 #include "fiff_id.h"
-#include "fiff_ch_info.h"
+#include <mne/core/channel_info.h>
 #include "fiff_dig_point_set.h"
 #include "fiff_ctf_comp.h"
 #include "fiff_coord_trans.h"
@@ -238,12 +238,12 @@ public:
      *
      * Set the current compensation value in the channel info structures
      *
-     * @param[in] listFiffChInfo    fiff channel info list.
+     * @param[in] listChannelInfo    fiff channel info list.
      * @param[in] value  compensation value.
      *
      * @return the current compensation.
      */
-    static std::vector<FiffChInfo> set_current_comp(std::vector<FiffChInfo>& listFiffChInfo, fiff_int_t value);
+    static std::vector<ChannelInfo> set_current_comp(std::vector<ChannelInfo>& listChannelInfo, fiff_int_t value);
 
     //=========================================================================================================
     /**
@@ -251,7 +251,7 @@ public:
      *
      * Opens the file, reads measurement info, and splits channels into MEG and EEG
      * lists (in that order), skipping channels in the bads list. EEG channels must
-     * pass FiffChInfo::isValidEeg().
+     * pass ChannelInfo::isValidEeg().
      *
      * @param[in]  name    Path to the FIFF measurement file.
      * @param[in]  do_meg  If true, include MEG channels.
@@ -266,7 +266,7 @@ public:
                                    bool do_meg,
                                    bool do_eeg,
                                    const StringList& bads,
-                                   std::vector<FiffChInfo>& chsp,
+                                   std::vector<ChannelInfo>& chsp,
                                    int& nmegp,
                                    int& neegp);
 

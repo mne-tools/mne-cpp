@@ -180,7 +180,7 @@ void TestToolConversionExtended::testCtfChannelMappingAndData()
     sensor.qGain = 5.0;
     sensor.ioGain = 10.0;
 
-    FiffChInfo channel;
+    ChannelInfo channel;
     mapCtfToFiff(sensor, channel);
     QCOMPARE(channel.ch_name, std::string("MLC11"));
     QCOMPARE(channel.kind, FIFFV_MEG_CH);
@@ -796,7 +796,7 @@ void TestToolConversionExtended::testCtf2FiffMatchesReadRawCtf()
     const MatrixXd r0 = jsonMatrix(ctf["r0"]);
     const MatrixXd ez = jsonMatrix(ctf["ez"]);
     for (int c = 0; c < info.nchan; ++c) {
-        const FiffChInfo& ch = info.chs[static_cast<std::size_t>(c)];
+        const ChannelInfo& ch = info.chs[static_cast<std::size_t>(c)];
         QCOMPARE(ch.kind, ctf["kinds"].toArray()[c].toInt());
         QCOMPARE(ch.chpos.coil_type, ctf["coil_types"].toArray()[c].toInt());
         QCOMPARE(ch.unit, ctf["units"].toArray()[c].toInt());
@@ -902,7 +902,7 @@ void TestToolConversionExtended::testKit2FiffMatchesOracle()
     const QJsonObject sensors = kit["sensors"].toObject();
     for (auto it = sensors.begin(); it != sensors.end(); ++it) {
         const VectorXd expected = jsonVector(it.value());
-        const FiffChInfo& ch = info.chs[static_cast<std::size_t>(it.key().toInt() - 1)];
+        const ChannelInfo& ch = info.chs[static_cast<std::size_t>(it.key().toInt() - 1)];
         QVERIFY((ch.chpos.r0.cast<double>() - expected.head<3>()).norm() < 1e-7);
         QVERIFY((ch.chpos.ez.cast<double>() - expected.tail<3>()).norm() < 1e-7);
     }
@@ -962,7 +962,7 @@ void TestToolConversionExtended::testTufts2FiffMatchesOracle()
     const VectorXd cals = jsonVector(tufts["cals"]);
     QCOMPARE(static_cast<Index>(info.dig.size()), positions.rows());
     for (int k = 0; k < positions.rows(); ++k) {
-        const FiffChInfo& ch = info.chs[static_cast<std::size_t>(k)];
+        const ChannelInfo& ch = info.chs[static_cast<std::size_t>(k)];
         QCOMPARE(ch.kind, FIFFV_EEG_CH);
         QVERIFY(std::abs(ch.cal - cals(k)) <= 1e-6 * cals(k));
         QVERIFY((ch.chpos.r0.cast<double>() - positions.row(k).transpose()).norm() < 1e-7);

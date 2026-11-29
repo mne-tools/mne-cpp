@@ -41,7 +41,7 @@ const MatrixXd cleaned = SSS::apply(data, basis); // MEG rows replaced by their 
 
 Build the [`SSS`](/docs/api/dsp/sss) spherical-harmonic basis from MEG sensor geometry.
 
-Only channels with kind == FIFFV_MEG_CH or FIFFV_REF_MEG_CH are used. Sensor positions and normals are taken from `FiffChInfo::chpos` (coil-centre single-point model).
+Only channels with kind == FIFFV_MEG_CH or FIFFV_REF_MEG_CH are used. Sensor positions and normals are taken from `ChannelInfo::chpos` (coil-centre single-point model).
 
 **Parameters:**
 

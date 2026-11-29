@@ -65,11 +65,11 @@
 #include <mne/viz/backends/qt/viewers/helpers/selectionitem.h>
 #include <mne/viz/backends/qt/viewers/helpers/channeldatamodel.h>
 #include <mne/fiff/fiff_info.h>
-#include <mne/fiff/fiff_ch_info.h>
+#include <mne/core/channel_info.h>
 #include <mne/fiff/fiff_coord_trans.h>
 #include <mne/fiff/fiff_evoked_set.h>
 #include <mne/fiff/fiff_dig_point.h>
-#include <mne/fiff/fiff_named_matrix.h>
+#include <mne/core/named_matrix.h>
 #include <mne/fiff/fiff_proj.h>
 #include <mne/dsp/filterkernel.h>
 #include <mne/dsp/filterio.h>
@@ -172,7 +172,7 @@ std::shared_ptr<FiffInfo> createBrowserTestInfo()
     info->chs.resize(info->nchan);
 
     for (int i = 0; i < info->nchan; ++i) {
-        FiffChInfo channelInfo;
+        ChannelInfo channelInfo;
         channelInfo.ch_name = info->ch_names.at(i);
         channelInfo.scanNo = i + 1;
         channelInfo.logNo = i + 1;
@@ -1335,14 +1335,14 @@ void TestVizQtViewers2::triggerDetectionPanel_settingsAndSignals()
 void TestVizQtViewers2::artifactPanel_thresholds()
 {
     auto channel = [](int kind, int unit) {
-        FiffChInfo ch;
+        ChannelInfo ch;
         ch.kind = kind;
         ch.unit = unit;
         return ch;
     };
-    const std::vector<FiffChInfo> megEeg = {channel(FIFFV_MEG_CH, FIFF_UNIT_T_M), channel(FIFFV_MEG_CH, FIFF_UNIT_T),
-                                            channel(FIFFV_MEG_CH, FIFF_UNIT_T_M), channel(FIFFV_EEG_CH, FIFF_UNIT_V),
-                                            channel(FIFFV_STIM_CH, FIFF_UNIT_NONE)};
+    const std::vector<ChannelInfo> megEeg = {channel(FIFFV_MEG_CH, FIFF_UNIT_T_M), channel(FIFFV_MEG_CH, FIFF_UNIT_T),
+                                             channel(FIFFV_MEG_CH, FIFF_UNIT_T_M), channel(FIFFV_EEG_CH, FIFF_UNIT_V),
+                                             channel(FIFFV_STIM_CH, FIFF_UNIT_NONE)};
 
     auto artifact = std::make_shared<ArtifactPanel>();
     std::vector<std::map<std::string, double>> reports;
@@ -2257,7 +2257,7 @@ void TestVizQtViewers2::evokedSetModel_projectionRolesAndAverageMaps()
     // An active common-mode projector applies to every average once the data is updated
     Eigen::MatrixXd vec(1, 3);
     vec.setConstant(1.0 / std::sqrt(3.0));
-    FiffNamedMatrix vectors(1, 3, {}, StringList(set->info.ch_names.begin() + 0, set->info.ch_names.begin() + 0 + 3), vec);
+    NamedMatrix vectors(1, 3, {}, StringList(set->info.ch_names.begin() + 0, set->info.ch_names.begin() + 0 + 3), vec);
     model.updateProjection({FiffProj(FIFFV_PROJ_ITEM_FIELD, true, "common", vectors)});
     model.updateCompensator(0);
     model.setEvokedSet(set);
@@ -2304,7 +2304,7 @@ void TestVizQtViewers2::channelInfoModel_columnsRolesAndLayoutMapping()
     info->chs[1].unit = FIFF_UNIT_T_M;
     info->chs[1].chpos.coil_type = FIFFV_COIL_VV_PLANAR_T1;
     info->chs[0].chpos.r0 = Eigen::Vector3f(0.01f, -0.02f, 0.05f);
-    FiffChInfo eeg;
+    ChannelInfo eeg;
     eeg.ch_name = "EEG-007";
     eeg.kind = FIFFV_EEG_CH;
     eeg.unit = FIFF_UNIT_V;
@@ -2757,7 +2757,7 @@ void TestVizQtViewers2::channelDataModel_bufferDetrendAndDecimation()
     info->sfreq = 500.0f;
     info->nchan = kinds.size();
     for (int i = 0; i < kinds.size(); ++i) {
-        FiffChInfo ch;
+        ChannelInfo ch;
         ch.ch_name = QStringLiteral("CH%1").arg(i).toStdString();
         ch.kind = kinds[i].first;
         ch.unit = kinds[i].second;

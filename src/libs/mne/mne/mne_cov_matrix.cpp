@@ -31,7 +31,7 @@
 #include "mne_proj_op.h"
 #include <mne/base/log.h>
 #include <mne/fiff/fiff_sparse_matrix.h>
-#include <mne/fiff/fiff_ch_info.h>
+#include <mne/core/channel_info.h>
 #include <mne/fiff/fiff_constants.h>
 #include <mne/fiff/fiff_stream.h>
 #include <mne/fiff/fiff_tag.h>
@@ -604,10 +604,10 @@ int MNECovMatrix::lt_packed_index(int j, int k)
 
 //=============================================================================================================
 
-int MNECovMatrix::classify_channels(const std::vector<FiffChInfo>& chs, int nchan)
+int MNECovMatrix::classify_channels(const std::vector<ChannelInfo>& chs, int nchan)
 {
     int k, p;
-    FiffChInfo ch;
+    ChannelInfo ch;
 
     if (chs.empty()) {
         mne::Log::critical("Channel information not available in classify_channels");
@@ -722,7 +722,7 @@ void MNECovMatrix::revert_to_diag()
 
 std::unique_ptr<MNECovMatrix> MNECovMatrix::pick_chs_omit(std::span<const std::string> new_names,
                                                           bool omit_meg_eeg,
-                                                          std::span<const FiffChInfo> chs) const
+                                                          std::span<const ChannelInfo> chs) const
 {
     const auto new_ncov = static_cast<int>(new_names.size());
     int j, k;

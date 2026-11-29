@@ -16,10 +16,10 @@
 
 #include <mne/base/string_utils.h>
 #include <mne/dsp/filterkernel.h>
-#include <mne/fiff/fiff_ch_info.h>
+#include <mne/core/channel_info.h>
 #include <mne/fiff/fiff_constants.h>
 #include <mne/fiff/fiff_info.h>
-#include <mne/fiff/fiff_named_matrix.h>
+#include <mne/core/named_matrix.h>
 #include <mne/fiff/fiff_proj.h>
 #include <mne/viz/figures/canvas.h>
 #include <mne/viz/figures/text_metrics.h>
@@ -81,7 +81,7 @@ std::shared_ptr<FiffInfo> make_info()
     info->ch_names = {"MEG 0111", "MEG 0112", "MEG 0113", "STI 014"};
     info->chs.resize(4);
     for (int i = 0; i < 4; ++i) {
-        FiffChInfo& ch = info->chs[static_cast<std::size_t>(i)];
+        ChannelInfo& ch = info->chs[static_cast<std::size_t>(i)];
         ch.ch_name = info->ch_names[static_cast<std::size_t>(i)];
         ch.scanNo = i + 1;
         ch.logNo = i + 1;
@@ -291,7 +291,7 @@ void test_projection_and_freeze()
     // An active projector removing the common mode of the three MEG channels
     Eigen::MatrixXd vec(1, 3);
     vec.setConstant(1.0 / std::sqrt(3.0));
-    FiffNamedMatrix vectors(1, 3, {}, StringList(info->ch_names.begin(), info->ch_names.begin() + 3), vec);
+    NamedMatrix vectors(1, 3, {}, StringList(info->ch_names.begin(), info->ch_names.begin() + 3), vec);
     source.update_projection({FiffProj(FIFFV_PROJ_ITEM_FIELD, true, "common", vectors)});
     source.update_compensator(0);
     CHECK(info->projs.size() == 1);

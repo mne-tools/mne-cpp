@@ -271,9 +271,9 @@ int main(int argc, char* argv[])
     // Create channel info
     //
     int nch = header.nChannels;
-    std::vector<FiffChInfo> chs;
+    std::vector<ChannelInfo> chs;
     for (int k = 0; k < nch; k++) {
-        FiffChInfo ch;
+        ChannelInfo ch;
         ch.scanNo = k + 1;
         ch.logNo = k + 1;
         ch.kind = FIFFV_EEG_CH;
@@ -319,7 +319,7 @@ int main(int argc, char* argv[])
     info.sfreq = header.sFreq;
     info.nchan = nch;
     info.chs = chs;
-    for (const FiffChInfo& ch : chs)
+    for (const ChannelInfo& ch : chs)
         info.ch_names.push_back(ch.ch_name);
 
     // Digitization points (if electrode positions provided)

@@ -159,7 +159,7 @@ void MNEFiffContents::print_file_id(std::FILE* out, const FiffTag& tag)
 
 void MNEFiffContents::print_ch_info(std::FILE* out, const FiffTag& tag)
 {
-    FiffChInfo info = tag.to_ch_info();
+    ChannelInfo info = tag.to_ch_info();
     // FIFF_UNIT_NONE has an empty symbol; only units the table does not know are "N/A"
     const std::string unit = FiffExplain::unit(info.unit);
     const std::string text1 = info.unit == FIFF_UNIT_NONE || !unit.empty() ? unit : std::string("N/A");

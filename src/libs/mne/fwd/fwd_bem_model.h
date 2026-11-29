@@ -48,7 +48,7 @@
 #include <mne/fiff/fiff_coord_trans.h>
 #include <mne/fiff/fiff_dir_node.h>
 #include <mne/fiff/fiff_tag.h>
-#include <mne/fiff/fiff_named_matrix.h>
+#include <mne/core/named_matrix.h>
 
 //=============================================================================================================
 // EIGEN INCLUDES
@@ -99,7 +99,7 @@ class MNENamedMatrix;
 
 namespace mne
 {
-class FiffNamedMatrix;
+class NamedMatrix;
 }
 //=============================================================================================================
 // DEFINE NAMESPACE mne
@@ -925,8 +925,8 @@ public:
                             bool fixed_ori,
                             const Eigen::Vector3f& r0,
                             bool use_threads,
-                            mne::FiffNamedMatrix& resp,
-                            mne::FiffNamedMatrix& resp_grad,
+                            mne::NamedMatrix& resp,
+                            mne::NamedMatrix& resp_grad,
                             bool bDoGRad);
 
     //=========================================================================================================
@@ -948,8 +948,8 @@ public:
                             bool fixed_ori,
                             FwdEegSphereModel* eeg_model,
                             bool use_threads,
-                            mne::FiffNamedMatrix& resp,
-                            mne::FiffNamedMatrix& resp_grad,
+                            mne::NamedMatrix& resp,
+                            mne::NamedMatrix& resp_grad,
                             bool bDoGrad);
 
     //============================= fwd_spherefield.c =============================

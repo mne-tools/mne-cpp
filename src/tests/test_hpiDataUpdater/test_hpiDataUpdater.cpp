@@ -85,8 +85,8 @@ private:
     std::shared_ptr<FiffInfo> m_pFiffInfo;
     MatrixXd m_matData;
     MatrixXd m_matProjectors;
-    std::vector<mne::FiffChInfo> m_lChannelsWithoutBads;
-    std::vector<mne::FiffChInfo> m_lChannelsWithBads;
+    std::vector<mne::ChannelInfo> m_lChannelsWithoutBads;
+    std::vector<mne::ChannelInfo> m_lChannelsWithBads;
     QVector<int> m_vecInnerindWithBads;    /**< index of inner channels . */
     QVector<int> m_vecInnerindWithoutBads; /**< index of inner channels . */
 };

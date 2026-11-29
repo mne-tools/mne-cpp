@@ -1033,7 +1033,7 @@ struct AcqRecorder::Impl
         addStim = std::none_of(info->channels.begin(), info->channels.end(),
                                [](const AcqChannelInfo& c) { return c.kind == AcqChannelKind::Stim; });
         if (addStim) {
-            FiffChInfo stim;
+            ChannelInfo stim;
             stim.ch_name = kStimName;
             stim.kind = FIFFV_STIM_CH;
             stim.unit = FIFF_UNIT_NONE;

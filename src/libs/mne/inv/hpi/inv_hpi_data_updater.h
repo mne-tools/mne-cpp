@@ -30,7 +30,7 @@
 
 #include "../inv_global.h"
 #include "inv_sensor_set.h"
-#include <mne/fiff/fiff_ch_info.h>
+#include <mne/core/channel_info.h>
 #include <mne/fiff/fiff_dig_point_set.h>
 #include <mne/fiff/fiff_dig_point.h>
 
@@ -110,7 +110,7 @@ public:
      *
      * @return Const reference to the channel list with bad channels excluded.
      */
-    inline const std::vector<mne::FiffChInfo>& getChannels();
+    inline const std::vector<mne::ChannelInfo>& getChannels();
     inline const Eigen::MatrixXd& getProjectors();
     inline const Eigen::MatrixXd& getHpiDigitizer();
     inline const Eigen::MatrixXd& getData();
@@ -151,7 +151,7 @@ private:
      * @param[in] lChannels       The channel list to update the sensors with.
      *
      */
-    void updateSensors(const std::vector<mne::FiffChInfo>& lChannels);
+    void updateSensors(const std::vector<mne::ChannelInfo>& lChannels);
 
     //=========================================================================================================
     /**
@@ -162,7 +162,7 @@ private:
      *
      * @return true if changed
      */
-    bool checkIfChanged(const StringList& lBads, const std::vector<mne::FiffChInfo>& lChannels);
+    bool checkIfChanged(const StringList& lBads, const std::vector<mne::ChannelInfo>& lChannels);
 
     //=========================================================================================================
     /**
@@ -182,22 +182,22 @@ private:
      */
     void prepareProjectors(const Eigen::MatrixXd& matProjectors);
 
-    std::vector<mne::FiffChInfo> m_lChannels; /**< Channellist with bads excluded. */
-    std::vector<int> m_vecInnerind;           /**< index of inner channels . */
-    StringList m_lBads;                       /**< contains bad channels . */
-    Eigen::MatrixXd m_matHpiDigitizer;        /**< The coordinates of the digitized HPI coils in head space*/
-    Eigen::MatrixXd m_matProjectors;          /**< The projectors ready to use*/
-    Eigen::MatrixXd m_matInnerdata;           /**< The data ready to use*/
-    Eigen::MatrixXd m_matDataProjected;       /**< The data with projectros applied*/
-    InvSensorSetCreator m_sensorSetCreator;   /**< ThesensorSetCreator to create a sensorset*/
-    InvSensorSet m_sensors;                   /**< The most recent InvSensorSet*/
+    std::vector<mne::ChannelInfo> m_lChannels; /**< Channellist with bads excluded. */
+    std::vector<int> m_vecInnerind;            /**< index of inner channels . */
+    StringList m_lBads;                        /**< contains bad channels . */
+    Eigen::MatrixXd m_matHpiDigitizer;         /**< The coordinates of the digitized HPI coils in head space*/
+    Eigen::MatrixXd m_matProjectors;           /**< The projectors ready to use*/
+    Eigen::MatrixXd m_matInnerdata;            /**< The data ready to use*/
+    Eigen::MatrixXd m_matDataProjected;        /**< The data with projectros applied*/
+    InvSensorSetCreator m_sensorSetCreator;    /**< ThesensorSetCreator to create a sensorset*/
+    InvSensorSet m_sensors;                    /**< The most recent InvSensorSet*/
 };
 
 //=============================================================================================================
 // INLINE DEFINITIONS
 //=============================================================================================================
 
-inline const std::vector<mne::FiffChInfo>& InvHpiDataUpdater::getChannels()
+inline const std::vector<mne::ChannelInfo>& InvHpiDataUpdater::getChannels()
 {
     return m_lChannels;
 }

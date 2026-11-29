@@ -376,7 +376,7 @@ private:
     /** Collects the trigger events of the whole file. */
     AcqError scanEvents(std::size_t channel)
     {
-        const FiffChInfo& ch = m_raw.info.chs[channel];
+        const ChannelInfo& ch = m_raw.info.chs[channel];
         const double scale = static_cast<double>(ch.range) * static_cast<double>(ch.cal);
         std::int64_t previous = 0;
         std::uint64_t sample = 0;

@@ -14,7 +14,7 @@
 // INCLUDES
 //=============================================================================================================
 
-#include <mne/fiff/fiff_ch_info.h>
+#include <mne/core/channel_info.h>
 #include <mne/fiff/fiff_constants.h>
 #include <mne/fiff/fiff_info.h>
 #include <mne/viz/models/bids_tree.h>
@@ -58,7 +58,7 @@ std::shared_ptr<FiffInfo> make_info()
     auto info = std::make_shared<FiffInfo>();
     info->sfreq = 200.0;
     const auto add = [&](const std::string& name, int kind, int unit) {
-        FiffChInfo ch;
+        ChannelInfo ch;
         ch.ch_name = name;
         ch.kind = kind;
         ch.unit = unit;

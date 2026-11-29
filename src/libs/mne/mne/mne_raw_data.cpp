@@ -370,13 +370,13 @@ std::unique_ptr<FilterData> mne_create_filter_response(const MNEFilterDef& filte
 
 int mne_read_raw_buffer_t( //fiffFile     in,        /* Input file */
     FiffStream& stream,
-    const FiffDirEntry& ent,                 /* The directory entry to read */
-    RowMajorMatrixXf& data,                  /* Matrix [npick x nsamp] to fill */
-    int nchan,                               /* Number of channels in the data */
-    int nsamp,                               /* Expected number of samples */
-    const std::vector<mne::FiffChInfo>& chs, /* Channel info for ALL channels */
-    int* pickno,                             /* Which channels to pick */
-    int npick)                               /* How many */
+    const FiffDirEntry& ent,                  /* The directory entry to read */
+    RowMajorMatrixXf& data,                   /* Matrix [npick x nsamp] to fill */
+    int nchan,                                /* Number of channels in the data */
+    int nsamp,                                /* Expected number of samples */
+    const std::vector<mne::ChannelInfo>& chs, /* Channel info for ALL channels */
+    int* pickno,                              /* Which channels to pick */
+    int npick)                                /* How many */
 
 {
     std::optional<FiffTag> t_pTag;
@@ -1236,7 +1236,7 @@ MNERawData* MNERawData::open_file_comp(const std::filesystem::path& name,
         return nullptr;
 
     for (k = 0; k < info->nchan; k++) {
-        FiffChInfo& ch = info->chInfo[k];
+        ChannelInfo& ch = info->chInfo[k];
         if (mne::same_channel(ch.ch_name, MNE_DEFAULT_TRIGGER_CH)) {
             if (std::fabs(1.0 - ch.range) > 1e-5) {
                 ch.range = 1.0;
@@ -1296,7 +1296,7 @@ MNERawData* MNERawData::open_file_comp(const std::filesystem::path& name,
     } else if (data->comp->set_compensation(data->comp_now,
                                             data->info->chInfo,
                                             data->info->nchan,
-                                            std::vector<mne::FiffChInfo>(),
+                                            std::vector<mne::ChannelInfo>(),
                                             0) == FAIL)
         return nullptr;
     /*

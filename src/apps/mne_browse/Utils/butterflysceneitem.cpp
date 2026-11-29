@@ -362,7 +362,7 @@ void ButterflySceneItem::paintAveragePaths(QPainter* painter)
 
     //Create path for all channels
     for (int i = 0; i < std::ssize(m_pFiffInfo->chs); i++) {
-        FiffChInfo fiffChInfoTemp = m_pFiffInfo->chs.at(i);
+        ChannelInfo fiffChInfoTemp = m_pFiffInfo->chs.at(i);
 
         if (std::ranges::contains(m_pFiffInfo->bads, fiffChInfoTemp.ch_name) == false) {
             //Only plot EEG or MEG channels
@@ -464,7 +464,7 @@ void ButterflySceneItem::paintGFP(QPainter* painter)
     QVector<int> chIndices;
     int nChs = static_cast<int>(m_pFiffInfo->chs.size());
     for (int i = 0; i < nChs; ++i) {
-        const FiffChInfo& ch = m_pFiffInfo->chs[i];
+        const ChannelInfo& ch = m_pFiffInfo->chs[i];
         if (std::ranges::contains(m_pFiffInfo->bads, ch.ch_name))
             continue;
         if (ch.kind == FIFFV_MEG_CH && m_iSetKind == FIFFV_MEG_CH &&

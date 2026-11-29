@@ -74,7 +74,7 @@ void FiffCtfComp::clear()
     save_calibrated = false;
     rowcals = MatrixXd();
     colcals = MatrixXd();
-    data = FiffNamedMatrix();
+    data = NamedMatrix();
 }
 
 //=============================================================================================================
@@ -82,7 +82,7 @@ void FiffCtfComp::clear()
 namespace
 {
 
-int uniqueChannel(const std::vector<FiffChInfo>& chs, const std::string& name)
+int uniqueChannel(const std::vector<ChannelInfo>& chs, const std::string& name)
 {
     int found = -1;
     for (int i = 0; i < std::ssize(chs); ++i) {
@@ -101,7 +101,7 @@ int uniqueChannel(const std::vector<FiffChInfo>& chs, const std::string& name)
 
 } // namespace
 
-bool FiffCtfComp::calibrate(const std::vector<FiffChInfo>& chs)
+bool FiffCtfComp::calibrate(const std::vector<ChannelInfo>& chs)
 {
     rowcals = MatrixXd::Ones(data.data.rows(), 1);
     colcals = MatrixXd::Ones(data.data.cols(), 1);

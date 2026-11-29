@@ -255,7 +255,7 @@ void Averaging::initPluginControlWidgets()
                 pArtifactSettingsView, &PanelWidget::setGuiMode);
         pArtifactSettingsView->setObjectName("group_tab_Settings_Artifact");
         connect(this, &Averaging::fiffChInfoChanged,
-                pArtifactSettingsView, [artifact](const std::vector<FiffChInfo>& channels) {
+                pArtifactSettingsView, [artifact](const std::vector<ChannelInfo>& channels) {
                     artifact->set_channels(channels);
                 });
 

@@ -30,7 +30,7 @@ flowchart TD
     end
     subgraph Meta["Metadata"]
         Info[FiffInfo]
-        Ch[FiffChInfo]
+        Ch[ChannelInfo]
         Dig[FiffDigPointSet]
         Proj[FiffProj]
         CTF[FiffCtfComp]
@@ -65,7 +65,6 @@ flowchart TD
 | `FiffEvokedSet` | Collection of multiple evoked data sets read from a single file | `mne.read_evokeds()` | — |
 | `FiffCov` | Noise or data covariance matrix (dense or diagonal) with eigendecomposition and channel names | `mne.Covariance` | `mneCov` |
 | `FiffEvents` | Event array (sample × 3 matrix: sample, value-before, value-after) | `mne.read_events()` | — |
-| `FiffNamedMatrix` | Matrix with labelled rows and columns, shared-data semantics | Internal | `mneNamedMatrix` |
 | `FiffSparseMatrix` | Sparse matrix in Compressed Column/Row Storage | `scipy.sparse` equivalent | `mneSparseMatrix` |
 
 ### Channel & Sensor Information
@@ -74,8 +73,6 @@ flowchart TD
 |---|---|---|---|
 | `FiffInfo` | Complete measurement metadata: channels, sampling rate, SSP projections, CTF data, coordinate transforms, subject info, date | `mne.Info` | `mneMeasData` |
 | `FiffInfoBase` | Lightweight base class for measurement info (channel list, bads, sampling rate) | `mne.Info` (base interface) | — |
-| `FiffChInfo` | Per-channel metadata: name, type (MEG/EEG/STIM/…), unit, calibration, location | `mne.Info['chs'][i]` | `fiffChInfo` |
-| `FiffChPos` | Sensor position and orientation: integration-point location + two ex/ey vectors | `mne.Info['chs'][i]['loc']` | `fiffChPos` |
 
 ### Digitisation & Spatial Data
 

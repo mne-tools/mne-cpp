@@ -197,7 +197,7 @@ void RawDelegate::setScaleMap(const QMap<QString, double>& scaleMap)
 
 void RawDelegate::createPlotPath(const QModelIndex& index, const QStyleOptionViewItem& option, QPainterPath& path, QList<RowVectorPair>& listPairs, double channelMean) const
 {
-    //get maximum range of respective channel type (range value in FiffChInfo does not seem to contain a reasonable value)
+    //get maximum range of respective channel type (range value in ChannelInfo does not seem to contain a reasonable value)
     const RawModel* t_model = static_cast<const RawModel*>(index.model());
     qint32 kind = t_model->channelInfoList()[index.row()].kind;
     double dMaxValue = RawSettingsConstants::DELEGATE_FALLBACK_SCALE;

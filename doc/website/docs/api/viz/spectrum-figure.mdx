@@ -24,7 +24,7 @@ auto info = std::make_shared<mne::FiffInfo>();
 info->sfreq = kSfreq;
 Eigen::MatrixXd spectra(kSpectrumChannels, kBins);
 for (int i = 0; i < kSpectrumChannels; ++i) {
-    mne::FiffChInfo channel;
+    mne::ChannelInfo channel;
     channel.ch_name = "EEG " + std::to_string(i + 1);
     info->chs.push_back(channel);
     info->ch_names.push_back(channel.ch_name);

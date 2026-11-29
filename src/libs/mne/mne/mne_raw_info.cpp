@@ -131,7 +131,7 @@ int MNERawInfo::get_meas_info(FiffStream& stream,
                               float* sfreq,
                               float* highpass,
                               float* lowpass,
-                              std::vector<FiffChInfo>& chp,
+                              std::vector<ChannelInfo>& chp,
                               FiffCoordTrans& trans)
 {
     FiffTime dummy;
@@ -147,13 +147,13 @@ int MNERawInfo::get_meas_info(FiffStream& stream,
                               float* sfreq,
                               float* highpass,
                               float* lowpass,
-                              std::vector<FiffChInfo>& chp,
+                              std::vector<ChannelInfo>& chp,
                               FiffCoordTrans& trans,
                               FiffTime& start_time)
 {
     std::optional<FiffTag> t_pTag;
-    std::vector<FiffChInfo> ch;
-    FiffChInfo this_ch;
+    std::vector<ChannelInfo> ch;
+    ChannelInfo this_ch;
     FiffCoordTrans t;
     int j, k;
     int to_find = 4;
@@ -203,7 +203,7 @@ int MNERawInfo::get_meas_info(FiffStream& stream,
                 *nchan = *t_pTag->to_int();
 
                 for (j = 0; j < *nchan; j++) {
-                    ch.push_back(FiffChInfo());
+                    ch.push_back(ChannelInfo());
                     ch[j].scanNo = -1;
                 }
                 to_find = to_find + *nchan - 1;
@@ -317,9 +317,9 @@ int MNERawInfo::load(const std::filesystem::path& name, int allow_maxshield, std
     FiffStream stream(name);
 
     int res = FIFF_FAIL;
-    std::vector<FiffChInfo> chs; /* Channel info */
-    FiffCoordTrans trans;        /* The coordinate transformation */
-    std::unique_ptr<FiffId> id;  /* Measurement id */
+    std::vector<ChannelInfo> chs; /* Channel info */
+    FiffCoordTrans trans;         /* The coordinate transformation */
+    std::unique_ptr<FiffId> id;   /* Measurement id */
     std::unique_ptr<MNERawInfo> info;
     int nchan = 0;     /* Number of channels */
     float sfreq = 0.0; /* Sampling frequency */

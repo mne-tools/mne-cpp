@@ -41,7 +41,7 @@
 #include <mne/viz/backends/qt/viewers/multiview.h>
 #include <mne/viz/backends/qt/kit/settingspanel.h>
 
-#include <mne/fiff/fiff_ch_info.h>
+#include <mne/core/channel_info.h>
 #include <mne/fiff/fiff_proj.h>
 #include <mne/fiff/fiff_ctf_comp.h>
 #include <mne/fiff/fiff_evoked_set.h>
@@ -436,17 +436,17 @@ void TestVizQtViewers::panelWidget_theme()
 
 void TestVizQtViewers::modalitySelectionPanel_widget()
 {
-    FiffChInfo megCh;
+    ChannelInfo megCh;
     megCh.kind = FIFFV_MEG_CH;
     megCh.ch_name = "MEG 0001";
     megCh.unit = FIFF_UNIT_T;
 
-    FiffChInfo eegCh;
+    ChannelInfo eegCh;
     eegCh.kind = FIFFV_EEG_CH;
     eegCh.ch_name = "EEG 001";
     eegCh.unit = FIFF_UNIT_V;
 
-    auto panel = std::make_shared<ModalitySelectionPanel>(std::vector<FiffChInfo>{megCh, eegCh});
+    auto panel = std::make_shared<ModalitySelectionPanel>(std::vector<ChannelInfo>{megCh, eegCh});
     std::vector<std::map<std::string, bool>> reports;
     panel->set_callback([&reports](const std::map<std::string, bool>& modalities) {
         reports.push_back(modalities);
@@ -1231,7 +1231,7 @@ void TestVizQtViewers::averagingPanel_widget()
 void TestVizQtViewers::artifactPanel_widget()
 {
     auto channel = [](int kind, int unit) {
-        FiffChInfo ch;
+        ChannelInfo ch;
         ch.kind = kind;
         ch.unit = unit;
         return ch;
@@ -1285,7 +1285,7 @@ void TestVizQtViewers::artifactPanel_widget()
         QVERIFY(!settings.contains(group + QStringLiteral("present/grad")));
     }
     {
-        auto artifact = std::make_shared<ArtifactPanel>(std::vector<FiffChInfo>{channel(FIFFV_MEG_CH, FIFF_UNIT_T_M)});
+        auto artifact = std::make_shared<ArtifactPanel>(std::vector<ChannelInfo>{channel(FIFFV_MEG_CH, FIFF_UNIT_T_M)});
         int reports = 0;
         artifact->set_thresholds_callback([&reports](const std::map<std::string, double>&) {
             ++reports;

@@ -634,7 +634,7 @@ InvDipoleFitData* InvDipoleFitData::setup_dipole_fit_data(const std::string& mri
     if (!comp_data)
         return nullptr;
     if (comp_data->ncomp > 0) { /* Compensation channel information may be needed */
-        std::vector<FiffChInfo> comp_chs;
+        std::vector<ChannelInfo> comp_chs;
         int ncomp = 0;
 
         mne::Log::info("{} compensation data sets in {}", comp_data->ncomp, measname);

@@ -17,7 +17,7 @@
 #include <mne/dsp/filter_chpi.h>
 
 #include <mne/fiff/fiff_info.h>
-#include <mne/fiff/fiff_ch_info.h>
+#include <mne/core/channel_info.h>
 #include <mne/fiff/fiff_constants.h>
 
 //=============================================================================================================
@@ -60,14 +60,14 @@ FiffInfo makeFiffInfo(int nMeg, int nEeg)
 {
     FiffInfo info;
     for (int i = 0; i < nMeg; ++i) {
-        FiffChInfo ch;
+        ChannelInfo ch;
         ch.kind = FIFFV_MEG_CH;
         ch.ch_name = (QString("MEG%1").arg(i + 1, 4, 10, QChar('0'))).toStdString();
         info.chs.push_back(ch);
         info.ch_names.push_back(ch.ch_name);
     }
     for (int i = 0; i < nEeg; ++i) {
-        FiffChInfo ch;
+        ChannelInfo ch;
         ch.kind = FIFFV_EEG_CH;
         ch.ch_name = (QString("EEG%1").arg(i + 1, 4, 10, QChar('0'))).toStdString();
         info.chs.push_back(ch);

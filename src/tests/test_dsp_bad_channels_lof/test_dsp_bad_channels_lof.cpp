@@ -17,7 +17,7 @@
 #include <mne/dsp/bad_channels_lof.h>
 #include <mne/base/string_utils.h>
 #include <mne/fiff/fiff_info.h>
-#include <mne/fiff/fiff_ch_info.h>
+#include <mne/core/channel_info.h>
 #include <mne/fiff/fiff_constants.h>
 
 //=============================================================================================================
@@ -64,7 +64,7 @@ private:
 
         QString prefix = (kind == FIFFV_MEG_CH) ? "MEG" : "EEG";
         for (int i = 0; i < nCh; ++i) {
-            FiffChInfo ch;
+            ChannelInfo ch;
             ch.scanNo = i + 1;
             ch.logNo = i + 1;
             ch.kind = kind;
@@ -198,7 +198,7 @@ private slots:
         info.sfreq = 1000.0;
 
         for (int i = 0; i < 3; ++i) {
-            FiffChInfo ch;
+            ChannelInfo ch;
             ch.scanNo = i + 1;
             ch.logNo = i + 1;
             ch.kind = FIFFV_MEG_CH;
@@ -209,7 +209,7 @@ private slots:
             info.ch_names.push_back(ch.ch_name);
         }
         for (int i = 0; i < 3; ++i) {
-            FiffChInfo ch;
+            ChannelInfo ch;
             ch.scanNo = i + 4;
             ch.logNo = i + 4;
             ch.kind = FIFFV_EEG_CH;

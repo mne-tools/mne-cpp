@@ -39,7 +39,7 @@ using namespace mne;
 namespace
 {
 
-std::string type_label(const FiffChInfo& info)
+std::string type_label(const ChannelInfo& info)
 {
     switch (info.kind) {
         case FIFFV_MEG_CH:
@@ -244,7 +244,7 @@ double SweepTraceSource::amplitude_max(int channel) const
     if (channel < 0 || channel >= std::ssize(m_info->chs)) {
         return 1e-9;
     }
-    const FiffChInfo& info = m_info->chs[static_cast<std::size_t>(channel)];
+    const ChannelInfo& info = m_info->chs[static_cast<std::size_t>(channel)];
     const auto scaled = [this](int key, double fallback) {
         const auto it = m_scaleMap.find(key);
         return it != m_scaleMap.end() ? static_cast<double>(it->second) : fallback;
@@ -417,7 +417,7 @@ std::optional<TraceSource::Channel> SweepTraceSource::channel(int index) const
     if (index < 0 || index >= channel_count()) {
         return std::nullopt;
     }
-    const FiffChInfo& info = m_info->chs[static_cast<std::size_t>(index)];
+    const ChannelInfo& info = m_info->chs[static_cast<std::size_t>(index)];
     Channel channel;
     channel.name = info.ch_name;
     channel.type_label = type_label(info);

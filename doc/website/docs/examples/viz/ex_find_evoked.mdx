@@ -140,7 +140,7 @@ enum class ChannelType
     Other
 };
 
-ChannelType channel_type(const FiffChInfo& ch)
+ChannelType channel_type(const ChannelInfo& ch)
 {
     if (ch.kind == FIFFV_MEG_CH) {
         return ch.unit == FIFF_UNIT_T_M ? ChannelType::Grad : ChannelType::Mag;

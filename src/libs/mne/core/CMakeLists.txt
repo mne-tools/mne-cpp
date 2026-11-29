@@ -7,6 +7,9 @@ project(mne_core LANGUAGES CXX)
 
 set(SOURCES
     channel_name.cpp
+    channel_position.cpp
+    channel_info.cpp
+    named_matrix.cpp
 )
 
 set(HEADERS
@@ -14,6 +17,9 @@ set(HEADERS
     core_global.h
     constants.h
     channel_name.h
+    channel_position.h
+    channel_info.h
+    named_matrix.h
 )
 
 add_library(${PROJECT_NAME} ${SOURCES} ${HEADERS})

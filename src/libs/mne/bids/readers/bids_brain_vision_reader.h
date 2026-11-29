@@ -100,7 +100,7 @@ struct BIDSSHARED_EXPORT BrainVisionChannelInfo
     std::string unit;       /**< Physical unit in UTF-8 (e.g. "µV", "V"). */
 
     /** @return The FIFF channel description: kind from the name and unit, calibration from the resolution. */
-    mne::FiffChInfo to_fiff_ch_info() const;
+    mne::ChannelInfo to_fiff_ch_info() const;
 };
 
 //=============================================================================================================

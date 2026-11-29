@@ -54,7 +54,7 @@ The documented classes this example uses most:
 | [`Font`](../../api/viz/font.mdx) | Visualization |
 | [`InvHpiModelParameters`](../../api/inv/inv-hpi-model-parameters.mdx) | Inverse |
 | [`Canvas`](../../api/viz/canvas.mdx) | Visualization |
-| [`FiffChInfo`](../../api/fiff/fiff-ch-info.mdx) | FIFF I/O |
+| [`ChannelInfo`](../../api/fiff/fiff-ch-info.mdx) | FIFF I/O |
 
 ## Used in the API reference
 
@@ -363,8 +363,8 @@ int main(int argc, char* argv[])
 
     //! [inv_sensor_set_usage]
     InvSensorSetCreator creator; // reads resources/general/coilDefinitions/coil_def.dat
-    std::vector<FiffChInfo> megChannels;
-    for (const FiffChInfo& ch : info->chs) {
+    std::vector<ChannelInfo> megChannels;
+    for (const ChannelInfo& ch : info->chs) {
         if (ch.kind == FIFFV_MEG_CH)
             megChannels.push_back(ch);
     }

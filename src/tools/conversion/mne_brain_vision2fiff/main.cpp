@@ -17,7 +17,7 @@
 
 #include <mne/fiff/fiff_stream.h>
 #include <mne/fiff/fiff_info.h>
-#include <mne/fiff/fiff_ch_info.h>
+#include <mne/core/channel_info.h>
 #include <mne/base/command_line.h>
 #include <mne/base/endian.h>
 #include <mne/base/log.h>
@@ -372,7 +372,7 @@ int main(int argc, char* argv[])
     info.meas_date[1] = 0;
 
     for (int c = 0; c < nChan; ++c) {
-        FiffChInfo ch;
+        ChannelInfo ch;
         ch.ch_name = hdr.channels[c].name;
         ch.scanNo = c + 1;
         ch.logNo = c + 1;

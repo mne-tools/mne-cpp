@@ -32,7 +32,7 @@
 #include <mne/fiff/fiff_evoked_set.h>
 #include <mne/fiff/fiff_cov.h>
 #include <mne/fiff/fiff_info.h>
-#include <mne/fiff/fiff_ch_info.h>
+#include <mne/core/channel_info.h>
 #include <mne/fiff/fiff_io.h>
 #include <mne/fiff/fiff_digitizer_data.h>
 #include <mne/fiff/fiff_file_sharer.h>
@@ -404,7 +404,7 @@ void TestFiffIoEvokedInfo::evokedSet_checkArtifacts()
     FiffInfo info;
     // Create minimal channel info
     for (int i = 0; i < nChan; i++) {
-        FiffChInfo ch;
+        ChannelInfo ch;
         ch.ch_name = (QString("MEG%1").arg(i + 1, 4, 10, QChar('0'))).toStdString();
         ch.kind = FIFFV_MEG_CH;
         ch.chpos.coil_type = FIFFV_COIL_VV_MAG_W;
@@ -535,7 +535,7 @@ void TestFiffIoEvokedInfo::fiffInfo_writeToStream()
 
 void TestFiffIoEvokedInfo::fiffInfo_readMegEegChannels()
 {
-    std::vector<FiffChInfo> chsp;
+    std::vector<ChannelInfo> chsp;
     int nmeg = 0, neeg = 0;
 
     bool ok = FiffInfo::readMegEegChannels(rawPath().toStdString(), true, true, {},

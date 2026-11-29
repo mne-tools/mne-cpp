@@ -96,8 +96,8 @@ void mne::setEegReference(MatrixXd& data,
             Log::warning("setEegReference: no good EEG channels for an average reference projector.");
             return;
         }
-        FiffNamedMatrix vec(1, static_cast<int>(names.size()), StringList(), names,
-                            MatrixXd::Constant(1, names.size(), 1.0 / std::sqrt(static_cast<double>(names.size()))));
+        NamedMatrix vec(1, static_cast<int>(names.size()), StringList(), names,
+                        MatrixXd::Constant(1, names.size(), 1.0 / std::sqrt(static_cast<double>(names.size()))));
         info.projs.push_back(FiffProj(FIFFV_PROJ_ITEM_EEG_AVREF, false, "Average EEG reference", vec));
         return;
     }
@@ -178,7 +178,7 @@ void mne::addReferenceChannels(MatrixXd& data,
     data = newData;
 
     // Find a template EEG channel for defaults
-    FiffChInfo templateCh;
+    ChannelInfo templateCh;
     bool haveTemplate = false;
     for (int i = 0; i < info.nchan; ++i) {
         if (info.chs[i].kind == FIFFV_EEG_CH) {
@@ -189,7 +189,7 @@ void mne::addReferenceChannels(MatrixXd& data,
     }
 
     for (int n = 0; n < nNew; ++n) {
-        FiffChInfo ch;
+        ChannelInfo ch;
         if (haveTemplate) {
             ch = templateCh;
         }
@@ -258,10 +258,10 @@ void mne::setBipolarReference(MatrixXd& data,
     }
 
     // Build bipolar channel info
-    std::vector<FiffChInfo> bipolarChs;
+    std::vector<ChannelInfo> bipolarChs;
     StringList bipolarNames;
     for (int i = 0; i < nPairs; ++i) {
-        FiffChInfo ch = info.chs[anodeIdx[i]];
+        ChannelInfo ch = info.chs[anodeIdx[i]];
         ch.ch_name = (anodes[i] + "-" + cathodes[i]);
         ch.logNo = i + 1;
         bipolarChs.push_back(ch);
@@ -279,7 +279,7 @@ void mne::setBipolarReference(MatrixXd& data,
 
         const int nKeep = static_cast<int>(keepIdx.size());
         MatrixXd newData(nKeep + nPairs, nTimes);
-        std::vector<FiffChInfo> newChs;
+        std::vector<ChannelInfo> newChs;
         StringList newNames;
 
         for (int i = 0; i < nKeep; ++i) {

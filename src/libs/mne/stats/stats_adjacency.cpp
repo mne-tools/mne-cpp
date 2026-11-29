@@ -28,7 +28,7 @@
 
 #include "stats_adjacency.h"
 
-#include <mne/fiff/fiff_ch_info.h>
+#include <mne/core/channel_info.h>
 
 //=============================================================================================================
 // STL INCLUDES

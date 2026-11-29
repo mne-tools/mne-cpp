@@ -467,7 +467,7 @@ private slots:
         proj.active = false;
         proj.desc = "test_proj";
 
-        FiffNamedMatrix data;
+        NamedMatrix data;
         data.nrow = 1;
         data.ncol = 3;
         data.data = MatrixXd::Ones(1, 3);

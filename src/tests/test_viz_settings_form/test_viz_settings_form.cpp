@@ -452,7 +452,7 @@ void test_trigger_detection_panel()
 {
     mne::FiffInfo info;
     for (const char* name : {"MEG 0111", "STI 001", "STI 014"}) {
-        mne::FiffChInfo channel;
+        mne::ChannelInfo channel;
         channel.ch_name = name;
         channel.kind = std::string(name).starts_with("STI") ? FIFFV_STIM_CH : FIFFV_MEG_CH;
         info.chs.push_back(channel);
@@ -491,7 +491,7 @@ void test_trigger_detection_panel()
 
 void test_artifact_and_averaging_panels()
 {
-    mne::FiffChInfo eog;
+    mne::ChannelInfo eog;
     eog.kind = FIFFV_EOG_CH;
     ArtifactPanel artifact({eog});
     std::vector<std::map<std::string, double>> thresholds;
@@ -873,10 +873,10 @@ void test_scaling_panel()
 
 void test_modality_selection_panel()
 {
-    mne::FiffChInfo grad;
+    mne::ChannelInfo grad;
     grad.kind = FIFFV_MEG_CH;
     grad.unit = FIFF_UNIT_T_M;
-    mne::FiffChInfo stim;
+    mne::ChannelInfo stim;
     stim.kind = FIFFV_STIM_CH;
     ModalitySelectionPanel panel({grad, stim, grad});
     CHECK(panel.id() == "ModalitySelectionView");

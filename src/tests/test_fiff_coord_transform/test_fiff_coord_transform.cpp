@@ -11,7 +11,7 @@
 #include <mne/fiff/fiff_cov.h>
 #include <mne/fiff/fiff_evoked.h>
 #include <mne/fiff/fiff_evoked_set.h>
-#include <mne/fiff/fiff_named_matrix.h>
+#include <mne/core/named_matrix.h>
 #include <mne/fiff/fiff_id.h>
 
 using namespace mne;
@@ -237,17 +237,17 @@ private slots:
     }
 
     //=========================================================================
-    // FiffNamedMatrix
+    // NamedMatrix
     //=========================================================================
     void namedMatrix_defaultCtor()
     {
-        FiffNamedMatrix nm;
+        NamedMatrix nm;
         QVERIFY(nm.empty());
     }
 
     void namedMatrix_transpose()
     {
-        FiffNamedMatrix nm;
+        NamedMatrix nm;
         nm.nrow = 2;
         nm.ncol = 3;
         nm.row_names.push_back("R1");

@@ -42,7 +42,7 @@
  *
  * The spherical harmonic basis uses 4π-normalised real harmonics.  Integration over each coil
  * is approximated by a single-point model using the coil-centre position and normal direction
- * from FiffChInfo (suitable for standard MEG; for sub-millimetre accuracy use FwdCoilSet).
+ * from ChannelInfo (suitable for standard MEG; for sub-millimetre accuracy use FwdCoilSet).
  */
 
 #ifndef SSS_DSP_H
@@ -127,7 +127,7 @@ public:
      * Build the SSS spherical-harmonic basis from MEG sensor geometry.
      *
      * Only channels with kind == FIFFV_MEG_CH or FIFFV_REF_MEG_CH are used.
-     * Sensor positions and normals are taken from FiffChInfo::chpos (coil-centre single-point model).
+     * Sensor positions and normals are taken from ChannelInfo::chpos (coil-centre single-point model).
      *
      * @param[in] fiffInfo  Measurement info containing channel positions.
      * @param[in] params    SSS configuration (order, origin, regularisation).

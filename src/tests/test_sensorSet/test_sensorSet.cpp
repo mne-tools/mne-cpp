@@ -78,7 +78,7 @@ private slots:
 
 private:
     // declare your thresholds, variables and error values here
-    std::vector<mne::FiffChInfo> m_lChannels;
+    std::vector<mne::ChannelInfo> m_lChannels;
     std::shared_ptr<mne::FwdCoilSet> m_pCoilDefinitions{nullptr};
 };
 
@@ -267,7 +267,7 @@ void TestSensorSet::testSensorSetCreator_channelList_empty()
 {
     // act
     InvSensorSetCreator sensorSetCreator;
-    std::vector<mne::FiffChInfo> lChannels;
+    std::vector<mne::ChannelInfo> lChannels;
     Accuracy accuracy = Accuracy::medium;
 
     InvSensorSet sensorsActual = sensorSetCreator.updateSensorSet(lChannels, accuracy);

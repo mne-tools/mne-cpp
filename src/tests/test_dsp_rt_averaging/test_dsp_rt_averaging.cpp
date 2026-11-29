@@ -20,7 +20,7 @@
 #include <mne/dsp/rt/rt_detect_trigger.h>
 
 #include <mne/fiff/fiff_info.h>
-#include <mne/fiff/fiff_ch_info.h>
+#include <mne/core/channel_info.h>
 #include <mne/fiff/fiff_constants.h>
 #include <mne/fiff/fiff_cov.h>
 #include <mne/fiff/fiff_raw_data.h>
@@ -42,7 +42,7 @@ static std::shared_ptr<FiffInfo> createSyntheticFiffInfo(int nChannels, float sf
     info->sfreq = sfreq;
 
     for (int i = 0; i < nChannels; ++i) {
-        FiffChInfo ch;
+        ChannelInfo ch;
         ch.ch_name = (QString("MEG%1").arg(i + 1, 4, 10, QChar('0'))).toStdString();
         ch.kind = FIFFV_MEG_CH;
         ch.unit = FIFF_UNIT_T;
@@ -53,7 +53,7 @@ static std::shared_ptr<FiffInfo> createSyntheticFiffInfo(int nChannels, float sf
         info->ch_names.push_back(ch.ch_name);
     }
     // Add one STI channel as trigger
-    FiffChInfo sti;
+    ChannelInfo sti;
     sti.ch_name = "STI 014";
     sti.kind = FIFFV_STIM_CH;
     sti.unit = FIFF_UNIT_NONE;

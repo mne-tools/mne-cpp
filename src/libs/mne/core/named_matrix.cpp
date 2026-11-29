@@ -3,66 +3,74 @@
  * SPDX-License-Identifier: BSD-3-Clause
  * Copyright (c) 2012-2026 MNE-CPP Authors
  *
- * @file     fiff_ch_pos.cpp
- * @author   Matti Hamalainen <msh@nmr.mgh.harvard.edu>;
- *           Christoph Dinh <christoph.dinh@mne-cpp.org>;
+ * @file     named_matrix.cpp
+ * @author   Christoph Dinh <christoph.dinh@mne-cpp.org>;
  *           Lorenz Esch <lorenz.esch@tu-ilmenau.de>;
+ *           Juan GPC <jgarciaprieto@mgh.harvard.edu>;
  *           Gabriel Motta <gabrielbenmotta@gmail.com>
  * @since    0.1.0
  * @date     October 2012
- * @brief    Implementation of @ref FiffChPos: streaming of the coil-frame origin and (ex, ey, ez) orientation triad sub-record.
+ * @brief    Implementation of @ref NamedMatrix: FIFF-serializable matrix paired with row / column name lists.
  *
- * Twelve floats on disk (r0, ex, ey, ez), matching the legacy
- * @c fiffChPosRec struct so the record can be streamed without per-field
- * marshalling.
+ * Used by SSP projectors, CTF compensators, forward gain matrices and
+ * covariance / inverse operators.
  */
 
 //=============================================================================================================
 // INCLUDES
 //=============================================================================================================
 
-#include "fiff_ch_pos.h"
-
-//=============================================================================================================
-// STL INCLUDES
-//=============================================================================================================
-
-#include <cstdint>
+#include "named_matrix.h"
 
 //=============================================================================================================
 // USED NAMESPACES
 //=============================================================================================================
 
 using namespace mne;
+using namespace Eigen;
 
 //=============================================================================================================
 // DEFINE MEMBER METHODS
 //=============================================================================================================
 
-FiffChPos::FiffChPos()
-: coil_type(0)
-, r0(Eigen::Vector3f::Zero())
-, ex(Eigen::Vector3f::Zero())
-, ey(Eigen::Vector3f::Zero())
-, ez(Eigen::Vector3f::Zero())
+NamedMatrix::NamedMatrix()
+: nrow(-1)
+, ncol(-1)
 {
 }
 
 //=============================================================================================================
 
-FiffChPos::FiffChPos(const FiffChPos& p_FiffChPos)
-: coil_type(p_FiffChPos.coil_type)
+NamedMatrix::NamedMatrix(std::int32_t p_nrow, std::int32_t p_ncol, const StringList& p_row_names, const StringList& p_col_names, const MatrixXd& p_data)
+: nrow(p_nrow)
+, ncol(p_ncol)
+, row_names(p_row_names)
+, col_names(p_col_names)
+, data(p_data)
 {
-    for (std::int32_t i = 0; i < 3; ++i) {
-        r0[i] = p_FiffChPos.r0[i];
-        ex[i] = p_FiffChPos.ex[i];
-        ey[i] = p_FiffChPos.ey[i];
-        ez[i] = p_FiffChPos.ez[i];
-    }
 }
 
 //=============================================================================================================
 
-FiffChPos::~FiffChPos()
+void NamedMatrix::clear()
 {
+    nrow = -1;
+    ncol = -1;
+    row_names.clear();
+    col_names.clear();
+    data = MatrixXd();
+}
+
+//=============================================================================================================
+
+void NamedMatrix::transpose_named_matrix()
+{
+    StringList col_names_old = this->col_names;
+    this->col_names = this->row_names;
+    this->row_names = col_names_old;
+
+    this->data.transposeInPlace();
+
+    this->nrow = this->data.rows();
+    this->ncol = this->data.cols();
 }

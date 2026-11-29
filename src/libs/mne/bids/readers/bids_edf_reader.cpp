@@ -144,9 +144,9 @@ std::string headerText(std::string_view field)
 
 //=============================================================================================================
 
-FiffChInfo EDFChannelInfo::to_fiff_ch_info() const
+ChannelInfo EDFChannelInfo::to_fiff_ch_info() const
 {
-    FiffChInfo info;
+    ChannelInfo info;
 
     info.scanNo = channelNumber;
     info.logNo = channelNumber;

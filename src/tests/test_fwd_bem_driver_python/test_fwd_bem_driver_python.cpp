@@ -24,10 +24,10 @@
 #include <mne/base/log.h>
 #include "../common/scoped_log_capture.h"
 #include <mne/fwd/fwd_coil_set.h>
-#include <mne/fiff/fiff_ch_info.h>
+#include <mne/core/channel_info.h>
 #include <mne/fiff/fiff_constants.h>
 #include <mne/fiff/fiff_coord_trans.h>
-#include <mne/fiff/fiff_named_matrix.h>
+#include <mne/core/named_matrix.h>
 #include <mne/mne/mne_source_space.h>
 #include <mne/mne/mne_surface.h>
 
@@ -141,9 +141,9 @@ void TestFwdBemDriverPython::initTestCase()
     QCOMPARE(m_model->bem_method, static_cast<int>(FWD_BEM_LINEAR_COLL));
     QCOMPARE(m_model->fwd_bem_set_head_mri_t(FiffCoordTrans::identity(FIFFV_COORD_HEAD, FIFFV_COORD_MRI)), 0);
 
-    std::vector<FiffChInfo> meg, eeg;
+    std::vector<ChannelInfo> meg, eeg;
     for (int k = 0; k < kNMeg; ++k) {
-        FiffChInfo ch;
+        ChannelInfo ch;
         ch.ch_name = (QStringLiteral("MEG%1").arg(k)).toStdString();
         ch.kind = FIFFV_MEG_CH;
         ch.chpos.coil_type = FIFFV_COIL_POINT_MAGNETOMETER;
@@ -156,7 +156,7 @@ void TestFwdBemDriverPython::initTestCase()
         meg.push_back(ch);
     }
     for (int k = 0; k < kNEeg; ++k) {
-        FiffChInfo ch;
+        ChannelInfo ch;
         ch.ch_name = (QStringLiteral("EEG%1").arg(k)).toStdString();
         ch.kind = FIFFV_EEG_CH;
         ch.chpos.coil_type = FIFFV_COIL_EEG;
@@ -196,7 +196,7 @@ std::vector<std::unique_ptr<MNESourceSpace>> TestFwdBemDriverPython::spaces(cons
 MatrixXd TestFwdBemDriverPython::forward(bool meg, bool fixedOri, bool threads, bool grad, MatrixXd* gradOut, const Vector3f& shift)
 {
     auto src = spaces(shift);
-    FiffNamedMatrix resp, respGrad;
+    NamedMatrix resp, respGrad;
     const int stat = meg ? m_model->compute_forward_meg(src, m_meg.get(), nullptr, nullptr, fixedOri, Vector3f::Zero(), threads, resp, respGrad, grad)
                          : m_model->compute_forward_eeg(src, m_eeg.get(), fixedOri, nullptr, threads, resp, respGrad, grad);
     if (stat != 0)

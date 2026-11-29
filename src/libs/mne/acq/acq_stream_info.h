@@ -174,7 +174,7 @@ enum class AcqUnit : std::uint8_t
 
 //=============================================================================================================
 /**
- * FIFF-specific channel fields, kept so that FiffChInfo round-trips without loss. Plain integers and
+ * FIFF-specific channel fields, kept so that ChannelInfo round-trips without loss. Plain integers and
  * floats with FIFF semantics (FIFFV_* constants), so no FIFF header is needed.
  */
 struct AcqFiffChannel

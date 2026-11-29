@@ -21,7 +21,7 @@
 
 #include <mne/fiff/fiff_stream.h>
 #include <mne/fiff/fiff_info.h>
-#include <mne/fiff/fiff_ch_info.h>
+#include <mne/core/channel_info.h>
 #include <mne/fiff/fiff_types.h>
 #include <mne/base/byte_stream.h>
 #include <mne/base/command_line.h>
@@ -480,7 +480,7 @@ int main(int argc, char* argv[])
     fiffInfo.dev_head_t = devHeadTrans;
 
     for (int c = 0; c < nChan; ++c) {
-        FiffChInfo ch;
+        ChannelInfo ch;
         ch.scanNo = c + 1;
         ch.logNo = c + 1;
         ch.ch_name = info.sensors[c].name;

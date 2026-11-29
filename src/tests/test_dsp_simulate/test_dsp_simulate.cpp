@@ -19,7 +19,7 @@
 #include <mne/fiff/fiff_evoked.h>
 #include <mne/fiff/fiff_info.h>
 #include <mne/fiff/fiff_cov.h>
-#include <mne/fiff/fiff_named_matrix.h>
+#include <mne/core/named_matrix.h>
 #include <mne/fiff/fiff_constants.h>
 #include <mne/mne/mne_forward_solution.h>
 
@@ -204,7 +204,7 @@ private slots:
         info.sfreq = 1000.0;
         info.nchan = nChan;
         for (int i = 0; i < nChan; ++i) {
-            FiffChInfo ch;
+            ChannelInfo ch;
             ch.ch_name = (QString("CH%1").arg(i)).toStdString();
             info.chs.push_back(ch);
             info.ch_names.push_back(ch.ch_name);
@@ -239,7 +239,7 @@ private slots:
         info.sfreq = 1000.0;
         info.nchan = nChan;
         for (int i = 0; i < nChan; ++i) {
-            FiffChInfo ch;
+            ChannelInfo ch;
             ch.ch_name = (QString("CH%1").arg(i)).toStdString();
             info.chs.push_back(ch);
             info.ch_names.push_back(ch.ch_name);
@@ -275,7 +275,7 @@ private slots:
         info.sfreq = 1000.0;
         info.nchan = nChan;
         for (int i = 0; i < nChan; ++i) {
-            FiffChInfo ch;
+            ChannelInfo ch;
             ch.ch_name = (QString("CH%1").arg(i)).toStdString();
             ch.kind = FIFFV_EEG_CH;
             info.chs.push_back(ch);
@@ -317,7 +317,7 @@ private slots:
         info.sfreq = 1000.0;
         const StringList names{"M1", "M2", "M3", "E1", "E2"};
         for (int i = 0; i < nChan; ++i) {
-            FiffChInfo ch;
+            ChannelInfo ch;
             ch.ch_name = names[i];
             ch.kind = i < 3 ? FIFFV_MEG_CH : FIFFV_EEG_CH;
             ch.unit = i < 3 ? FIFF_UNIT_T : FIFF_UNIT_V;

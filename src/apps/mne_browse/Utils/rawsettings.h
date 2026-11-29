@@ -66,7 +66,7 @@ inline constexpr int DELEGATE_PLOT_HEIGHT = 40; ///< Height of a single channel 
 inline constexpr int DELEGATE_DX = 1;           ///< Pixels per sample → plot resolution
 inline constexpr int DELEGATE_NHLINES = 6;      ///< Horizontal grid lines per row
 
-//RawDelegate — Maximum channel amplitudes (by FiffChInfo type)
+//RawDelegate — Maximum channel amplitudes (by ChannelInfo type)
 inline constexpr double DELEGATE_MAX_MEG_GRAD = 1e-10; ///< kind=FIFFV_MEG_CH, unit=FIFF_UNIT_T_M
 inline constexpr double DELEGATE_MAX_MEG_MAG = 1e-11;  ///< kind=FIFFV_MEG_CH, unit=FIFF_UNIT_T
 inline constexpr double DELEGATE_MAX_EEG = 1e-4;       ///< kind=FIFFV_EEG_CH

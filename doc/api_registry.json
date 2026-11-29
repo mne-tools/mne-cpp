@@ -4518,9 +4518,9 @@
       ]
     },
     {
-      "name": "FiffChInfo",
-      "module": "fiff",
-      "header": "fiff/fiff_ch_info.h",
+      "name": "ChannelInfo",
+      "module": "core",
+      "header": "core/channel_info.h",
       "origin": "mne-c",
       "mne_c_tool": null,
       "mne_python": null,
@@ -4542,9 +4542,9 @@
       "python_url": null
     },
     {
-      "name": "FiffChPos",
-      "module": "fiff",
-      "header": "fiff/fiff_ch_pos.h",
+      "name": "ChannelPosition",
+      "module": "core",
+      "header": "core/channel_position.h",
       "origin": "mne-c",
       "mne_c_tool": null,
       "mne_python": null,
@@ -4856,9 +4856,9 @@
       "python_url": null
     },
     {
-      "name": "FiffNamedMatrix",
-      "module": "fiff",
-      "header": "fiff/fiff_named_matrix.h",
+      "name": "NamedMatrix",
+      "module": "core",
+      "header": "core/named_matrix.h",
       "origin": "mne-c",
       "mne_c_tool": null,
       "mne_python": null,

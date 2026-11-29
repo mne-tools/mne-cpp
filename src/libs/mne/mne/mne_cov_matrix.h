@@ -28,7 +28,7 @@
 //=============================================================================================================
 
 #include "mne_global.h"
-#include <mne/fiff/fiff_ch_info.h>
+#include <mne/core/channel_info.h>
 
 //=============================================================================================================
 // EIGEN INCLUDES
@@ -280,7 +280,7 @@ public:
      *
      * @return OK on success, FAIL if channel information is not available.
      */
-    int classify_channels(const std::vector<mne::FiffChInfo>& chs, int nchan);
+    int classify_channels(const std::vector<mne::ChannelInfo>& chs, int nchan);
 
     //=========================================================================================================
     /**
@@ -325,7 +325,7 @@ public:
      */
     std::unique_ptr<MNECovMatrix> pick_chs_omit(std::span<const std::string> new_names,
                                                 bool omit_meg_eeg,
-                                                std::span<const mne::FiffChInfo> chs = {}) const;
+                                                std::span<const mne::ChannelInfo> chs = {}) const;
 
     int kind;                                                                    /**< Covariance kind: sensor or source. */
     int ncov;                                                                    /**< Dimension (number of channels). */

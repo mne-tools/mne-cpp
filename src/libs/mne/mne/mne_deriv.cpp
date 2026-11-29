@@ -59,26 +59,26 @@ MNEDeriv::~MNEDeriv() = default;
 
 //=============================================================================================================
 
-int MNEDeriv::validate(const std::vector<FiffChInfo>& chInfo)
+int MNEDeriv::validate(const std::vector<ChannelInfo>& chInfo)
 {
     const int nrow = deriv_data ? deriv_data->nrow() : 0;
     valid = Eigen::VectorXi::Zero(nrow);
     chs.clear();
     for (int j = 0; j < nrow; ++j) {
-        chs.push_back(FiffChInfo());
+        chs.push_back(ChannelInfo());
     }
     if (chInfo.empty() || nrow == 0) {
         return 0;
     }
     StringList names;
-    for (const FiffChInfo& ch : chInfo) {
+    for (const ChannelInfo& ch : chInfo) {
         names.push_back(ch.ch_name);
     }
     // Row-major view: the inputs of derived channel j are the non-zeros of row j.
     const Eigen::SparseMatrix<float, Eigen::RowMajor> rows = deriv_data->data.eigen();
     int nvalid = 0;
     for (int j = 0; j < nrow; ++j) {
-        const FiffChInfo* first = nullptr;
+        const ChannelInfo* first = nullptr;
         bool ok = true;
         for (Eigen::SparseMatrix<float, Eigen::RowMajor>::InnerIterator it(rows, j); it && ok; ++it) {
             const int pick = static_cast<int>(mne::channel_index(names, ((deriv_data->collist[static_cast<int>(it.col())]))));
@@ -87,7 +87,7 @@ int MNEDeriv::validate(const std::vector<FiffChInfo>& chInfo)
             } else if (!first) {
                 first = &chInfo[pick];
             } else {
-                const FiffChInfo& ch = chInfo[pick];
+                const ChannelInfo& ch = chInfo[pick];
                 ok = ch.unit == first->unit && ch.unit_mul == first->unit_mul && ch.kind == first->kind;
             }
         }

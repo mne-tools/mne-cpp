@@ -25,7 +25,7 @@
 #include <mne/fwd/compute_fwd/compute_fwd_settings.h>
 #include <mne/fiff/fiff_raw_data.h>
 #include <mne/fiff/fiff_info.h>
-#include <mne/fiff/fiff_ch_info.h>
+#include <mne/core/channel_info.h>
 #include <mne/fiff/fiff_coord_trans.h>
 #include <mne/base/string_utils.h>
 #include <mne/mne/mne_source_space.h>
@@ -173,7 +173,7 @@ private slots:
         FiffRawData raw(rawPath().toStdString());
 
         // Collect MEG channels
-        std::vector<FiffChInfo> megChs;
+        std::vector<ChannelInfo> megChs;
         for (int i = 0; i < raw.info.nchan; ++i) {
             if (raw.info.chs[i].kind == FIFFV_MEG_CH) {
                 megChs.push_back(raw.info.chs[i]);
@@ -207,7 +207,7 @@ private slots:
         FiffRawData raw(rawPath().toStdString());
 
         // Collect only EEG channels
-        std::vector<FiffChInfo> eegChs;
+        std::vector<ChannelInfo> eegChs;
         for (int i = 0; i < raw.info.nchan; ++i) {
             if (raw.info.chs[i].kind == FIFFV_EEG_CH) {
                 eegChs.push_back(raw.info.chs[i]);
@@ -239,7 +239,7 @@ private slots:
 
         auto coilDefs = FwdCoilSet::read_coil_defs(coilDefPath().toStdU16String());
         FiffRawData raw(rawPath().toStdString());
-        std::vector<FiffChInfo> megChs;
+        std::vector<ChannelInfo> megChs;
         for (int i = 0; i < raw.info.nchan; ++i) {
             if (raw.info.chs[i].kind == FIFFV_MEG_CH)
                 megChs.push_back(raw.info.chs[i]);
@@ -270,7 +270,7 @@ private slots:
 
         auto coilDefs = FwdCoilSet::read_coil_defs(coilDefPath().toStdU16String());
         FiffRawData raw(rawPath().toStdString());
-        std::vector<FiffChInfo> megChs;
+        std::vector<ChannelInfo> megChs;
         for (int i = 0; i < raw.info.nchan; ++i) {
             if (raw.info.chs[i].kind == FIFFV_MEG_CH)
                 megChs.push_back(raw.info.chs[i]);
@@ -297,7 +297,7 @@ private slots:
         model->fwd_bem_load_recompute_solution(bemSolPath().toStdU16String(), FWD_BEM_CONSTANT_COLL, 0);
 
         FiffRawData raw(rawPath().toStdString());
-        std::vector<FiffChInfo> eegChs;
+        std::vector<ChannelInfo> eegChs;
         for (int i = 0; i < raw.info.nchan; ++i) {
             if (raw.info.chs[i].kind == FIFFV_EEG_CH)
                 eegChs.push_back(raw.info.chs[i]);
@@ -325,7 +325,7 @@ private slots:
         model->fwd_bem_load_recompute_solution(bemSolPath().toStdU16String(), FWD_BEM_LINEAR_COLL, 0);
 
         FiffRawData raw(rawPath().toStdString());
-        std::vector<FiffChInfo> eegChs;
+        std::vector<ChannelInfo> eegChs;
         for (int i = 0; i < raw.info.nchan; ++i) {
             if (raw.info.chs[i].kind == FIFFV_EEG_CH)
                 eegChs.push_back(raw.info.chs[i]);
@@ -354,7 +354,7 @@ private slots:
 
         auto coilDefs = FwdCoilSet::read_coil_defs(coilDefPath().toStdU16String());
         FiffRawData raw(rawPath().toStdString());
-        std::vector<FiffChInfo> megChs;
+        std::vector<ChannelInfo> megChs;
         for (int i = 0; i < raw.info.nchan; ++i) {
             if (raw.info.chs[i].kind == FIFFV_MEG_CH)
                 megChs.push_back(raw.info.chs[i]);
@@ -386,7 +386,7 @@ private slots:
         model->fwd_bem_load_recompute_solution(bemSolPath().toStdU16String(), FWD_BEM_CONSTANT_COLL, 0);
 
         FiffRawData raw(rawPath().toStdString());
-        std::vector<FiffChInfo> eegChs;
+        std::vector<ChannelInfo> eegChs;
         for (int i = 0; i < raw.info.nchan; ++i) {
             if (raw.info.chs[i].kind == FIFFV_EEG_CH)
                 eegChs.push_back(raw.info.chs[i]);
@@ -421,7 +421,7 @@ private slots:
 
         auto coilDefs = FwdCoilSet::read_coil_defs(coilDefPath().toStdU16String());
         FiffRawData raw(rawPath().toStdString());
-        std::vector<FiffChInfo> megChs;
+        std::vector<ChannelInfo> megChs;
         for (int i = 0; i < raw.info.nchan; ++i) {
             if (raw.info.chs[i].kind == FIFFV_MEG_CH)
                 megChs.push_back(raw.info.chs[i]);
@@ -448,7 +448,7 @@ private slots:
         model->fwd_bem_load_recompute_solution(bemSolPath().toStdU16String(), FWD_BEM_LINEAR_COLL, 0);
 
         FiffRawData raw(rawPath().toStdString());
-        std::vector<FiffChInfo> eegChs;
+        std::vector<ChannelInfo> eegChs;
         for (int i = 0; i < raw.info.nchan; ++i) {
             if (raw.info.chs[i].kind == FIFFV_EEG_CH)
                 eegChs.push_back(raw.info.chs[i]);
@@ -475,7 +475,7 @@ private slots:
 
         auto coilDefs = FwdCoilSet::read_coil_defs(coilDefPath().toStdU16String());
         FiffRawData raw(rawPath().toStdString());
-        std::vector<FiffChInfo> megChs;
+        std::vector<ChannelInfo> megChs;
         for (int i = 0; i < raw.info.nchan; ++i) {
             if (raw.info.chs[i].kind == FIFFV_MEG_CH)
                 megChs.push_back(raw.info.chs[i]);
@@ -499,7 +499,7 @@ private slots:
 
         auto coilDefs = FwdCoilSet::read_coil_defs(coilDefPath().toStdU16String());
         FiffRawData raw(rawPath().toStdString());
-        std::vector<FiffChInfo> megChs;
+        std::vector<ChannelInfo> megChs;
         for (int i = 0; i < raw.info.nchan; ++i) {
             if (raw.info.chs[i].kind == FIFFV_MEG_CH)
                 megChs.push_back(raw.info.chs[i]);
@@ -522,7 +522,7 @@ private slots:
 
         auto coilDefs = FwdCoilSet::read_coil_defs(coilDefPath().toStdU16String());
         FiffRawData raw(rawPath().toStdString());
-        std::vector<FiffChInfo> megChs;
+        std::vector<ChannelInfo> megChs;
         for (int i = 0; i < raw.info.nchan; ++i) {
             if (raw.info.chs[i].kind == FIFFV_MEG_CH)
                 megChs.push_back(raw.info.chs[i]);
@@ -555,7 +555,7 @@ private slots:
 
         auto coilDefs = FwdCoilSet::read_coil_defs(coilDefPath().toStdU16String());
         FiffRawData raw(rawPath().toStdString());
-        std::vector<FiffChInfo> megChs;
+        std::vector<ChannelInfo> megChs;
         for (int i = 0; i < raw.info.nchan; ++i) {
             if (raw.info.chs[i].kind == FIFFV_MEG_CH)
                 megChs.push_back(raw.info.chs[i]);
@@ -578,7 +578,7 @@ private slots:
 
         auto coilDefs = FwdCoilSet::read_coil_defs(coilDefPath().toStdU16String());
         FiffRawData raw(rawPath().toStdString());
-        std::vector<FiffChInfo> megChs;
+        std::vector<ChannelInfo> megChs;
         for (int i = 0; i < raw.info.nchan; ++i) {
             if (raw.info.chs[i].kind == FIFFV_MEG_CH)
                 megChs.push_back(raw.info.chs[i]);
@@ -598,7 +598,7 @@ private slots:
         // A magnetic dipole has no electric potential: the magnetic dipole fit uses these functions as its EEG model.
         // The sphere-model fields likewise apply to MEG coils only.
         FiffRawData raw(rawPath().toStdString());
-        std::vector<FiffChInfo> eegChs;
+        std::vector<ChannelInfo> eegChs;
         for (int i = 0; i < raw.info.nchan; ++i) {
             if (raw.info.chs[i].kind == FIFFV_EEG_CH)
                 eegChs.push_back(raw.info.chs[i]);

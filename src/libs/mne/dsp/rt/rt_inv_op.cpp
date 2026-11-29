@@ -88,7 +88,7 @@ bool RtInvOp::update(const FiffCov& noiseCov)
 
     // The channels MNEForwardSolution::prepare_forward selects
     StringList names;
-    for (const FiffChInfo& ch : m_info.chs) {
+    for (const ChannelInfo& ch : m_info.chs) {
         if (!has_channel(m_info.bads, ch.ch_name) && !has_channel(noiseCov.bads, ch.ch_name) && has_channel(noiseCov.names, ch.ch_name) && has_channel(m_forward.info.ch_names, ch.ch_name)) {
             names.push_back(ch.ch_name);
         }

@@ -124,7 +124,7 @@ QVariant ChannelInfoModel::data(const QModelIndex& index, int role) const
 
     const int row = index.row();
     const auto column = static_cast<Column>(index.column());
-    const FiffChInfo& ch = m_table.info()->chs.at(static_cast<std::size_t>(row));
+    const ChannelInfo& ch = m_table.info()->chs.at(static_cast<std::size_t>(row));
     const auto text = [&] {
         return QVariant(QString::fromStdString(m_table.text(row, column)));
     };

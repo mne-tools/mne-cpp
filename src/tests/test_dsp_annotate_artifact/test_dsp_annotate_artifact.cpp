@@ -19,7 +19,7 @@
 #include "../common/scoped_log_capture.h"
 #include <mne/dsp/firfilter.h>
 #include <mne/fiff/fiff_info.h>
-#include <mne/fiff/fiff_ch_info.h>
+#include <mne/core/channel_info.h>
 #include <mne/fiff/fiff_constants.h>
 
 //=============================================================================================================
@@ -66,7 +66,7 @@ FiffInfo makeMegInfo(int nCh, double sfreq)
     info.chs.clear();
     info.ch_names.clear();
     for (int i = 0; i < nCh; ++i) {
-        FiffChInfo ch;
+        ChannelInfo ch;
         ch.scanNo = i + 1;
         ch.logNo = i + 1;
         ch.kind = FIFFV_MEG_CH;
@@ -88,7 +88,7 @@ FiffInfo makeMegInfo(int nCh, double sfreq)
 FiffInfo makeMagInfo(int nCh)
 {
     FiffInfo info = makeMegInfo(nCh, 1000.0);
-    for (FiffChInfo& ch : info.chs)
+    for (ChannelInfo& ch : info.chs)
         ch.unit = FIFF_UNIT_T;
     return info;
 }
@@ -269,7 +269,7 @@ void TestDspAnnotateArtifact::testAmplitudeMatchesPython()
 
     FiffInfo info;
     for (int k = 0; k < 6; ++k) {
-        FiffChInfo ch;
+        ChannelInfo ch;
         ch.kind = k == 4 ? FIFFV_STIM_CH : FIFFV_EEG_CH;
         ch.ch_name = k == 4 ? "STI" : "EEG" + std::to_string(k + 1);
         info.chs.push_back(ch);

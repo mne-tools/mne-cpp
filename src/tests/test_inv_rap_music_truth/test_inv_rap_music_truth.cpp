@@ -27,7 +27,7 @@
 #include <mne/mne/mne_forward_solution.h>
 #include <mne/mne/mne_source_space.h>
 #include <mne/fiff/fiff_evoked.h>
-#include <mne/fiff/fiff_named_matrix.h>
+#include <mne/core/named_matrix.h>
 
 //=============================================================================================================
 // QT INCLUDES

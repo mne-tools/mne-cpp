@@ -19,7 +19,7 @@
 #include <mne/fiff/fiff_info.h>
 #include <mne/fiff/fiff_raw_data.h>
 #include <mne/fiff/fiff_proj.h>
-#include <mne/fiff/fiff_named_matrix.h>
+#include <mne/core/named_matrix.h>
 #include <mne/fiff/fiff_constants.h>
 
 #include <mne/base/command_line.h>

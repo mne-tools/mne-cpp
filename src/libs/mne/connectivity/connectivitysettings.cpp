@@ -327,7 +327,7 @@ void ConnectivitySettings::setNodePositions(const FiffInfo& fiffInfo,
     m_matNodePositions = MatrixX3f::Zero(picks.cols(), 3);
 
     for (int i = 0; i < picks.cols(); ++i) {
-        const FiffChInfo& ch = fiffInfo.chs.at(picks(i));
+        const ChannelInfo& ch = fiffInfo.chs.at(picks(i));
         if (ch.kind == FIFFV_EEG_CH || ch.kind == FIFFV_MEG_CH) {
             m_matNodePositions.row(i) = ch.chpos.r0.transpose();
         }

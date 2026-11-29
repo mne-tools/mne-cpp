@@ -17,7 +17,7 @@
 
 #include <mne/dsp/sss.h>
 #include <mne/fiff/fiff_info.h>
-#include <mne/fiff/fiff_ch_info.h>
+#include <mne/core/channel_info.h>
 #include <mne/fiff/fiff_constants.h>
 #include <numbers>
 
@@ -58,7 +58,7 @@ static FiffInfo makeSyntheticMegInfo(int nSensors, double radius = 0.12)
         Vector3f ex = (i % 3 == 0) ? tangent : radial;
         Vector3f ey = ez.cross(ex).normalized();
 
-        FiffChInfo ch;
+        ChannelInfo ch;
         ch.kind = FIFFV_MEG_CH;
         ch.unit = 112; // Tesla
         ch.chpos.r0 = pos;
@@ -162,7 +162,7 @@ private slots:
     {
         FiffInfo info = makeSyntheticMegInfo(102);
         // Add one EEG channel
-        FiffChInfo eeg;
+        ChannelInfo eeg;
         eeg.kind = FIFFV_EEG_CH;
         eeg.unit = 107;
         info.chs.push_back(eeg);

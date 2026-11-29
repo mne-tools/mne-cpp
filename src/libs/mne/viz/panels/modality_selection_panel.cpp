@@ -43,7 +43,7 @@ namespace
 constexpr std::array<const char*, 6> kModalities{"MAG", "GRAD", "EEG", "EOG", "STIM", "MISC"};
 constexpr const char* kPrefix = "modality";
 
-const char* modality_of(const mne::FiffChInfo& channel)
+const char* modality_of(const mne::ChannelInfo& channel)
 {
     if (channel.unit == FIFF_UNIT_T) {
         return "MAG";
@@ -71,11 +71,11 @@ const char* modality_of(const mne::FiffChInfo& channel)
 // DEFINE MEMBER METHODS
 //=============================================================================================================
 
-ModalitySelectionPanel::ModalitySelectionPanel(const std::vector<FiffChInfo>& channels)
+ModalitySelectionPanel::ModalitySelectionPanel(const std::vector<ChannelInfo>& channels)
 : Panel("ModalitySelectionView", "Modality Selection")
 {
     set_width(330);
-    for (const FiffChInfo& channel : channels) {
+    for (const ChannelInfo& channel : channels) {
         const char* modality = modality_of(channel);
         if (modality && std::ranges::find(m_present, modality) == m_present.end()) {
             m_present.emplace_back(modality);

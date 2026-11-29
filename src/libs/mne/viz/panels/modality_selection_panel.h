@@ -19,7 +19,7 @@
 
 #include "../viz_global.h"
 #include "panel.h"
-#include <mne/fiff/fiff_ch_info.h>
+#include <mne/core/channel_info.h>
 
 //=============================================================================================================
 // STL INCLUDES
@@ -55,7 +55,7 @@ public:
      *
      * @param[in] channels   Channels of the recording; their modalities get a check box.
      */
-    explicit ModalitySelectionPanel(const std::vector<FiffChInfo>& channels = {});
+    explicit ModalitySelectionPanel(const std::vector<ChannelInfo>& channels = {});
 
     ~ModalitySelectionPanel() override;
 

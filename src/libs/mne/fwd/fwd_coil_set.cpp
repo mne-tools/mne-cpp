@@ -23,7 +23,7 @@
 #include "fwd_coil.h"
 #include "fwd_bem_solution.h"
 #include <mne/base/log.h>
-#include <mne/fiff/fiff_ch_info.h>
+#include <mne/core/channel_info.h>
 #include <mne/base/string_utils.h>
 
 //=============================================================================================================
@@ -116,7 +116,7 @@ FwdCoilSet::~FwdCoilSet()
 
 //=============================================================================================================
 
-std::unique_ptr<FwdCoil> FwdCoilSet::create_meg_coil(const FiffChInfo& ch, int acc, const FiffCoordTrans& t)
+std::unique_ptr<FwdCoil> FwdCoilSet::create_meg_coil(const ChannelInfo& ch, int acc, const FiffCoordTrans& t)
 {
     if (ch.kind != FIFFV_MEG_CH && ch.kind != FIFFV_REF_MEG_CH) {
         mne::Log::warning("{} is not a MEG channel. Cannot create a coil definition.", ch.ch_name);
@@ -176,7 +176,7 @@ std::unique_ptr<FwdCoil> FwdCoilSet::create_meg_coil(const FiffChInfo& ch, int a
 
 //=============================================================================================================
 
-std::unique_ptr<FwdCoilSet> FwdCoilSet::create_meg_coils(const std::vector<mne::FiffChInfo>& chs,
+std::unique_ptr<FwdCoilSet> FwdCoilSet::create_meg_coils(const std::vector<mne::ChannelInfo>& chs,
                                                          int nch,
                                                          int acc,
                                                          const FiffCoordTrans& t)
@@ -196,7 +196,7 @@ std::unique_ptr<FwdCoilSet> FwdCoilSet::create_meg_coils(const std::vector<mne::
 
 //=============================================================================================================
 
-std::unique_ptr<FwdCoilSet> FwdCoilSet::create_eeg_els(const std::vector<mne::FiffChInfo>& chs,
+std::unique_ptr<FwdCoilSet> FwdCoilSet::create_eeg_els(const std::vector<mne::ChannelInfo>& chs,
                                                        int nch,
                                                        const FiffCoordTrans& t)
 {

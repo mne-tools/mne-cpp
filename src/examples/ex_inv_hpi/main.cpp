@@ -284,8 +284,8 @@ int main(int argc, char* argv[])
 
     //! [inv_sensor_set_usage]
     InvSensorSetCreator creator; // reads resources/general/coilDefinitions/coil_def.dat
-    std::vector<FiffChInfo> megChannels;
-    for (const FiffChInfo& ch : info->chs) {
+    std::vector<ChannelInfo> megChannels;
+    for (const ChannelInfo& ch : info->chs) {
         if (ch.kind == FIFFV_MEG_CH)
             megChannels.push_back(ch);
     }

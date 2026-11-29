@@ -17,7 +17,7 @@
 #include <mne/dsp/bad_channels_maxwell.h>
 #include <mne/dsp/sss.h>
 #include <mne/fiff/fiff_info.h>
-#include <mne/fiff/fiff_ch_info.h>
+#include <mne/core/channel_info.h>
 
 //=============================================================================================================
 // QT INCLUDES
@@ -63,7 +63,7 @@ static FiffInfo createSyntheticMegInfo(int nChannels = 102)
 
     // Create channels in a hemisphere arrangement
     for (int i = 0; i < nChannels; ++i) {
-        FiffChInfo ch;
+        ChannelInfo ch;
         ch.ch_name = (QString("MEG%1").arg(i + 1, 4, 10, QChar('0'))).toStdString();
         ch.kind = FIFFV_MEG_CH;
         ch.unit = FIFF_UNIT_T;

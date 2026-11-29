@@ -122,7 +122,7 @@ AcqStreamInfo mne::fromFiffInfo(const FiffInfo& info, AcqSampleFormat format)
     stream.layout = AcqLayout::Interleaved;
     stream.sfreq = static_cast<double>(info.sfreq);
     stream.channels.reserve(static_cast<std::size_t>(info.chs.size()));
-    for (const FiffChInfo& ch : info.chs) {
+    for (const ChannelInfo& ch : info.chs) {
         AcqChannelInfo channel;
         channel.name = ch.ch_name;
         channel.kind = detail::acq_kind_of(ch.kind);
@@ -185,7 +185,7 @@ AcqExpected<FiffInfo> mne::toFiffInfo(const AcqStreamInfo& info)
     fiff.ch_names.clear();
     int index = 0;
     for (const AcqChannelInfo& channel : info.channels) {
-        FiffChInfo ch;
+        ChannelInfo ch;
         ch.ch_name = channel.name;
         ch.scanNo = ++index;
         if (channel.fiff) {

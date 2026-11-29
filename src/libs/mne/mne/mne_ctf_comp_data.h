@@ -96,7 +96,7 @@ public:
      *
      * @return OK on success, FAIL if a channel is not found.
      */
-    int calibrate(const std::vector<mne::FiffChInfo>& chs,
+    int calibrate(const std::vector<mne::ChannelInfo>& chs,
                   int nch,
                   bool do_it);
 

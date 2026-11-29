@@ -33,7 +33,7 @@
 #include <mne/fiff/fiff_evoked_set.h>
 #include <mne/fiff/fiff_cov.h>
 #include <mne/fiff/fiff_info.h>
-#include <mne/fiff/fiff_ch_info.h>
+#include <mne/core/channel_info.h>
 
 #include <mne/mne/mne.h>
 #include <mne/mne/mne_raw_data.h>
@@ -475,9 +475,9 @@ void TestMneRawProjComp::derivSet_textFifAndValidation()
     QCOMPARE(back->definitions()[3].second, (std::map<std::string, double>{{"EOG 061", 1.0}}));
 
     // Validation: inputs must exist and share kind and unit.
-    std::vector<FiffChInfo> chs;
+    std::vector<ChannelInfo> chs;
     for (const auto& [name, kind] : QList<QPair<QString, int>>{{"EEG 001", FIFFV_EEG_CH}, {"EEG 002", FIFFV_EEG_CH}, {"EOG 061", FIFFV_EOG_CH}}) {
-        FiffChInfo ch;
+        ChannelInfo ch;
         ch.ch_name = name.toStdString();
         ch.kind = kind;
         ch.unit = FIFF_UNIT_V;
@@ -757,7 +757,7 @@ void TestMneRawProjComp::rawInfo_getMeasInfo()
     std::unique_ptr<FiffId> id;
     int nchan = 0;
     float sfreq = 0, highpass = 0, lowpass = 0;
-    std::vector<FiffChInfo> chp;
+    std::vector<ChannelInfo> chp;
     FiffCoordTrans trans;
     FiffTime start_time;
 

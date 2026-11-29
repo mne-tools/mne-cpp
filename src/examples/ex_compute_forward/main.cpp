@@ -226,7 +226,7 @@ void draw_colorbar(viz::Canvas& canvas, const viz::Rect& bar, double low, double
  *
  * @return 0 for a planar gradiometer, 1 for a magnetometer, 2 for an EEG electrode, -1 otherwise.
  */
-int sensor_type(const FiffChInfo& ch)
+int sensor_type(const ChannelInfo& ch)
 {
     if (ch.kind == FIFFV_MEG_CH) {
         return ch.unit == FIFF_UNIT_T_M ? 0 : 1;
@@ -422,7 +422,7 @@ void write_dipole_field_figure(const MNEForwardSolution& fwd, const FiffInfo& in
         sensors.reserve(panels[p].first->size());
         values.reserve(panels[p].first->size());
         for (const Index row : *panels[p].first) {
-            const FiffChInfo& ch = fwd.info.chs[static_cast<std::size_t>(row)];
+            const ChannelInfo& ch = fwd.info.chs[static_cast<std::size_t>(row)];
             sensors.push_back({ch.ch_name, project_sensor(ch.chpos.r0.cast<double>() - center, center.head<2>())});
             values.push_back(field(row) * (meg ? 1e15 : 1e6)); // T -> fT, V -> uV
         }

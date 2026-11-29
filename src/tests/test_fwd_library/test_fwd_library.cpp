@@ -690,7 +690,7 @@ void TestFwdLibrary::coilSet_readDefs()
     // Electrodes are made from EEG channels only
     QVERIFY(!FwdCoilSet::create_eeg_els(raw.info.chs, raw.info.nchan));
     const RowVectorXi eegPicks = raw.info.pick_types(false, true, false);
-    std::vector<FiffChInfo> eegChs;
+    std::vector<ChannelInfo> eegChs;
     eegChs.reserve(static_cast<std::size_t>(eegPicks.size()));
     for (int i = 0; i < eegPicks.size(); ++i)
         eegChs.push_back(raw.info.chs[eegPicks(i)]);

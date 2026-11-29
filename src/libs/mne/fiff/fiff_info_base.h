@@ -39,7 +39,7 @@
 #include "fiff_global.h"
 #include "fiff_types.h"
 #include "fiff_id.h"
-#include "fiff_ch_info.h"
+#include <mne/core/channel_info.h>
 #include "fiff_dig_point.h"
 #include "fiff_ctf_comp.h"
 #include "fiff_coord_trans.h"
@@ -285,11 +285,11 @@ public:
      * @param[out] meg_head_t   Device-to-head coordinate transformation.
      * @param[out] idp          Measurement ID.
      */
-    void mne_read_meg_comp_eeg_ch_info(std::vector<FiffChInfo>& megp,
+    void mne_read_meg_comp_eeg_ch_info(std::vector<ChannelInfo>& megp,
                                        int& nmegp,
-                                       std::vector<FiffChInfo>& meg_compp,
+                                       std::vector<ChannelInfo>& meg_compp,
                                        int& nmeg_compp,
-                                       std::vector<FiffChInfo>& eegp,
+                                       std::vector<ChannelInfo>& eegp,
                                        int& neegp,
                                        FiffCoordTrans& meg_head_t,
                                        FiffId& idp) const;
@@ -316,7 +316,7 @@ public:
     StringList bads;                             /**< List of bad channels. */
     FiffId meas_id;                              /**< Measurement ID. */
     fiff_int_t nchan;                            /**< Number of channels. */
-    std::vector<FiffChInfo> chs;                 /**< List of all channel info descriptors. */
+    std::vector<ChannelInfo> chs;                /**< List of all channel info descriptors. */
     StringList ch_names;                         /**< List of all channel names. */
     FiffCoordTrans dev_head_t;                   /**< Device to head coordinate transformation. */
     FiffCoordTrans ctf_head_t;                   /**< CTF to head coordinate transformation. */

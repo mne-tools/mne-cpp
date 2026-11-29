@@ -17,7 +17,7 @@
 #include <memory>
 
 #include <mne/dsp/rt/rt_cov.h>
-#include <mne/fiff/fiff_ch_info.h>
+#include <mne/core/channel_info.h>
 #include <mne/fiff/fiff_constants.h>
 
 using namespace mne;
@@ -32,7 +32,7 @@ std::shared_ptr<FiffInfo> makeSyntheticInfo(double sfreq = 0.0)
     info->sfreq = sfreq;
 
     for (int i = 0; i < 2; ++i) {
-        FiffChInfo ch;
+        ChannelInfo ch;
         ch.kind = FIFFV_EEG_CH;
         ch.unit = FIFF_UNIT_V;
         ch.ch_name = (QString("EEG%1").arg(i + 1, 3, 10, QChar('0'))).toStdString();

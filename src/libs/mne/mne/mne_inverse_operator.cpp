@@ -624,17 +624,17 @@ MNEInverseOperator MNEInverseOperator::make_inverse_operator(const FiffInfo& inf
     // Parallel tall-skinny QR followed by divide and conquer; singular values come in descending order
     Linalg::ThinSvd svd = Linalg::thin_svd(gain);
     VectorXd p_sing = std::move(svd.singularValues);
-    FiffNamedMatrix p_eigen_fields(svd.U.cols(),
-                                   svd.U.rows(),
-                                   {},
-                                   gain_info.ch_names,
-                                   svd.U.transpose());
+    NamedMatrix p_eigen_fields(svd.U.cols(),
+                               svd.U.rows(),
+                               {},
+                               gain_info.ch_names,
+                               svd.U.transpose());
 
-    FiffNamedMatrix p_eigen_leads(svd.V.rows(),
-                                  svd.V.cols(),
-                                  {},
-                                  {},
-                                  svd.V);
+    NamedMatrix p_eigen_leads(svd.V.rows(),
+                              svd.V.cols(),
+                              {},
+                              {},
+                              svd.V);
     Log::info("\tlargest singular value = {:f}\n", p_sing.maxCoeff());
     Log::info("\tscaling factor to adjust the trace = {:f}\n", trace_GRGT);
 
@@ -1061,7 +1061,7 @@ void MNEInverseOperator::write_to_stream(FiffStream& stream) const
     //   The eigenleads and eigenfields
     //
     // The file stores the eigenleads as rows; transpose them in a single copy
-    FiffNamedMatrix leads;
+    NamedMatrix leads;
     leads.row_names = eigen_leads.col_names;
     leads.col_names = eigen_leads.row_names;
     leads.data = eigen_leads.data.transpose();

@@ -25,7 +25,7 @@
 #include "mne_inverse_operator.h"
 
 #include <mne/fiff/fiff_info.h>
-#include <mne/fiff/fiff_named_matrix.h>
+#include <mne/core/named_matrix.h>
 
 //=============================================================================================================
 // USED NAMESPACES

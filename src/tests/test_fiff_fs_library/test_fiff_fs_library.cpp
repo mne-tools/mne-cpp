@@ -6,7 +6,7 @@
 // test_fiff_fs_library.cpp — Comprehensive tests for the FIFF and FS (FreeSurfer) libraries
 //
 // Covers: FiffRawData, FiffEvokedSet, FiffDigPointSet, FiffInfo, FiffInfoBase,
-//         FiffCoordTrans, FiffNamedMatrix, FiffEvents,
+//         FiffCoordTrans, NamedMatrix, FiffEvents,
 //         FsSurface, FsSurfaceSet, FsAnnotation, FsAnnotationSet, FsLabel, FsColortable
 //=============================================================================================================
 
@@ -34,8 +34,8 @@
 #include <mne/fiff/fiff_coord_trans.h>
 #include <mne/base/string_utils.h>
 #include <mne/fiff/fiff_dig_point.h>
-#include <mne/fiff/fiff_named_matrix.h>
-#include <mne/fiff/fiff_ch_info.h>
+#include <mne/core/named_matrix.h>
+#include <mne/core/channel_info.h>
 #include <mne/fiff/fiff_tag.h>
 #include <mne/fiff/fiff_data_ref.h>
 #include <mne/fiff/fiff_digitizer_data.h>
@@ -537,11 +537,11 @@ void TestFiffFsLibrary::fiff_coordTransReadWrite()
 
 void TestFiffFsLibrary::fiff_namedMatrixAccessors()
 {
-    FiffNamedMatrix m;
+    NamedMatrix m;
     QCOMPARE(m.nrow, -1);
     QCOMPARE(m.ncol, -1);
 
-    FiffNamedMatrix m2;
+    NamedMatrix m2;
     m2.nrow = 2;
     m2.ncol = 3;
     m2.row_names.push_back("r1");
@@ -551,7 +551,7 @@ void TestFiffFsLibrary::fiff_namedMatrixAccessors()
     m2.col_names.push_back("c3");
     m2.data = MatrixXd::Identity(2, 3);
 
-    FiffNamedMatrix m3(m2);
+    NamedMatrix m3(m2);
     QCOMPARE(m3.nrow, 2);
     QCOMPARE(m3.ncol, 3);
     QCOMPARE(m3.row_names.size(), 2);
@@ -1214,7 +1214,7 @@ void TestFiffFsLibrary::fiffStream_writeChInfo()
 {
     auto stream = FiffStream::start_file(std::make_unique<mne::MemoryByteStream>());
     stream->start_block(FIFFB_MEAS_INFO);
-    FiffChInfo chInfo;
+    ChannelInfo chInfo;
     chInfo.ch_name = "MEG 0113";
     chInfo.kind = FIFFV_MEG_CH;
     chInfo.unit = FIFF_UNIT_T;
@@ -1224,7 +1224,7 @@ void TestFiffFsLibrary::fiffStream_writeChInfo()
     chInfo.logNo = 1;
     fiff_long_t pos = stream->write_ch_info(chInfo);
     QVERIFY(pos >= 0);
-    FiffChPos chPos;
+    ChannelPosition chPos;
     chPos.coil_type = FIFFV_COIL_VV_PLANAR_T1;
     fiff_long_t pos2 = stream->write_ch_pos(chPos);
     QVERIFY(pos2 >= 0);
@@ -1283,7 +1283,7 @@ void TestFiffFsLibrary::fiffStream_writeProj()
     proj.kind = 1;
     proj.active = true;
     proj.desc = "Test projection";
-    FiffNamedMatrix projData;
+    NamedMatrix projData;
     projData.nrow = 1;
     projData.ncol = 3;
     projData.row_names.push_back("Proj1");
@@ -1301,7 +1301,7 @@ void TestFiffFsLibrary::fiffStream_writeProj()
 void TestFiffFsLibrary::fiffStream_writeNamedMatrix()
 {
     auto stream = FiffStream::start_file(std::make_unique<mne::MemoryByteStream>());
-    FiffNamedMatrix named;
+    NamedMatrix named;
     named.nrow = 2;
     named.ncol = 3;
     named.row_names.push_back("ROW1");

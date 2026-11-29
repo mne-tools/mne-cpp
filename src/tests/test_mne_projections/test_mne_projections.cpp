@@ -20,7 +20,7 @@
 #include <Eigen/Core>
 
 #include <mne/fiff/fiff.h>
-#include <mne/fiff/fiff_ch_info.h>
+#include <mne/core/channel_info.h>
 #include <mne/fiff/fiff_stream.h>
 #include <mne/fiff/fiff_raw_data.h>
 #include <mne/fiff/fiff_types.h>
@@ -357,9 +357,9 @@ private slots:
     void testProjOpCreateAverageEegRef()
     {
         // Create mock EEG channel info
-        std::vector<FiffChInfo> chs;
+        std::vector<ChannelInfo> chs;
         for (int i = 0; i < 5; ++i) {
-            FiffChInfo ch;
+            ChannelInfo ch;
             ch.ch_name = (QString("EEG%1").arg(i + 1, 3, 10, QChar('0'))).toStdString();
             ch.kind = FIFFV_EEG_CH;
             ch.chpos.coil_type = FIFFV_COIL_EEG;
@@ -452,9 +452,9 @@ private slots:
     void testCtfCompGetComp()
     {
         // Create mock channel list with no compensation
-        std::vector<FiffChInfo> chs;
+        std::vector<ChannelInfo> chs;
         for (int i = 0; i < 3; ++i) {
-            FiffChInfo ch;
+            ChannelInfo ch;
             ch.ch_name = ((QString("MEG%1").arg(i + 1, 4, 10, QChar('0'))).toStdString());
             ch.kind = FIFFV_MEG_CH;
             chs.push_back(ch);
@@ -466,9 +466,9 @@ private slots:
 
     void testCtfCompSetComp()
     {
-        std::vector<FiffChInfo> chs;
+        std::vector<ChannelInfo> chs;
         for (int i = 0; i < 3; ++i) {
-            FiffChInfo ch;
+            ChannelInfo ch;
             ch.ch_name = ((QString("MEG%1").arg(i + 1, 4, 10, QChar('0'))).toStdString());
             ch.kind = FIFFV_MEG_CH;
             chs.push_back(ch);

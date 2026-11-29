@@ -17,7 +17,7 @@
 
 #include <mne/fiff/fiff_stream.h>
 #include <mne/fiff/fiff_info.h>
-#include <mne/fiff/fiff_ch_info.h>
+#include <mne/core/channel_info.h>
 #include <mne/fiff/fiff_coord_trans.h>
 #include <mne/fiff/fiff_constants.h>
 #include <mne/fiff/fiff_dir_node.h>
@@ -118,7 +118,7 @@ int main(int argc, char* argv[])
 
     int nWritten = 0;
     for (int k = 0; k < std::ssize(info.chs); ++k) {
-        const FiffChInfo& ch = info.chs[k];
+        const ChannelInfo& ch = info.chs[k];
 
         float x, y, z;
 

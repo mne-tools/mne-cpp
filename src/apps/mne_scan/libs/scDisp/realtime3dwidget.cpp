@@ -33,7 +33,7 @@
 #include <mne/viz/backends/qt/3d/model/items/digitizersettreeitem.h>
 #include <mne/viz/backends/qt/kit/panelwidget.h>
 #include <mne/viz/panels/control_3d_panel.h>
-#include <mne/fiff/fiff_ch_info.h>
+#include <mne/core/channel_info.h>
 #include <mne/fiff/fiff_digitizer_data.h>
 #include <mne/mne/mne_msh_display_surface_set.h>
 #include <mne/mne/mne_msh_display_surface.h>
@@ -133,7 +133,7 @@ void RealTime3DWidget::update(mne::scan::Measurement::SPtr pMeasurement)
                 }
             }
 
-            // Note: Sensor surface visualization from FiffChInfo/MNEBem is not
+            // Note: Sensor surface visualization from ChannelInfo/MNEBem is not
             // directly supported in mne_viz_qt's addSensors API. Use loadSensors()
             // with a .fif file path if sensor visualization is needed.
             m_iNumberBadChannels = pRTCE->getFiffInfo() ? static_cast<int>(pRTCE->getFiffInfo()->bads.size()) : 0;
@@ -145,7 +145,7 @@ void RealTime3DWidget::update(mne::scan::Measurement::SPtr pMeasurement)
 
             if (pRTCE->getSensorSurface() && pRTCE->getFiffInfo()) {
                 if (m_iNumberBadChannels != static_cast<int>(pRTCE->getFiffInfo()->bads.size())) {
-                    // Note: Sensor update from in-memory FiffChInfo/MNEBem not
+                    // Note: Sensor update from in-memory ChannelInfo/MNEBem not
                     // directly supported in mne_viz_qt.
                     m_iNumberBadChannels = static_cast<int>(pRTCE->getFiffInfo()->bads.size());
                 }

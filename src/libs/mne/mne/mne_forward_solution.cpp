@@ -114,8 +114,8 @@ void MNEForwardSolution::clear()
     coord_frame = -1;
     nsource = -1;
     nchan = -1;
-    sol = FiffNamedMatrix();
-    sol_grad = FiffNamedMatrix();
+    sol = NamedMatrix();
+    sol_grad = NamedMatrix();
     mri_head_t.clear();
     mri_filename.clear();
     mri_id.clear();
@@ -190,7 +190,7 @@ Expected<void> MNEForwardSolution::write(const std::filesystem::path& path) cons
         t_pStream->write_int(FIFF_NCHAN, &totalChan);
 
         //  Write channel infos with sequential scanNo
-        std::vector<FiffChInfo> allChs;
+        std::vector<ChannelInfo> allChs;
         allChs.reserve(static_cast<std::size_t>(nmeg) + static_cast<std::size_t>(neeg));
         for (int k = 0; k < nmeg; ++k)
             allChs.push_back(info.chs[megIdx[k]]);
@@ -219,8 +219,8 @@ Expected<void> MNEForwardSolution::write(const std::filesystem::path& path) cons
     //
     //   Extract sub-matrices for MEG and EEG from the combined sol
     //
-    auto extractRows = [](const FiffNamedMatrix& combined,
-                          const std::vector<int>& rowIdx) -> FiffNamedMatrix {
+    auto extractRows = [](const NamedMatrix& combined,
+                          const std::vector<int>& rowIdx) -> NamedMatrix {
         int nRows = static_cast<int>(rowIdx.size());
         int nCols = combined.ncol;
         MatrixXd data(nRows, nCols);
@@ -229,7 +229,7 @@ Expected<void> MNEForwardSolution::write(const std::filesystem::path& path) cons
             data.row(r) = combined.data.row(rowIdx[r]);
             row_names.push_back(combined.row_names[rowIdx[r]]);
         }
-        FiffNamedMatrix sub;
+        NamedMatrix sub;
         sub.nrow = nRows;
         sub.ncol = nCols;
         sub.row_names = row_names;
@@ -254,12 +254,12 @@ Expected<void> MNEForwardSolution::write(const std::filesystem::path& path) cons
         t_pStream->write_int(FIFF_MNE_SOURCE_SPACE_NPOINTS, &nvert);
         t_pStream->write_int(FIFF_NCHAN, &nmeg);
 
-        FiffNamedMatrix megSol = extractRows(sol, megIdx);
+        NamedMatrix megSol = extractRows(sol, megIdx);
         megSol.transpose_named_matrix();
         t_pStream->write_named_matrix(FIFF_MNE_FORWARD_SOLUTION, megSol);
 
         if (!sol_grad.empty()) {
-            FiffNamedMatrix megGrad = extractRows(sol_grad, megIdx);
+            NamedMatrix megGrad = extractRows(sol_grad, megIdx);
             megGrad.transpose_named_matrix();
             t_pStream->write_named_matrix(FIFF_MNE_FORWARD_SOLUTION_GRAD, megGrad);
         }
@@ -279,12 +279,12 @@ Expected<void> MNEForwardSolution::write(const std::filesystem::path& path) cons
         t_pStream->write_int(FIFF_NCHAN, &neeg);
         t_pStream->write_int(FIFF_MNE_SOURCE_SPACE_NPOINTS, &nvert);
 
-        FiffNamedMatrix eegSol = extractRows(sol, eegIdx);
+        NamedMatrix eegSol = extractRows(sol, eegIdx);
         eegSol.transpose_named_matrix();
         t_pStream->write_named_matrix(FIFF_MNE_FORWARD_SOLUTION, eegSol);
 
         if (!sol_grad.empty()) {
-            FiffNamedMatrix eegGrad = extractRows(sol_grad, eegIdx);
+            NamedMatrix eegGrad = extractRows(sol_grad, eegIdx);
             eegGrad.transpose_named_matrix();
             t_pStream->write_named_matrix(FIFF_MNE_FORWARD_SOLUTION_GRAD, eegGrad);
         }
@@ -861,7 +861,7 @@ MNEForwardSolution picked_channels(MNEForwardSolution fwd, const StringList& inc
         ch_names.push_back(fwd.sol.row_names[sel(i)]);
     fwd.nchan = nuse;
 
-    std::vector<FiffChInfo> chs;
+    std::vector<ChannelInfo> chs;
     chs.reserve(nuse);
     for (std::int32_t i = 0; i < sel.cols(); ++i)
         chs.push_back(fwd.info.chs[sel(i)]);

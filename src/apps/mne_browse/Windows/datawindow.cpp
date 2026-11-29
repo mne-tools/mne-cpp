@@ -1139,7 +1139,7 @@ void DataWindow::rebuildVirtualChannels()
 
         const auto& primaryChannelInfo = fiffInfo->chs.at(primaryChannel);
 
-        const auto amplitudeForChannel = [](const mne::FiffChInfo& channelInfo) -> float {
+        const auto amplitudeForChannel = [](const mne::ChannelInfo& channelInfo) -> float {
             switch (channelInfo.kind) {
                 case FIFFV_MEG_CH:
                     return channelInfo.unit == FIFF_UNIT_T_M ? 400e-13f : 1.2e-12f;

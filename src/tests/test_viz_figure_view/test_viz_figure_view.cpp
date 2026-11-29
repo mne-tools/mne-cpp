@@ -16,7 +16,7 @@
 //=============================================================================================================
 
 #include "../common/scene_golden.h"
-#include <mne/fiff/fiff_ch_info.h>
+#include <mne/core/channel_info.h>
 #include <mne/fiff/fiff_constants.h>
 #include <mne/fiff/fiff_info.h>
 #include <mne/viz/figures/average_layout_figure.h>
@@ -373,7 +373,7 @@ void test_average_layout_panel()
     auto info = std::make_shared<mne::FiffInfo>();
     const char* names[] = {"MEG 0111", "MEG 0112", "EEG 001"};
     for (int i = 0; i < 3; ++i) {
-        mne::FiffChInfo ch;
+        mne::ChannelInfo ch;
         ch.ch_name = names[i];
         ch.kind = i < 2 ? FIFFV_MEG_CH : FIFFV_EEG_CH;
         ch.unit = i < 2 ? FIFF_UNIT_T : FIFF_UNIT_V;
@@ -476,7 +476,7 @@ void test_spectrum_panel()
     auto info = std::make_shared<mne::FiffInfo>();
     const char* names[] = {"MEG 0111", "MEG 0112", "EEG 001"};
     for (const char* name : names) {
-        mne::FiffChInfo ch;
+        mne::ChannelInfo ch;
         ch.ch_name = name;
         info->chs.push_back(ch);
         info->ch_names.push_back(name);
@@ -579,7 +579,7 @@ void test_butterfly_panel()
     const int kinds[] = {FIFFV_MEG_CH, FIFFV_MEG_CH, FIFFV_EEG_CH, FIFFV_EOG_CH};
     const int units[] = {FIFF_UNIT_T, FIFF_UNIT_T_M, FIFF_UNIT_V, FIFF_UNIT_V};
     for (int i = 0; i < 4; ++i) {
-        mne::FiffChInfo ch;
+        mne::ChannelInfo ch;
         ch.ch_name = names[i];
         ch.kind = kinds[i];
         ch.unit = units[i];
@@ -746,7 +746,7 @@ void test_golden()
     Eigen::MatrixXd evoked = Eigen::MatrixXd::Zero(6, 200);
     std::vector<AverageLayoutFigure::Channel> selection;
     for (int i = 0; i < 6; ++i) {
-        mne::FiffChInfo ch;
+        mne::ChannelInfo ch;
         ch.ch_name = "EEG " + std::to_string(i + 1);
         ch.kind = FIFFV_EEG_CH;
         info->chs.push_back(ch);

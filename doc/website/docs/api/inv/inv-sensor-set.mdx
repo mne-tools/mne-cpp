@@ -19,8 +19,8 @@ Stores MEG sensor geometry (positions, orientations, weights, coil count) for a 
 
 ```cpp title="src/examples/ex_inv_hpi/main.cpp"
 InvSensorSetCreator creator; // reads resources/general/coilDefinitions/coil_def.dat
-std::vector<FiffChInfo> megChannels;
-for (const FiffChInfo& ch : info->chs) {
+std::vector<ChannelInfo> megChannels;
+for (const ChannelInfo& ch : info->chs) {
     if (ch.kind == FIFFV_MEG_CH)
         megChannels.push_back(ch);
 }

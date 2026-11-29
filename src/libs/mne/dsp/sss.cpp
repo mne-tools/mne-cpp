@@ -18,7 +18,7 @@
 
 #include <mne/base/log.h>
 #include <mne/fiff/fiff_constants.h>
-#include <mne/fiff/fiff_ch_info.h>
+#include <mne/core/channel_info.h>
 
 //=============================================================================================================
 // EIGEN INCLUDES
@@ -270,7 +270,7 @@ SSS::Basis SSS::computeBasis(const FiffInfo& fiffInfo, const Params& params)
 
     // ---- Fill basis matrices row-by-row (one sensor per row) ----
     for (int si = 0; si < nMeg; ++si) {
-        const FiffChInfo& ch = fiffInfo.chs[basis.megChannelIdx[si]];
+        const ChannelInfo& ch = fiffInfo.chs[basis.megChannelIdx[si]];
 
         // Sensor position relative to SSS origin (metres)
         Vector3d rPos(static_cast<double>(ch.chpos.r0(0)) - params.origin(0),

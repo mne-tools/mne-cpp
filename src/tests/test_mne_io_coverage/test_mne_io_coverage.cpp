@@ -176,7 +176,7 @@ private slots:
             std::unique_ptr<FiffId> id;
             int nchan = 0;
             float sfreq = 0, highpass = 0, lowpass = 0;
-            std::vector<FiffChInfo> chInfo;
+            std::vector<ChannelInfo> chInfo;
             FiffCoordTrans trans;
             FiffTime startTime;
 

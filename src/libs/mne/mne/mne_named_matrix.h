@@ -77,7 +77,7 @@ namespace mne
  *
  * All factory methods return @c std::unique_ptr<MNENamedMatrix> for clear ownership.
  *
- * @note This class is functionally similar to mne::FiffNamedMatrix.
+ * @note This class is functionally similar to mne::NamedMatrix.
  *       A future consolidation of both types is planned.
  *
  * @snippet ex_mne_api/main.cpp mne_ctf_comp_data_set_usage

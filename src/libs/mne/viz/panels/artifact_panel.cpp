@@ -15,7 +15,7 @@
 //=============================================================================================================
 
 #include "artifact_panel.h"
-#include <mne/fiff/fiff_ch_info.h>
+#include <mne/core/channel_info.h>
 #include <mne/fiff/fiff_constants.h>
 
 //=============================================================================================================
@@ -65,7 +65,7 @@ std::string exponent_key(const std::string& type)
 }
 
 /** The channel type of a channel that gets a threshold, or none. */
-const char* channel_type(const mne::FiffChInfo& channel)
+const char* channel_type(const mne::ChannelInfo& channel)
 {
     switch (channel.kind) {
         case FIFFV_MEG_CH:
@@ -92,7 +92,7 @@ const char* channel_type(const mne::FiffChInfo& channel)
 // DEFINE MEMBER METHODS
 //=============================================================================================================
 
-ArtifactPanel::ArtifactPanel(const std::vector<mne::FiffChInfo>& channels)
+ArtifactPanel::ArtifactPanel(const std::vector<mne::ChannelInfo>& channels)
 : Panel("ArtifactSettingsView", "Artifact Rejection Settings")
 {
     set_width(330);
@@ -146,11 +146,11 @@ ArtifactPanel::~ArtifactPanel()
 
 //=============================================================================================================
 
-void ArtifactPanel::set_channels(const std::vector<mne::FiffChInfo>& channels)
+void ArtifactPanel::set_channels(const std::vector<mne::ChannelInfo>& channels)
 {
     std::vector<std::string> present;
     present.reserve(kChannelTypes.size());
-    for (const mne::FiffChInfo& channel : channels) {
+    for (const mne::ChannelInfo& channel : channels) {
         if (const char* type = channel_type(channel)) {
             present.emplace_back(type);
         }

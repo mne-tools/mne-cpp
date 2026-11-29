@@ -14,7 +14,7 @@
 // INCLUDES
 //=============================================================================================================
 
-#include <mne/fiff/fiff_ch_info.h>
+#include <mne/core/channel_info.h>
 #include <mne/fiff/fiff_constants.h>
 #include <mne/mne/mne_ch_selection.h>
 #include <mne/mne/mne_types.h>
@@ -109,7 +109,7 @@ private slots:
 
     void testChSelectionAssignChannels()
     {
-        std::vector<mne::FiffChInfo> chs(4);
+        std::vector<mne::ChannelInfo> chs(4);
         chs[0].ch_name = "MEG0113";
         chs[0].kind = FIFFV_MEG_CH;
         chs[1].ch_name = "EEG 001-REF";

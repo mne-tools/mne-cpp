@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: BSD-3-Clause
  * Copyright (c) 2012-2026 MNE-CPP Authors
  *
- * @file     fiff_ch_info.h
+ * @file     channel_info.h
  * @author   Matti Hamalainen <msh@nmr.mgh.harvard.edu>;
  *           Christoph Dinh <christoph.dinh@mne-cpp.org>;
  *           Christof Pieloth <pieloth@labp.htwk-leipzig.de>;
@@ -19,28 +19,27 @@
  * (@c scanno / @c logno), what kind of sensor it is
  * (@c FIFFV_MEG_CH / @c FIFFV_EEG_CH / @c FIFFV_STIM_CH / ...), the
  * calibration constants @c cal and @c range that map ADC counts to SI
- * units, the coil-frame transform encoded in the @ref mne::FiffChPos sub-record,
+ * units, the coil-frame transform encoded in the @ref mne::ChannelPosition sub-record,
  * the coil type (@c FIFFV_COIL_VV_PLANAR_T1, @c FIFFV_COIL_VV_MAG_T1,
  * @c FIFFV_COIL_CTF_GRAD, ...) and the SI unit + multiplier of the
  * calibrated samples.
  *
- * @ref mne::FiffChInfo wraps that record. Exact field-for-field parity with the
+ * @ref mne::ChannelInfo wraps that record. Exact field-for-field parity with the
  * @c ch_info dict consumed by @c mne.io.meas_info in MNE-Python is
  * mandatory: forward models, source localizers and CTF compensators all
  * key on these fields and silently produce wrong topographies if any
  * field drifts.
  */
 
-#ifndef FIFF_CH_INFO_H
-#define FIFF_CH_INFO_H
+#ifndef CORE_CHANNEL_INFO_H
+#define CORE_CHANNEL_INFO_H
 
 //=============================================================================================================
 // INCLUDES
 //=============================================================================================================
 
-#include "fiff_global.h"
-#include "fiff_types.h"
-#include "fiff_ch_pos.h"
+#include "core_global.h"
+#include "channel_position.h"
 
 //=============================================================================================================
 // EIGEN INCLUDES
@@ -52,6 +51,7 @@
 // STL INCLUDES
 //=============================================================================================================
 
+#include <string>
 #include <vector>
 #include <memory>
 #include <cstdint>
@@ -69,28 +69,28 @@ namespace mne
  *
  * Holds the exact field set of the on-disk @c fiffChInfoRec: @c scanno,
  * @c logno, @c kind, @c range, @c cal, @c coil_type, the embedded
- * @ref FiffChPos coil location, @c unit and @c unit_mul. The @c ch_name
+ * @ref ChannelPosition coil location, @c unit and @c unit_mul. The @c ch_name
  * string lives next to the record because the FIFF stream stores it as a
  * separate @c FIFF_CH_NAME tag in modern files.
  *
  * @snippet ex_fiff_api/main.cpp fiff_info_usage
  */
-class FIFFSHARED_EXPORT FiffChInfo
+class CORESHARED_EXPORT ChannelInfo
 {
 public:
     //=========================================================================================================
     /**
      * Constructs the channel info descriptor.
      */
-    FiffChInfo();
+    ChannelInfo();
 
     //=========================================================================================================
     /**
      * Copy constructor.
      *
-     * @param[in] p_FiffChInfo   Channel Info descriptor which should be copied.
+     * @param[in] p_ChannelInfo   Channel Info descriptor which should be copied.
      */
-    FiffChInfo(const FiffChInfo& p_FiffChInfo);
+    ChannelInfo(const ChannelInfo& p_ChannelInfo);
 
     //=========================================================================================================
     /**
@@ -103,21 +103,13 @@ public:
      *
      * @return reference to this object.
      */
-    FiffChInfo& operator=(const FiffChInfo& other) = default;
+    ChannelInfo& operator=(const ChannelInfo& other) = default;
 
     //=========================================================================================================
     /**
      * Destroys the channel info descriptor.
      */
-    ~FiffChInfo();
-
-    //=========================================================================================================
-    /**
-     * Size of the old struct (fiffChInfoRec) 20*int + 16 = 20*4 + 16 = 96
-     *
-     * @return the size of the old struct fiffChInfoRec.
-     */
-    inline static std::int32_t storage_size();
+    ~ChannelInfo();
 
     //=========================================================================================================
     /**
@@ -128,7 +120,7 @@ public:
      * @param[in] nch  The number of channels to check.
      * @return true if all EEG channels have valid locations, false otherwise.
      */
-    static bool checkEegLocations(const std::vector<FiffChInfo>& chs, int nch);
+    static bool checkEegLocations(const std::vector<ChannelInfo>& chs, int nch);
 
     //=========================================================================================================
     /**
@@ -150,39 +142,30 @@ public:
      *
      * @return true if equal, false otherwise.
      */
-    friend bool operator==(const FiffChInfo& a, const FiffChInfo& b);
+    friend bool operator==(const ChannelInfo& a, const ChannelInfo& b);
 
 public:
-    fiff_int_t scanNo;   /**< Scanning order number. */
-    fiff_int_t logNo;    /**< Logical channel #. */
-    fiff_int_t kind;     /**< Kind of channel. */
-    fiff_float_t range;  /**< Voltmeter range (-1 = auto ranging). */
-    fiff_float_t cal;    /**< Calibration from volts to units used. */
-    FiffChPos chpos;     /**< Channel location. */
-    fiff_int_t unit;     /**< Unit of measurement. */
-    fiff_int_t unit_mul; /**< Unit multiplier exponent. */
-    std::string ch_name; /**< Descriptive name for the channel. */
+    std::int32_t scanNo;   /**< Scanning order number. */
+    std::int32_t logNo;    /**< Logical channel #. */
+    std::int32_t kind;     /**< Kind of channel. */
+    float range;           /**< Voltmeter range (-1 = auto ranging). */
+    float cal;             /**< Calibration from volts to units used. */
+    ChannelPosition chpos; /**< Channel location. */
+    std::int32_t unit;     /**< Unit of measurement. */
+    std::int32_t unit_mul; /**< Unit multiplier exponent. */
+    std::string ch_name;   /**< Descriptive name for the channel. */
 
     //Convenience members - MATLAB -
     Eigen::Matrix<float, 4, 4, Eigen::DontAlign> coil_trans; /**< Coil coordinate system transformation. */
     Eigen::Matrix<float, 3, 2, Eigen::DontAlign> eeg_loc;    /**< Channel location. */
-    fiff_int_t coord_frame;                                  /**< Coordinate Frame. */
+    std::int32_t coord_frame;                                /**< Coordinate Frame. */
 };
 
 //=============================================================================================================
 // INLINE DEFINITIONS
 //=============================================================================================================
 
-inline std::int32_t FiffChInfo::storage_size()
-{
-    // On-disk layout: scanNo, logNo, kind, range, cal, chpos, unit, unit_mul, ch_name[16]
-    // (in memory a std::string, on disk a fixed 16-char name)
-    return 3 * sizeof(fiff_int_t) + 2 * sizeof(fiff_float_t) + FiffChPos::storage_size() + 2 * sizeof(fiff_int_t) + 16;
-}
-
-//=============================================================================================================
-
-inline bool operator==(const FiffChInfo& a, const FiffChInfo& b)
+inline bool operator==(const ChannelInfo& a, const ChannelInfo& b)
 {
     return (a.scanNo == b.scanNo &&
             a.logNo == b.logNo &&
@@ -197,4 +180,4 @@ inline bool operator==(const FiffChInfo& a, const FiffChInfo& b)
 }
 } // NAMESPACE
 
-#endif // FIFF_CH_INFO_H
+#endif // CORE_CHANNEL_INFO_H

@@ -206,7 +206,7 @@ public:
 
     //=========================================================================================================
     /** Returns the list of channel info objects for the loaded file. */
-    const std::vector<FiffChInfo>& channelInfoList() const
+    const std::vector<ChannelInfo>& channelInfoList() const
     {
         return m_chInfolist;
     }
@@ -285,7 +285,7 @@ private:
     QPair<MatrixXd, MatrixXd> readSegment(fiff_int_t from, fiff_int_t to);
 
     bool m_bFileloaded;                                      /**< True when a FIFF raw file is loaded. */
-    std::vector<FiffChInfo> m_chInfolist;                    /**< Cached channel metadata for the loaded raw file. */
+    std::vector<ChannelInfo> m_chInfolist;                   /**< Cached channel metadata for the loaded raw file. */
     std::shared_ptr<FiffInfo> m_pFiffInfo;                   /**< Shared measurement info of the loaded raw file. */
     QSharedPointer<mne::FiffIO> m_pfiffIO;                   /**< Legacy FIFF I/O backend used by the table model path. */
     QMap<QString, std::shared_ptr<MNEOperator>> m_Operators; /**< Available processing operators keyed by operator name. */

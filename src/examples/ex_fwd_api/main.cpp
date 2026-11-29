@@ -116,7 +116,7 @@ void write_model_figure(const std::filesystem::path& bemPath, const FiffCoordTra
     sphere->setTissueType(viz::BrainSurface::TissueSkin);
     snapshot.set_surface("bem_head", sphere);
     int magnetometers = 0;
-    for (const FiffChInfo& ch : info.chs) {
+    for (const ChannelInfo& ch : info.chs) {
         if (ch.kind == FIFFV_MEG_CH && ch.unit == FIFF_UNIT_T) {
             Eigen::Matrix4f coil = Eigen::Matrix4f::Identity();
             coil.block<3, 1>(0, 0) = ch.chpos.ex;
@@ -197,7 +197,7 @@ viz::Point project_sensor(const Vector3d& r, const Vector2d& center)
  * @param[in] sphere   Field per A m of the sphere model, one value per channel.
  * @param[in] bem      Field per A m of the BEM.
  */
-void write_field_figure(const FiffInfo& info, const std::vector<FiffChInfo>& meg, const VectorXf& sphere, const VectorXf& bem)
+void write_field_figure(const FiffInfo& info, const std::vector<ChannelInfo>& meg, const VectorXf& sphere, const VectorXf& bem)
 {
     float radius = 0.0f;
     const Vector3f originHead = viz::SensorFieldMapper::fitSphereOrigin(info, &radius);
@@ -286,10 +286,10 @@ int main(int argc, char* argv[])
 
     QFile rawFile(data + "/MEG/sample/sample_audvis_trunc_raw.fif");
     const FiffRawData raw((data + "/MEG/sample/sample_audvis_trunc_raw.fif").toStdString());
-    std::vector<FiffChInfo> meg;
-    std::vector<FiffChInfo> goodMeg;
-    std::vector<FiffChInfo> eeg;
-    for (const FiffChInfo& ch : raw.info.chs) {
+    std::vector<ChannelInfo> meg;
+    std::vector<ChannelInfo> goodMeg;
+    std::vector<ChannelInfo> eeg;
+    for (const ChannelInfo& ch : raw.info.chs) {
         if (ch.kind == FIFFV_MEG_CH) {
             meg.push_back(ch);
             if (!std::ranges::contains(raw.info.bads, ch.ch_name)) {

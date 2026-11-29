@@ -16,7 +16,7 @@
 
 #include <mne/dsp/eeg_reference.h>
 #include <mne/fiff/fiff_info.h>
-#include <mne/fiff/fiff_ch_info.h>
+#include <mne/core/channel_info.h>
 #include <mne/fiff/fiff_constants.h>
 #include <mne/fiff/fiff_file.h>
 
@@ -77,7 +77,7 @@ private:
                             FIFFV_MEG_CH, FIFFV_MEG_CH};
 
         for (int i = 0; i < 5; ++i) {
-            FiffChInfo ch;
+            ChannelInfo ch;
             ch.scanNo = i + 1;
             ch.logNo = i + 1;
             ch.kind = kinds[i];
@@ -376,7 +376,7 @@ private slots:
         info.sfreq = 100.0;
         const StringList chNames = {"E1", "E2", "E3", "E4", "M1"};
         for (int i = 0; i < static_cast<int>(chNames.size()); ++i) {
-            FiffChInfo ch;
+            ChannelInfo ch;
             ch.scanNo = ch.logNo = i + 1;
             ch.kind = i < 4 ? FIFFV_EEG_CH : FIFFV_MEG_CH;
             ch.ch_name = chNames[i];

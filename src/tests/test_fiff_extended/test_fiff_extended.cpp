@@ -13,7 +13,7 @@
 #include <mne/fiff/fiff_cov.h>
 #include <mne/fiff/fiff_info.h>
 #include <mne/fiff/fiff_info_base.h>
-#include <mne/fiff/fiff_ch_info.h>
+#include <mne/core/channel_info.h>
 #include <mne/fiff/fiff_proj.h>
 #include <mne/fiff/fiff_events.h>
 #include <mne/fiff/fiff_evoked.h>
@@ -42,7 +42,7 @@ private:
         info.linefreq = 60.0f;
 
         for (int i = 0; i < nCh; ++i) {
-            FiffChInfo ch;
+            ChannelInfo ch;
             ch.ch_name = (QString("EEG %1").arg(i + 1, 3, 10, QChar('0'))).toStdString();
             ch.kind = FIFFV_EEG_CH;
             ch.chpos.coil_type = FIFFV_COIL_EEG;
@@ -331,8 +331,8 @@ private slots:
         // Our channels are EEG so this should work but have no effect
         info.set_current_comp(3);
         // Static version
-        std::vector<FiffChInfo> chs = info.chs;
-        std::vector<FiffChInfo> result = FiffInfo::set_current_comp(chs, 0);
+        std::vector<ChannelInfo> chs = info.chs;
+        std::vector<ChannelInfo> result = FiffInfo::set_current_comp(chs, 0);
         QCOMPARE(result.size(), 5);
     }
 
@@ -371,7 +371,7 @@ private slots:
         proj.active = false;
         proj.desc = "Average EEG reference";
         // Build a simple 2-channel projector
-        FiffNamedMatrix projData;
+        NamedMatrix projData;
         projData.nrow = 1;
         projData.ncol = 3;
         projData.row_names.push_back("EEG avg");
@@ -396,7 +396,7 @@ private slots:
         proj.active = true;
         proj.desc = "Average EEG reference";
 
-        FiffNamedMatrix projData;
+        NamedMatrix projData;
         projData.nrow = 1;
         projData.ncol = 3;
         projData.row_names.push_back("EEG avg");

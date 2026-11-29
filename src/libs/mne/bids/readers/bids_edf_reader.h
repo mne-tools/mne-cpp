@@ -92,7 +92,7 @@ struct BIDSSHARED_EXPORT EDFChannelInfo
     bool isMeasurement{false};
 
     /** @return The FIFF channel description: kind from the label, volts for voltage dimensions. */
-    mne::FiffChInfo to_fiff_ch_info() const;
+    mne::ChannelInfo to_fiff_ch_info() const;
 
     /** @return Factor from the physical dimension to SI (µV/uV 1e-6, mV 1e-3, otherwise 1; 1 for a "Status"/"Trigger" stim channel), as in mne read_raw_edf. */
     float to_si() const;

@@ -94,7 +94,7 @@ public:
      *
      * @return The number of valid derived channels.
      */
-    int validate(const std::vector<mne::FiffChInfo>& chInfo);
+    int validate(const std::vector<mne::ChannelInfo>& chInfo);
 
 public:
     std::string filename;                             /**< Source file name the derivation was loaded from. */
@@ -102,7 +102,7 @@ public:
     std::unique_ptr<MNESparseNamedMatrix> deriv_data; /**< The derivation data itself (sparse named matrix). */
     Eigen::VectorXi in_use;                           /**< Per-column count of non-zero elements in the derivation data. */
     Eigen::VectorXi valid;                            /**< Per-derivation validity flags considering input channel units. */
-    std::vector<mne::FiffChInfo> chs;                 /**< First matching channel info for each derivation. */
+    std::vector<mne::ChannelInfo> chs;                /**< First matching channel info for each derivation. */
 };
 
 //=============================================================================================================

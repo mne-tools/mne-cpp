@@ -26,7 +26,7 @@
 #include <mne/fiff/fiff_raw_data.h>
 #include <mne/fiff/fiff_constants.h>
 #include <mne/fiff/fiff_info.h>
-#include <mne/fiff/fiff_ch_info.h>
+#include <mne/core/channel_info.h>
 
 #include <mne/fiff/fiff_cov.h>
 #include <mne/mne/mne_forward_solution.h>
@@ -509,13 +509,13 @@ void TestInvRtLibrary::rtAveraging_averagesTheNewestEpochs()
 {
     std::shared_ptr<FiffInfo> pInfo(new FiffInfo());
     pInfo->sfreq = 1000.0;
-    FiffChInfo chData;
+    ChannelInfo chData;
     chData.ch_name = "MEG 0111";
     chData.kind = FIFFV_MEG_CH;
     chData.unit = FIFF_UNIT_T;
     chData.range = 1.0;
     chData.cal = 1.0;
-    FiffChInfo chTrig;
+    ChannelInfo chTrig;
     chTrig.ch_name = "STI 014";
     chTrig.kind = FIFFV_STIM_CH;
     chTrig.range = 1.0;
@@ -627,7 +627,7 @@ void TestInvRtLibrary::hpiFit_constructWithSensorSet()
     // Only MEG channels have coils: a list with EEG/stim channels gives no sensor set
     QCOMPARE(creator.updateSensorSet(raw.info.chs, Accuracy::medium).ncoils(), 0);
     RowVectorXi megPicks = raw.info.pick_types(true, false, false);
-    std::vector<FiffChInfo> megChs;
+    std::vector<ChannelInfo> megChs;
     megChs.reserve(static_cast<std::size_t>(megPicks.size()));
     for (int i = 0; i < megPicks.size(); ++i)
         megChs.push_back(raw.info.chs[megPicks(i)]);
@@ -658,7 +658,7 @@ void TestInvRtLibrary::hpiFit_fitWithSyntheticData()
         QSKIP("No test data");
     FiffRawData raw(rawPath().toStdString());
     RowVectorXi megPicks = raw.info.pick_types(true, false, false);
-    std::vector<FiffChInfo> megChs;
+    std::vector<ChannelInfo> megChs;
     megChs.reserve(static_cast<std::size_t>(megPicks.size()));
     for (int i = 0; i < megPicks.size(); ++i)
         megChs.push_back(raw.info.chs[megPicks(i)]);

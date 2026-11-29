@@ -33,7 +33,7 @@
 #include <mne/fiff/fiff_evoked_set.h>
 #include <mne/fiff/fiff_cov.h>
 #include <mne/fiff/fiff_info.h>
-#include <mne/fiff/fiff_ch_info.h>
+#include <mne/core/channel_info.h>
 #include <mne/fiff/fiff_coord_trans.h>
 #include <mne/fiff/fiff_dig_point.h>
 #include <mne/fiff/fiff_digitizer_data.h>
@@ -834,9 +834,9 @@ void TestMneLibrary::ctfComp_staticHelpers()
     MNECTFCompDataSet::explain_comp(0);
     MNECTFCompDataSet::explain_comp(999);
 
-    std::vector<FiffChInfo> chs;
+    std::vector<ChannelInfo> chs;
     for (int i = 0; i < 5; i++) {
-        FiffChInfo ch;
+        ChannelInfo ch;
         ch.kind = FIFFV_MEG_CH;
         ch.chpos.coil_type = (2 << 16) | 3022;
         chs.push_back(ch);
@@ -844,9 +844,9 @@ void TestMneLibrary::ctfComp_staticHelpers()
     int comp = MNECTFCompDataSet::get_comp(chs, 5);
     QCOMPARE(comp, 2);
 
-    std::vector<FiffChInfo> chs2;
+    std::vector<ChannelInfo> chs2;
     for (int i = 0; i < 3; i++) {
-        FiffChInfo ch;
+        ChannelInfo ch;
         ch.chpos.coil_type = 3022;
         chs2.push_back(ch);
     }
@@ -883,7 +883,7 @@ void TestMneLibrary::ctfComp_makeComp()
 
     FiffRawData raw(rawPath().toStdString());
 
-    std::vector<FiffChInfo> compchs;
+    std::vector<ChannelInfo> compchs;
     for (const auto& ch : raw.info.chs) {
         if (ch.kind == FIFFV_REF_MEG_CH)
             compchs.push_back(ch);
@@ -1592,7 +1592,7 @@ void TestMneLibrary::epochData_average()
     pInfo->sfreq = 1000.0;
     pInfo->nchan = 3;
     for (int i = 0; i < 3; i++) {
-        FiffChInfo ch;
+        ChannelInfo ch;
         ch.ch_name = (QString("CH%1").arg(i)).toStdString();
         ch.kind = FIFFV_MEG_CH;
         pInfo->chs.push_back(ch);

@@ -1,18 +1,18 @@
 ---
 id: fiff-named-matrix
-title: "mne::FiffNamedMatrix"
-sidebar_label: FiffNamedMatrix
+title: "mne::NamedMatrix"
+sidebar_label: NamedMatrix
 sidebar_position: 26
 ---
 
-# FiffNamedMatrix
+# NamedMatrix
 
-**Namespace:** `mne` &nbsp;·&nbsp; **Library:** FIFF Library &nbsp;·&nbsp; **Source:** [`fiff/fiff_named_matrix.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/fiff/fiff_named_matrix.h)
+**Namespace:** `mne` &nbsp;·&nbsp; **Library:** FIFF Library &nbsp;·&nbsp; **Source:** [`core/named_matrix.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/core/named_matrix.h)
 
-`#include <mne/fiff/fiff_named_matrix.h>`
+`#include <mne/core/named_matrix.h>`
 
 ```cpp
-class mne::FiffNamedMatrix
+class mne::NamedMatrix
 ```
 
 FIFF named matrix: dense / sparse Eigen matrix plus row-name and column-name string lists.
@@ -29,13 +29,13 @@ FiffProj::activate_projs(projs);
 
 ## Public Methods
 
-### FiffNamedMatrix()
+### NamedMatrix()
 
 Default constructor.
 
 ---
 
-### FiffNamedMatrix(p_nrow, p_ncol, p_row_names, p_col_names, p_data)
+### NamedMatrix(p_nrow, p_ncol, p_row_names, p_col_names, p_data)
 
 Constructs named matrix with given parameters.
 
@@ -78,7 +78,7 @@ Returns true if named matrix contains no data.
 
 ### transpose_named_matrix()
 
-Transpose a named matrix ([`FiffNamedMatrix`](/docs/api/fiff/fiff-named-matrix)).
+Transpose a named matrix ([`NamedMatrix`](/docs/api/fiff/fiff-named-matrix)).
 
 ---
 
@@ -98,7 +98,7 @@ FIFF library: measurement info, channels, digitizer, transforms, projectors, cov
 ````cpp title="src/examples/ex_fiff_api/main.cpp, line 299"
 FiffProj::activate_projs(projs);
 ok &= expect(pca.desc == "PCA-v1" && !pca.active && pca.data.nrow == 1 && pca.data.ncol == 102 && projs[0].active,
-             "FiffProj/FiffNamedMatrix: PCA-v1 is 1 x 102 and inactive until activated");
+             "FiffProj/NamedMatrix: PCA-v1 is 1 x 102 and inactive until activated");
 ````
 
 ## Authors of this file

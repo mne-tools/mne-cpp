@@ -41,8 +41,8 @@
 #include "fiff_cov.h"
 #include "fiff_evoked_set.h"
 #include "fiff_coord_trans.h"
-#include "fiff_ch_info.h"
-#include "fiff_ch_pos.h"
+#include <mne/core/channel_info.h>
+#include <mne/core/channel_position.h>
 #include "fiff_dig_point.h"
 #include "fiff_id.h"
 #include "fiff_digitizer_data.h"
@@ -933,7 +933,7 @@ bool FiffStream::read_cov(const std::shared_ptr<FiffDirNode>& p_Node, fiff_int_t
 
 //=============================================================================================================
 
-std::vector<FiffCtfComp> FiffStream::read_ctf_comp(const std::shared_ptr<FiffDirNode>& p_Node, const std::vector<FiffChInfo>& p_Chs)
+std::vector<FiffCtfComp> FiffStream::read_ctf_comp(const std::shared_ptr<FiffDirNode>& p_Node, const std::vector<ChannelInfo>& p_Chs)
 {
     std::vector<FiffCtfComp> compdata;
     std::vector<std::shared_ptr<FiffDirNode>> t_qListComps = p_Node->dir_tree_find(FIFFB_MNE_CTF_COMP_DATA);
@@ -946,7 +946,7 @@ std::vector<FiffCtfComp> FiffStream::read_ctf_comp(const std::shared_ptr<FiffDir
         //
         //   Read the data we need
         //
-        FiffNamedMatrix mat;
+        NamedMatrix mat;
         this->read_named_matrix(node, FIFF_MNE_CTF_COMP_DATA, mat);
         for (p = 0; p < node->nent(); ++p) {
             kind = node->dir[p].kind;
@@ -1066,7 +1066,7 @@ bool FiffStream::read_meas_info_base(const std::shared_ptr<FiffDirNode>& p_Node,
 
     std::optional<FiffTag> t_pTag;
 
-    std::vector<FiffChInfo> chs;
+    std::vector<ChannelInfo> chs;
     FiffCoordTrans cand;
     fiff_int_t kind = -1;
     fiff_int_t pos = -1;
@@ -1143,7 +1143,7 @@ bool FiffStream::read_meas_info(const std::shared_ptr<FiffDirNode>& p_Node, Fiff
     fiff_int_t nchan = -1;
     float sfreq = -1.0f;
     float linefreq = -1.0f;
-    std::vector<FiffChInfo> chs;
+    std::vector<ChannelInfo> chs;
     float lowpass = -1.0f;
     float highpass = -1.0f;
 
@@ -1157,7 +1157,7 @@ bool FiffStream::read_meas_info(const std::shared_ptr<FiffDirNode>& p_Node, Fiff
     std::string experimenter;
     std::string description;
 
-    FiffChInfo t_chInfo;
+    ChannelInfo t_chInfo;
 
     FiffCoordTrans cand;       // = nullptr;
     FiffCoordTrans dev_head_t; // = nullptr;
@@ -1493,7 +1493,7 @@ bool FiffStream::read_meas_info(const std::shared_ptr<FiffDirNode>& p_Node, Fiff
 
 //=============================================================================================================
 
-bool FiffStream::read_named_matrix(const std::shared_ptr<FiffDirNode>& p_Node, fiff_int_t matkind, FiffNamedMatrix& mat)
+bool FiffStream::read_named_matrix(const std::shared_ptr<FiffDirNode>& p_Node, fiff_int_t matkind, NamedMatrix& mat)
 {
     mat.clear();
 
@@ -1681,7 +1681,7 @@ std::vector<FiffProj> FiffStream::read_proj(const std::shared_ptr<FiffDirNode>& 
         //   create a named matrix for the data
         //
         StringList defaultList;
-        FiffNamedMatrix t_fiffNamedMatrix(nvec, nchan, defaultList, names, data);
+        NamedMatrix t_fiffNamedMatrix(nvec, nchan, defaultList, names, data);
 
         FiffProj one(kind, active, std::move(desc), t_fiffNamedMatrix);
         //
@@ -1884,7 +1884,7 @@ std::unique_ptr<FiffStream> FiffStream::start_writing_raw(std::unique_ptr<FiffSt
             sel(0, k) = k;
     }
 
-    std::vector<FiffChInfo> chs;
+    std::vector<ChannelInfo> chs;
 
     chs.reserve(static_cast<std::size_t>(sel.cols()));
     for (std::int32_t k = 0; k < sel.cols(); ++k)
@@ -2059,7 +2059,7 @@ fiff_long_t FiffStream::write_tag(const FiffTag& tag, fiff_long_t pos)
 
 //=============================================================================================================
 
-fiff_long_t FiffStream::write_ch_info(const FiffChInfo& ch)
+fiff_long_t FiffStream::write_ch_info(const ChannelInfo& ch)
 {
     fiff_long_t pos = tell();
 
@@ -2100,7 +2100,7 @@ fiff_long_t FiffStream::write_ch_info(const FiffChInfo& ch)
     write(ch.cal);
 
     //
-    //   FiffChPos follows
+    //   ChannelPosition follows
     //
     write_ch_pos(ch.chpos);
 
@@ -2135,12 +2135,12 @@ fiff_long_t FiffStream::write_ch_info(const FiffChInfo& ch)
 
 //=============================================================================================================
 
-fiff_long_t FiffStream::write_ch_pos(const FiffChPos& chpos)
+fiff_long_t FiffStream::write_ch_pos(const ChannelPosition& chpos)
 {
     fiff_long_t pos = tell();
 
     //
-    //   FiffChPos
+    //   ChannelPosition
     //
     write(static_cast<std::int32_t>(chpos.coil_type));
 
@@ -2742,7 +2742,7 @@ fiff_long_t FiffStream::write_info_base(const FiffInfoBase& p_FiffInfoBase)
     //    Channel info
     //
     std::int32_t k;
-    std::vector<FiffChInfo> chs(p_FiffInfoBase.chs.begin(), p_FiffInfoBase.chs.begin() + p_FiffInfoBase.nchan);
+    std::vector<ChannelInfo> chs(p_FiffInfoBase.chs.begin(), p_FiffInfoBase.chs.begin() + p_FiffInfoBase.nchan);
 
     for (k = 0; k < p_FiffInfoBase.nchan; ++k) {
         //
@@ -2840,7 +2840,7 @@ fiff_long_t FiffStream::write_name_list(fiff_int_t kind, const StringList& data)
 
 //=============================================================================================================
 
-fiff_long_t FiffStream::write_named_matrix(fiff_int_t kind, const FiffNamedMatrix& mat)
+fiff_long_t FiffStream::write_named_matrix(fiff_int_t kind, const NamedMatrix& mat)
 {
     fiff_long_t pos = tell();
 
@@ -2916,7 +2916,7 @@ fiff_long_t FiffStream::write_evoked_set(const FiffEvokedSet& p_FiffEvokedSet)
     this->write_float(FIFF_SFREQ, &sfreq);
 
     for (int k = 0; k < p_FiffEvokedSet.info.nchan; ++k) {
-        FiffChInfo ch = p_FiffEvokedSet.info.chs[k];
+        ChannelInfo ch = p_FiffEvokedSet.info.chs[k];
         ch.scanNo = k + 1;
         this->write_ch_info(ch);
     }

@@ -484,8 +484,8 @@ public:
     mne::fiff_int_t coord_frame = -1; /**< Coil coordinate system definition. */
     mne::fiff_int_t nsource = -1;     /**< Number of source dipoles. */
     mne::fiff_int_t nchan = -1;       /**< Number of channels. */
-    mne::FiffNamedMatrix sol;         /**< Forward solution. */
-    mne::FiffNamedMatrix sol_grad;    /**< ToDo... */
+    mne::NamedMatrix sol;             /**< Forward solution. */
+    mne::NamedMatrix sol_grad;        /**< ToDo... */
     mne::FiffCoordTrans mri_head_t;   /**< MRI head coordinate transformation. */
     std::string mri_filename;         /**< MRI file name (parent provenance). */
     mne::FiffId mri_id;               /**< MRI file ID (parent provenance). */

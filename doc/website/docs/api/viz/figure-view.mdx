@@ -27,7 +27,7 @@ std::vector<AverageLayoutFigure::Channel> selection;
 for (int i = 0; i < kSensors; ++i) {
     const int row = i / 4;
     const int column = i % 4;
-    mne::FiffChInfo channel;
+    mne::ChannelInfo channel;
     channel.ch_name = "EEG " + std::to_string(i + 1);
     channel.kind = FIFFV_EEG_CH;
     channel.unit = FIFF_UNIT_V;

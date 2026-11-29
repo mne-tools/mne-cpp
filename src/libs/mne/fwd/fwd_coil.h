@@ -124,7 +124,7 @@ public:
      *
      * @return   The created coil.
      */
-    static std::unique_ptr<FwdCoil> create_eeg_el(const mne::FiffChInfo& ch,
+    static std::unique_ptr<FwdCoil> create_eeg_el(const mne::ChannelInfo& ch,
                                                   const mne::FiffCoordTrans& t = mne::FiffCoordTrans());
 
     //=========================================================================================================

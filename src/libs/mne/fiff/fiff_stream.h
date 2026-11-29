@@ -87,10 +87,10 @@ class FiffInfoBase;
 class FiffCov;
 class FiffProj;
 class FiffEvokedSet;
-class FiffNamedMatrix;
+class NamedMatrix;
 class FiffDigPoint;
-class FiffChInfo;
-class FiffChPos;
+class ChannelInfo;
+class ChannelPosition;
 class FiffCoordTrans;
 class FiffDigitizerData;
 class FiffAnnotations;
@@ -397,7 +397,7 @@ public:
      * @return the CTF software compensation data, or none if a compensator is incomplete or names a
      *         channel that is missing from, or ambiguous in, p_Chs.
      */
-    std::vector<FiffCtfComp> read_ctf_comp(const std::shared_ptr<FiffDirNode>& p_Node, const std::vector<FiffChInfo>& p_Chs);
+    std::vector<FiffCtfComp> read_ctf_comp(const std::shared_ptr<FiffDirNode>& p_Node, const std::vector<ChannelInfo>& p_Chs);
 
     //=========================================================================================================
     /**
@@ -450,7 +450,7 @@ public:
      *
      * @return true if succeeded, false otherwise.
      */
-    bool read_named_matrix(const std::shared_ptr<FiffDirNode>& p_Node, fiff_int_t matkind, FiffNamedMatrix& mat);
+    bool read_named_matrix(const std::shared_ptr<FiffDirNode>& p_Node, fiff_int_t matkind, NamedMatrix& mat);
 
     //=========================================================================================================
     /**
@@ -610,7 +610,7 @@ public:
      *
      * @return the position where the channel info struct was written to.
      */
-    fiff_long_t write_ch_info(const FiffChInfo& ch);
+    fiff_long_t write_ch_info(const ChannelInfo& ch);
 
     //=========================================================================================================
     /**
@@ -620,7 +620,7 @@ public:
      *
      * @return the position where the channel position struct was written to.
      */
-    fiff_long_t write_ch_pos(const FiffChPos& chpos);
+    fiff_long_t write_ch_pos(const ChannelPosition& chpos);
 
     //=========================================================================================================
     /**
@@ -824,7 +824,7 @@ public:
      *
      * @return the position where the named matrix struct was written to.
      */
-    fiff_long_t write_named_matrix(fiff_int_t kind, const FiffNamedMatrix& mat);
+    fiff_long_t write_named_matrix(fiff_int_t kind, const NamedMatrix& mat);
 
     //=========================================================================================================
     /**

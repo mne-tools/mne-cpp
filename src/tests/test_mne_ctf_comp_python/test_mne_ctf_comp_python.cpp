@@ -205,7 +205,7 @@ void TestMneCtfCompPython::readsCompensationData()
     VectorXf ones = VectorXf::Ones(kNChan);
     QCOMPARE(set->apply(true, ones), 0);
     QVERIFY(ones.isOnes());
-    std::vector<FiffChInfo> chs = set->chs;
+    std::vector<ChannelInfo> chs = set->chs;
     QCOMPARE(set->set_compensation(3, chs, set->nch, {}, 0), 0);
     QVERIFY(!set->current);
     // Grade 3 -> 1: one sample at a time and the whole block agree, reverting restores the data,
@@ -227,7 +227,7 @@ void TestMneCtfCompPython::readsCompensationData()
     QVERIFY(set->apply(true, shorter, block.col(0)) != 0);
     MatrixXf fewer = block.topRows(kNChan - 1);
     QVERIFY(set->apply_transpose(true, fewer) != 0);
-    std::vector<FiffChInfo> megOnly(chs.begin(), chs.begin() + kNMeg);
+    std::vector<ChannelInfo> megOnly(chs.begin(), chs.begin() + kNMeg);
     QVERIFY(set->set_compensation(1, megOnly, kNMeg, {}, 0) != 0);
 }
 

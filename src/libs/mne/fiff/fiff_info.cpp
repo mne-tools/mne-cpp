@@ -231,7 +231,7 @@ bool FiffInfo::make_compensator(fiff_int_t from, fiff_int_t to, FiffCtfComp& ctf
 
 bool FiffInfo::make_compensator(fiff_int_t kind, MatrixXd& this_comp) const //private method
 {
-    const FiffNamedMatrix* this_data = nullptr;
+    const NamedMatrix* this_data = nullptr;
     MatrixXd presel, postsel;
     std::int32_t k, col, c, ch = 0, row, row_ch = 0, channelAvailable;
 
@@ -315,19 +315,19 @@ FiffInfo FiffInfo::pick_info(const RowVectorXi& sel) const
 
 //=============================================================================================================
 
-std::vector<FiffChInfo> FiffInfo::set_current_comp(std::vector<FiffChInfo>& listFiffChInfo, fiff_int_t value)
+std::vector<ChannelInfo> FiffInfo::set_current_comp(std::vector<ChannelInfo>& listChannelInfo, fiff_int_t value)
 {
-    std::vector<FiffChInfo> newList;
+    std::vector<ChannelInfo> newList;
     std::int32_t k;
     fiff_int_t coil_type;
 
-    for (k = 0; k < std::ssize(listFiffChInfo); ++k)
-        newList.push_back(listFiffChInfo[k]);
+    for (k = 0; k < std::ssize(listChannelInfo); ++k)
+        newList.push_back(listChannelInfo[k]);
 
     std::int32_t lower_half = 65535; // hex2dec('FFFF');
-    for (k = 0; k < std::ssize(listFiffChInfo); ++k) {
-        if (listFiffChInfo[k].kind == FIFFV_MEG_CH) {
-            coil_type = listFiffChInfo[k].chpos.coil_type & lower_half;
+    for (k = 0; k < std::ssize(listChannelInfo); ++k) {
+        if (listChannelInfo[k].kind == FIFFV_MEG_CH) {
+            coil_type = listChannelInfo[k].chpos.coil_type & lower_half;
             newList[k].chpos.coil_type = (coil_type | (value << 16));
         }
     }
@@ -340,7 +340,7 @@ bool FiffInfo::readMegEegChannels(const std::string& name,
                                   bool do_meg,
                                   bool do_eeg,
                                   const StringList& bads,
-                                  std::vector<FiffChInfo>& chsp,
+                                  std::vector<ChannelInfo>& chsp,
                                   int& nmegp,
                                   int& neegp)
 {
@@ -358,8 +358,8 @@ bool FiffInfo::readMegEegChannels(const std::string& name,
     }
     stream.close();
 
-    std::vector<FiffChInfo> meg;
-    std::vector<FiffChInfo> eeg;
+    std::vector<ChannelInfo> meg;
+    std::vector<ChannelInfo> eeg;
 
     for (int k = 0; k < std::ssize(info.chs); k++) {
         if (mne::has_channel(bads, info.chs[k].ch_name))
@@ -388,7 +388,7 @@ void FiffInfo::writeToStream(FiffStream& stream) const
     //   We will always write floats
     //
     fiff_int_t data_type = 4;
-    std::vector<FiffChInfo> chsToWrite(this->chs.begin(), this->chs.begin() + this->nchan);
+    std::vector<ChannelInfo> chsToWrite(this->chs.begin(), this->chs.begin() + this->nchan);
 
     fiff_int_t nchanToWrite = static_cast<int>(chsToWrite.size());
 

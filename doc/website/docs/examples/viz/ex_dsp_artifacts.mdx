@@ -112,7 +112,7 @@ The documented classes this example uses most:
 #include <mne/dsp/stim_artifact.h>
 
 #include <mne/fiff/fiff_annotations.h>
-#include <mne/fiff/fiff_ch_info.h>
+#include <mne/core/channel_info.h>
 #include <mne/fiff/fiff_constants.h>
 #include <mne/fiff/fiff_info.h>
 
@@ -181,7 +181,7 @@ FiffInfo makeInfo()
     FiffInfo info;
     info.sfreq = kSFreq;
     for (int i = 0; i < kEeg + 2; ++i) {
-        FiffChInfo ch;
+        ChannelInfo ch;
         ch.scanNo = ch.logNo = i + 1;
         ch.kind = i < kEeg ? FIFFV_EEG_CH : (i == kEog ? FIFFV_EOG_CH : FIFFV_ECG_CH);
         ch.ch_name = i < kEeg ? "EEG" + std::to_string(i) : (i == kEog ? "EOG" : "ECG");

@@ -233,7 +233,7 @@ auto sphere = viz::MeshFactory::createSphere(r0, scalp, viz::Color{120, 170, 230
 sphere->setTissueType(viz::BrainSurface::TissueSkin);
 snapshot.set_surface("bem_head", sphere);
 int magnetometers = 0;
-for (const FiffChInfo& ch : info.chs) {
+for (const ChannelInfo& ch : info.chs) {
     if (ch.kind == FIFFV_MEG_CH && ch.unit == FIFF_UNIT_T) {
         Eigen::Matrix4f coil = Eigen::Matrix4f::Identity();
         coil.block<3, 1>(0, 0) = ch.chpos.ex;

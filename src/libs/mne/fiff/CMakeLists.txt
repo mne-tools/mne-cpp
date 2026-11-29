@@ -9,15 +9,12 @@ project(mne_fiff LANGUAGES CXX)
 set(SOURCES
     fiff_tag.cpp
     fiff_coord_trans.cpp
-    fiff_ch_info.cpp
     fiff_proj.cpp
-    fiff_named_matrix.cpp
     fiff_raw_data.cpp
     fiff_ctf_comp.cpp
     fiff_id.cpp
     fiff_info.cpp
     fiff_dig_point.cpp
-    fiff_ch_pos.cpp
     fiff_cov.cpp
     fiff_stream.cpp
     fiff_info_base.cpp
@@ -52,16 +49,13 @@ set(HEADERS
     fiff_constants.h
     fiff_tag.h
     fiff_coord_trans.h
-    fiff_ch_info.h
     fiff_proj.h
-    fiff_named_matrix.h
     fiff_ctf_comp.h
     fiff_info.h
     fiff_raw_data.h
     fiff_dir_entry.h
     fiff_raw_dir.h
     fiff_dig_point.h
-    fiff_ch_pos.h
     fiff_cov.h
     fiff_stream.h
     fiff_info_base.h

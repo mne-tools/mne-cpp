@@ -20,7 +20,7 @@
  * @c FIFFB_MNE_CTF_COMP_DATA, one matrix per supported compensation
  * grade. @ref mne::FiffCtfComp is the C++ wrapper for one of those matrices: a
  * kind tag selecting the grade, save-as-calibrated flag, and a
- * @ref mne::FiffNamedMatrix whose rows are the gradiometer channel names and
+ * @ref mne::NamedMatrix whose rows are the gradiometer channel names and
  * columns the reference channels.
  *
  * Combined with the source / destination grade fields tracked in
@@ -38,8 +38,8 @@
 
 #include "fiff_global.h"
 #include "fiff_types.h"
-#include "fiff_ch_info.h"
-#include "fiff_named_matrix.h"
+#include <mne/core/channel_info.h>
+#include <mne/core/named_matrix.h>
 
 //=============================================================================================================
 // EIGEN INCLUDES
@@ -126,7 +126,7 @@ public:
      *
      * @return false if a row or column channel is missing from, or ambiguous in, chs.
      */
-    bool calibrate(const std::vector<FiffChInfo>& chs);
+    bool calibrate(const std::vector<ChannelInfo>& chs);
 
 public:
     fiff_int_t ctfkind;      /**< CTF kind. */
@@ -134,7 +134,7 @@ public:
     bool save_calibrated;    /**< If data should be saved calibrated. */
     Eigen::MatrixXd rowcals; /**< Row calibrations. */
     Eigen::MatrixXd colcals; /**< Column calibrations. */
-    FiffNamedMatrix data;    /**< Compensation data. */
+    NamedMatrix data;        /**< Compensation data. */
 };
 } // NAMESPACE
 
