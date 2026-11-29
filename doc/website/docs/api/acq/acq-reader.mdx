@@ -108,7 +108,7 @@ Larger blocks amortise the per-view cost; pass maxSamples = 0 to take everything
 
 **Returns:**
 
-- *[AcqExpected](/docs/api/acq/acq-expected)&lt; [AcqBlockView](/docs/api/acq/acq-block-view) &gt;* — The view, or Timeout, EndOfStream, DeviceStopped, InvalidState (a view is already held).
+- *[AcqExpected](/docs/api/acq/acq-expected)&lt; [AcqBlockView](/docs/api/acq/acq-block-view) &gt;* — The view, or Timeout, EndOfStream, InvalidState (a view is already held, or an invalid reader), InvalidParameter (`minSamples` above the capacity).
 
 ---
 

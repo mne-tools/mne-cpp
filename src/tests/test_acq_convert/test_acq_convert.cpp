@@ -761,6 +761,9 @@ void TestAcqConvert::testDigitalBitsSpectrumPacking()
     QCOMPARE(
         decodeBits(*back, noChannel, AcqMatrixRef<std::uint32_t>::rowMajor(decodedLines.data(), 1, kSamples)).code(),
         AcqErrorCode::InvalidParameter);
+    QCOMPARE(decodeBits(*back, info.bitFields, AcqMatrixRef<std::uint32_t>::rowMajor(decodedLines.data(), 1, kSamples))
+                 .code(),
+             AcqErrorCode::ShapeMismatch); // one row per field
     QVERIFY(ring.reader.release(*back).ok());
 
     // A value wider than its field is truncated to the field and counted.
@@ -772,6 +775,8 @@ void TestAcqConvert::testDigitalBitsSpectrumPacking()
     std::uint16_t truncated = 0;
     std::memcpy(&truncated, next->part(0).at(0, 0), sizeof(truncated));
     QCOMPARE(truncated & 0xC000, 0x4000);
+    QCOMPARE(encodeBits(AcqMatrixRef<const std::uint32_t>::rowMajor(tooWide.data(), 1, 1), outside, *next).error().code(),
+             AcqErrorCode::InvalidParameter);
     ring.writer.commit(1);
 
     Ring floats = makeRing(makeInfo(AcqSampleFormat::Float32, AcqLayout::Interleaved, 1, 0), 64, false);
@@ -782,6 +787,13 @@ void TestAcqConvert::testDigitalBitsSpectrumPacking()
                  .code(),
              AcqErrorCode::UnsupportedFormat);
     QVERIFY(floats.reader.release(*floatView).ok());
+    auto floatWrite = floats.writer.beginWrite(1);
+    QVERIFY(floatWrite);
+    QCOMPARE(encodeBits(AcqMatrixRef<const std::uint32_t>::rowMajor(tooWide.data(), 2, 1), info.bitFields, *floatWrite)
+                 .error()
+                 .code(),
+             AcqErrorCode::UnsupportedFormat); // bit fields need an integer word
+    floats.writer.commit(1);
 }
 
 //=============================================================================================================

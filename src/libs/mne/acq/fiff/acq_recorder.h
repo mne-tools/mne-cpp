@@ -145,7 +145,8 @@ public:
      * @param[in] options   Buffering, splitting, I/O mode, device description, thread policy.
      *
      * @return The recorder, or UnsupportedFormat (complex or segmented stream), DeviceMemory (the ring is in
-     *         GPU memory), InvalidParameter (splitBytes out of range), TooManyReaders, or DeviceIo.
+     *         GPU memory), InvalidParameter (splitBytes out of range), InvalidState (a stream without a
+     *         description), TooManyReaders, or DeviceIo.
      */
     [[nodiscard]] static AcqExpected<AcqRecorder> start(const AcqStream& stream, const std::string& path,
                                                         const AcqRecorderOptions& options = {});

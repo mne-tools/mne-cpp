@@ -59,7 +59,8 @@ ACQFIFFSHARED_EXPORT AcqStreamInfo fromFiffInfo(const mne::FiffInfo& info,
  *                   from kind and unit; an AcqUnit::Unknown channel becomes FIFFV_MISC_CH with
  *                   FIFF_UNIT_NONE rather than a guessed unit.
  *
- * @return The FIFF info, or UnsupportedFormat for complex or segmented streams (no FIFF representation).
+ * @return The FIFF info, or UnsupportedFormat for complex or segmented streams (no FIFF representation),
+ *         InvalidParameter for a corrupt fiff.MeasInfo/1 extension.
  */
 ACQFIFFSHARED_EXPORT AcqExpected<mne::FiffInfo> toFiffInfo(const AcqStreamInfo& info);
 

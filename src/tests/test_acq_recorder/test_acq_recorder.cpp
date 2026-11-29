@@ -32,6 +32,7 @@
 #if !defined(_WIN32)
 #include <csignal>
 #include <sys/resource.h>
+#include <unistd.h>
 #endif
 
 //=============================================================================================================
@@ -66,6 +67,7 @@
 #include <cstring>
 #include <limits>
 #include <string>
+#include <string_view>
 #include <thread>
 #include <vector>
 
@@ -80,6 +82,14 @@ namespace
 {
 
 constexpr double kSfreq = 1000.0;
+
+/** @return Whether @p error has @p code and @p context and its text() starts with the catalogue message. */
+bool isError(const AcqError& error, AcqErrorCode code, std::string_view context)
+{
+    const std::string text = error.text();
+    return error.code() == code && error.context() == context && text.starts_with(acqErrorInfo(code).message) &&
+        text.find(context) != std::string::npos;
+}
 
 /** Raw value of channel @p c at stream sample @p s for @p format; exact in double. */
 double sampleValue(AcqSampleFormat format, std::uint64_t s, std::size_t c)
@@ -357,6 +367,7 @@ private slots:
     void survivesSigkill();
     void reportsErrors();
     void reportsDiskFailure();
+    void reportsSidecarFailure();
     void lifeCycle();
 
 private:
@@ -996,16 +1007,34 @@ void TestAcqRecorder::reportsErrors()
 
     AcqRecorderOptions options;
     options.splitBytes = 2147483649ULL;
-    QCOMPARE(AcqRecorder::start(writer->stream(), path, options).error().code(), AcqErrorCode::InvalidParameter);
+    QVERIFY(isError(AcqRecorder::start(writer->stream(), path, options).error(), AcqErrorCode::InvalidParameter,
+                    "splitBytes above 2 GiB"));
     options.splitBytes = 65536;
-    QCOMPARE(AcqRecorder::start(writer->stream(), path, options).error().code(), AcqErrorCode::InvalidParameter);
+    QVERIFY(isError(AcqRecorder::start(writer->stream(), path, options).error(), AcqErrorCode::InvalidParameter,
+                    "splitBytes smaller than the header and one buffer"));
     options = {};
     options.bufferSamples = std::size_t(1) << 30U;
-    QCOMPARE(AcqRecorder::start(writer->stream(), path, options).error().code(), AcqErrorCode::InvalidParameter);
+    QVERIFY(isError(AcqRecorder::start(writer->stream(), path, options).error(), AcqErrorCode::InvalidParameter,
+                    "bufferSamples too large for a FIFF tag"));
 
     // A directory where the file should be.
     QCOMPARE(AcqRecorder::start(writer->stream(), m_dir.path().toStdString()).error().code(), AcqErrorCode::DeviceIo);
-    QCOMPARE(AcqRecorder::start(AcqStream(), path).error().code(), AcqErrorCode::InvalidState);
+    QVERIFY(isError(AcqRecorder::start(AcqStream(), path).error(), AcqErrorCode::InvalidState,
+                    "the stream has no description"));
+
+    // Samples in GPU memory are not for the CPU to write to disk.
+    const AcqStreamInfo plain = makeInfo(AcqSampleFormat::Float32, AcqLayout::Interleaved, 2, false);
+    constexpr std::size_t kGpuSamples = 64;
+    std::vector<std::byte> gpu(kGpuSamples * plain.frameBytes() + 4096);
+    AcqStreamOptions onGpu;
+    onGpu.lockMemory = false;
+    const auto misalignment = reinterpret_cast<std::uintptr_t>(gpu.data()) % 4096;
+    onGpu.external.data = gpu.data() + (misalignment == 0 ? 0 : 4096 - misalignment);
+    onGpu.external.bytes = kGpuSamples * plain.frameBytes();
+    onGpu.external.memory = {AcqMemoryKind::Device, 0};
+    auto gpuWriter = AcqWriter::create(plain, onGpu);
+    QVERIFY(gpuWriter);
+    QCOMPARE(AcqRecorder::start(gpuWriter->stream(), path).error().code(), AcqErrorCode::DeviceMemory);
 
     AcqStreamInfo complex = makeInfo(AcqSampleFormat::ComplexFloat32, AcqLayout::Interleaved, 2, false);
     auto complexWriter = AcqWriter::create(complex);
@@ -1015,7 +1044,8 @@ void TestAcqRecorder::reportsErrors()
     irregular.sfreq = 0.0;
     auto irregularWriter = AcqWriter::create(irregular);
     QVERIFY(irregularWriter);
-    QCOMPARE(AcqRecorder::start(irregularWriter->stream(), path).error().code(), AcqErrorCode::UnsupportedFormat);
+    QVERIFY(isError(AcqRecorder::start(irregularWriter->stream(), path).error(), AcqErrorCode::UnsupportedFormat,
+                    "FIFF raw data needs a sampling rate"));
 
     AcqStreamOptions oneReader;
     oneReader.maxReaders = 1;
@@ -1030,7 +1060,8 @@ void TestAcqRecorder::reportsErrors()
     for (const AcqBidsPath& bad : {AcqBidsPath{"", "01", "", "x", "", ""}, AcqBidsPath{root, "", "", "x", "", ""},
                                    AcqBidsPath{root, "0_1", "", "x", "", ""}, AcqBidsPath{root, "01", "", "", "", ""},
                                    AcqBidsPath{root, "01", "a b", "x", "", ""}, AcqBidsPath{root, "01", "", "x", "1-2", ""}}) {
-        QCOMPARE(AcqRecorder::start(writer->stream(), bad).error().code(), AcqErrorCode::InvalidParameter);
+        QVERIFY(isError(AcqRecorder::start(writer->stream(), bad).error(), AcqErrorCode::InvalidParameter,
+                        "BIDS needs a root, and alphanumeric subject and task labels"));
     }
 
     // A thread policy the system refuses fails start().
@@ -1075,6 +1106,33 @@ void TestAcqRecorder::reportsDiskFailure()
     // What reached the disk is still readable.
     FiffRawData raw(path.toStdString());
     QVERIFY(raw.last_samp >= 0);
+#endif
+}
+
+//=============================================================================================================
+
+void TestAcqRecorder::reportsSidecarFailure()
+{
+#if defined(_WIN32)
+    QSKIP("directory permissions are POSIX");
+#else
+    if (geteuid() == 0) {
+        QSKIP("root ignores directory permissions");
+    }
+    // The data reach the open file; the BIDS sidecars that stop() writes next to it cannot be created.
+    const QString root = m_dir.filePath(QStringLiteral("bids_readonly"));
+    auto writer = AcqWriter::create(makeInfo(AcqSampleFormat::Float32, AcqLayout::Interleaved, 2, false));
+    QVERIFY(writer);
+    auto recorder = AcqRecorder::start(writer->stream(), AcqBidsPath{root.toStdString(), "01", "", "rest", "", ""});
+    QVERIFY(recorder);
+    QVERIFY(produce(*writer, AcqSampleFormat::Float32, 0, 100));
+    writer->finish();
+    const QString megDir = root + QStringLiteral("/sub-01/meg");
+    QVERIFY(QFile::setPermissions(megDir, QFileDevice::ReadOwner | QFileDevice::ExeOwner));
+    const AcqError error = recorder->stop();
+    QVERIFY(QFile::setPermissions(megDir, QFileDevice::ReadOwner | QFileDevice::WriteOwner | QFileDevice::ExeOwner));
+    QVERIFY(isError(error, AcqErrorCode::DeviceIo,
+                    "cannot write the BIDS sidecars of " + recorder->files().front()));
 #endif
 }
 

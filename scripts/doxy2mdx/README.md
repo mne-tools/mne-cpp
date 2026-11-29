@@ -147,3 +147,17 @@ and the explorer thumbnail are drawn. In CI the `ExampleFigures` job
 --example-figures`, which fails on an example that has to publish a figure and
 has none. `scripts/quality/audit_example_figures.py --check` keeps the list of
 examples without a figure from growing.
+
+## Acquisition error page
+
+`generate_acq_errors.py` writes `doc/website/docs/manual/acq-errors.mdx` from the
+`AcqError` catalogue (`kCatalogue` in `src/libs/mne/acq/acq_error.cpp`, values
+and causes from `AcqErrorCode` in `acq_error.h`): one heading per code whose id
+is the part of its `docAnchor` after `#`, so `acq-errors#timeout` resolves to
+`https://mne-cpp.github.io/docs/manual/acq-errors#timeout`. Run it after
+changing the catalogue; `doc/check-docs.sh` runs it with `--check`, which fails
+when the committed page differs:
+
+```bash
+python3 scripts/doxy2mdx/generate_acq_errors.py [--check]
+```

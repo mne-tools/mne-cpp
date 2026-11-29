@@ -202,7 +202,7 @@ public:
      *
      * @param[in] wait   How beginWrite() waits for space.
      *
-     * @return The writer, or WrongDirection (input stream), WriterInUse.
+     * @return The writer, or WrongDirection (input stream), WriterInUse, InvalidState (an invalid stream).
      */
     [[nodiscard]] AcqExpected<AcqWriter> writer(AcqWait wait = AcqWait::Block) const;
 
@@ -239,7 +239,7 @@ public:
      * @param[in] info      Stream description (version 0), including the direction.
      * @param[in] options   Ring and real-time options.
      *
-     * @return The writer, or InvalidParameter, InvalidBuffer, OutOfMemory, PlatformUnsupported.
+     * @return The writer, or UnsupportedFormat, InvalidParameter, InvalidBuffer, OutOfMemory.
      */
     [[nodiscard]] static AcqExpected<AcqWriter> create(AcqStreamInfo info, const AcqStreamOptions& options = {});
 

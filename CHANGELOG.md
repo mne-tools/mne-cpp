@@ -391,6 +391,16 @@ aliases; replace the old spelling as below.
   Qt-free tool fails CI on a single Qt token, include or link. The quality
   dashboard shows one G13 row each for libraries, tools and applications
   (T10.1).
+- Every acquisition error has a documentation page and a test (T2.6): the
+  manual page *Acquisition Errors* is generated from the `AcqError`
+  catalogue by `scripts/doxy2mdx/generate_acq_errors.py`, so every
+  `acq-errors#...` anchor resolves and `doc/check-docs.sh` fails when page and
+  catalogue differ. Every error path of the public `mne_acq` API, the FIFF
+  recorder and replay and the scheme registry is asserted with its code and
+  context, and a quality test fails when a code has no test assertion. The
+  documented return codes of `AcqReader::acquire`, `AcqWriter::create`,
+  `AcqStream::writer`, `AcqRecorder::start` and `toFiffInfo` now match the
+  code.
 - The coverage gate also holds every library, application, MNE Scan plugin
   and tool to a floor of its own (`unit_floors` in `coverage_policy.json`,
   whole percents seeded from the last coverage run); a unit without a floor

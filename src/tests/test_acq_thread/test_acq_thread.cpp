@@ -15,6 +15,9 @@
 //=============================================================================================================
 
 #include <mne/acq/acq.h>
+#if defined(__linux__)
+#include <sys/resource.h>
+#endif
 
 //=============================================================================================================
 // QT INCLUDES
@@ -58,6 +61,7 @@ private slots:
     void testPinThisThread();
     void testPinRejectsBadCpus();
     void testPriority();
+    void testPriorityPermissionDenied();
     void testStartThread();
     void testBackendThreadPolicy_data();
     void testBackendThreadPolicy();
@@ -150,6 +154,35 @@ void TestAcqThread::testPriority()
 #endif
         QVERIFY2(e.ok() || refused, (std::to_string(i) + ": " + e.text()).c_str());
     }
+}
+
+//=============================================================================================================
+
+void TestAcqThread::testPriorityPermissionDenied()
+{
+#if !defined(__linux__)
+    QSKIP("RLIMIT_RTPRIO limits realtime priorities on Linux only");
+#else
+    // Without CAP_SYS_NICE a soft RLIMIT_RTPRIO of 0 refuses SCHED_FIFO; that is PermissionDenied, not DeviceIo.
+    rlimit original{};
+    QCOMPARE(getrlimit(RLIMIT_RTPRIO, &original), 0);
+    rlimit none = original;
+    none.rlim_cur = 0;
+    QCOMPARE(setrlimit(RLIMIT_RTPRIO, &none), 0);
+    AcqError refused;
+    std::thread worker([&refused] {
+        refused = acqSetThisThreadPriority(AcqThreadPriority::Realtime);
+        static_cast<void>(acqSetThisThreadPriority(AcqThreadPriority::Normal));
+    });
+    worker.join();
+    QCOMPARE(setrlimit(RLIMIT_RTPRIO, &original), 0);
+    if (refused.ok()) {
+        QSKIP("this process may raise its priority without a limit (CAP_SYS_NICE)");
+    }
+    QCOMPARE(refused.code(), AcqErrorCode::PermissionDenied);
+    QVERIFY(refused.context().starts_with("SCHED_FIFO: "));
+    QVERIFY(refused.text().starts_with(acqErrorInfo(AcqErrorCode::PermissionDenied).message));
+#endif
 }
 
 //=============================================================================================================

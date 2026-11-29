@@ -32,6 +32,7 @@
 #include <memory>
 #include <set>
 #include <string>
+#include <string_view>
 
 //=============================================================================================================
 // USED NAMESPACES
@@ -59,6 +60,7 @@ private slots:
 void TestAcqError::testCatalogueIsComplete()
 {
     std::set<std::string_view> names;
+    std::set<std::string_view> anchors;
     std::size_t entries = 0;
     for (int v = 0; v <= 0xFFFF; ++v) {
         const auto code = static_cast<AcqErrorCode>(v);
@@ -70,7 +72,10 @@ void TestAcqError::testCatalogueIsComplete()
         QVERIFY2(!info.name.empty(), qPrintable(QString("code %1 has no name").arg(v)));
         QVERIFY2(!info.message.empty(), info.name.data());
         QVERIFY2(code == AcqErrorCode::None || !info.fix.empty(), info.name.data());
-        QVERIFY2(!info.docAnchor.empty(), info.name.data());
+        // Anchors resolve on the generated page doc/website/docs/manual/acq-errors.mdx.
+        constexpr std::string_view kPage = "acq-errors#";
+        QVERIFY2(info.docAnchor.starts_with(kPage) && info.docAnchor.size() > kPage.size(), info.name.data());
+        QVERIFY2(anchors.insert(info.docAnchor).second, info.name.data());
         QVERIFY2(names.insert(info.name).second, info.name.data());
     }
     // None, 8 data-path codes and 20 control-path codes; update when codes are added.

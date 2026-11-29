@@ -86,6 +86,10 @@ enum class AcqErrorCode : std::uint16_t
 //=============================================================================================================
 /**
  * Catalogue entry of one error code. All strings have static storage duration.
+ *
+ * The docAnchor is relative to the user manual: "acq-errors#timeout" is
+ * https://mne-cpp.github.io/docs/manual/acq-errors#timeout. That page is generated from this catalogue by
+ * scripts/doxy2mdx/generate_acq_errors.py.
  */
 struct AcqErrorInfo
 {

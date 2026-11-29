@@ -34,8 +34,10 @@
 #include <chrono>
 #include <cmath>
 #include <cstring>
+#include <memory>
 #include <set>
 #include <string>
+#include <string_view>
 #include <thread>
 #include <vector>
 
@@ -62,6 +64,45 @@ AcqStreamInfo channelsInfo(std::string name, AcqDirection direction, std::size_t
     }
     return info;
 }
+
+/** @return Whether @p error has @p code and @p context and its text() starts with the catalogue message. */
+bool isError(const AcqError& error, AcqErrorCode code, std::string_view context)
+{
+    const std::string text = error.text();
+    return error.code() == code && error.context() == context && text.starts_with(acqErrorInfo(code).message) &&
+        text.find(context) != std::string::npos;
+}
+
+/** A backend that offers controls but implements none of them, so AcqDevice reaches the AcqBackend defaults. */
+class ControlsOnlyBackend : public AcqBackend
+{
+public:
+    AcqDeviceDescription description() const override
+    {
+        return {"controls-only", "", "test device", "controls-only://"};
+    }
+
+    AcqError start() override
+    {
+        return {};
+    }
+
+    void stop() override
+    {
+    }
+
+    std::vector<AcqControlInfo> controls() const override
+    {
+        AcqControlInfo level;
+        level.id = "level";
+        level.type = AcqValueType::Double;
+        level.writable = true;
+        AcqControlInfo ping;
+        ping.id = "ping";
+        ping.kind = AcqControlKind::Command;
+        return {level, ping};
+    }
+};
 
 /** What the device asked of a FakeBackend; outlives the backend, which close() destroys. */
 struct Calls
@@ -288,6 +329,8 @@ private slots:
     void testImpedances();
     void testControlQueueUnderContention();
     void testControlsAreChecked();
+    void testBackendControlDefaults();
+    void testCommandTimeout();
     void testSyntheticControls();
 };
 
@@ -1324,22 +1367,68 @@ void TestAcqDevice::testControlsAreChecked()
 {
     auto device = AcqDevice::open("synthetic://?realtime=1&seed=1");
     QVERIFY(device);
-    QCOMPARE(device->read("nothing").error().code(), AcqErrorCode::InvalidParameter);
-    QCOMPARE(device->write("gain", AcqValue(std::string("2"))).code(), AcqErrorCode::InvalidParameter);
-    QCOMPARE(device->write("gain", AcqValue(-1.0)).code(), AcqErrorCode::InvalidParameter);
-    QCOMPARE(device->write("gain", AcqValue(std::nan(""))).code(), AcqErrorCode::InvalidParameter);
-    QCOMPARE(device->write("samples", AcqValue(std::int64_t(1))).code(), AcqErrorCode::InvalidParameter); // status
-    QCOMPARE(device->read("inject_event").error().code(), AcqErrorCode::InvalidParameter);                // command
+    QVERIFY(isError(device->read("nothing").error(), AcqErrorCode::InvalidParameter, "no control nothing"));
+    const std::string_view wrongValue = "gain: the value has the wrong type or is out of range";
+    QVERIFY(isError(device->write("gain", AcqValue(std::string("2"))), AcqErrorCode::InvalidParameter, wrongValue));
+    QVERIFY(isError(device->write("gain", AcqValue(-1.0)), AcqErrorCode::InvalidParameter, wrongValue));
+    QVERIFY(isError(device->write("gain", AcqValue(std::nan(""))), AcqErrorCode::InvalidParameter, wrongValue));
+    QVERIFY(isError(device->write("samples", AcqValue(std::int64_t(1))), AcqErrorCode::InvalidParameter,
+                    "samples cannot be set")); // status
+    QVERIFY(isError(device->write("nothing", AcqValue(1.0)), AcqErrorCode::InvalidParameter, "no control nothing"));
+    QVERIFY(isError(device->read("inject_event").error(), AcqErrorCode::InvalidParameter,
+                    "inject_event is a command; invoke it"));
     const std::array<AcqValue, 1> code{AcqValue(std::int64_t(7))};
-    QCOMPARE(device->invoke("inject_event", code).error().code(), AcqErrorCode::InvalidState); // only while running
-    QCOMPARE(device->invoke("inject_event").error().code(), AcqErrorCode::InvalidParameter);   // one argument
+    QVERIFY(isError(device->invoke("inject_event", code).error(), AcqErrorCode::InvalidState,
+                    "inject_event cannot run in this state")); // only while running
+    QVERIFY(isError(device->invoke("inject_event").error(), AcqErrorCode::InvalidParameter,
+                    "inject_event takes 1 arguments"));
     const std::array<AcqValue, 1> zero{AcqValue(std::int64_t(0))};
-    QCOMPARE(device->invoke("inject_event", zero).error().code(), AcqErrorCode::InvalidParameter); // codes start at 1
-    QVERIFY(device->write("gain", AcqValue(std::int64_t(3))).ok());                                // an integer is a valid number
+    QVERIFY(isError(device->invoke("inject_event", zero).error(), AcqErrorCode::InvalidParameter,
+                    "inject_event: argument 1 has the wrong type or is out of range")); // codes start at 1
+    QVERIFY(isError(device->invoke("nothing").error(), AcqErrorCode::InvalidParameter, "no control nothing"));
+    QVERIFY(isError(device->invoke("gain").error(), AcqErrorCode::InvalidParameter, "gain is not a command"));
+    QVERIFY(device->write("gain", AcqValue(std::int64_t(3))).ok()); // an integer is a valid number
     QCOMPARE(std::get<double>(*device->read("gain")), 3.0);
     device->close();
     QVERIFY(device->controls().size() == 4); // the description outlives the backend
-    QCOMPARE(device->write("gain", AcqValue(1.0)).code(), AcqErrorCode::InvalidState);
+    QVERIFY(isError(device->write("gain", AcqValue(1.0)), AcqErrorCode::InvalidState, "gain cannot be set in this state"));
+    QCOMPARE(device->read("gain").error().code(), AcqErrorCode::InvalidState);
+    QVERIFY(isError(device->invoke("inject_event", code).error(), AcqErrorCode::InvalidState,
+                    "inject_event cannot run in this state"));
+}
+
+//=============================================================================================================
+
+void TestAcqDevice::testBackendControlDefaults()
+{
+    // A control that the backend lists but does not implement reaches the AcqBackend defaults.
+    AcqDevice device{std::make_unique<ControlsOnlyBackend>()};
+    QCOMPARE(device.controls().size(), std::size_t(2));
+    QCOMPARE(device.read("level").error().code(), AcqErrorCode::NotSupported);
+    QCOMPARE(device.write("level", AcqValue(1.0)).code(), AcqErrorCode::NotSupported);
+    QCOMPARE(device.invoke("ping").error().code(), AcqErrorCode::NotSupported);
+    QVERIFY(device.measureImpedances().error() == AcqErrorCode::NotSupported);
+    QVERIFY(device.start().ok());
+    QCOMPARE(device.invoke("ping").error().code(), AcqErrorCode::NotSupported);
+    QVERIFY(device.stop().ok());
+}
+
+//=============================================================================================================
+
+void TestAcqDevice::testCommandTimeout()
+{
+    // One block of 100 s: after the first block the producer serves the next command only 100 s later.
+    auto device = AcqDevice::open("synthetic://?realtime=1&block=100000&eeg=1&seed=1");
+    QVERIFY(device);
+    QVERIFY(device->start().ok());
+    const std::array<AcqValue, 1> code{AcqValue(std::int64_t(3))};
+    AcqExpected<AcqValue> result = AcqValue();
+    for (int attempt = 0; attempt < 2 && result; ++attempt) {
+        result = device->invoke("inject_event", code, 20ms); // the first may still meet the first block
+    }
+    QVERIFY(!result);
+    QVERIFY(isError(result.error(), AcqErrorCode::Timeout, "the command did not run within the timeout"));
+    QVERIFY(device->stop().ok());
 }
 
 //=============================================================================================================

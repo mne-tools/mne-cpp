@@ -411,6 +411,11 @@ void TestAcqFiffReplay::rejectsBadUris()
     };
     QCOMPARE(code("fiff://"), AcqErrorCode::InvalidParameter);
     QCOMPARE(code(uriOf(m_dir.filePath("missing_raw.fif"))), AcqErrorCode::DeviceNotFound);
+    const std::string missing = m_dir.filePath("missing_raw.fif").toStdString();
+    const AcqError notFound = AcqDevice::open(uriOf(QString::fromStdString(missing))).error();
+    const std::string expected = "fiff://" + missing + ": no such file";
+    QVERIFY(notFound.context() == expected);
+    QVERIFY(notFound.text().starts_with(acqErrorInfo(AcqErrorCode::DeviceNotFound).message));
     QCOMPARE(code(uriOf(m_float, "start=0.25")), AcqErrorCode::InvalidParameter);
     QCOMPARE(code(uriOf(m_float, "stim=STI%20999")), AcqErrorCode::InvalidParameter);
     QCOMPARE(code(uriOf(m_float, "speed=0")), AcqErrorCode::InvalidParameter);

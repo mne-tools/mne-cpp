@@ -227,6 +227,7 @@ const sidebars: SidebarsConfig = {
                             label: 'Acquisition',
                             items: [
                                 'manual/tools-acq',
+                                'manual/acq-errors',
                                 'manual/tools-rt-server',
                             ],
                         },

@@ -527,6 +527,10 @@ void TestAcqStream::testCreateValidation()
     AcqStreamInfo badFormat = makeInfo(4);
     badFormat.format = static_cast<AcqSampleFormat>(99);
     QVERIFY(AcqWriter::create(badFormat, options(64)).error() == AcqErrorCode::UnsupportedFormat);
+    // 2^56 samples of 16 bytes (2^60 bytes) exceed every address space, so the ring cannot be mapped.
+    const AcqError huge = AcqWriter::create(makeInfo(4), options(std::size_t(1) << 56U)).error();
+    QVERIFY(huge == AcqErrorCode::OutOfMemory);
+    QVERIFY(huge.text().starts_with(acqErrorInfo(AcqErrorCode::OutOfMemory).message));
 
     auto eventsOnly = AcqWriter::create(makeInfo(0), options(64));
     QVERIFY(eventsOnly);
@@ -1713,6 +1717,7 @@ void TestAcqStream::testInvalidHandles()
     QCOMPARE(writer.space(), std::size_t(0));
     QCOMPARE(writer.earliestWritableSample(), std::uint64_t(0));
     QVERIFY(writer.beginWrite(1).error() == AcqErrorCode::InvalidState);
+    QVERIFY(writer.waitForSpace(1, 0ns).code() == AcqErrorCode::InvalidState);
     QVERIFY(writer.beginWriteAt(0, 1).error() == AcqErrorCode::InvalidState);
     QVERIFY(writer.pushEvent(AcqEvent()).code() == AcqErrorCode::InvalidState);
     QVERIFY(writer.pushSegment(AcqSegmentHeader(), {}).code() == AcqErrorCode::InvalidState);
@@ -1848,6 +1853,7 @@ void TestAcqStream::testOutputDeviceGoneAndLimits()
 {
     auto writer = AcqWriter::create(makeInfo(2, AcqLayout::Interleaved, AcqDirection::Output), options(16));
     QVERIFY(writer->beginWrite(17).error() == AcqErrorCode::InvalidParameter);
+    QVERIFY(writer->waitForSpace(17, 0ns).code() == AcqErrorCode::InvalidParameter);
     QVERIFY(writer->beginWriteAt(0, 17).error() == AcqErrorCode::InvalidParameter);
     {
         AcqReaderOptions gating;

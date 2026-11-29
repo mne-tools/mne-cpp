@@ -130,6 +130,11 @@ board.start_stream()
 | 1 | Usage error (unknown command, missing argument, invalid number) |
 | 2 | The source could not be opened or read, or the output could not be written |
 
+On exit code 2, `mne_acq` prints the message of the acquisition error, what it refers to (URI or file) and the
+fix. Every error code is explained on [Acquisition Errors](acq-errors.mdx); for example, an unregistered URI
+scheme is [`UnknownScheme`](acq-errors.mdx#unknown-scheme) and a missing file is
+[`DeviceNotFound`](acq-errors.mdx#device-not-found).
+
 ## Examples
 
 Record 60 s of a synthetic session and check the result in MNE-Python:
@@ -163,3 +168,5 @@ mne_acq record lsl://SampleMEG sample_copy_raw.fif --duration 30
 
 [mne_rt_server](tools-rt-server.mdx) serves a source to MNE Scan and other MNE-CPP clients over the FIFF real-time
 protocol; its FiffSimulator replays files through the same `fiff://` source.
+
+[Acquisition Errors](acq-errors.mdx) lists every error code of the acquisition API with its cause and fix.

@@ -10,6 +10,8 @@
 #      current (doc/build-api-docs.sh --check) and the @snippet contract.
 #   2. Examples gallery: committed pages current; the figures and console output
 #      of the examples' run (G11), generated on the fly, never committed.
+#      The acquisition error page (manual/acq-errors.mdx) matches the AcqError
+#      catalogue in src/libs/mne/acq/acq_error.cpp (T2.6).
 #   3. Quality page matches doc/release/v<version>/*.json.
 #   4. Screenshots: every manifest shot present and valid (validate_screenshots.py).
 #   5. Docusaurus build: broken links, anchors and images fail it.
@@ -43,7 +45,7 @@ while [ $# -gt 0 ]; do
     --screenshots) SCREENSHOTS="${2:-}"; shift 2 ;;
     --example-figures) EXAMPLE_FIGURES="${2:-}"; shift 2 ;;
     --skip-site) BUILD_SITE=false; shift ;;
-    -h|--help) sed -n '5,28p' "$0"; exit 0 ;;
+    -h|--help) sed -n '5,30p' "$0"; exit 0 ;;
     *) echo "error: unknown argument '$1'" >&2; exit 2 ;;
   esac
 done
@@ -65,6 +67,9 @@ if [ -z "$EXAMPLE_FIGURES" ]; then
   EXAMPLE_FIGURES="$GALLERY"
 fi
 python3 scripts/doxy2mdx/generate_examples.py --check --require-figures --figures "$EXAMPLE_FIGURES"
+
+step "Acquisition error catalogue page"
+python3 scripts/doxy2mdx/generate_acq_errors.py --check
 
 step "Doxygen @snippet contract"
 MNE_REQUIRE_DOXYGEN=1 python3 -m unittest scripts/quality/tests/test_doxygen_snippets.py
