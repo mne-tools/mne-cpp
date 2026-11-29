@@ -6,9 +6,9 @@
     "commit": "3e9e14a165557b9ebd90db097e4f91d5cd531424"
   },
   "summary": {
-    "directories": 311,
+    "directories": 312,
     "registration": {
-      "unconditional": 298,
+      "unconditional": 299,
       "conditional": 10,
       "unregistered": 3
     },
@@ -20,10 +20,10 @@
       "freesurfer": 3,
       "python": 14,
       "sample-data": 23,
-      "test-data": 124
+      "test-data": 125
     },
     "gui": 50,
-    "with_qskip": 105,
+    "with_qskip": 106,
     "ci_excluded": {},
     "retry_paths": [],
     "ci": {
@@ -37,6 +37,7 @@
           "test_ml_decoding_spoc",
           "test_ml_decoding_ssd",
           "test_mne_acq_bench",
+          "test_mne_acq_soak",
           "test_network",
           "test_stats_cluster",
           "test_stats_cov_estimators",
@@ -109,6 +110,7 @@
           "test_ml_decoding_spoc",
           "test_ml_decoding_ssd",
           "test_mne_acq_bench",
+          "test_mne_acq_soak",
           "test_network",
           "test_stats_cluster",
           "test_stats_cov_estimators",
@@ -181,6 +183,7 @@
           "test_ml_decoding_spoc",
           "test_ml_decoding_ssd",
           "test_mne_acq_bench",
+          "test_mne_acq_soak",
           "test_network",
           "test_stats_cluster",
           "test_stats_cov_estimators",
@@ -253,6 +256,7 @@
           "test_ml_decoding_spoc",
           "test_ml_decoding_ssd",
           "test_mne_acq_bench",
+          "test_mne_acq_soak",
           "test_network",
           "test_stats_cluster",
           "test_stats_cov_estimators",
@@ -325,6 +329,7 @@
           "test_ml_decoding_spoc",
           "test_ml_decoding_ssd",
           "test_mne_acq_bench",
+          "test_mne_acq_soak",
           "test_network",
           "test_stats_cluster",
           "test_stats_cov_estimators",
@@ -397,6 +402,7 @@
           "test_ml_decoding_spoc",
           "test_ml_decoding_ssd",
           "test_mne_acq_bench",
+          "test_mne_acq_soak",
           "test_network",
           "test_stats_cluster",
           "test_stats_cov_estimators",
@@ -6810,6 +6816,40 @@
       "requirements": [],
       "gui": false,
       "qskip_sites": 0,
+      "spawns_processes": true,
+      "ci_excluded_on": [],
+      "ci": {
+        "macos-26": "absent",
+        "macos-26-qt-min": "absent",
+        "ubuntu-24.04": "absent",
+        "ubuntu-24.04-qt-min": "absent",
+        "windows-2025-vs2026": "absent",
+        "windows-2025-vs2026-qt-min": "absent"
+      },
+      "registry_classes": []
+    },
+    {
+      "name": "test_mne_acq_soak",
+      "cmake": "src/tests/test_mne_acq_soak/CMakeLists.txt",
+      "registration": {
+        "state": "unconditional",
+        "via": "src/tests/CMakeLists.txt",
+        "conditions": [],
+        "early_return_guard": null,
+        "unregistered_reason": null
+      },
+      "add_test_names": [
+        "test_mne_acq_soak"
+      ],
+      "labels": [
+        "integration"
+      ],
+      "timeout": 180,
+      "requirements": [
+        "test-data"
+      ],
+      "gui": false,
+      "qskip_sites": 2,
       "spawns_processes": true,
       "ci_excluded_on": [],
       "ci": {
