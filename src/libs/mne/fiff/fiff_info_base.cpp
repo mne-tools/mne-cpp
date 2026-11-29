@@ -306,7 +306,7 @@ void FiffInfoBase::mne_read_meg_comp_eeg_ch_info(std::vector<ChannelInfo>& megp,
                                                  int& nmeg_compp,
                                                  std::vector<ChannelInfo>& eegp,
                                                  int& neegp,
-                                                 FiffCoordTrans& meg_head_t,
+                                                 mne::Transform& meg_head_t,
                                                  FiffId& idp) const
 {
     for (int k = 0; k < nchan; k++) {

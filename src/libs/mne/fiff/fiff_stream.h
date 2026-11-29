@@ -91,7 +91,7 @@ class NamedMatrix;
 class FiffDigPoint;
 class ChannelInfo;
 class ChannelPosition;
-class FiffCoordTrans;
+class Transform;
 class FiffDigitizerData;
 class FiffAnnotations;
 struct FiffDeviceInfo;
@@ -630,7 +630,7 @@ public:
      *
      * @return the position where the coordinate transformation struct was written to.
      */
-    fiff_long_t write_coord_trans(const FiffCoordTrans& trans);
+    fiff_long_t write_coord_trans(const Transform& trans);
 
     //=========================================================================================================
     /**

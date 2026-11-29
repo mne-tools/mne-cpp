@@ -176,12 +176,12 @@ void MNEFiffContents::print_ch_info(std::FILE* out, const FiffTag& tag)
 
 void MNEFiffContents::print_transform(std::FILE* out, const FiffTag& tag)
 {
-    FiffCoordTrans t = tag.to_coord_trans();
+    mne::Transform t = tag.to_coord_trans();
     int k, p;
     int frame;
     std::print(out, "\t");
     for (frame = t.from, k = 0; k < 2; k++) {
-        std::print(out, "{}", mne::FiffCoordTrans::frame_name(frame));
+        std::print(out, "{}", mne::Transform::frame_name(frame));
         if (k == 0) {
             std::print(out, " -> ");
             frame = t.to;

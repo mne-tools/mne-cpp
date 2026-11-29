@@ -101,7 +101,7 @@ FwdCoil::~FwdCoil()
 
 //=============================================================================================================
 
-std::unique_ptr<FwdCoil> FwdCoil::create_eeg_el(const ChannelInfo& ch, const FiffCoordTrans& t)
+std::unique_ptr<FwdCoil> FwdCoil::create_eeg_el(const ChannelInfo& ch, const mne::Transform& t)
 {
     if (ch.kind != FIFFV_EEG_CH) {
         mne::Log::warning("{} is not an EEG channel. Cannot create an electrode definition.", ch.ch_name);
@@ -129,8 +129,8 @@ std::unique_ptr<FwdCoil> FwdCoil::create_eeg_el(const ChannelInfo& ch, const Fif
      * Optional coordinate transformation
      */
     if (!t.empty()) {
-        FiffCoordTrans::apply_trans(res->r0.data(), t, FIFFV_MOVE);
-        FiffCoordTrans::apply_trans(res->ex.data(), t, FIFFV_MOVE);
+        mne::Transform::apply_trans(res->r0.data(), t, FIFFV_MOVE);
+        mne::Transform::apply_trans(res->ex.data(), t, FIFFV_MOVE);
         res->coord_frame = t.to;
     } else
         res->coord_frame = FIFFV_COORD_HEAD;

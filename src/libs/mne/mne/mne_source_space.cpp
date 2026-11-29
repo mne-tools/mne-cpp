@@ -32,12 +32,13 @@
 #include "mne_hemisphere.h"
 #include "filter_thread_arg.h"
 #include <mne/base/log.h>
-#include <mne/fiff/fiff_coord_trans.h>
+#include <mne/core/transform.h>
 #include <mne/fiff/fiff_constants.h>
 #include <mne/fiff/fiff_sparse_matrix.h>
 #include <mne/fiff/fiff_stream.h>
 #include <mne/fiff/fiff_tag.h>
 #include <mne/fiff/fiff_byte_swap.h>
+#include <mne/fiff/fiff_trans_io.h>
 
 //=============================================================================================================
 // STL INCLUDES
@@ -62,7 +63,7 @@
 #include <cmath>
 #include <numbers>
 
-using mne::FiffCoordTrans;
+using mne::Transform;
 
 constexpr int X = 0;
 constexpr int Y = 1;
@@ -986,7 +987,7 @@ void MNESourceSpace::update_inuse(Eigen::VectorXi new_inuse)
 
 //=============================================================================================================
 
-int MNESourceSpace::transform_source_space(const FiffCoordTrans& t)
+int MNESourceSpace::transform_source_space(const mne::Transform& t)
 /*
      * Transform source space data into another coordinate frame
      */
@@ -999,12 +1000,12 @@ int MNESourceSpace::transform_source_space(const FiffCoordTrans& t)
         return FAIL;
     }
     for (k = 0; k < np; k++) {
-        FiffCoordTrans::apply_trans(&rr(k, 0), t, FIFFV_MOVE);
-        FiffCoordTrans::apply_trans(&nn(k, 0), t, FIFFV_NO_MOVE);
+        mne::Transform::apply_trans(&rr(k, 0), t, FIFFV_MOVE);
+        mne::Transform::apply_trans(&nn(k, 0), t, FIFFV_NO_MOVE);
     }
     if (!tris.empty()) {
         for (k = 0; k < ntri; k++)
-            FiffCoordTrans::apply_trans(tris[k].nn.data(), t, FIFFV_NO_MOVE);
+            mne::Transform::apply_trans(tris[k].nn.data(), t, FIFFV_NO_MOVE);
     }
     coord_frame = t.to;
     return OK;
@@ -1230,7 +1231,7 @@ std::unique_ptr<MNESourceSpace> MNESourceSpace::load_surface_geom(const std::fil
 
 //=============================================================================================================
 
-static std::optional<FiffCoordTrans> make_voxel_ras_trans(const Eigen::Vector3f& r0,
+static std::optional<mne::Transform> make_voxel_ras_trans(const Eigen::Vector3f& r0,
                                                           const Eigen::Vector3f& x_ras,
                                                           const Eigen::Vector3f& y_ras,
                                                           const Eigen::Vector3f& z_ras,
@@ -1241,7 +1242,7 @@ static std::optional<FiffCoordTrans> make_voxel_ras_trans(const Eigen::Vector3f&
     rot.row(1) = y_ras.transpose() * voxel_size[1];
     rot.row(2) = z_ras.transpose() * voxel_size[2];
 
-    return FiffCoordTrans(FIFFV_MNE_COORD_MRI_VOXEL, FIFFV_COORD_MRI, rot, r0);
+    return mne::Transform(FIFFV_MNE_COORD_MRI_VOXEL, FIFFV_COORD_MRI, rot, r0);
 }
 
 std::unique_ptr<MNESourceSpace> MNESourceSpace::make_volume_source_space(const MNESurface& surf, float grid, float exclude, float mindist)
@@ -1417,7 +1418,7 @@ std::unique_ptr<MNESourceSpace> MNESourceSpace::make_volume_source_space(const M
     {
         std::vector<std::unique_ptr<MNESourceSpace>> sp_vec;
         sp_vec.push_back(std::move(sp));
-        if (filter_source_spaces(surf, mindist, FiffCoordTrans(), sp_vec, nullptr) != OK) {
+        if (filter_source_spaces(surf, mindist, mne::Transform(), sp_vec, nullptr) != OK) {
             return nullptr;
         }
         sp = std::move(sp_vec[0]);
@@ -1476,7 +1477,7 @@ std::unique_ptr<MNESourceSpace> MNESourceSpace::make_volume_source_space(const M
 
 //=============================================================================================================
 
-int MNESourceSpace::filter_source_spaces(const MNESurface& bounding, float limit, const FiffCoordTrans& mri_head_t, std::vector<std::unique_ptr<MNESourceSpace>>& spaces, std::ostream* filtered)
+int MNESourceSpace::filter_source_spaces(const MNESurface& bounding, float limit, const mne::Transform& mri_head_t, std::vector<std::unique_ptr<MNESourceSpace>>& spaces, std::ostream* filtered)
 /*
      * Remove all source space points closer to the surface than a given limit
      */
@@ -1521,9 +1522,9 @@ int MNESourceSpace::filter_source_spaces(const MNESurface& bounding, float limit
         s = spaces[k].get();
         for (p1 = 0; p1 < s->np; p1++)
             if (s->inuse[p1]) {
-                r1 = s->rr.row(p1).transpose(); /* Transform the point to MRI coordinates */
+                r1 = s->rr.row(p1).transpose(); /* mne::Transform the point to MRI coordinates */
                 if (s->coord_frame == FIFFV_COORD_HEAD)
-                    FiffCoordTrans::apply_inverse_trans(r1.data(), mri_head_t, FIFFV_MOVE);
+                    mne::Transform::apply_inverse_trans(r1.data(), mri_head_t, FIFFV_MOVE);
                 /*
                 * Check that the source is inside the inner skull surface
                 */
@@ -1584,10 +1585,10 @@ void MNESourceSpace::filter_source_space(FilterThreadArg* arg)
 
     for (p1 = 0; p1 < a->s->np; p1++) {
         if (a->s->inuse[p1]) {
-            r1 = a->s->rr.row(p1).transpose(); /* Transform the point to MRI coordinates */
+            r1 = a->s->rr.row(p1).transpose(); /* mne::Transform the point to MRI coordinates */
             if (a->s->coord_frame == FIFFV_COORD_HEAD) {
                 assert(a->mri_head_t);
-                FiffCoordTrans::apply_inverse_trans(r1.data(), *a->mri_head_t, FIFFV_MOVE);
+                mne::Transform::apply_inverse_trans(r1.data(), *a->mri_head_t, FIFFV_MOVE);
             }
             /*
            * Check that the source is inside the inner skull surface
@@ -1629,7 +1630,7 @@ void MNESourceSpace::filter_source_space(FilterThreadArg* arg)
 
 //=============================================================================================================
 
-int MNESourceSpace::filter_source_spaces(float limit, const std::filesystem::path& bemfile, const FiffCoordTrans& mri_head_t, std::vector<std::unique_ptr<MNESourceSpace>>& spaces, std::ostream* filtered, bool use_threads)
+int MNESourceSpace::filter_source_spaces(float limit, const std::filesystem::path& bemfile, const mne::Transform& mri_head_t, std::vector<std::unique_ptr<MNESourceSpace>>& spaces, std::ostream* filtered, bool use_threads)
 /*
           * Remove all source space points closer to the surface than a given limit
           */
@@ -1671,7 +1672,7 @@ int MNESourceSpace::filter_source_spaces(float limit, const std::filesystem::pat
         for (k = 0; k < nspace; k++) {
             auto a_ptr = std::make_unique<FilterThreadArg>();
             a_ptr->s = spaces[k].get();
-            a_ptr->mri_head_t = std::make_unique<FiffCoordTrans>(mri_head_t);
+            a_ptr->mri_head_t = std::make_unique<mne::Transform>(mri_head_t);
             a_ptr->surf = surf;
             a_ptr->limit = limit;
             a_ptr->filtered = filtered;
@@ -1690,7 +1691,7 @@ int MNESourceSpace::filter_source_spaces(float limit, const std::filesystem::pat
         for (k = 0; k < nspace; k++) {
             auto a_ptr = std::make_unique<FilterThreadArg>();
             a_ptr->s = spaces[k].get();
-            a_ptr->mri_head_t = std::make_unique<FiffCoordTrans>(mri_head_t);
+            a_ptr->mri_head_t = std::make_unique<mne::Transform>(mri_head_t);
             a_ptr->surf = surf;
             a_ptr->limit = limit;
             a_ptr->filtered = filtered ? &logs[static_cast<std::size_t>(k)] : nullptr;
@@ -1948,7 +1949,7 @@ int MNESourceSpace::read_source_spaces(const std::filesystem::path& name, std::v
             /*
                 * There might be a coordinate transformation and dimensions
                 */
-            new_space->voxel_surf_RAS_t = FiffCoordTrans::read_from_node(stream, node, FIFFV_MNE_COORD_MRI_VOXEL, FIFFV_MNE_COORD_SURFACE_RAS).value_or(FiffCoordTrans());
+            new_space->voxel_surf_RAS_t = read_trans(stream, node, FIFFV_MNE_COORD_MRI_VOXEL, FIFFV_MNE_COORD_SURFACE_RAS).value_or(mne::Transform());
             if (t_pTag = node->find_tag(stream, FIFF_MNE_SOURCE_SPACE_VOXEL_DIMS); t_pTag) {
                 Eigen::Map<const Eigen::Vector3i> volDimsMap(t_pTag->to_int());
                 Eigen::Map<Eigen::Vector3i>(new_space->vol_dims) = volDimsMap;
@@ -1957,7 +1958,7 @@ int MNESourceSpace::read_source_spaces(const std::filesystem::path& name, std::v
                 std::vector<std::shared_ptr<FiffDirNode>> mris = node->dir_tree_find(FIFFB_MNE_PARENT_MRI_FILE);
 
                 if (mris.size() == 0) { /* The old way */
-                    new_space->MRI_surf_RAS_RAS_t = FiffCoordTrans::read_from_node(stream, node, FIFFV_MNE_COORD_SURFACE_RAS, FIFFV_MNE_COORD_RAS).value_or(FiffCoordTrans());
+                    new_space->MRI_surf_RAS_RAS_t = read_trans(stream, node, FIFFV_MNE_COORD_SURFACE_RAS, FIFFV_MNE_COORD_RAS).value_or(mne::Transform());
                     if (t_pTag = node->find_tag(stream, FIFF_MNE_SOURCE_SPACE_MRI_FILE); t_pTag) {
                         new_space->MRI_volume = t_pTag->to_string();
                     }
@@ -1968,8 +1969,8 @@ int MNESourceSpace::read_source_spaces(const std::filesystem::path& name, std::v
                     if (t_pTag = mris[0]->find_tag(stream, FIFF_MNE_FILE_NAME); t_pTag) {
                         new_space->MRI_volume = t_pTag->to_string();
                     }
-                    new_space->MRI_surf_RAS_RAS_t = FiffCoordTrans::read_from_node(stream, mris[0], FIFFV_MNE_COORD_SURFACE_RAS, FIFFV_MNE_COORD_RAS).value_or(FiffCoordTrans());
-                    new_space->MRI_voxel_surf_RAS_t = FiffCoordTrans::read_from_node(stream, mris[0], FIFFV_MNE_COORD_MRI_VOXEL, FIFFV_MNE_COORD_SURFACE_RAS).value_or(FiffCoordTrans());
+                    new_space->MRI_surf_RAS_RAS_t = read_trans(stream, mris[0], FIFFV_MNE_COORD_SURFACE_RAS, FIFFV_MNE_COORD_RAS).value_or(mne::Transform());
+                    new_space->MRI_voxel_surf_RAS_t = read_trans(stream, mris[0], FIFFV_MNE_COORD_MRI_VOXEL, FIFFV_MNE_COORD_SURFACE_RAS).value_or(mne::Transform());
 
                     if (t_pTag = mris[0]->find_tag(stream, FIFF_MNE_SOURCE_SPACE_INTERPOLATOR); t_pTag) {
                         new_space->interpolator = std::move(*FiffSparseMatrix::fiff_get_float_sparse_matrix(*t_pTag));
@@ -1998,7 +1999,7 @@ int MNESourceSpace::read_source_spaces(const std::filesystem::path& name, std::v
 
 //=============================================================================================================
 
-int MNESourceSpace::transform_source_spaces_to(int coord_frame, const FiffCoordTrans& t, std::vector<std::unique_ptr<MNESourceSpace>>& spaces)
+int MNESourceSpace::transform_source_spaces_to(int coord_frame, const mne::Transform& t, std::vector<std::unique_ptr<MNESourceSpace>>& spaces)
 /*
  * Facilitate the transformation of the source spaces
  */
@@ -2015,7 +2016,7 @@ int MNESourceSpace::transform_source_spaces_to(int coord_frame, const FiffCoordT
                     if (s->transform_source_space(t) != OK)
                         return FAIL;
                 } else if (s->coord_frame == t.to && t.from == coord_frame) {
-                    FiffCoordTrans my_t = t.inverted();
+                    mne::Transform my_t = t.inverted();
                     if (s->transform_source_space(my_t) != OK) {
                         return FAIL;
                     }
@@ -2197,7 +2198,7 @@ int MNESourceSpace::writeVolumeInfo(FiffStream& stream, bool selected_only) cons
         if (MRI_surf_RAS_RAS_t && !MRI_surf_RAS_RAS_t->empty())
             stream.write_coord_trans(*MRI_surf_RAS_RAS_t);
         else
-            stream.write_coord_trans(FiffCoordTrans(FIFFV_COORD_MRI, FIFFV_MNE_COORD_RAS, Eigen::Matrix3f::Identity(),
+            stream.write_coord_trans(mne::Transform(FIFFV_COORD_MRI, FIFFV_MNE_COORD_RAS, Eigen::Matrix3f::Identity(),
                                                     Eigen::Vector3f::Zero()));
         if (hasMri && MRI_voxel_surf_RAS_t && !MRI_voxel_surf_RAS_t->empty())
             stream.write_coord_trans(*MRI_voxel_surf_RAS_t);

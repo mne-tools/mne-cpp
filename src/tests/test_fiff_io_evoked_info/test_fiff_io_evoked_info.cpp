@@ -36,7 +36,7 @@
 #include <mne/fiff/fiff_io.h>
 #include <mne/fiff/fiff_digitizer_data.h>
 #include <mne/fiff/fiff_file_sharer.h>
-#include <mne/fiff/fiff_coord_trans.h>
+#include <mne/core/transform.h>
 #include <mne/fiff/fiff_dig_point.h>
 
 using namespace mne;
@@ -562,7 +562,7 @@ void TestFiffIoEvokedInfo::digitizerData_copyConstruction()
     FiffDigitizerData orig;
     orig.points.push_back(FiffDigPoint());
     orig.coord_frame = FIFFV_COORD_HEAD;
-    orig.head_mri_t = FiffCoordTrans(FIFFV_COORD_HEAD, FIFFV_COORD_MRI, Matrix4f::Identity());
+    orig.head_mri_t = mne::Transform(FIFFV_COORD_HEAD, FIFFV_COORD_MRI, Matrix4f::Identity());
 
     FiffDigitizerData copy(orig);
     QCOMPARE(copy.points.size(), std::size_t{1});
@@ -629,7 +629,7 @@ void TestFiffIoEvokedInfo::digitizerData_pickCardinalFiducials()
 
     Matrix4f shift = Matrix4f::Identity();
     shift(2, 3) = 0.01f;
-    dd.head_mri_t_adj = FiffCoordTrans(FIFFV_COORD_HEAD, FIFFV_COORD_MRI, shift);
+    dd.head_mri_t_adj = mne::Transform(FIFFV_COORD_HEAD, FIFFV_COORD_MRI, shift);
     dd.pick_cardinal_fiducials();
     QCOMPARE(dd.nfids(), 3);
     QCOMPARE(dd.mri_fids[2].ident, FIFFV_POINT_NASION);

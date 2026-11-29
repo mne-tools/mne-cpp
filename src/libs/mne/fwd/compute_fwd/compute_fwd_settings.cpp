@@ -119,5 +119,5 @@ void ComputeFwdSettings::initMembers()
     use_threads = true;
 
     pFiffInfo = nullptr;
-    meg_head_t = FiffCoordTrans();
+    meg_head_t = mne::Transform();
 }

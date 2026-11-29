@@ -27,5 +27,7 @@
 #include "constants.h"
 #include "core_global.h"
 #include "named_matrix.h"
+#include "transform.h"
+#include "transform_set.h"
 
 #endif // CORE_H

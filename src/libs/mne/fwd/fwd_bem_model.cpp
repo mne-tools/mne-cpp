@@ -435,7 +435,7 @@ int FwdBemModel::fwd_bem_load_solution(const std::filesystem::path& name, int be
 
 //=============================================================================================================
 
-int FwdBemModel::fwd_bem_set_head_mri_t(const FiffCoordTrans& t)
+int FwdBemModel::fwd_bem_set_head_mri_t(const mne::Transform& t)
 /*
      * Set the coordinate transformation
      */
@@ -1205,7 +1205,7 @@ int FwdBemModel::fwd_bem_specify_els(FwdCoilSet* els)
             r[1] = el->rmag(p, 1);
             r[2] = el->rmag(p, 2);
             if (!head_mri_t.empty())
-                FiffCoordTrans::apply_trans(r, head_mri_t, FIFFV_MOVE);
+                mne::Transform::apply_trans(r, head_mri_t, FIFFV_MOVE);
             best = scalp->project_to_surface(nullptr, Eigen::Map<const Eigen::Vector3f>(r), dist);
             if (best < 0) {
                 mne::Log::warning("One of the electrodes could not be projected onto the scalp surface. How come?");
@@ -1264,15 +1264,15 @@ void FwdBemModel::fwd_bem_pot_grad_calc(const Eigen::Vector3f& rd, const Eigen::
     float* v0p = v0.data();
 
     if (!head_mri_t.empty()) {
-        FiffCoordTrans::apply_trans(mri_rd.data(), head_mri_t, FIFFV_MOVE);
-        FiffCoordTrans::apply_trans(mri_Q.data(), head_mri_t, FIFFV_NO_MOVE);
+        mne::Transform::apply_trans(mri_rd.data(), head_mri_t, FIFFV_MOVE);
+        mne::Transform::apply_trans(mri_Q.data(), head_mri_t, FIFFV_NO_MOVE);
     }
     for (pp = X; pp <= Z; pp++) {
         Eigen::Ref<Eigen::VectorXf>& grad = *grads[pp];
 
         ee = Eigen::Vector3f::Unit(pp);
         if (!head_mri_t.empty())
-            FiffCoordTrans::apply_trans(ee.data(), head_mri_t, FIFFV_NO_MOVE);
+            mne::Transform::apply_trans(ee.data(), head_mri_t, FIFFV_NO_MOVE);
 
         for (s = 0, p = 0; s < nsurf; s++) {
             nTriangles = surfs[s]->ntri;
@@ -1312,8 +1312,8 @@ void FwdBemModel::fwd_bem_lin_pot_calc(const Eigen::Vector3f& rd, const Eigen::V
     float* v0p = v0.data();
 
     if (!head_mri_t.empty()) {
-        FiffCoordTrans::apply_trans(mri_rd.data(), head_mri_t, FIFFV_MOVE);
-        FiffCoordTrans::apply_trans(mri_Q.data(), head_mri_t, FIFFV_NO_MOVE);
+        mne::Transform::apply_trans(mri_rd.data(), head_mri_t, FIFFV_MOVE);
+        mne::Transform::apply_trans(mri_Q.data(), head_mri_t, FIFFV_NO_MOVE);
     }
     for (s = 0, p = 0; s < nsurf; s++) {
         nPoints = surfs[s]->np;
@@ -1354,15 +1354,15 @@ void FwdBemModel::fwd_bem_lin_pot_grad_calc(const Eigen::Vector3f& rd, const Eig
     float* v0p = v0.data();
 
     if (!head_mri_t.empty()) {
-        FiffCoordTrans::apply_trans(mri_rd.data(), head_mri_t, FIFFV_MOVE);
-        FiffCoordTrans::apply_trans(mri_Q.data(), head_mri_t, FIFFV_NO_MOVE);
+        mne::Transform::apply_trans(mri_rd.data(), head_mri_t, FIFFV_MOVE);
+        mne::Transform::apply_trans(mri_Q.data(), head_mri_t, FIFFV_NO_MOVE);
     }
     for (pp = X; pp <= Z; pp++) {
         Eigen::Ref<Eigen::VectorXf>& grad = *grads[pp];
 
         ee = Eigen::Vector3f::Unit(pp);
         if (!head_mri_t.empty())
-            FiffCoordTrans::apply_trans(ee.data(), head_mri_t, FIFFV_NO_MOVE);
+            mne::Transform::apply_trans(ee.data(), head_mri_t, FIFFV_NO_MOVE);
 
         for (s = 0, p = 0; s < nsurf; s++) {
             nPoints = surfs[s]->np;
@@ -1401,8 +1401,8 @@ void FwdBemModel::fwd_bem_pot_calc(const Eigen::Vector3f& rd, const Eigen::Vecto
     float* v0p = v0.data();
 
     if (!head_mri_t.empty()) {
-        FiffCoordTrans::apply_trans(mri_rd.data(), head_mri_t, FIFFV_MOVE);
-        FiffCoordTrans::apply_trans(mri_Q.data(), head_mri_t, FIFFV_NO_MOVE);
+        mne::Transform::apply_trans(mri_rd.data(), head_mri_t, FIFFV_MOVE);
+        mne::Transform::apply_trans(mri_Q.data(), head_mri_t, FIFFV_NO_MOVE);
     }
     for (s = 0, p = 0; s < nsurf; s++) {
         nTriangles = surfs[s]->ntri;
@@ -1997,8 +1997,8 @@ void FwdBemModel::fwd_bem_lin_field_calc(const Eigen::Vector3f& rd, const Eigen:
        * The dipole location and orientation must be transformed
        */
     if (!head_mri_t.empty()) {
-        FiffCoordTrans::apply_trans(my_rd.data(), head_mri_t, FIFFV_MOVE);
-        FiffCoordTrans::apply_trans(my_Q.data(), head_mri_t, FIFFV_NO_MOVE);
+        mne::Transform::apply_trans(my_rd.data(), head_mri_t, FIFFV_MOVE);
+        mne::Transform::apply_trans(my_Q.data(), head_mri_t, FIFFV_NO_MOVE);
     }
     /*
        * Compute the inifinite-medium potentials at the vertices
@@ -2055,8 +2055,8 @@ void FwdBemModel::fwd_bem_field_calc(const Eigen::Vector3f& rd, const Eigen::Vec
        * The dipole location and orientation must be transformed
        */
     if (!head_mri_t.empty()) {
-        FiffCoordTrans::apply_trans(my_rd.data(), head_mri_t, FIFFV_MOVE);
-        FiffCoordTrans::apply_trans(my_Q.data(), head_mri_t, FIFFV_NO_MOVE);
+        mne::Transform::apply_trans(my_rd.data(), head_mri_t, FIFFV_MOVE);
+        mne::Transform::apply_trans(my_Q.data(), head_mri_t, FIFFV_NO_MOVE);
     }
     /*
        * Compute the inifinite-medium potentials at the centers of the triangles
@@ -2116,8 +2116,8 @@ void FwdBemModel::fwd_bem_field_grad_calc(const Eigen::Vector3f& rd, const Eigen
        * The dipole location and orientation must be transformed
        */
     if (!head_mri_t.empty()) {
-        FiffCoordTrans::apply_trans(mri_rd.data(), head_mri_t, FIFFV_MOVE);
-        FiffCoordTrans::apply_trans(mri_Q.data(), head_mri_t, FIFFV_NO_MOVE);
+        mne::Transform::apply_trans(mri_rd.data(), head_mri_t, FIFFV_MOVE);
+        mne::Transform::apply_trans(mri_Q.data(), head_mri_t, FIFFV_NO_MOVE);
     }
     for (pp = X; pp <= Z; pp++) {
         Eigen::Ref<Eigen::VectorXf>& grad = *grads[pp];
@@ -2127,7 +2127,7 @@ void FwdBemModel::fwd_bem_field_grad_calc(const Eigen::Vector3f& rd, const Eigen
         ee = Eigen::Vector3f::Unit(pp);
         mri_ee = ee;
         if (!head_mri_t.empty())
-            FiffCoordTrans::apply_trans(mri_ee.data(), head_mri_t, FIFFV_NO_MOVE);
+            mne::Transform::apply_trans(mri_ee.data(), head_mri_t, FIFFV_NO_MOVE);
         /*
          * Compute the inifinite-medium potential derivatives at the centers of the triangles
          */
@@ -2223,8 +2223,8 @@ void FwdBemModel::fwd_bem_lin_field_grad_calc(const Eigen::Vector3f& rd, const E
        * The dipole location and orientation must be transformed
        */
     if (!head_mri_t.empty()) {
-        FiffCoordTrans::apply_trans(mri_rd.data(), head_mri_t, FIFFV_MOVE);
-        FiffCoordTrans::apply_trans(mri_Q.data(), head_mri_t, FIFFV_NO_MOVE);
+        mne::Transform::apply_trans(mri_rd.data(), head_mri_t, FIFFV_MOVE);
+        mne::Transform::apply_trans(mri_Q.data(), head_mri_t, FIFFV_NO_MOVE);
     }
     for (pp = X; pp <= Z; pp++) {
         Eigen::Ref<Eigen::VectorXf>& grad = *grads[pp];
@@ -2234,7 +2234,7 @@ void FwdBemModel::fwd_bem_lin_field_grad_calc(const Eigen::Vector3f& rd, const E
         ee = Eigen::Vector3f::Unit(pp);
         mri_ee = ee;
         if (!head_mri_t.empty())
-            FiffCoordTrans::apply_trans(mri_ee.data(), head_mri_t, FIFFV_NO_MOVE);
+            mne::Transform::apply_trans(mri_ee.data(), head_mri_t, FIFFV_NO_MOVE);
         /*
          * Compute the inifinite-medium potentials at the vertices
          */

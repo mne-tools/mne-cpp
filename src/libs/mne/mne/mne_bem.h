@@ -32,7 +32,7 @@
 
 #include "mne_global.h"
 #include "mne_bem_surface.h"
-#include <mne/fiff/fiff_coord_trans.h>
+#include <mne/core/transform.h>
 #include <mne/fiff/fiff_stream.h>
 #include <mne/base/error.h>
 
@@ -210,7 +210,7 @@ public:
      *
      * @param[in] trans     The transformation.
      */
-    void transform(const mne::FiffCoordTrans& trans);
+    void transform(const mne::Transform& trans);
 
     //=========================================================================================================
     /**
@@ -218,7 +218,7 @@ public:
      *
      * @param[in] trans     The transformation.
      */
-    void inverse_transform(const mne::FiffCoordTrans& trans);
+    void inverse_transform(const mne::Transform& trans);
 
 private:
     std::vector<MNEBemSurface> m_surfaces; /**< The BEM surfaces, innermost first as in the file. */

@@ -40,7 +40,7 @@
 #include <mne/mri/mri_vol_data.h>
 
 #include <mne/fiff/fiff_file.h>
-#include <mne/fiff/fiff_coord_trans.h>
+#include <mne/core/transform.h>
 #include <mne/base/process.h>
 #include <mne/base/string_utils.h>
 
@@ -342,7 +342,7 @@ bool WatershedBem::convertSurfaces(const std::string& wsDir, const std::string& 
 
     // Read the MGH volume to get coordinate transform
     MriVolData volData;
-    std::vector<FiffCoordTrans> additionalTrans;
+    std::vector<mne::Transform> additionalTrans;
     std::string subjectMriDir = m_settings.subjectsDir() + "/" + m_settings.subject() + "/mri";
 
     if (!MriMghIO::read(mgzFile, volData, additionalTrans, subjectMriDir, m_settings.verbose())) {

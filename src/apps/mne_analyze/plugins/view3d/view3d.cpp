@@ -144,7 +144,7 @@ void View3D::handleEvent(QSharedPointer<Event> e)
             updateCoregMriFid(e->getData().value<FiffDigPointSet>());
             break;
         case EVENT_TYPE::NEW_TRANS_AVAILABE:
-            updateCoregTrans(e->getData().value<FiffCoordTrans>());
+            updateCoregTrans(e->getData().value<mne::Transform>());
             break;
         case EVENT_TYPE::FID_PICKING_STATUS:
             fiducialPicking(e->getData().value<bool>());
@@ -220,7 +220,7 @@ void View3D::updateCoregMriFid(const FiffDigPointSet& digSetFid)
 
 //=============================================================================================================
 
-void View3D::updateCoregTrans(const FiffCoordTrans& headMriTrans)
+void View3D::updateCoregTrans(const mne::Transform& headMriTrans)
 {
     // Note: Per-item transforms for digitizers are not yet supported in mne_viz_qt.
     // The coregistration transform will need to be applied via BrainView's scene transform

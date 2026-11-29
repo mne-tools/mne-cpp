@@ -96,7 +96,7 @@ bool MriVolData::read(const std::string& path)
     if (lower.ends_with(".nii") || lower.ends_with(".nii.gz")) {
         return MriNiftiIO::read(path, *this);
     }
-    std::vector<mne::FiffCoordTrans> additionalTrans;
+    std::vector<mne::Transform> additionalTrans;
     return MriMghIO::read(path, *this, additionalTrans);
 }
 

@@ -149,7 +149,7 @@ MRI library: MGH/MGZ and NIfTI volumes, voxel/RAS transforms, slicing and COR se
 
 ````cpp title="src/examples/ex_mri/main.cpp, line 234"
 MriVolData mgh;
-std::vector<FiffCoordTrans> extraTransforms; // e.g. Talairach, if the footer names one
+std::vector<Transform> extraTransforms; // e.g. Talairach, if the footer names one
 MriMghIO::read((dataDir + "/gradient.mgz").toStdString(), mgh, extraTransforms);
 const Matrix4f vox2ras = mgh.computeVox2Ras();            // scanner RAS, metres
 const std::vector<float> voxels = mgh.voxelDataAsFloat(); // x fastest

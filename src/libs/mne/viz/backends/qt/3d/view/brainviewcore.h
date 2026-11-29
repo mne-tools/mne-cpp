@@ -40,7 +40,7 @@
 #include "../../../../brain/sensorfieldmapper.h"
 #include "../scene/sourceestimatemanager.h"
 #include "../scene/rtsensorstreammanager.h"
-#include <mne/fiff/fiff_coord_trans.h>
+#include <mne/core/transform.h>
 #include <mne/fiff/fiff_dig_point_set.h>
 #include <mne/viz/views/brain_view_interaction.h>
 #include <mne/viz/views/brain_view_overlay.h>
@@ -1649,7 +1649,7 @@ private:
     void updateSceneBounds();
 
     // ── Coordinate transforms ──────────────────────────────────────────
-    mne::FiffCoordTrans m_headToMriTrans;                         /**< Head-to-MRI coordinate transform. */
+    mne::Transform m_headToMriTrans;                              /**< Head-to-MRI coordinate transform. */
     mne::FiffDigPointSet m_cardinalDigPoints;                     /**< Cardinal dig points from last sensor load. */
     bool m_applySensorTrans = true;                               /**< Whether to apply the transform to sensors/digitizers. */
     std::filesystem::path m_megHelmetOverridePath;                /**< Optional override path for MEG helmet surface. */

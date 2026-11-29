@@ -33,7 +33,7 @@
 
 #include "mne_global.h"
 #include "mne_hemisphere.h"
-#include <mne/fiff/fiff_coord_trans.h>
+#include <mne/core/transform.h>
 #include <mne/fiff/fiff_stream.h>
 #include <mne/base/error.h>
 
@@ -243,7 +243,7 @@ public:
      * @return true if succeeded, false otherwise.
      */
     bool transform_source_space_to(mne::fiff_int_t dest,
-                                   mne::FiffCoordTrans& trans);
+                                   mne::Transform& trans);
 
     //=========================================================================================================
     /**

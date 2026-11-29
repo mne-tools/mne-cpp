@@ -34,7 +34,7 @@
 #include <mne/fiff/fiff_cov.h>
 #include <mne/fiff/fiff_info.h>
 #include <mne/core/channel_info.h>
-#include <mne/fiff/fiff_coord_trans.h>
+#include <mne/core/transform.h>
 #include <mne/fiff/fiff_dig_point.h>
 #include <mne/fiff/fiff_digitizer_data.h>
 
@@ -352,7 +352,7 @@ void TestMneLibrary::sourceSpace_transform()
     if (!readSourceSpaces(srcPath(), srcSpaces))
         QSKIP("Could not read source spaces");
 
-    FiffCoordTrans t;
+    mne::Transform t;
     t.from = FIFFV_COORD_MRI;
     t.to = FIFFV_COORD_HEAD;
     t.trans = Matrix4f::Identity();
@@ -630,7 +630,7 @@ void TestMneLibrary::volumeSourceSpace_writesItsParentMriBlock()
             continue;
         const auto tag = stream->read_tag(entry.pos);
         QVERIFY(tag.has_value());
-        const FiffCoordTrans trans = tag->to_coord_trans();
+        const mne::Transform trans = tag->to_coord_trans();
         voxelToMri |= trans.from == FIFFV_MNE_COORD_MRI_VOXEL && trans.to == FIFFV_COORD_MRI;
         mriToRas |= trans.from == FIFFV_COORD_MRI && trans.to == FIFFV_MNE_COORD_RAS;
     }
@@ -804,7 +804,7 @@ void TestMneLibrary::bem_transformOps()
     surf.nn = MatrixXf::Identity(3, 3);
     bem.push_back(surf);
 
-    FiffCoordTrans trans;
+    mne::Transform trans;
     trans.from = FIFFV_COORD_MRI;
     trans.to = FIFFV_COORD_HEAD;
     trans.trans = Matrix4f::Identity();
@@ -1170,7 +1170,7 @@ void TestMneLibrary::displaySurf_alignFiducials()
     }
     headDig.active.assign(headDig.points.size(), true);
     headDig.discard.assign(headDig.points.size(), false);
-    headDig.head_mri_t = FiffCoordTrans(FIFFV_COORD_HEAD, FIFFV_COORD_MRI, Matrix4f::Identity());
+    headDig.head_mri_t = mne::Transform(FIFFV_COORD_HEAD, FIFFV_COORD_MRI, Matrix4f::Identity());
 
     Vector3f scales;
     QCOMPARE(surf->align_fiducials(headDig, mriDig, niter, scaleHead, outliers > 0 ? 0.01f : 0.0f, scales), 0);
@@ -1192,7 +1192,7 @@ void TestMneLibrary::displaySurf_alignFiducials()
     const int nScalp = static_cast<int>(headDig.points.size()) - 3 - outliers;
     for (int k = 3; k < 3 + nScalp; ++k) {
         Vector3f r = Map<const Vector3f>(headDig.points[k].r);
-        FiffCoordTrans::apply_trans(r.data(), *headDig.head_mri_t_adj, FIFFV_MOVE);
+        mne::Transform::apply_trans(r.data(), *headDig.head_mri_t_adj, FIFFV_MOVE);
         sum2 += (r - surf->rr.row(headDig.points[k].ident).transpose()).squaredNorm();
     }
     const double rmsMm = 1e3 * std::sqrt(sum2 / nScalp);
@@ -1240,7 +1240,7 @@ void TestMneLibrary::displaySurf_alignment()
         headDig.active.push_back(true);
         headDig.discard.push_back(false);
     }
-    headDig.head_mri_t = FiffCoordTrans(FIFFV_COORD_HEAD, FIFFV_COORD_MRI, Matrix4f::Identity());
+    headDig.head_mri_t = mne::Transform(FIFFV_COORD_HEAD, FIFFV_COORD_MRI, Matrix4f::Identity());
     const auto npoint = static_cast<Index>(headDig.points.size());
     headDig.dist = VectorXf::Zero(npoint);
     headDig.closest = VectorXi::Constant(npoint, -1);

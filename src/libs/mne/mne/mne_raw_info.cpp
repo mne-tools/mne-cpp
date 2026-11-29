@@ -27,6 +27,7 @@
 #include <mne/base/log.h>
 #include <mne/base/string_utils.h>
 #include <mne/fiff/fiff_tag.h>
+#include <mne/fiff/fiff_stream.h>
 
 //=============================================================================================================
 // EIGEN INCLUDES
@@ -132,7 +133,7 @@ int MNERawInfo::get_meas_info(FiffStream& stream,
                               float* highpass,
                               float* lowpass,
                               std::vector<ChannelInfo>& chp,
-                              FiffCoordTrans& trans)
+                              mne::Transform& trans)
 {
     FiffTime dummy;
     return get_meas_info(stream, node, id, nchan, sfreq, highpass, lowpass, chp, trans, dummy);
@@ -148,13 +149,13 @@ int MNERawInfo::get_meas_info(FiffStream& stream,
                               float* highpass,
                               float* lowpass,
                               std::vector<ChannelInfo>& chp,
-                              FiffCoordTrans& trans,
+                              mne::Transform& trans,
                               FiffTime& start_time)
 {
     std::optional<FiffTag> t_pTag;
     std::vector<ChannelInfo> ch;
     ChannelInfo this_ch;
-    FiffCoordTrans t;
+    mne::Transform t;
     int j, k;
     int to_find = 4;
     std::vector<std::shared_ptr<FiffDirNode>> hpi;
@@ -163,7 +164,7 @@ int MNERawInfo::get_meas_info(FiffStream& stream,
     fiff_int_t kind, pos;
     bool found_meas_date = false;
 
-    trans = FiffCoordTrans();
+    trans = mne::Transform();
     id.reset();
     start_time = FiffTime();
     /*
@@ -256,7 +257,7 @@ int MNERawInfo::get_meas_info(FiffStream& stream,
             case FIFF_COORD_TRANS:
                 if (t_pTag = stream.read_tag(pos); !t_pTag)
                     return (-1);
-                t = FiffCoordTrans::from_tag(*t_pTag);
+                t = t_pTag->to_coord_trans();
                 /*
                 * Require this particular transform!
                 */
@@ -277,7 +278,7 @@ int MNERawInfo::get_meas_info(FiffStream& stream,
             if (hpi[0]->dir[k].kind == FIFF_COORD_TRANS) {
                 if (t_pTag = stream.read_tag(hpi[0]->dir[k].pos); !t_pTag)
                     return (-1);
-                t = FiffCoordTrans::from_tag(*t_pTag);
+                t = t_pTag->to_coord_trans();
                 if (t.from == FIFFV_COORD_DEVICE && t.to == FIFFV_COORD_HEAD) {
                     trans = t;
                     break;
@@ -318,7 +319,7 @@ int MNERawInfo::load(const std::filesystem::path& name, int allow_maxshield, std
 
     int res = FIFF_FAIL;
     std::vector<ChannelInfo> chs; /* Channel info */
-    FiffCoordTrans trans;         /* The coordinate transformation */
+    mne::Transform trans;         /* The coordinate transformation */
     std::unique_ptr<FiffId> id;   /* Measurement id */
     std::unique_ptr<MNERawInfo> info;
     int nchan = 0;     /* Number of channels */
@@ -376,7 +377,7 @@ int MNERawInfo::load(const std::filesystem::path& name, int allow_maxshield, std
     info->nchan = nchan;
     info->chInfo = chs;
     info->coord_frame = FIFFV_COORD_DEVICE;
-    info->trans = std::make_unique<FiffCoordTrans>(trans);
+    info->trans = std::make_unique<mne::Transform>(trans);
     info->sfreq = sfreq;
     info->lowpass = lowpass;
     info->highpass = highpass;

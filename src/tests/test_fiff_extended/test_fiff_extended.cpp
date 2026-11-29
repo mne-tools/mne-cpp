@@ -21,7 +21,7 @@
 #include <mne/fiff/fiff_raw_data.h>
 #include <mne/fiff/fiff_stream.h>
 #include <mne/fiff/fiff_dig_point_set.h>
-#include <mne/fiff/fiff_coord_trans.h>
+#include <mne/core/transform.h>
 
 using namespace mne;
 using namespace Eigen;
@@ -532,10 +532,10 @@ private slots:
         QCOMPARE(dps.size(), 0);
     }
 
-    // === FiffCoordTrans tests ===
-    void testFiffCoordTransIdentity()
+    // === Transform tests ===
+    void testTransformIdentity()
     {
-        FiffCoordTrans trans;
+        mne::Transform trans;
         QVERIFY(trans.trans.isIdentity(1e-10f));
     }
 };

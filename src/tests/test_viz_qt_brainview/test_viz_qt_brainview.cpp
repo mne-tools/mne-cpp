@@ -64,7 +64,7 @@
 #include <mne/viz/backends/qt/qtconversions.h>
 #include <mne/fiff/fiff_dig_point.h>
 #include <mne/fiff/fiff_constants.h>
-#include <mne/fiff/fiff_coord_trans_set.h>
+#include <mne/core/transform_set.h>
 #include <mne/fiff/fiff_stream.h>
 #include <mne/inv/dipole_fit/inv_ecd_set.h>
 #include <mne/inv/dipole_fit/inv_ecd.h>
@@ -72,6 +72,7 @@
 #include <mne/fs/fs_label.h>
 #include <mne/fs/fs_surface.h>
 #include <mne/mne/mne_bem.h>
+#include <mne/fiff/fiff_trans_io.h>
 #include <private/qguiapplication_p.h>
 #include <qpa/qplatformintegration.h>
 
@@ -556,9 +557,9 @@ void TestVizQtBrainview::brainView_constructAndSetters()
     QVERIFY(std::fabs(modelView.cardinalFiducialsInMri()[FIFFV_POINT_LPA].x() + 0.07137661f) < 1e-6f);
 
     // The head <-> MRI transform is found wherever it sits in the file; a file without one is refused
-    mne::FiffCoordTransSet allTrans;
-    QVERIFY(allTrans.read((dataDir + QStringLiteral("MEG/sample/all-trans.fif")).toStdU16String()) > 0);
-    const mne::FiffCoordTrans devHead(FIFFV_COORD_DEVICE, FIFFV_COORD_HEAD, Eigen::Matrix3f::Identity(), Eigen::Vector3f(0.0f, 0.0f, 0.04f));
+    mne::TransformSet allTrans;
+    QVERIFY(read_trans_chain((dataDir + QStringLiteral("MEG/sample/all-trans.fif")).toStdU16String(), allTrans) > 0);
+    const mne::Transform devHead(FIFFV_COORD_DEVICE, FIFFV_COORD_HEAD, Eigen::Matrix3f::Identity(), Eigen::Vector3f(0.0f, 0.0f, 0.04f));
     const QString reordered = dir.filePath(QStringLiteral("mri-head-first-trans.fif"));
     const QString devOnly = dir.filePath(QStringLiteral("dev-head-trans.fif"));
     for (const QString& path : {reordered, devOnly}) {
@@ -877,7 +878,7 @@ void TestVizQtBrainview::rtSensorInterpolationMatWorker_basics()
     Eigen::MatrixX3f scalp(6, 3);
     scalp << 0.09f, 0.0f, 0.04f, -0.09f, 0.0f, 0.04f, 0.0f, 0.09f, 0.04f, 0.0f, -0.09f, 0.04f, 0.0f, 0.0f, 0.13f, 0.05f, 0.05f, 0.1f;
     worker.setEvoked(evoked);
-    worker.setTransform(mne::FiffCoordTrans(), false);
+    worker.setTransform(mne::Transform(), false);
     worker.setEegSurface("bem_head", scalp);
     worker.computeMapping();
     QCOMPARE(eegCount, 1);
@@ -896,7 +897,7 @@ void TestVizQtBrainview::rtSensorInterpolationMatWorker_basics()
     for (int k : pick) {
         eegChs.push_back(evoked.info.chs[k]);
     }
-    auto coils = mne::FwdCoilSet::create_eeg_els(eegChs, static_cast<int>(eegChs.size()), mne::FiffCoordTrans());
+    auto coils = mne::FwdCoilSet::create_eeg_els(eegChs, static_cast<int>(eegChs.size()), mne::Transform());
     const auto expected = mne::FwdFieldMap::computeEegMapping(*coils, scalp, SensorFieldMapper::fitSphereOrigin(evoked.info), 0.06f, 1e-3f);
     QVERIFY((*mapping - *expected).cwiseAbs().maxCoeff() <= 1e-5f * expected->cwiseAbs().maxCoeff());
 
@@ -932,7 +933,7 @@ void TestVizQtBrainview::rtSensorInterpolationMatWorker_basics()
     connect(&controller, &RtSensorDataController::newRawSensorDataAvailable,
             [&](const Eigen::VectorXf& data) { raw = data; });
     controller.setEvoked(evoked);
-    controller.setTransform(mne::FiffCoordTrans(), false);
+    controller.setTransform(mne::Transform(), false);
     controller.setEegSurface("bem_head", scalp);
     controller.recomputeMapping();
     QTRY_COMPARE(controllerKey, std::string("bem_head"));
@@ -1061,7 +1062,7 @@ void TestVizQtBrainview::rtSensorStreamManager_basics()
     auto head = std::make_shared<BrainSurface>();
     head->createFromData(rr, tris, toColor(QColor(Qt::gray)));
     surfaces.insert_or_assign("bem_head", head);
-    QVERIFY(mapper.buildMapping(surfaces, mne::FiffCoordTrans(), false));
+    QVERIFY(mapper.buildMapping(surfaces, mne::Transform(), false));
     QVERIFY(!manager.startStreaming("ECoG", mapper, surfaces));
 
     // Streaming sends colours for every vertex of the mapped surface, addressed by its key
@@ -2160,7 +2161,7 @@ void TestVizQtBrainview::rtWorkers_extended()
         worker.setBadChannels({"MEG 0111"});
         worker.setBadChannels({});
 
-        mne::FiffCoordTrans emptyTrans;
+        mne::Transform emptyTrans;
         worker.setTransform(emptyTrans, false);
         worker.setTransform(emptyTrans, true);
 

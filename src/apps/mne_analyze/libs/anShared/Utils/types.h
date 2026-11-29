@@ -112,7 +112,7 @@ enum EVENT_TYPE
     SELECTED_BEM_CHANGED,        ///< [QSharedPointer<mne::analyze::BemDataModel>] event send whenever the Bem file within the coregistration changed
     NEW_DIGITIZER_ADDED,         ///< [mne::FiffDigPointSet] event send whenever new digitizers are loaded
     NEW_FIDUCIALS_ADDED,         ///< [mne::FiffDigPointSet] event send whenever new fiducials are loaded
-    NEW_TRANS_AVAILABE,          ///< [mne::FiffCoordTrans] event send whenever a new head-mri transformation is available
+    NEW_TRANS_AVAILABE,          ///< [mne::Transform] event send whenever a new head-mri transformation is available
     FID_PICKING_STATUS,          ///< [bool] event send whenever status of fiducial picking has changed
     NEW_FIDUCIAL_PICKED,         ///< [QVector3D] event send whenever a new fiducial was picked
     FIDUCIAL_CHANGED,            ///< [int] event send when fiducial was changed

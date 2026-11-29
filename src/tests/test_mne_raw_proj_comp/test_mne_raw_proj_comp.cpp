@@ -758,7 +758,7 @@ void TestMneRawProjComp::rawInfo_getMeasInfo()
     int nchan = 0;
     float sfreq = 0, highpass = 0, lowpass = 0;
     std::vector<ChannelInfo> chp;
-    FiffCoordTrans trans;
+    mne::Transform trans;
     FiffTime start_time;
 
     int result = MNERawInfo::get_meas_info(stream, rawNode, id, &nchan,

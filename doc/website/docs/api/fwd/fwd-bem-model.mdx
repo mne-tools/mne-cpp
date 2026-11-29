@@ -30,7 +30,7 @@ Refactored from the MNE-C `fwdBemModel` / `fwdBemModelRec` struct (``fwd_types.h
 ```cpp title="src/examples/ex_fwd_api/main.cpp"
 auto bem = FwdBemModel::fwd_bem_load_homog_surface((data + "/subjects/sample/bem/sample-5120-bem.fif").toStdU16String());
 bem->fwd_bem_load_recompute_solution((data + "/subjects/sample/bem/sample-5120-bem-sol.fif").toStdU16String(), FWD_BEM_LINEAR_COLL, 0);
-bem->fwd_bem_set_head_mri_t(FiffCoordTrans((data + "/MEG/sample/all-trans.fif").toStdU16String(), FIFFV_COORD_MRI, FIFFV_COORD_HEAD));
+bem->fwd_bem_set_head_mri_t(Transform((data + "/MEG/sample/all-trans.fif").toStdU16String(), FIFFV_COORD_MRI, FIFFV_COORD_HEAD));
 bem->fwd_bem_specify_coils(coils.get()); // stores a FwdBemSolution per coil set in coils->user_data
 VectorXf B(coils->ncoil());
 FwdBemModel::fwd_bem_field(rd, Q, *coils, B, bem.get()); // T per A m
@@ -105,7 +105,7 @@ Set the Head-to-MRI coordinate transform for this BEM model.
 
 **Parameters:**
 
-- **t** : *const [FiffCoordTrans](/docs/api/fiff/fiff-coord-trans) &*
+- **t** : *const [Transform](/docs/api/fiff/fiff-coord-trans) &*
   The head-to-MRI coordinate transformation.
 
 **Returns:**
@@ -1449,7 +1449,7 @@ Forward library: coil definitions, BEM and sphere models, field maps and forward
 ````cpp title="src/examples/ex_fwd_api/main.cpp, line 317"
 auto bem = FwdBemModel::fwd_bem_load_homog_surface((data + "/subjects/sample/bem/sample-5120-bem.fif").toStdU16String());
 bem->fwd_bem_load_recompute_solution((data + "/subjects/sample/bem/sample-5120-bem-sol.fif").toStdU16String(), FWD_BEM_LINEAR_COLL, 0);
-bem->fwd_bem_set_head_mri_t(FiffCoordTrans((data + "/MEG/sample/all-trans.fif").toStdU16String(), FIFFV_COORD_MRI, FIFFV_COORD_HEAD));
+bem->fwd_bem_set_head_mri_t(Transform((data + "/MEG/sample/all-trans.fif").toStdU16String(), FIFFV_COORD_MRI, FIFFV_COORD_HEAD));
 bem->fwd_bem_specify_coils(coils.get()); // stores a FwdBemSolution per coil set in coils->user_data
 VectorXf B(coils->ncoil());
 FwdBemModel::fwd_bem_field(rd, Q, *coils, B, bem.get()); // T per A m

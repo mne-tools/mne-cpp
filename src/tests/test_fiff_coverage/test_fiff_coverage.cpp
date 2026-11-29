@@ -21,13 +21,14 @@
 #include <mne/fiff/fiff_evoked.h>
 #include <mne/fiff/fiff_info.h>
 #include <mne/fiff/fiff_info_base.h>
-#include <mne/fiff/fiff_coord_trans.h>
+#include <mne/core/transform.h>
 #include <mne/fiff/fiff_dig_point.h>
 #include <mne/fiff/fiff_digitizer_data.h>
 #include <mne/core/named_matrix.h>
 #include <mne/fiff/fiff_ctf_comp.h>
 #include <mne/fiff/fiff_cov.h>
 #include <mne/base/log.h>
+#include <mne/fiff/fiff_trans_io.h>
 
 //=============================================================================================================
 // QT INCLUDES
@@ -95,7 +96,7 @@ private slots:
     // --- FiffStream: read_ctf_comp + write_ctf_comp round-trip ---
     void testCtfCompRoundTrip();
 
-    // --- FiffCoordTrans ---
+    // --- Transform ---
     void testReadMeasTransform();
     void testCoordTransInverse();
     void testCoordTransApply();
@@ -488,14 +489,14 @@ void TestFiffCoverage::testCtfCompRoundTrip()
 }
 
 //=============================================================================================================
-// FiffCoordTrans
+// Transform
 //=============================================================================================================
 
 void TestFiffCoverage::testReadMeasTransform()
 {
-    const auto read = FiffCoordTrans::read(rawPath().toStdString(), FIFFV_COORD_DEVICE, FIFFV_COORD_HEAD);
+    const auto read = read_trans(rawPath().toStdString(), FIFFV_COORD_DEVICE, FIFFV_COORD_HEAD);
     QVERIFY(read);
-    const FiffCoordTrans& t = *read;
+    const mne::Transform& t = *read;
     {
         QCOMPARE(t.from, (int)FIFFV_COORD_DEVICE);
         QCOMPARE(t.to, (int)FIFFV_COORD_HEAD);
@@ -507,7 +508,7 @@ void TestFiffCoverage::testReadMeasTransform()
 void TestFiffCoverage::testCoordTransInverse()
 {
     // Create a known transform and verify its inverse
-    FiffCoordTrans t;
+    mne::Transform t;
     t.from = FIFFV_COORD_MRI;
     t.to = FIFFV_COORD_HEAD;
     t.trans = Matrix4f::Identity();
@@ -516,7 +517,7 @@ void TestFiffCoverage::testCoordTransInverse()
     // inverted() uses the invtrans field, so compute and set it
     t.invtrans = t.trans.inverse();
 
-    FiffCoordTrans ti = t.inverted();
+    mne::Transform ti = t.inverted();
     QCOMPARE(ti.from, (int)FIFFV_COORD_HEAD);
     QCOMPARE(ti.to, (int)FIFFV_COORD_MRI);
 
@@ -529,7 +530,7 @@ void TestFiffCoverage::testCoordTransInverse()
 
 void TestFiffCoverage::testCoordTransApply()
 {
-    FiffCoordTrans t;
+    mne::Transform t;
     t.from = FIFFV_COORD_MRI;
     t.to = FIFFV_COORD_HEAD;
     t.trans = Matrix4f::Identity();

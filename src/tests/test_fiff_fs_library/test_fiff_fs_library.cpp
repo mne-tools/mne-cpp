@@ -6,7 +6,7 @@
 // test_fiff_fs_library.cpp — Comprehensive tests for the FIFF and FS (FreeSurfer) libraries
 //
 // Covers: FiffRawData, FiffEvokedSet, FiffDigPointSet, FiffInfo, FiffInfoBase,
-//         FiffCoordTrans, NamedMatrix, FiffEvents,
+//         Transform, NamedMatrix, FiffEvents,
 //         FsSurface, FsSurfaceSet, FsAnnotation, FsAnnotationSet, FsLabel, FsColortable
 //=============================================================================================================
 
@@ -31,7 +31,7 @@
 #include <mne/fiff/fiff_dig_point_set.h>
 #include <mne/fiff/fiff_info.h>
 #include <mne/fiff/fiff_info_base.h>
-#include <mne/fiff/fiff_coord_trans.h>
+#include <mne/core/transform.h>
 #include <mne/base/string_utils.h>
 #include <mne/fiff/fiff_dig_point.h>
 #include <mne/core/named_matrix.h>
@@ -54,6 +54,7 @@
 #include <mne/fs/fs_label.h>
 #include <mne/fs/fs_colortable.h>
 #include <mne/fs/fs_global.h>
+#include <mne/fiff/fiff_trans_io.h>
 #include <cstdlib>
 
 using namespace mne;
@@ -188,7 +189,7 @@ private slots:
     void fiffEvokedSet_subtractBaseline();
     void fiffEvokedSet_findEvoked();
 
-    // ── FiffCoordTrans extras (from boost) ──
+    // ── Transform extras (from boost) ──
     void fiffCoordTrans_inverse();
     void fiffCoordTrans_applyTransAndInverse();
     void fiffCoordTrans_compose();
@@ -508,17 +509,17 @@ void TestFiffFsLibrary::fiff_coordTransReadWrite()
         QSKIP("No test data");
     QVERIFY(QFile::exists(transPath()));
 
-    FiffCoordTrans trans(transPath().toStdU16String(), FIFFV_COORD_MRI, FIFFV_COORD_HEAD);
+    mne::Transform trans = read_trans(transPath().toStdU16String(), FIFFV_COORD_MRI, FIFFV_COORD_HEAD).value();
     QVERIFY(trans.from != 0 || trans.to != 0);
 
     // Without frames the first transform is read, as mne.read_trans does (device -> head in all-trans.fif)
-    const FiffCoordTrans trans2(transPath().toStdString());
+    const mne::Transform trans2 = read_trans(transPath().toStdString()).value();
     QCOMPARE(trans2.from, FIFFV_COORD_DEVICE);
     QCOMPARE(trans2.to, FIFFV_COORD_HEAD);
     QVERIFY(std::fabs(trans2.trans(0, 3) + 6.129309069e-03f) < 1e-8f);
     QVERIFY(std::fabs(trans2.trans(2, 3) - 6.474152207e-02f) < 1e-8f);
 
-    FiffCoordTrans inv = trans.inverted();
+    mne::Transform inv = trans.inverted();
     QCOMPARE(inv.from, trans.to);
     QCOMPARE(inv.to, trans.from);
 
@@ -1061,19 +1062,19 @@ void TestFiffFsLibrary::fiffEvokedSet_findEvoked()
 }
 
 //=============================================================================================================
-// FiffCoordTrans extras (from boost)
+// Transform extras (from boost)
 //=============================================================================================================
 
 void TestFiffFsLibrary::fiffCoordTrans_inverse()
 {
-    FiffCoordTrans trans;
+    mne::Transform trans;
     trans.from = 4;
     trans.to = 5;
     trans.trans = Matrix4f::Identity();
     trans.trans(0, 3) = 0.01f;
     trans.invtrans = Matrix4f::Identity();
     trans.invtrans(0, 3) = -0.01f;
-    FiffCoordTrans inv = trans.inverted();
+    mne::Transform inv = trans.inverted();
     QCOMPARE(inv.from, trans.to);
     QCOMPARE(inv.to, trans.from);
     QVERIFY(std::abs(inv.trans(0, 3) - (-0.01f)) < 1e-6f);
@@ -1081,7 +1082,7 @@ void TestFiffFsLibrary::fiffCoordTrans_inverse()
 
 void TestFiffFsLibrary::fiffCoordTrans_applyTransAndInverse()
 {
-    FiffCoordTrans trans;
+    mne::Transform trans;
     trans.from = 4;
     trans.to = 5;
     trans.trans = Matrix4f::Identity();
@@ -1100,15 +1101,15 @@ void TestFiffFsLibrary::fiffCoordTrans_applyTransAndInverse()
 
 void TestFiffFsLibrary::fiffCoordTrans_compose()
 {
-    FiffCoordTrans t1;
+    mne::Transform t1;
     t1.from = 4;
     t1.to = 5;
     t1.trans = Matrix4f::Identity();
     t1.trans(0, 3) = 0.01f;
     t1.invtrans = Matrix4f::Identity();
     t1.invtrans(0, 3) = -0.01f;
-    FiffCoordTrans inv = t1.inverted();
-    FiffCoordTrans inv2 = inv.inverted();
+    mne::Transform inv = t1.inverted();
+    mne::Transform inv2 = inv.inverted();
     QCOMPARE(inv2.from, t1.from);
     QCOMPARE(inv2.to, t1.to);
     QVERIFY(std::abs(inv2.trans(0, 3) - t1.trans(0, 3)) < 1e-6f);
@@ -1235,7 +1236,7 @@ void TestFiffFsLibrary::fiffStream_writeChInfo()
 void TestFiffFsLibrary::fiffStream_writeCoordTrans()
 {
     auto stream = FiffStream::start_file(std::make_unique<mne::MemoryByteStream>());
-    FiffCoordTrans trans;
+    mne::Transform trans;
     trans.from = FIFFV_COORD_HEAD;
     trans.to = FIFFV_COORD_MRI;
     trans.trans = Matrix4f::Identity();

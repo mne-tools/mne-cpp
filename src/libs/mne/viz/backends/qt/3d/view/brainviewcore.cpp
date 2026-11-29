@@ -2511,7 +2511,7 @@ void BrainViewCore::setSourceSpaceVisible(bool visible)
 
 bool BrainViewCore::loadTransformation(const std::filesystem::path& transPath)
 {
-    FiffCoordTrans trans;
+    mne::Transform trans;
     if (!DataLoader::loadHeadToMriTransform(transPath, trans))
         return false;
 
@@ -3156,7 +3156,7 @@ void BrainViewCore::clearEvoked()
 
 void BrainViewCore::clearTransformation()
 {
-    m_headToMriTrans = mne::FiffCoordTrans();
+    m_headToMriTrans = mne::Transform();
     refreshSensorTransforms();
     m_sceneDirty = true;
     requestUpdate();

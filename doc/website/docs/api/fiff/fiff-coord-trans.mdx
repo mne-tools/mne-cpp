@@ -1,22 +1,22 @@
 ---
 id: fiff-coord-trans
-title: "mne::FiffCoordTrans"
-sidebar_label: FiffCoordTrans
+title: "mne::Transform"
+sidebar_label: Transform
 sidebar_position: 8
 ---
 
-# FiffCoordTrans
+# Transform
 
-**Namespace:** `mne` &nbsp;·&nbsp; **Library:** FIFF Library &nbsp;·&nbsp; **Source:** [`fiff/fiff_coord_trans.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/fiff/fiff_coord_trans.h)
+**Namespace:** `mne` &nbsp;·&nbsp; **Library:** FIFF Library &nbsp;·&nbsp; **Source:** [`core/transform.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/core/transform.h)
 
 :::info[Python equivalent]
 `mne.transforms.Transform` in MNE-Python.
 :::
 
-`#include <mne/fiff/fiff_coord_trans.h>`
+`#include <mne/core/transform.h>`
 
 ```cpp
-class mne::FiffCoordTrans
+class mne::Transform
 ```
 
 Labelled 4x4 FIFF affine: source frame, destination frame, rotation, translation and cached inverse.
@@ -25,23 +25,23 @@ Each transform carries its source (`from`) and destination (`to`) `FIFFV_COORD_*
 
 ```cpp title="src/examples/ex_fiff_api/main.cpp"
 const std::filesystem::path trans = (dir + "/all-trans.fif").toStdU16String();
-const FiffCoordTrans headToMri(trans, FIFFV_COORD_HEAD, FIFFV_COORD_MRI); // throws mne::Error if it is missing
-const FiffCoordTrans devHead = info.dev_head_t;                           // device -> head, from the measurement info
+const Transform headToMri(trans, FIFFV_COORD_HEAD, FIFFV_COORD_MRI); // throws mne::Error if it is missing
+const Transform devHead = info.dev_head_t;                           // device -> head, from the measurement info
 float r[3] = {0.0f, 0.0f, 0.0f};
-FiffCoordTrans::apply_trans(r, devHead, true); // the device origin in head coordinates
+Transform::apply_trans(r, devHead, true); // the device origin in head coordinates
 ```
 
 ---
 
 ## Public Methods
 
-### FiffCoordTrans()
+### Transform()
 
 Constructs the coordinate transformation descriptor.
 
 ---
 
-### FiffCoordTrans(path)
+### Transform(path)
 
 Reads the first coordinate transform of a FIFF file, like `read()`; throws [`Error`](/docs/api/base/error) if it cannot.
 
@@ -52,7 +52,7 @@ Reads the first coordinate transform of a FIFF file, like `read()`; throws [`Err
 
 ---
 
-### FiffCoordTrans(path, from, to)
+### Transform(path, from, to)
 
 Reads the transform between two frames, like read(path, from, to); throws [`Error`](/docs/api/base/error) if there is none.
 
@@ -69,18 +69,18 @@ Reads the transform between two frames, like read(path, from, to); throws [`Erro
 
 ---
 
-### FiffCoordTrans(p_FiffCoordTrans)
+### Transform(p_Transform)
 
 Copy constructor.
 
 **Parameters:**
 
-- **p_FiffCoordTrans** : *const FiffCoordTrans &*
+- **p_Transform** : *const Transform &*
   Coordinate transformation description which should be copied.
 
 ---
 
-### operator=(p_FiffCoordTrans)
+### operator=(p_Transform)
 
 Copy assignment.
 
@@ -88,16 +88,16 @@ All members are values, so the compiler-generated member-wise assignment is corr
 
 **Parameters:**
 
-- **p_FiffCoordTrans** : *const [FiffCoordTrans](/docs/api/fiff/fiff-coord-trans) &*
+- **p_Transform** : *const [Transform](/docs/api/fiff/fiff-coord-trans) &*
   Coordinate transformation description which should be assigned.
 
 **Returns:**
 
-- *[FiffCoordTrans](/docs/api/fiff/fiff-coord-trans) &* — reference to this object.
+- *[Transform](/docs/api/fiff/fiff-coord-trans) &* — reference to this object.
 
 ---
 
-### FiffCoordTrans(from, to, rot, move)
+### Transform(from, to, rot, move)
 
 Constructs a coordinate transformation from a rotation matrix and translation vector.
 
@@ -117,7 +117,7 @@ Constructs a coordinate transformation from a rotation matrix and translation ve
 
 ---
 
-### FiffCoordTrans(from, to, matTrans, bStandard)
+### Transform(from, to, matTrans, bStandard)
 
 Constructs a coordinate transformation from a 4×4 homogeneous matrix.
 
@@ -137,7 +137,7 @@ Constructs a coordinate transformation from a 4×4 homogeneous matrix.
 
 ---
 
-### ~FiffCoordTrans()
+### ~Transform()
 
 Destroys the coordinate transformation descriptor.
 
@@ -211,7 +211,7 @@ Returns a new inverted copy of this transformation (swaps from/to and trans/invt
 
 **Returns:**
 
-- *[FiffCoordTrans](/docs/api/fiff/fiff-coord-trans)* — The inverted transformation.
+- *[Transform](/docs/api/fiff/fiff-coord-trans)* — The inverted transformation.
 
 ---
 
@@ -290,7 +290,7 @@ Reads the first coordinate transform of a FIFF file, as mne.read_trans.
 
 **Returns:**
 
-- *[Expected](/docs/api/base/expected)&lt; [FiffCoordTrans](/docs/api/fiff/fiff-coord-trans) &gt;* — The transform, or why the file holds none.
+- *[Expected](/docs/api/base/expected)&lt; [Transform](/docs/api/fiff/fiff-coord-trans) &gt;* — The transform, or why the file holds none.
 
 ---
 
@@ -311,7 +311,7 @@ Reads the transform between two coordinate frames from a FIFF file; one stored t
 
 **Returns:**
 
-- *[Expected](/docs/api/base/expected)&lt; [FiffCoordTrans](/docs/api/fiff/fiff-coord-trans) &gt;* — The transform, or why the file holds none between these frames.
+- *[Expected](/docs/api/base/expected)&lt; [Transform](/docs/api/fiff/fiff-coord-trans) &gt;* — The transform, or why the file holds none between these frames.
 
 ---
 
@@ -332,7 +332,7 @@ Reads a transform from a text file of four rows, rotation and translation in mm,
 
 **Returns:**
 
-- *[Expected](/docs/api/base/expected)&lt; [FiffCoordTrans](/docs/api/fiff/fiff-coord-trans) &gt;* — The transform with its translation in m, or why the file cannot be read.
+- *[Expected](/docs/api/base/expected)&lt; [Transform](/docs/api/fiff/fiff-coord-trans) &gt;* — The transform with its translation in m, or why the file cannot be read.
 
 ---
 
@@ -345,7 +345,7 @@ Applies the coordinate transform to a single 3D point in place.
 - **r** : *float*
   3-element float array to transform in place.
 
-- **t** : *const [FiffCoordTrans](/docs/api/fiff/fiff-coord-trans) &*
+- **t** : *const [Transform](/docs/api/fiff/fiff-coord-trans) &*
   The coordinate transformation to apply.
 
 - **do_move** : *bool*
@@ -362,7 +362,7 @@ Applies the inverse coordinate transform to a single 3D point in place.
 - **r** : *float*
   3-element float array to transform in place.
 
-- **t** : *const [FiffCoordTrans](/docs/api/fiff/fiff-coord-trans) &*
+- **t** : *const [Transform](/docs/api/fiff/fiff-coord-trans) &*
   The coordinate transformation whose inverse to apply.
 
 - **do_move** : *bool*
@@ -399,7 +399,7 @@ Creates an identity transformation between two coordinate systems.
 
 **Returns:**
 
-- *[FiffCoordTrans](/docs/api/fiff/fiff-coord-trans)* — An identity coordinate transformation.
+- *[Transform](/docs/api/fiff/fiff-coord-trans)* — An identity coordinate transformation.
 
 ---
 
@@ -417,15 +417,15 @@ Automatically handles inversion and ordering of the input transforms.
 - **to** : *int*
   Desired destination coordinate system.
 
-- **t1** : *const [FiffCoordTrans](/docs/api/fiff/fiff-coord-trans) &*
+- **t1** : *const [Transform](/docs/api/fiff/fiff-coord-trans) &*
   First transformation.
 
-- **t2** : *const [FiffCoordTrans](/docs/api/fiff/fiff-coord-trans) &*
+- **t2** : *const [Transform](/docs/api/fiff/fiff-coord-trans) &*
   Second transformation.
 
 **Returns:**
 
-- *[FiffCoordTrans](/docs/api/fiff/fiff-coord-trans)* — The combined transformation, or an empty transform on failure.
+- *[Transform](/docs/api/fiff/fiff-coord-trans)* — The combined transformation, or an empty transform on failure.
 
 ---
 
@@ -452,7 +452,7 @@ Constructs a coordinate transformation from cardinal points (LPA, Nasion, RPA).
 
 **Returns:**
 
-- *[FiffCoordTrans](/docs/api/fiff/fiff-coord-trans)* — The coordinate transformation.
+- *[Transform](/docs/api/fiff/fiff-coord-trans)* — The coordinate transformation.
 
 ---
 
@@ -460,7 +460,7 @@ Constructs a coordinate transformation from cardinal points (LPA, Nasion, RPA).
 
 **Parameters:**
 
-- **t** : *[FiffCoordTrans](/docs/api/fiff/fiff-coord-trans) &*
+- **t** : *[Transform](/docs/api/fiff/fiff-coord-trans) &*
   Fiff coordinate transform to which the inverse should be added.
 
 **Returns:**
@@ -490,7 +490,7 @@ Reads a coordinate transform from a FIFF tag.
 
 **Returns:**
 
-- *[FiffCoordTrans](/docs/api/fiff/fiff-coord-trans)* — The coordinate transform, or an empty transform if the tag is invalid.
+- *[Transform](/docs/api/fiff/fiff-coord-trans)* — The coordinate transform, or an empty transform if the tag is invalid.
 
 ---
 
@@ -514,7 +514,7 @@ Reads a coordinate transform from a FIFF stream node.
 
 **Returns:**
 
-- *[Expected](/docs/api/base/expected)&lt; [FiffCoordTrans](/docs/api/fiff/fiff-coord-trans) &gt;* — The coordinate transform, inverted if stored the other way round, or NotFound.
+- *[Expected](/docs/api/base/expected)&lt; [Transform](/docs/api/fiff/fiff-coord-trans) &gt;* — The coordinate transform, inverted if stored the other way round, or NotFound.
 
 ---
 
@@ -544,7 +544,7 @@ Performs a Procrustes alignment between two sets of corresponding 3D points.
 
 **Returns:**
 
-- *[FiffCoordTrans](/docs/api/fiff/fiff-coord-trans)* — The alignment transform, or an empty transform on failure.
+- *[Transform](/docs/api/fiff/fiff-coord-trans)* — The alignment transform, or an empty transform on failure.
 
 ---
 
@@ -563,16 +563,16 @@ FIFF library: measurement info, channels, digitizer, transforms, projectors, cov
 
 ````cpp title="src/examples/ex_fiff_api/main.cpp, line 263"
 const std::filesystem::path trans = (dir + "/all-trans.fif").toStdU16String();
-const FiffCoordTrans headToMri(trans, FIFFV_COORD_HEAD, FIFFV_COORD_MRI); // throws mne::Error if it is missing
-const FiffCoordTrans devHead = info.dev_head_t;                           // device -> head, from the measurement info
+const Transform headToMri(trans, FIFFV_COORD_HEAD, FIFFV_COORD_MRI); // throws mne::Error if it is missing
+const Transform devHead = info.dev_head_t;                           // device -> head, from the measurement info
 float r[3] = {0.0f, 0.0f, 0.0f};
-FiffCoordTrans::apply_trans(r, devHead, true); // the device origin in head coordinates
-if (auto mriToDevice = FiffCoordTrans::read(trans, FIFFV_COORD_MRI, FIFFV_COORD_DEVICE)) {
+Transform::apply_trans(r, devHead, true); // the device origin in head coordinates
+if (auto mriToDevice = read_trans(trans, FIFFV_COORD_MRI, FIFFV_COORD_DEVICE)) {
     ok = false; // all-trans.fif holds no MRI -> device transform
 } else {
     std::println("  ok   {}", mriToDevice.error().what()); // No MRI (surface RAS) -> MEG device coordinate transform in ...
 }
-const FiffCoordTrans back = devHead.inverted();
+const Transform back = devHead.inverted();
 ````
 
 ### [ex_mne_api](../../examples/viz/ex_mne_api.mdx)
@@ -583,12 +583,12 @@ MNE library: BEM surfaces, surface projection, ICP, source spaces and epochs.
  * @param[in] trueRot   The rotation the points were moved by.
  * @param[in] trueMove  The translation the points were moved by.
  */
-void write_icp_figure(const std::shared_ptr<MNEProjectToSurface>& surface, const MatrixXf& points, const FiffCoordTrans& start, const Matrix3f& trueRot,
+void write_icp_figure(const std::shared_ptr<MNEProjectToSurface>& surface, const MatrixXf& points, const Transform& start, const Matrix3f& trueRot,
                       const Vector3f& trueMove)
 {
     std::vector<double> iterations;
     std::array<std::vector<double>, 3> curves; // RMS distance (mm), rotation error (deg), translation error (mm)
-    FiffCoordTrans trans = start;
+    Transform trans = start;
     const Log::Level previous = Log::set_level(Log::Level::Critical); // one message per iteration otherwise
     constexpr int kMaxIterations = 100;
     for (int iteration = 0; iteration <= kMaxIterations; ++iteration) {
@@ -604,7 +604,7 @@ Forward library: coil definitions, BEM and sphere models, field maps and forward
  * @param[in] r0         Centre of the sphere model.
  * @param[in] scalp      Scalp radius of the sphere model.
  */
-void write_model_figure(const std::filesystem::path& bemPath, const FiffCoordTrans& mriHead, const FiffInfo& info, const Vector3f& rd, const Vector3f& q,
+void write_model_figure(const std::filesystem::path& bemPath, const Transform& mriHead, const FiffInfo& info, const Vector3f& rd, const Vector3f& q,
                         const Vector3f& r0, float scalp)
 {
     const MNEBem bem(bemPath);

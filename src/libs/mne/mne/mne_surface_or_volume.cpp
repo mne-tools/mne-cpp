@@ -42,7 +42,7 @@
 #include "mne_mgh_tag.h"
 #include <mne/base/log.h>
 #include <mne/fiff/fiff_stream.h>
-#include <mne/fiff/fiff_coord_trans.h>
+#include <mne/core/transform.h>
 #include <mne/fiff/fiff_digitizer_data.h>
 #include <mne/fiff/fiff_dig_point.h>
 #include <mne/math/sphere.h>
@@ -80,7 +80,7 @@ constexpr int OK = 0;
 
 //============================= make_volume_source_space.c =============================
 
-[[maybe_unused]] static std::optional<FiffCoordTrans> make_voxel_ras_trans(const Eigen::Vector3f& r0,
+[[maybe_unused]] static std::optional<mne::Transform> make_voxel_ras_trans(const Eigen::Vector3f& r0,
                                                                            const Eigen::Vector3f& x_ras,
                                                                            const Eigen::Vector3f& y_ras,
                                                                            const Eigen::Vector3f& z_ras,
@@ -91,7 +91,7 @@ constexpr int OK = 0;
     rot.row(1) = y_ras.transpose() * voxel_size[1];
     rot.row(2) = z_ras.transpose() * voxel_size[2];
 
-    return FiffCoordTrans(FIFFV_MNE_COORD_MRI_VOXEL, FIFFV_COORD_MRI, rot, r0);
+    return mne::Transform(FIFFV_MNE_COORD_MRI_VOXEL, FIFFV_COORD_MRI, rot, r0);
 }
 
 //=============================================================================================================

@@ -26,7 +26,7 @@
 #include <mne/fwd/fwd_coil_set.h>
 #include <mne/core/channel_info.h>
 #include <mne/fiff/fiff_constants.h>
-#include <mne/fiff/fiff_coord_trans.h>
+#include <mne/core/transform.h>
 #include <mne/core/named_matrix.h>
 #include <mne/mne/mne_source_space.h>
 #include <mne/mne/mne_surface.h>
@@ -139,7 +139,7 @@ void TestFwdBemDriverPython::initTestCase()
     QVERIFY(m_model != nullptr);
     QCOMPARE(m_model->fwd_bem_load_recompute_solution((dir + "/sphere3-bem-sol.fif").toStdU16String(), FWD_BEM_UNKNOWN, 0), 0);
     QCOMPARE(m_model->bem_method, static_cast<int>(FWD_BEM_LINEAR_COLL));
-    QCOMPARE(m_model->fwd_bem_set_head_mri_t(FiffCoordTrans::identity(FIFFV_COORD_HEAD, FIFFV_COORD_MRI)), 0);
+    QCOMPARE(m_model->fwd_bem_set_head_mri_t(mne::Transform::identity(FIFFV_COORD_HEAD, FIFFV_COORD_MRI)), 0);
 
     std::vector<ChannelInfo> meg, eeg;
     for (int k = 0; k < kNMeg; ++k) {
@@ -165,7 +165,7 @@ void TestFwdBemDriverPython::initTestCase()
     }
     auto defs = FwdCoilSet::read_coil_defs((QCoreApplication::applicationDirPath() + "/../resources/general/coilDefinitions/coil_def.dat").toStdU16String());
     QVERIFY(defs != nullptr);
-    m_meg = defs->create_meg_coils(meg, kNMeg, FWD_COIL_ACCURACY_ACCURATE, FiffCoordTrans::identity(FIFFV_COORD_DEVICE, FIFFV_COORD_HEAD));
+    m_meg = defs->create_meg_coils(meg, kNMeg, FWD_COIL_ACCURACY_ACCURATE, mne::Transform::identity(FIFFV_COORD_DEVICE, FIFFV_COORD_HEAD));
     m_eeg = FwdCoilSet::create_eeg_els(eeg, kNEeg);
     QVERIFY(m_meg && m_eeg);
 }

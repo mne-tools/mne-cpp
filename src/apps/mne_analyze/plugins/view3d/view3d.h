@@ -55,7 +55,7 @@ class DipoleTreeItem;
 
 namespace mne
 {
-class FiffCoordTrans;
+class Transform;
 class FiffDigPointSet;
 }
 
@@ -137,7 +137,7 @@ private:
     /**
      * Transforms the digitizers to mri space with the new transformation.
      */
-    void updateCoregTrans(const mne::FiffCoordTrans& headMriTrans);
+    void updateCoregTrans(const mne::Transform& headMriTrans);
 
     //=========================================================================================================
     /**

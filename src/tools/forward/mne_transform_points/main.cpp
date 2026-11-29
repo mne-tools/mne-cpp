@@ -15,12 +15,13 @@
 // INCLUDES
 //=============================================================================================================
 
-#include <mne/fiff/fiff_coord_trans.h>
+#include <mne/core/transform.h>
 #include <mne/fiff/fiff_constants.h>
 
 #include <mne/base/log.h>
 #include <mne/base/string_utils.h>
 #include <mne/base/command_line.h>
+#include <mne/fiff/fiff_trans_io.h>
 
 //=============================================================================================================
 // EIGEN INCLUDES
@@ -111,14 +112,14 @@ int main(int argc, char* argv[])
     }
 
     // Read the transform between the requested frames (inverted if stored the other way round)
-    const auto read = FiffCoordTrans::read(path_from_utf8(transName), fromFrame, toFrame);
+    const auto read = read_trans(path_from_utf8(transName), fromFrame, toFrame);
     if (!read) {
         Log::critical("{}", read.error().what());
         return 1;
     }
-    const FiffCoordTrans& trans = *read;
+    const mne::Transform& trans = *read;
 
-    Log::info("Read transform: {} -> {}", std::string(FiffCoordTrans::frame_name(trans.from)), std::string(FiffCoordTrans::frame_name(trans.to)));
+    Log::info("Read transform: {} -> {}", std::string(mne::Transform::frame_name(trans.from)), std::string(mne::Transform::frame_name(trans.to)));
 
     // Read input points
     std::ifstream inFile(path_from_utf8(inName));

@@ -32,7 +32,7 @@
 #include <mne/base/log.h>
 #include <mne/base/thread_pool.h>
 #include <mne/base/string_utils.h>
-#include <mne/fiff/fiff_coord_trans.h>
+#include <mne/core/transform.h>
 #include <mne/fs/fs_colortable.h>
 #include <mne/fs/fs_label.h>
 #include <mne/fs/fs_surfaceset.h>

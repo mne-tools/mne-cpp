@@ -257,7 +257,7 @@ static bool readSensorLayout(const std::string& snsPath, KitDatasetInfo& info)
 // Read HPI coil positions and compute Procrustes alignment (device->head transform)
 //=============================================================================================================
 
-static bool computeDevHeadTransform(const std::string& hpiPath, FiffCoordTrans& trans)
+static bool computeDevHeadTransform(const std::string& hpiPath, mne::Transform& trans)
 {
     // HPI file format: pairs of device and head coordinate lines
     // Format: x y z (in mm) - first N lines are device coords, next N are head coords
@@ -455,7 +455,7 @@ int main(int argc, char* argv[])
     }
 
     // Compute device-to-head transform from HPI coils
-    FiffCoordTrans devHeadTrans;
+    mne::Transform devHeadTrans;
     devHeadTrans.from = FIFFV_COORD_DEVICE;
     devHeadTrans.to = FIFFV_COORD_HEAD;
     devHeadTrans.trans = Matrix4f::Identity();

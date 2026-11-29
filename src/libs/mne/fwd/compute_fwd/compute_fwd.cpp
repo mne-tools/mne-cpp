@@ -24,6 +24,7 @@
 #include <mne/fiff/fiff_info.h>
 #include <mne/base/log.h>
 #include <mne/base/string_utils.h>
+#include <mne/fiff/fiff_trans_io.h>
 
 //=============================================================================================================
 // STL INCLUDES
@@ -77,8 +78,8 @@ void ComputeFwd::initFwd()
     m_spaces.clear();
     m_iNSource = 0;
 
-    m_mri_head_t = FiffCoordTrans();
-    m_meg_head_t = FiffCoordTrans();
+    m_mri_head_t = mne::Transform();
+    m_meg_head_t = mne::Transform();
 
     m_listMegChs = std::vector<ChannelInfo>();
     m_listEegChs = std::vector<ChannelInfo>();
@@ -143,7 +144,7 @@ void ComputeFwd::initFwd()
         }
     }
     mne::Log::info("{} field computations", m_pSettings->accurate ? "Accurate" : "Standard");
-    mne::Log::info("Do computations in {} coordinates.", std::string(FiffCoordTrans::frame_name(m_pSettings->coord_frame)));
+    mne::Log::info("Do computations in {} coordinates.", std::string(mne::Transform::frame_name(m_pSettings->coord_frame)));
     mne::Log::info("{} source orientations", m_pSettings->fixed_ori ? "Fixed" : "Free");
     if (m_pSettings->compute_grad) {
         mne::Log::info("Compute derivatives with respect to source location coordinates");
@@ -178,7 +179,7 @@ void ComputeFwd::initFwd()
 
     // Read the MRI -> head coordinate transformation
     if (!m_pSettings->mriname.empty()) {
-        const auto mriHead = FiffCoordTrans::read(mne::path_from_utf8(m_pSettings->mriname), FIFFV_COORD_MRI, FIFFV_COORD_HEAD);
+        const auto mriHead = read_trans(mne::path_from_utf8(m_pSettings->mriname), FIFFV_COORD_MRI, FIFFV_COORD_HEAD);
         if (!mriHead) {
             mne::Log::critical("{}", mriHead.error().what());
             return;
@@ -191,14 +192,14 @@ void ComputeFwd::initFwd()
             return;
         }
     } else if (!m_pSettings->transname.empty()) {
-        const auto headMri = FiffCoordTrans::read_ascii(mne::path_from_utf8(m_pSettings->transname), FIFFV_COORD_HEAD, FIFFV_COORD_MRI);
+        const auto headMri = read_trans_ascii(mne::path_from_utf8(m_pSettings->transname), FIFFV_COORD_HEAD, FIFFV_COORD_MRI);
         if (!headMri) {
             mne::Log::critical("{}", headMri.error().what());
             return;
         }
         m_mri_head_t = headMri->inverted();
     } else {
-        m_mri_head_t = FiffCoordTrans::identity(FIFFV_COORD_MRI, FIFFV_COORD_HEAD);
+        m_mri_head_t = mne::Transform::identity(FIFFV_COORD_MRI, FIFFV_COORD_HEAD);
     }
     m_mri_head_t.print();
 
@@ -295,8 +296,8 @@ void ComputeFwd::initFwd()
         }
     }
     if (m_pSettings->coord_frame == FIFFV_COORD_MRI) {
-        FiffCoordTrans head_mri_t = m_mri_head_t.inverted();
-        FiffCoordTrans meg_mri_t = FiffCoordTrans::combine(FIFFV_COORD_DEVICE, FIFFV_COORD_MRI, m_meg_head_t, head_mri_t);
+        mne::Transform head_mri_t = m_mri_head_t.inverted();
+        mne::Transform meg_mri_t = mne::Transform::combine(FIFFV_COORD_DEVICE, FIFFV_COORD_MRI, m_meg_head_t, head_mri_t);
         if (meg_mri_t.empty()) {
             return;
         }
@@ -355,7 +356,7 @@ void ComputeFwd::initFwd()
             return;
         }
     }
-    mne::Log::info("Source spaces are now in {} coordinates.", std::string(FiffCoordTrans::frame_name(m_pSettings->coord_frame)));
+    mne::Log::info("Source spaces are now in {} coordinates.", std::string(mne::Transform::frame_name(m_pSettings->coord_frame)));
 
     // Prepare the BEM model if necessary
 
@@ -593,7 +594,7 @@ std::unique_ptr<MNEForwardSolution> ComputeFwd::calculateFwd()
 
 //=============================================================================================================
 
-bool ComputeFwd::updateHeadPos(const FiffCoordTrans& transDevHead, MNEForwardSolution& fwd)
+bool ComputeFwd::updateHeadPos(const mne::Transform& transDevHead, MNEForwardSolution& fwd)
 {
     if (!m_bInitialized)
         return false;
@@ -609,8 +610,8 @@ bool ComputeFwd::updateHeadPos(const FiffCoordTrans& transDevHead, MNEForwardSol
 
     // create new coilset with updated head position
     if (m_pSettings->coord_frame == FIFFV_COORD_MRI) {
-        FiffCoordTrans head_mri_t = m_mri_head_t.inverted();
-        FiffCoordTrans meg_mri_t = FiffCoordTrans::combine(FIFFV_COORD_DEVICE, FIFFV_COORD_MRI, transDevHead, head_mri_t);
+        mne::Transform head_mri_t = m_mri_head_t.inverted();
+        mne::Transform meg_mri_t = mne::Transform::combine(FIFFV_COORD_DEVICE, FIFFV_COORD_MRI, transDevHead, head_mri_t);
         if (meg_mri_t.empty()) {
             return false;
         }

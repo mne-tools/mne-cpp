@@ -809,7 +809,7 @@
     "src/libs/mne/fiff/fiff_constants.h": {
       "bugprone-macro-parentheses": 18
     },
-    "src/libs/mne/fiff/fiff_coord_trans.cpp": {
+    "src/libs/mne/core/transform.cpp": {
       "bugprone-reserved-identifier": 1
     },
     "src/libs/mne/fiff/fiff_cov.cpp": {

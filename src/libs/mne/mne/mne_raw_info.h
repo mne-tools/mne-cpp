@@ -52,7 +52,7 @@
 
 namespace mne
 {
-class FiffCoordTrans;
+class Transform;
 }
 
 //=============================================================================================================
@@ -167,7 +167,7 @@ public:
                              float* highpass,
                              float* lowpass,
                              std::vector<mne::ChannelInfo>& chp,
-                             mne::FiffCoordTrans& trans,
+                             mne::Transform& trans,
                              mne::FiffTime& start_time);
 
     /**
@@ -194,7 +194,7 @@ public:
                              float* highpass,
                              float* lowpass,
                              std::vector<mne::ChannelInfo>& chp,
-                             mne::FiffCoordTrans& trans);
+                             mne::Transform& trans);
 
     /**
      * Loads raw data information from a FIFF file.
@@ -215,21 +215,21 @@ public:
     static int load(const std::filesystem::path& name, int allow_maxshield, std::unique_ptr<MNERawInfo>& infop);
 
 public:
-    std::string filename;                       /**< The name of the file this comes from. */
-    std::unique_ptr<mne::FiffId> id;            /**< Measurement id from the file. */
-    int nchan;                                  /**< Number of channels. */
-    std::vector<mne::ChannelInfo> chInfo;       /**< Channel info data . */
-    int coord_frame;                            /**< Which coordinate frame are the
+    std::string filename;                  /**< The name of the file this comes from. */
+    std::unique_ptr<mne::FiffId> id;       /**< Measurement id from the file. */
+    int nchan;                             /**< Number of channels. */
+    std::vector<mne::ChannelInfo> chInfo;  /**< Channel info data . */
+    int coord_frame;                       /**< Which coordinate frame are the
                                          * positions defined in?
                                          */
-    std::unique_ptr<mne::FiffCoordTrans> trans; /**< Coordinate transformation FIFF_COORD_HEAD <-> FIFF_COORD_DEVICE. */
-    float sfreq;                                /**< Sampling frequency. */
-    float lowpass;                              /**< Lowpass filter setting. */
-    float highpass;                             /**< Highpass filter setting. */
-    mne::FiffTime start_time;                   /**< Acquisition start time (from meas date or block id). */
-    int buf_size;                               /**< Buffer size in samples. */
-    int maxshield_data;                         /**< Are these unprocessed MaxShield data. */
-    std::vector<mne::FiffDirEntry> rawDir;      /**< Directory of raw data tags (FIFF_DATA_BUFFER, FIFF_DATA_SKIP, etc.). */
+    std::unique_ptr<mne::Transform> trans; /**< Coordinate transformation FIFF_COORD_HEAD <-> FIFF_COORD_DEVICE. */
+    float sfreq;                           /**< Sampling frequency. */
+    float lowpass;                         /**< Lowpass filter setting. */
+    float highpass;                        /**< Highpass filter setting. */
+    mne::FiffTime start_time;              /**< Acquisition start time (from meas date or block id). */
+    int buf_size;                          /**< Buffer size in samples. */
+    int maxshield_data;                    /**< Are these unprocessed MaxShield data. */
+    std::vector<mne::FiffDirEntry> rawDir; /**< Directory of raw data tags (FIFF_DATA_BUFFER, FIFF_DATA_SKIP, etc.). */
 };
 
 //=============================================================================================================

@@ -31,7 +31,7 @@
 
 #include <mne/fiff/fiff_stream.h>
 #include <mne/fiff/fiff_tag.h>
-#include <mne/fiff/fiff_coord_trans.h>
+#include <mne/core/transform.h>
 #include <mne/fiff/fiff_file.h>
 #include <mne/fiff/fiff_constants.h>
 #include <mne/base/log.h>
@@ -55,7 +55,7 @@ using namespace Eigen;
 
 bool MriCorFifIO::write(const std::string& fileName,
                         const std::vector<MriSlice>& slices,
-                        const std::vector<FiffCoordTrans>& additionalTrans)
+                        const std::vector<mne::Transform>& additionalTrans)
 {
     //
     // File structure (ported from save_slices() / write_slice() in write_mri_set.c):
@@ -97,12 +97,12 @@ bool MriCorFifIO::write(const std::string& fileName,
     // Ported from write_mri_set.c: identity rotation, zero translation
     Matrix3f identityRot = Matrix3f::Identity();
     Vector3f zeroMove = Vector3f::Zero();
-    FiffCoordTrans headMriT(
+    mne::Transform headMriT(
         FIFFV_COORD_HEAD, FIFFV_COORD_MRI, identityRot, zeroMove);
     stream->write_coord_trans(headMriT);
 
     // Write additional transforms (Talairach etc.)
-    for (const FiffCoordTrans& t : additionalTrans) {
+    for (const mne::Transform& t : additionalTrans) {
         stream->write_coord_trans(t);
     }
 

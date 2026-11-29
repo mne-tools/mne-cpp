@@ -75,8 +75,8 @@ If a coordinate transform is supplied, the positions are transformed from the BI
 - **electrodes** : *std::span&lt; const [BidsElectrode](/docs/api/bids/bids-electrode) &gt;*
   List of BIDS electrode records.
 
-- **trans** : *const [FiffCoordTrans](/docs/api/fiff/fiff-coord-trans) &*
-  Optional coordinate transform (BIDS frame → head). Pass a default-constructed [`FiffCoordTrans`](/docs/api/fiff/fiff-coord-trans) to skip.
+- **trans** : *const [Transform](/docs/api/fiff/fiff-coord-trans) &*
+  Optional coordinate transform (BIDS frame → head). Pass a default-constructed [`Transform`](/docs/api/fiff/fiff-coord-trans) to skip.
 
 **Returns:**
 

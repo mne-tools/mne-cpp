@@ -28,7 +28,7 @@
 
 #include "../../viz_global.h"
 #include <mne/fiff/fiff_evoked.h>
-#include <mne/fiff/fiff_coord_trans.h>
+#include <mne/core/transform.h>
 
 //=============================================================================================================
 // EIGEN INCLUDES
@@ -229,7 +229,7 @@ public:
      * @param[in] trans              The transform.
      * @param[in] applySensorTrans   Whether to apply the transform.
      */
-    void setTransform(const mne::FiffCoordTrans& trans, bool applySensorTrans);
+    void setTransform(const mne::Transform& trans, bool applySensorTrans);
 
     //=========================================================================================================
     /**

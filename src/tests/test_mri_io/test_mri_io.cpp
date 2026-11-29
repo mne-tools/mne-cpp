@@ -33,7 +33,7 @@
 
 #include <mne/fiff/fiff_stream.h>
 #include <mne/fiff/fiff_tag.h>
-#include <mne/fiff/fiff_coord_trans.h>
+#include <mne/core/transform.h>
 #include <mne/fiff/fiff_constants.h>
 #include <mne/fiff/fiff_file.h>
 
@@ -137,7 +137,7 @@ private:
     QString m_sSubjectsDir;                /**< Path to subjects dir. */
     QString m_sMriDir;                     /**< Path to sample/mri/. */
     MriVolData m_volT1;                    /**< Loaded T1 volume (populated in initTestCase). */
-    std::vector<FiffCoordTrans> m_transT1; /**< Additional transforms from T1. */
+    std::vector<mne::Transform> m_transT1; /**< Additional transforms from T1. */
     QTemporaryDir m_tempDir;               /**< Temporary directory for output files. */
 };
 
@@ -464,7 +464,7 @@ void TestMriIO::testMghReadBrain()
     }
 
     MriVolData vol;
-    std::vector<FiffCoordTrans> trans;
+    std::vector<mne::Transform> trans;
     bool ok = MriMghIO::read(brainPath.toStdString(), vol, trans, m_sMriDir.toStdString(), false);
     QVERIFY(ok);
     QVERIFY(vol.isValid());
@@ -545,7 +545,7 @@ void TestMriIO::testMghSliceTransforms()
 void TestMriIO::testMghInvalidFile()
 {
     MriVolData vol;
-    std::vector<FiffCoordTrans> trans;
+    std::vector<mne::Transform> trans;
 
     // Non-existent file
     bool ok = MriMghIO::read("/nonexistent/file.mgz", vol, trans);
@@ -649,7 +649,7 @@ void TestMriIO::testMghReadSyntheticUchar()
     QVERIFY(writeToFile(path, mghData));
 
     MriVolData vol;
-    std::vector<FiffCoordTrans> trans;
+    std::vector<mne::Transform> trans;
     bool ok = MriMghIO::read(path.toStdString(), vol, trans);
     QVERIFY(ok);
     QVERIFY(vol.isValid());
@@ -676,7 +676,7 @@ void TestMriIO::testMghReadSyntheticShort()
     QVERIFY(writeToFile(path, mghData));
 
     MriVolData vol;
-    std::vector<FiffCoordTrans> trans;
+    std::vector<mne::Transform> trans;
     bool ok = MriMghIO::read(path.toStdString(), vol, trans);
     QVERIFY(ok);
     QVERIFY(vol.isValid());
@@ -699,7 +699,7 @@ void TestMriIO::testMghReadSyntheticInt()
     QVERIFY(writeToFile(path, mghData));
 
     MriVolData vol;
-    std::vector<FiffCoordTrans> trans;
+    std::vector<mne::Transform> trans;
     bool ok = MriMghIO::read(path.toStdString(), vol, trans);
     QVERIFY(ok);
     QVERIFY(vol.isValid());
@@ -724,7 +724,7 @@ void TestMriIO::testMghReadSyntheticFloat()
     QVERIFY(writeToFile(path, mghData));
 
     MriVolData vol;
-    std::vector<FiffCoordTrans> trans;
+    std::vector<mne::Transform> trans;
     bool ok = MriMghIO::read(path.toStdString(), vol, trans);
     QVERIFY(ok);
     QVERIFY(vol.isValid());
@@ -750,7 +750,7 @@ void TestMriIO::testMghDefaultDirectionCosines()
     QVERIFY(writeToFile(path, mghData));
 
     MriVolData vol;
-    std::vector<FiffCoordTrans> trans;
+    std::vector<mne::Transform> trans;
     bool ok = MriMghIO::read(path.toStdString(), vol, trans);
     QVERIFY(ok);
     QVERIFY(vol.isValid());
@@ -791,7 +791,7 @@ void TestMriIO::testMghFooterScanParams()
     QVERIFY(writeToFile(path, mghData));
 
     MriVolData vol;
-    std::vector<FiffCoordTrans> trans;
+    std::vector<mne::Transform> trans;
     bool ok = MriMghIO::read(path.toStdString(), vol, trans);
     QVERIFY(ok);
     QVERIFY(vol.isValid());
@@ -852,7 +852,7 @@ void TestMriIO::testMghFooterTalairachTag()
     }
 
     MriVolData vol;
-    std::vector<FiffCoordTrans> trans;
+    std::vector<mne::Transform> trans;
     bool ok = MriMghIO::read(path.toStdString(), vol, trans, m_tempDir.path().toStdString());
     QVERIFY(ok);
     QVERIFY(!vol.talairachXfmPath.empty());
@@ -892,7 +892,7 @@ void TestMriIO::testMghUnsupportedDataType()
     QVERIFY(writeToFile(path, data));
 
     MriVolData vol;
-    std::vector<FiffCoordTrans> trans;
+    std::vector<mne::Transform> trans;
     bool ok = MriMghIO::read(path.toStdString(), vol, trans);
     QVERIFY(!ok); // Should fail for unsupported type
 }
@@ -912,7 +912,7 @@ void TestMriIO::testMghCorruptedMgz()
     }
 
     MriVolData vol;
-    std::vector<FiffCoordTrans> trans;
+    std::vector<mne::Transform> trans;
     bool ok = MriMghIO::read(path.toStdString(), vol, trans);
     QVERIFY(!ok);
 }
@@ -930,7 +930,7 @@ void TestMriIO::testMghEmptyFile()
     }
 
     MriVolData vol;
-    std::vector<FiffCoordTrans> trans;
+    std::vector<mne::Transform> trans;
     bool ok = MriMghIO::read(path.toStdString(), vol, trans);
     QVERIFY(!ok);
 
@@ -956,7 +956,7 @@ void TestMriIO::testCorFifWriteReadSynthetic()
     QVERIFY(writeToFile(mghPath, mghData));
 
     MriVolData vol;
-    std::vector<FiffCoordTrans> trans;
+    std::vector<mne::Transform> trans;
     bool ok = MriMghIO::read(mghPath.toStdString(), vol, trans);
     QVERIFY(ok);
     QCOMPARE(vol.slices.size(), 3);

@@ -55,7 +55,7 @@ Create a MEG coil definition using a database of templates Change the coordinate
 - **acc** : *int*
   Required accuracy.
 
-- **t** : *const [FiffCoordTrans](/docs/api/fiff/fiff-coord-trans) &*
+- **t** : *const [Transform](/docs/api/fiff/fiff-coord-trans) &*
   Transform the points using this.
 
 **Returns:**
@@ -79,7 +79,7 @@ Create a MEG coil set definition using a database of templates Change the coordi
 - **acc** : *int*
   Required accuracy.
 
-- **t** : *const [FiffCoordTrans](/docs/api/fiff/fiff-coord-trans) &*
+- **t** : *const [Transform](/docs/api/fiff/fiff-coord-trans) &*
   Transform the points using this.
 
 **Returns:**
@@ -94,7 +94,7 @@ Make a coil set duplicate.
 
 **Parameters:**
 
-- **t** : *const [FiffCoordTrans](/docs/api/fiff/fiff-coord-trans) &*
+- **t** : *const [Transform](/docs/api/fiff/fiff-coord-trans) &*
   Transformation which should be applied to the duplicate.
 
 **Returns:**
@@ -187,7 +187,7 @@ Create a EEG coil set definition using a channel information Change the coordina
 - **nch** : *int*
   Number of channels.
 
-- **t** : *const [FiffCoordTrans](/docs/api/fiff/fiff-coord-trans) &*
+- **t** : *const [Transform](/docs/api/fiff/fiff-coord-trans) &*
   Transform the points using this.
 
 **Returns:**

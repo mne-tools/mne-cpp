@@ -34,7 +34,7 @@
 
 #include <mne/fiff/fiff_file.h>
 #include <mne/fiff/fiff_constants.h>
-#include <mne/fiff/fiff_coord_trans.h>
+#include <mne/core/transform.h>
 #include <mne/base/process.h>
 #include <mne/base/byte_stream.h>
 
@@ -929,7 +929,7 @@ bool FlashBem::convertTriToSurf(const std::string& bemDir, const std::string& pa
             // Read the MGH volume to get vox-to-RAS transform
             //
             MriVolData volData;
-            std::vector<FiffCoordTrans> additionalTrans;
+            std::vector<mne::Transform> additionalTrans;
             std::string subjectMriDir = m_settings.subjectsDir() + "/" + m_settings.subject() + "/mri";
 
             if (!MriMghIO::read(flash5RegFile, volData, additionalTrans, subjectMriDir, false)) {

@@ -3,13 +3,13 @@
  * SPDX-License-Identifier: BSD-3-Clause
  * Copyright (c) 2020-2026 MNE-CPP Authors
  *
- * @file     test_fiff_coord_trans.cpp
+ * @file     test_core_transform.cpp
  * @author   Gabriel Motta <gabrielbenmotta@gmail.com>;
  *           Christoph Dinh <christoph.dinh@mne-cpp.org>;
  *           Ruben Dörfel <doerfelruben@aol.com>
  * @since    0.1.6
  * @date     September, 2020
- * @brief     Testframe for FiffCoordTrans.
+ * @brief     Testframe for Transform.
  */
 
 //=============================================================================================================
@@ -18,9 +18,10 @@
 
 #include <mne/base/log.h>
 #include <mne/fiff/fiff_constants.h>
-#include <mne/fiff/fiff_coord_trans.h>
+#include <mne/core/transform.h>
 #include <mne/fiff/fiff_dig_point.h>
 #include <mne/fiff/fiff_dig_point_set.h>
+#include <mne/fiff/fiff_trans_io.h>
 
 //=============================================================================================================
 // QT INCLUDES
@@ -44,17 +45,17 @@ using namespace mne;
 
 //=============================================================================================================
 /**
- * DECLARE CLASS TestFiffCoordTrans
+ * DECLARE CLASS TestCoreTransform
  *
- * @brief The TestFiffCoordTrans class provides read write read fiff verification tests
+ * @brief The TestCoreTransform class provides read write read fiff verification tests
  *
  */
-class TestFiffCoordTrans : public QObject
+class TestCoreTransform : public QObject
 {
     Q_OBJECT
 
 public:
-    TestFiffCoordTrans();
+    TestCoreTransform();
 
 private slots:
     void initTestCase();
@@ -68,49 +69,49 @@ private:
     QString transPath() const;
 
     QTemporaryDir m_tempDir;
-    FiffCoordTrans m_transRef;
-    FiffCoordTrans m_transTest;
+    mne::Transform m_transRef;
+    mne::Transform m_transTest;
 };
 
 //=============================================================================================================
 
-TestFiffCoordTrans::TestFiffCoordTrans()
+TestCoreTransform::TestCoreTransform()
 {
 }
 
 //=============================================================================================================
 
-void TestFiffCoordTrans::initTestCase()
+void TestCoreTransform::initTestCase()
 {
     QVERIFY(m_tempDir.isValid());
     const std::string testPath = m_tempDir.filePath("test-trans.fif").toStdString();
-    const auto ref = FiffCoordTrans::read(transPath().toStdString());
+    const auto ref = read_trans(transPath().toStdString());
     QVERIFY(ref);
     m_transRef = *ref;
-    QVERIFY(m_transRef.write(testPath));
-    const auto test = FiffCoordTrans::read(testPath);
+    QVERIFY(write_trans(testPath, m_transRef));
+    const auto test = read_trans(testPath);
     QVERIFY(test);
     m_transTest = *test;
 }
 
 //=============================================================================================================
 
-QString TestFiffCoordTrans::transPath() const
+QString TestCoreTransform::transPath() const
 {
     return QCoreApplication::applicationDirPath() + "/../resources/data/mne-cpp-test-data/MEG/sample/all-trans.fif";
 }
 
 //=============================================================================================================
 
-void TestFiffCoordTrans::compareTrans()
+void TestCoreTransform::compareTrans()
 {
-    // write_trans: what FiffCoordTrans::write stores reads back unchanged.
+    // write_trans: what write_trans() stores reads back unchanged.
     QVERIFY(m_transRef == m_transTest);
 }
 
 //=============================================================================================================
 
-void TestFiffCoordTrans::transformsMatchMnePython()
+void TestCoreTransform::transformsMatchMnePython()
 {
     // Reference values produced by mne.read_trans(all-trans.fif) (meg -> head, the first transform),
     // mne.transforms.invert_transform of it, and mne.head_to_mri(pos, "sample", mri_head_t, kind="mri")
@@ -123,7 +124,7 @@ void TestFiffCoordTrans::transformsMatchMnePython()
                                  -0.12446723340628951, 0.167456169748572, 0.9779907586670634, -0.06409015958396738};
     QCOMPARE(m_transRef.from, FIFFV_COORD_DEVICE);
     QCOMPARE(m_transRef.to, FIFFV_COORD_HEAD);
-    const FiffCoordTrans inv = m_transRef.inverted();
+    const mne::Transform inv = m_transRef.inverted();
     QCOMPARE(inv.from, FIFFV_COORD_HEAD);
     QCOMPARE(inv.to, FIFFV_COORD_DEVICE);
     for (int k = 0; k < 12; ++k) {
@@ -131,10 +132,10 @@ void TestFiffCoordTrans::transformsMatchMnePython()
         QVERIFY(std::abs(inv.trans(k / 4, k % 4) - invTrans[k]) < 1e-6);
     }
 
-    const FiffCoordTrans mriHead(transPath().toStdString(), FIFFV_COORD_MRI, FIFFV_COORD_HEAD);
+    const mne::Transform mriHead = read_trans(transPath().toStdString(), FIFFV_COORD_MRI, FIFFV_COORD_HEAD).value();
     QCOMPARE(mriHead.from, FIFFV_COORD_MRI);
     // A transform stored the other way round is returned inverted.
-    const FiffCoordTrans headDevice(transPath().toStdString(), FIFFV_COORD_HEAD, FIFFV_COORD_DEVICE);
+    const mne::Transform headDevice = read_trans(transPath().toStdString(), FIFFV_COORD_HEAD, FIFFV_COORD_DEVICE).value();
     QVERIFY(headDevice == m_transRef.inverted());
     Eigen::MatrixX3f pos(3, 3);
     pos << 0.01f, -0.02f, 0.05f, -0.07f, 0.03f, 0.04f, 0.0f, 0.09f, -0.01f;
@@ -149,7 +150,7 @@ void TestFiffCoordTrans::transformsMatchMnePython()
 
 //=============================================================================================================
 
-void TestFiffCoordTrans::transformToHeadMatchesMnePython()
+void TestCoreTransform::transformToHeadMatchesMnePython()
 {
     // Reference values produced by mne.channels.transform_to_head(make_dig_montage(ch_pos={E1, E2},
     // nasion, lpa, rpa, coord_frame="unknown")) (mne 1.11).
@@ -189,54 +190,54 @@ void TestFiffCoordTrans::transformToHeadMatchesMnePython()
 
 //=============================================================================================================
 
-void TestFiffCoordTrans::readersReportWhyTheyFail()
+void TestCoreTransform::readersReportWhyTheyFail()
 {
     using mne::ErrorCode;
     const std::string missing = m_tempDir.filePath("missing-trans.fif").toStdString();
-    const auto noFile = FiffCoordTrans::read(missing);
+    const auto noFile = read_trans(missing);
     QVERIFY(!noFile);
     QCOMPARE(noFile.error().code, ErrorCode::Io);
     QVERIFY(std::string_view(noFile.error().what()).contains("missing-trans.fif"));
     // The compact forms throw the same error, so an unhandled failure still names its cause.
     try {
-        const FiffCoordTrans trans(missing);
+        const mne::Transform trans = read_trans(missing).value();
         QFAIL("no exception");
     } catch (const mne::Error& error) {
         QCOMPARE(error.code, ErrorCode::Io);
         QVERIFY(std::string_view(error.what()).contains("missing-trans.fif"));
     }
-    QVERIFY_THROWS_EXCEPTION(mne::Error, std::ignore = FiffCoordTrans::read(missing).value());
-    QVERIFY_THROWS_EXCEPTION(mne::Error, FiffCoordTrans(transPath().toStdU16String(), FIFFV_COORD_MRI, FIFFV_COORD_DEVICE));
-    const FiffCoordTrans mriHead(transPath().toStdU16String(), FIFFV_COORD_MRI, FIFFV_COORD_HEAD);
+    QVERIFY_THROWS_EXCEPTION(mne::Error, std::ignore = read_trans(missing).value());
+    QVERIFY_THROWS_EXCEPTION(mne::Error, read_trans(transPath().toStdU16String(), FIFFV_COORD_MRI, FIFFV_COORD_DEVICE).value());
+    const mne::Transform mriHead = read_trans(transPath().toStdU16String(), FIFFV_COORD_MRI, FIFFV_COORD_HEAD).value();
     QCOMPARE(mriHead.to, FIFFV_COORD_HEAD);
 
     QFile text(m_tempDir.filePath("not-fiff.fif"));
     QVERIFY(text.open(QIODevice::WriteOnly));
     text.write("not a FIFF file");
     text.close();
-    const auto notFiff = FiffCoordTrans::read(text.fileName().toStdString());
+    const auto notFiff = read_trans(text.fileName().toStdString());
     QVERIFY(!notFiff);
     QCOMPARE(notFiff.error().code, ErrorCode::Format);
 
-    const auto noSuchFrames = FiffCoordTrans::read(transPath().toStdString(), FIFFV_COORD_MRI, FIFFV_COORD_DEVICE);
+    const auto noSuchFrames = read_trans(transPath().toStdString(), FIFFV_COORD_MRI, FIFFV_COORD_DEVICE);
     QVERIFY(!noSuchFrames);
     QCOMPARE(noSuchFrames.error().code, ErrorCode::NotFound);
 
-    const auto unwritable = m_transRef.write(m_tempDir.filePath("no-dir/trans.fif").toStdString());
+    const auto unwritable = write_trans(m_tempDir.filePath("no-dir/trans.fif").toStdString(), m_transRef);
     QVERIFY(!unwritable);
     QCOMPARE(unwritable.error().code, ErrorCode::Io);
 }
 
 //=============================================================================================================
 
-void TestFiffCoordTrans::readsAsciiTransforms()
+void TestCoreTransform::readsAsciiTransforms()
 {
     using mne::ErrorCode;
     QFile file(m_tempDir.filePath("head-mri.txt"));
     QVERIFY(file.open(QIODevice::WriteOnly));
     file.write("# head -> MRI, translation in mm\n0 -1 0 10\n1 0 0 -20\n0 0 1 30\n0 0 0 1\n");
     file.close();
-    const auto headMri = FiffCoordTrans::read_ascii(file.fileName().toStdString(), FIFFV_COORD_HEAD, FIFFV_COORD_MRI);
+    const auto headMri = read_trans_ascii(file.fileName().toStdString(), FIFFV_COORD_HEAD, FIFFV_COORD_MRI);
     QVERIFY(headMri);
     QCOMPARE(headMri->from, FIFFV_COORD_HEAD);
     QCOMPARE(headMri->to, FIFFV_COORD_MRI);
@@ -247,11 +248,11 @@ void TestFiffCoordTrans::readsAsciiTransforms()
     QVERIFY(shortFile.open(QIODevice::WriteOnly));
     shortFile.write("1 0 0 0\n0 1 0 0\n");
     shortFile.close();
-    const auto truncated = FiffCoordTrans::read_ascii(shortFile.fileName().toStdString(), FIFFV_COORD_HEAD, FIFFV_COORD_MRI);
+    const auto truncated = read_trans_ascii(shortFile.fileName().toStdString(), FIFFV_COORD_HEAD, FIFFV_COORD_MRI);
     QVERIFY(!truncated);
     QCOMPARE(truncated.error().code, ErrorCode::Format);
 
-    const auto noFile = FiffCoordTrans::read_ascii(m_tempDir.filePath("none.txt").toStdString(), FIFFV_COORD_HEAD, FIFFV_COORD_MRI);
+    const auto noFile = read_trans_ascii(m_tempDir.filePath("none.txt").toStdString(), FIFFV_COORD_HEAD, FIFFV_COORD_MRI);
     QVERIFY(!noFile);
     QCOMPARE(noFile.error().code, ErrorCode::Io);
 }
@@ -260,5 +261,5 @@ void TestFiffCoordTrans::readsAsciiTransforms()
 // MAIN
 //=============================================================================================================
 
-QTEST_GUILESS_MAIN(TestFiffCoordTrans)
-#include "test_fiff_coord_trans.moc"
+QTEST_GUILESS_MAIN(TestCoreTransform)
+#include "test_core_transform.moc"

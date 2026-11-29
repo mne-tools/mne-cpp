@@ -128,7 +128,7 @@ double rotation_angle(const MatrixXd& position, Index row, const Quaterniond& re
  * @param[in] maxfilter   MaxFilter head positions in the same layout, time in s in column 0; may be empty.
  * @param[in] devHeadT    The dev_head_t of the file.
  */
-void write_head_position_figure(const MatrixXd& position, const std::vector<double>& times, double window, const MatrixXd& maxfilter, const FiffCoordTrans& devHeadT)
+void write_head_position_figure(const MatrixXd& position, const std::vector<double>& times, double window, const MatrixXd& maxfilter, const mne::Transform& devHeadT)
 {
     if (position.rows() < 2 || position.cols() < 7) {
         return;
@@ -249,7 +249,7 @@ int main(int argc, char* argv[])
     std::shared_ptr<FiffInfo> pFiffInfo = std::make_shared<FiffInfo>(raw.info);
 
     // Setup comparison of transformation matrices
-    FiffCoordTrans transDevHead = pFiffInfo->dev_head_t; // transformation that only updates after big head movements
+    mne::Transform transDevHead = pFiffInfo->dev_head_t; // transformation that only updates after big head movements
     float fThreshRot = 5.0f;                             // in degree
     float fThreshTrans = 0.005f;                         // in m
 

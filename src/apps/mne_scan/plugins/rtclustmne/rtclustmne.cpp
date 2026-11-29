@@ -33,6 +33,7 @@
 #include <mne/dsp/rt/rt_inv_op.h>
 #include <mne/inv/minimum_norm/inv_cmne.h>
 #include <mne/inv/minimum_norm/inv_cmne_settings.h>
+#include <mne/fiff/fiff_trans_io.h>
 #include <scMeas/realtimesourceestimate.h>
 #include <scMeas/realtimemultisamplearray.h>
 #include <scMeas/realtimecov.h>
@@ -110,7 +111,7 @@ void RtClustMne::init()
     m_pAnnotationSet = std::make_shared<FsAnnotationSet>((m_sAtlasDir + "/lh.aparc.a2009s.annot").toStdU16String(), (m_sAtlasDir + "/rh.aparc.a2009s.annot").toStdU16String());
     m_pSurfaceSet = std::make_shared<FsSurfaceSet>((m_sSurfaceDir + "/lh.orig").toStdU16String(), (m_sSurfaceDir + "/rh.orig").toStdU16String());
     // The sample-data transform is optional; a missing file leaves no transform
-    m_mriHeadTrans = mne::FiffCoordTrans::read(m_fMriHeadTrans.fileName().toStdU16String()).value_or(mne::FiffCoordTrans());
+    m_mriHeadTrans = mne::read_trans(m_fMriHeadTrans.fileName().toStdU16String()).value_or(mne::Transform());
 
     // Input
     m_pRTMSAInput = PluginInputData<RealTimeMultiSampleArray>::create(this, "MNE RTMSA In", "MNE real-time multi sample array input data");

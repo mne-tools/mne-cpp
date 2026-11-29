@@ -253,7 +253,7 @@ protected:
     QMutex m_qMutex; /**< The mutex ensuring thread safety. */
 
     mne::FiffEvoked m_currentEvoked;
-    mne::FiffCoordTrans m_mriHeadTrans; /**< the Mri Head transformation. */
+    mne::Transform m_mriHeadTrans; /**< the Mri Head transformation. */
 
     qint32 m_iNumAverages;  /**< The number of trials/averages to store. */
     qint32 m_iDownSample;   /**< Down sample factor. */

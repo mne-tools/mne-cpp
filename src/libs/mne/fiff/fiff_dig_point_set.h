@@ -248,7 +248,7 @@ public:
      * @param[in] coordTrans   The transformation.
      * @param[in] inverse      Apply its inverse instead.
      */
-    void apply_transform(const FiffCoordTrans& coordTrans, bool inverse = false);
+    void apply_transform(const Transform& coordTrans, bool inverse = false);
 
     //=========================================================================================================
     /**

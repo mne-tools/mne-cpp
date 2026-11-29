@@ -607,10 +607,10 @@ void FiffTag::convert_tag_data(FiffTag& tag, int from_endian, int to_endian)
 
         case FIFFT_COORD_TRANS_STRUCT:
 
-            np = static_cast<int>(tag.size() / FiffCoordTrans::storage_size());
+            np = static_cast<int>(tag.size() / FiffTag::coord_trans_struct_size);
 
             for (k = 0; k < np; ++k) {
-                offset = tag.data() + k * FiffCoordTrans::storage_size();
+                offset = tag.data() + k * FiffTag::coord_trans_struct_size;
                 ithis = reinterpret_cast<fiff_int_t*>(offset);
                 fthis = reinterpret_cast<float*>(offset);
 

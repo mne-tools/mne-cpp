@@ -48,12 +48,13 @@
 #include <mne/fiff/fiff_proj.h>
 #include <mne/fiff/fiff_info.h>
 #include <mne/fiff/fiff_ctf_comp.h>
-#include <mne/fiff/fiff_coord_trans.h>
-#include <mne/fiff/fiff_coord_trans_set.h>
+#include <mne/core/transform.h>
+#include <mne/core/transform_set.h>
 #include <mne/fiff/fiff_stream.h>
 #include <mne/fiff/fiff_sparse_matrix.h>
 #include <mne/fiff/fiff_constants.h>
 #include <mne/fiff/fiff_events.h>
+#include <mne/fiff/fiff_trans_io.h>
 
 //=============================================================================================================
 // QT INCLUDES
@@ -851,7 +852,7 @@ void TestFiffCorePython::readTransformFromNode()
     FiffStream stream(QString(dataPath("all-trans.fif")).toStdU16String());
     QVERIFY(stream.open());
 
-    const auto read = FiffCoordTrans::read_from_node(stream, stream.dirtree(), from, to);
+    const auto read = read_trans(stream, stream.dirtree(), from, to);
     stream.close();
 
     QCOMPARE(read.has_value(), found);
@@ -859,7 +860,7 @@ void TestFiffCorePython::readTransformFromNode()
         QCOMPARE(read.error().code, mne::ErrorCode::NotFound);
         return;
     }
-    const FiffCoordTrans& t = *read;
+    const mne::Transform& t = *read;
     QCOMPARE(t.from, from);
     QCOMPARE(t.to, to);
 
@@ -878,15 +879,15 @@ void TestFiffCorePython::readTransform_fromFile()
     const std::string path = dataPath("all-trans.fif").toStdString();
 
     // Stored as 1 -> 4; asking for 4 -> 1 must invert it.
-    const FiffCoordTrans fwd = FiffCoordTrans::read(path, FIFFV_COORD_DEVICE, FIFFV_COORD_HEAD).value();
-    const FiffCoordTrans inv = FiffCoordTrans::read(path, FIFFV_COORD_HEAD, FIFFV_COORD_DEVICE).value();
+    const mne::Transform fwd = read_trans(path, FIFFV_COORD_DEVICE, FIFFV_COORD_HEAD).value();
+    const mne::Transform inv = read_trans(path, FIFFV_COORD_HEAD, FIFFV_COORD_DEVICE).value();
     QCOMPARE(fwd.trans(0, 3), -0.006129309069365263f);
     QCOMPARE(inv.from, FIFFV_COORD_HEAD);
     QCOMPARE(inv.to, FIFFV_COORD_DEVICE);
     QVERIFY((inv.trans - fwd.invtrans).cwiseAbs().maxCoeff() < 1e-6f);
 
-    QVERIFY(!FiffCoordTrans::read(path, FIFFV_COORD_DEVICE, FIFFV_COORD_MRI));
-    QVERIFY(!FiffCoordTrans::read(dataPath("does-not-exist.fif").toStdString(), FIFFV_COORD_DEVICE, FIFFV_COORD_HEAD));
+    QVERIFY(!read_trans(path, FIFFV_COORD_DEVICE, FIFFV_COORD_MRI));
+    QVERIFY(!read_trans(dataPath("does-not-exist.fif").toStdString(), FIFFV_COORD_DEVICE, FIFFV_COORD_HEAD));
 }
 
 //=============================================================================================================
@@ -923,10 +924,10 @@ void TestFiffCorePython::readTransformAscii_errors()
         QTextStream(&f) << content;
     }
 
-    const auto read = FiffCoordTrans::read_ascii(path.toStdString(), FIFFV_COORD_HEAD, FIFFV_COORD_MRI);
+    const auto read = read_trans_ascii(path.toStdString(), FIFFV_COORD_HEAD, FIFFV_COORD_MRI);
     QCOMPARE(read.has_value(), valid);
     if (valid) {
-        const FiffCoordTrans& t = *read;
+        const mne::Transform& t = *read;
         QCOMPARE(t.from, FIFFV_COORD_HEAD);
         QCOMPARE(t.to, FIFFV_COORD_MRI);
         // Translations are given in millimetres and stored in metres.
@@ -962,13 +963,13 @@ void TestFiffCorePython::combine_orientations()
     // passed, device -> MRI must come out the same.
     const Matrix3f r1 = AngleAxisf(0.3f, Vector3f(0.0f, 0.0f, 1.0f)).toRotationMatrix();
     const Matrix3f r2 = AngleAxisf(-0.2f, Vector3f(1.0f, 0.0f, 0.0f)).toRotationMatrix();
-    const FiffCoordTrans devHead(FIFFV_COORD_DEVICE, FIFFV_COORD_HEAD, r1, Vector3f(0.01f, -0.02f, 0.04f));
-    const FiffCoordTrans mriHead(FIFFV_COORD_MRI, FIFFV_COORD_HEAD, r2, Vector3f(-0.003f, 0.005f, 0.02f));
+    const mne::Transform devHead(FIFFV_COORD_DEVICE, FIFFV_COORD_HEAD, r1, Vector3f(0.01f, -0.02f, 0.04f));
+    const mne::Transform mriHead(FIFFV_COORD_MRI, FIFFV_COORD_HEAD, r2, Vector3f(-0.003f, 0.005f, 0.02f));
 
-    const FiffCoordTrans t1 = invertFirst ? devHead.inverted() : devHead;
-    const FiffCoordTrans t2 = invertSecond ? mriHead.inverted() : mriHead;
-    const FiffCoordTrans res = swap ? FiffCoordTrans::combine(FIFFV_COORD_DEVICE, FIFFV_COORD_MRI, t2, t1)
-                                    : FiffCoordTrans::combine(FIFFV_COORD_DEVICE, FIFFV_COORD_MRI, t1, t2);
+    const mne::Transform t1 = invertFirst ? devHead.inverted() : devHead;
+    const mne::Transform t2 = invertSecond ? mriHead.inverted() : mriHead;
+    const mne::Transform res = swap ? mne::Transform::combine(FIFFV_COORD_DEVICE, FIFFV_COORD_MRI, t2, t1)
+                                    : mne::Transform::combine(FIFFV_COORD_DEVICE, FIFFV_COORD_MRI, t1, t2);
 
     QCOMPARE(res.from, FIFFV_COORD_DEVICE);
     QCOMPARE(res.to, FIFFV_COORD_MRI);
@@ -979,7 +980,7 @@ void TestFiffCorePython::combine_orientations()
     QVERIFY((res.apply_trans(p) - viaHead).cwiseAbs().maxCoeff() < 1e-6f);
 
     // Frames that cannot be chained.
-    QVERIFY(FiffCoordTrans::combine(FIFFV_COORD_DEVICE, FIFFV_MNE_COORD_MNI_TAL, t1, t2).empty());
+    QVERIFY(mne::Transform::combine(FIFFV_COORD_DEVICE, FIFFV_MNE_COORD_MNI_TAL, t1, t2).empty());
 }
 
 //=============================================================================================================
@@ -988,7 +989,7 @@ void TestFiffCorePython::applyTrans_withoutMove()
 {
     // do_move = false transforms directions: rotation only, no translation.
     const Matrix3f r = AngleAxisf(0.5f, Vector3f(0.0f, 1.0f, 0.0f)).toRotationMatrix();
-    const FiffCoordTrans t(FIFFV_COORD_DEVICE, FIFFV_COORD_HEAD, r, Vector3f(1.0f, 2.0f, 3.0f));
+    const mne::Transform t(FIFFV_COORD_DEVICE, FIFFV_COORD_HEAD, r, Vector3f(1.0f, 2.0f, 3.0f));
 
     MatrixX3f v(1, 3);
     v << 0.0f, 0.0f, 1.0f;
@@ -1004,12 +1005,12 @@ void TestFiffCorePython::transSet_headToMniMatchesPython()
     // Sample subject: COR.fif carries surface RAS -> RAS, all-trans.fif the coregistration and
     // data/sample-talairach.xfm is the subject's mri/transforms/talairach.xfm.
     const QString corFile = QCoreApplication::applicationDirPath() + "/../resources/data/mne-cpp-test-data/subjects/sample/mri/brain-neuromag/sets/COR.fif";
-    FiffCoordTransSet chain;
-    QCOMPARE(chain.read(corFile.toStdU16String()), 2); // head -> MRI (identity) and surface RAS -> RAS
+    TransformSet chain;
+    QCOMPARE(read_trans_chain(corFile.toStdU16String(), chain), 2); // head -> MRI (identity) and surface RAS -> RAS
     QCOMPARE(chain.headToMni(MatrixX3f::Zero(1, 3)).rows(), 0);
-    QCOMPARE(chain.read(dataPath("all-trans.fif").toStdU16String()), 1);
-    QVERIFY(chain.addTalairach(QStringLiteral(FIFF_CORE_DATA_DIR "/sample-talairach.xfm").toStdU16String()));
-    QVERIFY(!chain.addTalairach(corFile.toStdU16String()));
+    QCOMPARE(read_trans_chain(dataPath("all-trans.fif").toStdU16String(), chain), 1);
+    QVERIFY(chain.addTalairach(read_mni_transform(QStringLiteral(FIFF_CORE_DATA_DIR "/sample-talairach.xfm").toStdU16String())));
+    QVERIFY(!chain.addTalairach(read_mni_transform(corFile.toStdU16String())));
 
     MatrixX3f head(3, 3);
     head << 0.0f, 0.0f, 0.0f, 0.03f, -0.02f, 0.12f, -0.04f, 0.01f, -0.03f;
@@ -1026,12 +1027,12 @@ void TestFiffCorePython::transSet_headToMniMatchesPython()
     const QString file = dir.filePath("chain-trans.fif");
     {
         auto stream = FiffStream::start_file(file.toStdU16String());
-        chain.write(*stream);
+        write_trans_chain(*stream, chain);
         stream->write_coord_trans(chain.RAS_MNI_tal_t.inverted());
         stream->end_file();
     }
-    FiffCoordTransSet reread;
-    QCOMPARE(reread.read(file.toStdU16String()), 6);
+    TransformSet reread;
+    QCOMPARE(read_trans_chain(file.toStdU16String(), reread), 6);
     QVERIFY((reread.headToMni(head) - mni).cwiseAbs().maxCoeff() < 1e-6f);
 }
 

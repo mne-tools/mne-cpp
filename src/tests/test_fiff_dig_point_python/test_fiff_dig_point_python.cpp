@@ -44,7 +44,7 @@
 #include <mne/fiff/fiff_dig_point_set.h>
 #include <mne/fiff/fiff_dig_point.h>
 #include <mne/fiff/fiff_constants.h>
-#include <mne/fiff/fiff_coord_trans.h>
+#include <mne/core/transform.h>
 #include <mne/fiff/fiff_file.h>
 #include <mne/fiff/fiff_stream.h>
 
@@ -301,7 +301,7 @@ void TestFiffDigPointPython::writeRoundTrip()
 
     // A transform and its inverse cancel
     FiffDigPointSet moved = inMri;
-    FiffCoordTrans shift;
+    mne::Transform shift;
     shift.trans = Eigen::Matrix4f::Identity();
     shift.trans(0, 3) = 0.5f;
     shift.invtrans = Eigen::Matrix4f::Identity();

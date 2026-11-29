@@ -25,6 +25,7 @@
 #include <mne/base/log.h>
 #include <mne/base/string_utils.h>
 #include <mne/fs/fs_surface.h>
+#include <mne/fiff/fiff_trans_io.h>
 
 //=============================================================================================================
 // EIGEN INCLUDES
@@ -309,10 +310,10 @@ MNESourceSpaces DataLoader::loadSourceSpace(const std::filesystem::path& fwdPath
 //=============================================================================================================
 
 bool DataLoader::loadHeadToMriTransform(const std::filesystem::path& transPath,
-                                        FiffCoordTrans& trans)
+                                        mne::Transform& trans)
 {
     // A file may hold several transforms (e.g. all-trans.fif: device -> head and MRI -> head)
-    const auto read = FiffCoordTrans::read(transPath, FIFFV_COORD_HEAD, FIFFV_COORD_MRI);
+    const auto read = mne::read_trans(transPath, FIFFV_COORD_HEAD, FIFFV_COORD_MRI);
     if (!read) {
         mne::Log::warning("DataLoader: {}", read.error().what());
         return false;

@@ -33,7 +33,7 @@
 #include "../viz_global.h"
 #include <mne/fiff/fiff_info.h>
 #include <mne/fiff/fiff_evoked.h>
-#include <mne/fiff/fiff_coord_trans.h>
+#include <mne/core/transform.h>
 #include <mne/fiff/fiff_dig_point_set.h>
 #include <mne/mne/mne_source_spaces.h>
 #include <mne/inv/dipole_fit/inv_ecd_set.h>
@@ -174,7 +174,7 @@ public:
      * @return true on success; false if the file holds no Head ↔ MRI transform.
      */
     static bool loadHeadToMriTransform(const std::filesystem::path& transPath,
-                                       mne::FiffCoordTrans& trans);
+                                       mne::Transform& trans);
 
     /**
      * Load an FiffEvoked from a FIF file.

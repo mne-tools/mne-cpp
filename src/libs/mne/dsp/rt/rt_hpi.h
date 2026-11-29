@@ -31,7 +31,7 @@
 //=============================================================================================================
 
 #include "../dsp_global.h"
-#include <mne/fiff/fiff_coord_trans.h>
+#include <mne/core/transform.h>
 #include <mne/fiff/fiff_info.h>
 #include <mne/inv/hpi/inv_hpi_data_updater.h>
 #include <mne/inv/hpi/inv_hpi_fit.h>
@@ -112,7 +112,7 @@ public:
     /**
      * @return The device to head transformation of the last accepted fit, or the initial one.
      */
-    [[nodiscard]] const FiffCoordTrans& head_transform() const;
+    [[nodiscard]] const Transform& head_transform() const;
 
     //=========================================================================================================
     /**
@@ -171,7 +171,7 @@ private:
     Eigen::Index m_sinceFit = 0;      /**< Samples since the last fit. */
     bool m_order = false;             /**< Whether the next fit orders the coil frequencies. */
     HpiFitResult m_last;              /**< Last accepted fit, the start of the next one. */
-    FiffCoordTrans m_initial;         /**< Device to head transformation of the measurement info. */
+    Transform m_initial;              /**< Device to head transformation of the measurement info. */
 };
 
 } // namespace mne

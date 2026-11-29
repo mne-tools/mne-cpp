@@ -53,7 +53,7 @@ namespace mne
 {
 class FiffInfo;
 class FiffDigPointSet;
-class FiffCoordTrans;
+class Transform;
 class FiffDigitizerData;
 }
 
@@ -228,7 +228,7 @@ private:
      *
      * @param[in] devHeadTrans    The new device to head transformation matrix changed.
      */
-    void onDevHeadTransAvailable(const mne::FiffCoordTrans& devHeadTrans);
+    void onDevHeadTransAvailable(const mne::Transform& devHeadTrans);
 
     //=========================================================================================================
     /**
@@ -312,7 +312,7 @@ signals:
                     const double dMeanGoF);
     void movementResultsChanged(double dMovement,
                                 double dRotation);
-    void devHeadTransAvailable(const mne::FiffCoordTrans& devHeadTrans);
+    void devHeadTransAvailable(const mne::Transform& devHeadTrans);
 
     void newDigitizerList(const mne::FiffDigPointSet& digitizers);
 };

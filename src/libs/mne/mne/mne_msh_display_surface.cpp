@@ -30,7 +30,7 @@
 #include "mne_msh_color_scale_def.h"
 #include <mne/base/log.h>
 #include <mne/fiff/fiff_stream.h>
-#include <mne/fiff/fiff_coord_trans.h>
+#include <mne/core/transform.h>
 #include <mne/fiff/fiff_digitizer_data.h>
 #include <mne/fiff/fiff_dig_point.h>
 #include <mne/math/sphere.h>
@@ -148,8 +148,8 @@ int MNEMshDisplaySurface::align_fiducials(FiffDigitizerData& head_dig,
     }
 
     // Initial alignment
-    head_dig.head_mri_t_adj = mne::FiffCoordTrans::from_cardinal_points(FIFFV_COORD_HEAD, FIFFV_COORD_MRI,
-                                                                        mri_fid.row(0).data(), mri_fid.row(1).data(), mri_fid.row(2).data());
+    head_dig.head_mri_t_adj = mne::Transform::from_cardinal_points(FIFFV_COORD_HEAD, FIFFV_COORD_MRI,
+                                                                   mri_fid.row(0).data(), mri_fid.row(1).data(), mri_fid.row(2).data());
 
     // Populate mri_fids from cardinal digitizer points transformed into MRI coords
     head_dig.pick_cardinal_fiducials();
@@ -271,7 +271,7 @@ void MNEMshDisplaySurface::calculate_digitizer_distances(mne::FiffDigitizerData&
     int k, nactive;
     FiffDigPoint point;
     assert(dig.head_mri_t);
-    const FiffCoordTrans& t = (dig.head_mri_t_adj && !dig.head_mri_t_adj->empty()) ? *dig.head_mri_t_adj : *dig.head_mri_t;
+    const mne::Transform& t = (dig.head_mri_t_adj && !dig.head_mri_t_adj->empty()) ? *dig.head_mri_t_adj : *dig.head_mri_t;
     int nstep = 4;
 
     if (dig.dist_valid)
@@ -295,7 +295,7 @@ void MNEMshDisplaySurface::calculate_digitizer_distances(mne::FiffDigitizerData&
         if ((dig.active[k] && !dig.discard[k]) || do_all) {
             point = dig.points[k];
             digPoints.row(nactive) = Eigen::Map<const Eigen::RowVector3f>(point.r);
-            FiffCoordTrans::apply_trans(digPoints.row(nactive).data(), t, FIFFV_MOVE);
+            mne::Transform::apply_trans(digPoints.row(nactive).data(), t, FIFFV_MOVE);
             if (do_approx) {
                 closest[nactive] = dig.closest(k);
                 if (closest[nactive] < 0)
@@ -382,7 +382,7 @@ int MNEMshDisplaySurface::iterate_alignment_once(mne::FiffDigitizerData& dig,   
     Eigen::VectorXf w = Eigen::VectorXf::Zero(static_cast<int>(dig.points.size()));
     int k, nactive;
     FiffDigPoint point;
-    FiffCoordTrans t;
+    mne::Transform t;
     float max_diff = 40e-3f;
 
     if (!dig.head_mri_t_adj) {
@@ -410,7 +410,7 @@ int MNEMshDisplaySurface::iterate_alignment_once(mne::FiffDigitizerData& dig,   
                     // rr_head is column-major, so its rows are not contiguous; transform a copy.
                     Eigen::Vector3f nasion_head = *nasion_mri;
                     assert(dig.head_mri_t || dig.head_mri_t_adj);
-                    FiffCoordTrans::apply_inverse_trans(nasion_head.data(),
+                    mne::Transform::apply_inverse_trans(nasion_head.data(),
                                                         dig.head_mri_t_adj ? *dig.head_mri_t_adj : *dig.head_mri_t,
                                                         FIFFV_MOVE);
                     rr_head.row(nactive) = nasion_head.transpose();
@@ -424,7 +424,7 @@ int MNEMshDisplaySurface::iterate_alignment_once(mne::FiffDigitizerData& dig,   
         mne::Log::critical("Not enough points to do the alignment");
         return FAIL;
     }
-    if ((t = FiffCoordTrans::procrustes_align(FIFFV_COORD_HEAD, FIFFV_COORD_MRI,
+    if ((t = mne::Transform::procrustes_align(FIFFV_COORD_HEAD, FIFFV_COORD_MRI,
                                               rr_head.topRows(nactive),
                                               rr_mri.topRows(nactive),
                                               w.head(nactive),

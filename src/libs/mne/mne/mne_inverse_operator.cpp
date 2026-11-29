@@ -978,7 +978,7 @@ Expected<MNEInverseOperator> MNEInverseOperator::read(const std::filesystem::pat
     //
     //   Get the MRI <-> head coordinate transformation
     //
-    FiffCoordTrans mri_head_t;
+    mne::Transform mri_head_t;
     if (t_pTag = parent_mri[0]->find_tag(t_pStream, FIFF_COORD_TRANS); !t_pTag) {
         return fail(ErrorCode::Format, "no MRI/head coordinate transformation in {}", name);
     } else {

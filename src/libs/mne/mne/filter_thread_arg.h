@@ -45,7 +45,7 @@
 
 namespace mne
 {
-class FiffCoordTrans;
+class Transform;
 }
 
 //=============================================================================================================
@@ -79,12 +79,12 @@ public:
     ~FilterThreadArg();
 
 public:
-    MNESourceSpace* s;                               /**< The source space to process. */
-    std::unique_ptr<mne::FiffCoordTrans> mri_head_t; /**< MRI-to-head coordinate transformation. */
-    std::weak_ptr<MNESurface> surf;                  /**< Non-owning reference to the inner skull BEM surface (owned by the caller). */
-    float limit;                                     /**< Distance limit for filtering (meters). */
-    std::ostream* filtered;                          /**< Optional stream to log omitted point locations (may be NULL). */
-    int stat;                                        /**< Status code indicating whether filtering succeeded. */
+    MNESourceSpace* s;                          /**< The source space to process. */
+    std::unique_ptr<mne::Transform> mri_head_t; /**< MRI-to-head coordinate transformation. */
+    std::weak_ptr<MNESurface> surf;             /**< Non-owning reference to the inner skull BEM surface (owned by the caller). */
+    float limit;                                /**< Distance limit for filtering (meters). */
+    std::ostream* filtered;                     /**< Optional stream to log omitted point locations (may be NULL). */
+    int stat;                                   /**< Status code indicating whether filtering succeeded. */
 };
 
 //=============================================================================================================

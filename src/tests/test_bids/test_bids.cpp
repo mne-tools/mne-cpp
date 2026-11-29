@@ -306,7 +306,7 @@ void TestBids::testElectrodesReadTsv()
     QCOMPARE(plain[0].kind, FIFFV_POINT_EEG);
     QCOMPARE(plain[0].coord_frame, FIFFV_COORD_UNKNOWN);
     QCOMPARE(plain[0].r[0], x);
-    mne::FiffCoordTrans shift;
+    mne::Transform shift;
     shift.from = FIFFV_COORD_MRI;
     shift.to = FIFFV_COORD_HEAD;
     shift.trans(0, 3) = 0.5f;

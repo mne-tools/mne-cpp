@@ -33,7 +33,7 @@ const BidsCoordinateSystem coords = BidsCoordinateSystem::read_json(ieeg.coordsy
 
 ### to_fiff_coord_trans(fromFrame, toFrame)
 
-Convert parsed transform to a [`FiffCoordTrans`](/docs/api/fiff/fiff-coord-trans).
+Convert parsed transform to a [`Transform`](/docs/api/fiff/fiff-coord-trans).
 
 **Parameters:**
 
@@ -45,7 +45,7 @@ Convert parsed transform to a [`FiffCoordTrans`](/docs/api/fiff/fiff-coord-trans
 
 **Returns:**
 
-- *[FiffCoordTrans](/docs/api/fiff/fiff-coord-trans)* — [`FiffCoordTrans`](/docs/api/fiff/fiff-coord-trans) populated with the parsed 4x4 matrix.
+- *[Transform](/docs/api/fiff/fiff-coord-trans)* — [`Transform`](/docs/api/fiff/fiff-coord-trans) populated with the parsed 4x4 matrix.
 
 ---
 

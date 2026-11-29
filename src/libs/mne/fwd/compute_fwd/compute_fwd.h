@@ -44,7 +44,7 @@
 #include "../fwd_coil_set.h"
 #include "../fwd_eeg_sphere_model_set.h"
 #include "../fwd_bem_model.h"
-#include <mne/fiff/fiff_coord_trans.h>
+#include <mne/core/transform.h>
 #include <mne/fiff/fiff_types.h>
 #include <mne/fiff/fiff_info_base.h>
 #include <mne/mne/mne_ctf_comp_data_set.h>
@@ -130,7 +130,7 @@ public:
      * @param[in,out] fwd        The forward solution to update in place.
      * @return True on success, false on error.
      */
-    bool updateHeadPos(const mne::FiffCoordTrans& transDevHead, mne::MNEForwardSolution& fwd);
+    bool updateHeadPos(const mne::Transform& transDevHead, mne::MNEForwardSolution& fwd);
 
 private:
     //=========================================================================================================
@@ -169,10 +169,10 @@ private:
     std::vector<mne::ChannelInfo> m_listCompChs; /**< Compensator channel list. */
     int m_iNChan = 0;                            /**< Number of channels. */
 
-    mne::FiffId m_mri_id;             /**< MRI file ID. */
-    mne::FiffId m_meas_id;            /**< Measurement ID. */
-    mne::FiffCoordTrans m_mri_head_t; /**< MRI-to-head transform. */
-    mne::FiffCoordTrans m_meg_head_t; /**< MEG-to-head transform. */
+    mne::FiffId m_mri_id;        /**< MRI file ID. */
+    mne::FiffId m_meas_id;       /**< Measurement ID. */
+    mne::Transform m_mri_head_t; /**< MRI-to-head transform. */
+    mne::Transform m_meg_head_t; /**< MEG-to-head transform. */
 
     std::shared_ptr<mne::FiffInfoBase> m_pInfoBase;  /**< Measurement info. */
     std::shared_ptr<ComputeFwdSettings> m_pSettings; /**< Forward computation settings. */

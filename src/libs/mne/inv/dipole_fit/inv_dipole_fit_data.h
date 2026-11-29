@@ -58,7 +58,7 @@
 
 namespace mne
 {
-class FiffCoordTrans;
+class Transform;
 }
 namespace mne
 {
@@ -377,18 +377,18 @@ public:
                                                                 std::unique_ptr<InvDipoleForward> old);
 
 public:
-    std::unique_ptr<mne::FiffCoordTrans> mri_head_t; /**< MRI <-> head coordinate transformation. */
-    std::unique_ptr<mne::FiffCoordTrans> meg_head_t; /**< MEG <-> head coordinate transformation. */
-    int coord_frame;                                 /**< Common coordinate frame. */
-    std::vector<mne::ChannelInfo> chs;               /**< Channels. */
-    int nmeg;                                        /**< How many MEG. */
-    int neeg;                                        /**< How many EEG. */
-    StringList ch_names;                             /**< List of all channel names. */
-    std::unique_ptr<mne::FiffSparseMatrix> pick;     /**< Matrix to pick data from the full data set which may contain channels we are not interested in (currently unused). */
-    std::unique_ptr<mne::FwdCoilSet> meg_coils;      /**< MEG coil definitions. */
-    std::unique_ptr<mne::FwdCoilSet> eeg_els;        /**< EEG electrode definitions. */
-    Eigen::Vector3f r0;                              /**< Sphere model origin. */
-    std::string bemname;                             /**< Using a BEM? */
+    std::unique_ptr<mne::Transform> mri_head_t;  /**< MRI <-> head coordinate transformation. */
+    std::unique_ptr<mne::Transform> meg_head_t;  /**< MEG <-> head coordinate transformation. */
+    int coord_frame;                             /**< Common coordinate frame. */
+    std::vector<mne::ChannelInfo> chs;           /**< Channels. */
+    int nmeg;                                    /**< How many MEG. */
+    int neeg;                                    /**< How many EEG. */
+    StringList ch_names;                         /**< List of all channel names. */
+    std::unique_ptr<mne::FiffSparseMatrix> pick; /**< Matrix to pick data from the full data set which may contain channels we are not interested in (currently unused). */
+    std::unique_ptr<mne::FwdCoilSet> meg_coils;  /**< MEG coil definitions. */
+    std::unique_ptr<mne::FwdCoilSet> eeg_els;    /**< EEG electrode definitions. */
+    Eigen::Vector3f r0;                          /**< Sphere model origin. */
+    std::string bemname;                         /**< Using a BEM? */
 
     std::unique_ptr<mne::FwdEegSphereModel> eeg_model; /**< EEG sphere model definition. */
     std::unique_ptr<mne::FwdBemModel> bem_model;       /**< BEM model definition. */

@@ -23,6 +23,7 @@
 #include <mne/base/json.h>
 #include <mne/base/log.h>
 #include <mne/base/process.h>
+#include <mne/fiff/fiff_stream.h>
 
 //=============================================================================================================
 // STL INCLUDES

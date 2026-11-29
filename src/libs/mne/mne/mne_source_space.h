@@ -31,6 +31,7 @@
 
 #include "mne_global.h"
 #include "mne_surface_or_volume.h"
+#include <mne/fiff/fiff_stream.h>
 
 //=============================================================================================================
 // EIGEN INCLUDES
@@ -136,7 +137,7 @@ public:
      * @param[in] t   The coordinate transformation to apply.
      * @return OK on success, FAIL on error.
      */
-    int transform_source_space(const mne::FiffCoordTrans& t);
+    int transform_source_space(const mne::Transform& t);
 
     //=========================================================================================================
     /**
@@ -214,7 +215,7 @@ public:
 
     static int filter_source_spaces(const MNESurface& bounding,
                                     float limit,
-                                    const mne::FiffCoordTrans& mri_head_t,
+                                    const mne::Transform& mri_head_t,
                                     std::vector<std::unique_ptr<MNESourceSpace>>& spaces,
                                     std::ostream* filtered);
 
@@ -222,7 +223,7 @@ public:
 
     static int filter_source_spaces(float limit,
                                     const std::filesystem::path& bemfile,
-                                    const mne::FiffCoordTrans& mri_head_t,
+                                    const mne::Transform& mri_head_t,
                                     std::vector<std::unique_ptr<MNESourceSpace>>& spaces,
                                     std::ostream* filtered,
                                     bool use_threads);
@@ -231,7 +232,7 @@ public:
                                   std::vector<std::unique_ptr<MNESourceSpace>>& spaces);
 
     static int transform_source_spaces_to(int coord_frame,
-                                          const mne::FiffCoordTrans& t,
+                                          const mne::Transform& t,
                                           std::vector<std::unique_ptr<MNESourceSpace>>& spaces);
 
     static int restrict_sources_to_labels(std::vector<std::unique_ptr<MNESourceSpace>>& spaces,

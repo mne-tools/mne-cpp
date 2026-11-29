@@ -117,21 +117,21 @@ int main(int argc, char* argv[])
 
     //Select the head coordinate system
     bool use_ctf_head = parser.isSet(useCTFCompOption);
-    FiffCoordTrans meg_trans;
+    mne::Transform meg_trans;
 
     if (use_ctf_head) {
         if (p_FiffEvoked.info.ctf_head_t.empty())
             std::cout << "\nNo CTF head transformation available" << std::endl;
         else {
             meg_trans = p_FiffEvoked.info.dev_ctf_t;
-            FiffCoordTrans eeg_trans(meg_trans);
+            mne::Transform eeg_trans(meg_trans);
             eeg_trans.invert_transform();
             std::cout << "Employing the CTF/4D head coordinate system\n"
                       << std::endl;
         }
     } else {
         meg_trans = p_FiffEvoked.info.dev_head_t;
-        FiffCoordTrans eeg_trans;
+        mne::Transform eeg_trans;
         std::cout << "Employing the Neuromag head coordinate system\n"
                   << std::endl;
     }

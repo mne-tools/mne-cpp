@@ -380,7 +380,7 @@ void RtFwd::run()
     m_mutex.lock();
     m_pFwdSettings->pFiffInfo = m_pFiffInfo;
     m_pRTFSOutput->measurementData()->setFiffInfo(m_pFiffInfo);
-    FiffCoordTrans transMegHead = m_transDevHead;
+    mne::Transform transMegHead = m_transDevHead;
     m_mutex.unlock();
 
     // initialize fwd solution

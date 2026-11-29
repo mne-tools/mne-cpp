@@ -19,6 +19,7 @@
 #include <mne/base/log.h>
 #include <mne/fiff/fiff_dig_point.h>
 #include <mne/fiff/fiff_digitizer_data.h>
+#include <mne/fiff/fiff_trans_io.h>
 
 //=============================================================================================================
 // QT INCLUDES
@@ -86,7 +87,7 @@ void TestFiffDigitizer::initTestCase()
     QVERIFY_THROWS_EXCEPTION(mne::Error, FiffDigitizerData((dataDir + "missing.fif").toStdString()));
     QCOMPARE(FiffDigitizerData::read((dataDir + "sample_audvis-cov.fif").toStdString()).error().code, mne::ErrorCode::NotFound);
     // Copies keep the source file and the transforms
-    digDataLoaded.head_mri_t_adj = FiffCoordTrans((dataDir + "all-trans.fif").toStdU16String(), FIFFV_COORD_HEAD, FIFFV_COORD_MRI);
+    digDataLoaded.head_mri_t_adj = read_trans((dataDir + "all-trans.fif").toStdU16String(), FIFFV_COORD_HEAD, FIFFV_COORD_MRI).value();
     const FiffDigitizerData copy = digDataLoaded;
     QCOMPARE(copy.filename, digDataLoaded.filename);
     QVERIFY(!copy.filename.empty());

@@ -28,7 +28,7 @@
 #include <mne/base/log.h>
 #include <mne/base/string_utils.h>
 #include <mne/fiff/fiff_types.h>
-#include <mne/fiff/fiff_coord_trans.h>
+#include <mne/core/transform.h>
 #include <mne/core/channel_name.h>
 #include <mne/fiff/fiff_evoked.h>
 
@@ -158,7 +158,7 @@ bool MNEMeasData::read_evoked_set(const std::filesystem::path& name,
     const std::vector<ChannelInfo>& chs = evoked.info.chs;
     const FiffId& id = evoked.info.meas_id;
     const MatrixXf data = evoked.data.cast<float>(); /* nchan × nsamp, already calibrated */
-    const FiffCoordTrans& devHeadT = evoked.info.dev_head_t;
+    const mne::Transform& devHeadT = evoked.info.dev_head_t;
 
     /*
      * Desired channels
@@ -272,11 +272,11 @@ bool MNEMeasData::read_evoked_set(const std::filesystem::path& name,
         target.sfreq = sfreq;
 
         if (!devHeadT.empty()) {
-            target.meg_head_t = std::make_unique<FiffCoordTrans>(devHeadT);
+            target.meg_head_t = std::make_unique<mne::Transform>(devHeadT);
             mne::Log::info("\tUsing MEG <-> head transform from the present data set\n");
         }
         if (op != nullptr && !op->mri_head_t.empty()) { /* Copy if available */
-            target.mri_head_t = std::make_unique<FiffCoordTrans>(op->mri_head_t);
+            target.mri_head_t = std::make_unique<mne::Transform>(op->mri_head_t);
             mne::Log::info("\tPicked MRI <-> head transform from the inverse operator\n");
         }
         /*

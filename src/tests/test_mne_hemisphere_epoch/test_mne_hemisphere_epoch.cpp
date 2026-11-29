@@ -31,7 +31,7 @@
 #include <mne/fiff/fiff_evoked.h>
 #include <mne/fiff/fiff_evoked_set.h>
 #include <mne/fiff/fiff_constants.h>
-#include <mne/fiff/fiff_coord_trans.h>
+#include <mne/core/transform.h>
 
 using namespace mne;
 using namespace Eigen;

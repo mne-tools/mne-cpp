@@ -45,7 +45,7 @@
 
 #include "fwd_global.h"
 #include "fwd_coil_set.h"
-#include <mne/fiff/fiff_coord_trans.h>
+#include <mne/core/transform.h>
 #include <mne/fiff/fiff_dir_node.h>
 #include <mne/fiff/fiff_tag.h>
 #include <mne/core/named_matrix.h>
@@ -257,7 +257,7 @@ public:
      * @param[in] t  The head-to-MRI coordinate transformation.
      * @return OK on success, FAIL on error.
      */
-    int fwd_bem_set_head_mri_t(const mne::FiffCoordTrans& t);
+    int fwd_bem_set_head_mri_t(const mne::Transform& t);
 
     //============================= dipole_fit_guesses.c =============================
 
@@ -1063,7 +1063,7 @@ public:
     Eigen::VectorXf v0;       /**< Workspace for infinite-medium potentials (length nsol). */
     int nsol;                 /**< Dimension of the solution matrix. */
 
-    mne::FiffCoordTrans head_mri_t; /**< Head-to-MRI coordinate transform. */
+    mne::Transform head_mri_t; /**< Head-to-MRI coordinate transform. */
 
     float ip_approach_limit; /**< Threshold for isolated-problem approach. */
     bool use_ip_approach;    /**< Whether the isolated-problem approach is active. */

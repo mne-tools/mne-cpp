@@ -22,7 +22,8 @@
 
 #include "scdisp_global.h"
 #include "measurementwidget.h"
-#include <mne/fiff/fiff_coord_trans.h>
+#include <mne/core/transform.h>
+#include <mne/fiff/fiff_digitizer_data.h>
 #include <mne/fs/fs_surfaceset.h>
 #include <mne/fs/fs_annotationset.h>
 
@@ -189,8 +190,8 @@ protected:
     mne::FsAnnotationSet m_annotationSet; /**< The current annotation set. */
     mne::FsSurfaceSet m_surfSet;          /**< The current surface set. */
 
-    QMatrix4x4 m_tAlignment;            /**< Transformation matrix alignment fiducials/tracked in head space. */
-    mne::FiffCoordTrans m_mriHeadTrans; /**< The mri to head transformation. */
+    QMatrix4x4 m_tAlignment;       /**< Transformation matrix alignment fiducials/tracked in head space. */
+    mne::Transform m_mriHeadTrans; /**< The mri to head transformation. */
 
     QSharedPointer<mne::viz::qt::BrainTreeModel> m_pData3DModel; /**< The Disp3D model. */
 

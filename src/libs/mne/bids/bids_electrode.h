@@ -20,7 +20,7 @@
  * @c mne::FiffDigPointSet of EEG digitizer points so the rest of
  * MNE-CPP — channel registration, forward modelling, 3-D rendering —
  * can consume BIDS electrodes through the same interface it uses for
- * FIFF digitization. An optional @c FiffCoordTrans is applied while
+ * FIFF digitization. An optional @c Transform is applied while
  * converting so callers can request the points directly in head
  * coordinates. Rows whose coordinate columns are @c n/a are silently
  * dropped.
@@ -38,7 +38,7 @@
 #include "bids_global.h"
 #include <mne/fiff/fiff_dig_point.h>
 #include <mne/fiff/fiff_dig_point_set.h>
-#include <mne/fiff/fiff_coord_trans.h>
+#include <mne/core/transform.h>
 
 //=============================================================================================================
 // STL INCLUDES
@@ -104,12 +104,12 @@ struct BIDSSHARED_EXPORT BidsElectrode
      *
      * @param[in] electrodes    List of BIDS electrode records.
      * @param[in] trans         Optional coordinate transform (BIDS frame → head).
-     *                          Pass a default-constructed FiffCoordTrans to skip.
+     *                          Pass a default-constructed Transform to skip.
      * @return FiffDigPointSet with one point per valid electrode.
      */
     static mne::FiffDigPointSet to_fiff_dig_points(
         std::span<const BidsElectrode> electrodes,
-        const mne::FiffCoordTrans& trans = mne::FiffCoordTrans());
+        const mne::Transform& trans = mne::Transform());
 };
 
 } // namespace mne

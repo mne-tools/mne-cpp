@@ -24,8 +24,9 @@
 #include <mne/mne/mne_bem_surface.h>
 #include <mne/mne/mne_icp.h>
 #include <mne/mne/mne_project_to_surface.h>
-#include <mne/fiff/fiff_coord_trans.h>
+#include <mne/core/transform.h>
 #include <mne/base/string_utils.h>
+#include <mne/fiff/fiff_trans_io.h>
 
 #include <QAction>
 #include <QCloseEvent>
@@ -448,17 +449,17 @@ void MneAlign::onWizardSaveTrans(const QString& outPath)
     if (!m_pView3d)
         return;
 
-    // Compose the FiffCoordTrans for head→MRI from the 3D view.
+    // Compose the Transform for head→MRI from the 3D view.
     const QMatrix4x4 h2m = m_pView3d->headToMri();
     Eigen::Matrix4f mat;
     for (int r = 0; r < 4; ++r)
         for (int c = 0; c < 4; ++c)
             mat(r, c) = h2m(r, c);
 
-    FiffCoordTrans trans(FIFFV_COORD_HEAD, FIFFV_COORD_MRI, mat);
-    FiffCoordTrans::add_inverse(trans);
+    mne::Transform trans(FIFFV_COORD_HEAD, FIFFV_COORD_MRI, mat);
+    mne::Transform::add_inverse(trans);
 
-    if (!trans.write(outPath.toStdU16String())) {
+    if (!write_trans(outPath.toStdU16String(), trans)) {
         QMessageBox::warning(this, windowTitle(),
                              QStringLiteral("Cannot open %1 for writing.").arg(outPath));
         return;
@@ -534,8 +535,8 @@ void MneAlign::onIcpFit()
     }
 
     // Run ICP refinement
-    FiffCoordTrans trans(FIFFV_COORD_HEAD, FIFFV_COORD_MRI, matInit);
-    FiffCoordTrans::add_inverse(trans);
+    mne::Transform trans(FIFFV_COORD_HEAD, FIFFV_COORD_MRI, matInit);
+    mne::Transform::add_inverse(trans);
     float rmse = 0.0f;
     if (!performIcp(projSurface, cloud, trans, rmse, false, 20, 0.001f)) {
         QMessageBox::warning(this, windowTitle(), QStringLiteral("ICP convergence failed."));

@@ -33,7 +33,7 @@
 #include <mne/fiff/fiff_info.h>
 #include <mne/fiff/fiff_info_base.h>
 #include <mne/core/channel_info.h>
-#include <mne/fiff/fiff_coord_trans.h>
+#include <mne/core/transform.h>
 #include <mne/fiff/fiff_dig_point.h>
 #include <mne/fiff/fiff_dig_point_set.h>
 #include <mne/fiff/fiff_proj.h>
@@ -434,7 +434,7 @@ private slots:
     }
 
     //=========================================================================
-    // FiffCoordTrans: read transform files
+    // Transform: read transform files
     //=========================================================================
     void fiffCoordTrans_readAllTrans()
     {
@@ -455,7 +455,7 @@ private slots:
             if (stream.dir()[i].kind == FIFF_COORD_TRANS) {
                 const auto tag = stream.read_tag(stream.dir()[i].pos);
                 QVERIFY(tag);
-                FiffCoordTrans trans = tag->to_coord_trans();
+                mne::Transform trans = tag->to_coord_trans();
                 QVERIFY(trans.from >= 0);
                 QVERIFY(trans.to >= 0);
                 // Verify transform matrix
@@ -482,15 +482,15 @@ private slots:
         for (std::size_t i = 0; i < stream.dir().size(); ++i) {
             if (stream.dir()[i].kind == FIFF_COORD_TRANS) {
                 const auto tag = stream.read_tag(stream.dir()[i].pos);
-                FiffCoordTrans trans = tag->to_coord_trans();
+                mne::Transform trans = tag->to_coord_trans();
 
                 // Test operations on the transform
-                FiffCoordTrans inv = trans.inverted();
+                mne::Transform inv = trans.inverted();
                 QVERIFY(inv.from == trans.to);
                 QVERIFY(inv.to == trans.from);
 
                 // Frame name
-                QVERIFY(!FiffCoordTrans::frame_name(trans.from).empty());
+                QVERIFY(!mne::Transform::frame_name(trans.from).empty());
             }
         }
         stream.close();

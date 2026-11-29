@@ -10,6 +10,8 @@ set(SOURCES
     channel_position.cpp
     channel_info.cpp
     named_matrix.cpp
+    transform.cpp
+    transform_set.cpp
 )
 
 set(HEADERS
@@ -20,6 +22,8 @@ set(HEADERS
     channel_position.h
     channel_info.h
     named_matrix.h
+    transform.h
+    transform_set.h
 )
 
 add_library(${PROJECT_NAME} ${SOURCES} ${HEADERS})

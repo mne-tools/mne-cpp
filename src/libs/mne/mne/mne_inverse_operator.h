@@ -346,7 +346,7 @@ public:
     mne::FiffCov depth_prior;              /**< Depth prior (depth-weighting coefficients). */
     mne::FiffCov fmri_prior;               /**< fMRI prior (if available). */
     MNESourceSpaces src;                   /**< Source space (surfaces and/or volume). */
-    mne::FiffCoordTrans mri_head_t;        /**< MRI-to-head coordinate transformation. */
+    mne::Transform mri_head_t;             /**< MRI-to-head coordinate transformation. */
     mne::fiff_int_t nave = -1;             /**< Number of averages (default 1). */
     std::vector<mne::FiffProj> projs;      /**< SSP projectors read from the file. */
     Eigen::MatrixXd proj;                  /**< SSP projector matrix applied to data. */

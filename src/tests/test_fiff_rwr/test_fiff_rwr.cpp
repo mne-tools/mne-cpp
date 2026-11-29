@@ -18,9 +18,12 @@
 
 #include <mne/base/log.h>
 #include <mne/fiff/fiff.h>
+#include <mne/core/transform_set.h>
 #include <mne/fiff/fiff_dig_point_set.h>
 #include <mne/mne/mne_forward_solution.h>
 #include <mne/base/byte_stream.h>
+#include <mne/fiff/fiff_stream.h>
+#include <mne/fiff/fiff_trans_io.h>
 
 //=============================================================================================================
 // QT INCLUDES
@@ -625,9 +628,9 @@ void TestFiffRWR::writersStable()
         QVERIFY(written.open(QIODevice::ReadOnly));
         bytes = written.readAll();
     } else if (writer == "trans") {
-        const FiffCoordTrans trans((meg + "all-trans.fif").toStdString());
+        const mne::Transform trans = read_trans((meg + "all-trans.fif").toStdString()).value();
         const QString path = m_tempDir.filePath("stable-trans.fif");
-        QVERIFY(trans.write(path.toStdString()));
+        QVERIFY(write_trans(path.toStdString(), trans));
         QFile written(path);
         QVERIFY(written.open(QIODevice::ReadOnly));
         bytes = written.readAll();
@@ -662,9 +665,9 @@ void TestFiffRWR::writersStable()
             comp.data = NamedMatrix(2, 3, {"MEG 0111", "MEG 0112"}, {"REF 001", "REF 002", "REF 003"}, data);
             stream->write_ctf_comp({comp});
         } else if (writer == "trans-set") {
-            FiffCoordTransSet transforms;
-            QVERIFY(transforms.read((meg + "all-trans.fif").toStdString()) > 0);
-            transforms.write(*stream);
+            TransformSet transforms;
+            QVERIFY(read_trans_chain((meg + "all-trans.fif").toStdString(), transforms) > 0);
+            write_trans_chain(*stream, transforms);
         } else {
             FiffAnnotations annotations;
             annotations.append(1.5, 0.25, "BAD_blink");

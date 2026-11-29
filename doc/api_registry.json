@@ -1205,14 +1205,14 @@
       "python_url": null
     },
     {
-      "name": "FiffCoordTrans",
-      "module": "fiff",
-      "header": "fiff/fiff_coord_trans.h",
+      "name": "Transform",
+      "module": "core",
+      "header": "core/transform.h",
       "origin": "mne-c",
       "mne_c_tool": "libmne (fiff_coord_trans.c)",
       "mne_python": "mne.transforms.Transform",
       "sklearn": null,
-      "test": "test_fiff_coord_trans",
+      "test": "test_core_transform",
       "example": "ex_fiff_api",
       "example_snippet": [
         "ex_fiff_api/main.cpp#fiff_coord_trans_usage"
@@ -7346,7 +7346,7 @@
       "mne_c_tool": null,
       "mne_python": null,
       "sklearn": null,
-      "test": "test_fiff_coord_trans",
+      "test": "test_core_transform",
       "example": "ex_fiff_api",
       "example_snippet": [
         "ex_fiff_api/main.cpp#fiff_coord_trans_usage"
@@ -7367,7 +7367,7 @@
       "mne_c_tool": null,
       "mne_python": null,
       "sklearn": null,
-      "test": "test_fiff_coord_trans",
+      "test": "test_core_transform",
       "example": "ex_fiff_api",
       "example_snippet": [
         "ex_fiff_api/main.cpp#expected_usage"
@@ -8640,9 +8640,9 @@
       "python_url": null
     },
     {
-      "name": "FiffCoordTransSet",
-      "module": "fiff",
-      "header": "fiff/fiff_coord_trans_set.h",
+      "name": "TransformSet",
+      "module": "core",
+      "header": "core/transform_set.h",
       "origin": "mne-c",
       "mne_c_tool": null,
       "mne_python": null,
@@ -16047,7 +16047,7 @@
         "status": "implemented",
         "mne_cpp": "FiffDigPointSet::transform_to_head",
         "note": "Fiducials must be present (no sphere-projected fallback).",
-        "test": "test_fiff_coord_trans",
+        "test": "test_core_transform",
         "equivalence": "equivalent"
       },
       {
@@ -16569,9 +16569,9 @@
       {
         "python": "mne.head_to_mri",
         "status": "partial",
-        "mne_cpp": "FiffCoordTrans::apply_inverse_trans (head -> MRI) x 1000",
+        "mne_cpp": "Transform::apply_inverse_trans (head -> MRI) x 1000",
         "note": "kind='mri' only; kind='ras' and unscale are not ported.",
-        "test": "test_fiff_coord_trans"
+        "test": "test_core_transform"
       },
       {
         "python": "mne.inverse_sparse.gamma_map",
@@ -17652,14 +17652,14 @@
       {
         "python": "mne.read_talxfm",
         "status": "implemented",
-        "mne_cpp": "FiffCoordTransSet::readMniTransform",
+        "mne_cpp": "read_mni_transform",
         "note": "Talairach xfm limited",
         "test": "test_fiff_core_python"
       },
       {
         "python": "mne.read_trans",
         "status": "implemented",
-        "mne_cpp": "FiffCoordTrans::read",
+        "mne_cpp": "read_trans",
         "note": "",
         "test": "test_fiff_fs_library",
         "equivalence": "equivalent"
@@ -18342,7 +18342,7 @@
       {
         "python": "mne.vertex_to_mni",
         "status": "partial",
-        "mne_cpp": "FiffCoordTransSet::headToMni",
+        "mne_cpp": "TransformSet::headToMni",
         "note": "head points only; no vertex/surface-RAS input",
         "test": "test_fiff_core_python"
       },
@@ -18448,9 +18448,9 @@
       {
         "python": "mne.write_trans",
         "status": "implemented",
-        "mne_cpp": "FiffCoordTrans::write",
+        "mne_cpp": "write_trans",
         "note": "",
-        "test": "test_fiff_coord_trans",
+        "test": "test_core_transform",
         "equivalence": "equivalent"
       }
     ]

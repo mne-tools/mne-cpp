@@ -33,7 +33,7 @@
 #include "../viz_global.h"
 #include "viewstate.h"
 #include <mne/fiff/fiff_evoked.h>
-#include <mne/fiff/fiff_coord_trans.h>
+#include <mne/core/transform.h>
 
 //=============================================================================================================
 // EIGEN INCLUDES
@@ -220,7 +220,7 @@ public:
      * @return @c true on success (at least one mapping built).
      */
     bool buildMapping(const std::map<std::string, std::shared_ptr<BrainSurface>>& surfaces,
-                      const mne::FiffCoordTrans& headToMriTrans,
+                      const mne::Transform& headToMriTrans,
                       bool applySensorTrans);
 
     //=========================================================================================================

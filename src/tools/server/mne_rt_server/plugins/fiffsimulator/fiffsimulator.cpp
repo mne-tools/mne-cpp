@@ -26,6 +26,7 @@
 #include <mne/acq/fiff/acq_fiff_replay.h>
 #include <mne/fiff/fiff.h>
 #include <mne/fiff/fiff_types.h>
+#include <mne/fiff/fiff_stream.h>
 
 #include <rtserver_connector/command.h>
 

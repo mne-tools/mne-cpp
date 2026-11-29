@@ -22,7 +22,7 @@
 
 #include "filter_thread_arg.h"
 
-#include <mne/fiff/fiff_coord_trans.h>
+#include <mne/core/transform.h>
 
 constexpr int FAIL = -1;
 // Return code (kept for documentation).

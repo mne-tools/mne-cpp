@@ -18,13 +18,14 @@
 
 #include "mne/fiff/fiff_dig_point_set.h"
 #include "mne/fiff/fiff_dig_point.h"
-#include "mne/fiff/fiff_coord_trans.h"
+#include "mne/core/transform.h"
 #include "mne/mne/mne_bem.h"
 #include "mne/mne/mne_bem_surface.h"
 #include "mne/mne/mne_project_to_surface.h"
 #include "mne/mne/mne_icp.h"
 #include <mne/base/log.h>
 #include <mne/base/string_utils.h>
+#include <mne/fiff/fiff_trans_io.h>
 
 //=============================================================================================================
 // QT INCLUDES
@@ -78,10 +79,10 @@ private slots:
 private:
     // declare your thresholds, variables and error values here
     double dEpsilon;
-    FiffCoordTrans transFitMatched;
-    FiffCoordTrans transPerformICP;
-    FiffCoordTrans transFitMatchedRef;
-    FiffCoordTrans transPerformICPRef;
+    mne::Transform transFitMatched;
+    mne::Transform transPerformICP;
+    mne::Transform transFitMatchedRef;
+    mne::Transform transPerformICPRef;
 };
 
 //=============================================================================================================
@@ -103,7 +104,7 @@ void TestCoregistration::initTestCase()
     float fMaxDist = 0.02f;
 
     // read reference Transformation
-    transFitMatchedRef = FiffCoordTrans(t_fileTransRefFit.fileName().toStdU16String(), FIFFV_COORD_HEAD, FIFFV_COORD_MRI);
+    transFitMatchedRef = read_trans(t_fileTransRefFit.fileName().toStdU16String(), FIFFV_COORD_HEAD, FIFFV_COORD_MRI).value();
 
 
     // read Bem
@@ -151,8 +152,8 @@ void TestCoregistration::initTestCase()
 
     fiff_int_t iFrom = digSetSrc[0].coord_frame;
     fiff_int_t iTo = bemSurface.get()->coord_frame;
-    transFitMatched = FiffCoordTrans(iFrom, iTo, matTrans);
-    transPerformICP = FiffCoordTrans(transFitMatched);
+    transFitMatched = mne::Transform(iFrom, iTo, matTrans);
+    transPerformICP = mne::Transform(transFitMatched);
 
     // Prepare Icp:
     VectorXf vecWeightsICP(digSetHsp.size()); // Weigths vector
@@ -188,7 +189,7 @@ void TestCoregistration::initTestCase()
     if (!mne::performIcp(mneSurfacePoints, matHspClean, transPerformICP, fRMSE, bScale, iMaxIter, fTol, vecWeightsICPClean)) {
         Log::warning("ICP was not succesfull.");
     }
-    transPerformICPRef = FiffCoordTrans(t_fileTransRefIcp.fileName().toStdU16String(), FIFFV_COORD_HEAD, FIFFV_COORD_MRI);
+    transPerformICPRef = read_trans(t_fileTransRefIcp.fileName().toStdU16String(), FIFFV_COORD_HEAD, FIFFV_COORD_MRI).value();
 }
 
 //=============================================================================================================

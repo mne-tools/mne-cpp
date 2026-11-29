@@ -18,7 +18,7 @@
 #include <mne/fiff/fiff_stream.h>
 #include <mne/fiff/fiff_info.h>
 #include <mne/core/channel_info.h>
-#include <mne/fiff/fiff_coord_trans.h>
+#include <mne/core/transform.h>
 #include <mne/fiff/fiff_constants.h>
 #include <mne/fiff/fiff_dir_node.h>
 #include <mne/base/command_line.h>
@@ -104,7 +104,7 @@ int main(int argc, char* argv[])
     // EEG positions are in head coords by default.
     // dev_head_t: device -> head transform
     bool useDevice = (frame == "device");
-    FiffCoordTrans headToDev;
+    mne::Transform headToDev;
     if (useDevice) {
         headToDev = info.dev_head_t.inverted();
     }

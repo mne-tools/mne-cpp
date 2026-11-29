@@ -14,7 +14,7 @@
  * - @ref mne::MriSlice --- a single 2D slice with its own pixel buffer
  * (byte / word / float, picked at load time to mirror the
  * on-disk @c FIFFV_MRI_PIXEL_* encoding) and an explicit
- * slice-to-MRI (surface RAS) @ref mne::FiffCoordTrans.
+ * slice-to-MRI (surface RAS) @ref mne::Transform.
  * This is the unit the rendering pipeline and the COR.fif
  * writer consume, so every loader (MGH, NIfTI, raw COR)
  * ultimately decomposes its 3D buffer into a vector of these.
@@ -48,7 +48,7 @@
 
 #include "mri_global.h"
 #include "mri_types.h"
-#include <mne/fiff/fiff_coord_trans.h>
+#include <mne/core/transform.h>
 
 //=============================================================================================================
 // EIGEN INCLUDES
@@ -79,7 +79,7 @@ namespace mne
  * through COR.fif is lossless: each slice owns its pixel buffer in the
  * source's native @c FIFFV_MRI_PIXEL_BYTE / @c _WORD / @c _FLOAT encoding,
  * its width/height in pixels and millimetres, and an explicit
- * @ref mne::FiffCoordTrans mapping slice (column, row) to MRI surface
+ * @ref mne::Transform mapping slice (column, row) to MRI surface
  * RAS. The slicing pipeline and the COR.fif writer consume slices directly
  * --- every format-specific loader (MGH, NIfTI, raw COR) builds its volume
  * as a vector of these.
@@ -100,7 +100,7 @@ struct MRISHARED_EXPORT MriSlice
     float dimx;                             /**< Pixel size in x direction (meters). */
     float dimy;                             /**< Pixel size in y direction (meters). */
     float scale;                            /**< Scaling factor for pixel data. */
-    mne::FiffCoordTrans trans;              /**< Coordinate transform: slice -> MRI (surface RAS). */
+    mne::Transform trans;                   /**< Coordinate transform: slice -> MRI (surface RAS). */
 
     //=========================================================================================================
     /**
@@ -273,7 +273,7 @@ public:
     // Coordinate Transforms
     //=========================================================================================================
 
-    mne::FiffCoordTrans voxelSurfRasT; /**< Voxel -> surface RAS (MRI) transform. */
+    mne::Transform voxelSurfRasT; /**< Voxel -> surface RAS (MRI) transform. */
 
     //=========================================================================================================
     // Optional Footer Data (scan parameters)

@@ -34,7 +34,7 @@ flowchart TD
         Dig[FiffDigPointSet]
         Proj[FiffProj]
         CTF[FiffCtfComp]
-        Trans[FiffCoordTrans]
+        Trans[Transform]
     end
 
     File --> IO
@@ -55,6 +55,17 @@ flowchart TD
 | `FiffDirEntry` | Directory entry describing a tag's location within the file | `mne._fiff.tree` | `fiffDirEntry` |
 | `FiffDirNode` | Tree node representing a block in the FIFF directory hierarchy (e.g., `FIFFB_MEAS`, `FIFFB_MNE_ENV`) | `mne._fiff.tree.dir_tree_find()` | `fiffDirTree` |
 | `FiffId` | Universally unique file/block identifier (UUID + timestamp) | `mne._fiff.tag` | `fiffId` |
+
+### Reading and Writing the Data Model
+
+The data model of `mne_core` holds no file I/O; these functions read and write it, named as in MNE-Python.
+
+| Function | Header | Description | MNE-Python |
+|---|---|---|---|
+| `read_trans()`, `write_trans()` | `fiff_trans_io.h` | Coordinate transforms in FIFF files (first transform, or the one between two frames, inverted if needed) | `mne.read_trans()`, `mne.write_trans()` |
+| `read_trans_ascii()` | `fiff_trans_io.h` | A transform from an MNE-C text file (rotation and translation in mm) | — |
+| `read_mni_transform()` | `fiff_trans_io.h` | The RAS → MNI Talairach transform of a FreeSurfer `talairach.xfm` file | `mne.read_talxfm()` |
+| `read_trans_chain()`, `write_trans_chain()` | `fiff_trans_io.h` | The head → MRI → MNI → Talairach chain of a `TransformSet` | — |
 
 ### Data Containers
 
@@ -81,8 +92,6 @@ flowchart TD
 | `FiffDigPoint` | Single digitised point: kind (cardinal/HPI/EEG/extra), ident, 3D position | `mne._fiff._digitization.DigPoint` | `fiffDigPoint` |
 | `FiffDigPointSet` | Ordered collection of digitiser points with coordinate transform support | `mne.Info['dig']` | — |
 | `FiffDigitizerData` | Digitiser point set with associated head-to-device transformation | `mne.Info['dig']` + transforms | — |
-| `FiffCoordTrans` | Rigid-body coordinate transformation (4 × 4 homogeneous matrix) between two frames | `mne.transforms.Transform` | `fiffCoordTrans` |
-| `FiffCoordTransSet` | Chain of transforms (e.g., head → MRI → MNI Talairach) | `mne.transforms` collection | — |
 
 ### Calibration & Correction
 

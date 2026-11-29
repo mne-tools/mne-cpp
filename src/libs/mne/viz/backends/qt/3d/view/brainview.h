@@ -41,7 +41,7 @@
 #include "../../../../brain/sensorfieldmapper.h"
 #include "../scene/sourceestimatemanager.h"
 #include "../scene/rtsensorstreammanager.h"
-#include <mne/fiff/fiff_coord_trans.h>
+#include <mne/core/transform.h>
 #include <mne/fiff/fiff_dig_point_set.h>
 
 //=============================================================================================================

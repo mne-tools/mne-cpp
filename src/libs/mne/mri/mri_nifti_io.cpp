@@ -288,7 +288,7 @@ bool MriNiftiIO::read(const std::string& niiFile, MriVolData& volData, bool verb
     volData.y_ras = yRas;
     volData.z_ras = zRas;
     volData.c_ras = cRas4.head<3>();
-    volData.voxelSurfRasT = FiffCoordTrans(
+    volData.voxelSurfRasT = mne::Transform(
         FIFFV_COORD_MRI_SLICE, FIFFV_COORD_MRI, volData.computeVox2Ras(), true);
 
     // Read voxel data starting at vox_offset (typically 352 for single-file).
@@ -362,7 +362,7 @@ bool MriNiftiIO::read(const std::string& niiFile, MriVolData& volData, bool verb
         sliceRot.col(1) = vox2rasFinal.block<3, 1>(0, 1);
         sliceRot.col(2) = vox2rasFinal.block<3, 1>(0, 2);
 
-        slice.trans = FiffCoordTrans(FIFFV_COORD_MRI_SLICE, FIFFV_COORD_MRI, sliceRot, sliceOrigin);
+        slice.trans = mne::Transform(FIFFV_COORD_MRI_SLICE, FIFFV_COORD_MRI, sliceRot, sliceOrigin);
     }
 
     if (verbose) {

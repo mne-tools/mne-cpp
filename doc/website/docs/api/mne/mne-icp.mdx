@@ -31,7 +31,7 @@ Matrix4f start;
 MatrixXf mriPoints(3, 3);
 mriPoints << innerSkull.rr.row(0), innerSkull.rr.row(20), innerSkull.rr.row(40);
 fitMatchedPoints(headShape.topRows(3), mriPoints, start);
-FiffCoordTrans headToMri(FIFFV_COORD_HEAD, FIFFV_COORD_MRI, start);
+Transform headToMri(FIFFV_COORD_HEAD, FIFFV_COORD_MRI, start);
 // 2. Drop head shape points further than 10 mm from the surface, then refine with ICP
 auto surface = std::make_shared<MNEProjectToSurface>(innerSkull);
 VectorXi take;
@@ -48,7 +48,7 @@ performIcp(surface, kept, headToMri, rmse, false, 50, 1e-6f);
 ### performIcp(mneSurfacePoints, matPointCloud, transFromTo, fRMSE, bScale, iMaxIter, fTol, vecWeights)
 
 ```cpp
-bool performIcp(const std::shared_ptr< [MNEProjectToSurface](/docs/api/mne/mne-project-to-surface) > & mneSurfacePoints, const Eigen::MatrixXf & matPointCloud, [FiffCoordTrans](/docs/api/fiff/fiff-coord-trans) & transFromTo, float & fRMSE, bool bScale, int iMaxIter, float fTol, const Eigen::VectorXf & vecWeights);
+bool performIcp(const std::shared_ptr< [MNEProjectToSurface](/docs/api/mne/mne-project-to-surface) > & mneSurfacePoints, const Eigen::MatrixXf & matPointCloud, [Transform](/docs/api/fiff/fiff-coord-trans) & transFromTo, float & fRMSE, bool bScale, int iMaxIter, float fTol, const Eigen::VectorXf & vecWeights);
 ```
 
 The ICP algorithm to register a point cloud with a surface.
@@ -61,7 +61,7 @@ The ICP algorithm to register a point cloud with a surface.
 - **matPointCloud** : *const Eigen::MatrixXf &*
   The point cloud to be registered (From).
 
-- **transFromTo** : *[FiffCoordTrans](/docs/api/fiff/fiff-coord-trans) &*
+- **transFromTo** : *[Transform](/docs/api/fiff/fiff-coord-trans) &*
   The forward transformation matrix. It can contain an initial transformation (e.g. from fiducial alignment).
 
 - **fRMSE** : *float &*
@@ -122,7 +122,7 @@ Corresponding point set registration using quaternions.
 ### discard3DPointOutliers(mneSurfacePoints, matPointCloud, transFromTo, vecTake, matTakePoint, fMaxDist)
 
 ```cpp
-bool discard3DPointOutliers(const std::shared_ptr< [MNEProjectToSurface](/docs/api/mne/mne-project-to-surface) > & mneSurfacePoints, const Eigen::MatrixXf & matPointCloud, const [FiffCoordTrans](/docs/api/fiff/fiff-coord-trans) & transFromTo, Eigen::VectorXi & vecTake, Eigen::MatrixXf & matTakePoint, float fMaxDist);
+bool discard3DPointOutliers(const std::shared_ptr< [MNEProjectToSurface](/docs/api/mne/mne-project-to-surface) > & mneSurfacePoints, const Eigen::MatrixXf & matPointCloud, const [Transform](/docs/api/fiff/fiff-coord-trans) & transFromTo, Eigen::VectorXi & vecTake, Eigen::MatrixXf & matTakePoint, float fMaxDist);
 ```
 
 Discard outliers compared to a given 3D surface.
@@ -135,7 +135,7 @@ Discard outliers compared to a given 3D surface.
 - **matPointCloud** : *const Eigen::MatrixXf &*
   The point cloud to be registered (From).
 
-- **transFromTo** : *const [FiffCoordTrans](/docs/api/fiff/fiff-coord-trans) &*
+- **transFromTo** : *const [Transform](/docs/api/fiff/fiff-coord-trans) &*
   The forward transformation matrix.
 
 - **vecTake** : *Eigen::VectorXi &*

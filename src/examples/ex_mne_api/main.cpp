@@ -21,7 +21,7 @@
 
 #include <mne/fiff/fiff_constants.h>
 #include <mne/base/string_utils.h>
-#include <mne/fiff/fiff_coord_trans.h>
+#include <mne/core/transform.h>
 #include <mne/fiff/fiff_cov.h>
 #include <mne/fiff/fiff_events.h>
 #include <mne/fiff/fiff_proj.h>
@@ -75,6 +75,7 @@
 #include <mne/viz/figures/font_library.h>
 #include <mne/viz/figures/font_text_metrics.h>
 #include <mne/viz/figures/line_chart.h>
+#include <mne/fiff/fiff_trans_io.h>
 
 //=============================================================================================================
 // QT INCLUDES
@@ -238,12 +239,12 @@ void write_source_space_figure(const MNEBemSurface& skull, const MNESourceSpaces
  * @param[in] trueRot   The rotation the points were moved by.
  * @param[in] trueMove  The translation the points were moved by.
  */
-void write_icp_figure(const std::shared_ptr<MNEProjectToSurface>& surface, const MatrixXf& points, const FiffCoordTrans& start, const Matrix3f& trueRot,
+void write_icp_figure(const std::shared_ptr<MNEProjectToSurface>& surface, const MatrixXf& points, const mne::Transform& start, const Matrix3f& trueRot,
                       const Vector3f& trueMove)
 {
     std::vector<double> iterations;
     std::array<std::vector<double>, 3> curves; // RMS distance (mm), rotation error (deg), translation error (mm)
-    FiffCoordTrans trans = start;
+    mne::Transform trans = start;
     const Log::Level previous = Log::set_level(Log::Level::Critical); // one message per iteration otherwise
     constexpr int kMaxIterations = 100;
     for (int iteration = 0; iteration <= kMaxIterations; ++iteration) {
@@ -356,7 +357,7 @@ int main(int argc, char* argv[])
     MatrixXf mriPoints(3, 3);
     mriPoints << innerSkull.rr.row(0), innerSkull.rr.row(20), innerSkull.rr.row(40);
     fitMatchedPoints(headShape.topRows(3), mriPoints, start);
-    FiffCoordTrans headToMri(FIFFV_COORD_HEAD, FIFFV_COORD_MRI, start);
+    mne::Transform headToMri(FIFFV_COORD_HEAD, FIFFV_COORD_MRI, start);
     // 2. Drop head shape points further than 10 mm from the surface, then refine with ICP
     auto surface = std::make_shared<MNEProjectToSurface>(innerSkull);
     VectorXi take;
@@ -392,7 +393,7 @@ int main(int argc, char* argv[])
     // Drop sources outside the inner skull or closer than 5 mm to it (mne make_forward_solution(mindist=5))
     std::vector<std::unique_ptr<MNESourceSpace>> spaces;
     MNESourceSpace::read_source_spaces(srcPath.toStdU16String(), spaces);
-    const FiffCoordTrans mriHeadT((data + "/MEG/sample/all-trans.fif").toStdU16String(), FIFFV_COORD_MRI, FIFFV_COORD_HEAD);
+    const mne::Transform mriHeadT = read_trans((data + "/MEG/sample/all-trans.fif").toStdU16String(), FIFFV_COORD_MRI, FIFFV_COORD_HEAD).value();
     MNESourceSpace::filter_source_spaces(0.005f, (data + "/subjects/sample/bem/sample-5120-bem.fif").toStdU16String(), mriHeadT, spaces, nullptr, true);
     //! [mne_source_space_filter]
     // mne.source_space._source_space._filter_source_spaces(inner skull, limit=5.0): 3732 and 3766 sources left
@@ -401,7 +402,7 @@ int main(int argc, char* argv[])
 
     if (viz::FigureWriter::enabled()) {
         write_source_space_figure(innerSkull, src, spaces);
-        write_icp_figure(surface, kept, FiffCoordTrans(FIFFV_COORD_HEAD, FIFFV_COORD_MRI, Matrix4f::Identity()), trueRot, trueMove);
+        write_icp_figure(surface, kept, mne::Transform(FIFFV_COORD_HEAD, FIFFV_COORD_MRI, Matrix4f::Identity()), trueRot, trueMove);
     }
 
     //! [mne_epoch_data_list_usage]

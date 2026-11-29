@@ -7,7 +7,7 @@
  * @author   Christoph Dinh <christoph.dinh@mne-cpp.org>
  * @since    2.1.0
  * @date     March 2026
- * @brief    Implementation of @ref mne::BidsCoordinateSystem — JSON I/O and @c FiffCoordTrans bridge for ``_coordsystem.json``.
+ * @brief    Implementation of @ref mne::BidsCoordinateSystem — JSON I/O and @c Transform bridge for ``_coordsystem.json``.
  */
 
 //=============================================================================================================
@@ -136,8 +136,8 @@ bool BidsCoordinateSystem::write_json(const std::filesystem::path& path,
 
 //=============================================================================================================
 
-mne::FiffCoordTrans BidsCoordinateSystem::to_fiff_coord_trans(int fromFrame, int toFrame) const
+mne::Transform BidsCoordinateSystem::to_fiff_coord_trans(int fromFrame, int toFrame) const
 {
     Eigen::Matrix4f matTrans = transform.cast<float>();
-    return mne::FiffCoordTrans(fromFrame, toFrame, matTrans);
+    return mne::Transform(fromFrame, toFrame, matTrans);
 }

@@ -33,7 +33,7 @@
 #include <mne/mri/mri_vol_data.h>
 #include <mne/mri/mri_types.h>
 
-#include <mne/fiff/fiff_coord_trans.h>
+#include <mne/core/transform.h>
 #include <mne/base/string_utils.h>
 
 //=============================================================================================================
@@ -249,7 +249,7 @@ bool SetupMri::processMriSet(const std::string& mriName)
 
     // Read MRI data and create COR.fif
     std::vector<MriSlice> slices;
-    std::vector<FiffCoordTrans> additionalTrans;
+    std::vector<mne::Transform> additionalTrans;
 
     if (mgzExists) {
         // MGZ/MGH path — use mne::MriMghIO

@@ -31,6 +31,7 @@
 #include <mne/mne/mne_icp.h>
 #include <mne/base/string_utils.h>
 #include <mne/base/thread_pool.h>
+#include <mne/fiff/fiff_trans_io.h>
 
 //=============================================================================================================
 // QT INCLUDES
@@ -388,12 +389,12 @@ void CoRegistration::onStoreFiducials(const std::filesystem::path& sFilePath)
 
 void CoRegistration::onLoadTrans(const std::filesystem::path& sFilePath)
 {
-    const auto read = FiffCoordTrans::read(sFilePath);
+    const auto read = mne::read_trans(sFilePath);
     if (!read) {
         Log::warning("[CoRegistration::onLoadTrans] {}", read.error().what());
         return;
     }
-    FiffCoordTrans transTemp = *read;
+    mne::Transform transTemp = *read;
 
     // Transformation parameters
     Vector3f vecRot;
@@ -403,7 +404,7 @@ void CoRegistration::onLoadTrans(const std::filesystem::path& sFilePath)
     // check for type of transformation
     if (transTemp.from == FIFFV_COORD_HEAD && transTemp.to == FIFFV_COORD_MRI) {
         m_transHeadMri.clear();
-        m_transHeadMri = FiffCoordTrans(transTemp);
+        m_transHeadMri = mne::Transform(transTemp);
 
         // Update Widget
         getParamFromTrans(m_transHeadMri.trans, vecRot, vecTrans, vecScale);
@@ -415,7 +416,7 @@ void CoRegistration::onLoadTrans(const std::filesystem::path& sFilePath)
 
     } else if (transTemp.from == FIFFV_COORD_MRI && transTemp.to == FIFFV_COORD_HEAD) {
         transTemp.invert_transform();
-        m_transHeadMri = FiffCoordTrans(transTemp);
+        m_transHeadMri = mne::Transform(transTemp);
 
         // Update Widget
         getParamFromTrans(m_transHeadMri.trans, vecRot, vecTrans, vecScale);
@@ -425,7 +426,7 @@ void CoRegistration::onLoadTrans(const std::filesystem::path& sFilePath)
         QVariant data = QVariant::fromValue(m_transHeadMri);
         m_pCommu->publishEvent(EVENT_TYPE::NEW_TRANS_AVAILABE, data);
     } else {
-        Log::debug("[CoRegistration::onLoadTrans] Loaded Transformation from: {} to: {} is not suitable for co-registration.", FiffCoordTrans::frame_name(transTemp.from), FiffCoordTrans::frame_name(transTemp.to));
+        Log::debug("[CoRegistration::onLoadTrans] Loaded Transformation from: {} to: {} is not suitable for co-registration.", mne::Transform::frame_name(transTemp.from), mne::Transform::frame_name(transTemp.to));
     }
     return;
 }
@@ -435,7 +436,7 @@ void CoRegistration::onLoadTrans(const std::filesystem::path& sFilePath)
 void CoRegistration::onStoreTrans(const std::filesystem::path& sFilePath)
 {
     if (!m_transHeadMri.empty()) {
-        if (const auto written = m_transHeadMri.write(sFilePath); !written) {
+        if (const auto written = write_trans(sFilePath, m_transHeadMri); !written) {
             Log::warning("[CoRegistration::onStoreTrans] {}", written.error().what());
         }
     }
@@ -494,7 +495,7 @@ void CoRegistration::onFitFiducials()
     // make transform
     fiff_int_t iFrom = FIFFV_COORD_HEAD;
     fiff_int_t iTo = FIFFV_COORD_MRI;
-    m_transHeadMri = FiffCoordTrans(iFrom, iTo, matTrans);
+    m_transHeadMri = mne::Transform(iFrom, iTo, matTrans);
 
     // update GUI
     Vector3f vecRot;
@@ -545,7 +546,7 @@ void CoRegistration::onFitICP()
 
     // start icp
     m_Future = mne::ThreadPool::global().submit([this, pThis = QPointer<CoRegistration>(this)] {
-        FiffCoordTrans transResult = this->computeICP(m_transHeadMri,
+        mne::Transform transResult = this->computeICP(m_transHeadMri,
                                                       m_digSetHead,
                                                       *m_pBem);
         if (pThis) {
@@ -577,7 +578,7 @@ void CoRegistration::setIcpProperties()
 
 //=============================================================================================================
 
-FiffCoordTrans CoRegistration::computeICP(FiffCoordTrans transInit,
+mne::Transform CoRegistration::computeICP(mne::Transform transInit,
                                           FiffDigPointSet digSetHead,
                                           MNEBem bemHead)
 {

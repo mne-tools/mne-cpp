@@ -349,7 +349,7 @@ private slots:
             QSKIP("Transform file not available");
         }
 
-        mne::FiffCoordTrans trans;
+        mne::Transform trans;
         bool ok = DataLoader::loadHeadToMriTransform(transFile.toStdU16String(), trans);
         QVERIFY(ok);
     }

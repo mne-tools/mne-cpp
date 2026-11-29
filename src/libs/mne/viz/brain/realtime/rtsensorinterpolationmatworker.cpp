@@ -23,7 +23,7 @@
 #include <mne/fwd/fwd_field_map.h>
 #include <mne/core/channel_info.h>
 #include <mne/fiff/fiff_constants.h>
-#include <mne/fiff/fiff_coord_trans.h>
+#include <mne/core/transform.h>
 #include <mne/fwd/fwd_coil_set.h>
 #include <mne/fs/fs_surface.h>
 
@@ -48,15 +48,15 @@ namespace
 {
 
 /**
- * Apply a coordinate transform to a 3-D point using FiffCoordTrans.
+ * Apply a coordinate transform to a 3-D point using mne::Transform.
  */
 Eigen::Vector3f applyTransform(const Eigen::Vector3f& point,
-                               const FiffCoordTrans& trans)
+                               const mne::Transform& trans)
 {
     if (trans.empty())
         return point;
     float r[3] = {point.x(), point.y(), point.z()};
-    FiffCoordTrans::apply_trans(r, trans, FIFFV_MOVE);
+    mne::Transform::apply_trans(r, trans, FIFFV_MOVE);
     return Eigen::Vector3f(r[0], r[1], r[2]);
 }
 
@@ -81,7 +81,7 @@ void RtSensorInterpolationMatWorker::setEvoked(const FiffEvoked& evoked)
 
 //=============================================================================================================
 
-void RtSensorInterpolationMatWorker::setTransform(const FiffCoordTrans& trans,
+void RtSensorInterpolationMatWorker::setTransform(const mne::Transform& trans,
                                                   bool applySensorTrans)
 {
     std::scoped_lock locker(m_mutex);
@@ -137,7 +137,7 @@ void RtSensorInterpolationMatWorker::computeMapping()
 {
     // ── Snapshot parameters under lock ─────────────────────────────────
     FiffEvoked evoked;
-    FiffCoordTrans headToMriTrans;
+    mne::Transform headToMriTrans;
     bool applySensorTrans;
     bool megOnHead;
     std::string megSurfaceKey, eegSurfaceKey;
@@ -196,14 +196,14 @@ void RtSensorInterpolationMatWorker::computeMapping()
     // origin="auto" of MNE-Python's make_field_map, as in SensorFieldMapper::buildMapping()
     const Eigen::Vector3f fittedOrigin = SensorFieldMapper::fitSphereOrigin(evoked.info);
 
-    FiffCoordTrans headMri = (applySensorTrans && !headToMriTrans.empty())
+    mne::Transform headMri = (applySensorTrans && !headToMriTrans.empty())
         ? headToMriTrans
-        : FiffCoordTrans();
-    FiffCoordTrans devHead = (!evoked.info.dev_head_t.empty() &&
+        : mne::Transform();
+    mne::Transform devHead = (!evoked.info.dev_head_t.empty() &&
                               evoked.info.dev_head_t.from == FIFFV_COORD_DEVICE &&
                               evoked.info.dev_head_t.to == FIFFV_COORD_HEAD)
         ? evoked.info.dev_head_t
-        : FiffCoordTrans();
+        : mne::Transform();
 
     // ── MEG mapping ────────────────────────────────────────────────────
     if (hasMegSurface && !megChs.empty()) {
@@ -220,10 +220,10 @@ void RtSensorInterpolationMatWorker::computeMapping()
             auto templates = mne::FwdCoilSet::read_coil_defs(mne::resource_path("general/coilDefinitions/coil_def.dat"));
 
             if (templates) {
-                FiffCoordTrans devToTarget;
+                mne::Transform devToTarget;
                 if (megOnHead && !headMri.empty()) {
                     if (!devHead.empty()) {
-                        devToTarget = FiffCoordTrans::combine(
+                        devToTarget = mne::Transform::combine(
                             FIFFV_COORD_DEVICE, FIFFV_COORD_MRI,
                             devHead, headMri);
                     }

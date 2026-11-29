@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: BSD-3-Clause
  * Copyright (c) 2012-2026 MNE-CPP Authors
  *
- * @file     fiff_coord_trans.cpp
+ * @file     transform.cpp
  * @author   Matti Hamalainen <msh@nmr.mgh.harvard.edu>;
  *           Christoph Dinh <christoph.dinh@mne-cpp.org>;
  *           Jana Kiesel <jana.kiesel@tu-ilmenau.de>;
@@ -12,7 +12,7 @@
  *           Gabriel Motta <gabrielbenmotta@gmail.com>
  * @since    0.1.0
  * @date     October 2012
- * @brief    Implementation of @ref FiffCoordTrans: 4x4 FIFF affine I/O, composition, inversion and (from, to) frame lookup.
+ * @brief    Implementation of @ref Transform: 4x4 FIFF affine I/O, composition, inversion and (from, to) frame lookup.
  *
  * Backs the @c FIFFV_COORD_DEVICE / @c FIFFV_COORD_HEAD /
  * @c FIFFV_COORD_MRI / @c FIFFV_COORD_HPI transforms threaded through
@@ -23,11 +23,10 @@
 // INCLUDES
 //=============================================================================================================
 
-#include "fiff_coord_trans.h"
+#include "transform.h"
 
-#include "fiff_stream.h"
-#include "fiff_tag.h"
-#include "fiff_dir_node.h"
+#include "constants.h"
+
 #include <mne/base/log.h>
 #include <mne/base/string_utils.h>
 
@@ -43,8 +42,6 @@
 
 #include <memory>
 #include <format>
-#include <fstream>
-#include <sstream>
 #include <cstdint>
 #include <numbers>
 
@@ -53,44 +50,13 @@
 //=============================================================================================================
 
 using namespace mne;
-using mne::ErrorCode;
-using mne::fail;
 using namespace Eigen;
-
-//=============================================================================================================
-// DEFINE LOCAL METHODS
-//=============================================================================================================
-
-namespace
-{
-
-// The first transform among entries from @p from to @p to, inverted if stored the other way round.
-mne::Expected<FiffCoordTrans> find_transform(FiffStream& stream, const std::vector<FiffDirEntry>& entries, int from, int to)
-{
-    for (const FiffDirEntry& entry : entries) {
-        if (entry.kind != FIFF_COORD_TRANS)
-            continue;
-        const auto tag = stream.read_tag(entry.pos);
-        if (!tag)
-            continue;
-        FiffCoordTrans t = FiffCoordTrans::from_tag(*tag);
-        if (t.empty())
-            continue;
-        if (t.from == from && t.to == to)
-            return t;
-        if (t.from == to && t.to == from)
-            return t.inverted();
-    }
-    return fail(ErrorCode::NotFound, "No {} -> {} coordinate transform", FiffCoordTrans::frame_name(from), FiffCoordTrans::frame_name(to));
-}
-
-} // namespace
 
 //=============================================================================================================
 // DEFINE MEMBER METHODS
 //=============================================================================================================
 
-FiffCoordTrans::FiffCoordTrans()
+mne::Transform::Transform()
 : from(-1)
 , to(-1)
 , trans(MatrixXf::Identity(4, 4))
@@ -100,37 +66,23 @@ FiffCoordTrans::FiffCoordTrans()
 
 //=============================================================================================================
 
-FiffCoordTrans::FiffCoordTrans(const std::filesystem::path& path)
-: FiffCoordTrans(read(path).value())
+mne::Transform::Transform(const mne::Transform& p_Transform)
+: from(p_Transform.from)
+, to(p_Transform.to)
+, trans(p_Transform.trans)
+, invtrans(p_Transform.invtrans)
 {
 }
 
 //=============================================================================================================
 
-FiffCoordTrans::FiffCoordTrans(const std::filesystem::path& path, int from, int to)
-: FiffCoordTrans(read(path, from, to).value())
+mne::Transform::~Transform()
 {
 }
 
 //=============================================================================================================
 
-FiffCoordTrans::FiffCoordTrans(const FiffCoordTrans& p_FiffCoordTrans)
-: from(p_FiffCoordTrans.from)
-, to(p_FiffCoordTrans.to)
-, trans(p_FiffCoordTrans.trans)
-, invtrans(p_FiffCoordTrans.invtrans)
-{
-}
-
-//=============================================================================================================
-
-FiffCoordTrans::~FiffCoordTrans()
-{
-}
-
-//=============================================================================================================
-
-void FiffCoordTrans::clear()
+void mne::Transform::clear()
 {
     from = -1;
     to = -1;
@@ -140,9 +92,9 @@ void FiffCoordTrans::clear()
 
 //=============================================================================================================
 
-bool FiffCoordTrans::invert_transform()
+bool mne::Transform::invert_transform()
 {
-    fiff_int_t from_new = this->to;
+    std::int32_t from_new = this->to;
     this->to = this->from;
     this->from = from_new;
     this->trans = this->trans.inverse().eval();
@@ -153,60 +105,7 @@ bool FiffCoordTrans::invert_transform()
 
 //=============================================================================================================
 
-mne::Expected<FiffCoordTrans> FiffCoordTrans::read(const std::filesystem::path& path)
-{
-    auto stream = FiffStream::open(path);
-    if (!stream) {
-        return std::unexpected(stream.error());
-    }
-    for (const FiffDirEntry& entry : stream->dir()) {
-        if (entry.kind != FIFF_COORD_TRANS) {
-            continue;
-        }
-        if (const auto tag = stream->read_tag(entry.pos)) {
-            return from_tag(*tag);
-        }
-    }
-    return fail(ErrorCode::NotFound, "No coordinate transform in {}", mne::utf8_from_path(path));
-}
-
-//=============================================================================================================
-
-mne::Expected<FiffCoordTrans> FiffCoordTrans::read(const std::filesystem::path& path, int from, int to)
-{
-    auto stream = FiffStream::open(path);
-    if (!stream) {
-        return std::unexpected(stream.error());
-    }
-    return find_transform(*stream, stream->dir(), from, to).transform_error([&path](const mne::Error& error) {
-        return mne::Error(error.code, std::format("{} in {}", error.what(), mne::utf8_from_path(path)));
-    });
-}
-
-//=============================================================================================================
-
-mne::Expected<void> FiffCoordTrans::write(const std::filesystem::path& path) const
-{
-    auto stream = FiffStream::start_file(path);
-    if (!stream) {
-        return fail(ErrorCode::Io, "Cannot write {}", mne::utf8_from_path(path));
-    }
-    write_to_stream(*stream);
-    stream->end_file();
-    stream->close();
-    return {};
-}
-
-//=============================================================================================================
-
-void FiffCoordTrans::write_to_stream(FiffStream& stream) const
-{
-    stream.write_coord_trans(*this);
-}
-
-//=============================================================================================================
-
-MatrixX3f FiffCoordTrans::apply_trans(const MatrixX3f& rr, bool do_move) const
+MatrixX3f mne::Transform::apply_trans(const MatrixX3f& rr, bool do_move) const
 {
     MatrixX4f rr_ones(rr.rows(), 4);
     if (do_move) {
@@ -220,7 +119,7 @@ MatrixX3f FiffCoordTrans::apply_trans(const MatrixX3f& rr, bool do_move) const
 
 //=============================================================================================================
 
-MatrixX3f FiffCoordTrans::apply_inverse_trans(const MatrixX3f& rr, bool do_move) const
+MatrixX3f mne::Transform::apply_inverse_trans(const MatrixX3f& rr, bool do_move) const
 {
     MatrixX4f rr_ones(rr.rows(), 4);
     if (do_move) {
@@ -234,7 +133,7 @@ MatrixX3f FiffCoordTrans::apply_inverse_trans(const MatrixX3f& rr, bool do_move)
 
 //=============================================================================================================
 
-std::string_view FiffCoordTrans::frame_name(int frame)
+std::string_view mne::Transform::frame_name(int frame)
 {
     switch (frame) {
         case FIFFV_COORD_UNKNOWN:
@@ -274,7 +173,7 @@ std::string_view FiffCoordTrans::frame_name(int frame)
 
 //=============================================================================================================
 
-FiffCoordTrans::FiffCoordTrans(int from, int to, const Matrix3f& rot, const Vector3f& move)
+mne::Transform::Transform(int from, int to, const Matrix3f& rot, const Vector3f& move)
 {
     this->trans = MatrixXf::Zero(4, 4);
 
@@ -290,7 +189,7 @@ FiffCoordTrans::FiffCoordTrans(int from, int to, const Matrix3f& rot, const Vect
 
 //=============================================================================================================
 
-FiffCoordTrans::FiffCoordTrans(int from, int to, const Matrix4f& matTrans, bool bStandard)
+mne::Transform::Transform(int from, int to, const Matrix4f& matTrans, bool bStandard)
 {
     this->trans = matTrans;
     this->from = from;
@@ -306,7 +205,7 @@ FiffCoordTrans::FiffCoordTrans(int from, int to, const Matrix4f& matTrans, bool 
 
 //=============================================================================================================
 
-bool FiffCoordTrans::add_inverse(FiffCoordTrans& t)
+bool mne::Transform::add_inverse(mne::Transform& t)
 {
     t.invtrans = t.trans.inverse().eval();
     return true;
@@ -314,7 +213,7 @@ bool FiffCoordTrans::add_inverse(FiffCoordTrans& t)
 
 //=============================================================================================================
 
-void FiffCoordTrans::print() const
+void mne::Transform::print() const
 {
     mne::Log::info("Coordinate transformation: {} -> {}", frame_name(from), frame_name(to));
     for (int p = 0; p < 3; p++)
@@ -324,7 +223,7 @@ void FiffCoordTrans::print() const
 
 //=============================================================================================================
 
-float FiffCoordTrans::angle_to(const Eigen::MatrixX4f& mTransDest) const
+float mne::Transform::angle_to(const Eigen::MatrixX4f& mTransDest) const
 {
     MatrixX4f mDevHeadT = this->trans;
     Matrix3f mRot = mDevHeadT.block(0, 0, 3, 3);
@@ -347,7 +246,7 @@ float FiffCoordTrans::angle_to(const Eigen::MatrixX4f& mTransDest) const
 
 //=============================================================================================================
 
-float FiffCoordTrans::translation_to(const Eigen::MatrixX4f& mTransDest) const
+float mne::Transform::translation_to(const Eigen::MatrixX4f& mTransDest) const
 {
     VectorXf vTrans = this->trans.col(3);
     VectorXf vTransDest = mTransDest.col(3);
@@ -358,7 +257,7 @@ float FiffCoordTrans::translation_to(const Eigen::MatrixX4f& mTransDest) const
 
 //=============================================================================================================
 
-void FiffCoordTrans::apply_trans(float r[3], const FiffCoordTrans& t, bool do_move)
+void mne::Transform::apply_trans(float r[3], const mne::Transform& t, bool do_move)
 {
     float res[3];
     for (int j = 0; j < 3; j++) {
@@ -372,7 +271,7 @@ void FiffCoordTrans::apply_trans(float r[3], const FiffCoordTrans& t, bool do_mo
 
 //=============================================================================================================
 
-void FiffCoordTrans::apply_inverse_trans(float r[3], const FiffCoordTrans& t, bool do_move)
+void mne::Transform::apply_inverse_trans(float r[3], const mne::Transform& t, bool do_move)
 {
     float res[3];
     for (int j = 0; j < 3; j++) {
@@ -386,9 +285,9 @@ void FiffCoordTrans::apply_inverse_trans(float r[3], const FiffCoordTrans& t, bo
 
 //=============================================================================================================
 
-FiffCoordTrans FiffCoordTrans::identity(int from, int to)
+mne::Transform mne::Transform::identity(int from, int to)
 {
-    FiffCoordTrans t;
+    mne::Transform t;
     t.from = from;
     t.to = to;
     // trans and invtrans are already identity from default constructor
@@ -397,9 +296,9 @@ FiffCoordTrans FiffCoordTrans::identity(int from, int to)
 
 //=============================================================================================================
 
-FiffCoordTrans FiffCoordTrans::inverted() const
+mne::Transform mne::Transform::inverted() const
 {
-    FiffCoordTrans t;
+    mne::Transform t;
     t.from = this->to;
     t.to = this->from;
     t.trans = this->invtrans;
@@ -409,14 +308,14 @@ FiffCoordTrans FiffCoordTrans::inverted() const
 
 //=============================================================================================================
 
-FiffCoordTrans FiffCoordTrans::combine(int from, int to, const FiffCoordTrans& t1, const FiffCoordTrans& t2)
+mne::Transform mne::Transform::combine(int from, int to, const mne::Transform& t1, const mne::Transform& t2)
 {
-    FiffCoordTrans a, b;
+    mne::Transform a, b;
     bool found = false;
 
     for (int swapped = 0; swapped < 2 && !found; swapped++) {
-        const FiffCoordTrans& s1 = (swapped == 0) ? t1 : t2;
-        const FiffCoordTrans& s2 = (swapped == 0) ? t2 : t1;
+        const mne::Transform& s1 = (swapped == 0) ? t1 : t2;
+        const mne::Transform& s2 = (swapped == 0) ? t2 : t1;
 
         if (s1.to == to && s2.from == from) {
             a = s1;
@@ -439,11 +338,11 @@ FiffCoordTrans FiffCoordTrans::combine(int from, int to, const FiffCoordTrans& t
 
     if (!found || a.from != b.to) {
         mne::Log::critical("Cannot combine coordinate transforms");
-        return FiffCoordTrans();
+        return mne::Transform();
     }
 
     // Catenate: result = a * b (apply b first, then a)
-    FiffCoordTrans result;
+    mne::Transform result;
     result.from = b.from;
     result.to = a.to;
     result.trans = a.trans * b.trans;
@@ -454,7 +353,7 @@ FiffCoordTrans FiffCoordTrans::combine(int from, int to, const FiffCoordTrans& t
 
 //=============================================================================================================
 
-FiffCoordTrans FiffCoordTrans::from_cardinal_points(int from, int to,
+mne::Transform mne::Transform::from_cardinal_points(int from, int to,
                                                     const float* rL,
                                                     const float* rN,
                                                     const float* rR)
@@ -472,7 +371,7 @@ FiffCoordTrans FiffCoordTrans::from_cardinal_points(int from, int to,
     Vector3f ey = (N - r0).normalized();
     Vector3f ez = ex.cross(ey);
 
-    FiffCoordTrans result;
+    mne::Transform result;
     result.from = from;
     result.to = to;
     result.rot().col(0) = ex;
@@ -485,92 +384,7 @@ FiffCoordTrans FiffCoordTrans::from_cardinal_points(int from, int to,
 
 //=============================================================================================================
 
-mne::Expected<FiffCoordTrans> FiffCoordTrans::read_ascii(const std::filesystem::path& path, int from, int to)
-{
-    const std::string name = mne::utf8_from_path(path);
-    std::ifstream in(path);
-    if (!in) {
-        return fail(ErrorCode::Io, "Cannot open {}", name);
-    }
-    Matrix3f rot;
-    Vector3f move;
-    int row = 0;
-    std::string line;
-    while (row < 4 && std::getline(in, line)) {
-        line = line.substr(0, line.find('#'));
-        if (line.find_first_not_of(" \t\r") == std::string::npos) {
-            continue;
-        }
-        // The last row of the 4 x 4 matrix is read but not used.
-        if (row < 3) {
-            std::istringstream values(line);
-            if (!(values >> rot(row, 0) >> rot(row, 1) >> rot(row, 2) >> move[row])) {
-                return fail(ErrorCode::Format, "Bad number in the coordinate transform in {}", name);
-            }
-        }
-        ++row;
-    }
-    if (row < 4) {
-        return fail(ErrorCode::Format, "Fewer than 4 rows of coordinate transform in {}", name);
-    }
-    return FiffCoordTrans(from, to, rot, move / 1000.0f);
-}
-
-//=============================================================================================================
-
-FiffCoordTrans FiffCoordTrans::from_tag(const FiffTag& tag)
-{
-    FiffCoordTrans t;
-    if (tag.is_matrix() || tag.data_type() != FIFFT_COORD_TRANS_STRUCT || tag.data() == nullptr)
-        return t;
-
-    const auto* t_pInt32 = reinterpret_cast<const std::int32_t*>(tag.data());
-    t.from = t_pInt32[0];
-    t.to = t_pInt32[1];
-
-    const auto* t_pFloat = reinterpret_cast<const float*>(tag.data());
-    int count = 0;
-    int r, c;
-    for (r = 0; r < 3; ++r) {
-        t.trans(r, 3) = t_pFloat[11 + r];
-        for (c = 0; c < 3; ++c) {
-            t.trans(r, c) = t_pFloat[2 + count];
-            ++count;
-        }
-    }
-    t.trans(3, 0) = 0.0f;
-    t.trans(3, 1) = 0.0f;
-    t.trans(3, 2) = 0.0f;
-    t.trans(3, 3) = 1.0f;
-
-    count = 0;
-    for (r = 0; r < 3; ++r) {
-        t.invtrans(r, 3) = t_pFloat[23 + r];
-        for (c = 0; c < 3; ++c) {
-            t.invtrans(r, c) = t_pFloat[14 + count];
-            ++count;
-        }
-    }
-    t.invtrans(3, 0) = 0.0f;
-    t.invtrans(3, 1) = 0.0f;
-    t.invtrans(3, 2) = 0.0f;
-    t.invtrans(3, 3) = 1.0f;
-
-    return t;
-}
-
-//=============================================================================================================
-
-mne::Expected<FiffCoordTrans> FiffCoordTrans::read_from_node(FiffStream& stream,
-                                                             const std::shared_ptr<FiffDirNode>& node,
-                                                             int from, int to)
-{
-    return find_transform(stream, node->dir, from, to);
-}
-
-//=============================================================================================================
-
-FiffCoordTrans FiffCoordTrans::procrustes_align(int from_frame,
+mne::Transform mne::Transform::procrustes_align(int from_frame,
                                                 int to_frame,
                                                 const Eigen::MatrixXf& fromPts,
                                                 const Eigen::MatrixXf& toPts,
@@ -607,9 +421,9 @@ FiffCoordTrans FiffCoordTrans::procrustes_align(int from_frame,
         float diff = (toPts.row(p).transpose() - rr).norm();
         if (diff > max_diff) {
             mne::Log::warning("Too large difference in matching : {:7.1f} > {:7.1f} mm", 1000.0f * diff, 1000.0f * max_diff);
-            return FiffCoordTrans();
+            return mne::Transform();
         }
     }
 
-    return FiffCoordTrans(from_frame, to_frame, R, moveVec);
+    return mne::Transform(from_frame, to_frame, R, moveVec);
 }

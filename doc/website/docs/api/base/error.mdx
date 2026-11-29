@@ -19,10 +19,10 @@ Why a reader or writer failed; what() names the cause and the file.
 
 ```cpp title="src/examples/ex_fiff_api/main.cpp"
 const std::filesystem::path trans = (dir + "/all-trans.fif").toStdU16String();
-const FiffCoordTrans headToMri(trans, FIFFV_COORD_HEAD, FIFFV_COORD_MRI); // throws mne::Error if it is missing
-const FiffCoordTrans devHead = info.dev_head_t;                           // device -> head, from the measurement info
+const Transform headToMri(trans, FIFFV_COORD_HEAD, FIFFV_COORD_MRI); // throws mne::Error if it is missing
+const Transform devHead = info.dev_head_t;                           // device -> head, from the measurement info
 float r[3] = {0.0f, 0.0f, 0.0f};
-FiffCoordTrans::apply_trans(r, devHead, true); // the device origin in head coordinates
+Transform::apply_trans(r, devHead, true); // the device origin in head coordinates
 ```
 
 ### Inheritance

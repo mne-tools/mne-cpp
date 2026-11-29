@@ -42,7 +42,7 @@
 #include <mne/core/channel_info.h>
 #include "fiff_dig_point.h"
 #include "fiff_ctf_comp.h"
-#include "fiff_coord_trans.h"
+#include <mne/core/transform.h>
 #include "fiff_proj.h"
 
 //=============================================================================================================
@@ -291,7 +291,7 @@ public:
                                        int& nmeg_compp,
                                        std::vector<ChannelInfo>& eegp,
                                        int& neegp,
-                                       FiffCoordTrans& meg_head_t,
+                                       Transform& meg_head_t,
                                        FiffId& idp) const;
 
     /**
@@ -312,15 +312,15 @@ public:
     static bool readBadChannelsFromFile(const std::string& name, StringList& listOut);
 
 public:
-    std::string filename;                        /**< Filename when the info is read of a fiff file. */
-    StringList bads;                             /**< List of bad channels. */
-    FiffId meas_id;                              /**< Measurement ID. */
-    fiff_int_t nchan;                            /**< Number of channels. */
-    std::vector<ChannelInfo> chs;                /**< List of all channel info descriptors. */
-    StringList ch_names;                         /**< List of all channel names. */
-    FiffCoordTrans dev_head_t;                   /**< Device to head coordinate transformation. */
-    FiffCoordTrans ctf_head_t;                   /**< CTF to head coordinate transformation. */
-    std::vector<FiffCoordTrans> all_coord_trans; /**< All coordinate transformations stored in the file, in file order. */
+    std::string filename;                   /**< Filename when the info is read of a fiff file. */
+    StringList bads;                        /**< List of bad channels. */
+    FiffId meas_id;                         /**< Measurement ID. */
+    fiff_int_t nchan;                       /**< Number of channels. */
+    std::vector<ChannelInfo> chs;           /**< List of all channel info descriptors. */
+    StringList ch_names;                    /**< List of all channel names. */
+    Transform dev_head_t;                   /**< Device to head coordinate transformation. */
+    Transform ctf_head_t;                   /**< CTF to head coordinate transformation. */
+    std::vector<Transform> all_coord_trans; /**< All coordinate transformations stored in the file, in file order. */
 };
 
 //=============================================================================================================

@@ -25,7 +25,7 @@
 #include <mne/fs/fs_surfaceset.h>
 #include <mne/fs/fs_annotationset.h>
 #include <mne/fiff/fiff_info.h>
-#include <mne/fiff/fiff_coord_trans.h>
+#include <mne/core/transform.h>
 #include <mne/mne/mne_source_spaces.h>
 #include <mne/inv/inv_source_estimate.h>
 #include <mne/mne/mne_forward_solution.h>
@@ -118,7 +118,7 @@ public:
      *
      * @param[in] mriHeadTrans   The transformation to set.
      */
-    inline void setMriHeadTrans(mne::FiffCoordTrans& mriHeadTrans);
+    inline void setMriHeadTrans(mne::Transform& mriHeadTrans);
 
     //=========================================================================================================
     /**
@@ -126,7 +126,7 @@ public:
      *
      * @return the mri head transformation.
      */
-    inline mne::FiffCoordTrans& getMriHeadTrans();
+    inline mne::Transform& getMriHeadTrans();
 
     //=========================================================================================================
     /**
@@ -206,7 +206,7 @@ private:
     mutable QMutex m_qMutex; /**< Mutex to ensure thread safety. */
 
     std::shared_ptr<mne::FiffInfo> m_pFiffInfo; /**< The Fiff info. */
-    mne::FiffCoordTrans m_mriHeadTrans;         /**< Mri to head transformation. */
+    mne::Transform m_mriHeadTrans;              /**< Mri to head transformation. */
 
     std::shared_ptr<mne::FsAnnotationSet> m_pAnnotSet;       /**< FsAnnotation set. */
     std::shared_ptr<mne::FsSurfaceSet> m_pSurfSet;           /**< FsSurface set. */
@@ -254,7 +254,7 @@ inline std::shared_ptr<mne::FsSurfaceSet>& RealTimeSourceEstimate::getSurfSet()
 
 //=============================================================================================================
 
-inline void RealTimeSourceEstimate::setMriHeadTrans(mne::FiffCoordTrans& mriHeadTrans)
+inline void RealTimeSourceEstimate::setMriHeadTrans(mne::Transform& mriHeadTrans)
 {
     QMutexLocker locker(&m_qMutex);
     m_mriHeadTrans = mriHeadTrans;
@@ -262,7 +262,7 @@ inline void RealTimeSourceEstimate::setMriHeadTrans(mne::FiffCoordTrans& mriHead
 
 //=============================================================================================================
 
-inline mne::FiffCoordTrans& RealTimeSourceEstimate::getMriHeadTrans()
+inline mne::Transform& RealTimeSourceEstimate::getMriHeadTrans()
 {
     QMutexLocker locker(&m_qMutex);
     return m_mriHeadTrans;

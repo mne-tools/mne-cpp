@@ -178,7 +178,7 @@ Needs the caller's surface map to locate the helmet and/or head surface. Also ne
 - **surfaces** : *const std::map&lt; std::string, std::shared_ptr&lt; [BrainSurface](/docs/api/viz/brain-surface) &gt; &gt; &*
   All surfaces keyed by name.
 
-- **headToMriTrans** : *const [FiffCoordTrans](/docs/api/fiff/fiff-coord-trans) &*
+- **headToMriTrans** : *const [Transform](/docs/api/fiff/fiff-coord-trans) &*
   Head → MRI coordinate transform.
 
 - **applySensorTrans** : *bool*
@@ -343,7 +343,7 @@ Compute the MEG/EEG forward solution of the sample subject from its BEM, source 
 float radius = 0.0f;
 const Vector3f originHead = viz::SensorFieldMapper::fitSphereOrigin(info, &radius);
 float origin[3] = {originHead.x(), originHead.y(), originHead.z()};
-FiffCoordTrans::apply_trans(origin, info.dev_head_t.inverted(), true);
+Transform::apply_trans(origin, info.dev_head_t.inverted(), true);
 const Vector3d originDevice(origin[0], origin[1], origin[2]);
 const viz::FontTextMetrics metrics(viz::FontLibrary::shared());
 const viz::Font font{"", 0.0, 13.0};
@@ -363,7 +363,7 @@ Compute tangential gradient amplitudes from planar gradiometer data.
 float radius = 0.0f;
 const Vector3f originHead = viz::SensorFieldMapper::fitSphereOrigin(info, &radius);
 float origin[3] = {originHead.x(), originHead.y(), originHead.z()};
-FiffCoordTrans::apply_trans(origin, info.dev_head_t.inverted(), true);
+Transform::apply_trans(origin, info.dev_head_t.inverted(), true);
 const Vector3d center(origin[0], origin[1], 0.0);
 ````
 

@@ -88,7 +88,7 @@ InvGuessData::InvGuessData(const std::filesystem::path& guessname, const std::fi
         Eigen::Vector3f r0 = f->r0;
 
         assert(f->mri_head_t);
-        FiffCoordTrans::apply_inverse_trans(r0.data(), *f->mri_head_t, true);
+        mne::Transform::apply_inverse_trans(r0.data(), *f->mri_head_t, true);
         if (f->bem_model) {
             mne::Log::info("Using inner skull surface from the BEM ({})...\n", f->bemname);
             if ((inner_skull = f->bem_model->fwd_bem_find_surface(FIFFV_BEM_SURF_ID_BRAIN)) == nullptr)
@@ -118,7 +118,7 @@ InvGuessData::InvGuessData(const std::filesystem::path& guessname, const std::fi
             return;
         guesses = std::move(guesses_vec[0]);
     }
-    mne::Log::info("Guess locations are now in {} coordinates.\n", std::string(FiffCoordTrans::frame_name(f->coord_frame)));
+    mne::Log::info("Guess locations are now in {} coordinates.\n", std::string(mne::Transform::frame_name(f->coord_frame)));
 
     this->nguess = guesses->nuse;
     this->rr.resize(guesses->nuse, 3);

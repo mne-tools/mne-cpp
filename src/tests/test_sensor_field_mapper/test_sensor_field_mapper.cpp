@@ -91,7 +91,7 @@ void TestSensorFieldMapper::defaultsAndBaseline()
     QVERIFY(std::abs(mapper.evoked().data(0, 2) - 6.0) < 1.0e-12);
 
     std::map<std::string, std::shared_ptr<BrainSurface>> surfaces;
-    QVERIFY(!mapper.buildMapping(surfaces, FiffCoordTrans(), false));
+    QVERIFY(!mapper.buildMapping(surfaces, mne::Transform(), false));
 }
 
 void TestSensorFieldMapper::unloadedAndSurfaceLookup()
@@ -100,7 +100,7 @@ void TestSensorFieldMapper::unloadedAndSurfaceLookup()
     FiffEvoked emptyEvoked;
     mapper.setEvoked(emptyEvoked);
     QVERIFY(!mapper.isLoaded());
-    QVERIFY(!mapper.buildMapping({}, FiffCoordTrans(), false));
+    QVERIFY(!mapper.buildMapping({}, mne::Transform(), false));
     mapper.computeNormRange();
 
     std::map<std::string, std::shared_ptr<BrainSurface>> surfaces;
@@ -204,7 +204,7 @@ void TestSensorFieldMapper::fieldMapsMatchPython()
 
     SensorFieldMapper mapper;
     mapper.setEvoked(evoked);
-    QVERIFY(mapper.buildMapping(surfaces, FiffCoordTrans(), false));
+    QVERIFY(mapper.buildMapping(surfaces, mne::Transform(), false));
     QCOMPARE(mapper.eegSurfaceKey(), std::string("bem_head"));
     QVERIFY(mapper.eegMapping());
     QCOMPARE(mapper.eegPick().size(), 59);
@@ -248,7 +248,7 @@ void TestSensorFieldMapper::fieldMapsMatchPython()
     auto helmet = std::make_shared<BrainSurface>();
     helmet->createFromData(helmetRr, helmetNn, tris, toColor(QColor(Qt::gray)));
     surfaces.insert_or_assign("sens_surface_meg", helmet);
-    QVERIFY(mapper.buildMapping(surfaces, FiffCoordTrans(), false));
+    QVERIFY(mapper.buildMapping(surfaces, mne::Transform(), false));
     QCOMPARE(mapper.megSurfaceKey(), std::string("sens_surface_meg"));
     QCOMPARE(mapper.megPick().size(), 305);
     VectorXf megMeas(mapper.megPick().size());

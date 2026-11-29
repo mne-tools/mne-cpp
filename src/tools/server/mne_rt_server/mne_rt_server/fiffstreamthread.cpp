@@ -25,6 +25,7 @@
 #include <mne/fiff/fiff_byte_swap.h>
 #include <mne/fiff/fiff_constants.h>
 #include <mne/fiff/fiff_tag.h>
+#include <mne/fiff/fiff_stream.h>
 
 //=============================================================================================================
 // STL INCLUDES

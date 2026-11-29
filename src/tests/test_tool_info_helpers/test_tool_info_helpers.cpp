@@ -276,7 +276,7 @@ void TestToolInfoHelpers::testTagNameUnknown()
 
 void TestToolInfoHelpers::testPrintTransformIdentity()
 {
-    FiffCoordTrans t;
+    mne::Transform t;
     t.from = FIFFV_COORD_MRI;
     t.to = FIFFV_COORD_HEAD;
     t.trans = Matrix4f::Identity();
@@ -287,7 +287,7 @@ void TestToolInfoHelpers::testPrintTransformIdentity()
 
 void TestToolInfoHelpers::testPrintTransformDoesNotCrash()
 {
-    FiffCoordTrans t;
+    mne::Transform t;
     t.from = FIFFV_COORD_DEVICE;
     t.to = FIFFV_COORD_HEAD;
     t.trans = Matrix4f::Zero();

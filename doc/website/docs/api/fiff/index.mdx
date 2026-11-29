@@ -37,7 +37,7 @@ flowchart TD
         Dig[FiffDigPointSet]
         Proj[FiffProj]
         CTF[FiffCtfComp]
-        Trans[FiffCoordTrans]
+        Trans[Transform]
     end
 
     File --> IO
@@ -87,8 +87,8 @@ flowchart TD
 | `FiffDigPoint` | Single digitised point: kind (cardinal/HPI/EEG/extra), ident, 3D position | `mne._fiff._digitization.DigPoint` | `fiffDigPoint` |
 | `FiffDigPointSet` | Ordered collection of digitiser points with coordinate transform support | `mne.Info['dig']` | — |
 | `FiffDigitizerData` | Digitiser point set with associated head-to-device transformation | `mne.Info['dig']` + transforms | — |
-| `FiffCoordTrans` | Rigid-body coordinate transformation (4 × 4 homogeneous matrix) between two frames | `mne.transforms.Transform` | `fiffCoordTrans` |
-| `FiffCoordTransSet` | Chain of transforms (e.g., head → MRI → MNI Talairach) | `mne.transforms` collection | — |
+| `Transform` | Rigid-body coordinate transformation (4 × 4 homogeneous matrix) between two frames | `mne.transforms.Transform` | `fiffCoordTrans` |
+| `TransformSet` | Chain of transforms (e.g., head → MRI → MNI Talairach) | `mne.transforms` collection | — |
 
 ### Calibration & Correction
 

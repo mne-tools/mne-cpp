@@ -225,7 +225,7 @@ void MNEBem::warp(const MatrixXf& sLm, const MatrixXf& dLm)
 
 //=============================================================================================================
 
-void MNEBem::transform(const FiffCoordTrans& trans)
+void MNEBem::transform(const mne::Transform& trans)
 {
     for (MNEBemSurface& surface : m_surfaces) {
         surface.rr = trans.apply_trans(surface.rr);
@@ -234,7 +234,7 @@ void MNEBem::transform(const FiffCoordTrans& trans)
 
 //=============================================================================================================
 
-void MNEBem::inverse_transform(const FiffCoordTrans& trans)
+void MNEBem::inverse_transform(const mne::Transform& trans)
 {
     for (MNEBemSurface& surface : m_surfaces) {
         surface.rr = trans.apply_inverse_trans(surface.rr);

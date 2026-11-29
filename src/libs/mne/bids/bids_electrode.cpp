@@ -106,7 +106,7 @@ bool BidsElectrode::write_tsv(const std::filesystem::path& path,
 
 mne::FiffDigPointSet BidsElectrode::to_fiff_dig_points(
     std::span<const BidsElectrode> electrodes,
-    const mne::FiffCoordTrans& trans)
+    const mne::Transform& trans)
 {
     FiffDigPointSet digSet;
     int ident = 1;

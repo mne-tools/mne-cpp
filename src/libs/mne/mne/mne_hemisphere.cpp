@@ -27,6 +27,7 @@
 #include <mne/base/log.h>
 #include <mne/base/thread_pool.h>
 #include <mne/math/linalg.h>
+#include <mne/fiff/fiff_stream.h>
 
 //=============================================================================================================
 // STL INCLUDES
@@ -436,9 +437,9 @@ void MNEHemisphere::clear()
 
 //=============================================================================================================
 
-bool MNEHemisphere::transform_hemisphere_to(fiff_int_t dest, const FiffCoordTrans& p_Trans)
+bool MNEHemisphere::transform_hemisphere_to(fiff_int_t dest, const mne::Transform& p_Trans)
 {
-    FiffCoordTrans trans(p_Trans);
+    mne::Transform trans(p_Trans);
 
     if (this->coord_frame == dest) {
         //            res = src;

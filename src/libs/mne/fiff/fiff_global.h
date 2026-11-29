@@ -15,7 +15,7 @@
  * Houses every class that round-trips an Elekta/Neuromag FIFF file:
  * the stream layer (mne::FiffStream, mne::FiffTag, mne::FiffDirNode,
  * mne::FiffDirEntry), the measurement metadata (mne::FiffInfo,
- * mne::ChannelInfo, mne::FiffCoordTrans, mne::FiffId, mne::FiffDigPoint),
+ * mne::ChannelInfo, mne::Transform, mne::FiffId, mne::FiffDigPoint),
  * the data containers (mne::FiffRawData, mne::FiffEvoked,
  * mne::FiffEvokedSet, mne::FiffCov, mne::FiffProj, mne::FiffCtfComp,
  * mne::NamedMatrix, mne::FiffSparseMatrix) and the convenience facade

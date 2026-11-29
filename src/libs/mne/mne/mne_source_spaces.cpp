@@ -29,6 +29,7 @@
 #include <mne/math/linalg.h>
 #include <mne/fs/fs_label.h>
 #include <mne/base/string_utils.h>
+#include <mne/fiff/fiff_stream.h>
 
 //=============================================================================================================
 // STL INCLUDES
@@ -506,7 +507,7 @@ Expected<void> MNESourceSpaces::write(const std::filesystem::path& path) const
 
 //=============================================================================================================
 
-bool MNESourceSpaces::transform_source_space_to(fiff_int_t dest, FiffCoordTrans& trans)
+bool MNESourceSpaces::transform_source_space_to(fiff_int_t dest, mne::Transform& trans)
 {
     for (size_t k = 0; k < this->m_sourceSpaces.size(); ++k) {
         auto* hemi = dynamic_cast<MNEHemisphere*>(m_sourceSpaces[k].get());

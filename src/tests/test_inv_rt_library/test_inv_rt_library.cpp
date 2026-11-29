@@ -679,7 +679,7 @@ void TestInvRtLibrary::hpiFit_fitWithSyntheticData()
     Matrix4f devHead = Matrix4f::Identity();
     devHead.topLeftCorner<3, 3>() << std::cos(angle), -std::sin(angle), 0, std::sin(angle), std::cos(angle), 0, 0, 0, 1;
     devHead.topRightCorner<3, 1>() << 0.003f, -0.002f, 0.004f;
-    const FiffCoordTrans trueDevHead(FIFFV_COORD_DEVICE, FIFFV_COORD_HEAD, devHead);
+    const mne::Transform trueDevHead(FIFFV_COORD_DEVICE, FIFFV_COORD_HEAD, devHead);
     const MatrixXd matCoilsDev = trueDevHead.apply_inverse_trans(matCoilsHead.cast<float>()).cast<double>();
     const std::vector<int> perm{2, 0, 3, 1};
 

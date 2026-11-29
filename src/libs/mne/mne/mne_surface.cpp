@@ -29,7 +29,7 @@
 #include "mne_proj_data.h"
 #include <mne/base/log.h>
 #include <mne/fiff/fiff_stream.h>
-#include <mne/fiff/fiff_coord_trans.h>
+#include <mne/core/transform.h>
 
 //=============================================================================================================
 // EIGEN INCLUDES

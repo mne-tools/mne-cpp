@@ -32,7 +32,7 @@
 #include <mne/fiff/fiff.h>
 #include <mne/fiff/fiff_evoked.h>
 #include <mne/fiff/fiff_evoked_set.h>
-#include <mne/fiff/fiff_coord_trans.h>
+#include <mne/core/transform.h>
 #include <mne/fwd/fwd_coil_set.h>
 #include <mne/mne/mne_bem.h>
 
@@ -403,7 +403,7 @@ void TestFieldMap::initTestCase()
     // since MNE-Python _create_meg_coils with acc='normal' uses no transform)
     if (megChs.size() > 0) {
         m_megCoils = templates->create_meg_coils(
-            megChs, static_cast<int>(megChs.size()), FWD_COIL_ACCURACY_NORMAL, FiffCoordTrans());
+            megChs, static_cast<int>(megChs.size()), FWD_COIL_ACCURACY_NORMAL, mne::Transform());
         m_hasMeg = (m_megCoils && m_megCoils->ncoil() > 0);
         Log::debug("MEG coil set: {} coils", (m_hasMeg ? m_megCoils->ncoil() : 0));
     }
@@ -411,7 +411,7 @@ void TestFieldMap::initTestCase()
     // EEG electrodes (in head coords)
     if (eegChs.size() > 0) {
         m_eegCoils = FwdCoilSet::create_eeg_els(
-            eegChs, static_cast<int>(eegChs.size()), FiffCoordTrans());
+            eegChs, static_cast<int>(eegChs.size()), mne::Transform());
         m_hasEeg = (m_eegCoils && m_eegCoils->ncoil() > 0);
         Log::debug("EEG electrode set: {} electrodes", (m_hasEeg ? m_eegCoils->ncoil() : 0));
     }

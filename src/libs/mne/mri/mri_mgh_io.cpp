@@ -30,12 +30,13 @@
 #include "mri_mgh_io.h"
 
 #include <mne/base/byte_stream.h>
-#include <mne/fiff/fiff_coord_trans.h>
-#include <mne/fiff/fiff_coord_trans_set.h>
+#include <mne/core/transform.h>
+#include <mne/core/transform_set.h>
 #include <mne/fiff/fiff_constants.h>
 #include <mne/fiff/fiff_file.h>
 #include <mne/base/log.h>
 #include <mne/base/string_utils.h>
+#include <mne/fiff/fiff_trans_io.h>
 
 //=============================================================================================================
 // EIGEN INCLUDES
@@ -86,7 +87,7 @@ bool readBigEndianInto(mne::ByteStream& stream, std::vector<Out>& out, std::size
 
 bool MriMghIO::read(const std::string& mgzFile,
                     MriVolData& volData,
-                    std::vector<FiffCoordTrans>& additionalTrans,
+                    std::vector<mne::Transform>& additionalTrans,
                     const std::string& subjectMriDir,
                     bool verbose)
 {
@@ -112,7 +113,7 @@ bool MriMghIO::read(const std::string& mgzFile,
 
     // Step 3: Build the voxel -> surface RAS transform
     Matrix4f vox2ras = volData.computeVox2Ras();
-    volData.voxelSurfRasT = FiffCoordTrans(
+    volData.voxelSurfRasT = mne::Transform(
         FIFFV_COORD_MRI_SLICE, FIFFV_COORD_MRI, vox2ras, true);
 
     if (verbose) {
@@ -123,7 +124,7 @@ bool MriMghIO::read(const std::string& mgzFile,
     }
 
     // Surface RAS -> scanner RAS: a shift by the volume centre (MNE-C mne_mri_add_transforms).
-    additionalTrans.push_back(FiffCoordTrans(FIFFV_COORD_MRI, FIFFV_MNE_COORD_RAS, Matrix3f::Identity(), Vector3f(volData.c_ras / 1000.0f)));
+    additionalTrans.push_back(mne::Transform(FIFFV_COORD_MRI, FIFFV_MNE_COORD_RAS, Matrix3f::Identity(), Vector3f(volData.c_ras / 1000.0f)));
 
     // Step 4: Read voxel data
     if (!readVoxelData(*fileData, volData)) {
@@ -285,7 +286,7 @@ bool MriMghIO::readVoxelData(const std::vector<std::byte>& data, MriVolData& vol
         sliceRot.col(1) = vox2ras.block<3, 1>(0, 1); // y-pixel direction
         sliceRot.col(2) = vox2ras.block<3, 1>(0, 2); // z (normal) direction
 
-        slice.trans = FiffCoordTrans(FIFFV_COORD_MRI_SLICE, FIFFV_COORD_MRI, sliceRot, sliceOrigin);
+        slice.trans = mne::Transform(FIFFV_COORD_MRI_SLICE, FIFFV_COORD_MRI, sliceRot, sliceOrigin);
     }
 
     return true;
@@ -295,7 +296,7 @@ bool MriMghIO::readVoxelData(const std::vector<std::byte>& data, MriVolData& vol
 
 bool MriMghIO::parseFooter(const std::vector<std::byte>& data,
                            MriVolData& volData,
-                           std::vector<FiffCoordTrans>& additionalTrans,
+                           std::vector<mne::Transform>& additionalTrans,
                            const std::string& subjectMriDir,
                            bool verbose)
 {
@@ -367,8 +368,8 @@ bool MriMghIO::parseFooter(const std::vector<std::byte>& data,
                 xfmPath = mne::utf8_from_path(mne::path_from_utf8(subjectMriDir) / "transforms" / mne::path_from_utf8(xfmPath));
             }
 
-            FiffCoordTransSet talairach;
-            if (talairach.addTalairach(mne::path_from_utf8(xfmPath))) {
+            TransformSet talairach;
+            if (talairach.addTalairach(read_mni_transform(mne::path_from_utf8(xfmPath)))) {
                 additionalTrans.push_back(talairach.RAS_MNI_tal_t);
                 additionalTrans.push_back(talairach.MNI_tal_tal_gtz_t);
                 additionalTrans.push_back(talairach.MNI_tal_tal_ltz_t);

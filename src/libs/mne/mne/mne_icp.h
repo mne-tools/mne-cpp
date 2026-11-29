@@ -48,7 +48,7 @@
 
 namespace mne
 {
-class FiffCoordTrans;
+class Transform;
 }
 
 //=============================================================================================================
@@ -84,7 +84,7 @@ const Eigen::VectorXf vecDefaultWeights;
 
 MNESHARED_EXPORT bool performIcp(const std::shared_ptr<mne::MNEProjectToSurface>& mneSurfacePoints,
                                  const Eigen::MatrixXf& matPointCloud,
-                                 mne::FiffCoordTrans& transFromTo,
+                                 mne::Transform& transFromTo,
                                  float& fRMSE,
                                  bool bScale = false,
                                  int iMaxIter = 20,
@@ -130,7 +130,7 @@ MNESHARED_EXPORT bool fitMatchedPoints(const Eigen::MatrixXf& matSrcPoint,
 
 MNESHARED_EXPORT bool discard3DPointOutliers(const std::shared_ptr<mne::MNEProjectToSurface>& mneSurfacePoints,
                                              const Eigen::MatrixXf& matPointCloud,
-                                             const mne::FiffCoordTrans& transFromTo,
+                                             const mne::Transform& transFromTo,
                                              Eigen::VectorXi& vecTake,
                                              Eigen::MatrixXf& matTakePoint,
                                              float fMaxDist = 0.0);

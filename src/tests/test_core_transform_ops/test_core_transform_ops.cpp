@@ -6,7 +6,7 @@
 #include <Eigen/Dense>
 #include <cmath>
 
-#include <mne/fiff/fiff_coord_trans.h>
+#include <mne/core/transform.h>
 #include <mne/fiff/fiff_constants.h>
 #include <mne/fiff/fiff_cov.h>
 #include <mne/fiff/fiff_evoked.h>
@@ -17,23 +17,23 @@
 using namespace mne;
 using namespace Eigen;
 
-class TestFiffCoordTransform : public QObject
+class TestCoreTransformOps : public QObject
 {
     Q_OBJECT
 
 private slots:
     //=========================================================================
-    // FiffCoordTrans
+    // Transform
     //=========================================================================
     void coordTrans_defaultCtor()
     {
-        FiffCoordTrans t;
+        mne::Transform t;
         QVERIFY(t.empty());
     }
 
     void coordTrans_identity()
     {
-        FiffCoordTrans t = FiffCoordTrans::identity(FIFFV_COORD_HEAD, FIFFV_COORD_MRI);
+        mne::Transform t = mne::Transform::identity(FIFFV_COORD_HEAD, FIFFV_COORD_MRI);
         QVERIFY(!t.empty());
         QCOMPARE(t.from, (int)FIFFV_COORD_HEAD);
         QCOMPARE(t.to, (int)FIFFV_COORD_MRI);
@@ -47,7 +47,7 @@ private slots:
         m(1, 3) = 0.02f;
         m(2, 3) = 0.03f;
 
-        FiffCoordTrans t(FIFFV_COORD_HEAD, FIFFV_COORD_MRI, m);
+        mne::Transform t(FIFFV_COORD_HEAD, FIFFV_COORD_MRI, m);
         QCOMPARE(t.from, (int)FIFFV_COORD_HEAD);
         QCOMPARE(t.to, (int)FIFFV_COORD_MRI);
         QVERIFY(qFuzzyCompare(t.trans(0, 3), 0.01f));
@@ -58,7 +58,7 @@ private slots:
         Matrix3f rot = Matrix3f::Identity();
         Vector3f move(0.05f, 0.06f, 0.07f);
 
-        FiffCoordTrans t(FIFFV_COORD_HEAD, FIFFV_COORD_DEVICE, rot, move);
+        mne::Transform t(FIFFV_COORD_HEAD, FIFFV_COORD_DEVICE, rot, move);
         QCOMPARE(t.from, (int)FIFFV_COORD_HEAD);
         QVERIFY(qFuzzyCompare(t.trans(0, 3), 0.05f));
         QVERIFY(qFuzzyCompare(t.trans(1, 3), 0.06f));
@@ -68,7 +68,7 @@ private slots:
     {
         Matrix4f m = Matrix4f::Identity();
         m(0, 3) = 0.1f;
-        FiffCoordTrans t(FIFFV_COORD_HEAD, FIFFV_COORD_MRI, m);
+        mne::Transform t(FIFFV_COORD_HEAD, FIFFV_COORD_MRI, m);
         t.invert_transform();
 
         QCOMPARE(t.from, (int)FIFFV_COORD_MRI);
@@ -79,8 +79,8 @@ private slots:
     {
         Matrix4f m = Matrix4f::Identity();
         m(0, 3) = 0.1f;
-        FiffCoordTrans t(FIFFV_COORD_HEAD, FIFFV_COORD_MRI, m);
-        FiffCoordTrans inv = t.inverted();
+        mne::Transform t(FIFFV_COORD_HEAD, FIFFV_COORD_MRI, m);
+        mne::Transform inv = t.inverted();
 
         QCOMPARE(inv.from, (int)FIFFV_COORD_MRI);
         QCOMPARE(inv.to, (int)FIFFV_COORD_HEAD);
@@ -93,7 +93,7 @@ private slots:
         Matrix4f m = Matrix4f::Identity();
         m(0, 3) = 1.0f; // translate X by 1
 
-        FiffCoordTrans t(FIFFV_COORD_HEAD, FIFFV_COORD_MRI, m);
+        mne::Transform t(FIFFV_COORD_HEAD, FIFFV_COORD_MRI, m);
         t.add_inverse(t);
 
         MatrixX3f pts(2, 3);
@@ -111,7 +111,7 @@ private slots:
         Matrix4f m = Matrix4f::Identity();
         m(0, 3) = 1.0f;
 
-        FiffCoordTrans t(FIFFV_COORD_HEAD, FIFFV_COORD_MRI, m);
+        mne::Transform t(FIFFV_COORD_HEAD, FIFFV_COORD_MRI, m);
         t.add_inverse(t);
 
         MatrixX3f pts(1, 3);
@@ -124,15 +124,15 @@ private slots:
 
     void coordTrans_combine()
     {
-        FiffCoordTrans t1 = FiffCoordTrans::identity(FIFFV_COORD_HEAD, FIFFV_COORD_MRI);
+        mne::Transform t1 = mne::Transform::identity(FIFFV_COORD_HEAD, FIFFV_COORD_MRI);
         t1.trans(0, 3) = 0.1f;
         t1.add_inverse(t1);
 
-        FiffCoordTrans t2 = FiffCoordTrans::identity(FIFFV_COORD_MRI, FIFFV_COORD_DEVICE);
+        mne::Transform t2 = mne::Transform::identity(FIFFV_COORD_MRI, FIFFV_COORD_DEVICE);
         t2.trans(0, 3) = 0.2f;
         t2.add_inverse(t2);
 
-        FiffCoordTrans combined = FiffCoordTrans::combine(
+        mne::Transform combined = mne::Transform::combine(
             FIFFV_COORD_HEAD, FIFFV_COORD_DEVICE, t1, t2);
         QCOMPARE(combined.from, (int)FIFFV_COORD_HEAD);
         QCOMPARE(combined.to, (int)FIFFV_COORD_DEVICE);
@@ -140,15 +140,15 @@ private slots:
 
     void coordTrans_frameName()
     {
-        QCOMPARE(FiffCoordTrans::frame_name(FIFFV_COORD_HEAD), std::string_view("head"));
-        QCOMPARE(FiffCoordTrans::frame_name(FIFFV_COORD_MRI), std::string_view("MRI (surface RAS)"));
-        QCOMPARE(FiffCoordTrans::frame_name(FIFFV_COORD_DEVICE), std::string_view("MEG device"));
+        QCOMPARE(mne::Transform::frame_name(FIFFV_COORD_HEAD), std::string_view("head"));
+        QCOMPARE(mne::Transform::frame_name(FIFFV_COORD_MRI), std::string_view("MRI (surface RAS)"));
+        QCOMPARE(mne::Transform::frame_name(FIFFV_COORD_DEVICE), std::string_view("MEG device"));
     }
 
     void coordTrans_angleTo()
     {
-        FiffCoordTrans t1 = FiffCoordTrans::identity(FIFFV_COORD_HEAD, FIFFV_COORD_MRI);
-        FiffCoordTrans t2 = FiffCoordTrans::identity(FIFFV_COORD_HEAD, FIFFV_COORD_MRI);
+        mne::Transform t1 = mne::Transform::identity(FIFFV_COORD_HEAD, FIFFV_COORD_MRI);
+        mne::Transform t2 = mne::Transform::identity(FIFFV_COORD_HEAD, FIFFV_COORD_MRI);
 
         float angle = t1.angle_to(t2.trans);
         QVERIFY(qFuzzyIsNull(angle));
@@ -156,8 +156,8 @@ private slots:
 
     void coordTrans_translationTo()
     {
-        FiffCoordTrans t1 = FiffCoordTrans::identity(FIFFV_COORD_HEAD, FIFFV_COORD_MRI);
-        FiffCoordTrans t2 = FiffCoordTrans::identity(FIFFV_COORD_HEAD, FIFFV_COORD_MRI);
+        mne::Transform t1 = mne::Transform::identity(FIFFV_COORD_HEAD, FIFFV_COORD_MRI);
+        mne::Transform t2 = mne::Transform::identity(FIFFV_COORD_HEAD, FIFFV_COORD_MRI);
         t2.trans(0, 3) = 0.01f;
 
         float dist = t1.translation_to(t2.trans);
@@ -167,21 +167,21 @@ private slots:
 
     void coordTrans_equality()
     {
-        FiffCoordTrans t1 = FiffCoordTrans::identity(FIFFV_COORD_HEAD, FIFFV_COORD_MRI);
-        FiffCoordTrans t2 = FiffCoordTrans::identity(FIFFV_COORD_HEAD, FIFFV_COORD_MRI);
+        mne::Transform t1 = mne::Transform::identity(FIFFV_COORD_HEAD, FIFFV_COORD_MRI);
+        mne::Transform t2 = mne::Transform::identity(FIFFV_COORD_HEAD, FIFFV_COORD_MRI);
         QVERIFY(t1 == t2);
     }
 
     void coordTrans_clear()
     {
-        FiffCoordTrans t = FiffCoordTrans::identity(FIFFV_COORD_HEAD, FIFFV_COORD_MRI);
+        mne::Transform t = mne::Transform::identity(FIFFV_COORD_HEAD, FIFFV_COORD_MRI);
         QVERIFY(!t.empty());
         t.clear();
         QVERIFY(t.empty());
     }
 
     //=========================================================================
-    // FiffCoordTrans::from_cardinal_points
+    // Transform::from_cardinal_points
     //=========================================================================
     void coordTrans_fromCardinalPoints()
     {
@@ -190,7 +190,7 @@ private slots:
         float nas[3] = {0.0f, 0.08f, 0.0f};
         float rpa[3] = {0.07f, 0.0f, 0.0f};
 
-        FiffCoordTrans t = FiffCoordTrans::from_cardinal_points(
+        mne::Transform t = mne::Transform::from_cardinal_points(
             FIFFV_COORD_HEAD, FIFFV_COORD_MRI, lpa, nas, rpa);
 
         QCOMPARE(t.from, (int)FIFFV_COORD_HEAD);
@@ -286,5 +286,5 @@ private slots:
     }
 };
 
-QTEST_GUILESS_MAIN(TestFiffCoordTransform)
-#include "test_fiff_coord_transform.moc"
+QTEST_GUILESS_MAIN(TestCoreTransformOps)
+#include "test_core_transform_ops.moc"

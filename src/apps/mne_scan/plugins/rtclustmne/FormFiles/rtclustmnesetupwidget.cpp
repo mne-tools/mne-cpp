@@ -21,9 +21,10 @@
 #include "../rtclustmne.h"
 #include <mne/fs/fs_annotationset.h>
 #include <mne/fs/fs_surfaceset.h>
-#include <mne/fiff/fiff_coord_trans.h>
+#include <mne/core/transform.h>
 #include <mne/mne/mne_forward_solution.h>
 #include <mne/base/string_utils.h>
+#include <mne/fiff/fiff_trans_io.h>
 #include <scMeas/realtimesourceestimate.h>
 
 //=============================================================================================================
@@ -145,7 +146,7 @@ void RtClustMneSetupWidget::showMriHeadFileDialog()
                                                           tr("Fif Files (*.fif)"));
 
 
-    const auto mriHeadTrans = mne::FiffCoordTrans::read(t_sMriHeadFile.toStdU16String());
+    const auto mriHeadTrans = mne::read_trans(t_sMriHeadFile.toStdU16String());
     if (mriHeadTrans) {
         m_pMNE->m_mriHeadTrans = *mriHeadTrans;
         ui.m_qLineEdit_MriHeadTrans->setText(t_sMriHeadFile);

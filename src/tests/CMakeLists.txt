@@ -51,7 +51,7 @@ add_subdirectory(test_coregistration)
 add_subdirectory(test_lsl)
 
 add_subdirectory(test_dipole_fit)
-add_subdirectory(test_fiff_coord_trans)
+add_subdirectory(test_core_transform)
 add_subdirectory(test_fiff_rwr)
 add_subdirectory(test_fiff_mne_types_io)
 add_subdirectory(test_filtering)
@@ -217,7 +217,7 @@ add_subdirectory(test_dsp_display_preprocessing)
 
 # Coverage boost tests
 add_subdirectory(test_inverse_rap_dipole)
-add_subdirectory(test_fiff_coord_transform)
+add_subdirectory(test_core_transform_ops)
 add_subdirectory(test_fs_annotation_labels)
 add_subdirectory(test_fwd_sphere_settings)
 add_subdirectory(test_mne_hemisphere_epoch)

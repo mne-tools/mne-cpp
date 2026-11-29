@@ -169,7 +169,7 @@ FiffDigPointSet FiffDigPointSet::pick_types(std::span<const int> kinds) const
 
 //=============================================================================================================
 
-void FiffDigPointSet::apply_transform(const FiffCoordTrans& coordTrans, bool inverse)
+void FiffDigPointSet::apply_transform(const mne::Transform& coordTrans, bool inverse)
 {
     const auto& trans = inverse ? coordTrans.invtrans : coordTrans.trans;
     for (FiffDigPoint& point : m_points) {
@@ -199,10 +199,10 @@ bool FiffDigPointSet::transform_to_head()
         return true;
     }
     // head -> native, built from the fiducials given in the native frame
-    const FiffCoordTrans headNative = FiffCoordTrans::from_cardinal_points(FIFFV_COORD_HEAD, frame, fid[0]->r, fid[1]->r, fid[2]->r);
+    const mne::Transform headNative = mne::Transform::from_cardinal_points(FIFFV_COORD_HEAD, frame, fid[0]->r, fid[1]->r, fid[2]->r);
     for (FiffDigPoint& p : m_points) {
         if (p.coord_frame == frame) {
-            FiffCoordTrans::apply_inverse_trans(p.r, headNative, true);
+            mne::Transform::apply_inverse_trans(p.r, headNative, true);
             p.coord_frame = FIFFV_COORD_HEAD;
         }
     }

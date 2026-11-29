@@ -21,7 +21,7 @@
 
 #include <mne/fiff/fiff.h>
 #include <mne/fiff/fiff_stream.h>
-#include <mne/fiff/fiff_coord_trans.h>
+#include <mne/core/transform.h>
 
 #include <mne/mne/mne.h>
 #include <mne/mne/mne_hemisphere.h>

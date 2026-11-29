@@ -460,7 +460,7 @@ int main(int argc, char* argv[])
     fiffInfo.meas_date[1] = 0;
 
     // Set coordinate transform (CTF device -> head, identity for now)
-    FiffCoordTrans devHeadTrans;
+    mne::Transform devHeadTrans;
     devHeadTrans.from = FIFFV_COORD_DEVICE;
     devHeadTrans.to = FIFFV_COORD_HEAD;
     devHeadTrans.trans = Matrix4f::Identity();

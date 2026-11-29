@@ -21,7 +21,7 @@
 
 #include "mne_icp.h"
 
-#include "mne/fiff/fiff_coord_trans.h"
+#include "mne/core/transform.h"
 #include "mne_project_to_surface.h"
 #include <mne/base/log.h>
 
@@ -54,7 +54,7 @@ using namespace Eigen;
 
 bool mne::performIcp(const std::shared_ptr<MNEProjectToSurface>& mneSurfacePoints,
                      const Eigen::MatrixXf& matPointCloud,
-                     FiffCoordTrans& transFromTo,
+                     mne::Transform& transFromTo,
                      float& fRMSE,
                      bool bScale,
                      int iMaxIter,
@@ -86,7 +86,7 @@ bool mne::performIcp(const std::shared_ptr<MNEProjectToSurface>& mneSurfacePoint
     VectorXf vecDist;    // The Distance between matX and matP
 
     // Initial transformation - From point cloud To surface
-    FiffCoordTrans transICP = transFromTo;
+    mne::Transform transICP = transFromTo;
     matPk = transICP.apply_trans(matPk);
 
     // Icp algorithm:
@@ -236,7 +236,7 @@ bool mne::fitMatchedPoints(const MatrixXf& matSrcPoint,
 
 bool mne::discard3DPointOutliers(const std::shared_ptr<mne::MNEProjectToSurface>& mneSurfacePoints,
                                  const MatrixXf& matPointCloud,
-                                 const FiffCoordTrans& transFromTo,
+                                 const mne::Transform& transFromTo,
                                  VectorXi& vecTake,
                                  MatrixXf& matTakePoint,
                                  float fMaxDist)

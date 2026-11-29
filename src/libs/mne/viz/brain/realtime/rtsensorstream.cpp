@@ -214,7 +214,7 @@ void RtSensorStream::setEvoked(const mne::FiffEvoked& evoked)
 
 //=============================================================================================================
 
-void RtSensorStream::setTransform(const mne::FiffCoordTrans& trans,
+void RtSensorStream::setTransform(const mne::Transform& trans,
                                   bool applySensorTrans)
 {
     if (m_pInterpWorker) {

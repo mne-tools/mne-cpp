@@ -22,7 +22,7 @@
 #include <mne/fwd/fwd.h>
 #include <mne/base/string_utils.h>
 #include <mne/fiff/fiff_constants.h>
-#include <mne/fiff/fiff_coord_trans.h>
+#include <mne/core/transform.h>
 #include <mne/fiff/fiff_raw_data.h>
 #include <mne/mne/mne_bem.h>
 #include <mne/viz/brain/brain_snapshot.h>
@@ -34,6 +34,7 @@
 #include <mne/viz/figures/font_library.h>
 #include <mne/viz/figures/font_text_metrics.h>
 #include <mne/viz/figures/topo_map_figure.h>
+#include <mne/fiff/fiff_trans_io.h>
 
 //=============================================================================================================
 // QT INCLUDES
@@ -99,7 +100,7 @@ bool near(double value, double expected, double relTol)
  * @param[in] r0         Centre of the sphere model.
  * @param[in] scalp      Scalp radius of the sphere model.
  */
-void write_model_figure(const std::filesystem::path& bemPath, const FiffCoordTrans& mriHead, const FiffInfo& info, const Vector3f& rd, const Vector3f& q,
+void write_model_figure(const std::filesystem::path& bemPath, const mne::Transform& mriHead, const FiffInfo& info, const Vector3f& rd, const Vector3f& q,
                         const Vector3f& r0, float scalp)
 {
     const MNEBem bem(bemPath);
@@ -202,7 +203,7 @@ void write_field_figure(const FiffInfo& info, const std::vector<ChannelInfo>& me
     float radius = 0.0f;
     const Vector3f originHead = viz::SensorFieldMapper::fitSphereOrigin(info, &radius);
     float origin[3] = {originHead.x(), originHead.y(), originHead.z()};
-    FiffCoordTrans::apply_trans(origin, info.dev_head_t.inverted(), true);
+    mne::Transform::apply_trans(origin, info.dev_head_t.inverted(), true);
     const Vector3d center(origin[0], origin[1], origin[2]);
 
     std::vector<viz::SensorLayout::Sensor> sensors;
@@ -316,7 +317,7 @@ int main(int argc, char* argv[])
     //! [fwd_bem_model_usage]
     auto bem = FwdBemModel::fwd_bem_load_homog_surface((data + "/subjects/sample/bem/sample-5120-bem.fif").toStdU16String());
     bem->fwd_bem_load_recompute_solution((data + "/subjects/sample/bem/sample-5120-bem-sol.fif").toStdU16String(), FWD_BEM_LINEAR_COLL, 0);
-    bem->fwd_bem_set_head_mri_t(FiffCoordTrans((data + "/MEG/sample/all-trans.fif").toStdU16String(), FIFFV_COORD_MRI, FIFFV_COORD_HEAD));
+    bem->fwd_bem_set_head_mri_t(read_trans((data + "/MEG/sample/all-trans.fif").toStdU16String(), FIFFV_COORD_MRI, FIFFV_COORD_HEAD).value());
     bem->fwd_bem_specify_coils(coils.get()); // stores a FwdBemSolution per coil set in coils->user_data
     VectorXf B(coils->ncoil());
     FwdBemModel::fwd_bem_field(rd, Q, *coils, B, bem.get()); // T per A m
@@ -392,7 +393,7 @@ int main(int argc, char* argv[])
         Vector3f sphereOrigin = origin;
         VectorXf sphereField(coils->ncoil());
         FwdBemModel::fwd_sphere_field(rd, Q, *coils, sphereField, sphereOrigin.data());
-        const FiffCoordTrans mriHead((data + "/MEG/sample/all-trans.fif").toStdU16String(), FIFFV_COORD_MRI, FIFFV_COORD_HEAD);
+        const mne::Transform mriHead = read_trans((data + "/MEG/sample/all-trans.fif").toStdU16String(), FIFFV_COORD_MRI, FIFFV_COORD_HEAD).value();
         write_model_figure((data + "/subjects/sample/bem/sample-5120-bem.fif").toStdU16String(), mriHead, raw.info, rd, Q, sphere->r0, 0.09f);
         write_field_figure(raw.info, meg, sphereField, B);
     }

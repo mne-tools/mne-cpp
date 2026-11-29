@@ -38,7 +38,7 @@
 #include <mne/math/kmeans.h>
 #include <mne/fs/fs_annotationset.h>
 #include <mne/fiff/fiff_constants.h>
-#include <mne/fiff/fiff_coord_trans.h>
+#include <mne/core/transform.h>
 #include <mne/fiff/fiff_types.h>
 #include <mne/fiff/fiff_info_base.h>
 #include <mne/fiff/fiff_cov.h>
@@ -486,7 +486,7 @@ public:
     mne::fiff_int_t nchan = -1;       /**< Number of channels. */
     mne::NamedMatrix sol;             /**< Forward solution. */
     mne::NamedMatrix sol_grad;        /**< ToDo... */
-    mne::FiffCoordTrans mri_head_t;   /**< MRI head coordinate transformation. */
+    mne::Transform mri_head_t;        /**< MRI head coordinate transformation. */
     std::string mri_filename;         /**< MRI file name (parent provenance). */
     mne::FiffId mri_id;               /**< MRI file ID (parent provenance). */
     mne::MNESourceSpaces src;         /**< Geometric description of the source spaces (hemispheres). */

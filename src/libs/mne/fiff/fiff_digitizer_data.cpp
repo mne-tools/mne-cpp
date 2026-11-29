@@ -23,7 +23,7 @@
 
 #include "fiff_digitizer_data.h"
 #include <mne/base/log.h>
-#include "fiff_coord_trans.h"
+#include <mne/core/transform.h>
 #include "fiff_stream.h"
 #include "fiff_dig_point.h"
 
@@ -86,7 +86,7 @@ void FiffDigitizerData::pick_cardinal_fiducials()
         return;
     }
     for (FiffDigPoint fid : points.pick_types({FIFFV_POINT_CARDINAL})) {
-        FiffCoordTrans::apply_trans(fid.r, *head_mri_t_adj, true);
+        mne::Transform::apply_trans(fid.r, *head_mri_t_adj, true);
         mri_fids.push_back(fid);
     }
 }

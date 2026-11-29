@@ -27,7 +27,7 @@
 
 #include "mri_cor_io.h"
 
-#include <mne/fiff/fiff_coord_trans.h>
+#include <mne/core/transform.h>
 #include <mne/fiff/fiff_constants.h>
 #include <mne/fiff/fiff_file.h>
 #include <mne/base/byte_stream.h>
@@ -117,7 +117,7 @@ bool MriCorIO::read(const std::string& dir,
         Eigen::Vector3f move;
         move << 0.128f, -0.128f + static_cast<float>(k) / 1000.0f, 0.128f;
 
-        slice.trans = FiffCoordTrans(FIFFV_COORD_MRI_SLICE, FIFFV_COORD_MRI, rot, move);
+        slice.trans = mne::Transform(FIFFV_COORD_MRI_SLICE, FIFFV_COORD_MRI, rot, move);
     }
 
     if (verbose) {

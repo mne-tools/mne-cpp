@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: BSD-3-Clause
  * Copyright (c) 2017-2026 MNE-CPP Authors
  *
- * @file     fiff_coord_trans_set.h
+ * @file     transform_set.h
  * @author   Lorenz Esch <lorenz.esch@tu-ilmenau.de>;
  *           Matti Hamalainen <msh@nmr.mgh.harvard.edu>;
  *           Christoph Dinh <christoph.dinh@mne-cpp.org>
@@ -13,19 +13,20 @@
  *
  * C++ peer of the MNE-C @c coordTransSet that @c mne_analyze uses to report a picked
  * location in head, MRI, MNI and Talairach coordinates and that @c mne_collect_transforms
- * gathers into one file; @ref mne::FiffCoordTransSet::headToMni matches
+ * gathers into one file; @ref mne::TransformSet::headToMni matches
  * @c mne.head_to_mni.
  */
 
-#ifndef FIFFCOORDTRANSSET_H
-#define FIFFCOORDTRANSSET_H
+#ifndef CORE_TRANSFORM_SET_H
+#define CORE_TRANSFORM_SET_H
 
 //=============================================================================================================
 // INCLUDES
 //=============================================================================================================
 
-#include "fiff_global.h"
-#include "fiff_coord_trans.h"
+#include "core_global.h"
+#include <mne/base/string_utils.h>
+#include "transform.h"
 
 //=============================================================================================================
 // EIGEN INCLUDES
@@ -37,8 +38,8 @@
 // STL INCLUDES
 //=============================================================================================================
 
-#include <filesystem>
 #include <memory>
+#include <vector>
 
 //=============================================================================================================
 // DEFINE NAMESPACE mne
@@ -46,12 +47,6 @@
 
 namespace mne
 {
-
-//=============================================================================================================
-// FORWARD DECLARATIONS
-//=============================================================================================================
-
-class FiffStream;
 
 //=============================================================================================================
 /**
@@ -65,50 +60,41 @@ class FiffStream;
  *
  * @snippet ex_fiff_api/main.cpp fiff_coord_trans_set_usage
  */
-class FIFFSHARED_EXPORT FiffCoordTransSet
+class CORESHARED_EXPORT TransformSet
 {
 public:
     //=========================================================================================================
     /**
-     * Reads the scanner RAS -> MNI Talairach transform of a FreeSurfer/MNI @c .xfm file
-     * (MNE-C read_mni_coord_transform_file).
+     * Sets the RAS -> MNI transform and the two MNI -> FreeSurfer Talairach transforms (MNE-C
+     * mne_mri_add_talairach_transforms).
      *
-     * @param[in] path   Path to the @c .xfm file, usually @c mri/transforms/talairach.xfm in the subject directory.
+     * @param[in] rasMni     The scanner RAS -> MNI Talairach transform, as read_mni_transform() reads it from a
+     *                       @c talairach.xfm file.
      *
-     * @return The transform in metres, or an empty transform if the file holds no linear transform.
+     * @return False, and the set unchanged, if @p rasMni is empty.
      */
-    static FiffCoordTrans readMniTransform(const std::filesystem::path& path);
+    bool addTalairach(const Transform& rasMni);
 
     //=========================================================================================================
     /**
-     * Sets the RAS -> MNI transform from a @c .xfm file and the two MNI -> FreeSurfer Talairach
-     * transforms (MNE-C mne_mri_add_talairach_transforms).
+     * Takes a transform that is a link of the chain, inverted if it goes the other way, in place of the one in
+     * the set (MNE-C mne_collect_transforms).
      *
-     * @param[in] xfmPath    Path to the @c talairach.xfm file.
+     * @param[in] t   The transform.
      *
-     * @return True if the @c .xfm file could be read.
+     * @return The number of links it was taken for: 1, or 0 if it is no link of the chain.
+     *
+     * @since 3.0.0
      */
-    bool addTalairach(const std::filesystem::path& xfmPath);
+    int add(const Transform& t);
 
     //=========================================================================================================
     /**
-     * Takes every transform of the chain stored in a FIFF file, such as a @c -trans.fif file or a
-     * @c COR.fif MRI set (MNE-C mne_collect_transforms). Transforms already in the set are replaced,
-     * so read the MRI set first and the coregistration last.
+     * @return Every non-empty transform of the chain, head -> MRI first.
      *
-     * @param[in] path   FIFF file path.
-     *
-     * @return The number of transforms taken from the file, or -1 if the file cannot be opened.
+     * @since 3.0.0
      */
-    int read(const std::filesystem::path& path);
-
-    //=========================================================================================================
-    /**
-     * Writes every non-empty transform, head -> MRI first.
-     *
-     * @param[in] stream     An open FIFF stream.
-     */
-    void write(FiffStream& stream) const;
+    std::vector<Transform> links() const;
 
     //=========================================================================================================
     /**
@@ -131,11 +117,11 @@ public:
      */
     Eigen::MatrixX3f mniToTalairach(const Eigen::MatrixX3f& rr) const;
 
-    FiffCoordTrans head_surf_RAS_t;   /**< Transform from MEG head coordinates to surface RAS. */
-    FiffCoordTrans surf_RAS_RAS_t;    /**< Transform from surface RAS to RAS (nonzero origin) coordinates. */
-    FiffCoordTrans RAS_MNI_tal_t;     /**< Transform from RAS (nonzero origin) to MNI Talairach coordinates. */
-    FiffCoordTrans MNI_tal_tal_gtz_t; /**< Transform MNI Talairach to FreeSurfer Talairach coordinates (z > 0). */
-    FiffCoordTrans MNI_tal_tal_ltz_t; /**< Transform MNI Talairach to FreeSurfer Talairach coordinates (z < 0). */
+    Transform head_surf_RAS_t;   /**< Transform from MEG head coordinates to surface RAS. */
+    Transform surf_RAS_RAS_t;    /**< Transform from surface RAS to RAS (nonzero origin) coordinates. */
+    Transform RAS_MNI_tal_t;     /**< Transform from RAS (nonzero origin) to MNI Talairach coordinates. */
+    Transform MNI_tal_tal_gtz_t; /**< Transform MNI Talairach to FreeSurfer Talairach coordinates (z > 0). */
+    Transform MNI_tal_tal_ltz_t; /**< Transform MNI Talairach to FreeSurfer Talairach coordinates (z < 0). */
 };
 
 //=============================================================================================================
@@ -143,4 +129,4 @@ public:
 //=============================================================================================================
 } // NAMESPACE mne_fiff
 
-#endif // FIFFCOORDTRANSSET_H
+#endif // CORE_TRANSFORM_SET_H

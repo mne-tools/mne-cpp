@@ -37,7 +37,7 @@
 #include <mne/core/channel_name.h>
 #include <mne/fiff/fiff_info.h>
 #include <mne/fiff/fiff_cov.h>
-#include <mne/fiff/fiff_coord_trans.h>
+#include <mne/core/transform.h>
 #include <mne/fiff/fiff_raw_data.h>
 #include <mne/fiff/fiff_evoked.h>
 #include <mne/fiff/fiff_evoked_set.h>
@@ -52,6 +52,7 @@
 #include <mne/fs/fs_surface.h>
 #include <mne/fs/fs_annotation.h>
 #include <mne/fs/fs_annotationset.h>
+#include <mne/fiff/fiff_trans_io.h>
 
 using namespace mne;
 using namespace Eigen;
@@ -76,7 +77,7 @@ private slots:
         const QString trans = dataPath + "/MEG/sample/all-trans.fif";
         if (!QFile::exists(src) || !QFile::exists(bem) || !QFile::exists(trans))
             QSKIP("Sample source space, BEM or transformation not found");
-        const FiffCoordTrans mriHeadT(trans.toStdU16String(), FIFFV_COORD_MRI, FIFFV_COORD_HEAD);
+        const mne::Transform mriHeadT = read_trans(trans.toStdU16String(), FIFFV_COORD_MRI, FIFFV_COORD_HEAD).value();
 
         // The threaded filter must log the same points in the same order as the serial one.
         std::string logs[2];
@@ -227,7 +228,7 @@ private slots:
         surf.itris << 0, 1, 2;
         bem.push_back(surf);
 
-        FiffCoordTrans trans;
+        mne::Transform trans;
         trans.from = FIFFV_COORD_MRI;
         trans.to = FIFFV_COORD_HEAD;
         trans.trans = Matrix4f::Identity();

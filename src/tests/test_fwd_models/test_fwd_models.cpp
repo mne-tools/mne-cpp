@@ -16,7 +16,7 @@
 #include <mne/fwd/fwd_coil_set.h>
 #include <mne/fwd/fwd_coil.h>
 #include <mne/fwd/compute_fwd/compute_fwd_settings.h>
-#include <mne/fiff/fiff_coord_trans.h>
+#include <mne/core/transform.h>
 #include <mne/fiff/fiff_constants.h>
 #include <mne/mne/mne_forward_solution.h>
 
@@ -113,7 +113,7 @@ private slots:
     void bemModel_setHeadMriT()
     {
         FwdBemModel* model = new FwdBemModel();
-        FiffCoordTrans trans;
+        mne::Transform trans;
         trans.from = FIFFV_COORD_HEAD;
         trans.to = FIFFV_COORD_MRI;
         trans.trans = Matrix4f::Identity();

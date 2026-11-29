@@ -1,18 +1,18 @@
 ---
 id: fiff-coord-trans-set
-title: "mne::FiffCoordTransSet"
-sidebar_label: FiffCoordTransSet
+title: "mne::TransformSet"
+sidebar_label: TransformSet
 sidebar_position: 14
 ---
 
-# FiffCoordTransSet
+# TransformSet
 
-**Namespace:** `mne` &nbsp;·&nbsp; **Library:** FIFF Library &nbsp;·&nbsp; **Source:** [`fiff/fiff_coord_trans_set.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/fiff/fiff_coord_trans_set.h)
+**Namespace:** `mne` &nbsp;·&nbsp; **Library:** FIFF Library &nbsp;·&nbsp; **Source:** [`core/transform_set.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/core/transform_set.h)
 
-`#include <mne/fiff/fiff_coord_trans_set.h>`
+`#include <mne/core/transform_set.h>`
 
 ```cpp
-class mne::FiffCoordTransSet
+class mne::TransformSet
 ```
 
 The chain of transforms from MEG head coordinates to MNI and FreeSurfer Talairach coordinates.
@@ -21,7 +21,7 @@ Head -&gt; surface RAS (the FreeSurfer MRI frame) comes from the coregistration,
 
 ```cpp title="src/examples/ex_fiff_api/main.cpp"
 // Head -> MRI -> RAS -> MNI Talairach -> Talairach, as mne_analyze reports a picked location
-FiffCoordTransSet chain;
+TransformSet chain;
 chain.read((dir + "/../../subjects/sample/mri/brain-neuromag/sets/COR.fif").toStdString()); // surface RAS -> RAS of the MRI set
 chain.read((dir + "/all-trans.fif").toStdString());                                         // the coregistration, head -> MRI
 chain.addTalairach(MNE_TALAIRACH_XFM);                                                      // the subject's mri/transforms/talairach.xfm
@@ -121,7 +121,7 @@ Reads the scanner RAS -&gt; MNI Talairach transform of a FreeSurfer/MNI .xfm fil
 
 **Returns:**
 
-- *[FiffCoordTrans](/docs/api/fiff/fiff-coord-trans)* — The transform in metres, or an empty transform if the file holds no linear transform.
+- *[Transform](/docs/api/fiff/fiff-coord-trans)* — The transform in metres, or an empty transform if the file holds no linear transform.
 
 ---
 
@@ -140,7 +140,7 @@ FIFF library: measurement info, channels, digitizer, transforms, projectors, cov
 
 ````cpp title="src/examples/ex_fiff_api/main.cpp, line 282"
 // Head -> MRI -> RAS -> MNI Talairach -> Talairach, as mne_analyze reports a picked location
-FiffCoordTransSet chain;
+TransformSet chain;
 chain.read((dir + "/../../subjects/sample/mri/brain-neuromag/sets/COR.fif").toStdString()); // surface RAS -> RAS of the MRI set
 chain.read((dir + "/all-trans.fif").toStdString());                                         // the coregistration, head -> MRI
 chain.addTalairach(MNE_TALAIRACH_XFM);                                                      // the subject's mri/transforms/talairach.xfm
@@ -150,7 +150,7 @@ const MatrixX3f mni = chain.headToMni(headPoints);
 const MatrixX3f talairach = chain.mniToTalairach(mni);
 // mne.head_to_mni([0.03, -0.02, 0.12], "sample", mri_head_t): (36.47, -65.50, 57.83) mm
 ok &= expect(mni.rows() == 1 && (mni.row(0) - RowVector3f(0.036469229f, -0.065504959f, 0.057827104f)).norm() < 1e-6f && (talairach.row(0) - RowVector3f(0.036104536f, -0.060801158f, 0.056314317f)).norm() < 1e-6f,
-             "FiffCoordTransSet: head point at (36.47, -65.50, 57.83) mm MNI like mne.head_to_mni");
+             "TransformSet: head point at (36.47, -65.50, 57.83) mm MNI like mne.head_to_mni");
 ````
 
 ## Authors of this file

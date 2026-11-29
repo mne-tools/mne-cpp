@@ -107,7 +107,7 @@ void write_grad_amp_figure(const FiffEvokedSet& set, const MatrixXi& pairs, int 
     float radius = 0.0f;
     const Vector3f originHead = viz::SensorFieldMapper::fitSphereOrigin(info, &radius);
     float origin[3] = {originHead.x(), originHead.y(), originHead.z()};
-    FiffCoordTrans::apply_trans(origin, info.dev_head_t.inverted(), true);
+    mne::Transform::apply_trans(origin, info.dev_head_t.inverted(), true);
     const Vector3d center(origin[0], origin[1], 0.0);
 
     std::vector<viz::SensorLayout::Sensor> sensors;

@@ -37,7 +37,7 @@
 #include "../fwd_global.h"
 #include <mne/fiff/fiff_constants.h>
 #include <mne/fiff/fiff_info.h>
-#include <mne/fiff/fiff_coord_trans.h>
+#include <mne/core/transform.h>
 
 //=============================================================================================================
 // EIGEN INCLUDES
@@ -126,7 +126,7 @@ public:
     bool use_threads;           /**< Parallelize? */
 
     std::shared_ptr<mne::FiffInfo> pFiffInfo; /**< The FiffInfo file from the measurement.*/
-    mne::FiffCoordTrans meg_head_t;           /**< The meg <-> head transformation.*/
+    mne::Transform meg_head_t;                /**< The meg <-> head transformation.*/
 
 private:
     void initMembers();

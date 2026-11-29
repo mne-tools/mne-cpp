@@ -66,7 +66,7 @@
 #include <mne/viz/backends/qt/viewers/helpers/channeldatamodel.h>
 #include <mne/fiff/fiff_info.h>
 #include <mne/core/channel_info.h>
-#include <mne/fiff/fiff_coord_trans.h>
+#include <mne/core/transform.h>
 #include <mne/fiff/fiff_evoked_set.h>
 #include <mne/fiff/fiff_dig_point.h>
 #include <mne/core/named_matrix.h>

@@ -98,12 +98,12 @@ MNE library: BEM surfaces, surface projection, ICP, source spaces and epochs.
  * @param[in] trueRot   The rotation the points were moved by.
  * @param[in] trueMove  The translation the points were moved by.
  */
-void write_icp_figure(const std::shared_ptr<MNEProjectToSurface>& surface, const MatrixXf& points, const FiffCoordTrans& start, const Matrix3f& trueRot,
+void write_icp_figure(const std::shared_ptr<MNEProjectToSurface>& surface, const MatrixXf& points, const Transform& start, const Matrix3f& trueRot,
                       const Vector3f& trueMove)
 {
     std::vector<double> iterations;
     std::array<std::vector<double>, 3> curves; // RMS distance (mm), rotation error (deg), translation error (mm)
-    FiffCoordTrans trans = start;
+    Transform trans = start;
     const Log::Level previous = Log::set_level(Log::Level::Critical); // one message per iteration otherwise
     constexpr int kMaxIterations = 100;
     for (int iteration = 0; iteration <= kMaxIterations; ++iteration) {

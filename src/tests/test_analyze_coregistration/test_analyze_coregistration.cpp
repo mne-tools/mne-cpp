@@ -21,10 +21,11 @@
 #include <mne/viz/backends/qt/kit/panelwidget.h>
 #include <mne/viz/panels/coregistration_panel.h>
 #include <mne/fiff/fiff_constants.h>
-#include <mne/fiff/fiff_coord_trans.h>
+#include <mne/core/transform.h>
 #include <mne/base/string_utils.h>
 #include <mne/base/thread_pool.h>
 #include <mne/fiff/fiff_dig_point_set.h>
+#include <mne/fiff/fiff_trans_io.h>
 
 //=============================================================================================================
 // QT INCLUDES
@@ -89,7 +90,7 @@ void prepareFit(CoRegistration& plugin, AnalyzeData& data, CoregistrationPanel* 
     plugin.handleEvent(QSharedPointer<Event>::create(SELECTED_MODEL_CHANGED, nullptr, QVariant::fromValue(bem.staticCast<AbstractModel>())));
     const QString avePath = sampleFile("MEG/sample/sample_audvis-ave.fif");
     FiffDigPointSet fids = FiffDigPointSet(avePath.toStdString()).pick_types({FIFFV_POINT_CARDINAL});
-    fids.apply_transform(FiffCoordTrans(sampleFile("MEG/sample/all-trans.fif").toStdU16String(), FIFFV_COORD_HEAD, FIFFV_COORD_MRI));
+    fids.apply_transform(read_trans(sampleFile("MEG/sample/all-trans.fif").toStdU16String(), FIFFV_COORD_HEAD, FIFFV_COORD_MRI).value());
     const QString fidPath = sDir + "/sample-fiducials.fif";
     QVERIFY(fids.write(fidPath.toStdString()));
     view->form().set_value("digitizerFile", utf8(avePath));
@@ -98,7 +99,7 @@ void prepareFit(CoRegistration& plugin, AnalyzeData& data, CoregistrationPanel* 
 }
 
 /** Runs ICP from the panel; pChange (if set) edits the panel after the click but before the fit starts. */
-FiffCoordTrans runIcp(CoRegistration& plugin, CoregistrationPanel* view, const QString& sDir, const std::function<void()>& change = {})
+mne::Transform runIcp(CoRegistration& plugin, CoregistrationPanel* view, const QString& sDir, const std::function<void()>& change = {})
 {
     Q_UNUSED(plugin)
     view->form().set_value("rmse", std::string());
@@ -119,10 +120,10 @@ FiffCoordTrans runIcp(CoRegistration& plugin, CoregistrationPanel* view, const Q
         f.get();
 
     if (!QTest::qWaitFor([view] { return !view->form().get<std::string>("rmse").empty(); }, 10000))
-        return FiffCoordTrans();
+        return mne::Transform();
     const QString transPath = sDir + "/icp-trans.fif";
     view->form().set_value("transStoreFile", utf8(transPath));
-    return FiffCoordTrans(transPath.toStdU16String(), FIFFV_COORD_HEAD, FIFFV_COORD_MRI);
+    return read_trans(transPath.toStdU16String(), FIFFV_COORD_HEAD, FIFFV_COORD_MRI).value();
 }
 
 } // namespace
@@ -162,7 +163,7 @@ void TestAnalyzeCoregistration::fitsFiducialsByIdentity()
     // MRI fiducials as stored by mne (LPA, nasion, RPA) are the head fiducials moved by the reference transform.
     // Stored in another order than the digitizer's, they must still be matched by identity.
     const QString avePath = sampleFile("MEG/sample/sample_audvis-ave.fif");
-    const FiffCoordTrans reference(sampleFile("MEG/sample/all-trans.fif").toStdU16String(), FIFFV_COORD_HEAD, FIFFV_COORD_MRI);
+    const mne::Transform reference = read_trans(sampleFile("MEG/sample/all-trans.fif").toStdU16String(), FIFFV_COORD_HEAD, FIFFV_COORD_MRI).value();
     FiffDigPointSet fids = FiffDigPointSet(avePath.toStdString()).pick_types({FIFFV_POINT_CARDINAL});
     QCOMPARE(fids.size(), 3);
     fids.apply_transform(reference);
@@ -183,7 +184,7 @@ void TestAnalyzeCoregistration::fitsFiducialsByIdentity()
     const QString transPath = dir.filePath("fit-trans.fif");
     view->form().set_value("transStoreFile", utf8(transPath));
 
-    const FiffCoordTrans fitted(transPath.toStdU16String(), FIFFV_COORD_HEAD, FIFFV_COORD_MRI);
+    const mne::Transform fitted = read_trans(transPath.toStdU16String(), FIFFV_COORD_HEAD, FIFFV_COORD_MRI).value();
     QVERIFY2((fitted.trans - reference.trans).cwiseAbs().maxCoeff() < 1e-4f,
              qPrintable(QStringLiteral("max deviation %1").arg((fitted.trans - reference.trans).cwiseAbs().maxCoeff())));
 
@@ -197,13 +198,13 @@ void TestAnalyzeCoregistration::fitsFiducialsByIdentity()
     view->form().set_value("fiducialFile", utf8(notTrans));
     view->form().trigger("fitFiducials");
     view->form().set_value("transStoreFile", utf8(transPath));
-    QVERIFY(FiffCoordTrans(transPath.toStdU16String(), FIFFV_COORD_HEAD, FIFFV_COORD_MRI).trans.isApprox(fitted.trans));
+    QVERIFY(read_trans(transPath.toStdU16String(), FIFFV_COORD_HEAD, FIFFV_COORD_MRI).value().trans.isApprox(fitted.trans));
 
     // Loading a file without a transform keeps the current one; the reference loads as stored
     view->form().set_value("transFile", utf8(notTrans));
     view->form().set_value("transFile", utf8(sampleFile("MEG/sample/all-trans.fif")));
     view->form().set_value("transStoreFile", utf8(transPath));
-    const FiffCoordTrans loaded(transPath.toStdU16String(), FIFFV_COORD_HEAD, FIFFV_COORD_MRI);
+    const mne::Transform loaded = read_trans(transPath.toStdU16String(), FIFFV_COORD_HEAD, FIFFV_COORD_MRI).value();
     QVERIFY(loaded.trans.isApprox(reference.trans));
 }
 
@@ -223,13 +224,13 @@ void TestAnalyzeCoregistration::icpUsesTheSettingsAtClickTime()
         return runIcp(plugin, view, dir.path(), change ? std::function<void()>([&] { change(view); }) : std::function<void()>());
     };
 
-    const FiffCoordTrans clicked = fit({});
+    const mne::Transform clicked = fit({});
     QVERIFY(!clicked.empty());
     // ICP moves the fiducial fit onto the head shape
-    const FiffCoordTrans fiducialFit(sampleFile("MEG/sample/all-trans.fif").toStdU16String(), FIFFV_COORD_HEAD, FIFFV_COORD_MRI);
+    const mne::Transform fiducialFit = read_trans(sampleFile("MEG/sample/all-trans.fif").toStdU16String(), FIFFV_COORD_HEAD, FIFFV_COORD_MRI).value();
     QVERIFY((clicked.trans - fiducialFit.trans).cwiseAbs().maxCoeff() > 1e-4f);
     // Unticking the head shape points after Fit ICP was clicked must not change the running fit
-    const FiffCoordTrans changed = fit([](CoregistrationPanel* view) {
+    const mne::Transform changed = fit([](CoregistrationPanel* view) {
         view->form().set_value("useHsp", false);
     });
     QVERIFY(!changed.empty());

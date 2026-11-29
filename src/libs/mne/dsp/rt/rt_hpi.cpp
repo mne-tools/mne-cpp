@@ -127,7 +127,7 @@ void RtHpi::set_max_error(double maxError)
 
 //=============================================================================================================
 
-const FiffCoordTrans& RtHpi::head_transform() const
+const mne::Transform& RtHpi::head_transform() const
 {
     return m_last.errorDistances.empty() ? m_initial : m_last.devHeadTrans;
 }

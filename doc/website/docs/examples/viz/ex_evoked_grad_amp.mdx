@@ -45,7 +45,7 @@ The documented classes this example uses most:
 | Class | Library |
 |---|---|
 | [`FiffEvokedSet`](../../api/fiff/fiff-evoked-set.mdx) | FIFF I/O |
-| [`FiffCoordTrans`](../../api/fiff/fiff-coord-trans.mdx) | FIFF I/O |
+| [`Transform`](../../api/fiff/fiff-coord-trans.mdx) | FIFF I/O |
 | [`FiffEvoked`](../../api/fiff/fiff-evoked.mdx) | FIFF I/O |
 | [`FiffInfo`](../../api/fiff/fiff-info.mdx) | FIFF I/O |
 | [`FigureWriter`](../../api/viz/figure-writer.mdx) | Visualization |
@@ -175,7 +175,7 @@ void write_grad_amp_figure(const FiffEvokedSet& set, const MatrixXi& pairs, int 
     float radius = 0.0f;
     const Vector3f originHead = viz::SensorFieldMapper::fitSphereOrigin(info, &radius);
     float origin[3] = {originHead.x(), originHead.y(), originHead.z()};
-    FiffCoordTrans::apply_trans(origin, info.dev_head_t.inverted(), true);
+    Transform::apply_trans(origin, info.dev_head_t.inverted(), true);
     const Vector3d center(origin[0], origin[1], 0.0);
 
     std::vector<viz::SensorLayout::Sensor> sensors;

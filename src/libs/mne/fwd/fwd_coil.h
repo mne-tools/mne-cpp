@@ -38,7 +38,9 @@
 //=============================================================================================================
 
 #include "fwd_global.h"
-#include <mne/fiff/fiff_coord_trans.h>
+#include <mne/core/channel_info.h>
+#include <mne/core/constants.h>
+#include <mne/core/transform.h>
 
 //=============================================================================================================
 // EIGEN INCLUDES
@@ -125,7 +127,7 @@ public:
      * @return   The created coil.
      */
     static std::unique_ptr<FwdCoil> create_eeg_el(const mne::ChannelInfo& ch,
-                                                  const mne::FiffCoordTrans& t = mne::FiffCoordTrans());
+                                                  const mne::Transform& t = mne::Transform());
 
     //=========================================================================================================
     /**

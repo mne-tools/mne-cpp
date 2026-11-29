@@ -24,7 +24,7 @@
 
 #include <mne/mri/mri_vol_data.h>
 
-#include <mne/fiff/fiff_coord_trans.h>
+#include <mne/core/transform.h>
 
 //=============================================================================================================
 // EIGEN INCLUDES

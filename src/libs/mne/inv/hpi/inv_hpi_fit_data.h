@@ -49,7 +49,7 @@
 namespace mne
 {
 class FiffInfo;
-class FiffCoordTrans;
+class Transform;
 class FiffDigPointSet;
 }
 

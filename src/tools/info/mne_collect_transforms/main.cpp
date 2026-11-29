@@ -16,8 +16,8 @@
 //=============================================================================================================
 
 #include <mne/fiff/fiff_constants.h>
-#include <mne/fiff/fiff_coord_trans.h>
-#include <mne/fiff/fiff_coord_trans_set.h>
+#include <mne/core/transform.h>
+#include <mne/core/transform_set.h>
 #include <mne/fiff/fiff_stream.h>
 #include <mne/base/command_line.h>
 #include <mne/base/string_utils.h>
@@ -25,6 +25,7 @@
 #include <mne/mri/mri_vol_data.h>
 
 #include <mne/base/log.h>
+#include <mne/fiff/fiff_trans_io.h>
 
 //=============================================================================================================
 // EIGEN INCLUDES
@@ -55,9 +56,9 @@ using namespace mne;
 
 //=============================================================================================================
 
-static void printTransform(const FiffCoordTrans& t)
+static void printTransform(const mne::Transform& t)
 {
-    Log::info("{} -> {} transform:", std::string(FiffCoordTrans::frame_name(t.from)), std::string(FiffCoordTrans::frame_name(t.to)));
+    Log::info("{} -> {} transform:", std::string(mne::Transform::frame_name(t.from)), std::string(mne::Transform::frame_name(t.to)));
     for (int i = 0; i < 3; i++) {
         Log::info("  {:10.6f} {:10.6f} {:10.6f}  {:10.4f} mm", t.trans(i, 0), t.trans(i, 1), t.trans(i, 2), 1000.0f * t.trans(i, 3));
     }
@@ -90,9 +91,9 @@ int main(int argc, char* argv[])
         return 1;
     }
 
-    FiffCoordTrans devHeadT;
+    mne::Transform devHeadT;
     if (!measName.empty()) {
-        const auto read = FiffCoordTrans::read(path_from_utf8(measName), FIFFV_COORD_DEVICE, FIFFV_COORD_HEAD);
+        const auto read = read_trans(path_from_utf8(measName), FIFFV_COORD_DEVICE, FIFFV_COORD_HEAD);
         if (!read) {
             Log::critical("{}", read.error().what());
             return 1;
@@ -100,28 +101,28 @@ int main(int argc, char* argv[])
         devHeadT = *read;
     }
 
-    FiffCoordTransSet chain;
+    TransformSet chain;
     if (!mghName.empty()) {
         MriVolData volume;
-        std::vector<FiffCoordTrans> volumeTrans;
+        std::vector<mne::Transform> volumeTrans;
         const std::filesystem::path mriDir = std::filesystem::absolute(path_from_utf8(mghName)).lexically_normal().parent_path();
         if (!MriMghIO::read(mghName, volume, volumeTrans, utf8_from_path(mriDir))) {
             Log::critical("Cannot read {}", mghName);
             return 1;
         }
-        for (const FiffCoordTrans& t : volumeTrans) {
+        for (const mne::Transform& t : volumeTrans) {
             if (t.from == FIFFV_COORD_MRI && t.to == FIFFV_MNE_COORD_RAS) {
                 chain.surf_RAS_RAS_t = t;
             }
         }
         // FreeSurfer keeps the Talairach transform next to the volume (MNE-C mne_mri_get_mgh_xform_file_name).
-        if (!chain.addTalairach(mriDir / "transforms" / "talairach.xfm")) {
+        if (!chain.addTalairach(read_mni_transform(mriDir / "transforms" / "talairach.xfm"))) {
             Log::warning("No Talairach transform found for {}", mghName);
         }
     }
     if (!mriName.empty()) {
-        FiffCoordTransSet fromFile;
-        if (fromFile.read(path_from_utf8(mriName)) < 0 || fromFile.head_surf_RAS_t.empty()) {
+        TransformSet fromFile;
+        if (read_trans_chain(path_from_utf8(mriName), fromFile) < 0 || fromFile.head_surf_RAS_t.empty()) {
             Log::critical("No MRI->head transform in {}", mriName);
             return 1;
         }
@@ -134,7 +135,7 @@ int main(int argc, char* argv[])
     if (!devHeadT.empty()) {
         printTransform(devHeadT);
     }
-    for (const FiffCoordTrans* t : {&chain.head_surf_RAS_t, &chain.surf_RAS_RAS_t, &chain.RAS_MNI_tal_t, &chain.MNI_tal_tal_gtz_t, &chain.MNI_tal_tal_ltz_t}) {
+    for (const mne::Transform* t : {&chain.head_surf_RAS_t, &chain.surf_RAS_RAS_t, &chain.RAS_MNI_tal_t, &chain.MNI_tal_tal_gtz_t, &chain.MNI_tal_tal_ltz_t}) {
         if (!t->empty()) {
             printTransform(*t);
         }
@@ -149,7 +150,7 @@ int main(int argc, char* argv[])
         if (!devHeadT.empty()) {
             outStream->write_coord_trans(devHeadT);
         }
-        chain.write(*outStream);
+        write_trans_chain(*outStream, chain);
         outStream->end_file();
         Log::info("Written {}", outName);
     }

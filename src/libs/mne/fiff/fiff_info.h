@@ -45,7 +45,7 @@
 #include <mne/core/channel_info.h>
 #include "fiff_dig_point_set.h"
 #include "fiff_ctf_comp.h"
-#include "fiff_coord_trans.h"
+#include <mne/core/transform.h>
 #include "fiff_proj.h"
 
 //=============================================================================================================
@@ -312,9 +312,9 @@ public:                                //Public because it's a mne struct
     std::string description;           /**< (Textual) Description of an object.*/
     std::string utc_offset;            /**< UTC offset of related meas_date (sHH:MM).*/
     fiff_int_t gantry_angle;           /**< Tilt angle of the dewar in degrees.*/
-    FiffCoordTrans dev_ctf_t;          /**< Device to CTF coordinate transformation. */
+    Transform dev_ctf_t;               /**< Device to CTF coordinate transformation. */
     FiffDigPointSet dig;               /**< The digitization points. */
-    FiffCoordTrans dig_trans;          /**< Digitizer coordinate transformation. */
+    Transform dig_trans;               /**< Digitizer coordinate transformation. */
     std::vector<FiffProj> projs;       /**< List of available SSP projectors. */
     std::vector<FiffCtfComp> comps;    /**< List of available CTF software compensators. */
     std::string acq_pars;              /**< Acquisition parameters. */

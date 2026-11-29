@@ -116,7 +116,7 @@ public:
      *
      * @param[in]  mgzFile         Path to the .mgz or .mgh file.
      * @param[out] volData          MriVolData structure to populate.
-     * @param[out] additionalTrans  Surface RAS -> RAS and, if the footer names a talairach.xfm, the Talairach chain of @ref mne::FiffCoordTransSet.
+     * @param[out] additionalTrans  Surface RAS -> RAS and, if the footer names a talairach.xfm, the Talairach chain of @ref mne::TransformSet.
      * @param[in]  subjectMriDir   Path to subject's mri/ directory (for resolving relative .xfm paths).
      * @param[in]  verbose         If true, print progress information.
      *
@@ -124,7 +124,7 @@ public:
      */
     static bool read(const std::string& mgzFile,
                      MriVolData& volData,
-                     std::vector<mne::FiffCoordTrans>& additionalTrans,
+                     std::vector<mne::Transform>& additionalTrans,
                      const std::string& subjectMriDir = {},
                      bool verbose = false);
 
@@ -166,7 +166,7 @@ private:
      */
     static bool parseFooter(const std::vector<std::byte>& data,
                             MriVolData& volData,
-                            std::vector<mne::FiffCoordTrans>& additionalTrans,
+                            std::vector<mne::Transform>& additionalTrans,
                             const std::string& subjectMriDir,
                             bool verbose);
 

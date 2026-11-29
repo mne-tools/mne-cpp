@@ -51,7 +51,7 @@
 
 namespace mne
 {
-class FiffCoordTrans;
+class Transform;
 }
 
 //=============================================================================================================
@@ -169,23 +169,23 @@ private:
                                 bool fresh);
 
 public:
-    std::string filename;                            /**< Path to the source FIFF file. */
-    mne::FiffId meas_id;                             /**< Measurement block ID from the FIFF file. */
-    mne::FiffTime meas_date;                         /**< Measurement date / time stamp. */
-    std::vector<mne::ChannelInfo> chs;               /**< Channel information list. */
-    std::unique_ptr<mne::FiffCoordTrans> meg_head_t; /**< MEG device ↔ head coordinate transform. */
-    std::unique_ptr<mne::FiffCoordTrans> mri_head_t; /**< MRI ↔ head coordinate transform. */
-    float sfreq;                                     /**< Sampling frequency (Hz). */
-    int nchan;                                       /**< Number of channels. */
-    float highpass;                                  /**< High-pass filter setting (Hz). */
-    float lowpass;                                   /**< Low-pass filter setting (Hz). */
-    std::unique_ptr<MNEProjOp> proj;                 /**< SSP projection operator (may be @c nullptr). */
-    std::unique_ptr<MNECTFCompDataSet> comp;         /**< Software gradient compensation data. */
-    MNEInverseOperator* op;                          /**< Associated inverse operator (not owned). */
-    MNENamedMatrix* fwd;                             /**< Forward operator for dipole fitting (not owned). */
-    std::unique_ptr<MNERawData> raw;                 /**< Raw-data handle when data originates from a raw file. */
-    StringList badlist;                              /**< List of bad channel names. */
-    Eigen::VectorXi bad;                             /**< Per-channel bad flag array (0 = good, 1 = bad). */
+    std::string filename;                       /**< Path to the source FIFF file. */
+    mne::FiffId meas_id;                        /**< Measurement block ID from the FIFF file. */
+    mne::FiffTime meas_date;                    /**< Measurement date / time stamp. */
+    std::vector<mne::ChannelInfo> chs;          /**< Channel information list. */
+    std::unique_ptr<mne::Transform> meg_head_t; /**< MEG device ↔ head coordinate transform. */
+    std::unique_ptr<mne::Transform> mri_head_t; /**< MRI ↔ head coordinate transform. */
+    float sfreq;                                /**< Sampling frequency (Hz). */
+    int nchan;                                  /**< Number of channels. */
+    float highpass;                             /**< High-pass filter setting (Hz). */
+    float lowpass;                              /**< Low-pass filter setting (Hz). */
+    std::unique_ptr<MNEProjOp> proj;            /**< SSP projection operator (may be @c nullptr). */
+    std::unique_ptr<MNECTFCompDataSet> comp;    /**< Software gradient compensation data. */
+    MNEInverseOperator* op;                     /**< Associated inverse operator (not owned). */
+    MNENamedMatrix* fwd;                        /**< Forward operator for dipole fitting (not owned). */
+    std::unique_ptr<MNERawData> raw;            /**< Raw-data handle when data originates from a raw file. */
+    StringList badlist;                         /**< List of bad channel names. */
+    Eigen::VectorXi bad;                        /**< Per-channel bad flag array (0 = good, 1 = bad). */
 
     bool ch_major;                                     /**< If true, data rows are channels (not times). */
     std::vector<std::unique_ptr<MNEMeasDataSet>> sets; /**< All loaded data-set epochs. */

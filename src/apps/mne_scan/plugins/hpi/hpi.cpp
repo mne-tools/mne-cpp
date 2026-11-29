@@ -550,7 +550,7 @@ void Hpi::setFittingWindowSize(int winSize)
 
 //=============================================================================================================
 
-void Hpi::onDevHeadTransAvailable(const mne::FiffCoordTrans& devHeadTrans)
+void Hpi::onDevHeadTransAvailable(const mne::Transform& devHeadTrans)
 {
     m_pFiffInfo->dev_head_t = devHeadTrans;
 }
@@ -582,7 +582,7 @@ void Hpi::run()
     // A fit every half window keeps the head position current
     RtHpi rtHpi(m_pFiffInfo, {.coil_frequencies = m_vCoilFreqs, .window = fittingWindowSize, .hop = fittingWindowSize / 2, .max_error = m_dAllowedMeanErrorDist});
     m_mutex.unlock();
-    FiffCoordTrans transDevHeadRef = rtHpi.head_transform();
+    mne::Transform transDevHeadRef = rtHpi.head_transform();
     MatrixXd matData;
     bool singlePending = false;
 

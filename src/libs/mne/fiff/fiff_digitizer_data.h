@@ -13,7 +13,7 @@
  *
  * Where @ref mne::FiffDigPointSet is a flat point list, @ref mne::FiffDigitizerData
  * is the registration-ready view: the dig points themselves, the
- * device→head @ref mne::FiffCoordTrans recovered from HPI fits, the per-coil
+ * device→head @ref mne::Transform recovered from HPI fits, the per-coil
  * goodness of fit, and any comments that travelled with the block. It is
  * the structure the coregistration tooling persists into
  * ``-dig.fif`` / ``-fiducials.fif`` files and the structure that the
@@ -30,7 +30,7 @@
 
 #include "fiff_global.h"
 #include "fiff_types.h"
-#include "fiff_coord_trans.h"
+#include <mne/core/transform.h>
 #include "fiff_dig_point_set.h"
 #include <mne/base/error.h>
 
@@ -59,7 +59,7 @@ namespace mne
 /**
  * @brief Registration-ready digitization data: dig points, device→head transform and HPI fit metadata.
  *
- * Pairs a @ref FiffDigPointSet with the @ref FiffCoordTrans that maps it
+ * Pairs a @ref FiffDigPointSet with the @ref Transform that maps it
  * into the head frame, plus optional HPI goodness-of-fit values. Used by
  * the coregistration GUI and by every downstream tool that needs a single
  * self-contained record describing where a subject's head sat in the
@@ -113,8 +113,8 @@ public:
     void pick_cardinal_fiducials();
 
     std::filesystem::path filename;                                         /**< Source file. */
-    std::optional<FiffCoordTrans> head_mri_t;                               /**< Head to MRI coordinate transformation. */
-    std::optional<FiffCoordTrans> head_mri_t_adj;                           /**< Adjusted head to MRI transformation. */
+    std::optional<Transform> head_mri_t;                                    /**< Head to MRI coordinate transformation. */
+    std::optional<Transform> head_mri_t_adj;                                /**< Adjusted head to MRI transformation. */
     FiffDigPointSet points;                                                 /**< The digitizer points. */
     int coord_frame = FIFFV_COORD_UNKNOWN;                                  /**< The coordinate frame of the points. */
     std::vector<bool> active;                                               /**< Which points are active. */

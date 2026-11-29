@@ -20,7 +20,7 @@
  * @c IntendedFor pointer.
  *
  * @ref mne::BidsCoordinateSystem::to_fiff_coord_trans "BidsCoordinateSystem::to_fiff_coord_trans" bridges the parsed affine
- * into a @c mne::FiffCoordTrans so downstream MNE-CPP code (forward
+ * into a @c mne::Transform so downstream MNE-CPP code (forward
  * solution, source localisation, visualisation) can treat a BIDS
  * dataset's coordinate metadata exactly like a FIFF MRI↔head transform.
  * The BIDS↔FIFF coordinate-frame name mapping lives in @ref
@@ -37,8 +37,9 @@
 //=============================================================================================================
 
 #include "bids_global.h"
+#include <mne/core/constants.h>
 
-#include <mne/fiff/fiff_coord_trans.h>
+#include <mne/core/transform.h>
 
 //=============================================================================================================
 // EIGEN INCLUDES
@@ -97,13 +98,13 @@ struct BIDSSHARED_EXPORT BidsCoordinateSystem
                            std::string_view sModality = "iEEG");
 
     /**
-     * @brief Convert parsed transform to a FiffCoordTrans.
+     * @brief Convert parsed transform to a Transform.
      * @param[in] fromFrame  Source coordinate frame (default FIFFV_COORD_MRI = 5).
      * @param[in] toFrame    Destination coordinate frame (default FIFFV_COORD_HEAD = 4).
-     * @return FiffCoordTrans populated with the parsed 4x4 matrix.
+     * @return Transform populated with the parsed 4x4 matrix.
      */
-    mne::FiffCoordTrans to_fiff_coord_trans(int fromFrame = FIFFV_COORD_MRI,
-                                            int toFrame = FIFFV_COORD_HEAD) const;
+    mne::Transform to_fiff_coord_trans(int fromFrame = FIFFV_COORD_MRI,
+                                       int toFrame = FIFFV_COORD_HEAD) const;
 };
 
 } // namespace mne

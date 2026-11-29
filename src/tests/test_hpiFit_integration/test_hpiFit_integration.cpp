@@ -128,7 +128,7 @@ void TestHpiFitIntegration::initTestCase()
     RowVectorXi picks = raw.info.pick_types(true, false, false);
     RowVectorXd cals;
 
-    FiffCoordTrans devHeadT = pFiffInfo->dev_head_t;
+    mne::Transform devHeadT = pFiffInfo->dev_head_t;
 
     // Set up the reading parameters
     fiff_int_t from;

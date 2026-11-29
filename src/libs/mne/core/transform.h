@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: BSD-3-Clause
  * Copyright (c) 2012-2026 MNE-CPP Authors
  *
- * @file     fiff_coord_trans.h
+ * @file     transform.h
  * @author   Matti Hamalainen <msh@nmr.mgh.harvard.edu>;
  *           Christoph Dinh <christoph.dinh@mne-cpp.org>;
  *           Christof Pieloth <pieloth@labp.htwk-leipzig.de>;
@@ -19,7 +19,7 @@
  * The FIFF coordinate-frame world is a small zoo (@c FIFFV_COORD_DEVICE,
  * @c FIFFV_COORD_HEAD, @c FIFFV_COORD_MRI, @c FIFFV_COORD_HPI,
  * @c FIFFV_COORD_RAS, ...) and any forward / inverse computation must
- * move points and orientations between them. @ref mne::FiffCoordTrans wraps one
+ * move points and orientations between them. @ref mne::Transform wraps one
  * labelled affine: the 3x3 rotation @c rot, the 3-vector translation
  * @c move, the precomputed inverse, and the integer @c from / @c to frame
  * identifiers from @ref fiff_constants.h.
@@ -30,18 +30,15 @@
  * in MNE-Python.
  */
 
-#ifndef FIFF_COORD_TRANS_H
-#define FIFF_COORD_TRANS_H
+#ifndef CORE_TRANSFORM_H
+#define CORE_TRANSFORM_H
 
 //=============================================================================================================
 // INCLUDES
 //=============================================================================================================
 
-#include "fiff_global.h"
-#include "fiff_types.h"
-#include "fiff_stream.h"
-#include "fiff_dir_node.h"
-#include <mne/base/error.h>
+#include "core_global.h"
+#include <mne/base/string_utils.h>
 
 //=============================================================================================================
 // EIGEN INCLUDES
@@ -53,8 +50,6 @@
 // STL INCLUDES
 //=============================================================================================================
 
-#include <expected>
-#include <filesystem>
 #include <memory>
 #include <string>
 #include <string_view>
@@ -66,9 +61,6 @@
 
 namespace mne
 {
-
-// Forward declaration
-class FiffTag;
 
 //=============================================================================================================
 /**
@@ -83,40 +75,22 @@ class FiffTag;
  *
  * @snippet ex_fiff_api/main.cpp fiff_coord_trans_usage
  */
-class FIFFSHARED_EXPORT FiffCoordTrans
+class CORESHARED_EXPORT Transform
 {
 public:
     //=========================================================================================================
     /**
      * Constructs the coordinate transformation descriptor.
      */
-    FiffCoordTrans();
-
-    //=========================================================================================================
-    /**
-     * Reads the first coordinate transform of a FIFF file, like read(); throws mne::Error if it cannot.
-     *
-     * @param[in] path   The file.
-     */
-    explicit FiffCoordTrans(const std::filesystem::path& path);
-
-    //=========================================================================================================
-    /**
-     * Reads the transform between two frames, like read(path, from, to); throws mne::Error if there is none.
-     *
-     * @param[in] path   The file.
-     * @param[in] from   Source coordinate frame.
-     * @param[in] to     Destination coordinate frame.
-     */
-    FiffCoordTrans(const std::filesystem::path& path, int from, int to);
+    Transform();
 
     //=========================================================================================================
     /**
      * Copy constructor.
      *
-     * @param[in] p_FiffCoordTrans   Coordinate transformation description which should be copied.
+     * @param[in] p_Transform   Coordinate transformation description which should be copied.
      */
-    FiffCoordTrans(const FiffCoordTrans& p_FiffCoordTrans);
+    Transform(const Transform& p_Transform);
 
     //=========================================================================================================
     /**
@@ -125,11 +99,11 @@ public:
      * because declaring the copy constructor and destructor above deprecates
      * the implicit one.
      *
-     * @param[in] p_FiffCoordTrans   Coordinate transformation description which should be assigned.
+     * @param[in] p_Transform   Coordinate transformation description which should be assigned.
      *
      * @return reference to this object.
      */
-    FiffCoordTrans& operator=(const FiffCoordTrans& p_FiffCoordTrans) = default;
+    Transform& operator=(const Transform& p_Transform) = default;
 
     //=========================================================================================================
     /**
@@ -140,7 +114,7 @@ public:
      * @param[in] rot    The forward transform (3×3 rotation matrix).
      * @param[in] move   The forward transform (3×1 translation vector).
      */
-    FiffCoordTrans(int from, int to, const Eigen::Matrix3f& rot, const Eigen::Vector3f& move);
+    Transform(int from, int to, const Eigen::Matrix3f& rot, const Eigen::Vector3f& move);
 
     //=========================================================================================================
     /**
@@ -151,13 +125,13 @@ public:
      * @param[in] matTrans  The 4×4 forward transform.
      * @param[in] bStandard   When true, enforce standard transform (last row = [0,0,0,1]). Defaults to false.
      */
-    FiffCoordTrans(int from, int to, const Eigen::Matrix4f& matTrans, bool bStandard = false);
+    Transform(int from, int to, const Eigen::Matrix4f& matTrans, bool bStandard = false);
 
     //=========================================================================================================
     /**
      * Destroys the coordinate transformation descriptor.
      */
-    ~FiffCoordTrans();
+    ~Transform();
 
     //=========================================================================================================
     /**
@@ -189,7 +163,7 @@ public:
     /**
      * @name Rotation/Translation Accessors
      * Provide Matrix3f/Vector3f views into the 4×4 homogeneous matrices,
-     * matching the legacy FiffCoordTransOld member layout (rot, move, invrot, invmove).
+     * matching the legacy TransformOld member layout (rot, move, invrot, invmove).
      * Mutable overloads allow direct modification of the underlying matrix blocks.
      * @{
      */
@@ -273,41 +247,6 @@ public:
 
     //=========================================================================================================
     /**
-     * Reads the first coordinate transform of a FIFF file, as mne.read_trans.
-     *
-     * @param[in] path   FIFF file holding the coordinate transform.
-     *
-     * @return The transform, or why the file holds none.
-     */
-    [[nodiscard]] static mne::Expected<FiffCoordTrans> read(const std::filesystem::path& path);
-
-    //=========================================================================================================
-    /**
-     * Reads the transform between two coordinate frames from a FIFF file; one stored the other way round is
-     * returned inverted.
-     *
-     * @param[in] path   FIFF file holding the coordinate transform.
-     * @param[in] from   Source coordinate frame.
-     * @param[in] to     Destination coordinate frame.
-     *
-     * @return The transform, or why the file holds none between these frames.
-     */
-    [[nodiscard]] static mne::Expected<FiffCoordTrans> read(const std::filesystem::path& path, int from, int to);
-
-    //=========================================================================================================
-    /**
-     * Reads a transform from a text file of four rows, rotation and translation in mm, as MNE-C writes it.
-     *
-     * @param[in] path   Text file; '#' starts a comment.
-     * @param[in] from   Source coordinate frame.
-     * @param[in] to     Destination coordinate frame.
-     *
-     * @return The transform with its translation in m, or why the file cannot be read.
-     */
-    [[nodiscard]] static mne::Expected<FiffCoordTrans> read_ascii(const std::filesystem::path& path, int from, int to);
-
-    //=========================================================================================================
-    /**
      * Applies the coordinate transform to given coordinates and returns the transformed coordinates
      *
      * @param[in] rr         The coordinates.
@@ -336,7 +275,7 @@ public:
      * @param[in] t          The coordinate transformation to apply.
      * @param[in] do_move    If true, apply translation; if false, rotation only.
      */
-    static void apply_trans(float r[3], const FiffCoordTrans& t, bool do_move);
+    static void apply_trans(float r[3], const Transform& t, bool do_move);
 
     //=========================================================================================================
     /**
@@ -346,7 +285,7 @@ public:
      * @param[in] t          The coordinate transformation whose inverse to apply.
      * @param[in] do_move    If true, apply translation; if false, rotation only.
      */
-    static void apply_inverse_trans(float r[3], const FiffCoordTrans& t, bool do_move);
+    static void apply_inverse_trans(float r[3], const Transform& t, bool do_move);
 
     //=========================================================================================================
     /**
@@ -367,7 +306,7 @@ public:
      *
      * @return An identity coordinate transformation.
      */
-    static FiffCoordTrans identity(int from, int to);
+    static Transform identity(int from, int to);
 
     //=========================================================================================================
     /**
@@ -375,7 +314,7 @@ public:
      *
      * @return The inverted transformation.
      */
-    FiffCoordTrans inverted() const;
+    Transform inverted() const;
 
     //=========================================================================================================
     /**
@@ -389,7 +328,7 @@ public:
      *
      * @return The combined transformation, or an empty transform on failure.
      */
-    static FiffCoordTrans combine(int from, int to, const FiffCoordTrans& t1, const FiffCoordTrans& t2);
+    static Transform combine(int from, int to, const Transform& t1, const Transform& t2);
 
     //=========================================================================================================
     /**
@@ -403,7 +342,7 @@ public:
      *
      * @return The coordinate transformation.
      */
-    static FiffCoordTrans from_cardinal_points(int from, int to, const float* rL, const float* rN, const float* rR);
+    static Transform from_cardinal_points(int from, int to, const float* rL, const float* rN, const float* rR);
 
     //=========================================================================================================
     /**
@@ -411,39 +350,13 @@ public:
      *
      * @return True when successful.
      */
-    static bool add_inverse(FiffCoordTrans& t);
+    static bool add_inverse(Transform& t);
 
     //=========================================================================================================
     /**
      * Prints the coordinate transform.
      */
     void print() const;
-
-    //=========================================================================================================
-    /**
-     * Writes the transform to a new FIFF file, as mne.write_trans.
-     *
-     * @param[in] path   FIFF file to create.
-     *
-     * @return Nothing, or why the file cannot be written.
-     */
-    [[nodiscard]] mne::Expected<void> write(const std::filesystem::path& path) const;
-
-    //=========================================================================================================
-    /**
-     * @brief Writes the transformation to a FIFF stream.
-     *
-     * @param[in] stream   Pointer to the FIFF stream to write to.
-     */
-    void write_to_stream(FiffStream& stream) const;
-
-    //=========================================================================================================
-    /**
-     * Size of the old struct (fiffCoordTransRec) 26*int = 26*4 = 104
-     *
-     * @return the size of the old struct fiffCoordTransRec.
-     */
-    inline static std::int32_t storage_size();
 
     //========================================================================================================
     /**
@@ -454,7 +367,7 @@ public:
      *
      * @return true if equal, false otherwise.
      */
-    friend bool operator==(const FiffCoordTrans& a, const FiffCoordTrans& b);
+    friend bool operator==(const Transform& a, const Transform& b);
 
     //========================================================================================================
     /**
@@ -478,31 +391,6 @@ public:
 
     //========================================================================================================
     /**
-     * Reads a coordinate transform from a FIFF tag.
-     *
-     * @param[in] tag   The FIFF tag to read from.
-     *
-     * @return The coordinate transform, or an empty transform if the tag is invalid.
-     */
-    static FiffCoordTrans from_tag(const FiffTag& tag);
-
-    //========================================================================================================
-    /**
-     * Reads a coordinate transform from a FIFF stream node.
-     *
-     * @param[in] stream   The FIFF stream.
-     * @param[in] node     The directory node to search.
-     * @param[in] from     Expected source coordinate system.
-     * @param[in] to       Expected destination coordinate system.
-     *
-     * @return The coordinate transform, inverted if stored the other way round, or NotFound.
-     */
-    [[nodiscard]] static mne::Expected<FiffCoordTrans> read_from_node(FiffStream& stream,
-                                                                      const std::shared_ptr<FiffDirNode>& node,
-                                                                      int from, int to);
-
-    //========================================================================================================
-    /**
      * Performs a Procrustes alignment between two sets of corresponding 3D points.
      *
      * @param[in] from_frame   Source coordinate frame ID.
@@ -514,15 +402,15 @@ public:
      *
      * @return The alignment transform, or an empty transform on failure.
      */
-    static FiffCoordTrans procrustes_align(int from_frame, int to_frame,
-                                           const Eigen::MatrixXf& fromp,
-                                           const Eigen::MatrixXf& top,
-                                           const Eigen::VectorXf& w,
-                                           float max_diff);
+    static Transform procrustes_align(int from_frame, int to_frame,
+                                      const Eigen::MatrixXf& fromp,
+                                      const Eigen::MatrixXf& top,
+                                      const Eigen::VectorXf& w,
+                                      float max_diff);
 
 public:
-    fiff_int_t from;                                       /**< Source coordinate system. */
-    fiff_int_t to;                                         /**< Destination coordinate system. */
+    std::int32_t from;                                     /**< Source coordinate system. */
+    std::int32_t to;                                       /**< Destination coordinate system. */
     Eigen::Matrix<float, 4, 4, Eigen::DontAlign> trans;    /**< The forward transform. */
     Eigen::Matrix<float, 4, 4, Eigen::DontAlign> invtrans; /**< The inverse transform. */
 };
@@ -531,16 +419,7 @@ public:
 // INLINE DEFINITIONS
 //=============================================================================================================
 
-inline std::int32_t FiffCoordTrans::storage_size()
-{
-    // On-disk layout: from, to, rot[3][3], move[3], invrot[3][3], invmove[3]
-    // (C++ class uses Matrix4f but on-disk stores 3x3 rot + 3-vec separately)
-    return 2 * sizeof(fiff_int_t) + 2 * 12 * sizeof(fiff_float_t);
-}
-
-//=============================================================================================================
-
-inline bool operator==(const FiffCoordTrans& a, const FiffCoordTrans& b)
+inline bool operator==(const Transform& a, const Transform& b)
 {
     return (a.from == b.from &&
             a.to == b.to &&
@@ -549,4 +428,4 @@ inline bool operator==(const FiffCoordTrans& a, const FiffCoordTrans& b)
 }
 } // NAMESPACE
 
-#endif // FIFF_COORD_TRANS_H
+#endif // CORE_TRANSFORM_H

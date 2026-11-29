@@ -80,7 +80,7 @@ RealTime3DWidget::RealTime3DWidget(QWidget* parent)
 , m_p3DView(new BrainView(this))
 , m_bRtSourceActive(false)
 {
-    m_mriHeadTrans = FiffCoordTrans();
+    m_mriHeadTrans = mne::Transform();
     //Init 3D View
     m_p3DView->setModel(m_pData3DModel.data());
 

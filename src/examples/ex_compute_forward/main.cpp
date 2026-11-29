@@ -406,7 +406,7 @@ void write_dipole_field_figure(const MNEForwardSolution& fwd, const FiffInfo& in
     float radius = 0.0f;
     const Vector3f originHead = viz::SensorFieldMapper::fitSphereOrigin(info, &radius);
     float origin[3] = {originHead.x(), originHead.y(), originHead.z()};
-    FiffCoordTrans::apply_trans(origin, info.dev_head_t.inverted(), true);
+    mne::Transform::apply_trans(origin, info.dev_head_t.inverted(), true);
     const Vector3d originDevice(origin[0], origin[1], origin[2]);
     const viz::FontTextMetrics metrics(viz::FontLibrary::shared());
     const viz::Font font{"", 0.0, 13.0};
@@ -501,7 +501,7 @@ int main(int argc, char* argv[])
     FiffRawData raw(pSettings->measname);
     std::shared_ptr<FiffInfo> pFiffInfo = std::make_shared<FiffInfo>(raw.info);
 
-    FiffCoordTrans meg_head_t = pFiffInfo->dev_head_t;
+    mne::Transform meg_head_t = pFiffInfo->dev_head_t;
 
     pSettings->meg_head_t = meg_head_t;
     pSettings->pFiffInfo = pFiffInfo;

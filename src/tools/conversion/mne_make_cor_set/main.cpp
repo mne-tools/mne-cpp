@@ -22,6 +22,7 @@
 #include <mne/base/endian.h>
 #include <mne/base/log.h>
 #include <mne/base/string_utils.h>
+#include <mne/fiff/fiff_stream.h>
 
 //=============================================================================================================
 // EIGEN INCLUDES
@@ -172,7 +173,7 @@ static bool writeMriDescription(const std::string& filename,
 
     // Voxel to MRI (surface RAS) coordinates in m: FreeSurfer's vox2ras-tkr of a conformed 256^3 1 mm volume,
     // x = 128 - column, y = slice - 128, z = 128 - row (mm)
-    FiffCoordTrans t;
+    mne::Transform t;
     t.from = FIFFV_MNE_COORD_MRI_VOXEL;
     t.to = FIFFV_COORD_MRI;
     t.trans = Matrix4f::Zero();

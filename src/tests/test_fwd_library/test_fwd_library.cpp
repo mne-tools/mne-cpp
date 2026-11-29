@@ -19,7 +19,7 @@
 
 #include <mne/fiff/fiff.h>
 #include <mne/fiff/fiff_raw_data.h>
-#include <mne/fiff/fiff_coord_trans.h>
+#include <mne/core/transform.h>
 
 #include <mne/mne/mne_surface.h>
 #include <mne/mne/mne_source_space.h>
@@ -258,7 +258,7 @@ void TestFwdLibrary::bemModel_setHeadMriT()
     auto model = FwdBemModel::fwd_bem_load_homog_surface(bemPath().toStdU16String());
     QVERIFY(model != nullptr);
 
-    FiffCoordTrans t;
+    mne::Transform t;
     t.from = FIFFV_COORD_HEAD;
     t.to = FIFFV_COORD_MRI;
     t.trans = Matrix4f::Identity();

@@ -194,7 +194,7 @@ Eigen::MatrixXd InvHpiFit::computeAmplitudes(const Eigen::MatrixXd& matProjected
 //=============================================================================================================
 
 Eigen::MatrixXd InvHpiFit::computeSeedPoints(const Eigen::MatrixXd& matAmplitudes,
-                                             const mne::FiffCoordTrans& transDevHead,
+                                             const mne::Transform& transDevHead,
                                              const std::vector<double>& vecError,
                                              const Eigen::MatrixXd& matCoilsHead)
 {
@@ -380,11 +380,11 @@ Eigen::VectorXd InvHpiFit::computeGoF(const Eigen::VectorXd& vecDipFitError)
 
 //=============================================================================================================
 
-mne::FiffCoordTrans InvHpiFit::computeDeviceHeadTransformation(const Eigen::MatrixXd& matCoilsDev,
-                                                               const Eigen::MatrixXd& matCoilsHead)
+mne::Transform InvHpiFit::computeDeviceHeadTransformation(const Eigen::MatrixXd& matCoilsDev,
+                                                          const Eigen::MatrixXd& matCoilsHead)
 {
     const MatrixXd matTrans = computeTransformation(matCoilsHead, matCoilsDev);
-    return FiffCoordTrans(1, 4, matTrans.cast<float>(), true);
+    return mne::Transform(1, 4, matTrans.cast<float>(), true);
 }
 
 //=============================================================================================================
@@ -456,7 +456,7 @@ Eigen::Matrix4d InvHpiFit::computeTransformation(Eigen::MatrixXd matNH, MatrixXd
 
 std::vector<double> InvHpiFit::computeEstimationError(const Eigen::MatrixXd& matCoilsDev,
                                                       const Eigen::MatrixXd& matCoilsHead,
-                                                      const mne::FiffCoordTrans& transDevHead)
+                                                      const mne::Transform& transDevHead)
 {
     //Calculate Error
     MatrixXd matTemp = matCoilsDev;

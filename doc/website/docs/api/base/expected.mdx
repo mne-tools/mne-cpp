@@ -19,7 +19,7 @@ class mne::Expected
 A value or the [`Error`](/docs/api/base/error) why there is none; std::expected whose `value()` throws that [`Error`](/docs/api/base/error).
 
 ```cpp title="src/examples/ex_fiff_api/main.cpp"
-if (auto mriToDevice = FiffCoordTrans::read(trans, FIFFV_COORD_MRI, FIFFV_COORD_DEVICE)) {
+if (auto mriToDevice = read_trans(trans, FIFFV_COORD_MRI, FIFFV_COORD_DEVICE)) {
     ok = false; // all-trans.fif holds no MRI -> device transform
 } else {
     std::println("  ok   {}", mriToDevice.error().what()); // No MRI (surface RAS) -> MEG device coordinate transform in ...

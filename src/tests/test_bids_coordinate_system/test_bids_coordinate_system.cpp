@@ -7,7 +7,7 @@
  * @author   Christoph Dinh <christoph.dinh@mne-cpp.org>
  * @since    2.2.0
  * @date     April, 2026
- * @brief    Tests for BIDS coordinate system parsing and FiffCoordTrans conversion.
+ * @brief    Tests for BIDS coordinate system parsing and Transform conversion.
  */
 
 //=============================================================================================================
@@ -15,7 +15,7 @@
 //=============================================================================================================
 
 #include <mne/bids/bids_coordinate_system.h>
-#include <mne/fiff/fiff_coord_trans.h>
+#include <mne/core/transform.h>
 
 //=============================================================================================================
 // QT INCLUDES
@@ -57,7 +57,7 @@ private slots:
 
     void testReadJsonValid();
     void testWriteJsonRoundTrip();
-    void testToFiffCoordTrans();
+    void testToTransform();
     void testTransformValues();
     void testIdentityTransform();
     void testReadNonexistentFile();
@@ -117,7 +117,7 @@ void TestBidsCoordinateSystem::testWriteJsonRoundTrip()
 
 //=============================================================================================================
 
-void TestBidsCoordinateSystem::testToFiffCoordTrans()
+void TestBidsCoordinateSystem::testToTransform()
 {
     BidsCoordinateSystem cs;
     cs.system = "Other";
@@ -127,7 +127,7 @@ void TestBidsCoordinateSystem::testToFiffCoordTrans()
     cs.transform(1, 3) = 10.0;
     cs.transform(2, 3) = 15.0;
 
-    FiffCoordTrans trans = cs.to_fiff_coord_trans(FIFFV_COORD_MRI, FIFFV_COORD_HEAD);
+    mne::Transform trans = cs.to_fiff_coord_trans(FIFFV_COORD_MRI, FIFFV_COORD_HEAD);
 
     QCOMPARE(trans.from, (int)FIFFV_COORD_MRI);
     QCOMPARE(trans.to, (int)FIFFV_COORD_HEAD);
@@ -156,10 +156,10 @@ void TestBidsCoordinateSystem::testTransformValues()
     cs.transform(1, 3) = 200.0;
     cs.transform(2, 3) = 300.0;
 
-    FiffCoordTrans trans = cs.to_fiff_coord_trans(FIFFV_COORD_MRI, FIFFV_COORD_HEAD);
+    mne::Transform trans = cs.to_fiff_coord_trans(FIFFV_COORD_MRI, FIFFV_COORD_HEAD);
 
     // Check translation component (may be in meters depending on units conversion)
-    // The FiffCoordTrans stores data in its trans member
+    // The Transform stores data in its trans member
     QVERIFY(trans.trans.rows() >= 3);
     QVERIFY(trans.trans.cols() >= 4);
 }
@@ -173,7 +173,7 @@ void TestBidsCoordinateSystem::testIdentityTransform()
     cs.units = "m";
     cs.transform = Matrix4d::Identity();
 
-    FiffCoordTrans trans = cs.to_fiff_coord_trans(FIFFV_COORD_HEAD, FIFFV_COORD_HEAD);
+    mne::Transform trans = cs.to_fiff_coord_trans(FIFFV_COORD_HEAD, FIFFV_COORD_HEAD);
     QCOMPARE(trans.from, (int)FIFFV_COORD_HEAD);
     QCOMPARE(trans.to, (int)FIFFV_COORD_HEAD);
 }

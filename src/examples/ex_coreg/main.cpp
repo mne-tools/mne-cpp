@@ -21,7 +21,7 @@
 
 #include "mne/fiff/fiff_dig_point_set.h"
 #include "mne/fiff/fiff_dig_point.h"
-#include "mne/fiff/fiff_coord_trans.h"
+#include "mne/core/transform.h"
 #include "mne/mne/mne_bem.h"
 #include "mne/mne/mne_bem_surface.h"
 #include "mne/mne/mne_project_to_surface.h"
@@ -39,6 +39,7 @@
 #include <mne/viz/figures/font_text_metrics.h>
 #include <mne/base/log.h>
 #include <mne/base/string_utils.h>
+#include <mne/fiff/fiff_trans_io.h>
 
 //=============================================================================================================
 // QT INCLUDES
@@ -108,7 +109,7 @@ constexpr std::array<DistanceClass, 3> kDistanceClasses{{{0.002f, Color{40, 170,
  *
  * @return The points in MRI coordinates.
  */
-MatrixX3f toMri(MNEProjectToSurface& surface, const MatrixXf& points, const FiffCoordTrans& transHeadMri, VectorXf& distances)
+MatrixX3f toMri(MNEProjectToSurface& surface, const MatrixXf& points, const mne::Transform& transHeadMri, VectorXf& distances)
 {
     const MatrixX3f mri = transHeadMri.apply_trans(MatrixX3f(points));
     MatrixXf onSurface;
@@ -135,8 +136,8 @@ MatrixX3f toMri(MNEProjectToSurface& surface, const MatrixXf& points, const Fiff
  *
  * @return Whether the figure was written.
  */
-bool writeCoregistrationFigure(const MNEBemSurface& head, MNEProjectToSurface& surface, const MatrixXf& points, const FiffCoordTrans& fiducials,
-                               const FiffCoordTrans& icp, Index fitted, float maxDist)
+bool writeCoregistrationFigure(const MNEBemSurface& head, MNEProjectToSurface& surface, const MatrixXf& points, const mne::Transform& fiducials,
+                               const mne::Transform& icp, Index fitted, float maxDist)
 {
     auto scalp = std::make_shared<BrainSurface>();
     scalp->fromBemSurface(head, Color{230, 190, 160});
@@ -165,7 +166,7 @@ bool writeCoregistrationFigure(const MNEBemSurface& head, MNEProjectToSurface& s
         x += 40.0 + metrics.advance(font, distance.label);
     }
 
-    const std::array<std::pair<const FiffCoordTrans*, const char*>, 2> fits{{{&fiducials, "fiducials aligned"}, {&icp, "after ICP"}}};
+    const std::array<std::pair<const mne::Transform*, const char*>, 2> fits{{{&fiducials, "fiducials aligned"}, {&icp, "after ICP"}}};
     std::array<double, 2> rms{};
     for (std::size_t row = 0; row < fits.size(); ++row) {
         VectorXf distances;
@@ -271,7 +272,7 @@ int main(int argc, char* argv[])
     int iMaxIter = parser.value(iterOption).toInt();
 
     // read Trans
-    const FiffCoordTrans transHeadMriRef(t_fileTrans.fileName().toStdU16String(), FIFFV_COORD_HEAD, FIFFV_COORD_MRI);
+    const mne::Transform transHeadMriRef = read_trans(t_fileTrans.fileName().toStdU16String(), FIFFV_COORD_HEAD, FIFFV_COORD_MRI).value();
 
     // read Bem
     MNEBem bemHead(parser.value(bemOption).toStdU16String());
@@ -317,8 +318,8 @@ int main(int argc, char* argv[])
 
     fiff_int_t iFrom = digSetSrc[0].coord_frame;
     fiff_int_t iTo = bemSurface->coord_frame;
-    FiffCoordTrans transHeadMri(iFrom, iTo, matTrans);
-    const FiffCoordTrans transHeadMriFiducials = transHeadMri;
+    mne::Transform transHeadMri(iFrom, iTo, matTrans);
+    const mne::Transform transHeadMriFiducials = transHeadMri;
 
     // Prepare Icp:
     VectorXf vecWeightsICP(digSetHsp.size()); // Weigths vector

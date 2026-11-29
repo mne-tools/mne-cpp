@@ -162,7 +162,7 @@ public:
      *
      * @return true if succeeded, false otherwise.
      */
-    bool transform_hemisphere_to(mne::fiff_int_t dest, const mne::FiffCoordTrans& p_Trans);
+    bool transform_hemisphere_to(mne::fiff_int_t dest, const mne::Transform& p_Trans);
 
     //=========================================================================================================
     /**

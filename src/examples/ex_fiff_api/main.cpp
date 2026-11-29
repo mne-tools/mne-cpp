@@ -25,8 +25,8 @@
 #include <mne/fiff/fiff_annotations.h>
 #include <mne/core/channel_info.h>
 #include <mne/fiff/fiff_constants.h>
-#include <mne/fiff/fiff_coord_trans.h>
-#include <mne/fiff/fiff_coord_trans_set.h>
+#include <mne/core/transform.h>
+#include <mne/core/transform_set.h>
 #include <mne/fiff/fiff_cov.h>
 #include <mne/fiff/fiff_dig_montage.h>
 #include <mne/fiff/fiff_dig_point_set.h>
@@ -51,6 +51,7 @@
 #include <mne/viz/figures/figure_writer.h>
 #include <mne/viz/figures/font_library.h>
 #include <mne/viz/figures/font_text_metrics.h>
+#include <mne/fiff/fiff_trans_io.h>
 
 //=============================================================================================================
 // QT INCLUDES
@@ -261,29 +262,29 @@ int main(int argc, char* argv[])
 
     //! [fiff_coord_trans_usage]
     const std::filesystem::path trans = (dir + "/all-trans.fif").toStdU16String();
-    const FiffCoordTrans headToMri(trans, FIFFV_COORD_HEAD, FIFFV_COORD_MRI); // throws mne::Error if it is missing
-    const FiffCoordTrans devHead = info.dev_head_t;                           // device -> head, from the measurement info
+    const mne::Transform headToMri = read_trans(trans, FIFFV_COORD_HEAD, FIFFV_COORD_MRI).value(); // throws mne::Error if it is missing
+    const mne::Transform devHead = info.dev_head_t;                                                // device -> head, from the measurement info
     float r[3] = {0.0f, 0.0f, 0.0f};
-    FiffCoordTrans::apply_trans(r, devHead, true); // the device origin in head coordinates
+    mne::Transform::apply_trans(r, devHead, true); // the device origin in head coordinates
     //! [fiff_coord_trans_usage]
     //! [expected_usage]
-    if (auto mriToDevice = FiffCoordTrans::read(trans, FIFFV_COORD_MRI, FIFFV_COORD_DEVICE)) {
+    if (auto mriToDevice = mne::read_trans(trans, FIFFV_COORD_MRI, FIFFV_COORD_DEVICE)) {
         ok = false; // all-trans.fif holds no MRI -> device transform
     } else {
         std::println("  ok   {}", mriToDevice.error().what()); // No MRI (surface RAS) -> MEG device coordinate transform in ...
     }
     //! [expected_usage]
-    const FiffCoordTrans back = devHead.inverted();
+    const mne::Transform back = devHead.inverted();
     // mne.read_trans: 1 -> 4 ... ; info["dev_head_t"] translation (-0.006129, 0.000064, 0.064742) m
     ok &= expect(devHead.from == FIFFV_COORD_DEVICE && devHead.to == FIFFV_COORD_HEAD && (Vector3f(r[0], r[1], r[2]) - Vector3f(-0.006129f, 0.000064f, 0.064742f)).norm() < 1e-6f && (back.trans * devHead.trans).isIdentity(1e-5f) && headToMri.from == FIFFV_COORD_HEAD && headToMri.to == FIFFV_COORD_MRI,
-                 "FiffCoordTrans: device origin maps to (-6.13, 0.06, 64.74) mm in head coordinates");
+                 "mne::Transform: device origin maps to (-6.13, 0.06, 64.74) mm in head coordinates");
 
     //! [fiff_coord_trans_set_usage]
     // Head -> MRI -> RAS -> MNI Talairach -> Talairach, as mne_analyze reports a picked location
-    FiffCoordTransSet chain;
-    chain.read((dir + "/../../subjects/sample/mri/brain-neuromag/sets/COR.fif").toStdString()); // surface RAS -> RAS of the MRI set
-    chain.read((dir + "/all-trans.fif").toStdString());                                         // the coregistration, head -> MRI
-    chain.addTalairach(MNE_TALAIRACH_XFM);                                                      // the subject's mri/transforms/talairach.xfm
+    TransformSet chain;
+    read_trans_chain((dir + "/../../subjects/sample/mri/brain-neuromag/sets/COR.fif").toStdString(), chain); // surface RAS -> RAS of the MRI set
+    read_trans_chain((dir + "/all-trans.fif").toStdString(), chain);                                         // the coregistration, head -> MRI
+    chain.addTalairach(read_mni_transform(MNE_TALAIRACH_XFM));                                               // the subject's mri/transforms/talairach.xfm
     MatrixX3f headPoints(1, 3);
     headPoints << 0.03f, -0.02f, 0.12f;
     const MatrixX3f mni = chain.headToMni(headPoints);
@@ -291,7 +292,7 @@ int main(int argc, char* argv[])
     //! [fiff_coord_trans_set_usage]
     // mne.head_to_mni([0.03, -0.02, 0.12], "sample", mri_head_t): (36.47, -65.50, 57.83) mm
     ok &= expect(mni.rows() == 1 && (mni.row(0) - RowVector3f(0.036469229f, -0.065504959f, 0.057827104f)).norm() < 1e-6f && (talairach.row(0) - RowVector3f(0.036104536f, -0.060801158f, 0.056314317f)).norm() < 1e-6f,
-                 "FiffCoordTransSet: head point at (36.47, -65.50, 57.83) mm MNI like mne.head_to_mni");
+                 "TransformSet: head point at (36.47, -65.50, 57.83) mm MNI like mne.head_to_mni");
 
     //! [fiff_proj_usage]
     const FiffProj& pca = info.projs[0]; // "PCA-v1", 1 vector over 102 magnetometers, inactive

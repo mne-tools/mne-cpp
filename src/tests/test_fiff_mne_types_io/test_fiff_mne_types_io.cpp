@@ -19,6 +19,7 @@
 #include "fiff_types_ref.h"
 #include <mne/base/log.h>
 #include <mne/fiff/fiff.h>
+#include <mne/fiff/fiff_stream.h>
 
 //=============================================================================================================
 // QT INCLUDES
@@ -54,7 +55,7 @@ public:
 
 private slots:
     void initTestCase();
-    void checkFiffCoordTrans();
+    void checkTransform();
     void cleanupTestCase();
 
 private:
@@ -84,7 +85,7 @@ void TestFiffMneTypesIO::initTestCase()
 
 //=============================================================================================================
 
-void TestFiffMneTypesIO::checkFiffCoordTrans()
+void TestFiffMneTypesIO::checkTransform()
 {
     QFile file(sEvokedName);
     FiffStream stream(sEvokedName.toStdU16String());
@@ -93,7 +94,7 @@ void TestFiffMneTypesIO::checkFiffCoordTrans()
 
     std::optional<FiffTag> t_pTag;
     fiffCoordTransRec_REF refTransReference;
-    FiffCoordTrans transTest;
+    mne::Transform transTest;
 
     bool bTransFound = false;
 

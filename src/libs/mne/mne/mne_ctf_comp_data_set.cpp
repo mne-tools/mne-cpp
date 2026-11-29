@@ -30,8 +30,11 @@
 #include "mne_types.h"
 #include <mne/base/log.h>
 #include <mne/base/string_utils.h>
-#include <mne/fiff/fiff_coord_trans.h>
+#include <mne/core/transform.h>
 #include <mne/fiff/fiff_types.h>
+#include <mne/fiff/fiff_trans_io.h>
+#include <mne/fiff/fiff_stream.h>
+#include <mne/fiff/fiff_dir_node.h>
 
 //=============================================================================================================
 // EIGEN INCLUDES
@@ -66,7 +69,7 @@ int mne_read_meg_comp_eeg_ch_info_32(const std::filesystem::path& name,
                                      int* nmeg_compp,
                                      std::vector<mne::ChannelInfo>& eegp, /* EEG channels */
                                      int* neegp,
-                                     FiffCoordTrans* meg_head_t)
+                                     mne::Transform* meg_head_t)
 /*
       * Read the channel information and split it into three arrays,
       * one for MEG, one for MEG compensation channels, and one for EEG
@@ -86,7 +89,7 @@ int mne_read_meg_comp_eeg_ch_info_32(const std::filesystem::path& name,
     std::shared_ptr<FiffDirNode> info;
     std::optional<FiffTag> t_pTag;
     mne::ChannelInfo this_ch;
-    FiffCoordTrans t;
+    mne::Transform t;
     fiff_int_t kind, pos;
     int j, k, to_find;
 
@@ -130,9 +133,9 @@ int mne_read_meg_comp_eeg_ch_info_32(const std::filesystem::path& name,
                     stream.close();
                     return FIFF_FAIL;
                 }
-                t = FiffCoordTrans::from_tag(*t_pTag);
+                t = t_pTag->to_coord_trans();
                 if (t.from != FIFFV_COORD_DEVICE || t.to != FIFFV_COORD_HEAD)
-                    t = FiffCoordTrans();
+                    t = mne::Transform();
                 break;
 
             case FIFF_CH_INFO: /* Information about one channel */
@@ -161,7 +164,7 @@ int mne_read_meg_comp_eeg_ch_info_32(const std::filesystem::path& name,
         /*
      * Try again in a more general fashion
      */
-        t = FiffCoordTrans::read(name, FIFFV_COORD_DEVICE, FIFFV_COORD_HEAD).value_or(FiffCoordTrans());
+        t = read_trans(name, FIFFV_COORD_DEVICE, FIFFV_COORD_HEAD).value_or(mne::Transform());
         if (t.empty()) {
             mne::Log::critical("MEG -> head coordinate transformation not found.");
             stream.close();

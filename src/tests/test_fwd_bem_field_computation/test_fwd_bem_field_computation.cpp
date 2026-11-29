@@ -26,11 +26,12 @@
 #include <mne/fiff/fiff_raw_data.h>
 #include <mne/fiff/fiff_info.h>
 #include <mne/core/channel_info.h>
-#include <mne/fiff/fiff_coord_trans.h>
+#include <mne/core/transform.h>
 #include <mne/base/string_utils.h>
 #include <mne/mne/mne_source_space.h>
 #include <mne/mne/mne_surface.h>
 #include <mne/mne/mne_forward_solution.h>
+#include <mne/fiff/fiff_trans_io.h>
 
 //=============================================================================================================
 // QT INCLUDES
@@ -188,7 +189,7 @@ private slots:
         QVERIFY(coils->ncoil() > 0);
 
         // Load head->MRI transform and pass it to the model
-        FiffCoordTrans head_mri_t(transPath().toStdU16String(), FIFFV_COORD_MRI, FIFFV_COORD_HEAD);
+        mne::Transform head_mri_t = read_trans(transPath().toStdU16String(), FIFFV_COORD_MRI, FIFFV_COORD_HEAD).value();
         QVERIFY(!head_mri_t.empty());
         model->fwd_bem_set_head_mri_t(head_mri_t);
 
@@ -220,7 +221,7 @@ private slots:
         QVERIFY(eegEls->ncoil() > 0);
 
         // Load head->MRI transform
-        FiffCoordTrans head_mri_t(transPath().toStdU16String(), FIFFV_COORD_MRI, FIFFV_COORD_HEAD);
+        mne::Transform head_mri_t = read_trans(transPath().toStdU16String(), FIFFV_COORD_MRI, FIFFV_COORD_HEAD).value();
         QVERIFY(!head_mri_t.empty());
         model->fwd_bem_set_head_mri_t(head_mri_t);
 
@@ -245,7 +246,7 @@ private slots:
                 megChs.push_back(raw.info.chs[i]);
         }
         auto coils = coilDefs->create_meg_coils(megChs, static_cast<int>(megChs.size()), FWD_COIL_ACCURACY_NORMAL, raw.info.dev_head_t);
-        FiffCoordTrans head_mri_t(transPath().toStdU16String(), FIFFV_COORD_MRI, FIFFV_COORD_HEAD);
+        mne::Transform head_mri_t = read_trans(transPath().toStdU16String(), FIFFV_COORD_MRI, FIFFV_COORD_HEAD).value();
         model->fwd_bem_set_head_mri_t(head_mri_t);
         model->fwd_bem_specify_coils(coils.get());
 
@@ -276,7 +277,7 @@ private slots:
                 megChs.push_back(raw.info.chs[i]);
         }
         auto coils = coilDefs->create_meg_coils(megChs, static_cast<int>(megChs.size()), FWD_COIL_ACCURACY_NORMAL, raw.info.dev_head_t);
-        FiffCoordTrans head_mri_t(transPath().toStdU16String(), FIFFV_COORD_MRI, FIFFV_COORD_HEAD);
+        mne::Transform head_mri_t = read_trans(transPath().toStdU16String(), FIFFV_COORD_MRI, FIFFV_COORD_HEAD).value();
         model->fwd_bem_set_head_mri_t(head_mri_t);
         model->fwd_bem_specify_coils(coils.get());
 
@@ -303,7 +304,7 @@ private slots:
                 eegChs.push_back(raw.info.chs[i]);
         }
         auto eegEls = FwdCoilSet::create_eeg_els(eegChs, static_cast<int>(eegChs.size()));
-        FiffCoordTrans head_mri_t(transPath().toStdU16String(), FIFFV_COORD_MRI, FIFFV_COORD_HEAD);
+        mne::Transform head_mri_t = read_trans(transPath().toStdU16String(), FIFFV_COORD_MRI, FIFFV_COORD_HEAD).value();
         model->fwd_bem_set_head_mri_t(head_mri_t);
         model->fwd_bem_specify_els(eegEls.get());
 
@@ -331,7 +332,7 @@ private slots:
                 eegChs.push_back(raw.info.chs[i]);
         }
         auto eegEls = FwdCoilSet::create_eeg_els(eegChs, static_cast<int>(eegChs.size()));
-        FiffCoordTrans head_mri_t(transPath().toStdU16String(), FIFFV_COORD_MRI, FIFFV_COORD_HEAD);
+        mne::Transform head_mri_t = read_trans(transPath().toStdU16String(), FIFFV_COORD_MRI, FIFFV_COORD_HEAD).value();
         model->fwd_bem_set_head_mri_t(head_mri_t);
         model->fwd_bem_specify_els(eegEls.get());
 
@@ -360,7 +361,7 @@ private slots:
                 megChs.push_back(raw.info.chs[i]);
         }
         auto coils = coilDefs->create_meg_coils(megChs, static_cast<int>(megChs.size()), FWD_COIL_ACCURACY_NORMAL, raw.info.dev_head_t);
-        FiffCoordTrans head_mri_t(transPath().toStdU16String(), FIFFV_COORD_MRI, FIFFV_COORD_HEAD);
+        mne::Transform head_mri_t = read_trans(transPath().toStdU16String(), FIFFV_COORD_MRI, FIFFV_COORD_HEAD).value();
         model->fwd_bem_set_head_mri_t(head_mri_t);
         model->fwd_bem_specify_coils(coils.get());
 
@@ -392,7 +393,7 @@ private slots:
                 eegChs.push_back(raw.info.chs[i]);
         }
         auto eegEls = FwdCoilSet::create_eeg_els(eegChs, static_cast<int>(eegChs.size()));
-        FiffCoordTrans head_mri_t(transPath().toStdU16String(), FIFFV_COORD_MRI, FIFFV_COORD_HEAD);
+        mne::Transform head_mri_t = read_trans(transPath().toStdU16String(), FIFFV_COORD_MRI, FIFFV_COORD_HEAD).value();
         model->fwd_bem_set_head_mri_t(head_mri_t);
         model->fwd_bem_specify_els(eegEls.get());
 
@@ -427,7 +428,7 @@ private slots:
                 megChs.push_back(raw.info.chs[i]);
         }
         auto coils = coilDefs->create_meg_coils(megChs, static_cast<int>(megChs.size()), FWD_COIL_ACCURACY_NORMAL, raw.info.dev_head_t);
-        FiffCoordTrans head_mri_t(transPath().toStdU16String(), FIFFV_COORD_MRI, FIFFV_COORD_HEAD);
+        mne::Transform head_mri_t = read_trans(transPath().toStdU16String(), FIFFV_COORD_MRI, FIFFV_COORD_HEAD).value();
         model->fwd_bem_set_head_mri_t(head_mri_t);
         model->fwd_bem_specify_coils(coils.get());
 
@@ -454,7 +455,7 @@ private slots:
                 eegChs.push_back(raw.info.chs[i]);
         }
         auto eegEls = FwdCoilSet::create_eeg_els(eegChs, static_cast<int>(eegChs.size()));
-        FiffCoordTrans head_mri_t(transPath().toStdU16String(), FIFFV_COORD_MRI, FIFFV_COORD_HEAD);
+        mne::Transform head_mri_t = read_trans(transPath().toStdU16String(), FIFFV_COORD_MRI, FIFFV_COORD_HEAD).value();
         model->fwd_bem_set_head_mri_t(head_mri_t);
         model->fwd_bem_specify_els(eegEls.get());
 

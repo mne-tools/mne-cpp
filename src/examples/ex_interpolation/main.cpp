@@ -38,6 +38,7 @@
 #include <mne/viz/figures/font_text_metrics.h>
 #include <mne/fiff/fiff_constants.h>
 #include <mne/base/log.h>
+#include <mne/fiff/fiff_trans_io.h>
 
 //=============================================================================================================
 // QT INCLUDES
@@ -233,7 +234,7 @@ int main(int argc, char* argv[])
     }
 
     // The sensors are in device coordinates, the surface in MRI coordinates
-    const auto transHeadMri = FiffCoordTrans::read(parser.value(transFileOption).toStdU16String(), FIFFV_COORD_HEAD, FIFFV_COORD_MRI);
+    const auto transHeadMri = mne::read_trans(parser.value(transFileOption).toStdU16String(), FIFFV_COORD_HEAD, FIFFV_COORD_MRI);
     if (transHeadMri) {
         const Matrix4f devMri = transHeadMri->trans * evoked.info.dev_head_t.trans;
         megSensors = ((megSensors.rowwise().homogeneous() * devMri.transpose()).leftCols<3>()).eval();

@@ -19,7 +19,7 @@
 #include <mne/fwd/compute_fwd/compute_fwd_settings.h>
 
 #include <mne/core/channel_info.h>
-#include <mne/fiff/fiff_coord_trans.h>
+#include <mne/core/transform.h>
 #include <mne/fiff/fiff_constants.h>
 
 using namespace mne;
@@ -383,12 +383,12 @@ private slots:
     {
         // Either direction is stored as head -> MRI; other frames are refused
         FwdBemModel bem;
-        FiffCoordTrans headMri = FiffCoordTrans::identity(FIFFV_COORD_HEAD, FIFFV_COORD_MRI);
+        mne::Transform headMri = mne::Transform::identity(FIFFV_COORD_HEAD, FIFFV_COORD_MRI);
         headMri.trans(0, 3) = 0.01f;
         QCOMPARE(bem.fwd_bem_set_head_mri_t(headMri.inverted()), 0);
         QCOMPARE(bem.head_mri_t.from, FIFFV_COORD_HEAD);
         QVERIFY(std::fabs(bem.head_mri_t.trans(0, 3) - 0.01f) < 1e-7f);
-        QCOMPARE(bem.fwd_bem_set_head_mri_t(FiffCoordTrans::identity(FIFFV_COORD_HEAD, FIFFV_COORD_DEVICE)), -1);
+        QCOMPARE(bem.fwd_bem_set_head_mri_t(mne::Transform::identity(FIFFV_COORD_HEAD, FIFFV_COORD_DEVICE)), -1);
     }
 
     //=========================================================================

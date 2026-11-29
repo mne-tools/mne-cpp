@@ -85,7 +85,7 @@
 #include "fiff_file.h"
 #include "fiff_types.h"
 #include "fiff_id.h"
-#include "fiff_coord_trans.h"
+#include <mne/core/transform.h>
 #include <mne/core/channel_info.h>
 #include <mne/core/channel_position.h>
 #include "fiff_dir_entry.h"
@@ -361,7 +361,7 @@ public:
      *
      * @return Fiff coordinate transformation descriptor.
      */
-    inline FiffCoordTrans to_coord_trans() const;
+    inline Transform to_coord_trans() const;
 
     //=========================================================================================================
     /**
@@ -512,6 +512,9 @@ public:
 
     /** Bytes of a channel info record (fiffChInfoRec) in a file: 7 numbers, the position and a 16-byte name. @since 3.0.0 */
     static constexpr std::int32_t ch_info_struct_size = 7 * 4 + ch_pos_struct_size + 16;
+
+    /** Bytes of a coordinate transform record (fiffCoordTransRec) in a file: two frames and 24 floats. @since 3.0.0 */
+    static constexpr std::int32_t coord_trans_struct_size = 26 * 4;
 
     //
     // Payload
@@ -722,39 +725,39 @@ inline FiffDigPoint FiffTag::to_dig_point() const
 
 //=============================================================================================================
 
-inline FiffCoordTrans FiffTag::to_coord_trans() const
+inline Transform FiffTag::to_coord_trans() const
 {
-    FiffCoordTrans p_FiffCoordTrans;
-    if (this->is_matrix() || this->data_type() != FIFFT_COORD_TRANS_STRUCT || this->size() < static_cast<std::size_t>(FiffCoordTrans::storage_size()))
-        return p_FiffCoordTrans;
+    Transform p_Transform;
+    if (this->is_matrix() || this->data_type() != FIFFT_COORD_TRANS_STRUCT || this->size() < static_cast<std::size_t>(coord_trans_struct_size))
+        return p_Transform;
     else {
         auto* t_pInt32 = reinterpret_cast<const std::int32_t*>(this->data());
-        p_FiffCoordTrans.from = t_pInt32[0];
-        p_FiffCoordTrans.to = t_pInt32[1];
+        p_Transform.from = t_pInt32[0];
+        p_Transform.to = t_pInt32[1];
 
-        p_FiffCoordTrans.trans.setIdentity(4, 4);
+        p_Transform.trans.setIdentity(4, 4);
         auto* t_pFloat = reinterpret_cast<const float*>(this->data());
         int count = 0;
         int r, c;
         for (r = 0; r < 3; ++r) {
-            p_FiffCoordTrans.trans(r, 3) = t_pFloat[11 + r];
+            p_Transform.trans(r, 3) = t_pFloat[11 + r];
             for (c = 0; c < 3; ++c) {
-                p_FiffCoordTrans.trans(r, c) = t_pFloat[2 + count];
+                p_Transform.trans(r, c) = t_pFloat[2 + count];
                 ++count;
             }
         }
 
-        p_FiffCoordTrans.invtrans.setIdentity(4, 4);
+        p_Transform.invtrans.setIdentity(4, 4);
         count = 0;
         for (r = 0; r < 3; ++r) {
-            p_FiffCoordTrans.invtrans(r, 3) = t_pFloat[23 + r];
+            p_Transform.invtrans(r, 3) = t_pFloat[23 + r];
             for (c = 0; c < 3; ++c) {
-                p_FiffCoordTrans.invtrans(r, c) = t_pFloat[14 + count];
+                p_Transform.invtrans(r, c) = t_pFloat[14 + count];
                 ++count;
             }
         }
 
-        return p_FiffCoordTrans;
+        return p_Transform;
     }
 }
 

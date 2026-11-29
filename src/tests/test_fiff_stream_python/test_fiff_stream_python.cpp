@@ -36,9 +36,10 @@
 #include <mne/fiff/fiff_explain.h>
 #include <mne/fiff/fiff_proj.h>
 #include <mne/core/named_matrix.h>
-#include <mne/fiff/fiff_coord_trans.h>
+#include <mne/core/transform.h>
 #include <mne/fiff/fiff_constants.h>
 #include <mne/fiff/fiff_dig_point_set.h>
+#include <mne/fiff/fiff_trans_io.h>
 
 //=============================================================================================================
 // QT INCLUDES
@@ -169,7 +170,7 @@ void TestFiffStreamPython::initTestCase()
         }
         w->write_proj(projs);
 
-        w->write_coord_trans(FiffCoordTrans(FIFFV_COORD_DEVICE, FIFFV_COORD_HEAD, m_rot, m_move));
+        w->write_coord_trans(mne::Transform(FIFFV_COORD_DEVICE, FIFFV_COORD_HEAD, m_rot, m_move));
         w->end_file();
     }
 
@@ -259,7 +260,7 @@ void TestFiffStreamPython::coordTrans()
 {
     const std::optional<FiffTag> tag = m_stream->dirtree()->find_tag(*m_stream, FIFF_COORD_TRANS);
     QVERIFY(tag);
-    const FiffCoordTrans t = tag->to_coord_trans();
+    const mne::Transform t = tag->to_coord_trans();
     QCOMPARE(t.from, static_cast<fiff_int_t>(FIFFV_COORD_DEVICE));
     QCOMPARE(t.to, static_cast<fiff_int_t>(FIFFV_COORD_HEAD));
     QVERIFY((t.trans.block<3, 3>(0, 0) - m_rot).cwiseAbs().maxCoeff() < 1e-7f);
@@ -271,7 +272,7 @@ void TestFiffStreamPython::coordTrans()
     FiffTag truncated;
     truncated.assign(tag->bytes().first(8));
     truncated.type = FIFFT_COORD_TRANS_STRUCT;
-    QCOMPARE(truncated.to_coord_trans().from, FiffCoordTrans().from);
+    QCOMPARE(truncated.to_coord_trans().from, mne::Transform().from);
     truncated.type = FIFFT_DIG_POINT_STRUCT;
     QCOMPARE(truncated.to_dig_point().kind, FiffDigPoint().kind);
     truncated.type = FIFFT_ID_STRUCT;
@@ -632,7 +633,7 @@ void TestFiffStreamPython::refusesUnwritablePath()
     info.sfreq = 100.0f;
     RowVectorXd cals;
     QVERIFY(!FiffStream::start_writing_raw(path.toStdString(), info, cals));
-    QVERIFY(!FiffCoordTrans().write(path.toStdString()));
+    QVERIFY(!write_trans(path.toStdString(), mne::Transform()));
     QVERIFY(!FiffDigPointSet().write(path.toStdString()));
     QVERIFY(!QFileInfo::exists(path));
 
@@ -653,7 +654,7 @@ void TestFiffStreamPython::refusesUnwritablePath()
     info.acq_stim = "STIM 1";
     Matrix4f ctf = Matrix4f::Identity();
     ctf(0, 3) = 0.004f;
-    info.ctf_head_t = FiffCoordTrans(FIFFV_MNE_COORD_CTF_HEAD, FIFFV_COORD_HEAD, ctf);
+    info.ctf_head_t = mne::Transform(FIFFV_MNE_COORD_CTF_HEAD, FIFFV_COORD_HEAD, ctf);
     QFile written(dir.filePath(QStringLiteral("one_channel_raw.fif")));
     auto stream = FiffStream::start_writing_raw(dir.filePath(QStringLiteral("one_channel_raw.fif")).toStdString(), info, cals);
     QVERIFY(stream);

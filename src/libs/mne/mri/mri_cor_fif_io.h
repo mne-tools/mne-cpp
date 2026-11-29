@@ -58,7 +58,7 @@
 #include "mri_global.h"
 #include "mri_vol_data.h"
 
-#include <mne/fiff/fiff_coord_trans.h>
+#include <mne/core/transform.h>
 
 //=============================================================================================================
 // STL INCLUDES
@@ -105,7 +105,7 @@ public:
      */
     static bool write(const std::string& fileName,
                       const std::vector<MriSlice>& slices,
-                      const std::vector<mne::FiffCoordTrans>& additionalTrans);
+                      const std::vector<mne::Transform>& additionalTrans);
 };
 
 } // namespace mne

@@ -116,7 +116,7 @@ FwdCoilSet::~FwdCoilSet()
 
 //=============================================================================================================
 
-std::unique_ptr<FwdCoil> FwdCoilSet::create_meg_coil(const ChannelInfo& ch, int acc, const FiffCoordTrans& t)
+std::unique_ptr<FwdCoil> FwdCoilSet::create_meg_coil(const ChannelInfo& ch, int acc, const mne::Transform& t)
 {
     if (ch.kind != FIFFV_MEG_CH && ch.kind != FIFFV_REF_MEG_CH) {
         mne::Log::warning("{} is not a MEG channel. Cannot create a coil definition.", ch.ch_name);
@@ -158,10 +158,10 @@ std::unique_ptr<FwdCoil> FwdCoilSet::create_meg_coil(const ChannelInfo& ch, int 
      * Apply a coordinate transformation if so desired
      */
     if (!t.empty()) {
-        FiffCoordTrans::apply_trans(res->r0.data(), t, FIFFV_MOVE);
-        FiffCoordTrans::apply_trans(res->ex.data(), t, FIFFV_NO_MOVE);
-        FiffCoordTrans::apply_trans(res->ey.data(), t, FIFFV_NO_MOVE);
-        FiffCoordTrans::apply_trans(res->ez.data(), t, FIFFV_NO_MOVE);
+        mne::Transform::apply_trans(res->r0.data(), t, FIFFV_MOVE);
+        mne::Transform::apply_trans(res->ex.data(), t, FIFFV_NO_MOVE);
+        mne::Transform::apply_trans(res->ey.data(), t, FIFFV_NO_MOVE);
+        mne::Transform::apply_trans(res->ez.data(), t, FIFFV_NO_MOVE);
         res->coord_frame = t.to;
     } else
         res->coord_frame = FIFFV_COORD_DEVICE;
@@ -179,7 +179,7 @@ std::unique_ptr<FwdCoil> FwdCoilSet::create_meg_coil(const ChannelInfo& ch, int 
 std::unique_ptr<FwdCoilSet> FwdCoilSet::create_meg_coils(const std::vector<mne::ChannelInfo>& chs,
                                                          int nch,
                                                          int acc,
-                                                         const FiffCoordTrans& t)
+                                                         const mne::Transform& t)
 {
     auto res = std::make_unique<FwdCoilSet>();
 
@@ -198,7 +198,7 @@ std::unique_ptr<FwdCoilSet> FwdCoilSet::create_meg_coils(const std::vector<mne::
 
 std::unique_ptr<FwdCoilSet> FwdCoilSet::create_eeg_els(const std::vector<mne::ChannelInfo>& chs,
                                                        int nch,
-                                                       const FiffCoordTrans& t)
+                                                       const mne::Transform& t)
 {
     auto res = std::make_unique<FwdCoilSet>();
 
@@ -287,7 +287,7 @@ std::unique_ptr<FwdCoilSet> FwdCoilSet::read_coil_defs(const std::filesystem::pa
 
 //=============================================================================================================
 
-std::unique_ptr<FwdCoilSet> FwdCoilSet::dup_coil_set(const FiffCoordTrans& t) const
+std::unique_ptr<FwdCoilSet> FwdCoilSet::dup_coil_set(const mne::Transform& t) const
 {
     std::unique_ptr<FwdCoilSet> res;
 
@@ -311,14 +311,14 @@ std::unique_ptr<FwdCoilSet> FwdCoilSet::dup_coil_set(const FiffCoordTrans& t) co
      * Optional coordinate transformation
      */
         if (!t.empty()) {
-            FiffCoordTrans::apply_trans(coil->r0.data(), t, FIFFV_MOVE);
-            FiffCoordTrans::apply_trans(coil->ex.data(), t, FIFFV_NO_MOVE);
-            FiffCoordTrans::apply_trans(coil->ey.data(), t, FIFFV_NO_MOVE);
-            FiffCoordTrans::apply_trans(coil->ez.data(), t, FIFFV_NO_MOVE);
+            mne::Transform::apply_trans(coil->r0.data(), t, FIFFV_MOVE);
+            mne::Transform::apply_trans(coil->ex.data(), t, FIFFV_NO_MOVE);
+            mne::Transform::apply_trans(coil->ey.data(), t, FIFFV_NO_MOVE);
+            mne::Transform::apply_trans(coil->ez.data(), t, FIFFV_NO_MOVE);
 
             for (int p = 0; p < coil->np; p++) {
-                FiffCoordTrans::apply_trans(&coil->rmag(p, 0), t, FIFFV_MOVE);
-                FiffCoordTrans::apply_trans(&coil->cosmag(p, 0), t, FIFFV_NO_MOVE);
+                mne::Transform::apply_trans(&coil->rmag(p, 0), t, FIFFV_MOVE);
+                mne::Transform::apply_trans(&coil->cosmag(p, 0), t, FIFFV_NO_MOVE);
             }
             coil->coord_frame = t.to;
         }

@@ -26,7 +26,7 @@
 #include <mne/fiff/fiff.h>
 #include <mne/fiff/fiff_stream.h>
 #include <mne/fiff/fiff_raw_data.h>
-#include <mne/fiff/fiff_coord_trans.h>
+#include <mne/core/transform.h>
 #include <mne/fiff/fiff_info.h>
 
 #include <mne/mne/mne_forward_solution.h>
@@ -408,7 +408,7 @@ private slots:
         if (!file.exists())
             QSKIP("Transform file not found");
 
-        FiffCoordTrans trans;
+        mne::Transform trans;
         FiffStream stream(path.toStdU16String());
         QVERIFY(stream.open());
 
@@ -431,7 +431,7 @@ private slots:
             QVERIFY(trans.trans.cols() == 4);
 
             // Inverse should roundtrip
-            FiffCoordTrans inv = trans.inverted();
+            mne::Transform inv = trans.inverted();
             QVERIFY(inv.from == trans.to);
             QVERIFY(inv.to == trans.from);
         }

@@ -32,7 +32,7 @@
 
 #include <mne/mne/mne_source_space.h>
 #include <mne/fiff/fiff_constants.h>
-#include <mne/fiff/fiff_coord_trans.h>
+#include <mne/core/transform.h>
 
 //=============================================================================================================
 // QT INCLUDES
@@ -284,7 +284,7 @@ void TestMneSourceSpacePython::transform_isRigidAndUpdatesFrame()
     QCOMPARE(frameBefore, 5); // FIFFV_COORD_MRI
 
     // A pure translation of 10 mm along x, expressed MRI to head.
-    FiffCoordTrans t;
+    mne::Transform t;
     t.from = 5; // FIFFV_COORD_MRI
     t.to = 4;   // FIFFV_COORD_HEAD
     t.trans = Matrix4f::Identity();

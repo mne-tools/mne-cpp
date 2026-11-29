@@ -109,7 +109,7 @@ std::unique_ptr<MriVolData> demoMriSlab(int dim)
 
     // voxelSurfRasT mirrors computeVox2Ras(); MriVolData itself never reads
     // this member back (computeVox2Ras rebuilds it from xsize/ysize/zsize),
-    // so leaving the default identity FiffCoordTrans is fine.
+    // so leaving the default identity Transform is fine.
 
     // Fill `depth` slices with a centred Gaussian blob whose intensity
     // tapers off in z, so the three ortho cuts each show a recognisable

@@ -34,7 +34,8 @@
 #include "mne_patch_info.h"
 #include <mne/mne/mne_types.h>
 #include <mne/fiff/fiff_sparse_matrix.h>
-#include <mne/fiff/fiff_coord_trans.h>
+#include <mne/core/transform.h>
+#include <mne/fiff/fiff_stream.h>
 
 //=============================================================================================================
 // EIGEN INCLUDES
@@ -324,14 +325,14 @@ public:
     /*
      * These are for volumes only
      */
-    std::optional<mne::FiffCoordTrans> voxel_surf_RAS_t;     /**< Transform from voxel coordinates to surface RAS (MRI) coordinates. */
-    int vol_dims[3];                                         /**< Dimensions of the volume grid (width x height x depth). Present only for complete rectangular grids including unused vertices. */
-    float voxel_size[3];                                     /**< Voxel size in meters, derived from the voxel transform. */
-    std::optional<mne::FiffSparseMatrix> interpolator;       /**< Sparse matrix to interpolate from source space into an MRI volume. */
-    std::string MRI_volume;                                  /**< Path to the MRI volume file the interpolator is based on. */
-    std::optional<mne::FiffCoordTrans> MRI_voxel_surf_RAS_t; /**< Voxel-to-surface-RAS transform for the associated MRI volume. */
-    std::optional<mne::FiffCoordTrans> MRI_surf_RAS_RAS_t;   /**< Transform from surface RAS to scanner RAS in the associated MRI volume. */
-    int MRI_vol_dims[3];                                     /**< Dimensions of the associated MRI volume (width x height x depth). */
+    std::optional<mne::Transform> voxel_surf_RAS_t;     /**< Transform from voxel coordinates to surface RAS (MRI) coordinates. */
+    int vol_dims[3];                                    /**< Dimensions of the volume grid (width x height x depth). Present only for complete rectangular grids including unused vertices. */
+    float voxel_size[3];                                /**< Voxel size in meters, derived from the voxel transform. */
+    std::optional<mne::FiffSparseMatrix> interpolator;  /**< Sparse matrix to interpolate from source space into an MRI volume. */
+    std::string MRI_volume;                             /**< Path to the MRI volume file the interpolator is based on. */
+    std::optional<mne::Transform> MRI_voxel_surf_RAS_t; /**< Voxel-to-surface-RAS transform for the associated MRI volume. */
+    std::optional<mne::Transform> MRI_surf_RAS_RAS_t;   /**< Transform from surface RAS to scanner RAS in the associated MRI volume. */
+    int MRI_vol_dims[3];                                /**< Dimensions of the associated MRI volume (width x height x depth). */
 };
 
 //=============================================================================================================

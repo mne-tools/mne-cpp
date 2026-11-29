@@ -56,6 +56,7 @@
 
 #include <mne/fiff/fiff_dir_node.h>
 #include <mne/fiff/fiff_tag.h>
+#include <mne/fiff/fiff_stream.h>
 
 //=============================================================================================================
 // QT INCLUDES
@@ -255,7 +256,7 @@ void TestToolConversionExtended::testKitHeaderLayoutTransformAndData()
     QVERIFY(hpi.open(QIODevice::WriteOnly | QIODevice::Text));
     hpi.write("0 0 0 10 20 30\n10 0 0 20 20 30\n0 10 0 10 30 30\n");
     hpi.close();
-    FiffCoordTrans transform;
+    mne::Transform transform;
     QVERIFY(computeDevHeadTransform(hpiPath.toStdString(), transform));
     QCOMPARE(transform.from, FIFFV_COORD_DEVICE);
     QCOMPARE(transform.to, FIFFV_COORD_HEAD);
@@ -713,7 +714,7 @@ struct MriSet
     int height = 0;
     int depth = 0;
     int encoding = -1;
-    FiffCoordTrans trans;
+    mne::Transform trans;
     std::vector<std::vector<unsigned char>> slices;
 };
 

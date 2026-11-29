@@ -40,7 +40,7 @@
 #include "fiff_raw_data.h"
 #include "fiff_cov.h"
 #include "fiff_evoked_set.h"
-#include "fiff_coord_trans.h"
+#include <mne/core/transform.h>
 #include <mne/core/channel_info.h>
 #include <mne/core/channel_position.h>
 #include "fiff_dig_point.h"
@@ -1067,7 +1067,7 @@ bool FiffStream::read_meas_info_base(const std::shared_ptr<FiffDirNode>& p_Node,
     std::optional<FiffTag> t_pTag;
 
     std::vector<ChannelInfo> chs;
-    FiffCoordTrans cand;
+    mne::Transform cand;
     fiff_int_t kind = -1;
     fiff_int_t pos = -1;
 
@@ -1159,10 +1159,10 @@ bool FiffStream::read_meas_info(const std::shared_ptr<FiffDirNode>& p_Node, Fiff
 
     ChannelInfo t_chInfo;
 
-    FiffCoordTrans cand;       // = nullptr;
-    FiffCoordTrans dev_head_t; // = nullptr;
-    FiffCoordTrans ctf_head_t; // = nullptr;
-    std::vector<FiffCoordTrans> all_coord_trans;
+    mne::Transform cand;       // = nullptr;
+    mne::Transform dev_head_t; // = nullptr;
+    mne::Transform ctf_head_t; // = nullptr;
+    std::vector<mne::Transform> all_coord_trans;
 
     fiff_int_t meas_date[2];
     meas_date[0] = -1;
@@ -1296,7 +1296,7 @@ bool FiffStream::read_meas_info(const std::shared_ptr<FiffDirNode>& p_Node, Fiff
 
     FiffDigPointSet dig;
     fiff_int_t coord_frame = FIFFV_COORD_HEAD;
-    FiffCoordTrans dig_trans;
+    mne::Transform dig_trans;
     std::int32_t k = 0;
 
     if (isotrak.size() == 1) {
@@ -1436,7 +1436,7 @@ bool FiffStream::read_meas_info(const std::shared_ptr<FiffDirNode>& p_Node, Fiff
     info.ctf_head_t = ctf_head_t;
     info.all_coord_trans = all_coord_trans;
     if (!info.dev_head_t.empty() && !info.ctf_head_t.empty())
-        info.dev_ctf_t = FiffCoordTrans(FIFFV_COORD_DEVICE, FIFFV_MNE_COORD_CTF_HEAD, ctf_head_t.invtrans * dev_head_t.trans);
+        info.dev_ctf_t = mne::Transform(FIFFV_COORD_DEVICE, FIFFV_MNE_COORD_CTF_HEAD, ctf_head_t.invtrans * dev_head_t.trans);
     else
         info.dev_ctf_t.clear();
 
@@ -2163,7 +2163,7 @@ fiff_long_t FiffStream::write_ch_pos(const ChannelPosition& chpos)
 
 //=============================================================================================================
 
-fiff_long_t FiffStream::write_coord_trans(const FiffCoordTrans& trans)
+fiff_long_t FiffStream::write_coord_trans(const mne::Transform& trans)
 {
     fiff_long_t pos = tell();
 

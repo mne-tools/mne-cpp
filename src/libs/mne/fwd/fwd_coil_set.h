@@ -20,7 +20,7 @@
  * normalised set of integration points and weights. As a *per-channel
  * array* it holds one FwdCoil per recorded MEG channel, with the
  * template's integration points already rotated and translated into the
- * device-, head- or MRI-coordinate frame via the supplied FiffCoordTrans.
+ * device-, head- or MRI-coordinate frame via the supplied Transform.
  *
  * Mirrors @c fwdCoilSetRec from MNE-C; @c create_meg_coils() is the
  * counterpart of @c read_meg_coils()/@c make_meg_coils() and is the only
@@ -95,7 +95,7 @@ public:
      *
      * @return   The created meg coil.
      */
-    std::unique_ptr<FwdCoil> create_meg_coil(const mne::ChannelInfo& ch, int acc, const mne::FiffCoordTrans& t = mne::FiffCoordTrans());
+    std::unique_ptr<FwdCoil> create_meg_coil(const mne::ChannelInfo& ch, int acc, const mne::Transform& t = mne::Transform());
 
     //=========================================================================================================
     /**
@@ -112,7 +112,7 @@ public:
     std::unique_ptr<FwdCoilSet> create_meg_coils(const std::vector<mne::ChannelInfo>& chs,
                                                  int nch,
                                                  int acc,
-                                                 const mne::FiffCoordTrans& t = mne::FiffCoordTrans());
+                                                 const mne::Transform& t = mne::Transform());
 
     //=========================================================================================================
     /**
@@ -127,7 +127,7 @@ public:
      */
     static std::unique_ptr<FwdCoilSet> create_eeg_els(const std::vector<mne::ChannelInfo>& chs,
                                                       int nch,
-                                                      const mne::FiffCoordTrans& t = mne::FiffCoordTrans());
+                                                      const mne::Transform& t = mne::Transform());
 
     //=========================================================================================================
     /**
@@ -147,7 +147,7 @@ public:
      *
      * @return   The duplicated coil set.
      */
-    std::unique_ptr<FwdCoilSet> dup_coil_set(const mne::FiffCoordTrans& t = mne::FiffCoordTrans()) const;
+    std::unique_ptr<FwdCoilSet> dup_coil_set(const mne::Transform& t = mne::Transform()) const;
 
     //=========================================================================================================
     /**

@@ -39,7 +39,7 @@
 #include <mne/core/channel_info.h>
 #include <mne/fiff/fiff_dig_point_set.h>
 #include <mne/fiff/fiff_dig_point.h>
-#include <mne/fiff/fiff_coord_trans.h>
+#include <mne/core/transform.h>
 
 //=============================================================================================================
 // EIGEN INCLUDES
@@ -68,7 +68,7 @@ class FwdCoilSet;
 namespace mne
 {
 class FiffInfo;
-class FiffCoordTrans;
+class Transform;
 class FiffDigPointSet;
 }
 
@@ -117,7 +117,7 @@ struct HpiFitResult
 {
     std::vector<int> hpiFreqs;
     mne::FiffDigPointSet fittedCoils;
-    mne::FiffCoordTrans devHeadTrans;
+    mne::Transform devHeadTrans;
     std::vector<double> errorDistances;
     Eigen::VectorXd GoF;
     std::filesystem::path digitizerFile;
@@ -250,7 +250,7 @@ private:
      * @return Returns the seed points.
      */
     Eigen::MatrixXd computeSeedPoints(const Eigen::MatrixXd& matAmplitudes,
-                                      const mne::FiffCoordTrans& transDevHead,
+                                      const mne::Transform& transDevHead,
                                       const std::vector<double>& vecError,
                                       const Eigen::MatrixXd& matCoilsHead);
 
@@ -294,8 +294,8 @@ private:
      * @return  Returns the dev head transformation matrix.
      *
      */
-    mne::FiffCoordTrans computeDeviceHeadTransformation(const Eigen::MatrixXd& matCoilsDev,
-                                                        const Eigen::MatrixXd& matCoilsHead);
+    mne::Transform computeDeviceHeadTransformation(const Eigen::MatrixXd& matCoilsDev,
+                                                   const Eigen::MatrixXd& matCoilsHead);
 
     //=========================================================================================================
     /**
@@ -308,7 +308,7 @@ private:
      */
     std::vector<double> computeEstimationError(const Eigen::MatrixXd& matCoilsDev,
                                                const Eigen::MatrixXd& matCoilsHead,
-                                               const mne::FiffCoordTrans& transDevHead);
+                                               const mne::Transform& transDevHead);
 
     //=========================================================================================================
     /**

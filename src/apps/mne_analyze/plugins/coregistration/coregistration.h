@@ -21,7 +21,7 @@
 
 #include "coregistration_global.h"
 #include <anShared/Plugins/abstractplugin.h>
-#include <mne/fiff/fiff_coord_trans.h>
+#include <mne/core/transform.h>
 #include <mne/fiff/fiff_dig_point.h>
 #include <mne/fiff/fiff_dig_point_set.h>
 
@@ -66,7 +66,7 @@ namespace mne
 {
 class FiffDigPoint;
 class FiffDigPointSet;
-class FiffCoordTrans;
+class Transform;
 }
 //=============================================================================================================
 // DEFINE NAMESPACE SURFERPLUGIN
@@ -216,13 +216,13 @@ private:
      *
      * @return The resulting coordinate transformation from head to mri space.
      */
-    mne::FiffCoordTrans computeICP(mne::FiffCoordTrans transInit,
-                                   mne::FiffDigPointSet digSetHSP,
-                                   mne::MNEBem bemHead);
+    mne::Transform computeICP(mne::Transform transInit,
+                              mne::FiffDigPointSet digSetHSP,
+                              mne::MNEBem bemHead);
 
     //=========================================================================================================
     /**
-     * Receives FiffCoordTrans set from the worker thread and create respectively update transformation
+     * Receives mne::Transform set from the worker thread and create respectively update transformation
      */
     void createNewTrans();
 
@@ -317,7 +317,7 @@ private:
     QString m_sCurrentSelectedBem;                                           /**< The name of the currently selected Bem. */
     mne::FiffDigPointSet m_digSetHead;                                       /**< The currently selected digitizer set. */
     mne::FiffDigPointSet m_digFidMri;                                        /**< The currently selected mri fiducials. */
-    mne::FiffCoordTrans m_transHeadMri;                                      /**< The resulting head-mri transformation. */
+    mne::Transform m_transHeadMri;                                           /**< The resulting head-mri transformation. */
 
     int m_iFiducial;             /**< Currently selected fiducial. */
     bool m_bScale;               /**< Wether to apply automatic scaling. */
@@ -338,7 +338,7 @@ private:
 
     std::shared_ptr<mne::viz::CoregistrationPanel> m_pCoregPanel; /**< Controls of the co-registration. */
 
-    std::future<mne::FiffCoordTrans> m_Future; /**< Pending ICP fit; valid until its result is consumed. */
+    std::future<mne::Transform> m_Future; /**< Pending ICP fit; valid until its result is consumed. */
     QMutex m_ParameterMutex;
 };
 

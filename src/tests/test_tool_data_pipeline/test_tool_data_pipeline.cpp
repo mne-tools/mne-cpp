@@ -28,6 +28,7 @@
 #include <mne/fiff/fiff_dig_point.h>
 #include <mne/mne/mne_bem.h>
 #include <mne/mne/mne_forward_solution.h>
+#include <mne/fiff/fiff_trans_io.h>
 
 //=============================================================================================================
 // QT INCLUDES

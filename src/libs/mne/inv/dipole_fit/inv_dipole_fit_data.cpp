@@ -40,13 +40,14 @@
 #include <mne/mne/mne_cov_matrix.h>
 #include <mne/fiff/fiff_stream.h>
 #include <mne/fiff/fiff_info.h>
-#include <mne/fiff/fiff_coord_trans.h>
+#include <mne/core/transform.h>
 #include <mne/fwd/fwd_bem_model.h>
 #include <mne/mne/mne_surface.h>
 #include <mne/fwd/fwd_comp_data.h>
 #include <mne/math/simplex_algorithm.h>
 #include <mne/math/sphere.h>
 #include <mne/base/string_utils.h>
+#include <mne/fiff/fiff_trans_io.h>
 
 //=============================================================================================================
 // EIGEN INCLUDES
@@ -150,7 +151,7 @@ int InvDipoleFitData::setup_forward_model(InvDipoleFitData* d, MNECTFCompDataSet
                 return FAIL;
             d->r0 = r0_vec.head<3>();
 
-            FiffCoordTrans::apply_trans(d->r0.data(), *d->mri_head_t, true);
+            mne::Transform::apply_trans(d->r0.data(), *d->mri_head_t, true);
             mne::Log::info("Fitted sphere model origin : {:6.1f} {:6.1f} {:6.1f} mm rad = {:6.1f} mm.", 1000 * d->r0[0], 1000 * d->r0[1], 1000 * d->r0[2], 1000 * R);
         }
         d->bem_funcs = std::make_unique<dipoleFitFuncsRec>();
@@ -513,12 +514,12 @@ InvDipoleFitData* InvDipoleFitData::setup_dipole_fit_data(const std::string& mri
        * Read the coordinate transformations
        */
     if (!mriname.empty()) {
-        const auto mriHead = FiffCoordTrans::read(mne::path_from_utf8(mriname), FIFFV_COORD_MRI, FIFFV_COORD_HEAD);
+        const auto mriHead = read_trans(mne::path_from_utf8(mriname), FIFFV_COORD_MRI, FIFFV_COORD_HEAD);
         if (!mriHead) {
             mne::Log::critical("{}", mriHead.error().what());
             return nullptr;
         }
-        res->mri_head_t = std::make_unique<FiffCoordTrans>(*mriHead);
+        res->mri_head_t = std::make_unique<mne::Transform>(*mriHead);
     } else if (!bemname.empty()) {
         mne::Log::warning("Source of MRI / head transform required for the BEM model is missing");
         return nullptr;
@@ -532,16 +533,16 @@ InvDipoleFitData* InvDipoleFitData::setup_dipole_fit_data(const std::string& mri
             rot[1][0], rot[1][1], rot[1][2],
             rot[2][0], rot[2][1], rot[2][2];
         Eigen::Vector3f moveVec = Eigen::Map<Eigen::Vector3f>(move);
-        res->mri_head_t = std::make_unique<FiffCoordTrans>(FIFFV_COORD_MRI, FIFFV_COORD_HEAD, rotMat, moveVec);
+        res->mri_head_t = std::make_unique<mne::Transform>(FIFFV_COORD_MRI, FIFFV_COORD_HEAD, rotMat, moveVec);
     }
 
     res->mri_head_t->print();
-    const auto megHead = FiffCoordTrans::read(mne::path_from_utf8(measname), FIFFV_COORD_DEVICE, FIFFV_COORD_HEAD);
+    const auto megHead = read_trans(mne::path_from_utf8(measname), FIFFV_COORD_DEVICE, FIFFV_COORD_HEAD);
     if (!megHead) {
         mne::Log::critical("{}", megHead.error().what());
         return nullptr;
     }
-    res->meg_head_t = std::make_unique<FiffCoordTrans>(*megHead);
+    res->meg_head_t = std::make_unique<mne::Transform>(*megHead);
     res->meg_head_t->print();
     /*
        * Read the bad channel lists
@@ -616,7 +617,7 @@ InvDipoleFitData* InvDipoleFitData::setup_dipole_fit_data(const std::string& mri
             return nullptr;
         mne::Log::info("Head coordinate coil definitions created.");
     } else {
-        mne::Log::warning("Cannot handle computations in {} coordinates", std::string(FiffCoordTrans::frame_name(coord_frame)));
+        mne::Log::warning("Cannot handle computations in {} coordinates", std::string(mne::Transform::frame_name(coord_frame)));
         return nullptr;
     }
     /*

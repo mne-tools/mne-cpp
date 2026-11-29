@@ -27,7 +27,7 @@
 #include <mne/mri/mri_slicer.h>
 #include <mne/mri/mri_vol_data.h>
 
-#include <mne/fiff/fiff_coord_trans.h>
+#include <mne/core/transform.h>
 #include <mne/viz/figures/canvas.h>
 #include <mne/viz/figures/figure_writer.h>
 #include <mne/viz/figures/font_library.h>
@@ -232,7 +232,7 @@ int main(int argc, char* argv[])
 
     //! [mri_mgh_io_read]
     MriVolData mgh;
-    std::vector<FiffCoordTrans> extraTransforms; // e.g. Talairach, if the footer names one
+    std::vector<mne::Transform> extraTransforms; // e.g. Talairach, if the footer names one
     MriMghIO::read((dataDir + "/gradient.mgz").toStdString(), mgh, extraTransforms);
     const Matrix4f vox2ras = mgh.computeVox2Ras();            // scanner RAS, metres
     const std::vector<float> voxels = mgh.voxelDataAsFloat(); // x fastest
@@ -299,7 +299,7 @@ int main(int argc, char* argv[])
             cursor(i) = 0.001f * cursorValues[i].toFloat();
         }
         MriVolData t1;
-        std::vector<FiffCoordTrans> t1Transforms;
+        std::vector<mne::Transform> t1Transforms;
         if (QFile::exists(parser.value(t1Option)) && MriMghIO::read(parser.value(t1Option).toStdString(), t1, t1Transforms) && t1.isValid()) {
             write_slice_figure(t1.voxelDataAsFloat(), t1.dims(), t1.computeVox2RasTkr(), cursor, QFileInfo(parser.value(t1Option)).fileName().toStdString(), "surface RAS");
         } else {
