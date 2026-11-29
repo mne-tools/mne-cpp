@@ -71,6 +71,8 @@
 namespace mne
 {
 
+ACQ_STD_MEMBERS_BEGIN
+
 //=============================================================================================================
 /**
  * @brief Head–device coregistration engine driven by a Polhemus Fastrak.
@@ -677,6 +679,8 @@ private:
 
     bool solvePivotCalibration();
 };
+
+ACQ_STD_MEMBERS_END
 
 } // namespace mne
 

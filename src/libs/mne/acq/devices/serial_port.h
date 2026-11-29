@@ -39,6 +39,8 @@
 namespace mne
 {
 
+ACQ_STD_MEMBERS_BEGIN
+
 /**
  * An open serial port; move-only, closed on destruction after its output has gone out.
  *
@@ -98,6 +100,8 @@ private:
 
 /** @return The serial ports of this machine, USB-serial adapters first. */
 ACQSHARED_EXPORT std::vector<std::string> list_serial_ports();
+
+ACQ_STD_MEMBERS_END
 
 } // namespace mne
 

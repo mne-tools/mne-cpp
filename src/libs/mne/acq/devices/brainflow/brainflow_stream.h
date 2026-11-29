@@ -45,6 +45,8 @@
 namespace mne::detail
 {
 
+ACQ_STD_MEMBERS_BEGIN
+
 /**
  * @param[in] board   A BrainFlow board id or name, e.g. -1 or "synthetic".
  * @return The board's id and description from the table generated from BrainFlow, nullopt for a board it does not
@@ -172,6 +174,8 @@ private:
     std::uint64_t m_sample = 0;
     std::vector<double> m_datagram;
 };
+
+ACQ_STD_MEMBERS_END
 
 } // namespace mne::detail
 

@@ -36,7 +36,19 @@ table.
 | `SCSHAREDLIB`, `SCMEASLIB`, `SCDISPLIB` (MNE Scan) | `mne::scan` |
 | `using namespace FIFFLIB; using namespace MNELIB; ...` | `using namespace mne;` |
 | `FIFFLIB::buildDateTime()`, `buildHash()`, `buildHashLong()` and the same three in every other library | `mne::buildDateTime()`, `buildHash()`, `buildHashLong()` from `base/base_global.h` only; all libraries are built from one commit |
-| `ACQLIB::buildDateTime()`, `buildHash()`, `buildHashLong()` | `mne::acq_build_date_time()`, `acq_build_hash()`, `acq_build_hash_long()`; `mne_acq` builds without `mne_base` |
+| `ACQLIB::buildDateTime()`, `buildHash()`, `buildHashLong()` | `mne::acq_build_date_time()`, `acq_build_hash()`, `acq_build_hash_long()` |
+
+Five libraries are renamed or merged into the 3.0 layout (T13.2), without
+aliases or forwarding headers (`mne_pybridge` keeps its name):
+
+| Before | Now |
+|---|---|
+| `mne_com`, `<mne/com/...>` | `mne_network`, `<mne/network/...>`; `SerialPort` moved to `mne_acq`, `<mne/acq/devices/serial_port.h>` |
+| `mne_sts`, `<mne/sts/sts_*.h>`, `StsCovEstimators` | `mne_stats`, `<mne/stats/stats_*.h>`, `StatsCovEstimators` |
+| `mne_decoding`, `<mne/decoding/...>` | part of `mne_ml`, `<mne/ml/decoding/...>` |
+| `mne_ieeg`, `<mne/ieeg/...>`, `IeegImplantation::readBids()` | part of `mne_channels`, `<mne/channels/ieeg/...>`; `read_implantation_bids()` in `mne_bids`, `<mne/bids/bids_implantation.h>` |
+| `mne_acq_devices`, `mne_acq_polhemus` | part of `mne_acq`; it links `mne_base` and `mne_network`, builds as C++23 like the rest, and registers its device sources when it loads |
+| `ex_com`, `ex_sts_statistics` | `ex_network`, `ex_stats` |
 
 Visualization is one toolkit-free library with backends, the way MNE-Python
 has `mne.viz` and its backends:

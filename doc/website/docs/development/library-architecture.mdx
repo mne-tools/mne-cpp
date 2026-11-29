@@ -7,7 +7,7 @@ sidebar_label: Library Architecture
 
 :::info Status
 Design for MNE-CPP 3.0, partly implemented: the renames and merges of step 2 of the
-work plan are done (`network`, `python`, `stats`, `ml/decoding`, `channels/ieeg`, and
+work plan are done (`network`, `stats`, `ml/decoding`, `channels/ieeg`, and
 `acq` with its devices); `core`, `io`, `engine`, `ml_onnx` and the dissolution of `mne`
 are not yet. It describes how the libraries are organised so that programmers find
 things where they expect them, without pulling in dependencies they do not need, and
@@ -47,12 +47,12 @@ without aliases or forwarding headers, and the release notes list every change.
   MNE-Python's top level: `mne::Raw`, `mne::Epochs`, `mne::Evoked`,
   `mne::Covariance`, `mne::Info`. In `io`, the prefix is the format: `FiffStream` is in
   `io/fiff`, `EdfReader` in `io/edf`. Elsewhere the prefix is the library: `BidsPath`
-  is in `bids`, `StatsTtest` in `stats`, `PythonRunner` in `python`.
+  is in `bids`, `StatsTtest` in `stats`, `PythonRunner` in `pybridge`.
 - **Parts are subfolders.** A library groups its parts in subfolders, which belong to
   it: `<mne/acq/devices/...>`, `<mne/ml/decoding/...>`, `<mne/channels/ieeg/...>`.
 - **Nothing is dragged in.** Grouping parts must not give a library's users
   dependencies they would not otherwise need. Besides what its purpose requires, a
-  library may depend only on the foundation, `base`, `math`, `network` and `python`,
+  library may depend only on the foundation, `base`, `math`, `network` and `pybridge`,
   which are small and have no external dependencies. A part that needs more stays its
   own library in its subfolder, as a bridge or a backend: `acq/fiff`, `acq/lsl`,
   `ml/backends/onnx`, `viz/backends/qt`, `viz/backends/sdl`.
@@ -70,7 +70,7 @@ without aliases or forwarding headers, and the release notes list every change.
 | `base` | Errors, logging, JSON, CBOR and XML, threads, strings, paths, command line | `mne.utils` | – |
 | `math` | Linear algebra, numerics, geometry | (NumPy, SciPy) | – |
 | `network` | TCP, UDP; the engine's control channel | – | renamed from `com`; the serial port moves to `acq` |
-| `python` | Running Python, managed environments, exchanging arrays | – | renamed from `pybridge` |
+| `pybridge` | Running Python, managed environments, exchanging arrays | – | keeps its name: `python` would read like Python itself or like MNE-Python |
 | `lsl` | Lab Streaming Layer | MNE-LSL | – |
 | `report` | HTML reports | `mne.report` | – |
 | `core` | The data model, independent of file formats: measurement info, channels, digitisation, coordinate transforms, projections, compensation, raw data, epochs, evoked responses, covariance, events, annotations | `mne.Info`, `mne.io.Raw`, `mne.Epochs`, `mne.Evoked`, `mne.Covariance`, `mne.Annotations`, `mne.Transform` | new; the data structures of `fiff` and `mne` |
@@ -103,7 +103,7 @@ A library depends only on libraries in lower levels, as today:
 |---|---|
 | 0 | `base` |
 | 1 | `math`, `network` |
-| 2 | `python`, `lsl`, `report`, `acq`, `core` |
+| 2 | `pybridge`, `lsl`, `report`, `acq`, `core` |
 | 3 | `io`, `fs`, `mna`, `ml`, `channels`, `acq_lsl` |
 | 4 | `mri`, `bids`, `stats`, `ml_onnx` |
 | 5 | `fwd`, `acq_fiff` |
@@ -119,7 +119,7 @@ A library depends only on libraries in lower levels, as today:
 |---|---|---|
 | `acq_devices`, `acq_polhemus` into `acq` | `base`, `network` | Foundation only; in 2.x `acq` was built without `mne_base` |
 | `ieeg` into `channels` | none | Its BIDS reader moves to `bids`, so `channels` stays on `base` and `math` |
-| `decoding` into `ml` | `math`, `python` | Foundation only; ONNX Runtime stays out, in `ml_onnx` |
+| `decoding` into `ml` | `math`, `pybridge` | Foundation only; ONNX Runtime stays out, in `ml_onnx` |
 | Data structures of `fiff` and `mne` into `core` | none | They need only `base` and `math`; `io` depends on `core`, and code that only processes data no longer links any file format |
 | EDF and BrainVision readers from `bids` into `io` | none | They need only `core`; `bids` depends on `io` |
 | Remaining `mne` into `fwd` and `inv` | none | `fwd` and `inv` already depend on everything these structures need |
@@ -129,7 +129,7 @@ program that acquires without recording links neither FIFF, BIDS nor LSL.
 
 ### Kept separate on purpose
 
-- **`math` and `python` stay out of `base`.** Linear algebra is an area of its own,
+- **`math` and `pybridge` stay out of `base`.** Linear algebra is an area of its own,
   and Python interoperability needs a Python installation at run time; hiding either
   in `base` would make it hard to find.
 - **`lsl` stays out of `io`.** `io` handles data at rest in files; LSL moves data live
@@ -213,7 +213,7 @@ Smaller fixes that make the libraries read as one:
   FIFF file would link acquisition.
 - **One `acq` including recording and LSL** would make every acquisition program link
   FIFF, BIDS and LSL.
-- **Merging `math` and `python` into `base`** would save two targets but hide both
+- **Merging `math` and `pybridge` into `base`** would save two targets but hide both
   behind a name that does not say what is inside.
 
 ## Static and embedded builds
@@ -238,7 +238,6 @@ changes (headers under `mne/`, one namespace `mne`), so users migrate once:
 | 2.x | 3.0 |
 |---|---|
 | `mne_com`, `<mne/com/...>` | `network`, `<mne/network/...>`; `SerialPort` in `<mne/acq/...>` |
-| `mne_pybridge`, `<mne/pybridge/...>` | `python`, `<mne/python/...>` |
 | `mne_sts`, `<mne/sts/...>`, `StsCovEstimators` | `stats`, `<mne/stats/...>`, `StatsCovEstimators` |
 | `mne_decoding`, `<mne/decoding/...>` | `ml`, `<mne/ml/decoding/...>` |
 | `MlOnnxModel` in `mne_ml`, `MLTrainer` | `ml_onnx`, `<mne/ml/backends/onnx/...>`; `MlTrainer` |
@@ -257,7 +256,7 @@ changes (headers under `mne/`, one namespace `mne`), so users migrate once:
 1. **Policy.** New levels in `scripts/quality/dependency_policy.json`, checked by the
    dependency audit, with each merge's allowed dependencies as listed above, and a
    check that every library has its umbrella header.
-2. **Renames and merges.** `network`, `python`, `stats`, `ml/decoding`,
+2. **Renames and merges.** `network`, `stats`, `ml/decoding`,
    `channels/ieeg` and `acq`.
 3. **Data model and formats.** `core` with the data structures of `fiff` and `mne`,
    merging the duplicates; `io` with `io/fiff` and the EDF and BrainVision readers from

@@ -69,7 +69,7 @@ component_management:
       name: libs/mne/bids
       paths:
         - src/libs/mne/bids/**
-    - component_id: libs_com
+    - component_id: libs_network
       name: libs/mne/network
       paths:
         - src/libs/mne/network/**
@@ -77,10 +77,6 @@ component_management:
       name: libs/mne/connectivity
       paths:
         - src/libs/mne/connectivity/**
-    - component_id: libs_ml_decoding
-      name: libs/mne/ml/decoding
-      paths:
-        - src/libs/mne/ml/decoding/**
     - component_id: libs_viz
       name: libs/mne/viz
       paths:
@@ -101,10 +97,6 @@ component_management:
       name: libs/mne/fwd
       paths:
         - src/libs/mne/fwd/**
-    - component_id: libs_channels_ieeg
-      name: libs/mne/channels/ieeg
-      paths:
-        - src/libs/mne/channels/ieeg/**
     - component_id: libs_inv
       name: libs/mne/inv
       paths:

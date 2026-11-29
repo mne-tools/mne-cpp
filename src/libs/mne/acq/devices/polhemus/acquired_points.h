@@ -48,6 +48,8 @@
 namespace mne
 {
 
+ACQ_STD_MEMBERS_BEGIN
+
 //=============================================================================================================
 /**
  * @brief Logical category of a captured point.
@@ -272,6 +274,8 @@ private:
     std::map<int, Eigen::Vector3f> m_twin_fiducials; ///< BEM-space fiducials keyed by FiducialId
     std::function<void()> m_on_changed;
 };
+
+ACQ_STD_MEMBERS_END
 
 } // namespace mne
 
