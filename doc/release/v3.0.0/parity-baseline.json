@@ -153,12 +153,6 @@
     },
     {
       "path": "doc/dev-notes/v3.0.0-requirements.md",
-      "line": 289,
-      "text": "100% line in the local coverage build, oracle values from MNE-Python",
-      "status": "unsupported"
-    },
-    {
-      "path": "doc/dev-notes/v3.0.0-requirements.md",
       "line": 290,
       "text": "100% line in the local coverage build, oracle values from MNE-Python",
       "status": "unsupported"
@@ -166,6 +160,12 @@
     {
       "path": "doc/dev-notes/v3.0.0-requirements.md",
       "line": 291,
+      "text": "100% line in the local coverage build, oracle values from MNE-Python",
+      "status": "unsupported"
+    },
+    {
+      "path": "doc/dev-notes/v3.0.0-requirements.md",
+      "line": 292,
       "text": "98.4% in the local coverage build; oracle values from MNE-Python",
       "status": "unsupported"
     }

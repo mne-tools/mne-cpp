@@ -50,9 +50,9 @@ gap_analysis.py inventories 14 public MNE-Python namespaces; mne.viz, mne.report
 | Location | Claim | Status |
 |---|---|---|
 | `doc/dev-notes/gap-analysis.md:17` | parity: **55.7% | generated-with-denominator |
-| `doc/dev-notes/v3.0.0-requirements.md:289` | 100% line in the local coverage build, oracle values from MNE-Python | unsupported |
 | `doc/dev-notes/v3.0.0-requirements.md:290` | 100% line in the local coverage build, oracle values from MNE-Python | unsupported |
-| `doc/dev-notes/v3.0.0-requirements.md:291` | 98.4% in the local coverage build; oracle values from MNE-Python | unsupported |
+| `doc/dev-notes/v3.0.0-requirements.md:291` | 100% line in the local coverage build, oracle values from MNE-Python | unsupported |
+| `doc/dev-notes/v3.0.0-requirements.md:292` | 98.4% in the local coverage build; oracle values from MNE-Python | unsupported |
 
 ## Equivalence claims
 
