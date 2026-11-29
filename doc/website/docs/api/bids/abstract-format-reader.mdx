@@ -142,18 +142,18 @@ Read a segment of raw data.
 
 ## Example
 
-- Start here: [ex_bids](../../examples/bids/ex_bids.mdx) — BIDS library: paths, sidecar TSVs, BrainVision/EDF readers and a raw-data round trip.
+- Start here: [ex_bids](../../examples/viz/ex_bids.mdx) — BIDS library: paths, sidecar TSVs, BrainVision/EDF readers and a raw-data round trip.
 - Full source: [`src/examples/ex_bids/main.cpp`](https://github.com/mne-tools/mne-cpp/tree/staging/src/examples/ex_bids/main.cpp)
 - Build target: `ex_bids` (runs under CTest)
 - Data: [mne-cpp-test-data](https://github.com/mne-tools/mne-cpp-test-data)
 
 ## Used in examples
 
-### [ex_bids](../../examples/bids/ex_bids.mdx)
+### [ex_bids](../../examples/viz/ex_bids.mdx)
 
 BIDS library: paths, sidecar TSVs, BrainVision/EDF readers and a raw-data round trip.
 
-````cpp title="src/examples/ex_bids/main.cpp, line 138"
+````cpp title="src/examples/ex_bids/main.cpp, line 191"
 std::unique_ptr<AbstractFormatReader> edf = BidsRawData::create_reader(".edf"); // or construct EDFReader directly
 const bool edfOpen = edf->open(BIDSPath(root, "02", "01", "rest", "eeg", "eeg", ".edf").file_path());
 const mne::FiffInfo edfInfo = edf->info();

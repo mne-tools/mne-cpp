@@ -181,7 +181,7 @@ Reconstructs M/EEG signals from which the dynamics described by the excluded com
 
 Spatial decoders and ICA labelling on synthetic mixtures with a known ground truth.
 
-````cpp title="src/examples/ex_decoding/main.cpp, line 170"
+````cpp title="src/examples/ex_decoding/main.cpp, line 305"
 DecodingSsd ssd(2);
 ssd.fit(continuous, kSFreq, 8.0, 12.0, 3.0, 20.0); // signal band, flanking noise band
 const MatrixXd rhythm = ssd.transform(continuous); // components x samples, strongest SNR first

@@ -190,6 +190,27 @@ Starts recording `stream` into a BIDS dataset; `stop()` writes the sidecars (cha
 
 ## Used in examples
 
+### [ex_acq_devices](../../examples/acq/ex_acq_devices.mdx)
+
+Pick an acquisition device or its simulator, watch it, record it to FIFF and play the recording back.
+
+````cpp title="src/examples/ex_acq_devices/main.cpp, line 516"
+    m_path = m_folder / name;
+    AcqRecorderOptions options;
+    options.device = device->description();
+    auto recorder = AcqRecorder::start(device->stream(), m_path.string(), options);
+    if (!recorder) {
+        return fail(recorder.error().text());
+    }
+    m_recorder.emplace(std::move(*recorder));
+}
+const auto info = device->stream().info();
+m_channels = static_cast<Eigen::Index>(info->channelCount());
+m_sfreq = info->sfreq;
+m_width = std::max<Eigen::Index>(2, static_cast<Eigen::Index>(kWindowSeconds * m_sfreq));
+m_sweep = Eigen::MatrixXd::Zero(m_channels, m_width);
+````
+
 ### [ex_acq_record](../../examples/acq/ex_acq_record.mdx)
 
 Record an acquisition source to FIFF and to a BIDS dataset while it runs, and read the file back.
@@ -209,27 +230,6 @@ while (recorder->isRecording()) { // a session of fixed duration ends the stream
 device->close();
 if (const AcqError error = recorder->stop(); !error.ok()) {
     std::fprintf(stderr, "%s\n", error.text().c_str());
-````
-
-### [ex_acq_devices](../../examples/acq/ex_acq_devices.mdx)
-
-Pick an acquisition device or its simulator, watch it, record it to FIFF and play the recording back.
-
-````cpp title="src/examples/ex_acq_devices/main.cpp, line 502"
-    m_path = m_folder / name;
-    AcqRecorderOptions options;
-    options.device = device->description();
-    auto recorder = AcqRecorder::start(device->stream(), m_path.string(), options);
-    if (!recorder) {
-        return fail(recorder.error().text());
-    }
-    m_recorder.emplace(std::move(*recorder));
-}
-const auto info = device->stream().info();
-m_channels = static_cast<Eigen::Index>(info->channelCount());
-m_sfreq = info->sfreq;
-m_width = std::max<Eigen::Index>(2, static_cast<Eigen::Index>(kWindowSeconds * m_sfreq));
-m_sweep = Eigen::MatrixXd::Zero(m_channels, m_width);
 ````
 
 ## Authors of this file

@@ -298,6 +298,27 @@ Stores the panel in `store`, under the keys `load()` reads.
 
 ## Used in examples
 
+### [ex_read_fwd_disp_3D](../../examples/viz_qt/ex_read_fwd_disp_3D.mdx)
+
+Read a forward solution and show its source space with the FreeSurfer parcellation in 3D.
+
+````cpp title="src/examples/ex_read_fwd_disp_3D/main.cpp, line 160"
+Canvas canvas(3 * kWidth, kTitle + kHeight, Color::white());
+canvas.set_antialiasing(true);
+canvas.set_font(font);
+struct Panel
+{
+    ViewPreset preset;
+    bool surfaces;
+    bool rightSources;
+    std::string title;
+};
+const std::array<Panel, 3> panels{{{ViewPreset::Left, true, false, std::format("{} parcellation on the {} surface", atlas, type)},
+                                   {ViewPreset::Left, false, false, "left source points by parcel, from the left"},
+                                   {ViewPreset::Top, false, true, "source points by parcel, from above"}}};
+for (std::size_t i = 0; i < panels.size(); ++i) {
+````
+
 ### [ex_scene_sdl](../../examples/viz/ex_scene_sdl.mdx)
 
 Trace view in an SDL3 window, without Qt: mne_scene's view and software renderer in another toolkit.

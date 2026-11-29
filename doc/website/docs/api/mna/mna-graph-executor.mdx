@@ -128,17 +128,17 @@ Stops a running stream, releasing the plugins in reverse topological order.
 
 ## Example
 
-- Start here: [ex_mna](../../examples/mna/ex_mna.mdx) — MNA library: register operations, build and run a graph, bind parameters and save a project.
+- Start here: [ex_mna](../../examples/viz/ex_mna.mdx) — MNA library: register operations, build and run a graph, bind parameters and save a project.
 - Full source: [`src/examples/ex_mna/main.cpp`](https://github.com/mne-tools/mne-cpp/tree/staging/src/examples/ex_mna/main.cpp)
 - Build target: `ex_mna` (runs under CTest)
 
 ## Used in examples
 
-### [ex_mna](../../examples/mna/ex_mna.mdx)
+### [ex_mna](../../examples/viz/ex_mna.mdx)
 
 MNA library: register operations, build and run a graph, bind parameters and save a project.
 
-````cpp title="src/examples/ex_mna/main.cpp, line 164"
+````cpp title="src/examples/ex_mna/main.cpp, line 172"
 MnaGraphExecutor::Context ctx = MnaGraphExecutor::execute(graph);
 const double first = number(ctx.results, "shift::out"); // "nodeId::port"
 const double gainAfterFirst = graph.param_tree.param("scale/gain").to_double();

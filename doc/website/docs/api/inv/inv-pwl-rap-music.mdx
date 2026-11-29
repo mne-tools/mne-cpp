@@ -146,7 +146,7 @@ Even so the base class RAP MUSIC implementation is called.
 
 Inverse library: LCMV and DICS beamformers and the RAP-MUSIC family of dipole scanners.
 
-````cpp title="src/examples/ex_inv_beamformer/main.cpp, line 154"
+````cpp title="src/examples/ex_inv_beamformer/main.cpp, line 397"
 InvRapMusic rap(fwd, false, 1, 0.5); // one correlated pair, subspace correlation >= 0.5
 rap.calculateInverse(measured, pairs);
 std::vector<InvDipolePair<double>> powellPairs;
@@ -156,26 +156,49 @@ ok &= expect(pairs.size() == 1 && isPair(pairs[0], 10, 50) && pairs[0].m_vCorrel
              std::format("InvRapMusic/InvPwlRapMusic/InvDipolePair: the exhaustive scan finds sources 10 and 50 (correlation 1), Powell a pair at {:.4f}", powellPairs.empty() ? 0.0 : powellPairs[0].m_vCorrelation));
 ````
 
-### [ex_clustered_inverse_pwl_rap_music_raw](../../examples/inv/ex_clustered_inverse_pwl_rap_music_raw.mdx)
+### [ex_roi_clustered_inverse_pwl_rap_music](../../examples/inv/ex_roi_clustered_inverse_pwl_rap_music.mdx)
 
-Average a raw recording and localize dipole pairs with Powell RAP-MUSIC on a parcellation-clustered forward solution.
+Restrict the forward solution to selected parcellation labels and localize dipole pairs with Powell RAP-MUSIC.
 
-````cpp title="src/examples/ex_clustered_inverse_pwl_rap_music_raw/main.cpp, line 387"
-//
-// Compute inverse solution
-//
-InvPwlRapMusic t_pwlRapMusic(t_clusteredFwd, false, numDipolePairs);
+````cpp title="src/examples/ex_roi_clustered_inverse_pwl_rap_music/main.cpp, line 367"
+ *
+ * @return Whether the figures were written.
+ */
+bool writeWindowFigures(const InvPwlRapMusic& rapMusic, const Eigen::MatrixXd& data, Eigen::Index window, float tmin, float tstep, const MNEForwardSolution& fwd,
+                        FsSurfaceSet& surfaces, const std::string& what, bool markScanned = false)
+{
+    if (window <= 0 || data.cols() < window) {
+        return false;
+    }
+    const Eigen::Index windows = (data.cols() + window - 1) / window;
+    std::vector<double> centres;
+    std::vector<std::vector<InvDipolePair<double>>> found;
+    centres.reserve(static_cast<std::size_t>(windows));
+    found.reserve(static_cast<std::size_t>(windows));
 ````
 
-### [ex_inverse_pwl_rap_music](../../examples/inv/ex_inverse_pwl_rap_music.mdx)
+### [ex_st_clustered_inverse_pwl_rap_music](../../examples/inv/ex_st_clustered_inverse_pwl_rap_music.mdx)
 
-Localize dipole pairs in the sample evoked response with Powell-accelerated RAP-MUSIC on a clustered forward solution.
+Localize dipole pairs in single trials of a raw recording with Powell RAP-MUSIC on a clustered forward solution.
 
-````cpp title="src/examples/ex_inverse_pwl_rap_music/main.cpp, line 141"
-InvPwlRapMusic t_pwlRapMusic(t_clusteredFwd, false, numDipolePairs);
+````cpp title="src/examples/ex_st_clustered_inverse_pwl_rap_music/main.cpp, line 369"
+ *
+ * @return Whether the figures were written.
+ */
+bool writeWindowFigures(const InvPwlRapMusic& rapMusic, const Eigen::MatrixXd& data, Eigen::Index window, float tmin, float tstep, const MNEForwardSolution& fwd,
+                        FsSurfaceSet& surfaces, const std::string& what, bool markScanned = false)
+{
+    if (window <= 0 || data.cols() < window) {
+        return false;
+    }
+    const Eigen::Index windows = (data.cols() + window - 1) / window;
+    std::vector<double> centres;
+    std::vector<std::vector<InvDipolePair<double>>> found;
+    centres.reserve(static_cast<std::size_t>(windows));
+    found.reserve(static_cast<std::size_t>(windows));
 ````
 
-Also used in [ex_roi_clustered_inverse_pwl_rap_music](../../examples/inv/ex_roi_clustered_inverse_pwl_rap_music.mdx), [ex_st_clustered_inverse_pwl_rap_music](../../examples/inv/ex_st_clustered_inverse_pwl_rap_music.mdx).
+Also used in [ex_clustered_inverse_pwl_rap_music_raw](../../examples/inv/ex_clustered_inverse_pwl_rap_music_raw.mdx), [ex_inverse_pwl_rap_music](../../examples/inv/ex_inverse_pwl_rap_music.mdx).
 
 ## Authors of this file
 

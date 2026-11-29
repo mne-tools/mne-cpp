@@ -108,7 +108,7 @@ No header; pure numeric matrix (n_vertices × n_times).
 
 Inverse library: minimum-norm estimates, resolution matrices, label time courses, sparse solvers and source-estimate I/O.
 
-````cpp title="src/examples/ex_inv_api/main.cpp, line 293"
+````cpp title="src/examples/ex_inv_api/main.cpp, line 553"
 const std::filesystem::path csvPath = tmp.filePath("v1-dspm.csv").toStdU16String();
 const bool csvWritten = InvSourceEstimateIO::write_csv(stc, csvPath);
 const InvSourceEstimate fromCsv = InvSourceEstimateIO::read_csv(csvPath);

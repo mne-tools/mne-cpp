@@ -75,18 +75,18 @@ Returns `name` in matching form.
 
 ## Example
 
-- Start here: [ex_mne_api](../../examples/fs/ex_mne_api.mdx) — MNE library: BEM surfaces, surface projection, ICP, source spaces and epochs.
+- Start here: [ex_mne_api](../../examples/viz/ex_mne_api.mdx) — MNE library: BEM surfaces, surface projection, ICP, source spaces and epochs.
 - Full source: [`src/examples/ex_mne_api/main.cpp`](https://github.com/mne-tools/mne-cpp/tree/staging/src/examples/ex_mne_api/main.cpp)
 - Build target: `ex_mne_api` (runs under CTest)
 - Data: [mne-cpp-test-data](https://github.com/mne-tools/mne-cpp-test-data)
 
 ## Used in examples
 
-### [ex_mne_api](../../examples/fs/ex_mne_api.mdx)
+### [ex_mne_api](../../examples/viz/ex_mne_api.mdx)
 
 MNE library: BEM surfaces, surface projection, ICP, source spaces and epochs.
 
-````cpp title="src/examples/ex_mne_api/main.cpp, line 506"
+````cpp title="src/examples/ex_mne_api/main.cpp, line 683"
 // mne.channels.read_layout("Vectorview-all.lout", scale=False): 306 viewports in -85 ... 90 x -83 ... 75, MEG 0113 at (-73.4162, 33.4167); 138 boxes left of x = 0
 ok &= expect(layout && layout->ports.size() == 306 && (positions.at("MEG 0113") - Eigen::Vector2d(-73.416206, 33.416687)).lpNorm<1>() < 1e-4 && leftHalf == 138 && shownTriplet == 3,
              "MNELayout/MNELayoutPort: Vectorview layout like mne.channels.read_layout, zoom and channel matching");

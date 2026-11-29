@@ -46,7 +46,7 @@ auto controller = input->stream().reader(AcqReader::ReadMode::LowLatency);
 
 Closed-loop acquisition and stimulation with mne_acq, and its sustained throughput per device class.
 
-````cpp title="src/examples/ex_acq_performance/main.cpp, line 693"
+````cpp title="src/examples/ex_acq_performance/main.cpp, line 701"
 AcqReaderOptions gating;
 gating.gating = true;
 auto dac = stimulator->stream().reader(AcqReader::ReadMode::Lossless, gating);

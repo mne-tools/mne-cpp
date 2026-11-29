@@ -20,8 +20,15 @@ Data model for a single 2-D MRI volume slice.
 Holds the greyscale slice image, orientation metadata, and the slice-to-world transform. Generates a textured quad and vertex/UV data for upload to a QRhi renderer via the slice.vert / slice.frag shaders.
 
 ```cpp title="src/examples/ex_disp3d_scene/main.cpp"
-QImage axial(256, 256, QImage::Format_Grayscale8);
-axial.fill(128);
+QImage axial(256, 256, QImage::Format_Grayscale8); // a phantom: head, brain and two ventricles
+axial.fill(0);
+QPainter phantom(&axial);
+phantom.setPen(Qt::NoPen);
+for (const auto& [grey, x, rx, ry] : {std::tuple{90, 128, 100, 120}, std::tuple{170, 128, 86, 106}, std::tuple{40, 112, 8, 30}, std::tuple{40, 144, 8, 30}}) {
+    phantom.setBrush(QColor(grey, grey, grey));
+    phantom.drawEllipse(QPoint(x, 128), rx, ry);
+}
+phantom.end();
 Matrix4d voxelToWorld = Matrix4d::Identity(); // 1 mm voxels, origin at the volume centre
 voxelToWorld.block<3, 1>(0, 3) = Vector3d(-128.0, -128.0, -128.0);
 SliceObject slice;

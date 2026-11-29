@@ -12,7 +12,7 @@ Closed-loop acquisition and stimulation with mne_acq, and its sustained throughp
 
 <ExampleFacts name="ex_acq_performance" />
 
-**Libraries:** [Acquisition](../../api/acq/index.mdx)
+**Libraries:** [Acquisition](../../api/acq/index.mdx), [Visualization](../../api/viz/index.mdx)
 
 ## What it demonstrates
 
@@ -39,14 +39,14 @@ The documented classes this example uses most:
 
 | Class | Library |
 |---|---|
+| [`Color`](../../api/viz/color.mdx) | Visualization |
 | [`AcqReader`](../../api/acq/acq-reader.mdx) | Acquisition |
+| [`Rect`](../../api/viz/rect.mdx) | Visualization |
+| [`Brush`](../../api/viz/brush.mdx) | Visualization |
 | [`AcqWriter`](../../api/acq/acq-writer.mdx) | Acquisition |
+| [`Pen`](../../api/viz/pen.mdx) | Visualization |
 | [`AcqStreamInfo`](../../api/acq/acq-stream-info.mdx) | Acquisition |
 | [`AcqTimebase`](../../api/acq/acq-timebase.mdx) | Acquisition |
-| [`AcqEvent`](../../api/acq/acq-event.mdx) | Acquisition |
-| [`AcqThreadPolicy`](../../api/acq/acq-thread-policy.mdx) | Acquisition |
-| [`AcqConvertOptions`](../../api/acq/acq-convert-options.mdx) | Acquisition |
-| [`AcqMatrixRef`](../../api/acq/acq-matrix-ref.mdx) | Acquisition |
 
 ## Used in the API reference
 
@@ -74,6 +74,9 @@ The documented classes this example uses most:
 - [AcqViewBase](../../api/acq/acq-view-base.mdx)
 - [AcqWriteView](../../api/acq/acq-write-view.mdx)
 - [AcqWriter](../../api/acq/acq-writer.mdx)
+- [Brush](../../api/viz/brush.mdx)
+- [Command](../../api/viz/command.mdx)
+- [Transform](../../api/viz/transform.mdx)
 
 ## Source
 
@@ -114,6 +117,11 @@ The documented classes this example uses most:
 //=============================================================================================================
 
 #include <mne/acq/acq.h>
+#include <mne/viz/figures/canvas.h>
+#include <mne/viz/figures/display_list.h>
+#include <mne/viz/figures/figure_writer.h>
+#include <mne/viz/figures/font_library.h>
+#include <mne/viz/figures/font_text_metrics.h>
 #if defined(_WIN32)
 #define NOMINMAX
 #include <io.h>
@@ -138,8 +146,11 @@ The documented classes this example uses most:
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
+#include <format>
 #include <new>
+#include <string>
 #include <string_view>
+#include <utility>
 #include <thread>
 #include <vector>
 
@@ -856,6 +867,113 @@ bool runClosedLoop(double seconds)
 // PART 2: SUSTAINED THROUGHPUT PER DEVICE CLASS
 //=============================================================================================================
 
+/** Values of one series per row of a log-scale panel, drawn as bars from the left edge or as dots. */
+struct LogSeries
+{
+    std::string label;
+    viz::Color color;
+    std::vector<double> values;
+    bool bars = false;
+};
+
+/** One row per name with each series on a logarithmic x axis from @p lo to @p hi (powers of ten). */
+viz::DisplayList log_panel(const std::string& title, const std::string& xLabel, const std::vector<std::string>& names, const std::vector<LogSeries>& series,
+                           double lo, double hi, double width, double height, const viz::TextMetrics& metrics, const viz::Font& font)
+{
+    const double line = metrics.height(font);
+    const double left = 290.0;
+    const double top = 2.0 * line + 14.0;
+    const double plotWidth = width - left - 20.0;
+    const double plotHeight = height - top - 4.0 * line - 26.0;
+    const double rowHeight = plotHeight / static_cast<double>(names.size());
+    const auto xOf = [&](double v) {
+        return left + (std::log10(v) - std::log10(lo)) / (std::log10(hi) - std::log10(lo)) * plotWidth;
+    };
+    viz::Canvas canvas(width, height, viz::Color::white());
+    canvas.set_antialiasing(true);
+    viz::Font titleFont = font;
+    titleFont.pixel_size *= 1.25;
+    titleFont.bold = true;
+    canvas.set_font(titleFont);
+    canvas.set_pen(viz::Color{51, 51, 51});
+    canvas.draw_text(viz::Rect{0, 4, width, 1.5 * line}, viz::Align::Center, title);
+    canvas.set_font(font);
+    const auto decades = static_cast<int>(std::llround(std::log10(hi / lo)));
+    for (int k = 0; k <= decades; ++k) {
+        const double decade = lo * std::pow(10.0, k);
+        const double x = xOf(decade);
+        canvas.set_pen(viz::Pen{{225, 225, 225}, 1});
+        canvas.draw_line({x, top}, {x, top + plotHeight});
+        canvas.set_pen(viz::Color{51, 51, 51});
+        canvas.draw_text(viz::Rect{x - 40, top + plotHeight + 4, 80, line}, viz::Align::HCenter | viz::Align::Top, std::format("{:g}", decade));
+    }
+    canvas.draw_text(viz::Rect{left, top + plotHeight + line + 8, plotWidth, line}, viz::Align::Center, xLabel);
+    std::size_t barCount = 0;
+    for (const LogSeries& s : series) {
+        barCount += s.bars ? 1 : 0;
+    }
+    for (std::size_t row = 0; row < names.size(); ++row) {
+        const double y = top + static_cast<double>(row) * rowHeight;
+        canvas.set_pen(viz::Color{51, 51, 51});
+        canvas.draw_text(viz::Rect{0, y, left - 10, rowHeight}, viz::Align::Right | viz::Align::VCenter, names[row]);
+        std::size_t bar = 0;
+        for (const LogSeries& s : series) {
+            const double v = row < s.values.size() ? s.values[row] : 0.0;
+            if (!(v > 0.0)) {
+                continue;
+            }
+            const double x = xOf(std::clamp(v, lo, hi));
+            if (s.bars) {
+                const double h = 0.7 * rowHeight / static_cast<double>(std::max<std::size_t>(barCount, 1));
+                canvas.fill_rect(viz::Rect{left, y + 0.15 * rowHeight + static_cast<double>(bar) * h, x - left, h - 1.0}, viz::Brush::solid(s.color));
+                ++bar;
+            } else {
+                canvas.set_pen(viz::Pen{viz::Color::white(), 0.8});
+                canvas.set_brush(viz::Brush::solid(s.color));
+                canvas.draw_ellipse({x, y + 0.5 * rowHeight}, 5.0, 5.0);
+                canvas.set_brush(viz::Brush{});
+            }
+        }
+    }
+    canvas.set_pen(viz::Pen{{136, 136, 136}, 1});
+    canvas.draw_rect(viz::Rect{left, top, plotWidth, plotHeight});
+    double x = left;
+    const double y = top + plotHeight + 2.0 * line + 16.0;
+    for (const LogSeries& s : series) {
+        canvas.set_pen(viz::Pen{viz::Color::white(), 0.8});
+        canvas.set_brush(viz::Brush::solid(s.color));
+        if (s.bars) {
+            canvas.fill_rect(viz::Rect{x, y + 2, 14, line - 4}, viz::Brush::solid(s.color));
+        } else {
+            canvas.draw_ellipse({x + 7, y + 0.5 * line}, 5.0, 5.0);
+        }
+        canvas.set_brush(viz::Brush{});
+        canvas.set_pen(viz::Color{51, 51, 51});
+        canvas.draw_text(viz::Rect{x + 20, y, 300, line}, viz::Align::Left | viz::Align::VCenter, s.label);
+        x += 20 + metrics.advance(font, s.label) + 24;
+    }
+    return canvas.take();
+}
+
+/** Draws @p panel into @p figure with its top-left corner at (@p x, @p y); the figure grows to hold it. */
+void place(viz::DisplayList& figure, const viz::DisplayList& panel, double x, double y)
+{
+    figure.width = std::max(figure.width, x + panel.width);
+    figure.height = std::max(figure.height, y + panel.height);
+    figure.background = figure.background ? figure.background : panel.background;
+    const viz::Transform shift = viz::Transform::translation(x, y);
+    figure.commands.reserve(figure.commands.size() + panel.commands.size());
+    for (viz::Command command : panel.commands) {
+        command.transform = command.transform * shift;
+        for (viz::Clip& clip : command.clips) {
+            clip.transform = clip.transform * shift;
+        }
+        figure.commands.push_back(std::move(command));
+    }
+}
+
+//=============================================================================================================
+
 struct DeviceClass
 {
     const char* name;
@@ -1049,6 +1167,8 @@ bool runThroughput(double seconds)
     std::printf("  %-38s %10s %10s %6s %9s %18s %7s\n", "device class", "offered", "recorded", "lost", "checksum",
                 "wake p50/p99/p99.9", "allocs");
     bool ok = true;
+    std::vector<ThroughputResult> results;
+    results.reserve(kClasses.size());
     for (const DeviceClass& dev : kClasses) {
         const ThroughputResult r = measure(dev, seconds);
         std::array<char, 40> lat{};
@@ -1069,7 +1189,33 @@ bool runThroughput(double seconds)
                     lat.data(), static_cast<unsigned long long>(r.allocations));
         std::fflush(stdout);
         ok = ok && r.allocations == 0 && (r.lost != 0 || r.checksumOk);
+        results.push_back(r);
     }
+
+    // Throughput and wake-up latency per device class, as measured above
+    std::vector<std::string> names;
+    LogSeries offered{"offered", viz::Color{170, 170, 170}, {}, true};
+    LogSeries recorded{"recorded (checksummed)", viz::Color{70, 130, 180}, {}, true};
+    LogSeries p50{"p50", viz::Color{85, 168, 104}, {}};
+    LogSeries p99{"p99", viz::Color{221, 132, 82}, {}};
+    LogSeries p999{"p99.9", viz::Color{200, 60, 40}, {}};
+    for (std::size_t i = 0; i < kClasses.size(); ++i) {
+        names.emplace_back(kClasses[i].name);
+        offered.values.push_back(results[i].offeredMBs);
+        recorded.values.push_back(results[i].deliveredMBs);
+        p50.values.push_back(static_cast<double>(std::max<std::int64_t>(results[i].p50, 1)));
+        p99.values.push_back(static_cast<double>(std::max<std::int64_t>(results[i].p99, 1)));
+        p999.values.push_back(static_cast<double>(std::max<std::int64_t>(results[i].p999, 1)));
+    }
+    const viz::FontTextMetrics metrics(viz::FontLibrary::shared());
+    const viz::Font font{"", 0.0, 13.0};
+    viz::DisplayList figure = log_panel(std::format("Sustained throughput per device class ({:g} s per row)", seconds), "MB/s", names, {offered, recorded}, 0.1,
+                                        10000.0, 1100, 400, metrics, font);
+    place(figure, log_panel("LowLatency reader: wake after commit", "\xC2\xB5s (upper bound of the 1 \xC2\xB5s bin)", names, {p50, p99, p999}, 1.0, 10000.0, 1100, 360, metrics, font),
+          0.0, 400.0);
+    viz::FigureWriter::save(figure, "throughput",
+                            "Measured on this machine: the data rate each device class offers and the rate its Lossless recorder "
+                            "checksummed (top), and how long the LowLatency reader took to wake after each commit (bottom).");
     std::printf("\n  Lost samples are counted exactly per reader; the producer never waits for a slow reader.\n");
     return ok;
 }

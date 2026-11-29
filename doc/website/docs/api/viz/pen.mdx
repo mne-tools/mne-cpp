@@ -50,46 +50,70 @@ No example of its own: Outline value type set on Canvas; shown in the ex_scene s
 
 ## Used in examples
 
-### [ex_dsp_artifacts](../../examples/viz/ex_dsp_artifacts.mdx)
+### [ex_acq_polhemus](../../examples/acq/ex_acq_polhemus.mdx)
 
-Artifact detection and repair with the dsp library on a recording with planted defects.
+Polhemus digitiser: stream stylus poses, register fiducials captured with the button, collect points.
 
-````cpp title="src/examples/ex_dsp_artifacts/main.cpp, line 199"
-    viz::DisplayList figure = canvas.take();
-    place(figure, traces.take(), nameWidth, top);
-    viz::Canvas frame(width, height);
-    frame.set_pen(viz::Pen{{136, 136, 136}, 1});
-    frame.draw_rect(viz::Rect{nameWidth, top, traceWidth, traceHeight});
-    place(figure, frame.take(), 0.0, 0.0);
-    return figure;
+````cpp title="src/examples/ex_acq_polhemus/main.cpp, line 154"
+    const double x = toPixel({t, 0.0}).x;
+    canvas.set_pen(viz::Pen{{230, 230, 230}, 1});
+    canvas.draw_line({x, top}, {x, top + plotHeight});
+    canvas.set_pen(viz::Color{51, 51, 51});
+    canvas.draw_text(viz::Rect{x - 40, top + plotHeight + 4, 80, line}, viz::Align::HCenter | viz::Align::Top, viz::tick_label(t));
 }
-````
-
-### [ex_dsp_maxwell](../../examples/viz/ex_dsp_maxwell.mdx)
-
-DSP Maxwell filtering: SSS, bad-channel detection, movement compensation, fine calibration and cHPI removal.
-
-````cpp title="src/examples/ex_dsp_maxwell/main.cpp, line 187"
-    viz::DisplayList figure = canvas.take();
-    place(figure, traces.take(), nameWidth, top);
-    viz::Canvas frame(width, height);
-    frame.set_pen(viz::Pen{{136, 136, 136}, 1});
-    frame.draw_rect(viz::Rect{nameWidth, top, traceWidth, traceHeight});
-    place(figure, frame.take(), 0.0, 0.0);
-    return figure;
+for (const double t : viz::nice_ticks(yMin, yMax, 6)) {
+    const double y = toPixel({0.0, t}).y;
+    canvas.set_pen(viz::Pen{{230, 230, 230}, 1});
+    canvas.draw_line({left, y}, {left + plotWidth, y});
+    canvas.set_pen(viz::Color{51, 51, 51});
+    canvas.draw_text(viz::Rect{0, y - line, left - 8, 2 * line}, viz::Align::Right | viz::Align::VCenter, viz::tick_label(t));
 }
+canvas.draw_text(viz::Rect{left, top + plotHeight + line + 6, plotWidth, line}, viz::Align::Center, xLabel);
 ````
 
-### [ex_fiff_io](../../examples/viz/ex_fiff_io.mdx)
+### [ex_channels](../../examples/channels/ex_channels.mdx)
 
-Read the data sets of a FIFF file through the generic FiffIO interface and write its raw data back to disk.
+Channels library: montages, layouts and selections.
 
-````cpp title="src/examples/ex_fiff_io/main.cpp, line 219"
-panel.set_pen(viz::Pen{{150, 150, 160}, 1.0});
-panel.draw_rect(viz::Rect{kNames - 0.5, kTitle - 0.5, traceWidth + 1.0, traceHeight + 1.0});
+````cpp title="src/examples/ex_channels/main.cpp, line 156"
+    const double x = toPixel({t, 0.0}).x;
+    canvas.set_pen(viz::Pen{{230, 230, 230}, 1});
+    canvas.draw_line({x, top}, {x, top + plotHeight});
+    canvas.set_pen(viz::Color{51, 51, 51});
+    canvas.draw_text(viz::Rect{x - 40, top + plotHeight + 4, 80, line}, viz::Align::HCenter | viz::Align::Top, viz::tick_label(t));
+}
+for (const double t : viz::nice_ticks(yMin, yMax, 6)) {
+    const double y = toPixel({0.0, t}).y;
+    canvas.set_pen(viz::Pen{{230, 230, 230}, 1});
+    canvas.draw_line({left, y}, {left + plotWidth, y});
+    canvas.set_pen(viz::Color{51, 51, 51});
+    canvas.draw_text(viz::Rect{0, y - line, left - 8, 2 * line}, viz::Align::Right | viz::Align::VCenter, viz::tick_label(t));
+}
+canvas.draw_text(viz::Rect{left, top + plotHeight + line + 6, plotWidth, line}, viz::Align::Center, xLabel);
 ````
 
-Also used in [ex_fiff_sniffer](../../examples/fiff/ex_fiff_sniffer.mdx), [ex_filtering](../../examples/viz/ex_filtering.mdx), [ex_find_evoked](../../examples/viz/ex_find_evoked.mdx), [ex_read_write_raw](../../examples/viz/ex_read_write_raw.mdx), [ex_scene](../../examples/viz/ex_scene.mdx).
+### [ex_math](../../examples/viz/ex_math.mdx)
+
+Math library on inputs with known answers.
+
+````cpp title="src/examples/ex_math/main.cpp, line 180"
+    const double x = toPixel({t, 0.0}).x;
+    canvas.set_pen(viz::Pen{{230, 230, 230}, 1});
+    canvas.draw_line({x, top}, {x, top + plotHeight});
+    canvas.set_pen(viz::Color{51, 51, 51});
+    canvas.draw_text(viz::Rect{x - 40, top + plotHeight + 4, 80, line}, viz::Align::HCenter | viz::Align::Top, viz::tick_label(t));
+}
+for (const double t : viz::nice_ticks(yMin, yMax, 6)) {
+    const double y = toPixel({0.0, t}).y;
+    canvas.set_pen(viz::Pen{{230, 230, 230}, 1});
+    canvas.draw_line({left, y}, {left + plotWidth, y});
+    canvas.set_pen(viz::Color{51, 51, 51});
+    canvas.draw_text(viz::Rect{0, y - line, left - 8, 2 * line}, viz::Align::Right | viz::Align::VCenter, viz::tick_label(t));
+}
+canvas.draw_text(viz::Rect{left, top + plotHeight + line + 6, plotWidth, line}, viz::Align::Center, xLabel);
+````
+
+Also used in [ex_warp](../../examples/viz/ex_warp.mdx), [ex_inv_hpi](../../examples/inv/ex_inv_hpi.mdx), [ex_acq_performance](../../examples/acq/ex_acq_performance.mdx), [ex_base](../../examples/base/ex_base.mdx), [ex_decoding](../../examples/decoding/ex_decoding.mdx), [ex_mri](../../examples/viz/ex_mri.mdx), [ex_acq_devices](../../examples/acq/ex_acq_devices.mdx), [ex_dsp_artifacts](../../examples/viz/ex_dsp_artifacts.mdx), [ex_dsp_maxwell](../../examples/viz/ex_dsp_maxwell.mdx), [ex_fiff_io](../../examples/viz/ex_fiff_io.mdx), [ex_fiff_sniffer](../../examples/fiff/ex_fiff_sniffer.mdx), [ex_filtering](../../examples/viz/ex_filtering.mdx), [ex_find_evoked](../../examples/viz/ex_find_evoked.mdx), [ex_read_write_raw](../../examples/viz/ex_read_write_raw.mdx), [ex_scene](../../examples/viz/ex_scene.mdx).
 
 ## Authors of this file
 

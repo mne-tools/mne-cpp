@@ -86,6 +86,23 @@ viz::FigureWriter::save(patterns, "xdawn_csd",
                                     pattern(1) / pattern(0)));
 ````
 
+### [ex_mri](../../examples/viz/ex_mri.mdx)
+
+MRI library: MGH/MGZ and NIfTI volumes, voxel/RAS transforms, slicing and COR sets.
+
+````cpp title="src/examples/ex_mri/main.cpp, line 218"
+QCommandLineOption dataOption("dataDir", "Directory with gradient.mgz and gradient.nii.gz <dir>.", "dir", MNE_EX_MRI_DATA_DIR);
+QCommandLineOption t1Option("t1", "T1 volume <file> sliced for the figure; without it the fixture is sliced.", "file",
+                            QCoreApplication::applicationDirPath() + "/../resources/data/MNE-sample-data/subjects/sample/mri/T1.mgz");
+QCommandLineOption cursorOption("cursor", "Surface RAS point <x,y,z> in mm the T1 slices go through.", "x,y,z", "-43,-15,35");
+parser.addOption(dataOption);
+parser.addOption(t1Option);
+parser.addOption(cursorOption);
+parser.process(app);
+const QString dataDir = parser.value(dataOption);
+bool ok = true;
+````
+
 ## Authors of this file
 
 - Christoph Dinh &lt;christoph.dinh@mne-cpp.org&gt;

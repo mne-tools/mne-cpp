@@ -49,17 +49,17 @@ Checks a node against this schema: op type, required ports with their data kinds
 
 ## Example
 
-- Start here: [ex_mna](../../examples/mna/ex_mna.mdx) — MNA library: register operations, build and run a graph, bind parameters and save a project.
+- Start here: [ex_mna](../../examples/viz/ex_mna.mdx) — MNA library: register operations, build and run a graph, bind parameters and save a project.
 - Full source: [`src/examples/ex_mna/main.cpp`](https://github.com/mne-tools/mne-cpp/tree/staging/src/examples/ex_mna/main.cpp)
 - Build target: `ex_mna` (runs under CTest)
 
 ## Used in examples
 
-### [ex_mna](../../examples/mna/ex_mna.mdx)
+### [ex_mna](../../examples/viz/ex_mna.mdx)
 
 MNA library: register operations, build and run a graph, bind parameters and save a project.
 
-````cpp title="src/examples/ex_mna/main.cpp, line 149"
+````cpp title="src/examples/ex_mna/main.cpp, line 157"
 ok &= expect(problems.empty() && unsetProblems.size() == 1 && affineIn.name == "in" && affineIn.required && affineGain.name == "gain" &&
                  affineGain.default_value.to_double() == 1.0 && graph.validate().empty() &&
                  graph.topological_sort() == StringList{"source", "scale", "shift"},

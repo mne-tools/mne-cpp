@@ -193,7 +193,7 @@ Computes: -0.5 * (p * log(2π) + log|Σ| + trace(Σ^\{-1\} * S_test)) where S_te
 
 Statistics library on small literal data sets with known answers.
 
-````cpp title="src/examples/ex_sts_statistics/main.cpp, line 134"
+````cpp title="src/examples/ex_sts_statistics/main.cpp, line 184"
     0.4, -1.0, 0.1, 0.9, -0.2, 0.8, -1.1, 0.3,
     -0.3, 0.2, 0.7, -0.5, 0.4, -0.1, 0.1, 0.6;
 data = data.colwise() - data.rowwise().mean(); // the estimators expect zero-mean data

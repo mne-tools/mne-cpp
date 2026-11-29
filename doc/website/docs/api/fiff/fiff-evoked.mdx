@@ -296,7 +296,7 @@ void saveButterfly(const FiffEvoked& evoked, int kind, int unit, double scale, c
 
 Average a raw recording and localize dipole pairs with Powell RAP-MUSIC on a parcellation-clustered forward solution.
 
-````cpp title="src/examples/ex_clustered_inverse_pwl_rap_music_raw/main.cpp, line 374"
+````cpp title="src/examples/ex_clustered_inverse_pwl_rap_music_raw/main.cpp, line 671"
 FiffEvoked evoked = data.average(raw.info, tmin * raw.info.sfreq, floor(tmax * raw.info.sfreq + 0.5), vecSel);
 ````
 
@@ -304,11 +304,11 @@ FiffEvoked evoked = data.average(raw.info, tmin * raw.info.sfreq, floor(tmax * r
 
 Average a raw recording and localize dipole pairs with RAP-MUSIC on a parcellation-clustered forward solution.
 
-````cpp title="src/examples/ex_clustered_inverse_rap_music_raw/main.cpp, line 369"
+````cpp title="src/examples/ex_clustered_inverse_rap_music_raw/main.cpp, line 666"
 FiffEvoked evoked = data.average(raw.info, tmin * raw.info.sfreq, floor(tmax * raw.info.sfreq + 0.5), vecSel);
 ````
 
-Also used in [ex_fiff_api](../../examples/viz/ex_fiff_api.mdx), [ex_find_evoked](../../examples/viz/ex_find_evoked.mdx), [ex_inv_beamformer](../../examples/inv/ex_inv_beamformer.mdx), [ex_inverse_pwl_rap_music](../../examples/inv/ex_inverse_pwl_rap_music.mdx), [ex_inverse_rap_music](../../examples/inv/ex_inverse_rap_music.mdx), [ex_mne_api](../../examples/fs/ex_mne_api.mdx), [ex_averaging](../../examples/mne/ex_averaging.mdx), [ex_clustered_inverse_mne](../../examples/inv/ex_clustered_inverse_mne.mdx), [ex_clustered_inverse_mne_raw](../../examples/inv/ex_clustered_inverse_mne_raw.mdx), [ex_connectivity](../../examples/connectivity/ex_connectivity.mdx), [ex_connectivity_comparison](../../examples/connectivity/ex_connectivity_comparison.mdx), [ex_disp_3D](../../examples/viz_qt/ex_disp_3D.mdx), [ex_dsp_rt](../../examples/dsp/ex_dsp_rt.mdx), [ex_evoked_grad_amp](../../examples/viz/ex_evoked_grad_amp.mdx), [ex_fiff_structure](../../examples/viz/ex_fiff_structure.mdx), [ex_histogram](../../examples/inv/ex_histogram.mdx), [ex_interpolation](../../examples/viz_qt/ex_interpolation.mdx), [ex_inv_api](../../examples/inv/ex_inv_api.mdx), [ex_inv_dipole_fit](../../examples/inv/ex_inv_dipole_fit.mdx), [ex_inverse_cmne](../../examples/inv/ex_inverse_cmne.mdx), [ex_inverse_mne](../../examples/inv/ex_inverse_mne.mdx), [ex_inverse_mne_raw](../../examples/inv/ex_inverse_mne_raw.mdx), [ex_make_inverse_operator](../../examples/inv/ex_make_inverse_operator.mdx), [ex_tf_plot](../../examples/viz_qt/ex_tf_plot.mdx).
+Also used in [ex_fiff_api](../../examples/viz/ex_fiff_api.mdx), [ex_find_evoked](../../examples/viz/ex_find_evoked.mdx), [ex_inv_beamformer](../../examples/inv/ex_inv_beamformer.mdx), [ex_inverse_pwl_rap_music](../../examples/inv/ex_inverse_pwl_rap_music.mdx), [ex_inverse_rap_music](../../examples/inv/ex_inverse_rap_music.mdx), [ex_mne_api](../../examples/viz/ex_mne_api.mdx), [ex_averaging](../../examples/mne/ex_averaging.mdx), [ex_cancel_noise](../../examples/viz/ex_cancel_noise.mdx), [ex_clustered_inverse_mne](../../examples/inv/ex_clustered_inverse_mne.mdx), [ex_clustered_inverse_mne_raw](../../examples/inv/ex_clustered_inverse_mne_raw.mdx), [ex_connectivity](../../examples/connectivity/ex_connectivity.mdx), [ex_connectivity_comparison](../../examples/connectivity/ex_connectivity_comparison.mdx), [ex_disp_3D](../../examples/viz_qt/ex_disp_3D.mdx), [ex_dsp_rt](../../examples/dsp/ex_dsp_rt.mdx), [ex_evoked_grad_amp](../../examples/viz/ex_evoked_grad_amp.mdx), [ex_fiff_structure](../../examples/viz/ex_fiff_structure.mdx), [ex_histogram](../../examples/inv/ex_histogram.mdx), [ex_interpolation](../../examples/viz_qt/ex_interpolation.mdx), [ex_inv_api](../../examples/inv/ex_inv_api.mdx), [ex_inv_dipole_fit](../../examples/inv/ex_inv_dipole_fit.mdx), [ex_inverse_cmne](../../examples/inv/ex_inverse_cmne.mdx), [ex_inverse_mne](../../examples/inv/ex_inverse_mne.mdx), [ex_inverse_mne_raw](../../examples/inv/ex_inverse_mne_raw.mdx), [ex_make_inverse_operator](../../examples/inv/ex_make_inverse_operator.mdx), [ex_tf_plot](../../examples/viz_qt/ex_tf_plot.mdx).
 
 ## Authors of this file
 

@@ -418,11 +418,32 @@ Restrict gain matrix entries for optimal depth weighting.
 
 ## Used in examples
 
+### [ex_roi_clustered_inverse_pwl_rap_music](../../examples/inv/ex_roi_clustered_inverse_pwl_rap_music.mdx)
+
+Restrict the forward solution to selected parcellation labels and localize dipole pairs with Powell RAP-MUSIC.
+
+````cpp title="src/examples/ex_roi_clustered_inverse_pwl_rap_music/main.cpp, line 229"
+ *
+ * @return Whether the figure was written.
+ */
+bool writeDipolePairFigure(const std::vector<InvDipolePair<double>>& pairs, const MNEForwardSolution& fwd, FsSurfaceSet& surfaces, const std::string& what,
+                           bool markScanned = false)
+{
+    // The dipoles on their vertices, the moments turned from the coordinate frame of the forward solution into MRI coordinates
+    Eigen::Matrix3f toMri = Eigen::Matrix3f::Identity();
+    if (fwd.coord_frame == FIFFV_COORD_HEAD) {
+        toMri = fwd.mri_head_t.from == FIFFV_COORD_MRI ? Eigen::Matrix3f(fwd.mri_head_t.invrot()) : Eigen::Matrix3f(fwd.mri_head_t.rot());
+    }
+    std::array<std::vector<Eigen::VectorXi>, 2> seeds;
+    std::array<std::vector<std::size_t>, 2> seedPair;
+    std::array<std::vector<std::pair<int, Eigen::Vector3f>>, 2> moments;
+````
+
 ### [ex_inv_api](../../examples/inv/ex_inv_api.mdx)
 
 Inverse library: minimum-norm estimates, resolution matrices, label time courses, sparse solvers and source-estimate I/O.
 
-````cpp title="src/examples/ex_inv_api/main.cpp, line 110"
+````cpp title="src/examples/ex_inv_api/main.cpp, line 370"
 FsLabel v1;
 FsLabel::read((data + "/subjects/sample/label/lh.V1.label").toStdU16String(), v1);
 const std::filesystem::path fwdPath = (data + "/Result/ref-sample_audvis-meg-eeg-oct-6-fwd.fif").toStdU16String();
@@ -431,25 +452,28 @@ const FiffCov noiseCov((data + "/MEG/sample/sample_audvis-cov.fif").toStdString(
 const FiffEvoked evoked((data + "/MEG/sample/sample_audvis-ave.fif").toStdU16String(), 0); // "Left Auditory"
 ````
 
-### [ex_connectivity](../../examples/connectivity/ex_connectivity.mdx)
+### [ex_st_clustered_inverse_pwl_rap_music](../../examples/inv/ex_st_clustered_inverse_pwl_rap_music.mdx)
 
-Sensor- or source-level functional connectivity of averaged MEG/EEG data with a selectable metric, shown as a 3D network.
+Localize dipole pairs in single trials of a raw recording with Powell RAP-MUSIC on a clustered forward solution.
 
-````cpp title="src/examples/ex_connectivity/main.cpp, line 170"
-MNEForwardSolution t_clusteredFwd;
-MNEForwardSolution t_Fwd;
+````cpp title="src/examples/ex_st_clustered_inverse_pwl_rap_music/main.cpp, line 231"
+ *
+ * @return Whether the figure was written.
+ */
+bool writeDipolePairFigure(const std::vector<InvDipolePair<double>>& pairs, const MNEForwardSolution& fwd, FsSurfaceSet& surfaces, const std::string& what,
+                           bool markScanned = false)
+{
+    // The dipoles on their vertices, the moments turned from the coordinate frame of the forward solution into MRI coordinates
+    Eigen::Matrix3f toMri = Eigen::Matrix3f::Identity();
+    if (fwd.coord_frame == FIFFV_COORD_HEAD) {
+        toMri = fwd.mri_head_t.from == FIFFV_COORD_MRI ? Eigen::Matrix3f(fwd.mri_head_t.invrot()) : Eigen::Matrix3f(fwd.mri_head_t.rot());
+    }
+    std::array<std::vector<Eigen::VectorXi>, 2> seeds;
+    std::array<std::vector<std::size_t>, 2> seedPair;
+    std::array<std::vector<std::pair<int, Eigen::Vector3f>>, 2> moments;
 ````
 
-### [ex_connectivity_comparison](../../examples/connectivity/ex_connectivity_comparison.mdx)
-
-Compare connectivity metrics side by side on the same averaged sensor- or source-level data.
-
-````cpp title="src/examples/ex_connectivity_comparison/main.cpp, line 176"
-MNEForwardSolution t_clusteredFwd;
-MNEForwardSolution t_Fwd;
-````
-
-Also used in [ex_roi_clustered_inverse_pwl_rap_music](../../examples/inv/ex_roi_clustered_inverse_pwl_rap_music.mdx), [ex_clustered_inverse_mne_raw](../../examples/inv/ex_clustered_inverse_mne_raw.mdx), [ex_clustered_inverse_pwl_rap_music_raw](../../examples/inv/ex_clustered_inverse_pwl_rap_music_raw.mdx), [ex_clustered_inverse_rap_music_raw](../../examples/inv/ex_clustered_inverse_rap_music_raw.mdx), [ex_disp_3D](../../examples/viz_qt/ex_disp_3D.mdx), [ex_dsp_rt](../../examples/dsp/ex_dsp_rt.mdx), [ex_histogram](../../examples/inv/ex_histogram.mdx), [ex_inverse_pwl_rap_music](../../examples/inv/ex_inverse_pwl_rap_music.mdx), [ex_inverse_rap_music](../../examples/inv/ex_inverse_rap_music.mdx), [ex_read_fwd](../../examples/fs/ex_read_fwd.mdx), [ex_st_clustered_inverse_pwl_rap_music](../../examples/inv/ex_st_clustered_inverse_pwl_rap_music.mdx), [ex_compute_forward](../../examples/fwd/ex_compute_forward.mdx), [ex_inv_beamformer](../../examples/inv/ex_inv_beamformer.mdx), [ex_inverse_cmne](../../examples/inv/ex_inverse_cmne.mdx), [ex_inverse_mne_raw](../../examples/inv/ex_inverse_mne_raw.mdx), [ex_read_fwd_disp_3D](../../examples/viz_qt/ex_read_fwd_disp_3D.mdx).
+Also used in [ex_clustered_inverse_pwl_rap_music_raw](../../examples/inv/ex_clustered_inverse_pwl_rap_music_raw.mdx), [ex_clustered_inverse_rap_music_raw](../../examples/inv/ex_clustered_inverse_rap_music_raw.mdx), [ex_compute_forward](../../examples/fwd/ex_compute_forward.mdx), [ex_connectivity](../../examples/connectivity/ex_connectivity.mdx), [ex_connectivity_comparison](../../examples/connectivity/ex_connectivity_comparison.mdx), [ex_fwd_api](../../examples/fwd/ex_fwd_api.mdx), [ex_inverse_pwl_rap_music](../../examples/inv/ex_inverse_pwl_rap_music.mdx), [ex_inverse_rap_music](../../examples/inv/ex_inverse_rap_music.mdx), [ex_read_fwd](../../examples/viz/ex_read_fwd.mdx), [ex_clustered_inverse_mne_raw](../../examples/inv/ex_clustered_inverse_mne_raw.mdx), [ex_disp_3D](../../examples/viz_qt/ex_disp_3D.mdx), [ex_dsp_rt](../../examples/dsp/ex_dsp_rt.mdx), [ex_histogram](../../examples/inv/ex_histogram.mdx), [ex_inv_beamformer](../../examples/inv/ex_inv_beamformer.mdx), [ex_inverse_cmne](../../examples/inv/ex_inverse_cmne.mdx), [ex_inverse_mne_raw](../../examples/inv/ex_inverse_mne_raw.mdx), [ex_read_fwd_disp_3D](../../examples/viz_qt/ex_read_fwd_disp_3D.mdx).
 
 ## Authors of this file
 

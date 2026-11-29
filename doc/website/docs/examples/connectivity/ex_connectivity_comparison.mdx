@@ -14,6 +14,10 @@ Compare connectivity metrics side by side on the same averaged sensor- or source
 
 **Libraries:** [Connectivity](../../api/connectivity/index.mdx), [Inverse](../../api/inv/index.mdx), [Visualization (Qt)](../../api/viz-qt/index.mdx), [Visualization](../../api/viz/index.mdx), [FreeSurfer](../../api/fs/index.mdx), [MNE Core](../../api/mne/index.mdx), [FIFF I/O](../../api/fiff/index.mdx), [Base](../../api/base/index.mdx)
 
+## What it demonstrates
+
+With MNE_CPP_FIGURE_DIR set, the network and the connectivity matrix of every metric are rendered (the networks on the CPU with BrainSnapshot) and written as figures, and the example exits instead of opening the interactive view.
+
 ## Results
 
 <ExampleResults example="ex_connectivity_comparison" />
@@ -61,22 +65,24 @@ The documented classes this example uses most:
 
 | Class | Library |
 |---|---|
+| [`Network`](../../api/connectivity/network.mdx) | Connectivity |
+| [`Color`](../../api/viz/color.mdx) | Visualization |
+| [`FigureWriter`](../../api/viz/figure-writer.mdx) | Visualization |
+| [`FsSurfaceSet`](../../api/fs/fs-surface-set.mdx) | FreeSurfer |
+| [`ImagePlot`](../../api/viz/image-plot.mdx) | Visualization |
 | [`InvSourceEstimate`](../../api/inv/inv-source-estimate.mdx) | Inverse |
 | [`MNEForwardSolution`](../../api/mne/mne-forward-solution.mdx) | MNE Core |
-| [`BrainView`](../../api/viz-qt/brain-view.mdx) | Visualization (Qt) |
-| [`ConnectivityPanel`](../../api/viz/connectivity-panel.mdx) | Visualization |
-| [`InvMinimumNorm`](../../api/inv/inv-minimum-norm.mdx) | Inverse |
-| [`Log`](../../api/base/log.mdx) | Base |
-| [`VisualizationInfo`](../../api/connectivity/visualization-info.mdx) | Connectivity |
-| [`BrainTreeModel`](../../api/viz-qt/brain-tree-model.mdx) | Visualization (Qt) |
+| [`BrainSurface`](../../api/viz/brain-surface.mdx) | Visualization |
 
 ## Used in the API reference
 
-- [ConnectivitySettings](../../api/connectivity/connectivity-settings.mdx)
+- [NetworkNode](../../api/connectivity/network-node.mdx)
 - [Network](../../api/connectivity/network.mdx)
 - [VisualizationInfo](../../api/connectivity/visualization-info.mdx)
-- [MNEForwardSolution](../../api/mne/mne-forward-solution.mdx)
 - [ConnectivityPanel](../../api/viz/connectivity-panel.mdx)
+- [ImagePlot](../../api/viz/image-plot.mdx)
+- [Image](../../api/viz/image.mdx)
+- [NetworkObject](../../api/viz/network-object.mdx)
 
 ## Source
 
@@ -97,6 +103,9 @@ The documented classes this example uses most:
  * @since    0.1.0
  * @date     July, 2016
  * @brief     Compare connectivity metrics side by side on the same averaged sensor- or source-level data.
+ *
+ * With MNE_CPP_FIGURE_DIR set, the network and the connectivity matrix of every metric are rendered (the networks on
+ * the CPU with BrainSnapshot) and written as figures, and the example exits instead of opening the interactive view.
  */
 
 //=============================================================================================================
@@ -123,6 +132,14 @@ The documented classes this example uses most:
 #include <mne/fiff/fiff_events.h>
 #include <mne/viz/backends/qt/kit/panelwidget.h>
 #include <mne/viz/panels/connectivity_panel.h>
+#include <mne/viz/brain/brain_snapshot.h>
+#include <mne/viz/brain/brainsurface.h>
+#include <mne/viz/brain/networkobject.h>
+#include <mne/viz/figures/canvas.h>
+#include <mne/viz/figures/figure_writer.h>
+#include <mne/viz/figures/font_library.h>
+#include <mne/viz/figures/font_text_metrics.h>
+#include <mne/viz/figures/image_plot.h>
 
 //=============================================================================================================
 // QT INCLUDES
@@ -140,9 +157,14 @@ The documented classes this example uses most:
 //=============================================================================================================
 
 #include <algorithm>
+#include <cmath>
+#include <filesystem>
+#include <format>
+#include <limits>
 #include <memory>
 #include <map>
 #include <string>
+#include <vector>
 
 //=============================================================================================================
 // USED NAMESPACES
@@ -152,6 +174,158 @@ using namespace mne::viz;
 using namespace mne::viz::qt;
 using namespace mne;
 using namespace Eigen;
+
+//=============================================================================================================
+// DEFINE GLOBAL METHODS
+//=============================================================================================================
+
+namespace
+{
+
+//=============================================================================================================
+/**
+ * Appends the commands of @p panel to @p figure, moved by (x, y).
+ *
+ * @param[in, out] figure   The figure.
+ * @param[in] panel         The panel.
+ * @param[in] x             Left edge of the panel in the figure.
+ * @param[in] y             Top edge of the panel in the figure.
+ */
+void place(DisplayList& figure, const DisplayList& panel, double x, double y)
+{
+    const mne::viz::Transform shift = mne::viz::Transform::translation(x, y);
+    figure.commands.reserve(figure.commands.size() + panel.commands.size());
+    for (Command command : panel.commands) {
+        command.transform = command.transform * shift;
+        for (Clip& clip : command.clips) {
+            clip.transform = clip.transform * shift;
+        }
+        figure.commands.push_back(std::move(command));
+    }
+}
+
+//=============================================================================================================
+/**
+ * Renders a network from above, its edges above a threshold, over the translucent inflated surfaces.
+ *
+ * @param[in] network     The network, normalized.
+ * @param[in] surfaces    The inflated surfaces the nodes lie on, or none for sensor-level networks.
+ * @param[in] threshold   Edges with smaller weights are not drawn.
+ * @param[in] width       Width in logical pixels.
+ * @param[in] height      Height in logical pixels.
+ *
+ * @return The image, at twice the size.
+ */
+std::shared_ptr<const Image> renderNetwork(const Network& network, FsSurfaceSet* surfaces, double threshold, int width, int height)
+{
+    NetworkObject glyphs;
+    glyphs.load(network);
+    glyphs.setThreshold(threshold);
+    BrainSnapshot snapshot;
+    if (surfaces) {
+        for (auto& [hemi, surface] : surfaces->data()) {
+            auto brainSurface = std::make_shared<BrainSurface>();
+            brainSurface->fromSurface(surface);
+            brainSurface->setHemi(hemi);
+            brainSurface->setTissueType(BrainSurface::TissueBrain);
+            brainSurface->translateX(-surface.offset().x()); // where the node positions put the hemisphere
+            snapshot.set_surface(std::format("{}_inflated", hemi == 0 ? "lh" : "rh"), brainSurface);
+        }
+    }
+    snapshot.view().surfaceType = "inflated";
+    snapshot.view().brainShader = Holographic;
+    snapshot.view().visibility.network = true;
+    snapshot.view().preset = static_cast<int>(ViewPreset::Top);
+    snapshot.scene().network = &glyphs;
+    Eigen::Vector3f low = Eigen::Vector3f::Constant(std::numeric_limits<float>::max());
+    Eigen::Vector3f high = Eigen::Vector3f::Constant(std::numeric_limits<float>::lowest());
+    for (const NetworkNode& node : network.nodes()) {
+        low = low.cwiseMin(node.position());
+        high = high.cwiseMax(node.position());
+    }
+    if (!network.nodes().empty()) {
+        snapshot.set_camera((low + high) * 0.5f, (high - low).maxCoeff());
+    }
+    return std::make_shared<const Image>(snapshot.render(width, height, 2.0));
+}
+
+//=============================================================================================================
+/**
+ * @param[in] network   The network.
+ * @param[in] title     Title above the matrix.
+ *
+ * @return The weight of every pair of nodes as an image plot.
+ */
+ImagePlot matrixPlot(const Network& network, const std::string& title)
+{
+    const Eigen::MatrixXd weights = network.connectivity_matrix();
+    const Eigen::MatrixXd rowMajor = weights.transpose(); // Eigen stores columns; ImagePlot reads rows
+    ImagePlot plot;
+    plot.set_data(static_cast<int>(weights.rows()), static_cast<int>(weights.cols()), std::vector<double>(rowMajor.data(), rowMajor.data() + rowMajor.size()));
+    plot.set_colormap("Viridis");
+    plot.set_color_range(0.0, 1.0);
+    plot.set_title(title);
+    plot.set_x_label("node");
+    plot.set_y_label("node");
+    plot.set_colorbar_label("weight");
+    return plot;
+}
+
+//=============================================================================================================
+/**
+ * Writes the networks of all metrics from above and their connectivity matrices, each as a grid of three columns.
+ *
+ * @param[in] networks    The networks, normalized.
+ * @param[in] surfaces    The inflated surfaces the nodes lie on, or none for sensor-level networks.
+ * @param[in] trials      Number of trials they were computed from.
+ *
+ * @return Whether the figures were written.
+ */
+bool writeComparisonFigures(const std::vector<Network>& networks, FsSurfaceSet* surfaces, int trials)
+{
+    if (networks.empty()) {
+        return false;
+    }
+    constexpr double kThreshold = 0.9;
+    constexpr int kColumns = 3;
+    constexpr double kSize = 300.0;
+    constexpr double kTitle = 26.0;
+    const int rows = (static_cast<int>(networks.size()) + kColumns - 1) / kColumns;
+    const FontTextMetrics metrics(FontLibrary::shared());
+    const Font font{"", 0.0, 13.0};
+    const auto [lower, upper] = networks.front().frequency_range();
+
+    Canvas canvas(kColumns * kSize, rows * (kTitle + kSize), Color::white());
+    canvas.set_antialiasing(true);
+    canvas.set_font(font);
+    DisplayList matrices{kColumns * kSize, rows * kSize, Color::white(), {}};
+    for (std::size_t i = 0; i < networks.size(); ++i) {
+        const std::size_t column = i % kColumns;
+        const std::size_t rowIndex = i / kColumns;
+        const double left = static_cast<double>(column) * kSize;
+        const double row = static_cast<double>(rowIndex);
+        const double top = row * (kTitle + kSize);
+        const Network& network = networks[i];
+        canvas.draw_image(Rect{left, top + kTitle, kSize, kSize}, renderNetwork(network, surfaces, kThreshold, static_cast<int>(kSize), static_cast<int>(kSize)), true);
+        canvas.set_pen(Color{51, 51, 51});
+        canvas.draw_text(Rect{left, top, kSize, kTitle}, Align::HCenter | Align::VCenter,
+                         std::format("{}: edges >= {:g}: {}", network.method(), kThreshold, (network.connectivity_matrix(EdgeSet::full, false).array() >= kThreshold).count()));
+        place(matrices, matrixPlot(network, network.method()).render(kSize, kSize, metrics, font), left, row * kSize);
+    }
+    const std::string nodes = std::format("{} {} nodes", networks.front().nodes().size(), surfaces ? "source" : "sensor");
+    const bool written = !FigureWriter::save(canvas.take(), "networks",
+                                             std::format("The {} metrics on the same {} trials of {}, averaged over {:g} to {:g} Hz and normalized, from above: "
+                                                         "the edges with weights of at least {:g}.",
+                                                         networks.size(), trials, nodes, lower, upper, kThreshold))
+                              .empty();
+    return !FigureWriter::save(matrices, "matrices",
+                               std::format("Connectivity matrices of the {} metrics over the {}, {:g} to {:g} Hz, normalized to 0 to 1.", networks.size(),
+                                           nodes, lower, upper))
+                .empty() &&
+        written;
+}
+
+} // namespace
 
 //=============================================================================================================
 // MAIN
@@ -416,6 +590,11 @@ int main(int argc, char* argv[])
 
     conSettings.setSamplingFrequency(raw.info.sfreq);
     conSettings.setWindowType("hanning");
+    // The spectral metrics need only the bins up to the upper band edge; the whole spectrum of every metric would
+    // take gigabytes for a few hundred source nodes
+    const int halfSpectrum = conSettings.getFFTSize() / 2 + 1;
+    const double binsPerHz = (halfSpectrum - 1) / (raw.info.sfreq / 2.0);
+    conSettings.set_frequency_bins(0, std::min(halfSpectrum, static_cast<int>(std::floor(dFreqMax * binsPerHz)) + 2));
 
     std::vector<Network> lNetworks = compute_connectivity(conSettings);
 
@@ -438,6 +617,11 @@ int main(int argc, char* argv[])
         visInfo.node_color = mColor[lNetworks[j].method()];
         visInfo.edge_color = visInfo.node_color;
         lNetworks[j].set_visualization_info(std::move(visInfo));
+    }
+
+    // Figures for the documentation: rendered without a window, then the example ends
+    if (FigureWriter::enabled()) {
+        return writeComparisonFigures(lNetworks, bDoSourceLoc ? &tSurfSetInflated : nullptr, iNumTrials) ? 0 : 1;
     }
 
     // Create BrainView for visualization

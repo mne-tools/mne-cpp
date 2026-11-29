@@ -86,6 +86,46 @@ Marks the node as hub or not.
 - Full source: [`src/examples/ex_connectivity_metrics/main.cpp`](https://github.com/mne-tools/mne-cpp/tree/staging/src/examples/ex_connectivity_metrics/main.cpp)
 - Build target: `ex_connectivity_metrics` (runs under CTest)
 
+## Used in examples
+
+### [ex_connectivity](../../examples/connectivity/ex_connectivity.mdx)
+
+Sensor- or source-level functional connectivity of averaged MEG/EEG data with a selectable metric, shown as a 3D network.
+
+````cpp title="src/examples/ex_connectivity/main.cpp, line 147"
+    snapshot.scene().network = &glyphs;
+    Eigen::Vector3f low = Eigen::Vector3f::Constant(std::numeric_limits<float>::max());
+    Eigen::Vector3f high = Eigen::Vector3f::Constant(std::numeric_limits<float>::lowest());
+    for (const NetworkNode& node : network.nodes()) {
+        low = low.cwiseMin(node.position());
+        high = high.cwiseMax(node.position());
+    }
+    if (!network.nodes().empty()) {
+        snapshot.set_camera((low + high) * 0.5f, (high - low).maxCoeff());
+    }
+    return std::make_shared<const Image>(snapshot.render(width, height, 2.0));
+}
+````
+
+### [ex_connectivity_comparison](../../examples/connectivity/ex_connectivity_comparison.mdx)
+
+Compare connectivity metrics side by side on the same averaged sensor- or source-level data.
+
+````cpp title="src/examples/ex_connectivity_comparison/main.cpp, line 148"
+    snapshot.scene().network = &glyphs;
+    Eigen::Vector3f low = Eigen::Vector3f::Constant(std::numeric_limits<float>::max());
+    Eigen::Vector3f high = Eigen::Vector3f::Constant(std::numeric_limits<float>::lowest());
+    for (const NetworkNode& node : network.nodes()) {
+        low = low.cwiseMin(node.position());
+        high = high.cwiseMax(node.position());
+    }
+    if (!network.nodes().empty()) {
+        snapshot.set_camera((low + high) * 0.5f, (high - low).maxCoeff());
+    }
+    return std::make_shared<const Image>(snapshot.render(width, height, 2.0));
+}
+````
+
 ## Authors of this file
 
 - Lorenz Esch &lt;lorenz.esch@tu-ilmenau.de&gt;

@@ -40,37 +40,38 @@ hpi.fit(updater.getProjectedData(), updater.getProjectors(), model, updater.getH
 
 ## Used in examples
 
+### [ex_inv_hpi](../../examples/inv/ex_inv_hpi.mdx)
+
+Inverse library: continuous head position (HPI) fitting.
+
+````cpp title="src/examples/ex_inv_hpi/main.cpp, line 175"
+ * @param[in] seed        Seed of the single-coil fit of coil 1, device coordinates.
+ * @param[in] single      Result of the single-coil fit of coil 1, device coordinates.
+ */
+void write_coil_figure(const FiffInfo& info, const MatrixXd& digitized, const HpiFitResult& fit, const RowVector3d& seed, const RowVector3d& single)
+{
+    const auto coils = static_cast<Index>(std::min<std::size_t>(fit.fittedCoils.size(), static_cast<std::size_t>(digitized.rows())));
+    if (coils == 0 || fit.hpiFreqs.size() < static_cast<std::size_t>(coils)) {
+        return;
+    }
+    MatrixX3f device(coils, 3);
+    for (Index c = 0; c < coils; ++c) {
+        const FiffDigPoint& point = fit.fittedCoils[static_cast<std::size_t>(c)];
+        device.row(c) << point.r[0], point.r[1], point.r[2];
+    }
+````
+
 ### [ex_hpiFit](../../examples/inv/ex_hpiFit.mdx)
 
 Fit continuous HPI coils on raw data with SSP and write the head positions for comparison with MaxFilter.
 
-````cpp title="src/examples/ex_hpiFit/main.cpp, line 205"
+````cpp title="src/examples/ex_hpiFit/main.cpp, line 332"
 HpiFitResult hpiFitResult;
 HPI.fit(matProjectedData, matPreparedProjectors, hpiModelParameters, matCoilsHead, true, hpiFitResult);
 hpiModelParameters = InvHpiModelParameters(hpiFitResult.hpiFreqs,
                                            pFiffInfo->sfreq,
                                            pFiffInfo->linefreq,
                                            bFast);
-````
-
-### [ex_inv_hpi](../../examples/inv/ex_inv_hpi.mdx)
-
-Inverse library: continuous head position (HPI) fitting.
-
-````cpp title="src/examples/ex_inv_hpi/main.cpp, line 109"
-// The coil frequencies are known but not their order; the first fit with bOrderFrequencies finds it.
-const InvHpiModelParameters model(std::vector<int>({154, 158, 161, 166}), info->sfreq, info->linefreq, true);
-InvHpiFit hpi(updater.getSensors());
-HpiFitResult fit;
-hpi.fit(updater.getProjectedData(), updater.getProjectors(), model, updater.getHpiDigitizer(), true, fit);
-// MaxFilter head position at t = 0: translation (-0.814, -11.046, 53.572) mm. One 200 ms window, so allow 1 mm
-// (test_hpiFit_integration holds the mean over the whole recording to 0.3 mm).
-MatrixXd maxfilter;
-mne::read_matrix(maxfilter, (data + "/Result/ref_hpiFit_pos.txt").toStdString());
-const Vector3d translation = fit.devHeadTrans.trans.block<3, 1>(0, 3).cast<double>();
-const Vector3d reference = maxfilter.block<1, 3>(0, 4).transpose();
-ok &= expect(fit.hpiFreqs == std::vector<int>({166, 154, 161, 158}) && fit.GoF.minCoeff() > 0.98 && (translation - reference).norm() < 0.001,
-             std::format("InvHpiDataUpdater/InvHpiModelParameters/InvHpiFit: coils ordered 166/154/161/158 Hz, head position within {:.3f} mm of MaxFilter", 1e3 * (translation - reference).norm()));
 ````
 
 ## Authors of this file

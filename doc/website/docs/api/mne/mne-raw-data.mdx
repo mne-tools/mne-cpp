@@ -291,18 +291,18 @@ Convenience wrapper for `open_file_comp()` with comp_set = -1.
 
 ## Example
 
-- Start here: [ex_mne_api](../../examples/fs/ex_mne_api.mdx) — MNE library: BEM surfaces, surface projection, ICP, source spaces and epochs.
+- Start here: [ex_mne_api](../../examples/viz/ex_mne_api.mdx) — MNE library: BEM surfaces, surface projection, ICP, source spaces and epochs.
 - Full source: [`src/examples/ex_mne_api/main.cpp`](https://github.com/mne-tools/mne-cpp/tree/staging/src/examples/ex_mne_api/main.cpp)
 - Build target: `ex_mne_api` (runs under CTest)
 - Data: [mne-cpp-test-data](https://github.com/mne-tools/mne-cpp-test-data)
 
 ## Used in examples
 
-### [ex_mne_api](../../examples/fs/ex_mne_api.mdx)
+### [ex_mne_api](../../examples/viz/ex_mne_api.mdx)
 
 MNE library: BEM surfaces, surface projection, ICP, source spaces and epochs.
 
-````cpp title="src/examples/ex_mne_api/main.cpp, line 267"
+````cpp title="src/examples/ex_mne_api/main.cpp, line 444"
 filter.taper_size = 2048;
 filter.lowpass = filter.eog_lowpass = 40.0f;
 filter.lowpass_width = filter.eog_lowpass_width = 5.0f;

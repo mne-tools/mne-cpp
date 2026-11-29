@@ -140,18 +140,18 @@ Reads a [`FsLabel`](/docs/api/fs/fs-label) from a FreeSurfer label file. This is
 
 ## Example
 
-- Start here: [ex_fs](../../examples/fs/ex_fs.mdx) — FreeSurfer library: surfaces, curvature, parcellations, labels and an atlas volume.
+- Start here: [ex_fs](../../examples/viz/ex_fs.mdx) — FreeSurfer library: surfaces, curvature, parcellations, labels and an atlas volume.
 - Full source: [`src/examples/ex_fs/main.cpp`](https://github.com/mne-tools/mne-cpp/tree/staging/src/examples/ex_fs/main.cpp)
 - Build target: `ex_fs` (runs under CTest)
 - Data: [mne-cpp-test-data](https://github.com/mne-tools/mne-cpp-test-data)
 
 ## Used in examples
 
-### [ex_fs](../../examples/fs/ex_fs.mdx)
+### [ex_fs](../../examples/viz/ex_fs.mdx)
 
 FreeSurfer library: surfaces, curvature, parcellations, labels and an atlas volume.
 
-````cpp title="src/examples/ex_fs/main.cpp, line 132"
+````cpp title="src/examples/ex_fs/main.cpp, line 253"
 FsAnnotation aparc("sample", 0, "aparc", subjectsDir.toStdU16String());
 FsColortable& colors = aparc.getColortable();
 std::vector<FsLabel> regions;
@@ -171,7 +171,7 @@ ok &= expect(colors.getNames().size() == 36 && regions.size() == 34 && precentra
 
 Inverse library: minimum-norm estimates, resolution matrices, label time courses, sparse solvers and source-estimate I/O.
 
-````cpp title="src/examples/ex_inv_api/main.cpp, line 110"
+````cpp title="src/examples/ex_inv_api/main.cpp, line 370"
 FsLabel v1;
 FsLabel::read((data + "/subjects/sample/label/lh.V1.label").toStdU16String(), v1);
 const std::filesystem::path fwdPath = (data + "/Result/ref-sample_audvis-meg-eeg-oct-6-fwd.fif").toStdU16String();
@@ -184,7 +184,7 @@ const FiffEvoked evoked((data + "/MEG/sample/sample_audvis-ave.fif").toStdU16Str
 
 Inverse library: LCMV and DICS beamformers and the RAP-MUSIC family of dipole scanners.
 
-````cpp title="src/examples/ex_inv_beamformer/main.cpp, line 110"
+````cpp title="src/examples/ex_inv_beamformer/main.cpp, line 353"
 FsLabel v1;
 FsLabel::read((data + "/subjects/sample/label/lh.V1.label").toStdU16String(), v1);
 MNEForwardSolution fwd = MNEForwardSolution(QString(data + "/Result/ref-sample_audvis-meg-eeg-oct-6-fwd.fif").toStdU16String()).pick_regions({v1}).pick_channels(good);

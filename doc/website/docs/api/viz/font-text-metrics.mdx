@@ -130,34 +130,70 @@ classDiagram
 
 ## Used in examples
 
-### [ex_dsp_analysis](../../examples/dsp/ex_dsp_analysis.mdx)
+### [ex_fs](../../examples/viz/ex_fs.mdx)
 
-DSP library: Welch PSD, FIR filtering, peak finding, envelope correlation, SPHARA and simulation.
+FreeSurfer library: surfaces, curvature, parcellations, labels and an atlas volume.
 
-````cpp title="src/examples/ex_dsp_analysis/main.cpp, line 231"
-const viz::FontTextMetrics metrics(viz::FontLibrary::shared());
-const viz::Font font{"", 0.0, 13.0};
+````cpp title="src/examples/ex_fs/main.cpp, line 155"
+// Each hemisphere from its lateral side, side by side under a title
+const FontTextMetrics metrics(FontLibrary::shared());
+const Font font{"", 0.0, 13.0};
+constexpr double kWidth = 480.0;
+constexpr double kHeight = 400.0;
+constexpr double kTitle = 30.0;
+Canvas canvas(2 * kWidth, kTitle + kHeight, Color::white());
+canvas.set_antialiasing(true);
+canvas.set_font(font);
+const std::array<std::pair<ViewPreset, const char*>, 2> views{{{ViewPreset::Left, "left hemisphere from the left"}, {ViewPreset::Right, "right hemisphere from the right"}}};
+for (std::size_t i = 0; i < views.size(); ++i) {
+    snapshot.view().preset = static_cast<int>(views[i].first);
+    const auto image = std::make_shared<const Image>(snapshot.render(static_cast<int>(kWidth), static_cast<int>(kHeight), 2.0));
+    const double left = static_cast<double>(i) * kWidth;
 ````
 
-### [ex_dsp_artifacts](../../examples/viz/ex_dsp_artifacts.mdx)
+### [ex_fwd_api](../../examples/fwd/ex_fwd_api.mdx)
 
-Artifact detection and repair with the dsp library on a recording with planted defects.
+Forward library: coil definitions, BEM and sphere models, field maps and forward solutions.
 
-````cpp title="src/examples/ex_dsp_artifacts/main.cpp, line 359"
+````cpp title="src/examples/ex_fwd_api/main.cpp, line 139"
 const viz::FontTextMetrics metrics(viz::FontLibrary::shared());
 const viz::Font font{"", 0.0, 13.0};
+constexpr double kView = 460.0;
+constexpr double kHeight = 440.0;
+constexpr double kLegend = 34.0;
+viz::Canvas canvas(2.0 * kView, kLegend + kHeight, viz::Color::black());
+canvas.set_antialiasing(true);
+canvas.set_font(font);
+const viz::Color text{230, 230, 230};
+const std::array<std::pair<viz::Color, std::string>, 4> legend{{{{230, 150, 90, 255}, std::format("BEM inner skull ({} triangles)", bem[0].ntri)},
+                                                                {{120, 170, 230, 255}, std::format("sphere model scalp, {:.0f} mm", 1000.0f * scalp)},
+                                                                {{90, 110, 140, 255}, std::format("{} magnetometers", magnetometers)},
+                                                                {red, "dipole"}}};
+double x = 12.0;
 ````
 
-### [ex_dsp_maxwell](../../examples/viz/ex_dsp_maxwell.mdx)
+### [ex_ieeg](../../examples/viz/ex_ieeg.mdx)
 
-DSP Maxwell filtering: SSS, bad-channel detection, movement compensation, fine calibration and cHPI removal.
+IEEG library: group sEEG contacts into a lead, derive a bipolar montage and paint contact values onto a surface.
 
-````cpp title="src/examples/ex_dsp_maxwell/main.cpp, line 316"
-const viz::FontTextMetrics metrics(viz::FontLibrary::shared());
-const viz::Font font{"", 0.0, 13.0};
+````cpp title="src/examples/ex_ieeg/main.cpp, line 141"
+const FontTextMetrics metrics(FontLibrary::shared());
+const Font font{"", 0.0, 13.0};
+constexpr double kSize = 450.0;
+constexpr double kTitle = 30.0;
+Canvas canvas(2 * kSize, kTitle + kSize, Color::white());
+canvas.set_antialiasing(true);
+canvas.set_font(font);
+const Eigen::Vector3f lead = implantation.positions().colwise().mean().transpose();
+const std::array<std::tuple<Eigen::Vector3f, float, const char*>, 2> views{{{Eigen::Vector3f::Zero(), 0.07f, "the stand-in cortex from the left"},
+                                                                            {lead, 0.024f, "close up: contacts and painted values"}}};
+for (std::size_t i = 0; i < views.size(); ++i) {
+    snapshot.set_camera(std::get<0>(views[i]), std::get<1>(views[i]));
+    const auto image = std::make_shared<const Image>(snapshot.render(static_cast<int>(kSize), static_cast<int>(kSize), 2.0));
+    const double left = static_cast<double>(i) * kSize;
 ````
 
-Also used in [ex_dsp_preprocessing](../../examples/viz/ex_dsp_preprocessing.mdx), [ex_dsp_rt](../../examples/dsp/ex_dsp_rt.mdx), [ex_evoked_grad_amp](../../examples/viz/ex_evoked_grad_amp.mdx), [ex_fiff_api](../../examples/viz/ex_fiff_api.mdx), [ex_fiff_io](../../examples/viz/ex_fiff_io.mdx), [ex_fiff_sniffer](../../examples/fiff/ex_fiff_sniffer.mdx), [ex_fiff_structure](../../examples/viz/ex_fiff_structure.mdx), [ex_filtering](../../examples/viz/ex_filtering.mdx), [ex_find_evoked](../../examples/viz/ex_find_evoked.mdx), [ex_make_layout](../../examples/viz/ex_make_layout.mdx), [ex_read_write_raw](../../examples/viz/ex_read_write_raw.mdx), [ex_scene](../../examples/viz/ex_scene.mdx), [ex_scene_sdl](../../examples/viz/ex_scene_sdl.mdx).
+Also used in [ex_mne_api](../../examples/viz/ex_mne_api.mdx), [ex_roi_clustered_inverse_pwl_rap_music](../../examples/inv/ex_roi_clustered_inverse_pwl_rap_music.mdx), [ex_st_clustered_inverse_pwl_rap_music](../../examples/inv/ex_st_clustered_inverse_pwl_rap_music.mdx), [ex_acq_devices](../../examples/acq/ex_acq_devices.mdx), [ex_acq_performance](../../examples/acq/ex_acq_performance.mdx), [ex_acq_polhemus](../../examples/acq/ex_acq_polhemus.mdx), [ex_base](../../examples/base/ex_base.mdx), [ex_bids](../../examples/viz/ex_bids.mdx), [ex_cancel_noise](../../examples/viz/ex_cancel_noise.mdx), [ex_channels](../../examples/channels/ex_channels.mdx), [ex_clustered_inverse_mne](../../examples/inv/ex_clustered_inverse_mne.mdx), [ex_clustered_inverse_mne_raw](../../examples/inv/ex_clustered_inverse_mne_raw.mdx), [ex_clustered_inverse_pwl_rap_music_raw](../../examples/inv/ex_clustered_inverse_pwl_rap_music_raw.mdx), [ex_clustered_inverse_rap_music_raw](../../examples/inv/ex_clustered_inverse_rap_music_raw.mdx), [ex_com](../../examples/com/ex_com.mdx), [ex_compute_forward](../../examples/fwd/ex_compute_forward.mdx), [ex_connectivity](../../examples/connectivity/ex_connectivity.mdx), [ex_connectivity_comparison](../../examples/connectivity/ex_connectivity_comparison.mdx), [ex_connectivity_performance](../../examples/connectivity/ex_connectivity_performance.mdx), [ex_coreg](../../examples/viz_qt/ex_coreg.mdx), [ex_decoding](../../examples/decoding/ex_decoding.mdx), [ex_disp3d_scene](../../examples/viz_qt/ex_disp3d_scene.mdx), [ex_disp_3D](../../examples/viz_qt/ex_disp_3D.mdx), [ex_dsp_analysis](../../examples/dsp/ex_dsp_analysis.mdx), [ex_dsp_artifacts](../../examples/viz/ex_dsp_artifacts.mdx), [ex_dsp_maxwell](../../examples/viz/ex_dsp_maxwell.mdx), [ex_dsp_preprocessing](../../examples/viz/ex_dsp_preprocessing.mdx), [ex_dsp_rt](../../examples/dsp/ex_dsp_rt.mdx), [ex_evoked_grad_amp](../../examples/viz/ex_evoked_grad_amp.mdx), [ex_fiff_api](../../examples/viz/ex_fiff_api.mdx), [ex_fiff_io](../../examples/viz/ex_fiff_io.mdx), [ex_fiff_sniffer](../../examples/fiff/ex_fiff_sniffer.mdx), [ex_fiff_structure](../../examples/viz/ex_fiff_structure.mdx), [ex_filtering](../../examples/viz/ex_filtering.mdx), [ex_find_evoked](../../examples/viz/ex_find_evoked.mdx), [ex_hpiFit](../../examples/inv/ex_hpiFit.mdx), [ex_interpolation](../../examples/viz_qt/ex_interpolation.mdx), [ex_inv_api](../../examples/inv/ex_inv_api.mdx), [ex_inv_dipole_fit](../../examples/inv/ex_inv_dipole_fit.mdx), [ex_inv_hpi](../../examples/inv/ex_inv_hpi.mdx), [ex_inverse_mne_raw](../../examples/inv/ex_inverse_mne_raw.mdx), [ex_inverse_pwl_rap_music](../../examples/inv/ex_inverse_pwl_rap_music.mdx), [ex_inverse_rap_music](../../examples/inv/ex_inverse_rap_music.mdx), [ex_lsl](../../examples/viz/ex_lsl.mdx), [ex_make_layout](../../examples/viz/ex_make_layout.mdx), [ex_math](../../examples/viz/ex_math.mdx), [ex_ml](../../examples/ml/ex_ml.mdx), [ex_mna](../../examples/viz/ex_mna.mdx), [ex_mri](../../examples/viz/ex_mri.mdx), [ex_pybridge](../../examples/pybridge/ex_pybridge.mdx), [ex_read_fwd_disp_3D](../../examples/viz_qt/ex_read_fwd_disp_3D.mdx), [ex_read_write_raw](../../examples/viz/ex_read_write_raw.mdx), [ex_report](../../examples/report/ex_report.mdx), [ex_scene](../../examples/viz/ex_scene.mdx), [ex_scene_sdl](../../examples/viz/ex_scene_sdl.mdx), [ex_sts_statistics](../../examples/sts/ex_sts_statistics.mdx), [ex_warp](../../examples/viz/ex_warp.mdx).
 
 ## Authors of this file
 

@@ -119,17 +119,17 @@ Writes the embedded data to a file and turns this into a reference to it: clears
 
 ## Example
 
-- Start here: [ex_mna](../../examples/mna/ex_mna.mdx) — MNA library: register operations, build and run a graph, bind parameters and save a project.
+- Start here: [ex_mna](../../examples/viz/ex_mna.mdx) — MNA library: register operations, build and run a graph, bind parameters and save a project.
 - Full source: [`src/examples/ex_mna/main.cpp`](https://github.com/mne-tools/mne-cpp/tree/staging/src/examples/ex_mna/main.cpp)
 - Build target: `ex_mna` (runs under CTest)
 
 ## Used in examples
 
-### [ex_mna](../../examples/mna/ex_mna.mdx)
+### [ex_mna](../../examples/viz/ex_mna.mdx)
 
 MNA library: register operations, build and run a graph, bind parameters and save a project.
 
-````cpp title="src/examples/ex_mna/main.cpp, line 200"
+````cpp title="src/examples/ex_mna/main.cpp, line 208"
 MnaFileRef raw;
 raw.role = MnaFileRole::Raw;
 raw.path = "sub-01/ses-01/meg/sample_audvis_raw.fif"; // relative POSIX path

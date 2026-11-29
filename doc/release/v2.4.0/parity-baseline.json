@@ -27,9 +27,9 @@
   "summary": {
     "claims": 368,
     "by_evidence": {
-      "cross-validated-static": 174,
-      "cross-validated-live": 0,
-      "tested": 193,
+      "cross-validated-static": 175,
+      "cross-validated-live": 1,
+      "tested": 191,
       "unverified": 1
     },
     "by_claim": {
@@ -47,9 +47,9 @@
         "unverified": 1
       },
       "parity": {
-        "cross-validated-static": 142,
-        "cross-validated-live": 0,
-        "tested": 121,
+        "cross-validated-static": 143,
+        "cross-validated-live": 1,
+        "tested": 119,
         "unverified": 0
       }
     },
@@ -101,11 +101,14 @@
         "test_mne_browse_app",
         "test_mne_cov_python",
         "test_mne_ctf_comp_python",
+        "test_mne_flash_bem",
         "test_mne_forward_ops",
         "test_mne_label_python",
         "test_mne_raw_data_python",
         "test_mne_source_space_ops_python",
         "test_mne_source_space_python",
+        "test_mne_surf2bem",
+        "test_mne_watershed_bem",
         "test_resolution_matrix",
         "test_sensor_field_mapper",
         "test_source_estimate_io",
@@ -114,6 +117,7 @@
         "test_sts_cluster",
         "test_surface_laplacian",
         "test_tool_data_pipeline",
+        "test_tool_forward_surface",
         "test_tool_list_source_space"
       ],
       "cross-validated-live": [
@@ -125,7 +129,8 @@
         "test_ml_trainer",
         "test_mne_acq_tool",
         "test_mne_compute_raw_inverse",
-        "test_pybridge_python_runner"
+        "test_pybridge_python_runner",
+        "test_tool_conversion_extended"
       ]
     }
   },
@@ -139,6 +144,12 @@
       "line": 17,
       "text": "parity: **55.9%",
       "status": "generated-with-denominator"
+    },
+    {
+      "path": "doc/dev-notes/v3.0.0-requirements.md",
+      "line": 289,
+      "text": "100% line in the local coverage build, oracle values from MNE-Python",
+      "status": "unsupported"
     }
   ],
   "claims": [
@@ -2161,7 +2172,8 @@
       "claimed": "implemented",
       "equivalence": null,
       "test": "test_tool_conversion_extended",
-      "evidence": "tested"
+      "evidence": "cross-validated-live",
+      "tolerance": "1e-20 to 0.0001"
     },
     {
       "source": "parity",
@@ -3616,7 +3628,8 @@
       "claimed": "partial",
       "equivalence": null,
       "test": "test_mne_flash_bem",
-      "evidence": "tested"
+      "evidence": "cross-validated-static",
+      "tolerance": "exact"
     },
     {
       "source": "parity",

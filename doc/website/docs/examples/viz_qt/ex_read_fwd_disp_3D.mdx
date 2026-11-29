@@ -12,7 +12,11 @@ Read a forward solution and show its source space with the FreeSurfer parcellati
 
 <ExampleFacts name="ex_read_fwd_disp_3D" />
 
-**Libraries:** [Visualization (Qt)](../../api/viz-qt/index.mdx), [FreeSurfer](../../api/fs/index.mdx), [MNE Core](../../api/mne/index.mdx), [Base](../../api/base/index.mdx)
+**Libraries:** [Visualization (Qt)](../../api/viz-qt/index.mdx), [Visualization](../../api/viz/index.mdx), [FreeSurfer](../../api/fs/index.mdx), [MNE Core](../../api/mne/index.mdx), [Base](../../api/base/index.mdx)
+
+## What it demonstrates
+
+With MNE_CPP_FIGURE_DIR set, the parcellation and the source space coloured by parcel are rendered on the CPU (BrainSnapshot) and written as a figure, and the example exits instead of opening the interactive view.
 
 ## Results
 
@@ -44,13 +48,22 @@ The documented classes this example uses most:
 
 | Class | Library |
 |---|---|
-| [`BrainTreeModel`](../../api/viz-qt/brain-tree-model.mdx) | Visualization (Qt) |
-| [`BrainView`](../../api/viz-qt/brain-view.mdx) | Visualization (Qt) |
-| [`FsAnnotation`](../../api/fs/fs-annotation.mdx) | FreeSurfer |
+| [`Color`](../../api/viz/color.mdx) | Visualization |
+| [`BrainSurface`](../../api/viz/brain-surface.mdx) | Visualization |
+| [`FigureWriter`](../../api/viz/figure-writer.mdx) | Visualization |
 | [`FsAnnotationSet`](../../api/fs/fs-annotation-set.mdx) | FreeSurfer |
-| [`FsSurface`](../../api/fs/fs-surface.mdx) | FreeSurfer |
 | [`FsSurfaceSet`](../../api/fs/fs-surface-set.mdx) | FreeSurfer |
-| [`MNEForwardSolution`](../../api/mne/mne-forward-solution.mdx) | MNE Core |
+| [`Panel`](../../api/viz/panel.mdx) | Visualization |
+| [`Rect`](../../api/viz/rect.mdx) | Visualization |
+| [`BrainSnapshot`](../../api/viz/brain-snapshot.mdx) | Visualization |
+
+## Used in the API reference
+
+- [FsAnnotationSet](../../api/fs/fs-annotation-set.mdx)
+- [FsColortable](../../api/fs/fs-colortable.mdx)
+- [MNESourceSpace](../../api/mne/mne-source-space.mdx)
+- [DataLoader](../../api/viz/data-loader.mdx)
+- [Panel](../../api/viz/panel.mdx)
 
 ## Source
 
@@ -69,6 +82,9 @@ The documented classes this example uses most:
  * @since    0.1.0
  * @date     July, 2012
  * @brief    Read a forward solution and show its source space with the FreeSurfer parcellation in 3D.
+ *
+ * With MNE_CPP_FIGURE_DIR set, the parcellation and the source space coloured by parcel are rendered on the CPU
+ * (BrainSnapshot) and written as a figure, and the example exits instead of opening the interactive view.
  */
 
 //=============================================================================================================
@@ -77,6 +93,14 @@ The documented classes this example uses most:
 
 #include <mne/viz/backends/qt/3d/view/brainview.h>
 #include <mne/viz/backends/qt/3d/model/braintreemodel.h>
+#include <mne/viz/brain/brain_snapshot.h>
+#include <mne/viz/brain/brainsurface.h>
+#include <mne/viz/brain/dataloader.h>
+#include <mne/viz/brain/meshfactory.h>
+#include <mne/viz/figures/canvas.h>
+#include <mne/viz/figures/figure_writer.h>
+#include <mne/viz/figures/font_library.h>
+#include <mne/viz/figures/font_text_metrics.h>
 
 #include <mne/fs/fs_surfaceset.h>
 #include <mne/fs/fs_annotationset.h>
@@ -93,12 +117,155 @@ The documented classes this example uses most:
 #include <QVector3D>
 
 //=============================================================================================================
+// STL INCLUDES
+//=============================================================================================================
+
+#include <array>
+#include <cstdint>
+#include <filesystem>
+#include <format>
+#include <limits>
+#include <map>
+#include <memory>
+#include <string>
+#include <vector>
+
+//=============================================================================================================
 // USED NAMESPACES
 //=============================================================================================================
 
 using namespace mne;
 using namespace mne::viz;
 using namespace mne::viz::qt;
+
+//=============================================================================================================
+// DEFINE GLOBAL METHODS
+//=============================================================================================================
+
+namespace
+{
+
+//=============================================================================================================
+/**
+ * Renders the parcellation on the surfaces and the source points of the forward solution, each coloured by the
+ * parcel of its vertex, and writes them as a figure.
+ *
+ * @param[in] surfaces      Both hemispheres.
+ * @param[in] annotations   The parcellation of both hemispheres.
+ * @param[in] atlas         Name of the parcellation, for the caption.
+ * @param[in] fwdPath       The forward solution, whose source space is shown.
+ *
+ * @return Whether the figure was written.
+ */
+bool writeSourceSpaceFigure(FsSurfaceSet& surfaces, FsAnnotationSet& annotations, const std::string& atlas, const std::filesystem::path& fwdPath)
+{
+    const MNESourceSpaces sourceSpace = DataLoader::loadSourceSpace(fwdPath);
+    if (sourceSpace.size() < 2 || surfaces.size() < 2) {
+        return false;
+    }
+    const std::string type = surfaces.surf();
+    BrainSnapshot snapshot;
+    int sources = 0;
+    int parcels = 0;
+    for (auto& [hemi, surface] : surfaces.data()) {
+        const std::string hemiName = hemi == 0 ? "lh" : "rh";
+        auto brainSurface = std::make_shared<BrainSurface>();
+        brainSurface->fromSurface(surface);
+        brainSurface->setHemi(hemi);
+        brainSurface->setTissueType(BrainSurface::TissueBrain);
+        const auto annotation = annotations.data().find(hemi);
+        if (annotation == annotations.data().end() || hemi > 1) {
+            return false;
+        }
+        brainSurface->addAnnotation(annotation->second);
+        snapshot.set_surface(std::format("{}_{}", hemiName, type), brainSurface);
+
+        // Colour of each parcel by label id, and the source points of each parcel
+        const FsColortable& table = annotation->second.getColortable();
+        std::map<int, Color> colors;
+        for (int c = 0; c < table.numEntries; ++c) {
+            colors.emplace(table.table(c, 4), Color{static_cast<std::uint8_t>(table.table(c, 0)), static_cast<std::uint8_t>(table.table(c, 1)), static_cast<std::uint8_t>(table.table(c, 2))});
+        }
+        const Eigen::VectorXi& labelIds = annotation->second.getLabelIds();
+        const MNESourceSpace& space = sourceSpace[hemi];
+        std::map<int, std::vector<Eigen::Vector3f>> byParcel;
+        for (Eigen::Index i = 0; i < space.vertno.size(); ++i) {
+            const int vertex = space.vertno(i);
+            if (vertex < 0 || vertex >= space.rr.rows()) {
+                continue;
+            }
+            const int label = vertex < labelIds.size() ? labelIds(vertex) : -1;
+            byParcel[colors.contains(label) ? label : -1].emplace_back(space.rr.row(vertex).transpose());
+            ++sources;
+        }
+        for (const auto& [label, positions] : byParcel) {
+            const auto color = colors.find(label);
+            snapshot.set_surface(std::format("srcsp_{}_{}", hemiName, label),
+                                 MeshFactory::createBatchedSpheres(positions, 0.0012f, color != colors.end() ? color->second : Color{128, 128, 128}));
+            parcels += label >= 0 ? 1 : 0;
+        }
+    }
+    snapshot.view().surfaceType = type;
+    snapshot.view().overlayMode = ModeAnnotation;
+    snapshot.set_background(Color::white());
+    // Both panels at the scale of the brain
+    Eigen::Vector3f low = Eigen::Vector3f::Constant(std::numeric_limits<float>::max());
+    Eigen::Vector3f high = Eigen::Vector3f::Constant(std::numeric_limits<float>::lowest());
+    for (const char* key : {"lh_", "rh_"}) {
+        const auto surface = snapshot.surfaces().find(key + type);
+        if (surface != snapshot.surfaces().end()) {
+            Eigen::Vector3f surfaceLow;
+            Eigen::Vector3f surfaceHigh;
+            surface->second->boundingBox(surfaceLow, surfaceHigh);
+            low = low.cwiseMin(surfaceLow);
+            high = high.cwiseMax(surfaceHigh);
+        }
+    }
+    snapshot.set_camera((low + high) * 0.5f, (high - low).maxCoeff());
+
+    // The parcellation, then the source points without the surfaces from the left and from above
+    const FontTextMetrics metrics(FontLibrary::shared());
+    const Font font{"", 0.0, 13.0};
+    constexpr double kWidth = 400.0;
+    constexpr double kHeight = 400.0;
+    constexpr double kTitle = 30.0;
+    Canvas canvas(3 * kWidth, kTitle + kHeight, Color::white());
+    canvas.set_antialiasing(true);
+    canvas.set_font(font);
+    struct Panel
+    {
+        ViewPreset preset;
+        bool surfaces;
+        bool rightSources;
+        std::string title;
+    };
+    const std::array<Panel, 3> panels{{{ViewPreset::Left, true, false, std::format("{} parcellation on the {} surface", atlas, type)},
+                                       {ViewPreset::Left, false, false, "left source points by parcel, from the left"},
+                                       {ViewPreset::Top, false, true, "source points by parcel, from above"}}};
+    for (std::size_t i = 0; i < panels.size(); ++i) {
+        snapshot.view().preset = static_cast<int>(panels[i].preset);
+        snapshot.view().visibility.lh = snapshot.view().visibility.rh = panels[i].surfaces;
+        snapshot.view().visibility.sourceSpace = !panels[i].surfaces;
+        for (auto& [key, surface] : snapshot.surfaces()) {
+            if (key.starts_with("srcsp_rh_")) {
+                surface->setVisible(panels[i].rightSources);
+            }
+        }
+        const auto image = std::make_shared<const Image>(snapshot.render(static_cast<int>(kWidth), static_cast<int>(kHeight), 2.0));
+        const double left = static_cast<double>(i) * kWidth;
+        canvas.draw_image(Rect{left, kTitle, kWidth, kHeight}, image, true);
+        canvas.set_pen(Color{51, 51, 51});
+        canvas.draw_text(Rect{left, 0.0, kWidth, kTitle}, Align::HCenter | Align::VCenter, panels[i].title);
+    }
+    const std::filesystem::path written = FigureWriter::save(
+        canvas.take(), "source_space",
+        std::format("The {} parcellation on the {} surfaces (left) and the {} source points of the forward solution, each coloured by the parcel of its "
+                    "vertex ({} parcels with sources), the left hemisphere from the left and both from above.",
+                    atlas, type, sources, parcels));
+    return !written.empty();
+}
+
+} // namespace
 
 //=============================================================================================================
 // MAIN
@@ -145,13 +312,22 @@ int main(int argc, char* argv[])
     //Load data
     MNEForwardSolution t_forwardSolution(parser.value(fwdFileOption).toStdU16String());
 
-    BrainView* pBrainView = new BrainView();
-    BrainTreeModel* pModel = new BrainTreeModel();
-    pBrainView->setModel(pModel);
-
     // Load surfaces from subject directory
     FsSurfaceSet t_surfSet(parser.value(subjectOption).toStdString(), parser.value(hemiOption).toInt(), parser.value(surfOption).toStdString(), parser.value(subjectPathOption).toStdU16String());
     FsAnnotationSet t_annotationSet(parser.value(subjectOption).toStdString(), parser.value(hemiOption).toInt(), parser.value(annotOption).toStdString(), parser.value(subjectPathOption).toStdU16String());
+
+    // Figures for the documentation: rendered without a window, then the example ends
+    if (FigureWriter::enabled()) {
+        const bool written = writeSourceSpaceFigure(t_surfSet, t_annotationSet, parser.value(annotOption).toStdString(), parser.value(fwdFileOption).toStdU16String());
+        if (!written) {
+            Log::critical("Cannot show the source space of {} with the surfaces of {}", parser.value(fwdFileOption).toStdString(), parser.value(subjectOption).toStdString());
+        }
+        return written ? 0 : 1;
+    }
+
+    BrainView* pBrainView = new BrainView();
+    BrainTreeModel* pModel = new BrainTreeModel();
+    pBrainView->setModel(pModel);
 
     for (auto it = t_surfSet.data().cbegin(); it != t_surfSet.data().cend(); ++it) {
         int hIdx = it->first;

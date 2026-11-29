@@ -75,18 +75,18 @@ RGBAs encoded in the colortable.
 
 ## Example
 
-- Start here: [ex_fs](../../examples/fs/ex_fs.mdx) — FreeSurfer library: surfaces, curvature, parcellations, labels and an atlas volume.
+- Start here: [ex_fs](../../examples/viz/ex_fs.mdx) — FreeSurfer library: surfaces, curvature, parcellations, labels and an atlas volume.
 - Full source: [`src/examples/ex_fs/main.cpp`](https://github.com/mne-tools/mne-cpp/tree/staging/src/examples/ex_fs/main.cpp)
 - Build target: `ex_fs` (runs under CTest)
 - Data: [mne-cpp-test-data](https://github.com/mne-tools/mne-cpp-test-data)
 
 ## Used in examples
 
-### [ex_fs](../../examples/fs/ex_fs.mdx)
+### [ex_fs](../../examples/viz/ex_fs.mdx)
 
 FreeSurfer library: surfaces, curvature, parcellations, labels and an atlas volume.
 
-````cpp title="src/examples/ex_fs/main.cpp, line 132"
+````cpp title="src/examples/ex_fs/main.cpp, line 253"
 FsAnnotation aparc("sample", 0, "aparc", subjectsDir.toStdU16String());
 FsColortable& colors = aparc.getColortable();
 std::vector<FsLabel> regions;
@@ -100,6 +100,38 @@ for (int i = 0; i < std::ssize(regions); ++i) {
 }
 // nibabel.freesurfer.read_annot: 36 table entries; mne.read_labels_from_annot: 34 labels, precentral-lh 9505 vertices
 ok &= expect(colors.getNames().size() == 36 && regions.size() == 34 && precentral >= 0 && regions[precentral].vertices.size() == 9505,
+````
+
+### [ex_read_fwd](../../examples/viz/ex_read_fwd.mdx)
+
+Read a forward solution, print its gain matrix and source geometry, and cluster it by cortical parcellation.
+
+````cpp title="src/examples/ex_read_fwd/main.cpp, line 183"
+const MNEClusterInfo& info = hemisphere->cluster_info;
+const FsColortable colortable = annotations[h].getColortable();
+const VectorXi labelIds = colortable.getLabelIds();
+const MatrixX4i rgba = colortable.getRGBAs();
+````
+
+### [ex_read_fwd_disp_3D](../../examples/viz_qt/ex_read_fwd_disp_3D.mdx)
+
+Read a forward solution and show its source space with the FreeSurfer parcellation in 3D.
+
+````cpp title="src/examples/ex_read_fwd_disp_3D/main.cpp, line 111"
+// Colour of each parcel by label id, and the source points of each parcel
+const FsColortable& table = annotation->second.getColortable();
+std::map<int, Color> colors;
+for (int c = 0; c < table.numEntries; ++c) {
+    colors.emplace(table.table(c, 4), Color{static_cast<std::uint8_t>(table.table(c, 0)), static_cast<std::uint8_t>(table.table(c, 1)), static_cast<std::uint8_t>(table.table(c, 2))});
+}
+const Eigen::VectorXi& labelIds = annotation->second.getLabelIds();
+const MNESourceSpace& space = sourceSpace[hemi];
+std::map<int, std::vector<Eigen::Vector3f>> byParcel;
+for (Eigen::Index i = 0; i < space.vertno.size(); ++i) {
+    const int vertex = space.vertno(i);
+    if (vertex < 0 || vertex >= space.rr.rows()) {
+        continue;
+    }
 ````
 
 ## Authors of this file

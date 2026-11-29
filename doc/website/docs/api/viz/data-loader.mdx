@@ -171,7 +171,7 @@ Probe a FIF file for the available evoked data sets.
 
 Disp3D scene data: sensor-to-surface interpolation, electrodes, MRI slices, video overlay and layers.
 
-````cpp title="src/examples/ex_disp3d_scene/main.cpp, line 337"
+````cpp title="src/examples/ex_disp3d_scene/main.cpp, line 472"
 // The Neuromag helmet shipped with MNE-CPP, shifted 4 cm up as a device-to-head transform would
 Eigen::Matrix4f devToHead = Eigen::Matrix4f::Identity();
 devToHead(2, 3) = 0.04f;
@@ -184,6 +184,27 @@ if (helmet) {
 }
 ok &= expect(helmet && helmet->vertexCount() > 0 && helmetMax.z() > 0.04f && !noSensors.hasInfo,
              "DataLoader: the helmet loads and moves with the transform; a missing file yields no sensors");
+````
+
+### [ex_read_fwd_disp_3D](../../examples/viz_qt/ex_read_fwd_disp_3D.mdx)
+
+Read a forward solution and show its source space with the FreeSurfer parcellation in 3D.
+
+````cpp title="src/examples/ex_read_fwd_disp_3D/main.cpp, line 90"
+const MNESourceSpaces sourceSpace = DataLoader::loadSourceSpace(fwdPath);
+if (sourceSpace.size() < 2 || surfaces.size() < 2) {
+    return false;
+}
+const std::string type = surfaces.surf();
+BrainSnapshot snapshot;
+int sources = 0;
+int parcels = 0;
+for (auto& [hemi, surface] : surfaces.data()) {
+    const std::string hemiName = hemi == 0 ? "lh" : "rh";
+    auto brainSurface = std::make_shared<BrainSurface>();
+    brainSurface->fromSurface(surface);
+    brainSurface->setHemi(hemi);
+    brainSurface->setTissueType(BrainSurface::TissueBrain);
 ````
 
 ## Authors of this file

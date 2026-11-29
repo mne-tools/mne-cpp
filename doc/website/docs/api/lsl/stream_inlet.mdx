@@ -190,17 +190,17 @@ It sends at least 8 probes and goes on, up to 64, until one returns within 1 ms,
 
 ## Example
 
-- Start here: [ex_lsl](../../examples/lsl/ex_lsl.mdx) — LSL library: publish a stream, discover it and receive its samples over loopback.
+- Start here: [ex_lsl](../../examples/viz/ex_lsl.mdx) — LSL library: publish a stream, discover it and receive its samples over loopback.
 - Full source: [`src/examples/ex_lsl/main.cpp`](https://github.com/mne-tools/mne-cpp/tree/staging/src/examples/ex_lsl/main.cpp)
 - Build target: `ex_lsl` (runs under CTest)
 
 ## Used in examples
 
-### [ex_lsl](../../examples/lsl/ex_lsl.mdx)
+### [ex_lsl](../../examples/viz/ex_lsl.mdx)
 
 LSL library: publish a stream, discover it and receive its samples over loopback.
 
-````cpp title="src/examples/ex_lsl/main.cpp, line 84"
+````cpp title="src/examples/ex_lsl/main.cpp, line 94"
 stream_info labelledSource = labelled.info();
 labelledSource.set_data_host("127.0.0.1");
 stream_inlet labelledInlet(labelledSource);

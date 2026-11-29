@@ -152,7 +152,7 @@ Set the colormap used for edge/node coloring.
 
 Disp3D scene data: sensor-to-surface interpolation, electrodes, MRI slices, video overlay and layers.
 
-````cpp title="src/examples/ex_disp3d_scene/main.cpp, line 304"
+````cpp title="src/examples/ex_disp3d_scene/main.cpp, line 439"
 graph.add_edge(NetworkEdge(0, 1, MatrixXd::Constant(1, 1, 0.9)));
 graph.add_edge(NetworkEdge(1, 2, MatrixXd::Constant(1, 1, 0.3)));
 NetworkObject networkGlyphs;
@@ -161,6 +161,48 @@ const int edgesAll = networkGlyphs.edgeInstanceCount();
 networkGlyphs.setThreshold(0.5); // keep only the strong 0-1 link
 ok &= expect(edgesAll == 2 && networkGlyphs.edgeInstanceCount() == 1 && networkGlyphs.nodeInstanceCount() == 2,
              "NetworkObject: thresholding at 0.5 leaves one edge and its two nodes");
+````
+
+### [ex_connectivity](../../examples/connectivity/ex_connectivity.mdx)
+
+Sensor- or source-level functional connectivity of averaged MEG/EEG data with a selectable metric, shown as a 3D network.
+
+````cpp title="src/examples/ex_connectivity/main.cpp, line 129"
+NetworkObject glyphs;
+glyphs.load(network);
+glyphs.setThreshold(threshold);
+BrainSnapshot snapshot;
+if (surfaces) {
+    for (auto& [hemi, surface] : surfaces->data()) {
+        auto brainSurface = std::make_shared<BrainSurface>();
+        brainSurface->fromSurface(surface);
+        brainSurface->setHemi(hemi);
+        brainSurface->setTissueType(BrainSurface::TissueBrain);
+        brainSurface->translateX(-surface.offset().x()); // where the node positions put the hemisphere
+        snapshot.set_surface(std::format("{}_inflated", hemi == 0 ? "lh" : "rh"), brainSurface);
+    }
+}
+````
+
+### [ex_connectivity_comparison](../../examples/connectivity/ex_connectivity_comparison.mdx)
+
+Compare connectivity metrics side by side on the same averaged sensor- or source-level data.
+
+````cpp title="src/examples/ex_connectivity_comparison/main.cpp, line 130"
+NetworkObject glyphs;
+glyphs.load(network);
+glyphs.setThreshold(threshold);
+BrainSnapshot snapshot;
+if (surfaces) {
+    for (auto& [hemi, surface] : surfaces->data()) {
+        auto brainSurface = std::make_shared<BrainSurface>();
+        brainSurface->fromSurface(surface);
+        brainSurface->setHemi(hemi);
+        brainSurface->setTissueType(BrainSurface::TissueBrain);
+        brainSurface->translateX(-surface.offset().x()); // where the node positions put the hemisphere
+        snapshot.set_surface(std::format("{}_inflated", hemi == 0 ? "lh" : "rh"), brainSurface);
+    }
+}
 ````
 
 ## Authors of this file

@@ -239,49 +239,46 @@ viz::FigureWriter::save(icaFigure, "ica_sources",
                                     worstRecovery(ica.matSources, sources), worstRecovery(picard.matSources, sources),
 ````
 
-### [ex_dsp_rt](../../examples/dsp/ex_dsp_rt.mdx)
+### [ex_inv_dipole_fit](../../examples/inv/ex_inv_dipole_fit.mdx)
 
-DSP real-time workers: averaging, covariance, noise spectrum, connectivity, HPI fitting and inverse operators.
+Inverse library: equivalent current dipole fitting in a sphere model.
 
-````cpp title="src/examples/ex_dsp_rt/main.cpp, line 307"
-const RowVectorXf& times = averaging.evoked().evoked.front().times;
-const std::vector<double> seconds(times.data(), times.data() + times.size());
-viz::LineChart averages;
-averages.set_title("RtAveraging: MEG 0111 after each block");
-averages.set_x_label("time relative to the trigger (s)");
-averages.set_y_label("average");
-std::string levels;
-for (std::size_t block = 0; block < running.size(); ++block) {
-    levels += std::format("{}{:g}", block == 0 ? "" : (block + 1 == running.size() ? " and " : ", "), running.at(block)(30));
-    const int shade = 200 - static_cast<int>(block) * 50;
-    averages.add_series(seconds, {running[block].data(), running[block].data() + running[block].size()},
-                        std::format("{} epoch{}", block + 1, block == 0 ? "" : "s"), viz::Color{static_cast<std::uint8_t>(shade), static_cast<std::uint8_t>(shade), 255});
+````cpp title="src/examples/ex_inv_dipole_fit/main.cpp, line 180"
+viz::DisplayList figure{kWidth, 3.0 * kHeight, viz::Color::white(), {}};
+const std::array<viz::Color, 3> colors{viz::Color{200, 60, 40}, viz::Color{40, 150, 70}, viz::Color{30, 100, 200}};
+const std::array<const char*, 3> names{"x", "y", "z"};
+viz::LineChart positionChart;
+for (std::size_t k = 0; k < position.size(); ++k) {
+    positionChart.add_series(times, position[k], std::format("fitted {}", names[k]), colors[k]);
+    positionChart.add_series({times.front(), times.back()}, std::vector<double>(2, 1000.0 * truePos(static_cast<Index>(k))), std::format("true {}", names[k]), colors[k], viz::LineStyle::Dash);
 }
-viz::FigureWriter::save(averages.render(900, 460, metrics, font), "running_average",
+positionChart.set_title("dipole position");
+positionChart.set_y_label("mm");
+place(figure, positionChart.render(kWidth, kHeight, metrics, font), 0.0, 0.0);
 ````
 
-### [ex_fiff_structure](../../examples/viz/ex_fiff_structure.mdx)
+### [ex_com](../../examples/com/ex_com.mdx)
 
-FIFF library: fixed-length epochs, CTF compensation, the file directory and raw buffers, and handing recordings to another application.
+Communication library: receive datagrams and talk to a TCP server with timeouts.
 
-````cpp title="src/examples/ex_fiff_structure/main.cpp, line 171"
+````cpp title="src/examples/ex_com/main.cpp, line 228"
+const viz::FontTextMetrics metrics(viz::FontLibrary::shared());
 const viz::Font font{"", 0.0, 13.0};
-const Eigen::Index channel = 0;
-const double toFtPerCm = 1e13; // T/m -> fT/cm
-viz::LineChart epochChart;
-for (const FiffEpochData& epoch : epochs) {
-    std::vector<double> t(static_cast<std::size_t>(epoch.data.cols()));
-    std::vector<double> y(t.size());
-    for (std::size_t i = 0; i < t.size(); ++i) {
-        t[i] = static_cast<double>(i) / sfreq;
-        y[i] = epoch.data(channel, static_cast<Eigen::Index>(i)) * toFtPerCm;
-    }
-    epochChart.add_series(t, y, &epoch == &epochs.front() ? std::format("{} epochs", epochs.size()) : std::string(), viz::Color{190, 190, 190});
-}
-std::vector<double> averageY(static_cast<std::size_t>(average.data.cols()));
+viz::LineChart values;
+values.set_title("Values sent and received over UDP loopback");
+values.set_x_label("sequence number");
+values.set_y_label("value");
+values.add_series(sequence, sent, "sent", viz::Color{70, 130, 180});
+values.add_series(sequence, received, "received", viz::Color{200, 60, 40}, viz::LineStyle::Dash);
+viz::LineChart delays;
+delays.set_title("Time from send_to() until receive() returned the datagram");
+delays.set_x_label("sequence number");
+delays.set_y_label("delay (\xC2\xB5s)");
+delays.add_series(sequence, delay, "delay", viz::Color{85, 168, 104});
+viz::DisplayList figure = values.render(900, 420, metrics, font);
 ````
 
-Also used in [ex_scene](../../examples/viz/ex_scene.mdx), [ex_dsp_analysis](../../examples/dsp/ex_dsp_analysis.mdx), [ex_dsp_artifacts](../../examples/viz/ex_dsp_artifacts.mdx), [ex_dsp_maxwell](../../examples/viz/ex_dsp_maxwell.mdx).
+Also used in [ex_dsp_rt](../../examples/dsp/ex_dsp_rt.mdx), [ex_fiff_structure](../../examples/viz/ex_fiff_structure.mdx), [ex_report](../../examples/report/ex_report.mdx), [ex_scene](../../examples/viz/ex_scene.mdx), [ex_bids](../../examples/viz/ex_bids.mdx), [ex_cancel_noise](../../examples/viz/ex_cancel_noise.mdx), [ex_clustered_inverse_mne](../../examples/inv/ex_clustered_inverse_mne.mdx), [ex_clustered_inverse_mne_raw](../../examples/inv/ex_clustered_inverse_mne_raw.mdx), [ex_connectivity_performance](../../examples/connectivity/ex_connectivity_performance.mdx), [ex_decoding](../../examples/decoding/ex_decoding.mdx), [ex_disp_3D](../../examples/viz_qt/ex_disp_3D.mdx), [ex_dsp_analysis](../../examples/dsp/ex_dsp_analysis.mdx), [ex_dsp_artifacts](../../examples/viz/ex_dsp_artifacts.mdx), [ex_dsp_maxwell](../../examples/viz/ex_dsp_maxwell.mdx), [ex_hpiFit](../../examples/inv/ex_hpiFit.mdx), [ex_ieeg](../../examples/viz/ex_ieeg.mdx), [ex_inv_api](../../examples/inv/ex_inv_api.mdx), [ex_inverse_mne_raw](../../examples/inv/ex_inverse_mne_raw.mdx), [ex_lsl](../../examples/viz/ex_lsl.mdx), [ex_math](../../examples/viz/ex_math.mdx), [ex_ml](../../examples/ml/ex_ml.mdx), [ex_mna](../../examples/viz/ex_mna.mdx), [ex_mne_api](../../examples/viz/ex_mne_api.mdx), [ex_pybridge](../../examples/pybridge/ex_pybridge.mdx), [ex_roi_clustered_inverse_pwl_rap_music](../../examples/inv/ex_roi_clustered_inverse_pwl_rap_music.mdx), [ex_st_clustered_inverse_pwl_rap_music](../../examples/inv/ex_st_clustered_inverse_pwl_rap_music.mdx).
 
 ## Authors of this file
 

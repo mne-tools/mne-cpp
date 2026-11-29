@@ -12,7 +12,7 @@ Base library: logging, byte streams, string and path helpers, JSON, CBOR, SHA-25
 
 <ExampleFacts name="ex_base" />
 
-**Libraries:** [Base](../../api/base/index.mdx)
+**Libraries:** [Visualization](../../api/viz/index.mdx), [Base](../../api/base/index.mdx)
 
 ## What it demonstrates
 
@@ -36,13 +36,13 @@ The documented classes this example uses most:
 | Class | Library |
 |---|---|
 | [`Log`](../../api/base/log.mdx) | Base |
+| [`ThreadPool`](../../api/base/thread-pool.mdx) | Base |
+| [`Color`](../../api/viz/color.mdx) | Visualization |
+| [`Rect`](../../api/viz/rect.mdx) | Visualization |
 | [`JsonDocument`](../../api/base/json-document.mdx) | Base |
 | [`Sha256`](../../api/base/sha256.mdx) | Base |
 | [`CborValue`](../../api/base/cbor-value.mdx) | Base |
 | [`FileByteStream`](../../api/base/file-byte-stream.mdx) | Base |
-| [`ThreadPool`](../../api/base/thread-pool.mdx) | Base |
-| [`CborParseError`](../../api/base/cbor-parse-error.mdx) | Base |
-| [`CircularBuffer`](../../api/base/circular-buffer.mdx) | Base |
 
 ## Used in the API reference
 
@@ -112,24 +112,33 @@ The documented classes this example uses most:
 #include <mne/base/string_utils.h>
 #include <mne/base/thread_pool.h>
 #include <mne/base/xml.h>
+#include <mne/viz/figures/canvas.h>
+#include <mne/viz/figures/figure_writer.h>
+#include <mne/viz/figures/font_library.h>
+#include <mne/viz/figures/font_text_metrics.h>
+#include <mne/viz/figures/ticks.h>
 
 //=============================================================================================================
 // STL INCLUDES
 //=============================================================================================================
 
+#include <algorithm>
 #include <array>
 #include <chrono>
+#include <cmath>
 #include <cstdint>
 #include <cstdlib>
 #include <filesystem>
 #include <format>
 #include <fstream>
 #include <iterator>
+#include <numeric>
 #include <optional>
 #include <print>
 #include <string>
 #include <string_view>
 #include <system_error>
+#include <thread>
 #include <vector>
 
 //=============================================================================================================
@@ -149,6 +158,83 @@ bool expect(bool condition, std::string_view what)
 {
     std::println("{} {}", condition ? "  ok  " : "  FAIL", what);
     return condition;
+}
+
+//=============================================================================================================
+/** One task of the thread pool: the thread that ran it and when, in ms since the batch started. */
+struct TaskRecord
+{
+    std::thread::id thread;
+    double start = 0.0;
+    double stop = 0.0;
+    double rms = 0.0;
+};
+
+//=============================================================================================================
+/** A timeline of @p tasks with one lane per thread, the calling thread first. */
+viz::DisplayList task_timeline(const std::vector<TaskRecord>& tasks, std::thread::id caller, const viz::TextMetrics& metrics, const viz::Font& font)
+{
+    std::vector<std::thread::id> lanes{caller};
+    for (const TaskRecord& task : tasks) {
+        if (std::find(lanes.begin(), lanes.end(), task.thread) == lanes.end()) {
+            lanes.push_back(task.thread);
+        }
+    }
+    double end = 0.0;
+    for (const TaskRecord& task : tasks) {
+        end = std::max(end, task.stop);
+    }
+    const double line = metrics.height(font);
+    const double width = 1000.0;
+    const double left = 110.0;
+    const double top = 2.0 * line + 14.0;
+    const double laneHeight = 30.0;
+    const double plotWidth = width - left - 20.0;
+    const double plotHeight = std::max(300.0, laneHeight * static_cast<double>(lanes.size()));
+    const double rowHeight = plotHeight / static_cast<double>(lanes.size());
+    const double height = top + plotHeight + 2.0 * line + 24.0;
+    const auto xOf = [&](double ms) {
+        return left + ms / end * plotWidth;
+    };
+    viz::Canvas canvas(width, height, viz::Color::white());
+    canvas.set_antialiasing(true);
+    viz::Font titleFont = font;
+    titleFont.pixel_size *= 1.25;
+    titleFont.bold = true;
+    canvas.set_font(titleFont);
+    canvas.set_pen(viz::Color{51, 51, 51});
+    canvas.draw_text(viz::Rect{0, 4, width, 1.5 * line}, viz::Align::Center,
+                     std::format("ThreadPool::parallel_map: {} channels on {} threads", tasks.size(), lanes.size()));
+    canvas.set_font(font);
+    for (const double t : viz::nice_ticks(0.0, end, 10)) {
+        canvas.set_pen(viz::Pen{{230, 230, 230}, 1});
+        canvas.draw_line({xOf(t), top}, {xOf(t), top + plotHeight});
+        canvas.set_pen(viz::Color{51, 51, 51});
+        canvas.draw_text(viz::Rect{xOf(t) - 40, top + plotHeight + 4, 80, line}, viz::Align::HCenter | viz::Align::Top, viz::tick_label(t));
+    }
+    canvas.draw_text(viz::Rect{left, height - line - 6, plotWidth, line}, viz::Align::Center, "time since the call (ms)");
+    static constexpr std::array<viz::Color, 4> kColors = {viz::Color{70, 130, 180}, viz::Color{221, 132, 82}, viz::Color{85, 168, 104},
+                                                          viz::Color{129, 114, 179}};
+    for (std::size_t lane = 0; lane < lanes.size(); ++lane) {
+        const double y = top + static_cast<double>(lane) * rowHeight;
+        canvas.set_pen(viz::Color{51, 51, 51});
+        canvas.draw_text(viz::Rect{0, y, left - 10, rowHeight}, viz::Align::Right | viz::Align::VCenter,
+                         lane == 0 ? std::string("calling thread") : std::format("worker {}", lane));
+        for (std::size_t i = 0; i < tasks.size(); ++i) {
+            if (tasks[i].thread != lanes[lane]) {
+                continue;
+            }
+            const viz::Rect bar{xOf(tasks[i].start), y + 0.15 * rowHeight, std::max(1.0, xOf(tasks[i].stop) - xOf(tasks[i].start) - 1.0), 0.7 * rowHeight};
+            canvas.fill_rect(bar, viz::Brush::solid(kColors[i % kColors.size()]));
+            if (bar.width > metrics.advance(font, std::to_string(i)) + 4.0) {
+                canvas.set_pen(viz::Color::white());
+                canvas.draw_text(bar, viz::Align::Center, std::to_string(i));
+            }
+        }
+    }
+    canvas.set_pen(viz::Pen{{136, 136, 136}, 1});
+    canvas.draw_rect(viz::Rect{left, top, plotWidth, plotHeight});
+    return canvas.take();
 }
 
 } // namespace
@@ -215,6 +301,34 @@ int main()
     auto background = ThreadPool::global().submit([] { return 42; });
     //! [thread_pool_usage]
     ok &= expect(power == std::vector<double>({0.0, 0.5, 1.0, 1.5}) && background.get() == 42, "ThreadPool mapped the channels in order");
+
+    //! [thread_pool_figure]
+    // A heavier batch: the RMS of 48 channels of 200 000 samples each, and which thread computed which channel when
+    std::vector<int> manyChannels(48);
+    std::iota(manyChannels.begin(), manyChannels.end(), 0);
+    const auto batchStart = std::chrono::steady_clock::now();
+    const std::vector<TaskRecord> tasks = ThreadPool::global().parallel_map(manyChannels, [batchStart](int ch) {
+        const auto ms = [batchStart] {
+            return std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - batchStart).count();
+        };
+        TaskRecord task{std::this_thread::get_id(), ms(), 0.0, 0.0};
+        double sum = 0.0;
+        for (int i = 0; i < 200000; ++i) {
+            const double v = std::sin(0.001 * (ch + 1) * i);
+            sum += v * v;
+        }
+        task.rms = std::sqrt(sum / 200000.0);
+        task.stop = ms();
+        return task;
+    });
+    const bool rmsOk = std::all_of(tasks.begin(), tasks.end(), [](const TaskRecord& task) { return std::fabs(task.rms - std::sqrt(0.5)) < 0.02; });
+    ok &= expect(tasks.size() == 48 && rmsOk, "ThreadPool computed the RMS of 48 sine channels, each about 1/sqrt(2)");
+    const viz::FontTextMetrics metrics(viz::FontLibrary::shared());
+    viz::FigureWriter::save(task_timeline(tasks, std::this_thread::get_id(), metrics, viz::Font{"", 0.0, 13.0}), "thread_pool",
+                            std::format("Each bar is one channel of ThreadPool::global().parallel_map, placed on the thread that "
+                                        "computed it ({} workers and the calling thread, which works through the range too).",
+                                        ThreadPool::global().thread_count()));
+    //! [thread_pool_figure]
 
     //! [string_utils_usage]
     const StringList fields = split(trimmed(" MEG 0113, 1.5e-13 \n"), ','); // a line of a text file

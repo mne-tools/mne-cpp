@@ -68,18 +68,18 @@ const double eegProj = segment(1, 0);
 
 ## Example
 
-- Start here: [ex_mne_api](../../examples/fs/ex_mne_api.mdx) — MNE library: BEM surfaces, surface projection, ICP, source spaces and epochs.
+- Start here: [ex_mne_api](../../examples/viz/ex_mne_api.mdx) — MNE library: BEM surfaces, surface projection, ICP, source spaces and epochs.
 - Full source: [`src/examples/ex_mne_api/main.cpp`](https://github.com/mne-tools/mne-cpp/tree/staging/src/examples/ex_mne_api/main.cpp)
 - Build target: `ex_mne_api` (runs under CTest)
 - Data: [mne-cpp-test-data](https://github.com/mne-tools/mne-cpp-test-data)
 
 ## Used in examples
 
-### [ex_mne_api](../../examples/fs/ex_mne_api.mdx)
+### [ex_mne_api](../../examples/viz/ex_mne_api.mdx)
 
 MNE library: BEM surfaces, surface projection, ICP, source spaces and epochs.
 
-````cpp title="src/examples/ex_mne_api/main.cpp, line 263"
+````cpp title="src/examples/ex_mne_api/main.cpp, line 440"
 // MNE-C style reader: buffer directory, channel selection, projection and overlap-add filter
 MNEFilterDef filter; // 40 Hz lowpass, 5 Hz transition, 4096-sample blocks
 filter.filter_on = true;

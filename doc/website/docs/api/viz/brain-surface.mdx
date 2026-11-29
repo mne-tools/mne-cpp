@@ -565,54 +565,53 @@ a single sphere in a batched mesh). Pass start=-1 to clear the vertex range high
 
 Disp3D scene data: sensor-to-surface interpolation, electrodes, MRI slices, video overlay and layers.
 
-````cpp title="src/examples/ex_disp3d_scene/main.cpp, line 232"
-patchVertices << 0.0f, 0.0f, 0.0f, 0.02f, 0.0f, 0.0f, 0.02f, 0.02f, 0.0f, 0.0f, 0.02f, 0.0f;
-MatrixX3i patchTriangles(2, 3);
-patchTriangles << 0, 1, 2, 0, 2, 3;
-BrainSurface patch;
-patch.createFromData(patchVertices, patchTriangles, toColor(QColor(Qt::gray)));
-patch.setHemi(0);
-float hitDistance = 0.0f;
-int hitVertex = -1;
-const bool picked = patch.intersects(Eigen::Vector3f(0.019f, 0.019f, 0.05f), Eigen::Vector3f(0.0f, 0.0f, -1.0f), hitDistance, hitVertex);
-const VertexData& corner = patch.vertexDataRef().at(2); // interleaved position, normal and packed ABGR colour
-ok &= expect(picked && std::abs(hitDistance - 0.05f) < 1e-6f && hitVertex == 2 && corner.pos == Eigen::Vector3f(0.02f, 0.02f, 0.0f) && std::abs(std::abs(corner.norm.z()) - 1.0f) < 1e-6f,
-             "BrainSurface: a downward ray hits the patch 5 cm below, nearest vertex 2");
-````
-
-### [ex_scene](../../examples/viz/ex_scene.mdx)
-
-Scene library: draw a figure on a Canvas, plot a line chart, and write both as SVG and PNG without Qt.
-
-````cpp title="src/examples/ex_scene/main.cpp, line 261"
-BrainSnapshot brain;
-brain.set_surface("lh_pial", MeshFactory::createSphere(Eigen::Vector3f(-0.032f, 0.f, 0.f), 0.03f, Color{200, 190, 180}, 3));
-brain.set_surface("rh_pial", MeshFactory::createSphere(Eigen::Vector3f(0.032f, 0.f, 0.f), 0.03f, Color{200, 190, 180}, 3));
-const std::shared_ptr<BrainSurface> head = MeshFactory::createSphere(Eigen::Vector3f::Zero(), 0.085f, Color{230, 190, 160}, 3);
-head->setTissueType(BrainSurface::TissueSkin);
-brain.set_surface("bem_head", head);
-````
-
-### [ex_fs_surface](../../examples/fs/ex_fs_surface.mdx)
-
-Load the pial, inflated, original and white FreeSurfer surfaces of a subject and show them in 3D.
-
-````cpp title="src/examples/ex_fs_surface/main.cpp, line 80"
-    auto brainSurface = std::make_shared<BrainSurface>();
-    brainSurface->fromSurface(surface);
-    brainSurface->setHemi(surface.hemi());
-    brainSurface->setTissueType(BrainSurface::TissueBrain);
-    snapshot.set_surface(std::format("{}_{}", surface.hemi() == 0 ? "lh" : "rh", type), brainSurface);
+````cpp title="src/examples/ex_disp3d_scene/main.cpp, line 141"
+auto grid = std::make_shared<BrainSurface>();
+grid->createFromData(vertices * kUnit, triangles, Color{180, 180, 180});
+grid->setHemi(0);
+std::vector<std::uint32_t> colors(static_cast<std::size_t>(values.size()));
+for (Index v = 0; v < values.size(); ++v) {
+    colors[static_cast<std::size_t>(v)] = packABGR(colorOf(values(v)).r, colorOf(values(v)).g, colorOf(values(v)).b);
 }
-const auto lh = snapshot.surfaces().find("lh_" + type);
-const auto rh = snapshot.surfaces().find("rh_" + type);
-if (lh == snapshot.surfaces().end() || rh == snapshot.surfaces().end()) {
-    return false;
-}
-if (type == "inflated") {
-    // Inflated hemispheres overlap; the brain view moves them 5 mm apart
-    const float lhMaxX = lh->second->maxX();
+grid->applySourceEstimateColors(colors);
 ````
+
+### [ex_read_bem](../../examples/viz/ex_read_bem.mdx)
+
+Read a BEM model from FIFF, write it back and verify the round trip.
+
+````cpp title="src/examples/ex_read_bem/main.cpp, line 73"
+    int id;
+    const char* key;
+    viz::BrainSurface::TissueType tissue;
+    viz::Color color;
+    const char* name;
+};
+constexpr std::array<Layer, 3> kLayers{{{FIFFV_BEM_SURF_ID_BRAIN, "bem_inner_skull", viz::BrainSurface::TissueInnerSkull, {230, 150, 90, 255}, "inner skull"},
+                                        {FIFFV_BEM_SURF_ID_SKULL, "bem_outer_skull", viz::BrainSurface::TissueOuterSkull, {120, 170, 230, 255}, "outer skull"},
+                                        {FIFFV_BEM_SURF_ID_HEAD, "bem_head", viz::BrainSurface::TissueSkin, {230, 200, 170, 255}, "head"}}};
+viz::BrainSnapshot snapshot;
+std::string described;
+for (std::size_t i = 0; i < bem.size(); ++i) {
+    const MNEBemSurface& surface = bem[i];
+    for (const Layer& layer : kLayers) {
+````
+
+### [ex_compute_forward](../../examples/fwd/ex_compute_forward.mdx)
+
+Compute the MEG/EEG forward solution of the sample subject from its BEM, source space and head-MRI transform.
+
+````cpp title="src/examples/ex_compute_forward/main.cpp, line 95"
+ *
+ * @return The vertices of @p surface and their neighbours.
+ */
+SurfaceGraph graph_of(const viz::BrainSurface& surface)
+{
+    return {surface.vertexPositions(), surface.computeNeighbors()};
+}
+````
+
+Also used in [ex_fwd_api](../../examples/fwd/ex_fwd_api.mdx), [ex_inv_beamformer](../../examples/inv/ex_inv_beamformer.mdx), [ex_make_inverse_operator](../../examples/inv/ex_make_inverse_operator.mdx), [ex_read_fwd](../../examples/viz/ex_read_fwd.mdx), [ex_scene](../../examples/viz/ex_scene.mdx), [ex_clustered_inverse_mne](../../examples/inv/ex_clustered_inverse_mne.mdx), [ex_clustered_inverse_mne_raw](../../examples/inv/ex_clustered_inverse_mne_raw.mdx), [ex_clustered_inverse_pwl_rap_music_raw](../../examples/inv/ex_clustered_inverse_pwl_rap_music_raw.mdx), [ex_clustered_inverse_rap_music_raw](../../examples/inv/ex_clustered_inverse_rap_music_raw.mdx), [ex_connectivity](../../examples/connectivity/ex_connectivity.mdx), [ex_connectivity_comparison](../../examples/connectivity/ex_connectivity_comparison.mdx), [ex_coreg](../../examples/viz_qt/ex_coreg.mdx), [ex_disp_3D](../../examples/viz_qt/ex_disp_3D.mdx), [ex_fs](../../examples/viz/ex_fs.mdx), [ex_fs_surface](../../examples/fs/ex_fs_surface.mdx), [ex_ieeg](../../examples/viz/ex_ieeg.mdx), [ex_interpolation](../../examples/viz_qt/ex_interpolation.mdx), [ex_inv_api](../../examples/inv/ex_inv_api.mdx), [ex_inverse_mne_raw](../../examples/inv/ex_inverse_mne_raw.mdx), [ex_inverse_pwl_rap_music](../../examples/inv/ex_inverse_pwl_rap_music.mdx), [ex_inverse_rap_music](../../examples/inv/ex_inverse_rap_music.mdx), [ex_mne_api](../../examples/viz/ex_mne_api.mdx), [ex_read_fwd_disp_3D](../../examples/viz_qt/ex_read_fwd_disp_3D.mdx), [ex_roi_clustered_inverse_pwl_rap_music](../../examples/inv/ex_roi_clustered_inverse_pwl_rap_music.mdx), [ex_st_clustered_inverse_pwl_rap_music](../../examples/inv/ex_st_clustered_inverse_pwl_rap_music.mdx).
 
 ## Authors of this file
 

@@ -136,68 +136,70 @@ No example of its own: Rectangle value type taken by Canvas; shown in the ex_sce
 
 ## Used in examples
 
-### [ex_dsp_artifacts](../../examples/viz/ex_dsp_artifacts.mdx)
+### [ex_inv_hpi](../../examples/inv/ex_inv_hpi.mdx)
 
-Artifact detection and repair with the dsp library on a recording with planted defects.
+Inverse library: continuous head position (HPI) fitting.
 
-````cpp title="src/examples/ex_dsp_artifacts/main.cpp, line 177"
+````cpp title="src/examples/ex_inv_hpi/main.cpp, line 101"
+ * @param[in]      metrics    Measures the text.
+ * @param[in]      font       Font of ticks and labels.
+ */
+void draw_markers(viz::Canvas& canvas, const viz::Rect& box, const std::string& title, const std::array<std::string, 2>& labels, const Vector2d& center, double half,
+                  const std::vector<Marker>& markers, const viz::TextMetrics& metrics, const viz::Font& font)
+{
+    const double line = metrics.height(font);
+    const viz::Rect area{box.x + 3.0 * line, box.y + 2.0 * line, box.width - 3.0 * line - 10.0, box.height - 4.5 * line};
+    const double scale = std::min(area.width, area.height) / (2.0 * half);
+    const auto toPixel = [&](const Vector2d& p) {
+        return viz::Point{area.center().x + (p.x() - center.x()) * scale, area.center().y - (p.y() - center.y()) * scale};
+    };
+    const viz::Color text{51, 51, 51};
+    canvas.save();
+````
+
+### [ex_acq_polhemus](../../examples/acq/ex_acq_polhemus.mdx)
+
+Polhemus digitiser: stream stylus poses, register fiducials captured with the button, collect points.
+
+````cpp title="src/examples/ex_acq_polhemus/main.cpp, line 148"
 titleFont.bold = true;
 canvas.set_font(titleFont);
 canvas.set_pen(viz::Color{51, 51, 51});
-canvas.draw_text(viz::Rect{0, 4, width, top - 4}, viz::Align::Center, title);
+canvas.draw_text(viz::Rect{0, 4, width, 1.5 * line}, viz::Align::Center, title);
 canvas.set_font(font);
-const double lane = traceHeight / static_cast<double>(channels.size());
-for (std::size_t row = 0; row < channels.size(); ++row) {
-    canvas.set_pen(channels[row].bad ? viz::Color{200, 0, 0} : viz::Color{51, 51, 51});
-    canvas.draw_text(viz::Rect{0, top + (static_cast<double>(row) + 0.5) * lane - line, nameWidth - 8, 2 * line},
-                     viz::Align::Right | viz::Align::VCenter, channels[row].name);
+for (const double t : viz::nice_ticks(xMin, xMax, 8)) {
+    const double x = toPixel({t, 0.0}).x;
+    canvas.set_pen(viz::Pen{{230, 230, 230}, 1});
+    canvas.draw_line({x, top}, {x, top + plotHeight});
+    canvas.set_pen(viz::Color{51, 51, 51});
+    canvas.draw_text(viz::Rect{x - 40, top + plotHeight + 4, 80, line}, viz::Align::HCenter | viz::Align::Top, viz::tick_label(t));
 }
-canvas.set_pen(viz::Color{51, 51, 51});
-const double seconds = static_cast<double>(data.cols()) / sfreq;
-for (const double t : viz::nice_ticks(0.0, seconds, 10)) {
+for (const double t : viz::nice_ticks(yMin, yMax, 6)) {
+    const double y = toPixel({0.0, t}).y;
 ````
 
-### [ex_dsp_maxwell](../../examples/viz/ex_dsp_maxwell.mdx)
+### [ex_channels](../../examples/channels/ex_channels.mdx)
 
-DSP Maxwell filtering: SSS, bad-channel detection, movement compensation, fine calibration and cHPI removal.
+Channels library: montages, layouts and selections.
 
-````cpp title="src/examples/ex_dsp_maxwell/main.cpp, line 165"
+````cpp title="src/examples/ex_channels/main.cpp, line 150"
 titleFont.bold = true;
 canvas.set_font(titleFont);
 canvas.set_pen(viz::Color{51, 51, 51});
-canvas.draw_text(viz::Rect{0, 4, width, top - 4}, viz::Align::Center, title);
+canvas.draw_text(viz::Rect{0, 4, width, 1.5 * line}, viz::Align::Center, title);
 canvas.set_font(font);
-const double lane = traceHeight / static_cast<double>(channels.size());
-for (std::size_t row = 0; row < channels.size(); ++row) {
-    canvas.set_pen(channels[row].bad ? viz::Color{200, 0, 0} : viz::Color{51, 51, 51});
-    canvas.draw_text(viz::Rect{0, top + (static_cast<double>(row) + 0.5) * lane - line, nameWidth - 8, 2 * line},
-                     viz::Align::Right | viz::Align::VCenter, channels[row].name);
+for (const double t : viz::nice_ticks(xMin, xMax, 8)) {
+    const double x = toPixel({t, 0.0}).x;
+    canvas.set_pen(viz::Pen{{230, 230, 230}, 1});
+    canvas.draw_line({x, top}, {x, top + plotHeight});
+    canvas.set_pen(viz::Color{51, 51, 51});
+    canvas.draw_text(viz::Rect{x - 40, top + plotHeight + 4, 80, line}, viz::Align::HCenter | viz::Align::Top, viz::tick_label(t));
 }
-canvas.set_pen(viz::Color{51, 51, 51});
-const double seconds = static_cast<double>(data.cols()) / sfreq;
-for (const double t : viz::nice_ticks(0.0, seconds, 10)) {
+for (const double t : viz::nice_ticks(yMin, yMax, 6)) {
+    const double y = toPixel({0.0, t}).y;
 ````
 
-### [ex_fiff_io](../../examples/viz/ex_fiff_io.mdx)
-
-Read the data sets of a FIFF file through the generic FiffIO interface and write its raw data back to disk.
-
-````cpp title="src/examples/ex_fiff_io/main.cpp, line 89"
-    const viz::Transform shift{1.0, 0.0, 0.0, 1.0, x, y};
-    const viz::Clip bounds{viz::Rect{0.0, 0.0, part.width, part.height}, shift};
-    figure.commands.reserve(figure.commands.size() + part.commands.size());
-    for (viz::Command command : part.commands) {
-        command.transform = command.transform * shift;
-        for (viz::Clip& clip : command.clips) {
-            clip.transform = clip.transform * shift;
-        }
-        command.clips.push_back(bounds);
-        figure.commands.push_back(std::move(command));
-    }
-}
-````
-
-Also used in [ex_fiff_sniffer](../../examples/fiff/ex_fiff_sniffer.mdx), [ex_filtering](../../examples/viz/ex_filtering.mdx), [ex_read_write_raw](../../examples/viz/ex_read_write_raw.mdx), [ex_fiff_api](../../examples/viz/ex_fiff_api.mdx), [ex_find_evoked](../../examples/viz/ex_find_evoked.mdx), [ex_make_layout](../../examples/viz/ex_make_layout.mdx), [ex_scene](../../examples/viz/ex_scene.mdx).
+Also used in [ex_math](../../examples/viz/ex_math.mdx), [ex_warp](../../examples/viz/ex_warp.mdx), [ex_acq_performance](../../examples/acq/ex_acq_performance.mdx), [ex_compute_forward](../../examples/fwd/ex_compute_forward.mdx), [ex_decoding](../../examples/decoding/ex_decoding.mdx), [ex_inv_api](../../examples/inv/ex_inv_api.mdx), [ex_inv_beamformer](../../examples/inv/ex_inv_beamformer.mdx), [ex_make_inverse_operator](../../examples/inv/ex_make_inverse_operator.mdx), [ex_base](../../examples/base/ex_base.mdx), [ex_clustered_inverse_mne](../../examples/inv/ex_clustered_inverse_mne.mdx), [ex_clustered_inverse_mne_raw](../../examples/inv/ex_clustered_inverse_mne_raw.mdx), [ex_disp_3D](../../examples/viz_qt/ex_disp_3D.mdx), [ex_interpolation](../../examples/viz_qt/ex_interpolation.mdx), [ex_inverse_mne_raw](../../examples/inv/ex_inverse_mne_raw.mdx), [ex_mri](../../examples/viz/ex_mri.mdx), [ex_acq_devices](../../examples/acq/ex_acq_devices.mdx), [ex_dsp_artifacts](../../examples/viz/ex_dsp_artifacts.mdx), [ex_dsp_maxwell](../../examples/viz/ex_dsp_maxwell.mdx), [ex_fiff_io](../../examples/viz/ex_fiff_io.mdx), [ex_fiff_sniffer](../../examples/fiff/ex_fiff_sniffer.mdx), [ex_filtering](../../examples/viz/ex_filtering.mdx), [ex_read_write_raw](../../examples/viz/ex_read_write_raw.mdx), [ex_clustered_inverse_pwl_rap_music_raw](../../examples/inv/ex_clustered_inverse_pwl_rap_music_raw.mdx), [ex_clustered_inverse_rap_music_raw](../../examples/inv/ex_clustered_inverse_rap_music_raw.mdx), [ex_inverse_pwl_rap_music](../../examples/inv/ex_inverse_pwl_rap_music.mdx), [ex_inverse_rap_music](../../examples/inv/ex_inverse_rap_music.mdx), [ex_mne_api](../../examples/viz/ex_mne_api.mdx), [ex_roi_clustered_inverse_pwl_rap_music](../../examples/inv/ex_roi_clustered_inverse_pwl_rap_music.mdx), [ex_st_clustered_inverse_pwl_rap_music](../../examples/inv/ex_st_clustered_inverse_pwl_rap_music.mdx), [ex_coreg](../../examples/viz_qt/ex_coreg.mdx), [ex_fiff_api](../../examples/viz/ex_fiff_api.mdx), [ex_find_evoked](../../examples/viz/ex_find_evoked.mdx), [ex_fwd_api](../../examples/fwd/ex_fwd_api.mdx), [ex_make_layout](../../examples/viz/ex_make_layout.mdx), [ex_connectivity](../../examples/connectivity/ex_connectivity.mdx), [ex_connectivity_comparison](../../examples/connectivity/ex_connectivity_comparison.mdx), [ex_disp3d_scene](../../examples/viz_qt/ex_disp3d_scene.mdx), [ex_fs](../../examples/viz/ex_fs.mdx), [ex_ieeg](../../examples/viz/ex_ieeg.mdx), [ex_read_bem](../../examples/viz/ex_read_bem.mdx), [ex_read_fwd](../../examples/viz/ex_read_fwd.mdx), [ex_read_fwd_disp_3D](../../examples/viz_qt/ex_read_fwd_disp_3D.mdx), [ex_cancel_noise](../../examples/viz/ex_cancel_noise.mdx), [ex_hpiFit](../../examples/inv/ex_hpiFit.mdx), [ex_inv_dipole_fit](../../examples/inv/ex_inv_dipole_fit.mdx), [ex_scene](../../examples/viz/ex_scene.mdx).
 
 ## Authors of this file
 

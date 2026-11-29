@@ -25,42 +25,46 @@ No example of its own: Coordinate pair taken by Canvas and the plots.
 
 ## Used in examples
 
-### [ex_fiff_sniffer](../../examples/fiff/ex_fiff_sniffer.mdx)
+### [ex_acq_polhemus](../../examples/acq/ex_acq_polhemus.mdx)
 
-Read a FIFF file from a memory buffer with a chosen byte order and summarise its contents.
+Polhemus digitiser: stream stylus poses, register fiducials captured with the button, collect points.
 
-````cpp title="src/examples/ex_fiff_sniffer/main.cpp, line 417"
-            std::cout << "HPI Point " << point.ident << " - " << point.r[0] << ", " << point.r[1] << ", " << point.r[2] << "\n";
-        }
-    }
-}
-count = 0;
-for (auto& data : p_fiffIO.evoked) {
-    std::cout << "--- \n";
-    std::cout << "Evoked Set " << count << "\n";
-    std::cout << "Sample frequency: " << data->info.sfreq << "\n";
-    std::cout << "LineFreq: " << data->info.linefreq << " | Highpass: " << data->info.highpass << " | Lowpass: " << data->info.lowpass << "\n";
-    std::cout << "Num. averaged epochs: " << data->nave << "\n";
-}
-std::cout << "--- \n";
-std::cout << "--------------------------------------\n";
+````cpp title="src/examples/ex_acq_polhemus/main.cpp, line 137"
+    return viz::Point{left + 0.5 * plotWidth + (p.x() - centre.x()) * scale, top + 0.5 * plotHeight - (p.y() - centre.y()) * scale};
+};
+const double xMin = centre.x() - 0.5 * plotWidth / scale;
+const double xMax = centre.x() + 0.5 * plotWidth / scale;
+const double yMin = centre.y() - 0.5 * plotHeight / scale;
+const double yMax = centre.y() + 0.5 * plotHeight / scale;
 ````
 
-### [ex_make_layout](../../examples/viz/ex_make_layout.mdx)
+### [ex_channels](../../examples/channels/ex_channels.mdx)
 
-Project the 3D sensor positions of a FIFF file onto a 2D channel layout.
+Channels library: montages, layouts and selections.
 
-````cpp title="src/examples/ex_make_layout/main.cpp, line 178"
-        const viz::Point dot = toFigure.map(layout.scene_position(i));
-        canvas.draw_text(viz::Rect{dot.x - 60, dot.y - 11 - line, 120, line}, viz::Align::HCenter | viz::Align::Bottom, labels[i]);
-    }
-    viz::FigureWriter::save(canvas.take(), "layout",
-                            std::format("The 2-D layout written to {}: the {} sensors of {} projected onto a disk of radius {:g}, one dot per position, "
-                                        "labelled with the channel names there.",
-                                        options["--fileOut"], positions.size(), input.filename().string(), layoutOptions.radius));
-    return EXIT_SUCCESS;
-}
+````cpp title="src/examples/ex_channels/main.cpp, line 139"
+    return viz::Point{left + 0.5 * plotWidth + (p.x() - centre.x()) * scale, top + 0.5 * plotHeight - (p.y() - centre.y()) * scale};
+};
+const double xMin = centre.x() - 0.5 * plotWidth / scale;
+const double xMax = centre.x() + 0.5 * plotWidth / scale;
+const double yMin = centre.y() - 0.5 * plotHeight / scale;
+const double yMax = centre.y() + 0.5 * plotHeight / scale;
 ````
+
+### [ex_math](../../examples/viz/ex_math.mdx)
+
+Math library on inputs with known answers.
+
+````cpp title="src/examples/ex_math/main.cpp, line 163"
+    return viz::Point{left + 0.5 * plotWidth + (p.x() - centre.x()) * scale, top + 0.5 * plotHeight - (p.y() - centre.y()) * scale};
+};
+const double xMin = centre.x() - 0.5 * plotWidth / scale;
+const double xMax = centre.x() + 0.5 * plotWidth / scale;
+const double yMin = centre.y() - 0.5 * plotHeight / scale;
+const double yMax = centre.y() + 0.5 * plotHeight / scale;
+````
+
+Also used in [ex_fiff_sniffer](../../examples/fiff/ex_fiff_sniffer.mdx), [ex_inv_hpi](../../examples/inv/ex_inv_hpi.mdx), [ex_compute_forward](../../examples/fwd/ex_compute_forward.mdx), [ex_coreg](../../examples/viz_qt/ex_coreg.mdx), [ex_fwd_api](../../examples/fwd/ex_fwd_api.mdx), [ex_make_layout](../../examples/viz/ex_make_layout.mdx), [ex_warp](../../examples/viz/ex_warp.mdx).
 
 ## Authors of this file
 

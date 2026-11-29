@@ -329,25 +329,53 @@ Vertices of a subject's surfaces nearest to an icosahedron of the given grade (m
 
 ## Example
 
-- Start here: [ex_mne_api](../../examples/fs/ex_mne_api.mdx) — MNE library: BEM surfaces, surface projection, ICP, source spaces and epochs.
+- Start here: [ex_mne_api](../../examples/viz/ex_mne_api.mdx) — MNE library: BEM surfaces, surface projection, ICP, source spaces and epochs.
 - Full source: [`src/examples/ex_mne_api/main.cpp`](https://github.com/mne-tools/mne-cpp/tree/staging/src/examples/ex_mne_api/main.cpp)
 - Build target: `ex_mne_api` (runs under CTest)
 - Data: [mne-cpp-test-data](https://github.com/mne-tools/mne-cpp-test-data)
 
 ## Used in examples
 
-### [ex_mne_api](../../examples/fs/ex_mne_api.mdx)
+### [ex_mne_api](../../examples/viz/ex_mne_api.mdx)
 
 MNE library: BEM surfaces, surface projection, ICP, source spaces and epochs.
 
-````cpp title="src/examples/ex_mne_api/main.cpp, line 210"
-// A FreeSurfer surface with its curvature and the volume geometry from the file footer
-const auto white = MNESourceSpace::load_surface((data + "/subjects/sample/surf/lh.white").toStdU16String(), (data + "/subjects/sample/surf/lh.curv").toStdU16String());
-const MNEVolGeom& geometry = *white->vol_geom; // sizes and centre converted to metres
-// nibabel.freesurfer.read_geometry(read_metadata=True): 155407 vertices, 310810 triangles, volume 256^3,
-// cras (-5.27361, 9.03909, -27.288) mm; read_morph_data(lh.curv).sum() = -5976.48
-ok &= expect(white && white->np == 155407 && white->ntri == 310810 && geometry.valid && geometry.width == 256 && geometry.depth == 256 && near(geometry.c_ras[0], -5.27361298e-3, 1e-6) && near(geometry.c_ras[2], -27.28796387e-3, 1e-6) && near(white->curv.cast<double>().sum(), -5976.4834, 1e-5),
-             "MNESourceSpace::load_surface reads lh.white like nibabel read_geometry");
+````cpp title="src/examples/ex_mne_api/main.cpp, line 166"
+ * @param[in] src      The source space, MRI coordinates.
+ * @param[in] kept     The filtered source spaces, for which sources are in use.
+ */
+void write_source_space_figure(const MNEBemSurface& skull, const MNESourceSpaces& src, const std::vector<std::unique_ptr<MNESourceSpace>>& kept)
+{
+    std::vector<Vector3f> inside;
+    std::vector<Vector3f> dropped;
+    for (int h = 0; h < src.size() && h < static_cast<int>(kept.size()); ++h) {
+        const MNESourceSpace& space = src[h];
+        inside.reserve(inside.size() + static_cast<std::size_t>(space.nuse));
+        for (const int vertex : space.vertno) {
+            const bool keep = vertex < kept[static_cast<std::size_t>(h)]->inuse.size() && kept[static_cast<std::size_t>(h)]->inuse(vertex) != 0;
+            (keep ? inside : dropped).push_back(space.rr.row(vertex).transpose());
+        }
+````
+
+### [ex_read_fwd_disp_3D](../../examples/viz_qt/ex_read_fwd_disp_3D.mdx)
+
+Read a forward solution and show its source space with the FreeSurfer parcellation in 3D.
+
+````cpp title="src/examples/ex_read_fwd_disp_3D/main.cpp, line 117"
+const Eigen::VectorXi& labelIds = annotation->second.getLabelIds();
+const MNESourceSpace& space = sourceSpace[hemi];
+std::map<int, std::vector<Eigen::Vector3f>> byParcel;
+for (Eigen::Index i = 0; i < space.vertno.size(); ++i) {
+    const int vertex = space.vertno(i);
+    if (vertex < 0 || vertex >= space.rr.rows()) {
+        continue;
+    }
+    const int label = vertex < labelIds.size() ? labelIds(vertex) : -1;
+    byParcel[colors.contains(label) ? label : -1].emplace_back(space.rr.row(vertex).transpose());
+    ++sources;
+}
+for (const auto& [label, positions] : byParcel) {
+    const auto color = colors.find(label);
 ````
 
 ## Authors of this file

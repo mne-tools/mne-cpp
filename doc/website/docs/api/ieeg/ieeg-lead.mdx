@@ -35,17 +35,17 @@ const IeegLead& lead = implantation.leads().front(); // contacts ordered LA1, LA
 
 ## Example
 
-- Start here: [ex_ieeg](../../examples/ieeg/ex_ieeg.mdx) — IEEG library: group sEEG contacts into a lead, derive a bipolar montage and paint contact values onto a surface.
+- Start here: [ex_ieeg](../../examples/viz/ex_ieeg.mdx) — IEEG library: group sEEG contacts into a lead, derive a bipolar montage and paint contact values onto a surface.
 - Full source: [`src/examples/ex_ieeg/main.cpp`](https://github.com/mne-tools/mne-cpp/tree/staging/src/examples/ex_ieeg/main.cpp)
 - Build target: `ex_ieeg` (runs under CTest)
 
 ## Used in examples
 
-### [ex_ieeg](../../examples/ieeg/ex_ieeg.mdx)
+### [ex_ieeg](../../examples/viz/ex_ieeg.mdx)
 
 IEEG library: group sEEG contacts into a lead, derive a bipolar montage and paint contact values onto a surface.
 
-````cpp title="src/examples/ex_ieeg/main.cpp, line 74"
+````cpp title="src/examples/ex_ieeg/main.cpp, line 257"
 const IeegImplantation implantation(contacts, "ACPC");
 const IeegLead& lead = implantation.leads().front(); // contacts ordered LA1, LA2, LA3
 // IeegImplantation::readBids("sub-01_electrodes.tsv") reads the same from BIDS iEEG

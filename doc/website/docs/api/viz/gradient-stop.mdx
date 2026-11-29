@@ -23,6 +23,73 @@ One colour of a gradient.
 
 No example of its own: Colour stop of Brush::linear_gradient(); a plain value pair.
 
+## Used in examples
+
+### [ex_clustered_inverse_mne](../../examples/inv/ex_clustered_inverse_mne.mdx)
+
+Cluster the forward solution by cortical parcellation and compute an MNE, dSPM or sLORETA estimate of an evoked response.
+
+````cpp title="src/examples/ex_clustered_inverse_mne/main.cpp, line 305"
+std::vector<GradientStop> stops;
+stops.reserve(11);
+for (int i = 0; i <= 10; ++i) {
+    stops.push_back({0.1 * i, map_color(Colormap::Hot, 0.1 * i)});
+}
+const Rect bar{kWidth - 200.0, kHeight + 8.0, 400.0, 16.0};
+canvas.fill_rect(bar, Brush::linear_gradient({bar.x, 0.0}, {bar.x + bar.width, 0.0}, std::move(stops)));
+canvas.draw_text(Rect{bar.x - 110.0, bar.y, 100.0, bar.height}, Align::Right | Align::VCenter, std::format("{:.3g}", threshold));
+canvas.draw_text(Rect{bar.x + bar.width + 10.0, bar.y, 100.0, bar.height}, Align::Left | Align::VCenter, std::format("{:.3g}", peak));
+canvas.draw_text(Rect{0.0, bar.y + bar.height + 6.0, 2 * kWidth, 24.0}, Align::HCenter | Align::VCenter,
+                 std::format("|{}| at t = {:.0f} ms; below half the peak not coloured", method, 1000.0 * peakTime));
+bool written = !FigureWriter::save(canvas.take(), "source_estimate",
+                                   std::format("{} {} at its peak after the stimulus, t = {:.0f} ms, on the {} surfaces: the values of the {} sources spread over the "
+                                               "cortex and coloured from half the peak value {:.3g} upwards; the largest is at {}.",
+````
+
+### [ex_clustered_inverse_mne_raw](../../examples/inv/ex_clustered_inverse_mne_raw.mdx)
+
+Average a raw recording and compute an MNE, dSPM or sLORETA estimate with a parcellation-clustered forward solution.
+
+````cpp title="src/examples/ex_clustered_inverse_mne_raw/main.cpp, line 311"
+std::vector<GradientStop> stops;
+stops.reserve(11);
+for (int i = 0; i <= 10; ++i) {
+    stops.push_back({0.1 * i, map_color(Colormap::Hot, 0.1 * i)});
+}
+const Rect bar{kWidth - 200.0, kHeight + 8.0, 400.0, 16.0};
+canvas.fill_rect(bar, Brush::linear_gradient({bar.x, 0.0}, {bar.x + bar.width, 0.0}, std::move(stops)));
+canvas.draw_text(Rect{bar.x - 110.0, bar.y, 100.0, bar.height}, Align::Right | Align::VCenter, std::format("{:.3g}", threshold));
+canvas.draw_text(Rect{bar.x + bar.width + 10.0, bar.y, 100.0, bar.height}, Align::Left | Align::VCenter, std::format("{:.3g}", peak));
+canvas.draw_text(Rect{0.0, bar.y + bar.height + 6.0, 2 * kWidth, 24.0}, Align::HCenter | Align::VCenter,
+                 std::format("|{}| at t = {:.0f} ms; below half the peak not coloured", method, 1000.0 * peakTime));
+bool written = !FigureWriter::save(canvas.take(), "source_estimate",
+                                   std::format("{} {} at its peak after the stimulus, t = {:.0f} ms, on the {} surfaces: the values of the {} sources spread over the "
+                                               "cortex and coloured from half the peak value {:.3g} upwards; the largest is at {}.",
+````
+
+### [ex_disp_3D](../../examples/viz_qt/ex_disp_3D.mdx)
+
+Compute a clustered MNE, dSPM or sLORETA estimate of the sample evoked response and show it on the cortex with Disp3D.
+
+````cpp title="src/examples/ex_disp_3D/main.cpp, line 315"
+std::vector<GradientStop> stops;
+stops.reserve(11);
+for (int i = 0; i <= 10; ++i) {
+    stops.push_back({0.1 * i, map_color(Colormap::Hot, 0.1 * i)});
+}
+const Rect bar{kWidth - 200.0, kHeight + 8.0, 400.0, 16.0};
+canvas.fill_rect(bar, Brush::linear_gradient({bar.x, 0.0}, {bar.x + bar.width, 0.0}, std::move(stops)));
+canvas.draw_text(Rect{bar.x - 110.0, bar.y, 100.0, bar.height}, Align::Right | Align::VCenter, std::format("{:.3g}", threshold));
+canvas.draw_text(Rect{bar.x + bar.width + 10.0, bar.y, 100.0, bar.height}, Align::Left | Align::VCenter, std::format("{:.3g}", peak));
+canvas.draw_text(Rect{0.0, bar.y + bar.height + 6.0, 2 * kWidth, 24.0}, Align::HCenter | Align::VCenter,
+                 std::format("|{}| at t = {:.0f} ms; below half the peak not coloured", method, 1000.0 * peakTime));
+bool written = !FigureWriter::save(canvas.take(), "source_estimate",
+                                   std::format("{} {} at its peak after the stimulus, t = {:.0f} ms, on the {} surfaces: the values of the {} sources spread over the "
+                                               "cortex and coloured from half the peak value {:.3g} upwards; the largest is at {}.",
+````
+
+Also used in [ex_inverse_mne_raw](../../examples/inv/ex_inverse_mne_raw.mdx).
+
 ## Authors of this file
 
 - Christoph Dinh &lt;christoph.dinh@mne-cpp.org&gt;

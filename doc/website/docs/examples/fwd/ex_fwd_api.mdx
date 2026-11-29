@@ -12,7 +12,7 @@ Forward library: coil definitions, BEM and sphere models, field maps and forward
 
 <ExampleFacts name="ex_fwd_api" />
 
-**Libraries:** [Forward](../../api/fwd/index.mdx), [FIFF I/O](../../api/fiff/index.mdx), [Base](../../api/base/index.mdx)
+**Libraries:** [Forward](../../api/fwd/index.mdx), [Visualization](../../api/viz/index.mdx), [MNE Core](../../api/mne/index.mdx), [FIFF I/O](../../api/fiff/index.mdx), [Base](../../api/base/index.mdx)
 
 ## What it demonstrates
 
@@ -47,18 +47,19 @@ The documented classes this example uses most:
 
 | Class | Library |
 |---|---|
+| [`Color`](../../api/viz/color.mdx) | Visualization |
 | [`FiffChInfo`](../../api/fiff/fiff-ch-info.mdx) | FIFF I/O |
+| [`FiffCoordTrans`](../../api/fiff/fiff-coord-trans.mdx) | FIFF I/O |
 | [`FwdBemModel`](../../api/fwd/fwd-bem-model.mdx) | Forward |
-| [`FwdCoilSet`](../../api/fwd/fwd-coil-set.mdx) | Forward |
-| [`FwdEegSphereModel`](../../api/fwd/fwd-eeg-sphere-model.mdx) | Forward |
-| [`ComputeFwd`](../../api/fwd/compute-fwd.mdx) | Forward |
-| [`FwdBemSolution`](../../api/fwd/fwd-bem-solution.mdx) | Forward |
-| [`FwdCoil`](../../api/fwd/fwd-coil.mdx) | Forward |
-| [`FwdEegSphereModelSet`](../../api/fwd/fwd-eeg-sphere-model-set.mdx) | Forward |
+| [`MeshFactory`](../../api/viz/mesh-factory.mdx) | Visualization |
+| [`BrainSurface`](../../api/viz/brain-surface.mdx) | Visualization |
+| [`FiffInfo`](../../api/fiff/fiff-info.mdx) | FIFF I/O |
+| [`FigureWriter`](../../api/viz/figure-writer.mdx) | Visualization |
 
 ## Used in the API reference
 
 - [FiffChInfo](../../api/fiff/fiff-ch-info.mdx)
+- [FiffCoordTrans](../../api/fiff/fiff-coord-trans.mdx)
 - [ComputeFwdSettings](../../api/fwd/compute-fwd-settings.mdx)
 - [ComputeFwd](../../api/fwd/compute-fwd.mdx)
 - [fitUserRec](../../api/fwd/fit-user-rec.mdx)
@@ -72,6 +73,10 @@ The documented classes this example uses most:
 - [FwdEegSphereModel](../../api/fwd/fwd-eeg-sphere-model.mdx)
 - [FwdFieldMap](../../api/fwd/fwd-field-map.mdx)
 - [FwdThreadArg](../../api/fwd/fwd-thread-arg.mdx)
+- [FontLibrary](../../api/viz/font-library.mdx)
+- [FontTextMetrics](../../api/viz/font-text-metrics.mdx)
+- [MeshFactory](../../api/viz/mesh-factory.mdx)
+- [TopoInterpolatorOptions](../../api/viz/topo-interpolator-options.mdx)
 
 ## Source
 
@@ -104,6 +109,16 @@ The documented classes this example uses most:
 #include <mne/fiff/fiff_constants.h>
 #include <mne/fiff/fiff_coord_trans.h>
 #include <mne/fiff/fiff_raw_data.h>
+#include <mne/mne/mne_bem.h>
+#include <mne/viz/brain/brain_snapshot.h>
+#include <mne/viz/brain/brainsurface.h>
+#include <mne/viz/brain/meshfactory.h>
+#include <mne/viz/brain/sensorfieldmapper.h>
+#include <mne/viz/figures/canvas.h>
+#include <mne/viz/figures/figure_writer.h>
+#include <mne/viz/figures/font_library.h>
+#include <mne/viz/figures/font_text_metrics.h>
+#include <mne/viz/figures/topo_map_figure.h>
 
 //=============================================================================================================
 // QT INCLUDES
@@ -119,12 +134,17 @@ The documented classes this example uses most:
 //=============================================================================================================
 
 #include <algorithm>
+#include <array>
 #include <vector>
 #include <cmath>
 #include <cstdlib>
+#include <format>
 #include <memory>
+#include <numbers>
 #include <print>
+#include <string>
 #include <string_view>
+#include <utility>
 
 //=============================================================================================================
 // USED NAMESPACES
@@ -149,6 +169,185 @@ bool expect(bool condition, std::string_view what)
 bool near(double value, double expected, double relTol)
 {
     return std::fabs(value - expected) <= relTol * std::fabs(expected);
+}
+
+//=============================================================================================================
+/**
+ * Writes the inner skull of the single-layer BEM, the scalp of the four-layer sphere model, the magnetometers and
+ * the dipole in head coordinates, from the front and from the left.
+ *
+ * @param[in] bemPath    The BEM file, MRI coordinates.
+ * @param[in] mriHead    MRI-to-head transform.
+ * @param[in] info       Measurement info, for the magnetometers.
+ * @param[in] rd         Dipole position, head coordinates.
+ * @param[in] q          Dipole orientation.
+ * @param[in] r0         Centre of the sphere model.
+ * @param[in] scalp      Scalp radius of the sphere model.
+ */
+void write_model_figure(const std::filesystem::path& bemPath, const FiffCoordTrans& mriHead, const FiffInfo& info, const Vector3f& rd, const Vector3f& q,
+                        const Vector3f& r0, float scalp)
+{
+    const MNEBem bem(bemPath);
+    if (bem.size() == 0) {
+        return;
+    }
+    viz::BrainSnapshot snapshot;
+    auto skull = std::make_shared<viz::BrainSurface>();
+    skull->fromBemSurface(bem[0], viz::Color{230, 150, 90, 255});
+    skull->transform(mriHead.trans);
+    skull->setTissueType(viz::BrainSurface::TissueInnerSkull);
+    snapshot.set_surface("bem_inner_skull", skull);
+    auto sphere = viz::MeshFactory::createSphere(r0, scalp, viz::Color{120, 170, 230, 255}, 4);
+    sphere->setTissueType(viz::BrainSurface::TissueSkin);
+    snapshot.set_surface("bem_head", sphere);
+    int magnetometers = 0;
+    for (const FiffChInfo& ch : info.chs) {
+        if (ch.kind == FIFFV_MEG_CH && ch.unit == FIFF_UNIT_T) {
+            Eigen::Matrix4f coil = Eigen::Matrix4f::Identity();
+            coil.block<3, 1>(0, 0) = ch.chpos.ex;
+            coil.block<3, 1>(0, 1) = ch.chpos.ey;
+            coil.block<3, 1>(0, 2) = ch.chpos.ez;
+            coil.block<3, 1>(0, 3) = ch.chpos.r0;
+            const Eigen::Matrix4f head = info.dev_head_t.trans * coil;
+            snapshot.set_surface(std::format("sens_meg_mag_{}", ch.ch_name), viz::MeshFactory::createPlate(head.block<3, 1>(0, 3), head, viz::Color{90, 110, 140}, 0.014f));
+            ++magnetometers;
+        }
+    }
+    const viz::Color red{230, 50, 40};
+    snapshot.set_surface("dig_static_dipole", viz::MeshFactory::createSphere(rd, 0.005f, red, 3));
+    snapshot.set_surface("dig_static_moment", viz::MeshFactory::createCylinder(rd, rd + 0.03f * q, 0.0018f, red));
+    snapshot.view().visibility.lh = snapshot.view().visibility.rh = false;
+    snapshot.view().visibility.sensMeg = snapshot.view().visibility.sensMegMag = true;
+    snapshot.view().bemShader = viz::Holographic;
+    snapshot.set_camera(r0, 0.3f);
+
+    const viz::FontTextMetrics metrics(viz::FontLibrary::shared());
+    const viz::Font font{"", 0.0, 13.0};
+    constexpr double kView = 460.0;
+    constexpr double kHeight = 440.0;
+    constexpr double kLegend = 34.0;
+    viz::Canvas canvas(2.0 * kView, kLegend + kHeight, viz::Color::black());
+    canvas.set_antialiasing(true);
+    canvas.set_font(font);
+    const viz::Color text{230, 230, 230};
+    const std::array<std::pair<viz::Color, std::string>, 4> legend{{{{230, 150, 90, 255}, std::format("BEM inner skull ({} triangles)", bem[0].ntri)},
+                                                                    {{120, 170, 230, 255}, std::format("sphere model scalp, {:.0f} mm", 1000.0f * scalp)},
+                                                                    {{90, 110, 140, 255}, std::format("{} magnetometers", magnetometers)},
+                                                                    {red, "dipole"}}};
+    double x = 12.0;
+    for (const auto& [color, label] : legend) {
+        canvas.set_pen(color);
+        canvas.set_brush(viz::Brush::solid(color));
+        canvas.draw_ellipse({x + 6.0, kLegend / 2.0}, 6.0, 6.0);
+        canvas.set_pen(text);
+        canvas.draw_text(viz::Rect{x + 18.0, 0.0, 300.0, kLegend}, viz::Align::Left | viz::Align::VCenter, label);
+        x += 40.0 + metrics.advance(font, label);
+    }
+    const std::array<std::pair<viz::ViewPreset, const char*>, 2> views{{{viz::ViewPreset::Front, "from the front"}, {viz::ViewPreset::Left, "from the left"}}};
+    for (std::size_t v = 0; v < views.size(); ++v) {
+        snapshot.view().preset = static_cast<int>(views[v].first);
+        const auto image = std::make_shared<const viz::Image>(snapshot.render(static_cast<int>(kView), static_cast<int>(kHeight), 2.0));
+        canvas.draw_image(viz::Rect{static_cast<double>(v) * kView, kLegend, kView, kHeight}, image, true);
+        canvas.set_pen(text);
+        canvas.draw_text(viz::Rect{static_cast<double>(v) * kView, kLegend + kHeight - 30.0, kView, 24.0}, viz::Align::Center, views[v].second);
+    }
+    viz::FigureWriter::save(canvas.take(), "models",
+                            "The two head models of the example in head coordinates: the inner skull of the single-layer BEM and the scalp "
+                            "of the four-layer sphere model, with the magnetometers and the dipole whose field both compute.");
+}
+
+//=============================================================================================================
+/**
+ * @param[in] r        A sensor position, relative to the centre of the head.
+ * @param[in] center   The centre of the head in the plane of the map.
+ *
+ * @return The position of the sensor on a topographic map: projected azimuthally around the centre, as
+ *         mne.viz.plot_topomap does.
+ */
+viz::Point project_sensor(const Vector3d& r, const Vector2d& center)
+{
+    const double polar = std::acos(std::clamp(r.z() / r.norm(), -1.0, 1.0));
+    const double azimuth = std::atan2(r.y(), r.x());
+    const double distance = polar * r.norm() / (std::numbers::pi / 2.0);
+    return {center.x() + distance * std::cos(azimuth), center.y() + distance * std::sin(azimuth)};
+}
+
+//=============================================================================================================
+/**
+ * Writes the magnetometer field of a 10 nAm dipole in the sphere model and in the BEM, on one colour scale, and
+ * their difference as topographic maps.
+ *
+ * @param[in] info     Measurement info with the digitizer points.
+ * @param[in] meg      The MEG channels, in the order of the fields.
+ * @param[in] sphere   Field per A m of the sphere model, one value per channel.
+ * @param[in] bem      Field per A m of the BEM.
+ */
+void write_field_figure(const FiffInfo& info, const std::vector<FiffChInfo>& meg, const VectorXf& sphere, const VectorXf& bem)
+{
+    float radius = 0.0f;
+    const Vector3f originHead = viz::SensorFieldMapper::fitSphereOrigin(info, &radius);
+    float origin[3] = {originHead.x(), originHead.y(), originHead.z()};
+    FiffCoordTrans::apply_trans(origin, info.dev_head_t.inverted(), true);
+    const Vector3d center(origin[0], origin[1], origin[2]);
+
+    std::vector<viz::SensorLayout::Sensor> sensors;
+    std::array<std::vector<double>, 3> values;
+    sensors.reserve(meg.size());
+    for (std::vector<double>& v : values) {
+        v.reserve(meg.size());
+    }
+    for (std::size_t c = 0; c < meg.size() && static_cast<Index>(c) < sphere.size() && static_cast<Index>(c) < bem.size(); ++c) {
+        if (meg[c].unit != FIFF_UNIT_T) {
+            continue;
+        }
+        sensors.push_back({meg[c].ch_name, project_sensor(meg[c].chpos.r0.cast<double>() - center, center.head<2>())});
+        const double s = 1e7 * sphere(static_cast<Index>(c)); // T per A m -> fT for 10 nAm
+        const double b = 1e7 * bem(static_cast<Index>(c));
+        values[0].push_back(s);
+        values[1].push_back(b);
+        values[2].push_back(b - s);
+    }
+    if (sensors.empty()) {
+        return;
+    }
+    double range = 0.0;
+    double difference = 0.0;
+    double norm = 0.0;
+    for (std::size_t i = 0; i < sensors.size(); ++i) {
+        range = std::max({range, std::abs(values[0][i]), std::abs(values[1][i])});
+        difference += values[2][i] * values[2][i];
+        norm += values[1][i] * values[1][i];
+    }
+
+    const viz::FontTextMetrics metrics(viz::FontLibrary::shared());
+    const viz::Font font{"", 0.0, 13.0};
+    constexpr double kMap = 360.0;
+    constexpr double kHeight = 380.0;
+    viz::Canvas canvas(3.0 * kMap, kHeight, viz::Color::white());
+    const std::array<const char*, 3> titles{"sphere model", "single-layer BEM", "BEM minus sphere"};
+    for (std::size_t p = 0; p < values.size(); ++p) {
+        viz::TopoMapFigure map;
+        viz::TopoInterpolatorOptions options;
+        options.extrapolation = viz::TopoExtrapolation::Local;
+        map.set_options(options);
+        map.set_sensors(sensors);
+        map.set_head({center.x(), center.y()}, radius);
+        map.set_values(values[p]);
+        map.set_color_range(-range, range);
+        map.set_colormap("RedBlue");
+        map.set_colorbar_label("fT");
+        map.set_title(titles[p]);
+        map.resize(kMap, kHeight);
+        canvas.save();
+        canvas.translate(static_cast<double>(p) * kMap, 0.0);
+        map.draw(canvas, metrics, font);
+        canvas.restore();
+    }
+    viz::FigureWriter::save(canvas.take(), "field_maps",
+                            std::format("Field of the 10 nAm dipole on the {} magnetometers in the sphere model and in the single-layer BEM, "
+                                        "on one colour scale: both show the same dipolar pattern, but the sphere model sees only the tangential "
+                                        "part of this largely radial dipole, so its field is weaker; the difference is {:.0f} % of the BEM field (RMS).",
+                                        sensors.size(), 100.0 * std::sqrt(difference / norm)));
 }
 
 } // namespace
@@ -272,6 +471,18 @@ int main(int argc, char* argv[])
     ok &= expect(written && back.nsource == 78 && back.nchan == 366 && good.nchan == 364 && (back.sol.data - fwd->sol.data).norm() <= 1e-6 * fwd->sol.data.norm(),
                  "MNEForwardSolution reads all 366 rows back; exclude_bads drops the 2 bads");
 
+    //! [fwd_figures]
+    // The two head models and the dipole, and its magnetometer field in both; the sphere field with Sarvas' formula
+    if (viz::FigureWriter::enabled()) {
+        Vector3f sphereOrigin = origin;
+        VectorXf sphereField(coils->ncoil());
+        FwdBemModel::fwd_sphere_field(rd, Q, *coils, sphereField, sphereOrigin.data());
+        const FiffCoordTrans mriHead((data + "/MEG/sample/all-trans.fif").toStdU16String(), FIFFV_COORD_MRI, FIFFV_COORD_HEAD);
+        write_model_figure((data + "/subjects/sample/bem/sample-5120-bem.fif").toStdU16String(), mriHead, raw.info, rd, Q, sphere->r0, 0.09f);
+        write_field_figure(raw.info, meg, sphereField, B);
+    }
+    //! [fwd_figures]
+
     std::println("{}", ok ? "All fwd checks passed." : "fwd checks FAILED.");
     return ok ? EXIT_SUCCESS : EXIT_FAILURE;
 }
@@ -280,6 +491,6 @@ int main(int argc, char* argv[])
 ## Related examples
 
 - [Compute the MEG/EEG forward solution](../fwd/ex_compute_forward.mdx) — Compute the MEG/EEG forward solution of the sample subject from its BEM, source space and head-MRI transform.
-- [Read and write a BEM model](../mne/ex_read_bem.mdx) — Read a BEM model from FIFF, write it back and verify the round trip.
-- [Read and cluster a forward solution](../fs/ex_read_fwd.mdx) — Read a forward solution, print its gain matrix and source geometry, and cluster it by cortical parcellation.
+- [Read and write a BEM model](../viz/ex_read_bem.mdx) — Read a BEM model from FIFF, write it back and verify the round trip.
+- [Read and cluster a forward solution](../viz/ex_read_fwd.mdx) — Read a forward solution, print its gain matrix and source geometry, and cluster it by cortical parcellation.
 

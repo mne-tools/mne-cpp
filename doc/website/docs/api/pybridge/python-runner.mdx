@@ -207,7 +207,7 @@ Calls `ensure_venv`, then runs the script inside the venv.
 
 Python bridge: run a script with arguments and progress reporting, and read a matrix NumPy prints.
 
-````cpp title="src/examples/ex_pybridge/main.cpp, line 76"
+````cpp title="src/examples/ex_pybridge/main.cpp, line 83"
 PythonRunner python; // "python3" from PATH; a timeout or venv is set via PythonRunnerConfig
 std::vector<std::string> progress;
 python.set_progress_callback([&](float pct, std::string_view message) { progress.push_back(std::format("{} {}", pct, message)); });
@@ -218,7 +218,6 @@ if (python.is_python_available()) {
     ok &= expect(run.success && run.std_out.ends_with("5") && progress == std::vector<std::string>{"50 half"},
                  "PythonRunner passes arguments and parses [progress] lines");
     ok &= expect(fromNumpy && *fromNumpy == (Matrix2d() << 1, 2, 3, 4).finished(), "PythonTestHelper reads a matrix");
-} else {
 ````
 
 ## Authors of this file

@@ -170,7 +170,7 @@ Read dipoles from the dip format compatible with mrilab, as written by save_dipo
 
 Inverse library: equivalent current dipole fitting in a sphere model.
 
-````cpp title="src/examples/ex_inv_dipole_fit/main.cpp, line 136"
+````cpp title="src/examples/ex_inv_dipole_fit/main.cpp, line 278"
 settings.dipname = tmp.filePath("fit.dat").toStdString(); // MNE-C .dat dipole file
 settings.checkIntegrity();
 InvDipoleFit fit(&settings);
@@ -183,25 +183,49 @@ ok &= expect(saved && dipoles.size() == 1 && dipoles[0].valid && (posMm - mnePos
              "InvDipoleFitSettings/InvDipoleFit/InvEcdSet: the pipeline fit matches mne.fit_dipole and round-trips through .dip");
 ````
 
-### [ex_disp3d_scene](../../examples/viz_qt/ex_disp3d_scene.mdx)
+### [ex_clustered_inverse_pwl_rap_music_raw](../../examples/inv/ex_clustered_inverse_pwl_rap_music_raw.mdx)
 
-Disp3D scene data: sensor-to-surface interpolation, electrodes, MRI slices, video overlay and layers.
+Average a raw recording and localize dipole pairs with Powell RAP-MUSIC on a parcellation-clustered forward solution.
 
-````cpp title="src/examples/ex_disp3d_scene/main.cpp, line 273"
-InvEcdSet dipoles;
-InvEcd strong;
-strong.rd = Vector3f(0.0f, 0.0f, 0.05f);
-strong.Q = Vector3f(0.0f, 0.0f, 20e-9f);
-InvEcd weak;
-weak.rd = Vector3f(0.03f, 0.0f, 0.05f);
-weak.Q = Vector3f(10e-9f, 0.0f, 0.0f);
-dipoles.push_back(strong);
-dipoles.push_back(weak);
-DipoleObject dipoleGlyphs;
-dipoleGlyphs.load(dipoles); // one cone per dipole, scaled by moment
-float dipoleDistance = 0.0f;
-const int pickedDipole = dipoleGlyphs.intersect(Vector3f(0.03f, 0.0f, 0.2f), Vector3f(0.0f, 0.0f, -1.0f), dipoleDistance);
+````cpp title="src/examples/ex_clustered_inverse_pwl_rap_music_raw/main.cpp, line 302"
+InvEcdSet ecds;
+for (const auto& [vertex, moment] : moments[h]) {
+    if (vertex < surface.rr().rows()) {
+        InvEcd ecd;
+        ecd.valid = true;
+        // Just above the cortex, so that the arrow shows on the opaque surface
+        ecd.rd = surface.rr().row(vertex).transpose() + 0.004f * surface.nn().row(vertex).transpose();
+        ecd.Q = moment;
+        ecd.good = moment.norm();
+        ecds.push_back(ecd);
+    }
+}
+DipoleObject arrows;
+arrows.load(ecds);
 ````
+
+### [ex_clustered_inverse_rap_music_raw](../../examples/inv/ex_clustered_inverse_rap_music_raw.mdx)
+
+Average a raw recording and localize dipole pairs with RAP-MUSIC on a parcellation-clustered forward solution.
+
+````cpp title="src/examples/ex_clustered_inverse_rap_music_raw/main.cpp, line 299"
+InvEcdSet ecds;
+for (const auto& [vertex, moment] : moments[h]) {
+    if (vertex < surface.rr().rows()) {
+        InvEcd ecd;
+        ecd.valid = true;
+        // Just above the cortex, so that the arrow shows on the opaque surface
+        ecd.rd = surface.rr().row(vertex).transpose() + 0.004f * surface.nn().row(vertex).transpose();
+        ecd.Q = moment;
+        ecd.good = moment.norm();
+        ecds.push_back(ecd);
+    }
+}
+DipoleObject arrows;
+arrows.load(ecds);
+````
+
+Also used in [ex_disp3d_scene](../../examples/viz_qt/ex_disp3d_scene.mdx), [ex_inverse_pwl_rap_music](../../examples/inv/ex_inverse_pwl_rap_music.mdx), [ex_inverse_rap_music](../../examples/inv/ex_inverse_rap_music.mdx), [ex_roi_clustered_inverse_pwl_rap_music](../../examples/inv/ex_roi_clustered_inverse_pwl_rap_music.mdx), [ex_st_clustered_inverse_pwl_rap_music](../../examples/inv/ex_st_clustered_inverse_pwl_rap_music.mdx).
 
 ## Authors of this file
 

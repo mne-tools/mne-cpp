@@ -392,16 +392,20 @@ Refactored: dipole_forward_one (fit_dipoles.c)
 
 Inverse library: equivalent current dipole fitting in a sphere model.
 
-````cpp title="src/examples/ex_inv_dipole_fit/main.cpp, line 96"
-// MEG channels and SSP projectors from the sample file, sphere at (0, 0, 40) mm, ad-hoc noise
-// (5e-13 T/m gradiometers, 20 fT magnetometers).
-Vector3f r0(0.0f, 0.0f, 0.04f);
-std::unique_ptr<InvDipoleFitData> fitData(InvDipoleFitData::setup_dipole_fit_data(
-    {}, sampleAve.toStdString(), {}, &r0, nullptr, false, {}, {},
-    5e-13f, 20e-15f, 0.2e-6f, 0.1f, 0.1f, 0.1f, false, {sampleAve.toStdString()}, true, false));
-MatrixXf gain(fitData->nmeg, 3);
-const bool fieldOk = InvDipoleFitData::compute_dipole_field(*fitData, truePos, false, gain) == 0; // projected, not whitened
-VectorXf field = gain * trueMoment;
+````cpp title="src/examples/ex_inv_dipole_fit/main.cpp, line 119"
+ * @param[in] r0           Centre of the sphere model.
+ * @param[in] info         Measurement info of the channels.
+ */
+void write_dipole_fit_figure(InvDipoleFitData& fitData, InvGuessData& guesses, const MatrixXf& gain, const Vector3f& truePos, const Vector3f& trueMoment,
+                             const Vector3f& r0, const FiffInfo& info)
+{
+    // A quarter of the ad-hoc noise of the fitting data: 5e-13 T/m on gradiometers, 20 fT on magnetometers
+    VectorXf noiseStd(fitData.nmeg);
+    for (int c = 0; c < fitData.nmeg; ++c) {
+        const int index = mne::index_of(info.ch_names, fitData.ch_names[static_cast<std::size_t>(c)]);
+        const bool gradiometer = index >= 0 && info.chs[static_cast<std::size_t>(index)].unit == FIFF_UNIT_T_M;
+        noiseStd(c) = 0.25f * (gradiometer ? 5e-13f : 20e-15f);
+    }
 ````
 
 ## Authors of this file

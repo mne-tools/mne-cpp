@@ -191,26 +191,77 @@ Move assignment: takes over the fields the copy assignment copies.
 
 ## Example
 
-- Start here: [ex_mne_api](../../examples/fs/ex_mne_api.mdx) — MNE library: BEM surfaces, surface projection, ICP, source spaces and epochs.
+- Start here: [ex_mne_api](../../examples/viz/ex_mne_api.mdx) — MNE library: BEM surfaces, surface projection, ICP, source spaces and epochs.
 - Full source: [`src/examples/ex_mne_api/main.cpp`](https://github.com/mne-tools/mne-cpp/tree/staging/src/examples/ex_mne_api/main.cpp)
 - Build target: `ex_mne_api` (runs under CTest)
 - Data: [mne-cpp-test-data](https://github.com/mne-tools/mne-cpp-test-data)
 
 ## Used in examples
 
-### [ex_mne_api](../../examples/fs/ex_mne_api.mdx)
+### [ex_compute_forward](../../examples/fwd/ex_compute_forward.mdx)
 
-MNE library: BEM surfaces, surface projection, ICP, source spaces and epochs.
+Compute the MEG/EEG forward solution of the sample subject from its BEM, source space and head-MRI transform.
 
-````cpp title="src/examples/ex_mne_api/main.cpp, line 200"
-const QString srcPath = data + "/subjects/sample/bem/sample-oct-6-src.fif";
-const MNESourceSpaces src(srcPath.toStdU16String()); // with normals, triangle data and patches
-const auto& lh = dynamic_cast<const MNEHemisphere&>(src[0]);
-std::vector<VectorXi> vertno = src.get_vertno(); // used vertices per hemisphere
-// mne.read_source_spaces: lh 155407 vertices, 4098 in use (8192 used triangles), vertno 14, 54, 59; rh 156866 / 4098
-ok &= expect(src.size() == 2 && lh.np == 155407 && lh.nuse == 4098 && lh.nuse_tri == 8192 && lh.coord_frame == FIFFV_COORD_MRI && vertno[0].head(3) == Vector3i(14, 54, 59) && src[1].np == 156866 && vertno[1].size() == 4098 && lh.pinfo.size() == 4098,
-             "MNESourceSpaces/MNEHemisphere: oct-6 source space with patches like mne.read_source_spaces");
+````cpp title="src/examples/ex_compute_forward/main.cpp, line 274"
+    const MNEHemisphere* hemisphere = fwd.src.hemisphereAt(h);
+    const FsSurface surface("sample", h, "inflated", subjectsDir);
+    if (!hemisphere || surface.rr().rows() != hemisphere->np) {
+        Log::warning("Cannot show the sensitivity: no inflated surface of 'sample' in {}", subjectsDir.string());
+        return;
+    }
+    auto brain = std::make_shared<viz::BrainSurface>();
+    brain->fromSurface(surface);
+    brain->setHemi(h);
+    graphs[static_cast<std::size_t>(h)] = graph_of(*brain);
+    snapshot.set_surface(h == 0 ? "lh_inflated" : "rh_inflated", brain);
+    hemispheres[static_cast<std::size_t>(h)] = std::move(brain);
+}
+const Index lhSources = fwd.src.hemisphereAt(0)->nuse;
 ````
+
+### [ex_clustered_inverse_mne_raw](../../examples/inv/ex_clustered_inverse_mne_raw.mdx)
+
+Average a raw recording and compute an MNE, dSPM or sLORETA estimate with a parcellation-clustered forward solution.
+
+````cpp title="src/examples/ex_clustered_inverse_mne_raw/main.cpp, line 101"
+    std::vector<Eigen::VectorXi> vertices;
+    const MNEHemisphere* hemisphere = hemi < src.size() ? src.hemisphereAt(hemi) : nullptr;
+    if (!hemisphere) {
+        return vertices;
+    }
+    if (std::ssize(hemisphere->cluster_info.clusterVertnos) == hemisphere->vertno.size()) {
+        return hemisphere->cluster_info.clusterVertnos;
+    }
+    vertices.reserve(static_cast<std::size_t>(hemisphere->vertno.size()));
+    for (const int vertex : hemisphere->vertno) {
+        vertices.push_back(Eigen::VectorXi::Constant(1, vertex));
+    }
+    return vertices;
+}
+````
+
+### [ex_clustered_inverse_pwl_rap_music_raw](../../examples/inv/ex_clustered_inverse_pwl_rap_music_raw.mdx)
+
+Average a raw recording and localize dipole pairs with Powell RAP-MUSIC on a parcellation-clustered forward solution.
+
+````cpp title="src/examples/ex_clustered_inverse_pwl_rap_music_raw/main.cpp, line 162"
+    std::vector<Eigen::VectorXi> vertices;
+    const MNEHemisphere* hemisphere = hemi < src.size() ? src.hemisphereAt(hemi) : nullptr;
+    if (!hemisphere) {
+        return vertices;
+    }
+    if (std::ssize(hemisphere->cluster_info.clusterVertnos) == hemisphere->vertno.size()) {
+        return hemisphere->cluster_info.clusterVertnos;
+    }
+    vertices.reserve(static_cast<std::size_t>(hemisphere->vertno.size()));
+    for (const int vertex : hemisphere->vertno) {
+        vertices.push_back(Eigen::VectorXi::Constant(1, vertex));
+    }
+    return vertices;
+}
+````
+
+Also used in [ex_clustered_inverse_rap_music_raw](../../examples/inv/ex_clustered_inverse_rap_music_raw.mdx), [ex_disp_3D](../../examples/viz_qt/ex_disp_3D.mdx), [ex_inverse_mne_raw](../../examples/inv/ex_inverse_mne_raw.mdx), [ex_inverse_pwl_rap_music](../../examples/inv/ex_inverse_pwl_rap_music.mdx), [ex_inverse_rap_music](../../examples/inv/ex_inverse_rap_music.mdx), [ex_mne_api](../../examples/viz/ex_mne_api.mdx), [ex_roi_clustered_inverse_pwl_rap_music](../../examples/inv/ex_roi_clustered_inverse_pwl_rap_music.mdx), [ex_st_clustered_inverse_pwl_rap_music](../../examples/inv/ex_st_clustered_inverse_pwl_rap_music.mdx), [ex_inv_beamformer](../../examples/inv/ex_inv_beamformer.mdx), [ex_read_fwd](../../examples/viz/ex_read_fwd.mdx).
 
 ## Authors of this file
 

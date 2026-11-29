@@ -343,6 +343,22 @@ ok &= expect(epochs.size() == 13 && epochs[0].data.cols() == 601 && std::lround(
              "FiffEpochs/FiffEpochData: 13 fixed-length epochs like mne.make_fixed_length_epochs, averaged over 13");
 ````
 
+### [ex_connectivity_performance](../../examples/connectivity/ex_connectivity_performance.mdx)
+
+Benchmark the run time of connectivity methods over channel and sample counts.
+
+````cpp title="src/examples/ex_connectivity_performance/main.cpp, line 201"
+FiffRawData raw(sRaw.toStdString());
+MatrixXd data;
+MatrixXd times;
+const int maxSamples = std::ranges::max(sampleCounts);
+if (!raw.read_raw_segment(data, times, raw.first_samp, raw.first_samp + maxSamples - 1) || data.rows() < std::ranges::max(channelCounts) ||
+    data.cols() < maxSamples) {
+    Log::critical("Cannot read {} samples of {} channels from {}", maxSamples, std::ranges::max(channelCounts), sRaw.toStdString());
+    return 1;
+}
+````
+
 ### [ex_dsp_rt](../../examples/dsp/ex_dsp_rt.mdx)
 
 DSP real-time workers: averaging, covariance, noise spectrum, connectivity, HPI fitting and inverse operators.
@@ -357,28 +373,7 @@ MatrixXd hpiTimes;
 ok &= hpiRaw.read_raw_segment(hpiData, hpiTimes, hpiRaw.first_samp, hpiRaw.first_samp + 1999);
 ````
 
-### [ex_fiff_io](../../examples/viz/ex_fiff_io.mdx)
-
-Read the data sets of a FIFF file through the generic FiffIO interface and write its raw data back to disk.
-
-````cpp title="src/examples/ex_fiff_io/main.cpp, line 274"
-const FiffRawData& raw = *p_fiffIO.raw[0];
-FiffRawData copy(out.parent_path() / "sample_out_raw-0.fif");
-MatrixXd copied;
-MatrixXd copiedTimes;
-if (copy.read_raw_segment_times(copied, copiedTimes, 100, 102) && copied.rows() == data.rows()) {
-    const std::array<const char*, 10> names{"MEG 0113", "MEG 0112", "MEG 0111", "MEG 1332", "MEG 1333", "MEG 1331", "EEG 001", "EEG 002", "EOG 061", "STI 014"};
-    std::vector<viz::TraceBuffer::ChannelSpec> channels;
-    std::vector<Index> rows;
-    channels.reserve(names.size());
-    rows.reserve(names.size());
-    for (const char* name : names) {
-        const auto found = std::ranges::find(raw.info.ch_names, name);
-        if (found != raw.info.ch_names.end()) {
-            const auto row = static_cast<std::size_t>(found - raw.info.ch_names.begin());
-````
-
-Also used in [ex_filtering](../../examples/viz/ex_filtering.mdx), [ex_read_write_raw](../../examples/viz/ex_read_write_raw.mdx), [ex_acq_record](../../examples/acq/ex_acq_record.mdx), [ex_averaging](../../examples/mne/ex_averaging.mdx), [ex_clustered_inverse_mne_raw](../../examples/inv/ex_clustered_inverse_mne_raw.mdx), [ex_clustered_inverse_pwl_rap_music_raw](../../examples/inv/ex_clustered_inverse_pwl_rap_music_raw.mdx), [ex_clustered_inverse_rap_music_raw](../../examples/inv/ex_clustered_inverse_rap_music_raw.mdx), [ex_compute_forward](../../examples/fwd/ex_compute_forward.mdx), [ex_connectivity](../../examples/connectivity/ex_connectivity.mdx), [ex_connectivity_comparison](../../examples/connectivity/ex_connectivity_comparison.mdx), [ex_connectivity_performance](../../examples/connectivity/ex_connectivity_performance.mdx), [ex_disp](../../examples/viz_qt/ex_disp.mdx), [ex_dsp_maxwell](../../examples/viz/ex_dsp_maxwell.mdx), [ex_fiff_api](../../examples/viz/ex_fiff_api.mdx), [ex_fwd_api](../../examples/fwd/ex_fwd_api.mdx), [ex_hpiFit](../../examples/inv/ex_hpiFit.mdx), [ex_inv_hpi](../../examples/inv/ex_inv_hpi.mdx), [ex_inverse_mne_raw](../../examples/inv/ex_inverse_mne_raw.mdx), [ex_make_layout](../../examples/viz/ex_make_layout.mdx), [ex_mne_api](../../examples/fs/ex_mne_api.mdx), [ex_read_epochs](../../examples/mne/ex_read_epochs.mdx), [ex_read_raw](../../examples/mne/ex_read_raw.mdx), [ex_roi_clustered_inverse_pwl_rap_music](../../examples/inv/ex_roi_clustered_inverse_pwl_rap_music.mdx), [ex_st_clustered_inverse_pwl_rap_music](../../examples/inv/ex_st_clustered_inverse_pwl_rap_music.mdx).
+Also used in [ex_fiff_io](../../examples/viz/ex_fiff_io.mdx), [ex_filtering](../../examples/viz/ex_filtering.mdx), [ex_read_write_raw](../../examples/viz/ex_read_write_raw.mdx), [ex_acq_devices](../../examples/acq/ex_acq_devices.mdx), [ex_acq_record](../../examples/acq/ex_acq_record.mdx), [ex_averaging](../../examples/mne/ex_averaging.mdx), [ex_cancel_noise](../../examples/viz/ex_cancel_noise.mdx), [ex_clustered_inverse_mne_raw](../../examples/inv/ex_clustered_inverse_mne_raw.mdx), [ex_clustered_inverse_pwl_rap_music_raw](../../examples/inv/ex_clustered_inverse_pwl_rap_music_raw.mdx), [ex_clustered_inverse_rap_music_raw](../../examples/inv/ex_clustered_inverse_rap_music_raw.mdx), [ex_compute_forward](../../examples/fwd/ex_compute_forward.mdx), [ex_connectivity](../../examples/connectivity/ex_connectivity.mdx), [ex_connectivity_comparison](../../examples/connectivity/ex_connectivity_comparison.mdx), [ex_disp](../../examples/viz_qt/ex_disp.mdx), [ex_dsp_maxwell](../../examples/viz/ex_dsp_maxwell.mdx), [ex_fiff_api](../../examples/viz/ex_fiff_api.mdx), [ex_fwd_api](../../examples/fwd/ex_fwd_api.mdx), [ex_hpiFit](../../examples/inv/ex_hpiFit.mdx), [ex_inv_hpi](../../examples/inv/ex_inv_hpi.mdx), [ex_inverse_mne_raw](../../examples/inv/ex_inverse_mne_raw.mdx), [ex_make_layout](../../examples/viz/ex_make_layout.mdx), [ex_mne_api](../../examples/viz/ex_mne_api.mdx), [ex_read_epochs](../../examples/mne/ex_read_epochs.mdx), [ex_read_raw](../../examples/mne/ex_read_raw.mdx), [ex_roi_clustered_inverse_pwl_rap_music](../../examples/inv/ex_roi_clustered_inverse_pwl_rap_music.mdx), [ex_st_clustered_inverse_pwl_rap_music](../../examples/inv/ex_st_clustered_inverse_pwl_rap_music.mdx).
 
 ## Authors of this file
 

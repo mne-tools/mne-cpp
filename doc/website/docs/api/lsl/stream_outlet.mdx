@@ -124,17 +124,17 @@ Check whether any consumers are currently connected.
 
 ## Example
 
-- Start here: [ex_lsl](../../examples/lsl/ex_lsl.mdx) — LSL library: publish a stream, discover it and receive its samples over loopback.
+- Start here: [ex_lsl](../../examples/viz/ex_lsl.mdx) — LSL library: publish a stream, discover it and receive its samples over loopback.
 - Full source: [`src/examples/ex_lsl/main.cpp`](https://github.com/mne-tools/mne-cpp/tree/staging/src/examples/ex_lsl/main.cpp)
 - Build target: `ex_lsl` (runs under CTest)
 
 ## Used in examples
 
-### [ex_lsl](../../examples/lsl/ex_lsl.mdx)
+### [ex_lsl](../../examples/viz/ex_lsl.mdx)
 
 LSL library: publish a stream, discover it and receive its samples over loopback.
 
-````cpp title="src/examples/ex_lsl/main.cpp, line 75"
+````cpp title="src/examples/ex_lsl/main.cpp, line 85"
 stream_info info("ex_lsl_eeg", "EEG", 3, 250.0, ChannelFormat::Float32, "ex_lsl"); // name, type, channels, Hz
 stream_outlet outlet(info);                                                        // starts serving immediately
 ````

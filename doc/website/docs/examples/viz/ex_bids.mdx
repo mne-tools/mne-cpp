@@ -12,7 +12,7 @@ BIDS library: paths, sidecar TSVs, BrainVision/EDF readers and a raw-data round 
 
 <ExampleFacts name="ex_bids" />
 
-**Libraries:** [BIDS](../../api/bids/index.mdx), [Base](../../api/base/index.mdx)
+**Libraries:** [Visualization](../../api/viz/index.mdx), [BIDS](../../api/bids/index.mdx), [Base](../../api/base/index.mdx)
 
 ## What it demonstrates
 
@@ -46,11 +46,11 @@ The documented classes this example uses most:
 | [`BidsRawData`](../../api/bids/bids-raw-data.mdx) | BIDS |
 | [`BIDSPath`](../../api/bids/bids-path.mdx) | BIDS |
 | [`BidsElectrode`](../../api/bids/bids-electrode.mdx) | BIDS |
+| [`DisplayList`](../../api/viz/display-list.mdx) | Visualization |
 | [`EDFReader`](../../api/bids/edf-reader.mdx) | BIDS |
 | [`BidsTsv`](../../api/bids/bids-tsv.mdx) | BIDS |
-| [`AbstractFormatReader`](../../api/bids/abstract-format-reader.mdx) | BIDS |
-| [`BidsChannel`](../../api/bids/bids-channel.mdx) | BIDS |
-| [`BidsCoordinateSystem`](../../api/bids/bids-coordinate-system.mdx) | BIDS |
+| [`Color`](../../api/viz/color.mdx) | Visualization |
+| [`Font`](../../api/viz/font.mdx) | Visualization |
 
 ## Used in the API reference
 
@@ -106,6 +106,11 @@ The documented classes this example uses most:
 #include <mne/bids/readers/bids_abstract_format_reader.h>
 #include <mne/bids/readers/bids_brain_vision_reader.h>
 #include <mne/bids/readers/bids_edf_reader.h>
+#include <mne/viz/figures/display_list.h>
+#include <mne/viz/figures/figure_writer.h>
+#include <mne/viz/figures/font_library.h>
+#include <mne/viz/figures/font_text_metrics.h>
+#include <mne/viz/figures/line_chart.h>
 
 //=============================================================================================================
 // QT INCLUDES
@@ -119,11 +124,15 @@ The documented classes this example uses most:
 // STL INCLUDES
 //=============================================================================================================
 
+#include <algorithm>
 #include <cmath>
 #include <cstdlib>
 #include <format>
 #include <print>
+#include <string>
 #include <string_view>
+#include <utility>
+#include <vector>
 
 //=============================================================================================================
 // USED NAMESPACES
@@ -148,6 +157,50 @@ bool expect(bool condition, std::string_view what)
 bool near(double value, double expected, double relTol)
 {
     return std::fabs(value - expected) <= relTol * std::fabs(expected);
+}
+
+//=============================================================================================================
+/** Draws @p panel into @p figure with its top-left corner at (@p x, @p y); the figure grows to hold it. */
+void place(viz::DisplayList& figure, const viz::DisplayList& panel, double x, double y)
+{
+    figure.width = std::max(figure.width, x + panel.width);
+    figure.height = std::max(figure.height, y + panel.height);
+    figure.background = figure.background ? figure.background : panel.background;
+    const viz::Transform shift = viz::Transform::translation(x, y);
+    figure.commands.reserve(figure.commands.size() + panel.commands.size());
+    for (viz::Command command : panel.commands) {
+        command.transform = command.transform * shift;
+        for (viz::Clip& clip : command.clips) {
+            clip.transform = clip.transform * shift;
+        }
+        figure.commands.push_back(std::move(command));
+    }
+}
+
+//=============================================================================================================
+/**
+ * One channel of a round trip: row @p row of the original segment as a solid line and of the segment read back
+ * from the written copy dashed on top, scaled by @p scale into the unit of @p yLabel.
+ */
+viz::DisplayList overlay(const std::string& title, const MatrixXf& original, const MatrixXf& readBack, Index row, double sfreq,
+                         double scale, const std::string& yLabel, const viz::TextMetrics& metrics, const viz::Font& font)
+{
+    std::vector<double> t(static_cast<std::size_t>(original.cols()));
+    std::vector<double> before(t.size());
+    std::vector<double> after(t.size());
+    for (Index i = 0; i < original.cols(); ++i) {
+        const auto k = static_cast<std::size_t>(i);
+        t[k] = static_cast<double>(i) / sfreq;
+        before[k] = scale * original(row, i);
+        after[k] = i < readBack.cols() && row < readBack.rows() ? scale * readBack(row, i) : 0.0;
+    }
+    viz::LineChart chart;
+    chart.set_title(title);
+    chart.set_x_label("time (s)");
+    chart.set_y_label(yLabel);
+    chart.add_series(t, before, "original", viz::Color{70, 130, 180});
+    chart.add_series(t, after, "read back", viz::Color{200, 60, 40}, viz::LineStyle::Dash);
+    return chart.render(560, 230, metrics, font);
 }
 
 } // namespace
@@ -250,8 +303,58 @@ int main(int argc, char* argv[])
     ok &= expect(out.isValid() && written.exists() && readBack.is_valid() && readBack.raw.info.bads == data.raw.info.bads && readBack.events.size() == 4 && samePositions == 10,
                  std::format("write() then read() keeps bads, events and {}/10 electrode positions", samePositions));
 
+    // The same round trip for the EDF recording of sub-02; both copies must give back the samples of the originals
+    const BidsRawData edfData = BidsRawData::read(BIDSPath(root, "02", "01", "rest", "eeg", "eeg", ".edf"));
+    const BIDSPath edfWritten = edfData.write(BIDSPath(mne::path_from_utf8(out.path().toStdString()), "02", "01", "rest", "eeg", "eeg", ".edf"),
+                                              BIDSPath(root, "02", "01", "rest", "eeg", "eeg", ".edf").file_path(), options);
+    const BidsRawData edfReadBack = BidsRawData::read(edfWritten);
+    const MatrixXf bvOriginal = brainVision.read_raw_segment(0, 2000); // 2 s
+    const MatrixXf bvCopy = readBack.reader ? readBack.reader->read_raw_segment(0, 2000) : MatrixXf();
+    const MatrixXf edfOriginal = edf->read_raw_segment(0, 512); // 4 s
+    const MatrixXf edfCopy = edfReadBack.reader ? edfReadBack.reader->read_raw_segment(0, 512) : MatrixXf();
+    const bool sameShape = bvCopy.rows() == bvOriginal.rows() && bvCopy.cols() == bvOriginal.cols() && edfCopy.rows() == edfOriginal.rows() &&
+        edfCopy.cols() == edfOriginal.cols();
+    const float bvDiff = sameShape ? (bvCopy - bvOriginal).cwiseAbs().maxCoeff() : -1.0f;
+    const float edfDiff = sameShape ? (edfCopy - edfOriginal).cwiseAbs().maxCoeff() : -1.0f;
+    ok &= expect(edfReadBack.is_valid() && sameShape && bvDiff == 0.0f && edfDiff == 0.0f,
+                 std::format("BrainVision and EDF copies read back the original samples (max difference {:g} and {:g})", bvDiff, edfDiff));
+
+    //! [bids_round_trip_figure]
+    // Three channels of each recording: the original and the copy read back from the written dataset on top
+    if (sameShape) {
+        const viz::FontTextMetrics metrics(viz::FontLibrary::shared());
+        const viz::Font font{"", 0.0, 13.0};
+        viz::DisplayList figure;
+        const std::vector<Index> bvRows = {0, 5, 12};
+        const std::vector<Index> edfRows = {0, 3, 10};
+        for (std::size_t k = 0; k < bvRows.size(); ++k) {
+            const Index bvRow = std::min<Index>(bvRows[k], bvOriginal.rows() - 1);
+            const Index edfRow = std::min<Index>(edfRows[k], edfOriginal.rows() - 1);
+            place(figure,
+                  overlay(std::format("BrainVision {}", bvChannels[static_cast<std::size_t>(bvRow)].name), bvOriginal, bvCopy, bvRow,
+                          brainVision.sfreq(), 1e6, "\xC2\xB5V", metrics, font),
+                  0.0, 230.0 * static_cast<double>(k));
+            place(figure,
+                  overlay(std::format("EDF {}", edfInfo.ch_names[static_cast<std::size_t>(edfRow)]), edfOriginal, edfCopy, edfRow, edf->sfreq(),
+                          1.0, "physical units", metrics, font),
+                  560.0, 230.0 * static_cast<double>(k));
+        }
+        viz::FigureWriter::save(figure, "round_trip",
+                                "Three channels of the BrainVision iEEG (left, sub-01) and EDF EEG (right, sub-02) recordings: the "
+                                "original file (blue) and the copy read back after BidsRawData::write (red dashed) lie on top of each other.");
+    }
+    //! [bids_round_trip_figure]
+
     std::println("{}", ok ? "All bids checks passed." : "bids checks FAILED.");
     return ok ? EXIT_SUCCESS : EXIT_FAILURE;
 }
 ````
+
+## Related examples
+
+- [Tour of the FIFF data structures](../viz/ex_fiff_api.mdx) — FIFF library: measurement info, channels, digitizer, transforms, projectors, covariance, events, annotations, evoked sets and the low-level file structure.
+- [Read any FIFF file with FiffIO](../viz/ex_fiff_io.mdx) — Read the data sets of a FIFF file through the generic FiffIO interface and write its raw data back to disk.
+- [Epochs, compensation and the FIFF file directory](../viz/ex_fiff_structure.mdx) — FIFF library: fixed-length epochs, CTF compensation, the file directory and raw buffers, and handing recordings to another application.
+- [Band-pass filter a raw recording](../viz/ex_filtering.mdx) — Band-pass filter the MEG channels of a raw FIFF recording with a cosine FIR filter and write the result.
+- [List the conditions of an evoked file](../viz/ex_find_evoked.mdx) — List the evoked data sets (conditions) stored in a FIFF file.
 

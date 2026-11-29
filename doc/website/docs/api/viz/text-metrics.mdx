@@ -175,19 +175,40 @@ int run_average_layout(sdl::SdlHost& host, const TextMetrics& metrics)
     for (int i = 0; i < kSensors; ++i) {
 ````
 
-### [ex_dsp_artifacts](../../examples/viz/ex_dsp_artifacts.mdx)
+### [ex_decoding](../../examples/decoding/ex_decoding.mdx)
 
-Artifact detection and repair with the dsp library on a recording with planted defects.
+Spatial decoders and ICA labelling on synthetic mixtures with a known ground truth.
 
-````cpp title="src/examples/ex_dsp_artifacts/main.cpp, line 137"
+````cpp title="src/examples/ex_decoding/main.cpp, line 150"
+//=============================================================================================================
+/** Grouped bars, one group per channel, with a value axis, a zero line and a legend. */
+viz::DisplayList bar_panel(const std::string& title, const std::vector<BarSeries>& series, double width, double height,
+                           const viz::TextMetrics& metrics, const viz::Font& font)
+{
+    const double line = metrics.height(font);
+    const double left = 56.0;
+    const double top = 3.0 * line + 22.0;
+    const double plotWidth = width - left - 12.0;
+    const double plotHeight = height - top - 2.0 * line - 20.0;
+    const auto groups = static_cast<Index>(series.front().values.size());
+    double lo = 0.0;
+    double hi = 0.0;
+    for (const BarSeries& s : series) {
+````
+
+### [ex_acq_devices](../../examples/acq/ex_acq_devices.mdx)
+
+Pick an acquisition device or its simulator, watch it, record it to FIFF and play the recording back.
+
+````cpp title="src/examples/ex_acq_devices/main.cpp, line 698"
+ * and the time in seconds below.
  */
-viz::DisplayList trace_panel(const std::string& title, const MatrixXd& data, double sfreq, const std::vector<viz::TraceBuffer::ChannelSpec>& channels,
-                             const std::vector<viz::TraceView::Annotation>& spans, const viz::TraceMarkers& markers, double width,
-                             double height, const viz::TextMetrics& metrics, const viz::Font& font)
+DisplayList trace_panel(const std::string& title, const Eigen::MatrixXd& data, double sfreq, const std::vector<TraceBuffer::ChannelSpec>& channels,
+                        const TraceMarkers& markers, double width, double height, const TextMetrics& metrics, const Font& font)
 {
     const double line = metrics.height(font);
     double nameWidth = 0.0;
-    for (const viz::TraceBuffer::ChannelSpec& channel : channels) {
+    for (const TraceBuffer::ChannelSpec& channel : channels) {
         nameWidth = std::max(nameWidth, metrics.advance(font, channel.name) + 16.0);
     }
     const double top = 2 * line + 8;
@@ -195,27 +216,7 @@ viz::DisplayList trace_panel(const std::string& title, const MatrixXd& data, dou
     const double traceHeight = std::floor(height - top - 2 * line - 18);
 ````
 
-### [ex_dsp_maxwell](../../examples/viz/ex_dsp_maxwell.mdx)
-
-DSP Maxwell filtering: SSS, bad-channel detection, movement compensation, fine calibration and cHPI removal.
-
-````cpp title="src/examples/ex_dsp_maxwell/main.cpp, line 125"
- */
-viz::DisplayList trace_panel(const std::string& title, const MatrixXd& data, double sfreq, const std::vector<viz::TraceBuffer::ChannelSpec>& channels,
-                             const std::vector<viz::TraceView::Annotation>& spans, const viz::TraceMarkers& markers, double width,
-                             double height, const viz::TextMetrics& metrics, const viz::Font& font)
-{
-    const double line = metrics.height(font);
-    double nameWidth = 0.0;
-    for (const viz::TraceBuffer::ChannelSpec& channel : channels) {
-        nameWidth = std::max(nameWidth, metrics.advance(font, channel.name) + 16.0);
-    }
-    const double top = 2 * line + 8;
-    const double traceWidth = std::floor(width - nameWidth - 16);
-    const double traceHeight = std::floor(height - top - 2 * line - 18);
-````
-
-Also used in [ex_filtering](../../examples/viz/ex_filtering.mdx).
+Also used in [ex_acq_performance](../../examples/acq/ex_acq_performance.mdx), [ex_acq_polhemus](../../examples/acq/ex_acq_polhemus.mdx), [ex_base](../../examples/base/ex_base.mdx), [ex_bids](../../examples/viz/ex_bids.mdx), [ex_channels](../../examples/channels/ex_channels.mdx), [ex_dsp_artifacts](../../examples/viz/ex_dsp_artifacts.mdx), [ex_dsp_maxwell](../../examples/viz/ex_dsp_maxwell.mdx), [ex_filtering](../../examples/viz/ex_filtering.mdx), [ex_inv_hpi](../../examples/inv/ex_inv_hpi.mdx), [ex_math](../../examples/viz/ex_math.mdx), [ex_sts_statistics](../../examples/sts/ex_sts_statistics.mdx), [ex_warp](../../examples/viz/ex_warp.mdx).
 
 ## Authors of this file
 

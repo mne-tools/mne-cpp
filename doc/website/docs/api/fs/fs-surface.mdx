@@ -381,18 +381,18 @@ Reads multiple big-endian 3-byte integers (FreeSurfer format).
 
 ## Example
 
-- Start here: [ex_fs](../../examples/fs/ex_fs.mdx) — FreeSurfer library: surfaces, curvature, parcellations, labels and an atlas volume.
+- Start here: [ex_fs](../../examples/viz/ex_fs.mdx) — FreeSurfer library: surfaces, curvature, parcellations, labels and an atlas volume.
 - Full source: [`src/examples/ex_fs/main.cpp`](https://github.com/mne-tools/mne-cpp/tree/staging/src/examples/ex_fs/main.cpp)
 - Build target: `ex_fs` (runs under CTest)
 - Data: [mne-cpp-test-data](https://github.com/mne-tools/mne-cpp-test-data)
 
 ## Used in examples
 
-### [ex_mne_api](../../examples/fs/ex_mne_api.mdx)
+### [ex_mne_api](../../examples/viz/ex_mne_api.mdx)
 
 MNE library: BEM surfaces, surface projection, ICP, source spaces and epochs.
 
-````cpp title="src/examples/ex_mne_api/main.cpp, line 511"
+````cpp title="src/examples/ex_mne_api/main.cpp, line 688"
 // Morph map between the registered spheres of two subjects: every vertex of "large" is a
 // barycentric blend of the three corners of the "small" triangle it falls into.
 const QString subjectsDir = QStringLiteral(MNE_MORPH_SUBJECTS_DIR);
@@ -413,39 +413,45 @@ const auto reread = MNEMorphMap::read(mapFile.toStdU16String(), "small", "large"
 
 Cluster the forward solution by cortical parcellation and compute an MNE, dSPM or sLORETA estimate of an evoked response.
 
-````cpp title="src/examples/ex_clustered_inverse_mne/main.cpp, line 86"
-QCommandLineOption methodOption("method", "Inverse estimation <method>, i.e., 'MNE', 'dSPM' or 'sLORETA'.", "method", "dSPM"); //"MNE" | "dSPM" | "sLORETA"
-QCommandLineOption invFileOption("invOut", "Path to inverse <file>, which is to be written.", "file", "");
-QCommandLineOption stcFileOption("stcOut", "Path to stc <file>, which is to be written.", "file", "");
-QCommandLineOption surfOption("surfType", "FsSurface type <type>.", "type", "orig");
-QCommandLineOption annotOption("annotType", "FsAnnotation type <type>.", "type", "aparc.a2009s");
-QCommandLineOption hemiOption("hemi", "Selected hemisphere <hemi>.", "hemi", "2");
-QCommandLineOption subjectOption("subject", "Selected subject <subject>.", "subject", "sample");
-QCommandLineOption subjectPathOption("subjectPath", "Selected subject path <subjectPath>.", "subjectPath", QCoreApplication::applicationDirPath() + "/../resources/data/MNE-sample-data/subjects");
+````cpp title="src/examples/ex_clustered_inverse_mne/main.cpp, line 120"
+ *
+ * @return One value per vertex of the surface.
+ */
+Eigen::VectorXf spreadOverSurface(const FsSurface& surface, const std::vector<Eigen::VectorXi>& vertices, const Eigen::VectorXd& values)
+{
+    const auto count = static_cast<std::size_t>(surface.rr().rows());
+    std::vector<std::vector<int>> neighbours(count);
+    for (Eigen::Index t = 0; t < surface.tris().rows(); ++t) {
+        for (int k = 0; k < 3; ++k) {
+            const int a = surface.tris()(t, k);
+            const int b = surface.tris()(t, (k + 1) % 3);
+            neighbours[static_cast<std::size_t>(a)].push_back(b);
+            neighbours[static_cast<std::size_t>(b)].push_back(a);
+        }
 ````
 
 ### [ex_clustered_inverse_mne_raw](../../examples/inv/ex_clustered_inverse_mne_raw.mdx)
 
 Average a raw recording and compute an MNE, dSPM or sLORETA estimate with a parcellation-clustered forward solution.
 
-````cpp title="src/examples/ex_clustered_inverse_mne_raw/main.cpp, line 90"
-QCommandLineOption inputOption("fileIn", "The input file <in>.", "in", QCoreApplication::applicationDirPath() + "/../resources/data/MNE-sample-data/MEG/sample/sample_audvis_raw.fif");
-QCommandLineOption surfOption("surfType", "FsSurface type <type>.", "type", "inflated");
-QCommandLineOption annotOption("annotType", "FsAnnotation type <type>.", "type", "aparc.a2009s");
-QCommandLineOption subjectOption("subject", "Selected subject <subject>.", "subject", "sample");
-QCommandLineOption subjectPathOption("subjectPath", "Selected subject path <subjectPath>.", "subjectPath", QCoreApplication::applicationDirPath() + "/../resources/data/MNE-sample-data/subjects");
-QCommandLineOption fwdOption("fwd", "Path to forwad solution <file>.", "file", QCoreApplication::applicationDirPath() + "/../resources/data/MNE-sample-data/MEG/sample/sample_audvis-meg-eeg-oct-6-fwd.fif");
-QCommandLineOption covFileOption("cov", "Path to the covariance <file>.", "file", QCoreApplication::applicationDirPath() + "/../resources/data/MNE-sample-data/MEG/sample/sample_audvis-cov.fif");
-QCommandLineOption evokedIndexOption("aveIdx", "The average <index> to choose from the average file.", "index", "1");
-QCommandLineOption eventsFileOption("eve", "Path to the event <file>.", "file", QCoreApplication::applicationDirPath() + "/../resources/data/MNE-sample-data/MEG/sample/sample_audvis_raw-eve.fif");
-QCommandLineOption hemiOption("hemi", "Selected hemisphere <hemi>.", "hemi", "2");
-QCommandLineOption methodOption("method", "Inverse estimation <method>, i.e., 'MNE', 'dSPM' or 'sLORETA'.", "method", "dSPM"); //"MNE" | "dSPM" | "sLORETA"
-QCommandLineOption snrOption("snr", "The SNR value used for computation <snr>.", "snr", "1.0");                                //3.0;//0.1;//3.0;
-QCommandLineOption invFileOutOption("invOut", "Path to inverse <file>, which is to be written.", "file", "");
-QCommandLineOption stcFileOutOption("stcOut", "Path to stc <file>, which is to be written.", "file", "");
+````cpp title="src/examples/ex_clustered_inverse_mne_raw/main.cpp, line 126"
+ *
+ * @return One value per vertex of the surface.
+ */
+Eigen::VectorXf spreadOverSurface(const FsSurface& surface, const std::vector<Eigen::VectorXi>& vertices, const Eigen::VectorXd& values)
+{
+    const auto count = static_cast<std::size_t>(surface.rr().rows());
+    std::vector<std::vector<int>> neighbours(count);
+    for (Eigen::Index t = 0; t < surface.tris().rows(); ++t) {
+        for (int k = 0; k < 3; ++k) {
+            const int a = surface.tris()(t, k);
+            const int b = surface.tris()(t, (k + 1) % 3);
+            neighbours[static_cast<std::size_t>(a)].push_back(b);
+            neighbours[static_cast<std::size_t>(b)].push_back(a);
+        }
 ````
 
-Also used in [ex_clustered_inverse_pwl_rap_music_raw](../../examples/inv/ex_clustered_inverse_pwl_rap_music_raw.mdx), [ex_clustered_inverse_rap_music_raw](../../examples/inv/ex_clustered_inverse_rap_music_raw.mdx), [ex_disp_3D](../../examples/viz_qt/ex_disp_3D.mdx), [ex_fs](../../examples/fs/ex_fs.mdx), [ex_fs_surface](../../examples/fs/ex_fs_surface.mdx), [ex_inverse_mne_raw](../../examples/inv/ex_inverse_mne_raw.mdx), [ex_inverse_pwl_rap_music](../../examples/inv/ex_inverse_pwl_rap_music.mdx), [ex_inverse_rap_music](../../examples/inv/ex_inverse_rap_music.mdx), [ex_read_fwd](../../examples/fs/ex_read_fwd.mdx), [ex_read_fwd_disp_3D](../../examples/viz_qt/ex_read_fwd_disp_3D.mdx), [ex_roi_clustered_inverse_pwl_rap_music](../../examples/inv/ex_roi_clustered_inverse_pwl_rap_music.mdx), [ex_st_clustered_inverse_pwl_rap_music](../../examples/inv/ex_st_clustered_inverse_pwl_rap_music.mdx).
+Also used in [ex_clustered_inverse_pwl_rap_music_raw](../../examples/inv/ex_clustered_inverse_pwl_rap_music_raw.mdx), [ex_clustered_inverse_rap_music_raw](../../examples/inv/ex_clustered_inverse_rap_music_raw.mdx), [ex_disp_3D](../../examples/viz_qt/ex_disp_3D.mdx), [ex_inv_beamformer](../../examples/inv/ex_inv_beamformer.mdx), [ex_inverse_mne_raw](../../examples/inv/ex_inverse_mne_raw.mdx), [ex_inverse_pwl_rap_music](../../examples/inv/ex_inverse_pwl_rap_music.mdx), [ex_inverse_rap_music](../../examples/inv/ex_inverse_rap_music.mdx), [ex_read_fwd](../../examples/viz/ex_read_fwd.mdx), [ex_roi_clustered_inverse_pwl_rap_music](../../examples/inv/ex_roi_clustered_inverse_pwl_rap_music.mdx), [ex_st_clustered_inverse_pwl_rap_music](../../examples/inv/ex_st_clustered_inverse_pwl_rap_music.mdx), [ex_compute_forward](../../examples/fwd/ex_compute_forward.mdx), [ex_fs](../../examples/viz/ex_fs.mdx), [ex_fs_surface](../../examples/fs/ex_fs_surface.mdx), [ex_inv_api](../../examples/inv/ex_inv_api.mdx), [ex_make_inverse_operator](../../examples/inv/ex_make_inverse_operator.mdx), [ex_read_fwd_disp_3D](../../examples/viz_qt/ex_read_fwd_disp_3D.mdx).
 
 ## Authors of this file
 

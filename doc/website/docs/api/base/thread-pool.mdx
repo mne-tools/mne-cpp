@@ -140,11 +140,21 @@ Calls `body(i)` for every i in [`begin`, `end`) and returns when all calls have 
 
 Base library: logging, byte streams, string and path helpers, JSON, CBOR, SHA-256, processes, the thread pool and the circular buffer.
 
-````cpp title="src/examples/ex_base/main.cpp, line 131"
-const std::vector<int> channels = {0, 1, 2, 3};
-const std::vector<double> power = ThreadPool::global().parallel_map(channels, [](int ch) { return 0.5 * ch; }); // in order
-auto background = ThreadPool::global().submit([] { return 42; });
-ok &= expect(power == std::vector<double>({0.0, 0.5, 1.0, 1.5}) && background.get() == 42, "ThreadPool mapped the channels in order");
+````cpp title="src/examples/ex_base/main.cpp, line 122"
+canvas.set_font(titleFont);
+canvas.set_pen(viz::Color{51, 51, 51});
+canvas.draw_text(viz::Rect{0, 4, width, 1.5 * line}, viz::Align::Center,
+                 std::format("ThreadPool::parallel_map: {} channels on {} threads", tasks.size(), lanes.size()));
+canvas.set_font(font);
+for (const double t : viz::nice_ticks(0.0, end, 10)) {
+    canvas.set_pen(viz::Pen{{230, 230, 230}, 1});
+    canvas.draw_line({xOf(t), top}, {xOf(t), top + plotHeight});
+    canvas.set_pen(viz::Color{51, 51, 51});
+    canvas.draw_text(viz::Rect{xOf(t) - 40, top + plotHeight + 4, 80, line}, viz::Align::HCenter | viz::Align::Top, viz::tick_label(t));
+}
+canvas.draw_text(viz::Rect{left, height - line - 6, plotWidth, line}, viz::Align::Center, "time since the call (ms)");
+static constexpr std::array<viz::Color, 4> kColors = {viz::Color{70, 130, 180}, viz::Color{221, 132, 82}, viz::Color{85, 168, 104},
+                                                      viz::Color{129, 114, 179}};
 ````
 
 ## Authors of this file

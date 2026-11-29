@@ -249,18 +249,39 @@ Reads the BEM surfaces from an open FIFF stream.
 
 ## Example
 
-- Start here: [ex_mne_api](../../examples/fs/ex_mne_api.mdx) — MNE library: BEM surfaces, surface projection, ICP, source spaces and epochs.
+- Start here: [ex_mne_api](../../examples/viz/ex_mne_api.mdx) — MNE library: BEM surfaces, surface projection, ICP, source spaces and epochs.
 - Full source: [`src/examples/ex_mne_api/main.cpp`](https://github.com/mne-tools/mne-cpp/tree/staging/src/examples/ex_mne_api/main.cpp)
 - Build target: `ex_mne_api` (runs under CTest)
 - Data: [mne-cpp-test-data](https://github.com/mne-tools/mne-cpp-test-data)
 
 ## Used in examples
 
-### [ex_mne_api](../../examples/fs/ex_mne_api.mdx)
+### [ex_read_bem](../../examples/viz/ex_read_bem.mdx)
+
+Read a BEM model from FIFF, write it back and verify the round trip.
+
+````cpp title="src/examples/ex_read_bem/main.cpp, line 65"
+ * @param[in] bem    The BEM.
+ * @param[in] file   Name of the file it was read from.
+ */
+void write_bem_figure(const MNEBem& bem, const std::string& file)
+{
+    // Each layer under its brain view key, the outer ones translucent around the inner ones
+    struct Layer
+    {
+        int id;
+        const char* key;
+        viz::BrainSurface::TissueType tissue;
+        viz::Color color;
+        const char* name;
+    };
+````
+
+### [ex_mne_api](../../examples/viz/ex_mne_api.mdx)
 
 MNE library: BEM surfaces, surface projection, ICP, source spaces and epochs.
 
-````cpp title="src/examples/ex_mne_api/main.cpp, line 149"
+````cpp title="src/examples/ex_mne_api/main.cpp, line 321"
 const QString bemPath = data + "/subjects/sample/bem/sample-5120-bem.fif";
 MNEBem bem(bemPath.toStdU16String()); // one MNEBemSurface per BEM layer
 const MNEBemSurface& innerSkull = bem[0];
@@ -269,20 +290,11 @@ ok &= expect(bem.size() == 1 && innerSkull.id == FIFFV_BEM_SURF_ID_BRAIN && inne
              "MNEBem/MNEBemSurface: inner skull with 2562 vertices and normals like mne.read_bem_surfaces");
 ````
 
-### [ex_read_bem](../../examples/mne/ex_read_bem.mdx)
-
-Read a BEM model from FIFF, write it back and verify the round trip.
-
-````cpp title="src/examples/ex_read_bem/main.cpp, line 76"
-// Read the BEM
-MNEBem t_Bem(parser.value(bemFileInOption).toStdU16String());
-````
-
 ### [ex_disp_3D](../../examples/viz_qt/ex_disp_3D.mdx)
 
 Compute a clustered MNE, dSPM or sLORETA estimate of the sample evoked response and show it on the cortex with Disp3D.
 
-````cpp title="src/examples/ex_disp_3D/main.cpp, line 246"
+````cpp title="src/examples/ex_disp_3D/main.cpp, line 547"
 //Read and show BEM
 MNEBem t_Bem((QCoreApplication::applicationDirPath() + "/../resources/data/MNE-sample-data/subjects/sample/bem/sample-5120-5120-5120-bem.fif").toStdU16String());
 for (std::size_t i = 0; i < t_Bem.size(); ++i) {
@@ -290,7 +302,7 @@ for (std::size_t i = 0; i < t_Bem.size(); ++i) {
 }
 ````
 
-Also used in [ex_interpolation](../../examples/viz_qt/ex_interpolation.mdx).
+Also used in [ex_fwd_api](../../examples/fwd/ex_fwd_api.mdx), [ex_interpolation](../../examples/viz_qt/ex_interpolation.mdx).
 
 ## Authors of this file
 

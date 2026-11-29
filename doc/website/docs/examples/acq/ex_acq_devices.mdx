@@ -12,7 +12,7 @@ Pick an acquisition device or its simulator, watch it, record it to FIFF and pla
 
 <ExampleFacts name="ex_acq_devices" />
 
-**Libraries:** [Acquisition](../../api/acq/index.mdx), [Visualization (Qt)](../../api/viz-qt/index.mdx), [Visualization](../../api/viz/index.mdx)
+**Libraries:** [Acquisition](../../api/acq/index.mdx), [Visualization (Qt)](../../api/viz-qt/index.mdx), [Visualization](../../api/viz/index.mdx), [FIFF I/O](../../api/fiff/index.mdx)
 
 ## What it demonstrates
 
@@ -20,7 +20,7 @@ The device list holds every registered URI scheme. A device that needs hardware 
 
 Start shows the source in a sweep display; Record also writes it to a FIFF file with AcqRecorder. Stopping a recording adds it to the recordings, and Play replays the selected one through fiff:// in real time.
 
-Run it without arguments; --source &lt;uri&gt; --record &lt;s&gt; [--screenshot &lt;prefix&gt;] records a source for s seconds, plays the recording back as long and saves both views, for unattended runs.
+Run it without arguments; --source &lt;uri&gt; --record &lt;s&gt; [--screenshot &lt;prefix&gt;] records a source for s seconds, plays the recording back as long and saves both views, for unattended runs. With MNE_CPP_FIGURE_DIR set and no --source it opens no window: it records 4 s of synthetic://, reads the FIFF file back and saves its traces there.
 
 ## Results
 
@@ -48,14 +48,14 @@ The documented classes this example uses most:
 
 | Class | Library |
 |---|---|
-| [`AcqUri`](../../api/acq/acq-uri.mdx) | Acquisition |
-| [`AcqSchemeInfo`](../../api/acq/acq-scheme-info.mdx) | Acquisition |
-| [`AcqDevice`](../../api/acq/acq-device.mdx) | Acquisition |
+| [`Color`](../../api/viz/color.mdx) | Visualization |
 | [`AcqEvent`](../../api/acq/acq-event.mdx) | Acquisition |
-| [`ChannelDataModel`](../../api/viz-qt/channel-data-model.mdx) | Visualization (Qt) |
-| [`AcqError`](../../api/acq/acq-error.mdx) | Acquisition |
-| [`AcqParameterInfo`](../../api/acq/acq-parameter-info.mdx) | Acquisition |
-| [`AcqReader`](../../api/acq/acq-reader.mdx) | Acquisition |
+| [`AcqUri`](../../api/acq/acq-uri.mdx) | Acquisition |
+| [`Rect`](../../api/viz/rect.mdx) | Visualization |
+| [`AcqDevice`](../../api/acq/acq-device.mdx) | Acquisition |
+| [`AcqRecorder`](../../api/acq/acq-recorder.mdx) | Acquisition |
+| [`AcqSchemeInfo`](../../api/acq/acq-scheme-info.mdx) | Acquisition |
+| [`TraceBuffer`](../../api/viz/trace-buffer.mdx) | Visualization |
 
 ## Used in the API reference
 
@@ -70,7 +70,13 @@ The documented classes this example uses most:
 - [AcqRecorder](../../api/acq/acq-recorder.mdx)
 - [AcqSchemeInfo](../../api/acq/acq-scheme-info.mdx)
 - [AcqUri](../../api/acq/acq-uri.mdx)
+- [Canvas](../../api/viz/canvas.mdx)
+- [Command](../../api/viz/command.mdx)
+- [TextMetrics](../../api/viz/text-metrics.mdx)
 - [TraceBrowserClient](../../api/viz/trace-browser-client.mdx)
+- [TraceMarkers](../../api/viz/trace-markers.mdx)
+- [TraceStyle](../../api/viz/trace-style.mdx)
+- [Transform](../../api/viz/transform.mdx)
 
 ## Source
 
@@ -96,7 +102,8 @@ The documented classes this example uses most:
  * recording adds it to the recordings, and Play replays the selected one through fiff:// in real time.
  *
  * Run it without arguments; --source <uri> --record <s> [--screenshot <prefix>] records a source for s seconds,
- * plays the recording back as long and saves both views, for unattended runs.
+ * plays the recording back as long and saves both views, for unattended runs. With MNE_CPP_FIGURE_DIR set and no
+ * --source it opens no window: it records 4 s of synthetic://, reads the FIFF file back and saves its traces there.
  */
 
 //=============================================================================================================
@@ -110,9 +117,20 @@ The documented classes this example uses most:
 #include <mne/acq/fiff/acq_fiff_replay.h>
 #include <mne/acq/fiff/acq_recorder.h>
 #include <mne/acq/lsl/acq_lsl.h>
+#include <mne/fiff/fiff_raw_data.h>
 #include <mne/viz/backends/qt/kit/surfaceview.h>
 #include <mne/viz/backends/qt/viewers/helpers/channeldatamodel.h>
+#include <mne/viz/figures/canvas.h>
+#include <mne/viz/figures/display_list.h>
+#include <mne/viz/figures/figure_writer.h>
+#include <mne/viz/figures/font_library.h>
+#include <mne/viz/figures/font_text_metrics.h>
+#include <mne/viz/figures/ticks.h>
 #include <mne/viz/host/trace_browser_client.h>
+#include <mne/viz/views/trace_buffer.h>
+#include <mne/viz/views/trace_geometry.h>
+#include <mne/viz/views/trace_markers.h>
+#include <mne/viz/views/trace_view.h>
 
 //=============================================================================================================
 // QT INCLUDES
@@ -146,6 +164,8 @@ The documented classes this example uses most:
 #include <algorithm>
 #include <array>
 #include <chrono>
+#include <cmath>
+#include <cstdio>
 #include <cstdlib>
 #include <filesystem>
 #include <format>
@@ -744,6 +764,163 @@ void runFor(double seconds)
     QApplication::exec();
 }
 
+/** Draws @p panel into @p figure with its top-left corner at (@p x, @p y). */
+void place(DisplayList& figure, const DisplayList& panel, double x, double y)
+{
+    const Transform shift = Transform::translation(x, y);
+    figure.commands.reserve(figure.commands.size() + panel.commands.size());
+    for (Command command : panel.commands) {
+        command.transform = command.transform * shift;
+        for (Clip& clip : command.clips) {
+            clip.transform = clip.transform * shift;
+        }
+        figure.commands.push_back(std::move(command));
+    }
+}
+
+/**
+ * Raw traces as the raw browser draws them, with the events as lines, the channel names on the left, a title above
+ * and the time in seconds below.
+ */
+DisplayList trace_panel(const std::string& title, const Eigen::MatrixXd& data, double sfreq, const std::vector<TraceBuffer::ChannelSpec>& channels,
+                        const TraceMarkers& markers, double width, double height, const TextMetrics& metrics, const Font& font)
+{
+    const double line = metrics.height(font);
+    double nameWidth = 0.0;
+    for (const TraceBuffer::ChannelSpec& channel : channels) {
+        nameWidth = std::max(nameWidth, metrics.advance(font, channel.name) + 16.0);
+    }
+    const double top = 2 * line + 8;
+    const double traceWidth = std::floor(width - nameWidth - 16);
+    const double traceHeight = std::floor(height - top - 2 * line - 18);
+
+    TraceBuffer buffer;
+    buffer.set_channels(channels);
+    buffer.set_sample_rate(static_cast<float>(sfreq));
+    buffer.set_detrend(Detrend::Mean);
+    buffer.set_data(data, 0);
+    TraceView view;
+    view.set_source(&buffer);
+    view.set_view_size(static_cast<int>(traceWidth), static_cast<int>(traceHeight));
+    view.set_sfreq(sfreq);
+    view.set_first_file_sample(0);
+    view.set_last_file_sample(static_cast<int>(data.cols()) - 1);
+    view.set_samples_per_pixel(static_cast<double>(data.cols()) / traceWidth);
+    view.set_scroll_sample(0.0);
+    view.set_visible_channel_count(static_cast<int>(channels.size()));
+    TraceStyle style;
+    style.background = Color::white();
+    style.show_clipping = false;
+    style.grid = false;
+    Canvas traces(traceWidth, traceHeight, Color::white());
+    draw_trace_figure(traces, metrics, font, view, buffer, markers, style);
+
+    Canvas canvas(width, height, Color::white());
+    canvas.set_antialiasing(true);
+    Font titleFont = font;
+    titleFont.pixel_size *= 1.25;
+    titleFont.bold = true;
+    canvas.set_font(titleFont);
+    canvas.set_pen(Color{51, 51, 51});
+    canvas.draw_text(Rect{0, 4, width, top - 4}, Align::Center, title);
+    canvas.set_font(font);
+    const double lane = traceHeight / static_cast<double>(channels.size());
+    for (std::size_t row = 0; row < channels.size(); ++row) {
+        canvas.draw_text(Rect{0, top + (static_cast<double>(row) + 0.5) * lane - line, nameWidth - 8, 2 * line}, Align::Right | Align::VCenter,
+                         channels[row].name);
+    }
+    const double seconds = static_cast<double>(data.cols()) / sfreq;
+    for (const double t : nice_ticks(0.0, seconds, 10)) {
+        const double x = nameWidth + t / seconds * traceWidth;
+        canvas.draw_line({x, top + traceHeight}, {x, top + traceHeight + 4});
+        canvas.draw_text(Rect{x - 50, top + traceHeight + 6, 100, line}, Align::HCenter | Align::Top, tick_label(t));
+    }
+    canvas.draw_text(Rect{nameWidth, height - line - 4, traceWidth, line}, Align::Center, "time (s)");
+    DisplayList figure = canvas.take();
+    place(figure, traces.take(), nameWidth, top);
+    Canvas frame(width, height);
+    frame.set_pen(Pen{{136, 136, 136}, 1});
+    frame.draw_rect(Rect{nameWidth, top, traceWidth, traceHeight});
+    place(figure, frame.take(), 0.0, 0.0);
+    return figure;
+}
+
+/**
+ * For the gallery (MNE_CPP_FIGURE_DIR set): records a 4 s synthetic:// session into a FIFF file with AcqRecorder, as
+ * Record does, reads the file back and writes its traces as a figure, instead of opening the window.
+ */
+int recordSyntheticFigure(const std::filesystem::path& folder)
+{
+    auto device = AcqDevice::open("synthetic://?duration=4&speed=4"); // a 4 s session, paced 4 times faster than real time
+    if (!device) {
+        std::fprintf(stderr, "%s\n", device.error().text().c_str());
+        return 1;
+    }
+    auto reader = device->stream().reader(AcqReader::ReadMode::Lossless);
+    const std::filesystem::path path = folder / "synthetic_gallery_raw.fif";
+    AcqRecorderOptions options;
+    options.device = device->description();
+    auto recorder = AcqRecorder::start(device->stream(), path.string(), options);
+    if (!reader || !recorder || !device->start().ok()) {
+        std::fprintf(stderr, "cannot record synthetic://\n");
+        return 1;
+    }
+    std::vector<AcqEvent> events;
+    for (;;) {
+        auto view = reader->acquire(1, 2s);
+        if (!view) {
+            break; // end of the session
+        }
+        for (const auto* part : {&view->events().first, &view->events().second}) {
+            events.insert(events.end(), part->begin(), part->end());
+        }
+        static_cast<void>(reader->release(*view));
+    }
+    device->close();
+    static_cast<void>(recorder->stop());
+    const AcqRecorderStats stats = recorder->stats();
+
+    mne::FiffRawData raw(path);
+    Eigen::MatrixXd data;
+    Eigen::MatrixXd times;
+    if (raw.empty() || !raw.read_raw_segment(data, times) || data.rows() != raw.info.nchan || data.cols() == 0) {
+        std::fprintf(stderr, "cannot read %s back\n", path.string().c_str());
+        return 1;
+    }
+    std::printf("recorded %llu samples and %llu events of synthetic:// into %s, read back %lld x %lld\n",
+                static_cast<unsigned long long>(stats.samples), static_cast<unsigned long long>(stats.events), path.filename().string().c_str(),
+                static_cast<long long>(data.rows()), static_cast<long long>(data.cols()));
+
+    std::vector<TraceBuffer::ChannelSpec> channels;
+    channels.reserve(static_cast<std::size_t>(data.rows()));
+    for (Eigen::Index row = 0; row < data.rows(); ++row) {
+        const Eigen::RowVectorXd centred = data.row(row).array() - data.row(row).mean();
+        const double spread = std::max(1e-30, std::sqrt(centred.squaredNorm() / static_cast<double>(centred.size())));
+        const bool stim = raw.info.ch_names[static_cast<std::size_t>(row)].starts_with("STI");
+        channels.push_back({.name = raw.info.ch_names[static_cast<std::size_t>(row)],
+                            .type_label = {},
+                            .color = stim ? Color{200, 60, 40} : Color{20, 90, 180},
+                            .scale_keys = {},
+                            .default_scale = static_cast<float>(stim ? std::max(1.0, data.row(row).cwiseAbs().maxCoeff()) : 4.0 * spread)});
+    }
+    std::vector<TraceMarkers::Event> markerEvents;
+    markerEvents.reserve(events.size());
+    for (const AcqEvent& e : events) {
+        markerEvents.push_back({static_cast<int>(e.sample) - raw.first_samp, e.code, Color::black(), std::to_string(e.code)});
+    }
+    TraceMarkers markers;
+    markers.set_events(std::move(markerEvents));
+    const FontTextMetrics metrics(FontLibrary::shared());
+    FigureWriter::save(trace_panel("synthetic:// recorded with AcqRecorder, read back from FIFF", data, raw.info.sfreq, channels, markers, 1000, 560, metrics,
+                                   Font{"", 0.0, 13.0}),
+                       "recording",
+                       std::format("{:g} s of the synthetic oddball session recorded to FIFF and read back: 8 EEG channels with the alpha "
+                                   "rhythm and evoked responses after each trigger in STI 014 ({} events).",
+                                   static_cast<double>(data.cols()) / raw.info.sfreq, events.size()));
+    std::filesystem::remove(path);
+    return 0;
+}
+
 } // namespace
 
 //=============================================================================================================
@@ -770,14 +947,12 @@ int main(int argc, char* argv[])
     const std::filesystem::path folder = parser.isSet(folderOpt) ? std::filesystem::path(parser.value(folderOpt).toStdString())
                                                                  : std::filesystem::temp_directory_path() / "mne_acq_recordings";
     std::filesystem::create_directories(folder);
+    if (!parser.isSet(sourceOpt) && FigureWriter::enabled()) {
+        return recordSyntheticFigure(folder); // the gallery shows a recording instead of the interactive window
+    }
     DeviceWindow window(folder);
     window.show();
     if (!parser.isSet(sourceOpt)) {
-        // For the gallery (MNE_CPP_FIGURE_DIR set): show the window briefly and exit instead of waiting for the user
-        if (std::getenv("MNE_CPP_FIGURE_DIR")) {
-            runFor(1.0);
-            return 0;
-        }
         return QApplication::exec();
     }
 

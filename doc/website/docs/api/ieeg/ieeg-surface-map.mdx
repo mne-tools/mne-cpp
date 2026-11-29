@@ -66,26 +66,31 @@ Equivalent to MNE-Python's `stc_near_sensors` for a surface. Contacts with a non
 
 ## Example
 
-- Start here: [ex_ieeg](../../examples/ieeg/ex_ieeg.mdx) — IEEG library: group sEEG contacts into a lead, derive a bipolar montage and paint contact values onto a surface.
+- Start here: [ex_ieeg](../../examples/viz/ex_ieeg.mdx) — IEEG library: group sEEG contacts into a lead, derive a bipolar montage and paint contact values onto a surface.
 - Full source: [`src/examples/ex_ieeg/main.cpp`](https://github.com/mne-tools/mne-cpp/tree/staging/src/examples/ex_ieeg/main.cpp)
 - Build target: `ex_ieeg` (runs under CTest)
 
 ## Used in examples
 
-### [ex_ieeg](../../examples/ieeg/ex_ieeg.mdx)
+### [ex_ieeg](../../examples/viz/ex_ieeg.mdx)
 
 IEEG library: group sEEG contacts into a lead, derive a bipolar montage and paint contact values onto a surface.
 
-````cpp title="src/examples/ex_ieeg/main.cpp, line 92"
-// Depth contacts lie inside the brain, so they are not projected onto the surface first.
-Eigen::MatrixX3f vertices(2, 3);
-vertices << -0.03f, 0.0f, 0.0f, -0.03f, 0.0f, 0.02f;
-const Eigen::SparseMatrix<double> weights = IeegSurfaceMap::weights(implantation.positions(), vertices, 0.01,
-                                                                    IeegSurfaceMapMode::Sum, false);
-const Eigen::MatrixXd vertexData = weights * data; // vertices x samples
-// Vertex 0 is at LA1 (weight 1), LA2 3.5 mm (0.65) and LA3 7 mm (0.3) away; vertex 1 is beyond reach
-ok &= expect(std::fabs(vertexData(0, 0) - (10.0 + 0.65 * 15.0 + 0.3 * 30.0)) < 1e-4 && vertexData(1, 0) == 0.0,
-             std::format("IeegSurfaceMap: vertex 0 = {:g}, vertex 1 = {:g}", vertexData(0, 0), vertexData(1, 0)));
+````cpp title="src/examples/ex_ieeg/main.cpp, line 111"
+std::shared_ptr<BrainSurface> cortex = MeshFactory::createSphere(Eigen::Vector3f::Zero(), 0.029f, Color{200, 190, 180}, 5);
+cortex->setTissueType(BrainSurface::TissueBrain);
+const Eigen::MatrixX3f vertices = cortex->vertexPositions();
+const Eigen::SparseMatrix<double> weights = IeegSurfaceMap::weights(implantation.positions(), vertices, reach, IeegSurfaceMapMode::Sum, false);
+const Eigen::VectorXd painted = weights * data;
+const double top = std::max(painted.maxCoeff(), data.maxCoeff());
+std::vector<std::uint32_t> colors(static_cast<std::size_t>(painted.size()), 0u);
+for (Eigen::Index v = 0; v < painted.size(); ++v) {
+    if (painted(v) > 0.0) {
+        const Color c = map_color(Colormap::Hot, 0.25 + 0.75 * painted(v) / top);
+        colors[static_cast<std::size_t>(v)] = std::uint32_t{c.r} | (std::uint32_t{c.g} << 8) | (std::uint32_t{c.b} << 16) | (0xFFu << 24);
+    }
+}
+cortex->applySourceEstimateColors(colors);
 ````
 
 ## Authors of this file

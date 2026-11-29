@@ -212,6 +212,27 @@ for (const auto& [position, here] : places) {
     labels.push_back(std::move(label));
 ````
 
+### [ex_compute_forward](../../examples/fwd/ex_compute_forward.mdx)
+
+Compute the MEG/EEG forward solution of the sample subject from its BEM, source space and head-MRI transform.
+
+````cpp title="src/examples/ex_compute_forward/main.cpp, line 418"
+const bool meg = panels[p].second;
+const Vector3d center = meg ? originDevice : originHead.cast<double>();
+std::vector<viz::SensorLayout::Sensor> sensors;
+std::vector<double> values;
+sensors.reserve(panels[p].first->size());
+values.reserve(panels[p].first->size());
+for (const Index row : *panels[p].first) {
+    const FiffChInfo& ch = fwd.info.chs[static_cast<std::size_t>(row)];
+    sensors.push_back({ch.ch_name, project_sensor(ch.chpos.r0.cast<double>() - center, center.head<2>())});
+    values.push_back(field(row) * (meg ? 1e15 : 1e6)); // T -> fT, V -> uV
+}
+viz::TopoMapFigure map;
+viz::TopoInterpolatorOptions options;
+options.extrapolation = meg ? viz::TopoExtrapolation::Local : viz::TopoExtrapolation::Head;
+````
+
 ### [ex_evoked_grad_amp](../../examples/viz/ex_evoked_grad_amp.mdx)
 
 Compute tangential gradient amplitudes from planar gradiometer data.
@@ -233,20 +254,7 @@ for (const int p : good) {
 }
 ````
 
-### [ex_scene](../../examples/viz/ex_scene.mdx)
-
-Scene library: draw a figure on a Canvas, plot a line chart, and write both as SVG and PNG without Qt.
-
-````cpp title="src/examples/ex_scene/main.cpp, line 146"
-// Three sensors of an .lout layout; the click selects the middle one, as in the channel selection view
-SensorLayout sensors;
-sensors.set_sensors({{"MEG 0111", {0.0, 0.0}}, {"MEG 0121", {6.0, 0.0}}, {"MEG 0131", {12.0, 0.0}}});
-sensors.click(sensors.scene_position(1), false);
-Canvas sensorCanvas(240, 100, Color::white());
-sensorCanvas.translate(40, 60);
-sensors.draw(sensorCanvas, metrics, Font{"", 0.0, 13.0});
-ok &= expect(sensors.selected() == std::vector<std::size_t>{1}, "a click selects the sensor under it");
-````
+Also used in [ex_fwd_api](../../examples/fwd/ex_fwd_api.mdx), [ex_scene](../../examples/viz/ex_scene.mdx).
 
 ## Authors of this file
 

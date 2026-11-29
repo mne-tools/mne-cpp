@@ -127,20 +127,20 @@ Formerly mne_check_chinfo (MNE C).
 
 Forward library: coil definitions, BEM and sphere models, field maps and forward solutions.
 
-````cpp title="src/examples/ex_fwd_api/main.cpp, line 93"
-QFile rawFile(data + "/MEG/sample/sample_audvis_trunc_raw.fif");
-const FiffRawData raw((data + "/MEG/sample/sample_audvis_trunc_raw.fif").toStdString());
-std::vector<FiffChInfo> meg;
-std::vector<FiffChInfo> goodMeg;
-std::vector<FiffChInfo> eeg;
-for (const FiffChInfo& ch : raw.info.chs) {
-    if (ch.kind == FIFFV_MEG_CH) {
-        meg.push_back(ch);
-        if (!std::ranges::contains(raw.info.bads, ch.ch_name)) {
-            goodMeg.push_back(ch);
-        }
-    } else if (ch.kind == FIFFV_EEG_CH) {
-        eeg.push_back(ch);
+````cpp title="src/examples/ex_fwd_api/main.cpp, line 116"
+sphere->setTissueType(viz::BrainSurface::TissueSkin);
+snapshot.set_surface("bem_head", sphere);
+int magnetometers = 0;
+for (const FiffChInfo& ch : info.chs) {
+    if (ch.kind == FIFFV_MEG_CH && ch.unit == FIFF_UNIT_T) {
+        Eigen::Matrix4f coil = Eigen::Matrix4f::Identity();
+        coil.block<3, 1>(0, 0) = ch.chpos.ex;
+        coil.block<3, 1>(0, 1) = ch.chpos.ey;
+        coil.block<3, 1>(0, 2) = ch.chpos.ez;
+        coil.block<3, 1>(0, 3) = ch.chpos.r0;
+        const Eigen::Matrix4f head = info.dev_head_t.trans * coil;
+        snapshot.set_surface(std::format("sens_meg_mag_{}", ch.ch_name), viz::MeshFactory::createPlate(head.block<3, 1>(0, 3), head, viz::Color{90, 110, 140}, 0.014f));
+        ++magnetometers;
     }
 ````
 
@@ -165,22 +165,24 @@ for (const FiffChInfo& ch : info.chs) {
         center += head.block<3, 1>(0, 3);
 ````
 
-### [ex_dsp_maxwell](../../examples/viz/ex_dsp_maxwell.mdx)
+### [ex_compute_forward](../../examples/fwd/ex_compute_forward.mdx)
 
-DSP Maxwell filtering: SSS, bad-channel detection, movement compensation, fine calibration and cHPI removal.
+Compute the MEG/EEG forward solution of the sample subject from its BEM, source space and head-MRI transform.
 
-````cpp title="src/examples/ex_dsp_maxwell/main.cpp, line 97"
-        const FiffChInfo& ch = info.chs[meg[k]];
-        const Vector3d r = ch.chpos.r0.cast<double>() - pos;
-        const double d = r.norm();
-        const Vector3d dipole = (3.0 * r * r.dot(moment) / (d * d) - moment) / (d * d * d);
-        b(k) = ch.chpos.ez.cast<double>().normalized().dot(dipole + uniform);
+````cpp title="src/examples/ex_compute_forward/main.cpp, line 226"
+ *
+ * @return 0 for a planar gradiometer, 1 for a magnetometer, 2 for an EEG electrode, -1 otherwise.
+ */
+int sensor_type(const FiffChInfo& ch)
+{
+    if (ch.kind == FIFFV_MEG_CH) {
+        return ch.unit == FIFF_UNIT_T_M ? 0 : 1;
     }
-    return b;
+    return ch.kind == FIFFV_EEG_CH ? 2 : -1;
 }
 ````
 
-Also used in [ex_fiff_sniffer](../../examples/fiff/ex_fiff_sniffer.mdx), [ex_interpolation](../../examples/viz_qt/ex_interpolation.mdx), [ex_inv_hpi](../../examples/inv/ex_inv_hpi.mdx), [ex_scene_sdl](../../examples/viz/ex_scene_sdl.mdx), [ex_dsp_artifacts](../../examples/viz/ex_dsp_artifacts.mdx), [ex_dsp_rt](../../examples/dsp/ex_dsp_rt.mdx), [ex_fiff_io](../../examples/viz/ex_fiff_io.mdx), [ex_find_evoked](../../examples/viz/ex_find_evoked.mdx), [ex_read_write_raw](../../examples/viz/ex_read_write_raw.mdx).
+Also used in [ex_dsp_maxwell](../../examples/viz/ex_dsp_maxwell.mdx), [ex_fiff_sniffer](../../examples/fiff/ex_fiff_sniffer.mdx), [ex_interpolation](../../examples/viz_qt/ex_interpolation.mdx), [ex_inv_hpi](../../examples/inv/ex_inv_hpi.mdx), [ex_scene_sdl](../../examples/viz/ex_scene_sdl.mdx), [ex_dsp_artifacts](../../examples/viz/ex_dsp_artifacts.mdx), [ex_dsp_rt](../../examples/dsp/ex_dsp_rt.mdx), [ex_fiff_io](../../examples/viz/ex_fiff_io.mdx), [ex_find_evoked](../../examples/viz/ex_find_evoked.mdx), [ex_read_write_raw](../../examples/viz/ex_read_write_raw.mdx).
 
 ## Authors of this file
 

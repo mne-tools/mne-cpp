@@ -160,17 +160,17 @@ Clusters input data X from given initial centroids (MATLAB's numeric `Start`), r
 
 ## Example
 
-- Start here: [ex_math](../../examples/math/ex_math.mdx) — Math library on inputs with known answers.
+- Start here: [ex_math](../../examples/viz/ex_math.mdx) — Math library on inputs with known answers.
 - Full source: [`src/examples/ex_math/main.cpp`](https://github.com/mne-tools/mne-cpp/tree/staging/src/examples/ex_math/main.cpp)
 - Build target: `ex_math` (runs under CTest)
 
 ## Used in examples
 
-### [ex_math](../../examples/math/ex_math.mdx)
+### [ex_math](../../examples/viz/ex_math.mdx)
 
 Math library on inputs with known answers.
 
-````cpp title="src/examples/ex_math/main.cpp, line 168"
+````cpp title="src/examples/ex_math/main.cpp, line 345"
 MatrixXd X(6, 2); // two well separated groups of three points
 X << 0.0, 0.0, 0.1, 0.0, 0.0, 0.1, 5.0, 5.0, 5.1, 5.0, 5.0, 5.1;
 KMeans kmeans(KMeansDistance::SquaredEuclidean, KMeansStart::Sample, 5); // best of 5 replicates

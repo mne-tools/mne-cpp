@@ -156,24 +156,74 @@ Decimate the outer skin surface to the target vertex counts using iterative edge
 
 ## Example
 
-- Start here: [ex_mne_api](../../examples/fs/ex_mne_api.mdx) — MNE library: BEM surfaces, surface projection, ICP, source spaces and epochs.
+- Start here: [ex_mne_api](../../examples/viz/ex_mne_api.mdx) — MNE library: BEM surfaces, surface projection, ICP, source spaces and epochs.
 - Full source: [`src/examples/ex_mne_api/main.cpp`](https://github.com/mne-tools/mne-cpp/tree/staging/src/examples/ex_mne_api/main.cpp)
 - Build target: `ex_mne_api` (runs under CTest)
 - Data: [mne-cpp-test-data](https://github.com/mne-tools/mne-cpp-test-data)
 
 ## Used in examples
 
-### [ex_mne_api](../../examples/fs/ex_mne_api.mdx)
+### [ex_mne_api](../../examples/viz/ex_mne_api.mdx)
 
 MNE library: BEM surfaces, surface projection, ICP, source spaces and epochs.
 
-````cpp title="src/examples/ex_mne_api/main.cpp, line 149"
-const QString bemPath = data + "/subjects/sample/bem/sample-5120-bem.fif";
-MNEBem bem(bemPath.toStdU16String()); // one MNEBemSurface per BEM layer
-const MNEBemSurface& innerSkull = bem[0];
-// mne.read_bem_surfaces: 1 surface, id 1 (inner skull), 2562 vertices, 5120 triangles
-ok &= expect(bem.size() == 1 && innerSkull.id == FIFFV_BEM_SURF_ID_BRAIN && innerSkull.np == 2562 && innerSkull.ntri == 5120 && (innerSkull.rr.row(0) - RowVector3f(0.0006128f, -0.007984f, 0.103732f)).norm() < 1e-6f && (innerSkull.nn.row(0) - RowVector3f(0.05623665f, -0.1050898f, 0.99287134f)).norm() < 1e-5f && MNEBemSurface::id_name(innerSkull.id) == "Brain",
-             "MNEBem/MNEBemSurface: inner skull with 2562 vertices and normals like mne.read_bem_surfaces");
+````cpp title="src/examples/ex_mne_api/main.cpp, line 166"
+ * @param[in] src      The source space, MRI coordinates.
+ * @param[in] kept     The filtered source spaces, for which sources are in use.
+ */
+void write_source_space_figure(const MNEBemSurface& skull, const MNESourceSpaces& src, const std::vector<std::unique_ptr<MNESourceSpace>>& kept)
+{
+    std::vector<Vector3f> inside;
+    std::vector<Vector3f> dropped;
+    for (int h = 0; h < src.size() && h < static_cast<int>(kept.size()); ++h) {
+        const MNESourceSpace& space = src[h];
+        inside.reserve(inside.size() + static_cast<std::size_t>(space.nuse));
+        for (const int vertex : space.vertno) {
+            const bool keep = vertex < kept[static_cast<std::size_t>(h)]->inuse.size() && kept[static_cast<std::size_t>(h)]->inuse(vertex) != 0;
+            (keep ? inside : dropped).push_back(space.rr.row(vertex).transpose());
+        }
+````
+
+### [ex_interpolation](../../examples/viz_qt/ex_interpolation.mdx)
+
+Map evoked MEG values onto a surface mesh with surface-constrained distances (GeometryInfo) and interpolation weights.
+
+````cpp title="src/examples/ex_interpolation/main.cpp, line 87"
+ * @param[in] projected   Vertex each sensor was projected onto.
+ * @param[in] caption     Caption of the figure.
+ */
+void writeFieldFigure(const MNEBemSurface& head, const VectorXf& values, const VectorXi& projected, const std::string& caption)
+{
+    if (values.size() == 0) {
+        return;
+    }
+    // The colour range is the 95th percentile of the magnitudes, so the values next to the sensors saturate
+    std::vector<float> magnitudes(values.data(), values.data() + values.size());
+    std::ranges::transform(magnitudes, magnitudes.begin(), [](float v) { return std::abs(v); });
+    const auto percentile = magnitudes.begin() + static_cast<std::ptrdiff_t>(0.95 * static_cast<double>(magnitudes.size() - 1));
+    std::ranges::nth_element(magnitudes, percentile);
+    const double maxAbs = std::max(static_cast<double>(*percentile), 1e-30);
+````
+
+### [ex_read_bem](../../examples/viz/ex_read_bem.mdx)
+
+Read a BEM model from FIFF, write it back and verify the round trip.
+
+````cpp title="src/examples/ex_read_bem/main.cpp, line 85"
+    const MNEBemSurface& surface = bem[i];
+    for (const Layer& layer : kLayers) {
+        if (layer.id == surface.id) {
+            auto mesh = std::make_shared<viz::BrainSurface>();
+            mesh->fromBemSurface(surface, layer.color);
+            mesh->setTissueType(layer.tissue);
+            snapshot.set_surface(layer.key, mesh);
+            described += std::format("{}{} ({} vertices, {} triangles)", described.empty() ? "" : ", ", layer.name, surface.np, surface.ntri);
+        }
+    }
+}
+if (described.empty()) {
+    return;
+}
 ````
 
 ## Authors of this file

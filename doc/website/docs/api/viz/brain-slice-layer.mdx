@@ -23,6 +23,29 @@ An MRI slice drawn in the brain view.
 
 No example of its own: Plain description of an MRI slice, filled by the brain view host each frame.
 
+## Used in examples
+
+### [ex_disp3d_scene](../../examples/viz_qt/ex_disp3d_scene.mdx)
+
+Disp3D scene data: sensor-to-surface interpolation, electrodes, MRI slices, video overlay and layers.
+
+````cpp title="src/examples/ex_disp3d_scene/main.cpp, line 197"
+std::vector<float> quad;
+slice.generateQuadVertices(quad);
+BrainSliceLayer layer;
+layer.image = BrainTextureView{&pixels, 1};
+for (std::size_t i = 0; i < std::min(quad.size(), layer.quad.size()); ++i) {
+    layer.quad[i] = i % 5 < 3 ? 0.001f * quad[i] : quad[i];
+}
+layer.opacity = 1.0f;
+layer.window_center = slice.windowCenter() / 255.0f;
+layer.window_width = slice.windowWidth() / 255.0f;
+BrainSnapshot mri;
+mri.scene().slices.push_back(layer);
+mri.view().preset = static_cast<int>(ViewPreset::Perspective);
+mri.set_camera(Vector3f::Zero(), 0.26f);
+````
+
 ## Authors of this file
 
 - Christoph Dinh &lt;christoph.dinh@mne-cpp.org&gt;

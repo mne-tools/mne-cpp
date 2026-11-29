@@ -176,7 +176,7 @@ Public because it is also used by [`StatsFtest`](/docs/api/sts/stats-ftest).
 
 Statistics library on small literal data sets with known answers.
 
-````cpp title="src/examples/ex_sts_statistics/main.cpp, line 96"
+````cpp title="src/examples/ex_sts_statistics/main.cpp, line 146"
 const StatsTtestResult oneSample = StatsTtest::oneSample(a);        // H0: column mean = 0
 const StatsTtestResult paired = StatsTtest::paired(a, b);           // H0: mean(a - b) = 0
 const StatsTtestResult independent = StatsTtest::independent(a, b); // pooled variance, df = 10

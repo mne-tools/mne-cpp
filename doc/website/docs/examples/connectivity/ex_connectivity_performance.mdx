@@ -12,7 +12,11 @@ Benchmark the run time of connectivity methods over channel and sample counts.
 
 <ExampleFacts name="ex_connectivity_performance" />
 
-**Libraries:** [Connectivity](../../api/connectivity/index.mdx), [MNE Core](../../api/mne/index.mdx), [FIFF I/O](../../api/fiff/index.mdx), [Base](../../api/base/index.mdx)
+**Libraries:** [Connectivity](../../api/connectivity/index.mdx), [Visualization](../../api/viz/index.mdx), [MNE Core](../../api/mne/index.mdx), [FIFF I/O](../../api/fiff/index.mdx), [Base](../../api/base/index.mdx)
+
+## What it demonstrates
+
+By default a short sweep (seconds) times every method over the channel count at a fixed sample count and over the sample count at a fixed channel count, prints the median of five runs and, with MNE_CPP_FIGURE_DIR set, writes them as a figure. --full runs the original sweep over trials, channels and samples (several hours), logging every run into a folder next to the executable.
 
 ## Results
 
@@ -28,8 +32,15 @@ Needs the [MNE sample dataset](../../manual/sample-dataset.mdx) in `resources/da
 
 ```bash
 cmake --build build/developer-dynamic --target ex_connectivity_performance
-./out/Release/examples/ex_connectivity_performance
+./out/Release/examples/ex_connectivity_performance --help
 ```
+
+### Options
+
+| Option | Description |
+|---|---|
+| `--fileIn` | The raw &lt;file&gt; the data is taken from. |
+| `--full` | Run the full sweep over trials, channels and samples (several hours), logging every run next to the executable. |
 
 ## Key API
 
@@ -39,11 +50,18 @@ The documented classes this example uses most:
 |---|---|
 | [`Log`](../../api/base/log.mdx) | Base |
 | [`ConnectivitySettings`](../../api/connectivity/connectivity-settings.mdx) | Connectivity |
+| [`DisplayList`](../../api/viz/display-list.mdx) | Visualization |
 | [`FiffRawData`](../../api/fiff/fiff-raw-data.mdx) | FIFF I/O |
+| [`FigureWriter`](../../api/viz/figure-writer.mdx) | Visualization |
+| [`Clip`](../../api/viz/clip.mdx) | Visualization |
+| [`Color`](../../api/viz/color.mdx) | Visualization |
+| [`Command`](../../api/viz/command.mdx) | Visualization |
 
 ## Used in the API reference
 
 - [Log](../../api/base/log.mdx)
+- [ConnectivitySettings](../../api/connectivity/connectivity-settings.mdx)
+- [FiffRawData](../../api/fiff/fiff-raw-data.mdx)
 
 ## Source
 
@@ -64,6 +82,11 @@ The documented classes this example uses most:
  * @since    0.1.0
  * @date     April, 2019
  * @brief    Benchmark the run time of connectivity methods over channel and sample counts
+ *
+ * By default a short sweep (seconds) times every method over the channel count at a fixed sample count and over
+ * the sample count at a fixed channel count, prints the median of five runs and, with MNE_CPP_FIGURE_DIR set,
+ * writes them as a figure. --full runs the original sweep over trials, channels and samples (several hours),
+ * logging every run into a folder next to the executable.
  */
 
 //=============================================================================================================
@@ -79,6 +102,10 @@ The documented classes this example uses most:
 
 #include <mne/mne/mne_epoch_data_list.h>
 #include <mne/mne/mne.h>
+#include <mne/viz/figures/figure_writer.h>
+#include <mne/viz/figures/font_library.h>
+#include <mne/viz/figures/font_text_metrics.h>
+#include <mne/viz/figures/line_chart.h>
 
 #include <stdio.h>
 
@@ -90,7 +117,19 @@ The documented classes this example uses most:
 #include <QDateTime>
 #include <QDir>
 #include <QCoreApplication>
+#include <QCommandLineParser>
 #include <QElapsedTimer>
+
+//=============================================================================================================
+// STL INCLUDES
+//=============================================================================================================
+
+#include <algorithm>
+#include <chrono>
+#include <format>
+#include <print>
+#include <string>
+#include <vector>
 
 //=============================================================================================================
 // USED NAMESPACES
@@ -148,27 +187,153 @@ void writeWarningsToFile(Log::Level type, std::string_view message)
 }
 
 //=============================================================================================================
-// MAIN
+// DEFINE GLOBAL METHODS
 //=============================================================================================================
 
 //=============================================================================================================
 /**
- * The function main marks the entry point of the program.
- * By default, main has the storage class extern.
+ * Appends the commands of @p panel to @p figure, moved by (x, y).
  *
- * @param[in] argc (argument count) is an integer that indicates how many arguments were entered on the command line when the program was started.
- * @param[in] argv (argument vector) is an array of pointers to arrays of character objects. The array objects are null-terminated strings, representing the arguments that were entered on the command line when the program was started.
- * @return the value that was set to exit() (which is 0 if exit() is called via quit()).
+ * @param[in, out] figure   The figure.
+ * @param[in] panel         The panel.
+ * @param[in] x             Left edge of the panel in the figure.
+ * @param[in] y             Top edge of the panel in the figure.
  */
-int main(int argc, char* argv[])
+void place(mne::viz::DisplayList& figure, const mne::viz::DisplayList& panel, double x, double y)
 {
-#ifdef STATICBUILD
-// Q_INIT_RESOURCE(mne_disp3d);
-#endif
+    const mne::viz::Transform shift = mne::viz::Transform::translation(x, y);
+    figure.commands.reserve(figure.commands.size() + panel.commands.size());
+    for (mne::viz::Command command : panel.commands) {
+        command.transform = command.transform * shift;
+        for (mne::viz::Clip& clip : command.clips) {
+            clip.transform = clip.transform * shift;
+        }
+        figure.commands.push_back(std::move(command));
+    }
+}
 
+//=============================================================================================================
+/**
+ * Times one connectivity method on @p trials copies of the first rows and columns of @p data.
+ *
+ * @param[in, out] settings   Settings with sampling frequency, window and frequency bins; its data is replaced.
+ * @param[in] info            Measurement info, for the node positions.
+ * @param[in] data            Channels x samples.
+ * @param[in] method          The method, e.g. "COH".
+ * @param[in] channels        Number of channels used.
+ * @param[in] samples         Number of samples used.
+ * @param[in] trials          Number of trials.
+ * @param[in] repeats         Number of timed runs.
+ *
+ * @return The median run time in milliseconds.
+ */
+double timeMethod(ConnectivitySettings& settings, const FiffInfo& info, const MatrixXd& data, const std::string& method, int channels, int samples, int trials,
+                  int repeats)
+{
+    settings.clearAllData();
+    settings.setNodePositions(info, RowVectorXi::LinSpaced(channels, 0, channels - 1));
+    const MatrixXd block = data.topLeftCorner(channels, samples);
+    for (int trial = 0; trial < trials; ++trial) {
+        settings.append(block);
+    }
+    settings.setConnectivityMethods({method});
+    std::vector<double> runs;
+    runs.reserve(static_cast<std::size_t>(repeats));
+    for (int run = 0; run < repeats; ++run) {
+        settings.clearIntermediateData();
+        const auto start = std::chrono::steady_clock::now();
+        compute_connectivity(settings);
+        runs.push_back(std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - start).count());
+    }
+    std::ranges::sort(runs);
+    return runs[runs.size() / 2];
+}
+
+//=============================================================================================================
+/**
+ * The short sweep: every method over the channel count at 1000 samples and over the sample count at 64 channels,
+ * 20 trials each, the median of five runs.
+ *
+ * @param[in] sRaw   The raw file the data is taken from.
+ *
+ * @return The exit code.
+ */
+int runShortSweep(const QString& sRaw)
+{
+    const std::vector<std::string> methods{"COR", "XCOR", "COH", "IMAGCOH", "PLI", "WPLI", "USPLI", "DSWPLI", "PLV"};
+    const std::vector<int> channelCounts{32, 64, 128, 256};
+    const std::vector<int> sampleCounts{500, 1000, 2000, 5000, 10000, 20000};
+    constexpr int kFixedChannels = 64;
+    constexpr int kFixedSamples = 1000;
+    constexpr int kTrials = 20;
+    constexpr int kRepeats = 5;
+
+    FiffRawData raw(sRaw.toStdString());
+    MatrixXd data;
+    MatrixXd times;
+    const int maxSamples = std::ranges::max(sampleCounts);
+    if (!raw.read_raw_segment(data, times, raw.first_samp, raw.first_samp + maxSamples - 1) || data.rows() < std::ranges::max(channelCounts) ||
+        data.cols() < maxSamples) {
+        Log::critical("Cannot read {} samples of {} channels from {}", maxSamples, std::ranges::max(channelCounts), sRaw.toStdString());
+        return 1;
+    }
+
+    ConnectivitySettings settings;
+    settings.setSamplingFrequency(raw.info.sfreq);
+    settings.setWindowType("hanning");
+    settings.set_frequency_bins(8, 4);
+
+    std::vector<std::vector<double>> byChannels(methods.size());
+    std::vector<std::vector<double>> bySamples(methods.size());
+    for (std::size_t m = 0; m < methods.size(); ++m) {
+        for (const int channels : channelCounts) {
+            byChannels[m].push_back(timeMethod(settings, raw.info, data, methods[m], channels, kFixedSamples, kTrials, kRepeats));
+            std::println("{:8} {:4} channels {:5} samples {:3} trials: {:9.2f} ms", methods[m], channels, kFixedSamples, kTrials, byChannels[m].back());
+        }
+        for (const int samples : sampleCounts) {
+            bySamples[m].push_back(timeMethod(settings, raw.info, data, methods[m], kFixedChannels, samples, kTrials, kRepeats));
+            std::println("{:8} {:4} channels {:5} samples {:3} trials: {:9.2f} ms", methods[m], kFixedChannels, samples, kTrials, bySamples[m].back());
+        }
+    }
+
+    if (mne::viz::FigureWriter::enabled()) {
+        using namespace mne::viz;
+        const FontTextMetrics metrics(FontLibrary::shared());
+        const Font font{"", 0.0, 13.0};
+        const auto chart = [&](const std::vector<int>& counts, const std::vector<std::vector<double>>& milliseconds, const std::string& title, const std::string& xLabel) {
+            LineChart plot;
+            plot.set_title(title);
+            plot.set_x_label(xLabel);
+            plot.set_y_label("median run time (ms)");
+            const std::vector<double> x(counts.begin(), counts.end());
+            for (std::size_t m = 0; m < methods.size(); ++m) {
+                plot.add_series(x, milliseconds[m], methods[m], std::nullopt, m < 5 ? LineStyle::Solid : LineStyle::Dash);
+            }
+            return plot.render(500, 500, metrics, font);
+        };
+        DisplayList figure{1000.0, 500.0, Color::white(), {}};
+        place(figure, chart(channelCounts, byChannels, std::format("{} samples, {} trials", kFixedSamples, kTrials), "channels"), 0.0, 0.0);
+        place(figure, chart(sampleCounts, bySamples, std::format("{} channels, {} trials", kFixedChannels, kTrials), "samples"), 500.0, 0.0);
+        FigureWriter::save(figure, "run_time",
+                           std::format("Median run time of {} runs of each connectivity method on {} trials of the MNE sample data, over the channel count at "
+                                       "{} samples (left) and over the sample count at {} channels (right), on the machine that built this page.",
+                                       kRepeats, kTrials, kFixedSamples, kFixedChannels));
+    }
+    return 0;
+}
+
+//=============================================================================================================
+/**
+ * The full sweep: every method over 1 to 200 trials, 32 to 256 channels and 100 to 100000 samples, five runs each,
+ * the library's warnings of every run written to a log file in a folder next to the executable.
+ *
+ * @param[in] sRaw   The raw file the data is taken from.
+ *
+ * @return The exit code.
+ */
+int runFullSweep(const QString& sRaw)
+{
     Log::set_sink(writeWarningsToFile);
-    QCoreApplication a(argc, argv);
-
     m_sCurrentDir = QCoreApplication::applicationDirPath();
 
     //    printf("ThreadPool::global().thread_count(): %zu\n", ThreadPool::global().thread_count());
@@ -188,7 +353,6 @@ int main(int argc, char* argv[])
     qint64 iTime = 0;
     timer.start();
 
-    QString sRaw = QCoreApplication::applicationDirPath() + "/../resources/data/MNE-sample-data/MEG/sample/sample_audvis_raw.fif";
     MatrixXd matDataOrig, matData;
     MatrixXd times;
     FiffRawData raw(sRaw.toStdString());
@@ -301,6 +465,39 @@ int main(int argc, char* argv[])
     }
 
     return 0;
+}
+
+//=============================================================================================================
+// MAIN
+//=============================================================================================================
+
+//=============================================================================================================
+/**
+ * The function main marks the entry point of the program.
+ * By default, main has the storage class extern.
+ *
+ * @param[in] argc (argument count) is an integer that indicates how many arguments were entered on the command line when the program was started.
+ * @param[in] argv (argument vector) is an array of pointers to arrays of character objects. The array objects are null-terminated strings, representing the arguments that were entered on the command line when the program was started.
+ * @return the value that was set to exit() (which is 0 if exit() is called via quit()).
+ */
+int main(int argc, char* argv[])
+{
+#ifdef STATICBUILD
+// Q_INIT_RESOURCE(mne_disp3d);
+#endif
+
+    QCoreApplication a(argc, argv);
+
+    QCommandLineParser parser;
+    parser.setApplicationDescription("Connectivity Performance Example");
+    parser.addHelpOption();
+    QCommandLineOption rawFileOption("fileIn", "The raw <file> the data is taken from.", "file", QCoreApplication::applicationDirPath() + "/../resources/data/MNE-sample-data/MEG/sample/sample_audvis_raw.fif");
+    QCommandLineOption fullOption("full", "Run the full sweep over trials, channels and samples (several hours), logging every run next to the executable.");
+    parser.addOption(rawFileOption);
+    parser.addOption(fullOption);
+    parser.process(a);
+
+    return parser.isSet(fullOption) ? runFullSweep(parser.value(rawFileOption)) : runShortSweep(parser.value(rawFileOption));
 }
 ````
 

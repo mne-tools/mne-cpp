@@ -47,7 +47,7 @@ for (const IcaLabelResult& label : labels) {
 
 Spatial decoders and ICA labelling on synthetic mixtures with a known ground truth.
 
-````cpp title="src/examples/ex_decoding/main.cpp, line 192"
+````cpp title="src/examples/ex_decoding/main.cpp, line 327"
 const std::vector<IcaLabelResult> labels = MlIcaLabel::classify(icaSources, eog, ecg, kSFreq);
 const std::vector<int> reject = MlIcaLabel::findArtifactComponents(labels); // indices to drop before back-projection
 for (const IcaLabelResult& label : labels) {

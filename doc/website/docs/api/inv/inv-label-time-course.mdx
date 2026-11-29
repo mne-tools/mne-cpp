@@ -93,13 +93,13 @@ For surface source spaces, the sign of each vertex's contribution should be flip
 
 Inverse library: minimum-norm estimates, resolution matrices, label time courses, sparse solvers and source-estimate I/O.
 
-````cpp title="src/examples/ex_inv_api/main.cpp, line 223"
-const MatrixXd labelMean = InvLabelTimeCourse::extract(stc, {v1}, "mean");      // 1 x 421
-const MatrixXd labelMax = InvLabelTimeCourse::extract(stc, {v1}, "max");        // the largest |value| per sample
-const MatrixXd labelFlip = InvLabelTimeCourse::extract(stc, {v1}, "mean_flip"); // signs flipped by the patch normals
-// mne.extract_label_time_course(stc, v1, src, mode=...): sum |tc| for "mean" 5321.19 and "max" 18182.6
-ok &= expect(labelMean.rows() == 1 && near(labelMean.cwiseAbs().sum(), 5321.1945389237135, 1e-4) && near(labelMax.cwiseAbs().sum(), 18182.625800623755, 1e-4) && labelFlip.cols() == 421,
-             "InvLabelTimeCourse: V1 mean and max time courses match mne.extract_label_time_course");
+````cpp title="src/examples/ex_inv_api/main.cpp, line 344"
+    chart.set_y_label("dSPM");
+    const viz::FontTextMetrics metrics(viz::FontLibrary::shared());
+    viz::FigureWriter::save(chart.render(900, 460, metrics, viz::Font{"", 0.0, 13.0}), "label_time_courses",
+                            "Time course of the left V1 label from the dSPM estimate with InvLabelTimeCourse: the mean over its sources, the "
+                            "largest value per sample and the mean with signs flipped to align the source orientations.");
+}
 ````
 
 ## Authors of this file

@@ -65,7 +65,8 @@
       "libraries": [
         "acq",
         "viz_qt",
-        "viz"
+        "viz",
+        "fiff"
       ],
       "tasks": [
         "real-time"
@@ -104,7 +105,8 @@
       "url": "/docs/examples/acq/ex_acq_performance/",
       "library": "acq",
       "libraries": [
-        "acq"
+        "acq",
+        "viz"
       ],
       "tasks": [
         "real-time"
@@ -122,7 +124,8 @@
       "url": "/docs/examples/acq/ex_acq_polhemus/",
       "library": "acq",
       "libraries": [
-        "acq"
+        "acq",
+        "viz"
       ],
       "tasks": [
         "forward-modeling"
@@ -206,6 +209,7 @@
       "url": "/docs/examples/base/ex_base/",
       "library": "base",
       "libraries": [
+        "viz",
         "base"
       ],
       "tasks": [
@@ -221,9 +225,10 @@
       "name": "ex_bids",
       "title": "Read and write BIDS datasets",
       "brief": "BIDS library: paths, sidecar TSVs, BrainVision/EDF readers and a raw-data round trip",
-      "url": "/docs/examples/bids/ex_bids/",
-      "library": "bids",
+      "url": "/docs/examples/viz/ex_bids/",
+      "library": "viz",
       "libraries": [
+        "viz",
         "bids",
         "base"
       ],
@@ -241,9 +246,10 @@
       "name": "ex_cancel_noise",
       "title": "Change the CTF gradient compensation grade",
       "brief": "Build the CTF software gradient compensator that converts an evoked data set between compensation grades",
-      "url": "/docs/examples/mne/ex_cancel_noise/",
-      "library": "mne",
+      "url": "/docs/examples/viz/ex_cancel_noise/",
+      "library": "viz",
       "libraries": [
+        "viz",
         "mne",
         "fiff",
         "base"
@@ -264,6 +270,7 @@
       "url": "/docs/examples/channels/ex_channels/",
       "library": "channels",
       "libraries": [
+        "viz",
         "channels"
       ],
       "tasks": [
@@ -284,6 +291,7 @@
       "libraries": [
         "inv",
         "viz_qt",
+        "viz",
         "fs",
         "fiff",
         "math",
@@ -311,6 +319,7 @@
       "libraries": [
         "inv",
         "viz_qt",
+        "viz",
         "fs",
         "mne",
         "fiff",
@@ -337,6 +346,7 @@
       "libraries": [
         "inv",
         "viz_qt",
+        "viz",
         "fs",
         "mne",
         "fiff",
@@ -361,6 +371,7 @@
       "libraries": [
         "inv",
         "viz_qt",
+        "viz",
         "fs",
         "mne",
         "fiff",
@@ -385,6 +396,7 @@
       "url": "/docs/examples/com/ex_com/",
       "library": "com",
       "libraries": [
+        "viz",
         "com"
       ],
       "tasks": [
@@ -404,6 +416,8 @@
       "library": "fwd",
       "libraries": [
         "fwd",
+        "viz",
+        "fs",
         "mne",
         "fiff",
         "base"
@@ -508,6 +522,7 @@
       "library": "connectivity",
       "libraries": [
         "connectivity",
+        "viz",
         "mne",
         "fiff",
         "base"
@@ -531,6 +546,7 @@
       "library": "viz_qt",
       "libraries": [
         "viz_qt",
+        "viz",
         "base"
       ],
       "tasks": [
@@ -551,7 +567,8 @@
       "url": "/docs/examples/decoding/ex_decoding/",
       "library": "decoding",
       "libraries": [
-        "decoding"
+        "decoding",
+        "viz"
       ],
       "tasks": [
         "statistics-ml"
@@ -619,6 +636,7 @@
       "libraries": [
         "inv",
         "viz_qt",
+        "viz",
         "fs",
         "mne",
         "fiff",
@@ -974,9 +992,10 @@
       "name": "ex_fs",
       "title": "Read FreeSurfer surfaces, labels and atlases",
       "brief": "FreeSurfer library: surfaces, curvature, parcellations, labels and an atlas volume",
-      "url": "/docs/examples/fs/ex_fs/",
-      "library": "fs",
+      "url": "/docs/examples/viz/ex_fs/",
+      "library": "viz",
       "libraries": [
+        "viz",
         "fs",
         "base"
       ],
@@ -1020,6 +1039,8 @@
       "library": "fwd",
       "libraries": [
         "fwd",
+        "viz",
+        "mne",
         "fiff",
         "base"
       ],
@@ -1069,6 +1090,7 @@
       "libraries": [
         "inv",
         "fwd",
+        "viz",
         "fiff",
         "math",
         "base"
@@ -1089,10 +1111,12 @@
       "name": "ex_ieeg",
       "title": "sEEG leads, bipolar montages and surface painting",
       "brief": "IEEG library: group sEEG contacts into a lead, derive a bipolar montage and paint contact values onto a surface",
-      "url": "/docs/examples/ieeg/ex_ieeg/",
-      "library": "ieeg",
+      "url": "/docs/examples/viz/ex_ieeg/",
+      "library": "viz",
       "libraries": [
-        "ieeg"
+        "viz",
+        "ieeg",
+        "base"
       ],
       "tasks": [
         "visualization"
@@ -1133,9 +1157,11 @@
       "library": "inv",
       "libraries": [
         "inv",
+        "viz",
         "fs",
         "mne",
-        "fiff"
+        "fiff",
+        "base"
       ],
       "tasks": [
         "source-estimation"
@@ -1158,6 +1184,7 @@
       "library": "inv",
       "libraries": [
         "inv",
+        "viz",
         "fs",
         "mne",
         "fiff",
@@ -1184,7 +1211,9 @@
       "library": "inv",
       "libraries": [
         "inv",
-        "fiff"
+        "viz",
+        "fiff",
+        "base"
       ],
       "tasks": [
         "source-localization"
@@ -1206,6 +1235,7 @@
       "library": "inv",
       "libraries": [
         "inv",
+        "viz",
         "fiff",
         "math"
       ],
@@ -1279,6 +1309,7 @@
       "libraries": [
         "inv",
         "viz_qt",
+        "viz",
         "fs",
         "mne",
         "fiff",
@@ -1306,6 +1337,7 @@
       "libraries": [
         "inv",
         "viz_qt",
+        "viz",
         "fs",
         "mne",
         "fiff",
@@ -1331,6 +1363,7 @@
       "libraries": [
         "inv",
         "viz_qt",
+        "viz",
         "fs",
         "mne",
         "fiff",
@@ -1351,9 +1384,10 @@
       "name": "ex_lsl",
       "title": "Stream data with Lab Streaming Layer",
       "brief": "LSL library: publish a stream, discover it and receive its samples over loopback",
-      "url": "/docs/examples/lsl/ex_lsl/",
-      "library": "lsl",
+      "url": "/docs/examples/viz/ex_lsl/",
+      "library": "viz",
       "libraries": [
+        "viz",
         "lsl"
       ],
       "tasks": [
@@ -1376,6 +1410,8 @@
       "library": "inv",
       "libraries": [
         "inv",
+        "viz",
+        "fs",
         "fiff",
         "base"
       ],
@@ -1417,9 +1453,10 @@
       "name": "ex_math",
       "title": "Linear algebra and numerics helpers",
       "brief": "Math library on inputs with known answers",
-      "url": "/docs/examples/math/ex_math/",
-      "library": "math",
+      "url": "/docs/examples/viz/ex_math/",
+      "library": "viz",
       "libraries": [
+        "viz",
         "math"
       ],
       "tasks": [
@@ -1438,7 +1475,8 @@
       "url": "/docs/examples/ml/ex_ml/",
       "library": "ml",
       "libraries": [
-        "ml"
+        "ml",
+        "viz"
       ],
       "tasks": [
         "statistics-ml"
@@ -1453,9 +1491,10 @@
       "name": "ex_mna",
       "title": "Build and run an MNA processing graph",
       "brief": "MNA library: register operations, build and run a graph, bind parameters and save a project",
-      "url": "/docs/examples/mna/ex_mna/",
-      "library": "mna",
+      "url": "/docs/examples/viz/ex_mna/",
+      "library": "viz",
       "libraries": [
+        "viz",
         "mna"
       ],
       "tasks": [
@@ -1471,9 +1510,10 @@
       "name": "ex_mne_api",
       "title": "BEM surfaces, source spaces and epochs",
       "brief": "MNE library: BEM surfaces, surface projection, ICP, source spaces and epochs",
-      "url": "/docs/examples/fs/ex_mne_api/",
-      "library": "fs",
+      "url": "/docs/examples/viz/ex_mne_api/",
+      "library": "viz",
       "libraries": [
+        "viz",
         "fs",
         "mne",
         "fiff",
@@ -1494,9 +1534,10 @@
       "name": "ex_mri",
       "title": "Read MGH, MGZ and NIfTI volumes",
       "brief": "MRI library: MGH/MGZ and NIfTI volumes, voxel/RAS transforms, slicing and COR sets",
-      "url": "/docs/examples/mri/ex_mri/",
-      "library": "mri",
+      "url": "/docs/examples/viz/ex_mri/",
+      "library": "viz",
       "libraries": [
+        "viz",
         "mri",
         "fiff"
       ],
@@ -1517,6 +1558,7 @@
       "url": "/docs/examples/pybridge/ex_pybridge/",
       "library": "pybridge",
       "libraries": [
+        "viz",
         "pybridge"
       ],
       "tasks": [
@@ -1532,9 +1574,10 @@
       "name": "ex_read_bem",
       "title": "Read and write a BEM model",
       "brief": "Read a BEM model from FIFF, write it back and verify the round trip",
-      "url": "/docs/examples/mne/ex_read_bem/",
-      "library": "mne",
+      "url": "/docs/examples/viz/ex_read_bem/",
+      "library": "viz",
       "libraries": [
+        "viz",
         "mne",
         "base"
       ],
@@ -1603,9 +1646,10 @@
       "name": "ex_read_fwd",
       "title": "Read and cluster a forward solution",
       "brief": "Read a forward solution, print its gain matrix and source geometry, and cluster it by cortical parcellation",
-      "url": "/docs/examples/fs/ex_read_fwd/",
-      "library": "fs",
+      "url": "/docs/examples/viz/ex_read_fwd/",
+      "library": "viz",
       "libraries": [
+        "viz",
         "fs",
         "mne",
         "math",
@@ -1632,6 +1676,7 @@
       "library": "viz_qt",
       "libraries": [
         "viz_qt",
+        "viz",
         "fs",
         "mne",
         "base"
@@ -1702,6 +1747,7 @@
       "url": "/docs/examples/report/ex_report/",
       "library": "report",
       "libraries": [
+        "viz",
         "report"
       ],
       "tasks": [
@@ -1722,6 +1768,7 @@
       "libraries": [
         "inv",
         "viz_qt",
+        "viz",
         "fs",
         "mne",
         "fiff",
@@ -1806,6 +1853,7 @@
       "libraries": [
         "inv",
         "viz_qt",
+        "viz",
         "fs",
         "mne",
         "fiff",
@@ -1827,7 +1875,8 @@
       "url": "/docs/examples/sts/ex_sts_statistics/",
       "library": "sts",
       "libraries": [
-        "sts"
+        "sts",
+        "viz"
       ],
       "tasks": [
         "statistics-ml"
@@ -1866,9 +1915,10 @@
       "name": "ex_warp",
       "title": "Thin-plate-spline warping",
       "brief": "Example demonstrating thin-plate-spline (TPS) warping with mne::Warp",
-      "url": "/docs/examples/math/ex_warp/",
-      "library": "math",
+      "url": "/docs/examples/viz/ex_warp/",
+      "library": "viz",
       "libraries": [
+        "viz",
         "math",
         "base"
       ],
@@ -2326,14 +2376,14 @@
           "start": false,
           "title": "Read and cluster a forward solution",
           "brief": "Read a forward solution, print its gain matrix and source geometry, and cluster it by cortical parcellation",
-          "url": "/docs/examples/fs/ex_read_fwd/"
+          "url": "/docs/examples/viz/ex_read_fwd/"
         },
         {
           "name": "ex_read_bem",
           "start": false,
           "title": "Read and write a BEM model",
           "brief": "Read a BEM model from FIFF, write it back and verify the round trip",
-          "url": "/docs/examples/mne/ex_read_bem/"
+          "url": "/docs/examples/viz/ex_read_bem/"
         }
       ]
     },
@@ -2804,7 +2854,7 @@
           "start": false,
           "title": "Stream data with Lab Streaming Layer",
           "brief": "LSL library: publish a stream, discover it and receive its samples over loopback",
-          "url": "/docs/examples/lsl/ex_lsl/"
+          "url": "/docs/examples/viz/ex_lsl/"
         }
       ]
     }

@@ -82,41 +82,70 @@ No example of its own: Fill of shapes; a value type set on Canvas, used in the e
 
 ## Used in examples
 
-### [ex_fiff_api](../../examples/viz/ex_fiff_api.mdx)
+### [ex_acq_performance](../../examples/acq/ex_acq_performance.mdx)
 
-FIFF library: measurement info, channels, digitizer, transforms, projectors, covariance, events, annotations, evoked sets and the low-level file structure.
+Closed-loop acquisition and stimulation with mne_acq, and its sustained throughput per device class.
 
-````cpp title="src/examples/ex_fiff_api/main.cpp, line 192"
-    canvas.set_pen(color);
-    canvas.set_brush(Brush::solid(color));
-    canvas.draw_ellipse({x + 6.0, kLegend / 2.0}, 6.0, 6.0);
-    canvas.set_pen(text);
-    canvas.draw_text(Rect{x + 18.0, 0.0, 240.0, kLegend}, Align::Left | Align::VCenter, label);
-    x += 40.0 + metrics.advance(font, label);
+````cpp title="src/examples/ex_acq_performance/main.cpp, line 842"
+            const double h = 0.7 * rowHeight / static_cast<double>(std::max<std::size_t>(barCount, 1));
+            canvas.fill_rect(viz::Rect{left, y + 0.15 * rowHeight + static_cast<double>(bar) * h, x - left, h - 1.0}, viz::Brush::solid(s.color));
+            ++bar;
+        } else {
+            canvas.set_pen(viz::Pen{viz::Color::white(), 0.8});
+            canvas.set_brush(viz::Brush::solid(s.color));
+            canvas.draw_ellipse({x, y + 0.5 * rowHeight}, 5.0, 5.0);
+            canvas.set_brush(viz::Brush{});
+        }
+    }
 }
-const std::array<std::pair<ViewPreset, const char*>, 2> views{{{ViewPreset::Front, "from the front"}, {ViewPreset::Left, "from the left"}}};
-for (std::size_t i = 0; i < views.size(); ++i) {
-    snapshot.view().preset = static_cast<int>(views[i].first);
-    const auto image = std::make_shared<const Image>(snapshot.render(static_cast<int>(kWidth), static_cast<int>(kHeight), 2.0));
-    const double left = static_cast<double>(i) * kWidth;
-    canvas.draw_image(Rect{left, kLegend, kWidth, kHeight}, image, true);
-    canvas.set_pen(text);
+canvas.set_pen(viz::Pen{{136, 136, 136}, 1});
+canvas.draw_rect(viz::Rect{left, top, plotWidth, plotHeight});
+double x = left;
 ````
 
-### [ex_scene](../../examples/viz/ex_scene.mdx)
+### [ex_acq_polhemus](../../examples/acq/ex_acq_polhemus.mdx)
 
-Scene library: draw a figure on a Canvas, plot a line chart, and write both as SVG and PNG without Qt.
+Polhemus digitiser: stream stylus poses, register fiducials captured with the button, collect points.
 
-````cpp title="src/examples/ex_scene/main.cpp, line 99"
-Canvas canvas(200, 120, Color::white());
-canvas.set_antialiasing(true);
-canvas.set_pen(Pen{{50, 100, 150}, 1.5});
-canvas.set_brush(Brush::solid({70, 130, 180}));
-canvas.draw_rounded_rect({20, 20, 80, 50}, 6, 6);
-canvas.set_pen(Color::black());
-canvas.draw_text(Rect{0, 80, 200, 30}, Align::Center, "Hello scene");
-const DisplayList figure = canvas.take();
+````cpp title="src/examples/ex_acq_polhemus/main.cpp, line 186"
+    canvas.set_pen(viz::Pen{viz::Color{255, 255, 255}, 0.8});
+    canvas.set_brush(viz::Brush::solid(m.color));
+    for (std::size_t i = 0; i < m.points.size(); ++i) {
+        const viz::Point p = toPixel(m.points[i]);
+        canvas.draw_ellipse(p, m.radius, m.radius);
+        if (i < m.names.size()) {
+            canvas.set_pen(viz::Color{51, 51, 51});
+            canvas.draw_text(viz::Rect{p.x + m.radius + 2, p.y - line, 80, 2 * line}, viz::Align::Left | viz::Align::VCenter, m.names[i]);
+            canvas.set_pen(viz::Pen{viz::Color{255, 255, 255}, 0.8});
+        }
+    }
+}
+canvas.restore();
+canvas.set_brush(viz::Brush{});
 ````
+
+### [ex_channels](../../examples/channels/ex_channels.mdx)
+
+Channels library: montages, layouts and selections.
+
+````cpp title="src/examples/ex_channels/main.cpp, line 188"
+    canvas.set_pen(viz::Pen{viz::Color{255, 255, 255}, 0.8});
+    canvas.set_brush(viz::Brush::solid(m.color));
+    for (std::size_t i = 0; i < m.points.size(); ++i) {
+        const viz::Point p = toPixel(m.points[i]);
+        canvas.draw_ellipse(p, m.radius, m.radius);
+        if (i < m.names.size()) {
+            canvas.set_pen(viz::Color{51, 51, 51});
+            canvas.draw_text(viz::Rect{p.x + m.radius + 2, p.y - line, 80, 2 * line}, viz::Align::Left | viz::Align::VCenter, m.names[i]);
+            canvas.set_pen(viz::Pen{viz::Color{255, 255, 255}, 0.8});
+        }
+    }
+}
+canvas.restore();
+canvas.set_brush(viz::Brush{});
+````
+
+Also used in [ex_math](../../examples/viz/ex_math.mdx), [ex_inv_hpi](../../examples/inv/ex_inv_hpi.mdx), [ex_warp](../../examples/viz/ex_warp.mdx), [ex_decoding](../../examples/decoding/ex_decoding.mdx), [ex_base](../../examples/base/ex_base.mdx), [ex_clustered_inverse_mne](../../examples/inv/ex_clustered_inverse_mne.mdx), [ex_clustered_inverse_mne_raw](../../examples/inv/ex_clustered_inverse_mne_raw.mdx), [ex_clustered_inverse_pwl_rap_music_raw](../../examples/inv/ex_clustered_inverse_pwl_rap_music_raw.mdx), [ex_clustered_inverse_rap_music_raw](../../examples/inv/ex_clustered_inverse_rap_music_raw.mdx), [ex_compute_forward](../../examples/fwd/ex_compute_forward.mdx), [ex_coreg](../../examples/viz_qt/ex_coreg.mdx), [ex_disp_3D](../../examples/viz_qt/ex_disp_3D.mdx), [ex_fiff_api](../../examples/viz/ex_fiff_api.mdx), [ex_fwd_api](../../examples/fwd/ex_fwd_api.mdx), [ex_interpolation](../../examples/viz_qt/ex_interpolation.mdx), [ex_inv_api](../../examples/inv/ex_inv_api.mdx), [ex_inv_beamformer](../../examples/inv/ex_inv_beamformer.mdx), [ex_inverse_mne_raw](../../examples/inv/ex_inverse_mne_raw.mdx), [ex_inverse_pwl_rap_music](../../examples/inv/ex_inverse_pwl_rap_music.mdx), [ex_inverse_rap_music](../../examples/inv/ex_inverse_rap_music.mdx), [ex_make_inverse_operator](../../examples/inv/ex_make_inverse_operator.mdx), [ex_mne_api](../../examples/viz/ex_mne_api.mdx), [ex_mri](../../examples/viz/ex_mri.mdx), [ex_roi_clustered_inverse_pwl_rap_music](../../examples/inv/ex_roi_clustered_inverse_pwl_rap_music.mdx), [ex_scene](../../examples/viz/ex_scene.mdx), [ex_st_clustered_inverse_pwl_rap_music](../../examples/inv/ex_st_clustered_inverse_pwl_rap_music.mdx).
 
 ## Authors of this file
 

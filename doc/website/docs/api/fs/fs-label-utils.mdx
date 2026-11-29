@@ -176,18 +176,18 @@ Build adjacency list from surface triangle mesh.
 
 ## Example
 
-- Start here: [ex_fs](../../examples/fs/ex_fs.mdx) — FreeSurfer library: surfaces, curvature, parcellations, labels and an atlas volume.
+- Start here: [ex_fs](../../examples/viz/ex_fs.mdx) — FreeSurfer library: surfaces, curvature, parcellations, labels and an atlas volume.
 - Full source: [`src/examples/ex_fs/main.cpp`](https://github.com/mne-tools/mne-cpp/tree/staging/src/examples/ex_fs/main.cpp)
 - Build target: `ex_fs` (runs under CTest)
 - Data: [mne-cpp-test-data](https://github.com/mne-tools/mne-cpp-test-data)
 
 ## Used in examples
 
-### [ex_fs](../../examples/fs/ex_fs.mdx)
+### [ex_fs](../../examples/viz/ex_fs.mdx)
 
 FreeSurfer library: surfaces, curvature, parcellations, labels and an atlas volume.
 
-````cpp title="src/examples/ex_fs/main.cpp, line 162"
+````cpp title="src/examples/ex_fs/main.cpp, line 283"
 const FsLabel grown = FsLabelUtils::growLabel(v1, white, 1); // add the one-ring neighbours
 const std::vector<FsLabel> parts = FsLabelUtils::splitLabel(v1, white);
 // Closed form on the mesh graph (scipy.sparse.csgraph): one ring adds 447 vertices; components of 5635, 2 and 1

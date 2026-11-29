@@ -12,7 +12,7 @@ Communication library: receive datagrams and talk to a TCP server with timeouts.
 
 <ExampleFacts name="ex_com" />
 
-**Libraries:** [Communication](../../api/com/index.mdx)
+**Libraries:** [Visualization](../../api/viz/index.mdx), [Communication](../../api/com/index.mdx)
 
 ## What it demonstrates
 
@@ -35,10 +35,14 @@ The documented classes this example uses most:
 
 | Class | Library |
 |---|---|
-| [`TcpSocket`](../../api/com/tcp-socket.mdx) | Communication |
 | [`UdpSocket`](../../api/com/udp-socket.mdx) | Communication |
-| [`SerialPort`](../../api/com/serial-port.mdx) | Communication |
-| [`TcpServer`](../../api/com/tcp-server.mdx) | Communication |
+| [`Color`](../../api/viz/color.mdx) | Visualization |
+| [`TcpSocket`](../../api/com/tcp-socket.mdx) | Communication |
+| [`DisplayList`](../../api/viz/display-list.mdx) | Visualization |
+| [`LineChart`](../../api/viz/line-chart.mdx) | Visualization |
+| [`Clip`](../../api/viz/clip.mdx) | Visualization |
+| [`Command`](../../api/viz/command.mdx) | Visualization |
+| [`FigureWriter`](../../api/viz/figure-writer.mdx) | Visualization |
 
 ## Used in the API reference
 
@@ -47,6 +51,7 @@ The documented classes this example uses most:
 - [TcpSocket](../../api/com/tcp-socket.mdx)
 - [UdpDatagram](../../api/com/udp-datagram.mdx)
 - [UdpSocket](../../api/com/udp-socket.mdx)
+- [LineChart](../../api/viz/line-chart.mdx)
 
 ## Source
 
@@ -76,6 +81,11 @@ The documented classes this example uses most:
 #include <mne/com/tcp_server.h>
 #include <mne/com/tcp_socket.h>
 #include <mne/com/udp_socket.h>
+#include <mne/viz/figures/display_list.h>
+#include <mne/viz/figures/figure_writer.h>
+#include <mne/viz/figures/font_library.h>
+#include <mne/viz/figures/font_text_metrics.h>
+#include <mne/viz/figures/line_chart.h>
 #ifdef _WIN32
 #include <winsock2.h>
 #include <ws2tcpip.h>
@@ -90,13 +100,20 @@ The documented classes this example uses most:
 // STL INCLUDES
 //=============================================================================================================
 
+#include <algorithm>
 #include <array>
 #include <chrono>
+#include <cmath>
 #include <cstdint>
 #include <cstdlib>
+#include <cstring>
+#include <format>
+#include <numbers>
 #include <print>
 #include <string>
 #include <string_view>
+#include <utility>
+#include <vector>
 
 //=============================================================================================================
 // USED NAMESPACES
@@ -133,6 +150,24 @@ void send_datagram(std::uint16_t port, std::string_view text)
     ::sendto(s, text.data(), text.size(), 0, reinterpret_cast<const sockaddr*>(&to), sizeof(to));
     ::close(s);
 #endif
+}
+
+//=============================================================================================================
+/** Draws @p panel into @p figure with its top-left corner at (@p x, @p y); the figure grows to hold it. */
+void place(viz::DisplayList& figure, const viz::DisplayList& panel, double x, double y)
+{
+    figure.width = std::max(figure.width, x + panel.width);
+    figure.height = std::max(figure.height, y + panel.height);
+    figure.background = figure.background ? figure.background : panel.background;
+    const viz::Transform shift = viz::Transform::translation(x, y);
+    figure.commands.reserve(figure.commands.size() + panel.commands.size());
+    for (viz::Command command : panel.commands) {
+        command.transform = command.transform * shift;
+        for (viz::Clip& clip : command.clips) {
+            clip.transform = clip.transform * shift;
+        }
+        figure.commands.push_back(std::move(command));
+    }
 }
 
 } // namespace
@@ -209,6 +244,70 @@ int main()
     ok &= expect(SerialPort::open("/no/such/port", 9600).error() == std::errc::no_such_file_or_directory,
                  "a missing port is no_such_file_or_directory");
     //! [serial_usage]
+
+    std::println("UDP: a device streams 200 numbered samples over loopback");
+    //! [udp_stream_figure]
+    // One sample per datagram: a 4-byte sequence number and an 8-byte value, decoded as each datagram arrives
+    constexpr int kMessages = 200;
+    auto receiver = UdpSocket::bind("127.0.0.1", 0);
+    auto device = UdpSocket::bind("127.0.0.1", 0);
+    std::vector<double> sequence(kMessages);
+    std::vector<double> sent(kMessages);
+    std::vector<double> received(kMessages, 0.0);
+    std::vector<double> delay(kMessages, 0.0);
+    int arrived = 0;
+    for (int i = 0; receiver && device && i < kMessages; ++i) {
+        const auto k = static_cast<std::size_t>(i);
+        sequence[k] = i;
+        sent[k] = std::sin(2.0 * std::numbers::pi * 2.0 * i / kMessages) + 0.3 * std::sin(2.0 * std::numbers::pi * 11.0 * i / kMessages);
+        std::array<std::byte, 12> message{};
+        const auto number = static_cast<std::uint32_t>(i);
+        std::memcpy(message.data(), &number, sizeof(number));
+        std::memcpy(message.data() + 4, &sent[k], sizeof(double));
+        const auto start = std::chrono::steady_clock::now();
+        if (device->send_to(message, "127.0.0.1", receiver->port())) {
+            continue;
+        }
+        std::array<std::byte, 64> buffer{};
+        const auto got = receiver->receive(buffer, 500ms);
+        const auto stop = std::chrono::steady_clock::now();
+        std::uint32_t gotNumber = 0;
+        if (got && *got == message.size()) {
+            std::memcpy(&gotNumber, buffer.data(), sizeof(gotNumber));
+        }
+        if (got && *got == message.size() && gotNumber < static_cast<std::uint32_t>(kMessages)) {
+            std::memcpy(&received[gotNumber], buffer.data() + 4, sizeof(double));
+            delay[gotNumber] = std::chrono::duration<double, std::micro>(stop - start).count();
+            if (gotNumber == number && received[gotNumber] == sent[k]) {
+                ++arrived;
+            }
+        }
+    }
+    ok &= expect(arrived == kMessages, std::format("{} of {} datagrams arrived in order with the value sent", arrived, kMessages));
+    if (arrived > 0) {
+        const viz::FontTextMetrics metrics(viz::FontLibrary::shared());
+        const viz::Font font{"", 0.0, 13.0};
+        viz::LineChart values;
+        values.set_title("Values sent and received over UDP loopback");
+        values.set_x_label("sequence number");
+        values.set_y_label("value");
+        values.add_series(sequence, sent, "sent", viz::Color{70, 130, 180});
+        values.add_series(sequence, received, "received", viz::Color{200, 60, 40}, viz::LineStyle::Dash);
+        viz::LineChart delays;
+        delays.set_title("Time from send_to() until receive() returned the datagram");
+        delays.set_x_label("sequence number");
+        delays.set_y_label("delay (\xC2\xB5s)");
+        delays.add_series(sequence, delay, "delay", viz::Color{85, 168, 104});
+        viz::DisplayList figure = values.render(900, 420, metrics, font);
+        place(figure, delays.render(900, 300, metrics, font), 0.0, 420.0);
+        std::vector<double> sorted = delay;
+        std::sort(sorted.begin(), sorted.end());
+        viz::FigureWriter::save(figure, "udp_loopback",
+                                std::format("{} samples sent as numbered UDP datagrams over loopback (blue) and the values decoded by "
+                                            "the receiver (red dashed), with the delay of each datagram below (median {:.0f} \xC2\xB5s).",
+                                            arrived, sorted[sorted.size() / 2]));
+    }
+    //! [udp_stream_figure]
 
     return ok ? EXIT_SUCCESS : EXIT_FAILURE;
 }

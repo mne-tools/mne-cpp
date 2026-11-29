@@ -216,7 +216,7 @@ Runs a Python script.
 
 Python bridge: run a script with arguments and progress reporting, and read a matrix NumPy prints.
 
-````cpp title="src/examples/ex_pybridge/main.cpp, line 79"
+````cpp title="src/examples/ex_pybridge/main.cpp, line 86"
 const PythonRunnerResult run = python.run_code("import sys\nprint('[progress] 50% half')\nprint(sum(map(int, sys.argv[1:])))", {"2", "3"});
 PythonTestHelper helper;                                                                    // oracle access for tests
 const std::optional<MatrixXd> fromNumpy = helper.eval_matrix("print('1 2'); print('3 4')"); // one line per row
@@ -224,9 +224,6 @@ if (python.is_python_available()) {
     ok &= expect(run.success && run.std_out.ends_with("5") && progress == std::vector<std::string>{"50 half"},
                  "PythonRunner passes arguments and parses [progress] lines");
     ok &= expect(fromNumpy && *fromNumpy == (Matrix2d() << 1, 2, 3, 4).finished(), "PythonTestHelper reads a matrix");
-} else {
-    std::println("  skip  PythonRunner (python3 not found)");
-}
 ````
 
 ## Authors of this file

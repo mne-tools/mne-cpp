@@ -48,6 +48,27 @@ for (std::size_t e = 0; e < view->events().size(); ++e) {
 
 ## Used in examples
 
+### [ex_acq_devices](../../examples/acq/ex_acq_devices.mdx)
+
+Pick an acquisition device or its simulator, watch it, record it to FIFF and play the recording back.
+
+````cpp title="src/examples/ex_acq_devices/main.cpp, line 618"
+    const auto width = static_cast<std::uint64_t>(m_width);
+    std::erase_if(m_events, [&](const AcqEvent& e) { return e.sample + width < m_next; }); // overwritten
+    std::vector<TraceMarkers::Event> markers;
+    markers.reserve(m_events.size() + 1);
+    for (const AcqEvent& e : m_events) {
+        markers.push_back({static_cast<int>(e.sample % width), e.code, Color::black(), std::to_string(e.code)});
+    }
+    markers.push_back({static_cast<int>(m_next % width), 0, Color{0, 110, 230}, "now"});
+    std::sort(markers.begin(), markers.end(), [](const auto& a, const auto& b) { return a.sample < b.sample; });
+    m_model.setData(m_sweep, 0);
+    m_browser.set_events(std::move(markers));
+    updateHeader();
+}
+if (ended) {
+````
+
 ### [ex_acq_oddball](../../examples/acq/ex_acq_oddball.mdx)
 
 Recover the P300 from a streaming oddball session by trigger-locked averaging.
@@ -66,32 +87,11 @@ std::size_t nextStep = 4;
 std::uint64_t received = 0;
 ````
 
-### [ex_acq_devices](../../examples/acq/ex_acq_devices.mdx)
-
-Pick an acquisition device or its simulator, watch it, record it to FIFF and play the recording back.
-
-````cpp title="src/examples/ex_acq_devices/main.cpp, line 604"
-    const auto width = static_cast<std::uint64_t>(m_width);
-    std::erase_if(m_events, [&](const AcqEvent& e) { return e.sample + width < m_next; }); // overwritten
-    std::vector<TraceMarkers::Event> markers;
-    markers.reserve(m_events.size() + 1);
-    for (const AcqEvent& e : m_events) {
-        markers.push_back({static_cast<int>(e.sample % width), e.code, Color::black(), std::to_string(e.code)});
-    }
-    markers.push_back({static_cast<int>(m_next % width), 0, Color{0, 110, 230}, "now"});
-    std::sort(markers.begin(), markers.end(), [](const auto& a, const auto& b) { return a.sample < b.sample; });
-    m_model.setData(m_sweep, 0);
-    m_browser.set_events(std::move(markers));
-    updateHeader();
-}
-if (ended) {
-````
-
 ### [ex_acq_performance](../../examples/acq/ex_acq_performance.mdx)
 
 Closed-loop acquisition and stimulation with mne_acq, and its sustained throughput per device class.
 
-````cpp title="src/examples/ex_acq_performance/main.cpp, line 431"
+````cpp title="src/examples/ex_acq_performance/main.cpp, line 439"
             AcqEvent marker;
             marker.sample = s;
             marker.duration = kSpikeWidth;

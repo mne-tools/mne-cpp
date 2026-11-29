@@ -202,7 +202,7 @@ Calculates a hanning window of given length.
 
 ## Example
 
-- Start here: [ex_math](../../examples/math/ex_math.mdx) — Math library on inputs with known answers.
+- Start here: [ex_math](../../examples/viz/ex_math.mdx) — Math library on inputs with known answers.
 - Full source: [`src/examples/ex_math/main.cpp`](https://github.com/mne-tools/mne-cpp/tree/staging/src/examples/ex_math/main.cpp)
 - Build target: `ex_math` (runs under CTest)
 
@@ -220,11 +220,11 @@ VectorXd vecTapWeights = tapers.second;
 int iNfft = iNSamples;
 ````
 
-### [ex_math](../../examples/math/ex_math.mdx)
+### [ex_math](../../examples/viz/ex_math.mdx)
 
 Math library on inputs with known answers.
 
-````cpp title="src/examples/ex_math/main.cpp, line 126"
+````cpp title="src/examples/ex_math/main.cpp, line 303"
 const auto [tapers, weights] = Spectral::generateTapers(nSamples, std::string("hanning"));
 const MatrixXcd spectra = Spectral::computeTaperedSpectraRow(signal, tapers, nSamples);
 const RowVectorXd psd = Spectral::psdFromTaperedSpectra(spectra, weights, nSamples, sFreq);

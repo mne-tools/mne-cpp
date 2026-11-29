@@ -186,6 +186,23 @@ Number of vertices in a subdivided icosahedron (for picking calculations).
 
 ## Used in examples
 
+### [ex_disp3d_scene](../../examples/viz_qt/ex_disp3d_scene.mdx)
+
+Disp3D scene data: sensor-to-surface interpolation, electrodes, MRI slices, video overlay and layers.
+
+````cpp title="src/examples/ex_disp3d_scene/main.cpp, line 169"
+    const Vector3f position = sensors.row(s).transpose() * kUnit;
+    interpolation.set_surface(std::format("dig_extra_sensor_{}", s), MeshFactory::createSphere(position, 0.0015f, colorOf(sensorValues(s)), 3));
+    interpolation.set_surface(std::format("dig_extra_link_{}", s), MeshFactory::createCylinder(position, Vector3f(position.x(), position.y(), 0.0f), 0.0002f, Color{90, 90, 90}));
+}
+interpolation.view().overlayMode = ModeSourceEstimate;
+interpolation.view().visibility.dig = interpolation.view().visibility.digExtra = true;
+interpolation.view().preset = static_cast<int>(ViewPreset::Perspective);
+interpolation.set_camera(Vector3f(0.015f, 0.015f, 0.002f), 0.045f);
+interpolation.set_background(Color::white());
+drawPane(interpolation, 0, std::format("interpolation from {:g} to {:g} (sensors)", sensorValues(0), sensorValues(1)));
+````
+
 ### [ex_fiff_api](../../examples/viz/ex_fiff_api.mdx)
 
 FIFF library: measurement info, channels, digitizer, transforms, projectors, covariance, events, annotations, evoked sets and the low-level file structure.
@@ -204,34 +221,28 @@ FIFF library: measurement info, channels, digitizer, transforms, projectors, cov
 snapshot.set_surface("sens_eeg_electrodes", MeshFactory::createBatchedSpheres(eeg, 0.004f, eegColor));
 ````
 
-### [ex_disp3d_scene](../../examples/viz_qt/ex_disp3d_scene.mdx)
+### [ex_fwd_api](../../examples/fwd/ex_fwd_api.mdx)
 
-Disp3D scene data: sensor-to-surface interpolation, electrodes, MRI slices, video overlay and layers.
+Forward library: coil definitions, BEM and sphere models, field maps and forward solutions.
 
-````cpp title="src/examples/ex_disp3d_scene/main.cpp, line 247"
-// A 5 mm marker sphere above the patch and a 2 cm rod along x, both ready for the renderer
-const auto marker = MeshFactory::createSphere(Eigen::Vector3f(0.01f, 0.01f, 0.05f), 0.005f, Color{255, 0, 0, 255}, 1);
-const auto rod = MeshFactory::createCylinder(Eigen::Vector3f::Zero(), Eigen::Vector3f(0.02f, 0.0f, 0.0f), 0.001f, Color{0, 0, 255, 255});
-Eigen::Vector3f markerMin;
-Eigen::Vector3f markerMax;
-marker->boundingBox(markerMin, markerMax);
-ok &= expect(static_cast<int>(marker->vertexCount()) == MeshFactory::sphereVertexCount(1) && rod->indexCount() > 0 && std::abs(markerMax.z() - 0.055f) < 1e-4f,
-             "MeshFactory: the marker sphere spans 5 mm around its centre, the rod has triangles");
+````cpp title="src/examples/ex_fwd_api/main.cpp, line 112"
+skull->transform(mriHead.trans);
+skull->setTissueType(viz::BrainSurface::TissueInnerSkull);
+snapshot.set_surface("bem_inner_skull", skull);
+auto sphere = viz::MeshFactory::createSphere(r0, scalp, viz::Color{120, 170, 230, 255}, 4);
+sphere->setTissueType(viz::BrainSurface::TissueSkin);
+snapshot.set_surface("bem_head", sphere);
+int magnetometers = 0;
+for (const FiffChInfo& ch : info.chs) {
+    if (ch.kind == FIFFV_MEG_CH && ch.unit == FIFF_UNIT_T) {
+        Eigen::Matrix4f coil = Eigen::Matrix4f::Identity();
+        coil.block<3, 1>(0, 0) = ch.chpos.ex;
+        coil.block<3, 1>(0, 1) = ch.chpos.ey;
+        coil.block<3, 1>(0, 2) = ch.chpos.ez;
+        coil.block<3, 1>(0, 3) = ch.chpos.r0;
 ````
 
-### [ex_scene](../../examples/viz/ex_scene.mdx)
-
-Scene library: draw a figure on a Canvas, plot a line chart, and write both as SVG and PNG without Qt.
-
-````cpp title="src/examples/ex_scene/main.cpp, line 260"
-// A 3-D brain scene rendered on the CPU, without a window system or GPU: two hemispheres in a translucent head
-BrainSnapshot brain;
-brain.set_surface("lh_pial", MeshFactory::createSphere(Eigen::Vector3f(-0.032f, 0.f, 0.f), 0.03f, Color{200, 190, 180}, 3));
-brain.set_surface("rh_pial", MeshFactory::createSphere(Eigen::Vector3f(0.032f, 0.f, 0.f), 0.03f, Color{200, 190, 180}, 3));
-const std::shared_ptr<BrainSurface> head = MeshFactory::createSphere(Eigen::Vector3f::Zero(), 0.085f, Color{230, 190, 160}, 3);
-head->setTissueType(BrainSurface::TissueSkin);
-brain.set_surface("bem_head", head);
-````
+Also used in [ex_scene](../../examples/viz/ex_scene.mdx), [ex_mne_api](../../examples/viz/ex_mne_api.mdx), [ex_coreg](../../examples/viz_qt/ex_coreg.mdx), [ex_ieeg](../../examples/viz/ex_ieeg.mdx), [ex_interpolation](../../examples/viz_qt/ex_interpolation.mdx), [ex_inv_beamformer](../../examples/inv/ex_inv_beamformer.mdx), [ex_read_fwd_disp_3D](../../examples/viz_qt/ex_read_fwd_disp_3D.mdx).
 
 ## Authors of this file
 

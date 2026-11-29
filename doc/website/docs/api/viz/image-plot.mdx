@@ -297,6 +297,48 @@ Draws the plot into the rectangle (0, 0, width, height) of `canvas`; nothing wit
 
 ## Used in examples
 
+### [ex_connectivity](../../examples/connectivity/ex_connectivity.mdx)
+
+Sensor- or source-level functional connectivity of averaged MEG/EEG data with a selectable metric, shown as a 3D network.
+
+````cpp title="src/examples/ex_connectivity/main.cpp, line 164"
+ *
+ * @return The weight of every pair of nodes as an image plot.
+ */
+ImagePlot matrixPlot(const Network& network, const std::string& title)
+{
+    const Eigen::MatrixXd weights = network.connectivity_matrix();
+    const Eigen::MatrixXd rowMajor = weights.transpose(); // Eigen stores columns; ImagePlot reads rows
+    ImagePlot plot;
+    plot.set_data(static_cast<int>(weights.rows()), static_cast<int>(weights.cols()), std::vector<double>(rowMajor.data(), rowMajor.data() + rowMajor.size()));
+    plot.set_colormap("Viridis");
+    plot.set_color_range(0.0, 1.0);
+    plot.set_title(title);
+    plot.set_x_label("node");
+    plot.set_y_label("node");
+````
+
+### [ex_connectivity_comparison](../../examples/connectivity/ex_connectivity_comparison.mdx)
+
+Compare connectivity metrics side by side on the same averaged sensor- or source-level data.
+
+````cpp title="src/examples/ex_connectivity_comparison/main.cpp, line 165"
+ *
+ * @return The weight of every pair of nodes as an image plot.
+ */
+ImagePlot matrixPlot(const Network& network, const std::string& title)
+{
+    const Eigen::MatrixXd weights = network.connectivity_matrix();
+    const Eigen::MatrixXd rowMajor = weights.transpose(); // Eigen stores columns; ImagePlot reads rows
+    ImagePlot plot;
+    plot.set_data(static_cast<int>(weights.rows()), static_cast<int>(weights.cols()), std::vector<double>(rowMajor.data(), rowMajor.data() + rowMajor.size()));
+    plot.set_colormap("Viridis");
+    plot.set_color_range(0.0, 1.0);
+    plot.set_title(title);
+    plot.set_x_label("node");
+    plot.set_y_label("node");
+````
+
 ### [ex_dsp_analysis](../../examples/dsp/ex_dsp_analysis.mdx)
 
 DSP library: Welch PSD, FIR filtering, peak finding, envelope correlation, SPHARA and simulation.
@@ -317,6 +359,8 @@ viz::FigureWriter::save(matrices, "envelope_correlation",
                         std::format("Amplitude envelope correlation of three signals: a and b share an envelope (r = {:.2f}), c has its own (r = {:.2f}); "
                                     "after orthogonalization (right) the a-b coupling stays at r = {:.2f}.",
 ````
+
+Also used in [ex_sts_statistics](../../examples/sts/ex_sts_statistics.mdx).
 
 ## Authors of this file
 

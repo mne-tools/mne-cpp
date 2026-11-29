@@ -389,6 +389,27 @@ field.set_values(std::vector<double>{0.0, -1.0, 1.0, 0.0});
 const double atCentre = field.value_at({0.0, 0.0});
 ````
 
+### [ex_compute_forward](../../examples/fwd/ex_compute_forward.mdx)
+
+Compute the MEG/EEG forward solution of the sample subject from its BEM, source space and head-MRI transform.
+
+````cpp title="src/examples/ex_compute_forward/main.cpp, line 429"
+viz::TopoMapFigure map;
+viz::TopoInterpolatorOptions options;
+options.extrapolation = meg ? viz::TopoExtrapolation::Local : viz::TopoExtrapolation::Head;
+map.set_options(options);
+map.set_sensors(std::move(sensors));
+map.set_head({center.x(), center.y()}, radius);
+map.set_values(std::move(values));
+map.set_colormap("RedBlue");
+map.set_colorbar_label(meg ? "fT" : "uV");
+map.set_title(meg ? std::format("{} magnetometers", magnetometers.size()) : std::format("{} EEG electrodes", electrodes.size()));
+map.resize(kMap, kHeight);
+canvas.save();
+canvas.translate(static_cast<double>(p) * kMap, 0.0);
+map.draw(canvas, metrics, font);
+````
+
 ### [ex_evoked_grad_amp](../../examples/viz/ex_evoked_grad_amp.mdx)
 
 Compute tangential gradient amplitudes from planar gradiometer data.
@@ -409,6 +430,8 @@ map.set_title(std::format("{}: tangential gradient amplitude at {:.0f} ms", evok
 const viz::FontTextMetrics metrics(viz::FontLibrary::shared());
 viz::FigureWriter::save(map.picture(800, 640, metrics, viz::Font{"", 0.0, 13.0}), "grad_amp",
 ````
+
+Also used in [ex_fwd_api](../../examples/fwd/ex_fwd_api.mdx).
 
 ## Authors of this file
 

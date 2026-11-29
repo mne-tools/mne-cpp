@@ -6,9 +6,9 @@
     "commit": "0800c9a1bf606c2df8c44e35fbb42ea13029b549"
   },
   "summary": {
-    "directories": 307,
+    "directories": 309,
     "registration": {
-      "unconditional": 294,
+      "unconditional": 296,
       "conditional": 10,
       "unregistered": 3
     },
@@ -18,12 +18,12 @@
     "without_timeout": 0,
     "requirements": {
       "freesurfer": 3,
-      "python": 13,
+      "python": 14,
       "sample-data": 21,
       "test-data": 123
     },
     "gui": 50,
-    "with_qskip": 101,
+    "with_qskip": 102,
     "ci_excluded": {},
     "retry_paths": [],
     "ci": {
@@ -67,12 +67,14 @@
           "test_math_spectral",
           "test_math_sphere",
           "test_math_warp",
+          "test_mne_acq_bench",
           "test_mne_acq_tool",
           "test_mne_anonymize_gui",
           "test_pybridge_python_runner",
           "test_rt_server_fiff_replay",
           "test_rtserver_commands",
           "test_rtserver_observer_pattern",
+          "test_tool_forward_surface",
           "test_viz_brain_view",
           "test_viz_figure_view",
           "test_viz_fonts",
@@ -199,12 +201,14 @@
           "test_math_spectral",
           "test_math_sphere",
           "test_math_warp",
+          "test_mne_acq_bench",
           "test_mne_acq_tool",
           "test_mne_anonymize_gui",
           "test_pybridge_python_runner",
           "test_rt_server_fiff_replay",
           "test_rtserver_commands",
           "test_rtserver_observer_pattern",
+          "test_tool_forward_surface",
           "test_viz_brain_view",
           "test_viz_figure_view",
           "test_viz_fonts",
@@ -331,12 +335,14 @@
           "test_math_spectral",
           "test_math_sphere",
           "test_math_warp",
+          "test_mne_acq_bench",
           "test_mne_acq_tool",
           "test_mne_anonymize_gui",
           "test_pybridge_python_runner",
           "test_rt_server_fiff_replay",
           "test_rtserver_commands",
           "test_rtserver_observer_pattern",
+          "test_tool_forward_surface",
           "test_viz_brain_view",
           "test_viz_figure_view",
           "test_viz_fonts",
@@ -463,12 +469,14 @@
           "test_math_spectral",
           "test_math_sphere",
           "test_math_warp",
+          "test_mne_acq_bench",
           "test_mne_acq_tool",
           "test_mne_anonymize_gui",
           "test_pybridge_python_runner",
           "test_rt_server_fiff_replay",
           "test_rtserver_commands",
           "test_rtserver_observer_pattern",
+          "test_tool_forward_surface",
           "test_viz_brain_view",
           "test_viz_figure_view",
           "test_viz_fonts",
@@ -595,12 +603,14 @@
           "test_math_spectral",
           "test_math_sphere",
           "test_math_warp",
+          "test_mne_acq_bench",
           "test_mne_acq_tool",
           "test_mne_anonymize_gui",
           "test_pybridge_python_runner",
           "test_rt_server_fiff_replay",
           "test_rtserver_commands",
           "test_rtserver_observer_pattern",
+          "test_tool_forward_surface",
           "test_viz_brain_view",
           "test_viz_figure_view",
           "test_viz_fonts",
@@ -727,12 +737,14 @@
           "test_math_spectral",
           "test_math_sphere",
           "test_math_warp",
+          "test_mne_acq_bench",
           "test_mne_acq_tool",
           "test_mne_anonymize_gui",
           "test_pybridge_python_runner",
           "test_rt_server_fiff_replay",
           "test_rtserver_commands",
           "test_rtserver_observer_pattern",
+          "test_tool_forward_surface",
           "test_viz_brain_view",
           "test_viz_figure_view",
           "test_viz_fonts",
@@ -6942,7 +6954,7 @@
       "timeout": 60,
       "requirements": [],
       "gui": false,
-      "qskip_sites": 11,
+      "qskip_sites": 16,
       "spawns_processes": true,
       "ci_excluded_on": [],
       "ci": {
@@ -7185,6 +7197,38 @@
         "ubuntu-24.04-qt-min": "run",
         "windows-2025-vs2026": "run",
         "windows-2025-vs2026-qt-min": "run"
+      },
+      "registry_classes": []
+    },
+    {
+      "name": "test_mne_acq_bench",
+      "cmake": "src/tests/test_mne_acq_bench/CMakeLists.txt",
+      "registration": {
+        "state": "unconditional",
+        "via": "src/tests/CMakeLists.txt",
+        "conditions": [],
+        "early_return_guard": null,
+        "unregistered_reason": null
+      },
+      "add_test_names": [
+        "test_mne_acq_bench"
+      ],
+      "labels": [
+        "integration"
+      ],
+      "timeout": 60,
+      "requirements": [],
+      "gui": false,
+      "qskip_sites": 0,
+      "spawns_processes": true,
+      "ci_excluded_on": [],
+      "ci": {
+        "macos-26": "absent",
+        "macos-26-qt-min": "absent",
+        "ubuntu-24.04": "absent",
+        "ubuntu-24.04-qt-min": "absent",
+        "windows-2025-vs2026": "absent",
+        "windows-2025-vs2026-qt-min": "absent"
       },
       "registry_classes": []
     },
@@ -7841,14 +7885,15 @@
         "test_mne_flash_bem"
       ],
       "labels": [
-        "integration"
+        "integration",
+        "parity"
       ],
       "timeout": 60,
       "requirements": [
         "freesurfer"
       ],
       "gui": false,
-      "qskip_sites": 11,
+      "qskip_sites": 12,
       "spawns_processes": true,
       "ci_excluded_on": [],
       "ci": {
@@ -8414,7 +8459,7 @@
         "sample-data"
       ],
       "gui": false,
-      "qskip_sites": 7,
+      "qskip_sites": 10,
       "spawns_processes": true,
       "ci_excluded_on": [],
       "ci": {
@@ -8587,14 +8632,15 @@
         "test_mne_surf2bem"
       ],
       "labels": [
-        "integration"
+        "integration",
+        "parity"
       ],
       "timeout": 120,
       "requirements": [
         "sample-data"
       ],
       "gui": false,
-      "qskip_sites": 8,
+      "qskip_sites": 13,
       "spawns_processes": true,
       "ci_excluded_on": [],
       "ci": {
@@ -8655,7 +8701,8 @@
         "test_mne_watershed_bem"
       ],
       "labels": [
-        "integration"
+        "integration",
+        "parity"
       ],
       "timeout": 60,
       "requirements": [
@@ -8663,7 +8710,7 @@
         "sample-data"
       ],
       "gui": false,
-      "qskip_sites": 10,
+      "qskip_sites": 14,
       "spawns_processes": true,
       "ci_excluded_on": [],
       "ci": {
@@ -9132,12 +9179,12 @@
       "labels": [
         "integration"
       ],
-      "timeout": 120,
+      "timeout": 60,
       "requirements": [
         "test-data"
       ],
       "gui": false,
-      "qskip_sites": 1,
+      "qskip_sites": 3,
       "spawns_processes": true,
       "ci_excluded_on": [],
       "ci": {
@@ -10142,11 +10189,12 @@
       ],
       "timeout": 60,
       "requirements": [
+        "python",
         "test-data"
       ],
       "gui": false,
-      "qskip_sites": 0,
-      "spawns_processes": false,
+      "qskip_sites": 2,
+      "spawns_processes": true,
       "ci_excluded_on": [],
       "ci": {
         "macos-26": "run",
@@ -10298,6 +10346,39 @@
         "ubuntu-24.04-qt-min": "run",
         "windows-2025-vs2026": "run",
         "windows-2025-vs2026-qt-min": "run"
+      },
+      "registry_classes": []
+    },
+    {
+      "name": "test_tool_forward_surface",
+      "cmake": "src/tests/test_tool_forward_surface/CMakeLists.txt",
+      "registration": {
+        "state": "unconditional",
+        "via": "src/tests/CMakeLists.txt",
+        "conditions": [],
+        "early_return_guard": null,
+        "unregistered_reason": null
+      },
+      "add_test_names": [
+        "test_tool_forward_surface"
+      ],
+      "labels": [
+        "integration",
+        "parity"
+      ],
+      "timeout": 120,
+      "requirements": [],
+      "gui": false,
+      "qskip_sites": 0,
+      "spawns_processes": true,
+      "ci_excluded_on": [],
+      "ci": {
+        "macos-26": "absent",
+        "macos-26-qt-min": "absent",
+        "ubuntu-24.04": "absent",
+        "ubuntu-24.04-qt-min": "absent",
+        "windows-2025-vs2026": "absent",
+        "windows-2025-vs2026-qt-min": "absent"
       },
       "registry_classes": []
     },

@@ -35,6 +35,22 @@ No example of its own: Value type of trace colours and scales passed to TraceGeo
 
 ## Used in examples
 
+### [ex_acq_devices](../../examples/acq/ex_acq_devices.mdx)
+
+Pick an acquisition device or its simulator, watch it, record it to FIFF and play the recording back.
+
+````cpp title="src/examples/ex_acq_devices/main.cpp, line 723"
+view.set_samples_per_pixel(static_cast<double>(data.cols()) / traceWidth);
+view.set_scroll_sample(0.0);
+view.set_visible_channel_count(static_cast<int>(channels.size()));
+TraceStyle style;
+style.background = Color::white();
+style.show_clipping = false;
+style.grid = false;
+Canvas traces(traceWidth, traceHeight, Color::white());
+draw_trace_figure(traces, metrics, font, view, buffer, markers, style);
+````
+
 ### [ex_dsp_artifacts](../../examples/viz/ex_dsp_artifacts.mdx)
 
 Artifact detection and repair with the dsp library on a recording with planted defects.
@@ -67,21 +83,7 @@ viz::Canvas traces(traceWidth, traceHeight, viz::Color::white());
 viz::draw_trace_figure(traces, metrics, font, view, buffer, markers, style);
 ````
 
-### [ex_fiff_io](../../examples/viz/ex_fiff_io.mdx)
-
-Read the data sets of a FIFF file through the generic FiffIO interface and write its raw data back to disk.
-
-````cpp title="src/examples/ex_fiff_io/main.cpp, line 178"
-view.set_scroll_sample(firstSample);
-view.set_visible_channel_count(lanes);
-view.set_first_visible_channel(0);
-viz::TraceStyle style;
-style.background = viz::Color::white();
-viz::Canvas traces(traceWidth, traceHeight, style.background);
-viz::draw_trace_figure(traces, metrics, font, view, buffer, viz::TraceMarkers{}, style);
-````
-
-Also used in [ex_fiff_sniffer](../../examples/fiff/ex_fiff_sniffer.mdx), [ex_filtering](../../examples/viz/ex_filtering.mdx), [ex_read_write_raw](../../examples/viz/ex_read_write_raw.mdx).
+Also used in [ex_fiff_io](../../examples/viz/ex_fiff_io.mdx), [ex_fiff_sniffer](../../examples/fiff/ex_fiff_sniffer.mdx), [ex_filtering](../../examples/viz/ex_filtering.mdx), [ex_read_write_raw](../../examples/viz/ex_read_write_raw.mdx).
 
 ## Authors of this file
 

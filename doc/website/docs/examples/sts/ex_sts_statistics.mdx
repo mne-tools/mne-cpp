@@ -12,7 +12,7 @@ Statistics library on small literal data sets with known answers.
 
 <ExampleFacts name="ex_sts_statistics" />
 
-**Libraries:** [Statistics](../../api/sts/index.mdx)
+**Libraries:** [Statistics](../../api/sts/index.mdx), [Visualization](../../api/viz/index.mdx)
 
 ## What it demonstrates
 
@@ -37,12 +37,12 @@ The documented classes this example uses most:
 |---|---|
 | [`StatsTtest`](../../api/sts/stats-ttest.mdx) | Statistics |
 | [`StatsTtestResult`](../../api/sts/stats-ttest-result.mdx) | Statistics |
+| [`DisplayList`](../../api/viz/display-list.mdx) | Visualization |
 | [`StatsMcCorrection`](../../api/sts/stats-mc-correction.mdx) | Statistics |
 | [`StatsSourceMetrics`](../../api/sts/stats-source-metrics.mdx) | Statistics |
 | [`StsCovEstimators`](../../api/sts/sts-cov-estimators.mdx) | Statistics |
+| [`Font`](../../api/viz/font.mdx) | Visualization |
 | [`StatsAdjacency`](../../api/sts/stats-adjacency.mdx) | Statistics |
-| [`FactorAnalysisCovariance`](../../api/sts/factor-analysis-covariance.mdx) | Statistics |
-| [`ShrunkCovariance`](../../api/sts/shrunk-covariance.mdx) | Statistics |
 
 ## Used in the API reference
 
@@ -91,6 +91,11 @@ The documented classes this example uses most:
 #include <mne/sts/sts_ftest.h>
 #include <mne/sts/sts_source_metrics.h>
 #include <mne/sts/sts_ttest.h>
+#include <mne/viz/figures/display_list.h>
+#include <mne/viz/figures/figure_writer.h>
+#include <mne/viz/figures/font_library.h>
+#include <mne/viz/figures/font_text_metrics.h>
+#include <mne/viz/figures/image_plot.h>
 
 //=============================================================================================================
 // QT INCLUDES
@@ -102,12 +107,16 @@ The documented classes this example uses most:
 // STL INCLUDES
 //=============================================================================================================
 
+#include <algorithm>
 #include <cmath>
 #include <cstdlib>
 #include <format>
 #include <initializer_list>
 #include <print>
+#include <string>
 #include <string_view>
+#include <utility>
+#include <vector>
 
 //=============================================================================================================
 // USED NAMESPACES
@@ -139,6 +148,47 @@ bool expectRow(const MatrixXd& actual, std::initializer_list<double> expected, d
         err = std::max(err, std::fabs(actual.data()[k++] - value));
     }
     return expect(k == actual.size() && err < tol, std::format("{} (max error {:g})", what, err));
+}
+
+//=============================================================================================================
+/** Draws @p panel into @p figure with its top-left corner at (@p x, @p y); the figure grows to hold it. */
+void place(viz::DisplayList& figure, const viz::DisplayList& panel, double x, double y)
+{
+    figure.width = std::max(figure.width, x + panel.width);
+    figure.height = std::max(figure.height, y + panel.height);
+    figure.background = figure.background ? figure.background : panel.background;
+    const viz::Transform shift = viz::Transform::translation(x, y);
+    figure.commands.reserve(figure.commands.size() + panel.commands.size());
+    for (viz::Command command : panel.commands) {
+        command.transform = command.transform * shift;
+        for (viz::Clip& clip : command.clips) {
+            clip.transform = clip.transform * shift;
+        }
+        figure.commands.push_back(std::move(command));
+    }
+}
+
+//=============================================================================================================
+/** A (channel x time) map as an image with a symmetric colour range of +-@p limit. */
+viz::DisplayList map_panel(const std::string& title, const MatrixXd& map, double limit, const viz::TextMetrics& metrics, const viz::Font& font)
+{
+    std::vector<double> values;
+    values.reserve(static_cast<std::size_t>(map.size()));
+    for (Index ch = 0; ch < map.rows(); ++ch) {
+        for (Index t = 0; t < map.cols(); ++t) {
+            values.push_back(map(ch, t));
+        }
+    }
+    viz::ImagePlot plot;
+    plot.set_data(static_cast<int>(map.rows()), static_cast<int>(map.cols()), std::move(values));
+    plot.set_colormap("RedBlue");
+    plot.set_color_range(-limit, limit);
+    plot.set_extent(0.0, static_cast<double>(map.cols() - 1), static_cast<double>(map.rows() - 1), 0.0);
+    plot.set_title(title);
+    plot.set_x_label("time (samples)");
+    plot.set_y_label("channel");
+    plot.set_colorbar_label("t");
+    return plot.render(420, 460, metrics, font);
 }
 
 } // namespace
@@ -275,6 +325,66 @@ int main(int argc, char* argv[])
     // SD = (0.1 * 0.01 + 0.5 * 0.01 + 0.4 * 0.01) / (0.1 + 2.0 + 0.5 + 0.4)
     ok &= expect(peak == 1 && std::fabs(localizationError - 0.003) < 1e-15 && std::fabs(dispersion - 0.01 / 3.0) < 1e-15,
                  std::format("peak 1, PLE 3 mm, SD {:g} m = 1/300", dispersion));
+
+    //! [stats_cluster_map_figure]
+    // A (channel x time) map: 16 channels on a line, 40 samples, 12 subjects; condition B carries a planted effect
+    constexpr int kChannels = 16;
+    constexpr int kTimes = 40;
+    MatrixXd effect(kChannels, kTimes);
+    for (int ch = 0; ch < kChannels; ++ch) {
+        for (int t = 0; t < kTimes; ++t) {
+            effect(ch, t) = 2.5 * std::exp(-0.5 * std::pow((ch - 6) / 1.5, 2) - 0.5 * std::pow((t - 20) / 4.0, 2));
+        }
+    }
+    SparseMatrix<int> line(kChannels, kChannels);
+    for (int i = 0; i + 1 < kChannels; ++i) {
+        line.insert(i, i + 1) = 1;
+        line.insert(i + 1, i) = 1;
+    }
+    std::vector<MatrixXd> mapA;
+    std::vector<MatrixXd> mapB;
+    for (int s = 0; s < 12; ++s) {
+        MatrixXd subjectA(kChannels, kTimes);
+        MatrixXd subjectB(kChannels, kTimes);
+        for (int ch = 0; ch < kChannels; ++ch) {
+            for (int t = 0; t < kTimes; ++t) {
+                subjectA(ch, t) = std::sin(1.3 * s + 0.7 * ch + 0.37 * t);
+                subjectB(ch, t) = std::cos(0.9 * s + 1.1 * ch + 0.53 * t) + effect(ch, t);
+            }
+        }
+        mapA.push_back(subjectA);
+        mapB.push_back(subjectB);
+    }
+    const StatsClusterResult mapClusters = StatsCluster::permutationTest(mapA, mapB, line, 500);
+    MatrixXd significant = MatrixXd::Zero(kChannels, kTimes);
+    for (int ch = 0; ch < kChannels; ++ch) {
+        for (int t = 0; t < kTimes; ++t) {
+            const int id = std::abs(mapClusters.matClusterIds(ch, t));
+            if (id > 0 && static_cast<std::size_t>(id) <= mapClusters.vecClusterPvals.size() && mapClusters.vecClusterPvals[static_cast<std::size_t>(id - 1)] < 0.05) {
+                significant(ch, t) = mapClusters.matTObs(ch, t);
+            }
+        }
+    }
+    const int peakCluster = std::abs(mapClusters.matClusterIds(6, 20));
+    const double peakP = peakCluster > 0 && static_cast<std::size_t>(peakCluster) <= mapClusters.vecClusterPvals.size() ? mapClusters.vecClusterPvals[static_cast<std::size_t>(peakCluster - 1)] : 1.0;
+    ok &= expect(peakP < 0.05 && significant(0, 0) == 0.0 && significant(15, 39) == 0.0,
+                 std::format("the planted effect at channel 6, sample 20 is a significant cluster (p {:g}); the corners are not", peakP));
+
+    const viz::FontTextMetrics metrics(viz::FontLibrary::shared());
+    const viz::Font font{"", 0.0, 13.0};
+    const double limit = mapClusters.matTObs.cwiseAbs().maxCoeff();
+    MatrixXd truth = -effect; // A - B, the sign of the t-map
+    truth *= limit / effect.maxCoeff();
+    viz::DisplayList figure;
+    place(figure, map_panel("planted effect A - B (scaled)", truth, limit, metrics, font), 0.0, 0.0);
+    place(figure, map_panel("observed t (A vs B)", mapClusters.matTObs, limit, metrics, font), 420.0, 0.0);
+    place(figure, map_panel("t in clusters with p < 0.05", significant, limit, metrics, font), 840.0, 0.0);
+    viz::FigureWriter::save(figure, "cluster_map",
+                            std::format("Cluster permutation test on a 16-channel x 40-sample map of 12 subjects: the effect planted in "
+                                        "condition B (left), the observed t-map (middle) and the t-values of the significant cluster "
+                                        "(right, p = {:.3f}, 500 permutations), which covers the planted effect.",
+                                        peakP));
+    //! [stats_cluster_map_figure]
 
     std::println("{}", ok ? "All statistics checks passed." : "Statistics checks FAILED.");
     return ok ? EXIT_SUCCESS : EXIT_FAILURE;

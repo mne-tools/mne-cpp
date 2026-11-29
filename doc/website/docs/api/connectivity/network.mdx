@@ -426,8 +426,21 @@ std::map<std::string, Eigen::Vector4i> mColor;
 
 Compare connectivity metrics side by side on the same averaged sensor- or source-level data.
 
-````cpp title="src/examples/ex_connectivity_comparison/main.cpp, line 335"
-std::vector<Network> lNetworks = compute_connectivity(conSettings);
+````cpp title="src/examples/ex_connectivity_comparison/main.cpp, line 125"
+ *
+ * @return The image, at twice the size.
+ */
+std::shared_ptr<const Image> renderNetwork(const Network& network, FsSurfaceSet* surfaces, double threshold, int width, int height)
+{
+    NetworkObject glyphs;
+    glyphs.load(network);
+    glyphs.setThreshold(threshold);
+    BrainSnapshot snapshot;
+    if (surfaces) {
+        for (auto& [hemi, surface] : surfaces->data()) {
+            auto brainSurface = std::make_shared<BrainSurface>();
+            brainSurface->fromSurface(surface);
+            brainSurface->setHemi(hemi);
 ````
 
 Also used in [ex_disp3d_scene](../../examples/viz_qt/ex_disp3d_scene.mdx), [ex_dsp_rt](../../examples/dsp/ex_dsp_rt.mdx).

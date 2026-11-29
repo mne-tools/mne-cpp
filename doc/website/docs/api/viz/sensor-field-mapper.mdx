@@ -324,7 +324,7 @@ Replicates MNE-Python's `fit_sphere_to_headshape` (linear least- squares sphere 
 
 Disp3D scene data: sensor-to-surface interpolation, electrodes, MRI slices, video overlay and layers.
 
-````cpp title="src/examples/ex_disp3d_scene/main.cpp, line 363"
+````cpp title="src/examples/ex_disp3d_scene/main.cpp, line 498"
 // Contour spacing for a field map spanning +-120 fT with about 10 lines
 const float contourSpacing = SensorFieldMapper::contourStep(-120e-15f, 120e-15f, 10);
 std::map<std::string, std::shared_ptr<BrainSurface>> sceneSurfaces;
@@ -332,6 +332,27 @@ sceneSurfaces.emplace("bem_inner_skull", std::make_shared<BrainSurface>());
 sceneSurfaces.emplace("bem_head", std::make_shared<BrainSurface>());
 const std::string headKey = SensorFieldMapper::findHeadSurfaceKey(sceneSurfaces); // where EEG maps are drawn
 ok &= expect(std::abs(contourSpacing - 50e-15f) < 1e-20f && headKey == "bem_head", "SensorFieldMapper: 50 fT contours, EEG map on bem_head");
+````
+
+### [ex_compute_forward](../../examples/fwd/ex_compute_forward.mdx)
+
+Compute the MEG/EEG forward solution of the sample subject from its BEM, source space and head-MRI transform.
+
+````cpp title="src/examples/ex_compute_forward/main.cpp, line 405"
+// Sensor positions on the maps: magnetometers in device, electrodes in head coordinates
+float radius = 0.0f;
+const Vector3f originHead = viz::SensorFieldMapper::fitSphereOrigin(info, &radius);
+float origin[3] = {originHead.x(), originHead.y(), originHead.z()};
+FiffCoordTrans::apply_trans(origin, info.dev_head_t.inverted(), true);
+const Vector3d originDevice(origin[0], origin[1], origin[2]);
+const viz::FontTextMetrics metrics(viz::FontLibrary::shared());
+const viz::Font font{"", 0.0, 13.0};
+constexpr double kMap = 480.0;
+constexpr double kHeight = 420.0;
+viz::Canvas canvas(2.0 * kMap, kHeight, viz::Color::white());
+const std::array<std::pair<const std::vector<Index>*, bool>, 2> panels{{{&magnetometers, true}, {&electrodes, false}}};
+for (std::size_t p = 0; p < panels.size(); ++p) {
+    const bool meg = panels[p].second;
 ````
 
 ### [ex_evoked_grad_amp](../../examples/viz/ex_evoked_grad_amp.mdx)
@@ -345,6 +366,8 @@ float origin[3] = {originHead.x(), originHead.y(), originHead.z()};
 FiffCoordTrans::apply_trans(origin, info.dev_head_t.inverted(), true);
 const Vector3d center(origin[0], origin[1], 0.0);
 ````
+
+Also used in [ex_fwd_api](../../examples/fwd/ex_fwd_api.mdx).
 
 ## Authors of this file
 

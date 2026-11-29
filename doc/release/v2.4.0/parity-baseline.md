@@ -29,17 +29,17 @@ Equivalence claims without static cross-validation: none
 
 | Evidence | classes (`python_equiv`) | parity records (implemented/partial) | Total |
 |---|---:|---:|---:|
-| cross-validated-static | 32 | 142 | 174 |
-| cross-validated-live | 0 | 0 | 0 |
-| tested | 72 | 121 | 193 |
+| cross-validated-static | 32 | 143 | 175 |
+| cross-validated-live | 0 | 1 | 1 |
+| tested | 72 | 119 | 191 |
 | unverified | 1 | 0 | 1 |
 | **all claims** | 105 | 263 | 368 |
 
 `cross-validated-live` tests call whatever `mne` is installed, so they are neither pinned nor deterministic.
 
-Tests comparing against embedded MNE-Python values: `test_analyze_averaging`, `test_analyze_dipolefit`, `test_anshared_models`, `test_bids`, `test_channels_standard_montage`, `test_compute_raw_inverse`, `test_dsp_annotate_artifact`, `test_dsp_artifact_detect`, `test_dsp_csd`, `test_dsp_eeg_reference`, `test_dsp_eog_regression`, `test_dsp_firfilter`, `test_dsp_morlet_tfr`, `test_dsp_multitaper`, `test_dsp_simulate`, `test_dsp_welch_psd`, `test_edf2fiff_rwr`, `test_epochs`, `test_field_map`, `test_fiff_coord_trans`, `test_fiff_core_python`, `test_fiff_cov_python`, `test_fiff_dig_point_python`, `test_fiff_evoked_python`, `test_fiff_fs_library`, `test_fiff_info`, `test_fiff_io_evoked_info`, `test_fiff_proj_python`, `test_fiff_raw_formats_python`, `test_fiff_raw_io`, `test_fiff_raw_save_python`, `test_fiff_stream_python`, `test_filtering`, `test_fs_annotation_labels`, `test_fs_io`, `test_fwd_bem_driver_python`, `test_fwd_python`, `test_inv_beamformer_python`, `test_inv_dipole_fit_python`, `test_inv_eloreta_python`, `test_inv_lcmv_python`, `test_inv_sparse`, `test_math_spectral`, `test_mne_browse_app`, `test_mne_cov_python`, `test_mne_ctf_comp_python`, `test_mne_forward_ops`, `test_mne_label_python`, `test_mne_raw_data_python`, `test_mne_source_space_ops_python`, `test_mne_source_space_python`, `test_resolution_matrix`, `test_sensor_field_mapper`, `test_source_estimate_io`, `test_source_estimate_types`, `test_spectral_connectivity`, `test_sts_cluster`, `test_surface_laplacian`, `test_tool_data_pipeline`, `test_tool_list_source_space`
+Tests comparing against embedded MNE-Python values: `test_analyze_averaging`, `test_analyze_dipolefit`, `test_anshared_models`, `test_bids`, `test_channels_standard_montage`, `test_compute_raw_inverse`, `test_dsp_annotate_artifact`, `test_dsp_artifact_detect`, `test_dsp_csd`, `test_dsp_eeg_reference`, `test_dsp_eog_regression`, `test_dsp_firfilter`, `test_dsp_morlet_tfr`, `test_dsp_multitaper`, `test_dsp_simulate`, `test_dsp_welch_psd`, `test_edf2fiff_rwr`, `test_epochs`, `test_field_map`, `test_fiff_coord_trans`, `test_fiff_core_python`, `test_fiff_cov_python`, `test_fiff_dig_point_python`, `test_fiff_evoked_python`, `test_fiff_fs_library`, `test_fiff_info`, `test_fiff_io_evoked_info`, `test_fiff_proj_python`, `test_fiff_raw_formats_python`, `test_fiff_raw_io`, `test_fiff_raw_save_python`, `test_fiff_stream_python`, `test_filtering`, `test_fs_annotation_labels`, `test_fs_io`, `test_fwd_bem_driver_python`, `test_fwd_python`, `test_inv_beamformer_python`, `test_inv_dipole_fit_python`, `test_inv_eloreta_python`, `test_inv_lcmv_python`, `test_inv_sparse`, `test_math_spectral`, `test_mne_browse_app`, `test_mne_cov_python`, `test_mne_ctf_comp_python`, `test_mne_flash_bem`, `test_mne_forward_ops`, `test_mne_label_python`, `test_mne_raw_data_python`, `test_mne_source_space_ops_python`, `test_mne_source_space_python`, `test_mne_surf2bem`, `test_mne_watershed_bem`, `test_resolution_matrix`, `test_sensor_field_mapper`, `test_source_estimate_io`, `test_source_estimate_types`, `test_spectral_connectivity`, `test_sts_cluster`, `test_surface_laplacian`, `test_tool_data_pipeline`, `test_tool_forward_surface`, `test_tool_list_source_space`
 
-Tests running MNE-Python live: `test_acq_devices`, `test_acq_dlpack`, `test_acq_lsl`, `test_acq_recorder`, `test_crossval_covariance`, `test_ml_trainer`, `test_mne_acq_tool`, `test_mne_compute_raw_inverse`, `test_pybridge_python_runner`
+Tests running MNE-Python live: `test_acq_devices`, `test_acq_dlpack`, `test_acq_lsl`, `test_acq_recorder`, `test_crossval_covariance`, `test_ml_trainer`, `test_mne_acq_tool`, `test_mne_compute_raw_inverse`, `test_pybridge_python_runner`, `test_tool_conversion_extended`
 
 ## Denominator
 
@@ -50,6 +50,7 @@ gap_analysis.py inventories 14 public MNE-Python namespaces; mne.viz, mne.report
 | Location | Claim | Status |
 |---|---|---|
 | `doc/dev-notes/gap-analysis.md:17` | parity: **55.9% | generated-with-denominator |
+| `doc/dev-notes/v3.0.0-requirements.md:289` | 100% line in the local coverage build, oracle values from MNE-Python | unsupported |
 
 ## Equivalence claims
 

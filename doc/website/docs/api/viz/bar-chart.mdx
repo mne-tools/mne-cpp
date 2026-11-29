@@ -162,6 +162,27 @@ Draws the chart into the rectangle (0, 0, width, height) of `canvas`.
 - Full source: [`src/examples/ex_scene/main.cpp`](https://github.com/mne-tools/mne-cpp/tree/staging/src/examples/ex_scene/main.cpp)
 - Build target: `ex_scene` (runs under CTest)
 
+## Used in examples
+
+### [ex_fs](../../examples/viz/ex_fs.mdx)
+
+FreeSurfer library: surfaces, curvature, parcellations, labels and an atlas volume.
+
+````cpp title="src/examples/ex_fs/main.cpp, line 204"
+    const auto negative = std::ranges::count_if(curv, [](float c) { return c < 0.0f; });
+    BarChart chart;
+    chart.set_title(std::format("Curvature of {}", name));
+    chart.set_x_label("curvature (1/mm), bin centre");
+    chart.set_y_label("vertices");
+    chart.set_bars(std::move(categories), std::move(counts));
+    const FontTextMetrics metrics(FontLibrary::shared());
+    FigureWriter::save(chart.render(900, 450, metrics, Font{"", 0.0, 13.0}), "curvature",
+                       std::format("Histogram of the curvature of the {} vertices of {}: {:.1f} % are negative (gyral crowns), the rest positive "
+                                   "(sulcal banks and fundi); the outer bins also hold the values beyond +/-0.5.",
+                                   curv.size(), name, 100.0 * static_cast<double>(negative) / static_cast<double>(std::max<Index>(curv.size(), 1))));
+}
+````
+
 ## Authors of this file
 
 - Christoph Dinh &lt;christoph.dinh@mne-cpp.org&gt;

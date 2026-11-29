@@ -227,11 +227,11 @@ ok &= expect(pca.desc == "PCA-v1" && !pca.active && pca.data.nrow == 1 && pca.da
              "FiffProj/FiffNamedMatrix: PCA-v1 is 1 x 102 and inactive until activated");
 ````
 
-### [ex_mne_api](../../examples/fs/ex_mne_api.mdx)
+### [ex_mne_api](../../examples/viz/ex_mne_api.mdx)
 
 MNE library: BEM surfaces, surface projection, ICP, source spaces and epochs.
 
-````cpp title="src/examples/ex_mne_api/main.cpp, line 431"
+````cpp title="src/examples/ex_mne_api/main.cpp, line 608"
 const std::filesystem::path eveName = tmp.filePath("audvis-eve.fif").toStdU16String();
 const bool eventsWritten = events.write_fif(eveName).has_value();
 const MatrixXi eventsBack = FiffEvents::read(eveName).value().events;

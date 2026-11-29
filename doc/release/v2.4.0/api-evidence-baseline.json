@@ -21,7 +21,7 @@
     "example_eligible": 491,
     "example_exempt": 242,
     "eligible_backed_by_registry_example": 489,
-    "eligible_used_by_some_example": 417,
+    "eligible_used_by_some_example": 419,
     "examples_on_disk": 82,
     "examples_built": 82
   },
@@ -230,7 +230,7 @@
       "with_test": 239,
       "eligible": 79,
       "eligible_with_registry_example": 79,
-      "eligible_used_by_example": 64,
+      "eligible_used_by_example": 66,
       "with_snippet": 95
     }
   },
@@ -3408,11 +3408,14 @@
         "ex_histogram",
         "ex_hpiFit",
         "ex_interpolation",
+        "ex_inv_api",
+        "ex_inv_beamformer",
         "ex_inverse_mne",
         "ex_inverse_mne_raw",
         "ex_inverse_pwl_rap_music",
         "ex_inverse_rap_music",
         "ex_make_inverse_operator",
+        "ex_mne_api",
         "ex_read_bem",
         "ex_read_epochs",
         "ex_read_evoked",
@@ -3471,11 +3474,14 @@
         "ex_histogram",
         "ex_hpiFit",
         "ex_interpolation",
+        "ex_inv_api",
+        "ex_inv_beamformer",
         "ex_inverse_mne",
         "ex_inverse_mne_raw",
         "ex_inverse_pwl_rap_music",
         "ex_inverse_rap_music",
         "ex_make_inverse_operator",
+        "ex_mne_api",
         "ex_read_bem",
         "ex_read_epochs",
         "ex_read_evoked",
@@ -7743,6 +7749,7 @@
       "example": "ex_read_raw",
       "example_state": "built",
       "including_examples": [
+        "ex_acq_devices",
         "ex_acq_record",
         "ex_connectivity",
         "ex_connectivity_comparison",
@@ -8069,12 +8076,17 @@
         "ex_clustered_inverse_mne_raw",
         "ex_clustered_inverse_pwl_rap_music_raw",
         "ex_clustered_inverse_rap_music_raw",
+        "ex_compute_forward",
         "ex_fs",
         "ex_histogram",
+        "ex_inv_api",
+        "ex_inv_beamformer",
         "ex_inverse_mne_raw",
         "ex_inverse_pwl_rap_music",
         "ex_inverse_rap_music",
+        "ex_make_inverse_operator",
         "ex_mne_api",
+        "ex_read_fwd",
         "ex_st_clustered_inverse_pwl_rap_music"
       ],
       "snippets": [
@@ -8805,8 +8817,14 @@
       "example": "ex_inv_dipole_fit",
       "example_state": "built",
       "including_examples": [
+        "ex_clustered_inverse_pwl_rap_music_raw",
+        "ex_clustered_inverse_rap_music_raw",
         "ex_disp3d_scene",
-        "ex_inv_dipole_fit"
+        "ex_inv_dipole_fit",
+        "ex_inverse_pwl_rap_music",
+        "ex_inverse_rap_music",
+        "ex_roi_clustered_inverse_pwl_rap_music",
+        "ex_st_clustered_inverse_pwl_rap_music"
       ],
       "snippets": [
         "ex_inv_dipole_fit/main.cpp#inv_dipole_fit_usage"
@@ -9529,7 +9547,13 @@
       "example": "ex_inv_beamformer",
       "example_state": "built",
       "including_examples": [
-        "ex_inv_beamformer"
+        "ex_clustered_inverse_pwl_rap_music_raw",
+        "ex_clustered_inverse_rap_music_raw",
+        "ex_inv_beamformer",
+        "ex_inverse_pwl_rap_music",
+        "ex_inverse_rap_music",
+        "ex_roi_clustered_inverse_pwl_rap_music",
+        "ex_st_clustered_inverse_pwl_rap_music"
       ],
       "snippets": [
         "ex_inv_beamformer/main.cpp#inv_rap_music_usage",
@@ -9553,7 +9577,13 @@
       "example": "ex_inv_beamformer",
       "example_state": "built",
       "including_examples": [
-        "ex_inv_beamformer"
+        "ex_clustered_inverse_pwl_rap_music_raw",
+        "ex_clustered_inverse_rap_music_raw",
+        "ex_inv_beamformer",
+        "ex_inverse_pwl_rap_music",
+        "ex_inverse_rap_music",
+        "ex_roi_clustered_inverse_pwl_rap_music",
+        "ex_st_clustered_inverse_pwl_rap_music"
       ],
       "snippets": [
         "ex_inv_beamformer/main.cpp#inv_rap_music_usage",
@@ -10875,6 +10905,7 @@
       "including_examples": [
         "ex_coreg",
         "ex_disp_3D",
+        "ex_fwd_api",
         "ex_interpolation",
         "ex_mne_api"
       ],
@@ -14351,9 +14382,35 @@
       "example": "ex_scene",
       "example_state": "built",
       "including_examples": [
+        "ex_clustered_inverse_mne",
+        "ex_clustered_inverse_mne_raw",
+        "ex_clustered_inverse_pwl_rap_music_raw",
+        "ex_clustered_inverse_rap_music_raw",
+        "ex_compute_forward",
+        "ex_connectivity",
+        "ex_connectivity_comparison",
+        "ex_coreg",
+        "ex_disp3d_scene",
+        "ex_disp_3D",
         "ex_fiff_api",
+        "ex_fs",
         "ex_fs_surface",
-        "ex_scene"
+        "ex_fwd_api",
+        "ex_ieeg",
+        "ex_interpolation",
+        "ex_inv_api",
+        "ex_inv_beamformer",
+        "ex_inverse_mne_raw",
+        "ex_inverse_pwl_rap_music",
+        "ex_inverse_rap_music",
+        "ex_make_inverse_operator",
+        "ex_mne_api",
+        "ex_read_bem",
+        "ex_read_fwd",
+        "ex_read_fwd_disp_3D",
+        "ex_roi_clustered_inverse_pwl_rap_music",
+        "ex_scene",
+        "ex_st_clustered_inverse_pwl_rap_music"
       ],
       "snippets": [
         "ex_scene/main.cpp#brain_snapshot_usage"
@@ -14471,10 +14528,35 @@
       "example": "ex_disp3d_scene",
       "example_state": "built",
       "including_examples": [
+        "ex_clustered_inverse_mne",
+        "ex_clustered_inverse_mne_raw",
+        "ex_clustered_inverse_pwl_rap_music_raw",
+        "ex_clustered_inverse_rap_music_raw",
+        "ex_compute_forward",
+        "ex_connectivity",
+        "ex_connectivity_comparison",
+        "ex_coreg",
         "ex_disp3d_scene",
+        "ex_disp_3D",
         "ex_fiff_api",
+        "ex_fs",
         "ex_fs_surface",
-        "ex_scene"
+        "ex_fwd_api",
+        "ex_ieeg",
+        "ex_interpolation",
+        "ex_inv_api",
+        "ex_inv_beamformer",
+        "ex_inverse_mne_raw",
+        "ex_inverse_pwl_rap_music",
+        "ex_inverse_rap_music",
+        "ex_make_inverse_operator",
+        "ex_mne_api",
+        "ex_read_bem",
+        "ex_read_fwd",
+        "ex_read_fwd_disp_3D",
+        "ex_roi_clustered_inverse_pwl_rap_music",
+        "ex_scene",
+        "ex_st_clustered_inverse_pwl_rap_music"
       ],
       "snippets": [
         "ex_disp3d_scene/main.cpp#brain_surface_usage",
@@ -14498,10 +14580,35 @@
       "example": "ex_disp3d_scene",
       "example_state": "built",
       "including_examples": [
+        "ex_clustered_inverse_mne",
+        "ex_clustered_inverse_mne_raw",
+        "ex_clustered_inverse_pwl_rap_music_raw",
+        "ex_clustered_inverse_rap_music_raw",
+        "ex_compute_forward",
+        "ex_connectivity",
+        "ex_connectivity_comparison",
+        "ex_coreg",
         "ex_disp3d_scene",
+        "ex_disp_3D",
         "ex_fiff_api",
+        "ex_fs",
         "ex_fs_surface",
-        "ex_scene"
+        "ex_fwd_api",
+        "ex_ieeg",
+        "ex_interpolation",
+        "ex_inv_api",
+        "ex_inv_beamformer",
+        "ex_inverse_mne_raw",
+        "ex_inverse_pwl_rap_music",
+        "ex_inverse_rap_music",
+        "ex_make_inverse_operator",
+        "ex_mne_api",
+        "ex_read_bem",
+        "ex_read_fwd",
+        "ex_read_fwd_disp_3D",
+        "ex_roi_clustered_inverse_pwl_rap_music",
+        "ex_scene",
+        "ex_st_clustered_inverse_pwl_rap_music"
       ],
       "snippets": [
         "ex_disp3d_scene/main.cpp#brain_surface_usage",
@@ -14525,7 +14632,8 @@
       "example": "ex_disp3d_scene",
       "example_state": "built",
       "including_examples": [
-        "ex_disp3d_scene"
+        "ex_disp3d_scene",
+        "ex_read_fwd_disp_3D"
       ],
       "snippets": [
         "ex_disp3d_scene/main.cpp#data_loader_usage"
@@ -14548,7 +14656,13 @@
       "example": "ex_disp3d_scene",
       "example_state": "built",
       "including_examples": [
-        "ex_disp3d_scene"
+        "ex_clustered_inverse_pwl_rap_music_raw",
+        "ex_clustered_inverse_rap_music_raw",
+        "ex_disp3d_scene",
+        "ex_inverse_pwl_rap_music",
+        "ex_inverse_rap_music",
+        "ex_roi_clustered_inverse_pwl_rap_music",
+        "ex_st_clustered_inverse_pwl_rap_music"
       ],
       "snippets": [
         "ex_disp3d_scene/main.cpp#dipole_object_usage"
@@ -14571,7 +14685,8 @@
       "example": "ex_disp3d_scene",
       "example_state": "built",
       "including_examples": [
-        "ex_disp3d_scene"
+        "ex_disp3d_scene",
+        "ex_ieeg"
       ],
       "snippets": [
         "ex_disp3d_scene/main.cpp#electrode_object_usage"
@@ -14642,8 +14757,15 @@
       "example": "ex_disp3d_scene",
       "example_state": "built",
       "including_examples": [
+        "ex_coreg",
         "ex_disp3d_scene",
         "ex_fiff_api",
+        "ex_fwd_api",
+        "ex_ieeg",
+        "ex_interpolation",
+        "ex_inv_beamformer",
+        "ex_mne_api",
+        "ex_read_fwd_disp_3D",
         "ex_scene"
       ],
       "snippets": [
@@ -14667,6 +14789,8 @@
       "example": "ex_disp3d_scene",
       "example_state": "built",
       "including_examples": [
+        "ex_connectivity",
+        "ex_connectivity_comparison",
         "ex_disp3d_scene"
       ],
       "snippets": [
@@ -15024,8 +15148,10 @@
       "example": "ex_disp3d_scene",
       "example_state": "built",
       "including_examples": [
+        "ex_compute_forward",
         "ex_disp3d_scene",
-        "ex_evoked_grad_amp"
+        "ex_evoked_grad_amp",
+        "ex_fwd_api"
       ],
       "snippets": [
         "ex_disp3d_scene/main.cpp#sensor_field_mapper_usage"
@@ -15200,7 +15326,9 @@
       "test_resolves": true,
       "example": "ex_scene",
       "example_state": "built",
-      "including_examples": [],
+      "including_examples": [
+        "ex_fs"
+      ],
       "snippets": [
         "ex_scene/main.cpp#scene_usage"
       ],
@@ -15264,6 +15392,22 @@
       "example": "ex_scene",
       "example_state": "built",
       "including_examples": [
+        "ex_acq_devices",
+        "ex_acq_performance",
+        "ex_acq_polhemus",
+        "ex_base",
+        "ex_channels",
+        "ex_clustered_inverse_mne",
+        "ex_clustered_inverse_mne_raw",
+        "ex_clustered_inverse_pwl_rap_music_raw",
+        "ex_clustered_inverse_rap_music_raw",
+        "ex_compute_forward",
+        "ex_connectivity",
+        "ex_connectivity_comparison",
+        "ex_coreg",
+        "ex_decoding",
+        "ex_disp3d_scene",
+        "ex_disp_3D",
         "ex_dsp_artifacts",
         "ex_dsp_maxwell",
         "ex_fiff_api",
@@ -15271,9 +15415,29 @@
         "ex_fiff_sniffer",
         "ex_filtering",
         "ex_find_evoked",
+        "ex_fs",
+        "ex_fwd_api",
+        "ex_ieeg",
+        "ex_interpolation",
+        "ex_inv_api",
+        "ex_inv_beamformer",
+        "ex_inv_hpi",
+        "ex_inverse_mne_raw",
+        "ex_inverse_pwl_rap_music",
+        "ex_inverse_rap_music",
+        "ex_make_inverse_operator",
         "ex_make_layout",
+        "ex_math",
+        "ex_mne_api",
+        "ex_mri",
+        "ex_read_bem",
+        "ex_read_fwd",
+        "ex_read_fwd_disp_3D",
         "ex_read_write_raw",
-        "ex_scene"
+        "ex_roi_clustered_inverse_pwl_rap_music",
+        "ex_scene",
+        "ex_st_clustered_inverse_pwl_rap_music",
+        "ex_warp"
       ],
       "snippets": [
         "ex_scene/main.cpp#scene_usage"
@@ -15295,7 +15459,22 @@
       "test_resolves": true,
       "example": null,
       "example_state": "none",
-      "including_examples": [],
+      "including_examples": [
+        "ex_acq_devices",
+        "ex_acq_performance",
+        "ex_acq_polhemus",
+        "ex_bids",
+        "ex_cancel_noise",
+        "ex_channels",
+        "ex_com",
+        "ex_decoding",
+        "ex_hpiFit",
+        "ex_inv_dipole_fit",
+        "ex_math",
+        "ex_mne_api",
+        "ex_report",
+        "ex_sts_statistics"
+      ],
       "snippets": [
         "ex_scene/main.cpp#scene_usage"
       ],
@@ -15316,7 +15495,22 @@
       "test_resolves": true,
       "example": null,
       "example_state": "none",
-      "including_examples": [],
+      "including_examples": [
+        "ex_acq_devices",
+        "ex_acq_performance",
+        "ex_acq_polhemus",
+        "ex_bids",
+        "ex_cancel_noise",
+        "ex_channels",
+        "ex_com",
+        "ex_decoding",
+        "ex_hpiFit",
+        "ex_inv_dipole_fit",
+        "ex_math",
+        "ex_mne_api",
+        "ex_report",
+        "ex_sts_statistics"
+      ],
       "snippets": [
         "ex_scene/main.cpp#scene_usage"
       ],
@@ -15337,7 +15531,22 @@
       "test_resolves": true,
       "example": "ex_scene",
       "example_state": "built",
-      "including_examples": [],
+      "including_examples": [
+        "ex_acq_devices",
+        "ex_acq_performance",
+        "ex_acq_polhemus",
+        "ex_bids",
+        "ex_cancel_noise",
+        "ex_channels",
+        "ex_com",
+        "ex_decoding",
+        "ex_hpiFit",
+        "ex_inv_dipole_fit",
+        "ex_math",
+        "ex_mne_api",
+        "ex_report",
+        "ex_sts_statistics"
+      ],
       "snippets": [
         "ex_scene/main.cpp#scene_usage"
       ],
@@ -15358,7 +15567,22 @@
       "test_resolves": true,
       "example": null,
       "example_state": "none",
-      "including_examples": [],
+      "including_examples": [
+        "ex_acq_devices",
+        "ex_acq_performance",
+        "ex_acq_polhemus",
+        "ex_bids",
+        "ex_cancel_noise",
+        "ex_channels",
+        "ex_com",
+        "ex_decoding",
+        "ex_hpiFit",
+        "ex_inv_dipole_fit",
+        "ex_math",
+        "ex_mne_api",
+        "ex_report",
+        "ex_sts_statistics"
+      ],
       "snippets": [
         "ex_scene/main.cpp#scene_usage"
       ],
@@ -15379,7 +15603,22 @@
       "test_resolves": true,
       "example": null,
       "example_state": "none",
-      "including_examples": [],
+      "including_examples": [
+        "ex_acq_devices",
+        "ex_acq_performance",
+        "ex_acq_polhemus",
+        "ex_bids",
+        "ex_cancel_noise",
+        "ex_channels",
+        "ex_com",
+        "ex_decoding",
+        "ex_hpiFit",
+        "ex_inv_dipole_fit",
+        "ex_math",
+        "ex_mne_api",
+        "ex_report",
+        "ex_sts_statistics"
+      ],
       "snippets": [
         "ex_scene/main.cpp#scene_usage"
       ],
@@ -15400,7 +15639,22 @@
       "test_resolves": true,
       "example": null,
       "example_state": "none",
-      "including_examples": [],
+      "including_examples": [
+        "ex_acq_devices",
+        "ex_acq_performance",
+        "ex_acq_polhemus",
+        "ex_bids",
+        "ex_cancel_noise",
+        "ex_channels",
+        "ex_com",
+        "ex_decoding",
+        "ex_hpiFit",
+        "ex_inv_dipole_fit",
+        "ex_math",
+        "ex_mne_api",
+        "ex_report",
+        "ex_sts_statistics"
+      ],
       "snippets": [
         "ex_scene/main.cpp#scene_usage"
       ],
@@ -15421,7 +15675,22 @@
       "test_resolves": true,
       "example": null,
       "example_state": "none",
-      "including_examples": [],
+      "including_examples": [
+        "ex_acq_devices",
+        "ex_acq_performance",
+        "ex_acq_polhemus",
+        "ex_bids",
+        "ex_cancel_noise",
+        "ex_channels",
+        "ex_com",
+        "ex_decoding",
+        "ex_hpiFit",
+        "ex_inv_dipole_fit",
+        "ex_math",
+        "ex_mne_api",
+        "ex_report",
+        "ex_sts_statistics"
+      ],
       "snippets": [
         "ex_scene/main.cpp#scene_usage"
       ],
@@ -15442,7 +15711,22 @@
       "test_resolves": true,
       "example": null,
       "example_state": "none",
-      "including_examples": [],
+      "including_examples": [
+        "ex_acq_devices",
+        "ex_acq_performance",
+        "ex_acq_polhemus",
+        "ex_bids",
+        "ex_cancel_noise",
+        "ex_channels",
+        "ex_com",
+        "ex_decoding",
+        "ex_hpiFit",
+        "ex_inv_dipole_fit",
+        "ex_math",
+        "ex_mne_api",
+        "ex_report",
+        "ex_sts_statistics"
+      ],
       "snippets": [
         "ex_scene/main.cpp#scene_usage"
       ],
@@ -15463,7 +15747,22 @@
       "test_resolves": true,
       "example": null,
       "example_state": "none",
-      "including_examples": [],
+      "including_examples": [
+        "ex_acq_devices",
+        "ex_acq_performance",
+        "ex_acq_polhemus",
+        "ex_bids",
+        "ex_cancel_noise",
+        "ex_channels",
+        "ex_com",
+        "ex_decoding",
+        "ex_hpiFit",
+        "ex_inv_dipole_fit",
+        "ex_math",
+        "ex_mne_api",
+        "ex_report",
+        "ex_sts_statistics"
+      ],
       "snippets": [
         "ex_scene/main.cpp#scene_usage"
       ],
@@ -15484,7 +15783,22 @@
       "test_resolves": true,
       "example": null,
       "example_state": "none",
-      "including_examples": [],
+      "including_examples": [
+        "ex_acq_devices",
+        "ex_acq_performance",
+        "ex_acq_polhemus",
+        "ex_bids",
+        "ex_cancel_noise",
+        "ex_channels",
+        "ex_com",
+        "ex_decoding",
+        "ex_hpiFit",
+        "ex_inv_dipole_fit",
+        "ex_math",
+        "ex_mne_api",
+        "ex_report",
+        "ex_sts_statistics"
+      ],
       "snippets": [
         "ex_scene/main.cpp#scene_usage"
       ],
@@ -15506,6 +15820,26 @@
       "example": "ex_scene",
       "example_state": "built",
       "including_examples": [
+        "ex_acq_devices",
+        "ex_acq_performance",
+        "ex_acq_polhemus",
+        "ex_base",
+        "ex_bids",
+        "ex_cancel_noise",
+        "ex_channels",
+        "ex_clustered_inverse_mne",
+        "ex_clustered_inverse_mne_raw",
+        "ex_clustered_inverse_pwl_rap_music_raw",
+        "ex_clustered_inverse_rap_music_raw",
+        "ex_com",
+        "ex_compute_forward",
+        "ex_connectivity",
+        "ex_connectivity_comparison",
+        "ex_connectivity_performance",
+        "ex_coreg",
+        "ex_decoding",
+        "ex_disp3d_scene",
+        "ex_disp_3D",
         "ex_dsp_analysis",
         "ex_dsp_artifacts",
         "ex_dsp_maxwell",
@@ -15518,10 +15852,38 @@
         "ex_fiff_structure",
         "ex_filtering",
         "ex_find_evoked",
+        "ex_fs",
         "ex_fs_surface",
+        "ex_fwd_api",
+        "ex_hpiFit",
+        "ex_ieeg",
+        "ex_interpolation",
+        "ex_inv_api",
+        "ex_inv_beamformer",
+        "ex_inv_dipole_fit",
+        "ex_inv_hpi",
+        "ex_inverse_mne_raw",
+        "ex_inverse_pwl_rap_music",
+        "ex_inverse_rap_music",
+        "ex_lsl",
+        "ex_make_inverse_operator",
         "ex_make_layout",
+        "ex_math",
+        "ex_ml",
+        "ex_mna",
+        "ex_mne_api",
+        "ex_mri",
+        "ex_pybridge",
+        "ex_read_bem",
+        "ex_read_fwd",
+        "ex_read_fwd_disp_3D",
         "ex_read_write_raw",
-        "ex_scene"
+        "ex_report",
+        "ex_roi_clustered_inverse_pwl_rap_music",
+        "ex_scene",
+        "ex_st_clustered_inverse_pwl_rap_music",
+        "ex_sts_statistics",
+        "ex_warp"
       ],
       "snippets": [
         "ex_scene/main.cpp#figure_writer_usage"
@@ -15608,6 +15970,26 @@
       "example": "ex_scene",
       "example_state": "built",
       "including_examples": [
+        "ex_acq_devices",
+        "ex_acq_performance",
+        "ex_acq_polhemus",
+        "ex_base",
+        "ex_bids",
+        "ex_cancel_noise",
+        "ex_channels",
+        "ex_clustered_inverse_mne",
+        "ex_clustered_inverse_mne_raw",
+        "ex_clustered_inverse_pwl_rap_music_raw",
+        "ex_clustered_inverse_rap_music_raw",
+        "ex_com",
+        "ex_compute_forward",
+        "ex_connectivity",
+        "ex_connectivity_comparison",
+        "ex_connectivity_performance",
+        "ex_coreg",
+        "ex_decoding",
+        "ex_disp3d_scene",
+        "ex_disp_3D",
         "ex_dsp_analysis",
         "ex_dsp_artifacts",
         "ex_dsp_maxwell",
@@ -15620,9 +16002,37 @@
         "ex_fiff_structure",
         "ex_filtering",
         "ex_find_evoked",
+        "ex_fs",
+        "ex_fwd_api",
+        "ex_hpiFit",
+        "ex_ieeg",
+        "ex_interpolation",
+        "ex_inv_api",
+        "ex_inv_beamformer",
+        "ex_inv_dipole_fit",
+        "ex_inv_hpi",
+        "ex_inverse_mne_raw",
+        "ex_inverse_pwl_rap_music",
+        "ex_inverse_rap_music",
+        "ex_lsl",
+        "ex_make_inverse_operator",
         "ex_make_layout",
+        "ex_math",
+        "ex_ml",
+        "ex_mna",
+        "ex_mne_api",
+        "ex_mri",
+        "ex_pybridge",
+        "ex_read_bem",
+        "ex_read_fwd",
+        "ex_read_fwd_disp_3D",
         "ex_read_write_raw",
-        "ex_scene"
+        "ex_report",
+        "ex_roi_clustered_inverse_pwl_rap_music",
+        "ex_scene",
+        "ex_st_clustered_inverse_pwl_rap_music",
+        "ex_sts_statistics",
+        "ex_warp"
       ],
       "snippets": [
         "ex_scene/main.cpp#font_library_usage"
@@ -15708,6 +16118,26 @@
       "example": "ex_scene",
       "example_state": "built",
       "including_examples": [
+        "ex_acq_devices",
+        "ex_acq_performance",
+        "ex_acq_polhemus",
+        "ex_base",
+        "ex_bids",
+        "ex_cancel_noise",
+        "ex_channels",
+        "ex_clustered_inverse_mne",
+        "ex_clustered_inverse_mne_raw",
+        "ex_clustered_inverse_pwl_rap_music_raw",
+        "ex_clustered_inverse_rap_music_raw",
+        "ex_com",
+        "ex_compute_forward",
+        "ex_connectivity",
+        "ex_connectivity_comparison",
+        "ex_connectivity_performance",
+        "ex_coreg",
+        "ex_decoding",
+        "ex_disp3d_scene",
+        "ex_disp_3D",
         "ex_dsp_analysis",
         "ex_dsp_artifacts",
         "ex_dsp_maxwell",
@@ -15720,10 +16150,35 @@
         "ex_fiff_structure",
         "ex_filtering",
         "ex_find_evoked",
+        "ex_fs",
+        "ex_fwd_api",
+        "ex_hpiFit",
+        "ex_ieeg",
+        "ex_interpolation",
+        "ex_inv_api",
+        "ex_inv_dipole_fit",
+        "ex_inv_hpi",
+        "ex_inverse_mne_raw",
+        "ex_inverse_pwl_rap_music",
+        "ex_inverse_rap_music",
+        "ex_lsl",
         "ex_make_layout",
+        "ex_math",
+        "ex_ml",
+        "ex_mna",
+        "ex_mne_api",
+        "ex_mri",
+        "ex_pybridge",
+        "ex_read_bem",
+        "ex_read_fwd_disp_3D",
         "ex_read_write_raw",
+        "ex_report",
+        "ex_roi_clustered_inverse_pwl_rap_music",
         "ex_scene",
-        "ex_scene_sdl"
+        "ex_scene_sdl",
+        "ex_st_clustered_inverse_pwl_rap_music",
+        "ex_sts_statistics",
+        "ex_warp"
       ],
       "snippets": [
         "ex_scene/main.cpp#font_library_usage"
@@ -15803,7 +16258,10 @@
       "example": "ex_scene",
       "example_state": "built",
       "including_examples": [
-        "ex_dsp_analysis"
+        "ex_connectivity",
+        "ex_connectivity_comparison",
+        "ex_dsp_analysis",
+        "ex_sts_statistics"
       ],
       "snippets": [
         "ex_scene/main.cpp#scene_usage"
@@ -15826,13 +16284,35 @@
       "example": "ex_scene",
       "example_state": "built",
       "including_examples": [
+        "ex_bids",
+        "ex_cancel_noise",
+        "ex_clustered_inverse_mne",
+        "ex_clustered_inverse_mne_raw",
+        "ex_com",
+        "ex_connectivity_performance",
+        "ex_decoding",
+        "ex_disp_3D",
         "ex_dsp_analysis",
         "ex_dsp_artifacts",
         "ex_dsp_maxwell",
         "ex_dsp_preprocessing",
         "ex_dsp_rt",
         "ex_fiff_structure",
-        "ex_scene"
+        "ex_hpiFit",
+        "ex_ieeg",
+        "ex_inv_api",
+        "ex_inv_dipole_fit",
+        "ex_inverse_mne_raw",
+        "ex_lsl",
+        "ex_math",
+        "ex_ml",
+        "ex_mna",
+        "ex_mne_api",
+        "ex_pybridge",
+        "ex_report",
+        "ex_roi_clustered_inverse_pwl_rap_music",
+        "ex_scene",
+        "ex_st_clustered_inverse_pwl_rap_music"
       ],
       "snippets": [
         "ex_scene/main.cpp#scene_usage"
@@ -16078,6 +16558,7 @@
       "example": "ex_scene",
       "example_state": "built",
       "including_examples": [
+        "ex_report",
         "ex_scene"
       ],
       "snippets": [
@@ -16259,7 +16740,9 @@
       "example": "ex_scene",
       "example_state": "built",
       "including_examples": [
+        "ex_compute_forward",
         "ex_evoked_grad_amp",
+        "ex_fwd_api",
         "ex_scene"
       ],
       "snippets": [
@@ -18220,6 +18703,7 @@
       "example": null,
       "example_state": "none",
       "including_examples": [
+        "ex_acq_devices",
         "ex_dsp_artifacts",
         "ex_dsp_maxwell",
         "ex_fiff_io",
@@ -18247,6 +18731,7 @@
       "example": null,
       "example_state": "none",
       "including_examples": [
+        "ex_acq_devices",
         "ex_dsp_artifacts",
         "ex_dsp_maxwell",
         "ex_fiff_io",
@@ -18273,6 +18758,7 @@
       "example": null,
       "example_state": "none",
       "including_examples": [
+        "ex_acq_devices",
         "ex_dsp_artifacts",
         "ex_dsp_maxwell",
         "ex_fiff_io",
@@ -18299,6 +18785,7 @@
       "example": null,
       "example_state": "none",
       "including_examples": [
+        "ex_acq_devices",
         "ex_dsp_artifacts",
         "ex_dsp_maxwell",
         "ex_fiff_io",
@@ -18325,6 +18812,7 @@
       "example": null,
       "example_state": "none",
       "including_examples": [
+        "ex_acq_devices",
         "ex_dsp_artifacts",
         "ex_dsp_maxwell",
         "ex_fiff_io",
@@ -18351,6 +18839,7 @@
       "example": null,
       "example_state": "none",
       "including_examples": [
+        "ex_acq_devices",
         "ex_dsp_artifacts",
         "ex_dsp_maxwell",
         "ex_fiff_io",
@@ -18415,6 +18904,7 @@
       "example": null,
       "example_state": "none",
       "including_examples": [
+        "ex_acq_devices",
         "ex_dsp_artifacts",
         "ex_dsp_maxwell",
         "ex_fiff_io",

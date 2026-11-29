@@ -356,6 +356,26 @@ Read bad channel names from a plain text file (one name per line, '#' comments s
 - Build target: `ex_fiff_api` (runs under CTest)
 - Data: [mne-cpp-test-data](https://github.com/mne-tools/mne-cpp-test-data)
 
+## Used in examples
+
+### [ex_roi_clustered_inverse_pwl_rap_music](../../examples/inv/ex_roi_clustered_inverse_pwl_rap_music.mdx)
+
+Restrict the forward solution to selected parcellation labels and localize dipole pairs with Powell RAP-MUSIC.
+
+````cpp title="src/examples/ex_roi_clustered_inverse_pwl_rap_music/main.cpp, line 566"
+t_SelectFwd = t_SelectFwd.pick_channels(pickedNames);
+picks = FiffInfoBase::pick_channels(raw.info.ch_names, t_SelectFwd.info.ch_names);
+````
+
+### [ex_st_clustered_inverse_pwl_rap_music](../../examples/inv/ex_st_clustered_inverse_pwl_rap_music.mdx)
+
+Localize dipole pairs in single trials of a raw recording with Powell RAP-MUSIC on a clustered forward solution.
+
+````cpp title="src/examples/ex_st_clustered_inverse_pwl_rap_music/main.cpp, line 546"
+t_Fwd = t_Fwd.pick_channels(pickedNames);
+picks = FiffInfoBase::pick_channels(raw.info.ch_names, t_Fwd.info.ch_names);
+````
+
 ## Authors of this file
 
 - Christoph Dinh &lt;christoph.dinh@mne-cpp.org&gt;

@@ -289,11 +289,29 @@ For each row (channel), the mean of the samples in [bminSamp, bminSamp+nBase) is
 
 ## Used in examples
 
+### [ex_cancel_noise](../../examples/viz/ex_cancel_noise.mdx)
+
+Build the CTF software gradient compensator that converts an evoked data set between compensation grades.
+
+````cpp title="src/examples/ex_cancel_noise/main.cpp, line 112"
+response.last = static_cast<int>(data.cols()) - 1;
+response.times = times.row(0).cast<float>();
+response.data = data;
+FiffEvokedSet ctf;
+ctf.info = raw.info;
+ctf.evoked.push_back(response);
+const int grade = ctf.info.get_current_comp();
+if (!ctf.compensate_to(3)) {
+    return;
+}
+const MatrixXd& compensated = ctf.evoked.front().data;
+````
+
 ### [ex_inv_dipole_fit](../../examples/inv/ex_inv_dipole_fit.mdx)
 
 Inverse library: equivalent current dipole fitting in a sphere model.
 
-````cpp title="src/examples/ex_inv_dipole_fit/main.cpp, line 115"
+````cpp title="src/examples/ex_inv_dipole_fit/main.cpp, line 257"
 // Hand the field to the pipeline as an evoked file with two samples.
 FiffEvokedSet evokedSet(sampleAve.toStdU16String());
 FiffEvoked evoked = evokedSet.evoked[0].pick_channels(StringList(fitData->ch_names.begin() + 0, fitData->ch_names.begin() + 0 + fitData->nmeg));
@@ -330,19 +348,7 @@ void write_grad_amp_figure(const FiffEvokedSet& set, const MatrixXi& pairs, int 
     }
 ````
 
-### [ex_fiff_api](../../examples/viz/ex_fiff_api.mdx)
-
-FIFF library: measurement info, channels, digitizer, transforms, projectors, covariance, events, annotations, evoked sets and the low-level file structure.
-
-````cpp title="src/examples/ex_fiff_api/main.cpp, line 336"
-FiffEvokedSet evokedSet((dir + "/sample_audvis-ave.fif").toStdU16String()); // all conditions of an -ave.fif file
-const FiffEvoked& leftAuditory = evokedSet.evoked[0];
-// mne.read_evokeds: 4 conditions, "Left Auditory" nave 55, 376 x 421 samples starting at -0.1998 s
-ok &= expect(evokedSet.evoked.size() == 4 && leftAuditory.comment == "Left Auditory" && leftAuditory.nave == 55 && leftAuditory.data.cols() == 421 && std::fabs(leftAuditory.times(0) + 0.19979521f) < 1e-6f,
-             "FiffEvokedSet/FiffEvoked: 4 conditions; Left Auditory averages 55 epochs over 421 samples");
-````
-
-Also used in [ex_find_evoked](../../examples/viz/ex_find_evoked.mdx), [ex_cancel_noise](../../examples/mne/ex_cancel_noise.mdx), [ex_mne_api](../../examples/fs/ex_mne_api.mdx).
+Also used in [ex_fiff_api](../../examples/viz/ex_fiff_api.mdx), [ex_find_evoked](../../examples/viz/ex_find_evoked.mdx), [ex_mne_api](../../examples/viz/ex_mne_api.mdx).
 
 ## Authors of this file
 

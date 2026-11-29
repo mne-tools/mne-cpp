@@ -56,6 +56,27 @@ const Expected<void> png = to_raster(chart).save_png(dir / "plot.png");
 
 ## Used in examples
 
+### [ex_decoding](../../examples/decoding/ex_decoding.mdx)
+
+Spatial decoders and ICA labelling on synthetic mixtures with a known ground truth.
+
+````cpp title="src/examples/ex_decoding/main.cpp, line 115"
+//=============================================================================================================
+/** Draws @p panel into @p figure with its top-left corner at (@p x, @p y); the figure grows to hold it. */
+void place(viz::DisplayList& figure, const viz::DisplayList& panel, double x, double y)
+{
+    figure.width = std::max(figure.width, x + panel.width);
+    figure.height = std::max(figure.height, y + panel.height);
+    figure.background = figure.background ? figure.background : panel.background;
+    const viz::Transform shift = viz::Transform::translation(x, y);
+    figure.commands.reserve(figure.commands.size() + panel.commands.size());
+    for (viz::Command command : panel.commands) {
+        command.transform = command.transform * shift;
+        for (viz::Clip& clip : command.clips) {
+            clip.transform = clip.transform * shift;
+        }
+````
+
 ### [ex_dsp_artifacts](../../examples/viz/ex_dsp_artifacts.mdx)
 
 Artifact detection and repair with the dsp library on a recording with planted defects.
@@ -98,28 +119,7 @@ void place(viz::DisplayList& figure, const viz::DisplayList& panel, double x, do
 }
 ````
 
-### [ex_fiff_io](../../examples/viz/ex_fiff_io.mdx)
-
-Read the data sets of a FIFF file through the generic FiffIO interface and write its raw data back to disk.
-
-````cpp title="src/examples/ex_fiff_io/main.cpp, line 84"
- * @param[in] x             Left edge in the figure.
- * @param[in] y             Top edge in the figure.
- */
-void place(viz::DisplayList& figure, const viz::DisplayList& part, double x, double y)
-{
-    const viz::Transform shift{1.0, 0.0, 0.0, 1.0, x, y};
-    const viz::Clip bounds{viz::Rect{0.0, 0.0, part.width, part.height}, shift};
-    figure.commands.reserve(figure.commands.size() + part.commands.size());
-    for (viz::Command command : part.commands) {
-        command.transform = command.transform * shift;
-        for (viz::Clip& clip : command.clips) {
-            clip.transform = clip.transform * shift;
-        }
-        command.clips.push_back(bounds);
-````
-
-Also used in [ex_fiff_sniffer](../../examples/fiff/ex_fiff_sniffer.mdx), [ex_filtering](../../examples/viz/ex_filtering.mdx), [ex_read_write_raw](../../examples/viz/ex_read_write_raw.mdx), [ex_scene](../../examples/viz/ex_scene.mdx), [ex_dsp_preprocessing](../../examples/viz/ex_dsp_preprocessing.mdx), [ex_dsp_analysis](../../examples/dsp/ex_dsp_analysis.mdx), [ex_find_evoked](../../examples/viz/ex_find_evoked.mdx).
+Also used in [ex_fiff_io](../../examples/viz/ex_fiff_io.mdx), [ex_fiff_sniffer](../../examples/fiff/ex_fiff_sniffer.mdx), [ex_filtering](../../examples/viz/ex_filtering.mdx), [ex_read_write_raw](../../examples/viz/ex_read_write_raw.mdx), [ex_scene](../../examples/viz/ex_scene.mdx), [ex_acq_devices](../../examples/acq/ex_acq_devices.mdx), [ex_acq_performance](../../examples/acq/ex_acq_performance.mdx), [ex_acq_polhemus](../../examples/acq/ex_acq_polhemus.mdx), [ex_bids](../../examples/viz/ex_bids.mdx), [ex_channels](../../examples/channels/ex_channels.mdx), [ex_dsp_preprocessing](../../examples/viz/ex_dsp_preprocessing.mdx), [ex_math](../../examples/viz/ex_math.mdx), [ex_sts_statistics](../../examples/sts/ex_sts_statistics.mdx), [ex_cancel_noise](../../examples/viz/ex_cancel_noise.mdx), [ex_com](../../examples/com/ex_com.mdx), [ex_connectivity](../../examples/connectivity/ex_connectivity.mdx), [ex_connectivity_comparison](../../examples/connectivity/ex_connectivity_comparison.mdx), [ex_connectivity_performance](../../examples/connectivity/ex_connectivity_performance.mdx), [ex_dsp_analysis](../../examples/dsp/ex_dsp_analysis.mdx), [ex_find_evoked](../../examples/viz/ex_find_evoked.mdx), [ex_hpiFit](../../examples/inv/ex_hpiFit.mdx), [ex_ieeg](../../examples/viz/ex_ieeg.mdx), [ex_inv_dipole_fit](../../examples/inv/ex_inv_dipole_fit.mdx), [ex_mne_api](../../examples/viz/ex_mne_api.mdx), [ex_report](../../examples/report/ex_report.mdx), [ex_base](../../examples/base/ex_base.mdx).
 
 ## Authors of this file
 

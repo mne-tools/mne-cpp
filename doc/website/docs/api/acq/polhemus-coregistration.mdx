@@ -31,6 +31,7 @@ PolhemusCoregistration coreg; // station 1 = pen, station 2 = head tracker
 const Eigen::Affine3f truth = Eigen::Translation3f(0.05f, 0.0f, 0.0f) * Eigen::AngleAxisf(0.5f * static_cast<float>(EIGEN_PI), Eigen::Vector3f::UnitZ());
 const FiducialId fiducials[] = {FiducialId::NAS, FiducialId::LPA, FiducialId::RPA};
 std::vector<Eigen::Vector3f> penAt;
+std::vector<Eigen::Vector2d> penTrack; // x, y of the stylus, for the figure
 constexpr std::size_t kWidth = 14;
 while (penAt.size() < 3) {
     auto view = reader->lease(1, 2s);
@@ -48,6 +49,7 @@ while (penAt.size() < 3) {
             const float* p = f + (station - 1) * 7;
             coreg.on_pose(station, Eigen::Vector3f(p[0], p[1], p[2]), Eigen::Quaternionf(p[3], p[4], p[5], p[6]));
         }
+        penTrack.emplace_back(1000.0 * static_cast<double>(f[0]), 1000.0 * static_cast<double>(f[1]));
         for (std::size_t e = 0; e < block.events().size(); ++e) {
             if (block.events()[e].sample == block.firstSample() + i && penAt.size() < 3) { // a stylus button press
                 const FiducialId id = fiducials[penAt.size()];
@@ -590,12 +592,13 @@ Restores a state from `session_state()`; entries it lacks keep their current val
 
 Polhemus digitiser: stream stylus poses, register fiducials captured with the button, collect points.
 
-````cpp title="src/examples/ex_acq_polhemus/main.cpp, line 85"
+````cpp title="src/examples/ex_acq_polhemus/main.cpp, line 262"
 PolhemusCoregistration coreg; // station 1 = pen, station 2 = head tracker
 // Model fiducials are the pen fiducials turned 90 deg about z and moved 5 cm in x; the registration must find that transform
 const Eigen::Affine3f truth = Eigen::Translation3f(0.05f, 0.0f, 0.0f) * Eigen::AngleAxisf(0.5f * static_cast<float>(EIGEN_PI), Eigen::Vector3f::UnitZ());
 const FiducialId fiducials[] = {FiducialId::NAS, FiducialId::LPA, FiducialId::RPA};
 std::vector<Eigen::Vector3f> penAt;
+std::vector<Eigen::Vector2d> penTrack; // x, y of the stylus, for the figure
 constexpr std::size_t kWidth = 14;
 while (penAt.size() < 3) {
     auto view = reader->lease(1, 2s);
@@ -604,7 +607,6 @@ while (penAt.size() < 3) {
     }
     const AcqBlockView& block = **view;
     std::vector<float> frames(kWidth * block.sampleCount());
-    if (!decode(block, AcqMatrixRef<float>::columnMajor(frames.data(), kWidth, block.sampleCount())).ok()) {
 ````
 
 ## Authors of this file

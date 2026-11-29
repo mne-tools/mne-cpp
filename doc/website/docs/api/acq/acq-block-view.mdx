@@ -133,7 +133,7 @@ for (std::size_t e = 0; e < samples.events().size(); ++e) {
 
 Polhemus digitiser: stream stylus poses, register fiducials captured with the button, collect points.
 
-````cpp title="src/examples/ex_acq_polhemus/main.cpp, line 96"
+````cpp title="src/examples/ex_acq_polhemus/main.cpp, line 274"
 const AcqBlockView& block = **view;
 std::vector<float> frames(kWidth * block.sampleCount());
 if (!decode(block, AcqMatrixRef<float>::columnMajor(frames.data(), kWidth, block.sampleCount())).ok()) {
@@ -145,9 +145,9 @@ for (std::size_t i = 0; i < block.sampleCount(); ++i) {
         const float* p = f + (station - 1) * 7;
         coreg.on_pose(station, Eigen::Vector3f(p[0], p[1], p[2]), Eigen::Quaternionf(p[3], p[4], p[5], p[6]));
     }
+    penTrack.emplace_back(1000.0 * static_cast<double>(f[0]), 1000.0 * static_cast<double>(f[1]));
     for (std::size_t e = 0; e < block.events().size(); ++e) {
         if (block.events()[e].sample == block.firstSample() + i && penAt.size() < 3) { // a stylus button press
-            const FiducialId id = fiducials[penAt.size()];
 ````
 
 ## Authors of this file

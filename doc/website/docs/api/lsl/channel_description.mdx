@@ -27,17 +27,17 @@ stream_outlet labelled(described);
 
 ## Example
 
-- Start here: [ex_lsl](../../examples/lsl/ex_lsl.mdx) — LSL library: publish a stream, discover it and receive its samples over loopback.
+- Start here: [ex_lsl](../../examples/viz/ex_lsl.mdx) — LSL library: publish a stream, discover it and receive its samples over loopback.
 - Full source: [`src/examples/ex_lsl/main.cpp`](https://github.com/mne-tools/mne-cpp/tree/staging/src/examples/ex_lsl/main.cpp)
 - Build target: `ex_lsl` (runs under CTest)
 
 ## Used in examples
 
-### [ex_lsl](../../examples/lsl/ex_lsl.mdx)
+### [ex_lsl](../../examples/viz/ex_lsl.mdx)
 
 LSL library: publish a stream, discover it and receive its samples over loopback.
 
-````cpp title="src/examples/ex_lsl/main.cpp, line 86"
+````cpp title="src/examples/ex_lsl/main.cpp, line 96"
 stream_inlet labelledInlet(labelledSource);
 const stream_info full = labelledInlet.info(); // the full info, fetched from the outlet once
 ok &= expect(full.channels().size() == 2 && full.channels()[0].label == "Fz" && full.channels()[1].unit == "microvolts",

@@ -36,7 +36,7 @@ const std::optional<Vector3d> cz = StandardMontage::find_electrode("Cz"); // mne
 
 Channels library: montages, layouts and selections.
 
-````cpp title="src/examples/ex_channels/main.cpp, line 84"
+````cpp title="src/examples/ex_channels/main.cpp, line 259"
 const std::vector<ElectrodePosition> montage1020 = StandardMontage::montage(StandardMontage::System::Standard_1020);
 const std::optional<Vector3d> cz = StandardMontage::find_electrode("Cz"); // mne's standard_1005 positions, metres, MNI frame
 ok &= expect(montage1020.size() == StandardMontage::electrode_count(StandardMontage::System::Standard_1020) && cz && (*cz - Vector3d(0.0004009, -0.009167, 0.100244)).norm() < 1e-12,

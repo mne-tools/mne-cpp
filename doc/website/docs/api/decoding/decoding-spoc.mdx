@@ -151,7 +151,7 @@ Fit and transform in one step.
 
 Spatial decoders and ICA labelling on synthetic mixtures with a known ground truth.
 
-````cpp title="src/examples/ex_decoding/main.cpp, line 155"
+````cpp title="src/examples/ex_decoding/main.cpp, line 290"
 DecodingSpoc spoc(1);
 spoc.fit(spocEpochs, target);
 const MatrixXd spocFeatures = spoc.transform(spocEpochs); // epochs x 1, log band power

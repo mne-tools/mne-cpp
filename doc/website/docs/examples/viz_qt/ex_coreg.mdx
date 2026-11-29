@@ -12,7 +12,11 @@ Coregistration workflow: fit digitizer points to the head surface with ICP.
 
 <ExampleFacts name="ex_coreg" />
 
-**Libraries:** [Visualization (Qt)](../../api/viz-qt/index.mdx), [Base](../../api/base/index.mdx)
+**Libraries:** [Visualization (Qt)](../../api/viz-qt/index.mdx), [Visualization](../../api/viz/index.mdx), [Base](../../api/base/index.mdx)
+
+## What it demonstrates
+
+With MNE_CPP_FIGURE_DIR set, the digitizer points on the head surface before and after ICP are rendered on the CPU (BrainSnapshot) and written as a figure, and the example exits instead of opening the interactive view.
 
 ## Results
 
@@ -45,7 +49,12 @@ The documented classes this example uses most:
 
 | Class | Library |
 |---|---|
+| [`Color`](../../api/viz/color.mdx) | Visualization |
 | [`Log`](../../api/base/log.mdx) | Base |
+| [`Rect`](../../api/viz/rect.mdx) | Visualization |
+| [`BrainSurface`](../../api/viz/brain-surface.mdx) | Visualization |
+| [`FigureWriter`](../../api/viz/figure-writer.mdx) | Visualization |
+| [`BrainSnapshot`](../../api/viz/brain-snapshot.mdx) | Visualization |
 | [`BrainTreeModel`](../../api/viz-qt/brain-tree-model.mdx) | Visualization (Qt) |
 | [`BrainView`](../../api/viz-qt/brain-view.mdx) | Visualization (Qt) |
 
@@ -66,6 +75,9 @@ The documented classes this example uses most:
  * @since    0.1.5
  * @date     July, 2020
  * @brief    Coregistration workflow: fit digitizer points to the head surface with ICP
+ *
+ * With MNE_CPP_FIGURE_DIR set, the digitizer points on the head surface before and after ICP are rendered on the
+ * CPU (BrainSnapshot) and written as a figure, and the example exits instead of opening the interactive view.
  */
 
 //=============================================================================================================
@@ -83,6 +95,13 @@ The documented classes this example uses most:
 #include <mne/viz/backends/qt/3d/model/braintreemodel.h>
 #include <mne/viz/backends/qt/3d/model/items/digitizersettreeitem.h>
 #include <mne/viz/backends/qt/3d/model/items/bemtreeitem.h>
+#include <mne/viz/brain/brain_snapshot.h>
+#include <mne/viz/brain/brainsurface.h>
+#include <mne/viz/brain/meshfactory.h>
+#include <mne/viz/figures/canvas.h>
+#include <mne/viz/figures/figure_writer.h>
+#include <mne/viz/figures/font_library.h>
+#include <mne/viz/figures/font_text_metrics.h>
 #include <mne/base/log.h>
 #include <mne/base/string_utils.h>
 
@@ -99,8 +118,15 @@ The documented classes this example uses most:
 // STL INCLUDES
 //=============================================================================================================
 
+#include <array>
+#include <cmath>
+#include <filesystem>
+#include <format>
 #include <iostream>
+#include <limits>
 #include <memory>
+#include <string>
+#include <vector>
 
 //=============================================================================================================
 // Eigen
@@ -116,6 +142,140 @@ using namespace Eigen;
 using namespace mne;
 using namespace mne::viz;
 using namespace mne::viz::qt;
+
+//=============================================================================================================
+// DEFINE GLOBAL METHODS
+//=============================================================================================================
+
+namespace
+{
+
+/** Distance classes of the digitizer points to the scalp, as drawn. */
+struct DistanceClass
+{
+    float limit;       /**< Upper bound in metres. */
+    Color color;       /**< Colour of the points. */
+    const char* label; /**< Legend entry. */
+};
+
+constexpr std::array<DistanceClass, 3> kDistanceClasses{{{0.002f, Color{40, 170, 60}, "within 2 mm of the scalp"},
+                                                         {0.005f, Color{240, 160, 30}, "2 to 5 mm"},
+                                                         {std::numeric_limits<float>::max(), Color{210, 40, 40}, "more than 5 mm"}}};
+
+//=============================================================================================================
+/**
+ * Moves points from head into MRI coordinates and measures their distance to the scalp.
+ *
+ * @param[in] surface        The scalp.
+ * @param[in] points         Points in head coordinates, one per row.
+ * @param[in] transHeadMri   Head to MRI transformation.
+ * @param[out] distances     Distance of each point to the scalp in metres.
+ *
+ * @return The points in MRI coordinates.
+ */
+MatrixX3f toMri(MNEProjectToSurface& surface, const MatrixXf& points, const FiffCoordTrans& transHeadMri, VectorXf& distances)
+{
+    const MatrixX3f mri = transHeadMri.apply_trans(MatrixX3f(points));
+    MatrixXf onSurface;
+    VectorXi nearest;
+    distances.setZero(mri.rows());
+    if (surface.find_closest_on_surface(MatrixXf(mri), static_cast<int>(mri.rows()), onSurface, nearest, distances)) {
+        distances = distances.cwiseAbs();
+    }
+    return mri;
+}
+
+//=============================================================================================================
+/**
+ * Renders the head surface with the digitizer points after the fiducial alignment and after ICP, each point
+ * coloured by its distance to the scalp, and writes them as a figure.
+ *
+ * @param[in] head        The scalp, in MRI coordinates.
+ * @param[in] surface     The scalp, to measure distances.
+ * @param[in] points      The head shape points in head coordinates, one per row.
+ * @param[in] fiducials   Head to MRI transformation after aligning the fiducials.
+ * @param[in] icp         Head to MRI transformation after ICP.
+ * @param[in] fitted      Number of points ICP fitted, those not discarded as outliers.
+ * @param[in] maxDist     Distance beyond which points were discarded, in metres.
+ *
+ * @return Whether the figure was written.
+ */
+bool writeCoregistrationFigure(const MNEBemSurface& head, MNEProjectToSurface& surface, const MatrixXf& points, const FiffCoordTrans& fiducials,
+                               const FiffCoordTrans& icp, Index fitted, float maxDist)
+{
+    auto scalp = std::make_shared<BrainSurface>();
+    scalp->fromBemSurface(head, Color{230, 190, 160});
+    scalp->setTissueType(BrainSurface::TissueSkin);
+    Eigen::Vector3f low;
+    Eigen::Vector3f high;
+    scalp->boundingBox(low, high);
+
+    const FontTextMetrics metrics(FontLibrary::shared());
+    const Font font{"", 0.0, 13.0};
+    const Color text{230, 230, 230};
+    constexpr double kWidth = 440.0;
+    constexpr double kHeight = 360.0;
+    constexpr double kLegend = 36.0;
+    constexpr double kTitle = 28.0;
+    Canvas canvas(2 * kWidth, kLegend + 2 * (kTitle + kHeight), Color::black());
+    canvas.set_antialiasing(true);
+    canvas.set_font(font);
+    double x = 12.0;
+    for (const DistanceClass& distance : kDistanceClasses) {
+        canvas.set_pen(distance.color);
+        canvas.set_brush(Brush::solid(distance.color));
+        canvas.draw_ellipse({x + 6.0, kLegend / 2.0}, 6.0, 6.0);
+        canvas.set_pen(text);
+        canvas.draw_text(Rect{x + 18.0, 0.0, 240.0, kLegend}, Align::Left | Align::VCenter, distance.label);
+        x += 40.0 + metrics.advance(font, distance.label);
+    }
+
+    const std::array<std::pair<const FiffCoordTrans*, const char*>, 2> fits{{{&fiducials, "fiducials aligned"}, {&icp, "after ICP"}}};
+    std::array<double, 2> rms{};
+    for (std::size_t row = 0; row < fits.size(); ++row) {
+        VectorXf distances;
+        const MatrixX3f mri = toMri(surface, points, *fits[row].first, distances);
+        rms[row] = std::sqrt(static_cast<double>(distances.squaredNorm()) / static_cast<double>(std::max<Index>(distances.size(), 1)));
+
+        // The scalp translucent, as in the brain view, so points inside it show as well
+        BrainSnapshot snapshot;
+        snapshot.set_surface("bem_head", scalp);
+        for (std::size_t c = 0; c < kDistanceClasses.size(); ++c) {
+            std::vector<Eigen::Vector3f> inClass;
+            inClass.reserve(static_cast<std::size_t>(mri.rows()));
+            const float lower = c == 0 ? -1.0f : kDistanceClasses[c - 1].limit;
+            for (Index i = 0; i < mri.rows(); ++i) {
+                if (distances(i) > lower && distances(i) <= kDistanceClasses[c].limit) {
+                    inClass.emplace_back(mri.row(i).transpose());
+                }
+            }
+            snapshot.set_surface(std::format("dig_extra_{}", c), MeshFactory::createBatchedSpheres(inClass, 0.0025f, kDistanceClasses[c].color));
+        }
+        snapshot.view().visibility.dig = snapshot.view().visibility.digExtra = true;
+        snapshot.view().bemShader = Holographic;
+        snapshot.set_camera((low + high) * 0.5f, (high - low).maxCoeff());
+
+        const double top = kLegend + static_cast<double>(row) * (kTitle + kHeight);
+        const std::array<std::pair<ViewPreset, const char*>, 2> views{{{ViewPreset::Front, "from the front"}, {ViewPreset::Left, "from the left"}}};
+        for (std::size_t i = 0; i < views.size(); ++i) {
+            snapshot.view().preset = static_cast<int>(views[i].first);
+            const auto image = std::make_shared<const Image>(snapshot.render(static_cast<int>(kWidth), static_cast<int>(kHeight), 2.0));
+            const double left = static_cast<double>(i) * kWidth;
+            canvas.draw_image(Rect{left, top + kTitle, kWidth, kHeight}, image, true);
+            canvas.set_pen(text);
+            canvas.draw_text(Rect{left, top, kWidth, kTitle}, Align::HCenter | Align::VCenter,
+                             std::format("{}, {}: RMS distance {:.1f} mm", fits[row].second, views[i].second, 1000.0 * rms[row]));
+        }
+    }
+    const std::filesystem::path written = FigureWriter::save(
+        canvas.take(), "coregistration",
+        std::format("The {} digitizer points on the scalp of 'sample', coloured by their distance to it: after aligning the fiducials (top, RMS {:.1f} mm) "
+                    "and after ICP of the {} points within {:g} mm (bottom, RMS {:.1f} mm).",
+                    points.rows(), 1000.0 * rms[0], fitted, 1000.0 * maxDist, 1000.0 * rms[1]));
+    return !written.empty();
+}
+
+} // namespace
 
 //=============================================================================================================
 // MAIN
@@ -223,6 +383,7 @@ int main(int argc, char* argv[])
     fiff_int_t iFrom = digSetSrc[0].coord_frame;
     fiff_int_t iTo = bemSurface->coord_frame;
     FiffCoordTrans transHeadMri(iFrom, iTo, matTrans);
+    const FiffCoordTrans transHeadMriFiducials = transHeadMri;
 
     // Prepare Icp:
     VectorXf vecWeightsICP(digSetHsp.size()); // Weigths vector
@@ -262,6 +423,12 @@ int main(int argc, char* argv[])
     transHeadMri.print();
     Log::info("transHeadMriRef:");
     transHeadMriRef.print();
+
+    // Figures for the documentation: rendered without a window, then the example ends
+    if (FigureWriter::enabled()) {
+        const bool written = !bemHead.empty() && writeCoregistrationFigure(bemHead[0], *mneSurfacePoints, matHsp, transHeadMriFiducials, transHeadMri, vecTake.size(), fMaxDist);
+        return written ? 0 : 1;
+    }
 
     BrainView* pBrainView = new BrainView();
     BrainTreeModel* pModel = new BrainTreeModel();

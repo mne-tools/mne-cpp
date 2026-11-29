@@ -285,50 +285,56 @@ Reads a .w file (one value per vertex), as mne.read_w does.
 
 Inverse library: minimum-norm estimates, resolution matrices, label time courses, sparse solvers and source-estimate I/O.
 
-````cpp title="src/examples/ex_inv_api/main.cpp, line 117"
-const MNEInverseOperator inverse = MNEInverseOperator::make_inverse_operator(evoked.info, fwd, noiseCov, 0.2f, 0.8f);
-const float lambda2 = 1.0f / 9.0f; // SNR 3
-InvMinimumNorm dspm(inverse, lambda2, "dSPM");
-const InvSourceEstimate stc = dspm.calculateInverse(evoked); // one row per source, combined over orientations
-// mne.minimum_norm.apply_inverse(evoked, inv, 1/9, "dSPM"): 70 x 421, sum |stc| = 372483.6, stc[0, 0] = 5.00927
-ok &= expect(stc.data.rows() == 70 && stc.data.cols() == 421 && near(stc.data.cwiseAbs().sum(), 372483.6177246599, 1e-4) && near(stc.data(0, 0), 5.0092691144321755, 1e-4) && near(stc.tmin, -0.19979521, 1e-6),
-             "InvMinimumNorm/InvSourceEstimate: dSPM on 70 V1 sources matches mne.minimum_norm.apply_inverse");
+````cpp title="src/examples/ex_inv_api/main.cpp, line 255"
+ * @param[in] peakMax       Largest |value| of the V1 sources per sample.
+ * @param[in] subjectsDir   FreeSurfer subjects directory of the subject "sample".
+ */
+void write_dspm_figure(const InvSourceEstimate& stc, const MatrixXd& peakMax, const std::filesystem::path& subjectsDir)
+{
+    const FsSurface white("sample", 0, "white", subjectsDir);
+    if (white.rr().rows() == 0 || stc.vertices.size() == 0 || stc.vertices.maxCoeff() >= white.rr().rows() || peakMax.cols() != stc.data.cols()) {
+        Log::warning("Cannot show the dSPM estimate: no white surface of 'sample' in {}", subjectsDir.string());
+        return;
+    }
+    Index peak = 0;
+    double largest = -1.0;
+    for (Index t = 0; t < stc.times.size(); ++t) {
+        if (stc.times(t) > 0.0f && std::abs(peakMax(0, t)) > largest) {
+````
+
+### [ex_make_inverse_operator](../../examples/inv/ex_make_inverse_operator.mdx)
+
+Assemble MEG+EEG, MEG-only and EEG-only inverse operators from a forward solution and a regularized noise covariance, then apply them.
+
+````cpp title="src/examples/ex_make_inverse_operator/main.cpp, line 220"
+    const MNEInverseOperator* inverse = nullptr; /**< The operator, for its source space. */
+    const InvSourceEstimate* stc = nullptr;      /**< Its estimate. */
+    std::string name;                            /**< Name in the figure. */
+};
 ````
 
 ### [ex_clustered_inverse_mne_raw](../../examples/inv/ex_clustered_inverse_mne_raw.mdx)
 
 Average a raw recording and compute an MNE, dSPM or sLORETA estimate with a parcellation-clustered forward solution.
 
-````cpp title="src/examples/ex_clustered_inverse_mne_raw/main.cpp, line 425"
-InvSourceEstimate sourceEstimate;
-QList<qint64> qVecElapsedTime;
-for (qint32 i = 0; i < 100; ++i) {
-    //Benchmark time
-    QElapsedTimer timer;
-    timer.start();
-    sourceEstimate = minimumNorm.calculateInverse(evoked.data, evoked.times(0), evoked.times(1) - evoked.times(0));
-    qVecElapsedTime.append(timer.elapsed());
-}
-````
-
-### [ex_clustered_inverse_pwl_rap_music_raw](../../examples/inv/ex_clustered_inverse_pwl_rap_music_raw.mdx)
-
-Average a raw recording and localize dipole pairs with Powell RAP-MUSIC on a parcellation-clustered forward solution.
-
-````cpp title="src/examples/ex_clustered_inverse_pwl_rap_music_raw/main.cpp, line 392"
-#ifdef BENCHMARK
-    InvSourceEstimate sourceEstimate;
-    QList<qint64> qVecElapsedTime;
-    for (qint32 i = 0; i < 100; ++i) {
-        //Benchmark time
-        QElapsedTimer timer;
-        timer.start();
-        sourceEstimate = t_pwlRapMusic.calculateInverse(pickedEvoked);
-        qVecElapsedTime.append(timer.elapsed());
+````cpp title="src/examples/ex_clustered_inverse_mne_raw/main.cpp, line 226"
+ *
+ * @return Whether the figures were written.
+ */
+bool writeSourceEstimateFigures(const InvSourceEstimate& stc, const MNESourceSpaces& src, FsSurfaceSet& surfaces, const std::string& method, const std::string& what)
+{
+    if (stc.data.size() == 0 || stc.times.size() != stc.data.cols() || src.size() == 0) {
+        return false;
     }
+    // The peak: the largest magnitude after the stimulus, or over all times if there is no sample after it
+    Eigen::Index firstSample = 0;
+    while (firstSample < stc.times.size() && stc.times(firstSample) < 0.f) {
+        ++firstSample;
+    }
+    if (firstSample == stc.times.size()) {
 ````
 
-Also used in [ex_connectivity](../../examples/connectivity/ex_connectivity.mdx), [ex_connectivity_comparison](../../examples/connectivity/ex_connectivity_comparison.mdx), [ex_make_inverse_operator](../../examples/inv/ex_make_inverse_operator.mdx), [ex_roi_clustered_inverse_pwl_rap_music](../../examples/inv/ex_roi_clustered_inverse_pwl_rap_music.mdx), [ex_st_clustered_inverse_pwl_rap_music](../../examples/inv/ex_st_clustered_inverse_pwl_rap_music.mdx), [ex_clustered_inverse_mne](../../examples/inv/ex_clustered_inverse_mne.mdx), [ex_clustered_inverse_rap_music_raw](../../examples/inv/ex_clustered_inverse_rap_music_raw.mdx), [ex_disp_3D](../../examples/viz_qt/ex_disp_3D.mdx), [ex_dsp_analysis](../../examples/dsp/ex_dsp_analysis.mdx), [ex_inverse_cmne](../../examples/inv/ex_inverse_cmne.mdx), [ex_inverse_mne](../../examples/inv/ex_inverse_mne.mdx), [ex_inverse_mne_raw](../../examples/inv/ex_inverse_mne_raw.mdx), [ex_inverse_pwl_rap_music](../../examples/inv/ex_inverse_pwl_rap_music.mdx), [ex_inverse_rap_music](../../examples/inv/ex_inverse_rap_music.mdx), [ex_disp3d_scene](../../examples/viz_qt/ex_disp3d_scene.mdx), [ex_histogram](../../examples/inv/ex_histogram.mdx).
+Also used in [ex_clustered_inverse_mne](../../examples/inv/ex_clustered_inverse_mne.mdx), [ex_clustered_inverse_pwl_rap_music_raw](../../examples/inv/ex_clustered_inverse_pwl_rap_music_raw.mdx), [ex_connectivity](../../examples/connectivity/ex_connectivity.mdx), [ex_connectivity_comparison](../../examples/connectivity/ex_connectivity_comparison.mdx), [ex_disp_3D](../../examples/viz_qt/ex_disp_3D.mdx), [ex_inverse_mne_raw](../../examples/inv/ex_inverse_mne_raw.mdx), [ex_roi_clustered_inverse_pwl_rap_music](../../examples/inv/ex_roi_clustered_inverse_pwl_rap_music.mdx), [ex_st_clustered_inverse_pwl_rap_music](../../examples/inv/ex_st_clustered_inverse_pwl_rap_music.mdx), [ex_clustered_inverse_rap_music_raw](../../examples/inv/ex_clustered_inverse_rap_music_raw.mdx), [ex_dsp_analysis](../../examples/dsp/ex_dsp_analysis.mdx), [ex_inverse_cmne](../../examples/inv/ex_inverse_cmne.mdx), [ex_inverse_mne](../../examples/inv/ex_inverse_mne.mdx), [ex_inverse_pwl_rap_music](../../examples/inv/ex_inverse_pwl_rap_music.mdx), [ex_inverse_rap_music](../../examples/inv/ex_inverse_rap_music.mdx), [ex_disp3d_scene](../../examples/viz_qt/ex_disp3d_scene.mdx), [ex_histogram](../../examples/inv/ex_histogram.mdx).
 
 ## Authors of this file
 

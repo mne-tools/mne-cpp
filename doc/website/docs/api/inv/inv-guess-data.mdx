@@ -120,14 +120,20 @@ Once the guess locations have been set up we can compute the fields Refactored: 
 
 Inverse library: equivalent current dipole fitting in a sphere model.
 
-````cpp title="src/examples/ex_inv_dipole_fit/main.cpp, line 106"
-InvGuessData guesses({}, {}, 0.0f, 0.02f, 0.015f, fitData.get(), 0.08f); // 15 mm grid in an 80 mm sphere
-std::unique_ptr<InvDipoleForward> atTruth(InvDipoleFitData::dipole_forward_one(fitData.get(), truePos, nullptr));
-InvEcd dipole;
-VectorXf b = field; // fit_one projects and whitens in place
-const bool fitted = InvDipoleFitData::fit_one(fitData.get(), &guesses, 0.0f, b, false, dipole);
-ok &= expect(fieldOk && fitted && fitData->nmeg == 305 && guesses.nguess == 627 && atTruth && atTruth->sing.size() == 3 && dipole.valid && (dipole.rd - truePos).norm() < 1e-3f && (1e9 * dipole.Q.cast<double>() - mneMomentNAm).norm() < 0.02 * mneMomentNAm.norm() && dipole.good > 0.9999f,
-             "InvDipoleFitData/InvGuessData/InvDipoleForward/InvEcd: one sample fits the dipole like mne.fit_dipole");
+````cpp title="src/examples/ex_inv_dipole_fit/main.cpp, line 119"
+ * @param[in] r0           Centre of the sphere model.
+ * @param[in] info         Measurement info of the channels.
+ */
+void write_dipole_fit_figure(InvDipoleFitData& fitData, InvGuessData& guesses, const MatrixXf& gain, const Vector3f& truePos, const Vector3f& trueMoment,
+                             const Vector3f& r0, const FiffInfo& info)
+{
+    // A quarter of the ad-hoc noise of the fitting data: 5e-13 T/m on gradiometers, 20 fT on magnetometers
+    VectorXf noiseStd(fitData.nmeg);
+    for (int c = 0; c < fitData.nmeg; ++c) {
+        const int index = mne::index_of(info.ch_names, fitData.ch_names[static_cast<std::size_t>(c)]);
+        const bool gradiometer = index >= 0 && info.chs[static_cast<std::size_t>(index)].unit == FIFF_UNIT_T_M;
+        noiseStd(c) = 0.25f * (gradiometer ? 5e-13f : 20e-15f);
+    }
 ````
 
 ## Authors of this file

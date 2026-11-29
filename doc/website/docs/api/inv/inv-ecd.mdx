@@ -96,11 +96,32 @@ Prints the [`InvEcd`](/docs/api/inv/inv-ecd) dipole information to the debug out
 
 ## Used in examples
 
+### [ex_inv_dipole_fit](../../examples/inv/ex_inv_dipole_fit.mdx)
+
+Inverse library: equivalent current dipole fitting in a sphere model.
+
+````cpp title="src/examples/ex_inv_dipole_fit/main.cpp, line 160"
+    InvEcd dipole;
+    if (!InvDipoleFitData::fit_one(&fitData, &guesses, t, b, false, dipole) || !dipole.valid) {
+        continue;
+    }
+    times.push_back(1000.0 * t);
+    for (std::size_t k = 0; k < position.size(); ++k) {
+        position[k].push_back(1000.0 * dipole.rd(static_cast<Index>(k)));
+    }
+    moment.push_back(1e9 * dipole.Q.norm());
+    trueAmplitude.push_back(1e9 * amplitude * tangential);
+    goodness.push_back(100.0 * dipole.good);
+}
+if (times.size() < 2) {
+    return;
+````
+
 ### [ex_disp3d_scene](../../examples/viz_qt/ex_disp3d_scene.mdx)
 
 Disp3D scene data: sensor-to-surface interpolation, electrodes, MRI slices, video overlay and layers.
 
-````cpp title="src/examples/ex_disp3d_scene/main.cpp, line 273"
+````cpp title="src/examples/ex_disp3d_scene/main.cpp, line 408"
 InvEcdSet dipoles;
 InvEcd strong;
 strong.rd = Vector3f(0.0f, 0.0f, 0.05f);
@@ -116,19 +137,25 @@ float dipoleDistance = 0.0f;
 const int pickedDipole = dipoleGlyphs.intersect(Vector3f(0.03f, 0.0f, 0.2f), Vector3f(0.0f, 0.0f, -1.0f), dipoleDistance);
 ````
 
-### [ex_inv_dipole_fit](../../examples/inv/ex_inv_dipole_fit.mdx)
+### [ex_clustered_inverse_pwl_rap_music_raw](../../examples/inv/ex_clustered_inverse_pwl_rap_music_raw.mdx)
 
-Inverse library: equivalent current dipole fitting in a sphere model.
+Average a raw recording and localize dipole pairs with Powell RAP-MUSIC on a parcellation-clustered forward solution.
 
-````cpp title="src/examples/ex_inv_dipole_fit/main.cpp, line 106"
-InvGuessData guesses({}, {}, 0.0f, 0.02f, 0.015f, fitData.get(), 0.08f); // 15 mm grid in an 80 mm sphere
-std::unique_ptr<InvDipoleForward> atTruth(InvDipoleFitData::dipole_forward_one(fitData.get(), truePos, nullptr));
-InvEcd dipole;
-VectorXf b = field; // fit_one projects and whitens in place
-const bool fitted = InvDipoleFitData::fit_one(fitData.get(), &guesses, 0.0f, b, false, dipole);
-ok &= expect(fieldOk && fitted && fitData->nmeg == 305 && guesses.nguess == 627 && atTruth && atTruth->sing.size() == 3 && dipole.valid && (dipole.rd - truePos).norm() < 1e-3f && (1e9 * dipole.Q.cast<double>() - mneMomentNAm).norm() < 0.02 * mneMomentNAm.norm() && dipole.good > 0.9999f,
-             "InvDipoleFitData/InvGuessData/InvDipoleForward/InvEcd: one sample fits the dipole like mne.fit_dipole");
+````cpp title="src/examples/ex_clustered_inverse_pwl_rap_music_raw/main.cpp, line 305"
+        InvEcd ecd;
+        ecd.valid = true;
+        // Just above the cortex, so that the arrow shows on the opaque surface
+        ecd.rd = surface.rr().row(vertex).transpose() + 0.004f * surface.nn().row(vertex).transpose();
+        ecd.Q = moment;
+        ecd.good = moment.norm();
+        ecds.push_back(ecd);
+    }
+}
+DipoleObject arrows;
+arrows.load(ecds);
 ````
+
+Also used in [ex_clustered_inverse_rap_music_raw](../../examples/inv/ex_clustered_inverse_rap_music_raw.mdx), [ex_inverse_pwl_rap_music](../../examples/inv/ex_inverse_pwl_rap_music.mdx), [ex_inverse_rap_music](../../examples/inv/ex_inverse_rap_music.mdx), [ex_roi_clustered_inverse_pwl_rap_music](../../examples/inv/ex_roi_clustered_inverse_pwl_rap_music.mdx), [ex_st_clustered_inverse_pwl_rap_music](../../examples/inv/ex_st_clustered_inverse_pwl_rap_music.mdx).
 
 ## Authors of this file
 

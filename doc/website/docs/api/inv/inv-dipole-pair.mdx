@@ -49,12 +49,56 @@ pwlRap.calculateInverse(measured, powellPairs);
 
 Inverse library: LCMV and DICS beamformers and the RAP-MUSIC family of dipole scanners.
 
-````cpp title="src/examples/ex_inv_beamformer/main.cpp, line 81"
+````cpp title="src/examples/ex_inv_beamformer/main.cpp, line 99"
 bool isPair(const InvDipolePair<double>& pair, int a, int b)
 {
     return std::min(pair.m_iIdx1, pair.m_iIdx2) == std::min(a, b) && std::max(pair.m_iIdx1, pair.m_iIdx2) == std::max(a, b);
 }
 ````
+
+### [ex_roi_clustered_inverse_pwl_rap_music](../../examples/inv/ex_roi_clustered_inverse_pwl_rap_music.mdx)
+
+Restrict the forward solution to selected parcellation labels and localize dipole pairs with Powell RAP-MUSIC.
+
+````cpp title="src/examples/ex_roi_clustered_inverse_pwl_rap_music/main.cpp, line 229"
+ *
+ * @return Whether the figure was written.
+ */
+bool writeDipolePairFigure(const std::vector<InvDipolePair<double>>& pairs, const MNEForwardSolution& fwd, FsSurfaceSet& surfaces, const std::string& what,
+                           bool markScanned = false)
+{
+    // The dipoles on their vertices, the moments turned from the coordinate frame of the forward solution into MRI coordinates
+    Eigen::Matrix3f toMri = Eigen::Matrix3f::Identity();
+    if (fwd.coord_frame == FIFFV_COORD_HEAD) {
+        toMri = fwd.mri_head_t.from == FIFFV_COORD_MRI ? Eigen::Matrix3f(fwd.mri_head_t.invrot()) : Eigen::Matrix3f(fwd.mri_head_t.rot());
+    }
+    std::array<std::vector<Eigen::VectorXi>, 2> seeds;
+    std::array<std::vector<std::size_t>, 2> seedPair;
+    std::array<std::vector<std::pair<int, Eigen::Vector3f>>, 2> moments;
+````
+
+### [ex_st_clustered_inverse_pwl_rap_music](../../examples/inv/ex_st_clustered_inverse_pwl_rap_music.mdx)
+
+Localize dipole pairs in single trials of a raw recording with Powell RAP-MUSIC on a clustered forward solution.
+
+````cpp title="src/examples/ex_st_clustered_inverse_pwl_rap_music/main.cpp, line 231"
+ *
+ * @return Whether the figure was written.
+ */
+bool writeDipolePairFigure(const std::vector<InvDipolePair<double>>& pairs, const MNEForwardSolution& fwd, FsSurfaceSet& surfaces, const std::string& what,
+                           bool markScanned = false)
+{
+    // The dipoles on their vertices, the moments turned from the coordinate frame of the forward solution into MRI coordinates
+    Eigen::Matrix3f toMri = Eigen::Matrix3f::Identity();
+    if (fwd.coord_frame == FIFFV_COORD_HEAD) {
+        toMri = fwd.mri_head_t.from == FIFFV_COORD_MRI ? Eigen::Matrix3f(fwd.mri_head_t.invrot()) : Eigen::Matrix3f(fwd.mri_head_t.rot());
+    }
+    std::array<std::vector<Eigen::VectorXi>, 2> seeds;
+    std::array<std::vector<std::size_t>, 2> seedPair;
+    std::array<std::vector<std::pair<int, Eigen::Vector3f>>, 2> moments;
+````
+
+Also used in [ex_clustered_inverse_pwl_rap_music_raw](../../examples/inv/ex_clustered_inverse_pwl_rap_music_raw.mdx), [ex_clustered_inverse_rap_music_raw](../../examples/inv/ex_clustered_inverse_rap_music_raw.mdx), [ex_inverse_pwl_rap_music](../../examples/inv/ex_inverse_pwl_rap_music.mdx), [ex_inverse_rap_music](../../examples/inv/ex_inverse_rap_music.mdx).
 
 ## Authors of this file
 
