@@ -380,7 +380,7 @@
       "untested": [],
       "missing_tests": []
     },
-    "sts": {
+    "stats": {
       "classes": 12,
       "tested": 8,
       "untested": [

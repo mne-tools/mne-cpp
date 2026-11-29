@@ -12,7 +12,7 @@
     "math",
     "mne",
     "network",
-    "sts"
+    "stats"
   ],
   "floors": {
     "acq": 53,
@@ -36,7 +36,7 @@
     "mri": 0,
     "pybridge": 4,
     "report": 1,
-    "sts": 8,
+    "stats": 8,
     "viz": 181,
     "viz_qt": 53,
     "viz_sdl": 0

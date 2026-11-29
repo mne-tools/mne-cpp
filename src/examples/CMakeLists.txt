@@ -60,7 +60,7 @@ add_subdirectory(ex_ieeg)
 add_subdirectory(ex_math)
 add_subdirectory(ex_mne_api)
 add_subdirectory(ex_report)
-add_subdirectory(ex_sts_statistics)
+add_subdirectory(ex_stats)
 add_subdirectory(ex_warp)
 
 ## Examples that link mne_viz_qt but don't use 3D visualization directly

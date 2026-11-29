@@ -89,12 +89,12 @@
       "sidebar_position": 8,
       "namespace": "mne"
     },
-    "sts": {
-      "dir": "src/libs/mne/sts",
+    "stats": {
+      "dir": "src/libs/mne/stats",
       "sidebar_label": "Statistics Library",
       "origin": "mne-python (scipy/sklearn)",
-      "include": "sts",
-      "dir_slug": "sts",
+      "include": "stats",
+      "dir_slug": "stats",
       "sidebar_position": 9,
       "namespace": "mne"
     },
@@ -2905,17 +2905,17 @@
       "python_url": null
     },
     {
-      "name": "StsCovEstimators",
-      "module": "sts",
-      "header": "sts/sts_cov_estimators.h",
+      "name": "StatsCovEstimators",
+      "module": "stats",
+      "header": "stats/stats_cov_estimators.h",
       "origin": "sklearn",
       "mne_c_tool": null,
       "mne_python": "mne.cov (compute_covariance methods)",
       "sklearn": "sklearn.covariance.LedoitWolf, OAS, ShrunkCovariance; sklearn.decomposition.PCA, FactorAnalysis; sklearn.model_selection.cross_val_score",
-      "test": "test_sts_cov_estimators",
-      "example": "ex_sts_statistics",
+      "test": "test_stats_cov_estimators",
+      "example": "ex_stats",
       "example_snippet": [
-        "ex_sts_statistics/main.cpp#sts_cov_estimators_usage"
+        "ex_stats/main.cpp#stats_cov_estimators_usage"
       ],
       "example_mode": "run",
       "status": "done",
@@ -2928,16 +2928,16 @@
     },
     {
       "name": "ShrunkCovariance",
-      "module": "sts",
-      "header": "sts/sts_cov_estimators.h",
+      "module": "stats",
+      "header": "stats/stats_cov_estimators.h",
       "origin": "sklearn",
       "mne_c_tool": null,
       "mne_python": "mne.cov (compute_covariance methods)",
       "sklearn": "sklearn.covariance.LedoitWolf, OAS (assume_centered=True)",
-      "test": "test_sts_cov_estimators",
-      "example": "ex_sts_statistics",
+      "test": "test_stats_cov_estimators",
+      "example": "ex_stats",
       "example_snippet": [
-        "ex_sts_statistics/main.cpp#sts_cov_templates_usage"
+        "ex_stats/main.cpp#stats_cov_templates_usage"
       ],
       "example_mode": "run",
       "status": "done",
@@ -2950,16 +2950,16 @@
     },
     {
       "name": "FactorAnalysisCovariance",
-      "module": "sts",
-      "header": "sts/sts_cov_estimators.h",
+      "module": "stats",
+      "header": "stats/stats_cov_estimators.h",
       "origin": "sklearn",
       "mne_c_tool": null,
       "mne_python": "mne.cov (compute_covariance methods)",
       "sklearn": "sklearn.decomposition.FactorAnalysis",
-      "test": "test_sts_cov_estimators",
-      "example": "ex_sts_statistics",
+      "test": "test_stats_cov_estimators",
+      "example": "ex_stats",
       "example_snippet": [
-        "ex_sts_statistics/main.cpp#sts_cov_templates_usage"
+        "ex_stats/main.cpp#stats_cov_templates_usage"
       ],
       "example_mode": "run",
       "status": "done",
@@ -2972,16 +2972,16 @@
     },
     {
       "name": "StatsCluster",
-      "module": "sts",
-      "header": "sts/sts_cluster.h",
+      "module": "stats",
+      "header": "stats/stats_cluster.h",
       "origin": "mne-python",
       "mne_c_tool": null,
       "mne_python": "mne.stats.permutation_cluster_test",
       "sklearn": "sklearn.feature_extraction.grid_to_graph (adjacency only)",
-      "test": "test_sts_cluster",
-      "example": "ex_sts_statistics",
+      "test": "test_stats_cluster",
+      "example": "ex_stats",
       "example_snippet": [
-        "ex_sts_statistics/main.cpp#stats_cluster_usage"
+        "ex_stats/main.cpp#stats_cluster_usage"
       ],
       "example_mode": "run",
       "status": "done",
@@ -2995,16 +2995,16 @@
     },
     {
       "name": "StatsAdjacency",
-      "module": "sts",
-      "header": "sts/sts_adjacency.h",
+      "module": "stats",
+      "header": "stats/stats_adjacency.h",
       "origin": "mne-python",
       "mne_c_tool": null,
       "mne_python": "mne.stats.combine_adjacency",
       "sklearn": "sklearn.feature_extraction.grid_to_graph",
-      "test": "test_sts_cluster",
-      "example": "ex_sts_statistics",
+      "test": "test_stats_cluster",
+      "example": "ex_stats",
       "example_snippet": [
-        "ex_sts_statistics/main.cpp#stats_adjacency_usage"
+        "ex_stats/main.cpp#stats_adjacency_usage"
       ],
       "example_mode": "run",
       "status": "done",
@@ -6740,16 +6740,16 @@
     },
     {
       "name": "StatsFtest",
-      "module": "sts",
-      "header": "sts/sts_ftest.h",
+      "module": "stats",
+      "header": "stats/stats_ftest.h",
       "origin": "mne-python (scipy/sklearn)",
       "mne_c_tool": null,
       "mne_python": null,
       "sklearn": null,
-      "test": "test_sts_cluster",
-      "example": "ex_sts_statistics",
+      "test": "test_stats_cluster",
+      "example": "ex_stats",
       "example_snippet": [
-        "ex_sts_statistics/main.cpp#stats_ftest_usage"
+        "ex_stats/main.cpp#stats_ftest_usage"
       ],
       "example_mode": "run",
       "status": "documented",
@@ -6761,16 +6761,16 @@
     },
     {
       "name": "StatsMcCorrection",
-      "module": "sts",
-      "header": "sts/sts_correction.h",
+      "module": "stats",
+      "header": "stats/stats_correction.h",
       "origin": "mne-python (scipy/sklearn)",
       "mne_c_tool": null,
       "mne_python": null,
       "sklearn": null,
-      "test": "test_sts_cluster",
-      "example": "ex_sts_statistics",
+      "test": "test_stats_cluster",
+      "example": "ex_stats",
       "example_snippet": [
-        "ex_sts_statistics/main.cpp#stats_mc_correction_usage"
+        "ex_stats/main.cpp#stats_mc_correction_usage"
       ],
       "example_mode": "run",
       "status": "documented",
@@ -6782,16 +6782,16 @@
     },
     {
       "name": "StatsSourceMetrics",
-      "module": "sts",
-      "header": "sts/sts_source_metrics.h",
+      "module": "stats",
+      "header": "stats/stats_source_metrics.h",
       "origin": "mne-python (scipy/sklearn)",
       "mne_c_tool": null,
       "mne_python": null,
       "sklearn": null,
       "test": null,
-      "example": "ex_sts_statistics",
+      "example": "ex_stats",
       "example_snippet": [
-        "ex_sts_statistics/main.cpp#stats_source_metrics_usage"
+        "ex_stats/main.cpp#stats_source_metrics_usage"
       ],
       "example_mode": "run",
       "status": "documented",
@@ -6803,16 +6803,16 @@
     },
     {
       "name": "StatsTtest",
-      "module": "sts",
-      "header": "sts/sts_ttest.h",
+      "module": "stats",
+      "header": "stats/stats_ttest.h",
       "origin": "mne-python (scipy/sklearn)",
       "mne_c_tool": null,
       "mne_python": null,
       "sklearn": null,
-      "test": "test_sts_cluster",
-      "example": "ex_sts_statistics",
+      "test": "test_stats_cluster",
+      "example": "ex_stats",
       "example_snippet": [
-        "ex_sts_statistics/main.cpp#stats_ttest_usage"
+        "ex_stats/main.cpp#stats_ttest_usage"
       ],
       "example_mode": "run",
       "status": "documented",
@@ -10244,16 +10244,16 @@
     },
     {
       "name": "StatsClusterResult",
-      "module": "sts",
-      "header": "sts/sts_cluster.h",
+      "module": "stats",
+      "header": "stats/stats_cluster.h",
       "origin": "mne-python (scipy/sklearn)",
       "mne_c_tool": null,
       "mne_python": null,
       "sklearn": null,
       "test": null,
-      "example": "ex_sts_statistics",
+      "example": "ex_stats",
       "example_snippet": [
-        "ex_sts_statistics/main.cpp#stats_cluster_usage"
+        "ex_stats/main.cpp#stats_cluster_usage"
       ],
       "example_mode": "run",
       "status": "documented",
@@ -10265,16 +10265,16 @@
     },
     {
       "name": "StatsFtestResult",
-      "module": "sts",
-      "header": "sts/sts_ftest.h",
+      "module": "stats",
+      "header": "stats/stats_ftest.h",
       "origin": "mne-python (scipy/sklearn)",
       "mne_c_tool": null,
       "mne_python": null,
       "sklearn": null,
       "test": null,
-      "example": "ex_sts_statistics",
+      "example": "ex_stats",
       "example_snippet": [
-        "ex_sts_statistics/main.cpp#stats_ftest_usage"
+        "ex_stats/main.cpp#stats_ftest_usage"
       ],
       "example_mode": "run",
       "status": "documented",
@@ -10286,16 +10286,16 @@
     },
     {
       "name": "StatsTtestResult",
-      "module": "sts",
-      "header": "sts/sts_ttest.h",
+      "module": "stats",
+      "header": "stats/stats_ttest.h",
       "origin": "mne-python (scipy/sklearn)",
       "mne_c_tool": null,
       "mne_python": null,
       "sklearn": null,
       "test": null,
-      "example": "ex_sts_statistics",
+      "example": "ex_stats",
       "example_snippet": [
-        "ex_sts_statistics/main.cpp#stats_ttest_usage"
+        "ex_stats/main.cpp#stats_ttest_usage"
       ],
       "example_mode": "run",
       "status": "documented",
@@ -15881,7 +15881,7 @@
         "status": "partial",
         "mne_cpp": "mne::StatsAdjacency::fromChannelPositions",
         "note": "distance threshold (3x median nearest neighbour), not mne's Delaunay or system templates",
-        "test": "test_sts_cluster"
+        "test": "test_stats_cluster"
       },
       {
         "python": "mne.channels.find_layout",
@@ -16076,9 +16076,9 @@
       {
         "python": "mne.compute_covariance",
         "status": "implemented",
-        "mne_cpp": "StsCovEstimators / RtCov",
+        "mne_cpp": "StatsCovEstimators / RtCov",
         "note": "epochs covariance",
-        "test": "test_sts_cov_estimators"
+        "test": "test_stats_cov_estimators"
       },
       {
         "python": "mne.compute_proj_epochs",
@@ -16113,9 +16113,9 @@
       {
         "python": "mne.compute_raw_covariance",
         "status": "implemented",
-        "mne_cpp": "StsCovEstimators",
+        "mne_cpp": "StatsCovEstimators",
         "note": "raw covariance",
-        "test": "test_sts_cov_estimators"
+        "test": "test_stats_cov_estimators"
       },
       {
         "python": "mne.compute_source_morph",
@@ -17884,7 +17884,7 @@
         "status": "implemented",
         "mne_cpp": "StatsAdjacency::fromSourceSpace",
         "note": "",
-        "test": "test_sts_cluster",
+        "test": "test_stats_cluster",
         "equivalence": "equivalent"
       },
       {
@@ -17892,7 +17892,7 @@
         "status": "implemented",
         "mne_cpp": "StatsAdjacency",
         "note": "",
-        "test": "test_sts_cluster",
+        "test": "test_stats_cluster",
         "equivalence": "equivalent"
       },
       {
@@ -17906,7 +17906,7 @@
         "status": "implemented",
         "mne_cpp": "StatsAdjacency::fromSourceSpaceTemporal",
         "note": "",
-        "test": "test_sts_cluster",
+        "test": "test_stats_cluster",
         "equivalence": "equivalent"
       },
       {
@@ -17914,7 +17914,7 @@
         "status": "implemented",
         "mne_cpp": "StatsAdjacency",
         "note": "",
-        "test": "test_sts_cluster",
+        "test": "test_stats_cluster",
         "equivalence": "equivalent"
       },
       {
@@ -17929,7 +17929,7 @@
         "status": "implemented",
         "mne_cpp": "mne::StatsMcCorrection::bonferroni",
         "note": "",
-        "test": "test_sts_cluster",
+        "test": "test_stats_cluster",
         "equivalence": "equivalent"
       },
       {
@@ -17943,7 +17943,7 @@
         "status": "implemented",
         "mne_cpp": "mne::StatsAdjacency::combine",
         "note": "integer dimensions via StatsAdjacency::chain",
-        "test": "test_sts_cluster",
+        "test": "test_stats_cluster",
         "equivalence": "equivalent"
       },
       {
@@ -17957,7 +17957,7 @@
         "status": "implemented",
         "mne_cpp": "StatsCluster f-test",
         "note": "",
-        "test": "test_sts_cluster",
+        "test": "test_stats_cluster",
         "equivalence": "equivalent"
       },
       {
@@ -17971,7 +17971,7 @@
         "status": "implemented",
         "mne_cpp": "mne::StatsMcCorrection::fdr",
         "note": "",
-        "test": "test_sts_cluster",
+        "test": "test_stats_cluster",
         "equivalence": "equivalent"
       },
       {
@@ -17991,7 +17991,7 @@
         "status": "implemented",
         "mne_cpp": "StatsCluster::oneSamplePermutationTest",
         "note": "",
-        "test": "test_sts_cluster",
+        "test": "test_stats_cluster",
         "equivalence": "equivalent"
       },
       {
@@ -17999,7 +17999,7 @@
         "status": "implemented",
         "mne_cpp": "StatsCluster::fTestPermutationTest",
         "note": "",
-        "test": "test_sts_cluster",
+        "test": "test_stats_cluster",
         "equivalence": "equivalent"
       },
       {
@@ -18007,7 +18007,7 @@
         "status": "implemented",
         "mne_cpp": "mne::StatsTtest::permutation",
         "note": "",
-        "test": "test_sts_cluster",
+        "test": "test_stats_cluster",
         "equivalence": "equivalent"
       },
       {
@@ -18015,7 +18015,7 @@
         "status": "implemented",
         "mne_cpp": "StatsCluster",
         "note": "",
-        "test": "test_sts_cluster",
+        "test": "test_stats_cluster",
         "equivalence": "equivalent"
       },
       {
@@ -18023,7 +18023,7 @@
         "status": "implemented",
         "mne_cpp": "StatsCluster",
         "note": "",
-        "test": "test_sts_cluster",
+        "test": "test_stats_cluster",
         "equivalence": "equivalent"
       },
       {
@@ -18037,7 +18037,7 @@
         "status": "implemented",
         "mne_cpp": "StatsCluster",
         "note": "",
-        "test": "test_sts_cluster",
+        "test": "test_stats_cluster",
         "equivalence": "equivalent"
       },
       {
@@ -18045,7 +18045,7 @@
         "status": "implemented",
         "mne_cpp": "StatsCluster t-test",
         "note": "",
-        "test": "test_sts_cluster",
+        "test": "test_stats_cluster",
         "equivalence": "equivalent"
       },
       {
@@ -18482,43 +18482,43 @@
       "priority": "high"
     },
     {
-      "mne_cpp_class": "StsCovEstimators (ledoitWolf)",
-      "mne_cpp_header": "sts/sts_cov_estimators.h",
+      "mne_cpp_class": "StatsCovEstimators (ledoitWolf)",
+      "mne_cpp_header": "stats/stats_cov_estimators.h",
       "skigen_class": "Skigen::Covariance::LedoitWolf",
       "skigen_status": "done",
-      "migration_action": "Refactored: StsCovEstimators::ledoitWolf delegates to Skigen::LedoitWolf",
+      "migration_action": "Refactored: StatsCovEstimators::ledoitWolf delegates to Skigen::LedoitWolf",
       "priority": "medium"
     },
     {
-      "mne_cpp_class": "StsCovEstimators (oas)",
-      "mne_cpp_header": "sts/sts_cov_estimators.h",
+      "mne_cpp_class": "StatsCovEstimators (oas)",
+      "mne_cpp_header": "stats/stats_cov_estimators.h",
       "skigen_class": "Skigen::Covariance::OAS",
       "skigen_status": "done",
-      "migration_action": "Refactored: StsCovEstimators::oas delegates to Skigen::OAS",
+      "migration_action": "Refactored: StatsCovEstimators::oas delegates to Skigen::OAS",
       "priority": "medium"
     },
     {
-      "mne_cpp_class": "StsCovEstimators (pca)",
-      "mne_cpp_header": "sts/sts_cov_estimators.h",
+      "mne_cpp_class": "StatsCovEstimators (pca)",
+      "mne_cpp_header": "stats/stats_cov_estimators.h",
       "skigen_class": "Skigen::Decomposition::PCA",
       "skigen_status": "exists",
-      "migration_action": "StsCovEstimators::pca() can delegate eigendecomposition to Skigen::PCA",
+      "migration_action": "StatsCovEstimators::pca() can delegate eigendecomposition to Skigen::PCA",
       "priority": "low"
     },
     {
-      "mne_cpp_class": "StsCovEstimators (factorAnalysis)",
-      "mne_cpp_header": "sts/sts_cov_estimators.h",
+      "mne_cpp_class": "StatsCovEstimators (factorAnalysis)",
+      "mne_cpp_header": "stats/stats_cov_estimators.h",
       "skigen_class": "Skigen::Decomposition::FactorAnalysis",
       "skigen_status": "done",
-      "migration_action": "Refactored: StsCovEstimators::factorAnalysis delegates to Skigen::FactorAnalysis",
+      "migration_action": "Refactored: StatsCovEstimators::factorAnalysis delegates to Skigen::FactorAnalysis",
       "priority": "medium"
     },
     {
-      "mne_cpp_class": "StsCovEstimators (autoSelect / cross-validation)",
-      "mne_cpp_header": "sts/sts_cov_estimators.h",
+      "mne_cpp_class": "StatsCovEstimators (autoSelect / cross-validation)",
+      "mne_cpp_header": "stats/stats_cov_estimators.h",
       "skigen_class": "Skigen::ModelSelection::CrossValidation",
       "skigen_status": "exists",
-      "migration_action": "StsCovEstimators::autoSelect can delegate CV loop to Skigen::ModelSelection",
+      "migration_action": "StatsCovEstimators::autoSelect can delegate CV loop to Skigen::ModelSelection",
       "priority": "low"
     }
   ],
@@ -19807,7 +19807,7 @@
         ],
         "level": "advanced"
       },
-      "ex_sts_statistics": {
+      "ex_stats": {
         "title": "Statistical tests on data with known answers",
         "tasks": [
           "statistics-ml"

@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: BSD-3-Clause
  * Copyright (c) 2026 MNE-CPP Authors
  *
- * @file     sts_cluster.h
+ * @file     stats_cluster.h
  * @author   Christoph Dinh <christoph.dinh@mne-cpp.org>
  * @since    2.2.0
  * @date     April 2026
@@ -32,15 +32,15 @@
  * Smith & Nichols (2009), NeuroImage 44(1).
  */
 
-#ifndef STS_CLUSTER_H
-#define STS_CLUSTER_H
+#ifndef STATS_CLUSTER_H
+#define STATS_CLUSTER_H
 
 //=============================================================================================================
 // INCLUDES
 //=============================================================================================================
 
-#include "sts_global.h"
-#include "sts_types.h"
+#include "stats_global.h"
+#include "stats_types.h"
 
 //=============================================================================================================
 // EIGEN INCLUDES
@@ -69,9 +69,9 @@ namespace mne
  *
  * @brief Per-call output of a cluster permutation test: observed statistic map, cluster masses, cluster p-values and cluster labels.
  *
- * @snippet ex_sts_statistics/main.cpp stats_cluster_usage
+ * @snippet ex_stats/main.cpp stats_cluster_usage
  */
-struct STSSHARED_EXPORT StatsClusterResult
+struct STATSSHARED_EXPORT StatsClusterResult
 {
     Eigen::MatrixXd matTObs;             /**< Observed t-statistic map (nChannels x nTimes). */
     std::vector<double> vecClusterStats; /**< Sum of t-values for each observed cluster. */
@@ -86,9 +86,9 @@ struct STSSHARED_EXPORT StatsClusterResult
  *
  * @brief Maris-Oostenveld cluster-mass permutation tests and Threshold-Free Cluster Enhancement on (channel,time) or (vertex,time) statistic maps.
  *
- * @snippet ex_sts_statistics/main.cpp stats_cluster_usage
+ * @snippet ex_stats/main.cpp stats_cluster_usage
  */
-class STSSHARED_EXPORT StatsCluster
+class STATSSHARED_EXPORT StatsCluster
 {
 public:
     //=========================================================================================================
@@ -273,4 +273,4 @@ private:
 
 } // namespace mne
 
-#endif // STS_CLUSTER_H
+#endif // STATS_CLUSTER_H

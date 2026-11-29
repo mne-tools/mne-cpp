@@ -3,14 +3,14 @@
  * SPDX-License-Identifier: BSD-3-Clause
  * Copyright (c) 2026 MNE-CPP Authors
  *
- * @file     sts_ttest.h
+ * @file     stats_ttest.h
  * @author   Christoph Dinh <christoph.dinh@mne-cpp.org>
  * @since    2.2.0
  * @date     April 2026
  * @brief    Frequentist Student's t-tests with exact p-values via the regularised incomplete beta function.
  *
  * Provides the three single-sample / paired / two-sample independent
- * variants of Student's t-test that the rest of mne_sts needs. All three
+ * variants of Student's t-test that the rest of mne_stats needs. All three
  * test the null hypothesis that the mean (or mean difference) equals
  * @c mu, with the alternative selected via @ref mne::StatsTailType
  * (left, right, both). The statistic is the textbook
@@ -30,15 +30,15 @@
  * Recipes 3rd ed., section 6.4.
  */
 
-#ifndef STS_TTEST_H
-#define STS_TTEST_H
+#ifndef STATS_TTEST_H
+#define STATS_TTEST_H
 
 //=============================================================================================================
 // INCLUDES
 //=============================================================================================================
 
-#include "sts_global.h"
-#include "sts_types.h"
+#include "stats_global.h"
+#include "stats_types.h"
 
 //=============================================================================================================
 // EIGEN INCLUDES
@@ -59,9 +59,9 @@ namespace mne
  *
  * @brief Per-call output of a Student t-test: t-statistics, p-values and degrees of freedom.
  *
- * @snippet ex_sts_statistics/main.cpp stats_ttest_usage
+ * @snippet ex_stats/main.cpp stats_ttest_usage
  */
-struct STSSHARED_EXPORT StatsTtestResult
+struct STATSSHARED_EXPORT StatsTtestResult
 {
     Eigen::MatrixXd matTstat; /**< t-statistics (same shape as input columns). */
     Eigen::MatrixXd matPval;  /**< p-values. */
@@ -74,9 +74,9 @@ struct STSSHARED_EXPORT StatsTtestResult
  *
  * @brief One-sample, paired and independent two-sample Student t-tests with exact p-values via the regularised incomplete beta function.
  *
- * @snippet ex_sts_statistics/main.cpp stats_ttest_usage
+ * @snippet ex_stats/main.cpp stats_ttest_usage
  */
-class STSSHARED_EXPORT StatsTtest
+class STATSSHARED_EXPORT StatsTtest
 {
 public:
     //=========================================================================================================
@@ -185,4 +185,4 @@ private:
 
 } // namespace mne
 
-#endif // STS_TTEST_H
+#endif // STATS_TTEST_H

@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: BSD-3-Clause
  * Copyright (c) 2026 MNE-CPP Authors
  *
- * @file     test_sts_cluster.cpp
+ * @file     test_stats_cluster.cpp
  * @author   Christoph Dinh <christoph.dinh@mne-cpp.org>
  * @since    2.2.0
  * @date     April, 2026
@@ -14,11 +14,11 @@
 // INCLUDES
 //=============================================================================================================
 
-#include <mne/sts/sts_adjacency.h>
-#include <mne/sts/sts_cluster.h>
-#include <mne/sts/sts_ttest.h>
-#include <mne/sts/sts_ftest.h>
-#include <mne/sts/sts_correction.h>
+#include <mne/stats/stats_adjacency.h>
+#include <mne/stats/stats_cluster.h>
+#include <mne/stats/stats_ttest.h>
+#include <mne/stats/stats_ftest.h>
+#include <mne/stats/stats_correction.h>
 
 //=============================================================================================================
 // QT INCLUDES
@@ -50,11 +50,11 @@ using namespace Eigen;
 
 //=============================================================================================================
 /**
- * DECLARE CLASS TestStsCluster
+ * DECLARE CLASS TestStatsCluster
  *
- * @brief The TestStsCluster class provides tests for the STS statistics library.
+ * @brief The TestStatsCluster class provides tests for the STS statistics library.
  */
-class TestStsCluster : public QObject
+class TestStatsCluster : public QObject
 {
     Q_OBJECT
 
@@ -109,13 +109,13 @@ private:
 
 //=============================================================================================================
 
-void TestStsCluster::initTestCase()
+void TestStatsCluster::initTestCase()
 {
 }
 
 //=============================================================================================================
 
-Eigen::SparseMatrix<int> TestStsCluster::createChainAdjacency(int n) const
+Eigen::SparseMatrix<int> TestStatsCluster::createChainAdjacency(int n) const
 {
     // Simple chain adjacency: each vertex connected to its neighbors
     SparseMatrix<int> adj(n, n);
@@ -130,7 +130,7 @@ Eigen::SparseMatrix<int> TestStsCluster::createChainAdjacency(int n) const
 
 //=============================================================================================================
 
-void TestStsCluster::testTtestOneSample()
+void TestStatsCluster::testTtestOneSample()
 {
     // 20 observations, 5 spatial points — test against mu=0
     MatrixXd data = MatrixXd::Random(20, 5) + MatrixXd::Constant(20, 5, 2.0);
@@ -150,7 +150,7 @@ void TestStsCluster::testTtestOneSample()
 
 //=============================================================================================================
 
-void TestStsCluster::testTtestOneSampleZeroMean()
+void TestStatsCluster::testTtestOneSampleZeroMean()
 {
     // Large sample of zero-mean noise — should not reject H0
     MatrixXd data = MatrixXd::Random(100, 3);
@@ -166,7 +166,7 @@ void TestStsCluster::testTtestOneSampleZeroMean()
 
 //=============================================================================================================
 
-void TestStsCluster::testTtestPaired()
+void TestStatsCluster::testTtestPaired()
 {
     MatrixXd dataA = MatrixXd::Random(15, 4);
     MatrixXd dataB = dataA + MatrixXd::Constant(15, 4, 3.0); // B = A + 3
@@ -184,7 +184,7 @@ void TestStsCluster::testTtestPaired()
 
 //=============================================================================================================
 
-void TestStsCluster::testTtestIndependent()
+void TestStatsCluster::testTtestIndependent()
 {
     MatrixXd dataA = MatrixXd::Random(20, 3);
     MatrixXd dataB = MatrixXd::Random(25, 3) + MatrixXd::Constant(25, 3, 5.0);
@@ -201,7 +201,7 @@ void TestStsCluster::testTtestIndependent()
 
 //=============================================================================================================
 
-void TestStsCluster::testTtestDegreesOfFreedom()
+void TestStatsCluster::testTtestDegreesOfFreedom()
 {
     MatrixXd data = MatrixXd::Random(30, 2);
     StatsTtestResult result = StatsTtest::oneSample(data, 0.0);
@@ -210,7 +210,7 @@ void TestStsCluster::testTtestDegreesOfFreedom()
 
 //=============================================================================================================
 
-void TestStsCluster::testFtestOneWay()
+void TestStatsCluster::testFtestOneWay()
 {
     // Three groups with distinct means
     std::vector<MatrixXd> groups;
@@ -232,7 +232,7 @@ void TestStsCluster::testFtestOneWay()
 
 //=============================================================================================================
 
-void TestStsCluster::testFtestEqualGroups()
+void TestStatsCluster::testFtestEqualGroups()
 {
     // Three groups from same distribution — should not reject H0
     std::vector<MatrixXd> groups;
@@ -250,7 +250,7 @@ void TestStsCluster::testFtestEqualGroups()
 
 //=============================================================================================================
 
-void TestStsCluster::testFtestDegreesOfFreedom()
+void TestStatsCluster::testFtestDegreesOfFreedom()
 {
     std::vector<MatrixXd> groups;
     groups.push_back(MatrixXd::Random(10, 2));
@@ -265,7 +265,7 @@ void TestStsCluster::testFtestDegreesOfFreedom()
 
 //=============================================================================================================
 
-void TestStsCluster::testBonferroni()
+void TestStatsCluster::testBonferroni()
 {
     MatrixXd pVals(1, 5);
     pVals << 0.01, 0.04, 0.005, 0.10, 0.03;
@@ -284,7 +284,7 @@ void TestStsCluster::testBonferroni()
 
 //=============================================================================================================
 
-void TestStsCluster::testHolmBonferroni()
+void TestStatsCluster::testHolmBonferroni()
 {
     MatrixXd pVals(1, 4);
     pVals << 0.01, 0.04, 0.005, 0.10;
@@ -302,7 +302,7 @@ void TestStsCluster::testHolmBonferroni()
 
 //=============================================================================================================
 
-void TestStsCluster::testFdr()
+void TestStatsCluster::testFdr()
 {
     MatrixXd pVals(1, 5);
     pVals << 0.001, 0.01, 0.05, 0.10, 0.50;
@@ -320,7 +320,7 @@ void TestStsCluster::testFdr()
 
 //=============================================================================================================
 
-void TestStsCluster::testCorrectionBounds()
+void TestStatsCluster::testCorrectionBounds()
 {
     // Corrected p-values should never exceed 1.0
     MatrixXd pVals(1, 3);
@@ -334,7 +334,7 @@ void TestStsCluster::testCorrectionBounds()
 
 //=============================================================================================================
 
-void TestStsCluster::testClusterPermutationBasic()
+void TestStatsCluster::testClusterPermutationBasic()
 {
     // Two groups of 10 observations across 8 spatial points.
     // StatsCluster::permutationTest expects each observation as a
@@ -367,7 +367,7 @@ void TestStsCluster::testClusterPermutationBasic()
 
 //=============================================================================================================
 
-void TestStsCluster::testClusterPermutationNullDistribution()
+void TestStatsCluster::testClusterPermutationNullDistribution()
 {
     // Same distribution in both groups — should not find significant clusters
     int nObs = 15;
@@ -396,7 +396,7 @@ void TestStsCluster::testClusterPermutationNullDistribution()
 
 //=============================================================================================================
 
-void TestStsCluster::testClusterPermutationStrongEffect()
+void TestStatsCluster::testClusterPermutationStrongEffect()
 {
     // Strong signal at spatial points 2-5 — should detect a cluster there
     int nObs = 20;
@@ -432,7 +432,7 @@ void TestStsCluster::testClusterPermutationStrongEffect()
 
 //=============================================================================================================
 
-void TestStsCluster::testClusterPvalueFloorOneSampleAndFtest()
+void TestStatsCluster::testClusterPvalueFloorOneSampleAndFtest()
 {
     // An effect no permutation reaches: p must be exactly 1/(nPerm+1), as in mne-python
     const int nSpace = 6;
@@ -459,7 +459,7 @@ void TestStsCluster::testClusterPvalueFloorOneSampleAndFtest()
 
 //=============================================================================================================
 
-MatrixXd TestStsCluster::oracleObservations(int nObs, int offset, double shiftFirstThree, double shiftRest)
+MatrixXd TestStatsCluster::oracleObservations(int nObs, int offset, double shiftFirstThree, double shiftRest)
 {
     MatrixXd x(nObs, 5);
     for (int s = 0; s < nObs; ++s) {
@@ -473,7 +473,7 @@ MatrixXd TestStsCluster::oracleObservations(int nObs, int offset, double shiftFi
 
 //=============================================================================================================
 
-MatrixXd TestStsCluster::oracleSubject(int s, int group)
+MatrixXd TestStatsCluster::oracleSubject(int s, int group)
 {
     // 6 vertices x 4 times; group < 0 is the one-sample data set with a positive and a negative bump
     MatrixXd x(6, 4);
@@ -494,7 +494,7 @@ MatrixXd TestStsCluster::oracleSubject(int s, int group)
 
 //=============================================================================================================
 
-void TestStsCluster::compareValues(const MatrixXd& got, const QVector<double>& expected, double tol)
+void TestStatsCluster::compareValues(const MatrixXd& got, const QVector<double>& expected, double tol)
 {
     QCOMPARE(static_cast<int>(got.size()), static_cast<int>(expected.size()));
     for (int i = 0; i < expected.size(); ++i) {
@@ -506,7 +506,7 @@ void TestStsCluster::compareValues(const MatrixXd& got, const QVector<double>& e
 
 //=============================================================================================================
 
-QStringList TestStsCluster::upperEdges(const SparseMatrix<int>& adjacency)
+QStringList TestStatsCluster::upperEdges(const SparseMatrix<int>& adjacency)
 {
     QStringList edges;
     for (int k = 0; k < adjacency.outerSize(); ++k) {
@@ -522,7 +522,7 @@ QStringList TestStsCluster::upperEdges(const SparseMatrix<int>& adjacency)
 
 //=============================================================================================================
 
-void TestStsCluster::testPermutationTtestMatchesMne()
+void TestStatsCluster::testPermutationTtestMatchesMne()
 {
     // Reference values produced by mne.stats.permutation_t_test(X, n_permutations=10000, tail) (mne 1.11): with
     // 8 samples that is the exact test. X[i, j] = sin(1.1 i + 0.7 j) + 0.4 (j == 1) + 0.9 (j == 3).
@@ -552,7 +552,7 @@ void TestStsCluster::testPermutationTtestMatchesMne()
 
 //=============================================================================================================
 
-void TestStsCluster::testTtestsMatchScipy()
+void TestStatsCluster::testTtestsMatchScipy()
 {
     const MatrixXd a = oracleObservations(9, 0, 0.6, 0.0);
     const MatrixXd b = oracleObservations(12, 20, 0.0, 0.0);
@@ -614,7 +614,7 @@ void TestStsCluster::testTtestsMatchScipy()
 
 //=============================================================================================================
 
-void TestStsCluster::testFtestMatchesScipy()
+void TestStatsCluster::testFtestMatchesScipy()
 {
     const StatsFtestResult f = StatsFtest::oneWay({oracleObservations(9, 0, 0.6, 0.0),
                                                    oracleObservations(12, 20, 0.0, 0.0),
@@ -635,7 +635,7 @@ void TestStsCluster::testFtestMatchesScipy()
 
 //=============================================================================================================
 
-void TestStsCluster::testCorrectionsMatchMne()
+void TestStatsCluster::testCorrectionsMatchMne()
 {
     MatrixXd pv(2, 4);
     // Column-major fill, so the flat order is the reference order
@@ -675,7 +675,7 @@ void TestStsCluster::testCorrectionsMatchMne()
 
 //=============================================================================================================
 
-void TestStsCluster::testCombineAdjacencyMatchesMne()
+void TestStatsCluster::testCombineAdjacencyMatchesMne()
 {
     // Reference values produced by mne.stats.combine_adjacency(3, A, 2) (mne 1.11), A with edges 0-1, 1-2, 1-3:
     // 24 x 24, diagonal set, these upper off-diagonal edges.
@@ -697,7 +697,7 @@ void TestStsCluster::testCombineAdjacencyMatchesMne()
 
 //=============================================================================================================
 
-void TestStsCluster::testTrisAdjacencyMatchesMne()
+void TestStatsCluster::testTrisAdjacencyMatchesMne()
 {
     MatrixX3i tris(4, 3);
     tris << 0, 1, 2, 1, 3, 2, 2, 3, 4, 3, 5, 4;
@@ -731,7 +731,7 @@ void TestStsCluster::testTrisAdjacencyMatchesMne()
 
 //=============================================================================================================
 
-void TestStsCluster::testTfceMatchesMne()
+void TestStatsCluster::testTfceMatchesMne()
 {
     MatrixX3i tris(4, 3);
     tris << 0, 1, 2, 1, 3, 2, 2, 3, 4, 3, 5, 4;
@@ -755,7 +755,7 @@ void TestStsCluster::testTfceMatchesMne()
 
 //=============================================================================================================
 
-void TestStsCluster::testClusterThresholdMatchesMne()
+void TestStatsCluster::testClusterThresholdMatchesMne()
 {
     // mne's automatic threshold for a paired/one-sample test with 9 subjects at p = 0.05:
     // -scipy.stats.t.ppf(0.05 / (1 + (tail == 0)), 8), i.e. the one-tailed quantile for a one-tailed test
@@ -778,7 +778,7 @@ void TestStsCluster::testClusterThresholdMatchesMne()
 
 //=============================================================================================================
 
-void TestStsCluster::testClusterSumsMatchMne()
+void TestStatsCluster::testClusterSumsMatchMne()
 {
     MatrixX3i tris(4, 3);
     tris << 0, 1, 2, 1, 3, 2, 2, 3, 4, 3, 5, 4;
@@ -831,7 +831,7 @@ void TestStsCluster::testClusterSumsMatchMne()
 
 //=============================================================================================================
 
-void TestStsCluster::cleanupTestCase()
+void TestStatsCluster::cleanupTestCase()
 {
 }
 
@@ -839,5 +839,5 @@ void TestStsCluster::cleanupTestCase()
 // MAIN
 //=============================================================================================================
 
-QTEST_GUILESS_MAIN(TestStsCluster)
-#include "test_sts_cluster.moc"
+QTEST_GUILESS_MAIN(TestStatsCluster)
+#include "test_stats_cluster.moc"

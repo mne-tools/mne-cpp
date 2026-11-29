@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: BSD-3-Clause
  * Copyright (c) 2026 MNE-CPP Authors
  *
- * @file     sts_types.h
+ * @file     stats_types.h
  * @author   Christoph Dinh <christoph.dinh@mne-cpp.org>
  * @since    2.2.0
  * @date     April 2026
@@ -12,14 +12,14 @@
  * Centralising the @ref mne::StatsTailType (left / right / both) and
  * @ref mne::StatsCorrection (none, Bonferroni, FDR, cluster
  * permutation) enums in a header with no Qt or Eigen dependency lets
- * lightweight modules - notably @c sts_ttest and @c sts_ftest - take
+ * lightweight modules - notably @c stats_ttest and @c stats_ftest - take
  * the same tail argument as the cluster permutation entry points in
- * @c sts_cluster without dragging the rest of mne_sts into client
+ * @c stats_cluster without dragging the rest of mne_stats into client
  * translation units.
  */
 
-#ifndef STS_TYPES_H
-#define STS_TYPES_H
+#ifndef STATS_TYPES_H
+#define STATS_TYPES_H
 
 //=============================================================================================================
 // DEFINE NAMESPACE mne
@@ -57,4 +57,4 @@ enum class StatsCorrection
 
 } // namespace mne
 
-#endif // STS_TYPES_H
+#endif // STATS_TYPES_H

@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: BSD-3-Clause
  * Copyright (c) 2026 MNE-CPP Authors
  *
- * @file     sts_cov_estimators.h
+ * @file     stats_cov_estimators.h
  * @author   Christoph Dinh <christoph.dinh@mne-cpp.org>
  * @since    2.2.0
  * @date     April 2026
@@ -14,7 +14,7 @@
  * and unusable as the @c C operator in MNE/dSPM/sLORETA inverse
  * solutions. This module provides the same family of regularised
  * estimators as @c mne.compute_covariance with @c method='auto', so
- * mne_sts users get a numerically well-conditioned covariance regardless
+ * mne_stats users get a numerically well-conditioned covariance regardless
  * of how undersampled the input is.
  *
  * Six estimators are exposed: the analytic Ledoit-Wolf shrinkage,
@@ -35,14 +35,14 @@
  * Engemann & Gramfort (2015), NeuroImage 108.
  */
 
-#ifndef STS_COV_ESTIMATORS_H
-#define STS_COV_ESTIMATORS_H
+#ifndef STATS_COV_ESTIMATORS_H
+#define STATS_COV_ESTIMATORS_H
 
 //=============================================================================================================
 // INCLUDES
 //=============================================================================================================
 
-#include "sts_global.h"
+#include "stats_global.h"
 
 //=============================================================================================================
 // EIGEN INCLUDES
@@ -76,7 +76,7 @@ namespace mne
  *
  * @tparam Scalar   float or double.
  *
- * @snippet ex_sts_statistics/main.cpp sts_cov_templates_usage
+ * @snippet ex_stats/main.cpp stats_cov_templates_usage
  */
 template<class Scalar>
 struct ShrunkCovariance
@@ -91,7 +91,7 @@ struct ShrunkCovariance
  *
  * @tparam Scalar   float or double.
  *
- * @snippet ex_sts_statistics/main.cpp sts_cov_templates_usage
+ * @snippet ex_stats/main.cpp stats_cov_templates_usage
  */
 template<class Scalar>
 struct FactorAnalysisCovariance
@@ -255,9 +255,9 @@ FactorAnalysisCovariance<typename Derived::Scalar> factor_analysis_covariance(co
  *
  * @brief Regularised covariance estimators (Ledoit-Wolf, OAS, fixed-diagonal, PCA, Factor Analysis, cross-validated auto-select) matching the MNE-Python compute_covariance() API.
  *
- * @snippet ex_sts_statistics/main.cpp sts_cov_estimators_usage
+ * @snippet ex_stats/main.cpp stats_cov_estimators_usage
  */
-class STSSHARED_EXPORT StsCovEstimators
+class STATSSHARED_EXPORT StatsCovEstimators
 {
 public:
     //=========================================================================================================
@@ -379,4 +379,4 @@ public:
 
 } // namespace mne
 
-#endif // STS_COV_ESTIMATORS_H
+#endif // STATS_COV_ESTIMATORS_H

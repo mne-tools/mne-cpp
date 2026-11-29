@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: BSD-3-Clause
  * Copyright (c) 2026 MNE-CPP Authors
  *
- * @file     sts_source_metrics.h
+ * @file     stats_source_metrics.h
  * @author   Christoph Dinh <christoph.dinh@mne-cpp.org>
  * @since    2.2.0
  * @date     April 2026
@@ -30,14 +30,14 @@
  * NeuroImage 31(1); Dinh et al. (2021), Front. Neurosci. 15.
  */
 
-#ifndef STS_SOURCE_METRICS_H
-#define STS_SOURCE_METRICS_H
+#ifndef STATS_SOURCE_METRICS_H
+#define STATS_SOURCE_METRICS_H
 
 //=============================================================================================================
 // INCLUDES
 //=============================================================================================================
 
-#include "sts_global.h"
+#include "stats_global.h"
 
 //=============================================================================================================
 // EIGEN INCLUDES
@@ -62,9 +62,9 @@ namespace mne
  *
  * @brief Peak localisation error and spatial dispersion metrics for evaluating distributed M/EEG inverse solutions.
  *
- * @snippet ex_sts_statistics/main.cpp stats_source_metrics_usage
+ * @snippet ex_stats/main.cpp stats_source_metrics_usage
  */
-class STSSHARED_EXPORT StatsSourceMetrics
+class STATSSHARED_EXPORT StatsSourceMetrics
 {
 public:
     //=========================================================================================================
@@ -110,4 +110,4 @@ public:
 
 } // namespace mne
 
-#endif // STS_SOURCE_METRICS_H
+#endif // STATS_SOURCE_METRICS_H

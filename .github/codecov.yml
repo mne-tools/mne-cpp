@@ -133,10 +133,10 @@ component_management:
       name: libs/mne/mri
       paths:
         - src/libs/mne/mri/**
-    - component_id: libs_sts
-      name: libs/mne/sts
+    - component_id: libs_stats
+      name: libs/mne/stats
       paths:
-        - src/libs/mne/sts/**
+        - src/libs/mne/stats/**
     - component_id: libs_base
       name: libs/mne/base
       paths:

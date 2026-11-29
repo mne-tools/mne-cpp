@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: BSD-3-Clause
  * Copyright (c) 2026 MNE-CPP Authors
  *
- * @file     sts_correction.h
+ * @file     stats_correction.h
  * @author   Christoph Dinh <christoph.dinh@mne-cpp.org>
  * @since    2.2.0
  * @date     April 2026
@@ -27,14 +27,14 @@
  * Benjamini & Hochberg (1995), JRSS-B 57(1).
  */
 
-#ifndef STS_CORRECTION_H
-#define STS_CORRECTION_H
+#ifndef STATS_CORRECTION_H
+#define STATS_CORRECTION_H
 
 //=============================================================================================================
 // INCLUDES
 //=============================================================================================================
 
-#include "sts_global.h"
+#include "stats_global.h"
 
 //=============================================================================================================
 // EIGEN INCLUDES
@@ -55,9 +55,9 @@ namespace mne
  *
  * @brief Bonferroni, Holm-Bonferroni and Benjamini-Hochberg FDR adjustments for mass-univariate p-value maps.
  *
- * @snippet ex_sts_statistics/main.cpp stats_mc_correction_usage
+ * @snippet ex_stats/main.cpp stats_mc_correction_usage
  */
-class STSSHARED_EXPORT StatsMcCorrection
+class STATSSHARED_EXPORT StatsMcCorrection
 {
 public:
     //=========================================================================================================
@@ -116,4 +116,4 @@ public:
 
 } // namespace mne
 
-#endif // STS_CORRECTION_H
+#endif // STATS_CORRECTION_H

@@ -3,28 +3,28 @@
 #   Christoph Dinh <christoph.dinh@mne-cpp.org>
 
 cmake_minimum_required(VERSION 3.14)
-project(mne_sts LANGUAGES CXX)
+project(mne_stats LANGUAGES CXX)
 
 set(SOURCES
-    sts_ttest.cpp
-    sts_ftest.cpp
-    sts_correction.cpp
-    sts_adjacency.cpp
-    sts_cluster.cpp
-    sts_source_metrics.cpp
-    sts_cov_estimators.cpp
+    stats_ttest.cpp
+    stats_ftest.cpp
+    stats_correction.cpp
+    stats_adjacency.cpp
+    stats_cluster.cpp
+    stats_source_metrics.cpp
+    stats_cov_estimators.cpp
 )
 
 set(HEADERS
-    sts_global.h
-    sts_types.h
-    sts_ttest.h
-    sts_ftest.h
-    sts_correction.h
-    sts_adjacency.h
-    sts_cluster.h
-    sts_source_metrics.h
-    sts_cov_estimators.h
+    stats_global.h
+    stats_types.h
+    stats_ttest.h
+    stats_ftest.h
+    stats_correction.h
+    stats_adjacency.h
+    stats_cluster.h
+    stats_source_metrics.h
+    stats_cov_estimators.h
 )
 
 add_library(${PROJECT_NAME} ${SOURCES} ${HEADERS})
@@ -43,7 +43,7 @@ target_link_libraries(${PROJECT_NAME} PRIVATE
     ${MNE_LIBS_REQUIRED}
     Eigen3::Eigen)
 
-target_compile_definitions(${PROJECT_NAME} PRIVATE MNE_STS_LIBRARY)
+target_compile_definitions(${PROJECT_NAME} PRIVATE MNE_STATS_LIBRARY)
 
 if(NOT BUILD_SHARED_LIBS)
     target_compile_definitions(${PROJECT_NAME} PRIVATE STATICBUILD)
@@ -59,7 +59,7 @@ install(TARGETS ${PROJECT_NAME} ${MNE_CPP_EXPORT_SET}
 foreach(_header ${HEADERS})
     get_filename_component(_dir "${_header}" DIRECTORY)
     install(FILES "${CMAKE_CURRENT_SOURCE_DIR}/${_header}"
-        DESTINATION include/mne/sts/${_dir}
+        DESTINATION include/mne/stats/${_dir}
         COMPONENT sdk
     )
 endforeach()

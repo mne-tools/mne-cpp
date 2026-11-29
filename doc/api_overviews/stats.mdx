@@ -5,10 +5,10 @@ sidebar_label: "Statistics"
 
 # Statistics Library API
 
-The `mne_sts` library (`mne_sts` namespace) provides statistical testing and evaluation tools for MEG/EEG analysis: parametric tests (t-tests, F-tests), non-parametric cluster permutation testing, multiple comparison correction, covariance estimation with shrinkage methods, spatial adjacency construction, and source-level evaluation metrics.
+The `mne_stats` library (`mne_stats` namespace) provides statistical testing and evaluation tools for MEG/EEG analysis: parametric tests (t-tests, F-tests), non-parametric cluster permutation testing, multiple comparison correction, covariance estimation with shrinkage methods, spatial adjacency construction, and source-level evaluation metrics.
 
 ```cmake
-target_link_libraries(my_app PRIVATE mne_sts)
+target_link_libraries(my_app PRIVATE mne_stats)
 ```
 
 Dependencies: `mne_base`, `mne_math`, `mne_fiff`, Qt6::Core, Eigen3.
@@ -17,18 +17,18 @@ Dependencies: `mne_base`, `mne_math`, `mne_fiff`, Qt6::Core, Eigen3.
 
 | Class / Struct | Header | Description |
 |---|---|---|
-| `StatsTtest` | `sts/sts_ttest.h` | One-sample, paired, and independent t-tests |
-| `StatsTtestResult` | `sts/sts_ttest.h` | Result structure for t-tests (t-statistics, p-values, df) |
-| `StatsFtest` | `sts/sts_ftest.h` | One-way ANOVA F-test |
-| `StatsFtestResult` | `sts/sts_ftest.h` | Result structure for F-tests (F-statistics, p-values, df) |
-| `StatsCluster` | `sts/sts_cluster.h` | Cluster-based permutation testing |
-| `StatsClusterResult` | `sts/sts_cluster.h` | Result structure for cluster permutation tests |
-| `StsCovEstimators` | `sts/sts_cov_estimators.h` | Covariance estimators (Ledoit-Wolf shrinkage) |
-| `StatsAdjacency` | `sts/sts_adjacency.h` | Adjacency matrix construction from channel positions or source spaces |
-| `StatsMcCorrection` | `sts/sts_correction.h` | Multiple comparison correction (Bonferroni, Holm-Bonferroni, FDR) |
-| `StatsSourceMetrics` | `sts/sts_source_metrics.h` | Source-space evaluation metrics (localization error, spatial dispersion) |
+| `StatsTtest` | `stats/stats_ttest.h` | One-sample, paired, and independent t-tests |
+| `StatsTtestResult` | `stats/stats_ttest.h` | Result structure for t-tests (t-statistics, p-values, df) |
+| `StatsFtest` | `stats/stats_ftest.h` | One-way ANOVA F-test |
+| `StatsFtestResult` | `stats/stats_ftest.h` | Result structure for F-tests (F-statistics, p-values, df) |
+| `StatsCluster` | `stats/stats_cluster.h` | Cluster-based permutation testing |
+| `StatsClusterResult` | `stats/stats_cluster.h` | Result structure for cluster permutation tests |
+| `StatsCovEstimators` | `stats/stats_cov_estimators.h` | Covariance estimators (Ledoit-Wolf shrinkage) |
+| `StatsAdjacency` | `stats/stats_adjacency.h` | Adjacency matrix construction from channel positions or source spaces |
+| `StatsMcCorrection` | `stats/stats_correction.h` | Multiple comparison correction (Bonferroni, Holm-Bonferroni, FDR) |
+| `StatsSourceMetrics` | `stats/stats_source_metrics.h` | Source-space evaluation metrics (localization error, spatial dispersion) |
 
-### Enumerations (`sts/sts_types.h`)
+### Enumerations (`stats/stats_types.h`)
 
 | Enum | Values | Description |
 |---|---|---|
@@ -42,7 +42,7 @@ Dependencies: `mne_base`, `mne_math`, `mne_fiff`, Qt6::Core, Eigen3.
 Parametric t-tests: one-sample, paired, and independent two-sample.
 
 ```cpp
-#include <mne/sts/sts_ttest.h>
+#include <mne/stats/stats_ttest.h>
 
 // One-sample t-test (each column tested against mu=0)
 Eigen::MatrixXd data(30, 100);  // 30 subjects × 100 time points
@@ -79,7 +79,7 @@ auto paired = mne::StatsTtest::paired(condA, condB);
 One-way ANOVA F-test for comparing multiple groups:
 
 ```cpp
-#include <mne/sts/sts_ftest.h>
+#include <mne/stats/stats_ftest.h>
 
 QVector<Eigen::MatrixXd> groups;
 groups.append(group1);  // n_obs × n_variables
@@ -115,8 +115,8 @@ auto result = mne::StatsFtest::oneWay(groups);
 Cluster-based permutation test for comparing two conditions while controlling for multiple comparisons through spatial-temporal clustering:
 
 ```cpp
-#include <mne/sts/sts_cluster.h>
-#include <mne/sts/sts_adjacency.h>
+#include <mne/stats/stats_cluster.h>
+#include <mne/stats/stats_adjacency.h>
 
 // Build adjacency matrix from channel positions
 auto adjacency = mne::StatsAdjacency::fromChannelPositions(fiffInfo);
@@ -180,7 +180,7 @@ for (int c = 0; c < result.vecClusterPvals.size(); ++c) {
 Build spatial adjacency matrices for cluster permutation testing:
 
 ```cpp
-#include <mne/sts/sts_adjacency.h>
+#include <mne/stats/stats_adjacency.h>
 
 // From channel positions (distance threshold = 3× median nearest-neighbor distance)
 auto chAdj = mne::StatsAdjacency::fromChannelPositions(info);
@@ -201,18 +201,18 @@ auto srcAdj = mne::StatsAdjacency::fromSourceSpace(tris, nVertices);
 
 ---
 
-## StsCovEstimators
+## StatsCovEstimators
 
 Covariance matrix estimators with shrinkage methods:
 
 ```cpp
-#include <mne/sts/sts_cov_estimators.h>
+#include <mne/stats/stats_cov_estimators.h>
 
 // Zero-mean data: n_channels × n_samples
 Eigen::MatrixXd data(306, 10000);
 
 // Ledoit-Wolf optimal shrinkage estimator
-auto [cov, alpha] = mne::StsCovEstimators::ledoitWolf(data);
+auto [cov, alpha] = mne::StatsCovEstimators::ledoitWolf(data);
 qDebug() << "Shrinkage coefficient:" << alpha;
 // cov: 306 × 306 shrunk covariance matrix
 ```
@@ -232,7 +232,7 @@ The Ledoit-Wolf estimator computes the optimal linear shrinkage coefficient anal
 Multiple comparison correction methods:
 
 ```cpp
-#include <mne/sts/sts_correction.h>
+#include <mne/stats/stats_correction.h>
 
 Eigen::MatrixXd pvals = result.matPval;
 
@@ -261,7 +261,7 @@ auto fdr = mne::StatsMcCorrection::fdr(pvals, 0.05);
 Source-space evaluation metrics for inverse solutions, as used in CMNE evaluation (Dinh et al., 2021):
 
 ```cpp
-#include <mne/sts/sts_source_metrics.h>
+#include <mne/stats/stats_source_metrics.h>
 
 // Peak localization error
 Eigen::Vector3d truePos(0.03, -0.02, 0.06);
@@ -291,10 +291,10 @@ qDebug() << "SD:" << sd << "m";
 
 ```cpp
 #include <mne/fiff/fiff_info.h>
-#include <mne/sts/sts_ttest.h>
-#include <mne/sts/sts_cluster.h>
-#include <mne/sts/sts_adjacency.h>
-#include <mne/sts/sts_correction.h>
+#include <mne/stats/stats_ttest.h>
+#include <mne/stats/stats_cluster.h>
+#include <mne/stats/stats_adjacency.h>
+#include <mne/stats/stats_correction.h>
 
 // Load measurement info for channel positions
 mne::FiffInfo info = ...;
@@ -326,14 +326,14 @@ for (int c = 0; c < clusterResult.vecClusterPvals.size(); ++c) {
 
 ## MNE-Python Cross-Reference
 
-| MNE-CPP (mne_sts) | MNE-Python Equivalent |
+| MNE-CPP (mne_stats) | MNE-Python Equivalent |
 |---|---|
 | `StatsTtest::oneSample` | `scipy.stats.ttest_1samp` |
 | `StatsTtest::paired` | `scipy.stats.ttest_rel` |
 | `StatsTtest::independent` | `scipy.stats.ttest_ind` |
 | `StatsFtest::oneWay` | `scipy.stats.f_oneway` |
 | `StatsCluster::permutationTest` | `mne.stats.spatio_temporal_cluster_test` |
-| `StsCovEstimators::ledoitWolf` | `sklearn.covariance.LedoitWolf` / `mne.compute_covariance(method='ledoit_wolf')` |
+| `StatsCovEstimators::ledoitWolf` | `sklearn.covariance.LedoitWolf` / `mne.compute_covariance(method='ledoit_wolf')` |
 | `StatsAdjacency::fromChannelPositions` | `mne.channels.find_ch_adjacency` |
 | `StatsAdjacency::fromSourceSpace` | `mne.spatial_src_adjacency` |
 | `StatsMcCorrection::bonferroni` | `mne.stats.bonferroni_correction` |

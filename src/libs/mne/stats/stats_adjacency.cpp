@@ -3,11 +3,11 @@
  * SPDX-License-Identifier: BSD-3-Clause
  * Copyright (c) 2026 MNE-CPP Authors
  *
- * @file     sts_adjacency.cpp
+ * @file     stats_adjacency.cpp
  * @author   Christoph Dinh <christoph.dinh@mne-cpp.org>
  * @since    2.2.0
  * @date     April 2026
- * @brief    Implementation of the sensor- and source-space adjacency builders declared in sts_adjacency.h.
+ * @brief    Implementation of the sensor- and source-space adjacency builders declared in stats_adjacency.h.
  *
  * The channel-position constructor extracts the @c r0 entries from
  * @ref mne::FiffInfo, computes the per-channel nearest-neighbour
@@ -26,7 +26,7 @@
 // INCLUDES
 //=============================================================================================================
 
-#include "sts_adjacency.h"
+#include "stats_adjacency.h"
 
 #include <mne/fiff/fiff_ch_info.h>
 

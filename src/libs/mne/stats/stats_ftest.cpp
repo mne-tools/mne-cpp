@@ -3,11 +3,11 @@
  * SPDX-License-Identifier: BSD-3-Clause
  * Copyright (c) 2026 MNE-CPP Authors
  *
- * @file     sts_ftest.cpp
+ * @file     stats_ftest.cpp
  * @author   Christoph Dinh <christoph.dinh@mne-cpp.org>
  * @since    2.2.0
  * @date     April 2026
- * @brief    Implementation of the one-way ANOVA F-test declared in sts_ftest.h.
+ * @brief    Implementation of the one-way ANOVA F-test declared in stats_ftest.h.
  *
  * Computes the grand mean across all groups, then per group adds
  * @c n_g*(mean_g - grand_mean)^2 to the between-group sum-of-squares and
@@ -25,9 +25,9 @@
 // INCLUDES
 //=============================================================================================================
 
-#include "sts_ftest.h"
+#include "stats_ftest.h"
 
-#include "sts_ttest.h"
+#include "stats_ttest.h"
 
 //=============================================================================================================
 // STL INCLUDES

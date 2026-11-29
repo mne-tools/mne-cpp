@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: BSD-3-Clause
  * Copyright (c) 2026 MNE-CPP Authors
  *
- * @file     sts_adjacency.h
+ * @file     stats_adjacency.h
  * @author   Christoph Dinh <christoph.dinh@mne-cpp.org>
  * @since    2.2.0
  * @date     April 2026
@@ -29,14 +29,14 @@
  * Reference: Maris & Oostenveld (2007), J. Neurosci. Methods 164(1).
  */
 
-#ifndef STS_ADJACENCY_H
-#define STS_ADJACENCY_H
+#ifndef STATS_ADJACENCY_H
+#define STATS_ADJACENCY_H
 
 //=============================================================================================================
 // INCLUDES
 //=============================================================================================================
 
-#include "sts_global.h"
+#include "stats_global.h"
 #include <mne/fiff/fiff_info.h>
 
 //=============================================================================================================
@@ -66,9 +66,9 @@ namespace mne
  *
  * @brief Builds the sparse spatial and spatio-temporal neighbourhood graphs that define cluster support for permutation tests.
  *
- * @snippet ex_sts_statistics/main.cpp stats_adjacency_usage
+ * @snippet ex_stats/main.cpp stats_adjacency_usage
  */
-class STSSHARED_EXPORT StatsAdjacency
+class STATSSHARED_EXPORT StatsAdjacency
 {
 public:
     //=========================================================================================================
@@ -145,4 +145,4 @@ public:
 
 } // namespace mne
 
-#endif // STS_ADJACENCY_H
+#endif // STATS_ADJACENCY_H

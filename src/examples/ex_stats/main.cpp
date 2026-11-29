@@ -18,13 +18,13 @@
 // INCLUDES
 //=============================================================================================================
 
-#include <mne/sts/sts_adjacency.h>
-#include <mne/sts/sts_cluster.h>
-#include <mne/sts/sts_correction.h>
-#include <mne/sts/sts_cov_estimators.h>
-#include <mne/sts/sts_ftest.h>
-#include <mne/sts/sts_source_metrics.h>
-#include <mne/sts/sts_ttest.h>
+#include <mne/stats/stats_adjacency.h>
+#include <mne/stats/stats_cluster.h>
+#include <mne/stats/stats_correction.h>
+#include <mne/stats/stats_cov_estimators.h>
+#include <mne/stats/stats_ftest.h>
+#include <mne/stats/stats_source_metrics.h>
+#include <mne/stats/stats_ttest.h>
 #include <mne/viz/figures/display_list.h>
 #include <mne/viz/figures/figure_writer.h>
 #include <mne/viz/figures/font_library.h>
@@ -178,16 +178,16 @@ int main(int argc, char* argv[])
     ok &= expectRow(pHolm, {0.008, 0.056, 0.234, 0.234, 0.234, 0.234, 0.234, 0.234}, 1e-12, "Holm = closed form");
     ok &= expectRow(pFdr, {0.008, 0.032, 0.0672, 0.0672, 0.0672, 0.08, 0.08457142857142856, 0.205}, 1e-12, "FDR = mne");
 
-    //! [sts_cov_estimators_usage]
+    //! [stats_cov_estimators_usage]
     MatrixXd data(3, 8); // channels x samples
     data << 0.5, -1.2, 0.3, 0.8, -0.4, 1.1, -0.9, 0.2,
         0.4, -1.0, 0.1, 0.9, -0.2, 0.8, -1.1, 0.3,
         -0.3, 0.2, 0.7, -0.5, 0.4, -0.1, 0.1, 0.6;
     data = data.colwise() - data.rowwise().mean(); // the estimators expect zero-mean data
-    const auto [covLw, shrinkLw] = StsCovEstimators::ledoitWolf(data);
-    const auto [covOas, shrinkOas] = StsCovEstimators::oas(data);
-    const auto [covBest, method] = StsCovEstimators::autoSelect(data); // cross-validated choice
-    //! [sts_cov_estimators_usage]
+    const auto [covLw, shrinkLw] = StatsCovEstimators::ledoitWolf(data);
+    const auto [covOas, shrinkOas] = StatsCovEstimators::oas(data);
+    const auto [covBest, method] = StatsCovEstimators::autoSelect(data); // cross-validated choice
+    //! [stats_cov_estimators_usage]
     // sklearn.covariance.ledoit_wolf / oas with assume_centered=True
     ok &= expect(std::fabs(shrinkLw - 0.201822477072047) < 1e-12 && std::fabs(shrinkOas - 0.4393235385375307) < 1e-12,
                  std::format("shrinkage LW {:g}, OAS {:g} = sklearn", shrinkLw, shrinkOas));
@@ -195,12 +195,12 @@ int main(int argc, char* argv[])
     ok &= expectRow(covOas.row(0), {0.5037989001234694, 0.29085091438365596, -0.06132398797245758}, 1e-12, "OAS covariance row 0 = sklearn");
     ok &= expect(method >= 0 && method <= 5 && covBest.rows() == 3, "autoSelect returns a 3 x 3 covariance and a method index 0-5");
 
-    //! [sts_cov_templates_usage]
+    //! [stats_cov_templates_usage]
     // The estimators are templates on the scalar type: float data, as on an embedded target, stays float
     const MatrixXf dataF = data.cast<float>();
     const ShrunkCovariance<float> lwF = ledoit_wolf_covariance(dataF);
     const FactorAnalysisCovariance<double> fa = factor_analysis_covariance(data, 1); // W W^T + diag(psi), one factor
-    //! [sts_cov_templates_usage]
+    //! [stats_cov_templates_usage]
     ok &= expect(std::fabs(lwF.shrinkage - shrinkLw) < 1e-5 && (lwF.covariance.cast<double>() - covLw).cwiseAbs().maxCoeff() < 1e-5,
                  std::format("ledoit_wolf_covariance in float: shrinkage {:g}", lwF.shrinkage));
     ok &= expect(fa.loadings.rows() == 3 && fa.loadings.cols() == 1 && (fa.covariance - fa.covariance.transpose()).norm() < 1e-12,

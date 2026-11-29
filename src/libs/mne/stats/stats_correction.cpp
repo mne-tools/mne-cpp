@@ -3,11 +3,11 @@
  * SPDX-License-Identifier: BSD-3-Clause
  * Copyright (c) 2026 MNE-CPP Authors
  *
- * @file     sts_correction.cpp
+ * @file     stats_correction.cpp
  * @author   Christoph Dinh <christoph.dinh@mne-cpp.org>
  * @since    2.2.0
  * @date     April 2026
- * @brief    Implementation of Bonferroni, Holm-Bonferroni and Benjamini-Hochberg FDR corrections declared in sts_correction.h.
+ * @brief    Implementation of Bonferroni, Holm-Bonferroni and Benjamini-Hochberg FDR corrections declared in stats_correction.h.
  *
  * Bonferroni is a constant rescale by @c n followed by a @c cwiseMin(1).
  * Holm-Bonferroni flattens the p-value matrix, sorts ascending and walks
@@ -22,7 +22,7 @@
 // INCLUDES
 //=============================================================================================================
 
-#include "sts_correction.h"
+#include "stats_correction.h"
 
 //=============================================================================================================
 // STL INCLUDES

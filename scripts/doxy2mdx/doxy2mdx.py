@@ -1380,7 +1380,7 @@ _LIBRARY_OVERVIEW_DEV_FILES: Dict[str, str] = {
     "connectivity": "connectivity.mdx",
     "ieeg": "ieeg.mdx",
     "ml": "ml.mdx",
-    "sts": "sts.mdx",
+    "stats": "stats.mdx",
     "mna": "mna.mdx",
     "viz": "viz.mdx",
     "viz_qt": "viz_qt.mdx",

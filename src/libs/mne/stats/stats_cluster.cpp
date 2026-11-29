@@ -3,11 +3,11 @@
  * SPDX-License-Identifier: BSD-3-Clause
  * Copyright (c) 2026 MNE-CPP Authors
  *
- * @file     sts_cluster.cpp
+ * @file     stats_cluster.cpp
  * @author   Christoph Dinh <christoph.dinh@mne-cpp.org>
  * @since    2.2.0
  * @date     April 2026
- * @brief    Implementation of the cluster permutation tests and TFCE enhancement declared in sts_cluster.h.
+ * @brief    Implementation of the cluster permutation tests and TFCE enhancement declared in stats_cluster.h.
  *
  * Each permutation entry point first computes the observed statistic map
  * (paired or one-sample t for the t-variants, one-way ANOVA F for the
@@ -39,10 +39,10 @@
 // INCLUDES
 //=============================================================================================================
 
-#include "sts_cluster.h"
+#include "stats_cluster.h"
 
-#include "sts_ttest.h"
-#include "sts_ftest.h"
+#include "stats_ttest.h"
+#include "stats_ftest.h"
 #include <mne/base/thread_pool.h>
 
 //=============================================================================================================

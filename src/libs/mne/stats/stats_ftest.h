@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: BSD-3-Clause
  * Copyright (c) 2026 MNE-CPP Authors
  *
- * @file     sts_ftest.h
+ * @file     stats_ftest.h
  * @author   Christoph Dinh <christoph.dinh@mne-cpp.org>
  * @since    2.2.0
  * @date     April 2026
@@ -28,14 +28,14 @@
  * chapter 7.
  */
 
-#ifndef STS_FTEST_H
-#define STS_FTEST_H
+#ifndef STATS_FTEST_H
+#define STATS_FTEST_H
 
 //=============================================================================================================
 // INCLUDES
 //=============================================================================================================
 
-#include "sts_global.h"
+#include "stats_global.h"
 
 //=============================================================================================================
 // EIGEN INCLUDES
@@ -62,9 +62,9 @@ namespace mne
  *
  * @brief Per-call output of a one-way ANOVA F-test: F-statistics, p-values, and between/within degrees of freedom.
  *
- * @snippet ex_sts_statistics/main.cpp stats_ftest_usage
+ * @snippet ex_stats/main.cpp stats_ftest_usage
  */
-struct STSSHARED_EXPORT StatsFtestResult
+struct STATSSHARED_EXPORT StatsFtestResult
 {
     Eigen::MatrixXd matFstat; /**< F-statistics. */
     Eigen::MatrixXd matPval;  /**< p-values. */
@@ -78,9 +78,9 @@ struct STSSHARED_EXPORT StatsFtestResult
  *
  * @brief One-way ANOVA F-test with exact p-values via the regularised incomplete beta function.
  *
- * @snippet ex_sts_statistics/main.cpp stats_ftest_usage
+ * @snippet ex_stats/main.cpp stats_ftest_usage
  */
-class STSSHARED_EXPORT StatsFtest
+class STATSSHARED_EXPORT StatsFtest
 {
 public:
     //=========================================================================================================
@@ -108,4 +108,4 @@ public:
 
 } // namespace mne
 
-#endif // STS_FTEST_H
+#endif // STATS_FTEST_H

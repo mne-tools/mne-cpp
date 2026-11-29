@@ -3,11 +3,11 @@
  * SPDX-License-Identifier: BSD-3-Clause
  * Copyright (c) 2026 MNE-CPP Authors
  *
- * @file     sts_source_metrics.cpp
+ * @file     stats_source_metrics.cpp
  * @author   Christoph Dinh <christoph.dinh@mne-cpp.org>
  * @since    2.2.0
  * @date     April 2026
- * @brief    Implementation of the peak localisation error and spatial dispersion metrics declared in sts_source_metrics.h.
+ * @brief    Implementation of the peak localisation error and spatial dispersion metrics declared in stats_source_metrics.h.
  *
  * Peak localisation error is the Euclidean norm of the difference
  * between true and estimated peak positions. Spatial dispersion walks
@@ -22,7 +22,7 @@
 // INCLUDES
 //=============================================================================================================
 
-#include "sts_source_metrics.h"
+#include "stats_source_metrics.h"
 
 //=============================================================================================================
 // STL INCLUDES

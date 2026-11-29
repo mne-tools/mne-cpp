@@ -84,7 +84,7 @@
     "src/libs/mne/mri/": 90.0,
     "src/libs/mne/pybridge/": 70.0,
     "src/libs/mne/report/": 97.0,
-    "src/libs/mne/sts/": 91.0,
+    "src/libs/mne/stats/": 91.0,
     "src/libs/mne/viz/": 90.0,
     "src/tools/acquisition/mne_acq/": 87.0,
     "src/tools/acquisition/mne_acq_bench/": 80.0,

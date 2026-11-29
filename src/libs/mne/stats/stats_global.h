@@ -3,18 +3,18 @@
  * SPDX-License-Identifier: BSD-3-Clause
  * Copyright (c) 2026 MNE-CPP Authors
  *
- * @file     sts_global.h
+ * @file     stats_global.h
  * @author   Christoph Dinh <christoph.dinh@mne-cpp.org>
  * @since    2.2.0
  * @date     April 2026
- * @brief    Export macro of mne_sts — Statistical testing (t-tests, F-tests, cluster permutation, multiple comparison correction).
+ * @brief    Export macro of mne_stats — Statistical testing (t-tests, F-tests, cluster permutation, multiple comparison correction).
  *
- * @c STSSHARED_EXPORT marks the public symbols: exported when building the shared library, imported by
+ * @c STATSSHARED_EXPORT marks the public symbols: exported when building the shared library, imported by
  * its clients, and empty in a static build (@c STATICBUILD).
  */
 
-#ifndef STS_GLOBAL_H
-#define STS_GLOBAL_H
+#ifndef STATS_GLOBAL_H
+#define STATS_GLOBAL_H
 
 //=============================================================================================================
 // INCLUDES
@@ -26,15 +26,15 @@
 //=============================================================================================================
 
 #if defined(STATICBUILD)
-#define STSSHARED_EXPORT
+#define STATSSHARED_EXPORT
 #elif defined(_WIN32)
-#if defined(MNE_STS_LIBRARY)
-#define STSSHARED_EXPORT __declspec(dllexport) /**< Exported when building the shared library. */
+#if defined(MNE_STATS_LIBRARY)
+#define STATSSHARED_EXPORT __declspec(dllexport) /**< Exported when building the shared library. */
 #else
-#define STSSHARED_EXPORT __declspec(dllimport) /**< Imported by clients of the shared library. */
+#define STATSSHARED_EXPORT __declspec(dllimport) /**< Imported by clients of the shared library. */
 #endif
 #else
-#define STSSHARED_EXPORT __attribute__((visibility("default"))) /**< Default visibility on ELF/Mach-O. */
+#define STATSSHARED_EXPORT __attribute__((visibility("default"))) /**< Default visibility on ELF/Mach-O. */
 #endif
 
 // Exported classes hold Eigen and standard-library members and share their ABI with clients built by the same
@@ -43,4 +43,4 @@
 #pragma warning(disable : 4251 4275)
 #endif
 
-#endif // STS_GLOBAL_H
+#endif // STATS_GLOBAL_H

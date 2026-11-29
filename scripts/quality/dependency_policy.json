@@ -44,7 +44,7 @@
       "libraries": [
         "mne_mne",
         "mne_mri",
-        "mne_sts",
+        "mne_stats",
         "mne_bids"
       ]
     },
@@ -184,7 +184,7 @@
         "parts": [{"from": "mne_ieeg", "what": "BIDS reader of iEEG implantations"}],
         "change": "takes the BIDS reader of ieeg; its format readers move to io"
       },
-      {"name": "stats", "level": 4, "from": ["mne_sts"], "change": "renamed from sts"},
+      {"name": "stats", "level": 4, "from": ["mne_stats"], "change": "renamed from sts"},
       {
         "name": "ml_onnx", "level": 4, "from": [],
         "parts": [{"from": "mne_ml", "what": "ONNX Runtime backend (MlOnnxModel), ml/backends/onnx"}],

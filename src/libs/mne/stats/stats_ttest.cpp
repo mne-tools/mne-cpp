@@ -3,11 +3,11 @@
  * SPDX-License-Identifier: BSD-3-Clause
  * Copyright (c) 2026 MNE-CPP Authors
  *
- * @file     sts_ttest.cpp
+ * @file     stats_ttest.cpp
  * @author   Christoph Dinh <christoph.dinh@mne-cpp.org>
  * @since    2.2.0
  * @date     April 2026
- * @brief    Implementation of one-sample, paired and independent two-sample t-tests declared in sts_ttest.h.
+ * @brief    Implementation of one-sample, paired and independent two-sample t-tests declared in stats_ttest.h.
  *
  * One-sample and paired variants compute the column-wise sample mean and
  * unbiased standard deviation in two Eigen reductions and form
@@ -26,7 +26,7 @@
 // INCLUDES
 //=============================================================================================================
 
-#include "sts_ttest.h"
+#include "stats_ttest.h"
 
 #include <mne/base/log.h>
 
