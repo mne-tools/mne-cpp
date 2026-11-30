@@ -37,10 +37,12 @@
 #include <chrono>
 #include <cmath>
 #include <cstdint>
+#include <condition_variable>
 #include <cstring>
 #include <format>
 #include <limits>
 #include <memory>
+#include <mutex>
 #include <string>
 #include <thread>
 #include <utility>
@@ -205,12 +207,17 @@ std::pair<std::string, std::string> selector(const Config& c)
     return {"type", c.type};
 }
 
-/** The connected inlet: pulls samples as doubles, which hold every value exactly, and stores them in @p format. */
+/**
+ * The connected inlet: pulls samples as doubles, which hold every value exactly, and stores them in @p format. A
+ * second, unconnected inlet of the same stream estimates the time correction, so the clock thread and the data
+ * thread share no state.
+ */
 class LslLink
 {
 public:
     LslLink(const mne::stream_info& info, AcqSampleFormat format, std::size_t channels)
     : m_inlet(info)
+    , m_clock(info)
     , m_format(format)
     , m_channels(channels)
     {
@@ -263,10 +270,15 @@ public:
         return n;
     }
 
-    /** @return Seconds to add to stream timestamps for the local LSL clock; the last estimate if none comes. */
+    /**
+     * Takes up to 2 s on a loaded host, which probes until a reply comes back promptly; never call it from the data
+     * thread.
+     *
+     * @return Seconds to add to stream timestamps for the local LSL clock; the last estimate if none comes.
+     */
     double timeCorrection()
     {
-        const double correction = m_inlet.time_correction(2.0);
+        const double correction = m_clock.time_correction(2.0);
         if (correction == correction) {
             m_correction = correction;
         }
@@ -299,7 +311,8 @@ private:
         }
     }
 
-    mne::stream_inlet m_inlet;
+    mne::stream_inlet m_inlet; // data thread
+    mne::stream_inlet m_clock; // clock thread
     AcqSampleFormat m_format;
     std::size_t m_channels;
     std::vector<std::vector<double>> m_pending;
@@ -452,14 +465,22 @@ public:
             return thread.error();
         }
         m_thread = std::move(*thread);
+        m_clockThread = std::thread([this] { estimateClock(); });
         return {};
     }
 
     void stop() override
     {
-        m_stop.store(true, std::memory_order_release);
+        {
+            std::lock_guard<std::mutex> lock(m_clockMutex); // pairs with the clock thread's wait, so no wake-up is lost
+            m_stop.store(true, std::memory_order_release);
+        }
+        m_clockWake.notify_all();
         if (m_thread.joinable()) {
             m_thread.join();
+        }
+        if (m_clockThread.joinable()) {
+            m_clockThread.join();
         }
     }
 
@@ -580,7 +601,22 @@ private:
         return best;
     }
 
-    void publishClock(std::uint64_t sample, double timestamp, bool refresh)
+    /**
+     * Clock thread: estimates the time correction once a second. A round trip can take up to 2 s on a loaded host;
+     * in the data thread it would hold back every pull for as long, so lsl:// would deliver a pull per estimate.
+     */
+    void estimateClock()
+    {
+        while (!m_stop.load(std::memory_order_acquire)) {
+            m_correction.store(m_link->timeCorrection(), std::memory_order_relaxed);
+            m_corrections.fetch_add(1, std::memory_order_release);
+            std::unique_lock<std::mutex> lock(m_clockMutex);
+            m_clockWake.wait_for(lock, std::chrono::seconds(1), [this] { return m_stop.load(std::memory_order_acquire); });
+        }
+    }
+
+    /** Publishes the clock model with the latest time correction (0 until the first estimate). */
+    void publishClock(std::uint64_t sample, double timestamp)
     {
         const auto [steady, local] = sameInstant();
         AcqClockModel clock;
@@ -591,11 +627,9 @@ private:
                 .count() -
             steady;
         if (timestamp == timestamp && local == local) {
-            if (refresh) {
-                m_correction = m_link->timeCorrection();
-            }
+            const double correction = m_correction.load(std::memory_order_relaxed);
             // LSL time to steady_clock: both are monotonic, but need not share an epoch.
-            clock.anchorHostNs = steady + static_cast<std::int64_t>((timestamp + m_correction - local) * 1e9);
+            clock.anchorHostNs = steady + static_cast<std::int64_t>((timestamp + correction - local) * 1e9);
             clock.source = AcqClockSource::Lsl;
         } else {
             clock.anchorHostNs = steady;
@@ -608,6 +642,7 @@ private:
     {
         std::uint64_t next = 0;
         Clock::time_point lastClock;
+        std::uint64_t published = 0; // time corrections the published clock includes
         while (!m_stop.load(std::memory_order_acquire)) {
             double timestamp = std::numeric_limits<double>::quiet_NaN();
             const std::size_t n = m_link->pull(m_scratch.data(), m_block, timestamp);
@@ -635,11 +670,13 @@ private:
             }
             m_writer->commit(n);
             next += n;
+            // Once a second, and at once when a new time correction has come
             const Clock::time_point now = Clock::now();
-            const bool refresh = lastClock == Clock::time_point{} || now - lastClock >= std::chrono::seconds(1);
-            if (refresh) {
-                publishClock(next - 1, timestamp, true);
+            const std::uint64_t corrections = m_corrections.load(std::memory_order_acquire);
+            if (lastClock == Clock::time_point{} || now - lastClock >= std::chrono::seconds(1) || corrections != published) {
+                publishClock(next - 1, timestamp);
                 lastClock = now;
+                published = corrections;
             }
         }
     }
@@ -654,7 +691,11 @@ private:
     std::size_t m_frameBytes = 0;
     std::size_t m_block = 1;
     double m_sfreq = 0.0;
-    double m_correction = 0.0;
+    std::atomic<double> m_correction{0.0};       // seconds to add to stream timestamps; written by the clock thread
+    std::atomic<std::uint64_t> m_corrections{0}; // estimates so far
+    std::thread m_clockThread;
+    std::mutex m_clockMutex;
+    std::condition_variable m_clockWake;
     std::thread m_thread;
     std::atomic<bool> m_stop{false};
 };

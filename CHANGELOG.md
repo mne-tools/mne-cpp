@@ -449,6 +449,10 @@ aliases; replace the old spelling as below.
   (`_reusable-acq-soak.yml`) soaks each source for 600 s on Linux and runs
   the gap runs; `test_mne_acq_soak` runs the same checks for a few seconds
   per source. New manual page: `mne_acq_bench`.
+- `lsl://` estimates the LSL time correction on a clock thread of its own:
+  on a loaded host one estimate takes up to 2 s, and on the data thread it
+  let one pull through per estimate, so the source fell to about 10 samples
+  per second.
 - The coverage gate also holds every library, application, MNE Scan plugin
   and tool to a floor of its own (`unit_floors` in `coverage_policy.json`,
   whole percents seeded from the last coverage run); a unit without a floor
