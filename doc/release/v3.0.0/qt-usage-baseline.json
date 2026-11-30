@@ -286,7 +286,7 @@
       "ui_replaceable_tokens": 0,
       "ui_files": 2,
       "non_ui_files": 0,
-      "files": 155
+      "files": 156
     },
     "units": {
       "acquisition/mne_acq": {
@@ -1144,7 +1144,7 @@
         },
         "non_ui_tokens": 0,
         "ui_replaceable_tokens": 0,
-        "files": 4,
+        "files": 5,
         "ui_files": 1,
         "non_ui_files": 0,
         "modules": [

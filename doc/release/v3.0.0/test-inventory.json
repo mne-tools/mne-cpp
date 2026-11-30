@@ -6,9 +6,9 @@
     "commit": "3e9e14a165557b9ebd90db097e4f91d5cd531424"
   },
   "summary": {
-    "directories": 312,
+    "directories": 314,
     "registration": {
-      "unconditional": 299,
+      "unconditional": 301,
       "conditional": 10,
       "unregistered": 3
     },
@@ -23,7 +23,7 @@
       "test-data": 125
     },
     "gui": 50,
-    "with_qskip": 106,
+    "with_qskip": 108,
     "ci_excluded": {},
     "retry_paths": [],
     "ci": {
@@ -38,11 +38,13 @@
           "test_ml_decoding_ssd",
           "test_mne_acq_bench",
           "test_mne_acq_soak",
+          "test_mne_acq_tool_oracle",
           "test_network",
           "test_stats_cluster",
           "test_stats_cov_estimators",
           "test_tool_forward_surface",
           "test_tool_inverse_estimates",
+          "test_tool_screenshot_regression",
           "test_tool_smoke"
         ],
         "executed_not_in_inventory": [
@@ -111,11 +113,13 @@
           "test_ml_decoding_ssd",
           "test_mne_acq_bench",
           "test_mne_acq_soak",
+          "test_mne_acq_tool_oracle",
           "test_network",
           "test_stats_cluster",
           "test_stats_cov_estimators",
           "test_tool_forward_surface",
           "test_tool_inverse_estimates",
+          "test_tool_screenshot_regression",
           "test_tool_smoke"
         ],
         "executed_not_in_inventory": [
@@ -184,11 +188,13 @@
           "test_ml_decoding_ssd",
           "test_mne_acq_bench",
           "test_mne_acq_soak",
+          "test_mne_acq_tool_oracle",
           "test_network",
           "test_stats_cluster",
           "test_stats_cov_estimators",
           "test_tool_forward_surface",
           "test_tool_inverse_estimates",
+          "test_tool_screenshot_regression",
           "test_tool_smoke"
         ],
         "executed_not_in_inventory": [
@@ -257,11 +263,13 @@
           "test_ml_decoding_ssd",
           "test_mne_acq_bench",
           "test_mne_acq_soak",
+          "test_mne_acq_tool_oracle",
           "test_network",
           "test_stats_cluster",
           "test_stats_cov_estimators",
           "test_tool_forward_surface",
           "test_tool_inverse_estimates",
+          "test_tool_screenshot_regression",
           "test_tool_smoke"
         ],
         "executed_not_in_inventory": [
@@ -330,11 +338,13 @@
           "test_ml_decoding_ssd",
           "test_mne_acq_bench",
           "test_mne_acq_soak",
+          "test_mne_acq_tool_oracle",
           "test_network",
           "test_stats_cluster",
           "test_stats_cov_estimators",
           "test_tool_forward_surface",
           "test_tool_inverse_estimates",
+          "test_tool_screenshot_regression",
           "test_tool_smoke"
         ],
         "executed_not_in_inventory": [
@@ -403,11 +413,13 @@
           "test_ml_decoding_ssd",
           "test_mne_acq_bench",
           "test_mne_acq_soak",
+          "test_mne_acq_tool_oracle",
           "test_network",
           "test_stats_cluster",
           "test_stats_cov_estimators",
           "test_tool_forward_surface",
           "test_tool_inverse_estimates",
+          "test_tool_screenshot_regression",
           "test_tool_smoke"
         ],
         "executed_not_in_inventory": [
@@ -6883,7 +6895,7 @@
         "python"
       ],
       "gui": false,
-      "qskip_sites": 5,
+      "qskip_sites": 7,
       "spawns_processes": true,
       "ci_excluded_on": [],
       "ci": {
@@ -6893,6 +6905,39 @@
         "ubuntu-24.04-qt-min": "run",
         "windows-2025-vs2026": "run",
         "windows-2025-vs2026-qt-min": "run"
+      },
+      "registry_classes": []
+    },
+    {
+      "name": "test_mne_acq_tool_oracle",
+      "cmake": "src/tests/test_mne_acq_tool_oracle/CMakeLists.txt",
+      "registration": {
+        "state": "unconditional",
+        "via": "src/tests/CMakeLists.txt",
+        "conditions": [],
+        "early_return_guard": null,
+        "unregistered_reason": null
+      },
+      "add_test_names": [
+        "test_mne_acq_tool_oracle"
+      ],
+      "labels": [
+        "integration",
+        "parity"
+      ],
+      "timeout": 120,
+      "requirements": [],
+      "gui": false,
+      "qskip_sites": 2,
+      "spawns_processes": true,
+      "ci_excluded_on": [],
+      "ci": {
+        "macos-26": "absent",
+        "macos-26-qt-min": "absent",
+        "ubuntu-24.04": "absent",
+        "ubuntu-24.04-qt-min": "absent",
+        "windows-2025-vs2026": "absent",
+        "windows-2025-vs2026-qt-min": "absent"
       },
       "registry_classes": []
     },
@@ -10301,6 +10346,38 @@
         "ubuntu-24.04-qt-min": "run",
         "windows-2025-vs2026": "run",
         "windows-2025-vs2026-qt-min": "run"
+      },
+      "registry_classes": []
+    },
+    {
+      "name": "test_tool_screenshot_regression",
+      "cmake": "src/tests/test_tool_screenshot_regression/CMakeLists.txt",
+      "registration": {
+        "state": "unconditional",
+        "via": "src/tests/CMakeLists.txt",
+        "conditions": [],
+        "early_return_guard": null,
+        "unregistered_reason": null
+      },
+      "add_test_names": [
+        "test_tool_screenshot_regression"
+      ],
+      "labels": [
+        "integration"
+      ],
+      "timeout": 120,
+      "requirements": [],
+      "gui": false,
+      "qskip_sites": 2,
+      "spawns_processes": true,
+      "ci_excluded_on": [],
+      "ci": {
+        "macos-26": "absent",
+        "macos-26-qt-min": "absent",
+        "ubuntu-24.04": "absent",
+        "ubuntu-24.04-qt-min": "absent",
+        "windows-2025-vs2026": "absent",
+        "windows-2025-vs2026-qt-min": "absent"
       },
       "registry_classes": []
     },

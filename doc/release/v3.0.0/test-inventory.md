@@ -6,8 +6,8 @@ CI evidence: https://github.com/mne-tools/mne-cpp/actions/runs/46225758279 (comm
 
 ## Registration
 
-- Test directories: 312
-- Registered unconditionally: 299
+- Test directories: 314
+- Registered unconditionally: 301
 - Registered behind a CMake condition or early `return()`: 10
 - Not registered: 3
 - Registered without `LABELS`: 0
@@ -18,12 +18,12 @@ CI evidence: https://github.com/mne-tools/mne-cpp/actions/runs/46225758279 (comm
 
 | Platform | Executed | Failures | Skipped | Registered but not executed |
 |---|---:|---:|---:|---|
-| macos-26 | 349 | 0 | 0 | `test_channels_ieeg`, `test_ml_decoding_csp`, `test_ml_decoding_spoc`, `test_ml_decoding_ssd`, `test_mne_acq_bench`, `test_mne_acq_soak`, `test_network`, `test_stats_cluster`, `test_stats_cov_estimators`, `test_tool_forward_surface`, `test_tool_inverse_estimates`, `test_tool_smoke` |
-| macos-26-qt-min | 349 | 0 | 0 | `test_channels_ieeg`, `test_ml_decoding_csp`, `test_ml_decoding_spoc`, `test_ml_decoding_ssd`, `test_mne_acq_bench`, `test_mne_acq_soak`, `test_network`, `test_stats_cluster`, `test_stats_cov_estimators`, `test_tool_forward_surface`, `test_tool_inverse_estimates`, `test_tool_smoke` |
-| ubuntu-24.04 | 349 | 0 | 0 | `test_channels_ieeg`, `test_ml_decoding_csp`, `test_ml_decoding_spoc`, `test_ml_decoding_ssd`, `test_mne_acq_bench`, `test_mne_acq_soak`, `test_network`, `test_stats_cluster`, `test_stats_cov_estimators`, `test_tool_forward_surface`, `test_tool_inverse_estimates`, `test_tool_smoke` |
-| ubuntu-24.04-qt-min | 349 | 0 | 0 | `test_channels_ieeg`, `test_ml_decoding_csp`, `test_ml_decoding_spoc`, `test_ml_decoding_ssd`, `test_mne_acq_bench`, `test_mne_acq_soak`, `test_network`, `test_stats_cluster`, `test_stats_cov_estimators`, `test_tool_forward_surface`, `test_tool_inverse_estimates`, `test_tool_smoke` |
-| windows-2025-vs2026 | 349 | 0 | 2 | `test_channels_ieeg`, `test_ml_decoding_csp`, `test_ml_decoding_spoc`, `test_ml_decoding_ssd`, `test_mne_acq_bench`, `test_mne_acq_soak`, `test_network`, `test_stats_cluster`, `test_stats_cov_estimators`, `test_tool_forward_surface`, `test_tool_inverse_estimates`, `test_tool_smoke` |
-| windows-2025-vs2026-qt-min | 349 | 0 | 2 | `test_channels_ieeg`, `test_ml_decoding_csp`, `test_ml_decoding_spoc`, `test_ml_decoding_ssd`, `test_mne_acq_bench`, `test_mne_acq_soak`, `test_network`, `test_stats_cluster`, `test_stats_cov_estimators`, `test_tool_forward_surface`, `test_tool_inverse_estimates`, `test_tool_smoke` |
+| macos-26 | 349 | 0 | 0 | `test_channels_ieeg`, `test_ml_decoding_csp`, `test_ml_decoding_spoc`, `test_ml_decoding_ssd`, `test_mne_acq_bench`, `test_mne_acq_soak`, `test_mne_acq_tool_oracle`, `test_network`, `test_stats_cluster`, `test_stats_cov_estimators`, `test_tool_forward_surface`, `test_tool_inverse_estimates`, `test_tool_screenshot_regression`, `test_tool_smoke` |
+| macos-26-qt-min | 349 | 0 | 0 | `test_channels_ieeg`, `test_ml_decoding_csp`, `test_ml_decoding_spoc`, `test_ml_decoding_ssd`, `test_mne_acq_bench`, `test_mne_acq_soak`, `test_mne_acq_tool_oracle`, `test_network`, `test_stats_cluster`, `test_stats_cov_estimators`, `test_tool_forward_surface`, `test_tool_inverse_estimates`, `test_tool_screenshot_regression`, `test_tool_smoke` |
+| ubuntu-24.04 | 349 | 0 | 0 | `test_channels_ieeg`, `test_ml_decoding_csp`, `test_ml_decoding_spoc`, `test_ml_decoding_ssd`, `test_mne_acq_bench`, `test_mne_acq_soak`, `test_mne_acq_tool_oracle`, `test_network`, `test_stats_cluster`, `test_stats_cov_estimators`, `test_tool_forward_surface`, `test_tool_inverse_estimates`, `test_tool_screenshot_regression`, `test_tool_smoke` |
+| ubuntu-24.04-qt-min | 349 | 0 | 0 | `test_channels_ieeg`, `test_ml_decoding_csp`, `test_ml_decoding_spoc`, `test_ml_decoding_ssd`, `test_mne_acq_bench`, `test_mne_acq_soak`, `test_mne_acq_tool_oracle`, `test_network`, `test_stats_cluster`, `test_stats_cov_estimators`, `test_tool_forward_surface`, `test_tool_inverse_estimates`, `test_tool_screenshot_regression`, `test_tool_smoke` |
+| windows-2025-vs2026 | 349 | 0 | 2 | `test_channels_ieeg`, `test_ml_decoding_csp`, `test_ml_decoding_spoc`, `test_ml_decoding_ssd`, `test_mne_acq_bench`, `test_mne_acq_soak`, `test_mne_acq_tool_oracle`, `test_network`, `test_stats_cluster`, `test_stats_cov_estimators`, `test_tool_forward_surface`, `test_tool_inverse_estimates`, `test_tool_screenshot_regression`, `test_tool_smoke` |
+| windows-2025-vs2026-qt-min | 349 | 0 | 2 | `test_channels_ieeg`, `test_ml_decoding_csp`, `test_ml_decoding_spoc`, `test_ml_decoding_ssd`, `test_mne_acq_bench`, `test_mne_acq_soak`, `test_mne_acq_tool_oracle`, `test_network`, `test_stats_cluster`, `test_stats_cov_estimators`, `test_tool_forward_surface`, `test_tool_inverse_estimates`, `test_tool_screenshot_regression`, `test_tool_smoke` |
 
 ## Run-time requirements (lexical signals)
 
@@ -34,7 +34,7 @@ CI evidence: https://github.com/mne-tools/mne-cpp/actions/runs/46225758279 (comm
 | sample-data | 23 |
 | test-data | 125 |
 | GUI (`QTEST_MAIN`) | 50 |
-| Contains `QSKIP` | 106 |
+| Contains `QSKIP` | 108 |
 
 ## Conditional and unregistered tests
 

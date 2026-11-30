@@ -98,6 +98,7 @@
         "test_inv_lcmv_python",
         "test_inv_sparse",
         "test_math_spectral",
+        "test_mne_acq_tool_oracle",
         "test_mne_anonymize",
         "test_mne_anonymize_gui",
         "test_mne_browse_app",
