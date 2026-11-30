@@ -7,12 +7,16 @@
 #include <mne/math/kmeans.h>
 
 #include <algorithm>
+#include <cstdint>
 #include <numeric>
 #include <cmath>
 #include <vector>
 
 using namespace mne;
 using namespace Eigen;
+
+// Every KMeans with random starting centroids is seeded, so each run takes the same path
+constexpr std::uint32_t kSeed = 42;
 
 class TestMathKMeans : public QObject
 {
@@ -44,6 +48,7 @@ private slots:
     void testCalculateSqEuclidean()
     {
         KMeans kmeans("sqeuclidean", "sample", 1, "singleton", true, 100);
+        kmeans.seed(kSeed);
         MatrixXd X = generateBlobs(20, 3);
         VectorXi idx;
         MatrixXd C, D;
@@ -60,6 +65,7 @@ private slots:
     void testCalculateCityblock()
     {
         KMeans kmeans("cityblock", "sample", 1, "singleton", true, 50);
+        kmeans.seed(kSeed);
         MatrixXd X = generateBlobs(15, 2);
         VectorXi idx;
         MatrixXd C, D;
@@ -74,6 +80,7 @@ private slots:
     void testCalculateCosine()
     {
         KMeans kmeans("cosine", "sample", 1, "singleton", true, 50);
+        kmeans.seed(kSeed);
         // For cosine distance, use non-zero data
         // Assign coefficient wise rather than from a fixed size RowVector3d.
         // Assigning a Matrix<double,1,3> into a dynamically sized row block
@@ -98,6 +105,7 @@ private slots:
     void testCalculateCorrelation()
     {
         KMeans kmeans("correlation", "sample", 1, "singleton", true, 50);
+        kmeans.seed(kSeed);
         // Need enough dimensions for correlation (>1)
         MatrixXd X = MatrixXd::Random(20, 5);
         // Make first 10 rows different from last 10
@@ -115,6 +123,7 @@ private slots:
     void testCalculateUniformStart()
     {
         KMeans kmeans("sqeuclidean", "uniform", 1, "singleton", true, 50);
+        kmeans.seed(kSeed);
         MatrixXd X = generateBlobs(15, 3);
         VectorXi idx;
         MatrixXd C, D;
@@ -128,6 +137,7 @@ private slots:
     void testCalculateOnlineFalse()
     {
         KMeans kmeans("sqeuclidean", "sample", 1, "singleton", false, 50);
+        kmeans.seed(kSeed);
         MatrixXd X = generateBlobs(15, 2);
         VectorXi idx;
         MatrixXd C, D;
@@ -141,6 +151,7 @@ private slots:
     void testCalculateMultipleReplicates()
     {
         KMeans kmeans("sqeuclidean", "sample", 3, "singleton", true, 50);
+        kmeans.seed(kSeed);
         MatrixXd X = generateBlobs(15, 3);
         VectorXi idx;
         MatrixXd C, D;
@@ -155,6 +166,7 @@ private slots:
     {
         // 3 well-separated clusters
         KMeans kmeans("sqeuclidean", "sample", 100, "singleton", true, 100);
+        kmeans.seed(kSeed);
         MatrixXd X = generateBlobs(20, 3);
         VectorXi idx;
         MatrixXd C, D;
@@ -183,6 +195,7 @@ private slots:
     void testSumDNonNegative()
     {
         KMeans kmeans("sqeuclidean", "sample", 1, "singleton", true, 50);
+        kmeans.seed(kSeed);
         MatrixXd X = generateBlobs(15, 3);
         VectorXi idx;
         MatrixXd C, D;
@@ -198,6 +211,7 @@ private slots:
     void testDMatrixDimensions()
     {
         KMeans kmeans;
+        kmeans.seed(kSeed);
         MatrixXd X = generateBlobs(10, 2);
         VectorXi idx;
         MatrixXd C, D;
@@ -212,6 +226,7 @@ private slots:
     void testSingleCluster()
     {
         KMeans kmeans;
+        kmeans.seed(kSeed);
         MatrixXd X = MatrixXd::Random(20, 3);
         VectorXi idx;
         MatrixXd C, D;
@@ -230,6 +245,7 @@ private slots:
         QVERIFY(!kmeans.calculate(X, 21, idx, C, sumD, D));
         for (const auto& [start, maxit] : {std::pair{KMeansStart::Cluster, 100}, std::pair{KMeansStart::Sample, 1}}) {
             KMeans other(KMeansDistance::SquaredEuclidean, start, 2, KMeansEmptyAction::Singleton, true, maxit);
+            other.seed(kSeed);
             QVERIFY(other.calculate(X, 3, idx, C, sumD, D));
             QCOMPARE(idx.size(), Index(20));
             QVERIFY(idx.minCoeff() >= 0 && idx.maxCoeff() < 3);
@@ -239,6 +255,7 @@ private slots:
     void testHighDimensional()
     {
         KMeans kmeans;
+        kmeans.seed(kSeed);
         MatrixXd X = MatrixXd::Random(50, 10);
         VectorXi idx;
         MatrixXd C, D;
@@ -280,6 +297,7 @@ private slots:
         MatrixXd CRandom, DRandom;
         VectorXd sumDRandom;
         KMeans replicated("sqeuclidean", "sample", 3, emptyact.toStdString(), online, 50);
+        replicated.seed(kSeed);
         const bool okRandom = replicated.calculate(X, 3, idxRandom, CRandom, sumDRandom, DRandom);
 
         if (emptyact == QStringLiteral("error")) {
@@ -352,6 +370,7 @@ private slots:
 
         // A 'cluster' start whose preliminary clustering empties a cluster fails every replicate under 'error'
         KMeans clusterStart("sqeuclidean", "cluster", 4, "error", false, 100);
+        clusterStart.seed(kSeed);
         QVERIFY(!clusterStart.calculate(twoPoints, 3, idx, C, sumD, D));
     }
 
@@ -452,6 +471,34 @@ private slots:
         }
     }
 
+    void testOnlineCityblockLeavesSingleton()
+    {
+        // L1 k-means of 0, 10 and 16 from the centroids 5 and 16: the batch phase stops at {0, 10}, {16} (cost 10),
+        // because 10 is nearer to the median 5 than to 16. Moving 10 saves 10 and costs |10 - 16| = 6, so the online
+        // phase moves it and leaves {0} with a single member; {0}, {10, 16} (cost 6) is the optimum of the three
+        // partitions (10, 6 and 16), as MATLAB's kmeans(X, [], 'Distance', 'cityblock', 'Start', [5; 16]) finds.
+        MatrixXd X(3, 1);
+        X << 0.0, 10.0, 16.0;
+        MatrixXd start(2, 1);
+        start << 5.0, 16.0;
+        VectorXi idx;
+        MatrixXd C, D;
+        VectorXd sumD;
+        KMeans online("cityblock", "sample", 1, "error", true, 100);
+        QVERIFY(online.calculate(X, start, idx, C, sumD, D));
+        QCOMPARE(idx, (VectorXi(3) << 0, 1, 1).finished());
+        QCOMPARE(C, (MatrixXd(2, 1) << 0.0, 13.0).finished());
+        QCOMPARE(sumD, (VectorXd(2) << 0.0, 6.0).finished());
+        QCOMPARE(D, (MatrixXd(3, 2) << 0.0, 13.0, 10.0, 3.0, 16.0, 3.0).finished());
+
+        // Without the online phase the batch result stays
+        KMeans batch("cityblock", "sample", 1, "error", false, 100);
+        QVERIFY(batch.calculate(X, start, idx, C, sumD, D));
+        QCOMPARE(idx, (VectorXi(3) << 0, 0, 1).finished());
+        QCOMPARE(C, (MatrixXd(2, 1) << 5.0, 16.0).finished());
+        QCOMPARE(sumD.sum(), 10.0);
+    }
+
     void testHamming_data()
     {
         QTest::addColumn<bool>("online");
@@ -492,6 +539,7 @@ private slots:
 
         // Random sample starts reach the same partition with replicates
         KMeans replicated("hamming", "sample", 10, "drop", online, 100);
+        replicated.seed(kSeed);
         QVERIFY(replicated.calculate(X, 2, idx, C, sumD, D));
         QCOMPARE(sumD.sum(), 4.0 / 6.0);
     }
@@ -555,6 +603,7 @@ private slots:
             }
         }
         KMeans kmeans(distance.toStdString(), start.toStdString(), 3, "singleton", true, 100);
+        kmeans.seed(kSeed);
         VectorXi idx;
         MatrixXd C, D;
         VectorXd sumD;

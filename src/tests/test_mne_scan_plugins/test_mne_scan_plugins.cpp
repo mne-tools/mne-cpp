@@ -59,6 +59,7 @@
 
 #include <QCheckBox>
 #include <QComboBox>
+#include <QElapsedTimer>
 #include <QFileDialog>
 #include <QGraphicsView>
 #include <QPointer>
@@ -105,6 +106,7 @@ private slots:
     void tmsiStreamsTheSimulatedAmplifier();
     void gusbampStreamsTheSimulatedAmplifiers();
     void eegoStreamsTheSimulatedAmplifier();
+    void eegoWaitsForSlowBlocks();
     void neuromagStreamsTheSimulatedAcquisition();
     void ftbufferStreamsTheSimulatedRelay();
     void fiffSimulatorStreamsTheSimulatedServer();
@@ -973,6 +975,59 @@ void TestMneScanPlugins::eegoStreamsTheSimulatedAmplifier()
         QCOMPARE(data.cols(), 100);
         QVERIFY(data.topRows(64).cwiseAbs().maxCoeff() < 1e-3);
         QVERIFY(data.topRows(64).cwiseAbs().maxCoeff() > 0.0);
+    }
+}
+
+//=============================================================================================================
+
+void TestMneScanPlugins::eegoWaitsForSlowBlocks()
+{
+    // 1000 samples at 500 Hz take 2 s, the reads of the acquisition thread time out after 100 ms: the thread keeps
+    // reading through the timeouts, which consume nothing, and delivers every sample in order
+    EEGOSPORTSPLUGIN::EEGoSports plugin;
+    plugin.init();
+    {
+        std::unique_ptr<QWidget> setup(plugin.setupWidget());
+        auto* simulate = setup->findChild<QCheckBox*>("m_checkBox_Simulate");
+        auto* rate = setup->findChild<QComboBox*>("m_comboBox_SamplingFreq");
+        auto* block = setup->findChild<QSpinBox*>("m_spinBox_BlockSize");
+        QVERIFY(simulate && rate && block);
+        simulate->setChecked(true);
+        rate->setCurrentText("500");
+        block->setValue(1000);
+    }
+
+    QList<Eigen::MatrixXd> blocks;
+    QMutex mutex;
+    connect(plugin.getOutputConnectors().first().data(), &PluginOutputConnector::notify, this, [&blocks, &mutex](Measurement::SPtr pMeasurement) {
+        QMutexLocker locker(&mutex);
+        blocks.append(pMeasurement.dynamicCast<RealTimeMultiSampleArray>()->getMultiSampleArray()); }, Qt::DirectConnection);
+    QElapsedTimer clock;
+    clock.start();
+    QVERIFY(plugin.start());
+    QTest::qWait(500);
+    {
+        QMutexLocker locker(&mutex);
+        QVERIFY(blocks.isEmpty() || clock.elapsed() >= 2000);
+    }
+    QVERIFY(plugin.isRunning());
+    QVERIFY(QTest::qWaitFor([&]() { QMutexLocker locker(&mutex); return blocks.size() >= 2; }, 15000));
+    // Paced by the simulated amplifier: two blocks of 2 s
+    QVERIFY(clock.elapsed() >= 3900);
+    QVERIFY(plugin.isRunning());
+    QVERIFY(plugin.stop());
+    QVERIFY(plugin.wait(5000));
+    QSettings("MNECPP").remove("EEGOSPORTS");
+
+    // The sample counter (last channel) runs on without a gap from block to block
+    QMutexLocker locker(&mutex);
+    for (const Eigen::MatrixXd& data : blocks) {
+        QCOMPARE(data.rows(), 90);
+        QCOMPARE(data.cols(), 1000);
+    }
+    const Eigen::RowVectorXd counter = (Eigen::RowVectorXd(2000) << blocks[0].row(89), blocks[1].row(89)).finished();
+    for (Eigen::Index i = 1; i < counter.size(); ++i) {
+        QCOMPARE(counter[i] - counter[i - 1], 1.0);
     }
 }
 
