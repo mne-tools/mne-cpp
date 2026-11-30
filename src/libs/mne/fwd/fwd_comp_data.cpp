@@ -21,7 +21,7 @@
 #include "fwd_comp_data.h"
 
 #include <mne/base/log.h>
-#include <mne/mne/mne_ctf_comp_data_set.h>
+#include "fwd_ctf_comp_data_set.h"
 #include <mne/io/fiff/fiff_types.h>
 
 //=============================================================================================================
@@ -97,7 +97,7 @@ int FwdCompData::fwd_comp_field(const Eigen::Vector3f& rd, const Eigen::Vector3f
 
 //=============================================================================================================
 
-int FwdCompData::fwd_make_ctf_comp_coils(MNECTFCompDataSet* set,
+int FwdCompData::fwd_make_ctf_comp_coils(FwdCTFCompDataSet* set,
                                          FwdCoilSet* coils,
                                          FwdCoilSet* comp_coils)
 {
@@ -139,7 +139,7 @@ int FwdCompData::fwd_make_ctf_comp_coils(MNECTFCompDataSet* set,
 
 //=============================================================================================================
 
-std::unique_ptr<FwdCompData> FwdCompData::fwd_make_comp_data(MNECTFCompDataSet* set,
+std::unique_ptr<FwdCompData> FwdCompData::fwd_make_comp_data(FwdCTFCompDataSet* set,
                                                              FwdCoilSet* coils,
                                                              FwdCoilSet* comp_coils,
                                                              fwdFieldFunc field,
@@ -150,7 +150,7 @@ std::unique_ptr<FwdCompData> FwdCompData::fwd_make_comp_data(MNECTFCompDataSet* 
     auto comp = std::make_unique<FwdCompData>();
 
     if (set)
-        comp->set = std::make_shared<MNECTFCompDataSet>(*set);
+        comp->set = std::make_shared<FwdCTFCompDataSet>(*set);
 
     if (comp_coils)
         comp->comp_coils = comp_coils->dup_coil_set();

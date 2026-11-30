@@ -569,7 +569,7 @@ void TestFiffStreamPython::readsTagTypes()
 
 void TestFiffStreamPython::printsDirectoryTree()
 {
-    // mne-python fiff_open on test_mne_ctf_comp_python/data/ctf_grade0_raw.fif: blocks depth-first (its root 0 is
+    // mne-python fiff_open on test_fwd_ctf_comp_python/data/ctf_grade0_raw.fif: blocks depth-first (its root 0 is
     // MNE-CPP's FIFFB_ROOT), with a run of 36 FIFF_CH_INFO (203) tags in the meas info block.
     FiffStream stream(QString(QStringLiteral(MNE_CTF_COMP_DATA_DIR "/ctf_grade0_raw.fif")).toStdU16String());
     QVERIFY(stream.open());

@@ -31,7 +31,7 @@
 #include "inv_raw_buf_def.h"
 #include "inv_proj_op.h"
 #include "inv_sss_data.h"
-#include <mne/mne/mne_ctf_comp_data_set.h>
+#include <mne/fwd/fwd_ctf_comp_data_set.h>
 #include "inv_deriv.h"
 #include "inv_deriv_set.h"
 #include "inv_ch_selection.h"
@@ -264,7 +264,7 @@ public:
     Eigen::VectorXf first_sample_val;             /**< Values at the first sample (for DC offset correction before filtering). */
     std::unique_ptr<mne::InvProjOp> proj;         /**< SSP projection operator. */
     std::unique_ptr<mne::InvSssData> sss;         /**< SSS data found in this file. */
-    std::unique_ptr<mne::MNECTFCompDataSet> comp; /**< CTF compensation data. */
+    std::unique_ptr<mne::FwdCTFCompDataSet> comp; /**< CTF compensation data. */
     int comp_file;                                /**< Compensation grade stored in the file. */
     int comp_now;                                 /**< Current compensation grade applied to data. */
     std::unique_ptr<InvFilterDef> filter;         /**< Filter definition (highpass/lowpass). */

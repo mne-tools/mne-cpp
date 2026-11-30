@@ -20,7 +20,7 @@
 #include <mne/mne/mne_named_matrix.h>
 #include <mne/inv/inv_cov_matrix.h>
 #include <mne/inv/inv_proj_op.h>
-#include <mne/mne/mne_ctf_comp_data.h>
+#include <mne/fwd/fwd_ctf_comp_data.h>
 #include <mne/inv/inv_operator.h>
 
 #include <mne/io/io.h>
@@ -539,23 +539,23 @@ private slots:
     }
 
     //=========================================================================
-    // MNECTFCompData
+    // FwdCTFCompData
     //=========================================================================
     void ctfCompData_defaultCtor()
     {
-        MNECTFCompData cd;
+        FwdCTFCompData cd;
         QVERIFY(!cd.calibrated);
     }
 
     void ctfCompData_copyCtor()
     {
-        MNECTFCompData cd;
+        FwdCTFCompData cd;
         cd.kind = 1;
         cd.calibrated = true;
         cd.data = std::make_unique<MNENamedMatrix>();
         cd.data->data = Eigen::MatrixXf::Ones(2, 3);
 
-        MNECTFCompData cd2(cd);
+        FwdCTFCompData cd2(cd);
         QCOMPARE(cd2.kind, 1);
         QVERIFY(cd2.calibrated);
         QVERIFY(cd2.data != nullptr);

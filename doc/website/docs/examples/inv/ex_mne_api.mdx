@@ -12,7 +12,7 @@ MNE library: BEM surfaces, surface projection, ICP, source spaces and epochs.
 
 <ExampleFacts name="ex_mne_api" />
 
-**Libraries:** [Inverse](../../api/inv/index.mdx), [Visualization](../../api/viz/index.mdx), [FreeSurfer](../../api/fs/index.mdx), [MNE Core](../../api/mne/index.mdx), [File I/O](../../api/io/index.mdx), [Data Model](../../api/core/index.mdx), [Channels](../../api/channels/index.mdx), [Base](../../api/base/index.mdx)
+**Libraries:** [Inverse](../../api/inv/index.mdx), [Forward](../../api/fwd/index.mdx), [Visualization](../../api/viz/index.mdx), [FreeSurfer](../../api/fs/index.mdx), [MNE Core](../../api/mne/index.mdx), [File I/O](../../api/io/index.mdx), [Data Model](../../api/core/index.mdx), [Channels](../../api/channels/index.mdx), [Base](../../api/base/index.mdx)
 
 ## What it demonstrates
 
@@ -50,8 +50,8 @@ The documented classes this example uses most:
 | [`Epochs`](../../api/core/epochs.mdx) | Data Model |
 | [`InvRawData`](../../api/inv/inv-raw-data.mdx) | Inverse |
 | [`Projection`](../../api/core/projection.mdx) | Data Model |
+| [`FwdCTFCompDataSet`](../../api/fwd/fwd-ctf-comp-data-set.mdx) | Forward |
 | [`MNEBemSurface`](../../api/mne/mne-bem-surface.mdx) | MNE Core |
-| [`MNECTFCompDataSet`](../../api/mne/mnectf-comp-data-set.mdx) | MNE Core |
 | [`Transform`](../../api/core/transform.mdx) | Data Model |
 
 ## Used in the API reference
@@ -68,6 +68,8 @@ The documented classes this example uses most:
 - [RejectionParams](../../api/core/rejection-params.mdx)
 - [Transform](../../api/core/transform.mdx)
 - [FsSurface](../../api/fs/fs-surface.mdx)
+- [FwdCTFCompDataSet](../../api/fwd/fwd-ctf-comp-data-set.mdx)
+- [FwdCTFCompData](../../api/fwd/fwd-ctf-comp-data.mdx)
 - [InvChSelection](../../api/inv/inv-ch-selection.mdx)
 - [InvCovMatrix](../../api/inv/inv-cov-matrix.mdx)
 - [InvDerivSet](../../api/inv/inv-deriv-set.mdx)
@@ -115,8 +117,6 @@ The documented classes this example uses most:
 - [MNESurface](../../api/mne/mne-surface.mdx)
 - [MNETriangle](../../api/mne/mne-triangle.mdx)
 - [MNEVolGeom](../../api/mne/mne-vol-geom.mdx)
-- [MNECTFCompDataSet](../../api/mne/mnectf-comp-data-set.mdx)
-- [MNECTFCompData](../../api/mne/mnectf-comp-data.mdx)
 
 ## Source
 
@@ -161,8 +161,8 @@ The documented classes this example uses most:
 #include <mne/mne/mne_bem_surface.h>
 #include <mne/inv/inv_ch_selection.h>
 #include <mne/inv/inv_cov_matrix.h>
-#include <mne/mne/mne_ctf_comp_data.h>
-#include <mne/mne/mne_ctf_comp_data_set.h>
+#include <mne/fwd/fwd_ctf_comp_data.h>
+#include <mne/fwd/fwd_ctf_comp_data_set.h>
 #include <mne/inv/inv_deriv.h>
 #include <mne/inv/inv_deriv_set.h>
 #include <mne/io/description_parser.h>
@@ -641,20 +641,20 @@ int main(int argc, char* argv[])
     //! [mne_ctf_comp_data_set_usage]
     // Open a third-order gradiometer recording and read it uncompensated (grade 0)
     std::unique_ptr<InvRawData> ctfRaw(InvRawData::open_file_comp(ctfPath.toStdU16String(), false, false, InvFilterDef(), 0));
-    const MNECTFCompDataSet& comp = *ctfRaw->comp; // grades 1, 2, 3 and two 4D kinds
-    const MNECTFCompData* third = nullptr;
+    const FwdCTFCompDataSet& comp = *ctfRaw->comp; // grades 1, 2, 3 and two 4D kinds
+    const FwdCTFCompData* third = nullptr;
     for (const auto& c : comp.comps) {
-        if (c->kind == MNECTFCompDataSet::map_comp_kind(3)) {
+        if (c->kind == FwdCTFCompDataSet::map_comp_kind(3)) {
             third = c.get();
         }
     }
-    const int grade = MNECTFCompDataSet::get_comp(ctfRaw->info->chInfo, ctfRaw->info->nchan);
+    const int grade = FwdCTFCompDataSet::get_comp(ctfRaw->info->chInfo, ctfRaw->info->nchan);
     InvRawData::RowMajorMatrixXf ctf(ctfRaw->info->nchan, 21);
     ctfRaw->pick_data(nullptr, ctfRaw->first_samp, ctf);
     //! [mne_ctf_comp_data_set_usage]
     // raw.apply_gradient_compensation(0): sum |MEG| over the 7 MEG channels 2.45885e-10 (1.47942e-11 as stored)
-    ok &= expect(comp.ncomp == 5 && grade == 0 && third && MNECTFCompDataSet::explain_comp(third->kind) == "third order gradiometer" && third->data->nrow() == 7 && near(ctf.topRows(7).cast<double>().cwiseAbs().sum(), 2.4588499274586883e-10, 1e-5),
-                 "MNECTFCompDataSet/MNECTFCompData/MNENamedMatrix: grade 3 -> 0 like raw.apply_gradient_compensation");
+    ok &= expect(comp.ncomp == 5 && grade == 0 && third && FwdCTFCompDataSet::explain_comp(third->kind) == "third order gradiometer" && third->data->nrow() == 7 && near(ctf.topRows(7).cast<double>().cwiseAbs().sum(), 2.4588499274586883e-10, 1e-5),
+                 "FwdCTFCompDataSet/FwdCTFCompData/MNENamedMatrix: grade 3 -> 0 like raw.apply_gradient_compensation");
 
     //! [mne_description_parser_usage]
     // An MNE-C averaging description (mne_process_raw --ave), parsed and run on the raw recording

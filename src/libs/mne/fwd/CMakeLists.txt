@@ -19,6 +19,8 @@ set(SOURCES
     fwd_eeg_sphere_model_set.cpp
     fwd_field_map.cpp
     fwd_thread_arg.cpp
+    fwd_ctf_comp_data_set.cpp
+    fwd_ctf_comp_data.cpp
 )
 
 set(HEADERS
@@ -37,6 +39,8 @@ set(HEADERS
     fwd_eeg_sphere_model_set.h
     fwd_thread_arg.h
     fwd_types.h
+    fwd_ctf_comp_data_set.h
+    fwd_ctf_comp_data.h
 )
 
 add_library(${PROJECT_NAME} ${SOURCES} ${HEADERS})

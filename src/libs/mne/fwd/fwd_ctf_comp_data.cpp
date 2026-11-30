@@ -3,14 +3,14 @@
  * SPDX-License-Identifier: BSD-3-Clause
  * Copyright (c) 2017-2026 MNE-CPP Authors
  *
- * @file     mne_ctf_comp_data.cpp
+ * @file     fwd_ctf_comp_data.cpp
  * @author   Christoph Dinh <christoph.dinh@mne-cpp.org>;
  *           Matti Hamalainen <msh@nmr.mgh.harvard.edu>;
  *           Gabriel Motta <gabrielbenmotta@gmail.com>;
  *           Lorenz Esch <lorenz.esch@tu-ilmenau.de>
  * @since    0.1.0
  * @date     January 2017
- * @brief    Implementation of @ref mne::MNECTFCompData.
+ * @brief    Implementation of @ref mne::FwdCTFCompData.
  *
  * Implements FIFF read/write and the calibration toggle that switches
  * the matrix between raw and calibrated units.
@@ -20,9 +20,8 @@
 // INCLUDES
 //=============================================================================================================
 
-#include "mne_ctf_comp_data.h"
+#include "fwd_ctf_comp_data.h"
 
-#include "mne_types.h"
 #include <mne/base/log.h>
 #include <mne/io/fiff/fiff_constants.h>
 #include <mne/io/fiff/fiff_tag.h>
@@ -53,7 +52,7 @@ using namespace mne;
 // DEFINE MEMBER METHODS
 //=============================================================================================================
 
-MNECTFCompData::MNECTFCompData()
+FwdCTFCompData::FwdCTFCompData()
 : kind(MNE_CTFV_COMP_UNKNOWN)
 , mne_kind(MNE_CTFV_COMP_UNKNOWN)
 , calibrated(false)
@@ -62,7 +61,7 @@ MNECTFCompData::MNECTFCompData()
 
 //=============================================================================================================
 
-MNECTFCompData::MNECTFCompData(const MNECTFCompData& comp)
+FwdCTFCompData::FwdCTFCompData(const FwdCTFCompData& comp)
 : kind(MNE_CTFV_COMP_UNKNOWN)
 , mne_kind(MNE_CTFV_COMP_UNKNOWN)
 , calibrated(false)
@@ -80,13 +79,13 @@ MNECTFCompData::MNECTFCompData(const MNECTFCompData& comp)
 
 //=============================================================================================================
 
-MNECTFCompData::~MNECTFCompData()
+FwdCTFCompData::~FwdCTFCompData()
 {
 }
 
 //=============================================================================================================
 
-int MNECTFCompData::calibrate(const std::vector<mne::ChannelInfo>& chs, int nch, bool do_it)
+int FwdCTFCompData::calibrate(const std::vector<mne::ChannelInfo>& chs, int nch, bool do_it)
 {
     Eigen::VectorXf col_cals(this->data->ncol());
     Eigen::VectorXf row_cals(this->data->nrow());

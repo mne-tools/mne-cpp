@@ -122,14 +122,14 @@
         "src/tests/test_mne_anonymize/data/phi_raw.fif": "fedc8227cb978b3856874a3dbbc3b41bce5af08eae86cebdbf245178c664f3bb"
       }
     },
-    "test_mne_ctf_comp_python": {
+    "test_fwd_ctf_comp_python": {
       "generators": [
-        "src/tests/test_mne_ctf_comp_python/make_ctf_comp_fixtures.py"
+        "src/tests/test_fwd_ctf_comp_python/make_ctf_comp_fixtures.py"
       ],
       "fixtures": {
-        "src/tests/test_mne_ctf_comp_python/data/ctf_grade0_raw.fif": "1fd6e0479bacd0e2e1ea1c6a50e7f6ffccecbaee8e0e7a84906347a64d8b7136",
-        "src/tests/test_mne_ctf_comp_python/data/ctf_grade1_raw.fif": "f04f7e3da5441c8a7528a553dd2b1db0c1b5062928fc1f133f47b7355e926dcc",
-        "src/tests/test_mne_ctf_comp_python/data/ctf_grade3_raw.fif": "66a014728d64722458ff98197f5cb4fb83369587e97f0e3ae5f3612977095c72"
+        "src/tests/test_fwd_ctf_comp_python/data/ctf_grade0_raw.fif": "1fd6e0479bacd0e2e1ea1c6a50e7f6ffccecbaee8e0e7a84906347a64d8b7136",
+        "src/tests/test_fwd_ctf_comp_python/data/ctf_grade1_raw.fif": "f04f7e3da5441c8a7528a553dd2b1db0c1b5062928fc1f133f47b7355e926dcc",
+        "src/tests/test_fwd_ctf_comp_python/data/ctf_grade3_raw.fif": "66a014728d64722458ff98197f5cb4fb83369587e97f0e3ae5f3612977095c72"
       }
     },
     "test_mne_flash_bem": {

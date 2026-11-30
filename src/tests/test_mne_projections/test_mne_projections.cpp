@@ -30,7 +30,7 @@
 #include <mne/inv/inv_proj_op.h>
 #include <mne/core/projection.h>
 #include <mne/mne/mne_named_matrix.h>
-#include <mne/mne/mne_ctf_comp_data_set.h>
+#include <mne/fwd/fwd_ctf_comp_data_set.h>
 #include <mne/inv/inv_cov_matrix.h>
 #include <mne/io/description_parser.h>
 #include <mne/io/process_description.h>
@@ -415,33 +415,33 @@ private slots:
     void testCtfCompExplain()
     {
         // CTF compensation kind constants
-        QString none = QString::fromStdString(MNECTFCompDataSet::explain_comp(0));
+        QString none = QString::fromStdString(FwdCTFCompDataSet::explain_comp(0));
         QVERIFY(!none.isEmpty());
 
-        QString first = QString::fromStdString(MNECTFCompDataSet::explain_comp(1));
+        QString first = QString::fromStdString(FwdCTFCompDataSet::explain_comp(1));
         QVERIFY(!first.isEmpty());
 
-        QString second = QString::fromStdString(MNECTFCompDataSet::explain_comp(2));
+        QString second = QString::fromStdString(FwdCTFCompDataSet::explain_comp(2));
         QVERIFY(!second.isEmpty());
 
-        QString third = QString::fromStdString(MNECTFCompDataSet::explain_comp(3));
+        QString third = QString::fromStdString(FwdCTFCompDataSet::explain_comp(3));
         QVERIFY(!third.isEmpty());
 
         // Unknown kind
-        QString unknown = QString::fromStdString(MNECTFCompDataSet::explain_comp(99));
+        QString unknown = QString::fromStdString(FwdCTFCompDataSet::explain_comp(99));
         QVERIFY(!unknown.isEmpty());
     }
 
     void testCtfCompMapKind()
     {
         // Map gradient compensation kind to FIFF compensation kind
-        int kind0 = MNECTFCompDataSet::map_comp_kind(0);
+        int kind0 = FwdCTFCompDataSet::map_comp_kind(0);
         QVERIFY(kind0 >= 0);
 
-        int kind1 = MNECTFCompDataSet::map_comp_kind(101);
+        int kind1 = FwdCTFCompDataSet::map_comp_kind(101);
         QVERIFY(kind1 >= 0);
 
-        int kind3 = MNECTFCompDataSet::map_comp_kind(103);
+        int kind3 = FwdCTFCompDataSet::map_comp_kind(103);
         QVERIFY(kind3 >= 0);
     }
 
@@ -456,7 +456,7 @@ private slots:
             chs.push_back(ch);
         }
 
-        int comp = MNECTFCompDataSet::get_comp(chs, static_cast<int>(chs.size()));
+        int comp = FwdCTFCompDataSet::get_comp(chs, static_cast<int>(chs.size()));
         QVERIFY(comp >= 0);
     }
 
@@ -470,21 +470,21 @@ private slots:
             chs.push_back(ch);
         }
 
-        int rc = MNECTFCompDataSet::set_comp(chs, static_cast<int>(chs.size()), 0);
+        int rc = FwdCTFCompDataSet::set_comp(chs, static_cast<int>(chs.size()), 0);
         QVERIFY(rc >= 0);
     }
 
     void testCtfCompDataSetDefault()
     {
-        MNECTFCompDataSet compSet;
+        FwdCTFCompDataSet compSet;
         QCOMPARE(compSet.ncomp, 0);
         QCOMPARE(compSet.nch, 0);
     }
 
     void testCtfCompDataSetCopy()
     {
-        MNECTFCompDataSet compSet;
-        MNECTFCompDataSet copy(compSet);
+        FwdCTFCompDataSet compSet;
+        FwdCTFCompDataSet copy(compSet);
         QCOMPARE(copy.ncomp, 0);
     }
 

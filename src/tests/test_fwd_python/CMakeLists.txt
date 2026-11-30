@@ -65,4 +65,4 @@ if(NOT BUILD_SHARED_LIBS)
 endif()
 target_compile_definitions(${PROJECT_NAME} PRIVATE
     MNE_FWD_DATA_DIR="${CMAKE_CURRENT_SOURCE_DIR}/data"
-    MNE_CTF_COMP_DATA_DIR="${CMAKE_CURRENT_SOURCE_DIR}/../test_mne_ctf_comp_python/data")
+    MNE_CTF_COMP_DATA_DIR="${CMAKE_CURRENT_SOURCE_DIR}/../test_fwd_ctf_comp_python/data")

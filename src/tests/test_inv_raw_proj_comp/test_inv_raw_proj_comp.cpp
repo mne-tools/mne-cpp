@@ -6,7 +6,7 @@
 // test_inv_raw_proj_comp.cpp — Tests for MNE raw data I/O, projections, and compensation
 //
 // Covers: InvRawData, InvRawInfo, InvRawBufDef, InvProjOp, InvSssData,
-//         MNECTFCompData, MNECTFCompDataSet, InvFilterDef, InvNamedVector,
+//         FwdCTFCompData, FwdCTFCompDataSet, InvFilterDef, InvNamedVector,
 //         InvDeriv, InvDerivSet, DescriptionParser, InvMeasData, InvMeasDataSet
 //
 // These tests exercise the complete raw-data pipeline from file opening through
@@ -43,8 +43,8 @@
 #include <mne/inv/inv_raw_buf_def.h>
 #include <mne/inv/inv_proj_op.h>
 #include <mne/inv/inv_sss_data.h>
-#include <mne/mne/mne_ctf_comp_data.h>
-#include <mne/mne/mne_ctf_comp_data_set.h>
+#include <mne/fwd/fwd_ctf_comp_data.h>
+#include <mne/fwd/fwd_ctf_comp_data_set.h>
 #include <mne/inv/inv_filter_def.h>
 #include <mne/inv/inv_named_vector.h>
 #include <mne/inv/inv_deriv.h>
@@ -56,7 +56,6 @@
 #include <mne/inv/inv_meas_data_set.h>
 #include <mne/mne/mne_named_matrix.h>
 #include <mne/inv/inv_operator.h>
-#include <mne/mne/mne_types.h>
 #include <mne/io/fiff/fiff_raw_io.h>
 
 using namespace mne;
@@ -107,7 +106,7 @@ private slots:
     void sssData_readFromRawFile();
     void sssData_printOutput();
 
-    // ── MNECTFCompData / MNECTFCompDataSet ──
+    // ── FwdCTFCompData / FwdCTFCompDataSet ──
     void ctfCompData_defaultConstruction();
     void ctfCompData_copyConstruction();
     void ctfCompDataSet_defaultConstruction();
@@ -358,12 +357,12 @@ void TestMneRawProjComp::sssData_printOutput()
 }
 
 //=============================================================================================================
-// MNECTFCompData / MNECTFCompDataSet tests
+// FwdCTFCompData / FwdCTFCompDataSet tests
 //=============================================================================================================
 
 void TestMneRawProjComp::ctfCompData_defaultConstruction()
 {
-    MNECTFCompData comp;
+    FwdCTFCompData comp;
     // Default is MNE_CTFV_COMP_UNKNOWN = -1
     QCOMPARE(comp.kind, -1);
     QCOMPARE(comp.mne_kind, -1);
@@ -374,12 +373,12 @@ void TestMneRawProjComp::ctfCompData_defaultConstruction()
 void TestMneRawProjComp::ctfCompData_copyConstruction()
 {
     // Test copy construction of default-constructed object (null data/presel/postsel)
-    MNECTFCompData original;
+    FwdCTFCompData original;
     original.kind = 42;
     original.mne_kind = 7;
     original.calibrated = 1;
 
-    MNECTFCompData copy(original);
+    FwdCTFCompData copy(original);
     QCOMPARE(copy.kind, 42);
     QCOMPARE(copy.mne_kind, 7);
     QCOMPARE(copy.calibrated, 1);
@@ -390,7 +389,7 @@ void TestMneRawProjComp::ctfCompData_copyConstruction()
 
 void TestMneRawProjComp::ctfCompDataSet_defaultConstruction()
 {
-    MNECTFCompDataSet compSet;
+    FwdCTFCompDataSet compSet;
     QCOMPARE(compSet.ncomp, 0);
     QVERIFY(compSet.comps.empty());
     QVERIFY(compSet.current == nullptr);
@@ -398,7 +397,7 @@ void TestMneRawProjComp::ctfCompDataSet_defaultConstruction()
 
 void TestMneRawProjComp::ctfCompDataSet_readFromRawFile()
 {
-    auto compSet = MNECTFCompDataSet::read(rawPath().toStdU16String());
+    auto compSet = FwdCTFCompDataSet::read(rawPath().toStdU16String());
     QVERIFY(compSet != nullptr);
     // Neuromag data typically has no CTF compensation but the read should succeed
     QVERIFY(compSet->ncomp >= 0);
@@ -406,7 +405,7 @@ void TestMneRawProjComp::ctfCompDataSet_readFromRawFile()
 
 void TestMneRawProjComp::ctfCompDataSet_makeCompensator()
 {
-    auto compSet = MNECTFCompDataSet::read(rawPath().toStdU16String());
+    auto compSet = FwdCTFCompDataSet::read(rawPath().toStdU16String());
     if (compSet && compSet->ncomp > 0) {
         Raw rawData = read_raw_fif(rawPath().toStdString()).value();
         // make_comp(chs, nch, compchs, ncomp)

@@ -13,7 +13,7 @@
  *           MNE-Python gives for the same inputs (mne.find_events, mne.Epochs.average, mne.compute_covariance,
  *           mne.compute_proj_epochs, mne.Evoked.apply_baseline, read_raw_fif of skipped data) and with the
  *           conventions of the MNE-C tools. mne_compensate_data is compared with the CTF fixtures of
- *           test_mne_ctf_comp_python, written by apply_gradient_compensation.
+ *           test_fwd_ctf_comp_python, written by apply_gradient_compensation.
  */
 
 //=============================================================================================================
@@ -659,7 +659,7 @@ QString dataPath(const QString& name)
     return QStringLiteral(TOOL_DATA_DIR "/") + name;
 }
 
-/** @return The raw file of test_mne_ctf_comp_python at the compensation grade @p grade, written by MNE-Python. */
+/** @return The raw file of test_fwd_ctf_comp_python at the compensation grade @p grade, written by MNE-Python. */
 QString ctfPath(int grade)
 {
     return QStringLiteral(CTF_COMP_DATA_DIR "/ctf_grade%1_raw.fif").arg(grade);

@@ -164,7 +164,7 @@ public:
      *
      * @return OK on success, FAIL on error.
      */
-    static int setup_forward_model(InvDipoleFitData* d, mne::MNECTFCompDataSet* comp_data, mne::FwdCoilSet* comp_coils);
+    static int setup_forward_model(InvDipoleFitData* d, mne::FwdCTFCompDataSet* comp_data, mne::FwdCoilSet* comp_coils);
 
     //=========================================================================================================
     /**

@@ -131,6 +131,13 @@ flowchart TD
 | `fwdVecFieldFunc` | `(rd, coils, result_3col, client) → int` — single dipole, all 3 orientations |
 | `fwdFieldGradFunc` | `(rd, Q, coils, result, xgrad, ygrad, zgrad, client) → int` — field + spatial gradients |
 
+### MNE-C Data Structures
+
+| Class | Description | MNE-Python | MNE-C |
+|---|---|---|---|
+| `FwdCTFCompData` | Single CTF compensation element (matrix + metadata) | `mne.Info['comps'][i]` | `mneCTFCompData` |
+| `FwdCTFCompDataSet` | Collection of CTF compensation matrices | `apply_gradient_compensation()` | Multiple `mneCTFCompData` |
+
 ## Usage Example
 
 ```cpp

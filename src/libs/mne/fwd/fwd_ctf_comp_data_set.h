@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: BSD-3-Clause
  * Copyright (c) 2017-2026 MNE-CPP Authors
  *
- * @file     mne_ctf_comp_data_set.h
+ * @file     fwd_ctf_comp_data_set.h
  * @author   Lorenz Esch <lorenz.esch@tu-ilmenau.de>;
  *           Matti Hamalainen <msh@nmr.mgh.harvard.edu>;
  *           Christoph Dinh <christoph.dinh@mne-cpp.org>
@@ -11,22 +11,22 @@
  * @date     January 2017
  * @brief    Set of CTF compensation matrices plus the currently active grade.
  *
- * @ref mne::MNECTFCompDataSet aggregates the @ref mne::MNECTFCompData
+ * @ref mne::FwdCTFCompDataSet aggregates the @ref mne::FwdCTFCompData
  * entries shipped with a CTF dataset and produces, given a target
  * compensation grade, the channel-aligned compensator that must be
  * applied to raw or forward data. Mirrors @c make_compensator in the
  * MNE-Python and MNE-C codebases.
  */
 
-#ifndef MNECTFCOMPDATASET_H
-#define MNECTFCOMPDATASET_H
+#ifndef FWD_CTF_COMP_DATA_SET_H
+#define FWD_CTF_COMP_DATA_SET_H
 
 //=============================================================================================================
 // INCLUDES
 //=============================================================================================================
 
-#include "mne_global.h"
-#include "mne_named_matrix.h"
+#include "fwd_global.h"
+#include <mne/mne/mne_named_matrix.h>
 #include <mne/io/fiff/fiff_sparse_matrix.h>
 
 //=============================================================================================================
@@ -55,7 +55,7 @@ namespace mne
 // FORWARD DECLARATIONS
 //=============================================================================================================
 
-class MNECTFCompData;
+class FwdCTFCompData;
 
 //=============================================================================================================
 /**
@@ -67,14 +67,14 @@ class MNECTFCompData;
  *
  * @snippet ex_mne_api/main.cpp mne_ctf_comp_data_set_usage
  */
-class MNESHARED_EXPORT MNECTFCompDataSet
+class FWDSHARED_EXPORT FwdCTFCompDataSet
 {
 public:
     //=========================================================================================================
     /**
      * Construct an empty compensation data set.
      */
-    MNECTFCompDataSet();
+    FwdCTFCompDataSet();
 
     //=========================================================================================================
     /**
@@ -82,13 +82,13 @@ public:
      *
      * @param[in] set   The compensation data set to copy.
      */
-    MNECTFCompDataSet(const MNECTFCompDataSet& set);
+    FwdCTFCompDataSet(const FwdCTFCompDataSet& set);
 
     //=========================================================================================================
     /**
      * Destructor.
      */
-    ~MNECTFCompDataSet();
+    ~FwdCTFCompDataSet();
 
     //=========================================================================================================
     /**
@@ -99,7 +99,7 @@ public:
      *
      * @return A new compensation data set, or nullptr on failure.
      */
-    static std::unique_ptr<MNECTFCompDataSet> read(const std::filesystem::path& name);
+    static std::unique_ptr<FwdCTFCompDataSet> read(const std::filesystem::path& name);
 
     //=========================================================================================================
     /**
@@ -227,12 +227,12 @@ public:
                          int ncomp_chan);
 
 public:
-    std::vector<std::unique_ptr<MNECTFCompData>> comps; /**< All available compensation data sets. */
+    std::vector<std::unique_ptr<FwdCTFCompData>> comps; /**< All available compensation data sets. */
     int ncomp;                                          /**< Number of compensation data sets. */
     std::vector<mne::ChannelInfo> chs;                  /**< Channel information associated with compensation. */
     int nch;                                            /**< Number of channels. */
-    std::unique_ptr<MNECTFCompData> undo;               /**< Compensation data to undo the current state. */
-    std::unique_ptr<MNECTFCompData> current;            /**< Compiled compensation operator for the current target grade. */
+    std::unique_ptr<FwdCTFCompData> undo;               /**< Compensation data to undo the current state. */
+    std::unique_ptr<FwdCTFCompData> current;            /**< Compiled compensation operator for the current target grade. */
 };
 
 //=============================================================================================================
@@ -240,4 +240,4 @@ public:
 //=============================================================================================================
 } // NAMESPACE mne_mne
 
-#endif // MNECTFCOMPDATASET_H
+#endif // FWD_CTF_COMP_DATA_SET_H

@@ -2524,7 +2524,7 @@ void FwdBemModel::meg_eeg_fwd_one_source_space(FwdThreadArg* a)
 int FwdBemModel::compute_forward_meg(std::vector<std::unique_ptr<MNESourceSpace>>& spaces,
                                      FwdCoilSet* coils,
                                      FwdCoilSet* comp_coils,
-                                     MNECTFCompDataSet* comp_data,
+                                     FwdCTFCompDataSet* comp_data,
                                      bool fixed_ori,
                                      const Vector3f& r0,
                                      bool use_threads,

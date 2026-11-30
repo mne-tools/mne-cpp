@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: BSD-3-Clause
  * Copyright (c) 2017-2026 MNE-CPP Authors
  *
- * @file     mne_ctf_comp_data_set.cpp
+ * @file     fwd_ctf_comp_data_set.cpp
  * @author   Christoph Dinh <christoph.dinh@mne-cpp.org>;
  *           Matti Hamalainen <msh@nmr.mgh.harvard.edu>;
  *           Andreas Griesshammer <ag@fieldlineinc.com>;
@@ -13,7 +13,7 @@
  *           Lars Debor <Lars.Debor@tu-ilmenau.de>
  * @since    0.1.0
  * @date     January 2017
- * @brief    Implementation of @ref mne::MNECTFCompDataSet.
+ * @brief    Implementation of @ref mne::FwdCTFCompDataSet.
  *
  * Implements set-level FIFF I/O, the search for the currently active
  * compensator in @ref mne::Info and the build of the
@@ -24,10 +24,9 @@
 // INCLUDES
 //=============================================================================================================
 
-#include "mne_ctf_comp_data_set.h"
+#include "fwd_ctf_comp_data_set.h"
 
-#include "mne_ctf_comp_data.h"
-#include "mne_types.h"
+#include "fwd_ctf_comp_data.h"
 #include <mne/base/log.h>
 #include <mne/base/string_utils.h>
 #include <mne/core/transform.h>
@@ -275,7 +274,7 @@ int mne_sparse_vec_mult2_32(FiffSparseMatrix* mat, /* The sparse matrix */
 // DEFINE MEMBER METHODS
 //=============================================================================================================
 
-MNECTFCompDataSet::MNECTFCompDataSet()
+FwdCTFCompDataSet::FwdCTFCompDataSet()
 : ncomp(0)
 , nch(0)
 , undo(nullptr)
@@ -285,7 +284,7 @@ MNECTFCompDataSet::MNECTFCompDataSet()
 
 //=============================================================================================================
 
-MNECTFCompDataSet::MNECTFCompDataSet(const MNECTFCompDataSet& set)
+FwdCTFCompDataSet::FwdCTFCompDataSet(const FwdCTFCompDataSet& set)
 : ncomp(0)
 , nch(set.nch)
 , undo(nullptr)
@@ -294,35 +293,35 @@ MNECTFCompDataSet::MNECTFCompDataSet(const MNECTFCompDataSet& set)
     if (set.ncomp > 0) {
         for (int k = 0; k < set.ncomp; k++)
             if (set.comps[k])
-                this->comps.push_back(std::make_unique<MNECTFCompData>(*set.comps[k]));
+                this->comps.push_back(std::make_unique<FwdCTFCompData>(*set.comps[k]));
         this->ncomp = static_cast<int>(this->comps.size());
     }
 
     this->chs = set.chs;
 
     if (set.undo)
-        this->undo = std::make_unique<MNECTFCompData>(*set.undo);
+        this->undo = std::make_unique<FwdCTFCompData>(*set.undo);
 
     if (set.current)
-        this->current = std::make_unique<MNECTFCompData>(*set.current);
+        this->current = std::make_unique<FwdCTFCompData>(*set.current);
 }
 
 //=============================================================================================================
 
-MNECTFCompDataSet::~MNECTFCompDataSet()
+FwdCTFCompDataSet::~FwdCTFCompDataSet()
 {
 }
 
 //=============================================================================================================
 
-std::unique_ptr<MNECTFCompDataSet> MNECTFCompDataSet::read(const std::filesystem::path& name)
+std::unique_ptr<FwdCTFCompDataSet> FwdCTFCompDataSet::read(const std::filesystem::path& name)
 /*
      * Read all CTF compensation data from a given file
      */
 {
     FiffStream stream(name);
 
-    std::unique_ptr<MNECTFCompDataSet> set;
+    std::unique_ptr<FwdCTFCompDataSet> set;
     std::vector<std::shared_ptr<FiffDirNode>> nodes;
     std::vector<std::shared_ptr<FiffDirNode>> comps;
     int ncomp;
@@ -360,7 +359,7 @@ std::unique_ptr<MNECTFCompDataSet> MNECTFCompDataSet::read(const std::filesystem
         stream.close();
         return nullptr;
     }
-    set = std::make_unique<MNECTFCompDataSet>();
+    set = std::make_unique<FwdCTFCompDataSet>();
     /*
         * Locate the compensation data sets
         */
@@ -404,7 +403,7 @@ std::unique_ptr<MNECTFCompDataSet> MNECTFCompDataSet::read(const std::filesystem
         /*
             * Add these data to the set
             */
-        auto one = std::make_unique<MNECTFCompData>();
+        auto one = std::make_unique<FwdCTFCompData>();
         one->data = std::move(mat);
         one->kind = kind;
         one->mne_kind = mne_unmap_ctf_comp_kind(one->kind);
@@ -426,7 +425,7 @@ std::unique_ptr<MNECTFCompDataSet> MNECTFCompDataSet::read(const std::filesystem
 
 //=============================================================================================================
 
-int MNECTFCompDataSet::make_comp(const std::vector<ChannelInfo>& chList,
+int FwdCTFCompDataSet::make_comp(const std::vector<ChannelInfo>& chList,
                                  int nChan,
                                  std::vector<ChannelInfo> compchs,
                                  int nCompChan) /* How many of these */
@@ -437,7 +436,7 @@ int MNECTFCompDataSet::make_comp(const std::vector<ChannelInfo>& chList,
     Eigen::VectorXi compGrades;
     int need_comp;
     int first_comp;
-    MNECTFCompData* this_comp;
+    FwdCTFCompData* this_comp;
     Eigen::VectorXi comp_sel;
     StringList names;
     int j, k, p;
@@ -551,7 +550,7 @@ int MNECTFCompDataSet::make_comp(const std::vector<ChannelInfo>& chList,
             return FAIL;
         mne::Log::info("\tPostselector created.\n");
     }
-    current = std::make_unique<MNECTFCompData>();
+    current = std::make_unique<FwdCTFCompData>();
     current->kind = this_comp->kind;
     current->mne_kind = this_comp->mne_kind;
     current->data = std::move(data);
@@ -564,7 +563,7 @@ int MNECTFCompDataSet::make_comp(const std::vector<ChannelInfo>& chList,
 
 //=============================================================================================================
 
-int MNECTFCompDataSet::set_comp(std::vector<mne::ChannelInfo>& chs,
+int FwdCTFCompDataSet::set_comp(std::vector<mne::ChannelInfo>& chs,
                                 int nch,
                                 int comp)
 /*
@@ -585,19 +584,19 @@ int MNECTFCompDataSet::set_comp(std::vector<mne::ChannelInfo>& chs,
 
 //=============================================================================================================
 
-int MNECTFCompDataSet::apply(bool do_it, Eigen::Ref<Eigen::VectorXf> data)
+int FwdCTFCompDataSet::apply(bool do_it, Eigen::Ref<Eigen::VectorXf> data)
 {
     return apply(do_it, data, data);
 }
 
 //=============================================================================================================
 
-int MNECTFCompDataSet::apply(bool do_it, Eigen::Ref<Eigen::VectorXf> data, Eigen::Ref<const Eigen::VectorXf> compdata)
+int FwdCTFCompDataSet::apply(bool do_it, Eigen::Ref<Eigen::VectorXf> data, Eigen::Ref<const Eigen::VectorXf> compdata)
 /*
      * Apply compensation or revert to uncompensated data
      */
 {
-    MNECTFCompData* this_comp;
+    FwdCTFCompData* this_comp;
     int ndata = static_cast<int>(data.size());
     int ncompdata = static_cast<int>(compdata.size());
 
@@ -673,12 +672,12 @@ int MNECTFCompDataSet::apply(bool do_it, Eigen::Ref<Eigen::VectorXf> data, Eigen
 
 //=============================================================================================================
 
-int MNECTFCompDataSet::apply_transpose(bool do_it, Eigen::MatrixXf& data)
+int FwdCTFCompDataSet::apply_transpose(bool do_it, Eigen::MatrixXf& data)
 /*
      * Apply compensation or revert to uncompensated data
      */
 {
-    MNECTFCompData* this_comp;
+    FwdCTFCompData* this_comp;
     int ndata = static_cast<int>(data.rows());
     int ncompdata = ndata;
 
@@ -738,7 +737,7 @@ int MNECTFCompDataSet::apply_transpose(bool do_it, Eigen::MatrixXf& data)
 
 //=============================================================================================================
 
-int MNECTFCompDataSet::get_comp(const std::vector<mne::ChannelInfo>& chs, int nch)
+int FwdCTFCompDataSet::get_comp(const std::vector<mne::ChannelInfo>& chs, int nch)
 {
     int res = MNE_CTFV_NOGRAD;
     int first_comp, comp;
@@ -762,7 +761,7 @@ int MNECTFCompDataSet::get_comp(const std::vector<mne::ChannelInfo>& chs, int nc
 
 //=============================================================================================================
 
-int MNECTFCompDataSet::map_comp_kind(int grad)
+int FwdCTFCompDataSet::map_comp_kind(int grad)
 /*
      * Simple mapping
      */
@@ -777,7 +776,7 @@ int MNECTFCompDataSet::map_comp_kind(int grad)
 
 //=============================================================================================================
 
-std::string MNECTFCompDataSet::explain_comp(int kind)
+std::string FwdCTFCompDataSet::explain_comp(int kind)
 {
     static const struct
     {
@@ -799,7 +798,7 @@ std::string MNECTFCompDataSet::explain_comp(int kind)
 
 //=============================================================================================================
 
-int MNECTFCompDataSet::set_compensation(int compensate_to,
+int FwdCTFCompDataSet::set_compensation(int compensate_to,
                                         std::vector<ChannelInfo>& chList,
                                         int nchan,
                                         std::vector<ChannelInfo> comp_chs,

@@ -101,7 +101,7 @@ InvDipoleFitData::~InvDipoleFitData()
 /**
  * @brief Set up forward model including BEM and sphere models, coil definitions, and compensation.
  */
-int InvDipoleFitData::setup_forward_model(InvDipoleFitData* d, MNECTFCompDataSet* comp_data, FwdCoilSet* comp_coils)
+int InvDipoleFitData::setup_forward_model(InvDipoleFitData* d, FwdCTFCompDataSet* comp_data, FwdCoilSet* comp_coils)
 {
     dipoleFitFuncsRec* f;
     int fit_sphere_to_bem = true;
@@ -507,7 +507,7 @@ InvDipoleFitData* InvDipoleFitData::setup_dipole_fit_data(const std::string& mri
     int coord_frame = FIFFV_COORD_HEAD;
     std::unique_ptr<InvCovMatrix> cov;
     std::unique_ptr<FwdCoilSet> templates;
-    std::unique_ptr<MNECTFCompDataSet> comp_data;
+    std::unique_ptr<FwdCTFCompDataSet> comp_data;
     std::unique_ptr<FwdCoilSet> comp_coils;
 
     /*
@@ -631,7 +631,7 @@ InvDipoleFitData* InvDipoleFitData::setup_dipole_fit_data(const std::string& mri
     /*
        * Compensation data
        */
-    comp_data = MNECTFCompDataSet::read(mne::path_from_utf8(measname));
+    comp_data = FwdCTFCompDataSet::read(mne::path_from_utf8(measname));
     if (!comp_data)
         return nullptr;
     if (comp_data->ncomp > 0) { /* Compensation channel information may be needed */

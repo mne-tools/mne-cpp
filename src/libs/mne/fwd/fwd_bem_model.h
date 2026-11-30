@@ -93,7 +93,7 @@ namespace mne
 class MNETriangle;
 class MNESurface;
 class MNESourceSpace;
-class MNECTFCompDataSet;
+class FwdCTFCompDataSet;
 class MNENamedMatrix;
 }
 
@@ -921,7 +921,7 @@ public:
     int compute_forward_meg(std::vector<std::unique_ptr<mne::MNESourceSpace>>& spaces,
                             FwdCoilSet* coils,
                             FwdCoilSet* comp_coils,
-                            mne::MNECTFCompDataSet* comp_data,
+                            mne::FwdCTFCompDataSet* comp_data,
                             bool fixed_ori,
                             const Eigen::Vector3f& r0,
                             bool use_threads,

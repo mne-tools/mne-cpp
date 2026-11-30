@@ -104,8 +104,6 @@ const apiSidebar: SidebarsConfig['apiSidebar'] = [
         'api/mne/mne-icp',
         'api/mne/filter-thread-arg',
         'api/mne/mne-bem-surface',
-        'api/mne/mnectf-comp-data',
-        'api/mne/mnectf-comp-data-set',
         'api/mne/mne-cluster-info',
         'api/mne/mne-hemisphere',
         'api/mne/mne-mgh-tag',
@@ -152,7 +150,9 @@ const apiSidebar: SidebarsConfig['apiSidebar'] = [
         'api/fwd/fwd-eeg-sphere-model-set',
         'api/fwd/fwd-field-map',
         'api/fwd/fwd-thread-arg',
-        'api/fwd/fit-user-rec'
+        'api/fwd/fit-user-rec',
+        'api/fwd/fwd-ctf-comp-data',
+        'api/fwd/fwd-ctf-comp-data-set'
       ],
     },
     {

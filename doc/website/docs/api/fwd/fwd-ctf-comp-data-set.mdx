@@ -1,18 +1,18 @@
 ---
-id: mnectf-comp-data-set
-title: "mne::MNECTFCompDataSet"
-sidebar_label: MNECTFCompDataSet
-sidebar_position: 10
+id: fwd-ctf-comp-data-set
+title: "mne::FwdCTFCompDataSet"
+sidebar_label: FwdCTFCompDataSet
+sidebar_position: 16
 ---
 
-# MNECTFCompDataSet
+# FwdCTFCompDataSet
 
-**Namespace:** `mne` &nbsp;·&nbsp; **Library:** MNE Library &nbsp;·&nbsp; **Source:** [`mne/mne_ctf_comp_data_set.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/mne/mne_ctf_comp_data_set.h)
+**Namespace:** `mne` &nbsp;·&nbsp; **Library:** Forward Library &nbsp;·&nbsp; **Source:** [`fwd/fwd_ctf_comp_data_set.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/fwd/fwd_ctf_comp_data_set.h)
 
-`#include <mne/mne/mne_ctf_comp_data_set.h>`
+`#include <mne/fwd/fwd_ctf_comp_data_set.h>`
 
 ```cpp
-class mne::MNECTFCompDataSet
+class mne::FwdCTFCompDataSet
 ```
 
 Collection of CTF third-order gradient compensation operators.
@@ -22,14 +22,14 @@ Stores all available compensation data sets read from a FIFF file together with 
 ```cpp title="src/examples/ex_mne_api/main.cpp"
 // Open a third-order gradiometer recording and read it uncompensated (grade 0)
 std::unique_ptr<InvRawData> ctfRaw(InvRawData::open_file_comp(ctfPath.toStdU16String(), false, false, InvFilterDef(), 0));
-const MNECTFCompDataSet& comp = *ctfRaw->comp; // grades 1, 2, 3 and two 4D kinds
-const MNECTFCompData* third = nullptr;
+const FwdCTFCompDataSet& comp = *ctfRaw->comp; // grades 1, 2, 3 and two 4D kinds
+const FwdCTFCompData* third = nullptr;
 for (const auto& c : comp.comps) {
-    if (c->kind == MNECTFCompDataSet::map_comp_kind(3)) {
+    if (c->kind == FwdCTFCompDataSet::map_comp_kind(3)) {
         third = c.get();
     }
 }
-const int grade = MNECTFCompDataSet::get_comp(ctfRaw->info->chInfo, ctfRaw->info->nchan);
+const int grade = FwdCTFCompDataSet::get_comp(ctfRaw->info->chInfo, ctfRaw->info->nchan);
 InvRawData::RowMajorMatrixXf ctf(ctfRaw->info->nchan, 21);
 ctfRaw->pick_data(nullptr, ctfRaw->first_samp, ctf);
 ```
@@ -38,13 +38,13 @@ ctfRaw->pick_data(nullptr, ctfRaw->first_samp, ctf);
 
 ## Public Methods
 
-### MNECTFCompDataSet()
+### FwdCTFCompDataSet()
 
 Construct an empty compensation data set.
 
 ---
 
-### MNECTFCompDataSet(set)
+### FwdCTFCompDataSet(set)
 
 Copy constructor.
 
@@ -52,12 +52,12 @@ Deep-copies all compensation data and the current operator.
 
 **Parameters:**
 
-- **set** : *const MNECTFCompDataSet &*
+- **set** : *const FwdCTFCompDataSet &*
   The compensation data set to copy.
 
 ---
 
-### ~MNECTFCompDataSet()
+### ~FwdCTFCompDataSet()
 
 Destructor.
 
@@ -184,7 +184,7 @@ Read all CTF compensation data sets (matrices and channel info) from a FIFF file
 
 **Returns:**
 
-- *std::unique_ptr&lt; [MNECTFCompDataSet](/docs/api/mne/mnectf-comp-data-set) &gt;* — A new compensation data set, or nullptr on failure.
+- *std::unique_ptr&lt; [FwdCTFCompDataSet](/docs/api/fwd/fwd-ctf-comp-data-set) &gt;* — A new compensation data set, or nullptr on failure.
 
 ---
 
@@ -273,14 +273,14 @@ MNE library: BEM surfaces, surface projection, ICP, source spaces and epochs.
 ````cpp title="src/examples/ex_mne_api/main.cpp, line 517"
 // Open a third-order gradiometer recording and read it uncompensated (grade 0)
 std::unique_ptr<InvRawData> ctfRaw(InvRawData::open_file_comp(ctfPath.toStdU16String(), false, false, InvFilterDef(), 0));
-const MNECTFCompDataSet& comp = *ctfRaw->comp; // grades 1, 2, 3 and two 4D kinds
-const MNECTFCompData* third = nullptr;
+const FwdCTFCompDataSet& comp = *ctfRaw->comp; // grades 1, 2, 3 and two 4D kinds
+const FwdCTFCompData* third = nullptr;
 for (const auto& c : comp.comps) {
-    if (c->kind == MNECTFCompDataSet::map_comp_kind(3)) {
+    if (c->kind == FwdCTFCompDataSet::map_comp_kind(3)) {
         third = c.get();
     }
 }
-const int grade = MNECTFCompDataSet::get_comp(ctfRaw->info->chInfo, ctfRaw->info->nchan);
+const int grade = FwdCTFCompDataSet::get_comp(ctfRaw->info->chInfo, ctfRaw->info->nchan);
 InvRawData::RowMajorMatrixXf ctf(ctfRaw->info->nchan, 21);
 ctfRaw->pick_data(nullptr, ctfRaw->first_samp, ctf);
 // raw.apply_gradient_compensation(0): sum |MEG| over the 7 MEG channels 2.45885e-10 (1.47942e-11 as stored)

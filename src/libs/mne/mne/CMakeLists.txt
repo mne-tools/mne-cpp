@@ -14,8 +14,6 @@ set(SOURCES
     mne_bem_surface.cpp
     mne_project_to_surface.cpp
     mne_icp.cpp
-    mne_ctf_comp_data.cpp
-    mne_ctf_comp_data_set.cpp
     mne_named_matrix.cpp
     mne_triangle.cpp
     mne_vol_geom.cpp
@@ -46,8 +44,6 @@ set(HEADERS
     mne_bem_surface.h
     mne_project_to_surface.h
     mne_icp.h
-    mne_ctf_comp_data.h
-    mne_ctf_comp_data_set.h
     mne_named_matrix.h
     mne_triangle.h
     mne_types.h

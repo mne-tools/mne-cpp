@@ -47,7 +47,7 @@
 #include <mne/core/transform.h>
 #include <mne/io/fiff/fiff_types.h>
 #include <mne/core/info_base.h>
-#include <mne/mne/mne_ctf_comp_data_set.h>
+#include <mne/fwd/fwd_ctf_comp_data_set.h>
 #include <mne/mne/mne_source_space.h>
 
 //=============================================================================================================
@@ -158,7 +158,7 @@ private:
     std::unique_ptr<FwdCoilSet> m_megcoils;                     /**< MEG coil set. */
     std::unique_ptr<FwdCoilSet> m_compcoils;                    /**< Compensator coil set. */
     std::unique_ptr<FwdCoilSet> m_eegels;                       /**< EEG electrode set. */
-    std::unique_ptr<mne::MNECTFCompDataSet> m_compData;         /**< CTF compensation data. */
+    std::unique_ptr<mne::FwdCTFCompDataSet> m_compData;         /**< CTF compensation data. */
     std::unique_ptr<FwdEegSphereModelSet> m_eegModels;          /**< EEG sphere model set. */
     std::unique_ptr<FwdEegSphereModel> m_eegModel;              /**< Active EEG sphere model. */
     std::unique_ptr<FwdBemModel> m_bemModel;                    /**< BEM model. */

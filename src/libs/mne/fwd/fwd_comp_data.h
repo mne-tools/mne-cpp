@@ -16,7 +16,7 @@
  * channels* located far from the head and form synthetic higher-order
  * gradiometers by subtracting linear combinations of those references
  * from each primary channel. The compensation coefficients @c k are
- * stored in the FIFF file as a @c MNECTFCompDataSet. To keep the forward
+ * stored in the FIFF file as a @c FwdCTFCompDataSet. To keep the forward
  * model consistent with the data, the same linear combination must be
  * applied to the predicted field: @c B_comp = B_primary − k·B_reference.
  *
@@ -56,7 +56,7 @@
 
 namespace mne
 {
-class MNECTFCompDataSet;
+class FwdCTFCompDataSet;
 }
 
 //=============================================================================================================
@@ -117,7 +117,7 @@ public:
      *
      * @return OK on success, FAIL on error.
      */
-    static int fwd_make_ctf_comp_coils(mne::MNECTFCompDataSet* set,
+    static int fwd_make_ctf_comp_coils(mne::FwdCTFCompDataSet* set,
                                        FwdCoilSet* coils,
                                        FwdCoilSet* comp_coils);
 
@@ -135,7 +135,7 @@ public:
      *
      * @return The created FwdCompData, or nullptr on error.
      */
-    static std::unique_ptr<FwdCompData> fwd_make_comp_data(mne::MNECTFCompDataSet* set,
+    static std::unique_ptr<FwdCompData> fwd_make_comp_data(mne::FwdCTFCompDataSet* set,
                                                            FwdCoilSet* coils,
                                                            FwdCoilSet* comp_coils,
                                                            fwdFieldFunc field,
@@ -176,7 +176,7 @@ public:
                                    void* client);
 
 public:
-    std::shared_ptr<mne::MNECTFCompDataSet> set; /**< The compensation data set. */
+    std::shared_ptr<mne::FwdCTFCompDataSet> set; /**< The compensation data set. */
     std::shared_ptr<FwdCoilSet> comp_coils;      /**< The compensation coil definitions, shared by per-thread copies. */
     fwdFieldFunc field;                          /**< Computes the field of given direction dipole. */
     fwdVecFieldFunc vec_field;                   /**< Computes the fields of all three dipole components. */

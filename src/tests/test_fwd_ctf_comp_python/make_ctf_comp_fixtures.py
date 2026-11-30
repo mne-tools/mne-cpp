@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: BSD-3-Clause
 # Copyright (c) 2026 MNE-CPP Authors
 #   Christoph Dinh <christoph.dinh@mne-cpp.org>
-"""Write the CTF compensation fixtures for test_mne_ctf_comp_python.
+"""Write the CTF compensation fixtures for test_fwd_ctf_comp_python.
 
 The input is mne-python's BSD-3-Clause test file
 mne/io/tests/data/test_ctf_comp_raw.fif (third-order gradient compensation).

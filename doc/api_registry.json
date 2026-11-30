@@ -5661,9 +5661,9 @@
       "python_url": null
     },
     {
-      "name": "MNECTFCompData",
-      "module": "mne",
-      "header": "mne/mne_ctf_comp_data.h",
+      "name": "FwdCTFCompData",
+      "module": "fwd",
+      "header": "fwd/fwd_ctf_comp_data.h",
       "origin": "mne-c",
       "mne_c_tool": null,
       "mne_python": null,
@@ -5679,15 +5679,15 @@
       ],
       "status": "documented",
       "documented": true,
-      "sidebar_position": 9,
+      "sidebar_position": 15,
       "guide": null,
       "python_equiv": null,
       "python_url": null
     },
     {
-      "name": "MNECTFCompDataSet",
-      "module": "mne",
-      "header": "mne/mne_ctf_comp_data_set.h",
+      "name": "FwdCTFCompDataSet",
+      "module": "fwd",
+      "header": "fwd/fwd_ctf_comp_data_set.h",
       "origin": "mne-c",
       "mne_c_tool": null,
       "mne_python": null,
@@ -5703,7 +5703,7 @@
       ],
       "status": "documented",
       "documented": true,
-      "sidebar_position": 10,
+      "sidebar_position": 16,
       "guide": null,
       "python_equiv": null,
       "python_url": null

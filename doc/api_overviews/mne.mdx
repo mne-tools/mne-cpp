@@ -27,7 +27,6 @@ flowchart TD
     subgraph Data["Data Containers"]
     end
     subgraph Projection["Projection & Correction"]
-        CTF[MNECTFCompDataSet]
     end
 
     Fwd --> SS
@@ -92,8 +91,6 @@ flowchart TD
 | Class | Description | MNE-Python | MNE-C |
 |---|---|---|---|
 | `MNEProjData` | Precomputed auxiliary projection data for efficient repeated application | Internal | — |
-| `MNECTFCompData` | Single CTF compensation element (matrix + metadata) | `mne.Info['comps'][i]` | `mneCTFCompData` |
-| `MNECTFCompDataSet` | Collection of CTF compensation matrices | `apply_gradient_compensation()` | Multiple `mneCTFCompData` |
 
 ### Derivations & Channels
 

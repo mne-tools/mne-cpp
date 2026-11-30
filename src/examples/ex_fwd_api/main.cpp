@@ -25,6 +25,7 @@
 #include <mne/core/transform.h>
 #include <mne/core/raw.h>
 #include <mne/mne/mne_bem.h>
+#include <mne/mne/mne_forward_solution.h>
 #include <mne/viz/brain/brain_snapshot.h>
 #include <mne/viz/brain/brainsurface.h>
 #include <mne/viz/brain/meshfactory.h>

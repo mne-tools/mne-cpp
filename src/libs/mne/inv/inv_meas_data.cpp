@@ -305,7 +305,7 @@ bool InvMeasData::read_evoked_set(const std::filesystem::path& name,
                 target.proj->report(report, "\t\t");
                 mne::Log::info("{}", report.str());
             }
-            target.comp = MNECTFCompDataSet::read(name);
+            target.comp = FwdCTFCompDataSet::read(name);
             if (!target.comp) {
                 return false;
             }

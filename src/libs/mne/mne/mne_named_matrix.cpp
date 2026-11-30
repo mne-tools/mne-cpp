@@ -16,7 +16,7 @@
  * Implements FIFF read/write of the @c FIFF_MNE_ROW_NAMES,
  * @c FIFF_MNE_COL_NAMES and @c FIFF_MNE_NAMED_MATRIX tags, plus the
  * channel-name based row/column lookup used by @ref InvProjOp and
- * @ref MNECTFCompDataSet.
+ * @ref FwdCTFCompDataSet.
  */
 
 //=============================================================================================================

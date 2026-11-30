@@ -74,8 +74,8 @@
     },
     "src/libs/mne/fwd": {
       "markers": 1,
-      "code_lines": 6,
-      "code_blocks": 5
+      "code_lines": 7,
+      "code_blocks": 6
     },
     "src/libs/mne/inv": {
       "markers": 15,
@@ -104,8 +104,8 @@
     },
     "src/libs/mne/mne": {
       "markers": 12,
-      "code_lines": 36,
-      "code_blocks": 13
+      "code_lines": 35,
+      "code_blocks": 12
     },
     "src/libs/mne/mri": {
       "markers": 0,

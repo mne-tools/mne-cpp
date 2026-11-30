@@ -55,7 +55,7 @@ endforeach()
 
 target_compile_definitions(${PROJECT_NAME} PRIVATE
     TOOL_DATA_DIR="${CMAKE_CURRENT_SOURCE_DIR}/data"
-    CTF_COMP_DATA_DIR="${CMAKE_CURRENT_SOURCE_DIR}/../test_mne_ctf_comp_python/data")
+    CTF_COMP_DATA_DIR="${CMAKE_CURRENT_SOURCE_DIR}/../test_fwd_ctf_comp_python/data")
 
 set_target_properties(${PROJECT_NAME} PROPERTIES
     WIN32_EXECUTABLE FALSE

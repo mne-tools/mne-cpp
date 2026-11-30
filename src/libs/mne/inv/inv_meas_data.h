@@ -180,7 +180,7 @@ public:
     float highpass;                             /**< High-pass filter setting (Hz). */
     float lowpass;                              /**< Low-pass filter setting (Hz). */
     std::unique_ptr<InvProjOp> proj;            /**< SSP projection operator (may be @c nullptr). */
-    std::unique_ptr<MNECTFCompDataSet> comp;    /**< Software gradient compensation data. */
+    std::unique_ptr<FwdCTFCompDataSet> comp;    /**< Software gradient compensation data. */
     InvOperator* op;                            /**< Associated inverse operator (not owned). */
     MNENamedMatrix* fwd;                        /**< Forward operator for dipole fitting (not owned). */
     std::unique_ptr<InvRawData> raw;            /**< Raw-data handle when data originates from a raw file. */

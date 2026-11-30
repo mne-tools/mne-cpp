@@ -6,7 +6,7 @@
 // test_mne_library.cpp — Comprehensive tests for the MNE library
 //
 // Covers: MNESourceSpace, MNESourceSpaces, InvSourceEstimate, MNEBem,
-//         MNECTFCompDataSet, InvOperator, MNESurfaceOrVolume,
+//         FwdCTFCompDataSet, InvOperator, MNESurfaceOrVolume,
 //         MNEMshDisplaySurface, MNEMshDisplaySurfaceSet, MNEForwardSolution,
 //         MNENamedMatrix, MNEHemisphere, Epochs, misc types
 //=============================================================================================================
@@ -59,8 +59,8 @@
 #include <mne/mne/mne_triangle.h>
 #include <mne/mne/mne_msh_display_surface.h>
 #include <mne/mne/mne_msh_display_surface_set.h>
-#include <mne/mne/mne_ctf_comp_data_set.h>
-#include <mne/mne/mne_ctf_comp_data.h>
+#include <mne/fwd/fwd_ctf_comp_data_set.h>
+#include <mne/fwd/fwd_ctf_comp_data.h>
 #include <mne/mne/mne_named_matrix.h>
 #include <mne/core/epochs.h>
 #include <mne/mne/mne_hemisphere.h>
@@ -169,7 +169,7 @@ private slots:
     void bem_readFromFile();
     void bem_transformOps();
 
-    // ── MNECTFCompDataSet ──
+    // ── FwdCTFCompDataSet ──
     void ctfComp_staticHelpers();
     void ctfComp_readFromRawFile();
     void ctfComp_constructCopyDestroy();
@@ -821,24 +821,24 @@ void TestMneLibrary::bem_transformOps()
 }
 
 //=============================================================================================================
-// MNECTFCompDataSet
+// FwdCTFCompDataSet
 //=============================================================================================================
 
 void TestMneLibrary::ctfComp_staticHelpers()
 {
     for (int g = 0; g < 5; g++) {
-        int k = MNECTFCompDataSet::map_comp_kind(g);
+        int k = FwdCTFCompDataSet::map_comp_kind(g);
         Q_UNUSED(k);
     }
 
-    std::string desc = MNECTFCompDataSet::explain_comp(101);
+    std::string desc = FwdCTFCompDataSet::explain_comp(101);
     QVERIFY(!desc.empty());
-    desc = MNECTFCompDataSet::explain_comp(201);
+    desc = FwdCTFCompDataSet::explain_comp(201);
     QVERIFY(!desc.empty());
-    desc = MNECTFCompDataSet::explain_comp(301);
+    desc = FwdCTFCompDataSet::explain_comp(301);
     QVERIFY(!desc.empty());
-    MNECTFCompDataSet::explain_comp(0);
-    MNECTFCompDataSet::explain_comp(999);
+    FwdCTFCompDataSet::explain_comp(0);
+    FwdCTFCompDataSet::explain_comp(999);
 
     std::vector<ChannelInfo> chs;
     for (int i = 0; i < 5; i++) {
@@ -847,7 +847,7 @@ void TestMneLibrary::ctfComp_staticHelpers()
         ch.chpos.coil_type = (2 << 16) | 3022;
         chs.push_back(ch);
     }
-    int comp = MNECTFCompDataSet::get_comp(chs, 5);
+    int comp = FwdCTFCompDataSet::get_comp(chs, 5);
     QCOMPARE(comp, 2);
 
     std::vector<ChannelInfo> chs2;
@@ -856,26 +856,26 @@ void TestMneLibrary::ctfComp_staticHelpers()
         ch.chpos.coil_type = 3022;
         chs2.push_back(ch);
     }
-    MNECTFCompDataSet::set_comp(chs2, 3, 1);
+    FwdCTFCompDataSet::set_comp(chs2, 3, 1);
 }
 
 void TestMneLibrary::ctfComp_readFromRawFile()
 {
     if (!hasData())
         QSKIP("No test data");
-    auto compSet = MNECTFCompDataSet::read(rawPath().toStdU16String());
+    auto compSet = FwdCTFCompDataSet::read(rawPath().toStdU16String());
     QVERIFY(compSet != nullptr);
 }
 
 void TestMneLibrary::ctfComp_constructCopyDestroy()
 {
-    MNECTFCompDataSet set;
+    FwdCTFCompDataSet set;
     QCOMPARE(set.ncomp, 0);
 
-    MNECTFCompDataSet set2(set);
+    FwdCTFCompDataSet set2(set);
     QCOMPARE(set2.ncomp, 0);
 
-    MNECTFCompData comp;
+    FwdCTFCompData comp;
     QCOMPARE(comp.kind, -1);
 }
 
@@ -883,7 +883,7 @@ void TestMneLibrary::ctfComp_makeComp()
 {
     if (!hasData())
         QSKIP("No test data");
-    auto compSet = MNECTFCompDataSet::read(rawPath().toStdU16String());
+    auto compSet = FwdCTFCompDataSet::read(rawPath().toStdU16String());
     if (!compSet)
         QSKIP("No compensation data read");
 
@@ -904,13 +904,13 @@ void TestMneLibrary::ctfComp_makeComp()
 void TestMneLibrary::ctfComp_explainAndMap()
 {
     for (int kind = 0; kind <= 4; kind++) {
-        QString explanation = QString::fromStdString(MNECTFCompDataSet::explain_comp(kind));
+        QString explanation = QString::fromStdString(FwdCTFCompDataSet::explain_comp(kind));
         QVERIFY(!explanation.isEmpty());
     }
-    MNECTFCompDataSet::map_comp_kind(0);
-    MNECTFCompDataSet::map_comp_kind(1);
-    MNECTFCompDataSet::map_comp_kind(2);
-    MNECTFCompDataSet::map_comp_kind(3);
+    FwdCTFCompDataSet::map_comp_kind(0);
+    FwdCTFCompDataSet::map_comp_kind(1);
+    FwdCTFCompDataSet::map_comp_kind(2);
+    FwdCTFCompDataSet::map_comp_kind(3);
 }
 
 //=============================================================================================================
@@ -1877,7 +1877,7 @@ void TestMneLibrary::misc_colorScaleDef()
 
 void TestMneLibrary::misc_ctfCompData()
 {
-    MNECTFCompData comp;
+    FwdCTFCompData comp;
     QCOMPARE(comp.kind, -1);
     QCOMPARE(comp.calibrated, 0);
 }

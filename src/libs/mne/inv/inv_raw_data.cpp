@@ -27,8 +27,8 @@
 //=============================================================================================================
 
 #include "inv_raw_data.h"
+#include <mne/fwd/fwd_ctf_comp_data.h>
 
-#include <mne/mne/mne_types.h>
 #include "inv_ch_selection.h"
 #include "inv_filter_def.h"
 #include <mne/base/log.h>
@@ -1272,7 +1272,7 @@ InvRawData* InvRawData::open_file_comp(const std::filesystem::path& name,
     /*
        * Compensation data
        */
-    data->comp = MNECTFCompDataSet::read(data->filename);
+    data->comp = FwdCTFCompDataSet::read(data->filename);
     if (data->comp) {
         if (data->comp->ncomp > 0)
             mne::Log::info("Read {} compensation data sets from {}\n", data->comp->ncomp, data->filename);
@@ -1280,9 +1280,9 @@ InvRawData* InvRawData::open_file_comp(const std::filesystem::path& name,
             mne::Log::info("No compensation data in {}\n", data->filename);
     } else
         mne::Log::warning("err_print_error()");
-    if ((data->comp_file = MNECTFCompDataSet::get_comp(data->info->chInfo, data->info->nchan)) == FAIL)
+    if ((data->comp_file = FwdCTFCompDataSet::get_comp(data->info->chInfo, data->info->nchan)) == FAIL)
         return nullptr;
-    mne::Log::info("Compensation in file : {}\n", MNECTFCompDataSet::explain_comp(MNECTFCompDataSet::map_comp_kind(data->comp_file)));
+    mne::Log::info("Compensation in file : {}\n", FwdCTFCompDataSet::explain_comp(FwdCTFCompDataSet::map_comp_kind(data->comp_file)));
     if (comp_set < 0)
         data->comp_now = data->comp_file;
     else

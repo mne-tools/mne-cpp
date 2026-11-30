@@ -27,7 +27,7 @@ target_link_libraries(${PROJECT_NAME} PRIVATE
     Eigen3::Eigen)
 
 target_compile_definitions(${PROJECT_NAME} PRIVATE
-    MNE_CTF_COMP_DATA_DIR="${CMAKE_CURRENT_SOURCE_DIR}/../test_mne_ctf_comp_python/data")
+    MNE_CTF_COMP_DATA_DIR="${CMAKE_CURRENT_SOURCE_DIR}/../test_fwd_ctf_comp_python/data")
 
 if(NOT BUILD_SHARED_LIBS)
     target_compile_definitions(${PROJECT_NAME} PRIVATE STATICBUILD)

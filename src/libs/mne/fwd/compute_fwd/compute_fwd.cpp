@@ -282,7 +282,7 @@ void ComputeFwd::initFwd()
 
         // Compensation data
 
-        m_compData = MNECTFCompDataSet::read(mne::path_from_utf8(m_pSettings->measname));
+        m_compData = FwdCTFCompDataSet::read(mne::path_from_utf8(m_pSettings->measname));
         if (!m_compData) {
             return;
         }

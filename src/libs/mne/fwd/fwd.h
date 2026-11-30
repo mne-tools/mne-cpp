@@ -21,24 +21,25 @@
 #define FWD_H
 
 //=============================================================================================================
-// FWD LIBRARY HEADERS
+// INCLUDES
 //=============================================================================================================
 
-#include "fwd_global.h"
-#include "fwd_types.h"
+#include "fwd_bem_model.h"
+#include "fwd_bem_solution.h"
 #include "fwd_coil.h"
 #include "fwd_coil_set.h"
 #include "fwd_comp_data.h"
-#include "fwd_bem_model.h"
-#include "fwd_bem_solution.h"
+#include "fwd_ctf_comp_data.h"
+#include "fwd_ctf_comp_data_set.h"
 #include "fwd_eeg_sphere_layer.h"
 #include "fwd_eeg_sphere_model.h"
 #include "fwd_eeg_sphere_model_set.h"
 #include "fwd_field_map.h"
+#include "fwd_global.h"
 #include "fwd_thread_arg.h"
-#include "compute_fwd/compute_fwd_settings.h"
-#include "compute_fwd/compute_fwd.h"
+#include "fwd_types.h"
 
-#include <mne/mne/mne_forward_solution.h>
+#include "compute_fwd/compute_fwd.h"
+#include "compute_fwd/compute_fwd_settings.h"
 
 #endif // FWD_H

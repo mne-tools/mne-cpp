@@ -36,8 +36,8 @@
 #include <mne/mne/mne_bem_surface.h>
 #include <mne/inv/inv_ch_selection.h>
 #include <mne/inv/inv_cov_matrix.h>
-#include <mne/mne/mne_ctf_comp_data.h>
-#include <mne/mne/mne_ctf_comp_data_set.h>
+#include <mne/fwd/fwd_ctf_comp_data.h>
+#include <mne/fwd/fwd_ctf_comp_data_set.h>
 #include <mne/inv/inv_deriv.h>
 #include <mne/inv/inv_deriv_set.h>
 #include <mne/io/description_parser.h>
@@ -516,20 +516,20 @@ int main(int argc, char* argv[])
     //! [mne_ctf_comp_data_set_usage]
     // Open a third-order gradiometer recording and read it uncompensated (grade 0)
     std::unique_ptr<InvRawData> ctfRaw(InvRawData::open_file_comp(ctfPath.toStdU16String(), false, false, InvFilterDef(), 0));
-    const MNECTFCompDataSet& comp = *ctfRaw->comp; // grades 1, 2, 3 and two 4D kinds
-    const MNECTFCompData* third = nullptr;
+    const FwdCTFCompDataSet& comp = *ctfRaw->comp; // grades 1, 2, 3 and two 4D kinds
+    const FwdCTFCompData* third = nullptr;
     for (const auto& c : comp.comps) {
-        if (c->kind == MNECTFCompDataSet::map_comp_kind(3)) {
+        if (c->kind == FwdCTFCompDataSet::map_comp_kind(3)) {
             third = c.get();
         }
     }
-    const int grade = MNECTFCompDataSet::get_comp(ctfRaw->info->chInfo, ctfRaw->info->nchan);
+    const int grade = FwdCTFCompDataSet::get_comp(ctfRaw->info->chInfo, ctfRaw->info->nchan);
     InvRawData::RowMajorMatrixXf ctf(ctfRaw->info->nchan, 21);
     ctfRaw->pick_data(nullptr, ctfRaw->first_samp, ctf);
     //! [mne_ctf_comp_data_set_usage]
     // raw.apply_gradient_compensation(0): sum |MEG| over the 7 MEG channels 2.45885e-10 (1.47942e-11 as stored)
-    ok &= expect(comp.ncomp == 5 && grade == 0 && third && MNECTFCompDataSet::explain_comp(third->kind) == "third order gradiometer" && third->data->nrow() == 7 && near(ctf.topRows(7).cast<double>().cwiseAbs().sum(), 2.4588499274586883e-10, 1e-5),
-                 "MNECTFCompDataSet/MNECTFCompData/MNENamedMatrix: grade 3 -> 0 like raw.apply_gradient_compensation");
+    ok &= expect(comp.ncomp == 5 && grade == 0 && third && FwdCTFCompDataSet::explain_comp(third->kind) == "third order gradiometer" && third->data->nrow() == 7 && near(ctf.topRows(7).cast<double>().cwiseAbs().sum(), 2.4588499274586883e-10, 1e-5),
+                 "FwdCTFCompDataSet/FwdCTFCompData/MNENamedMatrix: grade 3 -> 0 like raw.apply_gradient_compensation");
 
     //! [mne_description_parser_usage]
     // An MNE-C averaging description (mne_process_raw --ave), parsed and run on the raw recording

@@ -148,11 +148,13 @@
       "missing_tests": []
     },
     "fwd": {
-      "classes": 13,
+      "classes": 15,
       "tested": 3,
       "untested": [
         "ComputeFwdSettings",
         "FwdBemSolution",
+        "FwdCTFCompData",
+        "FwdCTFCompDataSet",
         "FwdCoil",
         "FwdCoilSet",
         "FwdCompData",
@@ -302,13 +304,11 @@
       "missing_tests": []
     },
     "mne": {
-      "classes": 33,
+      "classes": 31,
       "tested": 4,
       "untested": [
         "FilterThreadArg",
         "MNEBemSurface",
-        "MNECTFCompData",
-        "MNECTFCompDataSet",
         "MNEClusterInfo",
         "MNEHemisphere",
         "MNEMghTag",

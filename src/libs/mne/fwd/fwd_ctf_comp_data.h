@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: BSD-3-Clause
  * Copyright (c) 2017-2026 MNE-CPP Authors
  *
- * @file     mne_ctf_comp_data.h
+ * @file     fwd_ctf_comp_data.h
  * @author   Christoph Dinh <christoph.dinh@mne-cpp.org>;
  *           Matti Hamalainen <msh@nmr.mgh.harvard.edu>;
  *           Gabriel Motta <gabrielbenmotta@gmail.com>;
@@ -12,22 +12,22 @@
  * @date     January 2017
  * @brief    Single CTF reference-sensor compensation matrix labelled by kind.
  *
- * @ref mne::MNECTFCompData stores one entry of the CTF software
+ * @ref mne::FwdCTFCompData stores one entry of the CTF software
  * compensation chain (1st / 2nd / 3rd gradient) as a labelled matrix
  * operating from reference to primary channels. FIFF tags:
  * @c FIFFB_MNE_CTF_COMP_DATA, @c FIFF_MNE_CTF_COMP_KIND,
  * @c FIFF_MNE_CTF_COMP_CALIBRATED, @c FIFF_MNE_CTF_COMP_DATA.
  */
 
-#ifndef MNECTFCOMPDATA_H
-#define MNECTFCOMPDATA_H
+#ifndef FWD_CTF_COMP_DATA_H
+#define FWD_CTF_COMP_DATA_H
 
 //=============================================================================================================
 // INCLUDES
 //=============================================================================================================
 
-#include "mne_global.h"
-#include "mne_named_matrix.h"
+#include "fwd_global.h"
+#include <mne/mne/mne_named_matrix.h>
 #include <mne/io/fiff/fiff_sparse_matrix.h>
 
 //=============================================================================================================
@@ -50,6 +50,41 @@ namespace mne
 {
 
 //=============================================================================================================
+// CTF / 4D COMPENSATION CONSTANTS
+//=============================================================================================================
+
+/**
+ * @name CTF compensation grades
+ * Software gradient-compensation levels for CTF systems.
+ * @{
+ */
+inline constexpr auto MNE_CTFV_NOGRAD = 0; /**< No gradient compensation. */
+inline constexpr auto MNE_CTFV_GRAD1 = 1;  /**< 1st-order gradient compensation. */
+inline constexpr auto MNE_CTFV_GRAD2 = 2;  /**< 2nd-order gradient compensation. */
+inline constexpr auto MNE_CTFV_GRAD3 = 3;  /**< 3rd-order gradient compensation. */
+/** @} */
+
+/**
+ * @name CTF compensation grades as stored in CTF channel info (ASCII "G1BR", "G2OI", ...)
+ * @{
+ */
+inline constexpr auto MNE_CTFV_COMP_UNKNOWN = -1;      /**< Grade not recognized. */
+inline constexpr auto MNE_CTFV_COMP_NONE = 0;          /**< No compensation. */
+inline constexpr auto MNE_CTFV_COMP_G1BR = 0x47314252; /**< 1st-order gradient, balanced reference. */
+inline constexpr auto MNE_CTFV_COMP_G2BR = 0x47324252; /**< 2nd-order gradient, balanced reference. */
+inline constexpr auto MNE_CTFV_COMP_G3BR = 0x47334252; /**< 3rd-order gradient, balanced reference. */
+inline constexpr auto MNE_CTFV_COMP_G2OI = 0x47324f49; /**< 2nd-order gradient, off-diagonal. */
+inline constexpr auto MNE_CTFV_COMP_G3OI = 0x47334f49; /**< 3rd-order gradient, off-diagonal. */
+/** @} */
+
+/**
+ * @name 4D Neuroimaging compensation
+ * @{
+ */
+inline constexpr auto MNE_4DV_COMP1 = 101; /**< 4D Neuroimaging 1st-order compensation. */
+/** @} */
+
+//=============================================================================================================
 // FORWARD DECLARATIONS
 //=============================================================================================================
 
@@ -59,18 +94,18 @@ namespace mne
  *
  * Holds the compensation matrix together with optional sparse
  * pre-/post-selectors and intermediate computation buffers used
- * by MNECTFCompDataSet::apply() and apply_transpose().
+ * by FwdCTFCompDataSet::apply() and apply_transpose().
  *
  * @snippet ex_mne_api/main.cpp mne_ctf_comp_data_set_usage
  */
-class MNESHARED_EXPORT MNECTFCompData
+class FWDSHARED_EXPORT FwdCTFCompData
 {
 public:
     //=========================================================================================================
     /**
      * Constructs an empty MNE CTF Compensation Data object.
      */
-    MNECTFCompData();
+    FwdCTFCompData();
 
     //=========================================================================================================
     /**
@@ -78,13 +113,13 @@ public:
      *
      * @param[in] comp  The compensation data to copy.
      */
-    MNECTFCompData(const MNECTFCompData& comp);
+    FwdCTFCompData(const FwdCTFCompData& comp);
 
     //=========================================================================================================
     /**
      * Destructor.
      */
-    ~MNECTFCompData();
+    ~FwdCTFCompData();
 
     /**
      * Apply or remove channel calibration to/from the compensation matrix
@@ -117,4 +152,4 @@ public:
 //=============================================================================================================
 } // NAMESPACE mne_mne
 
-#endif // MNECTFCOMPDATA_H
+#endif // FWD_CTF_COMP_DATA_H

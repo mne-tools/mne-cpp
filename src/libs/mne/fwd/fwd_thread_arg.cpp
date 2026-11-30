@@ -97,7 +97,7 @@ std::unique_ptr<FwdThreadArg> FwdThreadArg::create_meg_multi_thread_duplicate(Fw
     // Each thread gets its own compensation set (it is mutated while applying)
     // and work buffers; the compensation coils are read-only and shared.
     auto comp = std::make_shared<FwdCompData>(*orig);
-    comp->set = orig->set ? std::make_shared<MNECTFCompDataSet>(*orig->set) : nullptr;
+    comp->set = orig->set ? std::make_shared<FwdCTFCompDataSet>(*orig->set) : nullptr;
     comp->work.resize(0);
     comp->vec_work.resize(0, 0);
 

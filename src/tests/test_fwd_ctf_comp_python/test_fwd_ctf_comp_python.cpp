@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: BSD-3-Clause
  * Copyright (c) 2026 MNE-CPP Authors
  *
- * @file     test_mne_ctf_comp_python.cpp
+ * @file     test_fwd_ctf_comp_python.cpp
  * @author   Christoph Dinh <christoph.dinh@mne-cpp.org>
  * @since    2.4.0
  * @date     October 2026
@@ -16,7 +16,7 @@
  * switches it to another grade in MNE-CPP and compares the data with the
  * file mne-python wrote at that grade. Both MNE-CPP paths are covered:
  * Raw::apply_gradient_compensation (mne-python's make_compensator) and
- * InvRawData::open_file_comp (MNECTFCompDataSet, MNE-C's mne_ctf_comp.c).
+ * InvRawData::open_file_comp (FwdCTFCompDataSet, MNE-C's mne_ctf_comp.c).
  *
  * Errors are relative to the larger channel peak of input and output: going
  * to grade 3 cancels ~99% of the signal, so float32 rounding of the input
@@ -37,7 +37,8 @@
 #include <mne/mne/mne.h>
 #include <mne/inv/inv_raw_data.h>
 #include <mne/inv/inv_raw_info.h>
-#include <mne/mne/mne_ctf_comp_data_set.h>
+#include <mne/fwd/fwd_ctf_comp_data.h>
+#include <mne/fwd/fwd_ctf_comp_data_set.h>
 #include <mne/inv/inv_filter_def.h>
 #include <mne/io/fiff/fiff_raw_io.h>
 
@@ -193,12 +194,12 @@ void TestMneCtfCompPython::readsCompensationData()
     QVERIFY((raw.info.dev_ctf_t.trans - devCtf).cwiseAbs().maxCoeff() < 1e-6f);
     QVERIFY((raw.info.dev_ctf_t.trans * raw.info.dev_ctf_t.invtrans - Matrix4f::Identity()).cwiseAbs().maxCoeff() < 1e-5f);
 
-    auto set = MNECTFCompDataSet::read(fixture(3).toStdU16String());
+    auto set = FwdCTFCompDataSet::read(fixture(3).toStdU16String());
     QVERIFY(set);
     QCOMPARE(set->ncomp, 5);
     QCOMPARE(set->nch, kNChan);
-    QCOMPARE(MNECTFCompDataSet::get_comp(set->chs, set->nch), 3);
-    QCOMPARE(MNECTFCompDataSet::explain_comp(MNECTFCompDataSet::map_comp_kind(3)), QString("third order gradiometer"));
+    QCOMPARE(FwdCTFCompDataSet::get_comp(set->chs, set->nch), 3);
+    QCOMPARE(FwdCTFCompDataSet::explain_comp(FwdCTFCompDataSet::map_comp_kind(3)), QString("third order gradiometer"));
     // Both readers calibrate the stored matrix the same way.
     QVERIFY((set->comps[3]->data->data.cast<double>() - raw.info.comps[3].data.data).cwiseAbs().maxCoeff() <= 1e-6 * raw.info.comps[3].data.data.cwiseAbs().maxCoeff());
 
@@ -379,4 +380,4 @@ void TestMneCtfCompPython::evokedSetChangesGrade()
 //=============================================================================================================
 
 QTEST_GUILESS_MAIN(TestMneCtfCompPython)
-#include "test_mne_ctf_comp_python.moc"
+#include "test_fwd_ctf_comp_python.moc"

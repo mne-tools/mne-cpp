@@ -1,35 +1,35 @@
 ---
-id: mnectf-comp-data
-title: "mne::MNECTFCompData"
-sidebar_label: MNECTFCompData
-sidebar_position: 9
+id: fwd-ctf-comp-data
+title: "mne::FwdCTFCompData"
+sidebar_label: FwdCTFCompData
+sidebar_position: 15
 ---
 
-# MNECTFCompData
+# FwdCTFCompData
 
-**Namespace:** `mne` &nbsp;·&nbsp; **Library:** MNE Library &nbsp;·&nbsp; **Source:** [`mne/mne_ctf_comp_data.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/mne/mne_ctf_comp_data.h)
+**Namespace:** `mne` &nbsp;·&nbsp; **Library:** Forward Library &nbsp;·&nbsp; **Source:** [`fwd/fwd_ctf_comp_data.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/fwd/fwd_ctf_comp_data.h)
 
-`#include <mne/mne/mne_ctf_comp_data.h>`
+`#include <mne/fwd/fwd_ctf_comp_data.h>`
 
 ```cpp
-class mne::MNECTFCompData
+class mne::FwdCTFCompData
 ```
 
 Represents a single CTF compensation data element.
 
-Holds the compensation matrix together with optional sparse pre-/post-selectors and intermediate computation buffers used by `MNECTFCompDataSet::apply()` and apply_transpose().
+Holds the compensation matrix together with optional sparse pre-/post-selectors and intermediate computation buffers used by `FwdCTFCompDataSet::apply()` and apply_transpose().
 
 ```cpp title="src/examples/ex_mne_api/main.cpp"
 // Open a third-order gradiometer recording and read it uncompensated (grade 0)
 std::unique_ptr<InvRawData> ctfRaw(InvRawData::open_file_comp(ctfPath.toStdU16String(), false, false, InvFilterDef(), 0));
-const MNECTFCompDataSet& comp = *ctfRaw->comp; // grades 1, 2, 3 and two 4D kinds
-const MNECTFCompData* third = nullptr;
+const FwdCTFCompDataSet& comp = *ctfRaw->comp; // grades 1, 2, 3 and two 4D kinds
+const FwdCTFCompData* third = nullptr;
 for (const auto& c : comp.comps) {
-    if (c->kind == MNECTFCompDataSet::map_comp_kind(3)) {
+    if (c->kind == FwdCTFCompDataSet::map_comp_kind(3)) {
         third = c.get();
     }
 }
-const int grade = MNECTFCompDataSet::get_comp(ctfRaw->info->chInfo, ctfRaw->info->nchan);
+const int grade = FwdCTFCompDataSet::get_comp(ctfRaw->info->chInfo, ctfRaw->info->nchan);
 InvRawData::RowMajorMatrixXf ctf(ctfRaw->info->nchan, 21);
 ctfRaw->pick_data(nullptr, ctfRaw->first_samp, ctf);
 ```
@@ -38,24 +38,24 @@ ctfRaw->pick_data(nullptr, ctfRaw->first_samp, ctf);
 
 ## Public Methods
 
-### MNECTFCompData()
+### FwdCTFCompData()
 
 Constructs an empty MNE CTF [`Compensation`](/docs/api/core/compensation) Data object.
 
 ---
 
-### MNECTFCompData(comp)
+### FwdCTFCompData(comp)
 
 Copy constructor.
 
 **Parameters:**
 
-- **comp** : *const MNECTFCompData &*
+- **comp** : *const FwdCTFCompData &*
   The compensation data to copy.
 
 ---
 
-### ~MNECTFCompData()
+### ~FwdCTFCompData()
 
 Destructor.
 
@@ -98,14 +98,14 @@ MNE library: BEM surfaces, surface projection, ICP, source spaces and epochs.
 ````cpp title="src/examples/ex_mne_api/main.cpp, line 517"
 // Open a third-order gradiometer recording and read it uncompensated (grade 0)
 std::unique_ptr<InvRawData> ctfRaw(InvRawData::open_file_comp(ctfPath.toStdU16String(), false, false, InvFilterDef(), 0));
-const MNECTFCompDataSet& comp = *ctfRaw->comp; // grades 1, 2, 3 and two 4D kinds
-const MNECTFCompData* third = nullptr;
+const FwdCTFCompDataSet& comp = *ctfRaw->comp; // grades 1, 2, 3 and two 4D kinds
+const FwdCTFCompData* third = nullptr;
 for (const auto& c : comp.comps) {
-    if (c->kind == MNECTFCompDataSet::map_comp_kind(3)) {
+    if (c->kind == FwdCTFCompDataSet::map_comp_kind(3)) {
         third = c.get();
     }
 }
-const int grade = MNECTFCompDataSet::get_comp(ctfRaw->info->chInfo, ctfRaw->info->nchan);
+const int grade = FwdCTFCompDataSet::get_comp(ctfRaw->info->chInfo, ctfRaw->info->nchan);
 InvRawData::RowMajorMatrixXf ctf(ctfRaw->info->nchan, 21);
 ctfRaw->pick_data(nullptr, ctfRaw->first_samp, ctf);
 // raw.apply_gradient_compensation(0): sum |MEG| over the 7 MEG channels 2.45885e-10 (1.47942e-11 as stored)

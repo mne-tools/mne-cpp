@@ -6,7 +6,7 @@
 
 Dipoles at (30, 20, 70) and (-20, 10, 60) mm (MRI = head coordinates); the gain matrix
 and its position derivatives (central differences) are mne-python's make_forward_solution
-on the CTF fixtures of test_mne_ctf_comp_python
+on the CTF fixtures of test_fwd_ctf_comp_python
 with a sphere at (0, 0, 40) mm, at compensation grade 3 and grade 0.
 """
 
@@ -28,7 +28,7 @@ src = mne.setup_volume_source_space(pos=dict(rr=pos, nn=np.tile([0.0, 0.0, 1.0],
 src.save(here / "data" / "two-dipole-src.fif", overwrite=True, verbose=False)
 sphere = mne.make_sphere_model(r0=(0, 0, 0.04), head_radius=None, verbose=False)
 for grade in (3, 0):
-    raw = here.parent / "test_mne_ctf_comp_python" / "data" / f"ctf_grade{grade}_raw.fif"
+    raw = here.parent / "test_fwd_ctf_comp_python" / "data" / f"ctf_grade{grade}_raw.fif"
     info = mne.io.read_raw_fif(raw, verbose=False).info
     fwd = mne.make_forward_solution(info, None, src, sphere, meg=True, eeg=False, mindist=0, verbose=False)
     np.savetxt(here / "data" / f"ctf_grade{grade}_gain.txt", fwd["sol"]["data"], fmt="%.17g")
@@ -59,7 +59,7 @@ bem_surfs = _surfaces_to_bem([surf], [1], [0.3], incomplete="ignore")
 mne.write_bem_surfaces(here / "data" / "one-layer-bem.fif", bem_surfs, overwrite=True, verbose=False)
 bem = mne.make_bem_solution(bem_surfs, verbose=False)
 for grade in (3, 0):
-    raw = here.parent / "test_mne_ctf_comp_python" / "data" / f"ctf_grade{grade}_raw.fif"
+    raw = here.parent / "test_fwd_ctf_comp_python" / "data" / f"ctf_grade{grade}_raw.fif"
     info = mne.io.read_raw_fif(raw, verbose=False).info
     fwd = mne.make_forward_solution(info, None, src, bem, meg=True, eeg=False, mindist=0, verbose=False)
     np.savetxt(here / "data" / f"ctf_grade{grade}_bem_gain.txt", fwd["sol"]["data"], fmt="%.17g")
