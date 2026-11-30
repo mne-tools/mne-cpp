@@ -50,6 +50,31 @@ aliases or forwarding headers (`mne_pybridge` keeps its name):
 | `mne_acq_devices`, `mne_acq_polhemus` | part of `mne_acq`; it links `mne_base` and `mne_network`, builds as C++23 like the rest, and registers its device sources when it loads |
 | `ex_com`, `ex_sts_statistics` | `ex_network`, `ex_stats` |
 
+The data model is a library of its own, `mne_core` (`<mne/core/...>`, T13.3): it
+depends only on `mne_base`, `mne_math` and Eigen, so a program that processes
+data links no file format. Its classes carry no `Fiff` prefix and no file I/O;
+reading and writing FIFF are free functions named as in MNE-Python, in
+`<mne/fiff/fiff_*_io.h>`. `Raw` reads its segments lazily through a
+`RawSource`, which `read_raw_fif()` supplies (`FiffRawSource`); segments are
+bit-identical to 2.x, and every FIFF and text writer of these classes is
+pinned byte for byte by `test_fiff_rwr`.
+
+| Before | Now |
+|---|---|
+| `FiffInfo`, `FiffInfoBase`, `FiffChInfo`, `FiffChPos`, `FiffNamedMatrix` in `<mne/fiff/...>` | `Info`, `InfoBase`, `ChannelInfo`, `ChannelPosition`, `NamedMatrix` in `<mne/core/...>`; the file id is `InfoId` |
+| `FiffDigPoint`, `FiffDigPointSet`, `FiffDigitizerData`, `FiffDigMontage` | `DigPoint`, `DigPointSet`, `DigitizerData`, `DigMontage` |
+| `FiffCoordTrans`, `FiffCoordTransSet` | `Transform`, `TransformSet`; `read_trans()`, `write_trans()` |
+| `FiffProj`, `FiffCtfComp` | `Projection` (`compute_from_raw()`, `compute_from_evoked()`), `Compensation` |
+| `FiffRawData raw(path)`, `FiffRawData::read()`, `raw.save(...)` | `Raw`; `read_raw_fif(path)`, `write_raw_fif(path, raw, ...)` |
+| `FiffEvoked`, `FiffEpochs`, `FiffEpochData` | `Evoked`, `Epochs`, `EpochData`; `read_evoked()` |
+| `FiffEvokedSet(path, ...)`, `::read()`, `.save()` | `EvokedSet`; `read_evokeds()`, `write_evokeds()` |
+| `AverageCategory`, `AverageDescription`, `RejectionParams` in `fiff_evoked_set.h` | `<mne/core/average_description.h>` |
+| `FiffCov(path)`, `::read()`, `.save()` | `Covariance`; `read_cov()`, `write_cov()` |
+| `FiffEvents(path)`, `::read/read_fif/read_ascii`, `.write/write_fif/write_ascii` | `Events`; `read_events*()`, `write_events*()` |
+| `FiffAnnotations`, `FiffAnnotation` | `Annotations`, `Annotation` |
+| Channel kinds, coil types, units and coordinate frames in `fiff_constants.h` | the measurement vocabulary in `<mne/core/...>`, same `FIFFV_*` names and values |
+| `mne::viz::Transform` | `mne::viz::Affine2D` |
+
 Visualization is one toolkit-free library with backends, the way MNE-Python
 has `mne.viz` and its backends:
 
