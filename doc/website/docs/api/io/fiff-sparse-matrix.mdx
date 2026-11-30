@@ -38,7 +38,7 @@ Constructs an empty [`FiffSparseMatrix`](/docs/api/io/fiff-sparse-matrix).
 
 ---
 
-### FiffSparseMatrix(mat, coding)
+### FiffSparseMatrix(mat, storage)
 
 Constructs a [`FiffSparseMatrix`](/docs/api/io/fiff-sparse-matrix) wrapping an existing Eigen sparse matrix.
 
@@ -47,7 +47,7 @@ Constructs a [`FiffSparseMatrix`](/docs/api/io/fiff-sparse-matrix) wrapping an e
 - **mat** : *Eigen::SparseMatrix&lt; float &gt; &&*
   Eigen sparse matrix to wrap (moved in).
 
-- **coding** : *mne::fiff_int_t*
+- **storage** : *mne::fiff_int_t*
   FIFF storage coding (FIFFTS_MC_RCS or FIFFTS_MC_CCS).
 
 ---

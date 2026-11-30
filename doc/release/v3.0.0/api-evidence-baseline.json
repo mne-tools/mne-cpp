@@ -3,25 +3,25 @@
   "generated_by": "scripts/quality/audit_api_evidence.py",
   "policy": "scripts/quality/api_evidence_policy.json",
   "summary": {
-    "exported_classes": 556,
+    "exported_classes": 554,
     "exported_free_functions": 275,
-    "registered_classes": 734,
+    "registered_classes": 731,
     "exported_not_registered": 2,
     "registered_function_modules": 15,
-    "registered_header_only": 165,
+    "registered_header_only": 164,
     "registered_stale": 0,
-    "registered_with_test": 468,
+    "registered_with_test": 472,
     "registered_test_unresolved": 0,
-    "registered_with_example": 491,
+    "registered_with_example": 489,
     "registered_example_not_built": 0,
     "registered_with_python_equiv": 106,
     "registered_without_api_page": 0,
-    "with_snippet": 539,
-    "public_api_units": 736,
-    "example_eligible": 491,
-    "example_exempt": 245,
-    "eligible_backed_by_registry_example": 489,
-    "eligible_used_by_some_example": 415,
+    "with_snippet": 536,
+    "public_api_units": 733,
+    "example_eligible": 489,
+    "example_exempt": 244,
+    "eligible_backed_by_registry_example": 487,
+    "eligible_used_by_some_example": 413,
     "examples_on_disk": 82,
     "examples_built": 82
   },
@@ -45,13 +45,13 @@
       "with_snippet": 30
     },
     "bids": {
-      "public": 14,
-      "registered": 14,
-      "with_test": 5,
-      "eligible": 14,
-      "eligible_with_registry_example": 14,
-      "eligible_used_by_example": 14,
-      "with_snippet": 14
+      "public": 8,
+      "registered": 8,
+      "with_test": 2,
+      "eligible": 8,
+      "eligible_with_registry_example": 8,
+      "eligible_used_by_example": 8,
+      "with_snippet": 8
     },
     "channels": {
       "public": 14,
@@ -74,7 +74,7 @@
     "core": {
       "public": 29,
       "registered": 29,
-      "with_test": 12,
+      "with_test": 13,
       "eligible": 27,
       "eligible_with_registry_example": 27,
       "eligible_used_by_example": 21,
@@ -88,15 +88,6 @@
       "eligible_with_registry_example": 78,
       "eligible_used_by_example": 78,
       "with_snippet": 78
-    },
-    "fiff": {
-      "public": 13,
-      "registered": 13,
-      "with_test": 3,
-      "eligible": 12,
-      "eligible_with_registry_example": 12,
-      "eligible_used_by_example": 12,
-      "with_snippet": 12
     },
     "fs": {
       "public": 8,
@@ -124,6 +115,15 @@
       "eligible_with_registry_example": 46,
       "eligible_used_by_example": 41,
       "with_snippet": 53
+    },
+    "io": {
+      "public": 20,
+      "registered": 20,
+      "with_test": 8,
+      "eligible": 19,
+      "eligible_with_registry_example": 19,
+      "eligible_used_by_example": 19,
+      "with_snippet": 19
     },
     "lsl": {
       "public": 4,
@@ -162,13 +162,13 @@
       "with_snippet": 22
     },
     "mne": {
-      "public": 65,
-      "registered": 65,
-      "with_test": 6,
-      "eligible": 42,
-      "eligible_with_registry_example": 42,
-      "eligible_used_by_example": 38,
-      "with_snippet": 49
+      "public": 61,
+      "registered": 61,
+      "with_test": 7,
+      "eligible": 39,
+      "eligible_with_registry_example": 39,
+      "eligible_used_by_example": 35,
+      "with_snippet": 45
     },
     "mri": {
       "public": 8,
@@ -1117,56 +1117,6 @@
       "library": "dsp"
     },
     {
-      "name": "write_dig",
-      "header": "fiff/fiff_dig_io.h",
-      "library": "fiff"
-    },
-    {
-      "name": "write_meas_info",
-      "header": "fiff/fiff_info_io.h",
-      "library": "fiff"
-    },
-    {
-      "name": "read_meg_eeg_channels",
-      "header": "fiff/fiff_info_io.h",
-      "library": "fiff"
-    },
-    {
-      "name": "read_bad_channels_file",
-      "header": "fiff/fiff_info_io.h",
-      "library": "fiff"
-    },
-    {
-      "name": "fiff_raw_source",
-      "header": "fiff/fiff_raw_io.h",
-      "library": "fiff"
-    },
-    {
-      "name": "fiff_raw_source",
-      "header": "fiff/fiff_raw_io.h",
-      "library": "fiff"
-    },
-    {
-      "name": "write_raw_fif",
-      "header": "fiff/fiff_raw_io.h",
-      "library": "fiff"
-    },
-    {
-      "name": "read_mni_transform",
-      "header": "fiff/fiff_trans_io.h",
-      "library": "fiff"
-    },
-    {
-      "name": "read_trans_chain",
-      "header": "fiff/fiff_trans_io.h",
-      "library": "fiff"
-    },
-    {
-      "name": "write_trans_chain",
-      "header": "fiff/fiff_trans_io.h",
-      "library": "fiff"
-    },
-    {
       "name": "apply_inverse_epochs",
       "header": "inv/inv_convenience.h",
       "library": "inv"
@@ -1210,6 +1160,56 @@
       "name": "fromTokens",
       "header": "inv/inv_source_estimate_token.h",
       "library": "inv"
+    },
+    {
+      "name": "write_dig",
+      "header": "io/fiff/fiff_dig_io.h",
+      "library": "io"
+    },
+    {
+      "name": "write_meas_info",
+      "header": "io/fiff/fiff_info_io.h",
+      "library": "io"
+    },
+    {
+      "name": "read_meg_eeg_channels",
+      "header": "io/fiff/fiff_info_io.h",
+      "library": "io"
+    },
+    {
+      "name": "read_bad_channels_file",
+      "header": "io/fiff/fiff_info_io.h",
+      "library": "io"
+    },
+    {
+      "name": "fiff_raw_source",
+      "header": "io/fiff/fiff_raw_io.h",
+      "library": "io"
+    },
+    {
+      "name": "fiff_raw_source",
+      "header": "io/fiff/fiff_raw_io.h",
+      "library": "io"
+    },
+    {
+      "name": "write_raw_fif",
+      "header": "io/fiff/fiff_raw_io.h",
+      "library": "io"
+    },
+    {
+      "name": "read_mni_transform",
+      "header": "io/fiff/fiff_trans_io.h",
+      "library": "io"
+    },
+    {
+      "name": "read_trans_chain",
+      "header": "io/fiff/fiff_trans_io.h",
+      "library": "io"
+    },
+    {
+      "name": "write_trans_chain",
+      "header": "io/fiff/fiff_trans_io.h",
+      "library": "io"
     },
     {
       "name": "discoveryGroups",
@@ -3983,152 +3983,6 @@
       "exempt_reason": null
     },
     {
-      "name": "AbstractFormatReader",
-      "header": "bids/readers/bids_abstract_format_reader.h",
-      "library": "bids",
-      "kind": "exported-class",
-      "exported": true,
-      "registered": true,
-      "registry_status": "documented",
-      "test": null,
-      "test_resolves": false,
-      "example": "ex_bids",
-      "example_state": "built",
-      "including_examples": [
-        "ex_bids"
-      ],
-      "snippets": [
-        "ex_bids/main.cpp#edf_reader_usage"
-      ],
-      "api_page": "doc/website/docs/api/bids/abstract-format-reader.mdx",
-      "python_equiv": null,
-      "example_eligible": true,
-      "exempt_reason": null
-    },
-    {
-      "name": "BrainVisionChannelInfo",
-      "header": "bids/readers/bids_brain_vision_reader.h",
-      "library": "bids",
-      "kind": "exported-class",
-      "exported": true,
-      "registered": true,
-      "registry_status": "documented",
-      "test": null,
-      "test_resolves": false,
-      "example": "ex_bids",
-      "example_state": "built",
-      "including_examples": [
-        "ex_bids"
-      ],
-      "snippets": [
-        "ex_bids/main.cpp#brain_vision_metadata",
-        "ex_bids/main.cpp#brain_vision_metadata",
-        "ex_bids/main.cpp#brain_vision_reader_usage"
-      ],
-      "api_page": "doc/website/docs/api/bids/brain-vision-channel-info.mdx",
-      "python_equiv": null,
-      "example_eligible": true,
-      "exempt_reason": null
-    },
-    {
-      "name": "BrainVisionMarker",
-      "header": "bids/readers/bids_brain_vision_reader.h",
-      "library": "bids",
-      "kind": "exported-class",
-      "exported": true,
-      "registered": true,
-      "registry_status": "documented",
-      "test": null,
-      "test_resolves": false,
-      "example": "ex_bids",
-      "example_state": "built",
-      "including_examples": [
-        "ex_bids"
-      ],
-      "snippets": [
-        "ex_bids/main.cpp#brain_vision_metadata",
-        "ex_bids/main.cpp#brain_vision_metadata",
-        "ex_bids/main.cpp#brain_vision_reader_usage"
-      ],
-      "api_page": "doc/website/docs/api/bids/brain-vision-marker.mdx",
-      "python_equiv": null,
-      "example_eligible": true,
-      "exempt_reason": null
-    },
-    {
-      "name": "BrainVisionReader",
-      "header": "bids/readers/bids_brain_vision_reader.h",
-      "library": "bids",
-      "kind": "exported-class",
-      "exported": true,
-      "registered": true,
-      "registry_status": "documented",
-      "test": "test_bids",
-      "test_resolves": true,
-      "example": "ex_bids",
-      "example_state": "built",
-      "including_examples": [
-        "ex_bids"
-      ],
-      "snippets": [
-        "ex_bids/main.cpp#brain_vision_metadata",
-        "ex_bids/main.cpp#brain_vision_metadata",
-        "ex_bids/main.cpp#brain_vision_reader_usage"
-      ],
-      "api_page": "doc/website/docs/api/bids/brain-vision-reader.mdx",
-      "python_equiv": null,
-      "example_eligible": true,
-      "exempt_reason": null
-    },
-    {
-      "name": "EDFChannelInfo",
-      "header": "bids/readers/bids_edf_reader.h",
-      "library": "bids",
-      "kind": "exported-class",
-      "exported": true,
-      "registered": true,
-      "registry_status": "documented",
-      "test": "test_bids",
-      "test_resolves": true,
-      "example": "ex_bids",
-      "example_state": "built",
-      "including_examples": [
-        "ex_bids"
-      ],
-      "snippets": [
-        "ex_bids/main.cpp#edf_channel_info",
-        "ex_bids/main.cpp#edf_reader_usage"
-      ],
-      "api_page": "doc/website/docs/api/bids/edf-channel-info.mdx",
-      "python_equiv": null,
-      "example_eligible": true,
-      "exempt_reason": null
-    },
-    {
-      "name": "EDFReader",
-      "header": "bids/readers/bids_edf_reader.h",
-      "library": "bids",
-      "kind": "exported-class",
-      "exported": true,
-      "registered": true,
-      "registry_status": "documented",
-      "test": "test_bids",
-      "test_resolves": true,
-      "example": "ex_bids",
-      "example_state": "built",
-      "including_examples": [
-        "ex_bids"
-      ],
-      "snippets": [
-        "ex_bids/main.cpp#edf_channel_info",
-        "ex_bids/main.cpp#edf_reader_usage"
-      ],
-      "api_page": "doc/website/docs/api/bids/edf-reader.mdx",
-      "python_equiv": null,
-      "example_eligible": true,
-      "exempt_reason": null
-    },
-    {
       "name": "IeegContact",
       "header": "channels/ieeg/ieeg_implantation.h",
       "library": "channels",
@@ -5292,15 +5146,30 @@
       "exported": true,
       "registered": true,
       "registry_status": "documented",
-      "test": null,
-      "test_resolves": false,
+      "test": "test_mne_extended",
+      "test_resolves": true,
       "example": "ex_fiff_structure",
       "example_state": "built",
       "including_examples": [
-        "ex_fiff_structure"
+        "ex_averaging",
+        "ex_clustered_inverse_mne_raw",
+        "ex_clustered_inverse_pwl_rap_music_raw",
+        "ex_clustered_inverse_rap_music_raw",
+        "ex_connectivity",
+        "ex_connectivity_comparison",
+        "ex_connectivity_performance",
+        "ex_dsp_preprocessing",
+        "ex_fiff_structure",
+        "ex_inverse_mne_raw",
+        "ex_mne_api",
+        "ex_read_epochs",
+        "ex_st_clustered_inverse_pwl_rap_music"
       ],
       "snippets": [
         "ex_fiff_structure/main.cpp#fiff_epochs_usage",
+        "ex_mne_api/main.cpp#epochs_read_usage",
+        "ex_mne_api/main.cpp#epochs_read_usage",
+        "ex_mne_api/main.cpp#epochs_rejection_usage",
         "ex_fiff_structure/main.cpp#fiff_epochs_usage"
       ],
       "api_page": "doc/website/docs/api/core/epoch-data.mdx",
@@ -5318,13 +5187,28 @@
       "registry_status": "done",
       "test": "test_epochs",
       "test_resolves": true,
-      "example": "ex_fiff_structure",
+      "example": "ex_mne_api",
       "example_state": "built",
       "including_examples": [
-        "ex_fiff_structure"
+        "ex_averaging",
+        "ex_clustered_inverse_mne_raw",
+        "ex_clustered_inverse_pwl_rap_music_raw",
+        "ex_clustered_inverse_rap_music_raw",
+        "ex_connectivity",
+        "ex_connectivity_comparison",
+        "ex_connectivity_performance",
+        "ex_dsp_preprocessing",
+        "ex_fiff_structure",
+        "ex_inverse_mne_raw",
+        "ex_mne_api",
+        "ex_read_epochs",
+        "ex_st_clustered_inverse_pwl_rap_music"
       ],
       "snippets": [
         "ex_fiff_structure/main.cpp#fiff_epochs_usage",
+        "ex_mne_api/main.cpp#epochs_read_usage",
+        "ex_mne_api/main.cpp#epochs_read_usage",
+        "ex_mne_api/main.cpp#epochs_rejection_usage",
         "ex_fiff_structure/main.cpp#fiff_epochs_usage"
       ],
       "api_page": "doc/website/docs/api/core/epochs.mdx",
@@ -7618,339 +7502,6 @@
       "exempt_reason": null
     },
     {
-      "name": "FiffDataRef",
-      "header": "fiff/fiff_data_ref.h",
-      "library": "fiff",
-      "kind": "exported-class",
-      "exported": true,
-      "registered": true,
-      "registry_status": "documented",
-      "test": null,
-      "test_resolves": false,
-      "example": "ex_fiff_structure",
-      "example_state": "built",
-      "including_examples": [
-        "ex_fiff_structure"
-      ],
-      "snippets": [
-        "ex_fiff_structure/main.cpp#fiff_data_ref_usage"
-      ],
-      "api_page": "doc/website/docs/api/fiff/fiff-data-ref.mdx",
-      "python_equiv": null,
-      "example_eligible": true,
-      "exempt_reason": null
-    },
-    {
-      "name": "FiffDirEntry",
-      "header": "fiff/fiff_dir_entry.h",
-      "library": "fiff",
-      "kind": "header-only",
-      "exported": false,
-      "registered": true,
-      "registry_status": "documented",
-      "test": null,
-      "test_resolves": false,
-      "example": "ex_fiff_structure",
-      "example_state": "built",
-      "including_examples": [
-        "ex_fiff_structure"
-      ],
-      "snippets": [
-        "ex_fiff_structure/main.cpp#fiff_dir_entry_usage",
-        "ex_fiff_structure/main.cpp#fiff_raw_dir_usage"
-      ],
-      "api_page": "doc/website/docs/api/fiff/fiff-dir-entry.mdx",
-      "python_equiv": null,
-      "example_eligible": true,
-      "exempt_reason": null
-    },
-    {
-      "name": "FiffDirNode",
-      "header": "fiff/fiff_dir_node.h",
-      "library": "fiff",
-      "kind": "exported-class",
-      "exported": true,
-      "registered": true,
-      "registry_status": "documented",
-      "test": null,
-      "test_resolves": false,
-      "example": "ex_fiff_api",
-      "example_state": "built",
-      "including_examples": [
-        "ex_fiff_api"
-      ],
-      "snippets": [
-        "ex_fiff_api/main.cpp#fiff_stream_usage",
-        "ex_fiff_api/main.cpp#fiff_explain_usage"
-      ],
-      "api_page": "doc/website/docs/api/fiff/fiff-dir-node.mdx",
-      "python_equiv": null,
-      "example_eligible": true,
-      "exempt_reason": null
-    },
-    {
-      "name": "FiffExplain",
-      "header": "fiff/fiff_explain.h",
-      "library": "fiff",
-      "kind": "exported-class",
-      "exported": true,
-      "registered": true,
-      "registry_status": "documented",
-      "test": "test_fiff_stream_python",
-      "test_resolves": true,
-      "example": "ex_fiff_api",
-      "example_state": "built",
-      "including_examples": [
-        "ex_fiff_api"
-      ],
-      "snippets": [
-        "ex_fiff_api/main.cpp#fiff_explain_usage"
-      ],
-      "api_page": "doc/website/docs/api/fiff/fiff-explain.mdx",
-      "python_equiv": null,
-      "example_eligible": true,
-      "exempt_reason": null
-    },
-    {
-      "name": "FiffFileSharer",
-      "header": "fiff/fiff_file_sharer.h",
-      "library": "fiff",
-      "kind": "exported-class",
-      "exported": true,
-      "registered": true,
-      "registry_status": "documented",
-      "test": null,
-      "test_resolves": false,
-      "example": "ex_fiff_structure",
-      "example_state": "built",
-      "including_examples": [
-        "ex_fiff_structure"
-      ],
-      "snippets": [
-        "ex_fiff_structure/main.cpp#fiff_file_sharer_usage"
-      ],
-      "api_page": "doc/website/docs/api/fiff/fiff-file-sharer.mdx",
-      "python_equiv": null,
-      "example_eligible": true,
-      "exempt_reason": null
-    },
-    {
-      "name": "FiffId",
-      "header": "fiff/fiff_id.h",
-      "library": "fiff",
-      "kind": "exported-class",
-      "exported": true,
-      "registered": true,
-      "registry_status": "documented",
-      "test": null,
-      "test_resolves": false,
-      "example": "ex_fiff_api",
-      "example_state": "built",
-      "including_examples": [
-        "ex_fiff_api",
-        "ex_fiff_structure"
-      ],
-      "snippets": [
-        "ex_fiff_api/main.cpp#fiff_stream_usage"
-      ],
-      "api_page": "doc/website/docs/api/fiff/fiff-id.mdx",
-      "python_equiv": null,
-      "example_eligible": true,
-      "exempt_reason": null
-    },
-    {
-      "name": "FiffIO",
-      "header": "fiff/fiff_io.h",
-      "library": "fiff",
-      "kind": "exported-class",
-      "exported": true,
-      "registered": true,
-      "registry_status": "documented",
-      "test": null,
-      "test_resolves": false,
-      "example": "ex_fiff_api",
-      "example_state": "built",
-      "including_examples": [
-        "ex_fiff_api",
-        "ex_fiff_io",
-        "ex_fiff_sniffer"
-      ],
-      "snippets": [
-        "ex_fiff_api/main.cpp#fiff_io_usage"
-      ],
-      "api_page": "doc/website/docs/api/fiff/fiff-io.mdx",
-      "python_equiv": null,
-      "example_eligible": true,
-      "exempt_reason": null
-    },
-    {
-      "name": "FiffRawDir",
-      "header": "fiff/fiff_raw_dir.h",
-      "library": "fiff",
-      "kind": "exported-class",
-      "exported": true,
-      "registered": true,
-      "registry_status": "documented",
-      "test": null,
-      "test_resolves": false,
-      "example": "ex_fiff_structure",
-      "example_state": "built",
-      "including_examples": [
-        "ex_fiff_structure"
-      ],
-      "snippets": [
-        "ex_fiff_structure/main.cpp#fiff_raw_dir_usage"
-      ],
-      "api_page": "doc/website/docs/api/fiff/fiff-raw-dir.mdx",
-      "python_equiv": null,
-      "example_eligible": true,
-      "exempt_reason": null
-    },
-    {
-      "name": "FiffRawSource",
-      "header": "fiff/fiff_raw_io.h",
-      "library": "fiff",
-      "kind": "exported-class",
-      "exported": true,
-      "registered": true,
-      "registry_status": "documented",
-      "test": "test_fiff_raw_io",
-      "test_resolves": true,
-      "example": null,
-      "example_state": "none",
-      "including_examples": [
-        "ex_acq_devices",
-        "ex_acq_record",
-        "ex_averaging",
-        "ex_cancel_noise",
-        "ex_clustered_inverse_mne_raw",
-        "ex_clustered_inverse_pwl_rap_music_raw",
-        "ex_clustered_inverse_rap_music_raw",
-        "ex_compute_forward",
-        "ex_connectivity",
-        "ex_connectivity_comparison",
-        "ex_connectivity_performance",
-        "ex_disp",
-        "ex_dsp_maxwell",
-        "ex_dsp_rt",
-        "ex_fiff_api",
-        "ex_fiff_io",
-        "ex_fiff_structure",
-        "ex_filtering",
-        "ex_fwd_api",
-        "ex_hpiFit",
-        "ex_inv_hpi",
-        "ex_inverse_mne_raw",
-        "ex_make_layout",
-        "ex_mne_api",
-        "ex_read_epochs",
-        "ex_read_raw",
-        "ex_read_write_raw",
-        "ex_roi_clustered_inverse_pwl_rap_music",
-        "ex_st_clustered_inverse_pwl_rap_music"
-      ],
-      "snippets": [],
-      "api_page": "doc/website/docs/api/fiff/fiff-raw-source.mdx",
-      "python_equiv": null,
-      "example_eligible": false,
-      "exempt_reason": "registry: The RawSource that read_raw_fif() gives Raw: the FIFF stream and its data-buffer directory; callers read segments through Raw::read_raw_segment()."
-    },
-    {
-      "name": "FiffSparseMatrix",
-      "header": "fiff/fiff_sparse_matrix.h",
-      "library": "fiff",
-      "kind": "exported-class",
-      "exported": true,
-      "registered": true,
-      "registry_status": "documented",
-      "test": null,
-      "test_resolves": false,
-      "example": "ex_fiff_api",
-      "example_state": "built",
-      "including_examples": [
-        "ex_fiff_api"
-      ],
-      "snippets": [
-        "ex_fiff_api/main.cpp#fiff_sparse_matrix_usage"
-      ],
-      "api_page": "doc/website/docs/api/fiff/fiff-sparse-matrix.mdx",
-      "python_equiv": null,
-      "example_eligible": true,
-      "exempt_reason": null
-    },
-    {
-      "name": "FiffStream",
-      "header": "fiff/fiff_stream.h",
-      "library": "fiff",
-      "kind": "exported-class",
-      "exported": true,
-      "registered": true,
-      "registry_status": "done",
-      "test": "test_fiff_raw_io",
-      "test_resolves": true,
-      "example": "ex_fiff_api",
-      "example_state": "built",
-      "including_examples": [
-        "ex_fiff_api",
-        "ex_fiff_sniffer",
-        "ex_fiff_structure",
-        "ex_mne_api"
-      ],
-      "snippets": [
-        "ex_fiff_api/main.cpp#fiff_stream_usage"
-      ],
-      "api_page": "doc/website/docs/api/fiff/fiff-stream.mdx",
-      "python_equiv": "mne.io.fiff.FiffStream",
-      "example_eligible": true,
-      "exempt_reason": null
-    },
-    {
-      "name": "FiffTag",
-      "header": "fiff/fiff_tag.h",
-      "library": "fiff",
-      "kind": "exported-class",
-      "exported": true,
-      "registered": true,
-      "registry_status": "documented",
-      "test": null,
-      "test_resolves": false,
-      "example": "ex_fiff_api",
-      "example_state": "built",
-      "including_examples": [
-        "ex_fiff_api"
-      ],
-      "snippets": [
-        "ex_fiff_api/main.cpp#fiff_stream_usage"
-      ],
-      "api_page": "doc/website/docs/api/fiff/fiff-tag.mdx",
-      "python_equiv": null,
-      "example_eligible": true,
-      "exempt_reason": null
-    },
-    {
-      "name": "FiffTime",
-      "header": "fiff/fiff_time.h",
-      "library": "fiff",
-      "kind": "exported-class",
-      "exported": true,
-      "registered": true,
-      "registry_status": "documented",
-      "test": null,
-      "test_resolves": false,
-      "example": "ex_fiff_structure",
-      "example_state": "built",
-      "including_examples": [
-        "ex_fiff_structure"
-      ],
-      "snippets": [
-        "ex_fiff_structure/main.cpp#fiff_dir_entry_usage"
-      ],
-      "api_page": "doc/website/docs/api/fiff/fiff-time.mdx",
-      "python_equiv": null,
-      "example_eligible": true,
-      "exempt_reason": null
-    },
-    {
       "name": "FsAnnotation",
       "header": "fs/fs_annotation.h",
       "library": "fs",
@@ -9803,6 +9354,510 @@
       "exempt_reason": null
     },
     {
+      "name": "BrainVisionChannelInfo",
+      "header": "io/brainvision/brainvision_reader.h",
+      "library": "io",
+      "kind": "exported-class",
+      "exported": true,
+      "registered": true,
+      "registry_status": "documented",
+      "test": null,
+      "test_resolves": false,
+      "example": "ex_bids",
+      "example_state": "built",
+      "including_examples": [
+        "ex_bids"
+      ],
+      "snippets": [
+        "ex_bids/main.cpp#brain_vision_metadata",
+        "ex_bids/main.cpp#brain_vision_metadata",
+        "ex_bids/main.cpp#brain_vision_reader_usage"
+      ],
+      "api_page": "doc/website/docs/api/io/brain-vision-channel-info.mdx",
+      "python_equiv": null,
+      "example_eligible": true,
+      "exempt_reason": null
+    },
+    {
+      "name": "BrainVisionMarker",
+      "header": "io/brainvision/brainvision_reader.h",
+      "library": "io",
+      "kind": "exported-class",
+      "exported": true,
+      "registered": true,
+      "registry_status": "documented",
+      "test": null,
+      "test_resolves": false,
+      "example": "ex_bids",
+      "example_state": "built",
+      "including_examples": [
+        "ex_bids"
+      ],
+      "snippets": [
+        "ex_bids/main.cpp#brain_vision_metadata",
+        "ex_bids/main.cpp#brain_vision_metadata",
+        "ex_bids/main.cpp#brain_vision_reader_usage"
+      ],
+      "api_page": "doc/website/docs/api/io/brain-vision-marker.mdx",
+      "python_equiv": null,
+      "example_eligible": true,
+      "exempt_reason": null
+    },
+    {
+      "name": "BrainVisionReader",
+      "header": "io/brainvision/brainvision_reader.h",
+      "library": "io",
+      "kind": "exported-class",
+      "exported": true,
+      "registered": true,
+      "registry_status": "documented",
+      "test": "test_bids",
+      "test_resolves": true,
+      "example": "ex_bids",
+      "example_state": "built",
+      "including_examples": [
+        "ex_bids"
+      ],
+      "snippets": [
+        "ex_bids/main.cpp#brain_vision_metadata",
+        "ex_bids/main.cpp#brain_vision_metadata",
+        "ex_bids/main.cpp#brain_vision_reader_usage"
+      ],
+      "api_page": "doc/website/docs/api/io/brain-vision-reader.mdx",
+      "python_equiv": null,
+      "example_eligible": true,
+      "exempt_reason": null
+    },
+    {
+      "name": "EdfChannelInfo",
+      "header": "io/edf/edf_reader.h",
+      "library": "io",
+      "kind": "exported-class",
+      "exported": true,
+      "registered": true,
+      "registry_status": "documented",
+      "test": "test_bids",
+      "test_resolves": true,
+      "example": "ex_bids",
+      "example_state": "built",
+      "including_examples": [
+        "ex_bids"
+      ],
+      "snippets": [
+        "ex_bids/main.cpp#edf_channel_info",
+        "ex_bids/main.cpp#edf_reader_usage"
+      ],
+      "api_page": "doc/website/docs/api/io/edf-channel-info.mdx",
+      "python_equiv": null,
+      "example_eligible": true,
+      "exempt_reason": null
+    },
+    {
+      "name": "EdfReader",
+      "header": "io/edf/edf_reader.h",
+      "library": "io",
+      "kind": "exported-class",
+      "exported": true,
+      "registered": true,
+      "registry_status": "documented",
+      "test": "test_bids",
+      "test_resolves": true,
+      "example": "ex_bids",
+      "example_state": "built",
+      "including_examples": [
+        "ex_bids"
+      ],
+      "snippets": [
+        "ex_bids/main.cpp#edf_channel_info",
+        "ex_bids/main.cpp#edf_reader_usage"
+      ],
+      "api_page": "doc/website/docs/api/io/edf-reader.mdx",
+      "python_equiv": null,
+      "example_eligible": true,
+      "exempt_reason": null
+    },
+    {
+      "name": "FiffDataRef",
+      "header": "io/fiff/fiff_data_ref.h",
+      "library": "io",
+      "kind": "exported-class",
+      "exported": true,
+      "registered": true,
+      "registry_status": "documented",
+      "test": null,
+      "test_resolves": false,
+      "example": "ex_fiff_structure",
+      "example_state": "built",
+      "including_examples": [
+        "ex_fiff_structure"
+      ],
+      "snippets": [
+        "ex_fiff_structure/main.cpp#fiff_data_ref_usage"
+      ],
+      "api_page": "doc/website/docs/api/io/fiff-data-ref.mdx",
+      "python_equiv": null,
+      "example_eligible": true,
+      "exempt_reason": null
+    },
+    {
+      "name": "FiffDirEntry",
+      "header": "io/fiff/fiff_dir_entry.h",
+      "library": "io",
+      "kind": "header-only",
+      "exported": false,
+      "registered": true,
+      "registry_status": "documented",
+      "test": null,
+      "test_resolves": false,
+      "example": "ex_fiff_structure",
+      "example_state": "built",
+      "including_examples": [
+        "ex_fiff_structure"
+      ],
+      "snippets": [
+        "ex_fiff_structure/main.cpp#fiff_dir_entry_usage",
+        "ex_fiff_structure/main.cpp#fiff_raw_dir_usage"
+      ],
+      "api_page": "doc/website/docs/api/io/fiff-dir-entry.mdx",
+      "python_equiv": null,
+      "example_eligible": true,
+      "exempt_reason": null
+    },
+    {
+      "name": "FiffDirNode",
+      "header": "io/fiff/fiff_dir_node.h",
+      "library": "io",
+      "kind": "exported-class",
+      "exported": true,
+      "registered": true,
+      "registry_status": "documented",
+      "test": null,
+      "test_resolves": false,
+      "example": "ex_fiff_api",
+      "example_state": "built",
+      "including_examples": [
+        "ex_fiff_api"
+      ],
+      "snippets": [
+        "ex_fiff_api/main.cpp#fiff_stream_usage",
+        "ex_fiff_api/main.cpp#fiff_explain_usage"
+      ],
+      "api_page": "doc/website/docs/api/io/fiff-dir-node.mdx",
+      "python_equiv": null,
+      "example_eligible": true,
+      "exempt_reason": null
+    },
+    {
+      "name": "FiffExplain",
+      "header": "io/fiff/fiff_explain.h",
+      "library": "io",
+      "kind": "exported-class",
+      "exported": true,
+      "registered": true,
+      "registry_status": "documented",
+      "test": "test_fiff_stream_python",
+      "test_resolves": true,
+      "example": "ex_fiff_api",
+      "example_state": "built",
+      "including_examples": [
+        "ex_fiff_api"
+      ],
+      "snippets": [
+        "ex_fiff_api/main.cpp#fiff_explain_usage"
+      ],
+      "api_page": "doc/website/docs/api/io/fiff-explain.mdx",
+      "python_equiv": null,
+      "example_eligible": true,
+      "exempt_reason": null
+    },
+    {
+      "name": "FiffFileSharer",
+      "header": "io/fiff/fiff_file_sharer.h",
+      "library": "io",
+      "kind": "exported-class",
+      "exported": true,
+      "registered": true,
+      "registry_status": "documented",
+      "test": null,
+      "test_resolves": false,
+      "example": "ex_fiff_structure",
+      "example_state": "built",
+      "including_examples": [
+        "ex_fiff_structure"
+      ],
+      "snippets": [
+        "ex_fiff_structure/main.cpp#fiff_file_sharer_usage"
+      ],
+      "api_page": "doc/website/docs/api/io/fiff-file-sharer.mdx",
+      "python_equiv": null,
+      "example_eligible": true,
+      "exempt_reason": null
+    },
+    {
+      "name": "FiffId",
+      "header": "io/fiff/fiff_id.h",
+      "library": "io",
+      "kind": "exported-class",
+      "exported": true,
+      "registered": true,
+      "registry_status": "documented",
+      "test": null,
+      "test_resolves": false,
+      "example": "ex_fiff_api",
+      "example_state": "built",
+      "including_examples": [
+        "ex_fiff_api",
+        "ex_fiff_structure"
+      ],
+      "snippets": [
+        "ex_fiff_api/main.cpp#fiff_stream_usage"
+      ],
+      "api_page": "doc/website/docs/api/io/fiff-id.mdx",
+      "python_equiv": null,
+      "example_eligible": true,
+      "exempt_reason": null
+    },
+    {
+      "name": "FiffIO",
+      "header": "io/fiff/fiff_io.h",
+      "library": "io",
+      "kind": "exported-class",
+      "exported": true,
+      "registered": true,
+      "registry_status": "documented",
+      "test": null,
+      "test_resolves": false,
+      "example": "ex_fiff_api",
+      "example_state": "built",
+      "including_examples": [
+        "ex_fiff_api",
+        "ex_fiff_io",
+        "ex_fiff_sniffer"
+      ],
+      "snippets": [
+        "ex_fiff_api/main.cpp#fiff_io_usage"
+      ],
+      "api_page": "doc/website/docs/api/io/fiff-io.mdx",
+      "python_equiv": null,
+      "example_eligible": true,
+      "exempt_reason": null
+    },
+    {
+      "name": "FiffRawDir",
+      "header": "io/fiff/fiff_raw_dir.h",
+      "library": "io",
+      "kind": "exported-class",
+      "exported": true,
+      "registered": true,
+      "registry_status": "documented",
+      "test": null,
+      "test_resolves": false,
+      "example": "ex_fiff_structure",
+      "example_state": "built",
+      "including_examples": [
+        "ex_fiff_structure"
+      ],
+      "snippets": [
+        "ex_fiff_structure/main.cpp#fiff_raw_dir_usage"
+      ],
+      "api_page": "doc/website/docs/api/io/fiff-raw-dir.mdx",
+      "python_equiv": null,
+      "example_eligible": true,
+      "exempt_reason": null
+    },
+    {
+      "name": "FiffRawSource",
+      "header": "io/fiff/fiff_raw_io.h",
+      "library": "io",
+      "kind": "exported-class",
+      "exported": true,
+      "registered": true,
+      "registry_status": "documented",
+      "test": "test_fiff_raw_io",
+      "test_resolves": true,
+      "example": null,
+      "example_state": "none",
+      "including_examples": [
+        "ex_acq_devices",
+        "ex_acq_record",
+        "ex_averaging",
+        "ex_cancel_noise",
+        "ex_clustered_inverse_mne_raw",
+        "ex_clustered_inverse_pwl_rap_music_raw",
+        "ex_clustered_inverse_rap_music_raw",
+        "ex_compute_forward",
+        "ex_connectivity",
+        "ex_connectivity_comparison",
+        "ex_connectivity_performance",
+        "ex_disp",
+        "ex_dsp_maxwell",
+        "ex_dsp_rt",
+        "ex_fiff_api",
+        "ex_fiff_io",
+        "ex_fiff_structure",
+        "ex_filtering",
+        "ex_fwd_api",
+        "ex_hpiFit",
+        "ex_inv_hpi",
+        "ex_inverse_mne_raw",
+        "ex_make_layout",
+        "ex_mne_api",
+        "ex_read_epochs",
+        "ex_read_raw",
+        "ex_read_write_raw",
+        "ex_roi_clustered_inverse_pwl_rap_music",
+        "ex_st_clustered_inverse_pwl_rap_music"
+      ],
+      "snippets": [],
+      "api_page": "doc/website/docs/api/io/fiff-raw-source.mdx",
+      "python_equiv": null,
+      "example_eligible": false,
+      "exempt_reason": "registry: The RawSource that read_raw_fif() gives Raw: the FIFF stream and its data-buffer directory; callers read segments through Raw::read_raw_segment()."
+    },
+    {
+      "name": "FiffSparseMatrix",
+      "header": "io/fiff/fiff_sparse_matrix.h",
+      "library": "io",
+      "kind": "exported-class",
+      "exported": true,
+      "registered": true,
+      "registry_status": "documented",
+      "test": null,
+      "test_resolves": false,
+      "example": "ex_fiff_api",
+      "example_state": "built",
+      "including_examples": [
+        "ex_fiff_api"
+      ],
+      "snippets": [
+        "ex_fiff_api/main.cpp#fiff_sparse_matrix_usage"
+      ],
+      "api_page": "doc/website/docs/api/io/fiff-sparse-matrix.mdx",
+      "python_equiv": null,
+      "example_eligible": true,
+      "exempt_reason": null
+    },
+    {
+      "name": "FiffStream",
+      "header": "io/fiff/fiff_stream.h",
+      "library": "io",
+      "kind": "exported-class",
+      "exported": true,
+      "registered": true,
+      "registry_status": "done",
+      "test": "test_fiff_raw_io",
+      "test_resolves": true,
+      "example": "ex_fiff_api",
+      "example_state": "built",
+      "including_examples": [
+        "ex_fiff_api",
+        "ex_fiff_sniffer",
+        "ex_fiff_structure",
+        "ex_mne_api"
+      ],
+      "snippets": [
+        "ex_fiff_api/main.cpp#fiff_stream_usage"
+      ],
+      "api_page": "doc/website/docs/api/io/fiff-stream.mdx",
+      "python_equiv": "mne.io.fiff.FiffStream",
+      "example_eligible": true,
+      "exempt_reason": null
+    },
+    {
+      "name": "FiffTag",
+      "header": "io/fiff/fiff_tag.h",
+      "library": "io",
+      "kind": "exported-class",
+      "exported": true,
+      "registered": true,
+      "registry_status": "documented",
+      "test": null,
+      "test_resolves": false,
+      "example": "ex_fiff_api",
+      "example_state": "built",
+      "including_examples": [
+        "ex_fiff_api"
+      ],
+      "snippets": [
+        "ex_fiff_api/main.cpp#fiff_stream_usage"
+      ],
+      "api_page": "doc/website/docs/api/io/fiff-tag.mdx",
+      "python_equiv": null,
+      "example_eligible": true,
+      "exempt_reason": null
+    },
+    {
+      "name": "FiffTime",
+      "header": "io/fiff/fiff_time.h",
+      "library": "io",
+      "kind": "exported-class",
+      "exported": true,
+      "registered": true,
+      "registry_status": "documented",
+      "test": null,
+      "test_resolves": false,
+      "example": "ex_fiff_structure",
+      "example_state": "built",
+      "including_examples": [
+        "ex_fiff_structure"
+      ],
+      "snippets": [
+        "ex_fiff_structure/main.cpp#fiff_dir_entry_usage"
+      ],
+      "api_page": "doc/website/docs/api/io/fiff-time.mdx",
+      "python_equiv": null,
+      "example_eligible": true,
+      "exempt_reason": null
+    },
+    {
+      "name": "RawReader",
+      "header": "io/raw_reader.h",
+      "library": "io",
+      "kind": "exported-class",
+      "exported": true,
+      "registered": true,
+      "registry_status": "documented",
+      "test": "test_io_read_raw",
+      "test_resolves": true,
+      "example": "ex_bids",
+      "example_state": "built",
+      "including_examples": [
+        "ex_bids"
+      ],
+      "snippets": [
+        "ex_bids/main.cpp#edf_reader_usage",
+        "ex_bids/main.cpp#read_raw_usage"
+      ],
+      "api_page": "doc/website/docs/api/io/raw-reader.mdx",
+      "python_equiv": null,
+      "example_eligible": true,
+      "exempt_reason": null
+    },
+    {
+      "name": "RawReaderSource",
+      "header": "io/raw_reader.h",
+      "library": "io",
+      "kind": "exported-class",
+      "exported": true,
+      "registered": true,
+      "registry_status": "documented",
+      "test": "test_io_read_raw",
+      "test_resolves": true,
+      "example": "ex_bids",
+      "example_state": "built",
+      "including_examples": [
+        "ex_bids"
+      ],
+      "snippets": [
+        "ex_bids/main.cpp#edf_reader_usage",
+        "ex_bids/main.cpp#read_raw_usage"
+      ],
+      "api_page": "doc/website/docs/api/io/raw-reader-source.mdx",
+      "python_equiv": null,
+      "example_eligible": true,
+      "exempt_reason": null
+    },
+    {
       "name": "channel_description",
       "header": "lsl/lsl_stream_info.h",
       "library": "lsl",
@@ -11178,98 +11233,6 @@
       "exempt_reason": null
     },
     {
-      "name": "MNEEpochData",
-      "header": "mne/mne_epoch_data.h",
-      "library": "mne",
-      "kind": "exported-class",
-      "exported": true,
-      "registered": true,
-      "registry_status": "documented",
-      "test": null,
-      "test_resolves": false,
-      "example": "ex_mne_api",
-      "example_state": "built",
-      "including_examples": [
-        "ex_dsp_preprocessing",
-        "ex_mne_api"
-      ],
-      "snippets": [
-        "ex_mne_api/main.cpp#mne_epoch_data_list_usage"
-      ],
-      "api_page": "doc/website/docs/api/mne/mne-epoch-data.mdx",
-      "python_equiv": null,
-      "example_eligible": true,
-      "exempt_reason": null
-    },
-    {
-      "name": "ArtifactRejectionData",
-      "header": "mne/mne_epoch_data_list.h",
-      "library": "mne",
-      "kind": "header-only",
-      "exported": false,
-      "registered": true,
-      "registry_status": "documented",
-      "test": null,
-      "test_resolves": false,
-      "example": null,
-      "example_state": "none",
-      "including_examples": [
-        "ex_averaging",
-        "ex_clustered_inverse_mne_raw",
-        "ex_clustered_inverse_pwl_rap_music_raw",
-        "ex_clustered_inverse_rap_music_raw",
-        "ex_connectivity",
-        "ex_connectivity_comparison",
-        "ex_connectivity_performance",
-        "ex_inverse_mne_raw",
-        "ex_mne_api",
-        "ex_read_epochs",
-        "ex_st_clustered_inverse_pwl_rap_music"
-      ],
-      "snippets": [
-        "ex_mne_api/main.cpp#mne_epoch_data_list_usage",
-        "ex_mne_api/main.cpp#mne_epoch_rejection_usage"
-      ],
-      "api_page": "doc/website/docs/api/mne/artifact-rejection-data.mdx",
-      "python_equiv": null,
-      "example_eligible": false,
-      "exempt_reason": "registry: Internal per-channel scratch record of MNEEpochDataList::checkForArtifact; never part of a public signature."
-    },
-    {
-      "name": "MNEEpochDataList",
-      "header": "mne/mne_epoch_data_list.h",
-      "library": "mne",
-      "kind": "exported-class",
-      "exported": true,
-      "registered": true,
-      "registry_status": "documented",
-      "test": null,
-      "test_resolves": false,
-      "example": "ex_mne_api",
-      "example_state": "built",
-      "including_examples": [
-        "ex_averaging",
-        "ex_clustered_inverse_mne_raw",
-        "ex_clustered_inverse_pwl_rap_music_raw",
-        "ex_clustered_inverse_rap_music_raw",
-        "ex_connectivity",
-        "ex_connectivity_comparison",
-        "ex_connectivity_performance",
-        "ex_inverse_mne_raw",
-        "ex_mne_api",
-        "ex_read_epochs",
-        "ex_st_clustered_inverse_pwl_rap_music"
-      ],
-      "snippets": [
-        "ex_mne_api/main.cpp#mne_epoch_data_list_usage",
-        "ex_mne_api/main.cpp#mne_epoch_rejection_usage"
-      ],
-      "api_page": "doc/website/docs/api/mne/mne-epoch-data-list.mdx",
-      "python_equiv": null,
-      "example_eligible": true,
-      "exempt_reason": null
-    },
-    {
       "name": "MNEEvent",
       "header": "mne/mne_event.h",
       "library": "mne",
@@ -12053,29 +12016,6 @@
       "exempt_reason": "registry: Search-acceleration record (triangle activity mask) internal to MNESurface::project_to_surface; callers use MNEProjectToSurface."
     },
     {
-      "name": "MNEProjItem",
-      "header": "mne/mne_proj_item.h",
-      "library": "mne",
-      "kind": "exported-class",
-      "exported": true,
-      "registered": true,
-      "registry_status": "documented",
-      "test": null,
-      "test_resolves": false,
-      "example": "ex_mne_api",
-      "example_state": "built",
-      "including_examples": [
-        "ex_mne_api"
-      ],
-      "snippets": [
-        "ex_mne_api/main.cpp#mne_raw_data_usage"
-      ],
-      "api_page": "doc/website/docs/api/mne/mne-proj-item.mdx",
-      "python_equiv": null,
-      "example_eligible": true,
-      "exempt_reason": null
-    },
-    {
       "name": "MNEProjOp",
       "header": "mne/mne_proj_op.h",
       "library": "mne",
@@ -12083,8 +12023,8 @@
       "exported": true,
       "registered": true,
       "registry_status": "documented",
-      "test": null,
-      "test_resolves": false,
+      "test": "test_mne_projections",
+      "test_resolves": true,
       "example": "ex_mne_api",
       "example_state": "built",
       "including_examples": [

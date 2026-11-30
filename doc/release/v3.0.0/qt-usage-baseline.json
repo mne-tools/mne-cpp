@@ -37,10 +37,10 @@
       "connectivity",
       "core",
       "dsp",
-      "fiff",
       "fs",
       "fwd",
       "inv",
+      "io",
       "lsl",
       "math",
       "ml",
@@ -95,7 +95,7 @@
       "by_category": {},
       "public_header_includes": 0,
       "q_object": 0,
-      "files": 25,
+      "files": 20,
       "modules": []
     },
     "channels": {
@@ -130,14 +130,6 @@
       "files": 97,
       "modules": []
     },
-    "fiff": {
-      "tokens": 0,
-      "by_category": {},
-      "public_header_includes": 0,
-      "q_object": 0,
-      "files": 46,
-      "modules": []
-    },
     "fs": {
       "tokens": 0,
       "by_category": {},
@@ -160,6 +152,14 @@
       "public_header_includes": 0,
       "q_object": 0,
       "files": 80,
+      "modules": []
+    },
+    "io": {
+      "tokens": 0,
+      "by_category": {},
+      "public_header_includes": 0,
+      "q_object": 0,
+      "files": 52,
       "modules": []
     },
     "lsl": {
@@ -199,7 +199,7 @@
       "by_category": {},
       "public_header_includes": 0,
       "q_object": 0,
-      "files": 109,
+      "files": 103,
       "modules": []
     },
     "mri": {

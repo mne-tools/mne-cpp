@@ -97,6 +97,7 @@
         "test_inv_eloreta_python",
         "test_inv_lcmv_python",
         "test_inv_sparse",
+        "test_io_read_raw",
         "test_math_spectral",
         "test_mne_acq_tool_oracle",
         "test_mne_anonymize",
@@ -1163,7 +1164,7 @@
     },
     {
       "source": "parity",
-      "mne_cpp": "mne::MNEEpochDataList",
+      "mne_cpp": "mne::Epochs",
       "python": "mne.BaseEpochs",
       "claimed": "partial",
       "equivalence": null,
@@ -1182,7 +1183,7 @@
     },
     {
       "source": "parity",
-      "mne_cpp": "mne::MNEEpochData, mne::Epochs::makeFixedLengthEpochs",
+      "mne_cpp": "mne::EpochData, mne::Epochs::makeFixedLengthEpochs",
       "python": "mne.EpochsArray",
       "claimed": "partial",
       "equivalence": null,
@@ -2158,43 +2159,43 @@
     },
     {
       "source": "parity",
-      "mne_cpp": "Info::read",
+      "mne_cpp": "read_info",
       "python": "mne.io.read_info",
       "claimed": "implemented",
       "equivalence": "equivalent",
-      "test": "test_fiff_stream_python",
+      "test": "test_io_read_raw",
       "evidence": "cross-validated-static",
-      "tolerance": "1e-07 to 1e-05"
+      "tolerance": "1e-15 to 1e-06"
     },
     {
       "source": "parity",
-      "mne_cpp": "BidsRawData::create_reader",
+      "mne_cpp": "read_raw",
       "python": "mne.io.read_raw",
       "claimed": "partial",
       "equivalence": null,
-      "test": "test_bids",
+      "test": "test_io_read_raw",
       "evidence": "cross-validated-static",
-      "tolerance": "1e-07 to 0.001"
+      "tolerance": "1e-15 to 1e-06"
     },
     {
       "source": "parity",
-      "mne_cpp": "mne::EDFReader / mne_edf2fiff (CLI)",
+      "mne_cpp": "read_raw_bdf (EdfReader) / mne_edf2fiff (CLI)",
       "python": "mne.io.read_raw_bdf",
       "claimed": "implemented",
       "equivalence": "equivalent",
-      "test": "test_bids",
+      "test": "test_io_read_raw",
       "evidence": "cross-validated-static",
-      "tolerance": "1e-07 to 0.001"
+      "tolerance": "1e-15 to 1e-06"
     },
     {
       "source": "parity",
-      "mne_cpp": "mne::BrainVisionReader / mne_brain_vision2fiff (CLI)",
+      "mne_cpp": "read_raw_brainvision (BrainVisionReader) / mne_brain_vision2fiff (CLI)",
       "python": "mne.io.read_raw_brainvision",
       "claimed": "implemented",
       "equivalence": "equivalent",
-      "test": "test_bids",
+      "test": "test_io_read_raw",
       "evidence": "cross-validated-static",
-      "tolerance": "1e-07 to 0.001"
+      "tolerance": "1e-15 to 1e-06"
     },
     {
       "source": "parity",
@@ -2208,13 +2209,13 @@
     },
     {
       "source": "parity",
-      "mne_cpp": "mne::EDFReader / mne_edf2fiff (CLI)",
+      "mne_cpp": "read_raw_edf (EdfReader) / mne_edf2fiff (CLI)",
       "python": "mne.io.read_raw_edf",
       "claimed": "implemented",
       "equivalence": "equivalent",
-      "test": "test_edf2fiff_rwr",
+      "test": "test_io_read_raw",
       "evidence": "cross-validated-static",
-      "tolerance": "1e-06 to 1e-05"
+      "tolerance": "1e-15 to 1e-06"
     },
     {
       "source": "parity",
@@ -2852,7 +2853,7 @@
     },
     {
       "source": "parity",
-      "mne_cpp": "Epochs / MNEEpochDataList",
+      "mne_cpp": "Epochs",
       "python": "mne.read_epochs",
       "claimed": "implemented",
       "equivalence": null,

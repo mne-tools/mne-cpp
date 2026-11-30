@@ -6,9 +6,9 @@
     "commit": "4e4bef9ad10ee33ccfe778c84d332be8477def8c"
   },
   "summary": {
-    "directories": 314,
+    "directories": 315,
     "registration": {
-      "unconditional": 301,
+      "unconditional": 302,
       "conditional": 10,
       "unregistered": 3
     },
@@ -20,7 +20,7 @@
       "freesurfer": 3,
       "python": 14,
       "sample-data": 23,
-      "test-data": 125
+      "test-data": 126
     },
     "gui": 50,
     "with_qskip": 108,
@@ -42,7 +42,8 @@
           "test_core_info",
           "test_core_projection_python",
           "test_core_transform",
-          "test_core_transform_ops"
+          "test_core_transform_ops",
+          "test_io_read_raw"
         ],
         "executed_not_in_inventory": [
           "ex_acq_devices",
@@ -118,7 +119,8 @@
           "test_core_info",
           "test_core_projection_python",
           "test_core_transform",
-          "test_core_transform_ops"
+          "test_core_transform_ops",
+          "test_io_read_raw"
         ],
         "executed_not_in_inventory": [
           "ex_acq_devices",
@@ -194,7 +196,8 @@
           "test_core_info",
           "test_core_projection_python",
           "test_core_transform",
-          "test_core_transform_ops"
+          "test_core_transform_ops",
+          "test_io_read_raw"
         ],
         "executed_not_in_inventory": [
           "ex_acq_devices",
@@ -270,7 +273,8 @@
           "test_core_info",
           "test_core_projection_python",
           "test_core_transform",
-          "test_core_transform_ops"
+          "test_core_transform_ops",
+          "test_io_read_raw"
         ],
         "executed_not_in_inventory": [
           "ex_acq_devices",
@@ -346,7 +350,8 @@
           "test_core_info",
           "test_core_projection_python",
           "test_core_transform",
-          "test_core_transform_ops"
+          "test_core_transform_ops",
+          "test_io_read_raw"
         ],
         "executed_not_in_inventory": [
           "ex_acq_devices",
@@ -422,7 +427,8 @@
           "test_core_info",
           "test_core_projection_python",
           "test_core_transform",
-          "test_core_transform_ops"
+          "test_core_transform_ops",
+          "test_io_read_raw"
         ],
         "executed_not_in_inventory": [
           "ex_acq_devices",
@@ -1797,8 +1803,8 @@
         "BIDSPath",
         "BidsRawData",
         "BrainVisionReader",
-        "EDFChannelInfo",
-        "EDFReader"
+        "EdfChannelInfo",
+        "EdfReader"
       ]
     },
     {
@@ -6031,6 +6037,45 @@
       "registry_classes": []
     },
     {
+      "name": "test_io_read_raw",
+      "cmake": "src/tests/test_io_read_raw/CMakeLists.txt",
+      "registration": {
+        "state": "unconditional",
+        "via": "src/tests/CMakeLists.txt",
+        "conditions": [],
+        "early_return_guard": null,
+        "unregistered_reason": null
+      },
+      "add_test_names": [
+        "test_io_read_raw"
+      ],
+      "labels": [
+        "integration",
+        "parity",
+        "requires-data"
+      ],
+      "timeout": 60,
+      "requirements": [
+        "test-data"
+      ],
+      "gui": false,
+      "qskip_sites": 0,
+      "spawns_processes": false,
+      "ci_excluded_on": [],
+      "ci": {
+        "macos-26": "absent",
+        "macos-26-qt-min": "absent",
+        "ubuntu-24.04": "absent",
+        "ubuntu-24.04-qt-min": "absent",
+        "windows-2025-vs2026": "absent",
+        "windows-2025-vs2026-qt-min": "absent"
+      },
+      "registry_classes": [
+        "RawReader",
+        "RawReaderSource"
+      ]
+    },
+    {
       "name": "test_label_time_course",
       "cmake": "src/tests/test_label_time_course/CMakeLists.txt",
       "registration": {
@@ -7552,7 +7597,9 @@
         "windows-2025-vs2026": "run",
         "windows-2025-vs2026-qt-min": "run"
       },
-      "registry_classes": []
+      "registry_classes": [
+        "EpochData"
+      ]
     },
     {
       "name": "test_mne_flash_bem",
@@ -8013,7 +8060,9 @@
         "windows-2025-vs2026": "run",
         "windows-2025-vs2026-qt-min": "run"
       },
-      "registry_classes": []
+      "registry_classes": [
+        "MNEProjOp"
+      ]
     },
     {
       "name": "test_mne_raw_data_python",

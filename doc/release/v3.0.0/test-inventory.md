@@ -6,8 +6,8 @@ CI evidence: https://github.com/mne-tools/mne-cpp/actions/runs/46365195762 (comm
 
 ## Registration
 
-- Test directories: 314
-- Registered unconditionally: 301
+- Test directories: 315
+- Registered unconditionally: 302
 - Registered behind a CMake condition or early `return()`: 10
 - Not registered: 3
 - Registered without `LABELS`: 0
@@ -18,12 +18,12 @@ CI evidence: https://github.com/mne-tools/mne-cpp/actions/runs/46365195762 (comm
 
 | Platform | Executed | Failures | Skipped | Registered but not executed |
 |---|---:|---:|---:|---|
-| macos-26 | 356 | 0 | 0 | `test_core_annotation_event_utils`, `test_core_annotations`, `test_core_covariance`, `test_core_covariance_python`, `test_core_dig_point_python`, `test_core_digitizer`, `test_core_evoked_python`, `test_core_info`, `test_core_projection_python`, `test_core_transform`, `test_core_transform_ops` |
-| macos-26-qt-min | 356 | 0 | 0 | `test_core_annotation_event_utils`, `test_core_annotations`, `test_core_covariance`, `test_core_covariance_python`, `test_core_dig_point_python`, `test_core_digitizer`, `test_core_evoked_python`, `test_core_info`, `test_core_projection_python`, `test_core_transform`, `test_core_transform_ops` |
-| ubuntu-24.04 | 356 | 0 | 0 | `test_core_annotation_event_utils`, `test_core_annotations`, `test_core_covariance`, `test_core_covariance_python`, `test_core_dig_point_python`, `test_core_digitizer`, `test_core_evoked_python`, `test_core_info`, `test_core_projection_python`, `test_core_transform`, `test_core_transform_ops` |
-| ubuntu-24.04-qt-min | 356 | 0 | 0 | `test_core_annotation_event_utils`, `test_core_annotations`, `test_core_covariance`, `test_core_covariance_python`, `test_core_dig_point_python`, `test_core_digitizer`, `test_core_evoked_python`, `test_core_info`, `test_core_projection_python`, `test_core_transform`, `test_core_transform_ops` |
-| windows-2025-vs2026 | 356 | 0 | 0 | `test_core_annotation_event_utils`, `test_core_annotations`, `test_core_covariance`, `test_core_covariance_python`, `test_core_dig_point_python`, `test_core_digitizer`, `test_core_evoked_python`, `test_core_info`, `test_core_projection_python`, `test_core_transform`, `test_core_transform_ops` |
-| windows-2025-vs2026-qt-min | 356 | 0 | 0 | `test_core_annotation_event_utils`, `test_core_annotations`, `test_core_covariance`, `test_core_covariance_python`, `test_core_dig_point_python`, `test_core_digitizer`, `test_core_evoked_python`, `test_core_info`, `test_core_projection_python`, `test_core_transform`, `test_core_transform_ops` |
+| macos-26 | 356 | 0 | 0 | `test_core_annotation_event_utils`, `test_core_annotations`, `test_core_covariance`, `test_core_covariance_python`, `test_core_dig_point_python`, `test_core_digitizer`, `test_core_evoked_python`, `test_core_info`, `test_core_projection_python`, `test_core_transform`, `test_core_transform_ops`, `test_io_read_raw` |
+| macos-26-qt-min | 356 | 0 | 0 | `test_core_annotation_event_utils`, `test_core_annotations`, `test_core_covariance`, `test_core_covariance_python`, `test_core_dig_point_python`, `test_core_digitizer`, `test_core_evoked_python`, `test_core_info`, `test_core_projection_python`, `test_core_transform`, `test_core_transform_ops`, `test_io_read_raw` |
+| ubuntu-24.04 | 356 | 0 | 0 | `test_core_annotation_event_utils`, `test_core_annotations`, `test_core_covariance`, `test_core_covariance_python`, `test_core_dig_point_python`, `test_core_digitizer`, `test_core_evoked_python`, `test_core_info`, `test_core_projection_python`, `test_core_transform`, `test_core_transform_ops`, `test_io_read_raw` |
+| ubuntu-24.04-qt-min | 356 | 0 | 0 | `test_core_annotation_event_utils`, `test_core_annotations`, `test_core_covariance`, `test_core_covariance_python`, `test_core_dig_point_python`, `test_core_digitizer`, `test_core_evoked_python`, `test_core_info`, `test_core_projection_python`, `test_core_transform`, `test_core_transform_ops`, `test_io_read_raw` |
+| windows-2025-vs2026 | 356 | 0 | 0 | `test_core_annotation_event_utils`, `test_core_annotations`, `test_core_covariance`, `test_core_covariance_python`, `test_core_dig_point_python`, `test_core_digitizer`, `test_core_evoked_python`, `test_core_info`, `test_core_projection_python`, `test_core_transform`, `test_core_transform_ops`, `test_io_read_raw` |
+| windows-2025-vs2026-qt-min | 356 | 0 | 0 | `test_core_annotation_event_utils`, `test_core_annotations`, `test_core_covariance`, `test_core_covariance_python`, `test_core_dig_point_python`, `test_core_digitizer`, `test_core_evoked_python`, `test_core_info`, `test_core_projection_python`, `test_core_transform`, `test_core_transform_ops`, `test_io_read_raw` |
 
 ## Run-time requirements (lexical signals)
 
@@ -32,7 +32,7 @@ CI evidence: https://github.com/mne-tools/mne-cpp/actions/runs/46365195762 (comm
 | freesurfer | 3 |
 | python | 14 |
 | sample-data | 23 |
-| test-data | 125 |
+| test-data | 126 |
 | GUI (`QTEST_MAIN`) | 50 |
 | Contains `QSKIP` | 108 |
 

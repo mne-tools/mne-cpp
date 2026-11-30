@@ -14,7 +14,7 @@
   },
   "gates": {
     "G1_test_integrity": {
-      "registered": 311,
+      "registered": 312,
       "conditional": 10,
       "unregistered": 3,
       "without_labels": 0,
@@ -47,7 +47,8 @@
           "test_core_info",
           "test_core_projection_python",
           "test_core_transform",
-          "test_core_transform_ops"
+          "test_core_transform_ops",
+          "test_io_read_raw"
         ],
         "macos-26-qt-min": [
           "test_core_annotation_event_utils",
@@ -60,7 +61,8 @@
           "test_core_info",
           "test_core_projection_python",
           "test_core_transform",
-          "test_core_transform_ops"
+          "test_core_transform_ops",
+          "test_io_read_raw"
         ],
         "ubuntu-24.04": [
           "test_core_annotation_event_utils",
@@ -73,7 +75,8 @@
           "test_core_info",
           "test_core_projection_python",
           "test_core_transform",
-          "test_core_transform_ops"
+          "test_core_transform_ops",
+          "test_io_read_raw"
         ],
         "ubuntu-24.04-qt-min": [
           "test_core_annotation_event_utils",
@@ -86,7 +89,8 @@
           "test_core_info",
           "test_core_projection_python",
           "test_core_transform",
-          "test_core_transform_ops"
+          "test_core_transform_ops",
+          "test_io_read_raw"
         ],
         "windows-2025-vs2026": [
           "test_core_annotation_event_utils",
@@ -99,7 +103,8 @@
           "test_core_info",
           "test_core_projection_python",
           "test_core_transform",
-          "test_core_transform_ops"
+          "test_core_transform_ops",
+          "test_io_read_raw"
         ],
         "windows-2025-vs2026-qt-min": [
           "test_core_annotation_event_utils",
@@ -112,7 +117,8 @@
           "test_core_info",
           "test_core_projection_python",
           "test_core_transform",
-          "test_core_transform_ops"
+          "test_core_transform_ops",
+          "test_io_read_raw"
         ]
       },
       "ci_failures": 0,
@@ -136,12 +142,12 @@
       }
     },
     "G3_api_documentation": {
-      "public_api_units": 736,
+      "public_api_units": 733,
       "exported_not_registered": 2,
-      "example_eligible": 491,
+      "example_eligible": 489,
       "eligible_backed_percent": 99.59,
-      "snippets": 539,
-      "registered_test_percent": 63.76
+      "snippets": 536,
+      "registered_test_percent": 64.57
     },
     "G4_screenshots": {
       "referenced_images": 19,
