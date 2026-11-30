@@ -594,7 +594,7 @@ void TestFiffRWR::writersStable_data()
     QTest::newRow("digitizer") << "dig" << qulonglong(0xc59bdb7c1024cdc8ULL) << qlonglong(5468) << false;
     QTest::newRow("forward") << "fwd" << qulonglong(0x176c6bb765acd4afULL) << qlonglong(55425088) << true;
     QTest::newRow("measurement info") << "info" << qulonglong(0x3a8485e41ad36da0ULL) << qlonglong(53605) << false;
-    QTest::newRow("measurement info base") << "info-base" << qulonglong(0xf6ba5b4a5ee62e4dULL) << qlonglong(42649) << false;
+    QTest::newRow("measurement info base") << "info-base" << qulonglong(0xa9268e748b5d6e1fULL) << qlonglong(42535) << false;
     QTest::newRow("projectors") << "proj" << qulonglong(0xbc9768556b2fef88ULL) << qlonglong(5645) << false;
     QTest::newRow("ctf compensation") << "ctf-comp" << qulonglong(0x16fc963a65138333ULL) << qlonglong(416) << false;
     QTest::newRow("transform set") << "trans-set" << qulonglong(0x449b0ff7e89ecc01ULL) << qlonglong(212) << false;
@@ -659,7 +659,10 @@ void TestFiffRWR::writersStable()
         if (writer == "info") {
             write_meas_info(*stream, raw.info);
         } else if (writer == "info-base") {
-            stream->write_info_base(raw.info);
+            // The file name is written as read, so the pinned bytes must not depend on where the checkout is
+            Info info = raw.info;
+            info.filename = "sample_audvis_trunc_raw.fif";
+            stream->write_info_base(info);
         } else if (writer == "proj") {
             QVERIFY(!raw.info.projs.empty());
             stream->write_proj(raw.info.projs);

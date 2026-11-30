@@ -155,7 +155,7 @@ bool AveragingDataModel::saveToFile(const QString& sPath)
     Q_UNUSED(sPath)
     QTemporaryDir dir;
     const QString tmpPath = dir.filePath("evoked-ave.fif");
-    if (!dir.isValid() || !m_pEvokedSet->save(tmpPath.toStdU16String())) {
+    if (!dir.isValid() || !mne::write_evokeds(tmpPath.toStdU16String(), *m_pEvokedSet)) {
         return false;
     }
     QFile file(tmpPath);

@@ -24,6 +24,7 @@
 // STL INCLUDES
 //=============================================================================================================
 
+#include <cmath>
 #include <format>
 #include <iterator>
 #include <optional>
