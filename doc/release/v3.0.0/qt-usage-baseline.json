@@ -26,7 +26,7 @@
     }
   },
   "summary": {
-    "libraries": 25,
+    "libraries": 26,
     "qt_free": [
       "acq",
       "acq/fiff",
@@ -35,6 +35,7 @@
       "bids",
       "channels",
       "connectivity",
+      "core",
       "dsp",
       "fiff",
       "fs",
@@ -113,6 +114,14 @@
       "files": 41,
       "modules": []
     },
+    "core": {
+      "tokens": 0,
+      "by_category": {},
+      "public_header_includes": 0,
+      "q_object": 0,
+      "files": 48,
+      "modules": []
+    },
     "dsp": {
       "tokens": 0,
       "by_category": {},
@@ -126,7 +135,7 @@
       "by_category": {},
       "public_header_includes": 0,
       "q_object": 0,
-      "files": 72,
+      "files": 46,
       "modules": []
     },
     "fs": {

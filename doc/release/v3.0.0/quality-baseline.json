@@ -35,7 +35,86 @@
         "windows-2025-vs2026": 0,
         "windows-2025-vs2026-qt-min": 0
       },
-      "ci_not_executed": {},
+      "ci_not_executed": {
+        "macos-26": [
+          "test_core_annotation_event_utils",
+          "test_core_annotations",
+          "test_core_covariance",
+          "test_core_covariance_python",
+          "test_core_dig_point_python",
+          "test_core_digitizer",
+          "test_core_evoked_python",
+          "test_core_info",
+          "test_core_projection_python",
+          "test_core_transform",
+          "test_core_transform_ops"
+        ],
+        "macos-26-qt-min": [
+          "test_core_annotation_event_utils",
+          "test_core_annotations",
+          "test_core_covariance",
+          "test_core_covariance_python",
+          "test_core_dig_point_python",
+          "test_core_digitizer",
+          "test_core_evoked_python",
+          "test_core_info",
+          "test_core_projection_python",
+          "test_core_transform",
+          "test_core_transform_ops"
+        ],
+        "ubuntu-24.04": [
+          "test_core_annotation_event_utils",
+          "test_core_annotations",
+          "test_core_covariance",
+          "test_core_covariance_python",
+          "test_core_dig_point_python",
+          "test_core_digitizer",
+          "test_core_evoked_python",
+          "test_core_info",
+          "test_core_projection_python",
+          "test_core_transform",
+          "test_core_transform_ops"
+        ],
+        "ubuntu-24.04-qt-min": [
+          "test_core_annotation_event_utils",
+          "test_core_annotations",
+          "test_core_covariance",
+          "test_core_covariance_python",
+          "test_core_dig_point_python",
+          "test_core_digitizer",
+          "test_core_evoked_python",
+          "test_core_info",
+          "test_core_projection_python",
+          "test_core_transform",
+          "test_core_transform_ops"
+        ],
+        "windows-2025-vs2026": [
+          "test_core_annotation_event_utils",
+          "test_core_annotations",
+          "test_core_covariance",
+          "test_core_covariance_python",
+          "test_core_dig_point_python",
+          "test_core_digitizer",
+          "test_core_evoked_python",
+          "test_core_info",
+          "test_core_projection_python",
+          "test_core_transform",
+          "test_core_transform_ops"
+        ],
+        "windows-2025-vs2026-qt-min": [
+          "test_core_annotation_event_utils",
+          "test_core_annotations",
+          "test_core_covariance",
+          "test_core_covariance_python",
+          "test_core_dig_point_python",
+          "test_core_digitizer",
+          "test_core_evoked_python",
+          "test_core_info",
+          "test_core_projection_python",
+          "test_core_transform",
+          "test_core_transform_ops"
+        ]
+      },
       "ci_failures": 0,
       "ci_platform_exclusions": {},
       "retry_paths": 0
@@ -57,12 +136,12 @@
       }
     },
     "G3_api_documentation": {
-      "public_api_units": 733,
+      "public_api_units": 736,
       "exported_not_registered": 2,
       "example_eligible": 491,
       "eligible_backed_percent": 99.59,
-      "snippets": 538,
-      "registered_test_percent": 63.75
+      "snippets": 539,
+      "registered_test_percent": 63.76
     },
     "G4_screenshots": {
       "referenced_images": 19,
@@ -94,25 +173,25 @@
         "missing": 145,
         "not-applicable": 8
       },
-      "claims": 368,
+      "claims": 369,
       "claims_by_evidence": {
-        "cross-validated-static": 176,
+        "cross-validated-static": 181,
         "cross-validated-live": 1,
-        "tested": 190,
-        "unverified": 1
+        "tested": 185,
+        "unverified": 2
       },
       "claims_by_status": {
         "equivalent": 139,
         "exceeds": 0,
-        "implemented": 134,
+        "implemented": 135,
         "partial": 95
       },
       "equivalence_without_static_evidence": []
     },
     "G13_less_qt": {
       "libraries": {
-        "count": 25,
-        "qt_free": 24,
+        "count": 26,
+        "qt_free": 25,
         "qt_by_design": [
           "viz/backends/qt"
         ],

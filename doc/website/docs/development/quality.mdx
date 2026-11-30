@@ -31,7 +31,7 @@ may only fall ([Qt usage report](https://github.com/mne-tools/mne-cpp/tree/stagi
 
 | Criterion | Current | Status |
 |---|---|---|
-| Libraries Qt-free except `viz_qt` | 24 of 25 libraries Qt-free; 3,125 Qt tokens in `viz/backends/qt` | met |
+| Libraries Qt-free except `viz_qt` | 25 of 26 libraries Qt-free; 3,125 Qt tokens in `viz/backends/qt` | met |
 | Command-line tools Qt-free except window code | 2 of 85 tools use Qt (acquisition/mne_acq, visualization/mne_screenshot_regression); 0 Qt tokens in 0 non-window files, 0 std-replaceable tokens in window files | met |
 | Applications: no Qt in non-UI files | 167 non-UI files with 3,510 Qt tokens in 27 of 28 applications and MNE Scan plugins; 282 UI files, 22,227 Qt tokens in all | **open** |
 
@@ -48,7 +48,7 @@ among example-eligible APIs.
 | `channels` | 96.4% | 86.3% | 3 | 14 / 14 (100%) |
 | `connectivity` | 91.7% | 67.6% | 2 | 19 / 19 (100%) |
 | `dsp` | 95.6% | 66.1% | 30 | 78 / 78 (100%) |
-| `fiff` | 91.5% | 75.3% | 12 | 39 / 39 (100%) |
+| `fiff` | 91.5% | 75.3% | 2 | 12 / 12 (100%) |
 | `fs` | 92.7% | 65.5% | 3 | 8 / 8 (100%) |
 | `fwd` | 92.8% | 69.0% | 2 | 9 / 9 (100%) |
 | `inv` | 93.5% | 65.6% | 15 | 46 / 46 (100%) |
@@ -66,11 +66,11 @@ among example-eligible APIs.
 
 ## MNE-Python parity evidence
 
-368 parity claims, by the strongest evidence behind each:
+369 parity claims, by the strongest evidence behind each:
 
 | Evidence | Claims |
 |---|---:|
-| cross-validated-static | 176 |
+| cross-validated-static | 181 |
 | cross-validated-live | 1 |
-| tested | 190 |
-| unverified | 1 |
+| tested | 185 |
+| unverified | 2 |

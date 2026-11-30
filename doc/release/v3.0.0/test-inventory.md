@@ -18,12 +18,12 @@ CI evidence: https://github.com/mne-tools/mne-cpp/actions/runs/46365195762 (comm
 
 | Platform | Executed | Failures | Skipped | Registered but not executed |
 |---|---:|---:|---:|---|
-| macos-26 | 356 | 0 | 0 | - |
-| macos-26-qt-min | 356 | 0 | 0 | - |
-| ubuntu-24.04 | 356 | 0 | 0 | - |
-| ubuntu-24.04-qt-min | 356 | 0 | 0 | - |
-| windows-2025-vs2026 | 356 | 0 | 0 | - |
-| windows-2025-vs2026-qt-min | 356 | 0 | 0 | - |
+| macos-26 | 356 | 0 | 0 | `test_core_annotation_event_utils`, `test_core_annotations`, `test_core_covariance`, `test_core_covariance_python`, `test_core_dig_point_python`, `test_core_digitizer`, `test_core_evoked_python`, `test_core_info`, `test_core_projection_python`, `test_core_transform`, `test_core_transform_ops` |
+| macos-26-qt-min | 356 | 0 | 0 | `test_core_annotation_event_utils`, `test_core_annotations`, `test_core_covariance`, `test_core_covariance_python`, `test_core_dig_point_python`, `test_core_digitizer`, `test_core_evoked_python`, `test_core_info`, `test_core_projection_python`, `test_core_transform`, `test_core_transform_ops` |
+| ubuntu-24.04 | 356 | 0 | 0 | `test_core_annotation_event_utils`, `test_core_annotations`, `test_core_covariance`, `test_core_covariance_python`, `test_core_dig_point_python`, `test_core_digitizer`, `test_core_evoked_python`, `test_core_info`, `test_core_projection_python`, `test_core_transform`, `test_core_transform_ops` |
+| ubuntu-24.04-qt-min | 356 | 0 | 0 | `test_core_annotation_event_utils`, `test_core_annotations`, `test_core_covariance`, `test_core_covariance_python`, `test_core_dig_point_python`, `test_core_digitizer`, `test_core_evoked_python`, `test_core_info`, `test_core_projection_python`, `test_core_transform`, `test_core_transform_ops` |
+| windows-2025-vs2026 | 356 | 0 | 0 | `test_core_annotation_event_utils`, `test_core_annotations`, `test_core_covariance`, `test_core_covariance_python`, `test_core_dig_point_python`, `test_core_digitizer`, `test_core_evoked_python`, `test_core_info`, `test_core_projection_python`, `test_core_transform`, `test_core_transform_ops` |
+| windows-2025-vs2026-qt-min | 356 | 0 | 0 | `test_core_annotation_event_utils`, `test_core_annotations`, `test_core_covariance`, `test_core_covariance_python`, `test_core_dig_point_python`, `test_core_digitizer`, `test_core_evoked_python`, `test_core_info`, `test_core_projection_python`, `test_core_transform`, `test_core_transform_ops` |
 
 ## Run-time requirements (lexical signals)
 

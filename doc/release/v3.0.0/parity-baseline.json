@@ -25,31 +25,31 @@
     "lock_mismatch": []
   },
   "summary": {
-    "claims": 368,
+    "claims": 369,
     "by_evidence": {
-      "cross-validated-static": 176,
+      "cross-validated-static": 181,
       "cross-validated-live": 1,
-      "tested": 190,
-      "unverified": 1
+      "tested": 185,
+      "unverified": 2
     },
     "by_claim": {
       "equivalent": 139,
       "exceeds": 0,
-      "implemented": 134,
+      "implemented": 135,
       "partial": 95
     },
     "equivalence_without_static_evidence": [],
     "by_source": {
       "classes": {
-        "cross-validated-static": 32,
+        "cross-validated-static": 35,
         "cross-validated-live": 0,
-        "tested": 72,
-        "unverified": 1
+        "tested": 69,
+        "unverified": 2
       },
       "parity": {
-        "cross-validated-static": 144,
+        "cross-validated-static": 146,
         "cross-validated-live": 1,
-        "tested": 118,
+        "tested": 116,
         "unverified": 0
       }
     },
@@ -61,6 +61,12 @@
         "test_bids",
         "test_channels_standard_montage",
         "test_compute_raw_inverse",
+        "test_core_covariance_python",
+        "test_core_dig_point_python",
+        "test_core_evoked_python",
+        "test_core_info",
+        "test_core_projection_python",
+        "test_core_transform",
         "test_dsp_annotate_artifact",
         "test_dsp_artifact_detect",
         "test_dsp_csd",
@@ -74,15 +80,9 @@
         "test_edf2fiff_rwr",
         "test_epochs",
         "test_field_map",
-        "test_fiff_coord_trans",
         "test_fiff_core_python",
-        "test_fiff_cov_python",
-        "test_fiff_dig_point_python",
-        "test_fiff_evoked_python",
         "test_fiff_fs_library",
-        "test_fiff_info",
         "test_fiff_io_evoked_info",
-        "test_fiff_proj_python",
         "test_fiff_raw_formats_python",
         "test_fiff_raw_io",
         "test_fiff_raw_save_python",
@@ -184,7 +184,7 @@
     },
     {
       "source": "classes",
-      "mne_cpp": "FiffRawData",
+      "mne_cpp": "Raw",
       "python": "mne.io.Raw",
       "claimed": "implemented",
       "equivalence": "equivalent",
@@ -194,16 +194,17 @@
     },
     {
       "source": "classes",
-      "mne_cpp": "FiffInfo",
+      "mne_cpp": "Info",
       "python": "mne.Info",
       "claimed": "implemented",
       "equivalence": null,
-      "test": "test_fiff_info",
-      "evidence": "tested"
+      "test": "test_core_info",
+      "evidence": "cross-validated-static",
+      "tolerance": "1e-10"
     },
     {
       "source": "classes",
-      "mne_cpp": "FiffDeviceInfo",
+      "mne_cpp": "DeviceInfo",
       "python": "mne.Info[\"device_info\"]",
       "claimed": "implemented",
       "equivalence": null,
@@ -212,7 +213,7 @@
     },
     {
       "source": "classes",
-      "mne_cpp": "FiffEvoked",
+      "mne_cpp": "Evoked",
       "python": "mne.Evoked",
       "claimed": "implemented",
       "equivalence": "equivalent",
@@ -222,7 +223,7 @@
     },
     {
       "source": "classes",
-      "mne_cpp": "FiffEpochs",
+      "mne_cpp": "Epochs",
       "python": "mne.Epochs",
       "claimed": "implemented",
       "equivalence": "equivalent",
@@ -232,48 +233,50 @@
     },
     {
       "source": "classes",
-      "mne_cpp": "FiffCov",
+      "mne_cpp": "Covariance",
       "python": "mne.Covariance",
       "claimed": "implemented",
       "equivalence": "equivalent",
-      "test": "test_fiff_cov_python",
+      "test": "test_core_covariance_python",
       "evidence": "cross-validated-static",
       "tolerance": "1e-09"
     },
     {
       "source": "classes",
-      "mne_cpp": "FiffProj",
+      "mne_cpp": "Projection",
       "python": "mne.Projection",
       "claimed": "implemented",
       "equivalence": null,
-      "test": "test_fiff_proj_python",
-      "evidence": "tested"
+      "test": "test_core_projection_python",
+      "evidence": "cross-validated-static",
+      "tolerance": "exact"
     },
     {
       "source": "classes",
-      "mne_cpp": "FiffCoordTrans",
+      "mne_cpp": "Transform",
       "python": "mne.transforms.Transform",
       "claimed": "implemented",
       "equivalence": null,
-      "test": "test_fiff_coord_trans",
-      "evidence": "tested"
+      "test": "test_core_transform",
+      "evidence": "cross-validated-static",
+      "tolerance": "1e-07 to 1e-06"
     },
     {
       "source": "classes",
-      "mne_cpp": "FiffAnnotations",
+      "mne_cpp": "Annotations",
       "python": "mne.Annotations",
       "claimed": "implemented",
       "equivalence": null,
-      "test": "test_fiff_annotations",
+      "test": "test_core_annotations",
       "evidence": "tested"
     },
     {
       "source": "classes",
-      "mne_cpp": "FiffAnnotationEventUtils",
+      "mne_cpp": "AnnotationEventUtils",
       "python": "mne.events_from_annotations",
       "claimed": "implemented",
       "equivalence": null,
-      "test": "test_fiff_annotation_event_utils",
+      "test": "test_core_annotation_event_utils",
       "evidence": "tested"
     },
     {
@@ -1032,12 +1035,21 @@
     },
     {
       "source": "classes",
-      "mne_cpp": "FiffDigMontage",
+      "mne_cpp": "DigMontage",
       "python": "mne.channels.DigMontage",
       "claimed": "implemented",
       "equivalence": null,
-      "test": "test_fiff_dig_point_python",
+      "test": "test_core_dig_point_python",
       "evidence": "tested"
+    },
+    {
+      "source": "classes",
+      "mne_cpp": "InfoId",
+      "python": "mne.Info[\"meas_id\"]",
+      "claimed": "implemented",
+      "equivalence": null,
+      "test": null,
+      "evidence": "unverified"
     },
     {
       "source": "classes",
@@ -1170,7 +1182,7 @@
     },
     {
       "source": "parity",
-      "mne_cpp": "mne::MNEEpochData, mne::FiffEpochs::makeFixedLengthEpochs",
+      "mne_cpp": "mne::MNEEpochData, mne::Epochs::makeFixedLengthEpochs",
       "python": "mne.EpochsArray",
       "claimed": "partial",
       "equivalence": null,
@@ -1179,7 +1191,7 @@
     },
     {
       "source": "parity",
-      "mne_cpp": "FiffEvoked (constructed directly)",
+      "mne_cpp": "Evoked (constructed directly)",
       "python": "mne.EvokedArray",
       "claimed": "implemented",
       "equivalence": null,
@@ -1222,7 +1234,7 @@
       "python": "mne.annotations_from_events",
       "claimed": "implemented",
       "equivalence": null,
-      "test": "test_fiff_annotation_event_utils",
+      "test": "test_core_annotation_event_utils",
       "evidence": "tested"
     },
     {
@@ -1361,7 +1373,7 @@
     },
     {
       "source": "parity",
-      "mne_cpp": "FiffInfoBase::channel_indices_by_type",
+      "mne_cpp": "InfoBase::channel_indices_by_type",
       "python": "mne.channel_indices_by_type",
       "claimed": "implemented",
       "equivalence": "equivalent",
@@ -1371,7 +1383,7 @@
     },
     {
       "source": "parity",
-      "mne_cpp": "FiffInfoBase::channel_type",
+      "mne_cpp": "InfoBase::channel_type",
       "python": "mne.channel_type",
       "claimed": "implemented",
       "equivalence": "equivalent",
@@ -1381,11 +1393,11 @@
     },
     {
       "source": "parity",
-      "mne_cpp": "mne::FiffDigPointSet",
+      "mne_cpp": "mne::DigPointSet",
       "python": "mne.channels.DigMontage",
       "claimed": "partial",
       "equivalence": null,
-      "test": "test_fiff_dig_point_python",
+      "test": "test_core_dig_point_python",
       "evidence": "tested"
     },
     {
@@ -1444,11 +1456,11 @@
     },
     {
       "source": "parity",
-      "mne_cpp": "FiffDigPointSet(std::vector<FiffDigPoint>)",
+      "mne_cpp": "DigPointSet(std::vector<DigPoint>)",
       "python": "mne.channels.make_dig_montage",
       "claimed": "partial",
       "equivalence": null,
-      "test": "test_fiff_dig_point_python",
+      "test": "test_core_dig_point_python",
       "evidence": "tested"
     },
     {
@@ -1481,31 +1493,31 @@
     },
     {
       "source": "parity",
-      "mne_cpp": "mne::FiffDigMontage::read_captrak",
+      "mne_cpp": "mne::read_dig_captrak",
       "python": "mne.channels.read_dig_captrak",
       "claimed": "implemented",
       "equivalence": "equivalent",
-      "test": "test_fiff_dig_point_python",
+      "test": "test_core_dig_point_python",
       "evidence": "cross-validated-static",
       "tolerance": "1e-06"
     },
     {
       "source": "parity",
-      "mne_cpp": "mne::FiffDigMontage::read_neuroscan_dat",
+      "mne_cpp": "mne::read_dig_dat",
       "python": "mne.channels.read_dig_dat",
       "claimed": "implemented",
       "equivalence": "equivalent",
-      "test": "test_fiff_dig_point_python",
+      "test": "test_core_dig_point_python",
       "evidence": "cross-validated-static",
       "tolerance": "1e-06"
     },
     {
       "source": "parity",
-      "mne_cpp": "mne::FiffDigMontage::read_egi",
+      "mne_cpp": "mne::read_dig_egi",
       "python": "mne.channels.read_dig_egi",
       "claimed": "implemented",
       "equivalence": "equivalent",
-      "test": "test_fiff_dig_point_python",
+      "test": "test_core_dig_point_python",
       "evidence": "cross-validated-static",
       "tolerance": "1e-06"
     },
@@ -1515,7 +1527,7 @@
       "python": "mne.channels.read_dig_fif",
       "claimed": "implemented",
       "equivalence": "equivalent",
-      "test": "test_fiff_dig_point_python",
+      "test": "test_core_dig_point_python",
       "evidence": "cross-validated-static",
       "tolerance": "1e-06"
     },
@@ -1530,21 +1542,21 @@
     },
     {
       "source": "parity",
-      "mne_cpp": "mne::FiffDigMontage::read_localite",
+      "mne_cpp": "mne::read_dig_localite",
       "python": "mne.channels.read_dig_localite",
       "claimed": "implemented",
       "equivalence": "equivalent",
-      "test": "test_fiff_dig_point_python",
+      "test": "test_core_dig_point_python",
       "evidence": "cross-validated-static",
       "tolerance": "1e-06"
     },
     {
       "source": "parity",
-      "mne_cpp": "mne::FiffDigMontage::read_polhemus_isotrak",
+      "mne_cpp": "mne::read_dig_polhemus_isotrak",
       "python": "mne.channels.read_dig_polhemus_isotrak",
       "claimed": "implemented",
       "equivalence": "equivalent",
-      "test": "test_fiff_dig_point_python",
+      "test": "test_core_dig_point_python",
       "evidence": "cross-validated-static",
       "tolerance": "1e-06"
     },
@@ -1559,11 +1571,11 @@
     },
     {
       "source": "parity",
-      "mne_cpp": "mne::FiffDigMontage::read_polhemus_fastscan",
+      "mne_cpp": "mne::read_polhemus_fastscan",
       "python": "mne.channels.read_polhemus_fastscan",
       "claimed": "implemented",
       "equivalence": "equivalent",
-      "test": "test_fiff_dig_point_python",
+      "test": "test_core_dig_point_python",
       "evidence": "cross-validated-static",
       "tolerance": "1e-06"
     },
@@ -1587,17 +1599,17 @@
     },
     {
       "source": "parity",
-      "mne_cpp": "FiffDigPointSet::transform_to_head",
+      "mne_cpp": "DigPointSet::transform_to_head",
       "python": "mne.channels.transform_to_head",
       "claimed": "implemented",
       "equivalence": "equivalent",
-      "test": "test_fiff_coord_trans",
+      "test": "test_core_transform",
       "evidence": "cross-validated-static",
       "tolerance": "1e-07 to 1e-06"
     },
     {
       "source": "parity",
-      "mne_cpp": "FiffEvoked::combine",
+      "mne_cpp": "Evoked::combine",
       "python": "mne.combine_evoked",
       "claimed": "implemented",
       "equivalence": "equivalent",
@@ -1616,7 +1628,7 @@
     },
     {
       "source": "parity",
-      "mne_cpp": "FiffProj::compute_from_raw",
+      "mne_cpp": "Projection::compute_from_raw",
       "python": "mne.compute_proj_epochs",
       "claimed": "implemented",
       "equivalence": "equivalent",
@@ -1626,7 +1638,7 @@
     },
     {
       "source": "parity",
-      "mne_cpp": "FiffProj::compute_from_evoked",
+      "mne_cpp": "Projection::compute_from_evoked",
       "python": "mne.compute_proj_evoked",
       "claimed": "implemented",
       "equivalence": "equivalent",
@@ -1636,7 +1648,7 @@
     },
     {
       "source": "parity",
-      "mne_cpp": "mne::FiffProj::compute_from_raw",
+      "mne_cpp": "mne::Projection::compute_from_raw",
       "python": "mne.compute_proj_raw",
       "claimed": "partial",
       "equivalence": null,
@@ -1672,7 +1684,7 @@
     },
     {
       "source": "parity",
-      "mne_cpp": "mne::FiffEpochs::concatenateEpochs",
+      "mne_cpp": "mne::Epochs::concatenateEpochs",
       "python": "mne.concatenate_epochs",
       "claimed": "implemented",
       "equivalence": "equivalent",
@@ -1682,7 +1694,7 @@
     },
     {
       "source": "parity",
-      "mne_cpp": "FiffEvents::concatenate",
+      "mne_cpp": "Events::concatenate",
       "python": "mne.concatenate_events",
       "claimed": "implemented",
       "equivalence": "equivalent",
@@ -1692,7 +1704,7 @@
     },
     {
       "source": "parity",
-      "mne_cpp": "FiffRawData concatenation",
+      "mne_cpp": "Raw concatenation",
       "python": "mne.concatenate_raws",
       "claimed": "implemented",
       "equivalence": null,
@@ -1715,12 +1727,12 @@
       "python": "mne.count_annotations",
       "claimed": "implemented",
       "equivalence": null,
-      "test": "test_fiff_annotation_event_utils",
+      "test": "test_core_annotation_event_utils",
       "evidence": "tested"
     },
     {
       "source": "parity",
-      "mne_cpp": "FiffEvents::count",
+      "mne_cpp": "Events::count",
       "python": "mne.count_events",
       "claimed": "implemented",
       "equivalence": "equivalent",
@@ -1730,11 +1742,11 @@
     },
     {
       "source": "parity",
-      "mne_cpp": "FiffInfo (constructed directly)",
+      "mne_cpp": "Info (constructed directly)",
       "python": "mne.create_info",
       "claimed": "implemented",
       "equivalence": null,
-      "test": "test_fiff_info",
+      "test": "test_core_info",
       "evidence": "tested"
     },
     {
@@ -1824,12 +1836,12 @@
       "python": "mne.events_from_annotations",
       "claimed": "implemented",
       "equivalence": null,
-      "test": "test_fiff_annotation_event_utils",
+      "test": "test_core_annotation_event_utils",
       "evidence": "tested"
     },
     {
       "source": "parity",
-      "mne_cpp": "FiffEvents::find_events",
+      "mne_cpp": "Events::find_events",
       "python": "mne.find_events",
       "claimed": "implemented",
       "equivalence": "equivalent",
@@ -1839,7 +1851,7 @@
     },
     {
       "source": "parity",
-      "mne_cpp": "FiffEvents::find_stim_steps",
+      "mne_cpp": "Events::find_stim_steps",
       "python": "mne.find_stim_steps",
       "claimed": "implemented",
       "equivalence": "equivalent",
@@ -2022,7 +2034,7 @@
     },
     {
       "source": "parity",
-      "mne_cpp": "FiffEvokedSet::computeGrandAverage",
+      "mne_cpp": "EvokedSet::computeGrandAverage",
       "python": "mne.grand_average",
       "claimed": "partial",
       "equivalence": null,
@@ -2052,11 +2064,11 @@
     },
     {
       "source": "parity",
-      "mne_cpp": "FiffCoordTrans::apply_inverse_trans (head -> MRI) x 1000",
+      "mne_cpp": "Transform::apply_inverse_trans (head -> MRI) x 1000",
       "python": "mne.head_to_mri",
       "claimed": "partial",
       "equivalence": null,
-      "test": "test_fiff_coord_trans",
+      "test": "test_core_transform",
       "evidence": "cross-validated-static",
       "tolerance": "1e-07 to 1e-06"
     },
@@ -2091,7 +2103,7 @@
     },
     {
       "source": "parity",
-      "mne_cpp": "FiffRawData (BaseRaw)",
+      "mne_cpp": "Raw (BaseRaw)",
       "python": "mne.io.BaseRaw",
       "claimed": "implemented",
       "equivalence": null,
@@ -2100,7 +2112,7 @@
     },
     {
       "source": "parity",
-      "mne_cpp": "FiffRawData (constructed directly)",
+      "mne_cpp": "Raw (constructed directly)",
       "python": "mne.io.RawArray",
       "claimed": "implemented",
       "equivalence": null,
@@ -2118,7 +2130,7 @@
     },
     {
       "source": "parity",
-      "mne_cpp": "FiffRawData concatenation",
+      "mne_cpp": "Raw concatenation",
       "python": "mne.io.concatenate_raws",
       "claimed": "implemented",
       "equivalence": null,
@@ -2137,7 +2149,7 @@
     },
     {
       "source": "parity",
-      "mne_cpp": "FiffDigPointSet::read, FiffDigitizerData",
+      "mne_cpp": "read_dig_fif, read_digitizer_data",
       "python": "mne.io.read_fiducials",
       "claimed": "implemented",
       "equivalence": null,
@@ -2146,7 +2158,7 @@
     },
     {
       "source": "parity",
-      "mne_cpp": "FiffInfo::read",
+      "mne_cpp": "Info::read",
       "python": "mne.io.read_info",
       "claimed": "implemented",
       "equivalence": "equivalent",
@@ -2216,7 +2228,7 @@
     },
     {
       "source": "parity",
-      "mne_cpp": "FiffRawData::read",
+      "mne_cpp": "read_raw_fif",
       "python": "mne.io.read_raw_fif",
       "claimed": "implemented",
       "equivalence": "equivalent",
@@ -2244,7 +2256,7 @@
     },
     {
       "source": "parity",
-      "mne_cpp": "FiffDigPointSet::write",
+      "mne_cpp": "write_dig",
       "python": "mne.io.write_fiducials",
       "claimed": "implemented",
       "equivalence": null,
@@ -2253,11 +2265,11 @@
     },
     {
       "source": "parity",
-      "mne_cpp": "FiffInfo::write",
+      "mne_cpp": "Info::write",
       "python": "mne.io.write_info",
       "claimed": "implemented",
       "equivalence": null,
-      "test": "test_fiff_info",
+      "test": "test_core_info",
       "evidence": "tested"
     },
     {
@@ -2280,11 +2292,11 @@
     },
     {
       "source": "parity",
-      "mne_cpp": "FiffCov (ad-hoc)",
+      "mne_cpp": "Covariance (ad-hoc)",
       "python": "mne.make_ad_hoc_cov",
       "claimed": "implemented",
       "equivalence": null,
-      "test": "test_fiff_cov",
+      "test": "test_core_covariance",
       "evidence": "tested"
     },
     {
@@ -2318,7 +2330,7 @@
     },
     {
       "source": "parity",
-      "mne_cpp": "mne::FiffEpochs::makeFixedLengthEpochs",
+      "mne_cpp": "mne::Epochs::makeFixedLengthEpochs",
       "python": "mne.make_fixed_length_epochs",
       "claimed": "implemented",
       "equivalence": "equivalent",
@@ -2328,7 +2340,7 @@
     },
     {
       "source": "parity",
-      "mne_cpp": "FiffEvents::make_fixed_length",
+      "mne_cpp": "Events::make_fixed_length",
       "python": "mne.make_fixed_length_events",
       "claimed": "implemented",
       "equivalence": "equivalent",
@@ -2367,7 +2379,7 @@
     },
     {
       "source": "parity",
-      "mne_cpp": "FiffEvents::merge",
+      "mne_cpp": "Events::merge",
       "python": "mne.merge_events",
       "claimed": "implemented",
       "equivalence": "equivalent",
@@ -2511,17 +2523,17 @@
     },
     {
       "source": "parity",
-      "mne_cpp": "FiffInfoBase::pick_channels",
+      "mne_cpp": "InfoBase::pick_channels",
       "python": "mne.pick_channels",
       "claimed": "implemented",
       "equivalence": "equivalent",
-      "test": "test_fiff_info",
+      "test": "test_core_info",
       "evidence": "cross-validated-static",
       "tolerance": "1e-10"
     },
     {
       "source": "parity",
-      "mne_cpp": "FiffCov picking",
+      "mne_cpp": "Covariance picking",
       "python": "mne.pick_channels_cov",
       "claimed": "implemented",
       "equivalence": "equivalent",
@@ -2541,7 +2553,7 @@
     },
     {
       "source": "parity",
-      "mne_cpp": "FiffInfoBase::pick_channels_regexp",
+      "mne_cpp": "InfoBase::pick_channels_regexp",
       "python": "mne.pick_channels_regexp",
       "claimed": "implemented",
       "equivalence": "equivalent",
@@ -2551,7 +2563,7 @@
     },
     {
       "source": "parity",
-      "mne_cpp": "FiffEvents::pick",
+      "mne_cpp": "Events::pick",
       "python": "mne.pick_events",
       "claimed": "implemented",
       "equivalence": "equivalent",
@@ -2561,21 +2573,21 @@
     },
     {
       "source": "parity",
-      "mne_cpp": "FiffInfo::pick_info",
+      "mne_cpp": "Info::pick_info",
       "python": "mne.pick_info",
       "claimed": "implemented",
       "equivalence": "equivalent",
-      "test": "test_fiff_info",
+      "test": "test_core_info",
       "evidence": "cross-validated-static",
       "tolerance": "1e-10"
     },
     {
       "source": "parity",
-      "mne_cpp": "FiffInfoBase::pick_types",
+      "mne_cpp": "InfoBase::pick_types",
       "python": "mne.pick_types",
       "claimed": "partial",
       "equivalence": null,
-      "test": "test_fiff_info",
+      "test": "test_core_info",
       "evidence": "cross-validated-static",
       "tolerance": "1e-10"
     },
@@ -2793,11 +2805,11 @@
     },
     {
       "source": "parity",
-      "mne_cpp": "FiffAnnotations::read",
+      "mne_cpp": "read_annotations",
       "python": "mne.read_annotations",
       "claimed": "implemented",
       "equivalence": null,
-      "test": "test_fiff_annotations",
+      "test": "test_core_annotations",
       "evidence": "tested"
     },
     {
@@ -2821,11 +2833,11 @@
     },
     {
       "source": "parity",
-      "mne_cpp": "FiffCov::FiffCov(io)",
+      "mne_cpp": "read_cov",
       "python": "mne.read_cov",
       "claimed": "implemented",
       "equivalence": "equivalent",
-      "test": "test_fiff_cov_python",
+      "test": "test_core_covariance_python",
       "evidence": "cross-validated-static",
       "tolerance": "1e-09"
     },
@@ -2840,7 +2852,7 @@
     },
     {
       "source": "parity",
-      "mne_cpp": "FiffEpochs / MNEEpochDataList",
+      "mne_cpp": "Epochs / MNEEpochDataList",
       "python": "mne.read_epochs",
       "claimed": "implemented",
       "equivalence": null,
@@ -2849,7 +2861,7 @@
     },
     {
       "source": "parity",
-      "mne_cpp": "FiffEvents::read, read_fif, read_ascii",
+      "mne_cpp": "read_events, read_events_fif, read_events_ascii",
       "python": "mne.read_events",
       "claimed": "implemented",
       "equivalence": null,
@@ -2858,11 +2870,11 @@
     },
     {
       "source": "parity",
-      "mne_cpp": "FiffEvoked::read",
+      "mne_cpp": "read_evoked, read_evokeds",
       "python": "mne.read_evokeds",
       "claimed": "implemented",
       "equivalence": "equivalent",
-      "test": "test_fiff_evoked_python",
+      "test": "test_core_evoked_python",
       "evidence": "cross-validated-static",
       "tolerance": "1e-12 to 1e-06"
     },
@@ -2917,7 +2929,7 @@
     },
     {
       "source": "parity",
-      "mne_cpp": "FiffProj::read",
+      "mne_cpp": "Projection::read",
       "python": "mne.read_proj",
       "claimed": "implemented",
       "equivalence": "equivalent",
@@ -2946,7 +2958,7 @@
     },
     {
       "source": "parity",
-      "mne_cpp": "FiffCoordTransSet::readMniTransform",
+      "mne_cpp": "read_mni_transform",
       "python": "mne.read_talxfm",
       "claimed": "implemented",
       "equivalence": null,
@@ -2955,7 +2967,7 @@
     },
     {
       "source": "parity",
-      "mne_cpp": "FiffCoordTrans::read",
+      "mne_cpp": "read_trans",
       "python": "mne.read_trans",
       "claimed": "implemented",
       "equivalence": "equivalent",
@@ -3532,7 +3544,7 @@
     },
     {
       "source": "parity",
-      "mne_cpp": "FiffCoordTransSet::headToMni",
+      "mne_cpp": "TransformSet::headToMni",
       "python": "mne.vertex_to_mni",
       "claimed": "partial",
       "equivalence": null,
@@ -3569,30 +3581,32 @@
     },
     {
       "source": "parity",
-      "mne_cpp": "FiffCov::write",
+      "mne_cpp": "write_cov",
       "python": "mne.write_cov",
       "claimed": "implemented",
       "equivalence": null,
-      "test": "test_fiff_cov",
+      "test": "test_core_covariance",
       "evidence": "tested"
     },
     {
       "source": "parity",
-      "mne_cpp": "FiffEvents::write, write_fif, write_ascii",
+      "mne_cpp": "write_events, write_events_fif, write_events_ascii",
       "python": "mne.write_events",
       "claimed": "implemented",
       "equivalence": null,
       "test": "test_fiff_core_python",
-      "evidence": "tested"
+      "evidence": "cross-validated-static",
+      "tolerance": "1e-12 to 1e-09"
     },
     {
       "source": "parity",
-      "mne_cpp": "FiffEvoked::write",
+      "mne_cpp": "write_evokeds",
       "python": "mne.write_evokeds",
       "claimed": "implemented",
       "equivalence": null,
       "test": "test_fiff_io_evoked_info",
-      "evidence": "tested"
+      "evidence": "cross-validated-static",
+      "tolerance": "1e-06 to 0.01"
     },
     {
       "source": "parity",
@@ -3624,7 +3638,7 @@
     },
     {
       "source": "parity",
-      "mne_cpp": "FiffProj::write",
+      "mne_cpp": "Projection::write",
       "python": "mne.write_proj",
       "claimed": "implemented",
       "equivalence": "equivalent",
@@ -3653,11 +3667,11 @@
     },
     {
       "source": "parity",
-      "mne_cpp": "FiffCoordTrans::write",
+      "mne_cpp": "write_trans",
       "python": "mne.write_trans",
       "claimed": "implemented",
       "equivalence": "equivalent",
-      "test": "test_fiff_coord_trans",
+      "test": "test_core_transform",
       "evidence": "cross-validated-static",
       "tolerance": "1e-07 to 1e-06"
     }

@@ -20,7 +20,7 @@ tested, not that its output was compared with MNE-Python.
 |---|---:|
 | equivalent | 139 |
 | exceeds | 0 |
-| implemented | 134 |
+| implemented | 135 |
 | partial | 95 |
 
 Equivalence claims without static cross-validation: none
@@ -29,15 +29,15 @@ Equivalence claims without static cross-validation: none
 
 | Evidence | classes (`python_equiv`) | parity records (implemented/partial) | Total |
 |---|---:|---:|---:|
-| cross-validated-static | 32 | 144 | 176 |
+| cross-validated-static | 35 | 146 | 181 |
 | cross-validated-live | 0 | 1 | 1 |
-| tested | 72 | 118 | 190 |
-| unverified | 1 | 0 | 1 |
-| **all claims** | 105 | 263 | 368 |
+| tested | 69 | 116 | 185 |
+| unverified | 2 | 0 | 2 |
+| **all claims** | 106 | 263 | 369 |
 
 `cross-validated-live` tests call whatever `mne` is installed, so they are neither pinned nor deterministic.
 
-Tests comparing against embedded MNE-Python values: `test_analyze_averaging`, `test_analyze_dipolefit`, `test_anshared_models`, `test_bids`, `test_channels_standard_montage`, `test_compute_raw_inverse`, `test_dsp_annotate_artifact`, `test_dsp_artifact_detect`, `test_dsp_csd`, `test_dsp_eeg_reference`, `test_dsp_eog_regression`, `test_dsp_firfilter`, `test_dsp_morlet_tfr`, `test_dsp_multitaper`, `test_dsp_simulate`, `test_dsp_welch_psd`, `test_edf2fiff_rwr`, `test_epochs`, `test_field_map`, `test_fiff_coord_trans`, `test_fiff_core_python`, `test_fiff_cov_python`, `test_fiff_dig_point_python`, `test_fiff_evoked_python`, `test_fiff_fs_library`, `test_fiff_info`, `test_fiff_io_evoked_info`, `test_fiff_proj_python`, `test_fiff_raw_formats_python`, `test_fiff_raw_io`, `test_fiff_raw_save_python`, `test_fiff_stream_python`, `test_filtering`, `test_fs_annotation_labels`, `test_fs_io`, `test_fwd_bem_driver_python`, `test_fwd_python`, `test_inv_beamformer_python`, `test_inv_dipole_fit_python`, `test_inv_eloreta_python`, `test_inv_lcmv_python`, `test_inv_sparse`, `test_math_spectral`, `test_mne_acq_tool_oracle`, `test_mne_anonymize`, `test_mne_anonymize_gui`, `test_mne_browse_app`, `test_mne_cov_python`, `test_mne_ctf_comp_python`, `test_mne_flash_bem`, `test_mne_forward_ops`, `test_mne_label_python`, `test_mne_raw_data_python`, `test_mne_source_space_ops_python`, `test_mne_source_space_python`, `test_mne_surf2bem`, `test_mne_watershed_bem`, `test_resolution_matrix`, `test_sensor_field_mapper`, `test_source_estimate_io`, `test_source_estimate_types`, `test_spectral_connectivity`, `test_stats_cluster`, `test_surface_laplacian`, `test_tool_data_pipeline`, `test_tool_forward_surface`, `test_tool_info_helpers`, `test_tool_inverse_estimates`, `test_tool_inverse_operator`, `test_tool_list_source_space`, `test_tool_preproc_helpers`
+Tests comparing against embedded MNE-Python values: `test_analyze_averaging`, `test_analyze_dipolefit`, `test_anshared_models`, `test_bids`, `test_channels_standard_montage`, `test_compute_raw_inverse`, `test_core_covariance_python`, `test_core_dig_point_python`, `test_core_evoked_python`, `test_core_info`, `test_core_projection_python`, `test_core_transform`, `test_dsp_annotate_artifact`, `test_dsp_artifact_detect`, `test_dsp_csd`, `test_dsp_eeg_reference`, `test_dsp_eog_regression`, `test_dsp_firfilter`, `test_dsp_morlet_tfr`, `test_dsp_multitaper`, `test_dsp_simulate`, `test_dsp_welch_psd`, `test_edf2fiff_rwr`, `test_epochs`, `test_field_map`, `test_fiff_core_python`, `test_fiff_fs_library`, `test_fiff_io_evoked_info`, `test_fiff_raw_formats_python`, `test_fiff_raw_io`, `test_fiff_raw_save_python`, `test_fiff_stream_python`, `test_filtering`, `test_fs_annotation_labels`, `test_fs_io`, `test_fwd_bem_driver_python`, `test_fwd_python`, `test_inv_beamformer_python`, `test_inv_dipole_fit_python`, `test_inv_eloreta_python`, `test_inv_lcmv_python`, `test_inv_sparse`, `test_math_spectral`, `test_mne_acq_tool_oracle`, `test_mne_anonymize`, `test_mne_anonymize_gui`, `test_mne_browse_app`, `test_mne_cov_python`, `test_mne_ctf_comp_python`, `test_mne_flash_bem`, `test_mne_forward_ops`, `test_mne_label_python`, `test_mne_raw_data_python`, `test_mne_source_space_ops_python`, `test_mne_source_space_python`, `test_mne_surf2bem`, `test_mne_watershed_bem`, `test_resolution_matrix`, `test_sensor_field_mapper`, `test_source_estimate_io`, `test_source_estimate_types`, `test_spectral_connectivity`, `test_stats_cluster`, `test_surface_laplacian`, `test_tool_data_pipeline`, `test_tool_forward_surface`, `test_tool_info_helpers`, `test_tool_inverse_estimates`, `test_tool_inverse_operator`, `test_tool_list_source_space`, `test_tool_preproc_helpers`
 
 Tests running MNE-Python live: `test_acq_devices`, `test_acq_dlpack`, `test_acq_lsl`, `test_acq_recorder`, `test_crossval_covariance`, `test_ml_trainer`, `test_mne_acq_tool`, `test_mne_compute_raw_inverse`, `test_pybridge_python_runner`, `test_tool_conversion_extended`
 
@@ -60,10 +60,10 @@ Tolerance is the range of comparison thresholds the test asserts (`exact` when i
 
 | MNE-Python | MNE-CPP | Claim | Test | Tolerance |
 |---|---|---|---|---|
-| `mne.Covariance` | `FiffCov` | equivalent | `test_fiff_cov_python` | 1e-09 |
+| `mne.Covariance` | `Covariance` | equivalent | `test_core_covariance_python` | 1e-09 |
 | `mne.Dipole` | `ECD (mne)` | equivalent | `test_inv_dipole_fit_python` | 1e-12 to 0.02 |
-| `mne.Epochs` | `FiffEpochs` | equivalent | `test_epochs` | 1e-10 |
-| `mne.Evoked` | `FiffEvoked` | equivalent | `test_fiff_io_evoked_info` | 1e-06 to 0.01 |
+| `mne.Epochs` | `Epochs` | equivalent | `test_epochs` | 1e-10 |
+| `mne.Evoked` | `Evoked` | equivalent | `test_fiff_io_evoked_info` | 1e-06 to 0.01 |
 | `mne.Forward` | `MNEForwardSolution` | equivalent | `test_mne_forward_ops` | 1e-12 to 0.001 |
 | `mne.Label` | `Label (mne)` | equivalent | `test_fs_annotation_labels` | 1e-06 |
 | `mne.SourceEstimate.save / read` | `InvSourceEstimateIO` | equivalent | `test_source_estimate_io` | 1e-06 to 1e-05 |
@@ -78,27 +78,27 @@ Tolerance is the range of comparison thresholds the test asserts (`exact` when i
 | `mne.beamformer.make_lcmv` | `Lcmv` | equivalent | `test_inv_lcmv_python` | 1e-06 |
 | `mne.beamformer.make_lcmv / apply_lcmv` | `InvLCMV` | equivalent | `test_inv_lcmv_python` | 1e-06 |
 | `mne.beamformer.make_lcmv_resolution_matrix` | `mne::InvLCMV::makeLCMVResolutionMatrix` | equivalent | `test_inv_lcmv_python` | 1e-06 |
-| `mne.channel_indices_by_type` | `FiffInfoBase::channel_indices_by_type` | equivalent | `test_fiff_core_python` | 1e-12 to 1e-09 |
-| `mne.channel_type` | `FiffInfoBase::channel_type` | equivalent | `test_fiff_core_python` | 1e-12 to 1e-09 |
+| `mne.channel_indices_by_type` | `InfoBase::channel_indices_by_type` | equivalent | `test_fiff_core_python` | 1e-12 to 1e-09 |
+| `mne.channel_type` | `InfoBase::channel_type` | equivalent | `test_fiff_core_python` | 1e-12 to 1e-09 |
 | `mne.channels.make_standard_montage` | `StandardMontage` | equivalent | `test_channels_standard_montage` | 1e-12 to 0.005 |
-| `mne.channels.read_dig_captrak` | `mne::FiffDigMontage::read_captrak` | equivalent | `test_fiff_dig_point_python` | 1e-06 |
-| `mne.channels.read_dig_dat` | `mne::FiffDigMontage::read_neuroscan_dat` | equivalent | `test_fiff_dig_point_python` | 1e-06 |
-| `mne.channels.read_dig_egi` | `mne::FiffDigMontage::read_egi` | equivalent | `test_fiff_dig_point_python` | 1e-06 |
-| `mne.channels.read_dig_fif` | `mne dig I/O` | equivalent | `test_fiff_dig_point_python` | 1e-06 |
-| `mne.channels.read_dig_localite` | `mne::FiffDigMontage::read_localite` | equivalent | `test_fiff_dig_point_python` | 1e-06 |
-| `mne.channels.read_dig_polhemus_isotrak` | `mne::FiffDigMontage::read_polhemus_isotrak` | equivalent | `test_fiff_dig_point_python` | 1e-06 |
-| `mne.channels.read_polhemus_fastscan` | `mne::FiffDigMontage::read_polhemus_fastscan` | equivalent | `test_fiff_dig_point_python` | 1e-06 |
-| `mne.channels.transform_to_head` | `FiffDigPointSet::transform_to_head` | equivalent | `test_fiff_coord_trans` | 1e-07 to 1e-06 |
-| `mne.combine_evoked` | `FiffEvoked::combine` | equivalent | `test_fiff_io_evoked_info` | 1e-06 to 0.01 |
-| `mne.compute_proj_epochs` | `FiffProj::compute_from_raw` | equivalent | `test_fiff_core_python` | 1e-12 to 1e-09 |
-| `mne.compute_proj_evoked` | `FiffProj::compute_from_evoked` | equivalent | `test_fiff_core_python` | 1e-12 to 1e-09 |
-| `mne.concatenate_epochs` | `mne::FiffEpochs::concatenateEpochs` | equivalent | `test_epochs` | 1e-10 |
-| `mne.concatenate_events` | `FiffEvents::concatenate` | equivalent | `test_fiff_core_python` | 1e-12 to 1e-09 |
+| `mne.channels.read_dig_captrak` | `mne::read_dig_captrak` | equivalent | `test_core_dig_point_python` | 1e-06 |
+| `mne.channels.read_dig_dat` | `mne::read_dig_dat` | equivalent | `test_core_dig_point_python` | 1e-06 |
+| `mne.channels.read_dig_egi` | `mne::read_dig_egi` | equivalent | `test_core_dig_point_python` | 1e-06 |
+| `mne.channels.read_dig_fif` | `mne dig I/O` | equivalent | `test_core_dig_point_python` | 1e-06 |
+| `mne.channels.read_dig_localite` | `mne::read_dig_localite` | equivalent | `test_core_dig_point_python` | 1e-06 |
+| `mne.channels.read_dig_polhemus_isotrak` | `mne::read_dig_polhemus_isotrak` | equivalent | `test_core_dig_point_python` | 1e-06 |
+| `mne.channels.read_polhemus_fastscan` | `mne::read_polhemus_fastscan` | equivalent | `test_core_dig_point_python` | 1e-06 |
+| `mne.channels.transform_to_head` | `DigPointSet::transform_to_head` | equivalent | `test_core_transform` | 1e-07 to 1e-06 |
+| `mne.combine_evoked` | `Evoked::combine` | equivalent | `test_fiff_io_evoked_info` | 1e-06 to 0.01 |
+| `mne.compute_proj_epochs` | `Projection::compute_from_raw` | equivalent | `test_fiff_core_python` | 1e-12 to 1e-09 |
+| `mne.compute_proj_evoked` | `Projection::compute_from_evoked` | equivalent | `test_fiff_core_python` | 1e-12 to 1e-09 |
+| `mne.concatenate_epochs` | `mne::Epochs::concatenateEpochs` | equivalent | `test_epochs` | 1e-10 |
+| `mne.concatenate_events` | `Events::concatenate` | equivalent | `test_fiff_core_python` | 1e-12 to 1e-09 |
 | `mne.convert_forward_solution` | `MNEForwardSolution` | equivalent | `test_fwd_python` | 1e-06 to 0.001 |
-| `mne.count_events` | `FiffEvents::count` | equivalent | `test_fiff_core_python` | 1e-12 to 1e-09 |
+| `mne.count_events` | `Events::count` | equivalent | `test_fiff_core_python` | 1e-12 to 1e-09 |
 | `mne.filter.filter_data` | `FirFilter` | equivalent | `test_dsp_firfilter` | 1e-10 to 1e-08 |
-| `mne.find_events` | `FiffEvents::find_events` | equivalent | `test_fiff_core_python` | 1e-12 to 1e-09 |
-| `mne.find_stim_steps` | `FiffEvents::find_stim_steps` | equivalent | `test_fiff_core_python` | 1e-12 to 1e-09 |
+| `mne.find_events` | `Events::find_events` | equivalent | `test_fiff_core_python` | 1e-12 to 1e-09 |
+| `mne.find_stim_steps` | `Events::find_stim_steps` | equivalent | `test_fiff_core_python` | 1e-12 to 1e-09 |
 | `mne.fit_dipole` | `InvDipoleFit` | equivalent | `test_inv_dipole_fit_python` | 1e-12 to 0.02 |
 | `mne.forward.apply_forward` | `mne::apply_forward` | equivalent | `test_mne_forward_ops` | 1e-12 to 0.001 |
 | `mne.forward.compute_depth_prior` | `MNEForwardSolution::compute_depth_prior` | equivalent | `test_mne_forward_ops` | 1e-12 to 0.001 |
@@ -111,22 +111,22 @@ Tolerance is the range of comparison thresholds the test asserts (`exact` when i
 | `mne.grade_to_vertices` | `MNESourceSpace::gradeToVertices` | equivalent | `test_mne_source_space_ops_python` | 1e-06 to 1e-05 |
 | `mne.inverse_sparse.gamma_map` | `InvGammaMap` | equivalent | `test_inv_sparse` | exact |
 | `mne.inverse_sparse.mixed_norm` | `InvMxne` | equivalent | `test_inv_sparse` | exact |
-| `mne.io.Raw` | `FiffRawData` | equivalent | `test_fiff_raw_formats_python` | 1e-12 to 1e-06 |
+| `mne.io.Raw` | `Raw` | equivalent | `test_fiff_raw_formats_python` | 1e-12 to 1e-06 |
 | `mne.io.fiff.FiffStream` | `FiffStream` | equivalent | `test_fiff_raw_io` | exact |
-| `mne.io.read_info` | `FiffInfo::read` | equivalent | `test_fiff_stream_python` | 1e-07 to 1e-05 |
+| `mne.io.read_info` | `Info::read` | equivalent | `test_fiff_stream_python` | 1e-07 to 1e-05 |
 | `mne.io.read_raw_bdf` | `mne::EDFReader / mne_edf2fiff (CLI)` | equivalent | `test_bids` | 1e-07 to 0.001 |
 | `mne.io.read_raw_brainvision` | `mne::BrainVisionReader / mne_brain_vision2fiff (CLI)` | equivalent | `test_bids` | 1e-07 to 0.001 |
 | `mne.io.read_raw_edf` | `mne::EDFReader / mne_edf2fiff (CLI)` | equivalent | `test_edf2fiff_rwr` | 1e-06 to 1e-05 |
 | `mne.io.read_raw_eximia` | `mne_eximia2fiff (CLI)` | equivalent | `test_tool_data_pipeline` | 1e-07 to 1e-06 |
-| `mne.io.read_raw_fif` | `FiffRawData::read` | equivalent | `test_fiff_raw_formats_python` | 1e-12 to 1e-06 |
+| `mne.io.read_raw_fif` | `read_raw_fif` | equivalent | `test_fiff_raw_formats_python` | 1e-12 to 1e-06 |
 | `mne.make_bem_solution` | `mne_setup_forward_model (CLI)` | equivalent | `test_fwd_bem_driver_python` | 1e-06 to 0.02 |
-| `mne.make_fixed_length_epochs` | `mne::FiffEpochs::makeFixedLengthEpochs` | equivalent | `test_epochs` | 1e-10 |
-| `mne.make_fixed_length_events` | `FiffEvents::make_fixed_length` | equivalent | `test_fiff_core_python` | 1e-12 to 1e-09 |
+| `mne.make_fixed_length_epochs` | `mne::Epochs::makeFixedLengthEpochs` | equivalent | `test_epochs` | 1e-10 |
+| `mne.make_fixed_length_events` | `Events::make_fixed_length` | equivalent | `test_fiff_core_python` | 1e-12 to 1e-09 |
 | `mne.make_forward_solution` | `ComputeFwd` | equivalent | `test_fwd_python` | 1e-06 to 0.001 |
 | `mne.make_forward_solution` | `mne_forward_solution (CLI) / ComputeFwd` | equivalent | `test_fwd_python` | 1e-06 to 0.001 |
 | `mne.make_sphere_model` | `FwdEegSphereModel` | equivalent | `test_fwd_python` | 1e-06 to 0.001 |
 | `mne.make_sphere_model` | `mne_make_sphere_bem (CLI)` | equivalent | `test_fwd_python` | 1e-06 to 0.001 |
-| `mne.merge_events` | `FiffEvents::merge` | equivalent | `test_fiff_core_python` | 1e-12 to 1e-09 |
+| `mne.merge_events` | `Events::merge` | equivalent | `test_fiff_core_python` | 1e-12 to 1e-09 |
 | `mne.minimum_norm.apply_inverse` | `InvMinimumNorm` | equivalent | `test_compute_raw_inverse` | exact |
 | `mne.minimum_norm.apply_inverse` | `MinimumNorm` | equivalent | `test_inv_eloreta_python` | 1e-12 to 0.0001 |
 | `mne.minimum_norm.apply_inverse_epochs` | `mne::apply_inverse_epochs` | equivalent | `test_inv_eloreta_python` | 1e-12 to 0.0001 |
@@ -135,12 +135,12 @@ Tolerance is the range of comparison thresholds the test asserts (`exact` when i
 | `mne.minimum_norm.estimate_snr` | `mne::estimate_snr` | equivalent | `test_inv_eloreta_python` | 1e-12 to 0.0001 |
 | `mne.minimum_norm.make_inverse_operator` | `MNEInverseOperator` | equivalent | `test_inv_eloreta_python` | 1e-12 to 0.0001 |
 | `mne.minimum_norm.prepare_inverse_operator` | `MNEInverseOperator::prepare` | equivalent | `test_inv_eloreta_python` | 1e-12 to 0.0001 |
-| `mne.pick_channels` | `FiffInfoBase::pick_channels` | equivalent | `test_fiff_info` | 1e-10 |
-| `mne.pick_channels_cov` | `FiffCov picking` | equivalent | `test_inv_lcmv_python` | 1e-06 |
+| `mne.pick_channels` | `InfoBase::pick_channels` | equivalent | `test_core_info` | 1e-10 |
+| `mne.pick_channels_cov` | `Covariance picking` | equivalent | `test_inv_lcmv_python` | 1e-06 |
 | `mne.pick_channels_forward` | `MNEForwardSolution::pick_channels` | equivalent | `test_inv_lcmv_python` | 1e-06 |
-| `mne.pick_channels_regexp` | `FiffInfoBase::pick_channels_regexp` | equivalent | `test_fiff_core_python` | 1e-12 to 1e-09 |
-| `mne.pick_events` | `FiffEvents::pick` | equivalent | `test_fiff_core_python` | 1e-12 to 1e-09 |
-| `mne.pick_info` | `FiffInfo::pick_info` | equivalent | `test_fiff_info` | 1e-10 |
+| `mne.pick_channels_regexp` | `InfoBase::pick_channels_regexp` | equivalent | `test_fiff_core_python` | 1e-12 to 1e-09 |
+| `mne.pick_events` | `Events::pick` | equivalent | `test_fiff_core_python` | 1e-12 to 1e-09 |
+| `mne.pick_info` | `Info::pick_info` | equivalent | `test_core_info` | 1e-10 |
 | `mne.pick_types_forward` | `MNEForwardSolution::pick_types` | equivalent | `test_mne_forward_ops` | 1e-12 to 0.001 |
 | `mne.preprocessing.EOGRegression` | `EogRegression` | equivalent | `test_dsp_eog_regression` | 1e-15 to 0.3 |
 | `mne.preprocessing.annotate_amplitude` | `mne::annotateAmplitude` | equivalent | `test_dsp_annotate_artifact` | 1e-14 to 1e-06 |
@@ -155,15 +155,15 @@ Tolerance is the range of comparison thresholds the test asserts (`exact` when i
 | `mne.preprocessing.find_eog_events` | `ArtifactDetect::detectEog` | equivalent | `test_dsp_artifact_detect` | 1e-05 |
 | `mne.preprocessing.peak_finder` | `mne::peakFinderMne` | equivalent | `test_dsp_artifact_detect` | 1e-05 |
 | `mne.read_bem_surfaces` | `mne_list_bem (CLI) / mne` | equivalent | `test_mne_source_space_ops_python` | 1e-06 to 1e-05 |
-| `mne.read_cov` | `FiffCov::FiffCov(io)` | equivalent | `test_fiff_cov_python` | 1e-09 |
-| `mne.read_evokeds` | `FiffEvoked::read` | equivalent | `test_fiff_evoked_python` | 1e-12 to 1e-06 |
+| `mne.read_cov` | `read_cov` | equivalent | `test_core_covariance_python` | 1e-09 |
+| `mne.read_evokeds` | `read_evoked, read_evokeds` | equivalent | `test_core_evoked_python` | 1e-12 to 1e-06 |
 | `mne.read_forward_solution` | `MNEForwardSolution::read` | equivalent | `test_mne_forward_ops` | 1e-12 to 0.001 |
 | `mne.read_label` | `Label::read (mne)` | equivalent | `test_mne_label_python` | 1e-12 to 1e-05 |
 | `mne.read_labels_from_annot` | `mne_annot2labels (CLI) / mne` | equivalent | `test_fs_annotation_labels` | 1e-06 |
 | `mne.read_morph_map` | `mne_make_morph_maps (CLI)` | equivalent | `test_mne_source_space_ops_python` | 1e-06 to 1e-05 |
-| `mne.read_proj` | `FiffProj::read` | equivalent | `test_fiff_stream_python` | 1e-07 to 1e-05 |
+| `mne.read_proj` | `Projection::read` | equivalent | `test_fiff_stream_python` | 1e-07 to 1e-05 |
 | `mne.read_source_spaces` | `MNESourceSpace::read` | equivalent | `test_mne_source_space_python` | 0.001 |
-| `mne.read_trans` | `FiffCoordTrans::read` | equivalent | `test_fiff_fs_library` | 1e-10 to 0.5 |
+| `mne.read_trans` | `read_trans` | equivalent | `test_fiff_fs_library` | 1e-10 to 0.5 |
 | `mne.set_bipolar_reference` | `mne::setBipolarReference` | equivalent | `test_dsp_eeg_reference` | exact |
 | `mne.set_eeg_reference` | `EegReference` | equivalent | `test_dsp_eeg_reference` | exact |
 | `mne.set_eeg_reference` | `mne::setEegReference` | equivalent | `test_dsp_eeg_reference` | exact |
@@ -195,7 +195,7 @@ Tolerance is the range of comparison thresholds the test asserts (`exact` when i
 | `mne.time_frequency.tfr_multitaper` | `MultitaperTfr` | equivalent | `test_dsp_multitaper` | 1e-06 |
 | `mne.write_bem_solution` | `FwdBemModel::fwd_bem_save_model` | equivalent | `test_fwd_bem_driver_python` | 1e-06 to 0.02 |
 | `mne.write_forward_solution` | `MNEForwardSolution::write` | equivalent | `test_mne_forward_ops` | 1e-12 to 0.001 |
-| `mne.write_proj` | `FiffProj::write` | equivalent | `test_fiff_stream_python` | 1e-07 to 1e-05 |
-| `mne.write_trans` | `FiffCoordTrans::write` | equivalent | `test_fiff_coord_trans` | 1e-07 to 1e-06 |
+| `mne.write_proj` | `Projection::write` | equivalent | `test_fiff_stream_python` | 1e-07 to 1e-05 |
+| `mne.write_trans` | `write_trans` | equivalent | `test_core_transform` | 1e-07 to 1e-06 |
 | `mne_bids.BIDSPath` | `BIDSPath` | equivalent | `test_bids` | 1e-07 to 0.001 |
 | `mne_bids.read_raw_bids` | `BidsRawData` | equivalent | `test_bids` | 1e-07 to 0.001 |

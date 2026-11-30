@@ -5,7 +5,7 @@ Coverage from `4e4bef9ad` (https://github.com/mne-tools/mne-cpp/actions/runs/463
 
 | Gate | Criterion | Current | Status |
 |---|---|---|---|
-| G1 | Every registered test runs in CI | 311 registered; CI ran 356 on macos-26, 356 on macos-26-qt-min, 356 on ubuntu-24.04, 356 on ubuntu-24.04-qt-min, 356 on windows-2025-vs2026, 356 on windows-2025-vs2026-qt-min | met |
+| G1 | Every registered test runs in CI | 311 registered; CI ran 356 on macos-26, 356 on macos-26-qt-min, 356 on ubuntu-24.04, 356 on ubuntu-24.04-qt-min, 356 on windows-2025-vs2026, 356 on windows-2025-vs2026-qt-min; not run on macos-26: test_core_annotation_event_utils, test_core_annotations, test_core_covariance, test_core_covariance_python, test_core_dig_point_python, test_core_digitizer, test_core_evoked_python, test_core_info, test_core_projection_python, test_core_transform, test_core_transform_ops; not run on macos-26-qt-min: test_core_annotation_event_utils, test_core_annotations, test_core_covariance, test_core_covariance_python, test_core_dig_point_python, test_core_digitizer, test_core_evoked_python, test_core_info, test_core_projection_python, test_core_transform, test_core_transform_ops; not run on ubuntu-24.04: test_core_annotation_event_utils, test_core_annotations, test_core_covariance, test_core_covariance_python, test_core_dig_point_python, test_core_digitizer, test_core_evoked_python, test_core_info, test_core_projection_python, test_core_transform, test_core_transform_ops; not run on ubuntu-24.04-qt-min: test_core_annotation_event_utils, test_core_annotations, test_core_covariance, test_core_covariance_python, test_core_dig_point_python, test_core_digitizer, test_core_evoked_python, test_core_info, test_core_projection_python, test_core_transform, test_core_transform_ops; not run on windows-2025-vs2026: test_core_annotation_event_utils, test_core_annotations, test_core_covariance, test_core_covariance_python, test_core_dig_point_python, test_core_digitizer, test_core_evoked_python, test_core_info, test_core_projection_python, test_core_transform, test_core_transform_ops; not run on windows-2025-vs2026-qt-min: test_core_annotation_event_utils, test_core_annotations, test_core_covariance, test_core_covariance_python, test_core_dig_point_python, test_core_digitizer, test_core_evoked_python, test_core_info, test_core_projection_python, test_core_transform, test_core_transform_ops | **open** |
 | G1 | Tests carry labels and timeouts | 0 unlabelled, 0 untimed | met |
 | G1 | No retry-to-pass path | 0 retry lines in local scripts | met |
 | G2 | Combined line coverage >= 82.0% | 82.17% (0 lines short) | met |
@@ -13,20 +13,20 @@ Coverage from `4e4bef9ad` (https://github.com/mne-tools/mne-cpp/actions/runs/463
 | G2 | Applications >= 70.0% line | 60.77% | **open** |
 | G2 | Tools >= 85.0% line | 92.29% | met |
 | G2 | Libraries >= 70.0% branch | 70.52% | met |
-| G3 | Eligible APIs have an executable example | 99.59% of 491; 538 snippets | **open** |
+| G3 | Eligible APIs have an executable example | 99.59% of 491; 539 snippets | **open** |
 | G3 | Exported API is registered | 2 exported classes unregistered | **open** |
 | G4 | Documentation images generated in CI | 19 referenced, 0 without producer, placeholders in 0 workflows | met |
 | G4 | Visual regression compares to goldens | 19 golden comparisons | met |
 | G5 | Zero compiler warnings | enforced by -Werror on every matrix entry | met |
 | G5 | Debt metrics ratcheted | null_macro 0, typedef_struct 0, c_style_cast 0, raw_new 0, raw_delete 0, console_io 0, numeric_define 0, qt_new_unparented 0 | baseline recorded |
 | G6 | Pinned reference environment | MNE-Python 1.11.0; lock `scripts/parity/reference_lock.json`; CI installs exactly the lock | met |
-| G6 | Equivalent/exceeds claims are cross-validated | equivalent 139, exceeds 0, implemented 134, partial 95; 0 without embedded MNE-Python values | met |
-| G6 | Every claim has evidence, none compares live | cross-validated-static 176, cross-validated-live 1, tested 190, unverified 1 | **open** |
+| G6 | Equivalent/exceeds claims are cross-validated | equivalent 139, exceeds 0, implemented 135, partial 95; 0 without embedded MNE-Python values | met |
+| G6 | Every claim has evidence, none compares live | cross-validated-static 181, cross-validated-live 1, tested 185, unverified 2 | **open** |
 | G11 | Every example publishes a figure | 1 of 82 examples without a figure (ratchet ceiling 1, may only fall) | **open** |
 | G8 | Documented setup works on linux | passed in 31 min, checkout 0.8 GiB; setup minutes over pinned runs: 22 -> 20 -> 18 -> 16 -> 31 | met |
 | G8 | Documented setup works on macos | passed in 26 min, checkout 1.0 GiB; setup minutes over pinned runs: 27 -> 31 -> 23 -> 29 -> 26 | met |
 | G8 | Documented setup works on windows | passed in 64 min, checkout 1.5 GiB; setup minutes over pinned runs: 1 -> 1 -> 2 -> 1 -> 64 | met |
-| G13 | Libraries Qt-free except `viz_qt` | 24 of 25 libraries Qt-free; 3,125 Qt tokens in `viz/backends/qt` | met |
+| G13 | Libraries Qt-free except `viz_qt` | 25 of 26 libraries Qt-free; 3,125 Qt tokens in `viz/backends/qt` | met |
 | G13 | Command-line tools Qt-free except window code | 2 of 85 tools use Qt (acquisition/mne_acq, visualization/mne_screenshot_regression); 0 Qt tokens in 0 non-window files, 0 std-replaceable tokens in window files | met |
 | G13 | Applications: no Qt in non-UI files | 167 non-UI files with 3,510 Qt tokens in 27 of 28 applications and MNE Scan plugins; 282 UI files, 22,227 Qt tokens in all | **open** |
 
