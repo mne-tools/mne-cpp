@@ -72,7 +72,6 @@ using Clock = std::chrono::steady_clock;
 constexpr std::size_t kMaxView = 4096;            // samples per view of the checked reader
 constexpr auto kHeld = 100ms;                     // a producer that commits nothing for this long while it may not is held
 constexpr double kInjectAfterSeconds = 1.0;       // data read before the gap
-constexpr double kRateTolerance = 0.98;           // committed samples per second against the nominal rate
 constexpr std::chrono::seconds kGapPatience{120}; // a loaded machine may take this long to reach the hold point
 constexpr std::uint64_t kNoLimit = std::numeric_limits<std::uint64_t>::max();
 
@@ -826,10 +825,10 @@ private:
             violate(std::format("lost {} samples in {} discontinuities at the nominal rate", r.reported, r.gaps));
         }
         // The producer is paced from the start; a few blocks of start-up and stop are allowed for.
-        const double expected = kRateTolerance * r.nominalRate * r.seconds - 2.0 * static_cast<double>(m_plan.block);
-        if (static_cast<double>(r.committed) < expected) {
+        const double expected = m_settings.minRate * r.nominalRate * r.seconds - 2.0 * static_cast<double>(m_plan.block);
+        if (m_settings.minRate > 0.0 && static_cast<double>(r.committed) < expected) {
             violate(std::format("committed {} samples in {:.2f} s, below {:.0f} % of the nominal {} Hz", r.committed,
-                                r.seconds, 100.0 * kRateTolerance, r.nominalRate));
+                                r.seconds, 100.0 * m_settings.minRate, r.nominalRate));
         }
     }
 

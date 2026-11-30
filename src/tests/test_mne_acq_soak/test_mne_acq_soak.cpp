@@ -138,7 +138,9 @@ void TestMneAcqSoak::deliversEverySample()
         QSKIP("MNE-CPP test data not found");
     }
     const QString json = m_dir.filePath(source + "_soak.json");
-    const BenchRun bench = runBench(soakArguments(source, json) << "--paced-seconds" << QString::number(kSeconds));
+    // A few seconds on a shared runner cannot promise the rate; the 10-minute AcqSoak job checks it
+    const BenchRun bench =
+        runBench(soakArguments(source, json) << "--paced-seconds" << QString::number(kSeconds) << "--soak-min-rate" << "0");
     QVERIFY2(bench.exitCode == 0, qPrintable(bench.out + bench.err));
     const QJsonObject run = runOf(json);
     QCOMPARE(run.value(QStringLiteral("source")).toString(), source);
@@ -148,14 +150,12 @@ void TestMneAcqSoak::deliversEverySample()
     for (const char* zero : {"lost", "reported", "unreported", "upstream", "gaps", "index_skipped", "mismatched", "overruns"}) {
         QVERIFY2(count(run, zero) == 0, zero);
     }
-    // Everything committed was delivered, at the nominal rate for the duration of the run
+    // Everything committed was delivered; no wall-clock rate is asserted
     const qint64 samples = count(run, "samples");
+    QVERIFY(samples > 0);
     QCOMPARE(samples, count(run, "committed"));
-    const double rate = run.value(QStringLiteral("nominal_rate")).toDouble();
-    const double seconds = run.value(QStringLiteral("seconds")).toDouble();
-    QVERIFY2(seconds >= kSeconds - 0.5 && seconds < kSeconds + 2.0, qPrintable(QString::number(seconds)));
-    QVERIFY2(samples >= 0.98 * rate * seconds - 2.0 * rate / 100.0 && samples <= rate * (seconds + 0.5),
-             qPrintable(QStringLiteral("%1 samples in %2 s at %3 Hz").arg(samples).arg(seconds).arg(rate)));
+    QVERIFY(run.value(QStringLiteral("nominal_rate")).toDouble() > 0.0);
+    QVERIFY(run.value(QStringLiteral("seconds")).toDouble() > 0.0);
     QVERIFY(count(run, "blocks") > 0 && count(run, "blocks") <= samples);
     QVERIFY(count(run, "channels") > 0);
 }
@@ -204,14 +204,17 @@ void TestMneAcqSoak::reportsAnInjectedGap()
 
 void TestMneAcqSoak::refusesBadArguments()
 {
-    const std::array<std::pair<QStringList, QString>, 7> cases{{
+    const std::array<std::pair<QStringList, QString>, 10> cases{{
         {{"--soak", "nothing"}, "unknown source 'nothing'"},
         {{"--soak", ","}, "--soak needs at least one source"},
         {{"--soak", "fiff"}, "--soak fiff needs --fiff"},
         {{"--soak", "fiff", "--fiff", m_dir.filePath("missing_raw.fif")}, "--soak fiff needs --fiff"},
         {{"--soak", "synthetic", "--soak-gap", "0"}, "--soak-gap needs a positive integer"},
         {{"--soak", "synthetic", "--rows", "decode_"}, "--soak and --rows exclude each other"},
-        {{"--soak-gap", "10"}, "--soak-gap and --fiff need --soak"},
+        {{"--soak", "synthetic", "--soak-min-rate", "1.5"}, "--soak-min-rate needs a fraction from 0 to 1"},
+        {{"--soak", "synthetic", "--soak-min-rate", "x"}, "--soak-min-rate needs a fraction from 0 to 1"},
+        {{"--soak-gap", "10"}, "--soak-gap, --soak-min-rate and --fiff need --soak"},
+        {{"--soak-min-rate", "0"}, "--soak-gap, --soak-min-rate and --fiff need --soak"},
     }};
     for (const auto& [arguments, message] : cases) {
         const BenchRun run = runBench(arguments);

@@ -842,6 +842,7 @@ int soakMode(const acqbench::SoakSettings& soak, const std::string& json)
                                 {"build", acq_build_hash()},
                                 {"seconds", soak.seconds},
                                 {"gap", soak.gap},
+                                {"min_rate", soak.minRate},
                                 {"threads", static_cast<int>(std::thread::hardware_concurrency())},
                                 {"passed", passed},
                                 {"runs", runs}};
@@ -931,6 +932,11 @@ int main(int argc, char* argv[])
                        "whole blocks of 64) and check that exactly they are reported, as one discontinuity.",
                        "n",
                        {}});
+    parser.add_option({{"soak-min-rate"},
+                       "With --soak: fail a run that commits fewer samples per second than this fraction of the nominal "
+                       "rate (0 = no rate check, e.g. for short runs on a shared test runner; gap runs never check it).",
+                       "fraction",
+                       "0.98"});
     parser.add_option({{"fiff"}, "Raw FIFF file that the fiff:// soak replays in a loop.", "file", {}});
     parser.process(argc, argv, "mne_acq_bench", MNE_CPP_VERSION);
 
@@ -987,6 +993,14 @@ int main(int argc, char* argv[])
             }
             soak.gap = static_cast<std::uint64_t>(*gap);
         }
+        if (parser.is_set("soak-min-rate")) {
+            const std::optional<double> minRate = to_double(parser.value("soak-min-rate"));
+            if (!minRate || *minRate < 0.0 || *minRate > 1.0) {
+                Log::critical("--soak-min-rate needs a fraction from 0 to 1, got '{}'", parser.value("soak-min-rate"));
+                return 1;
+            }
+            soak.minRate = *minRate;
+        }
         if (std::ranges::find(soak.sources, "fiff") != soak.sources.end()) {
             soak.fiffPath = parser.value("fiff");
             std::error_code error;
@@ -997,8 +1011,8 @@ int main(int argc, char* argv[])
         }
         return soakMode(soak, parser.is_set("json") ? parser.value("json") : std::string());
     }
-    if (parser.is_set("soak-gap") || parser.is_set("fiff")) {
-        Log::critical("--soak-gap and --fiff need --soak");
+    if (parser.is_set("soak-gap") || parser.is_set("soak-min-rate") || parser.is_set("fiff")) {
+        Log::critical("--soak-gap, --soak-min-rate and --fiff need --soak");
         return 1;
     }
 

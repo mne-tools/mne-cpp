@@ -53,6 +53,7 @@ struct SoakSettings
     std::vector<std::string> sources; /**< "synthetic", "fiff" and "lsl", in the order to run them. */
     double seconds = 10.0;            /**< Duration of each run. */
     std::uint64_t gap = 0;            /**< Samples to drop on purpose in each run (gap runs); 0 = none. */
+    double minRate = 0.98;            /**< Soak runs: least committed samples per second, as a fraction of the nominal rate; 0 = not checked. */
     std::string fiffPath;             /**< Raw FIFF file of the fiff:// runs, replayed in a loop. */
 };
 

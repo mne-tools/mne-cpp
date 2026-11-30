@@ -453,7 +453,9 @@ aliases; replace the old spelling as below.
   or at the LSL outlet (lsl, at 1 kHz), so they cannot overshoot on a loaded
   machine, and they do not check the rate; the outlet keeps at most 1,024
   samples in flight, and samples that never reached `lsl://` are reported as
-  `upstream`.
+  `upstream`. `--soak-min-rate` sets the rate a run must reach (98% of the
+  nominal rate by default); the few-second runs of `test_mne_acq_soak` check
+  every sample but not the rate, which the ten-minute job checks.
 - `lsl://` estimates the LSL time correction on a clock thread of its own:
   on a loaded host one estimate takes up to 2 s, and on the data thread it
   let one pull through per estimate, so the source fell to about 10 samples

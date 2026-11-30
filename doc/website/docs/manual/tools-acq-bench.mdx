@@ -21,7 +21,7 @@ ten minutes each in CI with no lost sample, and a gap dropped on purpose must be
 
 ```bash
 mne_acq_bench [--quick] [--repeats n] [--paced-seconds s] [--rows prefixes] [--json file]
-mne_acq_bench --soak <sources> [--paced-seconds s] [--soak-gap n] [--fiff file] [--json file]
+mne_acq_bench --soak <sources> [--paced-seconds s] [--soak-gap n] [--soak-min-rate fraction] [--fiff file] [--json file]
 ```
 
 ## Options
@@ -34,6 +34,7 @@ mne_acq_bench --soak <sources> [--paced-seconds s] [--soak-gap n] [--fiff file] 
 | `--rows <prefixes>` | Measure only the rows whose names start with one of these comma-separated prefixes, e.g. `paced_,decode_int16` |
 | `--soak <sources>` | Soak runs instead of the rows: `synthetic`, `fiff`, `lsl`, comma-separated, or `all` |
 | `--soak-gap <n>` | With `--soak`: drop `n` samples on purpose in every run and check that exactly they are reported |
+| `--soak-min-rate <fraction>` | With `--soak`: least committed samples per second, as a fraction of the nominal rate (default 0.98); 0 turns the rate check off, e.g. for runs of a few seconds on a shared test runner |
 | `--fiff <file>` | Raw FIFF file that the `fiff` soak replays in a loop |
 | `--json <file>` | Also write the results as JSON |
 | `-h, --help` | Displays help |
@@ -56,7 +57,7 @@ A run fails when:
 - delivered plus reported lost samples differ from the samples the source committed;
 - a delivered sample differs from the reference;
 - a view is overwritten while it is held;
-- fewer than 98 % of the samples of the nominal rate were committed over the run;
+- fewer samples than `--soak-min-rate` (98 % by default) of the nominal rate were committed over the run;
 - a soak run loses any sample at all;
 - `lsl`: samples pushed to the outlet never became stream samples (`upstream`): `lsl://` does not report a gap
   upstream of its ring, so only the payload shows it.
