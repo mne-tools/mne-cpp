@@ -19,7 +19,7 @@
  * @c -fwd.fif file: the leadfield matrix, the source spaces it was
  * computed on, the sensor coordinate transforms, the projection vectors
  * and the source-orientation flags. It is the central input to inverse
- * modelling (@ref mne::MNEInverseOperator), to cluster-based dimensionality
+ * modelling (@ref mne::InvOperator), to cluster-based dimensionality
  * reduction (@c cluster_forward_solution) and to simulation routines.
  * FIFF tags involved: @c FIFFB_MNE_FORWARD_SOLUTION,
  * @c FIFF_MNE_FORWARD_SOLUTION_GRAD, @c FIFF_MNE_SOURCE_ORIENTATION,

@@ -31,7 +31,7 @@
 #include <mne/core/covariance.h>
 #include <mne/io/fiff/fiff_cov_io.h>
 #include <mne/mne/mne_forward_solution.h>
-#include <mne/mne/mne_inverse_operator.h>
+#include <mne/inv/inv_operator.h>
 #include <mne/mne/mne_source_spaces.h>
 
 #include <mne/inv/dipole_fit/inv_dipole_fit_settings.h>
@@ -480,7 +480,7 @@ void TestInvRtLibrary::rtInvOp_matchesTheBatchInverse()
     const MatrixXd block = data.leftCols(300);
     const Covariance covariances[] = {read_cov((m_sDataPath + "/MEG/sample/sample_audvis-cov.fif").toStdU16String()).value(), estimate.covariance().value()};
     for (const Covariance& cov : covariances) {
-        const MNEInverseOperator inverse(raw.info, fwd, cov, 0.2f, 0.8f);
+        const InvOperator inverse(raw.info, fwd, cov, 0.2f, 0.8f);
         for (std::size_t i = 0; i < std::size(cases); ++i) {
             QVERIFY(streaming[i].update(cov));
             QVERIFY(streaming[i].ready());

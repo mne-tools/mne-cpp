@@ -1,24 +1,24 @@
 ---
-id: mne-inverse-operator
-title: "mne::MNEInverseOperator"
-sidebar_label: MNEInverseOperator
-sidebar_position: 2
+id: inv-operator
+title: "mne::InvOperator"
+sidebar_label: InvOperator
+sidebar_position: 58
 ---
 
-# MNEInverseOperator
+# InvOperator
 
-**Namespace:** `mne` &nbsp;·&nbsp; **Library:** MNE Library &nbsp;·&nbsp; **Source:** [`mne/mne_inverse_operator.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/mne/mne_inverse_operator.h)
+**Namespace:** `mne` &nbsp;·&nbsp; **Library:** Inverse Library &nbsp;·&nbsp; **Source:** [`inv/inv_operator.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/inv/inv_operator.h)
 
 :::info[Python equivalent]
 `mne.InverseOperator` in MNE-Python.
 :::
 
-`#include <mne/mne/mne_inverse_operator.h>`
+`#include <mne/inv/inv_operator.h>`
 
-<Connections topics={["minimum-norm"]} context="api" current="MNEInverseOperator" />
+<Connections topics={["minimum-norm"]} context="api" current="InvOperator" />
 
 ```cpp
-class mne::MNEInverseOperator
+class mne::InvOperator
 ```
 
 MNE-style inverse operator.
@@ -33,7 +33,7 @@ const MNEForwardSolution fwd = MNEForwardSolution(fwdPath).pick_regions({v1}); /
 const Covariance noiseCov = read_cov((data + "/MEG/sample/sample_audvis-cov.fif").toStdString()).value();
 const Evoked evoked = read_evoked((data + "/MEG/sample/sample_audvis-ave.fif").toStdU16String(), 0).value(); // "Left Auditory"
 
-const MNEInverseOperator inverse = MNEInverseOperator::make_inverse_operator(evoked.info, fwd, noiseCov, 0.2f, 0.8f);
+const InvOperator inverse = InvOperator::make_inverse_operator(evoked.info, fwd, noiseCov, 0.2f, 0.8f);
 const float lambda2 = 1.0f / 9.0f; // SNR 3
 InvMinimumNorm dspm(inverse, lambda2, "dSPM");
 const InvSourceEstimate stc = dspm.calculateInverse(evoked); // one row per source, combined over orientations
@@ -51,13 +51,13 @@ const MatrixXd clusteredKernelT = clusteredMne.getPreparedInverseOperator().clus
 
 ## Public Methods
 
-### MNEInverseOperator()
+### InvOperator()
 
 Constructs an empty inverse operator with invalid sentinel values.
 
 ---
 
-### MNEInverseOperator(path)
+### InvOperator(path)
 
 Reads an inverse operator file like `read()`; throws [`Error`](/docs/api/base/error) if it cannot.
 
@@ -68,7 +68,7 @@ Reads an inverse operator file like `read()`; throws [`Error`](/docs/api/base/er
 
 ---
 
-### MNEInverseOperator(info, forward, noiseCov, loose, depth, fixed, limit_depth_chs)
+### InvOperator(info, forward, noiseCov, loose, depth, fixed, limit_depth_chs)
 
 Constructs an inverse operator from measurement info, forward solution, and noise covariance.
 
@@ -222,7 +222,7 @@ Scales covariances by the number of averages, builds the regularised pseudo-inve
 
 **Returns:**
 
-- *[MNEInverseOperator](/docs/api/mne/mne-inverse-operator)* — A prepared copy of the inverse operator ready for apply_inverse.
+- *[InvOperator](/docs/api/inv/inv-operator)* — A prepared copy of the inverse operator ready for apply_inverse.
 
 ---
 
@@ -285,7 +285,7 @@ Performs depth weighting, source-covariance construction, whitening, and SVD dec
 
 **Returns:**
 
-- *[MNEInverseOperator](/docs/api/mne/mne-inverse-operator)* — Assembled inverse operator.
+- *[InvOperator](/docs/api/inv/inv-operator)* — Assembled inverse operator.
 
 ---
 
@@ -300,7 +300,7 @@ Reads an inverse operator file, as mne.minimum_norm.read_inverse_operator does.
 
 **Returns:**
 
-- *[Expected](/docs/api/base/expected)&lt; [MNEInverseOperator](/docs/api/mne/mne-inverse-operator) &gt;* — The inverse operator, or why the file cannot be read: Io if it cannot be opened, NotFound if it holds no inverse solution, Format if a required part is missing or malformed.
+- *[Expected](/docs/api/base/expected)&lt; [InvOperator](/docs/api/inv/inv-operator) &gt;* — The inverse operator, or why the file cannot be read: Io if it cannot be opened, NotFound if it holds no inverse solution, Format if a required part is missing or malformed.
 
 ---
 
@@ -313,12 +313,23 @@ Reads an inverse operator file, as mne.minimum_norm.read_inverse_operator does.
 
 ## Used in examples
 
+### [ex_make_inverse_operator](../../examples/inv/ex_make_inverse_operator.mdx)
+
+Assemble MEG+EEG, MEG-only and EEG-only inverse operators from a forward solution and a regularized noise covariance, then apply them.
+
+````cpp title="src/examples/ex_make_inverse_operator/main.cpp, line 222"
+    const InvOperator* inverse = nullptr;   /**< The operator, for its source space. */
+    const InvSourceEstimate* stc = nullptr; /**< Its estimate. */
+    std::string name;                       /**< Name in the figure. */
+};
+````
+
 ### [ex_inv_api](../../examples/inv/ex_inv_api.mdx)
 
 Inverse library: minimum-norm estimates, resolution matrices, label time courses, sparse solvers and source-estimate I/O.
 
 ````cpp title="src/examples/ex_inv_api/main.cpp, line 379"
-const MNEInverseOperator inverse = MNEInverseOperator::make_inverse_operator(evoked.info, fwd, noiseCov, 0.2f, 0.8f);
+const InvOperator inverse = InvOperator::make_inverse_operator(evoked.info, fwd, noiseCov, 0.2f, 0.8f);
 const float lambda2 = 1.0f / 9.0f; // SNR 3
 InvMinimumNorm dspm(inverse, lambda2, "dSPM");
 const InvSourceEstimate stc = dspm.calculateInverse(evoked); // one row per source, combined over orientations
@@ -327,27 +338,15 @@ ok &= expect(stc.data.rows() == 70 && stc.data.cols() == 421 && near(stc.data.cw
              "InvMinimumNorm/InvSourceEstimate: dSPM on 70 V1 sources matches mne.minimum_norm.apply_inverse");
 ````
 
-### [ex_clustered_inverse_mne_raw](../../examples/inv/ex_clustered_inverse_mne_raw.mdx)
+### [ex_clustered_inverse_mne](../../examples/inv/ex_clustered_inverse_mne.mdx)
 
-Average a raw recording and compute an MNE, dSPM or sLORETA estimate with a parcellation-clustered forward solution.
+Cluster the forward solution by cortical parcellation and compute an MNE, dSPM or sLORETA estimate of an evoked response.
 
-````cpp title="src/examples/ex_clustered_inverse_mne_raw/main.cpp, line 700"
-MNEInverseOperator inverse_operator(info, t_clusteredFwd, noise_cov, 0.2f, 0.8f);
+````cpp title="src/examples/ex_clustered_inverse_mne/main.cpp, line 444"
+InvOperator inverse_operator(info, t_clusteredFwd, noise_cov, 0.2f, 0.8f);
 ````
 
-### [ex_connectivity](../../examples/connectivity/ex_connectivity.mdx)
-
-Sensor- or source-level functional connectivity of averaged MEG/EEG data with a selectable metric, shown as a 3D network.
-
-````cpp title="src/examples/ex_connectivity/main.cpp, line 446"
-MNEInverseOperator inverse_operator(raw.info,
-                                    t_clusteredFwd,
-                                    noise_cov,
-                                    0.2f,
-                                    0.8f);
-````
-
-Also used in [ex_connectivity_comparison](../../examples/connectivity/ex_connectivity_comparison.mdx), [ex_disp_3D](../../examples/viz_qt/ex_disp_3D.mdx), [ex_dsp_rt](../../examples/dsp/ex_dsp_rt.mdx), [ex_histogram](../../examples/inv/ex_histogram.mdx), [ex_inverse_mne](../../examples/inv/ex_inverse_mne.mdx), [ex_inverse_mne_raw](../../examples/inv/ex_inverse_mne_raw.mdx).
+Also used in [ex_clustered_inverse_mne_raw](../../examples/inv/ex_clustered_inverse_mne_raw.mdx), [ex_connectivity](../../examples/connectivity/ex_connectivity.mdx), [ex_connectivity_comparison](../../examples/connectivity/ex_connectivity_comparison.mdx), [ex_disp_3D](../../examples/viz_qt/ex_disp_3D.mdx), [ex_dsp_rt](../../examples/dsp/ex_dsp_rt.mdx), [ex_histogram](../../examples/inv/ex_histogram.mdx), [ex_inverse_mne](../../examples/inv/ex_inverse_mne.mdx), [ex_inverse_mne_raw](../../examples/inv/ex_inverse_mne_raw.mdx).
 
 ## Authors of this file
 

@@ -52,15 +52,16 @@ The documented classes this example uses most:
 | [`Rect`](../../api/viz/rect.mdx) | Visualization |
 | [`Color`](../../api/viz/color.mdx) | Visualization |
 | [`InvSourceEstimate`](../../api/inv/inv-source-estimate.mdx) | Inverse |
+| [`InvOperator`](../../api/inv/inv-operator.mdx) | Inverse |
 | [`BrainSurface`](../../api/viz/brain-surface.mdx) | Visualization |
 | [`Font`](../../api/viz/font.mdx) | Visualization |
 | [`InvMinimumNorm`](../../api/inv/inv-minimum-norm.mdx) | Inverse |
 | [`Canvas`](../../api/viz/canvas.mdx) | Visualization |
-| [`FigureWriter`](../../api/viz/figure-writer.mdx) | Visualization |
 
 ## Used in the API reference
 
 - [InvMinimumNorm](../../api/inv/inv-minimum-norm.mdx)
+- [InvOperator](../../api/inv/inv-operator.mdx)
 - [InvSourceEstimate](../../api/inv/inv-source-estimate.mdx)
 
 ## Source
@@ -289,9 +290,9 @@ void draw_colorbar(viz::Canvas& canvas, const viz::Rect& bar, double low, double
 /** One inverse operator and its estimate. */
 struct OperatorEstimate
 {
-    const MNEInverseOperator* inverse = nullptr; /**< The operator, for its source space. */
-    const InvSourceEstimate* stc = nullptr;      /**< Its estimate. */
-    std::string name;                            /**< Name in the figure. */
+    const InvOperator* inverse = nullptr;   /**< The operator, for its source space. */
+    const InvSourceEstimate* stc = nullptr; /**< Its estimate. */
+    std::string name;                       /**< Name in the figure. */
 };
 
 //=============================================================================================================
@@ -452,9 +453,9 @@ int main(int argc, char* argv[])
     // make an M/EEG, MEG-only, and EEG-only inverse operators
     Info info = evoked.info;
 
-    MNEInverseOperator inverse_operator_meeg(info, t_forwardMeeg, noise_cov, 0.2f, 0.8f);
-    MNEInverseOperator inverse_operator_meg(info, t_forwardMeg, noise_cov, 0.2f, 0.8f);
-    MNEInverseOperator inverse_operator_eeg(info, t_forwardEeg, noise_cov, 0.2f, 0.8f);
+    InvOperator inverse_operator_meeg(info, t_forwardMeeg, noise_cov, 0.2f, 0.8f);
+    InvOperator inverse_operator_meg(info, t_forwardMeg, noise_cov, 0.2f, 0.8f);
+    InvOperator inverse_operator_eeg(info, t_forwardEeg, noise_cov, 0.2f, 0.8f);
 
     // Compute inverse solution
     InvMinimumNorm minimumNorm_meeg(inverse_operator_meeg, lambda2, method.toStdString());

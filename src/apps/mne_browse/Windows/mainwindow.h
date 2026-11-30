@@ -106,7 +106,9 @@
 
 #include <mne/io/io.h>
 #include <mne/mne/mne.h>
-#include <mne/mne/mne_inverse_operator.h>
+#include <mne/inv/inv_cortical_map.h>
+#include <mne/inv/inv_mne_data.h>
+#include <mne/inv/inv_operator.h>
 
 
 //*************************************************************************************************************
@@ -524,15 +526,15 @@ protected:
                               int firstSample,
                               int lastSample);
 
-    QFile m_qFileRaw;                          /**< Fiff data file to read (set for convenience). */
-    QFile m_qEventFile;                        /**< Fiff event data file to read (set for convenience). */
-    QFile m_qAnnotationFile;                   /**< Browser annotation sidecar file. */
-    QFile m_qVirtualChannelFile;               /**< Browser virtual-channel sidecar file. */
-    QFile m_qEvokedFile;                       /**< Fiff event data file to read (set for convenience). */
-    QFile m_qCovFile;                          /**< Fiff covariance file to write (set for convenience). */
-    QFile m_qInverseOperatorFile;              /**< Inverse-operator fif file used for source-estimate export. */
-    mne::Covariance m_covariance;              /**< Last computed covariance matrix. */
-    mne::MNEInverseOperator m_inverseOperator; /**< Last loaded inverse operator. */
+    QFile m_qFileRaw;                   /**< Fiff data file to read (set for convenience). */
+    QFile m_qEventFile;                 /**< Fiff event data file to read (set for convenience). */
+    QFile m_qAnnotationFile;            /**< Browser annotation sidecar file. */
+    QFile m_qVirtualChannelFile;        /**< Browser virtual-channel sidecar file. */
+    QFile m_qEvokedFile;                /**< Fiff event data file to read (set for convenience). */
+    QFile m_qCovFile;                   /**< Fiff covariance file to write (set for convenience). */
+    QFile m_qInverseOperatorFile;       /**< Inverse-operator fif file used for source-estimate export. */
+    mne::Covariance m_covariance;       /**< Last computed covariance matrix. */
+    mne::InvOperator m_inverseOperator; /**< Last loaded inverse operator. */
 
     //Window widgets
     EventWindow* m_pEventWindow;                                          /**< Event widget which display the event view. */

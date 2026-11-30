@@ -65,7 +65,7 @@ namespace mne
 // mne FORWARD DECLARATIONS
 //=============================================================================================================
 
-class MNEInverseOperator;
+class InvOperator;
 class InvMeasDataSet;
 class MNENamedMatrix;
 
@@ -133,7 +133,7 @@ public:
      */
     static bool mne_read_meas_data_add(const std::filesystem::path& name,
                                        int set,
-                                       MNEInverseOperator* op,
+                                       InvOperator* op,
                                        MNENamedMatrix* fwd,
                                        const StringList& namesp,
                                        int nnamesp,
@@ -153,7 +153,7 @@ public:
      */
     static std::unique_ptr<InvMeasData> mne_read_meas_data(const std::filesystem::path& name,
                                                            int set,
-                                                           MNEInverseOperator* op,
+                                                           InvOperator* op,
                                                            MNENamedMatrix* fwd,
                                                            const StringList& namesp,
                                                            int nnamesp);
@@ -161,7 +161,7 @@ public:
 private:
     static bool read_evoked_set(const std::filesystem::path& name,
                                 int set,
-                                MNEInverseOperator* op,
+                                InvOperator* op,
                                 MNENamedMatrix* fwd,
                                 const StringList& namesp,
                                 int nnamesp,
@@ -181,7 +181,7 @@ public:
     float lowpass;                              /**< Low-pass filter setting (Hz). */
     std::unique_ptr<MNEProjOp> proj;            /**< SSP projection operator (may be @c nullptr). */
     std::unique_ptr<MNECTFCompDataSet> comp;    /**< Software gradient compensation data. */
-    MNEInverseOperator* op;                     /**< Associated inverse operator (not owned). */
+    InvOperator* op;                            /**< Associated inverse operator (not owned). */
     MNENamedMatrix* fwd;                        /**< Forward operator for dipole fitting (not owned). */
     std::unique_ptr<MNERawData> raw;            /**< Raw-data handle when data originates from a raw file. */
     StringList badlist;                         /**< List of bad channel names. */

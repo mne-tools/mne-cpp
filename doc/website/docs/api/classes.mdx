@@ -351,6 +351,7 @@ All 731 documented public classes in MNE-CPP, sorted alphabetically.
 | [InvCMNESettings](/docs/api/inv/inv-cmne-settings) | Inverse Library | `inv/minimum_norm/inv_cmne_settings.h` |
 | [InvConnectivity](/docs/api/inv/inv-connectivity) | Inverse Library | `inv/inv_connectivity.h` |
 | [InvConvenience](/docs/api/inv/inv-convenience) | Inverse Library | `inv/inv_convenience.h` |
+| [InvCorticalMap](/docs/api/inv/inv-cortical-map) | Inverse Library | `inv/inv_cortical_map.h` |
 | [InvDICS](/docs/api/inv/inv-dics) | Inverse Library | `inv/beamformer/inv_dics.h` |
 | [InvDipole](/docs/api/inv/inv-dipole) | Inverse Library | `inv/rap_music/inv_dipole.h` |
 | [InvDipoleFit](/docs/api/inv/inv-dipole-fit) | Inverse Library | `inv/dipole_fit/inv_dipole_fit.h` |
@@ -373,8 +374,10 @@ All 731 documented public classes in MNE-CPP, sorted alphabetically.
 | [InvMeasData](/docs/api/inv/inv-meas-data) | Inverse Library | `inv/inv_meas_data.h` |
 | [InvMeasDataSet](/docs/api/inv/inv-meas-data-set) | Inverse Library | `inv/inv_meas_data_set.h` |
 | [InvMinimumNorm](/docs/api/inv/inv-minimum-norm) | Inverse Library | `inv/minimum_norm/inv_minimum_norm.h` |
+| [InvMneData](/docs/api/inv/inv-mne-data) | Inverse Library | `inv/inv_mne_data.h` |
 | [InvMxne](/docs/api/inv/inv-mxne) | Inverse Library | `inv/sparse/inv_mxne.h` |
 | [InvMxneResult](/docs/api/inv/inv-mxne-result) | Inverse Library | `inv/sparse/inv_mxne.h` |
+| [InvOperator](/docs/api/inv/inv-operator) | Inverse Library | `inv/inv_operator.h` |
 | [InvPwlRapMusic](/docs/api/inv/inv-pwl-rap-music) | Inverse Library | `inv/rap_music/inv_pwl_rap_music.h` |
 | [InvRapMusic](/docs/api/inv/inv-rap-music) | Inverse Library | `inv/rap_music/inv_rap_music.h` |
 | [InvResolutionMatrix](/docs/api/inv/inv-resolution-matrix) | Inverse Library | `inv/inv_resolution_matrix.h` |
@@ -458,7 +461,6 @@ All 731 documented public classes in MNE-CPP, sorted alphabetically.
 | [MNEBemSurface](/docs/api/mne/mne-bem-surface) | MNE Library | `mne/mne_bem_surface.h` |
 | [MNEChSelection](/docs/api/mne/mne-ch-selection) | MNE Library | `mne/mne_ch_selection.h` |
 | [MNEClusterInfo](/docs/api/mne/mne-cluster-info) | MNE Library | `mne/mne_cluster_info.h` |
-| [MNECorticalMap](/docs/api/mne/mne-cortical-map) | MNE Library | `mne/mne_cortical_map.h` |
 | [MNECovMatrix](/docs/api/mne/mne-cov-matrix) | MNE Library | `mne/mne_cov_matrix.h` |
 | [MNECTFCompData](/docs/api/mne/mnectf-comp-data) | MNE Library | `mne/mne_ctf_comp_data.h` |
 | [MNECTFCompDataSet](/docs/api/mne/mnectf-comp-data-set) | MNE Library | `mne/mne_ctf_comp_data_set.h` |
@@ -470,10 +472,8 @@ All 731 documented public classes in MNE-CPP, sorted alphabetically.
 | [MNEForwardSolution](/docs/api/mne/mne-forward-solution) | MNE Library | `mne/mne_forward_solution.h` |
 | [MNEHemisphere](/docs/api/mne/mne-hemisphere) | MNE Library | `mne/mne_hemisphere.h` |
 | [MneICP](/docs/api/mne/mne-icp) | MNE Library | `mne/mne_icp.h` |
-| [MNEInverseOperator](/docs/api/mne/mne-inverse-operator) | MNE Library | `mne/mne_inverse_operator.h` |
 | [MNEMghTag](/docs/api/mne/mne-mgh-tag) | MNE Library | `mne/mne_mgh_tag.h` |
 | [MNEMghTagGroup](/docs/api/mne/mne-mgh-tag-group) | MNE Library | `mne/mne_mgh_tag_group.h` |
-| [MNEMneData](/docs/api/mne/mne-mne-data) | MNE Library | `mne/mne_mne_data.h` |
 | [MNEMorphMap](/docs/api/mne/mne-morph-map) | MNE Library | `mne/mne_morph_map.h` |
 | [MNEMshColorScaleDef](/docs/api/mne/mne-msh-color-scale-def) | MNE Library | `mne/mne_msh_color_scale_def.h` |
 | [MNEMshDisplaySurface](/docs/api/mne/mne-msh-display-surface) | MNE Library | `mne/mne_msh_display_surface.h` |
@@ -584,8 +584,8 @@ All 731 documented public classes in MNE-CPP, sorted alphabetically.
 | [RectShape](/docs/api/viz/rect-shape) | Visualization Library | `viz/figures/display_list.h` |
 | [RegionData](/docs/api/mne/region-data) | MNE Library | `mne/mne_forward_solution.h` |
 | [RegionDataOut](/docs/api/mne/region-data-out) | MNE Library | `mne/mne_forward_solution.h` |
-| [RegionMT](/docs/api/mne/region-mt) | MNE Library | `mne/mne_inverse_operator.h` |
-| [RegionMTOut](/docs/api/mne/region-mt-out) | MNE Library | `mne/mne_inverse_operator.h` |
+| [RegionMT](/docs/api/inv/region-mt) | Inverse Library | `inv/inv_operator.h` |
+| [RegionMTOut](/docs/api/inv/region-mt-out) | Inverse Library | `inv/inv_operator.h` |
 | [RejectionParams](/docs/api/core/rejection-params) | Core Library | `core/average_description.h` |
 | [RenderKey](/docs/api/viz/render-key) | Visualization Library | `viz/brain/rendertypes.h` |
 | [Report](/docs/api/report/report-class) | Report Library | `report/report.h` |

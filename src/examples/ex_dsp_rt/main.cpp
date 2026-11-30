@@ -35,7 +35,7 @@
 #include <mne/core/evoked_set.h>
 #include <mne/core/raw.h>
 #include <mne/mne/mne_forward_solution.h>
-#include <mne/mne/mne_inverse_operator.h>
+#include <mne/inv/inv_operator.h>
 
 #include <mne/viz/figures/figure_writer.h>
 #include <mne/viz/figures/font_library.h>
@@ -292,7 +292,7 @@ int main(int argc, char* argv[])
     const auto t0 = std::chrono::steady_clock::now();
     ok &= rtInvOp.update(noiseCov);
     const auto t1 = std::chrono::steady_clock::now();
-    const MNEInverseOperator inverse(*rawInfo, megFwd, noiseCov, 0.2f, 0.8f);
+    const InvOperator inverse(*rawInfo, megFwd, noiseCov, 0.2f, 0.8f);
     const auto t2 = std::chrono::steady_clock::now();
     const auto ms = [](auto d) {
         return std::chrono::duration<double, std::milli>(d).count();

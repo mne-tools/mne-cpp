@@ -19,6 +19,9 @@
 
 #include <mne/io/io.h>
 #include <mne/mne/mne.h>
+#include <mne/inv/inv_cortical_map.h>
+#include <mne/inv/inv_mne_data.h>
+#include <mne/inv/inv_operator.h>
 #include <mne/math/numerics.h>
 #include <mne/base/log.h>
 #include <mne/viz/backends/qt/plots/bar.h>
@@ -167,7 +170,7 @@ int main(int argc, char* argv[])
     //
     Info info = evoked.info;
 
-    MNEInverseOperator inverse_operator(info, t_clusteredFwd, noise_cov, 0.2f, 0.8f);
+    InvOperator inverse_operator(info, t_clusteredFwd, noise_cov, 0.2f, 0.8f);
 
     //
     // save clustered inverse

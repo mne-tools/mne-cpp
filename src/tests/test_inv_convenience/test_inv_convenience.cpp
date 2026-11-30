@@ -18,7 +18,7 @@
 #include <mne/inv/inv_source_estimate.h>
 #include <mne/inv/beamformer/inv_lcmv.h>
 #include <mne/inv/beamformer/inv_dics.h>
-#include <mne/mne/mne_inverse_operator.h>
+#include <mne/inv/inv_operator.h>
 #include <mne/core/covariance.h>
 
 //=============================================================================================================
@@ -207,7 +207,7 @@ private slots:
     void testApplyInverseEpochsEmpty()
     {
         std::vector<MatrixXd> epochs;
-        MNEInverseOperator inv;
+        InvOperator inv;
 
         const std::vector<InvSourceEstimate> results = apply_inverse_epochs(epochs, inv, 1.0f / 9.0f);
         QVERIFY(results.empty());

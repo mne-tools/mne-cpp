@@ -18,7 +18,7 @@
 
 #include <math.h>
 #include <mne/core/evoked_set.h>
-#include <mne/mne/mne_inverse_operator.h>
+#include <mne/inv/inv_operator.h>
 #include <mne/core/evoked.h>
 #include <mne/inv/inv_source_estimate.h>
 #include <mne/inv/minimum_norm/inv_minimum_norm.h>
@@ -104,7 +104,7 @@ int main(int argc, char* argv[])
     //
     //   Then the inverse operator
     //
-    MNEInverseOperator inverse_operator(t_fileInv);
+    InvOperator inverse_operator(t_fileInv);
 
     //
     // Compute inverse solution

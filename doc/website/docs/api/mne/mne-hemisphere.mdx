@@ -223,7 +223,7 @@ const Index lhSources = fwd.src.hemisphereAt(0)->nuse;
 
 Average a raw recording and compute an MNE, dSPM or sLORETA estimate with a parcellation-clustered forward solution.
 
-````cpp title="src/examples/ex_clustered_inverse_mne_raw/main.cpp, line 104"
+````cpp title="src/examples/ex_clustered_inverse_mne_raw/main.cpp, line 107"
     std::vector<Eigen::VectorXi> vertices;
     const MNEHemisphere* hemisphere = hemi < src.size() ? src.hemisphereAt(hemi) : nullptr;
     if (!hemisphere) {

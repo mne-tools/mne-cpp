@@ -44,7 +44,7 @@ const InvMxneResult mxne = InvMxne::compute(gain, measured, 0.5 * alphaMax, 1000
 ### apply_inverse_epochs(epochs, inverse, lambda2, method, tmin, tstep, pickNormal)
 
 ```cpp
-std::vector< [InvSourceEstimate](/docs/api/inv/inv-source-estimate) > apply_inverse_epochs(const std::vector< Eigen::MatrixXd > & epochs, const [MNEInverseOperator](/docs/api/mne/mne-inverse-operator) & inverse, float lambda2, std::string_view method, float tmin, float tstep, bool pickNormal);
+std::vector< [InvSourceEstimate](/docs/api/inv/inv-source-estimate) > apply_inverse_epochs(const std::vector< Eigen::MatrixXd > & epochs, const [InvOperator](/docs/api/inv/inv-operator) & inverse, float lambda2, std::string_view method, float tmin, float tstep, bool pickNormal);
 ```
 
 Apply inverse operator to each epoch in a list.
@@ -56,7 +56,7 @@ For each epoch (data matrix), applies the minimum norm inverse and returns a lis
 - **epochs** : *const std::vector&lt; Eigen::MatrixXd &gt; &*
   List of epoch data matrices (n_channels x n_times each).
 
-- **inverse** : *const [MNEInverseOperator](/docs/api/mne/mne-inverse-operator) &*
+- **inverse** : *const [InvOperator](/docs/api/inv/inv-operator) &*
   Pre-computed inverse operator.
 
 - **lambda2** : *float*
@@ -83,7 +83,7 @@ For each epoch (data matrix), applies the minimum norm inverse and returns a lis
 ### apply_inverse_raw(raw, inverse, lambda2, method, from, to, pickNormal)
 
 ```cpp
-[InvSourceEstimate](/docs/api/inv/inv-source-estimate) apply_inverse_raw(const [Raw](/docs/api/core/raw) & raw, const [MNEInverseOperator](/docs/api/mne/mne-inverse-operator) & inverse, float lambda2, std::string_view method, int from, int to, bool pickNormal);
+[InvSourceEstimate](/docs/api/inv/inv-source-estimate) apply_inverse_raw(const [Raw](/docs/api/core/raw) & raw, const [InvOperator](/docs/api/inv/inv-operator) & inverse, float lambda2, std::string_view method, int from, int to, bool pickNormal);
 ```
 
 Apply inverse operator to raw data.
@@ -95,7 +95,7 @@ Reads the requested range and applies the inverse operator with nave = 1. Equiva
 - **raw** : *const [Raw](/docs/api/core/raw) &*
   [`Raw`](/docs/api/core/raw) data object.
 
-- **inverse** : *const [MNEInverseOperator](/docs/api/mne/mne-inverse-operator) &*
+- **inverse** : *const [InvOperator](/docs/api/inv/inv-operator) &*
   Pre-computed inverse operator.
 
 - **lambda2** : *float*
@@ -149,7 +149,7 @@ A free-orientation forward is first converted to fixed orientation along the (pa
 ### estimate_snr(evoked, inverse)
 
 ```cpp
-std::pair< Eigen::VectorXd, Eigen::VectorXd > estimate_snr(const [Evoked](/docs/api/core/evoked) & evoked, const [MNEInverseOperator](/docs/api/mne/mne-inverse-operator) & inverse);
+std::pair< Eigen::VectorXd, Eigen::VectorXd > estimate_snr(const [Evoked](/docs/api/core/evoked) & evoked, const [InvOperator](/docs/api/inv/inv-operator) & inverse);
 ```
 
 Estimate the SNR of evoked data as a function of time.
@@ -161,7 +161,7 @@ Equivalent of MNE-Python's mne.minimum_norm.estimate_snr(): `snr` is the global 
 - **evoked** : *const [Evoked](/docs/api/core/evoked) &*
   [`Evoked`](/docs/api/core/evoked) data.
 
-- **inverse** : *const [MNEInverseOperator](/docs/api/mne/mne-inverse-operator) &*
+- **inverse** : *const [InvOperator](/docs/api/inv/inv-operator) &*
   Inverse operator.
 
 **Returns:**

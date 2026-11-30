@@ -1,18 +1,18 @@
 ---
-id: mne-cortical-map
-title: "mne::MNECorticalMap"
-sidebar_label: MNECorticalMap
-sidebar_position: 13
+id: inv-cortical-map
+title: "mne::InvCorticalMap"
+sidebar_label: InvCorticalMap
+sidebar_position: 59
 ---
 
-# MNECorticalMap
+# InvCorticalMap
 
-**Namespace:** `mne` &nbsp;·&nbsp; **Library:** MNE Library &nbsp;·&nbsp; **Source:** [`mne/mne_cortical_map.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/mne/mne_cortical_map.h)
+**Namespace:** `mne` &nbsp;·&nbsp; **Library:** Inverse Library &nbsp;·&nbsp; **Source:** [`inv/inv_cortical_map.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/inv/inv_cortical_map.h)
 
-`#include <mne/mne/mne_cortical_map.h>`
+`#include <mne/inv/inv_cortical_map.h>`
 
 ```cpp
-class mne::MNECorticalMap
+class mne::InvCorticalMap
 ```
 
 Builds the resolution matrix K G that maps source activity to its estimate.
@@ -21,20 +21,20 @@ Resolution matrix of an inverse operator
 
 ```cpp title="src/examples/ex_inv_api/main.cpp"
 // The same resolution matrix from a prepared inverse; the forward is rotated to the inverse's surface basis
-MNEInverseOperator prepared = inverse.prepare_inverse_operator(evoked.nave, lambda2, false, false);
+InvOperator prepared = inverse.prepare_inverse_operator(evoked.nave, lambda2, false, false);
 MatrixXd surfaceKernel;
 SparseMatrix<double> noNormals;
 std::vector<VectorXi> kernelVertices;
 prepared.assemble_kernel(FsLabel(), "MNE", false, surfaceKernel, noNormals, kernelVertices);
 prepared.getKernel() = surfaceKernel;
-const MatrixXd corticalMap = MNECorticalMap::makeCorticalMap(fwd, prepared, evoked.info);
+const MatrixXd corticalMap = InvCorticalMap::makeCorticalMap(fwd, prepared, evoked.info);
 ```
 
 ---
 
 ## Public Methods
 
-### MNECorticalMap()
+### InvCorticalMap()
 
 ---
 
@@ -51,7 +51,7 @@ K is the inverse operator kernel; G holds the rows of the forward gain for the k
 - **fwd** : *const [MNEForwardSolution](/docs/api/mne/mne-forward-solution) &*
   The forward solution containing the gain matrix.
 
-- **inv** : *const [MNEInverseOperator](/docs/api/mne/mne-inverse-operator) &*
+- **inv** : *const [InvOperator](/docs/api/inv/inv-operator) &*
   The inverse operator (must have been prepared / have a kernel).
 
 - **info** : *const [Info](/docs/api/core/info) &*
@@ -80,10 +80,10 @@ Inverse library: minimum-norm estimates, resolution matrices, label time courses
 std::vector<VectorXi> kernelVertices;
 prepared.assemble_kernel(FsLabel(), "MNE", false, surfaceKernel, noNormals, kernelVertices);
 prepared.getKernel() = surfaceKernel;
-const MatrixXd corticalMap = MNECorticalMap::makeCorticalMap(fwd, prepared, evoked.info);
+const MatrixXd corticalMap = InvCorticalMap::makeCorticalMap(fwd, prepared, evoked.info);
 // mne K (Cartesian) times the Cartesian gain, the same product in one basis: trace 26.1330, Frobenius norm 6.13353
 ok &= expect(corticalMap.rows() == 210 && corticalMap.cols() == 210 && near(corticalMap.trace(), 26.133038866971994, 1e-4) && near(corticalMap.norm(), 6.13352636100184, 1e-4),
-             "MNECorticalMap: K G in the inverse's surface basis matches mne");
+             "InvCorticalMap: K G in the inverse's surface basis matches mne");
 ````
 
 ## Authors of this file

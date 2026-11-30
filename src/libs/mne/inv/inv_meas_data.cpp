@@ -22,7 +22,7 @@
 #include "inv_meas_data.h"
 
 #include "inv_meas_data_set.h"
-#include <mne/mne/mne_inverse_operator.h>
+#include "inv_operator.h"
 #include <mne/mne/mne_types.h>
 #include <mne/mne/mne_named_matrix.h>
 #include <mne/base/log.h>
@@ -124,7 +124,7 @@ void InvMeasData::adjust_baselines(float bmin, float bmax)
 
 bool InvMeasData::read_evoked_set(const std::filesystem::path& name,
                                   int set,
-                                  MNEInverseOperator* op,
+                                  InvOperator* op,
                                   MNENamedMatrix* fwd,
                                   const StringList& namesp,
                                   int nnamesp,
@@ -376,7 +376,7 @@ bool InvMeasData::read_evoked_set(const std::filesystem::path& name,
 
 std::unique_ptr<InvMeasData> InvMeasData::mne_read_meas_data(const std::filesystem::path& name,
                                                              int set,
-                                                             MNEInverseOperator* op,
+                                                             InvOperator* op,
                                                              MNENamedMatrix* fwd,
                                                              const StringList& namesp,
                                                              int nnamesp)
@@ -391,7 +391,7 @@ std::unique_ptr<InvMeasData> InvMeasData::mne_read_meas_data(const std::filesyst
 
 bool InvMeasData::mne_read_meas_data_add(const std::filesystem::path& name,
                                          int set,
-                                         MNEInverseOperator* op,
+                                         InvOperator* op,
                                          MNENamedMatrix* fwd,
                                          const StringList& namesp,
                                          int nnamesp,

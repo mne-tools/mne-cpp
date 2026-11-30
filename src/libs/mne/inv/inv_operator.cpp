@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: BSD-3-Clause
  * Copyright (c) 2012-2026 MNE-CPP Authors
  *
- * @file     mne_inverse_operator.cpp
+ * @file     inv_operator.cpp
  * @author   Matti Hamalainen <msh@nmr.mgh.harvard.edu>;
  *           Christoph Dinh <christoph.dinh@mne-cpp.org>;
  *           Lorenz Esch <lorenz.esch@tu-ilmenau.de>;
@@ -12,7 +12,7 @@
  *           Andreas Griesshammer <ag@fieldlineinc.com>
  * @since    0.1.0
  * @date     October 2012
- * @brief    Implementation of @ref mne::MNEInverseOperator.
+ * @brief    Implementation of @ref mne::InvOperator.
  *
  * Implements FIFF read of the @c FIFFB_MNE_INVERSE_SOLUTION block, the
  * @c prepare_inverse_operator step (whitener + SVD scaling for a given
@@ -25,7 +25,7 @@
 // INCLUDES
 //=============================================================================================================
 
-#include "mne_inverse_operator.h"
+#include "inv_operator.h"
 
 #include <mne/core/channel_name.h>
 #include <mne/base/log.h>
@@ -60,32 +60,32 @@ using namespace Eigen;
 // DEFINE MEMBER METHODS
 //=============================================================================================================
 
-MNEInverseOperator::MNEInverseOperator(const std::filesystem::path& path)
-: MNEInverseOperator(read(path).value())
+InvOperator::InvOperator(const std::filesystem::path& path)
+: InvOperator(read(path).value())
 {
 }
 
 //=============================================================================================================
 
-MNEInverseOperator::MNEInverseOperator(const Info& info,
-                                       const MNEForwardSolution& forward,
-                                       const Covariance& p_noise_cov,
-                                       float loose,
-                                       float depth,
-                                       bool fixed,
-                                       bool limit_depth_chs)
-: MNEInverseOperator(make_inverse_operator(info, forward, p_noise_cov, loose, depth, fixed, limit_depth_chs))
+InvOperator::InvOperator(const Info& info,
+                         const MNEForwardSolution& forward,
+                         const Covariance& p_noise_cov,
+                         float loose,
+                         float depth,
+                         bool fixed,
+                         bool limit_depth_chs)
+: InvOperator(make_inverse_operator(info, forward, p_noise_cov, loose, depth, fixed, limit_depth_chs))
 {
 }
 
 //=============================================================================================================
 
-bool MNEInverseOperator::assemble_kernel(const FsLabel& label,
-                                         const std::string& method,
-                                         bool pick_normal,
-                                         MatrixXd& K,
-                                         SparseMatrix<double>& noise_norm,
-                                         std::vector<VectorXi>& vertno)
+bool InvOperator::assemble_kernel(const FsLabel& label,
+                                  const std::string& method,
+                                  bool pick_normal,
+                                  MatrixXd& K,
+                                  SparseMatrix<double>& noise_norm,
+                                  std::vector<VectorXi>& vertno)
 {
     MatrixXd t_eigen_leads = eigen_leads.data;
     MatrixXd t_source_cov = source_cov.data;
@@ -205,7 +205,7 @@ bool MNEInverseOperator::assemble_kernel(const FsLabel& label,
 
 //=============================================================================================================
 
-bool MNEInverseOperator::check_ch_names(const Info& measInfo) const
+bool InvOperator::check_ch_names(const Info& measInfo) const
 {
     StringList inv_ch_names = this->eigen_fields.col_names;
 
@@ -245,7 +245,7 @@ bool MNEInverseOperator::check_ch_names(const Info& measInfo) const
 
 //=============================================================================================================
 
-MatrixXd MNEInverseOperator::cluster_kernel(const FsAnnotationSet& p_AnnotationSet, std::int32_t p_iClusterSize, MatrixXd& p_D, const std::string& p_sMethod) const
+MatrixXd InvOperator::cluster_kernel(const FsAnnotationSet& p_AnnotationSet, std::int32_t p_iClusterSize, MatrixXd& p_D, const std::string& p_sMethod) const
 {
     Log::info("Cluster kernel using {}.\n", p_sMethod);
 
@@ -474,16 +474,16 @@ MatrixXd MNEInverseOperator::cluster_kernel(const FsAnnotationSet& p_AnnotationS
 
 //=============================================================================================================
 
-MNEInverseOperator MNEInverseOperator::make_inverse_operator(const Info& info,
-                                                             MNEForwardSolution forward,
-                                                             const Covariance& p_noise_cov,
-                                                             float loose,
-                                                             float depth,
-                                                             bool fixed,
-                                                             bool limit_depth_chs)
+InvOperator InvOperator::make_inverse_operator(const Info& info,
+                                               MNEForwardSolution forward,
+                                               const Covariance& p_noise_cov,
+                                               float loose,
+                                               float depth,
+                                               bool fixed,
+                                               bool limit_depth_chs)
 {
     bool is_fixed_ori = forward.isFixedOrient();
-    MNEInverseOperator inv;
+    InvOperator inv;
 
     // Loose and fixed constraints are relative to the cortical normal, as in mne-python's _prepare_forward.
     if (!is_fixed_ori && (fixed || loose < 1.0f)) {
@@ -703,14 +703,14 @@ MNEInverseOperator MNEInverseOperator::make_inverse_operator(const Info& info,
 
 //=============================================================================================================
 
-MNEInverseOperator MNEInverseOperator::prepare_inverse_operator(std::int32_t nAve, float lambda2, bool dSPM, bool sLORETA) const
+InvOperator InvOperator::prepare_inverse_operator(std::int32_t nAve, float lambda2, bool dSPM, bool sLORETA) const
 {
     if (nAve <= 0) {
         Log::critical("The number of averages should be positive\n");
-        return MNEInverseOperator();
+        return InvOperator();
     }
     Log::info("Preparing the inverse operator for use...\n");
-    MNEInverseOperator inv(*this);
+    InvOperator inv(*this);
     //
     //   Scale some of the stuff
     //
@@ -832,7 +832,7 @@ MNEInverseOperator MNEInverseOperator::prepare_inverse_operator(std::int32_t nAv
 
 //=============================================================================================================
 
-Expected<MNEInverseOperator> MNEInverseOperator::read(const std::filesystem::path& path)
+Expected<InvOperator> InvOperator::read(const std::filesystem::path& path)
 {
     auto opened = FiffStream::open(path);
     if (!opened) {
@@ -860,7 +860,7 @@ Expected<MNEInverseOperator> MNEInverseOperator::read(const std::filesystem::pat
     //
     //   Methods and source orientations
     //
-    MNEInverseOperator inv;
+    InvOperator inv;
     std::optional<FiffTag> t_pTag;
     if (t_pTag = invs->find_tag(t_pStream, FIFF_MNE_INCLUDED_METHODS); !t_pTag) {
         return fail(ErrorCode::Format, "no included methods in {}", name);
@@ -1024,7 +1024,7 @@ Expected<MNEInverseOperator> MNEInverseOperator::read(const std::filesystem::pat
 
 //=============================================================================================================
 
-Expected<void> MNEInverseOperator::write(const std::filesystem::path& path) const
+Expected<void> InvOperator::write(const std::filesystem::path& path) const
 {
     auto stream = FiffStream::start_file(path);
     if (!stream) {
@@ -1037,7 +1037,7 @@ Expected<void> MNEInverseOperator::write(const std::filesystem::path& path) cons
 
 //=============================================================================================================
 
-void MNEInverseOperator::write_to_stream(FiffStream& stream) const
+void InvOperator::write_to_stream(FiffStream& stream) const
 {
     stream.start_block(FIFFB_MNE_INVERSE_SOLUTION);
 

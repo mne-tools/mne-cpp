@@ -23,7 +23,9 @@
 #include <mne/core/info.h>
 
 #include <mne/mne/mne.h>
-#include <mne/mne/mne_inverse_operator.h>
+#include <mne/inv/inv_cortical_map.h>
+#include <mne/inv/inv_mne_data.h>
+#include <mne/inv/inv_operator.h>
 #include <mne/inv/inv_source_estimate.h>
 #include <mne/mne/mne_source_spaces.h>
 
@@ -96,7 +98,7 @@ private:
     bool m_bDataAvailable; /**< Whether test data was found. */
 
     // Shared results for multi-test use
-    MNEInverseOperator m_invOp;  /**< Inverse operator. */
+    InvOperator m_invOp;         /**< Inverse operator. */
     InvSourceEstimate m_stcDSPM; /**< dSPM result for reuse. */
 
     static const float s_fSNR;
@@ -176,7 +178,7 @@ void TestComputeRawInverse::initTestCase()
 
     // Read the inverse operator once for reuse
     const std::filesystem::path invFile = m_sInvFile.toStdU16String();
-    m_invOp = MNEInverseOperator(invFile);
+    m_invOp = InvOperator(invFile);
     QVERIFY2(m_invOp.eigen_leads.data.size() > 0, "Failed to read inverse operator");
     printf("  Inverse operator: %d channels, %d sources\n", m_invOp.nchan, m_invOp.nsource);
 }

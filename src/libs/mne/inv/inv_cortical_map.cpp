@@ -3,11 +3,11 @@
  * SPDX-License-Identifier: BSD-3-Clause
  * Copyright (c) 2026 MNE-CPP Authors
  *
- * @file     mne_cortical_map.cpp
+ * @file     inv_cortical_map.cpp
  * @author   Christoph Dinh <christoph.dinh@mne-cpp.org>
  * @since    2.2.0
  * @date     April 2026
- * @brief    Implementation of @ref mne::MNECorticalMap.
+ * @brief    Implementation of @ref mne::InvCorticalMap.
  *
  * Implements binary read of the FreeSurfer @c .map file and the
  * construction of the per-vertex weight table.
@@ -17,12 +17,12 @@
 // INCLUDES
 //=============================================================================================================
 
-#include "mne_cortical_map.h"
+#include "inv_cortical_map.h"
 #include <mne/core/channel_name.h>
 #include <mne/base/log.h>
 #include <mne/base/string_utils.h>
-#include "mne_forward_solution.h"
-#include "mne_inverse_operator.h"
+#include <mne/mne/mne_forward_solution.h>
+#include "inv_operator.h"
 
 #include <mne/core/info.h>
 #include <mne/core/named_matrix.h>
@@ -38,20 +38,20 @@ using namespace Eigen;
 // DEFINE MEMBER METHODS
 //=============================================================================================================
 
-MatrixXd MNECorticalMap::makeCorticalMap(
+MatrixXd InvCorticalMap::makeCorticalMap(
     const MNEForwardSolution& fwd,
-    const MNEInverseOperator& inv,
+    const InvOperator& inv,
     [[maybe_unused]] const Info& info)
 {
     // Get the inverse kernel (nSources x nChannels)
-    const MatrixXd& kernel = const_cast<MNEInverseOperator&>(inv).getKernel();
+    const MatrixXd& kernel = const_cast<InvOperator&>(inv).getKernel();
     if (kernel.rows() == 0 || kernel.cols() == 0) {
-        mne::Log::warning("MNECorticalMap::makeCorticalMap - Inverse kernel is empty. Make sure the inverse operator has been prepared (assemble_kernel).");
+        mne::Log::warning("InvCorticalMap::makeCorticalMap - Inverse kernel is empty. Make sure the inverse operator has been prepared (assemble_kernel).");
         return MatrixXd();
     }
 
     if (fwd.sol.data.rows() == 0) {
-        mne::Log::warning("MNECorticalMap::makeCorticalMap - Forward solution is empty.");
+        mne::Log::warning("InvCorticalMap::makeCorticalMap - Forward solution is empty.");
         return MatrixXd();
     }
     // A loose inverse kernel is in surface coordinates; rotate a Cartesian free forward to match
@@ -70,7 +70,7 @@ MatrixXd MNECorticalMap::makeCorticalMap(
         for (int c = 0; c < static_cast<int>(invChannels.size()); ++c) {
             const int row = static_cast<int>(mne::channel_index(matched.sol.row_names, invChannels[c]));
             if (row < 0) {
-                mne::Log::warning("MNECorticalMap::makeCorticalMap - Channel {} is not in the forward solution.", invChannels[c]);
+                mne::Log::warning("InvCorticalMap::makeCorticalMap - Channel {} is not in the forward solution.", invChannels[c]);
                 return MatrixXd();
             }
             picked.row(c) = gain.row(row);
@@ -80,7 +80,7 @@ MatrixXd MNECorticalMap::makeCorticalMap(
 
     // Verify dimension compatibility
     if (kernel.cols() != gain.rows()) {
-        mne::Log::warning("MNECorticalMap::makeCorticalMap - Dimension mismatch: kernel is {} x {}, gain is {} x {}", kernel.rows(), kernel.cols(), gain.rows(), gain.cols());
+        mne::Log::warning("InvCorticalMap::makeCorticalMap - Dimension mismatch: kernel is {} x {}, gain is {} x {}", kernel.rows(), kernel.cols(), gain.rows(), gain.cols());
         return MatrixXd();
     }
 

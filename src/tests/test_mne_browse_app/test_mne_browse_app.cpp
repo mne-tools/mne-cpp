@@ -40,7 +40,7 @@
 #include <mne/io/fiff/fiff_tag.h>
 #include <mne/mna/mna_io.h>
 #include <mne/mne/mne_forward_solution.h>
-#include <mne/mne/mne_inverse_operator.h>
+#include <mne/inv/inv_operator.h>
 #include <mne/inv/inv_source_estimate.h>
 #include <mne/mna/mna_project.h>
 #include <mne/io/fiff/fiff_raw_io.h>
@@ -584,7 +584,7 @@ void TestMneBrowseApp::exportsSourceEstimatesLikePython()
     const QString invPath = dir.filePath("sample-inv.fif");
     {
         const mne::MNEForwardSolution fwd(fwdPath.toStdU16String());
-        mne::MNEInverseOperator inv = mne::MNEInverseOperator::make_inverse_operator(
+        mne::InvOperator inv = mne::InvOperator::make_inverse_operator(
             mne::read_raw_fif(rawPath.toStdString()).value().info, fwd, mne::read_cov(covPath.toStdString()).value(), 0.2f, 0.8f);
         QVERIFY(inv.write(invPath.toStdU16String()));
     }

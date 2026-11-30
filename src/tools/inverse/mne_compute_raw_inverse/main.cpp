@@ -28,7 +28,9 @@
 #include <mne/io/fiff/fiff_stream.h>
 #include <mne/io/fiff/fiff_dir_node.h>
 #include <mne/mne/mne.h>
-#include <mne/mne/mne_inverse_operator.h>
+#include <mne/inv/inv_cortical_map.h>
+#include <mne/inv/inv_mne_data.h>
+#include <mne/inv/inv_operator.h>
 #include <mne/inv/inv_source_estimate.h>
 #include <mne/mne/mne_source_spaces.h>
 #include <mne/inv/minimum_norm/inv_minimum_norm.h>
@@ -218,7 +220,7 @@ static StringList findLabelsInDir(const std::string& dir)
 //=============================================================================================================
 
 static InvSourceEstimate processLabel(const std::string& labelFile,
-                                      const MNEInverseOperator& invOp,
+                                      const InvOperator& invOp,
                                       const MatrixXd& data,
                                       float tmin,
                                       float tstep,
@@ -279,7 +281,7 @@ static InvSourceEstimate processLabel(const std::string& labelFile,
 //=============================================================================================================
 
 static InvSourceEstimate processLabelDir(const std::string& labelDir,
-                                         const MNEInverseOperator& invOp,
+                                         const InvOperator& invOp,
                                          const MatrixXd& data,
                                          float tmin,
                                          float tstep,
@@ -548,12 +550,12 @@ int main(int argc, char* argv[])
     //=========================================================================================================
 
     Log::info("\nReading the inverse operator...");
-    auto inverseOperatorRead = MNEInverseOperator::read(path_from_utf8(invName));
+    auto inverseOperatorRead = InvOperator::read(path_from_utf8(invName));
     if (!inverseOperatorRead) {
         Log::critical("{}", inverseOperatorRead.error().what());
         return 1;
     }
-    MNEInverseOperator& inverseOperator = *inverseOperatorRead;
+    InvOperator& inverseOperator = *inverseOperatorRead;
     Log::info("  Inverse operator read successfully.");
     Log::info("  {} channels, {} sources", inverseOperator.nchan, inverseOperator.nsource);
 

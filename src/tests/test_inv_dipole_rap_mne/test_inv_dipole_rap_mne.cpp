@@ -35,7 +35,7 @@
 #include <mne/core/info.h>
 
 #include <mne/mne/mne_forward_solution.h>
-#include <mne/mne/mne_inverse_operator.h>
+#include <mne/inv/inv_operator.h>
 #include <mne/mne/mne_source_spaces.h>
 
 #include <mne/inv/inv_source_estimate.h>
@@ -77,7 +77,7 @@ private:
     MNEForwardSolution m_fwd;
     Covariance m_noiseCov;
     Info m_info;
-    MNEInverseOperator m_invOp;
+    InvOperator m_invOp;
 
     QString rawPath() const
     {
@@ -188,7 +188,7 @@ void TestInvDipoleRapMne::initTestCase()
     QString invPath = m_sMneSamplePath + "/MEG/sample/sample_audvis-meg-oct-6-meg-inv.fif";
     if (QFile::exists(invPath)) {
         m_bMneSampleAvailable = true;
-        m_invOp = MNEInverseOperator(invPath.toStdU16String());
+        m_invOp = InvOperator(invPath.toStdU16String());
         QVERIFY2(m_invOp.nsource > 0, "Failed to load inverse operator");
     } else {
         Log::debug("MNE sample data not found at {} — inverse operator tests will be skipped", m_sMneSamplePath.toStdString());

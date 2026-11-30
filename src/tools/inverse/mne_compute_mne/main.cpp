@@ -32,7 +32,9 @@
 #include <mne/io/fiff/fiff_stream.h>
 
 #include <mne/mne/mne.h>
-#include <mne/mne/mne_inverse_operator.h>
+#include <mne/inv/inv_cortical_map.h>
+#include <mne/inv/inv_mne_data.h>
+#include <mne/inv/inv_operator.h>
 #include <mne/mne/mne_forward_solution.h>
 #include <mne/inv/inv_source_estimate.h>
 #include <mne/mne/mne_source_spaces.h>
@@ -448,7 +450,7 @@ static bool writeDipFile(const std::string& fileName,
  * @param[in] data    Data of the inverse operator's channels (nChannels x nTimes).
  * @return The predicted data (nChannels x nTimes).
  */
-static MatrixXd predictedData(const MNEInverseOperator& inv, const MatrixXd& data)
+static MatrixXd predictedData(const InvOperator& inv, const MatrixXd& data)
 {
     const MatrixXd& fields = inv.eigen_fields.data;
     const VectorXd weights = inv.sing.cwiseProduct(inv.reginv);
@@ -773,12 +775,12 @@ int main(int argc, char* argv[])
     Log::info("========================================");
     Log::info("Reading inverse operator from {}...", invName);
 
-    auto invOpRead = MNEInverseOperator::read(path_from_utf8(invName));
+    auto invOpRead = InvOperator::read(path_from_utf8(invName));
     if (!invOpRead) {
         Log::critical("{}", invOpRead.error().what());
         return 1;
     }
-    MNEInverseOperator& invOp = *invOpRead;
+    InvOperator& invOp = *invOpRead;
 
     Log::info("  Inverse operator: {} sources, {} channels", invOp.nsource, invOp.nchan);
     Log::info("  Source orientation: {}", invOp.isFixedOrient() ? "fixed" : "free");

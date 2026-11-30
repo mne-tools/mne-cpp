@@ -53,7 +53,7 @@
 #include <mne/inv/inv_meas_data.h>
 #include <mne/inv/inv_meas_data_set.h>
 #include <mne/mne/mne_named_matrix.h>
-#include <mne/mne/mne_inverse_operator.h>
+#include <mne/inv/inv_operator.h>
 #include <mne/mne/mne_types.h>
 #include <mne/io/fiff/fiff_raw_io.h>
 

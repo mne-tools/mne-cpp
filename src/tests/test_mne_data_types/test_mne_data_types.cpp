@@ -21,7 +21,7 @@
 #include <mne/mne/mne_bem.h>
 #include <mne/mne/mne_bem_surface.h>
 #include <mne/mne/mne_forward_solution.h>
-#include <mne/mne/mne_inverse_operator.h>
+#include <mne/inv/inv_operator.h>
 #include <mne/inv/inv_source_estimate.h>
 #include <mne/core/epochs.h>
 #include <mne/mne/mne_named_matrix.h>
@@ -31,6 +31,8 @@
 #include <mne/mne/mne_source_space.h>
 #include <mne/mne/mne_proj_op.h>
 #include <mne/mne/mne.h>
+#include <mne/inv/inv_cortical_map.h>
+#include <mne/inv/inv_mne_data.h>
 #include <mne/inv/inv_meas_data.h>
 #include <mne/inv/inv_meas_data_set.h>
 #include <mne/mne/mne_global.h>
@@ -321,24 +323,24 @@ private slots:
     }
 
     //=========================================================================
-    // MNEInverseOperator
+    // InvOperator
     //=========================================================================
     void invOp_defaultCtor()
     {
-        MNEInverseOperator inv;
+        InvOperator inv;
         QVERIFY(!inv.isFixedOrient());
     }
 
     void invOp_copyCtor()
     {
-        MNEInverseOperator inv;
-        MNEInverseOperator copy(inv);
+        InvOperator inv;
+        InvOperator copy(inv);
         QVERIFY(!copy.isFixedOrient());
     }
 
     void invOp_kernel()
     {
-        MNEInverseOperator inv;
+        InvOperator inv;
         MatrixXd kernel = inv.getKernel();
         QCOMPARE(kernel.rows(), 0);
     }
@@ -543,7 +545,7 @@ private slots:
     }
 
     //=========================================================================
-    // MNEInverseOperator — extended coverage
+    // InvOperator — extended coverage
     //=========================================================================
     void invOp_readFromFile()
     {
@@ -558,7 +560,7 @@ private slots:
         }
         if (!QFile::exists(invPath))
             QSKIP("Inverse operator file not found");
-        MNEInverseOperator inv(invPath.toStdU16String());
+        InvOperator inv(invPath.toStdU16String());
 
         // Verify construction loaded data
         QVERIFY(inv.noise_cov.data.rows() > 0);
@@ -913,7 +915,7 @@ private slots:
     }
 
     //=========================================================================
-    // MNEInverseOperator — prepare and write
+    // InvOperator — prepare and write
     //=========================================================================
     void invOp_prepareAndKernel()
     {
@@ -927,12 +929,12 @@ private slots:
         if (!QFile::exists(invPath))
             QSKIP("Inverse operator file not found");
 
-        MNEInverseOperator invOp(invPath.toStdU16String());
+        InvOperator invOp(invPath.toStdU16String());
         QVERIFY(invOp.noise_cov.data.rows() > 0);
 
         // Prepare inverse operator
         float lambda2 = 1.0f / 9.0f;
-        MNEInverseOperator prepared = invOp.prepare_inverse_operator(1, lambda2, false, false);
+        InvOperator prepared = invOp.prepare_inverse_operator(1, lambda2, false, false);
         QVERIFY(prepared.eigen_leads.data.rows() > 0);
     }
 
@@ -948,12 +950,12 @@ private slots:
         if (!QFile::exists(invPath))
             QSKIP("Inverse operator file not found");
 
-        const MNEInverseOperator invOp(invPath.toStdU16String());
+        const InvOperator invOp(invPath.toStdU16String());
 
         QTemporaryDir dir;
         const std::filesystem::path path = dir.filePath("round-trip-inv.fif").toStdU16String();
         QVERIFY(invOp.write(path));
-        const MNEInverseOperator invRead(path);
+        const InvOperator invRead(path);
 
         // Comparing only nsource would pass even if every other field were
         // lost. The unit in particular used to be dropped, because the writer

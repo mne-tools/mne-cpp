@@ -21,7 +21,7 @@
 #include <mne/inv/hpi/inv_sensor_set.h>
 #include <mne/inv/inv_meas_data.h>
 #include <mne/inv/inv_meas_data_set.h>
-#include <mne/mne/mne_inverse_operator.h>
+#include <mne/inv/inv_operator.h>
 #include <mne/mne/mne_forward_solution.h>
 #include <mne/inv/inv_source_estimate.h>
 #include <mne/mne/mne_source_spaces.h>
@@ -398,17 +398,17 @@ private slots:
     }
 
     //=========================================================================
-    // MNEInverseOperator
+    // InvOperator
     //=========================================================================
     void mneInverseOp_defaultCtor()
     {
-        mne::MNEInverseOperator mio;
+        mne::InvOperator mio;
         QCOMPARE(mio.nchan, -1);
         QCOMPARE(mio.nsource, -1);
     }
 
     //=========================================================================
-    // InvMinimumNorm (construct with empty MNEInverseOperator)
+    // InvMinimumNorm (construct with empty InvOperator)
     //=========================================================================
 
 
@@ -435,7 +435,7 @@ private slots:
         if (fwd.empty() || noiseCov.empty())
             QSKIP("Data load failed");
 
-        mne::MNEInverseOperator invOp = mne::MNEInverseOperator::make_inverse_operator(
+        mne::InvOperator invOp = mne::InvOperator::make_inverse_operator(
             raw.info, fwd, noiseCov, 0.2f, 0.8f, false, true);
 
         QVERIFY(invOp.nchan > 0);
@@ -465,7 +465,7 @@ private slots:
         Covariance noiseCov = read_cov(covFile.fileName().toStdString()).value();
         Raw raw = read_raw_fif(rawPath.toStdString()).value();
 
-        mne::MNEInverseOperator invOp = mne::MNEInverseOperator::make_inverse_operator(
+        mne::InvOperator invOp = mne::InvOperator::make_inverse_operator(
             raw.info, fwd, noiseCov, 0.2f, 0.8f, false, true);
         if (invOp.nchan == 0)
             QSKIP("Inverse operator build failed");
@@ -508,7 +508,7 @@ private slots:
         Covariance noiseCov = read_cov(covFile.fileName().toStdString()).value();
         Raw raw = read_raw_fif(rawPath.toStdString()).value();
 
-        mne::MNEInverseOperator invOp = mne::MNEInverseOperator::make_inverse_operator(
+        mne::InvOperator invOp = mne::InvOperator::make_inverse_operator(
             raw.info, fwd, noiseCov, 0.2f, 0.8f, false, true);
         if (invOp.nchan == 0)
             QSKIP("Inverse operator build failed");
@@ -550,7 +550,7 @@ private slots:
         Covariance noiseCov = read_cov(covFile.fileName().toStdString()).value();
         Raw raw = read_raw_fif(rawPath.toStdString()).value();
 
-        mne::MNEInverseOperator invOp = mne::MNEInverseOperator::make_inverse_operator(
+        mne::InvOperator invOp = mne::InvOperator::make_inverse_operator(
             raw.info, fwd, noiseCov, 0.2f, 0.8f, false, true);
         if (invOp.nchan == 0)
             QSKIP("Inverse operator build failed");
@@ -591,7 +591,7 @@ private slots:
         Covariance noiseCov = read_cov(covFile.fileName().toStdString()).value();
         Raw raw = read_raw_fif(rawPath.toStdString()).value();
 
-        mne::MNEInverseOperator invOp = mne::MNEInverseOperator::make_inverse_operator(
+        mne::InvOperator invOp = mne::InvOperator::make_inverse_operator(
             raw.info, fwd, noiseCov, 0.2f, 0.8f, false, true);
         if (invOp.nchan == 0)
             QSKIP("Inverse operator build failed");
@@ -603,7 +603,7 @@ private slots:
         QVERIFY(invOp.write(tmpPath.toStdU16String()));
         QVERIFY(QFile::exists(tmpPath));
 
-        mne::MNEInverseOperator invOp2(tmpPath.toStdU16String());
+        mne::InvOperator invOp2(tmpPath.toStdU16String());
         QVERIFY(invOp2.nchan > 0);
         QCOMPARE(invOp2.nsource, invOp.nsource);
         QCOMPARE(invOp2.nchan, invOp.nchan);

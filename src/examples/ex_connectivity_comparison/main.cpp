@@ -36,6 +36,9 @@
 #include <mne/inv/inv_source_estimate.h>
 #include <mne/core/epochs.h>
 #include <mne/mne/mne.h>
+#include <mne/inv/inv_cortical_map.h>
+#include <mne/inv/inv_mne_data.h>
+#include <mne/inv/inv_operator.h>
 #include <mne/inv/minimum_norm/inv_minimum_norm.h>
 #include <mne/base/log.h>
 #include <mne/core/events.h>
@@ -455,11 +458,11 @@ int main(int argc, char* argv[])
             t_clusteredFwd = t_Fwd;
         }
 
-        MNEInverseOperator inverse_operator(raw.info,
-                                            t_clusteredFwd,
-                                            noise_cov,
-                                            0.2f,
-                                            0.8f);
+        InvOperator inverse_operator(raw.info,
+                                     t_clusteredFwd,
+                                     noise_cov,
+                                     0.2f,
+                                     0.8f);
 
         // Compute inverse solution
         InvMinimumNorm minimumNorm(inverse_operator, lambda2, method.toStdString());

@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: BSD-3-Clause
  * Copyright (c) 2012-2026 MNE-CPP Authors
  *
- * @file     mne_inverse_operator.h
+ * @file     inv_operator.h
  * @author   Matti Hamalainen <msh@nmr.mgh.harvard.edu>;
  *           Christoph Dinh <christoph.dinh@mne-cpp.org>;
  *           Christof Pieloth <pieloth@labp.htwk-leipzig.de>;
@@ -15,7 +15,7 @@
  * @date     October 2012
  * @brief    Pre-computed inverse operator (whitened SVD of the forward model) for MNE/dSPM/sLORETA.
  *
- * @ref mne::MNEInverseOperator is the C++ port of @c -inv.fif: it
+ * @ref mne::InvOperator is the C++ port of @c -inv.fif: it
  * stores the noise covariance, the source covariance, the orientation
  * priors and the left/right singular vectors needed to assemble the
  * Tikhonov-regularised inverse for a given SNR and method (MNE, dSPM,
@@ -26,16 +26,16 @@
  * @c MNESourceEstimate time courses.
  */
 
-#ifndef MNE_INVERSE_OPERATOR_H
-#define MNE_INVERSE_OPERATOR_H
+#ifndef INV_OPERATOR_H
+#define INV_OPERATOR_H
 
 //=============================================================================================================
 // INCLUDES
 //=============================================================================================================
 
-#include "mne_global.h"
-#include "mne_source_spaces.h"
-#include "mne_forward_solution.h"
+#include "inv_global.h"
+#include <mne/mne/mne_source_spaces.h>
+#include <mne/mne/mne_forward_solution.h>
 #include <mne/io/fiff/fiff_types.h>
 #include <mne/base/error.h>
 #include <mne/core/named_matrix.h>
@@ -131,14 +131,14 @@ struct RegionMT
  *
  * @snippet ex_inv_api/main.cpp mne_inverse_cluster_kernel
  */
-class MNESHARED_EXPORT MNEInverseOperator
+class INVSHARED_EXPORT InvOperator
 {
 public:
     //=========================================================================================================
     /**
      * @brief Constructs an empty inverse operator with invalid sentinel values.
      */
-    MNEInverseOperator() = default;
+    InvOperator() = default;
 
     //=========================================================================================================
     /**
@@ -146,7 +146,7 @@ public:
      *
      * @param[in] path   The -inv.fif file.
      */
-    explicit MNEInverseOperator(const std::filesystem::path& path);
+    explicit InvOperator(const std::filesystem::path& path);
 
     //=========================================================================================================
     /**
@@ -160,13 +160,13 @@ public:
      * @param[in] fixed              If true, use fixed source orientations normal to the cortical mantle.
      * @param[in] limit_depth_chs    If true, restrict depth weighting to gradiometers (or magnetometers/EEG as fallback).
      */
-    MNEInverseOperator(const mne::Info& info,
-                       const MNEForwardSolution& forward,
-                       const mne::Covariance& noiseCov,
-                       float loose = 0.2f,
-                       float depth = 0.8f,
-                       bool fixed = false,
-                       bool limit_depth_chs = true);
+    InvOperator(const mne::Info& info,
+                const MNEForwardSolution& forward,
+                const mne::Covariance& noiseCov,
+                float loose = 0.2f,
+                float depth = 0.8f,
+                bool fixed = false,
+                bool limit_depth_chs = true);
 
     //=========================================================================================================
     /**
@@ -259,13 +259,13 @@ public:
      *
      * @return Assembled inverse operator.
      */
-    static MNEInverseOperator make_inverse_operator(const mne::Info& info,
-                                                    MNEForwardSolution forward,
-                                                    const mne::Covariance& noiseCov,
-                                                    float loose = 0.2f,
-                                                    float depth = 0.8f,
-                                                    bool fixed = false,
-                                                    bool limit_depth_chs = true);
+    static InvOperator make_inverse_operator(const mne::Info& info,
+                                             MNEForwardSolution forward,
+                                             const mne::Covariance& noiseCov,
+                                             float loose = 0.2f,
+                                             float depth = 0.8f,
+                                             bool fixed = false,
+                                             bool limit_depth_chs = true);
 
     //=========================================================================================================
     /**
@@ -282,10 +282,10 @@ public:
      *
      * @return A prepared copy of the inverse operator ready for apply_inverse.
      */
-    MNEInverseOperator prepare_inverse_operator(std::int32_t nave,
-                                                float lambda2,
-                                                bool dSPM,
-                                                bool sLORETA = false) const;
+    InvOperator prepare_inverse_operator(std::int32_t nave,
+                                         float lambda2,
+                                         bool dSPM,
+                                         bool sLORETA = false) const;
 
     //=========================================================================================================
     /**
@@ -296,7 +296,7 @@ public:
      * @return The inverse operator, or why the file cannot be read: Io if it cannot be opened, NotFound if
      *         it holds no inverse solution, Format if a required part is missing or malformed.
      */
-    [[nodiscard]] static mne::Expected<MNEInverseOperator> read(const std::filesystem::path& path);
+    [[nodiscard]] static mne::Expected<InvOperator> read(const std::filesystem::path& path);
 
     //=========================================================================================================
     /**
@@ -325,7 +325,7 @@ public:
      *
      * @return The output stream.
      */
-    friend std::ostream& operator<<(std::ostream& out, const MNEInverseOperator& inv);
+    friend std::ostream& operator<<(std::ostream& out, const InvOperator& inv);
 
 public:
     mne::InfoBase info;                    /**< Lightweight measurement info (channel names, types, etc.). */
@@ -362,28 +362,28 @@ private:
 // INLINE DEFINITIONS
 //=============================================================================================================
 
-inline Eigen::MatrixXd& MNEInverseOperator::getKernel()
+inline Eigen::MatrixXd& InvOperator::getKernel()
 {
     return m_K;
 }
 
 //=============================================================================================================
 
-inline Eigen::MatrixXd MNEInverseOperator::getKernel() const
+inline Eigen::MatrixXd InvOperator::getKernel() const
 {
     return m_K;
 }
 
 //=============================================================================================================
 
-inline bool MNEInverseOperator::isFixedOrient() const
+inline bool InvOperator::isFixedOrient() const
 {
     return this->source_ori == FIFFV_MNE_FIXED_ORI;
 }
 
 //=============================================================================================================
 
-inline std::ostream& operator<<(std::ostream& out, const MNEInverseOperator& inv)
+inline std::ostream& operator<<(std::ostream& out, const InvOperator& inv)
 {
     out << "#### MNE Inverse Operator ####\n"
         << "  methods:     " << inv.methods << '\n'
@@ -397,4 +397,4 @@ inline std::ostream& operator<<(std::ostream& out, const MNEInverseOperator& inv
 }
 } // NAMESPACE
 
-#endif // MNE_INVERSE_OPERATOR_H
+#endif // INV_OPERATOR_H

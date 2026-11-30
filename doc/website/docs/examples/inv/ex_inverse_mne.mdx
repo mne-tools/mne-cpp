@@ -12,7 +12,7 @@ L2 minimum-norm or dSPM estimate of the sample evoked response from a precompute
 
 <ExampleFacts name="ex_inverse_mne" />
 
-**Libraries:** [Inverse](../../api/inv/index.mdx), [Visualization (Qt)](../../api/viz-qt/index.mdx), [MNE Core](../../api/mne/index.mdx), [File I/O](../../api/io/index.mdx), [Data Model](../../api/core/index.mdx), [Base](../../api/base/index.mdx)
+**Libraries:** [Inverse](../../api/inv/index.mdx), [Visualization (Qt)](../../api/viz-qt/index.mdx), [File I/O](../../api/io/index.mdx), [Data Model](../../api/core/index.mdx), [Base](../../api/base/index.mdx)
 
 ## Results
 
@@ -52,8 +52,8 @@ The documented classes this example uses most:
 | [`Evoked`](../../api/core/evoked.mdx) | Data Model |
 | [`FigureExporter`](../../api/viz-qt/figure-exporter.mdx) | Visualization (Qt) |
 | [`InvMinimumNorm`](../../api/inv/inv-minimum-norm.mdx) | Inverse |
+| [`InvOperator`](../../api/inv/inv-operator.mdx) | Inverse |
 | [`LinePlot`](../../api/viz-qt/line-plot.mdx) | Visualization (Qt) |
-| [`MNEInverseOperator`](../../api/mne/mne-inverse-operator.mdx) | MNE Core |
 
 ## Source
 
@@ -80,7 +80,7 @@ The documented classes this example uses most:
 
 #include <math.h>
 #include <mne/core/evoked_set.h>
-#include <mne/mne/mne_inverse_operator.h>
+#include <mne/inv/inv_operator.h>
 #include <mne/core/evoked.h>
 #include <mne/inv/inv_source_estimate.h>
 #include <mne/inv/minimum_norm/inv_minimum_norm.h>
@@ -166,7 +166,7 @@ int main(int argc, char* argv[])
     //
     //   Then the inverse operator
     //
-    MNEInverseOperator inverse_operator(t_fileInv);
+    InvOperator inverse_operator(t_fileInv);
 
     //
     // Compute inverse solution

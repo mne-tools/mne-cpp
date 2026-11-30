@@ -18,7 +18,7 @@
 #include <mne/core/evoked_set.h>
 #include <mne/core/projection.h>
 #include <mne/mne/mne_forward_solution.h>
-#include <mne/mne/mne_inverse_operator.h>
+#include <mne/inv/inv_operator.h>
 
 //=============================================================================================================
 // QT INCLUDES
@@ -260,7 +260,7 @@ private slots:
         QCOMPARE(proc.exitStatus(), QProcess::NormalExit);
         QCOMPARE(proc.exitCode(), 0);
 
-        auto inv = mne::MNEInverseOperator::read(m_sInvFile.toStdU16String());
+        auto inv = mne::InvOperator::read(m_sInvFile.toStdU16String());
         QVERIFY(inv);
         auto fwd = mne::MNEForwardSolution::read(fwdFile.toStdU16String());
         QVERIFY(fwd);

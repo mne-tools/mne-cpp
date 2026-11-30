@@ -11,9 +11,9 @@
  *           Lorenz Esch <lorenz.esch@tu-ilmenau.de>
  * @since    0.1.0
  * @date     July 2012
- * @brief    Linear minimum-norm inverse solver — MNE, dSPM, sLORETA and eLORETA from a precomputed @c MNEInverseOperator.
+ * @brief    Linear minimum-norm inverse solver — MNE, dSPM, sLORETA and eLORETA from a precomputed @c InvOperator.
  *
- * @ref mne::InvMinimumNorm wraps an @c mne::MNEInverseOperator
+ * @ref mne::InvMinimumNorm wraps an @c mne::InvOperator
  * and turns it into a runnable inverse pipeline. The class can compute
  * the regularised L2 minimum-norm estimate, the dSPM noise-normalised
  * estimate (Dale et al., Neuron 26, 55-67, 2000), the sLORETA estimate
@@ -40,8 +40,8 @@
 #include "../inv_global.h"
 #include "../inv_source_estimate.h"
 #include <mne/core/evoked.h>
-#include <mne/mne/mne_inverse_operator.h>
-#include <mne/mne/mne_mne_data.h>
+#include <mne/inv/inv_operator.h>
+#include <mne/inv/inv_mne_data.h>
 #include <mne/fs/fs_label.h>
 
 //=============================================================================================================
@@ -89,7 +89,7 @@ public:
      * @param[in] lambda             The regularization factor.
      * @param[in] method             Use mininum norm, dSPM or sLORETA. ("MNE" | "dSPM" | "sLORETA").
      */
-    explicit InvMinimumNorm(const mne::MNEInverseOperator& p_inverseOperator, float lambda, std::string_view method);
+    explicit InvMinimumNorm(const mne::InvOperator& p_inverseOperator, float lambda, std::string_view method);
 
     //=========================================================================================================
     /**
@@ -100,7 +100,7 @@ public:
      * @param[in] dSPM               Compute the noise-normalization factors for dSPM?.
      * @param[in] sLORETA            Compute the noise-normalization factors for sLORETA?.
      */
-    explicit InvMinimumNorm(const mne::MNEInverseOperator& p_inverseOperator, float lambda, bool dSPM, bool sLORETA);
+    explicit InvMinimumNorm(const mne::InvOperator& p_inverseOperator, float lambda, bool dSPM, bool sLORETA);
 
     virtual ~InvMinimumNorm()
     {
@@ -125,14 +125,14 @@ public:
     /**
      * Sets the inverse up for the evoked data and computes their MNE data: eigenfield projections,
      * SNR and lambda2 per time point and the predicted data (MNE-C @c mne_analyze; see
-     * @ref mne::MNEMneData::compute).
+     * @ref mne::InvMneData::compute).
      *
      * @param[in] p_fiffEvoked   Evoked data.
      * @param[in] snr            Power SNR for a fixed lambda2, <= 0 to use the estimated lambda2 per time point.
      *
      * @return The MNE data; empty if the channels do not match the inverse operator.
      */
-    mne::MNEMneData mneData(const mne::Evoked& p_fiffEvoked, double snr = 0.0);
+    mne::InvMneData mneData(const mne::Evoked& p_fiffEvoked, double snr = 0.0);
 
     //=========================================================================================================
     /**
@@ -166,7 +166,7 @@ public:
      *
      * @return the prepared inverse operator.
      */
-    inline mne::MNEInverseOperator& getPreparedInverseOperator();
+    inline mne::InvOperator& getPreparedInverseOperator();
 
     //=========================================================================================================
     /**
@@ -225,12 +225,12 @@ private:
      */
     void computeELoreta();
 
-    mne::MNEInverseOperator m_inverseOperator; /**< The inverse operator. */
-    float m_fLambda;                           /**< Regularization parameter. */
-    std::string m_sMethod;                     /**< Selected method. */
-    bool m_bsLORETA;                           /**< Do sLORETA method. */
-    bool m_bdSPM;                              /**< Do dSPM method. */
-    bool m_beLoreta;                           /**< Do eLORETA method. */
+    mne::InvOperator m_inverseOperator; /**< The inverse operator. */
+    float m_fLambda;                    /**< Regularization parameter. */
+    std::string m_sMethod;              /**< Selected method. */
+    bool m_bsLORETA;                    /**< Do sLORETA method. */
+    bool m_bdSPM;                       /**< Do dSPM method. */
+    bool m_beLoreta;                    /**< Do eLORETA method. */
 
     // eLORETA parameters
     int m_iELoretaMaxIter;     /**< eLORETA max iterations. */
@@ -238,7 +238,7 @@ private:
     bool m_bELoretaForceEqual; /**< eLORETA uniform orientation weights. */
 
     bool inverseSetup;                      /**< Inverse Setup Calculated. */
-    mne::MNEInverseOperator inv;            /**< The setup inverse operator. */
+    mne::InvOperator inv;                   /**< The setup inverse operator. */
     Eigen::SparseMatrix<double> noise_norm; /**< The noise normalization. */
     std::vector<Eigen::VectorXi> vertno;    /**< The vertices numbers. */
     mne::FsLabel label;                     /**< The corresponding labels. */
@@ -256,7 +256,7 @@ inline Eigen::MatrixXd& InvMinimumNorm::getKernel()
 
 //=============================================================================================================
 
-inline mne::MNEInverseOperator& InvMinimumNorm::getPreparedInverseOperator()
+inline mne::InvOperator& InvMinimumNorm::getPreparedInverseOperator()
 {
     return inv;
 }

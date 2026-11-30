@@ -33,7 +33,7 @@
  *
  * The same free operator feeds mne.minimum_norm.estimate_snr (sample evoked,
  * and a ramp of source 10's z column) and apply_inverse_raw on samples
- * 1000-1099 of sample_audvis_trunc_raw.fif, and the MNEMneData slots (SNR and
+ * 1000-1099 of sample_audvis_trunc_raw.fif, and the InvMneData slots (SNR and
  * lambda2 per time against the MNE-C regularization run in numpy, predicted
  * data against apply_inverse's residual). mne-python reads the data with
  * the spaces dropped from the channel names, as MNE-CPP reads all names.
@@ -49,7 +49,7 @@
 #include "../common/scoped_log_capture.h"
 #include <mne/inv/minimum_norm/inv_minimum_norm.h>
 #include <mne/mne/mne_forward_solution.h>
-#include <mne/mne/mne_inverse_operator.h>
+#include <mne/inv/inv_operator.h>
 #include <mne/core/covariance.h>
 #include <mne/io/fiff/fiff_cov_io.h>
 #include <mne/core/evoked.h>
@@ -94,8 +94,8 @@ class TestInvEloretaPython : public QObject
 private:
     static QString data(const QString& file);
 
-    MNEInverseOperator m_loose;
-    MNEInverseOperator m_fixed;
+    InvOperator m_loose;
+    InvOperator m_fixed;
     MNEForwardSolution m_freeFwd;
     Evoked m_evoked;
     Info m_info;
@@ -153,11 +153,11 @@ void TestInvEloretaPython::initTestCase()
 
     const MNEForwardSolution freeFwd = MNEForwardSolution(fwdPath.toStdU16String()).pick_regions({v1});
     m_freeFwd = freeFwd;
-    m_loose = MNEInverseOperator::make_inverse_operator(evoked.info, freeFwd, cov, 0.2f, 0.8f, false, true);
+    m_loose = InvOperator::make_inverse_operator(evoked.info, freeFwd, cov, 0.2f, 0.8f, false, true);
 
     const MNEForwardSolution fixedFwd = MNEForwardSolution(fwdPath.toStdU16String(), {.force_fixed = true}).pick_regions({v1});
     QVERIFY(fixedFwd.isFixedOrient());
-    m_fixed = MNEInverseOperator::make_inverse_operator(evoked.info, fixedFwd, cov, 0.0f, 0.8f, true, true);
+    m_fixed = InvOperator::make_inverse_operator(evoked.info, fixedFwd, cov, 0.0f, 0.8f, true, true);
 
     QCOMPARE(m_loose.nsource, 70);
     QCOMPARE(m_fixed.nsource, 70);
@@ -236,7 +236,7 @@ void TestInvEloretaPython::makeInverse_matchesPython()
         info = m_info.pick_info(m_info.pick_types("mag", true));
     else if (channels == "eeg")
         info = m_info.pick_info(m_info.pick_types(false, true));
-    const MNEInverseOperator inv = MNEInverseOperator::make_inverse_operator(info, fwd, m_cov, loose, depth, fixed, limitDepthChs);
+    const InvOperator inv = InvOperator::make_inverse_operator(info, fwd, m_cov, loose, depth, fixed, limitDepthChs);
     QCOMPARE(inv.nsource, 70);
     QCOMPARE(static_cast<int>(inv.source_nn.rows()), rows);
     double nnZ = 0.0;
@@ -260,7 +260,7 @@ void TestInvEloretaPython::makeInverse_matchesPython()
         gotK += K.middleRows(s * nOri, nOri).norm();
     QVERIFY2(std::fabs(gotK - kernelNormSum) <= 1e-5 * kernelNormSum, qPrintable(QString("kernel norm sum %1").arg(gotK, 0, 'g', 17)));
 
-    const MNEInverseOperator dspm = inv.prepare_inverse_operator(m_nave, 1.0f / 9.0f, true);
+    const InvOperator dspm = inv.prepare_inverse_operator(m_nave, 1.0f / 9.0f, true);
     double normSum = 0.0;
     for (int i = 0; i < 70; ++i)
         normSum += 1.0 / dspm.noisenorm.coeff(i, i);
@@ -376,7 +376,7 @@ void TestInvEloretaPython::mneData_matchesPython()
     }
 
     InvMinimumNorm mn(m_loose, 1.0f / 9.0f, "MNE");
-    const MNEMneData mne = mn.mneData(evoked);
+    const InvMneData mne = mn.mneData(evoked);
     QCOMPARE(static_cast<int>(mne.datap.rows()), 210);
     QCOMPARE(static_cast<int>(mne.datap.cols()), 421);
     const double gotDatap = mne.datap.cwiseAbs().sum();
@@ -400,7 +400,7 @@ void TestInvEloretaPython::mneData_predictedMatchesPython()
     // singular values); apply_inverse(evoked, inv, lambda2, 'MNE', return_residual=True):
     // predicted = data - residual.
     InvMinimumNorm mn(m_loose, 1.0f / 9.0f, "MNE");
-    const MNEMneData mne = mn.mneData(m_evoked, 9.0);
+    const InvMneData mne = mn.mneData(m_evoked, 9.0);
     QVERIFY(std::fabs(mne.lambda2(0) - 0.19047619047619055) <= 1e-12);
     QCOMPARE(mne.lambda2.size(), mne.lambda2_est.size());
     QCOMPARE(static_cast<int>(mne.predicted.rows()), 364);
@@ -525,7 +525,7 @@ void TestInvEloretaPython::kernel_matchesPython()
     if (singSum == 0.0) {
         return;
     }
-    MNEInverseOperator& inv = mn.getPreparedInverseOperator();
+    InvOperator& inv = mn.getPreparedInverseOperator();
     const double gotSing = inv.sing.cwiseAbs().sum();
     QVERIFY2(std::fabs(gotSing - singSum) <= 1e-4 * singSum, qPrintable(QString("sing sum %1, mne-python %2").arg(gotSing, 0, 'g', 17).arg(singSum, 0, 'g', 17)));
     const double gotReginv = inv.reginv.sum();
@@ -555,7 +555,7 @@ void TestInvEloretaPython::noiseNorm_matchesPython()
     QFETCH(bool, sLORETA);
     QFETCH(double, normSum);
 
-    const MNEInverseOperator prepared = (fixed ? m_fixed : m_loose).prepare_inverse_operator(m_nave, 1.0f / 9.0f, !sLORETA, sLORETA);
+    const InvOperator prepared = (fixed ? m_fixed : m_loose).prepare_inverse_operator(m_nave, 1.0f / 9.0f, !sLORETA, sLORETA);
 
     // One factor per source location, also for fixed orientation.
     QCOMPARE(static_cast<int>(prepared.noisenorm.rows()), 70);
@@ -580,12 +580,12 @@ void TestInvEloretaPython::writtenOperator_readsBack_data()
 void TestInvEloretaPython::writtenOperator_readsBack()
 {
     QFETCH(bool, fixed);
-    const MNEInverseOperator& inv = fixed ? m_fixed : m_loose;
+    const InvOperator& inv = fixed ? m_fixed : m_loose;
 
     QTemporaryDir dir;
     const std::filesystem::path path = dir.filePath("label-inv.fif").toStdU16String();
     QVERIFY(inv.write(path));
-    const MNEInverseOperator read(path);
+    const InvOperator read(path);
 
     QCOMPARE(read.isFixedOrient(), fixed);
     QCOMPARE(read.nsource, inv.nsource);

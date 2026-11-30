@@ -27,7 +27,9 @@
 #include <mne/core/info.h>
 
 #include <mne/mne/mne.h>
-#include <mne/mne/mne_inverse_operator.h>
+#include <mne/inv/inv_cortical_map.h>
+#include <mne/inv/inv_mne_data.h>
+#include <mne/inv/inv_operator.h>
 #include <mne/mne/mne_forward_solution.h>
 
 #include <mne/inv/minimum_norm/inv_minimum_norm.h>
@@ -68,12 +70,12 @@ class TestInvLoreta : public QObject
     Q_OBJECT
 
 private:
-    QString m_sDataPath;        /**< Path to the test data directory. */
-    MNEForwardSolution m_fwd;   /**< Forward solution loaded for data-driven tests. */
-    Covariance m_noiseCov;      /**< Noise covariance matrix loaded for data-driven tests. */
-    Info m_info;                /**< Measurement info loaded from the raw file. */
-    MNEInverseOperator m_invOp; /**< Inverse operator pre-computed in initTestCase. */
-    bool m_bDataLoaded;         /**< True if all required test data was successfully loaded. */
+    QString m_sDataPath;      /**< Path to the test data directory. */
+    MNEForwardSolution m_fwd; /**< Forward solution loaded for data-driven tests. */
+    Covariance m_noiseCov;    /**< Noise covariance matrix loaded for data-driven tests. */
+    Info m_info;              /**< Measurement info loaded from the raw file. */
+    InvOperator m_invOp;      /**< Inverse operator pre-computed in initTestCase. */
+    bool m_bDataLoaded;       /**< True if all required test data was successfully loaded. */
 
     //=========================================================================================================
     /**
@@ -164,7 +166,7 @@ void TestInvLoreta::initTestCase()
     m_bDataLoaded = !m_fwd.empty() && !m_noiseCov.empty() && m_info.nchan > 0;
 
     if (m_bDataLoaded) {
-        m_invOp = MNEInverseOperator::make_inverse_operator(
+        m_invOp = InvOperator::make_inverse_operator(
             m_info, m_fwd, m_noiseCov, 0.2f, 0.8f, false, true);
     }
 }

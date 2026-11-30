@@ -31,7 +31,9 @@
 #include <mne/core/info.h>
 
 #include <mne/mne/mne.h>
-#include <mne/mne/mne_inverse_operator.h>
+#include <mne/inv/inv_cortical_map.h>
+#include <mne/inv/inv_mne_data.h>
+#include <mne/inv/inv_operator.h>
 #include <mne/inv/inv_source_estimate.h>
 #include <mne/mne/mne_source_spaces.h>
 #include <mne/mne/mne_forward_solution.h>
@@ -66,10 +68,10 @@ using namespace Eigen;
  * @param[in] step      Keep every step-th source (e.g. 15 → ~500 sources).
  * @return  Inverse operator built from the subsampled forward.
  */
-static MNEInverseOperator makeSmallInverseOp(const Info& info,
-                                             const MNEForwardSolution& fwd,
-                                             const Covariance& noiseCov,
-                                             int step)
+static InvOperator makeSmallInverseOp(const Info& info,
+                                      const MNEForwardSolution& fwd,
+                                      const Covariance& noiseCov,
+                                      int step)
 {
     MNEForwardSolution small(fwd);
     const bool isFixed = small.isFixedOrient();
@@ -136,7 +138,7 @@ static MNEInverseOperator makeSmallInverseOp(const Info& info,
     small.source_nn = nn;
 
     // 5. Build inverse operator from the reduced forward
-    return MNEInverseOperator::make_inverse_operator(
+    return InvOperator::make_inverse_operator(
         info, small, noiseCov, 0.2f, 0.8f, false, true);
 }
 
@@ -158,7 +160,7 @@ static MNEInverseOperator makeSmallInverseOp(const Info& info,
  * @param[in,out] inv   Inverse operator whose source spaces are modified
  *                       in-place.
  */
-static void stripSourceSpaceGeometry(MNEInverseOperator& inv)
+static void stripSourceSpaceGeometry(InvOperator& inv)
 {
     for (qint32 h = 0; h < inv.src.size(); ++h) {
         MNESourceSpace& sp = inv.src[h];
@@ -211,7 +213,7 @@ private:
     MNEForwardSolution m_fwd;
     Covariance m_noiseCov;
     Info m_info;
-    MNEInverseOperator m_invOp; // Cached inverse operator (loose=0.2, depth=0.8)
+    InvOperator m_invOp; // Cached inverse operator (loose=0.2, depth=0.8)
     bool m_bDataLoaded;
 
     bool hasData() const
@@ -263,7 +265,7 @@ private slots:
 
         // Pre-compute the standard inverse operator (most tests share it)
         if (m_bDataLoaded) {
-            m_invOp = MNEInverseOperator::make_inverse_operator(
+            m_invOp = InvOperator::make_inverse_operator(
                 m_info, m_fwd, m_noiseCov, 0.2f, 0.8f, false, true);
         }
     }
@@ -295,7 +297,7 @@ private slots:
 
         // Build a small inverse operator (~500 sources instead of ~8000)
         // to keep source-space I/O feasible within CI time limits.
-        MNEInverseOperator smallInv = makeSmallInverseOp(m_info, m_fwd, m_noiseCov, 15);
+        InvOperator smallInv = makeSmallInverseOp(m_info, m_fwd, m_noiseCov, 15);
         QVERIFY2(smallInv.nchan > 0, "Failed to build small inverse operator");
         Log::debug("Small inverse for roundtrip: nsource= {}", smallInv.nsource);
 
@@ -317,7 +319,7 @@ private slots:
         Log::debug("Written inverse file size: {} bytes ( {} MB)", fi.size(), (fi.size() / 1024.0 / 1024.0));
 
         // Read it back
-        const MNEInverseOperator invRead(invPath.toStdU16String());
+        const InvOperator invRead(invPath.toStdU16String());
 
         // Compare key fields
         QCOMPARE(invRead.nchan, smallInv.nchan);
@@ -361,12 +363,12 @@ private slots:
         if (m_invOp.nchan == 0)
             QSKIP("Failed to build inverse operator");
 
-        MNEInverseOperator invOp = m_invOp;
+        InvOperator invOp = m_invOp;
 
         float snr = 3.0f;
         float lambda2 = 1.0f / (snr * snr);
 
-        MNEInverseOperator prepared = invOp.prepare_inverse_operator(
+        InvOperator prepared = invOp.prepare_inverse_operator(
             1, // nave
             lambda2,
             true, // dSPM
@@ -387,11 +389,11 @@ private slots:
         if (m_invOp.nchan == 0)
             QSKIP("Failed to build inverse operator");
 
-        MNEInverseOperator invOp = m_invOp;
+        InvOperator invOp = m_invOp;
 
         float lambda2 = 1.0f / 9.0f;
 
-        MNEInverseOperator prepared = invOp.prepare_inverse_operator(
+        InvOperator prepared = invOp.prepare_inverse_operator(
             1, lambda2, false, true); // sLORETA
 
         QVERIFY(prepared.nchan > 0);
@@ -407,7 +409,7 @@ private slots:
         if (m_invOp.nchan == 0)
             QSKIP("Failed to build inverse operator");
 
-        MNEInverseOperator invOp = m_invOp;
+        InvOperator invOp = m_invOp;
 
         // Read evoked data
         QString evkPath = m_sDataPath + "/MEG/sample/sample_audvis-ave.fif";
@@ -448,7 +450,7 @@ private slots:
         if (m_invOp.nchan == 0)
             QSKIP("Failed to build inverse operator");
 
-        MNEInverseOperator invOp = m_invOp;
+        InvOperator invOp = m_invOp;
 
         QString evkPath = m_sDataPath + "/MEG/sample/sample_audvis-ave.fif";
         QFile evkFile(evkPath);
@@ -483,7 +485,7 @@ private slots:
         if (m_invOp.nchan == 0)
             QSKIP("Failed to build inverse operator");
 
-        MNEInverseOperator invOp = m_invOp;
+        InvOperator invOp = m_invOp;
 
         QString evkPath = m_sDataPath + "/MEG/sample/sample_audvis-ave.fif";
         QFile evkFile(evkPath);
@@ -518,7 +520,7 @@ private slots:
         if (m_invOp.nchan == 0)
             QSKIP("Failed to build inverse operator");
 
-        MNEInverseOperator invOp = m_invOp;
+        InvOperator invOp = m_invOp;
 
         float lambda2 = 1.0f / 9.0f;
         InvMinimumNorm mn(invOp, lambda2, "dSPM");
@@ -546,7 +548,7 @@ private slots:
         if (m_invOp.nchan == 0)
             QSKIP("Failed to build inverse operator");
 
-        MNEInverseOperator invOp = m_invOp;
+        InvOperator invOp = m_invOp;
 
         // Create a small STC
         QString evkPath = m_sDataPath + "/MEG/sample/sample_audvis-ave.fif";
@@ -683,7 +685,7 @@ private slots:
         if (!m_bDataLoaded)
             QSKIP("Required data not loaded");
 
-        MNEInverseOperator invOp = MNEInverseOperator::make_inverse_operator(
+        InvOperator invOp = InvOperator::make_inverse_operator(
             m_info, m_fwd, m_noiseCov,
             0.0f, // loose=0 (fixed)
             0.8f, // depth
@@ -696,7 +698,7 @@ private slots:
             QVERIFY(invOp.nsource > 0);
 
             float lambda2 = 1.0f / 9.0f;
-            MNEInverseOperator prepared = invOp.prepare_inverse_operator(
+            InvOperator prepared = invOp.prepare_inverse_operator(
                 1, lambda2, true, false);
             QVERIFY(prepared.nchan > 0);
         }

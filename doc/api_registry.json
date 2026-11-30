@@ -1325,9 +1325,9 @@
       "equivalence": "equivalent"
     },
     {
-      "name": "MNEInverseOperator",
-      "module": "mne",
-      "header": "mne/mne_inverse_operator.h",
+      "name": "InvOperator",
+      "module": "inv",
+      "header": "inv/inv_operator.h",
       "origin": "mne-c",
       "mne_c_tool": "mne_inverse_operator",
       "mne_python": "mne.InverseOperator",
@@ -1344,7 +1344,7 @@
       ],
       "status": "done",
       "documented": true,
-      "sidebar_position": 2,
+      "sidebar_position": 58,
       "guide": null,
       "python_equiv": "mne.InverseOperator",
       "python_url": null
@@ -5757,9 +5757,9 @@
       "python_url": null
     },
     {
-      "name": "MNECorticalMap",
-      "module": "mne",
-      "header": "mne/mne_cortical_map.h",
+      "name": "InvCorticalMap",
+      "module": "inv",
+      "header": "inv/inv_cortical_map.h",
       "origin": "mne-c",
       "mne_c_tool": null,
       "mne_python": null,
@@ -5775,7 +5775,7 @@
       ],
       "status": "documented",
       "documented": true,
-      "sidebar_position": 13,
+      "sidebar_position": 59,
       "guide": null,
       "python_equiv": null,
       "python_url": null
@@ -8531,9 +8531,9 @@
       "python_url": null
     },
     {
-      "name": "MNEMneData",
-      "module": "mne",
-      "header": "mne/mne_mne_data.h",
+      "name": "InvMneData",
+      "module": "inv",
+      "header": "inv/inv_mne_data.h",
       "origin": "mne-c",
       "mne_c_tool": null,
       "mne_python": "mne.minimum_norm.estimate_snr",
@@ -8549,7 +8549,7 @@
       ],
       "status": "documented",
       "documented": true,
-      "sidebar_position": 30,
+      "sidebar_position": 60,
       "guide": null,
       "python_equiv": "mne.minimum_norm.estimate_snr",
       "python_url": null,
@@ -10139,8 +10139,8 @@
     },
     {
       "name": "RegionMT",
-      "module": "mne",
-      "header": "mne/mne_inverse_operator.h",
+      "module": "inv",
+      "header": "inv/inv_operator.h",
       "origin": "mne-c",
       "mne_c_tool": null,
       "mne_python": null,
@@ -10149,20 +10149,20 @@
       "example": null,
       "status": "documented",
       "documented": true,
-      "sidebar_position": 65,
+      "sidebar_position": 61,
       "guide": null,
       "python_equiv": null,
       "python_url": null,
       "example_exempt": true,
-      "example_exempt_reason": "Per-region work item of the parallel KMeans clustering in MNEInverseOperator::cluster_kernel; built and consumed only there.",
+      "example_exempt_reason": "Per-region work item of the parallel KMeans clustering in InvOperator::cluster_kernel; built and consumed only there.",
       "example_used_in": [
         "ex_inv_api/main.cpp#mne_inverse_cluster_kernel"
       ]
     },
     {
       "name": "RegionMTOut",
-      "module": "mne",
-      "header": "mne/mne_inverse_operator.h",
+      "module": "inv",
+      "header": "inv/inv_operator.h",
       "origin": "mne-c",
       "mne_c_tool": null,
       "mne_python": null,
@@ -10171,12 +10171,12 @@
       "example": null,
       "status": "documented",
       "documented": true,
-      "sidebar_position": 66,
+      "sidebar_position": 62,
       "guide": null,
       "python_equiv": null,
       "python_url": null,
       "example_exempt": true,
-      "example_exempt_reason": "Per-region result of the parallel KMeans clustering in MNEInverseOperator::cluster_kernel; consumed only there.",
+      "example_exempt_reason": "Per-region result of the parallel KMeans clustering in InvOperator::cluster_kernel; consumed only there.",
       "example_used_in": [
         "ex_inv_api/main.cpp#mne_inverse_cluster_kernel"
       ]
@@ -17025,7 +17025,7 @@
       {
         "python": "mne.minimum_norm.compute_rank_inverse",
         "status": "implemented",
-        "mne_cpp": "MNEInverseOperator rank",
+        "mne_cpp": "InvOperator rank",
         "note": "",
         "test": "test_tool_inverse_operator"
       },
@@ -17067,7 +17067,7 @@
       {
         "python": "mne.minimum_norm.make_inverse_operator",
         "status": "implemented",
-        "mne_cpp": "MNEInverseOperator",
+        "mne_cpp": "InvOperator",
         "note": "",
         "test": "test_inv_eloreta_python",
         "equivalence": "equivalent"
@@ -17075,7 +17075,7 @@
       {
         "python": "mne.minimum_norm.prepare_inverse_operator",
         "status": "implemented",
-        "mne_cpp": "MNEInverseOperator::prepare",
+        "mne_cpp": "InvOperator::prepare",
         "note": "",
         "test": "test_inv_eloreta_python",
         "equivalence": "equivalent"
@@ -17083,7 +17083,7 @@
       {
         "python": "mne.minimum_norm.read_inverse_operator",
         "status": "implemented",
-        "mne_cpp": "MNEInverseOperator::read",
+        "mne_cpp": "InvOperator::read",
         "note": "",
         "test": "test_tool_inverse_operator"
       },
@@ -17109,7 +17109,7 @@
       {
         "python": "mne.minimum_norm.write_inverse_operator",
         "status": "implemented",
-        "mne_cpp": "MNEInverseOperator::write",
+        "mne_cpp": "InvOperator::write",
         "note": "",
         "test": "test_inv_eloreta_python"
       },
@@ -18730,12 +18730,12 @@
           "manual/tools-compute-raw-inverse.mdx"
         ],
         "classes": [
-          "MNEInverseOperator",
+          "InvOperator",
           "InvMinimumNorm",
           "InvSourceEstimate"
         ],
         "methods": [
-          "MNEInverseOperator::make_inverse_operator",
+          "InvOperator::make_inverse_operator",
           "InvMinimumNorm::calculateInverse"
         ],
         "examples": [

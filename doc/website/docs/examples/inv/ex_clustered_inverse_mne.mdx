@@ -71,6 +71,7 @@ The documented classes this example uses most:
 
 - [FsAnnotation](../../api/fs/fs-annotation.mdx)
 - [FsSurface](../../api/fs/fs-surface.mdx)
+- [InvOperator](../../api/inv/inv-operator.mdx)
 - [Linalg](../../api/math/linalg.mdx)
 - [BrainSnapshot](../../api/viz/brain-snapshot.mdx)
 - [FigureWriter](../../api/viz/figure-writer.mdx)
@@ -524,7 +525,7 @@ int main(int argc, char* argv[])
     //
     Info info = evoked.info;
 
-    MNEInverseOperator inverse_operator(info, t_clusteredFwd, noise_cov, 0.2f, 0.8f);
+    InvOperator inverse_operator(info, t_clusteredFwd, noise_cov, 0.2f, 0.8f);
 
     //
     // save clustered inverse

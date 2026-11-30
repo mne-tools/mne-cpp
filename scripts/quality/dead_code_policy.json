@@ -78,7 +78,7 @@
       "code_blocks": 5
     },
     "src/libs/mne/inv": {
-      "markers": 13,
+      "markers": 15,
       "code_lines": 90,
       "code_blocks": 39
     },
@@ -103,7 +103,7 @@
       "code_blocks": 0
     },
     "src/libs/mne/mne": {
-      "markers": 14,
+      "markers": 12,
       "code_lines": 43,
       "code_blocks": 19
     },

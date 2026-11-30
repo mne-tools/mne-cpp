@@ -15,8 +15,10 @@
 //=============================================================================================================
 
 #include <mne/mne/mne.h>
+#include <mne/inv/inv_cortical_map.h>
+#include <mne/inv/inv_mne_data.h>
 #include <mne/mne/mne_forward_solution.h>
-#include <mne/mne/mne_inverse_operator.h>
+#include <mne/inv/inv_operator.h>
 #include <mne/mne/mne_source_spaces.h>
 #include <mne/mne/mne_source_space.h>
 #include <mne/mne/mne_bem.h>
@@ -66,7 +68,7 @@ class TestMneInvCoverage : public QObject
 private slots:
     void initTestCase();
 
-    // --- MNEInverseOperator ---
+    // --- InvOperator ---
     void testCheckChNamesMatch();
     void testCheckChNamesMismatch();
     void testCheckChNamesEmpty();
@@ -143,7 +145,7 @@ void TestMneInvCoverage::initTestCase()
 }
 
 //=============================================================================================================
-// MNEInverseOperator: check_ch_names
+// InvOperator: check_ch_names
 //=============================================================================================================
 
 void TestMneInvCoverage::testCheckChNamesMatch()
@@ -161,7 +163,7 @@ void TestMneInvCoverage::testCheckChNamesMatch()
     info.ch_names.push_back("MEG 0121");
 
     // Create inverse operator with same channels
-    MNEInverseOperator invOp;
+    InvOperator invOp;
     invOp.noise_cov = Covariance();
     invOp.noise_cov.names.push_back("MEG 0111");
     invOp.noise_cov.names.push_back("MEG 0121");
@@ -184,7 +186,7 @@ void TestMneInvCoverage::testCheckChNamesMismatch()
     info.nchan = 1;
     info.ch_names.push_back("MEG 0111");
 
-    MNEInverseOperator invOp;
+    InvOperator invOp;
     invOp.noise_cov = Covariance();
     invOp.noise_cov.names.push_back("DIFFERENT_CHANNEL");
 
@@ -197,7 +199,7 @@ void TestMneInvCoverage::testCheckChNamesMismatch()
 void TestMneInvCoverage::testCheckChNamesEmpty()
 {
     Info info;
-    MNEInverseOperator invOp;
+    InvOperator invOp;
     invOp.noise_cov = Covariance();
 
     bool ok = invOp.check_ch_names(info);
@@ -509,7 +511,7 @@ void TestMneInvCoverage::testMinNormSetup()
     Covariance noiseCov = read_cov(covPath().toStdString()).value();
 
     // Prepare inverse operator
-    MNEInverseOperator invOp = MNEInverseOperator::make_inverse_operator(
+    InvOperator invOp = InvOperator::make_inverse_operator(
         raw.info, fwd, noiseCov);
 
     QVERIFY(!invOp.noise_cov.empty());
@@ -530,7 +532,7 @@ void TestMneInvCoverage::testMinNormCalculateInverse()
     Covariance noiseCov = read_cov(covPath().toStdString()).value();
 
     // Prepare inverse operator
-    MNEInverseOperator invOp = MNEInverseOperator::make_inverse_operator(
+    InvOperator invOp = InvOperator::make_inverse_operator(
         raw.info, fwd, noiseCov);
 
     // Read evoked data

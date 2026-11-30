@@ -30,7 +30,7 @@
 #include <mne/io/fiff/fiff_cov_io.h>
 #include <mne/core/evoked.h>
 #include <mne/mne/mne_forward_solution.h>
-#include <mne/mne/mne_inverse_operator.h>
+#include <mne/inv/inv_operator.h>
 #include <mne/inv/inv_label_time_course.h>
 #include <mne/inv/inv_source_estimate.h>
 #include <mne/inv/minimum_norm/inv_cmne.h>
@@ -1457,7 +1457,7 @@ bool CorticalSurface::runComputeSourceEstimate(const QString& fwdPath,
 
     if (m == QStringLiteral("MNE") || m == QStringLiteral("dSPM") ||
         m == QStringLiteral("sLORETA") || m == QStringLiteral("eLORETA")) {
-        MNEInverseOperator invOp = MNEInverseOperator::make_inverse_operator(
+        InvOperator invOp = InvOperator::make_inverse_operator(
             evoked.info, fwd, noiseCov,
             static_cast<float>(opts.loose), static_cast<float>(opts.depth),
             /*fixed=*/false);

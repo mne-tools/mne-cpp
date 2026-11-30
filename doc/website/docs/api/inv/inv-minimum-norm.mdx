@@ -41,7 +41,7 @@ const MNEForwardSolution fwd = MNEForwardSolution(fwdPath).pick_regions({v1}); /
 const Covariance noiseCov = read_cov((data + "/MEG/sample/sample_audvis-cov.fif").toStdString()).value();
 const Evoked evoked = read_evoked((data + "/MEG/sample/sample_audvis-ave.fif").toStdU16String(), 0).value(); // "Left Auditory"
 
-const MNEInverseOperator inverse = MNEInverseOperator::make_inverse_operator(evoked.info, fwd, noiseCov, 0.2f, 0.8f);
+const InvOperator inverse = InvOperator::make_inverse_operator(evoked.info, fwd, noiseCov, 0.2f, 0.8f);
 const float lambda2 = 1.0f / 9.0f; // SNR 3
 InvMinimumNorm dspm(inverse, lambda2, "dSPM");
 const InvSourceEstimate stc = dspm.calculateInverse(evoked); // one row per source, combined over orientations
@@ -57,7 +57,7 @@ Constructs minimum norm inverse algorithm.
 
 **Parameters:**
 
-- **p_inverseOperator** : *const [MNEInverseOperator](/docs/api/mne/mne-inverse-operator) &*
+- **p_inverseOperator** : *const [InvOperator](/docs/api/inv/inv-operator) &*
   The inverse operator.
 
 - **lambda** : *float*
@@ -74,7 +74,7 @@ Constructs minimum norm inverse algorithm.
 
 **Parameters:**
 
-- **p_inverseOperator** : *const [MNEInverseOperator](/docs/api/mne/mne-inverse-operator) &*
+- **p_inverseOperator** : *const [InvOperator](/docs/api/inv/inv-operator) &*
   The inverse operator.
 
 - **lambda** : *float*
@@ -116,7 +116,7 @@ Computes a L2-norm inverse solution Actual code using these principles might be 
 
 ### mneData(p_fiffEvoked, snr)
 
-Sets the inverse up for the evoked data and computes their MNE data: eigenfield projections, SNR and lambda2 per time point and the predicted data (MNE-C `mne_analyze`; see `mne::MNEMneData::compute`).
+Sets the inverse up for the evoked data and computes their MNE data: eigenfield projections, SNR and lambda2 per time point and the predicted data (MNE-C `mne_analyze`; see `mne::InvMneData::compute`).
 
 **Parameters:**
 
@@ -128,7 +128,7 @@ Sets the inverse up for the evoked data and computes their MNE data: eigenfield 
 
 **Returns:**
 
-- *[MNEMneData](/docs/api/mne/mne-mne-data)* — The MNE data; empty if the channels do not match the inverse operator.
+- *[InvMneData](/docs/api/inv/inv-mne-data)* — The MNE data; empty if the channels do not match the inverse operator.
 
 ---
 
@@ -172,7 +172,7 @@ Get the prepared inverse operator.
 
 **Returns:**
 
-- *[MNEInverseOperator](/docs/api/mne/mne-inverse-operator) &* — the prepared inverse operator.
+- *[InvOperator](/docs/api/inv/inv-operator) &* — the prepared inverse operator.
 
 ---
 
@@ -256,7 +256,7 @@ Get the assembled kernel.
 Inverse library: minimum-norm estimates, resolution matrices, label time courses, sparse solvers and source-estimate I/O.
 
 ````cpp title="src/examples/ex_inv_api/main.cpp, line 379"
-const MNEInverseOperator inverse = MNEInverseOperator::make_inverse_operator(evoked.info, fwd, noiseCov, 0.2f, 0.8f);
+const InvOperator inverse = InvOperator::make_inverse_operator(evoked.info, fwd, noiseCov, 0.2f, 0.8f);
 const float lambda2 = 1.0f / 9.0f; // SNR 3
 InvMinimumNorm dspm(inverse, lambda2, "dSPM");
 const InvSourceEstimate stc = dspm.calculateInverse(evoked); // one row per source, combined over orientations
@@ -279,7 +279,7 @@ InvSourceEstimate sourceEstimate_meeg = minimumNorm_meeg.calculateInverse(evoked
 
 Sensor- or source-level functional connectivity of averaged MEG/EEG data with a selectable metric, shown as a 3D network.
 
-````cpp title="src/examples/ex_connectivity/main.cpp, line 452"
+````cpp title="src/examples/ex_connectivity/main.cpp, line 455"
 // Compute inverse solution
 InvMinimumNorm minimumNorm(inverse_operator, lambda2, method.toStdString());
 minimumNorm.doInverseSetup(1, true);

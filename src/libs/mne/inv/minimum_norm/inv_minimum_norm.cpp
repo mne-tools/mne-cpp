@@ -59,7 +59,7 @@ using namespace mne;
 // DEFINE MEMBER METHODS
 //=============================================================================================================
 
-InvMinimumNorm::InvMinimumNorm(const MNEInverseOperator& p_inverseOperator, float lambda, std::string_view method)
+InvMinimumNorm::InvMinimumNorm(const InvOperator& p_inverseOperator, float lambda, std::string_view method)
 : m_inverseOperator(p_inverseOperator)
 , m_beLoreta(false)
 , m_iELoretaMaxIter(20)
@@ -73,7 +73,7 @@ InvMinimumNorm::InvMinimumNorm(const MNEInverseOperator& p_inverseOperator, floa
 
 //=============================================================================================================
 
-InvMinimumNorm::InvMinimumNorm(const MNEInverseOperator& p_inverseOperator, float lambda, bool dSPM, bool sLORETA)
+InvMinimumNorm::InvMinimumNorm(const InvOperator& p_inverseOperator, float lambda, bool dSPM, bool sLORETA)
 : m_inverseOperator(p_inverseOperator)
 , m_beLoreta(false)
 , m_iELoretaMaxIter(20)
@@ -182,14 +182,14 @@ InvSourceEstimate InvMinimumNorm::calculateInverse(const MatrixXd& data, float t
 
 //=============================================================================================================
 
-MNEMneData InvMinimumNorm::mneData(const Evoked& p_fiffEvoked, double snr)
+InvMneData InvMinimumNorm::mneData(const Evoked& p_fiffEvoked, double snr)
 {
     if (!m_inverseOperator.check_ch_names(p_fiffEvoked.info)) {
         Log::warning("Channel name check failed.");
-        return MNEMneData();
+        return InvMneData();
     }
     doInverseSetup(p_fiffEvoked.nave, false);
-    return MNEMneData::compute(inv, p_fiffEvoked.pick_channels(inv.noise_cov.names).data, snr);
+    return InvMneData::compute(inv, p_fiffEvoked.pick_channels(inv.noise_cov.names).data, snr);
 }
 
 //=============================================================================================================

@@ -28,8 +28,10 @@
 #include <mne/io/fiff/fiff_stream.h>
 #include <mne/io/fiff/fiff_dir_node.h>
 #include <mne/mne/mne.h>
+#include <mne/inv/inv_cortical_map.h>
+#include <mne/inv/inv_mne_data.h>
 #include <mne/mne/mne_forward_solution.h>
-#include <mne/mne/mne_inverse_operator.h>
+#include <mne/inv/inv_operator.h>
 #include <mne/inv/minimum_norm/inv_minimum_norm.h>
 #include <mne/core/channel_name.h>
 #include <mne/base/command_line.h>
@@ -139,10 +141,10 @@ int main(int argc, char* argv[])
     Log::info("  {} sources, {} channels", fwd.nsource, fwd.nchan);
 
     // 4. Load or compute inverse operator
-    MNEInverseOperator invOp;
+    InvOperator invOp;
     if (!invFile.empty()) {
         Log::info("Loading inverse operator: {}", invFile);
-        auto invRead = MNEInverseOperator::read(path_from_utf8(invFile));
+        auto invRead = InvOperator::read(path_from_utf8(invFile));
         if (!invRead) {
             Log::critical("{}", invRead.error().what());
             return 1;
@@ -159,7 +161,7 @@ int main(int argc, char* argv[])
         noiseCov.data = MatrixXd::Identity(noiseCov.dim, noiseCov.dim);
         noiseCov.nfree = 1;
 
-        invOp = MNEInverseOperator::make_inverse_operator(
+        invOp = InvOperator::make_inverse_operator(
             srcEvokedSet.info, fwd, noiseCov);
     }
 

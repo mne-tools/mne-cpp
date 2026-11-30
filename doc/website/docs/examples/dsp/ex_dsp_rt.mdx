@@ -12,7 +12,7 @@ DSP real-time workers: averaging, covariance, noise spectrum, connectivity, HPI 
 
 <ExampleFacts name="ex_dsp_rt" />
 
-**Libraries:** [Connectivity](../../api/connectivity/index.mdx), [Visualization](../../api/viz/index.mdx), [Signal Processing](../../api/dsp/index.mdx), [MNE Core](../../api/mne/index.mdx), [File I/O](../../api/io/index.mdx), [Data Model](../../api/core/index.mdx), [Base](../../api/base/index.mdx)
+**Libraries:** [Connectivity](../../api/connectivity/index.mdx), [Inverse](../../api/inv/index.mdx), [Visualization](../../api/viz/index.mdx), [Signal Processing](../../api/dsp/index.mdx), [MNE Core](../../api/mne/index.mdx), [File I/O](../../api/io/index.mdx), [Data Model](../../api/core/index.mdx), [Base](../../api/base/index.mdx)
 
 ## What it demonstrates
 
@@ -67,6 +67,7 @@ The documented classes this example uses most:
 - [RtHpi](../../api/dsp/rt-hpi.mdx)
 - [RtInvOp](../../api/dsp/rt-inv-op.mdx)
 - [RtNoise](../../api/dsp/rt-noise.mdx)
+- [HpiFitResult](../../api/inv/hpi-fit-result.mdx)
 - [LineChart](../../api/viz/line-chart.mdx)
 
 ## Source
@@ -111,7 +112,7 @@ The documented classes this example uses most:
 #include <mne/core/evoked_set.h>
 #include <mne/core/raw.h>
 #include <mne/mne/mne_forward_solution.h>
-#include <mne/mne/mne_inverse_operator.h>
+#include <mne/inv/inv_operator.h>
 
 #include <mne/viz/figures/figure_writer.h>
 #include <mne/viz/figures/font_library.h>
@@ -368,7 +369,7 @@ int main(int argc, char* argv[])
     const auto t0 = std::chrono::steady_clock::now();
     ok &= rtInvOp.update(noiseCov);
     const auto t1 = std::chrono::steady_clock::now();
-    const MNEInverseOperator inverse(*rawInfo, megFwd, noiseCov, 0.2f, 0.8f);
+    const InvOperator inverse(*rawInfo, megFwd, noiseCov, 0.2f, 0.8f);
     const auto t2 = std::chrono::steady_clock::now();
     const auto ms = [](auto d) {
         return std::chrono::duration<double, std::milli>(d).count();

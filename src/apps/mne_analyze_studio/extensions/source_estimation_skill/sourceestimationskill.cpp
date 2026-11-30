@@ -27,7 +27,7 @@
 
 #include <mne/core/raw.h>
 #include <mne/io/fiff/fiff_stream.h>
-#include <mne/mne/mne_inverse_operator.h>
+#include <mne/inv/inv_operator.h>
 #include <mne/inv/minimum_norm/inv_minimum_norm.h>
 #include <mne/inv/inv_source_estimate.h>
 #include <mne/base/string_utils.h>
@@ -196,7 +196,7 @@ QJsonObject SourceEstimationSkill::executeSkill(const WorkflowNode& nodeState)
     }
 
     // ── Load inverse operator ─────────────────────────────────────────────────
-    auto invOp = MNEInverseOperator::read(invPath.toStdU16String());
+    auto invOp = InvOperator::read(invPath.toStdU16String());
     if (!invOp) {
         return QJsonObject{
             {"status", "error"},
@@ -205,7 +205,7 @@ QJsonObject SourceEstimationSkill::executeSkill(const WorkflowNode& nodeState)
 
     // ── Prepare the inverse operator ──────────────────────────────────────────
     const qint32 nave = 1;
-    const MNEInverseOperator prepInv = invOp->prepare_inverse_operator(nave, lambda2, isDSPM, isSLORETA);
+    const InvOperator prepInv = invOp->prepare_inverse_operator(nave, lambda2, isDSPM, isSLORETA);
     InvMinimumNorm mnNorm(prepInv, lambda2, method.toStdString());
     // The MatrixXd overload of calculateInverse() requires the inverse operator
     // to be fully set up first; the Evoked overload does this internally.

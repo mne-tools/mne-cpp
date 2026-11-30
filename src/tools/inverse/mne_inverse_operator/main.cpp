@@ -36,7 +36,9 @@
 #include <mne/io/fiff/fiff_dir_node.h>
 #include <mne/core/projection.h>
 #include <mne/mne/mne.h>
-#include <mne/mne/mne_inverse_operator.h>
+#include <mne/inv/inv_cortical_map.h>
+#include <mne/inv/inv_mne_data.h>
+#include <mne/inv/inv_operator.h>
 #include <mne/mne/mne_forward_solution.h>
 #include <mne/base/command_line.h>
 #include <mne/base/log.h>
@@ -464,8 +466,8 @@ int main(int argc, char* argv[])
     }
 
     // The forward solution is not needed afterwards: moving it saves copying its source spaces
-    MNEInverseOperator invOp =
-        MNEInverseOperator::make_inverse_operator(info, std::move(forward), noiseCov, loose, depth, useFixed, true);
+    InvOperator invOp =
+        InvOperator::make_inverse_operator(info, std::move(forward), noiseCov, loose, depth, useFixed, true);
 
     if (invOp.nsource <= 0) {
         Log::critical("Error: Failed to assemble inverse operator.");

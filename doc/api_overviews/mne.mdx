@@ -23,11 +23,9 @@ flowchart TD
     end
     subgraph ForwardInverse["Forward & Inverse"]
         Fwd[MNEForwardSolution]
-        InvOp[MNEInverseOperator]
     end
     subgraph Data["Data Containers"]
         Raw[MNERawData]
-        MneData[MNEMneData]
     end
     subgraph Projection["Projection & Correction"]
         Proj[MNEProjOp]
@@ -77,7 +75,6 @@ flowchart TD
 | Class | Description | MNE-Python | MNE-C |
 |---|---|---|---|
 | `MNEForwardSolution` | Lead-field matrix with geometry, channel info, and source space reference | `mne.Forward` / `mne.read_forward_solution()` | `mneForwardSolution` |
-| `MNEInverseOperator` | SVD-decomposed whitened lead field with source and noise covariance | `mne.minimum_norm.InverseOperator` | `mneInverseOperator` |
 
 ### Raw Data & Measurement
 
@@ -86,7 +83,6 @@ flowchart TD
 | `MNERawData` | Raw continuous data with filtering, projection, and CTF/SSS compensation | `mne.io.Raw` | `mneRawData` |
 | `MNERawInfo` | Metadata about raw data (sampling rate, channels, transforms) | `Raw.info` | `mneRawInfo` |
 | `MNERawBufDef` | Buffer segment definition for memory-mapped raw data access | Internal | `mneRawBufDef` |
-| `MNEMneData` | Computed MNE inverse data: projection, prediction, SNR, regularisation parameters | Attributes in `SourceEstimate` | `mneMneData` |
 
 ### Morph Maps & Surface Operations
 
@@ -181,8 +177,8 @@ MNEForwardSolution fwd =
     MNEForwardSolution::read("sample_audvis-meg-eeg-oct-6-fwd.fif");
 
 // Read inverse operator
-MNEInverseOperator invOp =
-    MNEInverseOperator::read("sample_audvis-meg-eeg-oct-6-inv.fif");
+InvOperator invOp =
+    InvOperator::read("sample_audvis-meg-eeg-oct-6-inv.fif");
 ```
 
 Epochs read from raw data (`Epochs`, `EpochData`) are part of

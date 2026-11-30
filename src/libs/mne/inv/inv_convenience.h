@@ -56,7 +56,7 @@
 
 namespace mne
 {
-class MNEInverseOperator;
+class InvOperator;
 class MNEForwardSolution;
 }
 namespace mne
@@ -94,7 +94,7 @@ namespace mne
  */
 INVSHARED_EXPORT std::vector<InvSourceEstimate> apply_inverse_epochs(
     const std::vector<Eigen::MatrixXd>& epochs,
-    const mne::MNEInverseOperator& inverse,
+    const mne::InvOperator& inverse,
     float lambda2,
     std::string_view method = "dSPM",
     float tmin = 0.0f,
@@ -122,7 +122,7 @@ INVSHARED_EXPORT std::vector<InvSourceEstimate> apply_inverse_epochs(
  */
 INVSHARED_EXPORT InvSourceEstimate apply_inverse_raw(
     const mne::Raw& raw,
-    const mne::MNEInverseOperator& inverse,
+    const mne::InvOperator& inverse,
     float lambda2,
     std::string_view method = "dSPM",
     int from = -1,
@@ -165,7 +165,7 @@ INVSHARED_EXPORT mne::Evoked apply_forward(
  */
 INVSHARED_EXPORT std::pair<Eigen::VectorXd, Eigen::VectorXd> estimate_snr(
     const mne::Evoked& evoked,
-    const mne::MNEInverseOperator& inverse);
+    const mne::InvOperator& inverse);
 
 //=============================================================================================================
 /**

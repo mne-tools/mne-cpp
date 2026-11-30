@@ -31,7 +31,7 @@
 #include <mne/core/raw.h>
 
 #include <mne/mne/mne_forward_solution.h>
-#include <mne/mne/mne_inverse_operator.h>
+#include <mne/inv/inv_operator.h>
 #include <mne/mne/mne_source_spaces.h>
 #include <mne/core/evoked.h>
 #include <mne/inv/inv_convenience.h>

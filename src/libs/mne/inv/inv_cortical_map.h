@@ -3,25 +3,25 @@
  * SPDX-License-Identifier: BSD-3-Clause
  * Copyright (c) 2026 MNE-CPP Authors
  *
- * @file     mne_cortical_map.h
+ * @file     inv_cortical_map.h
  * @author   Christoph Dinh <christoph.dinh@mne-cpp.org>
  * @since    2.2.0
  * @date     April 2026
  * @brief    Resolution matrix K G of an inverse operator and its forward solution.
  *
- * @ref mne::MNECorticalMap::makeCorticalMap multiplies the prepared inverse
+ * @ref mne::InvCorticalMap::makeCorticalMap multiplies the prepared inverse
  * kernel K by the forward gain G of the kernel's channels, giving the map from
  * true to estimated source activity (mne-python make_inverse_resolution_matrix).
  */
 
-#ifndef MNE_CORTICAL_MAP_H
-#define MNE_CORTICAL_MAP_H
+#ifndef INV_CORTICAL_MAP_H
+#define INV_CORTICAL_MAP_H
 
 //=============================================================================================================
 // INCLUDES
 //=============================================================================================================
 
-#include "mne_global.h"
+#include "inv_global.h"
 
 //=============================================================================================================
 // EIGEN INCLUDES
@@ -50,7 +50,7 @@ namespace mne
 //=============================================================================================================
 
 class MNEForwardSolution;
-class MNEInverseOperator;
+class InvOperator;
 
 //=============================================================================================================
 /**
@@ -62,7 +62,7 @@ class MNEInverseOperator;
  *
  * @snippet ex_inv_api/main.cpp mne_cortical_map_usage
  */
-class MNESHARED_EXPORT MNECorticalMap
+class INVSHARED_EXPORT InvCorticalMap
 {
 public:
     //=========================================================================================================
@@ -80,12 +80,12 @@ public:
      */
     static Eigen::MatrixXd makeCorticalMap(
         const MNEForwardSolution& fwd,
-        const MNEInverseOperator& inv,
+        const InvOperator& inv,
         const mne::Info& info);
 
-    MNECorticalMap() = delete;
+    InvCorticalMap() = delete;
 };
 
 } // namespace mne
 
-#endif // MNE_CORTICAL_MAP_H
+#endif // INV_CORTICAL_MAP_H

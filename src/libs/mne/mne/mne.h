@@ -39,7 +39,6 @@
 #include "mne_ctf_comp_data_set.h"
 #include "mne_deriv.h"
 #include "mne_deriv_set.h"
-#include "mne_mne_data.h"
 #include "mne_named_matrix.h"
 #include "mne_named_vector.h"
 #include "mne_sparse_named_matrix.h"
@@ -74,7 +73,5 @@
 #include "mne_mgh_tag.h"
 #include "mne_mgh_tag_group.h"
 #include "mne_forward_solution.h"
-#include "mne_inverse_operator.h"
-#include "mne_cortical_map.h"
 
 #endif // MNE_H

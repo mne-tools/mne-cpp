@@ -3489,7 +3489,7 @@
       "kind": "class",
       "domain": "inverse",
       "status": "implemented",
-      "mne_cpp": "MNEInverseOperator",
+      "mne_cpp": "InvOperator",
       "note": "",
       "evidence": "registry-class",
       "equivalence": ""
@@ -3537,7 +3537,7 @@
       "kind": "function",
       "domain": "inverse",
       "status": "implemented",
-      "mne_cpp": "MNEInverseOperator rank",
+      "mne_cpp": "InvOperator rank",
       "note": "",
       "evidence": "parity-record",
       "equivalence": ""
@@ -3561,7 +3561,7 @@
       "kind": "function",
       "domain": "inverse",
       "status": "implemented",
-      "mne_cpp": "MNEInverseOperator",
+      "mne_cpp": "InvOperator",
       "note": "",
       "evidence": "parity-record",
       "equivalence": "equivalent"
@@ -3585,7 +3585,7 @@
       "kind": "function",
       "domain": "inverse",
       "status": "implemented",
-      "mne_cpp": "MNEInverseOperator::prepare",
+      "mne_cpp": "InvOperator::prepare",
       "note": "",
       "evidence": "parity-record",
       "equivalence": "equivalent"
@@ -3597,7 +3597,7 @@
       "kind": "function",
       "domain": "inverse",
       "status": "implemented",
-      "mne_cpp": "MNEInverseOperator::read",
+      "mne_cpp": "InvOperator::read",
       "note": "",
       "evidence": "parity-record",
       "equivalence": ""
@@ -3609,7 +3609,7 @@
       "kind": "function",
       "domain": "inverse",
       "status": "implemented",
-      "mne_cpp": "MNEInverseOperator::write",
+      "mne_cpp": "InvOperator::write",
       "note": "",
       "evidence": "parity-record",
       "equivalence": ""

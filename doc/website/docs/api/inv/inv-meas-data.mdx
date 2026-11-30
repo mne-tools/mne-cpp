@@ -85,7 +85,7 @@ Refactored from `mne_read_meas_data_add` (mne_read_data.c).
 - **set** : *int*
   1-based data-set index to load.
 
-- **op** : *[MNEInverseOperator](/docs/api/mne/mne-inverse-operator) **
+- **op** : *[InvOperator](/docs/api/inv/inv-operator) **
   Inverse operator for consistency checks (may be `nullptr`).
 
 - **fwd** : *[MNENamedMatrix](/docs/api/mne/mne-named-matrix) **
@@ -118,7 +118,7 @@ Read an evoked-response data set into a new container.
 - **set** : *int*
   1-based data-set index to load.
 
-- **op** : *[MNEInverseOperator](/docs/api/mne/mne-inverse-operator) **
+- **op** : *[InvOperator](/docs/api/inv/inv-operator) **
   Inverse operator for consistency checks (may be `nullptr`).
 
 - **fwd** : *[MNENamedMatrix](/docs/api/mne/mne-named-matrix) **

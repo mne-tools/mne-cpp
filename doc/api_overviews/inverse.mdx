@@ -102,6 +102,8 @@ Reference: Dinh et al. (2021). *Contextual Minimum-Norm Estimates (CMNE): A Deep
 |---|---|---|---|
 | `InvMeasData` | Measurement data container with associated inverse data | `mne.Evoked` / `mne.Epochs` | `mneMeasData` |
 | `InvMeasDataSet` | Single measurement epoch with data matrix and metadata | Per-epoch data | `mneMeasDataSet` |
+| `InvOperator` | SVD-decomposed whitened lead field with source and noise covariance | `mne.minimum_norm.InverseOperator` | `mneInverseOperator` |
+| `InvMneData` | Computed MNE inverse data: projection, prediction, SNR, regularisation parameters | Attributes in `SourceEstimate` | `mneMneData` |
 
 ## Doxygen Reference
 

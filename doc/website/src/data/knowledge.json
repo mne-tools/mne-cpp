@@ -784,6 +784,7 @@
       "library": "dsp",
       "libraries": [
         "connectivity",
+        "inv",
         "viz",
         "dsp",
         "mne",
@@ -1292,7 +1293,6 @@
       "libraries": [
         "inv",
         "viz_qt",
-        "mne",
         "io",
         "core",
         "base"
@@ -2461,12 +2461,12 @@
       ],
       "api": [
         {
-          "name": "MNEInverseOperator",
-          "url": "/docs/api/mne/mne-inverse-operator/",
+          "name": "InvOperator",
+          "url": "/docs/api/inv/inv-operator/",
           "methods": [
             {
               "name": "make_inverse_operator",
-              "url": "/docs/api/mne/mne-inverse-operator/#make_inverse_operatorinfo-forward-noisecov-loose-depth-fixed-limit_depth_chs"
+              "url": "/docs/api/inv/inv-operator/#make_inverse_operatorinfo-forward-noisecov-loose-depth-fixed-limit_depth_chs"
             }
           ]
         },

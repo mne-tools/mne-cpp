@@ -13,7 +13,7 @@
  *           six-node DAG, registers real operator functions that use the
  *           MNE sample dataset, executes the graph, and verifies every
  *           intermediate result (Info, Evoked, Covariance,
- *           MNEForwardSolution, MNEInverseOperator, InvSourceEstimate).
+ *           MNEForwardSolution, InvOperator, InvSourceEstimate).
  *
  *               load_raw ──────┐
  *               load_cov ──────┤
@@ -38,7 +38,7 @@
 #include <mne/core/evoked.h>
 #include <mne/core/covariance.h>
 #include <mne/core/info.h>
-#include <mne/mne/mne_inverse_operator.h>
+#include <mne/inv/inv_operator.h>
 #include <mne/mne/mne_forward_solution.h>
 #include <mne/inv/minimum_norm/inv_minimum_norm.h>
 #include <mne/inv/inv_source_estimate.h>
@@ -222,19 +222,19 @@ void TestMnaInversePipeline::registerRealOps()
         return {{"forward", std::make_shared<MNEForwardSolution>(path_from_utf8(dataFile(attrs, "fwd_path", dataPath)))}};
     });
 
-    // make_inverse_operator — builds MNEInverseOperator from Info + forward + covariance
+    // make_inverse_operator — builds InvOperator from Info + forward + covariance
     reg.register_op_func("make_inverse_operator", [](const MnaValues& inputs, const JsonObject& attrs) -> MnaValues {
         const auto info = result<Info>(inputs, "info");
         const auto fwd = result<MNEForwardSolution>(inputs, "forward");
         const auto cov = result<Covariance>(inputs, "noise_cov");
         const auto loose = static_cast<float>(attrs["loose"].to_double(0.2));
         const auto depth = static_cast<float>(attrs["depth"].to_double(0.8));
-        return {{"inverse_operator", std::make_shared<MNEInverseOperator>(MNEInverseOperator::make_inverse_operator(*info, *fwd, *cov, loose, depth, false, true))}};
+        return {{"inverse_operator", std::make_shared<InvOperator>(InvOperator::make_inverse_operator(*info, *fwd, *cov, loose, depth, false, true))}};
     });
 
     // apply_inverse — applies dSPM/MNE/sLORETA to evoked data, produces source estimate
     reg.register_op_func("apply_inverse", [](const MnaValues& inputs, const JsonObject& attrs) -> MnaValues {
-        const auto invOp = result<MNEInverseOperator>(inputs, "inverse_operator");
+        const auto invOp = result<InvOperator>(inputs, "inverse_operator");
         const auto evoked = result<Evoked>(inputs, "evoked");
         const auto snr = static_cast<float>(attrs["snr"].to_double(3.0));
         const float lambda2 = 1.0f / (snr * snr);
@@ -369,12 +369,12 @@ void TestMnaInversePipeline::testExecuteRealPipeline()
         Log::info("        {} channels, {} sources, {} hemispheres", fwd->sol.data.rows(), fwd->nsource, fwd->src.size());
     }
 
-    // ── Stage 5: Verify MNEInverseOperator from make_inv ────────────────────
-    Log::info("  [5/6] Verifying make_inv::inverse_operator (MNEInverseOperator)...");
+    // ── Stage 5: Verify InvOperator from make_inv ────────────────────
+    Log::info("  [5/6] Verifying make_inv::inverse_operator (InvOperator)...");
     int expectedNsource = 0;
     {
-        const auto invOp = result<MNEInverseOperator>(ctx.results, "make_inv::inverse_operator");
-        QVERIFY2(invOp != nullptr, "MNEInverseOperator is null");
+        const auto invOp = result<InvOperator>(ctx.results, "make_inv::inverse_operator");
+        QVERIFY2(invOp != nullptr, "InvOperator is null");
         QVERIFY2(invOp->nchan > 0,
                  qPrintable(QString("nchan = %1, expected > 0").arg(invOp->nchan)));
         QVERIFY2(invOp->nsource > 0,

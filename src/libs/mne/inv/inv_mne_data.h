@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: BSD-3-Clause
  * Copyright (c) 2017-2026 MNE-CPP Authors
  *
- * @file     mne_mne_data.h
+ * @file     inv_mne_data.h
  * @author   Lorenz Esch <lorenz.esch@tu-ilmenau.de>;
  *           Matti Hamalainen <msh@nmr.mgh.harvard.edu>;
  *           Christoph Dinh <christoph.dinh@mne-cpp.org>
@@ -11,21 +11,21 @@
  * @date     January 2017
  * @brief    Per-data-set results of a minimum-norm computation: eigenfield projections, SNR, lambda2 and predicted data.
  *
- * @ref mne::MNEMneData ports MNE-C's @c mneMneDataRec together with the
+ * @ref mne::InvMneData ports MNE-C's @c mneMneDataRec together with the
  * code that fills it (@c mne_project_to_eigen_fields, @c mne_analyze's
  * @c compute_regularization / @c select_regularization and
  * @c compute_predicted_data). @ref mne::InvMinimumNorm::mneData fills it
  * from its prepared inverse operator.
  */
 
-#ifndef MNEMNEDATA_H
-#define MNEMNEDATA_H
+#ifndef INV_MNE_DATA_H
+#define INV_MNE_DATA_H
 
 //=============================================================================================================
 // INCLUDES
 //=============================================================================================================
 
-#include "mne_global.h"
+#include "inv_global.h"
 
 //=============================================================================================================
 // EIGEN INCLUDES
@@ -40,7 +40,7 @@
 namespace mne
 {
 
-class MNEInverseOperator;
+class InvOperator;
 
 //=============================================================================================================
 /**
@@ -50,33 +50,33 @@ class MNEInverseOperator;
  *
  * @snippet ex_inv_api/main.cpp mne_mne_data_usage
  */
-class MNESHARED_EXPORT MNEMneData
+class INVSHARED_EXPORT InvMneData
 {
 public:
     //=========================================================================================================
     /**
-     * Constructs the MNEMneData.
+     * Constructs the InvMneData.
      */
-    MNEMneData() = default;
+    InvMneData() = default;
 
     //=========================================================================================================
     /**
-     * Destroys the MNEMneData.
+     * Destroys the InvMneData.
      */
-    ~MNEMneData() = default;
+    ~InvMneData() = default;
 
     //=========================================================================================================
     /**
      * Fills all fields for one data set: projects it on the eigenfields, estimates the SNR and
      * lambda2 per time point, selects the lambda2 to use and computes the predicted data.
      *
-     * @param[in] inv    An inverse operator prepared with @ref MNEInverseOperator::prepare_inverse_operator.
+     * @param[in] inv    An inverse operator prepared with @ref InvOperator::prepare_inverse_operator.
      * @param[in] data   Measured data, one row per channel of @p inv in its order, one column per time.
      * @param[in] snr    Power SNR for a fixed lambda2 (see @ref selectRegularization), <= 0 to use lambda2_est.
      *
      * @return The MNE data.
      */
-    static MNEMneData compute(const MNEInverseOperator& inv, const Eigen::MatrixXd& data, double snr);
+    static InvMneData compute(const InvOperator& inv, const Eigen::MatrixXd& data, double snr);
 
     //=========================================================================================================
     /**
@@ -91,7 +91,7 @@ public:
      * @param[in] inv    A prepared inverse operator.
      * @param[in] data   Measured data, one row per channel of @p inv, one column per time.
      */
-    void computeRegularization(const MNEInverseOperator& inv, const Eigen::MatrixXd& data);
+    void computeRegularization(const InvOperator& inv, const Eigen::MatrixXd& data);
 
     //=========================================================================================================
     /**
@@ -101,7 +101,7 @@ public:
      * @param[in] inv   The prepared inverse operator used for computeRegularization.
      * @param[in] snr   Power SNR, <= 0 to use lambda2_est.
      */
-    void selectRegularization(const MNEInverseOperator& inv, double snr);
+    void selectRegularization(const InvOperator& inv, double snr);
 
     //=========================================================================================================
     /**
@@ -111,7 +111,7 @@ public:
      *
      * @param[in] inv   The prepared inverse operator used for computeRegularization.
      */
-    void computePredicted(const MNEInverseOperator& inv);
+    void computePredicted(const InvOperator& inv);
 
 public:
     Eigen::MatrixXd datap;       /**< Projection of the whitened data onto the eigenfields, components x times. */
@@ -126,4 +126,4 @@ public:
 //=============================================================================================================
 } // NAMESPACE mne_mne
 
-#endif // MNEMNEDATA_H
+#endif // INV_MNE_DATA_H

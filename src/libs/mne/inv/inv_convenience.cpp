@@ -27,7 +27,7 @@
 #include <mne/base/string_utils.h>
 #include "minimum_norm/inv_minimum_norm.h"
 
-#include <mne/mne/mne_inverse_operator.h>
+#include "inv_operator.h"
 #include <mne/mne/mne_forward_solution.h>
 #include <mne/mne/mne_source_spaces.h>
 #include <mne/core/evoked.h>
@@ -113,7 +113,7 @@ VectorXd computeRowPsd(const VectorXd& row, int nFft, double sfreq)
 
 std::vector<InvSourceEstimate> mne::apply_inverse_epochs(
     const std::vector<MatrixXd>& epochs,
-    const MNEInverseOperator& inverse,
+    const InvOperator& inverse,
     float lambda2,
     std::string_view method,
     float tmin,
@@ -148,7 +148,7 @@ std::vector<InvSourceEstimate> mne::apply_inverse_epochs(
 
 InvSourceEstimate mne::apply_inverse_raw(
     const Raw& raw,
-    const MNEInverseOperator& inverse,
+    const InvOperator& inverse,
     float lambda2,
     std::string_view method,
     int from,
@@ -263,11 +263,11 @@ Evoked mne::apply_forward(const MNEForwardSolution& fwd, const InvSourceEstimate
 
 std::pair<VectorXd, VectorXd> mne::estimate_snr(
     const Evoked& evoked,
-    const MNEInverseOperator& inverse)
+    const InvOperator& inverse)
 {
     // Adapted from MNE-Python mne.minimum_norm.estimate_snr (BSD-3-Clause), itself after
     // compute_regularization in MNE-C's mne_analyze/regularization.c.
-    const MNEInverseOperator inv = inverse.prepare_inverse_operator(evoked.nave, 1.0f / 9.0f, false);
+    const InvOperator inv = inverse.prepare_inverse_operator(evoked.nave, 1.0f / 9.0f, false);
     if (inv.eigen_fields.empty()) {
         mne::Log::warning("[estimate_snr] Could not prepare the inverse operator.");
         return std::pair<VectorXd, VectorXd>();

@@ -20,7 +20,6 @@ set(SOURCES
     mne_deriv.cpp
     mne_deriv_set.cpp
     mne_sparse_named_matrix.cpp
-    mne_mne_data.cpp
     mne_event_list.cpp
     mne_named_matrix.cpp
     mne_named_vector.cpp
@@ -47,8 +46,6 @@ set(SOURCES
     mne_surface_patch.cpp
     mne_msh_eyes.cpp
     mne_forward_solution.cpp
-    mne_inverse_operator.cpp
-    mne_cortical_map.cpp
 )
 
 set(HEADERS
@@ -66,7 +63,6 @@ set(HEADERS
     mne_ctf_comp_data_set.h
     mne_deriv.h
     mne_deriv_set.h
-    mne_mne_data.h
     mne_named_matrix.h
     mne_named_vector.h
     mne_sparse_named_matrix.h
@@ -101,8 +97,6 @@ set(HEADERS
     mne_mgh_tag.h
     mne_mgh_tag_group.h
     mne_forward_solution.h
-    mne_inverse_operator.h
-    mne_cortical_map.h
 )
 
 add_library(${PROJECT_NAME} ${SOURCES} ${HEADERS})

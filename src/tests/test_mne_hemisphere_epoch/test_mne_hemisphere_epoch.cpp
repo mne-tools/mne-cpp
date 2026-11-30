@@ -21,7 +21,7 @@
 #include <mne/mne/mne_cov_matrix.h>
 #include <mne/mne/mne_proj_op.h>
 #include <mne/mne/mne_ctf_comp_data.h>
-#include <mne/mne/mne_inverse_operator.h>
+#include <mne/inv/inv_operator.h>
 
 #include <mne/io/io.h>
 #include <mne/core/info.h>
@@ -935,7 +935,7 @@ private slots:
     }
 
     //=========================================================================
-    // DATA-DRIVEN: MNEInverseOperator from fwd+cov
+    // DATA-DRIVEN: InvOperator from fwd+cov
     //=========================================================================
     void data_invOp_makeFromFwdCov()
     {
@@ -959,7 +959,7 @@ private slots:
         if (fwd.empty() || noiseCov.empty())
             QSKIP("Failed to load");
 
-        MNEInverseOperator invOp = MNEInverseOperator::make_inverse_operator(
+        InvOperator invOp = InvOperator::make_inverse_operator(
             raw.info, fwd, noiseCov, 0.2f, 0.8f, false, true);
         QVERIFY(invOp.nchan > 0);
         QVERIFY(invOp.nsource > 0);

@@ -61,6 +61,23 @@ void write_coil_figure(const Info& info, const MatrixXd& digitized, const HpiFit
     }
 ````
 
+### [ex_dsp_rt](../../examples/dsp/ex_dsp_rt.mdx)
+
+DSP real-time workers: averaging, covariance, noise spectrum, connectivity, HPI fitting and inverse operators.
+
+````cpp title="src/examples/ex_dsp_rt/main.cpp, line 253"
+// Fit the newest 400 samples every 200 samples, each fit starting from the last good head position
+RtHpi rtHpi(hpiInfo, {.coil_frequencies = {166, 154, 161, 158}, .window = 400, .hop = 200});
+std::optional<HpiFitResult> fit;
+for (Index start = 0; start < hpiData.cols(); start += 100) {
+    if (auto latest = rtHpi.update(hpiData.middleCols(start, 100))) { // a fit once a hop has arrived
+        fit = std::move(latest);
+    }
+}
+ok &= expect(fit && rtHpi.accepted(*fit) && fit->GoF.minCoeff() > 0.98 && fit->devHeadTrans.from == FIFFV_COORD_DEVICE && fit->devHeadTrans.to == FIFFV_COORD_HEAD,
+             std::format("RtHpi tracks the head from 4 coils (GoF >= {:.4f})", fit ? fit->GoF.minCoeff() : 0.0));
+````
+
 ### [ex_hpiFit](../../examples/inv/ex_hpiFit.mdx)
 
 Fit continuous HPI coils on raw data with SSP and write the head positions for comparison with MaxFilter.

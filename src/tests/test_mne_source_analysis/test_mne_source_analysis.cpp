@@ -9,7 +9,7 @@
  * @version  dev
  * @date     June, 2026
  *
- * @brief    Coverage tests for EvokedSet, Info, MNEInverseOperator,
+ * @brief    Coverage tests for EvokedSet, Info, InvOperator,
  *           InvMinimumNorm, MNESourceSpaces, Covariance, and MNENamedMatrix.
  */
 
@@ -29,9 +29,11 @@
 #include <mne/core/raw.h>
 
 #include <mne/mne/mne.h>
+#include <mne/inv/inv_cortical_map.h>
+#include <mne/inv/inv_mne_data.h>
 #include <mne/mne/mne_cov_matrix.h>
 #include <mne/mne/mne_forward_solution.h>
-#include <mne/mne/mne_inverse_operator.h>
+#include <mne/inv/inv_operator.h>
 #include <mne/mne/mne_named_matrix.h>
 #include <mne/mne/mne_source_spaces.h>
 
@@ -369,7 +371,7 @@ private slots:
         }
     }
 
-    // ── MNEInverseOperator ──────────────────────────────────────────────────
+    // ── InvOperator ──────────────────────────────────────────────────
 
     void testMakeInverseOperator()
     {
@@ -382,7 +384,7 @@ private slots:
 
         Raw raw = read_raw_fif(m_sRawFile.toStdString()).value();
 
-        MNEInverseOperator invOp = MNEInverseOperator::make_inverse_operator(
+        InvOperator invOp = InvOperator::make_inverse_operator(
             raw.info, fwd, cov, 0.2f, 0.8f, false, true);
 
         QVERIFY(invOp.source_nn.rows() > 0);
@@ -399,7 +401,7 @@ private slots:
 
         Raw raw = read_raw_fif(m_sRawFile.toStdString()).value();
 
-        MNEInverseOperator invOp = MNEInverseOperator::make_inverse_operator(
+        InvOperator invOp = InvOperator::make_inverse_operator(
             raw.info, fwd, cov, 0.2f, 0.8f, false, true);
 
         // Write
@@ -408,7 +410,7 @@ private slots:
         QVERIFY(invOp.write(tmpFile.toStdU16String()));
 
         // Read back
-        const MNEInverseOperator invOp2(tmpFile.toStdU16String());
+        const InvOperator invOp2(tmpFile.toStdU16String());
         QVERIFY(invOp2.source_nn.rows() > 0);
 
         QFile::remove(tmpFile);
@@ -425,10 +427,10 @@ private slots:
 
         Raw raw = read_raw_fif(m_sRawFile.toStdString()).value();
 
-        MNEInverseOperator invOp = MNEInverseOperator::make_inverse_operator(
+        InvOperator invOp = InvOperator::make_inverse_operator(
             raw.info, fwd, cov, 0.2f, 0.8f, false, true);
 
-        MNEInverseOperator prepared = invOp.prepare_inverse_operator(1, 1.0f / 9.0f, true, false);
+        InvOperator prepared = invOp.prepare_inverse_operator(1, 1.0f / 9.0f, true, false);
         QVERIFY(prepared.source_nn.rows() > 0);
     }
 
@@ -454,7 +456,7 @@ private slots:
         Raw raw = read_raw_fif(m_sRawFile.toStdString()).value();
 
         // Make and prepare inverse
-        MNEInverseOperator invOp = MNEInverseOperator::make_inverse_operator(
+        InvOperator invOp = InvOperator::make_inverse_operator(
             raw.info, fwd, cov, 0.2f, 0.8f, false, true);
 
         float lambda2 = 1.0f / 9.0f;
@@ -489,7 +491,7 @@ private slots:
 
         Raw raw = read_raw_fif(m_sRawFile.toStdString()).value();
 
-        MNEInverseOperator invOp = MNEInverseOperator::make_inverse_operator(
+        InvOperator invOp = InvOperator::make_inverse_operator(
             raw.info, fwd, cov, 0.2f, 0.8f, false, true);
 
         InvMinimumNorm mne(invOp, 1.0f / 9.0f, "MNE");

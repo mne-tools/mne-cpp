@@ -15,7 +15,7 @@
  * @brief    Streaming minimum-norm inverse that follows each new noise covariance at little cost.
  *
  * RtInvOp maps streaming MEG / EEG data to source estimates with the MNE, dSPM or sLORETA inverse of
- * @ref mne::MNEInverseOperator and @ref mne::InvMinimumNorm, and follows each new noise covariance, e.g.
+ * @ref mne::InvOperator and @ref mne::InvMinimumNorm, and follows each new noise covariance, e.g.
  * from @ref mne::RtCov. Everything that depends only on the forward solution (channel selection, depth
  * and orientation priors, the source-weighted gain covariance G·R·Gᵀ) is computed once per channel set.
  * A new covariance then costs the whitener and one eigendecomposition of a channels × channels matrix
@@ -62,7 +62,7 @@ namespace mne
  * @brief Minimum-norm source estimates of streaming data with an operator that follows the noise covariance.
  *
  * The estimates equal @ref mne::InvMinimumNorm::calculateInverse of an operator built by
- * @ref mne::MNEInverseOperator with the same covariance: one row per source, for a free-orientation forward
+ * @ref mne::InvOperator with the same covariance: one row per source, for a free-orientation forward
  * solution either the component normal to the cortex or the magnitude of the current.
  *
  * @snippet ex_dsp_rt/main.cpp rt_inv_op_usage
@@ -141,7 +141,7 @@ public:
     //=========================================================================================================
     /**
      * @return The diagonal of the source covariance, depth and orientation priors scaled like
-     *         @ref mne::MNEInverseOperator::source_cov; empty before an operator was built.
+     *         @ref mne::InvOperator::source_cov; empty before an operator was built.
      */
     [[nodiscard]] Eigen::VectorXd source_covariance() const;
 

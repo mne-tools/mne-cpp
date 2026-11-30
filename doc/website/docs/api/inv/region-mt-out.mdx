@@ -2,14 +2,14 @@
 id: region-mt-out
 title: "mne::RegionMTOut"
 sidebar_label: RegionMTOut
-sidebar_position: 66
+sidebar_position: 62
 ---
 
 # RegionMTOut
 
-**Namespace:** `mne` &nbsp;·&nbsp; **Library:** MNE Library &nbsp;·&nbsp; **Source:** [`mne/mne_inverse_operator.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/mne/mne_inverse_operator.h)
+**Namespace:** `mne` &nbsp;·&nbsp; **Library:** Inverse Library &nbsp;·&nbsp; **Source:** [`inv/inv_operator.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/inv/inv_operator.h)
 
-`#include <mne/mne/mne_inverse_operator.h>`
+`#include <mne/inv/inv_operator.h>`
 
 ```cpp
 struct mne::RegionMTOut
@@ -21,7 +21,7 @@ Output of a multi-threaded [`KMeans`](/docs/api/math/k-means) clustering step fo
 
 ## Example
 
-No example of its own: Per-region result of the parallel KMeans clustering in MNEInverseOperator::cluster_kernel; consumed only there.
+No example of its own: Per-region result of the parallel KMeans clustering in InvOperator::cluster_kernel; consumed only there.
 
 It is exercised by:
 

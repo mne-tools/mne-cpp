@@ -19,7 +19,9 @@
 #include <mne/core/evoked_set.h>
 #include <mne/io/fiff/fiff_evoked_io.h>
 #include <mne/mne/mne.h>
-#include <mne/mne/mne_inverse_operator.h>
+#include <mne/inv/inv_cortical_map.h>
+#include <mne/inv/inv_mne_data.h>
+#include <mne/inv/inv_operator.h>
 #include <mne/inv/minimum_norm/inv_minimum_norm.h>
 #include <mne/inv/inv_source_estimate.h>
 #include <mne/fs/fs_surface.h>
@@ -332,12 +334,12 @@ int main(int argc, char* argv[])
         const double lambda2 = 1.0 / (snr * snr);
         const std::string method = parser.value("method");
 
-        auto invOpRead = MNEInverseOperator::read(path_from_utf8(invFile));
+        auto invOpRead = InvOperator::read(path_from_utf8(invFile));
         if (!invOpRead) {
             Log::critical("{}", invOpRead.error().what());
             return 1;
         }
-        MNEInverseOperator& invOp = *invOpRead;
+        InvOperator& invOp = *invOpRead;
 
         auto read = read_evokeds(path_from_utf8(measFile));
         if (!read) {

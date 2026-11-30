@@ -165,8 +165,8 @@
       "missing_tests": []
     },
     "inv": {
-      "classes": 57,
-      "tested": 19,
+      "classes": 62,
+      "tested": 21,
       "untested": [
         "CoilParam",
         "DipFitError",
@@ -178,6 +178,7 @@
         "InvCMNEResult",
         "InvCMNESettings",
         "InvConnectivity",
+        "InvCorticalMap",
         "InvDipole",
         "InvDipoleFitData",
         "InvDipoleFitSettings",
@@ -204,6 +205,8 @@
         "InvToken",
         "InvTokenizeOptions",
         "Pair",
+        "RegionMT",
+        "RegionMTOut",
         "TrapMusicDipole",
         "dipoleFitFuncsRec"
       ],
@@ -286,8 +289,8 @@
       "missing_tests": []
     },
     "mne": {
-      "classes": 52,
-      "tested": 7,
+      "classes": 47,
+      "tested": 5,
       "untested": [
         "FilterThreadArg",
         "MNEBemSurface",
@@ -295,7 +298,6 @@
         "MNECTFCompDataSet",
         "MNEChSelection",
         "MNEClusterInfo",
-        "MNECorticalMap",
         "MNECovMatrix",
         "MNEDeriv",
         "MNEDerivSet",
@@ -331,9 +333,7 @@
         "MNETriangle",
         "MNEVolGeom",
         "RegionData",
-        "RegionDataOut",
-        "RegionMT",
-        "RegionMTOut"
+        "RegionDataOut"
       ],
       "missing_tests": []
     },

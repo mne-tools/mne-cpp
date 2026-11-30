@@ -19,7 +19,7 @@ class mne::RtInvOp
 
 Minimum-norm source estimates of streaming data with an operator that follows the noise covariance.
 
-The estimates equal `mne::InvMinimumNorm::calculateInverse` of an operator built by [`MNEInverseOperator`](/docs/api/mne/mne-inverse-operator) with the same covariance: one row per source, for a free-orientation forward solution either the component normal to the cortex or the magnitude of the current.
+The estimates equal `mne::InvMinimumNorm::calculateInverse` of an operator built by [`InvOperator`](/docs/api/inv/inv-operator) with the same covariance: one row per source, for a free-orientation forward solution either the component normal to the cortex or the magnitude of the current.
 
 ```cpp title="src/examples/ex_dsp_rt/main.cpp"
 RtCov rtNoise(*rawInfo, 2.0);                                           // noise covariance with a 2 s half-life
@@ -126,7 +126,7 @@ Rebuilds the operator for a new noise covariance.
 
 **Returns:**
 
-- *Eigen::VectorXd* — The diagonal of the source covariance, depth and orientation priors scaled like `mne::MNEInverseOperator::source_cov`; empty before an operator was built.
+- *Eigen::VectorXd* — The diagonal of the source covariance, depth and orientation priors scaled like `mne::InvOperator::source_cov`; empty before an operator was built.
 
 ---
 

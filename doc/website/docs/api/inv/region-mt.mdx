@@ -2,14 +2,14 @@
 id: region-mt
 title: "mne::RegionMT"
 sidebar_label: RegionMT
-sidebar_position: 65
+sidebar_position: 61
 ---
 
 # RegionMT
 
-**Namespace:** `mne` &nbsp;·&nbsp; **Library:** MNE Library &nbsp;·&nbsp; **Source:** [`mne/mne_inverse_operator.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/mne/mne_inverse_operator.h)
+**Namespace:** `mne` &nbsp;·&nbsp; **Library:** Inverse Library &nbsp;·&nbsp; **Source:** [`inv/inv_operator.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/inv/inv_operator.h)
 
-`#include <mne/mne/mne_inverse_operator.h>`
+`#include <mne/inv/inv_operator.h>`
 
 ```cpp
 struct mne::RegionMT
@@ -27,13 +27,13 @@ Run [`KMeans`](/docs/api/math/k-means) clustering on this region.
 
 **Returns:**
 
-- *[RegionMTOut](/docs/api/mne/region-mt-out)* — Clustering result including centroid positions and assignments.
+- *[RegionMTOut](/docs/api/inv/region-mt-out)* — Clustering result including centroid positions and assignments.
 
 ---
 
 ## Example
 
-No example of its own: Per-region work item of the parallel KMeans clustering in MNEInverseOperator::cluster_kernel; built and consumed only there.
+No example of its own: Per-region work item of the parallel KMeans clustering in InvOperator::cluster_kernel; built and consumed only there.
 
 It is exercised by:
 

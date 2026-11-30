@@ -67,7 +67,7 @@ RtInvOp::RtInvOp(const Info& info, MNEForwardSolution forward, Settings settings
 , m_settings(settings)
 , m_fixed(m_forward.isFixedOrient())
 {
-    // Loose constraints are relative to the cortical normal, as in MNEInverseOperator::make_inverse_operator
+    // Loose constraints are relative to the cortical normal, as in InvOperator::make_inverse_operator
     if (!m_fixed && m_settings.loose < 1.0f) {
         m_forward.convert_to_surf_ori();
     }

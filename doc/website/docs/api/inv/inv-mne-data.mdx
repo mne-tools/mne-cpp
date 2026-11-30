@@ -1,22 +1,22 @@
 ---
-id: mne-mne-data
-title: "mne::MNEMneData"
-sidebar_label: MNEMneData
-sidebar_position: 30
+id: inv-mne-data
+title: "mne::InvMneData"
+sidebar_label: InvMneData
+sidebar_position: 60
 ---
 
-# MNEMneData
+# InvMneData
 
-**Namespace:** `mne` &nbsp;·&nbsp; **Library:** MNE Library &nbsp;·&nbsp; **Source:** [`mne/mne_mne_data.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/mne/mne_mne_data.h)
+**Namespace:** `mne` &nbsp;·&nbsp; **Library:** Inverse Library &nbsp;·&nbsp; **Source:** [`inv/inv_mne_data.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/inv/inv_mne_data.h)
 
 :::info[Python equivalent]
 `mne.minimum_norm.estimate_snr` in MNE-Python.
 :::
 
-`#include <mne/mne/mne_mne_data.h>`
+`#include <mne/inv/inv_mne_data.h>`
 
 ```cpp
-class mne::MNEMneData
+class mne::InvMneData
 ```
 
 Implements MNE Mne Data (Replaces *mneMneData,mneMneDataRec; struct of MNE-C `mne_types.h`).
@@ -24,8 +24,8 @@ Implements MNE Mne Data (Replaces *mneMneData,mneMneDataRec; struct of MNE-C `mn
 Data associated with MNE computations for each mneMeasDataSet
 
 ```cpp title="src/examples/ex_inv_api/main.cpp"
-const MNEMneData perTime = dspm.mneData(evoked);       // lambda2 estimated per time point (MNE-C mne_analyze)
-const MNEMneData atSnr3 = dspm.mneData(evoked, 9.0);   // power SNR 9: lambda2 = mean(sing^2) / 9
+const InvMneData perTime = dspm.mneData(evoked);       // lambda2 estimated per time point (MNE-C mne_analyze)
+const InvMneData atSnr3 = dspm.mneData(evoked, 9.0);   // power SNR 9: lambda2 = mean(sing^2) / 9
 const VectorXd amplitudeSnr = perTime.SNR.cwiseSqrt(); // == mne.minimum_norm.estimate_snr's snr
 const MatrixXd residual = evoked.pick_channels(inverse.noise_cov.names).data - atSnr3.predicted;
 ```
@@ -34,15 +34,15 @@ const MatrixXd residual = evoked.pick_channels(inverse.noise_cov.names).data - a
 
 ## Public Methods
 
-### MNEMneData()
+### InvMneData()
 
-Constructs the [`MNEMneData`](/docs/api/mne/mne-mne-data).
+Constructs the [`InvMneData`](/docs/api/inv/inv-mne-data).
 
 ---
 
-### ~MNEMneData()
+### ~InvMneData()
 
-Destroys the [`MNEMneData`](/docs/api/mne/mne-mne-data).
+Destroys the [`InvMneData`](/docs/api/inv/inv-mne-data).
 
 ---
 
@@ -54,7 +54,7 @@ SNR is the power of the whitened data per non-zero noise eigenvalue (the square 
 
 **Parameters:**
 
-- **inv** : *const [MNEInverseOperator](/docs/api/mne/mne-inverse-operator) &*
+- **inv** : *const [InvOperator](/docs/api/inv/inv-operator) &*
   A prepared inverse operator.
 
 - **data** : *const Eigen::MatrixXd &*
@@ -70,7 +70,7 @@ trace_ratio is the mean squared singular value.
 
 **Parameters:**
 
-- **inv** : *const [MNEInverseOperator](/docs/api/mne/mne-inverse-operator) &*
+- **inv** : *const [InvOperator](/docs/api/inv/inv-operator) &*
   The prepared inverse operator used for computeRegularization.
 
 - **snr** : *double*
@@ -84,7 +84,7 @@ Computes the data the minimum-norm estimate predicts with the selected lambda2, 
 
 **Parameters:**
 
-- **inv** : *const [MNEInverseOperator](/docs/api/mne/mne-inverse-operator) &*
+- **inv** : *const [InvOperator](/docs/api/inv/inv-operator) &*
   The prepared inverse operator used for computeRegularization.
 
 ---
@@ -97,8 +97,8 @@ Fills all fields for one data set: projects it on the eigenfields, estimates the
 
 **Parameters:**
 
-- **inv** : *const [MNEInverseOperator](/docs/api/mne/mne-inverse-operator) &*
-  An inverse operator prepared with `MNEInverseOperator::prepare_inverse_operator`.
+- **inv** : *const [InvOperator](/docs/api/inv/inv-operator) &*
+  An inverse operator prepared with `InvOperator::prepare_inverse_operator`.
 
 - **data** : *const Eigen::MatrixXd &*
   Measured data, one row per channel of `inv` in its order, one column per time.
@@ -108,7 +108,7 @@ Fills all fields for one data set: projects it on the eigenfields, estimates the
 
 **Returns:**
 
-- *[MNEMneData](/docs/api/mne/mne-mne-data)* — The MNE data.
+- *[InvMneData](/docs/api/inv/inv-mne-data)* — The MNE data.
 
 ---
 
@@ -126,14 +126,14 @@ Fills all fields for one data set: projects it on the eigenfields, estimates the
 Inverse library: minimum-norm estimates, resolution matrices, label time courses, sparse solvers and source-estimate I/O.
 
 ````cpp title="src/examples/ex_inv_api/main.cpp, line 389"
-const MNEMneData perTime = dspm.mneData(evoked);       // lambda2 estimated per time point (MNE-C mne_analyze)
-const MNEMneData atSnr3 = dspm.mneData(evoked, 9.0);   // power SNR 9: lambda2 = mean(sing^2) / 9
+const InvMneData perTime = dspm.mneData(evoked);       // lambda2 estimated per time point (MNE-C mne_analyze)
+const InvMneData atSnr3 = dspm.mneData(evoked, 9.0);   // power SNR 9: lambda2 = mean(sing^2) / 9
 const VectorXd amplitudeSnr = perTime.SNR.cwiseSqrt(); // == mne.minimum_norm.estimate_snr's snr
 const MatrixXd residual = evoked.pick_channels(inverse.noise_cov.names).data - atSnr3.predicted;
 // SNR = sum(whitened^2) / rank, the lambda2 search = MNE-C noise_regularization (both in numpy);
 // predicted = data - apply_inverse(evoked, inv, mean(sing**2) / 9, "MNE", return_residual=True)[1]
 ok &= expect(near(perTime.SNR.sum(), 146652.3428555677, 1e-6) && near(amplitudeSnr(100), std::sqrt(354.67510619465145), 1e-6) && near(perTime.lambda2.sum(), 3.26430206181887e-11, 1e-6) && near(atSnr3.lambda2(0), 0.19047619047619055, 1e-9) && near(atSnr3.predicted.cwiseAbs().sum(), 0.047335931752795365, 1e-6) && residual.rows() == 364,
-             "MNEMneData: SNR, lambda2 and predicted data match mne.minimum_norm.estimate_snr / apply_inverse");
+             "InvMneData: SNR, lambda2 and predicted data match mne.minimum_norm.estimate_snr / apply_inverse");
 ````
 
 ## Authors of this file

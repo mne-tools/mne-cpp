@@ -485,7 +485,7 @@ int main(int argc, char* argv[])
         //
         Info info = evoked.info;
 
-        MNEInverseOperator inverse_operator(info, t_clusteredFwd, noise_cov, 0.2f, 0.8f);
+        InvOperator inverse_operator(info, t_clusteredFwd, noise_cov, 0.2f, 0.8f);
 
         if (!t_sFileClusteredInverse.isEmpty()) {
             if (auto written = inverse_operator.write(t_sFileClusteredInverse.toStdU16String()); !written) {

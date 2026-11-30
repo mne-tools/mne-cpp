@@ -99,7 +99,6 @@ const apiSidebar: SidebarsConfig['apiSidebar'] = [
       link: {type: 'doc', id: 'api/mne/index'},
       items: [
         'api/mne/mne-forward-solution',
-        'api/mne/mne-inverse-operator',
         'api/mne/mne-source-space',
         'api/mne/mne-bem',
         'api/mne/mne-icp',
@@ -109,7 +108,6 @@ const apiSidebar: SidebarsConfig['apiSidebar'] = [
         'api/mne/mnectf-comp-data-set',
         'api/mne/mne-ch-selection',
         'api/mne/mne-cluster-info',
-        'api/mne/mne-cortical-map',
         'api/mne/mne-cov-matrix',
         'api/mne/mne-deriv',
         'api/mne/mne-deriv-set',
@@ -119,7 +117,6 @@ const apiSidebar: SidebarsConfig['apiSidebar'] = [
         'api/mne/mne-hemisphere',
         'api/mne/mne-mgh-tag',
         'api/mne/mne-mgh-tag-group',
-        'api/mne/mne-mne-data',
         'api/mne/mne-morph-map',
         'api/mne/mne-msh-color-scale-def',
         'api/mne/mne-msh-display-surface',
@@ -147,9 +144,7 @@ const apiSidebar: SidebarsConfig['apiSidebar'] = [
         'api/mne/mne-triangle',
         'api/mne/mne-vol-geom',
         'api/mne/region-data',
-        'api/mne/region-data-out',
-        'api/mne/region-mt',
-        'api/mne/region-mt-out'
+        'api/mne/region-data-out'
       ],
     },
     {
@@ -237,7 +232,12 @@ const apiSidebar: SidebarsConfig['apiSidebar'] = [
         'api/inv/trap-music-dipole',
         'api/inv/dipole-fit-funcs-rec',
         'api/inv/inv-meas-data',
-        'api/inv/inv-meas-data-set'
+        'api/inv/inv-meas-data-set',
+        'api/inv/inv-operator',
+        'api/inv/inv-cortical-map',
+        'api/inv/inv-mne-data',
+        'api/inv/region-mt',
+        'api/inv/region-mt-out'
       ],
     },
     {

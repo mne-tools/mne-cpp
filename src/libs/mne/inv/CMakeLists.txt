@@ -45,6 +45,9 @@ set(SOURCES
     inv_volume_source_estimate.cpp
     inv_meas_data.cpp
     inv_meas_data_set.cpp
+    inv_operator.cpp
+    inv_mne_data.cpp
+    inv_cortical_map.cpp
 )
 
 set(HEADERS
@@ -93,6 +96,9 @@ set(HEADERS
     inv_volume_source_estimate.h
     inv_meas_data.h
     inv_meas_data_set.h
+    inv_operator.h
+    inv_mne_data.h
+    inv_cortical_map.h
 )
 
 add_library(${PROJECT_NAME} ${SOURCES} ${HEADERS})

@@ -219,9 +219,9 @@ void draw_colorbar(viz::Canvas& canvas, const viz::Rect& bar, double low, double
 /** One inverse operator and its estimate. */
 struct OperatorEstimate
 {
-    const MNEInverseOperator* inverse = nullptr; /**< The operator, for its source space. */
-    const InvSourceEstimate* stc = nullptr;      /**< Its estimate. */
-    std::string name;                            /**< Name in the figure. */
+    const InvOperator* inverse = nullptr;   /**< The operator, for its source space. */
+    const InvSourceEstimate* stc = nullptr; /**< Its estimate. */
+    std::string name;                       /**< Name in the figure. */
 };
 
 //=============================================================================================================
@@ -382,9 +382,9 @@ int main(int argc, char* argv[])
     // make an M/EEG, MEG-only, and EEG-only inverse operators
     Info info = evoked.info;
 
-    MNEInverseOperator inverse_operator_meeg(info, t_forwardMeeg, noise_cov, 0.2f, 0.8f);
-    MNEInverseOperator inverse_operator_meg(info, t_forwardMeg, noise_cov, 0.2f, 0.8f);
-    MNEInverseOperator inverse_operator_eeg(info, t_forwardEeg, noise_cov, 0.2f, 0.8f);
+    InvOperator inverse_operator_meeg(info, t_forwardMeeg, noise_cov, 0.2f, 0.8f);
+    InvOperator inverse_operator_meg(info, t_forwardMeg, noise_cov, 0.2f, 0.8f);
+    InvOperator inverse_operator_eeg(info, t_forwardEeg, noise_cov, 0.2f, 0.8f);
 
     // Compute inverse solution
     InvMinimumNorm minimumNorm_meeg(inverse_operator_meeg, lambda2, method.toStdString());

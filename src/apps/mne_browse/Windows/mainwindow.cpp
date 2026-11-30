@@ -495,7 +495,7 @@ mne::InvEstimateMethod estimateMethodFromString(const QString& method)
     return mne::InvEstimateMethod::dSPM;
 }
 
-mne::InvOrientationType orientationTypeFromInverse(const mne::MNEInverseOperator& inverseOperator)
+mne::InvOrientationType orientationTypeFromInverse(const mne::InvOperator& inverseOperator)
 {
     if (inverseOperator.source_ori == FIFFV_MNE_FREE_ORI) {
         return mne::InvOrientationType::Free;
@@ -533,7 +533,7 @@ QString summarizeSelectedEvokeds(const QStringList& comments)
 }
 
 int sourceEstimateSplitIndex(const mne::InvSourceEstimate& sourceEstimate,
-                             const mne::MNEInverseOperator& inverseOperator)
+                             const mne::InvOperator& inverseOperator)
 {
     if (inverseOperator.src.size() >= 2) {
         int leftSourceCount = 0;
@@ -558,7 +558,7 @@ int sourceEstimateSplitIndex(const mne::InvSourceEstimate& sourceEstimate,
 }
 
 bool splitSourceEstimateByHemisphere(const mne::InvSourceEstimate& sourceEstimate,
-                                     const mne::MNEInverseOperator& inverseOperator,
+                                     const mne::InvOperator& inverseOperator,
                                      mne::InvSourceEstimate& leftHemisphere,
                                      mne::InvSourceEstimate& rightHemisphere)
 {
@@ -2714,7 +2714,7 @@ void MainWindow::openFile()
             if (m_qInverseOperatorFile.isOpen())
                 m_qInverseOperatorFile.close();
             m_qInverseOperatorFile.setFileName(QString());
-            m_inverseOperator = mne::MNEInverseOperator();
+            m_inverseOperator = mne::InvOperator();
             if (m_qAnnotationFile.isOpen())
                 m_qAnnotationFile.close();
             m_qAnnotationFile.setFileName(QString());
@@ -3321,7 +3321,7 @@ bool MainWindow::loadRawFile(const QString& filename)
     if (m_qInverseOperatorFile.isOpen())
         m_qInverseOperatorFile.close();
     m_qInverseOperatorFile.setFileName(QString());
-    m_inverseOperator = mne::MNEInverseOperator();
+    m_inverseOperator = mne::InvOperator();
     if (m_qAnnotationFile.isOpen())
         m_qAnnotationFile.close();
     m_qAnnotationFile.setFileName(QString());
@@ -3473,14 +3473,14 @@ bool MainWindow::loadVirtualChannelsFile(const QString& filename, bool showWindo
 
 bool MainWindow::loadInverseOperatorFile(const QString& filename)
 {
-    auto read = mne::MNEInverseOperator::read(filename.toStdU16String());
+    auto read = mne::InvOperator::read(filename.toStdU16String());
     if (!read || read->nsource <= 0 || read->src.empty()) {
         QMessageBox::warning(this,
                              QStringLiteral("Load Inverse Operator"),
                              read ? QStringLiteral("%1 holds no source space.").arg(filename) : QString::fromStdString(read.error().what()));
         return false;
     }
-    mne::MNEInverseOperator& inverseOperator = *read;
+    mne::InvOperator& inverseOperator = *read;
 
     if (m_qInverseOperatorFile.isOpen()) {
         m_qInverseOperatorFile.close();

@@ -62,13 +62,16 @@ The documented classes this example uses most:
 - [FsLabel](../../api/fs/fs-label.mdx)
 - [InvConnectivity](../../api/inv/inv-connectivity.mdx)
 - [InvConvenience](../../api/inv/inv-convenience.mdx)
+- [InvCorticalMap](../../api/inv/inv-cortical-map.mdx)
 - [InvFocalDipole](../../api/inv/inv-focal-dipole.mdx)
 - [InvGammaMapResult](../../api/inv/inv-gamma-map-result.mdx)
 - [InvGammaMap](../../api/inv/inv-gamma-map.mdx)
 - [InvLabelTimeCourse](../../api/inv/inv-label-time-course.mdx)
 - [InvMinimumNorm](../../api/inv/inv-minimum-norm.mdx)
+- [InvMneData](../../api/inv/inv-mne-data.mdx)
 - [InvMxneResult](../../api/inv/inv-mxne-result.mdx)
 - [InvMxne](../../api/inv/inv-mxne.mdx)
+- [InvOperator](../../api/inv/inv-operator.mdx)
 - [InvResolutionMatrix](../../api/inv/inv-resolution-matrix.mdx)
 - [InvSourceCoupling](../../api/inv/inv-source-coupling.mdx)
 - [InvSourceEstimateIO](../../api/inv/inv-source-estimate-io.mdx)
@@ -80,16 +83,13 @@ The documented classes this example uses most:
 - [InvTokenizeOptions](../../api/inv/inv-tokenize-options.mdx)
 - [InvVectorSourceEstimate](../../api/inv/inv-vector-source-estimate.mdx)
 - [InvVolumeSourceEstimate](../../api/inv/inv-volume-source-estimate.mdx)
+- [RegionMTOut](../../api/inv/region-mt-out.mdx)
+- [RegionMT](../../api/inv/region-mt.mdx)
 - [SourceMorph](../../api/inv/source-morph.mdx)
 - [MNEClusterInfo](../../api/mne/mne-cluster-info.mdx)
-- [MNECorticalMap](../../api/mne/mne-cortical-map.mdx)
 - [MNEForwardSolution](../../api/mne/mne-forward-solution.mdx)
-- [MNEInverseOperator](../../api/mne/mne-inverse-operator.mdx)
-- [MNEMneData](../../api/mne/mne-mne-data.mdx)
 - [RegionDataOut](../../api/mne/region-data-out.mdx)
 - [RegionData](../../api/mne/region-data.mdx)
-- [RegionMTOut](../../api/mne/region-mt-out.mdx)
-- [RegionMT](../../api/mne/region-mt.mdx)
 
 ## Source
 
@@ -134,10 +134,10 @@ The documented classes this example uses most:
 #include <mne/inv/sparse/inv_mxne.h>
 #include <mne/inv/sparse/inv_tf_mxne.h>
 #include <mne/mne/mne_cluster_info.h>
-#include <mne/mne/mne_cortical_map.h>
+#include <mne/inv/inv_cortical_map.h>
 #include <mne/mne/mne_hemisphere.h>
 #include <mne/mne/mne_forward_solution.h>
-#include <mne/mne/mne_inverse_operator.h>
+#include <mne/inv/inv_operator.h>
 #include <mne/core/covariance.h>
 #include <mne/io/fiff/fiff_cov_io.h>
 #include <mne/core/evoked.h>
@@ -474,7 +474,7 @@ int main(int argc, char* argv[])
     const Covariance noiseCov = read_cov((data + "/MEG/sample/sample_audvis-cov.fif").toStdString()).value();
     const Evoked evoked = read_evoked((data + "/MEG/sample/sample_audvis-ave.fif").toStdU16String(), 0).value(); // "Left Auditory"
 
-    const MNEInverseOperator inverse = MNEInverseOperator::make_inverse_operator(evoked.info, fwd, noiseCov, 0.2f, 0.8f);
+    const InvOperator inverse = InvOperator::make_inverse_operator(evoked.info, fwd, noiseCov, 0.2f, 0.8f);
     const float lambda2 = 1.0f / 9.0f; // SNR 3
     InvMinimumNorm dspm(inverse, lambda2, "dSPM");
     const InvSourceEstimate stc = dspm.calculateInverse(evoked); // one row per source, combined over orientations
@@ -484,15 +484,15 @@ int main(int argc, char* argv[])
                  "InvMinimumNorm/InvSourceEstimate: dSPM on 70 V1 sources matches mne.minimum_norm.apply_inverse");
 
     //! [mne_mne_data_usage]
-    const MNEMneData perTime = dspm.mneData(evoked);       // lambda2 estimated per time point (MNE-C mne_analyze)
-    const MNEMneData atSnr3 = dspm.mneData(evoked, 9.0);   // power SNR 9: lambda2 = mean(sing^2) / 9
+    const InvMneData perTime = dspm.mneData(evoked);       // lambda2 estimated per time point (MNE-C mne_analyze)
+    const InvMneData atSnr3 = dspm.mneData(evoked, 9.0);   // power SNR 9: lambda2 = mean(sing^2) / 9
     const VectorXd amplitudeSnr = perTime.SNR.cwiseSqrt(); // == mne.minimum_norm.estimate_snr's snr
     const MatrixXd residual = evoked.pick_channels(inverse.noise_cov.names).data - atSnr3.predicted;
     //! [mne_mne_data_usage]
     // SNR = sum(whitened^2) / rank, the lambda2 search = MNE-C noise_regularization (both in numpy);
     // predicted = data - apply_inverse(evoked, inv, mean(sing**2) / 9, "MNE", return_residual=True)[1]
     ok &= expect(near(perTime.SNR.sum(), 146652.3428555677, 1e-6) && near(amplitudeSnr(100), std::sqrt(354.67510619465145), 1e-6) && near(perTime.lambda2.sum(), 3.26430206181887e-11, 1e-6) && near(atSnr3.lambda2(0), 0.19047619047619055, 1e-9) && near(atSnr3.predicted.cwiseAbs().sum(), 0.047335931752795365, 1e-6) && residual.rows() == 364,
-                 "MNEMneData: SNR, lambda2 and predicted data match mne.minimum_norm.estimate_snr / apply_inverse");
+                 "InvMneData: SNR, lambda2 and predicted data match mne.minimum_norm.estimate_snr / apply_inverse");
 
     //! [inv_resolution_matrix_usage]
     InvMinimumNorm mne(inverse, lambda2, "MNE");
@@ -507,17 +507,17 @@ int main(int argc, char* argv[])
 
     //! [mne_cortical_map_usage]
     // The same resolution matrix from a prepared inverse; the forward is rotated to the inverse's surface basis
-    MNEInverseOperator prepared = inverse.prepare_inverse_operator(evoked.nave, lambda2, false, false);
+    InvOperator prepared = inverse.prepare_inverse_operator(evoked.nave, lambda2, false, false);
     MatrixXd surfaceKernel;
     SparseMatrix<double> noNormals;
     std::vector<VectorXi> kernelVertices;
     prepared.assemble_kernel(FsLabel(), "MNE", false, surfaceKernel, noNormals, kernelVertices);
     prepared.getKernel() = surfaceKernel;
-    const MatrixXd corticalMap = MNECorticalMap::makeCorticalMap(fwd, prepared, evoked.info);
+    const MatrixXd corticalMap = InvCorticalMap::makeCorticalMap(fwd, prepared, evoked.info);
     //! [mne_cortical_map_usage]
     // mne K (Cartesian) times the Cartesian gain, the same product in one basis: trace 26.1330, Frobenius norm 6.13353
     ok &= expect(corticalMap.rows() == 210 && corticalMap.cols() == 210 && near(corticalMap.trace(), 26.133038866971994, 1e-4) && near(corticalMap.norm(), 6.13352636100184, 1e-4),
-                 "MNECorticalMap: K G in the inverse's surface basis matches mne");
+                 "InvCorticalMap: K G in the inverse's surface basis matches mne");
 
     //! [mne_cluster_info_usage]
     // Cluster the V1 sources within their aparc regions into groups of about 20 (k-means on the gain columns;
@@ -544,7 +544,7 @@ int main(int argc, char* argv[])
     //! [mne_inverse_cluster_kernel]
     const MatrixXd kernelT = clusteredMne.getKernel().transpose();
     ok &= expect(clusteredKernelT.rows() == kernelT.rows() && clusteredKernelT.cols() == kernelMean.cols() && kernelMean.cols() >= 12 && (clusteredKernelT - kernelT * kernelMean).norm() <= 1e-9 * kernelT.norm(),
-                 "MNEInverseOperator::cluster_kernel: every clustered kernel column is the mean of its sources");
+                 "InvOperator::cluster_kernel: every clustered kernel column is the mean of its sources");
 
     //! [inv_vector_source_estimate_usage]
     // The MNE kernel keeps x, y and z per source: an apply_inverse(..., pick_ori="vector") estimate.
