@@ -23,7 +23,7 @@ Event-related response enhancement with xDAWN spatial filtering.
 
 ```cpp title="src/examples/ex_dsp_preprocessing/main.cpp"
 const XdawnResult xdawn = Xdawn::fit(epochs, 1, 1); // enhance the response to event code 1
-const MatrixXd component = Xdawn::apply(epochs[0].epoch, xdawn);
+const MatrixXd component = Xdawn::apply(epochs[0].data, xdawn);
 ```
 
 ---
@@ -34,11 +34,11 @@ const MatrixXd component = Xdawn::apply(epochs[0].epoch, xdawn);
 
 Fit xDAWN spatial filters for a target event code.
 
-Uses non-rejected epochs only. The target signal covariance is estimated from the average of epochs whose `MNEEpochData::event` equals `iTargetEvent`. The noise covariance is estimated from residuals around the class-wise average for each event type.
+Uses non-rejected epochs only. The target signal covariance is estimated from the average of epochs whose `EpochData::event` equals `iTargetEvent`. The noise covariance is estimated from residuals around the class-wise average for each event type.
 
 **Parameters:**
 
-- **epochs** : *const std::vector&lt; [MNEEpochData](/docs/api/mne/mne-epoch-data) &gt; &*
+- **epochs** : *const std::vector&lt; [EpochData](/docs/api/core/epoch-data) &gt; &*
   Input epochs.
 
 - **iTargetEvent** : *int*
@@ -103,7 +103,7 @@ Apply `denoise()` to all epochs in the vector, preserving metadata.
 
 **Parameters:**
 
-- **epochs** : *std::vector&lt; [MNEEpochData](/docs/api/mne/mne-epoch-data) &gt;*
+- **epochs** : *std::vector&lt; [EpochData](/docs/api/core/epoch-data) &gt;*
   Input epochs.
 
 - **result** : *const [XdawnResult](/docs/api/dsp/xdawn-result) &*
@@ -114,7 +114,7 @@ Apply `denoise()` to all epochs in the vector, preserving metadata.
 
 **Returns:**
 
-- *std::vector&lt; [MNEEpochData](/docs/api/mne/mne-epoch-data) &gt;* — Copy of the input epochs with denoised epoch matrices.
+- *std::vector&lt; [EpochData](/docs/api/core/epoch-data) &gt;* — Copy of the input epochs with denoised epoch matrices.
 
 ---
 
@@ -132,7 +132,7 @@ Preprocessing tools of the dsp library on synthetic data with a known ground tru
 
 ````cpp title="src/examples/ex_dsp_preprocessing/main.cpp, line 236"
 const XdawnResult xdawn = Xdawn::fit(epochs, 1, 1); // enhance the response to event code 1
-const MatrixXd component = Xdawn::apply(epochs[0].epoch, xdawn);
+const MatrixXd component = Xdawn::apply(epochs[0].data, xdawn);
 const VectorXd pattern = xdawn.matPatterns.col(0) / xdawn.matPatterns.col(0).cwiseAbs().maxCoeff();
 ok &= expect(xdawn.bValid && component.rows() == 1 && std::fabs(std::fabs(pattern(1) / pattern(0)) - 0.5) < 0.1 && std::fabs(pattern(2)) < 0.15,
              std::format("xDAWN pattern ratio ch1/ch0 {:g} (0.5), ch2 {:g} (0)", pattern(1) / pattern(0), pattern(2)));

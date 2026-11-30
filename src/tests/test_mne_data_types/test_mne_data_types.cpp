@@ -23,8 +23,7 @@
 #include <mne/mne/mne_forward_solution.h>
 #include <mne/mne/mne_inverse_operator.h>
 #include <mne/inv/inv_source_estimate.h>
-#include <mne/mne/mne_epoch_data.h>
-#include <mne/mne/mne_epoch_data_list.h>
+#include <mne/core/epochs.h>
 #include <mne/mne/mne_named_matrix.h>
 #include <mne/mne/mne_cluster_info.h>
 #include <mne/mne/mne_description_parser.h>
@@ -367,18 +366,18 @@ private slots:
     }
 
     //=========================================================================
-    // MNEEpochData
+    // EpochData
     //=========================================================================
     void epochData_fromEvoked()
     {
         // mne.Epochs(tmin=-0.1, tmax=0.3, baseline=(-0.1, 0)) at 300 Hz averages samples -30..0 (31 samples),
         // the stimulus sample included; a ramp's baseline mean is then 15
-        MNEEpochData ramp;
-        ramp.epoch = RowVectorXd::LinSpaced(121, 0.0, 120.0);
+        EpochData ramp;
+        ramp.data = RowVectorXd::LinSpaced(121, 0.0, 120.0);
         ramp.tmin = -0.1f;
         ramp.tmax = 0.3f;
         ramp.applyBaselineCorrection(QPair<float, float>(-0.1f, 0.0f));
-        QCOMPARE(ramp.epoch(0, 0), -15.0);
+        QCOMPARE(ramp.data(0, 0), -15.0);
 
         QString avePath = QCoreApplication::applicationDirPath() + "/../resources/data/mne-cpp-test-data/MEG/sample/sample_audvis-ave.fif";
         if (!QFile::exists(avePath)) {
@@ -390,14 +389,14 @@ private slots:
         }
 
         Evoked ev = es.evoked[0];
-        std::shared_ptr<MNEEpochData> epoch(new MNEEpochData());
-        epoch->epoch = ev.data;
+        std::shared_ptr<EpochData> epoch(new EpochData());
+        epoch->data = ev.data;
         epoch->tmin = ev.times(0);
         epoch->tmax = ev.times(ev.times.size() - 1);
         epoch->bReject = false;
 
-        QVERIFY(epoch->epoch.rows() > 0);
-        QVERIFY(epoch->epoch.cols() > 0);
+        QVERIFY(epoch->data.rows() > 0);
+        QVERIFY(epoch->data.cols() > 0);
 
         epoch->applyBaselineCorrection(QPair<float, float>(epoch->tmin, 0.0f));
     }
@@ -564,15 +563,15 @@ private slots:
     }
 
     //=========================================================================
-    // MNEEpochDataList — coverage
+    // Epochs — coverage
     //=========================================================================
     void epochDataList_basic()
     {
-        MNEEpochDataList list;
+        Epochs list;
         QVERIFY(list.empty());
 
-        std::shared_ptr<MNEEpochData> epoch(new MNEEpochData());
-        epoch->epoch = MatrixXd::Random(5, 10);
+        std::shared_ptr<EpochData> epoch(new EpochData());
+        epoch->data = MatrixXd::Random(5, 10);
         epoch->tmin = 0.0;
         epoch->tmax = 0.01f;
         epoch->bReject = false;

@@ -27,7 +27,7 @@
 #include <mne/core/evoked.h>
 #include <mne/io/io.h>
 #include <mne/mne/mne.h>
-#include <mne/mne/mne_epoch_data_list.h>
+#include <mne/core/epochs.h>
 #include <mne/inv/inv_source_estimate.h>
 #include <mne/inv/rap_music/inv_rap_music.h>
 #include <mne/viz/backends/qt/3d/view/brainview.h>
@@ -594,9 +594,9 @@ int main(int argc, char* argv[])
     fiff_int_t event_samp, from, to;
     MatrixXd timesDummy;
 
-    MNEEpochDataList data;
+    Epochs data;
 
-    MNEEpochData* epoch = NULL;
+    EpochData* epoch = NULL;
 
     MatrixXd times;
 
@@ -608,9 +608,9 @@ int main(int argc, char* argv[])
         from = event_samp + tmin * raw.info.sfreq;
         to = event_samp + floor(tmax * raw.info.sfreq + 0.5);
 
-        epoch = new MNEEpochData();
+        epoch = new EpochData();
 
-        if (raw.read_raw_segment(epoch->epoch, timesDummy, from, to, picks)) {
+        if (raw.read_raw_segment(epoch->data, timesDummy, from, to, picks)) {
             if (p == 0) {
                 times.resize(1, to - from + 1);
                 for (qint32 i = 0; i < times.cols(); ++i)
@@ -618,11 +618,11 @@ int main(int argc, char* argv[])
             }
 
             epoch->event = event;
-            // Relative to the event, as MNEEpochDataList::readEpochs sets them; average() takes its times from them
+            // Relative to the event, as Epochs::readEpochs sets them; average() takes its times from them
             epoch->tmin = static_cast<float>(from - event_samp) / raw.info.sfreq;
             epoch->tmax = static_cast<float>(to - event_samp) / raw.info.sfreq;
 
-            data.push_back(std::shared_ptr<MNEEpochData>(epoch)); //List takes ownwership of the pointer - no delete need
+            data.push_back(std::shared_ptr<EpochData>(epoch)); //List takes ownwership of the pointer - no delete need
         } else {
             printf("Can't read the event data segments");
             return 0;
@@ -632,11 +632,11 @@ int main(int argc, char* argv[])
     if (data.size() > 0) {
         printf("Read %lld epochs, %d samples each.\n",
                static_cast<long long>(data.size()),
-               static_cast<qint32>(data[0]->epoch.cols()));
+               static_cast<qint32>(data[0]->data.cols()));
 
         //DEBUG
-        std::cout << data[0]->epoch.block(0, 0, 10, 10) << std::endl;
-        Log::debug("{} x {}", data[0]->epoch.rows(), data[0]->epoch.cols());
+        std::cout << data[0]->data.block(0, 0, 10, 10) << std::endl;
+        Log::debug("{} x {}", data[0]->data.rows(), data[0]->data.cols());
 
         std::cout << times.block(0, 0, 1, 10) << std::endl;
         Log::debug("{} x {}", times.rows(), times.cols());

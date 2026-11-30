@@ -8,7 +8,7 @@
 // Covers: MNESourceSpace, MNESourceSpaces, InvSourceEstimate, MNEBem,
 //         MNECTFCompDataSet, MNEInverseOperator, MNESurfaceOrVolume,
 //         MNEMshDisplaySurface, MNEMshDisplaySurfaceSet, MNEForwardSolution,
-//         MNENamedMatrix, MNEHemisphere, MNEEpochDataList, misc types
+//         MNENamedMatrix, MNEHemisphere, Epochs, misc types
 //=============================================================================================================
 
 #include <QtTest/QtTest>
@@ -59,8 +59,7 @@
 #include <mne/mne/mne_ctf_comp_data_set.h>
 #include <mne/mne/mne_ctf_comp_data.h>
 #include <mne/mne/mne_named_matrix.h>
-#include <mne/mne/mne_epoch_data_list.h>
-#include <mne/mne/mne_epoch_data.h>
+#include <mne/core/epochs.h>
 #include <mne/mne/mne_hemisphere.h>
 #include <mne/mne/mne_cluster_info.h>
 #include <mne/mne/mne_vol_geom.h>
@@ -216,7 +215,7 @@ private slots:
     void namedMatrix_readFromStream();
     void namedMatrix_methods();
 
-    // ── MNEEpochDataList ──
+    // ── Epochs ──
     void epochData_baselineCorrectionAndDrop();
     void epochData_pickChannels();
     void epochData_average();
@@ -1554,15 +1553,15 @@ void TestMneLibrary::namedMatrix_methods()
 }
 
 //=============================================================================================================
-// MNEEpochDataList
+// Epochs
 //=============================================================================================================
 
 void TestMneLibrary::epochData_baselineCorrectionAndDrop()
 {
-    MNEEpochDataList list;
+    Epochs list;
     for (int i = 0; i < 5; i++) {
-        std::shared_ptr<MNEEpochData> epoch = std::make_shared<MNEEpochData>();
-        epoch->epoch = MatrixXd::Random(3, 100) + MatrixXd::Constant(3, 100, 10.0);
+        std::shared_ptr<EpochData> epoch = std::make_shared<EpochData>();
+        epoch->data = MatrixXd::Random(3, 100) + MatrixXd::Constant(3, 100, 10.0);
         epoch->tmin = -0.1f;
         epoch->tmax = 0.3f;
         epoch->bReject = (i == 2);
@@ -1577,17 +1576,17 @@ void TestMneLibrary::epochData_baselineCorrectionAndDrop()
 
 void TestMneLibrary::epochData_pickChannels()
 {
-    MNEEpochDataList list;
+    Epochs list;
     for (int i = 0; i < 3; i++) {
-        std::shared_ptr<MNEEpochData> epoch = std::make_shared<MNEEpochData>();
-        epoch->epoch = MatrixXd::Random(5, 50);
+        std::shared_ptr<EpochData> epoch = std::make_shared<EpochData>();
+        epoch->data = MatrixXd::Random(5, 50);
         list.push_back(epoch);
     }
 
     RowVectorXi sel(3);
     sel << 0, 2, 4;
     list.pick_channels(sel);
-    QCOMPARE(list[0]->epoch.rows(), 3);
+    QCOMPARE(list[0]->data.rows(), 3);
 }
 
 void TestMneLibrary::epochData_average()
@@ -1603,10 +1602,10 @@ void TestMneLibrary::epochData_average()
         pInfo->ch_names.push_back(ch.ch_name);
     }
 
-    MNEEpochDataList list;
+    Epochs list;
     for (int i = 0; i < 10; i++) {
-        std::shared_ptr<MNEEpochData> epoch = std::make_shared<MNEEpochData>();
-        epoch->epoch = MatrixXd::Ones(3, 100) * (i + 1);
+        std::shared_ptr<EpochData> epoch = std::make_shared<EpochData>();
+        epoch->data = MatrixXd::Ones(3, 100) * (i + 1);
         epoch->tmin = 0.0f;
         epoch->tmax = 0.099f;
         list.push_back(epoch);
@@ -1631,12 +1630,12 @@ void TestMneLibrary::epochData_readEpochs()
     }
 
     std::map<std::string, double> reject;
-    MNEEpochDataList epochList = MNEEpochDataList::readEpochs(raw, events, -0.1f, 0.3f, 1, reject);
+    Epochs epochList = Epochs::readEpochs(raw, events, -0.1f, 0.3f, 1, reject);
     // mne.Epochs(tmin=-0.1, tmax=0.3, baseline=None, proj=False): 5 x 376 x 121, both ends rounded
     QCOMPARE(epochList.size(), 5);
-    QCOMPARE(epochList[0]->epoch.cols(), 121);
-    QVERIFY(std::abs(epochList[0]->epoch(0, 0) - -3.3350798663498733e-15) < 1e-6 * 3.3350798663498733e-15);
-    QVERIFY(std::abs(epochList[4]->epoch(0, 120) - -4.747725008757484e-15) < 1e-6 * 4.747725008757484e-15);
+    QCOMPARE(epochList[0]->data.cols(), 121);
+    QVERIFY(std::abs(epochList[0]->data(0, 0) - -3.3350798663498733e-15) < 1e-6 * 3.3350798663498733e-15);
+    QVERIFY(std::abs(epochList[4]->data(0, 120) - -4.747725008757484e-15) < 1e-6 * 4.747725008757484e-15);
     const Evoked evoked = epochList.average(raw.info, 0, 120);
     QVERIFY(std::abs(evoked.data.topRows(306).norm() - 6.181772649047045e-13) < 1e-6 * 6.181772649047045e-13);
     QCOMPARE(evoked.times.size(), 121);
@@ -1882,11 +1881,11 @@ void TestMneLibrary::misc_ctfCompData()
 
 void TestMneLibrary::misc_epochDataList()
 {
-    MNEEpochDataList list;
+    Epochs list;
     QVERIFY(list.empty());
 
-    std::shared_ptr<MNEEpochData> epoch = std::make_shared<MNEEpochData>();
-    epoch->epoch = MatrixXd::Random(5, 100);
+    std::shared_ptr<EpochData> epoch = std::make_shared<EpochData>();
+    epoch->data = MatrixXd::Random(5, 100);
     epoch->tmin = 0.0f;
     epoch->tmax = 0.1f;
     list.push_back(epoch);

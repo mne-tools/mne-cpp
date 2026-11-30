@@ -408,15 +408,15 @@ private slots:
         params.dTmin = -0.5;
         params.dTmax = 0.5;
         params.bApplyBaseline = false;
-        const std::vector<mne::MNEEpochData> epochs = EpochExtractor::extract(data, found, sf, params);
+        const std::vector<mne::EpochData> epochs = EpochExtractor::extract(data, found, sf, params);
         QCOMPARE(epochs.size(), events.size());
-        QCOMPARE(epochs.front().epoch.cols(), 301);
+        QCOMPARE(epochs.front().data.cols(), 301);
         double sumSq = 0.0;
-        for (const mne::MNEEpochData& e : epochs) {
-            sumSq += e.epoch.topRows(306).squaredNorm();
+        for (const mne::EpochData& e : epochs) {
+            sumSq += e.data.topRows(306).squaredNorm();
         }
-        QVERIFY(qAbs(epochs.front().epoch(0, 0) / first - 1.0) < 1e-5);
-        QVERIFY(qAbs(epochs.back().epoch(315, 10) / last - 1.0) < 1e-5);
+        QVERIFY(qAbs(epochs.front().data(0, 0) / first - 1.0) < 1e-5);
+        QVERIFY(qAbs(epochs.back().data(315, 10) / last - 1.0) < 1e-5);
         QVERIFY(qAbs(std::sqrt(sumSq) / norm - 1.0) < 1e-5);
     }
 

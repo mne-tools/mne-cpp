@@ -174,8 +174,8 @@ Every parity figure exposes its denominator (in-scope = implemented + partial + 
 
 | Python API | Status | MNE-CPP | Notes |
 |---|---|---|---|
-| `mne.BaseEpochs` | partial | mne::MNEEpochDataList | no crop/resample/save/metadata |
-| `mne.EpochsArray` | partial | mne::MNEEpochData, mne::Epochs::makeFixedLengthEpochs | no info/events-bearing array constructor |
+| `mne.BaseEpochs` | partial | mne::Epochs | no crop/resample/save/metadata |
+| `mne.EpochsArray` | partial | mne::EpochData, mne::Epochs::makeFixedLengthEpochs | no info/events-bearing array constructor |
 | `mne.AcqParserFIF` | missing | — | Elekta acquisition-parameter parser not ported |
 
 ### Covariance & Whitening

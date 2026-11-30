@@ -200,7 +200,7 @@ QString defaultVirtualChannelFilePath(const QString& rawFilePath)
     return rawFilePath + "-virtchan.json";
 }
 
-void applySessionFilterToEpochList(mne::MNEEpochDataList& epochList,
+void applySessionFilterToEpochList(mne::Epochs& epochList,
                                    const MNEBROWSE::SessionFilter& filter,
                                    const mne::Info& info,
                                    const std::map<std::string, double>& rejectMap)
@@ -210,27 +210,27 @@ void applySessionFilterToEpochList(mne::MNEEpochDataList& epochList,
             continue;
         }
 
-        epoch->epoch = filter.applyToMatrix(epoch->epoch, info);
+        epoch->data = filter.applyToMatrix(epoch->data, info);
         if (!rejectMap.empty()) {
-            epoch->bReject = mne::MNEEpochDataList::checkForArtifact(epoch->epoch,
-                                                                     info,
-                                                                     rejectMap);
+            epoch->bReject = mne::Epochs::checkForArtifact(epoch->data,
+                                                           info,
+                                                           rejectMap);
         }
     }
 }
 
-mne::Covariance computeCovarianceFromEpochLists(const QList<mne::MNEEpochDataList>& epochLists,
+mne::Covariance computeCovarianceFromEpochLists(const QList<mne::Epochs>& epochLists,
                                                 const mne::Info& info,
                                                 bool removeMean)
 {
     std::vector<std::vector<Eigen::MatrixXd>> epochs;
     epochs.reserve(static_cast<std::size_t>(epochLists.size()));
-    for (const mne::MNEEpochDataList& epochList : epochLists) {
+    for (const mne::Epochs& epochList : epochLists) {
         std::vector<Eigen::MatrixXd>& codeEpochs = epochs.emplace_back();
         codeEpochs.reserve(static_cast<std::size_t>(epochList.size()));
         for (const auto& epoch : epochList) {
-            if (!!epoch && epoch->epoch.size() > 0)
-                codeEpochs.push_back(epoch->epoch);
+            if (!!epoch && epoch->data.size() > 0)
+                codeEpochs.push_back(epoch->data);
         }
     }
     return mne::Covariance::compute_from_epochs(epochs, info, removeMean);
@@ -597,7 +597,7 @@ void saveWhiteningSettings(QSettings& settings, const WhiteningSettings& whiteni
     settings.setValue("MainWindow/Covariance/whitenUseProj", whiteningSettings.useProj);
 }
 
-Eigen::VectorXi reviewedEpochSelection(const mne::MNEEpochDataList& epochList,
+Eigen::VectorXi reviewedEpochSelection(const mne::Epochs& epochList,
                                        bool respectAutoRejects)
 {
     QList<int> selectedIndices;
@@ -3612,7 +3612,7 @@ bool MainWindow::refreshReviewedEvokedSet(const QString& statusMessage)
         m_pEpochWindow && m_pEpochWindow->getEpochModel()->respectAutoRejects();
 
     for (int index = 0; index < m_epochReviewLists.size(); ++index) {
-        const mne::MNEEpochDataList& epochList = m_epochReviewLists.at(index);
+        const mne::Epochs& epochList = m_epochReviewLists.at(index);
         if (epochList.empty()) {
             continue;
         }
@@ -3627,8 +3627,8 @@ bool MainWindow::refreshReviewedEvokedSet(const QString& statusMessage)
             continue;
         }
 
-        const int minSamp = static_cast<int>(std::round(firstEpoch->tmin * m_pEpochReviewInfo->sfreq));
-        const int maxSamp = static_cast<int>(std::round(firstEpoch->tmax * m_pEpochReviewInfo->sfreq));
+        const int minSamp = static_cast<int>(std::round(static_cast<float>(firstEpoch->tmin) * m_pEpochReviewInfo->sfreq));
+        const int maxSamp = static_cast<int>(std::round(static_cast<float>(firstEpoch->tmax) * m_pEpochReviewInfo->sfreq));
 
         mne::Evoked evoked = epochList.average(*m_pEpochReviewInfo,
                                                minSamp,
@@ -3789,7 +3789,7 @@ bool MainWindow::runEvokedComputation(bool promptForSettings)
     QApplication::setOverrideCursor(Qt::BusyCursor);
     qApp->processEvents();
 
-    QList<mne::MNEEpochDataList> epochLists;
+    QList<mne::Epochs> epochLists;
     QList<int> epochEventCodes;
     QStringList epochComments;
     const QSharedPointer<SessionFilter> activeFilter = m_pDataWindow->activeSessionFilter();
@@ -3797,12 +3797,12 @@ bool MainWindow::runEvokedComputation(bool promptForSettings)
     const std::map<std::string, double> epochRejectMap = useSessionFilter ? std::map<std::string, double>() : rejectMap;
 
     for (int eventCode : selectedEventCodes) {
-        mne::MNEEpochDataList epochList = mne::MNEEpochDataList::readEpochs(raw,
-                                                                            events,
-                                                                            tmin,
-                                                                            tmax,
-                                                                            eventCode,
-                                                                            epochRejectMap);
+        mne::Epochs epochList = mne::Epochs::readEpochs(raw,
+                                                        events,
+                                                        tmin,
+                                                        tmax,
+                                                        eventCode,
+                                                        epochRejectMap);
 
         if (epochList.empty()) {
             continue;
@@ -4177,14 +4177,14 @@ void MainWindow::computeCovariance()
     const bool useSessionFilter = activeFilter && activeFilter->isValid();
     mne::Covariance covariance;
     if (useSessionFilter) {
-        QList<mne::MNEEpochDataList> epochLists;
+        QList<mne::Epochs> epochLists;
         for (int eventCode : selectedEventCodes) {
-            mne::MNEEpochDataList epochList = mne::MNEEpochDataList::readEpochs(raw,
-                                                                                events,
-                                                                                tmin,
-                                                                                tmax,
-                                                                                eventCode,
-                                                                                {});
+            mne::Epochs epochList = mne::Epochs::readEpochs(raw,
+                                                            events,
+                                                            tmin,
+                                                            tmax,
+                                                            eventCode,
+                                                            {});
             if (epochList.empty()) {
                 continue;
             }

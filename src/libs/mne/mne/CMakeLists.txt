@@ -9,8 +9,6 @@ project(mne_mne LANGUAGES CXX)
 set(SOURCES
     mne_source_spaces.cpp
     mne_hemisphere.cpp
-    mne_epoch_data.cpp
-    mne_epoch_data_list.cpp
     mne_cluster_info.cpp
     mne_bem.cpp
     mne_bem_surface.cpp
@@ -63,8 +61,6 @@ set(HEADERS
     mne_global.h
     mne_source_spaces.h
     mne_hemisphere.h
-    mne_epoch_data.h
-    mne_epoch_data_list.h
     mne_cluster_info.h
     mne_bem.h
     mne_bem_surface.h

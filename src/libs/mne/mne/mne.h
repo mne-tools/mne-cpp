@@ -29,8 +29,6 @@
 #include "mne_global.h"
 #include "mne_source_spaces.h"
 #include "mne_hemisphere.h"
-#include "mne_epoch_data.h"
-#include "mne_epoch_data_list.h"
 #include "mne_cluster_info.h"
 #include "mne_bem.h"
 #include "mne_bem_surface.h"

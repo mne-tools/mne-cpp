@@ -5,8 +5,8 @@
  *
  * @file     test_mne_extended.cpp
  * @author   Christoph Dinh <christoph.dinh@mne-cpp.org>
- * @brief    Comprehensive tests for mne_mne classes: MNENamedMatrix, MNEEpochData,
- *        MNEEpochDataList, MNEClusterInfo, MNESourceSpaces, MNEForwardSolution.
+ * @brief    Comprehensive tests for mne_mne classes: MNENamedMatrix, EpochData,
+ *        Epochs, MNEClusterInfo, MNESourceSpaces, MNEForwardSolution.
  */
 #include <QTest>
 #include <memory>
@@ -22,8 +22,7 @@
 #include <mne/mne/mne_source_spaces.h>
 #include <mne/mne/mne_hemisphere.h>
 #include <mne/mne/mne_cluster_info.h>
-#include <mne/mne/mne_epoch_data.h>
-#include <mne/mne/mne_epoch_data_list.h>
+#include <mne/core/epochs.h>
 #include <mne/mne/mne_named_matrix.h>
 #include <mne/io/io.h>
 
@@ -147,39 +146,39 @@ private slots:
     }
 
     //=========================================================================
-    // MNEEpochData
+    // EpochData
     //=========================================================================
     void epochData_defaultCtor()
     {
-        MNEEpochData e;
-        QCOMPARE(e.epoch.rows(), 0);
-        QCOMPARE(e.epoch.cols(), 0);
+        EpochData e;
+        QCOMPARE(e.data.rows(), 0);
+        QCOMPARE(e.data.cols(), 0);
         QCOMPARE(e.event, -1);
-        QCOMPARE(e.tmin, -1.0f);
-        QCOMPARE(e.tmax, -1.0f);
+        QCOMPARE(e.tmin, -1.0);
+        QCOMPARE(e.tmax, -1.0);
         QCOMPARE(e.bReject, false);
     }
 
     void epochData_copyCtor()
     {
-        MNEEpochData e;
-        e.epoch = MatrixXd::Random(3, 100);
+        EpochData e;
+        e.data = MatrixXd::Random(3, 100);
         e.event = 1;
         e.tmin = -0.2f;
         e.tmax = 0.5f;
         e.bReject = true;
 
-        MNEEpochData copy(e);
+        EpochData copy(e);
         QVERIFY(copy == e);
-        QVERIFY(copy.epoch.isApprox(e.epoch));
+        QVERIFY(copy.data.isApprox(e.data));
         QCOMPARE(copy.bReject, true);
     }
 
     void epochData_applyBaseline()
     {
-        MNEEpochData e;
+        EpochData e;
         // 2 channels, 10 time points
-        e.epoch = MatrixXd::Ones(2, 10) * 5.0;
+        e.data = MatrixXd::Ones(2, 10) * 5.0;
         e.tmin = 0.0f;
         e.tmax = 0.9f;
 
@@ -191,15 +190,15 @@ private slots:
         // Original was all 5s, mean is 5, so result should be ~0
         for (int ch = 0; ch < 2; ++ch) {
             for (int s = 0; s < 10; ++s) {
-                QVERIFY(qAbs(e.epoch(ch, s)) < 1e-10);
+                QVERIFY(qAbs(e.data(ch, s)) < 1e-10);
             }
         }
     }
 
     void epochData_pickChannels()
     {
-        MNEEpochData e;
-        e.epoch = MatrixXd::Random(5, 20);
+        EpochData e;
+        e.data = MatrixXd::Random(5, 20);
         e.event = 2;
         e.tmin = -0.1f;
         e.tmax = 0.3f;
@@ -208,21 +207,21 @@ private slots:
         sel << 1, 3;
         e.pick_channels(sel);
 
-        QCOMPARE(e.epoch.rows(), (Eigen::Index)2);
-        QCOMPARE(e.epoch.cols(), (Eigen::Index)20);
+        QCOMPARE(e.data.rows(), (Eigen::Index)2);
+        QCOMPARE(e.data.cols(), (Eigen::Index)20);
     }
 
     void epochData_equality()
     {
-        MNEEpochData a, b;
-        a.epoch = MatrixXd::Ones(2, 5);
+        EpochData a, b;
+        a.data = MatrixXd::Ones(2, 5);
         a.event = 1;
         a.tmin = 0.0f;
         a.tmax = 0.5f;
         a.bReject = false;
 
-        b = a;             // shallow copy
-        b.epoch = a.epoch; // same data
+        b = a;           // shallow copy
+        b.data = a.data; // same data
         QVERIFY(a == b);
 
         b.event = 2;
@@ -230,20 +229,20 @@ private slots:
     }
 
     //=========================================================================
-    // MNEEpochDataList
+    // Epochs
     //=========================================================================
     void epochDataList_defaultCtor()
     {
-        MNEEpochDataList list;
+        Epochs list;
         QCOMPARE(list.size(), 0);
     }
 
     void epochDataList_applyBaselineCorrection()
     {
-        MNEEpochDataList list;
+        Epochs list;
         for (int i = 0; i < 3; ++i) {
-            auto ep = std::make_shared<MNEEpochData>();
-            ep->epoch = MatrixXd::Ones(2, 10) * (i + 1.0);
+            auto ep = std::make_shared<EpochData>();
+            ep->data = MatrixXd::Ones(2, 10) * (i + 1.0);
             ep->tmin = 0.0f;
             ep->tmax = 0.9f;
             ep->event = 1;
@@ -256,9 +255,9 @@ private slots:
 
         // All epochs should now be zero-mean in baseline window
         for (const auto& ep : list) {
-            for (int ch = 0; ch < ep->epoch.rows(); ++ch) {
-                for (int s = 0; s < ep->epoch.cols(); ++s) {
-                    QVERIFY(qAbs(ep->epoch(ch, s)) < 1e-10);
+            for (int ch = 0; ch < ep->data.rows(); ++ch) {
+                for (int s = 0; s < ep->data.cols(); ++s) {
+                    QVERIFY(qAbs(ep->data(ch, s)) < 1e-10);
                 }
             }
         }
@@ -266,10 +265,10 @@ private slots:
 
     void epochDataList_dropRejected()
     {
-        MNEEpochDataList list;
+        Epochs list;
         for (int i = 0; i < 5; ++i) {
-            auto ep = std::make_shared<MNEEpochData>();
-            ep->epoch = MatrixXd::Random(2, 10);
+            auto ep = std::make_shared<EpochData>();
+            ep->data = MatrixXd::Random(2, 10);
             ep->event = 1;
             ep->tmin = 0.0f;
             ep->tmax = 0.5f;
@@ -284,10 +283,10 @@ private slots:
 
     void epochDataList_pickChannels()
     {
-        MNEEpochDataList list;
+        Epochs list;
         for (int i = 0; i < 3; ++i) {
-            auto ep = std::make_shared<MNEEpochData>();
-            ep->epoch = MatrixXd::Random(5, 10);
+            auto ep = std::make_shared<EpochData>();
+            ep->data = MatrixXd::Random(5, 10);
             ep->event = 1;
             ep->tmin = 0.0f;
             ep->tmax = 0.5f;
@@ -300,7 +299,7 @@ private slots:
         list.pick_channels(sel);
 
         for (const auto& ep : list) {
-            QCOMPARE(ep->epoch.rows(), (Eigen::Index)2);
+            QCOMPARE(ep->data.rows(), (Eigen::Index)2);
         }
     }
 
@@ -322,19 +321,19 @@ private slots:
         std::map<std::string, double> mapReject;
         mapReject["mag"] = 5e-12;
 
-        bool hasArtifact = MNEEpochDataList::checkForArtifact(dataOk, info, mapReject);
+        bool hasArtifact = Epochs::checkForArtifact(dataOk, info, mapReject);
         QCOMPARE(hasArtifact, false);
 
         // Data exceeding threshold (peak-to-peak = 2e-10 >> 5e-12)
         MatrixXd dataBad = MatrixXd::Zero(1, 100);
         dataBad(0, 0) = -1e-10;
         dataBad(0, 99) = 1e-10;
-        hasArtifact = MNEEpochDataList::checkForArtifact(dataBad, info, mapReject);
+        hasArtifact = Epochs::checkForArtifact(dataBad, info, mapReject);
         QCOMPARE(hasArtifact, true);
 
         // A limit for gradiometers only leaves the magnetometer unchecked, like mne.Epochs(reject=dict(grad=...))
         ScopedLogCapture capture;
-        QCOMPARE(MNEEpochDataList::checkForArtifact(dataBad, info, {{"grad", 5e-12}}), false);
+        QCOMPARE(Epochs::checkForArtifact(dataBad, info, {{"grad", 5e-12}}), false);
         QVERIFY2(capture.contains(mne::Log::Level::Warning, "No channels found"), capture.dump().c_str());
     }
 
@@ -352,10 +351,10 @@ private slots:
         info.nchan = 1;
         info.sfreq = 100.0;
 
-        MNEEpochDataList list;
+        Epochs list;
         for (int i = 0; i < 4; ++i) {
-            auto ep = std::make_shared<MNEEpochData>();
-            ep->epoch = MatrixXd::Ones(1, 50) * (i + 1.0);
+            auto ep = std::make_shared<EpochData>();
+            ep->data = MatrixXd::Ones(1, 50) * (i + 1.0);
             ep->event = 1;
             ep->tmin = 0.0f;
             ep->tmax = 0.49f;

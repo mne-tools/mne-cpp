@@ -14,7 +14,7 @@
  * baseline correction applied and can be rejected if any channel exceeds a
  * peak-to-peak amplitude threshold.
  *
- * The output epochs are stored as MNEEpochData objects (data matrix + event code + tmin/tmax
+ * The output epochs are stored as EpochData objects (data matrix + event code + tmin/tmax
  * + rejection flag) which integrate with the rest of the MNE-CPP analysis pipeline.
  */
 
@@ -26,7 +26,7 @@
 //=============================================================================================================
 
 #include "dsp_global.h"
-#include <mne/mne/mne_epoch_data.h>
+#include <mne/core/epochs.h>
 
 //=============================================================================================================
 // EIGEN INCLUDES
@@ -90,17 +90,17 @@ public:
      * @param[in] eventSamples  0-based sample indices of events.
      * @param[in] dSFreq        Sampling frequency in Hz.
      * @param[in] params        Extraction parameters.
-     * @param[in] eventCodes    Optional per-event integer codes stored in MNEEpochData::event.
+     * @param[in] eventCodes    Optional per-event integer codes stored in EpochData::event.
      *                          Must be empty or the same length as eventSamples.
      *
-     * @return Vector of MNEEpochData (one per valid event).  Rejected epochs are included with
-     *         MNEEpochData::bReject == true so callers can choose whether to exclude them.
+     * @return Vector of EpochData (one per valid event).  Rejected epochs are included with
+     *         EpochData::bReject == true so callers can choose whether to exclude them.
      */
-    static std::vector<mne::MNEEpochData> extract(const Eigen::MatrixXd& matData,
-                                                  const std::vector<int>& eventSamples,
-                                                  double dSFreq,
-                                                  const Params& params = Params(),
-                                                  const std::vector<int>& eventCodes = std::vector<int>());
+    static std::vector<mne::EpochData> extract(const Eigen::MatrixXd& matData,
+                                               const std::vector<int>& eventSamples,
+                                               double dSFreq,
+                                               const Params& params = Params(),
+                                               const std::vector<int>& eventCodes = std::vector<int>());
 
     //=========================================================================================================
     /**
@@ -110,7 +110,7 @@ public:
      *
      * @return Mean data matrix (n_channels × n_epoch_samples), or empty matrix if no good epochs.
      */
-    static Eigen::MatrixXd average(const std::vector<mne::MNEEpochData>& epochs);
+    static Eigen::MatrixXd average(const std::vector<mne::EpochData>& epochs);
 
     //=========================================================================================================
     /**
@@ -120,7 +120,7 @@ public:
      *
      * @return Subset of epochs with bReject == false.
      */
-    static std::vector<mne::MNEEpochData> rejectMarked(const std::vector<mne::MNEEpochData>& epochs);
+    static std::vector<mne::EpochData> rejectMarked(const std::vector<mne::EpochData>& epochs);
 
 private:
     //=========================================================================================================

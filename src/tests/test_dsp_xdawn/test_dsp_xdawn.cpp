@@ -26,7 +26,7 @@ namespace
 
 struct SyntheticXdawnData
 {
-    std::vector<MNEEpochData> epochs;
+    std::vector<EpochData> epochs;
     MatrixXd targetTemplate;
 };
 
@@ -54,21 +54,21 @@ SyntheticXdawnData makeSyntheticEpochs()
     out.epochs.reserve(nEpochs);
 
     for (int i = 0; i < nEpochs; ++i) {
-        MNEEpochData ep;
+        EpochData ep;
         ep.event = (i < nEpochs / 2) ? targetEvent : 2;
         ep.tmin = -0.1f;
         ep.tmax = 0.5f;
         ep.bReject = false;
-        ep.epoch = MatrixXd::Zero(nCh, nSamp);
+        ep.data = MatrixXd::Zero(nCh, nSamp);
 
         for (int ch = 0; ch < nCh; ++ch) {
             for (int t = 0; t < nSamp; ++t) {
-                ep.epoch(ch, t) = noiseDist(rng);
+                ep.data(ch, t) = noiseDist(rng);
             }
         }
 
         if (ep.event == targetEvent) {
-            ep.epoch += out.targetTemplate;
+            ep.data += out.targetTemplate;
         }
 
         out.epochs.push_back(ep);
@@ -123,7 +123,7 @@ private slots:
     {
         SyntheticXdawnData synth = makeSyntheticEpochs();
         XdawnResult res = Xdawn::fit(synth.epochs, 1, 4);
-        MatrixXd comp = Xdawn::apply(synth.epochs.front().epoch, res);
+        MatrixXd comp = Xdawn::apply(synth.epochs.front().data, res);
 
         QCOMPARE(comp.rows(), 4);
         QCOMPARE(comp.cols(), 160);
@@ -169,18 +169,18 @@ private slots:
 
         // No epochs, only rejected ones, empty or mismatched epochs are refused too
         QVERIFY(!Xdawn::fit({}, 1, 2).bValid);
-        std::vector<MNEEpochData> rejected = synth.epochs;
-        for (MNEEpochData& ep : rejected)
+        std::vector<EpochData> rejected = synth.epochs;
+        for (EpochData& ep : rejected)
             ep.bReject = true;
         QVERIFY(!Xdawn::fit(rejected, 1, 2).bValid);
-        std::vector<MNEEpochData> empty(1);
+        std::vector<EpochData> empty(1);
         QVERIFY(!Xdawn::fit(empty, 0, 2).bValid);
-        std::vector<MNEEpochData> mismatched = synth.epochs;
-        mismatched.back().epoch.conservativeResize(mismatched.back().epoch.rows() - 1, Eigen::NoChange);
+        std::vector<EpochData> mismatched = synth.epochs;
+        mismatched.back().data.conservativeResize(mismatched.back().data.rows() - 1, Eigen::NoChange);
         QVERIFY(!Xdawn::fit(mismatched, 1, 2).bValid);
 
         // An invalid result passes epochs through denoising and yields no components
-        const MatrixXd& epoch = synth.epochs.front().epoch;
+        const MatrixXd& epoch = synth.epochs.front().data;
         QCOMPARE(Xdawn::denoise(epoch, res), epoch);
         QCOMPARE(Xdawn::apply(epoch, res).size(), Index(0));
 
@@ -191,7 +191,7 @@ private slots:
         QCOMPARE(Xdawn::apply(fewer, fitted).size(), Index(0));
         QCOMPARE(Xdawn::denoise(fewer, fitted).size(), Index(0));
         QCOMPARE(Xdawn::denoise(epoch, fitted, 0), Xdawn::denoise(epoch, fitted, 99));
-        QCOMPARE(Xdawn::denoiseEpochs(synth.epochs, fitted, 1).front().epoch, Xdawn::denoise(epoch, fitted, 1));
+        QCOMPARE(Xdawn::denoiseEpochs(synth.epochs, fitted, 1).front().data, Xdawn::denoise(epoch, fitted, 1));
     }
 };
 

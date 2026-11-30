@@ -255,7 +255,7 @@ ok &= expect(pca.desc == "PCA-v1" && !pca.active && pca.data.nrow == 1 && pca.da
 
 MNE library: BEM surfaces, surface projection, ICP, source spaces and epochs.
 
-````cpp title="src/examples/ex_mne_api/main.cpp, line 612"
+````cpp title="src/examples/ex_mne_api/main.cpp, line 611"
 const std::filesystem::path eveName = tmp.filePath("audvis-eve.fif").toStdU16String();
 const bool eventsWritten = write_events_fif(eveName, events).has_value();
 const MatrixXi eventsBack = read_events(eveName).value().events;

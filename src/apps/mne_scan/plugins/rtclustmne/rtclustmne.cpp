@@ -29,7 +29,7 @@
 #include <mne/core/info.h>
 #include <mne/mne/mne_forward_solution.h>
 #include <mne/inv/inv_source_estimate.h>
-#include <mne/mne/mne_epoch_data_list.h>
+#include <mne/core/epochs.h>
 #include <mne/dsp/rt/rt_inv_op.h>
 #include <mne/inv/minimum_norm/inv_cmne.h>
 #include <mne/inv/minimum_norm/inv_cmne_settings.h>
@@ -391,9 +391,9 @@ void RtClustMne::updateRTMSA(mne::scan::Measurement::SPtr pMeasurement)
                 mapReject.emplace("eog", 150e-06);
 
                 for (qint32 i = 0; i < pRTMSA->getMultiSampleArray().size(); ++i) {
-                    bool bArtifactDetected = MNEEpochDataList::checkForArtifact(pRTMSA->getMultiSampleArray()[i],
-                                                                                *m_pInfoInput,
-                                                                                mapReject);
+                    bool bArtifactDetected = Epochs::checkForArtifact(pRTMSA->getMultiSampleArray()[i],
+                                                                      *m_pInfoInput,
+                                                                      mapReject);
 
                     if (!bArtifactDetected) {
                         // Please note that we do not need a copy here since this function will block until

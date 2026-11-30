@@ -57,13 +57,13 @@ void EpochExtractor::applyBaseline(MatrixXd& matEpoch, int iBase0, int iBase1)
 // PUBLIC
 //=============================================================================================================
 
-std::vector<MNEEpochData> EpochExtractor::extract(const MatrixXd& matData,
-                                                  const std::vector<int>& eventSamples,
-                                                  double dSFreq,
-                                                  const Params& params,
-                                                  const std::vector<int>& eventCodes)
+std::vector<EpochData> EpochExtractor::extract(const MatrixXd& matData,
+                                               const std::vector<int>& eventSamples,
+                                               double dSFreq,
+                                               const Params& params,
+                                               const std::vector<int>& eventCodes)
 {
-    std::vector<MNEEpochData> epochs;
+    std::vector<EpochData> epochs;
 
     if (matData.size() == 0 || eventSamples.empty())
         return epochs;
@@ -100,8 +100,8 @@ std::vector<MNEEpochData> EpochExtractor::extract(const MatrixXd& matData,
         if (s0 < 0 || s1 >= nSamp)
             continue;
 
-        MNEEpochData epoch;
-        epoch.epoch = matData.block(0, s0, nCh, epochLen);
+        EpochData epoch;
+        epoch.data = matData.block(0, s0, nCh, epochLen);
         epoch.tmin = static_cast<float>(params.dTmin);
         epoch.tmax = static_cast<float>(params.dTmax);
         epoch.event = bHaveCodes ? eventCodes[ev] : 1;
@@ -109,13 +109,13 @@ std::vector<MNEEpochData> EpochExtractor::extract(const MatrixXd& matData,
 
         // Baseline correction
         if (params.bApplyBaseline) {
-            applyBaseline(epoch.epoch, iBase0, iBase1);
+            applyBaseline(epoch.data, iBase0, iBase1);
         }
 
         // Amplitude rejection: peak-to-peak per channel
         if (params.dThreshold > 0.0) {
             for (int ch = 0; ch < nCh; ++ch) {
-                const RowVectorXd row = epoch.epoch.row(ch);
+                const RowVectorXd row = epoch.data.row(ch);
                 double ptp = row.maxCoeff() - row.minCoeff();
                 if (ptp > params.dThreshold) {
                     epoch.bReject = true;
@@ -132,22 +132,22 @@ std::vector<MNEEpochData> EpochExtractor::extract(const MatrixXd& matData,
 
 //=============================================================================================================
 
-MatrixXd EpochExtractor::average(const std::vector<MNEEpochData>& epochs)
+MatrixXd EpochExtractor::average(const std::vector<EpochData>& epochs)
 {
     MatrixXd result;
     int nGood = 0;
 
-    for (const MNEEpochData& ep : epochs) {
+    for (const EpochData& ep : epochs) {
         if (ep.bReject)
             continue;
         if (result.size() == 0) {
-            result = ep.epoch;
+            result = ep.data;
         } else {
-            if (ep.epoch.rows() != result.rows() || ep.epoch.cols() != result.cols()) {
+            if (ep.data.rows() != result.rows() || ep.data.cols() != result.cols()) {
                 Log::warning("EpochExtractor::average: epoch dimension mismatch, skipping.");
                 continue;
             }
-            result += ep.epoch;
+            result += ep.data;
         }
         ++nGood;
     }
@@ -159,11 +159,11 @@ MatrixXd EpochExtractor::average(const std::vector<MNEEpochData>& epochs)
 
 //=============================================================================================================
 
-std::vector<MNEEpochData> EpochExtractor::rejectMarked(const std::vector<MNEEpochData>& epochs)
+std::vector<EpochData> EpochExtractor::rejectMarked(const std::vector<EpochData>& epochs)
 {
-    std::vector<MNEEpochData> good;
+    std::vector<EpochData> good;
     good.reserve(epochs.size());
-    for (const MNEEpochData& ep : epochs) {
+    for (const EpochData& ep : epochs) {
         if (!ep.bReject)
             good.push_back(ep);
     }

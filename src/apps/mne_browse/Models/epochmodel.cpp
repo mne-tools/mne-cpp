@@ -184,7 +184,7 @@ Qt::ItemFlags EpochModel::flags(const QModelIndex& index) const
 
 //=============================================================================================================
 
-void EpochModel::setEpochs(const QList<mne::MNEEpochDataList>& epochLists,
+void EpochModel::setEpochs(const QList<mne::Epochs>& epochLists,
                            const QList<int>& eventCodes,
                            int firstSample,
                            float sfreq)
@@ -195,7 +195,7 @@ void EpochModel::setEpochs(const QList<mne::MNEEpochDataList>& epochLists,
 
     for (int eventIndex = 0; eventIndex < epochLists.size(); ++eventIndex) {
         const int eventCode = eventIndex < eventCodes.size() ? eventCodes.at(eventIndex) : 0;
-        const mne::MNEEpochDataList& epochList = epochLists.at(eventIndex);
+        const mne::Epochs& epochList = epochLists.at(eventIndex);
 
         for (const auto& epoch : epochList) {
             if (!epoch) {
@@ -360,10 +360,10 @@ QVector<double> EpochModel::ptpAmplitudes() const
     result.reserve(m_entries.size());
 
     for (const EpochEntry& entry : m_entries) {
-        if (!epochIsIncluded(entry) || !entry.epoch || entry.epoch->epoch.cols() == 0)
+        if (!epochIsIncluded(entry) || !entry.epoch || entry.epoch->data.cols() == 0)
             continue;
 
-        const Eigen::MatrixXd& data = entry.epoch->epoch;
+        const Eigen::MatrixXd& data = entry.epoch->data;
         // PTP per channel, then take max across channels
         Eigen::VectorXd ptp = data.rowwise().maxCoeff() - data.rowwise().minCoeff();
         result.append(ptp.maxCoeff());

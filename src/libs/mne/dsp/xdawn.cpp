@@ -63,7 +63,7 @@ MatrixXd computePatterns(const MatrixXd& filters, const MatrixXd& dataCov)
 // MEMBER DEFINITIONS
 //=============================================================================================================
 
-XdawnResult Xdawn::fit(const std::vector<MNEEpochData>& epochs,
+XdawnResult Xdawn::fit(const std::vector<EpochData>& epochs,
                        int iTargetEvent,
                        int nComponents,
                        double dReg)
@@ -89,15 +89,15 @@ XdawnResult Xdawn::fit(const std::vector<MNEEpochData>& epochs,
         return result;
     }
 
-    const int nCh = static_cast<int>(epochs[goodIdx[0]].epoch.rows());
-    const int nSamp = static_cast<int>(epochs[goodIdx[0]].epoch.cols());
+    const int nCh = static_cast<int>(epochs[goodIdx[0]].data.rows());
+    const int nSamp = static_cast<int>(epochs[goodIdx[0]].data.cols());
     if (nCh == 0 || nSamp == 0) {
         Log::warning("Xdawn::fit: epoch matrices are empty.");
         return result;
     }
 
     for (int idx : goodIdx) {
-        if (epochs[idx].epoch.rows() != nCh || epochs[idx].epoch.cols() != nSamp) {
+        if (epochs[idx].data.rows() != nCh || epochs[idx].data.cols() != nSamp) {
             Log::warning("Xdawn::fit: epoch dimension mismatch.");
             return result;
         }
@@ -111,15 +111,15 @@ XdawnResult Xdawn::fit(const std::vector<MNEEpochData>& epochs,
     int nTarget = 0;
 
     for (int idx : goodIdx) {
-        const MNEEpochData& ep = epochs[idx];
-        auto [sum, added] = classSums.try_emplace(ep.event, ep.epoch);
+        const EpochData& ep = epochs[idx];
+        auto [sum, added] = classSums.try_emplace(ep.event, ep.data);
         if (!added) {
-            sum->second += ep.epoch;
+            sum->second += ep.data;
         }
         classCounts[ep.event] += 1;
 
         if (ep.event == iTargetEvent) {
-            targetSum += ep.epoch;
+            targetSum += ep.data;
             ++nTarget;
         }
     }
@@ -142,10 +142,10 @@ XdawnResult Xdawn::fit(const std::vector<MNEEpochData>& epochs,
     }
 
     for (int idx : goodIdx) {
-        const MNEEpochData& ep = epochs[idx];
-        const MatrixXd residual = ep.epoch - classSums.at(ep.event);
+        const EpochData& ep = epochs[idx];
+        const MatrixXd residual = ep.data - classSums.at(ep.event);
 
-        dataCov += ep.epoch * ep.epoch.transpose();
+        dataCov += ep.data * ep.data.transpose();
         noiseCov += residual * residual.transpose();
         nDataSamples += nSamp;
         nNoiseSamples += nSamp;
@@ -244,12 +244,12 @@ MatrixXd Xdawn::denoise(const MatrixXd& matEpoch, const XdawnResult& result, int
 
 //=============================================================================================================
 
-std::vector<MNEEpochData> Xdawn::denoiseEpochs(std::vector<MNEEpochData> epochs,
-                                               const XdawnResult& result,
-                                               int nComponents)
+std::vector<EpochData> Xdawn::denoiseEpochs(std::vector<EpochData> epochs,
+                                            const XdawnResult& result,
+                                            int nComponents)
 {
-    for (MNEEpochData& epoch : epochs) {
-        epoch.epoch = denoise(epoch.epoch, result, nComponents);
+    for (EpochData& epoch : epochs) {
+        epoch.data = denoise(epoch.data, result, nComponents);
     }
     return epochs;
 }

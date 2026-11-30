@@ -28,7 +28,6 @@ flowchart TD
     subgraph Data["Data Containers"]
         Raw[MNERawData]
         Meas[MNEMeasData / MNEMeasDataSet]
-        Epoch[MNEEpochData / MNEEpochDataList]
         MneData[MNEMneData]
     end
     subgraph Projection["Projection & Correction"]
@@ -90,8 +89,6 @@ flowchart TD
 | `MNERawBufDef` | Buffer segment definition for memory-mapped raw data access | Internal | `mneRawBufDef` |
 | `MNEMeasData` | Measurement data container with associated inverse data | `mne.Evoked` / `mne.Epochs` | `mneMeasData` |
 | `MNEMeasDataSet` | Single measurement epoch with data matrix and metadata | Per-epoch data | `mneMeasDataSet` |
-| `MNEEpochData` | Single trial epoch with time range and artifact rejection status | Item in `mne.Epochs` | `mneEpochData` |
-| `MNEEpochDataList` | List of epochs with rejection thresholds, baseline, and I/O routines | `mne.Epochs` | Multiple `mneEpochData` |
 | `MNEMneData` | Computed MNE inverse data: projection, prediction, SNR, regularisation parameters | Attributes in `SourceEstimate` | `mneMneData` |
 
 ### Morph Maps & Surface Operations
@@ -193,16 +190,10 @@ MNEForwardSolution fwd =
 // Read inverse operator
 MNEInverseOperator invOp =
     MNEInverseOperator::read("sample_audvis-meg-eeg-oct-6-inv.fif");
-
-// Read epochs
-Raw raw("sample_audvis_raw.fif");
-Eigen::MatrixXi events;
-MNE::read_events("sample_audvis_raw-eve.fif", events);
-
-MNEEpochDataList epochs;
-epochs = MNEEpochDataList::readEpochs(raw, events,
-                                       -0.2, 0.5, /*eventType=*/1);
 ```
+
+Epochs read from raw data (`Epochs`, `EpochData`) are part of
+[`mne_core`](/docs/api/core/).
 
 ## Doxygen Reference
 

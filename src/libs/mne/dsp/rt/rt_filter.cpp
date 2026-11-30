@@ -25,8 +25,7 @@
 #include <mne/core/raw.h>
 #include <mne/io/fiff/fiff_file.h>
 #include <mne/io/fiff/fiff_stream.h>
-#include <mne/mne/mne_epoch_data.h>
-#include <mne/mne/mne_epoch_data_list.h>
+#include <mne/core/epochs.h>
 
 //=============================================================================================================
 // EIGEN INCLUDES
@@ -517,7 +516,7 @@ Evoked mne::computeFilteredAverage(const Raw& raw,
                                    const StringList& lExcludeChs,
                                    const RowVectorXi& picks)
 {
-    MNEEpochDataList lstEpochDataList;
+    Epochs lstEpochDataList;
 
     // Select the desired events
     int count = 0;
@@ -548,7 +547,7 @@ Evoked mne::computeFilteredAverage(const Raw& raw,
     MatrixXd timesDummy;
     MatrixXd times;
 
-    std::unique_ptr<MNEEpochData> epoch;
+    std::unique_ptr<EpochData> epoch;
     int iFilterDelay = filterKernel.filter_order() / 2;
 
     for (p = 0; p < count; ++p) {
@@ -558,11 +557,11 @@ Evoked mne::computeFilteredAverage(const Raw& raw,
         from = event_samp + static_cast<fiff_int_t>(std::lround(fTMinS * raw.info.sfreq));
         to = event_samp + static_cast<fiff_int_t>(std::lround(fTMaxS * raw.info.sfreq));
 
-        epoch = std::make_unique<MNEEpochData>();
+        epoch = std::make_unique<EpochData>();
 
-        if (raw.read_raw_segment(epoch->epoch, timesDummy, from - iFilterDelay, to + iFilterDelay, picksNew)) {
+        if (raw.read_raw_segment(epoch->data, timesDummy, from - iFilterDelay, to + iFilterDelay, picksNew)) {
             // Filter the data
-            epoch->epoch = mne::filterData(epoch->epoch, filterKernel).block(0, iFilterDelay, epoch->epoch.rows(), to - from + 1);
+            epoch->data = mne::filterData(epoch->data, filterKernel).block(0, iFilterDelay, epoch->data.rows(), to - from + 1);
 
             if (p == 0) {
                 times.resize(1, to - from + 1);
@@ -575,10 +574,10 @@ Evoked mne::computeFilteredAverage(const Raw& raw,
             epoch->tmin = fTMinS;
             epoch->tmax = fTMaxS;
 
-            epoch->bReject = MNEEpochDataList::checkForArtifact(epoch->epoch,
-                                                                raw.info,
-                                                                mapReject,
-                                                                lExcludeChs);
+            epoch->bReject = Epochs::checkForArtifact(epoch->data,
+                                                      raw.info,
+                                                      mapReject,
+                                                      lExcludeChs);
 
             if (epoch->bReject) {
                 dropCount++;
@@ -586,18 +585,18 @@ Evoked mne::computeFilteredAverage(const Raw& raw,
 
             //Check if data block has the same size as the previous one
             if (!lstEpochDataList.empty()) {
-                if (epoch->epoch.size() == lstEpochDataList.back()->epoch.size()) {
-                    lstEpochDataList.push_back(std::shared_ptr<MNEEpochData>(epoch.release()));
+                if (epoch->data.size() == lstEpochDataList.back()->data.size()) {
+                    lstEpochDataList.push_back(std::shared_ptr<EpochData>(epoch.release()));
                 }
             } else {
-                lstEpochDataList.push_back(std::shared_ptr<MNEEpochData>(epoch.release()));
+                lstEpochDataList.push_back(std::shared_ptr<EpochData>(epoch.release()));
             }
         } else {
-            Log::warning("[MNEEpochDataList::readEpochs] Can't read the event data segments.");
+            Log::warning("[Epochs::readEpochs] Can't read the event data segments.");
         }
     }
 
-    Log::info("[MNEEpochDataList::readEpochs] Read a total of {} epochs of type {} and marked {} for rejection.", lstEpochDataList.size(), eventType, dropCount);
+    Log::info("[Epochs::readEpochs] Read a total of {} epochs of type {} and marked {} for rejection.", lstEpochDataList.size(), eventType, dropCount);
 
     if (bApplyBaseline) {
         std::pair<float, float> baselinePair(fTBaselineFromS, fTBaselineToS);
@@ -614,7 +613,7 @@ Evoked mne::computeFilteredAverage(const Raw& raw,
     const fiff_int_t first = static_cast<fiff_int_t>(std::lround(fTMinS * raw.info.sfreq));
     Evoked evoked = lstEpochDataList.average(raw.info,
                                              first,
-                                             first + static_cast<fiff_int_t>(lstEpochDataList.front()->epoch.cols()) - 1);
+                                             first + static_cast<fiff_int_t>(lstEpochDataList.front()->data.cols()) - 1);
     evoked.baseline = bApplyBaseline ? std::pair(fTBaselineFromS, fTBaselineToS) : std::pair(0.0f, 0.0f);
     return evoked;
 }

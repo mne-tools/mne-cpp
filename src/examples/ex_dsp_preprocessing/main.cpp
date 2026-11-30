@@ -30,7 +30,7 @@
 #include <mne/dsp/surface_laplacian.h>
 #include <mne/dsp/xdawn.h>
 
-#include <mne/mne/mne_epoch_data.h>
+#include <mne/core/epochs.h>
 
 #include <mne/viz/figures/figure_writer.h>
 #include <mne/viz/figures/font_library.h>
@@ -219,9 +219,9 @@ int main(int argc, char* argv[])
     params.dTmax = 0.4;
     params.dBaseMin = -0.1;
     params.dBaseMax = 0.0;
-    const std::vector<MNEEpochData> epochs = EpochExtractor::extract(raw, events, kSFreq, params, codes);
-    std::vector<MNEEpochData> targets;
-    for (const MNEEpochData& epoch : epochs) {
+    const std::vector<EpochData> epochs = EpochExtractor::extract(raw, events, kSFreq, params, codes);
+    std::vector<EpochData> targets;
+    for (const EpochData& epoch : epochs) {
         if (epoch.event == 1) {
             targets.push_back(epoch);
         }
@@ -234,7 +234,7 @@ int main(int argc, char* argv[])
 
     //! [xdawn_fit]
     const XdawnResult xdawn = Xdawn::fit(epochs, 1, 1); // enhance the response to event code 1
-    const MatrixXd component = Xdawn::apply(epochs[0].epoch, xdawn);
+    const MatrixXd component = Xdawn::apply(epochs[0].data, xdawn);
     //! [xdawn_fit]
     const VectorXd pattern = xdawn.matPatterns.col(0) / xdawn.matPatterns.col(0).cwiseAbs().maxCoeff();
     ok &= expect(xdawn.bValid && component.rows() == 1 && std::fabs(std::fabs(pattern(1) / pattern(0)) - 0.5) < 0.1 && std::fabs(pattern(2)) < 0.15,

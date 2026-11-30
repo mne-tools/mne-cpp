@@ -949,17 +949,17 @@ void TestMneBrowseData::testEpochModelReviewsEpochs()
 {
     // Two event codes; epochs listed out of time order; the code-3 epoch at sample 1300 is auto-rejected
     const auto makeEpoch = [](int sample, double ptp, bool reject) {
-        auto epoch = std::make_shared<MNEEpochData>();
+        auto epoch = std::make_shared<EpochData>();
         epoch->eventSample = sample;
-        epoch->epoch = MatrixXd::Zero(2, 10);
-        epoch->epoch(1, 4) = ptp;
+        epoch->data = MatrixXd::Zero(2, 10);
+        epoch->data(1, 4) = ptp;
         epoch->bReject = reject;
         return epoch;
     };
-    MNEEpochDataList code1;
+    Epochs code1;
     code1.push_back(makeEpoch(1900, 2.0, false));
     code1.push_back(makeEpoch(1100, 1.0, false));
-    MNEEpochDataList code3;
+    Epochs code3;
     code3.push_back(makeEpoch(1300, 5.0, true));
 
     EpochModel model;

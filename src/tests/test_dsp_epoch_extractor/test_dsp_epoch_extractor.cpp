@@ -15,7 +15,7 @@
 //=============================================================================================================
 
 #include <mne/dsp/epoch_extractor.h>
-#include <mne/mne/mne_epoch_data.h>
+#include <mne/core/epochs.h>
 
 //=============================================================================================================
 // QT INCLUDES
@@ -103,8 +103,8 @@ void TestDspEpochExtractor::extract_basicDimensions()
     // Each epoch should be nCh × epochLen
     int expectedLen = static_cast<int>(std::round((p.dTmax - p.dTmin) * sFreq)) + 1;
     for (const auto& ep : epochs) {
-        QCOMPARE(ep.epoch.rows(), nCh);
-        QCOMPARE(ep.epoch.cols(), expectedLen);
+        QCOMPARE(ep.data.rows(), nCh);
+        QCOMPARE(ep.data.cols(), expectedLen);
     }
 }
 
@@ -131,7 +131,7 @@ void TestDspEpochExtractor::extract_dataValues_matchRaw()
     // Expected: columns 500..550 from raw
     int epochLen = static_cast<int>(std::round(0.1 * sFreq)) + 1;
     MatrixXd expected = raw.block(0, 500, nCh, epochLen);
-    QVERIFY((epochs[0].epoch - expected).norm() < 1e-10);
+    QVERIFY((epochs[0].data - expected).norm() < 1e-10);
 }
 
 //=============================================================================================================
@@ -182,7 +182,7 @@ void TestDspEpochExtractor::extract_baselineCorrection_zerosMean()
 
     // After baseline correction the per-channel mean should be ~0
     for (int ch = 0; ch < nCh; ++ch) {
-        double m = std::abs(epochs[0].epoch.row(ch).mean());
+        double m = std::abs(epochs[0].data.row(ch).mean());
         QVERIFY2(m < 1e-10, qPrintable(QString("Channel %1 mean not zeroed: %2").arg(ch).arg(m)));
     }
 }
@@ -260,12 +260,12 @@ void TestDspEpochExtractor::extract_eventCodes_stored()
 
 void TestDspEpochExtractor::rejectMarked_returnsGoodOnly()
 {
-    MNEEpochData good1, bad1, good2;
+    EpochData good1, bad1, good2;
     good1.bReject = false;
     bad1.bReject = true;
     good2.bReject = false;
 
-    std::vector<MNEEpochData> all = {good1, bad1, good2};
+    std::vector<EpochData> all = {good1, bad1, good2};
     auto clean = EpochExtractor::rejectMarked(all);
 
     QCOMPARE(clean.size(), 2);
@@ -280,10 +280,10 @@ void TestDspEpochExtractor::average_correctGrandAverage()
     const int nCh = 3, nSamp = 100;
 
     // Two epochs: one all-ones, one all-twos → mean = 1.5
-    MNEEpochData ep1, ep2;
-    ep1.epoch = MatrixXd::Ones(nCh, nSamp);
+    EpochData ep1, ep2;
+    ep1.data = MatrixXd::Ones(nCh, nSamp);
     ep1.bReject = false;
-    ep2.epoch = MatrixXd::Constant(nCh, nSamp, 2.0);
+    ep2.data = MatrixXd::Constant(nCh, nSamp, 2.0);
     ep2.bReject = false;
 
     auto avg = EpochExtractor::average({ep1, ep2});
@@ -297,9 +297,9 @@ void TestDspEpochExtractor::average_correctGrandAverage()
 
 void TestDspEpochExtractor::average_allRejected_returnsEmpty()
 {
-    MNEEpochData ep;
+    EpochData ep;
     ep.bReject = true;
-    ep.epoch = MatrixXd::Ones(3, 100);
+    ep.data = MatrixXd::Ones(3, 100);
 
     auto avg = EpochExtractor::average({ep});
     QVERIFY(avg.size() == 0);

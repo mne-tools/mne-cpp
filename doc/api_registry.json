@@ -1155,14 +1155,15 @@
       "name": "Epochs",
       "module": "core",
       "header": "core/epochs.h",
-      "origin": "mne-python",
+      "origin": "mne-c + mne-python",
       "mne_c_tool": null,
       "mne_python": "mne.Epochs",
       "sklearn": null,
       "test": "test_epochs",
-      "example": "ex_fiff_structure",
+      "example": "ex_mne_api",
       "example_snippet": [
-        "ex_fiff_structure/main.cpp#fiff_epochs_usage"
+        "ex_mne_api/main.cpp#epochs_read_usage",
+        "ex_mne_api/main.cpp#epochs_rejection_usage"
       ],
       "example_mode": "run",
       "required_data": [
@@ -5876,55 +5877,6 @@
       "python_url": null
     },
     {
-      "name": "MNEEpochData",
-      "module": "mne",
-      "header": "mne/mne_epoch_data.h",
-      "origin": "mne-c",
-      "mne_c_tool": null,
-      "mne_python": null,
-      "sklearn": null,
-      "test": null,
-      "example": "ex_mne_api",
-      "example_snippet": [
-        "ex_mne_api/main.cpp#mne_epoch_data_list_usage"
-      ],
-      "example_mode": "run",
-      "required_data": [
-        "mne-cpp-test-data"
-      ],
-      "status": "documented",
-      "documented": true,
-      "sidebar_position": 18,
-      "guide": null,
-      "python_equiv": null,
-      "python_url": null
-    },
-    {
-      "name": "MNEEpochDataList",
-      "module": "mne",
-      "header": "mne/mne_epoch_data_list.h",
-      "origin": "mne-c",
-      "mne_c_tool": null,
-      "mne_python": null,
-      "sklearn": null,
-      "test": null,
-      "example": "ex_mne_api",
-      "example_snippet": [
-        "ex_mne_api/main.cpp#mne_epoch_data_list_usage",
-        "ex_mne_api/main.cpp#mne_epoch_rejection_usage"
-      ],
-      "example_mode": "run",
-      "required_data": [
-        "mne-cpp-test-data"
-      ],
-      "status": "documented",
-      "documented": true,
-      "sidebar_position": 19,
-      "guide": null,
-      "python_equiv": null,
-      "python_url": null
-    },
-    {
       "name": "MNEFilterDef",
       "module": "mne",
       "header": "mne/mne_filter_def.h",
@@ -9256,7 +9208,7 @@
       "mne_c_tool": null,
       "mne_python": null,
       "sklearn": null,
-      "test": null,
+      "test": "test_mne_extended",
       "example": "ex_fiff_structure",
       "example_snippet": [
         "ex_fiff_structure/main.cpp#fiff_epochs_usage"
@@ -10088,28 +10040,6 @@
       "guide": null,
       "python_equiv": null,
       "python_url": null
-    },
-    {
-      "name": "ArtifactRejectionData",
-      "module": "mne",
-      "header": "mne/mne_epoch_data_list.h",
-      "origin": "mne-c",
-      "mne_c_tool": null,
-      "mne_python": null,
-      "sklearn": null,
-      "test": null,
-      "example": null,
-      "status": "documented",
-      "documented": true,
-      "sidebar_position": 58,
-      "guide": null,
-      "python_equiv": null,
-      "python_url": null,
-      "example_exempt": true,
-      "example_exempt_reason": "Internal per-channel scratch record of MNEEpochDataList::checkForArtifact; never part of a public signature.",
-      "example_used_in": [
-        "ex_mne_api/main.cpp#mne_epoch_rejection_usage"
-      ]
     },
     {
       "name": "CovDefinition",
@@ -15680,7 +15610,7 @@
       {
         "python": "mne.BaseEpochs",
         "status": "partial",
-        "mne_cpp": "mne::MNEEpochDataList",
+        "mne_cpp": "mne::Epochs",
         "note": "no crop/resample/save/metadata",
         "test": "test_mne_library"
       },
@@ -15707,7 +15637,7 @@
       {
         "python": "mne.EpochsArray",
         "status": "partial",
-        "mne_cpp": "mne::MNEEpochData, mne::Epochs::makeFixedLengthEpochs",
+        "mne_cpp": "mne::EpochData, mne::Epochs::makeFixedLengthEpochs",
         "note": "no info/events-bearing array constructor",
         "test": "test_epochs"
       },
@@ -17598,7 +17528,7 @@
       {
         "python": "mne.read_epochs",
         "status": "implemented",
-        "mne_cpp": "Epochs / MNEEpochDataList",
+        "mne_cpp": "Epochs",
         "note": "",
         "test": "test_epochs"
       },
@@ -18677,13 +18607,13 @@
           "manual/tools-process-raw.mdx"
         ],
         "classes": [
-          "MNEEpochDataList",
+          "Epochs",
           "Evoked",
           "EvokedSet"
         ],
         "methods": [
-          "MNEEpochDataList::readEpochs",
-          "MNEEpochDataList::computeAverage"
+          "Epochs::readEpochs",
+          "Epochs::computeAverage"
         ],
         "examples": [
           "ex_averaging",

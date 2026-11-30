@@ -2721,7 +2721,7 @@
       "kind": "function",
       "domain": "epochs",
       "status": "implemented",
-      "mne_cpp": "Epochs / MNEEpochDataList",
+      "mne_cpp": "Epochs",
       "note": "",
       "evidence": "parity-record",
       "equivalence": ""
@@ -2757,7 +2757,7 @@
       "kind": "class",
       "domain": "epochs",
       "status": "partial",
-      "mne_cpp": "mne::MNEEpochDataList",
+      "mne_cpp": "mne::Epochs",
       "note": "no crop/resample/save/metadata",
       "evidence": "parity-record",
       "equivalence": ""
@@ -2769,7 +2769,7 @@
       "kind": "class",
       "domain": "epochs",
       "status": "partial",
-      "mne_cpp": "mne::MNEEpochData, mne::Epochs::makeFixedLengthEpochs",
+      "mne_cpp": "mne::EpochData, mne::Epochs::makeFixedLengthEpochs",
       "note": "no info/events-bearing array constructor",
       "evidence": "parity-record",
       "equivalence": ""

@@ -27,7 +27,7 @@
 #include <mne/viz/backends/qt/plots/tfplot.h>
 #include <mne/viz/backends/qt/plots/imagesc.h>
 #include <mne/dsp/spectrogram.h>
-#include <mne/mne/mne_epoch_data_list.h>
+#include <mne/core/epochs.h>
 
 //=============================================================================================================
 // QT INCLUDES
@@ -114,7 +114,7 @@ public:
     std::shared_ptr<TFplot> m_pTfPlot;
     Eigen::MatrixXd m_matEvoked;
     Eigen::MatrixXd m_matEvokedSource;
-    mne::MNEEpochDataList epochs;
+    mne::Epochs epochs;
 
     void onConnectivityMetricChanged(const QString& sMetric)
     {
@@ -230,8 +230,8 @@ public:
                 //            m_pTfPlot->show();
             }
 
-            if (iRowNumber < epochs.at(iTrialNumber)->epoch.rows()) {
-                Eigen::RowVectorXd plotVecc = epochs.at(iTrialNumber)->epoch.row(iRowNumber);
+            if (iRowNumber < epochs.at(iTrialNumber)->data.rows()) {
+                Eigen::RowVectorXd plotVecc = epochs.at(iTrialNumber)->data.row(iRowNumber);
                 Eigen::Map<Eigen::VectorXd> v1c(plotVecc.data(), plotVecc.size());
                 Eigen::VectorXd tempc = v1c;
                 if (!m_pEpochSignalCoursePlot) {

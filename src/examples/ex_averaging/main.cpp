@@ -20,7 +20,7 @@
 #include <math.h>
 #include <mne/io/io.h>
 #include <mne/mne/mne.h>
-#include <mne/mne/mne_epoch_data_list.h>
+#include <mne/core/epochs.h>
 #include <mne/base/log.h>
 #include <mne/viz/backends/qt/plots/helpers/figureexporter.h>
 #include <mne/viz/backends/qt/plots/lineplot.h>
@@ -153,17 +153,17 @@ int main(int argc, char* argv[])
     std::map<std::string, double> mapReject;
     mapReject.emplace("eog", 300e-06);
 
-    Evoked evoked = MNEEpochDataList::computeAverage(raw,
-                                                     events,
-                                                     fTMin,
-                                                     fTMax,
-                                                     event,
-                                                     true,
-                                                     fTMin,
-                                                     0.0f,
-                                                     mapReject,
-                                                     {},
-                                                     picks);
+    Evoked evoked = Epochs::computeAverage(raw,
+                                           events,
+                                           fTMin,
+                                           fTMax,
+                                           event,
+                                           true,
+                                           fTMin,
+                                           0.0f,
+                                           mapReject,
+                                           {},
+                                           picks);
 
     Log::info("{}", (QString("Averaged %1 epochs of event %2 over %3 channels and %4 samples.").arg(evoked.nave).arg(event).arg(evoked.data.rows()).arg(evoked.data.cols())).toStdString());
 

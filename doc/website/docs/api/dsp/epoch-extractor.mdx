@@ -23,9 +23,9 @@ params.dTmin = -0.1;
 params.dTmax = 0.4;
 params.dBaseMin = -0.1;
 params.dBaseMax = 0.0;
-const std::vector<MNEEpochData> epochs = EpochExtractor::extract(raw, events, kSFreq, params, codes);
-std::vector<MNEEpochData> targets;
-for (const MNEEpochData& epoch : epochs) {
+const std::vector<EpochData> epochs = EpochExtractor::extract(raw, events, kSFreq, params, codes);
+std::vector<EpochData> targets;
+for (const EpochData& epoch : epochs) {
     if (epoch.event == 1) {
         targets.push_back(epoch);
     }
@@ -67,11 +67,11 @@ Marks the epoch for rejection if any channel has peak-to-peak &gt; dThreshold (a
   Extraction parameters.
 
 - **eventCodes** : *const std::vector&lt; int &gt; &*
-  Optional per-event integer codes stored in `MNEEpochData::event`. Must be empty or the same length as eventSamples.
+  Optional per-event integer codes stored in `EpochData::event`. Must be empty or the same length as eventSamples.
 
 **Returns:**
 
-- *std::vector&lt; [MNEEpochData](/docs/api/mne/mne-epoch-data) &gt;* — Vector of [`MNEEpochData`](/docs/api/mne/mne-epoch-data) (one per valid event). Rejected epochs are included with `MNEEpochData::bReject` == true so callers can choose whether to exclude them.
+- *std::vector&lt; [EpochData](/docs/api/core/epoch-data) &gt;* — Vector of [`EpochData`](/docs/api/core/epoch-data) (one per valid event). Rejected epochs are included with `EpochData::bReject` == true so callers can choose whether to exclude them.
 
 ---
 
@@ -81,7 +81,7 @@ Compute the grand average (ERP/ERF) across all non-rejected epochs.
 
 **Parameters:**
 
-- **epochs** : *const std::vector&lt; [MNEEpochData](/docs/api/mne/mne-epoch-data) &gt; &*
+- **epochs** : *const std::vector&lt; [EpochData](/docs/api/core/epoch-data) &gt; &*
   Vector of extracted epochs (output of `extract()`).
 
 **Returns:**
@@ -96,12 +96,12 @@ Return only the epochs that are NOT marked for rejection.
 
 **Parameters:**
 
-- **epochs** : *const std::vector&lt; [MNEEpochData](/docs/api/mne/mne-epoch-data) &gt; &*
+- **epochs** : *const std::vector&lt; [EpochData](/docs/api/core/epoch-data) &gt; &*
   Input epoch vector.
 
 **Returns:**
 
-- *std::vector&lt; [MNEEpochData](/docs/api/mne/mne-epoch-data) &gt;* — Subset of epochs with bReject == false.
+- *std::vector&lt; [EpochData](/docs/api/core/epoch-data) &gt;* — Subset of epochs with bReject == false.
 
 ---
 
@@ -123,9 +123,9 @@ params.dTmin = -0.1;
 params.dTmax = 0.4;
 params.dBaseMin = -0.1;
 params.dBaseMax = 0.0;
-const std::vector<MNEEpochData> epochs = EpochExtractor::extract(raw, events, kSFreq, params, codes);
-std::vector<MNEEpochData> targets;
-for (const MNEEpochData& epoch : epochs) {
+const std::vector<EpochData> epochs = EpochExtractor::extract(raw, events, kSFreq, params, codes);
+std::vector<EpochData> targets;
+for (const EpochData& epoch : epochs) {
     if (epoch.event == 1) {
         targets.push_back(epoch);
     }

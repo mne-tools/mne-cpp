@@ -19,7 +19,7 @@
 #include <math.h>
 #include <mne/io/io.h>
 #include <mne/mne/mne.h>
-#include <mne/mne/mne_epoch_data_list.h>
+#include <mne/core/epochs.h>
 #include <mne/viz/backends/qt/plots/helpers/figureexporter.h>
 #include <mne/viz/backends/qt/plots/imagesc.h>
 #include <mne/base/log.h>
@@ -148,18 +148,18 @@ int main(int argc, char* argv[])
     std::map<std::string, double> mapReject;
     mapReject.emplace("eog", 300e-06);
 
-    MNEEpochDataList data = MNEEpochDataList::readEpochs(raw,
-                                                         events,
-                                                         fTMin,
-                                                         fTMax,
-                                                         event,
-                                                         mapReject,
-                                                         {},
-                                                         picks);
+    Epochs data = Epochs::readEpochs(raw,
+                                     events,
+                                     fTMin,
+                                     fTMax,
+                                     event,
+                                     mapReject,
+                                     {},
+                                     picks);
 
     // Epochs image of the gradiometer with the largest average response, as mne.Epochs.plot_image draws it
-    QList<std::shared_ptr<MNEEpochData>> kept;
-    for (const std::shared_ptr<MNEEpochData>& epoch : data) {
+    QList<std::shared_ptr<EpochData>> kept;
+    for (const std::shared_ptr<EpochData>& epoch : data) {
         if (!epoch->isRejected()) {
             kept.append(epoch);
         }
@@ -168,7 +168,7 @@ int main(int argc, char* argv[])
     if (kept.isEmpty()) {
         return 0;
     }
-    const Index nSamples = kept.first()->epoch.cols();
+    const Index nSamples = kept.first()->data.cols();
     const double sfreq = raw.info.sfreq;
     int channel = -1;
     double strongest = -1.0;
@@ -177,8 +177,8 @@ int main(int argc, char* argv[])
             continue;
         }
         RowVectorXd mean = RowVectorXd::Zero(nSamples);
-        for (const std::shared_ptr<MNEEpochData>& epoch : kept) {
-            mean += epoch->epoch.row(c) / kept.size();
+        for (const std::shared_ptr<EpochData>& epoch : kept) {
+            mean += epoch->data.row(c) / kept.size();
         }
         if (mean.cwiseAbs().maxCoeff() > strongest) {
             strongest = mean.cwiseAbs().maxCoeff();
@@ -188,7 +188,7 @@ int main(int argc, char* argv[])
     const int baselineEnd = static_cast<int>(-fTMin * sfreq);
     MatrixXd image(kept.size(), nSamples);
     for (int e = 0; e < kept.size(); ++e) {
-        const RowVectorXd row = 1e13 * kept[e]->epoch.row(channel);
+        const RowVectorXd row = 1e13 * kept[e]->data.row(channel);
         image.row(e) = row.array() - row.head(baselineEnd).mean();
     }
     const double limit = image.cwiseAbs().maxCoeff() * 0.6;

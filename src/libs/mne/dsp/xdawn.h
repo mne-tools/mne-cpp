@@ -23,7 +23,7 @@
 //=============================================================================================================
 
 #include "dsp_global.h"
-#include <mne/mne/mne_epoch_data.h>
+#include <mne/core/epochs.h>
 
 //=============================================================================================================
 // EIGEN INCLUDES
@@ -75,7 +75,7 @@ public:
      * Fit xDAWN spatial filters for a target event code.
      *
      * Uses non-rejected epochs only. The target signal covariance is estimated from the
-     * average of epochs whose MNEEpochData::event equals @p iTargetEvent. The noise covariance
+     * average of epochs whose EpochData::event equals @p iTargetEvent. The noise covariance
      * is estimated from residuals around the class-wise average for each event type.
      *
      * @param[in] epochs         Input epochs.
@@ -85,7 +85,7 @@ public:
      *
      * @return XdawnResult containing filters, patterns, and covariances.
      */
-    static XdawnResult fit(const std::vector<mne::MNEEpochData>& epochs,
+    static XdawnResult fit(const std::vector<mne::EpochData>& epochs,
                            int iTargetEvent = 1,
                            int nComponents = 2,
                            double dReg = 1e-6);
@@ -128,9 +128,9 @@ public:
      *
      * @return Copy of the input epochs with denoised epoch matrices.
      */
-    static std::vector<mne::MNEEpochData> denoiseEpochs(std::vector<mne::MNEEpochData> epochs,
-                                                        const XdawnResult& result,
-                                                        int nComponents = -1);
+    static std::vector<mne::EpochData> denoiseEpochs(std::vector<mne::EpochData> epochs,
+                                                     const XdawnResult& result,
+                                                     int nComponents = -1);
 };
 
 } // namespace mne

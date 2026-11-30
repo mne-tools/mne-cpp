@@ -275,20 +275,20 @@ ok &= expect(events.num_events() == 25 && events.events.row(0) == RowVector3i(13
 
 MNE library: BEM surfaces, surface projection, ICP, source spaces and epochs.
 
-````cpp title="src/examples/ex_mne_api/main.cpp, line 412"
+````cpp title="src/examples/ex_mne_api/main.cpp, line 411"
 QFile rawFile(data + "/MEG/sample/sample_audvis_trunc_raw.fif");
 const Raw raw = read_raw_fif((data + "/MEG/sample/sample_audvis_trunc_raw.fif").toStdString()).value();
 const Events events = Events::find_events(raw).value(); // rising edges on STI 014
 // Epochs of event 1 from -100 to 300 ms, no rejection
-MNEEpochDataList epochs = MNEEpochDataList::readEpochs(raw, events.events, -0.1f, 0.3f, 1, {});
-const MNEEpochData& firstEpoch = *epochs.front();
+Epochs epochs = Epochs::readEpochs(raw, events.events, -0.1f, 0.3f, 1, {});
+const EpochData& firstEpoch = *epochs.front();
 Evoked evoked = epochs.average(raw.info, raw.first_samp, raw.last_samp);
 // mne.Epochs(event_id=1, tmin=-0.1, tmax=0.3, baseline=None, proj=False): 6 epochs of 376 x 121, MEG 0113 first sample -7.5857e-15
-ok &= expect(epochs.size() == 6 && firstEpoch.eventSample == 14385 && firstEpoch.epoch.rows() == 376 && firstEpoch.epoch.cols() == 121 && near(firstEpoch.epoch(0, 0), -7.585747577225703e-15, 1e-6) && near(firstEpoch.epoch.topRows(306).norm(), 7.05600718833613e-13, 1e-6),
-             "MNEEpochDataList/MNEEpochData: 6 epochs of event 1 match mne.Epochs");
+ok &= expect(epochs.size() == 6 && firstEpoch.eventSample == 14385 && firstEpoch.data.rows() == 376 && firstEpoch.data.cols() == 121 && near(firstEpoch.data(0, 0), -7.585747577225703e-15, 1e-6) && near(firstEpoch.data.topRows(306).norm(), 7.05600718833613e-13, 1e-6),
+             "Epochs/EpochData: 6 epochs of event 1 match mne.Epochs");
 // mne Epochs.average(): |MEG| = 6.0801e-13 over 6 epochs, times from -99.898 to 299.693 ms with 0 at sample 30
 ok &= expect(evoked.nave == 6 && near(evoked.data.topRows(306).norm(), 6.080119131626428e-13, 1e-6) && evoked.times.size() == 121 && near(evoked.times[0], -0.09989760657919393, 1e-6) && near(evoked.times[120], 0.2996928197375818, 1e-6) && evoked.times[30] == 0.0f,
-             "MNEEpochDataList::average matches mne Epochs.average");
+             "Epochs::average matches mne Epochs.average");
 ````
 
 ### [ex_clustered_inverse_mne_raw](../../examples/inv/ex_clustered_inverse_mne_raw.mdx)

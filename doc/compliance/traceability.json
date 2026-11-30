@@ -60,7 +60,7 @@
     },
     "core": {
       "classes": 29,
-      "tested": 12,
+      "tested": 13,
       "untested": [
         "Annotation",
         "AverageCategory",
@@ -71,7 +71,6 @@
         "DigPoint",
         "DigPointSet",
         "DigitizerData",
-        "EpochData",
         "Events",
         "EvokedSet",
         "InfoBase",
@@ -277,10 +276,9 @@
       "missing_tests": []
     },
     "mne": {
-      "classes": 65,
+      "classes": 62,
       "tested": 6,
       "untested": [
-        "ArtifactRejectionData",
         "CovDefinition",
         "CovDescription",
         "FilterSettings",
@@ -295,8 +293,6 @@
         "MNEDeriv",
         "MNEDerivSet",
         "MNEDescriptionParser",
-        "MNEEpochData",
-        "MNEEpochDataList",
         "MNEEvent",
         "MNEEventList",
         "MNEFilterDef",

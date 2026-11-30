@@ -16,8 +16,7 @@
 #include <mne/mne/mne_source_spaces.h>
 #include <mne/mne/mne_bem.h>
 #include <mne/mne/mne_bem_surface.h>
-#include <mne/mne/mne_epoch_data.h>
-#include <mne/mne/mne_epoch_data_list.h>
+#include <mne/core/epochs.h>
 #include <mne/mne/mne_named_matrix.h>
 #include <mne/mne/mne_cov_matrix.h>
 #include <mne/mne/mne_proj_op.h>
@@ -357,20 +356,20 @@ private slots:
     }
 
     //=========================================================================
-    // MNEEpochDataList
+    // Epochs
     //=========================================================================
     void epochDataList_defaultCtor()
     {
-        MNEEpochDataList list;
+        Epochs list;
         QCOMPARE(list.size(), 0);
     }
 
     void epochDataList_dropRejected()
     {
-        MNEEpochDataList list;
+        Epochs list;
         for (int i = 0; i < 5; ++i) {
-            std::shared_ptr<MNEEpochData> e = std::make_shared<MNEEpochData>();
-            e->epoch = MatrixXd::Random(2, 10);
+            std::shared_ptr<EpochData> e = std::make_shared<EpochData>();
+            e->data = MatrixXd::Random(2, 10);
             e->bReject = (i == 1 || i == 3); // reject epochs 1 and 3
             list.push_back(e);
         }
@@ -381,10 +380,10 @@ private slots:
 
     void epochDataList_pickChannels()
     {
-        MNEEpochDataList list;
+        Epochs list;
         for (int i = 0; i < 3; ++i) {
-            std::shared_ptr<MNEEpochData> e = std::make_shared<MNEEpochData>();
-            e->epoch = MatrixXd::Random(5, 10); // 5 channels, 10 samples
+            std::shared_ptr<EpochData> e = std::make_shared<EpochData>();
+            e->data = MatrixXd::Random(5, 10); // 5 channels, 10 samples
             list.push_back(e);
         }
 
@@ -393,7 +392,7 @@ private slots:
         list.pick_channels(sel);
 
         for (int i = 0; i < std::ssize(list); ++i) {
-            QCOMPARE(list[i]->epoch.rows(), (Eigen::Index)2);
+            QCOMPARE(list[i]->data.rows(), (Eigen::Index)2);
         }
     }
 
@@ -785,13 +784,13 @@ private slots:
         fiff_int_t epochSamples = (fiff_int_t)(0.5 * raw.info.sfreq);
         fiff_int_t from = raw.first_samp;
 
-        MNEEpochDataList epochList;
+        Epochs epochList;
         int nEpochs = 0;
         while (from + epochSamples <= raw.last_samp && nEpochs < 5) {
             MatrixXd data, times;
             if (raw.read_raw_segment(data, times, from, from + epochSamples - 1)) {
-                std::shared_ptr<MNEEpochData> epoch = std::make_shared<MNEEpochData>();
-                epoch->epoch = data;
+                std::shared_ptr<EpochData> epoch = std::make_shared<EpochData>();
+                epoch->data = data;
                 epoch->tmin = (float)(from - raw.first_samp) / raw.info.sfreq;
                 epoch->tmax = epoch->tmin + 0.5f;
                 epochList.push_back(epoch);
@@ -819,12 +818,12 @@ private slots:
         fiff_int_t epochSamples = (fiff_int_t)(0.3 * raw.info.sfreq);
         fiff_int_t from = raw.first_samp;
 
-        MNEEpochDataList epochList;
+        Epochs epochList;
         for (int i = 0; i < 5 && from + epochSamples <= raw.last_samp; ++i) {
             MatrixXd data, times;
             if (raw.read_raw_segment(data, times, from, from + epochSamples - 1)) {
-                std::shared_ptr<MNEEpochData> epoch = std::make_shared<MNEEpochData>();
-                epoch->epoch = data;
+                std::shared_ptr<EpochData> epoch = std::make_shared<EpochData>();
+                epoch->data = data;
                 epoch->bReject = (i == 2);
                 epochList.push_back(epoch);
             }
@@ -847,12 +846,12 @@ private slots:
         fiff_int_t epochSamples = (fiff_int_t)(0.2 * raw.info.sfreq);
         fiff_int_t from = raw.first_samp;
 
-        MNEEpochDataList epochList;
+        Epochs epochList;
         for (int i = 0; i < 3 && from + epochSamples <= raw.last_samp; ++i) {
             MatrixXd data, times;
             if (raw.read_raw_segment(data, times, from, from + epochSamples - 1)) {
-                std::shared_ptr<MNEEpochData> epoch = std::make_shared<MNEEpochData>();
-                epoch->epoch = data;
+                std::shared_ptr<EpochData> epoch = std::make_shared<EpochData>();
+                epoch->data = data;
                 epochList.push_back(epoch);
             }
             from += epochSamples;
@@ -864,7 +863,7 @@ private slots:
             sel(i) = i;
         epochList.pick_channels(sel);
         for (int i = 0; i < std::ssize(epochList); ++i)
-            QCOMPARE(epochList[i]->epoch.rows(), (Eigen::Index)10);
+            QCOMPARE(epochList[i]->data.rows(), (Eigen::Index)10);
     }
 
     //=========================================================================

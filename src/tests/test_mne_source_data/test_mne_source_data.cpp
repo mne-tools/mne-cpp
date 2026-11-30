@@ -35,8 +35,7 @@
 #include <mne/mne/mne_bem.h>
 #include <mne/mne/mne_bem_surface.h>
 #include <mne/mne/mne_hemisphere.h>
-#include <mne/mne/mne_epoch_data.h>
-#include <mne/mne/mne_epoch_data_list.h>
+#include <mne/core/epochs.h>
 #include <mne/io/fiff/fiff_raw_io.h>
 
 using namespace mne;
@@ -340,14 +339,14 @@ private slots:
         fiff_int_t epochSamples = (fiff_int_t)(epochDuration * raw.info.sfreq);
         fiff_int_t from = raw.first_samp;
 
-        MNEEpochDataList epochList;
+        Epochs epochList;
         int nEpochs = 0;
 
         while (from + epochSamples <= raw.last_samp && nEpochs < 5) {
             MatrixXd data, times;
             if (raw.read_raw_segment(data, times, from, from + epochSamples - 1)) {
-                std::shared_ptr<MNEEpochData> epoch = std::make_shared<MNEEpochData>();
-                epoch->epoch = data;
+                std::shared_ptr<EpochData> epoch = std::make_shared<EpochData>();
+                epoch->data = data;
                 epoch->tmin = (float)(from - raw.first_samp) / raw.info.sfreq;
                 epoch->tmax = epoch->tmin + epochDuration;
                 epochList.push_back(epoch);
@@ -376,12 +375,12 @@ private slots:
         fiff_int_t epochSamples = (fiff_int_t)(0.3 * raw.info.sfreq);
         fiff_int_t from = raw.first_samp;
 
-        MNEEpochDataList epochList;
+        Epochs epochList;
         for (int i = 0; i < 5 && from + epochSamples <= raw.last_samp; ++i) {
             MatrixXd data, times;
             if (raw.read_raw_segment(data, times, from, from + epochSamples - 1)) {
-                std::shared_ptr<MNEEpochData> epoch = std::make_shared<MNEEpochData>();
-                epoch->epoch = data;
+                std::shared_ptr<EpochData> epoch = std::make_shared<EpochData>();
+                epoch->data = data;
                 epoch->bReject = (i == 2); // Reject middle epoch
                 epochList.push_back(epoch);
             }

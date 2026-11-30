@@ -27,7 +27,7 @@
 #include <mne/core/evoked_set.h>
 #include <mne/io/fiff/fiff_evoked_io.h>
 #include <mne/mne/mne_forward_solution.h>
-#include <mne/mne/mne_epoch_data_list.h>
+#include <mne/core/epochs.h>
 
 #include "../../apps/mne_browse/Utils/filteroperator.h"
 #include "../../apps/mne_browse/Utils/sessionfilter.h"
@@ -639,15 +639,15 @@ private slots:
         const std::vector<int> codes = uniqueEventCodes(events, 1);
         QVERIFY(!codes.empty());
 
-        const Evoked evoked = MNEEpochDataList::computeAverage(raw,
-                                                               events,
-                                                               -0.1f,
-                                                               0.3f,
-                                                               codes.front(),
-                                                               true,
-                                                               -0.1f,
-                                                               0.0f,
-                                                               {});
+        const Evoked evoked = Epochs::computeAverage(raw,
+                                                     events,
+                                                     -0.1f,
+                                                     0.3f,
+                                                     codes.front(),
+                                                     true,
+                                                     -0.1f,
+                                                     0.0f,
+                                                     {});
 
         QVERIFY(evoked.data.size() > 0);
         QCOMPARE(evoked.data.rows(), static_cast<Index>(raw.info.nchan));
@@ -661,7 +661,7 @@ private slots:
         QCOMPARE(evoked.last, to);
         QCOMPARE(evoked.data.cols(), static_cast<Index>(to - from + 1));
         // Without a matching event there is nothing to average
-        QCOMPARE(MNEEpochDataList::computeAverage(raw, events, -0.1f, 0.3f, 9999, false, 0.0f, 0.0f, {}).data.size(), Index(0));
+        QCOMPARE(Epochs::computeAverage(raw, events, -0.1f, 0.3f, 9999, false, 0.0f, 0.0f, {}).data.size(), Index(0));
 
         // Filtered epochs are the epochs of the filtered recording, sampled like mne.Epochs
         const RowVectorXi picks = RowVectorXi::LinSpaced(raw.info.nchan, 0, raw.info.nchan - 1);
@@ -711,20 +711,20 @@ private slots:
         const std::vector<int> codes = uniqueEventCodes(events, 1);
         QVERIFY(!codes.empty());
 
-        MNEEpochDataList unfilteredEpochs = MNEEpochDataList::readEpochs(raw,
-                                                                         events,
-                                                                         -0.1f,
-                                                                         0.3f,
-                                                                         codes.front(),
-                                                                         {});
+        Epochs unfilteredEpochs = Epochs::readEpochs(raw,
+                                                     events,
+                                                     -0.1f,
+                                                     0.3f,
+                                                     codes.front(),
+                                                     {});
         QVERIFY(!unfilteredEpochs.empty());
 
-        MNEEpochDataList filteredEpochs = MNEEpochDataList::readEpochs(raw,
-                                                                       events,
-                                                                       -0.1f,
-                                                                       0.3f,
-                                                                       codes.front(),
-                                                                       {});
+        Epochs filteredEpochs = Epochs::readEpochs(raw,
+                                                   events,
+                                                   -0.1f,
+                                                   0.3f,
+                                                   codes.front(),
+                                                   {});
         QVERIFY(!filteredEpochs.empty());
 
         SessionFilter filter(QStringLiteral("analysis_filter"),
@@ -740,28 +740,28 @@ private slots:
 
         for (const auto& epoch : filteredEpochs) {
             QVERIFY(!!epoch);
-            epoch->epoch = filter.applyToMatrix(epoch->epoch, raw.info);
+            epoch->data = filter.applyToMatrix(epoch->data, raw.info);
         }
 
-        const MatrixXd originalEpoch = unfilteredEpochs.front()->epoch;
-        const MatrixXd filteredEpoch = filteredEpochs.front()->epoch;
+        const MatrixXd originalEpoch = unfilteredEpochs.front()->data;
+        const MatrixXd filteredEpoch = filteredEpochs.front()->data;
         QVERIFY((filteredEpoch - originalEpoch).cwiseAbs().maxCoeff() > 1e-15);
 
         const Evoked evokedOriginal = unfilteredEpochs.average(raw.info,
                                                                0,
-                                                               unfilteredEpochs.front()->epoch.cols());
+                                                               unfilteredEpochs.front()->data.cols());
         const Evoked evokedFiltered = filteredEpochs.average(raw.info,
                                                              0,
-                                                             filteredEpochs.front()->epoch.cols());
+                                                             filteredEpochs.front()->data.cols());
         QVERIFY((evokedFiltered.data - evokedOriginal.data).cwiseAbs().maxCoeff() > 1e-15);
 
         MatrixXd covOriginal = MatrixXd::Zero(raw.info.nchan, raw.info.nchan);
         MatrixXd covFiltered = MatrixXd::Zero(raw.info.nchan, raw.info.nchan);
         int sampleCount = 0;
         for (int i = 0; i < std::ssize(unfilteredEpochs); ++i) {
-            covOriginal += unfilteredEpochs.at(i)->epoch * unfilteredEpochs.at(i)->epoch.transpose();
-            covFiltered += filteredEpochs.at(i)->epoch * filteredEpochs.at(i)->epoch.transpose();
-            sampleCount += static_cast<int>(unfilteredEpochs.at(i)->epoch.cols());
+            covOriginal += unfilteredEpochs.at(i)->data * unfilteredEpochs.at(i)->data.transpose();
+            covFiltered += filteredEpochs.at(i)->data * filteredEpochs.at(i)->data.transpose();
+            sampleCount += static_cast<int>(unfilteredEpochs.at(i)->data.cols());
         }
 
         QVERIFY(sampleCount > 1);
@@ -793,15 +793,15 @@ private slots:
             comments.push_back(std::format("event_{}", code));
         }
 
-        const EvokedSet evokedSet = MNEEpochDataList::averageCategories(raw,
-                                                                        events,
-                                                                        codes,
-                                                                        comments,
-                                                                        -0.1f,
-                                                                        0.3f,
-                                                                        {},
-                                                                        qMakePair(-0.1f, 0.0f),
-                                                                        false);
+        const EvokedSet evokedSet = Epochs::averageCategories(raw,
+                                                              events,
+                                                              codes,
+                                                              comments,
+                                                              -0.1f,
+                                                              0.3f,
+                                                              {},
+                                                              qMakePair(-0.1f, 0.0f),
+                                                              false);
 
         QCOMPARE(evokedSet.evoked.size(), codes.size());
         for (int index = 0; index < std::ssize(evokedSet.evoked); ++index) {

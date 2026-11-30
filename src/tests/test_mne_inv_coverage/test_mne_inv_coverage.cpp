@@ -21,8 +21,7 @@
 #include <mne/mne/mne_source_space.h>
 #include <mne/mne/mne_bem.h>
 #include <mne/mne/mne_bem_surface.h>
-#include <mne/mne/mne_epoch_data_list.h>
-#include <mne/mne/mne_epoch_data.h>
+#include <mne/core/epochs.h>
 #include <mne/io/io.h>
 #include <mne/core/raw.h>
 #include <mne/core/evoked_set.h>
@@ -94,7 +93,7 @@ private slots:
     void testForwardSolutionDimensions();
     void testForwardSolutionPickChannelTypes();
 
-    // --- MNEEpochDataList ---
+    // --- Epochs ---
     void testEpochDataListFromRaw();
 
     // --- InvMinimumNorm ---
@@ -453,7 +452,7 @@ void TestMneInvCoverage::testForwardSolutionPickChannelTypes()
 }
 
 //=============================================================================================================
-// MNEEpochDataList
+// Epochs
 //=============================================================================================================
 
 void TestMneInvCoverage::testEpochDataListFromRaw()
@@ -473,9 +472,9 @@ void TestMneInvCoverage::testEpochDataListFromRaw()
     float tmin = -0.2f;
     float tmax = 0.5f;
 
-    MNEEpochDataList epochList;
+    Epochs epochList;
     std::map<std::string, double> mapReject; // No rejection thresholds
-    epochList = MNEEpochDataList::readEpochs(
+    epochList = Epochs::readEpochs(
         raw, events, tmin, tmax, 1, // event ID
         mapReject,
         {} // no bads
@@ -485,8 +484,8 @@ void TestMneInvCoverage::testEpochDataListFromRaw()
     QVERIFY(epochList.size() > 0);
     // Each epoch should have reasonable number of samples (non-empty)
     if (!epochList.empty()) {
-        QVERIFY(epochList[0]->epoch.cols() > 0);
-        QVERIFY(epochList[0]->epoch.rows() > 0);
+        QVERIFY(epochList[0]->data.cols() > 0);
+        QVERIFY(epochList[0]->data.rows() > 0);
     }
 }
 

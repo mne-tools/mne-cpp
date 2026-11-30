@@ -39,7 +39,7 @@
 #include <mne/viz/backends/qt/viewers/helpers/selectionitem.h>
 #include <mne/dsp/filterkernel.h>
 #include <mne/dsp/rt/rt_filter.h>
-#include <mne/mne/mne_epoch_data_list.h>
+#include <mne/core/epochs.h>
 #include <mne/core/evoked_set.h>
 #include <mne/core/evoked.h>
 #include <mne/core/info.h>
@@ -449,8 +449,8 @@ std::shared_ptr<mne::EvokedSet> Averaging::averageCalculation(const mne::Raw& Fi
         mne::Evoked evoked = m_bPerformFiltering
             ? mne::computeFilteredAverage(FiffRaw, matEvents, m_fPreStim, m_fPostStim, eventCode, m_bBaseline,
                                           m_fBaselineFromS, m_fBaselineToS, mapReject, filterKernel)
-            : MNEEpochDataList::computeAverage(FiffRaw, matEvents, m_fPreStim, m_fPostStim, eventCode, m_bBaseline,
-                                               m_fBaselineFromS, m_fBaselineToS, mapReject);
+            : Epochs::computeAverage(FiffRaw, matEvents, m_fPreStim, m_fPostStim, eventCode, m_bBaseline,
+                                     m_fBaselineFromS, m_fBaselineToS, mapReject);
         if (evoked.empty())
             continue;
         evoked.comment = QString::number(eventCode).toStdString();

@@ -23,9 +23,9 @@ params.dTmin = -0.1;
 params.dTmax = 0.4;
 params.dBaseMin = -0.1;
 params.dBaseMax = 0.0;
-const std::vector<MNEEpochData> epochs = EpochExtractor::extract(raw, events, kSFreq, params, codes);
-std::vector<MNEEpochData> targets;
-for (const MNEEpochData& epoch : epochs) {
+const std::vector<EpochData> epochs = EpochExtractor::extract(raw, events, kSFreq, params, codes);
+std::vector<EpochData> targets;
+for (const EpochData& epoch : epochs) {
     if (epoch.event == 1) {
         targets.push_back(epoch);
     }

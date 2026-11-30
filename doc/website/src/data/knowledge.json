@@ -188,6 +188,7 @@
         "viz_qt",
         "mne",
         "io",
+        "core",
         "base"
       ],
       "tasks": [
@@ -763,7 +764,7 @@
       "libraries": [
         "viz",
         "dsp",
-        "mne"
+        "core"
       ],
       "tasks": [
         "preprocessing"
@@ -1636,6 +1637,7 @@
         "viz_qt",
         "mne",
         "io",
+        "core",
         "base"
       ],
       "tasks": [
@@ -2085,16 +2087,16 @@
       ],
       "api": [
         {
-          "name": "MNEEpochDataList",
-          "url": "/docs/api/mne/mne-epoch-data-list/",
+          "name": "Epochs",
+          "url": "/docs/api/core/epochs/",
           "methods": [
             {
               "name": "readEpochs",
-              "url": "/docs/api/mne/mne-epoch-data-list/#readepochsraw-events-tmin-tmax-event-mapreject-lexcludechs-picks"
+              "url": "/docs/api/core/epochs/#readepochsraw-events-tmin-tmax-event-mapreject-lexcludechs-picks"
             },
             {
               "name": "computeAverage",
-              "url": "/docs/api/mne/mne-epoch-data-list/#computeaverageraw-matevents-ftmins-ftmaxs-eventtype-bapplybaseline-ftbaselinefroms-ftbaselinetos-mapreject-lexcludechs-vecpicks"
+              "url": "/docs/api/core/epochs/#computeaverageraw-matevents-ftmins-ftmaxs-eventtype-bapplybaseline-ftbaselinefroms-ftbaselinetos-mapreject-lexcludechs-vecpicks"
             }
           ]
         },

@@ -41,8 +41,7 @@
 #include <mne/mne/mne_deriv.h>
 #include <mne/mne/mne_deriv_set.h>
 #include <mne/mne/mne_description_parser.h>
-#include <mne/mne/mne_epoch_data.h>
-#include <mne/mne/mne_epoch_data_list.h>
+#include <mne/core/epochs.h>
 #include <mne/mne/mne_filter_def.h>
 #include <mne/mne/mne_hemisphere.h>
 #include <mne/mne/mne_event.h>
@@ -408,37 +407,37 @@ int main(int argc, char* argv[])
         write_icp_figure(surface, kept, mne::Transform(FIFFV_COORD_HEAD, FIFFV_COORD_MRI, Matrix4f::Identity()), trueRot, trueMove);
     }
 
-    //! [mne_epoch_data_list_usage]
+    //! [epochs_read_usage]
     QFile rawFile(data + "/MEG/sample/sample_audvis_trunc_raw.fif");
     const Raw raw = read_raw_fif((data + "/MEG/sample/sample_audvis_trunc_raw.fif").toStdString()).value();
     const Events events = Events::find_events(raw).value(); // rising edges on STI 014
     // Epochs of event 1 from -100 to 300 ms, no rejection
-    MNEEpochDataList epochs = MNEEpochDataList::readEpochs(raw, events.events, -0.1f, 0.3f, 1, {});
-    const MNEEpochData& firstEpoch = *epochs.front();
+    Epochs epochs = Epochs::readEpochs(raw, events.events, -0.1f, 0.3f, 1, {});
+    const EpochData& firstEpoch = *epochs.front();
     Evoked evoked = epochs.average(raw.info, raw.first_samp, raw.last_samp);
-    //! [mne_epoch_data_list_usage]
+    //! [epochs_read_usage]
     // mne.Epochs(event_id=1, tmin=-0.1, tmax=0.3, baseline=None, proj=False): 6 epochs of 376 x 121, MEG 0113 first sample -7.5857e-15
-    ok &= expect(epochs.size() == 6 && firstEpoch.eventSample == 14385 && firstEpoch.epoch.rows() == 376 && firstEpoch.epoch.cols() == 121 && near(firstEpoch.epoch(0, 0), -7.585747577225703e-15, 1e-6) && near(firstEpoch.epoch.topRows(306).norm(), 7.05600718833613e-13, 1e-6),
-                 "MNEEpochDataList/MNEEpochData: 6 epochs of event 1 match mne.Epochs");
+    ok &= expect(epochs.size() == 6 && firstEpoch.eventSample == 14385 && firstEpoch.data.rows() == 376 && firstEpoch.data.cols() == 121 && near(firstEpoch.data(0, 0), -7.585747577225703e-15, 1e-6) && near(firstEpoch.data.topRows(306).norm(), 7.05600718833613e-13, 1e-6),
+                 "Epochs/EpochData: 6 epochs of event 1 match mne.Epochs");
     // mne Epochs.average(): |MEG| = 6.0801e-13 over 6 epochs, times from -99.898 to 299.693 ms with 0 at sample 30
     ok &= expect(evoked.nave == 6 && near(evoked.data.topRows(306).norm(), 6.080119131626428e-13, 1e-6) && evoked.times.size() == 121 && near(evoked.times[0], -0.09989760657919393, 1e-6) && near(evoked.times[120], 0.2996928197375818, 1e-6) && evoked.times[30] == 0.0f,
-                 "MNEEpochDataList::average matches mne Epochs.average");
+                 "Epochs::average matches mne Epochs.average");
 
-    //! [mne_epoch_rejection_usage]
+    //! [epochs_rejection_usage]
     // Peak-to-peak rejection like mne.Epochs(reject=...): flagged epochs stay in the list with bReject set
     const std::map<std::string, double> reject{{"grad", 1.6e-14}, {"eeg", 1.6e-8}};
-    MNEEpochDataList checked = MNEEpochDataList::readEpochs(raw, events.events, -0.1f, 0.3f, 1, reject);
+    Epochs checked = Epochs::readEpochs(raw, events.events, -0.1f, 0.3f, 1, reject);
     QList<int> keptEpochs;
     for (int i = 0; i < std::ssize(checked); ++i) {
         if (!checked.at(i)->bReject) {
             keptEpochs << i;
         }
     }
-    const bool firstIsClean = !MNEEpochDataList::checkForArtifact(firstEpoch.epoch, raw.info, reject);
-    //! [mne_epoch_rejection_usage]
+    const bool firstIsClean = !Epochs::checkForArtifact(firstEpoch.data, raw.info, reject);
+    //! [epochs_rejection_usage]
     // mne.Epochs(reject=dict(grad=1.6e-14, eeg=1.6e-8)).selection = events 2, 10, 14 = epochs 0, 2, 3 of 6
     ok &= expect(keptEpochs == QList<int>({0, 2, 3}) && firstIsClean,
-                 "MNEEpochDataList rejection keeps the epochs mne.Epochs(reject=...) keeps");
+                 "Epochs rejection keeps the epochs mne.Epochs(reject=...) keeps");
 
     //! [mne_raw_data_usage]
     // MNE-C style reader: buffer directory, channel selection, projection and overlap-add filter

@@ -25,7 +25,7 @@
 
 #include <mne/base/log.h>
 #include <mne/math/numerics.h>
-#include <mne/mne/mne_epoch_data_list.h>
+#include <mne/core/epochs.h>
 
 //=============================================================================================================
 // STL INCLUDES
@@ -178,7 +178,7 @@ void RtAveraging::reset()
 
 bool RtAveraging::add_epoch(PendingEpoch& epoch)
 {
-    if (!m_settings.reject.empty() && MNEEpochDataList::checkForArtifact(epoch.data, *m_info, m_settings.reject)) {
+    if (!m_settings.reject.empty() && Epochs::checkForArtifact(epoch.data, *m_info, m_settings.reject)) {
         return false;
     }
     Average& average = m_averages[epoch.code];

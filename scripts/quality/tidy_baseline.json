@@ -1011,9 +1011,6 @@
     "src/libs/mne/mne/mne_description_parser.cpp": {
       "clang-analyzer-deadcode.DeadStores": 2
     },
-    "src/libs/mne/mne/mne_epoch_data_list.cpp": {
-      "bugprone-switch-missing-default-case": 1
-    },
     "src/libs/mne/mne/mne_forward_solution.cpp": {
       "performance-unnecessary-value-param": 1
     },

@@ -34,7 +34,7 @@
 #include <mne/fs/fs_annotationset.h>
 #include <mne/fs/fs_surfaceset.h>
 #include <mne/inv/inv_source_estimate.h>
-#include <mne/mne/mne_epoch_data_list.h>
+#include <mne/core/epochs.h>
 #include <mne/mne/mne.h>
 #include <mne/inv/minimum_norm/inv_minimum_norm.h>
 #include <mne/base/log.h>
@@ -359,13 +359,13 @@ int main(int argc, char* argv[])
     mapReject.emplace("grad", 3000e-13);
     mapReject.emplace("mag", 3.5e-12);
 
-    MNEEpochDataList data = MNEEpochDataList::readEpochs(raw,
-                                                         events, //events.block(0,0,400,events.cols()),
-                                                         fTMin,
-                                                         fTMax,
-                                                         iEvent,
-                                                         mapReject,
-                                                         exludeChs);
+    Epochs data = Epochs::readEpochs(raw,
+                                     events, //events.block(0,0,400,events.cols()),
+                                     fTMin,
+                                     fTMax,
+                                     iEvent,
+                                     mapReject,
+                                     exludeChs);
     data.dropRejected();
 
     QPair<float, float> pair(fTMin, 0.0f);
@@ -408,10 +408,10 @@ int main(int argc, char* argv[])
         vDataIndices = VectorXi::LinSpaced(iNumberRows, 0, iNumberRows);
 
         for (int i = 0; i < std::ssize(data); ++i) {
-            matData.resize(iNumberRows, data.at(i)->epoch.cols());
+            matData.resize(iNumberRows, data.at(i)->data.cols());
 
             for (qint32 j = 0; j < iNumberRows; ++j) {
-                matData.row(j) = data.at(i)->epoch.row(picks(j));
+                matData.row(j) = data.at(i)->data.row(picks(j));
             }
             matDataList << matData;
         }
@@ -456,7 +456,7 @@ int main(int argc, char* argv[])
         picks = raw.info.pick_types("all", true, false, {}, exclude);
         data.pick_channels(picks);
         for (int i = 0; i < std::ssize(data); i++) {
-            sourceEstimate = minimumNorm.calculateInverse(data.at(i)->epoch,
+            sourceEstimate = minimumNorm.calculateInverse(data.at(i)->data,
                                                           evoked.times[0],
                                                           //0.0f,
                                                           1.0 / raw.info.sfreq,
