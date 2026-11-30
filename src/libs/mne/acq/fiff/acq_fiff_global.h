@@ -18,15 +18,15 @@
 //=============================================================================================================
 
 #if defined(STATICBUILD)
-#define ACQFIFFSHARED_EXPORT
+#define ACQIOSHARED_EXPORT
 #elif defined(_WIN32)
 #if defined(MNE_ACQ_FIFF_LIBRARY)
-#define ACQFIFFSHARED_EXPORT __declspec(dllexport) /**< Exported when building mne_acq_fiff. */
+#define ACQIOSHARED_EXPORT __declspec(dllexport) /**< Exported when building mne_acq_fiff. */
 #else
-#define ACQFIFFSHARED_EXPORT __declspec(dllimport) /**< Imported by clients of mne_acq_fiff. */
+#define ACQIOSHARED_EXPORT __declspec(dllimport) /**< Imported by clients of mne_acq_fiff. */
 #endif
 #else
-#define ACQFIFFSHARED_EXPORT __attribute__((visibility("default"))) /**< Default visibility on ELF/Mach-O. */
+#define ACQIOSHARED_EXPORT __attribute__((visibility("default"))) /**< Default visibility on ELF/Mach-O. */
 #endif
 
 // Exported classes hold Eigen and standard-library members and share their ABI with clients built by the same

@@ -12,7 +12,7 @@ Restrict the forward solution to selected parcellation labels and localize dipol
 
 <ExampleFacts name="ex_roi_clustered_inverse_pwl_rap_music" />
 
-**Libraries:** [Inverse](../../api/inv/index.mdx), [Visualization (Qt)](../../api/viz-qt/index.mdx), [Visualization](../../api/viz/index.mdx), [FreeSurfer](../../api/fs/index.mdx), [MNE Core](../../api/mne/index.mdx), [FIFF I/O](../../api/fiff/index.mdx), [Data Model](../../api/core/index.mdx), [Base](../../api/base/index.mdx)
+**Libraries:** [Inverse](../../api/inv/index.mdx), [Visualization (Qt)](../../api/viz-qt/index.mdx), [Visualization](../../api/viz/index.mdx), [FreeSurfer](../../api/fs/index.mdx), [MNE Core](../../api/mne/index.mdx), [File I/O](../../api/io/index.mdx), [Data Model](../../api/core/index.mdx), [Base](../../api/base/index.mdx)
 
 ## What it demonstrates
 
@@ -101,7 +101,7 @@ The documented classes this example uses most:
 #include <mne/fs/fs_surfaceset.h>
 #include <mne/fs/fs_annotationset.h>
 #include <mne/core/evoked.h>
-#include <mne/fiff/fiff.h>
+#include <mne/io/io.h>
 #include <mne/mne/mne.h>
 #include <mne/inv/inv_source_estimate.h>
 #include <mne/inv/rap_music/inv_pwl_rap_music.h>
@@ -118,7 +118,7 @@ The documented classes this example uses most:
 #include <mne/inv/rap_music/inv_dipole.h>
 #include <mne/viz/figures/line_chart.h>
 #include <mne/base/log.h>
-#include <mne/fiff/fiff_raw_io.h>
+#include <mne/io/fiff/fiff_raw_io.h>
 
 //=============================================================================================================
 // QT INCLUDES

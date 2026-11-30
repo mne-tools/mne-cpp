@@ -29,10 +29,10 @@
 #include <mne/base/log.h>
 #include <mne/fwd/fwd_field_map.h>
 #include <mne/base/string_utils.h>
-#include <mne/fiff/fiff.h>
+#include <mne/io/io.h>
 #include <mne/core/evoked.h>
 #include <mne/core/evoked_set.h>
-#include <mne/fiff/fiff_evoked_io.h>
+#include <mne/io/fiff/fiff_evoked_io.h>
 #include <mne/core/transform.h>
 #include <mne/fwd/fwd_coil_set.h>
 #include <mne/mne/mne_bem.h>

@@ -12,7 +12,7 @@ Fit continuous HPI coils on raw data with SSP and write the head positions for c
 
 <ExampleFacts name="ex_hpiFit" />
 
-**Libraries:** [Inverse](../../api/inv/index.mdx), [Forward](../../api/fwd/index.mdx), [Visualization](../../api/viz/index.mdx), [FIFF I/O](../../api/fiff/index.mdx), [Data Model](../../api/core/index.mdx), [Math](../../api/math/index.mdx), [Base](../../api/base/index.mdx)
+**Libraries:** [Inverse](../../api/inv/index.mdx), [Forward](../../api/fwd/index.mdx), [Visualization](../../api/viz/index.mdx), [File I/O](../../api/io/index.mdx), [Data Model](../../api/core/index.mdx), [Math](../../api/math/index.mdx), [Base](../../api/base/index.mdx)
 
 ## Results
 
@@ -93,7 +93,7 @@ The documented classes this example uses most:
 //=============================================================================================================
 
 #include <mne/base/string_utils.h>
-#include <mne/fiff/fiff.h>
+#include <mne/io/io.h>
 #include <mne/core/info.h>
 #include <mne/core/dig_point_set.h>
 #include <mne/inv/hpi/inv_hpi_fit.h>
@@ -106,7 +106,7 @@ The documented classes this example uses most:
 #include <mne/viz/figures/font_library.h>
 #include <mne/viz/figures/font_text_metrics.h>
 #include <mne/viz/figures/line_chart.h>
-#include <mne/fiff/fiff_raw_io.h>
+#include <mne/io/fiff/fiff_raw_io.h>
 
 //=============================================================================================================
 // QT INCLUDES

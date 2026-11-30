@@ -41,13 +41,13 @@
 #include <mne/mne/mne_source_space.h>
 #include <mne/mne/mne_cortical_map.h>
 #include <mne/core/covariance.h>
-#include <mne/fiff/fiff_cov_io.h>
+#include <mne/io/fiff/fiff_cov_io.h>
 #include <mne/core/channel_name.h>
 #include <mne/core/evoked.h>
 #include <mne/fs/fs_label.h>
 #include <mne/fs/fs_annotationset.h>
 #include <mne/fs/fs_surfaceset.h>
-#include <mne/fiff/fiff_evoked_io.h>
+#include <mne/io/fiff/fiff_evoked_io.h>
 
 //=============================================================================================================
 // QT INCLUDES

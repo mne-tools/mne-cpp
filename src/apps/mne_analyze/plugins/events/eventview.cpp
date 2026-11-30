@@ -22,7 +22,7 @@
 #include "eventview.h"
 
 #include "ui_eventview.h"
-#include <mne/fiff/fiff.h>
+#include <mne/io/io.h>
 #include <mne/core/events.h>
 #include <anShared/Model/fiffrawviewmodel.h>
 #include <mne/viz/backends/qt/kit/panelwidget.h>

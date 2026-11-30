@@ -18,7 +18,7 @@
 
 #include <mne/mri/mri_slicer.h>
 #include <mne/mri/mri_vol_data.h>
-#include <mne/fiff/fiff_file.h>
+#include <mne/io/fiff/fiff_file.h>
 
 //=============================================================================================================
 // QT INCLUDES

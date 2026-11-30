@@ -16,12 +16,12 @@
 //=============================================================================================================
 
 #include <mne/core/raw.h>
-#include <mne/fiff/fiff_stream.h>
+#include <mne/io/fiff/fiff_stream.h>
 #include <mne/base/command_line.h>
 #include <mne/base/log.h>
 #include <mne/math/mat_file.h>
 #include <mne/base/string_utils.h>
-#include <mne/fiff/fiff_raw_io.h>
+#include <mne/io/fiff/fiff_raw_io.h>
 
 //=============================================================================================================
 // EIGEN INCLUDES

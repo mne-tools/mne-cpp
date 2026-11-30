@@ -27,7 +27,7 @@
 #include <mne/fs/fs_label_utils.h>
 #include <mne/fs/fs_surface.h>
 #include <mne/core/covariance.h>
-#include <mne/fiff/fiff_cov_io.h>
+#include <mne/io/fiff/fiff_cov_io.h>
 #include <mne/core/evoked.h>
 #include <mne/mne/mne_forward_solution.h>
 #include <mne/mne/mne_inverse_operator.h>
@@ -39,7 +39,7 @@
 #include <mne/inv/sparse/inv_gamma_map.h>
 #include <mne/inv/sparse/inv_mxne.h>
 #include <mne/base/string_utils.h>
-#include <mne/fiff/fiff_evoked_io.h>
+#include <mne/io/fiff/fiff_evoked_io.h>
 
 //=============================================================================================================
 // QT INCLUDES

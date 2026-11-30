@@ -17,9 +17,9 @@
 
 #include <mne/mne/mne_source_spaces.h>
 #include <mne/mne/mne_source_space.h>
-#include <mne/fiff/fiff_stream.h>
+#include <mne/io/fiff/fiff_stream.h>
 #include <mne/core/transform.h>
-#include <mne/fiff/fiff_types.h>
+#include <mne/io/fiff/fiff_types.h>
 #include <mne/base/command_line.h>
 #include <mne/base/log.h>
 #include <mne/base/string_utils.h>

@@ -21,8 +21,8 @@
 #include <mne/base/string_utils.h>
 #include <math.h>
 #include <mne/base/log.h>
-#include <mne/fiff/fiff.h>
-#include <mne/fiff/fiff_evoked_io.h>
+#include <mne/io/io.h>
+#include <mne/io/fiff/fiff_evoked_io.h>
 #include <mne/mne/mne.h>
 #include <mne/viz/brain/sensorfieldmapper.h>
 #include <mne/viz/figures/figure_writer.h>

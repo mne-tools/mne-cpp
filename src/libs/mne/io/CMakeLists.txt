@@ -1,0 +1,107 @@
+# SPDX-License-Identifier: BSD-3-Clause
+# Copyright (c) 2022-2026 MNE-CPP Authors
+#   Gabriel Motta <gabrielbenmotta@gmail.com>
+#   Christoph Dinh <christoph.dinh@mne-cpp.org>
+
+cmake_minimum_required(VERSION 3.14)
+project(mne_io LANGUAGES CXX)
+
+set(SOURCES
+    fiff/fiff_tag.cpp
+    fiff/fiff_id.cpp
+    fiff/fiff_stream.cpp
+    fiff/fiff_evoked_file.h
+    fiff/fiff_annotations_json.h
+    fiff/fiff_io.cpp
+    fiff/fiff_montage_io.cpp
+    fiff/fiff_dir_node.cpp
+    fiff/fiff_explain.cpp
+    fiff/fiff_sparse_matrix.cpp
+    fiff/fiff_file_sharer.cpp
+    fiff/fiff_trans_io.cpp
+    fiff/fiff_dig_io.cpp
+    fiff/fiff_info_io.cpp
+    fiff/fiff_annotations_io.cpp
+    fiff/fiff_evoked_io.cpp
+    fiff/fiff_raw_io.cpp
+    fiff/fiff_events_io.cpp
+    fiff/fiff_cov_io.cpp
+)
+
+set(HEADERS
+    io.h
+    io_global.h
+    fiff/fiff_explain.h
+    fiff/fiff_file.h
+    fiff/fiff_types.h
+    fiff/fiff_time.h
+    fiff/fiff_data_ref.h
+    fiff/fiff_id.h
+    fiff/fiff_constants.h
+    fiff/fiff_tag.h
+    fiff/fiff_dir_entry.h
+    fiff/fiff_raw_dir.h
+    fiff/fiff_stream.h
+    fiff/fiff_io.h
+    fiff/fiff_montage_io.h
+    fiff/fiff_dir_node.h
+    fiff/fiff_sparse_matrix.h
+    fiff/fiff_file_sharer.h
+    fiff/fiff_byte_swap.h
+    fiff/fiff_trans_io.h
+    fiff/fiff_dig_io.h
+    fiff/fiff_info_io.h
+    fiff/fiff_annotations_io.h
+    fiff/fiff_evoked_io.h
+    fiff/fiff_raw_io.h
+    fiff/fiff_events_io.h
+    fiff/fiff_cov_io.h
+)
+
+# MNE-C's tag, block, unit and channel-kind names, behind FiffExplain, compiled in as bytes
+set(FIFF_EXPLANATIONS_TXT "${CMAKE_CURRENT_SOURCE_DIR}/fiff/resources/fiff_explanations.txt")
+set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${FIFF_EXPLANATIONS_TXT}")
+file(READ "${FIFF_EXPLANATIONS_TXT}" FIFF_EXPLANATIONS_HEX HEX)
+string(REGEX REPLACE "([0-9a-f][0-9a-f])" "0x\\1," FIFF_EXPLANATIONS_BYTES "${FIFF_EXPLANATIONS_HEX}")
+configure_file(fiff/resources/fiff_explanations.cpp.in "${CMAKE_CURRENT_BINARY_DIR}/fiff_explanations.cpp" @ONLY)
+list(APPEND SOURCES "${CMAKE_CURRENT_BINARY_DIR}/fiff_explanations.cpp")
+
+add_library(${PROJECT_NAME} ${SOURCES} ${HEADERS})
+
+target_include_directories(${PROJECT_NAME} PUBLIC $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/../..> $<INSTALL_INTERFACE:include>)
+
+set(MNE_LIBS_REQUIRED 
+    mne_base
+    mne_math
+)
+
+# The file formats read and write the data model, so their API is in the types of mne_core.
+target_link_libraries(${PROJECT_NAME} PUBLIC mne_core)
+target_link_libraries(${PROJECT_NAME} PRIVATE
+    ${MNE_LIBS_REQUIRED}
+    Eigen3::Eigen)
+
+# The public headers return std::expected.
+target_compile_features(${PROJECT_NAME} PUBLIC cxx_std_23)
+
+target_compile_definitions(${PROJECT_NAME} PRIVATE MNE_IO_LIBRARY)
+
+if(NOT BUILD_SHARED_LIBS)
+    target_compile_definitions(${PROJECT_NAME} PRIVATE STATICBUILD)
+endif()
+
+install(TARGETS ${PROJECT_NAME} ${MNE_CPP_EXPORT_SET}
+    RUNTIME DESTINATION bin COMPONENT runtime
+    LIBRARY DESTINATION lib COMPONENT runtime
+    ARCHIVE DESTINATION lib COMPONENT sdk
+)
+
+# Install public headers for SDK
+foreach(_header ${HEADERS})
+    get_filename_component(_dir "${_header}" DIRECTORY)
+    install(FILES "${CMAKE_CURRENT_SOURCE_DIR}/${_header}"
+        DESTINATION include/mne/io/${_dir}
+        COMPONENT sdk
+    )
+endforeach()
+

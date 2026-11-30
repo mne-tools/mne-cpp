@@ -1,0 +1,117 @@
+---
+id: fiff-file-sharer
+title: "mne::FiffFileSharer"
+sidebar_label: FiffFileSharer
+sidebar_position: 23
+---
+
+# FiffFileSharer
+
+**Namespace:** `mne` &nbsp;·&nbsp; **Library:** IO Library &nbsp;·&nbsp; **Source:** [`io/fiff/fiff_file_sharer.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/io/fiff/fiff_file_sharer.h)
+
+`#include <mne/io/fiff_file_sharer.h>`
+
+```cpp
+class mne::FiffFileSharer
+```
+
+Copies FIFF recordings into a shared directory and lists the ones a consumer has not seen yet.
+
+```cpp title="src/examples/ex_fiff_structure/main.cpp"
+// Hand a finished recording to another application through a shared directory.
+const std::filesystem::path shared = std::filesystem::path(tmp.path().toStdU16String()) / "shared";
+FiffFileSharer consumer(shared);
+consumer.clear();
+FiffFileSharer producer(shared);
+producer.copy_realtime_file(rawPath.toStdU16String()).value();           // shared/realtime_file0_raw.fif
+const std::vector<std::filesystem::path> arrived = consumer.new_files(); // call it when a watcher reports a change
+```
+
+---
+
+## Public Methods
+
+### FiffFileSharer(directory)
+
+**Parameters:**
+
+- **directory** : *const std::filesystem::path &*
+  The shared directory; a relative path is taken from the current directory now.
+
+---
+
+### directory()
+
+**Returns:**
+
+- *const std::filesystem::path &* — The shared directory, absolute.
+
+---
+
+### copy_realtime_file(source)
+
+Producer: copies an unfinished FIFF recording into the shared directory and closes its raw block.
+
+The copy appears under its name only once it is complete.
+
+**Parameters:**
+
+- **source** : *const std::filesystem::path &*
+  The recording, still being written.
+
+**Returns:**
+
+- *[Expected](/docs/api/base/expected)&lt; std::filesystem::path &gt;* — The shared file, or an Io error if the directory cannot be made or the source cannot be copied.
+
+---
+
+### new_files()
+
+Consumer: the files shared since the last call, in the order they were shared.
+
+**Returns:**
+
+- *std::vector&lt; std::filesystem::path &gt;* — Paths of complete FIFF files.
+
+---
+
+### clear()
+
+Consumer: creates the shared directory if needed, removes the files of earlier sessions and starts counting from the first file again.
+
+**Returns:**
+
+- *bool* — Whether the directory exists and is empty.
+
+---
+
+## Example
+
+- Start here: [ex_fiff_structure](../../examples/viz/ex_fiff_structure.mdx) — FIFF library: fixed-length epochs, CTF compensation, the file directory and raw buffers, and handing recordings to another application.
+- Full source: [`src/examples/ex_fiff_structure/main.cpp`](https://github.com/mne-tools/mne-cpp/tree/staging/src/examples/ex_fiff_structure/main.cpp)
+- Build target: `ex_fiff_structure` (runs under CTest)
+- Data: [mne-cpp-test-data](https://github.com/mne-tools/mne-cpp-test-data)
+
+## Used in examples
+
+### [ex_fiff_structure](../../examples/viz/ex_fiff_structure.mdx)
+
+FIFF library: fixed-length epochs, CTF compensation, the file directory and raw buffers, and handing recordings to another application.
+
+````cpp title="src/examples/ex_fiff_structure/main.cpp, line 158"
+// Hand a finished recording to another application through a shared directory.
+const std::filesystem::path shared = std::filesystem::path(tmp.path().toStdU16String()) / "shared";
+FiffFileSharer consumer(shared);
+consumer.clear();
+FiffFileSharer producer(shared);
+producer.copy_realtime_file(rawPath.toStdU16String()).value();           // shared/realtime_file0_raw.fif
+const std::vector<std::filesystem::path> arrived = consumer.new_files(); // call it when a watcher reports a change
+const Raw sharedRaw = read_raw_fif(arrived.empty() ? shared : arrived.front()).value();
+ok &= expect(arrived.size() == 1 && sharedRaw.last_samp - sharedRaw.first_samp + 1 == 6007,
+             "FiffFileSharer: the consumer gets the shared recording and it reads back with all 6007 samples");
+````
+
+## Authors of this file
+
+- Gabriel Motta &lt;gabrielbenmotta@gmail.com&gt;
+- Christoph Dinh &lt;christoph.dinh@mne-cpp.org&gt;

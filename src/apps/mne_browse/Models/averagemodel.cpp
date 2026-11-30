@@ -19,8 +19,8 @@
 #include <mne/base/log.h>
 #include "averagemodel.h"
 
-#include <mne/fiff/fiff_evoked_io.h>
-#include <mne/fiff/fiff_io.h>
+#include <mne/io/fiff/fiff_evoked_io.h>
+#include <mne/io/fiff/fiff_io.h>
 #include <mne/base/string_utils.h>
 
 //=============================================================================================================

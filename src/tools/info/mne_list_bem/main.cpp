@@ -15,8 +15,8 @@
 // INCLUDES
 //=============================================================================================================
 
-#include <mne/fiff/fiff_stream.h>
-#include <mne/fiff/fiff_tag.h>
+#include <mne/io/fiff/fiff_stream.h>
+#include <mne/io/fiff/fiff_tag.h>
 #include <mne/mne/mne_bem.h>
 #include <mne/mne/mne_bem_surface.h>
 

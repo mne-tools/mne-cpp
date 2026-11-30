@@ -33,7 +33,7 @@
 #include "mne_global.h"
 #include "mne_bem_surface.h"
 #include <mne/core/transform.h>
-#include <mne/fiff/fiff_stream.h>
+#include <mne/io/fiff/fiff_stream.h>
 #include <mne/base/error.h>
 
 //=============================================================================================================

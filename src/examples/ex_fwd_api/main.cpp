@@ -21,7 +21,7 @@
 
 #include <mne/fwd/fwd.h>
 #include <mne/base/string_utils.h>
-#include <mne/fiff/fiff_constants.h>
+#include <mne/io/fiff/fiff_constants.h>
 #include <mne/core/transform.h>
 #include <mne/core/raw.h>
 #include <mne/mne/mne_bem.h>
@@ -34,8 +34,8 @@
 #include <mne/viz/figures/font_library.h>
 #include <mne/viz/figures/font_text_metrics.h>
 #include <mne/viz/figures/topo_map_figure.h>
-#include <mne/fiff/fiff_trans_io.h>
-#include <mne/fiff/fiff_raw_io.h>
+#include <mne/io/fiff/fiff_trans_io.h>
+#include <mne/io/fiff/fiff_raw_io.h>
 
 //=============================================================================================================
 // QT INCLUDES

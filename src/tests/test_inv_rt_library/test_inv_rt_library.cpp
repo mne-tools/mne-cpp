@@ -22,14 +22,14 @@
 #include <mne/base/log.h>
 
 #include <mne/core/channel_name.h>
-#include <mne/fiff/fiff.h>
+#include <mne/io/io.h>
 #include <mne/core/raw.h>
-#include <mne/fiff/fiff_constants.h>
+#include <mne/io/fiff/fiff_constants.h>
 #include <mne/core/info.h>
 #include <mne/core/channel_info.h>
 
 #include <mne/core/covariance.h>
-#include <mne/fiff/fiff_cov_io.h>
+#include <mne/io/fiff/fiff_cov_io.h>
 #include <mne/mne/mne_forward_solution.h>
 #include <mne/mne/mne_inverse_operator.h>
 #include <mne/mne/mne_source_spaces.h>
@@ -58,7 +58,7 @@
 
 #include <mne/connectivity/compute_connectivity.h>
 #include <mne/connectivity/connectivitysettings.h>
-#include <mne/fiff/fiff_raw_io.h>
+#include <mne/io/fiff/fiff_raw_io.h>
 #include <cmath>
 #include <numbers>
 

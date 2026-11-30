@@ -12,7 +12,7 @@ Histogram of the source amplitudes of a clustered MNE, dSPM or sLORETA estimate 
 
 <ExampleFacts name="ex_histogram" />
 
-**Libraries:** [Inverse](../../api/inv/index.mdx), [Visualization (Qt)](../../api/viz-qt/index.mdx), [FreeSurfer](../../api/fs/index.mdx), [MNE Core](../../api/mne/index.mdx), [FIFF I/O](../../api/fiff/index.mdx), [Data Model](../../api/core/index.mdx), [Math](../../api/math/index.mdx), [Base](../../api/base/index.mdx)
+**Libraries:** [Inverse](../../api/inv/index.mdx), [Visualization (Qt)](../../api/viz-qt/index.mdx), [FreeSurfer](../../api/fs/index.mdx), [MNE Core](../../api/mne/index.mdx), [File I/O](../../api/io/index.mdx), [Data Model](../../api/core/index.mdx), [Math](../../api/math/index.mdx), [Base](../../api/base/index.mdx)
 
 ## Results
 
@@ -82,7 +82,7 @@ The documented classes this example uses most:
 // INCLUDES
 //=============================================================================================================
 
-#include <mne/fiff/fiff.h>
+#include <mne/io/io.h>
 #include <mne/mne/mne.h>
 #include <mne/math/numerics.h>
 #include <mne/base/log.h>
@@ -96,8 +96,8 @@ The documented classes this example uses most:
 #include <mne/core/evoked.h>
 #include <mne/inv/inv_source_estimate.h>
 #include <mne/inv/minimum_norm/inv_minimum_norm.h>
-#include <mne/fiff/fiff_evoked_io.h>
-#include <mne/fiff/fiff_cov_io.h>
+#include <mne/io/fiff/fiff_evoked_io.h>
+#include <mne/io/fiff/fiff_cov_io.h>
 
 //=============================================================================================================
 // QT INCLUDES

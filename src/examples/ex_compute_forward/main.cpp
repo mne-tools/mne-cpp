@@ -17,7 +17,7 @@
 //=============================================================================================================
 
 #include <mne/base/log.h>
-#include <mne/fiff/fiff.h>
+#include <mne/io/io.h>
 #include <mne/core/info.h>
 #include <mne/fwd/compute_fwd/compute_fwd_settings.h>
 #include <mne/fwd/compute_fwd/compute_fwd.h>
@@ -33,7 +33,7 @@
 #include <mne/viz/figures/font_library.h>
 #include <mne/viz/figures/font_text_metrics.h>
 #include <mne/viz/figures/topo_map_figure.h>
-#include <mne/fiff/fiff_raw_io.h>
+#include <mne/io/fiff/fiff_raw_io.h>
 
 //=============================================================================================================
 // QT INCLUDES

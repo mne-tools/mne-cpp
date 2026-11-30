@@ -19,7 +19,7 @@
 
 #include "../viz_global.h"
 #include "panel.h"
-#include <mne/fiff/fiff_types.h>
+#include <mne/io/fiff/fiff_types.h>
 
 //=============================================================================================================
 // STL INCLUDES

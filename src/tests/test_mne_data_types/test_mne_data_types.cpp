@@ -41,21 +41,21 @@
 #include <mne/core/raw.h>
 #include <mne/core/evoked.h>
 #include <mne/core/evoked_set.h>
-#include <mne/fiff/fiff_stream.h>
-#include <mne/fiff/fiff_constants.h>
+#include <mne/io/fiff/fiff_stream.h>
+#include <mne/io/fiff/fiff_constants.h>
 #include <mne/core/projection.h>
-#include <mne/fiff/fiff_file.h>
+#include <mne/io/fiff/fiff_file.h>
 #include <mne/core/events.h>
-#include <mne/fiff/fiff_events_io.h>
+#include <mne/io/fiff/fiff_events_io.h>
 #include <mne/mne/mne_meas_data_set.h>
 #include <mne/mne/mne_msh_display_surface.h>
 #include <mne/fs/fs_label.h>
 #include <mne/fs/fs_surface.h>
 #include <mne/fs/fs_annotation.h>
 #include <mne/fs/fs_annotationset.h>
-#include <mne/fiff/fiff_trans_io.h>
-#include <mne/fiff/fiff_evoked_io.h>
-#include <mne/fiff/fiff_raw_io.h>
+#include <mne/io/fiff/fiff_trans_io.h>
+#include <mne/io/fiff/fiff_evoked_io.h>
+#include <mne/io/fiff/fiff_raw_io.h>
 
 using namespace mne;
 using namespace Eigen;

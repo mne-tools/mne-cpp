@@ -12,7 +12,7 @@ Coregistration workflow: fit digitizer points to the head surface with ICP.
 
 <ExampleFacts name="ex_coreg" />
 
-**Libraries:** [Visualization (Qt)](../../api/viz-qt/index.mdx), [Visualization](../../api/viz/index.mdx), [FIFF I/O](../../api/fiff/index.mdx), [Base](../../api/base/index.mdx)
+**Libraries:** [Visualization (Qt)](../../api/viz-qt/index.mdx), [Visualization](../../api/viz/index.mdx), [File I/O](../../api/io/index.mdx), [Base](../../api/base/index.mdx)
 
 ## What it demonstrates
 
@@ -104,8 +104,8 @@ The documented classes this example uses most:
 #include <mne/viz/figures/font_text_metrics.h>
 #include <mne/base/log.h>
 #include <mne/base/string_utils.h>
-#include <mne/fiff/fiff_trans_io.h>
-#include <mne/fiff/fiff_dig_io.h>
+#include <mne/io/fiff/fiff_trans_io.h>
+#include <mne/io/fiff/fiff_dig_io.h>
 
 //=============================================================================================================
 // QT INCLUDES

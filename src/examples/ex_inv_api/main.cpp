@@ -41,7 +41,7 @@
 #include <mne/mne/mne_forward_solution.h>
 #include <mne/mne/mne_inverse_operator.h>
 #include <mne/core/covariance.h>
-#include <mne/fiff/fiff_cov_io.h>
+#include <mne/io/fiff/fiff_cov_io.h>
 #include <mne/core/evoked.h>
 #include <mne/fs/fs_annotationset.h>
 #include <mne/fs/fs_label.h>
@@ -54,7 +54,7 @@
 #include <mne/viz/figures/font_library.h>
 #include <mne/viz/figures/font_text_metrics.h>
 #include <mne/viz/figures/line_chart.h>
-#include <mne/fiff/fiff_evoked_io.h>
+#include <mne/io/fiff/fiff_evoked_io.h>
 
 //=============================================================================================================
 // QT INCLUDES

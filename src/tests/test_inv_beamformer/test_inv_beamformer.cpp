@@ -19,11 +19,11 @@
 
 #include <mne/base/log.h>
 
-#include <mne/fiff/fiff.h>
+#include <mne/io/io.h>
 #include <mne/core/raw.h>
 #include <mne/core/evoked.h>
 #include <mne/core/covariance.h>
-#include <mne/fiff/fiff_cov_io.h>
+#include <mne/io/fiff/fiff_cov_io.h>
 #include <mne/core/info.h>
 
 #include <mne/mne/mne_forward_solution.h>
@@ -34,8 +34,8 @@
 #include <mne/inv/beamformer/inv_beamformer_compute.h>
 #include <mne/inv/beamformer/inv_beamformer_settings.h>
 #include <mne/inv/inv_source_estimate.h>
-#include <mne/fiff/fiff_evoked_io.h>
-#include <mne/fiff/fiff_raw_io.h>
+#include <mne/io/fiff/fiff_evoked_io.h>
+#include <mne/io/fiff/fiff_raw_io.h>
 
 //=============================================================================================================
 // QT INCLUDES

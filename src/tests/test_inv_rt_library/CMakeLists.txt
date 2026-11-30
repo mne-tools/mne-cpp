@@ -30,7 +30,7 @@ target_link_libraries(test_inv_rt_library PRIVATE
     mne_inv
     mne_fwd
     mne_mne
-    mne_fiff
+    mne_io
     mne_fs
     mne_base
     mne_math

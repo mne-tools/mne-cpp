@@ -17,7 +17,7 @@
 // INCLUDES
 //=============================================================================================================
 
-#include <mne/fiff/fiff.h>
+#include <mne/io/io.h>
 #include <mne/mne/mne.h>
 #include <mne/math/numerics.h>
 #include <mne/base/log.h>
@@ -31,8 +31,8 @@
 #include <mne/core/evoked.h>
 #include <mne/inv/inv_source_estimate.h>
 #include <mne/inv/minimum_norm/inv_minimum_norm.h>
-#include <mne/fiff/fiff_evoked_io.h>
-#include <mne/fiff/fiff_cov_io.h>
+#include <mne/io/fiff/fiff_evoked_io.h>
+#include <mne/io/fiff/fiff_cov_io.h>
 
 //=============================================================================================================
 // QT INCLUDES

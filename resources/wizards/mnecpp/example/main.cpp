@@ -20,7 +20,7 @@
 
 #include <mne/base/command_line.h>
 #include <mne/base/string_utils.h>
-#include <mne/fiff/fiff.h>
+#include <mne/io/io.h>
 #include <mne/viz/figures/figure_writer.h>
 #include <mne/viz/figures/font_library.h>
 #include <mne/viz/figures/font_text_metrics.h>

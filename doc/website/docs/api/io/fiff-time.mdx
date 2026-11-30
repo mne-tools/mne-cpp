@@ -1,0 +1,101 @@
+---
+id: fiff-time
+title: "mne::FiffTime"
+sidebar_label: FiffTime
+sidebar_position: 30
+---
+
+# FiffTime
+
+**Namespace:** `mne` &nbsp;·&nbsp; **Library:** IO Library &nbsp;·&nbsp; **Source:** [`io/fiff/fiff_time.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/io/fiff/fiff_time.h)
+
+`#include <mne/io/fiff_time.h>`
+
+```cpp
+class mne::FiffTime
+```
+
+FIFF time stamp: Unix seconds plus a microsecond fraction matching the on-disk `fiffTimeRec` record.
+
+Layout is two 32-bit fields (secs, usecs) — the exact representation used by `FIFF_MEAS_DATE` and the per-buffer timestamps embedded in raw data blocks, so an instance can be streamed in and out without per-field marshalling.
+
+```cpp title="src/examples/ex_fiff_structure/main.cpp"
+FiffStream stream(rawPath.toStdU16String());
+ok &= stream.open();
+const std::vector<FiffDirEntry>& directory = stream.dir(); // every tag (kind, type, size, position) + a kind -1 end
+const FiffTime created = stream.id().time;                 // seconds and microseconds since 1970
+stream.close();
+```
+
+---
+
+## Public Methods
+
+### FiffTime()
+
+Default constructor.
+
+Initializes both fields to zero.
+
+---
+
+### FiffTime(p_secs, p_usecs)
+
+Parameterized constructor.
+
+**Parameters:**
+
+- **p_secs** : *std::int32_t*
+  GMT time in seconds since epoch.
+
+- **p_usecs** : *std::int32_t*
+  Fraction of seconds in microseconds.
+
+---
+
+### ~FiffTime()
+
+Destroys the [`FiffTime`](/docs/api/io/fiff-time).
+
+---
+
+## Static Methods
+
+### storage_size()
+
+Size of the old struct (fiffTimeRec) 2*int = 2*4 = 8.
+
+**Returns:**
+
+- *std::int32_t* — the size of the old struct fiffTimeRec.
+
+---
+
+## Example
+
+- Start here: [ex_fiff_structure](../../examples/viz/ex_fiff_structure.mdx) — FIFF library: fixed-length epochs, CTF compensation, the file directory and raw buffers, and handing recordings to another application.
+- Full source: [`src/examples/ex_fiff_structure/main.cpp`](https://github.com/mne-tools/mne-cpp/tree/staging/src/examples/ex_fiff_structure/main.cpp)
+- Build target: `ex_fiff_structure` (runs under CTest)
+- Data: [mne-cpp-test-data](https://github.com/mne-tools/mne-cpp-test-data)
+
+## Used in examples
+
+### [ex_fiff_structure](../../examples/viz/ex_fiff_structure.mdx)
+
+FIFF library: fixed-length epochs, CTF compensation, the file directory and raw buffers, and handing recordings to another application.
+
+````cpp title="src/examples/ex_fiff_structure/main.cpp, line 128"
+FiffStream stream(rawPath.toStdU16String());
+ok &= stream.open();
+const std::vector<FiffDirEntry>& directory = stream.dir(); // every tag (kind, type, size, position) + a kind -1 end
+const FiffTime created = stream.id().time;                 // seconds and microseconds since 1970
+stream.close();
+// mne fiff_open: 640 entries; file_id secs 1411146352, usecs 0
+ok &= expect(directory.size() == 641 && directory.back().kind == -1 && created.secs == 1411146352 && created.usecs == 0 && FiffTime::storage_size() == 8 && FiffDirEntry::storage_size() == 16,
+             "FiffDirEntry/FiffTime: the 640 tags of mne fiff_open plus the end entry; the file id was written at 1411146352 s");
+````
+
+## Authors of this file
+
+- Matti Hamalainen &lt;msh@nmr.mgh.harvard.edu&gt;
+- Christoph Dinh &lt;christoph.dinh@mne-cpp.org&gt;

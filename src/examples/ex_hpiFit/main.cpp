@@ -17,7 +17,7 @@
 //=============================================================================================================
 
 #include <mne/base/string_utils.h>
-#include <mne/fiff/fiff.h>
+#include <mne/io/io.h>
 #include <mne/core/info.h>
 #include <mne/core/dig_point_set.h>
 #include <mne/inv/hpi/inv_hpi_fit.h>
@@ -30,7 +30,7 @@
 #include <mne/viz/figures/font_library.h>
 #include <mne/viz/figures/font_text_metrics.h>
 #include <mne/viz/figures/line_chart.h>
-#include <mne/fiff/fiff_raw_io.h>
+#include <mne/io/fiff/fiff_raw_io.h>
 
 //=============================================================================================================
 // QT INCLUDES

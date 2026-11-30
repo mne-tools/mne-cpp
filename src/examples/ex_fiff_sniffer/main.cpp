@@ -16,10 +16,10 @@
 // INCLUDES
 //=============================================================================================================
 
-#include <mne/fiff/fiff.h>
+#include <mne/io/io.h>
 #include <mne/mne/mne.h>
-#include <mne/fiff/fiff_io.h>
-#include <mne/fiff/fiff_stream.h>
+#include <mne/io/fiff/fiff_io.h>
+#include <mne/io/fiff/fiff_stream.h>
 #include <mne/core/digitizer_data.h>
 ////////////////////////
 #include <mne/connectivity/network/network.h>
@@ -35,7 +35,7 @@
 #include <mne/viz/views/trace_geometry.h>
 #include <mne/viz/views/trace_markers.h>
 #include <mne/viz/views/trace_view.h>
-#include <mne/fiff/fiff_dig_io.h>
+#include <mne/io/fiff/fiff_dig_io.h>
 
 //=============================================================================================================
 // QT INCLUDES

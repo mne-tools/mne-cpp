@@ -29,7 +29,7 @@
 #include <mne/inv/dipole_fit/inv_ecd_set.h>
 #include <mne/inv/dipole_fit/inv_guess_data.h>
 #include <mne/core/evoked_set.h>
-#include <mne/fiff/fiff_evoked_io.h>
+#include <mne/io/fiff/fiff_evoked_io.h>
 #include <mne/base/string_utils.h>
 #include <mne/viz/figures/display_list.h>
 #include <mne/viz/figures/figure_writer.h>

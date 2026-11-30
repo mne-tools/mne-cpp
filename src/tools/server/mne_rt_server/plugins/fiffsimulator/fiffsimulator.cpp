@@ -24,10 +24,10 @@
 #include <mne/acq/acq_device_registry.h>
 #include <mne/acq/acq_eigen.h>
 #include <mne/acq/fiff/acq_fiff_replay.h>
-#include <mne/fiff/fiff.h>
-#include <mne/fiff/fiff_types.h>
-#include <mne/fiff/fiff_stream.h>
-#include <mne/fiff/fiff_raw_io.h>
+#include <mne/io/io.h>
+#include <mne/io/fiff/fiff_types.h>
+#include <mne/io/fiff/fiff_stream.h>
+#include <mne/io/fiff/fiff_raw_io.h>
 
 #include <rtserver_connector/command.h>
 

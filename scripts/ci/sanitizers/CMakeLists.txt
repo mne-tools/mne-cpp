@@ -23,7 +23,7 @@ find_package(Qt6 REQUIRED COMPONENTS Core Test)
 get_filename_component(MNE_ROOT "${CMAKE_CURRENT_SOURCE_DIR}/../../.." ABSOLUTE)
 find_package(Eigen3 REQUIRED NO_MODULE PATHS "${MNE_ROOT}/src/3rdparty/eigen")
 add_subdirectory("${MNE_ROOT}/src/libs/mne/acq" acq)
-foreach(_lib base math channels core fiff bids acq/fiff lsl acq/lsl network)
+foreach(_lib base math channels core io bids acq/fiff lsl acq/lsl network)
     add_subdirectory("${MNE_ROOT}/src/libs/mne/${_lib}" "lib_${_lib}")
 endforeach()
 
@@ -33,7 +33,7 @@ foreach(_dir ${_acq_tests})
     get_filename_component(_name "${_dir}" NAME)
     add_executable(${_name} "${_dir}/${_name}.cpp")
     if(_name STREQUAL "test_acq_recorder" OR _name STREQUAL "test_acq_fiff_replay")
-        # mne_acq_fiff brings mne_acq and mne_fiff; listing them again duplicates the static archives.
+        # mne_acq_fiff brings mne_acq and mne_io; listing them again duplicates the static archives.
         target_link_libraries(${_name} PRIVATE Qt6::Core Qt6::Test mne_acq_fiff Eigen3::Eigen)
         target_compile_definitions(${_name} PRIVATE ACQ_RECORDER_CHECK_SCRIPT="${_dir}/check_recording.py")
     elseif(_name STREQUAL "test_acq_devices")

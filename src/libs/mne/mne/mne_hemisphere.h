@@ -32,7 +32,7 @@
 #include "mne_global.h"
 #include "mne_source_space.h"
 #include "mne_cluster_info.h"
-#include <mne/fiff/fiff_types.h>
+#include <mne/io/fiff/fiff_types.h>
 
 //=============================================================================================================
 // EIGEN INCLUDES

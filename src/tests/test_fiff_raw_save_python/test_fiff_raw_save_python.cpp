@@ -29,7 +29,7 @@
 #include <mne/core/raw.h>
 #include <mne/base/string_utils.h>
 #include <mne/core/info.h>
-#include <mne/fiff/fiff_raw_io.h>
+#include <mne/io/fiff/fiff_raw_io.h>
 
 //=============================================================================================================
 // QT INCLUDES

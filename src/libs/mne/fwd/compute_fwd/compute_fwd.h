@@ -45,7 +45,7 @@
 #include "../fwd_eeg_sphere_model_set.h"
 #include "../fwd_bem_model.h"
 #include <mne/core/transform.h>
-#include <mne/fiff/fiff_types.h>
+#include <mne/io/fiff/fiff_types.h>
 #include <mne/core/info_base.h>
 #include <mne/mne/mne_ctf_comp_data_set.h>
 #include <mne/mne/mne_source_space.h>

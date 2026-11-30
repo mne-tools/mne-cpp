@@ -516,7 +516,7 @@ def beautify_type(t: str) -> str:
     t = t.replace("`", "").strip()
     # Strip class/struct keyword prefixes
     t = re.sub(r"\b(class|struct|typename|enum)\s+", "", t)
-    # Strip MNE-CPP *_EXPORT macro suffixes ("FIFFSHARED_EXPORT Info")
+    # Strip MNE-CPP *_EXPORT macro suffixes ("IOSHARED_EXPORT Info")
     t = re.sub(r"\b\w+SHARED_EXPORT\s+", "", t)
     t = re.sub(r"\b\w+_EXPORT\b", "", t)
     # Collapse Eigen::Matrix<...> down to short forms (best-effort)
@@ -939,7 +939,7 @@ def generate_class_mdx(compounddef,
     # Resolve source path for SPDX scraping.  Doxygen is configured
     # with ``INPUT = src/libs/mne`` (relative to ``doc/``), so the
     # ``<location file=...>`` values are relative to ``src/libs/mne``,
-    # e.g. ``fiff/fiff_id.h``.
+    # e.g. ``io/fiff/fiff_id.h``.
     loc_el = compounddef.find("location")
     loc_file = loc_el.get("file", "") if loc_el is not None else ""
     src_path: Optional[Path] = None
@@ -1373,7 +1373,7 @@ def _short_module_label(mod: dict, fallback: str) -> str:
 # (``docs/api/<module>/index.mdx``) and the sidebar category links to it.
 _LIBRARY_OVERVIEW_DEV_FILES: Dict[str, str] = {
     "core": "core.mdx",
-    "fiff": "fiff.mdx",
+    "io": "io.mdx",
     "mne": "mne.mdx",
     "fwd": "fwd.mdx",
     "inv": "inverse.mdx",

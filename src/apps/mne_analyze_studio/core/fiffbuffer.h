@@ -15,7 +15,7 @@
 
 #include "ibuffer.h"
 
-#include <mne/fiff/fiff.h>
+#include <mne/io/io.h>
 #include <mne/core/raw.h>
 
 #include <QFile>

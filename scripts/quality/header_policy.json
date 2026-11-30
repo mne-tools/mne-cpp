@@ -5,7 +5,7 @@
     "mne_acq",
     "mne_connectivity",
     "mne_core",
-    "mne_fiff",
+    "mne_io",
     "mne_fwd",
     "mne_lsl",
     "mne_mne"
@@ -29,7 +29,7 @@
   "ceilings": {
     "access": {},
     "style": {
-      "mne_fiff": 2,
+      "mne_io": 2,
       "mne_fwd": 1,
       "mne_mne": 6
     },

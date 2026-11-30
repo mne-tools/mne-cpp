@@ -12,7 +12,7 @@ Copy a raw FIFF recording buffer by buffer into a new file with FiffStream.
 
 <ExampleFacts name="ex_read_write_raw" />
 
-**Libraries:** [Visualization](../../api/viz/index.mdx), [FIFF I/O](../../api/fiff/index.mdx), [Base](../../api/base/index.mdx)
+**Libraries:** [Visualization](../../api/viz/index.mdx), [File I/O](../../api/io/index.mdx), [Base](../../api/base/index.mdx)
 
 ## What it demonstrates
 
@@ -87,7 +87,7 @@ The documented classes this example uses most:
 //=============================================================================================================
 
 #include <math.h>
-#include <mne/fiff/fiff.h>
+#include <mne/io/io.h>
 #include <mne/base/log.h>
 #include <mne/viz/figures/canvas.h>
 #include <mne/viz/figures/figure_writer.h>
@@ -97,7 +97,7 @@ The documented classes this example uses most:
 #include <mne/viz/views/trace_geometry.h>
 #include <mne/viz/views/trace_markers.h>
 #include <mne/viz/views/trace_view.h>
-#include <mne/fiff/fiff_raw_io.h>
+#include <mne/io/fiff/fiff_raw_io.h>
 
 //=============================================================================================================
 // QT INCLUDES

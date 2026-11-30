@@ -18,7 +18,7 @@
 #include "../sphara.h"
 #include <mne/base/log.h>
 #include <mne/base/thread_pool.h>
-#include <mne/fiff/fiff_constants.h>
+#include <mne/io/fiff/fiff_constants.h>
 #include <mne/core/info.h>
 #include <mne/math/matrix_io.h>
 

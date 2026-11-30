@@ -22,7 +22,7 @@
 
 #include <mne/core/annotations.h>
 #include <mne/core/raw.h>
-#include <mne/fiff/fiff_stream.h>
+#include <mne/io/fiff/fiff_stream.h>
 #include <mne/mne/mne.h>
 #include <mne/mne/mne_filter_def.h>
 #include <mne/mne/mne_meas_data.h>
@@ -31,8 +31,8 @@
 #include <mne/mne/mne_proj_op.h>
 #include <mne/mne/mne_raw_info.h>
 #include <mne/mne/mne_sss_data.h>
-#include <mne/fiff/fiff_annotations_io.h>
-#include <mne/fiff/fiff_raw_io.h>
+#include <mne/io/fiff/fiff_annotations_io.h>
+#include <mne/io/fiff/fiff_raw_io.h>
 
 //=============================================================================================================
 // QT INCLUDES

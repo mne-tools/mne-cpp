@@ -140,7 +140,7 @@ set(MNE_LIBS_REQUIRED
     mne_base
     mne_math
     mne_fs
-    mne_fiff
+    mne_io
     mne_mne
     mne_mna
     mne_fwd

@@ -16,9 +16,9 @@
 //=============================================================================================================
 
 #include <mne/bids/readers/bids_edf_reader.h>
-#include <mne/fiff/fiff_file.h>
+#include <mne/io/fiff/fiff_file.h>
 #include <mne/core/raw.h>
-#include <mne/fiff/fiff_stream.h>
+#include <mne/io/fiff/fiff_stream.h>
 #include <mne/base/command_line.h>
 #include <mne/base/log.h>
 #include <mne/base/string_utils.h>

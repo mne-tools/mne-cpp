@@ -53,7 +53,7 @@ target_link_libraries(mne_analyze_studio_fiff_browser_extension_widgets PUBLIC
     mne_analyze_studio_sdk
     mne_viz_qt
     mne_dsp
-    mne_fiff
+    mne_io
     mne_fs
     mne_fwd
     mne_inv

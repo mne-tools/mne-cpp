@@ -16,14 +16,14 @@
 // INCLUDES
 //=============================================================================================================
 
-#include <mne/fiff/fiff.h>
+#include <mne/io/io.h>
 
 #include <mne/dsp/spectrogram.h>
 #include <mne/base/log.h>
 
 #include <mne/viz/backends/qt/plots/tfplot.h>
 #include <mne/viz/backends/qt/plots/helpers/figureexporter.h>
-#include <mne/fiff/fiff_evoked_io.h>
+#include <mne/io/fiff/fiff_evoked_io.h>
 
 //=============================================================================================================
 // QT INCLUDES

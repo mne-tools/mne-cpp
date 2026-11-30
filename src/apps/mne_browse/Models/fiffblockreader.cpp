@@ -21,8 +21,8 @@
 #include <mne/base/byte_stream.h>
 #include <mne/base/string_utils.h>
 #include <mne/base/thread_pool.h>
-#include <mne/fiff/fiff_raw_io.h>
-#include <mne/fiff/fiff_stream.h>
+#include <mne/io/fiff/fiff_raw_io.h>
+#include <mne/io/fiff/fiff_stream.h>
 
 //=============================================================================================================
 // QT INCLUDES

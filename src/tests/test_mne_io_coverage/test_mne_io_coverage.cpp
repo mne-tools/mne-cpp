@@ -20,10 +20,10 @@
 
 #include <Eigen/Core>
 
-#include <mne/fiff/fiff_io.h>
+#include <mne/io/fiff/fiff_io.h>
 #include <mne/core/raw.h>
-#include <mne/fiff/fiff_stream.h>
-#include <mne/fiff/fiff_dir_node.h>
+#include <mne/io/fiff/fiff_stream.h>
+#include <mne/io/fiff/fiff_dir_node.h>
 #include <mne/core/evoked_set.h>
 
 #include <mne/mne/mne_raw_info.h>

@@ -27,11 +27,11 @@
 #include "mne_named_matrix.h"
 #include <mne/base/log.h>
 #include <mne/base/string_utils.h>
-#include <mne/fiff/fiff_types.h>
+#include <mne/io/fiff/fiff_types.h>
 #include <mne/core/transform.h>
 #include <mne/core/channel_name.h>
 #include <mne/core/evoked.h>
-#include <mne/fiff/fiff_evoked_io.h>
+#include <mne/io/fiff/fiff_evoked_io.h>
 
 //=============================================================================================================
 // STL INCLUDES

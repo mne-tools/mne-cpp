@@ -20,11 +20,11 @@
 #include <mne/base/log.h>
 #include <mne/base/string_utils.h>
 #include <mne/core/covariance.h>
-#include <mne/fiff/fiff_cov_io.h>
+#include <mne/io/fiff/fiff_cov_io.h>
 #include <mne/core/raw.h>
 #include <mne/core/evoked_set.h>
 #include <mne/math/matrix_io.h>
-#include <mne/fiff/fiff_raw_io.h>
+#include <mne/io/fiff/fiff_raw_io.h>
 
 //=============================================================================================================
 // QT INCLUDES

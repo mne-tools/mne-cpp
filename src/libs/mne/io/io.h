@@ -1,0 +1,56 @@
+//=============================================================================================================
+/**
+ * SPDX-License-Identifier: BSD-3-Clause
+ * Copyright (c) 2012-2026 MNE-CPP Authors
+ *
+ * @file     io.h
+ * @author   Christoph Dinh <christoph.dinh@mne-cpp.org>;
+ *           Christof Pieloth <pieloth@labp.htwk-leipzig.de>;
+ *           Florian Schlembach <fschlembach@web.de>;
+ *           Lorenz Esch <lorenz.esch@tu-ilmenau.de>;
+ *           Juan GPC <jgarciaprieto@mgh.harvard.edu>;
+ *           Gabriel Motta <gabrielbenmotta@gmail.com>
+ * @since    0.1.0
+ * @date     August 2012
+ * @brief    Access header of mne_io, the file formats of the data model, in a single include.
+ *
+ * mne_io reads and writes the data model of mne_core in file formats, as mne.io does. io/fiff holds the
+ * Neuromag FIFF format: the tag stream and directory, and the measurement info, raw data, evoked responses,
+ * covariances, coordinate transformations, digitization, events and annotations stored in it.
+ */
+
+#ifndef IO_IO_H
+#define IO_IO_H
+
+//=============================================================================================================
+// INCLUDES
+//=============================================================================================================
+
+#include "fiff/fiff_annotations_io.h"
+#include "fiff/fiff_byte_swap.h"
+#include "fiff/fiff_constants.h"
+#include "fiff/fiff_cov_io.h"
+#include "fiff/fiff_data_ref.h"
+#include "fiff/fiff_dig_io.h"
+#include "fiff/fiff_dir_entry.h"
+#include "fiff/fiff_dir_node.h"
+#include "fiff/fiff_events_io.h"
+#include "fiff/fiff_evoked_io.h"
+#include "fiff/fiff_explain.h"
+#include "fiff/fiff_file.h"
+#include "fiff/fiff_file_sharer.h"
+#include "io_global.h"
+#include "fiff/fiff_id.h"
+#include "fiff/fiff_info_io.h"
+#include "fiff/fiff_io.h"
+#include "fiff/fiff_montage_io.h"
+#include "fiff/fiff_raw_dir.h"
+#include "fiff/fiff_raw_io.h"
+#include "fiff/fiff_sparse_matrix.h"
+#include "fiff/fiff_stream.h"
+#include "fiff/fiff_tag.h"
+#include "fiff/fiff_time.h"
+#include "fiff/fiff_trans_io.h"
+#include "fiff/fiff_types.h"
+
+#endif // IO_IO_H

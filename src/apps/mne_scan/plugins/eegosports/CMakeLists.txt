@@ -67,7 +67,7 @@ set(MNE_LIBS_REQUIRED
     mne_viz_qt
     mne_channels
     mne_base
-    mne_fiff
+    mne_io
 )
 
 target_link_libraries(${PROJECT_NAME} PRIVATE

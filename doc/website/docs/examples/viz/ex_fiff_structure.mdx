@@ -12,7 +12,7 @@ FIFF library: fixed-length epochs, CTF compensation, the file directory and raw 
 
 <ExampleFacts name="ex_fiff_structure" />
 
-**Libraries:** [Visualization](../../api/viz/index.mdx), [FIFF I/O](../../api/fiff/index.mdx), [Data Model](../../api/core/index.mdx)
+**Libraries:** [Visualization](../../api/viz/index.mdx), [File I/O](../../api/io/index.mdx), [Data Model](../../api/core/index.mdx)
 
 ## What it demonstrates
 
@@ -48,13 +48,13 @@ The documented classes this example uses most:
 
 | Class | Library |
 |---|---|
-| [`FiffDirEntry`](../../api/fiff/fiff-dir-entry.mdx) | FIFF I/O |
+| [`FiffDirEntry`](../../api/io/fiff-dir-entry.mdx) | File I/O |
 | [`Color`](../../api/viz/color.mdx) | Visualization |
 | [`EpochData`](../../api/core/epoch-data.mdx) | Data Model |
 | [`Epochs`](../../api/core/epochs.mdx) | Data Model |
-| [`FiffFileSharer`](../../api/fiff/fiff-file-sharer.mdx) | FIFF I/O |
-| [`FiffRawDir`](../../api/fiff/fiff-raw-dir.mdx) | FIFF I/O |
-| [`FiffTime`](../../api/fiff/fiff-time.mdx) | FIFF I/O |
+| [`FiffFileSharer`](../../api/io/fiff-file-sharer.mdx) | File I/O |
+| [`FiffRawDir`](../../api/io/fiff-raw-dir.mdx) | File I/O |
+| [`FiffTime`](../../api/io/fiff-time.mdx) | File I/O |
 | [`Raw`](../../api/core/raw.mdx) | Data Model |
 
 ## Used in the API reference
@@ -62,12 +62,12 @@ The documented classes this example uses most:
 - [Compensation](../../api/core/compensation.mdx)
 - [EpochData](../../api/core/epoch-data.mdx)
 - [Epochs](../../api/core/epochs.mdx)
-- [FiffDataRef](../../api/fiff/fiff-data-ref.mdx)
-- [FiffDirEntry](../../api/fiff/fiff-dir-entry.mdx)
-- [FiffFileSharer](../../api/fiff/fiff-file-sharer.mdx)
-- [FiffRawDir](../../api/fiff/fiff-raw-dir.mdx)
-- [FiffStream](../../api/fiff/fiff-stream.mdx)
-- [FiffTime](../../api/fiff/fiff-time.mdx)
+- [FiffDataRef](../../api/io/fiff-data-ref.mdx)
+- [FiffDirEntry](../../api/io/fiff-dir-entry.mdx)
+- [FiffFileSharer](../../api/io/fiff-file-sharer.mdx)
+- [FiffRawDir](../../api/io/fiff-raw-dir.mdx)
+- [FiffStream](../../api/io/fiff-stream.mdx)
+- [FiffTime](../../api/io/fiff-time.mdx)
 
 ## Source
 
@@ -96,22 +96,22 @@ The documented classes this example uses most:
 // INCLUDES
 //=============================================================================================================
 
-#include <mne/fiff/fiff_constants.h>
+#include <mne/io/fiff/fiff_constants.h>
 #include <mne/core/compensation.h>
-#include <mne/fiff/fiff_data_ref.h>
-#include <mne/fiff/fiff_dir_entry.h>
+#include <mne/io/fiff/fiff_data_ref.h>
+#include <mne/io/fiff/fiff_dir_entry.h>
 #include <mne/core/epochs.h>
-#include <mne/fiff/fiff_file_sharer.h>
-#include <mne/fiff/fiff_id.h>
+#include <mne/io/fiff/fiff_file_sharer.h>
+#include <mne/io/fiff/fiff_id.h>
 #include <mne/core/raw.h>
-#include <mne/fiff/fiff_raw_dir.h>
-#include <mne/fiff/fiff_stream.h>
-#include <mne/fiff/fiff_time.h>
+#include <mne/io/fiff/fiff_raw_dir.h>
+#include <mne/io/fiff/fiff_stream.h>
+#include <mne/io/fiff/fiff_time.h>
 #include <mne/viz/figures/figure_writer.h>
 #include <mne/viz/figures/font_library.h>
 #include <mne/viz/figures/font_text_metrics.h>
 #include <mne/viz/figures/line_chart.h>
-#include <mne/fiff/fiff_raw_io.h>
+#include <mne/io/fiff/fiff_raw_io.h>
 
 //=============================================================================================================
 // QT INCLUDES

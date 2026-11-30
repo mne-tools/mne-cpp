@@ -24,7 +24,7 @@
 #include <mne/base/log.h>
 #include <mne/acq/devices/acq_devices.h>
 #include <mne/acq/fiff/acq_fiff.h>
-#include <mne/fiff/fiff.h>
+#include <mne/io/io.h>
 #include <scMeas/realtimemultisamplearray.h>
 
 //=============================================================================================================

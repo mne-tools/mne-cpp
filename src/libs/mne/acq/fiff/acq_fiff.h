@@ -48,8 +48,8 @@ namespace mne
  *
  * @return The stream description, version 0.
  */
-ACQFIFFSHARED_EXPORT AcqStreamInfo fromInfo(const mne::Info& info,
-                                            AcqSampleFormat format = AcqSampleFormat::Float32);
+ACQIOSHARED_EXPORT AcqStreamInfo fromInfo(const mne::Info& info,
+                                          AcqSampleFormat format = AcqSampleFormat::Float32);
 
 //=============================================================================================================
 /**
@@ -62,7 +62,7 @@ ACQFIFFSHARED_EXPORT AcqStreamInfo fromInfo(const mne::Info& info,
  * @return The FIFF info, or UnsupportedFormat for complex or segmented streams (no FIFF representation),
  *         InvalidParameter for a corrupt fiff.MeasInfo/1 extension.
  */
-ACQFIFFSHARED_EXPORT AcqExpected<mne::Info> toInfo(const AcqStreamInfo& info);
+ACQIOSHARED_EXPORT AcqExpected<mne::Info> toInfo(const AcqStreamInfo& info);
 
 } // namespace mne
 

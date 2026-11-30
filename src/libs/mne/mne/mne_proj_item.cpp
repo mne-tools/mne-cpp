@@ -24,8 +24,8 @@
 
 #include "mne_proj_item.h"
 #include "mne_named_matrix.h"
-#include <mne/fiff/fiff_file.h>
-#include <mne/fiff/fiff_constants.h>
+#include <mne/io/fiff/fiff_file.h>
+#include <mne/io/fiff/fiff_constants.h>
 
 //=============================================================================================================
 // USED NAMESPACES

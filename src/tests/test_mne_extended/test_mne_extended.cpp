@@ -25,7 +25,7 @@
 #include <mne/mne/mne_epoch_data.h>
 #include <mne/mne/mne_epoch_data_list.h>
 #include <mne/mne/mne_named_matrix.h>
-#include <mne/fiff/fiff.h>
+#include <mne/io/io.h>
 
 using namespace mne;
 using namespace Eigen;

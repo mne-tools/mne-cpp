@@ -46,8 +46,8 @@
 #include "fwd_global.h"
 #include "fwd_coil_set.h"
 #include <mne/core/transform.h>
-#include <mne/fiff/fiff_dir_node.h>
-#include <mne/fiff/fiff_tag.h>
+#include <mne/io/fiff/fiff_dir_node.h>
+#include <mne/io/fiff/fiff_tag.h>
 #include <mne/core/named_matrix.h>
 
 //=============================================================================================================

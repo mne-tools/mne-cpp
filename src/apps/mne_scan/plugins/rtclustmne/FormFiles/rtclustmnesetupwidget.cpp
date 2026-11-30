@@ -24,7 +24,7 @@
 #include <mne/core/transform.h>
 #include <mne/mne/mne_forward_solution.h>
 #include <mne/base/string_utils.h>
-#include <mne/fiff/fiff_trans_io.h>
+#include <mne/io/fiff/fiff_trans_io.h>
 #include <scMeas/realtimesourceestimate.h>
 
 //=============================================================================================================

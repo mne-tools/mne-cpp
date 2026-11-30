@@ -35,7 +35,7 @@
 #include <mne/viz/figures/text_metrics.h>
 #include <mne/viz/panels/covariance_panel.h>
 #include <mne/viz/panels/forward_panel.h>
-#include <mne/fiff/fiff_constants.h>
+#include <mne/io/fiff/fiff_constants.h>
 #include <mne/viz/panels/minimum_norm_panel.h>
 #include <mne/viz/panels/modality_selection_panel.h>
 #include <mne/viz/panels/projectors_panel.h>

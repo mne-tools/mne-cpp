@@ -21,7 +21,7 @@
 #include <mne/viz/gpu/software_renderer.h>
 #include <mne/viz/host/surface.h>
 #include <mne/base/string_utils.h>
-#include <mne/fiff/fiff_constants.h>
+#include <mne/io/fiff/fiff_constants.h>
 #include <mne/viz/models/bids_tree.h>
 #include <mne/viz/models/item_list.h>
 #include <mne/viz/models/item_tree.h>

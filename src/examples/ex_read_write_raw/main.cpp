@@ -19,7 +19,7 @@
 //=============================================================================================================
 
 #include <math.h>
-#include <mne/fiff/fiff.h>
+#include <mne/io/io.h>
 #include <mne/base/log.h>
 #include <mne/viz/figures/canvas.h>
 #include <mne/viz/figures/figure_writer.h>
@@ -29,7 +29,7 @@
 #include <mne/viz/views/trace_geometry.h>
 #include <mne/viz/views/trace_markers.h>
 #include <mne/viz/views/trace_view.h>
-#include <mne/fiff/fiff_raw_io.h>
+#include <mne/io/fiff/fiff_raw_io.h>
 
 //=============================================================================================================
 // QT INCLUDES

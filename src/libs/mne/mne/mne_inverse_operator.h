@@ -36,7 +36,7 @@
 #include "mne_global.h"
 #include "mne_source_spaces.h"
 #include "mne_forward_solution.h"
-#include <mne/fiff/fiff_types.h>
+#include <mne/io/fiff/fiff_types.h>
 #include <mne/base/error.h>
 #include <mne/core/named_matrix.h>
 #include <mne/core/projection.h>

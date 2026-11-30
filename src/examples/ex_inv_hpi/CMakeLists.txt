@@ -20,7 +20,7 @@ target_link_libraries(${PROJECT_NAME} PRIVATE
   mne_inv
   mne_mne
   mne_base
-  mne_fiff
+  mne_io
   mne_viz
   Eigen3::Eigen
 )

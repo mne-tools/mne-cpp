@@ -27,7 +27,7 @@
 
 #include "mne_global.h"
 #include "mne_named_matrix.h"
-#include <mne/fiff/fiff_sparse_matrix.h>
+#include <mne/io/fiff/fiff_sparse_matrix.h>
 
 //=============================================================================================================
 // EIGEN INCLUDES

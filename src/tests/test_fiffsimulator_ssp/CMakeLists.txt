@@ -32,7 +32,7 @@ target_include_directories(${PROJECT_NAME} PRIVATE
 
 target_link_libraries(${PROJECT_NAME} PRIVATE
     ${QT_REQUIRED_COMPONENT_LIBS}
-    mne_fiff
+    mne_io
     mne_base
     Eigen3::Eigen
 )

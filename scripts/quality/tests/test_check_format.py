@@ -51,14 +51,14 @@ class ScopeTests(unittest.TestCase):
         self.assertTrue(fmt.in_scope("src/libs/mne/core/raw.h"))
         self.assertFalse(fmt.in_scope("src/3rdparty/eigen/Eigen/Core.h"))
         self.assertFalse(fmt.in_scope("scripts/quality/check_format.py"))
-        self.assertFalse(fmt.in_scope("src/libs/mne/fiff/CMakeLists.txt"))
+        self.assertFalse(fmt.in_scope("src/libs/mne/io/CMakeLists.txt"))
         self.assertFalse(fmt.in_scope("doc/snippet.cpp"))
 
     def test_changed_files_include_new_untracked_sources(self) -> None:
-        new = _REPO_ROOT / "src" / "libs" / "mne" / "fiff" / "zz_untracked_format_probe.cpp"
+        new = _REPO_ROOT / "src" / "libs" / "mne" / "io" / "fiff" / "zz_untracked_format_probe.cpp"
         new.write_text("int x;\n", encoding="utf-8")
         self.addCleanup(new.unlink)
-        self.assertIn("src/libs/mne/fiff/zz_untracked_format_probe.cpp", fmt.changed_files("HEAD"))
+        self.assertIn("src/libs/mne/io/fiff/zz_untracked_format_probe.cpp", fmt.changed_files("HEAD"))
 
     def test_all_files_are_tracked_sources(self) -> None:
         files = fmt.all_files()

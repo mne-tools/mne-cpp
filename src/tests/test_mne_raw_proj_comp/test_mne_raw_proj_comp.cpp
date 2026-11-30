@@ -26,8 +26,8 @@
 
 #include <mne/base/log.h>
 
-#include <mne/fiff/fiff.h>
-#include <mne/fiff/fiff_stream.h>
+#include <mne/io/io.h>
+#include <mne/io/fiff/fiff_stream.h>
 #include <mne/core/raw.h>
 #include <mne/core/evoked.h>
 #include <mne/core/evoked_set.h>
@@ -47,7 +47,7 @@
 #include <mne/mne/mne_named_vector.h>
 #include <mne/mne/mne_deriv.h>
 #include <mne/mne/mne_sparse_named_matrix.h>
-#include <mne/fiff/fiff_sparse_matrix.h>
+#include <mne/io/fiff/fiff_sparse_matrix.h>
 #include <mne/mne/mne_deriv_set.h>
 #include <mne/mne/mne_description_parser.h>
 #include <mne/mne/mne_meas_data.h>
@@ -55,7 +55,7 @@
 #include <mne/mne/mne_named_matrix.h>
 #include <mne/mne/mne_inverse_operator.h>
 #include <mne/mne/mne_types.h>
-#include <mne/fiff/fiff_raw_io.h>
+#include <mne/io/fiff/fiff_raw_io.h>
 
 using namespace mne;
 using namespace Eigen;

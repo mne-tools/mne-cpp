@@ -42,7 +42,7 @@ target_link_libraries(${PROJECT_NAME} PRIVATE
     mne_analyze_studio_temporal_filter_skill
     mne_analyze_studio_source_estimation_skill
     mne_inv
-    mne_fiff
+    mne_io
 )
 
 target_include_directories(${PROJECT_NAME} PRIVATE
@@ -65,8 +65,8 @@ endif()
 # Ensure runtime can find the shared libs we link against.
 if(APPLE)
     set_tests_properties(${PROJECT_NAME} PROPERTIES ENVIRONMENT
-        "DYLD_LIBRARY_PATH=$<TARGET_FILE_DIR:mne_analyze_studio_core>:$<TARGET_FILE_DIR:mne_analyze_studio_temporal_filter_skill>:$<TARGET_FILE_DIR:mne_analyze_studio_source_estimation_skill>:$<TARGET_FILE_DIR:mne_inv>:$<TARGET_FILE_DIR:mne_mne>:$<TARGET_FILE_DIR:mne_fiff>:$<TARGET_FILE_DIR:mne_base>")
+        "DYLD_LIBRARY_PATH=$<TARGET_FILE_DIR:mne_analyze_studio_core>:$<TARGET_FILE_DIR:mne_analyze_studio_temporal_filter_skill>:$<TARGET_FILE_DIR:mne_analyze_studio_source_estimation_skill>:$<TARGET_FILE_DIR:mne_inv>:$<TARGET_FILE_DIR:mne_mne>:$<TARGET_FILE_DIR:mne_io>:$<TARGET_FILE_DIR:mne_base>")
 elseif(UNIX)
     set_tests_properties(${PROJECT_NAME} PROPERTIES ENVIRONMENT
-        "LD_LIBRARY_PATH=$<TARGET_FILE_DIR:mne_analyze_studio_core>:$<TARGET_FILE_DIR:mne_analyze_studio_temporal_filter_skill>:$<TARGET_FILE_DIR:mne_analyze_studio_source_estimation_skill>:$<TARGET_FILE_DIR:mne_inv>:$<TARGET_FILE_DIR:mne_mne>:$<TARGET_FILE_DIR:mne_fiff>:$<TARGET_FILE_DIR:mne_base>")
+        "LD_LIBRARY_PATH=$<TARGET_FILE_DIR:mne_analyze_studio_core>:$<TARGET_FILE_DIR:mne_analyze_studio_temporal_filter_skill>:$<TARGET_FILE_DIR:mne_analyze_studio_source_estimation_skill>:$<TARGET_FILE_DIR:mne_inv>:$<TARGET_FILE_DIR:mne_mne>:$<TARGET_FILE_DIR:mne_io>:$<TARGET_FILE_DIR:mne_base>")
 endif()

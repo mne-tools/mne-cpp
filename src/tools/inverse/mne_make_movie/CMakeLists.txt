@@ -9,7 +9,7 @@ project(mne_make_movie LANGUAGES CXX)
 add_executable(${PROJECT_NAME} main.cpp)
 
 set(MNE_LIBS_REQUIRED
-    mne_fiff
+    mne_io
     mne_mne
     mne_fs
     mne_inv

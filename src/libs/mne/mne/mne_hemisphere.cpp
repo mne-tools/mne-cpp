@@ -27,7 +27,7 @@
 #include <mne/base/log.h>
 #include <mne/base/thread_pool.h>
 #include <mne/math/linalg.h>
-#include <mne/fiff/fiff_stream.h>
+#include <mne/io/fiff/fiff_stream.h>
 
 //=============================================================================================================
 // STL INCLUDES

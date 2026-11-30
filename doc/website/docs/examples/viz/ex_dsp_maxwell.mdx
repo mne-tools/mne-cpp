@@ -12,7 +12,7 @@ DSP Maxwell filtering: SSS, bad-channel detection, movement compensation, fine c
 
 <ExampleFacts name="ex_dsp_maxwell" />
 
-**Libraries:** [Visualization](../../api/viz/index.mdx), [Signal Processing](../../api/dsp/index.mdx), [FIFF I/O](../../api/fiff/index.mdx), [Data Model](../../api/core/index.mdx), [Base](../../api/base/index.mdx)
+**Libraries:** [Visualization](../../api/viz/index.mdx), [Signal Processing](../../api/dsp/index.mdx), [File I/O](../../api/io/index.mdx), [Data Model](../../api/core/index.mdx), [Base](../../api/base/index.mdx)
 
 ## What it demonstrates
 
@@ -105,7 +105,7 @@ The documented classes this example uses most:
 #include <mne/dsp/maxwell_movement_comp.h>
 #include <mne/dsp/sss.h>
 
-#include <mne/fiff/fiff_constants.h>
+#include <mne/io/fiff/fiff_constants.h>
 #include <mne/core/raw.h>
 
 #include <mne/viz/figures/canvas.h>
@@ -118,7 +118,7 @@ The documented classes this example uses most:
 #include <mne/viz/views/trace_geometry.h>
 #include <mne/viz/views/trace_markers.h>
 #include <mne/viz/views/trace_view.h>
-#include <mne/fiff/fiff_raw_io.h>
+#include <mne/io/fiff/fiff_raw_io.h>
 
 //=============================================================================================================
 // QT INCLUDES

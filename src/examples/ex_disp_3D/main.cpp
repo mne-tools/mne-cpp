@@ -49,9 +49,9 @@
 #include <mne/inv/minimum_norm/inv_minimum_norm.h>
 
 #include <mne/base/log.h>
-#include <mne/fiff/fiff_dig_io.h>
-#include <mne/fiff/fiff_evoked_io.h>
-#include <mne/fiff/fiff_cov_io.h>
+#include <mne/io/fiff/fiff_dig_io.h>
+#include <mne/io/fiff/fiff_evoked_io.h>
+#include <mne/io/fiff/fiff_cov_io.h>
 
 //=============================================================================================================
 // QT INCLUDES

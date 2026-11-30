@@ -35,14 +35,14 @@
 //=============================================================================================================
 
 #include <mne/core/covariance.h>
-#include <mne/fiff/fiff_cov_io.h>
+#include <mne/io/fiff/fiff_cov_io.h>
 #include <mne/base/string_utils.h>
 #include <mne/core/info.h>
 #include <mne/core/raw.h>
-#include <mne/fiff/fiff_stream.h>
-#include <mne/fiff/fiff_dir_node.h>
-#include <mne/fiff/fiff_constants.h>
-#include <mne/fiff/fiff_raw_io.h>
+#include <mne/io/fiff/fiff_stream.h>
+#include <mne/io/fiff/fiff_dir_node.h>
+#include <mne/io/fiff/fiff_constants.h>
+#include <mne/io/fiff/fiff_raw_io.h>
 
 //=============================================================================================================
 // QT INCLUDES

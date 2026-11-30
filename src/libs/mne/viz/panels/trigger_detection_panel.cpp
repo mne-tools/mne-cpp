@@ -16,7 +16,7 @@
 
 #include "trigger_detection_panel.h"
 #include "../host/settings_store.h"
-#include <mne/fiff/fiff_constants.h>
+#include <mne/io/fiff/fiff_constants.h>
 #include <mne/core/info.h>
 
 //=============================================================================================================

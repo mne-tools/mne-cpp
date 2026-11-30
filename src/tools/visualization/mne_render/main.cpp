@@ -22,7 +22,7 @@
 #include <mne/base/log.h>
 #include <mne/base/raster_image.h>
 #include <mne/base/string_utils.h>
-#include <mne/fiff/fiff_constants.h>
+#include <mne/io/fiff/fiff_constants.h>
 #include <mne/core/raw.h>
 #include <mne/fs/fs_surface.h>
 #include <mne/inv/inv_source_estimate.h>
@@ -40,7 +40,7 @@
 #include <mne/viz/views/trace_geometry.h>
 #include <mne/viz/views/trace_markers.h>
 #include <mne/viz/views/trace_view.h>
-#include <mne/fiff/fiff_raw_io.h>
+#include <mne/io/fiff/fiff_raw_io.h>
 
 //=============================================================================================================
 // EIGEN INCLUDES

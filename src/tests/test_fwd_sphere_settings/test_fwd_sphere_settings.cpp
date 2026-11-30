@@ -20,7 +20,7 @@
 
 #include <mne/core/channel_info.h>
 #include <mne/core/transform.h>
-#include <mne/fiff/fiff_constants.h>
+#include <mne/io/fiff/fiff_constants.h>
 
 using namespace mne;
 using namespace Eigen;

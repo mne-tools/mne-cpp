@@ -24,16 +24,16 @@
 #include <mne/mne/mne_ctf_comp_data.h>
 #include <mne/mne/mne_inverse_operator.h>
 
-#include <mne/fiff/fiff.h>
+#include <mne/io/io.h>
 #include <mne/core/info.h>
 #include <mne/core/covariance.h>
-#include <mne/fiff/fiff_cov_io.h>
+#include <mne/io/fiff/fiff_cov_io.h>
 #include <mne/core/raw.h>
 #include <mne/core/evoked.h>
 #include <mne/core/evoked_set.h>
-#include <mne/fiff/fiff_constants.h>
+#include <mne/io/fiff/fiff_constants.h>
 #include <mne/core/transform.h>
-#include <mne/fiff/fiff_raw_io.h>
+#include <mne/io/fiff/fiff_raw_io.h>
 
 using namespace mne;
 using namespace Eigen;

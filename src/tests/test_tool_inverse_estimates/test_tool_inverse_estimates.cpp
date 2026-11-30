@@ -24,7 +24,7 @@
 #include <mne/core/evoked.h>
 #include <mne/core/evoked_set.h>
 #include <mne/inv/inv_source_estimate.h>
-#include <mne/fiff/fiff_evoked_io.h>
+#include <mne/io/fiff/fiff_evoked_io.h>
 
 //=============================================================================================================
 // QT INCLUDES

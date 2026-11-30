@@ -23,9 +23,9 @@
 //=============================================================================================================
 
 #include <mne/base/log.h>
-#include <mne/fiff/fiff_stream.h>
-#include <mne/fiff/fiff_tag.h>
-#include <mne/fiff/fiff_types.h>
+#include <mne/io/fiff/fiff_stream.h>
+#include <mne/io/fiff/fiff_tag.h>
+#include <mne/io/fiff/fiff_types.h>
 
 //=============================================================================================================
 // STL INCLUDES

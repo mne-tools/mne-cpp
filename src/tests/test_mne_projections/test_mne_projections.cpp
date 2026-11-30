@@ -19,11 +19,11 @@
 
 #include <Eigen/Core>
 
-#include <mne/fiff/fiff.h>
+#include <mne/io/io.h>
 #include <mne/core/channel_info.h>
-#include <mne/fiff/fiff_stream.h>
+#include <mne/io/fiff/fiff_stream.h>
 #include <mne/core/raw.h>
-#include <mne/fiff/fiff_types.h>
+#include <mne/io/fiff/fiff_types.h>
 
 #include <mne/mne/mne_proj_op.h>
 #include <mne/mne/mne_proj_item.h>
@@ -32,7 +32,7 @@
 #include <mne/mne/mne_cov_matrix.h>
 #include <mne/mne/mne_description_parser.h>
 #include <mne/mne/mne_process_description.h>
-#include <mne/fiff/fiff_raw_io.h>
+#include <mne/io/fiff/fiff_raw_io.h>
 
 using namespace mne;
 

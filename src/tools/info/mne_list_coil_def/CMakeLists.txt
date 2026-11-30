@@ -9,7 +9,7 @@ add_executable(${PROJECT_NAME} main.cpp)
 
 target_link_libraries(${PROJECT_NAME} PRIVATE
     mne_fwd
-    mne_fiff
+    mne_io
     mne_base
     mne_math
     Eigen3::Eigen

@@ -40,14 +40,14 @@
 // INCLUDES
 //=============================================================================================================
 
-#include <mne/fiff/fiff_montage_io.h>
+#include <mne/io/fiff/fiff_montage_io.h>
 #include <mne/core/dig_point_set.h>
 #include <mne/core/dig_point.h>
-#include <mne/fiff/fiff_constants.h>
+#include <mne/io/fiff/fiff_constants.h>
 #include <mne/core/transform.h>
-#include <mne/fiff/fiff_file.h>
-#include <mne/fiff/fiff_stream.h>
-#include <mne/fiff/fiff_dig_io.h>
+#include <mne/io/fiff/fiff_file.h>
+#include <mne/io/fiff/fiff_stream.h>
+#include <mne/io/fiff/fiff_dig_io.h>
 
 //=============================================================================================================
 // QT INCLUDES

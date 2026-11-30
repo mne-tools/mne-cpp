@@ -23,11 +23,11 @@
 #include <mne/channels/ieeg/ieeg_implantation.h>
 #include <mne/mri/mri_vol_data.h>
 #include <mne/viz/backends/qt/3d/scene/multimodalscene.h>
-#include <mne/fiff/fiff_constants.h>
+#include <mne/io/fiff/fiff_constants.h>
 #include <mne/core/dig_point.h>
 #include <mne/core/dig_point_set.h>
-#include <mne/fiff/fiff_stream.h>
-#include <mne/fiff/fiff_dig_io.h>
+#include <mne/io/fiff/fiff_stream.h>
+#include <mne/io/fiff/fiff_dig_io.h>
 
 //=============================================================================================================
 // QT INCLUDES

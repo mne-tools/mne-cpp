@@ -17,11 +17,11 @@
 //=============================================================================================================
 
 #include <mne/base/log.h>
-#include <mne/fiff/fiff_constants.h>
+#include <mne/io/fiff/fiff_constants.h>
 #include <mne/core/transform.h>
 #include <mne/core/dig_point.h>
 #include <mne/core/dig_point_set.h>
-#include <mne/fiff/fiff_trans_io.h>
+#include <mne/io/fiff/fiff_trans_io.h>
 
 //=============================================================================================================
 // QT INCLUDES

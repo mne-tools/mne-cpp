@@ -20,7 +20,7 @@
 #include <mne/acq/fiff/acq_fiff.h>
 #include <mne/base/raster_image.h>
 #include <mne/base/string_utils.h>
-#include <mne/fiff/fiff_constants.h>
+#include <mne/io/fiff/fiff_constants.h>
 #include <mne/core/info.h>
 #include <mne/viz/figures/font_library.h>
 #include <mne/viz/gpu/software_renderer.h>

@@ -15,7 +15,7 @@
 //=============================================================================================================
 
 #include <mne/core/channel_info.h>
-#include <mne/fiff/fiff_constants.h>
+#include <mne/io/fiff/fiff_constants.h>
 #include <mne/mne/mne_ch_selection.h>
 #include <mne/mne/mne_types.h>
 #include <mne/mne/mne_filter_def.h>

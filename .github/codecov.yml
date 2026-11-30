@@ -89,10 +89,10 @@ component_management:
       name: libs/mne/dsp
       paths:
         - src/libs/mne/dsp/**
-    - component_id: libs_fiff
-      name: libs/mne/fiff
+    - component_id: libs_io
+      name: libs/mne/io
       paths:
-        - src/libs/mne/fiff/**
+        - src/libs/mne/io/**
     - component_id: libs_fs
       name: libs/mne/fs
       paths:

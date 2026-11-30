@@ -39,7 +39,7 @@
 #include <mne/inv/minimum_norm/inv_minimum_norm.h>
 #include <mne/base/log.h>
 #include <mne/core/events.h>
-#include <mne/fiff/fiff_events_io.h>
+#include <mne/io/fiff/fiff_events_io.h>
 #include <mne/viz/backends/qt/kit/panelwidget.h>
 #include <mne/viz/panels/connectivity_panel.h>
 #include <mne/viz/brain/brain_snapshot.h>
@@ -50,8 +50,8 @@
 #include <mne/viz/figures/font_library.h>
 #include <mne/viz/figures/font_text_metrics.h>
 #include <mne/viz/figures/image_plot.h>
-#include <mne/fiff/fiff_raw_io.h>
-#include <mne/fiff/fiff_cov_io.h>
+#include <mne/io/fiff/fiff_raw_io.h>
+#include <mne/io/fiff/fiff_cov_io.h>
 
 //=============================================================================================================
 // QT INCLUDES

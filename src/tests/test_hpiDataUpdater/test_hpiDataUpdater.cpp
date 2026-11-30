@@ -20,7 +20,7 @@
 #include <mne/base/string_utils.h>
 #include <mne/inv/hpi/inv_hpi_data_updater.h>
 #include <mne/inv/hpi/inv_sensor_set.h>
-#include <mne/fiff/fiff.h>
+#include <mne/io/io.h>
 
 //=============================================================================================================
 // QT INCLUDES

@@ -39,7 +39,7 @@ set(MNE_LIBS_REQUIRED
     mne_analyze_studio_analysis_results_extension_widgets
     mne_analyze_studio_psd_analysis_extension_widgets
     mne_analyze_studio_core
-    mne_fiff
+    mne_io
     mne_base
     mne_math
 )

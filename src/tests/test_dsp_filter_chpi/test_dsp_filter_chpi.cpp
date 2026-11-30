@@ -18,7 +18,7 @@
 
 #include <mne/core/info.h>
 #include <mne/core/channel_info.h>
-#include <mne/fiff/fiff_constants.h>
+#include <mne/io/fiff/fiff_constants.h>
 
 //=============================================================================================================
 // QT INCLUDES

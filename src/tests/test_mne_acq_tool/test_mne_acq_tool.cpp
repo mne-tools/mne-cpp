@@ -18,7 +18,7 @@
 #include <mne/base/string_utils.h>
 #include <mne/network/udp_socket.h>
 #include <mne/core/raw.h>
-#include <mne/fiff/fiff_raw_io.h>
+#include <mne/io/fiff/fiff_raw_io.h>
 #include <mne/lsl/lsl_stream_discovery.h>
 #include <mne/lsl/lsl_stream_inlet.h>
 

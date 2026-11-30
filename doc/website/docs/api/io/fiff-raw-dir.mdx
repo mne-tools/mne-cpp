@@ -1,0 +1,74 @@
+---
+id: fiff-raw-dir
+title: "mne::FiffRawDir"
+sidebar_label: FiffRawDir
+sidebar_position: 27
+---
+
+# FiffRawDir
+
+**Namespace:** `mne` &nbsp;·&nbsp; **Library:** IO Library &nbsp;·&nbsp; **Source:** [`io/fiff/fiff_raw_dir.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/io/fiff/fiff_raw_dir.h)
+
+`#include <mne/io/fiff_raw_dir.h>`
+
+```cpp
+struct mne::FiffRawDir
+```
+
+Per-buffer raw-data directory entry: data kind, first sample, sample count, on-disk tag position.
+
+One entry per `FIFF_DATA_BUFFER` tag. The (`first`, `nsamp`) fields let `Raw::read_segment` binary-search the directory for the buffers that cover a requested sample window and stream them in without rescanning the file.
+
+```cpp title="src/examples/ex_fiff_structure/main.cpp"
+// The raw data directory: one FiffRawDir per data buffer, each pointing at its FiffDirEntry in the file.
+const std::vector<FiffRawDir>& rawdir = fiff_raw_source(raw)->rawdir;
+int samples = 0;
+for (const FiffRawDir& buffer : rawdir)
+    samples += buffer.nsamp;
+const FiffDirEntry firstBuffer = rawdir.front().ent;
+```
+
+---
+
+## Public Methods
+
+### operator==()
+
+**Returns:**
+
+- *bool* — Whether both describe the same samples of the same buffer.
+
+---
+
+## Example
+
+- Start here: [ex_fiff_structure](../../examples/viz/ex_fiff_structure.mdx) — FIFF library: fixed-length epochs, CTF compensation, the file directory and raw buffers, and handing recordings to another application.
+- Full source: [`src/examples/ex_fiff_structure/main.cpp`](https://github.com/mne-tools/mne-cpp/tree/staging/src/examples/ex_fiff_structure/main.cpp)
+- Build target: `ex_fiff_structure` (runs under CTest)
+- Data: [mne-cpp-test-data](https://github.com/mne-tools/mne-cpp-test-data)
+
+## Used in examples
+
+### [ex_fiff_structure](../../examples/viz/ex_fiff_structure.mdx)
+
+FIFF library: fixed-length epochs, CTF compensation, the file directory and raw buffers, and handing recordings to another application.
+
+````cpp title="src/examples/ex_fiff_structure/main.cpp, line 116"
+// The raw data directory: one FiffRawDir per data buffer, each pointing at its FiffDirEntry in the file.
+const std::vector<FiffRawDir>& rawdir = fiff_raw_source(raw)->rawdir;
+int samples = 0;
+for (const FiffRawDir& buffer : rawdir)
+    samples += buffer.nsamp;
+const FiffDirEntry firstBuffer = rawdir.front().ent;
+// mne.io.read_raw_fif: 2 buffers, 6007 samples from first_samp 12900; fiff_open lists 640 directory entries
+ok &= expect(rawdir.size() == 2 && samples == 6007 && rawdir.front().first == 12900 && firstBuffer.kind == FIFF_DATA_BUFFER,
+             "FiffRawDir/FiffDirEntry: 2 data buffers cover the 6007 samples from sample 12900");
+````
+
+## Authors of this file
+
+- Christoph Dinh &lt;christoph.dinh@mne-cpp.org&gt;
+- Christof Pieloth &lt;pieloth@labp.htwk-leipzig.de&gt;
+- Lorenz Esch &lt;lorenz.esch@tu-ilmenau.de&gt;
+- Juan GPC &lt;jgarciaprieto@mgh.harvard.edu&gt;
+- Gabriel Motta &lt;gabrielbenmotta@gmail.com&gt;

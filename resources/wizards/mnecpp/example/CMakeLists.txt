@@ -8,7 +8,7 @@ project(%{ProjectName} LANGUAGES CXX)
 add_executable(${PROJECT_NAME} %{CppFileName})
 
 target_link_libraries(${PROJECT_NAME} PRIVATE
-  mne_fiff
+  mne_io
   mne_base
   mne_viz
   Eigen3::Eigen

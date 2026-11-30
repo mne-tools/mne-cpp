@@ -21,7 +21,7 @@ list(TRANSFORM QT_REQUIRED_COMPONENT_LIBS PREPEND "Qt${QT_VERSION_MAJOR}::")
 set(MNE_LIBS_REQUIRED
     mne_viz_qt
     mne_fs
-    mne_fiff
+    mne_io
     mne_fwd
     mne_mne
     mne_mna
@@ -105,7 +105,7 @@ target_link_libraries(mne_inspect_demo_fixtures PUBLIC
     mne_viz_qt
     mne_channels
     mne_mri
-    mne_fiff
+    mne_io
     Eigen3::Eigen
 )
 

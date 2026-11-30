@@ -12,7 +12,7 @@ MNE library: BEM surfaces, surface projection, ICP, source spaces and epochs.
 
 <ExampleFacts name="ex_mne_api" />
 
-**Libraries:** [Visualization](../../api/viz/index.mdx), [FreeSurfer](../../api/fs/index.mdx), [MNE Core](../../api/mne/index.mdx), [FIFF I/O](../../api/fiff/index.mdx), [Data Model](../../api/core/index.mdx), [Base](../../api/base/index.mdx)
+**Libraries:** [Visualization](../../api/viz/index.mdx), [FreeSurfer](../../api/fs/index.mdx), [MNE Core](../../api/mne/index.mdx), [File I/O](../../api/io/index.mdx), [Data Model](../../api/core/index.mdx), [Base](../../api/base/index.mdx)
 
 ## What it demonstrates
 
@@ -146,17 +146,17 @@ The documented classes this example uses most:
 // INCLUDES
 //=============================================================================================================
 
-#include <mne/fiff/fiff_constants.h>
+#include <mne/io/fiff/fiff_constants.h>
 #include <mne/base/string_utils.h>
 #include <mne/core/transform.h>
 #include <mne/core/covariance.h>
 #include <mne/core/events.h>
-#include <mne/fiff/fiff_events_io.h>
+#include <mne/io/fiff/fiff_events_io.h>
 #include <mne/core/projection.h>
 #include <mne/core/evoked.h>
 #include <mne/core/evoked_set.h>
 #include <mne/core/raw.h>
-#include <mne/fiff/fiff_stream.h>
+#include <mne/io/fiff/fiff_stream.h>
 #include <mne/fs/fs_surface.h>
 #include <mne/mne/mne.h>
 #include <mne/mne/mne_bem.h>
@@ -203,9 +203,9 @@ The documented classes this example uses most:
 #include <mne/viz/figures/font_library.h>
 #include <mne/viz/figures/font_text_metrics.h>
 #include <mne/viz/figures/line_chart.h>
-#include <mne/fiff/fiff_trans_io.h>
-#include <mne/fiff/fiff_evoked_io.h>
-#include <mne/fiff/fiff_raw_io.h>
+#include <mne/io/fiff/fiff_trans_io.h>
+#include <mne/io/fiff/fiff_evoked_io.h>
+#include <mne/io/fiff/fiff_raw_io.h>
 
 //=============================================================================================================
 // QT INCLUDES

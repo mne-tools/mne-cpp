@@ -19,9 +19,9 @@
 #include <mne/core/info.h>
 #include <mne/core/projection.h>
 #include <mne/core/raw.h>
-#include <mne/fiff/fiff_stream.h>
+#include <mne/io/fiff/fiff_stream.h>
 #include <mne/core/named_matrix.h>
-#include <mne/fiff/fiff_raw_io.h>
+#include <mne/io/fiff/fiff_raw_io.h>
 
 #include <Eigen/Core>
 

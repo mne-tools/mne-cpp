@@ -19,7 +19,7 @@
 #include "rtfwdsetupwidget.h"
 
 #include <mne/base/log.h>
-#include <mne/fiff/fiff_stream.h>
+#include <mne/io/fiff/fiff_stream.h>
 #include <mne/fwd/compute_fwd/compute_fwd_settings.h>
 
 //=============================================================================================================

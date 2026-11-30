@@ -24,7 +24,7 @@
  * device→head and CTF compensation transforms, the @c FIFFB_ISOTRAK
  * digitization (@ref mne::DigPoint), and the per-channel calibration vectors.
  *
- * Every higher-level container in mne_fiff (@ref mne::Raw,
+ * Every higher-level container in mne_io (@ref mne::Raw,
  * @ref mne::Evoked, @ref mne::Covariance, @ref mne::EvokedSet) carries a
  * @ref mne::Info so that downstream consumers (filtering, source
  * localization, plotting, BIDS export) can interpret the data without

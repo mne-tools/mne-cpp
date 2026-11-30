@@ -34,8 +34,8 @@
 #include <mne/base/string_utils.h>
 #include <mne/mne/mne_surface.h>
 #include <mne/mne/mne_source_space.h>
-#include <mne/fiff/fiff_stream.h>
-#include <mne/fiff/fiff_tag.h>
+#include <mne/io/fiff/fiff_stream.h>
+#include <mne/io/fiff/fiff_tag.h>
 
 //=============================================================================================================
 // STL INCLUDES

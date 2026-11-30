@@ -20,18 +20,18 @@
 #include <mne/inv/dipole_fit/inv_ecd_set.h>
 #include <mne/core/channel_name.h>
 #include <mne/core/covariance.h>
-#include <mne/fiff/fiff_cov_io.h>
+#include <mne/io/fiff/fiff_cov_io.h>
 #include <mne/core/evoked_set.h>
-#include <mne/fiff/fiff_evoked_io.h>
+#include <mne/io/fiff/fiff_evoked_io.h>
 #include <mne/core/raw.h>
-#include <mne/fiff/fiff_stream.h>
-#include <mne/fiff/fiff_dir_node.h>
-#include <mne/fiff/fiff_tag.h>
+#include <mne/io/fiff/fiff_stream.h>
+#include <mne/io/fiff/fiff_dir_node.h>
+#include <mne/io/fiff/fiff_tag.h>
 #include <mne/core/dig_point.h>
 #include <mne/mne/mne_bem.h>
 #include <mne/mne/mne_forward_solution.h>
-#include <mne/fiff/fiff_trans_io.h>
-#include <mne/fiff/fiff_raw_io.h>
+#include <mne/io/fiff/fiff_trans_io.h>
+#include <mne/io/fiff/fiff_raw_io.h>
 
 //=============================================================================================================
 // QT INCLUDES

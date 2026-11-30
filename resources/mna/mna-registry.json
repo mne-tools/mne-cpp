@@ -9,7 +9,7 @@
             "binding": "internal",
             "category": "io",
             "description": "Load raw MEG/EEG data from a FIFF file",
-            "library": "mne_fiff",
+            "library": "mne_io",
             "inputs": [],
             "outputs": [
                 { "name": "raw_data", "kind": "FiffRaw",  "description": "Loaded raw data" },
@@ -25,7 +25,7 @@
             "binding": "internal",
             "category": "io",
             "description": "Load averaged evoked response from a FIFF file",
-            "library": "mne_fiff",
+            "library": "mne_io",
             "inputs": [],
             "outputs": [
                 { "name": "evoked", "kind": "Evoked", "description": "Evoked response" }
@@ -41,7 +41,7 @@
             "binding": "internal",
             "category": "io",
             "description": "Load noise covariance matrix from a FIFF file",
-            "library": "mne_fiff",
+            "library": "mne_io",
             "inputs": [],
             "outputs": [
                 { "name": "noise_cov", "kind": "Covariance", "description": "Noise covariance matrix" }

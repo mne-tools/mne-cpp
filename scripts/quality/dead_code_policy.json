@@ -62,7 +62,7 @@
       "code_lines": 9,
       "code_blocks": 6
     },
-    "src/libs/mne/fiff": {
+    "src/libs/mne/io": {
       "markers": 6,
       "code_lines": 58,
       "code_blocks": 27

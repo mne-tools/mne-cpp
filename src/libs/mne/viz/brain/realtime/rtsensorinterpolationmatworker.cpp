@@ -22,7 +22,7 @@
 #include <mne/base/string_utils.h>
 #include <mne/fwd/fwd_field_map.h>
 #include <mne/core/channel_info.h>
-#include <mne/fiff/fiff_constants.h>
+#include <mne/io/fiff/fiff_constants.h>
 #include <mne/core/transform.h>
 #include <mne/fwd/fwd_coil_set.h>
 #include <mne/fs/fs_surface.h>

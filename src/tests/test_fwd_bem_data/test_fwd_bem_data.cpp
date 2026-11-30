@@ -23,8 +23,8 @@
 
 #include <mne/base/log.h>
 
-#include <mne/fiff/fiff.h>
-#include <mne/fiff/fiff_stream.h>
+#include <mne/io/io.h>
+#include <mne/io/fiff/fiff_stream.h>
 #include <mne/core/raw.h>
 #include <mne/core/transform.h>
 #include <mne/core/info.h>
@@ -41,7 +41,7 @@
 #include <mne/fwd/fwd_eeg_sphere_model.h>
 #include <mne/fwd/fwd_eeg_sphere_model_set.h>
 #include <mne/fwd/compute_fwd/compute_fwd_settings.h>
-#include <mne/fiff/fiff_raw_io.h>
+#include <mne/io/fiff/fiff_raw_io.h>
 
 using namespace mne;
 using namespace Eigen;

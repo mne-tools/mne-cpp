@@ -137,23 +137,6 @@
       ],
       "missing_tests": []
     },
-    "fiff": {
-      "classes": 13,
-      "tested": 3,
-      "untested": [
-        "FiffDataRef",
-        "FiffDirEntry",
-        "FiffDirNode",
-        "FiffFileSharer",
-        "FiffIO",
-        "FiffId",
-        "FiffRawDir",
-        "FiffSparseMatrix",
-        "FiffTag",
-        "FiffTime"
-      ],
-      "missing_tests": []
-    },
     "fs": {
       "classes": 8,
       "tested": 4,
@@ -222,6 +205,23 @@
         "Pair",
         "TrapMusicDipole",
         "dipoleFitFuncsRec"
+      ],
+      "missing_tests": []
+    },
+    "io": {
+      "classes": 13,
+      "tested": 3,
+      "untested": [
+        "FiffDataRef",
+        "FiffDirEntry",
+        "FiffDirNode",
+        "FiffFileSharer",
+        "FiffIO",
+        "FiffId",
+        "FiffRawDir",
+        "FiffSparseMatrix",
+        "FiffTag",
+        "FiffTime"
       ],
       "missing_tests": []
     },

@@ -25,8 +25,8 @@
 #include <mne/base/byte_stream.h>
 #include <mne/base/log.h>
 #include <mne/base/string_utils.h>
-#include <mne/fiff/fiff_dir_entry.h>
-#include <mne/fiff/fiff_stream.h>
+#include <mne/io/fiff/fiff_dir_entry.h>
+#include <mne/io/fiff/fiff_stream.h>
 
 //=============================================================================================================
 // STL INCLUDES

@@ -17,7 +17,7 @@
 #include "align_3d_view.h"
 #include "align_wizard.h"
 
-#include <mne/fiff/fiff_constants.h>
+#include <mne/io/fiff/fiff_constants.h>
 #include <mne/core/dig_point.h>
 #include <mne/core/dig_point_set.h>
 #include <mne/mne/mne_bem.h>
@@ -26,8 +26,8 @@
 #include <mne/mne/mne_project_to_surface.h>
 #include <mne/core/transform.h>
 #include <mne/base/string_utils.h>
-#include <mne/fiff/fiff_trans_io.h>
-#include <mne/fiff/fiff_dig_io.h>
+#include <mne/io/fiff/fiff_trans_io.h>
+#include <mne/io/fiff/fiff_dig_io.h>
 
 #include <QAction>
 #include <QCloseEvent>

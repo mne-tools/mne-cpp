@@ -39,7 +39,7 @@
 #include <mne/mne/mne_msh_display_surface.h>
 #include <mne/mne/mne_surface_or_volume.h>
 #include <mne/base/string_utils.h>
-#include <mne/fiff/fiff_dig_io.h>
+#include <mne/io/fiff/fiff_dig_io.h>
 
 //=============================================================================================================
 // QT INCLUDES

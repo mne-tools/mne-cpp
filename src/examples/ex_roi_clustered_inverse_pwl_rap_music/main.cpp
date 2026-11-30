@@ -25,7 +25,7 @@
 #include <mne/fs/fs_surfaceset.h>
 #include <mne/fs/fs_annotationset.h>
 #include <mne/core/evoked.h>
-#include <mne/fiff/fiff.h>
+#include <mne/io/io.h>
 #include <mne/mne/mne.h>
 #include <mne/inv/inv_source_estimate.h>
 #include <mne/inv/rap_music/inv_pwl_rap_music.h>
@@ -42,7 +42,7 @@
 #include <mne/inv/rap_music/inv_dipole.h>
 #include <mne/viz/figures/line_chart.h>
 #include <mne/base/log.h>
-#include <mne/fiff/fiff_raw_io.h>
+#include <mne/io/fiff/fiff_raw_io.h>
 
 //=============================================================================================================
 // QT INCLUDES

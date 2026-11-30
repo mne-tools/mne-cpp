@@ -45,7 +45,7 @@ else()
 endif()
 
 set(MNE_LIBS_REQUIRED
-    mne_fiff
+    mne_io
     mne_base
     mne_math
 )

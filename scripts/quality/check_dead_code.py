@@ -33,7 +33,7 @@ Usage
     python3 scripts/quality/check_dead_code.py                 # table per area
     python3 scripts/quality/check_dead_code.py --ceilings      # CI: fail above a ceiling
     python3 scripts/quality/check_dead_code.py --update        # lower ceilings after a clean-up
-    python3 scripts/quality/check_dead_code.py --list src/libs/mne/fiff   # every finding of an area
+    python3 scripts/quality/check_dead_code.py --list src/libs/mne/io   # every finding of an area
     python3 scripts/quality/check_dead_code.py --print-ceilings           # today's counts as JSON
 
 Exit codes

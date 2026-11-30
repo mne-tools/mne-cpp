@@ -20,7 +20,7 @@
 #include "fs_surface.h"
 
 #include <mne/base/log.h>
-#include <mne/fiff/fiff_byte_swap.h>
+#include <mne/io/fiff/fiff_byte_swap.h>
 #include <mne/base/string_utils.h>
 
 //=============================================================================================================

@@ -22,7 +22,7 @@
 #include "connectormanager.h"
 #include "commandserver.h"
 #include "fiffstreamserver.h"
-#include <mne/fiff/fiff_stream.h>
+#include <mne/io/fiff/fiff_stream.h>
 
 #include <rtserver_connector/command_manager.h>
 

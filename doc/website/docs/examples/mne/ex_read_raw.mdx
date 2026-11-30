@@ -12,7 +12,7 @@ Read a segment of a raw FIFF recording with channel picking, SSP projectors and 
 
 <ExampleFacts name="ex_read_raw" />
 
-**Libraries:** [Visualization (Qt)](../../api/viz-qt/index.mdx), [MNE Core](../../api/mne/index.mdx), [FIFF I/O](../../api/fiff/index.mdx), [Base](../../api/base/index.mdx)
+**Libraries:** [Visualization (Qt)](../../api/viz-qt/index.mdx), [MNE Core](../../api/mne/index.mdx), [File I/O](../../api/io/index.mdx), [Base](../../api/base/index.mdx)
 
 ## Results
 
@@ -55,7 +55,7 @@ The documented classes this example uses most:
 
 - [RawSource](../../api/core/raw-source.mdx)
 - [Raw](../../api/core/raw.mdx)
-- [FiffRawSource](../../api/fiff/fiff-raw-source.mdx)
+- [FiffRawSource](../../api/io/fiff-raw-source.mdx)
 
 ## Source
 
@@ -80,12 +80,12 @@ The documented classes this example uses most:
 // INCLUDES
 //=============================================================================================================
 
-#include <mne/fiff/fiff.h>
+#include <mne/io/io.h>
 #include <mne/mne/mne.h>
 #include <mne/base/log.h>
 #include <mne/viz/backends/qt/plots/helpers/figureexporter.h>
 #include <mne/viz/backends/qt/plots/lineplot.h>
-#include <mne/fiff/fiff_raw_io.h>
+#include <mne/io/fiff/fiff_raw_io.h>
 
 //=============================================================================================================
 // QT INCLUDES

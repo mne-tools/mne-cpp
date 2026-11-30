@@ -21,17 +21,17 @@
 
 #include <mne/core/info.h>
 #include <mne/core/channel_info.h>
-#include <mne/fiff/fiff_constants.h>
+#include <mne/io/fiff/fiff_constants.h>
 #include <mne/core/covariance.h>
 #include <mne/core/raw.h>
 #include <mne/core/evoked_set.h>
-#include <mne/fiff/fiff_evoked_io.h>
+#include <mne/io/fiff/fiff_evoked_io.h>
 #include <mne/mne/mne_forward_solution.h>
 #include <mne/mne/mne_epoch_data_list.h>
 
 #include "../../apps/mne_browse/Utils/filteroperator.h"
 #include "../../apps/mne_browse/Utils/sessionfilter.h"
-#include <mne/fiff/fiff_raw_io.h>
+#include <mne/io/fiff/fiff_raw_io.h>
 
 using namespace mne;
 using namespace MNEBROWSE;

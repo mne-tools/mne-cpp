@@ -37,9 +37,9 @@
 #include <mne/mne/mne_source_spaces.h>
 #include <mne/math/kmeans.h>
 #include <mne/fs/fs_annotationset.h>
-#include <mne/fiff/fiff_constants.h>
+#include <mne/io/fiff/fiff_constants.h>
 #include <mne/core/transform.h>
-#include <mne/fiff/fiff_types.h>
+#include <mne/io/fiff/fiff_types.h>
 #include <mne/core/info_base.h>
 #include <mne/core/covariance.h>
 #include <mne/base/error.h>

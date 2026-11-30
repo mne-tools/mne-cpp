@@ -33,7 +33,7 @@ target_link_libraries(${PROJECT_NAME}
     ${QT_REQUIRED_COMPONENT_LIBS}
     Eigen3::Eigen
     mne_stats
-    mne_fiff
+    mne_io
     mne_pybridge
     mne_base
     mne_math

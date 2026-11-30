@@ -20,13 +20,13 @@
 #include <mne/core/channel_info.h>
 #include <mne/core/raw.h>
 #include <mne/core/covariance.h>
-#include <mne/fiff/fiff_cov_io.h>
+#include <mne/io/fiff/fiff_cov_io.h>
 #include <mne/core/evoked.h>
 #include <mne/core/evoked_set.h>
-#include <mne/fiff/fiff_evoked_io.h>
-#include <mne/fiff/fiff_constants.h>
+#include <mne/io/fiff/fiff_evoked_io.h>
+#include <mne/io/fiff/fiff_constants.h>
 #include <mne/core/dig_point_set.h>
-#include <mne/fiff/fiff_raw_io.h>
+#include <mne/io/fiff/fiff_raw_io.h>
 
 using namespace mne;
 using namespace Eigen;

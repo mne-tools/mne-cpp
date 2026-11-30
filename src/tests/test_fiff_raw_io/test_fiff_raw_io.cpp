@@ -23,15 +23,15 @@
 
 #include <mne/base/log.h>
 
-#include <mne/fiff/fiff.h>
-#include <mne/fiff/fiff_stream.h>
-#include <mne/fiff/fiff_tag.h>
+#include <mne/io/io.h>
+#include <mne/io/fiff/fiff_stream.h>
+#include <mne/io/fiff/fiff_tag.h>
 #include <mne/core/raw.h>
 #include <mne/core/evoked.h>
 #include <mne/core/evoked_set.h>
-#include <mne/fiff/fiff_evoked_io.h>
+#include <mne/io/fiff/fiff_evoked_io.h>
 #include <mne/core/covariance.h>
-#include <mne/fiff/fiff_cov_io.h>
+#include <mne/io/fiff/fiff_cov_io.h>
 #include <mne/core/info.h>
 #include <mne/core/info_base.h>
 #include <mne/core/channel_info.h>
@@ -41,11 +41,11 @@
 #include <mne/core/projection.h>
 #include <mne/core/compensation.h>
 #include <mne/core/named_matrix.h>
-#include <mne/fiff/fiff_dir_node.h>
-#include <mne/fiff/fiff_dir_entry.h>
-#include <mne/fiff/fiff_id.h>
-#include <mne/fiff/fiff_sparse_matrix.h>
-#include <mne/fiff/fiff_raw_io.h>
+#include <mne/io/fiff/fiff_dir_node.h>
+#include <mne/io/fiff/fiff_dir_entry.h>
+#include <mne/io/fiff/fiff_id.h>
+#include <mne/io/fiff/fiff_sparse_matrix.h>
+#include <mne/io/fiff/fiff_raw_io.h>
 
 using namespace mne;
 using namespace Eigen;

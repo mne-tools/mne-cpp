@@ -22,9 +22,9 @@
 #include <mne/core/channel_name.h>
 #include <mne/base/log.h>
 #include <mne/base/string_utils.h>
-#include <mne/fiff/fiff_constants.h>
-#include <mne/fiff/fiff_dir_node.h>
-#include <mne/fiff/fiff_stream.h>
+#include <mne/io/fiff/fiff_constants.h>
+#include <mne/io/fiff/fiff_dir_node.h>
+#include <mne/io/fiff/fiff_stream.h>
 
 //=============================================================================================================
 // STL INCLUDES

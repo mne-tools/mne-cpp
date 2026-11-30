@@ -39,7 +39,7 @@ set(MNE_LIBS_REQUIRED
     scShared
     scMeas
     scDisp
-    mne_fiff
+    mne_io
     mne_base
     mne_math
 )

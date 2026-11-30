@@ -14,7 +14,7 @@ add_executable(${PROJECT_NAME}
 )
 
 target_link_libraries(${PROJECT_NAME} PRIVATE
-    mne_fiff
+    mne_io
     mne_base
     Eigen3::Eigen
 )

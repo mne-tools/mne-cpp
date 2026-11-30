@@ -30,7 +30,7 @@ set(MNE_LIBS_REQUIRED
   mne_channels
   mne_bids
   mne_dsp
-  mne_fiff
+  mne_io
   mne_base
 )
 

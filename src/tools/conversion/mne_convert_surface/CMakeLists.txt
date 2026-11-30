@@ -8,7 +8,7 @@ project(mne_convert_surface LANGUAGES CXX)
 add_executable(${PROJECT_NAME} main.cpp)
 
 target_link_libraries(${PROJECT_NAME} PRIVATE
-    mne_fiff
+    mne_io
     mne_fs
     mne_mne
     mne_base

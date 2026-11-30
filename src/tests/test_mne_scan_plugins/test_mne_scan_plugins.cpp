@@ -48,12 +48,12 @@
 #include <scShared/Management/plugininputconnector.h>
 #include <scShared/Management/pluginoutputconnector.h>
 #include <mne/core/covariance.h>
-#include <mne/fiff/fiff_cov_io.h>
+#include <mne/io/fiff/fiff_cov_io.h>
 #include <mne/core/evoked_set.h>
 #include <mne/core/raw.h>
 #include <mne/inv/inv_source_estimate.h>
 #include <mne/mne/mne_forward_solution.h>
-#include <mne/fiff/fiff_raw_io.h>
+#include <mne/io/fiff/fiff_raw_io.h>
 
 //=============================================================================================================
 // QT INCLUDES

@@ -24,14 +24,14 @@
 #include <mne/base/base_global.h>
 #include <mne/base/log.h>
 
-#include <mne/fiff/fiff.h>
-#include <mne/fiff/fiff_stream.h>
+#include <mne/io/io.h>
+#include <mne/io/fiff/fiff_stream.h>
 #include <mne/core/raw.h>
 #include <mne/core/evoked.h>
 #include <mne/core/evoked_set.h>
-#include <mne/fiff/fiff_evoked_io.h>
+#include <mne/io/fiff/fiff_evoked_io.h>
 #include <mne/core/covariance.h>
-#include <mne/fiff/fiff_cov_io.h>
+#include <mne/io/fiff/fiff_cov_io.h>
 #include <mne/core/info.h>
 
 #include <mne/mne/mne_forward_solution.h>
@@ -58,7 +58,7 @@
 #include <mne/inv/inv_connectivity.h>
 #include <mne/inv/inv_types.h>
 #include <mne/inv/inv_token.h>
-#include <mne/fiff/fiff_raw_io.h>
+#include <mne/io/fiff/fiff_raw_io.h>
 
 using namespace mne;
 using namespace Eigen;

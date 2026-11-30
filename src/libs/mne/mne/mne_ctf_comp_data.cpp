@@ -24,8 +24,8 @@
 
 #include "mne_types.h"
 #include <mne/base/log.h>
-#include <mne/fiff/fiff_constants.h>
-#include <mne/fiff/fiff_tag.h>
+#include <mne/io/fiff/fiff_constants.h>
+#include <mne/io/fiff/fiff_tag.h>
 
 //=============================================================================================================
 // EIGEN INCLUDES

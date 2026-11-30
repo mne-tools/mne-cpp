@@ -44,10 +44,10 @@
 #include <anShared/Management/communicator.h>
 #include <mne/dsp/filterkernel.h>
 #include <mne/core/events.h>
-#include <mne/fiff/fiff_events_io.h>
+#include <mne/io/fiff/fiff_events_io.h>
 #include <mne/core/info.h>
 #include <mne/core/raw.h>
-#include <mne/fiff/fiff_raw_io.h>
+#include <mne/io/fiff/fiff_raw_io.h>
 
 //=============================================================================================================
 // QT INCLUDES

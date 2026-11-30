@@ -17,20 +17,20 @@
 //=============================================================================================================
 
 #include <mne/base/log.h>
-#include <mne/fiff/fiff.h>
+#include <mne/io/io.h>
 #include <mne/core/transform_set.h>
 #include <mne/core/dig_point_set.h>
 #include <mne/mne/mne_forward_solution.h>
 #include <mne/base/byte_stream.h>
-#include <mne/fiff/fiff_stream.h>
-#include <mne/fiff/fiff_trans_io.h>
-#include <mne/fiff/fiff_dig_io.h>
-#include <mne/fiff/fiff_info_io.h>
-#include <mne/fiff/fiff_annotations_io.h>
-#include <mne/fiff/fiff_raw_io.h>
-#include <mne/fiff/fiff_evoked_io.h>
-#include <mne/fiff/fiff_events_io.h>
-#include <mne/fiff/fiff_cov_io.h>
+#include <mne/io/fiff/fiff_stream.h>
+#include <mne/io/fiff/fiff_trans_io.h>
+#include <mne/io/fiff/fiff_dig_io.h>
+#include <mne/io/fiff/fiff_info_io.h>
+#include <mne/io/fiff/fiff_annotations_io.h>
+#include <mne/io/fiff/fiff_raw_io.h>
+#include <mne/io/fiff/fiff_evoked_io.h>
+#include <mne/io/fiff/fiff_events_io.h>
+#include <mne/io/fiff/fiff_cov_io.h>
 
 //=============================================================================================================
 // QT INCLUDES

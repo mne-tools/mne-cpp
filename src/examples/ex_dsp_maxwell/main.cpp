@@ -27,7 +27,7 @@
 #include <mne/dsp/maxwell_movement_comp.h>
 #include <mne/dsp/sss.h>
 
-#include <mne/fiff/fiff_constants.h>
+#include <mne/io/fiff/fiff_constants.h>
 #include <mne/core/raw.h>
 
 #include <mne/viz/figures/canvas.h>
@@ -40,7 +40,7 @@
 #include <mne/viz/views/trace_geometry.h>
 #include <mne/viz/views/trace_markers.h>
 #include <mne/viz/views/trace_view.h>
-#include <mne/fiff/fiff_raw_io.h>
+#include <mne/io/fiff/fiff_raw_io.h>
 
 //=============================================================================================================
 // QT INCLUDES

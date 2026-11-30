@@ -30,9 +30,9 @@
 #include <mne/mne/mne_bem.h>
 #include <mne/mne/mne_bem_surface.h>
 
-#include <mne/fiff/fiff_file.h>
+#include <mne/io/fiff/fiff_file.h>
 
-#include <mne/fiff/fiff_byte_swap.h>
+#include <mne/io/fiff/fiff_byte_swap.h>
 #include <mne/base/string_utils.h>
 
 //=============================================================================================================

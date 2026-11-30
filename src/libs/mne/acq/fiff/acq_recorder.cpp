@@ -32,9 +32,9 @@
 #include <mne/bids/bids_path.h>
 #include <mne/bids/bids_raw_data.h>
 #include <mne/core/annotations.h>
-#include <mne/fiff/fiff_constants.h>
-#include <mne/fiff/fiff_file.h>
-#include <mne/fiff/fiff_stream.h>
+#include <mne/io/fiff/fiff_constants.h>
+#include <mne/io/fiff/fiff_file.h>
+#include <mne/io/fiff/fiff_stream.h>
 
 //=============================================================================================================
 // EIGEN INCLUDES

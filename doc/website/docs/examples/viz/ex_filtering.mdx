@@ -12,7 +12,7 @@ Band-pass filter the MEG channels of a raw FIFF recording with a cosine FIR filt
 
 <ExampleFacts name="ex_filtering" />
 
-**Libraries:** [Visualization](../../api/viz/index.mdx), [Signal Processing](../../api/dsp/index.mdx), [FIFF I/O](../../api/fiff/index.mdx), [Base](../../api/base/index.mdx)
+**Libraries:** [Visualization](../../api/viz/index.mdx), [Signal Processing](../../api/dsp/index.mdx), [File I/O](../../api/io/index.mdx), [Base](../../api/base/index.mdx)
 
 ## What it demonstrates
 
@@ -92,7 +92,7 @@ The documented classes this example uses most:
 //=============================================================================================================
 
 #include <math.h>
-#include <mne/fiff/fiff.h>
+#include <mne/io/io.h>
 #include <mne/dsp/filterkernel.h>
 #include <mne/base/log.h>
 #include <mne/dsp/rt/rt_filter.h>
@@ -107,7 +107,7 @@ The documented classes this example uses most:
 #include <mne/viz/views/trace_geometry.h>
 #include <mne/viz/views/trace_markers.h>
 #include <mne/viz/views/trace_view.h>
-#include <mne/fiff/fiff_raw_io.h>
+#include <mne/io/fiff/fiff_raw_io.h>
 
 //=============================================================================================================
 // QT INCLUDES

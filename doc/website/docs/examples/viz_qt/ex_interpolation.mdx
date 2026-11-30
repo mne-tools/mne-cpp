@@ -12,7 +12,7 @@ Map evoked MEG values onto a surface mesh with surface-constrained distances (Ge
 
 <ExampleFacts name="ex_interpolation" />
 
-**Libraries:** [Inverse](../../api/inv/index.mdx), [Visualization](../../api/viz/index.mdx), [MNE Core](../../api/mne/index.mdx), [FIFF I/O](../../api/fiff/index.mdx), [Base](../../api/base/index.mdx)
+**Libraries:** [Inverse](../../api/inv/index.mdx), [Visualization](../../api/viz/index.mdx), [MNE Core](../../api/mne/index.mdx), [File I/O](../../api/io/index.mdx), [Base](../../api/base/index.mdx)
 
 ## What it demonstrates
 
@@ -107,10 +107,10 @@ The documented classes this example uses most:
 #include <mne/viz/figures/figure_writer.h>
 #include <mne/viz/figures/font_library.h>
 #include <mne/viz/figures/font_text_metrics.h>
-#include <mne/fiff/fiff_constants.h>
+#include <mne/io/fiff/fiff_constants.h>
 #include <mne/base/log.h>
-#include <mne/fiff/fiff_trans_io.h>
-#include <mne/fiff/fiff_evoked_io.h>
+#include <mne/io/fiff/fiff_trans_io.h>
+#include <mne/io/fiff/fiff_evoked_io.h>
 
 //=============================================================================================================
 // QT INCLUDES

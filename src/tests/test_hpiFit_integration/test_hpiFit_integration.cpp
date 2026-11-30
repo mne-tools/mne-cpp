@@ -18,7 +18,7 @@
 
 #include <mne/base/log.h>
 #include <math.h>
-#include <mne/fiff/fiff.h>
+#include <mne/io/io.h>
 #include <mne/core/info.h>
 #include <mne/core/dig_point_set.h>
 #include <mne/inv/hpi/inv_hpi_fit.h>

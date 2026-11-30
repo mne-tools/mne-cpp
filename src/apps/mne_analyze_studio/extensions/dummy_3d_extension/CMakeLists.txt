@@ -37,7 +37,7 @@ target_link_libraries(mne_analyze_studio_dummy_3d_extension_widgets PUBLIC
     ${QT_REQUIRED_COMPONENT_LIBS}
     mne_analyze_studio_sdk
     mne_viz_qt
-    mne_fiff
+    mne_io
     mne_fs
     mne_mne
     Eigen3::Eigen

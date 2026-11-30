@@ -25,7 +25,7 @@
 #include "readers/bids_edf_reader.h"
 #include "readers/bids_brain_vision_reader.h"
 
-#include <mne/fiff/fiff_constants.h>
+#include <mne/io/fiff/fiff_constants.h>
 
 //=============================================================================================================
 // STL INCLUDES

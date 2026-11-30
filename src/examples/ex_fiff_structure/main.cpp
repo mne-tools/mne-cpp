@@ -20,22 +20,22 @@
 // INCLUDES
 //=============================================================================================================
 
-#include <mne/fiff/fiff_constants.h>
+#include <mne/io/fiff/fiff_constants.h>
 #include <mne/core/compensation.h>
-#include <mne/fiff/fiff_data_ref.h>
-#include <mne/fiff/fiff_dir_entry.h>
+#include <mne/io/fiff/fiff_data_ref.h>
+#include <mne/io/fiff/fiff_dir_entry.h>
 #include <mne/core/epochs.h>
-#include <mne/fiff/fiff_file_sharer.h>
-#include <mne/fiff/fiff_id.h>
+#include <mne/io/fiff/fiff_file_sharer.h>
+#include <mne/io/fiff/fiff_id.h>
 #include <mne/core/raw.h>
-#include <mne/fiff/fiff_raw_dir.h>
-#include <mne/fiff/fiff_stream.h>
-#include <mne/fiff/fiff_time.h>
+#include <mne/io/fiff/fiff_raw_dir.h>
+#include <mne/io/fiff/fiff_stream.h>
+#include <mne/io/fiff/fiff_time.h>
 #include <mne/viz/figures/figure_writer.h>
 #include <mne/viz/figures/font_library.h>
 #include <mne/viz/figures/font_text_metrics.h>
 #include <mne/viz/figures/line_chart.h>
-#include <mne/fiff/fiff_raw_io.h>
+#include <mne/io/fiff/fiff_raw_io.h>
 
 //=============================================================================================================
 // QT INCLUDES

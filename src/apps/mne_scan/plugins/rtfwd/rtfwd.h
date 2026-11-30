@@ -24,7 +24,7 @@
 #include <scShared/Plugins/abstractalgorithm.h>
 #include <mne/base/circular_buffer.h>
 #include <mne/core/transform.h>
-#include <mne/fiff/fiff_types.h>
+#include <mne/io/fiff/fiff_types.h>
 
 //=============================================================================================================
 // QT INCLUDES

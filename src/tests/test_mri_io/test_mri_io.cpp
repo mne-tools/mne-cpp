@@ -31,11 +31,11 @@
 #include <mne/mri/mri_cor_io.h>
 #include <mne/mri/mri_cor_fif_io.h>
 
-#include <mne/fiff/fiff_stream.h>
-#include <mne/fiff/fiff_tag.h>
+#include <mne/io/fiff/fiff_stream.h>
+#include <mne/io/fiff/fiff_tag.h>
 #include <mne/core/transform.h>
-#include <mne/fiff/fiff_constants.h>
-#include <mne/fiff/fiff_file.h>
+#include <mne/io/fiff/fiff_constants.h>
+#include <mne/io/fiff/fiff_file.h>
 
 //=============================================================================================================
 // QT INCLUDES

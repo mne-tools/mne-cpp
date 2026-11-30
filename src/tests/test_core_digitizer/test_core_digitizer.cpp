@@ -19,8 +19,8 @@
 #include <mne/base/log.h>
 #include <mne/core/dig_point.h>
 #include <mne/core/digitizer_data.h>
-#include <mne/fiff/fiff_trans_io.h>
-#include <mne/fiff/fiff_dig_io.h>
+#include <mne/io/fiff/fiff_trans_io.h>
+#include <mne/io/fiff/fiff_dig_io.h>
 
 //=============================================================================================================
 // QT INCLUDES

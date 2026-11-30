@@ -17,7 +17,7 @@
 #include "butterfly_figure.h"
 #include "canvas.h"
 #include "channel_scale.h"
-#include <mne/fiff/fiff_constants.h>
+#include <mne/io/fiff/fiff_constants.h>
 
 //=============================================================================================================
 // STL INCLUDES

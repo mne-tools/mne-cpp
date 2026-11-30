@@ -33,7 +33,7 @@
 #include <mne/acq/fiff/acq_recorder.h>
 #include <mne/acq/lsl/acq_lsl.h>
 #include <mne/core/raw.h>
-#include <mne/fiff/fiff_raw_io.h>
+#include <mne/io/fiff/fiff_raw_io.h>
 #include <mne/viz/backends/qt/kit/surfaceview.h>
 #include <mne/viz/backends/qt/viewers/helpers/channeldatamodel.h>
 #include <mne/viz/figures/canvas.h>

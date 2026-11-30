@@ -17,7 +17,7 @@
 #include <mne/fwd/fwd_coil.h>
 #include <mne/fwd/compute_fwd/compute_fwd_settings.h>
 #include <mne/core/transform.h>
-#include <mne/fiff/fiff_constants.h>
+#include <mne/io/fiff/fiff_constants.h>
 #include <mne/mne/mne_forward_solution.h>
 
 using namespace mne;

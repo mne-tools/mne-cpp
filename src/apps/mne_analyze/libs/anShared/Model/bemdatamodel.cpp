@@ -19,7 +19,7 @@
 #include <mne/base/log.h>
 #include "bemdatamodel.h"
 
-#include <mne/fiff/fiff_stream.h>
+#include <mne/io/fiff/fiff_stream.h>
 
 //=============================================================================================================
 // STL INCLUDES

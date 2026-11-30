@@ -24,11 +24,11 @@
 #include "../detail/acq_uri_params.h"
 #include <mne/base/string_utils.h>
 #include <mne/core/channel_name.h>
-#include <mne/fiff/fiff_constants.h>
-#include <mne/fiff/fiff_file.h>
+#include <mne/io/fiff/fiff_constants.h>
+#include <mne/io/fiff/fiff_file.h>
 #include <mne/core/raw.h>
-#include <mne/fiff/fiff_stream.h>
-#include <mne/fiff/fiff_raw_io.h>
+#include <mne/io/fiff/fiff_stream.h>
+#include <mne/io/fiff/fiff_raw_io.h>
 
 //=============================================================================================================
 // STL INCLUDES

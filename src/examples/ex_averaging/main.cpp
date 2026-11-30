@@ -18,14 +18,14 @@
 
 #include <mne/base/string_utils.h>
 #include <math.h>
-#include <mne/fiff/fiff.h>
+#include <mne/io/io.h>
 #include <mne/mne/mne.h>
 #include <mne/mne/mne_epoch_data_list.h>
 #include <mne/base/log.h>
 #include <mne/viz/backends/qt/plots/helpers/figureexporter.h>
 #include <mne/viz/backends/qt/plots/lineplot.h>
-#include <mne/fiff/fiff_raw_io.h>
-#include <mne/fiff/fiff_events_io.h>
+#include <mne/io/fiff/fiff_raw_io.h>
+#include <mne/io/fiff/fiff_events_io.h>
 
 //=============================================================================================================
 // QT INCLUDES

@@ -21,7 +21,7 @@
 #include <mne/viz/backends/qt/plots/plot.h>
 #include <mne/viz/backends/qt/plots/tfplot.h>
 
-#include <mne/fiff/fiff.h>
+#include <mne/io/io.h>
 
 #include <mne/mne/mne.h>
 
@@ -29,7 +29,7 @@
 
 #include <mne/dsp/spectrogram.h>
 #include <mne/base/log.h>
-#include <mne/fiff/fiff_raw_io.h>
+#include <mne/io/fiff/fiff_raw_io.h>
 
 //=============================================================================================================
 // Eigen

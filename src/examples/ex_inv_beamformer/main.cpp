@@ -31,7 +31,7 @@
 #include <mne/inv/rap_music/inv_trap_music.h>
 #include <mne/mne/mne_forward_solution.h>
 #include <mne/core/covariance.h>
-#include <mne/fiff/fiff_cov_io.h>
+#include <mne/io/fiff/fiff_cov_io.h>
 #include <mne/core/evoked.h>
 #include <mne/fs/fs_label.h>
 #include <mne/fs/fs_surface.h>
@@ -43,7 +43,7 @@
 #include <mne/viz/figures/colormap.h>
 #include <mne/viz/figures/figure_writer.h>
 #include <mne/viz/figures/font_library.h>
-#include <mne/fiff/fiff_evoked_io.h>
+#include <mne/io/fiff/fiff_evoked_io.h>
 
 //=============================================================================================================
 // QT INCLUDES

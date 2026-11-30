@@ -24,7 +24,7 @@
 
 #include "eventmodel.h"
 #include <mne/base/string_utils.h>
-#include <mne/fiff/fiff.h>
+#include <mne/io/io.h>
 #include <mne/dsp/filterkernel.h>
 #include <mne/dsp/rt/rt_filter.h>
 

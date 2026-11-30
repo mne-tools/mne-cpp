@@ -29,7 +29,7 @@
 
 #include "mne_global.h"
 #include "mne_epoch_data.h"
-#include <mne/fiff/fiff_types.h>
+#include <mne/io/fiff/fiff_types.h>
 #include <mne/core/evoked.h>
 #include <mne/core/raw.h>
 #include <mne/core/evoked_set.h>

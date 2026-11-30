@@ -24,7 +24,7 @@
 #include <mne/base/string_utils.h>
 #include <mne/base/thread_pool.h>
 #include <mne/channels/layoutloader.h>
-#include <mne/fiff/fiff.h>
+#include <mne/io/io.h>
 #include <scMeas/realtimemultisamplearray.h>
 
 #if defined(_WIN32)

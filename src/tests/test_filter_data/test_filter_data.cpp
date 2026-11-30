@@ -13,7 +13,7 @@
 #include <mne/dsp/rt/rt_detect_trigger.h>
 #include <mne/core/raw.h>
 #include <mne/core/info.h>
-#include <mne/fiff/fiff_raw_io.h>
+#include <mne/io/fiff/fiff_raw_io.h>
 
 using namespace mne;
 using namespace Eigen;

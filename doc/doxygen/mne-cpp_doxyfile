@@ -2539,7 +2539,7 @@ PREDEFINED             = COMMUNICATIONSHARED_EXPORT= \
                          DISP3DRHISHARED_EXPORT= \
                          DISPSHARED_EXPORT= \
                          EVENTS_EXPORT= \
-                         FIFFSHARED_EXPORT= \
+                         IOSHARED_EXPORT= \
                          FSSHARED_EXPORT= \
                          FWDSHARED_EXPORT= \
                          INVERSESHARED_EXPORT= \

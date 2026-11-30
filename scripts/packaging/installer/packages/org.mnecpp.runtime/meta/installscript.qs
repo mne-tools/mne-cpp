@@ -148,7 +148,7 @@ function prepareFinishWidget()
     widget.SdkSnippet.visible = sdk;
     widget.SdkSnippet.plainText =
         "find_package(MNE-CPP REQUIRED)\n" +
-        "target_link_libraries(my_app PRIVATE MNE-CPP::mne_fiff MNE-CPP::mne_inv)\n" +
+        "target_link_libraries(my_app PRIVATE MNE-CPP::mne_io MNE-CPP::mne_inv)\n" +
         "cmake -B build -DCMAKE_PREFIX_PATH=\"" + installer.toNativeSeparators(installer.value("TargetDir")) + "\"";
     widget.pathHint.visible = success && isInstalled("org.mnecpp.pathconfig");
 }

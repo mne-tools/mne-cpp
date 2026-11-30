@@ -45,7 +45,7 @@
 #include <mne/core/projection.h>
 #include <mne/core/compensation.h>
 #include <mne/core/evoked_set.h>
-#include <mne/fiff/fiff_constants.h>
+#include <mne/io/fiff/fiff_constants.h>
 
 //=============================================================================================================
 // QT INCLUDES

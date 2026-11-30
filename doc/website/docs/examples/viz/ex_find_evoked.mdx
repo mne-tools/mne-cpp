@@ -12,7 +12,7 @@ List the evoked data sets (conditions) stored in a FIFF file.
 
 <ExampleFacts name="ex_find_evoked" />
 
-**Libraries:** [Visualization](../../api/viz/index.mdx), [MNE Core](../../api/mne/index.mdx), [FIFF I/O](../../api/fiff/index.mdx), [Base](../../api/base/index.mdx)
+**Libraries:** [Visualization](../../api/viz/index.mdx), [MNE Core](../../api/mne/index.mdx), [File I/O](../../api/io/index.mdx), [Base](../../api/base/index.mdx)
 
 ## What it demonstrates
 
@@ -86,8 +86,8 @@ The documented classes this example uses most:
 //=============================================================================================================
 
 #include <math.h>
-#include <mne/fiff/fiff.h>
-#include <mne/fiff/fiff_evoked_io.h>
+#include <mne/io/io.h>
+#include <mne/io/fiff/fiff_evoked_io.h>
 #include <mne/mne/mne.h>
 #include <mne/base/log.h>
 #include <mne/viz/figures/butterfly_plot.h>

@@ -19,10 +19,10 @@
 // INCLUDES
 //=============================================================================================================
 
-#include <mne/fiff/fiff_stream.h>
+#include <mne/io/fiff/fiff_stream.h>
 #include <mne/core/info.h>
 #include <mne/core/channel_info.h>
-#include <mne/fiff/fiff_types.h>
+#include <mne/io/fiff/fiff_types.h>
 #include <mne/base/byte_stream.h>
 #include <mne/base/command_line.h>
 #include <mne/base/endian.h>

@@ -36,14 +36,14 @@
 #include <mne/fwd/compute_fwd/compute_fwd_settings.h>
 #include <mne/core/channel_name.h>
 #include <mne/core/raw.h>
-#include <mne/fiff/fiff_raw_io.h>
+#include <mne/io/fiff/fiff_raw_io.h>
 #include <mne/core/transform.h>
 #include <mne/base/string_utils.h>
 #include <mne/base/log.h>
 #include "../common/scoped_log_capture.h"
 #include <mne/mne/mne_forward_solution.h>
 #include <mne/fs/fs_label.h>
-#include <mne/fiff/fiff_trans_io.h>
+#include <mne/io/fiff/fiff_trans_io.h>
 
 //=============================================================================================================
 // QT INCLUDES

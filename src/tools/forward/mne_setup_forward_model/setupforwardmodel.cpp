@@ -39,16 +39,16 @@
 #include <mne/mne/mne_bem.h>
 #include <mne/mne/mne_bem_surface.h>
 
-#include <mne/fiff/fiff_file.h>
-#include <mne/fiff/fiff_constants.h>
-#include <mne/fiff/fiff_stream.h>
+#include <mne/io/fiff/fiff_file.h>
+#include <mne/io/fiff/fiff_constants.h>
+#include <mne/io/fiff/fiff_stream.h>
 
 #include <mne/fwd/fwd_bem_model.h>
 
 #include <mne/mne/mne_surface.h>
 #include <mne/mne/mne_triangle.h>
 
-#include <mne/fiff/fiff_byte_swap.h>
+#include <mne/io/fiff/fiff_byte_swap.h>
 #include <mne/base/byte_stream.h>
 #include <mne/base/string_utils.h>
 

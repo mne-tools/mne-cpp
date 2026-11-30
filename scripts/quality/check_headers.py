@@ -26,7 +26,7 @@ Rules
                   ``enforced`` list; all others are reported, not enforced (generation is
                   off until T13.2).
 ``access``        No library includes the access header of another library
-                  (``#include <mne/fiff/fiff.h>`` in ``src/libs/mne/inv`` fails). Headers
+                  (``#include <mne/io/io.h>`` in ``src/libs/mne/inv`` fails). Headers
                   at the access-header path that are not access headers today (the facade
                   classes ``Fiff``, ``MNE``, ``Fwd``) are listed in ``not_access_headers``.
 ``style``         Across library boundaries ``#include <mne/<lib>/file.h>``; within a

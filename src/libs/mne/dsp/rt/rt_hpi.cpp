@@ -24,7 +24,7 @@
 #include "rt_hpi.h"
 
 #include <mne/base/log.h>
-#include <mne/fiff/fiff_constants.h>
+#include <mne/io/fiff/fiff_constants.h>
 #include <mne/inv/hpi/inv_hpi_model_parameters.h>
 
 //=============================================================================================================

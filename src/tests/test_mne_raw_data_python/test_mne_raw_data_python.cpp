@@ -36,7 +36,7 @@
 #include <mne/mne/mne_deriv.h>
 #include <mne/mne/mne_deriv_set.h>
 #include <mne/mne/mne_sparse_named_matrix.h>
-#include <mne/fiff/fiff_sparse_matrix.h>
+#include <mne/io/fiff/fiff_sparse_matrix.h>
 
 //=============================================================================================================
 // QT INCLUDES

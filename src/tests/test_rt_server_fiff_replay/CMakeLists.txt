@@ -23,7 +23,7 @@ target_link_libraries(${PROJECT_NAME} PRIVATE
     mne_acq
     mne_acq_fiff
     mne_network
-    mne_fiff
+    mne_io
     Eigen3::Eigen)
 
 target_compile_definitions(${PROJECT_NAME} PRIVATE

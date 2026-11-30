@@ -22,8 +22,8 @@
 
 #include "inv_ecd_set.h"
 #include <mne/base/log.h>
-#include <mne/fiff/fiff_byte_swap.h>
-#include <mne/fiff/fiff_types.h>
+#include <mne/io/fiff/fiff_byte_swap.h>
+#include <mne/io/fiff/fiff_types.h>
 
 
 //=============================================================================================================

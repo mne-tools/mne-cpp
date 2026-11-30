@@ -20,7 +20,7 @@
 #include <mne/base/string_utils.h>
 #include <mne/channels/layoutmaker.h>
 #include <mne/channels/selectionio.h>
-#include <mne/fiff/fiff_constants.h>
+#include <mne/io/fiff/fiff_constants.h>
 #include <mne/core/info.h>
 #include <mne/mne/mne_layout.h>
 

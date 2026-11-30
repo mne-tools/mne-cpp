@@ -46,11 +46,11 @@ class GenerateExamplesTest(unittest.TestCase):
             ex = root / gen.EXAMPLES / "ex_demo"
             ex.mkdir(parents=True)
             (ex / "main.cpp").write_text(
-                '/** @brief Fit {dipoles} to <data>. */\n#include <mne/fiff/fiff.h>\n#include <mne/inv/inv.h>\n'
+                '/** @brief Fit {dipoles} to <data>. */\n#include <mne/io/io.h>\n#include <mne/inv/inv.h>\n'
                 'QCommandLineOption in({"file", "f"}, "The input <in> | {x}.", "in");\n')
             api = root / gen.API / "inv"
             api.mkdir(parents=True)
-            (root / gen.API / "fiff").mkdir()
+            (root / gen.API / "io").mkdir()
             (api / "inv-dipole.mdx").write_text("---\nsidebar_label: InvDipole\n---\nsrc/examples/ex_demo/main.cpp\n")
             out = root / "out"
             gen.generate(root, out)
@@ -58,7 +58,7 @@ class GenerateExamplesTest(unittest.TestCase):
             index = (out / "index.mdx").read_text()
         self.assertIn("Fit &#123;dipoles&#125; to &lt;data&gt;.", page)
         self.assertIn("| `--file` | The input &lt;in&gt; &#124; &#123;x&#125;. |", page)
-        self.assertIn("[Inverse](../../api/inv/index.mdx), [FIFF I/O](../../api/fiff/index.mdx)", page)
+        self.assertIn("[Inverse](../../api/inv/index.mdx), [File I/O](../../api/io/index.mdx)", page)
         self.assertIn("- [InvDipole](../../api/inv/inv-dipole.mdx)", page)
         self.assertIn("| [ex_demo](./inv/ex_demo.mdx) |", index)
         self.assertIn('## Results\n\n<ExampleResults example="ex_demo" />\n', page)
@@ -213,13 +213,13 @@ class GenerateExamplesTest(unittest.TestCase):
             root = Path(tmp)
             ex = root / gen.EXAMPLES / "ex_acq_demo"
             ex.mkdir(parents=True)
-            (ex / "main.cpp").write_text('/** @brief Stream data. */\n#include <mne/acq/acq.h>\n#include <mne/fiff/fiff.h>\n')
-            (root / gen.API / "fiff").mkdir(parents=True)
+            (ex / "main.cpp").write_text('/** @brief Stream data. */\n#include <mne/acq/acq.h>\n#include <mne/io/io.h>\n')
+            (root / gen.API / "io").mkdir(parents=True)
             out = root / "out"
             gen.generate(root, out)
             page = (out / "acq" / "ex_acq_demo.mdx").read_text()
             category = json.loads((out / "acq" / "_category_.json").read_text())
-        self.assertIn("**Libraries:** Acquisition, [FIFF I/O](../../api/fiff/index.mdx)", page)
+        self.assertIn("**Libraries:** Acquisition, [File I/O](../../api/io/index.mdx)", page)
         self.assertEqual(category["label"], "Acquisition")
 
     def test_example_in_an_unknown_library_fails_and_keeps_the_gallery(self) -> None:
@@ -227,11 +227,11 @@ class GenerateExamplesTest(unittest.TestCase):
             root = Path(tmp)
             good = root / gen.EXAMPLES / "ex_good"
             good.mkdir(parents=True)
-            (good / "main.cpp").write_text("/** @brief Good. */\n#include <mne/fiff/fiff.h>\n")
+            (good / "main.cpp").write_text("/** @brief Good. */\n#include <mne/io/io.h>\n")
             stray = root / gen.EXAMPLES / "ex_stray"
             stray.mkdir(parents=True)
             (stray / "main.cpp").write_text("/** @brief Stray. */\n#include <vector>\n")
-            committed = root / gen.OUT / "fiff" / "ex_good.mdx"
+            committed = root / gen.OUT / "io" / "ex_good.mdx"
             committed.parent.mkdir(parents=True)
             committed.write_text("committed\n")
             with self.assertRaises(ValueError) as caught:

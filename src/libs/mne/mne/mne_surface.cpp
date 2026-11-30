@@ -28,7 +28,7 @@
 #include "mne_triangle.h"
 #include "mne_proj_data.h"
 #include <mne/base/log.h>
-#include <mne/fiff/fiff_stream.h>
+#include <mne/io/fiff/fiff_stream.h>
 #include <mne/core/transform.h>
 
 //=============================================================================================================

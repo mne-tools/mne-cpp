@@ -133,7 +133,7 @@ ACQ_STD_MEMBERS_BEGIN
  * @snippet ex_acq_record/main.cpp acq_record_fiff
  * @snippet ex_acq_record/main.cpp acq_record_bids
  */
-class ACQFIFFSHARED_EXPORT AcqRecorder
+class ACQIOSHARED_EXPORT AcqRecorder
 {
 public:
     //=========================================================================================================

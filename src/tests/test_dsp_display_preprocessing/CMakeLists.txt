@@ -10,7 +10,7 @@ add_executable(${PROJECT_NAME} test_dsp_display_preprocessing.cpp)
 
 target_link_libraries(${PROJECT_NAME} PRIVATE
   mne_dsp
-  mne_fiff
+  mne_io
   mne_math
   mne_base
   Eigen3::Eigen

@@ -24,7 +24,7 @@
  * The same parser feeds @ref mne::BidsRawData and the @c mne_edf2fiff
  * converter. Each channel is scaled from its physical dimension
  * (µV, mV) into SI units, as in mne read_raw_edf, so voltages emerge
- * in volts, matching the MNE-CPP @c mne_fiff convention. A "Status" or
+ * in volts, matching the MNE-CPP @c mne_io convention. A "Status" or
  * "Trigger" channel keeps the low 17 bits of its value (raw for BDF),
  * as in mne read_raw_edf / read_raw_bdf.
  *

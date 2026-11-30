@@ -54,12 +54,12 @@
 #include "../../tools/conversion/mne_convert_ctf_markers/main.cpp"
 #undef main
 
-#include <mne/fiff/fiff_dir_node.h>
-#include <mne/fiff/fiff_tag.h>
-#include <mne/fiff/fiff_stream.h>
-#include <mne/fiff/fiff_dig_io.h>
-#include <mne/fiff/fiff_raw_io.h>
-#include <mne/fiff/fiff_cov_io.h>
+#include <mne/io/fiff/fiff_dir_node.h>
+#include <mne/io/fiff/fiff_tag.h>
+#include <mne/io/fiff/fiff_stream.h>
+#include <mne/io/fiff/fiff_dig_io.h>
+#include <mne/io/fiff/fiff_raw_io.h>
+#include <mne/io/fiff/fiff_cov_io.h>
 
 //=============================================================================================================
 // QT INCLUDES

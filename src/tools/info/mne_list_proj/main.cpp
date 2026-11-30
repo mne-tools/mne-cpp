@@ -15,17 +15,17 @@
 // INCLUDES
 //=============================================================================================================
 
-#include <mne/fiff/fiff_stream.h>
+#include <mne/io/fiff/fiff_stream.h>
 #include <mne/core/info.h>
 #include <mne/core/raw.h>
 #include <mne/core/projection.h>
 #include <mne/core/named_matrix.h>
-#include <mne/fiff/fiff_constants.h>
+#include <mne/io/fiff/fiff_constants.h>
 
 #include <mne/base/command_line.h>
 #include <mne/base/log.h>
 #include <mne/base/string_utils.h>
-#include <mne/fiff/fiff_raw_io.h>
+#include <mne/io/fiff/fiff_raw_io.h>
 
 //=============================================================================================================
 // STL INCLUDES

@@ -26,7 +26,7 @@
 
 #include <mne/base/json.h>
 #include <mne/core/info.h>
-#include <mne/fiff/fiff_stream.h>
+#include <mne/io/fiff/fiff_stream.h>
 #include <rtserver_connector/command_manager.h>
 
 //=============================================================================================================

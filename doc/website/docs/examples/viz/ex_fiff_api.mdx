@@ -12,7 +12,7 @@ FIFF library: measurement info, channels, digitizer, transforms, projectors, cov
 
 <ExampleFacts name="ex_fiff_api" />
 
-**Libraries:** [Visualization](../../api/viz/index.mdx), [FIFF I/O](../../api/fiff/index.mdx), [Data Model](../../api/core/index.mdx)
+**Libraries:** [Visualization](../../api/viz/index.mdx), [File I/O](../../api/io/index.mdx), [Data Model](../../api/core/index.mdx)
 
 ## What it demonstrates
 
@@ -48,7 +48,7 @@ The documented classes this example uses most:
 | Class | Library |
 |---|---|
 | [`Color`](../../api/viz/color.mdx) | Visualization |
-| [`FiffStream`](../../api/fiff/fiff-stream.mdx) | FIFF I/O |
+| [`FiffStream`](../../api/io/fiff-stream.mdx) | File I/O |
 | [`MeshFactory`](../../api/viz/mesh-factory.mdx) | Visualization |
 | [`Transform`](../../api/core/transform.mdx) | Data Model |
 | [`Info`](../../api/core/info.mdx) | Data Model |
@@ -79,13 +79,13 @@ The documented classes this example uses most:
 - [Projection](../../api/core/projection.mdx)
 - [TransformSet](../../api/core/transform-set.mdx)
 - [Transform](../../api/core/transform.mdx)
-- [FiffDirNode](../../api/fiff/fiff-dir-node.mdx)
-- [FiffExplain](../../api/fiff/fiff-explain.mdx)
-- [FiffId](../../api/fiff/fiff-id.mdx)
-- [FiffIO](../../api/fiff/fiff-io.mdx)
-- [FiffSparseMatrix](../../api/fiff/fiff-sparse-matrix.mdx)
-- [FiffStream](../../api/fiff/fiff-stream.mdx)
-- [FiffTag](../../api/fiff/fiff-tag.mdx)
+- [FiffDirNode](../../api/io/fiff-dir-node.mdx)
+- [FiffExplain](../../api/io/fiff-explain.mdx)
+- [FiffId](../../api/io/fiff-id.mdx)
+- [FiffIO](../../api/io/fiff-io.mdx)
+- [FiffSparseMatrix](../../api/io/fiff-sparse-matrix.mdx)
+- [FiffStream](../../api/io/fiff-stream.mdx)
+- [FiffTag](../../api/io/fiff-tag.mdx)
 - [MeshFactory](../../api/viz/mesh-factory.mdx)
 - [ViewVisibilityProfile](../../api/viz/view-visibility-profile.mdx)
 
@@ -116,33 +116,33 @@ The documented classes this example uses most:
 // INCLUDES
 //=============================================================================================================
 
-#include <mne/fiff/fiff.h>
+#include <mne/io/io.h>
 #include <mne/core/annotation_event_utils.h>
 #include <mne/core/annotations.h>
 #include <mne/core/channel_info.h>
-#include <mne/fiff/fiff_constants.h>
+#include <mne/io/fiff/fiff_constants.h>
 #include <mne/core/transform.h>
 #include <mne/core/transform_set.h>
 #include <mne/core/covariance.h>
-#include <mne/fiff/fiff_cov_io.h>
-#include <mne/fiff/fiff_montage_io.h>
+#include <mne/io/fiff/fiff_cov_io.h>
+#include <mne/io/fiff/fiff_montage_io.h>
 #include <mne/core/dig_point_set.h>
 #include <mne/core/digitizer_data.h>
-#include <mne/fiff/fiff_dir_node.h>
+#include <mne/io/fiff/fiff_dir_node.h>
 #include <mne/core/events.h>
-#include <mne/fiff/fiff_events_io.h>
-#include <mne/fiff/fiff_explain.h>
+#include <mne/io/fiff/fiff_events_io.h>
+#include <mne/io/fiff/fiff_explain.h>
 #include <mne/core/evoked_set.h>
-#include <mne/fiff/fiff_evoked_io.h>
-#include <mne/fiff/fiff_id.h>
+#include <mne/io/fiff/fiff_evoked_io.h>
+#include <mne/io/fiff/fiff_id.h>
 #include <mne/core/info.h>
-#include <mne/fiff/fiff_io.h>
+#include <mne/io/fiff/fiff_io.h>
 #include <mne/core/named_matrix.h>
 #include <mne/core/projection.h>
 #include <mne/core/raw.h>
-#include <mne/fiff/fiff_sparse_matrix.h>
-#include <mne/fiff/fiff_stream.h>
-#include <mne/fiff/fiff_tag.h>
+#include <mne/io/fiff/fiff_sparse_matrix.h>
+#include <mne/io/fiff/fiff_stream.h>
+#include <mne/io/fiff/fiff_tag.h>
 #include <mne/viz/brain/brain_snapshot.h>
 #include <mne/viz/brain/brainsurface.h>
 #include <mne/viz/brain/meshfactory.h>
@@ -150,9 +150,9 @@ The documented classes this example uses most:
 #include <mne/viz/figures/figure_writer.h>
 #include <mne/viz/figures/font_library.h>
 #include <mne/viz/figures/font_text_metrics.h>
-#include <mne/fiff/fiff_trans_io.h>
-#include <mne/fiff/fiff_annotations_io.h>
-#include <mne/fiff/fiff_raw_io.h>
+#include <mne/io/fiff/fiff_trans_io.h>
+#include <mne/io/fiff/fiff_annotations_io.h>
+#include <mne/io/fiff/fiff_raw_io.h>
 
 //=============================================================================================================
 // QT INCLUDES

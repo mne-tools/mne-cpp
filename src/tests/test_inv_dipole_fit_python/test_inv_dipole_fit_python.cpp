@@ -46,13 +46,13 @@
 #include <mne/inv/dipole_fit/inv_guess_data.h>
 #include <mne/fwd/fwd_eeg_sphere_model.h>
 #include <mne/core/evoked_set.h>
-#include <mne/fiff/fiff_evoked_io.h>
+#include <mne/io/fiff/fiff_evoked_io.h>
 #include <mne/core/raw.h>
-#include <mne/fiff/fiff_stream.h>
+#include <mne/io/fiff/fiff_stream.h>
 #include <mne/mne/mne_cov_matrix.h>
 #include <mne/mne/mne_meas_data.h>
 #include <mne/mne/mne_meas_data_set.h>
-#include <mne/fiff/fiff_raw_io.h>
+#include <mne/io/fiff/fiff_raw_io.h>
 
 //=============================================================================================================
 // QT INCLUDES

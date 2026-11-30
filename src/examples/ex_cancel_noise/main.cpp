@@ -18,15 +18,15 @@
 
 #include <math.h>
 #include <mne/base/log.h>
-#include <mne/fiff/fiff.h>
-#include <mne/fiff/fiff_evoked_io.h>
+#include <mne/io/io.h>
+#include <mne/io/fiff/fiff_evoked_io.h>
 #include <mne/mne/mne.h>
 #include <mne/viz/figures/display_list.h>
 #include <mne/viz/figures/figure_writer.h>
 #include <mne/viz/figures/font_library.h>
 #include <mne/viz/figures/font_text_metrics.h>
 #include <mne/viz/figures/line_chart.h>
-#include <mne/fiff/fiff_raw_io.h>
+#include <mne/io/fiff/fiff_raw_io.h>
 
 //=============================================================================================================
 // QT INCLUDES

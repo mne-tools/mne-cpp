@@ -33,9 +33,9 @@
 #include "mne_nearest.h"
 #include "mne_patch_info.h"
 #include <mne/mne/mne_types.h>
-#include <mne/fiff/fiff_sparse_matrix.h>
+#include <mne/io/fiff/fiff_sparse_matrix.h>
 #include <mne/core/transform.h>
-#include <mne/fiff/fiff_stream.h>
+#include <mne/io/fiff/fiff_stream.h>
 
 //=============================================================================================================
 // EIGEN INCLUDES

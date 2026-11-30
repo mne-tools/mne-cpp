@@ -12,15 +12,15 @@
 
 #include <mne/viz/brain/sensorfieldmapper.h>
 
-#include <mne/fiff/fiff_constants.h>
+#include <mne/io/fiff/fiff_constants.h>
 #include <mne/core/dig_point.h>
 #include <mne/core/info.h>
 #include <mne/core/raw.h>
 #include <mne/core/evoked.h>
 #include <mne/viz/brain/brainsurface.h>
 #include <mne/viz/backends/qt/qtconversions.h>
-#include <mne/fiff/fiff_evoked_io.h>
-#include <mne/fiff/fiff_raw_io.h>
+#include <mne/io/fiff/fiff_evoked_io.h>
+#include <mne/io/fiff/fiff_raw_io.h>
 
 #include <Eigen/Core>
 

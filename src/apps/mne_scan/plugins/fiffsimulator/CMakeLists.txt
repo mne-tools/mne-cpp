@@ -42,7 +42,7 @@ target_link_libraries(${PROJECT_NAME} PRIVATE
     mne_acq
     mne_acq_fiff
     mne_base
-    mne_fiff
+    mne_io
     Eigen3::Eigen
     scShared
     scMeas)

@@ -27,9 +27,9 @@
 #include "Utils/filteroperator.h"
 #include "Utils/sessionfilter.h"
 #include "Utils/rawsettings.h"
-#include <mne/fiff/fiff.h>
+#include <mne/io/io.h>
 #include <mne/core/evoked_set.h>
-#include <mne/fiff/fiff_evoked_io.h>
+#include <mne/io/fiff/fiff_evoked_io.h>
 #include <mne/core/raw.h>
 
 //=============================================================================================================

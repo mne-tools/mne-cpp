@@ -27,7 +27,7 @@
 #include <mne/acq/devices/acq_devices.h>
 #include <mne/acq/fiff/acq_fiff.h>
 #include <mne/core/info.h>
-#include <mne/fiff/fiff_stream.h>
+#include <mne/io/fiff/fiff_stream.h>
 #include <scMeas/realtimemultisamplearray.h>
 
 //=============================================================================================================

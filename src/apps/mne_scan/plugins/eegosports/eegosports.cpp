@@ -25,7 +25,7 @@
 #include <mne/acq/fiff/acq_fiff.h>
 #include <mne/base/string_utils.h>
 #include <mne/channels/layoutloader.h>
-#include <mne/fiff/fiff.h>
+#include <mne/io/io.h>
 #include <scMeas/realtimemultisamplearray.h>
 
 //=============================================================================================================

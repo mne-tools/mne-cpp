@@ -6,7 +6,7 @@
 #include <Eigen/Dense>
 #include <mne/connectivity/compute_connectivity.h>
 #include <mne/connectivity/connectivitysettings.h>
-#include <mne/fiff/fiff_constants.h>
+#include <mne/io/fiff/fiff_constants.h>
 #include <mne/core/info.h>
 #include <mne/connectivity/network/network.h>
 #include <mne/connectivity/metrics/correlation.h>

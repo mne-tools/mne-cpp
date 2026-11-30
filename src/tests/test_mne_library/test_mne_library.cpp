@@ -26,13 +26,13 @@
 
 #include <mne/base/log.h>
 
-#include <mne/fiff/fiff.h>
-#include <mne/fiff/fiff_stream.h>
+#include <mne/io/io.h>
+#include <mne/io/fiff/fiff_stream.h>
 #include <mne/core/raw.h>
 #include <mne/core/evoked.h>
 #include <mne/core/evoked_set.h>
 #include <mne/core/covariance.h>
-#include <mne/fiff/fiff_cov_io.h>
+#include <mne/io/fiff/fiff_cov_io.h>
 #include <mne/core/info.h>
 #include <mne/core/channel_info.h>
 #include <mne/core/transform.h>
@@ -41,7 +41,7 @@
 
 #include <mne/mne/mne.h>
 #include <mne/core/events.h>
-#include <mne/fiff/fiff_events_io.h>
+#include <mne/io/fiff/fiff_events_io.h>
 #include <mne/mne/mne_event_list.h>
 #include <mne/mne/mne_layout.h>
 #include <mne/mne/mne_inverse_operator.h>
@@ -69,8 +69,8 @@
 #include <mne/mne/mne_msh_picked.h>
 
 #include <mne/fwd/fwd_bem_model.h>
-#include <mne/fiff/fiff_dig_io.h>
-#include <mne/fiff/fiff_raw_io.h>
+#include <mne/io/fiff/fiff_dig_io.h>
+#include <mne/io/fiff/fiff_raw_io.h>
 #include <algorithm>
 #include <cmath>
 #include <numbers>

@@ -15,7 +15,7 @@ set(MNE_LIBS_REQUIRED
     mne_inv
     mne_fwd
     mne_mne
-    mne_fiff
+    mne_io
     mne_ml
     mne_pybridge
     mne_base

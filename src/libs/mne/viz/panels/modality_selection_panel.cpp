@@ -17,7 +17,7 @@
 #include "modality_selection_panel.h"
 #include "../host/settings_store.h"
 #include <mne/base/string_utils.h>
-#include <mne/fiff/fiff_constants.h>
+#include <mne/io/fiff/fiff_constants.h>
 
 //=============================================================================================================
 // STL INCLUDES

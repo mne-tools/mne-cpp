@@ -55,7 +55,7 @@ target_link_libraries(${PROJECT_NAME} PRIVATE
     inspect_mri_slices
     mne_viz_qt
     mne_channels
-    mne_fiff
+    mne_io
     mne_mri
     mne_base
     mne_math

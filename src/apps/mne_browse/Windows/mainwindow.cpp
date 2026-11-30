@@ -21,15 +21,15 @@
 #include "mainwindow.h"
 
 #include <mne/core/channel_name.h>
-#include <mne/fiff/fiff_stream.h>
+#include <mne/io/fiff/fiff_stream.h>
 #include <mne/inv/minimum_norm/inv_minimum_norm.h>
 #include <mne/inv/inv_source_estimate.h>
 #include <mne/base/byte_stream.h>
 #include <mne/base/string_utils.h>
 #include <mne/base/thread_pool.h>
 #include <mne/viz/backends/qt/viewers/helpers/channeldatamodel.h>
-#include <mne/fiff/fiff_raw_io.h>
-#include <mne/fiff/fiff_cov_io.h>
+#include <mne/io/fiff/fiff_raw_io.h>
+#include <mne/io/fiff/fiff_cov_io.h>
 
 //=============================================================================================================
 // QT INCLUDES

@@ -74,8 +74,8 @@
 // MNE INCLUDES
 //=============================================================================================================
 
-#include <mne/fiff/fiff.h>
-#include <mne/fiff/fiff_io.h>
+#include <mne/io/io.h>
+#include <mne/io/fiff/fiff_io.h>
 #include <mne/mne/mne.h>
 #include <mne/dsp/parksmcclellan.h>
 

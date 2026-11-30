@@ -18,10 +18,10 @@
 #include <mne/viz/backends/qt/3d/scene/multimodalscene.h>
 #include <mne/viz/backends/qt/3d/view/brainview.h>
 
-#include <mne/fiff/fiff_constants.h>
+#include <mne/io/fiff/fiff_constants.h>
 #include <mne/core/transform.h>
 #include <mne/core/dig_point.h>
-#include <mne/fiff/fiff_file.h>
+#include <mne/io/fiff/fiff_file.h>
 #include <mne/mne/mne_bem.h>
 #include <mne/mne/mne_icp.h>
 

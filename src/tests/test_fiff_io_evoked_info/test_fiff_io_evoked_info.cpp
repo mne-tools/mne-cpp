@@ -25,23 +25,23 @@
 
 #include <mne/base/log.h>
 
-#include <mne/fiff/fiff.h>
-#include <mne/fiff/fiff_stream.h>
+#include <mne/io/io.h>
+#include <mne/io/fiff/fiff_stream.h>
 #include <mne/core/raw.h>
 #include <mne/core/evoked.h>
 #include <mne/core/evoked_set.h>
 #include <mne/core/covariance.h>
 #include <mne/core/info.h>
 #include <mne/core/channel_info.h>
-#include <mne/fiff/fiff_io.h>
+#include <mne/io/fiff/fiff_io.h>
 #include <mne/core/digitizer_data.h>
-#include <mne/fiff/fiff_file_sharer.h>
+#include <mne/io/fiff/fiff_file_sharer.h>
 #include <mne/core/transform.h>
 #include <mne/core/dig_point.h>
-#include <mne/fiff/fiff_dig_io.h>
-#include <mne/fiff/fiff_info_io.h>
-#include <mne/fiff/fiff_evoked_io.h>
-#include <mne/fiff/fiff_raw_io.h>
+#include <mne/io/fiff/fiff_dig_io.h>
+#include <mne/io/fiff/fiff_info_io.h>
+#include <mne/io/fiff/fiff_evoked_io.h>
+#include <mne/io/fiff/fiff_raw_io.h>
 
 using namespace mne;
 using namespace Eigen;

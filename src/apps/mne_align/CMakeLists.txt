@@ -23,7 +23,7 @@ set(MNE_LIBS_REQUIRED
     mne_channels
     mne_base
     mne_math
-    mne_fiff
+    mne_io
     mne_fs
     mne_mne
     mne_viz_qt
@@ -93,7 +93,7 @@ target_link_libraries(mne_align_demo_fixtures PUBLIC
     Qt${QT_VERSION_MAJOR}::Core
     Qt${QT_VERSION_MAJOR}::Gui
     mne_acq
-    mne_fiff
+    mne_io
     Eigen3::Eigen
 )
 

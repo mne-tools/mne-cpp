@@ -23,8 +23,8 @@
 #include <mne/base/log.h>
 #include <mne/base/thread_pool.h>
 #include <mne/core/raw.h>
-#include <mne/fiff/fiff_file.h>
-#include <mne/fiff/fiff_stream.h>
+#include <mne/io/fiff/fiff_file.h>
+#include <mne/io/fiff/fiff_stream.h>
 #include <mne/mne/mne_epoch_data.h>
 #include <mne/mne/mne_epoch_data_list.h>
 

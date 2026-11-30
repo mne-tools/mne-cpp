@@ -12,7 +12,7 @@ Read the data sets of a FIFF file through the generic FiffIO interface and write
 
 <ExampleFacts name="ex_fiff_io" />
 
-**Libraries:** [Visualization](../../api/viz/index.mdx), [MNE Core](../../api/mne/index.mdx), [FIFF I/O](../../api/fiff/index.mdx), [Base](../../api/base/index.mdx)
+**Libraries:** [Visualization](../../api/viz/index.mdx), [MNE Core](../../api/mne/index.mdx), [File I/O](../../api/io/index.mdx), [Base](../../api/base/index.mdx)
 
 ## What it demonstrates
 
@@ -43,12 +43,12 @@ The documented classes this example uses most:
 | [`DisplayList`](../../api/viz/display-list.mdx) | Visualization |
 | [`Canvas`](../../api/viz/canvas.mdx) | Visualization |
 | [`Clip`](../../api/viz/clip.mdx) | Visualization |
-| [`FiffIO`](../../api/fiff/fiff-io.mdx) | FIFF I/O |
+| [`FiffIO`](../../api/io/fiff-io.mdx) | File I/O |
 | [`FigureWriter`](../../api/viz/figure-writer.mdx) | Visualization |
 
 ## Used in the API reference
 
-- [FiffIO](../../api/fiff/fiff-io.mdx)
+- [FiffIO](../../api/io/fiff-io.mdx)
 - [Clip](../../api/viz/clip.mdx)
 - [TraceBuffer](../../api/viz/trace-buffer.mdx)
 
@@ -80,9 +80,9 @@ The documented classes this example uses most:
 
 #include <mne/base/log.h>
 #include <math.h>
-#include <mne/fiff/fiff.h>
+#include <mne/io/io.h>
 #include <mne/mne/mne.h>
-#include <mne/fiff/fiff_io.h>
+#include <mne/io/fiff/fiff_io.h>
 #include <mne/viz/figures/canvas.h>
 #include <mne/viz/figures/figure_writer.h>
 #include <mne/viz/figures/font_library.h>
@@ -91,7 +91,7 @@ The documented classes this example uses most:
 #include <mne/viz/views/trace_geometry.h>
 #include <mne/viz/views/trace_markers.h>
 #include <mne/viz/views/trace_view.h>
-#include <mne/fiff/fiff_raw_io.h>
+#include <mne/io/fiff/fiff_raw_io.h>
 
 //=============================================================================================================
 // QT INCLUDES

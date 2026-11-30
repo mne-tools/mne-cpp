@@ -41,7 +41,7 @@ target_link_libraries(${PROJECT_NAME} PRIVATE
     mne_viz_qt
     mne_channels
     mne_mri
-    mne_fiff
+    mne_io
     mne_base
     mne_math
     Eigen3::Eigen

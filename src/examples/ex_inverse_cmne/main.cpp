@@ -25,7 +25,7 @@
 #include <mne/inv/minimum_norm/inv_cmne_settings.h>
 #include <mne/mne/mne_forward_solution.h>
 #include <mne/core/covariance.h>
-#include <mne/fiff/fiff_cov_io.h>
+#include <mne/io/fiff/fiff_cov_io.h>
 #include <mne/core/evoked.h>
 #include <mne/fs/fs_annotationset.h>
 #include <mne/fs/fs_label.h>
@@ -33,7 +33,7 @@
 
 #include <mne/viz/backends/qt/plots/helpers/figureexporter.h>
 #include <mne/viz/backends/qt/plots/lineplot.h>
-#include <mne/fiff/fiff_evoked_io.h>
+#include <mne/io/fiff/fiff_evoked_io.h>
 
 //=============================================================================================================
 // QT INCLUDES

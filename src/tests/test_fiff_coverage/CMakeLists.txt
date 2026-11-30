@@ -16,7 +16,7 @@ qt_add_executable(${PROJECT_NAME} MANUAL_FINALIZATION ${SOURCES})
 target_link_libraries(${PROJECT_NAME} PRIVATE
     Qt6::Core
     Qt6::Test
-    mne_fiff
+    mne_io
     mne_mne
     mne_base
     mne_math

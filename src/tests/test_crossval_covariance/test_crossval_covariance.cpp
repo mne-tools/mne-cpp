@@ -34,12 +34,12 @@
 #include <mne/base/log.h>
 #include "../common/python_guard.h"
 #include <mne/stats/stats_cov_estimators.h>
-#include <mne/fiff/fiff.h>
+#include <mne/io/io.h>
 #include <mne/core/raw.h>
 #include <mne/math/matrix_io.h>
 #include <mne/pybridge/python_test_helper.h>
 #include <mne/base/string_utils.h>
-#include <mne/fiff/fiff_raw_io.h>
+#include <mne/io/fiff/fiff_raw_io.h>
 
 //=============================================================================================================
 // QT INCLUDES

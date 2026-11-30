@@ -19,7 +19,7 @@
 #include <mne/base/log.h>
 
 #include "digitizertreeitem.h"
-#include <mne/fiff/fiff_constants.h>
+#include <mne/io/fiff/fiff_constants.h>
 
 //=============================================================================================================
 // QT INCLUDES

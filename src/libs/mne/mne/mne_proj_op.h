@@ -29,9 +29,9 @@
 #include "mne_named_matrix.h"
 #include "mne_proj_item.h"
 #include <mne/base/error.h>
-#include <mne/fiff/fiff_types.h>
-#include <mne/fiff/fiff_stream.h>
-#include <mne/fiff/fiff_dir_node.h>
+#include <mne/io/fiff/fiff_types.h>
+#include <mne/io/fiff/fiff_stream.h>
+#include <mne/io/fiff/fiff_dir_node.h>
 
 //=============================================================================================================
 // EIGEN INCLUDES

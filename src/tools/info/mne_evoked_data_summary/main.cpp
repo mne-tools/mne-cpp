@@ -16,10 +16,10 @@
 //=============================================================================================================
 
 #include <mne/core/evoked_set.h>
-#include <mne/fiff/fiff_evoked_io.h>
+#include <mne/io/fiff/fiff_evoked_io.h>
 #include <mne/core/evoked.h>
 #include <mne/core/info.h>
-#include <mne/fiff/fiff_constants.h>
+#include <mne/io/fiff/fiff_constants.h>
 #include <mne/base/command_line.h>
 #include <mne/base/string_utils.h>
 

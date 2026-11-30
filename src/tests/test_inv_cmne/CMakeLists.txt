@@ -31,7 +31,7 @@ set(MNE_LIBS_REQUIRED
   mne_ml
   mne_fwd
   mne_mne
-  mne_fiff
+  mne_io
   mne_base
   mne_math
 )

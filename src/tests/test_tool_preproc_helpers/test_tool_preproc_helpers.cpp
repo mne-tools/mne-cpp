@@ -42,18 +42,18 @@
 
 #include <mne/core/channel_name.h>
 #include <mne/core/covariance.h>
-#include <mne/fiff/fiff_cov_io.h>
-#include <mne/fiff/fiff_dir_node.h>
+#include <mne/io/fiff/fiff_cov_io.h>
+#include <mne/io/fiff/fiff_dir_node.h>
 #include <mne/core/events.h>
-#include <mne/fiff/fiff_events_io.h>
+#include <mne/io/fiff/fiff_events_io.h>
 #include <mne/core/evoked_set.h>
-#include <mne/fiff/fiff_evoked_io.h>
+#include <mne/io/fiff/fiff_evoked_io.h>
 #include <mne/core/raw.h>
-#include <mne/fiff/fiff_stream.h>
+#include <mne/io/fiff/fiff_stream.h>
 #include <mne/mne/mne_deriv.h>
 #include <mne/mne/mne_deriv_set.h>
 #include <mne/mne/mne_sparse_named_matrix.h>
-#include <mne/fiff/fiff_raw_io.h>
+#include <mne/io/fiff/fiff_raw_io.h>
 
 //=============================================================================================================
 // QT INCLUDES

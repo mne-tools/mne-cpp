@@ -28,9 +28,9 @@
 #include <anShared/Model/covariancemodel.h>
 #include <anShared/Model/mricoordmodel.h>
 #include <anShared/Model/dipolefitmodel.h>
-#include <mne/fiff/fiff_stream.h>
-#include <mne/fiff/fiff_dir_node.h>
-#include <mne/fiff/fiff_constants.h>
+#include <mne/io/fiff/fiff_stream.h>
+#include <mne/io/fiff/fiff_dir_node.h>
+#include <mne/io/fiff/fiff_constants.h>
 #include <mne/viz/backends/qt/viewers/progressview.h>
 
 //=============================================================================================================

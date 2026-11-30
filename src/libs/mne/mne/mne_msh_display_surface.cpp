@@ -29,7 +29,7 @@
 #include "mne_msh_picked.h"
 #include "mne_msh_color_scale_def.h"
 #include <mne/base/log.h>
-#include <mne/fiff/fiff_stream.h>
+#include <mne/io/fiff/fiff_stream.h>
 #include <mne/core/transform.h>
 #include <mne/core/digitizer_data.h>
 #include <mne/core/dig_point.h>

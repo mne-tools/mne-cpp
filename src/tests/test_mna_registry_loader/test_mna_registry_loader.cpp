@@ -149,7 +149,7 @@ void TestMnaRegistryLoader::testSchemaFields()
     QCOMPARE(schema.op_type, std::string("load_fiff_raw"));
     QCOMPARE(schema.binding, std::string("internal"));
     QCOMPARE(schema.category, std::string("io"));
-    QCOMPARE(schema.library, std::string("mne_fiff"));
+    QCOMPARE(schema.library, std::string("mne_io"));
     QVERIFY(!schema.description.empty());
     QVERIFY(!schema.version.empty());
     QVERIFY(schema.output_ports.size() >= 1);

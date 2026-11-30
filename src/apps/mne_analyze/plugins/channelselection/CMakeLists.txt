@@ -43,7 +43,7 @@ set(MNE_LIBS_REQUIRED
     mne_viz_qt
     mne_base
     mne_math
-    mne_fiff
+    mne_io
     mne_fs
     mne_mne
     mne_fwd

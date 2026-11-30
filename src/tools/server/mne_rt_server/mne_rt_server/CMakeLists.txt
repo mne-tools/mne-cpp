@@ -30,7 +30,7 @@ add_executable(${PROJECT_NAME} ${SOURCES} ${HEADERS})
 set(MNE_LIBS_REQUIRED
     rtserver_connector
     rtserver_fiffsimulator
-    mne_fiff
+    mne_io
     mne_base
     mne_network
     mne_math

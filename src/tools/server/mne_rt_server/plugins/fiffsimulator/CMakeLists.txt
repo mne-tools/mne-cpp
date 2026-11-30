@@ -22,7 +22,7 @@ set(MNE_LIBS_REQUIRED
     rtserver_connector
     mne_base
     mne_math
-    mne_fiff
+    mne_io
     mne_acq
     mne_acq_fiff
 )

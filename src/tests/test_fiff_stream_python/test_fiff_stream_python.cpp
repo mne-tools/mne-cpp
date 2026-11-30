@@ -25,24 +25,24 @@
 // INCLUDES
 //=============================================================================================================
 
-#include <mne/fiff/fiff_stream.h>
+#include <mne/io/fiff/fiff_stream.h>
 #include <mne/core/annotations.h>
 #include <mne/core/raw.h>
 #include <mne/core/covariance.h>
 #include <mne/core/digitizer_data.h>
 #include <mne/core/info.h>
-#include <mne/fiff/fiff_tag.h>
-#include <mne/fiff/fiff_dir_node.h>
-#include <mne/fiff/fiff_explain.h>
+#include <mne/io/fiff/fiff_tag.h>
+#include <mne/io/fiff/fiff_dir_node.h>
+#include <mne/io/fiff/fiff_explain.h>
 #include <mne/core/projection.h>
 #include <mne/core/named_matrix.h>
 #include <mne/core/transform.h>
-#include <mne/fiff/fiff_constants.h>
+#include <mne/io/fiff/fiff_constants.h>
 #include <mne/core/dig_point_set.h>
-#include <mne/fiff/fiff_trans_io.h>
-#include <mne/fiff/fiff_dig_io.h>
-#include <mne/fiff/fiff_annotations_io.h>
-#include <mne/fiff/fiff_raw_io.h>
+#include <mne/io/fiff/fiff_trans_io.h>
+#include <mne/io/fiff/fiff_dig_io.h>
+#include <mne/io/fiff/fiff_annotations_io.h>
+#include <mne/io/fiff/fiff_raw_io.h>
 
 //=============================================================================================================
 // QT INCLUDES

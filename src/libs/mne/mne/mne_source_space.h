@@ -31,7 +31,7 @@
 
 #include "mne_global.h"
 #include "mne_surface_or_volume.h"
-#include <mne/fiff/fiff_stream.h>
+#include <mne/io/fiff/fiff_stream.h>
 
 //=============================================================================================================
 // EIGEN INCLUDES

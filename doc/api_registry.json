@@ -17,12 +17,12 @@
       "sidebar_position": 0,
       "namespace": "mne"
     },
-    "fiff": {
-      "dir": "src/libs/mne/fiff",
-      "sidebar_label": "FIFF Library",
-      "origin": "mne-c",
-      "include": "fiff",
-      "dir_slug": "fiff",
+    "io": {
+      "dir": "src/libs/mne/io",
+      "sidebar_label": "IO Library",
+      "origin": "mne-c + mne-python",
+      "include": "io",
+      "dir_slug": "io",
       "sidebar_position": 1,
       "namespace": "mne"
     },
@@ -1008,8 +1008,8 @@
     },
     {
       "name": "FiffStream",
-      "module": "fiff",
-      "header": "fiff/fiff_stream.h",
+      "module": "io",
+      "header": "io/fiff/fiff_stream.h",
       "origin": "mne-c",
       "mne_c_tool": "libmne (fiff_stream.c)",
       "mne_python": "mne.io.fiff.FiffStream",
@@ -4612,8 +4612,8 @@
     },
     {
       "name": "FiffDataRef",
-      "module": "fiff",
-      "header": "fiff/fiff_data_ref.h",
+      "module": "io",
+      "header": "io/fiff/fiff_data_ref.h",
       "origin": "mne-c",
       "mne_c_tool": null,
       "mne_python": null,
@@ -4732,8 +4732,8 @@
     },
     {
       "name": "FiffDirEntry",
-      "module": "fiff",
-      "header": "fiff/fiff_dir_entry.h",
+      "module": "io",
+      "header": "io/fiff/fiff_dir_entry.h",
       "origin": "mne-c",
       "mne_c_tool": null,
       "mne_python": null,
@@ -4757,8 +4757,8 @@
     },
     {
       "name": "FiffDirNode",
-      "module": "fiff",
-      "header": "fiff/fiff_dir_node.h",
+      "module": "io",
+      "header": "io/fiff/fiff_dir_node.h",
       "origin": "mne-c",
       "mne_c_tool": null,
       "mne_python": null,
@@ -4806,8 +4806,8 @@
     },
     {
       "name": "FiffFileSharer",
-      "module": "fiff",
-      "header": "fiff/fiff_file_sharer.h",
+      "module": "io",
+      "header": "io/fiff/fiff_file_sharer.h",
       "origin": "mne-c",
       "mne_c_tool": null,
       "mne_python": null,
@@ -4830,8 +4830,8 @@
     },
     {
       "name": "FiffId",
-      "module": "fiff",
-      "header": "fiff/fiff_id.h",
+      "module": "io",
+      "header": "io/fiff/fiff_id.h",
       "origin": "mne-c",
       "mne_c_tool": null,
       "mne_python": null,
@@ -4920,8 +4920,8 @@
     },
     {
       "name": "FiffRawDir",
-      "module": "fiff",
-      "header": "fiff/fiff_raw_dir.h",
+      "module": "io",
+      "header": "io/fiff/fiff_raw_dir.h",
       "origin": "mne-c",
       "mne_c_tool": null,
       "mne_python": null,
@@ -4944,8 +4944,8 @@
     },
     {
       "name": "FiffRawSource",
-      "module": "fiff",
-      "header": "fiff/fiff_raw_io.h",
+      "module": "io",
+      "header": "io/fiff/fiff_raw_io.h",
       "origin": "mne-c",
       "mne_c_tool": null,
       "mne_python": null,
@@ -4965,8 +4965,8 @@
     },
     {
       "name": "FiffSparseMatrix",
-      "module": "fiff",
-      "header": "fiff/fiff_sparse_matrix.h",
+      "module": "io",
+      "header": "io/fiff/fiff_sparse_matrix.h",
       "origin": "mne-c",
       "mne_c_tool": null,
       "mne_python": null,
@@ -4989,8 +4989,8 @@
     },
     {
       "name": "FiffTag",
-      "module": "fiff",
-      "header": "fiff/fiff_tag.h",
+      "module": "io",
+      "header": "io/fiff/fiff_tag.h",
       "origin": "mne-c",
       "mne_c_tool": null,
       "mne_python": null,
@@ -5013,8 +5013,8 @@
     },
     {
       "name": "FiffTime",
-      "module": "fiff",
-      "header": "fiff/fiff_time.h",
+      "module": "io",
+      "header": "io/fiff/fiff_time.h",
       "origin": "mne-c",
       "mne_c_tool": null,
       "mne_python": null,
@@ -8180,8 +8180,8 @@
     },
     {
       "name": "FiffIO",
-      "module": "fiff",
-      "header": "fiff/fiff_io.h",
+      "module": "io",
+      "header": "io/fiff/fiff_io.h",
       "origin": "mne-c",
       "mne_c_tool": null,
       "mne_python": null,
@@ -9250,8 +9250,8 @@
     },
     {
       "name": "FiffExplain",
-      "module": "fiff",
-      "header": "fiff/fiff_explain.h",
+      "module": "io",
+      "header": "io/fiff/fiff_explain.h",
       "origin": "mne-c",
       "mne_c_tool": "mne_show_fiff",
       "mne_python": null,
@@ -19452,7 +19452,7 @@
           "eeg"
         ],
         "level": "intermediate",
-        "library": "fiff"
+        "library": "io"
       },
       "ex_fiff_structure": {
         "title": "Epochs, compensation and the FIFF file directory",

@@ -25,7 +25,7 @@
 #include "../common/scoped_log_capture.h"
 #include <mne/fwd/fwd_coil_set.h>
 #include <mne/core/channel_info.h>
-#include <mne/fiff/fiff_constants.h>
+#include <mne/io/fiff/fiff_constants.h>
 #include <mne/core/transform.h>
 #include <mne/core/named_matrix.h>
 #include <mne/mne/mne_source_space.h>

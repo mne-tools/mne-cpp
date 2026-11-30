@@ -32,7 +32,7 @@
 
 #include "mne_global.h"
 #include "mne_surface.h"
-#include <mne/fiff/fiff_types.h>
+#include <mne/io/fiff/fiff_types.h>
 
 //=============================================================================================================
 // EIGEN INCLUDES

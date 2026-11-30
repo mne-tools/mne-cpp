@@ -36,7 +36,7 @@
 
 #include "mri_mgh_io.h"
 #include "mri_nifti_io.h"
-#include <mne/fiff/fiff_file.h>
+#include <mne/io/fiff/fiff_file.h>
 #include <mne/base/string_utils.h>
 
 //=============================================================================================================

@@ -33,7 +33,7 @@
 #include <mne/dsp/rt/rt_inv_op.h>
 #include <mne/inv/minimum_norm/inv_cmne.h>
 #include <mne/inv/minimum_norm/inv_cmne_settings.h>
-#include <mne/fiff/fiff_trans_io.h>
+#include <mne/io/fiff/fiff_trans_io.h>
 #include <scMeas/realtimesourceestimate.h>
 #include <scMeas/realtimemultisamplearray.h>
 #include <scMeas/realtimecov.h>

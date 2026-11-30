@@ -23,12 +23,12 @@
 #include <mne/acq/fiff/acq_fiff.h>
 #include <mne/acq/fiff/acq_fiff_replay.h>
 #include <mne/acq/fiff/acq_recorder.h>
-#include <mne/fiff/fiff_constants.h>
-#include <mne/fiff/fiff_file.h>
+#include <mne/io/fiff/fiff_constants.h>
+#include <mne/io/fiff/fiff_file.h>
 #include <mne/core/raw.h>
-#include <mne/fiff/fiff_stream.h>
-#include <mne/fiff/fiff_tag.h>
-#include <mne/fiff/fiff_raw_io.h>
+#include <mne/io/fiff/fiff_stream.h>
+#include <mne/io/fiff/fiff_tag.h>
+#include <mne/io/fiff/fiff_raw_io.h>
 
 //=============================================================================================================
 // QT INCLUDES

@@ -46,7 +46,7 @@
     "mri": "MRI",
     "fs": "FreeSurfer",
     "mne": "MNE Core",
-    "fiff": "FIFF I/O",
+    "io": "File I/O",
     "core": "Data Model",
     "math": "Math",
     "channels": "Channels",
@@ -65,7 +65,7 @@
         "acq",
         "viz_qt",
         "viz",
-        "fiff",
+        "io",
         "core"
       ],
       "tasks": [
@@ -146,7 +146,7 @@
       "libraries": [
         "acq",
         "viz_qt",
-        "fiff",
+        "io",
         "core"
       ],
       "tasks": [
@@ -187,7 +187,7 @@
       "libraries": [
         "viz_qt",
         "mne",
-        "fiff",
+        "io",
         "base"
       ],
       "tasks": [
@@ -252,7 +252,7 @@
       "libraries": [
         "viz",
         "mne",
-        "fiff",
+        "io",
         "base"
       ],
       "tasks": [
@@ -294,7 +294,7 @@
         "viz_qt",
         "viz",
         "fs",
-        "fiff",
+        "io",
         "core",
         "math",
         "base"
@@ -324,7 +324,7 @@
         "viz",
         "fs",
         "mne",
-        "fiff",
+        "io",
         "core",
         "math",
         "base"
@@ -352,7 +352,7 @@
         "viz",
         "fs",
         "mne",
-        "fiff",
+        "io",
         "core",
         "base"
       ],
@@ -378,7 +378,7 @@
         "viz",
         "fs",
         "mne",
-        "fiff",
+        "io",
         "core",
         "base"
       ],
@@ -405,7 +405,7 @@
         "viz",
         "fs",
         "mne",
-        "fiff",
+        "io",
         "core",
         "base"
       ],
@@ -436,7 +436,7 @@
         "dsp",
         "fs",
         "mne",
-        "fiff",
+        "io",
         "core",
         "base"
       ],
@@ -466,7 +466,7 @@
         "viz",
         "fs",
         "mne",
-        "fiff",
+        "io",
         "core",
         "base"
       ],
@@ -513,7 +513,7 @@
         "connectivity",
         "viz",
         "mne",
-        "fiff",
+        "io",
         "core",
         "base"
       ],
@@ -537,7 +537,7 @@
       "libraries": [
         "viz_qt",
         "viz",
-        "fiff",
+        "io",
         "base"
       ],
       "tasks": [
@@ -580,7 +580,7 @@
         "viz_qt",
         "dsp",
         "mne",
-        "fiff",
+        "io",
         "base"
       ],
       "tasks": [
@@ -630,7 +630,7 @@
         "viz",
         "fs",
         "mne",
-        "fiff",
+        "io",
         "core",
         "base"
       ],
@@ -696,7 +696,7 @@
       "libraries": [
         "viz",
         "dsp",
-        "fiff",
+        "io",
         "core",
         "base"
       ],
@@ -740,7 +740,7 @@
       "libraries": [
         "viz",
         "dsp",
-        "fiff",
+        "io",
         "core",
         "base"
       ],
@@ -785,7 +785,7 @@
         "viz",
         "dsp",
         "mne",
-        "fiff",
+        "io",
         "core",
         "base"
       ],
@@ -832,7 +832,7 @@
       "libraries": [
         "viz",
         "mne",
-        "fiff",
+        "io",
         "base"
       ],
       "tasks": [
@@ -852,7 +852,7 @@
       "library": "viz",
       "libraries": [
         "viz",
-        "fiff",
+        "io",
         "core"
       ],
       "tasks": [
@@ -878,7 +878,7 @@
       "libraries": [
         "viz",
         "mne",
-        "fiff",
+        "io",
         "base"
       ],
       "tasks": [
@@ -895,13 +895,13 @@
       "name": "ex_fiff_sniffer",
       "title": "Parse a FIFF file from a memory buffer",
       "brief": "Read a FIFF file from a memory buffer with a chosen byte order and summarise its contents",
-      "url": "/docs/examples/fiff/ex_fiff_sniffer/",
-      "library": "fiff",
+      "url": "/docs/examples/io/ex_fiff_sniffer/",
+      "library": "io",
       "libraries": [
         "connectivity",
         "viz",
         "mne",
-        "fiff",
+        "io",
         "core",
         "base"
       ],
@@ -923,7 +923,7 @@
       "library": "viz",
       "libraries": [
         "viz",
-        "fiff",
+        "io",
         "core"
       ],
       "tasks": [
@@ -947,7 +947,7 @@
       "libraries": [
         "viz",
         "dsp",
-        "fiff",
+        "io",
         "base"
       ],
       "tasks": [
@@ -971,7 +971,7 @@
       "libraries": [
         "viz",
         "mne",
-        "fiff",
+        "io",
         "base"
       ],
       "tasks": [
@@ -1039,7 +1039,7 @@
         "fwd",
         "viz",
         "mne",
-        "fiff",
+        "io",
         "core",
         "base"
       ],
@@ -1066,7 +1066,7 @@
         "viz_qt",
         "fs",
         "mne",
-        "fiff",
+        "io",
         "core",
         "math",
         "base"
@@ -1091,7 +1091,7 @@
         "inv",
         "fwd",
         "viz",
-        "fiff",
+        "io",
         "core",
         "math",
         "base"
@@ -1138,7 +1138,7 @@
         "inv",
         "viz",
         "mne",
-        "fiff",
+        "io",
         "base"
       ],
       "tasks": [
@@ -1161,7 +1161,7 @@
         "viz",
         "fs",
         "mne",
-        "fiff",
+        "io",
         "core",
         "base"
       ],
@@ -1189,7 +1189,7 @@
         "viz",
         "fs",
         "mne",
-        "fiff",
+        "io",
         "core",
         "base"
       ],
@@ -1215,7 +1215,7 @@
       "libraries": [
         "inv",
         "viz",
-        "fiff",
+        "io",
         "core",
         "base"
       ],
@@ -1240,7 +1240,7 @@
       "libraries": [
         "inv",
         "viz",
-        "fiff",
+        "io",
         "core",
         "math"
       ],
@@ -1266,7 +1266,7 @@
         "viz_qt",
         "fs",
         "mne",
-        "fiff",
+        "io",
         "core"
       ],
       "tasks": [
@@ -1291,7 +1291,7 @@
         "inv",
         "viz_qt",
         "mne",
-        "fiff",
+        "io",
         "core",
         "base"
       ],
@@ -1319,7 +1319,7 @@
         "viz",
         "fs",
         "mne",
-        "fiff",
+        "io",
         "core",
         "math",
         "base"
@@ -1348,7 +1348,7 @@
         "viz",
         "fs",
         "mne",
-        "fiff",
+        "io",
         "core",
         "base"
       ],
@@ -1375,7 +1375,7 @@
         "viz",
         "fs",
         "mne",
-        "fiff",
+        "io",
         "core",
         "base"
       ],
@@ -1422,7 +1422,7 @@
         "inv",
         "viz",
         "fs",
-        "fiff",
+        "io",
         "core",
         "base"
       ],
@@ -1447,7 +1447,7 @@
       "library": "viz",
       "libraries": [
         "viz",
-        "fiff",
+        "io",
         "channels",
         "base"
       ],
@@ -1527,7 +1527,7 @@
         "viz",
         "fs",
         "mne",
-        "fiff",
+        "io",
         "core",
         "base"
       ],
@@ -1634,7 +1634,7 @@
       "libraries": [
         "viz_qt",
         "mne",
-        "fiff",
+        "io",
         "base"
       ],
       "tasks": [
@@ -1659,7 +1659,7 @@
       "libraries": [
         "viz_qt",
         "mne",
-        "fiff",
+        "io",
         "base"
       ],
       "tasks": [
@@ -1733,7 +1733,7 @@
       "libraries": [
         "viz_qt",
         "mne",
-        "fiff",
+        "io",
         "base"
       ],
       "tasks": [
@@ -1757,7 +1757,7 @@
       "library": "viz",
       "libraries": [
         "viz",
-        "fiff",
+        "io",
         "base"
       ],
       "tasks": [
@@ -1803,7 +1803,7 @@
         "viz",
         "fs",
         "mne",
-        "fiff",
+        "io",
         "core",
         "base"
       ],
@@ -1844,7 +1844,7 @@
       "libraries": [
         "viz_sdl",
         "viz",
-        "fiff",
+        "io",
         "core"
       ],
       "tasks": [
@@ -1890,7 +1890,7 @@
         "viz",
         "fs",
         "mne",
-        "fiff",
+        "io",
         "core",
         "base"
       ],
@@ -1931,7 +1931,7 @@
       "libraries": [
         "viz_qt",
         "dsp",
-        "fiff",
+        "io",
         "base"
       ],
       "tasks": [
@@ -2005,11 +2005,11 @@
         },
         {
           "name": "FiffStream",
-          "url": "/docs/api/fiff/fiff-stream/",
+          "url": "/docs/api/io/fiff-stream/",
           "methods": [
             {
               "name": "start_writing_raw",
-              "url": "/docs/api/fiff/fiff-stream/#start_writing_rawpath-info-cals-sel-bresetrange-datatype"
+              "url": "/docs/api/io/fiff-stream/#start_writing_rawpath-info-cals-sel-bresetrange-datatype"
             }
           ]
         },

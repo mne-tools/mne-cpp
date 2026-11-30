@@ -41,7 +41,7 @@
 #include "mne_mgh_tag_group.h"
 #include "mne_mgh_tag.h"
 #include <mne/base/log.h>
-#include <mne/fiff/fiff_stream.h>
+#include <mne/io/fiff/fiff_stream.h>
 #include <mne/core/transform.h>
 #include <mne/core/digitizer_data.h>
 #include <mne/core/dig_point.h>

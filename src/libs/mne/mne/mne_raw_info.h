@@ -28,8 +28,8 @@
 //=============================================================================================================
 
 #include "mne_global.h"
-#include <mne/fiff/fiff_dir_node.h>
-#include <mne/fiff/fiff_stream.h>
+#include <mne/io/fiff/fiff_dir_node.h>
+#include <mne/io/fiff/fiff_stream.h>
 
 //=============================================================================================================
 // EIGEN INCLUDES

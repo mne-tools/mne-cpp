@@ -30,7 +30,7 @@
 #include <mne/mne/mne_surface.h>
 #include <mne/mne/mne_triangle.h>
 #include <mne/mne/mne_source_space.h>
-#include <mne/fiff/fiff_stream.h>
+#include <mne/io/fiff/fiff_stream.h>
 #include <mne/core/named_matrix.h>
 #include <mne/base/string_utils.h>
 #include <mne/base/thread_pool.h>

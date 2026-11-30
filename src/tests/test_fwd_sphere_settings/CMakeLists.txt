@@ -22,7 +22,7 @@ endif()
 set(QT_REQUIRED_COMPONENT_LIBS ${QT_REQUIRED_COMPONENTS})
 list(TRANSFORM QT_REQUIRED_COMPONENT_LIBS PREPEND "Qt${QT_VERSION_MAJOR}::")
 
-set(MNE_LIBS_REQUIRED mne_fwd mne_fiff mne_mne mne_fs mne_base
+set(MNE_LIBS_REQUIRED mne_fwd mne_io mne_mne mne_fs mne_base
     mne_math)
 
 target_link_libraries(${PROJECT_NAME} PRIVATE

@@ -24,12 +24,12 @@
 //=============================================================================================================
 
 #include <mne/core/channel_name.h>
-#include <mne/fiff/fiff.h>
+#include <mne/io/io.h>
 #include <mne/base/string_utils.h>
 #include <mne/core/evoked.h>
 #include <mne/core/evoked_set.h>
 #include <mne/core/info.h>
-#include <mne/fiff/fiff_stream.h>
+#include <mne/io/fiff/fiff_stream.h>
 
 #include <mne/mne/mne.h>
 #include <mne/mne/mne_inverse_operator.h>
@@ -43,7 +43,7 @@
 
 #include <mne/base/command_line.h>
 #include <mne/base/log.h>
-#include <mne/fiff/fiff_evoked_io.h>
+#include <mne/io/fiff/fiff_evoked_io.h>
 
 //=============================================================================================================
 // EIGEN INCLUDES

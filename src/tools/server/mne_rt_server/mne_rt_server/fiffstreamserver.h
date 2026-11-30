@@ -22,7 +22,7 @@
 #include <mne/core/info.h>
 #include <rtserver_connector/command_manager.h>
 #include <mne/network/tcp_server.h>
-#include <mne/fiff/fiff_stream.h>
+#include <mne/io/fiff/fiff_stream.h>
 
 //=============================================================================================================
 // EIGEN INCLUDES

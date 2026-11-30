@@ -29,7 +29,7 @@
 #include <mne/math/linalg.h>
 #include <mne/fs/fs_label.h>
 #include <mne/base/string_utils.h>
-#include <mne/fiff/fiff_stream.h>
+#include <mne/io/fiff/fiff_stream.h>
 
 //=============================================================================================================
 // STL INCLUDES

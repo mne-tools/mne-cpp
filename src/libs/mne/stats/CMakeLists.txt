@@ -36,7 +36,7 @@ target_include_directories(${PROJECT_NAME} PUBLIC $<BUILD_INTERFACE:${CMAKE_CURR
 set(MNE_LIBS_REQUIRED 
     mne_base
     mne_math
-    mne_fiff
+    mne_io
 )
 
 target_link_libraries(${PROJECT_NAME} PRIVATE

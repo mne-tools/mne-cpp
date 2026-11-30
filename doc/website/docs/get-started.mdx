@@ -54,8 +54,8 @@ cmake --install build/developer-dynamic --prefix "$HOME/mne-cpp-sdk"
 
 The prefix now contains `include/<library>/…`, the shared libraries, and
 `lib/cmake/MNE-CPP/MNE-CPPConfig.cmake`, which defines one imported target per library —
-`MNE-CPP::mne_fiff`, `MNE-CPP::mne_dsp`, `MNE-CPP::mne_inv` and so on. Every library is also a component:
-`find_package(MNE-CPP REQUIRED COMPONENTS fiff dsp acq)` makes those libraries and the ones they use
+`MNE-CPP::mne_io`, `MNE-CPP::mne_dsp`, `MNE-CPP::mne_inv` and so on. Every library is also a component:
+`find_package(MNE-CPP REQUIRED COMPONENTS io dsp acq)` makes those libraries and the ones they use
 available. Only `mne_viz_qt`, the Qt backend of `mne_viz`, uses Qt; every other component is found and linked
 without Qt, so your program does not need Qt unless it shows MNE-CPP's widgets. Without `COMPONENTS`,
 every library is available.
@@ -80,10 +80,10 @@ project(raw_summary LANGUAGES CXX)
 set(CMAKE_CXX_STANDARD 23)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
-find_package(MNE-CPP 2.4 REQUIRED COMPONENTS fiff)
+find_package(MNE-CPP 2.4 REQUIRED COMPONENTS io)
 
 add_executable(raw_summary main.cpp)
-target_link_libraries(raw_summary PRIVATE MNE-CPP::mne_fiff)
+target_link_libraries(raw_summary PRIVATE MNE-CPP::mne_io)
 ```
 
 ```cpp title="raw_summary/main.cpp"
@@ -120,7 +120,7 @@ int main(int argc, char* argv[])
 ```
 
 Configure it with the install prefix on `CMAKE_PREFIX_PATH`; the SDK brings its own copy of Eigen, and
-`mne_fiff` needs no Qt (replace `~/mne-cpp` with your checkout):
+`mne_io` needs no Qt (replace `~/mne-cpp` with your checkout):
 
 ```bash
 cmake -S raw_summary -B raw_summary/build -DCMAKE_BUILD_TYPE=Release \

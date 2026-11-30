@@ -19,7 +19,7 @@ target_link_libraries(${PROJECT_NAME} PRIVATE
     Qt${QT_VERSION_MAJOR}::Core
     Qt${QT_VERSION_MAJOR}::Test
     Eigen3::Eigen
-    mne_fiff
+    mne_io
     mne_mne
     mne_fs
     mne_inv

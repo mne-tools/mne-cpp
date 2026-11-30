@@ -17,10 +17,10 @@
 #include "acq_fiff.h"
 
 #include "../detail/acq_fiff_codes.h"
-#include <mne/fiff/fiff_constants.h>
-#include <mne/fiff/fiff_file.h>
+#include <mne/io/fiff/fiff_constants.h>
+#include <mne/io/fiff/fiff_file.h>
 #include <mne/core/projection.h>
-#include <mne/fiff/fiff_stream.h>
+#include <mne/io/fiff/fiff_stream.h>
 
 //=============================================================================================================
 // EIGEN INCLUDES

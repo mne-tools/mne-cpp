@@ -94,7 +94,7 @@ def example_includes(examples_dir: Path) -> dict[str, list[str]]:
             continue
         example = source.relative_to(examples_dir).parts[0]
         for header in _INCLUDE_RE.findall(source.read_text(encoding="utf-8", errors="replace")):
-            # <mne/fiff/x.h> names the header fiff/x.h of src/libs/mne
+            # <mne/io/fiff/x.h> names the header fiff/x.h of src/libs/mne
             includes.setdefault(header.removeprefix("mne/"), set()).add(example)
     return {header: sorted(names) for header, names in includes.items()}
 

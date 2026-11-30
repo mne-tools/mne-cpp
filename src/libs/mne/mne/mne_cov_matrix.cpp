@@ -30,11 +30,11 @@
 #include "mne_proj_item.h"
 #include "mne_proj_op.h"
 #include <mne/base/log.h>
-#include <mne/fiff/fiff_sparse_matrix.h>
+#include <mne/io/fiff/fiff_sparse_matrix.h>
 #include <mne/core/channel_info.h>
-#include <mne/fiff/fiff_constants.h>
-#include <mne/fiff/fiff_stream.h>
-#include <mne/fiff/fiff_tag.h>
+#include <mne/io/fiff/fiff_constants.h>
+#include <mne/io/fiff/fiff_stream.h>
+#include <mne/io/fiff/fiff_tag.h>
 
 //=============================================================================================================
 // EIGEN INCLUDES

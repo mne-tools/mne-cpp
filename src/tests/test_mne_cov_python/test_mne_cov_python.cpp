@@ -36,12 +36,12 @@
 #include <mne/base/string_utils.h>
 #include <mne/mne/mne_proj_op.h>
 #include <mne/core/covariance.h>
-#include <mne/fiff/fiff_cov_io.h>
+#include <mne/io/fiff/fiff_cov_io.h>
 #include <mne/core/evoked.h>
-#include <mne/fiff/fiff_constants.h>
-#include <mne/fiff/fiff_file.h>
-#include <mne/fiff/fiff_stream.h>
-#include <mne/fiff/fiff_evoked_io.h>
+#include <mne/io/fiff/fiff_constants.h>
+#include <mne/io/fiff/fiff_file.h>
+#include <mne/io/fiff/fiff_stream.h>
+#include <mne/io/fiff/fiff_evoked_io.h>
 
 //=============================================================================================================
 // QT INCLUDES

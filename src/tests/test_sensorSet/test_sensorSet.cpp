@@ -20,7 +20,7 @@
 #include <mne/base/string_utils.h>
 #include <mne/inv/hpi/inv_sensor_set.h>
 #include <mne/core/raw.h>
-#include <mne/fiff/fiff_raw_io.h>
+#include <mne/io/fiff/fiff_raw_io.h>
 #include <mne/fwd/fwd_coil_set.h>
 
 //=============================================================================================================

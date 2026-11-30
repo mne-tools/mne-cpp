@@ -15,9 +15,9 @@
 // INCLUDES
 //=============================================================================================================
 
-#include <mne/fiff/fiff_stream.h>
-#include <mne/fiff/fiff_tag.h>
-#include <mne/fiff/fiff_dir_entry.h>
+#include <mne/io/fiff/fiff_stream.h>
+#include <mne/io/fiff/fiff_tag.h>
+#include <mne/io/fiff/fiff_dir_entry.h>
 #include <mne/core/channel_info.h>
 
 #include <mne/base/command_line.h>

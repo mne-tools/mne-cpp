@@ -22,7 +22,7 @@
 
 #include "lsladapterproducer.h"
 #include "FormFiles/lsladaptersetup.h"
-#include <mne/fiff/fiff.h>
+#include <mne/io/io.h>
 #include <scMeas/realtimemultisamplearray.h>
 #include <mne/base/thread_pool.h>
 

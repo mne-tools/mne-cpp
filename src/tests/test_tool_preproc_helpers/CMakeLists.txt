@@ -28,7 +28,7 @@ endif()
 target_link_libraries(${PROJECT_NAME} PRIVATE
     Qt${QT_VERSION_MAJOR}::Core
     Qt${QT_VERSION_MAJOR}::Test
-    mne_fiff
+    mne_io
     mne_mne
     mne_base
     mne_math

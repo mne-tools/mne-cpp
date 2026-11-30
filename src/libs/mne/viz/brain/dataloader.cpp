@@ -18,16 +18,16 @@
 
 #include "brainsurface.h"
 #include <mne/core/evoked_set.h>
-#include <mne/fiff/fiff_constants.h>
-#include <mne/fiff/fiff_stream.h>
+#include <mne/io/fiff/fiff_constants.h>
+#include <mne/io/fiff/fiff_stream.h>
 #include <mne/core/dig_point_set.h>
 #include <mne/mne/mne_bem.h>
 #include <mne/base/log.h>
 #include <mne/base/string_utils.h>
 #include <mne/fs/fs_surface.h>
-#include <mne/fiff/fiff_trans_io.h>
-#include <mne/fiff/fiff_dig_io.h>
-#include <mne/fiff/fiff_evoked_io.h>
+#include <mne/io/fiff/fiff_trans_io.h>
+#include <mne/io/fiff/fiff_dig_io.h>
+#include <mne/io/fiff/fiff_evoked_io.h>
 
 //=============================================================================================================
 // EIGEN INCLUDES

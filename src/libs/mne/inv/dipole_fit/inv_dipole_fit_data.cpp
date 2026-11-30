@@ -38,7 +38,7 @@
 #include <mne/mne/mne_meas_data_set.h>
 #include <mne/mne/mne_proj_item.h>
 #include <mne/mne/mne_cov_matrix.h>
-#include <mne/fiff/fiff_stream.h>
+#include <mne/io/fiff/fiff_stream.h>
 #include <mne/core/info.h>
 #include <mne/core/transform.h>
 #include <mne/fwd/fwd_bem_model.h>
@@ -47,8 +47,8 @@
 #include <mne/math/simplex_algorithm.h>
 #include <mne/math/sphere.h>
 #include <mne/base/string_utils.h>
-#include <mne/fiff/fiff_trans_io.h>
-#include <mne/fiff/fiff_info_io.h>
+#include <mne/io/fiff/fiff_trans_io.h>
+#include <mne/io/fiff/fiff_info_io.h>
 
 //=============================================================================================================
 // EIGEN INCLUDES

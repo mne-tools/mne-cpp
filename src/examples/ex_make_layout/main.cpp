@@ -21,14 +21,14 @@
 #include <mne/base/string_utils.h>
 #include <mne/channels/layoutloader.h>
 #include <mne/channels/layoutmaker.h>
-#include <mne/fiff/fiff.h>
+#include <mne/io/io.h>
 
 #include <mne/viz/figures/canvas.h>
 #include <mne/viz/figures/figure_writer.h>
 #include <mne/viz/figures/font_library.h>
 #include <mne/viz/figures/font_text_metrics.h>
 #include <mne/viz/figures/sensor_layout.h>
-#include <mne/fiff/fiff_raw_io.h>
+#include <mne/io/fiff/fiff_raw_io.h>
 
 //=============================================================================================================
 // STL INCLUDES

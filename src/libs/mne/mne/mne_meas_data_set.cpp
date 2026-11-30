@@ -22,7 +22,7 @@
 #include "mne_meas_data_set.h"
 
 #include <mne/base/log.h>
-#include <mne/fiff/fiff_file.h>
+#include <mne/io/fiff/fiff_file.h>
 
 //=============================================================================================================
 // STL INCLUDES

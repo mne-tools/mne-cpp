@@ -42,8 +42,8 @@ add_library(${PROJECT_NAME} ${SOURCES} ${HEADERS})
 
 target_include_directories(${PROJECT_NAME} PUBLIC $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/../..> $<INSTALL_INTERFACE:include>)
 
-# Info/Raw appear in the public headers, so consumers need mne_fiff too
-target_link_libraries(${PROJECT_NAME} PUBLIC mne_fiff mne_channels)
+# Info/Raw appear in the public headers, so consumers need mne_io too
+target_link_libraries(${PROJECT_NAME} PUBLIC mne_io mne_channels)
 target_link_libraries(${PROJECT_NAME} PRIVATE
   mne_base
   Eigen3::Eigen)

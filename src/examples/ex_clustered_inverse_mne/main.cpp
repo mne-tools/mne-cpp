@@ -39,8 +39,8 @@
 #include <mne/viz/figures/line_chart.h>
 #include <mne/math/linalg.h>
 #include <mne/base/log.h>
-#include <mne/fiff/fiff_evoked_io.h>
-#include <mne/fiff/fiff_cov_io.h>
+#include <mne/io/fiff/fiff_evoked_io.h>
+#include <mne/io/fiff/fiff_cov_io.h>
 
 //=============================================================================================================
 // QT INCLUDES

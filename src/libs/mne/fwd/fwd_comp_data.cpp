@@ -22,7 +22,7 @@
 
 #include <mne/base/log.h>
 #include <mne/mne/mne_ctf_comp_data_set.h>
-#include <mne/fiff/fiff_types.h>
+#include <mne/io/fiff/fiff_types.h>
 
 //=============================================================================================================
 // STL INCLUDES

@@ -21,13 +21,13 @@
 #include <mne/base/log.h>
 
 // FIFF
-#include <mne/fiff/fiff.h>
+#include <mne/io/io.h>
 #include <mne/core/raw.h>
 #include <mne/core/evoked_set.h>
-#include <mne/fiff/fiff_evoked_io.h>
+#include <mne/io/fiff/fiff_evoked_io.h>
 #include <mne/core/covariance.h>
-#include <mne/fiff/fiff_cov_io.h>
-#include <mne/fiff/fiff_stream.h>
+#include <mne/io/fiff/fiff_cov_io.h>
+#include <mne/io/fiff/fiff_stream.h>
 #include <mne/core/projection.h>
 #include <mne/core/events.h>
 #include <mne/core/dig_point_set.h>
@@ -38,11 +38,11 @@
 #include <mne/core/dig_point.h>
 #include <mne/core/named_matrix.h>
 #include <mne/core/channel_info.h>
-#include <mne/fiff/fiff_tag.h>
-#include <mne/fiff/fiff_data_ref.h>
+#include <mne/io/fiff/fiff_tag.h>
+#include <mne/io/fiff/fiff_data_ref.h>
 #include <mne/core/digitizer_data.h>
-#include <mne/fiff/fiff_global.h>
-#include <mne/fiff/fiff_id.h>
+#include <mne/io/io_global.h>
+#include <mne/io/fiff/fiff_id.h>
 #include <Eigen/Sparse>
 #include <QTemporaryDir>
 #include <QDataStream>
@@ -56,9 +56,9 @@
 #include <mne/fs/fs_label.h>
 #include <mne/fs/fs_colortable.h>
 #include <mne/fs/fs_global.h>
-#include <mne/fiff/fiff_trans_io.h>
-#include <mne/fiff/fiff_dig_io.h>
-#include <mne/fiff/fiff_raw_io.h>
+#include <mne/io/fiff/fiff_trans_io.h>
+#include <mne/io/fiff/fiff_dig_io.h>
+#include <mne/io/fiff/fiff_raw_io.h>
 #include <cstdlib>
 
 using namespace mne;

@@ -30,8 +30,8 @@ add_library(${PROJECT_NAME} ${SOURCES} ${HEADERS} ${PRIVATE_HEADERS})
 
 target_include_directories(${PROJECT_NAME} PUBLIC $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/../../..> $<INSTALL_INTERFACE:include>)
 
-# Info appears in acq_fiff.h, so its clients need mne_fiff too.
-target_link_libraries(${PROJECT_NAME} PUBLIC mne_acq mne_fiff mne_base)
+# Info appears in acq_fiff.h, so its clients need mne_io too.
+target_link_libraries(${PROJECT_NAME} PUBLIC mne_acq mne_io mne_base)
 target_link_libraries(${PROJECT_NAME} PRIVATE
   mne_bids
   Eigen3::Eigen)

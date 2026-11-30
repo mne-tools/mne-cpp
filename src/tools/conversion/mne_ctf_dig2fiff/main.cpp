@@ -15,8 +15,8 @@
 // INCLUDES
 //=============================================================================================================
 
-#include <mne/fiff/fiff_stream.h>
-#include <mne/fiff/fiff_file.h>
+#include <mne/io/fiff/fiff_stream.h>
+#include <mne/io/fiff/fiff_file.h>
 #include <mne/core/dig_point.h>
 #include <mne/core/transform.h>
 

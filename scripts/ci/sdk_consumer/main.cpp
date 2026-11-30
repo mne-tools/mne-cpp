@@ -10,7 +10,7 @@
  * @brief    Downstream consumer of an installed MNE-CPP SDK: acquire, filter and describe one second of data.
  *
  * Reads one second of the seeded synthetic source (mne_acq), low-pass filters every channel (mne_dsp) and
- * builds FIFF measurement info for it (mne_fiff). Exits non-zero when any step fails.
+ * builds FIFF measurement info for it (mne_io). Exits non-zero when any step fails.
  */
 
 #include <mne/acq/acq.h>

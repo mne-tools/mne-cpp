@@ -80,7 +80,7 @@ digData.pick_cardinal_fiducials(); // LPA, nasion and RPA moved into MRI coordin
 ok &= expect(digData.nfids() == 3 && (Map<Vector3f>(digData.mri_fids[0].r) - Vector3f(-0.06925742f, 0.01058946f, -0.02500086f)).norm() < 1e-6f, "DigitizerData moves the 3 cardinal fiducials into MRI coordinates");
 ````
 
-### [ex_fiff_sniffer](../../examples/fiff/ex_fiff_sniffer.mdx)
+### [ex_fiff_sniffer](../../examples/io/ex_fiff_sniffer.mdx)
 
 Read a FIFF file from a memory buffer with a chosen byte order and summarise its contents.
 

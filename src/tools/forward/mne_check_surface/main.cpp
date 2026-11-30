@@ -17,7 +17,7 @@
 
 #include <mne/mne/mne_bem.h>
 #include <mne/mne/mne_bem_surface.h>
-#include <mne/fiff/fiff_constants.h>
+#include <mne/io/fiff/fiff_constants.h>
 #include <mne/fs/fs_surface.h>
 #include <mne/base/log.h>
 #include <mne/base/command_line.h>

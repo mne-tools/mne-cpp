@@ -34,7 +34,7 @@
 
 #include "../inv_global.h"
 #include "inv_dipole_forward.h"
-#include <mne/fiff/fiff_types.h>
+#include <mne/io/fiff/fiff_types.h>
 #include <mne/mne/mne_cov_matrix.h>
 #include <mne/mne/mne_proj_op.h>
 #include <mne/fwd/fwd_types.h>

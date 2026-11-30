@@ -23,7 +23,7 @@
 #include <mne/viz/backends/qt/3d/workers/rtsourcedatacontroller.h>
 #include <mne/viz/backends/qt/3d/workers/rtsensordatacontroller.h>
 
-#include <mne/fiff/fiff.h>
+#include <mne/io/io.h>
 
 #include <Eigen/Geometry>
 

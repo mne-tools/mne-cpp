@@ -22,15 +22,15 @@
 #include <mne/mne/mne_description_parser.h>
 #include <mne/core/raw.h>
 #include <mne/core/events.h>
-#include <mne/fiff/fiff_events_io.h>
-#include <mne/fiff/fiff_evoked_io.h>
-#include <mne/fiff/fiff_stream.h>
-#include <mne/fiff/fiff_file.h>
+#include <mne/io/fiff/fiff_events_io.h>
+#include <mne/io/fiff/fiff_evoked_io.h>
+#include <mne/io/fiff/fiff_stream.h>
+#include <mne/io/fiff/fiff_file.h>
 #include <mne/mne/mne.h>
 #include <mne/base/string_utils.h>
 #include <mne/core/projection.h>
-#include <mne/fiff/fiff_raw_io.h>
-#include <mne/fiff/fiff_cov_io.h>
+#include <mne/io/fiff/fiff_raw_io.h>
+#include <mne/io/fiff/fiff_cov_io.h>
 
 //=============================================================================================================
 // STL INCLUDES

@@ -32,7 +32,7 @@
 
 #include <mne/viz/backends/qt/viewers/helpers/mneoperator.h>
 //*************************************************************************************************************
-#include <mne/fiff/fiff.h>
+#include <mne/io/io.h>
 #include <mne/mne/mne.h>
 #include <mne/dsp/filterkernel.h>
 

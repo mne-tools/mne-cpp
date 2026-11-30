@@ -31,7 +31,7 @@
 #ifndef FWD_TYPES_H
 #define FWD_TYPES_H
 
-#include <mne/fiff/fiff_types.h>
+#include <mne/io/fiff/fiff_types.h>
 
 #include "fwd_coil_set.h"
 

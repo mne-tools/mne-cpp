@@ -19,11 +19,11 @@
 #include <mne/bids/readers/bids_edf_reader.h>
 #include <mne/base/string_utils.h>
 
-#include <mne/fiff/fiff_constants.h>
+#include <mne/io/fiff/fiff_constants.h>
 #include <mne/core/raw.h>
 
 #include <mne/base/log.h>
-#include <mne/fiff/fiff_raw_io.h>
+#include <mne/io/fiff/fiff_raw_io.h>
 
 //=============================================================================================================
 // QT INCLUDES

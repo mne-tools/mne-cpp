@@ -22,11 +22,11 @@
 #include <mne/fwd/compute_fwd/compute_fwd.h>
 #include <mne/mne/mne_forward_solution.h>
 #include <mne/mne/mne.h>
-#include <mne/fiff/fiff.h>
+#include <mne/io/io.h>
 #include <mne/core/channel_name.h>
 #include <mne/core/info.h>
 #include <mne/core/named_matrix.h>
-#include <mne/fiff/fiff_raw_io.h>
+#include <mne/io/fiff/fiff_raw_io.h>
 
 //=============================================================================================================
 // QT INCLUDES

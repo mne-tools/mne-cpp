@@ -22,7 +22,7 @@
 #include <rtserver_connector/iconnector.h>
 
 #include <mne/core/info.h>
-#include <mne/fiff/fiff_stream.h>
+#include <mne/io/fiff/fiff_stream.h>
 
 //=============================================================================================================
 // STL INCLUDES

@@ -7,12 +7,12 @@
 #include <cmath>
 
 #include <mne/core/transform.h>
-#include <mne/fiff/fiff_constants.h>
+#include <mne/io/fiff/fiff_constants.h>
 #include <mne/core/covariance.h>
 #include <mne/core/evoked.h>
 #include <mne/core/evoked_set.h>
 #include <mne/core/named_matrix.h>
-#include <mne/fiff/fiff_id.h>
+#include <mne/io/fiff/fiff_id.h>
 
 using namespace mne;
 using namespace Eigen;

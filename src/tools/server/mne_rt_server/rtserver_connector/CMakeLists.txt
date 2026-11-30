@@ -36,7 +36,7 @@ set_target_properties(${PROJECT_NAME} PROPERTIES
 target_include_directories(${PROJECT_NAME} PUBLIC $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/..>)
 
 target_link_libraries(${PROJECT_NAME} PUBLIC
-    mne_fiff
+    mne_io
     mne_base
     Eigen3::Eigen)
 

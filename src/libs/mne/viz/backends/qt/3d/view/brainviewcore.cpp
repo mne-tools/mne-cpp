@@ -45,7 +45,7 @@
 #include <mne/mne/mne_bem.h>
 #include <mne/mne/mne_source_spaces.h>
 #include <mne/core/evoked_set.h>
-#include <mne/fiff/fiff_constants.h>
+#include <mne/io/fiff/fiff_constants.h>
 #include <mne/connectivity/network/network.h>
 #include <mne/viz/backends/qt/plots/helpers/sceneinput.h>
 #include <mne/viz/backends/qt/plots/helpers/scenepainter.h>

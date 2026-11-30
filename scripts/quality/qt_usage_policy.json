@@ -75,11 +75,6 @@
       "public_header_includes": 0,
       "modules": []
     },
-    "fiff": {
-      "tokens": 0,
-      "public_header_includes": 0,
-      "modules": []
-    },
     "fs": {
       "tokens": 0,
       "public_header_includes": 0,
@@ -91,6 +86,11 @@
       "modules": []
     },
     "inv": {
+      "tokens": 0,
+      "public_header_includes": 0,
+      "modules": []
+    },
+    "io": {
       "tokens": 0,
       "public_header_includes": 0,
       "modules": []

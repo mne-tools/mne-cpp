@@ -27,7 +27,7 @@
 #include "fwd_field_map.h"
 
 #include <mne/core/projection.h>
-#include <mne/fiff/fiff_file.h>
+#include <mne/io/fiff/fiff_file.h>
 
 //=============================================================================================================
 // EIGEN INCLUDES

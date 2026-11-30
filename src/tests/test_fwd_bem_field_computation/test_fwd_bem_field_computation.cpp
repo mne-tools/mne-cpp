@@ -31,8 +31,8 @@
 #include <mne/mne/mne_source_space.h>
 #include <mne/mne/mne_surface.h>
 #include <mne/mne/mne_forward_solution.h>
-#include <mne/fiff/fiff_trans_io.h>
-#include <mne/fiff/fiff_raw_io.h>
+#include <mne/io/fiff/fiff_trans_io.h>
+#include <mne/io/fiff/fiff_raw_io.h>
 
 //=============================================================================================================
 // QT INCLUDES

@@ -18,7 +18,7 @@
 
 #include <mne/base/log.h>
 
-#include <mne/fiff/fiff.h>
+#include <mne/io/io.h>
 #include <mne/core/evoked.h>
 #include <mne/core/info.h>
 
@@ -30,7 +30,7 @@
 #include <mne/inv/minimum_norm/inv_minimum_norm.h>
 
 #include <mne/fs/fs_label.h>
-#include <mne/fiff/fiff_evoked_io.h>
+#include <mne/io/fiff/fiff_evoked_io.h>
 
 //=============================================================================================================
 // QT INCLUDES

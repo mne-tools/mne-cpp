@@ -51,7 +51,7 @@ namespace mne
  *
  * @return Success, or the error of the registration.
  */
-ACQFIFFSHARED_EXPORT AcqError registerFiffScheme();
+ACQIOSHARED_EXPORT AcqError registerFiffScheme();
 
 } // namespace mne
 

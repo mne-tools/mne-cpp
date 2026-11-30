@@ -11,7 +11,7 @@ add_executable(${PROJECT_NAME} test_viz_rt_sweep.cpp)
 target_link_libraries(${PROJECT_NAME} PRIVATE
   mne_viz
   mne_dsp
-  mne_fiff
+  mne_io
   mne_base
 )
 

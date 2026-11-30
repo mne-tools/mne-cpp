@@ -39,7 +39,7 @@
 #include <mne/viz/host/trace_browser_client.h>
 #include <mne/viz/host/trace_view_client.h>
 #include <mne/core/channel_info.h>
-#include <mne/fiff/fiff_constants.h>
+#include <mne/io/fiff/fiff_constants.h>
 #include <mne/core/info.h>
 #include <mne/viz/panels/average_layout_panel.h>
 #include <mne/viz/panels/channel_selection_panel.h>

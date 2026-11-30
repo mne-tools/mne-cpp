@@ -39,8 +39,8 @@
 #include <mne/mne/mne_bem.h>
 #include <mne/mne/mne_morph_map.h>
 #include <mne/fs/fs_surface.h>
-#include <mne/fiff/fiff_stream.h>
-#include <mne/fiff/fiff_constants.h>
+#include <mne/io/fiff/fiff_stream.h>
+#include <mne/io/fiff/fiff_constants.h>
 
 //=============================================================================================================
 // QT INCLUDES

@@ -34,7 +34,7 @@
 #include "mne_global.h"
 #include "mne_hemisphere.h"
 #include <mne/core/transform.h>
-#include <mne/fiff/fiff_stream.h>
+#include <mne/io/fiff/fiff_stream.h>
 #include <mne/base/error.h>
 
 //=============================================================================================================

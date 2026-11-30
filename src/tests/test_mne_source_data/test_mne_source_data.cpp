@@ -22,8 +22,8 @@
 
 #include <mne/base/log.h>
 
-#include <mne/fiff/fiff.h>
-#include <mne/fiff/fiff_stream.h>
+#include <mne/io/io.h>
+#include <mne/io/fiff/fiff_stream.h>
 #include <mne/core/raw.h>
 #include <mne/core/evoked_set.h>
 #include <mne/core/covariance.h>
@@ -37,7 +37,7 @@
 #include <mne/mne/mne_hemisphere.h>
 #include <mne/mne/mne_epoch_data.h>
 #include <mne/mne/mne_epoch_data_list.h>
-#include <mne/fiff/fiff_raw_io.h>
+#include <mne/io/fiff/fiff_raw_io.h>
 
 using namespace mne;
 using namespace Eigen;

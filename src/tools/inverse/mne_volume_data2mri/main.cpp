@@ -15,7 +15,7 @@
 // INCLUDES
 //=============================================================================================================
 
-#include <mne/fiff/fiff.h>
+#include <mne/io/io.h>
 #include <mne/inv/inv_source_estimate.h>
 #include <mne/mne/mne.h>
 #include <mne/mne/mne_source_space.h>

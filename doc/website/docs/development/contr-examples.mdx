@@ -20,7 +20,7 @@ Register the folder in [`src/examples/CMakeLists.txt`](https://github.com/mne-to
 with `add_subdirectory(ex_<topic>)`. The file has two sections:
 
 - **Qt-free examples** come first, inside `if(NOT WASM)`. They link the libraries only, for example
-  `mne_base`, `mne_fiff` and `mne_viz`. Prefer this section for new examples.
+  `mne_base`, `mne_io` and `mne_viz`. Prefer this section for new examples.
 - **Qt examples** come after `if(NOT MNE_BUILD_QT) return() endif()`. Use it only when the example needs
   `mne_viz_qt` or another Qt module, for example for a 3-D view or a Qt widget.
 

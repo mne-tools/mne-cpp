@@ -18,8 +18,8 @@
 
 #include "fiff_types_ref.h"
 #include <mne/base/log.h>
-#include <mne/fiff/fiff.h>
-#include <mne/fiff/fiff_stream.h>
+#include <mne/io/io.h>
+#include <mne/io/fiff/fiff_stream.h>
 
 //=============================================================================================================
 // QT INCLUDES

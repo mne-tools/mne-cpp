@@ -10,7 +10,7 @@ add_executable(${PROJECT_NAME} test_viz_figure_view.cpp)
 
 target_link_libraries(${PROJECT_NAME} PRIVATE
   mne_viz
-  mne_fiff
+  mne_io
   mne_base
 )
 

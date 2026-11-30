@@ -20,10 +20,10 @@
 //=============================================================================================================
 
 #include <mne/core/channel_name.h>
-#include <mne/fiff/fiff_dir_node.h>
+#include <mne/io/fiff/fiff_dir_node.h>
 #include <mne/core/info.h>
-#include <mne/fiff/fiff_stream.h>
-#include <mne/fiff/fiff_tag.h>
+#include <mne/io/fiff/fiff_stream.h>
+#include <mne/io/fiff/fiff_tag.h>
 #include <mne/base/command_line.h>
 #include <mne/base/log.h>
 #include <mne/base/string_utils.h>

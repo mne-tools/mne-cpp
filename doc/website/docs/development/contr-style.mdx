@@ -97,7 +97,7 @@ defines a macro between includes is left for you to arrange.
 Inside `src/libs/mne`, include a header of another library as `<mne/<lib>/file.h>`
 and a header of the same library as `"file.h"`, relative to the including file;
 use `<mne/<lib>/...>` within a library only where the quoted path would need
-`../`. Never include another library's access header (`<mne/fiff/fiff.h>`): include
+`../`. Never include another library's access header (`<mne/io/io.h>`): include
 the headers the file uses. An access header `<mne/<lib>/<lib>.h>` includes every
 public header of its library (the headers its `CMakeLists.txt` installs) and no
 private one (`*_p.h`, `detail/`, `backends/`). `scripts/quality/check_headers.py`

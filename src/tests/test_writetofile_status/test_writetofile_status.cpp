@@ -19,9 +19,9 @@
 #include <writetofile/FormFiles/writetofilestatuswidget.h>
 
 #include <mne/core/channel_info.h>
-#include <mne/fiff/fiff_dir_node.h>
+#include <mne/io/fiff/fiff_dir_node.h>
 #include <mne/core/info.h>
-#include <mne/fiff/fiff_stream.h>
+#include <mne/io/fiff/fiff_stream.h>
 
 #include <QApplication>
 #include <QFile>

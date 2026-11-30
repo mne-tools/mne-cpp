@@ -35,7 +35,7 @@
 //=============================================================================================================
 
 #include "../fwd_global.h"
-#include <mne/fiff/fiff_constants.h>
+#include <mne/io/fiff/fiff_constants.h>
 #include <mne/core/info.h>
 #include <mne/core/transform.h>
 

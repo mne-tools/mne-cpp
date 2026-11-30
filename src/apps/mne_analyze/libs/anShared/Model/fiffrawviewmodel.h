@@ -26,8 +26,8 @@
 #include "../anshared_global.h"
 #include "../Utils/types.h"
 #include "abstractmodel.h"
-#include <mne/fiff/fiff_io.h>
-#include <mne/fiff/fiff_file_sharer.h>
+#include <mne/io/fiff/fiff_io.h>
+#include <mne/io/fiff/fiff_file_sharer.h>
 #include <mne/dsp/filterkernel.h>
 
 //=============================================================================================================

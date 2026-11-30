@@ -41,7 +41,7 @@ set(MNE_LIBS_REQUIRED
     anShared
     mne_viz_qt
     mne_dsp
-    mne_fiff
+    mne_io
     mne_base
     mne_math
     mne_mne

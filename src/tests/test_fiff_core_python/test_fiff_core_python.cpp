@@ -50,15 +50,15 @@
 #include <mne/core/compensation.h>
 #include <mne/core/transform.h>
 #include <mne/core/transform_set.h>
-#include <mne/fiff/fiff_stream.h>
-#include <mne/fiff/fiff_sparse_matrix.h>
-#include <mne/fiff/fiff_constants.h>
+#include <mne/io/fiff/fiff_stream.h>
+#include <mne/io/fiff/fiff_sparse_matrix.h>
+#include <mne/io/fiff/fiff_constants.h>
 #include <mne/core/events.h>
-#include <mne/fiff/fiff_events_io.h>
-#include <mne/fiff/fiff_trans_io.h>
+#include <mne/io/fiff/fiff_events_io.h>
+#include <mne/io/fiff/fiff_trans_io.h>
 #include <mne/core/projection.h>
-#include <mne/fiff/fiff_evoked_io.h>
-#include <mne/fiff/fiff_raw_io.h>
+#include <mne/io/fiff/fiff_evoked_io.h>
+#include <mne/io/fiff/fiff_raw_io.h>
 
 //=============================================================================================================
 // QT INCLUDES

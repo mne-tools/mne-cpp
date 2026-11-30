@@ -64,7 +64,8 @@ middle, and visualization at the top.
 | [**Report**](/docs/api/report/) | `mne` | Self-contained HTML reports of analysis results, like `mne.Report` |
 | [**Math**](/docs/api/math/) | `mne` | Mathematical algorithms and geometry: linear algebra, optimization, spectral estimation, K-Means, sphere fitting |
 | [**Fs**](/docs/api/fs/) | `mne` | FreeSurfer surface and annotation I/O |
-| [**Fiff**](/docs/api/fiff/) | `mne` | FIFF file I/O and data structures (raw, epochs, evoked, covariance, forward) |
+| [**Core**](/docs/api/core/) | `mne` | The data model independent of file formats: measurement info, channels, digitization, transforms, projections, compensation, raw data, epochs, evoked responses, covariance, events, annotations |
+| [**IO**](/docs/api/io/) | `mne` | File formats of the data model: FIFF (`io/fiff`) — reading and writing raw data, evoked responses, covariances, transforms, events and annotations |
 | [**Mne**](/docs/api/mne/) | `mne` | Core MNE data structures: source spaces, source estimates, hemispheres |
 | [**Mri**](/docs/api/mri/) | `mne` | MRI volume and coordinate-system I/O (volumes, voxel geometry, transforms) |
 | [**Bids**](/docs/api/bids/) | `mne` | BIDS dataset reading, writing, path construction, and sidecar metadata handling for iEEG/EEG/MEG |
@@ -149,8 +150,8 @@ surface and the docs stay in lock-step.
    ```json
    {
      "name": "MyClass",
-     "module": "fiff",
-     "header": "fiff/my_class.h",
+     "module": "io",
+     "header": "io/fiff/my_class.h",
      "origin": "custom",
      "documented": true,
      "sidebar_position": 50,

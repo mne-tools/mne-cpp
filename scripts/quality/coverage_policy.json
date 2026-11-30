@@ -7,7 +7,7 @@
     "src/libs/mne/acq/": 90.5,
     "src/libs/mne/core/": 90.5,
     "src/libs/mne/dsp/": 94.5,
-    "src/libs/mne/fiff/": 90.5,
+    "src/libs/mne/io/": 90.5,
     "src/libs/mne/fwd/": 91.5,
     "src/libs/mne/inv/": 92.5,
     "src/libs/mne/mne/": 90.5
@@ -71,7 +71,7 @@
     "src/libs/mne/connectivity/": 91.0,
     "src/libs/mne/core/": 91.0,
     "src/libs/mne/dsp/": 95.0,
-    "src/libs/mne/fiff/": 91.0,
+    "src/libs/mne/io/": 91.0,
     "src/libs/mne/fs/": 92.0,
     "src/libs/mne/fwd/": 92.0,
     "src/libs/mne/inv/": 93.0,

@@ -22,8 +22,8 @@
 #include <mne/core/raw.h>
 #include <mne/core/info.h>
 #include <mne/core/channel_info.h>
-#include <mne/fiff/fiff_constants.h>
-#include <mne/fiff/fiff_raw_io.h>
+#include <mne/io/fiff/fiff_constants.h>
+#include <mne/io/fiff/fiff_raw_io.h>
 #include <numbers>
 
 using namespace mne;

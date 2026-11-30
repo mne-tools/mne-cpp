@@ -20,7 +20,7 @@
 #include "eventmodel.h"
 
 #include <mne/core/events.h>
-#include <mne/fiff/fiff_events_io.h>
+#include <mne/io/fiff/fiff_events_io.h>
 #include <mne/base/string_utils.h>
 
 //=============================================================================================================
