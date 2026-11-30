@@ -3,38 +3,38 @@
  * SPDX-License-Identifier: BSD-3-Clause
  * Copyright (c) 2026 MNE-CPP Authors
  *
- * @file     bids_abstract_format_reader.h
+ * @file     raw_reader.h
  * @author   Christoph Dinh <christoph.dinh@mne-cpp.org>
  * @since    2.1.0
  * @date     March 2026
- * @brief    Strategy interface for format-specific raw-data readers (BrainVision, EDF, …) consumed by @ref mne::BidsRawData.
+ * @brief    Interface of the raw-data readers of the file formats (EDF, BrainVision, …) of mne_io.
  *
- * BIDS allows several wire formats for electrophysiology raw data
+ * Electrophysiology raw data come in several formats besides FIFF
  * (BrainVision @c .vhdr triplets and @c .edf are by far the most common
- * for iEEG; @c .set and @c .nwb are also permitted). @ref
- * mne::AbstractFormatReader is the polymorphic interface every
- * concrete reader implements so @ref mne::BidsRawData can drive
- * them uniformly: @ref mne::AbstractFormatReader::open "open" parses the format-specific header,
- * @ref mne::AbstractFormatReader::info "info" emits a populated @c mne::Info, @ref
- * mne::AbstractFormatReader::read_raw_segment "read_raw_segment" returns a calibrated @c (n_channels × n_samples)
- * matrix in physical units, and @ref mne::AbstractFormatReader::to_fiff_raw_data "to_fiff_raw_data" assembles the
+ * for iEEG; @c .set and @c .nwb are also permitted in BIDS). @ref
+ * mne::RawReader is the polymorphic interface every concrete reader
+ * implements so its users (@ref mne::BidsRawData among them) can drive
+ * them uniformly: @ref mne::RawReader::open "open" parses the format-specific header,
+ * @ref mne::RawReader::info "info" emits a populated @c mne::Info, @ref
+ * mne::RawReader::read_raw_segment "read_raw_segment" returns a calibrated @c (n_channels × n_samples)
+ * matrix in physical units, and @ref mne::RawReader::to_raw "to_raw" assembles the
  * whole recording into a @c mne::Raw ready to hand to MNE-CPP's
- * filtering / source-localisation stack. @ref mne::AbstractFormatReader::format_name "format_name" and
- * @ref mne::AbstractFormatReader::supports_extension "supports_extension" power the dispatch implemented by @ref
- * mne::BidsRawData::create_reader.
+ * filtering / source-localisation stack. @ref mne::RawReader::format_name "format_name" and
+ * @ref mne::RawReader::supports_extension "supports_extension" let a caller choose the reader
+ * of a file.
  *
  * Readers are owned through @c std::unique_ptr because the concrete
  * readers keep the underlying file open for lazy segment reads.
  */
 
-#ifndef BIDS_ABSTRACT_FORMAT_READER_H
-#define BIDS_ABSTRACT_FORMAT_READER_H
+#ifndef IO_RAW_READER_H
+#define IO_RAW_READER_H
 
 //=============================================================================================================
 // INCLUDES
 //=============================================================================================================
 
-#include "../bids_global.h"
+#include "io_global.h"
 
 #include <mne/core/info.h>
 #include <mne/core/raw.h>
@@ -61,17 +61,18 @@ namespace mne
 
 //=============================================================================================================
 /**
- * @brief The AbstractFormatReader class provides a common interface for reading raw neurophysiology
- *        data from various file formats (EDF, BrainVision, etc.) used in BIDS datasets.
+ * @brief The RawReader class provides a common interface for reading raw neurophysiology
+ *        data from various file formats (EDF, BrainVision, etc.).
  *
- *        Subclasses implement format-specific parsing and expose the data uniformly as FIFF structures.
+ *        Subclasses implement format-specific parsing and expose the data uniformly in the data model of
+ *        mne_core (Info, Raw).
  *
  * @snippet ex_bids/main.cpp edf_reader_usage
  */
-class BIDSSHARED_EXPORT AbstractFormatReader
+class IOSHARED_EXPORT RawReader
 {
 public:
-    virtual ~AbstractFormatReader() = default;
+    virtual ~RawReader() = default;
 
     //=========================================================================================================
     /**
@@ -118,7 +119,7 @@ public:
     virtual bool supports_extension(std::string_view extension) const = 0;
 
     /** @return The whole recording as Raw: info, calibrations and sample bounds. */
-    mne::Raw to_fiff_raw_data() const
+    mne::Raw to_raw() const
     {
         mne::Raw raw;
         raw.info = info();
@@ -132,9 +133,9 @@ public:
     }
 
 protected:
-    AbstractFormatReader() = default;
+    RawReader() = default;
 };
 
 } // namespace mne
 
-#endif // BIDS_ABSTRACT_FORMAT_READER_H
+#endif // IO_RAW_READER_H

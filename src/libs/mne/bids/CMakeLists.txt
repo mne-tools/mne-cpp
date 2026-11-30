@@ -17,8 +17,6 @@ set(SOURCES
   bids_dataset_description.cpp
   bids_raw_data.cpp
   bids_implantation.cpp
-  readers/bids_edf_reader.cpp
-  readers/bids_brain_vision_reader.cpp
 )
 
 set(HEADERS
@@ -33,9 +31,6 @@ set(HEADERS
   bids_dataset_description.h
   bids_raw_data.h
   bids_implantation.h
-  readers/bids_abstract_format_reader.h
-  readers/bids_edf_reader.h
-  readers/bids_brain_vision_reader.h
 )
 
 add_library(${PROJECT_NAME} ${SOURCES} ${HEADERS})

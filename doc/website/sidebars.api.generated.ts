@@ -65,6 +65,12 @@ const apiSidebar: SidebarsConfig['apiSidebar'] = [
       link: {type: 'doc', id: 'api/io/index'},
       items: [
         'api/io/fiff-stream',
+        'api/io/raw-reader',
+        'api/io/brain-vision-reader',
+        'api/io/edf-reader',
+        'api/io/brain-vision-channel-info',
+        'api/io/brain-vision-marker',
+        'api/io/edf-channel-info',
         'api/io/fiff-data-ref',
         'api/io/fiff-dir-entry',
         'api/io/fiff-dir-node',
@@ -460,18 +466,12 @@ const apiSidebar: SidebarsConfig['apiSidebar'] = [
       items: [
         'api/bids/bids-path',
         'api/bids/bids-raw-data',
-        'api/bids/abstract-format-reader',
         'api/bids/bids-tsv',
-        'api/bids/brain-vision-reader',
-        'api/bids/edf-reader',
         'api/bids/bids-channel',
         'api/bids/bids-coordinate-system',
         'api/bids/bids-dataset-description',
         'api/bids/bids-electrode',
-        'api/bids/bids-event',
-        'api/bids/brain-vision-channel-info',
-        'api/bids/brain-vision-marker',
-        'api/bids/edf-channel-info'
+        'api/bids/bids-event'
       ],
     },
     {

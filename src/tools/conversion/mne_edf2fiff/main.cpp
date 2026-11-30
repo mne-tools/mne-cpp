@@ -8,14 +8,14 @@
  *           Simon Heinke <simon.heinke@tu-ilmenau.de>;
  *           Matti Hamalainen <msh@nmr.mgh.harvard.edu>
  * @date     April, 2019
- * @brief    Converts EDF/EDF+ and BDF recordings to FIFF via mne::EDFReader.
+ * @brief    Converts EDF/EDF+ and BDF recordings to FIFF via mne::EdfReader.
  */
 
 //=============================================================================================================
 // INCLUDES
 //=============================================================================================================
 
-#include <mne/bids/readers/bids_edf_reader.h>
+#include <mne/io/edf/edf_reader.h>
 #include <mne/io/fiff/fiff_file.h>
 #include <mne/core/raw.h>
 #include <mne/io/fiff/fiff_stream.h>
@@ -69,7 +69,7 @@ int main(int argc, char* argv[])
     }
 
     const std::filesystem::path inputPath = mne::path_from_utf8(sInputFile);
-    EDFReader reader;
+    EdfReader reader;
     if (!reader.supports_extension(mne::utf8_from_path(inputPath.extension()))) {
         Log::critical("Not an EDF or BDF file: {}", sInputFile);
         return 1;
@@ -82,7 +82,7 @@ int main(int argc, char* argv[])
         sOutputFile = sInputFile.substr(0, sInputFile.rfind('.')) + ".fif";
     }
 
-    const Raw fiffRaw = reader.to_fiff_raw_data();
+    const Raw fiffRaw = reader.to_raw();
     RowVectorXd cals;
     auto outfid = FiffStream::start_writing_raw(mne::path_from_utf8(sOutputFile), fiffRaw.info, cals);
     if (!outfid) {

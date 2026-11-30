@@ -3,25 +3,25 @@
  * SPDX-License-Identifier: BSD-3-Clause
  * Copyright (c) 2019-2026 MNE-CPP Authors
  *
- * @file     bids_edf_reader.cpp
+ * @file     edf_reader.cpp
  * @author   Christoph Dinh <christoph.dinh@mne-cpp.org>;
  *           Simon Heinke <Simon.Heinke@tu-ilmenau.de>;
  *           Matti Hamalainen <msh@nmr.mgh.harvard.edu>
  * @since    2.1.0
  * @date     March 2019
- * @brief    Implementation of @ref mne::EDFReader — European Data Format (EDF / EDF+) parser behind @ref mne::AbstractFormatReader.
+ * @brief    Implementation of @ref mne::EdfReader — European Data Format (EDF / EDF+) parser behind @ref mne::RawReader.
  */
 
 //=============================================================================================================
 // INCLUDES
 //=============================================================================================================
 
-#include "bids_edf_reader.h"
+#include "edf_reader.h"
 #include <mne/base/byte_stream.h>
 #include <mne/base/log.h>
 #include <mne/base/string_utils.h>
 
-#include <mne/io/fiff/fiff_constants.h>
+#include <mne/core/constants.h>
 
 //=============================================================================================================
 // STL INCLUDES
@@ -78,7 +78,7 @@ std::optional<std::chrono::sys_days> civilDate(std::optional<int> day, std::opti
 
 //=============================================================================================================
 
-std::optional<std::chrono::sys_time<std::chrono::microseconds>> EDFReader::parse_start_date(std::string_view recordingId,
+std::optional<std::chrono::sys_time<std::chrono::microseconds>> EdfReader::parse_start_date(std::string_view recordingId,
                                                                                             std::string_view startDate,
                                                                                             std::string_view startTime)
 {
@@ -122,7 +122,7 @@ std::optional<std::chrono::sys_time<std::chrono::microseconds>> EDFReader::parse
 }
 
 //=============================================================================================================
-// EDFChannelInfo
+// EdfChannelInfo
 //=============================================================================================================
 
 namespace
@@ -144,7 +144,7 @@ std::string headerText(std::string_view field)
 
 //=============================================================================================================
 
-ChannelInfo EDFChannelInfo::to_fiff_ch_info() const
+ChannelInfo EdfChannelInfo::to_channel_info() const
 {
     ChannelInfo info;
 
@@ -190,7 +190,7 @@ ChannelInfo EDFChannelInfo::to_fiff_ch_info() const
 
 //=============================================================================================================
 
-float EDFChannelInfo::to_si() const
+float EdfChannelInfo::to_si() const
 {
     // mne read_raw_edf: µV (micro sign, Greek mu, Shift-JIS mu) and uV are 1e-6, mV 1e-3, anything else 1
     if (isAutoStimLabel(label)) {
@@ -207,27 +207,27 @@ float EDFChannelInfo::to_si() const
 }
 
 //=============================================================================================================
-// EDFReader
+// EdfReader
 //=============================================================================================================
 
-EDFReader::EDFReader() = default;
+EdfReader::EdfReader() = default;
 
-EDFReader::~EDFReader() = default;
+EdfReader::~EdfReader() = default;
 
 //=============================================================================================================
 
-bool EDFReader::open(const std::filesystem::path& path)
+bool EdfReader::open(const std::filesystem::path& path)
 {
     m_file = mne::FileByteStream::open(path, mne::FileByteStream::Mode::Read);
     if (!m_file) {
-        mne::Log::warning("[EDFReader::open] Could not open file: {}", mne::utf8_from_path(path));
+        mne::Log::warning("[EdfReader::open] Could not open file: {}", mne::utf8_from_path(path));
         return false;
     }
 
     // Like mne, the extension decides between EDF (16 bit) and BDF (24 bit)
     m_bytesPerSample = mne::iequals(mne::utf8_from_path(path.extension()), ".bdf") ? 3 : 2;
     if (!parse_header()) {
-        mne::Log::warning("[EDFReader::open] Not an EDF/BDF header: {}", mne::utf8_from_path(path));
+        mne::Log::warning("[EdfReader::open] Not an EDF/BDF header: {}", mne::utf8_from_path(path));
         m_file.reset();
         return false;
     }
@@ -236,7 +236,7 @@ bool EDFReader::open(const std::filesystem::path& path)
 
 //=============================================================================================================
 
-bool EDFReader::parse_header()
+bool EdfReader::parse_header()
 {
     // Fixed part: version 8, patient 80, recording 80, start date 8, start time 8, header bytes 8, reserved 44,
     // record count 8, record duration 8, signal count 4
@@ -276,30 +276,30 @@ bool EDFReader::parse_header()
         return false;
     }
     cursor = 0;
-    m_allChannels.assign(count, EDFChannelInfo{});
+    m_allChannels.assign(count, EdfChannelInfo{});
     const auto column = [&](std::size_t width, auto assign) {
-        for (EDFChannelInfo& ch : m_allChannels) {
+        for (EdfChannelInfo& ch : m_allChannels) {
             assign(ch, field(width));
         }
     };
-    column(16, [](EDFChannelInfo& ch, std::string_view v) { ch.label = headerText(v); });
-    column(80, [](EDFChannelInfo& ch, std::string_view v) { ch.transducerType = headerText(v); });
-    column(8, [](EDFChannelInfo& ch, std::string_view v) { ch.physicalDimension = headerText(v); });
-    column(8, [](EDFChannelInfo& ch, std::string_view v) { ch.physicalMin = static_cast<float>(mne::to_double(v).value_or(0.0)); });
-    column(8, [](EDFChannelInfo& ch, std::string_view v) { ch.physicalMax = static_cast<float>(mne::to_double(v).value_or(0.0)); });
-    column(8, [](EDFChannelInfo& ch, std::string_view v) { ch.digitalMin = mne::to_int(v).value_or(0); });
-    column(8, [](EDFChannelInfo& ch, std::string_view v) { ch.digitalMax = mne::to_int(v).value_or(0); });
-    column(80, [](EDFChannelInfo& ch, std::string_view v) { ch.prefiltering = headerText(v); });
-    column(8, [](EDFChannelInfo& ch, std::string_view v) { ch.samplesPerRecord = mne::to_int(v).value_or(0); });
+    column(16, [](EdfChannelInfo& ch, std::string_view v) { ch.label = headerText(v); });
+    column(80, [](EdfChannelInfo& ch, std::string_view v) { ch.transducerType = headerText(v); });
+    column(8, [](EdfChannelInfo& ch, std::string_view v) { ch.physicalDimension = headerText(v); });
+    column(8, [](EdfChannelInfo& ch, std::string_view v) { ch.physicalMin = static_cast<float>(mne::to_double(v).value_or(0.0)); });
+    column(8, [](EdfChannelInfo& ch, std::string_view v) { ch.physicalMax = static_cast<float>(mne::to_double(v).value_or(0.0)); });
+    column(8, [](EdfChannelInfo& ch, std::string_view v) { ch.digitalMin = mne::to_int(v).value_or(0); });
+    column(8, [](EdfChannelInfo& ch, std::string_view v) { ch.digitalMax = mne::to_int(v).value_or(0); });
+    column(80, [](EdfChannelInfo& ch, std::string_view v) { ch.prefiltering = headerText(v); });
+    column(8, [](EdfChannelInfo& ch, std::string_view v) { ch.samplesPerRecord = mne::to_int(v).value_or(0); });
 
     if (m_numBytesInHeader != static_cast<long>(fixedBytes + count * bytesPerSignal)) {
-        mne::Log::warning("[EDFReader::parse_header] Header byte count mismatch: read {} expected {}", fixedBytes + count * bytesPerSignal, m_numBytesInHeader);
+        mne::Log::warning("[EdfReader::parse_header] Header byte count mismatch: read {} expected {}", fixedBytes + count * bytesPerSignal, m_numBytesInHeader);
     }
 
     m_numBytesPerDataRecord = 0;
     long maxSamplesPerRecord = 0;
     for (std::size_t i = 0; i < count; ++i) {
-        EDFChannelInfo& ch = m_allChannels[i];
+        EdfChannelInfo& ch = m_allChannels[i];
         ch.channelNumber = static_cast<int>(i);
         ch.sampleCount = ch.samplesPerRecord * m_numDataRecords;
         ch.frequency = recordDuration > 0.0f ? static_cast<float>(ch.samplesPerRecord) / recordDuration : 0.0f;
@@ -309,7 +309,7 @@ bool EDFReader::parse_header()
 
     // Measurement channels are those with the highest sample rate
     m_measChannels.clear();
-    for (EDFChannelInfo& ch : m_allChannels) {
+    for (EdfChannelInfo& ch : m_allChannels) {
         ch.isMeasurement = ch.samplesPerRecord == maxSamplesPerRecord;
         if (ch.isMeasurement) {
             m_measChannels.push_back(ch);
@@ -320,14 +320,14 @@ bool EDFReader::parse_header()
 
 //=============================================================================================================
 
-Info EDFReader::info() const
+Info EdfReader::info() const
 {
     Info info;
     info.nchan = static_cast<int>(m_measChannels.size());
     info.chs.reserve(m_measChannels.size());
     info.ch_names.reserve(m_measChannels.size());
-    for (const EDFChannelInfo& ch : m_measChannels) {
-        info.chs.push_back(ch.to_fiff_ch_info());
+    for (const EdfChannelInfo& ch : m_measChannels) {
+        info.chs.push_back(ch.to_channel_info());
         info.ch_names.push_back(info.chs.back().ch_name);
     }
     info.sfreq = sfreq();
@@ -339,16 +339,16 @@ Info EDFReader::info() const
 
 //=============================================================================================================
 
-MatrixXf EDFReader::read_raw_segment(long first, long last) const
+MatrixXf EdfReader::read_raw_segment(long first, long last) const
 {
     if (!m_file) {
-        mne::Log::warning("[EDFReader::read_raw_segment] File not open");
+        mne::Log::warning("[EdfReader::read_raw_segment] File not open");
         return MatrixXf();
     }
 
     const long total = sample_count();
     if (first < 0 || first >= total || last < 0 || last > total) {
-        mne::Log::warning("[EDFReader::read_raw_segment] Index out of bounds: {} - {}", first, last);
+        mne::Log::warning("[EdfReader::read_raw_segment] Index out of bounds: {} - {}", first, last);
         return MatrixXf();
     }
     const long numSamples = last - first;
@@ -365,14 +365,14 @@ MatrixXf EDFReader::read_raw_segment(long first, long last) const
     std::vector<unsigned char> records(static_cast<std::size_t>(numRecords) * recordBytes);
     m_file->seek(static_cast<std::uint64_t>(m_numBytesInHeader) + static_cast<std::uint64_t>(firstRecord) * recordBytes);
     if (m_file->read(records.data(), records.size()) != records.size()) {
-        mne::Log::warning("[EDFReader::read_raw_segment] File ends before sample {}", last);
+        mne::Log::warning("[EdfReader::read_raw_segment] File ends before sample {}", last);
     }
 
     // Channels are interleaved per record; demultiplex and scale the measurement channels
     MatrixXf result(static_cast<Index>(m_measChannels.size()), numSamples);
     Index row = 0;
     long channelOffset = 0;
-    for (const EDFChannelInfo& ch : m_allChannels) {
+    for (const EdfChannelInfo& ch : m_allChannels) {
         if (ch.isMeasurement) {
             const double digRange = static_cast<double>(ch.digitalMax - ch.digitalMin);
             const double physRange = static_cast<double>(ch.physicalMax) - ch.physicalMin;
@@ -406,35 +406,35 @@ MatrixXf EDFReader::read_raw_segment(long first, long last) const
 
 //=============================================================================================================
 
-long EDFReader::sample_count() const
+long EdfReader::sample_count() const
 {
     return m_measChannels.empty() ? 0 : m_measChannels.front().sampleCount;
 }
 
 //=============================================================================================================
 
-float EDFReader::sfreq() const
+float EdfReader::sfreq() const
 {
     return m_measChannels.empty() ? 0.0f : m_measChannels.front().frequency;
 }
 
 //=============================================================================================================
 
-int EDFReader::channel_count() const
+int EdfReader::channel_count() const
 {
     return static_cast<int>(m_measChannels.size());
 }
 
 //=============================================================================================================
 
-std::string_view EDFReader::format_name() const
+std::string_view EdfReader::format_name() const
 {
     return "EDF";
 }
 
 //=============================================================================================================
 
-bool EDFReader::supports_extension(std::string_view extension) const
+bool EdfReader::supports_extension(std::string_view extension) const
 {
     return mne::iequals(extension, ".edf") || mne::iequals(extension, ".bdf");
 }

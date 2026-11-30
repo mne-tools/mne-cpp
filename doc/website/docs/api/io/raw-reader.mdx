@@ -1,26 +1,26 @@
 ---
-id: edf-reader
-title: "mne::EDFReader"
-sidebar_label: EDFReader
-sidebar_position: 6
+id: raw-reader
+title: "mne::RawReader"
+sidebar_label: RawReader
+sidebar_position: 3
 ---
 
-# EDFReader
+# RawReader
 
-**Namespace:** `mne` &nbsp;·&nbsp; **Library:** BIDS Library &nbsp;·&nbsp; **Source:** [`bids/readers/bids_edf_reader.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/bids/readers/bids_edf_reader.h)
+**Namespace:** `mne` &nbsp;·&nbsp; **Library:** IO Library &nbsp;·&nbsp; **Source:** [`io/raw_reader.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/io/raw_reader.h)
 
-`#include <mne/bids/bids_edf_reader.h>`
+`#include <mne/io/raw_reader.h>`
 
 ```cpp
-class mne::EDFReader
+class mne::RawReader
 ```
 
-The [`EDFReader`](/docs/api/bids/edf-reader) reads European Data Format (EDF/EDF+) files and exposes them through the [`AbstractFormatReader`](/docs/api/bids/abstract-format-reader) interface.
+The [`RawReader`](/docs/api/io/raw-reader) class provides a common interface for reading raw neurophysiology data from various file formats (EDF, BrainVision, etc.).
 
-EDF stores data as 16-bit (BDF: 24-bit) little-endian integers in fixed-duration "data records", with channels interleaved within each record.
+Subclasses implement format-specific parsing and expose the data uniformly in the data model of mne_core ([`Info`](/docs/api/core/info), [`Raw`](/docs/api/core/raw)).
 
 ```cpp title="src/examples/ex_bids/main.cpp"
-std::unique_ptr<AbstractFormatReader> edf = BidsRawData::create_reader(".edf"); // or construct EDFReader directly
+std::unique_ptr<RawReader> edf = BidsRawData::create_reader(".edf"); // or construct EdfReader directly
 const bool edfOpen = edf->open(BIDSPath(root, "02", "01", "rest", "eeg", "eeg", ".edf").file_path());
 const mne::Info edfInfo = edf->info();
 const MatrixXf edfHead = edf->read_raw_segment(0, 201);
@@ -30,19 +30,17 @@ const MatrixXf edfHead = edf->read_raw_segment(0, 201);
 
 ```mermaid
 classDiagram
-    AbstractFormatReader <|-- EDFReader
-    click AbstractFormatReader href "../../bids/abstract-format-reader/"
+    RawReader <|-- BrainVisionReader
+    click BrainVisionReader href "../../io/brain-vision-reader/"
+    RawReader <|-- EdfReader
+    click EdfReader href "../../io/edf-reader/"
 ```
 
 ---
 
 ## Public Methods
 
-### EDFReader()
-
----
-
-### ~EDFReader()
+### ~RawReader()
 
 ---
 
@@ -134,19 +132,11 @@ Read a segment of raw data.
 
 ---
 
-### all_channel_infos()
+### to_raw()
 
 **Returns:**
 
-- *const std::vector&lt; [EDFChannelInfo](/docs/api/bids/edf-channel-info) &gt; &* — Infos for every signal in the EDF header, including annotation/extra channels.
-
----
-
-### measurement_channel_infos()
-
-**Returns:**
-
-- *const std::vector&lt; [EDFChannelInfo](/docs/api/bids/edf-channel-info) &gt; &* — Infos for the measurement channels only, in channel order.
+- *[Raw](/docs/api/core/raw)* — The whole recording as [`Raw`](/docs/api/core/raw): info, calibrations and sample bounds.
 
 ---
 
@@ -164,17 +154,15 @@ Read a segment of raw data.
 BIDS library: paths, sidecar TSVs, BrainVision/EDF readers and a raw-data round trip.
 
 ````cpp title="src/examples/ex_bids/main.cpp, line 191"
-std::unique_ptr<AbstractFormatReader> edf = BidsRawData::create_reader(".edf"); // or construct EDFReader directly
+std::unique_ptr<RawReader> edf = BidsRawData::create_reader(".edf"); // or construct EdfReader directly
 const bool edfOpen = edf->open(BIDSPath(root, "02", "01", "rest", "eeg", "eeg", ".edf").file_path());
 const mne::Info edfInfo = edf->info();
 const MatrixXf edfHead = edf->read_raw_segment(0, 201);
 // mne.io.read_raw_edf: 25 channels at 128 Hz, 1228 samples, first channel "EEG Fp1"; data[3, 200] = 0.1757724
-ok &= expect(edfOpen && dynamic_cast<EDFReader*>(edf.get()) != nullptr && edf->format_name() == "EDF" && edfInfo.nchan == 25 && edfInfo.ch_names.front() == "EEG Fp1" && edf->sample_count() == 1228 && near(edfHead(0, 0), 0.17594066, 1e-5) && near(edfHead(3, 200), 0.17577240650034331, 1e-5),
+ok &= expect(edfOpen && dynamic_cast<EdfReader*>(edf.get()) != nullptr && edf->format_name() == "EDF" && edfInfo.nchan == 25 && edfInfo.ch_names.front() == "EEG Fp1" && edf->sample_count() == 1228 && near(edfHead(0, 0), 0.17594066, 1e-5) && near(edfHead(3, 200), 0.17577240650034331, 1e-5),
              std::format("EDF: {} channels, {} samples, (3,200) = {:.8g} match mne", edfInfo.nchan, edf->sample_count(), edfHead(3, 200)));
 ````
 
 ## Authors of this file
 
 - Christoph Dinh &lt;christoph.dinh@mne-cpp.org&gt;
-- Simon Heinke &lt;Simon.Heinke@tu-ilmenau.de&gt;
-- Matti Hamalainen &lt;msh@nmr.mgh.harvard.edu&gt;

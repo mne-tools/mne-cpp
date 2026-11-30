@@ -9,14 +9,14 @@
  *           Simon Heinke <simon.heinke@tu-ilmenau.de>;
  *           Matti Hamalainen <msh@nmr.mgh.harvard.edu>
  * @date     August, 2019
- * @brief    Runs mne_edf2fiff and compares the FIFF it writes with mne.io.read_raw_edf and mne::EDFReader.
+ * @brief    Runs mne_edf2fiff and compares the FIFF it writes with mne.io.read_raw_edf and mne::EdfReader.
  */
 
 //=============================================================================================================
 // INCLUDES
 //=============================================================================================================
 
-#include <mne/bids/readers/bids_edf_reader.h>
+#include <mne/io/edf/edf_reader.h>
 #include <mne/base/string_utils.h>
 
 #include <mne/io/fiff/fiff_constants.h>
@@ -42,7 +42,7 @@ using namespace Eigen;
 
 //=============================================================================================================
 /**
- * @brief Converts test_reduced.edf with mne_edf2fiff and checks the FIFF against MNE-Python and EDFReader.
+ * @brief Converts test_reduced.edf with mne_edf2fiff and checks the FIFF against MNE-Python and EdfReader.
  */
 class TestEDF2FIFFRWR : public QObject
 {
@@ -134,8 +134,8 @@ void TestEDF2FIFFRWR::convertMatchesPython()
         QVERIFY2(std::abs(data.row(k).cwiseAbs().sum() - values[3]) < 1e-5 * values[3], qPrintable(name));
     }
 
-    // Every channel equals what EDFReader reads (float samples, float FIFF buffers)
-    EDFReader reader;
+    // Every channel equals what EdfReader reads (float samples, float FIFF buffers)
+    EdfReader reader;
     QVERIFY(reader.open(mne::path_from_utf8(m_sEdf.toStdString())));
     QVERIFY(data.isApprox(reader.read_raw_segment(0, 3072).cast<double>()));
 

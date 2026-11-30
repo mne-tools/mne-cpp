@@ -22,8 +22,8 @@
 #include "bids_channel.h"
 #include "bids_dataset_description.h"
 #include "bids_const.h"
-#include "readers/bids_edf_reader.h"
-#include "readers/bids_brain_vision_reader.h"
+#include <mne/io/edf/edf_reader.h>
+#include <mne/io/brainvision/brainvision_reader.h>
 
 #include <mne/io/fiff/fiff_constants.h>
 
@@ -647,12 +647,12 @@ void BidsRawData::clear()
 
 //=============================================================================================================
 
-std::unique_ptr<AbstractFormatReader> BidsRawData::create_reader(std::string_view sExtension)
+std::unique_ptr<RawReader> BidsRawData::create_reader(std::string_view sExtension)
 {
     if (auto reader = std::make_unique<BrainVisionReader>(); reader->supports_extension(sExtension)) {
         return reader;
     }
-    if (auto reader = std::make_unique<EDFReader>(); reader->supports_extension(sExtension)) {
+    if (auto reader = std::make_unique<EdfReader>(); reader->supports_extension(sExtension)) {
         return reader;
     }
     return nullptr;
@@ -716,7 +716,7 @@ BidsRawData BidsRawData::read(const BIDSPath& bidsPath)
     //=========================================================================================================
     // Step 4 — Build Raw from the reader
     //=========================================================================================================
-    result.raw = result.reader->to_fiff_raw_data();
+    result.raw = result.reader->to_raw();
 
     //=========================================================================================================
     // Step 5 — Read and apply *_channels.tsv

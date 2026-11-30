@@ -3,11 +3,11 @@
  * SPDX-License-Identifier: BSD-3-Clause
  * Copyright (c) 2026 MNE-CPP Authors
  *
- * @file     bids_brain_vision_reader.h
+ * @file     brainvision_reader.h
  * @author   Christoph Dinh <christoph.dinh@mne-cpp.org>
  * @since    2.1.0
  * @date     March 2026
- * @brief    @ref mne::AbstractFormatReader implementation for the BrainVision ``.vhdr / .vmrk / .eeg`` triplet.
+ * @brief    @ref mne::RawReader implementation for the BrainVision ``.vhdr / .vmrk / .eeg`` triplet.
  *
  * BrainVision is the de-facto wire format for sEEG / ECoG / scalp-EEG
  * recordings shared as BIDS datasets: an ASCII @c .vhdr describing
@@ -32,14 +32,15 @@
  * (https://www.brainproducts.com/downloads/more-software-tools/#bvcdf).
  */
 
-#ifndef BIDS_BRAIN_VISION_READER_H
-#define BIDS_BRAIN_VISION_READER_H
+#ifndef IO_BRAINVISION_READER_H
+#define IO_BRAINVISION_READER_H
 
 //=============================================================================================================
 // INCLUDES
 //=============================================================================================================
 
-#include "bids_abstract_format_reader.h"
+#include <mne/io/io_global.h>
+#include <mne/io/raw_reader.h>
 
 //=============================================================================================================
 // STL INCLUDES
@@ -75,7 +76,7 @@ namespace mne
  *
  * @snippet ex_bids/main.cpp brain_vision_metadata
  */
-struct BIDSSHARED_EXPORT BrainVisionMarker
+struct IOSHARED_EXPORT BrainVisionMarker
 {
     std::string type;                                                     /**< Marker type (e.g., "New Segment", "Stimulus", "Response"). */
     std::string description;                                              /**< Description (e.g., "S253", "R255"). */
@@ -91,7 +92,7 @@ struct BIDSSHARED_EXPORT BrainVisionMarker
  *
  * @snippet ex_bids/main.cpp brain_vision_metadata
  */
-struct BIDSSHARED_EXPORT BrainVisionChannelInfo
+struct IOSHARED_EXPORT BrainVisionChannelInfo
 {
     int channelNumber{0};
     std::string name;
@@ -100,14 +101,14 @@ struct BIDSSHARED_EXPORT BrainVisionChannelInfo
     std::string unit;       /**< Physical unit in UTF-8 (e.g. "µV", "V"). */
 
     /** @return The FIFF channel description: kind from the name and unit, calibration from the resolution. */
-    mne::ChannelInfo to_fiff_ch_info() const;
+    mne::ChannelInfo to_channel_info() const;
 };
 
 //=============================================================================================================
 /**
  * @brief Binary format enumeration for BrainVision data files.
  */
-enum class BVBinaryFormat
+enum class BrainVisionBinaryFormat
 {
     INT_16,
     INT_32,
@@ -118,7 +119,7 @@ enum class BVBinaryFormat
 /**
  * @brief Data orientation enumeration.
  */
-enum class BVOrientation
+enum class BrainVisionOrientation
 {
     MULTIPLEXED,
     VECTORIZED
@@ -127,7 +128,7 @@ enum class BVOrientation
 //=============================================================================================================
 /**
  * @brief The BrainVisionReader reads BrainVision file triplets (.vhdr/.vmrk/.eeg) and exposes
- *        them through the AbstractFormatReader interface.
+ *        them through the RawReader interface.
  *
  *        BrainVision is the most common format for iEEG (sEEG/ECoG) recordings in BIDS datasets.
  *        The format stores data as little-endian binary (INT_16, INT_32, or IEEE_FLOAT_32),
@@ -135,7 +136,7 @@ enum class BVOrientation
  *
  * @snippet ex_bids/main.cpp brain_vision_reader_usage
  */
-class BIDSSHARED_EXPORT BrainVisionReader : public AbstractFormatReader
+class IOSHARED_EXPORT BrainVisionReader : public RawReader
 {
 public:
     BrainVisionReader();
@@ -185,8 +186,8 @@ private:
 
     float m_sfreq{0.0f};
     int m_numChannels{0};
-    BVBinaryFormat m_binaryFormat{BVBinaryFormat::INT_16};
-    BVOrientation m_orientation{BVOrientation::MULTIPLEXED};
+    BrainVisionBinaryFormat m_binaryFormat{BrainVisionBinaryFormat::INT_16};
+    BrainVisionOrientation m_orientation{BrainVisionOrientation::MULTIPLEXED};
     long m_sampleCount{0};
 
     std::vector<BrainVisionChannelInfo> m_channels;
@@ -198,4 +199,4 @@ private:
 
 } // namespace mne
 
-#endif // BIDS_BRAIN_VISION_READER_H
+#endif // IO_BRAINVISION_READER_H

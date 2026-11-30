@@ -44,7 +44,7 @@
 #include "bids_electrode.h"
 #include "bids_coordinate_system.h"
 #include "bids_path.h"
-#include "readers/bids_abstract_format_reader.h"
+#include <mne/io/raw_reader.h>
 #include <mne/core/raw.h>
 
 //=============================================================================================================
@@ -221,18 +221,18 @@ public:
      *
      * @return Shared pointer to the reader, or nullptr if unsupported.
      */
-    static std::unique_ptr<AbstractFormatReader> create_reader(std::string_view sExtension);
+    static std::unique_ptr<RawReader> create_reader(std::string_view sExtension);
 
     //=========================================================================================================
     // Core data members (public, following mne-cpp convention)
     //=========================================================================================================
 
-    mne::Raw raw;                                 /**< Raw data with fully populated Info. */
-    std::vector<BidsEvent> events;                /**< Events from *_events.tsv. */
-    std::map<std::string, int> eventIdMap;        /**< trial_type string → numeric value mapping. */
-    std::vector<BidsElectrode> electrodes;        /**< Electrode positions from *_electrodes.tsv. */
-    BidsCoordinateSystem coordinateSystem;        /**< Coordinate system from *_coordsystem.json. */
-    std::unique_ptr<AbstractFormatReader> reader; /**< The underlying format reader (keeps file open). */
+    mne::Raw raw;                          /**< Raw data with fully populated Info. */
+    std::vector<BidsEvent> events;         /**< Events from *_events.tsv. */
+    std::map<std::string, int> eventIdMap; /**< trial_type string → numeric value mapping. */
+    std::vector<BidsElectrode> electrodes; /**< Electrode positions from *_electrodes.tsv. */
+    BidsCoordinateSystem coordinateSystem; /**< Coordinate system from *_coordsystem.json. */
+    std::unique_ptr<RawReader> reader;     /**< The underlying format reader (keeps file open). */
 
     //=========================================================================================================
     // iEEG sidecar metadata (integrated from *_{datatype}.json)

@@ -3302,9 +3302,9 @@
       "python_url": null
     },
     {
-      "name": "AbstractFormatReader",
-      "module": "bids",
-      "header": "bids/readers/bids_abstract_format_reader.h",
+      "name": "RawReader",
+      "module": "io",
+      "header": "io/raw_reader.h",
       "origin": "mne-bids",
       "mne_c_tool": null,
       "mne_python": null,
@@ -3351,8 +3351,8 @@
     },
     {
       "name": "BrainVisionReader",
-      "module": "bids",
-      "header": "bids/readers/bids_brain_vision_reader.h",
+      "module": "io",
+      "header": "io/brainvision/brainvision_reader.h",
       "origin": "mne-bids",
       "mne_c_tool": null,
       "mne_python": null,
@@ -3374,9 +3374,9 @@
       ]
     },
     {
-      "name": "EDFReader",
-      "module": "bids",
-      "header": "bids/readers/bids_edf_reader.h",
+      "name": "EdfReader",
+      "module": "io",
+      "header": "io/edf/edf_reader.h",
       "origin": "mne-bids",
       "mne_c_tool": null,
       "mne_python": null,
@@ -8830,8 +8830,8 @@
     },
     {
       "name": "BrainVisionChannelInfo",
-      "module": "bids",
-      "header": "bids/readers/bids_brain_vision_reader.h",
+      "module": "io",
+      "header": "io/brainvision/brainvision_reader.h",
       "origin": "mne-bids",
       "mne_c_tool": null,
       "mne_python": null,
@@ -8851,8 +8851,8 @@
     },
     {
       "name": "BrainVisionMarker",
-      "module": "bids",
-      "header": "bids/readers/bids_brain_vision_reader.h",
+      "module": "io",
+      "header": "io/brainvision/brainvision_reader.h",
       "origin": "mne-bids",
       "mne_c_tool": null,
       "mne_python": null,
@@ -8871,9 +8871,9 @@
       "python_url": null
     },
     {
-      "name": "EDFChannelInfo",
-      "module": "bids",
-      "header": "bids/readers/bids_edf_reader.h",
+      "name": "EdfChannelInfo",
+      "module": "io",
+      "header": "io/edf/edf_reader.h",
       "origin": "mne-bids",
       "mne_c_tool": null,
       "mne_python": null,
@@ -16774,7 +16774,7 @@
       {
         "python": "mne.io.read_raw_bdf",
         "status": "implemented",
-        "mne_cpp": "mne::EDFReader / mne_edf2fiff (CLI)",
+        "mne_cpp": "mne::EdfReader / mne_edf2fiff (CLI)",
         "note": "24-bit BDF samples",
         "test": "test_bids",
         "equivalence": "equivalent"
@@ -16821,7 +16821,7 @@
       {
         "python": "mne.io.read_raw_edf",
         "status": "implemented",
-        "mne_cpp": "mne::EDFReader / mne_edf2fiff (CLI)",
+        "mne_cpp": "mne::EdfReader / mne_edf2fiff (CLI)",
         "note": "",
         "test": "test_edf2fiff_rwr",
         "equivalence": "equivalent"

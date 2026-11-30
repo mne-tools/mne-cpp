@@ -26,6 +26,8 @@ set(SOURCES
     fiff/fiff_raw_io.cpp
     fiff/fiff_events_io.cpp
     fiff/fiff_cov_io.cpp
+    edf/edf_reader.cpp
+    brainvision/brainvision_reader.cpp
 )
 
 set(HEADERS
@@ -56,6 +58,9 @@ set(HEADERS
     fiff/fiff_raw_io.h
     fiff/fiff_events_io.h
     fiff/fiff_cov_io.h
+    raw_reader.h
+    edf/edf_reader.h
+    brainvision/brainvision_reader.h
 )
 
 # MNE-C's tag, block, unit and channel-kind names, behind FiffExplain, compiled in as bytes

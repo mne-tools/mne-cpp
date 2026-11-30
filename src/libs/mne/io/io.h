@@ -26,6 +26,13 @@
 // INCLUDES
 //=============================================================================================================
 
+#include "io_global.h"
+#include "raw_reader.h"
+
+#include "brainvision/brainvision_reader.h"
+
+#include "edf/edf_reader.h"
+
 #include "fiff/fiff_annotations_io.h"
 #include "fiff/fiff_byte_swap.h"
 #include "fiff/fiff_constants.h"
@@ -39,7 +46,6 @@
 #include "fiff/fiff_explain.h"
 #include "fiff/fiff_file.h"
 #include "fiff/fiff_file_sharer.h"
-#include "io_global.h"
 #include "fiff/fiff_id.h"
 #include "fiff/fiff_info_io.h"
 #include "fiff/fiff_io.h"

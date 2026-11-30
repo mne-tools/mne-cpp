@@ -19,13 +19,13 @@ sidebar_label: Traceability
 | dsp | yes | 80 | 35 | 44 % |
 | fwd | yes | 13 | 3 | 23 % |
 | inv | yes | 55 | 19 | 35 % |
-| io | yes | 13 | 3 | 23 % |
+| io | yes | 19 | 6 | 32 % |
 | lsl | yes | 4 | 4 | 100 % |
 | math | yes | 12 | 10 | 83 % |
 | mne | yes | 65 | 6 | 9 % |
 | network | yes | 4 | 4 | 100 % |
 | stats | yes | 12 | 8 | 67 % |
-| bids | no | 14 | 5 | 36 % |
+| bids | no | 8 | 2 | 25 % |
 | connectivity | no | 20 | 6 | 30 % |
 | fs | no | 8 | 4 | 50 % |
 | ml | no | 9 | 8 | 89 % |
@@ -44,11 +44,11 @@ sidebar_label: Traceability
 - **dsp**: `AnnotateAmplitudeParams`, `AnnotateMusclParams`, `ArtifactDetect`, `ArtifactDetectEcgParams`, `ArtifactDetectEogParams`, `BadChannelDetect`, `BadChannelDetectParams`, `BadChannelsMaxwellParams`, `BadChannelsMaxwellResult`, `BridgedElectrodeParams`, `ChannelDerivation`, `CosineFilter`, `Csd`, `CsdResult`, `DerivationRule`, `Dpss`, `DpssResult`, `EpochExtractor`, `EpochExtractorParams`, `FilterChpiParams`, `FilterIO`, `FilterOverlapAdd`, `FilterParameter`, `FineCalEntry`, `HeadPosEntry`, `IcaResult`, `IirBiquad`, `InfomaxResult`, `LofBadChannelParams`, `MaxwellMoveCompParams`, `MorletTfrResult`, `MultitaperPsdResult`, `MultitaperTfrResult`, `ParksMcClellan`, `PeakFinderParams`, `RtAveraging`, `RtCov`, `RtNoise`, `SSSParams`, `SimulateStcParams`, `Spectrogram`, `SurfaceLaplacianResult`, `TriggerFlank`, `WelchPsdResult`, `XdawnResult`
 - **fwd**: `ComputeFwdSettings`, `FwdBemSolution`, `FwdCoil`, `FwdCoilSet`, `FwdCompData`, `FwdEegSphereLayer`, `FwdEegSphereModelSet`, `FwdFieldMap`, `FwdThreadArg`, `fitUserRec`
 - **inv**: `CoilParam`, `DipFitError`, `FitDipUserRec`, `HPISortStruct`, `HpiFitResult`, `InvBeamformer`, `InvBeamformerCompute`, `InvCMNEResult`, `InvCMNESettings`, `InvConnectivity`, `InvDipole`, `InvDipoleFitData`, `InvDipoleFitSettings`, `InvDipoleForward`, `InvDipolePair`, `InvEcd`, `InvEcdSet`, `InvFocalDipole`, `InvGammaMapResult`, `InvGuessData`, `InvHpiDataUpdater`, `InvHpiFitData`, `InvHpiModelParameters`, `InvMxneResult`, `InvPwlRapMusic`, `InvSensorSet`, `InvSensorSetCreator`, `InvSignalModel`, `InvSourceCoupling`, `InvTfMxneParams`, `InvTfMxneResult`, `InvToken`, `InvTokenizeOptions`, `Pair`, `TrapMusicDipole`, `dipoleFitFuncsRec`
-- **io**: `FiffDataRef`, `FiffDirEntry`, `FiffDirNode`, `FiffFileSharer`, `FiffIO`, `FiffId`, `FiffRawDir`, `FiffSparseMatrix`, `FiffTag`, `FiffTime`
+- **io**: `BrainVisionChannelInfo`, `BrainVisionMarker`, `FiffDataRef`, `FiffDirEntry`, `FiffDirNode`, `FiffFileSharer`, `FiffIO`, `FiffId`, `FiffRawDir`, `FiffSparseMatrix`, `FiffTag`, `FiffTime`, `RawReader`
 - **math**: `FitUser`, `TaperedSpectraInputData`
 - **mne**: `ArtifactRejectionData`, `CovDefinition`, `CovDescription`, `FilterSettings`, `FilterThreadArg`, `MNEBemSurface`, `MNECTFCompData`, `MNECTFCompDataSet`, `MNEChSelection`, `MNEClusterInfo`, `MNECorticalMap`, `MNECovMatrix`, `MNEDeriv`, `MNEDerivSet`, `MNEDescriptionParser`, `MNEEpochData`, `MNEEpochDataList`, `MNEEvent`, `MNEEventList`, `MNEFilterDef`, `MNEHemisphere`, `MNELayout`, `MNELayoutPort`, `MNEMeasData`, `MNEMeasDataSet`, `MNEMghTag`, `MNEMghTagGroup`, `MNEMorphMap`, `MNEMshColorScaleDef`, `MNEMshDisplaySurface`, `MNEMshDisplaySurfaceSet`, `MNEMshEyes`, `MNEMshLight`, `MNEMshLightSet`, `MNEMshPicked`, `MNENamedMatrix`, `MNENamedVector`, `MNENearest`, `MNEPatchInfo`, `MNEProjData`, `MNEProjItem`, `MNEProjOp`, `MNEProjectToSurface`, `MNERawBufDef`, `MNERawData`, `MNERawInfo`, `MNESourceSpaces`, `MNESparseNamedMatrix`, `MNESssData`, `MNESurface`, `MNESurfaceOrVolume`, `MNESurfacePatch`, `MNETriangle`, `MNEVolGeom`, `ProcessingSettings`, `RegionData`, `RegionDataOut`, `RegionMT`, `RegionMTOut`
 - **stats**: `StatsClusterResult`, `StatsFtestResult`, `StatsSourceMetrics`, `StatsTtestResult`
-- **bids**: `AbstractFormatReader`, `BidsChannel`, `BidsCoordinateSystem`, `BidsDatasetDescription`, `BidsElectrode`, `BidsEvent`, `BidsTsv`, `BrainVisionChannelInfo`, `BrainVisionMarker`
+- **bids**: `BidsChannel`, `BidsCoordinateSystem`, `BidsDatasetDescription`, `BidsElectrode`, `BidsEvent`, `BidsTsv`
 - **connectivity**: `AbstractMetric`, `Coherency`, `ConnectivitySettings`, `Correlation`, `CrossCorrelation`, `DebiasedSquaredWeightedPhaseLagIndex`, `ImagCoherence`, `MvarModel`, `Network`, `NetworkEdge`, `NetworkNode`, `UnbiasedSquaredPhaseLagIndex`, `VisualizationInfo`, `WeightedPhaseLagIndex`
 - **fs**: `FsAnnotationSet`, `FsAtlasLookup`, `FsColortable`, `FsSurfaceSet`
 - **ml**: `IcaLabelResult`

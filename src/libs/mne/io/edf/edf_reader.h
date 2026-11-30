@@ -3,13 +3,13 @@
  * SPDX-License-Identifier: BSD-3-Clause
  * Copyright (c) 2019-2026 MNE-CPP Authors
  *
- * @file     bids_edf_reader.h
+ * @file     edf_reader.h
  * @author   Christoph Dinh <christoph.dinh@mne-cpp.org>;
  *           Simon Heinke <Simon.Heinke@tu-ilmenau.de>;
  *           Matti Hamalainen <msh@nmr.mgh.harvard.edu>
  * @since    2.1.0
  * @date     March 2019
- * @brief    @ref mne::AbstractFormatReader implementation for European Data Format (EDF / EDF+) and BioSemi BDF files.
+ * @brief    @ref mne::RawReader implementation for European Data Format (EDF / EDF+) and BioSemi BDF files.
  *
  * EDF stores a recording as a fixed-size ASCII header followed by a
  * stream of @c duration_seconds-long "data records"; inside each
@@ -17,7 +17,7 @@
  * @c samples_per_record little-endian @c int16 samples (24-bit integers
  * in a @c .bdf file). The header
  * additionally lists per-channel physical / digital min / max which
- * @ref mne::EDFReader uses to derive the affine calibration that
+ * @ref mne::EdfReader uses to derive the affine calibration that
  * converts the on-disk integers back into the channel's physical unit
  * (volts, microvolts, degrees Celsius, …).
  *
@@ -33,14 +33,15 @@
  * https://www.edfplus.info/specs/edf.html.
  */
 
-#ifndef BIDS_EDF_READER_H
-#define BIDS_EDF_READER_H
+#ifndef IO_EDF_READER_H
+#define IO_EDF_READER_H
 
 //=============================================================================================================
 // INCLUDES
 //=============================================================================================================
 
-#include "bids_abstract_format_reader.h"
+#include <mne/io/io_global.h>
+#include <mne/io/raw_reader.h>
 
 //=============================================================================================================
 // STL INCLUDES
@@ -75,7 +76,7 @@ namespace mne
  *
  * @snippet ex_bids/main.cpp edf_channel_info
  */
-struct BIDSSHARED_EXPORT EDFChannelInfo
+struct IOSHARED_EXPORT EdfChannelInfo
 {
     int channelNumber{-1};
     std::string label;             /**< Signal label, Latin-1 bytes as stored. */
@@ -92,7 +93,7 @@ struct BIDSSHARED_EXPORT EDFChannelInfo
     bool isMeasurement{false};
 
     /** @return The FIFF channel description: kind from the label, volts for voltage dimensions. */
-    mne::ChannelInfo to_fiff_ch_info() const;
+    mne::ChannelInfo to_channel_info() const;
 
     /** @return Factor from the physical dimension to SI (µV/uV 1e-6, mV 1e-3, otherwise 1; 1 for a "Status"/"Trigger" stim channel), as in mne read_raw_edf. */
     float to_si() const;
@@ -100,19 +101,19 @@ struct BIDSSHARED_EXPORT EDFChannelInfo
 
 //=============================================================================================================
 /**
- * @brief The EDFReader reads European Data Format (EDF/EDF+) files and exposes them through
- *        the AbstractFormatReader interface.
+ * @brief The EdfReader reads European Data Format (EDF/EDF+) files and exposes them through
+ *        the RawReader interface.
  *
  *        EDF stores data as 16-bit (BDF: 24-bit) little-endian integers in fixed-duration
  *        "data records", with channels interleaved within each record.
  *
  * @snippet ex_bids/main.cpp edf_reader_usage
  */
-class BIDSSHARED_EXPORT EDFReader : public AbstractFormatReader
+class IOSHARED_EXPORT EdfReader : public RawReader
 {
 public:
-    EDFReader();
-    ~EDFReader() override;
+    EdfReader();
+    ~EdfReader() override;
 
     bool open(const std::filesystem::path& path) override;
     mne::Info info() const override;
@@ -124,13 +125,13 @@ public:
     bool supports_extension(std::string_view extension) const override;
 
     /** @return Infos for every signal in the EDF header, including annotation/extra channels. */
-    const std::vector<EDFChannelInfo>& all_channel_infos() const
+    const std::vector<EdfChannelInfo>& all_channel_infos() const
     {
         return m_allChannels;
     }
 
     /** @return Infos for the measurement channels only, in channel order. */
-    const std::vector<EDFChannelInfo>& measurement_channel_infos() const
+    const std::vector<EdfChannelInfo>& measurement_channel_infos() const
     {
         return m_measChannels;
     }
@@ -152,8 +153,8 @@ private:
     long m_numDataRecords{0};
     long m_numBytesPerDataRecord{0};
 
-    std::vector<EDFChannelInfo> m_allChannels;
-    std::vector<EDFChannelInfo> m_measChannels;
+    std::vector<EdfChannelInfo> m_allChannels;
+    std::vector<EdfChannelInfo> m_measChannels;
 
     std::unique_ptr<mne::FileByteStream> m_file;
     int m_bytesPerSample{2}; // 3 for BDF
@@ -161,4 +162,4 @@ private:
 
 } // namespace mne
 
-#endif // BIDS_EDF_READER_H
+#endif // IO_EDF_READER_H

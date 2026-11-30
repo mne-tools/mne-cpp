@@ -11,8 +11,10 @@ sidebar_position: 0
 The IO library reads and writes the data model of [`mne_core`](/docs/api/core/) in file formats, as `mne.io` does
 in MNE-Python. Each format has a directory of its own: `io/fiff` holds the **FIFF (Functional Image File Format)**
 of Elekta/Neuromag used throughout the MNE ecosystem — the tag stream, the directory tree and the readers and writers
-of raw data, evoked responses, covariances, coordinate transforms, digitization, events and annotations. `mne_io`
-depends only on `mne_core`, the foundation libraries and Eigen.
+of raw data, evoked responses, covariances, coordinate transforms, digitization, events and annotations. `io/edf`
+reads EDF, EDF+ and BDF files and `io/brainvision` reads BrainVision recordings (`.vhdr`, `.vmrk`, `.eeg`); both
+implement the format-independent `RawReader` interface of `raw_reader.h`. `mne_io` depends only on `mne_core`, the
+foundation libraries and Eigen.
 
 ```cmake
 find_package(MNE-CPP REQUIRED COMPONENTS io)
@@ -94,6 +96,14 @@ The data model of `mne_core` holds no file I/O; these functions read and write i
 | `read_evokeds()`, `write_evokeds()` | `fiff/fiff_evoked_io.h` | All or selected evoked responses of a FIFF file as an `EvokedSet`, and writing one | `mne.read_evokeds()`, `mne.write_evokeds()` |
 | `read_cov()`, `write_cov()` | `fiff/fiff_cov_io.h` | A noise covariance as stored in `-cov.fif` files | `mne.read_cov()`, `mne.write_cov()` |
 | `read_dig_polhemus_isotrak()`, `read_polhemus_fastscan()`, `read_dig_captrak()`, `read_dig_egi()`, `read_dig_localite()`, `read_dig_dat()` | `fiff/fiff_montage_io.h` | A `DigMontage` from the digitizer formats of Polhemus, BrainVision CapTrak, EGI, Localite and Neuroscan | `mne.channels.read_dig_*()` |
+
+### Readers of Other Formats (`io/edf`, `io/brainvision`)
+
+| Class | Header | Description | MNE-Python |
+|---|---|---|---|
+| `RawReader` | `raw_reader.h` | Interface of the raw-data readers: open a file, its `Info`, sample count and rate, a segment in physical units, and `to_raw()` for a `Raw` | `mne.io.BaseRaw` |
+| `EdfReader`, `EdfChannelInfo` | `edf/edf_reader.h` | EDF, EDF+ and BDF files: header, per-signal scaling to physical units, annotations channel, mixed sampling rates | `mne.io.read_raw_edf()`, `mne.io.read_raw_bdf()` |
+| `BrainVisionReader`, `BrainVisionMarker`, `BrainVisionChannelInfo` | `brainvision/brainvision_reader.h` | BrainVision header, marker and binary data files (INT_16, INT_32, IEEE_FLOAT_32; multiplexed or vectorized) | `mne.io.read_raw_brainvision()` |
 
 ### Data Containers
 

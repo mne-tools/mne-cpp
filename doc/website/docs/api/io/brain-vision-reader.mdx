@@ -7,15 +7,15 @@ sidebar_position: 5
 
 # BrainVisionReader
 
-**Namespace:** `mne` &nbsp;·&nbsp; **Library:** BIDS Library &nbsp;·&nbsp; **Source:** [`bids/readers/bids_brain_vision_reader.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/bids/readers/bids_brain_vision_reader.h)
+**Namespace:** `mne` &nbsp;·&nbsp; **Library:** IO Library &nbsp;·&nbsp; **Source:** [`io/brainvision/brainvision_reader.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/io/brainvision/brainvision_reader.h)
 
-`#include <mne/bids/bids_brain_vision_reader.h>`
+`#include <mne/io/brainvision_reader.h>`
 
 ```cpp
 class mne::BrainVisionReader
 ```
 
-The [`BrainVisionReader`](/docs/api/bids/brain-vision-reader) reads BrainVision file triplets (.vhdr/.vmrk/.eeg) and exposes them through the [`AbstractFormatReader`](/docs/api/bids/abstract-format-reader) interface.
+The [`BrainVisionReader`](/docs/api/io/brain-vision-reader) reads BrainVision file triplets (.vhdr/.vmrk/.eeg) and exposes them through the [`RawReader`](/docs/api/io/raw-reader) interface.
 
 BrainVision is the most common format for iEEG (sEEG/ECoG) recordings in BIDS datasets. The format stores data as little-endian binary (INT_16, INT_32, or IEEE_FLOAT_32), either MULTIPLEXED (channels interleaved per time point) or VECTORIZED (channels contiguous).
 
@@ -29,8 +29,8 @@ const MatrixXf bvHead = brainVision.read_raw_segment(0, 200); // calibrated, vol
 
 ```mermaid
 classDiagram
-    AbstractFormatReader <|-- BrainVisionReader
-    click AbstractFormatReader href "../../bids/abstract-format-reader/"
+    RawReader <|-- BrainVisionReader
+    click RawReader href "../../io/raw-reader/"
 ```
 
 ---
@@ -137,7 +137,7 @@ Read a segment of raw data.
 
 **Returns:**
 
-- *const std::vector&lt; [BrainVisionMarker](/docs/api/bids/brain-vision-marker) &gt; &* — Markers in file order; empty if no marker file was parsed.
+- *const std::vector&lt; [BrainVisionMarker](/docs/api/io/brain-vision-marker) &gt; &* — Markers in file order; empty if no marker file was parsed.
 
 ---
 
@@ -145,7 +145,7 @@ Read a segment of raw data.
 
 **Returns:**
 
-- *const std::vector&lt; [BrainVisionChannelInfo](/docs/api/bids/brain-vision-channel-info) &gt; &* — Channel infos parsed from the .vhdr header, in channel order.
+- *const std::vector&lt; [BrainVisionChannelInfo](/docs/api/io/brain-vision-channel-info) &gt; &* — Channel infos parsed from the .vhdr header, in channel order.
 
 ---
 

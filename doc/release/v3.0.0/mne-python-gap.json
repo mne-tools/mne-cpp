@@ -237,7 +237,7 @@
       "kind": "function",
       "domain": "io",
       "status": "implemented",
-      "mne_cpp": "mne::EDFReader / mne_edf2fiff (CLI)",
+      "mne_cpp": "mne::EdfReader / mne_edf2fiff (CLI)",
       "note": "24-bit BDF samples",
       "evidence": "parity-record",
       "equivalence": "equivalent"
@@ -273,7 +273,7 @@
       "kind": "function",
       "domain": "io",
       "status": "implemented",
-      "mne_cpp": "mne::EDFReader / mne_edf2fiff (CLI)",
+      "mne_cpp": "mne::EdfReader / mne_edf2fiff (CLI)",
       "note": "",
       "evidence": "parity-record",
       "equivalence": "equivalent"

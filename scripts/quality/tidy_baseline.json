@@ -754,7 +754,7 @@
     "src/libs/mne/bids/bids_tsv.cpp": {
       "bugprone-throwing-static-initialization": 1
     },
-    "src/libs/mne/bids/readers/bids_brain_vision_reader.cpp": {
+    "src/libs/mne/io/brainvision/brainvision_reader.cpp": {
       "performance-unnecessary-copy-initialization": 1
     },
     "src/libs/mne/channels/layoutloader.cpp": {

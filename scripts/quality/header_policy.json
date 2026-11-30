@@ -37,7 +37,6 @@
       "mne_acq": 130,
       "mne_acq_fiff": 17,
       "mne_acq_lsl": 7,
-      "mne_bids": 1,
       "mne_connectivity": 72,
       "mne_dsp": 13,
       "mne_fwd": 5,

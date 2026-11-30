@@ -28,8 +28,8 @@
 #include <mne/bids/bids_dataset_description.h>
 #include <mne/bids/bids_raw_data.h>
 #include <mne/bids/bids_global.h>
-#include <mne/bids/readers/bids_brain_vision_reader.h>
-#include <mne/bids/readers/bids_edf_reader.h>
+#include <mne/io/brainvision/brainvision_reader.h>
+#include <mne/io/edf/edf_reader.h>
 
 //=============================================================================================================
 // QT INCLUDES
@@ -573,7 +573,7 @@ void TestBids::testReadEdf()
     QVERIFY(mixed.open(QIODevice::WriteOnly));
     mixed.write(edfBytes);
     mixed.close();
-    EDFReader mixedReader;
+    EdfReader mixedReader;
     QVERIFY(mixedReader.open(stdpath(mixed.fileName())));
     const Eigen::MatrixXd mixedData = mixedReader.read_raw_segment(0, 4).cast<double>();
     Eigen::MatrixXd expected(3, 4);
@@ -585,7 +585,7 @@ void TestBids::testReadEdf()
     }
 
     // Like mne read_raw_edf: unrecognised labels are EEG; "Status" is an unscaled stim channel
-    EDFReader reduced;
+    EdfReader reduced;
     QVERIFY(reduced.open(dataPath() / "EEG/test_reduced.edf"));
     const mne::Info reducedInfo = reduced.info();
     const int a4 = mne::index_of(reducedInfo.ch_names, "A4");
@@ -610,7 +610,7 @@ void TestBids::testReadEdf()
         QVERIFY(plainFile.open(QIODevice::WriteOnly));
         plainFile.write(plain);
         plainFile.close();
-        EDFReader plainReader;
+        EdfReader plainReader;
         QVERIFY(plainReader.open(stdpath(plainFile.fileName())));
         QCOMPARE(plainReader.info().meas_date[0], seconds);
         QCOMPARE(plainReader.info().meas_date[1], 0);
@@ -630,7 +630,7 @@ void TestBids::testReadEdf()
     QVERIFY(bdf.open(QIODevice::WriteOnly));
     bdf.write(bdfBytes);
     bdf.close();
-    EDFReader bdfReader;
+    EdfReader bdfReader;
     QVERIFY(bdfReader.open(stdpath(bdf.fileName())));
     QCOMPARE(bdfReader.sample_count(), 4L);
     QCOMPARE(bdfReader.info().chs[2].kind, FIFFV_STIM_CH);
@@ -822,7 +822,7 @@ void TestBids::testBrainVisionReaderMatchesPython()
         QVERIFY(reader.open(stdpath(dir.filePath(base + ".vhdr"))));
         QCOMPARE(reader.sfreq(), 500.0f);
         QCOMPARE(reader.sample_count(), 4L);
-        QCOMPARE(reader.to_fiff_raw_data().last_samp, 3);
+        QCOMPARE(reader.to_raw().last_samp, 3);
         const mne::Info info = reader.info();
         QCOMPARE(info.ch_names.back(), std::string("A,B"));
         for (int k = 0; k < 6; ++k) {
@@ -875,7 +875,7 @@ void TestBids::testBrainVisionReaderVariants()
         BrainVisionChannelInfo ch;
         ch.name = name.toStdString();
         ch.unit = unit.toStdString();
-        const mne::ChannelInfo info = ch.to_fiff_ch_info();
+        const mne::ChannelInfo info = ch.to_channel_info();
         QVERIFY2(info.kind == kind && info.unit_mul == mul, qPrintable(name));
         QCOMPARE(info.unit, unit == "C" ? FIFF_UNIT_NONE : FIFF_UNIT_V);
     }

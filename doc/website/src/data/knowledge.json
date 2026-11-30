@@ -231,6 +231,7 @@
       "libraries": [
         "viz",
         "bids",
+        "io",
         "base"
       ],
       "tasks": [

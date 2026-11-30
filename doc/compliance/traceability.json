@@ -19,18 +19,15 @@
       "missing_tests": []
     },
     "bids": {
-      "classes": 14,
-      "tested": 5,
+      "classes": 8,
+      "tested": 2,
       "untested": [
-        "AbstractFormatReader",
         "BidsChannel",
         "BidsCoordinateSystem",
         "BidsDatasetDescription",
         "BidsElectrode",
         "BidsEvent",
-        "BidsTsv",
-        "BrainVisionChannelInfo",
-        "BrainVisionMarker"
+        "BidsTsv"
       ],
       "missing_tests": []
     },
@@ -209,9 +206,11 @@
       "missing_tests": []
     },
     "io": {
-      "classes": 13,
-      "tested": 3,
+      "classes": 19,
+      "tested": 6,
       "untested": [
+        "BrainVisionChannelInfo",
+        "BrainVisionMarker",
         "FiffDataRef",
         "FiffDirEntry",
         "FiffDirNode",
@@ -221,7 +220,8 @@
         "FiffRawDir",
         "FiffSparseMatrix",
         "FiffTag",
-        "FiffTime"
+        "FiffTime",
+        "RawReader"
       ],
       "missing_tests": []
     },

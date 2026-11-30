@@ -3,24 +3,24 @@
  * SPDX-License-Identifier: BSD-3-Clause
  * Copyright (c) 2026 MNE-CPP Authors
  *
- * @file     bids_brain_vision_reader.cpp
+ * @file     brainvision_reader.cpp
  * @author   Christoph Dinh <christoph.dinh@mne-cpp.org>
  * @since    2.1.0
  * @date     March 2026
- * @brief    Implementation of @ref mne::BrainVisionReader — parses the BrainVision @c .vhdr / @c .vmrk / @c .eeg triplet behind @ref mne::AbstractFormatReader.
+ * @brief    Implementation of @ref mne::BrainVisionReader — parses the BrainVision @c .vhdr / @c .vmrk / @c .eeg triplet behind @ref mne::RawReader.
  */
 
 //=============================================================================================================
 // INCLUDES
 //=============================================================================================================
 
-#include "bids_brain_vision_reader.h"
+#include "brainvision_reader.h"
 #include <mne/base/byte_stream.h>
 #include <mne/base/endian.h>
 #include <mne/base/log.h>
 #include <mne/base/string_utils.h>
 
-#include <mne/io/fiff/fiff_constants.h>
+#include <mne/core/constants.h>
 
 //=============================================================================================================
 // STL INCLUDES
@@ -187,9 +187,9 @@ T fromLittleEndian(const unsigned char* bytes)
     return value;
 }
 
-int bytesPerValue(BVBinaryFormat format)
+int bytesPerValue(BrainVisionBinaryFormat format)
 {
-    return format == BVBinaryFormat::INT_16 ? 2 : 4;
+    return format == BrainVisionBinaryFormat::INT_16 ? 2 : 4;
 }
 
 } // namespace
@@ -198,7 +198,7 @@ int bytesPerValue(BVBinaryFormat format)
 // BrainVisionChannelInfo
 //=============================================================================================================
 
-ChannelInfo BrainVisionChannelInfo::to_fiff_ch_info() const
+ChannelInfo BrainVisionChannelInfo::to_channel_info() const
 {
     ChannelInfo info;
     info.scanNo = channelNumber;
@@ -330,7 +330,7 @@ bool BrainVisionReader::parse_header(const std::filesystem::path& vhdrPath)
         return false;
     }
 
-    m_orientation = mne::iequals(value(commonInfos, "DataOrientation", "MULTIPLEXED"), "VECTORIZED") ? BVOrientation::VECTORIZED : BVOrientation::MULTIPLEXED;
+    m_orientation = mne::iequals(value(commonInfos, "DataOrientation", "MULTIPLEXED"), "VECTORIZED") ? BrainVisionOrientation::VECTORIZED : BrainVisionOrientation::MULTIPLEXED;
 
     m_numChannels = mne::to_int(value(commonInfos, "NumberOfChannels", "0")).value_or(0);
     if (m_numChannels <= 0) {
@@ -350,11 +350,11 @@ bool BrainVisionReader::parse_header(const std::filesystem::path& vhdrPath)
 
     const std::string_view binaryFormat = value(section("Binary Infos"), "BinaryFormat", "INT_16");
     if (mne::iequals(binaryFormat, "INT_32")) {
-        m_binaryFormat = BVBinaryFormat::INT_32;
+        m_binaryFormat = BrainVisionBinaryFormat::INT_32;
     } else if (mne::iequals(binaryFormat, "IEEE_FLOAT_32")) {
-        m_binaryFormat = BVBinaryFormat::IEEE_FLOAT_32;
+        m_binaryFormat = BrainVisionBinaryFormat::IEEE_FLOAT_32;
     } else {
-        m_binaryFormat = BVBinaryFormat::INT_16;
+        m_binaryFormat = BrainVisionBinaryFormat::INT_16;
     }
 
     // Ch<N>=<Name>,<Reference>,<Resolution>,<Unit>
@@ -461,7 +461,7 @@ mne::Info BrainVisionReader::info() const
     info.chs.reserve(m_channels.size());
     info.ch_names.reserve(m_channels.size());
     for (const BrainVisionChannelInfo& ch : m_channels) {
-        info.chs.push_back(ch.to_fiff_ch_info());
+        info.chs.push_back(ch.to_channel_info());
         info.ch_names.push_back(info.chs.back().ch_name);
     }
     if (m_measDate) {
@@ -492,11 +492,11 @@ Eigen::MatrixXf BrainVisionReader::read_raw_segment(long first, long last) const
     }
     const auto decode = [this](const unsigned char* bytes) -> float {
         switch (m_binaryFormat) {
-            case BVBinaryFormat::INT_16:
+            case BrainVisionBinaryFormat::INT_16:
                 return static_cast<float>(fromLittleEndian<std::int16_t>(bytes));
-            case BVBinaryFormat::INT_32:
+            case BrainVisionBinaryFormat::INT_32:
                 return static_cast<float>(fromLittleEndian<std::int32_t>(bytes));
-            case BVBinaryFormat::IEEE_FLOAT_32:
+            case BrainVisionBinaryFormat::IEEE_FLOAT_32:
                 return fromLittleEndian<float>(bytes);
         }
         return 0.0f;
@@ -504,7 +504,7 @@ Eigen::MatrixXf BrainVisionReader::read_raw_segment(long first, long last) const
 
     MatrixXf result(m_numChannels, numSamples);
     std::vector<unsigned char> buffer;
-    if (m_orientation == BVOrientation::MULTIPLEXED) {
+    if (m_orientation == BrainVisionOrientation::MULTIPLEXED) {
         // [ch1_t1, ch2_t1, ..., chN_t1, ch1_t2, ...]
         buffer.resize(static_cast<std::size_t>(numSamples) * channels * valueBytes);
         m_dataFile->seek(static_cast<std::uint64_t>(first) * channels * valueBytes);

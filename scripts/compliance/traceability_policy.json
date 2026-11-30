@@ -18,7 +18,7 @@
   "floors": {
     "acq": 53,
     "base": 29,
-    "bids": 5,
+    "bids": 2,
     "channels": 14,
     "connectivity": 6,
     "core": 11,
@@ -26,7 +26,7 @@
     "fs": 4,
     "fwd": 3,
     "inv": 19,
-    "io": 2,
+    "io": 5,
     "lsl": 4,
     "math": 10,
     "ml": 8,
