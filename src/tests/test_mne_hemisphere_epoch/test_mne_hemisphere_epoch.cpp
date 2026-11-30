@@ -27,11 +27,12 @@
 #include <mne/fiff/fiff.h>
 #include <mne/core/info.h>
 #include <mne/fiff/fiff_cov.h>
-#include <mne/fiff/fiff_raw_data.h>
+#include <mne/core/raw.h>
 #include <mne/core/evoked.h>
 #include <mne/fiff/fiff_evoked_set.h>
 #include <mne/fiff/fiff_constants.h>
 #include <mne/core/transform.h>
+#include <mne/fiff/fiff_raw_io.h>
 
 using namespace mne;
 using namespace Eigen;
@@ -779,7 +780,7 @@ private slots:
         if (!file.exists())
             QSKIP("Raw file not found");
 
-        FiffRawData raw((m_sDataPath + "/MEG/sample/sample_audvis_trunc_raw.fif").toStdString());
+        Raw raw = read_raw_fif((m_sDataPath + "/MEG/sample/sample_audvis_trunc_raw.fif").toStdString()).value();
         fiff_int_t epochSamples = (fiff_int_t)(0.5 * raw.info.sfreq);
         fiff_int_t from = raw.first_samp;
 
@@ -813,7 +814,7 @@ private slots:
         if (!file.exists())
             QSKIP("Raw file not found");
 
-        FiffRawData raw((m_sDataPath + "/MEG/sample/sample_audvis_trunc_raw.fif").toStdString());
+        Raw raw = read_raw_fif((m_sDataPath + "/MEG/sample/sample_audvis_trunc_raw.fif").toStdString()).value();
         fiff_int_t epochSamples = (fiff_int_t)(0.3 * raw.info.sfreq);
         fiff_int_t from = raw.first_samp;
 
@@ -841,7 +842,7 @@ private slots:
         if (!file.exists())
             QSKIP("Raw file not found");
 
-        FiffRawData raw((m_sDataPath + "/MEG/sample/sample_audvis_trunc_raw.fif").toStdString());
+        Raw raw = read_raw_fif((m_sDataPath + "/MEG/sample/sample_audvis_trunc_raw.fif").toStdString()).value();
         fiff_int_t epochSamples = (fiff_int_t)(0.2 * raw.info.sfreq);
         fiff_int_t from = raw.first_samp;
 
@@ -915,7 +916,7 @@ private slots:
         if (!file.exists())
             QSKIP("Raw file not found");
 
-        FiffRawData raw((m_sDataPath + "/MEG/sample/sample_audvis_trunc_raw.fif").toStdString());
+        Raw raw = read_raw_fif((m_sDataPath + "/MEG/sample/sample_audvis_trunc_raw.fif").toStdString()).value();
         std::vector<Projection>& projs = raw.info.projs;
         if (projs.empty())
             QSKIP("No projectors in raw");
@@ -953,7 +954,7 @@ private slots:
 
         MNEForwardSolution fwd(fwdPath.toStdU16String());
         FiffCov noiseCov(covPath.toStdString());
-        FiffRawData raw(rawPath.toStdString());
+        Raw raw = read_raw_fif(rawPath.toStdString()).value();
 
         if (fwd.empty() || noiseCov.empty())
             QSKIP("Failed to load");

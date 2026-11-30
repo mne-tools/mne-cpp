@@ -20,7 +20,8 @@
 
 #include <mne/fiff/fiff_events.h>
 #include <mne/fiff/fiff_evoked_set.h>
-#include <mne/fiff/fiff_raw_data.h>
+#include <mne/core/raw.h>
+#include <mne/fiff/fiff_raw_io.h>
 
 //=============================================================================================================
 // QT INCLUDES
@@ -324,7 +325,7 @@ void TestBatchProcessor::testRunGrandAverageWeightsByNave()
     settings.grandAveFile = (m_tempDir.path() + "/grand-ave.fif").toStdString();
     QCOMPARE(BatchProcessor::run(settings), 0);
 
-    const mne::FiffRawData raw(rawPath.toStdString());
+    const mne::Raw raw = read_raw_fif(rawPath.toStdString()).value();
     const mne::FiffEvokedSet grand(mne::path_from_utf8(settings.grandAveFile));
     QCOMPARE(grand.evoked.size(), 1);
     const mne::Evoked& g = grand.evoked.front();

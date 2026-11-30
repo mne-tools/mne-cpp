@@ -47,7 +47,7 @@ The documented classes this example uses most:
 | [`ImageSc`](../../api/viz-qt/image-sc.mdx) | Visualization (Qt) |
 | [`Plot`](../../api/viz-qt/plot.mdx) | Visualization (Qt) |
 | [`TFplot`](../../api/viz-qt/t-fplot.mdx) | Visualization (Qt) |
-| [`FiffRawData`](../../api/fiff/fiff-raw-data.mdx) | FIFF I/O |
+| [`Raw`](../../api/fiff/fiff-raw-data.mdx) | FIFF I/O |
 | [`Spectrogram`](../../api/dsp/spectrogram.mdx) | Signal Processing |
 
 ## Used in the API reference
@@ -173,7 +173,7 @@ int main(int argc, char* argv[])
     //
     //   Setup for reading the raw data
     //
-    FiffRawData raw(parser.value(inputOption).toStdString());
+    Raw raw(parser.value(inputOption).toStdString());
 
     //
     //   Set up pick list: MEG + STI 014 - bad channels

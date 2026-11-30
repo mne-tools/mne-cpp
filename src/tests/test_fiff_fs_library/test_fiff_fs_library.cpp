@@ -5,7 +5,7 @@
 //=============================================================================================================
 // test_fiff_fs_library.cpp — Comprehensive tests for the FIFF and FS (FreeSurfer) libraries
 //
-// Covers: FiffRawData, FiffEvokedSet, DigPointSet, Info, InfoBase,
+// Covers: Raw, FiffEvokedSet, DigPointSet, Info, InfoBase,
 //         Transform, NamedMatrix, FiffEvents,
 //         FsSurface, FsSurfaceSet, FsAnnotation, FsAnnotationSet, FsLabel, FsColortable
 //=============================================================================================================
@@ -22,7 +22,7 @@
 
 // FIFF
 #include <mne/fiff/fiff.h>
-#include <mne/fiff/fiff_raw_data.h>
+#include <mne/core/raw.h>
 #include <mne/fiff/fiff_evoked_set.h>
 #include <mne/fiff/fiff_cov.h>
 #include <mne/fiff/fiff_stream.h>
@@ -56,6 +56,7 @@
 #include <mne/fs/fs_global.h>
 #include <mne/fiff/fiff_trans_io.h>
 #include <mne/fiff/fiff_dig_io.h>
+#include <mne/fiff/fiff_raw_io.h>
 #include <cstdlib>
 
 using namespace mne;
@@ -181,7 +182,7 @@ private slots:
     void fiffCov_copyAndAssign();
     void fiffCov_isEmpty();
 
-    // ── FiffRawData extras (from boost) ──
+    // ── Raw extras (from boost) ──
     void fiffRaw_saveSubset();
     void fiffRaw_saveAndReload();
     void fiffRaw_copyConstructor();
@@ -279,7 +280,7 @@ void TestFiffFsLibrary::fiff_readRawSegment()
 {
     if (!hasData())
         QSKIP("No test data");
-    FiffRawData raw(rawPath().toStdString());
+    Raw raw = read_raw_fif(rawPath().toStdString()).value();
 
     MatrixXd data, times;
     fiff_int_t from = raw.first_samp;
@@ -295,7 +296,7 @@ void TestFiffFsLibrary::fiff_readRawSegmentWithSel()
 {
     if (!hasData())
         QSKIP("No test data");
-    FiffRawData raw(rawPath().toStdString());
+    Raw raw = read_raw_fif(rawPath().toStdString()).value();
 
     int nPick = qMin(10, (int)raw.info.nchan);
     RowVectorXi sel(nPick);
@@ -316,7 +317,7 @@ void TestFiffFsLibrary::fiff_readRawSegmentTimes()
 {
     if (!hasData())
         QSKIP("No test data");
-    FiffRawData raw(rawPath().toStdString());
+    Raw raw = read_raw_fif(rawPath().toStdString()).value();
 
     MatrixXd data, times;
     float tmin = (float)(raw.first_samp + 10) / raw.info.sfreq;
@@ -464,7 +465,7 @@ void TestFiffFsLibrary::fiff_infoPickMeg()
 {
     if (!hasData())
         QSKIP("No test data");
-    FiffRawData raw(rawPath().toStdString());
+    Raw raw = read_raw_fif(rawPath().toStdString()).value();
 
     RowVectorXi megSel = raw.info.pick_types(true, false, false);
     QVERIFY(megSel.size() > 0);
@@ -482,7 +483,7 @@ void TestFiffFsLibrary::fiff_infoPickEeg()
 {
     if (!hasData())
         QSKIP("No test data");
-    FiffRawData raw(rawPath().toStdString());
+    Raw raw = read_raw_fif(rawPath().toStdString()).value();
 
     RowVectorXi eegSel = raw.info.pick_types(false, true, false);
     if (eegSel.size() == 0)
@@ -568,7 +569,7 @@ void TestFiffFsLibrary::fiff_infoBaseAccessors()
 {
     if (!hasData())
         QSKIP("No test data");
-    FiffRawData raw(rawPath().toStdString());
+    Raw raw = read_raw_fif(rawPath().toStdString()).value();
 
     for (int i = 0; i < qMin(5, raw.info.nchan); i++) {
         QString chType = QString::fromStdString(raw.info.channel_type(i));
@@ -930,7 +931,7 @@ void TestFiffFsLibrary::fiffCov_regularize()
         QSKIP("No test data");
     FiffCov cov(covPath().toStdString());
     QVERIFY(!cov.empty());
-    FiffRawData raw(rawPath().toStdString());
+    Raw raw = read_raw_fif(rawPath().toStdString()).value();
     FiffCov regCov = cov.regularize(raw.info, 0.1, 0.1, 0.1, true);
     QVERIFY(!regCov.empty());
     QCOMPARE(regCov.dim, cov.dim);
@@ -978,14 +979,14 @@ void TestFiffFsLibrary::fiffCov_isEmpty()
 }
 
 //=============================================================================================================
-// FiffRawData extras (from boost)
+// Raw extras (from boost)
 //=============================================================================================================
 
 void TestFiffFsLibrary::fiffRaw_saveSubset()
 {
     if (!hasData())
         QSKIP("No test data");
-    FiffRawData raw(rawPath().toStdString());
+    Raw raw = read_raw_fif(rawPath().toStdString()).value();
     QVERIFY(!raw.empty());
     QTemporaryDir tmpDir;
     QVERIFY(tmpDir.isValid());
@@ -994,7 +995,7 @@ void TestFiffFsLibrary::fiffRaw_saveSubset()
     RowVectorXi picks(nPick);
     for (int i = 0; i < nPick; ++i)
         picks(i) = i;
-    bool saved = raw.save(tmpPath.toStdString(), picks, 1, raw.first_samp, raw.first_samp + 2000);
+    bool saved = write_raw_fif(tmpPath.toStdString(), raw, picks, 1, raw.first_samp, raw.first_samp + 2000);
     QVERIFY(saved);
     QVERIFY(QFile::exists(tmpPath));
 }
@@ -1003,7 +1004,7 @@ void TestFiffFsLibrary::fiffRaw_saveAndReload()
 {
     if (!hasData())
         QSKIP("No test data");
-    FiffRawData raw(rawPath().toStdString());
+    Raw raw = read_raw_fif(rawPath().toStdString()).value();
     QVERIFY(!raw.empty());
     QTemporaryDir tmpDir;
     QVERIFY(tmpDir.isValid());
@@ -1012,9 +1013,9 @@ void TestFiffFsLibrary::fiffRaw_saveAndReload()
     RowVectorXi picks(nPick);
     for (int i = 0; i < nPick; ++i)
         picks(i) = i;
-    bool saved = raw.save(tmpPath.toStdString(), picks, 1, raw.first_samp, raw.first_samp + 1000);
+    bool saved = write_raw_fif(tmpPath.toStdString(), raw, picks, 1, raw.first_samp, raw.first_samp + 1000);
     QVERIFY(saved);
-    FiffRawData raw2(tmpPath.toStdString());
+    Raw raw2 = read_raw_fif(tmpPath.toStdString()).value();
     QVERIFY(!raw2.empty());
     QCOMPARE(raw2.info.nchan, nPick);
 }
@@ -1023,19 +1024,19 @@ void TestFiffFsLibrary::fiffRaw_copyConstructor()
 {
     if (!hasData())
         QSKIP("No test data");
-    FiffRawData raw(rawPath().toStdString());
+    Raw raw = read_raw_fif(rawPath().toStdString()).value();
     QVERIFY(!raw.empty());
     const fiff_int_t nchan = raw.info.nchan;
     const fiff_int_t firstSamp = raw.first_samp;
     // Raw data owns its open file, so it moves and still reads
-    FiffRawData raw2(std::move(raw));
+    Raw raw2(std::move(raw));
     QVERIFY(!raw2.empty());
     QCOMPARE(raw2.info.nchan, nchan);
     QCOMPARE(raw2.first_samp, firstSamp);
     Eigen::MatrixXd data, times;
     QVERIFY(raw2.read_raw_segment(data, times, firstSamp, firstSamp + 9));
     QCOMPARE(data.cols(), Eigen::Index(10));
-    static_assert(!std::is_copy_constructible_v<FiffRawData>);
+    static_assert(!std::is_copy_constructible_v<Raw>);
 }
 
 //=============================================================================================================
@@ -1124,7 +1125,7 @@ void TestFiffFsLibrary::fiffInfo_pickChannels()
 {
     if (!hasData())
         QSKIP("No test data");
-    FiffRawData raw(rawPath().toStdString());
+    Raw raw = read_raw_fif(rawPath().toStdString()).value();
     Info info = raw.info;
     int nPick = std::min(15, static_cast<int>(info.ch_names.size()));
     RowVectorXi picks(nPick);
@@ -1138,7 +1139,7 @@ void TestFiffFsLibrary::fiffInfo_writeAndRead()
 {
     if (!hasData())
         QSKIP("No test data");
-    FiffRawData raw(rawPath().toStdString());
+    Raw raw = read_raw_fif(rawPath().toStdString()).value();
     Info info = raw.info;
     QVERIFY(info.nchan > 0);
     QVERIFY(info.sfreq > 0);

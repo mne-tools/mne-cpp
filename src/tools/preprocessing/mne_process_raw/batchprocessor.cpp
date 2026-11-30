@@ -20,13 +20,14 @@
 #include "batchprocessor.h"
 
 #include <mne/mne/mne_description_parser.h>
-#include <mne/fiff/fiff_raw_data.h>
+#include <mne/core/raw.h>
 #include <mne/fiff/fiff_events.h>
 #include <mne/fiff/fiff_stream.h>
 #include <mne/fiff/fiff_file.h>
 #include <mne/mne/mne.h>
 #include <mne/base/string_utils.h>
-#include <mne/fiff/fiff_proj_compute.h>
+#include <mne/core/projection.h>
+#include <mne/fiff/fiff_raw_io.h>
 
 //=============================================================================================================
 // STL INCLUDES
@@ -193,14 +194,14 @@ int BatchProcessor::run(const ProcessingSettings& settings)
         Log::info("\n--- Opening {} ---\n", rawName);
 
         // Open raw data file
-        std::optional<FiffRawData> rawData;
+        std::optional<Raw> rawData;
         try {
-            rawData.emplace(path_from_utf8(rawName));
+            rawData.emplace(read_raw_fif(path_from_utf8(rawName)).value());
         } catch (const std::exception& error) {
             Log::critical("Failed to open raw data file: {} {}", rawName, error.what());
             return 1;
         }
-        FiffRawData& raw = *rawData;
+        Raw& raw = *rawData;
 
         if (raw.info.nchan == 0) {
             Log::critical("Failed to open raw data file: {}", rawName);
@@ -272,7 +273,7 @@ int BatchProcessor::run(const ProcessingSettings& settings)
                 const std::map<std::string, double> projReject{
                     {"grad", settings.projGradReject}, {"mag", settings.projMagReject}, {"eeg", settings.projEegReject}};
 
-                std::vector<Projection> newProjs = compute_proj_raw(
+                std::vector<Projection> newProjs = Projection::compute_from_raw(
                     raw, fiffEvents.events,
                     settings.projEvent,
                     settings.projTmin, settings.projTmax,
@@ -344,7 +345,7 @@ int BatchProcessor::run(const ProcessingSettings& settings)
 
         if (!saveFile.empty()) {
             Log::info("\n--- Saving data to {} (decim = {} ) ---\n", saveFile, settings.decimation);
-            if (!raw.save(path_from_utf8(saveFile), RowVectorXi(), settings.decimation)) {
+            if (!write_raw_fif(path_from_utf8(saveFile), raw, RowVectorXi(), settings.decimation)) {
                 Log::critical("Failed to save raw data.");
                 return 1;
             }

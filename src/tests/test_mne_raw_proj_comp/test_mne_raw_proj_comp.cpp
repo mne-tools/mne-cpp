@@ -28,7 +28,7 @@
 
 #include <mne/fiff/fiff.h>
 #include <mne/fiff/fiff_stream.h>
-#include <mne/fiff/fiff_raw_data.h>
+#include <mne/core/raw.h>
 #include <mne/core/evoked.h>
 #include <mne/fiff/fiff_evoked_set.h>
 #include <mne/fiff/fiff_cov.h>
@@ -55,6 +55,7 @@
 #include <mne/mne/mne_named_matrix.h>
 #include <mne/mne/mne_inverse_operator.h>
 #include <mne/mne/mne_types.h>
+#include <mne/fiff/fiff_raw_io.h>
 
 using namespace mne;
 using namespace Eigen;
@@ -405,7 +406,7 @@ void TestMneRawProjComp::ctfCompDataSet_makeCompensator()
 {
     auto compSet = MNECTFCompDataSet::read(rawPath().toStdU16String());
     if (compSet && compSet->ncomp > 0) {
-        FiffRawData rawData(rawPath().toStdString());
+        Raw rawData = read_raw_fif(rawPath().toStdString()).value();
         // make_comp(chs, nch, compchs, ncomp)
         int result = compSet->make_comp(rawData.info.chs, rawData.info.nchan,
                                         rawData.info.chs, rawData.info.nchan);
@@ -597,7 +598,7 @@ void TestMneRawProjComp::projOp_assignChannelsAndMake()
     QVERIFY(proj != nullptr);
 
     // Read channel names from the raw file
-    FiffRawData rawData(rawPath().toStdString());
+    Raw rawData = read_raw_fif(rawPath().toStdString()).value();
 
     StringList chNames;
     for (const auto& ch : rawData.info.chs) {
@@ -615,7 +616,7 @@ void TestMneRawProjComp::projOp_affectChannels()
     auto proj = MNEProjOp::read(rawPath().toStdU16String());
     QVERIFY(proj != nullptr);
 
-    FiffRawData rawData(rawPath().toStdString());
+    Raw rawData = read_raw_fif(rawPath().toStdString()).value();
 
     int affecting = proj->affect_chs(rawData.info.chs);
     QVERIFY(affecting >= 0);
@@ -623,7 +624,7 @@ void TestMneRawProjComp::projOp_affectChannels()
 
 void TestMneRawProjComp::projOp_createAvgEegRef()
 {
-    FiffRawData rawData(rawPath().toStdString());
+    Raw rawData = read_raw_fif(rawPath().toStdString()).value();
 
     auto eegRef =
         MNEProjOp::create_average_eeg_ref(rawData.info.chs);

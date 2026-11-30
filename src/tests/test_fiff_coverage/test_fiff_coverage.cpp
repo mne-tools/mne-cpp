@@ -16,7 +16,7 @@
 
 #include <mne/fiff/fiff.h>
 #include <mne/fiff/fiff_stream.h>
-#include <mne/fiff/fiff_raw_data.h>
+#include <mne/core/raw.h>
 #include <mne/fiff/fiff_evoked_set.h>
 #include <mne/core/evoked.h>
 #include <mne/core/info.h>
@@ -30,6 +30,7 @@
 #include <mne/base/log.h>
 #include <mne/fiff/fiff_trans_io.h>
 #include <mne/fiff/fiff_dig_io.h>
+#include <mne/fiff/fiff_raw_io.h>
 
 //=============================================================================================================
 // QT INCLUDES
@@ -211,7 +212,7 @@ void TestFiffCoverage::testReadDigitizerData()
 
 void TestFiffCoverage::testReadDigitizerDataPoints()
 {
-    FiffRawData raw(rawPath().toStdString());
+    Raw raw = read_raw_fif(rawPath().toStdString()).value();
 
     // Check that digitizer points from the raw info are accessible
     QVERIFY(raw.info.dig.size() > 0);

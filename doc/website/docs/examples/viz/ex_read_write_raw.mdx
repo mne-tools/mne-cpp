@@ -54,7 +54,7 @@ The documented classes this example uses most:
 | [`DisplayList`](../../api/viz/display-list.mdx) | Visualization |
 | [`Canvas`](../../api/viz/canvas.mdx) | Visualization |
 | [`Clip`](../../api/viz/clip.mdx) | Visualization |
-| [`FiffRawData`](../../api/fiff/fiff-raw-data.mdx) | FIFF I/O |
+| [`Raw`](../../api/fiff/fiff-raw-data.mdx) | FIFF I/O |
 | [`FigureWriter`](../../api/viz/figure-writer.mdx) | Visualization |
 
 ## Used in the API reference
@@ -317,7 +317,7 @@ int main(int argc, char* argv[])
     // Init data loading and writing
     QFile t_fileOut(parser.value(outputOption));
 
-    FiffRawData raw(parser.value(inputOption).toStdString());
+    Raw raw(parser.value(inputOption).toStdString());
 
     // Set up pick list: MEG + STI 014 - bad channels
     bool want_meg = true;
@@ -388,7 +388,7 @@ int main(int argc, char* argv[])
     //! [read_write_raw_figure]
     // Five seconds of a few channels, read from the source and from the copy
     if (viz::FigureWriter::enabled()) {
-        FiffRawData copy(parser.value(outputOption).toStdString());
+        Raw copy(parser.value(outputOption).toStdString());
         const fiff_int_t segmentFirst = std::min(raw.first_samp + static_cast<fiff_int_t>(std::lround(30.0 * raw.info.sfreq)), raw.last_samp);
         const fiff_int_t segmentLast = std::min(segmentFirst + static_cast<fiff_int_t>(std::lround(5.0 * raw.info.sfreq)), raw.last_samp);
         MatrixXd source;

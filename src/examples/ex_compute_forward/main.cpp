@@ -33,6 +33,7 @@
 #include <mne/viz/figures/font_library.h>
 #include <mne/viz/figures/font_text_metrics.h>
 #include <mne/viz/figures/topo_map_figure.h>
+#include <mne/fiff/fiff_raw_io.h>
 
 //=============================================================================================================
 // QT INCLUDES
@@ -498,7 +499,7 @@ int main(int argc, char* argv[])
 
     // bring in dev_head transformation and Info
     // Init data loading and writing
-    FiffRawData raw(pSettings->measname);
+    Raw raw = read_raw_fif(pSettings->measname).value();
     std::shared_ptr<Info> pInfo = std::make_shared<Info>(raw.info);
 
     mne::Transform meg_head_t = pInfo->dev_head_t;

@@ -29,7 +29,7 @@
 #include "Utils/rawsettings.h"
 #include <mne/fiff/fiff.h>
 #include <mne/fiff/fiff_evoked_set.h>
-#include <mne/fiff/fiff_raw_data.h>
+#include <mne/core/raw.h>
 
 //=============================================================================================================
 // QT INCLUDES

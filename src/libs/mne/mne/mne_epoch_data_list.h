@@ -31,7 +31,8 @@
 #include "mne_epoch_data.h"
 #include <mne/fiff/fiff_types.h>
 #include <mne/core/evoked.h>
-#include <mne/fiff/fiff_raw_data.h>
+#include <mne/core/raw.h>
+#include <mne/fiff/fiff_evoked_set.h>
 
 //=============================================================================================================
 // STL INCLUDES
@@ -102,7 +103,7 @@ public:
      *
      * @return List of epochs with rejection flags set; empty if no matching events are found.
      */
-    static MNEEpochDataList readEpochs(const mne::FiffRawData& raw,
+    static MNEEpochDataList readEpochs(const mne::Raw& raw,
                                        const Eigen::MatrixXi& events,
                                        float tmin,
                                        float tmax,
@@ -187,7 +188,7 @@ public:
      *
      * @return FiffEvokedSet containing one Evoked per category.
      */
-    static mne::FiffEvokedSet averageCategories(const mne::FiffRawData& raw,
+    static mne::FiffEvokedSet averageCategories(const mne::Raw& raw,
                                                 const Eigen::MatrixXi& events,
                                                 const std::vector<int>& eventCodes,
                                                 const mne::StringList& comments,
@@ -216,7 +217,7 @@ public:
      *
      * @return The averaged evoked data.
      */
-    static mne::Evoked computeAverage(const mne::FiffRawData& raw,
+    static mne::Evoked computeAverage(const mne::Raw& raw,
                                       const Eigen::MatrixXi& matEvents,
                                       float fTMinS,
                                       float fTMaxS,

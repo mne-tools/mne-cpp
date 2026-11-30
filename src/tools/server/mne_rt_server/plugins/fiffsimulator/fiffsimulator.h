@@ -23,7 +23,7 @@
 
 #include <mne/acq/acq_device.h>
 #include <mne/acq/acq_reader.h>
-#include <mne/fiff/fiff_raw_data.h>
+#include <mne/core/raw.h>
 
 //=============================================================================================================
 // STL INCLUDES
@@ -122,7 +122,7 @@ private:
 
     std::optional<mne::AcqDevice> m_device; /**< The fiff:// replay while running. */
     std::optional<mne::AcqReader> m_reader; /**< Reader of the replay's stream. */
-    mne::FiffRawData m_RawInfo;             /**< Holds the fiff raw measurement information. */
+    mne::Raw m_RawInfo;                     /**< Holds the fiff raw measurement information. */
     std::string m_sResourceDataPath;        /**< Holds the path to the Fiff resource simulation file.*/
     std::string m_sSimFile;                 /**< The file the server was given, which FiffSimulation.cfg does not override. */
     std::uint32_t m_uiBufferSampleSize;     /**< Sample size of the buffer. */

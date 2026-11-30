@@ -51,6 +51,7 @@ target_link_libraries(my_app PRIVATE MNE-CPP::mne_core)
 | `InfoBase` | Lightweight base class for measurement info (channel list, bads, sampling rate) | `mne.Info` (base interface) | — |
 | `Evoked` | Averaged/evoked response data (channels × time) with stimulus metadata | `mne.Evoked` | `mneEvoked` |
 | `Epochs`, `EpochData` | Fixed-length epochs of continuous data, concatenation and averaging into an `Evoked` | `mne.Epochs`, `mne.make_fixed_length_epochs()` | — |
+| `Raw`, `RawSource` | Continuous recording: measurement info, sample range, calibrations, SSP operator and compensator; segments are read on demand from the `RawSource` of the file format | `mne.io.Raw` | `mneRawData` |
 
 ## Usage Example
 

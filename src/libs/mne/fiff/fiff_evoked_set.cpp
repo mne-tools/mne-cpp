@@ -28,7 +28,7 @@
 
 #include <mne/core/channel_name.h>
 #include "fiff_events.h"
-#include "fiff_raw_data.h"
+#include <mne/core/raw.h>
 #include "fiff_tag.h"
 #include "fiff_dir_node.h"
 #include "fiff_evoked_file.h"
@@ -295,7 +295,7 @@ void FiffEvokedSet::subtractBaseline(Eigen::MatrixXd& epoch, int bminSamp, int b
 
 //=============================================================================================================
 
-FiffEvokedSet FiffEvokedSet::computeAverages(const FiffRawData& raw,
+FiffEvokedSet FiffEvokedSet::computeAverages(const Raw& raw,
                                              const AverageDescription& desc,
                                              const MatrixXi& events,
                                              std::string& log)

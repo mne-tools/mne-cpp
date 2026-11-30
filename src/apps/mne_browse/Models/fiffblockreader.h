@@ -18,7 +18,7 @@
 // INCLUDES
 //=============================================================================================================
 
-#include <mne/fiff/fiff_raw_data.h>
+#include <mne/core/raw.h>
 #include <mne/core/info.h>
 
 //=============================================================================================================
@@ -236,11 +236,11 @@ private:
      */
     void onReadFinished();
 
-    QFile* m_file = nullptr;                 /**< File-backed source device for desktop paths. */
-    std::shared_ptr<mne::FiffRawData> m_raw; /**< Raw FIFF reader used for header and block access. */
-    std::shared_ptr<mne::Info> m_fiffInfo;   /**< Cached measurement information of the open file. */
-    int m_firstSample = 0;                   /**< First sample index of the open raw file. */
-    int m_lastSample = 0;                    /**< Last sample index of the open raw file. */
+    QFile* m_file = nullptr;               /**< File-backed source device for desktop paths. */
+    std::shared_ptr<mne::Raw> m_raw;       /**< Raw FIFF reader used for header and block access. */
+    std::shared_ptr<mne::Info> m_fiffInfo; /**< Cached measurement information of the open file. */
+    int m_firstSample = 0;                 /**< First sample index of the open raw file. */
+    int m_lastSample = 0;                  /**< Last sample index of the open raw file. */
 
     std::future<Eigen::MatrixXd> m_readFuture; /**< Currently running async block read; valid until its result is taken. */
     int m_inFlightFrom = 0;                    /**< First sample of the currently running async read. */

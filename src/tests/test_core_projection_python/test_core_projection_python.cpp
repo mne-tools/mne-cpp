@@ -29,9 +29,10 @@
 // INCLUDES
 //=============================================================================================================
 
-#include <mne/fiff/fiff_raw_data.h>
+#include <mne/core/raw.h>
 #include <mne/core/projection.h>
 #include <mne/core/info.h>
+#include <mne/fiff/fiff_raw_io.h>
 
 //=============================================================================================================
 // QT INCLUDES
@@ -101,7 +102,7 @@ void TestProjectionPython::initTestCase()
         QSKIP("Raw test data not found");
     }
 
-    FiffRawData raw(rawPath().toStdString());
+    Raw raw = read_raw_fif(rawPath().toStdString()).value();
     m_info = raw.info;
 
     // mne-python reports four projections and 376 channels for this file.

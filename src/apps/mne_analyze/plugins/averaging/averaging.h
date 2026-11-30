@@ -70,7 +70,7 @@ namespace mne
 class FiffEvokedSet;
 class Evoked;
 class Info;
-class FiffRawData;
+class Raw;
 }
 
 //=============================================================================================================
@@ -231,7 +231,7 @@ private:
      *
      * @return Retruns Evoked setwith averaged data.
      */
-    std::shared_ptr<mne::FiffEvokedSet> averageCalculation(const mne::FiffRawData& pFiffRaw,
+    std::shared_ptr<mne::FiffEvokedSet> averageCalculation(const mne::Raw& pFiffRaw,
                                                            MatrixXi matEvents,
                                                            mne::FilterKernel filterKernel,
                                                            mne::Info fiffInfo);

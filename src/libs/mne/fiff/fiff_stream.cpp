@@ -37,7 +37,7 @@
 #include <mne/core/compensation.h>
 #include <mne/core/info.h>
 #include <mne/core/info_base.h>
-#include "fiff_raw_data.h"
+#include <mne/core/raw.h>
 #include "fiff_cov.h"
 #include "fiff_evoked_set.h"
 #include <mne/core/transform.h>

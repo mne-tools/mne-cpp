@@ -23,6 +23,7 @@ set(SOURCES
     annotation_event_utils.cpp
     evoked.cpp
     epochs.cpp
+    raw.cpp
 )
 
 set(HEADERS
@@ -48,6 +49,7 @@ set(HEADERS
     annotation_event_utils.h
     evoked.h
     epochs.h
+    raw.h
 )
 
 add_library(${PROJECT_NAME} ${SOURCES} ${HEADERS})

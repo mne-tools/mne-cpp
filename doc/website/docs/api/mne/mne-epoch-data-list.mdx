@@ -23,7 +23,7 @@ Ordered list of [`MNEEpochData`](/docs/api/mne/mne-epoch-data) objects sharing a
 
 ```cpp title="src/examples/ex_mne_api/main.cpp"
 QFile rawFile(data + "/MEG/sample/sample_audvis_trunc_raw.fif");
-const FiffRawData raw((data + "/MEG/sample/sample_audvis_trunc_raw.fif").toStdString());
+const Raw raw((data + "/MEG/sample/sample_audvis_trunc_raw.fif").toStdString());
 const FiffEvents events = FiffEvents::find_events(raw).value(); // rising edges on STI 014
 // Epochs of event 1 from -100 to 300 ms, no rejection
 MNEEpochDataList epochs = MNEEpochDataList::readEpochs(raw, events.events, -0.1f, 0.3f, 1, {});
@@ -132,7 +132,7 @@ Read the epochs from a raw file based on provided events.
 
 **Parameters:**
 
-- **raw** : *const [FiffRawData](/docs/api/fiff/fiff-raw-data) &*
+- **raw** : *const [Raw](/docs/api/fiff/fiff-raw-data) &*
   The raw data.
 
 - **events** : *const Eigen::MatrixXi &*
@@ -194,7 +194,7 @@ Multi-category offline averaging. Reads epochs from raw data for multiple event 
 
 **Parameters:**
 
-- **raw** : *const [FiffRawData](/docs/api/fiff/fiff-raw-data) &*
+- **raw** : *const [Raw](/docs/api/fiff/fiff-raw-data) &*
   The raw data.
 
 - **events** : *const Eigen::MatrixXi &*
@@ -233,7 +233,7 @@ Convenience function: reads epochs, optionally applies baseline correction and a
 
 **Parameters:**
 
-- **raw** : *const [FiffRawData](/docs/api/fiff/fiff-raw-data) &*
+- **raw** : *const [Raw](/docs/api/fiff/fiff-raw-data) &*
   The raw data.
 
 - **matEvents** : *const Eigen::MatrixXi &*
@@ -286,7 +286,7 @@ Convenience function: reads epochs, optionally applies baseline correction and a
 MNE library: BEM surfaces, surface projection, ICP, source spaces and epochs.
 
 ````cpp title="src/examples/ex_mne_api/main.cpp, line 409"
-const FiffRawData raw((data + "/MEG/sample/sample_audvis_trunc_raw.fif").toStdString());
+const Raw raw((data + "/MEG/sample/sample_audvis_trunc_raw.fif").toStdString());
 const FiffEvents events = FiffEvents::find_events(raw).value(); // rising edges on STI 014
 // Epochs of event 1 from -100 to 300 ms, no rejection
 MNEEpochDataList epochs = MNEEpochDataList::readEpochs(raw, events.events, -0.1f, 0.3f, 1, {});

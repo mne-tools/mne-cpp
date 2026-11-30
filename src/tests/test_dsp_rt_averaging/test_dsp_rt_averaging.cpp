@@ -23,13 +23,14 @@
 #include <mne/core/channel_info.h>
 #include <mne/fiff/fiff_constants.h>
 #include <mne/fiff/fiff_cov.h>
-#include <mne/fiff/fiff_raw_data.h>
+#include <mne/core/raw.h>
 #include <mne/fiff/fiff_evoked_set.h>
 #include <mne/mne/mne_forward_solution.h>
 #include <mne/mne/mne_epoch_data_list.h>
 
 #include "../../apps/mne_browse/Utils/filteroperator.h"
 #include "../../apps/mne_browse/Utils/sessionfilter.h"
+#include <mne/fiff/fiff_raw_io.h>
 
 using namespace mne;
 using namespace MNEBROWSE;
@@ -66,7 +67,7 @@ static std::shared_ptr<Info> createSyntheticInfo(int nChannels, float sfreq)
     return info;
 }
 
-static MatrixXi deriveStimEvents(const FiffRawData& raw)
+static MatrixXi deriveStimEvents(const Raw& raw)
 {
     int stimIdx = -1;
     for (int channelIndex = 0; channelIndex < raw.info.nchan; ++channelIndex) {
@@ -328,7 +329,7 @@ private slots:
     {
         if (!hasData())
             QSKIP("No test data");
-        FiffRawData raw((m_sDataPath + "/MEG/sample/sample_audvis_trunc_raw.fif").toStdString());
+        Raw raw = read_raw_fif((m_sDataPath + "/MEG/sample/sample_audvis_trunc_raw.fif").toStdString()).value();
         std::shared_ptr<Info> info = std::make_shared<Info>(raw.info);
         const int stiIdx = mne::index_of(info->ch_names, "STI 014");
         QVERIFY(stiIdx >= 0);
@@ -380,7 +381,7 @@ private slots:
         if (!file.exists())
             QSKIP("Raw file not found");
 
-        FiffRawData raw((m_sDataPath + "/MEG/sample/sample_audvis_trunc_raw.fif").toStdString());
+        Raw raw = read_raw_fif((m_sDataPath + "/MEG/sample/sample_audvis_trunc_raw.fif").toStdString()).value();
 
         // Read a small segment
         MatrixXd data, times;
@@ -420,7 +421,7 @@ private slots:
         if (!file.exists())
             QSKIP("Raw file not found");
 
-        FiffRawData raw((m_sDataPath + "/MEG/sample/sample_audvis_trunc_raw.fif").toStdString());
+        Raw raw = read_raw_fif((m_sDataPath + "/MEG/sample/sample_audvis_trunc_raw.fif").toStdString()).value();
 
         MatrixXd data, times;
         const fiff_int_t from = raw.first_samp;
@@ -468,7 +469,7 @@ private slots:
         if (!file.exists())
             QSKIP("Raw file not found");
 
-        FiffRawData raw((m_sDataPath + "/MEG/sample/sample_audvis_trunc_raw.fif").toStdString());
+        Raw raw = read_raw_fif((m_sDataPath + "/MEG/sample/sample_audvis_trunc_raw.fif").toStdString()).value();
 
         MatrixXd data, times;
         const fiff_int_t from = raw.first_samp;
@@ -630,7 +631,7 @@ private slots:
         if (!file.exists())
             QSKIP("Raw file not found");
 
-        FiffRawData raw((m_sDataPath + "/MEG/sample/sample_audvis_trunc_raw.fif").toStdString());
+        Raw raw = read_raw_fif((m_sDataPath + "/MEG/sample/sample_audvis_trunc_raw.fif").toStdString()).value();
         const MatrixXi events = deriveStimEvents(raw);
         QVERIFY(events.rows() > 0);
 
@@ -702,7 +703,7 @@ private slots:
         if (!file.exists())
             QSKIP("Raw file not found");
 
-        FiffRawData raw((m_sDataPath + "/MEG/sample/sample_audvis_trunc_raw.fif").toStdString());
+        Raw raw = read_raw_fif((m_sDataPath + "/MEG/sample/sample_audvis_trunc_raw.fif").toStdString()).value();
         const MatrixXi events = deriveStimEvents(raw);
         QVERIFY(events.rows() > 0);
 
@@ -779,7 +780,7 @@ private slots:
         if (!file.exists())
             QSKIP("Raw file not found");
 
-        FiffRawData raw((m_sDataPath + "/MEG/sample/sample_audvis_trunc_raw.fif").toStdString());
+        Raw raw = read_raw_fif((m_sDataPath + "/MEG/sample/sample_audvis_trunc_raw.fif").toStdString()).value();
         const MatrixXi events = deriveStimEvents(raw);
         QVERIFY(events.rows() > 0);
 
@@ -820,7 +821,7 @@ private slots:
         if (!file.exists())
             QSKIP("Raw file not found");
 
-        FiffRawData raw((m_sDataPath + "/MEG/sample/sample_audvis_trunc_raw.fif").toStdString());
+        Raw raw = read_raw_fif((m_sDataPath + "/MEG/sample/sample_audvis_trunc_raw.fif").toStdString()).value();
         const MatrixXi events = deriveStimEvents(raw);
         QVERIFY(events.rows() > 0);
 
@@ -855,7 +856,7 @@ private slots:
         if (!file.exists())
             QSKIP("Raw file not found");
 
-        FiffRawData raw((m_sDataPath + "/MEG/sample/sample_audvis_trunc_raw.fif").toStdString());
+        Raw raw = read_raw_fif((m_sDataPath + "/MEG/sample/sample_audvis_trunc_raw.fif").toStdString()).value();
         MatrixXd data, times;
         QVERIFY(raw.read_raw_segment(data, times));
         const int stiIdx = mne::index_of(raw.info.ch_names, "STI 014");

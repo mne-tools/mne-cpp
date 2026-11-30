@@ -1032,9 +1032,9 @@
       "equivalence": "equivalent"
     },
     {
-      "name": "FiffRawData",
-      "module": "fiff",
-      "header": "fiff/fiff_raw_data.h",
+      "name": "Raw",
+      "module": "core",
+      "header": "core/raw.h",
       "origin": "mne-c",
       "mne_c_tool": "libmne (mne_raw_data.c)",
       "mne_python": "mne.io.Raw",
@@ -1056,6 +1056,27 @@
       "python_equiv": "mne.io.Raw",
       "python_url": null,
       "equivalence": "equivalent"
+    },
+    {
+      "name": "RawSource",
+      "module": "core",
+      "header": "core/raw.h",
+      "origin": "custom",
+      "mne_c_tool": null,
+      "mne_python": null,
+      "sklearn": null,
+      "test": "test_fiff_raw_io",
+      "example_exempt": true,
+      "example_exempt_reason": "Interface a file format implements to give Raw its samples; callers read segments through Raw::read_raw_segment().",
+      "example_used_in": [
+        "ex_read_raw/main.cpp#fiff_raw_data_read_segment"
+      ],
+      "status": "documented",
+      "documented": true,
+      "sidebar_position": 42,
+      "guide": null,
+      "python_equiv": null,
+      "python_url": null
     },
     {
       "name": "Info",
@@ -4917,6 +4938,27 @@
       "status": "documented",
       "documented": true,
       "sidebar_position": 27,
+      "guide": null,
+      "python_equiv": null,
+      "python_url": null
+    },
+    {
+      "name": "FiffRawSource",
+      "module": "fiff",
+      "header": "fiff/fiff_raw_io.h",
+      "origin": "mne-c",
+      "mne_c_tool": null,
+      "mne_python": null,
+      "sklearn": null,
+      "test": "test_fiff_raw_io",
+      "example_exempt": true,
+      "example_exempt_reason": "The RawSource that read_raw_fif() gives Raw: the FIFF stream and its data-buffer directory; callers read segments through Raw::read_raw_segment().",
+      "example_used_in": [
+        "ex_read_raw/main.cpp#fiff_raw_data_open"
+      ],
+      "status": "documented",
+      "documented": true,
+      "sidebar_position": 43,
       "guide": null,
       "python_equiv": null,
       "python_url": null
@@ -16152,7 +16194,7 @@
       {
         "python": "mne.concatenate_raws",
         "status": "implemented",
-        "mne_cpp": "FiffRawData concatenation",
+        "mne_cpp": "Raw concatenation",
         "note": "",
         "test": "test_fiff_raw_io"
       },
@@ -16621,14 +16663,14 @@
       {
         "python": "mne.io.BaseRaw",
         "status": "implemented",
-        "mne_cpp": "FiffRawData (BaseRaw)",
+        "mne_cpp": "Raw (BaseRaw)",
         "note": "",
         "test": "test_fiff_raw_io"
       },
       {
         "python": "mne.io.RawArray",
         "status": "implemented",
-        "mne_cpp": "FiffRawData (constructed directly)",
+        "mne_cpp": "Raw (constructed directly)",
         "note": "",
         "test": "test_fiff_raw_io"
       },
@@ -16642,7 +16684,7 @@
       {
         "python": "mne.io.concatenate_raws",
         "status": "implemented",
-        "mne_cpp": "FiffRawData concatenation",
+        "mne_cpp": "Raw concatenation",
         "note": "",
         "test": "test_fiff_raw_io"
       },
@@ -16819,7 +16861,7 @@
       {
         "python": "mne.io.read_raw_fif",
         "status": "implemented",
-        "mne_cpp": "FiffRawData::read",
+        "mne_cpp": "read_raw_fif",
         "note": "",
         "test": "test_fiff_raw_formats_python",
         "equivalence": "equivalent"
@@ -18581,13 +18623,13 @@
           "manual/tools-compare-fif-files.mdx"
         ],
         "classes": [
-          "FiffRawData",
+          "Raw",
           "FiffStream",
           "Info",
           "Evoked"
         ],
         "methods": [
-          "FiffRawData::read_raw_segment",
+          "Raw::read_raw_segment",
           "FiffStream::start_writing_raw"
         ],
         "examples": [

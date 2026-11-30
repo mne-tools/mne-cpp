@@ -32,7 +32,8 @@
 #include <mne/acq/fiff/acq_fiff_replay.h>
 #include <mne/acq/fiff/acq_recorder.h>
 #include <mne/acq/lsl/acq_lsl.h>
-#include <mne/fiff/fiff_raw_data.h>
+#include <mne/core/raw.h>
+#include <mne/fiff/fiff_raw_io.h>
 #include <mne/viz/backends/qt/kit/surfaceview.h>
 #include <mne/viz/backends/qt/viewers/helpers/channeldatamodel.h>
 #include <mne/viz/figures/canvas.h>
@@ -795,7 +796,7 @@ int recordSyntheticFigure(const std::filesystem::path& folder)
     static_cast<void>(recorder->stop());
     const AcqRecorderStats stats = recorder->stats();
 
-    mne::FiffRawData raw(path);
+    mne::Raw raw = read_raw_fif(path).value();
     Eigen::MatrixXd data;
     Eigen::MatrixXd times;
     if (raw.empty() || !raw.read_raw_segment(data, times) || data.rows() != raw.info.nchan || data.cols() == 0) {

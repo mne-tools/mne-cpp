@@ -120,8 +120,8 @@ void TestHpiFitIntegration::initTestCase()
     printf(">>>>>>>>>>>>>>>>>>>>>>>>> Read Raw and HPI fit >>>>>>>>>>>>>>>>>>>>>>>>>\n");
 
     // Setup for reading the raw data
-    FiffRawData raw;
-    raw = FiffRawData((QCoreApplication::applicationDirPath() + "/../resources/data/mne-cpp-test-data/MEG/sample/test_hpiFit_raw.fif").toStdString());
+    Raw raw;
+    raw = read_raw_fif((QCoreApplication::applicationDirPath() + "/../resources/data/mne-cpp-test-data/MEG/sample/test_hpiFit_raw.fif").toStdString()).value();
     std::shared_ptr<Info> pInfo = std::make_shared<Info>(raw.info);
 
     // Only filter MEG channels

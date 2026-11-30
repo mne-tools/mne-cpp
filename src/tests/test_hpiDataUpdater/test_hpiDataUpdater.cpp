@@ -81,7 +81,7 @@ private slots:
 
 private:
     // declare your thresholds, variables and error values here
-    FiffRawData m_raw;
+    Raw m_raw;
     std::shared_ptr<Info> m_pInfo;
     MatrixXd m_matData;
     MatrixXd m_matProjectors;
@@ -108,7 +108,7 @@ void TestHpiDataUpdater::initTestCase()
     QDir().mkdir(t_fileInInfo.path());
 
     // Setup for reading the raw data
-    m_raw = FiffRawData((QCoreApplication::applicationDirPath() + "/../resources/data/mne-cpp-test-data/MEG/sample/test_hpiFit_raw.fif").toStdString());
+    m_raw = read_raw_fif((QCoreApplication::applicationDirPath() + "/../resources/data/mne-cpp-test-data/MEG/sample/test_hpiFit_raw.fif").toStdString()).value();
     m_pInfo = std::make_shared<Info>(m_raw.info);
 
     // read data segment (200 samples)

@@ -17,12 +17,13 @@
 
 #include <mne/fiff/fiff_stream.h>
 #include <mne/core/info.h>
-#include <mne/fiff/fiff_raw_data.h>
+#include <mne/core/raw.h>
 #include <mne/fiff/fiff_tag.h>
 #include <mne/fiff/fiff_types.h>
 #include <mne/base/command_line.h>
 #include <mne/base/log.h>
 #include <mne/base/string_utils.h>
+#include <mne/fiff/fiff_raw_io.h>
 
 //=============================================================================================================
 // EIGEN INCLUDES
@@ -118,9 +119,9 @@ int main(int argc, char* argv[])
     }
 
     // Open the FIFF file and read raw data
-    FiffRawData raw;
+    Raw raw;
     try {
-        raw = FiffRawData(path_from_utf8(fifName));
+        raw = read_raw_fif(path_from_utf8(fifName)).value();
     } catch (const std::exception& error) {
         Log::critical("Cannot read FIFF file {}: {}", fifName, error.what());
         return 1;

@@ -45,7 +45,8 @@
 #include <mne/dsp/filterkernel.h>
 #include <mne/fiff/fiff_events.h>
 #include <mne/core/info.h>
-#include <mne/fiff/fiff_raw_data.h>
+#include <mne/core/raw.h>
+#include <mne/fiff/fiff_raw_io.h>
 
 //=============================================================================================================
 // QT INCLUDES
@@ -149,7 +150,7 @@ void TestAnSharedModels::rawModel_saveToFileRoundTrips()
     const QString out = dir.filePath("saved_raw.fif");
     QVERIFY(model.saveToFile(out));
 
-    const mne::FiffRawData saved(out.toStdString());
+    const mne::Raw saved = mne::read_raw_fif(out.toStdString()).value();
     QCOMPARE(static_cast<int>(saved.first_samp), 12900);
     QCOMPARE(static_cast<int>(saved.last_samp), 18906);
     QCOMPARE(saved.info.nchan, 376);
@@ -164,8 +165,8 @@ void TestAnSharedModels::rawModel_saveToFileRoundTrips()
     model.setFilterActive(true);
     const QString filtered = dir.filePath("filtered_raw.fif");
     QVERIFY(model.saveToFile(filtered));
-    const mne::FiffRawData lowpassed(filtered.toStdString());
-    const mne::FiffRawData original(rawPath().toStdString());
+    const mne::Raw lowpassed = mne::read_raw_fif(filtered.toStdString()).value();
+    const mne::Raw original = mne::read_raw_fif(rawPath().toStdString()).value();
     Eigen::MatrixXd a, b, t;
     QVERIFY(original.read_raw_segment(a, t, 14000, 14999));
     QVERIFY(lowpassed.read_raw_segment(b, t, 14000, 14999));

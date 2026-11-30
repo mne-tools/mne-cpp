@@ -18,12 +18,13 @@
 #include <mne/core/projection.h>
 #include <mne/core/named_matrix.h>
 #include <mne/core/channel_info.h>
-#include <mne/fiff/fiff_raw_data.h>
+#include <mne/core/raw.h>
 #include <mne/fiff/fiff_cov.h>
 #include <mne/core/evoked.h>
 #include <mne/fiff/fiff_evoked_set.h>
 #include <mne/fiff/fiff_constants.h>
 #include <mne/core/dig_point_set.h>
+#include <mne/fiff/fiff_raw_io.h>
 
 using namespace mne;
 using namespace Eigen;
@@ -80,7 +81,7 @@ private slots:
         if (m_sDataPath.isEmpty())
             QSKIP("No test data");
         // As mne-python reads them: names, bads and projector columns keep their spaces
-        const FiffRawData raw((m_sDataPath + "/MEG/sample/sample_audvis_trunc_raw.fif").toStdString());
+        const Raw raw = read_raw_fif((m_sDataPath + "/MEG/sample/sample_audvis_trunc_raw.fif").toStdString()).value();
         QCOMPARE(raw.info.ch_names.front(), std::string("MEG 0113"));
         QCOMPARE(raw.info.chs.front().ch_name, std::string("MEG 0113"));
         QCOMPARE(raw.info.bads, (mne::StringList{"MEG 2443", "EEG 053"}));
@@ -255,7 +256,7 @@ private slots:
         //   mne.pick_types(info, meg, eeg, stim) (exclude="bads"), pick_types(..., exclude=[]),
         //   mne.pick_channels(ch_names, include=["EEG 001", "MEG 0113", "STI 014"]), pick_channels(exclude=bads),
         //   mne.pick_info(info, [3, 10, 316]) -> MEG 0122, MEG 0142, EEG 002 and no bads
-        const FiffRawData raw((m_sDataPath + "/MEG/sample/sample_audvis_trunc_raw.fif").toStdString());
+        const Raw raw = read_raw_fif((m_sDataPath + "/MEG/sample/sample_audvis_trunc_raw.fif").toStdString()).value();
         const Info& info = raw.info;
         QCOMPARE(info.nchan, 376);
         QCOMPARE(info.bads, StringList({"MEG 2443", "EEG 053"}));
@@ -366,7 +367,7 @@ private slots:
         if (!QFile::exists(rawPath)) {
             QSKIP("Sample raw file not found");
         }
-        FiffRawData raw(rawPath.toStdString());
+        Raw raw = read_raw_fif(rawPath.toStdString()).value();
         QVERIFY(raw.info.nchan > 0);
         QVERIFY(raw.info.sfreq > 0);
 
@@ -389,7 +390,7 @@ private slots:
         if (!QFile::exists(rawPath)) {
             QSKIP("Sample raw file not found");
         }
-        FiffRawData raw(rawPath.toStdString());
+        Raw raw = read_raw_fif(rawPath.toStdString()).value();
 
         StringList chTypes = raw.info.get_channel_types();
         QVERIFY(chTypes.size() > 0);
@@ -403,7 +404,7 @@ private slots:
     {
         if (!hasData())
             QSKIP("No test data");
-        FiffRawData raw((m_sDataPath + "/MEG/sample/sample_audvis_trunc_raw.fif").toStdString());
+        Raw raw = read_raw_fif((m_sDataPath + "/MEG/sample/sample_audvis_trunc_raw.fif").toStdString()).value();
 
         // Pick magnetometers
         RowVectorXi magPicks = raw.info.pick_types("mag", false, false);
@@ -431,7 +432,7 @@ private slots:
     {
         if (!hasData())
             QSKIP("No test data");
-        FiffRawData raw((m_sDataPath + "/MEG/sample/sample_audvis_trunc_raw.fif").toStdString());
+        Raw raw = read_raw_fif((m_sDataPath + "/MEG/sample/sample_audvis_trunc_raw.fif").toStdString()).value();
 
         // Pick first 50 channels
         RowVectorXi picks(50);
@@ -451,7 +452,7 @@ private slots:
     {
         if (!hasData())
             QSKIP("No test data");
-        FiffRawData raw((m_sDataPath + "/MEG/sample/sample_audvis_trunc_raw.fif").toStdString());
+        Raw raw = read_raw_fif((m_sDataPath + "/MEG/sample/sample_audvis_trunc_raw.fif").toStdString()).value();
 
         std::vector<Projection>& projs = raw.info.projs;
         if (projs.empty())
@@ -536,7 +537,7 @@ private slots:
     {
         if (!hasData())
             QSKIP("No test data");
-        FiffRawData raw((m_sDataPath + "/MEG/sample/sample_audvis_trunc_raw.fif").toStdString());
+        Raw raw = read_raw_fif((m_sDataPath + "/MEG/sample/sample_audvis_trunc_raw.fif").toStdString()).value();
 
         DigPointSet digSet = raw.info.dig;
         if (digSet.size() == 0)
@@ -558,7 +559,7 @@ private slots:
     {
         if (!hasData())
             QSKIP("No test data");
-        FiffRawData raw((m_sDataPath + "/MEG/sample/sample_audvis_trunc_raw.fif").toStdString());
+        Raw raw = read_raw_fif((m_sDataPath + "/MEG/sample/sample_audvis_trunc_raw.fif").toStdString()).value();
 
         // Get current compensation
         fiff_int_t comp = raw.info.get_current_comp();
@@ -585,7 +586,7 @@ private slots:
         if (!file.exists())
             QSKIP("test_hpiFit_raw.fif not available");
 
-        FiffRawData raw((m_sDataPath + "/MEG/sample/test_hpiFit_raw.fif").toStdString());
+        Raw raw = read_raw_fif((m_sDataPath + "/MEG/sample/test_hpiFit_raw.fif").toStdString()).value();
 
         // This file carries a FIFFB_HPI_MEAS block with one FIFFB_HPI_COIL
         // sub block per coil, each holding a FIFF_HPI_COIL_FREQ tag.
@@ -601,7 +602,7 @@ private slots:
         if (m_sDataPath.isEmpty())
             QSKIP("Test data not available");
 
-        FiffRawData raw((m_sDataPath + "/MEG/sample/sample_audvis_trunc_raw.fif").toStdString());
+        Raw raw = read_raw_fif((m_sDataPath + "/MEG/sample/sample_audvis_trunc_raw.fif").toStdString()).value();
 
         // No HPI measurement block in this file, so the list stays empty
         // rather than being filled with garbage.

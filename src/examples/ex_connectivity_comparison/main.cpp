@@ -29,7 +29,7 @@
 #include <mne/connectivity/connectivitysettings.h>
 #include <mne/connectivity/network/network.h>
 #include <mne/connectivity/metrics/abstractmetric.h>
-#include <mne/fiff/fiff_raw_data.h>
+#include <mne/core/raw.h>
 #include <mne/fs/fs_label.h>
 #include <mne/fs/fs_annotationset.h>
 #include <mne/fs/fs_surfaceset.h>
@@ -49,6 +49,7 @@
 #include <mne/viz/figures/font_library.h>
 #include <mne/viz/figures/font_text_metrics.h>
 #include <mne/viz/figures/image_plot.h>
+#include <mne/fiff/fiff_raw_io.h>
 
 //=============================================================================================================
 // QT INCLUDES
@@ -355,7 +356,7 @@ int main(int argc, char* argv[])
     ConnectivitySettings conSettings;
 
     // Create sensor level data
-    FiffRawData raw(sRaw.toStdString());
+    Raw raw = read_raw_fif(sRaw.toStdString()).value();
 
     // Select bad channels
     //raw.info.bads << "MEG 2412" << "MEG 2413";

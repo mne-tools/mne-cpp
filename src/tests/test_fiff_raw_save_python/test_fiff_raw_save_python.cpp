@@ -7,9 +7,9 @@
  * @author   Christoph Dinh <christoph.dinh@mne-cpp.org>
  * @since    2.4.0
  * @date     October 2026
- * @brief    Cross validates FiffRawData::save (sub-ranges, picks, decimation) against mne-python.
+ * @brief    Cross validates write_raw_fif (sub-ranges, picks, decimation) against mne-python.
  *
- * FiffRawData::save writes a sub-range of a recording, optionally picking
+ * write_raw_fif writes a sub-range of a recording, optionally picking
  * channels and decimating. The saved files must read back with the right
  * first sample, sampling frequency, channel set and data. Expected values come
  * from mne-python on sample_audvis_trunc_raw.fif (first_samp 12900):
@@ -26,9 +26,10 @@
 // INCLUDES
 //=============================================================================================================
 
-#include <mne/fiff/fiff_raw_data.h>
+#include <mne/core/raw.h>
 #include <mne/base/string_utils.h>
 #include <mne/core/info.h>
+#include <mne/fiff/fiff_raw_io.h>
 
 //=============================================================================================================
 // QT INCLUDES
@@ -53,7 +54,7 @@ using namespace Eigen;
 
 //=============================================================================================================
 /**
- * Cross validates FiffRawData::save against mne-python.
+ * Cross validates write_raw_fif against mne-python.
  */
 class TestFiffRawSavePython : public QObject
 {
@@ -70,7 +71,7 @@ private:
 
     QString m_rawPath;
     QTemporaryDir m_dir;
-    FiffRawData m_raw;
+    Raw m_raw;
 };
 
 //=============================================================================================================
@@ -80,7 +81,7 @@ void TestFiffRawSavePython::initTestCase()
     m_rawPath = QCoreApplication::applicationDirPath() + "/../resources/data/mne-cpp-test-data/MEG/sample/sample_audvis_trunc_raw.fif";
     QVERIFY2(QFile::exists(m_rawPath), "test data missing");
     QVERIFY(m_dir.isValid());
-    m_raw = FiffRawData(m_rawPath.toStdString());
+    m_raw = read_raw_fif(m_rawPath.toStdString()).value();
     QCOMPARE(m_raw.first_samp, 12900);
     QCOMPARE(m_raw.last_samp, 12900 + 6007 - 1);
 }
@@ -121,10 +122,10 @@ void TestFiffRawSavePython::savesSubRange()
     QVERIFY(sel.minCoeff() >= 0);
     const QString path = m_dir.filePath(QStringLiteral("save-decim%1-raw.fif").arg(decim));
     {
-        QVERIFY(m_raw.save(path.toStdString(), sel, decim, 13900, 15899));
+        QVERIFY(write_raw_fif(path.toStdString(), m_raw, sel, decim, 13900, 15899));
     }
 
-    FiffRawData back(path.toStdString());
+    Raw back = read_raw_fif(path.toStdString()).value();
     QCOMPARE(back.info.nchan, 6);
     QCOMPARE(back.info.ch_names[4], QString("STI 014"));
     QCOMPARE(back.first_samp, decim == 1 ? 13900 : 13900 / decim);
@@ -154,7 +155,7 @@ void TestFiffRawSavePython::savesSubRange()
 
 void TestFiffRawSavePython::rejectsInvalidRange()
 {
-    QVERIFY(!m_raw.save(m_dir.filePath("invalid-raw.fif").toStdString(), picks(), 1, 15000, 14000));
+    QVERIFY(!write_raw_fif(m_dir.filePath("invalid-raw.fif").toStdString(), m_raw, picks(), 1, 15000, 14000));
 }
 
 //=============================================================================================================

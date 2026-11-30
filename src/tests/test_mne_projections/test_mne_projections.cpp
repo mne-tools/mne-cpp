@@ -22,7 +22,7 @@
 #include <mne/fiff/fiff.h>
 #include <mne/core/channel_info.h>
 #include <mne/fiff/fiff_stream.h>
-#include <mne/fiff/fiff_raw_data.h>
+#include <mne/core/raw.h>
 #include <mne/fiff/fiff_types.h>
 
 #include <mne/mne/mne_proj_op.h>
@@ -32,6 +32,7 @@
 #include <mne/mne/mne_cov_matrix.h>
 #include <mne/mne/mne_description_parser.h>
 #include <mne/mne/mne_process_description.h>
+#include <mne/fiff/fiff_raw_io.h>
 
 using namespace mne;
 
@@ -376,7 +377,7 @@ private slots:
         if (!QFile::exists(m_sRawFile))
             QSKIP("Raw file not found");
 
-        FiffRawData raw(m_sRawFile.toStdString());
+        Raw raw = read_raw_fif(m_sRawFile.toStdString()).value();
 
         // The raw file should have projection operators
         int nProj = static_cast<int>(raw.info.projs.size());

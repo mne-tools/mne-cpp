@@ -46,11 +46,12 @@
 #include <mne/inv/dipole_fit/inv_guess_data.h>
 #include <mne/fwd/fwd_eeg_sphere_model.h>
 #include <mne/fiff/fiff_evoked_set.h>
-#include <mne/fiff/fiff_raw_data.h>
+#include <mne/core/raw.h>
 #include <mne/fiff/fiff_stream.h>
 #include <mne/mne/mne_cov_matrix.h>
 #include <mne/mne/mne_meas_data.h>
 #include <mne/mne/mne_meas_data_set.h>
+#include <mne/fiff/fiff_raw_io.h>
 
 //=============================================================================================================
 // QT INCLUDES
@@ -137,7 +138,7 @@ bool writeSyntheticEvoked(const QString& sourceFile, const QString& outFile, con
  */
 bool writeSyntheticRaw(const QString& sourceFile, const QString& outFile, const StringList& chNames, const MatrixXd& data)
 {
-    FiffRawData source(sourceFile.toStdString());
+    Raw source = read_raw_fif(sourceFile.toStdString()).value();
     const RowVectorXi sel = InfoBase::pick_channels(source.info.ch_names, chNames);
     if (sel.size() != data.rows())
         return false;

@@ -23,6 +23,7 @@
 #include <mne/viz/backends/qt/plots/helpers/figureexporter.h>
 #include <mne/viz/backends/qt/plots/imagesc.h>
 #include <mne/base/log.h>
+#include <mne/fiff/fiff_raw_io.h>
 
 //=============================================================================================================
 // QT INCLUDES
@@ -112,7 +113,7 @@ int main(int argc, char* argv[])
     }
 
     // Setup for reading the raw data
-    FiffRawData raw(t_fileRawName.toStdString());
+    Raw raw = read_raw_fif(t_fileRawName.toStdString()).value();
     raw.activate_projections();
     if (!keep_comp)
         raw.apply_gradient_compensation(dest_comp).value();

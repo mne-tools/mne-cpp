@@ -17,7 +17,7 @@ struct mne::Annotation
 
 One FIFF / MNE annotation: onset (s), duration (s) and description string.
 
-Field-for-field counterpart of one row of `mne.Annotations` in MNE-Python. Onset is given in seconds relative to the recording start (matching the `first_samp` / `sfreq` convention of [`FiffRawData`](/docs/api/fiff/fiff-raw-data)).
+Field-for-field counterpart of one row of `mne.Annotations` in MNE-Python. Onset is given in seconds relative to the recording start (matching the `first_samp` / `sfreq` convention of [`Raw`](/docs/api/fiff/fiff-raw-data)).
 
 ```cpp title="src/examples/ex_fiff_api/main.cpp"
 MatrixXi firstThree = events.events.topRows(3);

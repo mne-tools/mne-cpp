@@ -21,7 +21,7 @@
 //=============================================================================================================
 
 #include <mne/core/annotations.h>
-#include <mne/fiff/fiff_raw_data.h>
+#include <mne/core/raw.h>
 #include <mne/fiff/fiff_stream.h>
 #include <mne/mne/mne.h>
 #include <mne/mne/mne_filter_def.h>
@@ -32,6 +32,7 @@
 #include <mne/mne/mne_raw_info.h>
 #include <mne/mne/mne_sss_data.h>
 #include <mne/fiff/fiff_annotations_io.h>
+#include <mne/fiff/fiff_raw_io.h>
 
 //=============================================================================================================
 // QT INCLUDES
@@ -128,7 +129,7 @@ void TestFiffRawFormatsPython::readsFormat()
     QFETCH(double, selSum);
     QFETCH(double, selProjSum);
 
-    FiffRawData raw(fixture(fmt).toStdString());
+    Raw raw = read_raw_fif(fixture(fmt).toStdString()).value();
     QCOMPARE(raw.first_samp, 13900);
     QCOMPARE(raw.last_samp, 14019);
     QCOMPARE(raw.info.nchan, 12);
@@ -200,7 +201,7 @@ void TestFiffRawFormatsPython::readsAcquisitionSkip()
 {
     // data/raw_skip_raw.fif (make_skip_fixture.py): ramp data whose samples 70-89 were written as a
     // two-buffer FIFF_DATA_SKIP; mne-python reads them as zeros.
-    FiffRawData raw(fixture("skip").toStdString());
+    Raw raw = read_raw_fif(fixture("skip").toStdString()).value();
     QCOMPARE(raw.first_samp, 50);
     QCOMPARE(raw.last_samp, 149);
 
@@ -250,7 +251,7 @@ void TestFiffRawFormatsPython::readsLeadingSkip()
 {
     // data/raw_skip_start_raw.fif (make_skip_fixture.py): the first two buffers (samples 0-19 of
     // first_samp 50) are a FIFF_DATA_SKIP; mne-python starts the recording at sample 70.
-    FiffRawData raw(fixture("skip_start").toStdString());
+    Raw raw = read_raw_fif(fixture("skip_start").toStdString()).value();
     QCOMPARE(raw.first_samp, 70);
     QCOMPARE(raw.last_samp, 149);
     MatrixXd ref, times;
@@ -337,9 +338,9 @@ void TestFiffRawFormatsPython::mneRawDataMatches_data()
 
 void TestFiffRawFormatsPython::mneRawDataMatches()
 {
-    // MNE-C's buffered reader must return what FiffRawData (checked against mne-python above) does.
+    // MNE-C's buffered reader must return what Raw (checked against mne-python above) does.
     QFETCH(QString, fmt);
-    FiffRawData raw(fixture(fmt).toStdString());
+    Raw raw = read_raw_fif(fixture(fmt).toStdString()).value();
     MatrixXd ref, times;
     QVERIFY(raw.read_raw_segment(ref, times));
 
@@ -361,7 +362,7 @@ void TestFiffRawFormatsPython::mneRawDataNormalisesChannels()
 {
     // data/raw_unit_mul_raw.fif (make_unit_mul_fixture.py): EEG 002 has unit_mul -6 and STI 014 range 2.
     // As in MNE-C's mne_open_raw_data, unit_mul is folded into cal and the trigger range reset to 1.
-    FiffRawData raw(fixture("unit_mul").toStdString());
+    Raw raw = read_raw_fif(fixture("unit_mul").toStdString()).value();
     MatrixXd ref, times;
     QVERIFY(raw.read_raw_segment(ref, times));
 

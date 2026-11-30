@@ -23,7 +23,7 @@
 #include <mne/fwd/fwd_eeg_sphere_model.h>
 #include <mne/fwd/compute_fwd/compute_fwd.h>
 #include <mne/fwd/compute_fwd/compute_fwd_settings.h>
-#include <mne/fiff/fiff_raw_data.h>
+#include <mne/core/raw.h>
 #include <mne/core/info.h>
 #include <mne/core/channel_info.h>
 #include <mne/core/transform.h>
@@ -32,6 +32,7 @@
 #include <mne/mne/mne_surface.h>
 #include <mne/mne/mne_forward_solution.h>
 #include <mne/fiff/fiff_trans_io.h>
+#include <mne/fiff/fiff_raw_io.h>
 
 //=============================================================================================================
 // QT INCLUDES
@@ -171,7 +172,7 @@ private slots:
         auto coilDefs = FwdCoilSet::read_coil_defs(coilDefPath().toStdU16String());
         QVERIFY(coilDefs != nullptr);
 
-        FiffRawData raw(rawPath().toStdString());
+        Raw raw = read_raw_fif(rawPath().toStdString()).value();
 
         // Collect MEG channels
         std::vector<ChannelInfo> megChs;
@@ -205,7 +206,7 @@ private slots:
         QVERIFY(model != nullptr);
         model->fwd_bem_load_recompute_solution(bemSolPath().toStdU16String(), FWD_BEM_LINEAR_COLL, 0);
 
-        FiffRawData raw(rawPath().toStdString());
+        Raw raw = read_raw_fif(rawPath().toStdString()).value();
 
         // Collect only EEG channels
         std::vector<ChannelInfo> eegChs;
@@ -239,7 +240,7 @@ private slots:
         model->fwd_bem_load_recompute_solution(bemSolPath().toStdU16String(), FWD_BEM_CONSTANT_COLL, 0);
 
         auto coilDefs = FwdCoilSet::read_coil_defs(coilDefPath().toStdU16String());
-        FiffRawData raw(rawPath().toStdString());
+        Raw raw = read_raw_fif(rawPath().toStdString()).value();
         std::vector<ChannelInfo> megChs;
         for (int i = 0; i < raw.info.nchan; ++i) {
             if (raw.info.chs[i].kind == FIFFV_MEG_CH)
@@ -270,7 +271,7 @@ private slots:
         model->fwd_bem_load_recompute_solution(bemSolPath().toStdU16String(), FWD_BEM_LINEAR_COLL, 0);
 
         auto coilDefs = FwdCoilSet::read_coil_defs(coilDefPath().toStdU16String());
-        FiffRawData raw(rawPath().toStdString());
+        Raw raw = read_raw_fif(rawPath().toStdString()).value();
         std::vector<ChannelInfo> megChs;
         for (int i = 0; i < raw.info.nchan; ++i) {
             if (raw.info.chs[i].kind == FIFFV_MEG_CH)
@@ -297,7 +298,7 @@ private slots:
         QVERIFY(model != nullptr);
         model->fwd_bem_load_recompute_solution(bemSolPath().toStdU16String(), FWD_BEM_CONSTANT_COLL, 0);
 
-        FiffRawData raw(rawPath().toStdString());
+        Raw raw = read_raw_fif(rawPath().toStdString()).value();
         std::vector<ChannelInfo> eegChs;
         for (int i = 0; i < raw.info.nchan; ++i) {
             if (raw.info.chs[i].kind == FIFFV_EEG_CH)
@@ -325,7 +326,7 @@ private slots:
         QVERIFY(model != nullptr);
         model->fwd_bem_load_recompute_solution(bemSolPath().toStdU16String(), FWD_BEM_LINEAR_COLL, 0);
 
-        FiffRawData raw(rawPath().toStdString());
+        Raw raw = read_raw_fif(rawPath().toStdString()).value();
         std::vector<ChannelInfo> eegChs;
         for (int i = 0; i < raw.info.nchan; ++i) {
             if (raw.info.chs[i].kind == FIFFV_EEG_CH)
@@ -354,7 +355,7 @@ private slots:
         model->fwd_bem_load_recompute_solution(bemSolPath().toStdU16String(), FWD_BEM_CONSTANT_COLL, 0);
 
         auto coilDefs = FwdCoilSet::read_coil_defs(coilDefPath().toStdU16String());
-        FiffRawData raw(rawPath().toStdString());
+        Raw raw = read_raw_fif(rawPath().toStdString()).value();
         std::vector<ChannelInfo> megChs;
         for (int i = 0; i < raw.info.nchan; ++i) {
             if (raw.info.chs[i].kind == FIFFV_MEG_CH)
@@ -386,7 +387,7 @@ private slots:
         auto model = FwdBemModel::fwd_bem_load_homog_surface(bemPath().toStdU16String());
         model->fwd_bem_load_recompute_solution(bemSolPath().toStdU16String(), FWD_BEM_CONSTANT_COLL, 0);
 
-        FiffRawData raw(rawPath().toStdString());
+        Raw raw = read_raw_fif(rawPath().toStdString()).value();
         std::vector<ChannelInfo> eegChs;
         for (int i = 0; i < raw.info.nchan; ++i) {
             if (raw.info.chs[i].kind == FIFFV_EEG_CH)
@@ -421,7 +422,7 @@ private slots:
         model->fwd_bem_load_recompute_solution(bemSolPath().toStdU16String(), FWD_BEM_LINEAR_COLL, 0);
 
         auto coilDefs = FwdCoilSet::read_coil_defs(coilDefPath().toStdU16String());
-        FiffRawData raw(rawPath().toStdString());
+        Raw raw = read_raw_fif(rawPath().toStdString()).value();
         std::vector<ChannelInfo> megChs;
         for (int i = 0; i < raw.info.nchan; ++i) {
             if (raw.info.chs[i].kind == FIFFV_MEG_CH)
@@ -448,7 +449,7 @@ private slots:
         auto model = FwdBemModel::fwd_bem_load_homog_surface(bemPath().toStdU16String());
         model->fwd_bem_load_recompute_solution(bemSolPath().toStdU16String(), FWD_BEM_LINEAR_COLL, 0);
 
-        FiffRawData raw(rawPath().toStdString());
+        Raw raw = read_raw_fif(rawPath().toStdString()).value();
         std::vector<ChannelInfo> eegChs;
         for (int i = 0; i < raw.info.nchan; ++i) {
             if (raw.info.chs[i].kind == FIFFV_EEG_CH)
@@ -475,7 +476,7 @@ private slots:
         // Test spherical head model MEG field computation
 
         auto coilDefs = FwdCoilSet::read_coil_defs(coilDefPath().toStdU16String());
-        FiffRawData raw(rawPath().toStdString());
+        Raw raw = read_raw_fif(rawPath().toStdString()).value();
         std::vector<ChannelInfo> megChs;
         for (int i = 0; i < raw.info.nchan; ++i) {
             if (raw.info.chs[i].kind == FIFFV_MEG_CH)
@@ -499,7 +500,7 @@ private slots:
         // Test vectorized sphere field computation (3 dipole orientations)
 
         auto coilDefs = FwdCoilSet::read_coil_defs(coilDefPath().toStdU16String());
-        FiffRawData raw(rawPath().toStdString());
+        Raw raw = read_raw_fif(rawPath().toStdString()).value();
         std::vector<ChannelInfo> megChs;
         for (int i = 0; i < raw.info.nchan; ++i) {
             if (raw.info.chs[i].kind == FIFFV_MEG_CH)
@@ -522,7 +523,7 @@ private slots:
         // Test sphere field with spatial gradients
 
         auto coilDefs = FwdCoilSet::read_coil_defs(coilDefPath().toStdU16String());
-        FiffRawData raw(rawPath().toStdString());
+        Raw raw = read_raw_fif(rawPath().toStdString()).value();
         std::vector<ChannelInfo> megChs;
         for (int i = 0; i < raw.info.nchan; ++i) {
             if (raw.info.chs[i].kind == FIFFV_MEG_CH)
@@ -555,7 +556,7 @@ private slots:
         // Test magnetic dipole field computation (used for MEG sensor modeling)
 
         auto coilDefs = FwdCoilSet::read_coil_defs(coilDefPath().toStdU16String());
-        FiffRawData raw(rawPath().toStdString());
+        Raw raw = read_raw_fif(rawPath().toStdString()).value();
         std::vector<ChannelInfo> megChs;
         for (int i = 0; i < raw.info.nchan; ++i) {
             if (raw.info.chs[i].kind == FIFFV_MEG_CH)
@@ -578,7 +579,7 @@ private slots:
         // Test vectorized magnetic dipole field (3 orientations simultaneously)
 
         auto coilDefs = FwdCoilSet::read_coil_defs(coilDefPath().toStdU16String());
-        FiffRawData raw(rawPath().toStdString());
+        Raw raw = read_raw_fif(rawPath().toStdString()).value();
         std::vector<ChannelInfo> megChs;
         for (int i = 0; i < raw.info.nchan; ++i) {
             if (raw.info.chs[i].kind == FIFFV_MEG_CH)
@@ -598,7 +599,7 @@ private slots:
     {
         // A magnetic dipole has no electric potential: the magnetic dipole fit uses these functions as its EEG model.
         // The sphere-model fields likewise apply to MEG coils only.
-        FiffRawData raw(rawPath().toStdString());
+        Raw raw = read_raw_fif(rawPath().toStdString()).value();
         std::vector<ChannelInfo> eegChs;
         for (int i = 0; i < raw.info.nchan; ++i) {
             if (raw.info.chs[i].kind == FIFFV_EEG_CH)
@@ -710,7 +711,7 @@ private slots:
         QString tmpDir = QDir::tempPath();
         pSettings->solname = (tmpDir + "/test_fwd_coverage_output.fif").toStdString();
 
-        FiffRawData raw(rawPath().toStdString());
+        Raw raw = read_raw_fif(rawPath().toStdString()).value();
         pSettings->pInfo = std::make_shared<Info>(raw.info);
         pSettings->checkIntegrity();
 

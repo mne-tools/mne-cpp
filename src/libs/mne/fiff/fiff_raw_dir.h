@@ -19,7 +19,7 @@
  * the recording's sample timeline, the number of samples it contains, and
  * the on-disk byte position of the underlying tag header. Together those
  * entries form the sample → file-position index that
- * @c FiffRawData::read_segment uses for random-access decoding.
+ * @c Raw::read_segment uses for random-access decoding.
  */
 
 #ifndef FIFF_RAW_DIR_H
@@ -46,7 +46,7 @@ namespace mne
  * @brief Per-buffer raw-data directory entry: data kind, first sample, sample count, on-disk tag position.
  *
  * One entry per @c FIFF_DATA_BUFFER tag. The (@c first, @c nsamp) fields
- * let @c FiffRawData::read_segment binary-search the directory for the
+ * let @c Raw::read_segment binary-search the directory for the
  * buffers that cover a requested sample window and stream them in
  * without rescanning the file.
  *

@@ -27,6 +27,7 @@
 #include <mne/fiff/fiff.h>
 #include <mne/fiff/fiff_types.h>
 #include <mne/fiff/fiff_stream.h>
+#include <mne/fiff/fiff_raw_io.h>
 
 #include <rtserver_connector/command.h>
 
@@ -219,7 +220,7 @@ void FiffSimulator::comSimfile(const Command& p_command)
     std::error_code t_error;
     if (!t_sFile.empty() && std::filesystem::exists(path_from_utf8(t_sFile), t_error)) {
         m_sResourceDataPath = t_sFile;
-        m_RawInfo = FiffRawData();
+        m_RawInfo = Raw();
 
         if (this->readRawInfo()) {
             this->stop();
@@ -377,7 +378,7 @@ bool FiffSimulator::readRawInfo()
     if (m_RawInfo.empty()) {
         const std::scoped_lock locker(mutex);
 
-        auto raw = FiffRawData::read(path_from_utf8(m_sResourceDataPath));
+        auto raw = read_raw_fif(path_from_utf8(m_sResourceDataPath));
         if (!raw) {
             Log::info("Error: Not able to read raw info: {}", raw.error().what());
             return false;

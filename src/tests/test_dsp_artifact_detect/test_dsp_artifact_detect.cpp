@@ -19,10 +19,11 @@
 #include <mne/dsp/artifact_detect.h>
 #include <mne/dsp/epoch_extractor.h>
 #include <mne/dsp/peak_finder.h>
-#include <mne/fiff/fiff_raw_data.h>
+#include <mne/core/raw.h>
 #include <mne/core/info.h>
 #include <mne/core/channel_info.h>
 #include <mne/fiff/fiff_constants.h>
+#include <mne/fiff/fiff_raw_io.h>
 #include <numbers>
 
 using namespace mne;
@@ -386,7 +387,7 @@ private slots:
         QFETCH(double, last);
         QFETCH(double, norm);
 
-        const FiffRawData raw((QCoreApplication::applicationDirPath() + "/../resources/data/mne-cpp-test-data/MEG/sample/sample_audvis_trunc_raw.fif").toStdString());
+        const Raw raw = read_raw_fif((QCoreApplication::applicationDirPath() + "/../resources/data/mne-cpp-test-data/MEG/sample/sample_audvis_trunc_raw.fif").toStdString()).value();
         MatrixXd data;
         MatrixXd times;
         QVERIFY(raw.read_raw_segment(data, times));
@@ -455,7 +456,7 @@ private slots:
         QFETCH(std::vector<double>, peaks);
         QFETCH(std::vector<double>, firsts);
 
-        const FiffRawData raw((QCoreApplication::applicationDirPath() + "/../resources/data/mne-cpp-test-data/MEG/sample/sample_audvis_trunc_raw.fif").toStdString());
+        const Raw raw = read_raw_fif((QCoreApplication::applicationDirPath() + "/../resources/data/mne-cpp-test-data/MEG/sample/sample_audvis_trunc_raw.fif").toStdString()).value();
         MatrixXd data;
         MatrixXd times;
         QVERIFY(raw.read_raw_segment(data, times));

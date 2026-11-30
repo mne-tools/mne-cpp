@@ -17,11 +17,12 @@
 
 #include <mne/fiff/fiff_stream.h>
 #include <mne/core/info.h>
-#include <mne/fiff/fiff_raw_data.h>
+#include <mne/core/raw.h>
 
 #include <mne/base/command_line.h>
 #include <mne/base/log.h>
 #include <mne/base/string_utils.h>
+#include <mne/fiff/fiff_raw_io.h>
 
 //=============================================================================================================
 // EIGEN INCLUDES
@@ -102,12 +103,12 @@ int main(int argc, char* argv[])
     }
 
     // Read the FIFF file to get channel info
-    auto rawRead = FiffRawData::read(path_from_utf8(fifName));
+    auto rawRead = read_raw_fif(path_from_utf8(fifName));
     if (!rawRead || rawRead->info.empty()) {
         Log::critical("Cannot read FIFF file: {}", fifName);
         return 1;
     }
-    FiffRawData& raw = *rawRead;
+    Raw& raw = *rawRead;
 
     // Collect EEG channel positions
     struct EegCh

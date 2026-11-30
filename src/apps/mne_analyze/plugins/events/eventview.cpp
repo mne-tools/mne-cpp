@@ -485,7 +485,7 @@ void EventView::onDetectTriggers(const std::string& sChannelName,
 
     // The arguments are temporaries of the emitting call, so the worker gets copies
     m_sDetectedStimChannel = QString::fromStdString(sChannelName);
-    std::shared_ptr<mne::FiffRawData> raw = m_pFiffRawModel->getFiffIO()->raw.front();
+    std::shared_ptr<mne::Raw> raw = m_pFiffRawModel->getFiffIO()->raw.front();
     m_Future = mne::ThreadPool::global().submit([sChannelName = QString::fromStdString(sChannelName), dThreshold, raw, pThis = QPointer<EventView>(this)] {
         QMap<double, QList<int>> mEventsinTypes = detectTriggerCalculations(sChannelName, dThreshold, *raw);
         if (pThis) {
@@ -499,7 +499,7 @@ void EventView::onDetectTriggers(const std::string& sChannelName,
 
 QMap<double, QList<int>> EventView::detectTriggerCalculations(const QString& sChannelName,
                                                               double dThreshold,
-                                                              const mne::FiffRawData& fiffRaw)
+                                                              const mne::Raw& fiffRaw)
 {
     QMap<double, QList<int>> mEventsinTypes;
     const auto found = mne::FiffEvents::find_events(fiffRaw, sChannelName.toStdString());

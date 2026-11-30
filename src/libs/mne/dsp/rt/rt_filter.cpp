@@ -22,8 +22,9 @@
 
 #include <mne/base/log.h>
 #include <mne/base/thread_pool.h>
-#include <mne/fiff/fiff_raw_data.h>
+#include <mne/core/raw.h>
 #include <mne/fiff/fiff_file.h>
+#include <mne/fiff/fiff_stream.h>
 #include <mne/mne/mne_epoch_data.h>
 #include <mne/mne/mne_epoch_data_list.h>
 
@@ -55,7 +56,7 @@ using namespace Eigen;
 //=============================================================================================================
 
 bool mne::filterFile(const std::filesystem::path& path,
-                     const std::shared_ptr<FiffRawData>& pFiffRawData,
+                     const std::shared_ptr<Raw>& pRaw,
                      int type,
                      double dCenterfreq,
                      double bandwidth,
@@ -82,7 +83,7 @@ bool mne::filterFile(const std::filesystem::path& path,
                                        designMethod);
 
     return filterFile(path,
-                      pFiffRawData,
+                      pRaw,
                       filter,
                       vecPicks,
                       bUseThreads);
@@ -91,7 +92,7 @@ bool mne::filterFile(const std::filesystem::path& path,
 //=============================================================================================================
 
 bool mne::filterFile(const std::filesystem::path& path,
-                     const std::shared_ptr<FiffRawData>& pFiffRawData,
+                     const std::shared_ptr<Raw>& pRaw,
                      const FilterKernel& filterKernel,
                      const RowVectorXi& vecPicks,
                      bool bUseThreads)
@@ -101,14 +102,14 @@ bool mne::filterFile(const std::filesystem::path& path,
     RowVectorXd cals;
     SparseMatrix<double> mult;
     RowVectorXi sel;
-    auto outfid = FiffStream::start_writing_raw(path, pFiffRawData->info, cals);
+    auto outfid = FiffStream::start_writing_raw(path, pRaw->info, cals);
     if (!outfid) {
         return false;
     }
 
     //Setup reading parameters
-    fiff_int_t from = pFiffRawData->first_samp;
-    fiff_int_t to = pFiffRawData->last_samp;
+    fiff_int_t from = pRaw->first_samp;
+    fiff_int_t to = pRaw->last_samp;
 
     // slice input data into data junks with proper length so that the slices are always >= the filter order
     float fFactor = 2.0f;
@@ -126,8 +127,8 @@ bool mne::filterFile(const std::filesystem::path& path,
         }
     }
 
-    float quantum_sec = iSize / pFiffRawData->info.sfreq;
-    fiff_int_t quantum = ceil(static_cast<double>(quantum_sec) * pFiffRawData->info.sfreq);
+    float quantum_sec = iSize / pRaw->info.sfreq;
+    fiff_int_t quantum = ceil(static_cast<double>(quantum_sec) * pRaw->info.sfreq);
 
     // Read, filter and write the data
     bool first_buffer = true;
@@ -142,7 +143,7 @@ bool mne::filterFile(const std::filesystem::path& path,
             last = to;
         }
 
-        if (!pFiffRawData->read_raw_segment(matData, times, mult, first, last, sel)) {
+        if (!pRaw->read_raw_segment(matData, times, mult, first, last, sel)) {
             Log::warning("[Filter::filterData] Error during read_raw_segment\n");
             return false;
         }
@@ -503,7 +504,7 @@ void FilterOverlapAdd::reset()
 
 //=============================================================================================================
 
-Evoked mne::computeFilteredAverage(const FiffRawData& raw,
+Evoked mne::computeFilteredAverage(const Raw& raw,
                                    const MatrixXi& matEvents,
                                    float fTMinS,
                                    float fTMaxS,

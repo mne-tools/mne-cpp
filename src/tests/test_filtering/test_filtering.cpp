@@ -116,8 +116,8 @@ void TestFiltering::initTestCase()
     printf(">>>>>>>>>>>>>>>>>>>>>>>>> Read, Filter & Write >>>>>>>>>>>>>>>>>>>>>>>>>\n");
 
     // Setup for reading the raw data
-    FiffRawData rawFirstInRaw;
-    rawFirstInRaw = FiffRawData((QCoreApplication::applicationDirPath() + "/../resources/data/mne-cpp-test-data/MEG/sample/sample_audvis_trunc_raw.fif").toStdString());
+    Raw rawFirstInRaw;
+    rawFirstInRaw = read_raw_fif((QCoreApplication::applicationDirPath() + "/../resources/data/mne-cpp-test-data/MEG/sample/sample_audvis_trunc_raw.fif").toStdString()).value();
 
     // Only filter MEG channels
     RowVectorXi vPicks = rawFirstInRaw.info.pick_types(true, true, false);
@@ -168,8 +168,8 @@ void TestFiltering::initTestCase()
     outfid->finish_writing_raw();
 
     // Read filtered data from the filtered output file to check if read and write is working correctly
-    FiffRawData rawSecondInRaw;
-    rawSecondInRaw = FiffRawData((QCoreApplication::applicationDirPath() + "/../resources/data/mne-cpp-test-data/MEG/sample/rtfilter_filterdata_out_raw.fif").toStdString());
+    Raw rawSecondInRaw;
+    rawSecondInRaw = read_raw_fif((QCoreApplication::applicationDirPath() + "/../resources/data/mne-cpp-test-data/MEG/sample/rtfilter_filterdata_out_raw.fif").toStdString()).value();
 
     // Reading
     if (!rawSecondInRaw.read_raw_segment(mFirstFiltered, mFirstInTimes, from, to, vPicks)) {
@@ -184,8 +184,8 @@ void TestFiltering::initTestCase()
 
     printf(">>>>>>>>>>>>>>>>>>>>>>>>> Read MNE-PYTHON Results As Reference >>>>>>>>>>>>>>>>>>>>>>>>>\n");
 
-    FiffRawData ref_in_raw;
-    ref_in_raw = FiffRawData((QCoreApplication::applicationDirPath() + "/../resources/data/mne-cpp-test-data/Result/ref_rtfilter_filterdata_raw.fif").toStdString());
+    Raw ref_in_raw;
+    ref_in_raw = read_raw_fif((QCoreApplication::applicationDirPath() + "/../resources/data/mne-cpp-test-data/Result/ref_rtfilter_filterdata_raw.fif").toStdString()).value();
 
     // Reading
     if (!ref_in_raw.read_raw_segment(mRefFiltered, mRefInTimes, from, to, vPicks)) {

@@ -54,7 +54,7 @@ The example below computes all-to-all Phase Lag Index (PLI) and Imaginary Cohere
 
 ```cpp
 // Prepare input data
-FiffRawData raw("sample_audvis_raw.fif");
+Raw raw("sample_audvis_raw.fif");
 RowVectorXi picks = raw.info.pick_types("grad");
 Eigen::MatrixXi events;
 MNE::read_events("sample_audvis_raw-eve.fif", events);

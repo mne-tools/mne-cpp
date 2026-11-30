@@ -23,7 +23,7 @@
 
 #include <mne/core/channel_name.h>
 #include <mne/fiff/fiff.h>
-#include <mne/fiff/fiff_raw_data.h>
+#include <mne/core/raw.h>
 #include <mne/fiff/fiff_constants.h>
 #include <mne/core/info.h>
 #include <mne/core/channel_info.h>
@@ -57,6 +57,7 @@
 
 #include <mne/connectivity/compute_connectivity.h>
 #include <mne/connectivity/connectivitysettings.h>
+#include <mne/fiff/fiff_raw_io.h>
 #include <cmath>
 #include <numbers>
 
@@ -385,7 +386,7 @@ void TestInvRtLibrary::rtHpi_fitsTheNewestWindowFromTheLastPose()
 {
     if (!hasData())
         QSKIP("Sample test data not found");
-    FiffRawData raw((m_sDataPath + "/MEG/sample/test_hpiFit_raw.fif").toStdString());
+    Raw raw = read_raw_fif((m_sDataPath + "/MEG/sample/test_hpiFit_raw.fif").toStdString()).value();
     MatrixXd data;
     MatrixXd times;
     QVERIFY(raw.read_raw_segment(data, times, raw.first_samp, raw.first_samp + 1999));
@@ -451,7 +452,7 @@ void TestInvRtLibrary::rtInvOp_matchesTheBatchInverse()
     if (!hasData())
         QSKIP("Sample test data not found");
 
-    FiffRawData raw(rawPath().toStdString());
+    Raw raw = read_raw_fif(rawPath().toStdString()).value();
     MatrixXd data;
     MatrixXd times;
     QVERIFY(raw.read_raw_segment(data, times, raw.first_samp, raw.first_samp + 2999));
@@ -602,7 +603,7 @@ void TestInvRtLibrary::rtprocessing_filterFile()
 {
     if (!hasData())
         QSKIP("No test data");
-    std::shared_ptr<FiffRawData> pRaw(new FiffRawData(rawPath().toStdString()));
+    auto pRaw = std::make_shared<Raw>(read_raw_fif(rawPath().toStdString()).value());
 
     QTemporaryFile tmpFile;
     tmpFile.setAutoRemove(true);
@@ -622,7 +623,7 @@ void TestInvRtLibrary::hpiFit_constructWithSensorSet()
 {
     if (!hasData())
         QSKIP("No test data");
-    FiffRawData raw(rawPath().toStdString());
+    Raw raw = read_raw_fif(rawPath().toStdString()).value();
     InvSensorSetCreator creator;
     // Only MEG channels have coils: a list with EEG/stim channels gives no sensor set
     QCOMPARE(creator.updateSensorSet(raw.info.chs, Accuracy::medium).ncoils(), 0);
@@ -656,7 +657,7 @@ void TestInvRtLibrary::hpiFit_fitWithSyntheticData()
 {
     if (!hasData())
         QSKIP("No test data");
-    FiffRawData raw(rawPath().toStdString());
+    Raw raw = read_raw_fif(rawPath().toStdString()).value();
     RowVectorXi megPicks = raw.info.pick_types(true, false, false);
     std::vector<ChannelInfo> megChs;
     megChs.reserve(static_cast<std::size_t>(megPicks.size()));
@@ -822,7 +823,7 @@ void TestInvRtLibrary::filter_applyToRawData()
 {
     if (!hasData())
         QSKIP("No test data");
-    FiffRawData raw(rawPath().toStdString());
+    Raw raw = read_raw_fif(rawPath().toStdString()).value();
     MatrixXd data, times;
     raw.read_raw_segment(data, times, raw.first_samp, raw.first_samp + 4000);
     FilterKernel kernel("test_lp", 0, 256, 40.0, 0.0, 0.0, raw.info.sfreq, 0);
@@ -836,7 +837,7 @@ void TestInvRtLibrary::filter_applyWithChannelSelection()
 {
     if (!hasData())
         QSKIP("No test data");
-    FiffRawData raw(rawPath().toStdString());
+    Raw raw = read_raw_fif(rawPath().toStdString()).value();
     MatrixXd data, times;
     raw.read_raw_segment(data, times, raw.first_samp, raw.first_samp + 2000);
     FilterKernel kernel("test_hp", 1, 128, 0.0, 1.0, 0.0, raw.info.sfreq, 0);

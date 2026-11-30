@@ -26,13 +26,14 @@
 #include <mne/inv/hpi/inv_sensor_set.h>
 #include <mne/inv/hpi/inv_signal_model.h>
 #include <mne/core/info.h>
-#include <mne/fiff/fiff_raw_data.h>
+#include <mne/core/raw.h>
 #include <mne/math/matrix_io.h>
 #include <mne/viz/figures/canvas.h>
 #include <mne/viz/figures/figure_writer.h>
 #include <mne/viz/figures/font_library.h>
 #include <mne/viz/figures/font_text_metrics.h>
 #include <mne/viz/figures/ticks.h>
+#include <mne/fiff/fiff_raw_io.h>
 
 //=============================================================================================================
 // QT INCLUDES
@@ -276,7 +277,7 @@ int main(int argc, char* argv[])
     const QString data = parser.value(dataOption);
     bool ok = true;
 
-    FiffRawData raw((data + "/MEG/sample/test_hpiFit_raw.fif").toStdString());
+    Raw raw = read_raw_fif((data + "/MEG/sample/test_hpiFit_raw.fif").toStdString()).value();
     const std::shared_ptr<Info> info = std::make_shared<Info>(raw.info);
     MatrixXd segment;
     MatrixXd times;

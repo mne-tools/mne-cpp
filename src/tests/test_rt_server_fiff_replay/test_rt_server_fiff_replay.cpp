@@ -22,11 +22,12 @@
 #include <mne/acq/acq_device.h>
 #include <mne/acq/devices/acq_devices.h>
 #include <mne/acq/fiff/acq_fiff.h>
-#include <mne/fiff/fiff_raw_data.h>
+#include <mne/core/raw.h>
 #include <mne/fiff/fiff_stream.h>
 #include <mne/network/tcp_server.h>
 #include <mne/network/tcp_socket.h>
 #include <mne/fiff/fiff_info_io.h>
+#include <mne/fiff/fiff_raw_io.h>
 
 //=============================================================================================================
 // QT INCLUDES
@@ -231,7 +232,7 @@ QByteArray simulatorConfig()
 }
 
 /** @return Samples @p b * @p bufsize ... of @p raw as the server sends them: calibrated, as float. */
-Eigen::MatrixXf segment(const FiffRawData& raw, int b, int bufsize)
+Eigen::MatrixXf segment(const Raw& raw, int b, int bufsize)
 {
     Eigen::MatrixXd data, times;
     const fiff_int_t first = raw.first_samp + b * bufsize;
@@ -421,7 +422,7 @@ void TestRtServerFiffReplay::readsTheMeasurementInfo()
 {
     // What the server writes of a measurement info reaches the client field by field
     QFETCH(bool, withProjector);
-    FiffRawData rawData(QStringLiteral(MNE_CTF_COMP_DATA_DIR "/ctf_grade1_raw.fif").toStdString());
+    Raw rawData = read_raw_fif(QStringLiteral(MNE_CTF_COMP_DATA_DIR "/ctf_grade1_raw.fif").toStdString()).value();
     Info info = rawData.info;
     QCOMPARE(info.nchan, 36);
     QCOMPARE(info.comps.size(), 5);
@@ -536,7 +537,7 @@ void TestRtServerFiffReplay::streamsTheFile()
     QCOMPARE(send(command, QStringLiteral("getbufsize")), QStringLiteral("\t%1\r\n\n").arg(bufsize));
 
     // The measurement info the client gets is the file's, at the accelerated rate and calibrated
-    FiffRawData raw(file.toStdString());
+    Raw raw = read_raw_fif(file.toStdString()).value();
     const auto converted = mne::toInfo(*device->stream().info());
     QVERIFY2(converted, converted ? "" : converted.error().text().c_str());
     const Info& got = *converted;
@@ -778,7 +779,7 @@ void TestRtServerFiffReplay::servesTheDataPort()
 
     const QString selected = "\tconvert alias '" + name + "' => 0\r\n\tselect FiffStreamClient 0\r\n";
     QCOMPARE(send(command, "measinfo " + name), selected + "\tsend measurement info to FiffStreamClient (ID: 0)\r\n\n");
-    FiffRawData raw(file.toStdString());
+    Raw raw = read_raw_fif(file.toStdString()).value();
     const QByteArray expectedInfo = tagBytes([&raw](FiffStream& out) { write_meas_info(out, raw.info); });
     // Tag by tag the bytes of write_meas_info(), but for the time of the new block id, taken when written
     QByteArray info;

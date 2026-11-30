@@ -30,6 +30,7 @@
 #include <mne/viz/figures/font_library.h>
 #include <mne/viz/figures/font_text_metrics.h>
 #include <mne/viz/figures/line_chart.h>
+#include <mne/fiff/fiff_raw_io.h>
 
 //=============================================================================================================
 // QT INCLUDES
@@ -245,7 +246,7 @@ int main(int argc, char* argv[])
     QString sNameOut(parser.value(outName));
 
     // Init data loading and writing
-    FiffRawData raw(parser.value(inFile).toStdString());
+    Raw raw = read_raw_fif(parser.value(inFile).toStdString()).value();
     std::shared_ptr<Info> pInfo = std::make_shared<Info>(raw.info);
 
     // Setup comparison of transformation matrices

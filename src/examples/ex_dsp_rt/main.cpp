@@ -33,7 +33,7 @@
 #include <mne/fiff/fiff_constants.h>
 #include <mne/fiff/fiff_cov.h>
 #include <mne/fiff/fiff_evoked_set.h>
-#include <mne/fiff/fiff_raw_data.h>
+#include <mne/core/raw.h>
 #include <mne/mne/mne_forward_solution.h>
 #include <mne/mne/mne_inverse_operator.h>
 
@@ -41,6 +41,7 @@
 #include <mne/viz/figures/font_library.h>
 #include <mne/viz/figures/font_text_metrics.h>
 #include <mne/viz/figures/line_chart.h>
+#include <mne/fiff/fiff_raw_io.h>
 
 //=============================================================================================================
 // QT INCLUDES
@@ -242,7 +243,7 @@ int main(int argc, char* argv[])
 
     // ---------------------------------------------------------------------------------------------------------
     // HPI: track the head from the four coils of the test recording
-    FiffRawData hpiRaw((dataDir + "/MEG/sample/test_hpiFit_raw.fif").toStdString());
+    Raw hpiRaw = read_raw_fif((dataDir + "/MEG/sample/test_hpiFit_raw.fif").toStdString()).value();
     const std::shared_ptr<Info> hpiInfo = std::make_shared<Info>(hpiRaw.info);
     MatrixXd hpiData;
     MatrixXd hpiTimes;
@@ -263,7 +264,7 @@ int main(int argc, char* argv[])
 
     // ---------------------------------------------------------------------------------------------------------
     // Inverse operator from the sample forward solution and the covariance of the sample raw data
-    FiffRawData raw((dataDir + "/MEG/sample/sample_audvis_trunc_raw.fif").toStdString());
+    Raw raw = read_raw_fif((dataDir + "/MEG/sample/sample_audvis_trunc_raw.fif").toStdString()).value();
     std::shared_ptr<Info> rawInfo = std::make_shared<Info>(raw.info);
     std::shared_ptr<MNEForwardSolution> fwd = std::make_shared<MNEForwardSolution>((dataDir + "/Result/ref-sample_audvis-meg-eeg-oct-6-fwd.fif").toStdU16String());
     MatrixXd rawData;

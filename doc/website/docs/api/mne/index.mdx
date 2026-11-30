@@ -198,7 +198,7 @@ MNEInverseOperator invOp =
     MNEInverseOperator::read("sample_audvis-meg-eeg-oct-6-inv.fif");
 
 // Read epochs
-FiffRawData raw("sample_audvis_raw.fif");
+Raw raw("sample_audvis_raw.fif");
 Eigen::MatrixXi events;
 MNE::read_events("sample_audvis_raw-eve.fif", events);
 

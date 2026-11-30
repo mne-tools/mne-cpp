@@ -23,7 +23,7 @@
 #include <mne/base/raster_image.h>
 #include <mne/base/string_utils.h>
 #include <mne/fiff/fiff_constants.h>
-#include <mne/fiff/fiff_raw_data.h>
+#include <mne/core/raw.h>
 #include <mne/fs/fs_surface.h>
 #include <mne/inv/inv_source_estimate.h>
 #include <mne/viz/gpu/brain_frame.h>
@@ -40,6 +40,7 @@
 #include <mne/viz/views/trace_geometry.h>
 #include <mne/viz/views/trace_markers.h>
 #include <mne/viz/views/trace_view.h>
+#include <mne/fiff/fiff_raw_io.h>
 
 //=============================================================================================================
 // EIGEN INCLUDES
@@ -174,12 +175,12 @@ bool is_svg(const std::string& file)
 int render_raw(const CommandLineParser& parser, const std::string& outFile, int width, int height, double scale)
 {
     const std::string rawFile = parser.value("raw");
-    auto rawRead = FiffRawData::read(path_from_utf8(rawFile));
+    auto rawRead = read_raw_fif(path_from_utf8(rawFile));
     if (!rawRead || rawRead->info.nchan <= 0) {
         Log::critical("Cannot read raw data from {}", rawFile);
         return 1;
     }
-    FiffRawData& raw = *rawRead;
+    Raw& raw = *rawRead;
     const double sfreq = raw.info.sfreq;
     const double start = to_double(parser.value("start")).value_or(0.0);
     const double duration = std::max(to_double(parser.value("duration")).value_or(10.0), 1.0 / sfreq);

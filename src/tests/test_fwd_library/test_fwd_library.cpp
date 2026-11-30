@@ -18,7 +18,7 @@
 #include <mne/base/log.h>
 
 #include <mne/fiff/fiff.h>
-#include <mne/fiff/fiff_raw_data.h>
+#include <mne/core/raw.h>
 #include <mne/core/transform.h>
 
 #include <mne/mne/mne_surface.h>
@@ -33,6 +33,7 @@
 #include <mne/fwd/fwd_coil.h>
 #include <mne/fwd/compute_fwd/compute_fwd_settings.h>
 #include <mne/fwd/fwd_global.h>
+#include <mne/fiff/fiff_raw_io.h>
 
 using namespace mne;
 using namespace Eigen;
@@ -685,7 +686,7 @@ void TestFwdLibrary::coilSet_readDefs()
 {
     if (!hasData())
         QSKIP("No test data");
-    FiffRawData raw(rawPath().toStdString());
+    Raw raw = read_raw_fif(rawPath().toStdString()).value();
 
     // Electrodes are made from EEG channels only
     QVERIFY(!FwdCoilSet::create_eeg_els(raw.info.chs, raw.info.nchan));

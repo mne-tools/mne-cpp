@@ -27,6 +27,7 @@
 #include <mne/fiff/fiff_dig_io.h>
 #include <mne/fiff/fiff_info_io.h>
 #include <mne/fiff/fiff_annotations_io.h>
+#include <mne/fiff/fiff_raw_io.h>
 
 //=============================================================================================================
 // QT INCLUDES
@@ -148,12 +149,12 @@ private:
     double dEpsilon;
     QTemporaryDir m_tempDir;
 
-    FiffRawData rawFirstInRaw;
+    Raw rawFirstInRaw;
 
     MatrixXd mFirstInData;
     MatrixXd mFirstInTimes;
 
-    FiffRawData rawSecondInRaw;
+    Raw rawSecondInRaw;
 
     MatrixXd mSecondInData;
     MatrixXd mSecondInTimes;
@@ -183,7 +184,7 @@ void TestFiffRWR::initTestCase()
     //
     //   Setup for reading the raw data
     //
-    rawFirstInRaw = FiffRawData((QCoreApplication::applicationDirPath() + "/../resources/data/mne-cpp-test-data/MEG/sample/sample_audvis_trunc_raw.fif").toStdString());
+    rawFirstInRaw = read_raw_fif((QCoreApplication::applicationDirPath() + "/../resources/data/mne-cpp-test-data/MEG/sample/sample_audvis_trunc_raw.fif").toStdString()).value();
 
     //
     //   Set up pick list: MEG + STI 014 - bad channels
@@ -262,7 +263,7 @@ void TestFiffRWR::initTestCase()
     //
     //   Setup for reading the raw data from out file
     //
-    rawSecondInRaw = FiffRawData(m_tempDir.filePath("sample_audvis_trunc_raw_test_rwr_out.fif").toStdString());
+    rawSecondInRaw = read_raw_fif(m_tempDir.filePath("sample_audvis_trunc_raw_test_rwr_out.fif").toStdString()).value();
 
     //
     //   Set up pick list: MEG + STI 014 - bad channels
@@ -407,9 +408,10 @@ void TestFiffRWR::tagsRewriteByteIdentical()
 void TestFiffRWR::readsASegmentStartingOnTheLastSampleOfABuffer()
 {
     const QString path = testDataDir() + "/MEG/sample/sample_audvis_trunc_raw.fif";
-    const FiffRawData raw(path.toStdString());
-    QVERIFY(raw.rawdir.size() >= 2);
-    const FiffRawDir& buffer = raw.rawdir[0];
+    const Raw raw = read_raw_fif(path.toStdString()).value();
+    const std::vector<FiffRawDir>& rawdir = fiff_raw_source(raw)->rawdir;
+    QVERIFY(rawdir.size() >= 2);
+    const FiffRawDir& buffer = rawdir[0];
     const fiff_int_t from = buffer.last;
     const fiff_int_t to = from + 3;
 
@@ -430,13 +432,13 @@ void TestFiffRWR::readsRawByPathAndStream()
 {
     // A path and a stream on bytes in memory give the same raw data
     const QString path = testDataDir() + "/MEG/sample/sample_audvis_trunc_raw.fif";
-    const FiffRawData byPath(path.toStdString());
+    const Raw byPath = read_raw_fif(path.toStdString()).value();
     QFile qtFile(path);
     QVERIFY(qtFile.open(QIODevice::ReadOnly));
     std::vector<std::byte> fileBytes(static_cast<std::size_t>(qtFile.size()));
     QVERIFY(qtFile.read(reinterpret_cast<char*>(fileBytes.data()), qtFile.size()) == qtFile.size());
     qtFile.close();
-    const FiffRawData inMemory(std::make_unique<mne::MemoryByteStream>(std::move(fileBytes)));
+    const Raw inMemory = read_raw_fif(std::make_unique<mne::MemoryByteStream>(std::move(fileBytes))).value();
     const fiff_int_t from = byPath.first_samp + 1000;
     const fiff_int_t to = from + 2 * static_cast<fiff_int_t>(byPath.info.sfreq);
     MatrixXd expected, times, data;
@@ -447,10 +449,10 @@ void TestFiffRWR::readsRawByPathAndStream()
     QVERIFY(data == expected);
     QCOMPARE(byPath.info.nchan, inMemory.info.nchan);
 
-    QVERIFY_THROWS_EXCEPTION(mne::Error, FiffRawData(m_tempDir.filePath("missing_raw.fif").toStdString()));
-    QCOMPARE(FiffRawData::read(m_tempDir.filePath("missing_raw.fif").toStdString()).error().code, mne::ErrorCode::Io);
-    QCOMPARE(FiffRawData::read(path.toStdString()).value().last_samp, byPath.last_samp);
-    QCOMPARE(FiffRawData::read(std::unique_ptr<mne::ByteStream>()).error().code, mne::ErrorCode::Io);
+    QVERIFY_THROWS_EXCEPTION(mne::Error, read_raw_fif(m_tempDir.filePath("missing_raw.fif").toStdString()).value());
+    QCOMPARE(read_raw_fif(m_tempDir.filePath("missing_raw.fif").toStdString()).error().code, mne::ErrorCode::Io);
+    QCOMPARE(read_raw_fif(path.toStdString()).value().last_samp, byPath.last_samp);
+    QCOMPARE(read_raw_fif(std::unique_ptr<mne::ByteStream>()).error().code, mne::ErrorCode::Io);
 
     // Writing to a file and to bytes in memory gives the same bytes
     const std::string outPath = m_tempDir.filePath("written_raw.fif").toStdString();
@@ -472,8 +474,8 @@ void TestFiffRWR::readsRawByPathAndStream()
     QVERIFY(!FiffStream::start_writing_raw(m_tempDir.filePath("no/dir/raw.fif").toStdString(), byPath.info, cals));
 
     const std::string savedPath = m_tempDir.filePath("saved_raw.fif").toStdString();
-    QVERIFY(byPath.save(savedPath, RowVectorXi(), 1, from, to));
-    const FiffRawData back(savedPath);
+    QVERIFY(write_raw_fif(savedPath, byPath, RowVectorXi(), 1, from, to));
+    const Raw back = read_raw_fif(savedPath).value();
     QVERIFY(back.read_raw_segment(data, times, from, to));
     QVERIFY(data.isApprox(expected, 1e-6));
 }
@@ -610,9 +612,9 @@ void TestFiffRWR::writersStable()
     QByteArray bytes;
     const QString meg = testDataDir() + "/MEG/sample/";
     if (writer == "raw") {
-        const FiffRawData raw((meg + "sample_audvis_trunc_raw.fif").toStdString());
+        const Raw raw = read_raw_fif((meg + "sample_audvis_trunc_raw.fif").toStdString()).value();
         const QString path = m_tempDir.filePath("stable-raw.fif");
-        QVERIFY(raw.save(path.toStdString()));
+        QVERIFY(write_raw_fif(path.toStdString(), raw));
         QFile written(path);
         QVERIFY(written.open(QIODevice::ReadOnly));
         bytes = written.readAll();
@@ -646,7 +648,7 @@ void TestFiffRWR::writersStable()
         QVERIFY(written.open(QIODevice::ReadOnly));
         bytes = written.readAll();
     } else if (writer == "info" || writer == "info-base" || writer == "proj" || writer == "ctf-comp" || writer == "trans-set" || writer == "annotations") {
-        const FiffRawData raw((meg + "sample_audvis_trunc_raw.fif").toStdString());
+        const Raw raw = read_raw_fif((meg + "sample_audvis_trunc_raw.fif").toStdString()).value();
         auto memory = std::make_unique<mne::MemoryByteStream>();
         const mne::MemoryByteStream& written = *memory;
         auto stream = FiffStream::start_file(std::move(memory));
@@ -682,7 +684,7 @@ void TestFiffRWR::writersStable()
         stream->close();
         bytes = bytesOf(written);
     } else if (writer == "events") {
-        const FiffRawData raw((meg + "sample_audvis_trunc_raw.fif").toStdString());
+        const Raw raw = read_raw_fif((meg + "sample_audvis_trunc_raw.fif").toStdString()).value();
         const auto events = FiffEvents::find_events(raw);
         QVERIFY(events && !events->empty());
         const QString path = m_tempDir.filePath("stable-eve.fif");
@@ -728,7 +730,7 @@ void TestFiffRWR::textWritersStable()
     // Pins the text files the event and annotation writers produce, so moving them cannot change the files
     const QString path = m_tempDir.filePath("stable-" + writer + ".txt");
     if (writer == "events-ascii") {
-        const FiffRawData raw((testDataDir() + "/MEG/sample/sample_audvis_trunc_raw.fif").toStdString());
+        const Raw raw = read_raw_fif((testDataDir() + "/MEG/sample/sample_audvis_trunc_raw.fif").toStdString()).value();
         const auto events = FiffEvents::find_events(raw);
         QVERIFY(events && !events->empty());
         QVERIFY(events->write_ascii(path.toStdString(), raw.info.sfreq));

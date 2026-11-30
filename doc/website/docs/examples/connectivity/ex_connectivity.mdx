@@ -423,7 +423,7 @@ signals:
 #include <mne/connectivity/connectivity.h>
 #include <mne/connectivity/connectivitysettings.h>
 #include <mne/connectivity/network/network.h>
-#include <mne/fiff/fiff_raw_data.h>
+#include <mne/core/raw.h>
 #include <mne/fs/fs_label.h>
 #include <mne/fs/fs_annotationset.h>
 #include <mne/fs/fs_surfaceset.h>
@@ -725,7 +725,7 @@ int main(int argc, char* argv[])
     fiff_int_t dest_comp = 0;
 
     // Create sensor level data
-    FiffRawData raw(sRaw.toStdString());
+    Raw raw(sRaw.toStdString());
 
     int samplesToCutOut = (abs(fTMin) + 0.0) * raw.info.sfreq;
     QSharedPointer<ConnectivitySettingsManager> pConnectivitySettingsManager = QSharedPointer<ConnectivitySettingsManager>::create();

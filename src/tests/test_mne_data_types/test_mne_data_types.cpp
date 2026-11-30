@@ -38,7 +38,7 @@
 #include <mne/core/info.h>
 #include <mne/fiff/fiff_cov.h>
 #include <mne/core/transform.h>
-#include <mne/fiff/fiff_raw_data.h>
+#include <mne/core/raw.h>
 #include <mne/core/evoked.h>
 #include <mne/fiff/fiff_evoked_set.h>
 #include <mne/fiff/fiff_stream.h>
@@ -54,6 +54,7 @@
 #include <mne/fs/fs_annotationset.h>
 #include <mne/fiff/fiff_trans_io.h>
 #include <mne/fiff/fiff_evoked_io.h>
+#include <mne/fiff/fiff_raw_io.h>
 
 using namespace mne;
 using namespace Eigen;
@@ -1008,7 +1009,7 @@ private slots:
         if (!QFile::exists(rawPath))
             QSKIP("sample_audvis_raw.fif not found");
 
-        FiffRawData raw(rawPath.toStdString());
+        Raw raw = read_raw_fif(rawPath.toStdString()).value();
         QVERIFY(raw.info.ch_names.size() > 0);
 
         // activate_projections activates the projectors and builds the operator

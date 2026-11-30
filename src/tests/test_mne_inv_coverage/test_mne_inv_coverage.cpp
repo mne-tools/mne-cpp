@@ -24,13 +24,14 @@
 #include <mne/mne/mne_epoch_data_list.h>
 #include <mne/mne/mne_epoch_data.h>
 #include <mne/fiff/fiff.h>
-#include <mne/fiff/fiff_raw_data.h>
+#include <mne/core/raw.h>
 #include <mne/fiff/fiff_evoked_set.h>
 #include <mne/fiff/fiff_cov.h>
 #include <mne/core/info.h>
 #include <mne/inv/inv_source_estimate.h>
 #include <mne/inv/minimum_norm/inv_minimum_norm.h>
 #include <mne/base/log.h>
+#include <mne/fiff/fiff_raw_io.h>
 
 //=============================================================================================================
 // QT INCLUDES
@@ -441,7 +442,7 @@ void TestMneInvCoverage::testForwardSolutionPickChannelTypes()
     MNEForwardSolution fwd(fwdPath().toStdU16String());
 
     // Pick MEG only
-    FiffRawData raw(rawPath().toStdString());
+    Raw raw = read_raw_fif(rawPath().toStdString()).value();
     Info info = raw.info;
 
     MNEForwardSolution fwdMeg = fwd.pick_channels(info.ch_names);
@@ -455,7 +456,7 @@ void TestMneInvCoverage::testForwardSolutionPickChannelTypes()
 
 void TestMneInvCoverage::testEpochDataListFromRaw()
 {
-    FiffRawData raw(rawPath().toStdString());
+    Raw raw = read_raw_fif(rawPath().toStdString()).value();
 
     // Create synthetic events (every 1000 samples, event ID 1)
     MatrixXi events(5, 3);
@@ -501,7 +502,7 @@ void TestMneInvCoverage::testMinNormSetup()
     QVERIFY2(!fwd.sol.empty(), "Could not load forward solution");
 
     // Load raw info
-    FiffRawData raw(rawPath().toStdString());
+    Raw raw = read_raw_fif(rawPath().toStdString()).value();
 
     // Load noise covariance
     FiffCov noiseCov(covPath().toStdString());
@@ -523,7 +524,7 @@ void TestMneInvCoverage::testMinNormCalculateInverse()
     MNEForwardSolution fwd(fwdPath().toStdU16String());
     QVERIFY2(!fwd.sol.empty(), "Could not load forward solution");
 
-    FiffRawData raw(rawPath().toStdString());
+    Raw raw = read_raw_fif(rawPath().toStdString()).value();
 
     FiffCov noiseCov(covPath().toStdString());
 

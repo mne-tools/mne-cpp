@@ -20,7 +20,7 @@ Fixed-length epoching result: the (nepoch × nchan × nsamples) data stack plus 
 Returned by the static epoch-cutting helpers of [`Epochs`](/docs/api/fiff/fiff-epochs). Mirrors the `mne.EpochsArray` construction return value in MNE-Python.
 
 ```cpp title="src/examples/ex_fiff_structure/main.cpp"
-FiffRawData raw(rawPath.toStdString());
+Raw raw(rawPath.toStdString());
 MatrixXd data;
 MatrixXd times;
 ok &= raw.read_raw_segment(data, times); // all 6007 samples

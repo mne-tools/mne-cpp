@@ -40,6 +40,7 @@
 #include "info_id.h"
 #include "named_matrix.h"
 #include "projection.h"
+#include "raw.h"
 #include "transform.h"
 #include "transform_set.h"
 

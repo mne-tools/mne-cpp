@@ -158,7 +158,7 @@ void place(viz::DisplayList& figure, const viz::DisplayList& part, double x, dou
  */
 void cancel_ctf_noise(const std::string& path)
 {
-    const FiffRawData raw(path);
+    const Raw raw(path);
     MatrixXd data;
     MatrixXd times;
     if (raw.info.nchan == 0 || !raw.read_raw_segment(data, times) || data.cols() < 2) {

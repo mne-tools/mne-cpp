@@ -120,7 +120,7 @@ The documented classes this example uses most:
 #include <mne/connectivity/connectivitysettings.h>
 #include <mne/connectivity/network/network.h>
 #include <mne/connectivity/metrics/abstractmetric.h>
-#include <mne/fiff/fiff_raw_data.h>
+#include <mne/core/raw.h>
 #include <mne/fs/fs_label.h>
 #include <mne/fs/fs_annotationset.h>
 #include <mne/fs/fs_surfaceset.h>
@@ -446,7 +446,7 @@ int main(int argc, char* argv[])
     ConnectivitySettings conSettings;
 
     // Create sensor level data
-    FiffRawData raw(sRaw.toStdString());
+    Raw raw(sRaw.toStdString());
 
     // Select bad channels
     //raw.info.bads << "MEG 2412" << "MEG 2413";

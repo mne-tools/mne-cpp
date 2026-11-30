@@ -49,9 +49,10 @@
 #include <scShared/Management/pluginoutputconnector.h>
 #include <mne/fiff/fiff_cov.h>
 #include <mne/fiff/fiff_evoked_set.h>
-#include <mne/fiff/fiff_raw_data.h>
+#include <mne/core/raw.h>
 #include <mne/inv/inv_source_estimate.h>
 #include <mne/mne/mne_forward_solution.h>
+#include <mne/fiff/fiff_raw_io.h>
 
 //=============================================================================================================
 // QT INCLUDES
@@ -138,7 +139,7 @@ void TestMneScanPlugins::initTestCase()
     m_rawPath = QCoreApplication::applicationDirPath() + "/../resources/data/mne-cpp-test-data/MEG/sample/sample_audvis_trunc_raw.fif";
     if (!QFile::exists(m_rawPath))
         return;
-    FiffRawData raw(m_rawPath.toStdString());
+    Raw raw = read_raw_fif(m_rawPath.toStdString()).value();
     Eigen::MatrixXd times;
     QVERIFY(raw.read_raw_segment(m_data, times));
     m_info = std::make_shared<Info>(raw.info);

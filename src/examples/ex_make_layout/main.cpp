@@ -28,6 +28,7 @@
 #include <mne/viz/figures/font_library.h>
 #include <mne/viz/figures/font_text_metrics.h>
 #include <mne/viz/figures/sensor_layout.h>
+#include <mne/fiff/fiff_raw_io.h>
 
 //=============================================================================================================
 // STL INCLUDES
@@ -86,7 +87,7 @@ int main(int argc, char* argv[])
     StringList names;
 
     if (extension == ".fif") {
-        const FiffRawData raw(input);
+        const Raw raw = read_raw_fif(input).value();
         const int coilType = to_int(options["--coilType"]).value_or(3012);
         for (std::size_t i = 0; i < raw.info.ch_names.size(); ++i) {
             const auto& position = raw.info.chs[i].chpos;

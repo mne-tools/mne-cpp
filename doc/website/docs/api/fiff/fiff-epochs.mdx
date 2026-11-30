@@ -24,7 +24,7 @@ Static helpers that cut continuous data into fixed-length epochs, concatenate an
 Stateless; operates on data matrices. Counterpart of `mne.make_fixed_length_epochs` and `mne.concatenate_epochs` in MNE-Python.
 
 ```cpp title="src/examples/ex_fiff_structure/main.cpp"
-FiffRawData raw(rawPath.toStdString());
+Raw raw(rawPath.toStdString());
 MatrixXd data;
 MatrixXd times;
 ok &= raw.read_raw_segment(data, times); // all 6007 samples

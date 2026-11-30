@@ -43,7 +43,7 @@ The documented classes this example uses most:
 | [`Font`](../../api/viz/font.mdx) | Visualization |
 | [`LayoutMaker`](../../api/channels/layout-maker.mdx) | Channels |
 | [`Canvas`](../../api/viz/canvas.mdx) | Visualization |
-| [`FiffRawData`](../../api/fiff/fiff-raw-data.mdx) | FIFF I/O |
+| [`Raw`](../../api/fiff/fiff-raw-data.mdx) | FIFF I/O |
 | [`FigureWriter`](../../api/viz/figure-writer.mdx) | Visualization |
 
 ## Used in the API reference
@@ -146,7 +146,7 @@ int main(int argc, char* argv[])
     StringList names;
 
     if (extension == ".fif") {
-        const FiffRawData raw(input);
+        const Raw raw(input);
         const int coilType = to_int(options["--coilType"]).value_or(3012);
         for (std::size_t i = 0; i < raw.info.ch_names.size(); ++i) {
             const auto& position = raw.info.chs[i].chpos;

@@ -20,9 +20,10 @@
 #include <mne/base/string_utils.h>
 
 #include <mne/fiff/fiff_constants.h>
-#include <mne/fiff/fiff_raw_data.h>
+#include <mne/core/raw.h>
 
 #include <mne/base/log.h>
+#include <mne/fiff/fiff_raw_io.h>
 
 //=============================================================================================================
 // QT INCLUDES
@@ -107,7 +108,7 @@ void TestEDF2FIFFRWR::convertMatchesPython()
     const QString fif = m_tempDir.filePath(QStringLiteral("test_reduced_raw.fif"));
     QCOMPARE(run({"--fileIn", m_sEdf, "--fileOut", fif}), 0);
 
-    FiffRawData raw(fif.toStdString());
+    Raw raw = read_raw_fif(fif.toStdString()).value();
     QCOMPARE(raw.info.sfreq, 512.0f);
     QCOMPARE(raw.first_samp, 0);
     QCOMPARE(raw.last_samp, 3071);

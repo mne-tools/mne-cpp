@@ -48,13 +48,13 @@ The documented classes this example uses most:
 | Class | Library |
 |---|---|
 | [`Log`](../../api/base/log.mdx) | Base |
-| [`FiffRawData`](../../api/fiff/fiff-raw-data.mdx) | FIFF I/O |
+| [`Raw`](../../api/fiff/fiff-raw-data.mdx) | FIFF I/O |
 | [`FigureExporter`](../../api/viz-qt/figure-exporter.mdx) | Visualization (Qt) |
 | [`LinePlot`](../../api/viz-qt/line-plot.mdx) | Visualization (Qt) |
 
 ## Used in the API reference
 
-- [FiffRawData](../../api/fiff/fiff-raw-data.mdx)
+- [Raw](../../api/fiff/fiff-raw-data.mdx)
 
 ## Source
 
@@ -170,7 +170,7 @@ int main(int argc, char* argv[])
     //
     //   Setup for reading the raw data
     //
-    FiffRawData raw(parser.value(inputOption).toStdString());
+    Raw raw(parser.value(inputOption).toStdString());
 
     //
     //   Set up pick list: MEG + STI 014 - bad channels

@@ -21,7 +21,7 @@
  * @c FIFFV_PROJ_ITEM_EEG_AVREF, ...), the active flag, the desired flag
  * and the named matrix carrying the projection vectors keyed by channel
  * name. The list of @ref mne::Projection inside @ref mne::Info::projs "Info::projs" is what
- * @ref mne::FiffRawData and @ref mne::Evoked apply (or de-apply) via
+ * @ref mne::Raw and @ref mne::Evoked apply (or de-apply) via
  * @c make_projector during raw / evoked processing, with field-for-field
  * parity to @c mne.Projection / @c mne.compute_proj_* in MNE-Python.
  */
@@ -59,6 +59,13 @@
 
 namespace mne
 {
+
+//=============================================================================================================
+// FORWARD DECLARATIONS
+//=============================================================================================================
+
+class Evoked;
+class Raw;
 
 //=============================================================================================================
 /**
@@ -169,6 +176,52 @@ public:
                                        const StringList& ch_names,
                                        Eigen::MatrixXd& proj,
                                        const StringList& bads = {});
+
+    //=========================================================================================================
+    /**
+     * compute_from_raw
+     *
+     * Create SSP (Signal-Space Projection) operators from raw data via SVD.
+     * Ported from make_ssp.c (MNE-C).
+     *
+     * @param[in] raw           The raw data.
+     * @param[in] events        Event matrix (nEvents x 3).
+     * @param[in] eventCode     Which event code to select epochs for.
+     * @param[in] tmin          Start of epoch relative to event (seconds).
+     * @param[in] tmax          End of epoch relative to event (seconds).
+     * @param[in] nGrad         Number of gradiometer projection vectors.
+     * @param[in] nMag          Number of magnetometer projection vectors.
+     * @param[in] nEeg          Number of EEG projection vectors.
+     * @param[in] mapReject     Rejection thresholds (key = channel type string, value = threshold).
+     *
+     * @return List of Projection items, or empty list on failure.
+     */
+    static std::vector<Projection> compute_from_raw(const Raw& raw,
+                                                    const Eigen::MatrixXi& events,
+                                                    int eventCode,
+                                                    float tmin,
+                                                    float tmax,
+                                                    int nGrad,
+                                                    int nMag,
+                                                    int nEeg,
+                                                    const std::map<std::string, double>& mapReject = {});
+
+    //=========================================================================================================
+    /**
+     * Create SSP operators from averaged artifact data (mne.compute_proj_evoked).
+     *
+     * For each of gradiometers, magnetometers and EEG (bad channels excluded) the leading
+     * left singular vectors of the evoked data become inactive projectors named like
+     * "planar-<tmin>-<tmax>-PCA-01", "axial-..." and "eeg-...".
+     *
+     * @param[in] evoked    The averaged artifact.
+     * @param[in] nGrad     Number of gradiometer projection vectors.
+     * @param[in] nMag      Number of magnetometer projection vectors.
+     * @param[in] nEeg      Number of EEG projection vectors.
+     *
+     * @return List of Projection items (all channels as columns), or empty list for empty data.
+     */
+    static std::vector<Projection> compute_from_evoked(const Evoked& evoked, int nGrad = 2, int nMag = 2, int nEeg = 2);
 
     //=========================================================================================================
     /**

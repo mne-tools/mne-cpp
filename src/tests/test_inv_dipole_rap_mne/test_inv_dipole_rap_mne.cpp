@@ -26,7 +26,7 @@
 
 #include <mne/fiff/fiff.h>
 #include <mne/fiff/fiff_stream.h>
-#include <mne/fiff/fiff_raw_data.h>
+#include <mne/core/raw.h>
 #include <mne/core/evoked.h>
 #include <mne/fiff/fiff_evoked_set.h>
 #include <mne/fiff/fiff_cov.h>
@@ -56,6 +56,7 @@
 #include <mne/inv/inv_connectivity.h>
 #include <mne/inv/inv_types.h>
 #include <mne/inv/inv_token.h>
+#include <mne/fiff/fiff_raw_io.h>
 
 using namespace mne;
 using namespace Eigen;
@@ -204,7 +205,7 @@ void TestInvDipoleRapMne::initTestCase()
     QVERIFY2(!m_noiseCov.empty(), "Failed to load noise covariance");
 
     // Load measurement info
-    FiffRawData raw(rawPath().toStdString());
+    Raw raw = read_raw_fif(rawPath().toStdString()).value();
     m_info = raw.info;
     QVERIFY2(m_info.nchan > 0, "Failed to load measurement info");
 }

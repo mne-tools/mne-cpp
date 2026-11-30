@@ -23,7 +23,7 @@ flowchart TD
         DE[FiffDirEntry]
     end
     subgraph Data["Data Containers"]
-        Raw[FiffRawData]
+        Raw[Raw]
         Evk[Evoked]
         Cov[FiffCov]
         Evt[FiffEvents]
@@ -71,6 +71,7 @@ The data model of `mne_core` holds no file I/O; these functions read and write i
 | `write_meas_info()` | `fiff_info_io.h` | The measurement info as the `FIFFB_MEAS_INFO` block (`FiffStream::read_meas_info()` reads it) | `mne._fiff.meas_info.write_meas_info()` |
 | `read_meg_eeg_channels()`, `read_bad_channels_file()` | `fiff_info_io.h` | The good MEG and EEG channels of a FIFF file; a text file of bad channel names | — |
 | `read_annotations()`, `write_annotations()` and their `_json`, `_csv` variants | `fiff_annotations_io.h` | Annotations as JSON or CSV files (`FiffStream::read_annotations()` and `write_annotations()` read and write them in FIFF) | `mne.read_annotations()`, `Annotations.save()` |
+| `read_raw_fif()`, `write_raw_fif()` | `fiff_raw_io.h` | Raw data of a FIFF file, read lazily through a `FiffRawSource` that seeks to the data buffers of a segment; writing with channel picks, a sample range and decimation | `mne.io.read_raw_fif()`, `Raw.save()` |
 | `read_evoked()` | `fiff_evoked_io.h` | One evoked response of a FIFF file by condition, with baseline correction and projection | `mne.read_evokeds(condition=...)` |
 | `read_dig_polhemus_isotrak()`, `read_polhemus_fastscan()`, `read_dig_captrak()`, `read_dig_egi()`, `read_dig_localite()`, `read_dig_dat()` | `fiff_montage_io.h` | A `DigMontage` from the digitizer formats of Polhemus, BrainVision CapTrak, EGI, Localite and Neuroscan | `mne.channels.read_dig_*()` |
 
@@ -78,7 +79,6 @@ The data model of `mne_core` holds no file I/O; these functions read and write i
 
 | Class | Description | MNE-Python | MNE-C |
 |---|---|---|---|
-| `FiffRawData` | Raw continuous MEG/EEG data with lazy reading, ring-buffer support, projection, and compensation | `mne.io.Raw` | `mneRawData` |
 | `FiffEvokedSet` | Collection of multiple evoked data sets read from a single file | `mne.read_evokeds()` | — |
 | `FiffCov` | Noise or data covariance matrix (dense or diagonal) with eigendecomposition and channel names | `mne.Covariance` | `mneCov` |
 | `FiffEvents` | Event array (sample × 3 matrix: sample, value-before, value-after) | `mne.read_events()` | — |
@@ -120,20 +120,17 @@ The data model of `mne_core` holds no file I/O; these functions read and write i
 
 using namespace mne;
 
-// Open a raw FIFF file
-QFile file("sample_audvis_raw.fif");
-FiffStream::SPtr stream(new FiffStream(&file));
-FiffRawData raw(stream);
+// Open a raw FIFF file; segments are read from it on demand
+const Raw raw = read_raw_fif("sample_audvis_raw.fif").value();
 
 // Query measurement info
-qDebug() << "Sample rate:" << raw.info.sfreq;
-qDebug() << "Channels:"   << raw.info.nchan;
-qDebug() << "Bad channels:" << raw.info.bads;
+std::println("Sample rate: {}", raw.info.sfreq);
+std::println("Channels: {}", raw.info.nchan);
 
 // Read a time window [0 s, 10 s]
 Eigen::MatrixXd data;
-Eigen::RowVectorXd times;
-raw.read_raw_segment(data, times, 0, raw.info.sfreq * 10);
+Eigen::MatrixXd times;
+raw.read_raw_segment_times(data, times, 0.0f, 10.0f);
 
 // Apply SSP projectors
 Projection::activate_projs(raw.info.projs);
@@ -143,7 +140,7 @@ Projection::make_projector(raw.info.projs, raw.info.ch_names, proj, nproj);
 data = proj * data;
 
 // Read one condition of evoked data, baseline-corrected over -200 to 0 ms
-const Evoked evoked("sample_audvis-ave.fif", "Left Auditory", {{-0.2f, 0.0f}});
+const Evoked evoked = read_evoked("sample_audvis-ave.fif", "Left Auditory", {{-0.2f, 0.0f}}).value();
 
 // Read noise covariance; throws mne::Error if the file holds none
 const FiffCov cov("sample_audvis-cov.fif");

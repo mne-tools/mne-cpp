@@ -21,7 +21,7 @@ A list of [`Compensation`](/docs/api/fiff/fiff-ctf-comp) lives inside [`Info`](/
 
 ```cpp title="src/examples/ex_fiff_structure/main.cpp"
 // CTF third-order gradient compensation: info.comps holds one Compensation per grade.
-const FiffRawData ctf(parser.value(ctfOption).toStdString());
+const Raw ctf(parser.value(ctfOption).toStdString());
 Compensation toGrade1;
 ok &= ctf.info.make_compensator(0, 1, toGrade1); // uncompensated -> grade 1
 ```
@@ -108,7 +108,7 @@ FIFF library: fixed-length epochs, CTF compensation, the file directory and raw 
 
 ````cpp title="src/examples/ex_fiff_structure/main.cpp, line 145"
 // CTF third-order gradient compensation: info.comps holds one Compensation per grade.
-const FiffRawData ctf(parser.value(ctfOption).toStdString());
+const Raw ctf(parser.value(ctfOption).toStdString());
 Compensation toGrade1;
 ok &= ctf.info.make_compensator(0, 1, toGrade1); // uncompensated -> grade 1
 // mne._fiff.compensator.make_compensator(info, 0, 1) on ctf_grade0_raw.fif: 36 x 36, ||C - I||_F = 0.1947596520139745

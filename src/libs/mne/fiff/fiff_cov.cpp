@@ -27,7 +27,7 @@
 
 #include <mne/core/channel_name.h>
 #include "fiff_stream.h"
-#include "fiff_raw_data.h"
+#include <mne/core/raw.h>
 #include "fiff_evoked_set.h"
 #include <mne/core/info_base.h>
 #include "fiff_dir_node.h"
@@ -405,7 +405,7 @@ FiffCov FiffCov::regularize(const Info& p_info, double p_fRegMag, double p_fRegG
 
 //=============================================================================================================
 
-FiffCov FiffCov::compute_from_epochs(const FiffRawData& raw,
+FiffCov FiffCov::compute_from_epochs(const Raw& raw,
                                      const MatrixXi& events,
                                      const std::vector<int>& eventCodes,
                                      float tmin,

@@ -17,7 +17,7 @@
 
 #include <mne/bids/readers/bids_edf_reader.h>
 #include <mne/fiff/fiff_file.h>
-#include <mne/fiff/fiff_raw_data.h>
+#include <mne/core/raw.h>
 #include <mne/fiff/fiff_stream.h>
 #include <mne/base/command_line.h>
 #include <mne/base/log.h>
@@ -82,7 +82,7 @@ int main(int argc, char* argv[])
         sOutputFile = sInputFile.substr(0, sInputFile.rfind('.')) + ".fif";
     }
 
-    const FiffRawData fiffRaw = reader.to_fiff_raw_data();
+    const Raw fiffRaw = reader.to_fiff_raw_data();
     RowVectorXd cals;
     auto outfid = FiffStream::start_writing_raw(mne::path_from_utf8(sOutputFile), fiffRaw.info, cals);
     if (!outfid) {

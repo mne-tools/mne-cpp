@@ -21,6 +21,8 @@
 #include <mne/base/byte_stream.h>
 #include <mne/base/string_utils.h>
 #include <mne/base/thread_pool.h>
+#include <mne/fiff/fiff_raw_io.h>
+#include <mne/fiff/fiff_stream.h>
 
 //=============================================================================================================
 // QT INCLUDES
@@ -68,7 +70,7 @@ bool FiffBlockReader::open(const QString& path)
     close();
 
     // FiffStream::open() calls device->open() internally, so the QFile must NOT
-    // be pre-opened here. Just set the file name and pass it to FiffRawData.
+    // be pre-opened here. Just set the file name and pass it to Raw.
     m_file->setFileName(path);
     if (!QFile::exists(path)) {
         Log::warning("[FiffBlockReader] File not found: {}", path.toStdString());
@@ -76,9 +78,9 @@ bool FiffBlockReader::open(const QString& path)
     }
 
     try {
-        m_raw = std::make_shared<FiffRawData>(path.toStdU16String());
+        m_raw = std::make_shared<Raw>(read_raw_fif(path.toStdU16String()).value());
     } catch (const std::exception& e) {
-        Log::warning("[FiffBlockReader] Exception constructing FiffRawData: {}", e.what());
+        Log::warning("[FiffBlockReader] Exception constructing Raw: {}", e.what());
         return false;
     }
     if (m_raw->empty()) {
@@ -107,9 +109,9 @@ bool FiffBlockReader::openBuffer(const QByteArray& data, const QString& displayN
 
     const auto* begin = reinterpret_cast<const std::byte*>(data.constData());
     try {
-        m_raw = std::make_shared<FiffRawData>(std::make_unique<mne::MemoryByteStream>(std::vector<std::byte>(begin, begin + data.size())));
+        m_raw = std::make_shared<Raw>(read_raw_fif(std::make_unique<mne::MemoryByteStream>(std::vector<std::byte>(begin, begin + data.size()))).value());
     } catch (const std::exception& e) {
-        Log::warning("[FiffBlockReader] Exception constructing FiffRawData from buffer: {}", e.what());
+        Log::warning("[FiffBlockReader] Exception constructing Raw from buffer: {}", e.what());
         return false;
     }
 
@@ -224,8 +226,8 @@ MatrixXd FiffBlockReader::readBlockSync(int from, int to)
 
 MatrixXd FiffBlockReader::doRead(int from, int to)
 {
-    // FiffRawData closes its stream after the header; keeping it open spares a reopen per block.
-    if (!m_raw->file->reopen()) {
+    // Raw closes its stream after the header; keeping it open spares a reopen per block.
+    if (!fiff_raw_source(*m_raw)->file->reopen()) {
         Log::warning("[FiffBlockReader] Cannot reopen file: {}", m_file->fileName().toStdString());
         return {};
     }

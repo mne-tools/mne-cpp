@@ -26,7 +26,7 @@ flowchart TD
         DE[FiffDirEntry]
     end
     subgraph Data["Data Containers"]
-        Raw[FiffRawData]
+        Raw[Raw]
         Evk[Evoked]
         Cov[FiffCov]
         Evt[FiffEvents]
@@ -63,7 +63,7 @@ flowchart TD
 
 | Class | Description | MNE-Python | MNE-C |
 |---|---|---|---|
-| `FiffRawData` | Raw continuous MEG/EEG data with lazy reading, ring-buffer support, projection, and compensation | `mne.io.Raw` | `mneRawData` |
+| `Raw` | Raw continuous MEG/EEG data with lazy reading, ring-buffer support, projection, and compensation | `mne.io.Raw` | `mneRawData` |
 | `Evoked` | Averaged/evoked response data (channels × time) with stimulus metadata | `mne.Evoked` | `mneEvoked` |
 | `FiffEvokedSet` | Collection of multiple evoked data sets read from a single file | `mne.read_evokeds()` | — |
 | `FiffCov` | Noise or data covariance matrix (dense or diagonal) with eigendecomposition and channel names | `mne.Covariance` | `mneCov` |
@@ -121,7 +121,7 @@ using namespace mne;
 // Open a raw FIFF file
 QFile file("sample_audvis_raw.fif");
 FiffStream::SPtr stream(new FiffStream(&file));
-FiffRawData raw(stream);
+Raw raw(stream);
 
 // Query measurement info
 qDebug() << "Sample rate:" << raw.info.sfreq;

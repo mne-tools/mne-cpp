@@ -7,7 +7,7 @@
  * @author   Christoph Dinh <christoph.dinh@mne-cpp.org>
  * @since    3.0.0
  * @date     November 2026
- * @brief    Tests for the fiff:// source: native formats bit-exact to FiffRawData, skips, events, looping,
+ * @brief    Tests for the fiff:// source: native formats bit-exact to Raw, skips, events, looping,
  *           start offset, pacing, parameter errors and a recording of a replay.
  */
 
@@ -25,9 +25,10 @@
 #include <mne/acq/fiff/acq_recorder.h>
 #include <mne/fiff/fiff_constants.h>
 #include <mne/fiff/fiff_file.h>
-#include <mne/fiff/fiff_raw_data.h>
+#include <mne/core/raw.h>
 #include <mne/fiff/fiff_stream.h>
 #include <mne/fiff/fiff_tag.h>
+#include <mne/fiff/fiff_raw_io.h>
 
 //=============================================================================================================
 // QT INCLUDES
@@ -248,7 +249,7 @@ Replayed replay(const std::string& uri, std::uint64_t limit = 0)
 /** @return read_raw_segment of the whole file, frame-major. */
 std::vector<double> reference(const QString& path)
 {
-    FiffRawData raw(path.toStdString());
+    Raw raw = read_raw_fif(path.toStdString()).value();
     Eigen::MatrixXd data, times;
     if (!raw.read_raw_segment(data, times)) {
         return {};

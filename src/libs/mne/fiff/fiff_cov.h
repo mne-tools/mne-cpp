@@ -66,7 +66,7 @@ namespace mne
 // FORWARD DECLARATIONS
 //=============================================================================================================
 
-class FiffRawData;
+class Raw;
 struct RejectionParams;
 
 //=============================================================================================================
@@ -183,7 +183,7 @@ public:
      *
      * @return The computed noise covariance matrix, or empty FiffCov on failure.
      */
-    static FiffCov compute_from_epochs(const FiffRawData& raw,
+    static FiffCov compute_from_epochs(const Raw& raw,
                                        const Eigen::MatrixXi& events,
                                        const std::vector<int>& eventCodes,
                                        float tmin,

@@ -7,12 +7,12 @@
  * @author   Christoph Dinh <christoph.dinh@mne-cpp.org>
  * @since    2.1.0
  * @date     March 2026
- * @brief    Central container for a BIDS raw recording — the BIDS-side analogue of @c mne::FiffRawData, bundling raw signal I/O with every electrophysiology sidecar.
+ * @brief    Central container for a BIDS raw recording — the BIDS-side analogue of @c mne::Raw, bundling raw signal I/O with every electrophysiology sidecar.
  *
  * @ref mne::BidsRawData is the top-level object exposed by mne_bids: a single
  * @ref mne::BidsRawData::read "BidsRawData::read" call walks a @ref mne::BIDSPath, picks the right
  * format reader via @ref mne::BidsRawData::create_reader "BidsRawData::create_reader", parses the raw data
- * into a fully-populated @c mne::FiffRawData, and then merges every
+ * into a fully-populated @c mne::Raw, and then merges every
  * sidecar BIDS defines for an electrophysiology recording —
  * @c _channels.tsv (channel types, units, bad-channel marking),
  * @c _electrodes.tsv plus @c _coordsystem.json (digitizer points and
@@ -45,7 +45,7 @@
 #include "bids_coordinate_system.h"
 #include "bids_path.h"
 #include "readers/bids_abstract_format_reader.h"
-#include <mne/fiff/fiff_raw_data.h>
+#include <mne/core/raw.h>
 
 //=============================================================================================================
 // STL INCLUDES
@@ -71,7 +71,7 @@ namespace mne
  *        data with all associated sidecar metadata.
  *
  * BidsRawData is the primary data object of the BIDS library, analogous to
- * FiffRawData for the FIFF library.  It owns both the data and the I/O logic:
+ * Raw for the FIFF library.  It owns both the data and the I/O logic:
  *
  * - **read()** — static factory that loads a BIDS dataset from disk.
  * - **write()** — member that writes the current dataset to a BIDS directory.
@@ -227,7 +227,7 @@ public:
     // Core data members (public, following mne-cpp convention)
     //=========================================================================================================
 
-    mne::FiffRawData raw;                         /**< Raw data with fully populated Info. */
+    mne::Raw raw;                                 /**< Raw data with fully populated Info. */
     std::vector<BidsEvent> events;                /**< Events from *_events.tsv. */
     std::map<std::string, int> eventIdMap;        /**< trial_type string → numeric value mapping. */
     std::vector<BidsElectrode> electrodes;        /**< Electrode positions from *_electrodes.tsv. */

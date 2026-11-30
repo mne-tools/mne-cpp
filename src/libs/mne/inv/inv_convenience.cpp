@@ -31,7 +31,7 @@
 #include <mne/mne/mne_forward_solution.h>
 #include <mne/mne/mne_source_spaces.h>
 #include <mne/core/evoked.h>
-#include <mne/fiff/fiff_raw_data.h>
+#include <mne/core/raw.h>
 #include <mne/fiff/fiff_cov.h>
 #include <mne/core/info.h>
 #include <mne/core/projection.h>
@@ -147,7 +147,7 @@ std::vector<InvSourceEstimate> mne::apply_inverse_epochs(
 //=============================================================================================================
 
 InvSourceEstimate mne::apply_inverse_raw(
-    const FiffRawData& raw,
+    const Raw& raw,
     const MNEInverseOperator& inverse,
     float lambda2,
     std::string_view method,

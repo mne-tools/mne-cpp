@@ -19,7 +19,7 @@
 #include <mne/base/log.h>
 
 #include <mne/fiff/fiff.h>
-#include <mne/fiff/fiff_raw_data.h>
+#include <mne/core/raw.h>
 #include <mne/core/evoked.h>
 #include <mne/fiff/fiff_evoked_set.h>
 #include <mne/fiff/fiff_cov.h>
@@ -32,6 +32,7 @@
 #include <mne/inv/minimum_norm/inv_minimum_norm.h>
 #include <mne/inv/inv_source_estimate.h>
 #include <mne/fiff/fiff_evoked_io.h>
+#include <mne/fiff/fiff_raw_io.h>
 
 //=============================================================================================================
 // QT INCLUDES
@@ -155,7 +156,7 @@ void TestInvLoreta::initTestCase()
     QString rawPath = m_sDataPath + "/MEG/sample/sample_audvis_trunc_raw.fif";
     QFile rawFile(rawPath);
     if (rawFile.exists()) {
-        FiffRawData raw(rawPath.toStdString());
+        Raw raw = read_raw_fif(rawPath.toStdString()).value();
         m_info = raw.info;
     }
 

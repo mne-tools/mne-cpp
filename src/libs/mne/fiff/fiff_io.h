@@ -15,7 +15,7 @@
  * @brief    High-level convenience reader/writer that loads a whole FIFF measurement file into mne_fiff containers in one call.
  *
  * Most callers want to open a FIFF file and immediately get back a
- * @ref mne::FiffRawData (for "*-raw.fif"), a @ref mne::FiffEvokedSet (for
+ * @ref mne::Raw (for "*-raw.fif"), a @ref mne::FiffEvokedSet (for
  * "*-ave.fif"), a @ref mne::FiffCov (for "*-cov.fif"), or the
  * appropriate combination without micromanaging @ref mne::FiffStream and the
  * directory tree. @ref mne::FiffIO provides exactly that one-call facade: it
@@ -35,9 +35,10 @@
 
 #include "fiff_global.h"
 #include "fiff_types.h"
-#include "fiff_raw_data.h"
+#include <mne/core/raw.h>
 #include <mne/core/evoked.h>
 #include "fiff_dir_node.h"
+#include "fiff_raw_io.h"
 
 //=============================================================================================================
 // STL INCLUDES
@@ -60,7 +61,7 @@ namespace mne
 /**
  * @brief One-call FIFF reader/writer: opens a file, dispatches to the right specialized loader and returns ready-to-use mne_fiff containers.
  *
- * Sniffs the FIFF block tree, dispatches @ref FiffRawData /
+ * Sniffs the FIFF block tree, dispatches @ref Raw /
  * @ref FiffEvokedSet loaders as appropriate, and returns shared pointers so the
  * resulting objects can be freely passed across the rest of the pipeline. Front-end
  * parity with @c mne.io.read_raw_fif and @c mne.read_evokeds.
@@ -153,8 +154,8 @@ public:
         return out;
     }
 
-    std::vector<std::shared_ptr<FiffRawData>> raw; /**< Raw data sets. */
-    std::vector<std::shared_ptr<Evoked>> evoked;   /**< Evoked data sets. */
+    std::vector<std::shared_ptr<Raw>> raw;       /**< Raw data sets. */
+    std::vector<std::shared_ptr<Evoked>> evoked; /**< Evoked data sets. */
 
 private:
     /** Reads the info of @p stream and its raw data from @p rawBytes; @return the directory tree of the info, or nullptr. */

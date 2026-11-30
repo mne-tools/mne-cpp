@@ -40,7 +40,7 @@
 #include <mne/fiff/fiff_io.h>
 #include <mne/core/named_matrix.h>
 #include <mne/core/projection.h>
-#include <mne/fiff/fiff_raw_data.h>
+#include <mne/core/raw.h>
 #include <mne/fiff/fiff_sparse_matrix.h>
 #include <mne/fiff/fiff_stream.h>
 #include <mne/fiff/fiff_tag.h>
@@ -53,6 +53,7 @@
 #include <mne/viz/figures/font_text_metrics.h>
 #include <mne/fiff/fiff_trans_io.h>
 #include <mne/fiff/fiff_annotations_io.h>
+#include <mne/fiff/fiff_raw_io.h>
 
 //=============================================================================================================
 // QT INCLUDES
@@ -232,8 +233,8 @@ int main(int argc, char* argv[])
     bool ok = tmp.isValid();
 
     //! [fiff_info_usage]
-    FiffRawData raw((dir + "/sample_audvis_trunc_raw.fif").toStdString()); // reads the measurement info, raw data is read on demand
-    const Info& info = raw.info;                                           // channels, sampling rate, bads, projectors, digitizer, transforms
+    Raw raw = read_raw_fif((dir + "/sample_audvis_trunc_raw.fif").toStdString()).value(); // reads the measurement info, raw data is read on demand
+    const Info& info = raw.info;                                                          // channels, sampling rate, bads, projectors, digitizer, transforms
     const ChannelInfo& first = info.chs[0];
     const RowVectorXi megPicks = info.pick_types(true, false, false, {}, info.bads); // good MEG channels
     //! [fiff_info_usage]

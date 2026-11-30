@@ -15,12 +15,13 @@
 // INCLUDES
 //=============================================================================================================
 
-#include <mne/fiff/fiff_raw_data.h>
+#include <mne/core/raw.h>
 #include <mne/fiff/fiff_stream.h>
 #include <mne/base/command_line.h>
 #include <mne/base/log.h>
 #include <mne/math/mat_file.h>
 #include <mne/base/string_utils.h>
+#include <mne/fiff/fiff_raw_io.h>
 
 //=============================================================================================================
 // EIGEN INCLUDES
@@ -81,12 +82,12 @@ int main(int argc, char* argv[])
     }
 
     // Load raw data
-    auto rawRead = FiffRawData::read(mne::path_from_utf8(rawFile));
+    auto rawRead = read_raw_fif(mne::path_from_utf8(rawFile));
     if (!rawRead || rawRead->info.empty()) {
         Log::critical("Cannot read raw: {}", rawFile);
         return 1;
     }
-    FiffRawData& raw = *rawRead;
+    Raw& raw = *rawRead;
 
     int nChan = raw.info.nchan;
     double sfreq = raw.info.sfreq;

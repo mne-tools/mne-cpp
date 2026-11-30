@@ -10,7 +10,7 @@
  * @brief    Record an acquisition source to FIFF and to a BIDS dataset while it runs, and read the file back.
  *
  * Opens the seeded oddball simulator (8 EEG and 2 MEG channels plus the trigger channel, 10 s), records it with
- * AcqRecorder to a FIFF file while the source produces, and reads the file back with FiffRawData: the samples
+ * AcqRecorder to a FIFF file while the source produces, and reads the file back with Raw: the samples
  * equal what the source produced, the events are annotations, and the measurement info names the device and
  * its clock. A second run records the same session into a BIDS dataset (sub-01/ses-1/meg/..._meg.fif with
  * channels.tsv, events.tsv and meg.json), which mne_bids.read_raw_bids opens. The figure shows two seconds
@@ -28,7 +28,8 @@
 #include <mne/acq/fiff/acq_recorder.h>
 #include <mne/viz/backends/qt/plots/helpers/figureexporter.h>
 #include <mne/viz/backends/qt/plots/lineplot.h>
-#include <mne/fiff/fiff_raw_data.h>
+#include <mne/core/raw.h>
+#include <mne/fiff/fiff_raw_io.h>
 
 //=============================================================================================================
 // QT INCLUDES
@@ -104,7 +105,7 @@ int main(int argc, char* argv[])
     //! [acq_record_fiff]
 
     //! [acq_record_read]
-    FiffRawData raw(QString::fromStdString(path).toStdString());
+    Raw raw = read_raw_fif(QString::fromStdString(path).toStdString()).value();
     const DeviceInfo& recorded = raw.info.device_info; // backend, device and source id of the recording
     std::printf("%s: %d channels, samples %d to %d, device %s '%s' (%s)\n", path.c_str(), raw.info.nchan,
                 raw.first_samp, raw.last_samp, recorded.type.c_str(), recorded.model.c_str(),

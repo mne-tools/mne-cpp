@@ -22,7 +22,7 @@
 
 #include <mne/fiff/fiff.h>
 #include <mne/core/evoked.h>
-#include <mne/fiff/fiff_raw_data.h>
+#include <mne/core/raw.h>
 #include <mne/core/channel_name.h>
 #include <mne/core/info.h>
 #include <mne/fiff/fiff_stream.h>
@@ -36,6 +36,7 @@
 #include <mne/base/command_line.h>
 #include <mne/base/log.h>
 #include <mne/base/string_utils.h>
+#include <mne/fiff/fiff_raw_io.h>
 
 //=============================================================================================================
 // EIGEN INCLUDES
@@ -740,7 +741,7 @@ int main(int argc, char* argv[])
             nave = 1;
         Log::info("  nave = {}", nave);
 
-        FiffRawData raw(path_from_utf8(inName));
+        Raw raw = read_raw_fif(path_from_utf8(inName)).value();
 
         // Pick the raw channels of the inverse operator, in the operator's channel order
         const StringList& invChNames = inverseOperator.noise_cov.names;

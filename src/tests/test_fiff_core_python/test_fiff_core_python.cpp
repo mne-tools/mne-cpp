@@ -41,7 +41,7 @@
 //=============================================================================================================
 
 #include <mne/base/log.h>
-#include <mne/fiff/fiff_raw_data.h>
+#include <mne/core/raw.h>
 #include <mne/base/string_utils.h>
 #include <mne/core/evoked.h>
 #include <mne/fiff/fiff_evoked_set.h>
@@ -55,8 +55,9 @@
 #include <mne/fiff/fiff_constants.h>
 #include <mne/fiff/fiff_events.h>
 #include <mne/fiff/fiff_trans_io.h>
-#include <mne/fiff/fiff_proj_compute.h>
+#include <mne/core/projection.h>
 #include <mne/fiff/fiff_evoked_io.h>
+#include <mne/fiff/fiff_raw_io.h>
 
 //=============================================================================================================
 // QT INCLUDES
@@ -215,7 +216,7 @@ private:
     static QString dataPath(const QString& file);
     MatrixXi events(bool withBoundaryEvents) const;
 
-    std::unique_ptr<FiffRawData> m_raw;
+    std::unique_ptr<Raw> m_raw;
 
 private slots:
     void initTestCase();
@@ -300,7 +301,7 @@ void TestFiffCorePython::initTestCase()
     if (!QFile::exists(dataPath("sample_audvis_trunc_raw.fif"))) {
         QSKIP("Sample test data not found");
     }
-    m_raw = std::make_unique<FiffRawData>(dataPath("sample_audvis_trunc_raw.fif").toStdString());
+    m_raw = std::make_unique<Raw>(read_raw_fif(dataPath("sample_audvis_trunc_raw.fif").toStdString()).value());
 
     QCOMPARE(m_raw->info.nchan, 376);
     QCOMPARE(static_cast<int>(m_raw->first_samp), 12900);
@@ -543,7 +544,7 @@ void TestFiffCorePython::checkArtifacts_skipsBadChannels()
 
 void TestFiffCorePython::computeFromRaw_matchesPython()
 {
-    const std::vector<Projection> projs = compute_proj_raw(*m_raw, events(true), 1, -0.1f, 0.2f, 2, 1, 1);
+    const std::vector<Projection> projs = Projection::compute_from_raw(*m_raw, events(true), 1, -0.1f, 0.2f, 2, 1, 1);
     QCOMPARE(projs.size(), 4);
 
     // mne.compute_proj_epochs(e, n_grad=2, n_mag=1, n_eeg=1): absolute sum of
@@ -599,7 +600,7 @@ void TestFiffCorePython::computeFromRaw_matchesPython()
 void TestFiffCorePython::computeFromRaw_withRejection()
 {
     // mne-python with reject=dict(eeg=1.6e-8) keeps four of the six epochs.
-    const std::vector<Projection> projs = compute_proj_raw(*m_raw, events(false), 1, -0.1f, 0.2f, 0, 0, 1, {{"eeg", 1.6e-8}});
+    const std::vector<Projection> projs = Projection::compute_from_raw(*m_raw, events(false), 1, -0.1f, 0.2f, 0, 0, 1, {{"eeg", 1.6e-8}});
     QCOMPARE(projs.size(), 1);
 
     const RowVectorXd v = projs.front().data.data.row(0);
@@ -615,13 +616,13 @@ void TestFiffCorePython::computeFromRaw_withRejection()
 void TestFiffCorePython::computeFromRaw_invalidInput()
 {
     // Reversed window.
-    QVERIFY(compute_proj_raw(*m_raw, events(false), 1, 0.2f, -0.1f, 1, 1, 1).empty());
+    QVERIFY(Projection::compute_from_raw(*m_raw, events(false), 1, 0.2f, -0.1f, 1, 1, 1).empty());
     // No epoch matches.
-    QVERIFY(compute_proj_raw(*m_raw, events(false), 99, -0.1f, 0.2f, 1, 1, 1).empty());
+    QVERIFY(Projection::compute_from_raw(*m_raw, events(false), 99, -0.1f, 0.2f, 1, 1, 1).empty());
     // Every epoch rejected.
-    QVERIFY(compute_proj_raw(*m_raw, events(false), 1, -0.1f, 0.2f, 1, 1, 1, {{"mag", 1e-18}}).empty());
+    QVERIFY(Projection::compute_from_raw(*m_raw, events(false), 1, -0.1f, 0.2f, 1, 1, 1, {{"mag", 1e-18}}).empty());
     // Nothing requested.
-    QVERIFY(compute_proj_raw(*m_raw, events(false), 1, -0.1f, 0.2f, 0, 0, 0).empty());
+    QVERIFY(Projection::compute_from_raw(*m_raw, events(false), 1, -0.1f, 0.2f, 0, 0, 0).empty());
 }
 
 //=============================================================================================================
@@ -632,7 +633,7 @@ void TestFiffCorePython::computeFromEvoked_matchesPython()
     // condition 0 of sample_audvis-ave.fif read with proj=False: peak channel, |peak| and |first
     // good channel of the type|; signs are arbitrary for an SVD.
     const Evoked evoked = read_evoked(dataPath("sample_audvis-ave.fif").toStdU16String(), 0, {}, false).value();
-    const std::vector<Projection> projs = compute_proj_evoked(evoked, 2, 1, 2);
+    const std::vector<Projection> projs = Projection::compute_from_evoked(evoked, 2, 1, 2);
     QCOMPARE(projs.size(), 5);
 
     struct Expected
@@ -1182,7 +1183,7 @@ void TestFiffCorePython::channelTypes_matchPython()
                               "fnirs_fd_ac_amplitude", "fnirs_fd_phase", "fnirs_td_gated_amplitude", "fnirs_td_moments_intensity",
                               "fnirs_td_moments_mean", "fnirs_td_moments_variance", "fnirs_od", "hbo", "hbr", "csd", "temperature",
                               "gsr", "eyegaze", "pupil"};
-    const FiffRawData raw(QStringLiteral(FIFF_CORE_DATA_DIR "/channel-types-raw.fif").toStdString());
+    const Raw raw = read_raw_fif(QStringLiteral(FIFF_CORE_DATA_DIR "/channel-types-raw.fif").toStdString()).value();
     QCOMPARE(raw.info.chs.size(), static_cast<qsizetype>(expected.size()));
     for (int k = 0; k < static_cast<int>(expected.size()); ++k) {
         QCOMPARE(raw.info.channel_type(k), expected[k]);

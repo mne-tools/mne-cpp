@@ -50,7 +50,7 @@ The documented classes this example uses most:
 |---|---|
 | [`MNEEpochData`](../../api/mne/mne-epoch-data.mdx) | MNE Core |
 | [`FiffEvents`](../../api/fiff/fiff-events.mdx) | FIFF I/O |
-| [`FiffRawData`](../../api/fiff/fiff-raw-data.mdx) | FIFF I/O |
+| [`Raw`](../../api/fiff/fiff-raw-data.mdx) | FIFF I/O |
 | [`FigureExporter`](../../api/viz-qt/figure-exporter.mdx) | Visualization (Qt) |
 | [`ImageSc`](../../api/viz-qt/image-sc.mdx) | Visualization (Qt) |
 | [`Log`](../../api/base/log.mdx) | Base |
@@ -175,7 +175,7 @@ int main(int argc, char* argv[])
     }
 
     // Setup for reading the raw data
-    FiffRawData raw(t_fileRawName.toStdString());
+    Raw raw(t_fileRawName.toStdString());
     raw.activate_projections();
     if (!keep_comp)
         raw.apply_gradient_compensation(dest_comp).value();

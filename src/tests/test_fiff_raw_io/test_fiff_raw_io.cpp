@@ -26,7 +26,7 @@
 #include <mne/fiff/fiff.h>
 #include <mne/fiff/fiff_stream.h>
 #include <mne/fiff/fiff_tag.h>
-#include <mne/fiff/fiff_raw_data.h>
+#include <mne/core/raw.h>
 #include <mne/core/evoked.h>
 #include <mne/fiff/fiff_evoked_set.h>
 #include <mne/fiff/fiff_cov.h>
@@ -43,6 +43,7 @@
 #include <mne/fiff/fiff_dir_entry.h>
 #include <mne/fiff/fiff_id.h>
 #include <mne/fiff/fiff_sparse_matrix.h>
+#include <mne/fiff/fiff_raw_io.h>
 
 using namespace mne;
 using namespace Eigen;
@@ -156,14 +157,14 @@ private slots:
     }
 
     //=========================================================================
-    // FiffRawData: read raw file, extract segments, pick channels
+    // Raw: read raw file, extract segments, pick channels
     //=========================================================================
     void fiffRawData_readRawFile()
     {
         if (!hasData())
             QSKIP("No test data");
 
-        FiffRawData raw((m_sDataPath + "/MEG/sample/sample_audvis_trunc_raw.fif").toStdString());
+        Raw raw = read_raw_fif((m_sDataPath + "/MEG/sample/sample_audvis_trunc_raw.fif").toStdString()).value();
 
         QVERIFY(raw.info.nchan > 0);
         QVERIFY(raw.info.sfreq > 0);
@@ -178,7 +179,7 @@ private slots:
         if (!hasData())
             QSKIP("No test data");
 
-        FiffRawData raw((m_sDataPath + "/MEG/sample/sample_audvis_trunc_raw.fif").toStdString());
+        Raw raw = read_raw_fif((m_sDataPath + "/MEG/sample/sample_audvis_trunc_raw.fif").toStdString()).value();
 
         MatrixXd data, times;
         fiff_int_t from = raw.first_samp;
@@ -195,7 +196,7 @@ private slots:
         if (!hasData())
             QSKIP("No test data");
 
-        FiffRawData raw((m_sDataPath + "/MEG/sample/sample_audvis_trunc_raw.fif").toStdString());
+        Raw raw = read_raw_fif((m_sDataPath + "/MEG/sample/sample_audvis_trunc_raw.fif").toStdString()).value();
 
         // Pick only MEG channels
         RowVectorXi picks = raw.info.pick_types(true, false, false);
@@ -214,7 +215,7 @@ private slots:
         if (!hasData())
             QSKIP("No test data");
 
-        FiffRawData raw((m_sDataPath + "/MEG/sample/sample_audvis_trunc_raw.fif").toStdString());
+        Raw raw = read_raw_fif((m_sDataPath + "/MEG/sample/sample_audvis_trunc_raw.fif").toStdString()).value();
 
         // Read the whole file in chunks
         fiff_int_t quantum = (fiff_int_t)(raw.info.sfreq * 0.5);
@@ -237,7 +238,7 @@ private slots:
         if (!hasData())
             QSKIP("No test data");
 
-        FiffRawData raw((m_sDataPath + "/MEG/sample/sample_audvis_trunc_raw.fif").toStdString());
+        Raw raw = read_raw_fif((m_sDataPath + "/MEG/sample/sample_audvis_trunc_raw.fif").toStdString()).value();
 
         // Verify Info fields thoroughly
         Info& info = raw.info;
@@ -277,14 +278,14 @@ private slots:
     }
 
     //=========================================================================
-    // FiffRawData: Write raw data and verify round-trip
+    // Raw: Write raw data and verify round-trip
     //=========================================================================
     void fiffRawData_writeRoundTrip()
     {
         if (!hasData())
             QSKIP("No test data");
 
-        FiffRawData raw((m_sDataPath + "/MEG/sample/sample_audvis_trunc_raw.fif").toStdString());
+        Raw raw = read_raw_fif((m_sDataPath + "/MEG/sample/sample_audvis_trunc_raw.fif").toStdString()).value();
 
         // A closed QTemporaryFile is still held by Qt on Windows, so write into a temporary directory
         QTemporaryDir dir;
@@ -306,7 +307,7 @@ private slots:
         tmpFile.close();
 
         // Re-read and verify
-        FiffRawData raw2(tmpFile.fileName().toStdString());
+        Raw raw2 = read_raw_fif(tmpFile.fileName().toStdString()).value();
         QCOMPARE(raw2.info.nchan, raw.info.nchan);
         QVERIFY(raw2.info.sfreq == raw.info.sfreq);
 
@@ -415,7 +416,7 @@ private slots:
             QSKIP("No test data");
 
         // Read raw to get info, then read cov
-        FiffRawData raw((m_sDataPath + "/MEG/sample/sample_audvis_trunc_raw.fif").toStdString());
+        Raw raw = read_raw_fif((m_sDataPath + "/MEG/sample/sample_audvis_trunc_raw.fif").toStdString()).value();
 
         FiffCov cov((m_sDataPath + "/MEG/sample/sample_audvis-cov.fif").toStdString());
 
@@ -504,7 +505,7 @@ private slots:
         if (!hasData())
             QSKIP("No test data");
 
-        FiffRawData raw((m_sDataPath + "/MEG/sample/test_hpiFit_raw.fif").toStdString());
+        Raw raw = read_raw_fif((m_sDataPath + "/MEG/sample/test_hpiFit_raw.fif").toStdString()).value();
 
         QVERIFY(raw.info.nchan > 0);
         QVERIFY(raw.info.sfreq > 0);
@@ -643,7 +644,7 @@ private slots:
         if (!hasData())
             QSKIP("No test data");
 
-        FiffRawData raw((m_sDataPath + "/MEG/sample/sample_audvis_trunc_raw.fif").toStdString());
+        Raw raw = read_raw_fif((m_sDataPath + "/MEG/sample/sample_audvis_trunc_raw.fif").toStdString()).value();
 
         Info& info = raw.info;
 
@@ -690,7 +691,7 @@ private slots:
         if (!file.exists())
             QSKIP("Filter reference data not found");
 
-        FiffRawData raw(path.toStdString());
+        Raw raw = read_raw_fif(path.toStdString()).value();
         QVERIFY(raw.info.nchan > 0);
 
         MatrixXd data, times;
@@ -731,9 +732,9 @@ private slots:
     }
 
     //=========================================================================
-    // Regression: FiffRawData borrows a non-owning QIODevice* via
+    // Regression: Raw borrows a non-owning QIODevice* via
     // FiffStream.  The caller MUST keep the QFile alive for the entire
-    // lifetime of FiffRawData.  This test verifies that doing so (the
+    // lifetime of Raw.  This test verifies that doing so (the
     // correct pattern used by mainwindow.cpp after the fix) allows
     // read_raw_segment to succeed.  See commit 2e2d941ac.
     //=========================================================================
@@ -743,7 +744,7 @@ private slots:
             QSKIP("No test data");
 
         // Persistent QFile — mirrors the fixed application code
-        FiffRawData raw((m_sDataPath + "/MEG/sample/sample_audvis_trunc_raw.fif").toStdString());
+        Raw raw = read_raw_fif((m_sDataPath + "/MEG/sample/sample_audvis_trunc_raw.fif").toStdString()).value();
         QVERIFY(!raw.empty());
 
         // Read a 1-second segment
@@ -770,7 +771,7 @@ private slots:
 
         // Borrow a valid measurement info from the real test file so the
         // written file has a well-formed meas-info block ...
-        FiffRawData src((m_sDataPath + "/MEG/sample/sample_audvis_trunc_raw.fif").toStdString());
+        Raw src = read_raw_fif((m_sDataPath + "/MEG/sample/sample_audvis_trunc_raw.fif").toStdString()).value();
         QVERIFY(!src.empty());
 
         // ... then write a raw file that opens a FIFFB_RAW_DATA block but never
@@ -787,10 +788,10 @@ private slots:
         }
 
         // Reading it back must fail with a format error rather than an out-of-bounds crash.
-        QCOMPARE(FiffRawData::read(path).error().code, mne::ErrorCode::Format);
-        QVERIFY_THROWS_EXCEPTION(mne::Error, FiffRawData{path});
+        QCOMPARE(read_raw_fif(path).error().code, mne::ErrorCode::Format);
+        QVERIFY_THROWS_EXCEPTION(mne::Error, read_raw_fif(path).value());
         // A FIFF file without raw data is not raw data
-        QCOMPARE(FiffRawData::read((m_sDataPath + "/MEG/sample/sample_audvis-cov.fif").toStdString()).error().code, mne::ErrorCode::NotFound);
+        QCOMPARE(read_raw_fif((m_sDataPath + "/MEG/sample/sample_audvis-cov.fif").toStdString()).error().code, mne::ErrorCode::NotFound);
     }
 
     //=========================================================================

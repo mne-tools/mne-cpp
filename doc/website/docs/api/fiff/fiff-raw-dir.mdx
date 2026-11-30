@@ -17,7 +17,7 @@ struct mne::FiffRawDir
 
 Per-buffer raw-data directory entry: data kind, first sample, sample count, on-disk tag position.
 
-One entry per `FIFF_DATA_BUFFER` tag. The (`first`, `nsamp`) fields let `FiffRawData::read_segment` binary-search the directory for the buffers that cover a requested sample window and stream them in without rescanning the file.
+One entry per `FIFF_DATA_BUFFER` tag. The (`first`, `nsamp`) fields let `Raw::read_segment` binary-search the directory for the buffers that cover a requested sample window and stream them in without rescanning the file.
 
 ```cpp title="src/examples/ex_fiff_structure/main.cpp"
 // The raw data directory: one FiffRawDir per data buffer, each pointing at its FiffDirEntry in the file.

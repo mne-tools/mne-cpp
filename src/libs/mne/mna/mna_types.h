@@ -148,7 +148,7 @@ enum class MnaNodeExecMode
 
 /**
  * Run-time values flowing between graph nodes, keyed by port name (or "nodeId::portName" in an execution context).
- * Values are any C++ object, e.g. a std::shared_ptr<FiffRawData>, a double or a std::string; read them with
+ * Values are any C++ object, e.g. a std::shared_ptr<Raw>, a double or a std::string; read them with
  * std::any_cast.
  */
 using MnaValues = std::map<std::string, std::any, std::less<>>;

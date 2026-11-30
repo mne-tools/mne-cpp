@@ -27,7 +27,7 @@
 
 #include <mne/fiff/fiff.h>
 #include <mne/fiff/fiff_stream.h>
-#include <mne/fiff/fiff_raw_data.h>
+#include <mne/core/raw.h>
 #include <mne/core/evoked.h>
 #include <mne/fiff/fiff_evoked_set.h>
 #include <mne/fiff/fiff_cov.h>
@@ -41,6 +41,7 @@
 #include <mne/fiff/fiff_dig_io.h>
 #include <mne/fiff/fiff_info_io.h>
 #include <mne/fiff/fiff_evoked_io.h>
+#include <mne/fiff/fiff_raw_io.h>
 
 using namespace mne;
 using namespace Eigen;
@@ -452,7 +453,7 @@ void TestFiffIoEvokedInfo::fiffInfo_defaultConstruction()
 
 void TestFiffIoEvokedInfo::fiffInfo_copyConstruction()
 {
-    FiffRawData raw(rawPath().toStdString());
+    Raw raw = read_raw_fif(rawPath().toStdString()).value();
     Info copy(raw.info);
 
     QCOMPARE(copy.nchan, raw.info.nchan);
@@ -462,7 +463,7 @@ void TestFiffIoEvokedInfo::fiffInfo_copyConstruction()
 
 void TestFiffIoEvokedInfo::fiffInfo_clear()
 {
-    FiffRawData raw(rawPath().toStdString());
+    Raw raw = read_raw_fif(rawPath().toStdString()).value();
     Info info = raw.info;
     QVERIFY(info.nchan > 0);
 
@@ -473,7 +474,7 @@ void TestFiffIoEvokedInfo::fiffInfo_clear()
 
 void TestFiffIoEvokedInfo::fiffInfo_pickInfo()
 {
-    FiffRawData raw(rawPath().toStdString());
+    Raw raw = read_raw_fif(rawPath().toStdString()).value();
 
     // Pick first 10 channels
     RowVectorXi sel(10);
@@ -488,7 +489,7 @@ void TestFiffIoEvokedInfo::fiffInfo_pickInfo()
 
 void TestFiffIoEvokedInfo::fiffInfo_getCurrentComp()
 {
-    FiffRawData raw(rawPath().toStdString());
+    Raw raw = read_raw_fif(rawPath().toStdString()).value();
 
     qint32 comp = raw.info.get_current_comp();
     QVERIFY(comp >= 0); // Neuromag data: grade 0
@@ -496,7 +497,7 @@ void TestFiffIoEvokedInfo::fiffInfo_getCurrentComp()
 
 void TestFiffIoEvokedInfo::fiffInfo_setCurrentComp()
 {
-    FiffRawData raw(rawPath().toStdString());
+    Raw raw = read_raw_fif(rawPath().toStdString()).value();
     Info info = raw.info;
 
     info.set_current_comp(0);
@@ -505,7 +506,7 @@ void TestFiffIoEvokedInfo::fiffInfo_setCurrentComp()
 
 void TestFiffIoEvokedInfo::fiffInfo_makeCompensator()
 {
-    FiffRawData raw(rawPath().toStdString());
+    Raw raw = read_raw_fif(rawPath().toStdString()).value();
 
     Compensation comp;
     bool ok = raw.info.make_compensator(0, 0, comp);
@@ -518,7 +519,7 @@ void TestFiffIoEvokedInfo::fiffInfo_makeCompensator()
 
 void TestFiffIoEvokedInfo::fiffInfo_writeToStream()
 {
-    FiffRawData raw(rawPath().toStdString());
+    Raw raw = read_raw_fif(rawPath().toStdString()).value();
 
     QTemporaryDir tmpDir;
     QVERIFY(tmpDir.isValid());
@@ -664,7 +665,7 @@ void TestFiffIoEvokedInfo::fileSharer_withDirectory()
     QCOMPARE(arrived[0].filename().string(), std::string("realtime_file0_raw.fif"));
     QCOMPARE(arrived[1], *second);
     for (const std::filesystem::path& path : arrived) {
-        const FiffRawData raw(path);
+        const Raw raw = read_raw_fif(path).value();
         QCOMPARE(raw.last_samp - raw.first_samp + 1, 6007);
     }
     QVERIFY(consumer.new_files().empty());

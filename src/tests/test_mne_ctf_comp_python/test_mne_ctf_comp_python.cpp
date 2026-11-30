@@ -15,7 +15,7 @@
  * apply_gradient_compensation(0 | 1) results. Each test opens one file,
  * switches it to another grade in MNE-CPP and compares the data with the
  * file mne-python wrote at that grade. Both MNE-CPP paths are covered:
- * FiffRawData::apply_gradient_compensation (mne-python's make_compensator) and
+ * Raw::apply_gradient_compensation (mne-python's make_compensator) and
  * MNERawData::open_file_comp (MNECTFCompDataSet, MNE-C's mne_ctf_comp.c).
  *
  * Errors are relative to the larger channel peak of input and output: going
@@ -32,13 +32,14 @@
 //=============================================================================================================
 
 #include <mne/fiff/fiff_evoked_set.h>
-#include <mne/fiff/fiff_raw_data.h>
+#include <mne/core/raw.h>
 #include <mne/fiff/fiff_constants.h>
 #include <mne/mne/mne.h>
 #include <mne/mne/mne_raw_data.h>
 #include <mne/mne/mne_raw_info.h>
 #include <mne/mne/mne_ctf_comp_data_set.h>
 #include <mne/mne/mne_filter_def.h>
+#include <mne/fiff/fiff_raw_io.h>
 
 //=============================================================================================================
 // QT INCLUDES
@@ -96,11 +97,11 @@ double relError(const MatrixXd& actual, const MatrixXd& expected, const MatrixXd
 
 //=============================================================================================================
 /**
- * Reads a whole fixture with FiffRawData, optionally switching its grade.
+ * Reads a whole fixture with Raw, optionally switching its grade.
  */
 MatrixXd readFiff(int fileGrade, int destGrade = -1)
 {
-    FiffRawData raw(fixture(fileGrade).toStdString());
+    Raw raw = read_raw_fif(fixture(fileGrade).toStdString()).value();
     if (destGrade >= 0) {
         raw.activate_projections();
         raw.apply_gradient_compensation(destGrade).value();
@@ -173,7 +174,7 @@ void TestMneCtfCompPython::initTestCase()
 
 void TestMneCtfCompPython::readsCompensationData()
 {
-    FiffRawData raw(fixture(3).toStdString());
+    Raw raw = read_raw_fif(fixture(3).toStdString()).value();
     QCOMPARE(raw.info.get_current_comp(), 3);
     QCOMPARE(raw.info.comps.size(), 5);
     QCOMPARE(raw.info.comps[0].kind, 1);
@@ -272,7 +273,7 @@ void TestMneCtfCompPython::fiffRawDataPicksCompensated()
     QFETCH(bool, withProj);
     QFETCH(bool, returnMult);
 
-    FiffRawData raw(fixture(3).toStdString());
+    Raw raw = read_raw_fif(fixture(3).toStdString()).value();
     raw.activate_projections();
     raw.apply_gradient_compensation(0).value();
     // Expected: mne-python's grade-0 data, projected away from the mean MEG signal if asked.
@@ -355,7 +356,7 @@ void TestMneCtfCompPython::evokedSetChangesGrade()
     QFETCH(int, to);
 
     // An evoked set holding the stored fixture data at grade 'from'
-    FiffRawData raw(fixture(from).toStdString());
+    Raw raw = read_raw_fif(fixture(from).toStdString()).value();
     FiffEvokedSet set;
     set.info = raw.info;
     Evoked evoked;

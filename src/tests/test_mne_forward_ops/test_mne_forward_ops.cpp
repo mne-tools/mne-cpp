@@ -27,7 +27,7 @@
 #include <mne/fiff/fiff.h>
 #include <mne/core/info.h>
 #include <mne/fiff/fiff_cov.h>
-#include <mne/fiff/fiff_raw_data.h>
+#include <mne/core/raw.h>
 
 #include <mne/mne/mne_forward_solution.h>
 #include <mne/mne/mne_inverse_operator.h>
@@ -36,6 +36,7 @@
 #include <mne/inv/inv_convenience.h>
 #include <mne/inv/inv_source_estimate.h>
 #include <mne/fiff/fiff_evoked_io.h>
+#include <mne/fiff/fiff_raw_io.h>
 
 using namespace mne;
 using Eigen::MatrixXd;
@@ -347,7 +348,7 @@ private slots:
             patchAreas = 1e-4 * (1.0 + 0.5 * VectorXd::LinSpaced(fwd.nsource, 0, fwd.nsource - 1).array().sin()).matrix();
         }
         // The measurement info restricted to the forward's channels, in its order
-        const FiffRawData raw(m_sRawFile.toStdString());
+        const Raw raw = read_raw_fif(m_sRawFile.toStdString()).value();
         Eigen::RowVectorXi sel(fwd.info.ch_names.size());
         for (int i = 0; i < sel.size(); ++i) {
             sel(i) = static_cast<int>(mne::channel_index(raw.info.ch_names, fwd.info.ch_names[i]));
@@ -372,7 +373,7 @@ private slots:
 
         FiffCov noiseCov(m_sCovFile.toStdString());
 
-        FiffRawData raw(m_sRawFile.toStdString());
+        Raw raw = read_raw_fif(m_sRawFile.toStdString()).value();
 
         Info outFwdInfo;
         Eigen::MatrixXd gain;

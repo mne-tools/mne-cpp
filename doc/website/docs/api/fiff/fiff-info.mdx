@@ -26,7 +26,7 @@ Full FIFF measurement info: per-channel descriptors, sampling and filter setup, 
 Materializes the union of the tags found in `FIFFB_MEAS` / `FIFFB_MEAS_INFO:` `sfreq`, `lowpass` / `highpass` / `line_freq`, `meas_date`, `experimenter`, `projs` ([`Projection`](/docs/api/fiff/fiff-proj)), `comps` ([`Compensation`](/docs/api/fiff/fiff-ctf-comp)), `dig` ([`DigPoint`](/docs/api/fiff/fiff-dig-point)), `hpi_results` / `hpi_meas`, `dev_head_t` / `ctf_head_t`, plus the [`InfoBase`](/docs/api/fiff/fiff-info-base) channel / bads / sfreq subset. Drop-in counterpart of ``mne.Info`` in MNE-Python.
 
 ```cpp title="src/examples/ex_fiff_api/main.cpp"
-FiffRawData raw((dir + "/sample_audvis_trunc_raw.fif").toStdString()); // reads the measurement info, raw data is read on demand
+Raw raw((dir + "/sample_audvis_trunc_raw.fif").toStdString()); // reads the measurement info, raw data is read on demand
 const Info& info = raw.info;                                       // channels, sampling rate, bads, projectors, digitizer, transforms
 const ChannelInfo& first = info.chs[0];
 const RowVectorXi megPicks = info.pick_types(true, false, false, {}, info.bads); // good MEG channels

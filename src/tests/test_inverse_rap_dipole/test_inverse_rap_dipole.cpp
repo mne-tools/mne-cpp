@@ -27,11 +27,12 @@
 #include <mne/mne/mne_source_spaces.h>
 
 #include <mne/fiff/fiff.h>
-#include <mne/fiff/fiff_raw_data.h>
+#include <mne/core/raw.h>
 #include <mne/core/evoked.h>
 #include <mne/fiff/fiff_evoked_set.h>
 #include <mne/fiff/fiff_cov.h>
 #include <mne/fiff/fiff_evoked_io.h>
+#include <mne/fiff/fiff_raw_io.h>
 
 using namespace mne;
 using namespace Eigen;
@@ -428,7 +429,7 @@ private slots:
 
         MNEForwardSolution fwd(fwdPath.toStdU16String());
         FiffCov noiseCov(covFile.fileName().toStdString());
-        FiffRawData raw(rawPath.toStdString());
+        Raw raw = read_raw_fif(rawPath.toStdString()).value();
 
         if (fwd.empty() || noiseCov.empty())
             QSKIP("Data load failed");
@@ -461,7 +462,7 @@ private slots:
 
         MNEForwardSolution fwd(fwdPath.toStdU16String());
         FiffCov noiseCov(covFile.fileName().toStdString());
-        FiffRawData raw(rawPath.toStdString());
+        Raw raw = read_raw_fif(rawPath.toStdString()).value();
 
         mne::MNEInverseOperator invOp = mne::MNEInverseOperator::make_inverse_operator(
             raw.info, fwd, noiseCov, 0.2f, 0.8f, false, true);
@@ -504,7 +505,7 @@ private slots:
 
         MNEForwardSolution fwd(fwdPath.toStdU16String());
         FiffCov noiseCov(covFile.fileName().toStdString());
-        FiffRawData raw(rawPath.toStdString());
+        Raw raw = read_raw_fif(rawPath.toStdString()).value();
 
         mne::MNEInverseOperator invOp = mne::MNEInverseOperator::make_inverse_operator(
             raw.info, fwd, noiseCov, 0.2f, 0.8f, false, true);
@@ -546,7 +547,7 @@ private slots:
 
         MNEForwardSolution fwd(fwdPath.toStdU16String());
         FiffCov noiseCov(covFile.fileName().toStdString());
-        FiffRawData raw(rawPath.toStdString());
+        Raw raw = read_raw_fif(rawPath.toStdString()).value();
 
         mne::MNEInverseOperator invOp = mne::MNEInverseOperator::make_inverse_operator(
             raw.info, fwd, noiseCov, 0.2f, 0.8f, false, true);
@@ -587,7 +588,7 @@ private slots:
 
         MNEForwardSolution fwd(fwdPath.toStdU16String());
         FiffCov noiseCov(covFile.fileName().toStdString());
-        FiffRawData raw(rawPath.toStdString());
+        Raw raw = read_raw_fif(rawPath.toStdString()).value();
 
         mne::MNEInverseOperator invOp = mne::MNEInverseOperator::make_inverse_operator(
             raw.info, fwd, noiseCov, 0.2f, 0.8f, false, true);

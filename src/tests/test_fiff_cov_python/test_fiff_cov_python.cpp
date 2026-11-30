@@ -37,10 +37,11 @@
 #include <mne/fiff/fiff_cov.h>
 #include <mne/base/string_utils.h>
 #include <mne/core/info.h>
-#include <mne/fiff/fiff_raw_data.h>
+#include <mne/core/raw.h>
 #include <mne/fiff/fiff_stream.h>
 #include <mne/fiff/fiff_dir_node.h>
 #include <mne/fiff/fiff_constants.h>
+#include <mne/fiff/fiff_raw_io.h>
 
 //=============================================================================================================
 // QT INCLUDES
@@ -298,7 +299,7 @@ void TestFiffCovPython::regularize_matchesPython()
     QFETCH(double, eeg1);
     QFETCH(double, mag12);
 
-    const FiffRawData raw((QCoreApplication::applicationDirPath() + "/../resources/data/mne-cpp-test-data/MEG/sample/sample_audvis_trunc_raw.fif").toStdString());
+    const Raw raw = read_raw_fif((QCoreApplication::applicationDirPath() + "/../resources/data/mne-cpp-test-data/MEG/sample/sample_audvis_trunc_raw.fif").toStdString()).value();
     // The covariance names channels as stored ("MEG 0111"); MNE-CPP's info strips the space.
     Info info = raw.info;
     const FiffCov& cov = m_cov;

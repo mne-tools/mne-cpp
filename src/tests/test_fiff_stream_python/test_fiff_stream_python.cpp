@@ -27,7 +27,7 @@
 
 #include <mne/fiff/fiff_stream.h>
 #include <mne/core/annotations.h>
-#include <mne/fiff/fiff_raw_data.h>
+#include <mne/core/raw.h>
 #include <mne/fiff/fiff_cov.h>
 #include <mne/core/digitizer_data.h>
 #include <mne/core/info.h>
@@ -42,6 +42,7 @@
 #include <mne/fiff/fiff_trans_io.h>
 #include <mne/fiff/fiff_dig_io.h>
 #include <mne/fiff/fiff_annotations_io.h>
+#include <mne/fiff/fiff_raw_io.h>
 
 //=============================================================================================================
 // QT INCLUDES
@@ -663,7 +664,7 @@ void TestFiffStreamPython::refusesUnwritablePath()
     QCOMPARE(cals.size(), Eigen::Index(1));
     stream->write_raw_buffer(MatrixXd::Constant(1, 10, 2e-6), cals);
     stream->finish_writing_raw();
-    FiffRawData raw1(written.fileName().toStdString());
+    Raw raw1 = read_raw_fif(written.fileName().toStdString()).value();
     QCOMPARE(raw1.info.nchan, 1);
     QCOMPARE(raw1.last_samp, 9);
     QCOMPARE(raw1.info.dig.size(), 3);
@@ -680,7 +681,7 @@ void TestFiffStreamPython::refusesUnwritablePath()
     QVERIFY(orphanStream);
     orphanStream->write_raw_buffer(MatrixXd::Constant(1, 10, 2e-6), cals);
     orphanStream->finish_writing_raw();
-    FiffRawData raw2(orphan.fileName().toStdString());
+    Raw raw2 = read_raw_fif(orphan.fileName().toStdString()).value();
     QCOMPARE(raw2.info.nchan, 1);
     QCOMPARE(raw2.last_samp, 9);
     QCOMPARE(raw2.info.dig.size(), 3);
@@ -729,7 +730,7 @@ void TestFiffStreamPython::writesAnnotationsAndDevice()
     stream->end_file();
     stream->close();
 
-    FiffRawData raw(path.toStdString());
+    Raw raw = read_raw_fif(path.toStdString()).value();
     QCOMPARE(raw.info.device_info.type, info.device_info.type);
     QCOMPARE(raw.info.device_info.model, info.device_info.model);
     QCOMPARE(raw.info.device_info.serial, info.device_info.serial);

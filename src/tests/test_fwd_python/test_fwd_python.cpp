@@ -35,7 +35,8 @@
 #include <mne/fwd/compute_fwd/compute_fwd.h>
 #include <mne/fwd/compute_fwd/compute_fwd_settings.h>
 #include <mne/core/channel_name.h>
-#include <mne/fiff/fiff_raw_data.h>
+#include <mne/core/raw.h>
+#include <mne/fiff/fiff_raw_io.h>
 #include <mne/core/transform.h>
 #include <mne/base/string_utils.h>
 #include <mne/base/log.h>
@@ -99,7 +100,7 @@ private:
 
     QTemporaryDir m_dir;
     QString m_labelPath;
-    FiffRawData m_raw;
+    Raw m_raw;
     std::vector<ChannelInfo> m_meg;
     std::vector<ChannelInfo> m_eeg;
     MNEForwardSolution m_ref;
@@ -145,7 +146,7 @@ void TestFwdPython::initTestCase()
     }
     QVERIFY(m_dir.isValid());
 
-    m_raw = FiffRawData(data("MEG/sample/sample_audvis_trunc_raw.fif").toStdString());
+    m_raw = read_raw_fif(data("MEG/sample/sample_audvis_trunc_raw.fif").toStdString()).value();
     for (const ChannelInfo& ch : m_raw.info.chs) {
         if (ch.kind == FIFFV_MEG_CH) {
             m_meg.push_back(ch);

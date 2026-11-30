@@ -525,7 +525,7 @@ private slots:
 
         QVERIFY(buf.device() != nullptr);
 
-        const mne::FiffRawData& raw = buf.rawData();
+        const mne::Raw& raw = buf.rawData();
         QVERIFY(raw.info.nchan > 0);
     }
 

@@ -1,24 +1,24 @@
 ---
 id: fiff-raw-data
-title: "mne::FiffRawData"
-sidebar_label: FiffRawData
+title: "mne::Raw"
+sidebar_label: Raw
 sidebar_position: 2
 ---
 
-# FiffRawData
+# Raw
 
-**Namespace:** `mne` &nbsp;·&nbsp; **Library:** FIFF Library &nbsp;·&nbsp; **Source:** [`fiff/fiff_raw_data.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/fiff/fiff_raw_data.h)
+**Namespace:** `mne` &nbsp;·&nbsp; **Library:** FIFF Library &nbsp;·&nbsp; **Source:** [`core/raw.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/core/raw.h)
 
 :::info[Python equivalent]
 `mne.io.Raw` in MNE-Python.
 :::
 
-`#include <mne/fiff/fiff_raw_data.h>`
+`#include <mne/core/raw.h>`
 
-<Connections topics={["fiff-io"]} context="api" current="FiffRawData" />
+<Connections topics={["fiff-io"]} context="api" current="Raw" />
 
 ```cpp
-class mne::FiffRawData
+class mne::Raw
 ```
 
 Continuous FIFF raw recording: [`Info`](/docs/api/fiff/fiff-info) plus a random-access directory of `FIFF_DATA_BUFFER` tags.
@@ -31,7 +31,7 @@ Open a recording and pick the MEG channels plus the trigger channel:
 //
 //   Setup for reading the raw data
 //
-FiffRawData raw(parser.value(inputOption).toStdString());
+Raw raw(parser.value(inputOption).toStdString());
 
 //
 //   Set up pick list: MEG + STI 014 - bad channels
@@ -69,13 +69,13 @@ if (!readSuccessful) {
 
 ## Public Methods
 
-### FiffRawData()
+### Raw()
 
 Constructs empty raw data.
 
 ---
 
-### FiffRawData()
+### Raw()
 
 ---
 
@@ -83,7 +83,7 @@ Constructs empty raw data.
 
 ---
 
-### FiffRawData()
+### Raw()
 
 ---
 
@@ -91,11 +91,11 @@ Constructs empty raw data.
 
 ---
 
-### ~FiffRawData()
+### ~Raw()
 
 ---
 
-### FiffRawData(path)
+### Raw(path)
 
 Opens a raw FIFF file like `read()`; throws [`Error`](/docs/api/base/error) if it cannot.
 
@@ -106,7 +106,7 @@ Opens a raw FIFF file like `read()`; throws [`Error`](/docs/api/base/error) if i
 
 ---
 
-### FiffRawData(bytes)
+### Raw(bytes)
 
 Opens raw FIFF data held in bytes that are not a file, e.g.
 
@@ -293,7 +293,7 @@ Opens a raw FIFF file, like mne.io.read_raw_fif(path, preload=False): reads the 
 
 **Returns:**
 
-- *[Expected](/docs/api/base/expected)&lt; [FiffRawData](/docs/api/fiff/fiff-raw-data) &gt;* — The raw data, or why the file cannot be read: Io if it cannot be opened, NotFound if it holds no raw data, Format if it is damaged or holds MaxShield data that is not allowed.
+- *[Expected](/docs/api/base/expected)&lt; [Raw](/docs/api/fiff/fiff-raw-data) &gt;* — The raw data, or why the file cannot be read: Io if it cannot be opened, NotFound if it holds no raw data, Format if it is damaged or holds MaxShield data that is not allowed.
 
 ---
 
@@ -313,7 +313,7 @@ in memory, like read(path).
 
 **Returns:**
 
-- *[Expected](/docs/api/base/expected)&lt; [FiffRawData](/docs/api/fiff/fiff-raw-data) &gt;* — The raw data, or why it cannot be read.
+- *[Expected](/docs/api/base/expected)&lt; [Raw](/docs/api/fiff/fiff-raw-data) &gt;* — The raw data, or why it cannot be read.
 
 ---
 
@@ -331,7 +331,7 @@ in memory, like read(path).
 FIFF library: fixed-length epochs, CTF compensation, the file directory and raw buffers, and handing recordings to another application.
 
 ````cpp title="src/examples/ex_fiff_structure/main.cpp, line 102"
-FiffRawData raw(rawPath.toStdString());
+Raw raw(rawPath.toStdString());
 MatrixXd data;
 MatrixXd times;
 ok &= raw.read_raw_segment(data, times); // all 6007 samples
@@ -348,7 +348,7 @@ ok &= expect(epochs.size() == 13 && epochs[0].data.cols() == 601 && std::lround(
 Benchmark the run time of connectivity methods over channel and sample counts.
 
 ````cpp title="src/examples/ex_connectivity_performance/main.cpp, line 201"
-FiffRawData raw(sRaw.toStdString());
+Raw raw(sRaw.toStdString());
 MatrixXd data;
 MatrixXd times;
 const int maxSamples = std::ranges::max(sampleCounts);
@@ -366,7 +366,7 @@ DSP real-time workers: averaging, covariance, noise spectrum, connectivity, HPI 
 ````cpp title="src/examples/ex_dsp_rt/main.cpp, line 243"
 // ---------------------------------------------------------------------------------------------------------
 // HPI: track the head from the four coils of the test recording
-FiffRawData hpiRaw((dataDir + "/MEG/sample/test_hpiFit_raw.fif").toStdString());
+Raw hpiRaw((dataDir + "/MEG/sample/test_hpiFit_raw.fif").toStdString());
 const std::shared_ptr<Info> hpiInfo = std::make_shared<Info>(hpiRaw.info);
 MatrixXd hpiData;
 MatrixXd hpiTimes;

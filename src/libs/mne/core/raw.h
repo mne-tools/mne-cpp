@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: BSD-3-Clause
  * Copyright (c) 2012-2026 MNE-CPP Authors
  *
- * @file     fiff_raw_data.h
+ * @file     raw.h
  * @author   Matti Hamalainen <msh@nmr.mgh.harvard.edu>;
  *           Christoph Dinh <christoph.dinh@mne-cpp.org>;
  *           Christof Pieloth <pieloth@labp.htwk-leipzig.de>;
@@ -12,31 +12,28 @@
  *           Juan GPC <jgarciaprieto@mgh.harvard.edu>
  * @since    0.1.0
  * @date     September 2012
- * @brief    FIFF continuous raw recording: Info plus a directory of FIFF_DATA_BUFFER tags for random-access sample reads.
+ * @brief    Continuous raw recording: Info plus a source that reads sample segments on demand.
  *
- * @ref mne::FiffRawData represents a continuous ("raw") Neuromag recording
- * as stored under @c FIFFB_RAW_DATA / @c FIFFB_CONTINUOUS_DATA: a
- * @ref mne::Info describing the channels and acquisition setup, a list of
- * @ref mne::FiffRawDir entries pointing at each @c FIFF_DATA_BUFFER tag, the
- * first and last sample indices, the per-channel calibration vector and a
- * @ref mne::FiffStream handle for on-demand reads. The
- * @c FiffStream::read_raw_segment family uses that directory to seek
- * directly to the buffers that cover a requested sample range, decode
- * them through the channel cals and projectors, and return a contiguous
- * Eigen matrix. Drop-in counterpart of @c mne.io.Raw in MNE-Python.
+ * @ref mne::Raw represents a continuous ("raw") recording: a @ref mne::Info
+ * describing the channels and acquisition setup, the first and last sample
+ * indices, the per-channel calibration vector, the SSP operator, the
+ * compensator and a @ref mne::RawSource that reads segments from the file
+ * format holding the samples (for FIFF, read_raw_fif() in
+ * @c fiff_raw_io.h gives a source that seeks directly to the data
+ * buffers covering a requested sample range). Drop-in counterpart of
+ * @c mne.io.Raw in MNE-Python.
  */
 
-#ifndef FIFF_RAW_DATA_H
-#define FIFF_RAW_DATA_H
+#ifndef CORE_RAW_H
+#define CORE_RAW_H
 
 //=============================================================================================================
 // INCLUDES
 //=============================================================================================================
 
-#include "fiff_global.h"
-#include <mne/core/info.h>
-#include "fiff_raw_dir.h"
-#include "fiff_stream.h"
+#include "core_global.h"
+#include "info.h"
+#include <mne/base/string_utils.h>
 #include <mne/base/error.h>
 
 //=============================================================================================================
@@ -50,7 +47,7 @@
 // STL INCLUDES
 //=============================================================================================================
 
-#include <filesystem>
+#include <cstdint>
 #include <memory>
 #include <vector>
 
@@ -61,16 +58,58 @@
 namespace mne
 {
 
-class FiffRawData;
+class Raw;
 
 //=============================================================================================================
 /**
- * @brief Continuous FIFF raw recording: @ref Info plus a random-access directory of @c FIFF_DATA_BUFFER tags.
+ * @brief Where a @ref Raw reads its samples from: the file format that holds them.
  *
- * The directory built into @ref FiffRawDir lets segment reads jump
- * straight to the buffers covering the requested sample window, decode
- * them through the channel cals and active projectors and return a
- * contiguous channel × sample Eigen matrix without rescanning the file.
+ * A reader of a file format (FIFF, ...) gives the raw data a source that knows where each sample is stored,
+ * so segments are read on demand rather than loaded at once.
+ *
+ * @since 3.0.0
+ */
+class CORESHARED_EXPORT RawSource
+{
+public:
+    virtual ~RawSource();
+
+    //=========================================================================================================
+    /**
+     * Reads a segment of the recording, calibrated, compensated and projected as the raw data prescribes.
+     *
+     * @param[in] raw          The raw data: its measurement info, sample range, calibrations, projector and
+     *                         compensator.
+     * @param[out] data        The data matrix (channels x samples).
+     * @param[out] times       The time values corresponding to the samples.
+     * @param[out] multSegment The multiplication matrix used (compensator, projection, calibration).
+     * @param[in] from         First sample to include; -1 for the first sample of the data.
+     * @param[in] to           Last sample to include; -1 for the last sample of the data.
+     * @param[in] sel          Channel selection; empty for all channels.
+     * @param[in] do_debug     Print diagnostic output while reading.
+     *
+     * @return Whether the segment could be read.
+     *
+     * @since 3.0.0
+     */
+    virtual bool read_segment(const Raw& raw,
+                              Eigen::MatrixXd& data,
+                              Eigen::MatrixXd& times,
+                              Eigen::SparseMatrix<double>& multSegment,
+                              std::int32_t from,
+                              std::int32_t to,
+                              const Eigen::RowVectorXi& sel,
+                              bool do_debug) const = 0;
+};
+
+//=============================================================================================================
+/**
+ * @brief Continuous raw recording: @ref Info plus a @ref RawSource that reads sample segments on demand.
+ *
+ * The source of the file format jumps straight to the samples covering the
+ * requested window, decodes them through the channel cals, the compensator
+ * and the active projectors and returns a contiguous channel × sample Eigen
+ * matrix without rescanning the file.
  *
  * Open a recording and pick the MEG channels plus the trigger channel:
  *
@@ -80,59 +119,18 @@ class FiffRawData;
  *
  * @snippet ex_read_raw/main.cpp fiff_raw_data_read_segment
  */
-class FIFFSHARED_EXPORT FiffRawData
+class CORESHARED_EXPORT Raw
 {
 public:
     /** Constructs empty raw data. */
-    FiffRawData() = default;
+    Raw() = default;
 
-    // Raw data owns the open file, so it moves but does not copy
-    FiffRawData(const FiffRawData&) = delete;
-    FiffRawData& operator=(const FiffRawData&) = delete;
-    FiffRawData(FiffRawData&&) noexcept = default;
-    FiffRawData& operator=(FiffRawData&&) noexcept = default;
-    ~FiffRawData();
-
-    //=========================================================================================================
-    /**
-     * Opens a raw FIFF file like read(); throws mne::Error if it cannot.
-     *
-     * @param[in] path   The raw data file.
-     */
-    explicit FiffRawData(const std::filesystem::path& path);
-
-    //=========================================================================================================
-    /**
-     * Opens raw FIFF data held in bytes that are not a file, e.g. in memory, like read(); throws
-     * mne::Error if it cannot.
-     *
-     * @param[in] bytes   The raw data; kept for reading segments.
-     */
-    explicit FiffRawData(std::unique_ptr<mne::ByteStream> bytes);
-
-    //=========================================================================================================
-    /**
-     * Opens a raw FIFF file, like mne.io.read_raw_fif(path, preload=False): reads the measurement info
-     * and the directory of data buffers, and keeps the file for reading segments.
-     *
-     * @param[in] path              The raw data file.
-     * @param[in] allow_maxshield   Accept unprocessed Internal Active Shielding (MaxShield) data.
-     *
-     * @return The raw data, or why the file cannot be read: Io if it cannot be opened, NotFound if it
-     *         holds no raw data, Format if it is damaged or holds MaxShield data that is not allowed.
-     */
-    [[nodiscard]] static mne::Expected<FiffRawData> read(const std::filesystem::path& path, bool allow_maxshield = false);
-
-    //=========================================================================================================
-    /**
-     * Opens raw FIFF data held in bytes that are not a file, e.g. in memory, like read(path).
-     *
-     * @param[in] bytes             The raw data; kept for reading segments.
-     * @param[in] allow_maxshield   Accept unprocessed Internal Active Shielding (MaxShield) data.
-     *
-     * @return The raw data, or why it cannot be read.
-     */
-    [[nodiscard]] static mne::Expected<FiffRawData> read(std::unique_ptr<mne::ByteStream> bytes, bool allow_maxshield = false);
+    // Raw data owns its source, so it moves but does not copy
+    Raw(const Raw&) = delete;
+    Raw& operator=(const Raw&) = delete;
+    Raw(Raw&&) noexcept = default;
+    Raw& operator=(Raw&&) noexcept = default;
+    ~Raw();
 
     //=========================================================================================================
     /**
@@ -161,9 +159,9 @@ public:
      */
     bool read_raw_segment(Eigen::MatrixXd& data,
                           Eigen::MatrixXd& times,
-                          fiff_int_t from = -1,
-                          fiff_int_t to = -1,
-                          const Eigen::RowVectorXi& sel = defaultRowVectorXi,
+                          std::int32_t from = -1,
+                          std::int32_t to = -1,
+                          const Eigen::RowVectorXi& sel = Eigen::RowVectorXi(),
                           bool do_debug = false) const;
 
     //=========================================================================================================
@@ -183,9 +181,9 @@ public:
     bool read_raw_segment(Eigen::MatrixXd& data,
                           Eigen::MatrixXd& times,
                           Eigen::SparseMatrix<double>& multSegment,
-                          fiff_int_t from = -1,
-                          fiff_int_t to = -1,
-                          const Eigen::RowVectorXi& sel = defaultRowVectorXi,
+                          std::int32_t from = -1,
+                          std::int32_t to = -1,
+                          const Eigen::RowVectorXi& sel = Eigen::RowVectorXi(),
                           bool do_debug = false) const;
 
     //=========================================================================================================
@@ -204,26 +202,7 @@ public:
                                 Eigen::MatrixXd& times,
                                 float from,
                                 float to,
-                                const Eigen::RowVectorXi& sel = defaultRowVectorXi) const;
-
-    //=========================================================================================================
-    /**
-     * Save raw data to a FIFF file, optionally with decimation and channel picking.
-     * Ported from save.c (MNE-C).
-     *
-     * @param[in] path      The file to write.
-     * @param[in] picks     Channel indices to include (empty = all channels).
-     * @param[in] decim     Decimation factor (1 = no decimation).
-     * @param[in] from      First sample to save (-1 = from start of raw data).
-     * @param[in] to        Last sample to save (-1 = to end of raw data).
-     *
-     * @return true on success.
-     */
-    bool save(const std::filesystem::path& path,
-              const Eigen::RowVectorXi& picks = Eigen::RowVectorXi(),
-              int decim = 1,
-              int from = -1,
-              int to = -1) const;
+                                const Eigen::RowVectorXi& sel = Eigen::RowVectorXi()) const;
 
     //=========================================================================================================
     /**
@@ -246,18 +225,14 @@ public:
     [[nodiscard]] mne::Expected<void> apply_gradient_compensation(int grade);
 
 public:
-    std::unique_ptr<FiffStream> file; /**< replaces fid. */
-    Info info;                        /**< Fiff measurement information. */
-    fiff_int_t first_samp = -1;       /**< First sample number. */
-    fiff_int_t last_samp = -1;        /**< Last sample number. */
-    Eigen::RowVectorXd cals;          /**< Calibration values. */
-    std::vector<FiffRawDir> rawdir;   /**< The data buffers and skips, in sample order. */
-    Eigen::MatrixXd proj;             /**< SSP operator to apply to the data. */
-    Compensation comp;                /**< Compensator. */
-
-private:
-    static mne::Expected<FiffRawData> read(std::unique_ptr<FiffStream> stream, bool allow_maxshield);
+    Info info;                         /**< Measurement information. */
+    std::int32_t first_samp = -1;      /**< First sample number. */
+    std::int32_t last_samp = -1;       /**< Last sample number. */
+    Eigen::RowVectorXd cals;           /**< Calibration values. */
+    Eigen::MatrixXd proj;              /**< SSP operator to apply to the data. */
+    Compensation comp;                 /**< Compensator. */
+    std::unique_ptr<RawSource> source; /**< Where read_raw_segment() reads the data from; set by the reader of the file. */
 };
 } // NAMESPACE
 
-#endif // FIFF_RAW_DATA_H
+#endif // CORE_RAW_H

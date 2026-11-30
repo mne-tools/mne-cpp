@@ -1958,7 +1958,7 @@
       ],
       "api": [
         {
-          "name": "FiffRawData",
+          "name": "Raw",
           "url": "/docs/api/fiff/fiff-raw-data/",
           "methods": [
             {

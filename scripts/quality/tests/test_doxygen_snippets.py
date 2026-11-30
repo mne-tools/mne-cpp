@@ -30,7 +30,7 @@ from pathlib import Path
 REPO_ROOT = Path(__file__).resolve().parents[3]
 EXAMPLES = REPO_ROOT / "src" / "examples"
 LIBRARIES = REPO_ROOT / "src" / "libs" / "mne"
-REFERENCE_HEADER = LIBRARIES / "fiff" / "fiff_raw_data.h"
+REFERENCE_HEADER = LIBRARIES / "core" / "raw.h"
 REFERENCE_EXAMPLE = EXAMPLES / "ex_read_raw" / "main.cpp"
 REFERENCE_REGIONS = ("fiff_raw_data_open", "fiff_raw_data_read_segment")
 SNIPPET = re.compile(r"[@\\]snippet\s+(\S+)\s+(\S+)")
@@ -103,9 +103,9 @@ class TestDoxygenXml(unittest.TestCase):
         self.assertIsNotNone(DOXYGEN, "MNE_REQUIRE_DOXYGEN=1 but doxygen is not on PATH")
         tmp = Path(tempfile.mkdtemp())
         self.addCleanup(shutil.rmtree, tmp)
-        (tmp / "fiff_raw_data.h").write_text(header_text, encoding="utf-8")
+        (tmp / "raw.h").write_text(header_text, encoding="utf-8")
         config = "\n".join([
-            f"INPUT = {tmp / 'fiff_raw_data.h'}",
+            f"INPUT = {tmp / 'raw.h'}",
             f"EXAMPLE_PATH = {EXAMPLES}",
             "EXAMPLE_RECURSIVE = YES",
             f"OUTPUT_DIRECTORY = {tmp / 'out'}",
@@ -120,9 +120,9 @@ class TestDoxygenXml(unittest.TestCase):
         # Compound file names depend on the platform's CASE_SENSE_NAMES default, so match by name.
         for path in xml_dir.glob("class*.xml"):
             compound = ET.parse(path).getroot().find("compounddef")
-            if compound is not None and compound.findtext("compoundname") == "mne::FiffRawData":
+            if compound is not None and compound.findtext("compoundname") == "mne::Raw":
                 return list(compound.iter("programlisting"))
-        self.fail("FiffRawData is not documented inside mne")
+        self.fail("Raw is not documented inside mne")
 
     def test_xml_contains_exactly_the_named_regions(self) -> None:
         """Each listing is its region, line for line, and nothing else."""

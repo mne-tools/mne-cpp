@@ -16,7 +16,7 @@
 #include "ibuffer.h"
 
 #include <mne/fiff/fiff.h>
-#include <mne/fiff/fiff_raw_data.h>
+#include <mne/core/raw.h>
 
 #include <QFile>
 
@@ -40,7 +40,7 @@ public:
     QJsonObject getMetadata() const override;
     QIODevice* device() const override;
 
-    const mne::FiffRawData& rawData() const;
+    const mne::Raw& rawData() const;
 
 private:
     void loadHeaderMetadata();
@@ -49,7 +49,7 @@ private:
     mutable QJsonObject m_metadata;
     QFile m_file;
     mne::FiffStream* m_stream = nullptr; // owned by m_rawData
-    mne::FiffRawData m_rawData;
+    mne::Raw m_rawData;
 };
 
 } // namespace MNEANALYZESTUDIO

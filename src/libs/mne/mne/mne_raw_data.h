@@ -16,7 +16,7 @@
  * describe the on-disk layout of @c FIFF_DATA_BUFFER blocks of a @c
  * -raw.fif file. It is the data source used by the C-ported routines in
  * @c mne_browse_raw / @c mne_make_movie. New code should prefer
- * @ref mne::FiffRawData; this class exists for round-trip parity.
+ * @ref mne::Raw; this class exists for round-trip parity.
  */
 
 #ifndef MNERAWDATA_H

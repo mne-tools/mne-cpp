@@ -627,7 +627,7 @@ BidsRawData& BidsRawData::operator=(BidsRawData&& other) noexcept
 
 void BidsRawData::clear()
 {
-    raw = FiffRawData();
+    raw = Raw();
     events.clear();
     eventIdMap.clear();
     electrodes.clear();
@@ -714,7 +714,7 @@ BidsRawData BidsRawData::read(const BIDSPath& bidsPath)
     }
 
     //=========================================================================================================
-    // Step 4 — Build FiffRawData from the reader
+    // Step 4 — Build Raw from the reader
     //=========================================================================================================
     result.raw = result.reader->to_fiff_raw_data();
 
@@ -802,7 +802,7 @@ BIDSPath BidsRawData::write(const BIDSPath& bidsPath,
         return result;
     }
     if (raw.info.empty()) {
-        mne::Log::warning("[BidsRawData::write] FiffRawData info is empty");
+        mne::Log::warning("[BidsRawData::write] Raw info is empty");
         return result;
     }
 

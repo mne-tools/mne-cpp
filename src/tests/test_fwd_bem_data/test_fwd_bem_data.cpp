@@ -25,7 +25,7 @@
 
 #include <mne/fiff/fiff.h>
 #include <mne/fiff/fiff_stream.h>
-#include <mne/fiff/fiff_raw_data.h>
+#include <mne/core/raw.h>
 #include <mne/core/transform.h>
 #include <mne/core/info.h>
 
@@ -41,6 +41,7 @@
 #include <mne/fwd/fwd_eeg_sphere_model.h>
 #include <mne/fwd/fwd_eeg_sphere_model_set.h>
 #include <mne/fwd/compute_fwd/compute_fwd_settings.h>
+#include <mne/fiff/fiff_raw_io.h>
 
 using namespace mne;
 using namespace Eigen;
@@ -287,7 +288,7 @@ private slots:
         if (fwd.empty())
             QSKIP("Fwd load failed");
 
-        FiffRawData raw(rawPath.toStdString());
+        Raw raw = read_raw_fif(rawPath.toStdString()).value();
 
         // Compute depth prior using raw info
         FiffCov depth_prior = fwd.compute_depth_prior(

@@ -17,11 +17,12 @@
 
 #include <mne/mne/mne_forward_solution.h>
 #include <mne/fiff/fiff_cov.h>
-#include <mne/fiff/fiff_raw_data.h>
+#include <mne/core/raw.h>
 #include <mne/fiff/fiff_stream.h>
 #include <mne/base/command_line.h>
 #include <mne/base/log.h>
 #include <mne/base/string_utils.h>
+#include <mne/fiff/fiff_raw_io.h>
 
 //=============================================================================================================
 // EIGEN INCLUDES
@@ -113,7 +114,7 @@ int main(int argc, char* argv[])
     }
 
     // Load raw file for channel info
-    FiffRawData raw(path_from_utf8(rawFile));
+    Raw raw = read_raw_fif(path_from_utf8(rawFile)).value();
     if (raw.info.empty()) {
         Log::critical("Cannot read raw: {}", rawFile);
         return 1;

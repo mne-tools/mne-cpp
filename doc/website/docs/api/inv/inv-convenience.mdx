@@ -83,7 +83,7 @@ For each epoch (data matrix), applies the minimum norm inverse and returns a lis
 ### apply_inverse_raw(raw, inverse, lambda2, method, from, to, pickNormal)
 
 ```cpp
-[InvSourceEstimate](/docs/api/inv/inv-source-estimate) apply_inverse_raw(const [FiffRawData](/docs/api/fiff/fiff-raw-data) & raw, const [MNEInverseOperator](/docs/api/mne/mne-inverse-operator) & inverse, float lambda2, std::string_view method, int from, int to, bool pickNormal);
+[InvSourceEstimate](/docs/api/inv/inv-source-estimate) apply_inverse_raw(const [Raw](/docs/api/fiff/fiff-raw-data) & raw, const [MNEInverseOperator](/docs/api/mne/mne-inverse-operator) & inverse, float lambda2, std::string_view method, int from, int to, bool pickNormal);
 ```
 
 Apply inverse operator to raw data.
@@ -92,7 +92,7 @@ Reads the requested range and applies the inverse operator with nave = 1. Equiva
 
 **Parameters:**
 
-- **raw** : *const [FiffRawData](/docs/api/fiff/fiff-raw-data) &*
+- **raw** : *const [Raw](/docs/api/fiff/fiff-raw-data) &*
   Raw data object.
 
 - **inverse** : *const [MNEInverseOperator](/docs/api/mne/mne-inverse-operator) &*

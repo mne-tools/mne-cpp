@@ -421,7 +421,7 @@ void Averaging::computeAverage()
 
 //=============================================================================================================
 
-std::shared_ptr<mne::FiffEvokedSet> Averaging::averageCalculation(const mne::FiffRawData& FiffRaw,
+std::shared_ptr<mne::FiffEvokedSet> Averaging::averageCalculation(const mne::Raw& FiffRaw,
                                                                   MatrixXi matEvents,
                                                                   mne::FilterKernel filterKernel,
                                                                   mne::Info fiffInfo)

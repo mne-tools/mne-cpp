@@ -27,7 +27,7 @@
 #include <mne/core/projection.h>
 #include <mne/core/evoked.h>
 #include <mne/fiff/fiff_evoked_set.h>
-#include <mne/fiff/fiff_raw_data.h>
+#include <mne/core/raw.h>
 #include <mne/fiff/fiff_stream.h>
 #include <mne/fs/fs_surface.h>
 #include <mne/mne/mne.h>
@@ -77,6 +77,7 @@
 #include <mne/viz/figures/line_chart.h>
 #include <mne/fiff/fiff_trans_io.h>
 #include <mne/fiff/fiff_evoked_io.h>
+#include <mne/fiff/fiff_raw_io.h>
 
 //=============================================================================================================
 // QT INCLUDES
@@ -408,7 +409,7 @@ int main(int argc, char* argv[])
 
     //! [mne_epoch_data_list_usage]
     QFile rawFile(data + "/MEG/sample/sample_audvis_trunc_raw.fif");
-    const FiffRawData raw((data + "/MEG/sample/sample_audvis_trunc_raw.fif").toStdString());
+    const Raw raw = read_raw_fif((data + "/MEG/sample/sample_audvis_trunc_raw.fif").toStdString()).value();
     const FiffEvents events = FiffEvents::find_events(raw).value(); // rising edges on STI 014
     // Epochs of event 1 from -100 to 300 ms, no rejection
     MNEEpochDataList epochs = MNEEpochDataList::readEpochs(raw, events.events, -0.1f, 0.3f, 1, {});

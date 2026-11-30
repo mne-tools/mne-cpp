@@ -42,6 +42,7 @@
 #include <mne/inv/rap_music/inv_dipole.h>
 #include <mne/viz/figures/line_chart.h>
 #include <mne/base/log.h>
+#include <mne/fiff/fiff_raw_io.h>
 
 //=============================================================================================================
 // QT INCLUDES
@@ -541,7 +542,7 @@ int main(int argc, char* argv[])
     //
     //   Setup for reading the raw data
     //
-    FiffRawData raw(parser.value(inputOption).toStdString());
+    Raw raw = read_raw_fif(parser.value(inputOption).toStdString()).value();
 
     float from = raw.first_samp + startSample;
     float to = from + numSample - 1;

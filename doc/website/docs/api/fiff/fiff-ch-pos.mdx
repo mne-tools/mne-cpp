@@ -20,7 +20,7 @@ Channel coil-frame placement: origin `r0` (m) and orthonormal axes `ex` / `ey` /
 Twelve floats laid out exactly like the `fiffChPosRec` struct: three for `r0` and three each for `ex`, `ey`, `ez`. Consumed by forward-solution coil integration and by sensor visualization to draw oriented coil glyphs in the device frame.
 
 ```cpp title="src/examples/ex_fiff_api/main.cpp"
-FiffRawData raw((dir + "/sample_audvis_trunc_raw.fif").toStdString()); // reads the measurement info, raw data is read on demand
+Raw raw((dir + "/sample_audvis_trunc_raw.fif").toStdString()); // reads the measurement info, raw data is read on demand
 const Info& info = raw.info;                                       // channels, sampling rate, bads, projectors, digitizer, transforms
 const ChannelInfo& first = info.chs[0];
 const RowVectorXi megPicks = info.pick_types(true, false, false, {}, info.bads); // good MEG channels

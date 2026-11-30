@@ -51,7 +51,7 @@ The documented classes this example uses most:
 | [`Log`](../../api/base/log.mdx) | Base |
 | [`ConnectivitySettings`](../../api/connectivity/connectivity-settings.mdx) | Connectivity |
 | [`DisplayList`](../../api/viz/display-list.mdx) | Visualization |
-| [`FiffRawData`](../../api/fiff/fiff-raw-data.mdx) | FIFF I/O |
+| [`Raw`](../../api/fiff/fiff-raw-data.mdx) | FIFF I/O |
 | [`FigureWriter`](../../api/viz/figure-writer.mdx) | Visualization |
 | [`Clip`](../../api/viz/clip.mdx) | Visualization |
 | [`Color`](../../api/viz/color.mdx) | Visualization |
@@ -61,7 +61,7 @@ The documented classes this example uses most:
 
 - [Log](../../api/base/log.mdx)
 - [ConnectivitySettings](../../api/connectivity/connectivity-settings.mdx)
-- [FiffRawData](../../api/fiff/fiff-raw-data.mdx)
+- [Raw](../../api/fiff/fiff-raw-data.mdx)
 
 ## Source
 
@@ -97,7 +97,7 @@ The documented classes this example uses most:
 #include <mne/base/log.h>
 #include <mne/base/process.h>
 
-#include <mne/fiff/fiff_raw_data.h>
+#include <mne/core/raw.h>
 
 
 #include <mne/mne/mne_epoch_data_list.h>
@@ -268,7 +268,7 @@ int runShortSweep(const QString& sRaw)
     constexpr int kTrials = 20;
     constexpr int kRepeats = 5;
 
-    FiffRawData raw(sRaw.toStdString());
+    Raw raw(sRaw.toStdString());
     MatrixXd data;
     MatrixXd times;
     const int maxSamples = std::ranges::max(sampleCounts);
@@ -355,7 +355,7 @@ int runFullSweep(const QString& sRaw)
 
     MatrixXd matDataOrig, matData;
     MatrixXd times;
-    FiffRawData raw(sRaw.toStdString());
+    Raw raw(sRaw.toStdString());
 
     bool readSuccessful = false;
 

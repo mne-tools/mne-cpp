@@ -219,7 +219,7 @@ bool Info::make_compensator(std::int32_t from, std::int32_t to, Compensation& ct
     } else {
         ctf_comp.data.data = comp_tmp;
     }
-    // FiffRawData applies the compensator only when kind is set.
+    // Raw applies the compensator only when kind is set.
     ctf_comp.kind = to;
 
     return true;

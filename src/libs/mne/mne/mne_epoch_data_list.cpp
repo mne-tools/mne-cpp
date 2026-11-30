@@ -68,7 +68,7 @@ MNEEpochDataList::~MNEEpochDataList()
 
 //=============================================================================================================
 
-MNEEpochDataList MNEEpochDataList::readEpochs(const FiffRawData& raw,
+MNEEpochDataList MNEEpochDataList::readEpochs(const Raw& raw,
                                               const MatrixXi& events,
                                               float tmin,
                                               float tmax,
@@ -341,7 +341,7 @@ void MNEEpochDataList::checkChThreshold(ArtifactRejectionData& inputData)
 
 //=============================================================================================================
 
-FiffEvokedSet MNEEpochDataList::averageCategories(const FiffRawData& raw,
+FiffEvokedSet MNEEpochDataList::averageCategories(const Raw& raw,
                                                   const MatrixXi& events,
                                                   const std::vector<int>& eventCodes,
                                                   const StringList& comments,
@@ -408,7 +408,7 @@ FiffEvokedSet MNEEpochDataList::averageCategories(const FiffRawData& raw,
 
 //=============================================================================================================
 
-Evoked MNEEpochDataList::computeAverage(const FiffRawData& raw,
+Evoked MNEEpochDataList::computeAverage(const Raw& raw,
                                         const MatrixXi& matEvents,
                                         float fTMinS,
                                         float fTMaxS,

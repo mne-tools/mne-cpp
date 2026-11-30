@@ -26,8 +26,9 @@
 #include <mne/core/channel_name.h>
 #include <mne/fiff/fiff_constants.h>
 #include <mne/fiff/fiff_file.h>
-#include <mne/fiff/fiff_raw_data.h>
+#include <mne/core/raw.h>
 #include <mne/fiff/fiff_stream.h>
+#include <mne/fiff/fiff_raw_io.h>
 
 //=============================================================================================================
 // STL INCLUDES
@@ -123,10 +124,10 @@ AcqExpected<Config> parseConfig(const AcqUri& uri)
 }
 
 /** @return The stream format of the file's data buffers; all must share one type. */
-AcqExpected<AcqSampleFormat> nativeFormat(const FiffRawData& raw)
+AcqExpected<AcqSampleFormat> nativeFormat(const Raw& raw)
 {
     fiff_int_t type = -1;
-    for (const FiffRawDir& dir : raw.rawdir) {
+    for (const FiffRawDir& dir : fiff_raw_source(raw)->rawdir) {
         if (dir.ent.kind == -1) {
             continue; // skip
         }
@@ -263,7 +264,7 @@ private:
         if (!std::filesystem::exists(mne::path_from_utf8(m_config.path))) {
             return {AcqErrorCode::DeviceNotFound, "fiff://" + m_config.path + ": no such file"};
         }
-        auto raw = FiffRawData::read(m_config.path);
+        auto raw = read_raw_fif(m_config.path);
         if (!raw) {
             return {AcqErrorCode::UnsupportedFormat, m_config.path + " is not a raw FIFF file: " + raw.error().what()};
         }
@@ -279,7 +280,7 @@ private:
         m_sfreq = static_cast<double>(m_raw.info.sfreq);
         m_length = static_cast<std::uint64_t>(static_cast<std::int64_t>(m_raw.last_samp) - m_raw.first_samp + 1);
         std::size_t largest = 0;
-        for (const FiffRawDir& dir : m_raw.rawdir) {
+        for (const FiffRawDir& dir : fiff_raw_source(m_raw)->rawdir) {
             m_starts.push_back(static_cast<std::uint64_t>(dir.first - m_raw.first_samp));
             largest = std::max(largest, static_cast<std::size_t>(dir.nsamp));
         }
@@ -323,7 +324,7 @@ private:
         if (index == m_loaded) {
             return {};
         }
-        const FiffRawDir& dir = m_raw.rawdir[index];
+        const FiffRawDir& dir = fiff_raw_source(m_raw)->rawdir[index];
         if (dir.ent.kind != -1) {
             const auto bytes = static_cast<std::size_t>(dir.nsamp) * m_frameBytes;
             if (!m_file.is_open()) {
@@ -357,7 +358,7 @@ private:
             if (const AcqError error = loadBuffer(index); !error.ok()) {
                 return error;
             }
-            const FiffRawDir& dir = m_raw.rawdir[index];
+            const FiffRawDir& dir = fiff_raw_source(m_raw)->rawdir[index];
             const std::uint64_t offset = sample - m_starts[index];
             const std::size_t take = static_cast<std::size_t>(
                 std::min<std::uint64_t>(count, static_cast<std::uint64_t>(dir.nsamp) - offset));
@@ -384,7 +385,7 @@ private:
             if (const AcqError error = loadBuffer(index); !error.ok()) {
                 return error;
             }
-            const FiffRawDir& dir = m_raw.rawdir[index];
+            const FiffRawDir& dir = fiff_raw_source(m_raw)->rawdir[index];
             for (std::size_t i = 0; i < static_cast<std::size_t>(dir.nsamp); ++i, ++sample) {
                 std::int64_t value = 0;
                 if (dir.ent.kind != -1) {
@@ -534,7 +535,7 @@ private:
     Config m_config;
     std::string m_uri;
     std::ifstream m_file;
-    FiffRawData m_raw;
+    Raw m_raw;
     std::vector<std::uint64_t> m_starts; // first file sample of every buffer, relative to first_samp
     std::vector<std::byte> m_bytes;      // the loaded buffer in host byte order
     std::size_t m_loaded = static_cast<std::size_t>(-1);

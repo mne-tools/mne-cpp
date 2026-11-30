@@ -36,6 +36,7 @@
 #include <mne/viz/views/trace_geometry.h>
 #include <mne/viz/views/trace_markers.h>
 #include <mne/viz/views/trace_view.h>
+#include <mne/fiff/fiff_raw_io.h>
 
 //=============================================================================================================
 // QT INCLUDES
@@ -199,7 +200,7 @@ int main(int argc, char* argv[])
 
     // Init data loading and writing
 
-    std::shared_ptr<FiffRawData> pRaw = std::make_shared<FiffRawData>(parser.value(inputOption).toStdString());
+    std::shared_ptr<Raw> pRaw = std::make_shared<Raw>(read_raw_fif(parser.value(inputOption).toStdString()).value());
 
     // Only filter MEG and EEG channels
     RowVectorXi picks = pRaw->info.pick_types(true, false, false);
@@ -226,7 +227,7 @@ int main(int argc, char* argv[])
     const double sfreq = pRaw->info.sfreq;
 
     // Three seconds of the first six MEG channels, read from the input and from the written file
-    const FiffRawData filtered(parser.value(outputOption).toStdString());
+    const Raw filtered = read_raw_fif(parser.value(outputOption).toStdString()).value();
     const RowVectorXi shown = picks.head(std::min<Index>(6, picks.size()));
     const int offset = static_cast<int>(std::lround(20.0 * sfreq));
     const int length = static_cast<int>(std::lround(3.0 * sfreq));

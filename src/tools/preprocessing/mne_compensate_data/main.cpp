@@ -16,13 +16,14 @@
 //=============================================================================================================
 
 #include <mne/fiff/fiff.h>
-#include <mne/fiff/fiff_raw_data.h>
+#include <mne/core/raw.h>
 #include <mne/core/info.h>
 #include <mne/core/compensation.h>
 #include <mne/fiff/fiff_stream.h>
 #include <mne/base/command_line.h>
 #include <mne/base/log.h>
 #include <mne/base/string_utils.h>
+#include <mne/fiff/fiff_raw_io.h>
 
 //=============================================================================================================
 // EIGEN INCLUDES
@@ -82,12 +83,12 @@ int main(int argc, char* argv[])
     }
 
     // Open input file
-    auto rawRead = FiffRawData::read(path_from_utf8(inFile));
+    auto rawRead = read_raw_fif(path_from_utf8(inFile));
     if (!rawRead || rawRead->info.empty()) {
         Log::critical("Cannot read raw data from: {}", inFile);
         return 1;
     }
-    FiffRawData& raw = *rawRead;
+    Raw& raw = *rawRead;
 
     int currentComp = raw.info.get_current_comp();
     Log::info("Current compensation grade: {}", currentComp);

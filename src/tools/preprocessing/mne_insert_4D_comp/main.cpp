@@ -21,6 +21,7 @@
 #include <mne/base/log.h>
 #include <mne/base/string_utils.h>
 #include <mne/fiff/fiff_stream.h>
+#include <mne/fiff/fiff_raw_io.h>
 
 //=============================================================================================================
 // EIGEN INCLUDES
@@ -247,12 +248,12 @@ int main(int argc, char* argv[])
     //
     // Read input FIFF
     //
-    auto rawRead = FiffRawData::read(path_from_utf8(inFile));
+    auto rawRead = read_raw_fif(path_from_utf8(inFile));
     if (!rawRead || rawRead->info.empty()) {
         Log::critical("Failed to read input FIFF: {}", inFile);
         return 1;
     }
-    FiffRawData& raw = *rawRead;
+    Raw& raw = *rawRead;
     Log::info("Read input: {} channels at {:.1f} Hz", raw.info.nchan, raw.info.sfreq);
 
     //

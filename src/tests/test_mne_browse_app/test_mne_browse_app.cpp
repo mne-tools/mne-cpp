@@ -30,7 +30,7 @@
 #include <mne/viz/backends/qt/kit/surfaceview.h>
 #include <mne/fiff/fiff_cov.h>
 #include <mne/fiff/fiff_evoked_set.h>
-#include <mne/fiff/fiff_raw_data.h>
+#include <mne/core/raw.h>
 #include <mne/fiff/fiff_events.h>
 #include <mne/fiff/fiff_stream.h>
 #include <mne/fiff/fiff_dir_node.h>
@@ -40,6 +40,7 @@
 #include <mne/mne/mne_inverse_operator.h>
 #include <mne/inv/inv_source_estimate.h>
 #include <mne/mna/mna_project.h>
+#include <mne/fiff/fiff_raw_io.h>
 
 //=============================================================================================================
 // QT INCLUDES
@@ -474,7 +475,7 @@ void TestMneBrowseApp::writesRawCopyButNotOverItsSource()
     window->hide();
     QCoreApplication::processEvents();
 
-    mne::FiffRawData source(sourcePath.toStdString());
+    mne::Raw source = read_raw_fif(sourcePath.toStdString()).value();
     Eigen::MatrixXd sourceData, times;
     QVERIFY(source.read_raw_segment(sourceData, times));
     const int meg = static_cast<int>(mne::index_of(source.info.ch_names, "MEG 1332"));
@@ -482,7 +483,7 @@ void TestMneBrowseApp::writesRawCopyButNotOverItsSource()
     const int eog = static_cast<int>(mne::index_of(source.info.ch_names, "EOG 061"));
     QVERIFY(meg >= 0 && eeg >= 0 && eog >= 0);
     for (const QString& path : {copyPath, filteredPath}) {
-        mne::FiffRawData written(path.toStdString());
+        mne::Raw written = read_raw_fif(path.toStdString()).value();
         QCOMPARE(written.info.nchan, source.info.nchan);
         QCOMPARE(written.first_samp, source.first_samp);
         QCOMPARE(written.last_samp, source.last_samp);
@@ -581,7 +582,7 @@ void TestMneBrowseApp::exportsSourceEstimatesLikePython()
     {
         const mne::MNEForwardSolution fwd(fwdPath.toStdU16String());
         mne::MNEInverseOperator inv = mne::MNEInverseOperator::make_inverse_operator(
-            mne::FiffRawData(rawPath.toStdString()).info, fwd, mne::FiffCov(covPath.toStdString()), 0.2f, 0.8f);
+            mne::read_raw_fif(rawPath.toStdString()).value().info, fwd, mne::FiffCov(covPath.toStdString()), 0.2f, 0.8f);
         QVERIFY(inv.write(invPath.toStdU16String()));
     }
 
@@ -867,7 +868,7 @@ void TestMneBrowseApp::savesAndOpensProjects()
         window->show();
         return window;
     };
-    const int nchan = mne::FiffRawData(rawPath.toStdString()).info.nchan;
+    const int nchan = mne::read_raw_fif(rawPath.toStdString()).value().info.nchan;
 
     // A binary project embeds the recording
     auto* first = openWindow();

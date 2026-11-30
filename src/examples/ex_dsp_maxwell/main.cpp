@@ -28,7 +28,7 @@
 #include <mne/dsp/sss.h>
 
 #include <mne/fiff/fiff_constants.h>
-#include <mne/fiff/fiff_raw_data.h>
+#include <mne/core/raw.h>
 
 #include <mne/viz/figures/canvas.h>
 #include <mne/viz/figures/figure_writer.h>
@@ -40,6 +40,7 @@
 #include <mne/viz/views/trace_geometry.h>
 #include <mne/viz/views/trace_markers.h>
 #include <mne/viz/views/trace_view.h>
+#include <mne/fiff/fiff_raw_io.h>
 
 //=============================================================================================================
 // QT INCLUDES
@@ -207,7 +208,7 @@ int main(int argc, char* argv[])
                                  QCoreApplication::applicationDirPath() + "/../resources/data/mne-cpp-test-data/MEG/sample/sample_audvis_trunc_raw.fif");
     parser.addOption(rawOption);
     parser.process(app);
-    const FiffRawData raw(parser.value(rawOption).toStdString());
+    const Raw raw = read_raw_fif(parser.value(rawOption).toStdString()).value();
     Info info = raw.info;
     bool ok = info.nchan > 0;
 

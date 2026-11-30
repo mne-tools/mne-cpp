@@ -26,6 +26,7 @@
 #include <mne/core/channel_name.h>
 #include <mne/core/info.h>
 #include <mne/core/named_matrix.h>
+#include <mne/fiff/fiff_raw_io.h>
 
 //=============================================================================================================
 // QT INCLUDES
@@ -119,7 +120,7 @@ void TestMneForwardSolution::computeForward()
     pSettingsMEGEEG->solname = (QCoreApplication::applicationDirPath() + "/../resources/data/mne-cpp-test-data/Result/sample_audvis-meg-eeg-oct-6-fwd.fif").toStdString();
 
 
-    mne::FiffRawData raw(pSettingsMEGEEG->measname);
+    mne::Raw raw = read_raw_fif(pSettingsMEGEEG->measname).value();
     std::shared_ptr<mne::Info> pInfo = std::make_shared<mne::Info>(raw.info);
 
     pSettingsMEGEEG->pInfo = pInfo;

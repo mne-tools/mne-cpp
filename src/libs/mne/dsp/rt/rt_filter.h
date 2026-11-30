@@ -16,7 +16,7 @@
  * The functions in this header wrap @ref mne::FilterKernel and the
  * design back-ends so an incoming raw data file or live data block can be
  * low-pass, high-pass, band-pass or notch-filtered in place with a single
- * call. @ref mne::filterFile "filterFile" streams a @ref mne::FiffRawData source through
+ * call. @ref mne::filterFile "filterFile" streams a @ref mne::Raw source through
  * a user-designed kernel and writes the filtered output to a FIFF file, optionally
  * filtering the channels in parallel on the global thread pool. All cutoff and
  * transition values are specified in Hz — normalisation against the sampling rate
@@ -57,7 +57,7 @@
 
 namespace mne
 {
-class FiffRawData;
+class Raw;
 }
 
 //=============================================================================================================
@@ -72,7 +72,7 @@ namespace mne
  * Creates a user designed filter kernel, filters data from an input file and writes the filtered data to a file.
  *
  * @param[in] path                 The file to write.
- * @param[in] pFiffRawData         The fiff raw data object to read from.
+ * @param[in] pRaw         The fiff raw data object to read from.
  * @param[in] type                 The type of the filter: LPF, HPF, BPF, NOTCH (from enum FilterType).
  * @param[in] dCenterfreq          The center of the frequency.
  * @param[in] dBandwidth           The filter bandwidth. Ignored if FilterType is set to LPF,HPF. If NOTCH/BPF: bandwidth of stop-/passband.
@@ -86,7 +86,7 @@ namespace mne
  * @return Returns true if successful, false otherwise.
  */
 DSPSHARED_EXPORT bool filterFile(const std::filesystem::path& path,
-                                 const std::shared_ptr<mne::FiffRawData>& pFiffRawData,
+                                 const std::shared_ptr<mne::Raw>& pRaw,
                                  int type,
                                  double dCenterfreq,
                                  double dBandwidth,
@@ -103,7 +103,7 @@ DSPSHARED_EXPORT bool filterFile(const std::filesystem::path& path,
  * file.
  *
  * @param[in] path                 The file to write.
- * @param[in] pFiffRawData         The fiff raw data object to read from.
+ * @param[in] pRaw         The fiff raw data object to read from.
  * @param[in] filterKernel         The list of filter kernels to use.
  * @param[in] vecPicks             Channel indexes to filter. Default is filter all channels.
  * @param[in] bUseThreads          Whether to use multiple threads. Default is set to true.
@@ -111,7 +111,7 @@ DSPSHARED_EXPORT bool filterFile(const std::filesystem::path& path,
  * @return Returns true if successful, false otherwise.
  */
 DSPSHARED_EXPORT bool filterFile(const std::filesystem::path& path,
-                                 const std::shared_ptr<mne::FiffRawData>& pFiffRawData,
+                                 const std::shared_ptr<mne::Raw>& pRaw,
                                  const mne::FilterKernel& filterKernel,
                                  const Eigen::RowVectorXi& vecPicks = Eigen::RowVectorXi(),
                                  bool bUseThreads = false);
@@ -204,7 +204,7 @@ DSPSHARED_EXPORT Eigen::MatrixXd filterDataBlock(const Eigen::MatrixXd& matData,
  *
  * @return The filtered, averaged evoked data.
  */
-DSPSHARED_EXPORT mne::Evoked computeFilteredAverage(const mne::FiffRawData& raw,
+DSPSHARED_EXPORT mne::Evoked computeFilteredAverage(const mne::Raw& raw,
                                                     const Eigen::MatrixXi& matEvents,
                                                     float fTMinS,
                                                     float fTMaxS,

@@ -22,7 +22,7 @@
  * its @ref mne::FiffId, the list of @ref mne::FiffDirEntry records that live
  * directly inside its block, and a list of child @ref mne::FiffDirNode
  * sub-blocks. Together with the random-access directory at the tail of
- * the file this lets every downstream reader (@ref mne::FiffRawData,
+ * the file this lets every downstream reader (@ref mne::Raw,
  * @ref mne::Evoked, @ref mne::Info, @ref mne::FiffCov, ...) navigate to its
  * block of interest with one call to @ref mne::FiffDirNode::dir_tree_find "FiffDirNode::dir_tree_find"
  * rather than rescanning the tag stream.
@@ -73,7 +73,7 @@ class FiffTag;
  * pair in the on-disk tag stream. The full tree is built once by
  * @c FiffStream::make_dir_tree after the directory tag is parsed, and is
  * then traversed by every higher-level reader (@ref Info,
- * @ref FiffRawData, @ref Evoked, @ref FiffCov, ...) via
+ * @ref Raw, @ref Evoked, @ref FiffCov, ...) via
  * @ref dir_tree_find. The static @ref copy_tree helper streams an entire
  * sub-tree from one @ref FiffStream to another preserving block IDs,
  * which is how MNE-CPP writes derived files that keep provenance back to

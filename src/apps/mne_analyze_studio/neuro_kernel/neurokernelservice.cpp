@@ -16,7 +16,7 @@
 
 #include <Eigen/Core>
 
-#include <mne/fiff/fiff_raw_data.h>
+#include <mne/core/raw.h>
 #include <mne/fiff/fiff_stream.h>
 
 #include <jsonrpcmessage.h>
@@ -24,6 +24,7 @@
 
 #include <mne/dsp/welch_psd.h>
 #include <mne/base/string_utils.h>
+#include <mne/fiff/fiff_raw_io.h>
 
 #include <QJsonArray>
 #include <QFile>
@@ -183,13 +184,13 @@ QJsonObject NeuroKernelService::handleToolCallUnchecked(const QJsonObject& param
                 {"message", QString("Neuro-Kernel could not find raw file: %1").arg(filePath)}};
         }
 
-        auto rawRead = mne::FiffRawData::read(filePath.toStdU16String());
+        auto rawRead = mne::read_raw_fif(filePath.toStdU16String());
         if (!rawRead) {
             return QJsonObject{
                 {"status", "error"},
                 {"message", QString("Neuro-Kernel could not parse raw file: %1").arg(filePath)}};
         }
-        mne::FiffRawData raw = std::move(*rawRead);
+        mne::Raw raw = std::move(*rawRead);
         const int requestedFrom = arguments.value("from_sample").toInt(raw.first_samp);
         const int requestedTo = arguments.value("to_sample").toInt(raw.last_samp);
         const int fromSample = std::max<int>(raw.first_samp, requestedFrom);
@@ -269,13 +270,13 @@ QJsonObject NeuroKernelService::handleToolCallUnchecked(const QJsonObject& param
                 {"message", QString("Neuro-Kernel could not find raw file: %1").arg(filePath)}};
         }
 
-        auto rawRead = mne::FiffRawData::read(filePath.toStdU16String());
+        auto rawRead = mne::read_raw_fif(filePath.toStdU16String());
         if (!rawRead) {
             return QJsonObject{
                 {"status", "error"},
                 {"message", QString("Neuro-Kernel could not parse raw file: %1").arg(filePath)}};
         }
-        mne::FiffRawData raw = std::move(*rawRead);
+        mne::Raw raw = std::move(*rawRead);
 
         const int requestedFrom = arguments.value("from_sample").toInt(raw.first_samp);
         const int requestedTo = arguments.value("to_sample").toInt(raw.last_samp);
@@ -355,13 +356,13 @@ QJsonObject NeuroKernelService::handleToolCallUnchecked(const QJsonObject& param
                 {"message", QString("Neuro-Kernel could not find raw file: %1").arg(filePath)}};
         }
 
-        auto rawRead = mne::FiffRawData::read(filePath.toStdU16String());
+        auto rawRead = mne::read_raw_fif(filePath.toStdU16String());
         if (!rawRead) {
             return QJsonObject{
                 {"status", "error"},
                 {"message", QString("Neuro-Kernel could not parse raw file: %1").arg(filePath)}};
         }
-        mne::FiffRawData raw = std::move(*rawRead);
+        mne::Raw raw = std::move(*rawRead);
 
         const int requestedFrom = arguments.value("from_sample").toInt(raw.first_samp);
         const int requestedTo = arguments.value("to_sample").toInt(raw.last_samp);
@@ -427,13 +428,13 @@ QJsonObject NeuroKernelService::handleToolCallUnchecked(const QJsonObject& param
                 {"message", QString("Neuro-Kernel could not find raw file: %1").arg(filePath)}};
         }
 
-        auto rawRead = mne::FiffRawData::read(filePath.toStdU16String());
+        auto rawRead = mne::read_raw_fif(filePath.toStdU16String());
         if (!rawRead) {
             return QJsonObject{
                 {"status", "error"},
                 {"message", QString("Neuro-Kernel could not parse raw file: %1").arg(filePath)}};
         }
-        mne::FiffRawData raw = std::move(*rawRead);
+        mne::Raw raw = std::move(*rawRead);
 
         const int requestedFrom = arguments.value("from_sample").toInt(raw.first_samp);
         const int requestedTo = arguments.value("to_sample").toInt(raw.last_samp);

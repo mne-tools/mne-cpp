@@ -9,7 +9,7 @@
  * @date     May 2026
  * @brief    Implementation of the static epoch-cutting helpers declared in @ref epochs.h.
  *
- * Slices a @ref FiffRawData into fixed-length, event-aligned epochs
+ * Slices a @ref Raw into fixed-length, event-aligned epochs
  * respecting both annotation-driven bad segments and peak-to-peak /
  * flatness rejection. Parity with @c mne.Epochs construction.
  */

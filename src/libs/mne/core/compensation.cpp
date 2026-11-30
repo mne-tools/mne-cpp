@@ -11,7 +11,7 @@
  * @date     October 2012
  * @brief    Implementation of @ref Compensation: read / write of FIFFB_MNE_CTF_COMP_DATA blocks and the gradient-compensation matrix algebra.
  *
- * Implements the matrix lookups used by @c FiffRawData::compensate to
+ * Implements the matrix lookups used by @c Raw::compensate to
  * shift continuous data between CTF software-compensation grades.
  */
 

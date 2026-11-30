@@ -21,7 +21,7 @@
 #include <mne/core/channel_name.h>
 #include <mne/fiff/fiff_cov.h>
 #include <mne/fiff/fiff_evoked_set.h>
-#include <mne/fiff/fiff_raw_data.h>
+#include <mne/core/raw.h>
 #include <mne/fiff/fiff_stream.h>
 #include <mne/fiff/fiff_dir_node.h>
 #include <mne/fiff/fiff_tag.h>
@@ -29,6 +29,7 @@
 #include <mne/mne/mne_bem.h>
 #include <mne/mne/mne_forward_solution.h>
 #include <mne/fiff/fiff_trans_io.h>
+#include <mne/fiff/fiff_raw_io.h>
 
 //=============================================================================================================
 // QT INCLUDES
@@ -358,7 +359,7 @@ private slots:
         if (!QFile::exists(rawFile))
             QSKIP("Raw data not available");
 
-        mne::FiffRawData sourceRaw(rawFile.toStdString());
+        mne::Raw sourceRaw = mne::read_raw_fif(rawFile.toStdString()).value();
         QVERIFY(!sourceRaw.info.empty());
         Eigen::MatrixXd sourceData;
         Eigen::MatrixXd sourceTimes;
@@ -379,7 +380,7 @@ private slots:
         QCOMPARE(m_lastExitStatus, QProcess::NormalExit);
         QVERIFY2(m_lastExitCode == 0, qPrintable(output));
 
-        mne::FiffRawData mergedRaw(outFile.toStdString());
+        mne::Raw mergedRaw = mne::read_raw_fif(outFile.toStdString()).value();
         QVERIFY(!mergedRaw.info.empty());
         QCOMPARE(mergedRaw.info.nchan, sourceRaw.info.nchan + 2);
         QCOMPARE(mergedRaw.first_samp, sourceRaw.first_samp);
@@ -526,7 +527,7 @@ private slots:
         if (!QFile::exists(rawFile))
             QSKIP("Raw data not available");
 
-        mne::FiffRawData inputRaw(rawFile.toStdString());
+        mne::Raw inputRaw = mne::read_raw_fif(rawFile.toStdString()).value();
         QVERIFY(!inputRaw.info.empty());
         const int firstSample = inputRaw.first_samp;
 
@@ -547,7 +548,7 @@ private slots:
         QCOMPARE(m_lastExitCode, 0);
         QVERIFY(QFileInfo(outFile).size() > 0);
 
-        mne::FiffRawData outputRaw(outFile.toStdString());
+        mne::Raw outputRaw = mne::read_raw_fif(outFile.toStdString()).value();
         QVERIFY(!outputRaw.info.empty());
         QCOMPARE(outputRaw.first_samp, firstSample);
         int stimIndex = -1;
@@ -586,7 +587,7 @@ private slots:
             const QString output = runTool("mne_fix_stim14", {path});
             QVERIFY2(m_lastProcessFinished && m_lastExitCode == 0, qPrintable(output));
 
-            mne::FiffRawData raw(path.toStdString());
+            mne::Raw raw = mne::read_raw_fif(path.toStdString()).value();
             QCOMPARE(raw.info.chs[1].range, 1.0f);
             Eigen::MatrixXd fixed, times;
             QVERIFY(raw.read_raw_segment(fixed, times));
@@ -629,7 +630,7 @@ private slots:
             const QString output = runTool("mne_fix_stim14", {"--32", path});
             QVERIFY2(m_lastProcessFinished && m_lastExitCode == 0, qPrintable(output));
 
-            mne::FiffRawData raw(path.toStdString());
+            mne::Raw raw = mne::read_raw_fif(path.toStdString()).value();
             Eigen::MatrixXd fixed, times;
             QVERIFY(raw.read_raw_segment(fixed, times));
             QCOMPARE(fixed.row(0), data.row(0));
@@ -659,7 +660,7 @@ private slots:
         const QString path = m_tempDir.filePath("skips-raw.fif");
         QVERIFY(writeTriggerRaw(path, FIFFT_INT, {"EEG 001"}, data, 1.0f, 1));
         const auto samples = [&path] {
-            mne::FiffRawData raw(path.toStdString());
+            mne::Raw raw = mne::read_raw_fif(path.toStdString()).value();
             return raw.last_samp - raw.first_samp + 1;
         };
         const auto kinds = [&path] {
@@ -865,7 +866,7 @@ private slots:
         runTool("mne_eximia2fiff", {"--nxe", QStringLiteral(TOOL_DATA_DIR "/eximia.nxe"), "--out", outPath});
         QCOMPARE(m_lastExitCode, 0);
 
-        mne::FiffRawData raw(outPath.toStdString());
+        mne::Raw raw = mne::read_raw_fif(outPath.toStdString()).value();
         QCOMPARE(raw.info.sfreq, 1450.0);
         QCOMPARE(raw.info.nchan, 64);
         QCOMPARE(raw.last_samp - raw.first_samp + 1, 100);
@@ -910,7 +911,7 @@ private slots:
         runTool("mne_eximia2fiff", {"--nxe", QStringLiteral(TOOL_DATA_DIR "/eximia.nxe"), "--dig", digPath, "--out", outPath});
         QCOMPARE(m_lastExitCode, 0);
 
-        mne::FiffRawData raw(outPath.toStdString());
+        mne::Raw raw = mne::read_raw_fif(outPath.toStdString()).value();
         QCOMPARE(raw.info.dig.size(), 4);
         for (const mne::DigPoint& p : raw.info.dig)
             QCOMPARE(p.coord_frame, FIFFV_COORD_HEAD);
@@ -2973,7 +2974,7 @@ private slots:
         if (!QFile::exists(rawFile))
             QSKIP("Raw data not available");
 
-        const mne::FiffRawData raw(rawFile.toStdString());
+        const mne::Raw raw = mne::read_raw_fif(rawFile.toStdString()).value();
         QVERIFY(!raw.info.empty());
         int megCount = 0;
         int eegCount = 0;

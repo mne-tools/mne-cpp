@@ -58,7 +58,7 @@ namespace mne
  *
  * Field-for-field counterpart of one row of @c mne.Annotations in
  * MNE-Python. Onset is given in seconds relative to the recording start
- * (matching the @c first_samp / @c sfreq convention of @ref FiffRawData).
+ * (matching the @c first_samp / @c sfreq convention of @ref Raw).
  *
  * @snippet ex_fiff_api/main.cpp fiff_annotations_usage
  */

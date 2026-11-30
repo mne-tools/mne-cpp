@@ -44,7 +44,7 @@ The documented classes this example uses most:
 | [`Canvas`](../../api/viz/canvas.mdx) | Visualization |
 | [`Clip`](../../api/viz/clip.mdx) | Visualization |
 | [`FiffIO`](../../api/fiff/fiff-io.mdx) | FIFF I/O |
-| [`FiffRawData`](../../api/fiff/fiff-raw-data.mdx) | FIFF I/O |
+| [`Raw`](../../api/fiff/fiff-raw-data.mdx) | FIFF I/O |
 
 ## Used in the API reference
 
@@ -330,8 +330,8 @@ int main(int argc, char* argv[])
     //! [fiff_io_figure]
     // The segment read above and the same segment of the written copy
     if (written && viz::FigureWriter::enabled()) {
-        const FiffRawData& raw = *p_fiffIO.raw[0];
-        FiffRawData copy(out.parent_path() / "sample_out_raw-0.fif");
+        const Raw& raw = *p_fiffIO.raw[0];
+        Raw copy(out.parent_path() / "sample_out_raw-0.fif");
         MatrixXd copied;
         MatrixXd copiedTimes;
         if (copy.read_raw_segment_times(copied, copiedTimes, 100, 102) && copied.rows() == data.rows()) {

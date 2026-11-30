@@ -11,8 +11,9 @@
 #include <mne/dsp/filterkernel.h>
 #include <mne/dsp/rt/rt_filter.h>
 #include <mne/dsp/rt/rt_detect_trigger.h>
-#include <mne/fiff/fiff_raw_data.h>
+#include <mne/core/raw.h>
 #include <mne/core/info.h>
+#include <mne/fiff/fiff_raw_io.h>
 
 using namespace mne;
 using namespace Eigen;
@@ -187,7 +188,7 @@ private slots:
         if (!QFile::exists(rawPath)) {
             QSKIP("Sample raw file not found");
         }
-        std::shared_ptr<FiffRawData> raw(new FiffRawData(rawPath.toStdString()));
+        auto raw = std::make_shared<Raw>(read_raw_fif(rawPath.toStdString()).value());
 
         QTemporaryDir tmpDir;
         QVERIFY(tmpDir.isValid());
@@ -200,7 +201,7 @@ private slots:
         QVERIFY(ok);
 
         // Same samples, and the channels not picked are copied unchanged at their own times
-        FiffRawData filtered(outPath.toStdString());
+        Raw filtered = read_raw_fif(outPath.toStdString()).value();
         QCOMPARE(filtered.first_samp, raw->first_samp);
         QCOMPARE(filtered.last_samp, raw->last_samp);
         MatrixXd a, b, t;

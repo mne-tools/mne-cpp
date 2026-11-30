@@ -20,7 +20,7 @@
 #include <mne/base/log.h>
 
 #include <mne/fiff/fiff.h>
-#include <mne/fiff/fiff_raw_data.h>
+#include <mne/core/raw.h>
 #include <mne/core/evoked.h>
 #include <mne/fiff/fiff_cov.h>
 #include <mne/core/info.h>
@@ -34,6 +34,7 @@
 #include <mne/inv/beamformer/inv_beamformer_settings.h>
 #include <mne/inv/inv_source_estimate.h>
 #include <mne/fiff/fiff_evoked_io.h>
+#include <mne/fiff/fiff_raw_io.h>
 
 //=============================================================================================================
 // QT INCLUDES
@@ -213,7 +214,7 @@ void TestInvBeamformer::initTestCase()
     QString rawPath = m_sDataPath + "/MEG/sample/sample_audvis_trunc_raw.fif";
     QFile rawFile(rawPath);
     if (rawFile.exists()) {
-        FiffRawData raw(rawPath.toStdString());
+        Raw raw = read_raw_fif(rawPath.toStdString()).value();
         m_info = raw.info;
     }
     m_bDataLoaded = !m_fwd.empty() && !m_noiseCov.empty() && m_info.nchan > 0;

@@ -32,6 +32,7 @@
 #include <mne/viz/views/trace_geometry.h>
 #include <mne/viz/views/trace_markers.h>
 #include <mne/viz/views/trace_view.h>
+#include <mne/fiff/fiff_raw_io.h>
 
 //=============================================================================================================
 // QT INCLUDES
@@ -271,8 +272,8 @@ int main(int argc, char* argv[])
     //! [fiff_io_figure]
     // The segment read above and the same segment of the written copy
     if (written && viz::FigureWriter::enabled()) {
-        const FiffRawData& raw = *p_fiffIO.raw[0];
-        FiffRawData copy(out.parent_path() / "sample_out_raw-0.fif");
+        const Raw& raw = *p_fiffIO.raw[0];
+        Raw copy = read_raw_fif(out.parent_path() / "sample_out_raw-0.fif").value();
         MatrixXd copied;
         MatrixXd copiedTimes;
         if (copy.read_raw_segment_times(copied, copiedTimes, 100, 102) && copied.rows() == data.rows()) {

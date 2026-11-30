@@ -20,9 +20,10 @@
 #include <mne/base/log.h>
 #include <mne/base/string_utils.h>
 #include <mne/fiff/fiff_cov.h>
-#include <mne/fiff/fiff_raw_data.h>
+#include <mne/core/raw.h>
 #include <mne/fiff/fiff_evoked_set.h>
 #include <mne/math/matrix_io.h>
+#include <mne/fiff/fiff_raw_io.h>
 
 //=============================================================================================================
 // QT INCLUDES
@@ -52,7 +53,7 @@ QString sampleDataPath()
     return QCoreApplication::applicationDirPath() + "/../resources/data/mne-cpp-test-data/MEG/sample";
 }
 
-MatrixXi deriveStimEvents(const FiffRawData& raw)
+MatrixXi deriveStimEvents(const Raw& raw)
 {
     int stimIdx = -1;
     for (int channelIndex = 0; channelIndex < raw.info.nchan; ++channelIndex) {
@@ -231,7 +232,7 @@ void TestFiffCov::computeFromEpochs_sampleRaw()
         QSKIP("Sample raw file not found");
     }
 
-    FiffRawData raw((sampleDataPath() + "/sample_audvis_trunc_raw.fif").toStdString());
+    Raw raw = read_raw_fif((sampleDataPath() + "/sample_audvis_trunc_raw.fif").toStdString()).value();
     const MatrixXi events = deriveStimEvents(raw);
     QVERIFY(events.rows() > 0);
 
@@ -300,7 +301,7 @@ void TestFiffCov::computeFromEpochs_matchesPython()
     if (!rawFile.exists()) {
         QSKIP("Sample raw file not found");
     }
-    FiffRawData raw((sampleDataPath() + "/sample_audvis_trunc_raw.fif").toStdString());
+    Raw raw = read_raw_fif((sampleDataPath() + "/sample_audvis_trunc_raw.fif").toStdString()).value();
     const MatrixXi events = deriveStimEvents(raw);
 
     RejectionParams rej; // 0 turns a limit off; only the EEG one is under test
@@ -324,7 +325,7 @@ void TestFiffCov::saveRoundTrip_computedCovariance()
         QSKIP("Sample raw file not found");
     }
 
-    FiffRawData raw((sampleDataPath() + "/sample_audvis_trunc_raw.fif").toStdString());
+    Raw raw = read_raw_fif((sampleDataPath() + "/sample_audvis_trunc_raw.fif").toStdString()).value();
     const MatrixXi events = deriveStimEvents(raw);
     QVERIFY(events.rows() > 0);
 

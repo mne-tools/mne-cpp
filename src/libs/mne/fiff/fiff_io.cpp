@@ -16,7 +16,7 @@
  * @date     July 2012
  * @brief    Implementation of @ref FiffIO: one-call FIFF reader/writer that dispatches to the right specialized loader per top-level block.
  *
- * Sniffs the FIFF block tree, instantiates @ref FiffRawData /
+ * Sniffs the FIFF block tree, instantiates @ref Raw /
  * @ref FiffEvokedSet / @ref FiffCov / @ref Info as appropriate and
  * returns shared pointers ready for the rest of the pipeline.
  */
@@ -31,6 +31,7 @@
 #include "fiff_stream.h"
 #include <mne/base/log.h>
 #include <mne/base/string_utils.h>
+#include "fiff_raw_io.h"
 
 //=============================================================================================================
 // STL INCLUDES
@@ -89,7 +90,7 @@ std::shared_ptr<FiffDirNode> FiffIO::readRaw(FiffStream& stream, std::unique_ptr
     if (tree->has_kind(FIFFB_RAW_DATA) || tree->has_kind(FIFFB_PROCESSED_DATA) || tree->has_kind(FIFFB_CONTINUOUS_DATA) ||
         tree->has_kind(FIFFB_SMSH_RAW_DATA)) {
         try {
-            raw.push_back(std::make_shared<FiffRawData>(std::move(rawBytes)));
+            raw.push_back(std::make_shared<Raw>(read_raw_fif(std::move(rawBytes)).value()));
             mne::Log::info("Finished reading raw data!\n");
         } catch (const std::exception& e) {
             mne::Log::warning("[FiffIO::read] Could not read raw data: {}", e.what());
@@ -178,7 +179,7 @@ bool FiffIO::write_raw(const std::filesystem::path& path, fiff_int_t idx) const
     if (idx < 0 || idx >= static_cast<fiff_int_t>(raw.size())) {
         return false;
     }
-    const FiffRawData& data = *raw[idx];
+    const Raw& data = *raw[idx];
     RowVectorXd cals;
     auto outfid = FiffStream::start_writing_raw(path, data.info, cals);
     if (!outfid) {

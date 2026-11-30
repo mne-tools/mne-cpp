@@ -12,15 +12,16 @@
  * @brief    Smoke test for the FiffSimulator → WriteToFile replay path:
  *           verifies that SSP projectors and the bad-channel list survive a full
  *           in-memory FIFF round trip through FiffStream::start_writing_raw +
- *           FiffRawData::read (the exact APIs WriteToFile drives).
+ *           read_raw_fif (the exact APIs WriteToFile drives).
  *           QSKIPped when sample data is not available.
  */
 
 #include <mne/core/info.h>
 #include <mne/core/projection.h>
-#include <mne/fiff/fiff_raw_data.h>
+#include <mne/core/raw.h>
 #include <mne/fiff/fiff_stream.h>
 #include <mne/core/named_matrix.h>
+#include <mne/fiff/fiff_raw_io.h>
 
 #include <Eigen/Core>
 
@@ -78,9 +79,9 @@ void TestFiffSimulatorSsp::sspAndBadsRoundTripThroughFiffWrite()
     // ---------------------------------------------------------------------
     // 1. Read source raw + info, ensure it has SSP projectors and bad chans.
     // ---------------------------------------------------------------------
-    auto srcRead = FiffRawData::read(src.toStdString());
+    auto srcRead = read_raw_fif(src.toStdString());
     QVERIFY2(srcRead.has_value(), srcRead ? "" : srcRead.error().what());
-    FiffRawData srcRaw = std::move(*srcRead);
+    Raw srcRaw = std::move(*srcRead);
 
     const Info srcInfo = srcRaw.info;
     QVERIFY2(!srcInfo.projs.empty(),
@@ -123,7 +124,7 @@ void TestFiffSimulatorSsp::sspAndBadsRoundTripThroughFiffWrite()
     // ---------------------------------------------------------------------
     // 3. Re-read output and compare projectors + bads byte-by-byte.
     // ---------------------------------------------------------------------
-    const FiffRawData outRaw = FiffRawData::read(outPath.toStdString()).value();
+    const Raw outRaw = read_raw_fif(outPath.toStdString()).value();
 
     const Info& outInfo = outRaw.info;
 

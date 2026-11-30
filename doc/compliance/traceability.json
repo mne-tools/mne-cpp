@@ -62,8 +62,8 @@
       "missing_tests": []
     },
     "core": {
-      "classes": 21,
-      "tested": 9,
+      "classes": 23,
+      "tested": 11,
       "untested": [
         "Annotation",
         "ChannelInfo",

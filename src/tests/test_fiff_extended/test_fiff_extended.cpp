@@ -18,10 +18,11 @@
 #include <mne/fiff/fiff_events.h>
 #include <mne/core/evoked.h>
 #include <mne/fiff/fiff_evoked_set.h>
-#include <mne/fiff/fiff_raw_data.h>
+#include <mne/core/raw.h>
 #include <mne/fiff/fiff_stream.h>
 #include <mne/core/dig_point_set.h>
 #include <mne/core/transform.h>
+#include <mne/fiff/fiff_raw_io.h>
 
 using namespace mne;
 using namespace Eigen;
@@ -194,7 +195,7 @@ private slots:
         }
         FiffCov cov(covPath.toStdString());
 
-        FiffRawData raw(rawPath.toStdString());
+        Raw raw = read_raw_fif(rawPath.toStdString()).value();
 
         FiffCov reg = cov.regularize(raw.info, 0.1, 0.1, 0.1, true);
         QCOMPARE(reg.dim, cov.dim);
@@ -210,7 +211,7 @@ private slots:
         FiffCov cov(covPath.toStdString());
 
 
-        FiffRawData raw(rawPath.toStdString());
+        Raw raw = read_raw_fif(rawPath.toStdString()).value();
 
         // prepare_noise_cov requires only MEG+EEG channels that exist in both info and cov
         // Must also exclude bad channels since prepare_noise_cov excludes them internally
@@ -352,7 +353,7 @@ private slots:
         if (!QFile::exists(rawPath)) {
             QSKIP("Sample raw file not found");
         }
-        FiffRawData raw(rawPath.toStdString());
+        Raw raw = read_raw_fif(rawPath.toStdString()).value();
         QVERIFY(raw.info.nchan > 0);
         QVERIFY(raw.info.sfreq > 0);
 
@@ -465,26 +466,26 @@ private slots:
         }
     }
 
-    // === FiffRawData tests ===
-    void testFiffRawDataClear()
+    // === Raw tests ===
+    void testRawClear()
     {
         QString rawPath = dataPath + "/MEG/sample/sample_audvis_trunc_raw.fif";
         if (!QFile::exists(rawPath)) {
             QSKIP("Sample raw file not found");
         }
-        FiffRawData raw(rawPath.toStdString());
+        Raw raw = read_raw_fif(rawPath.toStdString()).value();
         QVERIFY(raw.info.nchan > 0);
         raw.clear();
         QCOMPARE(raw.info.nchan, -1);
     }
 
-    void testFiffRawDataReadSegment()
+    void testRawReadSegment()
     {
         QString rawPath = dataPath + "/MEG/sample/sample_audvis_trunc_raw.fif";
         if (!QFile::exists(rawPath)) {
             QSKIP("Sample raw file not found");
         }
-        FiffRawData raw(rawPath.toStdString());
+        Raw raw = read_raw_fif(rawPath.toStdString()).value();
 
         MatrixXd data;
         MatrixXd times;
@@ -493,13 +494,13 @@ private slots:
         QCOMPARE(data.rows(), raw.info.nchan);
     }
 
-    void testFiffRawDataReadSegmentWithPicks()
+    void testRawReadSegmentWithPicks()
     {
         QString rawPath = dataPath + "/MEG/sample/sample_audvis_trunc_raw.fif";
         if (!QFile::exists(rawPath)) {
             QSKIP("Sample raw file not found");
         }
-        FiffRawData raw(rawPath.toStdString());
+        Raw raw = read_raw_fif(rawPath.toStdString()).value();
 
         RowVectorXi sel(5);
         sel << 0, 1, 2, 3, 4;
@@ -511,13 +512,13 @@ private slots:
         QCOMPARE(data.cols(), 500);
     }
 
-    void testFiffRawDataSaveInfo()
+    void testRawSaveInfo()
     {
         QString rawPath = dataPath + "/MEG/sample/sample_audvis_trunc_raw.fif";
         if (!QFile::exists(rawPath)) {
             QSKIP("Sample raw file not found");
         }
-        FiffRawData raw(rawPath.toStdString());
+        Raw raw = read_raw_fif(rawPath.toStdString()).value();
 
         // Verify info was loaded correctly
         QVERIFY(raw.info.nchan > 0);

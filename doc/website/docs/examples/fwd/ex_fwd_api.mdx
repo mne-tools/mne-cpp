@@ -108,7 +108,7 @@ The documented classes this example uses most:
 #include <mne/base/string_utils.h>
 #include <mne/fiff/fiff_constants.h>
 #include <mne/core/transform.h>
-#include <mne/fiff/fiff_raw_data.h>
+#include <mne/core/raw.h>
 #include <mne/mne/mne_bem.h>
 #include <mne/viz/brain/brain_snapshot.h>
 #include <mne/viz/brain/brainsurface.h>
@@ -370,7 +370,7 @@ int main(int argc, char* argv[])
     bool ok = tmp.isValid();
 
     QFile rawFile(data + "/MEG/sample/sample_audvis_trunc_raw.fif");
-    const FiffRawData raw((data + "/MEG/sample/sample_audvis_trunc_raw.fif").toStdString());
+    const Raw raw((data + "/MEG/sample/sample_audvis_trunc_raw.fif").toStdString());
     std::vector<ChannelInfo> meg;
     std::vector<ChannelInfo> goodMeg;
     std::vector<ChannelInfo> eeg;

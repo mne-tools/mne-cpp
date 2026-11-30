@@ -571,7 +571,7 @@ int main(int argc, char* argv[])
 
     // bring in dev_head transformation and Info
     // Init data loading and writing
-    FiffRawData raw(pSettings->measname);
+    Raw raw(pSettings->measname);
     std::shared_ptr<Info> pInfo = std::make_shared<Info>(raw.info);
 
     Transform meg_head_t = pInfo->dev_head_t;

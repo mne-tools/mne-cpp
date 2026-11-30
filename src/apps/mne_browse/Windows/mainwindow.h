@@ -287,14 +287,14 @@ public:
 
     //=========================================================================================================
     /**
-     * Open the currently loaded raw FIFF data as a FiffRawData object.
+     * Open the currently loaded raw FIFF data as a Raw object.
      * Transparently handles WASM (in-memory buffer) and desktop (filesystem) paths.
      *
-     * @param [out] raw         The FiffRawData object to populate.
+     * @param [out] raw         The Raw object to populate.
      * @param [in]  featureName User-facing feature name shown on failure (status bar).
      * @return true when the raw data was opened successfully.
      */
-    bool openFiffRawData(mne::FiffRawData& raw, const QString& featureName = QString());
+    bool openRaw(mne::Raw& raw, const QString& featureName = QString());
 
     //=========================================================================================================
     /**

@@ -24,7 +24,7 @@
 
 #include <mne/core/channel_name.h>
 #include "fiff_evoked_set.h"
-#include "fiff_raw_data.h"
+#include <mne/core/raw.h>
 #include "fiff_stream.h"
 #include "fiff_dir_node.h"
 #include "fiff_tag.h"
@@ -214,7 +214,7 @@ Expected<void> FiffEvents::write_ascii(const std::filesystem::path& path, float 
 
 //=============================================================================================================
 
-Expected<FiffEvents> FiffEvents::find_events(const FiffRawData& raw, std::string_view stim_channel, unsigned int mask, bool leading_edge)
+Expected<FiffEvents> FiffEvents::find_events(const Raw& raw, std::string_view stim_channel, unsigned int mask, bool leading_edge)
 {
     const int index = channel_index(raw.info.ch_names, stim_channel);
     if (index < 0) {
@@ -455,7 +455,7 @@ FiffEvents FiffEvents::find_stim_steps(const MatrixXi& stim_data, int first_samp
 
 //=============================================================================================================
 
-FiffEvents FiffEvents::make_fixed_length(const FiffRawData& raw, int id, double start, double stop, double duration, bool first_samp, double overlap)
+FiffEvents FiffEvents::make_fixed_length(const Raw& raw, int id, double start, double stop, double duration, bool first_samp, double overlap)
 {
     FiffEvents out;
     const double sfreq = raw.info.sfreq;

@@ -28,7 +28,7 @@
 
 #include <mne/fiff/fiff.h>
 #include <mne/fiff/fiff_stream.h>
-#include <mne/fiff/fiff_raw_data.h>
+#include <mne/core/raw.h>
 #include <mne/core/evoked.h>
 #include <mne/fiff/fiff_evoked_set.h>
 #include <mne/fiff/fiff_cov.h>
@@ -68,6 +68,7 @@
 
 #include <mne/fwd/fwd_bem_model.h>
 #include <mne/fiff/fiff_dig_io.h>
+#include <mne/fiff/fiff_raw_io.h>
 #include <algorithm>
 #include <cmath>
 #include <numbers>
@@ -882,7 +883,7 @@ void TestMneLibrary::ctfComp_makeComp()
     if (!compSet)
         QSKIP("No compensation data read");
 
-    FiffRawData raw(rawPath().toStdString());
+    Raw raw = read_raw_fif(rawPath().toStdString()).value();
 
     std::vector<ChannelInfo> compchs;
     for (const auto& ch : raw.info.chs) {
@@ -1373,7 +1374,7 @@ void TestMneLibrary::forwardSolution_restrictGainMatrix()
     if (!QFile::exists(rawPath()))
         QSKIP("Raw file not found");
 
-    FiffRawData raw(rawPath().toStdString());
+    Raw raw = read_raw_fif(rawPath().toStdString()).value();
 
     MatrixXd G = MatrixXd::Ones(raw.info.nchan, 30);
     MNEForwardSolution::restrict_gain_matrix(G, raw.info);
@@ -1392,7 +1393,7 @@ void TestMneLibrary::forwardSolution_prepareForward()
     if (fwd.empty())
         QSKIP("Could not read forward solution");
 
-    FiffRawData raw(rawPath().toStdString());
+    Raw raw = read_raw_fif(rawPath().toStdString()).value();
 
     FiffCov noise_cov(covPath().toStdString());
 
@@ -1458,7 +1459,7 @@ void TestMneLibrary::forwardSolution_computeDepthPrior()
     if (fwd.empty())
         QSKIP("Could not read forward solution");
 
-    FiffRawData raw(rawPath().toStdString());
+    Raw raw = read_raw_fif(rawPath().toStdString()).value();
 
     MNEForwardSolution fwdMeg = fwd.pick_types(true, false);
     if (fwdMeg.empty())
@@ -1485,7 +1486,7 @@ void TestMneLibrary::forwardSolution_pickRegions()
     MNEForwardSolution fwdBoth = fwd.pick_types(true, true);
     QVERIFY(!fwdBoth.empty());
 
-    FiffRawData raw(rawPath().toStdString());
+    Raw raw = read_raw_fif(rawPath().toStdString()).value();
     FiffCov depthPrior = MNEForwardSolution::compute_depth_prior(
         fwd.sol.data, raw.info, (fwd.source_ori == FIFFV_MNE_FIXED_ORI));
     QVERIFY(depthPrior.data.rows() > 0);
@@ -1618,7 +1619,7 @@ void TestMneLibrary::epochData_readEpochs()
 {
     if (!hasData())
         QSKIP("No test data");
-    FiffRawData raw(rawPath().toStdString());
+    Raw raw = read_raw_fif(rawPath().toStdString()).value();
 
     MatrixXi events(5, 3);
     for (int i = 0; i < 5; i++) {
@@ -2060,7 +2061,7 @@ void TestMneLibrary::inverseOp_makeSmallChannelSet()
         QSKIP("Required MNE sample data files not found");
 
     // Read raw info
-    FiffRawData raw(rawPath.toStdString());
+    Raw raw = read_raw_fif(rawPath.toStdString()).value();
     Info info = raw.info;
 
     // Read forward solution

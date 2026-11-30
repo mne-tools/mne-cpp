@@ -16,7 +16,7 @@
 
 #include <workflowgraph.h>
 
-#include <mne/fiff/fiff_raw_data.h>
+#include <mne/core/raw.h>
 #include <mne/fiff/fiff_stream.h>
 #include <mne/dsp/firfilter.h>
 #include <mne/base/string_utils.h>
@@ -27,6 +27,7 @@
 #include <QFile>
 #include <QFileInfo>
 #include <QJsonArray>
+#include <mne/fiff/fiff_raw_io.h>
 
 using namespace MNEANALYZESTUDIO;
 using namespace mne;
@@ -121,13 +122,13 @@ QJsonObject TemporalFilterSkill::executeSkill(const WorkflowNode& nodeState)
     }
 
     // Open FIFF raw data.
-    auto rawRead = FiffRawData::read(inputPath.toStdU16String());
+    auto rawRead = read_raw_fif(inputPath.toStdU16String());
     if (!rawRead) {
         return QJsonObject{
             {"status", "error"},
             {"message", QString("Temporal filter node `%1`: could not parse FIFF file `%2`.").arg(nodeState.uid, inputPath)}};
     }
-    FiffRawData raw = std::move(*rawRead);
+    Raw raw = std::move(*rawRead);
 
     // Read the full raw segment (calibrated physical units).
     MatrixXd data;

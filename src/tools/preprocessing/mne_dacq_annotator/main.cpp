@@ -17,10 +17,11 @@
 
 #include <mne/fiff/fiff.h>
 #include <mne/core/info.h>
-#include <mne/fiff/fiff_raw_data.h>
+#include <mne/core/raw.h>
 #include <mne/base/command_line.h>
 #include <mne/base/log.h>
 #include <mne/base/string_utils.h>
+#include <mne/fiff/fiff_raw_io.h>
 
 //=============================================================================================================
 // EIGEN INCLUDES
@@ -172,12 +173,12 @@ int main(int argc, char* argv[])
     float sfreq = 0.0f;
 
     if (!measFile.empty()) {
-        auto rawRead = FiffRawData::read(path_from_utf8(measFile));
+        auto rawRead = read_raw_fif(path_from_utf8(measFile));
         if (!rawRead || rawRead->info.empty()) {
             Log::critical("Cannot read measurement info from: {}", measFile);
             return 1;
         }
-        FiffRawData& rawData = *rawRead;
+        Raw& rawData = *rawRead;
         sfreq = rawData.info.sfreq;
         Log::info("Measurement: {} channels, sfreq = {:.1f} Hz", rawData.info.nchan, sfreq);
 
@@ -201,7 +202,7 @@ int main(int argc, char* argv[])
         const std::string stimName = parser.value("stim-ch");
         double thresh = toDouble(parser.value("thresh"));
 
-        FiffRawData raw(path_from_utf8(measFile));
+        Raw raw = read_raw_fif(path_from_utf8(measFile)).value();
 
         // Find stimulus channel
         int stimIdx = -1;

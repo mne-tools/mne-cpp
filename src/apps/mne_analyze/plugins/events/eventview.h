@@ -67,7 +67,7 @@ class EventWindowDockWidget;
 namespace mne
 {
 class Info;
-class FiffRawData;
+class Raw;
 }
 
 //=============================================================================================================
@@ -370,7 +370,7 @@ private:
      */
     static QMap<double, QList<int>> detectTriggerCalculations(const QString& sChannelName,
                                                               double dThreshold,
-                                                              const mne::FiffRawData& fiffRaw);
+                                                              const mne::Raw& fiffRaw);
 
     //=========================================================================================================
     /**

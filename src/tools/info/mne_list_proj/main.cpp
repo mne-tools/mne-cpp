@@ -17,7 +17,7 @@
 
 #include <mne/fiff/fiff_stream.h>
 #include <mne/core/info.h>
-#include <mne/fiff/fiff_raw_data.h>
+#include <mne/core/raw.h>
 #include <mne/core/projection.h>
 #include <mne/core/named_matrix.h>
 #include <mne/fiff/fiff_constants.h>
@@ -25,6 +25,7 @@
 #include <mne/base/command_line.h>
 #include <mne/base/log.h>
 #include <mne/base/string_utils.h>
+#include <mne/fiff/fiff_raw_io.h>
 
 //=============================================================================================================
 // STL INCLUDES
@@ -87,12 +88,12 @@ int main(int argc, char* argv[])
     }
 
     // Read measurement info
-    auto rawRead = FiffRawData::read(path_from_utf8(measName));
+    auto rawRead = read_raw_fif(path_from_utf8(measName));
     if (!rawRead) {
         Log::critical("Cannot read {}: {}", measName, rawRead.error().what());
         return 1;
     }
-    FiffRawData& raw = *rawRead;
+    Raw& raw = *rawRead;
 
     if (raw.info.chs.empty()) {
         Log::critical("No channel information found in {}", measName);

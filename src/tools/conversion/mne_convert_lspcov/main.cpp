@@ -18,10 +18,11 @@
 #include <mne/fiff/fiff.h>
 #include <mne/fiff/fiff_cov.h>
 #include <mne/core/info.h>
-#include <mne/fiff/fiff_raw_data.h>
+#include <mne/core/raw.h>
 #include <mne/base/command_line.h>
 #include <mne/base/log.h>
 #include <mne/base/string_utils.h>
+#include <mne/fiff/fiff_raw_io.h>
 
 //=============================================================================================================
 // EIGEN INCLUDES
@@ -262,7 +263,7 @@ int main(int argc, char* argv[])
     //=========================================================================
     // Read measurement info for channel names
     //=========================================================================
-    auto raw = FiffRawData::read(mne::path_from_utf8(measFile));
+    auto raw = read_raw_fif(mne::path_from_utf8(measFile));
     if (!raw || raw->info.empty()) {
         Log::critical("Cannot read measurement info from: {}", measFile);
         return 1;

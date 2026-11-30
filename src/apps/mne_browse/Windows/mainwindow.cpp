@@ -28,6 +28,7 @@
 #include <mne/base/string_utils.h>
 #include <mne/base/thread_pool.h>
 #include <mne/viz/backends/qt/viewers/helpers/channeldatamodel.h>
+#include <mne/fiff/fiff_raw_io.h>
 
 //=============================================================================================================
 // QT INCLUDES
@@ -238,7 +239,7 @@ bool writeFilteredRawFile(const QString& rawFilePath,
                           const QString& outputPath,
                           const MNEBROWSE::SessionFilter& filter)
 {
-    mne::FiffRawData raw(rawFilePath.toStdU16String());
+    mne::Raw raw = read_raw_fif(rawFilePath.toStdU16String()).value();
     if (raw.empty()) {
         mne::Log::warning("[MainWindow] Could not reopen raw data for filtered write {}", rawFilePath.toStdString());
         return false;
@@ -311,7 +312,7 @@ QMap<int, int> countEventsByType(const MatrixXi& events)
     return counts;
 }
 
-bool detectFallbackStimEvents(const mne::FiffRawData& raw,
+bool detectFallbackStimEvents(const mne::Raw& raw,
                               MatrixXi& events,
                               QString& sourceDescription)
 {
@@ -353,7 +354,7 @@ bool populateEventModelFromRaw(const QString& rawFilePath,
         return false;
     }
 
-    mne::FiffRawData raw(rawFilePath.toStdU16String());
+    mne::Raw raw = read_raw_fif(rawFilePath.toStdU16String()).value();
     if (raw.empty()) {
         return false;
     }
@@ -1147,7 +1148,7 @@ bool MainWindow::ensureLegacyRawModelLoaded(const QString& featureName)
 
 //*************************************************************************************************************
 
-bool MainWindow::openFiffRawData(mne::FiffRawData& raw, const QString& featureName)
+bool MainWindow::openRaw(mne::Raw& raw, const QString& featureName)
 {
     const QString label = featureName.isEmpty() ? QStringLiteral("mne_browse") : featureName;
 
@@ -1156,17 +1157,17 @@ bool MainWindow::openFiffRawData(mne::FiffRawData& raw, const QString& featureNa
         statusBar()->showMessage(tr("Load a raw FIF file before using %1.").arg(label), 5000);
         return false;
     }
-    raw = mne::FiffRawData(wasmRawBytes());
+    raw = mne::read_raw_fif(wasmRawBytes()).value();
 #else
     if (m_qFileRaw.fileName().isEmpty() || !QFile::exists(m_qFileRaw.fileName())) {
         statusBar()->showMessage(tr("Load a raw FIF file before using %1.").arg(label), 5000);
         return false;
     }
-    // Re-open the member QFile so FiffRawData's internal FiffStream holds a
+    // Re-open the member QFile so Raw's internal FiffStream holds a
     // valid QIODevice* that outlives this function call.
     if (m_qFileRaw.isOpen())
         m_qFileRaw.close();
-    raw = mne::FiffRawData(m_qFileRaw.fileName().toStdU16String());
+    raw = mne::read_raw_fif(m_qFileRaw.fileName().toStdU16String()).value();
 #endif
 
     if (raw.empty()) {
@@ -2752,7 +2753,7 @@ void MainWindow::openFile()
                                      m_pDataWindow->firstSample(),
                                      m_pDataWindow->lastSample());
 
-                mne::FiffRawData raw(wasmRawBytes());
+                mne::Raw raw = read_raw_fif(wasmRawBytes()).value();
                 MatrixXi events;
                 QString detectedEventSource;
                 if (!raw.empty() && detectFallbackStimEvents(raw, events, detectedEventSource) && events.rows() > 0) {
@@ -3691,8 +3692,8 @@ bool MainWindow::runEvokedComputation(bool promptForSettings)
         ? QStringLiteral("Compute Evoked")
         : QStringLiteral("Recompute Evoked");
 
-    mne::FiffRawData raw;
-    if (!openFiffRawData(raw, title))
+    mne::Raw raw;
+    if (!openRaw(raw, title))
         return false;
 
     MatrixXi events = m_pEventWindow->getEventModel()->getEventMatrix();
@@ -4121,8 +4122,8 @@ void MainWindow::computeSourceEstimate()
 
 void MainWindow::computeCovariance()
 {
-    mne::FiffRawData raw;
-    if (!openFiffRawData(raw, tr("Compute Covariance")))
+    mne::Raw raw;
+    if (!openRaw(raw, tr("Compute Covariance")))
         return;
 
     MatrixXi events = m_pEventWindow->getEventModel()->getEventMatrix();
@@ -4257,8 +4258,8 @@ void MainWindow::computeCovariance()
 
 void MainWindow::computeIca()
 {
-    mne::FiffRawData raw;
-    if (!openFiffRawData(raw, tr("Compute ICA")))
+    mne::Raw raw;
+    if (!openRaw(raw, tr("Compute ICA")))
         return;
 
     // Read all data

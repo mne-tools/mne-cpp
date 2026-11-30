@@ -77,11 +77,12 @@ int main(int argc, char* argv[])
     parser.process(argc, argv, "%{ProjectName}", "");
 
     const std::filesystem::path input = path_from_utf8(parser.value("fileIn"));
-    const FiffRawData raw(input);
-    if (raw.empty()) {
+    const Expected<Raw> read = read_raw_fif(input);
+    if (!read || read->empty()) {
         std::println(stderr, "Could not read {}", input.string());
         return EXIT_FAILURE;
     }
+    const Raw& raw = *read;
 
     // The good EEG channels of the first seconds
     const RowVectorXi picks = raw.info.pick_types(false, true, false, {}, raw.info.bads);

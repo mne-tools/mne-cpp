@@ -22,7 +22,7 @@
 #include <mne/fiff/fiff_constants.h>
 #include <mne/core/channel_info.h>
 #include <mne/core/evoked.h>
-#include <mne/fiff/fiff_proj_compute.h>
+#include <mne/core/projection.h>
 
 //=============================================================================================================
 // EIGEN INCLUDES
@@ -136,7 +136,7 @@ std::vector<Projection> exgProjectors(const MatrixXd& data, const Info& info, do
     evoked.nave = nave;
     evoked.data = sum / nave;
     evoked.times = RowVectorXf::LinSpaced(last - first + 1, static_cast<float>(first / sf), static_cast<float>(last / sf));
-    std::vector<Projection> exg = compute_proj_evoked(evoked, p.nGrad, p.nMag, p.nEeg);
+    std::vector<Projection> exg = Projection::compute_from_evoked(evoked, p.nGrad, p.nMag, p.nEeg);
     for (Projection& proj : exg) {
         proj.desc = mode + "-" + proj.desc;
     }

@@ -53,9 +53,10 @@
 #include <mne/fiff/fiff_cov.h>
 #include <mne/core/evoked.h>
 #include <mne/core/channel_name.h>
-#include <mne/fiff/fiff_raw_data.h>
+#include <mne/core/raw.h>
 #include <mne/fs/fs_label.h>
 #include <mne/fiff/fiff_evoked_io.h>
+#include <mne/fiff/fiff_raw_io.h>
 
 //=============================================================================================================
 // QT INCLUDES
@@ -434,7 +435,7 @@ void TestInvEloretaPython::applyInverseRaw_matchesPython()
     QFETCH(double, value10_5);
     QFETCH(double, value60_50);
 
-    const FiffRawData raw(data("MEG/sample/sample_audvis_trunc_raw.fif").toStdString());
+    const Raw raw = read_raw_fif(data("MEG/sample/sample_audvis_trunc_raw.fif").toStdString()).value();
     const int from = raw.first_samp + 1000;
 
     const InvSourceEstimate stc = apply_inverse_raw(raw, m_loose, 1.0f / 9.0f, method.toStdString(), from, from + 99);

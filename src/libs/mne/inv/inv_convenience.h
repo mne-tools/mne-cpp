@@ -62,7 +62,7 @@ class MNEForwardSolution;
 namespace mne
 {
 class Evoked;
-class FiffRawData;
+class Raw;
 class FiffCov;
 class Info;
 }
@@ -121,7 +121,7 @@ INVSHARED_EXPORT std::vector<InvSourceEstimate> apply_inverse_epochs(
  * @return Source estimate spanning the requested time range.
  */
 INVSHARED_EXPORT InvSourceEstimate apply_inverse_raw(
-    const mne::FiffRawData& raw,
+    const mne::Raw& raw,
     const mne::MNEInverseOperator& inverse,
     float lambda2,
     std::string_view method = "dSPM",

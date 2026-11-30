@@ -19,7 +19,8 @@
 #include <mne/base/log.h>
 #include <mne/base/string_utils.h>
 #include <mne/inv/hpi/inv_sensor_set.h>
-#include <mne/fiff/fiff_raw_data.h>
+#include <mne/core/raw.h>
+#include <mne/fiff/fiff_raw_io.h>
 #include <mne/fwd/fwd_coil_set.h>
 
 //=============================================================================================================
@@ -96,7 +97,7 @@ void TestSensorSet::initTestCase()
     m_pCoilDefinitions = std::shared_ptr<FwdCoilSet>(FwdCoilSet::read_coil_defs(qPath.toStdU16String()).release());
 
     // Setup for reading the raw data
-    FiffRawData raw = FiffRawData((QCoreApplication::applicationDirPath() + "/../resources/data/mne-cpp-test-data/MEG/sample/test_hpiFit_raw.fif").toStdString());
+    Raw raw = read_raw_fif((QCoreApplication::applicationDirPath() + "/../resources/data/mne-cpp-test-data/MEG/sample/test_hpiFit_raw.fif").toStdString()).value();
     std::shared_ptr<Info> pInfo = std::make_shared<Info>(raw.info);
 
     // create meg channel list

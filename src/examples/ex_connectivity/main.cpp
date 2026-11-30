@@ -29,7 +29,7 @@
 #include <mne/connectivity/connectivity.h>
 #include <mne/connectivity/connectivitysettings.h>
 #include <mne/connectivity/network/network.h>
-#include <mne/fiff/fiff_raw_data.h>
+#include <mne/core/raw.h>
 #include <mne/fs/fs_label.h>
 #include <mne/fs/fs_annotationset.h>
 #include <mne/fs/fs_surfaceset.h>
@@ -49,6 +49,7 @@
 #include <mne/viz/figures/font_library.h>
 #include <mne/viz/figures/font_text_metrics.h>
 #include <mne/viz/figures/image_plot.h>
+#include <mne/fiff/fiff_raw_io.h>
 
 //=============================================================================================================
 // QT INCLUDES
@@ -331,7 +332,7 @@ int main(int argc, char* argv[])
     fiff_int_t dest_comp = 0;
 
     // Create sensor level data
-    FiffRawData raw(sRaw.toStdString());
+    Raw raw = read_raw_fif(sRaw.toStdString()).value();
 
     int samplesToCutOut = (abs(fTMin) + 0.0) * raw.info.sfreq;
     QSharedPointer<ConnectivitySettingsManager> pConnectivitySettingsManager = QSharedPointer<ConnectivitySettingsManager>::create();

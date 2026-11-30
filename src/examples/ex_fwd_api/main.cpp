@@ -23,7 +23,7 @@
 #include <mne/base/string_utils.h>
 #include <mne/fiff/fiff_constants.h>
 #include <mne/core/transform.h>
-#include <mne/fiff/fiff_raw_data.h>
+#include <mne/core/raw.h>
 #include <mne/mne/mne_bem.h>
 #include <mne/viz/brain/brain_snapshot.h>
 #include <mne/viz/brain/brainsurface.h>
@@ -35,6 +35,7 @@
 #include <mne/viz/figures/font_text_metrics.h>
 #include <mne/viz/figures/topo_map_figure.h>
 #include <mne/fiff/fiff_trans_io.h>
+#include <mne/fiff/fiff_raw_io.h>
 
 //=============================================================================================================
 // QT INCLUDES
@@ -286,7 +287,7 @@ int main(int argc, char* argv[])
     bool ok = tmp.isValid();
 
     QFile rawFile(data + "/MEG/sample/sample_audvis_trunc_raw.fif");
-    const FiffRawData raw((data + "/MEG/sample/sample_audvis_trunc_raw.fif").toStdString());
+    const Raw raw = read_raw_fif((data + "/MEG/sample/sample_audvis_trunc_raw.fif").toStdString()).value();
     std::vector<ChannelInfo> meg;
     std::vector<ChannelInfo> goodMeg;
     std::vector<ChannelInfo> eeg;

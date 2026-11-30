@@ -47,7 +47,7 @@ _CLEAN = """//==================================================================
  * Reads a file.
  *
  * @code
- *     FiffRawData raw(file);
+ *     Raw raw(file);
  *     if (raw.isEmpty()) {
  *         return;
  *     }

@@ -24,7 +24,7 @@
 #include <mne/core/evoked.h>
 #include <mne/fiff/fiff_evoked_set.h>
 #include <mne/core/info.h>
-#include <mne/fiff/fiff_raw_data.h>
+#include <mne/core/raw.h>
 
 #include <mne/mne/mne.h>
 #include <mne/mne/mne_cov_matrix.h>
@@ -35,6 +35,7 @@
 
 #include <mne/inv/minimum_norm/inv_minimum_norm.h>
 #include <mne/inv/inv_source_estimate.h>
+#include <mne/fiff/fiff_raw_io.h>
 
 using namespace mne;
 
@@ -162,7 +163,7 @@ private slots:
 
     void testInfoPickTypes()
     {
-        FiffRawData raw(m_sRawFile.toStdString());
+        Raw raw = read_raw_fif(m_sRawFile.toStdString()).value();
         Info& info = raw.info;
 
         Eigen::RowVectorXi megSel = info.pick_types(true, false, false, {}, {});
@@ -176,7 +177,7 @@ private slots:
 
     void testInfoMakeProjector()
     {
-        FiffRawData raw(m_sRawFile.toStdString());
+        Raw raw = read_raw_fif(m_sRawFile.toStdString()).value();
         Info& info = raw.info;
 
         Eigen::MatrixXd proj;
@@ -190,7 +191,7 @@ private slots:
 
     void testInfoPickInfo()
     {
-        FiffRawData raw(m_sRawFile.toStdString());
+        Raw raw = read_raw_fif(m_sRawFile.toStdString()).value();
         Info& info = raw.info;
 
         Eigen::RowVectorXi sel = info.pick_types(true, false, false, {}, {});
@@ -200,7 +201,7 @@ private slots:
 
     void testInfoChannelType()
     {
-        FiffRawData raw(m_sRawFile.toStdString());
+        Raw raw = read_raw_fif(m_sRawFile.toStdString()).value();
         Info& info = raw.info;
 
         for (int i = 0; i < qMin(5, info.nchan); ++i) {
@@ -211,7 +212,7 @@ private slots:
 
     void testInfoPickChannels()
     {
-        FiffRawData raw(m_sRawFile.toStdString());
+        Raw raw = read_raw_fif(m_sRawFile.toStdString()).value();
         Info& info = raw.info;
 
         StringList include;
@@ -223,7 +224,7 @@ private slots:
 
     void testInfoGetChannelTypes()
     {
-        FiffRawData raw(m_sRawFile.toStdString());
+        Raw raw = read_raw_fif(m_sRawFile.toStdString()).value();
         Info& info = raw.info;
 
         StringList types = info.get_channel_types();
@@ -232,7 +233,7 @@ private slots:
 
     void testInfoPickTypesString()
     {
-        FiffRawData raw(m_sRawFile.toStdString());
+        Raw raw = read_raw_fif(m_sRawFile.toStdString()).value();
         Info& info = raw.info;
 
         Eigen::RowVectorXi magSel = info.pick_types("mag", false, false, {}, {});
@@ -244,7 +245,7 @@ private slots:
 
     void testInfoCompensation()
     {
-        FiffRawData raw(m_sRawFile.toStdString());
+        Raw raw = read_raw_fif(m_sRawFile.toStdString()).value();
         Info& info = raw.info;
 
         qint32 comp = info.get_current_comp();
@@ -287,7 +288,7 @@ private slots:
         FiffCov cov(m_sCovFile.toStdString());
 
 
-        FiffRawData raw(m_sRawFile.toStdString());
+        Raw raw = read_raw_fif(m_sRawFile.toStdString()).value();
 
         FiffCov regCov = cov.regularize(raw.info, 0.1, 0.1, 0.1, true, {});
         QCOMPARE(regCov.dim, cov.dim);
@@ -300,7 +301,7 @@ private slots:
 
         FiffCov cov(m_sCovFile.toStdString());
 
-        FiffRawData raw(m_sRawFile.toStdString());
+        Raw raw = read_raw_fif(m_sRawFile.toStdString()).value();
 
         // Use channel names that exist in both the cov and the raw info
 
@@ -377,7 +378,7 @@ private slots:
 
         FiffCov cov(m_sCovFile.toStdString());
 
-        FiffRawData raw(m_sRawFile.toStdString());
+        Raw raw = read_raw_fif(m_sRawFile.toStdString()).value();
 
         MNEInverseOperator invOp = MNEInverseOperator::make_inverse_operator(
             raw.info, fwd, cov, 0.2f, 0.8f, false, true);
@@ -394,7 +395,7 @@ private slots:
 
         FiffCov cov(m_sCovFile.toStdString());
 
-        FiffRawData raw(m_sRawFile.toStdString());
+        Raw raw = read_raw_fif(m_sRawFile.toStdString()).value();
 
         MNEInverseOperator invOp = MNEInverseOperator::make_inverse_operator(
             raw.info, fwd, cov, 0.2f, 0.8f, false, true);
@@ -420,7 +421,7 @@ private slots:
 
         FiffCov cov(m_sCovFile.toStdString());
 
-        FiffRawData raw(m_sRawFile.toStdString());
+        Raw raw = read_raw_fif(m_sRawFile.toStdString()).value();
 
         MNEInverseOperator invOp = MNEInverseOperator::make_inverse_operator(
             raw.info, fwd, cov, 0.2f, 0.8f, false, true);
@@ -448,7 +449,7 @@ private slots:
         FiffCov cov(m_sCovFile.toStdString());
 
         // Read raw for info
-        FiffRawData raw(m_sRawFile.toStdString());
+        Raw raw = read_raw_fif(m_sRawFile.toStdString()).value();
 
         // Make and prepare inverse
         MNEInverseOperator invOp = MNEInverseOperator::make_inverse_operator(
@@ -484,7 +485,7 @@ private slots:
 
         FiffCov cov(m_sCovFile.toStdString());
 
-        FiffRawData raw(m_sRawFile.toStdString());
+        Raw raw = read_raw_fif(m_sRawFile.toStdString()).value();
 
         MNEInverseOperator invOp = MNEInverseOperator::make_inverse_operator(
             raw.info, fwd, cov, 0.2f, 0.8f, false, true);
@@ -550,7 +551,7 @@ private slots:
         auto cov = MNECovMatrix::read(m_sCovFile.toStdU16String(), FIFFV_MNE_NOISE_COV);
         QVERIFY(cov != nullptr);
 
-        FiffRawData raw(m_sRawFile.toStdString());
+        Raw raw = read_raw_fif(m_sRawFile.toStdString()).value();
 
         int result = cov->classify_channels(raw.info.chs, cov->ncov);
         QCOMPARE(result, 0);
@@ -566,7 +567,7 @@ private slots:
 
         if (!QFile::exists(m_sRawFile))
             QSKIP("Raw file not found");
-        FiffRawData raw(m_sRawFile.toStdString());
+        Raw raw = read_raw_fif(m_sRawFile.toStdString()).value();
 
         int rc = cov->classify_channels(raw.info.chs, cov->ncov);
         QCOMPARE(rc, 0);
@@ -594,7 +595,7 @@ private slots:
         auto cov = MNECovMatrix::read(m_sCovFile.toStdU16String(), FIFFV_MNE_NOISE_COV);
         QVERIFY(cov != nullptr);
 
-        FiffRawData raw(m_sRawFile.toStdString());
+        Raw raw = read_raw_fif(m_sRawFile.toStdString()).value();
         cov->classify_channels(raw.info.chs, cov->ncov);
 
         int rank = cov->condition(1e-6f, -1);

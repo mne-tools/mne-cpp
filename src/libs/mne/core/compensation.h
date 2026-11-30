@@ -24,7 +24,7 @@
  * columns the reference channels.
  *
  * Combined with the source / destination grade fields tracked in
- * @ref mne::Info this lets @c FiffRawData::compensate move continuously
+ * @ref mne::Info this lets @c Raw::compensate move continuously
  * recorded data between compensation grades on demand, matching the
  * @c mne.io.ctf.RawCTF._comp behaviour in MNE-Python.
  */

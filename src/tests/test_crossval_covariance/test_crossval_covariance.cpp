@@ -35,10 +35,11 @@
 #include "../common/python_guard.h"
 #include <mne/stats/stats_cov_estimators.h>
 #include <mne/fiff/fiff.h>
-#include <mne/fiff/fiff_raw_data.h>
+#include <mne/core/raw.h>
 #include <mne/math/matrix_io.h>
 #include <mne/pybridge/python_test_helper.h>
 #include <mne/base/string_utils.h>
+#include <mne/fiff/fiff_raw_io.h>
 
 //=============================================================================================================
 // QT INCLUDES
@@ -162,7 +163,7 @@ void TestCrossvalCovariance::initTestCase()
 void TestCrossvalCovariance::computeCppCovariance()
 {
     // 1. Load raw FIFF file
-    FiffRawData raw(m_sRawFile.toStdString());
+    Raw raw = read_raw_fif(m_sRawFile.toStdString()).value();
 
     // 2. Pick MEG channels only
     RowVectorXi picks = raw.info.pick_types(true /*meg*/,

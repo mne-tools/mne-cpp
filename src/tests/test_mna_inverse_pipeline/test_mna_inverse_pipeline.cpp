@@ -34,7 +34,7 @@
 #include <mne/mna/mna_types.h>
 #include <mne/mna/mna_io.h>
 #include <mne/mna/mna_project.h>
-#include <mne/fiff/fiff_raw_data.h>
+#include <mne/core/raw.h>
 #include <mne/core/evoked.h>
 #include <mne/fiff/fiff_cov.h>
 #include <mne/core/info.h>
@@ -44,6 +44,7 @@
 #include <mne/inv/inv_source_estimate.h>
 #include <mne/base/string_utils.h>
 #include <mne/fiff/fiff_evoked_io.h>
+#include <mne/fiff/fiff_raw_io.h>
 
 //=============================================================================================================
 // QT INCLUDES
@@ -200,7 +201,7 @@ void TestMnaInversePipeline::registerRealOps()
 
     // load_fiff_raw — reads raw FIFF and outputs Info
     reg.register_op_func("load_fiff_raw", [dataPath](const MnaValues&, const JsonObject& attrs) -> MnaValues {
-        FiffRawData raw(dataFile(attrs, "raw_path", dataPath));
+        Raw raw = read_raw_fif(dataFile(attrs, "raw_path", dataPath)).value();
         return {{"raw_data", std::any()}, {"info", std::make_shared<Info>(raw.info)}};
     });
 

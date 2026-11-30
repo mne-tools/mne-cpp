@@ -58,6 +58,7 @@
 #include <mne/fiff/fiff_tag.h>
 #include <mne/fiff/fiff_stream.h>
 #include <mne/fiff/fiff_dig_io.h>
+#include <mne/fiff/fiff_raw_io.h>
 
 //=============================================================================================================
 // QT INCLUDES
@@ -694,7 +695,7 @@ bool writeText(const QString& path, const QByteArray& text)
 /** @return The calibrated data of a raw FIFF file. */
 MatrixXd readRawData(const QString& path, Info& info)
 {
-    FiffRawData raw(path.toStdString());
+    Raw raw = read_raw_fif(path.toStdString()).value();
     info = raw.info;
     MatrixXd data, times;
     if (!raw.read_raw_segment(data, times))

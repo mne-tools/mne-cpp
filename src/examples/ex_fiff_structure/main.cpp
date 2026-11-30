@@ -27,7 +27,7 @@
 #include <mne/core/epochs.h>
 #include <mne/fiff/fiff_file_sharer.h>
 #include <mne/fiff/fiff_id.h>
-#include <mne/fiff/fiff_raw_data.h>
+#include <mne/core/raw.h>
 #include <mne/fiff/fiff_raw_dir.h>
 #include <mne/fiff/fiff_stream.h>
 #include <mne/fiff/fiff_time.h>
@@ -35,6 +35,7 @@
 #include <mne/viz/figures/font_library.h>
 #include <mne/viz/figures/font_text_metrics.h>
 #include <mne/viz/figures/line_chart.h>
+#include <mne/fiff/fiff_raw_io.h>
 
 //=============================================================================================================
 // QT INCLUDES
@@ -99,7 +100,7 @@ int main(int argc, char* argv[])
     bool ok = tmp.isValid();
 
     //! [fiff_epochs_usage]
-    FiffRawData raw(rawPath.toStdString());
+    Raw raw = read_raw_fif(rawPath.toStdString()).value();
     MatrixXd data;
     MatrixXd times;
     ok &= raw.read_raw_segment(data, times); // all 6007 samples
@@ -113,13 +114,14 @@ int main(int argc, char* argv[])
 
     //! [fiff_raw_dir_usage]
     // The raw data directory: one FiffRawDir per data buffer, each pointing at its FiffDirEntry in the file.
+    const std::vector<FiffRawDir>& rawdir = fiff_raw_source(raw)->rawdir;
     int samples = 0;
-    for (const FiffRawDir& buffer : raw.rawdir)
+    for (const FiffRawDir& buffer : rawdir)
         samples += buffer.nsamp;
-    const FiffDirEntry firstBuffer = raw.rawdir.front().ent;
+    const FiffDirEntry firstBuffer = rawdir.front().ent;
     //! [fiff_raw_dir_usage]
     // mne.io.read_raw_fif: 2 buffers, 6007 samples from first_samp 12900; fiff_open lists 640 directory entries
-    ok &= expect(raw.rawdir.size() == 2 && samples == 6007 && raw.rawdir.front().first == 12900 && firstBuffer.kind == FIFF_DATA_BUFFER,
+    ok &= expect(rawdir.size() == 2 && samples == 6007 && rawdir.front().first == 12900 && firstBuffer.kind == FIFF_DATA_BUFFER,
                  "FiffRawDir/FiffDirEntry: 2 data buffers cover the 6007 samples from sample 12900");
 
     //! [fiff_dir_entry_usage]
@@ -143,7 +145,7 @@ int main(int argc, char* argv[])
 
     //! [fiff_ctf_comp_usage]
     // CTF third-order gradient compensation: info.comps holds one Compensation per grade.
-    const FiffRawData ctf(parser.value(ctfOption).toStdString());
+    const Raw ctf = read_raw_fif(parser.value(ctfOption).toStdString()).value();
     Compensation toGrade1;
     ok &= ctf.info.make_compensator(0, 1, toGrade1); // uncompensated -> grade 1
     //! [fiff_ctf_comp_usage]
@@ -161,7 +163,7 @@ int main(int argc, char* argv[])
     producer.copy_realtime_file(rawPath.toStdU16String()).value();           // shared/realtime_file0_raw.fif
     const std::vector<std::filesystem::path> arrived = consumer.new_files(); // call it when a watcher reports a change
     //! [fiff_file_sharer_usage]
-    const FiffRawData sharedRaw(arrived.empty() ? shared : arrived.front());
+    const Raw sharedRaw = read_raw_fif(arrived.empty() ? shared : arrived.front()).value();
     ok &= expect(arrived.size() == 1 && sharedRaw.last_samp - sharedRaw.first_samp + 1 == 6007,
                  "FiffFileSharer: the consumer gets the shared recording and it reads back with all 6007 samples");
 

@@ -16,6 +16,7 @@
 #include <rawdatabrowserwidget.h>
 
 #include <mne/fiff/fiff_events.h>
+#include <mne/fiff/fiff_raw_io.h>
 
 #include <QPushButton>
 #include <QTableView>
@@ -159,8 +160,8 @@ void TestStudioRawModel::writeAndReopen()
     QCOMPARE(writtenModel.lastSample(), model.lastSample());
 
     // The samples come back as they were; the source's channel ranges are not 1
-    const mne::FiffRawData source(rawFilePath().toStdU16String());
-    const mne::FiffRawData written(outputPath.toStdU16String());
+    const mne::Raw source = read_raw_fif(rawFilePath().toStdU16String()).value();
+    const mne::Raw written = read_raw_fif(outputPath.toStdU16String()).value();
     Eigen::MatrixXd expected, actual, times;
     QVERIFY(source.read_raw_segment(expected, times, source.first_samp, source.first_samp + 99));
     QVERIFY(written.read_raw_segment(actual, times, written.first_samp, written.first_samp + 99));

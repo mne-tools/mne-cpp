@@ -23,7 +23,7 @@
 
 #include <mne/fiff/fiff.h>
 #include <mne/fiff/fiff_stream.h>
-#include <mne/fiff/fiff_raw_data.h>
+#include <mne/core/raw.h>
 #include <mne/core/evoked.h>
 #include <mne/fiff/fiff_evoked_set.h>
 #include <mne/fiff/fiff_cov.h>
@@ -45,6 +45,7 @@
 #include <mne/inv/hpi/inv_sensor_set.h>
 #include <mne/inv/hpi/inv_signal_model.h>
 #include <mne/fiff/fiff_evoked_io.h>
+#include <mne/fiff/fiff_raw_io.h>
 
 using namespace mne;
 using namespace Eigen;
@@ -253,7 +254,7 @@ private slots:
         // Read info from raw
         QFile rawFile(rawPath);
         if (rawFile.exists()) {
-            FiffRawData raw(rawPath.toStdString());
+            Raw raw = read_raw_fif(rawPath.toStdString()).value();
             m_info = raw.info;
         }
 

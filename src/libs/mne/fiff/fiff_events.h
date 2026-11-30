@@ -16,7 +16,7 @@
  * triple, and a list of them is stored under @c FIFFB_MNE_EVENTS. The
  * @ref mne::FiffEvents class owns one such list and exposes the operations the
  * rest of mne_fiff needs: read / write FIFF event files, detect events on
- * a stim channel of a @ref mne::FiffRawData (parity with
+ * a stim channel of a @ref mne::Raw (parity with
  * @c mne.find_events), filter by code, and clip to a sample range.
  */
 
@@ -54,7 +54,7 @@ namespace mne
 {
 
 // Forward declaration
-class FiffRawData;
+class Raw;
 struct AverageCategory;
 
 //=============================================================================================================
@@ -170,7 +170,7 @@ public:
      * @return The events, which may be none, or why there are none: NotFound if the channel is
      *         missing, Io if its data cannot be read.
      */
-    [[nodiscard]] static mne::Expected<FiffEvents> find_events(const FiffRawData& raw,
+    [[nodiscard]] static mne::Expected<FiffEvents> find_events(const Raw& raw,
                                                                std::string_view stim_channel = "STI 014",
                                                                unsigned int mask = 0xFFFFFFFF,
                                                                bool leading_edge = true);
@@ -277,7 +277,7 @@ public:
      *
      * @return The events (empty if none fit or the overlap is invalid).
      */
-    static FiffEvents make_fixed_length(const FiffRawData& raw,
+    static FiffEvents make_fixed_length(const Raw& raw,
                                         int id = 1,
                                         double start = 0.0,
                                         double stop = -1.0,

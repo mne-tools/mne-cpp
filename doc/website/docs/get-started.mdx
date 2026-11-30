@@ -69,7 +69,7 @@ simply leave Qt off `CMAKE_PREFIX_PATH` and CMake switches it off itself. See
 ## 3. Write a program that uses MNE-CPP
 
 Create a new directory outside the MNE-CPP checkout with two files. The program opens a FIFF
-recording with [`FiffRawData`](api/fiff/fiff-raw-data.mdx), prints its size and reads the first second
+recording with [`Raw`](api/fiff/fiff-raw-data.mdx), prints its size and reads the first second
 of every channel with
 [`read_raw_segment`](api/fiff/fiff-raw-data.mdx#read_raw_segmentdata-times-from-to-sel-do_debug).
 
@@ -87,7 +87,7 @@ target_link_libraries(raw_summary PRIVATE MNE-CPP::mne_fiff)
 ```
 
 ```cpp title="raw_summary/main.cpp"
-#include <mne/fiff/fiff_raw_data.h>
+#include <mne/core/raw.h>
 
 #include <cstdio>
 
@@ -98,7 +98,7 @@ int main(int argc, char* argv[])
         return 1;
     }
 
-    const mne::FiffRawData raw(argv[1]);
+    const mne::Raw raw(argv[1]);
     if (raw.empty()) {
         std::fprintf(stderr, "could not read %s\n", argv[1]);
         return 1;

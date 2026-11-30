@@ -25,12 +25,13 @@
 
 #include <workflowgraph.h>
 
-#include <mne/fiff/fiff_raw_data.h>
+#include <mne/core/raw.h>
 #include <mne/fiff/fiff_stream.h>
 #include <mne/mne/mne_inverse_operator.h>
 #include <mne/inv/minimum_norm/inv_minimum_norm.h>
 #include <mne/inv/inv_source_estimate.h>
 #include <mne/base/string_utils.h>
+#include <mne/fiff/fiff_raw_io.h>
 
 #include <Eigen/Core>
 
@@ -159,13 +160,13 @@ QJsonObject SourceEstimationSkill::executeSkill(const WorkflowNode& nodeState)
     const float lambda2 = static_cast<float>(1.0 / (snr * snr));
 
     // ── Load raw FIFF ─────────────────────────────────────────────────────────
-    auto rawRead = FiffRawData::read(rawPath.toStdU16String());
+    auto rawRead = read_raw_fif(rawPath.toStdU16String());
     if (!rawRead) {
         return QJsonObject{
             {"status", "error"},
             {"message", QString("Source estimation node `%1`: could not parse FIFF file `%2`.").arg(nodeState.uid, rawPath)}};
     }
-    FiffRawData raw = std::move(*rawRead);
+    Raw raw = std::move(*rawRead);
 
     // Activate projectors so the recorded SSPs participate in the whitening
     // applied by the inverse operator.

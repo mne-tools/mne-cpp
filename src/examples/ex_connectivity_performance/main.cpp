@@ -27,7 +27,7 @@
 #include <mne/base/log.h>
 #include <mne/base/process.h>
 
-#include <mne/fiff/fiff_raw_data.h>
+#include <mne/core/raw.h>
 
 
 #include <mne/mne/mne_epoch_data_list.h>
@@ -36,6 +36,7 @@
 #include <mne/viz/figures/font_library.h>
 #include <mne/viz/figures/font_text_metrics.h>
 #include <mne/viz/figures/line_chart.h>
+#include <mne/fiff/fiff_raw_io.h>
 
 #include <stdio.h>
 
@@ -198,7 +199,7 @@ int runShortSweep(const QString& sRaw)
     constexpr int kTrials = 20;
     constexpr int kRepeats = 5;
 
-    FiffRawData raw(sRaw.toStdString());
+    Raw raw = read_raw_fif(sRaw.toStdString()).value();
     MatrixXd data;
     MatrixXd times;
     const int maxSamples = std::ranges::max(sampleCounts);
@@ -285,7 +286,7 @@ int runFullSweep(const QString& sRaw)
 
     MatrixXd matDataOrig, matData;
     MatrixXd times;
-    FiffRawData raw(sRaw.toStdString());
+    Raw raw = read_raw_fif(sRaw.toStdString()).value();
 
     bool readSuccessful = false;
 

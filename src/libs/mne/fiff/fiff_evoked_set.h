@@ -64,7 +64,7 @@
 namespace mne
 {
 
-class FiffRawData;
+class Raw;
 
 //=============================================================================================================
 /**
@@ -306,7 +306,7 @@ public:
      * @param[out] log          Processing log output.
      * @return FiffEvokedSet containing one Evoked per category, or empty set on failure.
      */
-    static FiffEvokedSet computeAverages(const FiffRawData& raw,
+    static FiffEvokedSet computeAverages(const Raw& raw,
                                          const AverageDescription& desc,
                                          const Eigen::MatrixXi& events,
                                          std::string& log);

@@ -18,7 +18,7 @@
  * @ref mne::AbstractFormatReader::info "info" emits a populated @c mne::Info, @ref
  * mne::AbstractFormatReader::read_raw_segment "read_raw_segment" returns a calibrated @c (n_channels × n_samples)
  * matrix in physical units, and @ref mne::AbstractFormatReader::to_fiff_raw_data "to_fiff_raw_data" assembles the
- * whole recording into a @c mne::FiffRawData ready to hand to MNE-CPP's
+ * whole recording into a @c mne::Raw ready to hand to MNE-CPP's
  * filtering / source-localisation stack. @ref mne::AbstractFormatReader::format_name "format_name" and
  * @ref mne::AbstractFormatReader::supports_extension "supports_extension" power the dispatch implemented by @ref
  * mne::BidsRawData::create_reader.
@@ -37,7 +37,7 @@
 #include "../bids_global.h"
 
 #include <mne/core/info.h>
-#include <mne/fiff/fiff_raw_data.h>
+#include <mne/core/raw.h>
 
 //=============================================================================================================
 // EIGEN INCLUDES
@@ -117,10 +117,10 @@ public:
      */
     virtual bool supports_extension(std::string_view extension) const = 0;
 
-    /** @return The whole recording as FiffRawData: info, calibrations and sample bounds. */
-    mne::FiffRawData to_fiff_raw_data() const
+    /** @return The whole recording as Raw: info, calibrations and sample bounds. */
+    mne::Raw to_fiff_raw_data() const
     {
-        mne::FiffRawData raw;
+        mne::Raw raw;
         raw.info = info();
         raw.first_samp = 0;
         raw.last_samp = static_cast<int>(sample_count()) - 1;

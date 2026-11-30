@@ -45,11 +45,12 @@
 #include <mne/fiff/fiff_dir_node.h>
 #include <mne/fiff/fiff_events.h>
 #include <mne/fiff/fiff_evoked_set.h>
-#include <mne/fiff/fiff_raw_data.h>
+#include <mne/core/raw.h>
 #include <mne/fiff/fiff_stream.h>
 #include <mne/mne/mne_deriv.h>
 #include <mne/mne/mne_deriv_set.h>
 #include <mne/mne/mne_sparse_named_matrix.h>
+#include <mne/fiff/fiff_raw_io.h>
 
 //=============================================================================================================
 // QT INCLUDES
@@ -662,7 +663,7 @@ QString ctfPath(int grade)
 }
 
 /** @return All samples of @p raw, channels x samples. */
-MatrixXd rawSamples(const FiffRawData& raw)
+MatrixXd rawSamples(const Raw& raw)
 {
     MatrixXd data;
     MatrixXd times;
@@ -986,8 +987,8 @@ void TestToolPreprocHelpers::testProcessRawEventFilesAndDecimation()
 
     // Decimation keeps every fourth sample; the first sample is divided by the factor, as in MNE-C
     QCOMPARE(runTool("mne_process_raw", {"--raw", raw, "--decim", "4", "--save", dir + "/decim_raw.fif", "--filteroff"}), 0);
-    const FiffRawData input(raw.toStdString());
-    const FiffRawData decimated((dir + "/decim_raw.fif").toStdString());
+    const Raw input = read_raw_fif(raw.toStdString()).value();
+    const Raw decimated = read_raw_fif((dir + "/decim_raw.fif").toStdString()).value();
     QCOMPARE(decimated.info.sfreq, input.info.sfreq / 4.0f);
     QCOMPARE(decimated.first_samp, input.first_samp / 4);
     const MatrixXd original = rawSamples(input);
@@ -1032,9 +1033,9 @@ void TestToolPreprocHelpers::testProcessRawProjections()
 
     // --projon saves the data projected and the projectors active: (I - U U^T) x on the EEG channels
     QCOMPARE(runTool("mne_process_raw", {"--raw", raw, "--proj", dataPath("expected_run1-proj.fif"), "--projon", "--save", dir + "/on_raw.fif", "--filteroff"}), 0);
-    const FiffRawData input(raw.toStdString());
+    const Raw input = read_raw_fif(raw.toStdString()).value();
     const MatrixXd original = rawSamples(input);
-    const FiffRawData on((dir + "/on_raw.fif").toStdString());
+    const Raw on = read_raw_fif((dir + "/on_raw.fif").toStdString()).value();
     QCOMPARE(on.info.projs.size(), std::size_t(2));
     QVERIFY(on.info.projs[0].active && on.info.projs[1].active);
     const MatrixXd projected = rawSamples(on);
@@ -1044,7 +1045,7 @@ void TestToolPreprocHelpers::testProcessRawProjections()
 
     // --projoff keeps the data and the projectors inactive
     QCOMPARE(runTool("mne_process_raw", {"--raw", raw, "--proj", dataPath("expected_run1-proj.fif"), "--projoff", "--save", dir + "/off_raw.fif", "--filteroff"}), 0);
-    const FiffRawData off((dir + "/off_raw.fif").toStdString());
+    const Raw off = read_raw_fif((dir + "/off_raw.fif").toStdString()).value();
     QCOMPARE(off.info.projs.size(), std::size_t(2));
     QVERIFY(!off.info.projs[0].active && !off.info.projs[1].active);
     QVERIFY((rawSamples(off) - original).cwiseAbs().maxCoeff() <= 1e-12);
@@ -1096,11 +1097,11 @@ void TestToolPreprocHelpers::testProcessRawCompensation()
     // --grad reads the data at another compensation grade, as mne apply_gradient_compensation does
     const QString out = m_tmpDir.filePath("process_grade0_raw.fif");
     QCOMPARE(runTool("mne_process_raw", {"--raw", ctfPath(3), "--grad", "0", "--save", out, "--filteroff"}), 0);
-    FiffRawData compensated(out.toStdString());
+    Raw compensated = read_raw_fif(out.toStdString()).value();
     QCOMPARE(compensated.info.get_current_comp(), 0);
     const MatrixXd a = rawSamples(compensated);
-    const MatrixXd e = rawSamples(FiffRawData(ctfPath(0).toStdString()));
-    const MatrixXd input = rawSamples(FiffRawData(ctfPath(3).toStdString()));
+    const MatrixXd e = rawSamples(read_raw_fif(ctfPath(0).toStdString()).value());
+    const MatrixXd input = rawSamples(read_raw_fif(ctfPath(3).toStdString()).value());
     QCOMPARE(a.rows(), e.rows());
     QCOMPARE(a.cols(), e.cols());
     for (Index c = 0; c < e.rows(); ++c) {
@@ -1120,9 +1121,9 @@ void TestToolPreprocHelpers::testCompensateDataMatchesMnePython()
         const QString out = m_tmpDir.filePath(QStringLiteral("comp_%1_%2_raw.fif").arg(from).arg(to));
         QString output;
         QCOMPARE(runTool("mne_compensate_data", {"--in", ctfPath(from), "--out", out, "--grade", QString::number(to)}, &output), 0);
-        FiffRawData compensated(out.toStdString());
-        const FiffRawData expected(ctfPath(to).toStdString());
-        const MatrixXd input = rawSamples(FiffRawData(ctfPath(from).toStdString()));
+        Raw compensated = read_raw_fif(out.toStdString()).value();
+        const Raw expected = read_raw_fif(ctfPath(to).toStdString()).value();
+        const MatrixXd input = rawSamples(read_raw_fif(ctfPath(from).toStdString()).value());
         QCOMPARE(compensated.info.get_current_comp(), to);
         QCOMPARE(compensated.info.ch_names, expected.info.ch_names);
         const MatrixXd a = rawSamples(compensated);
@@ -1252,7 +1253,7 @@ void TestToolPreprocHelpers::testFixStim14KeepsLowBits()
     QCOMPARE(runTool("mne_fix_stim14", {stim16}, &output), 0);
     QCOMPARE(runTool("mne_fix_stim14", {"--32", stim32}, &output), 0);
 
-    const FiffRawData fixed16(stim16.toStdString());
+    const Raw fixed16 = read_raw_fif(stim16.toStdString()).value();
     const int sti014 = channel_index(fixed16.info.ch_names, "STI 014");
     QCOMPARE(fixed16.info.chs[static_cast<std::size_t>(sti014)].range, 1.0f);
     const MatrixXd data16 = rawSamples(fixed16);
@@ -1262,7 +1263,7 @@ void TestToolPreprocHelpers::testFixStim14KeepsLowBits()
         QCOMPARE(data16(sti014, s), static_cast<double>(std::llround(input16[s].toDouble() / 2.0) & 0xFF));
     }
 
-    const FiffRawData fixed32(stim32.toStdString());
+    const Raw fixed32 = read_raw_fif(stim32.toStdString()).value();
     const MatrixXd data32 = rawSamples(fixed32);
     const MatrixXd input32 = oracleMatrix(m_oracle["stim32_input"]);
     for (int k = 0; k < 2; ++k) {
@@ -1311,7 +1312,7 @@ void TestToolPreprocHelpers::testToggleSkipsMatchesMnePython()
     const QJsonObject skip = m_oracle["skip"].toObject();
     const QString raw = copyFixture("skip_raw.fif");
     const auto samples = [](const QString& path) {
-        const FiffRawData skipped(path.toStdString());
+        const Raw skipped = read_raw_fif(path.toStdString()).value();
         return skipped.last_samp - skipped.first_samp + 1;
     };
     QCOMPARE(samples(raw), skip["n_times"].toInt());
@@ -1339,12 +1340,12 @@ void TestToolPreprocHelpers::testAddToMeasInfoInsertsIntoMeasInfo()
 {
     // As MNE-C, the tags, blocks included, go into the measurement info, where mne.io.read_info finds them
     const QString dest = copyFixture("run1_raw.fif", "added_raw.fif");
-    const MatrixXd before = rawSamples(FiffRawData(dest.toStdString()));
+    const MatrixXd before = rawSamples(read_raw_fif(dest.toStdString()).value());
     QString output;
     QCOMPARE(runTool("mne_add_to_meas_info", {"--add", dataPath("meas_add.fif"), "--dest", dest}, &output), 0);
 
     const QJsonObject added = m_oracle["meas_add"].toObject();
-    const FiffRawData raw(dest.toStdString());
+    const Raw raw = read_raw_fif(dest.toStdString()).value();
     QCOMPARE(QString::fromStdString(raw.info.description), added["description"].toString());
     QCOMPARE(QString::fromStdString(raw.info.experimenter), added["experimenter"].toString());
     const QJsonArray dig = added["dig"].toArray();

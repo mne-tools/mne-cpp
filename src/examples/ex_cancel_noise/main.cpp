@@ -25,6 +25,7 @@
 #include <mne/viz/figures/font_library.h>
 #include <mne/viz/figures/font_text_metrics.h>
 #include <mne/viz/figures/line_chart.h>
+#include <mne/fiff/fiff_raw_io.h>
 
 //=============================================================================================================
 // QT INCLUDES
@@ -95,7 +96,7 @@ void place(viz::DisplayList& figure, const viz::DisplayList& part, double x, dou
  */
 void cancel_ctf_noise(const std::string& path)
 {
-    const FiffRawData raw(path);
+    const Raw raw = read_raw_fif(path).value();
     MatrixXd data;
     MatrixXd times;
     if (raw.info.nchan == 0 || !raw.read_raw_segment(data, times) || data.cols() < 2) {
