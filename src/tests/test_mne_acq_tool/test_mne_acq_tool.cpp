@@ -68,6 +68,12 @@ struct ToolResult
     QString err;
 };
 
+/** Process output as text, with Windows line ends (\r\n) as \n. */
+QString outputText(const QByteArray& bytes)
+{
+    return QString::fromUtf8(bytes).replace(QStringLiteral("\r\n"), QStringLiteral("\n"));
+}
+
 QString toolPath()
 {
     return QCoreApplication::applicationDirPath() + QStringLiteral("/../bin/mne_acq");
@@ -85,8 +91,8 @@ ToolResult runTool(const QStringList& arguments, int timeoutMs = 60000)
         return result;
     }
     result.exitCode = process.exitStatus() == QProcess::NormalExit ? process.exitCode() : -1;
-    result.out = QString::fromUtf8(process.readAllStandardOutput());
-    result.err = QString::fromUtf8(process.readAllStandardError());
+    result.out = outputText(process.readAllStandardOutput());
+    result.err = outputText(process.readAllStandardError());
     return result;
 }
 
@@ -167,8 +173,8 @@ ToolResult runView(const QStringList& arguments)
         return result;
     }
     result.exitCode = process.exitStatus() == QProcess::NormalExit ? process.exitCode() : -1;
-    result.out = QString::fromUtf8(process.readAllStandardOutput());
-    result.err = QString::fromUtf8(process.readAllStandardError());
+    result.out = outputText(process.readAllStandardOutput());
+    result.err = outputText(process.readAllStandardError());
     return result;
 }
 
@@ -363,7 +369,7 @@ void TestMneAcqTool::recordStopsOnTerminate()
     QThread::msleep(500);
     tool.terminate();
     QVERIFY(tool.waitForFinished(20000));
-    const QString out = QString::fromUtf8(tool.readAllStandardOutput());
+    const QString out = outputText(tool.readAllStandardOutput());
     QVERIFY2(tool.exitStatus() == QProcess::NormalExit && tool.exitCode() == 0, qPrintable(out + QString::fromUtf8(tool.readAllStandardError())));
     const QRegularExpressionMatch recorded = QRegularExpression(QStringLiteral("Recorded (\\d+) samples \\(0 lost\\)")).match(out);
     QVERIFY2(recorded.hasMatch(), qPrintable(out));
@@ -558,8 +564,8 @@ void TestMneAcqTool::viewShowsLiveTraces()
     tool.setProcessEnvironment(env);
     tool.start(toolPath(), {QStringLiteral("view"), QStringLiteral("synthetic://?eeg=4&sfreq=500&seed=2"), QStringLiteral("--window"), QStringLiteral("2"), QStringLiteral("--duration"), QStringLiteral("2"), QStringLiteral("--screenshot"), shot});
     QVERIFY(tool.waitForFinished(60000));
-    const QString out = QString::fromUtf8(tool.readAllStandardOutput());
-    const QString err = QString::fromUtf8(tool.readAllStandardError());
+    const QString out = outputText(tool.readAllStandardOutput());
+    const QString err = outputText(tool.readAllStandardError());
     if (tool.exitCode() == 2 && err.contains(QStringLiteral("display library"))) {
         QSKIP("mne_acq was built without a display library");
     }

@@ -54,6 +54,12 @@ struct ToolResult
     QString err;
 };
 
+/** Process output as text, with Windows line ends (\r\n) as \n. */
+QString outputText(const QByteArray& bytes)
+{
+    return QString::fromUtf8(bytes).replace(QStringLiteral("\r\n"), QStringLiteral("\n"));
+}
+
 QString toolPath()
 {
     return QCoreApplication::applicationDirPath() + QStringLiteral("/../bin/mne_screenshot_regression");
@@ -80,8 +86,8 @@ ToolResult runTool(const QStringList& arguments)
         return result;
     }
     result.exitCode = process.exitStatus() == QProcess::NormalExit ? process.exitCode() : -1;
-    result.out = QString::fromUtf8(process.readAllStandardOutput());
-    result.err = QString::fromUtf8(process.readAllStandardError());
+    result.out = outputText(process.readAllStandardOutput());
+    result.err = outputText(process.readAllStandardError());
     return result;
 }
 
