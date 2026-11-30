@@ -144,7 +144,7 @@ bool near(double value, double expected, double relTol)
  */
 void place(viz::DisplayList& figure, const viz::DisplayList& part, double x, double y)
 {
-    const viz::Transform shift{1.0, 0.0, 0.0, 1.0, x, y};
+    const viz::Affine2D shift{1.0, 0.0, 0.0, 1.0, x, y};
     const viz::Clip bounds{viz::Rect{0.0, 0.0, part.width, part.height}, shift};
     figure.commands.reserve(figure.commands.size() + part.commands.size());
     for (viz::Command command : part.commands) {

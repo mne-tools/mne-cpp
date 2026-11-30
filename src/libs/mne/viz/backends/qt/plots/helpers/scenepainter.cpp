@@ -51,7 +51,7 @@ QColor toQColor(viz::Color c)
     return QColor(c.r, c.g, c.b, c.a);
 }
 
-QTransform toQTransform(const viz::Transform& t)
+QTransform toQTransform(const viz::Affine2D& t)
 {
     return QTransform(t.m11, t.m12, t.m21, t.m22, t.dx, t.dy);
 }

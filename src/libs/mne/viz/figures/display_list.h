@@ -184,8 +184,8 @@ struct ImageShape
  */
 struct Clip
 {
-    Rect rect;           /**< Visible rectangle. */
-    Transform transform; /**< Transform in effect when the clip was set. */
+    Rect rect;          /**< Visible rectangle. */
+    Affine2D transform; /**< Transform in effect when the clip was set. */
 
     friend bool operator==(const Clip&, const Clip&) = default;
 };
@@ -200,7 +200,7 @@ struct Command
     using Shape = std::variant<LineShape, PathShape, RectShape, EllipseShape, TextShape, ImageShape>; /**< The shape kinds. */
 
     Shape shape;             /**< What is drawn. */
-    Transform transform;     /**< Maps shape coordinates to figure pixels. */
+    Affine2D transform;      /**< Maps shape coordinates to figure pixels. */
     std::vector<Clip> clips; /**< Drawing is limited to the intersection of these. */
     bool antialias = false;  /**< Whether edges are anti-aliased (the QPainter backend honours it). */
     double opacity = 1.0;    /**< Opacity of the whole shape, 0 to 1, on top of its colours' own. */

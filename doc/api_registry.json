@@ -12745,7 +12745,7 @@
       "example_exempt_reason": "Shape recorded by Canvas::draw_text(); read by the backends."
     },
     {
-      "name": "Transform",
+      "name": "Affine2D",
       "module": "viz",
       "header": "viz/figures/geometry.h",
       "origin": "custom",

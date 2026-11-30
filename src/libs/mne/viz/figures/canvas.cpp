@@ -88,21 +88,21 @@ void Canvas::restore()
 
 void Canvas::translate(double dx, double dy)
 {
-    m_state.transform = Transform::translation(dx, dy) * m_state.transform;
+    m_state.transform = Affine2D::translation(dx, dy) * m_state.transform;
 }
 
 //=============================================================================================================
 
 void Canvas::rotate(double degrees)
 {
-    m_state.transform = Transform::rotation(degrees) * m_state.transform;
+    m_state.transform = Affine2D::rotation(degrees) * m_state.transform;
 }
 
 //=============================================================================================================
 
 void Canvas::scale(double sx, double sy)
 {
-    m_state.transform = Transform::scaling(sx, sy) * m_state.transform;
+    m_state.transform = Affine2D::scaling(sx, sy) * m_state.transform;
 }
 
 //=============================================================================================================

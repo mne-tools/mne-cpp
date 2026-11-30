@@ -285,7 +285,7 @@ DisplayList plotFigure(const QString& name)
     return plot.render(480, 320, metrics);
 }
 
-QTransform qt(const Transform& t)
+QTransform qt(const Affine2D& t)
 {
     return QTransform(t.m11, t.m12, t.m21, t.m22, t.dx, t.dy);
 }
@@ -341,7 +341,7 @@ void TestVizRender::transformsComposeLikeQTransform()
     expected.scale(2, 0.5);
     expected.translate(-1, 3);
 
-    const Transform t = canvas.transform();
+    const Affine2D t = canvas.transform();
     QCOMPARE(qt(t).m11(), expected.m11());
     QVERIFY(qFuzzyCompare(qt(t).m12(), expected.m12()));
     QVERIFY(qFuzzyCompare(qt(t).m21(), expected.m21()));
@@ -356,8 +356,8 @@ void TestVizRender::transformsComposeLikeQTransform()
     QVERIFY(std::abs(back.x - 3) < 1e-12 && std::abs(back.y - 4) < 1e-12);
 
     // Quarter turns are exact
-    QCOMPARE(Transform::rotation(-90).map({1, 0}), (Point{0, -1}));
-    QCOMPARE(Transform::rotation(180).map({1, 2}), (Point{-1, -2}));
+    QCOMPARE(Affine2D::rotation(-90).map({1, 0}), (Point{0, -1}));
+    QCOMPARE(Affine2D::rotation(180).map({1, 2}), (Point{-1, -2}));
 }
 
 //=============================================================================================================
@@ -380,9 +380,9 @@ void TestVizRender::canvasRecordsStateWithEachCommand()
     QCOMPARE(list.commands.size(), std::size_t(2));
 
     const Command& line = list.commands[0];
-    QCOMPARE(line.transform, Transform::translation(10, 20));
+    QCOMPARE(line.transform, Affine2D::translation(10, 20));
     QCOMPARE(line.clips.size(), std::size_t(1));
-    QCOMPARE(line.clips[0].transform, Transform::translation(10, 20));
+    QCOMPARE(line.clips[0].transform, Affine2D::translation(10, 20));
     QVERIFY(line.antialias);
     QCOMPARE(std::get<LineShape>(line.shape).pen.width, 3.0);
 

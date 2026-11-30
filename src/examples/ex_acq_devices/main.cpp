@@ -682,7 +682,7 @@ void runFor(double seconds)
 /** Draws @p panel into @p figure with its top-left corner at (@p x, @p y). */
 void place(DisplayList& figure, const DisplayList& panel, double x, double y)
 {
-    const Transform shift = Transform::translation(x, y);
+    const Affine2D shift = Affine2D::translation(x, y);
     figure.commands.reserve(figure.commands.size() + panel.commands.size());
     for (Command command : panel.commands) {
         command.transform = command.transform * shift;

@@ -131,7 +131,7 @@ void writeWarningsToFile(Log::Level type, std::string_view message)
  */
 void place(mne::viz::DisplayList& figure, const mne::viz::DisplayList& panel, double x, double y)
 {
-    const mne::viz::Transform shift = mne::viz::Transform::translation(x, y);
+    const mne::viz::Affine2D shift = mne::viz::Affine2D::translation(x, y);
     figure.commands.reserve(figure.commands.size() + panel.commands.size());
     for (mne::viz::Command command : panel.commands) {
         command.transform = command.transform * shift;

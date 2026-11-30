@@ -10,7 +10,7 @@
  * @brief    Points, rectangles and affine transforms of the scene library.
  *
  * Coordinates are in pixels with the origin in the top-left corner and y growing downwards, the convention of
- * QPainter, SVG and image files. Transform follows QTransform: a transform maps a point, and composing two
+ * QPainter, SVG and image files. Affine2D follows QTransform: a transform maps a point, and composing two
  * transforms with @c * applies the left one first.
  */
 
@@ -176,7 +176,7 @@ struct Rect
  *
  * @since 3.0.0
  */
-struct Transform
+struct Affine2D
 {
     double m11 = 1.0; /**< Horizontal scaling. */
     double m12 = 0.0; /**< Vertical shearing. */
@@ -185,12 +185,12 @@ struct Transform
     double dx = 0.0;  /**< Horizontal translation. */
     double dy = 0.0;  /**< Vertical translation. */
 
-    friend bool operator==(const Transform&, const Transform&) = default;
+    friend bool operator==(const Affine2D&, const Affine2D&) = default;
 
     /** @return Whether this is the identity. */
     bool identity() const
     {
-        return *this == Transform{};
+        return *this == Affine2D{};
     }
 
     /**
@@ -211,7 +211,7 @@ struct Transform
      *
      * @return The combined transform.
      */
-    friend Transform operator*(const Transform& a, const Transform& b)
+    friend Affine2D operator*(const Affine2D& a, const Affine2D& b)
     {
         return {a.m11 * b.m11 + a.m12 * b.m21, a.m11 * b.m12 + a.m12 * b.m22,
                 a.m21 * b.m11 + a.m22 * b.m21, a.m21 * b.m12 + a.m22 * b.m22,
@@ -221,13 +221,13 @@ struct Transform
     /**
      * @return The inverse transform, or the identity if this one is singular.
      */
-    Transform inverted() const
+    Affine2D inverted() const
     {
         const double det = m11 * m22 - m12 * m21;
         if (det == 0.0 || !std::isfinite(det)) {
             return {};
         }
-        Transform inverse{m22 / det, -m12 / det, -m21 / det, m11 / det, 0.0, 0.0};
+        Affine2D inverse{m22 / det, -m12 / det, -m21 / det, m11 / det, 0.0, 0.0};
         inverse.dx = -(dx * inverse.m11 + dy * inverse.m21);
         inverse.dy = -(dx * inverse.m12 + dy * inverse.m22);
         return inverse;
@@ -239,7 +239,7 @@ struct Transform
      *
      * @return A translation by (@p tx, @p ty).
      */
-    static Transform translation(double tx, double ty)
+    static Affine2D translation(double tx, double ty)
     {
         return {1.0, 0.0, 0.0, 1.0, tx, ty};
     }
@@ -250,7 +250,7 @@ struct Transform
      *
      * @return A scaling by @p sx horizontally and @p sy vertically.
      */
-    static Transform scaling(double sx, double sy)
+    static Affine2D scaling(double sx, double sy)
     {
         return {sx, 0.0, 0.0, sy, 0.0, 0.0};
     }
@@ -260,7 +260,7 @@ struct Transform
      *
      * @return A rotation by @p degrees, clockwise on screen (y grows downwards), like QTransform::rotate.
      */
-    static Transform rotation(double degrees)
+    static Affine2D rotation(double degrees)
     {
         // Exact values for quarter turns, so text rotated by -90 degrees stays on whole pixels
         const double turns = degrees / 90.0;

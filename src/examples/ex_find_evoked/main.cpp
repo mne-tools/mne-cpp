@@ -104,7 +104,7 @@ Color type_color(ChannelType type)
  */
 void place(DisplayList& figure, const DisplayList& part, double x, double y)
 {
-    const Transform shift{1.0, 0.0, 0.0, 1.0, x, y};
+    const Affine2D shift{1.0, 0.0, 0.0, 1.0, x, y};
     const Clip bounds{Rect{0.0, 0.0, part.width, part.height}, shift};
     figure.commands.reserve(figure.commands.size() + part.commands.size());
     for (Command command : part.commands) {

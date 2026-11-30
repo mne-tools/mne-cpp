@@ -102,7 +102,7 @@ public:
     void scale(double sx, double sy);
 
     /** @return The current transform from drawing coordinates to figure pixels. */
-    const Transform& transform() const
+    const Affine2D& transform() const
     {
         return m_state.transform;
     }
@@ -277,7 +277,7 @@ private:
         Pen pen;
         Brush brush;
         Font font;
-        Transform transform;
+        Affine2D transform;
         std::vector<Clip> clips;
         bool antialias = false;
         double opacity = 1.0;

@@ -169,7 +169,7 @@ int main(int argc, char* argv[])
     canvas.translate(width / 2.0, 70.0 + (height - 80.0) / 2.0);
     canvas.scale(scale, scale);
     canvas.translate(-bounds.center().x, -bounds.center().y);
-    const viz::Transform toFigure = canvas.transform();
+    const viz::Affine2D toFigure = canvas.transform();
     layout.draw(canvas, metrics, font);
     canvas.restore();
     canvas.set_font(font);

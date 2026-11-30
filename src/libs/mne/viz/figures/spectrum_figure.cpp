@@ -165,7 +165,7 @@ void SpectrumFigure::draw(Canvas& canvas, const TextMetrics& metrics, const Font
     // Only the rows in the canvas, as long as the host only scrolls and scales
     int first = 0;
     int last = m_table.row_count() - 1;
-    const Transform& transform = canvas.transform();
+    const Affine2D& transform = canvas.transform();
     if (transform.m12 == 0.0 && transform.m21 == 0.0 && transform.m22 > 0.0) {
         first = std::max(first, static_cast<int>(std::floor(-transform.dy / transform.m22 / row_height)));
         last = std::min(last, static_cast<int>(std::floor((canvas.height() - transform.dy) / transform.m22 / row_height)));

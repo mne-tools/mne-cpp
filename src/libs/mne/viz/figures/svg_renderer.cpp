@@ -89,7 +89,7 @@ std::string hex(Color c)
     return std::format("#{:02x}{:02x}{:02x}", c.r, c.g, c.b);
 }
 
-std::string matrix(const Transform& t)
+std::string matrix(const Affine2D& t)
 {
     return std::format("matrix({} {} {} {} {} {})", num(t.m11), num(t.m12), num(t.m21), num(t.m22), num(t.dx), num(t.dy));
 }
@@ -175,7 +175,7 @@ private:
         return out;
     }
 
-    static std::string transformAttribute(const Transform& transform)
+    static std::string transformAttribute(const Affine2D& transform)
     {
         return transform.identity() ? std::string() : std::format(" transform=\"{}\"", matrix(transform));
     }

@@ -286,11 +286,11 @@ public:
     RasterImage render(const DisplayList& list)
     {
         for (const Command& command : list.commands) {
-            m_device = command.transform * Transform::scaling(m_scale, m_scale);
+            m_device = command.transform * Affine2D::scaling(m_scale, m_scale);
             m_opacity = command.opacity;
             m_clips.clear();
             for (const Clip& clip : command.clips) {
-                const Transform t = clip.transform * Transform::scaling(m_scale, m_scale);
+                const Affine2D t = clip.transform * Affine2D::scaling(m_scale, m_scale);
                 const Rect& r = clip.rect;
                 m_clips.push_back({t.map({r.left(), r.top()}), t.map({r.right(), r.top()}), t.map({r.right(), r.bottom()}),
                                    t.map({r.left(), r.bottom()})});
@@ -491,10 +491,10 @@ private:
 
     // Draws a source of size w x h placed by `place` (source pixel to local coordinates) through the device transform
     template<class Sample>
-    void paintMapped(double w, double h, const Transform& place, Sample sample)
+    void paintMapped(double w, double h, const Affine2D& place, Sample sample)
     {
-        const Transform toDevice = place * m_device;
-        const Transform fromDevice = toDevice.inverted();
+        const Affine2D toDevice = place * m_device;
+        const Affine2D fromDevice = toDevice.inverted();
         const Point corners[4] = {toDevice.map({0, 0}), toDevice.map({w, 0}), toDevice.map({w, h}), toDevice.map({0, h})};
         double minX = corners[0].x;
         double maxX = corners[0].x;
@@ -558,7 +558,7 @@ private:
         glyphs.draw_text(0, ascent, ascii, {255, 255, 255}, scale);
         const Point origin = detail::text_origin(text, width, ascent, 2.0 * scale);
         const Color color = text.color;
-        paintMapped(width, ascent, Transform::translation(origin.x, origin.y - ascent), [&](double sx, double sy) {
+        paintMapped(width, ascent, Affine2D::translation(origin.x, origin.y - ascent), [&](double sx, double sy) {
             const int coverage = glyphs.pixel(static_cast<int>(sx), static_cast<int>(sy)).r;
             return Color{color.r, color.g, color.b, static_cast<std::uint8_t>(coverage * color.a / 255)};
         });
@@ -605,8 +605,8 @@ private:
     void draw(const ImageShape& shape)
     {
         const Image& image = *shape.image;
-        const Transform place = Transform::scaling(shape.target.width / image.width, shape.target.height / image.height) *
-            Transform::translation(shape.target.x, shape.target.y);
+        const Affine2D place = Affine2D::scaling(shape.target.width / image.width, shape.target.height / image.height) *
+            Affine2D::translation(shape.target.x, shape.target.y);
         paintMapped(image.width, image.height, place, [&](double sx, double sy) {
             if (!shape.smooth) {
                 return image.pixel(static_cast<int>(sx), static_cast<int>(sy));
@@ -634,7 +634,7 @@ private:
     double m_scale;
     const FontSource* m_fonts = nullptr;
     RasterImage m_image;
-    Transform m_device;
+    Affine2D m_device;
     double m_opacity = 1.0;
     std::vector<Polygon> m_clips;
 };

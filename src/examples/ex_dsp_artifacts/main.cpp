@@ -119,7 +119,7 @@ FiffInfo makeInfo()
 /** Draws @p panel into @p figure with its top-left corner at (@p x, @p y). */
 void place(viz::DisplayList& figure, const viz::DisplayList& panel, double x, double y)
 {
-    const viz::Transform shift = viz::Transform::translation(x, y);
+    const viz::Affine2D shift = viz::Affine2D::translation(x, y);
     figure.commands.reserve(figure.commands.size() + panel.commands.size());
     for (viz::Command command : panel.commands) {
         command.transform = command.transform * shift;
