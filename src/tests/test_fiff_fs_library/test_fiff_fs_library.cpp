@@ -6,7 +6,7 @@
 // test_fiff_fs_library.cpp — Comprehensive tests for the FIFF and FS (FreeSurfer) libraries
 //
 // Covers: Raw, FiffEvokedSet, DigPointSet, Info, InfoBase,
-//         Transform, NamedMatrix, FiffEvents,
+//         Transform, NamedMatrix, Events,
 //         FsSurface, FsSurfaceSet, FsAnnotation, FsAnnotationSet, FsLabel, FsColortable
 //=============================================================================================================
 
@@ -27,7 +27,7 @@
 #include <mne/fiff/fiff_cov.h>
 #include <mne/fiff/fiff_stream.h>
 #include <mne/core/projection.h>
-#include <mne/fiff/fiff_events.h>
+#include <mne/core/events.h>
 #include <mne/core/dig_point_set.h>
 #include <mne/core/info.h>
 #include <mne/core/info_base.h>

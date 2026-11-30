@@ -45,7 +45,8 @@
 #include <mne/fiff/fiff_constants.h>
 #include <mne/core/projection.h>
 #include <mne/fiff/fiff_file.h>
-#include <mne/fiff/fiff_events.h>
+#include <mne/core/events.h>
+#include <mne/fiff/fiff_events_io.h>
 #include <mne/mne/mne_meas_data_set.h>
 #include <mne/mne/mne_msh_display_surface.h>
 #include <mne/fs/fs_label.h>
@@ -1631,12 +1632,12 @@ private slots:
     }
 
     //=========================================================================
-    // FiffEvents coverage (ascii roundtrip + num_events + is_empty)
+    // Events coverage (ascii roundtrip + num_events + is_empty)
     //=========================================================================
 
     void fiffEvents_emptyConstruction()
     {
-        FiffEvents ev;
+        Events ev;
         QVERIFY(ev.empty());
         QCOMPARE(ev.num_events(), 0);
     }
@@ -1649,15 +1650,15 @@ private slots:
             200, 0, 2,
             300, 0, 1;
 
-        FiffEvents evWrite;
+        Events evWrite;
         evWrite.events = evMat;
         QVERIFY(!evWrite.empty());
         QCOMPARE(evWrite.num_events(), 3);
 
         QTemporaryDir dir;
         const std::string path = dir.filePath("events.eve").toStdString();
-        QVERIFY(evWrite.write_ascii(path, 1000.0f).has_value());
-        QVERIFY(FiffEvents::read_ascii(path).value().events == evMat);
+        QVERIFY(write_events_ascii(path, evWrite, 1000.0f).has_value());
+        QVERIFY(read_events_ascii(path).value().events == evMat);
     }
 
     void fiffEvents_fifRoundtrip()
@@ -1666,13 +1667,13 @@ private slots:
         evMat << 500, 0, 3,
             600, 0, 4;
 
-        FiffEvents evWrite;
+        Events evWrite;
         evWrite.events = evMat;
 
         QTemporaryDir dir;
         const std::string path = dir.filePath("events-eve.fif").toStdString();
-        QVERIFY(evWrite.write_fif(path).has_value());
-        QVERIFY(FiffEvents::read_fif(path).value().events == evMat);
+        QVERIFY(write_events_fif(path, evWrite).has_value());
+        QVERIFY(read_events_fif(path).value().events == evMat);
     }
 
     //=========================================================================
@@ -2067,7 +2068,7 @@ private slots:
     }
 
     //=========================================================================
-    // FiffEvents::match_event coverage
+    // Events::match_event coverage
     //=========================================================================
 
     void fiffEvents_matchEventBasicMatch()
@@ -2085,11 +2086,11 @@ private slots:
         cat.nextEvent = 0;
 
         // Event 0: from=0, to=1 → matches cat.events[0]=1
-        QVERIFY(FiffEvents::match_event(cat, events, 0));
+        QVERIFY(Events::match_event(cat, events, 0));
         // Event 1: from=0, to=2 → no match
-        QVERIFY(!FiffEvents::match_event(cat, events, 1));
+        QVERIFY(!Events::match_event(cat, events, 1));
         // Event 2: from=0, to=1 → matches
-        QVERIFY(FiffEvents::match_event(cat, events, 2));
+        QVERIFY(Events::match_event(cat, events, 2));
     }
 
     void fiffEvents_matchEventOutOfRange()
@@ -2105,8 +2106,8 @@ private slots:
         cat.nextEvent = 0;
 
         // Out of range indices
-        QVERIFY(!FiffEvents::match_event(cat, events, -1));
-        QVERIFY(!FiffEvents::match_event(cat, events, 2));
+        QVERIFY(!Events::match_event(cat, events, -1));
+        QVERIFY(!Events::match_event(cat, events, 2));
     }
 
     void fiffEvents_matchEventWithPrevEvent()
@@ -2125,9 +2126,9 @@ private slots:
         cat.nextEvent = 0;
 
         // Event 0: to=1 matches events, but no previous event → false
-        QVERIFY(!FiffEvents::match_event(cat, events, 0));
+        QVERIFY(!Events::match_event(cat, events, 0));
         // Event 2: to=1 matches events, prev event 1 has from=0, to=2 → prevEvent==2 ✓
-        QVERIFY(FiffEvents::match_event(cat, events, 2));
+        QVERIFY(Events::match_event(cat, events, 2));
     }
 
     void fiffEvents_matchEventWithNextEvent()
@@ -2145,7 +2146,7 @@ private slots:
         cat.nextIgnore = 0;
 
         // Event 0: to=1 matches, next event 1 has from=0 (from & ~ignore==0 ✓), to=2==nextEvent ✓
-        QVERIFY(FiffEvents::match_event(cat, events, 0));
+        QVERIFY(Events::match_event(cat, events, 0));
     }
 
     void fiffEvents_matchEventNextNotFound()
@@ -2165,7 +2166,7 @@ private slots:
         // The loop finds j=1 where (events(1,1) & ~0) = 5 ≠ 0, so found stays false
         // Actually: found = true only when (from & ~ignore) == 0. from=5, ~0=0xFFFF..→ 5≠0 → found stays false
         // So "if (!found) match = false" → false
-        QVERIFY(!FiffEvents::match_event(cat, events, 0));
+        QVERIFY(!Events::match_event(cat, events, 0));
     }
 
     //=========================================================================

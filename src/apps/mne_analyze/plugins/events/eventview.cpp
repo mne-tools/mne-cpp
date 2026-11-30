@@ -23,7 +23,7 @@
 
 #include "ui_eventview.h"
 #include <mne/fiff/fiff.h>
-#include <mne/fiff/fiff_events.h>
+#include <mne/core/events.h>
 #include <anShared/Model/fiffrawviewmodel.h>
 #include <mne/viz/backends/qt/kit/panelwidget.h>
 #include <mne/viz/panels/trigger_detection_panel.h>
@@ -502,7 +502,7 @@ QMap<double, QList<int>> EventView::detectTriggerCalculations(const QString& sCh
                                                               const mne::Raw& fiffRaw)
 {
     QMap<double, QList<int>> mEventsinTypes;
-    const auto found = mne::FiffEvents::find_events(fiffRaw, sChannelName.toStdString());
+    const auto found = mne::Events::find_events(fiffRaw, sChannelName.toStdString());
     if (!found) {
         return mEventsinTypes;
     }

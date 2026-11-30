@@ -4781,9 +4781,9 @@
       "python_url": null
     },
     {
-      "name": "FiffEvents",
-      "module": "fiff",
-      "header": "fiff/fiff_events.h",
+      "name": "Events",
+      "module": "core",
+      "header": "core/events.h",
       "origin": "mne-c",
       "mne_c_tool": null,
       "mne_python": null,
@@ -9154,8 +9154,8 @@
     },
     {
       "name": "AverageCategory",
-      "module": "fiff",
-      "header": "fiff/fiff_evoked_set.h",
+      "module": "core",
+      "header": "core/average_description.h",
       "origin": "mne-c",
       "mne_c_tool": null,
       "mne_python": null,
@@ -9178,8 +9178,8 @@
     },
     {
       "name": "AverageDescription",
-      "module": "fiff",
-      "header": "fiff/fiff_evoked_set.h",
+      "module": "core",
+      "header": "core/average_description.h",
       "origin": "mne-c",
       "mne_c_tool": null,
       "mne_python": null,
@@ -9274,8 +9274,8 @@
     },
     {
       "name": "RejectionParams",
-      "module": "fiff",
-      "header": "fiff/fiff_evoked_set.h",
+      "module": "core",
+      "header": "core/average_description.h",
       "origin": "mne-c",
       "mne_c_tool": null,
       "mne_python": null,
@@ -16186,7 +16186,7 @@
       {
         "python": "mne.concatenate_events",
         "status": "implemented",
-        "mne_cpp": "FiffEvents::concatenate",
+        "mne_cpp": "Events::concatenate",
         "note": "",
         "test": "test_fiff_core_python",
         "equivalence": "equivalent"
@@ -16216,7 +16216,7 @@
       {
         "python": "mne.count_events",
         "status": "implemented",
-        "mne_cpp": "FiffEvents::count",
+        "mne_cpp": "Events::count",
         "note": "",
         "test": "test_fiff_core_python",
         "equivalence": "equivalent"
@@ -16439,7 +16439,7 @@
       {
         "python": "mne.find_events",
         "status": "implemented",
-        "mne_cpp": "FiffEvents::find_events",
+        "mne_cpp": "Events::find_events",
         "note": "",
         "test": "test_fiff_core_python",
         "equivalence": "equivalent"
@@ -16453,7 +16453,7 @@
       {
         "python": "mne.find_stim_steps",
         "status": "implemented",
-        "mne_cpp": "FiffEvents::find_stim_steps",
+        "mne_cpp": "Events::find_stim_steps",
         "note": "takes the stimulus channel data instead of a Raw object",
         "test": "test_fiff_core_python",
         "equivalence": "equivalent"
@@ -17014,7 +17014,7 @@
       {
         "python": "mne.make_fixed_length_events",
         "status": "implemented",
-        "mne_cpp": "FiffEvents::make_fixed_length",
+        "mne_cpp": "Events::make_fixed_length",
         "note": "",
         "test": "test_fiff_core_python",
         "equivalence": "equivalent"
@@ -17051,7 +17051,7 @@
       {
         "python": "mne.merge_events",
         "status": "implemented",
-        "mne_cpp": "FiffEvents::merge",
+        "mne_cpp": "Events::merge",
         "note": "",
         "test": "test_fiff_core_python",
         "equivalence": "equivalent"
@@ -17237,7 +17237,7 @@
       {
         "python": "mne.pick_events",
         "status": "implemented",
-        "mne_cpp": "FiffEvents::pick",
+        "mne_cpp": "Events::pick",
         "note": "",
         "test": "test_fiff_core_python",
         "equivalence": "equivalent"
@@ -17599,7 +17599,7 @@
       {
         "python": "mne.read_events",
         "status": "implemented",
-        "mne_cpp": "FiffEvents::read, read_fif, read_ascii",
+        "mne_cpp": "read_events, read_events_fif, read_events_ascii",
         "note": "",
         "test": "test_fiff_data_types"
       },
@@ -18444,7 +18444,7 @@
       {
         "python": "mne.write_events",
         "status": "implemented",
-        "mne_cpp": "FiffEvents::write, write_fif, write_ascii",
+        "mne_cpp": "write_events, write_events_fif, write_events_ascii",
         "note": "",
         "test": "test_fiff_core_python"
       },

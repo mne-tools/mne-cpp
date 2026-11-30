@@ -23,6 +23,7 @@
 
 #include "annotation_event_utils.h"
 #include "annotations.h"
+#include "average_description.h"
 #include "channel_info.h"
 #include "channel_name.h"
 #include "channel_position.h"
@@ -34,6 +35,7 @@
 #include "dig_point_set.h"
 #include "digitizer_data.h"
 #include "epochs.h"
+#include "events.h"
 #include "evoked.h"
 #include "info.h"
 #include "info_base.h"

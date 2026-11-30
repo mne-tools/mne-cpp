@@ -20,7 +20,8 @@
 #include <anShared/Model/eventmodel.h>
 #include <anShared/Model/fiffrawviewmodel.h>
 #include <mne/fiff/fiff_evoked_set.h>
-#include <mne/fiff/fiff_events.h>
+#include <mne/core/events.h>
+#include <mne/fiff/fiff_events_io.h>
 #include <mne/inv/dipole_fit/inv_ecd_set.h>
 
 //=============================================================================================================
@@ -140,14 +141,14 @@ void TestAnalyzeDataLoader::loadsEveryFileKind()
 void TestAnalyzeDataLoader::attachesEventFilesToTheRecording()
 {
     QTemporaryDir dir;
-    mne::FiffEvents events;
+    mne::Events events;
     events.events.resize(2, 3);
     events.events << 25800, 0, 1, 26000, 0, 2;
     QFile fif(dir.filePath("triggers-eve.fif"));
     QFile text(dir.filePath("triggers.eve"));
-    QVERIFY(events.write_fif(dir.filePath("triggers-eve.fif").toStdString()).has_value());
+    QVERIFY(write_events_fif(dir.filePath("triggers-eve.fif").toStdString(), events).has_value());
     fif.close();
-    QVERIFY(events.write_ascii(dir.filePath("triggers.eve").toStdString(), 600.614990234375f).has_value());
+    QVERIFY(write_events_ascii(dir.filePath("triggers.eve").toStdString(), events, 600.614990234375f).has_value());
 
     auto data = QSharedPointer<AnalyzeData>::create();
     DataLoader loader;

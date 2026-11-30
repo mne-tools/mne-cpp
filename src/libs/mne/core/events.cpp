@@ -3,34 +3,28 @@
  * SPDX-License-Identifier: BSD-3-Clause
  * Copyright (c) 2012-2026 MNE-CPP Authors
  *
- * @file     fiff_events.cpp
+ * @file     events.cpp
  * @author   Lorenz Esch <lorenz.esch@tu-ilmenau.de>;
  *           Matti Hamalainen <msh@nmr.mgh.harvard.edu>;
  *           Christoph Dinh <christoph.dinh@mne-cpp.org>
  * @since    2.0.0
  * @date     July 2012
- * @brief    Implementation of @ref FiffEvents: FIFFB_MNE_EVENTS read / write and the stim-channel event-detection path.
+ * @brief    Implementation of @ref Events: the stim-channel event-detection path and the event list operations.
  *
- * Detection follows @c mne.find_events; the (sample, prev, new) triples
- * are written under @c FIFFB_MNE_EVENTS so ``-eve.fif'' files round-trip
- * through MNE-Python unchanged.
+ * Detection follows @c mne.find_events; selection, merging, counting and
+ * concatenation follow @c mne.pick_events, @c mne.merge_events,
+ * @c mne.count_events and @c mne.concatenate_events.
  */
 
 //=============================================================================================================
 // INCLUDES
 //=============================================================================================================
 
-#include "fiff_events.h"
+#include "events.h"
 
-#include <mne/core/channel_name.h>
-#include "fiff_evoked_set.h"
-#include <mne/core/raw.h>
-#include "fiff_stream.h"
-#include "fiff_dir_node.h"
-#include "fiff_tag.h"
-#include "fiff_constants.h"
-#include "fiff_file.h"
-#include <mne/base/string_utils.h>
+#include "average_description.h"
+#include "channel_name.h"
+#include "raw.h"
 
 //=============================================================================================================
 // STL INCLUDES
@@ -38,12 +32,9 @@
 
 #include <memory>
 #include <algorithm>
-#include <charconv>
 #include <cmath>
-#include <fstream>
 #include <iterator>
 #include <numeric>
-#include <sstream>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -59,162 +50,11 @@ using mne::ErrorCode;
 using mne::Expected;
 using mne::fail;
 
-namespace
-{
-
-// Pads to |width|, right-aligned for a positive width and left-aligned for a negative one.
-std::string padded(const std::string& text, int width)
-{
-    const std::size_t size = static_cast<std::size_t>(std::abs(width));
-    if (text.size() >= size)
-        return text;
-    const std::string fill(size - text.size(), ' ');
-    return width < 0 ? text + fill : fill + text;
-}
-
-bool isFif(const std::filesystem::path& path)
-{
-    return mne::utf8_from_path(path.filename()).find(".fif") != std::string::npos;
-}
-
-} // namespace
-
 //=============================================================================================================
 // DEFINE MEMBER METHODS
 //=============================================================================================================
 
-FiffEvents::FiffEvents(const std::filesystem::path& path)
-: FiffEvents(read(path).value())
-{
-}
-
-//=============================================================================================================
-
-Expected<FiffEvents> FiffEvents::read(const std::filesystem::path& path)
-{
-    return isFif(path) ? read_fif(path) : read_ascii(path);
-}
-
-//=============================================================================================================
-
-Expected<FiffEvents> FiffEvents::read_fif(const std::filesystem::path& path)
-{
-    auto stream = FiffStream::open(path);
-    if (!stream) {
-        return std::unexpected(stream.error());
-    }
-    const std::vector<std::shared_ptr<FiffDirNode>> blocks = stream->dirtree()->dir_tree_find(FIFFB_MNE_EVENTS);
-    if (blocks.empty()) {
-        return fail(ErrorCode::NotFound, "{} holds no events", mne::utf8_from_path(path));
-    }
-    for (const FiffDirEntry& entry : blocks.front()->dir) {
-        if (entry.kind != FIFF_MNE_EVENT_LIST) {
-            continue;
-        }
-        const std::optional<FiffTag> tag = stream->read_tag(entry.pos);
-        if (!tag || (tag->type != FIFFT_INT && tag->type != FIFFT_UINT)) {
-            break;
-        }
-        // Stored row by row (sample, before, after); unsigned lists are read as their bit patterns
-        const Eigen::Index rows = tag->size() / 12;
-        return FiffEvents(Eigen::Map<const Eigen::Matrix<int, Eigen::Dynamic, 3, Eigen::RowMajor>>(reinterpret_cast<const int*>(tag->data()), rows, 3));
-    }
-    return fail(ErrorCode::NotFound, "{} holds no event list", mne::utf8_from_path(path));
-}
-
-//=============================================================================================================
-
-Expected<FiffEvents> FiffEvents::read_ascii(const std::filesystem::path& path)
-{
-    std::ifstream file(path);
-    if (!file) {
-        return fail(ErrorCode::Io, "cannot read {}", mne::utf8_from_path(path));
-    }
-    std::vector<Eigen::RowVector3i> rows;
-    std::string line;
-    for (int number = 1; std::getline(file, line); ++number) {
-        // "sample time before after" as written by write_ascii, or just "sample before after"
-        std::vector<std::string> fields;
-        std::istringstream words(line);
-        for (std::string word; words >> word;)
-            fields.push_back(word);
-        if (fields.empty() || fields.front().starts_with('%') || fields.front().starts_with('#'))
-            continue;
-        const std::size_t offset = fields.size() >= 4 ? 1 : 0;
-        const auto field = [&fields](std::size_t i) {
-            return i < fields.size() ? mne::to_int(fields[i]) : std::optional<int>(0);
-        };
-        const std::optional<int> sample = field(0), before = field(1 + offset), after = field(2 + offset);
-        if (!sample || !before || !after) {
-            return fail(ErrorCode::Format, "{} line {} is not 'sample [time] before after': {}", mne::utf8_from_path(path), number, line);
-        }
-        rows.emplace_back(*sample, *before, *after);
-    }
-    FiffEvents out;
-    out.events.resize(static_cast<Eigen::Index>(rows.size()), 3);
-    for (std::size_t i = 0; i < rows.size(); ++i) {
-        out.events.row(static_cast<Eigen::Index>(i)) = rows[i];
-    }
-    return out;
-}
-
-//=============================================================================================================
-
-Expected<void> FiffEvents::write(const std::filesystem::path& path, float sfreq) const
-{
-    return isFif(path) ? write_fif(path) : write_ascii(path, sfreq);
-}
-
-//=============================================================================================================
-
-Expected<void> FiffEvents::write_fif(const std::filesystem::path& path) const
-{
-    if (events.rows() == 0 || events.cols() < 3) {
-        return fail(ErrorCode::Format, "no events to write to {}", mne::utf8_from_path(path));
-    }
-    auto stream = FiffStream::start_file(path);
-    if (!stream) {
-        return fail(ErrorCode::Io, "cannot write {}", mne::utf8_from_path(path));
-    }
-    // FIFF stores the list row by row (sample, before, after).
-    const Eigen::Matrix<int, Eigen::Dynamic, 3, Eigen::RowMajor> rows = events.leftCols(3);
-    stream->start_block(FIFFB_MNE_EVENTS);
-    stream->write_int(FIFF_MNE_EVENT_LIST, rows.data(), rows.rows() * 3);
-    stream->end_block(FIFFB_MNE_EVENTS);
-    stream->end_file();
-    stream->close();
-    return {};
-}
-
-//=============================================================================================================
-
-Expected<void> FiffEvents::write_ascii(const std::filesystem::path& path, float sfreq) const
-{
-    std::ofstream out(path, std::ios::binary);
-    if (!out) {
-        return fail(ErrorCode::Io, "cannot write {}", mne::utf8_from_path(path));
-    }
-    for (Eigen::Index k = 0; k < events.rows(); ++k) {
-        const int sample = events(k, 0);
-        const int before = events.cols() > 1 ? events(k, 1) : 0;
-        const int after = events.cols() > 2 ? events(k, 2) : 0;
-        const float time = sfreq > 0.0f ? static_cast<float>(sample) / sfreq : 0.0f;
-        char digits[64];
-        const auto result = std::to_chars(digits, digits + sizeof(digits), static_cast<double>(time), std::chars_format::fixed, 3);
-        out << padded(std::to_string(sample), 6) << ' '
-            << padded(std::string(digits, result.ptr), -10) << ' '
-            << padded(std::to_string(before), 3) << ' '
-            << padded(std::to_string(after), 3) << '\n';
-    }
-    if (!out.flush()) {
-        return fail(ErrorCode::Io, "cannot write {}", mne::utf8_from_path(path));
-    }
-    return {};
-}
-
-//=============================================================================================================
-
-Expected<FiffEvents> FiffEvents::find_events(const Raw& raw, std::string_view stim_channel, unsigned int mask, bool leading_edge)
+Expected<Events> Events::find_events(const Raw& raw, std::string_view stim_channel, unsigned int mask, bool leading_edge)
 {
     const int index = channel_index(raw.info.ch_names, stim_channel);
     if (index < 0) {
@@ -239,7 +79,7 @@ Expected<FiffEvents> FiffEvents::find_events(const Raw& raw, std::string_view st
         }
         previous = current;
     }
-    FiffEvents out;
+    Events out;
     out.events.resize(static_cast<Eigen::Index>(rows.size()), 3);
     for (std::size_t i = 0; i < rows.size(); ++i) {
         out.events.row(static_cast<Eigen::Index>(i)) = rows[i];
@@ -249,7 +89,7 @@ Expected<FiffEvents> FiffEvents::find_events(const Raw& raw, std::string_view st
 
 //=============================================================================================================
 
-bool FiffEvents::match_event(const AverageCategory& cat, const MatrixXi& events, int event_idx)
+bool Events::match_event(const AverageCategory& cat, const MatrixXi& events, int event_idx)
 {
     if (event_idx < 0 || event_idx >= events.rows())
         return false;
@@ -321,7 +161,7 @@ MatrixXi selectRows(const MatrixXi& events, const std::vector<bool>& keep)
 
 //=============================================================================================================
 
-FiffEvents FiffEvents::pick(const std::vector<int>& include, const std::vector<int>& exclude, bool step) const
+Events Events::pick(const std::vector<int>& include, const std::vector<int>& exclude, bool step) const
 {
     std::vector<bool> keep(static_cast<std::size_t>(events.rows()));
     for (Index i = 0; i < events.rows(); ++i) {
@@ -329,16 +169,16 @@ FiffEvents FiffEvents::pick(const std::vector<int>& include, const std::vector<i
             ? std::ranges::contains(include, events(i, 2)) || (step && std::ranges::contains(include, events(i, 1)))
             : !(std::ranges::contains(exclude, events(i, 2)) || (step && std::ranges::contains(exclude, events(i, 1))));
     }
-    FiffEvents out;
+    Events out;
     out.events = selectRows(events, keep);
     return out;
 }
 
 //=============================================================================================================
 
-FiffEvents FiffEvents::merge(const std::vector<int>& ids, int new_id, bool replace_events) const
+Events Events::merge(const std::vector<int>& ids, int new_id, bool replace_events) const
 {
-    FiffEvents out;
+    Events out;
     out.events = events;
     std::vector<bool> touched(events.rows(), false);
     for (Index i = 0; i < events.rows(); ++i) {
@@ -367,7 +207,7 @@ FiffEvents FiffEvents::merge(const std::vector<int>& ids, int new_id, bool repla
 
 //=============================================================================================================
 
-std::map<int, int> FiffEvents::count(const std::vector<int>& ids) const
+std::map<int, int> Events::count(const std::vector<int>& ids) const
 {
     std::map<int, int> counts;
     for (const int id : ids)
@@ -381,13 +221,13 @@ std::map<int, int> FiffEvents::count(const std::vector<int>& ids) const
 
 //=============================================================================================================
 
-FiffEvents FiffEvents::concatenate(const std::vector<FiffEvents>& events, const std::vector<int>& first_samps, const std::vector<int>& last_samps)
+Events Events::concatenate(const std::vector<Events>& events, const std::vector<int>& first_samps, const std::vector<int>& last_samps)
 {
-    FiffEvents out;
+    Events out;
     if (events.empty() || events.size() != first_samps.size() || events.size() != last_samps.size())
         return out;
     Index rows = 0;
-    for (const FiffEvents& e : events)
+    for (const Events& e : events)
         rows += e.events.rows();
     out.events.resize(rows, 3);
     Index r = 0;
@@ -405,14 +245,14 @@ FiffEvents FiffEvents::concatenate(const std::vector<FiffEvents>& events, const 
 
 //=============================================================================================================
 
-FiffEvents FiffEvents::find_stim_steps(const MatrixXi& stim_data, int first_samp, std::optional<int> pad_start, std::optional<int> pad_stop, int merge)
+Events Events::find_stim_steps(const MatrixXi& stim_data, int first_samp, std::optional<int> pad_start, std::optional<int> pad_stop, int merge)
 {
     std::vector<RowVector3i> steps;
     for (Index t = 0; t + 1 < stim_data.cols(); ++t) {
         if ((stim_data.col(t + 1).array() != stim_data.col(t).array()).all())
             steps.emplace_back(static_cast<int>(t + 1) + first_samp, stim_data(0, t), stim_data(0, t + 1));
     }
-    FiffEvents out;
+    Events out;
     if (steps.empty())
         return out;
     if (pad_start && steps.front()(1) != *pad_start)
@@ -455,9 +295,9 @@ FiffEvents FiffEvents::find_stim_steps(const MatrixXi& stim_data, int first_samp
 
 //=============================================================================================================
 
-FiffEvents FiffEvents::make_fixed_length(const Raw& raw, int id, double start, double stop, double duration, bool first_samp, double overlap)
+Events Events::make_fixed_length(const Raw& raw, int id, double start, double stop, double duration, bool first_samp, double overlap)
 {
-    FiffEvents out;
+    Events out;
     const double sfreq = raw.info.sfreq;
     if (overlap < 0.0 || overlap >= duration || sfreq <= 0.0)
         return out;

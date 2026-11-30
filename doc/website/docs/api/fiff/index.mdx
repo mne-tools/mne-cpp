@@ -29,7 +29,7 @@ flowchart TD
         Raw[Raw]
         Evk[Evoked]
         Cov[FiffCov]
-        Evt[FiffEvents]
+        Evt[Events]
     end
     subgraph Meta["Metadata"]
         Info[Info]
@@ -67,7 +67,7 @@ flowchart TD
 | `Evoked` | Averaged/evoked response data (channels × time) with stimulus metadata | `mne.Evoked` | `mneEvoked` |
 | `FiffEvokedSet` | Collection of multiple evoked data sets read from a single file | `mne.read_evokeds()` | — |
 | `FiffCov` | Noise or data covariance matrix (dense or diagonal) with eigendecomposition and channel names | `mne.Covariance` | `mneCov` |
-| `FiffEvents` | Event array (sample × 3 matrix: sample, value-before, value-after) | `mne.read_events()` | — |
+| `Events` | Event array (sample × 3 matrix: sample, value-before, value-after) | `mne.read_events()` | — |
 | `NamedMatrix` | Matrix with labelled rows and columns, shared-data semantics | Internal | `mneNamedMatrix` |
 | `FiffSparseMatrix` | Sparse matrix in Compressed Column/Row Storage | `scipy.sparse` equivalent | `mneSparseMatrix` |
 

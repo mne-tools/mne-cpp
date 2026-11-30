@@ -12,7 +12,7 @@
  *
  * @ref mne::MNEEventList is the C++ counterpart of MNE-C's @c mneEventList
  * (@c mne_events.c). Unlike the plain sample/before/after matrix of
- * @ref mne::FiffEvents it keeps a comment per event, reads the comments
+ * @ref mne::Events it keeps a comment per event, reads the comments
  * stored in @c -eve.fif files and in MNE-C text event files, and removes the
  * skipped samples at the start of a recording from the sample numbers.
  */
@@ -134,7 +134,7 @@ public:
     //=========================================================================================================
     /**
      * Returns the events as rows of sample, value before and value after, the layout of
-     * @ref mne::FiffEvents::events and of @c mne.read_events.
+     * @ref mne::Events::events and of @c mne.read_events.
      *
      * @return nEvents x 3 matrix.
      */

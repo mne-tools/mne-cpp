@@ -39,7 +39,8 @@
 #include <mne/core/digitizer_data.h>
 
 #include <mne/mne/mne.h>
-#include <mne/fiff/fiff_events.h>
+#include <mne/core/events.h>
+#include <mne/fiff/fiff_events_io.h>
 #include <mne/mne/mne_event_list.h>
 #include <mne/mne/mne_layout.h>
 #include <mne/mne/mne_inverse_operator.h>
@@ -1787,8 +1788,8 @@ void TestMneLibrary::eventList_fifRoundTrip()
     QVERIFY(back);
     QCOMPARE(back->events, list.events);
 
-    // FiffEvents reads the same block, without comments and without the offset.
-    const FiffEvents plain = FiffEvents::read_fif(dir.filePath("t-eve.fif").toStdString()).value();
+    // Events reads the same block, without comments and without the offset.
+    const Events plain = read_events_fif(dir.filePath("t-eve.fif").toStdString()).value();
     QCOMPARE(plain.events.col(0), (list.to_matrix().col(0).array() + 12900).matrix());
 
     MNEEventList sorted = *back;

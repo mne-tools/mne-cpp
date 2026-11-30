@@ -234,14 +234,14 @@ MNE library: BEM surfaces, surface projection, ICP, source spaces and epochs.
 ````cpp title="src/examples/ex_mne_api/main.cpp, line 608"
 const std::filesystem::path eveName = tmp.filePath("audvis-eve.fif").toStdU16String();
 const bool eventsWritten = events.write_fif(eveName).has_value();
-const MatrixXi eventsBack = FiffEvents::read(eveName).value().events;
+const MatrixXi eventsBack = read_events(eveName).value().events;
 std::vector<Projection> projs = raw.info.projs; // stored inactive in the raw file
 Projection::activate_projs(projs);
 MatrixXd ssp; // like mne._fiff.proj.make_projector(info['projs'], ch_names, bads)
 const int nProj = Projection::make_projector(projs, raw.info.ch_names, ssp, raw.info.bads);
 // mne.find_events: 25 events, first at sample 13988 with code 2; make_projector: 4 vectors, trace 372 of 376
 ok &= expect(eventsWritten && eventsBack.rows() == 25 && eventsBack(0, 0) == 13988 && eventsBack(0, 2) == 2 && nProj == 4 && near(ssp.trace(), 372.0, 1e-9) && near(ssp.norm(), 19.28730152198591, 1e-9),
-             "FiffEvents/Projection: event file round trip and SSP projector like mne.find_events / make_projector");
+             "Events/Projection: event file round trip and SSP projector like mne.find_events / make_projector");
 ````
 
 ### [ex_scene_sdl](../../examples/viz/ex_scene_sdl.mdx)

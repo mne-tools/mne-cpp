@@ -22,7 +22,8 @@
 #include "eventmodel.h"
 
 #include "fiffrawviewmodel.h"
-#include <mne/fiff/fiff_events.h>
+#include <mne/core/events.h>
+#include <mne/fiff/fiff_events_io.h>
 #include <mne/mne/mne.h>
 #include <mne/dsp/rt/rt_detect_trigger.h>
 #include <mne/base/string_utils.h>
@@ -594,11 +595,11 @@ void EventModel::initFromFile(const QString& sFilePath)
     Eigen::MatrixXi eventList;
 
     if (fileInfo.exists() && (fileInfo.completeSuffix() == "eve")) {
-        if (auto read = mne::FiffEvents::read_ascii(sFilePath.toStdU16String())) {
+        if (auto read = mne::read_events_ascii(sFilePath.toStdU16String())) {
             eventList = std::move(read->events);
         }
     } else if (fileInfo.exists() && (fileInfo.completeSuffix() == "fif")) {
-        if (auto read = mne::FiffEvents::read_fif(sFilePath.toStdU16String())) {
+        if (auto read = mne::read_events_fif(sFilePath.toStdU16String())) {
             eventList = std::move(read->events);
         }
     } else {

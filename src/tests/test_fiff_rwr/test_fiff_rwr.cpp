@@ -28,6 +28,7 @@
 #include <mne/fiff/fiff_info_io.h>
 #include <mne/fiff/fiff_annotations_io.h>
 #include <mne/fiff/fiff_raw_io.h>
+#include <mne/fiff/fiff_events_io.h>
 
 //=============================================================================================================
 // QT INCLUDES
@@ -685,10 +686,10 @@ void TestFiffRWR::writersStable()
         bytes = bytesOf(written);
     } else if (writer == "events") {
         const Raw raw = read_raw_fif((meg + "sample_audvis_trunc_raw.fif").toStdString()).value();
-        const auto events = FiffEvents::find_events(raw);
+        const auto events = Events::find_events(raw);
         QVERIFY(events && !events->empty());
         const QString path = m_tempDir.filePath("stable-eve.fif");
-        QVERIFY(events->write_fif(path.toStdString()));
+        QVERIFY(write_events_fif(path.toStdString(), *events));
         QFile written(path);
         QVERIFY(written.open(QIODevice::ReadOnly));
         bytes = written.readAll();
@@ -731,9 +732,9 @@ void TestFiffRWR::textWritersStable()
     const QString path = m_tempDir.filePath("stable-" + writer + ".txt");
     if (writer == "events-ascii") {
         const Raw raw = read_raw_fif((testDataDir() + "/MEG/sample/sample_audvis_trunc_raw.fif").toStdString()).value();
-        const auto events = FiffEvents::find_events(raw);
+        const auto events = Events::find_events(raw);
         QVERIFY(events && !events->empty());
-        QVERIFY(events->write_ascii(path.toStdString(), raw.info.sfreq));
+        QVERIFY(write_events_ascii(path.toStdString(), *events, static_cast<float>(raw.info.sfreq)));
     } else {
         Annotations annotations;
         annotations.append(1.5, 0.25, "BAD_blink");

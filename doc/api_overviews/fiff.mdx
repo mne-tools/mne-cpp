@@ -26,7 +26,7 @@ flowchart TD
         Raw[Raw]
         Evk[Evoked]
         Cov[FiffCov]
-        Evt[FiffEvents]
+        Evt[Events]
     end
     subgraph Meta["Metadata"]
         Info[Info]
@@ -72,6 +72,7 @@ The data model of `mne_core` holds no file I/O; these functions read and write i
 | `read_meg_eeg_channels()`, `read_bad_channels_file()` | `fiff_info_io.h` | The good MEG and EEG channels of a FIFF file; a text file of bad channel names | — |
 | `read_annotations()`, `write_annotations()` and their `_json`, `_csv` variants | `fiff_annotations_io.h` | Annotations as JSON or CSV files (`FiffStream::read_annotations()` and `write_annotations()` read and write them in FIFF) | `mne.read_annotations()`, `Annotations.save()` |
 | `read_raw_fif()`, `write_raw_fif()` | `fiff_raw_io.h` | Raw data of a FIFF file, read lazily through a `FiffRawSource` that seeks to the data buffers of a segment; writing with channel picks, a sample range and decimation | `mne.io.read_raw_fif()`, `Raw.save()` |
+| `read_events()`, `write_events()` and their `_fif`, `_ascii` variants | `fiff_events_io.h` | Events as `-eve.fif` files (the `FIFFB_MNE_EVENTS` block) or MNE-C text files, chosen by the file name | `mne.read_events()`, `mne.write_events()` |
 | `read_evoked()` | `fiff_evoked_io.h` | One evoked response of a FIFF file by condition, with baseline correction and projection | `mne.read_evokeds(condition=...)` |
 | `read_dig_polhemus_isotrak()`, `read_polhemus_fastscan()`, `read_dig_captrak()`, `read_dig_egi()`, `read_dig_localite()`, `read_dig_dat()` | `fiff_montage_io.h` | A `DigMontage` from the digitizer formats of Polhemus, BrainVision CapTrak, EGI, Localite and Neuroscan | `mne.channels.read_dig_*()` |
 
@@ -81,7 +82,6 @@ The data model of `mne_core` holds no file I/O; these functions read and write i
 |---|---|---|---|
 | `FiffEvokedSet` | Collection of multiple evoked data sets read from a single file | `mne.read_evokeds()` | — |
 | `FiffCov` | Noise or data covariance matrix (dense or diagonal) with eigendecomposition and channel names | `mne.Covariance` | `mneCov` |
-| `FiffEvents` | Event array (sample × 3 matrix: sample, value-before, value-after) | `mne.read_events()` | — |
 | `FiffSparseMatrix` | Sparse matrix in Compressed Column/Row Storage | `scipy.sparse` equivalent | `mneSparseMatrix` |
 
 ### Channel & Sensor Information

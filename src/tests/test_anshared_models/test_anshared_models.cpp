@@ -43,7 +43,8 @@
 #include <anShared/Management/eventmanager.h>
 #include <anShared/Management/communicator.h>
 #include <mne/dsp/filterkernel.h>
-#include <mne/fiff/fiff_events.h>
+#include <mne/core/events.h>
+#include <mne/fiff/fiff_events_io.h>
 #include <mne/core/info.h>
 #include <mne/core/raw.h>
 #include <mne/fiff/fiff_raw_io.h>
@@ -218,14 +219,14 @@ void TestAnSharedModels::eventModel_emptyStateIsSafe()
 
     // Event lists load from both the FIFF and the text format
     QTemporaryDir dir;
-    mne::FiffEvents events;
+    mne::Events events;
     events.events.resize(2, 3);
     events.events << 25800, 0, 1, 26000, 0, 2;
     QFile fif(dir.filePath("triggers-eve.fif"));
-    QVERIFY(events.write_fif(dir.filePath("triggers-eve.fif").toStdString()).has_value());
+    QVERIFY(mne::write_events_fif(dir.filePath("triggers-eve.fif").toStdString(), events).has_value());
     fif.close();
     QFile text(dir.filePath("triggers.eve"));
-    QVERIFY(events.write_ascii(dir.filePath("triggers.eve").toStdString()).has_value());
+    QVERIFY(mne::write_events_ascii(dir.filePath("triggers.eve").toStdString(), events).has_value());
     for (const QString& path : {fif.fileName(), text.fileName()}) {
         QVERIFY2(EventModel(path).rowCount() == 2, qPrintable(path));
     }

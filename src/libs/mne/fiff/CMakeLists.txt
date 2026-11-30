@@ -14,7 +14,6 @@ set(SOURCES
     fiff_evoked_file.h
     fiff_annotations_json.h
     fiff_evoked_set.cpp
-    fiff_events.cpp
     fiff_io.cpp
     fiff_montage_io.cpp
     fiff_dir_node.cpp
@@ -27,6 +26,7 @@ set(SOURCES
     fiff_annotations_io.cpp
     fiff_evoked_io.cpp
     fiff_raw_io.cpp
+    fiff_events_io.cpp
 )
 
 set(HEADERS
@@ -45,7 +45,6 @@ set(HEADERS
     fiff_cov.h
     fiff_stream.h
     fiff_evoked_set.h
-    fiff_events.h
     fiff_io.h
     fiff_montage_io.h
     fiff_dir_node.h
@@ -58,6 +57,7 @@ set(HEADERS
     fiff_annotations_io.h
     fiff_evoked_io.h
     fiff_raw_io.h
+    fiff_events_io.h
 )
 
 # MNE-C's tag, block, unit and channel-kind names, behind FiffExplain, compiled in as bytes

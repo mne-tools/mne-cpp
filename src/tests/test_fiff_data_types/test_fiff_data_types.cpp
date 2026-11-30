@@ -8,7 +8,8 @@
 #include <QTemporaryFile>
 #include <Eigen/Dense>
 
-#include <mne/fiff/fiff_events.h>
+#include <mne/core/events.h>
+#include <mne/fiff/fiff_events_io.h>
 #include <mne/core/dig_point_set.h>
 #include <mne/core/dig_point.h>
 #include <mne/fiff/fiff_evoked_set.h>
@@ -31,11 +32,11 @@ class TestFiffDataTypes : public QObject
 
 private slots:
     //=========================================================================
-    // FiffEvents
+    // Events
     //=========================================================================
     void events_defaultCtor()
     {
-        FiffEvents ev;
+        Events ev;
         QVERIFY(ev.empty());
         QCOMPARE(ev.num_events(), 0);
     }
@@ -51,14 +52,14 @@ private slots:
         text.write("100 0 1\n200 0 2\n300 0 3\n");
         text.close();
 
-        const FiffEvents ev = FiffEvents::read_ascii(path("in.eve")).value();
+        const Events ev = read_events_ascii(path("in.eve")).value();
         QCOMPARE(ev.num_events(), 3);
 
-        QVERIFY(ev.write_ascii(path("out.eve"), 1000.0f).has_value());
-        QVERIFY(FiffEvents::read_ascii(path("out.eve")).value().events == ev.events);
+        QVERIFY(write_events_ascii(path("out.eve"), ev, 1000.0f).has_value());
+        QVERIFY(read_events_ascii(path("out.eve")).value().events == ev.events);
 
-        QVERIFY(ev.write_fif(path("out-eve.fif")).has_value());
-        QVERIFY(FiffEvents::read_fif(path("out-eve.fif")).value().events == ev.events);
+        QVERIFY(write_events_fif(path("out-eve.fif"), ev).has_value());
+        QVERIFY(read_events_fif(path("out-eve.fif")).value().events == ev.events);
     }
 
     //=========================================================================

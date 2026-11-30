@@ -15,7 +15,8 @@
 #include <mne/base/string_utils.h>
 #include <rawdatabrowserwidget.h>
 
-#include <mne/fiff/fiff_events.h>
+#include <mne/core/events.h>
+#include <mne/fiff/fiff_events_io.h>
 #include <mne/fiff/fiff_raw_io.h>
 
 #include <QPushButton>
@@ -178,11 +179,11 @@ void TestStudioRawModel::browserWidgetNavigatesTheRecording()
     QTemporaryDir dir;
     const QString rawCopy = dir.filePath("run_raw.fif");
     QVERIFY(QFile::copy(rawFilePath(), rawCopy));
-    mne::FiffEvents events;
+    mne::Events events;
     events.events.resize(2, 3);
     events.events << 15000, 0, 1, 16000, 0, 2;
     QFile eveFile(dir.filePath("run_raw-eve.fif"));
-    QVERIFY(events.write_fif(dir.filePath("run_raw-eve.fif").toStdString()).has_value());
+    QVERIFY(write_events_fif(dir.filePath("run_raw-eve.fif").toStdString(), events).has_value());
     eveFile.close();
 
     MNEANALYZESTUDIO::RawDataBrowserWidget widget;

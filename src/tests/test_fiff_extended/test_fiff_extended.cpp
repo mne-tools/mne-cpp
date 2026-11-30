@@ -15,7 +15,8 @@
 #include <mne/core/info_base.h>
 #include <mne/core/channel_info.h>
 #include <mne/core/projection.h>
-#include <mne/fiff/fiff_events.h>
+#include <mne/core/events.h>
+#include <mne/fiff/fiff_events_io.h>
 #include <mne/core/evoked.h>
 #include <mne/fiff/fiff_evoked_set.h>
 #include <mne/core/raw.h>
@@ -225,14 +226,14 @@ private slots:
         QVERIFY(!prepared.empty());
     }
 
-    // === FiffEvents tests ===
-    void testFiffEventsDefaultCtor()
+    // === Events tests ===
+    void testEventsDefaultCtor()
     {
-        FiffEvents events;
+        Events events;
         QCOMPARE(events.num_events(), 0);
     }
 
-    void testFiffEventsWriteReadAsciiRoundTrip()
+    void testEventsWriteReadAsciiRoundTrip()
     {
         // Create events
         MatrixXi eventData(3, 3);
@@ -240,14 +241,14 @@ private slots:
             200, 0, 2,
             300, 0, 1;
 
-        FiffEvents events;
+        Events events;
         events.events = eventData;
 
         QTemporaryDir dir;
         const std::string path = dir.filePath("events.eve").toStdString();
-        QVERIFY(events.write_ascii(path, 1000.0f).has_value());
+        QVERIFY(write_events_ascii(path, events, 1000.0f).has_value());
 
-        const FiffEvents eventsRead = FiffEvents::read_ascii(path).value();
+        const Events eventsRead = read_events_ascii(path).value();
         QCOMPARE(eventsRead.num_events(), 3);
 
         // Counting the events is not enough. The writer emits four fields per
@@ -262,7 +263,7 @@ private slots:
         }
     }
 
-    void testFiffEventsReadAsciiThreeFieldLines()
+    void testEventsReadAsciiThreeFieldLines()
     {
         // Files written by other tools may omit the redundant onset column.
         // Those lines carry three integers and must still be understood.
@@ -272,7 +273,7 @@ private slots:
         file.write("  100   0   1\n  200   0   2\n");
         file.close();
 
-        const FiffEvents eventsRead = FiffEvents::read_ascii(file.fileName().toStdString()).value();
+        const Events eventsRead = read_events_ascii(file.fileName().toStdString()).value();
         QCOMPARE(eventsRead.num_events(), 2);
         QCOMPARE(eventsRead.events(0, 0), 100);
         QCOMPARE(eventsRead.events(0, 2), 1);
@@ -280,21 +281,21 @@ private slots:
         QCOMPARE(eventsRead.events(1, 2), 2);
     }
 
-    void testFiffEventsWriteReadFifRoundTrip()
+    void testEventsWriteReadFifRoundTrip()
     {
         MatrixXi eventData(3, 3);
         eventData << 100, 0, 1,
             200, 0, 2,
             300, 0, 1;
 
-        FiffEvents events;
+        Events events;
         events.events = eventData;
 
         QTemporaryDir dir;
         const std::string path = dir.filePath("events-eve.fif").toStdString();
-        QVERIFY(events.write_fif(path).has_value());
+        QVERIFY(write_events_fif(path, events).has_value());
 
-        const FiffEvents eventsRead = FiffEvents::read_fif(path).value();
+        const Events eventsRead = read_events_fif(path).value();
         QCOMPARE(eventsRead.num_events(), 3);
     }
 

@@ -18,7 +18,8 @@
 
 #include <mne/mne/mne_process_description.h>
 
-#include <mne/fiff/fiff_events.h>
+#include <mne/core/events.h>
+#include <mne/fiff/fiff_events_io.h>
 #include <mne/fiff/fiff_evoked_set.h>
 #include <mne/core/raw.h>
 #include <mne/fiff/fiff_raw_io.h>
@@ -299,7 +300,7 @@ void TestBatchProcessor::testRunDetectsEventsWithoutMask()
     settings.eventsOutFiles.push_back((m_tempDir.path() + "/detected-eve.fif").toStdString());
     QCOMPARE(BatchProcessor::run(settings), 0);
 
-    const mne::FiffEvents events = mne::FiffEvents::read_fif(settings.eventsOutFiles.front()).value();
+    const mne::Events events = mne::read_events_fif(settings.eventsOutFiles.front()).value();
     QVERIFY2(events.num_events() > 0, "No events detected on STI 014");
 }
 

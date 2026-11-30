@@ -31,7 +31,8 @@
 #include <mne/fiff/fiff_cov.h>
 #include <mne/fiff/fiff_evoked_set.h>
 #include <mne/core/raw.h>
-#include <mne/fiff/fiff_events.h>
+#include <mne/core/events.h>
+#include <mne/fiff/fiff_events_io.h>
 #include <mne/fiff/fiff_stream.h>
 #include <mne/fiff/fiff_dir_node.h>
 #include <mne/fiff/fiff_tag.h>
@@ -891,7 +892,7 @@ void TestMneBrowseApp::savesAndOpensProjects()
     }
     const std::filesystem::path eventFile = mne::path_from_utf8(dir.filePath("embedded-eve.fif").toStdString());
     QVERIFY(eventRef.extract(eventFile));
-    const mne::FiffEvents events = mne::FiffEvents::read_fif(eventFile).value();
+    const mne::Events events = mne::read_events_fif(eventFile).value();
     QCOMPARE(events.num_events(), 25);
     QCOMPARE(events.events.row(0), Eigen::RowVector3i(13988, 0, 2));
     first->hide();

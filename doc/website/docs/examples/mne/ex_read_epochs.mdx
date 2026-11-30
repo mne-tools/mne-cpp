@@ -49,7 +49,7 @@ The documented classes this example uses most:
 | Class | Library |
 |---|---|
 | [`MNEEpochData`](../../api/mne/mne-epoch-data.mdx) | MNE Core |
-| [`FiffEvents`](../../api/fiff/fiff-events.mdx) | FIFF I/O |
+| [`Events`](../../api/fiff/fiff-events.mdx) | FIFF I/O |
 | [`Raw`](../../api/fiff/fiff-raw-data.mdx) | FIFF I/O |
 | [`FigureExporter`](../../api/viz-qt/figure-exporter.mdx) | Visualization (Qt) |
 | [`ImageSc`](../../api/viz-qt/image-sc.mdx) | Visualization (Qt) |
@@ -203,7 +203,7 @@ int main(int argc, char* argv[])
 
     // Read the events
     MatrixXi events;
-    events = FiffEvents::read(t_sEventName.toStdU16String()).value().events;
+    events = read_events(t_sEventName.toStdU16String()).value().events;
 
     // Read the epochs and reject epochs with EOG higher than 300e-06
     std::map<std::string, double> mapReject;

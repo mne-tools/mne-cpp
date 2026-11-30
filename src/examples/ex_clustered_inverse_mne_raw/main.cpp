@@ -44,6 +44,7 @@
 #include <mne/math/linalg.h>
 #include <mne/base/log.h>
 #include <mne/fiff/fiff_raw_io.h>
+#include <mne/fiff/fiff_events_io.h>
 
 //=============================================================================================================
 // QT INCLUDES
@@ -496,7 +497,7 @@ int main(int argc, char* argv[])
         }
         //        events = mne_read_events(t_sEventName);
 
-        events = FiffEvents::read_fif(t_sEventName.toStdU16String()).value().events;
+        events = read_events_fif(t_sEventName.toStdU16String()).value().events;
         printf("Events read from %s\n", t_sEventName.toUtf8().constData());
     } else {
         //
@@ -504,7 +505,7 @@ int main(int argc, char* argv[])
         //
         p = t_fileRaw.fileName().indexOf(".fif");
         if (p > 0) {
-            if (auto read = FiffEvents::read_fif(t_sEventName.toStdU16String())) {
+            if (auto read = read_events_fif(t_sEventName.toStdU16String())) {
                 events = std::move(read->events);
             } else {
                 printf("Error while read events.\n");

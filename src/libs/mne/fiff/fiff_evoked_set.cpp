@@ -27,7 +27,7 @@
 #include "fiff_evoked_set.h"
 
 #include <mne/core/channel_name.h>
-#include "fiff_events.h"
+#include <mne/core/events.h>
 #include <mne/core/raw.h>
 #include "fiff_tag.h"
 #include "fiff_dir_node.h"
@@ -336,7 +336,7 @@ FiffEvokedSet FiffEvokedSet::computeAverages(const Raw& raw,
 
         // Iterate over events
         for (int k = 0; k < events.rows(); ++k) {
-            if (!FiffEvents::match_event(cat, events, k))
+            if (!Events::match_event(cat, events, k))
                 continue;
 
             int evSample = events(k, 0);

@@ -53,7 +53,8 @@
 #include <mne/fiff/fiff_stream.h>
 #include <mne/fiff/fiff_sparse_matrix.h>
 #include <mne/fiff/fiff_constants.h>
-#include <mne/fiff/fiff_events.h>
+#include <mne/core/events.h>
+#include <mne/fiff/fiff_events_io.h>
 #include <mne/fiff/fiff_trans_io.h>
 #include <mne/core/projection.h>
 #include <mne/fiff/fiff_evoked_io.h>
@@ -1045,12 +1046,12 @@ void TestFiffCorePython::events_matchPython()
 {
     const MatrixXi onsets = events(false);
 
-    const FiffEvents found = FiffEvents::find_events(*m_raw).value();
+    const Events found = Events::find_events(*m_raw).value();
     QVERIFY(found.events == onsets);
 
     // find_events(output='step', consecutive=True): each pulse returns to 0 after this many samples.
     const QByteArray widths = "5555455545555545554445554";
-    const FiffEvents steps = FiffEvents::find_events(*m_raw, "STI 014", 0xFFFFFFFF, false).value();
+    const Events steps = Events::find_events(*m_raw, "STI 014", 0xFFFFFFFF, false).value();
     QCOMPARE(static_cast<int>(steps.events.rows()), 2 * static_cast<int>(onsets.rows()));
     for (int k = 0; k < onsets.rows(); ++k) {
         QVERIFY(steps.events.row(2 * k) == onsets.row(k));
@@ -1060,27 +1061,26 @@ void TestFiffCorePython::events_matchPython()
     }
 
     // find_events(mask=3, mask_type='and'): codes 4 and 32 vanish, 5 becomes 1.
-    const FiffEvents masked = FiffEvents::find_events(*m_raw, "STI 014", 3).value();
+    const Events masked = Events::find_events(*m_raw, "STI 014", 3).value();
     const QList<int> maskedCodes{2, 3, 1, 2, 3, 1, 2, 3, 1, 2, 3, 1, 1, 2, 3, 1, 2, 3, 1};
     QCOMPARE(static_cast<int>(masked.events.rows()), static_cast<int>(maskedCodes.size()));
     for (int k = 0; k < maskedCodes.size(); ++k)
         QCOMPARE(masked.events(k, 2), maskedCodes[k]);
 
-    QCOMPARE(FiffEvents::find_events(*m_raw, "STI 999").error().code, mne::ErrorCode::NotFound);
+    QCOMPARE(Events::find_events(*m_raw, "STI 999").error().code, mne::ErrorCode::NotFound);
 
-    // FIF and ASCII round trips; read() picks the format by the ".fif" in the name, as mne.read_events.
+    // FIF and ASCII round trips; read_events() picks the format by the ".fif" in the name, as mne.read_events.
     QTemporaryDir dir;
     const auto path = [&dir](const char* name) {
         return dir.filePath(name).toStdString();
     };
-    QVERIFY(found.write(path("run-eve.fif")).has_value());
-    QCOMPARE(FiffEvents().write_fif(path("empty-eve.fif")).error().code, mne::ErrorCode::Format);
+    QVERIFY(write_events(path("run-eve.fif"), found).has_value());
+    QCOMPARE(write_events_fif(path("empty-eve.fif"), Events()).error().code, mne::ErrorCode::Format);
     QVERIFY(!QFile::exists(dir.filePath("empty-eve.fif")));
-    QVERIFY(FiffEvents::read(path("run-eve.fif")).value().events == onsets);
-    QVERIFY(FiffEvents(path("run-eve.fif")).events == onsets);
-    QCOMPARE(FiffEvents::read(path("missing-eve.fif")).error().code, mne::ErrorCode::Io);
-    QVERIFY_THROWS_EXCEPTION(mne::Error, FiffEvents{path("missing-eve.fif")});
-    QCOMPARE(FiffEvents::read_fif(dataPath("sample_audvis_trunc_raw.fif").toStdString()).error().code, mne::ErrorCode::NotFound);
+    QVERIFY(read_events(path("run-eve.fif")).value().events == onsets);
+    QCOMPARE(read_events(path("missing-eve.fif")).error().code, mne::ErrorCode::Io);
+    QVERIFY_THROWS_EXCEPTION(mne::Error, read_events(path("missing-eve.fif")).value());
+    QCOMPARE(read_events_fif(dataPath("sample_audvis_trunc_raw.fif").toStdString()).error().code, mne::ErrorCode::NotFound);
 
     // The text file keeps the layout MNE-C writes, also under a locale with a decimal comma.
     const float sfreq = static_cast<float>(m_raw->info.sfreq);
@@ -1088,23 +1088,23 @@ void TestFiffCorePython::events_matchPython()
     for (int k = 0; k < found.events.rows(); ++k)
         expected += QString("%1 %2 %3 %4\n").arg(found.events(k, 0), 6).arg(static_cast<float>(found.events(k, 0)) / sfreq, -10, 'f', 3).arg(found.events(k, 1), 3).arg(found.events(k, 2), 3);
     const bool comma = std::setlocale(LC_NUMERIC, "de_DE.UTF-8") != nullptr;
-    QVERIFY(found.write(path("run.eve"), sfreq).has_value());
+    QVERIFY(write_events(path("run.eve"), found, sfreq).has_value());
     std::setlocale(LC_NUMERIC, "C");
     QFile eveFile(dir.filePath("run.eve"));
     QVERIFY(eveFile.open(QIODevice::ReadOnly | QIODevice::Text));
     QCOMPARE(QString::fromUtf8(eveFile.readAll()), expected);
     Log::info("decimal comma locale {}", comma ? "tested" : "not installed");
-    QCOMPARE(found.write_ascii(path("no/dir/run.eve"), sfreq).error().code, mne::ErrorCode::Io);
-    const FiffEvents ascii(path("run.eve"));
+    QCOMPARE(write_events_ascii(path("no/dir/run.eve"), found, sfreq).error().code, mne::ErrorCode::Io);
+    const Events ascii = read_events(path("run.eve")).value();
     QVERIFY(ascii.events == onsets);
-    QVERIFY(FiffEvents::read_ascii(path("run.eve")).value().events == onsets);
-    QCOMPARE(FiffEvents::read_ascii(path("missing.eve")).error().code, mne::ErrorCode::Io);
+    QVERIFY(read_events_ascii(path("run.eve")).value().events == onsets);
+    QCOMPARE(read_events_ascii(path("missing.eve")).error().code, mne::ErrorCode::Io);
 
     // Comment lines are skipped; a line that does not start with a sample is an error rather than event 0
     std::ofstream(path("commented.eve")) << "% sample time before after\n  100 0.166 0 5\n# trailer\n";
-    QVERIFY(FiffEvents::read_ascii(path("commented.eve")).value().events == (Eigen::RowVector3i(100, 0, 5)));
+    QVERIFY(read_events_ascii(path("commented.eve")).value().events == (Eigen::RowVector3i(100, 0, 5)));
     std::ofstream(path("broken.eve")) << "100 0 5\nonset 0 5\n";
-    QCOMPARE(FiffEvents::read_ascii(path("broken.eve")).error().code, mne::ErrorCode::Format);
+    QCOMPARE(read_events_ascii(path("broken.eve")).error().code, mne::ErrorCode::Format);
 }
 
 //=============================================================================================================
@@ -1121,7 +1121,7 @@ void TestFiffCorePython::eventUtilities_matchPython()
         }
         return m;
     };
-    FiffEvents ev;
+    Events ev;
     ev.events = rows({{10, 0, 1}, {20, 1, 0}, {35, 0, 2}, {40, 2, 3}, {52, 3, 0}, {60, 0, 1}, {75, 0, 4}, {80, 4, 0}});
 
     QCOMPARE(ev.pick({1, 3}).events, rows({{10, 0, 1}, {40, 2, 3}, {60, 0, 1}}));
@@ -1136,40 +1136,40 @@ void TestFiffCorePython::eventUtilities_matchPython()
     QCOMPARE(ev.count(), (std::map<int, int>{{0, 3}, {1, 2}, {2, 1}, {3, 1}, {4, 1}}));
     QCOMPARE(ev.count({1, 5}), (std::map<int, int>{{1, 2}, {5, 0}}));
 
-    FiffEvents second;
+    Events second;
     second.events = rows({{105, 0, 7}, {130, 7, 0}});
-    QCOMPARE(FiffEvents::concatenate({ev, second}, {5, 100}, {99, 199}).events,
+    QCOMPARE(Events::concatenate({ev, second}, {5, 100}, {99, 199}).events,
              rows({{10, 0, 1}, {20, 1, 0}, {35, 0, 2}, {40, 2, 3}, {52, 3, 0}, {60, 0, 1}, {75, 0, 4}, {80, 4, 0}, {105, 0, 7}, {130, 7, 0}}));
-    QVERIFY(FiffEvents::concatenate({ev, second}, {5}, {99, 199}).empty());
+    QVERIFY(Events::concatenate({ev, second}, {5}, {99, 199}).empty());
 
     MatrixXi stim(1, 16);
     stim << 0, 0, 1, 1, 1, 3, 3, 0, 0, 2, 2, 2, 0, 0, 0, 5;
     const MatrixXi plain = rows({{102, 0, 1}, {105, 1, 3}, {107, 3, 0}, {109, 0, 2}, {112, 2, 0}, {115, 0, 5}});
-    QCOMPARE(FiffEvents::find_stim_steps(stim, 100).events, plain);
-    QCOMPARE(FiffEvents::find_stim_steps(stim, 100, 4, 6).events,
+    QCOMPARE(Events::find_stim_steps(stim, 100).events, plain);
+    QCOMPARE(Events::find_stim_steps(stim, 100, 4, 6).events,
              rows({{0, 4, 0}, {102, 0, 1}, {105, 1, 3}, {107, 3, 0}, {109, 0, 2}, {112, 2, 0}, {115, 0, 5}, {116, 5, 6}}));
-    QCOMPARE(FiffEvents::find_stim_steps(stim, 100, std::nullopt, std::nullopt, 1).events, plain);
-    QCOMPARE(FiffEvents::find_stim_steps(stim, 100, std::nullopt, std::nullopt, 2).events, rows({{102, 0, 1}, {109, 3, 2}, {112, 2, 0}, {115, 0, 5}}));
-    QCOMPARE(FiffEvents::find_stim_steps(stim, 100, std::nullopt, std::nullopt, -2).events, rows({{102, 0, 1}, {105, 1, 0}, {112, 2, 0}, {115, 0, 5}}));
-    QCOMPARE(FiffEvents::find_stim_steps(stim, 100, std::nullopt, std::nullopt, -3).events, rows({{102, 0, 3}}));
-    QCOMPARE(FiffEvents::find_stim_steps(stim, 100, std::nullopt, std::nullopt, 3).events, rows({{115, 2, 5}}));
+    QCOMPARE(Events::find_stim_steps(stim, 100, std::nullopt, std::nullopt, 1).events, plain);
+    QCOMPARE(Events::find_stim_steps(stim, 100, std::nullopt, std::nullopt, 2).events, rows({{102, 0, 1}, {109, 3, 2}, {112, 2, 0}, {115, 0, 5}}));
+    QCOMPARE(Events::find_stim_steps(stim, 100, std::nullopt, std::nullopt, -2).events, rows({{102, 0, 1}, {105, 1, 0}, {112, 2, 0}, {115, 0, 5}}));
+    QCOMPARE(Events::find_stim_steps(stim, 100, std::nullopt, std::nullopt, -3).events, rows({{102, 0, 3}}));
+    QCOMPARE(Events::find_stim_steps(stim, 100, std::nullopt, std::nullopt, 3).events, rows({{115, 2, 5}}));
     MatrixXi twoChannels(2, 6);
     twoChannels << 0, 0, 1, 1, 2, 2, 0, 5, 5, 6, 7, 7;
-    QCOMPARE(FiffEvents::find_stim_steps(twoChannels, 0).events, rows({{4, 1, 2}}));
+    QCOMPARE(Events::find_stim_steps(twoChannels, 0).events, rows({{4, 1, 2}}));
 
-    FiffEvents fixed = FiffEvents::make_fixed_length(*m_raw);
+    Events fixed = Events::make_fixed_length(*m_raw);
     QCOMPARE(fixed.num_events(), 20);
     QCOMPARE(fixed.events.topRows(2), rows({{12900, 0, 1}, {13200, 0, 1}}));
     QCOMPARE(fixed.events.bottomRows(1), rows({{18605, 0, 1}}));
-    fixed = FiffEvents::make_fixed_length(*m_raw, 7, 1.5, 10.25, 2.0, true, 0.5);
+    fixed = Events::make_fixed_length(*m_raw, 7, 1.5, 10.25, 2.0, true, 0.5);
     QCOMPARE(fixed.num_events(), 5);
     QCOMPARE(fixed.events.topRows(2), rows({{13350, 0, 7}, {13800, 0, 7}}));
     QCOMPARE(fixed.events.bottomRows(1), rows({{15151, 0, 7}}));
-    fixed = FiffEvents::make_fixed_length(*m_raw, 1, 0.0, -1.0, 3.3, false);
+    fixed = Events::make_fixed_length(*m_raw, 1, 0.0, -1.0, 3.3, false);
     QCOMPARE(fixed.num_events(), 6);
     QCOMPARE(fixed.events.topRows(2), rows({{0, 0, 1}, {991, 0, 1}}));
     QCOMPARE(fixed.events.bottomRows(1), rows({{4955, 0, 1}}));
-    QVERIFY(FiffEvents::make_fixed_length(*m_raw, 1, 0.0, -1.0, 1.0, true, 1.0).empty());
+    QVERIFY(Events::make_fixed_length(*m_raw, 1, 0.0, -1.0, 1.0, true, 1.0).empty());
 }
 
 //=============================================================================================================

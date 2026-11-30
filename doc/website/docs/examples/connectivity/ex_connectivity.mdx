@@ -432,7 +432,7 @@ signals:
 #include <mne/mne/mne.h>
 #include <mne/inv/minimum_norm/inv_minimum_norm.h>
 #include <mne/base/log.h>
-#include <mne/fiff/fiff_events.h>
+#include <mne/core/events.h>
 #include <mne/viz/backends/qt/kit/panelwidget.h>
 #include <mne/viz/panels/connectivity_panel.h>
 #include <mne/viz/brain/brain_snapshot.h>
@@ -739,7 +739,7 @@ int main(int argc, char* argv[])
         raw.apply_gradient_compensation(dest_comp).value();
 
     // Read the events
-    events = FiffEvents::read(sEve.toStdU16String()).value().events;
+    events = read_events(sEve.toStdU16String()).value().events;
 
     // Read the epochs and reject bad epochs. Note, that SSPs are automatically applied to the data if activate_projections() was called beforehand.
     mne::StringList exludeChs;

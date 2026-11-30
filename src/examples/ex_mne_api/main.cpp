@@ -23,7 +23,8 @@
 #include <mne/base/string_utils.h>
 #include <mne/core/transform.h>
 #include <mne/fiff/fiff_cov.h>
-#include <mne/fiff/fiff_events.h>
+#include <mne/core/events.h>
+#include <mne/fiff/fiff_events_io.h>
 #include <mne/core/projection.h>
 #include <mne/core/evoked.h>
 #include <mne/fiff/fiff_evoked_set.h>
@@ -410,7 +411,7 @@ int main(int argc, char* argv[])
     //! [mne_epoch_data_list_usage]
     QFile rawFile(data + "/MEG/sample/sample_audvis_trunc_raw.fif");
     const Raw raw = read_raw_fif((data + "/MEG/sample/sample_audvis_trunc_raw.fif").toStdString()).value();
-    const FiffEvents events = FiffEvents::find_events(raw).value(); // rising edges on STI 014
+    const Events events = Events::find_events(raw).value(); // rising edges on STI 014
     // Epochs of event 1 from -100 to 300 ms, no rejection
     MNEEpochDataList epochs = MNEEpochDataList::readEpochs(raw, events.events, -0.1f, 0.3f, 1, {});
     const MNEEpochData& firstEpoch = *epochs.front();
@@ -609,15 +610,15 @@ int main(int argc, char* argv[])
                  "MNESssData: Maxwell filter parameters like info['proc_history'] of the fixture");
 
     const std::filesystem::path eveName = tmp.filePath("audvis-eve.fif").toStdU16String();
-    const bool eventsWritten = events.write_fif(eveName).has_value();
-    const MatrixXi eventsBack = FiffEvents::read(eveName).value().events;
+    const bool eventsWritten = write_events_fif(eveName, events).has_value();
+    const MatrixXi eventsBack = read_events(eveName).value().events;
     std::vector<Projection> projs = raw.info.projs; // stored inactive in the raw file
     Projection::activate_projs(projs);
     MatrixXd ssp; // like mne._fiff.proj.make_projector(info['projs'], ch_names, bads)
     const int nProj = Projection::make_projector(projs, raw.info.ch_names, ssp, raw.info.bads);
     // mne.find_events: 25 events, first at sample 13988 with code 2; make_projector: 4 vectors, trace 372 of 376
     ok &= expect(eventsWritten && eventsBack.rows() == 25 && eventsBack(0, 0) == 13988 && eventsBack(0, 2) == 2 && nProj == 4 && near(ssp.trace(), 372.0, 1e-9) && near(ssp.norm(), 19.28730152198591, 1e-9),
-                 "FiffEvents/Projection: event file round trip and SSP projector like mne.find_events / make_projector");
+                 "Events/Projection: event file round trip and SSP projector like mne.find_events / make_projector");
 
     //! [mne_surface_usage]
     // Total solid angle seen from a point: 4 pi inside a closed surface, 0 outside

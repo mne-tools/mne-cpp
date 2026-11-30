@@ -24,7 +24,7 @@ Ordered list of [`MNEEpochData`](/docs/api/mne/mne-epoch-data) objects sharing a
 ```cpp title="src/examples/ex_mne_api/main.cpp"
 QFile rawFile(data + "/MEG/sample/sample_audvis_trunc_raw.fif");
 const Raw raw((data + "/MEG/sample/sample_audvis_trunc_raw.fif").toStdString());
-const FiffEvents events = FiffEvents::find_events(raw).value(); // rising edges on STI 014
+const Events events = Events::find_events(raw).value(); // rising edges on STI 014
 // Epochs of event 1 from -100 to 300 ms, no rejection
 MNEEpochDataList epochs = MNEEpochDataList::readEpochs(raw, events.events, -0.1f, 0.3f, 1, {});
 const MNEEpochData& firstEpoch = *epochs.front();
@@ -287,7 +287,7 @@ MNE library: BEM surfaces, surface projection, ICP, source spaces and epochs.
 
 ````cpp title="src/examples/ex_mne_api/main.cpp, line 409"
 const Raw raw((data + "/MEG/sample/sample_audvis_trunc_raw.fif").toStdString());
-const FiffEvents events = FiffEvents::find_events(raw).value(); // rising edges on STI 014
+const Events events = Events::find_events(raw).value(); // rising edges on STI 014
 // Epochs of event 1 from -100 to 300 ms, no rejection
 MNEEpochDataList epochs = MNEEpochDataList::readEpochs(raw, events.events, -0.1f, 0.3f, 1, {});
 const MNEEpochData& firstEpoch = *epochs.front();

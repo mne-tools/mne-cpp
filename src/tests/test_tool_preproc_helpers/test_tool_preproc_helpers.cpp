@@ -43,7 +43,8 @@
 #include <mne/core/channel_name.h>
 #include <mne/fiff/fiff_cov.h>
 #include <mne/fiff/fiff_dir_node.h>
-#include <mne/fiff/fiff_events.h>
+#include <mne/core/events.h>
+#include <mne/fiff/fiff_events_io.h>
 #include <mne/fiff/fiff_evoked_set.h>
 #include <mne/core/raw.h>
 #include <mne/fiff/fiff_stream.h>
@@ -777,7 +778,7 @@ void compareAverages(const QString& actualPath, const QString& expectedPath, flo
 /** @return The events of the FIFF event file @p path, events x [sample, before, after]; none if it cannot be read. */
 MatrixXi readFifEvents(const QString& path)
 {
-    auto events = FiffEvents::read_fif(path.toStdString());
+    auto events = read_events_fif(path.toStdString());
     return events ? events->events : MatrixXi();
 }
 

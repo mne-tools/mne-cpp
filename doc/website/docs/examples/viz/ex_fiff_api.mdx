@@ -73,7 +73,7 @@ The documented classes this example uses most:
 - [DigPoint](../../api/fiff/fiff-dig-point.mdx)
 - [DigitizerData](../../api/fiff/fiff-digitizer-data.mdx)
 - [FiffDirNode](../../api/fiff/fiff-dir-node.mdx)
-- [FiffEvents](../../api/fiff/fiff-events.mdx)
+- [Events](../../api/fiff/fiff-events.mdx)
 - [FiffEvokedSet](../../api/fiff/fiff-evoked-set.mdx)
 - [Evoked](../../api/fiff/fiff-evoked.mdx)
 - [FiffExplain](../../api/fiff/fiff-explain.mdx)
@@ -128,7 +128,7 @@ The documented classes this example uses most:
 #include <mne/core/dig_point_set.h>
 #include <mne/core/digitizer_data.h>
 #include <mne/fiff/fiff_dir_node.h>
-#include <mne/fiff/fiff_events.h>
+#include <mne/core/events.h>
 #include <mne/fiff/fiff_explain.h>
 #include <mne/fiff/fiff_evoked_set.h>
 #include <mne/fiff/fiff_id.h>
@@ -406,14 +406,14 @@ int main(int argc, char* argv[])
                  "FiffCov: 366 channels, 15972 degrees of freedom, C[0,0] matches mne.read_cov");
 
     //! [fiff_events_usage]
-    const FiffEvents events = FiffEvents::find_events(raw, "STI 014").value(); // rising edges, like mne.find_events
+    const Events events = Events::find_events(raw, "STI 014").value(); // rising edges, like mne.find_events
     const std::string eventPath = tmp.filePath("sample-eve.fif").toStdString();
     const bool eventsWritten = events.write(eventPath).has_value();
-    FiffEvents eventsBack(eventPath); // mne.read_events reads this file too
+    Events eventsBack(eventPath); // mne.read_events reads this file too
     //! [fiff_events_usage]
     // mne.find_events(raw, "STI 014"): 25 events, first [13988, 0, 2], [14172, 0, 3], [14385, 0, 1]
     ok &= expect(events.num_events() == 25 && events.events.row(0) == RowVector3i(13988, 0, 2) && events.events.row(2) == RowVector3i(14385, 0, 1) && eventsWritten && eventsBack.events == events.events,
-                 "FiffEvents: 25 trigger events match mne.find_events and round-trip through -eve.fif");
+                 "Events: 25 trigger events match mne.find_events and round-trip through -eve.fif");
 
     //! [fiff_annotations_usage]
     MatrixXi firstThree = events.events.topRows(3);

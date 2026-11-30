@@ -21,7 +21,8 @@
 
 #include <mne/mne/mne_description_parser.h>
 #include <mne/core/raw.h>
-#include <mne/fiff/fiff_events.h>
+#include <mne/core/events.h>
+#include <mne/fiff/fiff_events_io.h>
 #include <mne/fiff/fiff_stream.h>
 #include <mne/fiff/fiff_file.h>
 #include <mne/mne/mne.h>
@@ -224,14 +225,14 @@ int BatchProcessor::run(const ProcessingSettings& settings)
         //---------------------------------------------------------------------
         // Step 1: Event detection / loading
         //---------------------------------------------------------------------
-        FiffEvents fiffEvents;
+        Events fiffEvents;
 
         // Try loading events from an event file first
         const std::string eventInFile = perRun(settings.eventFiles, f);
 
         if (!eventInFile.empty()) {
             Log::info("Loading events from {}", eventInFile);
-            if (auto read = FiffEvents::read(path_from_utf8(eventInFile))) {
+            if (auto read = read_events(path_from_utf8(eventInFile))) {
                 fiffEvents = std::move(*read);
             } else {
                 Log::warning("{}", read.error().what());
@@ -242,7 +243,7 @@ int BatchProcessor::run(const ProcessingSettings& settings)
             // Detect from trigger channel
             Log::info("Detecting events from trigger channel {}", settings.digTrigger);
             // As in MNE-C (mne_raw_scan_triggers), a mask of 0 means no masking.
-            if (auto found = FiffEvents::find_events(raw, settings.digTrigger.empty() ? std::string("STI 014") : settings.digTrigger, settings.digTriggerMask == 0 ? 0xFFFFFFFFu : settings.digTriggerMask, !settings.saveAllEvents)) {
+            if (auto found = Events::find_events(raw, settings.digTrigger.empty() ? std::string("STI 014") : settings.digTrigger, settings.digTriggerMask == 0 ? 0xFFFFFFFFu : settings.digTriggerMask, !settings.saveAllEvents)) {
                 fiffEvents = std::move(*found);
             } else {
                 Log::warning("{}", found.error().what());
@@ -258,7 +259,7 @@ int BatchProcessor::run(const ProcessingSettings& settings)
 
         if (!eventOutFile.empty()) {
             Log::info("\n--- Saving events to {} ---\n", eventOutFile);
-            if (auto written = fiffEvents.write(path_from_utf8(eventOutFile), raw.info.sfreq); !written) {
+            if (auto written = write_events(path_from_utf8(eventOutFile), fiffEvents, raw.info.sfreq); !written) {
                 Log::warning("{}", written.error().what());
             }
         }

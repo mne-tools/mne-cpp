@@ -24,6 +24,7 @@
 #include <mne/viz/backends/qt/plots/imagesc.h>
 #include <mne/base/log.h>
 #include <mne/fiff/fiff_raw_io.h>
+#include <mne/fiff/fiff_events_io.h>
 
 //=============================================================================================================
 // QT INCLUDES
@@ -141,7 +142,7 @@ int main(int argc, char* argv[])
 
     // Read the events
     MatrixXi events;
-    events = FiffEvents::read(t_sEventName.toStdU16String()).value().events;
+    events = read_events(t_sEventName.toStdU16String()).value().events;
 
     // Read the epochs and reject epochs with EOG higher than 300e-06
     std::map<std::string, double> mapReject;

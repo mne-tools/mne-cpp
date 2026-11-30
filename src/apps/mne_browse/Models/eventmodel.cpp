@@ -19,7 +19,8 @@
 #include <mne/base/log.h>
 #include "eventmodel.h"
 
-#include <mne/fiff/fiff_events.h>
+#include <mne/core/events.h>
+#include <mne/fiff/fiff_events_io.h>
 #include <mne/base/string_utils.h>
 
 //=============================================================================================================
@@ -341,7 +342,7 @@ bool EventModel::loadEventData(QFile& qFile)
     MatrixXi events;
 
     const std::filesystem::path path = qFile.fileName().toStdU16String();
-    auto read = QFileInfo(qFile).suffix() == "eve" ? FiffEvents::read_ascii(path) : FiffEvents::read_fif(path);
+    auto read = QFileInfo(qFile).suffix() == "eve" ? read_events_ascii(path) : read_events_fif(path);
     const bool readSuccess = read.has_value();
     if (readSuccess) {
         events = std::move(read->events);
@@ -376,8 +377,8 @@ bool EventModel::saveEventData(QFile& qFile)
     }
 
     const std::filesystem::path path = qFile.fileName().toStdU16String();
-    const FiffEvents eventSet(events);
-    const bool writeSuccess = (QFileInfo(qFile).suffix() == "eve" ? eventSet.write_ascii(path) : eventSet.write_fif(path)).has_value();
+    const Events eventSet(events);
+    const bool writeSuccess = (QFileInfo(qFile).suffix() == "eve" ? write_events_ascii(path, eventSet) : write_events_fif(path, eventSet)).has_value();
     qFile.close();
 
     if (!writeSuccess) {

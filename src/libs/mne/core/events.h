@@ -3,31 +3,32 @@
  * SPDX-License-Identifier: BSD-3-Clause
  * Copyright (c) 2012-2026 MNE-CPP Authors
  *
- * @file     fiff_events.h
+ * @file     events.h
  * @author   Lorenz Esch <lorenz.esch@tu-ilmenau.de>;
  *           Matti Hamalainen <msh@nmr.mgh.harvard.edu>;
  *           Christoph Dinh <christoph.dinh@mne-cpp.org>
  * @since    2.0.0
  * @date     July 2012
- * @brief    Stim-channel event list (sample, previous value, new value triples) with FIFF read/write helpers.
+ * @brief    Stim-channel event list (sample, previous value, new value triples) with detection and selection helpers.
  *
- * FIFF events are the standard integer representation of trigger / stim
+ * Events are the standard integer representation of trigger / stim
  * information: each event is a @c (sample, previous_value, new_value)
- * triple, and a list of them is stored under @c FIFFB_MNE_EVENTS. The
- * @ref mne::FiffEvents class owns one such list and exposes the operations the
- * rest of mne_fiff needs: read / write FIFF event files, detect events on
- * a stim channel of a @ref mne::Raw (parity with
- * @c mne.find_events), filter by code, and clip to a sample range.
+ * triple. The @ref mne::Events class owns one such list and exposes the
+ * operations on it: detect events on a stim channel of a @ref mne::Raw
+ * (parity with @c mne.find_events), select, merge and count them by code,
+ * and make events at regular intervals. Reading and writing event files
+ * (FIFF or text) is done by read_events() and write_events() in
+ * @c fiff_events_io.h.
  */
 
-#ifndef FIFF_EVENTS_H
-#define FIFF_EVENTS_H
+#ifndef CORE_EVENTS_H
+#define CORE_EVENTS_H
 
 //=============================================================================================================
 // INCLUDES
 //=============================================================================================================
 
-#include "fiff_global.h"
+#include "core_global.h"
 #include <mne/base/error.h>
 
 //=============================================================================================================
@@ -40,7 +41,6 @@
 // STL INCLUDES
 //=============================================================================================================
 
-#include <filesystem>
 #include <map>
 #include <optional>
 #include <string_view>
@@ -53,26 +53,29 @@
 namespace mne
 {
 
-// Forward declaration
+//=============================================================================================================
+// FORWARD DECLARATIONS
+//=============================================================================================================
+
 class Raw;
 struct AverageCategory;
 
 //=============================================================================================================
 /**
- * @brief FIFF event list: (sample, prev, new) integer triples with read / write / detect / filter helpers.
+ * @brief Event list: (sample, prev, new) integer triples with detect / select / merge helpers.
  *
- * On-disk representation matches @c mne.io.write.write_events output and
- * the @c -eve.fif files consumed by @c mne.read_events; the detection
- * path mirrors @c mne.find_events. Used by @ref Epochs and the
- * batch-averaging path in @ref FiffEvokedSet to drive epoch extraction.
+ * The events of @c mne.find_events and @c mne.read_events; read_events()
+ * and write_events() in @c fiff_events_io.h read and write them as
+ * @c -eve.fif or text files. Used by @ref Epochs and the batch-averaging
+ * path in @ref FiffEvokedSet to drive epoch extraction.
  *
  * @snippet ex_fiff_api/main.cpp fiff_events_usage
  */
-class FIFFSHARED_EXPORT FiffEvents
+class CORESHARED_EXPORT Events
 {
 public:
     /** Constructs an empty event list. */
-    FiffEvents() = default;
+    Events() = default;
 
     //=========================================================================================================
     /**
@@ -80,83 +83,10 @@ public:
      *
      * @param[in] events   Events, one row [sample, before, after] each.
      */
-    explicit FiffEvents(Eigen::MatrixXi events)
+    explicit Events(Eigen::MatrixXi events)
     : events(std::move(events))
     {
     }
-
-    //=========================================================================================================
-    /**
-     * Reads an event file like read(); throws mne::Error if it cannot.
-     *
-     * @param[in] path   The event file.
-     */
-    explicit FiffEvents(const std::filesystem::path& path);
-
-    //=========================================================================================================
-    /**
-     * Reads an event file, like mne.read_events: a FIFF file if its name holds ".fif", text otherwise.
-     *
-     * @param[in] path   The event file.
-     *
-     * @return The events, or why the file cannot be read.
-     */
-    [[nodiscard]] static mne::Expected<FiffEvents> read(const std::filesystem::path& path);
-
-    //=========================================================================================================
-    /**
-     * Reads the event list of a FIFF file.
-     *
-     * @param[in] path   The FIFF file.
-     *
-     * @return The events, or why the file cannot be read: Io if it cannot be opened, NotFound if it
-     *         holds no event list.
-     */
-    [[nodiscard]] static mne::Expected<FiffEvents> read_fif(const std::filesystem::path& path);
-
-    //=========================================================================================================
-    /**
-     * Reads a text event file: one event per line as "sample [time] before after"; lines starting
-     * with '%' or '#' are comments.
-     *
-     * @param[in] path   The text file.
-     *
-     * @return The events, or why the file cannot be read: Io if it cannot be opened, Format if a line
-     *         does not start with a sample number.
-     */
-    [[nodiscard]] static mne::Expected<FiffEvents> read_ascii(const std::filesystem::path& path);
-
-    //=========================================================================================================
-    /**
-     * Writes the events, like mne.write_events: to FIFF if the name holds ".fif", as text otherwise.
-     *
-     * @param[in] path    The file.
-     * @param[in] sfreq   Sampling frequency for the time column of a text file; 0 writes zeros.
-     *
-     * @return Nothing, or why the file cannot be written.
-     */
-    [[nodiscard]] mne::Expected<void> write(const std::filesystem::path& path, float sfreq = 0.0f) const;
-
-    //=========================================================================================================
-    /**
-     * Writes the events to a FIFF file.
-     *
-     * @param[in] path   The FIFF file.
-     *
-     * @return Nothing, or why the file cannot be written: Format if there are no events, Io otherwise.
-     */
-    [[nodiscard]] mne::Expected<void> write_fif(const std::filesystem::path& path) const;
-
-    //=========================================================================================================
-    /**
-     * Writes the events as text, one "sample time before after" line each, as MNE-C does.
-     *
-     * @param[in] path    The text file.
-     * @param[in] sfreq   Sampling frequency for the time column; 0 writes zeros.
-     *
-     * @return Nothing, or why the file cannot be written (Io).
-     */
-    [[nodiscard]] mne::Expected<void> write_ascii(const std::filesystem::path& path, float sfreq = 0.0f) const;
 
     //=========================================================================================================
     /**
@@ -170,10 +100,10 @@ public:
      * @return The events, which may be none, or why there are none: NotFound if the channel is
      *         missing, Io if its data cannot be read.
      */
-    [[nodiscard]] static mne::Expected<FiffEvents> find_events(const Raw& raw,
-                                                               std::string_view stim_channel = "STI 014",
-                                                               unsigned int mask = 0xFFFFFFFF,
-                                                               bool leading_edge = true);
+    [[nodiscard]] static mne::Expected<Events> find_events(const Raw& raw,
+                                                           std::string_view stim_channel = "STI 014",
+                                                           unsigned int mask = 0xFFFFFFFF,
+                                                           bool leading_edge = true);
 
     /** @return The number of events. */
     int num_events() const
@@ -209,7 +139,7 @@ public:
      *
      * @return The selected events in their original order.
      */
-    FiffEvents pick(const std::vector<int>& include, const std::vector<int>& exclude = {}, bool step = false) const;
+    Events pick(const std::vector<int>& include, const std::vector<int>& exclude = {}, bool step = false) const;
 
     //=========================================================================================================
     /**
@@ -221,7 +151,7 @@ public:
      *
      * @return The merged events.
      */
-    FiffEvents merge(const std::vector<int>& ids, int new_id, bool replace_events = true) const;
+    Events merge(const std::vector<int>& ids, int new_id, bool replace_events = true) const;
 
     //=========================================================================================================
     /**
@@ -243,7 +173,7 @@ public:
      *
      * @return Events on the sample axis of the concatenated recording (none if the list lengths differ).
      */
-    static FiffEvents concatenate(const std::vector<FiffEvents>& events, const std::vector<int>& first_samps, const std::vector<int>& last_samps);
+    static Events concatenate(const std::vector<Events>& events, const std::vector<int>& first_samps, const std::vector<int>& last_samps);
 
     //=========================================================================================================
     /**
@@ -257,11 +187,11 @@ public:
      *
      * @return Steps as [sample, value before, value after].
      */
-    static FiffEvents find_stim_steps(const Eigen::MatrixXi& stim_data,
-                                      int first_samp,
-                                      std::optional<int> pad_start = std::nullopt,
-                                      std::optional<int> pad_stop = std::nullopt,
-                                      int merge = 0);
+    static Events find_stim_steps(const Eigen::MatrixXi& stim_data,
+                                  int first_samp,
+                                  std::optional<int> pad_start = std::nullopt,
+                                  std::optional<int> pad_stop = std::nullopt,
+                                  int merge = 0);
 
     //=========================================================================================================
     /**
@@ -277,17 +207,17 @@ public:
      *
      * @return The events (empty if none fit or the overlap is invalid).
      */
-    static FiffEvents make_fixed_length(const Raw& raw,
-                                        int id = 1,
-                                        double start = 0.0,
-                                        double stop = -1.0,
-                                        double duration = 1.0,
-                                        bool first_samp = true,
-                                        double overlap = 0.0);
+    static Events make_fixed_length(const Raw& raw,
+                                    int id = 1,
+                                    double start = 0.0,
+                                    double stop = -1.0,
+                                    double duration = 1.0,
+                                    bool first_samp = true,
+                                    double overlap = 0.0);
 
     Eigen::MatrixXi events; /**< Event matrix (nEvents x 3): [sample, before, after]. */
 };
 
 } // NAMESPACE
 
-#endif // FIFF_EVENTS_H
+#endif // CORE_EVENTS_H

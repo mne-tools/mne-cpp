@@ -336,7 +336,7 @@ bool detectFallbackStimEvents(const mne::Raw& raw,
 
     const QStringList stimChannels = preferredStimChannels + fallbackStimChannels;
     for (const QString& stimChannel : stimChannels) {
-        if (auto detected = mne::FiffEvents::find_events(raw, stimChannel.toStdString()); detected && !detected->empty()) {
+        if (auto detected = mne::Events::find_events(raw, stimChannel.toStdString()); detected && !detected->empty()) {
             events = std::move(detected->events);
             sourceDescription = QString("Using trigger events detected from %1.").arg(stimChannel);
             return true;

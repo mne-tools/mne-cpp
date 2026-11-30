@@ -34,7 +34,7 @@
 #include "fiff_dig_io.h"
 #include "fiff_dir_entry.h"
 #include "fiff_dir_node.h"
-#include "fiff_events.h"
+#include "fiff_events_io.h"
 #include "fiff_evoked_io.h"
 #include "fiff_evoked_set.h"
 #include "fiff_explain.h"
