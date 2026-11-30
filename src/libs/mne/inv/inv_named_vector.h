@@ -8,7 +8,7 @@
  *           Christoph Dinh <christoph.dinh@mne-cpp.org>
  * @since    2.0.0
  * @date     March 2026
- * @brief    Named one-dimensional counterpart of @ref mne::MNENamedMatrix.
+ * @brief    Named one-dimensional counterpart of @ref mne::FwdNamedMatrix.
  *
  * Stores a vector whose entries are tagged with a @c StringList of
  * labels, used for example for SSP weights or for one-sensor mappings.

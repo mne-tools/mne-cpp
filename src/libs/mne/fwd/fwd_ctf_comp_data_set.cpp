@@ -383,7 +383,7 @@ std::unique_ptr<FwdCTFCompDataSet> FwdCTFCompDataSet::read(const std::filesystem
         * Read each data set
         */
     for (k = 0; k < ncomp; k++) {
-        auto mat = MNENamedMatrix::read(stream, comps[k], FIFF_MNE_CTF_COMP_DATA);
+        auto mat = FwdNamedMatrix::read(stream, comps[k], FIFF_MNE_CTF_COMP_DATA);
         if (!mat) {
             stream.close();
             return nullptr;
@@ -443,7 +443,7 @@ int FwdCTFCompDataSet::make_comp(const std::vector<ChannelInfo>& chList,
 
     std::unique_ptr<FiffSparseMatrix> presel;
     std::unique_ptr<FiffSparseMatrix> postsel;
-    std::unique_ptr<MNENamedMatrix> data;
+    std::unique_ptr<FwdNamedMatrix> data;
 
 
     if (compchs.empty()) {

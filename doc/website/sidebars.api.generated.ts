@@ -116,7 +116,6 @@ const apiSidebar: SidebarsConfig['apiSidebar'] = [
         'api/mne/mne-msh-light',
         'api/mne/mne-msh-light-set',
         'api/mne/mne-msh-picked',
-        'api/mne/mne-named-matrix',
         'api/mne/mne-nearest',
         'api/mne/mne-patch-info',
         'api/mne/mne-proj-data',
@@ -152,7 +151,8 @@ const apiSidebar: SidebarsConfig['apiSidebar'] = [
         'api/fwd/fwd-thread-arg',
         'api/fwd/fit-user-rec',
         'api/fwd/fwd-ctf-comp-data',
-        'api/fwd/fwd-ctf-comp-data-set'
+        'api/fwd/fwd-ctf-comp-data-set',
+        'api/fwd/fwd-named-matrix'
       ],
     },
     {

@@ -94,7 +94,7 @@ class MNETriangle;
 class MNESurface;
 class MNESourceSpace;
 class FwdCTFCompDataSet;
-class MNENamedMatrix;
+class FwdNamedMatrix;
 }
 
 namespace mne

@@ -67,7 +67,7 @@ namespace mne
 
 class InvOperator;
 class InvMeasDataSet;
-class MNENamedMatrix;
+class FwdNamedMatrix;
 
 //=============================================================================================================
 /**
@@ -134,7 +134,7 @@ public:
     static bool mne_read_meas_data_add(const std::filesystem::path& name,
                                        int set,
                                        InvOperator* op,
-                                       MNENamedMatrix* fwd,
+                                       FwdNamedMatrix* fwd,
                                        const StringList& namesp,
                                        int nnamesp,
                                        InvMeasData& add_to);
@@ -154,7 +154,7 @@ public:
     static std::unique_ptr<InvMeasData> mne_read_meas_data(const std::filesystem::path& name,
                                                            int set,
                                                            InvOperator* op,
-                                                           MNENamedMatrix* fwd,
+                                                           FwdNamedMatrix* fwd,
                                                            const StringList& namesp,
                                                            int nnamesp);
 
@@ -162,7 +162,7 @@ private:
     static bool read_evoked_set(const std::filesystem::path& name,
                                 int set,
                                 InvOperator* op,
-                                MNENamedMatrix* fwd,
+                                FwdNamedMatrix* fwd,
                                 const StringList& namesp,
                                 int nnamesp,
                                 InvMeasData& target,
@@ -182,7 +182,7 @@ public:
     std::unique_ptr<InvProjOp> proj;            /**< SSP projection operator (may be @c nullptr). */
     std::unique_ptr<FwdCTFCompDataSet> comp;    /**< Software gradient compensation data. */
     InvOperator* op;                            /**< Associated inverse operator (not owned). */
-    MNENamedMatrix* fwd;                        /**< Forward operator for dipole fitting (not owned). */
+    FwdNamedMatrix* fwd;                        /**< Forward operator for dipole fitting (not owned). */
     std::unique_ptr<InvRawData> raw;            /**< Raw-data handle when data originates from a raw file. */
     StringList badlist;                         /**< List of bad channel names. */
     Eigen::VectorXi bad;                        /**< Per-channel bad flag array (0 = good, 1 = bad). */

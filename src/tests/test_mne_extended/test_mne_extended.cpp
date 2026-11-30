@@ -5,7 +5,7 @@
  *
  * @file     test_mne_extended.cpp
  * @author   Christoph Dinh <christoph.dinh@mne-cpp.org>
- * @brief    Comprehensive tests for mne_mne classes: MNENamedMatrix, EpochData,
+ * @brief    Comprehensive tests for mne_mne classes: FwdNamedMatrix, EpochData,
  *        Epochs, MNEClusterInfo, MNESourceSpaces, MNEForwardSolution.
  */
 #include <QTest>
@@ -23,7 +23,7 @@
 #include <mne/mne/mne_hemisphere.h>
 #include <mne/mne/mne_cluster_info.h>
 #include <mne/core/epochs.h>
-#include <mne/mne/mne_named_matrix.h>
+#include <mne/fwd/fwd_named_matrix.h>
 #include <mne/io/io.h>
 
 using namespace mne;
@@ -42,11 +42,11 @@ private:
 
 private slots:
     //=========================================================================
-    // MNENamedMatrix
+    // FwdNamedMatrix
     //=========================================================================
     void mneNamedMatrix_defaultCtor()
     {
-        MNENamedMatrix m;
+        FwdNamedMatrix m;
         QCOMPARE(m.nrow(), 0);
         QCOMPARE(m.ncol(), 0);
         QVERIFY(m.rowlist.empty());
@@ -62,7 +62,7 @@ private slots:
         MatrixXf data(2, 3);
         data << 1, 2, 3, 4, 5, 6;
 
-        auto mat = MNENamedMatrix::build(rows, cols, data);
+        auto mat = FwdNamedMatrix::build(rows, cols, data);
         QVERIFY(mat != nullptr);
         QCOMPARE(mat->nrow(), 2);
         QCOMPARE(mat->ncol(), 3);
@@ -78,8 +78,8 @@ private slots:
         MatrixXf data(2, 2);
         data << 1, 2, 3, 4;
 
-        auto orig = MNENamedMatrix::build(rows, cols, data);
-        MNENamedMatrix copy(*orig);
+        auto orig = FwdNamedMatrix::build(rows, cols, data);
+        FwdNamedMatrix copy(*orig);
 
         QCOMPARE(copy.nrow(), orig->nrow());
         QCOMPARE(copy.ncol(), orig->ncol());
@@ -97,7 +97,7 @@ private slots:
             5, 6, 7, 8,
             9, 10, 11, 12;
 
-        auto mat = MNENamedMatrix::build(rows, cols, data);
+        auto mat = FwdNamedMatrix::build(rows, cols, data);
 
         // Pick row "r1" and cols "c1", "c3"
         StringList pickRows = {"r1"};
@@ -120,7 +120,7 @@ private slots:
         MatrixXf data(2, 2);
         data << 1, 2, 3, 4;
 
-        auto mat = MNENamedMatrix::build(rows, cols, data);
+        auto mat = FwdNamedMatrix::build(rows, cols, data);
 
         // Empty pick list = keep all
         StringList emptyPick;
@@ -138,7 +138,7 @@ private slots:
         MatrixXf data(1, 1);
         data << 42;
 
-        auto mat = MNENamedMatrix::build(rows, cols, data);
+        auto mat = FwdNamedMatrix::build(rows, cols, data);
         StringList pickRows = {"nonexistent"};
         auto sub = mat->pick(pickRows, {});
         // Should return nullptr when name not found

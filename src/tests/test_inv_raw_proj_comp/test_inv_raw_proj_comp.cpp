@@ -54,7 +54,7 @@
 #include <mne/io/description_parser.h>
 #include <mne/inv/inv_meas_data.h>
 #include <mne/inv/inv_meas_data_set.h>
-#include <mne/mne/mne_named_matrix.h>
+#include <mne/fwd/fwd_named_matrix.h>
 #include <mne/inv/inv_operator.h>
 #include <mne/io/fiff/fiff_raw_io.h>
 
@@ -517,7 +517,7 @@ void TestMneRawProjComp::projOp_addItemAndDuplicate()
     InvProjOp proj;
 
     // Create a simple projection vector
-    auto vecs = std::make_unique<MNENamedMatrix>();
+    auto vecs = std::make_unique<FwdNamedMatrix>();
     vecs->rowlist.push_back("proj1");
     vecs->collist.push_back("ch1");
     vecs->collist.push_back("ch2");
@@ -638,7 +638,7 @@ void TestMneRawProjComp::projOp_projectVector()
     InvProjOp proj;
 
     // Create a simple avg reference projector for 3 channels
-    auto vecs = std::make_unique<MNENamedMatrix>();
+    auto vecs = std::make_unique<FwdNamedMatrix>();
     vecs->rowlist.push_back("avg");
     vecs->collist.push_back("ch0");
     vecs->collist.push_back("ch1");
@@ -680,14 +680,14 @@ void TestMneRawProjComp::projOp_combine()
 {
     InvProjOp proj1, proj2;
 
-    auto vecs1 = std::make_unique<MNENamedMatrix>();
+    auto vecs1 = std::make_unique<FwdNamedMatrix>();
     vecs1->rowlist.push_back("p1");
     vecs1->collist.push_back("ch0");
     vecs1->collist.push_back("ch1");
     vecs1->data = MatrixXf::Ones(1, 2) / std::sqrt(2.0f);
     proj1.add_item(*vecs1, 1, "proj1");
 
-    auto vecs2 = std::make_unique<MNENamedMatrix>();
+    auto vecs2 = std::make_unique<FwdNamedMatrix>();
     vecs2->rowlist.push_back("p2");
     vecs2->collist.push_back("ch0");
     vecs2->collist.push_back("ch1");

@@ -24,7 +24,7 @@
 #include <mne/inv/inv_operator.h>
 #include <mne/inv/inv_source_estimate.h>
 #include <mne/core/epochs.h>
-#include <mne/mne/mne_named_matrix.h>
+#include <mne/fwd/fwd_named_matrix.h>
 #include <mne/mne/mne_cluster_info.h>
 #include <mne/io/description_parser.h>
 #include <mne/io/process_description.h>
@@ -725,7 +725,7 @@ private slots:
     }
 
     //=========================================================================
-    // MNENamedMatrix — additional coverage
+    // FwdNamedMatrix — additional coverage
     //=========================================================================
     void namedMatrix_construction()
     {
@@ -1087,7 +1087,7 @@ private slots:
         StringList collist{"MEG 001", "MEG 002", "MEG 003"};
         MatrixXf data(1, 3);
         data << 0.577f, 0.577f, 0.577f;
-        auto vecs = MNENamedMatrix::build(rowlist, collist, data);
+        auto vecs = FwdNamedMatrix::build(rowlist, collist, data);
         QVERIFY(vecs != nullptr);
 
         projOp.add_item(*vecs, FIFFV_PROJ_ITEM_FIELD, "Test projection");
@@ -1106,7 +1106,7 @@ private slots:
         StringList collist{"ch1", "ch2"};
         MatrixXf data(1, 2);
         data << 0.707f, 0.707f;
-        auto vecs = MNENamedMatrix::build(rowlist, collist, data);
+        auto vecs = FwdNamedMatrix::build(rowlist, collist, data);
 
         projOp.add_item(*vecs, FIFFV_PROJ_ITEM_FIELD, "Active proj", 0);
         QCOMPARE(projOp.items.size(), std::size_t{1});
@@ -1119,13 +1119,13 @@ private slots:
         StringList collist{"ch1", "ch2"};
         MatrixXf data(1, 2);
         data << 1.0f, 0.0f;
-        auto vecs = MNENamedMatrix::build(rowlist, collist, data);
+        auto vecs = FwdNamedMatrix::build(rowlist, collist, data);
         projOp1.add_item(*vecs, FIFFV_PROJ_ITEM_FIELD, "Proj1");
 
         InvProjOp projOp2;
         MatrixXf data2(1, 2);
         data2 << 0.0f, 1.0f;
-        auto vecs2 = MNENamedMatrix::build(rowlist, collist, data2);
+        auto vecs2 = FwdNamedMatrix::build(rowlist, collist, data2);
         projOp2.add_item(*vecs2, FIFFV_PROJ_ITEM_FIELD, "Proj2");
 
         projOp1.combine(projOp2);
@@ -1139,7 +1139,7 @@ private slots:
         StringList collist{"ch1", "ch2", "ch3"};
         MatrixXf data(1, 3);
         data << 0.577f, 0.577f, 0.577f;
-        auto vecs = MNENamedMatrix::build(rowlist, collist, data);
+        auto vecs = FwdNamedMatrix::build(rowlist, collist, data);
         projOp.add_item(*vecs, FIFFV_PROJ_ITEM_FIELD, "Test proj");
 
         // assign_channels
@@ -1158,7 +1158,7 @@ private slots:
         StringList collist{"ch1", "ch2"};
         MatrixXf data(1, 2);
         data << 1.0f, 0.0f;
-        auto vecs = MNENamedMatrix::build(rowlist, collist, data);
+        auto vecs = FwdNamedMatrix::build(rowlist, collist, data);
         projOp.add_item(*vecs, FIFFV_PROJ_ITEM_FIELD, "Test");
 
         QCOMPARE(projOp.affect(StringList{"ch1", "ch2", "ch3"}), 1);
@@ -1173,7 +1173,7 @@ private slots:
         StringList collist{"ch1", "ch2"};
         MatrixXf data(1, 2);
         data << 1.0f, 0.0f;
-        auto vecs = MNENamedMatrix::build(rowlist, collist, data);
+        auto vecs = FwdNamedMatrix::build(rowlist, collist, data);
         projOp.add_item(*vecs, FIFFV_PROJ_ITEM_FIELD, "ReportTest");
 
         std::ostringstream out;
@@ -1183,7 +1183,7 @@ private slots:
     }
 
     //=========================================================================
-    // MNENamedMatrix additional coverage
+    // FwdNamedMatrix additional coverage
     //=========================================================================
 
     void namedMatrix_build()
@@ -1192,7 +1192,7 @@ private slots:
         StringList cols{"c1", "c2", "c3"};
         MatrixXf data(2, 3);
         data << 1, 2, 3, 4, 5, 6;
-        auto mat = MNENamedMatrix::build(rows, cols, data);
+        auto mat = FwdNamedMatrix::build(rows, cols, data);
         QVERIFY(mat != nullptr);
         QCOMPARE(mat->nrow(), 2);
         QCOMPARE(mat->ncol(), 3);
@@ -1200,9 +1200,9 @@ private slots:
         QCOMPARE(mat->collist.size(), 3);
 
         // Names may be omitted, but a name list that does not fit the data is refused
-        QVERIFY(MNENamedMatrix::build({}, cols, data));
-        QVERIFY(!MNENamedMatrix::build(rows, {"c1", "c2"}, data));
-        QVERIFY(!MNENamedMatrix::build({"r1"}, cols, data));
+        QVERIFY(FwdNamedMatrix::build({}, cols, data));
+        QVERIFY(!FwdNamedMatrix::build(rows, {"c1", "c2"}, data));
+        QVERIFY(!FwdNamedMatrix::build({"r1"}, cols, data));
     }
 
     void namedMatrix_pick()
@@ -1211,7 +1211,7 @@ private slots:
         StringList cols{"c1", "c2", "c3"};
         MatrixXf data(3, 3);
         data << 1, 2, 3, 4, 5, 6, 7, 8, 9;
-        auto mat = MNENamedMatrix::build(rows, cols, data);
+        auto mat = FwdNamedMatrix::build(rows, cols, data);
 
         // Pick subset of rows and cols
         StringList pickRows{"r1", "r3"};
@@ -1424,7 +1424,7 @@ private slots:
     }
 
     //=========================================================================
-    // MNENamedMatrix::pick additional branch coverage
+    // FwdNamedMatrix::pick additional branch coverage
     //=========================================================================
 
     void namedMatrix_pickRowsOnly()
@@ -1433,7 +1433,7 @@ private slots:
         StringList cols{"c1", "c2"};
         MatrixXf data(3, 2);
         data << 1, 2, 3, 4, 5, 6;
-        auto mat = MNENamedMatrix::build(rows, cols, data);
+        auto mat = FwdNamedMatrix::build(rows, cols, data);
 
         // Pick only rows — empty col list keeps all columns
         StringList pickRows{"r2"};
@@ -1453,7 +1453,7 @@ private slots:
         StringList cols{"c1", "c2", "c3"};
         MatrixXf data(2, 3);
         data << 1, 2, 3, 4, 5, 6;
-        auto mat = MNENamedMatrix::build(rows, cols, data);
+        auto mat = FwdNamedMatrix::build(rows, cols, data);
 
         // Pick only cols — empty row list keeps all rows
         StringList emptyRows;
@@ -1475,7 +1475,7 @@ private slots:
         StringList cols{"c1"};
         MatrixXf data(2, 1);
         data << 1, 2;
-        auto mat = MNENamedMatrix::build(rows, cols, data);
+        auto mat = FwdNamedMatrix::build(rows, cols, data);
 
         // Pick a row that does not exist
         StringList pickRows{"r_missing"};
@@ -1490,7 +1490,7 @@ private slots:
         StringList cols{"c1", "c2"};
         MatrixXf data(1, 2);
         data << 1, 2;
-        auto mat = MNENamedMatrix::build(rows, cols, data);
+        auto mat = FwdNamedMatrix::build(rows, cols, data);
 
         // Pick a col that does not exist
         StringList emptyRows;
@@ -1505,9 +1505,9 @@ private slots:
         StringList cols{"c1"};
         MatrixXf data(2, 1);
         data << 3, 7;
-        auto orig = MNENamedMatrix::build(rows, cols, data);
+        auto orig = FwdNamedMatrix::build(rows, cols, data);
 
-        MNENamedMatrix copy(*orig);
+        FwdNamedMatrix copy(*orig);
         QCOMPARE(copy.nrow(), 2);
         QCOMPARE(copy.ncol(), 1);
         QCOMPARE(copy.rowlist, rows);

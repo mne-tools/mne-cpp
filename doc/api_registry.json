@@ -6199,9 +6199,9 @@
       ]
     },
     {
-      "name": "MNENamedMatrix",
-      "module": "mne",
-      "header": "mne/mne_named_matrix.h",
+      "name": "FwdNamedMatrix",
+      "module": "fwd",
+      "header": "fwd/fwd_named_matrix.h",
       "origin": "mne-c",
       "mne_c_tool": null,
       "mne_python": null,
@@ -6217,7 +6217,7 @@
       ],
       "status": "documented",
       "documented": true,
-      "sidebar_position": 39,
+      "sidebar_position": 17,
       "guide": null,
       "python_equiv": null,
       "python_url": null

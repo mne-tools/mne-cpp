@@ -1033,7 +1033,7 @@
     "src/libs/mne/mne/mne_msh_display_surface.h": {
       "modernize-use-override": 1
     },
-    "src/libs/mne/mne/mne_named_matrix.cpp": {
+    "src/libs/mne/fwd/fwd_named_matrix.cpp": {
       "clang-analyzer-deadcode.DeadStores": 1
     },
     "src/libs/mne/inv/inv_proj_op.cpp": {

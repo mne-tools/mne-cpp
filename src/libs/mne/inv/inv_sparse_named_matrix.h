@@ -8,7 +8,7 @@
  *           Christoph Dinh <christoph.dinh@mne-cpp.org>
  * @since    2.0.0
  * @date     March 2026
- * @brief    Sparse variant of @ref mne::MNENamedMatrix, i.e. a sparse matrix with row and column name lists.
+ * @brief    Sparse variant of @ref mne::FwdNamedMatrix, i.e. a sparse matrix with row and column name lists.
  *
  * Stored in a @c FIFFB_MNE_NAMED_MATRIX block like its dense counterpart;
  * MNE-C uses it for channel derivations (@ref mne::InvDerivSet).

@@ -36,6 +36,7 @@
 #include "fwd_eeg_sphere_model_set.h"
 #include "fwd_field_map.h"
 #include "fwd_global.h"
+#include "fwd_named_matrix.h"
 #include "fwd_thread_arg.h"
 #include "fwd_types.h"
 

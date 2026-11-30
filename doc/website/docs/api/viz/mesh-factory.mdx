@@ -225,7 +225,7 @@ snapshot.set_surface("sens_eeg_electrodes", MeshFactory::createBatchedSpheres(ee
 
 Forward library: coil definitions, BEM and sphere models, field maps and forward solutions.
 
-````cpp title="src/examples/ex_fwd_api/main.cpp, line 114"
+````cpp title="src/examples/ex_fwd_api/main.cpp, line 115"
 skull->transform(mriHead.trans);
 skull->setTissueType(viz::BrainSurface::TissueInnerSkull);
 snapshot.set_surface("bem_inner_skull", skull);

@@ -70,7 +70,7 @@ FwdCTFCompData::FwdCTFCompData(const FwdCTFCompData& comp)
     mne_kind = comp.mne_kind;
     calibrated = comp.calibrated;
     if (comp.data)
-        data = std::make_unique<MNENamedMatrix>(*comp.data);
+        data = std::make_unique<FwdNamedMatrix>(*comp.data);
     if (comp.presel)
         presel = std::make_unique<FiffSparseMatrix>(*comp.presel);
     if (comp.postsel)

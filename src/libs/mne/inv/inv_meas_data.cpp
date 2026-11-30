@@ -23,7 +23,7 @@
 
 #include "inv_meas_data_set.h"
 #include "inv_operator.h"
-#include <mne/mne/mne_named_matrix.h>
+#include <mne/fwd/fwd_named_matrix.h>
 #include <mne/base/log.h>
 #include <mne/base/string_utils.h>
 #include <mne/io/fiff/fiff_types.h>
@@ -124,7 +124,7 @@ void InvMeasData::adjust_baselines(float bmin, float bmax)
 bool InvMeasData::read_evoked_set(const std::filesystem::path& name,
                                   int set,
                                   InvOperator* op,
-                                  MNENamedMatrix* fwd,
+                                  FwdNamedMatrix* fwd,
                                   const StringList& namesp,
                                   int nnamesp,
                                   InvMeasData& target,
@@ -376,7 +376,7 @@ bool InvMeasData::read_evoked_set(const std::filesystem::path& name,
 std::unique_ptr<InvMeasData> InvMeasData::mne_read_meas_data(const std::filesystem::path& name,
                                                              int set,
                                                              InvOperator* op,
-                                                             MNENamedMatrix* fwd,
+                                                             FwdNamedMatrix* fwd,
                                                              const StringList& namesp,
                                                              int nnamesp)
 {
@@ -391,7 +391,7 @@ std::unique_ptr<InvMeasData> InvMeasData::mne_read_meas_data(const std::filesyst
 bool InvMeasData::mne_read_meas_data_add(const std::filesystem::path& name,
                                          int set,
                                          InvOperator* op,
-                                         MNENamedMatrix* fwd,
+                                         FwdNamedMatrix* fwd,
                                          const StringList& namesp,
                                          int nnamesp,
                                          InvMeasData& add_to)

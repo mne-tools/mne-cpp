@@ -53,7 +53,7 @@
 #include <mne/inv/inv_meas_data_set.h>
 #include <mne/mne/mne_msh_display_surface.h>
 #include <mne/mne/mne_msh_display_surface_set.h>
-#include <mne/mne/mne_named_matrix.h>
+#include <mne/fwd/fwd_named_matrix.h>
 #include <mne/inv/inv_proj_op.h>
 #include <mne/mne/mne_project_to_surface.h>
 #include <mne/inv/inv_raw_buf_def.h>
@@ -529,7 +529,7 @@ int main(int argc, char* argv[])
     //! [mne_ctf_comp_data_set_usage]
     // raw.apply_gradient_compensation(0): sum |MEG| over the 7 MEG channels 2.45885e-10 (1.47942e-11 as stored)
     ok &= expect(comp.ncomp == 5 && grade == 0 && third && FwdCTFCompDataSet::explain_comp(third->kind) == "third order gradiometer" && third->data->nrow() == 7 && near(ctf.topRows(7).cast<double>().cwiseAbs().sum(), 2.4588499274586883e-10, 1e-5),
-                 "FwdCTFCompDataSet/FwdCTFCompData/MNENamedMatrix: grade 3 -> 0 like raw.apply_gradient_compensation");
+                 "FwdCTFCompDataSet/FwdCTFCompData/FwdNamedMatrix: grade 3 -> 0 like raw.apply_gradient_compensation");
 
     //! [mne_description_parser_usage]
     // An MNE-C averaging description (mne_process_raw --ave), parsed and run on the raw recording

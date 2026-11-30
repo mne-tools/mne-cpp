@@ -27,7 +27,7 @@
 //=============================================================================================================
 
 #include "fwd_global.h"
-#include <mne/mne/mne_named_matrix.h>
+#include "fwd_named_matrix.h"
 #include <mne/io/fiff/fiff_sparse_matrix.h>
 
 //=============================================================================================================
@@ -139,7 +139,7 @@ public:
     int kind;                                       /**< The CTF compensation kind constant. */
     int mne_kind;                                   /**< MNE-internal compensation kind. */
     bool calibrated;                                /**< Whether the coefficients are already calibrated. */
-    std::unique_ptr<MNENamedMatrix> data;           /**< The compensation matrix. */
+    std::unique_ptr<FwdNamedMatrix> data;           /**< The compensation matrix. */
     std::unique_ptr<mne::FiffSparseMatrix> presel;  /**< Sparse selector applied before compensation. */
     std::unique_ptr<mne::FiffSparseMatrix> postsel; /**< Sparse selector applied after compensation. */
     Eigen::VectorXf presel_data;                    /**< Intermediate buffer for pre-selection results. */

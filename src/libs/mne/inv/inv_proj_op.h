@@ -26,7 +26,7 @@
 //=============================================================================================================
 
 #include "inv_global.h"
-#include <mne/mne/mne_named_matrix.h>
+#include <mne/fwd/fwd_named_matrix.h>
 #include <mne/base/error.h>
 #include <mne/core/named_matrix.h>
 #include <mne/core/projection.h>
@@ -115,7 +115,7 @@ public:
      * @param[in] desc       Human-readable description of the projection.
      * @param[in] is_active  Whether the item is active.
      */
-    void add_item(const MNENamedMatrix& vecs, int kind, const std::string& desc, bool is_active = true);
+    void add_item(const FwdNamedMatrix& vecs, int kind, const std::string& desc, bool is_active = true);
 
     /**
      * @brief Add a projection item whose vectors are held in double precision.

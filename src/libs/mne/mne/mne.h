@@ -34,7 +34,6 @@
 #include "mne_bem_surface.h"
 #include "mne_project_to_surface.h"
 #include "mne_icp.h"
-#include "mne_named_matrix.h"
 #include "mne_triangle.h"
 #include "mne_types.h"
 #include "mne_vol_geom.h"

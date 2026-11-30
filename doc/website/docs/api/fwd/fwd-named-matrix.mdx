@@ -1,23 +1,23 @@
 ---
-id: mne-named-matrix
-title: "mne::MNENamedMatrix"
-sidebar_label: MNENamedMatrix
-sidebar_position: 39
+id: fwd-named-matrix
+title: "mne::FwdNamedMatrix"
+sidebar_label: FwdNamedMatrix
+sidebar_position: 17
 ---
 
-# MNENamedMatrix
+# FwdNamedMatrix
 
-**Namespace:** `mne` &nbsp;·&nbsp; **Library:** MNE Library &nbsp;·&nbsp; **Source:** [`mne/mne_named_matrix.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/mne/mne_named_matrix.h)
+**Namespace:** `mne` &nbsp;·&nbsp; **Library:** Forward Library &nbsp;·&nbsp; **Source:** [`fwd/fwd_named_matrix.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/fwd/fwd_named_matrix.h)
 
-`#include <mne/mne/mne_named_matrix.h>`
+`#include <mne/fwd/fwd_named_matrix.h>`
 
 ```cpp
-class mne::MNENamedMatrix
+class mne::FwdNamedMatrix
 ```
 
 A dense matrix with named rows and columns.
 
-[`MNENamedMatrix`](/docs/api/mne/mne-named-matrix) associates a dense float matrix (Eigen::MatrixXf) with optional row and column name lists (`StringList`). It is the C++ equivalent of the MNE-C `mneNamedMatrixRec` struct, and is used throughout the library to represent projection vectors, CTF compensation matrices, and forward-solution gain matrices.
+[`FwdNamedMatrix`](/docs/api/fwd/fwd-named-matrix) associates a dense float matrix (Eigen::MatrixXf) with optional row and column name lists (`StringList`). It is the C++ equivalent of the MNE-C `mneNamedMatrixRec` struct, and is used throughout the library to represent projection vectors, CTF compensation matrices, and forward-solution gain matrices.
 
 The class provides factory methods to:
 
@@ -25,7 +25,7 @@ The class provides factory methods to:
 - `read()` a matrix from a FIFF stream, and
 - `pick()` a sub-matrix by selecting named rows and/or columns.
 
-All factory methods return `std::unique_ptr<MNENamedMatrix>` for clear ownership.
+All factory methods return `std::unique_ptr<FwdNamedMatrix>` for clear ownership.
 
 ```cpp title="src/examples/ex_mne_api/main.cpp"
 // Open a third-order gradiometer recording and read it uncompensated (grade 0)
@@ -62,7 +62,7 @@ Selects a subset of this matrix's rows and columns by matching their names again
 
 **Returns:**
 
-- *std::unique_ptr&lt; [MNENamedMatrix](/docs/api/mne/mne-named-matrix) &gt;* — The picked sub-matrix, or `nullptr` if a requested name was not found.
+- *std::unique_ptr&lt; [FwdNamedMatrix](/docs/api/fwd/fwd-named-matrix) &gt;* — The picked sub-matrix, or `nullptr` if a requested name was not found.
 
 ---
 
@@ -101,7 +101,7 @@ Factory: build a named matrix from its constituent parts.
 
 **Returns:**
 
-- *std::unique_ptr&lt; [MNENamedMatrix](/docs/api/mne/mne-named-matrix) &gt;* — The named matrix, or `nullptr` if a name list does not fit `data`.
+- *std::unique_ptr&lt; [FwdNamedMatrix](/docs/api/fwd/fwd-named-matrix) &gt;* — The named matrix, or `nullptr` if a name list does not fit `data`.
 
 ---
 
@@ -124,7 +124,7 @@ Reads a two-dimensional tagged matrix of the given `kind` from `node` (or its fi
 
 **Returns:**
 
-- *std::unique_ptr&lt; [MNENamedMatrix](/docs/api/mne/mne-named-matrix) &gt;* — A unique pointer to the read matrix, or `nullptr` on failure.
+- *std::unique_ptr&lt; [FwdNamedMatrix](/docs/api/fwd/fwd-named-matrix) &gt;* — A unique pointer to the read matrix, or `nullptr` on failure.
 
 ---
 
@@ -144,7 +144,7 @@ MNE library: BEM surfaces, surface projection, ICP, source spaces and epochs.
 ````cpp title="src/examples/ex_mne_api/main.cpp, line 530"
 // raw.apply_gradient_compensation(0): sum |MEG| over the 7 MEG channels 2.45885e-10 (1.47942e-11 as stored)
 ok &= expect(comp.ncomp == 5 && grade == 0 && third && FwdCTFCompDataSet::explain_comp(third->kind) == "third order gradiometer" && third->data->nrow() == 7 && near(ctf.topRows(7).cast<double>().cwiseAbs().sum(), 2.4588499274586883e-10, 1e-5),
-             "FwdCTFCompDataSet/FwdCTFCompData/MNENamedMatrix: grade 3 -> 0 like raw.apply_gradient_compensation");
+             "FwdCTFCompDataSet/FwdCTFCompData/FwdNamedMatrix: grade 3 -> 0 like raw.apply_gradient_compensation");
 ````
 
 ## Authors of this file

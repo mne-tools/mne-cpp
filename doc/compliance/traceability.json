@@ -148,7 +148,7 @@
       "missing_tests": []
     },
     "fwd": {
-      "classes": 15,
+      "classes": 16,
       "tested": 3,
       "untested": [
         "ComputeFwdSettings",
@@ -161,6 +161,7 @@
         "FwdEegSphereLayer",
         "FwdEegSphereModelSet",
         "FwdFieldMap",
+        "FwdNamedMatrix",
         "FwdThreadArg",
         "fitUserRec"
       ],
@@ -304,7 +305,7 @@
       "missing_tests": []
     },
     "mne": {
-      "classes": 31,
+      "classes": 30,
       "tested": 4,
       "untested": [
         "FilterThreadArg",
@@ -321,7 +322,6 @@
         "MNEMshLight",
         "MNEMshLightSet",
         "MNEMshPicked",
-        "MNENamedMatrix",
         "MNENearest",
         "MNEPatchInfo",
         "MNEProjData",

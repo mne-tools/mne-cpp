@@ -8,7 +8,7 @@
 // Covers: MNESourceSpace, MNESourceSpaces, InvSourceEstimate, MNEBem,
 //         FwdCTFCompDataSet, InvOperator, MNESurfaceOrVolume,
 //         MNEMshDisplaySurface, MNEMshDisplaySurfaceSet, MNEForwardSolution,
-//         MNENamedMatrix, MNEHemisphere, Epochs, misc types
+//         FwdNamedMatrix, MNEHemisphere, Epochs, misc types
 //=============================================================================================================
 
 #include <QtTest/QtTest>
@@ -61,7 +61,7 @@
 #include <mne/mne/mne_msh_display_surface_set.h>
 #include <mne/fwd/fwd_ctf_comp_data_set.h>
 #include <mne/fwd/fwd_ctf_comp_data.h>
-#include <mne/mne/mne_named_matrix.h>
+#include <mne/fwd/fwd_named_matrix.h>
 #include <mne/core/epochs.h>
 #include <mne/mne/mne_hemisphere.h>
 #include <mne/mne/mne_cluster_info.h>
@@ -213,7 +213,7 @@ private slots:
     void forwardSolution_computeDepthPrior();
     void forwardSolution_pickRegions();
 
-    // ── MNENamedMatrix ──
+    // ── FwdNamedMatrix ──
     void namedMatrix_lifecycle();
     void namedMatrix_readFromStream();
     void namedMatrix_methods();
@@ -1500,21 +1500,21 @@ void TestMneLibrary::forwardSolution_pickRegions()
 }
 
 //=============================================================================================================
-// MNENamedMatrix
+// FwdNamedMatrix
 //=============================================================================================================
 
 void TestMneLibrary::namedMatrix_lifecycle()
 {
-    MNENamedMatrix nm;
+    FwdNamedMatrix nm;
     QCOMPARE(nm.nrow(), 0);
     QCOMPARE(nm.ncol(), 0);
 
-    MNENamedMatrix nm2;
+    FwdNamedMatrix nm2;
     nm2.data = MatrixXf::Random(3, 4).eval();
     nm2.rowlist = {"r0", "r1", "r2"};
     nm2.collist = {"c0", "c1", "c2", "c3"};
 
-    MNENamedMatrix nm3(nm2);
+    FwdNamedMatrix nm3(nm2);
     QCOMPARE(nm3.nrow(), 3);
 }
 
@@ -1536,7 +1536,7 @@ void TestMneLibrary::namedMatrix_readFromStream()
 
 void TestMneLibrary::namedMatrix_methods()
 {
-    MNENamedMatrix m;
+    FwdNamedMatrix m;
     QCOMPARE(m.nrow(), 0);
 
     StringList rows, cols;
@@ -1547,11 +1547,11 @@ void TestMneLibrary::namedMatrix_methods()
     cols.push_back("c3");
     MatrixXf matData = MatrixXf::Identity(2, 3);
 
-    auto m2 = MNENamedMatrix::build(rows, cols, matData);
+    auto m2 = FwdNamedMatrix::build(rows, cols, matData);
     QVERIFY(m2 != nullptr);
     QCOMPARE(m2->nrow(), 2);
 
-    MNENamedMatrix m3(*m2);
+    FwdNamedMatrix m3(*m2);
     QCOMPARE(m3.nrow(), 2);
 }
 

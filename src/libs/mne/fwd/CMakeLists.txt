@@ -21,6 +21,7 @@ set(SOURCES
     fwd_thread_arg.cpp
     fwd_ctf_comp_data_set.cpp
     fwd_ctf_comp_data.cpp
+    fwd_named_matrix.cpp
 )
 
 set(HEADERS
@@ -41,6 +42,7 @@ set(HEADERS
     fwd_types.h
     fwd_ctf_comp_data_set.h
     fwd_ctf_comp_data.h
+    fwd_named_matrix.h
 )
 
 add_library(${PROJECT_NAME} ${SOURCES} ${HEADERS})

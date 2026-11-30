@@ -17,7 +17,7 @@
 #include <mne/mne/mne_bem.h>
 #include <mne/mne/mne_bem_surface.h>
 #include <mne/core/epochs.h>
-#include <mne/mne/mne_named_matrix.h>
+#include <mne/fwd/fwd_named_matrix.h>
 #include <mne/inv/inv_cov_matrix.h>
 #include <mne/inv/inv_proj_op.h>
 #include <mne/fwd/fwd_ctf_comp_data.h>
@@ -397,11 +397,11 @@ private slots:
     }
 
     //=========================================================================
-    // MNENamedMatrix
+    // FwdNamedMatrix
     //=========================================================================
     void namedMatrix_defaultCtor()
     {
-        MNENamedMatrix nm;
+        FwdNamedMatrix nm;
         QCOMPARE(nm.nrow(), 0);
         QCOMPARE(nm.ncol(), 0);
     }
@@ -413,7 +413,7 @@ private slots:
         MatrixXf data(2, 3);
         data << 1, 2, 3, 4, 5, 6;
 
-        auto nm = MNENamedMatrix::build(rows, cols, data);
+        auto nm = FwdNamedMatrix::build(rows, cols, data);
         QVERIFY(nm != nullptr);
         QCOMPARE(nm->nrow(), 2);
         QCOMPARE(nm->ncol(), 3);
@@ -428,8 +428,8 @@ private slots:
         MatrixXf data(2, 2);
         data << 1, 2, 3, 4;
 
-        auto nm = MNENamedMatrix::build(rows, cols, data);
-        MNENamedMatrix copy(*nm);
+        auto nm = FwdNamedMatrix::build(rows, cols, data);
+        FwdNamedMatrix copy(*nm);
         QCOMPARE(copy.nrow(), 2);
         QCOMPARE(copy.ncol(), 2);
         QVERIFY(copy.data.isApprox(nm->data));
@@ -442,7 +442,7 @@ private slots:
         MatrixXf data(3, 3);
         data << 1, 2, 3, 4, 5, 6, 7, 8, 9;
 
-        auto nm = MNENamedMatrix::build(rows, cols, data);
+        auto nm = FwdNamedMatrix::build(rows, cols, data);
 
         StringList pickRows{"R1", "R3"};
         StringList pickCols{"C2"};
@@ -510,7 +510,7 @@ private slots:
         MatrixXf data(1, 3);
         data << 1.0f, 0.0f, 0.0f;
 
-        auto nm = MNENamedMatrix::build(rows, cols, data);
+        auto nm = FwdNamedMatrix::build(rows, cols, data);
         op.add_item(*nm, 1, "test proj");
         QCOMPARE(op.items.size(), std::size_t{1});
     }
@@ -523,7 +523,7 @@ private slots:
         MatrixXf data(1, 2);
         data << 1.0f, 0.0f;
 
-        auto nm = MNENamedMatrix::build(rows, cols, data);
+        auto nm = FwdNamedMatrix::build(rows, cols, data);
         op.add_item(*nm, 1, "test");
 
         auto dup = op.dup();
@@ -552,7 +552,7 @@ private slots:
         FwdCTFCompData cd;
         cd.kind = 1;
         cd.calibrated = true;
-        cd.data = std::make_unique<MNENamedMatrix>();
+        cd.data = std::make_unique<FwdNamedMatrix>();
         cd.data->data = Eigen::MatrixXf::Ones(2, 3);
 
         FwdCTFCompData cd2(cd);

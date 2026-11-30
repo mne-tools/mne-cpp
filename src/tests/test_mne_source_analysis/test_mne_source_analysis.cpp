@@ -10,7 +10,7 @@
  * @date     June, 2026
  *
  * @brief    Coverage tests for EvokedSet, Info, InvOperator,
- *           InvMinimumNorm, MNESourceSpaces, Covariance, and MNENamedMatrix.
+ *           InvMinimumNorm, MNESourceSpaces, Covariance, and FwdNamedMatrix.
  */
 
 #include <algorithm>
@@ -35,7 +35,7 @@
 #include <mne/inv/inv_cov_matrix.h>
 #include <mne/mne/mne_forward_solution.h>
 #include <mne/inv/inv_operator.h>
-#include <mne/mne/mne_named_matrix.h>
+#include <mne/fwd/fwd_named_matrix.h>
 #include <mne/mne/mne_source_spaces.h>
 
 #include <mne/inv/minimum_norm/inv_minimum_norm.h>
@@ -514,7 +514,7 @@ private slots:
         mne.setRegularization(1.0f / 25.0f);
     }
 
-    // ── MNENamedMatrix ──────────────────────────────────────────────────────
+    // ── FwdNamedMatrix ──────────────────────────────────────────────────────
 
     void testNamedMatrixBuild()
     {
@@ -523,7 +523,7 @@ private slots:
         Eigen::MatrixXf data(3, 2);
         data << 1, 2, 3, 4, 5, 6;
 
-        auto nm = MNENamedMatrix::build(rows, cols, data);
+        auto nm = FwdNamedMatrix::build(rows, cols, data);
         QVERIFY(nm != nullptr);
         QCOMPARE(nm->nrow(), 3);
         QCOMPARE(nm->ncol(), 2);
@@ -536,7 +536,7 @@ private slots:
         Eigen::MatrixXf data(3, 3);
         data << 1, 2, 3, 4, 5, 6, 7, 8, 9;
 
-        auto nm = MNENamedMatrix::build(rows, cols, data);
+        auto nm = FwdNamedMatrix::build(rows, cols, data);
 
         StringList pickRows = {"r1", "r3"};
         StringList pickCols = {"c2"};
