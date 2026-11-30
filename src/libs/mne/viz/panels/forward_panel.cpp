@@ -47,9 +47,9 @@ constexpr const char* kStatus = "status";
 constexpr const char* kAtlasDirectory = "atlasDirectory";
 constexpr const char* kAtlasStatus = "atlasStatus";
 
-const std::string kComputation = "Forward Solution Computation";
-const std::string kClustering = "Clustering";
-const std::string kInformation = "Forward Solution Information";
+constexpr const char* kComputation = "Forward Solution Computation";
+constexpr const char* kClustering = "Clustering";
+constexpr const char* kInformation = "Forward Solution Information";
 
 SettingField unsaved(SettingField field)
 {
