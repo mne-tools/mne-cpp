@@ -1206,6 +1206,7 @@ private slots:
     void testEegoMatchesSynthetic();
     void testEegoImpedances();
     void testEegoWaitsForGatingReader();
+    void testEegoHoldsSecondsForALateReader();
     void testEegoInvalidParameters_data();
     void testEegoInvalidParameters();
     void testEegoHardwareUnavailable();
@@ -1907,8 +1908,8 @@ void TestAcqDevices::testEegoImpedances()
 
 void TestAcqDevices::testEegoWaitsForGatingReader()
 {
-    // Four seconds are more than the ring holds; the replay waits while the reader is busy
-    auto device = AcqDevice::open("eego://?simulate=1&reference=4&bipolar=0&rate=1000&realtime=0&duration=4");
+    // Twelve seconds are more than the ring holds; the replay waits while the reader is busy
+    auto device = AcqDevice::open("eego://?simulate=1&reference=4&bipolar=0&rate=1000&realtime=0&duration=12");
     QVERIFY(device);
     AcqReaderOptions gating;
     gating.gating = true;
@@ -1927,8 +1928,32 @@ void TestAcqDevices::testEegoWaitsForGatingReader()
         frames += view->sampleCount();
         QVERIFY(reader->release(*view).ok());
     }
-    QCOMPARE(frames, std::size_t(4000));
+    QCOMPARE(frames, std::size_t(12000));
     QVERIFY(device->lastError().ok());
+}
+
+//=============================================================================================================
+
+void TestAcqDevices::testEegoHoldsSecondsForALateReader()
+{
+    // MNE Scan reads blocks of up to 1000 samples: at 500 Hz a reader 2.5 s late must lose nothing, as with the
+    // other amplifiers, which hold at least 4 s
+    auto device = AcqDevice::open("eego://?simulate=1&reference=4&bipolar=0&rate=500");
+    QVERIFY(device);
+    auto reader = device->stream().reader(AcqReader::ReadMode::Lossless);
+    QVERIFY(reader);
+    QVERIFY(device->start().ok());
+    std::this_thread::sleep_for(2500ms);
+
+    std::size_t frames = 0;
+    while (frames < 1500) {
+        auto view = reader->acquire(1, 10s);
+        QVERIFY(view);
+        frames += view->sampleCount();
+        QVERIFY(reader->release(*view).ok());
+    }
+    QCOMPARE(reader->stats().lost, std::uint64_t(0));
+    QVERIFY(device->stop().ok());
 }
 
 //=============================================================================================================

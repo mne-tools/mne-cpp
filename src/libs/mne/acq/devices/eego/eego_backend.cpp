@@ -231,7 +231,8 @@ public:
         backend->m_width = device.size();
         backend->m_exg = reference;
         AcqStreamOptions options;
-        options.capacitySamples = static_cast<std::size_t>(std::max(setup.rate, 1024));
+        // At least 4 s, as the other amplifiers hold: readers take blocks of up to a few seconds
+        options.capacitySamples = static_cast<std::size_t>(std::max(4 * setup.rate, 4096));
         auto writer = backend->addInputStream(std::move(info), options);
         if (!writer) {
             return writer.error();

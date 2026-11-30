@@ -471,6 +471,10 @@ aliases; replace the old spelling as below.
   default). `--width`/`--height` that are not positive are a usage error
   instead of a failed render. `test_tool_screenshot_regression` compares
   against a committed golden image and deliberate mismatches (T1.7).
+- `eego://` holds at least 4 s of samples, as the other amplifiers do; it
+  held 1 s (1,024 samples at 500 Hz), so MNE Scan's EEGoSports plugin, which
+  reads blocks of up to 1,000 samples, lost samples whenever its thread was
+  late by a few tens of milliseconds.
 - The coverage gate also holds every library, application, MNE Scan plugin
   and tool to a floor of its own (`unit_floors` in `coverage_policy.json`,
   whole percents seeded from the last coverage run); a unit without a floor
