@@ -70,7 +70,15 @@ The documented classes this example uses most:
 - [FsSurface](../../api/fs/fs-surface.mdx)
 - [FwdCTFCompDataSet](../../api/fwd/fwd-ctf-comp-data-set.mdx)
 - [FwdCTFCompData](../../api/fwd/fwd-ctf-comp-data.mdx)
+- [FwdMshColorScaleDef](../../api/fwd/fwd-msh-color-scale-def.mdx)
+- [FwdMshDisplaySurfaceSet](../../api/fwd/fwd-msh-display-surface-set.mdx)
+- [FwdMshDisplaySurface](../../api/fwd/fwd-msh-display-surface.mdx)
+- [FwdMshEyes](../../api/fwd/fwd-msh-eyes.mdx)
+- [FwdMshLightSet](../../api/fwd/fwd-msh-light-set.mdx)
+- [FwdMshLight](../../api/fwd/fwd-msh-light.mdx)
+- [FwdMshPicked](../../api/fwd/fwd-msh-picked.mdx)
 - [FwdNamedMatrix](../../api/fwd/fwd-named-matrix.mdx)
+- [FwdSurfacePatch](../../api/fwd/fwd-surface-patch.mdx)
 - [InvChSelection](../../api/inv/inv-ch-selection.mdx)
 - [InvCovMatrix](../../api/inv/inv-cov-matrix.mdx)
 - [InvDerivSet](../../api/inv/inv-deriv-set.mdx)
@@ -99,13 +107,6 @@ The documented classes this example uses most:
 - [MNEMghTagGroup](../../api/mne/mne-mgh-tag-group.mdx)
 - [MNEMghTag](../../api/mne/mne-mgh-tag.mdx)
 - [MNEMorphMap](../../api/mne/mne-morph-map.mdx)
-- [MNEMshColorScaleDef](../../api/mne/mne-msh-color-scale-def.mdx)
-- [MNEMshDisplaySurfaceSet](../../api/mne/mne-msh-display-surface-set.mdx)
-- [MNEMshDisplaySurface](../../api/mne/mne-msh-display-surface.mdx)
-- [MNEMshEyes](../../api/mne/mne-msh-eyes.mdx)
-- [MNEMshLightSet](../../api/mne/mne-msh-light-set.mdx)
-- [MNEMshLight](../../api/mne/mne-msh-light.mdx)
-- [MNEMshPicked](../../api/mne/mne-msh-picked.mdx)
 - [MNENearest](../../api/mne/mne-nearest.mdx)
 - [MNEPatchInfo](../../api/mne/mne-patch-info.mdx)
 - [MNEProjData](../../api/mne/mne-proj-data.mdx)
@@ -113,7 +114,6 @@ The documented classes this example uses most:
 - [MNESourceSpace](../../api/mne/mne-source-space.mdx)
 - [MNESourceSpaces](../../api/mne/mne-source-spaces.mdx)
 - [MNESurfaceOrVolume](../../api/mne/mne-surface-or-volume.mdx)
-- [MNESurfacePatch](../../api/mne/mne-surface-patch.mdx)
 - [MNESurface](../../api/mne/mne-surface.mdx)
 - [MNETriangle](../../api/mne/mne-triangle.mdx)
 - [MNEVolGeom](../../api/mne/mne-vol-geom.mdx)
@@ -176,8 +176,8 @@ The documented classes this example uses most:
 #include <mne/inv/inv_meas_data.h>
 #include <mne/mne/mne_morph_map.h>
 #include <mne/inv/inv_meas_data_set.h>
-#include <mne/mne/mne_msh_display_surface.h>
-#include <mne/mne/mne_msh_display_surface_set.h>
+#include <mne/fwd/fwd_msh_display_surface.h>
+#include <mne/fwd/fwd_msh_display_surface_set.h>
 #include <mne/fwd/fwd_named_matrix.h>
 #include <mne/inv/inv_proj_op.h>
 #include <mne/mne/mne_project_to_surface.h>
@@ -751,16 +751,16 @@ int main(int argc, char* argv[])
     const double outside = skull->sum_solids(Vector3f(0.0f, 0.0f, 0.2f)) / (4.0 * std::numbers::pi);
 
     // The same surface as an MNE-C viewer display surface
-    MNEMshDisplaySurfaceSet display;
+    FwdMshDisplaySurfaceSet display;
     display.add_bem_surface(bemPath.toStdU16String(), FIFFV_BEM_SURF_ID_BRAIN, "inner skull", 1, 1); // checks closure
-    const MNEMshDisplaySurface& shown = *display.surfs[0];
+    const FwdMshDisplaySurface& shown = *display.surfs[0];
     //! [mne_surface_usage]
     // mne.surface._get_solids (which returns the solid angle / 2): 0.5 at the centroid, 0 at (0, 0, 200) mm;
     // bounding box -66.7 ... 105.8 mm, centroid (0.67, -10.01, 44.26) mm
     ok &= expect(near(inside, 1.0, 1e-6) && std::fabs(outside) < 1e-6 && (Map<const Vector3f>(skull->cm) - Vector3f(0.00067339f, -0.01001356f, 0.04426273f)).norm() < 1e-6f,
                  "MNESurface: solid angles show the inner skull is closed, like mne._get_solids");
     ok &= expect(display.nsurf == 1 && shown.np == 2562 && shown.surf_name == "inner skull" && near(shown.fov, 0.10576099902391434, 1e-6) && (shown.minv - Vector3f(-0.0667366f, -0.0880172f, -0.0445037f)).norm() < 1e-6f,
-                 "MNEMshDisplaySurfaceSet/MNEMshDisplaySurface: the BEM surface and its extent in the viewer");
+                 "FwdMshDisplaySurfaceSet/FwdMshDisplaySurface: the BEM surface and its extent in the viewer");
 
     //! [mne_event_list_usage]
     // Annotate the detected onsets, save them with their comments and read them back relative to the first sample

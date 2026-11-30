@@ -3,29 +3,29 @@
  * SPDX-License-Identifier: BSD-3-Clause
  * Copyright (c) 2017-2026 MNE-CPP Authors
  *
- * @file     mne_msh_display_surface_set.h
+ * @file     fwd_msh_display_surface_set.h
  * @author   Lorenz Esch <lorenz.esch@tu-ilmenau.de>;
  *           Matti Hamalainen <msh@nmr.mgh.harvard.edu>;
  *           Christoph Dinh <christoph.dinh@mne-cpp.org>
  * @since    2.0.0
  * @date     April 2017
- * @brief    Set of @ref mne::MNEMshDisplaySurface objects sharing a camera, lights and selection.
+ * @brief    Set of @ref mne::FwdMshDisplaySurface objects sharing a camera, lights and selection.
  *
- * @ref mne::MNEMshDisplaySurfaceSet aggregates one or more renderable
- * surfaces with the @ref mne::MNEMshEyes camera, the
- * @ref mne::MNEMshLightSet lighting rig and the @ref mne::MNEMshPicked vertex
+ * @ref mne::FwdMshDisplaySurfaceSet aggregates one or more renderable
+ * surfaces with the @ref mne::FwdMshEyes camera, the
+ * @ref mne::FwdMshLightSet lighting rig and the @ref mne::FwdMshPicked vertex
  * selection so the legacy viewer state can be saved and restored as a
  * single object.
  */
 
-#ifndef MNEMSHDISPLAYSURFACESET_H
-#define MNEMSHDISPLAYSURFACESET_H
+#ifndef FWD_MSH_DISPLAY_SURFACE_SET_H
+#define FWD_MSH_DISPLAY_SURFACE_SET_H
 
 //=============================================================================================================
 // INCLUDES
 //=============================================================================================================
 
-#include "mne_global.h"
+#include "fwd_global.h"
 
 //=============================================================================================================
 // EIGEN INCLUDES
@@ -57,9 +57,9 @@ namespace mne
 // mne FORWARD DECLARATIONS
 //=============================================================================================================
 
-class MNEMshDisplaySurface;
-class MNEMshLightSet;
-class MNESurfacePatch;
+class FwdMshDisplaySurface;
+class FwdMshLightSet;
+class FwdSurfacePatch;
 
 //=============================================================================================================
 /**
@@ -69,22 +69,22 @@ class MNESurfacePatch;
  *
  * @snippet ex_mne_api/main.cpp mne_surface_usage
  */
-class MNESHARED_EXPORT MNEMshDisplaySurfaceSet
+class FWDSHARED_EXPORT FwdMshDisplaySurfaceSet
 {
 public:
     //=========================================================================================================
     /**
-     * Constructs the MNEMshDisplaySurfaceSet.
+     * Constructs the FwdMshDisplaySurfaceSet.
      *
      * @param[in] nsurf  Number of surface slots to allocate (all initially inactive and drawable).
      */
-    MNEMshDisplaySurfaceSet(int nsurf = 0);
+    FwdMshDisplaySurfaceSet(int nsurf = 0);
 
     //=========================================================================================================
     /**
-     * Destroys the MNEMshDisplaySurfaceSet.
+     * Destroys the FwdMshDisplaySurfaceSet.
      */
-    ~MNEMshDisplaySurfaceSet();
+    ~FwdMshDisplaySurfaceSet();
 
     /**
      * Load left and right hemisphere FreeSurfer surfaces (with curvature) from
@@ -96,7 +96,7 @@ public:
      *
      * @return A new display surface set, or NULL on failure. Caller takes ownership.
      */
-    static std::unique_ptr<MNEMshDisplaySurfaceSet> load(const std::string& subject_id, const std::string& surf, const std::filesystem::path& subjects_dir);
+    static std::unique_ptr<FwdMshDisplaySurfaceSet> load(const std::string& subject_id, const std::string& surf, const std::filesystem::path& subjects_dir);
 
     /**
      * Read a BEM surface from a FIFF file, optionally validate that it is
@@ -124,7 +124,7 @@ public:
      * @param[in] replace    If true, replace an existing surface with matching ID.
      * @param[in] isDrawable   Whether the surface should be marked as drawable.
      */
-    void add_replace_surface(std::unique_ptr<MNEMshDisplaySurface> newSurf,
+    void add_replace_surface(std::unique_ptr<FwdMshDisplaySurface> newSurf,
                              bool replace,
                              bool isDrawable);
 
@@ -159,7 +159,7 @@ public:
      *
      * @return A new deep copy. Caller takes ownership.
      */
-    static std::unique_ptr<MNEMshLightSet> dup_light_set(const MNEMshLightSet& s);
+    static std::unique_ptr<FwdMshLightSet> dup_light_set(const FwdMshLightSet& s);
 
     /**
      * Replace the current active lighting with a deep copy of the provided
@@ -167,19 +167,19 @@ public:
      *
      * @param[in] set   The light set to apply.
      */
-    void setup_lights(const MNEMshLightSet& set);
+    void setup_lights(const FwdMshLightSet& set);
 
 public:
     std::string subj;                                         /**< The name of the subject. */
     std::string morph_subj;                                   /**< The subject we are morphing to. */
-    std::vector<std::unique_ptr<MNEMshDisplaySurface>> surfs; /**< Array of display surfaces (owned). */
-    std::vector<std::unique_ptr<MNESurfacePatch>> patches;    /**< Optional flat patches for display (owned). */
+    std::vector<std::unique_ptr<FwdMshDisplaySurface>> surfs; /**< Array of display surfaces (owned). */
+    std::vector<std::unique_ptr<FwdSurfacePatch>> patches;    /**< Optional flat patches for display (owned). */
     std::vector<float> patch_rot;                             /**< Rotation angles for the (flat) patches. */
     int nsurf;                                                /**< Number of surfaces. */
     bool use_patches;                                         /**< Whether to use patches for display. */
     Eigen::VectorXi active;                                   /**< Boolean array indicating which surfaces are currently active. */
     Eigen::VectorXi drawable;                                 /**< Boolean array indicating which surfaces could be drawn. */
-    std::unique_ptr<MNEMshLightSet> lights;                   /**< Current active lighting configuration. */
+    std::unique_ptr<FwdMshLightSet> lights;                   /**< Current active lighting configuration. */
     float rot[3];                                             /**< Rotation angles of the MRI (in radians). */
     float move[3];                                            /**< Translation offset for the origin. */
     float fov;                                                /**< Field of view (extent of the surface). */
@@ -195,4 +195,4 @@ public:
 //=============================================================================================================
 } // NAMESPACE mne_mne
 
-#endif // MNEMSHDISPLAYSURFACESET_H
+#endif // FWD_MSH_DISPLAY_SURFACE_SET_H

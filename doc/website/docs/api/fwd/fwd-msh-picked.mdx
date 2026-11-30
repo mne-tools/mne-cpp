@@ -1,43 +1,29 @@
 ---
-id: mne-msh-eyes
-title: "mne::MNEMshEyes"
-sidebar_label: MNEMshEyes
-sidebar_position: 35
+id: fwd-msh-picked
+title: "mne::FwdMshPicked"
+sidebar_label: FwdMshPicked
+sidebar_position: 24
 ---
 
-# MNEMshEyes
+# FwdMshPicked
 
-**Namespace:** `mne` &nbsp;·&nbsp; **Library:** MNE Library &nbsp;·&nbsp; **Source:** [`mne/mne_msh_eyes.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/mne/mne_msh_eyes.h)
+**Namespace:** `mne` &nbsp;·&nbsp; **Library:** Forward Library &nbsp;·&nbsp; **Source:** [`fwd/fwd_msh_picked.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/fwd/fwd_msh_picked.h)
 
-`#include <mne/mne/mne_msh_eyes.h>`
+`#include <mne/fwd/fwd_msh_picked.h>`
 
 ```cpp
-class mne::MNEMshEyes
+class mne::FwdMshPicked
 ```
 
-Eye/camera position and gaze direction for 3-D surface rendering.
+Replaces *mshPicked, mshPickedRec struct (analyze_types.c).
 
-Stores left and right hemisphere viewpoints and up-vectors.
-
----
-
-## Public Methods
-
-### MNEMshEyes()
-
-Constructs an empty [`MNEMshEyes`](/docs/api/mne/mne-msh-eyes).
-
----
-
-### ~MNEMshEyes()
-
-Destructor.
+Picked point on a displayed surface storing vertex index, coordinates, and source value.
 
 ---
 
 ## Example
 
-No example of its own: Camera state of the legacy MNE-C mesh viewer held by MNEMshDisplaySurfaceSet; UI state with no computation to demonstrate.
+No example of its own: Pick record of the legacy MNE-C mesh viewer held by FwdMshDisplaySurfaceSet; UI state with no computation to demonstrate.
 
 It is exercised by:
 
@@ -49,9 +35,9 @@ const double inside = skull->sum_solids(Map<const Vector3f>(skull->cm)) / (4.0 *
 const double outside = skull->sum_solids(Vector3f(0.0f, 0.0f, 0.2f)) / (4.0 * std::numbers::pi);
 
 // The same surface as an MNE-C viewer display surface
-MNEMshDisplaySurfaceSet display;
+FwdMshDisplaySurfaceSet display;
 display.add_bem_surface(bemPath.toStdU16String(), FIFFV_BEM_SURF_ID_BRAIN, "inner skull", 1, 1); // checks closure
-const MNEMshDisplaySurface& shown = *display.surfs[0];
+const FwdMshDisplaySurface& shown = *display.surfs[0];
 ````
 
 From [ex_mne_api](../../examples/inv/ex_mne_api.mdx).

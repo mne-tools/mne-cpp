@@ -22,6 +22,12 @@ set(SOURCES
     fwd_ctf_comp_data_set.cpp
     fwd_ctf_comp_data.cpp
     fwd_named_matrix.cpp
+    fwd_msh_display_surface_set.cpp
+    fwd_msh_display_surface.cpp
+    fwd_msh_light.cpp
+    fwd_msh_light_set.cpp
+    fwd_msh_eyes.cpp
+    fwd_surface_patch.cpp
 )
 
 set(HEADERS
@@ -43,6 +49,14 @@ set(HEADERS
     fwd_ctf_comp_data_set.h
     fwd_ctf_comp_data.h
     fwd_named_matrix.h
+    fwd_msh_display_surface_set.h
+    fwd_msh_display_surface.h
+    fwd_msh_color_scale_def.h
+    fwd_msh_picked.h
+    fwd_msh_light.h
+    fwd_msh_light_set.h
+    fwd_msh_eyes.h
+    fwd_surface_patch.h
 )
 
 add_library(${PROJECT_NAME} ${SOURCES} ${HEADERS})

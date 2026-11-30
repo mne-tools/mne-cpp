@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: BSD-3-Clause
  * Copyright (c) 2017-2026 MNE-CPP Authors
  *
- * @file     mne_msh_display_surface_set.cpp
+ * @file     fwd_msh_display_surface_set.cpp
  * @author   Lorenz Esch <lorenz.esch@tu-ilmenau.de>;
  *           Matti Hamalainen <msh@nmr.mgh.harvard.edu>;
  *           Christoph Dinh <christoph.dinh@mne-cpp.org>;
@@ -12,7 +12,7 @@
  *           Lars Debor <Lars.Debor@tu-ilmenau.de>
  * @since    0.1.0
  * @date     April 2017
- * @brief    Implementation of @ref mne::MNEMshDisplaySurfaceSet.
+ * @brief    Implementation of @ref mne::FwdMshDisplaySurfaceSet.
  *
  * Implements addition / lookup of named surfaces, the per-set apply of
  * a new colour scale and the broadcast of camera / light updates to all
@@ -23,17 +23,17 @@
 // INCLUDES
 //=============================================================================================================
 
-#include "mne_msh_display_surface_set.h"
+#include "fwd_msh_display_surface_set.h"
 #include <mne/base/log.h>
 #include <mne/base/string_utils.h>
 
-#include "mne_msh_display_surface.h"
-#include "mne_surface.h"
-#include "mne_surface_patch.h"
-#include "mne_source_space.h"
-#include "mne_msh_light_set.h"
-#include "mne_msh_light.h"
-#include "mne_msh_eyes.h"
+#include "fwd_msh_display_surface.h"
+#include <mne/mne/mne_surface.h>
+#include "fwd_surface_patch.h"
+#include <mne/mne/mne_source_space.h>
+#include "fwd_msh_light_set.h"
+#include "fwd_msh_light.h"
+#include "fwd_msh_eyes.h"
 
 //=============================================================================================================
 // EIGEN INCLUDES
@@ -74,12 +74,12 @@ constexpr int SHOW_OVERLAY_HEAT = 1;
 // STATIC DATA
 //=============================================================================================================
 
-static mne::MNEMshEyes default_eyes;
-static mne::MNEMshEyes* all_eyes = nullptr;
+static mne::FwdMshEyes default_eyes;
+static mne::FwdMshEyes* all_eyes = nullptr;
 static int neyes = 0;
 static int current_eyes = -1;
 
-static std::unique_ptr<mne::MNEMshLightSet> custom_lights;
+static std::unique_ptr<mne::FwdMshLightSet> custom_lights;
 
 //=============================================================================================================
 // USED NAMESPACES
@@ -91,7 +91,7 @@ using namespace mne;
 // DEFINE MEMBER METHODS
 //=============================================================================================================
 
-MNEMshDisplaySurfaceSet::MNEMshDisplaySurfaceSet(int nsurf)
+FwdMshDisplaySurfaceSet::FwdMshDisplaySurfaceSet(int nsurf)
 {
     Eigen::Map<Eigen::Vector3f>(default_eyes.left) = Eigen::Vector3f(-0.2f, 0.0f, 0.0f);
     Eigen::Map<Eigen::Vector3f>(default_eyes.right) = Eigen::Vector3f(0.2f, 0.0f, 0.0f);
@@ -120,11 +120,11 @@ MNEMshDisplaySurfaceSet::MNEMshDisplaySurfaceSet(int nsurf)
 
 //=============================================================================================================
 
-MNEMshDisplaySurfaceSet::~MNEMshDisplaySurfaceSet() = default;
+FwdMshDisplaySurfaceSet::~FwdMshDisplaySurfaceSet() = default;
 
 //=============================================================================================================
 
-std::unique_ptr<MNEMshDisplaySurfaceSet> MNEMshDisplaySurfaceSet::load(const std::string& subject_id, const std::string& surf, const std::filesystem::path& subjects_dir)
+std::unique_ptr<FwdMshDisplaySurfaceSet> FwdMshDisplaySurfaceSet::load(const std::string& subject_id, const std::string& surf, const std::filesystem::path& subjects_dir)
 /*
       * Load new display surface data
       */
@@ -153,10 +153,10 @@ std::unique_ptr<MNEMshDisplaySurfaceSet> MNEMshDisplaySurfaceSet::load(const std
         right->add_uniform_curv();
     }
 
-    auto result = std::make_unique<MNEMshDisplaySurfaceSet>(2);
+    auto result = std::make_unique<FwdMshDisplaySurfaceSet>(2);
 
-    result->surfs[0] = std::make_unique<MNEMshDisplaySurface>();
-    result->surfs[1] = std::make_unique<MNEMshDisplaySurface>();
+    result->surfs[0] = std::make_unique<FwdMshDisplaySurface>();
+    result->surfs[1] = std::make_unique<FwdMshDisplaySurface>();
 
     result->active[0] = true;
     result->active[1] = false;
@@ -193,7 +193,7 @@ std::unique_ptr<MNEMshDisplaySurfaceSet> MNEMshDisplaySurfaceSet::load(const std
 
 //=============================================================================================================
 
-int MNEMshDisplaySurfaceSet::add_bem_surface(const std::filesystem::path& filepath,
+int FwdMshDisplaySurfaceSet::add_bem_surface(const std::filesystem::path& filepath,
                                              int kind,
                                              const std::string& bemname,
                                              int full_geom,
@@ -214,7 +214,7 @@ int MNEMshDisplaySurfaceSet::add_bem_surface(const std::filesystem::path& filepa
         }
     }
 
-    auto newSurf = std::make_unique<MNEMshDisplaySurface>();
+    auto newSurf = std::make_unique<FwdMshDisplaySurface>();
     newSurf->filename = utf8_from_path(filepath);
     //newSurf->time_loaded = time(nullptr); //Comment out due to unknown timestamp function ToDo
     static_cast<MNESurfaceOrVolume&>(*newSurf) = std::move(static_cast<MNESurfaceOrVolume&>(*surf));
@@ -234,7 +234,7 @@ int MNEMshDisplaySurfaceSet::add_bem_surface(const std::filesystem::path& filepa
 
 //=============================================================================================================
 
-void MNEMshDisplaySurfaceSet::add_replace_surface(std::unique_ptr<MNEMshDisplaySurface> newSurf,
+void FwdMshDisplaySurfaceSet::add_replace_surface(std::unique_ptr<FwdMshDisplaySurface> newSurf,
                                                   bool replace,
                                                   bool isDrawable)
 {
@@ -267,9 +267,9 @@ void MNEMshDisplaySurfaceSet::add_replace_surface(std::unique_ptr<MNEMshDisplayS
 
 //=============================================================================================================
 
-void MNEMshDisplaySurfaceSet::apply_left_right_eyes()
+void FwdMshDisplaySurfaceSet::apply_left_right_eyes()
 {
-    MNEMshEyes* eyes = nullptr;
+    FwdMshEyes* eyes = nullptr;
 
     if (neyes == 0 || current_eyes < 0 || current_eyes > neyes - 1) {
         eyes = &default_eyes;
@@ -300,7 +300,7 @@ void MNEMshDisplaySurfaceSet::apply_left_right_eyes()
 
 //=============================================================================================================
 
-void MNEMshDisplaySurfaceSet::apply_left_eyes()
+void FwdMshDisplaySurfaceSet::apply_left_eyes()
 {
     for (int k = 0; k < nsurf; k++) {
         if (neyes == 0 || current_eyes < 0 || current_eyes > neyes - 1) {
@@ -315,7 +315,7 @@ void MNEMshDisplaySurfaceSet::apply_left_eyes()
 
 //=============================================================================================================
 
-void MNEMshDisplaySurfaceSet::setup_current_lights()
+void FwdMshDisplaySurfaceSet::setup_current_lights()
 {
     initialize_custom_lights();
     setup_lights(*custom_lights);
@@ -323,37 +323,37 @@ void MNEMshDisplaySurfaceSet::setup_current_lights()
 
 //=============================================================================================================
 
-void MNEMshDisplaySurfaceSet::initialize_custom_lights()
+void FwdMshDisplaySurfaceSet::initialize_custom_lights()
 {
     if (!custom_lights) {
-        custom_lights = std::make_unique<MNEMshLightSet>();
+        custom_lights = std::make_unique<FwdMshLightSet>();
 
-        custom_lights->lights.push_back(std::make_unique<MNEMshLight>(true, 0.0f, 0.0f, 1.0f, 0.8f, 0.8f, 0.8f));
-        custom_lights->lights.push_back(std::make_unique<MNEMshLight>(true, 0.0f, 0.0f, -1.0f, 0.8f, 0.8f, 0.8f));
-        custom_lights->lights.push_back(std::make_unique<MNEMshLight>(true, 0.6f, -1.0f, -1.0f, 0.6f, 0.6f, 0.6f));
-        custom_lights->lights.push_back(std::make_unique<MNEMshLight>(true, -0.6f, -1.0f, -1.0f, 0.6f, 0.6f, 0.6f));
-        custom_lights->lights.push_back(std::make_unique<MNEMshLight>(true, 1.0f, 0.0f, 0.0f, 0.8f, 0.8f, 0.8f));
-        custom_lights->lights.push_back(std::make_unique<MNEMshLight>(true, -1.0f, 0.0f, 0.0f, 0.8f, 0.8f, 0.8f));
-        custom_lights->lights.push_back(std::make_unique<MNEMshLight>(true, 0.0f, 1.0f, 0.5f, 0.6f, 0.6f, 0.6f));
-        custom_lights->lights.push_back(std::make_unique<MNEMshLight>(false, 0.0f, 0.0f, -1.0f, 1.0f, 1.0f, 1.0f));
+        custom_lights->lights.push_back(std::make_unique<FwdMshLight>(true, 0.0f, 0.0f, 1.0f, 0.8f, 0.8f, 0.8f));
+        custom_lights->lights.push_back(std::make_unique<FwdMshLight>(true, 0.0f, 0.0f, -1.0f, 0.8f, 0.8f, 0.8f));
+        custom_lights->lights.push_back(std::make_unique<FwdMshLight>(true, 0.6f, -1.0f, -1.0f, 0.6f, 0.6f, 0.6f));
+        custom_lights->lights.push_back(std::make_unique<FwdMshLight>(true, -0.6f, -1.0f, -1.0f, 0.6f, 0.6f, 0.6f));
+        custom_lights->lights.push_back(std::make_unique<FwdMshLight>(true, 1.0f, 0.0f, 0.0f, 0.8f, 0.8f, 0.8f));
+        custom_lights->lights.push_back(std::make_unique<FwdMshLight>(true, -1.0f, 0.0f, 0.0f, 0.8f, 0.8f, 0.8f));
+        custom_lights->lights.push_back(std::make_unique<FwdMshLight>(true, 0.0f, 1.0f, 0.5f, 0.6f, 0.6f, 0.6f));
+        custom_lights->lights.push_back(std::make_unique<FwdMshLight>(false, 0.0f, 0.0f, -1.0f, 1.0f, 1.0f, 1.0f));
     }
 }
 
 //=============================================================================================================
 
-std::unique_ptr<MNEMshLightSet> MNEMshDisplaySurfaceSet::dup_light_set(const MNEMshLightSet& s)
+std::unique_ptr<FwdMshLightSet> FwdMshDisplaySurfaceSet::dup_light_set(const FwdMshLightSet& s)
 {
-    auto res = std::make_unique<MNEMshLightSet>();
+    auto res = std::make_unique<FwdMshLightSet>();
 
     for (const auto& light : s.lights)
-        res->lights.push_back(std::make_unique<MNEMshLight>(*light));
+        res->lights.push_back(std::make_unique<FwdMshLight>(*light));
 
     return res;
 }
 
 //=============================================================================================================
 
-void MNEMshDisplaySurfaceSet::setup_lights(const MNEMshLightSet& set)
+void FwdMshDisplaySurfaceSet::setup_lights(const FwdMshLightSet& set)
 {
     lights = dup_light_set(set);
 }

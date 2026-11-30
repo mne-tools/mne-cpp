@@ -73,7 +73,7 @@
       "code_blocks": 1
     },
     "src/libs/mne/fwd": {
-      "markers": 1,
+      "markers": 2,
       "code_lines": 7,
       "code_blocks": 6
     },
@@ -103,7 +103,7 @@
       "code_blocks": 0
     },
     "src/libs/mne/mne": {
-      "markers": 12,
+      "markers": 11,
       "code_lines": 35,
       "code_blocks": 12
     },

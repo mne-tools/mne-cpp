@@ -51,8 +51,8 @@
 #include <mne/inv/inv_meas_data.h>
 #include <mne/mne/mne_morph_map.h>
 #include <mne/inv/inv_meas_data_set.h>
-#include <mne/mne/mne_msh_display_surface.h>
-#include <mne/mne/mne_msh_display_surface_set.h>
+#include <mne/fwd/fwd_msh_display_surface.h>
+#include <mne/fwd/fwd_msh_display_surface_set.h>
 #include <mne/fwd/fwd_named_matrix.h>
 #include <mne/inv/inv_proj_op.h>
 #include <mne/mne/mne_project_to_surface.h>
@@ -626,16 +626,16 @@ int main(int argc, char* argv[])
     const double outside = skull->sum_solids(Vector3f(0.0f, 0.0f, 0.2f)) / (4.0 * std::numbers::pi);
 
     // The same surface as an MNE-C viewer display surface
-    MNEMshDisplaySurfaceSet display;
+    FwdMshDisplaySurfaceSet display;
     display.add_bem_surface(bemPath.toStdU16String(), FIFFV_BEM_SURF_ID_BRAIN, "inner skull", 1, 1); // checks closure
-    const MNEMshDisplaySurface& shown = *display.surfs[0];
+    const FwdMshDisplaySurface& shown = *display.surfs[0];
     //! [mne_surface_usage]
     // mne.surface._get_solids (which returns the solid angle / 2): 0.5 at the centroid, 0 at (0, 0, 200) mm;
     // bounding box -66.7 ... 105.8 mm, centroid (0.67, -10.01, 44.26) mm
     ok &= expect(near(inside, 1.0, 1e-6) && std::fabs(outside) < 1e-6 && (Map<const Vector3f>(skull->cm) - Vector3f(0.00067339f, -0.01001356f, 0.04426273f)).norm() < 1e-6f,
                  "MNESurface: solid angles show the inner skull is closed, like mne._get_solids");
     ok &= expect(display.nsurf == 1 && shown.np == 2562 && shown.surf_name == "inner skull" && near(shown.fov, 0.10576099902391434, 1e-6) && (shown.minv - Vector3f(-0.0667366f, -0.0880172f, -0.0445037f)).norm() < 1e-6f,
-                 "MNEMshDisplaySurfaceSet/MNEMshDisplaySurface: the BEM surface and its extent in the viewer");
+                 "FwdMshDisplaySurfaceSet/FwdMshDisplaySurface: the BEM surface and its extent in the viewer");
 
     //! [mne_event_list_usage]
     // Annotate the detected onsets, save them with their comments and read them back relative to the first sample

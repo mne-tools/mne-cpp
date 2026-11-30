@@ -3,27 +3,27 @@
  * SPDX-License-Identifier: BSD-3-Clause
  * Copyright (c) 2026 MNE-CPP Authors
  *
- * @file     mne_msh_light_set.h
+ * @file     fwd_msh_light_set.h
  * @author   Matti Hamalainen <msh@nmr.mgh.harvard.edu>;
  *           Christoph Dinh <christoph.dinh@mne-cpp.org>
  * @since    2.0.0
  * @date     March 2026
- * @brief    Collection of @ref mne::MNEMshLight sources making up the viewer lighting rig.
+ * @brief    Collection of @ref mne::FwdMshLight sources making up the viewer lighting rig.
  *
- * @ref mne::MNEMshLightSet aggregates the lights (typically a key /
- * fill / rim trio) and is consumed by @ref mne::MNEMshDisplaySurfaceSet when
+ * @ref mne::FwdMshLightSet aggregates the lights (typically a key /
+ * fill / rim trio) and is consumed by @ref mne::FwdMshDisplaySurfaceSet when
  * saving or restoring a viewer scene.
  */
 
-#ifndef MNEMSHLIGHTSET_H
-#define MNEMSHLIGHTSET_H
+#ifndef FWD_MSH_LIGHT_SET_H
+#define FWD_MSH_LIGHT_SET_H
 
 //=============================================================================================================
 // INCLUDES
 //=============================================================================================================
 
-#include "mne_global.h"
-#include "mne_msh_light.h"
+#include "fwd_global.h"
+#include "fwd_msh_light.h"
 
 //=============================================================================================================
 // STL INCLUDES
@@ -44,47 +44,47 @@ namespace mne
 /**
  * @brief Collection of lights defining the lighting setup for 3-D rendering.
  */
-class MNESHARED_EXPORT MNEMshLightSet
+class FWDSHARED_EXPORT FwdMshLightSet
 {
 public:
     //=========================================================================================================
     /**
-     * Constructs an empty MNEMshLightSet.
+     * Constructs an empty FwdMshLightSet.
      */
-    MNEMshLightSet() = default;
+    FwdMshLightSet() = default;
 
-    MNEMshLightSet(const MNEMshLightSet& other)
+    FwdMshLightSet(const FwdMshLightSet& other)
     : name(other.name)
     {
         lights.reserve(other.lights.size());
         for (const auto& l : other.lights)
-            lights.push_back(std::make_unique<MNEMshLight>(*l));
+            lights.push_back(std::make_unique<FwdMshLight>(*l));
     }
 
-    MNEMshLightSet& operator=(const MNEMshLightSet& other)
+    FwdMshLightSet& operator=(const FwdMshLightSet& other)
     {
         if (this != &other) {
             name = other.name;
             lights.clear();
             lights.reserve(other.lights.size());
             for (const auto& l : other.lights)
-                lights.push_back(std::make_unique<MNEMshLight>(*l));
+                lights.push_back(std::make_unique<FwdMshLight>(*l));
         }
         return *this;
     }
 
-    MNEMshLightSet(MNEMshLightSet&&) = default;
-    MNEMshLightSet& operator=(MNEMshLightSet&&) = default;
+    FwdMshLightSet(FwdMshLightSet&&) = default;
+    FwdMshLightSet& operator=(FwdMshLightSet&&) = default;
 
     //=========================================================================================================
     /**
      * Destructor.
      */
-    ~MNEMshLightSet() = default;
+    ~FwdMshLightSet() = default;
 
 public:
     std::string name;                                 /**< Name of this light set. */
-    std::vector<std::unique_ptr<MNEMshLight>> lights; /**< Owned light objects. */
+    std::vector<std::unique_ptr<FwdMshLight>> lights; /**< Owned light objects. */
 
     /**
      * @brief Returns the number of lights in the set.
@@ -102,4 +102,4 @@ public:
 //=============================================================================================================
 } // NAMESPACE mne_mne
 
-#endif // MNEMSHLIGHTSET_H
+#endif // FWD_MSH_LIGHT_SET_H

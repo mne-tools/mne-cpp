@@ -82,7 +82,6 @@ flowchart TD
 | Class | Description | MNE-Python | MNE-C |
 |---|---|---|---|
 | `MNEMorphMap` | Vertex-to-vertex mapping between two FreeSurfer surfaces for morphing source estimates | `mne.read_morph_map()` | `morphMapRec` |
-| `MNESurfacePatch` | Patch linking vertices to a source point on cortical surface | Embedded in `SourceSpaces` | Part of `mnePatchInfo` |
 | `MNEProjectToSurface` | Projection of arbitrary 3D points onto a triangulated surface mesh | `_project_onto_surface()` | `mne_project_to_surface` |
 | `performIcp` / `fitMatchedPoints` | Iterative Closest Point and matched-point rigid registration (co-registration, `mne_icp.h`) | ICP via `mne.coreg` | — |
 
@@ -106,12 +105,6 @@ flowchart TD
 
 | Class | Description | MNE-Python | MNE-C |
 |---|---|---|---|
-| `MNEMshDisplaySurface` | Surface mesh for 3D rendering with colour mapping and morphing | `Brain` / `add_surface()` | `mshDisplaySurface` |
-| `MNEMshDisplaySurfaceSet` | Collection of display surfaces for multi-hemisphere visualisation | Brain surfaces | Multiple `mshDisplaySurface` |
-| `MNEMshLight` / `MNEMshLightSet` | Light sources for 3D scene | Lighting config | `mshLight` |
-| `MNEMshEyes` | Camera/eye position for 3D rendering | Camera viewpoint | `mshEyes` |
-| `MNEMshPicked` | Picked vertex on displayed surface (index, coordinates, value) | Click selection | `mshPicked` |
-| `MNEMshColorScaleDef` | Colour scale definition with value range and colour mapping | Colormap | `mshColorScaleDef` |
 
 ### Events & Triggers
 

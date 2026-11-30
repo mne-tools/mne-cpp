@@ -3,29 +3,31 @@
  * SPDX-License-Identifier: BSD-3-Clause
  * Copyright (c) 2017-2026 MNE-CPP Authors
  *
- * @file     mne_msh_picked.h
+ * @file     fwd_msh_color_scale_def.h
  * @author   Lorenz Esch <lorenz.esch@tu-ilmenau.de>;
  *           Matti Hamalainen <msh@nmr.mgh.harvard.edu>;
  *           Christoph Dinh <christoph.dinh@mne-cpp.org>;
  *           Gabriel Motta <gabrielbenmotta@gmail.com>
  * @since    0.1.0
  * @date     April 2017
- * @brief    Picked vertices / triangles on a mesh display surface.
+ * @brief    Mesh-display colour scale definition (FreeSurfer @c mri_glm style).
  *
- * @ref mne::MNEMshPicked stores the indices selected by the user in
- * the legacy mesh viewer together with the kind of selection (vertex,
- * label, ROI). Used to round-trip @c tksurfer selection state into
- * mne-cpp.
+ * @ref mne::FwdMshColorScaleDef holds the threshold / fmid / fmax
+ * triplet, the colormap kind and the sign mode used by the legacy
+ * @c tksurfer / @c mneAnalyze viewers when mapping a scalar overlay
+ * (curvature, sulcal depth, t-statistic, source estimate amplitude)
+ * onto a cortical surface. Preserved so the same files can be opened in
+ * mne-cpp's 3D viewers.
  */
 
-#ifndef MNEMSHPICKED_H
-#define MNEMSHPICKED_H
+#ifndef FWD_MSH_COLOR_SCALE_DEF_H
+#define FWD_MSH_COLOR_SCALE_DEF_H
 
 //=============================================================================================================
 // INCLUDES
 //=============================================================================================================
 
-#include "mne_global.h"
+#include "fwd_global.h"
 
 //=============================================================================================================
 // DEFINE NAMESPACE mne
@@ -40,15 +42,20 @@ namespace mne
 
 //=============================================================================================================
 /**
- * Replaces *mshPicked, mshPickedRec struct (analyze_types.c).
+ * Replaces *mshColorScaleDef, mshColorScaleDefRec struct (analyze_types.c).
  *
- * @brief Picked point on a displayed surface storing vertex index, coordinates, and source value.
+ * @brief Color scale definition with value range and color mapping for surface visualization.
  */
-class MNESHARED_EXPORT MNEMshPicked
+class FWDSHARED_EXPORT FwdMshColorScaleDef
 {
 public:
-    int vert = 0;        /**< Index of the picked vertex. */
-    bool sparse = false; /**< Whether this is an isolated point. */
+    int type = 0;          /**< What this scale setting is used for. */
+    float mult = 0.0f;     /**< Multiplier from internal units to displayed numbers. */
+    float fthresh = 0.0f;  /**< Threshold. */
+    float fmid = 0.0f;     /**< Midpoint. */
+    float fslope = 0.0f;   /**< Slope. */
+    float tc_mult = 0.0f;  /**< Multiplier applied to the scales for time courses. */
+    bool relative = false; /**< Whether fthresh and fmid are relative to the maximum over the surface. */
 };
 
 //=============================================================================================================
@@ -56,4 +63,4 @@ public:
 //=============================================================================================================
 } // NAMESPACE mne_mne
 
-#endif // MNEMSHPICKED_H
+#endif // FWD_MSH_COLOR_SCALE_DEF_H

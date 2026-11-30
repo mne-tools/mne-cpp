@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: BSD-3-Clause
  * Copyright (c) 2017-2026 MNE-CPP Authors
  *
- * @file     mne_surface_patch.h
+ * @file     fwd_surface_patch.h
  * @author   Lorenz Esch <lorenz.esch@tu-ilmenau.de>;
  *           Matti Hamalainen <msh@nmr.mgh.harvard.edu>;
  *           Christoph Dinh <christoph.dinh@mne-cpp.org>;
@@ -12,21 +12,21 @@
  * @date     April 2017
  * @brief    Local surface patch (neighbours-of-neighbours) used by patch-based source priors.
  *
- * @ref mne::MNESurfacePatch stores the vertex set, triangle subset
+ * @ref mne::FwdSurfacePatch stores the vertex set, triangle subset
  * and geodesic distances of a cortical patch grown from a seed vertex.
  * Patches feed the cortical-orientation prior of the inverse operator
  * (@ref mne::MNEPatchInfo) and are also used for source-space decimation
  * quality checks.
  */
 
-#ifndef MNESURFACEPATCH_H
-#define MNESURFACEPATCH_H
+#ifndef FWD_SURFACE_PATCH_H
+#define FWD_SURFACE_PATCH_H
 
 //=============================================================================================================
 // INCLUDES
 //=============================================================================================================
 
-#include "mne_global.h"
+#include "fwd_global.h"
 
 //=============================================================================================================
 // EIGEN INCLUDES
@@ -61,7 +61,7 @@ class MNESourceSpace;
  * It stores the mapping between patch-local and full-surface vertex/triangle
  * indices and marks which vertices lie on the patch border.
  */
-class MNESHARED_EXPORT MNESurfacePatch
+class FWDSHARED_EXPORT FwdSurfacePatch
 {
 public:
     //=========================================================================================================
@@ -70,13 +70,13 @@ public:
      *
      * @param[in] np  Number of vertices in the patch (0 for an empty patch).
      */
-    MNESurfacePatch(int np);
+    FwdSurfacePatch(int np);
 
     //=========================================================================================================
     /**
-     * Destroys the MNESurfacePatch.
+     * Destroys the FwdSurfacePatch.
      */
-    ~MNESurfacePatch();
+    ~FwdSurfacePatch();
 
 public:
     std::unique_ptr<MNESourceSpace> s; /**< Patch represented as a source space surface. */
@@ -90,4 +90,4 @@ public:
 
 } // NAMESPACE mne_mne
 
-#endif // MNESURFACEPATCH_H
+#endif // FWD_SURFACE_PATCH_H

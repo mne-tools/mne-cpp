@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: BSD-3-Clause
  * Copyright (c) 2017-2026 MNE-CPP Authors
  *
- * @file     mne_msh_display_surface.cpp
+ * @file     fwd_msh_display_surface.cpp
  * @author   Lorenz Esch <lorenz.esch@tu-ilmenau.de>;
  *           Matti Hamalainen <msh@nmr.mgh.harvard.edu>;
  *           Christoph Dinh <christoph.dinh@mne-cpp.org>;
@@ -11,7 +11,7 @@
  *           Gabriel Motta <gabrielbenmotta@gmail.com>
  * @since    0.1.0
  * @date     April 2017
- * @brief    Implementation of @ref mne::MNEMshDisplaySurface.
+ * @brief    Implementation of @ref mne::FwdMshDisplaySurface.
  *
  * Implements per-vertex colour assembly from a scalar overlay, the
  * binding of an overlay range to a colour scale and the toggle of
@@ -22,12 +22,12 @@
 // INCLUDES
 //=============================================================================================================
 
-#include "mne_msh_display_surface.h"
+#include "fwd_msh_display_surface.h"
 
-#include "mne_surface.h"
-#include "mne_morph_map.h"
-#include "mne_msh_picked.h"
-#include "mne_msh_color_scale_def.h"
+#include <mne/mne/mne_surface.h>
+#include <mne/mne/mne_morph_map.h>
+#include "fwd_msh_picked.h"
+#include "fwd_msh_color_scale_def.h"
 #include <mne/base/log.h>
 #include <mne/io/fiff/fiff_stream.h>
 #include <mne/core/transform.h>
@@ -78,15 +78,15 @@ constexpr float EVEN_CURV_COLOR = 0.375f;
 // DEFINE MEMBER METHODS
 //=============================================================================================================
 
-MNEMshDisplaySurface::MNEMshDisplaySurface() = default;
+FwdMshDisplaySurface::FwdMshDisplaySurface() = default;
 
-MNEMshDisplaySurface::~MNEMshDisplaySurface() = default;
+FwdMshDisplaySurface::~FwdMshDisplaySurface() = default;
 
 //=============================================================================================================
 // Alignment functions (moved from MNESurfaceOrVolume)
 //=============================================================================================================
 
-int MNEMshDisplaySurface::align_fiducials(DigitizerData& head_dig,
+int FwdMshDisplaySurface::align_fiducials(DigitizerData& head_dig,
                                           const DigitizerData& mri_dig,
                                           int niter,
                                           int scale_head,
@@ -181,7 +181,7 @@ int MNEMshDisplaySurface::align_fiducials(DigitizerData& head_dig,
 //=============================================================================================================
 
 // Simple head size fit
-void MNEMshDisplaySurface::get_head_scale(mne::DigitizerData& dig,
+void FwdMshDisplaySurface::get_head_scale(mne::DigitizerData& dig,
                                           const Eigen::Matrix<float, 3, 3, Eigen::RowMajor>& mri_fid,
                                           Eigen::Vector3f& scales)
 {
@@ -232,7 +232,7 @@ void MNEMshDisplaySurface::get_head_scale(mne::DigitizerData& dig,
 
 //=============================================================================================================
 
-int MNEMshDisplaySurface::discard_outlier_digitizer_points(mne::DigitizerData& d,
+int FwdMshDisplaySurface::discard_outlier_digitizer_points(mne::DigitizerData& d,
                                                            float maxdist) const
 /*
       * Discard outlier digitizer points
@@ -262,7 +262,7 @@ int MNEMshDisplaySurface::discard_outlier_digitizer_points(mne::DigitizerData& d
 
 //=============================================================================================================
 
-void MNEMshDisplaySurface::calculate_digitizer_distances(mne::DigitizerData& dig,
+void FwdMshDisplaySurface::calculate_digitizer_distances(mne::DigitizerData& dig,
                                                          bool do_all, bool do_approx) const
 /*
  * Calculate the distances from the scalp surface
@@ -369,7 +369,7 @@ void MNEMshDisplaySurface::calculate_digitizer_distances(mne::DigitizerData& dig
 
 //=============================================================================================================
 
-int MNEMshDisplaySurface::iterate_alignment_once(mne::DigitizerData& dig,                          /* The digitizer data */
+int FwdMshDisplaySurface::iterate_alignment_once(mne::DigitizerData& dig,                          /* The digitizer data */
                                                  int nasion_weight,                                /* Weight for the nasion */
                                                  const std::optional<Eigen::Vector3f>& nasion_mri, /* Fixed correspondence point for the nasion (optional) */
                                                  int last_step) const                              /* Is this the last iteration step */
@@ -444,7 +444,7 @@ int MNEMshDisplaySurface::iterate_alignment_once(mne::DigitizerData& dig,       
 
 //=============================================================================================================
 
-float MNEMshDisplaySurface::rms_digitizer_distance(mne::DigitizerData& dig) const
+float FwdMshDisplaySurface::rms_digitizer_distance(mne::DigitizerData& dig) const
 {
     float rms;
     int k, nactive;
@@ -463,7 +463,7 @@ float MNEMshDisplaySurface::rms_digitizer_distance(mne::DigitizerData& dig) cons
 
 //=============================================================================================================
 
-void MNEMshDisplaySurface::scale(const Eigen::Vector3f& scales)
+void FwdMshDisplaySurface::scale(const Eigen::Vector3f& scales)
 /*
  * Not quite complete yet
  */
@@ -482,7 +482,7 @@ void MNEMshDisplaySurface::scale(const Eigen::Vector3f& scales)
 
 //=============================================================================================================
 
-void MNEMshDisplaySurface::decide_surface_extent([[maybe_unused]] const std::string& tag)
+void FwdMshDisplaySurface::decide_surface_extent([[maybe_unused]] const std::string& tag)
 {
     Eigen::Vector3f mn = rr.row(0).transpose();
     Eigen::Vector3f mx = mn;
@@ -509,7 +509,7 @@ void MNEMshDisplaySurface::decide_surface_extent([[maybe_unused]] const std::str
 
 //=============================================================================================================
 
-void MNEMshDisplaySurface::decide_curv_display(const std::string& name)
+void FwdMshDisplaySurface::decide_curv_display(const std::string& name)
 {
     if (name.starts_with("inflated") || name.starts_with("sphere") || name.starts_with("white"))
         curvature_color_mode = SHOW_CURVATURE_OVERLAY;
@@ -520,7 +520,7 @@ void MNEMshDisplaySurface::decide_curv_display(const std::string& name)
 
 //=============================================================================================================
 
-void MNEMshDisplaySurface::setup_curvature_colors()
+void FwdMshDisplaySurface::setup_curvature_colors()
 {
     if (np == 0)
         return;

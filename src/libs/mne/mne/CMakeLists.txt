@@ -22,14 +22,8 @@ set(SOURCES
     mne_surface.cpp
     mne_surface_or_volume.cpp
     filter_thread_arg.cpp
-    mne_msh_display_surface.cpp
-    mne_msh_display_surface_set.cpp
     mne_morph_map.cpp
     mne_proj_data.cpp
-    mne_msh_light.cpp
-    mne_msh_light_set.cpp
-    mne_surface_patch.cpp
-    mne_msh_eyes.cpp
     mne_forward_solution.cpp
 )
 
@@ -52,16 +46,8 @@ set(HEADERS
     mne_surface.h
     mne_surface_or_volume.h
     filter_thread_arg.h
-    mne_msh_display_surface.h
-    mne_msh_display_surface_set.h
-    mne_msh_picked.h
     mne_morph_map.h
-    mne_msh_color_scale_def.h
     mne_proj_data.h
-    mne_msh_light.h
-    mne_msh_light_set.h
-    mne_surface_patch.h
-    mne_msh_eyes.h
     mne_mgh_tag.h
     mne_mgh_tag_group.h
     mne_forward_solution.h

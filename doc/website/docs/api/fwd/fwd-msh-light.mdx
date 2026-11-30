@@ -1,18 +1,18 @@
 ---
-id: mne-msh-light
-title: "mne::MNEMshLight"
-sidebar_label: MNEMshLight
-sidebar_position: 36
+id: fwd-msh-light
+title: "mne::FwdMshLight"
+sidebar_label: FwdMshLight
+sidebar_position: 22
 ---
 
-# MNEMshLight
+# FwdMshLight
 
-**Namespace:** `mne` &nbsp;·&nbsp; **Library:** MNE Library &nbsp;·&nbsp; **Source:** [`mne/mne_msh_light.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/mne/mne_msh_light.h)
+**Namespace:** `mne` &nbsp;·&nbsp; **Library:** Forward Library &nbsp;·&nbsp; **Source:** [`fwd/fwd_msh_light.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/fwd/fwd_msh_light.h)
 
-`#include <mne/mne/mne_msh_light.h>`
+`#include <mne/fwd/fwd_msh_light.h>`
 
 ```cpp
-class mne::MNEMshLight
+class mne::FwdMshLight
 ```
 
 Replaces *mshLight,mshLightRec struct (analyze_types.c).
@@ -23,15 +23,15 @@ Single light source with position, color, and state for 3-D surface rendering.
 
 ## Public Methods
 
-### MNEMshLight()
+### FwdMshLight()
 
 Constructs a switched-off light at the origin.
 
 ---
 
-### MNEMshLight(state, posX, posY, posZ, diffX, diffY, diffZ)
+### FwdMshLight(state, posX, posY, posZ, diffX, diffY, diffZ)
 
-Constructs the [`MNEMshLight`](/docs/api/mne/mne-msh-light).
+Constructs the [`FwdMshLight`](/docs/api/fwd/fwd-msh-light).
 
 **Parameters:**
 
@@ -60,7 +60,7 @@ Constructs the [`MNEMshLight`](/docs/api/mne/mne-msh-light).
 
 ## Example
 
-No example of its own: Light of the legacy MNE-C mesh viewer held by MNEMshDisplaySurfaceSet; UI state with no computation to demonstrate.
+No example of its own: Light of the legacy MNE-C mesh viewer held by FwdMshDisplaySurfaceSet; UI state with no computation to demonstrate.
 
 It is exercised by:
 
@@ -72,9 +72,9 @@ const double inside = skull->sum_solids(Map<const Vector3f>(skull->cm)) / (4.0 *
 const double outside = skull->sum_solids(Vector3f(0.0f, 0.0f, 0.2f)) / (4.0 * std::numbers::pi);
 
 // The same surface as an MNE-C viewer display surface
-MNEMshDisplaySurfaceSet display;
+FwdMshDisplaySurfaceSet display;
 display.add_bem_surface(bemPath.toStdU16String(), FIFFV_BEM_SURF_ID_BRAIN, "inner skull", 1, 1); // checks closure
-const MNEMshDisplaySurface& shown = *display.surfs[0];
+const FwdMshDisplaySurface& shown = *display.surfs[0];
 ````
 
 From [ex_mne_api](../../examples/inv/ex_mne_api.mdx).

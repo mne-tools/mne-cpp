@@ -139,6 +139,18 @@ flowchart TD
 | `FwdCTFCompDataSet` | Collection of CTF compensation matrices | `apply_gradient_compensation()` | Multiple `mneCTFCompData` |
 | `FwdNamedMatrix` | Dense matrix with labelled row and column names | Internal | `mneNamedMatrix` |
 
+### MNE-C Display Surfaces
+
+| Class | Description | MNE-Python | MNE-C |
+|---|---|---|---|
+| `FwdSurfacePatch` | Patch linking vertices to a source point on cortical surface | Embedded in `SourceSpaces` | Part of `mnePatchInfo` |
+| `FwdMshDisplaySurface` | Surface mesh for 3D rendering with colour mapping and morphing | `Brain` / `add_surface()` | `mshDisplaySurface` |
+| `FwdMshDisplaySurfaceSet` | Collection of display surfaces for multi-hemisphere visualisation | Brain surfaces | Multiple `mshDisplaySurface` |
+| `FwdMshLight` / `FwdMshLightSet` | Light sources for 3D scene | Lighting config | `mshLight` |
+| `FwdMshEyes` | Camera/eye position for 3D rendering | Camera viewpoint | `mshEyes` |
+| `FwdMshPicked` | Picked vertex on displayed surface (index, coordinates, value) | Click selection | `mshPicked` |
+| `FwdMshColorScaleDef` | Colour scale definition with value range and colour mapping | Colormap | `mshColorScaleDef` |
+
 ## Usage Example
 
 ```cpp

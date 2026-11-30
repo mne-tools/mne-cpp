@@ -1,29 +1,43 @@
 ---
-id: mne-msh-color-scale-def
-title: "mne::MNEMshColorScaleDef"
-sidebar_label: MNEMshColorScaleDef
-sidebar_position: 32
+id: fwd-msh-eyes
+title: "mne::FwdMshEyes"
+sidebar_label: FwdMshEyes
+sidebar_position: 21
 ---
 
-# MNEMshColorScaleDef
+# FwdMshEyes
 
-**Namespace:** `mne` &nbsp;·&nbsp; **Library:** MNE Library &nbsp;·&nbsp; **Source:** [`mne/mne_msh_color_scale_def.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/mne/mne_msh_color_scale_def.h)
+**Namespace:** `mne` &nbsp;·&nbsp; **Library:** Forward Library &nbsp;·&nbsp; **Source:** [`fwd/fwd_msh_eyes.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/fwd/fwd_msh_eyes.h)
 
-`#include <mne/mne/mne_msh_color_scale_def.h>`
+`#include <mne/fwd/fwd_msh_eyes.h>`
 
 ```cpp
-class mne::MNEMshColorScaleDef
+class mne::FwdMshEyes
 ```
 
-Replaces *mshColorScaleDef, mshColorScaleDefRec struct (analyze_types.c).
+Eye/camera position and gaze direction for 3-D surface rendering.
 
-[Color](/docs/api/viz/color) scale definition with value range and color mapping for surface visualization.
+Stores left and right hemisphere viewpoints and up-vectors.
+
+---
+
+## Public Methods
+
+### FwdMshEyes()
+
+Constructs an empty [`FwdMshEyes`](/docs/api/fwd/fwd-msh-eyes).
+
+---
+
+### ~FwdMshEyes()
+
+Destructor.
 
 ---
 
 ## Example
 
-No example of its own: Colour-scale setting of the legacy MNE-C mesh viewer held by MNEMshDisplaySurface; UI state with no computation to demonstrate.
+No example of its own: Camera state of the legacy MNE-C mesh viewer held by FwdMshDisplaySurfaceSet; UI state with no computation to demonstrate.
 
 It is exercised by:
 
@@ -35,9 +49,9 @@ const double inside = skull->sum_solids(Map<const Vector3f>(skull->cm)) / (4.0 *
 const double outside = skull->sum_solids(Vector3f(0.0f, 0.0f, 0.2f)) / (4.0 * std::numbers::pi);
 
 // The same surface as an MNE-C viewer display surface
-MNEMshDisplaySurfaceSet display;
+FwdMshDisplaySurfaceSet display;
 display.add_bem_surface(bemPath.toStdU16String(), FIFFV_BEM_SURF_ID_BRAIN, "inner skull", 1, 1); // checks closure
-const MNEMshDisplaySurface& shown = *display.surfs[0];
+const FwdMshDisplaySurface& shown = *display.surfs[0];
 ````
 
 From [ex_mne_api](../../examples/inv/ex_mne_api.mdx).

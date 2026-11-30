@@ -7,7 +7,7 @@
 //
 // Covers: MNESourceSpace, MNESourceSpaces, InvSourceEstimate, MNEBem,
 //         FwdCTFCompDataSet, InvOperator, MNESurfaceOrVolume,
-//         MNEMshDisplaySurface, MNEMshDisplaySurfaceSet, MNEForwardSolution,
+//         FwdMshDisplaySurface, FwdMshDisplaySurfaceSet, MNEForwardSolution,
 //         FwdNamedMatrix, MNEHemisphere, Epochs, misc types
 //=============================================================================================================
 
@@ -57,8 +57,8 @@
 #include <mne/mne/mne_surface_or_volume.h>
 #include <mne/mne/mne_surface.h>
 #include <mne/mne/mne_triangle.h>
-#include <mne/mne/mne_msh_display_surface.h>
-#include <mne/mne/mne_msh_display_surface_set.h>
+#include <mne/fwd/fwd_msh_display_surface.h>
+#include <mne/fwd/fwd_msh_display_surface_set.h>
 #include <mne/fwd/fwd_ctf_comp_data_set.h>
 #include <mne/fwd/fwd_ctf_comp_data.h>
 #include <mne/fwd/fwd_named_matrix.h>
@@ -66,9 +66,9 @@
 #include <mne/mne/mne_hemisphere.h>
 #include <mne/mne/mne_cluster_info.h>
 #include <mne/mne/mne_vol_geom.h>
-#include <mne/mne/mne_msh_color_scale_def.h>
-#include <mne/mne/mne_msh_light.h>
-#include <mne/mne/mne_msh_picked.h>
+#include <mne/fwd/fwd_msh_color_scale_def.h>
+#include <mne/fwd/fwd_msh_light.h>
+#include <mne/fwd/fwd_msh_picked.h>
 
 #include <mne/fwd/fwd_bem_model.h>
 #include <mne/io/fiff/fiff_dig_io.h>
@@ -188,7 +188,7 @@ private slots:
     void surfOrVol_addUniformCurv();
     void surfOrVol_realBemMethods();
 
-    // ── MNEMshDisplaySurface ──
+    // ── FwdMshDisplaySurface ──
     void displaySurf_basicOps();
     void displaySurf_decideCurvDisplay();
     void displaySurf_decideExtent();
@@ -197,7 +197,7 @@ private slots:
     void displaySurf_alignFiducials_data();
     void displaySurf_alignFiducials();
 
-    // ── MNEMshDisplaySurfaceSet ──
+    // ── FwdMshDisplaySurfaceSet ──
     void displaySurfSet_load();
     void displaySurfSet_addBem();
 
@@ -1047,12 +1047,12 @@ void TestMneLibrary::surfOrVol_realBemMethods()
 }
 
 //=============================================================================================================
-// MNEMshDisplaySurface
+// FwdMshDisplaySurface
 //=============================================================================================================
 
 void TestMneLibrary::displaySurf_basicOps()
 {
-    MNEMshDisplaySurface dsurf;
+    FwdMshDisplaySurface dsurf;
     dsurf.np = 3;
     dsurf.rr = MatrixXf::Ones(3, 3);
     dsurf.scale(Vector3f(2, 2, 2));
@@ -1061,7 +1061,7 @@ void TestMneLibrary::displaySurf_basicOps()
 
 void TestMneLibrary::displaySurf_decideCurvDisplay()
 {
-    MNEMshDisplaySurface dsurf;
+    FwdMshDisplaySurface dsurf;
     dsurf.decide_curv_display("inflated");
     dsurf.decide_curv_display("sphere");
     dsurf.decide_curv_display("white");
@@ -1072,7 +1072,7 @@ void TestMneLibrary::displaySurf_decideCurvDisplay()
 
 void TestMneLibrary::displaySurf_decideExtent()
 {
-    MNEMshDisplaySurface dsurf;
+    FwdMshDisplaySurface dsurf;
     dsurf.np = 4;
     dsurf.rr = MatrixXf(4, 3);
     dsurf.rr << -1, -1, -1, 1, 1, 1, 0, 0, 0, 0.5f, 0.5f, 0.5f;
@@ -1081,7 +1081,7 @@ void TestMneLibrary::displaySurf_decideExtent()
 
 void TestMneLibrary::displaySurf_setupCurvatureColors()
 {
-    MNEMshDisplaySurface surf;
+    FwdMshDisplaySurface surf;
     surf.np = 10;
     surf.curv = VectorXf::LinSpaced(10, -1.0f, 1.0f);
 
@@ -1126,9 +1126,9 @@ void TestMneLibrary::displaySurf_alignFiducials()
     QFETCH(int, outliers);
 
     const QString dir = QCoreApplication::applicationDirPath() + "/../resources/general/hpiAlignment/";
-    MNEMshDisplaySurfaceSet set;
+    FwdMshDisplaySurfaceSet set;
     QCOMPARE(set.add_bem_surface((dir + "fsaverage-head.fif").toStdU16String(), FIFFV_BEM_SURF_ID_HEAD, "head", 1, 1), 0);
-    MNEMshDisplaySurface* surf = set.surfs[0].get();
+    FwdMshDisplaySurface* surf = set.surfs[0].get();
     const MatrixX3f mriRr = surf->rr;
     DigitizerData mriDig = read_digitizer_data((dir + "fsaverage-fiducials.fif").toStdString()).value();
     QCOMPARE(mriDig.points.size(), std::size_t{3});
@@ -1214,7 +1214,7 @@ void TestMneLibrary::displaySurf_alignment()
     auto surf = MNESurface::read_bem_surface2(bemPath().toStdU16String(), -1, 1);
     QVERIFY(surf != nullptr);
 
-    auto dispSurf = std::make_unique<MNEMshDisplaySurface>();
+    auto dispSurf = std::make_unique<FwdMshDisplaySurface>();
     static_cast<MNESurfaceOrVolume&>(*dispSurf) = std::move(static_cast<MNESurfaceOrVolume&>(*surf));
     QVERIFY(dispSurf->np > 0);
 
@@ -1261,7 +1261,7 @@ void TestMneLibrary::displaySurf_alignment()
 }
 
 //=============================================================================================================
-// MNEMshDisplaySurfaceSet
+// FwdMshDisplaySurfaceSet
 //=============================================================================================================
 
 void TestMneLibrary::displaySurfSet_load()
@@ -1272,7 +1272,7 @@ void TestMneLibrary::displaySurfSet_load()
     if (!QFile::exists(subjectsDir + "/sample/surf/lh.white"))
         QSKIP("No FreeSurfer surfaces");
 
-    auto surfSet = MNEMshDisplaySurfaceSet::load("sample", "white", subjectsDir.toStdU16String());
+    auto surfSet = FwdMshDisplaySurfaceSet::load("sample", "white", subjectsDir.toStdU16String());
     if (surfSet) {
         QVERIFY(surfSet->nsurf > 0);
     }
@@ -1282,7 +1282,7 @@ void TestMneLibrary::displaySurfSet_addBem()
 {
     if (!hasData())
         QSKIP("No test data");
-    MNEMshDisplaySurfaceSet surfSet;
+    FwdMshDisplaySurfaceSet surfSet;
     int result = surfSet.add_bem_surface(bemPath().toStdU16String(), FIFFV_BEM_SURF_ID_BRAIN,
                                          QString("innerskull").toStdString(), 1, 0);
     QCOMPARE(result, 0);
@@ -1831,40 +1831,40 @@ void TestMneLibrary::misc_volGeom()
 void TestMneLibrary::misc_mshPicked()
 {
     // Construct over 0xFF bytes so a member the constructor skips cannot read as zero by chance.
-    alignas(MNEMshPicked) std::byte storage[sizeof(MNEMshPicked)];
+    alignas(FwdMshPicked) std::byte storage[sizeof(FwdMshPicked)];
     std::memset(storage, 0xFF, sizeof storage);
-    const auto* p = new (storage) MNEMshPicked;
+    const auto* p = new (storage) FwdMshPicked;
     QCOMPARE(p->vert, 0);
     QVERIFY(!p->sparse);
-    p->~MNEMshPicked();
+    p->~FwdMshPicked();
 }
 
 void TestMneLibrary::misc_mshLight()
 {
-    alignas(MNEMshLight) std::byte storage[sizeof(MNEMshLight)];
+    alignas(FwdMshLight) std::byte storage[sizeof(FwdMshLight)];
     std::memset(storage, 0xFF, sizeof storage);
-    const auto* light = new (storage) MNEMshLight;
+    const auto* light = new (storage) FwdMshLight;
     QVERIFY(!light->state);
     for (int k = 0; k < 3; ++k) {
         QCOMPARE(light->pos[k], 0.0f);
         QCOMPARE(light->diff[k], 0.0f);
     }
-    light->~MNEMshLight();
+    light->~FwdMshLight();
 
-    const MNEMshLight on(true, 0.6f, -1.0f, -1.0f, 0.6f, 0.5f, 0.4f);
+    const FwdMshLight on(true, 0.6f, -1.0f, -1.0f, 0.6f, 0.5f, 0.4f);
     QVERIFY(on.state);
     QCOMPARE(on.pos[1], -1.0f);
     QCOMPARE(on.diff[2], 0.4f);
-    const MNEMshLight copy(on);
+    const FwdMshLight copy(on);
     QCOMPARE(copy.pos[0], 0.6f);
     QCOMPARE(copy.diff[1], 0.5f);
 }
 
 void TestMneLibrary::misc_colorScaleDef()
 {
-    alignas(MNEMshColorScaleDef) std::byte storage[sizeof(MNEMshColorScaleDef)];
+    alignas(FwdMshColorScaleDef) std::byte storage[sizeof(FwdMshColorScaleDef)];
     std::memset(storage, 0xFF, sizeof storage);
-    const auto* c = new (storage) MNEMshColorScaleDef;
+    const auto* c = new (storage) FwdMshColorScaleDef;
     QCOMPARE(c->type, 0);
     QCOMPARE(c->mult, 0.0f);
     QCOMPARE(c->fthresh, 0.0f);
@@ -1872,7 +1872,7 @@ void TestMneLibrary::misc_colorScaleDef()
     QCOMPARE(c->fslope, 0.0f);
     QCOMPARE(c->tc_mult, 0.0f);
     QVERIFY(!c->relative);
-    c->~MNEMshColorScaleDef();
+    c->~FwdMshColorScaleDef();
 }
 
 void TestMneLibrary::misc_ctfCompData()

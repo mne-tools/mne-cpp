@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: BSD-3-Clause
  * Copyright (c) 2017-2026 MNE-CPP Authors
  *
- * @file     mne_msh_display_surface.h
+ * @file     fwd_msh_display_surface.h
  * @author   Lorenz Esch <lorenz.esch@tu-ilmenau.de>;
  *           Matti Hamalainen <msh@nmr.mgh.harvard.edu>;
  *           Christoph Dinh <christoph.dinh@mne-cpp.org>;
@@ -12,22 +12,22 @@
  * @date     April 2017
  * @brief    One renderable surface (cortex / pial / inflated / BEM) inside an MSH display set.
  *
- * @ref mne::MNEMshDisplaySurface attaches an @ref mne::MNESurface to a
+ * @ref mne::FwdMshDisplaySurface attaches an @ref mne::MNESurface to a
  * shading state - per-vertex colours, scalar overlays, current
- * @ref mne::MNEMshColorScaleDef and visibility flags - producing the
+ * @ref mne::FwdMshColorScaleDef and visibility flags - producing the
  * self-contained record that the MSH renderer (and its mne-cpp DISP3D
  * successor) draws.
  */
 
-#ifndef MNEMSHDISPLAYSURFACE_H
-#define MNEMSHDISPLAYSURFACE_H
+#ifndef FWD_MSH_DISPLAY_SURFACE_H
+#define FWD_MSH_DISPLAY_SURFACE_H
 
 //=============================================================================================================
 // INCLUDES
 //=============================================================================================================
 
-#include "mne_global.h"
-#include "mne_surface.h"
+#include "fwd_global.h"
+#include <mne/mne/mne_surface.h>
 
 //=============================================================================================================
 // EIGEN INCLUDES
@@ -55,8 +55,8 @@ namespace mne
 //=============================================================================================================
 
 class MNEMorphMap;
-class MNEMshPicked;
-class MNEMshColorScaleDef;
+class FwdMshPicked;
+class FwdMshColorScaleDef;
 
 } // NAMESPACE mne_mne
 
@@ -76,20 +76,20 @@ namespace mne
  *
  * @snippet ex_mne_api/main.cpp mne_surface_usage
  */
-class MNESHARED_EXPORT MNEMshDisplaySurface : public MNESurface
+class FWDSHARED_EXPORT FwdMshDisplaySurface : public MNESurface
 {
 public:
     //=========================================================================================================
     /**
-     * Constructs the MNEMshDisplaySurface.
+     * Constructs the FwdMshDisplaySurface.
      */
-    MNEMshDisplaySurface();
+    FwdMshDisplaySurface();
 
     //=========================================================================================================
     /**
-     * Destroys the MNEMshDisplaySurface; defined where the forward-declared member types are complete.
+     * Destroys the FwdMshDisplaySurface; defined where the forward-declared member types are complete.
      */
-    ~MNEMshDisplaySurface();
+    ~FwdMshDisplaySurface();
 
 public:
     std::string filename;                           /**< Path to the file this surface was loaded from. */
@@ -117,7 +117,7 @@ public:
     Eigen::VectorXf marker_values;      /**< Per-vertex marker values (shown in shades of marker color). */
 
     Eigen::VectorXf vertex_colors;                               /**< Per-vertex RGBA color array. */
-    std::unique_ptr<mne::MNEMshColorScaleDef> color_scale;       /**< Color scale used to compute vertex colors. */
+    std::unique_ptr<mne::FwdMshColorScaleDef> color_scale;       /**< Color scale used to compute vertex colors. */
     int nvertex_colors = 3;                                      /**< Number of color components per vertex. */
     Eigen::Vector4f even_vertex_color = Eigen::Vector4f::Zero(); /**< Uniform RGBA color for non-data-driven coloring. */
 
@@ -134,7 +134,7 @@ public:
 
     bool show_aux_data = false; /**< Non-zero to show auxiliary data related to this surface. */
 
-    std::vector<mne::MNEMshPicked> picked; /**< Picked locations in world coordinates. */
+    std::vector<mne::FwdMshPicked> picked; /**< Picked locations in world coordinates. */
 
     //=========================================================================================================
     // Alignment functions (moved from MNESurfaceOrVolume)
@@ -250,4 +250,4 @@ public:
 //=============================================================================================================
 } // NAMESPACE mne_mne
 
-#endif // MNEMSHDISPLAYSURFACE_H
+#endif // FWD_MSH_DISPLAY_SURFACE_H

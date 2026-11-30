@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: BSD-3-Clause
  * Copyright (c) 2017-2026 MNE-CPP Authors
  *
- * @file     mne_msh_eyes.h
+ * @file     fwd_msh_eyes.h
  * @author   Lorenz Esch <lorenz.esch@tu-ilmenau.de>;
  *           Matti Hamalainen <msh@nmr.mgh.harvard.edu>;
  *           Christoph Dinh <christoph.dinh@mne-cpp.org>;
@@ -12,19 +12,19 @@
  * @date     April 2017
  * @brief    Mesh-viewer camera state (position, focal point, up vector, field of view).
  *
- * @ref mne::MNEMshEyes captures the camera parameters that the
+ * @ref mne::FwdMshEyes captures the camera parameters that the
  * @c tksurfer / @c mneAnalyze viewers serialised next to a scene; used
  * by mne-cpp's 3D viewers to reproduce a saved viewpoint exactly.
  */
 
-#ifndef MNEMSHEYES_H
-#define MNEMSHEYES_H
+#ifndef FWD_MSH_EYES_H
+#define FWD_MSH_EYES_H
 
 //=============================================================================================================
 // INCLUDES
 //=============================================================================================================
 
-#include "mne_global.h"
+#include "fwd_global.h"
 
 //=============================================================================================================
 // STL INCLUDES
@@ -45,20 +45,20 @@ namespace mne
  *
  * Stores left and right hemisphere viewpoints and up-vectors.
  */
-class MNESHARED_EXPORT MNEMshEyes
+class FWDSHARED_EXPORT FwdMshEyes
 {
 public:
     //=========================================================================================================
     /**
-     * Constructs an empty MNEMshEyes.
+     * Constructs an empty FwdMshEyes.
      */
-    MNEMshEyes() = default;
+    FwdMshEyes() = default;
 
     //=========================================================================================================
     /**
      * Destructor.
      */
-    ~MNEMshEyes() = default;
+    ~FwdMshEyes() = default;
 
 public:
     std::string name;       /**< Name of this viewpoint definition. */
@@ -73,4 +73,4 @@ public:
 //=============================================================================================================
 } // NAMESPACE mne_mne
 
-#endif // MNEMSHEYES_H
+#endif // FWD_MSH_EYES_H

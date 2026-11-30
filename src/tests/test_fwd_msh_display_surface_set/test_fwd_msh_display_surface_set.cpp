@@ -3,13 +3,13 @@
  * SPDX-License-Identifier: BSD-3-Clause
  * Copyright (c) 2017-2026 MNE-CPP Authors
  *
- * @file     test_mne_msh_display_surface_set.cpp
+ * @file     test_fwd_msh_display_surface_set.cpp
  * @author   Gabriel Motta <gabrielbenmotta@gmail.com>;
  *           Christoph Dinh <christoph.dinh@mne-cpp.org>;
  *           Lorenz Esch <lorenz.esch@tu-ilmenau.de>
  * @since    0.1.0
  * @date     April, 2017
- * @brief    Test for I/O of a MNEMshDisplaySurfaceSet
+ * @brief    Test for I/O of a FwdMshDisplaySurfaceSet
  */
 
 //=============================================================================================================
@@ -17,8 +17,8 @@
 //=============================================================================================================
 
 #include <mne/base/log.h>
-#include <mne/mne/mne_msh_display_surface_set.h>
-#include <mne/mne/mne_msh_display_surface.h>
+#include <mne/fwd/fwd_msh_display_surface_set.h>
+#include <mne/fwd/fwd_msh_display_surface.h>
 #include <mne/mne/mne_surface.h>
 #include <mne/io/fiff/fiff_file.h>
 
@@ -63,7 +63,7 @@ private slots:
 private:
     double dEpsilon;
 
-    std::shared_ptr<MNEMshDisplaySurfaceSet> m_pSurfSetBemLoaded;
+    std::shared_ptr<FwdMshDisplaySurfaceSet> m_pSurfSetBemLoaded;
 };
 
 //=============================================================================================================
@@ -81,7 +81,7 @@ void TestMneMshDisplaySurfaceSet::initTestCase()
 
     //Read the results produced with MNE-CPP
     //Calculate the alignment of the fiducials
-    m_pSurfSetBemLoaded = std::make_shared<MNEMshDisplaySurfaceSet>();
+    m_pSurfSetBemLoaded = std::make_shared<FwdMshDisplaySurfaceSet>();
     m_pSurfSetBemLoaded->add_bem_surface((QCoreApplication::applicationDirPath() + "/../resources/data/mne-cpp-test-data/subjects/sample/bem/sample-5120-bem.fif").toStdU16String(),
                                          FIFFV_BEM_SURF_ID_BRAIN,
                                          "5120",
@@ -112,4 +112,4 @@ void TestMneMshDisplaySurfaceSet::cleanupTestCase()
 //=============================================================================================================
 
 QTEST_GUILESS_MAIN(TestMneMshDisplaySurfaceSet)
-#include "test_mne_msh_display_surface_set.moc"
+#include "test_fwd_msh_display_surface_set.moc"

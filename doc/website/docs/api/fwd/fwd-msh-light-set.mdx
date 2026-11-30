@@ -1,18 +1,18 @@
 ---
-id: mne-msh-light-set
-title: "mne::MNEMshLightSet"
-sidebar_label: MNEMshLightSet
-sidebar_position: 37
+id: fwd-msh-light-set
+title: "mne::FwdMshLightSet"
+sidebar_label: FwdMshLightSet
+sidebar_position: 23
 ---
 
-# MNEMshLightSet
+# FwdMshLightSet
 
-**Namespace:** `mne` &nbsp;·&nbsp; **Library:** MNE Library &nbsp;·&nbsp; **Source:** [`mne/mne_msh_light_set.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/mne/mne_msh_light_set.h)
+**Namespace:** `mne` &nbsp;·&nbsp; **Library:** Forward Library &nbsp;·&nbsp; **Source:** [`fwd/fwd_msh_light_set.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/fwd/fwd_msh_light_set.h)
 
-`#include <mne/mne/mne_msh_light_set.h>`
+`#include <mne/fwd/fwd_msh_light_set.h>`
 
 ```cpp
-class mne::MNEMshLightSet
+class mne::FwdMshLightSet
 ```
 
 Collection of lights defining the lighting setup for 3-D rendering.
@@ -21,13 +21,13 @@ Collection of lights defining the lighting setup for 3-D rendering.
 
 ## Public Methods
 
-### MNEMshLightSet()
+### FwdMshLightSet()
 
-Constructs an empty [`MNEMshLightSet`](/docs/api/mne/mne-msh-light-set).
+Constructs an empty [`FwdMshLightSet`](/docs/api/fwd/fwd-msh-light-set).
 
 ---
 
-### MNEMshLightSet(other)
+### FwdMshLightSet(other)
 
 ---
 
@@ -35,7 +35,7 @@ Constructs an empty [`MNEMshLightSet`](/docs/api/mne/mne-msh-light-set).
 
 ---
 
-### MNEMshLightSet()
+### FwdMshLightSet()
 
 ---
 
@@ -43,7 +43,7 @@ Constructs an empty [`MNEMshLightSet`](/docs/api/mne/mne-msh-light-set).
 
 ---
 
-### ~MNEMshLightSet()
+### ~FwdMshLightSet()
 
 Destructor.
 
@@ -61,7 +61,7 @@ Returns the number of lights in the set.
 
 ## Example
 
-No example of its own: Lighting rig of the legacy MNE-C mesh viewer held by MNEMshDisplaySurfaceSet; UI state with no computation to demonstrate.
+No example of its own: Lighting rig of the legacy MNE-C mesh viewer held by FwdMshDisplaySurfaceSet; UI state with no computation to demonstrate.
 
 It is exercised by:
 
@@ -73,9 +73,9 @@ const double inside = skull->sum_solids(Map<const Vector3f>(skull->cm)) / (4.0 *
 const double outside = skull->sum_solids(Vector3f(0.0f, 0.0f, 0.2f)) / (4.0 * std::numbers::pi);
 
 // The same surface as an MNE-C viewer display surface
-MNEMshDisplaySurfaceSet display;
+FwdMshDisplaySurfaceSet display;
 display.add_bem_surface(bemPath.toStdU16String(), FIFFV_BEM_SURF_ID_BRAIN, "inner skull", 1, 1); // checks closure
-const MNEMshDisplaySurface& shown = *display.surfs[0];
+const FwdMshDisplaySurface& shown = *display.surfs[0];
 ````
 
 From [ex_mne_api](../../examples/inv/ex_mne_api.mdx).

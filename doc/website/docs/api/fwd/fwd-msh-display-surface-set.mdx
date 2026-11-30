@@ -1,18 +1,18 @@
 ---
-id: mne-msh-display-surface-set
-title: "mne::MNEMshDisplaySurfaceSet"
-sidebar_label: MNEMshDisplaySurfaceSet
-sidebar_position: 34
+id: fwd-msh-display-surface-set
+title: "mne::FwdMshDisplaySurfaceSet"
+sidebar_label: FwdMshDisplaySurfaceSet
+sidebar_position: 20
 ---
 
-# MNEMshDisplaySurfaceSet
+# FwdMshDisplaySurfaceSet
 
-**Namespace:** `mne` &nbsp;·&nbsp; **Library:** MNE Library &nbsp;·&nbsp; **Source:** [`mne/mne_msh_display_surface_set.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/mne/mne_msh_display_surface_set.h)
+**Namespace:** `mne` &nbsp;·&nbsp; **Library:** Forward Library &nbsp;·&nbsp; **Source:** [`fwd/fwd_msh_display_surface_set.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/fwd/fwd_msh_display_surface_set.h)
 
-`#include <mne/mne/mne_msh_display_surface_set.h>`
+`#include <mne/fwd/fwd_msh_display_surface_set.h>`
 
 ```cpp
-class mne::MNEMshDisplaySurfaceSet
+class mne::FwdMshDisplaySurfaceSet
 ```
 
 Replaces *mshDisplaySurfaceSet, mshDisplaySurfaceSetRec struct (analyze_types.c).
@@ -29,18 +29,18 @@ const double inside = skull->sum_solids(Map<const Vector3f>(skull->cm)) / (4.0 *
 const double outside = skull->sum_solids(Vector3f(0.0f, 0.0f, 0.2f)) / (4.0 * std::numbers::pi);
 
 // The same surface as an MNE-C viewer display surface
-MNEMshDisplaySurfaceSet display;
+FwdMshDisplaySurfaceSet display;
 display.add_bem_surface(bemPath.toStdU16String(), FIFFV_BEM_SURF_ID_BRAIN, "inner skull", 1, 1); // checks closure
-const MNEMshDisplaySurface& shown = *display.surfs[0];
+const FwdMshDisplaySurface& shown = *display.surfs[0];
 ```
 
 ---
 
 ## Public Methods
 
-### MNEMshDisplaySurfaceSet(nsurf)
+### FwdMshDisplaySurfaceSet(nsurf)
 
-Constructs the [`MNEMshDisplaySurfaceSet`](/docs/api/mne/mne-msh-display-surface-set).
+Constructs the [`FwdMshDisplaySurfaceSet`](/docs/api/fwd/fwd-msh-display-surface-set).
 
 **Parameters:**
 
@@ -49,9 +49,9 @@ Constructs the [`MNEMshDisplaySurfaceSet`](/docs/api/mne/mne-msh-display-surface
 
 ---
 
-### ~MNEMshDisplaySurfaceSet()
+### ~FwdMshDisplaySurfaceSet()
 
-Destroys the [`MNEMshDisplaySurfaceSet`](/docs/api/mne/mne-msh-display-surface-set).
+Destroys the [`FwdMshDisplaySurfaceSet`](/docs/api/fwd/fwd-msh-display-surface-set).
 
 ---
 
@@ -88,7 +88,7 @@ Add a new surface to the set, or replace an existing surface with the same ID if
 
 **Parameters:**
 
-- **newSurf** : *std::unique_ptr&lt; [MNEMshDisplaySurface](/docs/api/mne/mne-msh-display-surface) &gt;*
+- **newSurf** : *std::unique_ptr&lt; [FwdMshDisplaySurface](/docs/api/fwd/fwd-msh-display-surface) &gt;*
   The surface to add or use as replacement.
 
 - **replace** : *bool*
@@ -123,7 +123,7 @@ Replace the current active lighting with a deep copy of the provided light set.
 
 **Parameters:**
 
-- **set** : *const [MNEMshLightSet](/docs/api/mne/mne-msh-light-set) &*
+- **set** : *const [FwdMshLightSet](/docs/api/fwd/fwd-msh-light-set) &*
   The light set to apply.
 
 ---
@@ -147,7 +147,7 @@ Load left and right hemisphere FreeSurfer surfaces (with curvature) from the sub
 
 **Returns:**
 
-- *std::unique_ptr&lt; [MNEMshDisplaySurfaceSet](/docs/api/mne/mne-msh-display-surface-set) &gt;* — A new display surface set, or NULL on failure. Caller takes ownership.
+- *std::unique_ptr&lt; [FwdMshDisplaySurfaceSet](/docs/api/fwd/fwd-msh-display-surface-set) &gt;* — A new display surface set, or NULL on failure. Caller takes ownership.
 
 ---
 
@@ -163,12 +163,12 @@ Deep-copy a light set including all individual light entries.
 
 **Parameters:**
 
-- **s** : *const [MNEMshLightSet](/docs/api/mne/mne-msh-light-set) &*
+- **s** : *const [FwdMshLightSet](/docs/api/fwd/fwd-msh-light-set) &*
   The light set to duplicate.
 
 **Returns:**
 
-- *std::unique_ptr&lt; [MNEMshLightSet](/docs/api/mne/mne-msh-light-set) &gt;* — A new deep copy. Caller takes ownership.
+- *std::unique_ptr&lt; [FwdMshLightSet](/docs/api/fwd/fwd-msh-light-set) &gt;* — A new deep copy. Caller takes ownership.
 
 ---
 
@@ -187,15 +187,15 @@ MNE library: BEM surfaces, surface projection, ICP, source spaces and epochs.
 
 ````cpp title="src/examples/ex_mne_api/main.cpp, line 628"
 // The same surface as an MNE-C viewer display surface
-MNEMshDisplaySurfaceSet display;
+FwdMshDisplaySurfaceSet display;
 display.add_bem_surface(bemPath.toStdU16String(), FIFFV_BEM_SURF_ID_BRAIN, "inner skull", 1, 1); // checks closure
-const MNEMshDisplaySurface& shown = *display.surfs[0];
+const FwdMshDisplaySurface& shown = *display.surfs[0];
 // mne.surface._get_solids (which returns the solid angle / 2): 0.5 at the centroid, 0 at (0, 0, 200) mm;
 // bounding box -66.7 ... 105.8 mm, centroid (0.67, -10.01, 44.26) mm
 ok &= expect(near(inside, 1.0, 1e-6) && std::fabs(outside) < 1e-6 && (Map<const Vector3f>(skull->cm) - Vector3f(0.00067339f, -0.01001356f, 0.04426273f)).norm() < 1e-6f,
              "MNESurface: solid angles show the inner skull is closed, like mne._get_solids");
 ok &= expect(display.nsurf == 1 && shown.np == 2562 && shown.surf_name == "inner skull" && near(shown.fov, 0.10576099902391434, 1e-6) && (shown.minv - Vector3f(-0.0667366f, -0.0880172f, -0.0445037f)).norm() < 1e-6f,
-             "MNEMshDisplaySurfaceSet/MNEMshDisplaySurface: the BEM surface and its extent in the viewer");
+             "FwdMshDisplaySurfaceSet/FwdMshDisplaySurface: the BEM surface and its extent in the viewer");
 ````
 
 ## Authors of this file

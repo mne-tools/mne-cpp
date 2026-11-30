@@ -31,13 +31,14 @@
 #include <mne/mne/mne_source_space.h>
 #include <mne/inv/inv_proj_op.h>
 #include <mne/mne/mne.h>
+#include <mne/fwd/fwd_msh_display_surface_set.h>
 #include <mne/inv/inv_cov_matrix.h>
 #include <mne/inv/inv_cortical_map.h>
 #include <mne/inv/inv_mne_data.h>
 #include <mne/inv/inv_meas_data.h>
 #include <mne/inv/inv_meas_data_set.h>
 #include <mne/mne/mne_global.h>
-#include <mne/mne/mne_surface_patch.h>
+#include <mne/fwd/fwd_surface_patch.h>
 #include <mne/core/channel_name.h>
 #include <mne/core/info.h>
 #include <mne/core/covariance.h>
@@ -52,7 +53,7 @@
 #include <mne/core/events.h>
 #include <mne/io/fiff/fiff_events_io.h>
 #include <mne/inv/inv_meas_data_set.h>
-#include <mne/mne/mne_msh_display_surface.h>
+#include <mne/fwd/fwd_msh_display_surface.h>
 #include <mne/fs/fs_label.h>
 #include <mne/fs/fs_surface.h>
 #include <mne/fs/fs_annotation.h>
@@ -979,7 +980,7 @@ private slots:
     }
 
     //=========================================================================
-    // MNE global / MNE wrapper / MNESurfacePatch (0% coverage files)
+    // MNE global / MNE wrapper / FwdSurfacePatch (0% coverage files)
     //=========================================================================
 
     void mneGlobal_buildInfo()
@@ -994,7 +995,7 @@ private slots:
     void mneSurfacePatch_construction()
     {
         // Default constructor with np > 0 exercises vert/border allocation + MNESourceSpace creation
-        MNESurfacePatch patch(10);
+        FwdSurfacePatch patch(10);
         QCOMPARE(patch.vert.size(), 10);
         QCOMPARE(patch.border.size(), 10);
         QVERIFY(patch.s != nullptr);
@@ -1003,7 +1004,7 @@ private slots:
     void mneSurfacePatch_zeroSize()
     {
         // np <= 0 should not allocate
-        MNESurfacePatch patch(0);
+        FwdSurfacePatch patch(0);
         QCOMPARE(patch.vert.size(), 0);
     }
 
@@ -1681,12 +1682,12 @@ private slots:
     }
 
     //=========================================================================
-    // MNEMshDisplaySurface coverage
+    // FwdMshDisplaySurface coverage
     //=========================================================================
 
     void mshDisplaySurface_construction()
     {
-        MNEMshDisplaySurface surf;
+        FwdMshDisplaySurface surf;
         // Default ctor creates surface; np/ntri may be uninitialized
         // Just verify we can construct without crashing
         surf.np = 0;
@@ -1696,7 +1697,7 @@ private slots:
 
     void mshDisplaySurface_decideCurvDisplay()
     {
-        MNEMshDisplaySurface surf;
+        FwdMshDisplaySurface surf;
         surf.decide_curv_display("sulc");
         // Should set curvature_color_mode based on name
         QVERIFY(surf.curvature_color_mode >= 0);
@@ -1704,7 +1705,7 @@ private slots:
 
     void mshDisplaySurface_decideExtent()
     {
-        MNEMshDisplaySurface surf;
+        FwdMshDisplaySurface surf;
         // Setup minimal vertex data so decide_surface_extent can work
         surf.np = 3;
         // Assign coefficient wise. GCC loses track of a comma initializer feeding
@@ -1724,7 +1725,7 @@ private slots:
 
     void mshDisplaySurface_setupCurvatureColors()
     {
-        MNEMshDisplaySurface surf;
+        FwdMshDisplaySurface surf;
         surf.np = 4;
         surf.curv = VectorXf(4);
         surf.curv << -0.5f, 0.2f, 0.0f, 0.8f;
@@ -1735,7 +1736,7 @@ private slots:
 
     void mshDisplaySurface_setupCurvatureOverlay()
     {
-        MNEMshDisplaySurface surf;
+        FwdMshDisplaySurface surf;
         surf.np = 3;
         surf.curv = VectorXf(3);
         surf.curv << -0.3f, 0.5f, 0.1f;
@@ -1745,12 +1746,12 @@ private slots:
     }
 
     //=========================================================================
-    // MNEMshDisplaySurface::scale coverage
+    // FwdMshDisplaySurface::scale coverage
     //=========================================================================
 
     void mshDisplaySurface_scale()
     {
-        MNEMshDisplaySurface surf;
+        FwdMshDisplaySurface surf;
         surf.np = 2;
         // See mshDisplaySurface_decideExtent for why this is not a comma initializer.
         surf.rr = MatrixXf::Zero(2, 3);
@@ -2174,44 +2175,44 @@ private slots:
     }
 
     //=========================================================================
-    // MNEMshDisplaySurface — decide_curv_display additional branches
+    // FwdMshDisplaySurface — decide_curv_display additional branches
     //=========================================================================
 
     void mshDisplaySurface_decideCurvDisplayInflated()
     {
-        MNEMshDisplaySurface surf;
+        FwdMshDisplaySurface surf;
         surf.decide_curv_display("inflated");
         QCOMPARE(surf.curvature_color_mode, 1); // SHOW_CURVATURE_OVERLAY
     }
 
     void mshDisplaySurface_decideCurvDisplayWhite()
     {
-        MNEMshDisplaySurface surf;
+        FwdMshDisplaySurface surf;
         surf.decide_curv_display("white");
         QCOMPARE(surf.curvature_color_mode, 1);
     }
 
     void mshDisplaySurface_decideCurvDisplaySphere()
     {
-        MNEMshDisplaySurface surf;
+        FwdMshDisplaySurface surf;
         surf.decide_curv_display("sphere_reg");
         QCOMPARE(surf.curvature_color_mode, 1);
     }
 
     void mshDisplaySurface_decideCurvDisplayPial()
     {
-        MNEMshDisplaySurface surf;
+        FwdMshDisplaySurface surf;
         surf.decide_curv_display("pial");
         QCOMPARE(surf.curvature_color_mode, 0); // SHOW_CURVATURE_NONE
     }
 
     //=========================================================================
-    // MNEMshDisplaySurface — setup_curvature_colors with 4 components (RGBA)
+    // FwdMshDisplaySurface — setup_curvature_colors with 4 components (RGBA)
     //=========================================================================
 
     void mshDisplaySurface_curvatureColorsRGBA()
     {
-        MNEMshDisplaySurface surf;
+        FwdMshDisplaySurface surf;
         surf.np = 2;
         surf.curv = VectorXf(2);
         surf.curv << 0.5f, -0.3f;

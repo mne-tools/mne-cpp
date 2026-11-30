@@ -902,6 +902,7 @@
       "library": "io",
       "libraries": [
         "connectivity",
+        "fwd",
         "viz",
         "mne",
         "io",

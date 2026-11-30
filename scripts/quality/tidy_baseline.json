@@ -1026,11 +1026,11 @@
     "src/libs/mne/mne/mne_icp.cpp": {
       "performance-unnecessary-copy-initialization": 1
     },
-    "src/libs/mne/mne/mne_msh_display_surface.cpp": {
+    "src/libs/mne/fwd/fwd_msh_display_surface.cpp": {
       "bugprone-assignment-in-if-condition": 1,
       "bugprone-reserved-identifier": 1
     },
-    "src/libs/mne/mne/mne_msh_display_surface.h": {
+    "src/libs/mne/fwd/fwd_msh_display_surface.h": {
       "modernize-use-override": 1
     },
     "src/libs/mne/fwd/fwd_named_matrix.cpp": {

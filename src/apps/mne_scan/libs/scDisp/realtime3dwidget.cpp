@@ -35,8 +35,8 @@
 #include <mne/viz/panels/control_3d_panel.h>
 #include <mne/core/channel_info.h>
 #include <mne/core/digitizer_data.h>
-#include <mne/mne/mne_msh_display_surface_set.h>
-#include <mne/mne/mne_msh_display_surface.h>
+#include <mne/fwd/fwd_msh_display_surface_set.h>
+#include <mne/fwd/fwd_msh_display_surface.h>
 #include <mne/mne/mne_surface_or_volume.h>
 #include <mne/base/string_utils.h>
 #include <mne/io/fiff/fiff_dig_io.h>
@@ -248,14 +248,14 @@ void RealTime3DWidget::alignFiducials(const QString& sFilePath)
 
 void RealTime3DWidget::alignFiducials(const std::shared_ptr<mne::DigitizerData>& pDigData)
 {
-    std::unique_ptr<MNEMshDisplaySurfaceSet> pMneMshDisplaySurfaceSet = std::make_unique<MNEMshDisplaySurfaceSet>();
+    std::unique_ptr<FwdMshDisplaySurfaceSet> pMneMshDisplaySurfaceSet = std::make_unique<FwdMshDisplaySurfaceSet>();
     pMneMshDisplaySurfaceSet->add_bem_surface((QCoreApplication::applicationDirPath() + "/../resources/general/hpiAlignment/fsaverage-head.fif").toStdU16String(),
                                               FIFFV_BEM_SURF_ID_HEAD,
                                               "head",
                                               1,
                                               1);
 
-    MNEMshDisplaySurface* surface = pMneMshDisplaySurfaceSet->surfs[0].get();
+    FwdMshDisplaySurface* surface = pMneMshDisplaySurfaceSet->surfs[0].get();
 
 
     Eigen::Vector3f scales;

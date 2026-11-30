@@ -27,9 +27,9 @@ const double inside = skull->sum_solids(Map<const Vector3f>(skull->cm)) / (4.0 *
 const double outside = skull->sum_solids(Vector3f(0.0f, 0.0f, 0.2f)) / (4.0 * std::numbers::pi);
 
 // The same surface as an MNE-C viewer display surface
-MNEMshDisplaySurfaceSet display;
+FwdMshDisplaySurfaceSet display;
 display.add_bem_surface(bemPath.toStdU16String(), FIFFV_BEM_SURF_ID_BRAIN, "inner skull", 1, 1); // checks closure
-const MNEMshDisplaySurface& shown = *display.surfs[0];
+const FwdMshDisplaySurface& shown = *display.surfs[0];
 ```
 
 ### Inheritance
@@ -38,10 +38,10 @@ const MNEMshDisplaySurface& shown = *display.surfs[0];
 classDiagram
     MNESurfaceOrVolume <|-- MNESurface
     click MNESurfaceOrVolume href "../../mne/mne-surface-or-volume/"
+    MNESurface <|-- FwdMshDisplaySurface
+    click FwdMshDisplaySurface href "../../fwd/fwd-msh-display-surface/"
     MNESurface <|-- MNEBemSurface
     click MNEBemSurface href "../../mne/mne-bem-surface/"
-    MNESurface <|-- MNEMshDisplaySurface
-    click MNEMshDisplaySurface href "../../mne/mne-msh-display-surface/"
 ```
 
 ---

@@ -35,7 +35,6 @@
 #include "mne_nearest.h"
 #include "filter_thread_arg.h"
 #include "mne_triangle.h"
-#include "mne_msh_display_surface.h"
 #include "mne_proj_data.h"
 #include "mne_vol_geom.h"
 #include "mne_mgh_tag_group.h"

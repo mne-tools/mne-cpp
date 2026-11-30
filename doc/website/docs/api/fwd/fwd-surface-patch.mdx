@@ -1,18 +1,18 @@
 ---
-id: mne-surface-patch
-title: "mne::MNESurfacePatch"
-sidebar_label: MNESurfacePatch
-sidebar_position: 55
+id: fwd-surface-patch
+title: "mne::FwdSurfacePatch"
+sidebar_label: FwdSurfacePatch
+sidebar_position: 25
 ---
 
-# MNESurfacePatch
+# FwdSurfacePatch
 
-**Namespace:** `mne` &nbsp;·&nbsp; **Library:** MNE Library &nbsp;·&nbsp; **Source:** [`mne/mne_surface_patch.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/mne/mne_surface_patch.h)
+**Namespace:** `mne` &nbsp;·&nbsp; **Library:** Forward Library &nbsp;·&nbsp; **Source:** [`fwd/fwd_surface_patch.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/fwd/fwd_surface_patch.h)
 
-`#include <mne/mne/mne_surface_patch.h>`
+`#include <mne/fwd/fwd_surface_patch.h>`
 
 ```cpp
-class mne::MNESurfacePatch
+class mne::FwdSurfacePatch
 ```
 
 Cortical surface patch linking a set of vertices to a single source space point.
@@ -23,7 +23,7 @@ Each patch represents a contiguous region of a FreeSurfer cortical surface. It s
 
 ## Public Methods
 
-### MNESurfacePatch(np)
+### FwdSurfacePatch(np)
 
 Constructs a patch with `np` vertices.
 
@@ -34,15 +34,15 @@ Constructs a patch with `np` vertices.
 
 ---
 
-### ~MNESurfacePatch()
+### ~FwdSurfacePatch()
 
-Destroys the [`MNESurfacePatch`](/docs/api/mne/mne-surface-patch).
+Destroys the [`FwdSurfacePatch`](/docs/api/fwd/fwd-surface-patch).
 
 ---
 
 ## Example
 
-No example of its own: Flat display patch of the legacy MNE-C mesh viewer held by MNEMshDisplaySurfaceSet; UI state with no computation to demonstrate.
+No example of its own: Flat display patch of the legacy MNE-C mesh viewer held by FwdMshDisplaySurfaceSet; UI state with no computation to demonstrate.
 
 It is exercised by:
 
@@ -54,9 +54,9 @@ const double inside = skull->sum_solids(Map<const Vector3f>(skull->cm)) / (4.0 *
 const double outside = skull->sum_solids(Vector3f(0.0f, 0.0f, 0.2f)) / (4.0 * std::numbers::pi);
 
 // The same surface as an MNE-C viewer display surface
-MNEMshDisplaySurfaceSet display;
+FwdMshDisplaySurfaceSet display;
 display.add_bem_surface(bemPath.toStdU16String(), FIFFV_BEM_SURF_ID_BRAIN, "inner skull", 1, 1); // checks closure
-const MNEMshDisplaySurface& shown = *display.surfs[0];
+const FwdMshDisplaySurface& shown = *display.surfs[0];
 ````
 
 From [ex_mne_api](../../examples/inv/ex_mne_api.mdx).

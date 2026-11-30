@@ -86,7 +86,6 @@ namespace mne
 
 class MNESourceSpace;
 class MNESurface;
-class MNEMshDisplaySurface;
 class MNEProjData;
 class FilterThreadArg;
 
