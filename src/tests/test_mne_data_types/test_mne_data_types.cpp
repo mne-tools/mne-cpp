@@ -31,6 +31,8 @@
 #include <mne/mne/mne_source_space.h>
 #include <mne/mne/mne_proj_op.h>
 #include <mne/mne/mne.h>
+#include <mne/inv/inv_meas_data.h>
+#include <mne/inv/inv_meas_data_set.h>
 #include <mne/mne/mne_global.h>
 #include <mne/mne/mne_surface_patch.h>
 #include <mne/core/channel_name.h>
@@ -46,7 +48,7 @@
 #include <mne/io/fiff/fiff_file.h>
 #include <mne/core/events.h>
 #include <mne/io/fiff/fiff_events_io.h>
-#include <mne/mne/mne_meas_data_set.h>
+#include <mne/inv/inv_meas_data_set.h>
 #include <mne/mne/mne_msh_display_surface.h>
 #include <mne/fs/fs_label.h>
 #include <mne/fs/fs_surface.h>
@@ -1511,7 +1513,7 @@ private slots:
     }
 
     //=========================================================================
-    // MNEMeasDataSet coverage
+    // InvMeasDataSet coverage
     //=========================================================================
 
     void measData_readEvokedSetFindsTheTriggerChannel()
@@ -1527,7 +1529,7 @@ private slots:
 
         for (const char* name : {"", "STI014"}) {
             qputenv(MNE_ENV_TRIGGER_CH, name);
-            const auto meas = MNEMeasData::mne_read_meas_data(avePath.toStdU16String(), 1, nullptr, nullptr, {}, 0);
+            const auto meas = InvMeasData::mne_read_meas_data(avePath.toStdU16String(), 1, nullptr, nullptr, {}, 0);
             QVERIFY(meas && meas->current);
             QVERIFY2(meas->current->stim14.size() == meas->current->np, name);
             const float value = static_cast<float>(evoked->data(stim, 0) / evoked->info.chs[stim].cal);
@@ -1538,7 +1540,7 @@ private slots:
 
     void measDataSet_construction()
     {
-        MNEMeasDataSet ds;
+        InvMeasDataSet ds;
         QCOMPARE(ds.np, 0);
         QCOMPARE(ds.nave, 1);
         QVERIFY(ds.comment.empty());
@@ -1546,7 +1548,7 @@ private slots:
 
     void measDataSet_getValuesAtTime()
     {
-        MNEMeasDataSet ds;
+        InvMeasDataSet ds;
         ds.np = 5;
         ds.tmin = 0.0f;
         ds.tstep = 0.1f; // 10 Hz: times 0.0, 0.1, 0.2, 0.3, 0.4
@@ -1581,7 +1583,7 @@ private slots:
 
     void measDataSet_getValuesAtTimeAbsInteg()
     {
-        MNEMeasDataSet ds;
+        InvMeasDataSet ds;
         ds.np = 4;
         ds.tmin = 0.0f;
         ds.tstep = 0.1f;
@@ -1615,7 +1617,7 @@ private slots:
             10.0f, 20.0f, 30.0f, 40.0f, 50.0f;
 
         Eigen::VectorXf values(nch);
-        int ok = MNEMeasDataSet::getValuesFromChannelData(0.2f, 0.0f, data, tmin, sfreq, false, values);
+        int ok = InvMeasDataSet::getValuesFromChannelData(0.2f, 0.0f, data, tmin, sfreq, false, values);
         QCOMPARE(ok, 0);
         QVERIFY(qAbs(values[0] - 3.0f) < 1e-5f);
         QVERIFY(qAbs(values[1] - 30.0f) < 1e-5f);
@@ -1624,7 +1626,7 @@ private slots:
         for (const int size : {nch - 1, nch + 1}) {
             Eigen::VectorXf wrong = Eigen::VectorXf::Constant(size, -7.0f);
             mne::LogCapture log;
-            QCOMPARE(MNEMeasDataSet::getValuesFromChannelData(0.2f, 0.0f, data, tmin, sfreq, false, wrong), -1);
+            QCOMPARE(InvMeasDataSet::getValuesFromChannelData(0.2f, 0.0f, data, tmin, sfreq, false, wrong), -1);
             QCOMPARE(log.count(mne::Log::Level::Warning, "values"), 1);
             QVERIFY((wrong.array() == -7.0f).all());
         }
@@ -1779,12 +1781,12 @@ private slots:
     }
 
     //=========================================================================
-    // MNEMeasDataSet::getValuesAtTime — interpolation branch (f1 < 1.0)
+    // InvMeasDataSet::getValuesAtTime — interpolation branch (f1 < 1.0)
     //=========================================================================
 
     void measDataSet_getValuesAtTimeInterp()
     {
-        MNEMeasDataSet ds;
+        InvMeasDataSet ds;
         ds.np = 10;
         ds.tmin = 0.0f;
         ds.tstep = 0.1f; // sfreq = 10 Hz
@@ -1805,7 +1807,7 @@ private slots:
 
     void measDataSet_getValuesAtTimeInterpUseAbs()
     {
-        MNEMeasDataSet ds;
+        InvMeasDataSet ds;
         ds.np = 10;
         ds.tmin = 0.0f;
         ds.tstep = 0.1f;
@@ -1830,12 +1832,12 @@ private slots:
     }
 
     //=========================================================================
-    // MNEMeasDataSet::getValuesAtTime — last sample snap (n1 == np-1)
+    // InvMeasDataSet::getValuesAtTime — last sample snap (n1 == np-1)
     //=========================================================================
 
     void measDataSet_getValuesAtTimeLastSample()
     {
-        MNEMeasDataSet ds;
+        InvMeasDataSet ds;
         ds.np = 5;
         ds.tmin = 0.0f;
         ds.tstep = 0.1f;
@@ -1852,12 +1854,12 @@ private slots:
     }
 
     //=========================================================================
-    // MNEMeasDataSet::getValuesAtTime — out of range
+    // InvMeasDataSet::getValuesAtTime — out of range
     //=========================================================================
 
     void measDataSet_getValuesAtTimeOutOfRange()
     {
-        MNEMeasDataSet ds;
+        InvMeasDataSet ds;
         ds.np = 5;
         ds.tmin = 0.0f;
         ds.tstep = 0.1f;
@@ -1871,12 +1873,12 @@ private slots:
     }
 
     //=========================================================================
-    // MNEMeasDataSet::getValuesAtTime — integration (n2 < n1, within one sample)
+    // InvMeasDataSet::getValuesAtTime — integration (n2 < n1, within one sample)
     //=========================================================================
 
     void measDataSet_getValuesAtTimeIntegWithinSample()
     {
-        MNEMeasDataSet ds;
+        InvMeasDataSet ds;
         ds.np = 10;
         ds.tmin = 0.0f;
         ds.tstep = 0.01f; // sfreq = 100
@@ -1902,12 +1904,12 @@ private slots:
     }
 
     //=========================================================================
-    // MNEMeasDataSet::getValuesAtTime — integration multi-sample (n2 > n1)
+    // InvMeasDataSet::getValuesAtTime — integration multi-sample (n2 > n1)
     //=========================================================================
 
     void measDataSet_getValuesAtTimeIntegMultiSample()
     {
-        MNEMeasDataSet ds;
+        InvMeasDataSet ds;
         ds.np = 10;
         ds.tmin = 0.0f;
         ds.tstep = 0.01f; // sfreq = 100
@@ -1941,7 +1943,7 @@ private slots:
 
     void measDataSet_getValuesAtTimeIntegMultiSampleUseAbs()
     {
-        MNEMeasDataSet ds;
+        InvMeasDataSet ds;
         ds.np = 10;
         ds.tmin = 0.0f;
         ds.tstep = 0.01f; // sfreq = 100
@@ -1961,7 +1963,7 @@ private slots:
     }
 
     //=========================================================================
-    // MNEMeasDataSet::getValuesFromChannelData — interpolation branch
+    // InvMeasDataSet::getValuesFromChannelData — interpolation branch
     //=========================================================================
 
     void measDataSet_channelDataInterp()
@@ -1974,7 +1976,7 @@ private slots:
 
         Eigen::VectorXf value(nch);
         // time=0.15, sfreq=10 → s1=1.5, n1=1, f1=0.5 → interp sample 1 and 2
-        int ok = MNEMeasDataSet::getValuesFromChannelData(
+        int ok = InvMeasDataSet::getValuesFromChannelData(
             0.15f, 0.0f, data, 0.0f, 10.0f, false, value);
         QCOMPARE(ok, 0);
         QVERIFY(qAbs(value[0] - 15.0f) < 1e-4f);
@@ -1990,14 +1992,14 @@ private slots:
 
         Eigen::VectorXf value(nch);
         // time=0.05, sfreq=10 → interp between sample 0 and 1
-        int ok = MNEMeasDataSet::getValuesFromChannelData(
+        int ok = InvMeasDataSet::getValuesFromChannelData(
             0.05f, 0.0f, data, 0.0f, 10.0f, true, value);
         QCOMPARE(ok, 0);
         QVERIFY(qAbs(value[0] - 10.0f) < 1e-4f);
     }
 
     //=========================================================================
-    // MNEMeasDataSet::getValuesFromChannelData — integration within one sample
+    // InvMeasDataSet::getValuesFromChannelData — integration within one sample
     //=========================================================================
 
     void measDataSet_channelDataIntegWithinSample()
@@ -2010,7 +2012,7 @@ private slots:
 
         Eigen::VectorXf value(nch);
         // sfreq=100, time=0.055, integ=0.005 → within one sample interval
-        int ok = MNEMeasDataSet::getValuesFromChannelData(
+        int ok = InvMeasDataSet::getValuesFromChannelData(
             0.055f, 0.005f, data, 0.0f, 100.0f, false, value);
         QCOMPARE(ok, 0);
         QVERIFY(qAbs(value[0] - 5.5f) < 1e-3f);
@@ -2025,14 +2027,14 @@ private slots:
         const Eigen::Map<const Eigen::RowVectorXf> data(ch0, nsamp);
 
         Eigen::VectorXf value(nch);
-        int ok = MNEMeasDataSet::getValuesFromChannelData(
+        int ok = InvMeasDataSet::getValuesFromChannelData(
             0.055f, 0.005f, data, 0.0f, 100.0f, true, value);
         QCOMPARE(ok, 0);
         QVERIFY(value[0] >= 0.0f);
     }
 
     //=========================================================================
-    // MNEMeasDataSet::getValuesFromChannelData — integration multi-sample
+    // InvMeasDataSet::getValuesFromChannelData — integration multi-sample
     //=========================================================================
 
     void measDataSet_channelDataIntegMultiSample()
@@ -2045,7 +2047,7 @@ private slots:
 
         Eigen::VectorXf value(nch);
         // sfreq=100, time=0.05, integ=0.05 → multi-sample trapezoid
-        int ok = MNEMeasDataSet::getValuesFromChannelData(
+        int ok = InvMeasDataSet::getValuesFromChannelData(
             0.05f, 0.05f, data, 0.0f, 100.0f, false, value);
         QCOMPARE(ok, 0);
         QVERIFY(qAbs(value[0] - 5.0f) < 1e-3f);
@@ -2060,7 +2062,7 @@ private slots:
         const Eigen::Map<const Eigen::RowVectorXf> data(ch0, nsamp);
 
         Eigen::VectorXf value(nch);
-        int ok = MNEMeasDataSet::getValuesFromChannelData(
+        int ok = InvMeasDataSet::getValuesFromChannelData(
             0.05f, 0.05f, data, 0.0f, 100.0f, true, value);
         QCOMPARE(ok, 0);
         QVERIFY(value[0] > 0.0f);

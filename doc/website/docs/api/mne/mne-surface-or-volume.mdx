@@ -283,7 +283,7 @@ MNEBem bem(bemPath.toStdU16String()); // one MNEBemSurface per BEM layer
 const MNEBemSurface& innerSkull = bem[0];
 ````
 
-From [ex_mne_api](../../examples/viz/ex_mne_api.mdx).
+From [ex_mne_api](../../examples/inv/ex_mne_api.mdx).
 
 ````cpp title="src/examples/ex_mne_api/main.cpp"
 const QString srcPath = data + "/subjects/sample/bem/sample-oct-6-src.fif";
@@ -292,7 +292,7 @@ const auto& lh = dynamic_cast<const MNEHemisphere&>(src[0]);
 std::vector<VectorXi> vertno = src.get_vertno(); // used vertices per hemisphere
 ````
 
-From [ex_mne_api](../../examples/viz/ex_mne_api.mdx).
+From [ex_mne_api](../../examples/inv/ex_mne_api.mdx).
 
 ## Authors of this file
 

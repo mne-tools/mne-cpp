@@ -62,7 +62,7 @@ class Transform;
 }
 namespace mne
 {
-class MNEMeasData;
+class InvMeasData;
 }
 
 constexpr int COLUMN_NORM_NONE = 0; /**< No column normalization requested. */
@@ -240,7 +240,7 @@ public:
      * @return OK on success, FAIL on error.
      */
     static int select_dipole_fit_noise_cov(InvDipoleFitData* f,
-                                           mne::MNEMeasData* meas,
+                                           mne::InvMeasData* meas,
                                            int nave,
                                            const int* sels);
 
@@ -353,7 +353,7 @@ public:
                              float time,
                              float integ,
                              InvDipoleFitData& fit,
-                             const mne::MNEMeasData& data,
+                             const mne::InvMeasData& data,
                              std::ostream& out);
 
     //=========================================================================================================

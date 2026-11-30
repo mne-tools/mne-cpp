@@ -7,7 +7,7 @@
 //
 // Covers: MNERawData, MNERawInfo, MNERawBufDef, MNEProjOp, MNESssData,
 //         MNECTFCompData, MNECTFCompDataSet, MNEFilterDef, MNENamedVector,
-//         MNEDeriv, MNEDerivSet, DescriptionParser, MNEMeasData, MNEMeasDataSet
+//         MNEDeriv, MNEDerivSet, DescriptionParser, InvMeasData, InvMeasDataSet
 //
 // These tests exercise the complete raw-data pipeline from file opening through
 // buffer loading, projection, compensation, filtering, and data extraction.
@@ -50,8 +50,8 @@
 #include <mne/io/fiff/fiff_sparse_matrix.h>
 #include <mne/mne/mne_deriv_set.h>
 #include <mne/io/description_parser.h>
-#include <mne/mne/mne_meas_data.h>
-#include <mne/mne/mne_meas_data_set.h>
+#include <mne/inv/inv_meas_data.h>
+#include <mne/inv/inv_meas_data_set.h>
 #include <mne/mne/mne_named_matrix.h>
 #include <mne/mne/mne_inverse_operator.h>
 #include <mne/mne/mne_types.h>
@@ -148,12 +148,12 @@ private slots:
     void descParser_parseCovarianceFile();
     void descParser_invalidFileReturnsError();
 
-    // ── MNEMeasDataSet ──
+    // ── InvMeasDataSet ──
     void measDataSet_defaultConstruction();
     void measDataSet_getValuesAtTime();
     void measDataSet_getValuesFromChannelData();
 
-    // ── MNEMeasData ──
+    // ── InvMeasData ──
     void measData_defaultConstruction();
     void measData_readFromFile();
     void measData_adjustBaselines();
@@ -992,12 +992,12 @@ void TestMneRawProjComp::descParser_invalidFileReturnsError()
 }
 
 //=============================================================================================================
-// MNEMeasDataSet tests
+// InvMeasDataSet tests
 //=============================================================================================================
 
 void TestMneRawProjComp::measDataSet_defaultConstruction()
 {
-    MNEMeasDataSet ds;
+    InvMeasDataSet ds;
     QCOMPARE(ds.np, 0);
     QCOMPARE(ds.nave, 1);
     QCOMPARE(ds.first, 0);
@@ -1006,7 +1006,7 @@ void TestMneRawProjComp::measDataSet_defaultConstruction()
 
 void TestMneRawProjComp::measDataSet_getValuesAtTime()
 {
-    MNEMeasDataSet ds;
+    InvMeasDataSet ds;
     ds.np = 100;
     ds.nave = 1;
     ds.tmin = 0.0f;
@@ -1046,18 +1046,18 @@ void TestMneRawProjComp::measDataSet_getValuesFromChannelData()
     data.row(1).setConstant(200.0f);
 
     Eigen::VectorXf values(nch);
-    QCOMPARE(MNEMeasDataSet::getValuesFromChannelData(0.0f, 0.0f, data, tmin, sfreq, false, values), 0);
+    QCOMPARE(InvMeasDataSet::getValuesFromChannelData(0.0f, 0.0f, data, tmin, sfreq, false, values), 0);
     QVERIFY(qAbs(values[0] - 100.0f) < 1.0f);
     QVERIFY(qAbs(values[1] - 200.0f) < 1.0f);
 }
 
 //=============================================================================================================
-// MNEMeasData tests
+// InvMeasData tests
 //=============================================================================================================
 
 void TestMneRawProjComp::measData_defaultConstruction()
 {
-    MNEMeasData md;
+    InvMeasData md;
     QCOMPARE(md.nchan, 0);
     QVERIFY(qFuzzyIsNull(md.sfreq));
     QCOMPARE(md.nset, 0);
@@ -1068,8 +1068,8 @@ void TestMneRawProjComp::measData_defaultConstruction()
 void TestMneRawProjComp::measData_readFromFile()
 {
     // Read evoked data from the ave file
-    std::unique_ptr<MNEMeasData> md(
-        MNEMeasData::mne_read_meas_data(avePath().toStdU16String(), 0, nullptr, nullptr,
+    std::unique_ptr<InvMeasData> md(
+        InvMeasData::mne_read_meas_data(avePath().toStdU16String(), 0, nullptr, nullptr,
                                         {}, 0));
     if (md) {
         QVERIFY(md->nchan > 0);
@@ -1081,8 +1081,8 @@ void TestMneRawProjComp::measData_readFromFile()
 
 void TestMneRawProjComp::measData_adjustBaselines()
 {
-    std::unique_ptr<MNEMeasData> md(
-        MNEMeasData::mne_read_meas_data(avePath().toStdU16String(), 0, nullptr, nullptr,
+    std::unique_ptr<InvMeasData> md(
+        InvMeasData::mne_read_meas_data(avePath().toStdU16String(), 0, nullptr, nullptr,
                                         {}, 0));
     if (md && md->current) {
         // Store original data

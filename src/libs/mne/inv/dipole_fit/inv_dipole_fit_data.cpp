@@ -34,8 +34,8 @@
 #include "inv_ecd.h"
 #include <mne/fwd/fwd_types.h>
 #include <mne/base/log.h>
-#include <mne/mne/mne_meas_data.h>
-#include <mne/mne/mne_meas_data_set.h>
+#include <mne/inv/inv_meas_data.h>
+#include <mne/inv/inv_meas_data_set.h>
 #include <mne/mne/mne_cov_matrix.h>
 #include <mne/io/fiff/fiff_stream.h>
 #include <mne/core/info.h>
@@ -393,7 +393,7 @@ int InvDipoleFitData::scale_dipole_fit_noise_cov(InvDipoleFitData* f, int nave)
  * Refactored: select_dipole_fit_noise_cov (dipole_fit_setup.c, SVN MNE)
  */
 int InvDipoleFitData::select_dipole_fit_noise_cov(InvDipoleFitData* f,
-                                                  MNEMeasData* meas,
+                                                  InvMeasData* meas,
                                                   int nave_in,
                                                   const int* sels)
 {
@@ -802,7 +802,7 @@ bool InvDipoleFitData::print_fields(const Eigen::Vector3f& rd,
                                     float time,
                                     float integ,
                                     InvDipoleFitData& fit,
-                                    const MNEMeasData& data,
+                                    const InvMeasData& data,
                                     std::ostream& out)
 {
     const int nch = fit.nmeg + fit.neeg;

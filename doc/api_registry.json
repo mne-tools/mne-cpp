@@ -5925,9 +5925,9 @@
       "python_url": null
     },
     {
-      "name": "MNEMeasData",
-      "module": "mne",
-      "header": "mne/mne_meas_data.h",
+      "name": "InvMeasData",
+      "module": "inv",
+      "header": "inv/inv_meas_data.h",
       "origin": "mne-c",
       "mne_c_tool": null,
       "mne_python": null,
@@ -5943,15 +5943,15 @@
       ],
       "status": "documented",
       "documented": true,
-      "sidebar_position": 26,
+      "sidebar_position": 56,
       "guide": null,
       "python_equiv": null,
       "python_url": null
     },
     {
-      "name": "MNEMeasDataSet",
-      "module": "mne",
-      "header": "mne/mne_meas_data_set.h",
+      "name": "InvMeasDataSet",
+      "module": "inv",
+      "header": "inv/inv_meas_data_set.h",
       "origin": "mne-c",
       "mne_c_tool": null,
       "mne_python": null,
@@ -5967,7 +5967,7 @@
       ],
       "status": "documented",
       "documented": true,
-      "sidebar_position": 27,
+      "sidebar_position": 57,
       "guide": null,
       "python_equiv": null,
       "python_url": null

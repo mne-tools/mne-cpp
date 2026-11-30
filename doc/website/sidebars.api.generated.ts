@@ -117,8 +117,6 @@ const apiSidebar: SidebarsConfig['apiSidebar'] = [
         'api/mne/mne-event-list',
         'api/mne/mne-filter-def',
         'api/mne/mne-hemisphere',
-        'api/mne/mne-meas-data',
-        'api/mne/mne-meas-data-set',
         'api/mne/mne-mgh-tag',
         'api/mne/mne-mgh-tag-group',
         'api/mne/mne-mne-data',
@@ -237,7 +235,9 @@ const apiSidebar: SidebarsConfig['apiSidebar'] = [
         'api/inv/inv-tokenize-options',
         'api/inv/pair',
         'api/inv/trap-music-dipole',
-        'api/inv/dipole-fit-funcs-rec'
+        'api/inv/dipole-fit-funcs-rec',
+        'api/inv/inv-meas-data',
+        'api/inv/inv-meas-data-set'
       ],
     },
     {

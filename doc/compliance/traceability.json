@@ -165,7 +165,7 @@
       "missing_tests": []
     },
     "inv": {
-      "classes": 55,
+      "classes": 57,
       "tested": 19,
       "untested": [
         "CoilParam",
@@ -191,6 +191,8 @@
         "InvHpiDataUpdater",
         "InvHpiFitData",
         "InvHpiModelParameters",
+        "InvMeasData",
+        "InvMeasDataSet",
         "InvMxneResult",
         "InvPwlRapMusic",
         "InvSensorSet",
@@ -284,7 +286,7 @@
       "missing_tests": []
     },
     "mne": {
-      "classes": 54,
+      "classes": 52,
       "tested": 7,
       "untested": [
         "FilterThreadArg",
@@ -301,8 +303,6 @@
         "MNEEventList",
         "MNEFilterDef",
         "MNEHemisphere",
-        "MNEMeasData",
-        "MNEMeasDataSet",
         "MNEMghTag",
         "MNEMghTagGroup",
         "MNEMorphMap",

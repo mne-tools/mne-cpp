@@ -32,7 +32,7 @@
 #include "inv_ecd_set.h"
 #include "inv_dipole_fit_settings.h"
 #include "inv_dipole_fit_data.h"
-#include <mne/mne/mne_meas_data.h>
+#include <mne/inv/inv_meas_data.h>
 
 
 //=============================================================================================================
@@ -104,7 +104,7 @@ public:
      *
      * @return true when successful.
      */
-    static bool fit_dipoles(const std::string& dataname, mne::MNEMeasData* data, InvDipoleFitData* fit, InvGuessData* guess, float tmin, float tmax, float tstep, float integ, int verbose, InvEcdSet& p_set);
+    static bool fit_dipoles(const std::string& dataname, mne::InvMeasData* data, InvDipoleFitData* fit, InvGuessData* guess, float tmin, float tmax, float tstep, float integ, int verbose, InvEcdSet& p_set);
 
     //=========================================================================================================
     /**

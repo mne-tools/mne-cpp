@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: BSD-3-Clause
  * Copyright (c) 2017-2026 MNE-CPP Authors
  *
- * @file     mne_meas_data.h
+ * @file     inv_meas_data.h
  * @author   Lorenz Esch <lorenz.esch@tu-ilmenau.de>;
  *           Matti Hamalainen <msh@nmr.mgh.harvard.edu>;
  *           Christoph Dinh <christoph.dinh@mne-cpp.org>
@@ -11,23 +11,23 @@
  * @date     January 2017
  * @brief    Legacy MNE-C measurement-data container assembling raw/evoked sets and their projection state.
  *
- * @ref mne::MNEMeasData mirrors @c mneMeasDataRec from the original
+ * @ref mne::InvMeasData mirrors @c mneMeasDataRec from the original
  * MNE C tooling. It bundles an @ref mne::Info with a list of
- * @ref mne::MNEMeasDataSet entries (one per averaging condition) and the
+ * @ref mne::InvMeasDataSet entries (one per averaging condition) and the
  * active projection / CTF compensation state. Kept verbatim so ported
  * C utilities (@c mne_inverse_operator, @c mne_compute_raw_inverse,
  * ...) continue to operate against the same in-memory schema.
  */
 
-#ifndef MNE_MEAS_DATA_H
-#define MNE_MEAS_DATA_H
+#ifndef INV_MEAS_DATA_H
+#define INV_MEAS_DATA_H
 
 //=============================================================================================================
 // INCLUDES
 //=============================================================================================================
 
-#include "mne_global.h"
-#include "mne_raw_data.h"
+#include "inv_global.h"
+#include <mne/mne/mne_raw_data.h>
 #include <mne/io/fiff/fiff_types.h>
 
 //=============================================================================================================
@@ -66,7 +66,7 @@ namespace mne
 //=============================================================================================================
 
 class MNEInverseOperator;
-class MNEMeasDataSet;
+class InvMeasDataSet;
 class MNENamedMatrix;
 
 //=============================================================================================================
@@ -75,11 +75,11 @@ class MNENamedMatrix;
  *
  * Replaces @c *mneMeasData / @c mneMeasDataRec from MNE-C @c mne_types.h.
  * Holds channel information, coordinate transforms, projection operators,
- * and one or more MNEMeasDataSet epochs loaded from a FIFF evoked-response file.
+ * and one or more InvMeasDataSet epochs loaded from a FIFF evoked-response file.
  *
  * @snippet ex_mne_api/main.cpp mne_meas_data_usage
  */
-class MNESHARED_EXPORT MNEMeasData
+class INVSHARED_EXPORT InvMeasData
 {
 public:
     //=========================================================================================================
@@ -88,7 +88,7 @@ public:
      *
      * Refactored from @c mne_new_meas_data (mne_read_data.c).
      */
-    MNEMeasData();
+    InvMeasData();
 
     //=========================================================================================================
     /**
@@ -96,14 +96,14 @@ public:
      *
      * Refactored from @c mne_free_meas_data (mne_read_data.c).
      */
-    ~MNEMeasData();
+    ~InvMeasData();
 
     //=========================================================================================================
     /**
      * @brief Adjust baseline offset of the current data set.
      *
      * Subtracts the mean over [@p bmin, @p bmax] from every channel and
-     * accumulates the offset in MNEMeasDataSet::baselines.
+     * accumulates the offset in InvMeasDataSet::baselines.
      *
      * Refactored from @c mne_adjust_baselines (mne_apply_baselines.c).
      *
@@ -137,7 +137,7 @@ public:
                                        MNENamedMatrix* fwd,
                                        const StringList& namesp,
                                        int nnamesp,
-                                       MNEMeasData& add_to);
+                                       InvMeasData& add_to);
 
     /**
      * @brief Read an evoked-response data set into a new container.
@@ -151,7 +151,7 @@ public:
      * @param[in] nnamesp   Number of entries in @p namesp.
      * @return The new container, or @c nullptr on failure.
      */
-    static std::unique_ptr<MNEMeasData> mne_read_meas_data(const std::filesystem::path& name,
+    static std::unique_ptr<InvMeasData> mne_read_meas_data(const std::filesystem::path& name,
                                                            int set,
                                                            MNEInverseOperator* op,
                                                            MNENamedMatrix* fwd,
@@ -165,7 +165,7 @@ private:
                                 MNENamedMatrix* fwd,
                                 const StringList& namesp,
                                 int nnamesp,
-                                MNEMeasData& target,
+                                InvMeasData& target,
                                 bool fresh);
 
 public:
@@ -188,9 +188,9 @@ public:
     Eigen::VectorXi bad;                        /**< Per-channel bad flag array (0 = good, 1 = bad). */
 
     bool ch_major;                                     /**< If true, data rows are channels (not times). */
-    std::vector<std::unique_ptr<MNEMeasDataSet>> sets; /**< All loaded data-set epochs. */
+    std::vector<std::unique_ptr<InvMeasDataSet>> sets; /**< All loaded data-set epochs. */
     int nset;                                          /**< Number of loaded data sets. */
-    MNEMeasDataSet* current;                           /**< Currently active data set (owned by @ref sets). */
+    InvMeasDataSet* current;                           /**< Currently active data set (owned by @ref sets). */
 };
 
 //=============================================================================================================
@@ -198,4 +198,4 @@ public:
 //=============================================================================================================
 } // NAMESPACE mne_mne
 
-#endif // MNE_MEAS_DATA_H
+#endif // INV_MEAS_DATA_H

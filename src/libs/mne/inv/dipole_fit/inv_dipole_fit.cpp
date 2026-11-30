@@ -26,7 +26,7 @@
 #include "inv_guess_data.h"
 #include <mne/base/log.h>
 #include <mne/base/string_utils.h>
-#include <mne/mne/mne_meas_data_set.h>
+#include <mne/inv/inv_meas_data_set.h>
 #include <mne/mne/mne_types.h>
 
 //=============================================================================================================
@@ -97,7 +97,7 @@ InvEcdSet InvDipoleFit::calculateFit() const
     fit_data->fit_mag_dipoles = settings->fit_mag_dipoles;
 
     std::unique_ptr<MNERawData> raw;
-    std::unique_ptr<MNEMeasData> data;
+    std::unique_ptr<InvMeasData> data;
     std::unique_ptr<MNEChSelection> sel;
 
     if (settings->is_raw) {
@@ -132,7 +132,7 @@ InvEcdSet InvDipoleFit::calculateFit() const
         mne::Log::info("\tOpened raw data file {} : {} MEG and {} EEG", settings->measname, fit_data->nmeg, fit_data->neeg);
     } else {
         mne::Log::info("\n---- Reading data...\n");
-        data = MNEMeasData::mne_read_meas_data(mne::path_from_utf8(settings->measname),
+        data = InvMeasData::mne_read_meas_data(mne::path_from_utf8(settings->measname),
                                                settings->setno,
                                                nullptr,
                                                nullptr,
@@ -187,7 +187,7 @@ InvEcdSet InvDipoleFit::calculateFit() const
 
 //=============================================================================================================
 
-bool InvDipoleFit::fit_dipoles(const std::string& dataname, MNEMeasData* data, InvDipoleFitData* fit, InvGuessData* guess, float tmin, float tmax, float tstep, float integ, int verbose, InvEcdSet& p_set)
+bool InvDipoleFit::fit_dipoles(const std::string& dataname, InvMeasData* data, InvDipoleFitData* fit, InvGuessData* guess, float tmin, float tmax, float tstep, float integ, int verbose, InvEcdSet& p_set)
 {
     Eigen::VectorXf one(data->nchan);
     InvEcdSet set;
@@ -263,7 +263,7 @@ bool InvDipoleFit::fit_dipoles_raw(const std::string& dataname, MNERawData* raw,
             picks = time * sfreq - start;
             stime = start / sfreq;
         }
-        if (MNEMeasDataSet::getValuesFromChannelData(time, integ, segment, stime, sfreq, false, one) < 0) {
+        if (InvMeasDataSet::getValuesFromChannelData(time, integ, segment, stime, sfreq, false, one) < 0) {
             mne::Log::warning("Cannot pick time: {:8.3f} s", time);
             continue;
         }

@@ -3,13 +3,13 @@
  * SPDX-License-Identifier: BSD-3-Clause
  * Copyright (c) 2017-2026 MNE-CPP Authors
  *
- * @file     mne_meas_data.cpp
+ * @file     inv_meas_data.cpp
  * @author   Lorenz Esch <lorenz.esch@tu-ilmenau.de>;
  *           Matti Hamalainen <msh@nmr.mgh.harvard.edu>;
  *           Christoph Dinh <christoph.dinh@mne-cpp.org>
  * @since    2.0.0
  * @date     January 2017
- * @brief    Implementation of @ref mne::MNEMeasData.
+ * @brief    Implementation of @ref mne::InvMeasData.
  *
  * Implements construction, ownership of the contained measurement data
  * sets and the projection bookkeeping that the MNE C tools expected.
@@ -19,12 +19,12 @@
 // INCLUDES
 //=============================================================================================================
 
-#include "mne_meas_data.h"
+#include "inv_meas_data.h"
 
-#include "mne_meas_data_set.h"
-#include "mne_inverse_operator.h"
-#include "mne_types.h"
-#include "mne_named_matrix.h"
+#include "inv_meas_data_set.h"
+#include <mne/mne/mne_inverse_operator.h>
+#include <mne/mne/mne_types.h>
+#include <mne/mne/mne_named_matrix.h>
 #include <mne/base/log.h>
 #include <mne/base/string_utils.h>
 #include <mne/io/fiff/fiff_types.h>
@@ -55,7 +55,7 @@ using namespace mne;
 // DEFINE MEMBER METHODS
 //=============================================================================================================
 
-MNEMeasData::MNEMeasData()
+InvMeasData::InvMeasData()
 : sfreq(0.0f)
 , nchan(0)
 , highpass(0.0f)
@@ -72,11 +72,11 @@ MNEMeasData::MNEMeasData()
 
 //=============================================================================================================
 
-MNEMeasData::~MNEMeasData() = default;
+InvMeasData::~InvMeasData() = default;
 
 //=============================================================================================================
 
-void MNEMeasData::adjust_baselines(float bmin, float bmax)
+void InvMeasData::adjust_baselines(float bmin, float bmax)
 {
     if (!current)
         return;
@@ -122,13 +122,13 @@ void MNEMeasData::adjust_baselines(float bmin, float bmax)
 
 //=============================================================================================================
 
-bool MNEMeasData::read_evoked_set(const std::filesystem::path& name,
+bool InvMeasData::read_evoked_set(const std::filesystem::path& name,
                                   int set,
                                   MNEInverseOperator* op,
                                   MNENamedMatrix* fwd,
                                   const StringList& namesp,
                                   int nnamesp,
-                                  MNEMeasData& target,
+                                  InvMeasData& target,
                                   bool fresh)
 /*
           * Read an evoked-response data file
@@ -136,7 +136,7 @@ bool MNEMeasData::read_evoked_set(const std::filesystem::path& name,
 {
     /*
        * Read evoked data via Evoked (no baseline correction, no projection
-       * — MNEMeasData handles projections separately via MNEProjOp).
+       * — InvMeasData handles projections separately via MNEProjOp).
        */
     auto read = read_evoked(name, set - 1, {}, false);
     if (!read) {
@@ -335,7 +335,7 @@ bool MNEMeasData::read_evoked_set(const std::filesystem::path& name,
     /*
        * New data set is created anyway
        */
-    auto dataset = std::make_unique<MNEMeasDataSet>();
+    auto dataset = std::make_unique<InvMeasDataSet>();
     dataset->tmin = tmin;
     dataset->tstep = 1.0 / sfreq;
     dataset->first = n1;
@@ -374,14 +374,14 @@ bool MNEMeasData::read_evoked_set(const std::filesystem::path& name,
 
 //=============================================================================================================
 
-std::unique_ptr<MNEMeasData> MNEMeasData::mne_read_meas_data(const std::filesystem::path& name,
+std::unique_ptr<InvMeasData> InvMeasData::mne_read_meas_data(const std::filesystem::path& name,
                                                              int set,
                                                              MNEInverseOperator* op,
                                                              MNENamedMatrix* fwd,
                                                              const StringList& namesp,
                                                              int nnamesp)
 {
-    auto data = std::make_unique<MNEMeasData>();
+    auto data = std::make_unique<InvMeasData>();
     if (!read_evoked_set(name, set, op, fwd, namesp, nnamesp, *data, true))
         return nullptr;
     return data;
@@ -389,13 +389,13 @@ std::unique_ptr<MNEMeasData> MNEMeasData::mne_read_meas_data(const std::filesyst
 
 //=============================================================================================================
 
-bool MNEMeasData::mne_read_meas_data_add(const std::filesystem::path& name,
+bool InvMeasData::mne_read_meas_data_add(const std::filesystem::path& name,
                                          int set,
                                          MNEInverseOperator* op,
                                          MNENamedMatrix* fwd,
                                          const StringList& namesp,
                                          int nnamesp,
-                                         MNEMeasData& add_to)
+                                         InvMeasData& add_to)
 {
     return read_evoked_set(name, set, op, fwd, namesp, nnamesp, add_to, false);
 }

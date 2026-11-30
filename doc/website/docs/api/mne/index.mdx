@@ -30,7 +30,6 @@ flowchart TD
     end
     subgraph Data["Data Containers"]
         Raw[MNERawData]
-        Meas[MNEMeasData / MNEMeasDataSet]
         MneData[MNEMneData]
     end
     subgraph Projection["Projection & Correction"]
@@ -90,8 +89,6 @@ flowchart TD
 | `MNERawData` | Raw continuous data with filtering, projection, and CTF/SSS compensation | `mne.io.Raw` | `mneRawData` |
 | `MNERawInfo` | Metadata about raw data (sampling rate, channels, transforms) | `Raw.info` | `mneRawInfo` |
 | `MNERawBufDef` | Buffer segment definition for memory-mapped raw data access | Internal | `mneRawBufDef` |
-| `MNEMeasData` | Measurement data container with associated inverse data | `mne.Evoked` / `mne.Epochs` | `mneMeasData` |
-| `MNEMeasDataSet` | Single measurement epoch with data matrix and metadata | Per-epoch data | `mneMeasDataSet` |
 | `MNEMneData` | Computed MNE inverse data: projection, prediction, SNR, regularisation parameters | Attributes in `SourceEstimate` | `mneMneData` |
 
 ### Morph Maps & Surface Operations

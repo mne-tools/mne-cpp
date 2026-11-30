@@ -99,6 +99,13 @@ Reference: Dinh et al. (2021). *Contextual Minimum-Norm Estimates (CMNE): A Deep
 | `InvConnectivity` | Pairwise source connectivity matrix |
 | `InvEstimateMethod` | Enum: MNE, dSPM, sLORETA, eLORETA, CMNE, LCMV, DICS, SAM, MxNE, GammaMAP, DipoleFit, RapMusic, PwlRapMusic |
 
+### MNE-C Data Structures
+
+| Class | Description | MNE-Python | MNE-C |
+|---|---|---|---|
+| `InvMeasData` | Measurement data container with associated inverse data | `mne.Evoked` / `mne.Epochs` | `mneMeasData` |
+| `InvMeasDataSet` | Single measurement epoch with data matrix and metadata | Per-epoch data | `mneMeasDataSet` |
+
 ## Doxygen Reference
 
 For method signatures, inheritance diagrams, and source-level documentation see the auto-generated [**mne_inv namespace**](https://mne-cpp.github.io/doxygen-api/namespaceINVLIB.html) in the Doxygen API reference.

@@ -1523,9 +1523,10 @@
       "name": "ex_mne_api",
       "title": "BEM surfaces, source spaces and epochs",
       "brief": "MNE library: BEM surfaces, surface projection, ICP, source spaces and epochs",
-      "url": "/docs/examples/viz/ex_mne_api/",
-      "library": "viz",
+      "url": "/docs/examples/inv/ex_mne_api/",
+      "library": "inv",
       "libraries": [
+        "inv",
         "viz",
         "fs",
         "mne",

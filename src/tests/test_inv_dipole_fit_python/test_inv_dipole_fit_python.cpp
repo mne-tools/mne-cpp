@@ -50,8 +50,8 @@
 #include <mne/core/raw.h>
 #include <mne/io/fiff/fiff_stream.h>
 #include <mne/mne/mne_cov_matrix.h>
-#include <mne/mne/mne_meas_data.h>
-#include <mne/mne/mne_meas_data_set.h>
+#include <mne/inv/inv_meas_data.h>
+#include <mne/inv/inv_meas_data_set.h>
 #include <mne/io/fiff/fiff_raw_io.h>
 
 //=============================================================================================================
@@ -355,7 +355,7 @@ void TestInvDipoleFitPython::bemForwardMatches()
 
     // print_fields lists the prediction in fT for MEG and in uV for EEG, after the same projection
     if (dipole == 0) {
-        std::unique_ptr<MNEMeasData> ave(MNEMeasData::mne_read_meas_data(m_sampleAve.toStdU16String(), 1, nullptr, nullptr, fitData->ch_names,
+        std::unique_ptr<InvMeasData> ave(InvMeasData::mne_read_meas_data(m_sampleAve.toStdU16String(), 1, nullptr, nullptr, fitData->ch_names,
                                                                          fitData->nmeg + fitData->neeg));
         QVERIFY(ave);
         std::ostringstream out;
@@ -687,7 +687,7 @@ void TestInvDipoleFitPython::fitsOneTimePoint()
 void TestInvDipoleFitPython::printsFields()
 {
     // Sample 0 of the synthetic data is exactly the field of truth dipole 1.
-    std::unique_ptr<MNEMeasData> data(MNEMeasData::mne_read_meas_data(m_synthAve.toStdU16String(), 1, nullptr, nullptr, m_fitData->ch_names,
+    std::unique_ptr<InvMeasData> data(InvMeasData::mne_read_meas_data(m_synthAve.toStdU16String(), 1, nullptr, nullptr, m_fitData->ch_names,
                                                                       m_fitData->nmeg + m_fitData->neeg));
     QVERIFY(data);
     std::ostringstream out;
@@ -709,7 +709,7 @@ void TestInvDipoleFitPython::printsFields()
     QVERIFY2(capture.contains(mne::Log::Level::Warning, "Cannot pick time"), capture.dump().c_str());
 
     // Data read for a different channel set cannot be compared channel by channel
-    std::unique_ptr<MNEMeasData> fewer(MNEMeasData::mne_read_meas_data(m_synthAve.toStdU16String(), 1, nullptr, nullptr, m_fitData->ch_names, 10));
+    std::unique_ptr<InvMeasData> fewer(InvMeasData::mne_read_meas_data(m_synthAve.toStdU16String(), 1, nullptr, nullptr, m_fitData->ch_names, 10));
     QVERIFY(fewer);
     const std::string before = out.str();
     capture.clear();
@@ -933,7 +933,7 @@ void TestInvDipoleFitPython::selectsNoiseCov()
 
     constexpr int kN = 25;
     StringList names;
-    MNEMeasData meas;
+    InvMeasData meas;
     for (int k = 0; k < kN; ++k) {
         names.push_back(QStringLiteral("MEG%1").arg(k, 4, 10, QChar(u'0')).toStdString());
         ChannelInfo ch;
@@ -941,7 +941,7 @@ void TestInvDipoleFitPython::selectsNoiseCov()
         meas.chs.push_back(ch);
     }
     meas.nchan = kN;
-    meas.sets.push_back(std::make_unique<MNEMeasDataSet>());
+    meas.sets.push_back(std::make_unique<InvMeasDataSet>());
     meas.sets.back()->nave = nave;
     meas.nset = 1;
     meas.current = meas.sets.back().get();

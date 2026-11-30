@@ -3,28 +3,28 @@
  * SPDX-License-Identifier: BSD-3-Clause
  * Copyright (c) 2017-2026 MNE-CPP Authors
  *
- * @file     mne_meas_data_set.h
+ * @file     inv_meas_data_set.h
  * @author   Lorenz Esch <lorenz.esch@tu-ilmenau.de>;
  *           Matti Hamalainen <msh@nmr.mgh.harvard.edu>;
  *           Christoph Dinh <christoph.dinh@mne-cpp.org>
  * @since    2.0.0
  * @date     January 2017
- * @brief    One condition / averaging slice within a legacy @ref mne::MNEMeasData.
+ * @brief    One condition / averaging slice within a legacy @ref mne::InvMeasData.
  *
- * @ref mne::MNEMeasDataSet represents either a single average or a
+ * @ref mne::InvMeasDataSet represents either a single average or a
  * raw chunk together with its baseline, sampling info and event
- * metadata. Several sets are aggregated by @ref mne::MNEMeasData to expose
+ * metadata. Several sets are aggregated by @ref mne::InvMeasData to expose
  * all conditions of a study through a single object.
  */
 
-#ifndef MNE_MEAS_DATA_SET_H
-#define MNE_MEAS_DATA_SET_H
+#ifndef INV_MEAS_DATA_SET_H
+#define INV_MEAS_DATA_SET_H
 
 //=============================================================================================================
 // INCLUDES
 //=============================================================================================================
 
-#include "mne_global.h"
+#include "inv_global.h"
 
 //=============================================================================================================
 // EIGEN INCLUDES
@@ -47,7 +47,7 @@ namespace mne
 
 //=============================================================================================================
 /**
- * @brief Single measurement epoch or average within MNEMeasData.
+ * @brief Single measurement epoch or average within InvMeasData.
  *
  * Replaces @c *mneMeasDataSet / @c mneMeasDataSetRec from MNE-C @c mne_types.h.
  * Holds the measured data matrix, optional projector / whitened / filtered copies,
@@ -55,7 +55,7 @@ namespace mne
  *
  * @snippet ex_mne_api/main.cpp mne_meas_data_usage
  */
-class MNESHARED_EXPORT MNEMeasDataSet
+class INVSHARED_EXPORT InvMeasDataSet
 {
 public:
     //=========================================================================================================
@@ -64,7 +64,7 @@ public:
      *
      * Refactored from @c mne_new_meas_data_set (mne_read_data.c).
      */
-    MNEMeasDataSet();
+    InvMeasDataSet();
 
     //=========================================================================================================
     /**
@@ -72,7 +72,7 @@ public:
      *
      * Refactored from @c mne_free_meas_data_set (mne_read_data.c).
      */
-    ~MNEMeasDataSet();
+    ~InvMeasDataSet();
 
     //=========================================================================================================
     /**
@@ -132,4 +132,4 @@ public:
 //=============================================================================================================
 } // NAMESPACE mne_mne
 
-#endif // MNE_MEAS_DATA_SET_H
+#endif // INV_MEAS_DATA_SET_H

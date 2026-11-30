@@ -76,7 +76,5 @@
 #include "mne_forward_solution.h"
 #include "mne_inverse_operator.h"
 #include "mne_cortical_map.h"
-#include "mne_meas_data.h"
-#include "mne_meas_data_set.h"
 
 #endif // MNE_H

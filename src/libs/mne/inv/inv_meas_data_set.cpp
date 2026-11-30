@@ -3,13 +3,13 @@
  * SPDX-License-Identifier: BSD-3-Clause
  * Copyright (c) 2017-2026 MNE-CPP Authors
  *
- * @file     mne_meas_data_set.cpp
+ * @file     inv_meas_data_set.cpp
  * @author   Lorenz Esch <lorenz.esch@tu-ilmenau.de>;
  *           Matti Hamalainen <msh@nmr.mgh.harvard.edu>;
  *           Christoph Dinh <christoph.dinh@mne-cpp.org>
  * @since    2.0.0
  * @date     January 2017
- * @brief    Implementation of @ref mne::MNEMeasDataSet.
+ * @brief    Implementation of @ref mne::InvMeasDataSet.
  *
  * Provides constructors, deep-copy of the per-condition sample matrix
  * and the timing helpers used by the legacy C-ported algorithms.
@@ -19,7 +19,7 @@
 // INCLUDES
 //=============================================================================================================
 
-#include "mne_meas_data_set.h"
+#include "inv_meas_data_set.h"
 
 #include <mne/base/log.h>
 #include <mne/io/fiff/fiff_file.h>
@@ -41,7 +41,7 @@ using namespace mne;
 // DEFINE MEMBER METHODS
 //=============================================================================================================
 
-MNEMeasDataSet::MNEMeasDataSet()
+InvMeasDataSet::InvMeasDataSet()
 : first(0)
 , np(0)
 , nave(1)
@@ -53,13 +53,13 @@ MNEMeasDataSet::MNEMeasDataSet()
 
 //=============================================================================================================
 
-MNEMeasDataSet::~MNEMeasDataSet()
+InvMeasDataSet::~InvMeasDataSet()
 {
 }
 
 //=============================================================================================================
 
-int MNEMeasDataSet::getValuesAtTime(float time, float integ, bool use_abs, Eigen::Ref<Eigen::VectorXf> value) const
+int InvMeasDataSet::getValuesAtTime(float time, float integ, bool use_abs, Eigen::Ref<Eigen::VectorXf> value) const
 {
     constexpr float EPS = 0.05f;
     const float sfreq = 1.0f / tstep;
@@ -167,7 +167,7 @@ int MNEMeasDataSet::getValuesAtTime(float time, float integ, bool use_abs, Eigen
 
 //=============================================================================================================
 
-int MNEMeasDataSet::getValuesFromChannelData(float time, float integ,
+int InvMeasDataSet::getValuesFromChannelData(float time, float integ,
                                              const Eigen::Ref<const Eigen::Matrix<float, Eigen::Dynamic, Eigen::Dynamic, Eigen::RowMajor>>& data,
                                              float tmin, float sfreq, bool use_abs, Eigen::Ref<Eigen::VectorXf> value)
 {

@@ -25,8 +25,8 @@
 #include <mne/io/fiff/fiff_stream.h>
 #include <mne/mne/mne.h>
 #include <mne/mne/mne_filter_def.h>
-#include <mne/mne/mne_meas_data.h>
-#include <mne/mne/mne_meas_data_set.h>
+#include <mne/inv/inv_meas_data.h>
+#include <mne/inv/inv_meas_data_set.h>
 #include <mne/mne/mne_raw_data.h>
 #include <mne/mne/mne_proj_op.h>
 #include <mne/mne/mne_raw_info.h>
@@ -382,7 +382,7 @@ void TestFiffRawFormatsPython::mneRawDataNormalisesChannels()
 void TestFiffRawFormatsPython::measDataKeepsTrigger()
 {
     // data/trigger-ave.fif (make_trigger_evoked_fixture.py): STI 014 with cal 2 next to two EEG channels.
-    std::unique_ptr<MNEMeasData> meas(MNEMeasData::mne_read_meas_data(QStringLiteral(MNE_RAW_FORMATS_DATA_DIR "/trigger-ave.fif").toStdU16String(), 1, nullptr, nullptr, {}, 0));
+    std::unique_ptr<InvMeasData> meas(InvMeasData::mne_read_meas_data(QStringLiteral(MNE_RAW_FORMATS_DATA_DIR "/trigger-ave.fif").toStdU16String(), 1, nullptr, nullptr, {}, 0));
     QVERIFY(meas);
     QCOMPARE(meas->nchan, 2);
     QCOMPARE(meas->sets.size(), std::size_t(1));

@@ -43,6 +43,8 @@ set(SOURCES
     inv_label_time_course.cpp
     inv_vector_source_estimate.cpp
     inv_volume_source_estimate.cpp
+    inv_meas_data.cpp
+    inv_meas_data_set.cpp
 )
 
 set(HEADERS
@@ -89,6 +91,8 @@ set(HEADERS
     inv_label_time_course.h
     inv_vector_source_estimate.h
     inv_volume_source_estimate.h
+    inv_meas_data.h
+    inv_meas_data_set.h
 )
 
 add_library(${PROJECT_NAME} ${SOURCES} ${HEADERS})

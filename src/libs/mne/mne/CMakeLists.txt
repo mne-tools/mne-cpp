@@ -49,8 +49,6 @@ set(SOURCES
     mne_forward_solution.cpp
     mne_inverse_operator.cpp
     mne_cortical_map.cpp
-    mne_meas_data.cpp
-    mne_meas_data_set.cpp
 )
 
 set(HEADERS
@@ -105,8 +103,6 @@ set(HEADERS
     mne_forward_solution.h
     mne_inverse_operator.h
     mne_cortical_map.h
-    mne_meas_data.h
-    mne_meas_data_set.h
 )
 
 add_library(${PROJECT_NAME} ${SOURCES} ${HEADERS})

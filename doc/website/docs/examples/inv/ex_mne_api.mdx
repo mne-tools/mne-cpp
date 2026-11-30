@@ -12,7 +12,7 @@ MNE library: BEM surfaces, surface projection, ICP, source spaces and epochs.
 
 <ExampleFacts name="ex_mne_api" />
 
-**Libraries:** [Visualization](../../api/viz/index.mdx), [FreeSurfer](../../api/fs/index.mdx), [MNE Core](../../api/mne/index.mdx), [File I/O](../../api/io/index.mdx), [Data Model](../../api/core/index.mdx), [Channels](../../api/channels/index.mdx), [Base](../../api/base/index.mdx)
+**Libraries:** [Inverse](../../api/inv/index.mdx), [Visualization](../../api/viz/index.mdx), [FreeSurfer](../../api/fs/index.mdx), [MNE Core](../../api/mne/index.mdx), [File I/O](../../api/io/index.mdx), [Data Model](../../api/core/index.mdx), [Channels](../../api/channels/index.mdx), [Base](../../api/base/index.mdx)
 
 ## What it demonstrates
 
@@ -68,6 +68,9 @@ The documented classes this example uses most:
 - [RejectionParams](../../api/core/rejection-params.mdx)
 - [Transform](../../api/core/transform.mdx)
 - [FsSurface](../../api/fs/fs-surface.mdx)
+- [InvMeasDataSet](../../api/inv/inv-meas-data-set.mdx)
+- [InvMeasData](../../api/inv/inv-meas-data.mdx)
+- [SourceMorph](../../api/inv/source-morph.mdx)
 - [CovDefinition](../../api/io/cov-definition.mdx)
 - [CovDescription](../../api/io/cov-description.mdx)
 - [DescriptionParser](../../api/io/description-parser.mdx)
@@ -83,8 +86,6 @@ The documented classes this example uses most:
 - [MNEFilterDef](../../api/mne/mne-filter-def.mdx)
 - [MNEHemisphere](../../api/mne/mne-hemisphere.mdx)
 - [MneICP](../../api/mne/mne-icp.mdx)
-- [MNEMeasDataSet](../../api/mne/mne-meas-data-set.mdx)
-- [MNEMeasData](../../api/mne/mne-meas-data.mdx)
 - [MNEMghTagGroup](../../api/mne/mne-mgh-tag-group.mdx)
 - [MNEMghTag](../../api/mne/mne-mgh-tag.mdx)
 - [MNEMorphMap](../../api/mne/mne-morph-map.mdx)
@@ -172,9 +173,9 @@ The documented classes this example uses most:
 #include <mne/mne/mne_event_list.h>
 #include <mne/mne/mne_icp.h>
 #include <mne/channels/layout.h>
-#include <mne/mne/mne_meas_data.h>
+#include <mne/inv/inv_meas_data.h>
 #include <mne/mne/mne_morph_map.h>
-#include <mne/mne/mne_meas_data_set.h>
+#include <mne/inv/inv_meas_data_set.h>
 #include <mne/mne/mne_msh_display_surface.h>
 #include <mne/mne/mne_msh_display_surface_set.h>
 #include <mne/mne/mne_named_matrix.h>
@@ -711,8 +712,8 @@ int main(int argc, char* argv[])
 
     //! [mne_meas_data_usage]
     // MNE-C measurement container: data set 1 of the evoked file, MEG and EEG channels, time-major
-    std::unique_ptr<MNEMeasData> meas(MNEMeasData::mne_read_meas_data(aveFile.fileName().toStdU16String(), 1, nullptr, nullptr, {}, 0));
-    const MNEMeasDataSet& left = *meas->current;
+    std::unique_ptr<InvMeasData> meas(InvMeasData::mne_read_meas_data(aveFile.fileName().toStdU16String(), 1, nullptr, nullptr, {}, 0));
+    const InvMeasDataSet& left = *meas->current;
     const float meg0113 = left.data(180, 0); // t = 99.9 ms
     meas->adjust_baselines(-0.2f, 0.0f);
     VectorXf at100ms(meas->nchan);
@@ -722,7 +723,7 @@ int main(int argc, char* argv[])
     // MEG 0113 at sample 180 -4.74022e-12. MNE-C's baseline window stops before the sample at 0 s (120 samples, not mne's 121):
     // EEG 001 baseline -9.38499e-06, at 100 ms (interpolated) -1.45063e-06
     ok &= expect(picked && meas->nchan == 366 && meas->badlist.size() == 2 && left.np == 421 && left.nave == 55 && left.comment == "Left Auditory" && near(left.tmin, -0.19979521315838786, 1e-6) && near(meg0113, -4.740224134628893e-12, 1e-5) && near(at100ms(306), -1.4506279631761285e-06, 1e-4) && near(left.baselines(306), -9.384992481327106e-06, 1e-5),
-                 "MNEMeasData/MNEMeasDataSet: evoked set, baseline and interpolated values match mne");
+                 "InvMeasData/InvMeasDataSet: evoked set, baseline and interpolated values match mne");
 
     //! [mne_sss_data_usage]
     auto sss = MNESssData::read(sssPath.toStdU16String()); // the SSS block written by mne.preprocessing.maxwell_filter
@@ -835,11 +836,4 @@ int main(int argc, char* argv[])
     return ok ? EXIT_SUCCESS : EXIT_FAILURE;
 }
 ````
-
-## Related examples
-
-- [Read FreeSurfer surfaces, labels and atlases](../viz/ex_fs.mdx) — FreeSurfer library: surfaces, curvature, parcellations, labels and an atlas volume.
-- [Read MGH, MGZ and NIfTI volumes](../viz/ex_mri.mdx) — MRI library: MGH/MGZ and NIfTI volumes, voxel/RAS transforms, slicing and COR sets.
-- [Read and write a BEM model](../viz/ex_read_bem.mdx) — Read a BEM model from FIFF, write it back and verify the round trip.
-- [Read and cluster a forward solution](../viz/ex_read_fwd.mdx) — Read a forward solution, print its gain matrix and source geometry, and cluster it by cortical parcellation.
 

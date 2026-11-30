@@ -48,9 +48,9 @@
 #include <mne/mne/mne_event_list.h>
 #include <mne/mne/mne_icp.h>
 #include <mne/channels/layout.h>
-#include <mne/mne/mne_meas_data.h>
+#include <mne/inv/inv_meas_data.h>
 #include <mne/mne/mne_morph_map.h>
-#include <mne/mne/mne_meas_data_set.h>
+#include <mne/inv/inv_meas_data_set.h>
 #include <mne/mne/mne_msh_display_surface.h>
 #include <mne/mne/mne_msh_display_surface_set.h>
 #include <mne/mne/mne_named_matrix.h>
@@ -587,8 +587,8 @@ int main(int argc, char* argv[])
 
     //! [mne_meas_data_usage]
     // MNE-C measurement container: data set 1 of the evoked file, MEG and EEG channels, time-major
-    std::unique_ptr<MNEMeasData> meas(MNEMeasData::mne_read_meas_data(aveFile.fileName().toStdU16String(), 1, nullptr, nullptr, {}, 0));
-    const MNEMeasDataSet& left = *meas->current;
+    std::unique_ptr<InvMeasData> meas(InvMeasData::mne_read_meas_data(aveFile.fileName().toStdU16String(), 1, nullptr, nullptr, {}, 0));
+    const InvMeasDataSet& left = *meas->current;
     const float meg0113 = left.data(180, 0); // t = 99.9 ms
     meas->adjust_baselines(-0.2f, 0.0f);
     VectorXf at100ms(meas->nchan);
@@ -598,7 +598,7 @@ int main(int argc, char* argv[])
     // MEG 0113 at sample 180 -4.74022e-12. MNE-C's baseline window stops before the sample at 0 s (120 samples, not mne's 121):
     // EEG 001 baseline -9.38499e-06, at 100 ms (interpolated) -1.45063e-06
     ok &= expect(picked && meas->nchan == 366 && meas->badlist.size() == 2 && left.np == 421 && left.nave == 55 && left.comment == "Left Auditory" && near(left.tmin, -0.19979521315838786, 1e-6) && near(meg0113, -4.740224134628893e-12, 1e-5) && near(at100ms(306), -1.4506279631761285e-06, 1e-4) && near(left.baselines(306), -9.384992481327106e-06, 1e-5),
-                 "MNEMeasData/MNEMeasDataSet: evoked set, baseline and interpolated values match mne");
+                 "InvMeasData/InvMeasDataSet: evoked set, baseline and interpolated values match mne");
 
     //! [mne_sss_data_usage]
     auto sss = MNESssData::read(sssPath.toStdU16String()); // the SSS block written by mne.preprocessing.maxwell_filter
