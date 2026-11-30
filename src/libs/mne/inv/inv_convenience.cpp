@@ -33,7 +33,7 @@
 #include <mne/fiff/fiff_evoked.h>
 #include <mne/fiff/fiff_raw_data.h>
 #include <mne/fiff/fiff_cov.h>
-#include <mne/fiff/fiff_info.h>
+#include <mne/core/info.h>
 #include <mne/core/projection.h>
 #include <mne/math/numerics.h>
 
@@ -162,7 +162,7 @@ InvSourceEstimate mne::apply_inverse_raw(
         to = raw.last_samp;
 
     // Pick channels matching the inverse operator
-    RowVectorXi picks = FiffInfo::pick_channels(raw.info.ch_names, inverse.noise_cov.names);
+    RowVectorXi picks = Info::pick_channels(raw.info.ch_names, inverse.noise_cov.names);
     if (picks.size() == 0) {
         mne::Log::warning("[apply_inverse_raw] No channels match the inverse operator.");
         return InvSourceEstimate();
@@ -189,7 +189,7 @@ InvSourceEstimate mne::apply_inverse_raw(
 
 //=============================================================================================================
 
-FiffEvoked mne::apply_forward(const MNEForwardSolution& fwd, const InvSourceEstimate& stc, const FiffInfo& info)
+FiffEvoked mne::apply_forward(const MNEForwardSolution& fwd, const InvSourceEstimate& stc, const Info& info)
 {
     // Adapted from mne.forward.forward.apply_forward / _apply_forward (MNE-Python, BSD-3-Clause).
     if (fwd.sol.data.size() == 0 || stc.empty()) {

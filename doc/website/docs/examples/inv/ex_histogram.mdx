@@ -50,7 +50,7 @@ The documented classes this example uses most:
 | [`MNEForwardSolution`](../../api/mne/mne-forward-solution.mdx) | MNE Core |
 | [`FiffCov`](../../api/fiff/fiff-cov.mdx) | FIFF I/O |
 | [`FiffEvoked`](../../api/fiff/fiff-evoked.mdx) | FIFF I/O |
-| [`FiffInfo`](../../api/fiff/fiff-info.mdx) | FIFF I/O |
+| [`Info`](../../api/fiff/fiff-info.mdx) | FIFF I/O |
 | [`FsAnnotationSet`](../../api/fs/fs-annotation-set.mdx) | FreeSurfer |
 | [`InvMinimumNorm`](../../api/inv/inv-minimum-norm.mdx) | Inverse |
 
@@ -228,7 +228,7 @@ int main(int argc, char* argv[])
     //
     // make an inverse operators
     //
-    FiffInfo info = evoked.info;
+    Info info = evoked.info;
 
     MNEInverseOperator inverse_operator(info, t_clusteredFwd, noise_cov, 0.2f, 0.8f);
 

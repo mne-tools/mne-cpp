@@ -57,7 +57,7 @@ using namespace mne::analyze;
 ChannelSelection::ChannelSelection()
 : m_pSelectionItem(std::make_unique<mne::viz::qt::SelectionItem>())
 , m_pChannelInfoModel(nullptr)
-, m_pFiffInfo(nullptr)
+, m_pInfo(nullptr)
 , m_pViewLayout(nullptr)
 , m_pControlLayout(nullptr)
 , m_bIsInit(false)
@@ -169,7 +169,7 @@ QVector<EVENT_TYPE> ChannelSelection::getEventSubscriptions(void) const
 void ChannelSelection::onModelChanged(QSharedPointer<mne::analyze::AbstractModel> pNewModel)
 {
     if (pNewModel->getType() == MODEL_TYPE::ANSHAREDLIB_FIFFRAW_MODEL) {
-        if (auto info = qSharedPointerCast<FiffRawViewModel>(pNewModel)->getFiffInfo()) {
+        if (auto info = qSharedPointerCast<FiffRawViewModel>(pNewModel)->getInfo()) {
             setFiffSettings(info);
         }
     }
@@ -177,19 +177,19 @@ void ChannelSelection::onModelChanged(QSharedPointer<mne::analyze::AbstractModel
 
 //=============================================================================================================
 
-void ChannelSelection::setFiffSettings(std::shared_ptr<mne::FiffInfo> pFiffInfo)
+void ChannelSelection::setFiffSettings(std::shared_ptr<mne::Info> pInfo)
 {
-    m_pFiffInfo = std::move(pFiffInfo);
+    m_pInfo = std::move(pInfo);
 
     if (m_bIsInit) {
-        m_pChannelInfoModel->setFiffInfo(m_pFiffInfo);
+        m_pChannelInfoModel->setInfo(m_pInfo);
         return;
     }
 
     //First time set up only
     std::unique_ptr<QLayoutItem>(m_pControlLayout->takeAt(0))->widget()->hide();
 
-    m_pChannelInfoModel = std::make_shared<mne::viz::qt::ChannelInfoModel>(m_pFiffInfo);
+    m_pChannelInfoModel = std::make_shared<mne::viz::qt::ChannelInfoModel>(m_pInfo);
 
     // The panel reports to the plugin and the channel info model before its host restores the stored files
     m_pChannelSelection = std::make_shared<mne::viz::ChannelSelectionPanel>();

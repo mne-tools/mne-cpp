@@ -31,7 +31,7 @@
 //=============================================================================================================
 
 #include "../viz_global.h"
-#include <mne/fiff/fiff_info.h>
+#include <mne/core/info.h>
 #include <mne/fiff/fiff_evoked.h>
 #include <mne/core/transform.h>
 #include <mne/core/dig_point_set.h>
@@ -112,7 +112,7 @@ public:
         bool hasInfo = false;
         bool hasDigitizer = false;
 
-        mne::FiffInfo info;                   ///< Channel / dig info
+        mne::Info info;                       ///< Channel / dig info
         std::vector<SensorPlacement> megGrad; ///< MEG gradiometers.
         std::vector<SensorPlacement> megMag;  ///< MEG magnetometers.
         std::vector<SensorPlacement> eeg;     ///< EEG electrodes.

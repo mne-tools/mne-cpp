@@ -387,7 +387,7 @@ bool SensorFieldMapper::buildMapping(
 
 //=============================================================================================================
 
-Eigen::Vector3f SensorFieldMapper::fitSphereOrigin(const mne::FiffInfo& info,
+Eigen::Vector3f SensorFieldMapper::fitSphereOrigin(const mne::Info& info,
                                                    float* radius)
 {
     const Eigen::Vector3f fallback(0.0f, 0.0f, 0.04f);

@@ -46,7 +46,7 @@
 
 namespace mne
 {
-class FiffInfo;
+class Info;
 }
 
 namespace mne
@@ -91,9 +91,9 @@ public:
     /**
      * Set the fiff info
      *
-     * @param[in] pFiffInfo     The new fiff info.
+     * @param[in] pInfo     The new fiff info.
      */
-    void setFiffInfo(std::shared_ptr<mne::FiffInfo> pFiffInfo);
+    void setInfo(std::shared_ptr<mne::Info> pInfo);
 
     //=========================================================================================================
     /**
@@ -101,7 +101,7 @@ public:
      *
      * @return     The current fiff info.
      */
-    std::shared_ptr<mne::FiffInfo> getFiffInfo();
+    std::shared_ptr<mne::Info> getInfo();
 
     //=========================================================================================================
     /**
@@ -142,7 +142,7 @@ private:
     bool m_bClustered;       /**< If fwd is clustered.*/
 
     std::shared_ptr<mne::MNEForwardSolution> m_pFwdSolution; /**< The Mne Forward Solution. */
-    std::shared_ptr<mne::FiffInfo> m_pFiffInfo;              /**< The Fiff Info. */
+    std::shared_ptr<mne::Info> m_pInfo;                      /**< The Fiff Info. */
 };
 
 //=============================================================================================================

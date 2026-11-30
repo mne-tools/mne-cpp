@@ -127,7 +127,7 @@ void RealTimeSpectrumWidget::getData()
 
 void RealTimeSpectrumWidget::initDisplayControllWidgets()
 {
-    if (m_pFS->getFiffInfo()) {
+    if (m_pFS->getInfo()) {
         QSettings settings("MNECPP");
         if (!m_pFS->getName().isEmpty()) {
             QString t_sFSName = m_pFS->getName();
@@ -135,7 +135,7 @@ void RealTimeSpectrumWidget::initDisplayControllWidgets()
             m_fUpperFrqBound = settings.value(QString("MNESCAN/RTSW/upperFrqBound").arg(t_sFSName), 300).toFloat();
         }
 
-        m_pSpectrum->init(m_pFS->getFiffInfo(), m_pFS->getScaleType() ? viz::SpectrumTable::Scale::Log : viz::SpectrumTable::Scale::Linear);
+        m_pSpectrum->init(m_pFS->getInfo(), m_pFS->getScaleType() ? viz::SpectrumTable::Scale::Log : viz::SpectrumTable::Scale::Linear);
         initSettingsWidget();
 
         m_bDisplayWidgetsInitialized = true;

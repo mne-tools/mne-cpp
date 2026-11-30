@@ -40,7 +40,7 @@
 #include <mne/viz/panels/project_panel.h>
 #include <mne/viz/backends/qt/viewers/helpers/timerulerwidget.h>
 #include <mne/core/channel_info.h>
-#include <mne/fiff/fiff_info.h>
+#include <mne/core/info.h>
 
 //=============================================================================================================
 // QT INCLUDES

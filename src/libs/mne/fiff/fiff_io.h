@@ -98,7 +98,7 @@ public:
      *
      * @return true if succeeded, false otherwise.
      */
-    static bool setup_read(const std::filesystem::path& path, FiffInfo& info, std::shared_ptr<FiffDirNode>& dirTree);
+    static bool setup_read(const std::filesystem::path& path, Info& info, std::shared_ptr<FiffDirNode>& dirTree);
 
     //=========================================================================================================
     /**

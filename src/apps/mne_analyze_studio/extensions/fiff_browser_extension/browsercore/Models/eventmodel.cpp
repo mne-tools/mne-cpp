@@ -55,7 +55,7 @@ using namespace Eigen;
 EventModel::EventModel(QObject* parent)
 : QAbstractTableModel(parent)
 , m_bFileloaded(false)
-, m_pFiffInfo(new FiffInfo)
+, m_pInfo(new Info)
 , m_iFirstSample(0)
 , m_iLastSample(0)
 , m_iCurrentMarkerPos(0)
@@ -78,7 +78,7 @@ EventModel::EventModel(QObject* parent)
 EventModel::EventModel(QFile& qFile, QObject* parent)
 : QAbstractTableModel(parent)
 , m_bFileloaded(false)
-, m_pFiffInfo(new FiffInfo)
+, m_pInfo(new Info)
 , m_iFirstSample(0)
 , m_sFilterEventType("All")
 {
@@ -187,7 +187,7 @@ QVariant EventModel::data(const QModelIndex& index, int role) const
         if (index.column() == 1) {
             switch (role) {
                 case Qt::DisplayRole: {
-                    int time = ((m_dataSamples_Filtered.at(index.row()) - m_iFirstSample) / m_pFiffInfo->sfreq) * 100;
+                    int time = ((m_dataSamples_Filtered.at(index.row()) - m_iFirstSample) / m_pInfo->sfreq) * 100;
 
                     return QVariant(static_cast<double>(time) / 100);
                 }
@@ -333,7 +333,7 @@ bool EventModel::setData(const QModelIndex& index, const QVariant& value, int ro
                 break;
 
             case 1: //time values
-                m_dataSamples[index.row()] = value.toDouble() * m_pFiffInfo->sfreq + m_iFirstSample;
+                m_dataSamples[index.row()] = value.toDouble() * m_pInfo->sfreq + m_iFirstSample;
                 break;
 
             case 2: //type
@@ -393,9 +393,9 @@ bool EventModel::saveEventData(QFile& qFile)
 
 //*************************************************************************************************************
 
-void EventModel::setFiffInfo(const std::shared_ptr<FiffInfo>& pFiffInfo)
+void EventModel::setInfo(const std::shared_ptr<Info>& pInfo)
 {
-    m_pFiffInfo = pFiffInfo;
+    m_pInfo = pInfo;
 }
 
 
@@ -419,9 +419,9 @@ void EventModel::setCurrentMarkerPos(int markerPos)
 
 //*************************************************************************************************************
 
-std::shared_ptr<FiffInfo> EventModel::getFiffInfo() const
+std::shared_ptr<Info> EventModel::getInfo() const
 {
-    return m_pFiffInfo;
+    return m_pInfo;
 }
 
 

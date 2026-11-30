@@ -17,7 +17,7 @@
 #include "rt_raw_browser.h"
 #include "../figures/canvas.h"
 #include "../views/trace_geometry.h"
-#include <mne/fiff/fiff_info.h>
+#include <mne/core/info.h>
 
 //=============================================================================================================
 // STL INCLUDES
@@ -70,7 +70,7 @@ void RtRawBrowser::set_callbacks(Callbacks callbacks)
 
 //=============================================================================================================
 
-void RtRawBrowser::init(std::shared_ptr<FiffInfo> info)
+void RtRawBrowser::init(std::shared_ptr<Info> info)
 {
     const double sfreq = info ? info->sfreq : 0.0;
     m_source.set_info(std::move(info));

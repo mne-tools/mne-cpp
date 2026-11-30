@@ -19,7 +19,7 @@
  * the (nchan × nsamples) data matrix, the baseline interval, the
  * averaging kind (@c FIFFV_ASPECT_AVERAGE,
  * @c FIFFV_ASPECT_STD_ERR, ...), the trigger comment, the number of
- * averaged epochs (@c nave) and the associated @ref mne::FiffInfo. Multiple
+ * averaged epochs (@c nave) and the associated @ref mne::Info. Multiple
  * @ref mne::FiffEvoked objects belonging to the same recording (one per
  * condition) make up a @ref mne::FiffEvokedSet.
  *
@@ -36,7 +36,7 @@
 //=============================================================================================================
 
 #include "fiff_global.h"
-#include "fiff_info.h"
+#include <mne/core/info.h>
 #include "fiff_types.h"
 #include "fiff_file.h"
 #include <mne/base/error.h>
@@ -72,7 +72,7 @@ namespace mne
  *
  * Holds one @c FIFFB_EVOKED block: @c times, @c data, @c first /
  * @c last sample indices, @c baseline, @c kind, @c nave, @c comment and
- * the @ref FiffInfo describing the channels. Use @ref FiffEvokedSet for
+ * the @ref Info describing the channels. Use @ref FiffEvokedSet for
  * recordings that contain multiple averaging conditions.
  *
  * @snippet ex_fiff_api/main.cpp fiff_evoked_set_usage
@@ -206,7 +206,7 @@ public:
      * @param[in] p_info     Info to set.
      * @param[in] applyProj       Apply SSP projection vectors (optional, default = true).
      */
-    void setInfo(const FiffInfo& p_info,
+    void setInfo(const Info& p_info,
                  bool applyProj = true);
 
     //=========================================================================================================
@@ -262,7 +262,7 @@ public:
     void applyBaselineCorrection(std::pair<float, float>& p_baseline);
 
 public:
-    FiffInfo info;                    /**< Measurement info. */
+    Info info;                        /**< Measurement info. */
     fiff_int_t nave;                  /**< Number of averaged epochs. */
     fiff_int_t aspect_kind;           /**< Aspect identifier, either FIFFV_ASPECT_AVERAGE or FIFFV_ASPECT_STD_ERR. */
     fiff_int_t first;                 /**< First time sample. */

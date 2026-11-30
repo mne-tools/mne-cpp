@@ -27,7 +27,7 @@
 
 #include "dsp_global.h"
 
-#include <mne/fiff/fiff_info.h>
+#include <mne/core/info.h>
 
 //=============================================================================================================
 // EIGEN INCLUDES
@@ -96,7 +96,7 @@ struct DSPSHARED_EXPORT BadChannelsMaxwellResult
  */
 DSPSHARED_EXPORT BadChannelsMaxwellResult findBadChannelsMaxwell(
     const Eigen::MatrixXd& matData,
-    const mne::FiffInfo& info,
+    const mne::Info& info,
     const BadChannelsMaxwellParams& params = BadChannelsMaxwellParams());
 
 } // namespace mne

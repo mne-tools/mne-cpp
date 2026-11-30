@@ -171,7 +171,7 @@ void Filtering::handleEvent(QSharedPointer<Event> e)
                 if (QSharedPointer<FiffRawViewModel> pModel = qSharedPointerCast<FiffRawViewModel>(e->getData().value<QSharedPointer<AbstractModel>>())) {
                     if (m_pFilterPanel) {
                         setFilterActive(m_pFilterPanel->active());
-                        if (auto info = pModel->getFiffInfo()) {
+                        if (auto info = pModel->getInfo()) {
                             m_pFilterPanel->set_sampling_rate(info->sfreq);
                             setFilterChannelType(QString::fromStdString(m_pFilterPanel->design()->channel_type()));
                             setFilter(m_pFilterPanel->design()->filter());

@@ -158,9 +158,9 @@ public:
     /**
      * Sets the FIFF measurement information used for sample/time conversion.
      *
-     * @param[in] pFiffInfo  Measurement info of the currently loaded raw file.
+     * @param[in] pInfo  Measurement info of the currently loaded raw file.
      */
-    void setFiffInfo(const std::shared_ptr<mne::FiffInfo>& pFiffInfo);
+    void setInfo(const std::shared_ptr<mne::Info>& pInfo);
 
     //=========================================================================================================
     /**
@@ -451,11 +451,11 @@ private:
      */
     QVector<AnnotationEntry> exportEntries() const;
 
-    mne::FiffAnnotations m_fiffAnnotations;     /**< Canonical annotation storage (time-based). */
-    std::shared_ptr<mne::FiffInfo> m_pFiffInfo; /**< Measurement info used for sample/time conversion. */
-    int m_iFirstSample = 0;                     /**< First sample of the loaded raw file. */
-    int m_iLastSample = 0;                      /**< Last sample of the loaded raw file. */
-    bool m_bFileLoaded = false;                 /**< True if annotations were loaded from disk. */
+    mne::FiffAnnotations m_fiffAnnotations; /**< Canonical annotation storage (time-based). */
+    std::shared_ptr<mne::Info> m_pInfo;     /**< Measurement info used for sample/time conversion. */
+    int m_iFirstSample = 0;                 /**< First sample of the loaded raw file. */
+    int m_iLastSample = 0;                  /**< Last sample of the loaded raw file. */
+    bool m_bFileLoaded = false;             /**< True if annotations were loaded from disk. */
 };
 
 } // namespace MNEBROWSE

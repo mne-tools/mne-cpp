@@ -53,7 +53,7 @@ class MNEForwardSolution;
 namespace mne
 {
 class FiffEvoked;
-class FiffInfo;
+class Info;
 }
 
 //=============================================================================================================
@@ -92,7 +92,7 @@ public:
      *
      * @return The computed beamformer containing spatial filter weights.
      */
-    static InvBeamformer makeLCMV(const mne::FiffInfo& info,
+    static InvBeamformer makeLCMV(const mne::Info& info,
                                   const mne::MNEForwardSolution& forward,
                                   const mne::FiffCov& dataCov,
                                   double reg = 0.05,
@@ -180,7 +180,7 @@ public:
      */
     static Eigen::MatrixXd makeLCMVResolutionMatrix(
         const mne::MNEForwardSolution& forward,
-        const mne::FiffInfo& info,
+        const mne::Info& info,
         const mne::FiffCov& dataCov,
         double reg = 0.05,
         const mne::FiffCov& noiseCov = mne::FiffCov());

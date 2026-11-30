@@ -36,7 +36,7 @@
 
 #include "../fwd_global.h"
 #include <mne/fiff/fiff_constants.h>
-#include <mne/fiff/fiff_info.h>
+#include <mne/core/info.h>
 #include <mne/core/transform.h>
 
 //=============================================================================================================
@@ -125,8 +125,8 @@ public:
     bool use_equiv_eeg;         /**< Use the equivalent source approach for the EEG sphere model. */
     bool use_threads;           /**< Parallelize? */
 
-    std::shared_ptr<mne::FiffInfo> pFiffInfo; /**< The FiffInfo file from the measurement.*/
-    mne::Transform meg_head_t;                /**< The meg <-> head transformation.*/
+    std::shared_ptr<mne::Info> pInfo; /**< The Info file from the measurement.*/
+    mne::Transform meg_head_t;        /**< The meg <-> head transformation.*/
 
 private:
     void initMembers();

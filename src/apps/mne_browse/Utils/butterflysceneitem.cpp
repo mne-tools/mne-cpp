@@ -46,7 +46,7 @@ ButterflySceneItem::ButterflySceneItem(QString setName, int setKind, int setUnit
 : m_sSetName(setName)
 , m_iSetKind(setKind)
 , m_iSetUnit(setUnit)
-, m_pFiffInfo(nullptr)
+, m_pInfo(nullptr)
 , m_cAverageColors(defaultColors)
 {
     //Init m_scaleMap
@@ -93,12 +93,12 @@ void ButterflySceneItem::setPlotSize(int plotW, int plotH)
 
 double ButterflySceneItem::xToTime(double sceneX) const
 {
-    if (!m_pFiffInfo || m_lAverageData.second <= 0)
+    if (!m_pInfo || m_lAverageData.second <= 0)
         return 0.0;
     const QRectF pa = plotArea();
     const double frac = (sceneX - pa.x()) / pa.width();
-    const double tMin = m_firstLastSample.first / m_pFiffInfo->sfreq;
-    const double tMax = m_firstLastSample.second / m_pFiffInfo->sfreq;
+    const double tMin = m_firstLastSample.first / m_pInfo->sfreq;
+    const double tMax = m_firstLastSample.second / m_pInfo->sfreq;
     return tMin + frac * (tMax - tMin);
 }
 
@@ -171,7 +171,7 @@ void ButterflySceneItem::paint(QPainter* painter, const QStyleOptionGraphicsItem
 void ButterflySceneItem::setEvokedData(const FiffEvoked& evoked)
 {
     m_displayEvoked = evoked;
-    m_pFiffInfo = &m_displayEvoked.info;
+    m_pInfo = &m_displayEvoked.info;
     m_lAverageData.first = m_displayEvoked.data.data();
     m_lAverageData.second = m_displayEvoked.data.cols();
     m_firstLastSample.first = m_displayEvoked.first;
@@ -183,11 +183,11 @@ void ButterflySceneItem::setEvokedData(const FiffEvoked& evoked)
 
 void ButterflySceneItem::paintAxes(QPainter* painter)
 {
-    if (!m_pFiffInfo || m_lAverageData.second <= 0)
+    if (!m_pInfo || m_lAverageData.second <= 0)
         return;
 
     const QRectF pa = plotArea();
-    const double sfreq = m_pFiffInfo->sfreq;
+    const double sfreq = m_pInfo->sfreq;
     const double tMin = m_firstLastSample.first / sfreq;
     const double tMax = m_firstLastSample.second / sfreq;
     const double tRange = tMax - tMin;
@@ -354,17 +354,17 @@ void ButterflySceneItem::paintAxes(QPainter* painter)
 
 void ButterflySceneItem::paintAveragePaths(QPainter* painter)
 {
-    if (!m_pFiffInfo) {
+    if (!m_pInfo) {
         return;
     }
 
     const QRectF pa = plotArea();
 
     //Create path for all channels
-    for (int i = 0; i < std::ssize(m_pFiffInfo->chs); i++) {
-        ChannelInfo fiffChInfoTemp = m_pFiffInfo->chs.at(i);
+    for (int i = 0; i < std::ssize(m_pInfo->chs); i++) {
+        ChannelInfo fiffChInfoTemp = m_pInfo->chs.at(i);
 
-        if (std::ranges::contains(m_pFiffInfo->bads, fiffChInfoTemp.ch_name) == false) {
+        if (std::ranges::contains(m_pInfo->bads, fiffChInfoTemp.ch_name) == false) {
             //Only plot EEG or MEG channels
             if ((fiffChInfoTemp.kind == FIFFV_MEG_CH && m_iSetKind == FIFFV_MEG_CH && fiffChInfoTemp.unit == FIFF_UNIT_T_M && m_iSetUnit == FIFF_UNIT_T_M) || //MEG grad
                 (fiffChInfoTemp.kind == FIFFV_MEG_CH && m_iSetKind == FIFFV_MEG_CH && fiffChInfoTemp.unit == FIFF_UNIT_T && m_iSetUnit == FIFF_UNIT_T) ||     //MEG mag
@@ -399,7 +399,7 @@ void ButterflySceneItem::paintAveragePaths(QPainter* painter)
 
                 //Setup the painter
                 double centerY = pa.y() + pa.height() / 2.0;
-                double startVal = (*(averageData + (0 * m_pFiffInfo->chs.size()) + i)) * dScaleY;
+                double startVal = (*(averageData + (0 * m_pInfo->chs.size()) + i)) * dScaleY;
                 QPainterPath path = QPainterPath(QPointF(pa.x(), centerY - startVal));
                 QPen pen;
                 pen.setStyle(Qt::SolidLine);
@@ -411,7 +411,7 @@ void ButterflySceneItem::paintAveragePaths(QPainter* painter)
                 //Generate plot path
                 for (int u = 0; u < totalCols; ++u) {
                     //evoked matrix is stored in column major
-                    double val = (*(averageData + (u * m_pFiffInfo->chs.size()) + i)) * dScaleY;
+                    double val = (*(averageData + (u * m_pInfo->chs.size()) + i)) * dScaleY;
 
                     //Clamp to plot area
                     double halfH = pa.height() / 2.0;
@@ -436,7 +436,7 @@ void ButterflySceneItem::paintAveragePaths(QPainter* painter)
 
 void ButterflySceneItem::paintGFP(QPainter* painter)
 {
-    if (!m_pFiffInfo)
+    if (!m_pInfo)
         return;
 
     const QRectF pa = plotArea();
@@ -462,10 +462,10 @@ void ButterflySceneItem::paintGFP(QPainter* painter)
 
     // Collect channel indices matching this kind/unit
     QVector<int> chIndices;
-    int nChs = static_cast<int>(m_pFiffInfo->chs.size());
+    int nChs = static_cast<int>(m_pInfo->chs.size());
     for (int i = 0; i < nChs; ++i) {
-        const ChannelInfo& ch = m_pFiffInfo->chs[i];
-        if (std::ranges::contains(m_pFiffInfo->bads, ch.ch_name))
+        const ChannelInfo& ch = m_pInfo->chs[i];
+        if (std::ranges::contains(m_pInfo->bads, ch.ch_name))
             continue;
         if (ch.kind == FIFFV_MEG_CH && m_iSetKind == FIFFV_MEG_CH &&
             ch.unit == m_iSetUnit) {

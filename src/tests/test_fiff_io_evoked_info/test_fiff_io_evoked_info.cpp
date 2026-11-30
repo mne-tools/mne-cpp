@@ -3,10 +3,10 @@
 //   Christoph Dinh <christoph.dinh@mne-cpp.org>
 
 //=============================================================================================================
-// test_fiff_io_evoked_info.cpp — Tests for FIFF I/O, evoked data sets, and FiffInfo operations
+// test_fiff_io_evoked_info.cpp — Tests for FIFF I/O, evoked data sets, and Info operations
 //
 // Covers: FiffIO (read/write/setup), FiffEvokedSet (read/pick/compensate/grand average/
-//         compute averages/artifact checks/baseline), FiffInfo (write/readMegEeg/make_compensator/
+//         compute averages/artifact checks/baseline), Info (write/readMegEeg/make_compensator/
 //         get_current_comp/pick_info), DigitizerData (construction/pick fiducials),
 //         FiffFileSharer (construction)
 //=============================================================================================================
@@ -31,7 +31,7 @@
 #include <mne/fiff/fiff_evoked.h>
 #include <mne/fiff/fiff_evoked_set.h>
 #include <mne/fiff/fiff_cov.h>
-#include <mne/fiff/fiff_info.h>
+#include <mne/core/info.h>
 #include <mne/core/channel_info.h>
 #include <mne/fiff/fiff_io.h>
 #include <mne/core/digitizer_data.h>
@@ -39,6 +39,7 @@
 #include <mne/core/transform.h>
 #include <mne/core/dig_point.h>
 #include <mne/fiff/fiff_dig_io.h>
+#include <mne/fiff/fiff_info_io.h>
 
 using namespace mne;
 using namespace Eigen;
@@ -88,7 +89,7 @@ private slots:
     void evoked_combineMatchesMnePython();
     void evokedSet_checkArtifacts();
 
-    // ── FiffInfo extended ──
+    // ── Info extended ──
     void fiffInfo_defaultConstruction();
     void fiffInfo_copyConstruction();
     void fiffInfo_clear();
@@ -201,7 +202,7 @@ void TestFiffIoEvokedInfo::fiffIO_writeRawRoundTrip()
 
 void TestFiffIoEvokedInfo::fiffIO_setupRead()
 {
-    FiffInfo info;
+    Info info;
     std::shared_ptr<FiffDirNode> dirTree;
 
     bool ok = FiffIO::setup_read(rawPath().toStdU16String(), info, dirTree);
@@ -402,7 +403,7 @@ void TestFiffIoEvokedInfo::evokedSet_checkArtifacts()
     int nSamp = 100;
     MatrixXd epoch = MatrixXd::Random(nChan, nSamp) * 1e-12; // Small MEG-scale values
 
-    FiffInfo info;
+    Info info;
     // Create minimal channel info
     for (int i = 0; i < nChan; i++) {
         ChannelInfo ch;
@@ -437,12 +438,12 @@ void TestFiffIoEvokedInfo::evokedSet_checkArtifacts()
 }
 
 //=============================================================================================================
-// FiffInfo extended tests
+// Info extended tests
 //=============================================================================================================
 
 void TestFiffIoEvokedInfo::fiffInfo_defaultConstruction()
 {
-    FiffInfo info;
+    Info info;
     QCOMPARE(info.nchan, -1);
     QCOMPARE(info.sfreq, -1.0f);
     QVERIFY(info.chs.empty());
@@ -451,7 +452,7 @@ void TestFiffIoEvokedInfo::fiffInfo_defaultConstruction()
 void TestFiffIoEvokedInfo::fiffInfo_copyConstruction()
 {
     FiffRawData raw(rawPath().toStdString());
-    FiffInfo copy(raw.info);
+    Info copy(raw.info);
 
     QCOMPARE(copy.nchan, raw.info.nchan);
     QVERIFY(qAbs(copy.sfreq - raw.info.sfreq) < 0.01);
@@ -461,7 +462,7 @@ void TestFiffIoEvokedInfo::fiffInfo_copyConstruction()
 void TestFiffIoEvokedInfo::fiffInfo_clear()
 {
     FiffRawData raw(rawPath().toStdString());
-    FiffInfo info = raw.info;
+    Info info = raw.info;
     QVERIFY(info.nchan > 0);
 
     info.clear();
@@ -478,7 +479,7 @@ void TestFiffIoEvokedInfo::fiffInfo_pickInfo()
     for (int i = 0; i < 10; i++)
         sel(i) = i;
 
-    FiffInfo picked = raw.info.pick_info(sel);
+    Info picked = raw.info.pick_info(sel);
     QCOMPARE(picked.nchan, 10);
     QCOMPARE(picked.chs.size(), 10);
     QCOMPARE(picked.ch_names.size(), 10);
@@ -495,7 +496,7 @@ void TestFiffIoEvokedInfo::fiffInfo_getCurrentComp()
 void TestFiffIoEvokedInfo::fiffInfo_setCurrentComp()
 {
     FiffRawData raw(rawPath().toStdString());
-    FiffInfo info = raw.info;
+    Info info = raw.info;
 
     info.set_current_comp(0);
     QCOMPARE(info.get_current_comp(), (qint32)0);
@@ -526,7 +527,7 @@ void TestFiffIoEvokedInfo::fiffInfo_writeToStream()
 
     auto pStream = FiffStream::start_file(outPath.toStdU16String());
     pStream->start_block(FIFFB_MEAS);
-    raw.info.writeToStream(*pStream);
+    write_meas_info(*pStream, raw.info);
     pStream->end_block(FIFFB_MEAS);
     pStream->end_file();
     outFile.close();
@@ -539,8 +540,8 @@ void TestFiffIoEvokedInfo::fiffInfo_readMegEegChannels()
     std::vector<ChannelInfo> chsp;
     int nmeg = 0, neeg = 0;
 
-    bool ok = FiffInfo::readMegEegChannels(rawPath().toStdString(), true, true, {},
-                                           chsp, nmeg, neeg);
+    bool ok = read_meg_eeg_channels(rawPath().toStdString(), true, true, {},
+                                    chsp, nmeg, neeg);
     QVERIFY(ok);
     QVERIFY(nmeg > 0); // Should find MEG channels
     QVERIFY(std::ssize(chsp) == nmeg + neeg);

@@ -28,7 +28,7 @@
 
 #include <mne/mne/mne_forward_solution.h>
 #include <mne/fiff/fiff_cov.h>
-#include <mne/fiff/fiff_info.h>
+#include <mne/core/info.h>
 
 
 //=============================================================================================================
@@ -48,7 +48,7 @@ using namespace mne;
 // DEFINE MEMBER METHODS
 //=============================================================================================================
 
-InvBeamformer InvDICS::makeDICS([[maybe_unused]] const FiffInfo& info,
+InvBeamformer InvDICS::makeDICS([[maybe_unused]] const Info& info,
                                 const MNEForwardSolution& forward,
                                 const std::vector<MatrixXd>& csdMatrices,
                                 const VectorXd& frequencies,

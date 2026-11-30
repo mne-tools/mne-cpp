@@ -20,7 +20,7 @@ Tool panel with the spectra of the channels, one row each, as a [`SpectrumFigure
 Spectra that arrive before `init()` are dropped, as mne_scan may send them before the channels are known.
 
 ```cpp title="src/examples/ex_scene_sdl/main.cpp"
-auto info = std::make_shared<mne::FiffInfo>();
+auto info = std::make_shared<mne::Info>();
 info->sfreq = kSfreq;
 Eigen::MatrixXd spectra(kSpectrumChannels, kBins);
 for (int i = 0; i < kSpectrumChannels; ++i) {
@@ -82,7 +82,7 @@ Shows the channels of `info`, without spectra until the next `add_data()`.
 
 **Parameters:**
 
-- **info** : *std::shared_ptr&lt; [FiffInfo](/docs/api/fiff/fiff-info) &gt;*
+- **info** : *std::shared_ptr&lt; [Info](/docs/api/fiff/fiff-info) &gt;*
   Channels and sampling frequency.
 
 - **scale** : *[SpectrumTable](/docs/api/viz/spectrum-table)::Scale*

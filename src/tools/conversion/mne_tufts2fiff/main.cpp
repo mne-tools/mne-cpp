@@ -316,7 +316,7 @@ int main(int argc, char* argv[])
     //
     // Write FIFF output: measurement info, digitization points and 10 s raw buffers of samples x channels
     //
-    FiffInfo info;
+    Info info;
     info.sfreq = header.sFreq;
     info.nchan = nch;
     info.chs = chs;

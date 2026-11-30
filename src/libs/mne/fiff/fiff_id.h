@@ -38,6 +38,7 @@
 
 #include "fiff_global.h"
 #include "fiff_types.h"
+#include <mne/core/info_id.h>
 
 //=============================================================================================================
 // STL INCLUDES
@@ -83,6 +84,24 @@ public:
      * @param[in] p_FiffId   Universially unique identifier which should be copied.
      */
     FiffId(const FiffId& p_FiffId);
+
+    //=========================================================================================================
+    /**
+     * Constructs the FIFF ID of the identifier of a measurement or file in the measurement info.
+     *
+     * @param[in] id   The identifier.
+     *
+     * @since 3.0.0
+     */
+    FiffId(const InfoId& id); // NOLINT(google-explicit-constructor): the info stores its IDs as InfoId
+
+    //=========================================================================================================
+    /**
+     * @return The identifier of the measurement info with the fields of this ID.
+     *
+     * @since 3.0.0
+     */
+    InfoId to_info_id() const;
 
     //=========================================================================================================
     /**

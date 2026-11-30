@@ -92,9 +92,9 @@ bool expect(bool condition, std::string_view what)
 }
 
 /** Two MEG magnetometers and one stimulus channel at @p sfreq. */
-std::shared_ptr<FiffInfo> makeInfo(double sfreq)
+std::shared_ptr<Info> makeInfo(double sfreq)
 {
-    std::shared_ptr<FiffInfo> info = std::make_shared<FiffInfo>();
+    std::shared_ptr<Info> info = std::make_shared<Info>();
     info->sfreq = sfreq;
     for (const QString& name : {QStringLiteral("MEG 0111"), QStringLiteral("MEG 0121"), QStringLiteral("STI 014")}) {
         ChannelInfo ch;
@@ -131,7 +131,7 @@ int main(int argc, char* argv[])
 
     // ---------------------------------------------------------------------------------------------------------
     // Averaging: every block holds one trigger at sample 50; epoch k carries amplitude k on MEG0111
-    const std::shared_ptr<FiffInfo> info = makeInfo(1000.0);
+    const std::shared_ptr<Info> info = makeInfo(1000.0);
     const int nBlocks = 4;
     std::vector<MatrixXd> blocks;
     for (int k = 1; k <= nBlocks; ++k) {
@@ -186,7 +186,7 @@ int main(int argc, char* argv[])
 
     // ---------------------------------------------------------------------------------------------------------
     // Noise spectrum: sin(25 Hz) + 0.1 cos(50 Hz) at 200 Hz in ten 64-sample blocks
-    const std::shared_ptr<FiffInfo> info200 = makeInfo(200.0);
+    const std::shared_ptr<Info> info200 = makeInfo(200.0);
     MatrixXd tones(3, 640);
     for (int t = 0; t < tones.cols(); ++t) {
         tones(0, t) = std::sin(2.0 * kPi * 25.0 * t / 200.0) + 0.1 * std::cos(2.0 * kPi * 50.0 * t / 200.0);
@@ -243,7 +243,7 @@ int main(int argc, char* argv[])
     // ---------------------------------------------------------------------------------------------------------
     // HPI: track the head from the four coils of the test recording
     FiffRawData hpiRaw((dataDir + "/MEG/sample/test_hpiFit_raw.fif").toStdString());
-    const std::shared_ptr<FiffInfo> hpiInfo = std::make_shared<FiffInfo>(hpiRaw.info);
+    const std::shared_ptr<Info> hpiInfo = std::make_shared<Info>(hpiRaw.info);
     MatrixXd hpiData;
     MatrixXd hpiTimes;
     ok &= hpiRaw.read_raw_segment(hpiData, hpiTimes, hpiRaw.first_samp, hpiRaw.first_samp + 1999);
@@ -264,7 +264,7 @@ int main(int argc, char* argv[])
     // ---------------------------------------------------------------------------------------------------------
     // Inverse operator from the sample forward solution and the covariance of the sample raw data
     FiffRawData raw((dataDir + "/MEG/sample/sample_audvis_trunc_raw.fif").toStdString());
-    std::shared_ptr<FiffInfo> rawInfo = std::make_shared<FiffInfo>(raw.info);
+    std::shared_ptr<Info> rawInfo = std::make_shared<Info>(raw.info);
     std::shared_ptr<MNEForwardSolution> fwd = std::make_shared<MNEForwardSolution>((dataDir + "/Result/ref-sample_audvis-meg-eeg-oct-6-fwd.fif").toStdU16String());
     MatrixXd rawData;
     MatrixXd rawTimes;

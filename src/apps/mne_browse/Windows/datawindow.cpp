@@ -53,7 +53,7 @@ using namespace MNEBROWSE;
 namespace
 {
 
-int resolveStimChannelIndex(const mne::FiffInfo& info)
+int resolveStimChannelIndex(const mne::Info& info)
 {
     int fallbackStim = -1;
 
@@ -94,7 +94,7 @@ QColor markerColorForIndex(int index)
     return kMarkerColors.at(index % kMarkerColors.size());
 }
 
-QMultiMap<int, std::shared_ptr<MNEOperator>> browserAssignedOperators(const std::shared_ptr<mne::FiffInfo>& info,
+QMultiMap<int, std::shared_ptr<MNEOperator>> browserAssignedOperators(const std::shared_ptr<mne::Info>& info,
                                                                       const QSharedPointer<SessionFilter>& filterDefinition)
 {
     QMultiMap<int, std::shared_ptr<MNEOperator>> assignedOperators;
@@ -917,10 +917,10 @@ double DataWindow::fiffFileDurationSeconds() const
 
 //=============================================================================================================
 
-std::shared_ptr<mne::FiffInfo> DataWindow::fiffInfo() const
+std::shared_ptr<mne::Info> DataWindow::fiffInfo() const
 {
     return (m_pFiffReader && m_pFiffReader->isOpen()) ? m_pFiffReader->fiffInfo()
-                                                      : std::shared_ptr<mne::FiffInfo>();
+                                                      : std::shared_ptr<mne::Info>();
 }
 
 //=============================================================================================================
@@ -1776,7 +1776,7 @@ void DataWindow::setRangeSampleLabels()
     const int maxSampleRange = minSampleRange + (m_pRawView ? m_pRawView->visibleSampleCount() : 0);
 
     //Set values as string
-    auto fiffInfo = m_pFiffReader ? m_pFiffReader->fiffInfo() : std::shared_ptr<mne::FiffInfo>();
+    auto fiffInfo = m_pFiffReader ? m_pFiffReader->fiffInfo() : std::shared_ptr<mne::Info>();
     if (!fiffInfo)
         return;
     QString stringTemp;
@@ -1796,7 +1796,7 @@ void DataWindow::setMarkerSampleLabel()
         return;
     }
 
-    auto fiffInfo = m_pFiffReader ? m_pFiffReader->fiffInfo() : std::shared_ptr<mne::FiffInfo>();
+    auto fiffInfo = m_pFiffReader ? m_pFiffReader->fiffInfo() : std::shared_ptr<mne::Info>();
     if (!fiffInfo)
         return;
 

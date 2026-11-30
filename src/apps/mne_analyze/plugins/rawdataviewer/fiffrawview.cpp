@@ -579,12 +579,12 @@ void FiffRawView::updateTimeLabels(int iValue)
     QString strLeft, strRight;
     //Left FsLabel
     int iSample = static_cast<int>(m_pTableView->horizontalScrollBar()->value() / m_pModel->pixelDifference());
-    strLeft = QString("%1 | %2 sec").arg(QString().number(iSample)).arg(QString().number(iSample / m_pModel->getFiffInfo()->sfreq, 'f', 2));
+    strLeft = QString("%1 | %2 sec").arg(QString().number(iSample)).arg(QString().number(iSample / m_pModel->getInfo()->sfreq, 'f', 2));
     m_pInitialTimeLabel->setText(strLeft);
 
     //Right FsLabel
-    iSample += m_iT * m_pModel->getFiffInfo()->sfreq;
-    strRight = QString("%1 | %2 sec").arg(QString().number(iSample)).arg(QString().number(iSample / m_pModel->getFiffInfo()->sfreq, 'f', 2));
+    iSample += m_iT * m_pModel->getInfo()->sfreq;
+    strRight = QString("%1 | %2 sec").arg(QString().number(iSample)).arg(QString().number(iSample / m_pModel->getInfo()->sfreq, 'f', 2));
     m_pEndTimeLabel->setText(strRight);
 }
 

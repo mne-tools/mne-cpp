@@ -17,7 +17,7 @@
  *
  * @ref FiffDirNode::make_dir_tree assembles the tree once after the
  * directory tag is parsed; @ref dir_tree_find drives every higher-level
- * reader (@ref FiffInfo, @ref FiffRawData, @ref FiffEvoked,
+ * reader (@ref Info, @ref FiffRawData, @ref FiffEvoked,
  * @ref FiffCov, ...) to its block of interest.
  */
 
@@ -41,7 +41,7 @@
 
 //#include <mne/core/compensation.h>
 //#include <mne/core/projection.h>
-//#include "fiff_info.h"
+//#include <mne/core/info.h>
 
 //=============================================================================================================
 // USED NAMESPACES

@@ -121,7 +121,7 @@ FiffEvoked FiffEvoked::pick_channels(const StringList& include,
     if (include.size() == 0 && exclude.size() == 0)
         return FiffEvoked(*this);
 
-    RowVectorXi sel = FiffInfo::pick_channels(this->info.ch_names, include, exclude);
+    RowVectorXi sel = Info::pick_channels(this->info.ch_names, include, exclude);
     if (sel.cols() == 0) {
         Log::warning("Warning : No channels match the selection.\n");
         return FiffEvoked(*this);
@@ -131,7 +131,7 @@ FiffEvoked FiffEvoked::pick_channels(const StringList& include,
     //
     //   Modify the measurement info
     //
-    res.info = FiffInfo(res.info.pick_info(sel));
+    res.info = Info(res.info.pick_info(sel));
     //
     //   Create the reduced data set
     //
@@ -224,7 +224,7 @@ Expected<int> FiffEvokedFile::find(const FiffEvoked::Condition& condition, fiff_
 
 Expected<FiffEvoked> FiffEvokedFile::read(int set, const FiffEvoked::Baseline& baseline, bool proj)
 {
-    FiffInfo evokedInfo = this->info;
+    Info evokedInfo = this->info;
     const std::string& file = m_file;
     FiffEvoked p_FiffEvoked;
     std::shared_ptr<FiffDirNode> my_evoked = m_sets[set];
@@ -442,7 +442,7 @@ Expected<FiffEvoked> FiffEvokedFile::read(int set, const FiffEvoked::Baseline& b
 
 //=============================================================================================================
 
-void FiffEvoked::setInfo(const FiffInfo& p_info,
+void FiffEvoked::setInfo(const Info& p_info,
                          bool applyProj)
 {
     info = p_info;

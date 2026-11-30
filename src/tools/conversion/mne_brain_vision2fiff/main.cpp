@@ -16,7 +16,7 @@
 //=============================================================================================================
 
 #include <mne/fiff/fiff_stream.h>
-#include <mne/fiff/fiff_info.h>
+#include <mne/core/info.h>
 #include <mne/core/channel_info.h>
 #include <mne/base/command_line.h>
 #include <mne/base/endian.h>
@@ -360,11 +360,11 @@ int main(int argc, char* argv[])
     // BrainVision resolution is typically in µV, FIFF expects V
     data *= 1e-6;
 
-    // Build FiffInfo
+    // Build Info
     double sfreq = 1e6 / hdr.samplingInterval; // samplingInterval is in µs
     int nChan = hdr.numberOfChannels;
 
-    FiffInfo info;
+    Info info;
     info.sfreq = sfreq;
     info.nchan = nChan;
     const auto now = std::chrono::floor<std::chrono::seconds>(std::chrono::system_clock::now());

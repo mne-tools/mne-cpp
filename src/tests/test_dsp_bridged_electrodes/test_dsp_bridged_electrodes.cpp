@@ -15,7 +15,7 @@
 //=============================================================================================================
 
 #include <mne/dsp/bridged_electrodes.h>
-#include <mne/fiff/fiff_info.h>
+#include <mne/core/info.h>
 #include <mne/core/channel_info.h>
 #include <mne/fiff/fiff_constants.h>
 
@@ -55,9 +55,9 @@ class TestDspBridgedElectrodes : public QObject
     Q_OBJECT
 
 private:
-    static FiffInfo makeTestInfo(int nEeg)
+    static Info makeTestInfo(int nEeg)
     {
-        FiffInfo info;
+        Info info;
         info.nchan = nEeg;
         info.sfreq = 1000.0;
 
@@ -106,7 +106,7 @@ private slots:
 
     void testDetectsBridgedPair()
     {
-        FiffInfo info = makeTestInfo(8);
+        Info info = makeTestInfo(8);
         MatrixXd data = makeTestData(8, 1000, 2, 5); // EEG3 and EEG6 bridged
 
         auto bridged = computeBridgedElectrodes(data, info);
@@ -128,7 +128,7 @@ private slots:
 
     void testNoBridgeCleanData()
     {
-        FiffInfo info = makeTestInfo(8);
+        Info info = makeTestInfo(8);
         MatrixXd data = makeTestData(8, 1000); // No bridge
 
         BridgedElectrodeParams params;
@@ -140,7 +140,7 @@ private slots:
 
     void testElectricalDistanceMatrix()
     {
-        FiffInfo info = makeTestInfo(4);
+        Info info = makeTestInfo(4);
         MatrixXd data = makeTestData(4, 1000, 0, 1); // Bridge channels 0 and 1
 
         MatrixXd edist = computeElectricalDistance(data, info);
@@ -164,7 +164,7 @@ private slots:
 
     void testSymmetricDistance()
     {
-        FiffInfo info = makeTestInfo(5);
+        Info info = makeTestInfo(5);
         MatrixXd data = makeTestData(5, 500);
 
         MatrixXd edist = computeElectricalDistance(data, info);
@@ -176,7 +176,7 @@ private slots:
 
     void testThresholdAffectsResults()
     {
-        FiffInfo info = makeTestInfo(6);
+        Info info = makeTestInfo(6);
         MatrixXd data = makeTestData(6, 1000, 1, 3);
 
         BridgedElectrodeParams strict;
@@ -195,7 +195,7 @@ private slots:
     void testNoEegChannels()
     {
         // Info with only MEG channels
-        FiffInfo info;
+        Info info;
         info.nchan = 3;
         info.sfreq = 1000.0;
         for (int i = 0; i < 3; ++i) {
@@ -217,7 +217,7 @@ private slots:
 
     void testSingleEegChannel()
     {
-        FiffInfo info = makeTestInfo(1);
+        Info info = makeTestInfo(1);
         MatrixXd data = MatrixXd::Random(1, 100);
         auto bridged = computeBridgedElectrodes(data, info);
         QVERIFY(bridged.empty());

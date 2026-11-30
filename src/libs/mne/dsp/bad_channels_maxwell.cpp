@@ -45,7 +45,7 @@ using namespace Eigen;
 
 BadChannelsMaxwellResult mne::findBadChannelsMaxwell(
     const MatrixXd& matData,
-    const FiffInfo& info,
+    const Info& info,
     const BadChannelsMaxwellParams& params)
 {
     BadChannelsMaxwellResult result;

@@ -108,10 +108,10 @@ void ButterflyScene::drawForeground(QPainter* painter, const QRectF& rect)
     ButterflySceneItem* item = nullptr;
     for (auto* gi : items()) {
         item = dynamic_cast<ButterflySceneItem*>(gi);
-        if (item && item->m_pFiffInfo)
+        if (item && item->m_pInfo)
             break;
     }
-    if (!item || !item->m_pFiffInfo)
+    if (!item || !item->m_pInfo)
         return;
 
     // Map scene pos to item coords

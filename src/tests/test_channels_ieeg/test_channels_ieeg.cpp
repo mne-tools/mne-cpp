@@ -19,7 +19,7 @@
 #include <mne/channels/ieeg/ieeg_reference.h>
 #include <mne/channels/ieeg/ieeg_surface_map.h>
 #include <mne/dsp/eeg_reference.h>
-#include <mne/fiff/fiff_info.h>
+#include <mne/core/info.h>
 
 //=============================================================================================================
 // QT INCLUDES
@@ -288,7 +288,7 @@ void TestChannelsIeeg::bipolarPairsFollowLeads()
     QCOMPARE(bipolar(1, 0), 2.0);
 
     // It equals the sensor-space derivation on the same pairs, which appends the bipolar rows last
-    FiffInfo info;
+    Info info;
     StringList anodes, cathodes;
     for (const IeegContact& c : contacts) {
         ChannelInfo ch;

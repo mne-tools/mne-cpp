@@ -19,7 +19,7 @@
 #include <mne/base/log.h>
 #include <mne/dsp/filterkernel.h>
 #include <mne/fiff/fiff_constants.h>
-#include <mne/fiff/fiff_info.h>
+#include <mne/core/info.h>
 
 //=============================================================================================================
 // STL INCLUDES
@@ -74,15 +74,15 @@ std::vector<std::pair<int, double>> triggers_of(const SweepTraceSource::TriggerM
 //=============================================================================================================
 
 SweepTraceSource::SweepTraceSource()
-: m_info(std::make_shared<FiffInfo>())
+: m_info(std::make_shared<Info>())
 {
 }
 
 //=============================================================================================================
 
-void SweepTraceSource::set_info(std::shared_ptr<FiffInfo> info)
+void SweepTraceSource::set_info(std::shared_ptr<Info> info)
 {
-    m_info = info ? std::move(info) : std::make_shared<FiffInfo>();
+    m_info = info ? std::move(info) : std::make_shared<Info>();
     m_sweep.resize(static_cast<int>(m_info->chs.size()), m_sweep.window(), true);
     m_display.set_info(m_info);
     m_triggerChannel.clear();

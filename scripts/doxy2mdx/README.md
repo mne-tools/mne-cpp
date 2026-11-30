@@ -15,7 +15,7 @@ python3 scripts/doxy2mdx/doxy2mdx.py \
     --out-dir   doc/website/docs/api \
     --registry  doc/api_registry.json \
     --generate-sidebars \
-    [--classes mne::FiffInfo,mne::MNEForwardSolution] \
+    [--classes mne::Info,mne::MNEForwardSolution] \
     [--sidebar-out doc/website/sidebars.api.generated.ts] \
     [--strict]
 ```
@@ -70,8 +70,8 @@ step blocks merge.
 
 ## Implementation notes
 
-* `class_slug("mne::FiffInfo")` → `fiff-info`.
-* `module_for("mne::FiffInfo")` looks up the leaf name (`FiffInfo`),
+* `class_slug("mne::Info")` → `fiff-info`.
+* `module_for("mne::Info")` looks up the leaf name (`Info`),
   which is unique across the registry.
 * `read_spdx_authors(path)` regex-scrapes the first 30 lines of the
   source file for `Name <email>` lines after an

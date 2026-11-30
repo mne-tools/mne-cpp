@@ -32,7 +32,7 @@
 #include <mne/fiff/fiff_evoked.h>
 #include <mne/fiff/fiff_evoked_set.h>
 #include <mne/fiff/fiff_cov.h>
-#include <mne/fiff/fiff_info.h>
+#include <mne/core/info.h>
 #include <mne/core/channel_info.h>
 
 #include <mne/mne/mne.h>

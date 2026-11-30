@@ -19,7 +19,7 @@ class mne::ConnectivitySettings
 
 Mutable container that aggregates the inputs and intermediate spectral results required by every metric implementation in `mne_connectivity`.
 
-Each call to `mne::ConnectivitySettings::append` "append" adds one trial; the trial matrices live in `m_trialData`, while DPSS tapered spectra, cross-spectral densities and their imaginary-part derivatives are filled in lazily by whichever metric runs first. Cross-trial sums accumulate in `m_intermediateSumData` so that a second metric run on the same data set reuses those sums and skips the FFT pass entirely. Node positions can be derived from a [`FiffInfo`](/docs/api/fiff/fiff-info) (sensor space) or from a forward solution + [`FsSurfaceSet`](/docs/api/fs/fs-surface-set) (source space) and are propagated into the resulting [`Network`](/docs/api/connectivity/network) nodes.
+Each call to `mne::ConnectivitySettings::append` "append" adds one trial; the trial matrices live in `m_trialData`, while DPSS tapered spectra, cross-spectral densities and their imaginary-part derivatives are filled in lazily by whichever metric runs first. Cross-trial sums accumulate in `m_intermediateSumData` so that a second metric run on the same data set reuses those sums and skips the FFT pass entirely. Node positions can be derived from a [`Info`](/docs/api/fiff/fiff-info) (sensor space) or from a forward solution + [`FsSurfaceSet`](/docs/api/fs/fs-surface-set) (source space) and are propagated into the resulting [`Network`](/docs/api/connectivity/network) nodes.
 
 Aggregates trial data, spectral cache and node geometry shared by all `mne_connectivity` metrics.
 
@@ -230,7 +230,7 @@ Benchmark the run time of connectivity methods over channel and sample counts.
  *
  * @return The median run time in milliseconds.
  */
-double timeMethod(ConnectivitySettings& settings, const FiffInfo& info, const MatrixXd& data, const std::string& method, int channels, int samples, int trials,
+double timeMethod(ConnectivitySettings& settings, const Info& info, const MatrixXd& data, const std::string& method, int channels, int samples, int trials,
                   int repeats)
 {
     settings.clearAllData();

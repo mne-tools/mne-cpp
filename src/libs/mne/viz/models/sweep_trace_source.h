@@ -48,7 +48,7 @@
 
 namespace mne
 {
-class FiffInfo;
+class Info;
 } // namespace mne
 
 //=============================================================================================================
@@ -67,7 +67,7 @@ namespace mne::viz
  * detected and kept as columns of the current and the previous sweep. Freezing keeps showing a copy while data
  * go on streaming.
  *
- * As a TraceSource the channels are those of the FiffInfo, the samples are the columns 0 .. window() - 1 and the
+ * As a TraceSource the channels are those of the Info, the samples are the columns 0 .. window() - 1 and the
  * values those of the displayed layer (filtered while a filter is active, the frozen copy while frozen).
  *
  * @since 3.0.0
@@ -97,7 +97,7 @@ public:
      *
      * @since 3.0.0
      */
-    void set_info(std::shared_ptr<FiffInfo> info);
+    void set_info(std::shared_ptr<Info> info);
 
     //=========================================================================================================
     /**
@@ -105,7 +105,7 @@ public:
      *
      * @since 3.0.0
      */
-    const std::shared_ptr<FiffInfo>& info() const
+    const std::shared_ptr<Info>& info() const
     {
         return m_info;
     }
@@ -523,7 +523,7 @@ private:
     int m_detectedCount = 0;
     std::string m_triggerChannel;
 
-    std::shared_ptr<FiffInfo> m_info;
+    std::shared_ptr<Info> m_info;
     RtRawDisplay m_display;
     SweepBuffer m_sweep;
 

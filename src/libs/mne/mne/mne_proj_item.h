@@ -15,7 +15,7 @@
  *
  * @ref mne::MNEProjItem corresponds to one @c FIFFB_PROJ_ITEM block:
  * the labelled vector that gets removed from the data when the
- * projection is active. Used both by @ref mne::FiffInfo's SSP list
+ * projection is active. Used both by @ref mne::Info's SSP list
  * and by @ref mne::MNEProjOp when assembling the full projector.
  */
 

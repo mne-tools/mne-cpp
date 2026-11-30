@@ -26,7 +26,7 @@
  * @ref mne::viz::GeometryInfo::projectSensors "projectSensors" performs Euclidean nearest-vertex projection
  * for MEG / EEG sensors onto the head or helmet mesh; @ref
  * mne::viz::GeometryInfo::filterBadChannels "filterBadChannels" prunes columns of the distance table for
- * channels marked bad in the @ref mne::FiffInfo.
+ * channels marked bad in the @ref mne::Info.
  */
 
 #ifndef VIZ_GEOMETRYINFO_H
@@ -141,7 +141,7 @@ public:
      * @return Column indices of the bad channels that were found.
      */
     static Eigen::VectorXi filterBadChannels(const std::shared_ptr<Eigen::MatrixXd>& matDistanceTable,
-                                             const mne::FiffInfo& fiffInfo,
+                                             const mne::Info& fiffInfo,
                                              std::int32_t iSensorType);
 
 protected:

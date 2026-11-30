@@ -12,7 +12,7 @@
  *           Loads resources/examples/mna_inverse_dspm.mna, reconstructs the
  *           six-node DAG, registers real operator functions that use the
  *           MNE sample dataset, executes the graph, and verifies every
- *           intermediate result (FiffInfo, FiffEvoked, FiffCov,
+ *           intermediate result (Info, FiffEvoked, FiffCov,
  *           MNEForwardSolution, MNEInverseOperator, InvSourceEstimate).
  *
  *               load_raw ──────┐
@@ -37,7 +37,7 @@
 #include <mne/fiff/fiff_raw_data.h>
 #include <mne/fiff/fiff_evoked.h>
 #include <mne/fiff/fiff_cov.h>
-#include <mne/fiff/fiff_info.h>
+#include <mne/core/info.h>
 #include <mne/mne/mne_inverse_operator.h>
 #include <mne/mne/mne_forward_solution.h>
 #include <mne/inv/minimum_norm/inv_minimum_norm.h>
@@ -197,10 +197,10 @@ void TestMnaInversePipeline::registerRealOps()
     MnaOpRegistry& reg = MnaOpRegistry::instance();
     const std::string dataPath = m_testDataPath.toStdString();
 
-    // load_fiff_raw — reads raw FIFF and outputs FiffInfo
+    // load_fiff_raw — reads raw FIFF and outputs Info
     reg.register_op_func("load_fiff_raw", [dataPath](const MnaValues&, const JsonObject& attrs) -> MnaValues {
         FiffRawData raw(dataFile(attrs, "raw_path", dataPath));
-        return {{"raw_data", std::any()}, {"info", std::make_shared<FiffInfo>(raw.info)}};
+        return {{"raw_data", std::any()}, {"info", std::make_shared<Info>(raw.info)}};
     });
 
     // load_fiff_evoked — reads evoked response
@@ -219,9 +219,9 @@ void TestMnaInversePipeline::registerRealOps()
         return {{"forward", std::make_shared<MNEForwardSolution>(path_from_utf8(dataFile(attrs, "fwd_path", dataPath)))}};
     });
 
-    // make_inverse_operator — builds MNEInverseOperator from FiffInfo + forward + covariance
+    // make_inverse_operator — builds MNEInverseOperator from Info + forward + covariance
     reg.register_op_func("make_inverse_operator", [](const MnaValues& inputs, const JsonObject& attrs) -> MnaValues {
-        const auto info = result<FiffInfo>(inputs, "info");
+        const auto info = result<Info>(inputs, "info");
         const auto fwd = result<MNEForwardSolution>(inputs, "forward");
         const auto cov = result<FiffCov>(inputs, "noise_cov");
         const auto loose = static_cast<float>(attrs["loose"].to_double(0.2));
@@ -314,11 +314,11 @@ void TestMnaInversePipeline::testExecuteRealPipeline()
     Log::info("Executing real dSPM inverse pipeline with sample_audvis data...");
     const MnaGraphExecutor::Context ctx = MnaGraphExecutor::execute(m_graph);
 
-    // ── Stage 1: Verify FiffInfo from load_raw ──────────────────────────────
-    Log::info("  [1/6] Verifying load_raw::info (FiffInfo)...");
+    // ── Stage 1: Verify Info from load_raw ──────────────────────────────
+    Log::info("  [1/6] Verifying load_raw::info (Info)...");
     {
-        const auto info = result<FiffInfo>(ctx.results, "load_raw::info");
-        QVERIFY2(info != nullptr, "FiffInfo is null");
+        const auto info = result<Info>(ctx.results, "load_raw::info");
+        QVERIFY2(info != nullptr, "Info is null");
         QVERIFY2(info->nchan > 0,
                  qPrintable(QString("nchan = %1, expected > 0").arg(info->nchan)));
         QVERIFY(info->sfreq > 0.0);

@@ -53,7 +53,7 @@
 
 namespace mne
 {
-class FiffInfo;
+class Info;
 }
 
 //=============================================================================================================
@@ -84,13 +84,13 @@ struct DSPSHARED_EXPORT BridgedElectrodeParams
  * electrical distance.
  *
  * @param[in] data      Data matrix (n_channels x n_times).
- * @param[in] info      FiffInfo with channel types.
+ * @param[in] info      Info with channel types.
  *
  * @return Electrical distance matrix (n_eeg x n_eeg), with EEG channel
  *         indices stored in the order they appear in info.
  */
 DSPSHARED_EXPORT Eigen::MatrixXd computeElectricalDistance(const Eigen::MatrixXd& data,
-                                                           const mne::FiffInfo& info);
+                                                           const mne::Info& info);
 
 //=============================================================================================================
 /**
@@ -100,7 +100,7 @@ DSPSHARED_EXPORT Eigen::MatrixXd computeElectricalDistance(const Eigen::MatrixXd
  * the threshold, indicating a physical or gel bridge.
  *
  * @param[in] data      Data matrix (n_channels x n_times).
- * @param[in] info      FiffInfo with channel types.
+ * @param[in] info      Info with channel types.
  * @param[in] params    Detection parameters.
  *
  * @return List of bridged electrode pairs as (channel_index_1, channel_index_2)
@@ -108,7 +108,7 @@ DSPSHARED_EXPORT Eigen::MatrixXd computeElectricalDistance(const Eigen::MatrixXd
  */
 DSPSHARED_EXPORT std::vector<std::pair<int, int>> computeBridgedElectrodes(
     const Eigen::MatrixXd& data,
-    const mne::FiffInfo& info,
+    const mne::Info& info,
     const BridgedElectrodeParams& params = BridgedElectrodeParams());
 
 } // namespace mne

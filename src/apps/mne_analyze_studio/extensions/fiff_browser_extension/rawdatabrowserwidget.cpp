@@ -309,7 +309,7 @@ bool RawDataBrowserWidget::loadFile(const QString& filePath)
     QFile eveFile(eveCandidate);
     if (eveFile.exists()) {
         if (m_eventModel->loadEventData(eveFile)) {
-            m_eventModel->setFiffInfo(m_rawModel->fiffInfo());
+            m_eventModel->setInfo(m_rawModel->fiffInfo());
             m_eventModel->setFirstLastSample(m_rawModel->firstSample(), m_rawModel->lastSample());
             mne::Log::info("[RawDataBrowserWidget] Loaded event file: {} ( {} events)", eveCandidate.toStdString(), m_eventModel->rowCount());
             emit outputMessage(QString("Events loaded: %1 (%2 events)")

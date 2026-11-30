@@ -104,7 +104,7 @@ The documented classes this example uses most:
 #include <mne/inv/hpi/inv_hpi_model_parameters.h>
 #include <mne/inv/hpi/inv_sensor_set.h>
 #include <mne/inv/hpi/inv_signal_model.h>
-#include <mne/fiff/fiff_info.h>
+#include <mne/core/info.h>
 #include <mne/fiff/fiff_raw_data.h>
 #include <mne/math/matrix_io.h>
 #include <mne/viz/figures/canvas.h>
@@ -254,7 +254,7 @@ void draw_markers(viz::Canvas& canvas, const viz::Rect& box, const std::string& 
  * @param[in] seed        Seed of the single-coil fit of coil 1, device coordinates.
  * @param[in] single      Result of the single-coil fit of coil 1, device coordinates.
  */
-void write_coil_figure(const FiffInfo& info, const MatrixXd& digitized, const HpiFitResult& fit, const RowVector3d& seed, const RowVector3d& single)
+void write_coil_figure(const Info& info, const MatrixXd& digitized, const HpiFitResult& fit, const RowVector3d& seed, const RowVector3d& single)
 {
     const auto coils = static_cast<Index>(std::min<std::size_t>(fit.fittedCoils.size(), static_cast<std::size_t>(digitized.rows())));
     if (coils == 0 || fit.hpiFreqs.size() < static_cast<std::size_t>(coils)) {
@@ -356,7 +356,7 @@ int main(int argc, char* argv[])
     bool ok = true;
 
     FiffRawData raw((data + "/MEG/sample/test_hpiFit_raw.fif").toStdString());
-    const std::shared_ptr<FiffInfo> info = std::make_shared<FiffInfo>(raw.info);
+    const std::shared_ptr<Info> info = std::make_shared<Info>(raw.info);
     MatrixXd segment;
     MatrixXd times;
     ok &= raw.read_raw_segment(segment, times, raw.first_samp, raw.first_samp + static_cast<int>(std::ceil(0.2 * info->sfreq)));

@@ -243,7 +243,7 @@ inline bool InvSensorSet::operator!=(const InvSensorSet& b) const
 /**
  * Create a InvSensorSet struct from a channel list with specified accuracy.
  *
- * @brief Builds InvSensorSet objects from FiffInfo channel definitions, applying SSP projections and compensation
+ * @brief Builds InvSensorSet objects from Info channel definitions, applying SSP projections and compensation
  *
  * @snippet ex_inv_hpi/main.cpp inv_sensor_set_usage
  */

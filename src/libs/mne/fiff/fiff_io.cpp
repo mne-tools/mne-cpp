@@ -17,7 +17,7 @@
  * @brief    Implementation of @ref FiffIO: one-call FIFF reader/writer that dispatches to the right specialized loader per top-level block.
  *
  * Sniffs the FIFF block tree, instantiates @ref FiffRawData /
- * @ref FiffEvokedSet / @ref FiffCov / @ref FiffInfo as appropriate and
+ * @ref FiffEvokedSet / @ref FiffCov / @ref Info as appropriate and
  * returns shared pointers ready for the rest of the pipeline.
  */
 
@@ -68,7 +68,7 @@ FiffIO::FiffIO(const std::vector<std::filesystem::path>& paths)
 
 //=============================================================================================================
 
-bool FiffIO::setup_read(const std::filesystem::path& path, FiffInfo& info, std::shared_ptr<FiffDirNode>& dirTree)
+bool FiffIO::setup_read(const std::filesystem::path& path, Info& info, std::shared_ptr<FiffDirNode>& dirTree)
 {
     mne::Log::info("Opening fiff data {}...\n", mne::utf8_from_path(path));
     FiffStream stream(path);
@@ -79,7 +79,7 @@ bool FiffIO::setup_read(const std::filesystem::path& path, FiffInfo& info, std::
 
 std::shared_ptr<FiffDirNode> FiffIO::readRaw(FiffStream& stream, std::unique_ptr<mne::ByteStream> rawBytes)
 {
-    FiffInfo info;
+    Info info;
     std::shared_ptr<FiffDirNode> infoNode;
     if (!stream.open() || !stream.read_meas_info(stream.dirtree(), info, infoNode) || !infoNode) {
         mne::Log::warning("[FiffIO::read] Dir tree could not be read");

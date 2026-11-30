@@ -60,7 +60,7 @@ class SurfaceView;
 
 namespace mne
 {
-class FiffInfo;
+class Info;
 }
 
 namespace mne::scan
@@ -166,7 +166,7 @@ private:
     std::unique_ptr<mne::viz::RtRawBrowser> m_pRawBrowser;                /**< The sweep of the streamed data and its browser. */
     QPointer<mne::viz::qt::SurfaceView> m_pChannelDataView;               /**< Shows the browser of m_pRawBrowser. */
 
-    std::shared_ptr<mne::FiffInfo> m_pFiffInfo; /**< FiffInfo, which is used insteadd of ListChInfo*/
+    std::shared_ptr<mne::Info> m_pInfo; /**< Info, which is used insteadd of ListChInfo*/
 
     QPointer<QAction> m_pActionHideBad; /**< Hide bad channels. */
 

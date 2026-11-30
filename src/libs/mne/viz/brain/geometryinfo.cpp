@@ -20,7 +20,7 @@
 
 #include <mne/base/log.h>
 #include <mne/base/thread_pool.h>
-#include <mne/fiff/fiff_info.h>
+#include <mne/core/info.h>
 
 //=============================================================================================================
 // STL INCLUDES
@@ -434,7 +434,7 @@ void GeometryInfo::iterativeDijkstra(const std::shared_ptr<MatrixXd>& matOutputD
 //=============================================================================================================
 
 VectorXi GeometryInfo::filterBadChannels(const std::shared_ptr<Eigen::MatrixXd>& matDistanceTable,
-                                         const mne::FiffInfo& fiffInfo,
+                                         const mne::Info& fiffInfo,
                                          std::int32_t iSensorType)
 {
     std::vector<int> vecBadColumns;

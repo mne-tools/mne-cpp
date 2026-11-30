@@ -25,7 +25,7 @@
 //=============================================================================================================
 
 #include "dsp_global.h"
-#include <mne/fiff/fiff_info.h>
+#include <mne/core/info.h>
 #include <mne/core/projection.h>
 
 //=============================================================================================================
@@ -139,7 +139,7 @@ public:
      * @return              Sample indices (0-based) of detected R-peaks.
      */
     static std::vector<int> detectEcg(const Eigen::MatrixXd& matData,
-                                      const mne::FiffInfo& fiffInfo,
+                                      const mne::Info& fiffInfo,
                                       double dSFreq,
                                       const EcgParams& params = EcgParams());
 
@@ -158,7 +158,7 @@ public:
      * @return              Sample indices (0-based) of the detected EOG peaks.
      */
     static std::vector<int> detectEog(const Eigen::MatrixXd& matData,
-                                      const mne::FiffInfo& fiffInfo,
+                                      const mne::Info& fiffInfo,
                                       double dSFreq,
                                       const EogParams& params = EogParams());
 
@@ -179,7 +179,7 @@ public:
      * @return The projectors, or only the info projectors if no event or epoch survives.
      */
     static std::vector<mne::Projection> computeProjEcg(const Eigen::MatrixXd& matData,
-                                                       const mne::FiffInfo& fiffInfo,
+                                                       const mne::Info& fiffInfo,
                                                        double dSFreq,
                                                        const ProjParams& proj = ProjParams::ecg(),
                                                        const EcgParams& detect = EcgParams());
@@ -197,7 +197,7 @@ public:
      * @return The projectors, or only the info projectors if no event or epoch survives.
      */
     static std::vector<mne::Projection> computeProjEog(const Eigen::MatrixXd& matData,
-                                                       const mne::FiffInfo& fiffInfo,
+                                                       const mne::Info& fiffInfo,
                                                        double dSFreq,
                                                        const ProjParams& proj = ProjParams::eog(),
                                                        const EogParams& detect = EogParams());

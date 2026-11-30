@@ -18,7 +18,7 @@
 
 #include <mne/base/log.h>
 #include <mne/fiff/fiff.h>
-#include <mne/fiff/fiff_info.h>
+#include <mne/core/info.h>
 #include <mne/fwd/compute_fwd/compute_fwd_settings.h>
 #include <mne/fwd/compute_fwd/compute_fwd.h>
 #include <mne/mne/mne_forward_solution.h>
@@ -353,7 +353,7 @@ viz::Point project_sensor(const Vector3d& r, const Vector2d& center)
  * @param[in] fwd    The forward solution, free orientations.
  * @param[in] info   The measurement info with the digitizer points.
  */
-void write_dipole_field_figure(const MNEForwardSolution& fwd, const FiffInfo& info)
+void write_dipole_field_figure(const MNEForwardSolution& fwd, const Info& info)
 {
     const MatrixXd& gain = fwd.sol.data;
     if (fwd.nsource <= 0 || gain.cols() != 3 * static_cast<Index>(fwd.nsource) || fwd.src.size() != 2) {
@@ -496,15 +496,15 @@ int main(int argc, char* argv[])
     pSettings->mindist = 5.0f / 1000.0f;
     pSettings->solname = (QCoreApplication::applicationDirPath() + "/../resources/data/mne-cpp-test-data/Result/sample_audvis-meg-eeg-oct-6-fwd.fif").toStdString();
 
-    // bring in dev_head transformation and FiffInfo
+    // bring in dev_head transformation and Info
     // Init data loading and writing
     FiffRawData raw(pSettings->measname);
-    std::shared_ptr<FiffInfo> pFiffInfo = std::make_shared<FiffInfo>(raw.info);
+    std::shared_ptr<Info> pInfo = std::make_shared<Info>(raw.info);
 
-    mne::Transform meg_head_t = pFiffInfo->dev_head_t;
+    mne::Transform meg_head_t = pInfo->dev_head_t;
 
     pSettings->meg_head_t = meg_head_t;
-    pSettings->pFiffInfo = pFiffInfo;
+    pSettings->pInfo = pInfo;
 
     pSettings->checkIntegrity();
 
@@ -546,6 +546,6 @@ int main(int argc, char* argv[])
     // source, and the field of one source
     if (viz::FigureWriter::enabled() && pFwdRead) {
         write_sensitivity_figure(*pFwdRead, mne::path_from_utf8((QCoreApplication::applicationDirPath() + "/../resources/data/MNE-sample-data/subjects").toStdString()));
-        write_dipole_field_figure(*pFwdRead, *pFiffInfo);
+        write_dipole_field_figure(*pFwdRead, *pInfo);
     }
 }

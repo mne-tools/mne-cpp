@@ -89,7 +89,7 @@ FiffCov combineDefinitions(const std::vector<FiffCov>& covs, const std::vector<i
 }
 
 /** @return The MEG and EEG channels of @p info, those of an MNE-C covariance matrix (mne_ch_selection_meg_eeg). */
-StringList megEegChannels(const FiffInfo& info)
+StringList megEegChannels(const Info& info)
 {
     StringList names;
     names.reserve(info.chs.size());

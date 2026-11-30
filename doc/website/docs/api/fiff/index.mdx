@@ -32,7 +32,7 @@ flowchart TD
         Evt[FiffEvents]
     end
     subgraph Meta["Metadata"]
-        Info[FiffInfo]
+        Info[Info]
         Ch[ChannelInfo]
         Dig[DigPointSet]
         Proj[Projection]
@@ -75,8 +75,8 @@ flowchart TD
 
 | Class | Description | MNE-Python | MNE-C |
 |---|---|---|---|
-| `FiffInfo` | Complete measurement metadata: channels, sampling rate, SSP projections, CTF data, coordinate transforms, subject info, date | `mne.Info` | `mneMeasData` |
-| `FiffInfoBase` | Lightweight base class for measurement info (channel list, bads, sampling rate) | `mne.Info` (base interface) | — |
+| `Info` | Complete measurement metadata: channels, sampling rate, SSP projections, CTF data, coordinate transforms, subject info, date | `mne.Info` | `mneMeasData` |
+| `InfoBase` | Lightweight base class for measurement info (channel list, bads, sampling rate) | `mne.Info` (base interface) | — |
 | `ChannelInfo` | Per-channel metadata: name, type (MEG/EEG/STIM/…), unit, calibration, location | `mne.Info['chs'][i]` | `fiffChInfo` |
 | `ChannelPosition` | Sensor position and orientation: integration-point location + two ex/ey vectors | `mne.Info['chs'][i]['loc']` | `fiffChPos` |
 
@@ -97,7 +97,7 @@ flowchart TD
 | `Projection` | Signal Space Projection (SSP) operator — one projection vector with kind and description | `mne.Projection` | `mneProj` |
 | `Compensation` | CTF software gradient compensation data: compensation matrix and calibration | `mne.Info['comps']` | `mneCtfComp` |
 
-**Key utility methods on `FiffInfo`:**
+**Key utility methods on `Info`:**
 - `make_compensator()` — create a compensation matrix for a given grade
 - `get_current_comp()` — query active CTF compensation setting
 - `make_projector()` — build an SSP projector from active projections

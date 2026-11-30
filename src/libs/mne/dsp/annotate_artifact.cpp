@@ -19,7 +19,7 @@
 #include "connectivity_aec.h"
 #include "firfilter.h"
 #include <mne/base/log.h>
-#include <mne/fiff/fiff_info.h>
+#include <mne/core/info.h>
 #include <mne/fiff/fiff_constants.h>
 
 //=============================================================================================================
@@ -109,7 +109,7 @@ int nextFastLen(int n)
 
 FiffAnnotations mne::annotateMusclZscore(
     const MatrixXd& data,
-    const FiffInfo& info,
+    const Info& info,
     double sfreq,
     const AnnotateMusclParams& params,
     RowVectorXd* scores)
@@ -168,7 +168,7 @@ FiffAnnotations mne::annotateMusclZscore(
 
 FiffAnnotations mne::annotateAmplitude(
     const MatrixXd& data,
-    const FiffInfo& info,
+    const Info& info,
     double sfreq,
     const AnnotateAmplitudeParams& params,
     StringList* bads)

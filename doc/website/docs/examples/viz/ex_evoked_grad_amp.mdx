@@ -47,7 +47,7 @@ The documented classes this example uses most:
 | [`FiffEvokedSet`](../../api/fiff/fiff-evoked-set.mdx) | FIFF I/O |
 | [`Transform`](../../api/fiff/fiff-coord-trans.mdx) | FIFF I/O |
 | [`FiffEvoked`](../../api/fiff/fiff-evoked.mdx) | FIFF I/O |
-| [`FiffInfo`](../../api/fiff/fiff-info.mdx) | FIFF I/O |
+| [`Info`](../../api/fiff/fiff-info.mdx) | FIFF I/O |
 | [`FigureWriter`](../../api/viz/figure-writer.mdx) | Visualization |
 | [`Font`](../../api/viz/font.mdx) | Visualization |
 | [`FontLibrary`](../../api/viz/font-library.mdx) | Visualization |
@@ -150,7 +150,7 @@ namespace
  */
 void write_grad_amp_figure(const FiffEvokedSet& set, const MatrixXi& pairs, int npair)
 {
-    const FiffInfo& info = set.info;
+    const Info& info = set.info;
     const FiffEvoked& evoked = set.evoked.front();
     std::vector<int> good;
     good.reserve(static_cast<std::size_t>(npair));

@@ -16,7 +16,7 @@
 
 #include <mne/dsp/filter_chpi.h>
 
-#include <mne/fiff/fiff_info.h>
+#include <mne/core/info.h>
 #include <mne/core/channel_info.h>
 #include <mne/fiff/fiff_constants.h>
 
@@ -54,11 +54,11 @@ namespace
 {
 
 /**
- * @brief Build a minimal FiffInfo with the given number of MEG and EEG channels.
+ * @brief Build a minimal Info with the given number of MEG and EEG channels.
  */
-FiffInfo makeFiffInfo(int nMeg, int nEeg)
+Info makeInfo(int nMeg, int nEeg)
 {
-    FiffInfo info;
+    Info info;
     for (int i = 0; i < nMeg; ++i) {
         ChannelInfo ch;
         ch.kind = FIFFV_MEG_CH;
@@ -137,7 +137,7 @@ void TestDspFilterChpi::testNotchRemovesFrequency()
     // Inject a 143 Hz tone on 3 MEG channels, verify it's attenuated by >40 dB
     const double sfreq = 1000.0;
     const int nSamples = 10000;
-    FiffInfo info = makeFiffInfo(3, 1);
+    Info info = makeInfo(3, 1);
 
     MatrixXd data(4, nSamples);
     for (int ch = 0; ch < 3; ++ch) {
@@ -164,7 +164,7 @@ void TestDspFilterChpi::testMultipleFrequencies()
 {
     const double sfreq = 1000.0;
     const int nSamples = 10000;
-    FiffInfo info = makeFiffInfo(3, 0);
+    Info info = makeInfo(3, 0);
 
     MatrixXd data(3, nSamples);
     for (int ch = 0; ch < 3; ++ch) {
@@ -195,7 +195,7 @@ void TestDspFilterChpi::testLowFrequencyPreserved()
     // A 10 Hz signal should be preserved (within 1%) after notching at 143 Hz
     const double sfreq = 1000.0;
     const int nSamples = 10000;
-    FiffInfo info = makeFiffInfo(1, 0);
+    Info info = makeInfo(1, 0);
 
     MatrixXd data(1, nSamples);
     data.row(0) = sineTone(10.0, sfreq, nSamples);
@@ -220,7 +220,7 @@ void TestDspFilterChpi::testMegOnlyFiltered()
     // Default bMegOnly=true: MEG channels filtered, EEG unchanged
     const double sfreq = 1000.0;
     const int nSamples = 10000;
-    FiffInfo info = makeFiffInfo(3, 1);
+    Info info = makeInfo(3, 1);
 
     MatrixXd data(4, nSamples);
     for (int ch = 0; ch < 4; ++ch) {
@@ -248,7 +248,7 @@ void TestDspFilterChpi::testAllChannelsFiltered()
     // bMegOnly=false: all channels filtered
     const double sfreq = 1000.0;
     const int nSamples = 10000;
-    FiffInfo info = makeFiffInfo(3, 1);
+    Info info = makeInfo(3, 1);
 
     MatrixXd data(4, nSamples);
     for (int ch = 0; ch < 4; ++ch) {
@@ -276,7 +276,7 @@ void TestDspFilterChpi::testEmptyFrequencyList()
     // Empty frequency list → data unchanged
     const double sfreq = 1000.0;
     const int nSamples = 1000;
-    FiffInfo info = makeFiffInfo(2, 0);
+    Info info = makeInfo(2, 0);
 
     MatrixXd data(2, nSamples);
     data.row(0) = sineTone(143.0, sfreq, nSamples);
@@ -297,7 +297,7 @@ void TestDspFilterChpi::testInvalidFrequency()
     // Frequency > Nyquist → skipped with warning, data unchanged for that frequency
     const double sfreq = 1000.0;
     const int nSamples = 5000;
-    FiffInfo info = makeFiffInfo(1, 0);
+    Info info = makeInfo(1, 0);
 
     MatrixXd data(1, nSamples);
     data.row(0) = sineTone(10.0, sfreq, nSamples);
@@ -318,7 +318,7 @@ void TestDspFilterChpi::testAutoDetectFallback()
     // The overload without frequencies takes those of the HPI coils in the info
     const double sfreq = 1000.0;
     const int nSamples = 10000;
-    FiffInfo info = makeFiffInfo(2, 0);
+    Info info = makeInfo(2, 0);
 
     MatrixXd data(2, nSamples);
     data.row(0) = sineTone(143.0, sfreq, nSamples);
@@ -342,7 +342,7 @@ void TestDspFilterChpi::testNotchWidth()
     // Wider notch removes more bandwidth: compare power at freq +/- 3 Hz offset
     const double sfreq = 1000.0;
     const int nSamples = 10000;
-    FiffInfo info = makeFiffInfo(1, 0);
+    Info info = makeInfo(1, 0);
 
     // Signal at 143 Hz + sidebands at 140 Hz and 146 Hz
     MatrixXd dataNarrow(1, nSamples);

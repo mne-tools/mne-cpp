@@ -128,11 +128,11 @@ public:
 
     //=========================================================================================================
     /**
-     * setFiffInfo sets the fiff info variabel
+     * setInfo sets the fiff info variabel
      *
-     * @param[in] pFiffInfo  Fiff info variable.
+     * @param[in] pInfo  Fiff info variable.
      */
-    void setFiffInfo(const std::shared_ptr<FiffInfo>& pFiffInfo);
+    void setInfo(const std::shared_ptr<Info>& pInfo);
 
     //=========================================================================================================
     /**
@@ -153,10 +153,10 @@ public:
 
     //=========================================================================================================
     /**
-     * getFiffInfo returns the fiffinfo
+     * getInfo returns the fiffinfo
      *
      */
-    std::shared_ptr<FiffInfo> getFiffInfo() const;
+    std::shared_ptr<Info> getInfo() const;
 
     //=========================================================================================================
     /**
@@ -238,7 +238,7 @@ private:
     QVector<int> m_dataTypes_Filtered;       /**< Filtered Vector that holds the type alues for each loaded event. */
     QVector<int> m_dataIsUserEvent_Filtered; /**< Filtered Vector that holds the flag whether the event is user defined or loaded from file. */
 
-    std::shared_ptr<FiffInfo> m_pFiffInfo; /**< Fiff info of whole fiff file. */
+    std::shared_ptr<Info> m_pInfo; /**< Fiff info of whole fiff file. */
 
     int m_iFirstSample;         /**< The first/starting sample of the fiff data file. */
     int m_iLastSample;          /**< The last/ending sample of the fiff data file. */

@@ -42,7 +42,7 @@
 #include <mne/mne/mne_epoch_data_list.h>
 #include <mne/fiff/fiff_evoked_set.h>
 #include <mne/fiff/fiff_evoked.h>
-#include <mne/fiff/fiff_info.h>
+#include <mne/core/info.h>
 #include <events/eventmanager.h>
 #include <mne/base/thread_pool.h>
 
@@ -78,7 +78,7 @@ using namespace mne;
 Averaging::Averaging()
 : m_pFiffRawModel(nullptr)
 , m_pTriggerList(nullptr)
-, m_pFiffInfo(nullptr)
+, m_pInfo(nullptr)
 , m_pCommu(nullptr)
 , m_fBaselineFromS(0)
 , m_fBaselineToS(0)
@@ -317,12 +317,12 @@ void Averaging::onModelChanged(QSharedPointer<mne::analyze::AbstractModel> pNewM
             }
         }
         auto pModel = qSharedPointerCast<FiffRawViewModel>(pNewModel);
-        if (auto info = pModel->getFiffInfo()) {
+        if (auto info = pModel->getInfo()) {
             m_pFiffRawModel = pModel;
             loadFullGui(info);
         }
     } else if (pNewModel->getType() == MODEL_TYPE::ANSHAREDLIB_AVERAGING_MODEL) {
-        loadFullGui(qSharedPointerCast<AveragingDataModel>(pNewModel)->getFiffInfo());
+        loadFullGui(qSharedPointerCast<AveragingDataModel>(pNewModel)->getInfo());
         onNewAveragingModel(qSharedPointerCast<AveragingDataModel>(pNewModel));
     }
 }
@@ -411,7 +411,7 @@ void Averaging::computeAverage()
         std::shared_ptr<mne::FiffEvokedSet> pEvokedSet = this->averageCalculation(*this->m_pFiffRawModel->getFiffIO()->raw.front().get(),
                                                                                   m_pFiffRawModel->getEventModel()->getEventMatrix(),
                                                                                   m_filterKernel,
-                                                                                  *m_pFiffRawModel->getFiffInfo());
+                                                                                  *m_pFiffRawModel->getInfo());
         if (pThis) {
             QMetaObject::invokeMethod(pThis, &Averaging::createNewAverage, Qt::QueuedConnection);
         }
@@ -424,7 +424,7 @@ void Averaging::computeAverage()
 std::shared_ptr<mne::FiffEvokedSet> Averaging::averageCalculation(const mne::FiffRawData& FiffRaw,
                                                                   MatrixXi matEvents,
                                                                   mne::FilterKernel filterKernel,
-                                                                  mne::FiffInfo fiffInfo)
+                                                                  mne::Info fiffInfo)
 {
     std::map<std::string, double> mapReject;
     mapReject.emplace("eog", 300e-06);
@@ -492,11 +492,11 @@ void Averaging::createNewAverage()
 
 //=============================================================================================================
 
-void Averaging::loadFullGui(std::shared_ptr<mne::FiffInfo> pInfo)
+void Averaging::loadFullGui(std::shared_ptr<mne::Info> pInfo)
 {
-    m_pFiffInfo = pInfo;
-    m_pAverageLayout->set_info(m_pFiffInfo);
-    m_pButterfly->set_info(m_pFiffInfo);
+    m_pInfo = pInfo;
+    m_pAverageLayout->set_info(m_pInfo);
+    m_pButterfly->set_info(m_pInfo);
 
     if (m_bLoaded) {
         return;
@@ -515,7 +515,7 @@ void Averaging::loadFullGui(std::shared_ptr<mne::FiffInfo> pInfo)
     const QPointer<Averaging> self(this);
 
     //Modality selection
-    auto pModalitySelection = std::make_shared<mne::viz::ModalitySelectionPanel>(m_pFiffInfo->chs);
+    auto pModalitySelection = std::make_shared<mne::viz::ModalitySelectionPanel>(m_pInfo->chs);
     pModalitySelection->set_callback([self](const std::map<std::string, bool>& modalities) {
         if (self) {
             self->m_pButterfly->set_modality_map(modalities);

@@ -87,7 +87,7 @@ namespace AverageModelRoles
 enum ItemRole
 {
     GetAverageData = Qt::UserRole + 1001,
-    GetFiffInfo = Qt::UserRole + 1002,
+    GetInfo = Qt::UserRole + 1002,
     GetAspectKind = Qt::UserRole + 1003,
     GetFirstSample = Qt::UserRole + 1004,
     GetLastSample = Qt::UserRole + 1005,

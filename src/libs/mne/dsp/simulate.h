@@ -42,7 +42,7 @@ class InvSourceEstimate;
 namespace mne
 {
 class FiffEvoked;
-class FiffInfo;
+class Info;
 class FiffCov;
 }
 namespace mne
@@ -131,7 +131,7 @@ DSPSHARED_EXPORT mne::InvSourceEstimate simulateStcFromWaveforms(
 DSPSHARED_EXPORT mne::FiffEvoked simulateEvoked(
     const mne::MNEForwardSolution& fwd,
     const mne::InvSourceEstimate& stc,
-    const mne::FiffInfo& info,
+    const mne::Info& info,
     const mne::FiffCov& noiseCov,
     int nave = 1,
     int seed = 42);
@@ -151,7 +151,7 @@ DSPSHARED_EXPORT mne::FiffEvoked simulateEvoked(
 DSPSHARED_EXPORT mne::FiffEvoked simulateEvokedNoiseless(
     const mne::MNEForwardSolution& fwd,
     const mne::InvSourceEstimate& stc,
-    const mne::FiffInfo& info);
+    const mne::Info& info);
 
 } // namespace mne
 

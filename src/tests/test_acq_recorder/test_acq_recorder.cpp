@@ -7,7 +7,7 @@
  * @author   Christoph Dinh <christoph.dinh@mne-cpp.org>
  * @since    3.0.0
  * @date     November 2026
- * @brief    Tests for the FIFF bridge of mne_acq: FiffInfo conversion and AcqRecorder.
+ * @brief    Tests for the FIFF bridge of mne_acq: Info conversion and AcqRecorder.
  *
  * Every recording is read back by MNE-CPP and, through check_recording.py, by mne.io.read_raw_fif with
  * warnings as errors; the data must equal what a second Lossless reader of the same stream returned, times
@@ -357,7 +357,7 @@ class TestAcqRecorder : public QObject
 
 private slots:
     void initTestCase();
-    void convertsFiffInfo();
+    void convertsInfo();
     void refusesInfoWithoutFiff();
     void recordsNativeFormats_data();
     void recordsNativeFormats();
@@ -507,10 +507,10 @@ QJsonObject TestAcqRecorder::spec(const Recorded& r, const QString& fif, std::si
 
 //=============================================================================================================
 
-void TestAcqRecorder::convertsFiffInfo()
+void TestAcqRecorder::convertsInfo()
 {
     // From FIFF and back: every channel field and the measurement info survive.
-    FiffInfo fiff;
+    Info fiff;
     fiff.sfreq = 600.0f;
     fiff.linefreq = 50.0f;
     fiff.highpass = 0.1f;
@@ -537,7 +537,7 @@ void TestAcqRecorder::convertsFiffInfo()
         fiff.ch_names.push_back(ch.ch_name);
     }
     fiff.nchan = 5;
-    const AcqStreamInfo info = fromFiffInfo(fiff, AcqSampleFormat::Int32);
+    const AcqStreamInfo info = fromInfo(fiff, AcqSampleFormat::Int32);
     QCOMPARE(info.format, AcqSampleFormat::Int32);
     QCOMPARE(info.channelCount(), std::size_t(5));
     QCOMPARE(info.channels[0].kind, AcqChannelKind::Meg);
@@ -548,7 +548,7 @@ void TestAcqRecorder::convertsFiffInfo()
     QCOMPARE(info.channels[2].scale, static_cast<double>(fiff.chs[2].cal) * 2.0);
     QCOMPARE(info.extensions.size(), std::size_t(1));
 
-    auto back = toFiffInfo(info);
+    auto back = toInfo(info);
     QVERIFY(back);
     QCOMPARE(back->nchan, 5);
     QCOMPARE(back->sfreq, 600.0f);
@@ -573,7 +573,7 @@ void TestAcqRecorder::convertsFiffInfo()
     AcqStreamInfo edited = info;
     edited.channels[1].scale = 0.25;
     edited.channels[1].unitExponent = -3;
-    auto changed = toFiffInfo(edited);
+    auto changed = toInfo(edited);
     QVERIFY(changed);
     QCOMPARE(changed->chs[1].cal, 0.25e-3f);
     QCOMPARE(changed->chs[1].range, 1.0f);
@@ -582,7 +582,7 @@ void TestAcqRecorder::convertsFiffInfo()
     // A damaged payload is reported rather than half applied.
     AcqStreamInfo corrupt = info;
     corrupt.extensions[0].data.resize(10);
-    QCOMPARE(toFiffInfo(corrupt).error().code(), AcqErrorCode::InvalidParameter);
+    QCOMPARE(toInfo(corrupt).error().code(), AcqErrorCode::InvalidParameter);
 }
 
 //=============================================================================================================
@@ -607,7 +607,7 @@ void TestAcqRecorder::refusesInfoWithoutFiff()
     marker.kind = AcqChannelKind::Marker;
     marker.unit = AcqUnit::None;
     info.channels.push_back(marker);
-    auto fiff = toFiffInfo(info);
+    auto fiff = toInfo(info);
     QVERIFY(fiff);
     QCOMPARE(fiff->chs[0].kind, FIFFV_EEG_CH);
     QCOMPARE(fiff->chs[0].chpos.coil_type, FIFFV_COIL_EEG);
@@ -626,10 +626,10 @@ void TestAcqRecorder::refusesInfoWithoutFiff()
     // FIFF has no complex or segmented raw data.
     AcqStreamInfo complex = info;
     complex.format = AcqSampleFormat::ComplexInt16;
-    QCOMPARE(toFiffInfo(complex).error().code(), AcqErrorCode::UnsupportedFormat);
+    QCOMPARE(toInfo(complex).error().code(), AcqErrorCode::UnsupportedFormat);
     AcqStreamInfo segmented = info;
     segmented.segmentation.mode = AcqSegmentation::Mode::Triggered;
-    QCOMPARE(toFiffInfo(segmented).error().code(), AcqErrorCode::UnsupportedFormat);
+    QCOMPARE(toInfo(segmented).error().code(), AcqErrorCode::UnsupportedFormat);
 }
 
 //=============================================================================================================

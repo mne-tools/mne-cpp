@@ -46,7 +46,7 @@ namespace mne
 
 //=============================================================================================================
 /**
- * @brief Fixed-length epoching result: the (nepoch × nchan × nsamples) data stack plus the matching @ref FiffInfo.
+ * @brief Fixed-length epoching result: the (nepoch × nchan × nsamples) data stack plus the matching @ref Info.
  *
  * Returned by the static epoch-cutting helpers of @ref FiffEpochs.
  * Mirrors the @c mne.EpochsArray construction return value in

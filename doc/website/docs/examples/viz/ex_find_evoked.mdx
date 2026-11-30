@@ -194,7 +194,7 @@ void place(DisplayList& figure, const DisplayList& part, double x, double y)
  */
 void write_butterfly_figure(const FiffEvokedSet& set, const std::string& file)
 {
-    const FiffInfo& info = set.info;
+    const Info& info = set.info;
     // Every channel relative to its mean before the stimulus, as mne.viz.plot_evoked shows it with baseline=(None, 0)
     std::vector<Eigen::MatrixXd> corrected;
     corrected.reserve(set.evoked.size());

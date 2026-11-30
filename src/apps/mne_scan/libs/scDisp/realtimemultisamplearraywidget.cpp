@@ -33,7 +33,7 @@
 #include <mne/viz/panels/trigger_detection_panel.h>
 #include <scMeas/realtimemultisamplearray.h>
 #include <mne/dsp/filterkernel.h>
-#include <mne/fiff/fiff_info.h>
+#include <mne/core/info.h>
 
 //=============================================================================================================
 // QT INCLUDES
@@ -107,8 +107,8 @@ void RealTimeMultiSampleArrayWidget::update(mne::scan::Measurement::SPtr pMeasur
     }
 
     if (m_pRTMSA) {
-        if (m_pRTMSA->isChInit() && !m_pFiffInfo) {
-            m_pFiffInfo = m_pRTMSA->info();
+        if (m_pRTMSA->isChInit() && !m_pInfo) {
+            m_pInfo = m_pRTMSA->info();
             m_iMaxFilterTapSize = m_pRTMSA->getMultiSampleArray().first().cols();
 
             if (!m_bDisplayWidgetsInitialized) {
@@ -125,7 +125,7 @@ void RealTimeMultiSampleArrayWidget::update(mne::scan::Measurement::SPtr pMeasur
 
 void RealTimeMultiSampleArrayWidget::initDisplayControllWidgets()
 {
-    if (m_pFiffInfo) {
+    if (m_pInfo) {
         //Create the sweep view and set layout
         m_pRawBrowser = std::make_unique<viz::RtRawBrowser>();
         m_pChannelDataView = new SurfaceView(this);
@@ -163,7 +163,7 @@ void RealTimeMultiSampleArrayWidget::initDisplayControllWidgets()
         QString sRTMSAWName = m_pRTMSA->getName();
 
         m_pChannelDataView->show();
-        m_pRawBrowser->init(m_pFiffInfo);
+        m_pRawBrowser->init(m_pInfo);
         m_pRawBrowser->source().load_sphara((QCoreApplication::applicationDirPath() + QString("/../resources/mne_scan/plugins/noisereduction/SPHARA")).toStdString());
 
         if (settings.value(QString("RTMSAW/showHideBad"), false).toBool()) {
@@ -171,7 +171,7 @@ void RealTimeMultiSampleArrayWidget::initDisplayControllWidgets()
         }
 
         //Init channel selection manager
-        m_pChannelInfoModel = std::make_shared<ChannelInfoModel>(m_pFiffInfo,
+        m_pChannelInfoModel = std::make_shared<ChannelInfoModel>(m_pInfo,
                                                                  this);
 
         // The panel reports to the views and the channel info model before its window restores the stored files
@@ -211,7 +211,7 @@ void RealTimeMultiSampleArrayWidget::initDisplayControllWidgets()
         };
 
         // Quick control scaling
-        auto pScaling = std::make_shared<viz::ScalingPanel>(m_pFiffInfo->get_channel_types());
+        auto pScaling = std::make_shared<viz::ScalingPanel>(m_pInfo->get_channel_types());
         pScaling->set_callback([self](const std::map<int, float>& scaleMap) {
             if (self) {
                 self->m_pRawBrowser->set_scale_map(scaleMap);
@@ -295,8 +295,8 @@ void RealTimeMultiSampleArrayWidget::initDisplayControllWidgets()
         };
         m_pRawBrowser->set_callbacks(std::move(browserCallbacks));
 
-        if (m_pFiffInfo) {
-            triggers->init(*m_pFiffInfo);
+        if (m_pInfo) {
+            triggers->init(*m_pInfo);
         }
 
         emit displayControlWidgetsChanged(lControlWidgets, sRTMSAWName);

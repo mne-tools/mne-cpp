@@ -26,6 +26,7 @@
 #include <mne/fiff/fiff_stream.h>
 #include <mne/network/tcp_server.h>
 #include <mne/network/tcp_socket.h>
+#include <mne/fiff/fiff_info_io.h>
 
 //=============================================================================================================
 // QT INCLUDES
@@ -130,14 +131,14 @@ QString send(mne::TcpSocket& socket, const QString& line)
 
 /**
  * Serves @p info as mne_rt_server does on two consecutive local ports: the data client gets id 1, "measinfo 1"
- * the bytes of FiffInfo::writeToStream, every command the reply "ok".
+ * the bytes of write_meas_info(), every command the reply "ok".
  */
 class MeasInfoServer
 {
 public:
-    explicit MeasInfoServer(const FiffInfo& info)
+    explicit MeasInfoServer(const Info& info)
     {
-        m_info = tagBytes([&info](FiffStream& out) { info.writeToStream(out); });
+        m_info = tagBytes([&info](FiffStream& out) { write_meas_info(out, info); });
         for (quint16 port = 40217; port < 40417 && m_port == 0; port += 2) {
             auto commands = mne::TcpServer::listen("127.0.0.1", port);
             if (!commands) {
@@ -421,7 +422,7 @@ void TestRtServerFiffReplay::readsTheMeasurementInfo()
     // What the server writes of a measurement info reaches the client field by field
     QFETCH(bool, withProjector);
     FiffRawData rawData(QStringLiteral(MNE_CTF_COMP_DATA_DIR "/ctf_grade1_raw.fif").toStdString());
-    FiffInfo info = rawData.info;
+    Info info = rawData.info;
     QCOMPARE(info.nchan, 36);
     QCOMPARE(info.comps.size(), 5);
     QCOMPARE(info.dig.size(), 3);
@@ -448,9 +449,9 @@ void TestRtServerFiffReplay::readsTheMeasurementInfo()
     server.serve();
     client.join();
     QVERIFY2(device, device ? "" : device.error().text().c_str());
-    const auto converted = mne::toFiffInfo(*device->stream().info());
+    const auto converted = mne::toInfo(*device->stream().info());
     QVERIFY2(converted, converted ? "" : converted.error().text().c_str());
-    const FiffInfo& got = *converted;
+    const Info& got = *converted;
 
     QCOMPARE(got.nchan, info.nchan);
     QCOMPARE(got.ch_names, info.ch_names);
@@ -536,9 +537,9 @@ void TestRtServerFiffReplay::streamsTheFile()
 
     // The measurement info the client gets is the file's, at the accelerated rate and calibrated
     FiffRawData raw(file.toStdString());
-    const auto converted = mne::toFiffInfo(*device->stream().info());
+    const auto converted = mne::toInfo(*device->stream().info());
     QVERIFY2(converted, converted ? "" : converted.error().text().c_str());
-    const FiffInfo& got = *converted;
+    const Info& got = *converted;
     QCOMPARE(got.nchan, raw.info.nchan);
     QCOMPARE(got.ch_names, raw.info.ch_names);
     for (int k = 0; k < raw.info.nchan; ++k) {
@@ -778,8 +779,8 @@ void TestRtServerFiffReplay::servesTheDataPort()
     const QString selected = "\tconvert alias '" + name + "' => 0\r\n\tselect FiffStreamClient 0\r\n";
     QCOMPARE(send(command, "measinfo " + name), selected + "\tsend measurement info to FiffStreamClient (ID: 0)\r\n\n");
     FiffRawData raw(file.toStdString());
-    const QByteArray expectedInfo = tagBytes([&raw](FiffStream& out) { raw.info.writeToStream(out); });
-    // Tag by tag the bytes of FiffInfo::writeToStream, but for the time of the new block id, taken when written
+    const QByteArray expectedInfo = tagBytes([&raw](FiffStream& out) { write_meas_info(out, raw.info); });
+    // Tag by tag the bytes of write_meas_info(), but for the time of the new block id, taken when written
     QByteArray info;
     while (info.size() < expectedInfo.size()) {
         const std::optional<WireTag> tag = readTag(data, kWait);

@@ -100,7 +100,7 @@ bool near(double value, double expected, double relTol)
  * @param[in] r0         Centre of the sphere model.
  * @param[in] scalp      Scalp radius of the sphere model.
  */
-void write_model_figure(const std::filesystem::path& bemPath, const mne::Transform& mriHead, const FiffInfo& info, const Vector3f& rd, const Vector3f& q,
+void write_model_figure(const std::filesystem::path& bemPath, const mne::Transform& mriHead, const Info& info, const Vector3f& rd, const Vector3f& q,
                         const Vector3f& r0, float scalp)
 {
     const MNEBem bem(bemPath);
@@ -198,7 +198,7 @@ viz::Point project_sensor(const Vector3d& r, const Vector2d& center)
  * @param[in] sphere   Field per A m of the sphere model, one value per channel.
  * @param[in] bem      Field per A m of the BEM.
  */
-void write_field_figure(const FiffInfo& info, const std::vector<ChannelInfo>& meg, const VectorXf& sphere, const VectorXf& bem)
+void write_field_figure(const Info& info, const std::vector<ChannelInfo>& meg, const VectorXf& sphere, const VectorXf& bem)
 {
     float radius = 0.0f;
     const Vector3f originHead = viz::SensorFieldMapper::fitSphereOrigin(info, &radius);
@@ -370,7 +370,7 @@ int main(int argc, char* argv[])
     settings->labels = {label.toStdU16String()};
     settings->nlabel = 1;
     settings->solname = tmp.filePath("V1-fwd.fif").toStdString();
-    settings->pFiffInfo = std::make_shared<FiffInfo>(raw.info);
+    settings->pInfo = std::make_shared<Info>(raw.info);
     settings->checkIntegrity();
     auto fwd = std::make_shared<ComputeFwd>(settings)->calculateFwd();
     const std::filesystem::path solPath = mne::path_from_utf8(settings->solname);

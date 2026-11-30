@@ -16,7 +16,7 @@
 
 #include "display_correction.h"
 #include <mne/core/compensation.h>
-#include <mne/fiff/fiff_info.h>
+#include <mne/core/info.h>
 
 //=============================================================================================================
 // STL INCLUDES
@@ -49,14 +49,14 @@ void DisplayCorrection::reset(int channels)
 
 //=============================================================================================================
 
-void DisplayCorrection::update_projection(const FiffInfo& info)
+void DisplayCorrection::update_projection(const Info& info)
 {
     m_projActive = std::ranges::any_of(info.projs, [](const Projection& proj) { return proj.active; });
 
     info.make_projector(m_proj);
 
     StringList emptyExclude;
-    const RowVectorXi bads = info.bads.empty() ? RowVectorXi() : FiffInfoBase::pick_channels(info.ch_names, info.bads, emptyExclude);
+    const RowVectorXi bads = info.bads.empty() ? RowVectorXi() : InfoBase::pick_channels(info.ch_names, info.bads, emptyExclude);
     for (Index j = 0; j < bads.size(); ++j) {
         if (bads[j] < m_proj.cols()) {
             m_proj.col(bads[j]).setZero();
@@ -69,7 +69,7 @@ void DisplayCorrection::update_projection(const FiffInfo& info)
 
 //=============================================================================================================
 
-void DisplayCorrection::update_compensator(const FiffInfo& info, int to)
+void DisplayCorrection::update_compensator(const Info& info, int to)
 {
     m_compActive = to != 0;
 

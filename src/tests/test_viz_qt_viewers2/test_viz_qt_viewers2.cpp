@@ -64,7 +64,7 @@
 #include <mne/viz/backends/qt/viewers/helpers/mneoperator.h>
 #include <mne/viz/backends/qt/viewers/helpers/selectionitem.h>
 #include <mne/viz/backends/qt/viewers/helpers/channeldatamodel.h>
-#include <mne/fiff/fiff_info.h>
+#include <mne/core/info.h>
 #include <mne/core/channel_info.h>
 #include <mne/core/transform.h>
 #include <mne/fiff/fiff_evoked_set.h>
@@ -161,9 +161,9 @@ void answerNextModal(const std::function<void(QWidget*)>& fn)
     });
 }
 
-std::shared_ptr<FiffInfo> createBrowserTestInfo()
+std::shared_ptr<Info> createBrowserTestInfo()
 {
-    std::shared_ptr<FiffInfo> info(new FiffInfo);
+    std::shared_ptr<Info> info(new Info);
     info->sfreq = 1000.0f;
     info->nchan = 4;
     info->ch_names = {"MEG 0111", "MEG 0112", "MEG 0113", "STI 014"};
@@ -425,7 +425,7 @@ private slots:
 
     //=========================================================================================================
     /**
-     * Verifies that ChannelInfoModel constructs with a FiffInfo, rowCount and
+     * Verifies that ChannelInfoModel constructs with a Info, rowCount and
      * columnCount return sensible values, and basic data() queries do not crash.
      */
     void channelInfoModel_basics();
@@ -1679,7 +1679,7 @@ void TestVizQtViewers2::channelSelectionPanel_inPanelWidget()
 
     auto info = createBrowserTestInfo();
     auto infoModel = std::make_shared<ChannelInfoModel>();
-    infoModel->setFiffInfo(info);
+    infoModel->setInfo(info);
     const QString settingsPath = QStringLiteral("test_viz_qt_viewers2_selection");
     QSettings(QStringLiteral("MNECPP")).remove(settingsPath);
 
@@ -1930,7 +1930,7 @@ void TestVizQtViewers2::butterflyPanel_drawsAveragesAcrossTheFullWidth()
     panel->set_callbacks(std::move(callbacks));
     PanelWidget view(panel, QStringLiteral("test_viz_qt_viewers2_butterfly"));
     view.resize(400, 200);
-    panel->set_info(std::make_shared<FiffInfo>(set->info));
+    panel->set_info(std::make_shared<Info>(set->info));
     panel->set_evoked(model->evokedAverages(), model->butterflyTiming());
     panel->set_scale_map({{FIFF_UNIT_T, 1e-12f}});
     panel->set_modality_map(std::map<std::string, bool>{{"MAG", true}});
@@ -1998,7 +1998,7 @@ void TestVizQtViewers2::butterflyPanel_drawsAveragesAcrossTheFullWidth()
 void TestVizQtViewers2::spectrumPanel_inPanelWidget()
 {
     // 4 channels at 1000 Hz, 101 bins up to 500 Hz; channel 0 peaks at 100 Hz (bin 20)
-    std::shared_ptr<FiffInfo> info = createBrowserTestInfo();
+    std::shared_ptr<Info> info = createBrowserTestInfo();
     Eigen::MatrixXd psd = Eigen::MatrixXd::Constant(4, 101, 1.0);
     for (int b = 0; b < 101; ++b) {
         psd(0, b) = 1.0 + 9.0 * std::exp(-0.5 * std::pow((b - 20) / 2.0, 2));
@@ -2086,7 +2086,7 @@ void TestVizQtViewers2::averageLayoutPanel_drawsEachChannelsAverage()
     set->evoked.push_back(evoked);
     auto model = std::make_shared<EvokedSetModel>();
     model->setEvokedSet(set);
-    auto pInfo = std::make_shared<FiffInfo>(set->info);
+    auto pInfo = std::make_shared<Info>(set->info);
 
     auto panel = std::make_shared<mne::viz::AverageLayoutPanel>();
     PanelWidget view(panel, QStringLiteral("test_viz_qt_viewers2_average_layout"));
@@ -2374,7 +2374,7 @@ void TestVizQtViewers2::channelInfoModel_columnsRolesAndLayoutMapping()
 
 void TestVizQtViewers2::channelInfoModel_basics()
 {
-    // Default constructor — no FiffInfo channels, no threads
+    // Default constructor — no Info channels, no threads
     ChannelInfoModel model;
 
     QVERIFY(model.rowCount() >= 0);
@@ -2410,13 +2410,13 @@ void TestVizQtViewers2::channelInfoModel_basics()
     QMultiMap<int, std::shared_ptr<MNEOperator>> emptyOps;
     model.assignedOperatorsChanged(emptyOps);
 
-    // clearModel — resets to empty FiffInfo state
+    // clearModel — resets to empty Info state
     model.clearModel();
     QVERIFY(model.rowCount() == 0);
 
-    // setFiffInfo with empty FiffInfo — calls mapLayoutToChannels (no channels)
-    std::shared_ptr<FiffInfo> pInfo(new FiffInfo);
-    model.setFiffInfo(pInfo);
+    // setInfo with empty Info — calls mapLayoutToChannels (no channels)
+    std::shared_ptr<Info> pInfo(new Info);
+    model.setInfo(pInfo);
 
     QApplication::processEvents();
 }
@@ -2752,7 +2752,7 @@ void TestVizQtViewers2::sensorLayoutFigure_zoomPanAndSelect()
 
 void TestVizQtViewers2::channelDataModel_bufferDetrendAndDecimation()
 {
-    std::shared_ptr<FiffInfo> info(new FiffInfo);
+    std::shared_ptr<Info> info(new Info);
     const QVector<std::pair<int, int>> kinds = {{FIFFV_MEG_CH, FIFF_UNIT_T_M}, {FIFFV_MEG_CH, FIFF_UNIT_T}, {FIFFV_EEG_CH, FIFF_UNIT_V}, {FIFFV_EOG_CH, FIFF_UNIT_V}, {FIFFV_ECG_CH, FIFF_UNIT_V}, {FIFFV_EMG_CH, FIFF_UNIT_V}, {FIFFV_STIM_CH, FIFF_UNIT_NONE}, {FIFFV_MISC_CH, FIFF_UNIT_NONE}};
     info->sfreq = 500.0f;
     info->nchan = kinds.size();
@@ -2795,7 +2795,7 @@ void TestVizQtViewers2::channelDataModel_bufferDetrendAndDecimation()
         QVERIFY2(sameScale(model.channelInfo(i).amplitudeMax, userScales[i]), qPrintable(labels[i]));
     }
 
-    // Bad flags round-trip into the FiffInfo
+    // Bad flags round-trip into the Info
     model.setChannelBad(2, false);
     model.setChannelBad(5, true);
     model.setChannelBad(5, true);

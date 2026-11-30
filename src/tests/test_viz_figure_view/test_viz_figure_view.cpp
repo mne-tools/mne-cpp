@@ -18,7 +18,7 @@
 #include "../common/scene_golden.h"
 #include <mne/core/channel_info.h>
 #include <mne/fiff/fiff_constants.h>
-#include <mne/fiff/fiff_info.h>
+#include <mne/core/info.h>
 #include <mne/viz/figures/average_layout_figure.h>
 #include <mne/viz/figures/canvas.h>
 #include <mne/viz/figures/channel_scale.h>
@@ -370,7 +370,7 @@ void test_channel_scale()
 void test_average_layout_panel()
 {
     // Three channels: MEG 0111 (row 0), MEG 0112 (row 1, bad), EEG 001 (row 2)
-    auto info = std::make_shared<mne::FiffInfo>();
+    auto info = std::make_shared<mne::Info>();
     const char* names[] = {"MEG 0111", "MEG 0112", "EEG 001"};
     for (int i = 0; i < 3; ++i) {
         mne::ChannelInfo ch;
@@ -473,7 +473,7 @@ bool contains(const std::vector<std::string>& list, const std::string& text)
 void test_spectrum_panel()
 {
     // 3 channels at 1000 Hz, 101 bins of 5 Hz up to 500 Hz; channel 0 peaks at 100 Hz (bin 20)
-    auto info = std::make_shared<mne::FiffInfo>();
+    auto info = std::make_shared<mne::Info>();
     const char* names[] = {"MEG 0111", "MEG 0112", "EEG 001"};
     for (const char* name : names) {
         mne::ChannelInfo ch;
@@ -574,7 +574,7 @@ void test_spectrum_panel()
 void test_butterfly_panel()
 {
     // A magnetometer, a gradiometer, an EEG and a bad EOG channel; 100 samples at 1 kHz, 20 before the stimulus
-    auto info = std::make_shared<mne::FiffInfo>();
+    auto info = std::make_shared<mne::Info>();
     const char* names[] = {"MEG 0111", "MEG 0112", "EEG 001", "EOG 001"};
     const int kinds[] = {FIFFV_MEG_CH, FIFFV_MEG_CH, FIFFV_EEG_CH, FIFFV_EOG_CH};
     const int units[] = {FIFF_UNIT_T, FIFF_UNIT_T_M, FIFF_UNIT_V, FIFF_UNIT_V};
@@ -742,7 +742,7 @@ void test_golden()
     CHECK(scene_golden::matches_png(image, GOLDEN_DIR "/figure_view.png"));
 
     // Averages of a 3 x 2 grid of EEG sensors, one of them bad
-    auto info = std::make_shared<mne::FiffInfo>();
+    auto info = std::make_shared<mne::Info>();
     Eigen::MatrixXd evoked = Eigen::MatrixXd::Zero(6, 200);
     std::vector<AverageLayoutFigure::Channel> selection;
     for (int i = 0; i < 6; ++i) {

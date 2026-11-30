@@ -19,7 +19,7 @@
 #include <mne/core/channel_name.h>
 #include <mne/base/log.h>
 #include <mne/base/string_utils.h>
-#include <mne/fiff/fiff_info.h>
+#include <mne/core/info.h>
 #include <mne/fiff/fiff_constants.h>
 #include <mne/fiff/fiff_file.h>
 
@@ -43,7 +43,7 @@ using namespace Eigen;
 /**
  * @brief Collect indices of EEG channels that are not in the bads list.
  */
-static std::vector<int> findGoodEegIndices(const FiffInfo& info)
+static std::vector<int> findGoodEegIndices(const Info& info)
 {
     std::vector<int> indices;
     for (int i = 0; i < info.nchan; ++i) {
@@ -58,7 +58,7 @@ static std::vector<int> findGoodEegIndices(const FiffInfo& info)
 /**
  * @brief Collect indices of all EEG channels (including bads).
  */
-static std::vector<int> findAllEegIndices(const FiffInfo& info)
+static std::vector<int> findAllEegIndices(const Info& info)
 {
     std::vector<int> indices;
     for (int i = 0; i < info.nchan; ++i) {
@@ -74,7 +74,7 @@ static std::vector<int> findAllEegIndices(const FiffInfo& info)
 //=============================================================================================================
 
 void mne::setEegReference(MatrixXd& data,
-                          FiffInfo& info,
+                          Info& info,
                           const StringList& refChannels,
                           bool projection)
 {
@@ -158,7 +158,7 @@ void mne::setEegReference(MatrixXd& data,
 //=============================================================================================================
 
 void mne::addReferenceChannels(MatrixXd& data,
-                               FiffInfo& info,
+                               Info& info,
                                const StringList& chNames)
 {
     if (chNames.empty()) {
@@ -207,7 +207,7 @@ void mne::addReferenceChannels(MatrixXd& data,
 //=============================================================================================================
 
 void mne::setBipolarReference(MatrixXd& data,
-                              FiffInfo& info,
+                              Info& info,
                               const StringList& anodes,
                               const StringList& cathodes,
                               bool dropOriginals)

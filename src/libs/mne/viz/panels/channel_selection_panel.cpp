@@ -21,7 +21,7 @@
 #include <mne/channels/layoutmaker.h>
 #include <mne/channels/selectionio.h>
 #include <mne/fiff/fiff_constants.h>
-#include <mne/fiff/fiff_info.h>
+#include <mne/core/info.h>
 #include <mne/mne/mne_layout.h>
 
 //=============================================================================================================

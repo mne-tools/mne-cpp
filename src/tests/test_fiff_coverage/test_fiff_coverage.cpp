@@ -19,8 +19,8 @@
 #include <mne/fiff/fiff_raw_data.h>
 #include <mne/fiff/fiff_evoked_set.h>
 #include <mne/fiff/fiff_evoked.h>
-#include <mne/fiff/fiff_info.h>
-#include <mne/fiff/fiff_info_base.h>
+#include <mne/core/info.h>
+#include <mne/core/info_base.h>
 #include <mne/core/transform.h>
 #include <mne/core/dig_point.h>
 #include <mne/core/digitizer_data.h>
@@ -237,7 +237,7 @@ void TestFiffCoverage::testReadMeasInfoBase()
     FiffStream stream(fwdPath().toStdU16String());
     QVERIFY(stream.open());
 
-    FiffInfoBase infoBase;
+    InfoBase infoBase;
     bool ok = stream.read_meas_info_base(stream.dirtree(), infoBase);
     stream.close();
 
@@ -253,7 +253,7 @@ void TestFiffCoverage::testReadMeasInfoBaseChannels()
     FiffStream stream(fwdPath().toStdU16String());
     QVERIFY(stream.open());
 
-    FiffInfoBase infoBase;
+    InfoBase infoBase;
     QVERIFY(stream.read_meas_info_base(stream.dirtree(), infoBase));
     stream.close();
 
@@ -400,7 +400,7 @@ void TestFiffCoverage::testCtfCompRoundTrip()
     QVERIFY(stream.open());
 
     std::vector<Compensation> comps;
-    FiffInfo info;
+    Info info;
     std::shared_ptr<FiffDirNode> nodeInfo;
     stream.read_meas_info(stream.dirtree(), info, nodeInfo);
     comps = info.comps;

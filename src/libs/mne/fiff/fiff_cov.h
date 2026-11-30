@@ -36,7 +36,7 @@
 #include "fiff_global.h"
 #include <mne/core/projection.h>
 #include "fiff_types.h"
-#include "fiff_info.h"
+#include <mne/core/info.h>
 #include <mne/base/error.h>
 
 //=============================================================================================================
@@ -143,7 +143,7 @@ public:
      *
      * @return the prepared noise covariance matrix.
      */
-    FiffCov prepare_noise_cov(const FiffInfo& p_info, const StringList& p_chNames) const;
+    FiffCov prepare_noise_cov(const Info& p_info, const StringList& p_chNames) const;
 
     //=========================================================================================================
     /**
@@ -161,7 +161,7 @@ public:
      *
      * @return the regularized covariance matrix.
      */
-    FiffCov regularize(const FiffInfo& p_info, double p_fMag = 0.1, double p_fGrad = 0.1, double p_fEeg = 0.1, bool p_bProj = true, StringList p_exclude = {}) const;
+    FiffCov regularize(const Info& p_info, double p_fMag = 0.1, double p_fGrad = 0.1, double p_fEeg = 0.1, bool p_bProj = true, StringList p_exclude = {}) const;
 
     //=========================================================================================================
     /**
@@ -207,7 +207,7 @@ public:
      * @return The computed noise covariance matrix, or empty FiffCov on failure.
      */
     static FiffCov compute_from_epochs(const std::vector<std::vector<Eigen::MatrixXd>>& epochs,
-                                       const FiffInfo& info,
+                                       const Info& info,
                                        bool removeMean = true);
 
     //=========================================================================================================

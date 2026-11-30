@@ -16,7 +16,7 @@
 
 #include "icawindow.h"
 
-#include <mne/fiff/fiff_info.h>
+#include <mne/core/info.h>
 #include <mne/fiff/fiff_constants.h>
 
 //=============================================================================================================
@@ -131,11 +131,11 @@ void IcaWindow::setupUi()
 //=============================================================================================================
 
 void IcaWindow::setRawData(const MatrixXd& rawData,
-                           std::shared_ptr<mne::FiffInfo> fiffInfo,
+                           std::shared_ptr<mne::Info> fiffInfo,
                            int firstSample)
 {
     m_rawData = rawData;
-    m_pFiffInfo = std::move(fiffInfo);
+    m_pInfo = std::move(fiffInfo);
     m_firstSample = firstSample;
     m_bHasResult = false;
 

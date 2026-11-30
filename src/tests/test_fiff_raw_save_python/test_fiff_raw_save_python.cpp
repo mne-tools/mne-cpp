@@ -28,7 +28,7 @@
 
 #include <mne/fiff/fiff_raw_data.h>
 #include <mne/base/string_utils.h>
-#include <mne/fiff/fiff_info.h>
+#include <mne/core/info.h>
 
 //=============================================================================================================
 // QT INCLUDES

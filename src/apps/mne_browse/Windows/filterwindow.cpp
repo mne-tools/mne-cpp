@@ -73,14 +73,14 @@ FilterWindow::~FilterWindow()
 
 //*************************************************************************************************************
 
-void FilterWindow::newFileLoaded(std::shared_ptr<FiffInfo>& pFiffInfo)
+void FilterWindow::newFileLoaded(std::shared_ptr<Info>& pInfo)
 {
     //Update min max of spin boxes to nyquist
-    if (!pFiffInfo) {
+    if (!pInfo) {
         return;
     }
 
-    double samplingFrequency = pFiffInfo->sfreq;
+    double samplingFrequency = pInfo->sfreq;
     double nyquistFrequency = samplingFrequency / 2;
 
     QSignalBlocker lowpassBlocker(ui->m_doubleSpinBox_lowpass);

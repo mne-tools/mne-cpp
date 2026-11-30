@@ -35,7 +35,7 @@
 
 namespace mne
 {
-class FiffInfo;
+class Info;
 }
 
 //=============================================================================================================
@@ -81,7 +81,7 @@ public:
     static Eigen::MatrixXd makeCorticalMap(
         const MNEForwardSolution& fwd,
         const MNEInverseOperator& inv,
-        const mne::FiffInfo& info);
+        const mne::Info& info);
 
     MNECorticalMap() = delete;
 };

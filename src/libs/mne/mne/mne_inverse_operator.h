@@ -41,7 +41,7 @@
 #include <mne/core/named_matrix.h>
 #include <mne/core/projection.h>
 #include <mne/fiff/fiff_cov.h>
-#include <mne/fiff/fiff_info.h>
+#include <mne/core/info.h>
 
 //=============================================================================================================
 // EIGEN INCLUDES
@@ -160,7 +160,7 @@ public:
      * @param[in] fixed              If true, use fixed source orientations normal to the cortical mantle.
      * @param[in] limit_depth_chs    If true, restrict depth weighting to gradiometers (or magnetometers/EEG as fallback).
      */
-    MNEInverseOperator(const mne::FiffInfo& info,
+    MNEInverseOperator(const mne::Info& info,
                        const MNEForwardSolution& forward,
                        const mne::FiffCov& noiseCov,
                        float loose = 0.2f,
@@ -200,7 +200,7 @@ public:
      *
      * @return true if all channels match, false otherwise.
      */
-    bool check_ch_names(const mne::FiffInfo& info) const;
+    bool check_ch_names(const mne::Info& info) const;
 
     //=========================================================================================================
     /**
@@ -259,7 +259,7 @@ public:
      *
      * @return Assembled inverse operator.
      */
-    static MNEInverseOperator make_inverse_operator(const mne::FiffInfo& info,
+    static MNEInverseOperator make_inverse_operator(const mne::Info& info,
                                                     MNEForwardSolution forward,
                                                     const mne::FiffCov& noiseCov,
                                                     float loose = 0.2f,
@@ -328,7 +328,7 @@ public:
     friend std::ostream& operator<<(std::ostream& out, const MNEInverseOperator& inv);
 
 public:
-    mne::FiffInfoBase info;                /**< Lightweight measurement info (channel names, types, etc.). */
+    mne::InfoBase info;                    /**< Lightweight measurement info (channel names, types, etc.). */
     mne::fiff_int_t methods = -1;          /**< Modality flag: FIFFV_MNE_MEG, _EEG, or _MEG_EEG. */
     mne::fiff_int_t source_ori = -1;       /**< Source orientation constraint (FIFFV_MNE_FREE_ORI / FIXED_ORI). */
     mne::fiff_int_t nsource = -1;          /**< Number of source-space points. */

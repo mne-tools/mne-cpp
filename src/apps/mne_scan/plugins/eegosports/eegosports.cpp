@@ -163,7 +163,7 @@ std::string EEGoSports::uri() const
 
 //=============================================================================================================
 
-void EEGoSports::applyElectrodeLayout(FiffInfo& info) const
+void EEGoSports::applyElectrodeLayout(Info& info) const
 {
     const auto layout = readLayout(m_sElcFilePath);
     if (!layout) {
@@ -241,7 +241,7 @@ bool EEGoSports::start()
         return true;
     }
 
-    auto fiffInfo = mne::toFiffInfo(*m_device.stream().info());
+    auto fiffInfo = mne::toInfo(*m_device.stream().info());
     auto reader = m_device.stream().reader(mne::AcqReader::ReadMode::Lossless);
     if (!fiffInfo || !reader) {
         Log::warning("[EEGoSports::start] {}", QString::fromStdString((fiffInfo ? reader.error() : fiffInfo.error()).text()).toStdString());
@@ -251,7 +251,7 @@ bool EEGoSports::start()
     applyElectrodeLayout(*fiffInfo);
 
     //The user can change the channels between runs, so the measurement is set up here and not in init()
-    m_pRMTSA_EEGoSports->measurementData()->initFromFiffInfo(std::make_shared<FiffInfo>(std::move(*fiffInfo)));
+    m_pRMTSA_EEGoSports->measurementData()->initFromInfo(std::make_shared<Info>(std::move(*fiffInfo)));
     m_pRMTSA_EEGoSports->measurementData()->setMultiArraySize(1);
 
     if (mne::AcqError e = m_device.start(); !e.ok()) {

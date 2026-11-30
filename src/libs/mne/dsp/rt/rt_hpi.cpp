@@ -45,7 +45,7 @@ using namespace Eigen;
 // DEFINE MEMBER METHODS
 //=============================================================================================================
 
-RtHpi::RtHpi(std::shared_ptr<FiffInfo> info, Settings settings)
+RtHpi::RtHpi(std::shared_ptr<Info> info, Settings settings)
 : m_info(std::move(info))
 , m_settings(std::move(settings))
 , m_updater(m_info)
@@ -162,7 +162,7 @@ void RtHpi::order_coil_frequencies()
 
 //=============================================================================================================
 
-void RtHpi::set_info(std::shared_ptr<FiffInfo> info)
+void RtHpi::set_info(std::shared_ptr<Info> info)
 {
     m_info = std::move(info);
     m_updater.checkForUpdate(m_info);

@@ -47,7 +47,7 @@ struct ScaleSpec
 {
     int id;            /**< Channel kind, or unit of MEG channels. */
     const char* key;   /**< Field and settings key. */
-    const char* type;  /**< Channel type as named by FiffInfo::get_channel_types(). */
+    const char* type;  /**< Channel type as named by Info::get_channel_types(). */
     const char* label; /**< Label of the field. */
     const char* unit;  /**< Unit shown after the number. */
     double factor;     /**< SI value of one shown unit. */

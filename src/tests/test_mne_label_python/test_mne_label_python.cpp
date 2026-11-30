@@ -316,7 +316,7 @@ void TestMneLabelPython::clusterForward_invariants()
 
     // sqeuclidean centroids are means (cityblock would give medians).
     MatrixXd D;
-    const MNEForwardSolution c = small.cluster_forward_solution(m_annot, 40, D, FiffCov(), FiffInfo(), "sqeuclidean");
+    const MNEForwardSolution c = small.cluster_forward_solution(m_annot, 40, D, FiffCov(), Info(), "sqeuclidean");
     QVERIFY(c.isClustered());
 
     int nClusters = 0;
@@ -381,7 +381,7 @@ void TestMneLabelPython::clusterForward_invariants()
     fixed.source_ori = FIFFV_MNE_FIXED_ORI;
     MatrixXd Df;
     ScopedLogCapture capture;
-    QVERIFY(!fixed.cluster_forward_solution(m_annot, 40, Df, FiffCov(), FiffInfo()).isClustered());
+    QVERIFY(!fixed.cluster_forward_solution(m_annot, 40, Df, FiffCov(), Info()).isClustered());
     QVERIFY2(capture.contains(mne::Log::Level::Warning, "Error: Fixed orientation not implemented yet!"), capture.dump().c_str());
 }
 

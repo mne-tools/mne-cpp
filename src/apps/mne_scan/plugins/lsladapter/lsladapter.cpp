@@ -57,7 +57,7 @@ LSLAdapter::LSLAdapter()
 , m_fSamplingFrequency(-1.0f)
 , m_iNumberChannels(-1)
 , m_iOutputBlockSize(100)
-, m_pFiffInfo(std::make_shared<FiffInfo>())
+, m_pInfo(std::make_shared<Info>())
 , m_pRTMSA(PluginOutputData<RealTimeMultiSampleArray>::create(this, "LSL Adapter", "LSL stream data"))
 , m_vAvailableStreams()
 , m_currentStream()
@@ -132,10 +132,10 @@ bool LSLAdapter::start()
     //    }
 
     if (m_bHasValidStream) {
-        prepareFiffInfo(m_currentStream);
+        prepareInfo(m_currentStream);
 
         // set the channel size of the RTMSA - this needs to be done here and NOT in the init() function because the user can change the number of channels during runtime
-        m_pRTMSA->measurementData()->initFromFiffInfo(m_pFiffInfo);
+        m_pRTMSA->measurementData()->initFromInfo(m_pInfo);
         m_pRTMSA->measurementData()->setMultiArraySize(1);
         m_pRTMSA->measurementData()->setVisibility(true);
 
@@ -278,7 +278,7 @@ void LSLAdapter::onStreamSelectionChanged(const mne::stream_info& newStream)
 
 //=============================================================================================================
 
-void LSLAdapter::prepareFiffInfo(const mne::stream_info& stream)
+void LSLAdapter::prepareInfo(const mne::stream_info& stream)
 {
     // parse fiff info from lsl stream info
     QString type = QString::fromStdString(stream.type()).toUpper();
@@ -288,16 +288,16 @@ void LSLAdapter::prepareFiffInfo(const mne::stream_info& stream)
         m_fSamplingFrequency = static_cast<float>(stream.nominal_srate());
 
         // clear old fiff info data
-        m_pFiffInfo->clear();
+        m_pInfo->clear();
         // set number of channels, sampling frequency and high/-lowpass
-        m_pFiffInfo->nchan = m_iNumberChannels;
-        m_pFiffInfo->sfreq = m_fSamplingFrequency;
+        m_pInfo->nchan = m_iNumberChannels;
+        m_pInfo->sfreq = m_fSamplingFrequency;
 
         // set up the channel info
         StringList QSLChNames;
-        m_pFiffInfo->chs.clear();
+        m_pInfo->chs.clear();
 
-        for (int i = 0; i < m_pFiffInfo->nchan; ++i) {
+        for (int i = 0; i < m_pInfo->nchan; ++i) {
             // create information for each channel
             QString sChType;
             ChannelInfo fChInfo;
@@ -356,17 +356,17 @@ void LSLAdapter::prepareFiffInfo(const mne::stream_info& stream)
 
             QSLChNames.push_back(sChType.toStdString());
 
-            m_pFiffInfo->chs.push_back(fChInfo);
+            m_pInfo->chs.push_back(fChInfo);
         }
 
         // set channel names in fiff_info_base
-        m_pFiffInfo->ch_names = QSLChNames;
+        m_pInfo->ch_names = QSLChNames;
 
         // set head projection
-        m_pFiffInfo->dev_head_t.from = FIFFV_COORD_DEVICE;
-        m_pFiffInfo->dev_head_t.to = FIFFV_COORD_HEAD;
-        m_pFiffInfo->ctf_head_t.from = FIFFV_COORD_DEVICE;
-        m_pFiffInfo->ctf_head_t.to = FIFFV_COORD_HEAD;
+        m_pInfo->dev_head_t.from = FIFFV_COORD_DEVICE;
+        m_pInfo->dev_head_t.to = FIFFV_COORD_HEAD;
+        m_pInfo->ctf_head_t.from = FIFFV_COORD_DEVICE;
+        m_pInfo->ctf_head_t.to = FIFFV_COORD_HEAD;
     } else {
         Log::debug("[LSLAdapterProducer::setStreamInfo] Type {} not implemented !", type.toStdString());
         return;

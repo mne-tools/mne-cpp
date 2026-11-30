@@ -45,7 +45,7 @@
 
 namespace mne
 {
-class FiffInfo;
+class Info;
 class DigitizerData;
 }
 
@@ -100,9 +100,9 @@ public:
     /**
      * Init channel infos using fiff info
      *
-     * @param[in] pFiffInfo     Info to init from.
+     * @param[in] pInfo     Info to init from.
      */
-    void initFromFiffInfo(const std::shared_ptr<mne::FiffInfo>& pFiffInfo);
+    void initFromInfo(const std::shared_ptr<mne::Info>& pInfo);
 
     //=========================================================================================================
     /**
@@ -162,11 +162,11 @@ public:
 
     //=========================================================================================================
     /**
-     * Returns the reference to the orig FiffInfo.
+     * Returns the reference to the orig Info.
      *
-     * @return the reference to the orig FiffInfo.
+     * @return the reference to the orig Info.
      */
-    inline std::shared_ptr<mne::FiffInfo> info();
+    inline std::shared_ptr<mne::Info> info();
 
     //=========================================================================================================
     /**
@@ -219,7 +219,7 @@ public:
 private:
     mutable QMutex m_qMutex; /**< Mutex to ensure thread safety. */
 
-    std::shared_ptr<mne::FiffInfo> m_pFiffInfo_orig;           /**< Original Fiff Info if initialized by fiff info. */
+    std::shared_ptr<mne::Info> m_pInfo_orig;                   /**< Original Fiff Info if initialized by fiff info. */
     std::shared_ptr<mne::DigitizerData> m_pDigitizerData_orig; /**< Original Fiff Digitizer Data */
 
     QString m_sXMLLayoutFile;            /**< Layout file name. */
@@ -299,10 +299,10 @@ inline QList<RealTimeSampleArrayChInfo>& RealTimeMultiSampleArray::chInfo()
 
 //=============================================================================================================
 
-inline std::shared_ptr<mne::FiffInfo> RealTimeMultiSampleArray::info()
+inline std::shared_ptr<mne::Info> RealTimeMultiSampleArray::info()
 {
     QMutexLocker locker(&m_qMutex);
-    return m_pFiffInfo_orig;
+    return m_pInfo_orig;
 }
 
 inline std::shared_ptr<mne::DigitizerData> RealTimeMultiSampleArray::digitizerData()

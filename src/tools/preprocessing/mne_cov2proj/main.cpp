@@ -16,7 +16,7 @@
 //=============================================================================================================
 
 #include <mne/fiff/fiff_cov.h>
-#include <mne/fiff/fiff_info.h>
+#include <mne/core/info.h>
 #include <mne/core/projection.h>
 #include <mne/fiff/fiff_stream.h>
 #include <mne/fiff/fiff_constants.h>

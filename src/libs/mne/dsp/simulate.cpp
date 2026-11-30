@@ -20,7 +20,7 @@
 #include <mne/inv/inv_source_estimate.h>
 #include <mne/inv/inv_convenience.h>
 #include <mne/fiff/fiff_evoked.h>
-#include <mne/fiff/fiff_info.h>
+#include <mne/core/info.h>
 #include <mne/fiff/fiff_cov.h>
 #include <mne/mne/mne_forward_solution.h>
 
@@ -139,7 +139,7 @@ InvSourceEstimate mne::simulateStcFromWaveforms(
 FiffEvoked mne::simulateEvoked(
     const MNEForwardSolution& fwd,
     const InvSourceEstimate& stc,
-    const FiffInfo& info,
+    const Info& info,
     const FiffCov& noiseCov,
     int nave,
     int seed)
@@ -187,7 +187,7 @@ FiffEvoked mne::simulateEvoked(
 FiffEvoked mne::simulateEvokedNoiseless(
     const MNEForwardSolution& fwd,
     const InvSourceEstimate& stc,
-    const FiffInfo& info)
+    const Info& info)
 {
     return mne::apply_forward(fwd, stc, info);
 }

@@ -13,7 +13,7 @@
             "inputs": [],
             "outputs": [
                 { "name": "raw_data", "kind": "FiffRaw",  "description": "Loaded raw data" },
-                { "name": "info",     "kind": "FiffInfo", "description": "Measurement info" }
+                { "name": "info",     "kind": "Info", "description": "Measurement info" }
             ],
             "parameters": [
                 { "name": "raw_path", "type": "string", "required": true, "description": "Path to the FIFF raw file" }
@@ -70,10 +70,10 @@
             "version": "2.2.0",
             "binding": "internal",
             "category": "source_estimation",
-            "description": "Build an MNE inverse operator from FiffInfo, forward solution, and noise covariance",
+            "description": "Build an MNE inverse operator from Info, forward solution, and noise covariance",
             "library": "mne_inv",
             "inputs": [
-                { "name": "info",      "kind": "FiffInfo",   "description": "Measurement info (channel layout, projections)" },
+                { "name": "info",      "kind": "Info",   "description": "Measurement info (channel layout, projections)" },
                 { "name": "forward",   "kind": "Forward",    "description": "Forward solution" },
                 { "name": "noise_cov", "kind": "Covariance", "description": "Noise covariance matrix" }
             ],

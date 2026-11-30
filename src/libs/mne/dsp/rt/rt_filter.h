@@ -32,7 +32,7 @@
 
 #include "../dsp_global.h"
 #include "../filterkernel.h"
-#include <mne/fiff/fiff_info.h>
+#include <mne/core/info.h>
 #include <mne/fiff/fiff_evoked.h>
 #include <mne/base/string_utils.h>
 

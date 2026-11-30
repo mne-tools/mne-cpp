@@ -25,7 +25,7 @@
 #include <mne/fiff/fiff.h>
 #include <mne/fiff/fiff_raw_data.h>
 #include <mne/fiff/fiff_constants.h>
-#include <mne/fiff/fiff_info.h>
+#include <mne/core/info.h>
 #include <mne/core/channel_info.h>
 
 #include <mne/fiff/fiff_cov.h>
@@ -389,7 +389,7 @@ void TestInvRtLibrary::rtHpi_fitsTheNewestWindowFromTheLastPose()
     MatrixXd data;
     MatrixXd times;
     QVERIFY(raw.read_raw_segment(data, times, raw.first_samp, raw.first_samp + 1999));
-    auto info = std::make_shared<FiffInfo>(raw.info);
+    auto info = std::make_shared<Info>(raw.info);
     const std::vector<int> freqs = {166, 154, 161, 158};
     const InvHpiModelParameters model(freqs, info->sfreq, info->linefreq, false);
 
@@ -507,7 +507,7 @@ void TestInvRtLibrary::rtInvOp_matchesTheBatchInverse()
 
 void TestInvRtLibrary::rtAveraging_averagesTheNewestEpochs()
 {
-    std::shared_ptr<FiffInfo> pInfo(new FiffInfo());
+    std::shared_ptr<Info> pInfo(new Info());
     pInfo->sfreq = 1000.0;
     ChannelInfo chData;
     chData.ch_name = "MEG 0111";

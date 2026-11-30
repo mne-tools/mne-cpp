@@ -349,7 +349,7 @@ void TestMnaSerialization::testDataKindFromString()
 void TestMnaSerialization::testDataKindFromStringUnknown()
 {
     QCOMPARE(data_kind_from_string("NonExistentKind"), MnaDataKind::Custom);
-    for (const char* other : {"FiffInfo", "FilePath", "DirectoryPath"})
+    for (const char* other : {"Info", "FilePath", "DirectoryPath"})
         QCOMPARE(data_kind_from_string(other), MnaDataKind::Custom);
 
     // Every role and kind survives its string form; kinds also read back from their snake_case spelling

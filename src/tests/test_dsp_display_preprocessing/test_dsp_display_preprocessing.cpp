@@ -26,7 +26,7 @@
 #include <mne/core/channel_info.h>
 #include <mne/fiff/fiff_constants.h>
 #include <mne/core/compensation.h>
-#include <mne/fiff/fiff_info.h>
+#include <mne/core/info.h>
 #include <mne/core/projection.h>
 #include <mne/math/matrix_io.h>
 
@@ -102,9 +102,9 @@ ChannelInfo channel(const std::string& name, int kind, int coil, int unit)
 }
 
 // Four EEG channels, two gradiometers, two reference magnetometers and a stimulus channel.
-std::shared_ptr<FiffInfo> makeInfo(const std::vector<std::string>& bads = {})
+std::shared_ptr<Info> makeInfo(const std::vector<std::string>& bads = {})
 {
-    auto info = std::make_shared<FiffInfo>();
+    auto info = std::make_shared<Info>();
     info->sfreq = 100.0;
     info->chs = {
         channel("EEG001", FIFFV_EEG_CH, FIFFV_COIL_EEG, FIFF_UNIT_V),
@@ -249,17 +249,17 @@ namespace legacy
 class RawModel
 {
 public:
-    void set_info(std::shared_ptr<FiffInfo> info)
+    void set_info(std::shared_ptr<Info> info)
     {
         RowVectorXi sel;
         StringList emptyExclude;
         if (!info->bads.empty()) {
-            sel = FiffInfoBase::pick_channels(info->ch_names, info->bads, emptyExclude);
+            sel = InfoBase::pick_channels(info->ch_names, info->bads, emptyExclude);
         }
         m_vecBadIdcs = sel;
-        m_pFiffInfo = std::move(info);
+        m_pInfo = std::move(info);
 
-        const auto n = static_cast<Index>(m_pFiffInfo->chs.size());
+        const auto n = static_cast<Index>(m_pInfo->chs.size());
         m_matOverlap.conservativeResize(n, m_iMaxFilterLength);
         m_matSparseProjMult = SparseMatrix<double>(n, n);
         m_matSparseCompMult = SparseMatrix<double>(n, n);
@@ -287,8 +287,8 @@ public:
         m_vecIndicesSecondVV.resize(0);
         m_vecIndicesFirstBabyMEG.resize(0);
         m_vecIndicesFirstEEG.resize(0);
-        for (int r = 0; r < std::ssize(m_pFiffInfo->chs); ++r) {
-            const ChannelInfo& ch = m_pFiffInfo->chs.at(static_cast<std::size_t>(r));
+        for (int r = 0; r < std::ssize(m_pInfo->chs); ++r) {
+            const ChannelInfo& ch = m_pInfo->chs.at(static_cast<std::size_t>(r));
             if (ch.chpos.coil_type == 3012) {
                 m_vecIndicesFirstVV.conservativeResize(m_vecIndicesFirstVV.rows() + 1);
                 m_vecIndicesFirstVV(m_vecIndicesFirstVV.rows() - 1) = r;
@@ -312,14 +312,14 @@ public:
     void update_projection(const std::vector<Projection>& projs)
     {
         m_bProjActivated = false;
-        m_pFiffInfo->projs = projs;
-        for (const Projection& proj : m_pFiffInfo->projs) {
+        m_pInfo->projs = projs;
+        for (const Projection& proj : m_pInfo->projs) {
             if (proj.active) {
                 m_bProjActivated = true;
                 break;
             }
         }
-        m_pFiffInfo->make_projector(m_matProj);
+        m_pInfo->make_projector(m_matProj);
         for (Index j = 0; j < m_vecBadIdcs.cols(); ++j) {
             m_matProj.col(m_vecBadIdcs[j]).setZero();
         }
@@ -331,7 +331,7 @@ public:
     {
         m_bCompActivated = to != 0;
         Compensation newComp;
-        m_pFiffInfo->make_compensator(0, to, newComp);
+        m_pInfo->make_compensator(0, to, newComp);
         m_matComp = newComp.data.data;
         m_matSparseCompMult = m_matComp.sparseView();
         m_matSparseProjCompMult = m_matSparseProjMult * m_matSparseCompMult;
@@ -344,18 +344,18 @@ public:
 
     void update_sphara_options(const std::string& system, int first, int second)
     {
-        const auto n = static_cast<Index>(m_pFiffInfo->chs.size());
+        const auto n = static_cast<Index>(m_pInfo->chs.size());
         MatrixXd multFirst = MatrixXd::Identity(n, n);
         MatrixXd multSecond = MatrixXd::Identity(n, n);
         if (system == "VectorView" && m_matSpharaVVGradLoaded.size() != 0 && m_matSpharaVVMagLoaded.size() != 0) {
-            multFirst = makeSpharaProjector(m_matSpharaVVGradLoaded, m_vecIndicesFirstVV, m_pFiffInfo->nchan, first, 1);
-            multSecond = makeSpharaProjector(m_matSpharaVVMagLoaded, m_vecIndicesSecondVV, m_pFiffInfo->nchan, second, 0);
+            multFirst = makeSpharaProjector(m_matSpharaVVGradLoaded, m_vecIndicesFirstVV, m_pInfo->nchan, first, 1);
+            multSecond = makeSpharaProjector(m_matSpharaVVMagLoaded, m_vecIndicesSecondVV, m_pInfo->nchan, second, 0);
         }
         if (system == "BabyMEG" && m_matSpharaBabyMEGInnerLoaded.size() != 0) {
-            multFirst = makeSpharaProjector(m_matSpharaBabyMEGInnerLoaded, m_vecIndicesFirstBabyMEG, m_pFiffInfo->nchan, first, 0);
+            multFirst = makeSpharaProjector(m_matSpharaBabyMEGInnerLoaded, m_vecIndicesFirstBabyMEG, m_pInfo->nchan, first, 0);
         }
         if (system == "EEG" && m_matSpharaEEGLoaded.size() != 0) {
-            multFirst = makeSpharaProjector(m_matSpharaEEGLoaded, m_vecIndicesFirstEEG, m_pFiffInfo->nchan, first, 0);
+            multFirst = makeSpharaProjector(m_matSpharaEEGLoaded, m_vecIndicesFirstEEG, m_pInfo->nchan, first, 0);
         }
         const SparseMatrix<double> sparseFirst = multFirst.sparseView();
         const SparseMatrix<double> sparseSecond = multSecond.sparseView();
@@ -369,7 +369,7 @@ public:
         for (const FilterKernel& kernel : filterData) {
             m_iMaxFilterLength = std::max(m_iMaxFilterLength, kernel.filter_order());
         }
-        m_matOverlap.conservativeResize(static_cast<Index>(m_pFiffInfo->chs.size()), m_iMaxFilterLength);
+        m_matOverlap.conservativeResize(static_cast<Index>(m_pInfo->chs.size()), m_iMaxFilterLength);
         m_matOverlap.setZero();
         m_bDrawFilterFront = false;
     }
@@ -383,7 +383,7 @@ public:
     {
         m_sFilterChannelType = channelType;
         m_filterChannelList.clear();
-        for (const ChannelInfo& ch : m_pFiffInfo->chs) {
+        for (const ChannelInfo& ch : m_pInfo->chs) {
             if (ch.kind == FIFFV_MEG_CH || ch.kind == FIFFV_EEG_CH || ch.kind == FIFFV_EOG_CH || ch.kind == FIFFV_ECG_CH ||
                 ch.kind == FIFFV_EMG_CH) {
                 if (m_sFilterChannelType == "All" || ch.ch_name.find(m_sFilterChannelType) != std::string::npos) {
@@ -466,7 +466,7 @@ private:
         timeData.reserve(static_cast<std::size_t>(data.rows()));
         notFilterChannelIndex.reserve(static_cast<std::size_t>(data.rows()));
         for (int i = 0; i < data.rows(); ++i) {
-            if (std::ranges::contains(m_filterChannelList, m_pFiffInfo->chs.at(static_cast<std::size_t>(i)).ch_name)) {
+            if (std::ranges::contains(m_filterChannelList, m_pInfo->chs.at(static_cast<std::size_t>(i)).ch_name)) {
                 timeData.emplace_back(i, data.row(i));
             } else {
                 notFilterChannelIndex.push_back(i);
@@ -512,7 +512,7 @@ private:
         });
     }
 
-    std::shared_ptr<FiffInfo> m_pFiffInfo;
+    std::shared_ptr<Info> m_pInfo;
     RowVectorXi m_vecBadIdcs;
     bool m_bProjActivated = false;
     bool m_bCompActivated = false;
@@ -566,7 +566,7 @@ SparseMatrix<double> tripletSparse(const MatrixXd& dense)
 class EvokedModel
 {
 public:
-    explicit EvokedModel(const FiffInfo& info)
+    explicit EvokedModel(const Info& info)
     : m_info(info)
     {
         const auto n = static_cast<Index>(m_info.chs.size());
@@ -588,7 +588,7 @@ public:
         RowVectorXi sel;
         StringList emptyExclude;
         if (!m_info.bads.empty()) {
-            sel = FiffInfoBase::pick_channels(m_info.ch_names, m_info.bads, emptyExclude);
+            sel = InfoBase::pick_channels(m_info.ch_names, m_info.bads, emptyExclude);
         }
         for (Index j = 0; j < sel.cols(); ++j) {
             m_matProj.col(sel[j]).setZero();
@@ -618,7 +618,7 @@ public:
     }
 
 private:
-    FiffInfo m_info;
+    Info m_info;
     bool m_bProjActivated = false;
     bool m_bCompActivated = false;
     MatrixXd m_matProj;
@@ -637,7 +637,7 @@ private:
 class CurrentRawModel
 {
 public:
-    void set_info(std::shared_ptr<FiffInfo> info)
+    void set_info(std::shared_ptr<Info> info)
     {
         m_info = std::move(info);
         m_display.set_info(m_info);
@@ -726,7 +726,7 @@ public:
     }
 
 private:
-    std::shared_ptr<FiffInfo> m_info;
+    std::shared_ptr<Info> m_info;
     RtRawDisplay m_display;
 };
 

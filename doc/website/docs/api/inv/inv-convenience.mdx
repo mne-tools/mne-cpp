@@ -122,7 +122,7 @@ Reads the requested range and applies the inverse operator with nave = 1. Equiva
 ### apply_forward(fwd, stc, info)
 
 ```cpp
-[FiffEvoked](/docs/api/fiff/fiff-evoked) apply_forward(const [MNEForwardSolution](/docs/api/mne/mne-forward-solution) & fwd, const [InvSourceEstimate](/docs/api/inv/inv-source-estimate) & stc, const [FiffInfo](/docs/api/fiff/fiff-info) & info);
+[FiffEvoked](/docs/api/fiff/fiff-evoked) apply_forward(const [MNEForwardSolution](/docs/api/mne/mne-forward-solution) & fwd, const [InvSourceEstimate](/docs/api/inv/inv-source-estimate) & stc, const [Info](/docs/api/fiff/fiff-info) & info);
 ```
 
 Project a source estimate to the sensors, as `mne.apply_forward`.
@@ -137,7 +137,7 @@ A free-orientation forward is first converted to fixed orientation along the (pa
 - **stc** : *const [InvSourceEstimate](/docs/api/inv/inv-source-estimate) &*
   Source estimate with one row per source.
 
-- **info** : *const [FiffInfo](/docs/api/fiff/fiff-info) &*
+- **info** : *const [Info](/docs/api/fiff/fiff-info) &*
   Measurement info supplying the channel descriptions.
 
 **Returns:**

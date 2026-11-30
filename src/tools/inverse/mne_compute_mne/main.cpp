@@ -28,7 +28,7 @@
 #include <mne/base/string_utils.h>
 #include <mne/fiff/fiff_evoked.h>
 #include <mne/fiff/fiff_evoked_set.h>
-#include <mne/fiff/fiff_info.h>
+#include <mne/core/info.h>
 #include <mne/fiff/fiff_stream.h>
 
 #include <mne/mne/mne.h>

@@ -17,7 +17,7 @@
 
 #include <mne/fiff/fiff.h>
 #include <mne/fiff/fiff_cov.h>
-#include <mne/fiff/fiff_info.h>
+#include <mne/core/info.h>
 #include <mne/fiff/fiff_raw_data.h>
 #include <mne/base/command_line.h>
 #include <mne/base/log.h>
@@ -109,7 +109,7 @@ int main(int argc, char* argv[])
         Log::critical("Cannot read measurement info from: {}", measFile);
         return 1;
     }
-    const FiffInfo& info = rawRead->info;
+    const Info& info = rawRead->info;
 
     // Classify channels
     std::vector<int> megIdx, eegIdx;

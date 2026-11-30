@@ -12,7 +12,7 @@
 #include <mne/dsp/rt/rt_filter.h>
 #include <mne/dsp/rt/rt_detect_trigger.h>
 #include <mne/fiff/fiff_raw_data.h>
-#include <mne/fiff/fiff_info.h>
+#include <mne/core/info.h>
 
 using namespace mne;
 using namespace Eigen;

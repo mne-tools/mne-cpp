@@ -27,7 +27,7 @@
 #include <mne/fiff/fiff_raw_data.h>
 #include <mne/fiff/fiff_evoked_set.h>
 #include <mne/fiff/fiff_cov.h>
-#include <mne/fiff/fiff_info.h>
+#include <mne/core/info.h>
 #include <mne/inv/inv_source_estimate.h>
 #include <mne/inv/minimum_norm/inv_minimum_norm.h>
 #include <mne/base/log.h>
@@ -146,8 +146,8 @@ void TestMneInvCoverage::initTestCase()
 
 void TestMneInvCoverage::testCheckChNamesMatch()
 {
-    // Create a simple FiffInfo with known channels
-    FiffInfo info;
+    // Create a simple Info with known channels
+    Info info;
     ChannelInfo ch1;
     ch1.ch_name = "MEG 0111";
     ChannelInfo ch2;
@@ -175,7 +175,7 @@ void TestMneInvCoverage::testCheckChNamesMatch()
 
 void TestMneInvCoverage::testCheckChNamesMismatch()
 {
-    FiffInfo info;
+    Info info;
     ChannelInfo ch1;
     ch1.ch_name = "MEG 0111";
     info.chs.push_back(ch1);
@@ -194,7 +194,7 @@ void TestMneInvCoverage::testCheckChNamesMismatch()
 
 void TestMneInvCoverage::testCheckChNamesEmpty()
 {
-    FiffInfo info;
+    Info info;
     MNEInverseOperator invOp;
     invOp.noise_cov = FiffCov();
 
@@ -442,7 +442,7 @@ void TestMneInvCoverage::testForwardSolutionPickChannelTypes()
 
     // Pick MEG only
     FiffRawData raw(rawPath().toStdString());
-    FiffInfo info = raw.info;
+    Info info = raw.info;
 
     MNEForwardSolution fwdMeg = fwd.pick_channels(info.ch_names);
     QVERIFY(fwdMeg.nchan > 0);

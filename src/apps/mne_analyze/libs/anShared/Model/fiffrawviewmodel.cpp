@@ -136,15 +136,15 @@ bool FiffRawViewModel::initFiffData(QSharedPointer<mne::FiffIO> io)
         m_ChannelInfoList.push_back(m_pFiffIO->raw[0]->info.chs[i]);
     }
 
-    // load FiffInfo
-    m_pFiffInfo = std::make_shared<FiffInfo>(m_pFiffIO->raw[0]->info);
+    // load Info
+    m_pInfo = std::make_shared<Info>(m_pFiffIO->raw[0]->info);
 
     // build datastructure that is to be filled with data from the file
     MatrixXd data, times;
 
     // Fiff file is not empty, set cursor somewhere into Fiff file
     m_iFiffCursorBegin = m_pFiffIO->raw[0]->first_samp;
-    m_iSamplesPerBlock = m_pFiffInfo->sfreq;
+    m_iSamplesPerBlock = m_pInfo->sfreq;
     reloadAllData();
 
     Log::info("[FiffRawViewModel::initFiffData] Loaded {} blocks with size {} x {}", m_lData.size(), data.rows(), m_iSamplesPerBlock);
@@ -202,7 +202,7 @@ QVariant FiffRawViewModel::data(const QModelIndex& index,
 
         // whether channel is marked as bad
         else if (index.column() == 2) {
-            return QVariant(std::ranges::contains(m_pFiffInfo->bads, m_pFiffInfo->ch_names[index.row()]));
+            return QVariant(std::ranges::contains(m_pInfo->bads, m_pInfo->ch_names[index.row()]));
         } else {
             Log::warning("[FiffRawViewModel::data] Column {} not implemented !", index.column());
             return QVariant();
@@ -317,9 +317,9 @@ bool FiffRawViewModel::hasChildren(const QModelIndex& parent) const
 
 //=============================================================================================================
 
-std::shared_ptr<mne::FiffInfo> FiffRawViewModel::getFiffInfo() const
+std::shared_ptr<mne::Info> FiffRawViewModel::getInfo() const
 {
-    return m_pFiffInfo;
+    return m_pInfo;
 }
 
 //=============================================================================================================
@@ -486,7 +486,7 @@ void FiffRawViewModel::setFilterActive(bool bState)
 
 void FiffRawViewModel::setFilterChannelType(const QString& channelType)
 {
-    if (!m_pFiffInfo) {
+    if (!m_pInfo) {
         return;
     }
 
@@ -496,14 +496,14 @@ void FiffRawViewModel::setFilterChannelType(const QString& channelType)
     //Create channel filter list independent from channelNames
     m_lFilterChannelList.resize(0);
 
-    for (int i = 0; i < std::ssize(m_pFiffInfo->chs); ++i) {
-        if ((m_pFiffInfo->chs.at(i).kind == FIFFV_MEG_CH || m_pFiffInfo->chs.at(i).kind == FIFFV_EEG_CH ||
-             m_pFiffInfo->chs.at(i).kind == FIFFV_EOG_CH || m_pFiffInfo->chs.at(i).kind == FIFFV_ECG_CH ||
-             m_pFiffInfo->chs.at(i).kind == FIFFV_EMG_CH) /* && !m_pFiffInfo->bads.contains(m_pFiffInfo->chs.at(i).ch_name)*/) {
+    for (int i = 0; i < std::ssize(m_pInfo->chs); ++i) {
+        if ((m_pInfo->chs.at(i).kind == FIFFV_MEG_CH || m_pInfo->chs.at(i).kind == FIFFV_EEG_CH ||
+             m_pInfo->chs.at(i).kind == FIFFV_EOG_CH || m_pInfo->chs.at(i).kind == FIFFV_ECG_CH ||
+             m_pInfo->chs.at(i).kind == FIFFV_EMG_CH) /* && !m_pInfo->bads.contains(m_pInfo->chs.at(i).ch_name)*/) {
             if (m_sFilterChannelType == "All") {
                 m_lFilterChannelList.conservativeResize(m_lFilterChannelList.cols() + 1);
                 m_lFilterChannelList[m_lFilterChannelList.cols() - 1] = i;
-            } else if ((m_pFiffInfo->chs.at(i).ch_name.find(m_sFilterChannelType.toStdString()) != std::string::npos)) {
+            } else if ((m_pInfo->chs.at(i).ch_name.find(m_sFilterChannelType.toStdString()) != std::string::npos)) {
                 m_lFilterChannelList.conservativeResize(m_lFilterChannelList.cols() + 1);
                 m_lFilterChannelList[m_lFilterChannelList.cols() - 1] = i;
             }
@@ -883,7 +883,7 @@ void FiffRawViewModel::postBlockLoad(int result)
 
 void FiffRawViewModel::reloadAllData()
 {
-    if (!m_pFiffInfo) {
+    if (!m_pInfo) {
         return;
     }
 

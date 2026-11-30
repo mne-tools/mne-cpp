@@ -78,9 +78,9 @@ public:
     /**
      * Set the fiff info
      *
-     * @param[in] pFiffInfo     the new fiff info.
+     * @param[in] pInfo     the new fiff info.
      */
-    void setFiffInfo(std::shared_ptr<mne::FiffInfo> pFiffInfo);
+    void setInfo(std::shared_ptr<mne::Info> pInfo);
 
     //=========================================================================================================
     /**
@@ -88,7 +88,7 @@ public:
      *
      * @return     the current fiff info.
      */
-    std::shared_ptr<mne::FiffInfo> getFiffInfo();
+    std::shared_ptr<mne::Info> getInfo();
 
     //=========================================================================================================
     /**
@@ -118,8 +118,8 @@ public:
 private:
     mutable QMutex m_qMutex; /**< Mutex to ensure thread safety. */
 
-    std::shared_ptr<mne::FiffCov> m_pFiffCov;   /**< Covariance data set. */
-    std::shared_ptr<mne::FiffInfo> m_pFiffInfo; /**< The Fiff Info. */
+    std::shared_ptr<mne::FiffCov> m_pFiffCov; /**< Covariance data set. */
+    std::shared_ptr<mne::Info> m_pInfo;       /**< The Fiff Info. */
 
     bool m_bInitialized; /**< If values are stored.*/
 };

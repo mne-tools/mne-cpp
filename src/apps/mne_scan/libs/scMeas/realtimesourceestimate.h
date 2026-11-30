@@ -24,7 +24,7 @@
 #include <mne/fs/fs_label.h>
 #include <mne/fs/fs_surfaceset.h>
 #include <mne/fs/fs_annotationset.h>
-#include <mne/fiff/fiff_info.h>
+#include <mne/core/info.h>
 #include <mne/core/transform.h>
 #include <mne/mne/mne_source_spaces.h>
 #include <mne/inv/inv_source_estimate.h>
@@ -172,19 +172,19 @@ public:
 
     //=========================================================================================================
     /**
-     * Sets the current FiffInfo.
+     * Sets the current Info.
      *
-     * @param[in] p_fiffInfo the new FiffInfo..
+     * @param[in] p_fiffInfo the new Info..
      */
-    void setFiffInfo(std::shared_ptr<mne::FiffInfo> p_fiffInfo);
+    void setInfo(std::shared_ptr<mne::Info> p_fiffInfo);
 
     //=========================================================================================================
     /**
-     * Returns the current FiffInfo.
+     * Returns the current Info.
      *
-     * @return the current FiffInfo.
+     * @return the current Info.
      */
-    std::shared_ptr<mne::FiffInfo> getFiffInfo();
+    std::shared_ptr<mne::Info> getInfo();
 
     //=========================================================================================================
     /**
@@ -205,8 +205,8 @@ public:
 private:
     mutable QMutex m_qMutex; /**< Mutex to ensure thread safety. */
 
-    std::shared_ptr<mne::FiffInfo> m_pFiffInfo; /**< The Fiff info. */
-    mne::Transform m_mriHeadTrans;              /**< Mri to head transformation. */
+    std::shared_ptr<mne::Info> m_pInfo; /**< The Fiff info. */
+    mne::Transform m_mriHeadTrans;      /**< Mri to head transformation. */
 
     std::shared_ptr<mne::FsAnnotationSet> m_pAnnotSet;       /**< FsAnnotation set. */
     std::shared_ptr<mne::FsSurfaceSet> m_pSurfSet;           /**< FsSurface set. */
@@ -293,18 +293,18 @@ inline bool RealTimeSourceEstimate::isInitialized() const
 
 //=============================================================================================================
 
-inline void RealTimeSourceEstimate::setFiffInfo(std::shared_ptr<mne::FiffInfo> p_fiffInfo)
+inline void RealTimeSourceEstimate::setInfo(std::shared_ptr<mne::Info> p_fiffInfo)
 {
     QMutexLocker locker(&m_qMutex);
-    m_pFiffInfo = std::move(p_fiffInfo);
+    m_pInfo = std::move(p_fiffInfo);
 }
 
 //=============================================================================================================
 
-inline std::shared_ptr<mne::FiffInfo> RealTimeSourceEstimate::getFiffInfo()
+inline std::shared_ptr<mne::Info> RealTimeSourceEstimate::getInfo()
 {
     QMutexLocker locker(&m_qMutex);
-    return m_pFiffInfo;
+    return m_pInfo;
 }
 
 //=============================================================================================================

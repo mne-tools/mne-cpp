@@ -53,7 +53,7 @@ class QLabel;
 
 namespace mne
 {
-class FiffInfo;
+class Info;
 }
 
 namespace mne::scan
@@ -138,7 +138,7 @@ protected:
     QPointer<QVBoxLayout> m_pRtcLayout; /**< Widget layout. */
     QPointer<QLabel> m_pLabelInit;      /**< Initialization label. */
 
-    std::shared_ptr<mne::FiffInfo> m_pFiffInfo; /**< The Fiff Info. */
+    std::shared_ptr<mne::Info> m_pInfo; /**< The Fiff Info. */
 
     std::map<std::string, bool> m_modalityMap; /**< Map of different modalities. */
 

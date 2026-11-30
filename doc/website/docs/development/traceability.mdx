@@ -8,16 +8,16 @@ sidebar_label: Traceability
 
 # Class-to-test traceability
 
-466 of 731 public classes name the test that covers them in [`doc/api_registry.json`](https://github.com/mne-tools/mne-cpp/blob/staging/doc/api_registry.json). CI checks that every named test exists and that no library's count falls below its floor in `scripts/compliance/traceability_policy.json`. Libraries in the acquisition, processing and file path are marked safety-relevant and come first.
+466 of 732 public classes name the test that covers them in [`doc/api_registry.json`](https://github.com/mne-tools/mne-cpp/blob/staging/doc/api_registry.json). CI checks that every named test exists and that no library's count falls below its floor in `scripts/compliance/traceability_policy.json`. Libraries in the acquisition, processing and file path are marked safety-relevant and come first.
 
 | Library | Safety-relevant | Classes | With a test | Share |
 |---|---|---:|---:|---:|
 | acq | yes | 56 | 53 | 95 % |
 | base | yes | 30 | 30 | 100 % |
 | channels | yes | 14 | 14 | 100 % |
-| core | yes | 11 | 3 | 27 % |
+| core | yes | 15 | 5 | 33 % |
 | dsp | yes | 80 | 35 | 44 % |
-| fiff | yes | 28 | 10 | 36 % |
+| fiff | yes | 25 | 8 | 32 % |
 | fwd | yes | 13 | 3 | 23 % |
 | inv | yes | 55 | 19 | 35 % |
 | lsl | yes | 4 | 4 | 100 % |
@@ -40,9 +40,9 @@ sidebar_label: Traceability
 ## Classes without a named test
 
 - **acq**: `AcquiredPoints`, `DigitizedPoint`, `PolhemusCoregistration`
-- **core**: `ChannelInfo`, `ChannelPosition`, `Compensation`, `DigPoint`, `DigPointSet`, `DigitizerData`, `NamedMatrix`, `TransformSet`
+- **core**: `ChannelInfo`, `ChannelPosition`, `Compensation`, `DigPoint`, `DigPointSet`, `DigitizerData`, `InfoBase`, `InfoId`, `NamedMatrix`, `TransformSet`
 - **dsp**: `AnnotateAmplitudeParams`, `AnnotateMusclParams`, `ArtifactDetect`, `ArtifactDetectEcgParams`, `ArtifactDetectEogParams`, `BadChannelDetect`, `BadChannelDetectParams`, `BadChannelsMaxwellParams`, `BadChannelsMaxwellResult`, `BridgedElectrodeParams`, `ChannelDerivation`, `CosineFilter`, `Csd`, `CsdResult`, `DerivationRule`, `Dpss`, `DpssResult`, `EpochExtractor`, `EpochExtractorParams`, `FilterChpiParams`, `FilterIO`, `FilterOverlapAdd`, `FilterParameter`, `FineCalEntry`, `HeadPosEntry`, `IcaResult`, `IirBiquad`, `InfomaxResult`, `LofBadChannelParams`, `MaxwellMoveCompParams`, `MorletTfrResult`, `MultitaperPsdResult`, `MultitaperTfrResult`, `ParksMcClellan`, `PeakFinderParams`, `RtAveraging`, `RtCov`, `RtNoise`, `SSSParams`, `SimulateStcParams`, `Spectrogram`, `SurfaceLaplacianResult`, `TriggerFlank`, `WelchPsdResult`, `XdawnResult`
-- **fiff**: `AverageCategory`, `AverageDescription`, `FiffAnnotation`, `FiffDataRef`, `FiffDirEntry`, `FiffDirNode`, `FiffEpochData`, `FiffEvents`, `FiffEvokedSet`, `FiffFileSharer`, `FiffIO`, `FiffId`, `FiffInfoBase`, `FiffRawDir`, `FiffSparseMatrix`, `FiffTag`, `FiffTime`, `RejectionParams`
+- **fiff**: `AverageCategory`, `AverageDescription`, `FiffAnnotation`, `FiffDataRef`, `FiffDirEntry`, `FiffDirNode`, `FiffEpochData`, `FiffEvents`, `FiffEvokedSet`, `FiffFileSharer`, `FiffIO`, `FiffId`, `FiffRawDir`, `FiffSparseMatrix`, `FiffTag`, `FiffTime`, `RejectionParams`
 - **fwd**: `ComputeFwdSettings`, `FwdBemSolution`, `FwdCoil`, `FwdCoilSet`, `FwdCompData`, `FwdEegSphereLayer`, `FwdEegSphereModelSet`, `FwdFieldMap`, `FwdThreadArg`, `fitUserRec`
 - **inv**: `CoilParam`, `DipFitError`, `FitDipUserRec`, `HPISortStruct`, `HpiFitResult`, `InvBeamformer`, `InvBeamformerCompute`, `InvCMNEResult`, `InvCMNESettings`, `InvConnectivity`, `InvDipole`, `InvDipoleFitData`, `InvDipoleFitSettings`, `InvDipoleForward`, `InvDipolePair`, `InvEcd`, `InvEcdSet`, `InvFocalDipole`, `InvGammaMapResult`, `InvGuessData`, `InvHpiDataUpdater`, `InvHpiFitData`, `InvHpiModelParameters`, `InvMxneResult`, `InvPwlRapMusic`, `InvSensorSet`, `InvSensorSetCreator`, `InvSignalModel`, `InvSourceCoupling`, `InvTfMxneParams`, `InvTfMxneResult`, `InvToken`, `InvTokenizeOptions`, `Pair`, `TrapMusicDipole`, `dipoleFitFuncsRec`
 - **math**: `FitUser`, `TaperedSpectraInputData`

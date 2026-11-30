@@ -136,8 +136,8 @@ const auto& matProjectedData = hpiDataUpdater.getProjectedData();
 const auto& matPreparedProjectors = hpiDataUpdater.getProjectors();
 const auto& matCoilsHead = hpiDataUpdater.getHpiDigitizer();
 InvHpiModelParameters hpiModelParameters(vecFreqs,
-                                         pFiffInfo->sfreq,
-                                         pFiffInfo->linefreq,
+                                         pInfo->sfreq,
+                                         pInfo->linefreq,
                                          bFast);
 ````
 

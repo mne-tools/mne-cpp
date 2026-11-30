@@ -250,11 +250,11 @@ void DataLoader::loadFilePath(const QString& sFilePath)
 
     // Event lists belong to the selected recording, whichever format they are stored in
     const auto attachToRecording = [this](const QSharedPointer<mne::analyze::EventModel>& pModel) {
-        if (!pModel || !m_pSelectedModel || !m_pSelectedModel->getFiffInfo())
+        if (!pModel || !m_pSelectedModel || !m_pSelectedModel->getInfo())
             return;
         pModel->setFiffModel(m_pSelectedModel);
         pModel->setFirstLastSample(m_pSelectedModel->absoluteFirstSample(), m_pSelectedModel->absoluteLastSample());
-        pModel->setSampleFreq(m_pSelectedModel->getFiffInfo()->sfreq);
+        pModel->setSampleFreq(m_pSelectedModel->getInfo()->sfreq);
     };
 
     if (fileInfo.exists() && (fileInfo.completeSuffix() == "eve")) {

@@ -163,7 +163,7 @@ MNEEpochDataList MNEEpochDataList::readEpochs(const FiffRawData& raw,
 
 //=============================================================================================================
 
-FiffEvoked MNEEpochDataList::average(const FiffInfo& info,
+FiffEvoked MNEEpochDataList::average(const Info& info,
                                      fiff_int_t first,
                                      fiff_int_t last,
                                      VectorXi sel,
@@ -254,7 +254,7 @@ void MNEEpochDataList::pick_channels(const RowVectorXi& sel)
 //=============================================================================================================
 
 bool MNEEpochDataList::checkForArtifact(const MatrixXd& data,
-                                        const FiffInfo& pFiffInfo,
+                                        const Info& pInfo,
                                         const std::map<std::string, double>& mapReject,
                                         const StringList& lExcludeChs)
 {
@@ -266,8 +266,8 @@ bool MNEEpochDataList::checkForArtifact(const MatrixXd& data,
         return bReject;
     }
 
-    for (int i = 0; i < std::ssize(pFiffInfo.chs); ++i) {
-        const ChannelInfo& ch = pFiffInfo.chs.at(i);
+    for (int i = 0; i < std::ssize(pInfo.chs); ++i) {
+        const ChannelInfo& ch = pInfo.chs.at(i);
         const char* key = nullptr;
         if (ch.kind == FIFFV_MEG_CH && ch.unit == FIFF_UNIT_T) {
             key = "mag";
@@ -280,7 +280,7 @@ bool MNEEpochDataList::checkForArtifact(const MatrixXd& data,
         }
         // Like mne.Epochs(reject=...): only channel types with a limit are checked
         const auto limit = key ? mapReject.find(key) : mapReject.end();
-        if (limit == mapReject.end() || mne::has_channel(lExcludeChs, ch.ch_name) || mne::has_channel(pFiffInfo.bads, ch.ch_name) || ch.chpos.coil_type == FIFFV_COIL_BABY_REF_MAG || ch.chpos.coil_type == FIFFV_COIL_BABY_REF_MAG2) {
+        if (limit == mapReject.end() || mne::has_channel(lExcludeChs, ch.ch_name) || mne::has_channel(pInfo.bads, ch.ch_name) || ch.chpos.coil_type == FIFFV_COIL_BABY_REF_MAG || ch.chpos.coil_type == FIFFV_COIL_BABY_REF_MAG2) {
             continue;
         }
         ArtifactRejectionData tempData;

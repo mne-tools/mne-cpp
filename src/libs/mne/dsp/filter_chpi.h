@@ -43,7 +43,7 @@
 
 namespace mne
 {
-class FiffInfo;
+class Info;
 }
 
 //=============================================================================================================
@@ -81,7 +81,7 @@ struct DSPSHARED_EXPORT FilterChpiParams
  * @param[in]     params       Filtering parameters.
  */
 DSPSHARED_EXPORT void filterChpi(Eigen::MatrixXd& data,
-                                 const mne::FiffInfo& info,
+                                 const mne::Info& info,
                                  double sfreq,
                                  const std::vector<double>& hpiFreqs,
                                  const FilterChpiParams& params = FilterChpiParams());
@@ -98,7 +98,7 @@ DSPSHARED_EXPORT void filterChpi(Eigen::MatrixXd& data,
  * @param[in]     params  Filtering parameters.
  */
 DSPSHARED_EXPORT void filterChpi(Eigen::MatrixXd& data,
-                                 const mne::FiffInfo& info,
+                                 const mne::Info& info,
                                  double sfreq,
                                  const FilterChpiParams& params = FilterChpiParams());
 

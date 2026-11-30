@@ -95,7 +95,7 @@ private:
     MNEInverseOperator m_fixed;
     MNEForwardSolution m_freeFwd;
     FiffEvoked m_evoked;
-    FiffInfo m_info;
+    Info m_info;
     FiffCov m_cov;
     FsLabel m_v1;
     int m_nave = 0;
@@ -228,7 +228,7 @@ void TestInvEloretaPython::makeInverse_matchesPython()
     QFETCH(bool, limitDepthChs);
 
     const MNEForwardSolution fwd = MNEForwardSolution(data("Result/ref-sample_audvis-meg-eeg-oct-6-fwd.fif").toStdU16String(), {.force_fixed = fixedFwd, .surf_ori = surfOri}).pick_regions({m_v1});
-    FiffInfo info = m_info;
+    Info info = m_info;
     if (channels == "mag+eeg")
         info = m_info.pick_info(m_info.pick_types("mag", true));
     else if (channels == "eeg")
@@ -448,7 +448,7 @@ void TestInvEloretaPython::applyInverseRaw_matchesPython()
     // mne.minimum_norm.apply_inverse_epochs uses nave=1 like apply_inverse_raw, so an epoch holding these samples
     // gets the same values; the second epoch is the same data with the opposite sign
     MatrixXd segment, times;
-    raw.read_raw_segment(segment, times, from, from + 99, FiffInfo::pick_channels(raw.info.ch_names, m_loose.noise_cov.names));
+    raw.read_raw_segment(segment, times, from, from + 99, Info::pick_channels(raw.info.ch_names, m_loose.noise_cov.names));
     const std::vector<InvSourceEstimate> epochs = apply_inverse_epochs({segment, -segment}, m_loose, 1.0f / 9.0f, method.toStdString(), -0.1f, 0.002f);
     QCOMPARE(epochs.size(), std::size_t{2});
     for (const InvSourceEstimate& epoch : epochs) {

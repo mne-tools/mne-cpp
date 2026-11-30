@@ -17,7 +17,7 @@ class mne::viz::qt::ChannelDataModel
 
 Circular-buffer Qt model exposing a rolling window of the live FIFF stream as a table.
 
-Wraps a Qt-free [`TraceBuffer`](/docs/api/viz/trace-buffer) (see `buffer()`) that stores the samples and resolves the channel descriptions taken from the [`FiffInfo`](/docs/api/fiff/fiff-info); emits `dataChanged()` and `metaChanged()` when the buffer reports a change.
+Wraps a Qt-free [`TraceBuffer`](/docs/api/viz/trace-buffer) (see `buffer()`) that stores the samples and resolves the channel descriptions taken from the [`Info`](/docs/api/fiff/fiff-info); emits `dataChanged()` and `metaChanged()` when the buffer reports a change.
 
 ### Inheritance
 
@@ -34,14 +34,14 @@ classDiagram
 
 ---
 
-### init(pFiffInfo)
+### init(pInfo)
 
-Initialise with channel metadata from a [`FiffInfo`](/docs/api/fiff/fiff-info).
+Initialise with channel metadata from a [`Info`](/docs/api/fiff/fiff-info).
 
 **Parameters:**
 
-- **pFiffInfo** : *const std::shared_ptr&lt; [FiffInfo](/docs/api/fiff/fiff-info) &gt; &*
-  The [`FiffInfo`](/docs/api/fiff/fiff-info) describing the channels.
+- **pInfo** : *const std::shared_ptr&lt; [Info](/docs/api/fiff/fiff-info) &gt; &*
+  The [`Info`](/docs/api/fiff/fiff-info) describing the channels.
 
 ---
 
@@ -198,7 +198,7 @@ When enabled each channel's mean amplitude over the requested window is subtract
 
 **Returns:**
 
-- *float* — Sampling frequency in Hz; 0 if no [`FiffInfo`](/docs/api/fiff/fiff-info) attached.
+- *float* — Sampling frequency in Hz; 0 if no [`Info`](/docs/api/fiff/fiff-info) attached.
 
 ---
 

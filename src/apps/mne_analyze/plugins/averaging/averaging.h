@@ -69,7 +69,7 @@ namespace mne
 {
 class FiffEvokedSet;
 class FiffEvoked;
-class FiffInfo;
+class Info;
 class FiffRawData;
 }
 
@@ -234,7 +234,7 @@ private:
     std::shared_ptr<mne::FiffEvokedSet> averageCalculation(const mne::FiffRawData& pFiffRaw,
                                                            MatrixXi matEvents,
                                                            mne::FilterKernel filterKernel,
-                                                           mne::FiffInfo fiffInfo);
+                                                           mne::Info fiffInfo);
 
     //=========================================================================================================
     /**
@@ -252,7 +252,7 @@ private:
     /**
      *  Loads averging GUI components that are dependent on FiffRawModel to be initialized
      */
-    void loadFullGui(std::shared_ptr<mne::FiffInfo> pInfo);
+    void loadFullGui(std::shared_ptr<mne::Info> pInfo);
 
     //=========================================================================================================
     /**
@@ -308,7 +308,7 @@ private:
     QSharedPointer<QList<QPair<int, double>>> m_pTriggerList;            /**< Pointer to list of stim triggers. */
     std::shared_ptr<mne::viz::qt::EvokedSetModel> m_pEvokedModel;        /**< Pointer to model used to display averaging data from m_pFiffEvokedSet and m_pFiffEvoked. */
     std::shared_ptr<mne::viz::qt::ChannelInfoModel> m_pChannelInfoModel; /**< Pointer to model that holds channel info data. */
-    std::shared_ptr<mne::FiffInfo> m_pFiffInfo;                          /**< Pointer to info about loaded fiff data. */
+    std::shared_ptr<mne::Info> m_pInfo;                                  /**< Pointer to info about loaded fiff data. */
 
     QPointer<mne::analyze::Communicator> m_pCommu;                  /**< To broadcst signals. */
     std::shared_ptr<mne::viz::ButterflyPanel> m_pButterfly;         /**< The butterfly plot. */

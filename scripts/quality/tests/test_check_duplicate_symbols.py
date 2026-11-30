@@ -40,9 +40,9 @@ class ParsingTests(unittest.TestCase):
             "0000000000001000 (__TEXT,__text) external __ZN3mne13buildDateTimeEv",
             "0000000000002000 (__TEXT,__text) weak external __ZN3mne6Linalg4sortIiEEvv",
             "0000000000003000 (__TEXT,__text) external __ZN5Eigen3fooEv",
-            "0000000000004000 (__DATA,__data) external __ZNK3mne8FiffInfo4sizeEv",
+            "0000000000004000 (__DATA,__data) external __ZNK3mne8Info4sizeEv",
         ])
-        self.assertEqual(dup.strong_symbols_darwin(nm), {"__ZN3mne13buildDateTimeEv", "__ZNK3mne8FiffInfo4sizeEv"})
+        self.assertEqual(dup.strong_symbols_darwin(nm), {"__ZN3mne13buildDateTimeEv", "__ZNK3mne8Info4sizeEv"})
 
     def test_elf_keeps_strong_mne_definitions_only(self):
         nm = "\n".join([

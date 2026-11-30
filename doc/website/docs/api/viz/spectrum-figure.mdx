@@ -20,7 +20,7 @@ Spectra of the selected channels, one row each, between the frequency bounds.
 The figure is not zoomable: it lays its rows out to the view width and the host scrolls them. Each row shows the channel name, a dotted frequency grid with labels and the spectrum scaled to its range between the bounds. The row under the pointer is drawn red, with a vertical line and the value and frequency of the nearest bin; a double click freezes the spectra, which are then drawn darker, and a second one thaws them.
 
 ```cpp title="src/examples/ex_scene_sdl/main.cpp"
-auto info = std::make_shared<mne::FiffInfo>();
+auto info = std::make_shared<mne::Info>();
 info->sfreq = kSfreq;
 Eigen::MatrixXd spectra(kSpectrumChannels, kBins);
 for (int i = 0; i < kSpectrumChannels; ++i) {
@@ -64,7 +64,7 @@ Shows the channels of `info`, all selected, without data.
 
 **Parameters:**
 
-- **info** : *std::shared_ptr&lt; [FiffInfo](/docs/api/fiff/fiff-info) &gt;*
+- **info** : *std::shared_ptr&lt; [Info](/docs/api/fiff/fiff-info) &gt;*
   Channels and sampling frequency.
 
 - **scale** : *[SpectrumTable](/docs/api/viz/spectrum-table)::Scale*

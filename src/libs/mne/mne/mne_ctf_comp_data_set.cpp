@@ -16,7 +16,7 @@
  * @brief    Implementation of @ref mne::MNECTFCompDataSet.
  *
  * Implements set-level FIFF I/O, the search for the currently active
- * compensator in @ref mne::FiffInfo and the build of the
+ * compensator in @ref mne::Info and the build of the
  * compensator that maps the current grade to a requested one.
  */
 

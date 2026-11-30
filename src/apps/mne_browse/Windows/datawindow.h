@@ -151,7 +151,7 @@ public:
     /**
      * Returns the measurement info of the currently loaded FIFF file, or null if none loaded.
      */
-    std::shared_ptr<mne::FiffInfo> fiffInfo() const;
+    std::shared_ptr<mne::Info> fiffInfo() const;
 
     //=========================================================================================================
     /**
@@ -205,7 +205,7 @@ public:
 
     //=========================================================================================================
     /**
-     * Recompute SSP projectors from FiffInfo::projs and reload visible data.
+     * Recompute SSP projectors from Info::projs and reload visible data.
      */
     void updateProjections();
 
@@ -318,7 +318,7 @@ public:
     //=========================================================================================================
     /**
      * Recompute the internal whitener matrix from a noise covariance and
-     * the current FiffInfo.  Call this whenever the covariance, projection,
+     * the current Info.  Call this whenever the covariance, projection,
      * or regularisation settings change.
      *
      * @param[in] cov       Noise covariance.

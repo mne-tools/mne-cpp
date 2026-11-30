@@ -17,7 +17,7 @@
 #include "trigger_detection_panel.h"
 #include "../host/settings_store.h"
 #include <mne/fiff/fiff_constants.h>
-#include <mne/fiff/fiff_info.h>
+#include <mne/core/info.h>
 
 //=============================================================================================================
 // STL INCLUDES
@@ -156,7 +156,7 @@ TriggerDetectionPanel::~TriggerDetectionPanel()
 
 //=============================================================================================================
 
-void TriggerDetectionPanel::init(const mne::FiffInfo& info)
+void TriggerDetectionPanel::init(const mne::Info& info)
 {
     std::vector<SettingChoice> channels;
     for (const auto& ch : info.chs) {

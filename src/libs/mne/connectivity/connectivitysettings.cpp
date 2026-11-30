@@ -14,7 +14,7 @@
  * Defines the trial append/clear/remove bookkeeping, the lazy invalidation
  * of the cached per-trial DPSS spectra and cross-spectral sums when the
  * sampling frequency / FFT length / window type change, and the three
- * node-position constructors (from a @c FiffInfo channel set, from a
+ * node-position constructors (from a @c Info channel set, from a
  * forward solution + @c FsSurfaceSet pair, or from a raw 3D matrix).
  */
 
@@ -27,7 +27,7 @@
 #include <mne/base/log.h>
 #include <mne/mne/mne_forward_solution.h>
 #include <mne/fs/fs_surfaceset.h>
-#include <mne/fiff/fiff_info.h>
+#include <mne/core/info.h>
 
 //=============================================================================================================
 // STL INCLUDES
@@ -321,7 +321,7 @@ const std::string& ConnectivitySettings::getWindowType() const
 
 //*******************************************************************************************************
 
-void ConnectivitySettings::setNodePositions(const FiffInfo& fiffInfo,
+void ConnectivitySettings::setNodePositions(const Info& fiffInfo,
                                             const RowVectorXi& picks)
 {
     m_matNodePositions = MatrixX3f::Zero(picks.cols(), 3);

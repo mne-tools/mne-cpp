@@ -15,7 +15,7 @@
 //=============================================================================================================
 
 #include "average_layout_panel.h"
-#include <mne/fiff/fiff_info.h>
+#include <mne/core/info.h>
 
 //=============================================================================================================
 // STL INCLUDES
@@ -47,7 +47,7 @@ AverageLayoutPanel::~AverageLayoutPanel() = default;
 
 //=============================================================================================================
 
-void AverageLayoutPanel::set_info(std::shared_ptr<const FiffInfo> info)
+void AverageLayoutPanel::set_info(std::shared_ptr<const Info> info)
 {
     m_info = std::move(info);
     update_averages();

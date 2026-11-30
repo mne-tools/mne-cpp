@@ -127,7 +127,7 @@ bool BrainAMP::start()
         Log::warning("[BrainAMP::start] {}", QString::fromStdString(device.error().text()).toStdString());
         return false;
     }
-    auto fiffInfo = mne::toFiffInfo(*device->stream().info());
+    auto fiffInfo = mne::toInfo(*device->stream().info());
     auto reader = device->stream().reader(mne::AcqReader::ReadMode::Lossless);
     if (!fiffInfo || !reader) {
         Log::warning("[BrainAMP::start] {}", QString::fromStdString((fiffInfo ? reader.error() : fiffInfo.error()).text()).toStdString());
@@ -135,7 +135,7 @@ bool BrainAMP::start()
     }
 
     //The user can change the channels between runs, so the measurement is set up here and not in init()
-    m_pRMTSA_BrainAMP->measurementData()->initFromFiffInfo(std::make_shared<FiffInfo>(std::move(*fiffInfo)));
+    m_pRMTSA_BrainAMP->measurementData()->initFromInfo(std::make_shared<Info>(std::move(*fiffInfo)));
     m_pRMTSA_BrainAMP->measurementData()->setMultiArraySize(1);
 
     if (mne::AcqError e = device->start(); !e.ok()) {

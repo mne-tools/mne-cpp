@@ -567,14 +567,14 @@ void TestFieldMap::testMappingProjectorVariants()
         QVERIFY2((ref - other).norm() > 0.1 * other.norm(), qPrintable(label + " reference equals the default map"));
     };
 
-    // Overloads without FiffInfo apply neither SSP nor the average reference.
+    // Overloads without Info apply neither SSP nor the average reference.
     check(FwdFieldMap::computeMegMapping(*m_megCoils, m_surfVerts, m_surfNorms, m_origin, 0.06f, 1e-4f),
           loadNpy(m_refDir + "/meg_mapping_noproj.npy"), m_refMegMapping, "MEG without projectors");
     check(FwdFieldMap::computeEegMapping(*m_eegCoils, m_surfVerts, m_origin, 0.06f, 1e-3f),
           loadNpy(m_refDir + "/eeg_mapping_noproj.npy"), m_refEegMapping, "EEG without projectors");
 
     // Without the average-reference projector the map keeps its mean over vertices.
-    FiffInfo info = m_evoked.info;
+    Info info = m_evoked.info;
     info.projs.erase(std::remove_if(info.projs.begin(), info.projs.end(),
                                     [](const Projection& p) { return p.kind == FIFFV_PROJ_ITEM_EEG_AVREF; }),
                      info.projs.end());

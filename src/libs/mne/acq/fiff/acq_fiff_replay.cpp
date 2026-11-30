@@ -162,7 +162,7 @@ void toHostOrder(std::byte* data, std::size_t elements, std::size_t size) noexce
 }
 
 /** @return The index of the trigger channel, -1 if there is none, or InvalidParameter for an unknown @p name. */
-AcqExpected<int> stimChannel(const FiffInfo& info, const std::string& name)
+AcqExpected<int> stimChannel(const Info& info, const std::string& name)
 {
     if (!name.empty()) {
         const int index = channel_index(info.ch_names, name);
@@ -305,7 +305,7 @@ private:
         }
         m_event = firstEventAt(m_position);
 
-        AcqStreamInfo info = fromFiffInfo(m_raw.info, *format);
+        AcqStreamInfo info = fromInfo(m_raw.info, *format);
         info.sourceId = m_config.path;
         AcqStreamOptions options;
         options.capacitySamples = 4 * m_config.block > 65536 ? 4 * m_config.block : 0;

@@ -42,7 +42,7 @@
 
 #include "fwd_global.h"
 #include "fwd_coil_set.h"
-#include <mne/fiff/fiff_info.h>
+#include <mne/core/info.h>
 
 //=============================================================================================================
 // EIGEN INCLUDES
@@ -109,7 +109,7 @@ public:
      * @param[in] vertices  FsSurface vertex positions (nvert × 3).
      * @param[in] normals   FsSurface vertex normals (nvert × 3).
      * @param[in] origin    Sphere origin in the target coordinate frame.
-     * @param[in] info      FiffInfo with SSP projectors and channel names.
+     * @param[in] info      Info with SSP projectors and channel names.
      * @param[in] chNames   Channel names corresponding to the coils (for projector matching).
      * @param[in] intrad    Integration radius (default 0.06).
      * @param[in] miss      Eigenvalue truncation threshold (default 1e-4).
@@ -119,7 +119,7 @@ public:
                                                               const Eigen::MatrixX3f& vertices,
                                                               const Eigen::MatrixX3f& normals,
                                                               const Eigen::Vector3f& origin,
-                                                              const mne::FiffInfo& info,
+                                                              const mne::Info& info,
                                                               const StringList& chNames,
                                                               float intrad = 0.06f,
                                                               float miss = 1e-4f);
@@ -150,7 +150,7 @@ public:
      * @param[in] coils     EEG electrodes (already transformed to target coordinate frame).
      * @param[in] vertices  FsSurface vertex positions (nvert × 3).
      * @param[in] origin    Sphere origin in the target coordinate frame.
-     * @param[in] info      FiffInfo with SSP projectors and channel names.
+     * @param[in] info      Info with SSP projectors and channel names.
      * @param[in] chNames   Channel names corresponding to the coils (for projector matching).
      * @param[in] intrad    Base integration radius (default 0.06).
      * @param[in] miss      Eigenvalue truncation threshold (default 1e-3).
@@ -159,7 +159,7 @@ public:
     static std::unique_ptr<Eigen::MatrixXf> computeEegMapping(const FwdCoilSet& coils,
                                                               const Eigen::MatrixX3f& vertices,
                                                               const Eigen::Vector3f& origin,
-                                                              const mne::FiffInfo& info,
+                                                              const mne::Info& info,
                                                               const StringList& chNames,
                                                               float intrad = 0.06f,
                                                               float miss = 1e-3f);

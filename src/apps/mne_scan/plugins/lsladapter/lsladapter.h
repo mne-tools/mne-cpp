@@ -51,7 +51,7 @@ class RealTimeMultiSampleArray;
 
 namespace mne
 {
-class FiffInfo;
+class Info;
 }
 
 //=============================================================================================================
@@ -162,9 +162,9 @@ private:
 
     //=========================================================================================================
     /**
-     * Helper function that fills the FiffInfo member based on an LSL stream info.
+     * Helper function that fills the Info member based on an LSL stream info.
      */
-    void prepareFiffInfo(const mne::stream_info& stream);
+    void prepareInfo(const mne::stream_info& stream);
 
     //=========================================================================================================
     /**
@@ -176,7 +176,7 @@ private:
     float m_fSamplingFrequency;
     int m_iNumberChannels;
     int m_iOutputBlockSize;
-    std::shared_ptr<mne::FiffInfo> m_pFiffInfo;
+    std::shared_ptr<mne::Info> m_pInfo;
     QSharedPointer<mne::scan::PluginOutputData<mne::scan::RealTimeMultiSampleArray>> m_pRTMSA;
 
     // LSL stream management

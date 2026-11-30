@@ -125,7 +125,7 @@ protected:
     virtual void run();
 
 private:
-    std::shared_ptr<mne::FiffInfo> m_pFiffInfo; /**< Fiff measurement info.*/
+    std::shared_ptr<mne::Info> m_pInfo; /**< Fiff measurement info.*/
 
     QSharedPointer<DummyYourWidget> m_pYourWidget; /**< The widget used to control this plugin by the user.*/
 

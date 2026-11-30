@@ -142,7 +142,7 @@ public:
     ~BrainVisionReader() override;
 
     bool open(const std::filesystem::path& path) override;
-    mne::FiffInfo info() const override;
+    mne::Info info() const override;
     Eigen::MatrixXf read_raw_segment(long first, long last) const override;
     long sample_count() const override;
     float sfreq() const override;

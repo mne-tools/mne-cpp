@@ -16,7 +16,7 @@
 
 #include <mne/dsp/bad_channels_maxwell.h>
 #include <mne/dsp/sss.h>
-#include <mne/fiff/fiff_info.h>
+#include <mne/core/info.h>
 #include <mne/core/channel_info.h>
 
 //=============================================================================================================
@@ -50,14 +50,14 @@ using namespace Eigen;
 
 //=============================================================================================================
 /**
- * @brief Helper: create synthetic FiffInfo with MEG-like sensor geometry.
+ * @brief Helper: create synthetic Info with MEG-like sensor geometry.
  *
  * Creates channels positioned on a hemisphere. Good enough for SSS basis
  * computation (no real sensor integrations needed for unit-test purposes).
  */
-static FiffInfo createSyntheticMegInfo(int nChannels = 102)
+static Info createSyntheticMegInfo(int nChannels = 102)
 {
-    FiffInfo info;
+    Info info;
     info.sfreq = 1000.0;
     info.nchan = nChannels;
 
@@ -118,7 +118,7 @@ private slots:
         // All channels with clean synthetic data — none should be flagged
         int nCh = 50;
         int nTimes = 500;
-        FiffInfo info = createSyntheticMegInfo(nCh);
+        Info info = createSyntheticMegInfo(nCh);
 
         // Create clean sinusoidal data
         MatrixXd data(nCh, nTimes);
@@ -144,7 +144,7 @@ private slots:
         // Inject large noise on one channel — it should be flagged
         int nCh = 50;
         int nTimes = 1000;
-        FiffInfo info = createSyntheticMegInfo(nCh);
+        Info info = createSyntheticMegInfo(nCh);
 
         // Create clean data
         MatrixXd data(nCh, nTimes);
@@ -180,7 +180,7 @@ private slots:
     {
         int nCh = 30;
         int nTimes = 200;
-        FiffInfo info = createSyntheticMegInfo(nCh);
+        Info info = createSyntheticMegInfo(nCh);
         MatrixXd data = MatrixXd::Random(nCh, nTimes) * 1e-12;
 
         BadChannelsMaxwellParams params;
@@ -196,7 +196,7 @@ private slots:
 
     void testEmptyData()
     {
-        FiffInfo info = createSyntheticMegInfo(10);
+        Info info = createSyntheticMegInfo(10);
         MatrixXd data(10, 0);
 
         BadChannelsMaxwellResult result = findBadChannelsMaxwell(data, info);
@@ -208,7 +208,7 @@ private slots:
     {
         int nCh = 40;
         int nTimes = 300;
-        FiffInfo info = createSyntheticMegInfo(nCh);
+        Info info = createSyntheticMegInfo(nCh);
         MatrixXd data = MatrixXd::Random(nCh, nTimes) * 1e-12;
 
         // Very low threshold should flag more channels
@@ -235,7 +235,7 @@ private slots:
     {
         int nCh = 30;
         int nTimes = 200;
-        FiffInfo info = createSyntheticMegInfo(nCh);
+        Info info = createSyntheticMegInfo(nCh);
         MatrixXd data = MatrixXd::Random(nCh, nTimes) * 1e-12;
 
         BadChannelsMaxwellParams params;

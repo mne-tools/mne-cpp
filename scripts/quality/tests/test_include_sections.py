@@ -40,7 +40,7 @@ class TestIncludeSections(unittest.TestCase):
         self.assertEqual(include_sections.include_kind("<", "Eigen/Core"), "EIGEN INCLUDES")
         self.assertEqual(include_sections.include_kind("<", "QString"), "QT INCLUDES")
         self.assertEqual(include_sections.include_kind("<", "QtTest"), "QT INCLUDES")
-        self.assertEqual(include_sections.include_kind("<", "fiff/fiff_info.h"), "INCLUDES")
+        self.assertEqual(include_sections.include_kind("<", "core/info.h"), "INCLUDES")
         self.assertEqual(include_sections.include_kind("<", "windows.h"), "INCLUDES")
         self.assertEqual(include_sections.include_kind('"', "vector"), "INCLUDES")
 

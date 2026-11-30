@@ -53,7 +53,7 @@ namespace
 {
 
 /** Good gradiometer, magnetometer and EEG channel indices, in that order (mne "grad", "mag", "eeg"). */
-std::array<std::vector<int>, 3> pcaChannelGroups(const FiffInfo& info)
+std::array<std::vector<int>, 3> pcaChannelGroups(const Info& info)
 {
     std::array<std::vector<int>, 3> groups;
     for (int k = 0; k < std::ssize(info.chs); ++k) {

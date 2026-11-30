@@ -196,7 +196,7 @@ auto srcAdj = mne::StatsAdjacency::fromSourceSpace(tris, nVertices);
 
 | Method | Description |
 |---|---|
-| `fromChannelPositions(info, picks)` | Build adjacency from `FiffInfo` channel positions |
+| `fromChannelPositions(info, picks)` | Build adjacency from `Info` channel positions |
 | `fromSourceSpace(tris, nVertices)` | Build adjacency from a triangulated surface mesh |
 
 ---
@@ -290,14 +290,14 @@ qDebug() << "SD:" << sd << "m";
 ## Complete Example: Cluster Permutation Test
 
 ```cpp
-#include <mne/fiff/fiff_info.h>
+#include <mne/core/info.h>
 #include <mne/stats/stats_ttest.h>
 #include <mne/stats/stats_cluster.h>
 #include <mne/stats/stats_adjacency.h>
 #include <mne/stats/stats_correction.h>
 
 // Load measurement info for channel positions
-mne::FiffInfo info = ...;
+mne::Info info = ...;
 
 // Build spatial adjacency
 auto adjacency = mne::StatsAdjacency::fromChannelPositions(info);

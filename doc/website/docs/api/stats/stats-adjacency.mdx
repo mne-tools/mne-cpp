@@ -37,14 +37,14 @@ const SparseMatrix<int> spatioTemporal = StatsAdjacency::fromSourceSpaceTemporal
 
 ### fromChannelPositions(info, picks)
 
-Build a spatial adjacency matrix from channel positions in [`FiffInfo`](/docs/api/fiff/fiff-info).
+Build a spatial adjacency matrix from channel positions in [`Info`](/docs/api/fiff/fiff-info).
 
 Uses a distance threshold of 3x the median nearest-neighbor distance.
 
 **Parameters:**
 
-- **info** : *const [FiffInfo](/docs/api/fiff/fiff-info) &*
-  [`FiffInfo`](/docs/api/fiff/fiff-info) with channel positions.
+- **info** : *const [Info](/docs/api/fiff/fiff-info) &*
+  [`Info`](/docs/api/fiff/fiff-info) with channel positions.
 
 - **picks** : *const std::vector&lt; std::string &gt; &*
   Optional list of channel names to include. If empty, all channels are used.

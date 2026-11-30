@@ -51,7 +51,7 @@
 namespace mne
 {
 
-class FiffInfo;
+class Info;
 
 //=============================================================================================================
 /**
@@ -101,7 +101,7 @@ public:
      *
      * @since 3.0.0
      */
-    void set_info(std::shared_ptr<const FiffInfo> info);
+    void set_info(std::shared_ptr<const Info> info);
 
     //=========================================================================================================
     /**
@@ -382,7 +382,7 @@ public:
     void apply_sphara(Eigen::Ref<RingMatrix> ring, int start, int length) const;
 
 private:
-    std::shared_ptr<const FiffInfo> m_info;
+    std::shared_ptr<const Info> m_info;
     DisplayCorrection m_correction;
 
     Eigen::MatrixXd m_spharaVVGrad;

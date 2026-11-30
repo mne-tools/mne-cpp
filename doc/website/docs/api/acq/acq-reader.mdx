@@ -301,7 +301,7 @@ auto reader = device->stream().reader(AcqReader::ReadMode::Lossless);
 if (!reader) {
     return fail(reader.error().text());
 }
-auto fiffInfo = toFiffInfo(*device->stream().info());
+auto fiffInfo = toInfo(*device->stream().info());
 if (!fiffInfo) {
     return fail(fiffInfo.error().text());
 }

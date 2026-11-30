@@ -40,7 +40,7 @@
 #include <mne/fiff/fiff_constants.h>
 #include <mne/core/transform.h>
 #include <mne/fiff/fiff_types.h>
-#include <mne/fiff/fiff_info_base.h>
+#include <mne/core/info_base.h>
 #include <mne/fiff/fiff_cov.h>
 #include <mne/base/error.h>
 #include <math.h>
@@ -142,7 +142,7 @@ struct RegionData
 };
 
 const static mne::FiffCov defaultCov;
-const static mne::FiffInfo defaultInfo;
+const static mne::Info defaultInfo;
 static Eigen::MatrixXd defaultD;
 
 //=============================================================================================================
@@ -215,7 +215,7 @@ public:
                                                 std::int32_t p_iClusterSize,
                                                 Eigen::MatrixXd& p_D = defaultD,
                                                 const mne::FiffCov& p_pNoise_cov = defaultCov,
-                                                const mne::FiffInfo& p_pInfo = defaultInfo,
+                                                const mne::Info& p_pInfo = defaultInfo,
                                                 const std::string& p_sMethod = "cityblock") const;
 
     //=========================================================================================================
@@ -244,7 +244,7 @@ public:
      * @return the depth prior.
      */
     static mne::FiffCov compute_depth_prior(const Eigen::MatrixXd& Gain,
-                                            const mne::FiffInfo& gain_info,
+                                            const mne::Info& gain_info,
                                             bool is_fixed_ori,
                                             double exp = 0.8,
                                             double limit = 10.0,
@@ -330,10 +330,10 @@ public:
      * @param[out] p_outWhitener     Whitener.
      * @param[out] p_outNumNonZero   the rank (non zeros).
      */
-    void prepare_forward(const mne::FiffInfo& p_info,
+    void prepare_forward(const mne::Info& p_info,
                          const mne::FiffCov& p_noise_cov,
                          bool p_pca,
-                         mne::FiffInfo& p_outFwdInfo,
+                         mne::Info& p_outFwdInfo,
                          Eigen::MatrixXd& gain,
                          mne::FiffCov& p_outNoiseCov,
                          Eigen::MatrixXd& p_outWhitener,
@@ -411,7 +411,7 @@ public:
      * @param[in, out] G     Gain matrix to be restricted; result is stored in place.
      * @param[in] info       Fiff information.
      */
-    static void restrict_gain_matrix(Eigen::MatrixXd& G, const mne::FiffInfo& info);
+    static void restrict_gain_matrix(Eigen::MatrixXd& G, const mne::Info& info);
 
     //=========================================================================================================
     /**
@@ -478,7 +478,7 @@ private:
                          MNEForwardSolution& one);
 
 public:
-    mne::FiffInfoBase info;           /**< light weighted measurement info. */
+    mne::InfoBase info;               /**< light weighted measurement info. */
     mne::fiff_int_t source_ori = -1;  /**< Source orientation: fixed or free. */
     bool surf_ori = false;            /**< If surface oriented. */
     mne::fiff_int_t coord_frame = -1; /**< Coil coordinate system definition. */

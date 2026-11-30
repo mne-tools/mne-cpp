@@ -21,7 +21,7 @@
 #include "../common/scoped_log_capture.h"
 #include <math.h>
 #include <mne/fiff/fiff.h>
-#include <mne/fiff/fiff_info.h>
+#include <mne/core/info.h>
 #include <mne/core/dig_point_set.h>
 #include <mne/inv/hpi/inv_hpi_fit.h>
 #include <mne/inv/hpi/inv_hpi_data_updater.h>
@@ -93,7 +93,7 @@ private slots:
 
 private:
     FiffRawData m_raw;
-    std::shared_ptr<FiffInfo> m_pFiffInfo;
+    std::shared_ptr<Info> m_pInfo;
     MatrixXd m_matData;
     double dErrorTol;
     double dErrorEqualTol;
@@ -125,7 +125,7 @@ void TestHpiFit::initTestCase()
 
     // Setup for reading the raw data
     m_raw = FiffRawData((QCoreApplication::applicationDirPath() + "/../resources/data/mne-cpp-test-data/MEG/sample/test_hpiFit_raw.fif").toStdString());
-    m_pFiffInfo = std::make_shared<FiffInfo>(m_raw.info);
+    m_pInfo = std::make_shared<Info>(m_raw.info);
 
     // read data segment (200 samples)
     int iBuffer = 200;
@@ -135,10 +135,10 @@ void TestHpiFit::initTestCase()
     }
 
     // Use SSP + SGM + calibration
-    m_matProjectors = MatrixXd::Identity(m_pFiffInfo->chs.size(), m_pFiffInfo->chs.size());
+    m_matProjectors = MatrixXd::Identity(m_pInfo->chs.size(), m_pInfo->chs.size());
 
     //Do a copy here because we are going to change the activity flags of the SSP's
-    FiffInfo infoTemp = *(m_pFiffInfo.get());
+    Info infoTemp = *(m_pInfo.get());
 
     //Turn on all SSP
     for (int i = 0; i < std::ssize(infoTemp.projs); ++i) {
@@ -159,7 +159,7 @@ void TestHpiFit::initTestCase()
 void TestHpiFit::init()
 {
     // run at beginning of each test
-    m_pFiffInfo = std::make_shared<FiffInfo>(m_raw.info);
+    m_pInfo = std::make_shared<Info>(m_raw.info);
 }
 
 //=============================================================================================================
@@ -167,7 +167,7 @@ void TestHpiFit::init()
 void TestHpiFit::testFit_dimensions_dataAndProjectors()
 {
     InvHpiModelParameters hpiModelParameters;
-    InvHpiDataUpdater hpiDataUpdater = InvHpiDataUpdater(m_pFiffInfo);
+    InvHpiDataUpdater hpiDataUpdater = InvHpiDataUpdater(m_pInfo);
     InvHpiFit HPI = InvHpiFit(hpiDataUpdater.getSensors());
 
     hpiDataUpdater.prepareDataAndProjectors(m_matData, m_matProjectors);
@@ -193,7 +193,7 @@ void TestHpiFit::testFit_dimensions_dataAndProjectors()
 void TestHpiFit::testFit_dimensions_nCoils()
 {
     InvHpiModelParameters hpiModelParameters;
-    InvHpiDataUpdater hpiDataUpdater = InvHpiDataUpdater(m_pFiffInfo);
+    InvHpiDataUpdater hpiDataUpdater = InvHpiDataUpdater(m_pInfo);
     InvHpiFit HPI = InvHpiFit(hpiDataUpdater.getSensors());
 
     hpiDataUpdater.prepareDataAndProjectors(m_matData, m_matProjectors);
@@ -218,15 +218,15 @@ void TestHpiFit::testFit_dimensions_nCoils()
 
 void TestHpiFit::testFit_dimensions_emptyData()
 {
-    int iSampleFreq = m_pFiffInfo->sfreq;
-    int iLineFreq = m_pFiffInfo->linefreq;
+    int iSampleFreq = m_pInfo->sfreq;
+    int iLineFreq = m_pInfo->linefreq;
     std::vector<int> vecHpiFreqs = {166, 154, 161, 158};
     bool bBasic = true;
     InvHpiModelParameters hpiModelParameters(vecHpiFreqs,
                                              iSampleFreq,
                                              iLineFreq,
                                              bBasic);
-    InvHpiDataUpdater hpiDataUpdater = InvHpiDataUpdater(m_pFiffInfo);
+    InvHpiDataUpdater hpiDataUpdater = InvHpiDataUpdater(m_pInfo);
     InvHpiFit HPI = InvHpiFit(hpiDataUpdater.getSensors());
     const auto& matCoilsHead = hpiDataUpdater.getHpiDigitizer();
 
@@ -247,8 +247,8 @@ void TestHpiFit::testFit_dimensions_emptyData()
 
 void TestHpiFit::testFit_dimensions_dataAndSensors()
 {
-    int iSampleFreq = m_pFiffInfo->sfreq;
-    int iLineFreq = m_pFiffInfo->linefreq;
+    int iSampleFreq = m_pInfo->sfreq;
+    int iLineFreq = m_pInfo->linefreq;
     std::vector<int> vecHpiFreqs = {166, 154, 161, 158};
     bool bBasic = true;
     InvHpiModelParameters hpiModelParameters(vecHpiFreqs,
@@ -256,12 +256,12 @@ void TestHpiFit::testFit_dimensions_dataAndSensors()
                                              iLineFreq,
                                              bBasic);
 
-    InvHpiDataUpdater hpiDataUpdater = InvHpiDataUpdater(m_pFiffInfo);
+    InvHpiDataUpdater hpiDataUpdater = InvHpiDataUpdater(m_pInfo);
     InvHpiFit HPI = InvHpiFit(hpiDataUpdater.getSensors());
 
-    m_pFiffInfo->bads.push_back("MEG0113");
-    m_pFiffInfo->bads.push_back("MEG0112");
-    hpiDataUpdater.checkForUpdate(m_pFiffInfo);
+    m_pInfo->bads.push_back("MEG0113");
+    m_pInfo->bads.push_back("MEG0112");
+    hpiDataUpdater.checkForUpdate(m_pInfo);
 
     hpiDataUpdater.prepareDataAndProjectors(m_matData, m_matProjectors);
     const auto& matProjectedData = hpiDataUpdater.getProjectedData();
@@ -286,8 +286,8 @@ void TestHpiFit::testFit_dimensions_dataAndSensors()
 void TestHpiFit::testFit_basic_gof()
 {
     /// prepare
-    int iSampleFreq = m_pFiffInfo->sfreq;
-    int iLineFreq = m_pFiffInfo->linefreq;
+    int iSampleFreq = m_pInfo->sfreq;
+    int iLineFreq = m_pInfo->linefreq;
     std::vector<int> vecHpiFreqs = {166, 154, 161, 158};
     bool bBasic = true;
     InvHpiModelParameters hpiModelParameters(vecHpiFreqs,
@@ -295,7 +295,7 @@ void TestHpiFit::testFit_basic_gof()
                                              iLineFreq,
                                              bBasic);
 
-    InvHpiDataUpdater hpiDataUpdater = InvHpiDataUpdater(m_pFiffInfo);
+    InvHpiDataUpdater hpiDataUpdater = InvHpiDataUpdater(m_pInfo);
     InvHpiFit HPI = InvHpiFit(hpiDataUpdater.getSensors());
     hpiDataUpdater.prepareDataAndProjectors(m_matData, m_matProjectors);
     const auto& matProjectedData = hpiDataUpdater.getProjectedData();
@@ -322,8 +322,8 @@ void TestHpiFit::testFit_basic_gof()
 void TestHpiFit::testFit_advanced_gof()
 {
     /// prepare
-    int iSampleFreq = m_pFiffInfo->sfreq;
-    int iLineFreq = m_pFiffInfo->linefreq;
+    int iSampleFreq = m_pInfo->sfreq;
+    int iLineFreq = m_pInfo->linefreq;
     std::vector<int> vecHpiFreqs = {166, 154, 161, 158};
     bool bBasic = false;
     InvHpiModelParameters hpiModelParameters(vecHpiFreqs,
@@ -331,7 +331,7 @@ void TestHpiFit::testFit_advanced_gof()
                                              iLineFreq,
                                              bBasic);
 
-    InvHpiDataUpdater hpiDataUpdater = InvHpiDataUpdater(m_pFiffInfo);
+    InvHpiDataUpdater hpiDataUpdater = InvHpiDataUpdater(m_pInfo);
     InvHpiFit HPI = InvHpiFit(hpiDataUpdater.getSensors());
     hpiDataUpdater.prepareDataAndProjectors(m_matData, m_matProjectors);
     const auto& matProjectedData = hpiDataUpdater.getProjectedData();
@@ -358,8 +358,8 @@ void TestHpiFit::testFit_advanced_gof()
 void TestHpiFit::testFit_basic_error()
 {
     /// prepare
-    int iSampleFreq = m_pFiffInfo->sfreq;
-    int iLineFreq = m_pFiffInfo->linefreq;
+    int iSampleFreq = m_pInfo->sfreq;
+    int iLineFreq = m_pInfo->linefreq;
     std::vector<int> vecHpiFreqs = {166, 154, 161, 158};
     bool bBasic = true;
     InvHpiModelParameters hpiModelParameters(vecHpiFreqs,
@@ -367,7 +367,7 @@ void TestHpiFit::testFit_basic_error()
                                              iLineFreq,
                                              bBasic);
 
-    InvHpiDataUpdater hpiDataUpdater = InvHpiDataUpdater(m_pFiffInfo);
+    InvHpiDataUpdater hpiDataUpdater = InvHpiDataUpdater(m_pInfo);
     InvHpiFit HPI = InvHpiFit(hpiDataUpdater.getSensors());
     hpiDataUpdater.prepareDataAndProjectors(m_matData, m_matProjectors);
     const auto& matProjectedData = hpiDataUpdater.getProjectedData();
@@ -394,8 +394,8 @@ void TestHpiFit::testFit_basic_error()
 void TestHpiFit::testFit_advanced_error()
 {
     /// prepare
-    int iSampleFreq = m_pFiffInfo->sfreq;
-    int iLineFreq = m_pFiffInfo->linefreq;
+    int iSampleFreq = m_pInfo->sfreq;
+    int iLineFreq = m_pInfo->linefreq;
     std::vector<int> vecHpiFreqs = {166, 154, 161, 158};
     bool bBasic = false;
     InvHpiModelParameters hpiModelParameters(vecHpiFreqs,
@@ -403,7 +403,7 @@ void TestHpiFit::testFit_advanced_error()
                                              iLineFreq,
                                              bBasic);
 
-    InvHpiDataUpdater hpiDataUpdater = InvHpiDataUpdater(m_pFiffInfo);
+    InvHpiDataUpdater hpiDataUpdater = InvHpiDataUpdater(m_pInfo);
     InvHpiFit HPI = InvHpiFit(hpiDataUpdater.getSensors());
     hpiDataUpdater.prepareDataAndProjectors(m_matData, m_matProjectors);
     const auto& matProjectedData = hpiDataUpdater.getProjectedData();
@@ -430,8 +430,8 @@ void TestHpiFit::testFit_advanced_error()
 void TestHpiFit::testCheckForUpdate()
 {
     /// prepare
-    int iSampleFreq = m_pFiffInfo->sfreq;
-    int iLineFreq = m_pFiffInfo->linefreq;
+    int iSampleFreq = m_pInfo->sfreq;
+    int iLineFreq = m_pInfo->linefreq;
     std::vector<int> vecHpiFreqs = {166, 154, 161, 158};
     bool bBasic = false;
     InvHpiModelParameters hpiModelParameters(vecHpiFreqs,
@@ -439,12 +439,12 @@ void TestHpiFit::testCheckForUpdate()
                                              iLineFreq,
                                              bBasic);
 
-    InvHpiDataUpdater hpiDataUpdater = InvHpiDataUpdater(m_pFiffInfo);
+    InvHpiDataUpdater hpiDataUpdater = InvHpiDataUpdater(m_pInfo);
     InvHpiFit HPI = InvHpiFit(hpiDataUpdater.getSensors());
 
-    m_pFiffInfo->bads.push_back("MEG0113");
-    m_pFiffInfo->bads.push_back("MEG0112");
-    hpiDataUpdater.checkForUpdate(m_pFiffInfo);
+    m_pInfo->bads.push_back("MEG0113");
+    m_pInfo->bads.push_back("MEG0112");
+    hpiDataUpdater.checkForUpdate(m_pInfo);
 
     HPI.checkForUpdate(hpiDataUpdater.getSensors());
 
@@ -503,7 +503,7 @@ void TestHpiFit::testFindOrder()
     vecResultExpected.fill(true);
 
     /// act
-    InvHpiDataUpdater hpiDataUpdater = InvHpiDataUpdater(m_pFiffInfo);
+    InvHpiDataUpdater hpiDataUpdater = InvHpiDataUpdater(m_pInfo);
     InvHpiFit HPI = InvHpiFit(hpiDataUpdater.getSensors());
     hpiDataUpdater.prepareDataAndProjectors(m_matData, m_matProjectors);
     const auto& matProjectedData = hpiDataUpdater.getProjectedData();
@@ -512,8 +512,8 @@ void TestHpiFit::testFindOrder()
 
     HpiFitResult hpiFitResult;
 
-    int iSampleFreq = m_pFiffInfo->sfreq;
-    int iLineFreq = m_pFiffInfo->linefreq;
+    int iSampleFreq = m_pInfo->sfreq;
+    int iLineFreq = m_pInfo->linefreq;
     std::vector<int> vecHpiFreqs = {166, 154, 161, 158};
     bool bBasic = false;
     InvHpiModelParameters hpiModelParameters(vecHpiFreqs,

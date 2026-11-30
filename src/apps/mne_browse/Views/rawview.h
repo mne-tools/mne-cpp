@@ -50,7 +50,7 @@
 
 namespace mne
 {
-class FiffInfo;
+class Info;
 }
 
 namespace mne::viz::qt
@@ -162,7 +162,7 @@ public:
      *
      * @param[in] pInfo  The measurement info.
      */
-    void init(const std::shared_ptr<mne::FiffInfo>& pInfo);
+    void init(const std::shared_ptr<mne::Info>& pInfo);
 
     //=========================================================================================================
     /**

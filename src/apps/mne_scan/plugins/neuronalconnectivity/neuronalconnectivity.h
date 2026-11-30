@@ -50,7 +50,7 @@
 
 namespace mne
 {
-class FiffInfo;
+class Info;
 }
 
 namespace mne::scan
@@ -229,7 +229,7 @@ private:
     bool m_bRepublish = false;                                            /**< Whether the processing thread sends the networks again. */
     mne::ConnectivitySettings m_connectivitySettings;                     /**< The connectivity settings.*/
 
-    std::shared_ptr<mne::FiffInfo> m_pFiffInfo; /**< Fiff measurement info.*/
+    std::shared_ptr<mne::Info> m_pInfo; /**< Fiff measurement info.*/
 
     mne::scan::PluginInputData<mne::scan::RealTimeSourceEstimate>::SPtr m_pRTSEInput;    /**< The RealTimeSourceEstimate input.*/
     mne::scan::PluginInputData<mne::scan::RealTimeMultiSampleArray>::SPtr m_pRTMSAInput; /**< The RealTimeMultiSampleArray input.*/

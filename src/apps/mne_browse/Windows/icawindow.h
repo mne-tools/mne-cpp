@@ -51,7 +51,7 @@ class QVBoxLayout;
 
 namespace mne
 {
-class FiffInfo;
+class Info;
 }
 
 //=============================================================================================================
@@ -92,11 +92,11 @@ public slots:
      * Provide the raw data and metadata so ICA can be computed.
      *
      * @param[in] rawData    Channels × samples matrix (double).
-     * @param[in] fiffInfo   Shared pointer to FiffInfo for channel names.
+     * @param[in] fiffInfo   Shared pointer to Info for channel names.
      * @param[in] firstSample Absolute sample index of column 0.
      */
     void setRawData(const Eigen::MatrixXd& rawData,
-                    std::shared_ptr<mne::FiffInfo> fiffInfo,
+                    std::shared_ptr<mne::Info> fiffInfo,
                     int firstSample = 0);
 
     void clearIca();
@@ -127,7 +127,7 @@ private:
 
     // Data
     Eigen::MatrixXd m_rawData;
-    std::shared_ptr<mne::FiffInfo> m_pFiffInfo;
+    std::shared_ptr<mne::Info> m_pInfo;
     int m_firstSample = 0;
 
     // ICA result

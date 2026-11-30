@@ -25,7 +25,7 @@
 #include <mne/mne/mne_inverse_operator.h>
 
 #include <mne/fiff/fiff.h>
-#include <mne/fiff/fiff_info.h>
+#include <mne/core/info.h>
 #include <mne/fiff/fiff_cov.h>
 #include <mne/fiff/fiff_raw_data.h>
 #include <mne/fiff/fiff_evoked.h>

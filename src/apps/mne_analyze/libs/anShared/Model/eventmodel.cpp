@@ -787,7 +787,7 @@ void EventModel::updateSelectedGroups(const QList<QModelIndex>& indexList)
 
 void EventModel::getEventsFromNewData()
 {
-    auto info = m_pFiffModel->getFiffInfo();
+    auto info = m_pFiffModel->getInfo();
     auto raw = m_pFiffModel->getFiffIO()->raw.front().get();
 
     auto previousLastSample = m_pFiffModel->getPreviousLastSample();

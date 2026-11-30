@@ -15,7 +15,7 @@
 //=============================================================================================================
 
 #include "spectrum_panel.h"
-#include <mne/fiff/fiff_info.h>
+#include <mne/core/info.h>
 
 //=============================================================================================================
 // STL INCLUDES
@@ -91,7 +91,7 @@ SpectrumPanel::~SpectrumPanel()
 
 //=============================================================================================================
 
-void SpectrumPanel::init(std::shared_ptr<FiffInfo> info, SpectrumTable::Scale scale)
+void SpectrumPanel::init(std::shared_ptr<Info> info, SpectrumTable::Scale scale)
 {
     const double nyquist = info ? std::floor(info->sfreq / 2.0) : 0.0;
     m_spectrum->set_info(std::move(info), scale);

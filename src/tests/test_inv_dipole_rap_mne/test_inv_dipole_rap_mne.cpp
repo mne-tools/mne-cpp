@@ -30,7 +30,7 @@
 #include <mne/fiff/fiff_evoked.h>
 #include <mne/fiff/fiff_evoked_set.h>
 #include <mne/fiff/fiff_cov.h>
-#include <mne/fiff/fiff_info.h>
+#include <mne/core/info.h>
 
 #include <mne/mne/mne_forward_solution.h>
 #include <mne/mne/mne_inverse_operator.h>
@@ -73,7 +73,7 @@ private:
 
     MNEForwardSolution m_fwd;
     FiffCov m_noiseCov;
-    FiffInfo m_info;
+    Info m_info;
     MNEInverseOperator m_invOp;
 
     QString rawPath() const

@@ -200,7 +200,7 @@ QString defaultVirtualChannelFilePath(const QString& rawFilePath)
 
 void applySessionFilterToEpochList(mne::MNEEpochDataList& epochList,
                                    const MNEBROWSE::SessionFilter& filter,
-                                   const mne::FiffInfo& info,
+                                   const mne::Info& info,
                                    const std::map<std::string, double>& rejectMap)
 {
     for (const auto& epoch : epochList) {
@@ -218,7 +218,7 @@ void applySessionFilterToEpochList(mne::MNEEpochDataList& epochList,
 }
 
 mne::FiffCov computeCovarianceFromEpochLists(const QList<mne::MNEEpochDataList>& epochLists,
-                                             const mne::FiffInfo& info,
+                                             const mne::Info& info,
                                              bool removeMean)
 {
     std::vector<std::vector<Eigen::MatrixXd>> epochs;
@@ -1136,9 +1136,9 @@ bool MainWindow::ensureLegacyRawModelLoaded(const QString& featureName)
     }
 
     if (model->fiffInfo()) {
-        syncAuxWindowsToFiffInfo(model->fiffInfo(),
-                                 model->firstSample(),
-                                 model->lastSample());
+        syncAuxWindowsToInfo(model->fiffInfo(),
+                             model->firstSample(),
+                             model->lastSample());
     }
 
     return model->isFileLoaded();
@@ -1555,12 +1555,12 @@ void MainWindow::setupWindowWidgets()
     if (m_pDataWindow->isFiffFileLoaded()) {
         auto fiffInfo = m_pDataWindow->fiffInfo();
         m_pScaleWindow->hideSpinBoxes(fiffInfo);
-        m_pChInfoWindow->getDataModel()->setFiffInfo(fiffInfo);
+        m_pChInfoWindow->getDataModel()->setInfo(fiffInfo);
         m_pChInfoWindow->getDataModel()->setLayout(m_pChannelSelection->layout_map());
         m_pChannelSelection->set_mapped_channels(m_pChInfoWindow->getDataModel()->getMappedChannelsList());
         m_pChannelSelection->reload_layout();
         m_pFilterWindow->newFileLoaded(fiffInfo);
-        m_pNoiseReductionWindow->setFiffInfo(fiffInfo);
+        m_pNoiseReductionWindow->setInfo(fiffInfo);
     }
 }
 
@@ -2644,16 +2644,16 @@ void MainWindow::setWindowStatus()
 
 //*************************************************************************************************************
 
-void MainWindow::syncAuxWindowsToFiffInfo(std::shared_ptr<FiffInfo> fiffInfo,
-                                          int firstSample,
-                                          int lastSample)
+void MainWindow::syncAuxWindowsToInfo(std::shared_ptr<Info> fiffInfo,
+                                      int firstSample,
+                                      int lastSample)
 {
     if (!fiffInfo)
         return;
 
-    m_pEventWindow->getEventModel()->setFiffInfo(fiffInfo);
+    m_pEventWindow->getEventModel()->setInfo(fiffInfo);
     m_pEventWindow->getEventModel()->setFirstLastSample(firstSample, lastSample);
-    m_pAnnotationWindow->getAnnotationModel()->setFiffInfo(fiffInfo);
+    m_pAnnotationWindow->getAnnotationModel()->setInfo(fiffInfo);
     m_pAnnotationWindow->getAnnotationModel()->setFirstLastSample(firstSample, lastSample);
     m_pVirtualChannelWindow->setAvailableChannelNames(fiffInfo->ch_names);
     if (!m_covariance.empty()) {
@@ -2665,13 +2665,13 @@ void MainWindow::syncAuxWindowsToFiffInfo(std::shared_ptr<FiffInfo> fiffInfo,
 
     m_pScaleWindow->hideSpinBoxes(fiffInfo);
 
-    m_pChInfoWindow->getDataModel()->setFiffInfo(fiffInfo);
+    m_pChInfoWindow->getDataModel()->setInfo(fiffInfo);
     m_pChInfoWindow->getDataModel()->setLayout(m_pChannelSelection->layout_map());
     m_pChannelSelection->set_mapped_channels(m_pChInfoWindow->getDataModel()->getMappedChannelsList());
     m_pChannelSelection->reload_layout();
 
     m_pFilterWindow->newFileLoaded(fiffInfo);
-    m_pNoiseReductionWindow->setFiffInfo(fiffInfo);
+    m_pNoiseReductionWindow->setInfo(fiffInfo);
 }
 
 
@@ -2748,9 +2748,9 @@ void MainWindow::openFile()
                 mne::Log::warning("ERROR loading fiff data file {}", fileName.toStdString());
 
             if (ok) {
-                syncAuxWindowsToFiffInfo(m_pDataWindow->fiffInfo(),
-                                         m_pDataWindow->firstSample(),
-                                         m_pDataWindow->lastSample());
+                syncAuxWindowsToInfo(m_pDataWindow->fiffInfo(),
+                                     m_pDataWindow->firstSample(),
+                                     m_pDataWindow->lastSample());
 
                 mne::FiffRawData raw(wasmRawBytes());
                 MatrixXi events;
@@ -3355,9 +3355,9 @@ bool MainWindow::loadRawFile(const QString& filename)
         mne::Log::warning("ERROR loading fiff data file {}", filename.toStdString());
 
     if (ok)
-        syncAuxWindowsToFiffInfo(m_pDataWindow->fiffInfo(),
-                                 m_pDataWindow->firstSample(),
-                                 m_pDataWindow->lastSample());
+        syncAuxWindowsToInfo(m_pDataWindow->fiffInfo(),
+                             m_pDataWindow->firstSample(),
+                             m_pDataWindow->lastSample());
 
     if (ok) {
         QString detectedEventSource;
@@ -3835,7 +3835,7 @@ bool MainWindow::runEvokedComputation(bool promptForSettings)
     m_epochReviewLists = epochLists;
     m_epochReviewEventCodes = epochEventCodes;
     m_epochReviewComments = epochComments;
-    m_pEpochReviewInfo = std::make_shared<mne::FiffInfo>(raw.info);
+    m_pEpochReviewInfo = std::make_shared<mne::Info>(raw.info);
     m_epochReviewBaseline = applyBaseline ? baseline : QPair<float, float>(0.0f, 0.0f);
     {
         QSignalBlocker blocker(m_pEpochWindow->getEpochModel());
@@ -4231,7 +4231,7 @@ void MainWindow::computeCovariance()
     m_pAverageWindow->setNoiseCovariance(m_covariance);
     m_pCovarianceWindow->setCovariance(m_covariance,
                                        QStringLiteral("Computed from %1").arg(QFileInfo(m_qFileRaw.fileName()).fileName()),
-                                       std::make_shared<mne::FiffInfo>(raw.info));
+                                       std::make_shared<mne::Info>(raw.info));
 
     // Update raw-trace whitener
     if (m_pDataWindow) {
@@ -4273,7 +4273,7 @@ void MainWindow::computeIca()
         return;
     }
 
-    std::shared_ptr<mne::FiffInfo> pInfo(new mne::FiffInfo(raw.info));
+    std::shared_ptr<mne::Info> pInfo(new mne::Info(raw.info));
     m_pIcaWindow->setRawData(matData, pInfo, raw.first_samp);
 
     if (!m_pIcaWindow->isVisible()) {

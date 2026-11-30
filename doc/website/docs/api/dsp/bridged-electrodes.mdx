@@ -39,7 +39,7 @@ const std::vector<std::pair<int, int>> bridged = computeBridgedElectrodes(data, 
 ### computeElectricalDistance(data, info)
 
 ```cpp
-Eigen::MatrixXd computeElectricalDistance(const Eigen::MatrixXd & data, const [FiffInfo](/docs/api/fiff/fiff-info) & info);
+Eigen::MatrixXd computeElectricalDistance(const Eigen::MatrixXd & data, const [Info](/docs/api/fiff/fiff-info) & info);
 ```
 
 Compute electrical distance matrix between EEG channels.
@@ -51,8 +51,8 @@ Electrical distance is defined as the standard deviation of the difference signa
 - **data** : *const Eigen::MatrixXd &*
   Data matrix (n_channels x n_times).
 
-- **info** : *const [FiffInfo](/docs/api/fiff/fiff-info) &*
-  [`FiffInfo`](/docs/api/fiff/fiff-info) with channel types.
+- **info** : *const [Info](/docs/api/fiff/fiff-info) &*
+  [`Info`](/docs/api/fiff/fiff-info) with channel types.
 
 **Returns:**
 
@@ -63,7 +63,7 @@ Electrical distance is defined as the standard deviation of the difference signa
 ### computeBridgedElectrodes(data, info, params)
 
 ```cpp
-std::vector< std::pair< int, int > > computeBridgedElectrodes(const Eigen::MatrixXd & data, const [FiffInfo](/docs/api/fiff/fiff-info) & info, const [BridgedElectrodeParams](/docs/api/dsp/bridged-electrode-params) & params);
+std::vector< std::pair< int, int > > computeBridgedElectrodes(const Eigen::MatrixXd & data, const [Info](/docs/api/fiff/fiff-info) & info, const [BridgedElectrodeParams](/docs/api/dsp/bridged-electrode-params) & params);
 ```
 
 Detect bridged EEG electrodes.
@@ -75,8 +75,8 @@ Finds pairs of EEG channels whose electrical distance falls below the threshold,
 - **data** : *const Eigen::MatrixXd &*
   Data matrix (n_channels x n_times).
 
-- **info** : *const [FiffInfo](/docs/api/fiff/fiff-info) &*
-  [`FiffInfo`](/docs/api/fiff/fiff-info) with channel types.
+- **info** : *const [Info](/docs/api/fiff/fiff-info) &*
+  [`Info`](/docs/api/fiff/fiff-info) with channel types.
 
 - **params** : *const [BridgedElectrodeParams](/docs/api/dsp/bridged-electrode-params) &*
   Detection parameters.

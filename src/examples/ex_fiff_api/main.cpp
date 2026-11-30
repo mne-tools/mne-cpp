@@ -36,7 +36,7 @@
 #include <mne/fiff/fiff_explain.h>
 #include <mne/fiff/fiff_evoked_set.h>
 #include <mne/fiff/fiff_id.h>
-#include <mne/fiff/fiff_info.h>
+#include <mne/core/info.h>
 #include <mne/fiff/fiff_io.h>
 #include <mne/core/named_matrix.h>
 #include <mne/core/projection.h>
@@ -111,7 +111,7 @@ bool near(double value, double expected, double relTol = 1e-6)
  *
  * @param[in] info   The measurement info.
  */
-void write_sensor_figure(const FiffInfo& info)
+void write_sensor_figure(const Info& info)
 {
     using namespace mne::viz;
     if (!FigureWriter::enabled()) {
@@ -232,13 +232,13 @@ int main(int argc, char* argv[])
 
     //! [fiff_info_usage]
     FiffRawData raw((dir + "/sample_audvis_trunc_raw.fif").toStdString()); // reads the measurement info, raw data is read on demand
-    const FiffInfo& info = raw.info;                                       // channels, sampling rate, bads, projectors, digitizer, transforms
+    const Info& info = raw.info;                                           // channels, sampling rate, bads, projectors, digitizer, transforms
     const ChannelInfo& first = info.chs[0];
     const RowVectorXi megPicks = info.pick_types(true, false, false, {}, info.bads); // good MEG channels
     //! [fiff_info_usage]
     // mne.io.read_raw_fif: 376 channels at 300.307 Hz, bads MEG 2443 + EEG 053, 4 projectors
     ok &= expect(info.nchan == 376 && near(info.sfreq, 300.3074951171875) && info.bads == StringList{"MEG 2443", "EEG 053"} && info.projs.size() == 4 && megPicks.size() == 305 && raw.first_samp == 12900 && raw.last_samp == 18906,
-                 "FiffInfo: 376 channels at 300.307 Hz, 2 bads, 4 projectors, 305 good MEG channels");
+                 "Info: 376 channels at 300.307 Hz, 2 bads, 4 projectors, 305 good MEG channels");
     // ch 0: MEG 0113, planar gradiometer 3012 at (-0.1066, 0.0464, -0.0604) m, cal 3.16e-9
     ok &= expect(first.ch_name == "MEG 0113" && first.kind == FIFFV_MEG_CH && first.chpos.coil_type == FIFFV_COIL_VV_PLANAR_T1 && (first.chpos.r0 - Vector3f(-0.1066f, 0.0464f, -0.0604f)).norm() < 1e-6f && near(first.cal, 3.1600000394149674e-09),
                  "ChannelInfo/ChannelPosition: MEG0113 is a 3012 planar gradiometer at (-0.1066, 0.0464, -0.0604) m");
@@ -390,7 +390,7 @@ int main(int argc, char* argv[])
 
     auto badsStream = FiffStream::open((dir + "/sample_audvis_trunc_raw.fif").toStdU16String());
     const StringList facadeBads = badsStream ? badsStream->read_bad_channels(badsStream->dirtree()) : StringList();
-    ok &= expect(facadeBads == info.bads, "FiffStream::read_bad_channels finds the same 2 bads as FiffInfo");
+    ok &= expect(facadeBads == info.bads, "FiffStream::read_bad_channels finds the same 2 bads as Info");
 
     //! [fiff_io_usage]
     FiffIO io(QString(dir + "/sample_audvis-ave.fif").toStdU16String()); // detects what the file holds (raw, evoked, fwd, ...)

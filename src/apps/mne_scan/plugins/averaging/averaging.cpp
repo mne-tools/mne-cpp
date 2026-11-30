@@ -156,14 +156,14 @@ void Averaging::update(mne::scan::Measurement::SPtr pMeasurement)
 {
     if (QSharedPointer<RealTimeMultiSampleArray> pRTMSA = pMeasurement.dynamicCast<RealTimeMultiSampleArray>()) {
         //Fiff information
-        if (!m_pFiffInfo) {
+        if (!m_pInfo) {
             QMutexLocker locker(&m_qMutex);
-            m_pFiffInfo = pRTMSA->info();
+            m_pInfo = pRTMSA->info();
 
             // Init the stim channels
-            for (qint32 i = 0; i < std::ssize(m_pFiffInfo->chs); ++i) {
-                if (m_pFiffInfo->chs[i].kind == FIFFV_STIM_CH) {
-                    m_mapStimChsIndexNames.insert_or_assign(m_pFiffInfo->chs[i].ch_name, i);
+            for (qint32 i = 0; i < std::ssize(m_pInfo->chs); ++i) {
+                if (m_pInfo->chs[i].kind == FIFFV_STIM_CH) {
+                    m_mapStimChsIndexNames.insert_or_assign(m_pInfo->chs[i].ch_name, i);
                 }
             }
         }
@@ -200,7 +200,7 @@ void Averaging::init()
 
 void Averaging::initPluginControlWidgets()
 {
-    if (m_pFiffInfo) {
+    if (m_pInfo) {
         std::vector<std::unique_ptr<QWidget>> controlWidgets;
 
         //Add control widgets to output data (will be used by QuickControlView by the measurements display)
@@ -259,7 +259,7 @@ void Averaging::initPluginControlWidgets()
                     artifact->set_channels(channels);
                 });
 
-        emit fiffChInfoChanged(m_pFiffInfo->chs);
+        emit fiffChInfoChanged(m_pInfo->chs);
 
         offerControlWidgets(std::move(controlWidgets));
 
@@ -273,8 +273,8 @@ void Averaging::initPluginControlWidgets()
         }
 
         QMutexLocker locker(&m_qMutex);
-        m_settings.pre_stim = static_cast<int>(averaging->pre_stim() / 1000.0 * m_pFiffInfo->sfreq);
-        m_settings.post_stim = static_cast<int>(averaging->post_stim() / 1000.0 * m_pFiffInfo->sfreq);
+        m_settings.pre_stim = static_cast<int>(averaging->pre_stim() / 1000.0 * m_pInfo->sfreq);
+        m_settings.post_stim = static_cast<int>(averaging->post_stim() / 1000.0 * m_pInfo->sfreq);
         m_settings.trigger_channel = iCurrentStimChIdx;
         m_settings.averages = averaging->num_averages();
         m_settings.reject = toRejection(artifact->thresholds());
@@ -312,11 +312,11 @@ void Averaging::onChangePreStim(qint32 mseconds)
 {
     QMutexLocker locker(&m_qMutex);
 
-    if (!m_pFiffInfo) {
+    if (!m_pInfo) {
         return;
     }
 
-    m_settings.pre_stim = static_cast<int>(mseconds / 1000.0 * m_pFiffInfo->sfreq);
+    m_settings.pre_stim = static_cast<int>(mseconds / 1000.0 * m_pInfo->sfreq);
     m_bSettingsChanged = true;
 
     if (m_pAveragingOutput) {
@@ -330,11 +330,11 @@ void Averaging::onChangePostStim(qint32 mseconds)
 {
     QMutexLocker locker(&m_qMutex);
 
-    if (!m_pFiffInfo) {
+    if (!m_pInfo) {
         return;
     }
 
-    m_settings.post_stim = static_cast<int>(mseconds / 1000.0 * m_pFiffInfo->sfreq);
+    m_settings.post_stim = static_cast<int>(mseconds / 1000.0 * m_pInfo->sfreq);
     m_bSettingsChanged = true;
 }
 
@@ -405,7 +405,7 @@ void Averaging::run()
 
         m_qMutex.lock();
         if (!averaging) {
-            averaging.emplace(m_pFiffInfo, m_settings);
+            averaging.emplace(m_pInfo, m_settings);
         } else if (m_bSettingsChanged) {
             averaging->set_settings(m_settings);
         }
@@ -423,7 +423,7 @@ void Averaging::run()
         for (const int code : changed) {
             lResponsibleTriggerTypes << QString::number(code);
         }
-        m_pAveragingOutput->measurementData()->setValue(averaging->evoked(), m_pFiffInfo, lResponsibleTriggerTypes);
+        m_pAveragingOutput->measurementData()->setValue(averaging->evoked(), m_pInfo, lResponsibleTriggerTypes);
         emit evokedSetChanged(averaging->evoked());
     }
 }

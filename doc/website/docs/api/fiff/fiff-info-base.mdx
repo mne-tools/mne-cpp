@@ -1,27 +1,27 @@
 ---
 id: fiff-info-base
-title: "mne::FiffInfoBase"
-sidebar_label: FiffInfoBase
+title: "mne::InfoBase"
+sidebar_label: InfoBase
 sidebar_position: 25
 ---
 
-# FiffInfoBase
+# InfoBase
 
-**Namespace:** `mne` &nbsp;·&nbsp; **Library:** FIFF Library &nbsp;·&nbsp; **Source:** [`fiff/fiff_info_base.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/fiff/fiff_info_base.h)
+**Namespace:** `mne` &nbsp;·&nbsp; **Library:** FIFF Library &nbsp;·&nbsp; **Source:** [`core/info_base.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/core/info_base.h)
 
-`#include <mne/fiff/fiff_info_base.h>`
+`#include <mne/core/info_base.h>`
 
 ```cpp
-class mne::FiffInfoBase
+class mne::InfoBase
 ```
 
 Stripped FIFF measurement info: channel list, sampling rate, device→head transform and bad-channel list.
 
-Owns just the fields needed to interpret a data matrix: `chs`, `ch_names`, `nchan`, `sfreq`, `bads`, `dev_head_t`, `ctf_head_t`. Base class of [`FiffInfo`](/docs/api/fiff/fiff-info), used directly when the rest of the acquisition metadata is not available (e.g. realtime client streams, trimmed evoked files).
+Owns just the fields needed to interpret a data matrix: `chs`, `ch_names`, `nchan`, `sfreq`, `bads`, `dev_head_t`, `ctf_head_t`. Base class of [`Info`](/docs/api/fiff/fiff-info), used directly when the rest of the acquisition metadata is not available (e.g. realtime client streams, trimmed evoked files).
 
 ```cpp title="src/examples/ex_fiff_api/main.cpp"
 FiffRawData raw((dir + "/sample_audvis_trunc_raw.fif").toStdString()); // reads the measurement info, raw data is read on demand
-const FiffInfo& info = raw.info;                                       // channels, sampling rate, bads, projectors, digitizer, transforms
+const Info& info = raw.info;                                       // channels, sampling rate, bads, projectors, digitizer, transforms
 const ChannelInfo& first = info.chs[0];
 const RowVectorXi megPicks = info.pick_types(true, false, false, {}, info.bads); // good MEG channels
 ```
@@ -30,27 +30,27 @@ const RowVectorXi megPicks = info.pick_types(true, false, false, {}, info.bads);
 
 ```mermaid
 classDiagram
-    FiffInfoBase <|-- FiffInfo
-    click FiffInfo href "../../fiff/fiff-info/"
+    InfoBase <|-- Info
+    click Info href "../../fiff/fiff-info/"
 ```
 
 ---
 
 ## Public Methods
 
-### FiffInfoBase()
+### InfoBase()
 
 Constructors the light fiff measurement file information.
 
 ---
 
-### FiffInfoBase(p_FiffInfoBase)
+### InfoBase(p_InfoBase)
 
 Copy constructor.
 
 **Parameters:**
 
-- **p_FiffInfoBase** : *const FiffInfoBase &*
+- **p_InfoBase** : *const InfoBase &*
   light FIFF measurement information which should be copied.
 
 ---
@@ -63,16 +63,16 @@ Every member has value semantics, so the compiler-generated member-wise assignme
 
 **Parameters:**
 
-- **other** : *const [FiffInfoBase](/docs/api/fiff/fiff-info-base) &*
+- **other** : *const [InfoBase](/docs/api/fiff/fiff-info-base) &*
   Object to assign from.
 
 **Returns:**
 
-- *[FiffInfoBase](/docs/api/fiff/fiff-info-base) &* — reference to this object.
+- *[InfoBase](/docs/api/fiff/fiff-info-base) &* — reference to this object.
 
 ---
 
-### ~FiffInfoBase()
+### ~InfoBase()
 
 Destroys the light fiff measurement file information.
 
@@ -178,7 +178,7 @@ Pick desired channels from measurement info
 
 **Returns:**
 
-- *[FiffInfoBase](/docs/api/fiff/fiff-info-base)* — Info modified according to sel.
+- *[InfoBase](/docs/api/fiff/fiff-info-base)* — Info modified according to sel.
 
 ---
 
@@ -364,7 +364,7 @@ Restrict the forward solution to selected parcellation labels and localize dipol
 
 ````cpp title="src/examples/ex_roi_clustered_inverse_pwl_rap_music/main.cpp, line 566"
 t_SelectFwd = t_SelectFwd.pick_channels(pickedNames);
-picks = FiffInfoBase::pick_channels(raw.info.ch_names, t_SelectFwd.info.ch_names);
+picks = InfoBase::pick_channels(raw.info.ch_names, t_SelectFwd.info.ch_names);
 ````
 
 ### [ex_st_clustered_inverse_pwl_rap_music](../../examples/inv/ex_st_clustered_inverse_pwl_rap_music.mdx)
@@ -373,7 +373,7 @@ Localize dipole pairs in single trials of a raw recording with Powell RAP-MUSIC 
 
 ````cpp title="src/examples/ex_st_clustered_inverse_pwl_rap_music/main.cpp, line 546"
 t_Fwd = t_Fwd.pick_channels(pickedNames);
-picks = FiffInfoBase::pick_channels(raw.info.ch_names, t_Fwd.info.ch_names);
+picks = InfoBase::pick_channels(raw.info.ch_names, t_Fwd.info.ch_names);
 ````
 
 ## Authors of this file

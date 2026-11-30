@@ -30,8 +30,8 @@
 #include <mne/fiff/fiff_evoked.h>
 #include <mne/fiff/fiff_evoked_set.h>
 #include <mne/fiff/fiff_cov.h>
-#include <mne/fiff/fiff_info.h>
-#include <mne/fiff/fiff_info_base.h>
+#include <mne/core/info.h>
+#include <mne/core/info_base.h>
 #include <mne/core/channel_info.h>
 #include <mne/core/transform.h>
 #include <mne/core/dig_point.h>
@@ -239,8 +239,8 @@ private slots:
 
         FiffRawData raw((m_sDataPath + "/MEG/sample/sample_audvis_trunc_raw.fif").toStdString());
 
-        // Verify FiffInfo fields thoroughly
-        FiffInfo& info = raw.info;
+        // Verify Info fields thoroughly
+        Info& info = raw.info;
         QVERIFY(info.sfreq > 0);
         QVERIFY(info.nchan > 0);
         QVERIFY(std::ssize(info.chs) == info.nchan);
@@ -272,7 +272,7 @@ private slots:
         QVERIFY(eegPicks.size() >= 0); // might have EEG or not
 
         // Pick info subset
-        FiffInfo megInfo = info.pick_info(megPicks);
+        Info megInfo = info.pick_info(megPicks);
         QCOMPARE(megInfo.nchan, (int)megPicks.size());
     }
 
@@ -636,7 +636,7 @@ private slots:
     }
 
     //=========================================================================
-    // FiffInfo: read from raw and exercise all accessor methods
+    // Info: read from raw and exercise all accessor methods
     //=========================================================================
     void fiffInfo_readAndExercise()
     {
@@ -645,7 +645,7 @@ private slots:
 
         FiffRawData raw((m_sDataPath + "/MEG/sample/sample_audvis_trunc_raw.fif").toStdString());
 
-        FiffInfo& info = raw.info;
+        Info& info = raw.info;
 
         // Exercise pick_types with all combinations
         RowVectorXi megOnly = info.pick_types(true, false, false);
@@ -658,7 +658,7 @@ private slots:
 
         // Test pick_info
         if (megOnly.size() > 0) {
-            FiffInfo megInfo = info.pick_info(megOnly);
+            Info megInfo = info.pick_info(megOnly);
             QCOMPARE(megInfo.nchan, (int)megOnly.size());
             QCOMPARE(megInfo.ch_names.size(), (int)megOnly.size());
             QCOMPARE(megInfo.chs.size(), (int)megOnly.size());
@@ -669,7 +669,7 @@ private slots:
         QVERIFY(origComp >= 0);
 
         // Make a copy and set comp
-        FiffInfo infoCopy(info);
+        Info infoCopy(info);
         infoCopy.set_current_comp(0);
         QCOMPARE(infoCopy.get_current_comp(), 0);
 

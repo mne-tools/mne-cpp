@@ -453,9 +453,9 @@ bool BrainVisionReader::is_voltage_unit(std::string_view unit)
 
 //=============================================================================================================
 
-mne::FiffInfo BrainVisionReader::info() const
+mne::Info BrainVisionReader::info() const
 {
-    FiffInfo info;
+    Info info;
     info.nchan = static_cast<int>(m_channels.size());
     info.sfreq = m_sfreq;
     info.chs.reserve(m_channels.size());

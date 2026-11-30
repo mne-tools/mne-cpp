@@ -15,7 +15,7 @@
 //=============================================================================================================
 
 #include <mne/dsp/eog_regression.h>
-#include <mne/fiff/fiff_info.h>
+#include <mne/core/info.h>
 #include <mne/core/channel_info.h>
 #include <mne/fiff/fiff_constants.h>
 
@@ -56,7 +56,7 @@ class TestDspEogRegression : public QObject
 private:
     //=========================================================================================================
     /**
-     * @brief Build a small FiffInfo with a mix of MEG, EEG, and EOG channels.
+     * @brief Build a small Info with a mix of MEG, EEG, and EOG channels.
      *
      * Layout: 5 channels total
      *   [0] MEG1 (MEG, kind=1)
@@ -65,9 +65,9 @@ private:
      *   [3] EOG1 (EOG, kind=202)
      *   [4] EOG2 (EOG, kind=202)
      */
-    static FiffInfo makeTestInfo()
+    static Info makeTestInfo()
     {
-        FiffInfo info;
+        Info info;
         info.nchan = 5;
         info.sfreq = 1000.0;
 
@@ -170,7 +170,7 @@ private slots:
             data(3, t) = (t / 50) % 2;
         }
         data *= 1e-5;
-        FiffInfo info;
+        Info info;
         const QList<int> kinds{FIFFV_SEEG_CH, FIFFV_SEEG_CH, FIFFV_SEEG_CH, FIFFV_STIM_CH, FIFFV_EOG_CH, FIFFV_EOG_CH};
         const StringList names{"EEG1", "EEG2", "EEG3", "STI", "EOG1", "EOG2"};
         for (int i = 0; i < 6; ++i) {
@@ -202,7 +202,7 @@ private slots:
 
     void testFitApplyReducesEog()
     {
-        FiffInfo info = makeTestInfo();
+        Info info = makeTestInfo();
         MatrixXd data = makeTestData();
         const int nTimes = static_cast<int>(data.cols());
 
@@ -230,7 +230,7 @@ private slots:
      */
     void testNonEogChannelsModified()
     {
-        FiffInfo info = makeTestInfo();
+        Info info = makeTestInfo();
         MatrixXd data = makeTestData();
         MatrixXd dataBefore = data;
 
@@ -248,7 +248,7 @@ private slots:
      */
     void testEogChannelsUnchanged()
     {
-        FiffInfo info = makeTestInfo();
+        Info info = makeTestInfo();
         MatrixXd data = makeTestData();
         MatrixXd dataBefore = data;
 
@@ -266,7 +266,7 @@ private slots:
      */
     void testExplicitEogChannels()
     {
-        FiffInfo info = makeTestInfo();
+        Info info = makeTestInfo();
         MatrixXd data = makeTestData();
 
         // Only specify EOG1 — regression should only use EOG1
@@ -282,11 +282,11 @@ private slots:
 
     //=========================================================================================================
     /**
-     * @brief Auto-detect EOG channels from FiffInfo kind field.
+     * @brief Auto-detect EOG channels from Info kind field.
      */
     void testAutoDetectEog()
     {
-        FiffInfo info = makeTestInfo();
+        Info info = makeTestInfo();
         MatrixXd data = makeTestData();
 
         EogRegression reg;
@@ -304,7 +304,7 @@ private slots:
      */
     void testCoefficientsShape()
     {
-        FiffInfo info = makeTestInfo();
+        Info info = makeTestInfo();
         MatrixXd data = makeTestData();
 
         EogRegression reg;
@@ -342,7 +342,7 @@ private slots:
     void testNoEogChannelsWarns()
     {
         // Build info with no EOG channels
-        FiffInfo info;
+        Info info;
         info.nchan = 2;
         info.sfreq = 1000.0;
 
@@ -382,7 +382,7 @@ private slots:
         EogRegression reg;
         QVERIFY(!reg.isFitted());
 
-        FiffInfo info = makeTestInfo();
+        Info info = makeTestInfo();
         MatrixXd data = makeTestData();
         reg.fit(data, info);
 
@@ -395,7 +395,7 @@ private slots:
      */
     void testStaticFitApply()
     {
-        FiffInfo info = makeTestInfo();
+        Info info = makeTestInfo();
         MatrixXd data1 = makeTestData();
         MatrixXd data2 = makeTestData();
 
@@ -413,7 +413,7 @@ private slots:
     void testApplyFindsTheChannelsByName()
     {
         // Like mne.preprocessing.EOGRegression.apply, the fitted channels are looked up in the info of the data
-        FiffInfo info = makeTestInfo();
+        Info info = makeTestInfo();
         const MatrixXd original = makeTestData();
         MatrixXd expected = original;
         EogRegression reg;
@@ -421,7 +421,7 @@ private slots:
         reg.apply(expected, info);
 
         const std::vector<int> order = {4, 2, 0, 3, 1};
-        FiffInfo reorderedInfo = info;
+        Info reorderedInfo = info;
         MatrixXd data(5, original.cols());
         for (int i = 0; i < 5; ++i) {
             reorderedInfo.chs[i] = info.chs[order[i]];
@@ -433,7 +433,7 @@ private slots:
             QVERIFY2(data.row(i).isApprox(expected.row(order[i]), 1e-12), reorderedInfo.ch_names[i].c_str());
 
         // A fitted channel missing from the data leaves the data unchanged
-        FiffInfo missing = reorderedInfo;
+        Info missing = reorderedInfo;
         missing.ch_names[0] = missing.chs[0].ch_name = "OTHER";
         const MatrixXd before = data;
         reg.apply(data, missing);

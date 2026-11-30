@@ -100,7 +100,7 @@ The clustering is done by using the provided annotations
 - **p_pNoise_cov** : *const [FiffCov](/docs/api/fiff/fiff-cov) &*
   Noise covariance used to whiten the gain matrix before clustering (optional).
 
-- **p_pInfo** : *const [FiffInfo](/docs/api/fiff/fiff-info) &*
+- **p_pInfo** : *const [Info](/docs/api/fiff/fiff-info) &*
   Measurement info matching the noise covariance (optional).
 
 - **p_sMethod** : *const std::string &*
@@ -224,7 +224,7 @@ Prepare forward for assembling the inverse operator.
 
 **Parameters:**
 
-- **p_info** : *const [FiffInfo](/docs/api/fiff/fiff-info) &*
+- **p_info** : *const [Info](/docs/api/fiff/fiff-info) &*
   The measurement info to specify the channels to include. Bad channels in info['bads'] are not used.
 
 - **p_noise_cov** : *const [FiffCov](/docs/api/fiff/fiff-cov) &*
@@ -233,7 +233,7 @@ Prepare forward for assembling the inverse operator.
 - **p_pca** : *bool*
   Calculate pca or not.
 
-- **p_outFwdInfo** : *[FiffInfo](/docs/api/fiff/fiff-info) &*
+- **p_outFwdInfo** : *[Info](/docs/api/fiff/fiff-info) &*
   Selected channel names.
 
 - **gain** : *Eigen::MatrixXd &*
@@ -336,7 +336,7 @@ ToDo move this to [`FiffCov`](/docs/api/fiff/fiff-cov)
 - **Gain** : *const Eigen::MatrixXd &*
   gain matrix.
 
-- **gain_info** : *const [FiffInfo](/docs/api/fiff/fiff-info) &*
+- **gain_info** : *const [Info](/docs/api/fiff/fiff-info) &*
   The measurement info to specify the channels to include.
 
 - **is_fixed_ori** : *bool*
@@ -404,7 +404,7 @@ Restrict gain matrix entries for optimal depth weighting.
 - **G** : *Eigen::MatrixXd &*
   Gain matrix to be restricted; result is stored in place.
 
-- **info** : *const [FiffInfo](/docs/api/fiff/fiff-info) &*
+- **info** : *const [Info](/docs/api/fiff/fiff-info) &*
   Fiff information.
 
 ---

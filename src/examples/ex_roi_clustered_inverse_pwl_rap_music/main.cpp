@@ -564,7 +564,7 @@ int main(int argc, char* argv[])
         pickedNames.push_back(raw.info.ch_names[static_cast<std::size_t>(picks(k))]);
     }
     t_SelectFwd = t_SelectFwd.pick_channels(pickedNames);
-    picks = FiffInfoBase::pick_channels(raw.info.ch_names, t_SelectFwd.info.ch_names);
+    picks = InfoBase::pick_channels(raw.info.ch_names, t_SelectFwd.info.ch_names);
 
     // SSP operator and CTF compensation, both applied by read_raw_segment
     raw.activate_projections();

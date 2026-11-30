@@ -46,7 +46,7 @@
 #include "../fwd_bem_model.h"
 #include <mne/core/transform.h>
 #include <mne/fiff/fiff_types.h>
-#include <mne/fiff/fiff_info_base.h>
+#include <mne/core/info_base.h>
 #include <mne/mne/mne_ctf_comp_data_set.h>
 #include <mne/mne/mne_source_space.h>
 
@@ -170,11 +170,11 @@ private:
     int m_iNChan = 0;                            /**< Number of channels. */
 
     mne::FiffId m_mri_id;        /**< MRI file ID. */
-    mne::FiffId m_meas_id;       /**< Measurement ID. */
+    mne::InfoId m_meas_id;       /**< Measurement ID. */
     mne::Transform m_mri_head_t; /**< MRI-to-head transform. */
     mne::Transform m_meg_head_t; /**< MEG-to-head transform. */
 
-    std::shared_ptr<mne::FiffInfoBase> m_pInfoBase;  /**< Measurement info. */
+    std::shared_ptr<mne::InfoBase> m_pInfoBase;      /**< Measurement info. */
     std::shared_ptr<ComputeFwdSettings> m_pSettings; /**< Forward computation settings. */
 
     mne::NamedMatrix m_meg_forward;      /**< MEG forward matrix. */

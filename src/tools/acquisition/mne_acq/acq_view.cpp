@@ -21,7 +21,7 @@
 #include <mne/base/raster_image.h>
 #include <mne/base/string_utils.h>
 #include <mne/fiff/fiff_constants.h>
-#include <mne/fiff/fiff_info.h>
+#include <mne/core/info.h>
 #include <mne/viz/figures/font_library.h>
 #include <mne/viz/gpu/software_renderer.h>
 
@@ -108,7 +108,7 @@ std::string typeLabel(const ChannelInfo& info)
     }
 }
 
-std::vector<TraceBuffer::ChannelSpec> channelSpecs(const FiffInfo& info)
+std::vector<TraceBuffer::ChannelSpec> channelSpecs(const Info& info)
 {
     std::vector<TraceBuffer::ChannelSpec> specs;
     specs.reserve(info.chs.size());
@@ -168,7 +168,7 @@ std::string AcqView::open()
     }
     m_reader.emplace(std::move(*reader));
     const auto streamInfo = m_reader->stream().info();
-    const auto fiffInfo = toFiffInfo(*streamInfo);
+    const auto fiffInfo = toInfo(*streamInfo);
     if (!fiffInfo) {
         return fiffInfo.error().text();
     }

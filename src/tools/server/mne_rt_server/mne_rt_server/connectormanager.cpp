@@ -124,7 +124,7 @@ void ConnectorManager::connectActiveConnector()
 
         // Meas Info: the FIFF stream server requests it, the connector answers
         t_pServer->setMeasInfoRequestCallback([t_activeConnector](std::int32_t ID) { t_activeConnector->info(ID); });
-        t_activeConnector->setMeasInfoCallback([t_pServer](std::int32_t ID, const mne::FiffInfo& info) { t_pServer->forwardMeasInfo(ID, info); });
+        t_activeConnector->setMeasInfoCallback([t_pServer](std::int32_t ID, const mne::Info& info) { t_pServer->forwardMeasInfo(ID, info); });
 
         // Raw Data
         t_activeConnector->setRawBufferCallback([t_pServer](std::shared_ptr<const Eigen::MatrixXf> buffer) { t_pServer->forwardRawBuffer(buffer); });

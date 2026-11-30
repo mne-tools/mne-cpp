@@ -91,7 +91,7 @@ private slots:
             QSKIP("Raw file not found");
 
         QFile file(m_sRawFile);
-        FiffInfo info;
+        Info info;
         std::shared_ptr<FiffDirNode> dirTree;
         bool ok = FiffIO::setup_read(m_sRawFile.toStdU16String(), info, dirTree);
         QVERIFY(ok);

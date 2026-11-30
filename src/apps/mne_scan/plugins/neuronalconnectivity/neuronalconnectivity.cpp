@@ -220,16 +220,16 @@ void NeuronalConnectivity::updateSource(mne::scan::Measurement::SPtr pMeasuremen
 {
     if (QSharedPointer<RealTimeSourceEstimate> pRTSE = pMeasurement.dynamicCast<RealTimeSourceEstimate>()) {
         //Fiff information
-        if (!m_pFiffInfo) {
-            m_pFiffInfo = pRTSE->getFiffInfo();
+        if (!m_pInfo) {
+            m_pInfo = pRTSE->getInfo();
 
-            m_connectivitySettings.setSamplingFrequency(m_pFiffInfo->sfreq);
+            m_connectivitySettings.setSamplingFrequency(m_pInfo->sfreq);
 
             //Init output - Unocmment this if you also uncommented the m_pRTCEOutput in the constructor above
             m_pRTCEOutput->measurementData()->setAnnotSet(pRTSE->getAnnotSet());
             m_pRTCEOutput->measurementData()->setSurfSet(pRTSE->getSurfSet());
             m_pRTCEOutput->measurementData()->setFwdSolution(pRTSE->getFwdSolution());
-            m_pRTCEOutput->measurementData()->setFiffInfo(m_pFiffInfo);
+            m_pRTCEOutput->measurementData()->setInfo(m_pInfo);
 
             // Generate network nodes
             m_connectivitySettings.setNodePositions(*pRTSE->getFwdSolution(), *pRTSE->getSurfSet());
@@ -257,31 +257,31 @@ void NeuronalConnectivity::updateRTMSA(mne::scan::Measurement::SPtr pMeasurement
 {
     if (QSharedPointer<RealTimeMultiSampleArray> pRTMSA = pMeasurement.dynamicCast<RealTimeMultiSampleArray>()) {
         //Fiff information
-        if (!m_pFiffInfo) {
-            m_pFiffInfo = pRTMSA->info();
+        if (!m_pInfo) {
+            m_pInfo = pRTMSA->info();
 
-            m_connectivitySettings.setSamplingFrequency(m_pFiffInfo->sfreq);
+            m_connectivitySettings.setSamplingFrequency(m_pInfo->sfreq);
 
             //Set 3D sensor surface for visualization
             std::shared_ptr<MNEBem> pSensorSurfaceVV = std::make_shared<MNEBem>((QCoreApplication::applicationDirPath() + "/../resources/general/sensorSurfaces/306m_rt.fif").toStdU16String());
             m_pRTCEOutput->measurementData()->setSensorSurface(pSensorSurfaceVV);
-            m_pRTCEOutput->measurementData()->setFiffInfo(m_pFiffInfo);
+            m_pRTCEOutput->measurementData()->setInfo(m_pInfo);
 
             //Generate node vertices
             generateNodeVertices();
-            m_iNumberBadChannels = static_cast<int>(m_pFiffInfo->bads.size());
+            m_iNumberBadChannels = static_cast<int>(m_pInfo->bads.size());
         }
 
         if (!m_bPluginControlWidgetsInit) {
             initPluginControlWidgets();
         }
 
-        if (m_pFiffInfo) {
+        if (m_pInfo) {
             //Generate node vertices because the number of bad channels changed
             if (m_iNumberBadChannels != static_cast<int>(pRTMSA->info()->bads.size())) {
-                m_pFiffInfo = pRTMSA->info();
+                m_pInfo = pRTMSA->info();
                 generateNodeVertices();
-                m_iNumberBadChannels = static_cast<int>(m_pFiffInfo->bads.size());
+                m_iNumberBadChannels = static_cast<int>(m_pInfo->bads.size());
             }
 
             for (const MatrixXd& block : pRTMSA->getMultiSampleArray()) {
@@ -308,21 +308,21 @@ void NeuronalConnectivity::updateRTEV(mne::scan::Measurement::SPtr pMeasurement)
         //qDebug() << "NeuronalConnectivity::updateRTEV - Found trigger" << m_sAvrType;
 
         //Fiff Information of the evoked
-        if (!m_pFiffInfo && pFiffEvokedSet->evoked.size() > 0) {
+        if (!m_pInfo && pFiffEvokedSet->evoked.size() > 0) {
             for (int i = 0; i < std::ssize(pFiffEvokedSet->evoked); ++i) {
                 if (pFiffEvokedSet->evoked.at(i).comment == m_sAvrType) {
-                    m_pFiffInfo = std::make_shared<FiffInfo>(pFiffEvokedSet->info);
+                    m_pInfo = std::make_shared<Info>(pFiffEvokedSet->info);
 
-                    m_connectivitySettings.setSamplingFrequency(m_pFiffInfo->sfreq);
+                    m_connectivitySettings.setSamplingFrequency(m_pInfo->sfreq);
 
                     //Set 3D sensor surface for visualization
                     std::shared_ptr<MNEBem> pSensorSurfaceVV = std::make_shared<MNEBem>((QCoreApplication::applicationDirPath() + "/../resources/general/sensorSurfaces/306m_rt.fif").toStdU16String());
                     m_pRTCEOutput->measurementData()->setSensorSurface(pSensorSurfaceVV);
-                    m_pRTCEOutput->measurementData()->setFiffInfo(m_pFiffInfo);
+                    m_pRTCEOutput->measurementData()->setInfo(m_pInfo);
 
                     //Generate node vertices
                     generateNodeVertices();
-                    m_iNumberBadChannels = static_cast<int>(m_pFiffInfo->bads.size());
+                    m_iNumberBadChannels = static_cast<int>(m_pInfo->bads.size());
 
                     break;
                 }
@@ -333,7 +333,7 @@ void NeuronalConnectivity::updateRTEV(mne::scan::Measurement::SPtr pMeasurement)
             initPluginControlWidgets();
         }
 
-        if (m_pFiffInfo) {
+        if (m_pInfo) {
             for (const FiffEvoked& evoked : pFiffEvokedSet->evoked) {
                 if (evoked.comment == m_sAvrType) {
                     pushTrial(evoked.data(m_vecPicks, placeholders::all));
@@ -348,40 +348,40 @@ void NeuronalConnectivity::updateRTEV(mne::scan::Measurement::SPtr pMeasurement)
 
 void NeuronalConnectivity::generateNodeVertices()
 {
-    if (!m_pFiffInfo) {
-        Log::debug("NeuronalConnectivity::generateNodeVertices - FiffInfo is Null. Returning.");
+    if (!m_pInfo) {
+        Log::debug("NeuronalConnectivity::generateNodeVertices - Info is Null. Returning.");
         return;
     }
 
     QString sCoilType = "grad";
     QString sChType = "meg";
 
-    StringList exclude = m_pFiffInfo->bads;
-    for (const std::string& name : m_pFiffInfo->ch_names)
+    StringList exclude = m_pInfo->bads;
+    for (const std::string& name : m_pInfo->ch_names)
         if (name.find("EOG") != std::string::npos)
             exclude.push_back(name);
 
     if (sChType.contains("EEG", Qt::CaseInsensitive)) {
-        m_vecPicks = m_pFiffInfo->pick_types(false, true, false, {}, exclude);
+        m_vecPicks = m_pInfo->pick_types(false, true, false, {}, exclude);
     } else if (sCoilType.contains("grad", Qt::CaseInsensitive)) {
         // Only pick every second gradiometer which are not marked as bad.
-        RowVectorXi picksTmp = m_pFiffInfo->pick_types("grad", false, false);
+        RowVectorXi picksTmp = m_pInfo->pick_types("grad", false, false);
         m_vecPicks.resize(0);
 
         for (int i = 0; i < picksTmp.cols() - 1; i += 2) {
-            if (!std::ranges::contains(m_pFiffInfo->bads, m_pFiffInfo->ch_names.at(picksTmp(i)))) {
+            if (!std::ranges::contains(m_pInfo->bads, m_pInfo->ch_names.at(picksTmp(i)))) {
                 m_vecPicks.conservativeResize(m_vecPicks.cols() + 1);
                 m_vecPicks(m_vecPicks.cols() - 1) = picksTmp(i);
             }
         }
     } else if (sCoilType.contains("mag", Qt::CaseInsensitive)) {
-        m_vecPicks = m_pFiffInfo->pick_types("mag", false, false, {}, exclude);
+        m_vecPicks = m_pInfo->pick_types("mag", false, false, {}, exclude);
     }
 
     // The processing thread starts over with the new channels
     QMutexLocker locker(&m_mutex);
-    m_connectivitySettings.setSamplingFrequency(m_pFiffInfo->sfreq);
-    m_connectivitySettings.setNodePositions(*m_pFiffInfo, m_vecPicks);
+    m_connectivitySettings.setSamplingFrequency(m_pInfo->sfreq);
+    m_connectivitySettings.setNodePositions(*m_pInfo, m_vecPicks);
     m_bSettingsChanged = true;
 }
 
@@ -401,7 +401,7 @@ void NeuronalConnectivity::run()
     // Wait for fiff info
     while (!isInterruptionRequested()) {
         m_mutex.lock();
-        if (m_pFiffInfo) {
+        if (m_pInfo) {
             m_mutex.unlock();
             break;
         }

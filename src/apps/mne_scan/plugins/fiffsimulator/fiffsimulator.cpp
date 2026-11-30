@@ -25,7 +25,7 @@
 #include <mne/acq/devices/acq_devices.h>
 #include <mne/acq/fiff/acq_fiff.h>
 #include <mne/core/digitizer_data.h>
-#include <mne/fiff/fiff_info.h>
+#include <mne/core/info.h>
 #include <scMeas/realtimemultisamplearray.h>
 
 //=============================================================================================================
@@ -112,7 +112,7 @@ bool FiffSimulator::start()
         return false;
     }
     m_device = std::move(*device);
-    auto fiffInfo = mne::toFiffInfo(*m_device.stream().info());
+    auto fiffInfo = mne::toInfo(*m_device.stream().info());
     auto reader = m_device.stream().reader(mne::AcqReader::ReadMode::Lossless);
     if (!fiffInfo || !reader) {
         mne::Log::warning("[FiffSimulator::start] {}", QString::fromStdString((fiffInfo ? reader.error() : fiffInfo.error()).text()).toStdString());
@@ -121,7 +121,7 @@ bool FiffSimulator::start()
     }
 
     //The server can replay another file on every start, so it is set up here and not in init()
-    auto info = std::make_shared<mne::FiffInfo>(std::move(*fiffInfo));
+    auto info = std::make_shared<mne::Info>(std::move(*fiffInfo));
     if (info->dig.size() > 0) {
         // The recording's isotrak, which the HPI plugin fits the coils to
         auto digitizers = std::make_shared<mne::DigitizerData>();
@@ -131,7 +131,7 @@ bool FiffSimulator::start()
         digitizers->discard.assign(info->dig.size(), false);
         m_pRTMSA_FiffSimulator->measurementData()->setDigitizerData(digitizers);
     }
-    m_pRTMSA_FiffSimulator->measurementData()->initFromFiffInfo(info);
+    m_pRTMSA_FiffSimulator->measurementData()->initFromInfo(info);
     m_pRTMSA_FiffSimulator->measurementData()->setMultiArraySize(1);
     m_pRTMSA_FiffSimulator->measurementData()->setVisibility(true);
     m_pRTMSA_FiffSimulator->measurementData()->setXMLLayoutFile(QCoreApplication::applicationDirPath() +

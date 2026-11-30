@@ -1058,14 +1058,14 @@
       "equivalence": "equivalent"
     },
     {
-      "name": "FiffInfo",
-      "module": "fiff",
-      "header": "fiff/fiff_info.h",
+      "name": "Info",
+      "module": "core",
+      "header": "core/info.h",
       "origin": "mne-c",
       "mne_c_tool": "libmne",
       "mne_python": "mne.Info",
       "sklearn": null,
-      "test": "test_fiff_info",
+      "test": "test_core_info",
       "example": "ex_fiff_api",
       "example_snippet": [
         "ex_fiff_api/main.cpp#fiff_info_usage"
@@ -1082,9 +1082,9 @@
       "python_url": null
     },
     {
-      "name": "FiffDeviceInfo",
-      "module": "fiff",
-      "header": "fiff/fiff_info.h",
+      "name": "DeviceInfo",
+      "module": "core",
+      "header": "core/info.h",
       "origin": "mne-c",
       "mne_c_tool": "libmne",
       "mne_python": "mne.Info[\"device_info\"]",
@@ -4832,9 +4832,9 @@
       "python_url": null
     },
     {
-      "name": "FiffInfoBase",
-      "module": "fiff",
-      "header": "fiff/fiff_info_base.h",
+      "name": "InfoBase",
+      "module": "core",
+      "header": "core/info_base.h",
       "origin": "mne-c",
       "mne_c_tool": null,
       "mne_python": null,
@@ -4851,6 +4851,24 @@
       "status": "documented",
       "documented": true,
       "sidebar_position": 25,
+      "guide": null,
+      "python_equiv": null,
+      "python_url": null
+    },
+    {
+      "name": "InfoId",
+      "module": "core",
+      "header": "core/info_id.h",
+      "origin": "mne-c",
+      "mne_c_tool": "libfiff (fiffIdRec)",
+      "mne_python": "mne.Info[\"meas_id\"]",
+      "sklearn": null,
+      "test": null,
+      "example_exempt": true,
+      "example_exempt_reason": "Measurement and file identifier of Info (meas_id, file_id); filled by the reader of the file format and compared by Info, not set by callers.",
+      "status": "documented",
+      "documented": true,
+      "sidebar_position": 41,
       "guide": null,
       "python_equiv": null,
       "python_url": null
@@ -15814,7 +15832,7 @@
       {
         "python": "mne.channel_indices_by_type",
         "status": "implemented",
-        "mne_cpp": "FiffInfoBase::channel_indices_by_type",
+        "mne_cpp": "InfoBase::channel_indices_by_type",
         "note": "",
         "test": "test_fiff_core_python",
         "equivalence": "equivalent"
@@ -15822,7 +15840,7 @@
       {
         "python": "mne.channel_type",
         "status": "implemented",
-        "mne_cpp": "FiffInfoBase::channel_type",
+        "mne_cpp": "InfoBase::channel_type",
         "note": "",
         "test": "test_fiff_core_python",
         "equivalence": "equivalent"
@@ -16170,9 +16188,9 @@
       {
         "python": "mne.create_info",
         "status": "implemented",
-        "mne_cpp": "FiffInfo (constructed directly)",
+        "mne_cpp": "Info (constructed directly)",
         "note": "",
-        "test": "test_fiff_info"
+        "test": "test_core_info"
       },
       {
         "python": "mne.decimate_surface",
@@ -16687,7 +16705,7 @@
       {
         "python": "mne.io.read_info",
         "status": "implemented",
-        "mne_cpp": "FiffInfo::read",
+        "mne_cpp": "Info::read",
         "note": "",
         "test": "test_fiff_stream_python",
         "equivalence": "equivalent"
@@ -16896,9 +16914,9 @@
       {
         "python": "mne.io.write_info",
         "status": "implemented",
-        "mne_cpp": "FiffInfo::write",
+        "mne_cpp": "Info::write",
         "note": "",
-        "test": "test_fiff_info"
+        "test": "test_core_info"
       },
       {
         "python": "mne.label_sign_flip",
@@ -17145,9 +17163,9 @@
       {
         "python": "mne.pick_channels",
         "status": "implemented",
-        "mne_cpp": "FiffInfoBase::pick_channels",
+        "mne_cpp": "InfoBase::pick_channels",
         "note": "",
-        "test": "test_fiff_info",
+        "test": "test_core_info",
         "equivalence": "equivalent"
       },
       {
@@ -17169,7 +17187,7 @@
       {
         "python": "mne.pick_channels_regexp",
         "status": "implemented",
-        "mne_cpp": "FiffInfoBase::pick_channels_regexp",
+        "mne_cpp": "InfoBase::pick_channels_regexp",
         "note": "",
         "test": "test_fiff_core_python",
         "equivalence": "equivalent"
@@ -17185,17 +17203,17 @@
       {
         "python": "mne.pick_info",
         "status": "implemented",
-        "mne_cpp": "FiffInfo::pick_info",
+        "mne_cpp": "Info::pick_info",
         "note": "",
-        "test": "test_fiff_info",
+        "test": "test_core_info",
         "equivalence": "equivalent"
       },
       {
         "python": "mne.pick_types",
         "status": "partial",
-        "mne_cpp": "FiffInfoBase::pick_types",
+        "mne_cpp": "InfoBase::pick_types",
         "note": "only meg/eeg/stim flags; no eog/ecg/seeg…",
-        "test": "test_fiff_info"
+        "test": "test_core_info"
       },
       {
         "python": "mne.pick_types_forward",
@@ -17380,14 +17398,14 @@
         "python": "mne.preprocessing.ica_find_ecg_events",
         "status": "partial",
         "mne_cpp": "detectEcg",
-        "note": "needs a FiffInfo ECG channel; no ICA-source input",
+        "note": "needs a Info ECG channel; no ICA-source input",
         "test": "test_dsp_artifact_detect"
       },
       {
         "python": "mne.preprocessing.ica_find_eog_events",
         "status": "partial",
         "mne_cpp": "detectEog",
-        "note": "needs a FiffInfo EOG channel; no ICA-source input",
+        "note": "needs a Info EOG channel; no ICA-source input",
         "test": "test_dsp_artifact_detect"
       },
       {
@@ -18565,7 +18583,7 @@
         "classes": [
           "FiffRawData",
           "FiffStream",
-          "FiffInfo",
+          "Info",
           "FiffEvoked"
         ],
         "methods": [
@@ -18621,10 +18639,10 @@
         ],
         "classes": [
           "Projection",
-          "FiffInfo"
+          "Info"
         ],
         "methods": [
-          "FiffInfo::make_projector"
+          "Info::make_projector"
         ],
         "examples": [
           "ex_read_raw",

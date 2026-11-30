@@ -80,7 +80,7 @@ public:
      * @param[in] info    Channels and sampling frequency.
      * @param[in] scale   Spacing of the frequencies.
      */
-    void init(std::shared_ptr<FiffInfo> info, SpectrumTable::Scale scale);
+    void init(std::shared_ptr<Info> info, SpectrumTable::Scale scale);
 
     //=========================================================================================================
     /**

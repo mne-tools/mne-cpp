@@ -22,7 +22,7 @@
 #include <mne/mne/mne_forward_solution.h>
 #include <mne/fs/fs_surfaceset.h>
 #include <mne/fs/fs_annotationset.h>
-#include <mne/fiff/fiff_info.h>
+#include <mne/core/info.h>
 
 //=============================================================================================================
 // STL INCLUDES

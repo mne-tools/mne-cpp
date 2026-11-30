@@ -604,7 +604,7 @@ Forward library: coil definitions, BEM and sphere models, field maps and forward
  * @param[in] r0         Centre of the sphere model.
  * @param[in] scalp      Scalp radius of the sphere model.
  */
-void write_model_figure(const std::filesystem::path& bemPath, const Transform& mriHead, const FiffInfo& info, const Vector3f& rd, const Vector3f& q,
+void write_model_figure(const std::filesystem::path& bemPath, const Transform& mriHead, const Info& info, const Vector3f& rd, const Vector3f& q,
                         const Vector3f& r0, float scalp)
 {
     const MNEBem bem(bemPath);

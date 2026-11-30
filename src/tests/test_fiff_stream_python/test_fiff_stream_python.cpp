@@ -30,7 +30,7 @@
 #include <mne/fiff/fiff_raw_data.h>
 #include <mne/fiff/fiff_cov.h>
 #include <mne/core/digitizer_data.h>
-#include <mne/fiff/fiff_info.h>
+#include <mne/core/info.h>
 #include <mne/fiff/fiff_tag.h>
 #include <mne/fiff/fiff_dir_node.h>
 #include <mne/fiff/fiff_explain.h>
@@ -435,7 +435,7 @@ void TestFiffStreamPython::readsMeasInfo()
     // data/meas_info.fif (make_meas_info_fixture.py); expected values are mne-python's read_info.
     FiffStream stream(QString(QStringLiteral(MNE_FIFF_STREAM_DATA_DIR "/meas_info.fif")).toStdU16String());
     QVERIFY(stream.open());
-    FiffInfo info;
+    Info info;
     std::shared_ptr<FiffDirNode> meas;
     QVERIFY(stream.read_meas_info(stream.dirtree(), info, meas));
 
@@ -624,7 +624,7 @@ void TestFiffStreamPython::refusesUnwritablePath()
 {
     QTemporaryDir dir;
     const QString path = dir.filePath(QStringLiteral("no/such/dir/out.fif"));
-    FiffInfo info;
+    Info info;
     ChannelInfo ch;
     ch.ch_name = "EEG 001";
     ch.kind = FIFFV_EEG_CH;
@@ -694,7 +694,7 @@ void TestFiffStreamPython::writesAnnotationsAndDevice()
     // ['Stimulus 1', 'a:b', ''], ch_names [(), ('EEG 001',), ()], meas_date 2026-11-03 10:00:00.250000 UTC.
     QTemporaryDir dir;
     QVERIFY(dir.isValid());
-    FiffInfo info;
+    Info info;
     ChannelInfo ch;
     ch.ch_name = "EEG 001";
     ch.kind = FIFFV_EEG_CH;
@@ -752,7 +752,7 @@ void TestFiffStreamPython::writesAnnotationsAndDevice()
     QCOMPARE(back[1].ch_names, std::vector<std::string>{"EEG 001"});
 
     // Without devices and orig_time nothing of either is written.
-    info.device_info = FiffDeviceInfo();
+    info.device_info = DeviceInfo();
     FiffStream plain(std::make_unique<mne::MemoryByteStream>());
     QCOMPARE(plain.write_device_info(info.device_info), fiff_long_t(-1));
     QCOMPARE(plain.byte_stream().size(), std::uint64_t(0));

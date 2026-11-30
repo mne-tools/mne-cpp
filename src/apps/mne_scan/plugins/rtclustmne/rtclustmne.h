@@ -59,8 +59,8 @@ class RtInvOp;
 
 namespace mne
 {
-class FiffInfo;
-class FiffInfoBase;
+class Info;
+class InfoBase;
 }
 
 namespace mne
@@ -153,7 +153,7 @@ public:
     /**
      * Slot called when the fiff info is to be calculated.
      */
-    bool calcFiffInfo();
+    bool calcInfo();
 
     //=========================================================================================================
     /**
@@ -244,9 +244,9 @@ protected:
     bool m_bNewNoiseCov = false;                                                                   /**< Whether m_pNoiseCov is newer than the operator. */
     std::shared_ptr<mne::FsAnnotationSet> m_pAnnotationSet;                                        /**< FsAnnotation set. */
     std::shared_ptr<mne::FsSurfaceSet> m_pSurfaceSet;                                              /**< FsSurface set. */
-    std::shared_ptr<mne::FiffInfoBase> m_pFiffInfoForward;                                         /**< Fiff information of the forward solution. */
-    std::shared_ptr<mne::FiffInfo> m_pFiffInfo;                                                    /**< Fiff information. */
-    std::shared_ptr<mne::FiffInfo> m_pFiffInfoInput;                                               /**< Fiff information of the evoked. */
+    std::shared_ptr<mne::InfoBase> m_pInfoForward;                                                 /**< Fiff information of the forward solution. */
+    std::shared_ptr<mne::Info> m_pInfo;                                                            /**< Fiff information. */
+    std::shared_ptr<mne::Info> m_pInfoInput;                                                       /**< Fiff information of the evoked. */
 
     bool m_bEvokedInput; /**< Flag whether an evoked input was received. */
     bool m_bRawInput;    /**< Flag whether a raw data input was received. */

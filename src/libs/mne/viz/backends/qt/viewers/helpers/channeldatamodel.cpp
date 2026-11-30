@@ -20,7 +20,7 @@
 #include "../../plots/helpers/scenepainter.h"
 
 #include <mne/base/string_utils.h>
-#include <mne/fiff/fiff_info.h>
+#include <mne/core/info.h>
 #include <mne/fiff/fiff_constants.h>
 
 //=============================================================================================================
@@ -153,11 +153,11 @@ ChannelDataModel::ChannelDataModel(QObject* parent)
 
 //=============================================================================================================
 
-void ChannelDataModel::init(const std::shared_ptr<FiffInfo>& pFiffInfo)
+void ChannelDataModel::init(const std::shared_ptr<Info>& pInfo)
 {
     {
         std::scoped_lock lk(m_infoLock);
-        m_pFiffInfo = pFiffInfo;
+        m_pInfo = pInfo;
     }
     m_buffer.reload_channels(true);
 }
@@ -270,15 +270,15 @@ void ChannelDataModel::setChannelBad(int channelIdx, bool bad)
 {
     {
         std::scoped_lock lk(m_infoLock);
-        if (m_pFiffInfo && channelIdx >= 0 && channelIdx < m_pFiffInfo->nchan) {
-            const std::string& channelName = m_pFiffInfo->ch_names[channelIdx];
-            const int badIndex = mne::index_of(m_pFiffInfo->bads, channelName);
+        if (m_pInfo && channelIdx >= 0 && channelIdx < m_pInfo->nchan) {
+            const std::string& channelName = m_pInfo->ch_names[channelIdx];
+            const int badIndex = mne::index_of(m_pInfo->bads, channelName);
 
             if (bad) {
                 if (badIndex < 0)
-                    m_pFiffInfo->bads.push_back(channelName);
+                    m_pInfo->bads.push_back(channelName);
             } else if (badIndex >= 0) {
-                m_pFiffInfo->bads.erase(m_pFiffInfo->bads.begin() + badIndex);
+                m_pInfo->bads.erase(m_pInfo->bads.begin() + badIndex);
             }
         }
     }
@@ -349,7 +349,7 @@ std::vector<float> ChannelDataModel::decimatedVertices(int channelIdx,
 float ChannelDataModel::sfreq() const
 {
     std::scoped_lock lk(m_infoLock);
-    return m_pFiffInfo ? static_cast<float>(m_pFiffInfo->sfreq) : 0.f;
+    return m_pInfo ? static_cast<float>(m_pInfo->sfreq) : 0.f;
 }
 
 //=============================================================================================================
@@ -360,13 +360,13 @@ std::vector<viz::TraceBuffer::ChannelSpec> ChannelDataModel::channelSpecs() cons
 {
     std::scoped_lock lk(m_infoLock);
     std::vector<viz::TraceBuffer::ChannelSpec> specs;
-    const int realChannelCount = m_pFiffInfo ? m_pFiffInfo->nchan : 0;
+    const int realChannelCount = m_pInfo ? m_pInfo->nchan : 0;
     specs.reserve(static_cast<std::size_t>(realChannelCount) + m_virtualDisplayInfo.size());
 
     for (int ch = 0; ch < realChannelCount; ++ch) {
-        const ChannelInfo& info = m_pFiffInfo->chs[ch];
+        const ChannelInfo& info = m_pInfo->chs[ch];
         viz::TraceBuffer::ChannelSpec spec;
-        spec.name = m_pFiffInfo->ch_names[ch];
+        spec.name = m_pInfo->ch_names[ch];
         spec.type_label = typeLabelFor(info);
         spec.color = colorForKind(info.kind);
         // MEG: gradiometer or magnetometer scale by unit, then the common MEG scale
@@ -378,7 +378,7 @@ std::vector<viz::TraceBuffer::ChannelSpec> ChannelDataModel::channelSpecs() cons
             spec.scale_keys = {info.kind};
             spec.default_scale = kScaleFallback;
         }
-        spec.bad = std::ranges::contains(m_pFiffInfo->bads, spec.name);
+        spec.bad = std::ranges::contains(m_pInfo->bads, spec.name);
         specs.push_back(std::move(spec));
     }
 

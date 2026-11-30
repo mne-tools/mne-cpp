@@ -16,7 +16,7 @@
  *           QSKIPped when sample data is not available.
  */
 
-#include <mne/fiff/fiff_info.h>
+#include <mne/core/info.h>
 #include <mne/core/projection.h>
 #include <mne/fiff/fiff_raw_data.h>
 #include <mne/fiff/fiff_stream.h>
@@ -82,7 +82,7 @@ void TestFiffSimulatorSsp::sspAndBadsRoundTripThroughFiffWrite()
     QVERIFY2(srcRead.has_value(), srcRead ? "" : srcRead.error().what());
     FiffRawData srcRaw = std::move(*srcRead);
 
-    const FiffInfo srcInfo = srcRaw.info;
+    const Info srcInfo = srcRaw.info;
     QVERIFY2(!srcInfo.projs.empty(),
              "Sample data has no SSP projectors; cannot exercise round-trip.");
 
@@ -93,7 +93,7 @@ void TestFiffSimulatorSsp::sspAndBadsRoundTripThroughFiffWrite()
         expectedBads.push_back(srcInfo.ch_names.at(0));
         expectedBads.push_back(srcInfo.ch_names.at(1));
     }
-    FiffInfo infoForWrite = srcInfo;
+    Info infoForWrite = srcInfo;
     infoForWrite.bads = expectedBads;
 
     // ---------------------------------------------------------------------
@@ -125,7 +125,7 @@ void TestFiffSimulatorSsp::sspAndBadsRoundTripThroughFiffWrite()
     // ---------------------------------------------------------------------
     const FiffRawData outRaw = FiffRawData::read(outPath.toStdString()).value();
 
-    const FiffInfo& outInfo = outRaw.info;
+    const Info& outInfo = outRaw.info;
 
     // (a) Bad-channel list — exact string equality, same order.
     QCOMPARE(outInfo.bads, expectedBads);

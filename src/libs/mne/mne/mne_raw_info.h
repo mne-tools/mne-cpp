@@ -17,7 +17,7 @@
  * calibration vector and the @ref mne::MNERawBufDef table reconstructed from
  * a @c -raw.fif file - effectively the fields that the original MNE C
  * tools stored next to the file handle. Provides quick metadata access
- * without forcing callers to materialise a full @ref mne::FiffInfo.
+ * without forcing callers to materialise a full @ref mne::Info.
  */
 
 #ifndef MNERAWINFO_H

@@ -20,7 +20,7 @@
 //=============================================================================================================
 
 #include <mne/fiff/fiff_stream.h>
-#include <mne/fiff/fiff_info.h>
+#include <mne/core/info.h>
 #include <mne/core/channel_info.h>
 #include <mne/fiff/fiff_types.h>
 #include <mne/base/byte_stream.h>
@@ -469,9 +469,9 @@ int main(int argc, char* argv[])
     if (!readSqdData(sqdFile, info, data))
         return 1;
 
-    // Build FiffInfo
+    // Build Info
     int nChan = info.nChannels;
-    FiffInfo fiffInfo;
+    Info fiffInfo;
     fiffInfo.sfreq = info.sfreq;
     fiffInfo.nchan = nChan;
     const auto now = std::chrono::floor<std::chrono::seconds>(std::chrono::system_clock::now());

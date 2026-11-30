@@ -23,7 +23,7 @@
 #include <mne/acq/acq_device_registry.h>
 #include <mne/acq/devices/acq_devices.h>
 #include <mne/acq/fiff/acq_fiff.h>
-#include <mne/fiff/fiff_info.h>
+#include <mne/core/info.h>
 #include <scMeas/realtimemultisamplearray.h>
 
 //=============================================================================================================
@@ -104,7 +104,7 @@ bool Natus::start()
         return false;
     }
     m_device = std::move(*device);
-    auto fiffInfo = mne::toFiffInfo(*m_device.stream().info());
+    auto fiffInfo = mne::toInfo(*m_device.stream().info());
     auto reader = m_device.stream().reader(mne::AcqReader::ReadMode::Lossless);
     if (!fiffInfo || !reader) {
         mne::Log::warning("[Natus::start] {}", QString::fromStdString((fiffInfo ? reader.error() : fiffInfo.error()).text()).toStdString());
@@ -113,7 +113,7 @@ bool Natus::start()
     }
 
     //The channels and rate can change on every start, so the output is set up here and not in init()
-    m_pRMTSA_Natus->measurementData()->initFromFiffInfo(std::make_shared<mne::FiffInfo>(std::move(*fiffInfo)));
+    m_pRMTSA_Natus->measurementData()->initFromInfo(std::make_shared<mne::Info>(std::move(*fiffInfo)));
     m_pRMTSA_Natus->measurementData()->setMultiArraySize(1);
     m_pRMTSA_Natus->measurementData()->setVisibility(true);
 

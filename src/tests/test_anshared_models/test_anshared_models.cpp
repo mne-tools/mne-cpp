@@ -44,7 +44,7 @@
 #include <anShared/Management/communicator.h>
 #include <mne/dsp/filterkernel.h>
 #include <mne/fiff/fiff_events.h>
-#include <mne/fiff/fiff_info.h>
+#include <mne/core/info.h>
 #include <mne/fiff/fiff_raw_data.h>
 
 //=============================================================================================================
@@ -119,7 +119,7 @@ void TestAnSharedModels::rawModel_matchesPython()
 {
     FiffRawViewModel model(rawPath());
 
-    QVERIFY2(model.getFiffInfo(), "model loaded no fiff info");
+    QVERIFY2(model.getInfo(), "model loaded no fiff info");
 
     // The whole view layer positions itself using this range. If it were off by
     // the first sample offset the data would still draw, with a time axis that
@@ -133,7 +133,7 @@ void TestAnSharedModels::rawModel_matchesPython()
              qPrintable(QString("sampling frequency is %1, mne-python says 300.3074951171875")
                             .arg(sfreq, 0, 'g', 17)));
 
-    QCOMPARE(model.getFiffInfo()->nchan, 376);
+    QCOMPARE(model.getInfo()->nchan, 376);
 
     // The sample range has to be ordered, or every downstream length is negative.
     QVERIFY(model.absoluteLastSample() > model.absoluteFirstSample());

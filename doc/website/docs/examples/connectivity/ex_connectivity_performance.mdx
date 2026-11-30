@@ -227,7 +227,7 @@ void place(mne::viz::DisplayList& figure, const mne::viz::DisplayList& panel, do
  *
  * @return The median run time in milliseconds.
  */
-double timeMethod(ConnectivitySettings& settings, const FiffInfo& info, const MatrixXd& data, const std::string& method, int channels, int samples, int trials,
+double timeMethod(ConnectivitySettings& settings, const Info& info, const MatrixXd& data, const std::string& method, int channels, int samples, int trials,
                   int repeats)
 {
     settings.clearAllData();

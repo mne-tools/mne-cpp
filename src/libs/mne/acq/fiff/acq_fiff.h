@@ -7,14 +7,14 @@
  * @author   Christoph Dinh <christoph.dinh@mne-cpp.org>
  * @since    3.0.0
  * @date     November 2026
- * @brief    Lossless conversion between AcqStreamInfo and mne::FiffInfo.
+ * @brief    Lossless conversion between AcqStreamInfo and mne::Info.
  *
  * Part of the separate bridge library mne_acq_fiff, the only mne_acq component that depends on FIFF
  * (and therefore Qt); mne_acq itself stays standard-library only.
  *
  * Round trip: per-channel fields map to AcqChannelInfo (name, kind, unit, scale = cal * range) and
- * are kept verbatim in AcqChannelInfo::fiff; everything else of FiffInfo is stored serialized in an
- * AcqExtension with schema "fiff.MeasInfo/1". toFiffInfo(fromFiffInfo(x)) equals x field by field.
+ * are kept verbatim in AcqChannelInfo::fiff; everything else of Info is stored serialized in an
+ * AcqExtension with schema "fiff.MeasInfo/1". toInfo(fromInfo(x)) equals x field by field.
  * When a channel was edited in AcqStreamInfo, the edited per-channel fields win.
  */
 
@@ -30,7 +30,7 @@
 #include "../acq_sample_format.h"
 #include "../acq_stream_info.h"
 
-#include <mne/fiff/fiff_info.h>
+#include <mne/core/info.h>
 
 //=============================================================================================================
 // DEFINE NAMESPACE mne
@@ -48,8 +48,8 @@ namespace mne
  *
  * @return The stream description, version 0.
  */
-ACQFIFFSHARED_EXPORT AcqStreamInfo fromFiffInfo(const mne::FiffInfo& info,
-                                                AcqSampleFormat format = AcqSampleFormat::Float32);
+ACQFIFFSHARED_EXPORT AcqStreamInfo fromInfo(const mne::Info& info,
+                                            AcqSampleFormat format = AcqSampleFormat::Float32);
 
 //=============================================================================================================
 /**
@@ -62,7 +62,7 @@ ACQFIFFSHARED_EXPORT AcqStreamInfo fromFiffInfo(const mne::FiffInfo& info,
  * @return The FIFF info, or UnsupportedFormat for complex or segmented streams (no FIFF representation),
  *         InvalidParameter for a corrupt fiff.MeasInfo/1 extension.
  */
-ACQFIFFSHARED_EXPORT AcqExpected<mne::FiffInfo> toFiffInfo(const AcqStreamInfo& info);
+ACQFIFFSHARED_EXPORT AcqExpected<mne::Info> toInfo(const AcqStreamInfo& info);
 
 } // namespace mne
 

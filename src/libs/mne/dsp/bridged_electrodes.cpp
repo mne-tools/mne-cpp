@@ -17,7 +17,7 @@
 #include "bridged_electrodes.h"
 
 #include <mne/base/log.h>
-#include <mne/fiff/fiff_info.h>
+#include <mne/core/info.h>
 #include <mne/core/channel_info.h>
 #include <mne/fiff/fiff_constants.h>
 
@@ -41,7 +41,7 @@ using namespace Eigen;
 //=============================================================================================================
 
 MatrixXd mne::computeElectricalDistance(const MatrixXd& data,
-                                        const FiffInfo& info)
+                                        const Info& info)
 {
     // Find EEG channel indices
     std::vector<int> eegIdx;
@@ -93,7 +93,7 @@ MatrixXd mne::computeElectricalDistance(const MatrixXd& data,
 
 std::vector<std::pair<int, int>> mne::computeBridgedElectrodes(
     const MatrixXd& data,
-    const FiffInfo& info,
+    const Info& info,
     const BridgedElectrodeParams& params)
 {
     // Find EEG channel indices

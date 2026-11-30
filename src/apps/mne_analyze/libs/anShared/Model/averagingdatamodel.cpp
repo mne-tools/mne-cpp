@@ -129,9 +129,9 @@ bool AveragingDataModel::isFromFile()
 
 //=============================================================================================================
 
-std::shared_ptr<mne::FiffInfo> AveragingDataModel::getFiffInfo()
+std::shared_ptr<mne::Info> AveragingDataModel::getInfo()
 {
-    std::shared_ptr<mne::FiffInfo> pInfo = std::make_shared<mne::FiffInfo>(m_pFiffEvokedSet->info);
+    std::shared_ptr<mne::Info> pInfo = std::make_shared<mne::Info>(m_pFiffEvokedSet->info);
     return pInfo;
 }
 

@@ -25,7 +25,7 @@
 #include <cmath>
 
 #include <mne/fiff/fiff.h>
-#include <mne/fiff/fiff_info.h>
+#include <mne/core/info.h>
 #include <mne/fiff/fiff_cov.h>
 #include <mne/fiff/fiff_raw_data.h>
 
@@ -352,7 +352,7 @@ private slots:
             sel(i) = static_cast<int>(mne::channel_index(raw.info.ch_names, fwd.info.ch_names[i]));
             QVERIFY(sel(i) >= 0);
         }
-        const FiffInfo info = raw.info.pick_info(sel);
+        const Info info = raw.info.pick_info(sel);
         const FiffCov prior = MNEForwardSolution::compute_depth_prior(gain, info, fixed, 0.8, 10.0, patchAreas, limitDepthChs);
         QCOMPARE(static_cast<int>(prior.data.rows()), static_cast<int>(gain.cols()));
         QVERIFY2(std::abs(prior.data.sum() - sum) < 1e-5 * sum, qPrintable(QString::number(prior.data.sum(), 'g', 17)));
@@ -373,7 +373,7 @@ private slots:
 
         FiffRawData raw(m_sRawFile.toStdString());
 
-        FiffInfo outFwdInfo;
+        Info outFwdInfo;
         Eigen::MatrixXd gain;
         FiffCov outNoiseCov;
         Eigen::MatrixXd whitener;

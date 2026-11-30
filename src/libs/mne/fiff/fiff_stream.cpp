@@ -35,8 +35,8 @@
 #include "fiff_tag.h"
 #include "fiff_dir_node.h"
 #include <mne/core/compensation.h>
-#include "fiff_info.h"
-#include "fiff_info_base.h"
+#include <mne/core/info.h>
+#include <mne/core/info_base.h>
 #include "fiff_raw_data.h"
 #include "fiff_cov.h"
 #include "fiff_evoked_set.h"
@@ -636,7 +636,7 @@ fiff_long_t FiffStream::write_annotations(const FiffAnnotations& annotations, co
 
 //=============================================================================================================
 
-fiff_long_t FiffStream::write_device_info(const FiffDeviceInfo& device)
+fiff_long_t FiffStream::write_device_info(const DeviceInfo& device)
 {
     if (device.empty()) {
         return -1;
@@ -1050,7 +1050,7 @@ mne::Expected<DigitizerData> FiffStream::read_digitizer_data(const std::shared_p
 
 //=============================================================================================================
 
-bool FiffStream::read_meas_info_base(const std::shared_ptr<FiffDirNode>& p_Node, FiffInfoBase& p_InfoForward)
+bool FiffStream::read_meas_info_base(const std::shared_ptr<FiffDirNode>& p_Node, InfoBase& p_InfoForward)
 {
     p_InfoForward.clear();
 
@@ -1114,7 +1114,7 @@ bool FiffStream::read_meas_info_base(const std::shared_ptr<FiffDirNode>& p_Node,
 
 //=============================================================================================================
 
-bool FiffStream::read_meas_info(const std::shared_ptr<FiffDirNode>& p_Node, FiffInfo& info, std::shared_ptr<FiffDirNode>& p_NodeInfo)
+bool FiffStream::read_meas_info(const std::shared_ptr<FiffDirNode>& p_Node, Info& info, std::shared_ptr<FiffDirNode>& p_NodeInfo)
 {
     //    if (info)
     //        delete info;
@@ -1344,7 +1344,7 @@ bool FiffStream::read_meas_info(const std::shared_ptr<FiffDirNode>& p_Node, Fiff
         }
     }
     std::vector<std::shared_ptr<FiffDirNode>> device = meas_info[0]->dir_tree_find(FIFFB_DEVICE);
-    FiffDeviceInfo device_info;
+    DeviceInfo device_info;
     if (device.size() == 1) {
         for (k = 0; k < device[0]->nent(); ++k) {
             kind = device[0]->dir[k].kind;
@@ -1376,9 +1376,9 @@ bool FiffStream::read_meas_info(const std::shared_ptr<FiffDirNode>& p_Node, Fiff
     //
     //   Put the data together
     //
-    //    info = new FiffInfo();
+    //    info = new Info();
     if (p_Node->id.version != -1)
-        info.file_id = p_Node->id;
+        info.file_id = p_Node->id.to_info_id();
     else
         info.file_id.version = -1;
 
@@ -1391,17 +1391,17 @@ bool FiffStream::read_meas_info(const std::shared_ptr<FiffDirNode>& p_Node, Fiff
                 if (meas[0]->parent_id.version == -1)
                     info.meas_id = info.file_id;
                 else
-                    info.meas_id = meas[0]->parent_id;
+                    info.meas_id = meas[0]->parent_id.to_info_id();
             } else
-                info.meas_id = meas[0]->id;
+                info.meas_id = meas[0]->id.to_info_id();
         } else
-            info.meas_id = meas_info[0]->id;
+            info.meas_id = meas_info[0]->id.to_info_id();
     } else
-        info.meas_id = meas_info[0]->parent_id;
+        info.meas_id = meas_info[0]->parent_id.to_info_id();
 
     if (meas_date[0] == -1) {
-        info.meas_date[0] = info.meas_id.time.secs;
-        info.meas_date[1] = info.meas_id.time.usecs;
+        info.meas_date[0] = info.meas_id.secs;
+        info.meas_date[1] = info.meas_id.usecs;
     } else {
         info.meas_date[0] = meas_date[0];
         info.meas_date[1] = meas_date[1];
@@ -1843,7 +1843,7 @@ std::unique_ptr<FiffStream> FiffStream::open_update(const std::filesystem::path&
 //=============================================================================================================
 
 std::unique_ptr<FiffStream> FiffStream::start_writing_raw(const std::filesystem::path& path,
-                                                          const FiffInfo& info,
+                                                          const Info& info,
                                                           RowVectorXd& cals,
                                                           MatrixXi sel,
                                                           bool bResetRange,
@@ -1855,7 +1855,7 @@ std::unique_ptr<FiffStream> FiffStream::start_writing_raw(const std::filesystem:
 //=============================================================================================================
 
 std::unique_ptr<FiffStream> FiffStream::start_writing_raw(std::unique_ptr<mne::ByteStream> bytes,
-                                                          const FiffInfo& info,
+                                                          const Info& info,
                                                           RowVectorXd& cals,
                                                           MatrixXi sel,
                                                           bool bResetRange,
@@ -1869,7 +1869,7 @@ std::unique_ptr<FiffStream> FiffStream::start_writing_raw(std::unique_ptr<mne::B
 //=============================================================================================================
 
 std::unique_ptr<FiffStream> FiffStream::start_writing_raw(std::unique_ptr<FiffStream> t_pStream,
-                                                          const FiffInfo& info,
+                                                          const Info& info,
                                                           RowVectorXd& cals,
                                                           MatrixXi sel,
                                                           bool bResetRange,
@@ -2721,7 +2721,7 @@ fiff_long_t FiffStream::write_id(fiff_int_t kind, const FiffId& id)
 
 //=============================================================================================================
 
-fiff_long_t FiffStream::write_info_base(const FiffInfoBase& p_FiffInfoBase)
+fiff_long_t FiffStream::write_info_base(const InfoBase& p_InfoBase)
 {
     fiff_long_t pos = tell();
 
@@ -2729,22 +2729,22 @@ fiff_long_t FiffStream::write_info_base(const FiffInfoBase& p_FiffInfoBase)
     // Information from the MEG file
     //
     this->start_block(FIFFB_MNE_PARENT_MEAS_FILE);
-    this->write_string(FIFF_MNE_FILE_NAME, p_FiffInfoBase.filename);
-    if (!p_FiffInfoBase.meas_id.empty())
-        this->write_id(FIFF_PARENT_BLOCK_ID, p_FiffInfoBase.meas_id);
+    this->write_string(FIFF_MNE_FILE_NAME, p_InfoBase.filename);
+    if (!p_InfoBase.meas_id.empty())
+        this->write_id(FIFF_PARENT_BLOCK_ID, p_InfoBase.meas_id);
 
     //
     //    General
     //
-    this->write_int(FIFF_NCHAN, &p_FiffInfoBase.nchan);
+    this->write_int(FIFF_NCHAN, &p_InfoBase.nchan);
 
     //
     //    Channel info
     //
     std::int32_t k;
-    std::vector<ChannelInfo> chs(p_FiffInfoBase.chs.begin(), p_FiffInfoBase.chs.begin() + p_FiffInfoBase.nchan);
+    std::vector<ChannelInfo> chs(p_InfoBase.chs.begin(), p_InfoBase.chs.begin() + p_InfoBase.nchan);
 
-    for (k = 0; k < p_FiffInfoBase.nchan; ++k) {
+    for (k = 0; k < p_InfoBase.nchan; ++k) {
         //
         //    Scan numbers may have been messed up
         //
@@ -2761,18 +2761,18 @@ fiff_long_t FiffStream::write_info_base(const FiffInfoBase& p_FiffInfoBase)
     //    Coordinate transformations if the HPI result block was not there
     //
     if (!have_hpi_result) {
-        if (!p_FiffInfoBase.dev_head_t.empty())
-            this->write_coord_trans(p_FiffInfoBase.dev_head_t);
-        if (!p_FiffInfoBase.ctf_head_t.empty())
-            this->write_coord_trans(p_FiffInfoBase.ctf_head_t);
+        if (!p_InfoBase.dev_head_t.empty())
+            this->write_coord_trans(p_InfoBase.dev_head_t);
+        if (!p_InfoBase.ctf_head_t.empty())
+            this->write_coord_trans(p_InfoBase.ctf_head_t);
     }
 
     //
     //    Bad channels
     //
-    if (p_FiffInfoBase.bads.size() > 0) {
+    if (p_InfoBase.bads.size() > 0) {
         this->start_block(FIFFB_MNE_BAD_CHANNELS);
-        this->write_name_list(FIFF_MNE_CH_NAME_LIST, p_FiffInfoBase.bads);
+        this->write_name_list(FIFF_MNE_CH_NAME_LIST, p_InfoBase.bads);
         this->end_block(FIFFB_MNE_BAD_CHANNELS);
     }
 

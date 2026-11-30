@@ -831,11 +831,11 @@
     "src/libs/mne/fiff/fiff_file.h": {
       "bugprone-macro-parentheses": 1
     },
-    "src/libs/mne/fiff/fiff_info.h": {
+    "src/libs/mne/core/info.h": {
       "bugprone-derived-method-shadowing-base-method": 1,
       "modernize-use-override": 1
     },
-    "src/libs/mne/fiff/fiff_info_base.cpp": {
+    "src/libs/mne/core/info_base.cpp": {
       "bugprone-switch-missing-default-case": 1,
       "performance-unnecessary-value-param": 1
     },
@@ -1277,7 +1277,7 @@
       "cppcoreguidelines-slicing": 1,
       "performance-unnecessary-copy-initialization": 2
     },
-    "src/tests/test_fiff_info/test_fiff_info.cpp": {
+    "src/tests/test_core_info/test_core_info.cpp": {
       "cppcoreguidelines-slicing": 1,
       "performance-unnecessary-copy-initialization": 1
     },

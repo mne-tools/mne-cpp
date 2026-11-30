@@ -21,7 +21,7 @@
 
 #include <mne/mne/mne_forward_solution.h>
 #include <mne/fiff/fiff_stream.h>
-#include <mne/fiff/fiff_info.h>
+#include <mne/core/info.h>
 #include <mne/base/log.h>
 #include <mne/base/string_utils.h>
 #include <mne/fiff/fiff_trans_io.h>
@@ -98,7 +98,7 @@ void ComputeFwd::initFwd()
 
     int k;
     m_mri_id = FiffId();
-    m_meas_id.clear();
+    m_meas_id = InfoId();
 
     std::ofstream filteredFile;
 
@@ -205,24 +205,24 @@ void ComputeFwd::initFwd()
 
     // Read the channel information and the MEG device -> head coordinate transformation
 
-    if (!m_pSettings->pFiffInfo) {
+    if (!m_pSettings->pInfo) {
         auto pStream = FiffStream::open(mne::path_from_utf8(m_pSettings->measname));
         if (!pStream) {
             mne::Log::critical("{}", pStream.error().what());
             return;
         }
         std::shared_ptr<mne::FiffDirNode> DirNode;
-        mne::FiffInfo fiffInfo;
+        mne::Info fiffInfo;
         if (!pStream->read_meas_info(pStream->dirtree(), fiffInfo, DirNode)) {
             mne::Log::critical("Could not find the channel information.");
             return;
         }
-        m_pInfoBase = std::make_shared<FiffInfo>(fiffInfo);
+        m_pInfoBase = std::make_shared<Info>(fiffInfo);
     } else {
-        m_pInfoBase = m_pSettings->pFiffInfo;
+        m_pInfoBase = m_pSettings->pInfo;
     }
     if (!m_pInfoBase) {
-        mne::Log::critical("ComputeFwd::initFwd(): no FiffInfo");
+        mne::Log::critical("ComputeFwd::initFwd(): no Info");
         return;
     }
     m_pInfoBase->mne_read_meg_comp_eeg_ch_info(m_listMegChs,

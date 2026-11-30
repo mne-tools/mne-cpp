@@ -120,7 +120,7 @@ void place(viz::DisplayList& figure, const viz::DisplayList& part, double x, dou
  * @param[in] info         Measurement info of the channels.
  */
 void write_dipole_fit_figure(InvDipoleFitData& fitData, InvGuessData& guesses, const MatrixXf& gain, const Vector3f& truePos, const Vector3f& trueMoment,
-                             const Vector3f& r0, const FiffInfo& info)
+                             const Vector3f& r0, const Info& info)
 {
     // A quarter of the ad-hoc noise of the fitting data: 5e-13 T/m on gradiometers, 20 fT on magnetometers
     VectorXf noiseStd(fitData.nmeg);

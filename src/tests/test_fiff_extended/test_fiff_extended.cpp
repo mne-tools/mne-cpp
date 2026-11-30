@@ -11,8 +11,8 @@
 #include <Eigen/Dense>
 
 #include <mne/fiff/fiff_cov.h>
-#include <mne/fiff/fiff_info.h>
-#include <mne/fiff/fiff_info_base.h>
+#include <mne/core/info.h>
+#include <mne/core/info_base.h>
 #include <mne/core/channel_info.h>
 #include <mne/core/projection.h>
 #include <mne/fiff/fiff_events.h>
@@ -33,9 +33,9 @@ class TestFiffExtended : public QObject
 private:
     QString dataPath;
 
-    FiffInfo createSyntheticInfo(int nCh = 10)
+    Info createSyntheticInfo(int nCh = 10)
     {
-        FiffInfo info;
+        Info info;
         info.sfreq = 1000.0f;
         info.highpass = 0.1f;
         info.lowpass = 100.0f;
@@ -297,19 +297,19 @@ private slots:
         QCOMPARE(eventsRead.num_events(), 3);
     }
 
-    // === FiffInfo tests ===
-    void testFiffInfoDefaultCtor()
+    // === Info tests ===
+    void testInfoDefaultCtor()
     {
-        FiffInfo info;
+        Info info;
         QCOMPARE(info.nchan, -1);
     }
 
-    void testFiffInfoPickInfo()
+    void testInfoPickInfo()
     {
-        FiffInfo info = createSyntheticInfo(10);
+        Info info = createSyntheticInfo(10);
         RowVectorXi sel(3);
         sel << 0, 3, 7;
-        FiffInfo picked = info.pick_info(sel);
+        Info picked = info.pick_info(sel);
         QCOMPARE(picked.nchan, 3);
         QCOMPARE(picked.chs.size(), 3);
         QCOMPARE(picked.ch_names.size(), 3);
@@ -317,36 +317,36 @@ private slots:
         QCOMPARE(picked.ch_names[1], QString("EEG 004"));
     }
 
-    void testFiffInfoGetCurrentComp()
+    void testInfoGetCurrentComp()
     {
-        FiffInfo info = createSyntheticInfo(5);
+        Info info = createSyntheticInfo(5);
         qint32 comp = info.get_current_comp();
         QCOMPARE(comp, 0); // No compensation set
     }
 
-    void testFiffInfoSetCurrentComp()
+    void testInfoSetCurrentComp()
     {
-        FiffInfo info = createSyntheticInfo(5);
+        Info info = createSyntheticInfo(5);
         // set_current_comp(value) sets the comp field on MEG channels
         // Our channels are EEG so this should work but have no effect
         info.set_current_comp(3);
         // Static version
         std::vector<ChannelInfo> chs = info.chs;
-        std::vector<ChannelInfo> result = FiffInfo::set_current_comp(chs, 0);
+        std::vector<ChannelInfo> result = Info::set_current_comp(chs, 0);
         QCOMPARE(result.size(), 5);
     }
 
 
-    void testFiffInfoWriteToStream()
+    void testInfoWriteToStream()
     {
-        FiffInfo info = createSyntheticInfo(5);
+        Info info = createSyntheticInfo(5);
         RowVectorXd cals;
         auto pStream = FiffStream::start_writing_raw(std::make_unique<mne::MemoryByteStream>(), info, cals);
         QVERIFY(pStream);
         pStream->finish_writing_raw();
     }
 
-    void testFiffInfoFromRawFile()
+    void testInfoFromRawFile()
     {
         QString rawPath = dataPath + "/MEG/sample/sample_audvis_trunc_raw.fif";
         if (!QFile::exists(rawPath)) {
@@ -359,7 +359,7 @@ private slots:
         // Test pick_info
         RowVectorXi sel(5);
         sel << 0, 1, 2, 3, 4;
-        FiffInfo picked = raw.info.pick_info(sel);
+        Info picked = raw.info.pick_info(sel);
         QCOMPARE(picked.nchan, 5);
     }
 

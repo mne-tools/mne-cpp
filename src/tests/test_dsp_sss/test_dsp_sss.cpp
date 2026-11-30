@@ -16,7 +16,7 @@
 #include <cmath>
 
 #include <mne/dsp/sss.h>
-#include <mne/fiff/fiff_info.h>
+#include <mne/core/info.h>
 #include <mne/core/channel_info.h>
 #include <mne/fiff/fiff_constants.h>
 #include <numbers>
@@ -25,10 +25,10 @@ using namespace mne;
 using namespace Eigen;
 
 //=============================================================================================================
-// Helper: build a synthetic FiffInfo with MEG magnetometers arranged on a sphere
-static FiffInfo makeSyntheticMegInfo(int nSensors, double radius = 0.12)
+// Helper: build a synthetic Info with MEG magnetometers arranged on a sphere
+static Info makeSyntheticMegInfo(int nSensors, double radius = 0.12)
 {
-    FiffInfo info;
+    Info info;
     info.nchan = nSensors;
     info.chs.resize(nSensors);
 
@@ -85,7 +85,7 @@ private slots:
     //=========================================================================
     void basisDimensions_standard()
     {
-        FiffInfo info = makeSyntheticMegInfo(102);
+        Info info = makeSyntheticMegInfo(102);
         SSS::Params p;
         p.iOrderIn = 8;
         p.iOrderOut = 3;
@@ -108,7 +108,7 @@ private slots:
 
     void basisDimensions_reducedOrder()
     {
-        FiffInfo info = makeSyntheticMegInfo(60);
+        Info info = makeSyntheticMegInfo(60);
         SSS::Params p;
         p.iOrderIn = 4;
         p.iOrderOut = 2;
@@ -125,7 +125,7 @@ private slots:
 
     void basisEmpty_noMegChannels()
     {
-        FiffInfo info;
+        Info info;
         info.nchan = 3;
         info.chs.resize(3);
         for (auto& ch : info.chs)
@@ -141,7 +141,7 @@ private slots:
     //=========================================================================
     void projectorIdempotent()
     {
-        FiffInfo info = makeSyntheticMegInfo(102);
+        Info info = makeSyntheticMegInfo(102);
         SSS::Params p;
         p.iOrderIn = 8;
         p.iOrderOut = 3;
@@ -160,7 +160,7 @@ private slots:
     //=========================================================================
     void apply_dimensionsAndNonMegPassthrough()
     {
-        FiffInfo info = makeSyntheticMegInfo(102);
+        Info info = makeSyntheticMegInfo(102);
         // Add one EEG channel
         ChannelInfo eeg;
         eeg.kind = FIFFV_EEG_CH;
@@ -187,7 +187,7 @@ private slots:
     void apply_suppressesExternalField()
     {
         // Build 102-sensor array
-        FiffInfo info = makeSyntheticMegInfo(102);
+        Info info = makeSyntheticMegInfo(102);
         SSS::Params p;
         p.iOrderIn = 8;
         p.iOrderOut = 3;
@@ -232,7 +232,7 @@ private slots:
     //=========================================================================
     void applyTemporal_dimensions()
     {
-        FiffInfo info = makeSyntheticMegInfo(102);
+        Info info = makeSyntheticMegInfo(102);
         SSS::Basis basis = SSS::computeBasis(info, SSS::Params());
 
         MatrixXd data = MatrixXd::Random(102, 2000);

@@ -16,7 +16,7 @@
 
 #include "bad_channels_lof.h"
 
-#include <mne/fiff/fiff_info.h>
+#include <mne/core/info.h>
 #include <mne/core/channel_info.h>
 #include <mne/fiff/fiff_constants.h>
 
@@ -48,7 +48,7 @@ VectorXd mne::computeLofScores(const MatrixXd& features, int k)
 //=============================================================================================================
 
 mne::StringList mne::findBadChannelsLof(const MatrixXd& data,
-                                        const FiffInfo& info,
+                                        const Info& info,
                                         const LofBadChannelParams& params)
 {
     // Select channel indices based on type filter

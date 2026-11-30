@@ -11,7 +11,7 @@
  *           Juan GPC <jgarciaprieto@mgh.harvard.edu>
  * @since    0.1.0
  * @date     October 2012
- * @brief    Ordered list of @ref mne::MNEEpochData objects sharing a common @ref mne::FiffInfo.
+ * @brief    Ordered list of @ref mne::MNEEpochData objects sharing a common @ref mne::Info.
  *
  * @ref mne::MNEEpochDataList is the C++ counterpart of MNE-Python's
  * @c mne.Epochs: a vector of trials cut from a continuous raw recording
@@ -123,7 +123,7 @@ public:
      *
      * @return Averaged evoked response; aspect_kind is FIFFV_ASPECT_STD_ERR with no data if the list is empty.
      */
-    mne::FiffEvoked average(const mne::FiffInfo& p_info,
+    mne::FiffEvoked average(const mne::Info& p_info,
                             mne::fiff_int_t first,
                             mne::fiff_int_t last,
                             Eigen::VectorXi sel = mne::defaultVectorXi,
@@ -156,14 +156,14 @@ public:
      * Checks the givven matrix for artifacts beyond a threshold value.
      *
      * @param[in] data           The data matrix.
-     * @param[in] pFiffInfo      The fiff info.
+     * @param[in] pInfo      The fiff info.
      * @param[in] mapReject      The channel data types to scan for. EEG, MEG or EOG.
      * @param[in] lExcludeChs    List of channel names to exclude.
      *
      * @return   Whether a threshold artifact was detected.
      */
     static bool checkForArtifact(const Eigen::MatrixXd& data,
-                                 const mne::FiffInfo& pFiffInfo,
+                                 const mne::Info& pInfo,
                                  const std::map<std::string, double>& mapReject,
                                  const mne::StringList& lExcludeChs = {});
 

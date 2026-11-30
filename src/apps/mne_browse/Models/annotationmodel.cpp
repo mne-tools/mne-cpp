@@ -386,7 +386,7 @@ QString formatTimestampFromUsecs(qint64 usecsSinceEpoch)
 
 AnnotationModel::AnnotationModel(QObject* parent)
 : QAbstractTableModel(parent)
-, m_pFiffInfo(new mne::FiffInfo)
+, m_pInfo(new mne::Info)
 {
 }
 
@@ -475,7 +475,7 @@ QVariant AnnotationModel::data(const QModelIndex& index, int role) const
         return QVariant();
     }
 
-    const double sfreq = (m_pFiffInfo && m_pFiffInfo->sfreq > 0.0f) ? m_pFiffInfo->sfreq : 1.0;
+    const double sfreq = (m_pInfo && m_pInfo->sfreq > 0.0f) ? m_pInfo->sfreq : 1.0;
     const int startSample = m_iFirstSample + static_cast<int>(qRound(annot.onset * sfreq));
     const int endSample = startSample + static_cast<int>(qRound(annot.duration * sfreq));
     const int relativeStart = startSample - m_iFirstSample;
@@ -521,7 +521,7 @@ bool AnnotationModel::setData(const QModelIndex& index, const QVariant& value, i
     }
 
     FiffAnnotation& annot = m_fiffAnnotations[index.row()];
-    const double sfreq = (m_pFiffInfo && m_pFiffInfo->sfreq > 0.0f) ? m_pFiffInfo->sfreq : 1.0;
+    const double sfreq = (m_pInfo && m_pInfo->sfreq > 0.0f) ? m_pInfo->sfreq : 1.0;
 
     switch (index.column()) {
         case StartSampleColumn:
@@ -586,9 +586,9 @@ bool AnnotationModel::removeRows(int position, int rows, const QModelIndex& pare
 
 //=============================================================================================================
 
-void AnnotationModel::setFiffInfo(const std::shared_ptr<mne::FiffInfo>& pFiffInfo)
+void AnnotationModel::setInfo(const std::shared_ptr<mne::Info>& pInfo)
 {
-    m_pFiffInfo = pFiffInfo;
+    m_pInfo = pInfo;
 }
 
 //=============================================================================================================
@@ -610,7 +610,7 @@ int AnnotationModel::addAnnotation(int startSample,
     AnnotationEntry entry = normalizeEntry(startSample, endSample, description, channelNames, comment);
 
     // Convert to time-based FiffAnnotation
-    const double sfreq = (m_pFiffInfo && m_pFiffInfo->sfreq > 0.0f) ? m_pFiffInfo->sfreq : 1.0;
+    const double sfreq = (m_pInfo && m_pInfo->sfreq > 0.0f) ? m_pInfo->sfreq : 1.0;
     // Auto-merge: absorb any existing same-description annotations that overlap or are adjacent
     QVector<int> mergeIndices;
     for (int i = 0; i < std::ssize(m_fiffAnnotations); ++i) {
@@ -664,7 +664,7 @@ QPair<int, int> AnnotationModel::getSampleRange(int row) const
     }
 
     const FiffAnnotation& annot = m_fiffAnnotations[row];
-    const double sfreq = (m_pFiffInfo && m_pFiffInfo->sfreq > 0.0f) ? m_pFiffInfo->sfreq : 1.0;
+    const double sfreq = (m_pInfo && m_pInfo->sfreq > 0.0f) ? m_pInfo->sfreq : 1.0;
     int startSample = m_iFirstSample + static_cast<int>(qRound(annot.onset * sfreq));
     int endSample = startSample + static_cast<int>(qRound(annot.duration * sfreq));
     return QPair<int, int>(startSample, endSample);
@@ -679,7 +679,7 @@ bool AnnotationModel::updateAnnotationBoundary(int row, bool isStart, int absolu
     }
 
     FiffAnnotation& annot = m_fiffAnnotations[row];
-    const double sfreq = (m_pFiffInfo && m_pFiffInfo->sfreq > 0.0f) ? m_pFiffInfo->sfreq : 1.0;
+    const double sfreq = (m_pInfo && m_pInfo->sfreq > 0.0f) ? m_pInfo->sfreq : 1.0;
 
     int startSample = m_iFirstSample + static_cast<int>(qRound(annot.onset * sfreq));
     int endSample = startSample + static_cast<int>(qRound(annot.duration * sfreq));
@@ -717,7 +717,7 @@ QVector<AnnotationSpanData> AnnotationModel::getAnnotationSpans() const
     QVector<AnnotationSpanData> spans;
     spans.reserve(std::ssize(m_fiffAnnotations));
 
-    const double sfreq = (m_pFiffInfo && m_pFiffInfo->sfreq > 0.0f) ? m_pFiffInfo->sfreq : 1.0;
+    const double sfreq = (m_pInfo && m_pInfo->sfreq > 0.0f) ? m_pInfo->sfreq : 1.0;
 
     for (int i = 0; i < std::ssize(m_fiffAnnotations); ++i) {
         const FiffAnnotation& annot = m_fiffAnnotations[i];
@@ -1205,7 +1205,7 @@ bool AnnotationModel::saveAnnotationJson(QFile& qFile) const
         object.insert(QStringLiteral("end_sample"), entry.endSample);
         object.insert(QStringLiteral("onset"), sampleToOnsetSeconds(entry.startSample));
         object.insert(QStringLiteral("duration"),
-                      static_cast<double>(entry.endSample - entry.startSample) / ((m_pFiffInfo && m_pFiffInfo->sfreq > 0.0f) ? m_pFiffInfo->sfreq : 1.0));
+                      static_cast<double>(entry.endSample - entry.startSample) / ((m_pInfo && m_pInfo->sfreq > 0.0f) ? m_pInfo->sfreq : 1.0));
         object.insert(QStringLiteral("description"), entry.description);
         object.insert(QStringLiteral("label"), entry.description);
         object.insert(QStringLiteral("comment"), entry.comment);
@@ -1227,7 +1227,7 @@ bool AnnotationModel::saveAnnotationJson(QFile& qFile) const
     rootObject.insert(QStringLiteral("version"), 2);
     rootObject.insert(QStringLiteral("first_sample"), m_iFirstSample);
     rootObject.insert(QStringLiteral("sample_freq"),
-                      (m_pFiffInfo && m_pFiffInfo->sfreq > 0.0f) ? m_pFiffInfo->sfreq : 0.0);
+                      (m_pInfo && m_pInfo->sfreq > 0.0f) ? m_pInfo->sfreq : 0.0);
 
     bool haveMeasurementStart = false;
     const qint64 measurementStartUsecs = measurementStartUsecsSinceEpoch(&haveMeasurementStart);
@@ -1235,8 +1235,8 @@ bool AnnotationModel::saveAnnotationJson(QFile& qFile) const
         rootObject.insert(QStringLiteral("orig_time"), formatTimestampFromUsecs(measurementStartUsecs));
     }
 
-    if (m_pFiffInfo && !m_pFiffInfo->utc_offset.empty()) {
-        rootObject.insert(QStringLiteral("utc_offset"), QString::fromStdString(m_pFiffInfo->utc_offset));
+    if (m_pInfo && !m_pInfo->utc_offset.empty()) {
+        rootObject.insert(QStringLiteral("utc_offset"), QString::fromStdString(m_pInfo->utc_offset));
     }
 
     rootObject.insert(QStringLiteral("annotations"), annotationArray);
@@ -1280,7 +1280,7 @@ bool AnnotationModel::saveAnnotationFif(QFile& qFile) const
     const QVector<AnnotationEntry> entries = exportEntries();
     for (const AnnotationEntry& entry : entries) {
         const float onset = static_cast<float>(sampleToOnsetSeconds(entry.startSample) + origTimeOffset);
-        const float duration = static_cast<float>((entry.endSample - entry.startSample) / ((m_pFiffInfo && m_pFiffInfo->sfreq > 0.0f) ? m_pFiffInfo->sfreq : 1.0));
+        const float duration = static_cast<float>((entry.endSample - entry.startSample) / ((m_pInfo && m_pInfo->sfreq > 0.0f) ? m_pInfo->sfreq : 1.0));
 
         onsetSeconds.append(onset);
         endSeconds.append(onset + duration);
@@ -1391,7 +1391,7 @@ bool AnnotationModel::saveAnnotationCsv(QFile& qFile) const
         QStringList values;
         values.reserve(columns.size());
         values.append(formatTimestampFromUsecs(onsetUsecs));
-        values.append(QString::number(static_cast<double>(entry.endSample - entry.startSample) / ((m_pFiffInfo && m_pFiffInfo->sfreq > 0.0f) ? m_pFiffInfo->sfreq : 1.0),
+        values.append(QString::number(static_cast<double>(entry.endSample - entry.startSample) / ((m_pInfo && m_pInfo->sfreq > 0.0f) ? m_pInfo->sfreq : 1.0),
                                       'g',
                                       15));
         values.append(entry.description);
@@ -1471,7 +1471,7 @@ bool AnnotationModel::saveAnnotationTxt(QFile& qFile) const
         QStringList values;
         values.reserve(columns.size());
         values.append(QString::number(sampleToOnsetSeconds(entry.startSample), 'g', 15));
-        values.append(QString::number(static_cast<double>(entry.endSample - entry.startSample) / ((m_pFiffInfo && m_pFiffInfo->sfreq > 0.0f) ? m_pFiffInfo->sfreq : 1.0),
+        values.append(QString::number(static_cast<double>(entry.endSample - entry.startSample) / ((m_pInfo && m_pInfo->sfreq > 0.0f) ? m_pInfo->sfreq : 1.0),
                                       'g',
                                       15));
         values.append(sanitizeTxtField(entry.description));
@@ -1584,7 +1584,7 @@ AnnotationModel::AnnotationEntry AnnotationModel::normalizeEntry(int startSample
 
 double AnnotationModel::sampleToOnsetSeconds(int sample) const
 {
-    const double sfreq = (m_pFiffInfo && m_pFiffInfo->sfreq > 0.0f) ? m_pFiffInfo->sfreq : 1.0;
+    const double sfreq = (m_pInfo && m_pInfo->sfreq > 0.0f) ? m_pInfo->sfreq : 1.0;
     return static_cast<double>(sample - m_iFirstSample) / sfreq;
 }
 
@@ -1592,7 +1592,7 @@ double AnnotationModel::sampleToOnsetSeconds(int sample) const
 
 int AnnotationModel::onsetSecondsToSample(double onsetSeconds) const
 {
-    const double sfreq = (m_pFiffInfo && m_pFiffInfo->sfreq > 0.0f) ? m_pFiffInfo->sfreq : 1.0;
+    const double sfreq = (m_pInfo && m_pInfo->sfreq > 0.0f) ? m_pInfo->sfreq : 1.0;
     return qRound(onsetSeconds * sfreq) + m_iFirstSample;
 }
 
@@ -1600,7 +1600,7 @@ int AnnotationModel::onsetSecondsToSample(double onsetSeconds) const
 
 int AnnotationModel::durationSecondsToSamples(double durationSeconds) const
 {
-    const double sfreq = (m_pFiffInfo && m_pFiffInfo->sfreq > 0.0f) ? m_pFiffInfo->sfreq : 1.0;
+    const double sfreq = (m_pInfo && m_pInfo->sfreq > 0.0f) ? m_pInfo->sfreq : 1.0;
     return qMax(0, qRound(durationSeconds * sfreq));
 }
 
@@ -1608,7 +1608,7 @@ int AnnotationModel::durationSecondsToSamples(double durationSeconds) const
 
 qint64 AnnotationModel::measurementStartUsecsSinceEpoch(bool* ok) const
 {
-    const bool valid = m_pFiffInfo && m_pFiffInfo->meas_date[0] >= 0 && m_pFiffInfo->meas_date[1] >= 0;
+    const bool valid = m_pInfo && m_pInfo->meas_date[0] >= 0 && m_pInfo->meas_date[1] >= 0;
 
     if (ok) {
         *ok = valid;
@@ -1618,14 +1618,14 @@ qint64 AnnotationModel::measurementStartUsecsSinceEpoch(bool* ok) const
         return 0;
     }
 
-    return static_cast<qint64>(m_pFiffInfo->meas_date[0]) * 1000000LL + static_cast<qint64>(m_pFiffInfo->meas_date[1]);
+    return static_cast<qint64>(m_pInfo->meas_date[0]) * 1000000LL + static_cast<qint64>(m_pInfo->meas_date[1]);
 }
 
 //=============================================================================================================
 
 void AnnotationModel::importEntries(const QVector<AnnotationEntry>& entries)
 {
-    const double sfreq = (m_pFiffInfo && m_pFiffInfo->sfreq > 0.0f) ? m_pFiffInfo->sfreq : 1.0;
+    const double sfreq = (m_pInfo && m_pInfo->sfreq > 0.0f) ? m_pInfo->sfreq : 1.0;
 
     m_fiffAnnotations.clear();
     for (const AnnotationEntry& e : entries) {
@@ -1644,7 +1644,7 @@ void AnnotationModel::importEntries(const QVector<AnnotationEntry>& entries)
 
 QVector<AnnotationModel::AnnotationEntry> AnnotationModel::exportEntries() const
 {
-    const double sfreq = (m_pFiffInfo && m_pFiffInfo->sfreq > 0.0f) ? m_pFiffInfo->sfreq : 1.0;
+    const double sfreq = (m_pInfo && m_pInfo->sfreq > 0.0f) ? m_pInfo->sfreq : 1.0;
 
     QVector<AnnotationEntry> entries;
     entries.reserve(std::ssize(m_fiffAnnotations));

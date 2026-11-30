@@ -45,7 +45,7 @@
 
 namespace mne
 {
-class FiffInfo;
+class Info;
 }
 
 namespace mne
@@ -238,7 +238,7 @@ private:
 
     Eigen::RowVectorXi m_lFilterChannelList; /**< The indices of the channels to be filtered.*/
 
-    std::shared_ptr<mne::FiffInfo> m_pFiffInfo; /**< Fiff measurement info.*/
+    std::shared_ptr<mne::Info> m_pInfo; /**< Fiff measurement info.*/
 
     std::shared_ptr<mne::CircularBuffer<Eigen::MatrixXd>> m_pCircularBuffer; /**< Holds incoming raw data. */
 

@@ -117,7 +117,7 @@ bool writeFixture(const QString& path, fiff_int_t type, fiff_int_t lastType = -1
     stim.kind = AcqChannelKind::Stim;
     stim.unit = AcqUnit::None;
     stream.channels.push_back(stim);
-    auto info = toFiffInfo(stream);
+    auto info = toInfo(stream);
     if (!info) {
         return false;
     }

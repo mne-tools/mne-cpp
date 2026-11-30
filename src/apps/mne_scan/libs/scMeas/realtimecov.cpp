@@ -41,7 +41,7 @@ using namespace mne;
 RealTimeCov::RealTimeCov(QObject* parent)
 : Measurement(QMetaType::fromName("RealTimeCov::SPtr").id(), parent)
 , m_pFiffCov(std::make_shared<FiffCov>())
-, m_pFiffInfo(std::make_shared<FiffInfo>())
+, m_pInfo(std::make_shared<Info>())
 , m_bInitialized(false)
 {
 }
@@ -62,16 +62,16 @@ std::shared_ptr<FiffCov>& RealTimeCov::getValue()
 
 //=============================================================================================================
 
-void RealTimeCov::setFiffInfo(std::shared_ptr<FiffInfo> pFiffInfo)
+void RealTimeCov::setInfo(std::shared_ptr<Info> pInfo)
 {
-    m_pFiffInfo = std::move(pFiffInfo);
+    m_pInfo = std::move(pInfo);
 }
 
 //=============================================================================================================
 
-std::shared_ptr<FiffInfo> RealTimeCov::getFiffInfo()
+std::shared_ptr<Info> RealTimeCov::getInfo()
 {
-    return m_pFiffInfo;
+    return m_pInfo;
 }
 
 //=============================================================================================================

@@ -24,7 +24,7 @@
 #include <scMeas/realtimemultisamplearray.h>
 #include <scMeas/realtimecov.h>
 #include <mne/dsp/rt/rt_cov.h>
-#include <mne/fiff/fiff_info.h>
+#include <mne/core/info.h>
 #include <mne/fiff/fiff_cov.h>
 
 //=============================================================================================================
@@ -104,11 +104,11 @@ void Covariance::init()
 
 void Covariance::initPluginControlWidgets()
 {
-    if (m_pFiffInfo) {
+    if (m_pInfo) {
         std::vector<std::unique_ptr<QWidget>> controlWidgets;
 
         auto panel = std::make_shared<CovariancePanel>();
-        panel->set_minimum_samples(static_cast<int>(m_pFiffInfo->sfreq));
+        panel->set_minimum_samples(static_cast<int>(m_pInfo->sfreq));
         panel->set_samples(m_iEstimationSamples);
         panel->set_samples_callback([this](int samples) {
             changeSamples(samples);
@@ -189,10 +189,10 @@ void Covariance::update(mne::scan::Measurement::SPtr pMeasurement)
 {
     if (QSharedPointer<RealTimeMultiSampleArray> pRTMSA = pMeasurement.dynamicCast<RealTimeMultiSampleArray>()) {
         //Fiff information
-        if (!m_pFiffInfo) {
-            m_pFiffInfo = pRTMSA->info();
+        if (!m_pInfo) {
+            m_pInfo = pRTMSA->info();
 
-            m_pCovarianceOutput->measurementData()->setFiffInfo(m_pFiffInfo);
+            m_pCovarianceOutput->measurementData()->setInfo(m_pInfo);
         }
 
         if (!m_bPluginControlWidgetsInit) {
@@ -224,7 +224,7 @@ void Covariance::run()
     // Wait for fiff info
     while (!isInterruptionRequested()) {
         m_mutex.lock();
-        if (m_pFiffInfo) {
+        if (m_pInfo) {
             m_mutex.unlock();
             break;
         }
@@ -250,7 +250,7 @@ void Covariance::run()
             if (!rtCov || samples != iEstimationSamples) {
                 iEstimationSamples = samples;
                 // An exponential window of this half-life holds iEstimationSamples effective samples
-                rtCov.emplace(*m_pFiffInfo, iEstimationSamples * std::numbers::ln2 / (2.0 * m_pFiffInfo->sfreq));
+                rtCov.emplace(*m_pInfo, iEstimationSamples * std::numbers::ln2 / (2.0 * m_pInfo->sfreq));
                 newSamples = 0;
             }
 

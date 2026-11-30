@@ -18,7 +18,7 @@
  *
  * @ref mne::StatsAdjacency provides three constructors that cover the
  * standard M/EEG analysis cases: a sensor graph built from the 3D
- * channel positions in a @ref mne::FiffInfo using a heuristic of
+ * channel positions in a @ref mne::Info using a heuristic of
  * three times the median nearest-neighbour distance, a cortical graph
  * built from the triangulation of a source space, and a spatio-temporal
  * extension of the cortical graph that links each vertex to itself at
@@ -37,7 +37,7 @@
 //=============================================================================================================
 
 #include "stats_global.h"
-#include <mne/fiff/fiff_info.h>
+#include <mne/core/info.h>
 
 //=============================================================================================================
 // EIGEN INCLUDES
@@ -73,16 +73,16 @@ class STATSSHARED_EXPORT StatsAdjacency
 public:
     //=========================================================================================================
     /**
-     * Build a spatial adjacency matrix from channel positions in FiffInfo.
+     * Build a spatial adjacency matrix from channel positions in Info.
      * Uses a distance threshold of 3x the median nearest-neighbor distance.
      *
-     * @param[in] info   FiffInfo with channel positions.
+     * @param[in] info   Info with channel positions.
      * @param[in] picks  Optional list of channel names to include. If empty, all channels are used.
      *
      * @return Sparse adjacency matrix (symmetric, nChannels x nChannels).
      */
     static Eigen::SparseMatrix<int> fromChannelPositions(
-        const mne::FiffInfo& info,
+        const mne::Info& info,
         const std::vector<std::string>& picks = {});
 
     //=========================================================================================================

@@ -138,10 +138,10 @@ bool writeSyntheticEvoked(const QString& sourceFile, const QString& outFile, con
 bool writeSyntheticRaw(const QString& sourceFile, const QString& outFile, const StringList& chNames, const MatrixXd& data)
 {
     FiffRawData source(sourceFile.toStdString());
-    const RowVectorXi sel = FiffInfoBase::pick_channels(source.info.ch_names, chNames);
+    const RowVectorXi sel = InfoBase::pick_channels(source.info.ch_names, chNames);
     if (sel.size() != data.rows())
         return false;
-    FiffInfo info = source.info.pick_info(sel);
+    Info info = source.info.pick_info(sel);
     info.bads.clear();
 
     RowVectorXd cals;

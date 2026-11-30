@@ -52,7 +52,7 @@
 
 namespace mne
 {
-class FiffInfo;
+class Info;
 class DigitizerData;
 }
 
@@ -93,9 +93,9 @@ public:
     /**
      * Set the fiff info
      *
-     * @param[in] pFiffInfo     the new fiff info.
+     * @param[in] pInfo     the new fiff info.
      */
-    void setFiffInfo(std::shared_ptr<mne::FiffInfo> pFiffInfo);
+    void setInfo(std::shared_ptr<mne::Info> pInfo);
 
     //=========================================================================================================
     /**
@@ -103,7 +103,7 @@ public:
      *
      * @return     the current fiff info.
      */
-    std::shared_ptr<mne::FiffInfo> getFiffInfo();
+    std::shared_ptr<mne::Info> getInfo();
 
     //=========================================================================================================
     /**
@@ -181,7 +181,7 @@ private:
     bool m_bInitialized;     /**< If values are stored.*/
 
     QSharedPointer<mne::HpiFitResult> m_pHpiFitResult;  /**< The HPI fit result. */
-    std::shared_ptr<mne::FiffInfo> m_pFiffInfo;         /**< The Fiff Info. */
+    std::shared_ptr<mne::Info> m_pInfo;                 /**< The Fiff Info. */
     std::shared_ptr<mne::DigitizerData> m_pFiffDigData; /**< The Fiff Digigtizer Data */
 
     QVector<Eigen::Vector3f> m_vecHeadPositions; /**< Head origin in device coordinates for every fit so far, oldest first. */

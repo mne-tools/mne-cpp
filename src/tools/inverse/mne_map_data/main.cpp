@@ -22,7 +22,7 @@
 #include <mne/fiff/fiff.h>
 #include <mne/fiff/fiff_evoked.h>
 #include <mne/fiff/fiff_evoked_set.h>
-#include <mne/fiff/fiff_info.h>
+#include <mne/core/info.h>
 #include <mne/fiff/fiff_cov.h>
 #include <mne/fiff/fiff_stream.h>
 #include <mne/fiff/fiff_dir_node.h>
@@ -118,7 +118,7 @@ int main(int argc, char* argv[])
         Log::critical("Cannot open target file: {}", toFile);
         return 1;
     }
-    FiffInfo targetInfo;
+    Info targetInfo;
     std::shared_ptr<FiffDirNode> targetNode;
     if (!toStream.read_meas_info(toStream.dirtree(), targetInfo, targetNode)) {
         Log::critical("Cannot read target measurement info: {}", toFile);
@@ -182,7 +182,7 @@ int main(int argc, char* argv[])
             return 1;
         }
     }
-    const FiffInfo outInfo = targetInfo.pick_info(targetSel);
+    const Info outInfo = targetInfo.pick_info(targetSel);
 
     // 6. For each evoked set: the MNE estimate of the source moments, projected through the forward solution
     const MatrixXd& G = fwd.sol.data; // nchan_fwd x (nsource * 3), source moments in x, y, z

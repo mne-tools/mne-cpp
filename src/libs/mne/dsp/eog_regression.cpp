@@ -19,7 +19,7 @@
 #include <mne/core/channel_name.h>
 #include <mne/base/log.h>
 #include <mne/base/string_utils.h>
-#include <mne/fiff/fiff_info.h>
+#include <mne/core/info.h>
 #include <mne/core/channel_info.h>
 #include <mne/fiff/fiff_constants.h>
 
@@ -64,7 +64,7 @@ MatrixXd demeanedRows(const MatrixXd& data, const std::vector<int>& rows)
 //=============================================================================================================
 
 void EogRegression::fit(const MatrixXd& data,
-                        const FiffInfo& info,
+                        const Info& info,
                         const StringList& eogChannels)
 {
     m_bFitted = false;
@@ -110,7 +110,7 @@ void EogRegression::fit(const MatrixXd& data,
 //=============================================================================================================
 
 void EogRegression::apply(MatrixXd& data,
-                          const FiffInfo& info) const
+                          const Info& info) const
 {
     if (!m_bFitted) {
         Log::warning("[EogRegression::apply] Not fitted yet. Call fit() first.");
@@ -136,7 +136,7 @@ void EogRegression::apply(MatrixXd& data,
 //=============================================================================================================
 
 void EogRegression::fitApply(MatrixXd& data,
-                             const FiffInfo& info,
+                             const Info& info,
                              const StringList& eogChannels)
 {
     EogRegression reg;

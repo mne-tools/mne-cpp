@@ -57,7 +57,7 @@
 
 namespace mne
 {
-class FiffInfo;
+class Info;
 }
 
 //=============================================================================================================
@@ -91,13 +91,13 @@ struct DSPSHARED_EXPORT LofBadChannelParams
  * neighbourhood to the densities of its neighbours.
  *
  * @param[in] data      Data matrix (n_channels x n_times).
- * @param[in] info      FiffInfo with channel types.
+ * @param[in] info      Info with channel types.
  * @param[in] params    LOF parameters.
  *
  * @return List of bad channel names.
  */
 DSPSHARED_EXPORT mne::StringList findBadChannelsLof(const Eigen::MatrixXd& data,
-                                                    const mne::FiffInfo& info,
+                                                    const mne::Info& info,
                                                     const LofBadChannelParams& params = LofBadChannelParams());
 
 //=============================================================================================================

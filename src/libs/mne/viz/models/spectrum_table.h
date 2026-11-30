@@ -45,7 +45,7 @@
 
 namespace mne
 {
-class FiffInfo;
+class Info;
 }
 
 namespace mne::viz
@@ -78,7 +78,7 @@ public:
      *
      * @since 3.0.0
      */
-    void set_info(std::shared_ptr<FiffInfo> info);
+    void set_info(std::shared_ptr<Info> info);
 
     //=========================================================================================================
     /**
@@ -86,7 +86,7 @@ public:
      *
      * @since 3.0.0
      */
-    const std::shared_ptr<FiffInfo>& info() const
+    const std::shared_ptr<Info>& info() const
     {
         return m_info;
     }
@@ -284,7 +284,7 @@ public:
     }
 
 private:
-    std::shared_ptr<FiffInfo> m_info;
+    std::shared_ptr<Info> m_info;
     std::map<int, int> m_selection;
     Eigen::RowVectorXd m_freqScale;
     Eigen::RowVectorXd m_freqScaleBound;

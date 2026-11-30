@@ -18,7 +18,7 @@
  * @ref mne::BidsTsv. The BIDS channel-type vocabulary (@c MEGMAG, @c EEG,
  * @c ECOG, @c SEEG, @c DBS, @c TRIG, …) maps to FIFF channel kinds
  * through the tables in @ref bids_const.h, so a channel record read
- * from a BIDS dataset can be merged into a @c mne::FiffInfo without
+ * from a BIDS dataset can be merged into a @c mne::Info without
  * an additional translation layer.
  *
  * Spec: https://bids-specification.readthedocs.io/en/stable/modality-specific-files/electrophysiology.html

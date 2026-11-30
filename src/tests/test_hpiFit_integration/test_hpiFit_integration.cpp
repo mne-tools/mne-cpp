@@ -19,7 +19,7 @@
 #include <mne/base/log.h>
 #include <math.h>
 #include <mne/fiff/fiff.h>
-#include <mne/fiff/fiff_info.h>
+#include <mne/core/info.h>
 #include <mne/core/dig_point_set.h>
 #include <mne/inv/hpi/inv_hpi_fit.h>
 #include <mne/inv/hpi/inv_hpi_data_updater.h>
@@ -122,13 +122,13 @@ void TestHpiFitIntegration::initTestCase()
     // Setup for reading the raw data
     FiffRawData raw;
     raw = FiffRawData((QCoreApplication::applicationDirPath() + "/../resources/data/mne-cpp-test-data/MEG/sample/test_hpiFit_raw.fif").toStdString());
-    std::shared_ptr<FiffInfo> pFiffInfo = std::make_shared<FiffInfo>(raw.info);
+    std::shared_ptr<Info> pInfo = std::make_shared<Info>(raw.info);
 
     // Only filter MEG channels
     RowVectorXi picks = raw.info.pick_types(true, false, false);
     RowVectorXd cals;
 
-    mne::Transform devHeadT = pFiffInfo->dev_head_t;
+    mne::Transform devHeadT = pInfo->dev_head_t;
 
     // Set up the reading parameters
     fiff_int_t from;
@@ -138,7 +138,7 @@ void TestHpiFitIntegration::initTestCase()
     MatrixXd mData, mTimes;
 
     float quantum_sec = 0.2f; //read and write in 200 ms junks
-    fiff_int_t quantum = ceil(quantum_sec * pFiffInfo->sfreq);
+    fiff_int_t quantum = ceil(quantum_sec * pInfo->sfreq);
 
     // Read Quaternion File from maxfilter and calculated movements/rotations with python
     mne::read_matrix(mRefPos, (QCoreApplication::applicationDirPath() + "/../resources/data/mne-cpp-test-data/Result/ref_hpiFit_pos.txt").toStdString());
@@ -152,19 +152,19 @@ void TestHpiFitIntegration::initTestCase()
 
     // Setup informations for HPI fit
     vFreqs = {154, 158, 161, 166};
-    Eigen::MatrixXd mProjectors = Eigen::MatrixXd::Identity(pFiffInfo->chs.size(), pFiffInfo->chs.size());
+    Eigen::MatrixXd mProjectors = Eigen::MatrixXd::Identity(pInfo->chs.size(), pInfo->chs.size());
     QString sHPIResourceDir = QCoreApplication::applicationDirPath() + "/HPIFittingDebug";
 
-    InvHpiDataUpdater hpiDataUpdater = InvHpiDataUpdater(pFiffInfo);
+    InvHpiDataUpdater hpiDataUpdater = InvHpiDataUpdater(pInfo);
     InvHpiFit HPI = InvHpiFit(hpiDataUpdater.getSensors());
-    int iSampleFreq = pFiffInfo->sfreq;
-    int iLineFreq = pFiffInfo->linefreq;
+    int iSampleFreq = pInfo->sfreq;
+    int iLineFreq = pInfo->linefreq;
     InvHpiModelParameters hpiModelParameters(vFreqs,
                                              iSampleFreq,
                                              iLineFreq,
                                              true);
 
-    from = first + mRefPos(0, 0) * pFiffInfo->sfreq;
+    from = first + mRefPos(0, 0) * pInfo->sfreq;
     to = from + quantum;
     if (!raw.read_raw_segment(mData, mTimes, from, to)) {
         Log::critical("error during read_raw_segment");
@@ -179,15 +179,15 @@ void TestHpiFitIntegration::initTestCase()
     HpiFitResult hpiFitResult;
     HPI.fit(matProjectedData, matPreparedProjectors, hpiModelParameters, matCoilsHead, true, hpiFitResult);
     hpiModelParameters = InvHpiModelParameters(hpiFitResult.hpiFreqs,
-                                               pFiffInfo->sfreq,
-                                               pFiffInfo->linefreq,
+                                               pInfo->sfreq,
+                                               pInfo->linefreq,
                                                true);
     vFreqs = hpiFitResult.hpiFreqs;
 
     Log::info("[done]");
 
     for (int i = 0; i < mRefPos.rows(); i++) {
-        from = first + mRefPos(i, 0) * pFiffInfo->sfreq;
+        from = first + mRefPos(i, 0) * pInfo->sfreq;
         to = from + quantum;
         if (to > last) {
             to = last;

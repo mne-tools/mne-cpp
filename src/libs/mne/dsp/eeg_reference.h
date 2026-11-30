@@ -54,7 +54,7 @@
 
 namespace mne
 {
-class FiffInfo;
+class Info;
 }
 
 //=============================================================================================================
@@ -82,7 +82,7 @@ namespace mne
  *                              the data unchanged. Nothing is added if one is already present.
  */
 DSPSHARED_EXPORT void setEegReference(Eigen::MatrixXd& data,
-                                      mne::FiffInfo& info,
+                                      mne::Info& info,
                                       const mne::StringList& refChannels = {},
                                       bool projection = false);
 
@@ -99,7 +99,7 @@ DSPSHARED_EXPORT void setEegReference(Eigen::MatrixXd& data,
  * @param[in]     chNames   Names of the reference channel(s) to add.
  */
 DSPSHARED_EXPORT void addReferenceChannels(Eigen::MatrixXd& data,
-                                           mne::FiffInfo& info,
+                                           mne::Info& info,
                                            const mne::StringList& chNames);
 
 //=============================================================================================================
@@ -117,7 +117,7 @@ DSPSHARED_EXPORT void addReferenceChannels(Eigen::MatrixXd& data,
  *                               from the output (default: true).
  */
 DSPSHARED_EXPORT void setBipolarReference(Eigen::MatrixXd& data,
-                                          mne::FiffInfo& info,
+                                          mne::Info& info,
                                           const mne::StringList& anodes,
                                           const mne::StringList& cathodes,
                                           bool dropOriginals = true);

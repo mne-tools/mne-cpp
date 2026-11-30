@@ -11,7 +11,7 @@
  * @date     December 2021
  * @brief    Implementation of the HPI pre-processing front-end.
  *
- * Implements the cached state machine: detect @c FiffInfo changes
+ * Implements the cached state machine: detect @c Info changes
  * (channel list, bad-channel list, dig-point list), rebuild the
  * channel selection, project the SSP matrix into the good-channel
  * subspace, apply it to the data buffer and rebuild the
@@ -30,7 +30,7 @@
 #include <mne/base/log.h>
 #include <mne/base/string_utils.h>
 #include <mne/core/channel_info.h>
-#include <mne/fiff/fiff_info.h>
+#include <mne/core/info.h>
 
 //=============================================================================================================
 // EIGEN INCLUDES
@@ -62,40 +62,40 @@ using namespace Eigen;
 
 //=============================================================================================================
 
-InvHpiDataUpdater::InvHpiDataUpdater(const std::shared_ptr<FiffInfo>& pFiffInfo)
+InvHpiDataUpdater::InvHpiDataUpdater(const std::shared_ptr<Info>& pInfo)
 : m_sensors(InvSensorSet())
 {
-    updateBadChannels(pFiffInfo);
-    updateChannels(pFiffInfo);
-    updateHpiDigitizer(pFiffInfo->dig);
+    updateBadChannels(pInfo);
+    updateChannels(pInfo);
+    updateHpiDigitizer(pInfo->dig);
     updateSensors(m_lChannels);
 }
 
 //=============================================================================================================
 
-void InvHpiDataUpdater::updateBadChannels(const std::shared_ptr<FiffInfo>& pFiffInfo)
+void InvHpiDataUpdater::updateBadChannels(const std::shared_ptr<Info>& pInfo)
 {
-    m_lBads = pFiffInfo->bads;
+    m_lBads = pInfo->bads;
 }
 
 //=============================================================================================================
 
-void InvHpiDataUpdater::updateChannels(const std::shared_ptr<FiffInfo>& pFiffInfo)
+void InvHpiDataUpdater::updateChannels(const std::shared_ptr<Info>& pInfo)
 {
     // Get the indices of inner layer channels and exclude bad channels and create channellist
-    const int iNumCh = pFiffInfo->nchan;
+    const int iNumCh = pInfo->nchan;
     m_lChannels.clear();
     m_vecInnerind.clear();
     for (int i = 0; i < iNumCh; ++i) {
-        if (pFiffInfo->chs[i].chpos.coil_type == FIFFV_COIL_BABY_MAG ||
-            pFiffInfo->chs[i].chpos.coil_type == FIFFV_COIL_VV_PLANAR_T1 ||
-            pFiffInfo->chs[i].chpos.coil_type == FIFFV_COIL_VV_PLANAR_T2 ||
-            pFiffInfo->chs[i].chpos.coil_type == FIFFV_COIL_VV_PLANAR_T3) {
+        if (pInfo->chs[i].chpos.coil_type == FIFFV_COIL_BABY_MAG ||
+            pInfo->chs[i].chpos.coil_type == FIFFV_COIL_VV_PLANAR_T1 ||
+            pInfo->chs[i].chpos.coil_type == FIFFV_COIL_VV_PLANAR_T2 ||
+            pInfo->chs[i].chpos.coil_type == FIFFV_COIL_VV_PLANAR_T3) {
             // Check if the sensor is bad, if not append to innerind
 
-            if (!(mne::has_channel(pFiffInfo->bads, pFiffInfo->ch_names.at(i)))) {
+            if (!(mne::has_channel(pInfo->bads, pInfo->ch_names.at(i)))) {
                 m_vecInnerind.push_back(i);
-                m_lChannels.push_back(pFiffInfo->chs[i]);
+                m_lChannels.push_back(pInfo->chs[i]);
             }
         }
     }
@@ -126,13 +126,13 @@ void InvHpiDataUpdater::updateHpiDigitizer(const DigPointSet& dig)
 
 //=============================================================================================================
 
-void InvHpiDataUpdater::checkForUpdate(const std::shared_ptr<FiffInfo>& pFiffInfo)
+void InvHpiDataUpdater::checkForUpdate(const std::shared_ptr<Info>& pInfo)
 {
-    const bool bUpdate = checkIfChanged(pFiffInfo->bads, pFiffInfo->chs);
+    const bool bUpdate = checkIfChanged(pInfo->bads, pInfo->chs);
     if (bUpdate) {
-        updateBadChannels(pFiffInfo);
-        updateChannels(pFiffInfo);
-        updateHpiDigitizer(pFiffInfo->dig);
+        updateBadChannels(pInfo);
+        updateChannels(pInfo);
+        updateHpiDigitizer(pInfo->dig);
         updateSensors(m_lChannels);
     }
 }

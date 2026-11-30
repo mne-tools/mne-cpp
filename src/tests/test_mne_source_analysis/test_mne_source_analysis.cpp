@@ -9,7 +9,7 @@
  * @version  dev
  * @date     June, 2026
  *
- * @brief    Coverage tests for FiffEvokedSet, FiffInfo, MNEInverseOperator,
+ * @brief    Coverage tests for FiffEvokedSet, Info, MNEInverseOperator,
  *           InvMinimumNorm, MNESourceSpaces, FiffCov, and MNENamedMatrix.
  */
 
@@ -23,7 +23,7 @@
 #include <mne/fiff/fiff_cov.h>
 #include <mne/fiff/fiff_evoked.h>
 #include <mne/fiff/fiff_evoked_set.h>
-#include <mne/fiff/fiff_info.h>
+#include <mne/core/info.h>
 #include <mne/fiff/fiff_raw_data.h>
 
 #include <mne/mne/mne.h>
@@ -158,12 +158,12 @@ private slots:
         }
     }
 
-    // ── FiffInfo ────────────────────────────────────────────────────────────
+    // ── Info ────────────────────────────────────────────────────────────
 
-    void testFiffInfoPickTypes()
+    void testInfoPickTypes()
     {
         FiffRawData raw(m_sRawFile.toStdString());
-        FiffInfo& info = raw.info;
+        Info& info = raw.info;
 
         Eigen::RowVectorXi megSel = info.pick_types(true, false, false, {}, {});
         QVERIFY(megSel.size() > 0);
@@ -174,10 +174,10 @@ private slots:
         QVERIFY(stimSel.size() > 0);
     }
 
-    void testFiffInfoMakeProjector()
+    void testInfoMakeProjector()
     {
         FiffRawData raw(m_sRawFile.toStdString());
-        FiffInfo& info = raw.info;
+        Info& info = raw.info;
 
         Eigen::MatrixXd proj;
         qint32 nproj = info.make_projector(proj);
@@ -188,20 +188,20 @@ private slots:
         }
     }
 
-    void testFiffInfoPickInfo()
+    void testInfoPickInfo()
     {
         FiffRawData raw(m_sRawFile.toStdString());
-        FiffInfo& info = raw.info;
+        Info& info = raw.info;
 
         Eigen::RowVectorXi sel = info.pick_types(true, false, false, {}, {});
-        FiffInfo picked = info.pick_info(sel);
+        Info picked = info.pick_info(sel);
         QCOMPARE(picked.nchan, sel.size());
     }
 
-    void testFiffInfoChannelType()
+    void testInfoChannelType()
     {
         FiffRawData raw(m_sRawFile.toStdString());
-        FiffInfo& info = raw.info;
+        Info& info = raw.info;
 
         for (int i = 0; i < qMin(5, info.nchan); ++i) {
             QString chType = QString::fromStdString(info.channel_type(i));
@@ -209,31 +209,31 @@ private slots:
         }
     }
 
-    void testFiffInfoPickChannels()
+    void testInfoPickChannels()
     {
         FiffRawData raw(m_sRawFile.toStdString());
-        FiffInfo& info = raw.info;
+        Info& info = raw.info;
 
         StringList include;
         include.push_back("MEG 0111");
         include.push_back("MEG 0121");
-        Eigen::RowVectorXi sel = FiffInfoBase::pick_channels(info.ch_names, include, {});
+        Eigen::RowVectorXi sel = InfoBase::pick_channels(info.ch_names, include, {});
         QCOMPARE(sel.size(), 2);
     }
 
-    void testFiffInfoGetChannelTypes()
+    void testInfoGetChannelTypes()
     {
         FiffRawData raw(m_sRawFile.toStdString());
-        FiffInfo& info = raw.info;
+        Info& info = raw.info;
 
         StringList types = info.get_channel_types();
         QVERIFY(types.size() > 0);
     }
 
-    void testFiffInfoPickTypesString()
+    void testInfoPickTypesString()
     {
         FiffRawData raw(m_sRawFile.toStdString());
-        FiffInfo& info = raw.info;
+        Info& info = raw.info;
 
         Eigen::RowVectorXi magSel = info.pick_types("mag", false, false, {}, {});
         QVERIFY(magSel.size() > 0);
@@ -242,10 +242,10 @@ private slots:
         QVERIFY(gradSel.size() > 0);
     }
 
-    void testFiffInfoCompensation()
+    void testInfoCompensation()
     {
         FiffRawData raw(m_sRawFile.toStdString());
-        FiffInfo& info = raw.info;
+        Info& info = raw.info;
 
         qint32 comp = info.get_current_comp();
         QVERIFY(comp >= 0);

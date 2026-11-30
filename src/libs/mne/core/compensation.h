@@ -24,7 +24,7 @@
  * columns the reference channels.
  *
  * Combined with the source / destination grade fields tracked in
- * @ref mne::FiffInfo this lets @c FiffRawData::compensate move continuously
+ * @ref mne::Info this lets @c FiffRawData::compensate move continuously
  * recorded data between compensation grades on demand, matching the
  * @c mne.io.ctf.RawCTF._comp behaviour in MNE-Python.
  */
@@ -66,7 +66,7 @@ namespace mne
 /**
  * @brief One CTF software-gradient compensation matrix: grade kind, calibration flag and the gradiometer × reference named matrix.
  *
- * A list of @ref Compensation lives inside @ref FiffInfo and lets raw /
+ * A list of @ref Compensation lives inside @ref Info and lets raw /
  * evoked data be moved between compensation grades by chaining the
  * appropriate matrices. The @c save_calibrated flag controls whether the
  * matrix was stored already-calibrated (and therefore must not be

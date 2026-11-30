@@ -24,7 +24,7 @@
 #include <mne/mne/mne.h>
 #include <mne/fiff/fiff.h>
 #include <mne/core/channel_name.h>
-#include <mne/fiff/fiff_info.h>
+#include <mne/core/info.h>
 #include <mne/core/named_matrix.h>
 
 //=============================================================================================================
@@ -120,16 +120,16 @@ void TestMneForwardSolution::computeForward()
 
 
     mne::FiffRawData raw(pSettingsMEGEEG->measname);
-    std::shared_ptr<mne::FiffInfo> pFiffInfo = std::make_shared<mne::FiffInfo>(raw.info);
+    std::shared_ptr<mne::Info> pInfo = std::make_shared<mne::Info>(raw.info);
 
-    pSettingsMEGEEG->pFiffInfo = pFiffInfo;
+    pSettingsMEGEEG->pInfo = pInfo;
     pSettingsMEGEEG->checkIntegrity();
 
     std::shared_ptr<ComputeFwd> pFwdComputer = std::make_shared<ComputeFwd>(pSettingsMEGEEG);
     auto pFwdSolution = pFwdComputer->calculateFwd();
 
     // recalculate with same meg_head_t to check that we still get the same result
-    pFwdComputer->updateHeadPos(pFiffInfo->dev_head_t, *pFwdSolution);
+    pFwdComputer->updateHeadPos(pInfo->dev_head_t, *pFwdSolution);
 
     QVERIFY(pFwdSolution->write(mne::path_from_utf8(pSettingsMEGEEG->solname)));
 
@@ -145,7 +145,7 @@ void TestMneForwardSolution::computeForward()
     };
     QVERIFY(sameChannels(m_pFwdMEGEEGRead->info.ch_names, m_pFwdMEGEEGRef->info.ch_names));
     QVERIFY(sameChannels(m_pFwdMEGEEGRead->info.bads, m_pFwdMEGEEGRef->info.bads));
-    mne::FiffInfoBase refInfo = m_pFwdMEGEEGRef->info;
+    mne::InfoBase refInfo = m_pFwdMEGEEGRef->info;
     refInfo.ch_names = m_pFwdMEGEEGRead->info.ch_names;
     refInfo.bads = m_pFwdMEGEEGRead->info.bads;
     for (std::size_t k = 0; k < refInfo.chs.size(); ++k)

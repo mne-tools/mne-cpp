@@ -16,7 +16,7 @@
 
 #include <mne/core/channel_info.h>
 #include <mne/fiff/fiff_constants.h>
-#include <mne/fiff/fiff_info.h>
+#include <mne/core/info.h>
 #include <mne/viz/models/bids_tree.h>
 #include <mne/viz/models/channel_table.h>
 #include <mne/viz/models/spectrum_table.h>
@@ -53,9 +53,9 @@ int g_failures = 0;
         }                                                                                      \
     } while (false)
 
-std::shared_ptr<FiffInfo> make_info()
+std::shared_ptr<Info> make_info()
 {
-    auto info = std::make_shared<FiffInfo>();
+    auto info = std::make_shared<Info>();
     info->sfreq = 200.0;
     const auto add = [&](const std::string& name, int kind, int unit) {
         ChannelInfo ch;

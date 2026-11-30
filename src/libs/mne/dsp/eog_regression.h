@@ -41,7 +41,7 @@
 
 namespace mne
 {
-class FiffInfo;
+class Info;
 }
 
 //=============================================================================================================
@@ -74,14 +74,14 @@ public:
      * @brief Fit regression coefficients from EOG to all other channels.
      *
      * Ordinary least squares on demeaned signals: beta = T * E^T * (E * E^T)^{-1}, T being the
-     * good data channels (FiffInfoBase::pick_data_channels without the bads).
+     * good data channels (InfoBase::pick_data_channels without the bads).
      *
      * @param[in] data         Data matrix (n_channels x n_times).
      * @param[in] info         Measurement info (identifies EOG channels by kind == FIFFV_EOG_CH).
      * @param[in] eogChannels  Optional explicit EOG channel names. If empty, the good channels of kind FIFFV_EOG_CH.
      */
     void fit(const Eigen::MatrixXd& data,
-             const mne::FiffInfo& info,
+             const mne::Info& info,
              const mne::StringList& eogChannels = {});
 
     //=========================================================================================================
@@ -95,7 +95,7 @@ public:
      * @param[in]     info   Measurement info of the data.
      */
     void apply(Eigen::MatrixXd& data,
-               const mne::FiffInfo& info) const;
+               const mne::Info& info) const;
 
     //=========================================================================================================
     /**
@@ -106,7 +106,7 @@ public:
      * @param[in]     eogChannels  Optional explicit EOG channel names.
      */
     static void fitApply(Eigen::MatrixXd& data,
-                         const mne::FiffInfo& info,
+                         const mne::Info& info,
                          const mne::StringList& eogChannels = {});
 
     //=========================================================================================================

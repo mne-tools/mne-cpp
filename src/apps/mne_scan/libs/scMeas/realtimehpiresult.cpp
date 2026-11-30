@@ -63,16 +63,16 @@ QSharedPointer<mne::HpiFitResult>& RealTimeHpiResult::getValue()
 
 //=============================================================================================================
 
-void RealTimeHpiResult::setFiffInfo(std::shared_ptr<FiffInfo> pFiffInfo)
+void RealTimeHpiResult::setInfo(std::shared_ptr<Info> pInfo)
 {
-    m_pFiffInfo = std::move(pFiffInfo);
+    m_pInfo = std::move(pInfo);
 }
 
 //=============================================================================================================
 
-std::shared_ptr<FiffInfo> RealTimeHpiResult::getFiffInfo()
+std::shared_ptr<Info> RealTimeHpiResult::getInfo()
 {
-    return m_pFiffInfo;
+    return m_pInfo;
 }
 
 //=============================================================================================================

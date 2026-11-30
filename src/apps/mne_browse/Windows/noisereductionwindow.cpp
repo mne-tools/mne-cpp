@@ -56,10 +56,10 @@ NoiseReductionWindow::NoiseReductionWindow(QWidget* parent)
 
 //*************************************************************************************************************
 
-NoiseReductionWindow::NoiseReductionWindow(QWidget* parent, FiffInfo* pFiffInfo)
+NoiseReductionWindow::NoiseReductionWindow(QWidget* parent, Info* pInfo)
 : QDockWidget(parent)
 , ui(new Ui::NoiseReductionWindow)
-, m_pFiffInfo(pFiffInfo)
+, m_pInfo(pInfo)
 {
     ui->setupUi(this);
 
@@ -70,9 +70,9 @@ NoiseReductionWindow::NoiseReductionWindow(QWidget* parent, FiffInfo* pFiffInfo)
 
 //*************************************************************************************************************
 
-void NoiseReductionWindow::setFiffInfo(std::shared_ptr<FiffInfo>& pFiffInfo)
+void NoiseReductionWindow::setInfo(std::shared_ptr<Info>& pInfo)
 {
-    m_pFiffInfo = pFiffInfo;
+    m_pInfo = pInfo;
 
     createProjectorGroup();
     createCompensatorGroup();
@@ -83,7 +83,7 @@ void NoiseReductionWindow::setFiffInfo(std::shared_ptr<FiffInfo>& pFiffInfo)
 
 void NoiseReductionWindow::toggleAllProjectors()
 {
-    if (!m_pFiffInfo || m_qListProjCheckBox.isEmpty())
+    if (!m_pInfo || m_qListProjCheckBox.isEmpty())
         return;
 
     // Determine new state: if all are on, turn all off; otherwise turn all on
@@ -102,7 +102,7 @@ void NoiseReductionWindow::toggleAllProjectors()
 
 void NoiseReductionWindow::createProjectorGroup()
 {
-    if (m_pFiffInfo) {
+    if (m_pInfo) {
         if (ui->m_groupBox_projections->layout() != 0)
             this->remove(ui->m_groupBox_projections->layout());
 
@@ -115,16 +115,16 @@ void NoiseReductionWindow::createProjectorGroup()
         // Projection Selection
         auto topLayout = std::make_unique<QGridLayout>();
 
-        if (!m_pFiffInfo->projs.empty()) {
+        if (!m_pInfo->projs.empty()) {
             bool bAllActivated = true;
 
             qint32 i = 0;
 
-            for (; i < std::ssize(m_pFiffInfo->projs); ++i) {
-                QCheckBox* checkBox = new QCheckBox(QString::fromStdString(m_pFiffInfo->projs[i].desc), ui->m_groupBox_projections);
-                checkBox->setChecked(m_pFiffInfo->projs[i].active);
+            for (; i < std::ssize(m_pInfo->projs); ++i) {
+                QCheckBox* checkBox = new QCheckBox(QString::fromStdString(m_pInfo->projs[i].desc), ui->m_groupBox_projections);
+                checkBox->setChecked(m_pInfo->projs[i].active);
 
-                if (m_pFiffInfo->projs[i].active == false)
+                if (m_pInfo->projs[i].active == false)
                     bAllActivated = false;
 
                 m_qListProjCheckBox.append(checkBox);
@@ -134,7 +134,7 @@ void NoiseReductionWindow::createProjectorGroup()
 
                 topLayout->addWidget(checkBox, i, 0); //+2 because we already added two widgets before the first projector check box
 
-                //            if(i>m_pFiffInfo->projs.size()/2)
+                //            if(i>m_pInfo->projs.size()/2)
                 //                topLayout->addWidget(checkBox, i-rowCount, 1); //+2 because we already added two widgets before the first projector check box
                 //            else {
                 //                topLayout->addWidget(checkBox, i, 0); //+2 because we already added two widgets before the first projector check box
@@ -163,7 +163,7 @@ void NoiseReductionWindow::createProjectorGroup()
 
 void NoiseReductionWindow::createCompensatorGroup()
 {
-    if (m_pFiffInfo) {
+    if (m_pInfo) {
         m_pCompSignalMapper = new QSignalMapper(this);
 
         if (ui->m_groupBox_compensators->layout() != 0)
@@ -178,12 +178,12 @@ void NoiseReductionWindow::createCompensatorGroup()
         // Compensation Selection
         auto topLayout = std::make_unique<QGridLayout>();
 
-        if (!m_pFiffInfo->comps.empty()) {
+        if (!m_pInfo->comps.empty()) {
             qint32 i = 0;
 
-            for (; i < std::ssize(m_pFiffInfo->comps); ++i) {
+            for (; i < std::ssize(m_pInfo->comps); ++i) {
                 QString numStr;
-                QCheckBox* checkBox = new QCheckBox(numStr.setNum(m_pFiffInfo->comps[i].kind), ui->m_groupBox_compensators);
+                QCheckBox* checkBox = new QCheckBox(numStr.setNum(m_pInfo->comps[i].kind), ui->m_groupBox_compensators);
 
                 m_qListCompCheckBox.append(checkBox);
 
@@ -215,8 +215,8 @@ void NoiseReductionWindow::enableDisableAllProj(bool status)
         m_qListProjCheckBox.at(i)->setChecked(status);
 
     //Set all projection activation states to status
-    for (int i = 0; i < std::ssize(m_pFiffInfo->projs); ++i)
-        m_pFiffInfo->projs[i].active = status;
+    for (int i = 0; i < std::ssize(m_pInfo->projs); ++i)
+        m_pInfo->projs[i].active = status;
 
     m_enableDisableProjectors->setChecked(status);
 
@@ -236,8 +236,8 @@ void NoiseReductionWindow::checkProjStatusChanged(bool status)
         if (m_qListProjCheckBox[i]->isChecked() == false)
             bAllActivated = false;
 
-        this->m_pFiffInfo->projs[i].active = m_qListProjCheckBox[i]->isChecked();
-        mne::Log::warning("[NoiseReduction] proj {} checked= {} FiffInfo ptr= {}", i, m_qListProjCheckBox[i]->isChecked(), reinterpret_cast<void*>(m_pFiffInfo.get()));
+        this->m_pInfo->projs[i].active = m_qListProjCheckBox[i]->isChecked();
+        mne::Log::warning("[NoiseReduction] proj {} checked= {} Info ptr= {}", i, m_qListProjCheckBox[i]->isChecked(), reinterpret_cast<void*>(m_pInfo.get()));
     }
 
     m_enableDisableProjectors->setChecked(bAllActivated);

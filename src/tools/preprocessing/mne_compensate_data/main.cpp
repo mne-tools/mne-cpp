@@ -17,7 +17,7 @@
 
 #include <mne/fiff/fiff.h>
 #include <mne/fiff/fiff_raw_data.h>
-#include <mne/fiff/fiff_info.h>
+#include <mne/core/info.h>
 #include <mne/core/compensation.h>
 #include <mne/fiff/fiff_stream.h>
 #include <mne/base/command_line.h>

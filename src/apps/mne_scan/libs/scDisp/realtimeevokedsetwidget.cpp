@@ -163,8 +163,8 @@ void RealTimeEvokedSetWidget::update(mne::scan::Measurement::SPtr pMeasurement)
     }
 
     if (m_pRTESet) {
-        if (!m_pFiffInfo) {
-            m_pFiffInfo = m_pRTESet->info();
+        if (!m_pInfo) {
+            m_pInfo = m_pRTESet->info();
 
             if (!m_bDisplayWidgetsInitialized) {
                 initDisplayControllWidgets();
@@ -182,7 +182,7 @@ void RealTimeEvokedSetWidget::update(mne::scan::Measurement::SPtr pMeasurement)
             }
 
             std::shared_ptr<FiffEvokedSet> pEvokedSet = m_pRTESet->getValue();
-            pEvokedSet->info = *(m_pFiffInfo.get());
+            pEvokedSet->info = *(m_pInfo.get());
             m_pEvokedSetModel->setEvokedSet(pEvokedSet);
         }
     }
@@ -192,7 +192,7 @@ void RealTimeEvokedSetWidget::update(mne::scan::Measurement::SPtr pMeasurement)
 
 void RealTimeEvokedSetWidget::initDisplayControllWidgets()
 {
-    if (m_pFiffInfo) {
+    if (m_pInfo) {
         QSettings settings("MNECPP");
         QString t_sRTESName = m_pRTESet->getName();
 
@@ -214,11 +214,11 @@ void RealTimeEvokedSetWidget::initDisplayControllWidgets()
         // Init data model and set first data
         m_pEvokedSetModel = std::make_shared<EvokedSetModel>(this);
         std::shared_ptr<FiffEvokedSet> pEvokedSet = m_pRTESet->getValue();
-        pEvokedSet->info = *m_pFiffInfo.get();
+        pEvokedSet->info = *m_pInfo.get();
         m_pEvokedSetModel->setEvokedSet(pEvokedSet);
 
         //Init channel info and selection view
-        m_pChannelInfoModel = std::make_shared<ChannelInfoModel>(m_pFiffInfo,
+        m_pChannelInfoModel = std::make_shared<ChannelInfoModel>(m_pInfo,
                                                                  this);
 
         // The panel reports to the views and the channel info model before its window restores the stored files
@@ -252,10 +252,10 @@ void RealTimeEvokedSetWidget::initDisplayControllWidgets()
                 });
 
         // Init the views. This needs to be done in the following order because we need to draw the items in the m_pChannelSelectionView first, hence we need to init it first.
-        m_pButterfly->set_info(m_pFiffInfo);
+        m_pButterfly->set_info(m_pInfo);
         m_pChannelSelection->update_data_view();
         // The selection names the channels by layout name; the channel info model knows their rows
-        m_pAverageLayout->set_info(m_pFiffInfo);
+        m_pAverageLayout->set_info(m_pInfo);
         m_pAverageLayout->set_channel_lookup([model = m_pChannelInfoModel](const std::string& name) {
             return model->getIndexFromMappedChName(name);
         });
@@ -276,7 +276,7 @@ void RealTimeEvokedSetWidget::initDisplayControllWidgets()
         const QPointer<RealTimeEvokedSetWidget> self(this);
 
         // Scaling
-        auto pScaling = std::make_shared<viz::ScalingPanel>(m_pFiffInfo->get_channel_types());
+        auto pScaling = std::make_shared<viz::ScalingPanel>(m_pInfo->get_channel_types());
         pScaling->set_callback([self](const std::map<int, float>& scaleMap) {
             if (self) {
                 self->m_pButterfly->set_scale_map(scaleMap);
@@ -315,7 +315,7 @@ void RealTimeEvokedSetWidget::initDisplayControllWidgets()
         m_pButterfly->butterfly().set_background(pChannelDataSettings->background_color());
 
         // Quick control modality selection
-        auto pModalitySelection = std::make_shared<viz::ModalitySelectionPanel>(m_pFiffInfo->chs);
+        auto pModalitySelection = std::make_shared<viz::ModalitySelectionPanel>(m_pInfo->chs);
         pModalitySelection->set_callback([self](const std::map<std::string, bool>& modalities) {
             if (self) {
                 self->m_pButterfly->set_modality_map(modalities);

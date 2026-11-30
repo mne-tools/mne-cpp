@@ -15,7 +15,7 @@
 //=============================================================================================================
 
 #include "butterfly_panel.h"
-#include <mne/fiff/fiff_info.h>
+#include <mne/core/info.h>
 
 //=============================================================================================================
 // STL INCLUDES
@@ -56,7 +56,7 @@ void ButterflyPanel::set_callbacks(Callbacks callbacks)
 
 //=============================================================================================================
 
-void ButterflyPanel::set_info(std::shared_ptr<const FiffInfo> info)
+void ButterflyPanel::set_info(std::shared_ptr<const Info> info)
 {
     m_info = std::move(info);
     update_channels();

@@ -53,7 +53,7 @@
 //=============================================================================================================
 
 #include "dsp_global.h"
-#include <mne/fiff/fiff_info.h>
+#include <mne/core/info.h>
 
 //=============================================================================================================
 // EIGEN INCLUDES
@@ -115,7 +115,7 @@ public:
         Eigen::MatrixXd matSout;        /**< External basis S_out  (n_meg × N_out). */
         Eigen::MatrixXd matProjIn;      /**< Internal-space projector P_in = S_in · pinv(S)[:N_in,:] (n_meg × n_meg). */
         Eigen::MatrixXd matPinvAll;     /**< Pseudoinverse of [S_in | S_out], shape (N_in+N_out) × n_meg. */
-        std::vector<int> megChannelIdx; /**< Original channel indices in FiffInfo for the MEG rows. */
+        std::vector<int> megChannelIdx; /**< Original channel indices in Info for the MEG rows. */
         int iOrderIn = 8;               /**< Internal order used. */
         int iOrderOut = 3;              /**< External order used. */
         int iNin = 0;                   /**< N_in  = iOrderIn*(iOrderIn+2). */
@@ -134,7 +134,7 @@ public:
      *
      * @return Basis struct containing all projectors needed for SSS and tSSS.
      */
-    static Basis computeBasis(const mne::FiffInfo& fiffInfo,
+    static Basis computeBasis(const mne::Info& fiffInfo,
                               const Params& params = Params());
 
     //=========================================================================================================

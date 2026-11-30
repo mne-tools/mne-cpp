@@ -937,8 +937,8 @@ void TestMneAnonymize::verifyTags(mne::FiffStream& stream,
             case FIFF_COMMENT: {
                 if (m_pBlockTypeList->first() == FIFFB_MEAS_INFO) {
                     QString defaultComment("mne_anonymize");
-                    QString anonFiffInfoComment = QString::fromStdString(pTag.to_string());
-                    QVERIFY(anonFiffInfoComment == defaultComment);
+                    QString anonInfoComment = QString::fromStdString(pTag.to_string());
+                    QVERIFY(anonInfoComment == defaultComment);
                 }
 
                 break;

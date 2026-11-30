@@ -145,7 +145,7 @@ std::string TMSI::uri() const
 
 //=============================================================================================================
 
-void TMSI::applyElectrodeLayout(FiffInfo& info) const
+void TMSI::applyElectrodeLayout(Info& info) const
 {
     // Only works for ANT Neuro Waveguard Duke caps
     const auto layout = mne::LayoutLoader::read_elc(mne::path_from_utf8(m_sElcFilePath.toStdString()));
@@ -235,7 +235,7 @@ bool TMSI::start()
         return true;
     }
 
-    auto fiffInfo = mne::toFiffInfo(*m_device.stream().info());
+    auto fiffInfo = mne::toInfo(*m_device.stream().info());
     auto reader = m_device.stream().reader(mne::AcqReader::ReadMode::Lossless);
     if (!fiffInfo || !reader) {
         Log::warning("[TMSI::start] {}", QString::fromStdString((fiffInfo ? reader.error() : fiffInfo.error()).text()).toStdString());
@@ -251,7 +251,7 @@ bool TMSI::start()
     }
 
     //The user can change the channels between runs, so the measurement is set up here and not in init()
-    m_pRMTSA_TMSI->measurementData()->initFromFiffInfo(std::make_shared<FiffInfo>(std::move(*fiffInfo)));
+    m_pRMTSA_TMSI->measurementData()->initFromInfo(std::make_shared<Info>(std::move(*fiffInfo)));
     m_pRMTSA_TMSI->measurementData()->setMultiArraySize(1);
 
     if (mne::AcqError e = m_device.start(); !e.ok()) {

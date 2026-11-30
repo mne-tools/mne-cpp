@@ -64,7 +64,7 @@ namespace mne
 class FiffEvoked;
 class FiffRawData;
 class FiffCov;
-class FiffInfo;
+class Info;
 }
 
 //=============================================================================================================
@@ -147,7 +147,7 @@ INVSHARED_EXPORT InvSourceEstimate apply_inverse_raw(
 INVSHARED_EXPORT mne::FiffEvoked apply_forward(
     const mne::MNEForwardSolution& fwd,
     const InvSourceEstimate& stc,
-    const mne::FiffInfo& info);
+    const mne::Info& info);
 
 //=============================================================================================================
 /**

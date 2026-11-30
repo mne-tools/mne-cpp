@@ -12,7 +12,7 @@
  * @brief    Legacy MNE-C measurement-data container assembling raw/evoked sets and their projection state.
  *
  * @ref mne::MNEMeasData mirrors @c mneMeasDataRec from the original
- * MNE C tooling. It bundles an @ref mne::FiffInfo with a list of
+ * MNE C tooling. It bundles an @ref mne::Info with a list of
  * @ref mne::MNEMeasDataSet entries (one per averaging condition) and the
  * active projection / CTF compensation state. Kept verbatim so ported
  * C utilities (@c mne_inverse_operator, @c mne_compute_raw_inverse,

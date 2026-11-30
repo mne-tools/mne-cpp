@@ -51,7 +51,7 @@
 #include <mne/core/channel_name.h>
 #include <mne/fiff/fiff_cov.h>
 #include <mne/fiff/fiff_evoked.h>
-#include <mne/fiff/fiff_info.h>
+#include <mne/core/info.h>
 
 //=============================================================================================================
 // QT INCLUDES
@@ -106,7 +106,7 @@ private:
     QMap<QString, InvBeamformer> m_filters; /**< Each 7928-source filter takes seconds, so build each once. */
     QMap<int, InvBeamformer> m_dicsFilters;
     MNEForwardSolution m_fwd;
-    FiffInfo m_info;
+    Info m_info;
     FiffCov m_noiseCov;
     FiffCov m_dataCov;
     FiffEvoked m_evoked;

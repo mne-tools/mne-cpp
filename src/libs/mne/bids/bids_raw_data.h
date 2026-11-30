@@ -24,10 +24,10 @@
  * `sub-XX/[ses-YY/]<datatype>/` tree, optionally copies the source
  * raw file in, regenerates every TSV/JSON sidecar from the in-memory
  * state, and emits the mandatory @c dataset_description.json at the
- * root. Sidecar fields that are derivable from @c FiffInfo (sampling
+ * root. Sidecar fields that are derivable from @c Info (sampling
  * frequency, channel counts) are recomputed on write and applied on
  * read so they cannot drift; only fields that carry information not
- * already present in @c FiffInfo are stored as explicit members. The
+ * already present in @c Info are stored as explicit members. The
  * class is move-only because the embedded reader owns the open file
  * handle of the raw recording.
  */
@@ -76,9 +76,9 @@ namespace mne
  * - **read()** — static factory that loads a BIDS dataset from disk.
  * - **write()** — member that writes the current dataset to a BIDS directory.
  *
- * Sidecar and coordinate-system fields that are derivable from FiffInfo
+ * Sidecar and coordinate-system fields that are derivable from Info
  * (sampling frequency, channel counts) are computed on write and applied to
- * FiffInfo on read.  Only fields carrying independent information are stored
+ * Info on read.  Only fields carrying independent information are stored
  * as explicit members.
  *
  * @snippet ex_bids/main.cpp bids_raw_data_read
@@ -227,7 +227,7 @@ public:
     // Core data members (public, following mne-cpp convention)
     //=========================================================================================================
 
-    mne::FiffRawData raw;                         /**< Raw data with fully populated FiffInfo. */
+    mne::FiffRawData raw;                         /**< Raw data with fully populated Info. */
     std::vector<BidsEvent> events;                /**< Events from *_events.tsv. */
     std::map<std::string, int> eventIdMap;        /**< trial_type string → numeric value mapping. */
     std::vector<BidsElectrode> electrodes;        /**< Electrode positions from *_electrodes.tsv. */
@@ -236,7 +236,7 @@ public:
 
     //=========================================================================================================
     // iEEG sidecar metadata (integrated from *_{datatype}.json)
-    // Fields derivable from FiffInfo (sfreq, channel counts) are omitted —
+    // Fields derivable from Info (sfreq, channel counts) are omitted —
     // they are computed on write and applied on read.
     //=========================================================================================================
 

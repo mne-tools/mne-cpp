@@ -2,7 +2,7 @@
 # Copyright (c) 2026 MNE-CPP Authors
 #   Christoph Dinh <christoph.dinh@mne-cpp.org>
 
-# mne_acq_fiff: the FIFF and BIDS bridge of mne_acq (FiffInfo conversion, AcqRecorder).
+# mne_acq_fiff: the FIFF and BIDS bridge of mne_acq (Info conversion, AcqRecorder).
 cmake_minimum_required(VERSION 3.14)
 project(mne_acq_fiff
   LANGUAGES CXX
@@ -30,7 +30,7 @@ add_library(${PROJECT_NAME} ${SOURCES} ${HEADERS} ${PRIVATE_HEADERS})
 
 target_include_directories(${PROJECT_NAME} PUBLIC $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/../../..> $<INSTALL_INTERFACE:include>)
 
-# FiffInfo appears in acq_fiff.h, so its clients need mne_fiff too.
+# Info appears in acq_fiff.h, so its clients need mne_fiff too.
 target_link_libraries(${PROJECT_NAME} PUBLIC mne_acq mne_fiff mne_base)
 target_link_libraries(${PROJECT_NAME} PRIVATE
   mne_bids

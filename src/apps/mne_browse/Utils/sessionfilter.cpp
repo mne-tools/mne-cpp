@@ -57,7 +57,7 @@ QString normalizedScope(const QString& scope)
     return normalized.isEmpty() ? QStringLiteral("ALL") : normalized;
 }
 
-bool channelMatchesScope(const FiffInfo& info, int channelIndex, const QString& scope)
+bool channelMatchesScope(const Info& info, int channelIndex, const QString& scope)
 {
     const QString normalized = normalizedScope(scope);
     if (normalized == QLatin1String("ALL")) {
@@ -254,7 +254,7 @@ QString SessionFilter::applyTo() const
 
 //=============================================================================================================
 
-bool SessionFilter::appliesToChannel(const FiffInfo& info, int channelIndex) const
+bool SessionFilter::appliesToChannel(const Info& info, int channelIndex) const
 {
     if (channelIndex < 0 || channelIndex >= std::ssize(info.chs)) {
         return false;
@@ -373,7 +373,7 @@ RowVectorXd SessionFilter::applyToVector(const RowVectorXd& data) const
 //=============================================================================================================
 
 MatrixXd SessionFilter::applyToMatrix(const MatrixXd& data,
-                                      const FiffInfo& info) const
+                                      const Info& info) const
 {
     if (!isValid() || data.size() == 0) {
         return data;

@@ -99,7 +99,7 @@ mne::Expected<FiffRawData> FiffRawData::read(std::unique_ptr<FiffStream> stream,
         return fail(ErrorCode::NotFound, "no measurement in {}", name);
     }
     FiffRawData data;
-    FiffInfo& info = data.info;
+    Info& info = data.info;
     std::shared_ptr<FiffDirNode> meas;
     if (!stream->read_meas_info(stream->dirtree(), info, meas)) {
         return fail(ErrorCode::Format, "cannot read the measurement info of {}", name);
@@ -896,7 +896,7 @@ bool FiffRawData::save(const std::filesystem::path& path,
     }
 
     // start_writing_raw picks the channels itself; picking info here as well applied picks twice.
-    FiffInfo outInfo = info;
+    Info outInfo = info;
 
     // Adjust sampling frequency for decimation
     if (decim > 1) {

@@ -7,7 +7,7 @@
 #include <mne/connectivity/compute_connectivity.h>
 #include <mne/connectivity/connectivitysettings.h>
 #include <mne/fiff/fiff_constants.h>
-#include <mne/fiff/fiff_info.h>
+#include <mne/core/info.h>
 #include <mne/connectivity/network/network.h>
 #include <mne/connectivity/metrics/correlation.h>
 #include <mne/connectivity/metrics/coherence.h>
@@ -99,7 +99,7 @@ private slots:
         QCOMPARE(settings.getNodePositions().rows(), 4);
 
         // From the picked channels of a recording: EEG/MEG take their position, other channels sit at the origin
-        mne::FiffInfo info;
+        mne::Info info;
         const QList<int> kinds{FIFFV_STIM_CH, FIFFV_EEG_CH, FIFFV_MEG_CH};
         for (int k = 0; k < kinds.size(); ++k) {
             mne::ChannelInfo ch;

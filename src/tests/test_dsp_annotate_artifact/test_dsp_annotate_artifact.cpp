@@ -18,7 +18,7 @@
 #include <mne/base/log.h>
 #include "../common/scoped_log_capture.h"
 #include <mne/dsp/firfilter.h>
-#include <mne/fiff/fiff_info.h>
+#include <mne/core/info.h>
 #include <mne/core/channel_info.h>
 #include <mne/fiff/fiff_constants.h>
 
@@ -57,11 +57,11 @@ namespace
 {
 
 /**
- * @brief Build a minimal FiffInfo with nCh MEG channels at given sfreq.
+ * @brief Build a minimal Info with nCh MEG channels at given sfreq.
  */
-FiffInfo makeMegInfo(int nCh, double sfreq)
+Info makeMegInfo(int nCh, double sfreq)
 {
-    FiffInfo info;
+    Info info;
     info.nchan = nCh;
     info.chs.clear();
     info.ch_names.clear();
@@ -83,11 +83,11 @@ FiffInfo makeMegInfo(int nCh, double sfreq)
 }
 
 /**
- * @brief FiffInfo with nCh magnetometers (unit T), as mne.create_info(..., "mag") gives.
+ * @brief Info with nCh magnetometers (unit T), as mne.create_info(..., "mag") gives.
  */
-FiffInfo makeMagInfo(int nCh)
+Info makeMagInfo(int nCh)
 {
-    FiffInfo info = makeMegInfo(nCh, 1000.0);
+    Info info = makeMegInfo(nCh, 1000.0);
     for (ChannelInfo& ch : info.chs)
         ch.unit = FIFF_UNIT_T;
     return info;
@@ -206,7 +206,7 @@ void TestDspAnnotateArtifact::testMusclZscoreCleanData()
     QVERIFY(std::fabs(annot[0].onset) < 1e-12 && std::fabs(annot[0].duration - 0.109) < 1e-9);
     // Channels that are neither MEG nor EEG give no annotation.
     ScopedLogCapture capture;
-    QCOMPARE(annotateMusclZscore(data, FiffInfo(), sfreq).size(), 0);
+    QCOMPARE(annotateMusclZscore(data, Info(), sfreq).size(), 0);
     QVERIFY2(capture.contains(mne::Log::Level::Warning, "annotateMusclZscore: no MEG or EEG channels found"), capture.dump().c_str());
 }
 
@@ -267,7 +267,7 @@ void TestDspAnnotateArtifact::testAmplitudeMatchesPython()
         data(4, i) = ((i / 100) % 2) ? 5.0 : 0.0;
     data.row(5).setZero();
 
-    FiffInfo info;
+    Info info;
     for (int k = 0; k < 6; ++k) {
         ChannelInfo ch;
         ch.kind = k == 4 ? FIFFV_STIM_CH : FIFFV_EEG_CH;
@@ -312,7 +312,7 @@ void TestDspAnnotateArtifact::testAmplitudeMatchesPython()
 void TestDspAnnotateArtifact::testAmplitudeNoArtifact()
 {
     const double sfreq = 1000.0;
-    FiffInfo info = makeMagInfo(3);
+    Info info = makeMagInfo(3);
     MatrixXd data = makeCleanSine(3, 1000, sfreq, 10.0);
 
     AnnotateAmplitudeParams params;
@@ -329,7 +329,7 @@ void TestDspAnnotateArtifact::testAmplitudeNoArtifact()
 
 void TestDspAnnotateArtifact::testEmptyData()
 {
-    FiffInfo info = makeMegInfo(3, 1000.0);
+    Info info = makeMegInfo(3, 1000.0);
 
     MatrixXd emptyData(0, 0);
 

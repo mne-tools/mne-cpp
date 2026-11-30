@@ -42,7 +42,7 @@ add_library(${PROJECT_NAME} ${SOURCES} ${HEADERS})
 
 target_include_directories(${PROJECT_NAME} PUBLIC $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/../..> $<INSTALL_INTERFACE:include>)
 
-# FiffInfo/FiffRawData appear in the public headers, so consumers need mne_fiff too
+# Info/FiffRawData appear in the public headers, so consumers need mne_fiff too
 target_link_libraries(${PROJECT_NAME} PUBLIC mne_fiff mne_channels)
 target_link_libraries(${PROJECT_NAME} PRIVATE
   mne_base

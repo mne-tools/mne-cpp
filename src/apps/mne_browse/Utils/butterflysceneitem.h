@@ -126,7 +126,7 @@ public:
     QString m_sSetName;              /**< The set name.*/
     fiff_int_t m_iSetKind;           /**< The set kind which is to be plotted (MEG or EEG).*/
     fiff_int_t m_iSetUnit;           /**< The set unit. Used to determine whether mag or grad channels are to be plotted.*/
-    const FiffInfo* m_pFiffInfo;     /**< The fiff info.*/
+    const Info* m_pInfo;             /**< The fiff info.*/
     mne::FiffEvoked m_displayEvoked; /**< Owned evoked data for stable plotting pointers. */
 
     QList<QColor> m_cAverageColors;    /**< The current average color.*/

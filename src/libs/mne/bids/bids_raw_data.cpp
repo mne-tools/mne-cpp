@@ -99,7 +99,7 @@ std::string toUpper(std::string_view text)
 }
 
 //=========================================================================================================
-void applyChannelsTsv(FiffInfo& info, const std::vector<BidsChannel>& channels)
+void applyChannelsTsv(Info& info, const std::vector<BidsChannel>& channels)
 {
     if (channels.empty())
         return;
@@ -127,7 +127,7 @@ void applyChannelsTsv(FiffInfo& info, const std::vector<BidsChannel>& channels)
 }
 
 //=========================================================================================================
-void applyElectrodePositions(FiffInfo& info,
+void applyElectrodePositions(Info& info,
                              const std::vector<BidsElectrode>& electrodes,
                              std::string_view coordSystemName,
                              std::string_view coordUnits)
@@ -178,7 +178,7 @@ mne::JsonDocument readJsonFile(const std::filesystem::path& path)
 
 //=========================================================================================================
 void readSidecarJson(const std::filesystem::path& path,
-                     FiffInfo& info,
+                     Info& info,
                      BidsRawData& data)
 {
     const mne::JsonDocument doc = readJsonFile(path);
@@ -186,7 +186,7 @@ void readSidecarJson(const std::filesystem::path& path,
     if (json.empty())
         return;
 
-    // Apply to FiffInfo
+    // Apply to Info
     const double plf = json.value("PowerLineFrequency").to_double();
     if (plf > 0.0)
         info.linefreq = static_cast<float>(plf);
@@ -255,7 +255,7 @@ std::string_view channelTypeDescription(int kind)
 }
 
 //=========================================================================================================
-std::vector<BidsChannel> buildChannelRecords(const FiffInfo& info)
+std::vector<BidsChannel> buildChannelRecords(const Info& info)
 {
     std::vector<BidsChannel> records;
     records.reserve(info.chs.size());
@@ -278,7 +278,7 @@ std::vector<BidsChannel> buildChannelRecords(const FiffInfo& info)
 }
 
 //=========================================================================================================
-std::vector<BidsElectrode> buildElectrodeRecords(const FiffInfo& info)
+std::vector<BidsElectrode> buildElectrodeRecords(const Info& info)
 {
     std::vector<BidsElectrode> records;
 
@@ -342,7 +342,7 @@ mne::JsonObject buildSidecarJson(const BidsRawData& data,
                                  const BIDSPath& bidsPath)
 {
     mne::JsonObject json;
-    const FiffInfo& info = data.raw.info;
+    const Info& info = data.raw.info;
     const std::string& datatype = bidsPath.datatype();
 
     // Required for every electrophysiology datatype
@@ -366,7 +366,7 @@ mne::JsonObject buildSidecarJson(const BidsRawData& data,
         json.insert("iEEGReference", reference);
     }
 
-    // Channel counts — computed from FiffInfo
+    // Channel counts — computed from Info
     int meg = 0, megRef = 0, ecog = 0, seeg = 0, dbs = 0, eeg = 0, eog = 0, ecg = 0, emg = 0, misc = 0, trig = 0;
     for (const auto& ch : info.chs) {
         switch (ch.kind) {
@@ -862,7 +862,7 @@ BIDSPath BidsRawData::write(const BIDSPath& bidsPath,
         const bool isMeg = datatype == "meg";
         const std::filesystem::path coordsysPath = bidsPath.coordsystem_json_path().file_path();
         if ((isMeg || !electrodeRecords.empty()) && (options.overwrite || !fileExists(coordsysPath))) {
-            // Build coordinate system, deriving defaults from FiffInfo if needed
+            // Build coordinate system, deriving defaults from Info if needed
             BidsCoordinateSystem cs = coordinateSystem;
             if (cs.system.empty()) {
                 if (raw.info.dig.empty()) {

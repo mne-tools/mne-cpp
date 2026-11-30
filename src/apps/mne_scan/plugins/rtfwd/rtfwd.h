@@ -47,7 +47,7 @@
 
 namespace mne
 {
-class FiffInfo;
+class Info;
 class Transform;
 }
 
@@ -211,8 +211,8 @@ private:
 
     QSharedPointer<mne::HpiFitResult> m_pHpiFitResult; /**< The Hpi fitting result.**/
 
-    std::shared_ptr<mne::FiffInfo> m_pFiffInfo; /**< Fiff measurement info.*/
-    mne::Transform m_transDevHead;              /**< Updated meg->head transformation. */
+    std::shared_ptr<mne::Info> m_pInfo; /**< Fiff measurement info.*/
+    mne::Transform m_transDevHead;      /**< Updated meg->head transformation. */
 
     std::shared_ptr<mne::FsAnnotationSet> m_pAnnotationSet; /**< FsAnnotation set. */
 

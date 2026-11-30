@@ -16,7 +16,7 @@
 
 #include <mne/dsp/bad_channels_lof.h>
 #include <mne/base/string_utils.h>
-#include <mne/fiff/fiff_info.h>
+#include <mne/core/info.h>
 #include <mne/core/channel_info.h>
 #include <mne/fiff/fiff_constants.h>
 
@@ -56,9 +56,9 @@ class TestDspBadChannelsLof : public QObject
     Q_OBJECT
 
 private:
-    static FiffInfo makeTestInfo(int nCh, int kind = FIFFV_EEG_CH)
+    static Info makeTestInfo(int nCh, int kind = FIFFV_EEG_CH)
     {
-        FiffInfo info;
+        Info info;
         info.nchan = nCh;
         info.sfreq = 1000.0;
 
@@ -141,7 +141,7 @@ private slots:
     void testFindBadChannelsWithOutlier()
     {
         int nCh = 20;
-        FiffInfo info = makeTestInfo(nCh);
+        Info info = makeTestInfo(nCh);
 
         std::mt19937 gen(42);
         std::normal_distribution<> dist(0.0, 1.0);
@@ -168,7 +168,7 @@ private slots:
     void testCleanDataNoBads()
     {
         int nCh = 15;
-        FiffInfo info = makeTestInfo(nCh);
+        Info info = makeTestInfo(nCh);
 
         std::mt19937 gen(42);
         std::normal_distribution<> dist(0.0, 1.0);
@@ -193,7 +193,7 @@ private slots:
     void testMegOnlyFilter()
     {
         // Mix of MEG and EEG channels
-        FiffInfo info;
+        Info info;
         info.nchan = 6;
         info.sfreq = 1000.0;
 
@@ -235,7 +235,7 @@ private slots:
 
     void testTooFewChannels()
     {
-        FiffInfo info = makeTestInfo(2);
+        Info info = makeTestInfo(2);
         MatrixXd data = MatrixXd::Random(2, 100);
         StringList bads = findBadChannelsLof(data, info);
         QVERIFY(bads.empty());
@@ -244,7 +244,7 @@ private slots:
     void testFlatChannelDetected()
     {
         int nCh = 15;
-        FiffInfo info = makeTestInfo(nCh);
+        Info info = makeTestInfo(nCh);
 
         std::mt19937 gen(42);
         std::normal_distribution<> dist(0.0, 1.0);

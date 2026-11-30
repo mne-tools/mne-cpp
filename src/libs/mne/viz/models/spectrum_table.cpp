@@ -15,7 +15,7 @@
 //=============================================================================================================
 
 #include "spectrum_table.h"
-#include <mne/fiff/fiff_info.h>
+#include <mne/core/info.h>
 
 //=============================================================================================================
 // STL INCLUDES
@@ -35,7 +35,7 @@ using namespace Eigen;
 // DEFINE MEMBER METHODS
 //=============================================================================================================
 
-void SpectrumTable::set_info(std::shared_ptr<FiffInfo> info)
+void SpectrumTable::set_info(std::shared_ptr<Info> info)
 {
     m_info = std::move(info);
     reset_selection();

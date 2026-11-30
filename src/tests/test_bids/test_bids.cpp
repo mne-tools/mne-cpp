@@ -587,7 +587,7 @@ void TestBids::testReadEdf()
     // Like mne read_raw_edf: unrecognised labels are EEG; "Status" is an unscaled stim channel
     EDFReader reduced;
     QVERIFY(reduced.open(dataPath() / "EEG/test_reduced.edf"));
-    const mne::FiffInfo reducedInfo = reduced.info();
+    const mne::Info reducedInfo = reduced.info();
     const int a4 = mne::index_of(reducedInfo.ch_names, "A4");
     const int status = mne::index_of(reducedInfo.ch_names, "Status");
     QVERIFY(a4 < 0 && status >= 0); // A4 is sampled below the highest rate
@@ -823,7 +823,7 @@ void TestBids::testBrainVisionReaderMatchesPython()
         QCOMPARE(reader.sfreq(), 500.0f);
         QCOMPARE(reader.sample_count(), 4L);
         QCOMPARE(reader.to_fiff_raw_data().last_samp, 3);
-        const mne::FiffInfo info = reader.info();
+        const mne::Info info = reader.info();
         QCOMPARE(info.ch_names.back(), std::string("A,B"));
         for (int k = 0; k < 6; ++k) {
             QVERIFY2(info.chs[k].kind == kinds[k], info.ch_names[k].c_str());
@@ -957,7 +957,7 @@ void TestBids::testBrainVisionReaderVariants()
         eeg.close();
         BrainVisionReader reader;
         QVERIFY(reader.open(stdpath(vhdr.fileName())));
-        const mne::FiffInfo info = reader.info();
+        const mne::Info info = reader.info();
         QCOMPARE(info.ch_names, (std::vector<std::string>{"Fp\xC3\xBC", expected}));
         QCOMPARE(info.chs[0].kind, FIFFV_EEG_CH);
         QCOMPARE(reader.channel_infos()[0].unit, std::string("\xC2\xB5V"));
@@ -997,7 +997,7 @@ void TestBids::testWriteSidecarsPerDatatype()
 {
     // MEG, EEG and iEEG sidecars carry their own REQUIRED keys (BIDS 1.9; mne-bids writes the same for MEG).
     BidsRawData data;
-    mne::FiffInfo& info = data.raw.info;
+    mne::Info& info = data.raw.info;
     info.sfreq = 1000.0f;
     info.linefreq = -1.0f; // unknown
     for (const auto& [name, kind, unit] : {std::tuple{"MEG 001", FIFFV_MEG_CH, FIFF_UNIT_T},
@@ -1068,7 +1068,7 @@ void TestBids::testWriteFromInfoAndReadRejects()
 {
     // Sidecars written from an in-memory recording: one channel of every BIDS type, filters and metadata
     BidsRawData data;
-    mne::FiffInfo& info = data.raw.info;
+    mne::Info& info = data.raw.info;
     info.sfreq = 256.0f;
     info.highpass = 0.5f;
     info.lowpass = 100.0f;

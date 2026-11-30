@@ -67,7 +67,7 @@ MNEInverseOperator::MNEInverseOperator(const std::filesystem::path& path)
 
 //=============================================================================================================
 
-MNEInverseOperator::MNEInverseOperator(const FiffInfo& info,
+MNEInverseOperator::MNEInverseOperator(const Info& info,
                                        const MNEForwardSolution& forward,
                                        const FiffCov& p_noise_cov,
                                        float loose,
@@ -205,7 +205,7 @@ bool MNEInverseOperator::assemble_kernel(const FsLabel& label,
 
 //=============================================================================================================
 
-bool MNEInverseOperator::check_ch_names(const FiffInfo& measInfo) const
+bool MNEInverseOperator::check_ch_names(const Info& measInfo) const
 {
     StringList inv_ch_names = this->eigen_fields.col_names;
 
@@ -474,7 +474,7 @@ MatrixXd MNEInverseOperator::cluster_kernel(const FsAnnotationSet& p_AnnotationS
 
 //=============================================================================================================
 
-MNEInverseOperator MNEInverseOperator::make_inverse_operator(const FiffInfo& info,
+MNEInverseOperator MNEInverseOperator::make_inverse_operator(const Info& info,
                                                              MNEForwardSolution forward,
                                                              const FiffCov& p_noise_cov,
                                                              float loose,
@@ -524,7 +524,7 @@ MNEInverseOperator MNEInverseOperator::make_inverse_operator(const FiffInfo& inf
     // 3. Load the projection data
     // 4. Load the sensor noise covariance matrix and attach it to the forward
     //
-    FiffInfo gain_info;
+    Info gain_info;
     MatrixXd gain;
     MatrixXd whitener;
     std::int32_t n_nzero;

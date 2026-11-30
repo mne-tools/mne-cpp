@@ -5,7 +5,7 @@
 //=============================================================================================================
 // test_fiff_fs_library.cpp — Comprehensive tests for the FIFF and FS (FreeSurfer) libraries
 //
-// Covers: FiffRawData, FiffEvokedSet, DigPointSet, FiffInfo, FiffInfoBase,
+// Covers: FiffRawData, FiffEvokedSet, DigPointSet, Info, InfoBase,
 //         Transform, NamedMatrix, FiffEvents,
 //         FsSurface, FsSurfaceSet, FsAnnotation, FsAnnotationSet, FsLabel, FsColortable
 //=============================================================================================================
@@ -29,8 +29,8 @@
 #include <mne/core/projection.h>
 #include <mne/fiff/fiff_events.h>
 #include <mne/core/dig_point_set.h>
-#include <mne/fiff/fiff_info.h>
-#include <mne/fiff/fiff_info_base.h>
+#include <mne/core/info.h>
+#include <mne/core/info_base.h>
 #include <mne/core/transform.h>
 #include <mne/base/string_utils.h>
 #include <mne/core/dig_point.h>
@@ -195,7 +195,7 @@ private slots:
     void fiffCoordTrans_applyTransAndInverse();
     void fiffCoordTrans_compose();
 
-    // ── FiffInfo extras (from boost) ──
+    // ── Info extras (from boost) ──
     void fiffInfo_pickChannels();
     void fiffInfo_writeAndRead();
 
@@ -471,7 +471,7 @@ void TestFiffFsLibrary::fiff_infoPickMeg()
 
     int nMeg = qMin((int)megSel.size(), 30);
     RowVectorXi sel = megSel.head(nMeg);
-    FiffInfo pickedInfo = raw.info.pick_info(sel);
+    Info pickedInfo = raw.info.pick_info(sel);
     QCOMPARE(pickedInfo.nchan, nMeg);
 
     int comp = raw.info.get_current_comp();
@@ -490,13 +490,13 @@ void TestFiffFsLibrary::fiff_infoPickEeg()
 
     int nEeg = qMin((int)eegSel.size(), 20);
     RowVectorXi sel = eegSel.head(nEeg);
-    FiffInfo pickedInfo = raw.info.pick_info(sel);
+    Info pickedInfo = raw.info.pick_info(sel);
     QCOMPARE(pickedInfo.nchan, nEeg);
 
     StringList include;
     for (int i = 0; i < nEeg; i++)
         include.push_back(raw.info.ch_names[eegSel[i]]);
-    RowVectorXi sel2 = FiffInfo::pick_channels(raw.info.ch_names, include);
+    RowVectorXi sel2 = Info::pick_channels(raw.info.ch_names, include);
     QCOMPARE((int)sel2.size(), nEeg);
 }
 
@@ -575,7 +575,7 @@ void TestFiffFsLibrary::fiff_infoBaseAccessors()
         QVERIFY(!chType.isEmpty());
     }
 
-    FiffInfoBase infoCopy(raw.info);
+    InfoBase infoCopy(raw.info);
     QCOMPARE(infoCopy.nchan, raw.info.nchan);
     QVERIFY(!infoCopy.ch_names.empty());
 }
@@ -1117,7 +1117,7 @@ void TestFiffFsLibrary::fiffCoordTrans_compose()
 }
 
 //=============================================================================================================
-// FiffInfo extras (from boost)
+// Info extras (from boost)
 //=============================================================================================================
 
 void TestFiffFsLibrary::fiffInfo_pickChannels()
@@ -1125,12 +1125,12 @@ void TestFiffFsLibrary::fiffInfo_pickChannels()
     if (!hasData())
         QSKIP("No test data");
     FiffRawData raw(rawPath().toStdString());
-    FiffInfo info = raw.info;
+    Info info = raw.info;
     int nPick = std::min(15, static_cast<int>(info.ch_names.size()));
     RowVectorXi picks(nPick);
     for (int i = 0; i < nPick; ++i)
         picks(i) = i;
-    FiffInfo pickedInfo = info.pick_info(picks);
+    Info pickedInfo = info.pick_info(picks);
     QCOMPARE(pickedInfo.nchan, nPick);
 }
 
@@ -1139,7 +1139,7 @@ void TestFiffFsLibrary::fiffInfo_writeAndRead()
     if (!hasData())
         QSKIP("No test data");
     FiffRawData raw(rawPath().toStdString());
-    FiffInfo info = raw.info;
+    Info info = raw.info;
     QVERIFY(info.nchan > 0);
     QVERIFY(info.sfreq > 0);
     QVERIFY(static_cast<int>(info.ch_names.size()) == info.nchan);

@@ -21,7 +21,7 @@
 //=============================================================================================================
 
 #include <mne/fiff/fiff_stream.h>
-#include <mne/fiff/fiff_info.h>
+#include <mne/core/info.h>
 #include <mne/network/tcp_socket.h>
 
 //=============================================================================================================
@@ -139,7 +139,7 @@ public:
      * @param[in] ID             The addressed client.
      * @param[in] p_fiffInfo     The measurement info.
      */
-    void sendMeasurementInfo(std::int32_t ID, const mne::FiffInfo& p_fiffInfo);
+    void sendMeasurementInfo(std::int32_t ID, const mne::Info& p_fiffInfo);
 
     //=========================================================================================================
     /**

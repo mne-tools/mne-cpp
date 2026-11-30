@@ -38,7 +38,7 @@
 
 namespace mne
 {
-class FiffInfo;
+class Info;
 } // namespace mne
 
 //=============================================================================================================
@@ -100,7 +100,7 @@ public:
     /**
      * @param[in] info   Kinds and units of the channels by row.
      */
-    void set_info(std::shared_ptr<const FiffInfo> info);
+    void set_info(std::shared_ptr<const Info> info);
 
     //=========================================================================================================
     /**
@@ -179,7 +179,7 @@ private:
     void update_averages();
 
     std::shared_ptr<AverageLayoutFigure> m_layout;   /**< The tiles. */
-    std::shared_ptr<const FiffInfo> m_info;          /**< Kinds and units by row. */
+    std::shared_ptr<const Info> m_info;              /**< Kinds and units by row. */
     std::function<int(const std::string&)> m_lookup; /**< Row by layout name. */
     std::optional<EvokedAverages> m_evoked;          /**< The averages shown. */
     std::map<std::string, Color> m_colors;           /**< Colour of each average. */

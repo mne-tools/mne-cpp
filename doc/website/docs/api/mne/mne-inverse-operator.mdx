@@ -74,7 +74,7 @@ Constructs an inverse operator from measurement info, forward solution, and nois
 
 **Parameters:**
 
-- **info** : *const [FiffInfo](/docs/api/fiff/fiff-info) &*
+- **info** : *const [Info](/docs/api/fiff/fiff-info) &*
   Measurement info specifying channels; bad channels in info.bads are excluded.
 
 - **forward** : *const [MNEForwardSolution](/docs/api/mne/mne-forward-solution) &*
@@ -135,7 +135,7 @@ Verify that inverse-operator channels are present in the measurement info.
 
 **Parameters:**
 
-- **info** : *const [FiffInfo](/docs/api/fiff/fiff-info) &*
+- **info** : *const [Info](/docs/api/fiff/fiff-info) &*
   Measurement info whose channel names are checked.
 
 **Returns:**
@@ -262,7 +262,7 @@ Performs depth weighting, source-covariance construction, whitening, and SVD dec
 
 **Parameters:**
 
-- **info** : *const [FiffInfo](/docs/api/fiff/fiff-info) &*
+- **info** : *const [Info](/docs/api/fiff/fiff-info) &*
   Measurement info; bad channels in info.bads are excluded.
 
 - **forward** : *[MNEForwardSolution](/docs/api/mne/mne-forward-solution)*

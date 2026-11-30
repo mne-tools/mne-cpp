@@ -38,7 +38,7 @@
 namespace mne
 {
 
-class FiffInfo;
+class Info;
 
 //=============================================================================================================
 /**
@@ -68,7 +68,7 @@ public:
      *
      * @since 3.0.0
      */
-    void update_projection(const FiffInfo& info);
+    void update_projection(const Info& info);
 
     //=========================================================================================================
     /**
@@ -79,7 +79,7 @@ public:
      *
      * @since 3.0.0
      */
-    void update_compensator(const FiffInfo& info, int to);
+    void update_compensator(const Info& info, int to);
 
     //=========================================================================================================
     /**

@@ -54,7 +54,7 @@ using namespace Eigen;
 namespace
 {
 
-std::vector<int> goodChannelsOfKind(const FiffInfo& info, int kind)
+std::vector<int> goodChannelsOfKind(const Info& info, int kind)
 {
     std::vector<int> idx;
     for (int i = 0; i < info.nchan; ++i) {
@@ -65,7 +65,7 @@ std::vector<int> goodChannelsOfKind(const FiffInfo& info, int kind)
 }
 
 // Adapted from mne.preprocessing.ssp._compute_exg_proj (MNE-Python, BSD-3-Clause).
-std::vector<Projection> exgProjectors(const MatrixXd& data, const FiffInfo& info, double sf, const std::vector<int>& events,
+std::vector<Projection> exgProjectors(const MatrixXd& data, const Info& info, double sf, const std::vector<int>& events,
                                       const ArtifactDetectProjParams& p, const std::string& mode)
 {
     std::vector<Projection> projs = info.projs;
@@ -85,7 +85,7 @@ std::vector<Projection> exgProjectors(const MatrixXd& data, const FiffInfo& info
         sel(c) = picks[c];
         picked.row(c) = data.row(picks[c]);
     }
-    const FiffInfo pickedInfo = info.pick_info(sel);
+    const Info pickedInfo = info.pick_info(sel);
     const MatrixXd filtered = FirFilter::filterDataZeroDouble(picked, sf, p.dFilterLow, p.dFilterHigh, FirFilter::FirWindow::Hamming);
 
     // Epochs(proj=True) applies every info projector before rejection.
@@ -236,7 +236,7 @@ std::vector<int> ArtifactDetect::qrsDetector(const RowVectorXd& filtered, double
 //=============================================================================================================
 
 std::vector<int> ArtifactDetect::detectEcg(const MatrixXd& matData,
-                                           const FiffInfo& fiffInfo,
+                                           const Info& fiffInfo,
                                            double dSFreq,
                                            const EcgParams& params)
 {
@@ -270,7 +270,7 @@ std::vector<int> ArtifactDetect::detectEcg(const MatrixXd& matData,
 //=============================================================================================================
 
 std::vector<int> ArtifactDetect::detectEog(const MatrixXd& matData,
-                                           const FiffInfo& fiffInfo,
+                                           const Info& fiffInfo,
                                            double dSFreq,
                                            const EogParams& params)
 {
@@ -303,7 +303,7 @@ std::vector<int> ArtifactDetect::detectEog(const MatrixXd& matData,
 
 //=============================================================================================================
 
-std::vector<Projection> ArtifactDetect::computeProjEcg(const MatrixXd& matData, const FiffInfo& fiffInfo, double dSFreq,
+std::vector<Projection> ArtifactDetect::computeProjEcg(const MatrixXd& matData, const Info& fiffInfo, double dSFreq,
                                                        const ProjParams& proj, const EcgParams& detect)
 {
     return exgProjectors(matData, fiffInfo, dSFreq, detectEcg(matData, fiffInfo, dSFreq, detect), proj, "ECG");
@@ -311,7 +311,7 @@ std::vector<Projection> ArtifactDetect::computeProjEcg(const MatrixXd& matData, 
 
 //=============================================================================================================
 
-std::vector<Projection> ArtifactDetect::computeProjEog(const MatrixXd& matData, const FiffInfo& fiffInfo, double dSFreq,
+std::vector<Projection> ArtifactDetect::computeProjEog(const MatrixXd& matData, const Info& fiffInfo, double dSFreq,
                                                        const ProjParams& proj, const EogParams& detect)
 {
     return exgProjectors(matData, fiffInfo, dSFreq, detectEog(matData, fiffInfo, dSFreq, detect), proj, "EOG");

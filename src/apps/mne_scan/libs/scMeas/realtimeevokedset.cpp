@@ -60,13 +60,13 @@ RealTimeEvokedSet::~RealTimeEvokedSet()
 
 //=============================================================================================================
 
-void RealTimeEvokedSet::init(const std::shared_ptr<FiffInfo>& p_fiffInfo)
+void RealTimeEvokedSet::init(const std::shared_ptr<Info>& p_fiffInfo)
 {
     QMutexLocker locker(&m_qMutex);
     m_qListChInfo.clear();
     m_qListChColors.clear();
 
-    m_pFiffInfo = p_fiffInfo;
+    m_pInfo = p_fiffInfo;
 
     srand(static_cast<uint>(time(nullptr)));
     for (qint32 i = 0; i < p_fiffInfo->nchan; ++i) {
@@ -114,7 +114,7 @@ const QStringList& RealTimeEvokedSet::getResponsibleTriggerTypes()
 //=============================================================================================================
 
 void RealTimeEvokedSet::setValue(const FiffEvokedSet& v,
-                                 const std::shared_ptr<FiffInfo>& p_fiffinfo,
+                                 const std::shared_ptr<Info>& p_fiffinfo,
                                  const QStringList& lResponsibleTriggerTypes)
 {
     //Store

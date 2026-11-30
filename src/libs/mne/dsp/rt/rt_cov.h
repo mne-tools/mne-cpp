@@ -31,7 +31,7 @@
 
 #include "../dsp_global.h"
 #include <mne/fiff/fiff_cov.h>
-#include <mne/fiff/fiff_info.h>
+#include <mne/core/info.h>
 
 //=============================================================================================================
 // EIGEN INCLUDES
@@ -70,7 +70,7 @@ public:
      * @param[in] halfLife   Age in seconds at which a sample counts half as much as the newest one; infinite
      *                       weighs every sample the same.
      */
-    explicit RtCov(const FiffInfo& info, double halfLife = std::numeric_limits<double>::infinity());
+    explicit RtCov(const Info& info, double halfLife = std::numeric_limits<double>::infinity());
 
     //=========================================================================================================
     /**
@@ -96,7 +96,7 @@ public:
     void reset();
 
 private:
-    FiffInfo m_info;           /**< Measurement info of the data. */
+    Info m_info;               /**< Measurement info of the data. */
     std::vector<int> m_picks;  /**< Used channels. */
     double m_decay = 1.0;      /**< Weight factor per sample of age. */
     double m_weight = 0.0;     /**< Sum of the sample weights. */

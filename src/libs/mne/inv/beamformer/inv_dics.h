@@ -57,7 +57,7 @@ class MNEForwardSolution;
 }
 namespace mne
 {
-class FiffInfo;
+class Info;
 }
 
 //=============================================================================================================
@@ -100,7 +100,7 @@ public:
      *
      * @return Beamformer with one filter weight matrix per frequency.
      */
-    static InvBeamformer makeDICS(const mne::FiffInfo& info,
+    static InvBeamformer makeDICS(const mne::Info& info,
                                   const mne::MNEForwardSolution& forward,
                                   const std::vector<Eigen::MatrixXd>& csdMatrices,
                                   const Eigen::VectorXd& frequencies,

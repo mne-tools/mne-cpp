@@ -13,7 +13,7 @@
  * device: electrical or magnetic stimulation waveforms, audio/visual stimuli, trigger lines, RF
  * transmit pulses). Both are described by the same structure and carried by the same ring.
  *
- * The description can be converted to and from mne::FiffInfo without loss (fiff/acq_fiff.h) and
+ * The description can be converted to and from mne::Info without loss (fiff/acq_fiff.h) and
  * also describes what FIFF cannot, such as segmented complex-valued MR data. Nothing is guessed:
  * an unknown unit is AcqUnit::Unknown, an unknown range is NaN, an irregular stream has sfreq 0.
  * Metadata changes are versioned at a sample index (@c version, @c validFromSample).

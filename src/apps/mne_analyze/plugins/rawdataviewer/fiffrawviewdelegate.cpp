@@ -262,7 +262,7 @@ void FiffRawViewDelegate::createTimeSpacersPath(const QModelIndex& index,
     double dDx = t_pModel->pixelDifference();
 
     float iSpacersPerSecond = t_pModel->getNumberOfTimeSpacers();
-    float fSampFreq = t_pModel->getFiffInfo()->sfreq;
+    float fSampFreq = t_pModel->getInfo()->sfreq;
     float fTop = option.rect.topLeft().y();
     float fBottom = option.rect.bottomRight().y();
 

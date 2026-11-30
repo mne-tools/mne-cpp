@@ -92,9 +92,9 @@ public:
     /**
      * hideSpinBoxes hides all spin boxes and labels which are not present in the current fiff file.
      *
-     * @param [in] currentFiffInfo the fiff info file used to hide the spin boxes for not loaded channel types
+     * @param [in] currentInfo the fiff info file used to hide the spin boxes for not loaded channel types
      */
-    void hideSpinBoxes(std::shared_ptr<FiffInfo>& pCurrentFiffInfo);
+    void hideSpinBoxes(std::shared_ptr<Info>& pCurrentInfo);
 
     //=========================================================================================================
     /**

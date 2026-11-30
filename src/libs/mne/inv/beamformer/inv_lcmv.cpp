@@ -30,7 +30,7 @@
 #include <mne/mne/mne_forward_solution.h>
 #include <mne/fiff/fiff_cov.h>
 #include <mne/fiff/fiff_evoked.h>
-#include <mne/fiff/fiff_info.h>
+#include <mne/core/info.h>
 #include <mne/math/linalg.h>
 
 
@@ -51,7 +51,7 @@ using namespace mne;
 // DEFINE MEMBER METHODS
 //=============================================================================================================
 
-InvBeamformer InvLCMV::makeLCMV([[maybe_unused]] const FiffInfo& info,
+InvBeamformer InvLCMV::makeLCMV([[maybe_unused]] const Info& info,
                                 const MNEForwardSolution& forward,
                                 const FiffCov& dataCov,
                                 double reg,
@@ -364,7 +364,7 @@ std::vector<InvSourceEstimate> InvLCMV::applyLCMVEpochs(const std::vector<Matrix
 
 MatrixXd InvLCMV::makeLCMVResolutionMatrix(
     const MNEForwardSolution& forward,
-    const FiffInfo& info,
+    const Info& info,
     const FiffCov& dataCov,
     double reg,
     const FiffCov& noiseCov)

@@ -87,7 +87,7 @@ bool FiffBlockReader::open(const QString& path)
         return false;
     }
 
-    m_fiffInfo = std::make_shared<FiffInfo>(m_raw->info);
+    m_fiffInfo = std::make_shared<Info>(m_raw->info);
     m_firstSample = m_raw->first_samp;
     m_lastSample = m_raw->last_samp;
 
@@ -119,7 +119,7 @@ bool FiffBlockReader::openBuffer(const QByteArray& data, const QString& displayN
         return false;
     }
 
-    m_fiffInfo = std::make_shared<FiffInfo>(m_raw->info);
+    m_fiffInfo = std::make_shared<Info>(m_raw->info);
     m_firstSample = m_raw->first_samp;
     m_lastSample = m_raw->last_samp;
 
@@ -245,7 +245,7 @@ void FiffBlockReader::updateProjections()
     if (!m_raw || !m_fiffInfo)
         return;
 
-    Log::warning("[FiffBlockReader] updateProjections called. FiffInfo ptr= {}", reinterpret_cast<void*>(m_fiffInfo.get()));
+    Log::warning("[FiffBlockReader] updateProjections called. Info ptr= {}", reinterpret_cast<void*>(m_fiffInfo.get()));
 
     // Count active projectors for diagnostics
     int nActive = 0;
@@ -255,7 +255,7 @@ void FiffBlockReader::updateProjections()
             ++nActive;
     }
 
-    // Recompute the projector matrix from active flags in FiffInfo::projs
+    // Recompute the projector matrix from active flags in Info::projs
     Eigen::MatrixXd matProj;
     qint32 nproj = m_fiffInfo->make_projector(matProj);
     if (nproj > 0) {

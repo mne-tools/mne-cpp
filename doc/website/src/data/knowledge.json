@@ -1978,7 +1978,7 @@
           ]
         },
         {
-          "name": "FiffInfo",
+          "name": "Info",
           "url": "/docs/api/fiff/fiff-info/",
           "methods": []
         },
@@ -2123,7 +2123,7 @@
           "methods": []
         },
         {
-          "name": "FiffInfo",
+          "name": "Info",
           "url": "/docs/api/fiff/fiff-info/",
           "methods": [
             {

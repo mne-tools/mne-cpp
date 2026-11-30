@@ -18,7 +18,7 @@
 // INCLUDES
 //=============================================================================================================
 
-#include <mne/fiff/fiff_info.h>
+#include <mne/core/info.h>
 #include <mne/dsp/filterkernel.h>
 #include <mne/dsp/iirfilter.h>
 
@@ -117,7 +117,7 @@ public:
     /**
      * @brief Returns true when the filter applies to the given channel.
      */
-    bool appliesToChannel(const mne::FiffInfo& info,
+    bool appliesToChannel(const mne::Info& info,
                           int channelIndex) const;
 
     //=========================================================================================================
@@ -131,7 +131,7 @@ public:
      * @brief Apply the filter to all matching rows of a data block while leaving stimulus channels untouched.
      */
     Eigen::MatrixXd applyToMatrix(const Eigen::MatrixXd& data,
-                                  const mne::FiffInfo& info) const;
+                                  const mne::Info& info) const;
 
     //=========================================================================================================
     /**

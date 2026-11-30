@@ -18,7 +18,7 @@
 #include <mne/dsp/filterkernel.h>
 #include <mne/core/channel_info.h>
 #include <mne/fiff/fiff_constants.h>
-#include <mne/fiff/fiff_info.h>
+#include <mne/core/info.h>
 #include <mne/core/named_matrix.h>
 #include <mne/core/projection.h>
 #include <mne/viz/figures/canvas.h>
@@ -73,9 +73,9 @@ bool near(double a, double b, double tolerance = 1e-9)
 }
 
 /** Three magnetometers and a stimulus channel at 1 kHz; MEG 0112 is bad. */
-std::shared_ptr<FiffInfo> make_info()
+std::shared_ptr<Info> make_info()
 {
-    auto info = std::make_shared<FiffInfo>();
+    auto info = std::make_shared<Info>();
     info->sfreq = 1000.0f;
     info->nchan = 4;
     info->ch_names = {"MEG 0111", "MEG 0112", "MEG 0113", "STI 014"};
@@ -98,7 +98,7 @@ std::shared_ptr<FiffInfo> make_info()
 }
 
 /** A source of make_info() with a window of 100 samples. */
-void init_source(SweepTraceSource& source, const std::shared_ptr<FiffInfo>& info)
+void init_source(SweepTraceSource& source, const std::shared_ptr<Info>& info)
 {
     source.set_info(info);
     source.set_sampling(100.0, 1, true);

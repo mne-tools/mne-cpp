@@ -180,9 +180,9 @@ QVariant AverageModel::data(const QModelIndex& index, int role) const
             v.setValue(averagedData);
             return v;
         }
-        case AverageModelRoles::GetFiffInfo: {
+        case AverageModelRoles::GetInfo: {
             QVariant v;
-            const FiffInfo* fiffInfo = &evoked.info;
+            const Info* fiffInfo = &evoked.info;
             v.setValue(fiffInfo);
             return v;
         }
@@ -361,7 +361,7 @@ const FiffEvoked* AverageModel::getEvoked(int row) const
 
 //*************************************************************************************************************
 
-const FiffInfo AverageModel::getFiffInfo()
+const Info AverageModel::getInfo()
 {
     return m_pEvokedDataSet->info;
 }

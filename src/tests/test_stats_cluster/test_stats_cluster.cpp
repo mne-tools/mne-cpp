@@ -715,7 +715,7 @@ void TestStatsCluster::testTrisAdjacencyMatchesMne()
     QCOMPARE(upperEdges(StatsAdjacency::fromSourceSpaceTemporal(tris, 6, 4)), expected);
 
     // Channels at x = 0, 1, 2, 3 and 10: neighbours lie within 3x the median nearest-neighbour distance
-    mne::FiffInfo info;
+    mne::Info info;
     for (const float x : {0.0f, 1.0f, 2.0f, 3.0f, 10.0f}) {
         mne::ChannelInfo ch;
         ch.ch_name = QString("EEG%1").arg(static_cast<int>(x)).toStdString();

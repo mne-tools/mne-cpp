@@ -19,7 +19,7 @@
 // INCLUDES
 //=============================================================================================================
 
-#include <mne/fiff/fiff_info.h>
+#include <mne/core/info.h>
 #include <rtserver_connector/command_manager.h>
 #include <mne/network/tcp_server.h>
 #include <mne/fiff/fiff_stream.h>
@@ -112,7 +112,7 @@ public:
      * @param[in] ID             The addressed client.
      * @param[in] p_fiffInfo     The measurement info.
      */
-    void forwardMeasInfo(std::int32_t ID, const mne::FiffInfo& p_fiffInfo);
+    void forwardMeasInfo(std::int32_t ID, const mne::Info& p_fiffInfo);
 
     //=========================================================================================================
     /**

@@ -142,11 +142,11 @@ public:
 
     //=========================================================================================================
     /**
-     * getFiffInfo returns the fiff info
+     * getInfo returns the fiff info
      *
-     * @param FiffInfo of the evoked file
+     * @param Info of the evoked file
      */
-    const FiffInfo getFiffInfo();
+    const Info getInfo();
 
     bool isFileLoaded() const
     {

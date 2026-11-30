@@ -64,7 +64,7 @@ using namespace mne;
 RawModel::RawModel(QObject* parent)
 : QAbstractTableModel(parent)
 , m_bFileloaded(false)
-, m_pFiffInfo(std::make_shared<FiffInfo>())
+, m_pInfo(std::make_shared<Info>())
 , m_pfiffIO(QSharedPointer<FiffIO>(new FiffIO()))
 , m_bStartReached(false)
 , m_bEndReached(false)
@@ -81,7 +81,7 @@ RawModel::RawModel(QObject* parent)
     m_iFilterTaps = RawSettingsConstants::MODEL_NUM_FILTER_TAPS;
 
     //Set default sampling freq to 1024
-    m_pFiffInfo->sfreq = 1024;
+    m_pInfo->sfreq = 1024;
 
     // Generate default filter operator - This needs to be done here so that the filter design tool works without loading a file
     genStdFilterOps();
@@ -109,7 +109,7 @@ RawModel::~RawModel()
 RawModel::RawModel(QFile& qFile, QObject* parent)
 : QAbstractTableModel(parent)
 , m_bFileloaded(false)
-, m_pFiffInfo(std::make_shared<FiffInfo>())
+, m_pInfo(std::make_shared<Info>())
 , m_pfiffIO(QSharedPointer<FiffIO>(new FiffIO()))
 , m_bStartReached(false)
 , m_bEndReached(false)
@@ -197,7 +197,7 @@ QVariant RawModel::data(const QModelIndex& index, int role) const
                 }
 
                 case Qt::BackgroundRole: { //plot channel red if marked as red
-                    if (std::ranges::contains(m_pFiffInfo->bads, m_chInfolist[index.row()].ch_name)) {
+                    if (std::ranges::contains(m_pInfo->bads, m_chInfolist[index.row()].ch_name)) {
                         QBrush brush;
                         brush.setStyle(Qt::SolidPattern);
                         brush.setColor(Qt::darkRed);
@@ -280,7 +280,7 @@ void RawModel::genStdFilterOps()
     //m_Operators.clear();
 
     //regenerate them with the correct sampling frequency (only required for naming of filter)
-    double sfreq = (m_pFiffInfo->sfreq >= 0) ? m_pFiffInfo->sfreq : 600.0;
+    double sfreq = (m_pInfo->sfreq >= 0) ? m_pInfo->sfreq : 600.0;
     double nyquist_freq = sfreq / 2;
 
     int fftLength = m_iWindowSize;
@@ -382,12 +382,12 @@ bool RawModel::loadFiffData(QIODevice* qFile)
     //set loaded fiff data
     m_data.append(newDataPackage);
 
-    loadFiffInfos();
+    loadInfos();
     genStdFilterOps();
 
     endResetModel();
 
-    emit fileLoaded(m_pFiffInfo);
+    emit fileLoaded(m_pInfo);
     emit assignedOperatorsChanged(m_assignedOperators);
 
     return true;
@@ -400,7 +400,7 @@ bool RawModel::writeFiffData(const QString& path)
 {
     RowVectorXd cals;
 
-    auto outfid = FiffStream::start_writing_raw(path.toStdU16String(), *m_pFiffInfo, cals);
+    auto outfid = FiffStream::start_writing_raw(path.toStdU16String(), *m_pInfo, cals);
     if (!outfid) {
         return false;
     }
@@ -409,7 +409,7 @@ bool RawModel::writeFiffData(const QString& path)
     fiff_int_t from = firstSample();
     fiff_int_t to = lastSample();
     float quantum_sec = 10.0f; //read and write in 10 sec junks
-    fiff_int_t quantum = std::ceil(static_cast<double>(quantum_sec * m_pFiffInfo->sfreq));
+    fiff_int_t quantum = std::ceil(static_cast<double>(quantum_sec * m_pInfo->sfreq));
 
     // Uncomment to read the whole file at once. Warning MAtrix may be none-initialisable because its huge
     //quantum = to - from + 1;
@@ -455,14 +455,14 @@ bool RawModel::writeFiffData(const QString& path)
 //*************************************************************************************************************
 //non-virtual functions
 //private
-void RawModel::loadFiffInfos()
+void RawModel::loadInfos()
 {
     //loads chinfos
     for (qint32 i = 0; i < m_pfiffIO->raw[0]->info.nchan; ++i)
         m_chInfolist.push_back(m_pfiffIO->raw[0]->info.chs[i]);
 
     //loads fiffInfo
-    m_pFiffInfo = std::make_shared<FiffInfo>(m_pfiffIO->raw[0]->info);
+    m_pInfo = std::make_shared<Info>(m_pfiffIO->raw[0]->info);
 }
 
 
@@ -472,7 +472,7 @@ void RawModel::clearModel()
 {
     //FiffIO object
     m_pfiffIO.clear();
-    m_pFiffInfo = std::make_shared<FiffInfo>();
+    m_pInfo = std::make_shared<Info>();
     m_bFileloaded = false;
     m_chInfolist.clear();
 
@@ -648,13 +648,13 @@ void RawModel::markChBad(QModelIndexList chlist, bool status)
     for (int i = 0; i < chlist.size(); ++i) {
         if (chlist[i].column() == 1) { //only process indexes corresponding to column 1 (data)
             if (status) {
-                if (!std::ranges::contains(m_pFiffInfo->bads, m_chInfolist[chlist[i].row()].ch_name))
-                    m_pFiffInfo->bads.push_back(m_chInfolist[chlist[i].row()].ch_name);
+                if (!std::ranges::contains(m_pInfo->bads, m_chInfolist[chlist[i].row()].ch_name))
+                    m_pInfo->bads.push_back(m_chInfolist[chlist[i].row()].ch_name);
                 Log::info("RawModel: {} marked as bad.", m_chInfolist[chlist[i].row()].ch_name);
             } else {
-                if (std::ranges::contains(m_pFiffInfo->bads, m_chInfolist[chlist[i].row()].ch_name)) {
-                    int index = mne::index_of(m_pFiffInfo->bads, m_chInfolist[chlist[i].row()].ch_name);
-                    m_pFiffInfo->bads.erase(m_pFiffInfo->bads.begin() + index);
+                if (std::ranges::contains(m_pInfo->bads, m_chInfolist[chlist[i].row()].ch_name)) {
+                    int index = mne::index_of(m_pInfo->bads, m_chInfolist[chlist[i].row()].ch_name);
+                    m_pInfo->bads.erase(m_pInfo->bads.begin() + index);
                     Log::info("RawModel: {} marked as good.", m_chInfolist[chlist[i].row()].ch_name);
                 }
             }
@@ -904,7 +904,7 @@ void RawModel::undoFilter()
 void RawModel::updateProjections()
 {
     //  Update the SSP projector
-    if (m_pFiffInfo) {
+    if (m_pInfo) {
         if (!m_bFileloaded || !m_pfiffIO || m_pfiffIO->raw.empty()) {
             Log::info("RawModel::updateProjections skipped because raw data is not loaded yet.");
             return;
@@ -912,8 +912,8 @@ void RawModel::updateProjections()
 
         //If a minimum of one projector is active set m_bProjActivated to true so that this model applies the ssp to the incoming data
         bool bProjActivated = false;
-        for (qint32 i = 0; i < std::ssize(this->m_pFiffInfo->projs); ++i) {
-            if (this->m_pFiffInfo->projs[i].active) {
+        for (qint32 i = 0; i < std::ssize(this->m_pInfo->projs); ++i) {
+            if (this->m_pInfo->projs[i].active) {
                 bProjActivated = true;
                 break;
             }
@@ -921,7 +921,7 @@ void RawModel::updateProjections()
 
         if (bProjActivated) {
             MatrixXd matProj;
-            qint32 nproj = this->m_pFiffInfo->make_projector(matProj);
+            qint32 nproj = this->m_pInfo->make_projector(matProj);
             Log::info("updateProjection :: New projection calculated. {}", nproj);
 
             //set columns of matrix to zero depending on bad channels indexes
@@ -931,7 +931,7 @@ void RawModel::updateProjections()
             //        std::cout << "Proj\n";
             //        std::cout << m_matProj.block(0,0,10,10) << std::endl;
 
-            //            qint32 nchan = this->m_pFiffInfo->nchan;
+            //            qint32 nchan = this->m_pInfo->nchan;
             //            qint32 i, k;
 
             //            typedef Eigen::Triplet<double> T;
@@ -971,7 +971,7 @@ void RawModel::updateCompensator(int to)
     //
     //  Update the compensator
     //
-    if (m_pFiffInfo) {
+    if (m_pInfo) {
         if (!m_bFileloaded || !m_pfiffIO || m_pfiffIO->raw.empty()) {
             Log::info("RawModel::updateCompensator skipped because raw data is not loaded yet.");
             return;
@@ -980,12 +980,12 @@ void RawModel::updateCompensator(int to)
         Compensation newComp;
 
         if (to != 0) {
-            this->m_pFiffInfo->make_compensator(0, to, newComp); //Do this always from 0 since we always read new raw data, we never actually perform a multiplication on already existing data
+            this->m_pInfo->make_compensator(0, to, newComp); //Do this always from 0 since we always read new raw data, we never actually perform a multiplication on already existing data
 
             newComp.kind = to;
         }
 
-        this->m_pFiffInfo->set_current_comp(to);
+        this->m_pInfo->set_current_comp(to);
 
         //set compensator for upcoming read raw segement calls
         m_pfiffIO->raw[0]->comp = newComp;

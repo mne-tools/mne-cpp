@@ -212,10 +212,10 @@ public:
     }
 
     //=========================================================================================================
-    /** Returns the FiffInfo shared pointer for the loaded file. */
-    std::shared_ptr<FiffInfo> fiffInfo() const
+    /** Returns the Info shared pointer for the loaded file. */
+    std::shared_ptr<Info> fiffInfo() const
     {
-        return m_pFiffInfo;
+        return m_pInfo;
     }
 
     //=========================================================================================================
@@ -256,7 +256,7 @@ private:
     /**
      * Extracts measurement metadata from the currently loaded raw FIFF file.
      */
-    void loadFiffInfos();
+    void loadInfos();
 
     //=========================================================================================================
     /**
@@ -286,7 +286,7 @@ private:
 
     bool m_bFileloaded;                                      /**< True when a FIFF raw file is loaded. */
     std::vector<ChannelInfo> m_chInfolist;                   /**< Cached channel metadata for the loaded raw file. */
-    std::shared_ptr<FiffInfo> m_pFiffInfo;                   /**< Shared measurement info of the loaded raw file. */
+    std::shared_ptr<Info> m_pInfo;                           /**< Shared measurement info of the loaded raw file. */
     QSharedPointer<mne::FiffIO> m_pfiffIO;                   /**< Legacy FIFF I/O backend used by the table model path. */
     QMap<QString, std::shared_ptr<MNEOperator>> m_Operators; /**< Available processing operators keyed by operator name. */
 
@@ -330,9 +330,9 @@ signals:
     /**
      * Emitted after a raw FIFF file has been loaded successfully.
      *
-     * @param[in]  FiffInfo  Measurement info of the loaded file.
+     * @param[in]  Info  Measurement info of the loaded file.
      */
-    void fileLoaded(std::shared_ptr<FiffInfo>&);
+    void fileLoaded(std::shared_ptr<Info>&);
 
     //=========================================================================================================
     /**

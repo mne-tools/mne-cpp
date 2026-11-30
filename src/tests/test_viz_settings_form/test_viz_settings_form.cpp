@@ -44,7 +44,7 @@
 #include <mne/viz/panels/sphara_panel.h>
 #include <mne/viz/panels/time_frequency_panel.h>
 #include <mne/viz/panels/trigger_detection_panel.h>
-#include <mne/fiff/fiff_info.h>
+#include <mne/core/info.h>
 
 //=============================================================================================================
 // STL INCLUDES
@@ -450,7 +450,7 @@ void test_connectivity_panel()
 
 void test_trigger_detection_panel()
 {
-    mne::FiffInfo info;
+    mne::Info info;
     for (const char* name : {"MEG 0111", "STI 001", "STI 014"}) {
         mne::ChannelInfo channel;
         channel.ch_name = name;

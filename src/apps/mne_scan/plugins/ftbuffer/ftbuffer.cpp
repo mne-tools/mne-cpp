@@ -24,7 +24,7 @@
 #include <mne/acq/devices/acq_devices.h>
 #include <mne/acq/fiff/acq_fiff.h>
 #include <mne/core/digitizer_data.h>
-#include <mne/fiff/fiff_info.h>
+#include <mne/core/info.h>
 #include <scMeas/realtimemultisamplearray.h>
 
 //=============================================================================================================
@@ -101,7 +101,7 @@ bool FtBuffer::start()
         return false;
     }
     m_device = std::move(*device);
-    auto fiffInfo = mne::toFiffInfo(*m_device.stream().info());
+    auto fiffInfo = mne::toInfo(*m_device.stream().info());
     auto reader = m_device.stream().reader(mne::AcqReader::ReadMode::Lossless);
     if (!fiffInfo || !reader) {
         mne::Log::warning("[FtBuffer::start] {}", QString::fromStdString((fiffInfo ? reader.error() : fiffInfo.error()).text()).toStdString());
@@ -110,7 +110,7 @@ bool FtBuffer::start()
     }
 
     //The buffer can hold another measurement on every start, so it is set up here and not in init()
-    auto info = std::make_shared<mne::FiffInfo>(std::move(*fiffInfo));
+    auto info = std::make_shared<mne::Info>(std::move(*fiffInfo));
     if (info->dig.size() > 0) {
         // neuromag2ft puts the acquisition's isotrak, which the HPI plugin fits the coils to
         auto digitizers = std::make_shared<mne::DigitizerData>();
@@ -120,7 +120,7 @@ bool FtBuffer::start()
         digitizers->discard.assign(info->dig.size(), false);
         m_pRTMSA_BufferOutput->measurementData()->setDigitizerData(digitizers);
     }
-    m_pRTMSA_BufferOutput->measurementData()->initFromFiffInfo(info);
+    m_pRTMSA_BufferOutput->measurementData()->initFromInfo(info);
     m_pRTMSA_BufferOutput->measurementData()->setMultiArraySize(1);
 
     if (mne::AcqError e = m_device.start(); !e.ok()) {

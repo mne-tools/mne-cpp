@@ -125,7 +125,7 @@ void TestAnalyzeChannelSelection::publishesTheSelectedChannels()
         std::vector<int> expectedIdx;
         expectedIdx.reserve(wanted.size());
         for (const std::string& name : wanted) {
-            expectedIdx.push_back(static_cast<int>(mne::index_of(raw->getFiffInfo()->ch_names, name)));
+            expectedIdx.push_back(static_cast<int>(mne::index_of(raw->getInfo()->ch_names, name)));
         }
         std::ranges::sort(expectedIdx);
         QCOMPARE(idx, expectedIdx);

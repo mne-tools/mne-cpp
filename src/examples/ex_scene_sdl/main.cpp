@@ -40,7 +40,7 @@
 #include <mne/viz/host/trace_view_client.h>
 #include <mne/core/channel_info.h>
 #include <mne/fiff/fiff_constants.h>
-#include <mne/fiff/fiff_info.h>
+#include <mne/core/info.h>
 #include <mne/viz/panels/average_layout_panel.h>
 #include <mne/viz/panels/channel_selection_panel.h>
 #include <mne/viz/panels/compensator_panel.h>
@@ -122,7 +122,7 @@ int run_average_layout(sdl::SdlHost& host, const TextMetrics& metrics)
     constexpr int kPreStimulus = 100;
     //! [average_layout_panel_usage]
     // An N100-like deflection that grows towards the back of the grid, and a later positive wave
-    auto info = std::make_shared<mne::FiffInfo>();
+    auto info = std::make_shared<mne::Info>();
     Eigen::MatrixXd auditory = Eigen::MatrixXd::Zero(kSensors, kSamples);
     std::vector<AverageLayoutFigure::Channel> selection;
     for (int i = 0; i < kSensors; ++i) {
@@ -182,7 +182,7 @@ int run_spectrum(sdl::SdlHost& host, const TextMetrics& metrics)
     constexpr int kSpectrumChannels = 8;
     constexpr int kBins = 256;
     //! [spectrum_panel_usage]
-    auto info = std::make_shared<mne::FiffInfo>();
+    auto info = std::make_shared<mne::Info>();
     info->sfreq = kSfreq;
     Eigen::MatrixXd spectra(kSpectrumChannels, kBins);
     for (int i = 0; i < kSpectrumChannels; ++i) {

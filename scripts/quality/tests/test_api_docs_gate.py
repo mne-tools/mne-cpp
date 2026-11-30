@@ -39,7 +39,7 @@ generated = _load("check_generated")
 
 REGISTRY = {
     "modules": {"fiff": {"namespace": "mne", "dir_slug": "fiff"}},
-    "classes": [{"name": "FiffInfo", "module": "fiff", "header": "fiff/fiff_info.h", "documented": True}],
+    "classes": [{"name": "Info", "module": "fiff", "header": "core/info.h", "documented": True}],
 }
 EXCLUSIONS = {
     "namespaces": {"std": "Standard library."},
@@ -53,7 +53,7 @@ class AuditTestCase(unittest.TestCase):
         self.xml = Path(tempfile.mkdtemp())
         self.addCleanup(shutil.rmtree, self.xml)
         self.compounds: dict[str, tuple[str, str]] = {}
-        self.add("mne::FiffInfo", "fiff/fiff_info.h")
+        self.add("mne::Info", "core/info.h")
         self.add("mne::FiffTool", "fiff/fiff_tool.h")
         self.add("std::vector", "vector")
         self.add("BrainView", "disp3D/view/brainview.h")
@@ -87,8 +87,8 @@ class TestRegistryAudit(AuditTestCase):
 
     def test_documented_class_missing_from_xml_fails(self) -> None:
         """A documented registry class that Doxygen did not extract."""
-        del self.compounds["mne::FiffInfo"]
-        self.assertIn("registry class 'FiffInfo' is documented but not in the Doxygen XML", self.problems())
+        del self.compounds["mne::Info"]
+        self.assertIn("registry class 'Info' is documented but not in the Doxygen XML", self.problems())
 
     def test_module_namespace_must_exist(self) -> None:
         registry = json.loads(json.dumps(REGISTRY))
@@ -97,8 +97,8 @@ class TestRegistryAudit(AuditTestCase):
                       self.problems(registry))
 
     def test_nested_classes_are_not_public_units(self) -> None:
-        self.add("mne::FiffInfo::Entry", "fiff/fiff_info.h")
-        self.add("mne::FiffInfo::Item", "fiff/fiff_info.h", "struct")
+        self.add("mne::Info::Entry", "core/info.h")
+        self.add("mne::Info::Item", "core/info.h", "struct")
         self.assertEqual([], self.problems())
 
     def test_unregistered_struct_fails(self) -> None:

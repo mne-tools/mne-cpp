@@ -172,7 +172,7 @@ void TestAnalyzeDataLoader::attachesEventFilesToTheRecording()
         QVERIFY2(model, qPrintable(path));
         QVERIFY2(model->rowCount() == 2, qPrintable(path));
         QCOMPARE(model->getFiffModel(), raw);
-        QCOMPARE(model->getSampleFreq(), raw->getFiffInfo()->sfreq);
+        QCOMPARE(model->getSampleFreq(), raw->getInfo()->sfreq);
     }
 }
 

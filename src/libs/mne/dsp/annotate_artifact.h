@@ -60,7 +60,7 @@
 
 namespace mne
 {
-class FiffInfo;
+class Info;
 }
 
 //=============================================================================================================
@@ -119,7 +119,7 @@ struct DSPSHARED_EXPORT AnnotateAmplitudeParams
  */
 DSPSHARED_EXPORT mne::FiffAnnotations annotateMusclZscore(
     const Eigen::MatrixXd& data,
-    const mne::FiffInfo& info,
+    const mne::Info& info,
     double sfreq,
     const AnnotateMusclParams& params = AnnotateMusclParams(),
     Eigen::RowVectorXd* scores = nullptr);
@@ -144,7 +144,7 @@ DSPSHARED_EXPORT mne::FiffAnnotations annotateMusclZscore(
  */
 DSPSHARED_EXPORT mne::FiffAnnotations annotateAmplitude(
     const Eigen::MatrixXd& data,
-    const mne::FiffInfo& info,
+    const mne::Info& info,
     double sfreq,
     const AnnotateAmplitudeParams& params,
     mne::StringList* bads = nullptr);

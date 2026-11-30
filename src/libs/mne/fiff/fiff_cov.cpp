@@ -29,7 +29,7 @@
 #include "fiff_stream.h"
 #include "fiff_raw_data.h"
 #include "fiff_evoked_set.h"
-#include "fiff_info_base.h"
+#include <mne/core/info_base.h>
 #include "fiff_dir_node.h"
 #include "fiff_file.h"
 #include <mne/base/log.h>
@@ -118,7 +118,7 @@ void FiffCov::clear()
 
 FiffCov FiffCov::pick_channels(const StringList& p_include, const StringList& p_exclude)
 {
-    RowVectorXi sel = FiffInfoBase::pick_channels(this->names, p_include, p_exclude);
+    RowVectorXi sel = InfoBase::pick_channels(this->names, p_include, p_exclude);
     FiffCov res; //No deep copy here - since almost everything else is adapted anyway
 
     res.kind = this->kind;
@@ -144,7 +144,7 @@ FiffCov FiffCov::pick_channels(const StringList& p_include, const StringList& p_
 
 //=============================================================================================================
 
-FiffCov FiffCov::prepare_noise_cov(const FiffInfo& p_Info, const StringList& p_ChNames) const
+FiffCov FiffCov::prepare_noise_cov(const Info& p_Info, const StringList& p_ChNames) const
 {
     FiffCov p_NoiseCov(*this);
 
@@ -277,7 +277,7 @@ FiffCov FiffCov::prepare_noise_cov(const FiffInfo& p_Info, const StringList& p_C
 
 //=============================================================================================================
 
-FiffCov FiffCov::regularize(const FiffInfo& p_info, double p_fRegMag, double p_fRegGrad, double p_fRegEeg, bool p_bProj, StringList p_exclude) const
+FiffCov FiffCov::regularize(const Info& p_info, double p_fRegMag, double p_fRegGrad, double p_fRegEeg, bool p_bProj, StringList p_exclude) const
 {
     FiffCov cov(*this);
 
@@ -395,7 +395,7 @@ FiffCov FiffCov::regularize(const FiffInfo& p_info, double p_fRegMag, double p_f
     }
 
     // Put data back in correct locations
-    RowVectorXi idx = FiffInfo::pick_channels(cov.names, info_ch_names, p_exclude);
+    RowVectorXi idx = Info::pick_channels(cov.names, info_ch_names, p_exclude);
     for (std::int32_t i = 0; i < idx.size(); ++i)
         for (std::int32_t j = 0; j < idx.size(); ++j)
             cov.data(idx[i], idx[j]) = C(i, j);
@@ -488,7 +488,7 @@ FiffCov FiffCov::compute_from_epochs(const FiffRawData& raw,
 //=============================================================================================================
 
 FiffCov FiffCov::compute_from_epochs(const std::vector<std::vector<MatrixXd>>& epochs,
-                                     const FiffInfo& info,
+                                     const Info& info,
                                      bool removeMean)
 {
     FiffCov cov;

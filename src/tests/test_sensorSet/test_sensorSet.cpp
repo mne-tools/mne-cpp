@@ -97,18 +97,18 @@ void TestSensorSet::initTestCase()
 
     // Setup for reading the raw data
     FiffRawData raw = FiffRawData((QCoreApplication::applicationDirPath() + "/../resources/data/mne-cpp-test-data/MEG/sample/test_hpiFit_raw.fif").toStdString());
-    std::shared_ptr<FiffInfo> pFiffInfo = std::make_shared<FiffInfo>(raw.info);
+    std::shared_ptr<Info> pInfo = std::make_shared<Info>(raw.info);
 
     // create meg channel list
-    int iNumCh = pFiffInfo->nchan;
+    int iNumCh = pInfo->nchan;
     for (int i = 0; i < iNumCh; ++i) {
-        if (pFiffInfo->chs[i].chpos.coil_type == FIFFV_COIL_BABY_MAG ||
-            pFiffInfo->chs[i].chpos.coil_type == FIFFV_COIL_VV_PLANAR_T1 ||
-            pFiffInfo->chs[i].chpos.coil_type == FIFFV_COIL_VV_PLANAR_T2 ||
-            pFiffInfo->chs[i].chpos.coil_type == FIFFV_COIL_VV_PLANAR_T3) {
+        if (pInfo->chs[i].chpos.coil_type == FIFFV_COIL_BABY_MAG ||
+            pInfo->chs[i].chpos.coil_type == FIFFV_COIL_VV_PLANAR_T1 ||
+            pInfo->chs[i].chpos.coil_type == FIFFV_COIL_VV_PLANAR_T2 ||
+            pInfo->chs[i].chpos.coil_type == FIFFV_COIL_VV_PLANAR_T3) {
             // Check if the sensor is bad, if not append to innerind
-            if (!(std::ranges::contains(pFiffInfo->bads, pFiffInfo->ch_names.at(i)))) {
-                m_lChannels.push_back(pFiffInfo->chs[i]);
+            if (!(std::ranges::contains(pInfo->bads, pInfo->ch_names.at(i)))) {
+                m_lChannels.push_back(pInfo->chs[i]);
             }
         }
     }

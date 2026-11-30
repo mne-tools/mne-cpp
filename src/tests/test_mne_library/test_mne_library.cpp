@@ -32,7 +32,7 @@
 #include <mne/fiff/fiff_evoked.h>
 #include <mne/fiff/fiff_evoked_set.h>
 #include <mne/fiff/fiff_cov.h>
-#include <mne/fiff/fiff_info.h>
+#include <mne/core/info.h>
 #include <mne/core/channel_info.h>
 #include <mne/core/transform.h>
 #include <mne/core/dig_point.h>
@@ -1396,7 +1396,7 @@ void TestMneLibrary::forwardSolution_prepareForward()
 
     FiffCov noise_cov(covPath().toStdString());
 
-    FiffInfo fwdInfo;
+    Info fwdInfo;
     MatrixXd gain;
     FiffCov outCov;
     MatrixXd whitener;
@@ -1589,7 +1589,7 @@ void TestMneLibrary::epochData_pickChannels()
 
 void TestMneLibrary::epochData_average()
 {
-    auto pInfo = std::make_shared<FiffInfo>();
+    auto pInfo = std::make_shared<Info>();
     pInfo->sfreq = 1000.0;
     pInfo->nchan = 3;
     for (int i = 0; i < 3; i++) {
@@ -2061,7 +2061,7 @@ void TestMneLibrary::inverseOp_makeSmallChannelSet()
 
     // Read raw info
     FiffRawData raw(rawPath.toStdString());
-    FiffInfo info = raw.info;
+    Info info = raw.info;
 
     // Read forward solution
     const MNEForwardSolution fwd(fwdPath.toStdU16String());

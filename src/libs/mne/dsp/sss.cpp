@@ -239,7 +239,7 @@ Vector3d SSS::basisGradCart(int l, int m, bool bInternal,
 
 //=============================================================================================================
 
-SSS::Basis SSS::computeBasis(const FiffInfo& fiffInfo, const Params& params)
+SSS::Basis SSS::computeBasis(const Info& fiffInfo, const Params& params)
 {
     Basis basis;
     basis.iOrderIn = params.iOrderIn;
@@ -257,7 +257,7 @@ SSS::Basis SSS::computeBasis(const FiffInfo& fiffInfo, const Params& params)
 
     const int nMeg = static_cast<int>(basis.megChannelIdx.size());
     if (nMeg == 0) {
-        Log::warning("SSS::computeBasis: no MEG channels found in FiffInfo.");
+        Log::warning("SSS::computeBasis: no MEG channels found in Info.");
         return basis;
     }
 

@@ -85,7 +85,7 @@ bool matchesButterflySelection(const mne::ChannelInfo& channelInfo,
     return channelInfo.unit == FIFF_UNIT_T_M;
 }
 
-std::vector<std::string> selectedButterflyChannels(const mne::FiffInfo& info,
+std::vector<std::string> selectedButterflyChannels(const mne::Info& info,
                                                    const QString& selectionText)
 {
     std::vector<std::string> channelNames;
@@ -712,7 +712,7 @@ void AverageWindow::refreshPlots()
                 continue;
             }
 
-            const FiffInfo* fiffInfo = &displayEvoked.info;
+            const Info* fiffInfo = &displayEvoked.info;
             const int channelNumber = mne::index_of(fiffInfo->ch_names, channel.name);
             if (channelNumber != -1) {
                 channel.first_sample = displayEvoked.first;
@@ -920,7 +920,7 @@ bool AverageWindow::populateLayoutFromEvoked(const QModelIndexList& selectedRows
     }
 
     SelectionItem selItem;
-    const mne::FiffInfo& info = firstEvoked->info;
+    const mne::Info& info = firstEvoked->info;
     for (int ch = 0; ch < std::ssize(info.chs); ++ch) {
         const mne::ChannelInfo& chInfo = info.chs[ch];
 

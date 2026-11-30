@@ -18,7 +18,7 @@
 #include <mne/dsp/rt/rt_raw_display.h>
 #include <mne/core/channel_info.h>
 #include <mne/fiff/fiff_constants.h>
-#include <mne/fiff/fiff_info.h>
+#include <mne/core/info.h>
 #include <mne/core/projection.h>
 
 //=============================================================================================================
@@ -46,9 +46,9 @@ namespace
 {
 
 // Three EEG channels and one stimulus channel.
-std::shared_ptr<FiffInfo> makeInfo()
+std::shared_ptr<Info> makeInfo()
 {
-    auto info = std::make_shared<FiffInfo>();
+    auto info = std::make_shared<Info>();
     info->sfreq = 100.0;
     for (int i = 0; i < 4; ++i) {
         ChannelInfo ch;

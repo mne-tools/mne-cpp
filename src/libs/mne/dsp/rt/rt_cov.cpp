@@ -42,7 +42,7 @@ using namespace Eigen;
 // DEFINE MEMBER METHODS
 //=============================================================================================================
 
-RtCov::RtCov(const FiffInfo& info, double halfLife)
+RtCov::RtCov(const Info& info, double halfLife)
 : m_info(info)
 {
     for (int i = 0; i < std::ssize(m_info.chs); ++i) {

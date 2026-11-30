@@ -266,7 +266,7 @@ int main(int argc, char* argv[])
     //! [edf_reader_usage]
     std::unique_ptr<AbstractFormatReader> edf = BidsRawData::create_reader(".edf"); // or construct EDFReader directly
     const bool edfOpen = edf->open(BIDSPath(root, "02", "01", "rest", "eeg", "eeg", ".edf").file_path());
-    const mne::FiffInfo edfInfo = edf->info();
+    const mne::Info edfInfo = edf->info();
     const MatrixXf edfHead = edf->read_raw_segment(0, 201);
     //! [edf_reader_usage]
     // mne.io.read_raw_edf: 25 channels at 128 Hz, 1228 samples, first channel "EEG Fp1"; data[3, 200] = 0.1757724

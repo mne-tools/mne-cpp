@@ -18,7 +18,7 @@
 #include "canvas.h"
 #include "text_metrics.h"
 #include <mne/base/string_utils.h>
-#include <mne/fiff/fiff_info.h>
+#include <mne/core/info.h>
 
 //=============================================================================================================
 // STL INCLUDES
@@ -60,7 +60,7 @@ std::string number(double value)
 // DEFINE MEMBER METHODS
 //=============================================================================================================
 
-void SpectrumFigure::set_info(std::shared_ptr<FiffInfo> info, SpectrumTable::Scale scale)
+void SpectrumFigure::set_info(std::shared_ptr<Info> info, SpectrumTable::Scale scale)
 {
     // A new table, so the frequency axis follows the new scale with the next data
     m_scale = scale;

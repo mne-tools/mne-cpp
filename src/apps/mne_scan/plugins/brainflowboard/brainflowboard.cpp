@@ -22,7 +22,7 @@
 #include <mne/acq/acq_device_registry.h>
 #include <mne/acq/devices/acq_devices.h>
 #include <mne/acq/fiff/acq_fiff.h>
-#include <mne/fiff/fiff_info.h>
+#include <mne/core/info.h>
 #include <scMeas/realtimemultisamplearray.h>
 
 //=============================================================================================================
@@ -110,7 +110,7 @@ bool BrainFlowBoard::start()
         return false;
     }
     m_device = std::move(*device);
-    auto fiffInfo = mne::toFiffInfo(*m_device.stream().info());
+    auto fiffInfo = mne::toInfo(*m_device.stream().info());
     auto reader = m_device.stream().reader(mne::AcqReader::ReadMode::Lossless);
     if (!fiffInfo || !reader) {
         mne::Log::warning("[BrainFlowBoard::start] {}", QString::fromStdString((fiffInfo ? reader.error() : fiffInfo.error()).text()).toStdString());
@@ -119,7 +119,7 @@ bool BrainFlowBoard::start()
     }
 
     //Every board has its own rows, so the output is set up here and not in init()
-    m_pOutput->measurementData()->initFromFiffInfo(std::make_shared<mne::FiffInfo>(std::move(*fiffInfo)));
+    m_pOutput->measurementData()->initFromInfo(std::make_shared<mne::Info>(std::move(*fiffInfo)));
     m_pOutput->measurementData()->setMultiArraySize(1);
     m_pOutput->measurementData()->setVisibility(true);
 

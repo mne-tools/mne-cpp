@@ -1,33 +1,33 @@
 ---
 id: fiff-info
-title: "mne::FiffInfo"
-sidebar_label: FiffInfo
+title: "mne::Info"
+sidebar_label: Info
 sidebar_position: 3
 ---
 
-# FiffInfo
+# Info
 
-**Namespace:** `mne` &nbsp;·&nbsp; **Library:** FIFF Library &nbsp;·&nbsp; **Source:** [`fiff/fiff_info.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/fiff/fiff_info.h)
+**Namespace:** `mne` &nbsp;·&nbsp; **Library:** FIFF Library &nbsp;·&nbsp; **Source:** [`core/info.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/core/info.h)
 
 :::info[Python equivalent]
 `mne.Info` in MNE-Python.
 :::
 
-`#include <mne/fiff/fiff_info.h>`
+`#include <mne/core/info.h>`
 
-<Connections topics={["fiff-io", "ssp"]} context="api" current="FiffInfo" />
+<Connections topics={["fiff-io", "ssp"]} context="api" current="Info" />
 
 ```cpp
-class mne::FiffInfo
+class mne::Info
 ```
 
 Full FIFF measurement info: per-channel descriptors, sampling and filter setup, projectors, compensators, transforms and dig points.
 
-Materializes the union of the tags found in `FIFFB_MEAS` / `FIFFB_MEAS_INFO:` `sfreq`, `lowpass` / `highpass` / `line_freq`, `meas_date`, `experimenter`, `projs` ([`Projection`](/docs/api/fiff/fiff-proj)), `comps` ([`Compensation`](/docs/api/fiff/fiff-ctf-comp)), `dig` ([`DigPoint`](/docs/api/fiff/fiff-dig-point)), `hpi_results` / `hpi_meas`, `dev_head_t` / `ctf_head_t`, plus the [`FiffInfoBase`](/docs/api/fiff/fiff-info-base) channel / bads / sfreq subset. Drop-in counterpart of ``mne.Info`` in MNE-Python.
+Materializes the union of the tags found in `FIFFB_MEAS` / `FIFFB_MEAS_INFO:` `sfreq`, `lowpass` / `highpass` / `line_freq`, `meas_date`, `experimenter`, `projs` ([`Projection`](/docs/api/fiff/fiff-proj)), `comps` ([`Compensation`](/docs/api/fiff/fiff-ctf-comp)), `dig` ([`DigPoint`](/docs/api/fiff/fiff-dig-point)), `hpi_results` / `hpi_meas`, `dev_head_t` / `ctf_head_t`, plus the [`InfoBase`](/docs/api/fiff/fiff-info-base) channel / bads / sfreq subset. Drop-in counterpart of ``mne.Info`` in MNE-Python.
 
 ```cpp title="src/examples/ex_fiff_api/main.cpp"
 FiffRawData raw((dir + "/sample_audvis_trunc_raw.fif").toStdString()); // reads the measurement info, raw data is read on demand
-const FiffInfo& info = raw.info;                                       // channels, sampling rate, bads, projectors, digitizer, transforms
+const Info& info = raw.info;                                       // channels, sampling rate, bads, projectors, digitizer, transforms
 const ChannelInfo& first = info.chs[0];
 const RowVectorXi megPicks = info.pick_types(true, false, false, {}, info.bads); // good MEG channels
 ```
@@ -36,27 +36,27 @@ const RowVectorXi megPicks = info.pick_types(true, false, false, {}, info.bads);
 
 ```mermaid
 classDiagram
-    FiffInfoBase <|-- FiffInfo
-    click FiffInfoBase href "../../fiff/fiff-info-base/"
+    InfoBase <|-- Info
+    click InfoBase href "../../fiff/fiff-info-base/"
 ```
 
 ---
 
 ## Public Methods
 
-### FiffInfo()
+### Info()
 
 Constructors the fiff measurement file information.
 
 ---
 
-### FiffInfo(p_FiffInfo)
+### Info(p_Info)
 
 Copy constructor.
 
 **Parameters:**
 
-- **p_FiffInfo** : *const FiffInfo &*
+- **p_Info** : *const Info &*
   FIFF measurement information which should be copied.
 
 ---
@@ -80,16 +80,16 @@ Every member has value semantics, so the compiler-generated member-wise assignme
 
 **Parameters:**
 
-- **other** : *const [FiffInfo](/docs/api/fiff/fiff-info) &*
+- **other** : *const [Info](/docs/api/fiff/fiff-info) &*
   Object to assign from.
 
 **Returns:**
 
-- *[FiffInfo](/docs/api/fiff/fiff-info) &* — reference to this object.
+- *[Info](/docs/api/fiff/fiff-info) &* — reference to this object.
 
 ---
 
-### ~FiffInfo()
+### ~Info()
 
 Destroys the fiff measurement file information.
 
@@ -189,7 +189,7 @@ Pick desired channels from measurement info
 
 **Returns:**
 
-- *[FiffInfo](/docs/api/fiff/fiff-info)* — Info modified according to sel.
+- *[Info](/docs/api/fiff/fiff-info)* — Info modified according to sel.
 
 ---
 
@@ -227,7 +227,7 @@ Prints class contents.
 
 mne_set_current_comp
 
-Consider taking the member function of `set_current_comp(fiff_int_t value)`, when compensation should be applied to the channels of [`FiffInfo`](/docs/api/fiff/fiff-info)
+Consider taking the member function of `set_current_comp(fiff_int_t value)`, when compensation should be applied to the channels of [`Info`](/docs/api/fiff/fiff-info)
 
 Set the current compensation value in the channel info structures
 
@@ -295,9 +295,9 @@ DSP real-time workers: averaging, covariance, noise spectrum, connectivity, HPI 
 
 ````cpp title="src/examples/ex_dsp_rt/main.cpp, line 94"
 /** Two MEG magnetometers and one stimulus channel at @p sfreq. */
-std::shared_ptr<FiffInfo> makeInfo(double sfreq)
+std::shared_ptr<Info> makeInfo(double sfreq)
 {
-    std::shared_ptr<FiffInfo> info = std::make_shared<FiffInfo>();
+    std::shared_ptr<Info> info = std::make_shared<Info>();
     info->sfreq = sfreq;
     for (const QString& name : {QStringLiteral("MEG 0111"), QStringLiteral("MEG 0121"), QStringLiteral("STI 014")}) {
         ChannelInfo ch;
@@ -318,7 +318,7 @@ FIFF library: measurement info, channels, digitizer, transforms, projectors, cov
  *
  * @param[in] info   The measurement info.
  */
-void write_sensor_figure(const FiffInfo& info)
+void write_sensor_figure(const Info& info)
 {
     using namespace mne::viz;
     if (!FigureWriter::enabled()) {
@@ -336,9 +336,9 @@ void write_sensor_figure(const FiffInfo& info)
 Artifact detection and repair with the dsp library on a recording with planted defects.
 
 ````cpp title="src/examples/ex_dsp_artifacts/main.cpp, line 100"
-FiffInfo makeInfo()
+Info makeInfo()
 {
-    FiffInfo info;
+    Info info;
     info.sfreq = kSFreq;
     for (int i = 0; i < kEeg + 2; ++i) {
         ChannelInfo ch;

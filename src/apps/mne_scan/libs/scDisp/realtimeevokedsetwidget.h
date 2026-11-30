@@ -46,7 +46,7 @@ class RealTimeSampleArrayChInfo;
 
 namespace mne
 {
-class FiffInfo;
+class Info;
 }
 
 namespace mne::viz::qt
@@ -159,7 +159,7 @@ private:
     std::shared_ptr<mne::viz::ChannelSelectionPanel> m_pChannelSelection; /**< Picks the channels to show. */
     std::shared_ptr<mne::viz::qt::PanelWidget> m_pChannelSelectionView;   /**< Window of the channel selection. */
     std::shared_ptr<mne::viz::qt::ChannelInfoModel> m_pChannelInfoModel;  /**< Channel info model. */
-    std::shared_ptr<mne::FiffInfo> m_pFiffInfo;                           /**< FiffInfo, which is used instead of ListChInfo*/
+    std::shared_ptr<mne::Info> m_pInfo;                                   /**< Info, which is used instead of ListChInfo*/
     std::shared_ptr<mne::viz::AverageLayoutPanel> m_pAverageLayout;       /**< 2D layout of the averages. */
     QPointer<mne::viz::qt::PanelWidget> m_pAverageLayoutView;             /**< 2D layout view for plotting averages*/
     std::shared_ptr<mne::viz::ButterflyPanel> m_pButterfly;               /**< Butterfly plot of the averages. */

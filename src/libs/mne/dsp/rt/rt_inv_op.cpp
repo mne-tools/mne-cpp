@@ -54,14 +54,14 @@ using namespace Eigen;
 // DEFINE MEMBER METHODS
 //=============================================================================================================
 
-RtInvOp::RtInvOp(const FiffInfo& info, MNEForwardSolution forward)
+RtInvOp::RtInvOp(const Info& info, MNEForwardSolution forward)
 : RtInvOp(info, std::move(forward), Settings{})
 {
 }
 
 //=============================================================================================================
 
-RtInvOp::RtInvOp(const FiffInfo& info, MNEForwardSolution forward, Settings settings)
+RtInvOp::RtInvOp(const Info& info, MNEForwardSolution forward, Settings settings)
 : m_info(info)
 , m_forward(std::move(forward))
 , m_settings(settings)

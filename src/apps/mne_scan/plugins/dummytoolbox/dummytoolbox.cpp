@@ -149,10 +149,10 @@ void DummyToolbox::update(mne::scan::Measurement::SPtr pMeasurement)
 {
     if (QSharedPointer<RealTimeMultiSampleArray> pRTMSA = pMeasurement.dynamicCast<RealTimeMultiSampleArray>()) {
         //Fiff information
-        if (!m_pFiffInfo) {
-            m_pFiffInfo = pRTMSA->info();
+        if (!m_pInfo) {
+            m_pInfo = pRTMSA->info();
 
-            m_pOutput->measurementData()->initFromFiffInfo(m_pFiffInfo);
+            m_pOutput->measurementData()->initFromInfo(m_pInfo);
             m_pOutput->measurementData()->setMultiArraySize(1);
         }
 
@@ -175,7 +175,7 @@ void DummyToolbox::update(mne::scan::Measurement::SPtr pMeasurement)
 
 void DummyToolbox::initPluginControlWidgets()
 {
-    if (m_pFiffInfo) {
+    if (m_pInfo) {
         std::vector<std::unique_ptr<QWidget>> controlWidgets;
 
         // The plugin's control widget
@@ -196,7 +196,7 @@ void DummyToolbox::run()
     MatrixXd matData;
 
     // Wait for Fiff Info
-    while (!m_pFiffInfo) {
+    while (!m_pInfo) {
         if (isInterruptionRequested()) {
             return;
         }

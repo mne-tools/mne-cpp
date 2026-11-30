@@ -26,9 +26,9 @@ using namespace Eigen;
 namespace
 {
 
-std::shared_ptr<FiffInfo> makeSyntheticInfo(double sfreq = 0.0)
+std::shared_ptr<Info> makeSyntheticInfo(double sfreq = 0.0)
 {
-    std::shared_ptr<FiffInfo> info(new FiffInfo);
+    std::shared_ptr<Info> info(new Info);
     info->sfreq = sfreq;
 
     for (int i = 0; i < 2; ++i) {
@@ -193,7 +193,7 @@ private slots:
 
     void needsMeasurementInfo()
     {
-        RtCov cov{FiffInfo()};
+        RtCov cov{Info()};
         cov.update(MatrixXd::Ones(2, 10));
         QVERIFY(!cov.covariance());
     }

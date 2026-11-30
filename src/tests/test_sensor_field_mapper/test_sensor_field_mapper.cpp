@@ -14,7 +14,7 @@
 
 #include <mne/fiff/fiff_constants.h>
 #include <mne/core/dig_point.h>
-#include <mne/fiff/fiff_info.h>
+#include <mne/core/info.h>
 #include <mne/fiff/fiff_raw_data.h>
 #include <mne/fiff/fiff_evoked.h>
 #include <mne/viz/brain/brainsurface.h>
@@ -153,7 +153,7 @@ void TestSensorFieldMapper::contourStep()
 
 void TestSensorFieldMapper::sphereFit()
 {
-    FiffInfo emptyInfo;
+    Info emptyInfo;
     float radius = -1.0f;
     const Vector3f fallback = SensorFieldMapper::fitSphereOrigin(emptyInfo, &radius);
     QVERIFY((fallback - Vector3f(0.0f, 0.0f, 0.04f)).norm() < 1.0e-7f);
@@ -169,7 +169,7 @@ void TestSensorFieldMapper::sphereFit()
         Vector3f(0.0f, 0.0f, expectedRadius),
         Vector3f(0.0f, 0.0f, -expectedRadius)};
 
-    FiffInfo info;
+    Info info;
     for (int i = 0; i < 6; ++i) {
         const int kind = i < 3 ? FIFFV_POINT_EXTRA : FIFFV_POINT_EEG;
         info.dig.push_back(makeDigPoint(kind, center + offsets[i]));

@@ -99,7 +99,7 @@ void EventWindow::initMVCSettings()
 {
     //Set fiffInfo and first/last sample in the event model
     auto fiffInfo = m_pMainWindow->dataWindow()->fiffInfo();
-    m_pEventModel->setFiffInfo(fiffInfo);
+    m_pEventModel->setInfo(fiffInfo);
     m_pEventModel->setFirstLastSample(m_pMainWindow->dataWindow()->firstSample(),
                                       m_pMainWindow->dataWindow()->lastSample());
 

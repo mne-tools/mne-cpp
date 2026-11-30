@@ -343,7 +343,7 @@ Writes `annotations` as an MNE-Python annotations block (FIFFB_MNE_ANNOTATIONS):
   Onsets in seconds since `origTime`, or since the first sample without it.
 
 - **origTime** : *const fiff_int_t **
-  orig_time as seconds and microseconds (e.g. `FiffInfo::meas_date`), or nullptr.
+  orig_time as seconds and microseconds (e.g. `Info::meas_date`), or nullptr.
 
 **Returns:**
 
@@ -357,7 +357,7 @@ Writes a FIFFB_DEVICE block; nothing for an empty `device`.
 
 **Parameters:**
 
-- **device** : *const [FiffDeviceInfo](/docs/api/fiff/fiff-device-info) &*
+- **device** : *const [DeviceInfo](/docs/api/fiff/fiff-device-info) &*
   The acquisition device.
 
 **Returns:**
@@ -457,7 +457,7 @@ Read the measurement info Source is assumed to be an open fiff file.
 - **p_Node** : *const std::shared_ptr&lt; [FiffDirNode](/docs/api/fiff/fiff-dir-node) &gt; &*
   The node of interest.
 
-- **p_Info** : *[FiffInfo](/docs/api/fiff/fiff-info) &*
+- **p_Info** : *[Info](/docs/api/fiff/fiff-info) &*
   The read measurement info.
 
 - **p_NodeInfo** : *std::shared_ptr&lt; [FiffDirNode](/docs/api/fiff/fiff-dir-node) &gt; &*
@@ -480,7 +480,7 @@ Read light measurement info from forward operator.
 - **p_Node** : *const std::shared_ptr&lt; [FiffDirNode](/docs/api/fiff/fiff-dir-node) &gt; &*
   The node of interest.
 
-- **p_InfoForward** : *[FiffInfoBase](/docs/api/fiff/fiff-info-base) &*
+- **p_InfoForward** : *[InfoBase](/docs/api/fiff/fiff-info-base) &*
   The read light measurement info.
 
 **Returns:**
@@ -780,13 +780,13 @@ Writes fiff id If the id argument is missing it will be generated here.
 
 ---
 
-### write_info_base(p_FiffInfoBase)
+### write_info_base(p_InfoBase)
 
 Write measurement info stored in forward solution.
 
 **Parameters:**
 
-- **p_FiffInfoBase** : *const [FiffInfoBase](/docs/api/fiff/fiff-info-base) &*
+- **p_InfoBase** : *const [InfoBase](/docs/api/fiff/fiff-info-base) &*
   The measurement info.
 
 **Returns:**
@@ -1173,7 +1173,7 @@ function [fid,cals] = fiff_start_writing_raw(name,info,sel)
 - **path** : *const std::filesystem::path &*
   The file to create.
 
-- **info** : *const [FiffInfo](/docs/api/fiff/fiff-info) &*
+- **info** : *const [Info](/docs/api/fiff/fiff-info) &*
   The measurement info block of the source file.
 
 - **cals** : *Eigen::RowVectorXd &*
@@ -1205,7 +1205,7 @@ in memory.
 - **bytes** : *std::unique_ptr&lt; [ByteStream](/docs/api/base/byte-stream) &gt;*
   Where to write; the returned stream owns them.
 
-- **info** : *const [FiffInfo](/docs/api/fiff/fiff-info) &*
+- **info** : *const [Info](/docs/api/fiff/fiff-info) &*
   The measurement info block of the source file.
 
 - **cals** : *Eigen::RowVectorXd &*
@@ -1278,7 +1278,7 @@ Read a FIFF file from a memory buffer with a chosen byte order and summarise its
  * @param[in] stream   The opened stream.
  * @param[in] info     Its measurement info.
  */
-void write_byte_order_figure(FiffStream& stream, const FiffInfo& info)
+void write_byte_order_figure(FiffStream& stream, const Info& info)
 {
     const std::vector<std::shared_ptr<FiffDirNode>> blocks = stream.dirtree()->dir_tree_find(FIFFB_RAW_DATA);
     if (blocks.empty() || info.nchan <= 0 || info.sfreq <= 0.0) {

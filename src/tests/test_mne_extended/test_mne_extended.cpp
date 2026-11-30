@@ -306,8 +306,8 @@ private slots:
 
     void epochDataList_checkForArtifact()
     {
-        // Create a synthetic FiffInfo with one MEG channel
-        FiffInfo info;
+        // Create a synthetic Info with one MEG channel
+        Info info;
         ChannelInfo ch;
         ch.ch_name = "MEG 0001";
         ch.kind = FIFFV_MEG_CH;
@@ -341,7 +341,7 @@ private slots:
     void epochDataList_average()
     {
         // Create synthetic epochs and average
-        FiffInfo info;
+        Info info;
         ChannelInfo ch;
         ch.ch_name = "MEG 0001";
         ch.kind = FIFFV_MEG_CH;

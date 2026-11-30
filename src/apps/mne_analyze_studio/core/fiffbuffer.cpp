@@ -100,7 +100,7 @@ const mne::FiffRawData& FiffBuffer::rawData() const
 
 void FiffBuffer::loadHeaderMetadata()
 {
-    const mne::FiffInfo& info = m_rawData.info;
+    const mne::Info& info = m_rawData.info;
 
     QJsonArray channels;
     for (const std::string& channelName : info.ch_names) {

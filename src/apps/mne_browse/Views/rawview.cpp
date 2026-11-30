@@ -16,7 +16,7 @@
 
 #include "rawview.h"
 
-#include <mne/fiff/fiff_info.h>
+#include <mne/core/info.h>
 #include <mne/viz/backends/qt/kit/surfaceview.h>
 #include <mne/viz/backends/qt/plots/helpers/scenepainter.h>
 #include <mne/viz/backends/qt/viewers/helpers/channeldatamodel.h>
@@ -150,7 +150,7 @@ void RawView::showRulerMenu(const TraceBrowserClient::RulerMenu& request)
 
 //=============================================================================================================
 
-void RawView::init(const std::shared_ptr<mne::FiffInfo>& pInfo)
+void RawView::init(const std::shared_ptr<mne::Info>& pInfo)
 {
     m_pModel->init(pInfo);
     if (pInfo) {

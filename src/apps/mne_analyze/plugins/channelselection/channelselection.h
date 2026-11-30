@@ -62,7 +62,7 @@ class SelectionItem;
 
 namespace mne
 {
-class FiffInfo;
+class Info;
 }
 
 //=============================================================================================================
@@ -122,7 +122,7 @@ private slots:
 private:
     //=========================================================================================================
     /**
-     * Receives new model and updates stored FiffInfo
+     * Receives new model and updates stored Info
      *
      * @param[in] pNewModel    new loaded model.
      */
@@ -140,9 +140,9 @@ private:
     /**
      * Sets up channel info model and Channel selection view / subsequently updates with new fiff info
      *
-     * @param[in] pFiffInfo    FiffInfo for currently loaded file.
+     * @param[in] pInfo    Info for currently loaded file.
      */
-    void setFiffSettings(std::shared_ptr<mne::FiffInfo> pFiffInfo);
+    void setFiffSettings(std::shared_ptr<mne::Info> pInfo);
 
     QPointer<mne::analyze::Communicator> m_pCommu; /**< To broadcast signals. */
 
@@ -151,7 +151,7 @@ private:
     std::shared_ptr<mne::viz::ChannelSelectionPanel> m_pChannelSelection; /**< Picks the channels to be displayed. */
     QPointer<mne::viz::qt::PanelWidget> m_pChannelSelectionView;          /**< Controls of the channel selection, owned by the control widget; its layout figure sits in the view. */
     std::shared_ptr<mne::viz::qt::ChannelInfoModel> m_pChannelInfoModel;  /**< Hold channel info - needed to initialize channelselectionview. */
-    std::shared_ptr<mne::FiffInfo> m_pFiffInfo;                           /**< Hold Information baout currently loaded file. */
+    std::shared_ptr<mne::Info> m_pInfo;                                   /**< Hold Information baout currently loaded file. */
 
     std::shared_ptr<mne::viz::ApplyToPanel> m_pApplyTo; /**< Chooses the views the selection applies to. */
 

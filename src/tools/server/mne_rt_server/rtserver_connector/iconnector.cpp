@@ -50,7 +50,7 @@ void IConnector::setRawBufferCallback(RawBufferCallback callback)
 
 //=============================================================================================================
 
-void IConnector::remitMeasInfo(std::int32_t ID, const mne::FiffInfo& p_info)
+void IConnector::remitMeasInfo(std::int32_t ID, const mne::Info& p_info)
 {
     MeasInfoCallback callback;
     {

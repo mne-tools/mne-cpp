@@ -25,7 +25,7 @@
 #include <mne/viz/backends/qt/kit/panelwidget.h>
 #include <mne/viz/panels/project_panel.h>
 #include <scMeas/realtimemultisamplearray.h>
-#include <mne/fiff/fiff_info.h>
+#include <mne/core/info.h>
 #include <mne/fiff/fiff_stream.h>
 
 //=============================================================================================================
@@ -183,8 +183,8 @@ void WriteToFile::update(mne::scan::Measurement::SPtr pMeasurement)
 {
     if (QSharedPointer<RealTimeMultiSampleArray> pRTMSA = pMeasurement.dynamicCast<RealTimeMultiSampleArray>()) {
         //Check if the fiff info was inititalized
-        if (!m_pFiffInfo) {
-            m_pFiffInfo = pRTMSA->info();
+        if (!m_pInfo) {
+            m_pInfo = pRTMSA->info();
         }
 
         if (!m_bPluginControlWidgetsInit) {
@@ -214,7 +214,7 @@ void WriteToFile::update(mne::scan::Measurement::SPtr pMeasurement)
 
 void WriteToFile::initPluginControlWidgets()
 {
-    if (m_pFiffInfo) {
+    if (m_pInfo) {
         std::vector<std::unique_ptr<QWidget>> controlWidgets;
 
         QSettings settings("MNECPP");
@@ -373,12 +373,12 @@ void WriteToFile::toggleRecordingFile()
     } else {
         m_iSplitCount = 0;
 
-        if (!m_pFiffInfo) {
-            popUp("FiffInfo missing!");
+        if (!m_pInfo) {
+            popUp("Info missing!");
             return;
         }
 
-        if (m_pFiffInfo->dev_head_t.trans.isIdentity()) {
+        if (m_pInfo->dev_head_t.trans.isIdentity()) {
             int ret = popUpYesNo("It seems that no HPI fitting was performed. This is your last chance!",
                                  "Do you want to continue without HPI fitting?");
             if (ret == QMessageBox::No)
@@ -396,14 +396,14 @@ void WriteToFile::toggleRecordingFile()
         }
 
         //Set all projectors to zero before writing to file because we always write the raw data
-        for (int i = 0; i < std::ssize(m_pFiffInfo->projs); i++) {
-            m_pFiffInfo->projs[i].active = false;
+        for (int i = 0; i < std::ssize(m_pInfo->projs); i++) {
+            m_pInfo->projs[i].active = false;
         }
 
         //Start/Prepare writing process. Actual writing is done in run() method.
         m_mutex.lock();
         m_pOutfid = FiffStream::start_writing_raw(m_qFileOut.fileName().toStdU16String(),
-                                                  *m_pFiffInfo,
+                                                  *m_pInfo,
                                                   m_mCals);
         if (!m_pOutfid) {
             m_mutex.unlock();
@@ -463,7 +463,7 @@ void WriteToFile::splitRecordingFile()
     m_qFileOut.setFileName(nextFileName);
     MatrixXi sel;
     m_pOutfid = FiffStream::start_writing_raw(m_qFileOut.fileName().toStdU16String(),
-                                              *m_pFiffInfo,
+                                              *m_pInfo,
                                               m_mCals,
                                               sel,
                                               false);

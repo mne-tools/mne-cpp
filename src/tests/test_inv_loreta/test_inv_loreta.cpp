@@ -23,7 +23,7 @@
 #include <mne/fiff/fiff_evoked.h>
 #include <mne/fiff/fiff_evoked_set.h>
 #include <mne/fiff/fiff_cov.h>
-#include <mne/fiff/fiff_info.h>
+#include <mne/core/info.h>
 
 #include <mne/mne/mne.h>
 #include <mne/mne/mne_inverse_operator.h>
@@ -68,7 +68,7 @@ private:
     QString m_sDataPath;        /**< Path to the test data directory. */
     MNEForwardSolution m_fwd;   /**< Forward solution loaded for data-driven tests. */
     FiffCov m_noiseCov;         /**< Noise covariance matrix loaded for data-driven tests. */
-    FiffInfo m_info;            /**< Measurement info loaded from the raw file. */
+    Info m_info;                /**< Measurement info loaded from the raw file. */
     MNEInverseOperator m_invOp; /**< Inverse operator pre-computed in initTestCase. */
     bool m_bDataLoaded;         /**< True if all required test data was successfully loaded. */
 

@@ -16,7 +16,7 @@
  *
  * Backs the @c FIFFV_COORD_DEVICE / @c FIFFV_COORD_HEAD /
  * @c FIFFV_COORD_MRI / @c FIFFV_COORD_HPI transforms threaded through
- * @ref FiffInfo and through ``-trans.fif'' files.
+ * @ref Info and through ``-trans.fif'' files.
  */
 
 //=============================================================================================================

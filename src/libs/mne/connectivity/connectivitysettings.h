@@ -24,7 +24,7 @@
  * The container also stores the spectral-domain parameters (sampling rate,
  * FFT length, taper window name) and the 3D node positions used to lay out
  * the resulting @ref mne::Network - the latter can be sourced either from a
- * @c FiffInfo channel set (sensor space) or from a forward solution and
+ * @c Info channel set (sensor space) or from a forward solution and
  * @c FsSurfaceSet pair (source space).
  */
 
@@ -69,7 +69,7 @@ class FsSurfaceSet;
 
 namespace mne
 {
-class FiffInfo;
+class Info;
 }
 
 //=============================================================================================================
@@ -94,7 +94,7 @@ namespace mne
  * metric runs first. Cross-trial sums accumulate in @ref m_intermediateSumData
  * so that a second metric run on the same data set reuses those sums and
  * skips the FFT pass entirely. Node positions can be derived from a
- * @c FiffInfo (sensor space) or from a forward solution + @c FsSurfaceSet
+ * @c Info (sensor space) or from a forward solution + @c FsSurfaceSet
  * (source space) and are propagated into the resulting @ref Network nodes.
  *
  * @brief Aggregates trial data, spectral cache and node geometry shared by all @c mne_connectivity metrics.
@@ -210,7 +210,7 @@ public:
 
     const std::string& getWindowType() const;
 
-    void setNodePositions(const mne::FiffInfo& fiffInfo,
+    void setNodePositions(const mne::Info& fiffInfo,
                           const Eigen::RowVectorXi& picks);
 
     void setNodePositions(const mne::MNEForwardSolution& forwardSolution,

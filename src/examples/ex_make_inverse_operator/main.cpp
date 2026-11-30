@@ -378,7 +378,7 @@ int main(int argc, char* argv[])
     MNEForwardSolution t_forwardEeg(parser.value(fwdEEGOption).toStdU16String(), {.surf_ori = true});
 
     // make an M/EEG, MEG-only, and EEG-only inverse operators
-    FiffInfo info = evoked.info;
+    Info info = evoked.info;
 
     MNEInverseOperator inverse_operator_meeg(info, t_forwardMeeg, noise_cov, 0.2f, 0.8f);
     MNEInverseOperator inverse_operator_meg(info, t_forwardMeg, noise_cov, 0.2f, 0.8f);

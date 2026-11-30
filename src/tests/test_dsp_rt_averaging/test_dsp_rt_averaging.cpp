@@ -19,7 +19,7 @@
 #include <mne/dsp/rt/rt_filter.h>
 #include <mne/dsp/rt/rt_detect_trigger.h>
 
-#include <mne/fiff/fiff_info.h>
+#include <mne/core/info.h>
 #include <mne/core/channel_info.h>
 #include <mne/fiff/fiff_constants.h>
 #include <mne/fiff/fiff_cov.h>
@@ -35,10 +35,10 @@ using namespace mne;
 using namespace MNEBROWSE;
 using namespace Eigen;
 
-// Helper to create a minimal synthetic FiffInfo
-static std::shared_ptr<FiffInfo> createSyntheticFiffInfo(int nChannels, float sfreq)
+// Helper to create a minimal synthetic Info
+static std::shared_ptr<Info> createSyntheticInfo(int nChannels, float sfreq)
 {
-    std::shared_ptr<FiffInfo> info = std::make_shared<FiffInfo>();
+    std::shared_ptr<Info> info = std::make_shared<Info>();
     info->sfreq = sfreq;
 
     for (int i = 0; i < nChannels; ++i) {
@@ -174,7 +174,7 @@ private slots:
     void rtAveraging_baselineAndTimes()
     {
         // 1 kHz, trigger row 1; pre-stimulus 1.0 on the MEG channel, post-stimulus k for epoch k = 1..4
-        std::shared_ptr<FiffInfo> info = createSyntheticFiffInfo(1, 1000.0f);
+        std::shared_ptr<Info> info = createSyntheticInfo(1, 1000.0f);
         RtAveraging averaging(info, {.pre_stim = 20, .post_stim = 80, .trigger_channel = 1, .averages = 10, .baseline = std::pair(-0.020f, -0.005f)});
         for (int k = 1; k <= 4; ++k) {
             MatrixXd block = MatrixXd::Zero(2, 200);
@@ -210,7 +210,7 @@ private slots:
 
     void rtAveraging_settingsKeepOrDropTheEpochs()
     {
-        std::shared_ptr<FiffInfo> info = createSyntheticFiffInfo(1, 1000.0f);
+        std::shared_ptr<Info> info = createSyntheticInfo(1, 1000.0f);
         RtAveraging averaging(info, {.pre_stim = 10, .post_stim = 40, .trigger_channel = 1, .averages = 3});
         for (int k = 1; k <= 3; ++k) {
             MatrixXd block = MatrixXd::Zero(2, 200);
@@ -247,7 +247,7 @@ private slots:
     void rtAveraging_countsEveryOnsetOnce()
     {
         // The MEG channel carries the onset sample, so each epoch averages to its own trigger time
-        std::shared_ptr<FiffInfo> info = createSyntheticFiffInfo(1, 1000.0f);
+        std::shared_ptr<Info> info = createSyntheticInfo(1, 1000.0f);
         RtAveraging averaging(info, {.pre_stim = 5, .post_stim = 60, .trigger_channel = 1, .averages = 100});
         MatrixXd stream = MatrixXd::Zero(2, 1000);
         stream.row(0) = RowVectorXd::LinSpaced(1000, 0.0, 999.0);
@@ -273,7 +273,7 @@ private slots:
 
     void rtAveraging_skipsIncompleteAndRejectedEpochs()
     {
-        std::shared_ptr<FiffInfo> info = createSyntheticFiffInfo(1, 1000.0f);
+        std::shared_ptr<Info> info = createSyntheticInfo(1, 1000.0f);
         RtAveraging averaging(info, {.pre_stim = 20, .post_stim = 30, .trigger_channel = 1, .averages = 10, .reject = {{"mag", 4e-12}}});
         MatrixXd stream = MatrixXd::Zero(2, 400);
         // The first onset lacks pre-stimulus data, the second carries a 5 pT jump
@@ -293,7 +293,7 @@ private slots:
     void rtAveraging_movingWindowStaysExact()
     {
         // A long run of a short window must equal the mean of the newest epochs
-        std::shared_ptr<FiffInfo> info = createSyntheticFiffInfo(1, 1000.0f);
+        std::shared_ptr<Info> info = createSyntheticInfo(1, 1000.0f);
         RtAveraging averaging(info, {.pre_stim = 0, .post_stim = 10, .trigger_channel = 1, .averages = 3});
         std::seed_seq seed{7}; // fixed on purpose: the check needs reproducible amplitudes
         std::mt19937 gen(seed);
@@ -312,11 +312,11 @@ private slots:
     }
 
     //=========================================================================
-    // FiffInfo synthetic - coverage for FiffInfo methods
+    // Info synthetic - coverage for Info methods
     //=========================================================================
     void fiffInfo_syntheticChannels()
     {
-        std::shared_ptr<FiffInfo> info = createSyntheticFiffInfo(20, 1000.0f);
+        std::shared_ptr<Info> info = createSyntheticInfo(20, 1000.0f);
         QCOMPARE(info->nchan, 21); // 20 MEG + 1 STI
         QVERIFY(qFuzzyCompare(info->sfreq, 1000.0f));
     }
@@ -329,7 +329,7 @@ private slots:
         if (!hasData())
             QSKIP("No test data");
         FiffRawData raw((m_sDataPath + "/MEG/sample/sample_audvis_trunc_raw.fif").toStdString());
-        std::shared_ptr<FiffInfo> info = std::make_shared<FiffInfo>(raw.info);
+        std::shared_ptr<Info> info = std::make_shared<Info>(raw.info);
         const int stiIdx = mne::index_of(info->ch_names, "STI 014");
         QVERIFY(stiIdx >= 0);
         MatrixXd data, times;

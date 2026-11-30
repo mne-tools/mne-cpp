@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: BSD-3-Clause
  * Copyright (c) 2012-2026 MNE-CPP Authors
  *
- * @file     fiff_info_base.cpp
+ * @file     info_base.cpp
  * @author   Christoph Dinh <christoph.dinh@mne-cpp.org>;
  *           Matti Hamalainen <msh@nmr.mgh.harvard.edu>;
  *           Florian Schlembach <fschlembach@web.de>;
@@ -12,7 +12,7 @@
  *           Juan GPC <jgarciaprieto@mgh.harvard.edu>
  * @since    0.1.0
  * @date     July 2012
- * @brief    Implementation of @ref FiffInfoBase: stripped measurement info (channels, sfreq, bads, dev_head_t) shared by every FIFF container.
+ * @brief    Implementation of @ref InfoBase: stripped measurement info (channels, sfreq, bads, dev_head_t) shared by every FIFF container.
  *
  * Used directly by realtime streams and by trimmed evoked / epoched
  * fragments that do not carry the full acquisition metadata.
@@ -22,9 +22,9 @@
 // INCLUDES
 //=============================================================================================================
 
-#include "fiff_info_base.h"
+#include "info_base.h"
 
-#include <mne/core/channel_name.h>
+#include "channel_name.h"
 #include <mne/base/log.h>
 #include <mne/base/string_utils.h>
 
@@ -36,7 +36,6 @@
 #include <iostream>
 #include <regex>
 #include <algorithm>
-#include <fstream>
 #include <unordered_map>
 #include <unordered_set>
 #include <stdexcept>
@@ -53,7 +52,7 @@ using namespace Eigen;
 // DEFINE MEMBER METHODS
 //=============================================================================================================
 
-FiffInfoBase::FiffInfoBase()
+InfoBase::InfoBase()
 : filename("")
 , nchan(-1)
 {
@@ -61,22 +60,22 @@ FiffInfoBase::FiffInfoBase()
 
 //=============================================================================================================
 
-FiffInfoBase::FiffInfoBase(const FiffInfoBase& p_FiffInfoBase)
-: filename(p_FiffInfoBase.filename)
-, bads(p_FiffInfoBase.bads)
-, meas_id(FiffId(p_FiffInfoBase.meas_id))
-, nchan(p_FiffInfoBase.nchan)
-, chs(p_FiffInfoBase.chs)
-, ch_names(p_FiffInfoBase.ch_names)
-, dev_head_t(p_FiffInfoBase.dev_head_t)
-, ctf_head_t(p_FiffInfoBase.ctf_head_t)
-, all_coord_trans(p_FiffInfoBase.all_coord_trans)
+InfoBase::InfoBase(const InfoBase& p_InfoBase)
+: filename(p_InfoBase.filename)
+, bads(p_InfoBase.bads)
+, meas_id(p_InfoBase.meas_id)
+, nchan(p_InfoBase.nchan)
+, chs(p_InfoBase.chs)
+, ch_names(p_InfoBase.ch_names)
+, dev_head_t(p_InfoBase.dev_head_t)
+, ctf_head_t(p_InfoBase.ctf_head_t)
+, all_coord_trans(p_InfoBase.all_coord_trans)
 {
 }
 
 //=============================================================================================================
 
-FiffInfoBase::~FiffInfoBase()
+InfoBase::~InfoBase()
 {
 }
 
@@ -118,7 +117,7 @@ std::string channelTypeName(const ChannelInfo& ch)
 
 //=============================================================================================================
 
-std::string FiffInfoBase::channel_type(std::int32_t idx) const
+std::string InfoBase::channel_type(std::int32_t idx) const
 {
     std::string type = channelTypeName(this->chs[idx]);
     if (type.empty())
@@ -128,21 +127,21 @@ std::string FiffInfoBase::channel_type(std::int32_t idx) const
 
 //=============================================================================================================
 
-int FiffInfoBase::channelIndex(std::string_view name) const
+int InfoBase::channelIndex(std::string_view name) const
 {
     return channel_index(ch_names, name);
 }
 
 //=============================================================================================================
 
-bool FiffInfoBase::isBad(std::string_view name) const
+bool InfoBase::isBad(std::string_view name) const
 {
     return has_channel(bads, name);
 }
 
 //=============================================================================================================
 
-std::map<std::string, std::vector<int>> FiffInfoBase::channel_indices_by_type(const std::vector<int>& picks) const
+std::map<std::string, std::vector<int>> InfoBase::channel_indices_by_type(const std::vector<int>& picks) const
 {
     std::map<std::string, std::vector<int>> byType;
     for (const char* type : {"grad", "mag", "ref_meg", "eeg", "csd", "seeg", "dbs", "ecog", "eog", "emg", "ecg", "resp", "bio",
@@ -162,7 +161,7 @@ std::map<std::string, std::vector<int>> FiffInfoBase::channel_indices_by_type(co
 
 //=============================================================================================================
 
-RowVectorXi FiffInfoBase::pick_data_channels(const StringList& exclude) const
+RowVectorXi InfoBase::pick_data_channels(const StringList& exclude) const
 {
     static const std::vector<std::string_view> dataTypes{"mag", "grad", "ref_meg", "eeg", "csd", "seeg", "ecog", "dbs", "hbo", "hbr"};
     std::vector<int> picks;
@@ -177,7 +176,7 @@ RowVectorXi FiffInfoBase::pick_data_channels(const StringList& exclude) const
 
 //=============================================================================================================
 
-RowVectorXi FiffInfoBase::pick_channels_regexp(const StringList& ch_names, const std::string& regexp)
+RowVectorXi InfoBase::pick_channels_regexp(const StringList& ch_names, const std::string& regexp)
 {
     // Like re.match in Python: anchored at the start only
     const std::regex re(regexp);
@@ -191,10 +190,10 @@ RowVectorXi FiffInfoBase::pick_channels_regexp(const StringList& ch_names, const
 
 //=============================================================================================================
 
-void FiffInfoBase::clear()
+void InfoBase::clear()
 {
     filename = "";
-    meas_id.clear();
+    meas_id = InfoId();
     nchan = -1;
     chs.clear();
     ch_names.clear();
@@ -206,13 +205,13 @@ void FiffInfoBase::clear()
 
 //=============================================================================================================
 
-RowVectorXi FiffInfoBase::pick_types(const std::string& meg, bool eeg, bool stim, const StringList& include, const StringList& exclude) const
+RowVectorXi InfoBase::pick_types(const std::string& meg, bool eeg, bool stim, const StringList& include, const StringList& exclude) const
 {
     // A default-constructed info has nchan -1; count the channels actually present.
     const std::int32_t nchPresent = static_cast<std::int32_t>(this->chs.size());
     RowVectorXi pick = RowVectorXi::Zero(nchPresent);
 
-    fiff_int_t kind;
+    std::int32_t kind;
     std::int32_t k;
     for (k = 0; k < nchPresent; ++k) {
         kind = this->chs[k].kind;
@@ -245,21 +244,21 @@ RowVectorXi FiffInfoBase::pick_types(const std::string& meg, bool eeg, bool stim
 
     RowVectorXi sel;
     if (p != 0)
-        sel = FiffInfoBase::pick_channels(this->ch_names, myinclude, exclude);
+        sel = InfoBase::pick_channels(this->ch_names, myinclude, exclude);
 
     return sel;
 }
 
 //=============================================================================================================
 
-RowVectorXi FiffInfoBase::pick_types(bool meg, bool eeg, bool stim, const StringList& include, const StringList& exclude) const
+RowVectorXi InfoBase::pick_types(bool meg, bool eeg, bool stim, const StringList& include, const StringList& exclude) const
 {
     return this->pick_types(std::string(meg ? "all" : ""), eeg, stim, include, exclude);
 }
 
 //=============================================================================================================
 
-RowVectorXi FiffInfoBase::pick_channels(const StringList& ch_names, const StringList& include, const StringList& exclude)
+RowVectorXi InfoBase::pick_channels(const StringList& ch_names, const StringList& include, const StringList& exclude)
 {
     RowVectorXi sel = RowVectorXi::Zero(static_cast<Index>(ch_names.size()));
     std::unordered_set<std::string> selected;
@@ -277,9 +276,9 @@ RowVectorXi FiffInfoBase::pick_channels(const StringList& ch_names, const String
 
 //=============================================================================================================
 
-FiffInfoBase FiffInfoBase::pick_info(const RowVectorXi* sel) const
+InfoBase InfoBase::pick_info(const RowVectorXi* sel) const
 {
-    FiffInfoBase res = *this; //new FiffInfo(this);
+    InfoBase res = *this; //new Info(this);
     if (sel == nullptr)
         return res;
 
@@ -300,14 +299,14 @@ FiffInfoBase FiffInfoBase::pick_info(const RowVectorXi* sel) const
 }
 //=============================================================================================================
 
-void FiffInfoBase::mne_read_meg_comp_eeg_ch_info(std::vector<ChannelInfo>& megp,
-                                                 int& nmegp,
-                                                 std::vector<ChannelInfo>& meg_compp,
-                                                 int& nmeg_compp,
-                                                 std::vector<ChannelInfo>& eegp,
-                                                 int& neegp,
-                                                 mne::Transform& meg_head_t,
-                                                 FiffId& idp) const
+void InfoBase::mne_read_meg_comp_eeg_ch_info(std::vector<ChannelInfo>& megp,
+                                             int& nmegp,
+                                             std::vector<ChannelInfo>& meg_compp,
+                                             int& nmeg_compp,
+                                             std::vector<ChannelInfo>& eegp,
+                                             int& neegp,
+                                             mne::Transform& meg_head_t,
+                                             InfoId& idp) const
 {
     for (int k = 0; k < nchan; k++) {
         if (chs[k].kind == FIFFV_MEG_CH) {
@@ -327,7 +326,7 @@ void FiffInfoBase::mne_read_meg_comp_eeg_ch_info(std::vector<ChannelInfo>& megp,
 
 //=============================================================================================================
 
-StringList FiffInfoBase::get_channel_types()
+StringList InfoBase::get_channel_types()
 {
     StringList types;
     for (const ChannelInfo& ch : chs) {
@@ -339,30 +338,3 @@ StringList FiffInfoBase::get_channel_types()
 }
 
 //=============================================================================================================
-
-bool FiffInfoBase::readBadChannelsFromFile(const std::string& name, StringList& listOut)
-{
-    if (name.empty()) {
-        listOut.clear();
-        return true;
-    }
-    std::ifstream file(mne::path_from_utf8(name));
-    if (!file) {
-        mne::Log::critical("Cannot open bad channel file: {}", name);
-        return false;
-    }
-    StringList list;
-    std::string line;
-    while (std::getline(file, line)) {
-        const std::string_view trimmed = mne::trimmed(line);
-        if (trimmed.empty() || trimmed.front() == '#')
-            continue;
-        list.emplace_back(trimmed);
-    }
-    if (file.bad()) {
-        mne::Log::critical("Error reading bad channel file: {}", name);
-        return false;
-    }
-    listOut = std::move(list);
-    return true;
-}

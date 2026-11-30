@@ -184,7 +184,7 @@ Trace view in an SDL3 window, without Qt: mne_scene's view and software renderer
 
 ````cpp title="src/examples/ex_scene_sdl/main.cpp, line 124"
 // An N100-like deflection that grows towards the back of the grid, and a later positive wave
-auto info = std::make_shared<mne::FiffInfo>();
+auto info = std::make_shared<mne::Info>();
 Eigen::MatrixXd auditory = Eigen::MatrixXd::Zero(kSensors, kSamples);
 std::vector<AverageLayoutFigure::Channel> selection;
 for (int i = 0; i < kSensors; ++i) {

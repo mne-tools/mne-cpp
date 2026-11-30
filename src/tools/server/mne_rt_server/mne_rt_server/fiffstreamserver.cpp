@@ -250,7 +250,7 @@ void FiffStreamServer::stopMeasFiffStreamClient(std::int32_t ID)
 
 //=============================================================================================================
 
-void FiffStreamServer::forwardMeasInfo(std::int32_t ID, const FiffInfo& p_fiffInfo)
+void FiffStreamServer::forwardMeasInfo(std::int32_t ID, const Info& p_fiffInfo)
 {
     const std::scoped_lock lock(m_clientsMutex);
     for (const auto& [id, client] : m_qClientList) {

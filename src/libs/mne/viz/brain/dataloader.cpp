@@ -79,7 +79,7 @@ DataLoader::SensorLoadResult DataLoader::loadSensors(const std::filesystem::path
     if (!std::filesystem::exists(fifPath, error))
         return result;
 
-    FiffInfo info;
+    Info info;
     DigPointSet digSet;
     FiffStream stream(fifPath);
 

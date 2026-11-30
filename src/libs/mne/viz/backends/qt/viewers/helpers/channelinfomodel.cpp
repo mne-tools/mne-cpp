@@ -25,7 +25,7 @@
 
 #include "mneoperator.h"
 #include <mne/base/string_utils.h>
-#include <mne/fiff/fiff_info.h>
+#include <mne/core/info.h>
 
 //=============================================================================================================
 // QT INCLUDES
@@ -56,18 +56,18 @@ using namespace mne;
 // DEFINE MEMBER METHODS
 //=============================================================================================================
 
-ChannelInfoModel::ChannelInfoModel(std::shared_ptr<FiffInfo>& pFiffInfo, QObject* parent)
+ChannelInfoModel::ChannelInfoModel(std::shared_ptr<Info>& pInfo, QObject* parent)
 : QAbstractTableModel(parent)
-, m_pFiffInfo(pFiffInfo)
+, m_pInfo(pInfo)
 {
-    setFiffInfo(m_pFiffInfo);
+    setInfo(m_pInfo);
 }
 
 //=============================================================================================================
 
 ChannelInfoModel::ChannelInfoModel(QObject* parent)
 : QAbstractTableModel(parent)
-, m_pFiffInfo(std::make_shared<FiffInfo>())
+, m_pInfo(std::make_shared<Info>())
 {
 }
 
@@ -208,12 +208,12 @@ bool ChannelInfoModel::setData(const QModelIndex& /*index*/, const QVariant& /*v
 
 //=============================================================================================================
 
-void ChannelInfoModel::setFiffInfo(std::shared_ptr<FiffInfo>& pFiffInfo)
+void ChannelInfoModel::setInfo(std::shared_ptr<Info>& pInfo)
 {
     beginResetModel();
 
-    m_pFiffInfo = pFiffInfo;
-    m_table.set_info(m_pFiffInfo);
+    m_pInfo = pInfo;
+    m_table.set_info(m_pInfo);
 
     endResetModel();
 
@@ -297,7 +297,7 @@ void ChannelInfoModel::clearModel()
 {
     beginResetModel();
 
-    m_pFiffInfo = std::make_shared<FiffInfo>();
+    m_pInfo = std::make_shared<Info>();
     m_table.clear();
 
     endResetModel();

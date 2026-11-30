@@ -59,7 +59,7 @@
 
 namespace mne
 {
-class FiffInfo;
+class Info;
 class ChannelInfo;
 }
 
@@ -299,11 +299,11 @@ public:
 
     //=========================================================================================================
     /**
-     * @brief getFiffInfo
+     * @brief getInfo
      *
-     * @return Shared Pointer pointing to m_pFiffInfo.
+     * @return Shared Pointer pointing to m_pInfo.
      */
-    std::shared_ptr<mne::FiffInfo> getFiffInfo() const;
+    std::shared_ptr<mne::Info> getInfo() const;
 
     //=========================================================================================================
     /**
@@ -627,7 +627,7 @@ private:
 
     // fiff stuff
     QSharedPointer<mne::FiffIO> m_pFiffIO;           /**< Fiff IO. */
-    std::shared_ptr<mne::FiffInfo> m_pFiffInfo;      /**< Fiff info of whole fiff file. */
+    std::shared_ptr<mne::Info> m_pInfo;              /**< Fiff info of whole fiff file. */
     std::vector<mne::ChannelInfo> m_ChannelInfoList; /**< List of ChannelInfo objects that holds the corresponding channels information. */
 
     std::map<int, float> m_qMapChScaling; /**< Channel scaling map. */
@@ -758,8 +758,8 @@ inline float FiffRawViewModel::getSamplingFrequency() const
 {
     float fFreq;
 
-    if (m_pFiffInfo) {
-        fFreq = m_pFiffInfo->sfreq;
+    if (m_pInfo) {
+        fFreq = m_pInfo->sfreq;
     } else {
         fFreq = 0;
     }

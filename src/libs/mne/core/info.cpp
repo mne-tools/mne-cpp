@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: BSD-3-Clause
  * Copyright (c) 2012-2026 MNE-CPP Authors
  *
- * @file     fiff_info.cpp
+ * @file     info.cpp
  * @author   Christoph Dinh <christoph.dinh@mne-cpp.org>;
  *           Florian Schlembach <fschlembach@web.de>;
  *           Limin Sun <liminsun@nmr.mgh.harvard.edu>;
@@ -13,7 +13,7 @@
  *           Gabriel Motta <gabrielbenmotta@gmail.com>
  * @since    0.1.0
  * @date     October 2012
- * @brief    Implementation of @ref FiffInfo: read / write of FIFFB_MEAS / FIFFB_MEAS_INFO and the channel-picking, projector and compensator surgery.
+ * @brief    Implementation of @ref Info: read / write of FIFFB_MEAS / FIFFB_MEAS_INFO and the channel-picking, projector and compensator surgery.
  *
  * Drop-in counterpart of @c mne.Info; carries everything needed to
  * interpret a continuous, epoched or evoked data matrix.
@@ -23,11 +23,9 @@
 // INCLUDES
 //=============================================================================================================
 
-#include "fiff_info.h"
+#include "info.h"
 
-#include <mne/core/channel_name.h>
-#include "fiff_file.h"
-#include "fiff_stream.h"
+#include "channel_name.h"
 #include <mne/base/log.h>
 #include <mne/base/string_utils.h>
 
@@ -56,8 +54,8 @@ using namespace Eigen;
 // DEFINE MEMBER METHODS
 //=============================================================================================================
 
-FiffInfo::FiffInfo()
-: FiffInfoBase() //nchan(-1)
+Info::Info()
+: InfoBase() //nchan(-1)
 , sfreq(-1.0)
 , linefreq(-1.0)
 , highpass(-1.0)
@@ -73,46 +71,46 @@ FiffInfo::FiffInfo()
 
 //=============================================================================================================
 
-FiffInfo::FiffInfo(const FiffInfo& p_FiffInfo)
-: FiffInfoBase(p_FiffInfo)
-, file_id(p_FiffInfo.file_id)
-, sfreq(p_FiffInfo.sfreq)
-, linefreq(p_FiffInfo.linefreq)
-, highpass(p_FiffInfo.highpass)
-, lowpass(p_FiffInfo.lowpass)
-, proj_id(p_FiffInfo.proj_id)
-, proj_name(p_FiffInfo.proj_name)
-, xplotter_layout(p_FiffInfo.xplotter_layout)
-, experimenter(p_FiffInfo.experimenter)
-, description(p_FiffInfo.description)
-, utc_offset(p_FiffInfo.utc_offset)
-, gantry_angle(p_FiffInfo.gantry_angle)
-, dev_ctf_t(p_FiffInfo.dev_ctf_t)
-, dig(p_FiffInfo.dig)
-, dig_trans(p_FiffInfo.dig_trans)
-, projs(p_FiffInfo.projs)
-, comps(p_FiffInfo.comps)
-, acq_pars(p_FiffInfo.acq_pars)
-, acq_stim(p_FiffInfo.acq_stim)
-, hpi_coil_freqs(p_FiffInfo.hpi_coil_freqs)
-, device_info(p_FiffInfo.device_info)
+Info::Info(const Info& p_Info)
+: InfoBase(p_Info)
+, file_id(p_Info.file_id)
+, sfreq(p_Info.sfreq)
+, linefreq(p_Info.linefreq)
+, highpass(p_Info.highpass)
+, lowpass(p_Info.lowpass)
+, proj_id(p_Info.proj_id)
+, proj_name(p_Info.proj_name)
+, xplotter_layout(p_Info.xplotter_layout)
+, experimenter(p_Info.experimenter)
+, description(p_Info.description)
+, utc_offset(p_Info.utc_offset)
+, gantry_angle(p_Info.gantry_angle)
+, dev_ctf_t(p_Info.dev_ctf_t)
+, dig(p_Info.dig)
+, dig_trans(p_Info.dig_trans)
+, projs(p_Info.projs)
+, comps(p_Info.comps)
+, acq_pars(p_Info.acq_pars)
+, acq_stim(p_Info.acq_stim)
+, hpi_coil_freqs(p_Info.hpi_coil_freqs)
+, device_info(p_Info.device_info)
 {
-    meas_date[0] = p_FiffInfo.meas_date[0];
-    meas_date[1] = p_FiffInfo.meas_date[1];
+    meas_date[0] = p_Info.meas_date[0];
+    meas_date[1] = p_Info.meas_date[1];
 }
 
 //=============================================================================================================
 
-FiffInfo::~FiffInfo()
+Info::~Info()
 {
 }
 
 //=============================================================================================================
 
-void FiffInfo::clear()
+void Info::clear()
 {
-    FiffInfoBase::clear();
-    file_id = FiffId();
+    InfoBase::clear();
+    file_id = InfoId();
     meas_date[0] = -1;
     meas_date[1] = 0;
     sfreq = -1.0;
@@ -134,12 +132,12 @@ void FiffInfo::clear()
     acq_pars = "";
     acq_stim = "";
     hpi_coil_freqs.clear();
-    device_info = FiffDeviceInfo();
+    device_info = DeviceInfo();
 }
 
 //=============================================================================================================
 
-std::int32_t FiffInfo::get_current_comp()
+std::int32_t Info::get_current_comp()
 {
     std::int32_t comp = 0;
     std::int32_t first_comp = -1;
@@ -159,7 +157,7 @@ std::int32_t FiffInfo::get_current_comp()
 
 //=============================================================================================================
 
-bool FiffInfo::make_compensator(fiff_int_t from, fiff_int_t to, Compensation& ctf_comp, bool exclude_comp_chs) const
+bool Info::make_compensator(std::int32_t from, std::int32_t to, Compensation& ctf_comp, bool exclude_comp_chs) const
 {
     MatrixXd C1, C2, comp_tmp;
 
@@ -229,7 +227,7 @@ bool FiffInfo::make_compensator(fiff_int_t from, fiff_int_t to, Compensation& ct
 
 //=============================================================================================================
 
-bool FiffInfo::make_compensator(fiff_int_t kind, MatrixXd& this_comp) const //private method
+bool Info::make_compensator(std::int32_t kind, MatrixXd& this_comp) const //private method
 {
     const NamedMatrix* this_data = nullptr;
     MatrixXd presel, postsel;
@@ -285,15 +283,15 @@ bool FiffInfo::make_compensator(fiff_int_t kind, MatrixXd& this_comp) const //pr
             return true;
         }
     }
-    this_comp = defaultMatrixXd;
+    this_comp = MatrixXd::Constant(1, 1, -1);
     return false;
 }
 
 //=============================================================================================================
 
-FiffInfo FiffInfo::pick_info(const RowVectorXi& sel) const
+Info Info::pick_info(const RowVectorXi& sel) const
 {
-    FiffInfo res = *this; //new FiffInfo(this);
+    Info res = *this; //new Info(this);
     if (sel.size() == 0)
         return res;
 
@@ -315,11 +313,11 @@ FiffInfo FiffInfo::pick_info(const RowVectorXi& sel) const
 
 //=============================================================================================================
 
-std::vector<ChannelInfo> FiffInfo::set_current_comp(std::vector<ChannelInfo>& listChannelInfo, fiff_int_t value)
+std::vector<ChannelInfo> Info::set_current_comp(std::vector<ChannelInfo>& listChannelInfo, std::int32_t value)
 {
     std::vector<ChannelInfo> newList;
     std::int32_t k;
-    fiff_int_t coil_type;
+    std::int32_t coil_type;
 
     for (k = 0; k < std::ssize(listChannelInfo); ++k)
         newList.push_back(listChannelInfo[k]);
@@ -336,172 +334,7 @@ std::vector<ChannelInfo> FiffInfo::set_current_comp(std::vector<ChannelInfo>& li
 
 //=============================================================================================================
 
-bool FiffInfo::readMegEegChannels(const std::string& name,
-                                  bool do_meg,
-                                  bool do_eeg,
-                                  const StringList& bads,
-                                  std::vector<ChannelInfo>& chsp,
-                                  int& nmegp,
-                                  int& neegp)
-{
-    FiffStream stream(name);
-
-    if (!stream.open())
-        return false;
-
-    FiffInfo info;
-    std::shared_ptr<FiffDirNode> infoNode;
-    if (!stream.read_meas_info(stream.dirtree(), info, infoNode)) {
-        Log::critical("{} : could not read measurement info", name);
-        stream.close();
-        return false;
-    }
-    stream.close();
-
-    std::vector<ChannelInfo> meg;
-    std::vector<ChannelInfo> eeg;
-
-    for (int k = 0; k < std::ssize(info.chs); k++) {
-        if (mne::has_channel(bads, info.chs[k].ch_name))
-            continue;
-        if (do_meg && info.chs[k].kind == FIFFV_MEG_CH)
-            meg.push_back(info.chs[k]);
-        else if (do_eeg && info.chs[k].isValidEeg())
-            eeg.push_back(info.chs[k]);
-    }
-
-    chsp.clear();
-    chsp.reserve(meg.size() + eeg.size());
-    chsp.insert(chsp.end(), meg.begin(), meg.end());
-    chsp.insert(chsp.end(), eeg.begin(), eeg.end());
-
-    nmegp = static_cast<int>(meg.size());
-    neegp = static_cast<int>(eeg.size());
-    return true;
-}
-
-//=============================================================================================================
-
-void FiffInfo::writeToStream(FiffStream& stream) const
-{
-    //
-    //   We will always write floats
-    //
-    fiff_int_t data_type = 4;
-    std::vector<ChannelInfo> chsToWrite(this->chs.begin(), this->chs.begin() + this->nchan);
-
-    fiff_int_t nchanToWrite = static_cast<int>(chsToWrite.size());
-
-    //
-    // write the essentials
-    //
-    stream.start_block(FIFFB_MEAS); //4
-    stream.write_id(FIFF_BLOCK_ID); //5
-    if (this->meas_id.version != -1) {
-        stream.write_id(FIFF_PARENT_BLOCK_ID, this->meas_id); //6
-    }
-    //
-    //    Measurement info
-    //
-    stream.start_block(FIFFB_MEAS_INFO); //7
-
-    //
-    //    Blocks from the original -> skip this
-    //
-    //        std::vector<fiff_int_t> blocks;
-    //        blocks << FIFFB_SUBJECT << FIFFB_HPI_MEAS << FIFFB_HPI_RESULT << FIFFB_ISOTRAK << FIFFB_PROCESSING_HISTORY;
-    bool have_hpi_result = false;
-    bool have_isotrak = false;
-    //
-    //    megacq parameters
-    //
-    if (!this->acq_pars.empty() || !this->acq_stim.empty()) {
-        stream.start_block(FIFFB_DACQ_PARS);
-        if (!this->acq_pars.empty())
-            stream.write_string(FIFF_DACQ_PARS, this->acq_pars);
-
-        if (!this->acq_stim.empty())
-            stream.write_string(FIFF_DACQ_STIM, this->acq_stim);
-
-        stream.end_block(FIFFB_DACQ_PARS);
-    }
-    stream.write_device_info(this->device_info);
-    //
-    //    Coordinate transformations if the HPI result block was not there
-    //
-    if (!have_hpi_result) {
-        if (!this->dev_head_t.empty())
-            stream.write_coord_trans(this->dev_head_t);
-
-        if (!this->ctf_head_t.empty())
-            stream.write_coord_trans(this->ctf_head_t);
-    }
-    //
-    //    Polhemus data
-    //
-    if (this->dig.size() > 0 && !have_isotrak) {
-        stream.start_block(FIFFB_ISOTRAK);
-        for (std::int32_t k = 0; k < std::ssize(this->dig); ++k)
-            stream.write_dig_point(this->dig[k]);
-
-        stream.end_block(FIFFB_ISOTRAK);
-    }
-    //
-    //    Projectors
-    //
-    stream.write_proj(this->projs);
-    //
-    //    CTF compensation info
-    //
-    stream.write_ctf_comp(this->comps);
-    //
-    //    Bad channels
-    //
-    if (this->bads.size() > 0) {
-        stream.start_block(FIFFB_MNE_BAD_CHANNELS);
-        stream.write_name_list(FIFF_MNE_CH_NAME_LIST, this->bads);
-        stream.end_block(FIFFB_MNE_BAD_CHANNELS);
-    }
-    //
-    //    General
-    //
-    stream.write_float(FIFF_SFREQ, &this->sfreq);
-    if (this->linefreq >= 0.0f)
-        stream.write_float(FIFF_LINE_FREQ, &this->linefreq);
-    stream.write_float(FIFF_HIGHPASS, &this->highpass);
-    stream.write_float(FIFF_LOWPASS, &this->lowpass);
-    stream.write_string(FIFF_EXPERIMENTER, this->experimenter);
-    stream.write_string(FIFF_DESCRIPTION, this->description);
-    stream.write_string(FIFF_UTC_OFFSET, this->utc_offset);
-    stream.write_string(FIFF_PROJ_NAME, this->proj_name);
-    stream.write_int(FIFF_PROJ_ID, &this->proj_id);
-    stream.write_int(FIFF_GANTRY_ANGLE, &this->gantry_angle);
-    stream.write_int(FIFF_NCHAN, &nchanToWrite);
-    stream.write_int(FIFF_DATA_PACK, &data_type);
-    if (this->meas_date[0] != -1)
-        stream.write_int(FIFF_MEAS_DATE, this->meas_date, 2);
-    //
-    //    Channel info
-    //
-    MatrixXd cals(1, nchanToWrite);
-
-    for (std::int32_t k = 0; k < nchanToWrite; ++k) {
-        //
-        //    Scan numbers may have been messed up
-        //
-        chsToWrite[k].scanNo = k + 1;                        //+1 because
-                                                             //        chs[k].range  = 1.0f;//Why? -> cause its already calibrated through reading
-        cals(0, k) = static_cast<double>(chsToWrite[k].cal); //ToDo whats going on with cals?
-        stream.write_ch_info(chsToWrite[k]);
-    }
-    //
-    //
-    stream.end_block(FIFFB_MEAS_INFO);
-}
-
-//=============================================================================================================
-
-void FiffInfo::print() const
+void Info::print() const
 {
     Log::info("Sample frequency: {}", sfreq);
     Log::info("LineFreq: {} | Highpass: {} | Lowpass: {}", linefreq, highpass, lowpass);

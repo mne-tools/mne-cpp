@@ -35,7 +35,7 @@
 #include <mne/mne/mne_global.h>
 #include <mne/mne/mne_surface_patch.h>
 #include <mne/core/channel_name.h>
-#include <mne/fiff/fiff_info.h>
+#include <mne/core/info.h>
 #include <mne/fiff/fiff_cov.h>
 #include <mne/core/transform.h>
 #include <mne/fiff/fiff_raw_data.h>
@@ -297,7 +297,7 @@ private slots:
         int nSources = 6;
         MatrixXd gain = MatrixXd::Random(nSensors, nSources);
 
-        FiffInfo info;
+        Info info;
         info.nchan = nSensors;
         for (int i = 0; i < nSensors; ++i) {
             ChannelInfo ch;
@@ -518,7 +518,7 @@ private slots:
             solData.row_names.push_back(QString("CH%1").arg(i).toStdString());
         fwd.sol = solData;
 
-        FiffInfo info;
+        Info info;
         info.nchan = nSensors;
         for (int i = 0; i < nSensors; ++i) {
             ChannelInfo ch;

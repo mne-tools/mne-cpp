@@ -455,7 +455,7 @@ std::unique_ptr<MatrixXf> FwdFieldMap::computeMegMapping(
     const MatrixX3f& vertices,
     const MatrixX3f& normals,
     const Vector3f& origin,
-    const mne::FiffInfo& info,
+    const mne::Info& info,
     const StringList& chNames,
     float intrad,
     float miss)
@@ -510,7 +510,7 @@ std::unique_ptr<MatrixXf> FwdFieldMap::computeEegMapping(
     const FwdCoilSet& coils,
     const MatrixX3f& vertices,
     const Vector3f& origin,
-    const mne::FiffInfo& info,
+    const mne::Info& info,
     const StringList& chNames,
     float intrad,
     float miss)

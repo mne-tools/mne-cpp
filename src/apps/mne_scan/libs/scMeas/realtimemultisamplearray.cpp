@@ -19,7 +19,7 @@
 #include "realtimemultisamplearray.h"
 
 #include <mne/base/log.h>
-#include <mne/fiff/fiff_info.h>
+#include <mne/core/info.h>
 #include <mne/core/digitizer_data.h>
 
 //=============================================================================================================
@@ -44,7 +44,7 @@ using namespace Eigen;
 
 RealTimeMultiSampleArray::RealTimeMultiSampleArray(QObject* parent)
 : Measurement(QMetaType::fromName("RealTimeMultiSampleArray::SPtr").id(), parent)
-, m_pFiffInfo_orig(nullptr)
+, m_pInfo_orig(nullptr)
 , m_pDigitizerData_orig(nullptr)
 , m_fSamplingRate(0)
 , m_iMultiArraySize(10)
@@ -79,39 +79,39 @@ void RealTimeMultiSampleArray::init(QList<RealTimeSampleArrayChInfo>& chInfo)
 
 //=============================================================================================================
 
-void RealTimeMultiSampleArray::initFromFiffInfo(const std::shared_ptr<mne::FiffInfo>& pFiffInfo)
+void RealTimeMultiSampleArray::initFromInfo(const std::shared_ptr<mne::Info>& pInfo)
 {
     QMutexLocker locker(&m_qMutex);
     m_qListChInfo.clear();
     m_bChInfoIsInit = false;
 
-    for (qint32 i = 0; i < pFiffInfo->nchan; ++i) {
+    for (qint32 i = 0; i < pInfo->nchan; ++i) {
         RealTimeSampleArrayChInfo initChInfo;
-        initChInfo.setChannelName(QString::fromStdString(pFiffInfo->chs[i].ch_name));
+        initChInfo.setChannelName(QString::fromStdString(pInfo->chs[i].ch_name));
 
         // set channel Unit
-        initChInfo.setUnit(pFiffInfo->chs[i].unit);
+        initChInfo.setUnit(pInfo->chs[i].unit);
 
         //Treat stimulus channels different
-        if (pFiffInfo->chs[i].kind == FIFFV_STIM_CH) {
+        if (pInfo->chs[i].kind == FIFFV_STIM_CH) {
             //            initChInfo.setUnit("");
             initChInfo.setMinValue(0);
             initChInfo.setMaxValue(1.0e6);
         }
 
         // set channel Kind
-        initChInfo.setKind(pFiffInfo->chs[i].kind);
+        initChInfo.setKind(pInfo->chs[i].kind);
 
         // set channel coil
-        initChInfo.setCoil(pFiffInfo->chs[i].chpos.coil_type);
+        initChInfo.setCoil(pInfo->chs[i].chpos.coil_type);
 
         m_qListChInfo.append(initChInfo);
     }
 
     //Sampling rate
-    m_fSamplingRate = pFiffInfo->sfreq;
+    m_fSamplingRate = pInfo->sfreq;
 
-    m_pFiffInfo_orig = pFiffInfo;
+    m_pInfo_orig = pInfo;
 
     m_bChInfoIsInit = true;
 }

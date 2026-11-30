@@ -20,7 +20,7 @@
  * endian-swap helpers in @ref fiff_byte_swap.h, and assembles the
  * directory and block tree on the way in. The high-level methods then
  * trade tag streams for typed objects: @ref mne::FiffStream::read_meas_info "read_meas_info" returns a
- * @ref mne::FiffInfo, @c read_raw_data returns a @ref mne::FiffRawData,
+ * @ref mne::Info, @c read_raw_data returns a @ref mne::FiffRawData,
  * @ref mne::FiffEvoked::read "FiffEvoked::read" returns a @ref mne::FiffEvoked, @ref mne::FiffStream::read_cov "read_cov" returns a
  * @ref mne::FiffCov, etc. On the writing side @ref mne::FiffStream::start_writing_raw "start_writing_raw",
  * @ref mne::FiffStream::write_tag "write_tag", @ref mne::FiffStream::write_int "write_int" / @ref mne::FiffStream::write_float "write_float" /
@@ -82,8 +82,8 @@ class FiffStream;
 class FiffTag;
 class Compensation;
 class FiffRawData;
-class FiffInfo;
-class FiffInfoBase;
+class Info;
+class InfoBase;
 class FiffCov;
 class Projection;
 class FiffEvokedSet;
@@ -94,7 +94,7 @@ class ChannelPosition;
 class Transform;
 class DigitizerData;
 class FiffAnnotations;
-struct FiffDeviceInfo;
+struct DeviceInfo;
 
 //=============================================================================================================
 /**
@@ -339,7 +339,7 @@ public:
      * float, descriptions as a colon-separated list, channel names and extras as JSON.
      *
      * @param[in] annotations   Onsets in seconds since @p origTime, or since the first sample without it.
-     * @param[in] origTime      orig_time as seconds and microseconds (e.g. FiffInfo::meas_date), or nullptr.
+     * @param[in] origTime      orig_time as seconds and microseconds (e.g. Info::meas_date), or nullptr.
      *
      * @return The position of the block start.
      */
@@ -353,7 +353,7 @@ public:
      *
      * @return The position of the block start, or -1 if nothing was written.
      */
-    fiff_long_t write_device_info(const FiffDeviceInfo& device);
+    fiff_long_t write_device_info(const DeviceInfo& device);
 
     //=========================================================================================================
     /**
@@ -423,7 +423,7 @@ public:
      *
      * @return true if successful.
      */
-    bool read_meas_info(const std::shared_ptr<FiffDirNode>& p_Node, FiffInfo& p_Info, std::shared_ptr<FiffDirNode>& p_NodeInfo);
+    bool read_meas_info(const std::shared_ptr<FiffDirNode>& p_Node, Info& p_Info, std::shared_ptr<FiffDirNode>& p_NodeInfo);
 
     //=========================================================================================================
     /**
@@ -436,7 +436,7 @@ public:
      *
      * @return true when successful.
      */
-    bool read_meas_info_base(const std::shared_ptr<FiffDirNode>& p_Node, FiffInfoBase& p_InfoForward);
+    bool read_meas_info_base(const std::shared_ptr<FiffDirNode>& p_Node, InfoBase& p_InfoForward);
 
     //=========================================================================================================
     /**
@@ -563,7 +563,7 @@ public:
      * @return the started fiff file, or null if the file cannot be created.
      */
     static std::unique_ptr<FiffStream> start_writing_raw(const std::filesystem::path& path,
-                                                         const FiffInfo& info,
+                                                         const Info& info,
                                                          Eigen::RowVectorXd& cals,
                                                          Eigen::MatrixXi sel = defaultMatrixXi,
                                                          bool bResetRange = true,
@@ -583,7 +583,7 @@ public:
      * @return the started stream, or null if @p bytes is null.
      */
     static std::unique_ptr<FiffStream> start_writing_raw(std::unique_ptr<mne::ByteStream> bytes,
-                                                         const FiffInfo& info,
+                                                         const Info& info,
                                                          Eigen::RowVectorXd& cals,
                                                          Eigen::MatrixXi sel = defaultMatrixXi,
                                                          bool bResetRange = true,
@@ -719,11 +719,11 @@ public:
     /**
      * Write measurement info stored in forward solution
      *
-     * @param[in] p_FiffInfoBase     The measurement info.
+     * @param[in] p_InfoBase     The measurement info.
      *
      * @return the position where the info base struct was written to.
      */
-    fiff_long_t write_info_base(const FiffInfoBase& p_FiffInfoBase);
+    fiff_long_t write_info_base(const InfoBase& p_InfoBase);
 
     //=========================================================================================================
     /**
@@ -934,7 +934,7 @@ private:
 
     /** Writes the measurement info and starts the raw data block of a started file. */
     static std::unique_ptr<FiffStream> start_writing_raw(std::unique_ptr<FiffStream> stream,
-                                                         const FiffInfo& info,
+                                                         const Info& info,
                                                          Eigen::RowVectorXd& cals,
                                                          Eigen::MatrixXi sel,
                                                          bool bResetRange,

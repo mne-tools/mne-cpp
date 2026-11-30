@@ -295,12 +295,12 @@ public:
      * default; falls back to EXTRA + EEG if fewer than 4 extra points
      * exist.  Nose/face points (z < 0 && y > 0) are excluded.
      *
-     * @param[in]  info      FiffInfo containing the digitization points.
+     * @param[in]  info      Info containing the digitization points.
      * @param[out] radius    Fitted sphere radius (metres).  May be @c nullptr.
      * @return The sphere centre in head coordinates (metres).
      *         Returns (0, 0, 0.04) if the fit cannot be performed.
      */
-    static Eigen::Vector3f fitSphereOrigin(const mne::FiffInfo& info,
+    static Eigen::Vector3f fitSphereOrigin(const mne::Info& info,
                                            float* radius = nullptr);
 
     /**

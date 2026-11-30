@@ -75,7 +75,7 @@ Note that no baseline correction performed.
 
 **Parameters:**
 
-- **p_info** : *const [FiffInfo](/docs/api/fiff/fiff-info) &*
+- **p_info** : *const [Info](/docs/api/fiff/fiff-info) &*
   measurement info.
 
 - **first** : *mne::fiff_int_t*
@@ -162,7 +162,7 @@ Read the epochs from a raw file based on provided events.
 
 ---
 
-### checkForArtifact(data, pFiffInfo, mapReject, lExcludeChs)
+### checkForArtifact(data, pInfo, mapReject, lExcludeChs)
 
 Checks the givven matrix for artifacts beyond a threshold value.
 
@@ -171,7 +171,7 @@ Checks the givven matrix for artifacts beyond a threshold value.
 - **data** : *const Eigen::MatrixXd &*
   The data matrix.
 
-- **pFiffInfo** : *const [FiffInfo](/docs/api/fiff/fiff-info) &*
+- **pInfo** : *const [Info](/docs/api/fiff/fiff-info) &*
   The fiff info.
 
 - **mapReject** : *const std::map&lt; std::string, double &gt; &*

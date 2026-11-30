@@ -26,7 +26,7 @@
 #include <mne/fs/fs_annotationset.h>
 #include <mne/fs/fs_surfaceset.h>
 #include <mne/core/channel_name.h>
-#include <mne/fiff/fiff_info.h>
+#include <mne/core/info.h>
 #include <mne/mne/mne_forward_solution.h>
 #include <mne/inv/inv_source_estimate.h>
 #include <mne/mne/mne_epoch_data_list.h>
@@ -209,40 +209,40 @@ void RtClustMne::unload()
 
 //=============================================================================================================
 
-bool RtClustMne::calcFiffInfo()
+bool RtClustMne::calcInfo()
 {
     QMutexLocker locker(&m_qMutex);
 
-    if (m_qListCovChNames.size() > 0 && m_pFiffInfoInput && m_pFiffInfoForward) {
-        Log::debug("[RtClustMne::calcFiffInfoFiff] Infos available");
+    if (m_qListCovChNames.size() > 0 && m_pInfoInput && m_pInfoForward) {
+        Log::debug("[RtClustMne::calcInfoFiff] Infos available");
 
-        //        qDebug() << "RtClustMne::calcFiffInfo - m_qListCovChNames" << m_qListCovChNames;
-        //        qDebug() << "RtClustMne::calcFiffInfo - m_pFiffInfoForward->ch_names" << m_pFiffInfoForward->ch_names;
-        //        qDebug() << "RtClustMne::calcFiffInfo - m_pFiffInfoInput->ch_names" << m_pFiffInfoInput->ch_names;
+        //        qDebug() << "RtClustMne::calcInfo - m_qListCovChNames" << m_qListCovChNames;
+        //        qDebug() << "RtClustMne::calcInfo - m_pInfoForward->ch_names" << m_pInfoForward->ch_names;
+        //        qDebug() << "RtClustMne::calcInfo - m_pInfoInput->ch_names" << m_pInfoInput->ch_names;
 
         // Align channel names of the forward solution to the incoming averaged (currently acquired) data
         // Find out whether the forward solution depends on only MEG, EEG or both MEG and EEG channels
         QStringList forwardChannelsTypes;
-        m_pFiffInfoForward->ch_names.clear();
+        m_pInfoForward->ch_names.clear();
         int counter = 0;
 
-        for (qint32 x = 0; x < std::ssize(m_pFiffInfoForward->chs); ++x) {
+        for (qint32 x = 0; x < std::ssize(m_pInfoForward->chs); ++x) {
             if (forwardChannelsTypes.contains("MEG") && forwardChannelsTypes.contains("EEG"))
                 break;
 
-            if (m_pFiffInfoForward->chs[x].kind == FIFFV_MEG_CH && !forwardChannelsTypes.contains("MEG"))
+            if (m_pInfoForward->chs[x].kind == FIFFV_MEG_CH && !forwardChannelsTypes.contains("MEG"))
                 forwardChannelsTypes << "MEG";
 
-            if (m_pFiffInfoForward->chs[x].kind == FIFFV_EEG_CH && !forwardChannelsTypes.contains("EEG"))
+            if (m_pInfoForward->chs[x].kind == FIFFV_EEG_CH && !forwardChannelsTypes.contains("EEG"))
                 forwardChannelsTypes << "EEG";
         }
 
         //If only MEG channels are used
         if (forwardChannelsTypes.contains("MEG") && !forwardChannelsTypes.contains("EEG")) {
-            for (qint32 x = 0; x < std::ssize(m_pFiffInfoInput->chs); ++x) {
-                if (m_pFiffInfoInput->chs[x].kind == FIFFV_MEG_CH) {
-                    m_pFiffInfoForward->chs[counter].ch_name = m_pFiffInfoInput->chs[x].ch_name;
-                    m_pFiffInfoForward->ch_names.push_back(m_pFiffInfoInput->chs[x].ch_name);
+            for (qint32 x = 0; x < std::ssize(m_pInfoInput->chs); ++x) {
+                if (m_pInfoInput->chs[x].kind == FIFFV_MEG_CH) {
+                    m_pInfoForward->chs[counter].ch_name = m_pInfoInput->chs[x].ch_name;
+                    m_pInfoForward->ch_names.push_back(m_pInfoInput->chs[x].ch_name);
                     counter++;
                 }
             }
@@ -250,10 +250,10 @@ bool RtClustMne::calcFiffInfo()
 
         //If only EEG channels are used
         if (!forwardChannelsTypes.contains("MEG") && forwardChannelsTypes.contains("EEG")) {
-            for (qint32 x = 0; x < std::ssize(m_pFiffInfoInput->chs); ++x) {
-                if (m_pFiffInfoInput->chs[x].kind == FIFFV_EEG_CH) {
-                    m_pFiffInfoForward->chs[counter].ch_name = m_pFiffInfoInput->chs[x].ch_name;
-                    m_pFiffInfoForward->ch_names.push_back(m_pFiffInfoInput->chs[x].ch_name);
+            for (qint32 x = 0; x < std::ssize(m_pInfoInput->chs); ++x) {
+                if (m_pInfoInput->chs[x].kind == FIFFV_EEG_CH) {
+                    m_pInfoForward->chs[counter].ch_name = m_pInfoInput->chs[x].ch_name;
+                    m_pInfoForward->ch_names.push_back(m_pInfoInput->chs[x].ch_name);
                     counter++;
                 }
             }
@@ -261,11 +261,11 @@ bool RtClustMne::calcFiffInfo()
 
         //If both MEG and EEG channels are used
         if (forwardChannelsTypes.contains("MEG") && forwardChannelsTypes.contains("EEG")) {
-            //qDebug()<<"RtClustMne::calcFiffInfo - MEG EEG fwd solution";
-            for (qint32 x = 0; x < std::ssize(m_pFiffInfoInput->chs); ++x) {
-                if (m_pFiffInfoInput->chs[x].kind == FIFFV_MEG_CH || m_pFiffInfoInput->chs[x].kind == FIFFV_EEG_CH) {
-                    m_pFiffInfoForward->chs[counter].ch_name = m_pFiffInfoInput->chs[x].ch_name;
-                    m_pFiffInfoForward->ch_names.push_back(m_pFiffInfoInput->chs[x].ch_name);
+            //qDebug()<<"RtClustMne::calcInfo - MEG EEG fwd solution";
+            for (qint32 x = 0; x < std::ssize(m_pInfoInput->chs); ++x) {
+                if (m_pInfoInput->chs[x].kind == FIFFV_MEG_CH || m_pInfoInput->chs[x].kind == FIFFV_EEG_CH) {
+                    m_pInfoForward->chs[counter].ch_name = m_pInfoInput->chs[x].ch_name;
+                    m_pInfoForward->ch_names.push_back(m_pInfoInput->chs[x].ch_name);
                     counter++;
                 }
             }
@@ -273,20 +273,20 @@ bool RtClustMne::calcFiffInfo()
 
         //Pick only channels which are present in all data structures (covariance, evoked and forward)
         m_qListPickChannels.clear();
-        for (const std::string& ch : m_pFiffInfoForward->ch_names) {
-            if (mne::has_channel(m_pFiffInfoInput->ch_names, ch) && mne::has_channel(m_qListCovChNames, ch))
+        for (const std::string& ch : m_pInfoForward->ch_names) {
+            if (mne::has_channel(m_pInfoInput->ch_names, ch) && mne::has_channel(m_qListCovChNames, ch))
                 m_qListPickChannels.push_back(ch);
         }
-        RowVectorXi sel = m_pFiffInfoInput->pick_channels(m_qListPickChannels);
+        RowVectorXi sel = m_pInfoInput->pick_channels(m_qListPickChannels);
 
-        //qDebug() << "RtClustMne::calcFiffInfo - m_qListPickChannels.size()" << m_qListPickChannels.size();
-        //qDebug() << "RtClustMne::calcFiffInfo - m_qListPickChannels" << m_qListPickChannels;
+        //qDebug() << "RtClustMne::calcInfo - m_qListPickChannels.size()" << m_qListPickChannels.size();
+        //qDebug() << "RtClustMne::calcInfo - m_qListPickChannels" << m_qListPickChannels;
 
-        m_pFiffInfo = std::make_shared<FiffInfo>(m_pFiffInfoInput->pick_info(sel));
+        m_pInfo = std::make_shared<Info>(m_pInfoInput->pick_info(sel));
 
-        m_pRTSEOutput->measurementData()->setFiffInfo(m_pFiffInfo);
+        m_pRTSEOutput->measurementData()->setInfo(m_pInfo);
 
-        // qDebug() << "RtClustMne::calcFiffInfo - m_pFiffInfo" << m_pFiffInfo->ch_names;
+        // qDebug() << "RtClustMne::calcInfo - m_pInfo" << m_pInfo->ch_names;
 
         return true;
     }
@@ -360,7 +360,7 @@ void RtClustMne::updateRTFS(mne::scan::Measurement::SPtr pMeasurement)
         // The processing thread rebuilds the operator for a new forward solution
         QMutexLocker locker(&m_qMutex);
         m_pFwd = pRTFS->getValue();
-        m_pFiffInfoForward = std::make_shared<FiffInfoBase>(m_pFwd->info);
+        m_pInfoForward = std::make_shared<InfoBase>(m_pFwd->info);
     }
 }
 
@@ -374,8 +374,8 @@ void RtClustMne::updateRTMSA(mne::scan::Measurement::SPtr pMeasurement)
         if (pRTMSA && this->isRunning()) {
             //Fiff Information of the RTMSA
             m_qMutex.lock();
-            if (!m_pFiffInfoInput) {
-                m_pFiffInfoInput = pRTMSA->info();
+            if (!m_pInfoInput) {
+                m_pInfoInput = pRTMSA->info();
                 m_iNumAverages = 1;
                 m_bRawInput = true;
             }
@@ -392,7 +392,7 @@ void RtClustMne::updateRTMSA(mne::scan::Measurement::SPtr pMeasurement)
 
                 for (qint32 i = 0; i < pRTMSA->getMultiSampleArray().size(); ++i) {
                     bool bArtifactDetected = MNEEpochDataList::checkForArtifact(pRTMSA->getMultiSampleArray()[i],
-                                                                                *m_pFiffInfoInput,
+                                                                                *m_pInfoInput,
                                                                                 mapReject);
 
                     if (!bArtifactDetected) {
@@ -454,12 +454,12 @@ void RtClustMne::updateRTE(mne::scan::Measurement::SPtr pMeasurement)
             std::shared_ptr<FiffEvokedSet> pFiffEvokedSet = pRTES->getValue();
 
             //Fiff Information of the evoked
-            if (!m_pFiffInfoInput && pFiffEvokedSet->evoked.size() > 0) {
+            if (!m_pInfoInput && pFiffEvokedSet->evoked.size() > 0) {
                 QMutexLocker locker(&m_qMutex);
 
                 for (int i = 0; i < std::ssize(pFiffEvokedSet->evoked); ++i) {
                     if (pFiffEvokedSet->evoked.at(i).comment == m_sAvrType) {
-                        m_pFiffInfoInput = std::make_shared<FiffInfo>(pFiffEvokedSet->evoked.at(i).info);
+                        m_pInfoInput = std::make_shared<Info>(pFiffEvokedSet->evoked.at(i).info);
                         break;
                     }
                 }
@@ -522,9 +522,9 @@ void RtClustMne::onTriggerTypeChanged(const QString& triggerType)
 
 void RtClustMne::onTimePointValueChanged(int iTimePointMs)
 {
-    if (m_pFiffInfoInput && m_pCircularEvokedBuffer) {
+    if (m_pInfoInput && m_pCircularEvokedBuffer) {
         m_qMutex.lock();
-        m_iTimePointSps = m_pFiffInfoInput->sfreq * static_cast<float>(iTimePointMs) * 0.001f;
+        m_iTimePointSps = m_pInfoInput->sfreq * static_cast<float>(iTimePointMs) * 0.001f;
         m_qMutex.unlock();
 
         if (this->isRunning()) {
@@ -540,7 +540,7 @@ void RtClustMne::onTimePointValueChanged(int iTimePointMs)
 void RtClustMne::run()
 {
     // Wait for fiff info to arrive
-    while (!calcFiffInfo()) {
+    while (!calcInfo()) {
         if (isInterruptionRequested()) {
             return;
         }
@@ -550,12 +550,12 @@ void RtClustMne::run()
     m_qMutex.lock();
     const bool bEvokedInput = m_bEvokedInput;
     const bool bRawInput = m_bRawInput;
-    const FiffInfo info = *m_pFiffInfo;
-    const float tstep = 1.0f / m_pFiffInfoInput->sfreq;
-    // Raw blocks hold every input channel, the operator expects those of m_pFiffInfo
+    const Info info = *m_pInfo;
+    const float tstep = 1.0f / m_pInfoInput->sfreq;
+    // Raw blocks hold every input channel, the operator expects those of m_pInfo
     std::vector<int> rawPicks;
     for (const std::string& name : info.ch_names) {
-        rawPicks.push_back(mne::channel_index(m_pFiffInfoInput->ch_names, name));
+        rawPicks.push_back(mne::channel_index(m_pInfoInput->ch_names, name));
     }
     m_qMutex.unlock();
 

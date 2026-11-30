@@ -14,7 +14,7 @@
  * @date     July 2012
  * @brief    Implementation of @ref FiffEvokedSet: read / write of multi-condition ``*-ave.fif'' files and the ave-description parser.
  *
- * Owns one @ref FiffInfo and one @ref FiffEvoked per @c FIFFB_EVOKED
+ * Owns one @ref Info and one @ref FiffEvoked per @c FIFFB_EVOKED
  * block. The ave-description structs (@ref RejectionParams,
  * @ref AverageCategory, @ref AverageDescription) feed the batch
  * averaging path.
@@ -112,7 +112,7 @@ FiffEvokedSet FiffEvokedSet::pick_channels(const StringList& include,
     //
     //   Update info to match the channel selection
     //
-    RowVectorXi sel = FiffInfo::pick_channels(this->info.ch_names, include, exclude);
+    RowVectorXi sel = Info::pick_channels(this->info.ch_names, include, exclude);
     if (sel.cols() > 0) {
         res.info = this->info.pick_info(sel);
     } else {
@@ -413,7 +413,7 @@ FiffEvokedSet FiffEvokedSet::computeAverages(const FiffRawData& raw,
 //=============================================================================================================
 
 bool FiffEvokedSet::checkArtifacts(const MatrixXd& epoch,
-                                   const FiffInfo& info,
+                                   const Info& info,
                                    const StringList& bads,
                                    const RejectionParams& rej,
                                    std::string& reason)

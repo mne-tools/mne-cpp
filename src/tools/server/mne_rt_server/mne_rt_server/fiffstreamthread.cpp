@@ -26,6 +26,7 @@
 #include <mne/fiff/fiff_constants.h>
 #include <mne/fiff/fiff_tag.h>
 #include <mne/fiff/fiff_stream.h>
+#include <mne/fiff/fiff_info_io.h>
 
 //=============================================================================================================
 // STL INCLUDES
@@ -206,11 +207,11 @@ void FiffStreamThread::sendRawBuffer(const std::shared_ptr<const Eigen::MatrixXf
 
 //=============================================================================================================
 
-void FiffStreamThread::sendMeasurementInfo(std::int32_t ID, const FiffInfo& p_fiffInfo)
+void FiffStreamThread::sendMeasurementInfo(std::int32_t ID, const Info& p_fiffInfo)
 {
     if (ID == m_iDataClientId) {
         const std::scoped_lock locker(m_qMutex);
-        appendTags(m_qSendBlock, [&p_fiffInfo](FiffStream& out) { p_fiffInfo.writeToStream(out); });
+        appendTags(m_qSendBlock, [&p_fiffInfo](FiffStream& out) { write_meas_info(out, p_fiffInfo); });
     }
 }
 

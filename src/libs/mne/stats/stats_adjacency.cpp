@@ -10,7 +10,7 @@
  * @brief    Implementation of the sensor- and source-space adjacency builders declared in stats_adjacency.h.
  *
  * The channel-position constructor extracts the @c r0 entries from
- * @ref mne::FiffInfo, computes the per-channel nearest-neighbour
+ * @ref mne::Info, computes the per-channel nearest-neighbour
  * distance and adds an edge whenever the pairwise Euclidean distance is
  * within three times the median nearest-neighbour distance - the same
  * heuristic MNE-Python uses for sensor-space cluster tests.
@@ -101,7 +101,7 @@ SparseMatrix<int> StatsAdjacency::combine(const std::vector<SparseMatrix<int>>& 
 // DEFINE METHODS
 //=============================================================================================================
 
-SparseMatrix<int> StatsAdjacency::fromChannelPositions(const FiffInfo& info, const std::vector<std::string>& picks)
+SparseMatrix<int> StatsAdjacency::fromChannelPositions(const Info& info, const std::vector<std::string>& picks)
 {
     // Gather channel indices and 3D positions
     std::vector<int> chIdx;

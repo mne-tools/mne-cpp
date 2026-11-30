@@ -19,7 +19,7 @@
 
 #include "fiff_dir_node.h"
 #include "fiff_evoked.h"
-#include "fiff_info.h"
+#include <mne/core/info.h>
 #include "fiff_stream.h"
 #include <mne/base/error.h>
 #include <mne/base/string_utils.h>
@@ -74,7 +74,7 @@ public:
      */
     mne::Expected<FiffEvoked> read(int set, const FiffEvoked::Baseline& baseline, bool proj);
 
-    FiffInfo info; /**< The measurement info shared by all data sets. */
+    Info info; /**< The measurement info shared by all data sets. */
 
 private:
     FiffEvokedFile(FiffStream stream, std::string file)

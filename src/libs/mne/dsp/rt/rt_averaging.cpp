@@ -48,7 +48,7 @@ using namespace Eigen;
 // DEFINE MEMBER METHODS
 //=============================================================================================================
 
-RtAveraging::RtAveraging(std::shared_ptr<const FiffInfo> info, Settings settings)
+RtAveraging::RtAveraging(std::shared_ptr<const Info> info, Settings settings)
 : m_info(std::move(info))
 {
     settings.post_stim = std::max(settings.post_stim, 1);

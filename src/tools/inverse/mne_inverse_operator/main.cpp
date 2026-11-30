@@ -29,7 +29,7 @@
 #include <mne/fiff/fiff.h>
 #include <mne/base/string_utils.h>
 #include <mne/fiff/fiff_cov.h>
-#include <mne/fiff/fiff_info.h>
+#include <mne/core/info.h>
 #include <mne/fiff/fiff_evoked.h>
 #include <mne/fiff/fiff_stream.h>
 #include <mne/fiff/fiff_dir_node.h>
@@ -78,18 +78,18 @@ using namespace mne;
 //=============================================================================================================
 
 /**
- * Build a FiffInfo from the forward solution's FiffInfoBase.
+ * Build a Info from the forward solution's InfoBase.
  * Copies all base-class fields (chs, ch_names, bads, coordinate transforms, etc.)
  * and populates SSP projectors from the noise covariance and/or --proj files.
  * This mirrors the original MNE-C approach where no measurement file is needed.
  */
-static FiffInfo buildInfoFromForward(const MNEForwardSolution& forward,
-                                     const FiffCov& noiseCov,
-                                     const std::vector<Projection>& extraProjs)
+static Info buildInfoFromForward(const MNEForwardSolution& forward,
+                                 const FiffCov& noiseCov,
+                                 const std::vector<Projection>& extraProjs)
 {
-    FiffInfo info;
+    Info info;
 
-    // Copy all FiffInfoBase members from the forward solution
+    // Copy all InfoBase members from the forward solution
     info.chs = forward.info.chs;
     info.nchan = forward.info.nchan;
     info.ch_names = forward.info.ch_names;
@@ -402,12 +402,12 @@ int main(int argc, char* argv[])
     }
 
     //=========================================================================================================
-    // Build FiffInfo from forward solution + noise covariance projectors
+    // Build Info from forward solution + noise covariance projectors
     // (same approach as the original MNE-C tool — no measurement file needed)
     //=========================================================================================================
 
     Log::info("\nBuilding measurement info from forward solution...");
-    FiffInfo info = buildInfoFromForward(forward, noiseCov, extraProjs);
+    Info info = buildInfoFromForward(forward, noiseCov, extraProjs);
     Log::info("  Info: {} channels, {} projectors", info.nchan, static_cast<long long>(info.projs.size()));
 
     //=========================================================================================================

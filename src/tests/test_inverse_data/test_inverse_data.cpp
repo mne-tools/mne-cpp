@@ -27,7 +27,7 @@
 #include <mne/fiff/fiff_evoked.h>
 #include <mne/fiff/fiff_evoked_set.h>
 #include <mne/fiff/fiff_cov.h>
-#include <mne/fiff/fiff_info.h>
+#include <mne/core/info.h>
 
 #include <mne/mne/mne.h>
 #include <mne/mne/mne_inverse_operator.h>
@@ -63,7 +63,7 @@ using namespace Eigen;
  * @param[in] step      Keep every step-th source (e.g. 15 → ~500 sources).
  * @return  Inverse operator built from the subsampled forward.
  */
-static MNEInverseOperator makeSmallInverseOp(const FiffInfo& info,
+static MNEInverseOperator makeSmallInverseOp(const Info& info,
                                              const MNEForwardSolution& fwd,
                                              const FiffCov& noiseCov,
                                              int step)
@@ -207,7 +207,7 @@ private:
     QString m_sDataPath;
     MNEForwardSolution m_fwd;
     FiffCov m_noiseCov;
-    FiffInfo m_info;
+    Info m_info;
     MNEInverseOperator m_invOp; // Cached inverse operator (loose=0.2, depth=0.8)
     bool m_bDataLoaded;
 

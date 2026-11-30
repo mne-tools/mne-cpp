@@ -14,12 +14,12 @@
  * @date     November 2014
  * @brief    QAbstractTableModel exposing per-channel FIFF metadata (name, type, unit, position, bad flag, mapping).
  *
- * ChannelInfoModel turns a @c FiffInfo into a sortable / filterable
+ * ChannelInfoModel turns a @c Info into a sortable / filterable
  * table model. Each row maps a FIFF channel to its presentation
  * attributes — display name, modality, unit, scaling, layout-mapped
  * alias and bad flag — and listens for live edits coming from the
  * channel-selection / mapping dialogs to update the underlying
- * @c FiffInfo in place.
+ * @c Info in place.
  */
 
 #ifndef CHANNELINFOMODEL_H
@@ -59,7 +59,7 @@
 
 namespace mne
 {
-class FiffInfo;
+class Info;
 }
 
 //=============================================================================================================
@@ -100,14 +100,14 @@ enum ItemRole
  *
  * Each row maps a FIFF channel to its presentation attributes and
  * listens for live edits from the channel-selection / mapping
- * dialogs so the underlying @c FiffInfo is updated in place.
+ * dialogs so the underlying @c Info is updated in place.
  */
 class VIZQTSHARED_EXPORT ChannelInfoModel : public QAbstractTableModel
 {
     Q_OBJECT
 
 public:
-    ChannelInfoModel(std::shared_ptr<mne::FiffInfo>& pFiffInfo, QObject* parent = 0);
+    ChannelInfoModel(std::shared_ptr<mne::Info>& pInfo, QObject* parent = 0);
     ChannelInfoModel(QObject* parent = 0);
 
     //=========================================================================================================
@@ -131,9 +131,9 @@ public:
     /**
      * Updates the fiff info
      *
-     * @param[in] pFiffInfo fiff info variabel.
+     * @param[in] pInfo fiff info variabel.
      */
-    void setFiffInfo(std::shared_ptr<mne::FiffInfo>& pFiffInfo);
+    void setInfo(std::shared_ptr<mne::Info>& pInfo);
 
     //=========================================================================================================
     /**
@@ -226,7 +226,7 @@ public:
     void clearModel();
 
 protected:
-    std::shared_ptr<mne::FiffInfo> m_pFiffInfo; /**< The fiff info of the currently loaded fiff file. */
+    std::shared_ptr<mne::Info> m_pInfo; /**< The fiff info of the currently loaded fiff file. */
 
     QMultiMap<int, std::shared_ptr<MNEOperator>> m_assignedOperators; /**< Map of MNEOperator types to channels.*/
 

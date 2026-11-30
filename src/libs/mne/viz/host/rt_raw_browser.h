@@ -149,7 +149,7 @@ public:
      *
      * @since 3.0.0
      */
-    void init(std::shared_ptr<FiffInfo> info);
+    void init(std::shared_ptr<Info> info);
 
     //=========================================================================================================
     /**

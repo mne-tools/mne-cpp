@@ -21,7 +21,7 @@
 #include "../anshared_global.h"
 #include "../Utils/types.h"
 #include "abstractmodel.h"
-#include <mne/fiff/fiff_info.h>
+#include <mne/core/info.h>
 
 //=============================================================================================================
 // QT INCLUDES
@@ -190,11 +190,11 @@ public:
 
     //=========================================================================================================
     /**
-     * Gets FiffInfo of the evoked model. To be used if loading avg from file without raw file present
+     * Gets Info of the evoked model. To be used if loading avg from file without raw file present
      *
-     * @return  Shared pointer to FiffInfo of m_pFiffEvokedSet.
+     * @return  Shared pointer to Info of m_pFiffEvokedSet.
      */
-    std::shared_ptr<mne::FiffInfo> getFiffInfo();
+    std::shared_ptr<mne::Info> getInfo();
 
 private:
     std::shared_ptr<mne::FiffEvokedSet> m_pFiffEvokedSet; /**<  Pointer to FiffEvokedData for the calculated average*/

@@ -54,7 +54,7 @@ class TestWriteToFileStatus;
 
 namespace mne
 {
-class FiffInfo;
+class Info;
 class FiffStream;
 }
 
@@ -303,7 +303,7 @@ private:
 
     QMutex m_mutex; /**< The threads mutex.*/
 
-    std::shared_ptr<mne::FiffInfo> m_pFiffInfo; /**< Fiff measurement info.*/
+    std::shared_ptr<mne::Info> m_pInfo;         /**< Fiff measurement info.*/
     std::unique_ptr<mne::FiffStream> m_pOutfid; /**< FiffStream to write to.*/
 
     QSharedPointer<QTimer> m_pUpdateTimeInfoTimer;       /**< timer to control remaining time. */

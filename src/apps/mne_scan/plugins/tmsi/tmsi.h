@@ -49,7 +49,7 @@
 
 namespace mne
 {
-class FiffInfo;
+class Info;
 }
 
 namespace mne::scan
@@ -164,7 +164,7 @@ private:
     std::string uri() const;
 
     /** Names and places the EEG channels after the electrodes of the cap's .elc file. */
-    void applyElectrodeLayout(mne::FiffInfo& info) const;
+    void applyElectrodeLayout(mne::Info& info) const;
 
     QSharedPointer<mne::scan::PluginOutputData<mne::scan::RealTimeMultiSampleArray>> m_pRMTSA_TMSI; /**< The RealTimeSampleArray to provide the EEG data.*/
     QSharedPointer<TMSIManualAnnotationWidget> m_pTmsiManualAnnotationWidget;                       /**< Widget for manually annotation the trigger during session.*/

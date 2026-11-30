@@ -460,7 +460,7 @@ void EventView::onStimButtonClicked()
 
 //=============================================================================================================
 
-void EventView::initTriggerDetect(const std::shared_ptr<mne::FiffInfo> info)
+void EventView::initTriggerDetect(const std::shared_ptr<mne::Info> info)
 {
     if (info) {
         m_pTriggerDetectPanel->init(*info);
@@ -521,13 +521,13 @@ void EventView::onNewFiffRawViewModel(QSharedPointer<mne::analyze::FiffRawViewMo
 {
     m_pFiffRawModel = pFiffRawModel;
 
-    if (auto info = pFiffRawModel->getFiffInfo()) {
+    if (auto info = pFiffRawModel->getInfo()) {
         passFiffParams(pFiffRawModel->absoluteFirstSample(),
                        pFiffRawModel->absoluteLastSample(),
-                       pFiffRawModel->getFiffInfo()->sfreq);
+                       pFiffRawModel->getInfo()->sfreq);
     }
 
-    initTriggerDetect(m_pFiffRawModel->getFiffInfo());
+    initTriggerDetect(m_pFiffRawModel->getInfo());
 }
 
 //=============================================================================================================

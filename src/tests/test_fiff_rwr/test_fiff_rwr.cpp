@@ -25,6 +25,7 @@
 #include <mne/fiff/fiff_stream.h>
 #include <mne/fiff/fiff_trans_io.h>
 #include <mne/fiff/fiff_dig_io.h>
+#include <mne/fiff/fiff_info_io.h>
 
 //=============================================================================================================
 // QT INCLUDES
@@ -650,7 +651,7 @@ void TestFiffRWR::writersStable()
         auto stream = FiffStream::start_file(std::move(memory));
         QVERIFY(stream);
         if (writer == "info") {
-            raw.info.writeToStream(*stream);
+            write_meas_info(*stream, raw.info);
         } else if (writer == "info-base") {
             stream->write_info_base(raw.info);
         } else if (writer == "proj") {

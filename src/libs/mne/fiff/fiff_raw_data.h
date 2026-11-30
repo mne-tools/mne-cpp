@@ -12,11 +12,11 @@
  *           Juan GPC <jgarciaprieto@mgh.harvard.edu>
  * @since    0.1.0
  * @date     September 2012
- * @brief    FIFF continuous raw recording: FiffInfo plus a directory of FIFF_DATA_BUFFER tags for random-access sample reads.
+ * @brief    FIFF continuous raw recording: Info plus a directory of FIFF_DATA_BUFFER tags for random-access sample reads.
  *
  * @ref mne::FiffRawData represents a continuous ("raw") Neuromag recording
  * as stored under @c FIFFB_RAW_DATA / @c FIFFB_CONTINUOUS_DATA: a
- * @ref mne::FiffInfo describing the channels and acquisition setup, a list of
+ * @ref mne::Info describing the channels and acquisition setup, a list of
  * @ref mne::FiffRawDir entries pointing at each @c FIFF_DATA_BUFFER tag, the
  * first and last sample indices, the per-channel calibration vector and a
  * @ref mne::FiffStream handle for on-demand reads. The
@@ -34,7 +34,7 @@
 //=============================================================================================================
 
 #include "fiff_global.h"
-#include "fiff_info.h"
+#include <mne/core/info.h>
 #include "fiff_raw_dir.h"
 #include "fiff_stream.h"
 #include <mne/base/error.h>
@@ -65,7 +65,7 @@ class FiffRawData;
 
 //=============================================================================================================
 /**
- * @brief Continuous FIFF raw recording: @ref FiffInfo plus a random-access directory of @c FIFF_DATA_BUFFER tags.
+ * @brief Continuous FIFF raw recording: @ref Info plus a random-access directory of @c FIFF_DATA_BUFFER tags.
  *
  * The directory built into @ref FiffRawDir lets segment reads jump
  * straight to the buffers covering the requested sample window, decode
@@ -247,7 +247,7 @@ public:
 
 public:
     std::unique_ptr<FiffStream> file; /**< replaces fid. */
-    FiffInfo info;                    /**< Fiff measurement information. */
+    Info info;                        /**< Fiff measurement information. */
     fiff_int_t first_samp = -1;       /**< First sample number. */
     fiff_int_t last_samp = -1;        /**< Last sample number. */
     Eigen::RowVectorXd cals;          /**< Calibration values. */

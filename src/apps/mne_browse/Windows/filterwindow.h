@@ -85,7 +85,7 @@ public:
     /**
      * On new file loaded.
      */
-    void newFileLoaded(std::shared_ptr<FiffInfo>& pFiffInfo);
+    void newFileLoaded(std::shared_ptr<Info>& pInfo);
 
     //=========================================================================================================
     /**

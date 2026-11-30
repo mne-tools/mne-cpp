@@ -45,7 +45,7 @@ settings->filter_spaces = false;
 settings->labels = {label.toStdU16String()};
 settings->nlabel = 1;
 settings->solname = tmp.filePath("V1-fwd.fif").toStdString();
-settings->pFiffInfo = std::make_shared<FiffInfo>(raw.info);
+settings->pInfo = std::make_shared<Info>(raw.info);
 settings->checkIntegrity();
 auto fwd = std::make_shared<ComputeFwd>(settings)->calculateFwd();
 const std::filesystem::path solPath = mne::path_from_utf8(settings->solname);
@@ -116,7 +116,7 @@ Forward library: coil definitions, BEM and sphere models, field maps and forward
 
 ````cpp title="src/examples/ex_fwd_api/main.cpp, line 371"
 settings->solname = tmp.filePath("V1-fwd.fif").toStdString();
-settings->pFiffInfo = std::make_shared<FiffInfo>(raw.info);
+settings->pInfo = std::make_shared<Info>(raw.info);
 settings->checkIntegrity();
 auto fwd = std::make_shared<ComputeFwd>(settings)->calculateFwd();
 const std::filesystem::path solPath = mne::path_from_utf8(settings->solname);

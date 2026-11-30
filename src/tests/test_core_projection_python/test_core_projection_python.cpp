@@ -31,7 +31,7 @@
 
 #include <mne/fiff/fiff_raw_data.h>
 #include <mne/core/projection.h>
-#include <mne/fiff/fiff_info.h>
+#include <mne/core/info.h>
 
 //=============================================================================================================
 // QT INCLUDES
@@ -70,7 +70,7 @@ public:
 private:
     static QString rawPath();
 
-    FiffInfo m_info;
+    Info m_info;
 
 private slots:
     void initTestCase();
@@ -173,7 +173,7 @@ void TestProjectionPython::projector_matchesPython()
     // Projections come out of a file inactive, so MNE-CPP callers have to call
     // activate_projs first, which is what FiffEvoked does. Without it the
     // projector is the identity and the file's projections silently do nothing.
-    FiffInfo info = m_info;
+    Info info = m_info;
     Projection::activate_projs(info.projs);
 
     MatrixXd proj;
@@ -202,7 +202,7 @@ void TestProjectionPython::projector_matchesPython()
 
 void TestProjectionPython::projector_isIdempotentAndSymmetric()
 {
-    FiffInfo info = m_info;
+    Info info = m_info;
     Projection::activate_projs(info.projs);
 
     MatrixXd proj;
@@ -232,7 +232,7 @@ void TestProjectionPython::projector_isIdempotentAndSymmetric()
 
 void TestProjectionPython::projector_withoutProjsIsIdentity()
 {
-    FiffInfo info = m_info;
+    Info info = m_info;
     info.projs.clear();
 
     MatrixXd proj;
@@ -260,7 +260,7 @@ void TestProjectionPython::projector_ignoresInactiveProjections()
     }
 
     MatrixXd proj;
-    FiffInfo info = m_info;
+    Info info = m_info;
     QCOMPARE(static_cast<int>(info.make_projector(proj)), 0);
 
     // Activating them is what makes the projector real.

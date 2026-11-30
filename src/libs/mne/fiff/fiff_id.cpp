@@ -75,6 +75,30 @@ FiffId::FiffId(const FiffId& p_FiffId)
 
 //=============================================================================================================
 
+FiffId::FiffId(const InfoId& id)
+: version(id.version)
+{
+    machid[0] = id.machid[0];
+    machid[1] = id.machid[1];
+    time.secs = id.secs;
+    time.usecs = id.usecs;
+}
+
+//=============================================================================================================
+
+InfoId FiffId::to_info_id() const
+{
+    InfoId id;
+    id.version = version;
+    id.machid[0] = machid[0];
+    id.machid[1] = machid[1];
+    id.secs = time.secs;
+    id.usecs = time.usecs;
+    return id;
+}
+
+//=============================================================================================================
+
 FiffId::~FiffId()
 {
 }

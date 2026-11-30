@@ -137,18 +137,18 @@ void RealTime3DWidget::update(mne::scan::Measurement::SPtr pMeasurement)
             // Note: Sensor surface visualization from ChannelInfo/MNEBem is not
             // directly supported in mne_viz_qt's addSensors API. Use loadSensors()
             // with a .fif file path if sensor visualization is needed.
-            m_iNumberBadChannels = pRTCE->getFiffInfo() ? static_cast<int>(pRTCE->getFiffInfo()->bads.size()) : 0;
+            m_iNumberBadChannels = pRTCE->getInfo() ? static_cast<int>(pRTCE->getInfo()->bads.size()) : 0;
         } else {
             // Update existing connectivity data - replace with new network
             const auto [lower, upper] = pRTCE->getValue()->frequency_range();
             QString sItemName = QString("%1_%2_%3").arg(QString::fromStdString(pRTCE->getValue()->method()), QString::number(lower), QString::number(upper));
             m_pRtConnectivityItem->setText(sItemName);
 
-            if (pRTCE->getSensorSurface() && pRTCE->getFiffInfo()) {
-                if (m_iNumberBadChannels != static_cast<int>(pRTCE->getFiffInfo()->bads.size())) {
+            if (pRTCE->getSensorSurface() && pRTCE->getInfo()) {
+                if (m_iNumberBadChannels != static_cast<int>(pRTCE->getInfo()->bads.size())) {
                     // Note: Sensor update from in-memory ChannelInfo/MNEBem not
                     // directly supported in mne_viz_qt.
-                    m_iNumberBadChannels = static_cast<int>(pRTCE->getFiffInfo()->bads.size());
+                    m_iNumberBadChannels = static_cast<int>(pRTCE->getInfo()->bads.size());
                 }
             }
         }

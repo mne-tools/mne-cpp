@@ -211,8 +211,8 @@ void RtFwd::update(mne::scan::Measurement::SPtr pMeasurement)
     if (QSharedPointer<RealTimeMultiSampleArray> pRTMSA = pMeasurement.dynamicCast<RealTimeMultiSampleArray>()) {
         //Fiff information
         m_mutex.lock();
-        if (!m_pFiffInfo) {
-            m_pFiffInfo = pRTMSA->info();
+        if (!m_pInfo) {
+            m_pInfo = pRTMSA->info();
         }
         m_mutex.unlock();
 
@@ -222,8 +222,8 @@ void RtFwd::update(mne::scan::Measurement::SPtr pMeasurement)
     } else if (QSharedPointer<RealTimeHpiResult> pRTHPI = pMeasurement.dynamicCast<RealTimeHpiResult>()) {
         //Fiff information
         m_mutex.lock();
-        if (!m_pFiffInfo) {
-            m_pFiffInfo = pRTHPI->getFiffInfo();
+        if (!m_pInfo) {
+            m_pInfo = pRTHPI->getInfo();
         }
 
         if (!m_bBusy) {
@@ -241,14 +241,14 @@ void RtFwd::update(mne::scan::Measurement::SPtr pMeasurement)
 
 void RtFwd::initPluginControlWidgets()
 {
-    bool bFiffInfo = false;
+    bool bInfo = false;
     m_mutex.lock();
-    if (m_pFiffInfo) {
-        bFiffInfo = true;
+    if (m_pInfo) {
+        bInfo = true;
     }
     m_mutex.unlock();
 
-    if (bFiffInfo) {
+    if (bInfo) {
         std::vector<std::unique_ptr<QWidget>> controlWidgets;
 
         const std::filesystem::path atlasDir = path_from_utf8(
@@ -366,7 +366,7 @@ void RtFwd::run()
     // Wait for fiff the info to arrive
     while (!isInterruptionRequested()) {
         m_mutex.lock();
-        if (m_pFiffInfo) {
+        if (m_pInfo) {
             m_mutex.unlock();
             break;
         }
@@ -378,8 +378,8 @@ void RtFwd::run()
     }
 
     m_mutex.lock();
-    m_pFwdSettings->pFiffInfo = m_pFiffInfo;
-    m_pRTFSOutput->measurementData()->setFiffInfo(m_pFiffInfo);
+    m_pFwdSettings->pInfo = m_pInfo;
+    m_pRTFSOutput->measurementData()->setInfo(m_pInfo);
     mne::Transform transMegHead = m_transDevHead;
     m_mutex.unlock();
 

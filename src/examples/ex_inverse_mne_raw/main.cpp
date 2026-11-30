@@ -702,7 +702,7 @@ int main(int argc, char* argv[])
     //
     // make an inverse operators
     //
-    FiffInfo info = evoked.info;
+    Info info = evoked.info;
     MNEInverseOperator inverse_operator(info, t_Fwd, noise_cov, 0.2f, 0.8f);
 
     //

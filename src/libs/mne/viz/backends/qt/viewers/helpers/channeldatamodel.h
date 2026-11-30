@@ -12,8 +12,8 @@
  *
  * ChannelDataModel is the Qt face of @ref mne::viz::TraceBuffer, which stores the
  * samples of the most recent N seconds per channel and resolves the channels' scales,
- * colours and bad flags. The model describes the channels of a FiffInfo to it (names,
- * types, per-kind scales and colours), keeps the FiffInfo's bad list in step and
+ * colours and bad flags. The model describes the channels of a Info to it (names,
+ * types, per-kind scales and colours), keeps the Info's bad list in step and
  * turns the buffer's change notifications into Qt signals.
  */
 
@@ -56,7 +56,7 @@
 
 namespace mne
 {
-class FiffInfo;
+class Info;
 }
 
 //=============================================================================================================
@@ -96,7 +96,7 @@ struct ChannelDisplayInfo
  * @brief Circular-buffer Qt model exposing a rolling window of the live FIFF stream as a table.
  *
  * Wraps a Qt-free @ref mne::viz::TraceBuffer (see buffer()) that stores the
- * samples and resolves the channel descriptions taken from the FiffInfo; emits
+ * samples and resolves the channel descriptions taken from the Info; emits
  * dataChanged() and metaChanged() when the buffer reports a change.
  */
 class VIZQTSHARED_EXPORT ChannelDataModel : public QObject
@@ -108,11 +108,11 @@ public:
 
     //=========================================================================================================
     /**
-     * Initialise with channel metadata from a FiffInfo.
+     * Initialise with channel metadata from a Info.
      *
-     * @param[in] pFiffInfo  The FiffInfo describing the channels.
+     * @param[in] pInfo  The Info describing the channels.
      */
-    void init(const std::shared_ptr<mne::FiffInfo>& pFiffInfo);
+    void init(const std::shared_ptr<mne::Info>& pInfo);
 
     //=========================================================================================================
     /**
@@ -216,7 +216,7 @@ public:
     int firstSample() const;
     int totalSamples() const;
     /**
-     * @return Sampling frequency in Hz; 0 if no FiffInfo attached.
+     * @return Sampling frequency in Hz; 0 if no Info attached.
      */
     float sfreq() const;
 
@@ -308,8 +308,8 @@ private:
 
     viz::TraceBuffer m_buffer; // samples, channel scales, colours and bad flags
 
-    mutable std::mutex m_infoLock; // guards m_pFiffInfo and m_virtualDisplayInfo
-    std::shared_ptr<mne::FiffInfo> m_pFiffInfo;
+    mutable std::mutex m_infoLock; // guards m_pInfo and m_virtualDisplayInfo
+    std::shared_ptr<mne::Info> m_pInfo;
     std::vector<ChannelDisplayInfo> m_virtualDisplayInfo;
 };
 

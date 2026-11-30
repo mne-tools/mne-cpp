@@ -590,7 +590,7 @@ private:
         if (!reader) {
             return fail(reader.error().text());
         }
-        auto fiffInfo = toFiffInfo(*device->stream().info());
+        auto fiffInfo = toInfo(*device->stream().info());
         if (!fiffInfo) {
             return fail(fiffInfo.error().text());
         }
@@ -613,7 +613,7 @@ private:
         m_width = std::max<Eigen::Index>(2, static_cast<Eigen::Index>(kWindowSeconds * m_sfreq));
         m_sweep = Eigen::MatrixXd::Zero(m_channels, m_width);
         m_browser.set_sfreq(fiffInfo->sfreq);
-        m_model.init(std::make_shared<mne::FiffInfo>(std::move(*fiffInfo)));
+        m_model.init(std::make_shared<mne::Info>(std::move(*fiffInfo)));
         m_browser.set_window_seconds(kWindowSeconds);
         m_browser.set_file_bounds(0, static_cast<int>(m_width) - 1);
         m_model.setData(m_sweep, 0);

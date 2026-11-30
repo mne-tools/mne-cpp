@@ -46,7 +46,7 @@ const FiffAnnotations emgBad = annotateMusclZscore(emgData, info.pick_info(RowVe
 ### annotateMusclZscore(data, info, sfreq, params, scores)
 
 ```cpp
-[FiffAnnotations](/docs/api/fiff/fiff-annotations) annotateMusclZscore(const Eigen::MatrixXd & data, const [FiffInfo](/docs/api/fiff/fiff-info) & info, double sfreq, const [AnnotateMusclParams](/docs/api/dsp/annotate-muscl-params) & params, Eigen::RowVectorXd * scores);
+[FiffAnnotations](/docs/api/fiff/fiff-annotations) annotateMusclZscore(const Eigen::MatrixXd & data, const [Info](/docs/api/fiff/fiff-info) & info, double sfreq, const [AnnotateMusclParams](/docs/api/dsp/annotate-muscl-params) & params, Eigen::RowVectorXd * scores);
 ```
 
 Detect muscle artifacts via high-frequency z-score and annotate bad segments.
@@ -74,7 +74,7 @@ Mark samples above the threshold; good stretches shorter than dMinLengthGood bec
 - **data** : *const Eigen::MatrixXd &*
   Raw data matrix (n_channels × n_times).
 
-- **info** : *const [FiffInfo](/docs/api/fiff/fiff-info) &*
+- **info** : *const [Info](/docs/api/fiff/fiff-info) &*
   Measurement info.
 
 - **sfreq** : *double*
@@ -95,7 +95,7 @@ Mark samples above the threshold; good stretches shorter than dMinLengthGood bec
 ### annotateAmplitude(data, info, sfreq, params, bads)
 
 ```cpp
-[FiffAnnotations](/docs/api/fiff/fiff-annotations) annotateAmplitude(const Eigen::MatrixXd & data, const [FiffInfo](/docs/api/fiff/fiff-info) & info, double sfreq, const [AnnotateAmplitudeParams](/docs/api/dsp/annotate-amplitude-params) & params, mne::StringList * bads);
+[FiffAnnotations](/docs/api/fiff/fiff-annotations) annotateAmplitude(const Eigen::MatrixXd & data, const [Info](/docs/api/fiff/fiff-info) & info, double sfreq, const [AnnotateAmplitudeParams](/docs/api/dsp/annotate-amplitude-params) & params, mne::StringList * bads);
 ```
 
 Annotate spans where consecutive samples jump or stay flat, as mne.preprocessing.annotate_amplitude.
@@ -107,7 +107,7 @@ For every data channel that is not bad, the absolute differences between consecu
 - **data** : *const Eigen::MatrixXd &*
   Raw data matrix (n_channels × n_times).
 
-- **info** : *const [FiffInfo](/docs/api/fiff/fiff-info) &*
+- **info** : *const [Info](/docs/api/fiff/fiff-info) &*
   Measurement info (channel types, names and bads).
 
 - **sfreq** : *double*

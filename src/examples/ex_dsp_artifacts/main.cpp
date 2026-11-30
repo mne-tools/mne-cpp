@@ -35,7 +35,7 @@
 #include <mne/fiff/fiff_annotations.h>
 #include <mne/core/channel_info.h>
 #include <mne/fiff/fiff_constants.h>
-#include <mne/fiff/fiff_info.h>
+#include <mne/core/info.h>
 
 #include <mne/viz/figures/canvas.h>
 #include <mne/viz/figures/figure_writer.h>
@@ -97,9 +97,9 @@ bool expect(bool condition, std::string_view what)
 
 //=============================================================================================================
 
-FiffInfo makeInfo()
+Info makeInfo()
 {
-    FiffInfo info;
+    Info info;
     info.sfreq = kSFreq;
     for (int i = 0; i < kEeg + 2; ++i) {
         ChannelInfo ch;
@@ -220,7 +220,7 @@ int main(int argc, char* argv[])
     std::mt19937 gen(seed);
     std::normal_distribution<double> noise(0.0, 1.0);
 
-    FiffInfo info = makeInfo();
+    Info info = makeInfo();
     const int n = 2500; // 10 s
     MatrixXd data(kEeg + 2, n);
     std::vector<int> blinkOnsets = {300, 1100, 1900};

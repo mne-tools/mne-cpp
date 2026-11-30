@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: BSD-3-Clause
  * Copyright (c) 2012-2026 MNE-CPP Authors
  *
- * @file     fiff_info.h
+ * @file     info.h
  * @author   Christoph Dinh <christoph.dinh@mne-cpp.org>;
  *           Christof Pieloth <pieloth@labp.htwk-leipzig.de>;
  *           Lorenz Esch <lorenz.esch@tu-ilmenau.de>;
@@ -14,10 +14,10 @@
  * @date     September 2012
  * @brief    Full FIFF measurement metadata: everything from FIFFB_MEAS / FIFFB_MEAS_INFO needed to interpret a recording.
  *
- * @ref mne::FiffInfo is the C++ counterpart of MNE-Python's
+ * @ref mne::Info is the C++ counterpart of MNE-Python's
  * @c mne.Info dictionary. It collects everything stored under
  * @c FIFFB_MEAS / @c FIFFB_MEAS_INFO of a FIFF file: per-channel
- * descriptors (@ref mne::ChannelInfo via @ref mne::FiffInfoBase), sampling frequency,
+ * descriptors (@ref mne::ChannelInfo via @ref mne::InfoBase), sampling frequency,
  * lowpass / highpass filter cutoffs, line frequency, measurement date,
  * subject info, experimenter, projector list (@ref mne::Projection), CTF
  * software compensation list (@ref mne::Compensation), HPI fit results, the
@@ -26,27 +26,27 @@
  *
  * Every higher-level container in mne_fiff (@ref mne::FiffRawData,
  * @ref mne::FiffEvoked, @ref mne::FiffCov, @ref mne::FiffEvokedSet) carries a
- * @ref mne::FiffInfo so that downstream consumers (filtering, source
+ * @ref mne::Info so that downstream consumers (filtering, source
  * localization, plotting, BIDS export) can interpret the data without
  * re-reading the file.
  */
 
-#ifndef FIFF_INFO_H
-#define FIFF_INFO_H
+#ifndef CORE_INFO_H
+#define CORE_INFO_H
 
 //=============================================================================================================
 // INCLUDES
 //=============================================================================================================
 
-#include "fiff_global.h"
-#include "fiff_info_base.h"
-#include "fiff_types.h"
-#include "fiff_id.h"
-#include <mne/core/channel_info.h>
-#include <mne/core/dig_point_set.h>
-#include <mne/core/compensation.h>
-#include <mne/core/transform.h>
-#include <mne/core/projection.h>
+#include "core_global.h"
+#include <mne/base/string_utils.h>
+#include "info_base.h"
+#include "info_id.h"
+#include "channel_info.h"
+#include "dig_point_set.h"
+#include "compensation.h"
+#include "transform.h"
+#include "projection.h"
 
 //=============================================================================================================
 // STL INCLUDES
@@ -65,18 +65,12 @@ namespace mne
 {
 
 //=============================================================================================================
-// mne FORWARD DECLARATIONS
-//=============================================================================================================
-
-class FiffStream;
-
-//=============================================================================================================
 /**
  * @brief The acquisition device of a measurement (FIFFB_DEVICE), the counterpart of info["device_info"] in MNE-Python.
  *
  * @snippet ex_acq_record/main.cpp acq_record_read
  */
-struct FiffDeviceInfo
+struct DeviceInfo
 {
     std::string type;   /**< Device type, e.g. the acquisition backend. */
     std::string model;  /**< Device model. */
@@ -99,27 +93,27 @@ struct FiffDeviceInfo
  * @c meas_date, @c experimenter, @c projs (@ref Projection),
  * @c comps (@ref Compensation), @c dig (@ref DigPoint),
  * @c hpi_results / @c hpi_meas, @c dev_head_t / @c ctf_head_t, plus the
- * @ref FiffInfoBase channel / bads / sfreq subset. Drop-in counterpart of
+ * @ref InfoBase channel / bads / sfreq subset. Drop-in counterpart of
  * @c mne.Info in MNE-Python.
  *
  * @snippet ex_fiff_api/main.cpp fiff_info_usage
  */
-class FIFFSHARED_EXPORT FiffInfo : public FiffInfoBase
+class CORESHARED_EXPORT Info : public InfoBase
 {
 public:
     //=========================================================================================================
     /**
      * Constructors the fiff measurement file information.
      */
-    FiffInfo();
+    Info();
 
     //=========================================================================================================
     /**
      * Copy constructor.
      *
-     * @param[in] p_FiffInfo  FIFF measurement information which should be copied.
+     * @param[in] p_Info  FIFF measurement information which should be copied.
      */
-    FiffInfo(const FiffInfo& p_FiffInfo);
+    Info(const Info& p_Info);
 
     //=========================================================================================================
     /**
@@ -130,8 +124,8 @@ public:
     void set_meas_date(std::chrono::sys_time<std::chrono::microseconds> time)
     {
         const auto seconds = std::chrono::floor<std::chrono::seconds>(time);
-        meas_date[0] = static_cast<fiff_int_t>(seconds.time_since_epoch().count());
-        meas_date[1] = static_cast<fiff_int_t>((time - seconds).count());
+        meas_date[0] = static_cast<std::int32_t>(seconds.time_since_epoch().count());
+        meas_date[1] = static_cast<std::int32_t>((time - seconds).count());
     }
 
     //=========================================================================================================
@@ -145,13 +139,13 @@ public:
      *
      * @return reference to this object.
      */
-    FiffInfo& operator=(const FiffInfo& other) = default;
+    Info& operator=(const Info& other) = default;
 
     //=========================================================================================================
     /**
      * Destroys the fiff measurement file information.
      */
-    ~FiffInfo() override;
+    ~Info() override;
 
     //=========================================================================================================
     /**
@@ -172,7 +166,7 @@ public:
      *
      * @return true if succeeded, false otherwise.
      */
-    bool make_compensator(fiff_int_t from, fiff_int_t to, Compensation& ctf_comp, bool exclude_comp_chs = false) const;
+    bool make_compensator(std::int32_t from, std::int32_t to, Compensation& ctf_comp, bool exclude_comp_chs = false) const;
 
     //=========================================================================================================
     /**
@@ -219,7 +213,7 @@ public:
      *
      * @return Info modified according to sel.
      */
-    FiffInfo pick_info(const Eigen::RowVectorXi& sel = defaultVectorXi) const;
+    Info pick_info(const Eigen::RowVectorXi& sel = Eigen::RowVectorXi()) const;
 
     //=========================================================================================================
     /**
@@ -227,14 +221,14 @@ public:
      *
      * @param[in] value  compensation value.
      */
-    inline void set_current_comp(fiff_int_t value);
+    inline void set_current_comp(std::int32_t value);
 
     //=========================================================================================================
     /**
      * mne_set_current_comp
      *
-     * Consider taking the member function of set_current_comp(fiff_int_t value),
-     * when compensation should be applied to the channels of FiffInfo
+     * Consider taking the member function of set_current_comp(std::int32_t value),
+     * when compensation should be applied to the channels of Info
      *
      * Set the current compensation value in the channel info structures
      *
@@ -243,40 +237,7 @@ public:
      *
      * @return the current compensation.
      */
-    static std::vector<ChannelInfo> set_current_comp(std::vector<ChannelInfo>& listChannelInfo, fiff_int_t value);
-
-    //=========================================================================================================
-    /**
-     * Read MEG and EEG channel information from a FIFF file, excluding bad channels.
-     *
-     * Opens the file, reads measurement info, and splits channels into MEG and EEG
-     * lists (in that order), skipping channels in the bads list. EEG channels must
-     * pass ChannelInfo::isValidEeg().
-     *
-     * @param[in]  name    Path to the FIFF measurement file.
-     * @param[in]  do_meg  If true, include MEG channels.
-     * @param[in]  do_eeg  If true, include EEG channels.
-     * @param[in]  bads    List of bad channel names to exclude.
-     * @param[out] chsp    Combined list of accepted channels (MEG first, then EEG).
-     * @param[out] nmegp   Number of MEG channels in chsp.
-     * @param[out] neegp   Number of EEG channels in chsp.
-     * @return true on success, false on error.
-     */
-    static bool readMegEegChannels(const std::string& name,
-                                   bool do_meg,
-                                   bool do_eeg,
-                                   const StringList& bads,
-                                   std::vector<ChannelInfo>& chsp,
-                                   int& nmegp,
-                                   int& neegp);
-
-    //=========================================================================================================
-    /**
-     * Writes the fiff information to a FIF stream.
-     *
-     * @param[in] stream  The stream to write to.
-     */
-    void writeToStream(FiffStream& stream) const;
+    static std::vector<ChannelInfo> set_current_comp(std::vector<ChannelInfo>& listChannelInfo, std::int32_t value);
 
     //=========================================================================================================
     /**
@@ -296,11 +257,11 @@ private:
      *
      * @return true if succeeded, false otherwise.
      */
-    bool make_compensator(fiff_int_t kind, Eigen::MatrixXd& this_comp) const;
+    bool make_compensator(std::int32_t kind, Eigen::MatrixXd& this_comp) const;
 
 public:                                //Public because it's a mne struct
-    FiffId file_id;                    /**< File ID. */
-    fiff_int_t meas_date[2];           /**< Measurement date. */
+    InfoId file_id;                    /**< File ID. */
+    std::int32_t meas_date[2];         /**< Measurement date. */
     float sfreq;                       /**< Sample frequency. */
     float linefreq;                    /**< Power line frequency. */
     float highpass;                    /**< Highpass frequency. */
@@ -311,7 +272,7 @@ public:                                //Public because it's a mne struct
     std::string experimenter;          /**< Experimenter name. */
     std::string description;           /**< (Textual) Description of an object.*/
     std::string utc_offset;            /**< UTC offset of related meas_date (sHH:MM).*/
-    fiff_int_t gantry_angle;           /**< Tilt angle of the dewar in degrees.*/
+    std::int32_t gantry_angle;         /**< Tilt angle of the dewar in degrees.*/
     Transform dev_ctf_t;               /**< Device to CTF coordinate transformation. */
     DigPointSet dig;                   /**< The digitization points. */
     Transform dig_trans;               /**< Digitizer coordinate transformation. */
@@ -320,31 +281,31 @@ public:                                //Public because it's a mne struct
     std::string acq_pars;              /**< Acquisition parameters. */
     std::string acq_stim;              /**< Acquisition stimulus information. */
     std::vector<float> hpi_coil_freqs; /**< Excitation frequencies of the HPI coils in Hz, in coil order. Empty when the file contains no HPI measurement block. */
-    FiffDeviceInfo device_info;        /**< Acquisition device; empty if unknown. */
+    DeviceInfo device_info;            /**< Acquisition device; empty if unknown. */
 };
 
 //=============================================================================================================
 // INLINE DEFINITIONS
 //=============================================================================================================
 
-inline std::int32_t FiffInfo::make_projector(Eigen::MatrixXd& proj) const
+inline std::int32_t Info::make_projector(Eigen::MatrixXd& proj) const
 {
     return Projection::make_projector(this->projs, this->ch_names, proj, this->bads);
 }
 
 //=============================================================================================================
 
-inline std::int32_t FiffInfo::make_projector(Eigen::MatrixXd& proj, const StringList& p_chNames) const
+inline std::int32_t Info::make_projector(Eigen::MatrixXd& proj, const StringList& p_chNames) const
 {
     return Projection::make_projector(this->projs, p_chNames, proj, this->bads);
 }
 
 //=============================================================================================================
 
-inline void FiffInfo::set_current_comp(fiff_int_t value)
+inline void Info::set_current_comp(std::int32_t value)
 {
     this->chs = set_current_comp(this->chs, value);
 }
 } // NAMESPACE
 
-#endif // FIFF_INFO_H
+#endif // CORE_INFO_H

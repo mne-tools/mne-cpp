@@ -19,7 +19,7 @@
 #include <mne/fiff/fiff_constants.h>
 #include <mne/core/dig_point.h>
 #include <mne/core/dig_point_set.h>
-#include <mne/fiff/fiff_info.h>
+#include <mne/core/info.h>
 #include <mne/fiff/fiff_stream.h>
 #include <mne/base/command_line.h>
 #include <mne/base/endian.h>
@@ -97,9 +97,9 @@ std::optional<float> toFloat(std::string_view text)
     return result;
 }
 
-FiffInfo eximiaInfo()
+Info eximiaInfo()
 {
-    FiffInfo info;
+    Info info;
     info.sfreq = kSfreq;
     info.nchan = kChannels;
     const StringList names = channelNames();
@@ -218,7 +218,7 @@ int main(int argc, char* argv[])
     if (std::ssize(bytes) % frame != 0)
         Log::warning("{} ends with a partial sample; the file is likely truncated", nxeFile);
 
-    FiffInfo info = eximiaInfo();
+    Info info = eximiaInfo();
     if (parser.is_set("dig") && !readDigitizer(parser.value("dig"), info.dig))
         return 1;
 

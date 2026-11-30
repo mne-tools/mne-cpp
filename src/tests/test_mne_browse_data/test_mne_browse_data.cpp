@@ -911,8 +911,8 @@ void TestMneBrowseData::testAverageModelData()
     QVariant header = model.headerData(0, Qt::Vertical, Qt::DisplayRole);
     QVERIFY(header.isValid());
 
-    // FiffInfo
-    FiffInfo info = model.getFiffInfo();
+    // Info
+    Info info = model.getInfo();
     QVERIFY(info.nchan > 0);
 
     // Get evoked

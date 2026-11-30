@@ -15,7 +15,7 @@
  * mne::AbstractFormatReader is the polymorphic interface every
  * concrete reader implements so @ref mne::BidsRawData can drive
  * them uniformly: @ref mne::AbstractFormatReader::open "open" parses the format-specific header,
- * @ref mne::AbstractFormatReader::info "info" emits a populated @c mne::FiffInfo, @ref
+ * @ref mne::AbstractFormatReader::info "info" emits a populated @c mne::Info, @ref
  * mne::AbstractFormatReader::read_raw_segment "read_raw_segment" returns a calibrated @c (n_channels × n_samples)
  * matrix in physical units, and @ref mne::AbstractFormatReader::to_fiff_raw_data "to_fiff_raw_data" assembles the
  * whole recording into a @c mne::FiffRawData ready to hand to MNE-CPP's
@@ -36,7 +36,7 @@
 
 #include "../bids_global.h"
 
-#include <mne/fiff/fiff_info.h>
+#include <mne/core/info.h>
 #include <mne/fiff/fiff_raw_data.h>
 
 //=============================================================================================================
@@ -84,7 +84,7 @@ public:
     virtual bool open(const std::filesystem::path& path) = 0;
 
     /** @return Measurement metadata populated from the native format header. */
-    virtual mne::FiffInfo info() const = 0;
+    virtual mne::Info info() const = 0;
 
     //=========================================================================================================
     /**

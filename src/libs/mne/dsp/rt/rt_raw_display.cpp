@@ -19,7 +19,7 @@
 #include <mne/base/log.h>
 #include <mne/base/thread_pool.h>
 #include <mne/fiff/fiff_constants.h>
-#include <mne/fiff/fiff_info.h>
+#include <mne/core/info.h>
 #include <mne/math/matrix_io.h>
 
 //=============================================================================================================
@@ -77,7 +77,7 @@ void for_wrapped(int start, int length, int size, Fn fn)
 // DEFINE MEMBER METHODS
 //=============================================================================================================
 
-void RtRawDisplay::set_info(std::shared_ptr<const FiffInfo> info)
+void RtRawDisplay::set_info(std::shared_ptr<const Info> info)
 {
     m_info = std::move(info);
     const int channels = m_info ? static_cast<int>(m_info->chs.size()) : 0;

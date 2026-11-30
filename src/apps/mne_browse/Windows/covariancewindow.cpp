@@ -73,7 +73,7 @@ QString summarizeChannelNames(const std::vector<std::string>& names, int limit =
 
 QString covarianceSummary(const mne::FiffCov& covariance,
                           const QString& sourceDescription,
-                          const std::shared_ptr<mne::FiffInfo>& fiffInfo)
+                          const std::shared_ptr<mne::Info>& fiffInfo)
 {
     if (covariance.empty()) {
         return QStringLiteral("No covariance is currently loaded.\n\nCompute or load a covariance matrix to inspect it here and drive whitening from this manager.");
@@ -155,11 +155,11 @@ void CovarianceWindow::init()
 
 void CovarianceWindow::setCovariance(const mne::FiffCov& covariance,
                                      const QString& sourceDescription,
-                                     std::shared_ptr<mne::FiffInfo> fiffInfo)
+                                     std::shared_ptr<mne::Info> fiffInfo)
 {
     m_covariance = covariance;
     m_sSourceDescription = sourceDescription;
-    m_pFiffInfo = std::move(fiffInfo);
+    m_pInfo = std::move(fiffInfo);
 
     updateSummary();
     updateToggleState();
@@ -171,7 +171,7 @@ void CovarianceWindow::clearCovariance()
 {
     m_covariance.clear();
     m_sSourceDescription.clear();
-    m_pFiffInfo.reset();
+    m_pInfo.reset();
 
     updateSummary();
     updateToggleState();
@@ -327,7 +327,7 @@ void CovarianceWindow::updateSummary()
 
     m_pSummaryTextEdit->setPlainText(covarianceSummary(m_covariance,
                                                        m_sSourceDescription,
-                                                       m_pFiffInfo));
+                                                       m_pInfo));
     updateHeatmap();
 }
 
@@ -355,12 +355,12 @@ void CovarianceWindow::updateHeatmap()
             continue;
         }
 
-        if (m_pFiffInfo) {
-            const int chIdx = mne::channel_index(m_pFiffInfo->ch_names, m_covariance.names[i]);
-            if (chIdx < 0 || chIdx >= std::ssize(m_pFiffInfo->chs))
+        if (m_pInfo) {
+            const int chIdx = mne::channel_index(m_pInfo->ch_names, m_covariance.names[i]);
+            if (chIdx < 0 || chIdx >= std::ssize(m_pInfo->chs))
                 continue;
 
-            const auto& chInfo = m_pFiffInfo->chs.at(chIdx);
+            const auto& chInfo = m_pInfo->chs.at(chIdx);
             if (filter == QStringLiteral("MEG_grad") && chInfo.kind == FIFFV_MEG_CH && chInfo.unit == FIFF_UNIT_T_M) {
                 indices.append(i);
             } else if (filter == QStringLiteral("MEG_mag") && chInfo.kind == FIFFV_MEG_CH && chInfo.unit == FIFF_UNIT_T) {
@@ -369,7 +369,7 @@ void CovarianceWindow::updateHeatmap()
                 indices.append(i);
             }
         } else {
-            // Without FiffInfo, include all
+            // Without Info, include all
             indices.append(i);
         }
     }

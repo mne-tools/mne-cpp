@@ -20,7 +20,7 @@
 #include <mne/dsp/epoch_extractor.h>
 #include <mne/dsp/peak_finder.h>
 #include <mne/fiff/fiff_raw_data.h>
-#include <mne/fiff/fiff_info.h>
+#include <mne/core/info.h>
 #include <mne/core/channel_info.h>
 #include <mne/fiff/fiff_constants.h>
 #include <numbers>
@@ -31,9 +31,9 @@ using namespace Eigen;
 //=============================================================================================================
 // Helpers
 
-static FiffInfo makeInfoWithEcgEog(int nMeg, bool hasEcg, bool hasEog)
+static Info makeInfoWithEcgEog(int nMeg, bool hasEcg, bool hasEog)
 {
-    FiffInfo info;
+    Info info;
     int idx = 0;
 
     // MEG channels
@@ -134,7 +134,7 @@ private slots:
         const int nSamp = 10000; // 10 s
         const int expectedPeaks = static_cast<int>(bpm / 60.0 * (nSamp / fs));
 
-        FiffInfo info = makeInfoWithEcgEog(0, /*hasEcg=*/true, /*hasEog=*/false);
+        Info info = makeInfoWithEcgEog(0, /*hasEcg=*/true, /*hasEog=*/false);
 
         MatrixXd data(1, nSamp);
         data.row(0) = makeSyntheticEcg(nSamp, fs, bpm, 1.0, 0.02);
@@ -152,7 +152,7 @@ private slots:
         const double bpm = 60.0; // 1 Hz → 1000 samples between peaks
         const int nSamp = 8000;
 
-        FiffInfo info = makeInfoWithEcgEog(0, /*hasEcg=*/true, /*hasEog=*/false);
+        Info info = makeInfoWithEcgEog(0, /*hasEcg=*/true, /*hasEog=*/false);
 
         MatrixXd data(1, nSamp);
         data.row(0) = makeSyntheticEcg(nSamp, fs, bpm, 1.0, 0.01);
@@ -175,7 +175,7 @@ private slots:
         const double bpm = 65.0;
 
         // 5 MEG magnetometers, each carrying a scaled ECG artefact
-        FiffInfo info = makeInfoWithEcgEog(5, /*hasEcg=*/false, /*hasEog=*/false);
+        Info info = makeInfoWithEcgEog(5, /*hasEcg=*/false, /*hasEog=*/false);
 
         MatrixXd data(5, nSamp);
         RowVectorXd cardiac = makeSyntheticEcg(nSamp, fs, bpm, 1e-12, 1e-14);
@@ -190,7 +190,7 @@ private slots:
 
     void ecg_emptyChannels_returnsEmpty()
     {
-        FiffInfo info;
+        Info info;
         info.nchan = 0;
         MatrixXd data;
         std::vector<int> peaks = ArtifactDetect::detectEcg(data, info, 1000.0);
@@ -207,7 +207,7 @@ private slots:
         const int nSamp = 10000;
         const int expectedBlinks = static_cast<int>(blinkRate * (nSamp / fs));
 
-        FiffInfo info = makeInfoWithEcgEog(0, /*hasEcg=*/false, /*hasEog=*/true);
+        Info info = makeInfoWithEcgEog(0, /*hasEcg=*/false, /*hasEog=*/true);
 
         MatrixXd data(1, nSamp);
         data.row(0) = makeSyntheticEog(nSamp, fs, blinkRate, 200e-6, 1e-7);
@@ -224,7 +224,7 @@ private slots:
 
     void eog_noEogChannel_returnsEmpty()
     {
-        FiffInfo info = makeInfoWithEcgEog(5, /*hasEcg=*/true, /*hasEog=*/false);
+        Info info = makeInfoWithEcgEog(5, /*hasEcg=*/true, /*hasEog=*/false);
         MatrixXd data = MatrixXd::Random(6, 2000);
         std::vector<int> events = ArtifactDetect::detectEog(data, info, 1000.0);
         QVERIFY(events.empty());
@@ -235,7 +235,7 @@ private slots:
         const double fs = 1000.0;
         const int nSamp = 5000;
 
-        FiffInfo info;
+        Info info;
         // Two EOG channels
         for (int i = 0; i < 2; ++i) {
             ChannelInfo ch;
@@ -310,7 +310,7 @@ private slots:
             data(4, i) = 2e-4 * blink + 1e-5 * std::sin(2 * std::numbers::pi * 0.2 * t);
             data(5, i) = -0.3e-4 * blink + 3e-6 * std::cos(2 * std::numbers::pi * 3 * t);
         }
-        FiffInfo info;
+        Info info;
         const QStringList names{"M1", "M2", "M3", "ECG", "EOG1", "EOG2"};
         const int kinds[] = {FIFFV_MEG_CH, FIFFV_MEG_CH, FIFFV_MEG_CH, FIFFV_ECG_CH, FIFFV_EOG_CH, FIFFV_EOG_CH};
         for (int k = 0; k < 6; ++k) {
@@ -331,7 +331,7 @@ private slots:
             const double mean = row.mean();
             const double std = std::sqrt((row.array() - mean).square().mean());
             const MatrixXd source = (ecg ? 3.0 : 1.0) * row / std;
-            FiffInfo srcInfo;
+            Info srcInfo;
             ChannelInfo ch;
             ch.kind = ecg ? FIFFV_ECG_CH : FIFFV_EOG_CH;
             ch.ch_name = "ICA000";

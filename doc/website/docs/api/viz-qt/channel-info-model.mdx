@@ -17,7 +17,7 @@ class mne::viz::qt::ChannelInfoModel
 
 QAbstractTableModel exposing per-channel FIFF metadata (name, type, unit, position, bad flag, mapping).
 
-Each row maps a FIFF channel to its presentation attributes and listens for live edits from the channel-selection / mapping dialogs so the underlying [`FiffInfo`](/docs/api/fiff/fiff-info) is updated in place.
+Each row maps a FIFF channel to its presentation attributes and listens for live edits from the channel-selection / mapping dialogs so the underlying [`Info`](/docs/api/fiff/fiff-info) is updated in place.
 
 ### Inheritance
 
@@ -30,7 +30,7 @@ classDiagram
 
 ## Public Methods
 
-### ChannelInfoModel(pFiffInfo, parent)
+### ChannelInfoModel(pInfo, parent)
 
 ---
 
@@ -81,13 +81,13 @@ Reimplemented virtual functions.
 
 ---
 
-### setFiffInfo(pFiffInfo)
+### setInfo(pInfo)
 
 Updates the fiff info.
 
 **Parameters:**
 
-- **pFiffInfo** : *std::shared_ptr&lt; [FiffInfo](/docs/api/fiff/fiff-info) &gt; &*
+- **pInfo** : *std::shared_ptr&lt; [Info](/docs/api/fiff/fiff-info) &gt; &*
   fiff info variabel.
 
 ---

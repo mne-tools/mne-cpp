@@ -354,7 +354,7 @@ int main(int argc, char* argv[])
     FsLabel::read((data + "/subjects/sample/label/lh.V1.label").toStdU16String(), v1);
     MNEForwardSolution fwd = MNEForwardSolution(QString(data + "/Result/ref-sample_audvis-meg-eeg-oct-6-fwd.fif").toStdU16String()).pick_regions({v1}).pick_channels(good);
     FiffEvoked evoked = sample.pick_channels(good);
-    const FiffInfo info = evoked.info;
+    const Info info = evoked.info;
     const FiffCov noiseCov = FiffCov((data + "/MEG/sample/sample_audvis-cov.fif").toStdString()).pick_channels(good).prepare_noise_cov(info, good);
 
     // 20 nAm at V1 source 10 and 30 nAm at source 50, both along z.

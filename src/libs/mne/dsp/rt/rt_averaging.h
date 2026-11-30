@@ -32,7 +32,7 @@
 #include "../dsp_global.h"
 #include <mne/fiff/fiff_evoked.h>
 #include <mne/fiff/fiff_evoked_set.h>
-#include <mne/fiff/fiff_info.h>
+#include <mne/core/info.h>
 
 //=============================================================================================================
 // EIGEN INCLUDES
@@ -90,7 +90,7 @@ public:
      * @param[in] info       Measurement info of the data.
      * @param[in] settings   Epoch definition, window length, baseline and rejection.
      */
-    RtAveraging(std::shared_ptr<const FiffInfo> info, Settings settings);
+    RtAveraging(std::shared_ptr<const Info> info, Settings settings);
 
     //=========================================================================================================
     /**
@@ -148,7 +148,7 @@ private:
     void trim(Average& average);
     void publish(int code, const Average& average);
 
-    std::shared_ptr<const FiffInfo> m_info;
+    std::shared_ptr<const Info> m_info;
     Settings m_settings;
     FiffEvokedSet m_evoked;
     Eigen::RowVectorXf m_times;

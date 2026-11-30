@@ -175,15 +175,15 @@ void NoiseReduction::update(mne::scan::Measurement::SPtr pMeasurement)
 {
     if (QSharedPointer<RealTimeMultiSampleArray> pRTMSA = pMeasurement.dynamicCast<RealTimeMultiSampleArray>()) {
         //Check if the fiff info was inititalized
-        if (!m_pFiffInfo) {
-            m_pFiffInfo = pRTMSA->info();
+        if (!m_pInfo) {
+            m_pInfo = pRTMSA->info();
 
             //Init the multiplication matrices
-            m_matSparseProjMult = SparseMatrix<double>(m_pFiffInfo->chs.size(), m_pFiffInfo->chs.size());
-            m_matSparseCompMult = SparseMatrix<double>(m_pFiffInfo->chs.size(), m_pFiffInfo->chs.size());
-            m_matSparseSpharaMult = SparseMatrix<double>(m_pFiffInfo->chs.size(), m_pFiffInfo->chs.size());
-            m_matSparseProjCompMult = SparseMatrix<double>(m_pFiffInfo->chs.size(), m_pFiffInfo->chs.size());
-            m_matSparseFull = SparseMatrix<double>(m_pFiffInfo->chs.size(), m_pFiffInfo->chs.size());
+            m_matSparseProjMult = SparseMatrix<double>(m_pInfo->chs.size(), m_pInfo->chs.size());
+            m_matSparseCompMult = SparseMatrix<double>(m_pInfo->chs.size(), m_pInfo->chs.size());
+            m_matSparseSpharaMult = SparseMatrix<double>(m_pInfo->chs.size(), m_pInfo->chs.size());
+            m_matSparseProjCompMult = SparseMatrix<double>(m_pInfo->chs.size(), m_pInfo->chs.size());
+            m_matSparseFull = SparseMatrix<double>(m_pInfo->chs.size(), m_pInfo->chs.size());
 
             m_matSparseProjMult.setIdentity();
             m_matSparseCompMult.setIdentity();
@@ -192,7 +192,7 @@ void NoiseReduction::update(mne::scan::Measurement::SPtr pMeasurement)
             m_matSparseFull.setIdentity();
 
             //Init output
-            m_pNoiseReductionOutput->measurementData()->initFromFiffInfo(m_pFiffInfo);
+            m_pNoiseReductionOutput->measurementData()->initFromInfo(m_pInfo);
             m_pNoiseReductionOutput->measurementData()->setMultiArraySize(1);
         }
 
@@ -221,7 +221,7 @@ void NoiseReduction::update(mne::scan::Measurement::SPtr pMeasurement)
 
 void NoiseReduction::initPluginControlWidgets()
 {
-    if (m_pFiffInfo) {
+    if (m_pInfo) {
         std::vector<std::unique_ptr<QWidget>> controlWidgets;
 
         // Projectors and compensators: toolkit-free panels shown by the generic panel widget
@@ -236,7 +236,7 @@ void NoiseReduction::initPluginControlWidgets()
                 plugin->updateProjection(projs);
             }
         });
-        projectors->set_projectors(m_pFiffInfo->projs);
+        projectors->set_projectors(m_pInfo->projs);
 
         auto compensators = std::make_shared<CompensatorPanel>();
         PanelWidget* pCompensatorWidget = makeControlWidget<PanelWidget>(controlWidgets, compensators, QString("MNESCAN/%1/").arg(this->getName()));
@@ -248,7 +248,7 @@ void NoiseReduction::initPluginControlWidgets()
                 plugin->updateCompensator(to);
             }
         });
-        compensators->set_compensators(m_pFiffInfo->comps);
+        compensators->set_compensators(m_pInfo->comps);
 
         // Filter: the design panel opens in a window of its own
         auto filters = std::make_shared<FilterSettingsPanel>();
@@ -298,7 +298,7 @@ void NoiseReduction::initPluginControlWidgets()
         };
         filters->set_callbacks(std::move(filterCallbacks));
 
-        filters->set_sampling_rate(m_pFiffInfo->sfreq);
+        filters->set_sampling_rate(m_pInfo->sfreq);
         design->set_max_taps(m_iMaxFilterTapSize);
 
         this->setFilterActive(filters->active());
@@ -392,28 +392,28 @@ void NoiseReduction::run()
             //Do SPHARA here
             if (m_bSpharaActive) {
                 //Set bad channels to zero so they do not get smeared into
-                for (int i = 0; i < static_cast<int>(m_pFiffInfo->bads.size()); ++i) {
-                    matData.row(mne::index_of(m_pFiffInfo->ch_names, m_pFiffInfo->bads.at(i))).setZero();
+                for (int i = 0; i < static_cast<int>(m_pInfo->bads.size()); ++i) {
+                    matData.row(mne::index_of(m_pInfo->ch_names, m_pInfo->bads.at(i))).setZero();
                 }
 
                 matData = m_matSparseSpharaMult * matData;
             }
 
             //        //Common average
-            //        MatrixXd commonAvr = MatrixXd(m_pFiffInfo->chs.size(),m_pFiffInfo->chs.size());
+            //        MatrixXd commonAvr = MatrixXd(m_pInfo->chs.size(),m_pInfo->chs.size());
             //        commonAvr.setZero();
 
             //        int nEEGCh = 0;
 
-            //        for(int i = 0; i <m_pFiffInfo->chs.size(); ++i) {
-            //            if(m_pFiffInfo->chs.at(i).ch_name.contains("EEG") && !m_pFiffInfo->bads.contains(m_pFiffInfo->chs.at(i).ch_name)) {
+            //        for(int i = 0; i <m_pInfo->chs.size(); ++i) {
+            //            if(m_pInfo->chs.at(i).ch_name.contains("EEG") && !m_pInfo->bads.contains(m_pInfo->chs.at(i).ch_name)) {
             //                nEEGCh++;
             //            }
             //        }
 
-            //        for(int i = 0; i <m_pFiffInfo->chs.size(); ++i) {
-            //            for(int j = 0; j < m_pFiffInfo->chs.size(); ++j) {
-            //                if(m_pFiffInfo->chs.at(j).ch_name.contains("EEG") && !m_pFiffInfo->bads.contains(m_pFiffInfo->chs.at(j).ch_name)) {
+            //        for(int i = 0; i <m_pInfo->chs.size(); ++i) {
+            //            for(int j = 0; j < m_pInfo->chs.size(); ++j) {
+            //                if(m_pInfo->chs.at(j).ch_name.contains("EEG") && !m_pInfo->bads.contains(m_pInfo->chs.at(j).ch_name)) {
             //                    commonAvr(i,j) = 1/nEEGCh;
             //                }
             //            }
@@ -436,7 +436,7 @@ void NoiseReduction::run()
 void NoiseReduction::updateProjection(const std::vector<mne::Projection>& projs)
 {
     //  Update the SSP projector
-    if (m_pFiffInfo) {
+    if (m_pInfo) {
         m_mutex.lock();
         //If a minimum of one projector is active set m_bProjActivated to true so that this model applies the ssp to the incoming data
         m_bProjActivated = false;
@@ -448,18 +448,18 @@ void NoiseReduction::updateProjection(const std::vector<mne::Projection>& projs)
         }
 
         MatrixXd matProj;
-        Projection::make_projector(projs, m_pFiffInfo->ch_names, matProj, m_pFiffInfo->bads);
+        Projection::make_projector(projs, m_pInfo->ch_names, matProj, m_pInfo->bads);
 
         //set columns of matrix to zero depending on bad channels indexes
-        for (qint32 j = 0; j < static_cast<int>(m_pFiffInfo->bads.size()); ++j) {
-            int index = mne::index_of(m_pFiffInfo->ch_names, m_pFiffInfo->bads.at(j));
-            if (index >= 0 && index < static_cast<int>(m_pFiffInfo->ch_names.size())) {
+        for (qint32 j = 0; j < static_cast<int>(m_pInfo->bads.size()); ++j) {
+            int index = mne::index_of(m_pInfo->ch_names, m_pInfo->bads.at(j));
+            if (index >= 0 && index < static_cast<int>(m_pInfo->ch_names.size())) {
                 matProj.col(index).setZero();
             }
         }
 
         // Make proj sparse
-        qint32 nchan = this->m_pFiffInfo->nchan;
+        qint32 nchan = this->m_pInfo->nchan;
         qint32 i, k;
 
         typedef Eigen::Triplet<double> T;
@@ -493,7 +493,7 @@ void NoiseReduction::updateProjection(const std::vector<mne::Projection>& projs)
 void NoiseReduction::updateCompensator(int to)
 {
     // Update the compensator
-    if (m_pFiffInfo) {
+    if (m_pInfo) {
         if (to == 0) {
             m_bCompActivated = false;
         } else {
@@ -505,15 +505,15 @@ void NoiseReduction::updateCompensator(int to)
         //        qDebug()<<"m_bCompActivated"<<m_bCompActivated;
 
         Compensation newComp;
-        this->m_pFiffInfo->make_compensator(0, to, newComp); //Do this always from 0 since we always read new raw data, we never actually perform a multiplication on already existing data
+        this->m_pInfo->make_compensator(0, to, newComp); //Do this always from 0 since we always read new raw data, we never actually perform a multiplication on already existing data
 
-        //this->m_pFiffInfo->set_current_comp(to);
+        //this->m_pInfo->set_current_comp(to);
         MatrixXd matComp = newComp.data.data;
 
         //
         // Make proj sparse
         //
-        qint32 nchan = this->m_pFiffInfo->nchan;
+        qint32 nchan = this->m_pInfo->nchan;
         qint32 i, k;
 
         typedef Eigen::Triplet<double> T;
@@ -553,14 +553,14 @@ void NoiseReduction::setFilterChannelType(QString sType)
     //Create channel filter list independent from channelNames
     m_lFilterChannelList.resize(0);
 
-    for (int i = 0; i < std::ssize(m_pFiffInfo->chs); ++i) {
-        if ((m_pFiffInfo->chs.at(i).kind == FIFFV_MEG_CH || m_pFiffInfo->chs.at(i).kind == FIFFV_EEG_CH ||
-             m_pFiffInfo->chs.at(i).kind == FIFFV_EOG_CH || m_pFiffInfo->chs.at(i).kind == FIFFV_ECG_CH ||
-             m_pFiffInfo->chs.at(i).kind == FIFFV_EMG_CH) /* && !m_pFiffInfo->bads.contains(m_pFiffInfo->chs.at(i).ch_name)*/) {
+    for (int i = 0; i < std::ssize(m_pInfo->chs); ++i) {
+        if ((m_pInfo->chs.at(i).kind == FIFFV_MEG_CH || m_pInfo->chs.at(i).kind == FIFFV_EEG_CH ||
+             m_pInfo->chs.at(i).kind == FIFFV_EOG_CH || m_pInfo->chs.at(i).kind == FIFFV_ECG_CH ||
+             m_pInfo->chs.at(i).kind == FIFFV_EMG_CH) /* && !m_pInfo->bads.contains(m_pInfo->chs.at(i).ch_name)*/) {
             if (m_sFilterChannelType == "All") {
                 m_lFilterChannelList.conservativeResize(m_lFilterChannelList.cols() + 1);
                 m_lFilterChannelList[m_lFilterChannelList.cols() - 1] = i;
-            } else if ((m_pFiffInfo->chs.at(i).ch_name.find(m_sFilterChannelType.toStdString()) != std::string::npos)) {
+            } else if ((m_pInfo->chs.at(i).ch_name.find(m_sFilterChannelType.toStdString()) != std::string::npos)) {
                 m_lFilterChannelList.conservativeResize(m_lFilterChannelList.cols() + 1);
                 m_lFilterChannelList[m_lFilterChannelList.cols() - 1] = i;
             }
@@ -607,15 +607,15 @@ void NoiseReduction::initSphara()
     m_vecIndicesFirstVV.resize(0);
     m_vecIndicesSecondVV.resize(0);
 
-    for (int r = 0; r < std::ssize(m_pFiffInfo->chs); ++r) {
+    for (int r = 0; r < std::ssize(m_pInfo->chs); ++r) {
         //Find gardiometers
-        if (m_pFiffInfo->chs.at(r).chpos.coil_type == 3012) {
+        if (m_pInfo->chs.at(r).chpos.coil_type == 3012) {
             m_vecIndicesFirstVV.conservativeResize(m_vecIndicesFirstVV.rows() + 1);
             m_vecIndicesFirstVV(m_vecIndicesFirstVV.rows() - 1) = r;
         }
 
         //Find magnetometers
-        if (m_pFiffInfo->chs.at(r).chpos.coil_type == 3024) {
+        if (m_pInfo->chs.at(r).chpos.coil_type == 3024) {
             m_vecIndicesSecondVV.conservativeResize(m_vecIndicesSecondVV.rows() + 1);
             m_vecIndicesSecondVV(m_vecIndicesSecondVV.rows() - 1) = r;
         }
@@ -623,15 +623,15 @@ void NoiseReduction::initSphara()
 
     //Generate indices used to create the SPHARA operators for babyMEG
     m_vecIndicesFirstBabyMEG.resize(0);
-    for (int r = 0; r < std::ssize(m_pFiffInfo->chs); ++r) {
+    for (int r = 0; r < std::ssize(m_pInfo->chs); ++r) {
         //Find inner layer
-        if (m_pFiffInfo->chs.at(r).chpos.coil_type == 7002) {
+        if (m_pInfo->chs.at(r).chpos.coil_type == 7002) {
             m_vecIndicesFirstBabyMEG.conservativeResize(m_vecIndicesFirstBabyMEG.rows() + 1);
             m_vecIndicesFirstBabyMEG(m_vecIndicesFirstBabyMEG.rows() - 1) = r;
         }
 
         //Find outer layer
-        if (m_pFiffInfo->chs.at(r).chpos.coil_type == 7003) {
+        if (m_pInfo->chs.at(r).chpos.coil_type == 7003) {
             m_vecIndicesSecondBabyMEG.conservativeResize(m_vecIndicesSecondBabyMEG.rows() + 1);
             m_vecIndicesSecondBabyMEG(m_vecIndicesSecondBabyMEG.rows() - 1) = r;
         }
@@ -639,9 +639,9 @@ void NoiseReduction::initSphara()
 
     //Generate indices used to create the SPHARA operators for EEG layouts
     m_vecIndicesFirstEEG.resize(0);
-    for (int r = 0; r < std::ssize(m_pFiffInfo->chs); ++r) {
+    for (int r = 0; r < std::ssize(m_pInfo->chs); ++r) {
         //Find EEG
-        if (m_pFiffInfo->chs.at(r).kind == FIFFV_EEG_CH) {
+        if (m_pInfo->chs.at(r).kind == FIFFV_EEG_CH) {
             m_vecIndicesFirstEEG.conservativeResize(m_vecIndicesFirstEEG.rows() + 1);
             m_vecIndicesFirstEEG(m_vecIndicesFirstEEG.rows() - 1) = r;
         }
@@ -659,20 +659,20 @@ void NoiseReduction::createSpharaOperator()
 
     m_mutex.lock();
 
-    MatrixXd matSpharaMultFirst = MatrixXd::Identity(m_pFiffInfo->chs.size(), m_pFiffInfo->chs.size());
-    MatrixXd matSpharaMultSecond = MatrixXd::Identity(m_pFiffInfo->chs.size(), m_pFiffInfo->chs.size());
+    MatrixXd matSpharaMultFirst = MatrixXd::Identity(m_pInfo->chs.size(), m_pInfo->chs.size());
+    MatrixXd matSpharaMultSecond = MatrixXd::Identity(m_pInfo->chs.size(), m_pInfo->chs.size());
 
     if (m_sCurrentSystem == "VectorView") {
-        matSpharaMultFirst = mne::makeSpharaProjector(m_matSpharaVVGradLoaded, m_vecIndicesFirstVV, m_pFiffInfo->nchan, m_iNBaseFctsFirst, 1);   //GRADIOMETERS
-        matSpharaMultSecond = mne::makeSpharaProjector(m_matSpharaVVMagLoaded, m_vecIndicesSecondVV, m_pFiffInfo->nchan, m_iNBaseFctsSecond, 0); //Magnetometers
+        matSpharaMultFirst = mne::makeSpharaProjector(m_matSpharaVVGradLoaded, m_vecIndicesFirstVV, m_pInfo->nchan, m_iNBaseFctsFirst, 1);   //GRADIOMETERS
+        matSpharaMultSecond = mne::makeSpharaProjector(m_matSpharaVVMagLoaded, m_vecIndicesSecondVV, m_pInfo->nchan, m_iNBaseFctsSecond, 0); //Magnetometers
     }
 
     if (m_sCurrentSystem == "BabyMEG") {
-        matSpharaMultFirst = mne::makeSpharaProjector(m_matSpharaBabyMEGInnerLoaded, m_vecIndicesFirstBabyMEG, m_pFiffInfo->nchan, m_iNBaseFctsFirst, 0); //InnerLayer
+        matSpharaMultFirst = mne::makeSpharaProjector(m_matSpharaBabyMEGInnerLoaded, m_vecIndicesFirstBabyMEG, m_pInfo->nchan, m_iNBaseFctsFirst, 0); //InnerLayer
     }
 
     if (m_sCurrentSystem == "EEG") {
-        matSpharaMultFirst = mne::makeSpharaProjector(m_matSpharaEEGLoaded, m_vecIndicesFirstEEG, m_pFiffInfo->nchan, m_iNBaseFctsFirst, 0); //InnerLayer
+        matSpharaMultFirst = mne::makeSpharaProjector(m_matSpharaEEGLoaded, m_vecIndicesFirstEEG, m_pInfo->nchan, m_iNBaseFctsFirst, 0); //InnerLayer
     }
 
     //Write final operator matrices to file
@@ -682,7 +682,7 @@ void NoiseReduction::createSpharaOperator()
     //
     // Make operators sparse
     //
-    qint32 nchan = this->m_pFiffInfo->nchan;
+    qint32 nchan = this->m_pInfo->nchan;
     qint32 i, k;
 
     typedef Eigen::Triplet<double> T;
@@ -700,7 +700,7 @@ void NoiseReduction::createSpharaOperator()
         }
     }
 
-    SparseMatrix<double> matSparseSpharaMultFirst = SparseMatrix<double>(m_pFiffInfo->chs.size(), m_pFiffInfo->chs.size());
+    SparseMatrix<double> matSparseSpharaMultFirst = SparseMatrix<double>(m_pInfo->chs.size(), m_pInfo->chs.size());
 
     if (tripletList.size() > 0) {
         matSparseSpharaMultFirst.setFromTriplets(tripletList.begin(), tripletList.end());
@@ -718,7 +718,7 @@ void NoiseReduction::createSpharaOperator()
         }
     }
 
-    SparseMatrix<double> matSparseSpharaMultSecond = SparseMatrix<double>(m_pFiffInfo->chs.size(), m_pFiffInfo->chs.size());
+    SparseMatrix<double> matSparseSpharaMultSecond = SparseMatrix<double>(m_pInfo->chs.size(), m_pInfo->chs.size());
 
     if (tripletList.size() > 0) {
         matSparseSpharaMultSecond.setFromTriplets(tripletList.begin(), tripletList.end());

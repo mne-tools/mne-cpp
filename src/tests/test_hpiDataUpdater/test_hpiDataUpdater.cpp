@@ -82,7 +82,7 @@ private slots:
 private:
     // declare your thresholds, variables and error values here
     FiffRawData m_raw;
-    std::shared_ptr<FiffInfo> m_pFiffInfo;
+    std::shared_ptr<Info> m_pInfo;
     MatrixXd m_matData;
     MatrixXd m_matProjectors;
     std::vector<mne::ChannelInfo> m_lChannelsWithoutBads;
@@ -109,7 +109,7 @@ void TestHpiDataUpdater::initTestCase()
 
     // Setup for reading the raw data
     m_raw = FiffRawData((QCoreApplication::applicationDirPath() + "/../resources/data/mne-cpp-test-data/MEG/sample/test_hpiFit_raw.fif").toStdString());
-    m_pFiffInfo = std::make_shared<FiffInfo>(m_raw.info);
+    m_pInfo = std::make_shared<Info>(m_raw.info);
 
     // read data segment (200 samples)
     int iBuffer = 200;
@@ -119,36 +119,36 @@ void TestHpiDataUpdater::initTestCase()
     }
 
     // Prepare channel lists without bads
-    int iNumCh = m_pFiffInfo->nchan;
+    int iNumCh = m_pInfo->nchan;
     for (int i = 0; i < iNumCh; ++i) {
-        if (m_pFiffInfo->chs[i].chpos.coil_type == FIFFV_COIL_BABY_MAG ||
-            m_pFiffInfo->chs[i].chpos.coil_type == FIFFV_COIL_VV_PLANAR_T1 ||
-            m_pFiffInfo->chs[i].chpos.coil_type == FIFFV_COIL_VV_PLANAR_T2 ||
-            m_pFiffInfo->chs[i].chpos.coil_type == FIFFV_COIL_VV_PLANAR_T3) {
+        if (m_pInfo->chs[i].chpos.coil_type == FIFFV_COIL_BABY_MAG ||
+            m_pInfo->chs[i].chpos.coil_type == FIFFV_COIL_VV_PLANAR_T1 ||
+            m_pInfo->chs[i].chpos.coil_type == FIFFV_COIL_VV_PLANAR_T2 ||
+            m_pInfo->chs[i].chpos.coil_type == FIFFV_COIL_VV_PLANAR_T3) {
             // Check if the sensor is bad, if not append to innerind
-            if (!(std::ranges::contains(m_pFiffInfo->bads, m_pFiffInfo->ch_names.at(i)))) {
-                m_lChannelsWithoutBads.push_back(m_pFiffInfo->chs[i]);
+            if (!(std::ranges::contains(m_pInfo->bads, m_pInfo->ch_names.at(i)))) {
+                m_lChannelsWithoutBads.push_back(m_pInfo->chs[i]);
                 m_vecInnerindWithoutBads.append(i);
             }
         }
     }
 
     // Prepare channel lists with bads
-    m_pFiffInfo->bads.push_back("MEG0113");
-    m_pFiffInfo->bads.push_back("MEG0112");
+    m_pInfo->bads.push_back("MEG0113");
+    m_pInfo->bads.push_back("MEG0112");
     for (int i = 0; i < iNumCh; ++i) {
-        if (m_pFiffInfo->chs[i].chpos.coil_type == FIFFV_COIL_BABY_MAG ||
-            m_pFiffInfo->chs[i].chpos.coil_type == FIFFV_COIL_VV_PLANAR_T1 ||
-            m_pFiffInfo->chs[i].chpos.coil_type == FIFFV_COIL_VV_PLANAR_T2 ||
-            m_pFiffInfo->chs[i].chpos.coil_type == FIFFV_COIL_VV_PLANAR_T3) {
+        if (m_pInfo->chs[i].chpos.coil_type == FIFFV_COIL_BABY_MAG ||
+            m_pInfo->chs[i].chpos.coil_type == FIFFV_COIL_VV_PLANAR_T1 ||
+            m_pInfo->chs[i].chpos.coil_type == FIFFV_COIL_VV_PLANAR_T2 ||
+            m_pInfo->chs[i].chpos.coil_type == FIFFV_COIL_VV_PLANAR_T3) {
             // Check if the sensor is bad, if not append to innerind
-            if (!(std::ranges::contains(m_pFiffInfo->bads, m_pFiffInfo->ch_names.at(i)))) {
-                m_lChannelsWithBads.push_back(m_pFiffInfo->chs[i]);
+            if (!(std::ranges::contains(m_pInfo->bads, m_pInfo->ch_names.at(i)))) {
+                m_lChannelsWithBads.push_back(m_pInfo->chs[i]);
                 m_vecInnerindWithBads.append(i);
             }
         }
     }
-    m_matProjectors = MatrixXd::Identity(m_pFiffInfo->chs.size(), m_pFiffInfo->chs.size());
+    m_matProjectors = MatrixXd::Identity(m_pInfo->chs.size(), m_pInfo->chs.size());
 }
 
 //=============================================================================================================
@@ -156,7 +156,7 @@ void TestHpiDataUpdater::initTestCase()
 void TestHpiDataUpdater::init()
 {
     // run at beginning of each test
-    m_pFiffInfo = std::make_shared<FiffInfo>(m_raw.info);
+    m_pInfo = std::make_shared<Info>(m_raw.info);
 }
 
 //=============================================================================================================
@@ -164,11 +164,11 @@ void TestHpiDataUpdater::init()
 void TestHpiDataUpdater::testPrepareProj_size()
 {
     // prepare
-    InvHpiDataUpdater hpiData = InvHpiDataUpdater(m_pFiffInfo);
+    InvHpiDataUpdater hpiData = InvHpiDataUpdater(m_pInfo);
 
     int iSizeExpected = 204; // number of channels (204 gradiometers)
 
-    MatrixXd matProj = MatrixXd::Identity(m_pFiffInfo->chs.size(), m_pFiffInfo->chs.size());
+    MatrixXd matProj = MatrixXd::Identity(m_pInfo->chs.size(), m_pInfo->chs.size());
 
     // act
     hpiData.prepareDataAndProjectors(m_matData, matProj);
@@ -184,8 +184,8 @@ void TestHpiDataUpdater::testPrepareProj_size()
 void TestHpiDataUpdater::testprepareDataAndProjectors()
 {
     // prepare
-    InvHpiDataUpdater hpiData = InvHpiDataUpdater(m_pFiffInfo);
-    MatrixXd matProj = MatrixXd::Identity(m_pFiffInfo->chs.size(), m_pFiffInfo->chs.size());
+    InvHpiDataUpdater hpiData = InvHpiDataUpdater(m_pInfo);
+    MatrixXd matProj = MatrixXd::Identity(m_pInfo->chs.size(), m_pInfo->chs.size());
 
     //Create new projector based on the excluded channels, first exclude the rows then the columns
     MatrixXd matProjectorsRows(m_vecInnerindWithoutBads.size(), matProj.cols());
@@ -212,11 +212,11 @@ void TestHpiDataUpdater::testprepareDataAndProjectors()
 void TestHpiDataUpdater::testprepareDataAndProjectors_bads()
 {
     // prepare
-    m_pFiffInfo->bads.push_back("MEG0113");
-    m_pFiffInfo->bads.push_back("MEG0112");
+    m_pInfo->bads.push_back("MEG0113");
+    m_pInfo->bads.push_back("MEG0112");
 
-    InvHpiDataUpdater hpiData = InvHpiDataUpdater(m_pFiffInfo);
-    MatrixXd matProj = MatrixXd::Identity(m_pFiffInfo->chs.size(), m_pFiffInfo->chs.size());
+    InvHpiDataUpdater hpiData = InvHpiDataUpdater(m_pInfo);
+    MatrixXd matProj = MatrixXd::Identity(m_pInfo->chs.size(), m_pInfo->chs.size());
 
     //Create new projector based on the excluded channels, first exclude the rows then the columns
     MatrixXd matProjectorsRows(m_vecInnerindWithBads.size(), matProj.cols());
@@ -250,7 +250,7 @@ void TestHpiDataUpdater::testPrepareData()
         matDataExpected.row(j) << m_matData.row(m_vecInnerindWithoutBads[j]);
     }
 
-    InvHpiDataUpdater hpiData = InvHpiDataUpdater(m_pFiffInfo);
+    InvHpiDataUpdater hpiData = InvHpiDataUpdater(m_pInfo);
 
     // act
     hpiData.prepareDataAndProjectors(m_matData, m_matProjectors);
@@ -265,15 +265,15 @@ void TestHpiDataUpdater::testPrepareData()
 void TestHpiDataUpdater::testPrepareData_bads()
 {
     // extract data for channels to use
-    m_pFiffInfo->bads.push_back("MEG0113");
-    m_pFiffInfo->bads.push_back("MEG0112");
+    m_pInfo->bads.push_back("MEG0113");
+    m_pInfo->bads.push_back("MEG0112");
     MatrixXd matDataExpected = MatrixXd(m_vecInnerindWithBads.size(), m_matData.cols());
 
     for (int j = 0; j < m_vecInnerindWithBads.size(); ++j) {
         matDataExpected.row(j) << m_matData.row(m_vecInnerindWithBads[j]);
     }
 
-    InvHpiDataUpdater hpiData = InvHpiDataUpdater(m_pFiffInfo);
+    InvHpiDataUpdater hpiData = InvHpiDataUpdater(m_pInfo);
 
     /// act
     hpiData.prepareDataAndProjectors(m_matData, m_matProjectors);
@@ -291,7 +291,7 @@ void TestHpiDataUpdater::testGetSensors()
     InvSensorSetCreator sensorCreator;
     InvSensorSet sensorsExpected = sensorCreator.updateSensorSet(m_lChannelsWithoutBads, Accuracy::high);
 
-    InvHpiDataUpdater hpiData = InvHpiDataUpdater(m_pFiffInfo);
+    InvHpiDataUpdater hpiData = InvHpiDataUpdater(m_pInfo);
 
     /// act
     InvSensorSet sensorsActual = hpiData.getSensors();
@@ -310,9 +310,9 @@ void TestHpiDataUpdater::testGetSensors_bads()
     InvSensorSetCreator sensorCreator;
     InvSensorSet sensorsExpected = sensorCreator.updateSensorSet(m_lChannelsWithBads, Accuracy::high);
 
-    m_pFiffInfo->bads.push_back("MEG0113");
-    m_pFiffInfo->bads.push_back("MEG0112");
-    InvHpiDataUpdater hpiData = InvHpiDataUpdater(m_pFiffInfo);
+    m_pInfo->bads.push_back("MEG0113");
+    m_pInfo->bads.push_back("MEG0112");
+    InvHpiDataUpdater hpiData = InvHpiDataUpdater(m_pInfo);
 
     /// act
     InvSensorSet sensorsActual = hpiData.getSensors();
@@ -325,14 +325,14 @@ void TestHpiDataUpdater::testGetSensors_bads()
 
 void TestHpiDataUpdater::testCheckForUpdates_sensors()
 {
-    InvHpiDataUpdater hpiData = InvHpiDataUpdater(m_pFiffInfo);
-    m_pFiffInfo->bads.push_back("MEG0113");
-    m_pFiffInfo->bads.push_back("MEG0112");
+    InvHpiDataUpdater hpiData = InvHpiDataUpdater(m_pInfo);
+    m_pInfo->bads.push_back("MEG0113");
+    m_pInfo->bads.push_back("MEG0112");
     InvSensorSetCreator sensorCreator;
     InvSensorSet sensorsExpected = sensorCreator.updateSensorSet(m_lChannelsWithBads, Accuracy::high);
 
     /// act
-    hpiData.checkForUpdate(m_pFiffInfo);
+    hpiData.checkForUpdate(m_pInfo);
     InvSensorSet sensorsActual = hpiData.getSensors();
 
     /// assert
@@ -343,9 +343,9 @@ void TestHpiDataUpdater::testCheckForUpdates_sensors()
 
 void TestHpiDataUpdater::testCheckForUpdates_data()
 {
-    InvHpiDataUpdater hpiData = InvHpiDataUpdater(m_pFiffInfo);
-    m_pFiffInfo->bads.push_back("MEG0113");
-    m_pFiffInfo->bads.push_back("MEG0112");
+    InvHpiDataUpdater hpiData = InvHpiDataUpdater(m_pInfo);
+    m_pInfo->bads.push_back("MEG0113");
+    m_pInfo->bads.push_back("MEG0112");
     MatrixXd matDataExpected = MatrixXd(m_vecInnerindWithBads.size(), m_matData.cols());
 
     for (int j = 0; j < m_vecInnerindWithBads.size(); ++j) {
@@ -353,7 +353,7 @@ void TestHpiDataUpdater::testCheckForUpdates_data()
     }
 
     /// act
-    hpiData.checkForUpdate(m_pFiffInfo);
+    hpiData.checkForUpdate(m_pInfo);
     hpiData.prepareDataAndProjectors(m_matData, m_matProjectors);
     MatrixXd matDataPrepared = hpiData.getData();
 
@@ -365,10 +365,10 @@ void TestHpiDataUpdater::testCheckForUpdates_data()
 
 void TestHpiDataUpdater::testCheckForUpdates_projectors()
 {
-    InvHpiDataUpdater hpiData = InvHpiDataUpdater(m_pFiffInfo);
-    m_pFiffInfo->bads.push_back("MEG0113");
-    m_pFiffInfo->bads.push_back("MEG0112");
-    MatrixXd matProj = MatrixXd::Identity(m_pFiffInfo->chs.size(), m_pFiffInfo->chs.size());
+    InvHpiDataUpdater hpiData = InvHpiDataUpdater(m_pInfo);
+    m_pInfo->bads.push_back("MEG0113");
+    m_pInfo->bads.push_back("MEG0112");
+    MatrixXd matProj = MatrixXd::Identity(m_pInfo->chs.size(), m_pInfo->chs.size());
 
     //Create new projector based on the excluded channels, first exclude the rows then the columns
     MatrixXd matProjectorsRows(m_vecInnerindWithBads.size(), matProj.cols());
@@ -383,7 +383,7 @@ void TestHpiDataUpdater::testCheckForUpdates_projectors()
     }
 
     // act
-    hpiData.checkForUpdate(m_pFiffInfo);
+    hpiData.checkForUpdate(m_pInfo);
     hpiData.prepareDataAndProjectors(m_matData, matProj);
     MatrixXd matProjPrepared = hpiData.getProjectors();
 

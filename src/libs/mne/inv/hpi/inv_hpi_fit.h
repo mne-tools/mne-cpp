@@ -67,7 +67,7 @@ class FwdCoilSet;
 
 namespace mne
 {
-class FiffInfo;
+class Info;
 class Transform;
 class DigPointSet;
 }

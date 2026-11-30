@@ -20,7 +20,7 @@
 //=============================================================================================================
 
 #include "ui_noisereductionwindow.h"
-#include "mne/fiff/fiff_info.h"
+#include "mne/core/info.h"
 
 //=============================================================================================================
 // QT INCLUDES
@@ -81,15 +81,15 @@ public:
      * Constructs a NoiseReductionWindow which is a child of parent.
      *
      * @param [in] parent        pointer to parent widget; If parent is 0, the new NoiseReductionWindow becomes a window. If parent is another widget, NoiseReductionWindow becomes a child window inside parent. NoiseReductionWindow is deleted when its parent is deleted.
-     * @param [in] pFiffInfo     fiff info with the projectors and compensators.
+     * @param [in] pInfo     fiff info with the projectors and compensators.
      */
-    NoiseReductionWindow(QWidget* parent, FiffInfo* pFiffInfo);
+    NoiseReductionWindow(QWidget* parent, Info* pInfo);
 
     //=========================================================================================================
     /**
      * Set new fiff info
      */
-    void setFiffInfo(std::shared_ptr<FiffInfo>& pFiffInfo);
+    void setInfo(std::shared_ptr<Info>& pInfo);
 
     //=========================================================================================================
     /**
@@ -161,7 +161,7 @@ private:
 
     QSignalMapper* m_pCompSignalMapper;
 
-    std::shared_ptr<FiffInfo> m_pFiffInfo; /**< Connected fiff info. */
+    std::shared_ptr<Info> m_pInfo; /**< Connected fiff info. */
 };
 
 } // NAMESPACE MNEBROWSE

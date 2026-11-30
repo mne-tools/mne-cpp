@@ -51,7 +51,7 @@
 
 namespace mne
 {
-class FiffInfo;
+class Info;
 class DigPointSet;
 class Transform;
 class DigitizerData;
@@ -258,7 +258,7 @@ private:
      *
      * @param[in] info      input fiff info objcts
      */
-    void initFiffInfo(std::shared_ptr<mne::FiffInfo> info);
+    void initInfo(std::shared_ptr<mne::Info> info);
 
     //=========================================================================================================
     /**
@@ -298,7 +298,7 @@ private:
     Eigen::MatrixXd m_matData;           /**< The last data block.*/
     Eigen::MatrixXd m_matCompProjectors; /**< Holds the matrix with the SSP and compensator projectors.*/
 
-    std::shared_ptr<mne::FiffInfo> m_pFiffInfo; /**< Fiff measurement info.*/
+    std::shared_ptr<mne::Info> m_pInfo; /**< Fiff measurement info.*/
     std::shared_ptr<mne::DigitizerData> m_pDigitizerData;
     std::shared_ptr<mne::CircularBuffer<Eigen::MatrixXd>> m_pCircularBuffer; /**< Holds incoming raw data. */
 

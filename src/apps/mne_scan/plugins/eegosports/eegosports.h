@@ -47,7 +47,7 @@ class RealTimeMultiSampleArray;
 
 namespace mne
 {
-class FiffInfo;
+class Info;
 }
 
 //=============================================================================================================
@@ -143,7 +143,7 @@ private:
     std::string uri() const;
 
     /** Names and places the EEG channels after the cap's .elc file and sets the cardinal points. */
-    void applyElectrodeLayout(mne::FiffInfo& info) const;
+    void applyElectrodeLayout(mne::Info& info) const;
 
     /** Stores the settings for the next session. */
     void saveSettings() const;

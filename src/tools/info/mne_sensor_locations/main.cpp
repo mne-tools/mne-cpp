@@ -16,7 +16,7 @@
 //=============================================================================================================
 
 #include <mne/fiff/fiff_stream.h>
-#include <mne/fiff/fiff_info.h>
+#include <mne/core/info.h>
 #include <mne/core/channel_info.h>
 #include <mne/core/transform.h>
 #include <mne/fiff/fiff_constants.h>
@@ -91,7 +91,7 @@ int main(int argc, char* argv[])
         return 1;
     }
 
-    FiffInfo info;
+    Info info;
     std::shared_ptr<FiffDirNode> infoNode;
     if (!stream.read_meas_info(stream.dirtree(), info, infoNode)) {
         Log::critical("Cannot read measurement info from: {}", measFile);

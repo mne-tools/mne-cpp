@@ -20,7 +20,7 @@
 
 #include <mne/core/channel_info.h>
 #include <mne/fiff/fiff_dir_node.h>
-#include <mne/fiff/fiff_info.h>
+#include <mne/core/info.h>
 #include <mne/fiff/fiff_stream.h>
 
 #include <QApplication>
@@ -170,15 +170,15 @@ void TestWriteToFileStatus::recording_refusesUnwritableFile()
 {
     QTemporaryDir tmpDir;
     WriteToFile plugin;
-    plugin.m_pFiffInfo = std::make_shared<mne::FiffInfo>();
-    plugin.m_pFiffInfo->sfreq = 1000.0;
+    plugin.m_pInfo = std::make_shared<mne::Info>();
+    plugin.m_pInfo->sfreq = 1000.0;
     mne::ChannelInfo ch;
     ch.ch_name = "EEG 001";
     ch.kind = FIFFV_EEG_CH;
-    plugin.m_pFiffInfo->chs.push_back(ch);
-    plugin.m_pFiffInfo->ch_names.push_back(ch.ch_name);
-    plugin.m_pFiffInfo->nchan = 1;
-    plugin.m_pFiffInfo->dev_head_t.trans(0, 3) = 0.01f; // not identity: no "HPI fitting" question
+    plugin.m_pInfo->chs.push_back(ch);
+    plugin.m_pInfo->ch_names.push_back(ch.ch_name);
+    plugin.m_pInfo->nchan = 1;
+    plugin.m_pInfo->dev_head_t.trans(0, 3) = 0.01f; // not identity: no "HPI fitting" question
     plugin.m_sRecordFileName = tmpDir.filePath(QStringLiteral("no/such/dir/rec_raw.fif"));
 
     // Starting is refused with a message box instead of writing through a null stream
@@ -193,7 +193,7 @@ void TestWriteToFileStatus::recording_refusesUnwritableFile()
 
     // A split whose next file cannot be created stops writing instead of crashing
     QFile first(tmpDir.filePath(QStringLiteral("rec_raw.fif")));
-    plugin.m_pOutfid = mne::FiffStream::start_writing_raw(tmpDir.filePath(QStringLiteral("rec_raw.fif")).toStdString(), *plugin.m_pFiffInfo, plugin.m_mCals);
+    plugin.m_pOutfid = mne::FiffStream::start_writing_raw(tmpDir.filePath(QStringLiteral("rec_raw.fif")).toStdString(), *plugin.m_pInfo, plugin.m_mCals);
     QVERIFY(plugin.m_pOutfid);
     plugin.m_bWriteToFile = true;
     ScopedLogCapture capture;
@@ -210,7 +210,7 @@ void TestWriteToFileStatus::recording_refusesUnwritableFile()
     plugin.m_sRecordFileName = recordFileName;
     plugin.m_iSplitCount = 0;
     plugin.m_qFileOut.setFileName(recordFileName);
-    plugin.m_pOutfid = mne::FiffStream::start_writing_raw(plugin.m_qFileOut.fileName().toStdU16String(), *plugin.m_pFiffInfo, plugin.m_mCals);
+    plugin.m_pOutfid = mne::FiffStream::start_writing_raw(plugin.m_qFileOut.fileName().toStdU16String(), *plugin.m_pInfo, plugin.m_mCals);
     plugin.m_bWriteToFile = true;
     plugin.splitRecordingFile();
     QVERIFY(plugin.m_pOutfid);

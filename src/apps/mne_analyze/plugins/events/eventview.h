@@ -66,7 +66,7 @@ class EventWindowDockWidget;
 
 namespace mne
 {
-class FiffInfo;
+class Info;
 class FiffRawData;
 }
 
@@ -238,7 +238,7 @@ private slots:
      *
      * @param[in] info  data for the trigger view to get a list of the stim channels.
      */
-    void initTriggerDetect(const std::shared_ptr<mne::FiffInfo> info);
+    void initTriggerDetect(const std::shared_ptr<mne::Info> info);
 
     //=========================================================================================================
     /**

@@ -22,7 +22,7 @@
 #include "scmeas_global.h"
 #include "measurement.h"
 #include "realtimesamplearraychinfo.h"
-#include <mne/fiff/fiff_info.h>
+#include <mne/core/info.h>
 
 //=============================================================================================================
 // QT INCLUDES
@@ -76,9 +76,9 @@ public:
     /**
      * Init channel infos using fiff info
      *
-     * @param[in] p_pFiffInfo     Info to init from.
+     * @param[in] p_pInfo     Info to init from.
      */
-    void initFromFiffInfo(std::shared_ptr<mne::FiffInfo>& p_pFiffInfo);
+    void initFromInfo(std::shared_ptr<mne::Info>& p_pInfo);
 
     //=========================================================================================================
     /**
@@ -98,11 +98,11 @@ public:
 
     //=========================================================================================================
     /**
-     * Returns the reference to the orig FiffInfo.
+     * Returns the reference to the orig Info.
      *
-     * @return the reference to the orig FiffInfo.
+     * @return the reference to the orig Info.
      */
-    inline std::shared_ptr<mne::FiffInfo>& getFiffInfo();
+    inline std::shared_ptr<mne::Info>& getInfo();
 
     //=========================================================================================================
     /**
@@ -138,7 +138,7 @@ public:
     inline bool containsValues() const;
 
 private:
-    std::shared_ptr<mne::FiffInfo> m_pFiffInfo; /**< Original Fiff Info if initialized by fiff info. */
+    std::shared_ptr<mne::Info> m_pInfo; /**< Original Fiff Info if initialized by fiff info. */
 
     Eigen::MatrixXd m_matValue; /**< The current attached sample vector.*/
 
@@ -159,9 +159,9 @@ inline bool RealTimeSpectrum::isInit() const
 
 //=============================================================================================================
 
-inline std::shared_ptr<mne::FiffInfo>& RealTimeSpectrum::getFiffInfo()
+inline std::shared_ptr<mne::Info>& RealTimeSpectrum::getInfo()
 {
-    return m_pFiffInfo;
+    return m_pInfo;
 }
 
 //=============================================================================================================

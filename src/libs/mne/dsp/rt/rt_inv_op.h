@@ -33,7 +33,7 @@
 
 #include "../dsp_global.h"
 #include <mne/fiff/fiff_cov.h>
-#include <mne/fiff/fiff_info.h>
+#include <mne/core/info.h>
 #include <mne/inv/inv_types.h>
 #include <mne/mne/mne_forward_solution.h>
 
@@ -87,7 +87,7 @@ public:
      * @param[in] info       Measurement info of the data; its bad channels are left out.
      * @param[in] forward    Forward solution, e.g. MEG only via pick_types.
      */
-    RtInvOp(const FiffInfo& info, MNEForwardSolution forward);
+    RtInvOp(const Info& info, MNEForwardSolution forward);
 
     //=========================================================================================================
     /**
@@ -95,7 +95,7 @@ public:
      * @param[in] forward    Forward solution, e.g. MEG only via pick_types.
      * @param[in] settings   Inverse method and regularization.
      */
-    RtInvOp(const FiffInfo& info, MNEForwardSolution forward, Settings settings);
+    RtInvOp(const Info& info, MNEForwardSolution forward, Settings settings);
 
     //=========================================================================================================
     /**
@@ -148,7 +148,7 @@ public:
 private:
     void prepare_channels(const StringList& names);
 
-    FiffInfo m_info;              /**< Measurement info of the data. */
+    Info m_info;                  /**< Measurement info of the data. */
     MNEForwardSolution m_forward; /**< Forward solution, surface-oriented for a loose constraint. */
     Settings m_settings;          /**< Inverse method and regularization. */
     bool m_fixed = false;         /**< Whether the forward solution has fixed orientations. */

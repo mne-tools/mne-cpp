@@ -82,7 +82,7 @@ namespace
  */
 void write_grad_amp_figure(const FiffEvokedSet& set, const MatrixXi& pairs, int npair)
 {
-    const FiffInfo& info = set.info;
+    const Info& info = set.info;
     const FiffEvoked& evoked = set.evoked.front();
     std::vector<int> good;
     good.reserve(static_cast<std::size_t>(npair));

@@ -199,7 +199,7 @@ private:
 
     QMutex m_qMutex; /**< Guards the fiff info and the averaging settings. */
 
-    std::shared_ptr<mne::FiffInfo> m_pFiffInfo; /**< Fiff measurement info.*/
+    std::shared_ptr<mne::Info> m_pInfo; /**< Fiff measurement info.*/
 
     mne::RtAveraging::Settings m_settings; /**< Averaging settings, taken over by the processing thread. */
     bool m_bSettingsChanged = false;       /**< Whether m_settings changed since the processing thread took them. */

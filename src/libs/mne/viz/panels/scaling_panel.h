@@ -55,7 +55,7 @@ public:
     /**
      * Constructs the panel with the default scales of MEG, EEG, EOG, ECG, STIM and MISC channels.
      *
-     * @param[in] channel_types   Channel types to show scales for, as named by FiffInfo::get_channel_types()
+     * @param[in] channel_types   Channel types to show scales for, as named by Info::get_channel_types()
      *                            ("mag", "grad", "eeg", "eog", "ecg", "emg", "stim", "misc"); "all" shows all.
      */
     explicit ScalingPanel(std::vector<std::string> channel_types = {"all"});

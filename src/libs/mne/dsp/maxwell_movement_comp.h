@@ -27,7 +27,7 @@
 #include "dsp_global.h"
 #include "sss.h"
 #include <mne/base/error.h>
-#include <mne/fiff/fiff_info.h>
+#include <mne/core/info.h>
 
 //=============================================================================================================
 // EIGEN INCLUDES
@@ -108,7 +108,7 @@ public:
      * @return Movement-compensated data (n_channels × n_samples).
      */
     static Eigen::MatrixXd apply(const Eigen::MatrixXd& matData,
-                                 const mne::FiffInfo& fiffInfo,
+                                 const mne::Info& fiffInfo,
                                  const std::vector<HeadPosEntry>& headPos,
                                  double dSFreq,
                                  const MaxwellMoveCompParams& params = MaxwellMoveCompParams());
@@ -139,11 +139,11 @@ public:
 
 private:
     /**
-     * @brief Create a modified FiffInfo with sensor positions transformed by a head position.
+     * @brief Create a modified Info with sensor positions transformed by a head position.
      */
-    static mne::FiffInfo transformFiffInfo(const mne::FiffInfo& fiffInfo,
-                                           const HeadPosEntry& headPosRef,
-                                           const HeadPosEntry& headPosCurrent);
+    static mne::Info transformInfo(const mne::Info& fiffInfo,
+                                   const HeadPosEntry& headPosRef,
+                                   const HeadPosEntry& headPosCurrent);
 };
 
 } // namespace mne

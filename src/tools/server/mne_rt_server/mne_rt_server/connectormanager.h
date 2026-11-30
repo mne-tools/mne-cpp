@@ -21,7 +21,7 @@
 
 #include <rtserver_connector/iconnector.h>
 
-#include <mne/fiff/fiff_info.h>
+#include <mne/core/info.h>
 #include <mne/fiff/fiff_stream.h>
 
 //=============================================================================================================

@@ -29,7 +29,7 @@ flowchart TD
         Evt[FiffEvents]
     end
     subgraph Meta["Metadata"]
-        Info[FiffInfo]
+        Info[Info]
         Ch[ChannelInfo]
         Dig[DigPointSet]
         Proj[Projection]
@@ -68,6 +68,8 @@ The data model of `mne_core` holds no file I/O; these functions read and write i
 | `read_trans_chain()`, `write_trans_chain()` | `fiff_trans_io.h` | The head → MRI → MNI → Talairach chain of a `TransformSet` | — |
 | `read_dig_fif()`, `write_dig()` | `fiff_dig_io.h` | Digitizer points (the `FIFFB_ISOTRAK` block) | `mne.channels.read_dig_fif()`, `mne.io.write_dig()` |
 | `read_digitizer_data()` | `fiff_dig_io.h` | Digitizer points with MRI fiducials and the head → MRI transform | — |
+| `write_meas_info()` | `fiff_info_io.h` | The measurement info as the `FIFFB_MEAS_INFO` block (`FiffStream::read_meas_info()` reads it) | `mne._fiff.meas_info.write_meas_info()` |
+| `read_meg_eeg_channels()`, `read_bad_channels_file()` | `fiff_info_io.h` | The good MEG and EEG channels of a FIFF file; a text file of bad channel names | — |
 | `read_dig_polhemus_isotrak()`, `read_polhemus_fastscan()`, `read_dig_captrak()`, `read_dig_egi()`, `read_dig_localite()`, `read_dig_dat()` | `fiff_montage_io.h` | A `DigMontage` from the digitizer formats of Polhemus, BrainVision CapTrak, EGI, Localite and Neuroscan | `mne.channels.read_dig_*()` |
 
 ### Data Containers
@@ -85,8 +87,6 @@ The data model of `mne_core` holds no file I/O; these functions read and write i
 
 | Class | Description | MNE-Python | MNE-C |
 |---|---|---|---|
-| `FiffInfo` | Complete measurement metadata: channels, sampling rate, SSP projections, CTF data, coordinate transforms, subject info, date | `mne.Info` | `mneMeasData` |
-| `FiffInfoBase` | Lightweight base class for measurement info (channel list, bads, sampling rate) | `mne.Info` (base interface) | — |
 
 ### Digitisation & Spatial Data
 
@@ -98,7 +98,7 @@ The data model of `mne_core` holds no file I/O; these functions read and write i
 | Class | Description | MNE-Python | MNE-C |
 |---|---|---|---|
 
-**Key utility methods on `FiffInfo`:**
+**Key utility methods on `Info`:**
 - `make_compensator()` — create a compensation matrix for a given grade
 - `get_current_comp()` — query active CTF compensation setting
 - `make_projector()` — build an SSP projector from active projections

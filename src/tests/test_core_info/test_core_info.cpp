@@ -13,8 +13,8 @@
 #include <mne/base/log.h>
 
 #include <mne/core/channel_name.h>
-#include <mne/fiff/fiff_info_base.h>
-#include <mne/fiff/fiff_info.h>
+#include <mne/core/info_base.h>
+#include <mne/core/info.h>
 #include <mne/core/projection.h>
 #include <mne/core/named_matrix.h>
 #include <mne/core/channel_info.h>
@@ -28,7 +28,7 @@
 using namespace mne;
 using namespace Eigen;
 
-class TestFiffInfo : public QObject
+class TestCoreInfo : public QObject
 {
     Q_OBJECT
 
@@ -52,9 +52,9 @@ private:
         return ch;
     }
 
-    FiffInfoBase makeSyntheticInfoBase(int nCh = 4)
+    InfoBase makeSyntheticInfoBase(int nCh = 4)
     {
-        FiffInfoBase info;
+        InfoBase info;
         info.nchan = nCh;
         for (int i = 0; i < nCh; ++i) {
             QString name = QString("MEG %1").arg(i, 4, 10, QChar('0'));
@@ -104,47 +104,47 @@ private slots:
         QCOMPARE(channel_index(names, "EEG 002"), -1);
 
         // Selections and look-ups accept either convention
-        FiffInfoBase info = makeSyntheticInfoBase(3); // MEG 0000 .. MEG 0002
+        InfoBase info = makeSyntheticInfoBase(3); // MEG 0000 .. MEG 0002
         info.bads = {"MEG0002"};
         QCOMPARE(info.channelIndex("MEG0001"), 1);
         QVERIFY(info.isBad("MEG 0002"));
         QVERIFY(!info.isBad("MEG 0001"));
-        QCOMPARE(FiffInfoBase::pick_channels(info.ch_names, {"meg0002"}).size(), 1);
-        QCOMPARE(FiffInfoBase::pick_channels(info.ch_names, {}, {"MEG0001"}).size(), 2);
+        QCOMPARE(InfoBase::pick_channels(info.ch_names, {"meg0002"}).size(), 1);
+        QCOMPARE(InfoBase::pick_channels(info.ch_names, {}, {"MEG0001"}).size(), 2);
     }
 
     //=========================================================================
-    // FiffInfoBase
+    // InfoBase
     //=========================================================================
     void infoBase_defaultCtor()
     {
-        FiffInfoBase info;
+        InfoBase info;
         QVERIFY(info.empty());
     }
 
     void infoBase_copyCtor()
     {
-        FiffInfoBase info = makeSyntheticInfoBase(3);
-        FiffInfoBase copy(info);
+        InfoBase info = makeSyntheticInfoBase(3);
+        InfoBase copy(info);
         QCOMPARE(copy.nchan, 3);
         QCOMPARE(copy.ch_names.size(), 3);
     }
 
     void infoBase_clear()
     {
-        FiffInfoBase info = makeSyntheticInfoBase(4);
+        InfoBase info = makeSyntheticInfoBase(4);
         info.clear();
         QVERIFY(info.empty());
     }
 
     void info_clearThroughBase()
     {
-        // A FiffInfo cleared through its base clears its own fields too.
-        FiffInfo info;
+        // A Info cleared through its base clears its own fields too.
+        Info info;
         info.sfreq = 1000.0f;
         info.device_info.type = "synthetic";
         info.acq_pars = "ACQch001 110113";
-        FiffInfoBase& base = info;
+        InfoBase& base = info;
         base.clear();
         QCOMPARE(info.sfreq, -1.0f);
         QVERIFY(info.device_info.empty());
@@ -153,7 +153,7 @@ private slots:
 
     void infoBase_channelType()
     {
-        FiffInfoBase info = makeSyntheticInfoBase(2);
+        InfoBase info = makeSyntheticInfoBase(2);
         QString type = QString::fromStdString(info.channel_type(0));
         QVERIFY(!type.isEmpty());
     }
@@ -170,7 +170,7 @@ private slots:
         include.push_back("MEG 0003");
         StringList exclude;
 
-        RowVectorXi picks = FiffInfoBase::pick_channels(allNames, include, exclude);
+        RowVectorXi picks = InfoBase::pick_channels(allNames, include, exclude);
         QCOMPARE(picks.size(), 2);
         QCOMPARE(picks(0), 0);
         QCOMPARE(picks(1), 2);
@@ -186,23 +186,23 @@ private slots:
         StringList exclude;
         exclude.push_back("MEG 0002");
 
-        RowVectorXi picks = FiffInfoBase::pick_channels(allNames, include, exclude);
+        RowVectorXi picks = InfoBase::pick_channels(allNames, include, exclude);
         QCOMPARE(picks.size(), 2);
     }
 
     void infoBase_pickInfo()
     {
-        FiffInfoBase info = makeSyntheticInfoBase(4);
+        InfoBase info = makeSyntheticInfoBase(4);
         RowVectorXi picks(2);
         picks << 0, 2;
-        FiffInfoBase picked = info.pick_info(&picks);
+        InfoBase picked = info.pick_info(&picks);
         QCOMPARE(picked.nchan, 2);
         QCOMPARE(picked.ch_names.size(), 2);
     }
 
     void infoBase_getChannelTypes()
     {
-        FiffInfoBase info = makeSyntheticInfoBase(3);
+        InfoBase info = makeSyntheticInfoBase(3);
         StringList types = info.get_channel_types();
         QVERIFY(types.size() > 0);
         QVERIFY(std::ranges::contains(types, "mag"));
@@ -210,8 +210,8 @@ private slots:
 
     void infoBase_equality()
     {
-        FiffInfoBase info1 = makeSyntheticInfoBase(2);
-        FiffInfoBase info2 = makeSyntheticInfoBase(2);
+        InfoBase info1 = makeSyntheticInfoBase(2);
+        InfoBase info2 = makeSyntheticInfoBase(2);
         QVERIFY(info1 == info2);
         // ez was left uninitialized, so this held only when the stack happened to be finite.
         alignas(ChannelPosition) unsigned char storage[sizeof(ChannelPosition)];
@@ -224,15 +224,15 @@ private slots:
     void info_defaultIsDeterministic()
     {
         // proj_id and the microseconds of meas_date were left uninitialized, so writers stored stack garbage
-        alignas(FiffInfo) unsigned char storage[sizeof(FiffInfo)];
+        alignas(Info) unsigned char storage[sizeof(Info)];
         std::memset(storage, 0xab, sizeof(storage));
-        FiffInfo* info = new (storage) FiffInfo;
+        Info* info = new (storage) Info;
         QCOMPARE(info->proj_id, -1);
         QCOMPARE(info->meas_date[0], -1);
         QCOMPARE(info->meas_date[1], 0);
-        info->~FiffInfo();
+        info->~Info();
 
-        FiffInfo cleared;
+        Info cleared;
         cleared.meas_date[1] = 7;
         cleared.clear();
         QCOMPARE(cleared.meas_date[1], 0);
@@ -240,11 +240,11 @@ private slots:
 
     void infoBase_pickTypes()
     {
-        FiffInfoBase info = makeSyntheticInfoBase(4);
+        InfoBase info = makeSyntheticInfoBase(4);
         RowVectorXi megPicks = info.pick_types("mag", false, false);
         QVERIFY(megPicks.size() > 0);
         // A default-constructed info has nchan -1 and no channels; this used to throw bad_alloc.
-        QCOMPARE(FiffInfoBase().pick_types("mag", true, true).size(), Index(0));
+        QCOMPARE(InfoBase().pick_types("mag", true, true).size(), Index(0));
     }
 
     void info_picksMatchMnePython()
@@ -256,7 +256,7 @@ private slots:
         //   mne.pick_channels(ch_names, include=["EEG 001", "MEG 0113", "STI 014"]), pick_channels(exclude=bads),
         //   mne.pick_info(info, [3, 10, 316]) -> MEG 0122, MEG 0142, EEG 002 and no bads
         const FiffRawData raw((m_sDataPath + "/MEG/sample/sample_audvis_trunc_raw.fif").toStdString());
-        const FiffInfo& info = raw.info;
+        const Info& info = raw.info;
         QCOMPARE(info.nchan, 376);
         QCOMPARE(info.bads, StringList({"MEG 2443", "EEG 053"}));
 
@@ -273,11 +273,11 @@ private slots:
         QCOMPARE(stim(8), 314);
         QCOMPARE(info.pick_types(true, true, false).size(), Index(366));
 
-        QCOMPARE(FiffInfoBase::pick_channels(info.ch_names, {"EEG 001", "MEG 0113", "STI 014"}), RowVectorXi((RowVectorXi(3) << 0, 312, 315).finished()));
-        QCOMPARE(FiffInfoBase::pick_channels(info.ch_names, {}, info.bads).size(), Index(374));
+        QCOMPARE(InfoBase::pick_channels(info.ch_names, {"EEG 001", "MEG 0113", "STI 014"}), RowVectorXi((RowVectorXi(3) << 0, 312, 315).finished()));
+        QCOMPARE(InfoBase::pick_channels(info.ch_names, {}, info.bads).size(), Index(374));
 
         const RowVectorXi sel = (RowVectorXi(3) << 3, 10, 316).finished();
-        const FiffInfo sub = info.pick_info(sel);
+        const Info sub = info.pick_info(sel);
         QCOMPARE(sub.ch_names, StringList({"MEG 0122", "MEG 0142", "EEG 002"}));
         QCOMPARE(sub.nchan, 3);
         QVERIFY(sub.bads.empty());
@@ -358,7 +358,7 @@ private slots:
     }
 
     //=========================================================================
-    // FiffInfo from raw file
+    // Info from raw file
     //=========================================================================
     void info_readFromRaw()
     {
@@ -379,7 +379,7 @@ private slots:
         RowVectorXi eegPicks = raw.info.pick_types("", true, false);
         QVERIFY(eegPicks.size() > 0);
 
-        FiffInfoBase pickedInfo = raw.info.pick_info(megPicks);
+        InfoBase pickedInfo = raw.info.pick_info(megPicks);
         QCOMPARE(pickedInfo.nchan, megPicks.size());
     }
 
@@ -438,7 +438,7 @@ private slots:
         for (int i = 0; i < 50; ++i)
             picks(i) = i;
 
-        FiffInfo pickedInfo = raw.info.pick_info(picks);
+        Info pickedInfo = raw.info.pick_info(picks);
         QCOMPARE(pickedInfo.nchan, 50);
         QCOMPARE(pickedInfo.ch_names.size(), 50);
         QCOMPARE(pickedInfo.chs.size(), 50);
@@ -552,7 +552,7 @@ private slots:
     }
 
     //=========================================================================
-    // DATA-DRIVEN: FiffInfo comp data
+    // DATA-DRIVEN: Info comp data
     //=========================================================================
     void data_compInfo()
     {
@@ -613,7 +613,7 @@ private slots:
     }
 };
 
-QTEST_GUILESS_MAIN(TestFiffInfo)
-#include "test_fiff_info.moc"
+QTEST_GUILESS_MAIN(TestCoreInfo)
+#include "test_core_info.moc"
 
 #include <vector>

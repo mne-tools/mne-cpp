@@ -324,7 +324,7 @@ MNEForwardSolution MNEForwardSolution::cluster_forward_solution(const FsAnnotati
                                                                 std::int32_t p_iClusterSize,
                                                                 MatrixXd& p_D,
                                                                 const FiffCov& p_pNoise_cov,
-                                                                const FiffInfo& p_pInfo,
+                                                                const Info& p_pInfo,
                                                                 const std::string& p_sMethod) const
 {
     Log::info("Cluster forward solution using {}.", p_sMethod);
@@ -350,7 +350,7 @@ MNEForwardSolution MNEForwardSolution::cluster_forward_solution(const FsAnnotati
     //Whiten gain matrix before clustering -> cause diffenerent units Magnetometer, Gradiometer and EEG
     //
     if (!p_pNoise_cov.empty() && !p_pInfo.empty()) {
-        FiffInfo p_outFwdInfo;
+        Info p_outFwdInfo;
         FiffCov p_outNoiseCov;
         MatrixXd p_outWhitener;
         std::int32_t p_outNumNonZero;
@@ -690,7 +690,7 @@ MNEForwardSolution MNEForwardSolution::reduce_forward_solution(std::int32_t p_iN
 
 //=============================================================================================================
 
-FiffCov MNEForwardSolution::compute_depth_prior(const MatrixXd& Gain, const FiffInfo& gain_info, bool is_fixed_ori, double exp, double limit, const MatrixXd& patch_areas, bool limit_depth_chs)
+FiffCov MNEForwardSolution::compute_depth_prior(const MatrixXd& Gain, const Info& gain_info, bool is_fixed_ori, double exp, double limit, const MatrixXd& patch_areas, bool limit_depth_chs)
 {
     Log::info("\tCreating the depth weighting matrix...");
 
@@ -836,7 +836,7 @@ MNEForwardSolution picked_channels(MNEForwardSolution fwd, const StringList& inc
     if (include.size() == 0 && exclude.size() == 0)
         return fwd;
 
-    RowVectorXi sel = FiffInfo::pick_channels(fwd.sol.row_names, include, exclude);
+    RowVectorXi sel = Info::pick_channels(fwd.sol.row_names, include, exclude);
 
     // Do we have something?
     const int nuse = static_cast<int>(sel.size());
@@ -962,10 +962,10 @@ MNEForwardSolution MNEForwardSolution::pick_types(bool meg, bool eeg, const Stri
 
 //=============================================================================================================
 
-void MNEForwardSolution::prepare_forward(const FiffInfo& p_info,
+void MNEForwardSolution::prepare_forward(const Info& p_info,
                                          const FiffCov& p_noise_cov,
                                          bool p_pca,
-                                         FiffInfo& p_outFwdInfo,
+                                         Info& p_outFwdInfo,
                                          MatrixXd& gain,
                                          FiffCov& p_outNoiseCov,
                                          MatrixXd& p_outWhitener,
@@ -1377,7 +1377,7 @@ bool MNEForwardSolution::read_one(FiffStream& stream,
 
 //=============================================================================================================
 
-void MNEForwardSolution::restrict_gain_matrix(MatrixXd& G, const FiffInfo& info)
+void MNEForwardSolution::restrict_gain_matrix(MatrixXd& G, const Info& info)
 {
     // Figure out which ones have been used
     if (std::ssize(info.chs) != G.rows()) {

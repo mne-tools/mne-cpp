@@ -320,9 +320,9 @@ bool EDFReader::parse_header()
 
 //=============================================================================================================
 
-FiffInfo EDFReader::info() const
+Info EDFReader::info() const
 {
-    FiffInfo info;
+    Info info;
     info.nchan = static_cast<int>(m_measChannels.size());
     info.chs.reserve(m_measChannels.size());
     info.ch_names.reserve(m_measChannels.size());

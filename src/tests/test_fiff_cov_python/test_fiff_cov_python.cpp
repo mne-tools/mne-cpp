@@ -36,7 +36,7 @@
 
 #include <mne/fiff/fiff_cov.h>
 #include <mne/base/string_utils.h>
-#include <mne/fiff/fiff_info.h>
+#include <mne/core/info.h>
 #include <mne/fiff/fiff_raw_data.h>
 #include <mne/fiff/fiff_stream.h>
 #include <mne/fiff/fiff_dir_node.h>
@@ -300,7 +300,7 @@ void TestFiffCovPython::regularize_matchesPython()
 
     const FiffRawData raw((QCoreApplication::applicationDirPath() + "/../resources/data/mne-cpp-test-data/MEG/sample/sample_audvis_trunc_raw.fif").toStdString());
     // The covariance names channels as stored ("MEG 0111"); MNE-CPP's info strips the space.
-    FiffInfo info = raw.info;
+    Info info = raw.info;
     const FiffCov& cov = m_cov;
 
     const FiffCov reg = cov.regularize(info, 0.1, 0.05, 0.2, proj);

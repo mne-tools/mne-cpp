@@ -115,7 +115,7 @@ private:
     static bool writeTriggerRaw(const QString& path, mne::fiff_int_t type, const mne::StringList& names, const Eigen::MatrixXd& data,
                                 float stimRange, mne::fiff_int_t skip = 0)
     {
-        mne::FiffInfo info;
+        mne::Info info;
         for (const std::string& name : names) {
             mne::ChannelInfo ch;
             ch.ch_name = name;

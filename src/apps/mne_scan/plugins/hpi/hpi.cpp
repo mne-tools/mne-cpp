@@ -27,7 +27,7 @@
 #include <scMeas/realtimemultisamplearray.h>
 #include <scMeas/realtimehpiresult.h>
 #include <mne/dsp/rt/rt_hpi.h>
-#include <mne/fiff/fiff_info.h>
+#include <mne/core/info.h>
 #include <mne/core/digitizer_data.h>
 
 //=============================================================================================================
@@ -149,7 +149,7 @@ void Hpi::resetState()
     m_bPluginControlWidgetsInit = false;
     m_pCircularBuffer->clear();
 
-    m_pFiffInfo.reset();
+    m_pInfo.reset();
     m_pDigitizerData.reset();
 }
 
@@ -218,30 +218,30 @@ void Hpi::update(mne::scan::Measurement::SPtr pMeasurement)
 
 void Hpi::manageInitialization(QSharedPointer<mne::scan::RealTimeMultiSampleArray> pRTMSA)
 {
-    if (!m_pFiffInfo) {
-        initFiffInfo(pRTMSA->info());
+    if (!m_pInfo) {
+        initInfo(pRTMSA->info());
     }
     if (!m_bPluginControlWidgetsInit) {
         initPluginControlWidgets();
     }
-    if (!m_pDigitizerData && m_pFiffInfo) {
+    if (!m_pDigitizerData && m_pInfo) {
         initFiffDigitizers(pRTMSA->digitizerData());
     }
 }
 
 //=============================================================================================================
 
-void Hpi::initFiffInfo(std::shared_ptr<mne::FiffInfo> info)
+void Hpi::initInfo(std::shared_ptr<mne::Info> info)
 {
     m_mutex.lock();
-    m_pFiffInfo = std::move(info);
-    m_pHpiOutput->measurementData()->setFiffInfo(m_pFiffInfo);
+    m_pInfo = std::move(info);
+    m_pHpiOutput->measurementData()->setInfo(m_pInfo);
 
     // Take the HPI coil excitation frequencies from the file when it provides
     // them, so the user does not have to type them in by hand. Frequencies the
     // user enters in the GUI still override these.
-    if (m_vCoilFreqs.empty() && m_pFiffInfo && !m_pFiffInfo->hpi_coil_freqs.empty()) {
-        for (float fFreq : m_pFiffInfo->hpi_coil_freqs) {
+    if (m_vCoilFreqs.empty() && m_pInfo && !m_pInfo->hpi_coil_freqs.empty()) {
+        for (float fFreq : m_pInfo->hpi_coil_freqs) {
             m_vCoilFreqs.push_back(static_cast<int>(std::lround(fFreq)));
         }
 
@@ -249,7 +249,7 @@ void Hpi::initFiffInfo(std::shared_ptr<mne::FiffInfo> info)
         for (const int frequency : m_vCoilFreqs) {
             frequencies.push_back(std::to_string(frequency));
         }
-        Log::info("[Hpi::initFiffInfo] Read {} HPI coil frequencies from the file: {}", m_vCoilFreqs.size(), join(frequencies, ", "));
+        Log::info("[Hpi::initInfo] Read {} HPI coil frequencies from the file: {}", m_vCoilFreqs.size(), join(frequencies, ", "));
     }
     m_mutex.unlock();
     updateProjections();
@@ -263,7 +263,7 @@ void Hpi::initFiffDigitizers(const std::shared_ptr<mne::DigitizerData>& fiffDig)
         m_mutex.lock();
         m_pDigitizerData = fiffDig;
         m_pHpiOutput->measurementData()->setDigitizerData(m_pDigitizerData);
-        m_pFiffInfo->dig = m_pDigitizerData->points; //temp solution. refactor fit function so this isn't necessary.
+        m_pInfo->dig = m_pDigitizerData->points; //temp solution. refactor fit function so this isn't necessary.
         m_mutex.unlock();
 
         updateDigitizerInfo();
@@ -281,14 +281,14 @@ void Hpi::updateDigitizerInfo()
 
 void Hpi::initPluginControlWidgets()
 {
-    bool bFiffInfo = false;
+    bool bInfo = false;
     m_mutex.lock();
-    if (m_pFiffInfo) {
-        bFiffInfo = true;
+    if (m_pInfo) {
+        bInfo = true;
     }
     m_mutex.unlock();
 
-    if (bFiffInfo) {
+    if (bInfo) {
         std::vector<std::unique_ptr<QWidget>> controlWidgets;
 
         // HPI Settings
@@ -388,23 +388,23 @@ void Hpi::initPluginControlWidgets()
 
 void Hpi::updateProjections()
 {
-    if (m_pFiffInfo) {
+    if (m_pInfo) {
         m_mutex.lock();
-        if (m_iNumberBadChannels != static_cast<int>(m_pFiffInfo->bads.size()) || m_matCompProjectors.rows() == 0 || m_matCompProjectors.cols() == 0) {
-            m_iNumberBadChannels = static_cast<qint16>(m_pFiffInfo->bads.size());
+        if (m_iNumberBadChannels != static_cast<int>(m_pInfo->bads.size()) || m_matCompProjectors.rows() == 0 || m_matCompProjectors.cols() == 0) {
+            m_iNumberBadChannels = static_cast<qint16>(m_pInfo->bads.size());
         } else {
             m_mutex.unlock();
             return;
         }
         m_mutex.unlock();
 
-        Eigen::MatrixXd matProjectors = Eigen::MatrixXd::Identity(m_pFiffInfo->chs.size(), m_pFiffInfo->chs.size());
-        Eigen::MatrixXd matComp = Eigen::MatrixXd::Identity(m_pFiffInfo->chs.size(), m_pFiffInfo->chs.size());
+        Eigen::MatrixXd matProjectors = Eigen::MatrixXd::Identity(m_pInfo->chs.size(), m_pInfo->chs.size());
+        Eigen::MatrixXd matComp = Eigen::MatrixXd::Identity(m_pInfo->chs.size(), m_pInfo->chs.size());
 
         if (m_bUseSSP) {
             // Use SSP + SGM + calibration
             //Do a copy here because we are going to change the activity flags of the SSP's
-            FiffInfo infoTemp = *(m_pFiffInfo.get());
+            Info infoTemp = *(m_pInfo.get());
 
             //Turn on all SSP
             for (int i = 0; i < std::ssize(infoTemp.projs); ++i) {
@@ -423,7 +423,7 @@ void Hpi::updateProjections()
             // Setup Comps
             Compensation newComp;
             //Do this always from 0 since we always read new raw data, we never actually perform a multiplication on already existing data
-            if (m_pFiffInfo->make_compensator(0, 101, newComp)) {
+            if (m_pInfo->make_compensator(0, 101, newComp)) {
                 matComp = newComp.data.data;
             }
         }
@@ -467,8 +467,8 @@ void Hpi::onDigitizersChanged(const mne::DigPointSet& digitizers,
                               const std::filesystem::path& sFilePath)
 {
     m_mutex.lock();
-    if (m_pFiffInfo) {
-        m_pFiffInfo->dig = digitizers;
+    if (m_pInfo) {
+        m_pInfo->dig = digitizers;
     }
 
     m_sFilePathDigitzers = sFilePath;
@@ -552,7 +552,7 @@ void Hpi::setFittingWindowSize(int winSize)
 
 void Hpi::onDevHeadTransAvailable(const mne::Transform& devHeadTrans)
 {
-    m_pFiffInfo->dev_head_t = devHeadTrans;
+    m_pInfo->dev_head_t = devHeadTrans;
 }
 
 //=============================================================================================================
@@ -560,15 +560,15 @@ void Hpi::onDevHeadTransAvailable(const mne::Transform& devHeadTrans)
 void Hpi::run()
 {
     // Wait for fiff info
-    bool bFiffInfo = false;
+    bool bInfo = false;
 
     while (!isInterruptionRequested()) {
         m_mutex.lock();
-        if (m_pFiffInfo) {
-            bFiffInfo = true;
+        if (m_pInfo) {
+            bInfo = true;
         }
         m_mutex.unlock();
-        if (bFiffInfo) {
+        if (bInfo) {
             break;
         }
         msleep(100);
@@ -580,7 +580,7 @@ void Hpi::run()
     m_mutex.lock();
     int fittingWindowSize = m_iFittingWindowSize;
     // A fit every half window keeps the head position current
-    RtHpi rtHpi(m_pFiffInfo, {.coil_frequencies = m_vCoilFreqs, .window = fittingWindowSize, .hop = fittingWindowSize / 2, .max_error = m_dAllowedMeanErrorDist});
+    RtHpi rtHpi(m_pInfo, {.coil_frequencies = m_vCoilFreqs, .window = fittingWindowSize, .hop = fittingWindowSize / 2, .max_error = m_dAllowedMeanErrorDist});
     m_mutex.unlock();
     mne::Transform transDevHeadRef = rtHpi.head_transform();
     MatrixXd matData;
@@ -607,7 +607,7 @@ void Hpi::run()
         }
         rtHpi.set_coil_frequencies(m_vCoilFreqs);
         rtHpi.set_projectors(m_matCompProjectors);
-        rtHpi.set_info(m_pFiffInfo);
+        rtHpi.set_info(m_pInfo);
         rtHpi.set_max_error(m_dAllowedMeanErrorDist);
         const double dAllowedMovement = m_dAllowedMovement;
         const double dAllowedRotation = m_dAllowedRotation;

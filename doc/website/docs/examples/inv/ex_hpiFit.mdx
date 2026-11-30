@@ -58,7 +58,7 @@ The documented classes this example uses most:
 | [`DisplayList`](../../api/viz/display-list.mdx) | Visualization |
 | [`Error`](../../api/base/error.mdx) | Base |
 | [`Transform`](../../api/fiff/fiff-coord-trans.mdx) | FIFF I/O |
-| [`FiffInfo`](../../api/fiff/fiff-info.mdx) | FIFF I/O |
+| [`Info`](../../api/fiff/fiff-info.mdx) | FIFF I/O |
 
 ## Used in the API reference
 
@@ -94,7 +94,7 @@ The documented classes this example uses most:
 
 #include <mne/base/string_utils.h>
 #include <mne/fiff/fiff.h>
-#include <mne/fiff/fiff_info.h>
+#include <mne/core/info.h>
 #include <mne/core/dig_point_set.h>
 #include <mne/inv/hpi/inv_hpi_fit.h>
 #include <mne/inv/hpi/inv_hpi_data_updater.h>
@@ -322,15 +322,15 @@ int main(int argc, char* argv[])
 
     // Init data loading and writing
     FiffRawData raw(parser.value(inFile).toStdString());
-    std::shared_ptr<FiffInfo> pFiffInfo = std::make_shared<FiffInfo>(raw.info);
+    std::shared_ptr<Info> pInfo = std::make_shared<Info>(raw.info);
 
     // Setup comparison of transformation matrices
-    Transform transDevHead = pFiffInfo->dev_head_t; // transformation that only updates after big head movements
+    Transform transDevHead = pInfo->dev_head_t; // transformation that only updates after big head movements
     float fThreshRot = 5.0f;                             // in degree
     float fThreshTrans = 0.005f;                         // in m
 
     // Set up the reading parameters
-    RowVectorXi vecPicks = pFiffInfo->pick_types(true, false, false);
+    RowVectorXi vecPicks = pInfo->pick_types(true, false, false);
 
     MatrixXd matData, matTimes;
 
@@ -339,8 +339,8 @@ int main(int argc, char* argv[])
     fiff_int_t last = raw.last_samp;
 
     // create time vector that specifies when to fit
-    int iQuantum = floor(static_cast<double>(fWindow) * pFiffInfo->sfreq); // window size
-    int iQuantumT = floor(static_cast<double>(fStep) * pFiffInfo->sfreq);  // samples between fits
+    int iQuantum = floor(static_cast<double>(fWindow) * pInfo->sfreq); // window size
+    int iQuantumT = floor(static_cast<double>(fStep) * pInfo->sfreq);  // samples between fits
     int iN = (last - first) / iQuantumT - iQuantum / iQuantumT;
     RowVectorXf vecTime = RowVectorXf::LinSpaced(iN, 0, iN - 1);
 
@@ -359,10 +359,10 @@ int main(int argc, char* argv[])
 
     // setup Projectors
     // Use SSP + SGM + calibration
-    MatrixXd matProjectors = MatrixXd::Identity(pFiffInfo->chs.size(), pFiffInfo->chs.size());
+    MatrixXd matProjectors = MatrixXd::Identity(pInfo->chs.size(), pInfo->chs.size());
 
     //Do a copy here because we are going to change the activity flags of the SSP's
-    FiffInfo infoTemp = *(pFiffInfo.get());
+    Info infoTemp = *(pInfo.get());
 
     //Turn on all SSP
     for (int i = 0; i < std::ssize(infoTemp.projs); ++i) {
@@ -380,7 +380,7 @@ int main(int argc, char* argv[])
     // if debugging files are necessary set bDoDebug = true;
     QString sHPIResourceDir = QCoreApplication::applicationDirPath() + "/HPIFittingDebug";
 
-    InvHpiDataUpdater hpiDataUpdater = InvHpiDataUpdater(pFiffInfo);
+    InvHpiDataUpdater hpiDataUpdater = InvHpiDataUpdater(pInfo);
     InvHpiFit HPI = InvHpiFit(hpiDataUpdater.getSensors());
 
     MatrixXd matAmplitudes;
@@ -401,15 +401,15 @@ int main(int argc, char* argv[])
     const auto& matPreparedProjectors = hpiDataUpdater.getProjectors();
     const auto& matCoilsHead = hpiDataUpdater.getHpiDigitizer();
     InvHpiModelParameters hpiModelParameters(vecFreqs,
-                                             pFiffInfo->sfreq,
-                                             pFiffInfo->linefreq,
+                                             pInfo->sfreq,
+                                             pInfo->linefreq,
                                              bFast);
 
     HpiFitResult hpiFitResult;
     HPI.fit(matProjectedData, matPreparedProjectors, hpiModelParameters, matCoilsHead, true, hpiFitResult);
     hpiModelParameters = InvHpiModelParameters(hpiFitResult.hpiFreqs,
-                                               pFiffInfo->sfreq,
-                                               pFiffInfo->linefreq,
+                                               pInfo->sfreq,
+                                               pInfo->linefreq,
                                                bFast);
 
     float fTimer = 0.0;
@@ -459,13 +459,13 @@ int main(int argc, char* argv[])
     // Each fit starts iQuantumT samples after the previous one
     std::vector<double> vecFitTimes(static_cast<std::size_t>(vecTime.size()));
     for (std::size_t i = 0; i < vecFitTimes.size(); ++i) {
-        vecFitTimes[i] = vecTime(static_cast<Index>(i)) * iQuantumT / pFiffInfo->sfreq;
+        vecFitTimes[i] = vecTime(static_cast<Index>(i)) * iQuantumT / pInfo->sfreq;
     }
     MatrixXd matMaxFilter;
     if (QFile::exists(parser.value(inMaxFilter))) {
         mne::read_matrix(matMaxFilter, parser.value(inMaxFilter).toStdString());
     }
-    write_head_position_figure(matPosition, vecFitTimes, fWindow, matMaxFilter, pFiffInfo->dev_head_t);
+    write_head_position_figure(matPosition, vecFitTimes, fWindow, matMaxFilter, pInfo->dev_head_t);
 }
 ````
 

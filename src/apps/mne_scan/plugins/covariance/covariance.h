@@ -48,7 +48,7 @@
 namespace mne
 {
 class FiffCov;
-class FiffInfo;
+class Info;
 }
 
 namespace mne
@@ -150,7 +150,7 @@ private:
 
     std::shared_ptr<mne::CircularBuffer<Eigen::MatrixXd>> m_pCircularBuffer; /**< Matrix data circular buffer. */
 
-    std::shared_ptr<mne::FiffInfo> m_pFiffInfo; /**< Fiff measurement info.*/
+    std::shared_ptr<mne::Info> m_pInfo; /**< Fiff measurement info.*/
 
     QSharedPointer<mne::scan::PluginInputData<mne::scan::RealTimeMultiSampleArray>> m_pCovarianceInput; /**< The RealTimeMultiSampleArray of the Covariance input.*/
     QSharedPointer<mne::scan::PluginOutputData<mne::scan::RealTimeCov>> m_pCovarianceOutput;            /**< The RealTimeCov of the Covariance output.*/

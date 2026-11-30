@@ -24,7 +24,7 @@
 #include "mne_forward_solution.h"
 #include "mne_inverse_operator.h"
 
-#include <mne/fiff/fiff_info.h>
+#include <mne/core/info.h>
 #include <mne/core/named_matrix.h>
 
 //=============================================================================================================
@@ -41,7 +41,7 @@ using namespace Eigen;
 MatrixXd MNECorticalMap::makeCorticalMap(
     const MNEForwardSolution& fwd,
     const MNEInverseOperator& inv,
-    [[maybe_unused]] const FiffInfo& info)
+    [[maybe_unused]] const Info& info)
 {
     // Get the inverse kernel (nSources x nChannels)
     const MatrixXd& kernel = const_cast<MNEInverseOperator&>(inv).getKernel();

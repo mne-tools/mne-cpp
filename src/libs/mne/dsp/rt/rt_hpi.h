@@ -32,7 +32,7 @@
 
 #include "../dsp_global.h"
 #include <mne/core/transform.h>
-#include <mne/fiff/fiff_info.h>
+#include <mne/core/info.h>
 #include <mne/inv/hpi/inv_hpi_data_updater.h>
 #include <mne/inv/hpi/inv_hpi_fit.h>
 
@@ -81,7 +81,7 @@ public:
      *                       device to head transformation.
      * @param[in] settings   Coil frequencies and the sliding window.
      */
-    RtHpi(std::shared_ptr<FiffInfo> info, Settings settings);
+    RtHpi(std::shared_ptr<Info> info, Settings settings);
 
     //=========================================================================================================
     /**
@@ -144,7 +144,7 @@ public:
      *
      * @param[in] info   Measurement info of the data.
      */
-    void set_info(std::shared_ptr<FiffInfo> info);
+    void set_info(std::shared_ptr<Info> info);
 
     //=========================================================================================================
     /**
@@ -160,18 +160,18 @@ public:
     void reset();
 
 private:
-    std::shared_ptr<FiffInfo> m_info; /**< Measurement info of the data. */
-    Settings m_settings;              /**< Coil frequencies and the sliding window. */
-    InvHpiDataUpdater m_updater;      /**< Channel selection, projectors and digitized coils. */
-    InvHpiFit m_fit;                  /**< The coil fit. */
-    Eigen::MatrixXd m_projectors;     /**< SSP and compensation projectors. */
-    Eigen::MatrixXd m_ring;           /**< The newest samples, written cyclically. */
-    Eigen::Index m_next = 0;          /**< Column of the ring the next sample goes to. */
-    Eigen::Index m_filled = 0;        /**< Samples in the ring. */
-    Eigen::Index m_sinceFit = 0;      /**< Samples since the last fit. */
-    bool m_order = false;             /**< Whether the next fit orders the coil frequencies. */
-    HpiFitResult m_last;              /**< Last accepted fit, the start of the next one. */
-    Transform m_initial;              /**< Device to head transformation of the measurement info. */
+    std::shared_ptr<Info> m_info; /**< Measurement info of the data. */
+    Settings m_settings;          /**< Coil frequencies and the sliding window. */
+    InvHpiDataUpdater m_updater;  /**< Channel selection, projectors and digitized coils. */
+    InvHpiFit m_fit;              /**< The coil fit. */
+    Eigen::MatrixXd m_projectors; /**< SSP and compensation projectors. */
+    Eigen::MatrixXd m_ring;       /**< The newest samples, written cyclically. */
+    Eigen::Index m_next = 0;      /**< Column of the ring the next sample goes to. */
+    Eigen::Index m_filled = 0;    /**< Samples in the ring. */
+    Eigen::Index m_sinceFit = 0;  /**< Samples since the last fit. */
+    bool m_order = false;         /**< Whether the next fit orders the coil frequencies. */
+    HpiFitResult m_last;          /**< Last accepted fit, the start of the next one. */
+    Transform m_initial;          /**< Device to head transformation of the measurement info. */
 };
 
 } // namespace mne

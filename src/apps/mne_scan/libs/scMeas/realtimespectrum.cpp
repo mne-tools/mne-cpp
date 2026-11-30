@@ -58,9 +58,9 @@ RealTimeSpectrum::~RealTimeSpectrum()
 
 //=============================================================================================================
 
-void RealTimeSpectrum::initFromFiffInfo(std::shared_ptr<FiffInfo>& p_pFiffInfo)
+void RealTimeSpectrum::initFromInfo(std::shared_ptr<Info>& p_pInfo)
 {
-    m_pFiffInfo = p_pFiffInfo;
+    m_pInfo = p_pInfo;
 
     m_bIsInit = true;
 }

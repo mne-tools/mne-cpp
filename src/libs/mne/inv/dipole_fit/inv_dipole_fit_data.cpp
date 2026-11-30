@@ -39,7 +39,7 @@
 #include <mne/mne/mne_proj_item.h>
 #include <mne/mne/mne_cov_matrix.h>
 #include <mne/fiff/fiff_stream.h>
-#include <mne/fiff/fiff_info.h>
+#include <mne/core/info.h>
 #include <mne/core/transform.h>
 #include <mne/fwd/fwd_bem_model.h>
 #include <mne/mne/mne_surface.h>
@@ -48,6 +48,7 @@
 #include <mne/math/sphere.h>
 #include <mne/base/string_utils.h>
 #include <mne/fiff/fiff_trans_io.h>
+#include <mne/fiff/fiff_info_io.h>
 
 //=============================================================================================================
 // EIGEN INCLUDES
@@ -548,7 +549,7 @@ InvDipoleFitData* InvDipoleFitData::setup_dipole_fit_data(const std::string& mri
        * Read the bad channel lists
        */
     if (!badname.empty()) {
-        if (!FiffInfoBase::readBadChannelsFromFile(badname, badlist))
+        if (!read_bad_channels_file(badname, badlist))
             return nullptr;
         nbad = static_cast<int>(badlist.size());
         mne::Log::info("{} bad channels read from {}.", nbad, badname);
@@ -575,13 +576,13 @@ InvDipoleFitData* InvDipoleFitData::setup_dipole_fit_data(const std::string& mri
     /*
        * Read the channel information
        */
-    if (!FiffInfo::readMegEegChannels(measname,
-                                      include_meg,
-                                      include_eeg,
-                                      badlist,
-                                      res->chs,
-                                      res->nmeg,
-                                      res->neeg))
+    if (!read_meg_eeg_channels(measname,
+                               include_meg,
+                               include_eeg,
+                               badlist,
+                               res->chs,
+                               res->nmeg,
+                               res->neeg))
         return nullptr;
 
     if (res->nmeg > 0)
@@ -643,7 +644,7 @@ InvDipoleFitData* InvDipoleFitData::setup_dipole_fit_data(const std::string& mri
             FiffStream compStream(mne::path_from_utf8(measname));
             if (!compStream.open())
                 return nullptr;
-            FiffInfo compInfo;
+            Info compInfo;
             std::shared_ptr<FiffDirNode> compInfoNode;
             if (!compStream.read_meas_info(compStream.dirtree(), compInfo, compInfoNode)) {
                 compStream.close();

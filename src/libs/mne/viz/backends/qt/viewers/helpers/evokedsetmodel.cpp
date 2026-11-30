@@ -21,7 +21,7 @@
 #include "../../detail/map_value.h"
 
 #include <mne/base/string_utils.h>
-#include <mne/fiff/fiff_info.h>
+#include <mne/core/info.h>
 #include <mne/fiff/fiff_evoked_set.h>
 #include <mne/viz/models/evoked_conditions.h>
 

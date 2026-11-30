@@ -26,7 +26,7 @@
 #include <mne/acq/acq_device_registry.h>
 #include <mne/acq/devices/acq_devices.h>
 #include <mne/acq/fiff/acq_fiff.h>
-#include <mne/fiff/fiff_info.h>
+#include <mne/core/info.h>
 #include <mne/fiff/fiff_stream.h>
 #include <scMeas/realtimemultisamplearray.h>
 
@@ -106,7 +106,7 @@ std::string BabyMEG::uri() const
 
 //=============================================================================================================
 
-void BabyMEG::addSystemInfo(FiffInfo& info)
+void BabyMEG::addSystemInfo(Info& info)
 {
     const std::filesystem::path resources = QCoreApplication::applicationDirPath().toStdString() + "/../resources/mne_scan/plugins/babymeg";
     if (auto header = FiffStream::open(resources / "header.fif")) {
@@ -140,7 +140,7 @@ bool BabyMEG::start()
         return false;
     }
     m_device = std::move(*device);
-    auto fiffInfo = mne::toFiffInfo(*m_device.stream().info());
+    auto fiffInfo = mne::toInfo(*m_device.stream().info());
     auto reader = m_device.stream().reader(mne::AcqReader::ReadMode::Lossless);
     if (!fiffInfo || !reader) {
         Log::warning("[BabyMEG::start] {}", QString::fromStdString((fiffInfo ? reader.error() : fiffInfo.error()).text()).toStdString());
@@ -149,9 +149,9 @@ bool BabyMEG::start()
     }
 
     //The server sends its current gains on every start, so the output is set up here and not in init()
-    auto info = std::make_shared<FiffInfo>(std::move(*fiffInfo));
+    auto info = std::make_shared<Info>(std::move(*fiffInfo));
     addSystemInfo(*info);
-    m_pRTMSABabyMEG->measurementData()->initFromFiffInfo(info);
+    m_pRTMSABabyMEG->measurementData()->initFromInfo(info);
     m_pRTMSABabyMEG->measurementData()->setMultiArraySize(1);
 
     if (mne::AcqError e = m_device.start(); !e.ok()) {

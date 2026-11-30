@@ -118,6 +118,6 @@ void ComputeFwdSettings::initMembers()
     use_equiv_eeg = true;
     use_threads = true;
 
-    pFiffInfo = nullptr;
+    pInfo = nullptr;
     meg_head_t = mne::Transform();
 }

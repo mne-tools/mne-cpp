@@ -44,7 +44,7 @@ class RealTimeMultiSampleArray;
 
 namespace mne
 {
-class FiffInfo;
+class Info;
 }
 
 //=============================================================================================================
@@ -105,7 +105,7 @@ private:
     std::string uri() const;
 
     /** Adds the system's projectors, compensators and bad channels from the plugin's resources to @p info. */
-    static void addSystemInfo(mne::FiffInfo& info);
+    static void addSystemInfo(mne::Info& info);
 
     QSharedPointer<mne::scan::PluginOutputData<mne::scan::RealTimeMultiSampleArray>> m_pRTMSABabyMEG; /**< The data. */
 

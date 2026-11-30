@@ -21,7 +21,7 @@ CLI
         --out-dir   doc/website/docs/api \\
         --registry  doc/api_registry.json \\
         --generate-sidebars \\
-        [--classes mne::FiffInfo,...] \\
+        [--classes mne::Info,...] \\
         [--sidebar-out doc/website/sidebars.api.generated.ts] \\
         [--strict]
 """
@@ -100,7 +100,7 @@ def _build_xref_map(xml_dir: Optional[Path] = None) -> None:
     **and** the Doxygen XML output directory.
 
     Phase 1 — registry: every documented class gets its short name
-    (``FiffInfo``) and its qualified name (``mne::FiffInfo``) mapped
+    (``Info``) and its qualified name (``mne::Info``) mapped
     to the Docusaurus page path.
 
     Phase 2 — Doxygen XML: scan all ``class_*.xml`` / ``struct_*.xml``
@@ -123,7 +123,7 @@ def _build_xref_map(xml_dir: Optional[Path] = None) -> None:
         slug = page_slug(name, dir_slug)
         link = f"/docs/api/{dir_slug}/{slug}"
         _XREF_MAP[name] = link
-        # Also register the qualified name (e.g. "mne::FiffInfo")
+        # Also register the qualified name (e.g. "mne::Info")
         qname = entry.get("qualified_name", "")
         if qname and qname != name:
             _XREF_MAP[qname] = link
@@ -207,7 +207,7 @@ def linkify_type(type_str: str, *, self_name: str = "") -> str:
 
 
 def module_for(qualified: str) -> Optional[dict]:
-    """Resolve a qualified class name (``mne::FiffInfo``) to its registry
+    """Resolve a qualified class name (``mne::Info``) to its registry
     entry by the leaf name, which is unique across the registry.
     Returns ``None`` if no match is registered.
     """
@@ -220,7 +220,7 @@ def module_for(qualified: str) -> Optional[dict]:
 # ---------------------------------------------------------------------------
 
 def class_slug(qualified: str) -> str:
-    """``mne::FiffInfo`` -> ``fiff-info`` (kebab-case of leaf)."""
+    """``mne::Info`` -> ``fiff-info`` (kebab-case of leaf)."""
     short = qualified.split("::")[-1]
     slug = re.sub(r"(?<=[a-z0-9])(?=[A-Z])", "-", short)
     slug = re.sub(r"(?<=[A-Z])(?=[A-Z][a-z])", "-", slug)
@@ -516,7 +516,7 @@ def beautify_type(t: str) -> str:
     t = t.replace("`", "").strip()
     # Strip class/struct keyword prefixes
     t = re.sub(r"\b(class|struct|typename|enum)\s+", "", t)
-    # Strip MNE-CPP *_EXPORT macro suffixes ("FIFFSHARED_EXPORT FiffInfo")
+    # Strip MNE-CPP *_EXPORT macro suffixes ("FIFFSHARED_EXPORT Info")
     t = re.sub(r"\b\w+SHARED_EXPORT\s+", "", t)
     t = re.sub(r"\b\w+_EXPORT\b", "", t)
     # Collapse Eigen::Matrix<...> down to short forms (best-effort)
@@ -1621,7 +1621,7 @@ def generate_file_list(xml_dir: Path, out_dir: Path) -> Path:
     # Group by top-level directory (library)
     grouped: Dict[str, List[Tuple[str, str]]] = defaultdict(list)
     for fname, loc in sorted(files, key=lambda x: x[1] or x[0]):
-        # loc is relative to src/libs/mne/, e.g. "fiff/fiff_info.h"
+        # loc is relative to src/libs/mne/, e.g. "core/info.h"
         parts = (loc or fname).split("/")
         lib_dir = parts[0] if len(parts) > 1 else "other"
         grouped[lib_dir].append((fname, loc))

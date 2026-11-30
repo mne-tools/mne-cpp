@@ -55,16 +55,16 @@ RealTimeFwdSolution::~RealTimeFwdSolution()
 
 //=============================================================================================================
 
-void RealTimeFwdSolution::setFiffInfo(std::shared_ptr<FiffInfo> pFiffInfo)
+void RealTimeFwdSolution::setInfo(std::shared_ptr<Info> pInfo)
 {
-    m_pFiffInfo = std::move(pFiffInfo);
+    m_pInfo = std::move(pInfo);
 }
 
 //=============================================================================================================
 
-std::shared_ptr<FiffInfo> RealTimeFwdSolution::getFiffInfo()
+std::shared_ptr<Info> RealTimeFwdSolution::getInfo()
 {
-    return m_pFiffInfo;
+    return m_pInfo;
 }
 
 //=============================================================================================================

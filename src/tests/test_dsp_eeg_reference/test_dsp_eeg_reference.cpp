@@ -15,7 +15,7 @@
 //=============================================================================================================
 
 #include <mne/dsp/eeg_reference.h>
-#include <mne/fiff/fiff_info.h>
+#include <mne/core/info.h>
 #include <mne/core/channel_info.h>
 #include <mne/fiff/fiff_constants.h>
 #include <mne/fiff/fiff_file.h>
@@ -57,7 +57,7 @@ class TestDspEegReference : public QObject
 
 private:
     /**
-     * @brief Build a small FiffInfo with a mix of EEG and MEG channels.
+     * @brief Build a small Info with a mix of EEG and MEG channels.
      *
      * Layout: 5 channels total
      *   [0] EEG1 (EEG)
@@ -66,9 +66,9 @@ private:
      *   [3] MEG1 (MEG)
      *   [4] MEG2 (MEG)
      */
-    static FiffInfo makeTestInfo()
+    static Info makeTestInfo()
     {
-        FiffInfo info;
+        Info info;
         info.nchan = 5;
         info.sfreq = 1000.0;
 
@@ -121,7 +121,7 @@ private slots:
      */
     void testAverageReference()
     {
-        FiffInfo info = makeTestInfo();
+        Info info = makeTestInfo();
         MatrixXd data = makeTestData();
 
         // EEG mean = (10 + 20 + 30) / 3 = 20
@@ -141,7 +141,7 @@ private slots:
      */
     void testAverageReferencePreservesNonEeg()
     {
-        FiffInfo info = makeTestInfo();
+        Info info = makeTestInfo();
         MatrixXd data = makeTestData();
 
         setEegReference(data, info);
@@ -157,7 +157,7 @@ private slots:
      */
     void testSpecificChannelReference()
     {
-        FiffInfo info = makeTestInfo();
+        Info info = makeTestInfo();
         MatrixXd data = makeTestData();
 
         // Re-reference to EEG2 (value 20)
@@ -179,7 +179,7 @@ private slots:
      */
     void testMultipleChannelReference()
     {
-        FiffInfo info = makeTestInfo();
+        Info info = makeTestInfo();
         MatrixXd data = makeTestData();
 
         // Re-reference to mean of EEG1 and EEG3: (10+30)/2 = 20
@@ -199,7 +199,7 @@ private slots:
      */
     void testAddReferenceChannels()
     {
-        FiffInfo info = makeTestInfo();
+        Info info = makeTestInfo();
         MatrixXd data = makeTestData();
 
         addReferenceChannels(data, info, StringList{"REF1", "REF2"});
@@ -222,8 +222,8 @@ private slots:
         QCOMPARE(info.ch_names.size(), 7);
         QCOMPARE(info.ch_names[5], std::string("REF1"));
         QCOMPARE(info.ch_names[6], std::string("REF2"));
-        QCOMPARE(info.chs[5].kind, static_cast<fiff_int_t>(FIFFV_EEG_CH));
-        QCOMPARE(info.chs[6].kind, static_cast<fiff_int_t>(FIFFV_EEG_CH));
+        QCOMPARE(info.chs[5].kind, static_cast<std::int32_t>(FIFFV_EEG_CH));
+        QCOMPARE(info.chs[6].kind, static_cast<std::int32_t>(FIFFV_EEG_CH));
     }
 
     //=========================================================================================================
@@ -232,7 +232,7 @@ private slots:
      */
     void testBipolarReference()
     {
-        FiffInfo info = makeTestInfo();
+        Info info = makeTestInfo();
         MatrixXd data = makeTestData();
 
         // EEG1 - EEG2: 10 - 20 = -10
@@ -258,7 +258,7 @@ private slots:
      */
     void testBipolarReferenceDropOriginals()
     {
-        FiffInfo info = makeTestInfo();
+        Info info = makeTestInfo();
         MatrixXd data = makeTestData();
 
         // EEG1 - EEG2 with drop originals
@@ -290,7 +290,7 @@ private slots:
      */
     void testBipolarReferencekeepOriginals()
     {
-        FiffInfo info = makeTestInfo();
+        Info info = makeTestInfo();
         MatrixXd data = makeTestData();
 
         setBipolarReference(data, info,
@@ -318,7 +318,7 @@ private slots:
      */
     void testBadChannelsExcluded()
     {
-        FiffInfo info = makeTestInfo();
+        Info info = makeTestInfo();
         MatrixXd data = makeTestData();
 
         // Mark EEG3 as bad
@@ -372,7 +372,7 @@ private slots:
         QFETCH(QStringList, names);
         QFETCH(QList<double>, expected);
 
-        FiffInfo info;
+        Info info;
         info.sfreq = 100.0;
         const StringList chNames = {"E1", "E2", "E3", "E4", "M1"};
         for (int i = 0; i < static_cast<int>(chNames.size()); ++i) {
@@ -414,7 +414,7 @@ private slots:
      */
     void testAverageProjector()
     {
-        FiffInfo info = makeTestInfo();
+        Info info = makeTestInfo();
         info.bads.push_back("EEG3");
         MatrixXd data = makeTestData();
         const MatrixXd orig = data;
@@ -427,7 +427,7 @@ private slots:
         QCOMPARE(info.projs.size(), 1);
         const Projection& proj = info.projs.front();
         QCOMPARE(proj.desc, QString("Average EEG reference"));
-        QCOMPARE(proj.kind, static_cast<fiff_int_t>(FIFFV_PROJ_ITEM_EEG_AVREF));
+        QCOMPARE(proj.kind, static_cast<std::int32_t>(FIFFV_PROJ_ITEM_EEG_AVREF));
         QVERIFY(!proj.active);
         QCOMPARE(proj.data.col_names, StringList({"EEG1", "EEG2"}));
         QVERIFY(proj.data.data.isApprox(MatrixXd::Constant(1, 2, 1.0 / std::sqrt(2.0))));
@@ -439,7 +439,7 @@ private slots:
      */
     void testEmptyData()
     {
-        FiffInfo info;
+        Info info;
         info.nchan = 0;
         MatrixXd data(0, 0);
 

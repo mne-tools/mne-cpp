@@ -692,7 +692,7 @@ bool writeText(const QString& path, const QByteArray& text)
 }
 
 /** @return The calibrated data of a raw FIFF file. */
-MatrixXd readRawData(const QString& path, FiffInfo& info)
+MatrixXd readRawData(const QString& path, Info& info)
 {
     FiffRawData raw(path.toStdString());
     info = raw.info;
@@ -786,7 +786,7 @@ void TestToolConversionExtended::testCtf2FiffMatchesReadRawCtf()
     QString log;
     QCOMPARE(runTool("mne_ctf2fiff", {"--ds", dataPath("synth.ds"), "--out", outPath("ctf_raw.fif")}, &log), 0);
 
-    FiffInfo info;
+    Info info;
     const MatrixXd data = readRawData(outPath("ctf_raw.fif"), info);
     QCOMPARE(static_cast<double>(info.sfreq), ctf["sfreq"].toDouble());
     QVERIFY(info.ch_names == jsonStrings(ctf["ch_names"]));
@@ -887,7 +887,7 @@ void TestToolConversionExtended::testKit2FiffMatchesOracle()
              0);
     QVERIFY2(log.contains("system=4321"), qPrintable(log));
 
-    FiffInfo info;
+    Info info;
     const MatrixXd data = readRawData(outPath("kit_raw.fif"), info);
     QCOMPARE(static_cast<double>(info.sfreq), kit["sfreq"].toDouble());
     QCOMPARE(info.nchan, 162);
@@ -923,7 +923,7 @@ void TestToolConversionExtended::testKit2FiffOptionsAndErrors()
     QVERIFY(writeText(outPath("two.hpi"), "0 0 0 1 1 1\n10 0 0 11 1 1\n"));
     for (const QString& hpi : {outPath("two.hpi"), outPath("missing.hpi")}) {
         QCOMPARE(runTool("mne_kit2fiff", {"--sqd", dataPath("synth.sqd"), "--hpi", hpi, "--out", outPath("kit2_raw.fif")}), 0);
-        FiffInfo info;
+        Info info;
         readRawData(outPath("kit2_raw.fif"), info);
         QCOMPARE(info.chs[160].kind, FIFFV_MISC_CH);
         QCOMPARE(info.chs[161].kind, FIFFV_MISC_CH);
@@ -954,7 +954,7 @@ void TestToolConversionExtended::testTufts2FiffMatchesOracle()
     QCOMPARE(runTool("mne_tufts2fiff", {"--raw", dataPath("synth.tufts"), "--cal", dataPath("synth.cal"), "--elp", dataPath("synth.elp"), "--out", outPath("tufts_raw.fif")}),
              0);
 
-    FiffInfo info;
+    Info info;
     const MatrixXd data = readRawData(outPath("tufts_raw.fif"), info);
     QCOMPARE(static_cast<double>(info.sfreq), tufts["sfreq"].toDouble());
     QVERIFY(info.ch_names == jsonStrings(tufts["names"]));
@@ -978,7 +978,7 @@ void TestToolConversionExtended::testTufts2FiffDefaultsAndErrors()
 {
     // Without calibration and positions: unit calibration and generated names; --sfreq overrides the header
     QCOMPARE(runTool("mne_tufts2fiff", {"--raw", dataPath("synth.tufts"), "--sfreq", "20", "--out", outPath("tufts2_raw.fif")}), 0);
-    FiffInfo info;
+    Info info;
     const MatrixXd data = readRawData(outPath("tufts2_raw.fif"), info);
     QCOMPARE(info.sfreq, 20.0f);
     QCOMPARE(info.ch_names.front(), std::string("EEG001"));

@@ -17,6 +17,8 @@ set(SOURCES
     digitizer_data.cpp
     compensation.cpp
     projection.cpp
+    info_base.cpp
+    info.cpp
 )
 
 set(HEADERS
@@ -35,6 +37,9 @@ set(HEADERS
     digitizer_data.h
     compensation.h
     projection.h
+    info_id.h
+    info_base.h
+    info.h
 )
 
 add_library(${PROJECT_NAME} ${SOURCES} ${HEADERS})

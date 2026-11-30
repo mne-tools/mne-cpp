@@ -45,11 +45,11 @@ using namespace Eigen;
 // DEFINE MEMBER METHODS
 //=============================================================================================================
 
-FiffInfo MaxwellMovementComp::transformFiffInfo(const FiffInfo& fiffInfo,
-                                                const HeadPosEntry& headPosRef,
-                                                const HeadPosEntry& headPosCurrent)
+Info MaxwellMovementComp::transformInfo(const Info& fiffInfo,
+                                        const HeadPosEntry& headPosRef,
+                                        const HeadPosEntry& headPosCurrent)
 {
-    FiffInfo info(fiffInfo);
+    Info info(fiffInfo);
 
     // Compute relative rotation: from current → ref
     // R_rel = R_ref * R_current^-1
@@ -93,7 +93,7 @@ FiffInfo MaxwellMovementComp::transformFiffInfo(const FiffInfo& fiffInfo,
 //=============================================================================================================
 
 MatrixXd MaxwellMovementComp::apply(const MatrixXd& matData,
-                                    const FiffInfo& fiffInfo,
+                                    const Info& fiffInfo,
                                     const std::vector<HeadPosEntry>& headPos,
                                     double dSFreq,
                                     const MaxwellMoveCompParams& params)
@@ -149,8 +149,8 @@ MatrixXd MaxwellMovementComp::apply(const MatrixXd& matData,
 
         int nSegSamples = iEnd - iStart;
 
-        // Transform FiffInfo to current head position
-        FiffInfo infoCurrentToRef = transformFiffInfo(fiffInfo, refPos, headPos[iSeg]);
+        // Transform Info to current head position
+        Info infoCurrentToRef = transformInfo(fiffInfo, refPos, headPos[iSeg]);
 
         // Compute SSS basis at current head position (as seen from reference)
         SSS::Basis basisCurrent = SSS::computeBasis(infoCurrentToRef, sssParams);

@@ -17,7 +17,7 @@
 #include <mne/dsp/simulate.h>
 #include <mne/inv/inv_source_estimate.h>
 #include <mne/fiff/fiff_evoked.h>
-#include <mne/fiff/fiff_info.h>
+#include <mne/core/info.h>
 #include <mne/fiff/fiff_cov.h>
 #include <mne/core/named_matrix.h>
 #include <mne/fiff/fiff_constants.h>
@@ -200,7 +200,7 @@ private slots:
         InvSourceEstimate stc(srcData, verts, 0.0f, 0.001f);
 
         // Create info
-        FiffInfo info;
+        Info info;
         info.sfreq = 1000.0;
         info.nchan = nChan;
         for (int i = 0; i < nChan; ++i) {
@@ -235,7 +235,7 @@ private slots:
             5, 6, 7, 8;
         InvSourceEstimate stc(srcData, verts, 0.0f, 0.001f);
 
-        FiffInfo info;
+        Info info;
         info.sfreq = 1000.0;
         info.nchan = nChan;
         for (int i = 0; i < nChan; ++i) {
@@ -271,7 +271,7 @@ private slots:
         MatrixXd srcData = MatrixXd::Zero(nSrc, nTimes);
         InvSourceEstimate stc(srcData, verts, 0.0f, 0.001f);
 
-        FiffInfo info;
+        Info info;
         info.sfreq = 1000.0;
         info.nchan = nChan;
         for (int i = 0; i < nChan; ++i) {
@@ -313,7 +313,7 @@ private slots:
         expected << 1.0, 0.3, 0.1, 0.0, 0.0, 0.3, 1.09, 0.23, 0.0, 0.0, 0.1, 0.23, 1.05, 0.0, 0.0, 0.0, 0.0, 0.0, 1.35, 0.77, 0.0, 0.0, 0.0, 0.77, 1.57;
         const VectorXd scale = (VectorXd(5) << 1e-13, 1e-13, 1e-13, 1e-6, 1e-6).finished();
 
-        FiffInfo info;
+        Info info;
         info.sfreq = 1000.0;
         const StringList names{"M1", "M2", "M3", "E1", "E2"};
         for (int i = 0; i < nChan; ++i) {
@@ -347,7 +347,7 @@ private slots:
     {
         MNEForwardSolution fwd;
         InvSourceEstimate stc;
-        FiffInfo info;
+        Info info;
         FiffCov cov;
 
         FiffEvoked evoked = simulateEvoked(fwd, stc, info, cov);

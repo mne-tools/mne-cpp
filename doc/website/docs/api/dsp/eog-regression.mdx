@@ -44,14 +44,14 @@ Constructs a default [`EogRegression`](/docs/api/dsp/eog-regression) object.
 
 Fit regression coefficients from EOG to all other channels.
 
-Ordinary least squares on demeaned signals: beta = T * E^T * (E * E^T)^\{-1\}, T being the good data channels (`FiffInfoBase::pick_data_channels` without the bads).
+Ordinary least squares on demeaned signals: beta = T * E^T * (E * E^T)^\{-1\}, T being the good data channels (`InfoBase::pick_data_channels` without the bads).
 
 **Parameters:**
 
 - **data** : *const Eigen::MatrixXd &*
   Data matrix (n_channels x n_times).
 
-- **info** : *const [FiffInfo](/docs/api/fiff/fiff-info) &*
+- **info** : *const [Info](/docs/api/fiff/fiff-info) &*
   Measurement info (identifies EOG channels by kind == FIFFV_EOG_CH).
 
 - **eogChannels** : *const mne::StringList &*
@@ -70,7 +70,7 @@ Subtracts beta times the demeaned EOG from the channels `fit()` regressed, found
 - **data** : *Eigen::MatrixXd &*
   Data matrix (n_channels x n_times). Modified in-place.
 
-- **info** : *const [FiffInfo](/docs/api/fiff/fiff-info) &*
+- **info** : *const [Info](/docs/api/fiff/fiff-info) &*
   Measurement info of the data.
 
 ---
@@ -106,7 +106,7 @@ Convenience: fit and apply in one step.
 - **data** : *Eigen::MatrixXd &*
   Data matrix (n_channels x n_times). Modified in-place.
 
-- **info** : *const [FiffInfo](/docs/api/fiff/fiff-info) &*
+- **info** : *const [Info](/docs/api/fiff/fiff-info) &*
   Measurement info.
 
 - **eogChannels** : *const mne::StringList &*

@@ -167,7 +167,7 @@ bool expect(bool condition, std::string_view what)
 }
 
 /** Field component along each MEG coil normal: a magnetic dipole @p moment at @p pos plus a uniform field @p uniform. */
-VectorXd coilField(const FiffInfo& info, const std::vector<int>& meg, const Vector3d& pos, const Vector3d& moment, const Vector3d& uniform)
+VectorXd coilField(const Info& info, const std::vector<int>& meg, const Vector3d& pos, const Vector3d& moment, const Vector3d& uniform)
 {
     VectorXd b(meg.size());
     for (int k = 0; k < std::ssize(meg); ++k) {
@@ -285,7 +285,7 @@ int main(int argc, char* argv[])
     parser.addOption(rawOption);
     parser.process(app);
     const FiffRawData raw(parser.value(rawOption).toStdString());
-    FiffInfo info = raw.info;
+    Info info = raw.info;
     bool ok = info.nchan > 0;
 
     // Gradiometers measure field differences in T/m; this example models every MEG coil as a point magnetometer.

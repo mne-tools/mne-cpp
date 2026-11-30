@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: BSD-3-Clause
  * Copyright (c) 2012-2026 MNE-CPP Authors
  *
- * @file     fiff_info_base.h
+ * @file     info_base.h
  * @author   Christoph Dinh <christoph.dinh@mne-cpp.org>;
  *           Matti Hamalainen <msh@nmr.mgh.harvard.edu>;
  *           Florian Schlembach <fschlembach@web.de>;
@@ -12,13 +12,13 @@
  *           Gabriel Motta <gabrielbenmotta@gmail.com>
  * @since    0.1.0
  * @date     July 2012
- * @brief    Minimal measurement-info subset (channel list, sampling rate, basic transforms) shared by FIFF readers that do not need the full FiffInfo.
+ * @brief    Minimal measurement-info subset (channel list, sampling rate, basic transforms) shared by FIFF readers that do not need the full Info.
  *
- * @ref mne::FiffInfoBase carries only what every downstream component needs to
+ * @ref mne::InfoBase carries only what every downstream component needs to
  * interpret a data matrix: the channel list (@c chs / @c ch_names /
  * @c nchan), the sampling frequency, the @c FIFFV_COORD_DEVICE →
  * @c FIFFV_COORD_HEAD transform recovered from HPI, and the bad-channel
- * list. @ref mne::FiffInfo derives from it and adds the acquisition-specific
+ * list. @ref mne::Info derives from it and adds the acquisition-specific
  * metadata (projectors, CTF compensators, filter setups, subject info,
  * HPI fit details, ...).
  *
@@ -29,21 +29,21 @@
  * @c mne.io.meas_info.MeasInfo / ``info_subset`` split in MNE-Python.
  */
 
-#ifndef FIFF_INFO_BASE_H
-#define FIFF_INFO_BASE_H
+#ifndef CORE_INFO_BASE_H
+#define CORE_INFO_BASE_H
 
 //=============================================================================================================
 // INCLUDES
 //=============================================================================================================
 
-#include "fiff_global.h"
-#include "fiff_types.h"
-#include "fiff_id.h"
-#include <mne/core/channel_info.h>
-#include <mne/core/dig_point.h>
-#include <mne/core/compensation.h>
-#include <mne/core/transform.h>
-#include <mne/core/projection.h>
+#include "core_global.h"
+#include <mne/base/string_utils.h>
+#include "info_id.h"
+#include "channel_info.h"
+#include "dig_point.h"
+#include "compensation.h"
+#include "transform.h"
+#include "projection.h"
 
 //=============================================================================================================
 // STL INCLUDES
@@ -68,28 +68,28 @@ namespace mne
  *
  * Owns just the fields needed to interpret a data matrix: @c chs,
  * @c ch_names, @c nchan, @c sfreq, @c bads, @c dev_head_t, @c ctf_head_t.
- * Base class of @ref FiffInfo, used directly when the rest of the
+ * Base class of @ref Info, used directly when the rest of the
  * acquisition metadata is not available (e.g. realtime client streams,
  * trimmed evoked files).
  *
  * @snippet ex_fiff_api/main.cpp fiff_info_usage
  */
-class FIFFSHARED_EXPORT FiffInfoBase
+class CORESHARED_EXPORT InfoBase
 {
 public:
     //=========================================================================================================
     /**
      * Constructors the light fiff measurement file information.
      */
-    FiffInfoBase();
+    InfoBase();
 
     //=========================================================================================================
     /**
      * Copy constructor.
      *
-     * @param[in] p_FiffInfoBase  light FIFF measurement information which should be copied.
+     * @param[in] p_InfoBase  light FIFF measurement information which should be copied.
      */
-    FiffInfoBase(const FiffInfoBase& p_FiffInfoBase);
+    InfoBase(const InfoBase& p_InfoBase);
 
     //=========================================================================================================
     /**
@@ -102,13 +102,13 @@ public:
      *
      * @return reference to this object.
      */
-    FiffInfoBase& operator=(const FiffInfoBase& other) = default;
+    InfoBase& operator=(const InfoBase& other) = default;
 
     //=========================================================================================================
     /**
      * Destroys the light fiff measurement file information.
      */
-    virtual ~FiffInfoBase();
+    virtual ~InfoBase();
 
     //=========================================================================================================
     /**
@@ -207,7 +207,7 @@ public:
      *
      * @return Info modified according to sel.
      */
-    FiffInfoBase pick_info(const Eigen::RowVectorXi* sel = nullptr) const;
+    InfoBase pick_info(const Eigen::RowVectorXi* sel = nullptr) const;
 
     //=========================================================================================================
     /**
@@ -268,7 +268,7 @@ public:
      *
      * @return true if equal, false otherwise.
      */
-    friend bool operator==(const FiffInfoBase& a, const FiffInfoBase& b);
+    friend bool operator==(const InfoBase& a, const InfoBase& b);
 
     /**
      * Read MEG, compensation, and EEG channel information from this measurement info.
@@ -292,7 +292,7 @@ public:
                                        std::vector<ChannelInfo>& eegp,
                                        int& neegp,
                                        Transform& meg_head_t,
-                                       FiffId& idp) const;
+                                       InfoId& idp) const;
 
     /**
      * Parses the channel info information and returns a string list of channel types.
@@ -301,21 +301,11 @@ public:
      */
     StringList get_channel_types();
 
-    //=========================================================================================================
-    /**
-     * Read bad channel names from a plain text file (one name per line, '#' comments skipped).
-     *
-     * @param[in]  name    Path to the bad channel file (empty string is a no-op).
-     * @param[out] listOut The bad channel names read from the file.
-     * @return true on success, false on error.
-     */
-    static bool readBadChannelsFromFile(const std::string& name, StringList& listOut);
-
 public:
     std::string filename;                   /**< Filename when the info is read of a fiff file. */
     StringList bads;                        /**< List of bad channels. */
-    FiffId meas_id;                         /**< Measurement ID. */
-    fiff_int_t nchan;                       /**< Number of channels. */
+    InfoId meas_id;                         /**< Measurement ID. */
+    std::int32_t nchan;                     /**< Number of channels. */
     std::vector<ChannelInfo> chs;           /**< List of all channel info descriptors. */
     StringList ch_names;                    /**< List of all channel names. */
     Transform dev_head_t;                   /**< Device to head coordinate transformation. */
@@ -327,14 +317,14 @@ public:
 // INLINE DEFINITIONS
 //=============================================================================================================
 
-inline bool FiffInfoBase::empty() const
+inline bool InfoBase::empty() const
 {
     return this->nchan <= 0;
 }
 
 //=============================================================================================================
 
-inline bool operator==(const FiffInfoBase& a, const FiffInfoBase& b)
+inline bool operator==(const InfoBase& a, const InfoBase& b)
 {
     return (a.bads == b.bads &&
             //a.meas_id == b.meas_id &&
@@ -346,4 +336,4 @@ inline bool operator==(const FiffInfoBase& a, const FiffInfoBase& b)
 }
 } // NAMESPACE
 
-#endif // FIFF_INFO_BASE_H
+#endif // CORE_INFO_BASE_H

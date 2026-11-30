@@ -39,7 +39,7 @@ class Network;
 
 namespace mne
 {
-class FiffInfo;
+class Info;
 }
 
 namespace mne
@@ -183,24 +183,24 @@ public:
 
     //=========================================================================================================
     /**
-     * Sets the current FiffInfo.
+     * Sets the current Info.
      *
-     * @param[in] p_fiffInfo the new FiffInfo..
+     * @param[in] p_fiffInfo the new Info..
      */
-    void setFiffInfo(const std::shared_ptr<mne::FiffInfo>& p_fiffInfo);
+    void setInfo(const std::shared_ptr<mne::Info>& p_fiffInfo);
 
     //=========================================================================================================
     /**
-     * Returns the current FiffInfo.
+     * Returns the current Info.
      *
-     * @return the current FiffInfo.
+     * @return the current Info.
      */
-    std::shared_ptr<mne::FiffInfo> getFiffInfo();
+    std::shared_ptr<mne::Info> getInfo();
 
 private:
     mutable QMutex m_qMutex; /**< Mutex to ensure thread safety. */
 
-    std::shared_ptr<mne::FiffInfo> m_pFiffInfo; /**< The Fiff info. */
+    std::shared_ptr<mne::Info> m_pInfo; /**< The Fiff info. */
 
     std::shared_ptr<mne::FsAnnotationSet> m_pAnnotSet;       /**< FsAnnotation set. Needed for visualization. */
     std::shared_ptr<mne::FsSurfaceSet> m_pSurfSet;           /**< FsSurface set. Needed for visualization. */
@@ -287,18 +287,18 @@ inline bool RealTimeConnectivityEstimate::isInitialized() const
 
 //=============================================================================================================
 
-inline void RealTimeConnectivityEstimate::setFiffInfo(const std::shared_ptr<mne::FiffInfo>& p_fiffInfo)
+inline void RealTimeConnectivityEstimate::setInfo(const std::shared_ptr<mne::Info>& p_fiffInfo)
 {
     QMutexLocker locker(&m_qMutex);
-    m_pFiffInfo = p_fiffInfo;
+    m_pInfo = p_fiffInfo;
 }
 
 //=============================================================================================================
 
-inline std::shared_ptr<mne::FiffInfo> RealTimeConnectivityEstimate::getFiffInfo()
+inline std::shared_ptr<mne::Info> RealTimeConnectivityEstimate::getInfo()
 {
     QMutexLocker locker(&m_qMutex);
-    return m_pFiffInfo;
+    return m_pInfo;
 }
 } // NAMESPACE
 

@@ -12,11 +12,11 @@
  *           Juan GPC <jgarciaprieto@mgh.harvard.edu>
  * @since    0.1.0
  * @date     July 2012
- * @brief    Set of averaged evoked responses sharing a FiffInfo, plus the ave-style category / rejection descriptors for batch averaging.
+ * @brief    Set of averaged evoked responses sharing a Info, plus the ave-style category / rejection descriptors for batch averaging.
  *
  * A single ``*-ave.fif`` typically contains several @c FIFFB_EVOKED
  * blocks (one per stimulus condition / averaging category). @ref
- * mne::FiffEvokedSet groups them: a shared @ref mne::FiffInfo and a list of
+ * mne::FiffEvokedSet groups them: a shared @ref mne::Info and a list of
  * @ref mne::FiffEvoked instances, plus channel-picking and compensation
  * helpers that apply uniformly to the whole set.
  *
@@ -36,7 +36,7 @@
 // INCLUDES
 //=============================================================================================================
 
-#include "fiff_info.h"
+#include <mne/core/info.h>
 #include "fiff_evoked.h"
 #include "fiff_global.h"
 
@@ -149,9 +149,9 @@ struct FIFFSHARED_EXPORT AverageDescription
 
 //=============================================================================================================
 /**
- * @brief Set of @ref FiffEvoked instances sharing one @ref FiffInfo, plus channel-picking and compensation helpers.
+ * @brief Set of @ref FiffEvoked instances sharing one @ref Info, plus channel-picking and compensation helpers.
  *
- * The on-disk shape of a ``*-ave.fif``: one @ref FiffInfo and one
+ * The on-disk shape of a ``*-ave.fif``: one @ref Info and one
  * @ref FiffEvoked per @c FIFFB_EVOKED block (one per averaging
  * condition). Conversion utilities pick channels and shift compensation
  * state across the whole set in lock-step.
@@ -321,7 +321,7 @@ public:
      * @return true if epoch is clean (not rejected).
      */
     static bool checkArtifacts(const Eigen::MatrixXd& epoch,
-                               const FiffInfo& info,
+                               const Info& info,
                                const StringList& bads,
                                const RejectionParams& rej,
                                std::string& reason);
@@ -339,7 +339,7 @@ public:
     static void subtractBaseline(Eigen::MatrixXd& epoch, int bminSamp, int bmaxSamp);
 
 public:
-    FiffInfo info;                  /**< FIFF measurement information. */
+    Info info;                      /**< FIFF measurement information. */
     std::vector<FiffEvoked> evoked; /**< List of Fiff Evoked Data. */
 };
 } // NAMESPACE

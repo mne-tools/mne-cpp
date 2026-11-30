@@ -18,7 +18,7 @@
 
 #include "iirfilter.h"
 #include <mne/base/log.h>
-#include <mne/fiff/fiff_info.h>
+#include <mne/core/info.h>
 #include <mne/fiff/fiff_constants.h>
 
 //=============================================================================================================
@@ -41,7 +41,7 @@ using namespace Eigen;
 /**
  * @brief Collect indices of MEG channels from info.
  */
-static std::vector<int> megChannelIndices(const FiffInfo& info)
+static std::vector<int> megChannelIndices(const Info& info)
 {
     std::vector<int> indices;
     for (int i = 0; i < std::ssize(info.chs); ++i) {
@@ -57,7 +57,7 @@ static std::vector<int> megChannelIndices(const FiffInfo& info)
 //=============================================================================================================
 
 void mne::filterChpi(MatrixXd& data,
-                     const FiffInfo& info,
+                     const Info& info,
                      double sfreq,
                      const std::vector<double>& hpiFreqs,
                      const FilterChpiParams& params)
@@ -97,7 +97,7 @@ void mne::filterChpi(MatrixXd& data,
         // Filter only MEG channels
         const std::vector<int> megIdx = megChannelIndices(info);
         if (megIdx.empty()) {
-            Log::warning("filterChpi: No MEG channels found in FiffInfo. Nothing to filter.");
+            Log::warning("filterChpi: No MEG channels found in Info. Nothing to filter.");
             return;
         }
 
@@ -139,7 +139,7 @@ void mne::filterChpi(MatrixXd& data,
 //=============================================================================================================
 
 void mne::filterChpi(MatrixXd& data,
-                     const FiffInfo& info,
+                     const Info& info,
                      double sfreq,
                      const FilterChpiParams& params)
 {

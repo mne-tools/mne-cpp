@@ -7,7 +7,7 @@
  * @author   Christoph Dinh <christoph.dinh@mne-cpp.org>
  * @since    3.0.0
  * @date     November 2026
- * @brief    Conversion between AcqStreamInfo and mne::FiffInfo.
+ * @brief    Conversion between AcqStreamInfo and mne::Info.
  */
 
 //=============================================================================================================
@@ -84,10 +84,10 @@ int coilType(const AcqChannelInfo& channel, int kind)
     return FIFFV_COIL_NONE;
 }
 
-std::vector<std::byte> serialize(const FiffInfo& info)
+std::vector<std::byte> serialize(const Info& info)
 {
     // The blocks of the source file are not copied: the payload must not depend on files elsewhere.
-    FiffInfo copy = info;
+    Info copy = info;
     copy.filename.clear();
     auto memory = std::make_unique<mne::MemoryByteStream>();
     const mne::MemoryByteStream& written = *memory;
@@ -97,7 +97,7 @@ std::vector<std::byte> serialize(const FiffInfo& info)
     return written.data();
 }
 
-bool deserialize(const std::vector<std::byte>& data, FiffInfo& info)
+bool deserialize(const std::vector<std::byte>& data, Info& info)
 {
     FiffStream stream(std::make_unique<mne::MemoryByteStream>(data));
     if (!stream.open()) {
@@ -113,7 +113,7 @@ bool deserialize(const std::vector<std::byte>& data, FiffInfo& info)
 // DEFINE GLOBAL METHODS
 //=============================================================================================================
 
-AcqStreamInfo mne::fromFiffInfo(const FiffInfo& info, AcqSampleFormat format)
+AcqStreamInfo mne::fromInfo(const Info& info, AcqSampleFormat format)
 {
     AcqStreamInfo stream;
     stream.name = "raw";
@@ -158,12 +158,12 @@ AcqStreamInfo mne::fromFiffInfo(const FiffInfo& info, AcqSampleFormat format)
 
 //=============================================================================================================
 
-AcqExpected<FiffInfo> mne::toFiffInfo(const AcqStreamInfo& info)
+AcqExpected<Info> mne::toInfo(const AcqStreamInfo& info)
 {
     if (isComplex(info.format) || info.segmentation.mode != AcqSegmentation::Mode::Continuous) {
         return AcqError(AcqErrorCode::UnsupportedFormat, "FIFF raw data holds continuous real samples only");
     }
-    FiffInfo fiff;
+    Info fiff;
     bool fromFiff = false;
     for (const AcqExtension& extension : info.extensions) {
         if (extension.schema == kMeasInfoSchema) {

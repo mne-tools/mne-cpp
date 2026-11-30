@@ -268,7 +268,7 @@ private slots:
         int nSources = 30;
         MatrixXd gain = MatrixXd::Random(nSensors, nSources);
 
-        FiffInfo info;
+        Info info;
         info.nchan = nSensors;
         for (int i = 0; i < nSensors; ++i) {
             ChannelInfo ch;

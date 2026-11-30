@@ -21,7 +21,7 @@ sidebar_position: 2
 class mne::FiffRawData
 ```
 
-Continuous FIFF raw recording: [`FiffInfo`](/docs/api/fiff/fiff-info) plus a random-access directory of `FIFF_DATA_BUFFER` tags.
+Continuous FIFF raw recording: [`Info`](/docs/api/fiff/fiff-info) plus a random-access directory of `FIFF_DATA_BUFFER` tags.
 
 The directory built into [`FiffRawDir`](/docs/api/fiff/fiff-raw-dir) lets segment reads jump straight to the buffers covering the requested sample window, decode them through the channel cals and active projectors and return a contiguous channel × sample Eigen matrix without rescanning the file.
 
@@ -367,7 +367,7 @@ DSP real-time workers: averaging, covariance, noise spectrum, connectivity, HPI 
 // ---------------------------------------------------------------------------------------------------------
 // HPI: track the head from the four coils of the test recording
 FiffRawData hpiRaw((dataDir + "/MEG/sample/test_hpiFit_raw.fif").toStdString());
-const std::shared_ptr<FiffInfo> hpiInfo = std::make_shared<FiffInfo>(hpiRaw.info);
+const std::shared_ptr<Info> hpiInfo = std::make_shared<Info>(hpiRaw.info);
 MatrixXd hpiData;
 MatrixXd hpiTimes;
 ok &= hpiRaw.read_raw_segment(hpiData, hpiTimes, hpiRaw.first_samp, hpiRaw.first_samp + 1999);

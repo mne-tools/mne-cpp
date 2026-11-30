@@ -16,7 +16,7 @@
 #include <mne/acq/acq.h>
 #include <mne/acq/acq_eigen.h>
 #include <mne/dsp/iirfilter.h>
-#include <mne/fiff/fiff_info.h>
+#include <mne/core/info.h>
 
 #include <chrono>
 #include <cmath>
@@ -50,7 +50,7 @@ int main()
     const auto sos = mne::IirFilter::designButterworth(4, mne::IirFilter::LowPass, 30.0, 0.0, info->sfreq);
     const Eigen::MatrixXd filtered = mne::IirFilter::applyZeroPhaseMatrix(data, sos);
 
-    mne::FiffInfo fiffInfo;
+    mne::Info fiffInfo;
     fiffInfo.sfreq = static_cast<float>(info->sfreq);
     fiffInfo.nchan = static_cast<int>(info->channels.size());
 

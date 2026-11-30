@@ -17,7 +17,7 @@
 #include "channel_table.h"
 #include <mne/core/channel_name.h>
 #include <mne/fiff/fiff_constants.h>
-#include <mne/fiff/fiff_info.h>
+#include <mne/core/info.h>
 
 //=============================================================================================================
 // STL INCLUDES
@@ -70,7 +70,7 @@ std::string layout_number(std::string_view name, std::string_view kind)
 //=============================================================================================================
 
 ChannelTable::ChannelTable()
-: m_info(std::make_shared<FiffInfo>())
+: m_info(std::make_shared<Info>())
 {
 }
 
@@ -83,9 +83,9 @@ std::string ChannelTable::header(Column column)
 
 //=============================================================================================================
 
-void ChannelTable::set_info(std::shared_ptr<FiffInfo> info)
+void ChannelTable::set_info(std::shared_ptr<Info> info)
 {
-    m_info = info ? std::move(info) : std::make_shared<FiffInfo>();
+    m_info = info ? std::move(info) : std::make_shared<Info>();
     map_layout();
 }
 
@@ -101,7 +101,7 @@ void ChannelTable::set_layout(std::map<std::string, std::array<double, 2>> layou
 
 void ChannelTable::clear()
 {
-    m_info = std::make_shared<FiffInfo>();
+    m_info = std::make_shared<Info>();
     m_layout.clear();
     m_aliases.clear();
     m_mappedNames.clear();

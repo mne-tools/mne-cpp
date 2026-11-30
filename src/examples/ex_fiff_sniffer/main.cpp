@@ -232,7 +232,7 @@ viz::DisplayList raw_panel(const std::string& title, std::vector<viz::TraceBuffe
  * @param[in] stream   The opened stream.
  * @param[in] info     Its measurement info.
  */
-void write_byte_order_figure(FiffStream& stream, const FiffInfo& info)
+void write_byte_order_figure(FiffStream& stream, const Info& info)
 {
     const std::vector<std::shared_ptr<FiffDirNode>> blocks = stream.dirtree()->dir_tree_find(FIFFB_RAW_DATA);
     if (blocks.empty() || info.nchan <= 0 || info.sfreq <= 0.0) {
@@ -395,7 +395,7 @@ int main(int argc, char* argv[])
         stream.set_little_endian(littleEndian);
 
         if (stream.open()) {
-            mne::FiffInfo FifInfo;
+            mne::Info FifInfo;
             std::shared_ptr<mne::FiffDirNode> DirNode;
 
             if (stream.read_meas_info(stream.dirtree(), FifInfo, DirNode)) {

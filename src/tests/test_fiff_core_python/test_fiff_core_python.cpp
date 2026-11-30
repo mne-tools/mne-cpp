@@ -46,7 +46,7 @@
 #include <mne/fiff/fiff_evoked.h>
 #include <mne/fiff/fiff_evoked_set.h>
 #include <mne/core/projection.h>
-#include <mne/fiff/fiff_info.h>
+#include <mne/core/info.h>
 #include <mne/core/compensation.h>
 #include <mne/core/transform.h>
 #include <mne/core/transform_set.h>
@@ -124,7 +124,7 @@ ChType chType(const ChannelInfo& ch)
     return ChType::Other;
 }
 
-double absSum(const MatrixXd& data, const FiffInfo& info, ChType type)
+double absSum(const MatrixXd& data, const Info& info, ChType type)
 {
     double sum = 0.0;
     for (int c = 0; c < info.nchan; ++c) {
@@ -174,9 +174,9 @@ ChannelInfo makeChannel(const QString& name, int kind, int unit)
     return ch;
 }
 
-FiffInfo makeInfo(const std::vector<ChannelInfo>& chs)
+Info makeInfo(const std::vector<ChannelInfo>& chs)
 {
-    FiffInfo info;
+    Info info;
     info.chs = chs;
     for (const ChannelInfo& ch : chs) {
         info.ch_names.push_back(ch.ch_name);
@@ -504,7 +504,7 @@ void TestFiffCorePython::checkArtifacts_reason()
     QFETCH(float, limit);
     QFETCH(QString, reason);
 
-    const FiffInfo info = makeInfo({makeChannel("X", kind, unit)});
+    const Info info = makeInfo({makeChannel("X", kind, unit)});
     MatrixXd epoch = MatrixXd::Zero(1, 10);
     epoch(0, 3) = pp;
 
@@ -524,7 +524,7 @@ void TestFiffCorePython::checkArtifacts_reason()
 
 void TestFiffCorePython::checkArtifacts_skipsBadChannels()
 {
-    const FiffInfo info = makeInfo({makeChannel("EEG1", FIFFV_EEG_CH, FIFF_UNIT_V), makeChannel("EEG2", FIFFV_EEG_CH, FIFF_UNIT_V)});
+    const Info info = makeInfo({makeChannel("EEG1", FIFFV_EEG_CH, FIFF_UNIT_V), makeChannel("EEG2", FIFFV_EEG_CH, FIFF_UNIT_V)});
     MatrixXd epoch = MatrixXd::Zero(2, 10);
     epoch(0, 2) = 1.0; // far beyond any limit, but on a bad channel
     epoch(1, 2) = 1e-6;
@@ -697,7 +697,7 @@ void TestFiffCorePython::makeCompensator_matchesPython()
     QFETCH(bool, exclude);
     QFETCH(QList<double>, expected);
 
-    FiffInfo info = makeInfo({makeChannel("MEG1", FIFFV_MEG_CH, FIFF_UNIT_T), makeChannel("MEG2", FIFFV_MEG_CH, FIFF_UNIT_T), makeChannel("REF1", FIFFV_REF_MEG_CH, FIFF_UNIT_T), makeChannel("REF2", FIFFV_REF_MEG_CH, FIFF_UNIT_T)});
+    Info info = makeInfo({makeChannel("MEG1", FIFFV_MEG_CH, FIFF_UNIT_T), makeChannel("MEG2", FIFFV_MEG_CH, FIFF_UNIT_T), makeChannel("REF1", FIFFV_REF_MEG_CH, FIFF_UNIT_T), makeChannel("REF2", FIFFV_REF_MEG_CH, FIFF_UNIT_T)});
     info.comps.push_back(makeComp(1, (MatrixXd(2, 2) << 0.1, 0.2, 0.3, 0.4).finished()));
     info.comps.push_back(makeComp(3, (MatrixXd(2, 2) << 0.5, -0.1, 0.2, 0.05).finished()));
 
@@ -719,7 +719,7 @@ void TestFiffCorePython::makeCompensator_matchesPython()
 void TestFiffCorePython::makeCompensator_errors()
 {
     const std::vector<ChannelInfo> chs{makeChannel("MEG1", FIFFV_MEG_CH, FIFF_UNIT_T), makeChannel("MEG2", FIFFV_MEG_CH, FIFF_UNIT_T), makeChannel("REF1", FIFFV_REF_MEG_CH, FIFF_UNIT_T), makeChannel("REF2", FIFFV_REF_MEG_CH, FIFF_UNIT_T)};
-    FiffInfo info = makeInfo(chs);
+    Info info = makeInfo(chs);
     info.comps.push_back(makeComp(1, MatrixXd::Ones(2, 2)));
 
     Compensation comp;
@@ -728,19 +728,19 @@ void TestFiffCorePython::makeCompensator_errors()
     QVERIFY(!info.make_compensator(2, 0, comp));
 
     // A compensation column naming a channel that is not in the data.
-    FiffInfo missing = makeInfo({chs.begin(), chs.begin() + 3});
+    Info missing = makeInfo({chs.begin(), chs.begin() + 3});
     missing.comps.push_back(makeComp(1, MatrixXd::Ones(2, 2)));
     QVERIFY(!missing.make_compensator(0, 1, comp));
 
     // Two channels with the same name make the column ambiguous.
     std::vector<ChannelInfo> duplicated = chs;
     duplicated.push_back(makeChannel("REF1", FIFFV_REF_MEG_CH, FIFF_UNIT_T));
-    FiffInfo ambiguous = makeInfo(duplicated);
+    Info ambiguous = makeInfo(duplicated);
     ambiguous.comps.push_back(makeComp(1, MatrixXd::Ones(2, 2)));
     QVERIFY(!ambiguous.make_compensator(0, 1, comp));
 
     // Excluding the reference channels from a reference-only info leaves nothing.
-    FiffInfo refsOnly = makeInfo({makeChannel("REF1", FIFFV_REF_MEG_CH, FIFF_UNIT_T), makeChannel("REF2", FIFFV_REF_MEG_CH, FIFF_UNIT_T)});
+    Info refsOnly = makeInfo({makeChannel("REF1", FIFFV_REF_MEG_CH, FIFF_UNIT_T), makeChannel("REF2", FIFFV_REF_MEG_CH, FIFF_UNIT_T)});
     Compensation refComp;
     refComp.kind = 1;
     refComp.data = NamedMatrix(1, 2, {"REF1"}, {"REF2", "REF1"}, MatrixXd::Ones(1, 2));
@@ -1186,7 +1186,7 @@ void TestFiffCorePython::channelTypes_matchPython()
     for (int k = 0; k < static_cast<int>(expected.size()); ++k) {
         QCOMPARE(raw.info.channel_type(k), expected[k]);
     }
-    FiffInfo info = raw.info;
+    Info info = raw.info;
     QCOMPARE(info.get_channel_types(), expected);
     // The intracranial kinds MNE-CPP writes are the FIFF ones mne-python reads
     QCOMPARE(raw.info.chs[4].kind, FIFFV_SEEG_CH);
@@ -1215,9 +1215,9 @@ void TestFiffCorePython::channelTypes_matchPython()
     QCOMPARE(QList<int>(goodPicks.data(), goodPicks.data() + goodPicks.size()), data);
 
     // mne.pick_channels_regexp matches from the start of the name
-    QCOMPARE(FiffInfoBase::pick_channels_regexp(raw.info.ch_names, QStringLiteral("CH1[0-2]").toStdString()), RowVectorXi::LinSpaced(3, 10, 12));
-    QCOMPARE(FiffInfoBase::pick_channels_regexp(raw.info.ch_names, QStringLiteral("H0").toStdString()).size(), Index(0));
-    QCOMPARE(FiffInfoBase::pick_channels_regexp(m_raw->info.ch_names, QStringLiteral("MEG ?01[1-2]").toStdString()), RowVectorXi::LinSpaced(6, 0, 5));
+    QCOMPARE(InfoBase::pick_channels_regexp(raw.info.ch_names, QStringLiteral("CH1[0-2]").toStdString()), RowVectorXi::LinSpaced(3, 10, 12));
+    QCOMPARE(InfoBase::pick_channels_regexp(raw.info.ch_names, QStringLiteral("H0").toStdString()).size(), Index(0));
+    QCOMPARE(InfoBase::pick_channels_regexp(m_raw->info.ch_names, QStringLiteral("MEG ?01[1-2]").toStdString()), RowVectorXi::LinSpaced(6, 0, 5));
 }
 
 //=============================================================================================================

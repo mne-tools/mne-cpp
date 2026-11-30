@@ -25,7 +25,7 @@
 #include "rtserver_connector_global.h"
 
 #include <mne/base/json.h>
-#include <mne/fiff/fiff_info.h>
+#include <mne/core/info.h>
 #include <mne/fiff/fiff_stream.h>
 #include <rtserver_connector/command_manager.h>
 
@@ -82,7 +82,7 @@ class RTSERVER_CONNECTOR_EXPORT IConnector
 {
 public:
     /** Receives the measurement info requested for the FiffStreamClient with the given ID. */
-    using MeasInfoCallback = std::function<void(std::int32_t, const mne::FiffInfo&)>;
+    using MeasInfoCallback = std::function<void(std::int32_t, const mne::Info&)>;
     /** Receives a raw buffer (channels x samples). */
     using RawBufferCallback = std::function<void(std::shared_ptr<const Eigen::MatrixXf>)>;
 
@@ -187,7 +187,7 @@ protected:
      * @param[in] ID         ID of the FiffStreamClient.
      * @param[in] p_info     The measurement info.
      */
-    void remitMeasInfo(std::int32_t ID, const mne::FiffInfo& p_info);
+    void remitMeasInfo(std::int32_t ID, const mne::Info& p_info);
 
     //=========================================================================================================
     /**

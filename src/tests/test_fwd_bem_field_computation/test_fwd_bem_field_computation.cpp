@@ -24,7 +24,7 @@
 #include <mne/fwd/compute_fwd/compute_fwd.h>
 #include <mne/fwd/compute_fwd/compute_fwd_settings.h>
 #include <mne/fiff/fiff_raw_data.h>
-#include <mne/fiff/fiff_info.h>
+#include <mne/core/info.h>
 #include <mne/core/channel_info.h>
 #include <mne/core/transform.h>
 #include <mne/base/string_utils.h>
@@ -711,7 +711,7 @@ private slots:
         pSettings->solname = (tmpDir + "/test_fwd_coverage_output.fif").toStdString();
 
         FiffRawData raw(rawPath().toStdString());
-        pSettings->pFiffInfo = std::make_shared<FiffInfo>(raw.info);
+        pSettings->pInfo = std::make_shared<Info>(raw.info);
         pSettings->checkIntegrity();
 
         auto pFwdComputer = std::make_shared<ComputeFwd>(pSettings);

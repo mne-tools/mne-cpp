@@ -125,7 +125,7 @@ private:
     QList<Measurement::SPtr> stream(AbstractPlugin& plugin, int outputs = 1);
 
     QString m_rawPath;
-    std::shared_ptr<FiffInfo> m_info;
+    std::shared_ptr<Info> m_info;
     Eigen::MatrixXd m_data;
 };
 
@@ -141,7 +141,7 @@ void TestMneScanPlugins::initTestCase()
     FiffRawData raw(m_rawPath.toStdString());
     Eigen::MatrixXd times;
     QVERIFY(raw.read_raw_segment(m_data, times));
-    m_info = std::make_shared<FiffInfo>(raw.info);
+    m_info = std::make_shared<Info>(raw.info);
 }
 
 //=============================================================================================================
@@ -191,7 +191,7 @@ QList<Measurement::SPtr> TestMneScanPlugins::stream(AbstractPlugin& plugin, int 
 
     // Blocks of 200 samples, the way the FIFF simulator delivers them
     auto block = QSharedPointer<RealTimeMultiSampleArray>::create();
-    block->initFromFiffInfo(m_info);
+    block->initFromInfo(m_info);
     block->setMultiArraySize(1);
     // Like a plugin connection: the input sees the block while it holds the samples
     PluginInputConnector* input = plugin.getInputConnectors().first().data();
@@ -360,7 +360,7 @@ void TestMneScanPlugins::rtClustMneLocalizesTheSources()
     rtfs->setValue(fwd);
     emit inputs[3]->notify(rtfs);
     auto block = QSharedPointer<RealTimeMultiSampleArray>::create();
-    block->initFromFiffInfo(m_info);
+    block->initFromInfo(m_info);
     block->setMultiArraySize(1);
     // The block holds its samples only while it notifies
     connect(block.data(), &Measurement::notify, inputs[0].data(), [input = inputs[0].data(), &block]() { emit input->notify(block); }, Qt::DirectConnection);
@@ -426,7 +426,7 @@ void TestMneScanPlugins::connectivityFollowsTheStream()
 
     // One-second blocks into the sensor input; each gives a network over the newest blocks
     auto block = QSharedPointer<RealTimeMultiSampleArray>::create();
-    block->initFromFiffInfo(m_info);
+    block->initFromInfo(m_info);
     block->setMultiArraySize(1);
     PluginInputConnector* input = plugin->getInputConnectors().at(1).data();
     connect(block.data(), &Measurement::notify, input, [input, &block]() { emit input->notify(block); }, Qt::DirectConnection);

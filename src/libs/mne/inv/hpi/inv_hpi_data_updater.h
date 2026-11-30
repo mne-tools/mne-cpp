@@ -13,7 +13,7 @@
  *
  * @ref mne::InvHpiDataUpdater isolates everything that has to
  * happen before @ref mne::InvHpiFit can run on a new measurement block:
- * re-deriving the good-channel list from the @c FiffInfo, slicing the
+ * re-deriving the good-channel list from the @c Info, slicing the
  * SSP projector to those channels, projecting the data buffer, lifting
  * the digitised HPI coil positions out of the dig-point list and
  * rebuilding the @ref mne::InvSensorSet whenever the channel layout changes.
@@ -47,7 +47,7 @@
 
 namespace mne
 {
-class FiffInfo;
+class Info;
 class DigPointSet;
 }
 
@@ -81,18 +81,18 @@ public:
     /**
     * Constructs a InvHpiDataUpdater object.
     *
-    * @param[in] pFiffInfo     Measurement info used to initialize channels, bads, HPI digitizer points and sensors.
+    * @param[in] pInfo     Measurement info used to initialize channels, bads, HPI digitizer points and sensors.
     */
-    InvHpiDataUpdater(const std::shared_ptr<mne::FiffInfo>& pFiffInfo);
+    InvHpiDataUpdater(const std::shared_ptr<mne::Info>& pInfo);
 
     //=========================================================================================================
     /**
-     * Check if information in FiffInfo changed and update if necessary.
+     * Check if information in Info changed and update if necessary.
      *
-     * @param[in] pFiffInfo     The FiffInfo to check for changes.
+     * @param[in] pInfo     The Info to check for changes.
      *
      */
-    void checkForUpdate(const std::shared_ptr<mne::FiffInfo>& pFiffInfo);
+    void checkForUpdate(const std::shared_ptr<mne::Info>& pInfo);
 
     //=========================================================================================================
     /**
@@ -122,19 +122,19 @@ private:
     /**
      * Update the channellist for init and if bads changed
      *
-     * @param[in] pFiffInfo         The FiffInfo file from the measurement.
+     * @param[in] pInfo         The Info file from the measurement.
      *
      */
-    void updateChannels(const std::shared_ptr<mne::FiffInfo>& pFiffInfo);
+    void updateChannels(const std::shared_ptr<mne::Info>& pInfo);
 
     //=========================================================================================================
     /**
      * Update the list of bad channels
      *
-     * @param[in] pFiffInfo         The FiffInfo file from the measurement.
+     * @param[in] pInfo         The Info file from the measurement.
      *
      */
-    void updateBadChannels(const std::shared_ptr<mne::FiffInfo>& pFiffInfo);
+    void updateBadChannels(const std::shared_ptr<mne::Info>& pInfo);
 
     //=========================================================================================================
     /**
@@ -155,7 +155,7 @@ private:
 
     //=========================================================================================================
     /**
-     * Check if channel data in FiffInfo has changed. Compare to members and return true if changed.
+     * Check if channel data in Info has changed. Compare to members and return true if changed.
      *
      * @param[in] lBads       The bad channel list to check.
      * @param[in] lChannels   The channel list to check.

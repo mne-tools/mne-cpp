@@ -23,7 +23,7 @@
 #include <mne/viz/backends/qt/kit/panelwidget.h>
 #include <mne/viz/panels/modality_selection_panel.h>
 #include <mne/viz/backends/qt/plots/imagesc.h>
-#include <mne/fiff/fiff_info.h>
+#include <mne/core/info.h>
 
 //=============================================================================================================
 // QT INCLUDES
@@ -106,7 +106,7 @@ void RealTimeCovWidget::update(mne::scan::Measurement::SPtr pMeasurement)
     m_pRTC = qSharedPointerDynamicCast<RealTimeCov>(pMeasurement);
 
     if (m_pRTC->isInitialized()) {
-        m_pFiffInfo = m_pRTC->getFiffInfo();
+        m_pInfo = m_pRTC->getInfo();
 
         if (!m_bDisplayWidgetsInitialized) {
             initDisplayControllWidgets();
@@ -128,7 +128,7 @@ void RealTimeCovWidget::update(mne::scan::Measurement::SPtr pMeasurement)
 
 void RealTimeCovWidget::initDisplayControllWidgets()
 {
-    if (m_pFiffInfo) {
+    if (m_pInfo) {
         m_pRtcLayout->removeWidget(m_pLabelInit);
         m_pLabelInit->hide();
 
@@ -141,7 +141,7 @@ void RealTimeCovWidget::initDisplayControllWidgets()
 
         // The control widget may outlive this widget in the quick control view
         const QPointer<RealTimeCovWidget> self(this);
-        auto pModalitySelection = std::make_shared<viz::ModalitySelectionPanel>(m_pRTC->getFiffInfo()->chs);
+        auto pModalitySelection = std::make_shared<viz::ModalitySelectionPanel>(m_pRTC->getInfo()->chs);
         pModalitySelection->set_callback([self](const std::map<std::string, bool>& modalities) {
             if (self) {
                 self->onNewModalitySelection(modalities);
@@ -167,12 +167,12 @@ void RealTimeCovWidget::onNewModalitySelection(const std::map<std::string, bool>
         const auto it = modalityMap.find(modality);
         return it != modalityMap.end() && it->second;
     };
-    if (m_pRTC && m_pFiffInfo) {
+    if (m_pRTC && m_pInfo) {
         const StringList& chNames = m_pRTC->getValue()->names;
         m_qListSelChannel.clear();
 
         for (qint32 i = 0; i < static_cast<qint32>(chNames.size()); ++i) {
-            int unit = m_pFiffInfo->chs.at(mne::index_of(m_pFiffInfo->ch_names, chNames.at(i))).unit;
+            int unit = m_pInfo->chs.at(mne::index_of(m_pInfo->ch_names, chNames.at(i))).unit;
 
             if (unit == FIFF_UNIT_T && shown("MAG")) {
                 m_qListSelChannel.append(i);

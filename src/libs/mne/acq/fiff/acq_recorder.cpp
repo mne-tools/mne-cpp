@@ -404,7 +404,7 @@ struct AcqRecorder::Impl
     AcqReader reader;
     AcqRecorderOptions options;
     std::optional<AcqBidsPath> bids;
-    FiffInfo fiffInfo;
+    Info fiffInfo;
     std::shared_ptr<const AcqStreamInfo> info;
     std::string firstPath; // part 0 before a BIDS rename
     Pack pack = Pack::Float;
@@ -1009,7 +1009,7 @@ struct AcqRecorder::Impl
         if (options.splitBytes > kMaxSplitBytes) {
             return AcqError(AcqErrorCode::InvalidParameter, "splitBytes above 2 GiB");
         }
-        auto converted = toFiffInfo(*info);
+        auto converted = toInfo(*info);
         if (!converted) {
             return converted.error();
         }

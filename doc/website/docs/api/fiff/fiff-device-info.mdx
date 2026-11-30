@@ -1,25 +1,25 @@
 ---
 id: fiff-device-info
-title: "mne::FiffDeviceInfo"
-sidebar_label: FiffDeviceInfo
+title: "mne::DeviceInfo"
+sidebar_label: DeviceInfo
 sidebar_position: 39
 ---
 
-# FiffDeviceInfo
+# DeviceInfo
 
-**Namespace:** `mne` &nbsp;·&nbsp; **Library:** FIFF Library &nbsp;·&nbsp; **Source:** [`fiff/fiff_info.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/fiff/fiff_info.h)
+**Namespace:** `mne` &nbsp;·&nbsp; **Library:** FIFF Library &nbsp;·&nbsp; **Source:** [`core/info.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/core/info.h)
 
-`#include <mne/fiff/fiff_info.h>`
+`#include <mne/core/info.h>`
 
 ```cpp
-struct mne::FiffDeviceInfo
+struct mne::DeviceInfo
 ```
 
 The acquisition device of a measurement (FIFFB_DEVICE), the counterpart of info["device_info"] in MNE-Python.
 
 ```cpp title="src/examples/ex_acq_record/main.cpp"
 FiffRawData raw(QString::fromStdString(path).toStdString());
-const FiffDeviceInfo& recorded = raw.info.device_info; // backend, device and source id of the recording
+const DeviceInfo& recorded = raw.info.device_info; // backend, device and source id of the recording
 std::printf("%s: %d channels, samples %d to %d, device %s '%s' (%s)\n", path.c_str(), raw.info.nchan,
             raw.first_samp, raw.last_samp, recorded.type.c_str(), recorded.model.c_str(),
             recorded.serial.c_str());
@@ -52,7 +52,7 @@ Record an acquisition source to FIFF and to a BIDS dataset while it runs, and re
 
 ````cpp title="src/examples/ex_acq_record/main.cpp, line 107"
 FiffRawData raw(QString::fromStdString(path).toStdString());
-const FiffDeviceInfo& recorded = raw.info.device_info; // backend, device and source id of the recording
+const DeviceInfo& recorded = raw.info.device_info; // backend, device and source id of the recording
 std::printf("%s: %d channels, samples %d to %d, device %s '%s' (%s)\n", path.c_str(), raw.info.nchan,
             raw.first_samp, raw.last_samp, recorded.type.c_str(), recorded.model.c_str(),
             recorded.serial.c_str());
