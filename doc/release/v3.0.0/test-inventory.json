@@ -2,8 +2,8 @@
   "schema_version": 1,
   "generated_by": "scripts/quality/audit_tests.py",
   "ci_source": {
-    "run_url": "https://github.com/mne-tools/mne-cpp/actions/runs/46225758279",
-    "commit": "3e9e14a165557b9ebd90db097e4f91d5cd531424"
+    "run_url": "https://github.com/mne-tools/mne-cpp/actions/runs/46365195762",
+    "commit": "4e4bef9ad10ee33ccfe778c84d332be8477def8c"
   },
   "summary": {
     "directories": 314,
@@ -28,25 +28,10 @@
     "retry_paths": [],
     "ci": {
       "macos-26": {
-        "executed": 349,
+        "executed": 356,
         "failures": 0,
         "skipped": 0,
-        "registered_not_executed": [
-          "test_channels_ieeg",
-          "test_ml_decoding_csp",
-          "test_ml_decoding_spoc",
-          "test_ml_decoding_ssd",
-          "test_mne_acq_bench",
-          "test_mne_acq_soak",
-          "test_mne_acq_tool_oracle",
-          "test_network",
-          "test_stats_cluster",
-          "test_stats_cov_estimators",
-          "test_tool_forward_surface",
-          "test_tool_inverse_estimates",
-          "test_tool_screenshot_regression",
-          "test_tool_smoke"
-        ],
+        "registered_not_executed": [],
         "executed_not_in_inventory": [
           "ex_acq_devices",
           "ex_acq_oddball",
@@ -58,7 +43,6 @@
           "ex_bids",
           "ex_cancel_noise",
           "ex_channels",
-          "ex_com",
           "ex_connectivity_metrics",
           "ex_decoding",
           "ex_disp3d_scene",
@@ -86,42 +70,21 @@
           "ex_mna",
           "ex_mne_api",
           "ex_mri",
+          "ex_network",
           "ex_pybridge",
           "ex_read_bem",
           "ex_read_fwd",
           "ex_read_raw",
           "ex_report",
           "ex_scene",
-          "ex_sts_statistics",
-          "test_com",
-          "test_decoding_csp",
-          "test_decoding_spoc",
-          "test_decoding_ssd",
-          "test_ieeg",
-          "test_sts_cluster",
-          "test_sts_cov_estimators"
+          "ex_stats"
         ]
       },
       "macos-26-qt-min": {
-        "executed": 349,
+        "executed": 356,
         "failures": 0,
         "skipped": 0,
-        "registered_not_executed": [
-          "test_channels_ieeg",
-          "test_ml_decoding_csp",
-          "test_ml_decoding_spoc",
-          "test_ml_decoding_ssd",
-          "test_mne_acq_bench",
-          "test_mne_acq_soak",
-          "test_mne_acq_tool_oracle",
-          "test_network",
-          "test_stats_cluster",
-          "test_stats_cov_estimators",
-          "test_tool_forward_surface",
-          "test_tool_inverse_estimates",
-          "test_tool_screenshot_regression",
-          "test_tool_smoke"
-        ],
+        "registered_not_executed": [],
         "executed_not_in_inventory": [
           "ex_acq_devices",
           "ex_acq_oddball",
@@ -133,7 +96,6 @@
           "ex_bids",
           "ex_cancel_noise",
           "ex_channels",
-          "ex_com",
           "ex_connectivity_metrics",
           "ex_decoding",
           "ex_disp3d_scene",
@@ -161,42 +123,21 @@
           "ex_mna",
           "ex_mne_api",
           "ex_mri",
+          "ex_network",
           "ex_pybridge",
           "ex_read_bem",
           "ex_read_fwd",
           "ex_read_raw",
           "ex_report",
           "ex_scene",
-          "ex_sts_statistics",
-          "test_com",
-          "test_decoding_csp",
-          "test_decoding_spoc",
-          "test_decoding_ssd",
-          "test_ieeg",
-          "test_sts_cluster",
-          "test_sts_cov_estimators"
+          "ex_stats"
         ]
       },
       "ubuntu-24.04": {
-        "executed": 349,
+        "executed": 356,
         "failures": 0,
         "skipped": 0,
-        "registered_not_executed": [
-          "test_channels_ieeg",
-          "test_ml_decoding_csp",
-          "test_ml_decoding_spoc",
-          "test_ml_decoding_ssd",
-          "test_mne_acq_bench",
-          "test_mne_acq_soak",
-          "test_mne_acq_tool_oracle",
-          "test_network",
-          "test_stats_cluster",
-          "test_stats_cov_estimators",
-          "test_tool_forward_surface",
-          "test_tool_inverse_estimates",
-          "test_tool_screenshot_regression",
-          "test_tool_smoke"
-        ],
+        "registered_not_executed": [],
         "executed_not_in_inventory": [
           "ex_acq_devices",
           "ex_acq_oddball",
@@ -208,7 +149,6 @@
           "ex_bids",
           "ex_cancel_noise",
           "ex_channels",
-          "ex_com",
           "ex_connectivity_metrics",
           "ex_decoding",
           "ex_disp3d_scene",
@@ -236,42 +176,21 @@
           "ex_mna",
           "ex_mne_api",
           "ex_mri",
+          "ex_network",
           "ex_pybridge",
           "ex_read_bem",
           "ex_read_fwd",
           "ex_read_raw",
           "ex_report",
           "ex_scene",
-          "ex_sts_statistics",
-          "test_com",
-          "test_decoding_csp",
-          "test_decoding_spoc",
-          "test_decoding_ssd",
-          "test_ieeg",
-          "test_sts_cluster",
-          "test_sts_cov_estimators"
+          "ex_stats"
         ]
       },
       "ubuntu-24.04-qt-min": {
-        "executed": 349,
+        "executed": 356,
         "failures": 0,
         "skipped": 0,
-        "registered_not_executed": [
-          "test_channels_ieeg",
-          "test_ml_decoding_csp",
-          "test_ml_decoding_spoc",
-          "test_ml_decoding_ssd",
-          "test_mne_acq_bench",
-          "test_mne_acq_soak",
-          "test_mne_acq_tool_oracle",
-          "test_network",
-          "test_stats_cluster",
-          "test_stats_cov_estimators",
-          "test_tool_forward_surface",
-          "test_tool_inverse_estimates",
-          "test_tool_screenshot_regression",
-          "test_tool_smoke"
-        ],
+        "registered_not_executed": [],
         "executed_not_in_inventory": [
           "ex_acq_devices",
           "ex_acq_oddball",
@@ -283,7 +202,6 @@
           "ex_bids",
           "ex_cancel_noise",
           "ex_channels",
-          "ex_com",
           "ex_connectivity_metrics",
           "ex_decoding",
           "ex_disp3d_scene",
@@ -311,42 +229,21 @@
           "ex_mna",
           "ex_mne_api",
           "ex_mri",
+          "ex_network",
           "ex_pybridge",
           "ex_read_bem",
           "ex_read_fwd",
           "ex_read_raw",
           "ex_report",
           "ex_scene",
-          "ex_sts_statistics",
-          "test_com",
-          "test_decoding_csp",
-          "test_decoding_spoc",
-          "test_decoding_ssd",
-          "test_ieeg",
-          "test_sts_cluster",
-          "test_sts_cov_estimators"
+          "ex_stats"
         ]
       },
       "windows-2025-vs2026": {
-        "executed": 349,
+        "executed": 356,
         "failures": 0,
-        "skipped": 2,
-        "registered_not_executed": [
-          "test_channels_ieeg",
-          "test_ml_decoding_csp",
-          "test_ml_decoding_spoc",
-          "test_ml_decoding_ssd",
-          "test_mne_acq_bench",
-          "test_mne_acq_soak",
-          "test_mne_acq_tool_oracle",
-          "test_network",
-          "test_stats_cluster",
-          "test_stats_cov_estimators",
-          "test_tool_forward_surface",
-          "test_tool_inverse_estimates",
-          "test_tool_screenshot_regression",
-          "test_tool_smoke"
-        ],
+        "skipped": 0,
+        "registered_not_executed": [],
         "executed_not_in_inventory": [
           "ex_acq_devices",
           "ex_acq_oddball",
@@ -358,7 +255,6 @@
           "ex_bids",
           "ex_cancel_noise",
           "ex_channels",
-          "ex_com",
           "ex_connectivity_metrics",
           "ex_decoding",
           "ex_disp3d_scene",
@@ -386,42 +282,21 @@
           "ex_mna",
           "ex_mne_api",
           "ex_mri",
+          "ex_network",
           "ex_pybridge",
           "ex_read_bem",
           "ex_read_fwd",
           "ex_read_raw",
           "ex_report",
           "ex_scene",
-          "ex_sts_statistics",
-          "test_com",
-          "test_decoding_csp",
-          "test_decoding_spoc",
-          "test_decoding_ssd",
-          "test_ieeg",
-          "test_sts_cluster",
-          "test_sts_cov_estimators"
+          "ex_stats"
         ]
       },
       "windows-2025-vs2026-qt-min": {
-        "executed": 349,
+        "executed": 356,
         "failures": 0,
-        "skipped": 2,
-        "registered_not_executed": [
-          "test_channels_ieeg",
-          "test_ml_decoding_csp",
-          "test_ml_decoding_spoc",
-          "test_ml_decoding_ssd",
-          "test_mne_acq_bench",
-          "test_mne_acq_soak",
-          "test_mne_acq_tool_oracle",
-          "test_network",
-          "test_stats_cluster",
-          "test_stats_cov_estimators",
-          "test_tool_forward_surface",
-          "test_tool_inverse_estimates",
-          "test_tool_screenshot_regression",
-          "test_tool_smoke"
-        ],
+        "skipped": 0,
+        "registered_not_executed": [],
         "executed_not_in_inventory": [
           "ex_acq_devices",
           "ex_acq_oddball",
@@ -433,7 +308,6 @@
           "ex_bids",
           "ex_cancel_noise",
           "ex_channels",
-          "ex_com",
           "ex_connectivity_metrics",
           "ex_decoding",
           "ex_disp3d_scene",
@@ -461,20 +335,14 @@
           "ex_mna",
           "ex_mne_api",
           "ex_mri",
+          "ex_network",
           "ex_pybridge",
           "ex_read_bem",
           "ex_read_fwd",
           "ex_read_raw",
           "ex_report",
           "ex_scene",
-          "ex_sts_statistics",
-          "test_com",
-          "test_decoding_csp",
-          "test_decoding_spoc",
-          "test_decoding_ssd",
-          "test_ieeg",
-          "test_sts_cluster",
-          "test_sts_cov_estimators"
+          "ex_stats"
         ]
       }
     }
@@ -1882,12 +1750,12 @@
       "spawns_processes": false,
       "ci_excluded_on": [],
       "ci": {
-        "macos-26": "absent",
-        "macos-26-qt-min": "absent",
-        "ubuntu-24.04": "absent",
-        "ubuntu-24.04-qt-min": "absent",
-        "windows-2025-vs2026": "absent",
-        "windows-2025-vs2026-qt-min": "absent"
+        "macos-26": "run",
+        "macos-26-qt-min": "run",
+        "ubuntu-24.04": "run",
+        "ubuntu-24.04-qt-min": "run",
+        "windows-2025-vs2026": "run",
+        "windows-2025-vs2026-qt-min": "run"
       },
       "registry_classes": [
         "IeegBipolarPair",
@@ -5861,7 +5729,7 @@
         "integration",
         "requires-data"
       ],
-      "timeout": 180,
+      "timeout": 240,
       "requirements": [
         "test-data"
       ],
@@ -6392,12 +6260,12 @@
       "spawns_processes": false,
       "ci_excluded_on": [],
       "ci": {
-        "macos-26": "absent",
-        "macos-26-qt-min": "absent",
-        "ubuntu-24.04": "absent",
-        "ubuntu-24.04-qt-min": "absent",
-        "windows-2025-vs2026": "absent",
-        "windows-2025-vs2026-qt-min": "absent"
+        "macos-26": "run",
+        "macos-26-qt-min": "run",
+        "ubuntu-24.04": "run",
+        "ubuntu-24.04-qt-min": "run",
+        "windows-2025-vs2026": "run",
+        "windows-2025-vs2026-qt-min": "run"
       },
       "registry_classes": [
         "DecodingCsp"
@@ -6426,12 +6294,12 @@
       "spawns_processes": false,
       "ci_excluded_on": [],
       "ci": {
-        "macos-26": "absent",
-        "macos-26-qt-min": "absent",
-        "ubuntu-24.04": "absent",
-        "ubuntu-24.04-qt-min": "absent",
-        "windows-2025-vs2026": "absent",
-        "windows-2025-vs2026-qt-min": "absent"
+        "macos-26": "run",
+        "macos-26-qt-min": "run",
+        "ubuntu-24.04": "run",
+        "ubuntu-24.04-qt-min": "run",
+        "windows-2025-vs2026": "run",
+        "windows-2025-vs2026-qt-min": "run"
       },
       "registry_classes": [
         "DecodingSpoc"
@@ -6460,12 +6328,12 @@
       "spawns_processes": false,
       "ci_excluded_on": [],
       "ci": {
-        "macos-26": "absent",
-        "macos-26-qt-min": "absent",
-        "ubuntu-24.04": "absent",
-        "ubuntu-24.04-qt-min": "absent",
-        "windows-2025-vs2026": "absent",
-        "windows-2025-vs2026-qt-min": "absent"
+        "macos-26": "run",
+        "macos-26-qt-min": "run",
+        "ubuntu-24.04": "run",
+        "ubuntu-24.04-qt-min": "run",
+        "windows-2025-vs2026": "run",
+        "windows-2025-vs2026-qt-min": "run"
       },
       "registry_classes": [
         "DecodingSsd"
@@ -6824,19 +6692,19 @@
       "labels": [
         "integration"
       ],
-      "timeout": 60,
+      "timeout": 120,
       "requirements": [],
       "gui": false,
       "qskip_sites": 0,
       "spawns_processes": true,
       "ci_excluded_on": [],
       "ci": {
-        "macos-26": "absent",
-        "macos-26-qt-min": "absent",
-        "ubuntu-24.04": "absent",
-        "ubuntu-24.04-qt-min": "absent",
-        "windows-2025-vs2026": "absent",
-        "windows-2025-vs2026-qt-min": "absent"
+        "macos-26": "run",
+        "macos-26-qt-min": "run",
+        "ubuntu-24.04": "run",
+        "ubuntu-24.04-qt-min": "run",
+        "windows-2025-vs2026": "run",
+        "windows-2025-vs2026-qt-min": "run"
       },
       "registry_classes": []
     },
@@ -6865,12 +6733,12 @@
       "spawns_processes": true,
       "ci_excluded_on": [],
       "ci": {
-        "macos-26": "absent",
-        "macos-26-qt-min": "absent",
-        "ubuntu-24.04": "absent",
-        "ubuntu-24.04-qt-min": "absent",
-        "windows-2025-vs2026": "absent",
-        "windows-2025-vs2026-qt-min": "absent"
+        "macos-26": "run",
+        "macos-26-qt-min": "run",
+        "ubuntu-24.04": "run",
+        "ubuntu-24.04-qt-min": "run",
+        "windows-2025-vs2026": "run",
+        "windows-2025-vs2026-qt-min": "run"
       },
       "registry_classes": []
     },
@@ -6932,12 +6800,12 @@
       "spawns_processes": true,
       "ci_excluded_on": [],
       "ci": {
-        "macos-26": "absent",
-        "macos-26-qt-min": "absent",
-        "ubuntu-24.04": "absent",
-        "ubuntu-24.04-qt-min": "absent",
-        "windows-2025-vs2026": "absent",
-        "windows-2025-vs2026-qt-min": "absent"
+        "macos-26": "run",
+        "macos-26-qt-min": "run",
+        "ubuntu-24.04": "run",
+        "ubuntu-24.04-qt-min": "run",
+        "windows-2025-vs2026": "run",
+        "windows-2025-vs2026-qt-min": "run"
       },
       "registry_classes": []
     },
@@ -7578,8 +7446,8 @@
         "macos-26-qt-min": "run",
         "ubuntu-24.04": "run",
         "ubuntu-24.04-qt-min": "run",
-        "windows-2025-vs2026": "skipped",
-        "windows-2025-vs2026-qt-min": "skipped"
+        "windows-2025-vs2026": "run",
+        "windows-2025-vs2026-qt-min": "run"
       },
       "registry_classes": []
     },
@@ -8096,7 +7964,7 @@
         "integration",
         "requires-data"
       ],
-      "timeout": 120,
+      "timeout": 180,
       "requirements": [
         "sample-data",
         "test-data"
@@ -8395,8 +8263,8 @@
         "macos-26-qt-min": "run",
         "ubuntu-24.04": "run",
         "ubuntu-24.04-qt-min": "run",
-        "windows-2025-vs2026": "skipped",
-        "windows-2025-vs2026-qt-min": "skipped"
+        "windows-2025-vs2026": "run",
+        "windows-2025-vs2026-qt-min": "run"
       },
       "registry_classes": []
     },
@@ -8621,12 +8489,12 @@
       "spawns_processes": false,
       "ci_excluded_on": [],
       "ci": {
-        "macos-26": "absent",
-        "macos-26-qt-min": "absent",
-        "ubuntu-24.04": "absent",
-        "ubuntu-24.04-qt-min": "absent",
-        "windows-2025-vs2026": "absent",
-        "windows-2025-vs2026-qt-min": "absent"
+        "macos-26": "run",
+        "macos-26-qt-min": "run",
+        "ubuntu-24.04": "run",
+        "ubuntu-24.04-qt-min": "run",
+        "windows-2025-vs2026": "run",
+        "windows-2025-vs2026-qt-min": "run"
       },
       "registry_classes": [
         "SerialPort",
@@ -9457,12 +9325,12 @@
       "spawns_processes": false,
       "ci_excluded_on": [],
       "ci": {
-        "macos-26": "absent",
-        "macos-26-qt-min": "absent",
-        "ubuntu-24.04": "absent",
-        "ubuntu-24.04-qt-min": "absent",
-        "windows-2025-vs2026": "absent",
-        "windows-2025-vs2026-qt-min": "absent"
+        "macos-26": "run",
+        "macos-26-qt-min": "run",
+        "ubuntu-24.04": "run",
+        "ubuntu-24.04-qt-min": "run",
+        "windows-2025-vs2026": "run",
+        "windows-2025-vs2026-qt-min": "run"
       },
       "registry_classes": [
         "StatsAdjacency",
@@ -9495,12 +9363,12 @@
       "spawns_processes": false,
       "ci_excluded_on": [],
       "ci": {
-        "macos-26": "absent",
-        "macos-26-qt-min": "absent",
-        "ubuntu-24.04": "absent",
-        "ubuntu-24.04-qt-min": "absent",
-        "windows-2025-vs2026": "absent",
-        "windows-2025-vs2026-qt-min": "absent"
+        "macos-26": "run",
+        "macos-26-qt-min": "run",
+        "ubuntu-24.04": "run",
+        "ubuntu-24.04-qt-min": "run",
+        "windows-2025-vs2026": "run",
+        "windows-2025-vs2026-qt-min": "run"
       },
       "registry_classes": [
         "FactorAnalysisCovariance",
@@ -9902,7 +9770,7 @@
       "labels": [
         "unit"
       ],
-      "timeout": 60,
+      "timeout": 120,
       "requirements": [
         "python",
         "test-data"
@@ -10088,12 +9956,12 @@
       "spawns_processes": true,
       "ci_excluded_on": [],
       "ci": {
-        "macos-26": "absent",
-        "macos-26-qt-min": "absent",
-        "ubuntu-24.04": "absent",
-        "ubuntu-24.04-qt-min": "absent",
-        "windows-2025-vs2026": "absent",
-        "windows-2025-vs2026-qt-min": "absent"
+        "macos-26": "run",
+        "macos-26-qt-min": "run",
+        "ubuntu-24.04": "run",
+        "ubuntu-24.04-qt-min": "run",
+        "windows-2025-vs2026": "run",
+        "windows-2025-vs2026-qt-min": "run"
       },
       "registry_classes": []
     },
@@ -10185,7 +10053,7 @@
         "parity",
         "requires-data"
       ],
-      "timeout": 120,
+      "timeout": 360,
       "requirements": [
         "test-data"
       ],
@@ -10194,12 +10062,12 @@
       "spawns_processes": true,
       "ci_excluded_on": [],
       "ci": {
-        "macos-26": "absent",
-        "macos-26-qt-min": "absent",
-        "ubuntu-24.04": "absent",
-        "ubuntu-24.04-qt-min": "absent",
-        "windows-2025-vs2026": "absent",
-        "windows-2025-vs2026-qt-min": "absent"
+        "macos-26": "run",
+        "macos-26-qt-min": "run",
+        "ubuntu-24.04": "run",
+        "ubuntu-24.04-qt-min": "run",
+        "windows-2025-vs2026": "run",
+        "windows-2025-vs2026-qt-min": "run"
       },
       "registry_classes": []
     },
@@ -10221,7 +10089,7 @@
         "parity",
         "requires-data"
       ],
-      "timeout": 120,
+      "timeout": 240,
       "requirements": [
         "sample-data",
         "test-data"
@@ -10372,12 +10240,12 @@
       "spawns_processes": true,
       "ci_excluded_on": [],
       "ci": {
-        "macos-26": "absent",
-        "macos-26-qt-min": "absent",
-        "ubuntu-24.04": "absent",
-        "ubuntu-24.04-qt-min": "absent",
-        "windows-2025-vs2026": "absent",
-        "windows-2025-vs2026-qt-min": "absent"
+        "macos-26": "run",
+        "macos-26-qt-min": "run",
+        "ubuntu-24.04": "run",
+        "ubuntu-24.04-qt-min": "run",
+        "windows-2025-vs2026": "run",
+        "windows-2025-vs2026-qt-min": "run"
       },
       "registry_classes": []
     },
@@ -10439,12 +10307,12 @@
       "spawns_processes": false,
       "ci_excluded_on": [],
       "ci": {
-        "macos-26": "absent",
-        "macos-26-qt-min": "absent",
-        "ubuntu-24.04": "absent",
-        "ubuntu-24.04-qt-min": "absent",
-        "windows-2025-vs2026": "absent",
-        "windows-2025-vs2026-qt-min": "absent"
+        "macos-26": "run",
+        "macos-26-qt-min": "run",
+        "ubuntu-24.04": "run",
+        "ubuntu-24.04-qt-min": "run",
+        "windows-2025-vs2026": "run",
+        "windows-2025-vs2026-qt-min": "run"
       },
       "registry_classes": []
     },
