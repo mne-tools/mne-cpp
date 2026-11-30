@@ -475,6 +475,10 @@ aliases; replace the old spelling as below.
   held 1 s (1,024 samples at 500 Hz), so MNE Scan's EEGoSports plugin, which
   reads blocks of up to 1,000 samples, lost samples whenever its thread was
   late by a few tens of milliseconds.
+- The quality evidence is re-pinned from Staging run 46365195762 (T0.2):
+  combined line coverage 82.17% and branch coverage 62.16%, libraries
+  91.92%, applications 60.77%, tools 92.29%. The combined floor rises to the
+  G2 minimum of 82%, and the scope and unit floors to the measured values.
 - The coverage gate also holds every library, application, MNE Scan plugin
   and tool to a floor of its own (`unit_floors` in `coverage_policy.json`,
   whole percents seeded from the last coverage run); a unit without a floor

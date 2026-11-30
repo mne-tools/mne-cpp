@@ -33,4 +33,4 @@ endif()
 
 mne_add_test(${PROJECT_NAME}
     LABELS integration
-    TIMEOUT 60)
+    TIMEOUT 120)

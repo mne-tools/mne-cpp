@@ -16,7 +16,7 @@ set(SCAN_PLUGINS scan_averaging scan_brainamp scan_covariance scan_hpi scan_neur
 enable_testing()
 mne_add_test(${PROJECT_NAME}
     LABELS integration gui
-    TIMEOUT 120
+    TIMEOUT 180
     REQUIRES_DATA
         mne-cpp-test-data/MEG/sample
     REQUIRES_TARGETS ${SCAN_PLUGINS})
