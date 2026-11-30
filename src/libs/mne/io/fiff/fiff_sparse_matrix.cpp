@@ -136,8 +136,8 @@ FiffSparseMatrix::FiffSparseMatrix()
 //=============================================================================================================
 
 FiffSparseMatrix::FiffSparseMatrix(Eigen::SparseMatrix<float>&& mat,
-                                   mne::fiff_int_t coding)
-: coding(coding)
+                                   mne::fiff_int_t storage)
+: coding(storage)
 , m_eigen(std::move(mat))
 {
 }

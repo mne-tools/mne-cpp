@@ -79,10 +79,10 @@ public:
      * Constructs a FiffSparseMatrix wrapping an existing Eigen sparse matrix.
      *
      * @param[in] mat     Eigen sparse matrix to wrap (moved in).
-     * @param[in] coding  FIFF storage coding (FIFFTS_MC_RCS or FIFFTS_MC_CCS).
+     * @param[in] storage FIFF storage coding (FIFFTS_MC_RCS or FIFFTS_MC_CCS).
      */
     explicit FiffSparseMatrix(Eigen::SparseMatrix<float>&& mat,
-                              mne::fiff_int_t coding = FIFFTS_MC_RCS);
+                              mne::fiff_int_t storage = FIFFTS_MC_RCS);
 
     //=========================================================================================================
     /**
