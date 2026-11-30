@@ -75,6 +75,39 @@ pinned byte for byte by `test_fiff_rwr`.
 | Channel kinds, coil types, units and coordinate frames in `fiff_constants.h` | the measurement vocabulary in `<mne/core/...>`, same `FIFFV_*` names and values |
 | `mne::viz::Transform` | `mne::viz::Affine2D` |
 
+The FIFF library becomes `mne_io` (`<mne/io/io.h>`, component `io`, T13.3), the
+file formats of the data model as in `mne.io`: FIFF in `io/fiff`, and the EDF/BDF
+and BrainVision readers, which move out of `bids/readers`, in `io/edf` and
+`io/brainvision` behind one `RawReader` interface. `read_raw()` picks the reader
+from the file name; `read_raw_fif()`, `read_raw_edf()`, `read_raw_bdf()` and
+`read_raw_brainvision()` return a `Raw` that reads its segments on demand, and
+`read_info()` reads only the measurement info of a FIFF file
+(`test_io_read_raw`, against MNE-Python 1.11). `mne_bids` reads through `mne_io`.
+
+| Before | Now |
+|---|---|
+| `mne_fiff`, `MNE-CPP::mne_fiff`, `COMPONENTS fiff` | `mne_io`, `MNE-CPP::mne_io`, `COMPONENTS io` |
+| `<mne/fiff/X.h>`, `<mne/fiff/fiff.h>`, `FIFFSHARED_EXPORT` | `<mne/io/fiff/X.h>`, `<mne/io/io.h>`, `IOSHARED_EXPORT` |
+| `<mne/bids/readers/bids_abstract_format_reader.h>`, `AbstractFormatReader` | `<mne/io/raw_reader.h>`, `RawReader` |
+| `<mne/bids/readers/bids_edf_reader.h>`, `EDFReader`, `EDFChannelInfo` | `<mne/io/edf/edf_reader.h>`, `EdfReader`, `EdfChannelInfo` |
+| `<mne/bids/readers/bids_brain_vision_reader.h>`, `BVBinaryFormat`, `BVOrientation` | `<mne/io/brainvision/brainvision_reader.h>`, `BrainVisionBinaryFormat`, `BrainVisionOrientation` |
+| `to_fiff_raw_data()`, `to_fiff_ch_info()` | `to_raw()`, `to_channel_info()` |
+
+Epochs read from raw data and the SSP items of the MNE-C projection operator
+join `mne_core` (T13.3): `MNEEpochDataList` is `Epochs` and `MNEEpochData` is
+`EpochData` (`<mne/core/epochs.h>`; its matrix is `data`, `tmin`/`tmax` are
+`double`), and `MNEProjOp` keeps its items as `Projection` objects. The MNE-C
+structures that are not duplicates of the data model (`MNERawData`,
+`MNECovMatrix`, `MNECTFCompDataSet`, `MNEProjOp`) stay out of `core`, which
+would otherwise depend on FIFF.
+
+| Before | Now |
+|---|---|
+| `<mne/mne/mne_epoch_data.h>`, `MNEEpochData`, `MNEEpochData::epoch` | `<mne/core/epochs.h>`, `EpochData`, `EpochData::data` |
+| `<mne/mne/mne_epoch_data_list.h>`, `MNEEpochDataList` | `<mne/core/epochs.h>`, `Epochs` |
+| `<mne/mne/mne_proj_item.h>`, `MNEProjItem` | `<mne/core/projection.h>`, `Projection`; `MNEProjOp::affect()` |
+| `FiffSparseMatrix(mat, coding)` | `FiffSparseMatrix(mat, storage)` |
+
 Visualization is one toolkit-free library with backends, the way MNE-Python
 has `mne.viz` and its backends:
 
