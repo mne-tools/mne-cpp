@@ -149,18 +149,26 @@ export default function Home(): React.JSX.Element {
                     <div className="container text--center">
                         <Heading as="h2" id="why-mne-cpp" className={styles.sectionTitle}>Why MNE-CPP</Heading>
                         <p className={styles.statementLead}>
-                            It is foreseeable that AI will help decode the language of the brain.
+                            Understanding the language of the brain is one of the great scientific challenges of our
+                            time. Advances in artificial intelligence are opening new avenues to investigate how neural
+                            activity gives rise to perception, cognition and intention.
                         </p>
                         <p className={styles.statementClaim}>
-                            We believe that understanding the language of the brain must belong to society.
+                            We believe that the knowledge we gain about the brain and the computational methods that
+                            enable its discovery should be openly accessible to everyone.
                         </p>
                         <p className={styles.statementBody}>
-                            MNE-CPP builds this understanding in the open: real-time acquisition, validated analysis
-                            and neural decoding in fast, portable C++, with open methods, open formats and open models
-                            that run on your own machines, and with every person's data remaining their own.
+                            Our mission is to build an open computational foundation that brings together biophysical
+                            modelling, signal processing and artificial intelligence to understand, decode and interact
+                            with the brain in real time.
                         </p>
                         <p className={styles.statementBody}>
-                            Bring your ideas, your code and your agents.
+                            From investigating the principles of neural computation to developing adaptive experimental
+                            paradigms, brain–computer interfaces and closed-loop neurotechnology, we want to advance our
+                            understanding of the brain and contribute to restoring lost human abilities.
+                        </p>
+                        <p className={styles.statementBody}>
+                            Bring your scientific questions, ideas, models and code. Let's build it together.
                         </p>
                         <Link className="button button--primary button--lg" to="/docs/development/contribute">
                             Contribute

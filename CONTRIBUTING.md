@@ -6,12 +6,13 @@ Thanks for your interest in MNE-CPP. The full workflow is described in the
 
 ## Why contribute
 
-It is foreseeable that AI will help decode the language of the brain.
+We believe that the knowledge we gain about the brain and the computational methods that enable its discovery should be
+openly accessible to everyone.
 
-**We believe that understanding the language of the brain must belong to society.**
+Our mission is to build an open computational foundation that brings together biophysical modelling, signal processing
+and artificial intelligence to understand, decode and interact with the brain in real time.
 
-MNE-CPP builds this understanding in the open, and every contribution moves it forward. Bring your ideas, your code and
-your agents.
+Bring your scientific questions, ideas, models and code. Let's build it together.
 
 ## Contributing with agents
 
