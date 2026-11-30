@@ -47,7 +47,7 @@
 
 namespace mne
 {
-class FiffCov;
+class Covariance;
 class Info;
 }
 

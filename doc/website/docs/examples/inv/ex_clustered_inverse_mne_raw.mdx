@@ -766,7 +766,7 @@ int main(int argc, char* argv[])
     if (t_Fwd.empty())
         return 1;
 
-    FiffCov noise_cov(parser.value(covFileOption).toStdString());
+    Covariance noise_cov(parser.value(covFileOption).toStdString());
 
     //
     // regularize noise covariance

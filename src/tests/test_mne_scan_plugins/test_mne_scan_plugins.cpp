@@ -47,7 +47,8 @@
 #include <scMeas/realtimesourceestimate.h>
 #include <scShared/Management/plugininputconnector.h>
 #include <scShared/Management/pluginoutputconnector.h>
-#include <mne/fiff/fiff_cov.h>
+#include <mne/core/covariance.h>
+#include <mne/fiff/fiff_cov_io.h>
 #include <mne/core/evoked_set.h>
 #include <mne/core/raw.h>
 #include <mne/inv/inv_source_estimate.h>
@@ -385,7 +386,7 @@ void TestMneScanPlugins::rtClustMneLocalizesTheSources()
     };
     send();
     auto rtc = QSharedPointer<RealTimeCov>::create();
-    rtc->setValue(FiffCov((sample + "/sample_audvis-cov.fif").toStdU16String()));
+    rtc->setValue(read_cov((sample + "/sample_audvis-cov.fif").toStdU16String()).value());
 
     // Like the covariance plugin, send an estimate and a block each second; the buffer holds 40 blocks
     QElapsedTimer sinceLast;
@@ -485,7 +486,7 @@ void TestMneScanPlugins::estimatesTheCovariance()
     QVERIFY(!received.isEmpty());
     auto cov = received.last().dynamicCast<RealTimeCov>();
     QVERIFY(cov);
-    const FiffCov& estimate = *cov->getValue();
+    const Covariance& estimate = *cov->getValue();
     // MEG and EEG channels, like mne.compute_raw_covariance(raw.pick(["meg", "eeg"]))
     int dataChannels = 0;
     for (const ChannelInfo& ch : m_info->chs)

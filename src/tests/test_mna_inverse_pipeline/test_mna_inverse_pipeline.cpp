@@ -12,7 +12,7 @@
  *           Loads resources/examples/mna_inverse_dspm.mna, reconstructs the
  *           six-node DAG, registers real operator functions that use the
  *           MNE sample dataset, executes the graph, and verifies every
- *           intermediate result (Info, Evoked, FiffCov,
+ *           intermediate result (Info, Evoked, Covariance,
  *           MNEForwardSolution, MNEInverseOperator, InvSourceEstimate).
  *
  *               load_raw ──────┐
@@ -36,7 +36,7 @@
 #include <mne/mna/mna_project.h>
 #include <mne/core/raw.h>
 #include <mne/core/evoked.h>
-#include <mne/fiff/fiff_cov.h>
+#include <mne/core/covariance.h>
 #include <mne/core/info.h>
 #include <mne/mne/mne_inverse_operator.h>
 #include <mne/mne/mne_forward_solution.h>
@@ -45,6 +45,7 @@
 #include <mne/base/string_utils.h>
 #include <mne/fiff/fiff_evoked_io.h>
 #include <mne/fiff/fiff_raw_io.h>
+#include <mne/fiff/fiff_cov_io.h>
 
 //=============================================================================================================
 // QT INCLUDES
@@ -213,7 +214,7 @@ void TestMnaInversePipeline::registerRealOps()
 
     // load_fiff_cov — reads noise covariance matrix
     reg.register_op_func("load_fiff_cov", [dataPath](const MnaValues&, const JsonObject& attrs) -> MnaValues {
-        return {{"noise_cov", std::make_shared<FiffCov>(dataFile(attrs, "cov_path", dataPath))}};
+        return {{"noise_cov", std::make_shared<Covariance>(read_cov(dataFile(attrs, "cov_path", dataPath)).value())}};
     });
 
     // load_forward — reads pre-computed forward solution
@@ -225,7 +226,7 @@ void TestMnaInversePipeline::registerRealOps()
     reg.register_op_func("make_inverse_operator", [](const MnaValues& inputs, const JsonObject& attrs) -> MnaValues {
         const auto info = result<Info>(inputs, "info");
         const auto fwd = result<MNEForwardSolution>(inputs, "forward");
-        const auto cov = result<FiffCov>(inputs, "noise_cov");
+        const auto cov = result<Covariance>(inputs, "noise_cov");
         const auto loose = static_cast<float>(attrs["loose"].to_double(0.2));
         const auto depth = static_cast<float>(attrs["depth"].to_double(0.8));
         return {{"inverse_operator", std::make_shared<MNEInverseOperator>(MNEInverseOperator::make_inverse_operator(*info, *fwd, *cov, loose, depth, false, true))}};
@@ -341,11 +342,11 @@ void TestMnaInversePipeline::testExecuteRealPipeline()
         Log::info("        {} channels x {} time points, nave = {}", evoked->data.rows(), evoked->data.cols(), evoked->nave);
     }
 
-    // ── Stage 3: Verify FiffCov from load_cov ───────────────────────────────
-    Log::info("  [3/6] Verifying load_cov::noise_cov (FiffCov)...");
+    // ── Stage 3: Verify Covariance from load_cov ───────────────────────────────
+    Log::info("  [3/6] Verifying load_cov::noise_cov (Covariance)...");
     {
-        const auto cov = result<FiffCov>(ctx.results, "load_cov::noise_cov");
-        QVERIFY2(cov != nullptr, "FiffCov is null");
+        const auto cov = result<Covariance>(ctx.results, "load_cov::noise_cov");
+        QVERIFY2(cov != nullptr, "Covariance is null");
         QVERIFY2(!cov->empty(), "Noise covariance is empty");
         QVERIFY2(cov->data.rows() > 0, "Covariance matrix has 0 rows");
         QCOMPARE(cov->data.rows(), cov->data.cols()); // must be square

@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: BSD-3-Clause
  * Copyright (c) 2012-2026 MNE-CPP Authors
  *
- * @file     fiff_cov.cpp
+ * @file     covariance.cpp
  * @author   Matti Hamalainen <msh@nmr.mgh.harvard.edu>;
  *           Christoph Dinh <christoph.dinh@mne-cpp.org>;
  *           Florian Schlembach <fschlembach@web.de>;
@@ -11,7 +11,7 @@
  *           Gabriel Motta <gabrielbenmotta@gmail.com>
  * @since    0.1.0
  * @date     October 2012
- * @brief    Implementation of @ref FiffCov: read / write of ``*-cov.fif`` files, projector application, regularization and whitening eigendecomposition.
+ * @brief    Implementation of @ref Covariance: computation from epochs, projector application, regularization and whitening eigendecomposition.
  *
  * Round-trips with @c mne.Covariance in MNE-Python. Carries the matrix,
  * the channel names, the kind, the active SSP projectors and the
@@ -23,15 +23,12 @@
 // INCLUDES
 //=============================================================================================================
 
-#include "fiff_cov.h"
+#include "covariance.h"
 
-#include <mne/core/channel_name.h>
-#include "fiff_stream.h"
-#include <mne/core/raw.h>
-#include <mne/core/evoked_set.h>
-#include <mne/core/info_base.h>
-#include "fiff_dir_node.h"
-#include "fiff_file.h"
+#include "channel_name.h"
+#include "evoked_set.h"
+#include "info_base.h"
+#include "raw.h"
 #include <mne/base/log.h>
 #include <mne/base/string_utils.h>
 #include <mne/math/linalg.h>
@@ -60,15 +57,13 @@
 //=============================================================================================================
 
 using namespace mne;
-using mne::ErrorCode;
-using mne::fail;
 using namespace Eigen;
 
 //=============================================================================================================
 // DEFINE MEMBER METHODS
 //=============================================================================================================
 
-FiffCov::FiffCov()
+Covariance::Covariance()
 : kind(-1)
 , diag(false)
 , dim(-1)
@@ -78,29 +73,7 @@ FiffCov::FiffCov()
 
 //=============================================================================================================
 
-FiffCov::FiffCov(const std::filesystem::path& path)
-: FiffCov(read(path).value())
-{
-}
-
-//=============================================================================================================
-
-mne::Expected<FiffCov> FiffCov::read(const std::filesystem::path& path)
-{
-    auto stream = FiffStream::open(path);
-    if (!stream) {
-        return std::unexpected(stream.error());
-    }
-    FiffCov cov;
-    if (!stream->read_cov(stream->dirtree(), FIFFV_MNE_NOISE_COV, cov)) {
-        return fail(ErrorCode::NotFound, "No noise covariance in {}", mne::utf8_from_path(path));
-    }
-    return cov;
-}
-
-//=============================================================================================================
-
-void FiffCov::clear()
+void Covariance::clear()
 {
     kind = -1;
     diag = false;
@@ -116,10 +89,10 @@ void FiffCov::clear()
 
 //=============================================================================================================
 
-FiffCov FiffCov::pick_channels(const StringList& p_include, const StringList& p_exclude)
+Covariance Covariance::pick_channels(const StringList& p_include, const StringList& p_exclude)
 {
     RowVectorXi sel = InfoBase::pick_channels(this->names, p_include, p_exclude);
-    FiffCov res; //No deep copy here - since almost everything else is adapted anyway
+    Covariance res; //No deep copy here - since almost everything else is adapted anyway
 
     res.kind = this->kind;
     res.diag = this->diag;
@@ -144,9 +117,9 @@ FiffCov FiffCov::pick_channels(const StringList& p_include, const StringList& p_
 
 //=============================================================================================================
 
-FiffCov FiffCov::prepare_noise_cov(const Info& p_Info, const StringList& p_ChNames) const
+Covariance Covariance::prepare_noise_cov(const Info& p_Info, const StringList& p_ChNames) const
 {
-    FiffCov p_NoiseCov(*this);
+    Covariance p_NoiseCov(*this);
 
     VectorXi C_ch_idx = VectorXi::Zero(p_NoiseCov.names.size());
     std::int32_t count = 0;
@@ -166,7 +139,7 @@ FiffCov FiffCov::prepare_noise_cov(const Info& p_Info, const StringList& p_ChNam
             for (std::int32_t j = 0; j < count; ++j)
                 C(i, j) = p_NoiseCov.data(C_ch_idx(i), C_ch_idx(j));
     else {
-        Log::warning("Warning in FiffCov::prepare_noise_cov: This has to be debugged - not done before!");
+        Log::warning("Warning in Covariance::prepare_noise_cov: This has to be debugged - not done before!");
         C = MatrixXd::Zero(count, count);
         for (std::int32_t i = 0; i < count; ++i)
             C.diagonal()[i] = p_NoiseCov.data(C_ch_idx(i), 0);
@@ -180,7 +153,7 @@ FiffCov FiffCov::prepare_noise_cov(const Info& p_Info, const StringList& p_ChNam
         Log::info("Created an SSP operator (subspace dimension = {})\n", ncomp);
         C = proj * (C * proj.transpose());
     } else {
-        Log::warning("Warning in FiffCov::prepare_noise_cov: No projections applied since no projectors specified or projector dimensions do not match!");
+        Log::warning("Warning in Covariance::prepare_noise_cov: No projections applied since no projectors specified or projector dimensions do not match!");
     }
 
     RowVectorXi pick_meg = p_Info.pick_types(true, false, false, {}, p_Info.bads);
@@ -264,7 +237,7 @@ FiffCov FiffCov::prepare_noise_cov(const Info& p_Info, const StringList& p_ChNam
     }
 
     if (C_meg_idx.size() + C_eeg_idx.size() != n_chan) {
-        Log::warning("FiffCov::prepare_noise_cov: {} MEG + {} EEG channels != {} total (unclassified channels present)", (long long)C_meg_idx.size(), (long long)C_eeg_idx.size(), n_chan);
+        Log::warning("Covariance::prepare_noise_cov: {} MEG + {} EEG channels != {} total (unclassified channels present)", (long long)C_meg_idx.size(), (long long)C_eeg_idx.size(), n_chan);
     }
 
     p_NoiseCov.data = C;
@@ -277,9 +250,9 @@ FiffCov FiffCov::prepare_noise_cov(const Info& p_Info, const StringList& p_ChNam
 
 //=============================================================================================================
 
-FiffCov FiffCov::regularize(const Info& p_info, double p_fRegMag, double p_fRegGrad, double p_fRegEeg, bool p_bProj, StringList p_exclude) const
+Covariance Covariance::regularize(const Info& p_info, double p_fRegMag, double p_fRegGrad, double p_fRegEeg, bool p_bProj, StringList p_exclude) const
 {
-    FiffCov cov(*this);
+    Covariance cov(*this);
 
     if (p_exclude.size() == 0) {
         p_exclude = p_info.bads;
@@ -310,7 +283,7 @@ FiffCov FiffCov::regularize(const Info& p_info, double p_fRegMag, double p_fRegG
 
     // This actually removes bad channels from the cov, which is not backward
     // compatible, so let's leave all channels in
-    FiffCov cov_good = cov.pick_channels(info_ch_names, p_exclude);
+    Covariance cov_good = cov.pick_channels(info_ch_names, p_exclude);
     StringList ch_names = cov_good.names;
 
     std::vector<std::int32_t> idx_eeg, idx_mag, idx_grad;
@@ -327,7 +300,7 @@ FiffCov FiffCov::regularize(const Info& p_info, double p_fRegMag, double p_fRegG
 
     //Check dimension consistency (channels not classified as EEG/MAG/GRAD, e.g. EOG/MISC, are expected)
     if (static_cast<unsigned>(C.rows()) != idx_eeg.size() + idx_mag.size() + idx_grad.size()) {
-        Log::warning("FiffCov::regularize: {} channels in cov but only {} classified as EEG/MAG/GRAD (others will not be regularized)", C.rows(), idx_eeg.size() + idx_mag.size() + idx_grad.size());
+        Log::warning("Covariance::regularize: {} channels in cov but only {} classified as EEG/MAG/GRAD (others will not be regularized)", C.rows(), idx_eeg.size() + idx_mag.size() + idx_grad.size());
     }
 
     std::vector<Projection> t_listProjs;
@@ -405,20 +378,20 @@ FiffCov FiffCov::regularize(const Info& p_info, double p_fRegMag, double p_fRegG
 
 //=============================================================================================================
 
-FiffCov FiffCov::compute_from_epochs(const Raw& raw,
-                                     const MatrixXi& events,
-                                     const std::vector<int>& eventCodes,
-                                     float tmin,
-                                     float tmax,
-                                     float bmin,
-                                     float bmax,
-                                     bool doBaseline,
-                                     bool removeMean,
-                                     unsigned int ignoreMask,
-                                     float delay,
-                                     const RejectionParams* rej)
+Covariance Covariance::compute_from_epochs(const Raw& raw,
+                                           const MatrixXi& events,
+                                           const std::vector<int>& eventCodes,
+                                           float tmin,
+                                           float tmax,
+                                           float bmin,
+                                           float bmax,
+                                           bool doBaseline,
+                                           bool removeMean,
+                                           unsigned int ignoreMask,
+                                           float delay,
+                                           const RejectionParams* rej)
 {
-    FiffCov cov;
+    Covariance cov;
     float sfreq = raw.info.sfreq;
     int nchan = raw.info.nchan;
 
@@ -428,7 +401,7 @@ FiffCov FiffCov::compute_from_epochs(const Raw& raw,
     int delaySamp = static_cast<int>(std::round(delay * sfreq));
 
     if (ns <= 0) {
-        Log::warning("[FiffCov::compute_from_epochs] Invalid time window.");
+        Log::warning("[Covariance::compute_from_epochs] Invalid time window.");
         return cov;
     }
 
@@ -462,7 +435,7 @@ FiffCov FiffCov::compute_from_epochs(const Raw& raw,
             continue;
         std::string reason;
         if (rej && !EvokedSet::checkArtifacts(epochData, raw.info, raw.info.bads, *rej, reason)) {
-            Log::info("[FiffCov::compute_from_epochs] Rejected epoch at {} {}", evSample, reason);
+            Log::info("[Covariance::compute_from_epochs] Rejected epoch at {} {}", evSample, reason);
             continue;
         }
 
@@ -487,11 +460,11 @@ FiffCov FiffCov::compute_from_epochs(const Raw& raw,
 
 //=============================================================================================================
 
-FiffCov FiffCov::compute_from_epochs(const std::vector<std::vector<MatrixXd>>& epochs,
-                                     const Info& info,
-                                     bool removeMean)
+Covariance Covariance::compute_from_epochs(const std::vector<std::vector<MatrixXd>>& epochs,
+                                           const Info& info,
+                                           bool removeMean)
 {
-    FiffCov cov;
+    Covariance cov;
     const int nchan = info.nchan;
     MatrixXd covAccum = MatrixXd::Zero(nchan, nchan);
     int totalSamples = 0;
@@ -515,11 +488,11 @@ FiffCov FiffCov::compute_from_epochs(const std::vector<std::vector<MatrixXd>>& e
     }
 
     if (totalSamples < 2) {
-        Log::warning("[FiffCov::compute_from_epochs] Not enough data.");
+        Log::warning("[Covariance::compute_from_epochs] Not enough data.");
         return cov;
     }
     if (removeMean && norm <= 0.0) {
-        Log::warning("[FiffCov::compute_from_epochs] Removing the sample mean needs two epochs of one event code.");
+        Log::warning("[Covariance::compute_from_epochs] Removing the sample mean needs two epochs of one event code.");
         return cov;
     }
     cov.data = covAccum / (removeMean ? norm : static_cast<double>(totalSamples - 1));
@@ -531,38 +504,19 @@ FiffCov FiffCov::compute_from_epochs(const std::vector<std::vector<MatrixXd>>& e
     cov.bads = info.bads;
     cov.projs = info.projs;
 
-    Log::info("[FiffCov::compute_from_epochs] Computed: {} channels, {} epochs, {} total samples.", nchan, nEpochs, totalSamples);
+    Log::info("[Covariance::compute_from_epochs] Computed: {} channels, {} epochs, {} total samples.", nchan, nEpochs, totalSamples);
 
     return cov;
 }
 
 //=============================================================================================================
 
-mne::Expected<void> FiffCov::save(const std::filesystem::path& path) const
+Covariance Covariance::compute_grand_average(const std::vector<Covariance>& covs)
 {
-    auto pStream = path.empty() ? nullptr : FiffStream::start_file(path);
-    if (!pStream) {
-        return fail(ErrorCode::Io, "Cannot write the covariance to '{}'", mne::utf8_from_path(path));
-    }
-
-    pStream->start_block(FIFFB_MEAS);
-    pStream->write_id(FIFF_BLOCK_ID);
-    pStream->write_cov(*this);
-    pStream->end_block(FIFFB_MEAS);
-    pStream->end_file();
-    pStream->close();
-
-    return {};
-}
-
-//=============================================================================================================
-
-FiffCov FiffCov::compute_grand_average(const std::vector<FiffCov>& covs)
-{
-    FiffCov grandCov;
+    Covariance grandCov;
 
     if (covs.empty()) {
-        Log::warning("[FiffCov::compute_grand_average] No covariance matrices provided.");
+        Log::warning("[Covariance::compute_grand_average] No covariance matrices provided.");
         return grandCov;
     }
 
@@ -572,8 +526,8 @@ FiffCov FiffCov::compute_grand_average(const std::vector<FiffCov>& covs)
 
     for (int k = 1; k < std::ssize(covs); ++k) {
         if (covs[k].dim != grandCov.dim) {
-            Log::warning("[FiffCov::compute_grand_average] Dimension mismatch.");
-            return FiffCov();
+            Log::warning("[Covariance::compute_grand_average] Dimension mismatch.");
+            return Covariance();
         }
         sumCov += covs[k].data * static_cast<double>(covs[k].nfree);
         totalNfree += covs[k].nfree;

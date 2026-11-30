@@ -103,7 +103,7 @@ std::vector<std::string> selectedButterflyChannels(const mne::Info& info,
     return channelNames;
 }
 
-Eigen::MatrixXd createWhitener(const mne::FiffCov& covariance)
+Eigen::MatrixXd createWhitener(const mne::Covariance& covariance)
 {
     if (covariance.dim <= 0) {
         return Eigen::MatrixXd();
@@ -137,21 +137,21 @@ Eigen::MatrixXd createWhitener(const mne::FiffCov& covariance)
 }
 
 bool whitenButterflyEvoked(mne::Evoked& evoked,
-                           const mne::FiffCov& covariance,
+                           const mne::Covariance& covariance,
                            const WhiteningSettings& settings)
 {
     if (covariance.empty() || evoked.empty() || evoked.data.rows() == 0) {
         return false;
     }
 
-    const mne::FiffCov regularizedCov =
+    const mne::Covariance regularizedCov =
         covariance.regularize(evoked.info,
                               settings.regMag,
                               settings.regGrad,
                               settings.regEeg,
                               settings.useProj);
 
-    const mne::FiffCov preparedCov =
+    const mne::Covariance preparedCov =
         regularizedCov.prepare_noise_cov(evoked.info, evoked.info.ch_names);
 
     if (preparedCov.empty() || preparedCov.dim != evoked.data.rows()) {
@@ -169,7 +169,7 @@ bool whitenButterflyEvoked(mne::Evoked& evoked,
 
 mne::Evoked buildButterflyEvoked(const mne::Evoked& sourceEvoked,
                                  const QString& selectionText,
-                                 const mne::FiffCov& covariance,
+                                 const mne::Covariance& covariance,
                                  const WhiteningSettings& settings,
                                  bool whiten,
                                  bool* whiteningApplied)
@@ -301,7 +301,7 @@ void AverageWindow::setMappedChannelNames(const std::vector<std::string>& mapped
 
 //*************************************************************************************************************
 
-void AverageWindow::setNoiseCovariance(const mne::FiffCov& covariance)
+void AverageWindow::setNoiseCovariance(const mne::Covariance& covariance)
 {
     m_noiseCovariance = covariance;
     refreshPlots();

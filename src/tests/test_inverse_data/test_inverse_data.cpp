@@ -26,7 +26,8 @@
 #include <mne/core/raw.h>
 #include <mne/core/evoked.h>
 #include <mne/core/evoked_set.h>
-#include <mne/fiff/fiff_cov.h>
+#include <mne/core/covariance.h>
+#include <mne/fiff/fiff_cov_io.h>
 #include <mne/core/info.h>
 
 #include <mne/mne/mne.h>
@@ -67,7 +68,7 @@ using namespace Eigen;
  */
 static MNEInverseOperator makeSmallInverseOp(const Info& info,
                                              const MNEForwardSolution& fwd,
-                                             const FiffCov& noiseCov,
+                                             const Covariance& noiseCov,
                                              int step)
 {
     MNEForwardSolution small(fwd);
@@ -208,7 +209,7 @@ class TestInverseData : public QObject
 private:
     QString m_sDataPath;
     MNEForwardSolution m_fwd;
-    FiffCov m_noiseCov;
+    Covariance m_noiseCov;
     Info m_info;
     MNEInverseOperator m_invOp; // Cached inverse operator (loose=0.2, depth=0.8)
     bool m_bDataLoaded;
@@ -248,7 +249,7 @@ private slots:
         // Read noise covariance
         QFile covFile(covPath);
         if (covFile.exists()) {
-            m_noiseCov = FiffCov(covFile.fileName().toStdString());
+            m_noiseCov = read_cov(covFile.fileName().toStdString()).value();
         }
 
         // Read info from raw
@@ -741,7 +742,7 @@ private slots:
         if (!file.exists())
             QSKIP("Covariance file not found");
 
-        FiffCov cov(path.toStdString());
+        Covariance cov = read_cov(path.toStdString()).value();
         QVERIFY(!cov.empty());
         QVERIFY(cov.data.rows() > 0);
         QCOMPARE(cov.data.rows(), cov.data.cols()); // Should be square
@@ -762,7 +763,7 @@ private slots:
             QSKIP("No test data");
 
         QString path = m_sDataPath + "/MEG/sample/sample_audvis-cov.fif";
-        FiffCov cov(path.toStdString());
+        Covariance cov = read_cov(path.toStdString()).value();
         if (cov.empty())
             QSKIP("Failed to read covariance");
 
@@ -770,7 +771,7 @@ private slots:
         int nPick = std::min(50, static_cast<int>(cov.names.size()));
         StringList pickNames = StringList(cov.names.begin() + 0, cov.names.begin() + 0 + nPick);
 
-        FiffCov picked = cov.pick_channels(pickNames);
+        Covariance picked = cov.pick_channels(pickNames);
         QCOMPARE(picked.names.size(), nPick);
         QCOMPARE(picked.data.rows(), (Index)nPick);
         QCOMPARE(picked.data.cols(), (Index)nPick);

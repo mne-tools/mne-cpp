@@ -31,7 +31,7 @@
 #include <mne/connectivity/connectivitysettings.h>
 #include <mne/connectivity/network/network.h>
 #include <mne/fiff/fiff_constants.h>
-#include <mne/fiff/fiff_cov.h>
+#include <mne/core/covariance.h>
 #include <mne/core/evoked_set.h>
 #include <mne/core/raw.h>
 #include <mne/mne/mne_forward_solution.h>
@@ -179,7 +179,7 @@ int main(int argc, char* argv[])
     for (int start = 0; start < covData.cols(); start += 1000) {
         rtCov.update(covData.middleCols(start, 1000));
     }
-    const FiffCov cov = rtCov.covariance().value_or(FiffCov());
+    const Covariance cov = rtCov.covariance().value_or(Covariance());
     //! [rt_cov_usage]
     // regularize() adds 0.1 x mean MEG variance to the diagonal; the off-diagonal term is untouched
     ok &= expect(cov.dim == 2 && cov.names == StringList{"MEG 0111", "MEG 0121"} && cov.nfree == 4000 && std::fabs(cov.data(0, 1) - numpyCov(0, 1)) < 1e-6 * std::fabs(numpyCov(0, 1)),
@@ -288,7 +288,7 @@ int main(int argc, char* argv[])
                  std::format("RtInvOp follows each covariance and estimates {} sources", sources.rows()));
 
     // A new covariance costs a fraction of rebuilding the operator
-    const FiffCov noiseCov = rtNoise.covariance().value_or(FiffCov());
+    const Covariance noiseCov = rtNoise.covariance().value_or(Covariance());
     const auto t0 = std::chrono::steady_clock::now();
     ok &= rtInvOp.update(noiseCov);
     const auto t1 = std::chrono::steady_clock::now();

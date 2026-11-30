@@ -16,13 +16,14 @@
 //=============================================================================================================
 
 #include <mne/fiff/fiff.h>
-#include <mne/fiff/fiff_cov.h>
+#include <mne/core/covariance.h>
 #include <mne/core/info.h>
 #include <mne/core/raw.h>
 #include <mne/base/command_line.h>
 #include <mne/base/log.h>
 #include <mne/base/string_utils.h>
 #include <mne/fiff/fiff_raw_io.h>
+#include <mne/fiff/fiff_cov_io.h>
 
 //=============================================================================================================
 // EIGEN INCLUDES
@@ -342,7 +343,7 @@ int main(int argc, char* argv[])
             }
         }
 
-        FiffCov cov;
+        Covariance cov;
         cov.kind = FIFFV_MNE_NOISE_COV;
         cov.diag = false;
         cov.dim = nChan;
@@ -350,7 +351,7 @@ int main(int argc, char* argv[])
         cov.data = covMat;
         cov.nfree = 1;
 
-        if (!cov.save(mne::path_from_utf8(outFile))) {
+        if (!write_cov(mne::path_from_utf8(outFile), cov)) {
             Log::critical("Cannot write output file: {}", outFile);
             return 1;
         }

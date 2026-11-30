@@ -38,7 +38,7 @@
 #include <mne/core/info.h>
 #include <mne/core/info_base.h>
 #include <mne/core/raw.h>
-#include "fiff_cov.h"
+#include <mne/core/covariance.h>
 #include <mne/core/evoked_set.h>
 #include <mne/core/transform.h>
 #include <mne/core/channel_info.h>
@@ -741,7 +741,7 @@ bool FiffStream::attach_env(const std::string& workingDir, const std::string& co
 
 //=============================================================================================================
 
-bool FiffStream::read_cov(const std::shared_ptr<FiffDirNode>& p_Node, fiff_int_t cov_kind, FiffCov& p_covData)
+bool FiffStream::read_cov(const std::shared_ptr<FiffDirNode>& p_Node, fiff_int_t cov_kind, Covariance& p_covData)
 {
     p_covData.clear();
 
@@ -2212,7 +2212,7 @@ fiff_long_t FiffStream::write_coord_trans(const mne::Transform& trans)
 
 //=============================================================================================================
 
-fiff_long_t FiffStream::write_cov(const FiffCov& p_FiffCov)
+fiff_long_t FiffStream::write_cov(const Covariance& p_Cov)
 {
     fiff_long_t pos = tell();
 
@@ -2221,27 +2221,27 @@ fiff_long_t FiffStream::write_cov(const FiffCov& p_FiffCov)
     //
     //   Dimensions etc.
     //
-    this->write_int(FIFF_MNE_COV_KIND, &p_FiffCov.kind);
-    this->write_int(FIFF_MNE_COV_DIM, &p_FiffCov.dim);
-    if (p_FiffCov.nfree > 0)
-        this->write_int(FIFF_MNE_COV_NFREE, &p_FiffCov.nfree);
+    this->write_int(FIFF_MNE_COV_KIND, &p_Cov.kind);
+    this->write_int(FIFF_MNE_COV_DIM, &p_Cov.dim);
+    if (p_Cov.nfree > 0)
+        this->write_int(FIFF_MNE_COV_NFREE, &p_Cov.nfree);
     //
     //   Channel names
     //
-    if (p_FiffCov.names.size() > 0)
-        this->write_name_list(FIFF_MNE_ROW_NAMES, p_FiffCov.names);
+    if (p_Cov.names.size() > 0)
+        this->write_name_list(FIFF_MNE_ROW_NAMES, p_Cov.names);
     //
     //   Data
     //
-    if (p_FiffCov.diag)
-        this->write_double(FIFF_MNE_COV_DIAG, p_FiffCov.data.col(0).data(), p_FiffCov.data.rows());
+    if (p_Cov.diag)
+        this->write_double(FIFF_MNE_COV_DIAG, p_Cov.data.col(0).data(), p_Cov.data.rows());
     else {
         //        if issparse(cov.data)
         //           fiff_write_float_sparse_rcs(fid,FIFF.FIFF_MNE_COV,cov.data);
         //        else
         //        {
         // Store lower triangle including diagonal (matches read_cov format)
-        std::int32_t dim = p_FiffCov.dim;
+        std::int32_t dim = p_Cov.dim;
         std::int32_t n = dim * (dim + 1) / 2;
 
         // The loop below writes all n entries, but that is not provable at
@@ -2251,7 +2251,7 @@ fiff_long_t FiffStream::write_cov(const FiffCov& p_FiffCov)
         std::int32_t count = 0;
         for (std::int32_t i = 0; i < dim; ++i)
             for (std::int32_t j = 0; j <= i; ++j)
-                vals(count++) = p_FiffCov.data(i, j);
+                vals(count++) = p_Cov.data(i, j);
 
         this->write_double(FIFF_MNE_COV, vals.data(), vals.size());
         //        }
@@ -2259,20 +2259,20 @@ fiff_long_t FiffStream::write_cov(const FiffCov& p_FiffCov)
     //
     //   Eigenvalues and vectors if present
     //
-    if (p_FiffCov.eig.size() > 0 && p_FiffCov.eigvec.size() > 0) {
-        this->write_float_matrix(FIFF_MNE_COV_EIGENVECTORS, p_FiffCov.eigvec.cast<float>());
-        this->write_double(FIFF_MNE_COV_EIGENVALUES, p_FiffCov.eig.data(), p_FiffCov.eig.size());
+    if (p_Cov.eig.size() > 0 && p_Cov.eigvec.size() > 0) {
+        this->write_float_matrix(FIFF_MNE_COV_EIGENVECTORS, p_Cov.eigvec.cast<float>());
+        this->write_double(FIFF_MNE_COV_EIGENVALUES, p_Cov.eig.data(), p_Cov.eig.size());
     }
     //
     //   Projection operator
     //
-    this->write_proj(p_FiffCov.projs);
+    this->write_proj(p_Cov.projs);
     //
     //   Bad channels
     //
-    if (p_FiffCov.bads.size() > 0) {
+    if (p_Cov.bads.size() > 0) {
         this->start_block(FIFFB_MNE_BAD_CHANNELS);
-        this->write_name_list(FIFF_MNE_CH_NAME_LIST, p_FiffCov.bads);
+        this->write_name_list(FIFF_MNE_CH_NAME_LIST, p_Cov.bads);
         this->end_block(FIFFB_MNE_BAD_CHANNELS);
     }
     //

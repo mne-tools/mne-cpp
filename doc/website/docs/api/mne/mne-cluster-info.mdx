@@ -24,7 +24,7 @@ Cluster table used to compress and reconstruct a clustered leadfield.
 // squared Euclidean distance makes each centroid the mean of its sources)
 const FsAnnotationSet aparc((data + "/subjects/sample/label/lh.aparc.annot").toStdU16String(), (data + "/subjects/sample/label/rh.aparc.annot").toStdU16String());
 MatrixXd clusterMean; // 3 x 70 sources -> 3 x nClusters, averaging per orientation
-const MNEForwardSolution clustered = fwd.cluster_forward_solution(aparc, 20, clusterMean, FiffCov(), Info(), "sqeuclidean");
+const MNEForwardSolution clustered = fwd.cluster_forward_solution(aparc, 20, clusterMean, Covariance(), Info(), "sqeuclidean");
 const MNEClusterInfo& clusters = clustered.src.hemisphereAt(0)->cluster_info;
 int assigned = 0;
 for (const VectorXi& members : clusters.clusterVertnos) {
@@ -100,7 +100,7 @@ Inverse library: minimum-norm estimates, resolution matrices, label time courses
 ````cpp title="src/examples/ex_inv_api/main.cpp, line 425"
 const FsAnnotationSet aparc((data + "/subjects/sample/label/lh.aparc.annot").toStdU16String(), (data + "/subjects/sample/label/rh.aparc.annot").toStdU16String());
 MatrixXd clusterMean; // 3 x 70 sources -> 3 x nClusters, averaging per orientation
-const MNEForwardSolution clustered = fwd.cluster_forward_solution(aparc, 20, clusterMean, FiffCov(), Info(), "sqeuclidean");
+const MNEForwardSolution clustered = fwd.cluster_forward_solution(aparc, 20, clusterMean, Covariance(), Info(), "sqeuclidean");
 const MNEClusterInfo& clusters = clustered.src.hemisphereAt(0)->cluster_info;
 int assigned = 0;
 for (const VectorXi& members : clusters.clusterVertnos) {

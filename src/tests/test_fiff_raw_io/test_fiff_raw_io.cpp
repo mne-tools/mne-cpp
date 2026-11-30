@@ -30,7 +30,8 @@
 #include <mne/core/evoked.h>
 #include <mne/core/evoked_set.h>
 #include <mne/fiff/fiff_evoked_io.h>
-#include <mne/fiff/fiff_cov.h>
+#include <mne/core/covariance.h>
+#include <mne/fiff/fiff_cov_io.h>
 #include <mne/core/info.h>
 #include <mne/core/info_base.h>
 #include <mne/core/channel_info.h>
@@ -387,7 +388,7 @@ private slots:
     }
 
     //=========================================================================
-    // FiffCov: read covariance from file
+    // Covariance: read covariance from file
     //=========================================================================
     void fiffCov_readFromFile()
     {
@@ -396,7 +397,7 @@ private slots:
 
 
         // Reference values produced by mne.read_cov (mne 1.11.0)
-        FiffCov cov((m_sDataPath + "/MEG/sample/sample_audvis-cov.fif").toStdString());
+        Covariance cov = read_cov((m_sDataPath + "/MEG/sample/sample_audvis-cov.fif").toStdString()).value();
         QCOMPARE(cov.dim, 366);
         QCOMPARE(cov.nfree, 15972);
         QCOMPARE(cov.bads.size(), 2);
@@ -419,7 +420,7 @@ private slots:
         // Read raw to get info, then read cov
         Raw raw = read_raw_fif((m_sDataPath + "/MEG/sample/sample_audvis_trunc_raw.fif").toStdString()).value();
 
-        FiffCov cov((m_sDataPath + "/MEG/sample/sample_audvis-cov.fif").toStdString());
+        Covariance cov = read_cov((m_sDataPath + "/MEG/sample/sample_audvis-cov.fif").toStdString()).value();
 
         if (cov.dim > 0) {
             QVERIFY(static_cast<int>(cov.names.size()) == cov.dim);
@@ -430,7 +431,7 @@ private slots:
             for (int i = 0; i < qMin(5, cov.dim); ++i) {
                 include.push_back(cov.names[i]);
             }
-            FiffCov pickedCov = cov.pick_channels(include);
+            Covariance pickedCov = cov.pick_channels(include);
             QVERIFY(pickedCov.dim <= cov.dim);
         }
     }

@@ -22,7 +22,7 @@
 #include <mne/fiff/fiff_constants.h>
 #include <mne/base/string_utils.h>
 #include <mne/core/transform.h>
-#include <mne/fiff/fiff_cov.h>
+#include <mne/core/covariance.h>
 #include <mne/core/events.h>
 #include <mne/fiff/fiff_events_io.h>
 #include <mne/core/projection.h>
@@ -578,8 +578,8 @@ int main(int argc, char* argv[])
     std::optional<CovDescription> covariance = MNEDescriptionParser::read_covariance(covDescPath.toStdU16String());
     covariance->rej.megGradReject = covariance->rej.megMagReject = covariance->rej.eogReject = 0.0f; // EEG limit only
     const CovDefinition& preStim = covariance->defs.front();
-    const FiffCov noiseCov = FiffCov::compute_from_epochs(raw, events.events, {1, 2}, preStim.tmin, preStim.tmax, preStim.bmin, preStim.bmax, preStim.doBaseline,
-                                                          covariance->removeSampleMean, preStim.ignore, preStim.delay, &covariance->rej);
+    const Covariance noiseCov = Covariance::compute_from_epochs(raw, events.events, {1, 2}, preStim.tmin, preStim.tmax, preStim.bmin, preStim.bmax, preStim.doBaseline,
+                                                                covariance->removeSampleMean, preStim.ignore, preStim.delay, &covariance->rej);
     //! [mne_cov_description_usage]
     // mne.compute_covariance(mne.Epochs(event_id=[1, 2], tmin=-0.2, tmax=0, baseline=None, reject=dict(eeg=14.23e-9)),
     // keep_sample_mean=False, rank="full"): 6 of 12 epochs kept, nfree 365, C[EEG001, EEG001] = 8.784207369943824e-18

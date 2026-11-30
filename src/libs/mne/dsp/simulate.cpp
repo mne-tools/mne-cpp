@@ -21,7 +21,7 @@
 #include <mne/inv/inv_convenience.h>
 #include <mne/core/evoked.h>
 #include <mne/core/info.h>
-#include <mne/fiff/fiff_cov.h>
+#include <mne/core/covariance.h>
 #include <mne/mne/mne_forward_solution.h>
 
 //=============================================================================================================
@@ -140,7 +140,7 @@ Evoked mne::simulateEvoked(
     const MNEForwardSolution& fwd,
     const InvSourceEstimate& stc,
     const Info& info,
-    const FiffCov& noiseCov,
+    const Covariance& noiseCov,
     int nave,
     int seed)
 {
@@ -157,7 +157,7 @@ Evoked mne::simulateEvoked(
     if (noiseCov.data.size() > 0) {
         // Coloured like mne.simulation.simulate_evoked: the colourer of the prepared covariance (SSP applied,
         // MEG and EEG decomposed separately), so the noise has no MEG-EEG covariance; divided by sqrt(nave).
-        const FiffCov prepared = noiseCov.prepare_noise_cov(evoked.info, evoked.info.ch_names);
+        const Covariance prepared = noiseCov.prepare_noise_cov(evoked.info, evoked.info.ch_names);
         if (prepared.eig.size() != nChan) {
             Log::warning("[simulateEvoked] Noise covariance does not cover the forward channels.");
             return evoked;

@@ -2174,7 +2174,7 @@
       "tools": [],
       "api": [
         {
-          "name": "FiffCov",
+          "name": "Covariance",
           "url": "/docs/api/fiff/fiff-cov/",
           "methods": [
             {

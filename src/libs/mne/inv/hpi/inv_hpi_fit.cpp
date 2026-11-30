@@ -36,7 +36,7 @@
 #include "inv_signal_model.h"
 #include "inv_hpi_model_parameters.h"
 #include <mne/base/log.h>
-#include <mne/fiff/fiff_cov.h>
+#include <mne/core/covariance.h>
 #include <mne/core/dig_point_set.h>
 #include <mne/fwd/fwd_coil_set.h>
 #include <mne/base/thread_pool.h>

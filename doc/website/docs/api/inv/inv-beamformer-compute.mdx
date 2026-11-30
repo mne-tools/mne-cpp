@@ -139,7 +139,7 @@ No example of its own: Static numerical core (filter weights, power, regularised
 It is exercised by:
 
 ````cpp title="src/examples/ex_inv_beamformer/main.cpp"
-FiffCov dataCov = noiseCov; // noise plus the two sources
+Covariance dataCov = noiseCov; // noise plus the two sources
 dataCov.data += g1 * g1.transpose() + g2 * g2.transpose();
 const InvBeamformer lcmv = InvLCMV::makeLCMV(info, fwd, dataCov, 0.05, noiseCov,
                                              BeamformerPickOri::MaxPower, BeamformerWeightNorm::UnitNoiseGain);

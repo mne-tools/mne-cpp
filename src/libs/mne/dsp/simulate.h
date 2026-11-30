@@ -43,7 +43,7 @@ namespace mne
 {
 class Evoked;
 class Info;
-class FiffCov;
+class Covariance;
 }
 namespace mne
 {
@@ -132,7 +132,7 @@ DSPSHARED_EXPORT mne::Evoked simulateEvoked(
     const mne::MNEForwardSolution& fwd,
     const mne::InvSourceEstimate& stc,
     const mne::Info& info,
-    const mne::FiffCov& noiseCov,
+    const mne::Covariance& noiseCov,
     int nave = 1,
     int seed = 42);
 

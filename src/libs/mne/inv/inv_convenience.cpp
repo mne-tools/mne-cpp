@@ -32,7 +32,7 @@
 #include <mne/mne/mne_source_spaces.h>
 #include <mne/core/evoked.h>
 #include <mne/core/raw.h>
-#include <mne/fiff/fiff_cov.h>
+#include <mne/core/covariance.h>
 #include <mne/core/info.h>
 #include <mne/core/projection.h>
 #include <mne/math/numerics.h>
@@ -320,7 +320,7 @@ std::pair<VectorXd, VectorXd> mne::estimate_snr(
 //=============================================================================================================
 
 std::pair<MatrixXd, int> mne::compute_whitener(
-    const FiffCov& noiseCov,
+    const Covariance& noiseCov,
     int rank)
 {
     const int dim = noiseCov.dim;
@@ -334,7 +334,7 @@ std::pair<MatrixXd, int> mne::compute_whitener(
     VectorXd eig;
     MatrixXd eigvec;
 
-    // eigvec holds one eigenvector per row, as FiffCov does.
+    // eigvec holds one eigenvector per row, as Covariance does.
     if (noiseCov.eig.size() > 0 && noiseCov.eigvec.size() > 0) {
         eig = noiseCov.eig;
         eigvec = noiseCov.eigvec;
@@ -344,7 +344,7 @@ std::pair<MatrixXd, int> mne::compute_whitener(
         eigvec = solver.eigenvectors().transpose();
     }
 
-    // Auto-detect rank from eigenvalue spectrum. FiffCov::prepare_noise_cov already zeroed the null space per
+    // Auto-detect rank from eigenvalue spectrum. Covariance::prepare_noise_cov already zeroed the null space per
     // channel type; a threshold relative to the largest (EEG) eigenvalue would drop every MEG component.
     const bool prepared = noiseCov.eig.size() > 0 && noiseCov.eigvec.size() > 0;
     if (rank <= 0) {

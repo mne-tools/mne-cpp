@@ -30,6 +30,7 @@
 #include <mne/base/string_utils.h>
 #include <mne/core/projection.h>
 #include <mne/fiff/fiff_raw_io.h>
+#include <mne/fiff/fiff_cov_io.h>
 
 //=============================================================================================================
 // STL INCLUDES
@@ -66,14 +67,14 @@ namespace
  * a category whose sums of squares add up, normalised by the samples of all of them, as mne.compute_covariance does
  * for several event types.
  *
- * @param[in] covs           The covariance of each definition, as FiffCov::compute_from_epochs gives it.
+ * @param[in] covs           The covariance of each definition, as Covariance::compute_from_epochs gives it.
  * @param[in] epochSamples   The samples of one epoch of each definition.
  * @param[in] removeMean     Whether the evoked response of every event code was removed.
  * @return The combined covariance.
  */
-FiffCov combineDefinitions(const std::vector<FiffCov>& covs, const std::vector<int>& epochSamples, bool removeMean)
+Covariance combineDefinitions(const std::vector<Covariance>& covs, const std::vector<int>& epochSamples, bool removeMean)
 {
-    FiffCov combined = covs.front();
+    Covariance combined = covs.front();
     MatrixXd sum = MatrixXd::Zero(combined.dim, combined.dim);
     double norm = 0.0;
     int samples = 0;
@@ -178,7 +179,7 @@ int BatchProcessor::run(const ProcessingSettings& settings)
 
     // Storage for grand average computation
     std::vector<EvokedSet> allAverages;
-    std::vector<FiffCov> allCovariances;
+    std::vector<Covariance> allCovariances;
 
     // Process each raw file
     // The f-th entry of a per-run list, or nothing
@@ -411,7 +412,7 @@ int BatchProcessor::run(const ProcessingSettings& settings)
             const CovDescription& covDesc = *parsedCov;
 
             // Compute covariance per definition, then combine
-            std::vector<FiffCov> defCovs;
+            std::vector<Covariance> defCovs;
             std::vector<int> defEpochSamples;
             std::string covLog = "Computing covariance matrix\n";
 
@@ -421,7 +422,7 @@ int BatchProcessor::run(const ProcessingSettings& settings)
                 // Convert event codes from unsigned to int
                 const std::vector<int> eventCodes(def.events.begin(), def.events.end());
 
-                FiffCov defCov = FiffCov::compute_from_epochs(
+                Covariance defCov = Covariance::compute_from_epochs(
                     raw, fiffEvents.events, eventCodes,
                     def.tmin, def.tmax,
                     def.bmin, def.bmax,
@@ -438,7 +439,7 @@ int BatchProcessor::run(const ProcessingSettings& settings)
                 }
             }
 
-            FiffCov cov;
+            Covariance cov;
             if (!defCovs.empty()) {
                 cov = combineDefinitions(defCovs, defEpochSamples, covDesc.removeSampleMean);
                 cov = cov.pick_channels(megEegChannels(raw.info));
@@ -455,7 +456,7 @@ int BatchProcessor::run(const ProcessingSettings& settings)
                 }
 
                 if (!covSaveName.empty()) {
-                    if (const auto saved = cov.save(path_from_utf8(covSaveName)); !saved) {
+                    if (const auto saved = write_cov(path_from_utf8(covSaveName), cov); !saved) {
                         Log::critical("{}", saved.error().what());
                     }
                 }
@@ -500,9 +501,9 @@ int BatchProcessor::run(const ProcessingSettings& settings)
 
         if (!settings.grandCovFile.empty() && !allCovariances.empty()) {
             Log::info("\n--- Computing grand average covariance ---");
-            FiffCov grandCov = FiffCov::compute_grand_average(allCovariances);
+            Covariance grandCov = Covariance::compute_grand_average(allCovariances);
             if (grandCov.dim > 0) {
-                if (const auto saved = grandCov.save(path_from_utf8(settings.grandCovFile)); !saved) {
+                if (const auto saved = write_cov(path_from_utf8(settings.grandCovFile), grandCov); !saved) {
                     Log::critical("{}", saved.error().what());
                 }
             }

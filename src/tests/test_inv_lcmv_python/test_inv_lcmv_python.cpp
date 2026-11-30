@@ -49,7 +49,8 @@
 #include <mne/mne/mne_forward_solution.h>
 #include <mne/fs/fs_label.h>
 #include <mne/core/channel_name.h>
-#include <mne/fiff/fiff_cov.h>
+#include <mne/core/covariance.h>
+#include <mne/fiff/fiff_cov_io.h>
 #include <mne/core/evoked.h>
 #include <mne/core/info.h>
 #include <mne/fiff/fiff_evoked_io.h>
@@ -108,8 +109,8 @@ private:
     QMap<int, InvBeamformer> m_dicsFilters;
     MNEForwardSolution m_fwd;
     Info m_info;
-    FiffCov m_noiseCov;
-    FiffCov m_dataCov;
+    Covariance m_noiseCov;
+    Covariance m_dataCov;
     Evoked m_evoked;
 };
 
@@ -147,7 +148,7 @@ void TestInvLcmvPython::initTestCase()
     m_evoked.info.bads.clear();
     m_info = m_evoked.info;
 
-    FiffCov cov((base + "/MEG/sample/sample_audvis-cov.fif").toStdString());
+    Covariance cov = read_cov((base + "/MEG/sample/sample_audvis-cov.fif").toStdString()).value();
     m_noiseCov = cov.pick_channels(good).prepare_noise_cov(m_info, good);
     QCOMPARE(static_cast<int>(m_noiseCov.eig.size()), 305);
 
@@ -387,7 +388,7 @@ void TestInvLcmvPython::rejectsInvalidInput()
     ScopedLogCapture capture;
     QVERIFY(!InvLCMV::makeLCMV(m_info, MNEForwardSolution(), m_dataCov, 0.05, m_noiseCov).isValid());
     QVERIFY2(capture.contains(mne::Log::Level::Warning, "InvLCMV::makeLCMV - Forward solution has no gain matrix!"), capture.dump().c_str());
-    FiffCov smallCov = m_dataCov;
+    Covariance smallCov = m_dataCov;
     smallCov.data = smallCov.data.topLeftCorner(10, 10).eval(); // resizing frees the block being read
     capture.clear();
     QVERIFY(!InvLCMV::makeLCMV(m_info, m_fwd, smallCov, 0.05, m_noiseCov).isValid());

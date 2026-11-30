@@ -3,14 +3,14 @@
  * SPDX-License-Identifier: BSD-3-Clause
  * Copyright (c) 2017-2026 MNE-CPP Authors
  *
- * @file     test_fiff_cov.cpp
+ * @file     test_core_covariance.cpp
  * @author   Gabriel Motta <gabrielbenmotta@gmail.com>;
  *           Christoph Dinh <christoph.dinh@mne-cpp.org>;
  *           Lars Debor <Lars.Debor@tu-ilmenau.de>;
  *           Lorenz Esch <lorenz.esch@tu-ilmenau.de>
  * @since    0.1.0
  * @date     April, 2017
- * @brief    Test for I/O of a FiffCov
+ * @brief    Test for I/O of a Covariance
  */
 
 //=============================================================================================================
@@ -19,7 +19,8 @@
 
 #include <mne/base/log.h>
 #include <mne/base/string_utils.h>
-#include <mne/fiff/fiff_cov.h>
+#include <mne/core/covariance.h>
+#include <mne/fiff/fiff_cov_io.h>
 #include <mne/core/raw.h>
 #include <mne/core/evoked_set.h>
 #include <mne/math/matrix_io.h>
@@ -122,17 +123,17 @@ std::vector<int> uniqueEventCodes(const MatrixXi& events, int maxCodes = -1)
 
 //=============================================================================================================
 /**
- * DECLARE CLASS TestFiffCov
+ * DECLARE CLASS TestCoreCovariance
  *
- * @brief The TestFiffCov class provides covariance reading verification tests
+ * @brief The TestCoreCovariance class provides covariance reading verification tests
  *
  */
-class TestFiffCov : public QObject
+class TestCoreCovariance : public QObject
 {
     Q_OBJECT
 
 public:
-    TestFiffCov();
+    TestCoreCovariance();
 
 private slots:
     void initTestCase();
@@ -150,24 +151,24 @@ private slots:
 private:
     double dEpsilon;
 
-    FiffCov covLoaded;
-    FiffCov covResult;
+    Covariance covLoaded;
+    Covariance covResult;
 };
 
 //=============================================================================================================
 
-TestFiffCov::TestFiffCov()
+TestCoreCovariance::TestCoreCovariance()
 : dEpsilon(0.000001)
 {
 }
 
 //=============================================================================================================
 
-void TestFiffCov::initTestCase()
+void TestCoreCovariance::initTestCase()
 {
     Log::debug("Epsilon {}", dEpsilon);
     //Read the results produced with MNE-CPP
-    covLoaded = FiffCov((QCoreApplication::applicationDirPath() + "/../resources/data/mne-cpp-test-data/MEG/sample/sample_audvis-cov.fif").toStdU16String());
+    covLoaded = read_cov((QCoreApplication::applicationDirPath() + "/../resources/data/mne-cpp-test-data/MEG/sample/sample_audvis-cov.fif").toStdU16String()).value();
 
     //Read the result data produced with mne_matlab
     MatrixXd data;
@@ -182,7 +183,7 @@ void TestFiffCov::initTestCase()
 
 //=============================================================================================================
 
-void TestFiffCov::compareData()
+void TestCoreCovariance::compareData()
 {
     //Make the values a little bit bigger
     MatrixXd mDataDiff = covResult.data * 1000000 - covLoaded.data * 1000000;
@@ -197,35 +198,35 @@ void TestFiffCov::compareData()
 
 //=============================================================================================================
 
-void TestFiffCov::compareKind()
+void TestCoreCovariance::compareKind()
 {
     QVERIFY(covResult.kind == covLoaded.kind);
 }
 
 //=============================================================================================================
 
-void TestFiffCov::compareDiag()
+void TestCoreCovariance::compareDiag()
 {
     QVERIFY(covResult.diag == covLoaded.diag);
 }
 
 //=============================================================================================================
 
-void TestFiffCov::compareDim()
+void TestCoreCovariance::compareDim()
 {
     QVERIFY(covResult.dim == covLoaded.dim);
 }
 
 //=============================================================================================================
 
-void TestFiffCov::compareNfree()
+void TestCoreCovariance::compareNfree()
 {
     QVERIFY(covResult.nfree == covLoaded.nfree);
 }
 
 //=============================================================================================================
 
-void TestFiffCov::computeFromEpochs_sampleRaw()
+void TestCoreCovariance::computeFromEpochs_sampleRaw()
 {
     QFile rawFile(sampleDataPath() + "/sample_audvis_trunc_raw.fif");
     if (!rawFile.exists()) {
@@ -239,15 +240,15 @@ void TestFiffCov::computeFromEpochs_sampleRaw()
     const std::vector<int> codes = uniqueEventCodes(events, 4);
     QVERIFY(!codes.empty());
 
-    const FiffCov cov = FiffCov::compute_from_epochs(raw,
-                                                     events,
-                                                     codes,
-                                                     -0.2f,
-                                                     0.0f,
-                                                     -0.2f,
-                                                     0.0f,
-                                                     true,
-                                                     true);
+    const Covariance cov = Covariance::compute_from_epochs(raw,
+                                                           events,
+                                                           codes,
+                                                           -0.2f,
+                                                           0.0f,
+                                                           -0.2f,
+                                                           0.0f,
+                                                           true,
+                                                           true);
 
     QVERIFY(!cov.empty());
     QCOMPARE(cov.dim, raw.info.nchan);
@@ -258,7 +259,7 @@ void TestFiffCov::computeFromEpochs_sampleRaw()
 
 //=============================================================================================================
 
-void TestFiffCov::computeFromEpochs_matchesPython_data()
+void TestCoreCovariance::computeFromEpochs_matchesPython_data()
 {
     // mne.compute_covariance(mne.Epochs(raw, find_events(raw), event_id=codes, tmin, tmax, baseline, proj=False,
     // reject) with events shifted by round(delay * sfreq), keep_sample_mean=not removeMean, method="empirical",
@@ -284,7 +285,7 @@ void TestFiffCov::computeFromEpochs_matchesPython_data()
                                    << Vector3d(1.9540370059529494e-30, 8.784207369943824e-18, -2.2173673269083468e-25) << 1.4230782369752743e-08;
 }
 
-void TestFiffCov::computeFromEpochs_matchesPython()
+void TestCoreCovariance::computeFromEpochs_matchesPython()
 {
     QFETCH(std::vector<int>, codes);
     QFETCH(float, tmin);
@@ -307,7 +308,7 @@ void TestFiffCov::computeFromEpochs_matchesPython()
     RejectionParams rej; // 0 turns a limit off; only the EEG one is under test
     rej.megGradReject = rej.megMagReject = rej.eegReject = rej.eogReject = 0.0f;
     rej.eegReject = static_cast<float>(eegReject);
-    const FiffCov cov = FiffCov::compute_from_epochs(raw, events, codes, tmin, tmax, tmin, bmax, baseline, removeMean, 0, delay, eegReject > 0.0 ? &rej : nullptr);
+    const Covariance cov = Covariance::compute_from_epochs(raw, events, codes, tmin, tmax, tmin, bmax, baseline, removeMean, 0, delay, eegReject > 0.0 ? &rej : nullptr);
     QCOMPARE(cov.nfree, nfree);
     const int i = mne::index_of(cov.names, "MEG 0113");
     const int e = mne::index_of(cov.names, "EEG 001");
@@ -318,7 +319,7 @@ void TestFiffCov::computeFromEpochs_matchesPython()
 
 //=============================================================================================================
 
-void TestFiffCov::saveRoundTrip_computedCovariance()
+void TestCoreCovariance::saveRoundTrip_computedCovariance()
 {
     QFile rawFile(sampleDataPath() + "/sample_audvis_trunc_raw.fif");
     if (!rawFile.exists()) {
@@ -332,24 +333,24 @@ void TestFiffCov::saveRoundTrip_computedCovariance()
     const std::vector<int> codes = uniqueEventCodes(events, 4);
     QVERIFY(!codes.empty());
 
-    const FiffCov cov = FiffCov::compute_from_epochs(raw,
-                                                     events,
-                                                     codes,
-                                                     -0.2f,
-                                                     0.0f,
-                                                     -0.2f,
-                                                     0.0f,
-                                                     true,
-                                                     true);
+    const Covariance cov = Covariance::compute_from_epochs(raw,
+                                                           events,
+                                                           codes,
+                                                           -0.2f,
+                                                           0.0f,
+                                                           -0.2f,
+                                                           0.0f,
+                                                           true,
+                                                           true);
     QVERIFY(!cov.empty());
 
     QTemporaryDir tempDir;
     QVERIFY(tempDir.isValid());
 
     const std::string outPath = (tempDir.path() + "/computed-cov.fif").toStdString();
-    QVERIFY(cov.save(outPath));
+    QVERIFY(write_cov(outPath, cov));
 
-    const auto roundTrip = FiffCov::read(outPath);
+    const auto roundTrip = read_cov(outPath);
     QVERIFY(roundTrip);
     QVERIFY(!roundTrip->empty());
     QCOMPARE(roundTrip->dim, cov.dim);
@@ -357,22 +358,22 @@ void TestFiffCov::saveRoundTrip_computedCovariance()
     QVERIFY(roundTrip->data.isApprox(cov.data, 1e-9));
 
     // A raw file is FIFF but holds no covariance.
-    const auto noCov = FiffCov::read(rawFile.fileName().toStdString());
+    const auto noCov = read_cov(rawFile.fileName().toStdString());
     QVERIFY(!noCov);
     QCOMPARE(noCov.error().code, mne::ErrorCode::NotFound);
     QVERIFY(std::string_view(noCov.error().what()).contains(rawFile.fileName().toStdString()));
-    QVERIFY_THROWS_EXCEPTION(mne::Error, FiffCov(rawFile.fileName().toStdU16String()));
-    const auto missing = FiffCov::read(tempDir.filePath("missing-cov.fif").toStdString());
+    QVERIFY_THROWS_EXCEPTION(mne::Error, read_cov(rawFile.fileName().toStdU16String()).value());
+    const auto missing = read_cov(tempDir.filePath("missing-cov.fif").toStdString());
     QVERIFY(!missing);
     QCOMPARE(missing.error().code, mne::ErrorCode::Io);
-    const auto unwritable = cov.save(tempDir.filePath("no/dir/cov.fif").toStdString());
+    const auto unwritable = write_cov(tempDir.filePath("no/dir/cov.fif").toStdString(), cov);
     QVERIFY(!unwritable);
     QCOMPARE(unwritable.error().code, mne::ErrorCode::Io);
 }
 
 //=============================================================================================================
 
-void TestFiffCov::cleanupTestCase()
+void TestCoreCovariance::cleanupTestCase()
 {
 }
 
@@ -380,5 +381,5 @@ void TestFiffCov::cleanupTestCase()
 // MAIN
 //=============================================================================================================
 
-QTEST_GUILESS_MAIN(TestFiffCov)
-#include "test_fiff_cov.moc"
+QTEST_GUILESS_MAIN(TestCoreCovariance)
+#include "test_core_covariance.moc"

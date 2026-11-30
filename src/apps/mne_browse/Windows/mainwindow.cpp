@@ -29,6 +29,7 @@
 #include <mne/base/thread_pool.h>
 #include <mne/viz/backends/qt/viewers/helpers/channeldatamodel.h>
 #include <mne/fiff/fiff_raw_io.h>
+#include <mne/fiff/fiff_cov_io.h>
 
 //=============================================================================================================
 // QT INCLUDES
@@ -218,9 +219,9 @@ void applySessionFilterToEpochList(mne::MNEEpochDataList& epochList,
     }
 }
 
-mne::FiffCov computeCovarianceFromEpochLists(const QList<mne::MNEEpochDataList>& epochLists,
-                                             const mne::Info& info,
-                                             bool removeMean)
+mne::Covariance computeCovarianceFromEpochLists(const QList<mne::MNEEpochDataList>& epochLists,
+                                                const mne::Info& info,
+                                                bool removeMean)
 {
     std::vector<std::vector<Eigen::MatrixXd>> epochs;
     epochs.reserve(static_cast<std::size_t>(epochLists.size()));
@@ -232,7 +233,7 @@ mne::FiffCov computeCovarianceFromEpochLists(const QList<mne::MNEEpochDataList>&
                 codeEpochs.push_back(epoch->epoch);
         }
     }
-    return mne::FiffCov::compute_from_epochs(epochs, info, removeMean);
+    return mne::Covariance::compute_from_epochs(epochs, info, removeMean);
 }
 
 bool writeFilteredRawFile(const QString& rawFilePath,
@@ -2884,7 +2885,7 @@ void MainWindow::openProject()
 
     // Load additional files that auto-discovery might miss
     if (!covPath.isEmpty() && QFileInfo::exists(covPath)) {
-        const auto cov = mne::FiffCov::read(covPath.toStdU16String());
+        const auto cov = mne::read_cov(covPath.toStdU16String());
         if (cov && !cov->empty()) {
             m_qCovFile.setFileName(covPath);
             m_covariance = *cov;
@@ -4174,7 +4175,7 @@ void MainWindow::computeCovariance()
 
     const QSharedPointer<SessionFilter> activeFilter = m_pDataWindow->activeSessionFilter();
     const bool useSessionFilter = activeFilter && activeFilter->isValid();
-    mne::FiffCov covariance;
+    mne::Covariance covariance;
     if (useSessionFilter) {
         QList<mne::MNEEpochDataList> epochLists;
         for (int eventCode : selectedEventCodes) {
@@ -4204,15 +4205,15 @@ void MainWindow::computeCovariance()
                                                      raw.info,
                                                      removeMean);
     } else {
-        covariance = mne::FiffCov::compute_from_epochs(raw,
-                                                       events,
-                                                       std::vector<int>(selectedEventCodes.begin(), selectedEventCodes.end()),
-                                                       tmin,
-                                                       tmax,
-                                                       baselineFrom,
-                                                       baselineTo,
-                                                       applyBaseline,
-                                                       removeMean);
+        covariance = mne::Covariance::compute_from_epochs(raw,
+                                                          events,
+                                                          std::vector<int>(selectedEventCodes.begin(), selectedEventCodes.end()),
+                                                          tmin,
+                                                          tmax,
+                                                          baselineFrom,
+                                                          baselineTo,
+                                                          applyBaseline,
+                                                          removeMean);
     }
 
     QApplication::restoreOverrideCursor();
@@ -4297,7 +4298,7 @@ void MainWindow::loadCovariance()
         return;
     }
 
-    const auto read = mne::FiffCov::read(filename.toStdU16String());
+    const auto read = mne::read_cov(filename.toStdU16String());
     if (!read || read->empty()) {
         QMessageBox::warning(this,
                              "Load Covariance",
@@ -4305,7 +4306,7 @@ void MainWindow::loadCovariance()
                                  .arg(filename, read ? QStringLiteral("the covariance is empty") : QString::fromUtf8(read.error().what())));
         return;
     }
-    const mne::FiffCov& covariance = *read;
+    const mne::Covariance& covariance = *read;
 
     if (m_qCovFile.isOpen()) {
         m_qCovFile.close();
@@ -4361,7 +4362,7 @@ void MainWindow::saveCovariance()
     }
     m_qCovFile.setFileName(filename);
 
-    if (m_covariance.save(filename.toStdU16String())) {
+    if (mne::write_cov(filename.toStdU16String(), m_covariance)) {
         mne::Log::info("Fiff covariance data file {} saved.", filename.toStdString());
         setWindowStatus();
     } else {

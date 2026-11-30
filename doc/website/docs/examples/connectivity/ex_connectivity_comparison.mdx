@@ -438,7 +438,7 @@ int main(int argc, char* argv[])
     FsSurfaceSet tSurfSetInflated(sSubj.toStdString(), 2, "inflated", sSubjDir.toStdU16String());
     FsAnnotationSet tAnnotSet(sSubj.toStdString(), 2, sAnnotType.toStdString(), sSubjDir.toStdU16String());
 
-    FiffCov noise_cov(sCov.toStdString());
+    Covariance noise_cov(sCov.toStdString());
 
     bool keep_comp = false;
     fiff_int_t dest_comp = 0;

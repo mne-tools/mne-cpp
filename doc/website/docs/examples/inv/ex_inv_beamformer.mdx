@@ -108,7 +108,7 @@ The documented classes this example uses most:
 #include <mne/inv/rap_music/inv_rap_music.h>
 #include <mne/inv/rap_music/inv_trap_music.h>
 #include <mne/mne/mne_forward_solution.h>
-#include <mne/fiff/fiff_cov.h>
+#include <mne/core/covariance.h>
 #include <mne/core/evoked.h>
 #include <mne/fs/fs_label.h>
 #include <mne/fs/fs_surface.h>
@@ -433,7 +433,7 @@ int main(int argc, char* argv[])
     MNEForwardSolution fwd = MNEForwardSolution(QString(data + "/Result/ref-sample_audvis-meg-eeg-oct-6-fwd.fif").toStdU16String()).pick_regions({v1}).pick_channels(good);
     Evoked evoked = sample.pick_channels(good);
     const Info info = evoked.info;
-    const FiffCov noiseCov = FiffCov((data + "/MEG/sample/sample_audvis-cov.fif").toStdString()).pick_channels(good).prepare_noise_cov(info, good);
+    const Covariance noiseCov = Covariance((data + "/MEG/sample/sample_audvis-cov.fif").toStdString()).pick_channels(good).prepare_noise_cov(info, good);
 
     // 20 nAm at V1 source 10 and 30 nAm at source 50, both along z.
     const MatrixXd& G = fwd.sol.data;
@@ -441,7 +441,7 @@ int main(int argc, char* argv[])
     const VectorXd g2 = G.col(3 * 50 + 2) * 30e-9;
 
     //! [inv_lcmv_usage]
-    FiffCov dataCov = noiseCov; // noise plus the two sources
+    Covariance dataCov = noiseCov; // noise plus the two sources
     dataCov.data += g1 * g1.transpose() + g2 * g2.transpose();
     const InvBeamformer lcmv = InvLCMV::makeLCMV(info, fwd, dataCov, 0.05, noiseCov,
                                                  BeamformerPickOri::MaxPower, BeamformerWeightNorm::UnitNoiseGain);

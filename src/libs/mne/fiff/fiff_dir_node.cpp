@@ -18,7 +18,7 @@
  * @ref FiffDirNode::make_dir_tree assembles the tree once after the
  * directory tag is parsed; @ref dir_tree_find drives every higher-level
  * reader (@ref Info, @ref Raw, @ref Evoked,
- * @ref FiffCov, ...) to its block of interest.
+ * @ref Covariance, ...) to its block of interest.
  */
 
 //=============================================================================================================

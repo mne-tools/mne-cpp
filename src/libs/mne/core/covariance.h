@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: BSD-3-Clause
  * Copyright (c) 2012-2026 MNE-CPP Authors
  *
- * @file     fiff_cov.h
+ * @file     covariance.h
  * @author   Matti Hamalainen <msh@nmr.mgh.harvard.edu>;
  *           Christoph Dinh <christoph.dinh@mne-cpp.org>;
  *           Christof Pieloth <pieloth@labp.htwk-leipzig.de>;
@@ -12,32 +12,30 @@
  *           Gabriel Motta <gabrielbenmotta@gmail.com>
  * @since    0.1.0
  * @date     October 2012
- * @brief    Noise / data covariance matrix as stored under FIFFB_MNE_COV, with channel names, kind, projector list and rank info.
+ * @brief    Noise / data covariance matrix with channel names, kind, projector list and rank info.
  *
- * @ref mne::FiffCov is the C++ counterpart of MNE-Python's @c mne.Covariance.
+ * @ref mne::Covariance is the C++ counterpart of MNE-Python's @c mne.Covariance.
  * It holds the (typically channel × channel) covariance matrix, the
  * channel-name list it is indexed by, the kind tag
  * (@c FIFFV_MNE_NOISE_COV / @c FIFFV_MNE_SOURCE_COV / ...), the diagonal
  * flag, the projector list that was active when the covariance was
  * estimated (@ref mne::Projection), the bad-channel list, the nfree degrees of
  * freedom and an optional pre-whitening eigendecomposition. The class is
- * what @ref mne::FiffStream reads from / writes to ``*-cov.fif`` files and
- * what the source-localization pipeline consumes to whiten the forward
- * gain matrix and the measurement data.
+ * what read_cov() and write_cov() in @c fiff_cov_io.h read from / write to
+ * ``*-cov.fif`` files and what the source-localization pipeline consumes to
+ * whiten the forward gain matrix and the measurement data.
  */
 
-#ifndef FIFF_COV_H
-#define FIFF_COV_H
+#ifndef CORE_COVARIANCE_H
+#define CORE_COVARIANCE_H
 
 //=============================================================================================================
 // INCLUDES
 //=============================================================================================================
 
-#include "fiff_global.h"
-#include <mne/core/projection.h>
-#include "fiff_types.h"
-#include <mne/core/info.h>
-#include <mne/base/error.h>
+#include "core_global.h"
+#include "info.h"
+#include "projection.h"
 
 //=============================================================================================================
 // EIGEN INCLUDES
@@ -50,8 +48,6 @@
 //=============================================================================================================
 
 #include <vector>
-#include <expected>
-#include <filesystem>
 #include <memory>
 #include <cstdint>
 
@@ -73,39 +69,21 @@ struct RejectionParams;
 /**
  * @brief FIFF noise / data covariance: matrix, channel names, kind, applied projectors, bads, dof and optional whitening eigendecomposition.
  *
- * Round-trips with ``*-cov.fif`` files and with @c mne.Covariance in
- * MNE-Python. Carries both the raw matrix and the metadata needed to
+ * The counterpart of @c mne.Covariance in MNE-Python; read_cov() and
+ * write_cov() round-trip it with ``*-cov.fif`` files. Carries both the raw matrix and the metadata needed to
  * regularize, project away SSP subspaces, and pre-whiten downstream
  * forward / inverse computations.
  *
  * @snippet ex_fiff_api/main.cpp fiff_cov_usage
  */
-class FIFFSHARED_EXPORT FiffCov
+class CORESHARED_EXPORT Covariance
 {
 public:
     //=========================================================================================================
     /**
      * Constructs the covariance data matrix.
      */
-    FiffCov();
-
-    //=========================================================================================================
-    /**
-     * Reads the noise covariance of a FIFF file, like read(); throws mne::Error if it cannot.
-     *
-     * @param[in] path   The file.
-     */
-    explicit FiffCov(const std::filesystem::path& path);
-
-    //=========================================================================================================
-    /**
-     * Reads the noise covariance stored in a FIFF file, like mne.read_cov.
-     *
-     * @param[in] path   The file.
-     *
-     * @return The covariance, or why the file holds none.
-     */
-    [[nodiscard]] static mne::Expected<FiffCov> read(const std::filesystem::path& path);
+    Covariance();
 
     //=========================================================================================================
     /**
@@ -132,7 +110,7 @@ public:
      *
      * @return Covariance solution restricted to selected channels.
      */
-    FiffCov pick_channels(const StringList& p_include = {}, const StringList& p_exclude = {});
+    Covariance pick_channels(const StringList& p_include = {}, const StringList& p_exclude = {});
 
     //=========================================================================================================
     /**
@@ -143,7 +121,7 @@ public:
      *
      * @return the prepared noise covariance matrix.
      */
-    FiffCov prepare_noise_cov(const Info& p_info, const StringList& p_chNames) const;
+    Covariance prepare_noise_cov(const Info& p_info, const StringList& p_chNames) const;
 
     //=========================================================================================================
     /**
@@ -161,7 +139,7 @@ public:
      *
      * @return the regularized covariance matrix.
      */
-    FiffCov regularize(const Info& p_info, double p_fMag = 0.1, double p_fGrad = 0.1, double p_fEeg = 0.1, bool p_bProj = true, StringList p_exclude = {}) const;
+    Covariance regularize(const Info& p_info, double p_fMag = 0.1, double p_fGrad = 0.1, double p_fEeg = 0.1, bool p_bProj = true, StringList p_exclude = {}) const;
 
     //=========================================================================================================
     /**
@@ -181,20 +159,20 @@ public:
      * @param[in] delay         Delay in seconds applied to the event sample before extracting the epoch (default: 0).
      * @param[in] rej           If given, epochs failing these limits (before baseline, as MNE-C compute_cov) are skipped.
      *
-     * @return The computed noise covariance matrix, or empty FiffCov on failure.
+     * @return The computed noise covariance matrix, or empty Covariance on failure.
      */
-    static FiffCov compute_from_epochs(const Raw& raw,
-                                       const Eigen::MatrixXi& events,
-                                       const std::vector<int>& eventCodes,
-                                       float tmin,
-                                       float tmax,
-                                       float bmin = 0.0f,
-                                       float bmax = 0.0f,
-                                       bool doBaseline = false,
-                                       bool removeMean = true,
-                                       unsigned int ignoreMask = 0,
-                                       float delay = 0.0f,
-                                       const RejectionParams* rej = nullptr);
+    static Covariance compute_from_epochs(const Raw& raw,
+                                          const Eigen::MatrixXi& events,
+                                          const std::vector<int>& eventCodes,
+                                          float tmin,
+                                          float tmax,
+                                          float bmin = 0.0f,
+                                          float bmax = 0.0f,
+                                          bool doBaseline = false,
+                                          bool removeMean = true,
+                                          unsigned int ignoreMask = 0,
+                                          float delay = 0.0f,
+                                          const RejectionParams* rej = nullptr);
 
     //=========================================================================================================
     /**
@@ -204,21 +182,11 @@ public:
      * @param[in] info          Measurement info whose channels the epoch rows are.
      * @param[in] removeMean    Whether to remove each group's average response (mne keep_sample_mean=False).
      *
-     * @return The computed noise covariance matrix, or empty FiffCov on failure.
+     * @return The computed noise covariance matrix, or empty Covariance on failure.
      */
-    static FiffCov compute_from_epochs(const std::vector<std::vector<Eigen::MatrixXd>>& epochs,
-                                       const Info& info,
-                                       bool removeMean = true);
-
-    //=========================================================================================================
-    /**
-     * Writes the covariance to a new FIFF file, like mne.Covariance.save.
-     *
-     * @param[in] path   Output file.
-     *
-     * @return Nothing, or why the file cannot be written.
-     */
-    [[nodiscard]] mne::Expected<void> save(const std::filesystem::path& path) const;
+    static Covariance compute_from_epochs(const std::vector<std::vector<Eigen::MatrixXd>>& epochs,
+                                          const Info& info,
+                                          bool removeMean = true);
 
     //=========================================================================================================
     /**
@@ -226,31 +194,31 @@ public:
      * weighting each by its degrees of freedom (nfree).
      *
      * @param[in] covs      List of covariance matrices to combine.
-     * @return The grand-average covariance matrix, or empty FiffCov if covs is empty.
+     * @return The grand-average covariance matrix, or empty Covariance if covs is empty.
      */
-    static FiffCov compute_grand_average(const std::vector<FiffCov>& covs);
+    static Covariance compute_grand_average(const std::vector<Covariance>& covs);
 
     //=========================================================================================================
     /**
      * overloading the stream out operator<<
      *
-     * @param[in] out           The stream to which the fiff covariance should be assigned to.
-     * @param[in] p_FiffCov     FiffCov which should be assigned to the stream.
+     * @param[in] out           The stream to which the covariance should be assigned to.
+     * @param[in] p_Cov     Covariance which should be assigned to the stream.
      *
-     * @return the stream with the attached fiff covariance matrix.
+     * @return the stream with the attached covariance matrix.
      */
-    friend std::ostream& operator<<(std::ostream& out, const mne::FiffCov& p_FiffCov);
+    friend std::ostream& operator<<(std::ostream& out, const mne::Covariance& p_Cov);
 
 public:
-    fiff_int_t kind;               /**< Covariance kind -> fiff_constants.h. */
+    std::int32_t kind;             /**< Covariance kind -> fiff_constants.h. */
     Eigen::VectorXi chClass;       /**< Channel classification vector. */
     bool diag;                     /**< If the covariance is stored in a diagonal order. */
-    fiff_int_t dim;                /**< Dimension of the covariance (dim x dim). */
+    std::int32_t dim;              /**< Dimension of the covariance (dim x dim). */
     StringList names;              /**< Channel names. */
     Eigen::MatrixXd data;          /**< Covariance data. */
     std::vector<Projection> projs; /**< List of available ssp projectors. */
     StringList bads;               /**< List of bad channels. */
-    fiff_int_t nfree;              /**< Number of degrees of freedom. */
+    std::int32_t nfree;            /**< Number of degrees of freedom. */
     Eigen::VectorXd eig;           /**< Vector of eigenvalues. */
     Eigen::MatrixXd eigvec;        /**< Matrix of eigenvectors (each row represents an eigenvector). */
 };
@@ -259,97 +227,97 @@ public:
 // INLINE DEFINITIONS
 //=============================================================================================================
 
-inline bool FiffCov::empty() const
+inline bool Covariance::empty() const
 {
     return this->dim <= -1;
 }
 
 //=============================================================================================================
 
-inline std::ostream& operator<<(std::ostream& out, const mne::FiffCov& p_FiffCov)
+inline std::ostream& operator<<(std::ostream& out, const mne::Covariance& p_Cov)
 {
     bool t_bIsShort = true;
     out << "#### Fiff Covariance ####\n";
-    out << "\tKind: " << p_FiffCov.kind << std::endl;
-    out << "\tdiag: " << p_FiffCov.diag << std::endl;
-    out << "\tdim: " << p_FiffCov.dim << std::endl;
-    out << "\tnames " << p_FiffCov.names.size() << ":\n\t";
+    out << "\tKind: " << p_Cov.kind << std::endl;
+    out << "\tdiag: " << p_Cov.diag << std::endl;
+    out << "\tdim: " << p_Cov.dim << std::endl;
+    out << "\tnames " << p_Cov.names.size() << ":\n\t";
 
     if (t_bIsShort) {
-        const int nchan = std::min(static_cast<int>(p_FiffCov.names.size()), 6);
+        const int nchan = std::min(static_cast<int>(p_Cov.names.size()), 6);
         for (std::int32_t i = 0; i < nchan / 2; ++i)
-            out << p_FiffCov.names[i].c_str() << " ";
+            out << p_Cov.names[i].c_str() << " ";
         out << "... ";
-        for (std::int32_t i = static_cast<int>(p_FiffCov.names.size()) - nchan / 2; i < static_cast<int>(p_FiffCov.names.size()); ++i)
-            out << p_FiffCov.names[i].c_str() << " ";
+        for (std::int32_t i = static_cast<int>(p_Cov.names.size()) - nchan / 2; i < static_cast<int>(p_Cov.names.size()); ++i)
+            out << p_Cov.names[i].c_str() << " ";
         out << std::endl;
     }
 
-    out << "\tdata " << p_FiffCov.data.rows() << " x " << p_FiffCov.data.cols() << ":\n\t";
+    out << "\tdata " << p_Cov.data.rows() << " x " << p_Cov.data.cols() << ":\n\t";
     if (t_bIsShort) {
-        Eigen::Index nrows = p_FiffCov.data.rows() > 6 ? 6 : p_FiffCov.data.rows();
-        Eigen::Index ncols = p_FiffCov.data.cols() > 6 ? 6 : p_FiffCov.data.cols();
+        Eigen::Index nrows = p_Cov.data.rows() > 6 ? 6 : p_Cov.data.rows();
+        Eigen::Index ncols = p_Cov.data.cols() > 6 ? 6 : p_Cov.data.cols();
         for (Eigen::Index i = 0; i < nrows / 2; ++i) {
             for (Eigen::Index j = 0; j < ncols / 2; ++j)
-                out << p_FiffCov.data(i, j) << " ";
+                out << p_Cov.data(i, j) << " ";
             out << "... ";
-            for (Eigen::Index j = p_FiffCov.data.cols() - ncols / 2; j < p_FiffCov.data.cols(); ++j)
-                out << p_FiffCov.data(i, j) << " ";
+            for (Eigen::Index j = p_Cov.data.cols() - ncols / 2; j < p_Cov.data.cols(); ++j)
+                out << p_Cov.data(i, j) << " ";
             out << "\n\t";
         }
         out << "...\n\t";
-        for (Eigen::Index i = p_FiffCov.data.rows() - nrows / 2; i < p_FiffCov.data.rows(); ++i) {
+        for (Eigen::Index i = p_Cov.data.rows() - nrows / 2; i < p_Cov.data.rows(); ++i) {
             for (Eigen::Index j = 0; j < ncols / 2; ++j)
-                out << p_FiffCov.data(i, j) << " ";
+                out << p_Cov.data(i, j) << " ";
             out << "... ";
-            for (Eigen::Index j = p_FiffCov.data.cols() - ncols / 2; j < p_FiffCov.data.cols(); ++j)
-                out << p_FiffCov.data(i, j) << " ";
+            for (Eigen::Index j = p_Cov.data.cols() - ncols / 2; j < p_Cov.data.cols(); ++j)
+                out << p_Cov.data(i, j) << " ";
             out << "\n\t";
         }
         out << "\n";
     }
     //Projectors
-    out << "\tprojectors " << p_FiffCov.projs.size() << ":\n";
-    for (Eigen::Index i = 0; i < std::ssize(p_FiffCov.projs); ++i)
-        out << "\t" << p_FiffCov.projs[i];
+    out << "\tprojectors " << p_Cov.projs.size() << ":\n";
+    for (Eigen::Index i = 0; i < std::ssize(p_Cov.projs); ++i)
+        out << "\t" << p_Cov.projs[i];
 
     //Bads
-    out << "\tbads " << p_FiffCov.bads.size() << ":\n\t";
-    for (Eigen::Index i = 0; i < static_cast<int>(p_FiffCov.bads.size()); ++i)
-        out << p_FiffCov.bads[i].c_str() << " ";
+    out << "\tbads " << p_Cov.bads.size() << ":\n\t";
+    for (Eigen::Index i = 0; i < static_cast<int>(p_Cov.bads.size()); ++i)
+        out << p_Cov.bads[i].c_str() << " ";
 
-    out << "\n\tfree: " << p_FiffCov.nfree << std::endl;
+    out << "\n\tfree: " << p_Cov.nfree << std::endl;
 
-    out << "\teig " << p_FiffCov.eig.size() << ":\n\t";
+    out << "\teig " << p_Cov.eig.size() << ":\n\t";
     if (t_bIsShort) {
-        Eigen::Index nrows = p_FiffCov.eig.size() > 6 ? 6 : p_FiffCov.eig.size();
+        Eigen::Index nrows = p_Cov.eig.size() > 6 ? 6 : p_Cov.eig.size();
         for (Eigen::Index i = 0; i < nrows / 2; ++i)
-            out << p_FiffCov.eig[i] << " ";
+            out << p_Cov.eig[i] << " ";
         out << "... ";
-        for (Eigen::Index i = p_FiffCov.eig.size() - nrows / 2; i < p_FiffCov.eig.size(); ++i)
-            out << p_FiffCov.eig[i] << " ";
+        for (Eigen::Index i = p_Cov.eig.size() - nrows / 2; i < p_Cov.eig.size(); ++i)
+            out << p_Cov.eig[i] << " ";
         out << "\n\t";
     }
 
-    out << "\n\teigvec " << p_FiffCov.eigvec.rows() << " x " << p_FiffCov.eigvec.cols() << ":\n\t";
+    out << "\n\teigvec " << p_Cov.eigvec.rows() << " x " << p_Cov.eigvec.cols() << ":\n\t";
     if (t_bIsShort) {
-        Eigen::Index nrows = p_FiffCov.eigvec.rows() > 6 ? 6 : p_FiffCov.eigvec.rows();
-        Eigen::Index ncols = p_FiffCov.eigvec.cols() > 6 ? 6 : p_FiffCov.eigvec.cols();
+        Eigen::Index nrows = p_Cov.eigvec.rows() > 6 ? 6 : p_Cov.eigvec.rows();
+        Eigen::Index ncols = p_Cov.eigvec.cols() > 6 ? 6 : p_Cov.eigvec.cols();
         for (Eigen::Index i = 0; i < nrows / 2; ++i) {
             for (Eigen::Index j = 0; j < ncols / 2; ++j)
-                out << p_FiffCov.eigvec(i, j) << " ";
+                out << p_Cov.eigvec(i, j) << " ";
             out << "... ";
-            for (Eigen::Index j = p_FiffCov.eigvec.cols() - ncols / 2; j < p_FiffCov.eigvec.cols(); ++j)
-                out << p_FiffCov.eigvec(i, j) << " ";
+            for (Eigen::Index j = p_Cov.eigvec.cols() - ncols / 2; j < p_Cov.eigvec.cols(); ++j)
+                out << p_Cov.eigvec(i, j) << " ";
             out << "\n\t";
         }
         out << "...\n\t";
-        for (Eigen::Index i = p_FiffCov.eigvec.rows() - nrows / 2; i < p_FiffCov.eigvec.rows(); ++i) {
+        for (Eigen::Index i = p_Cov.eigvec.rows() - nrows / 2; i < p_Cov.eigvec.rows(); ++i) {
             for (Eigen::Index j = 0; j < ncols / 2; ++j)
-                out << p_FiffCov.eigvec(i, j) << " ";
+                out << p_Cov.eigvec(i, j) << " ";
             out << "... ";
-            for (Eigen::Index j = p_FiffCov.eigvec.cols() - ncols / 2; j < p_FiffCov.eigvec.cols(); ++j)
-                out << p_FiffCov.eigvec(i, j) << " ";
+            for (Eigen::Index j = p_Cov.eigvec.cols() - ncols / 2; j < p_Cov.eigvec.cols(); ++j)
+                out << p_Cov.eigvec(i, j) << " ";
             out << "\n\t";
         }
         out << "\n";
@@ -358,4 +326,4 @@ inline std::ostream& operator<<(std::ostream& out, const mne::FiffCov& p_FiffCov
 }
 } // NAMESPACE
 
-#endif // FIFF_COV_H
+#endif // CORE_COVARIANCE_H

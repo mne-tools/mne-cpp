@@ -19,7 +19,8 @@
 #include <mne/core/named_matrix.h>
 #include <mne/core/channel_info.h>
 #include <mne/core/raw.h>
-#include <mne/fiff/fiff_cov.h>
+#include <mne/core/covariance.h>
+#include <mne/fiff/fiff_cov_io.h>
 #include <mne/core/evoked.h>
 #include <mne/core/evoked_set.h>
 #include <mne/fiff/fiff_evoked_io.h>
@@ -482,7 +483,7 @@ private slots:
     }
 
     //=========================================================================
-    // DATA-DRIVEN: FiffCov from file
+    // DATA-DRIVEN: Covariance from file
     //=========================================================================
     void data_cov_readAndPick()
     {
@@ -493,7 +494,7 @@ private slots:
         if (!file.exists())
             QSKIP("Covariance file not found");
 
-        FiffCov cov(path.toStdString());
+        Covariance cov = read_cov(path.toStdString()).value();
         QVERIFY(!cov.empty());
         QVERIFY(cov.data.rows() > 0);
         QCOMPARE(cov.data.rows(), cov.data.cols());
@@ -502,7 +503,7 @@ private slots:
         // Pick subset
         int nPick = std::min(30, static_cast<int>(cov.names.size()));
         StringList pickNames = StringList(cov.names.begin() + 0, cov.names.begin() + 0 + nPick);
-        FiffCov picked = cov.pick_channels(pickNames);
+        Covariance picked = cov.pick_channels(pickNames);
         QCOMPARE(picked.names.size(), nPick);
     }
 

@@ -28,7 +28,8 @@
 #include <Windows/virtualchannelwindow.h>
 #include <Views/rawview.h>
 #include <mne/viz/backends/qt/kit/surfaceview.h>
-#include <mne/fiff/fiff_cov.h>
+#include <mne/core/covariance.h>
+#include <mne/fiff/fiff_cov_io.h>
 #include <mne/core/evoked_set.h>
 #include <mne/fiff/fiff_evoked_io.h>
 #include <mne/core/raw.h>
@@ -349,7 +350,7 @@ void TestMneBrowseApp::computesAndSavesCovarianceLikePython()
 
     // Reference values produced by mne.compute_covariance(mne.Epochs(raw, find_events(raw, "STI 014"), all codes,
     // -0.2, 0.0, baseline=None, proj=False), keep_sample_mean=False, method="empirical", rank="full") (mne 1.11.0)
-    const mne::FiffCov cov(covPath.toStdString());
+    const mne::Covariance cov = mne::read_cov(covPath.toStdString()).value();
     QVERIFY(!cov.empty());
     QCOMPARE(cov.nfree, 1524);
     const int meg = static_cast<int>(mne::index_of(cov.names, "MEG 1332"));
@@ -584,7 +585,7 @@ void TestMneBrowseApp::exportsSourceEstimatesLikePython()
     {
         const mne::MNEForwardSolution fwd(fwdPath.toStdU16String());
         mne::MNEInverseOperator inv = mne::MNEInverseOperator::make_inverse_operator(
-            mne::read_raw_fif(rawPath.toStdString()).value().info, fwd, mne::FiffCov(covPath.toStdString()), 0.2f, 0.8f);
+            mne::read_raw_fif(rawPath.toStdString()).value().info, fwd, mne::read_cov(covPath.toStdString()).value(), 0.2f, 0.8f);
         QVERIFY(inv.write(invPath.toStdU16String()));
     }
 

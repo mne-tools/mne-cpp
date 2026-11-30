@@ -26,7 +26,8 @@
 
 #include <mne/fiff/fiff.h>
 #include <mne/core/info.h>
-#include <mne/fiff/fiff_cov.h>
+#include <mne/core/covariance.h>
+#include <mne/fiff/fiff_cov_io.h>
 #include <mne/core/raw.h>
 #include <mne/core/evoked.h>
 #include <mne/core/evoked_set.h>
@@ -579,7 +580,7 @@ private slots:
         fwd.sol.ncol = 12;
         fwd.sol.nrow = 10;
 
-        FiffCov orient_prior = fwd.compute_orient_prior(0.2f);
+        Covariance orient_prior = fwd.compute_orient_prior(0.2f);
         QVERIFY(orient_prior.data.cols() > 0 || orient_prior.data.rows() > 0);
     }
 
@@ -764,7 +765,7 @@ private slots:
 
         MNEForwardSolution fwd(path.toStdU16String());
         if (!fwd.empty()) {
-            FiffCov orientPrior = fwd.compute_orient_prior(0.2f);
+            Covariance orientPrior = fwd.compute_orient_prior(0.2f);
             QVERIFY(orientPrior.data.rows() > 0);
         }
     }
@@ -867,7 +868,7 @@ private slots:
     }
 
     //=========================================================================
-    // DATA-DRIVEN: FiffCov from real file
+    // DATA-DRIVEN: Covariance from real file
     //=========================================================================
     void data_noiseCov_readFromFile()
     {
@@ -878,7 +879,7 @@ private slots:
         if (!file.exists())
             QSKIP("Covariance file not found");
 
-        FiffCov cov(path.toStdString());
+        Covariance cov = read_cov(path.toStdString()).value();
         QVERIFY(!cov.empty());
         QVERIFY(cov.data.rows() > 0);
         QCOMPARE(cov.data.rows(), cov.data.cols());
@@ -894,13 +895,13 @@ private slots:
         if (!file.exists())
             QSKIP("Covariance file not found");
 
-        FiffCov cov(path.toStdString());
+        Covariance cov = read_cov(path.toStdString()).value();
         if (cov.empty())
             QSKIP("Failed to read cov");
 
         int nPick = std::min(30, static_cast<int>(cov.names.size()));
         StringList pickNames = StringList(cov.names.begin() + 0, cov.names.begin() + 0 + nPick);
-        FiffCov picked = cov.pick_channels(pickNames);
+        Covariance picked = cov.pick_channels(pickNames);
         QCOMPARE(picked.names.size(), nPick);
         QCOMPARE(picked.data.rows(), (Index)nPick);
     }
@@ -953,7 +954,7 @@ private slots:
             QSKIP("Required files not found");
 
         MNEForwardSolution fwd(fwdPath.toStdU16String());
-        FiffCov noiseCov(covPath.toStdString());
+        Covariance noiseCov = read_cov(covPath.toStdString()).value();
         Raw raw = read_raw_fif(rawPath.toStdString()).value();
 
         if (fwd.empty() || noiseCov.empty())

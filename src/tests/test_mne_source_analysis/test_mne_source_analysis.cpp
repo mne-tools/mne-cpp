@@ -10,7 +10,7 @@
  * @date     June, 2026
  *
  * @brief    Coverage tests for EvokedSet, Info, MNEInverseOperator,
- *           InvMinimumNorm, MNESourceSpaces, FiffCov, and MNENamedMatrix.
+ *           InvMinimumNorm, MNESourceSpaces, Covariance, and MNENamedMatrix.
  */
 
 #include <algorithm>
@@ -20,7 +20,8 @@
 #include <mne/base/string_utils.h>
 
 #include <mne/fiff/fiff.h>
-#include <mne/fiff/fiff_cov.h>
+#include <mne/core/covariance.h>
+#include <mne/fiff/fiff_cov_io.h>
 #include <mne/core/evoked.h>
 #include <mne/core/evoked_set.h>
 #include <mne/fiff/fiff_evoked_io.h>
@@ -253,54 +254,54 @@ private slots:
         QVERIFY(comp >= 0);
     }
 
-    // ── FiffCov ─────────────────────────────────────────────────────────────
+    // ── Covariance ─────────────────────────────────────────────────────────────
 
-    void testFiffCovRead()
+    void testCovarianceRead()
     {
         if (!QFile::exists(m_sCovFile))
             QSKIP("Cov file not found");
 
-        FiffCov cov(m_sCovFile.toStdString());
+        Covariance cov = read_cov(m_sCovFile.toStdString()).value();
         QVERIFY(!cov.empty());
         QVERIFY(cov.names.size() > 0);
     }
 
-    void testFiffCovPickChannels()
+    void testCovariancePickChannels()
     {
         if (!QFile::exists(m_sCovFile))
             QSKIP("Cov file not found");
 
-        FiffCov cov(m_sCovFile.toStdString());
+        Covariance cov = read_cov(m_sCovFile.toStdString()).value();
 
         StringList include;
         include.push_back("MEG 0111");
         include.push_back("MEG 0121");
         include.push_back("MEG 0131");
-        FiffCov picked = cov.pick_channels(include, {});
+        Covariance picked = cov.pick_channels(include, {});
         QCOMPARE(picked.names.size(), 3);
         QCOMPARE(picked.dim, 3);
     }
 
-    void testFiffCovRegularize()
+    void testCovarianceRegularize()
     {
         if (!QFile::exists(m_sCovFile) || !QFile::exists(m_sRawFile))
             QSKIP("Data not found");
 
-        FiffCov cov(m_sCovFile.toStdString());
+        Covariance cov = read_cov(m_sCovFile.toStdString()).value();
 
 
         Raw raw = read_raw_fif(m_sRawFile.toStdString()).value();
 
-        FiffCov regCov = cov.regularize(raw.info, 0.1, 0.1, 0.1, true, {});
+        Covariance regCov = cov.regularize(raw.info, 0.1, 0.1, 0.1, true, {});
         QCOMPARE(regCov.dim, cov.dim);
     }
 
-    void testFiffCovPrepareNoiseCov()
+    void testCovariancePrepareNoiseCov()
     {
         if (!QFile::exists(m_sCovFile) || !QFile::exists(m_sRawFile))
             QSKIP("Data not found");
 
-        FiffCov cov(m_sCovFile.toStdString());
+        Covariance cov = read_cov(m_sCovFile.toStdString()).value();
 
         Raw raw = read_raw_fif(m_sRawFile.toStdString()).value();
 
@@ -315,7 +316,7 @@ private slots:
         }
         QVERIFY2(!chNames.empty(), "No intersecting channels between cov and info");
 
-        FiffCov prepared = cov.prepare_noise_cov(raw.info, chNames);
+        Covariance prepared = cov.prepare_noise_cov(raw.info, chNames);
         // prepare_noise_cov may fail if channel projector dimensions don't match;
         // the important thing is exercising the code path for coverage
         if (prepared.dim >= 0) {
@@ -377,7 +378,7 @@ private slots:
 
         MNEForwardSolution fwd(m_sFwdFile.toStdU16String());
 
-        FiffCov cov(m_sCovFile.toStdString());
+        Covariance cov = read_cov(m_sCovFile.toStdString()).value();
 
         Raw raw = read_raw_fif(m_sRawFile.toStdString()).value();
 
@@ -394,7 +395,7 @@ private slots:
 
         MNEForwardSolution fwd(m_sFwdFile.toStdU16String());
 
-        FiffCov cov(m_sCovFile.toStdString());
+        Covariance cov = read_cov(m_sCovFile.toStdString()).value();
 
         Raw raw = read_raw_fif(m_sRawFile.toStdString()).value();
 
@@ -420,7 +421,7 @@ private slots:
 
         MNEForwardSolution fwd(m_sFwdFile.toStdU16String());
 
-        FiffCov cov(m_sCovFile.toStdString());
+        Covariance cov = read_cov(m_sCovFile.toStdString()).value();
 
         Raw raw = read_raw_fif(m_sRawFile.toStdString()).value();
 
@@ -447,7 +448,7 @@ private slots:
         MNEForwardSolution fwd(m_sFwdFile.toStdU16String());
 
         // Read cov
-        FiffCov cov(m_sCovFile.toStdString());
+        Covariance cov = read_cov(m_sCovFile.toStdString()).value();
 
         // Read raw for info
         Raw raw = read_raw_fif(m_sRawFile.toStdString()).value();
@@ -484,7 +485,7 @@ private slots:
 
         MNEForwardSolution fwd(m_sFwdFile.toStdU16String());
 
-        FiffCov cov(m_sCovFile.toStdString());
+        Covariance cov = read_cov(m_sCovFile.toStdString()).value();
 
         Raw raw = read_raw_fif(m_sRawFile.toStdString()).value();
 

@@ -30,6 +30,7 @@
 #include <mne/fiff/fiff_raw_io.h>
 #include <mne/fiff/fiff_evoked_io.h>
 #include <mne/fiff/fiff_events_io.h>
+#include <mne/fiff/fiff_cov_io.h>
 
 //=============================================================================================================
 // QT INCLUDES
@@ -511,7 +512,7 @@ void TestFiffRWR::readsFromAByteStream()
         QVERIFY(std::ranges::equal(tag->bytes(), pathTag->bytes()));
     }
 
-    FiffCov cov;
+    Covariance cov;
     QVERIFY(stream.read_cov(stream.dirtree(), FIFFV_MNE_NOISE_COV, cov));
     QCOMPARE(cov.dim, 366);
     byPath.close();
@@ -628,9 +629,9 @@ void TestFiffRWR::writersStable()
         QVERIFY(written.open(QIODevice::ReadOnly));
         bytes = written.readAll();
     } else if (writer == "cov") {
-        const FiffCov cov((meg + "sample_audvis-cov.fif").toStdString());
+        const Covariance cov = read_cov((meg + "sample_audvis-cov.fif").toStdString()).value();
         const QString path = m_tempDir.filePath("stable-cov.fif");
-        QVERIFY(cov.save(path.toStdString()));
+        QVERIFY(write_cov(path.toStdString(), cov));
         QFile written(path);
         QVERIFY(written.open(QIODevice::ReadOnly));
         bytes = written.readAll();

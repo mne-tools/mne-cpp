@@ -53,7 +53,7 @@
       "code_blocks": 8
     },
     "src/libs/mne/core": {
-      "markers": 4,
+      "markers": 5,
       "code_lines": 4,
       "code_blocks": 2
     },
@@ -63,9 +63,9 @@
       "code_blocks": 6
     },
     "src/libs/mne/fiff": {
-      "markers": 9,
-      "code_lines": 65,
-      "code_blocks": 32
+      "markers": 6,
+      "code_lines": 58,
+      "code_blocks": 27
     },
     "src/libs/mne/fs": {
       "markers": 0,

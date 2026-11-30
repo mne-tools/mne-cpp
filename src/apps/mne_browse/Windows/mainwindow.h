@@ -531,7 +531,7 @@ protected:
     QFile m_qEvokedFile;                       /**< Fiff event data file to read (set for convenience). */
     QFile m_qCovFile;                          /**< Fiff covariance file to write (set for convenience). */
     QFile m_qInverseOperatorFile;              /**< Inverse-operator fif file used for source-estimate export. */
-    mne::FiffCov m_covariance;                 /**< Last computed covariance matrix. */
+    mne::Covariance m_covariance;              /**< Last computed covariance matrix. */
     mne::MNEInverseOperator m_inverseOperator; /**< Last loaded inverse operator. */
 
     //Window widgets

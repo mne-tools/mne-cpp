@@ -427,7 +427,7 @@ void RtClustMne::updateRTC(mne::scan::Measurement::SPtr pMeasurement)
             if (this->isRunning()) {
                 // Only the newest covariance waits for the processing thread
                 QMutexLocker locker(&m_qMutex);
-                m_pNoiseCov = std::make_shared<FiffCov>(*pRTC->getValue());
+                m_pNoiseCov = std::make_shared<Covariance>(*pRTC->getValue());
                 m_bNewNoiseCov = true;
             }
         }
@@ -596,7 +596,7 @@ void RtClustMne::run()
             fwd = m_pFwd;
             sMethod = m_sMethod;
         }
-        std::shared_ptr<FiffCov> pNoiseCov;
+        std::shared_ptr<Covariance> pNoiseCov;
         if (m_pNoiseCov && (rebuild || m_bNewNoiseCov)) {
             pNoiseCov = m_pNoiseCov;
             m_bNewNoiseCov = false;
@@ -656,7 +656,7 @@ InvSourceEstimate RtClustMne::computeCmneInverse(const Evoked& evoked,
     }
 
     // The gain, the covariances and the data rows all belong to the operator's channels
-    const FiffCov& noiseCov = inverse.noise_covariance();
+    const Covariance& noiseCov = inverse.noise_covariance();
     std::vector<int> rows;
     for (const std::string& name : noiseCov.names) {
         rows.push_back(mne::channel_index(evoked.info.ch_names, name));

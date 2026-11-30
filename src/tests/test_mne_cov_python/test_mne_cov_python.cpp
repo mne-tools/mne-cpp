@@ -23,7 +23,7 @@
  *   sum(x ** 2 / diag(C))                                           # diagonal only
  *   sum(y ** 2 / diag(adhoc)), y = ev.data[:, 200]                  # grad 5e-13, mag 20e-15
  *
- * The precomputed-eigen and diagonal files are written by FiffCov and read
+ * The precomputed-eigen and diagonal files are written by Covariance and read
  * back through MNECovMatrix::read, so the reader's handling of
  * FIFF_MNE_COV_EIGENVALUES/EIGENVECTORS and FIFF_MNE_COV_DIAG is exercised too.
  */
@@ -35,7 +35,8 @@
 #include <mne/mne/mne_cov_matrix.h>
 #include <mne/base/string_utils.h>
 #include <mne/mne/mne_proj_op.h>
-#include <mne/fiff/fiff_cov.h>
+#include <mne/core/covariance.h>
+#include <mne/fiff/fiff_cov_io.h>
 #include <mne/core/evoked.h>
 #include <mne/fiff/fiff_constants.h>
 #include <mne/fiff/fiff_file.h>
@@ -174,7 +175,7 @@ void TestMneCovPython::readsHeader()
     QVERIFY(cov);
     QCOMPARE(cov->ncov, 366);
     QCOMPARE(cov->nfree, 15972);
-    // Name lists are read without spaces (see test_fiff_cov_python).
+    // Name lists are read without spaces (see test_core_covariance_python).
     QCOMPARE(cov->bads, StringList({"MEG 2443", "EEG 053"}));
     QVERIFY(!cov->is_diag());
     QVERIFY(cov->proj);
@@ -227,13 +228,13 @@ void TestMneCovPython::whitensProjected()
 
 void TestMneCovPython::readsPrecomputedEigen()
 {
-    FiffCov cov(m_covPath.toStdString());
-    FiffCov prepared = cov.pick_channels(m_names).prepare_noise_cov(m_evoked.info, m_names);
+    Covariance cov = read_cov(m_covPath.toStdString()).value();
+    Covariance prepared = cov.pick_channels(m_names).prepare_noise_cov(m_evoked.info, m_names);
     QCOMPARE(static_cast<int>(prepared.eig.size()), 305);
     prepared.projs.clear();
     prepared.bads.clear();
     const QString path = m_dir.filePath("eig-cov.fif");
-    QVERIFY(prepared.save(path.toStdString()));
+    QVERIFY(write_cov(path.toStdString(), prepared));
 
     auto read = MNECovMatrix::read(path.toStdU16String(), prepared.kind);
     QVERIFY(read);
@@ -256,7 +257,7 @@ void TestMneCovPython::readsPrecomputedEigen()
 
 void TestMneCovPython::readsDiagonal()
 {
-    FiffCov adHoc;
+    Covariance adHoc;
     adHoc.kind = FIFFV_MNE_NOISE_COV;
     adHoc.diag = true;
     adHoc.dim = static_cast<int>(m_names.size());
@@ -268,7 +269,7 @@ void TestMneCovPython::readsDiagonal()
         adHoc.data(k, 0) = sd * sd;
     }
     const QString path = m_dir.filePath("diag-cov.fif");
-    QVERIFY(adHoc.save(path.toStdString()));
+    QVERIFY(write_cov(path.toStdString(), adHoc));
 
     auto read = MNECovMatrix::read(path.toStdU16String(), FIFFV_MNE_NOISE_COV);
     QVERIFY(read);

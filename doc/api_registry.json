@@ -1177,14 +1177,14 @@
       "equivalence": "equivalent"
     },
     {
-      "name": "FiffCov",
-      "module": "fiff",
-      "header": "fiff/fiff_cov.h",
+      "name": "Covariance",
+      "module": "core",
+      "header": "core/covariance.h",
       "origin": "mne-c",
       "mne_c_tool": "libmne (mne_cov_matrix.c)",
       "mne_python": "mne.Covariance",
       "sklearn": null,
-      "test": "test_fiff_cov_python",
+      "test": "test_core_covariance_python",
       "example": "ex_fiff_api",
       "example_snippet": [
         "ex_fiff_api/main.cpp#fiff_cov_usage"
@@ -16977,9 +16977,9 @@
       {
         "python": "mne.make_ad_hoc_cov",
         "status": "implemented",
-        "mne_cpp": "FiffCov (ad-hoc)",
+        "mne_cpp": "Covariance (ad-hoc)",
         "note": "",
-        "test": "test_fiff_cov"
+        "test": "test_core_covariance"
       },
       {
         "python": "mne.make_bem_model",
@@ -17213,7 +17213,7 @@
       {
         "python": "mne.pick_channels_cov",
         "status": "implemented",
-        "mne_cpp": "FiffCov picking",
+        "mne_cpp": "Covariance picking",
         "note": "",
         "test": "test_inv_lcmv_python",
         "equivalence": "equivalent"
@@ -17559,9 +17559,9 @@
       {
         "python": "mne.read_cov",
         "status": "implemented",
-        "mne_cpp": "FiffCov::FiffCov(io)",
+        "mne_cpp": "read_cov",
         "note": "FIFF covariance I/O",
-        "test": "test_fiff_cov_python",
+        "test": "test_core_covariance_python",
         "equivalence": "equivalent"
       },
       {
@@ -18437,9 +18437,9 @@
       {
         "python": "mne.write_cov",
         "status": "implemented",
-        "mne_cpp": "FiffCov::write",
+        "mne_cpp": "write_cov",
         "note": "FIFF covariance I/O",
-        "test": "test_fiff_cov"
+        "test": "test_core_covariance"
       },
       {
         "python": "mne.write_events",
@@ -18703,10 +18703,10 @@
         ],
         "tools": [],
         "classes": [
-          "FiffCov"
+          "Covariance"
         ],
         "methods": [
-          "FiffCov::regularize"
+          "Covariance::regularize"
         ],
         "examples": [
           "ex_make_inverse_operator",

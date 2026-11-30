@@ -27,7 +27,8 @@
 #include <mne/fiff/fiff_constants.h>
 #include <mne/core/transform.h>
 #include <mne/core/transform_set.h>
-#include <mne/fiff/fiff_cov.h>
+#include <mne/core/covariance.h>
+#include <mne/fiff/fiff_cov_io.h>
 #include <mne/fiff/fiff_montage_io.h>
 #include <mne/core/dig_point_set.h>
 #include <mne/core/digitizer_data.h>
@@ -307,12 +308,12 @@ int main(int argc, char* argv[])
                  "Projection/NamedMatrix: PCA-v1 is 1 x 102 and inactive until activated");
 
     //! [fiff_cov_usage]
-    FiffCov cov((dir + "/sample_audvis-cov.fif").toStdString());
-    const FiffCov megCov = cov.pick_channels(StringList(info.ch_names.begin() + 0, info.ch_names.begin() + 0 + 306), cov.bads); // good MEG channels only
+    Covariance cov = read_cov((dir + "/sample_audvis-cov.fif").toStdString()).value();
+    const Covariance megCov = cov.pick_channels(StringList(info.ch_names.begin() + 0, info.ch_names.begin() + 0 + 306), cov.bads); // good MEG channels only
     //! [fiff_cov_usage]
     // mne.read_cov: dim 366, nfree 15972, 2 bads, 4 projectors, C[0, 0] = 2.272355891906954e-23
     ok &= expect(cov.dim == 366 && cov.nfree == 15972 && cov.bads.size() == 2 && cov.projs.size() == 4 && near(cov.data(0, 0), 2.272355891906954e-23) && megCov.dim == 305,
-                 "FiffCov: 366 channels, 15972 degrees of freedom, C[0,0] matches mne.read_cov");
+                 "Covariance: 366 channels, 15972 degrees of freedom, C[0,0] matches mne.read_cov");
 
     //! [fiff_events_usage]
     const Events events = Events::find_events(raw, "STI 014").value(); // rising edges, like mne.find_events

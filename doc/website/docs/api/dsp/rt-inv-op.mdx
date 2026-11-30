@@ -73,7 +73,7 @@ Rebuilds the operator for a new noise covariance.
 
 **Parameters:**
 
-- **noiseCov** : *const [FiffCov](/docs/api/fiff/fiff-cov) &*
+- **noiseCov** : *const [Covariance](/docs/api/fiff/fiff-cov) &*
   Noise covariance of the data.
 
 **Returns:**
@@ -110,7 +110,7 @@ Rebuilds the operator for a new noise covariance.
 
 **Returns:**
 
-- *const [FiffCov](/docs/api/fiff/fiff-cov) &* — The noise covariance of the operator's channels, projected and decomposed by `mne::FiffCov::prepare_noise_cov`; empty before an operator was built.
+- *const [Covariance](/docs/api/fiff/fiff-cov) &* — The noise covariance of the operator's channels, projected and decomposed by `mne::Covariance::prepare_noise_cov`; empty before an operator was built.
 
 ---
 

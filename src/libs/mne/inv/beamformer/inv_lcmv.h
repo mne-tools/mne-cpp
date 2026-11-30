@@ -34,7 +34,7 @@
 #include "../inv_source_estimate.h"
 #include "inv_beamformer.h"
 #include "inv_beamformer_settings.h"
-#include <mne/fiff/fiff_cov.h>
+#include <mne/core/covariance.h>
 
 //=============================================================================================================
 // STL INCLUDES
@@ -94,9 +94,9 @@ public:
      */
     static InvBeamformer makeLCMV(const mne::Info& info,
                                   const mne::MNEForwardSolution& forward,
-                                  const mne::FiffCov& dataCov,
+                                  const mne::Covariance& dataCov,
                                   double reg = 0.05,
-                                  const mne::FiffCov& noiseCov = mne::FiffCov(),
+                                  const mne::Covariance& noiseCov = mne::Covariance(),
                                   BeamformerPickOri pickOri = BeamformerPickOri::None,
                                   BeamformerWeightNorm weightNorm = BeamformerWeightNorm::UnitNoiseGain,
                                   bool reduceRank = false,
@@ -143,7 +143,7 @@ public:
      *
      * @return Source estimate where data column 0 contains power at each source.
      */
-    static InvSourceEstimate applyLCMVCov(const mne::FiffCov& dataCov,
+    static InvSourceEstimate applyLCMVCov(const mne::Covariance& dataCov,
                                           const InvBeamformer& filters);
 
     //=========================================================================================================
@@ -181,9 +181,9 @@ public:
     static Eigen::MatrixXd makeLCMVResolutionMatrix(
         const mne::MNEForwardSolution& forward,
         const mne::Info& info,
-        const mne::FiffCov& dataCov,
+        const mne::Covariance& dataCov,
         double reg = 0.05,
-        const mne::FiffCov& noiseCov = mne::FiffCov());
+        const mne::Covariance& noiseCov = mne::Covariance());
 
 private:
     /**

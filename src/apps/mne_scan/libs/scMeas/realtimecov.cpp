@@ -40,7 +40,7 @@ using namespace mne;
 
 RealTimeCov::RealTimeCov(QObject* parent)
 : Measurement(QMetaType::fromName("RealTimeCov::SPtr").id(), parent)
-, m_pFiffCov(std::make_shared<FiffCov>())
+, m_pCov(std::make_shared<Covariance>())
 , m_pInfo(std::make_shared<Info>())
 , m_bInitialized(false)
 {
@@ -54,10 +54,10 @@ RealTimeCov::~RealTimeCov()
 
 //=============================================================================================================
 
-std::shared_ptr<FiffCov>& RealTimeCov::getValue()
+std::shared_ptr<Covariance>& RealTimeCov::getValue()
 {
     QMutexLocker locker(&m_qMutex);
-    return m_pFiffCov;
+    return m_pCov;
 }
 
 //=============================================================================================================
@@ -76,11 +76,11 @@ std::shared_ptr<Info> RealTimeCov::getInfo()
 
 //=============================================================================================================
 
-void RealTimeCov::setValue(const FiffCov& v)
+void RealTimeCov::setValue(const Covariance& v)
 {
     m_qMutex.lock();
     //Store
-    *m_pFiffCov = v;
+    *m_pCov = v;
     m_bInitialized = true;
     m_qMutex.unlock();
 

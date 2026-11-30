@@ -22,7 +22,7 @@
 #include "rtclustmne_global.h"
 #include <scShared/Plugins/abstractalgorithm.h>
 #include <mne/base/circular_buffer.h>
-#include <mne/fiff/fiff_cov.h>
+#include <mne/core/covariance.h>
 #include <mne/core/evoked.h>
 #include <mne/inv/inv_source_estimate.h>
 
@@ -240,7 +240,7 @@ protected:
     std::shared_ptr<mne::CircularBuffer<Eigen::MatrixXd>> m_pCircularMatrixBuffer;                 /**< Holds incoming RealTimeMultiSampleArray data.*/
     std::shared_ptr<mne::CircularBuffer<mne::Evoked>> m_pCircularEvokedBuffer;                     /**< Holds incoming RealTimeMultiSampleArray data.*/
     std::shared_ptr<mne::MNEForwardSolution> m_pFwd;                                               /**< Forward solution. */
-    std::shared_ptr<mne::FiffCov> m_pNoiseCov;                                                     /**< Noise Covariance Matrix. */
+    std::shared_ptr<mne::Covariance> m_pNoiseCov;                                                  /**< Noise Covariance Matrix. */
     bool m_bNewNoiseCov = false;                                                                   /**< Whether m_pNoiseCov is newer than the operator. */
     std::shared_ptr<mne::FsAnnotationSet> m_pAnnotationSet;                                        /**< FsAnnotation set. */
     std::shared_ptr<mne::FsSurfaceSet> m_pSurfaceSet;                                              /**< FsSurface set. */

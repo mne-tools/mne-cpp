@@ -30,7 +30,7 @@ FsLabel v1;
 FsLabel::read((data + "/subjects/sample/label/lh.V1.label").toStdU16String(), v1);
 const std::filesystem::path fwdPath = (data + "/Result/ref-sample_audvis-meg-eeg-oct-6-fwd.fif").toStdU16String();
 const MNEForwardSolution fwd = MNEForwardSolution(fwdPath).pick_regions({v1}); // 70 sources x 3 orientations
-const FiffCov noiseCov((data + "/MEG/sample/sample_audvis-cov.fif").toStdString());
+const Covariance noiseCov((data + "/MEG/sample/sample_audvis-cov.fif").toStdString());
 const Evoked evoked((data + "/MEG/sample/sample_audvis-ave.fif").toStdU16String(), 0); // "Left Auditory"
 
 const MNEInverseOperator inverse = MNEInverseOperator::make_inverse_operator(evoked.info, fwd, noiseCov, 0.2f, 0.8f);
@@ -97,7 +97,7 @@ The clustering is done by using the provided annotations
 - **p_D** : *Eigen::MatrixXd &*
   The cluster operator.
 
-- **p_pNoise_cov** : *const [FiffCov](/docs/api/fiff/fiff-cov) &*
+- **p_pNoise_cov** : *const [Covariance](/docs/api/fiff/fiff-cov) &*
   Noise covariance used to whiten the gain matrix before clustering (optional).
 
 - **p_pInfo** : *const [Info](/docs/api/fiff/fiff-info) &*
@@ -123,7 +123,7 @@ Compute orientation prior.
 
 **Returns:**
 
-- *[FiffCov](/docs/api/fiff/fiff-cov)* — Orientation priors.
+- *[Covariance](/docs/api/fiff/fiff-cov)* — Orientation priors.
 
 ---
 
@@ -227,7 +227,7 @@ Prepare forward for assembling the inverse operator.
 - **p_info** : *const [Info](/docs/api/fiff/fiff-info) &*
   The measurement info to specify the channels to include. Bad channels in info['bads'] are not used.
 
-- **p_noise_cov** : *const [FiffCov](/docs/api/fiff/fiff-cov) &*
+- **p_noise_cov** : *const [Covariance](/docs/api/fiff/fiff-cov) &*
   The noise covariance matrix.
 
 - **p_pca** : *bool*
@@ -239,7 +239,7 @@ Prepare forward for assembling the inverse operator.
 - **gain** : *Eigen::MatrixXd &*
   Gain matrix.
 
-- **p_outNoiseCov** : *[FiffCov](/docs/api/fiff/fiff-cov) &*
+- **p_outNoiseCov** : *[Covariance](/docs/api/fiff/fiff-cov) &*
   noise covariance matrix.
 
 - **p_outWhitener** : *Eigen::MatrixXd &*
@@ -329,7 +329,7 @@ Returns the positions of the specified sources based on their beloning labels.
 
 Compute weighting for depth prior.
 
-ToDo move this to [`FiffCov`](/docs/api/fiff/fiff-cov)
+ToDo move this to [`Covariance`](/docs/api/fiff/fiff-cov)
 
 **Parameters:**
 
@@ -356,7 +356,7 @@ ToDo move this to [`FiffCov`](/docs/api/fiff/fiff-cov)
 
 **Returns:**
 
-- *[FiffCov](/docs/api/fiff/fiff-cov)* — the depth prior.
+- *[Covariance](/docs/api/fiff/fiff-cov)* — the depth prior.
 
 ---
 
@@ -448,7 +448,7 @@ FsLabel v1;
 FsLabel::read((data + "/subjects/sample/label/lh.V1.label").toStdU16String(), v1);
 const std::filesystem::path fwdPath = (data + "/Result/ref-sample_audvis-meg-eeg-oct-6-fwd.fif").toStdU16String();
 const MNEForwardSolution fwd = MNEForwardSolution(fwdPath).pick_regions({v1}); // 70 sources x 3 orientations
-const FiffCov noiseCov((data + "/MEG/sample/sample_audvis-cov.fif").toStdString());
+const Covariance noiseCov((data + "/MEG/sample/sample_audvis-cov.fif").toStdString());
 const Evoked evoked((data + "/MEG/sample/sample_audvis-ave.fif").toStdU16String(), 0); // "Left Auditory"
 ````
 

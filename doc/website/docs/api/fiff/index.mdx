@@ -28,7 +28,7 @@ flowchart TD
     subgraph Data["Data Containers"]
         Raw[Raw]
         Evk[Evoked]
-        Cov[FiffCov]
+        Cov[Covariance]
         Evt[Events]
     end
     subgraph Meta["Metadata"]
@@ -66,7 +66,7 @@ flowchart TD
 | `Raw` | Raw continuous MEG/EEG data with lazy reading, ring-buffer support, projection, and compensation | `mne.io.Raw` | `mneRawData` |
 | `Evoked` | Averaged/evoked response data (channels × time) with stimulus metadata | `mne.Evoked` | `mneEvoked` |
 | `EvokedSet` | Collection of multiple evoked data sets read from a single file | `mne.read_evokeds()` | — |
-| `FiffCov` | Noise or data covariance matrix (dense or diagonal) with eigendecomposition and channel names | `mne.Covariance` | `mneCov` |
+| `Covariance` | Noise or data covariance matrix (dense or diagonal) with eigendecomposition and channel names | `mne.Covariance` | `mneCov` |
 | `Events` | Event array (sample × 3 matrix: sample, value-before, value-after) | `mne.read_events()` | — |
 | `NamedMatrix` | Matrix with labelled rows and columns, shared-data semantics | Internal | `mneNamedMatrix` |
 | `FiffSparseMatrix` | Sparse matrix in Compressed Column/Row Storage | `scipy.sparse` equivalent | `mneSparseMatrix` |
@@ -144,7 +144,7 @@ data = proj * data;
 const Evoked evoked("sample_audvis-ave.fif", "Left Auditory", {{-0.2f, 0.0f}});
 
 // Read noise covariance; throws mne::Error if the file holds none
-const FiffCov cov("sample_audvis-cov.fif");
+const Covariance cov("sample_audvis-cov.fif");
 ```
 
 ## Doxygen Reference

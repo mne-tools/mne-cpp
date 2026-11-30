@@ -9,9 +9,9 @@
  * @date     November 2026
  * @brief    Error and Expected: why a reader or writer failed, as a value or as an exception.
  *
- * Like std::filesystem, every reader comes in two forms: one that throws, for compact code that cannot
- * continue without the data (FiffCov cov(path)), and one that returns Expected<T>, for code that handles the
- * failure (if (auto cov = FiffCov::read(path)) ...). Both carry the same Error, whose message names the file.
+ * A reader returns Expected<T>: code that handles the failure tests it (if (auto cov = read_cov(path)) ...),
+ * compact code that cannot continue without the data calls value(), which throws the Error
+ * (read_cov(path).value()). Both carry the same Error, whose message names the file.
  */
 
 #ifndef BASE_ERROR_H

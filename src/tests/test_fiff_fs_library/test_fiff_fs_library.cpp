@@ -25,7 +25,8 @@
 #include <mne/core/raw.h>
 #include <mne/core/evoked_set.h>
 #include <mne/fiff/fiff_evoked_io.h>
-#include <mne/fiff/fiff_cov.h>
+#include <mne/core/covariance.h>
+#include <mne/fiff/fiff_cov_io.h>
 #include <mne/fiff/fiff_stream.h>
 #include <mne/core/projection.h>
 #include <mne/core/events.h>
@@ -174,7 +175,7 @@ private slots:
     void fs_labelCombine();
     void fs_colorTableFromLabels();
 
-    // ── FiffCov (from boost) ──
+    // ── Covariance (from boost) ──
     void fiffCov_readFromFile();
     void fiffCov_pickChannels();
     void fiffCov_saveAndReload();
@@ -886,14 +887,14 @@ void TestFiffFsLibrary::fs_colorTableFromLabels()
 }
 
 //=============================================================================================================
-// FiffCov (from boost)
+// Covariance (from boost)
 //=============================================================================================================
 
 void TestFiffFsLibrary::fiffCov_readFromFile()
 {
     if (!hasData())
         QSKIP("No test data");
-    FiffCov cov(covPath().toStdString());
+    Covariance cov = read_cov(covPath().toStdString()).value();
     QVERIFY(!cov.empty());
     QVERIFY(cov.dim > 0);
     QVERIFY(cov.names.size() > 0);
@@ -904,13 +905,13 @@ void TestFiffFsLibrary::fiffCov_pickChannels()
 {
     if (!hasData())
         QSKIP("No test data");
-    FiffCov cov(covPath().toStdString());
+    Covariance cov = read_cov(covPath().toStdString()).value();
     QVERIFY(!cov.empty());
     StringList pickNames;
     int nPick = std::min(20, static_cast<int>(cov.names.size()));
     for (int i = 0; i < nPick; ++i)
         pickNames.push_back(cov.names[i]);
-    FiffCov pickedCov = cov.pick_channels(pickNames);
+    Covariance pickedCov = cov.pick_channels(pickNames);
     QCOMPARE(pickedCov.dim, nPick);
     QCOMPARE(pickedCov.names.size(), nPick);
 }
@@ -920,7 +921,7 @@ void TestFiffFsLibrary::fiffCov_saveAndReload()
     if (!hasData())
         QSKIP("No test data");
     // Read cov and verify basic properties (full round-trip write is slow in debug+coverage)
-    FiffCov cov(covPath().toStdString());
+    Covariance cov = read_cov(covPath().toStdString()).value();
     QVERIFY(!cov.empty());
     QVERIFY(cov.dim > 0);
     QVERIFY(static_cast<int>(cov.names.size()) == cov.dim);
@@ -930,10 +931,10 @@ void TestFiffFsLibrary::fiffCov_regularize()
 {
     if (!hasData())
         QSKIP("No test data");
-    FiffCov cov(covPath().toStdString());
+    Covariance cov = read_cov(covPath().toStdString()).value();
     QVERIFY(!cov.empty());
     Raw raw = read_raw_fif(rawPath().toStdString()).value();
-    FiffCov regCov = cov.regularize(raw.info, 0.1, 0.1, 0.1, true);
+    Covariance regCov = cov.regularize(raw.info, 0.1, 0.1, 0.1, true);
     QVERIFY(!regCov.empty());
     QCOMPARE(regCov.dim, cov.dim);
 }
@@ -942,12 +943,12 @@ void TestFiffFsLibrary::fiffCov_computeGrandAverage()
 {
     if (!hasData())
         QSKIP("No test data");
-    FiffCov cov(covPath().toStdString());
+    Covariance cov = read_cov(covPath().toStdString()).value();
     QVERIFY(!cov.empty());
-    std::vector<FiffCov> covList;
+    std::vector<Covariance> covList;
     covList.push_back(cov);
     covList.push_back(cov);
-    FiffCov grandAvg = FiffCov::compute_grand_average(covList);
+    Covariance grandAvg = Covariance::compute_grand_average(covList);
     QVERIFY(!grandAvg.empty());
     QCOMPARE(grandAvg.dim, cov.dim);
     double diff = (grandAvg.data - cov.data).norm();
@@ -958,22 +959,22 @@ void TestFiffFsLibrary::fiffCov_copyAndAssign()
 {
     if (!hasData())
         QSKIP("No test data");
-    FiffCov cov(covPath().toStdString());
+    Covariance cov = read_cov(covPath().toStdString()).value();
     QVERIFY(!cov.empty());
-    FiffCov cov2(cov);
+    Covariance cov2(cov);
     QCOMPARE(cov2.dim, cov.dim);
-    FiffCov cov3;
+    Covariance cov3;
     cov3 = cov;
     QCOMPARE(cov3.dim, cov.dim);
 }
 
 void TestFiffFsLibrary::fiffCov_isEmpty()
 {
-    FiffCov emptyCov;
+    Covariance emptyCov;
     QVERIFY(emptyCov.empty());
     if (!hasData())
         return;
-    FiffCov cov(covPath().toStdString());
+    Covariance cov = read_cov(covPath().toStdString()).value();
     QVERIFY(!cov.empty());
     cov.clear();
     QVERIFY(cov.empty());
@@ -1266,7 +1267,7 @@ void TestFiffFsLibrary::fiffStream_writeDigPoint()
 void TestFiffFsLibrary::fiffStream_writeCov()
 {
     auto stream = FiffStream::start_file(std::make_unique<mne::MemoryByteStream>());
-    FiffCov cov;
+    Covariance cov;
     cov.kind = FIFFV_MNE_NOISE_COV;
     cov.dim = 3;
     cov.names.push_back("CH1");

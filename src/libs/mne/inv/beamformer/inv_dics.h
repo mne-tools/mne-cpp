@@ -33,7 +33,7 @@
 #include "../inv_source_estimate.h"
 #include "inv_beamformer.h"
 #include "inv_beamformer_settings.h"
-#include <mne/fiff/fiff_cov.h>
+#include <mne/core/covariance.h>
 
 //=============================================================================================================
 // EIGEN INCLUDES
@@ -106,7 +106,7 @@ public:
                                   const Eigen::VectorXd& frequencies,
                                   double reg = 0.05,
                                   bool realFilter = true,
-                                  const mne::FiffCov& noiseCov = mne::FiffCov(),
+                                  const mne::Covariance& noiseCov = mne::Covariance(),
                                   BeamformerPickOri pickOri = BeamformerPickOri::None,
                                   BeamformerWeightNorm weightNorm = BeamformerWeightNorm::UnitNoiseGain,
                                   bool reduceRank = false,

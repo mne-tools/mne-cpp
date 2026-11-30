@@ -542,7 +542,7 @@ int main(int argc, char* argv[])
         if (t_Fwd.empty())
             return 1;
 
-        FiffCov noise_cov(parser.value(covFileOption).toStdString());
+        Covariance noise_cov(parser.value(covFileOption).toStdString());
 
         // regularize noise covariance
         noise_cov = noise_cov.regularize(evoked.info, 0.05, 0.05, 0.1, true);

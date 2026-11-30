@@ -19,7 +19,8 @@
 #include <mne/mne/mne_source_spaces.h>
 #include <mne/inv/dipole_fit/inv_ecd_set.h>
 #include <mne/core/channel_name.h>
-#include <mne/fiff/fiff_cov.h>
+#include <mne/core/covariance.h>
+#include <mne/fiff/fiff_cov_io.h>
 #include <mne/core/evoked_set.h>
 #include <mne/fiff/fiff_evoked_io.h>
 #include <mne/core/raw.h>
@@ -2184,7 +2185,7 @@ private slots:
     // mne_show_fiff — covariance data
     //=========================================================================================================
 
-    void testShowFiffCov()
+    void testShowCovariance()
     {
         if (!toolExists("mne_show_fiff"))
             QSKIP("mne_show_fiff not found");
@@ -3007,7 +3008,7 @@ private slots:
                                  {"--ncov", ncovPath, "--meas", rawFile,
                                   "--meg", "--cov", outputPath}),
                  0);
-        const mne::FiffCov covariance(outputPath.toStdString());
+        const mne::Covariance covariance = mne::read_cov(outputPath.toStdString()).value();
         QCOMPARE(covariance.dim, megCount);
         QCOMPARE(covariance.nfree, 42);
         QCOMPARE(covariance.data.rows(), megCount * (megCount + 1) / 2);

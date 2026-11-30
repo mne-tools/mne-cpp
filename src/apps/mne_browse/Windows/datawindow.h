@@ -28,7 +28,7 @@
 #include "../Utils/sessionfilter.h"
 #include "../Views/rawview.h"
 #include <mne/viz/backends/qt/viewers/helpers/channeldatamodel.h>
-#include <mne/fiff/fiff_cov.h>
+#include <mne/core/covariance.h>
 
 //=============================================================================================================
 // QT INCLUDES
@@ -324,7 +324,7 @@ public:
      * @param[in] cov       Noise covariance.
      * @param[in] settings  Regularisation parameters.
      */
-    void updateRawWhitener(const mne::FiffCov& cov, const WhiteningSettings& settings);
+    void updateRawWhitener(const mne::Covariance& cov, const WhiteningSettings& settings);
 
 private:
     struct PersistentMarker;

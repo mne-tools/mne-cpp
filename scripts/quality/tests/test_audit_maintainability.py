@@ -187,7 +187,7 @@ class PatternTests(unittest.TestCase):
                          {"raw_delete": 2})
         self.assertEqual(counted("typedef enum { A } E;"), {"typedef_struct": 1})
         self.assertEqual(counted("return std::unique_ptr<Cov>(new Cov(1));"), {})
-        self.assertEqual(counted("p = FiffCov::SDPtr(new FiffCov());"), {})
+        self.assertEqual(counted("p = Covariance::SDPtr(new Covariance());"), {})
         self.assertEqual(counted("std::shared_ptr<A> a(new A);"), {})
         self.assertEqual(counted("auto x = new Foo();"), {"raw_new": 1})
         self.assertEqual(counted("delete[] buf; delete p;"), {"raw_delete": 2})

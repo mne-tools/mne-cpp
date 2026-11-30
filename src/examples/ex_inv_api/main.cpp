@@ -40,7 +40,8 @@
 #include <mne/mne/mne_hemisphere.h>
 #include <mne/mne/mne_forward_solution.h>
 #include <mne/mne/mne_inverse_operator.h>
-#include <mne/fiff/fiff_cov.h>
+#include <mne/core/covariance.h>
+#include <mne/fiff/fiff_cov_io.h>
 #include <mne/core/evoked.h>
 #include <mne/fs/fs_annotationset.h>
 #include <mne/fs/fs_label.h>
@@ -372,7 +373,7 @@ int main(int argc, char* argv[])
     FsLabel::read((data + "/subjects/sample/label/lh.V1.label").toStdU16String(), v1);
     const std::filesystem::path fwdPath = (data + "/Result/ref-sample_audvis-meg-eeg-oct-6-fwd.fif").toStdU16String();
     const MNEForwardSolution fwd = MNEForwardSolution(fwdPath).pick_regions({v1}); // 70 sources x 3 orientations
-    const FiffCov noiseCov((data + "/MEG/sample/sample_audvis-cov.fif").toStdString());
+    const Covariance noiseCov = read_cov((data + "/MEG/sample/sample_audvis-cov.fif").toStdString()).value();
     const Evoked evoked = read_evoked((data + "/MEG/sample/sample_audvis-ave.fif").toStdU16String(), 0).value(); // "Left Auditory"
 
     const MNEInverseOperator inverse = MNEInverseOperator::make_inverse_operator(evoked.info, fwd, noiseCov, 0.2f, 0.8f);
@@ -425,7 +426,7 @@ int main(int argc, char* argv[])
     // squared Euclidean distance makes each centroid the mean of its sources)
     const FsAnnotationSet aparc((data + "/subjects/sample/label/lh.aparc.annot").toStdU16String(), (data + "/subjects/sample/label/rh.aparc.annot").toStdU16String());
     MatrixXd clusterMean; // 3 x 70 sources -> 3 x nClusters, averaging per orientation
-    const MNEForwardSolution clustered = fwd.cluster_forward_solution(aparc, 20, clusterMean, FiffCov(), Info(), "sqeuclidean");
+    const MNEForwardSolution clustered = fwd.cluster_forward_solution(aparc, 20, clusterMean, Covariance(), Info(), "sqeuclidean");
     const MNEClusterInfo& clusters = clustered.src.hemisphereAt(0)->cluster_info;
     int assigned = 0;
     for (const VectorXi& members : clusters.clusterVertnos) {

@@ -59,6 +59,7 @@
 #include <mne/fiff/fiff_stream.h>
 #include <mne/fiff/fiff_dig_io.h>
 #include <mne/fiff/fiff_raw_io.h>
+#include <mne/fiff/fiff_cov_io.h>
 
 //=============================================================================================================
 // QT INCLUDES
@@ -1140,8 +1141,8 @@ void TestToolConversionExtended::testConvertLspcovMatchesMneCovariance()
     // lspcov.lsp is the MNE-C LISP array #2A((...)); the oracle is the same matrix saved by mne.Covariance
     QCOMPARE(runTool("mne_convert_lspcov", {"--lspcov", dataPath("lspcov.lsp"), "--meas", dataPath("lspcov-meas-raw.fif"), "--out", outPath("lspcov-cov.fif"), "--outasc", outPath("lspcov.txt")}),
              0);
-    const FiffCov cov(path_from_utf8(outPath("lspcov-cov.fif").toStdString()));
-    const FiffCov expected(path_from_utf8(dataPath("lspcov-expected-cov.fif").toStdString()));
+    const Covariance cov = read_cov(path_from_utf8(outPath("lspcov-cov.fif").toStdString())).value();
+    const Covariance expected = read_cov(path_from_utf8(dataPath("lspcov-expected-cov.fif").toStdString())).value();
     QCOMPARE(cov.kind, expected.kind);
     QCOMPARE(cov.dim, expected.dim);
     QCOMPARE(cov.diag, expected.diag);

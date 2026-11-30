@@ -148,7 +148,7 @@ public:
      *
      * @param covariance the active noise covariance.
      */
-    void setNoiseCovariance(const mne::FiffCov& covariance);
+    void setNoiseCovariance(const mne::Covariance& covariance);
 
     //=========================================================================================================
     /**
@@ -325,7 +325,7 @@ private:
     AverageDelegate* m_pAverageDelegate; /**< The QItemDelegateaverage delegate being part of the model/view framework of Qt. */
 
     ButterflyScene* m_pButterflyScene;               /**< The pointer to the butterfly scene. */
-    mne::FiffCov m_noiseCovariance;                  /**< Optional covariance used to whiten butterfly plots. */
+    mne::Covariance m_noiseCovariance;               /**< Optional covariance used to whiten butterfly plots. */
     WhiteningSettings m_whiteningSettings;           /**< Whitening controls shared with the covariance manager. */
     std::vector<mne::Evoked> m_layoutDisplayEvokeds; /**< Cached display evokeds so layout plots can reference transformed data. */
 

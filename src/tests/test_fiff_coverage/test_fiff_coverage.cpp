@@ -27,7 +27,8 @@
 #include <mne/core/digitizer_data.h>
 #include <mne/core/named_matrix.h>
 #include <mne/core/compensation.h>
-#include <mne/fiff/fiff_cov.h>
+#include <mne/core/covariance.h>
+#include <mne/fiff/fiff_cov_io.h>
 #include <mne/base/log.h>
 #include <mne/fiff/fiff_trans_io.h>
 #include <mne/fiff/fiff_dig_io.h>
@@ -108,9 +109,9 @@ private slots:
     void testNamedMatrixConstruction();
     void testNamedMatrixTranspose();
 
-    // --- FiffCov ---
-    void testFiffCovFromFile();
-    void testFiffCovDimensions();
+    // --- Covariance ---
+    void testCovarianceFromFile();
+    void testCovarianceDimensions();
 
     void cleanupTestCase();
 
@@ -586,25 +587,25 @@ void TestFiffCoverage::testNamedMatrixTranspose()
 }
 
 //=============================================================================================================
-// FiffCov
+// Covariance
 //=============================================================================================================
 
-void TestFiffCoverage::testFiffCovFromFile()
+void TestFiffCoverage::testCovarianceFromFile()
 {
     QVERIFY2(QFile::exists(covPath()),
              qPrintable(QString("Covariance test data not found: %1").arg(covPath())));
 
-    FiffCov cov(covPath().toStdString());
+    Covariance cov = read_cov(covPath().toStdString()).value();
     QVERIFY(cov.data.size() > 0);
     QVERIFY(cov.names.size() > 0);
 }
 
-void TestFiffCoverage::testFiffCovDimensions()
+void TestFiffCoverage::testCovarianceDimensions()
 {
     QVERIFY2(QFile::exists(covPath()),
              qPrintable(QString("Covariance test data not found: %1").arg(covPath())));
 
-    FiffCov cov(covPath().toStdString());
+    Covariance cov = read_cov(covPath().toStdString()).value();
     // Covariance matrix should be square
     QCOMPARE(cov.data.rows(), cov.data.cols());
     QCOMPARE(cov.data.rows(), (Eigen::Index)cov.names.size());

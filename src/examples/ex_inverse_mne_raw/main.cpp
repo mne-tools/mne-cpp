@@ -46,6 +46,7 @@
 #include <mne/base/log.h>
 #include <mne/fiff/fiff_raw_io.h>
 #include <mne/fiff/fiff_events_io.h>
+#include <mne/fiff/fiff_cov_io.h>
 
 //=============================================================================================================
 // QT INCLUDES
@@ -694,7 +695,7 @@ int main(int argc, char* argv[])
     if (t_Fwd.empty())
         return 1;
 
-    FiffCov noise_cov(parser.value(covFileOption).toStdString());
+    Covariance noise_cov = read_cov(parser.value(covFileOption).toStdString()).value();
 
     //
     // regularize noise covariance

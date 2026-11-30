@@ -26,7 +26,7 @@
 #include <mne/fiff/fiff_stream.h>
 #include <mne/core/raw.h>
 #include <mne/core/evoked_set.h>
-#include <mne/fiff/fiff_cov.h>
+#include <mne/core/covariance.h>
 
 #include <mne/mne/mne.h>
 #include <mne/inv/inv_source_estimate.h>
@@ -458,7 +458,7 @@ private slots:
         MNEForwardSolution fwd(path.toStdU16String());
         if (!fwd.empty()) {
             double loose = 0.2;
-            FiffCov orientPrior = fwd.compute_orient_prior(loose);
+            Covariance orientPrior = fwd.compute_orient_prior(loose);
             QVERIFY(orientPrior.data.rows() > 0);
         }
     }

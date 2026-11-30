@@ -24,7 +24,7 @@ RtCov rtCov(*info); // every sample counts the same; RtCov(*info, 2.0) forgets w
 for (int start = 0; start < covData.cols(); start += 1000) {
     rtCov.update(covData.middleCols(start, 1000));
 }
-const FiffCov cov = rtCov.covariance().value_or(FiffCov());
+const Covariance cov = rtCov.covariance().value_or(Covariance());
 ```
 
 ---
@@ -60,7 +60,7 @@ A block with a channel count other than the measurement info's or the used chann
 
 **Returns:**
 
-- *std::optional&lt; [FiffCov](/docs/api/fiff/fiff-cov) &gt;* — The noise covariance of the used channels, the weighted equivalent of numpy.cov with aweights, regularized like `mne::FiffCov::regularize`; nfree is the effective number of samples. No value before two samples have arrived.
+- *std::optional&lt; [Covariance](/docs/api/fiff/fiff-cov) &gt;* — The noise covariance of the used channels, the weighted equivalent of numpy.cov with aweights, regularized like `mne::Covariance::regularize`; nfree is the effective number of samples. No value before two samples have arrived.
 
 ---
 
@@ -88,7 +88,7 @@ RtCov rtCov(*info); // every sample counts the same; RtCov(*info, 2.0) forgets w
 for (int start = 0; start < covData.cols(); start += 1000) {
     rtCov.update(covData.middleCols(start, 1000));
 }
-const FiffCov cov = rtCov.covariance().value_or(FiffCov());
+const Covariance cov = rtCov.covariance().value_or(Covariance());
 // regularize() adds 0.1 x mean MEG variance to the diagonal; the off-diagonal term is untouched
 ok &= expect(cov.dim == 2 && cov.names == StringList{"MEG 0111", "MEG 0121"} && cov.nfree == 4000 && std::fabs(cov.data(0, 1) - numpyCov(0, 1)) < 1e-6 * std::fabs(numpyCov(0, 1)),
              std::format("RtCov: covariance of 4000 samples matches numpy.cov off the diagonal ({:.6g})", cov.data(0, 1)));

@@ -17,7 +17,7 @@
  * @brief    Implementation of @ref FiffIO: one-call FIFF reader/writer that dispatches to the right specialized loader per top-level block.
  *
  * Sniffs the FIFF block tree, instantiates @ref Raw /
- * @ref EvokedSet / @ref FiffCov / @ref Info as appropriate and
+ * @ref EvokedSet / @ref Covariance / @ref Info as appropriate and
  * returns shared pointers ready for the rest of the pipeline.
  */
 

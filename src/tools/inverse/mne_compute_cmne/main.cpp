@@ -24,7 +24,8 @@
 
 #include <mne/fiff/fiff.h>
 #include <mne/core/evoked.h>
-#include <mne/fiff/fiff_cov.h>
+#include <mne/core/covariance.h>
+#include <mne/fiff/fiff_cov_io.h>
 
 #include <mne/mne/mne_forward_solution.h>
 
@@ -157,7 +158,7 @@ static int doCompute(const CommandLineParser& parser)
     // ── Read noise covariance ──────────────────────────────────────────
     std::print("Reading noise covariance: {}\n", covPath);
     std::fflush(stdout);
-    FiffCov noiseCov(path_from_utf8(covPath));
+    Covariance noiseCov = read_cov(path_from_utf8(covPath)).value();
     if (noiseCov.empty()) {
         std::print(stderr, "Error: Failed to read noise covariance from {}\n", covPath);
         return 1;
@@ -186,7 +187,7 @@ static int doCompute(const CommandLineParser& parser)
     // that are not in the forward solution.  Subset to forward channels.
     const StringList fwdChNames = fwd.sol.row_names;
     Evoked evokedPicked = evoked.pick_channels(fwdChNames);
-    FiffCov noiseCovPicked = noiseCov.pick_channels(fwdChNames);
+    Covariance noiseCovPicked = noiseCov.pick_channels(fwdChNames);
 
     const MatrixXd matEvoked = evokedPicked.data;
     const MatrixXd matNoiseCovPicked = noiseCovPicked.data;

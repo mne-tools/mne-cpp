@@ -40,7 +40,8 @@
 #include <mne/mne/mne_source_spaces.h>
 #include <mne/mne/mne_source_space.h>
 #include <mne/mne/mne_cortical_map.h>
-#include <mne/fiff/fiff_cov.h>
+#include <mne/core/covariance.h>
+#include <mne/fiff/fiff_cov_io.h>
 #include <mne/core/channel_name.h>
 #include <mne/core/evoked.h>
 #include <mne/fs/fs_label.h>
@@ -317,7 +318,7 @@ void TestMneLabelPython::clusterForward_invariants()
 
     // sqeuclidean centroids are means (cityblock would give medians).
     MatrixXd D;
-    const MNEForwardSolution c = small.cluster_forward_solution(m_annot, 40, D, FiffCov(), Info(), "sqeuclidean");
+    const MNEForwardSolution c = small.cluster_forward_solution(m_annot, 40, D, Covariance(), Info(), "sqeuclidean");
     QVERIFY(c.isClustered());
 
     int nClusters = 0;
@@ -367,7 +368,7 @@ void TestMneLabelPython::clusterForward_invariants()
 
     // With a noise covariance the clusters are found on the whitened gain (MEG and EEG in
     // comparable units) but the centroids remain averages of the original gain.
-    const FiffCov cov(dataPath("MEG/sample/sample_audvis-cov.fif").toStdString());
+    const Covariance cov = read_cov(dataPath("MEG/sample/sample_audvis-cov.fif").toStdString()).value();
     const Evoked evoked = read_evoked(dataPath("MEG/sample/sample_audvis-ave.fif").toStdU16String(), 0).value();
     MatrixXd Dw;
     const MNEForwardSolution cw = small.cluster_forward_solution(m_annot, 40, Dw, cov, evoked.info, "cityblock");
@@ -382,7 +383,7 @@ void TestMneLabelPython::clusterForward_invariants()
     fixed.source_ori = FIFFV_MNE_FIXED_ORI;
     MatrixXd Df;
     ScopedLogCapture capture;
-    QVERIFY(!fixed.cluster_forward_solution(m_annot, 40, Df, FiffCov(), Info()).isClustered());
+    QVERIFY(!fixed.cluster_forward_solution(m_annot, 40, Df, Covariance(), Info()).isClustered());
     QVERIFY2(capture.contains(mne::Log::Level::Warning, "Error: Fixed orientation not implemented yet!"), capture.dump().c_str());
 }
 
@@ -408,7 +409,7 @@ void TestMneLabelPython::assembleKernel_label()
 
     const QString covPath = dataPath("MEG/sample/sample_audvis-cov.fif");
     const QString avePath = dataPath("MEG/sample/sample_audvis-ave.fif");
-    const FiffCov cov(covPath.toStdString());
+    const Covariance cov = read_cov(covPath.toStdString()).value();
     const Evoked evoked = read_evoked(avePath.toStdU16String(), 0).value();
 
     // A restricted forward keeps the inverse small while leaving sources in
@@ -494,7 +495,7 @@ void TestMneLabelPython::assembleKernel_label()
 void TestMneLabelPython::clusterKernel_invariants()
 {
     const QString covPath = dataPath("MEG/sample/sample_audvis-cov.fif");
-    const FiffCov cov(covPath.toStdString());
+    const Covariance cov = read_cov(covPath.toStdString()).value();
     const Evoked evoked = read_evoked(dataPath("MEG/sample/sample_audvis-ave.fif").toStdU16String(), 0).value();
 
     const MNEForwardSolution fwd = m_fwd.pick_regions({m_v1, label("superiortemporal-rh")});

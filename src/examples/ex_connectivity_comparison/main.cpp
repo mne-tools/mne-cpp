@@ -51,6 +51,7 @@
 #include <mne/viz/figures/font_text_metrics.h>
 #include <mne/viz/figures/image_plot.h>
 #include <mne/fiff/fiff_raw_io.h>
+#include <mne/fiff/fiff_cov_io.h>
 
 //=============================================================================================================
 // QT INCLUDES
@@ -349,7 +350,7 @@ int main(int argc, char* argv[])
     FsSurfaceSet tSurfSetInflated(sSubj.toStdString(), 2, "inflated", sSubjDir.toStdU16String());
     FsAnnotationSet tAnnotSet(sSubj.toStdString(), 2, sAnnotType.toStdString(), sSubjDir.toStdU16String());
 
-    FiffCov noise_cov(sCov.toStdString());
+    Covariance noise_cov = read_cov(sCov.toStdString()).value();
 
     bool keep_comp = false;
     fiff_int_t dest_comp = 0;

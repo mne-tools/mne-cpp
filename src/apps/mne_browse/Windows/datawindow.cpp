@@ -746,7 +746,7 @@ void DataWindow::setRawWhiteningEnabled(bool enabled)
 
 //*************************************************************************************************************
 
-void DataWindow::updateRawWhitener(const mne::FiffCov& cov, const WhiteningSettings& settings)
+void DataWindow::updateRawWhitener(const mne::Covariance& cov, const WhiteningSettings& settings)
 {
     m_rawWhitener = Eigen::MatrixXd(); // clear old
 
@@ -756,14 +756,14 @@ void DataWindow::updateRawWhitener(const mne::FiffCov& cov, const WhiteningSetti
     }
 
     // Regularize and prepare (eigen-decompose) restricted to the raw ch_names
-    const mne::FiffCov regularizedCov =
+    const mne::Covariance regularizedCov =
         cov.regularize(*info,
                        settings.regMag,
                        settings.regGrad,
                        settings.regEeg,
                        settings.useProj);
 
-    const mne::FiffCov preparedCov =
+    const mne::Covariance preparedCov =
         regularizedCov.prepare_noise_cov(*info, info->ch_names);
 
     if (preparedCov.empty() || preparedCov.dim <= 0) {

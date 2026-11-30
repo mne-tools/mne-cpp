@@ -812,7 +812,7 @@
     "src/libs/mne/core/transform.cpp": {
       "bugprone-reserved-identifier": 1
     },
-    "src/libs/mne/fiff/fiff_cov.cpp": {
+    "src/libs/mne/core/covariance.cpp": {
       "performance-unnecessary-copy-initialization": 1
     },
     "src/libs/mne/core/dig_point_set.cpp": {
@@ -1266,7 +1266,7 @@
     "src/tests/test_dsp_xdawn/test_dsp_xdawn.cpp": {
       "bugprone-random-generator-seed": 1
     },
-    "src/tests/test_fiff_cov_python/test_fiff_cov_python.cpp": {
+    "src/tests/test_core_covariance_python/test_core_covariance_python.cpp": {
       "performance-unnecessary-value-param": 1
     },
     "src/tests/test_fiff_extended/test_fiff_extended.cpp": {

@@ -22,7 +22,7 @@
 //=============================================================================================================
 
 #include "../Utils/types.h"
-#include <mne/fiff/fiff_cov.h>
+#include <mne/core/covariance.h>
 #include <mne/core/info.h>
 
 //=============================================================================================================
@@ -59,7 +59,7 @@ public:
 
     void init();
 
-    void setCovariance(const mne::FiffCov& covariance,
+    void setCovariance(const mne::Covariance& covariance,
                        const QString& sourceDescription = QString(),
                        std::shared_ptr<mne::Info> fiffInfo = std::shared_ptr<mne::Info>());
     void clearCovariance();
@@ -96,7 +96,7 @@ private:
     QDoubleSpinBox* m_pRegGradSpinBox = nullptr;
     QDoubleSpinBox* m_pRegEegSpinBox = nullptr;
 
-    mne::FiffCov m_covariance;
+    mne::Covariance m_covariance;
     std::shared_ptr<mne::Info> m_pInfo;
     QString m_sSourceDescription;
 };

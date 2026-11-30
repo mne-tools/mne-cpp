@@ -30,7 +30,8 @@
 #include <mne/core/raw.h>
 #include <mne/core/evoked.h>
 #include <mne/core/evoked_set.h>
-#include <mne/fiff/fiff_cov.h>
+#include <mne/core/covariance.h>
+#include <mne/fiff/fiff_cov_io.h>
 #include <mne/fiff/fiff_evoked_io.h>
 #include <mne/fiff/fiff_raw_io.h>
 
@@ -428,7 +429,7 @@ private slots:
             QSKIP("Required files not found");
 
         MNEForwardSolution fwd(fwdPath.toStdU16String());
-        FiffCov noiseCov(covFile.fileName().toStdString());
+        Covariance noiseCov = read_cov(covFile.fileName().toStdString()).value();
         Raw raw = read_raw_fif(rawPath.toStdString()).value();
 
         if (fwd.empty() || noiseCov.empty())
@@ -461,7 +462,7 @@ private slots:
             QSKIP("Required files not found");
 
         MNEForwardSolution fwd(fwdPath.toStdU16String());
-        FiffCov noiseCov(covFile.fileName().toStdString());
+        Covariance noiseCov = read_cov(covFile.fileName().toStdString()).value();
         Raw raw = read_raw_fif(rawPath.toStdString()).value();
 
         mne::MNEInverseOperator invOp = mne::MNEInverseOperator::make_inverse_operator(
@@ -504,7 +505,7 @@ private slots:
             QSKIP("Required files not found");
 
         MNEForwardSolution fwd(fwdPath.toStdU16String());
-        FiffCov noiseCov(covFile.fileName().toStdString());
+        Covariance noiseCov = read_cov(covFile.fileName().toStdString()).value();
         Raw raw = read_raw_fif(rawPath.toStdString()).value();
 
         mne::MNEInverseOperator invOp = mne::MNEInverseOperator::make_inverse_operator(
@@ -546,7 +547,7 @@ private slots:
             QSKIP("Required files not found");
 
         MNEForwardSolution fwd(fwdPath.toStdU16String());
-        FiffCov noiseCov(covFile.fileName().toStdString());
+        Covariance noiseCov = read_cov(covFile.fileName().toStdString()).value();
         Raw raw = read_raw_fif(rawPath.toStdString()).value();
 
         mne::MNEInverseOperator invOp = mne::MNEInverseOperator::make_inverse_operator(
@@ -587,7 +588,7 @@ private slots:
             QSKIP("Required files not found");
 
         MNEForwardSolution fwd(fwdPath.toStdU16String());
-        FiffCov noiseCov(covFile.fileName().toStdString());
+        Covariance noiseCov = read_cov(covFile.fileName().toStdString()).value();
         Raw raw = read_raw_fif(rawPath.toStdString()).value();
 
         mne::MNEInverseOperator invOp = mne::MNEInverseOperator::make_inverse_operator(

@@ -48,7 +48,7 @@ The documented classes this example uses most:
 | [`Log`](../../api/base/log.mdx) | Base |
 | [`FigureExporter`](../../api/viz-qt/figure-exporter.mdx) | Visualization (Qt) |
 | [`MNEForwardSolution`](../../api/mne/mne-forward-solution.mdx) | MNE Core |
-| [`FiffCov`](../../api/fiff/fiff-cov.mdx) | FIFF I/O |
+| [`Covariance`](../../api/fiff/fiff-cov.mdx) | FIFF I/O |
 | [`Evoked`](../../api/fiff/fiff-evoked.mdx) | FIFF I/O |
 | [`Info`](../../api/fiff/fiff-info.mdx) | FIFF I/O |
 | [`FsAnnotationSet`](../../api/fs/fs-annotation-set.mdx) | FreeSurfer |
@@ -212,7 +212,7 @@ int main(int argc, char* argv[])
 
     FsAnnotationSet t_annotationSet("sample", 2, "aparc.a2009s", (QCoreApplication::applicationDirPath() + "/../resources/data/MNE-sample-data/subjects").toStdU16String());
 
-    FiffCov noise_cov(parser.value(sampleCovFileOption).toStdString());
+    Covariance noise_cov(parser.value(sampleCovFileOption).toStdString());
 
     // regularize noise covariance
     noise_cov = noise_cov.regularize(evoked.info, 0.05, 0.05, 0.1, true);

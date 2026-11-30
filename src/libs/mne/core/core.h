@@ -29,6 +29,7 @@
 #include "channel_position.h"
 #include "compensation.h"
 #include "constants.h"
+#include "covariance.h"
 #include "core_global.h"
 #include "dig_montage.h"
 #include "dig_point.h"

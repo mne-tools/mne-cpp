@@ -82,7 +82,7 @@ private slots:
             2.0, 4.0, 6.0;
         cov.update(block);
 
-        const std::optional<FiffCov> result = cov.covariance();
+        const std::optional<Covariance> result = cov.covariance();
         QVERIFY(result);
         QCOMPARE(result->dim, 2);
         QCOMPARE(result->nfree, 3);
@@ -105,13 +105,13 @@ private slots:
         const MatrixXd all = wave(12);
         RtCov whole(*makeSyntheticInfo(1.0), halfLife);
         whole.update(all);
-        const FiffCov expected = whole.covariance().value();
+        const Covariance expected = whole.covariance().value();
 
         RtCov blocks(*makeSyntheticInfo(1.0), halfLife);
         blocks.update(all.leftCols(5));
         blocks.update(all.middleCols(5, 4));
         blocks.update(all.rightCols(3));
-        const FiffCov result = blocks.covariance().value();
+        const Covariance result = blocks.covariance().value();
         QCOMPARE(result.nfree, expected.nfree);
         QVERIFY((result.data - expected.data).cwiseAbs().maxCoeff() < 1e-12 * expected.data.cwiseAbs().maxCoeff());
     }
@@ -123,7 +123,7 @@ private slots:
         RtCov cov(*makeSyntheticInfo(100.0), 0.05);
         cov.update(all.leftCols(17));
         cov.update(all.rightCols(23));
-        const FiffCov result = cov.covariance().value();
+        const Covariance result = cov.covariance().value();
 
         // numpy.cov(all, aweights=w) with w = 0.5 ** (age / 5)
         VectorXd w(all.cols());

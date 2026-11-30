@@ -115,14 +115,14 @@ void RtCov::update(const MatrixXd& data)
 
 //=============================================================================================================
 
-std::optional<FiffCov> RtCov::covariance() const
+std::optional<Covariance> RtCov::covariance() const
 {
     // The reliability-weights correction of numpy.cov; zero for a single sample
     const double dof = m_weight > 0.0 ? m_weight - m_weightSq / m_weight : 0.0;
     if (dof <= 0.0) {
         return std::nullopt;
     }
-    FiffCov cov;
+    Covariance cov;
     cov.data = MatrixXd(m_scatter.selfadjointView<Lower>()) / dof;
     cov.kind = FIFFV_MNE_NOISE_COV;
     cov.diag = false;

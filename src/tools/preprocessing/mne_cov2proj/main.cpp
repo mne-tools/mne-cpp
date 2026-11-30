@@ -15,7 +15,8 @@
 // INCLUDES
 //=============================================================================================================
 
-#include <mne/fiff/fiff_cov.h>
+#include <mne/core/covariance.h>
+#include <mne/fiff/fiff_cov_io.h>
 #include <mne/core/info.h>
 #include <mne/core/projection.h>
 #include <mne/fiff/fiff_stream.h>
@@ -83,9 +84,9 @@ int main(int argc, char* argv[])
     }
 
     // Read covariance
-    FiffCov cov;
+    Covariance cov;
     try {
-        cov = FiffCov(path_from_utf8(covFile));
+        cov = read_cov(path_from_utf8(covFile)).value();
     } catch (const std::exception& error) {
         Log::critical("Cannot read covariance from {}: {}", covFile, error.what());
         return 1;

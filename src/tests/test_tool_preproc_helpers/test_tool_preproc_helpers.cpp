@@ -41,7 +41,8 @@
 #undef main
 
 #include <mne/core/channel_name.h>
-#include <mne/fiff/fiff_cov.h>
+#include <mne/core/covariance.h>
+#include <mne/fiff/fiff_cov_io.h>
 #include <mne/fiff/fiff_dir_node.h>
 #include <mne/core/events.h>
 #include <mne/fiff/fiff_events_io.h>
@@ -934,16 +935,16 @@ void TestToolPreprocHelpers::testProcessRawAveragesCovAndEvents()
     }
 
     // MNE-C picks the MEG and EEG channels and normalises by the samples of all definitions
-    auto cov1 = FiffCov::read((dir + "/run1-tag-cov.fif").toStdString());
-    auto cov2 = FiffCov::read((dir + "/run2-tag-cov.fif").toStdString());
-    auto expected = FiffCov::read(dataPath("expected_run1-cov.fif").toStdString());
+    auto cov1 = read_cov((dir + "/run1-tag-cov.fif").toStdString());
+    auto cov2 = read_cov((dir + "/run2-tag-cov.fif").toStdString());
+    auto expected = read_cov(dataPath("expected_run1-cov.fif").toStdString());
     QVERIFY(cov1 && cov2 && expected);
     QCOMPARE(cov1->names, expected->names);
     QCOMPARE(cov1->nfree, expected->nfree);
     QVERIFY((cov1->data - expected->data).cwiseAbs().maxCoeff() <= 1e-6 * expected->data.cwiseAbs().maxCoeff());
 
     // MNE-C grand_average.c: the runs weighted by their degrees of freedom
-    auto grand = FiffCov::read((dir + "/grand-cov.fif").toStdString());
+    auto grand = read_cov((dir + "/grand-cov.fif").toStdString());
     QVERIFY(grand);
     QCOMPARE(grand->nfree, cov1->nfree + cov2->nfree);
     const MatrixXd weighted = (cov1->data * cov1->nfree + cov2->data * cov2->nfree) / static_cast<double>(cov1->nfree + cov2->nfree);
@@ -981,8 +982,8 @@ void TestToolPreprocHelpers::testProcessRawEventFilesAndDecimation()
     QCOMPARE(runTool("mne_process_raw", {"--raw", raw, "--events", dir + "/all-eve.fif", "--ave", dir + "/code1.ave", "--cov", dir + "/code1.cov"}), 0);
     compareAverages(dir + "/described-ave.fif", dataPath("expected_run1-ave.fif"), -0.1f, 0.0f);
     // One definition of both codes is the covariance of the two event types of mne.compute_covariance
-    auto described = FiffCov::read((dir + "/described-cov.fif").toStdString());
-    auto expected = FiffCov::read(dataPath("expected_run1-cov.fif").toStdString());
+    auto described = read_cov((dir + "/described-cov.fif").toStdString());
+    auto expected = read_cov(dataPath("expected_run1-cov.fif").toStdString());
     QVERIFY(described && expected);
     QCOMPARE(described->names, expected->names);
     QVERIFY((described->data - expected->data).cwiseAbs().maxCoeff() <= 1e-6 * expected->data.cwiseAbs().maxCoeff());

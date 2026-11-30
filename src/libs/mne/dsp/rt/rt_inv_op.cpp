@@ -78,7 +78,7 @@ RtInvOp::RtInvOp(const Info& info, MNEForwardSolution forward, Settings settings
 
 //=============================================================================================================
 
-bool RtInvOp::update(const FiffCov& noiseCov)
+bool RtInvOp::update(const Covariance& noiseCov)
 {
     const InvEstimateMethod method = m_settings.method;
     if (method != InvEstimateMethod::MNE && method != InvEstimateMethod::dSPM && method != InvEstimateMethod::sLORETA) {
@@ -101,7 +101,7 @@ bool RtInvOp::update(const FiffCov& noiseCov)
         prepare_channels(names);
     }
 
-    FiffCov cov = noiseCov.prepare_noise_cov(m_info, m_names);
+    Covariance cov = noiseCov.prepare_noise_cov(m_info, m_names);
     VectorXd scale = VectorXd::Zero(cov.eig.size());
     int rank = 0;
     for (Index i = 0; i < scale.size(); ++i) {
@@ -218,7 +218,7 @@ void RtInvOp::prepare_channels(const StringList& names)
 
 //=============================================================================================================
 
-const FiffCov& RtInvOp::noise_covariance() const
+const Covariance& RtInvOp::noise_covariance() const
 {
     return m_noiseCov;
 }

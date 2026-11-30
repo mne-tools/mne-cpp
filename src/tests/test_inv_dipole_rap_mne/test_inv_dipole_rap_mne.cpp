@@ -30,7 +30,8 @@
 #include <mne/core/evoked.h>
 #include <mne/core/evoked_set.h>
 #include <mne/fiff/fiff_evoked_io.h>
-#include <mne/fiff/fiff_cov.h>
+#include <mne/core/covariance.h>
+#include <mne/fiff/fiff_cov_io.h>
 #include <mne/core/info.h>
 
 #include <mne/mne/mne_forward_solution.h>
@@ -74,7 +75,7 @@ private:
     bool m_bMneSampleAvailable = false;
 
     MNEForwardSolution m_fwd;
-    FiffCov m_noiseCov;
+    Covariance m_noiseCov;
     Info m_info;
     MNEInverseOperator m_invOp;
 
@@ -202,7 +203,7 @@ void TestInvDipoleRapMne::initTestCase()
     // Load noise covariance
     QVERIFY2(QFile::exists(covPath()),
              qPrintable(QString("Noise covariance not found: %1").arg(covPath())));
-    m_noiseCov = FiffCov(covPath().toStdString());
+    m_noiseCov = read_cov(covPath().toStdString()).value();
     QVERIFY2(!m_noiseCov.empty(), "Failed to load noise covariance");
 
     // Load measurement info

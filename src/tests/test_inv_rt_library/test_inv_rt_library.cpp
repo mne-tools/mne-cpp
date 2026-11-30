@@ -28,7 +28,8 @@
 #include <mne/core/info.h>
 #include <mne/core/channel_info.h>
 
-#include <mne/fiff/fiff_cov.h>
+#include <mne/core/covariance.h>
+#include <mne/fiff/fiff_cov_io.h>
 #include <mne/mne/mne_forward_solution.h>
 #include <mne/mne/mne_inverse_operator.h>
 #include <mne/mne/mne_source_spaces.h>
@@ -477,8 +478,8 @@ void TestInvRtLibrary::rtInvOp_matchesTheBatchInverse()
     estimate.update(data);
     // The covariance needs all samples; the comparison holds on any block
     const MatrixXd block = data.leftCols(300);
-    const FiffCov covariances[] = {FiffCov((m_sDataPath + "/MEG/sample/sample_audvis-cov.fif").toStdU16String()), estimate.covariance().value()};
-    for (const FiffCov& cov : covariances) {
+    const Covariance covariances[] = {read_cov((m_sDataPath + "/MEG/sample/sample_audvis-cov.fif").toStdU16String()).value(), estimate.covariance().value()};
+    for (const Covariance& cov : covariances) {
         const MNEInverseOperator inverse(raw.info, fwd, cov, 0.2f, 0.8f);
         for (std::size_t i = 0; i < std::size(cases); ++i) {
             QVERIFY(streaming[i].update(cov));

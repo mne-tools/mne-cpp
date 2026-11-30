@@ -26,7 +26,8 @@
 
 #include <mne/fiff/fiff.h>
 #include <mne/core/info.h>
-#include <mne/fiff/fiff_cov.h>
+#include <mne/core/covariance.h>
+#include <mne/fiff/fiff_cov_io.h>
 #include <mne/core/raw.h>
 
 #include <mne/mne/mne_forward_solution.h>
@@ -275,7 +276,7 @@ private slots:
         // mne.forward.compute_orient_prior on convert_forward_solution(surf_ori=True): tangential components get loose
         MNEForwardSolution surfOri(m_sFwdFile.toStdU16String(), {.surf_ori = true});
         QVERIFY(surfOri.surf_ori);
-        FiffCov prior = surfOri.compute_orient_prior(0.2f);
+        Covariance prior = surfOri.compute_orient_prior(0.2f);
         QCOMPARE(prior.dim, 23784);
         QCOMPARE(prior.kind, FIFFV_MNE_ORIENT_PRIOR_COV);
         QVERIFY(prior.diag);
@@ -355,7 +356,7 @@ private slots:
             QVERIFY(sel(i) >= 0);
         }
         const Info info = raw.info.pick_info(sel);
-        const FiffCov prior = MNEForwardSolution::compute_depth_prior(gain, info, fixed, 0.8, 10.0, patchAreas, limitDepthChs);
+        const Covariance prior = MNEForwardSolution::compute_depth_prior(gain, info, fixed, 0.8, 10.0, patchAreas, limitDepthChs);
         QCOMPARE(static_cast<int>(prior.data.rows()), static_cast<int>(gain.cols()));
         QVERIFY2(std::abs(prior.data.sum() - sum) < 1e-5 * sum, qPrintable(QString::number(prior.data.sum(), 'g', 17)));
         QVERIFY2(std::abs(prior.data(0, 0) - first) < 1e-5 * first, qPrintable(QString::number(prior.data(0, 0), 'g', 17)));
@@ -371,13 +372,13 @@ private slots:
         if (!QFile::exists(m_sCovFile) || !QFile::exists(m_sRawFile))
             QSKIP("Data files not found");
 
-        FiffCov noiseCov(m_sCovFile.toStdString());
+        Covariance noiseCov = read_cov(m_sCovFile.toStdString()).value();
 
         Raw raw = read_raw_fif(m_sRawFile.toStdString()).value();
 
         Info outFwdInfo;
         Eigen::MatrixXd gain;
-        FiffCov outNoiseCov;
+        Covariance outNoiseCov;
         Eigen::MatrixXd whitener;
         qint32 numNonZero;
 

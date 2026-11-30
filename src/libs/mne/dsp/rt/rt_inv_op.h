@@ -32,7 +32,7 @@
 //=============================================================================================================
 
 #include "../dsp_global.h"
-#include <mne/fiff/fiff_cov.h>
+#include <mne/core/covariance.h>
 #include <mne/core/info.h>
 #include <mne/inv/inv_types.h>
 #include <mne/mne/mne_forward_solution.h>
@@ -106,7 +106,7 @@ public:
      * @return False, with the previous operator kept, if the method is not supported or no channel is in
      *         the measurement info, the covariance and the forward solution.
      */
-    [[nodiscard]] bool update(const FiffCov& noiseCov);
+    [[nodiscard]] bool update(const Covariance& noiseCov);
 
     //=========================================================================================================
     /**
@@ -127,9 +127,9 @@ public:
     //=========================================================================================================
     /**
      * @return The noise covariance of the operator's channels, projected and decomposed by
-     *         @ref mne::FiffCov::prepare_noise_cov; empty before an operator was built.
+     *         @ref mne::Covariance::prepare_noise_cov; empty before an operator was built.
      */
-    [[nodiscard]] const FiffCov& noise_covariance() const;
+    [[nodiscard]] const Covariance& noise_covariance() const;
 
     //=========================================================================================================
     /**
@@ -163,7 +163,7 @@ private:
     Eigen::MatrixXd m_outputLeads; /**< R₀·Gᵀ of the estimated components, transposed: channels by components. */
 
     // Depend on the noise covariance too
-    FiffCov m_noiseCov;          /**< Prepared noise covariance. */
+    Covariance m_noiseCov;       /**< Prepared noise covariance. */
     double m_scale = 0.0;        /**< Scale s of the source prior. */
     Eigen::MatrixXd m_kernel;    /**< Channels by channels part of the factored kernel. */
     Eigen::VectorXd m_noiseNorm; /**< Inverse noise normalization of each source; empty for MNE. */

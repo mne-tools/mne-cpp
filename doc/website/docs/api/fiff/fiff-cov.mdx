@@ -1,24 +1,24 @@
 ---
 id: fiff-cov
-title: "mne::FiffCov"
-sidebar_label: FiffCov
+title: "mne::Covariance"
+sidebar_label: Covariance
 sidebar_position: 6
 ---
 
-# FiffCov
+# Covariance
 
-**Namespace:** `mne` &nbsp;·&nbsp; **Library:** FIFF Library &nbsp;·&nbsp; **Source:** [`fiff/fiff_cov.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/fiff/fiff_cov.h)
+**Namespace:** `mne` &nbsp;·&nbsp; **Library:** FIFF Library &nbsp;·&nbsp; **Source:** [`core/covariance.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/core/covariance.h)
 
 :::info[Python equivalent]
 `mne.Covariance` in MNE-Python.
 :::
 
-`#include <mne/fiff/fiff_cov.h>`
+`#include <mne/core/covariance.h>`
 
-<Connections topics={["noise-covariance"]} context="api" current="FiffCov" />
+<Connections topics={["noise-covariance"]} context="api" current="Covariance" />
 
 ```cpp
-class mne::FiffCov
+class mne::Covariance
 ```
 
 FIFF noise / data covariance: matrix, channel names, kind, applied projectors, bads, dof and optional whitening eigendecomposition.
@@ -26,21 +26,21 @@ FIFF noise / data covariance: matrix, channel names, kind, applied projectors, b
 Round-trips with `*-cov.fif` files and with ``mne.Covariance`` in MNE-Python. Carries both the raw matrix and the metadata needed to regularize, project away SSP subspaces, and pre-whiten downstream forward / inverse computations.
 
 ```cpp title="src/examples/ex_fiff_api/main.cpp"
-FiffCov cov((dir + "/sample_audvis-cov.fif").toStdString());
-const FiffCov megCov = cov.pick_channels(StringList(info.ch_names.begin() + 0, info.ch_names.begin() + 0 + 306), cov.bads); // good MEG channels only
+Covariance cov((dir + "/sample_audvis-cov.fif").toStdString());
+const Covariance megCov = cov.pick_channels(StringList(info.ch_names.begin() + 0, info.ch_names.begin() + 0 + 306), cov.bads); // good MEG channels only
 ```
 
 ---
 
 ## Public Methods
 
-### FiffCov()
+### Covariance()
 
 Constructs the covariance data matrix.
 
 ---
 
-### FiffCov(path)
+### Covariance(path)
 
 Reads the noise covariance of a FIFF file, like `read()`; throws [`Error`](/docs/api/base/error) if it cannot.
 
@@ -83,7 +83,7 @@ Pick channels from covariance matrix
 
 **Returns:**
 
-- *[FiffCov](/docs/api/fiff/fiff-cov)* — Covariance solution restricted to selected channels.
+- *[Covariance](/docs/api/fiff/fiff-cov)* — Covariance solution restricted to selected channels.
 
 ---
 
@@ -103,7 +103,7 @@ Before creating inverse operator.
 
 **Returns:**
 
-- *[FiffCov](/docs/api/fiff/fiff-cov)* — the prepared noise covariance matrix.
+- *[Covariance](/docs/api/fiff/fiff-cov)* — the prepared noise covariance matrix.
 
 ---
 
@@ -135,7 +135,7 @@ This method works by adding a constant to the diagonal for each channel type sep
 
 **Returns:**
 
-- *[FiffCov](/docs/api/fiff/fiff-cov)* — the regularized covariance matrix.
+- *[Covariance](/docs/api/fiff/fiff-cov)* — the regularized covariance matrix.
 
 ---
 
@@ -167,7 +167,7 @@ Reads the noise covariance stored in a FIFF file, like mne.read_cov.
 
 **Returns:**
 
-- *[Expected](/docs/api/base/expected)&lt; [FiffCov](/docs/api/fiff/fiff-cov) &gt;* — The covariance, or why the file holds none.
+- *[Expected](/docs/api/base/expected)&lt; [Covariance](/docs/api/fiff/fiff-cov) &gt;* — The covariance, or why the file holds none.
 
 ---
 
@@ -217,7 +217,7 @@ Ported from compute_cov.c (MNE-C).
 
 **Returns:**
 
-- *[FiffCov](/docs/api/fiff/fiff-cov)* — The computed noise covariance matrix, or empty [`FiffCov`](/docs/api/fiff/fiff-cov) on failure.
+- *[Covariance](/docs/api/fiff/fiff-cov)* — The computed noise covariance matrix, or empty [`Covariance`](/docs/api/fiff/fiff-cov) on failure.
 
 ---
 
@@ -240,7 +240,7 @@ filtered ones.
 
 **Returns:**
 
-- *[FiffCov](/docs/api/fiff/fiff-cov)* — The computed noise covariance matrix, or empty [`FiffCov`](/docs/api/fiff/fiff-cov) on failure.
+- *[Covariance](/docs/api/fiff/fiff-cov)* — The computed noise covariance matrix, or empty [`Covariance`](/docs/api/fiff/fiff-cov) on failure.
 
 ---
 
@@ -250,12 +250,12 @@ Compute a weighted grand-average covariance from multiple covariance matrices, w
 
 **Parameters:**
 
-- **covs** : *const std::vector&lt; [FiffCov](/docs/api/fiff/fiff-cov) &gt; &*
+- **covs** : *const std::vector&lt; [Covariance](/docs/api/fiff/fiff-cov) &gt; &*
   List of covariance matrices to combine.
 
 **Returns:**
 
-- *[FiffCov](/docs/api/fiff/fiff-cov)* — The grand-average covariance matrix, or empty [`FiffCov`](/docs/api/fiff/fiff-cov) if covs is empty.
+- *[Covariance](/docs/api/fiff/fiff-cov)* — The grand-average covariance matrix, or empty [`Covariance`](/docs/api/fiff/fiff-cov) if covs is empty.
 
 ---
 
@@ -273,11 +273,11 @@ Compute a weighted grand-average covariance from multiple covariance matrices, w
 FIFF library: measurement info, channels, digitizer, transforms, projectors, covariance, events, annotations, evoked sets and the low-level file structure.
 
 ````cpp title="src/examples/ex_fiff_api/main.cpp, line 305"
-FiffCov cov((dir + "/sample_audvis-cov.fif").toStdString());
-const FiffCov megCov = cov.pick_channels(StringList(info.ch_names.begin() + 0, info.ch_names.begin() + 0 + 306), cov.bads); // good MEG channels only
+Covariance cov((dir + "/sample_audvis-cov.fif").toStdString());
+const Covariance megCov = cov.pick_channels(StringList(info.ch_names.begin() + 0, info.ch_names.begin() + 0 + 306), cov.bads); // good MEG channels only
 // mne.read_cov: dim 366, nfree 15972, 2 bads, 4 projectors, C[0, 0] = 2.272355891906954e-23
 ok &= expect(cov.dim == 366 && cov.nfree == 15972 && cov.bads.size() == 2 && cov.projs.size() == 4 && near(cov.data(0, 0), 2.272355891906954e-23) && megCov.dim == 305,
-             "FiffCov: 366 channels, 15972 degrees of freedom, C[0,0] matches mne.read_cov");
+             "Covariance: 366 channels, 15972 degrees of freedom, C[0,0] matches mne.read_cov");
 ````
 
 ### [ex_dsp_rt](../../examples/dsp/ex_dsp_rt.mdx)
@@ -285,7 +285,7 @@ ok &= expect(cov.dim == 366 && cov.nfree == 15972 && cov.bads.size() == 2 && cov
 DSP real-time workers: averaging, covariance, noise spectrum, connectivity, HPI fitting and inverse operators.
 
 ````cpp title="src/examples/ex_dsp_rt/main.cpp, line 181"
-const FiffCov cov = rtCov.covariance().value_or(FiffCov());
+const Covariance cov = rtCov.covariance().value_or(Covariance());
 // regularize() adds 0.1 x mean MEG variance to the diagonal; the off-diagonal term is untouched
 ok &= expect(cov.dim == 2 && cov.names == StringList{"MEG 0111", "MEG 0121"} && cov.nfree == 4000 && std::fabs(cov.data(0, 1) - numpyCov(0, 1)) < 1e-6 * std::fabs(numpyCov(0, 1)),
              std::format("RtCov: covariance of 4000 samples matches numpy.cov off the diagonal ({:.6g})", cov.data(0, 1)));
@@ -299,7 +299,7 @@ Inverse library: minimum-norm estimates, resolution matrices, label time courses
 FsLabel::read((data + "/subjects/sample/label/lh.V1.label").toStdU16String(), v1);
 const std::filesystem::path fwdPath = (data + "/Result/ref-sample_audvis-meg-eeg-oct-6-fwd.fif").toStdU16String();
 const MNEForwardSolution fwd = MNEForwardSolution(fwdPath).pick_regions({v1}); // 70 sources x 3 orientations
-const FiffCov noiseCov((data + "/MEG/sample/sample_audvis-cov.fif").toStdString());
+const Covariance noiseCov((data + "/MEG/sample/sample_audvis-cov.fif").toStdString());
 const Evoked evoked((data + "/MEG/sample/sample_audvis-ave.fif").toStdU16String(), 0); // "Left Auditory"
 ````
 

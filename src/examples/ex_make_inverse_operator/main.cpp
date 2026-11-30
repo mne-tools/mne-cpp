@@ -16,7 +16,8 @@
 // INCLUDES
 //=============================================================================================================
 
-#include <mne/fiff/fiff_cov.h>
+#include <mne/core/covariance.h>
+#include <mne/fiff/fiff_cov_io.h>
 #include <mne/core/evoked.h>
 #include <mne/inv/inv_source_estimate.h>
 #include <mne/inv/minimum_norm/inv_minimum_norm.h>
@@ -368,7 +369,7 @@ int main(int argc, char* argv[])
 
     MNEForwardSolution t_forwardMeeg(parser.value(fwdMEGOption).toStdU16String(), {.surf_ori = true});
 
-    FiffCov noise_cov(parser.value(covFileOption).toStdString());
+    Covariance noise_cov = read_cov(parser.value(covFileOption).toStdString()).value();
 
     // regularize noise covariance
     noise_cov = noise_cov.regularize(evoked.info, 0.05, 0.05, 0.1, true);

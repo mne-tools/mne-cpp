@@ -16,7 +16,7 @@
  * original MNE C tooling: a dense or diagonal noise covariance kept as a
  * vector plus eigen-decomposition, used internally by routines ported
  * verbatim from @c mne_inverse_operator. New code should prefer
- * @ref mne::FiffCov; this class exists so legacy algorithms can be
+ * @ref mne::Covariance; this class exists so legacy algorithms can be
  * translated without rewriting their algebra.
  */
 

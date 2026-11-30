@@ -36,7 +36,7 @@
 #include <mne/mne/mne_surface_patch.h>
 #include <mne/core/channel_name.h>
 #include <mne/core/info.h>
-#include <mne/fiff/fiff_cov.h>
+#include <mne/core/covariance.h>
 #include <mne/core/transform.h>
 #include <mne/core/raw.h>
 #include <mne/core/evoked.h>
@@ -907,7 +907,7 @@ private slots:
         if (fwd.empty())
             QSKIP("Failed to read forward solution");
 
-        FiffCov orientPrior = fwd.compute_orient_prior(0.2f);
+        Covariance orientPrior = fwd.compute_orient_prior(0.2f);
         QVERIFY(orientPrior.data.rows() > 0);
     }
 

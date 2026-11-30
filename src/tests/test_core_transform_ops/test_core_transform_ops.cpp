@@ -8,7 +8,7 @@
 
 #include <mne/core/transform.h>
 #include <mne/fiff/fiff_constants.h>
-#include <mne/fiff/fiff_cov.h>
+#include <mne/core/covariance.h>
 #include <mne/core/evoked.h>
 #include <mne/core/evoked_set.h>
 #include <mne/core/named_matrix.h>
@@ -199,11 +199,11 @@ private slots:
     }
 
     //=========================================================================
-    // FiffCov - additional coverage
+    // Covariance - additional coverage
     //=========================================================================
     void fiffCov_pickChannels()
     {
-        FiffCov cov;
+        Covariance cov;
         cov.kind = 1;
         cov.dim = 3;
         cov.names.push_back("CH1");
@@ -215,14 +215,14 @@ private slots:
         StringList include;
         include.push_back("CH1");
         include.push_back("CH3");
-        FiffCov picked = cov.pick_channels(include);
+        Covariance picked = cov.pick_channels(include);
         QCOMPARE(picked.dim, 2);
         QCOMPARE(picked.names.size(), 2);
     }
 
     void fiffCov_equality()
     {
-        FiffCov c1, c2;
+        Covariance c1, c2;
         c1.kind = 1;
         c1.dim = 2;
         c1.nfree = 50;

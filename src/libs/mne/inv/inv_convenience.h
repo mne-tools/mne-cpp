@@ -63,7 +63,7 @@ namespace mne
 {
 class Evoked;
 class Raw;
-class FiffCov;
+class Covariance;
 class Info;
 }
 
@@ -180,7 +180,7 @@ INVSHARED_EXPORT std::pair<Eigen::VectorXd, Eigen::VectorXd> estimate_snr(
  * @return Pair of (whitener matrix, effective rank).
  */
 INVSHARED_EXPORT std::pair<Eigen::MatrixXd, int> compute_whitener(
-    const mne::FiffCov& noiseCov,
+    const mne::Covariance& noiseCov,
     int rank = 0);
 
 //=============================================================================================================

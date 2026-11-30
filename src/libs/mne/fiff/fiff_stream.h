@@ -22,7 +22,7 @@
  * trade tag streams for typed objects: @ref mne::FiffStream::read_meas_info "read_meas_info" returns a
  * @ref mne::Info, @c read_raw_data returns a @ref mne::Raw,
  * @ref mne::read_evoked "read_evoked" returns a @ref mne::Evoked, @ref mne::FiffStream::read_cov "read_cov" returns a
- * @ref mne::FiffCov, etc. On the writing side @ref mne::FiffStream::start_writing_raw "start_writing_raw",
+ * @ref mne::Covariance, etc. On the writing side @ref mne::FiffStream::start_writing_raw "start_writing_raw",
  * @ref mne::FiffStream::write_tag "write_tag", @ref mne::FiffStream::write_int "write_int" / @ref mne::FiffStream::write_float "write_float" /
  * @ref mne::FiffStream::write_float_matrix "write_float_matrix", @ref mne::FiffStream::start_block "start_block" / @ref mne::FiffStream::end_block "end_block" and the
  * record-level writers (@ref mne::FiffStream::write_id "write_id", @ref mne::FiffStream::write_ch_info "write_ch_info",
@@ -84,7 +84,7 @@ class Compensation;
 class Raw;
 class Info;
 class InfoBase;
-class FiffCov;
+class Covariance;
 class Projection;
 class EvokedSet;
 class NamedMatrix;
@@ -383,7 +383,7 @@ public:
      *
      * @return true if succeeded, false otherwise.
      */
-    bool read_cov(const std::shared_ptr<FiffDirNode>& p_Node, fiff_int_t cov_kind, FiffCov& p_covData);
+    bool read_cov(const std::shared_ptr<FiffDirNode>& p_Node, fiff_int_t cov_kind, Covariance& p_covData);
 
     //=========================================================================================================
     /**
@@ -636,11 +636,11 @@ public:
     /**
      * Write a noise covariance matrix
      *
-     * @param[in] p_FiffCov      The noise covariance matrix to write.
+     * @param[in] p_Cov      The noise covariance matrix to write.
      *
      * @return the position where the covaraince was written to.
      */
-    fiff_long_t write_cov(const FiffCov& p_FiffCov);
+    fiff_long_t write_cov(const Covariance& p_Cov);
 
     //=========================================================================================================
     /**

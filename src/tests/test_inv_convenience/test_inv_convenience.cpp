@@ -19,7 +19,7 @@
 #include <mne/inv/beamformer/inv_lcmv.h>
 #include <mne/inv/beamformer/inv_dics.h>
 #include <mne/mne/mne_inverse_operator.h>
-#include <mne/fiff/fiff_cov.h>
+#include <mne/core/covariance.h>
 
 //=============================================================================================================
 // QT INCLUDES
@@ -73,7 +73,7 @@ private slots:
 
     void testWhitenerDimensions()
     {
-        FiffCov cov;
+        Covariance cov;
         cov.dim = 5;
         cov.data = MatrixXd::Identity(5, 5);
         cov.kind = 1;
@@ -82,7 +82,7 @@ private slots:
         // Pre-compute eigendecomposition
         SelfAdjointEigenSolver<MatrixXd> solver(cov.data);
         cov.eig = solver.eigenvalues();
-        cov.eigvec = solver.eigenvectors().transpose(); // FiffCov: one eigenvector per row
+        cov.eigvec = solver.eigenvectors().transpose(); // Covariance: one eigenvector per row
 
         auto [whitener, rank] = compute_whitener(cov);
 
@@ -94,7 +94,7 @@ private slots:
     void testWhitenerIdentityCov()
     {
         // For identity covariance, whitener should be identity (or orthogonal equivalent)
-        FiffCov cov;
+        Covariance cov;
         cov.dim = 4;
         cov.data = MatrixXd::Identity(4, 4);
         cov.kind = 1;
@@ -102,7 +102,7 @@ private slots:
 
         SelfAdjointEigenSolver<MatrixXd> solver(cov.data);
         cov.eig = solver.eigenvalues();
-        cov.eigvec = solver.eigenvectors().transpose(); // FiffCov: one eigenvector per row
+        cov.eigvec = solver.eigenvectors().transpose(); // Covariance: one eigenvector per row
 
         auto [W, rank] = compute_whitener(cov);
         QCOMPARE(rank, 4);
@@ -128,7 +128,7 @@ private slots:
 
         MatrixXd trueCov = A * A.transpose() / static_cast<double>(p);
 
-        FiffCov cov;
+        Covariance cov;
         cov.dim = p;
         cov.data = trueCov;
         cov.kind = 1;
@@ -136,7 +136,7 @@ private slots:
 
         SelfAdjointEigenSolver<MatrixXd> solver(cov.data);
         cov.eig = solver.eigenvalues();
-        cov.eigvec = solver.eigenvectors().transpose(); // FiffCov: one eigenvector per row
+        cov.eigvec = solver.eigenvectors().transpose(); // Covariance: one eigenvector per row
 
         auto [W, rank] = compute_whitener(cov);
 
@@ -164,7 +164,7 @@ private slots:
             A(i, i) = static_cast<double>(i + 1);
         }
 
-        FiffCov cov;
+        Covariance cov;
         cov.dim = p;
         cov.data = A;
         cov.kind = 1;
@@ -172,7 +172,7 @@ private slots:
 
         SelfAdjointEigenSolver<MatrixXd> solver(cov.data);
         cov.eig = solver.eigenvalues();
-        cov.eigvec = solver.eigenvectors().transpose(); // FiffCov: one eigenvector per row
+        cov.eigvec = solver.eigenvectors().transpose(); // Covariance: one eigenvector per row
 
         auto [W, rank] = compute_whitener(cov);
         QCOMPARE(rank, trueRank);
@@ -180,7 +180,7 @@ private slots:
 
     void testWhitenerExplicitRank()
     {
-        FiffCov cov;
+        Covariance cov;
         cov.dim = 5;
         cov.data = MatrixXd::Identity(5, 5);
         cov.kind = 1;
@@ -188,7 +188,7 @@ private slots:
 
         SelfAdjointEigenSolver<MatrixXd> solver(cov.data);
         cov.eig = solver.eigenvalues();
-        cov.eigvec = solver.eigenvectors().transpose(); // FiffCov: one eigenvector per row
+        cov.eigvec = solver.eigenvectors().transpose(); // Covariance: one eigenvector per row
 
         auto [W, rank] = compute_whitener(cov, 3);
         QCOMPARE(rank, 3);
@@ -196,7 +196,7 @@ private slots:
 
     void testWhitenerEmptyCov()
     {
-        FiffCov cov;
+        Covariance cov;
         auto [W, rank] = compute_whitener(cov);
         QCOMPARE(rank, 0);
         QVERIFY(W.rows() == 0 || W.cols() == 0);

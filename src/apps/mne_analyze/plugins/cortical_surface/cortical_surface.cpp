@@ -26,7 +26,8 @@
 #include <mne/fs/fs_label.h>
 #include <mne/fs/fs_label_utils.h>
 #include <mne/fs/fs_surface.h>
-#include <mne/fiff/fiff_cov.h>
+#include <mne/core/covariance.h>
+#include <mne/fiff/fiff_cov_io.h>
 #include <mne/core/evoked.h>
 #include <mne/mne/mne_forward_solution.h>
 #include <mne/mne/mne_inverse_operator.h>
@@ -1430,9 +1431,9 @@ bool CorticalSurface::runComputeSourceEstimate(const QString& fwdPath,
         Log::warning("[CorticalSurface] Cannot open cov file {}", covPath.toStdString());
         return false;
     }
-    FiffCov noiseCov;
+    Covariance noiseCov;
     try {
-        noiseCov = FiffCov(covPath.toStdU16String());
+        noiseCov = read_cov(covPath.toStdU16String()).value();
     } catch (const std::exception& e) {
         Log::warning("[CorticalSurface] read cov failed: {}", e.what());
         return false;

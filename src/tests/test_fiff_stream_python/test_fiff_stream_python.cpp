@@ -28,7 +28,7 @@
 #include <mne/fiff/fiff_stream.h>
 #include <mne/core/annotations.h>
 #include <mne/core/raw.h>
-#include <mne/fiff/fiff_cov.h>
+#include <mne/core/covariance.h>
 #include <mne/core/digitizer_data.h>
 #include <mne/core/info.h>
 #include <mne/fiff/fiff_tag.h>
@@ -396,7 +396,7 @@ void TestFiffStreamPython::readsFloatCovariance()
     FiffStream stream(QString(QStringLiteral(MNE_FIFF_STREAM_DATA_DIR "/float_cov.fif")).toStdU16String());
     QVERIFY(stream.open());
 
-    FiffCov noise;
+    Covariance noise;
     QVERIFY(stream.read_cov(stream.dirtree(), FIFFV_MNE_NOISE_COV, noise));
     QCOMPARE(noise.dim, 3);
     QCOMPARE(noise.nfree, 42);
@@ -419,13 +419,13 @@ void TestFiffStreamPython::readsFloatCovariance()
     QCOMPARE(noise.projs[0].data.col_names, StringList({"A", "B", "C"}));
     QVERIFY((noise.projs[0].data.data - RowVector3d(0.0, 0.6, 0.8)).cwiseAbs().maxCoeff() < 1e-7);
 
-    FiffCov source;
+    Covariance source;
     QVERIFY(stream.read_cov(stream.dirtree(), FIFFV_MNE_SOURCE_COV, source));
     QVERIFY(source.diag);
     QCOMPARE(source.nfree, -1);
     QCOMPARE(source.data.col(0), Vector4d(1.5, 2.5, 3.5, 4.5));
 
-    FiffCov missing;
+    Covariance missing;
     QVERIFY(!stream.read_cov(stream.dirtree(), FIFFV_MNE_DEPTH_PRIOR_COV, missing));
     stream.close();
 }

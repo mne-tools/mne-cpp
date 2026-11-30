@@ -62,8 +62,8 @@
       "missing_tests": []
     },
     "core": {
-      "classes": 28,
-      "tested": 11,
+      "classes": 29,
+      "tested": 12,
       "untested": [
         "Annotation",
         "AverageCategory",
@@ -138,8 +138,8 @@
       "missing_tests": []
     },
     "fiff": {
-      "classes": 14,
-      "tested": 4,
+      "classes": 13,
+      "tested": 3,
       "untested": [
         "FiffDataRef",
         "FiffDirEntry",

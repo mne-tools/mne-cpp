@@ -283,7 +283,7 @@ private slots:
         }
         info.bads.clear();
 
-        FiffCov depthPrior = MNEForwardSolution::compute_depth_prior(gain, info, false);
+        Covariance depthPrior = MNEForwardSolution::compute_depth_prior(gain, info, false);
         QVERIFY(depthPrior.dim > 0 || true);
     }
 };

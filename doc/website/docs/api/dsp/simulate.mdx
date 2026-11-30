@@ -106,7 +106,7 @@ Create a synthetic source time course from custom waveforms.
 ### simulateEvoked(fwd, stc, info, noiseCov, nave, seed)
 
 ```cpp
-[Evoked](/docs/api/fiff/fiff-evoked) simulateEvoked(const [MNEForwardSolution](/docs/api/mne/mne-forward-solution) & fwd, const [InvSourceEstimate](/docs/api/inv/inv-source-estimate) & stc, const [Info](/docs/api/fiff/fiff-info) & info, const [FiffCov](/docs/api/fiff/fiff-cov) & noiseCov, int nave, int seed);
+[Evoked](/docs/api/fiff/fiff-evoked) simulateEvoked(const [MNEForwardSolution](/docs/api/mne/mne-forward-solution) & fwd, const [InvSourceEstimate](/docs/api/inv/inv-source-estimate) & stc, const [Info](/docs/api/fiff/fiff-info) & info, const [Covariance](/docs/api/fiff/fiff-cov) & noiseCov, int nave, int seed);
 ```
 
 [Simulate](/docs/api/dsp/simulate) evoked data from a source estimate and forward model.
@@ -126,7 +126,7 @@ Equivalent to MNE-Python's mne.simulation.simulate_evoked().
 - **info** : *const [Info](/docs/api/fiff/fiff-info) &*
   Measurement info (for output channel info).
 
-- **noiseCov** : *const [FiffCov](/docs/api/fiff/fiff-cov) &*
+- **noiseCov** : *const [Covariance](/docs/api/fiff/fiff-cov) &*
   Noise covariance for additive noise (optional).
 
 - **nave** : *int*

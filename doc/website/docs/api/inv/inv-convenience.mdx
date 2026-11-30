@@ -173,7 +173,7 @@ Equivalent of MNE-Python's mne.minimum_norm.estimate_snr(): `snr` is the global 
 ### compute_whitener(noiseCov, rank)
 
 ```cpp
-std::pair< Eigen::MatrixXd, int > compute_whitener(const [FiffCov](/docs/api/fiff/fiff-cov) & noiseCov, int rank);
+std::pair< Eigen::MatrixXd, int > compute_whitener(const [Covariance](/docs/api/fiff/fiff-cov) & noiseCov, int rank);
 ```
 
 Compute whitening matrix from a noise covariance.
@@ -182,7 +182,7 @@ Returns a whitening matrix W such that W * data has identity covariance. Matches
 
 **Parameters:**
 
-- **noiseCov** : *const [FiffCov](/docs/api/fiff/fiff-cov) &*
+- **noiseCov** : *const [Covariance](/docs/api/fiff/fiff-cov) &*
   Noise covariance matrix.
 
 - **rank** : *int*

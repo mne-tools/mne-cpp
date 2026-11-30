@@ -27,7 +27,8 @@
 #include <mne/core/raw.h>
 #include <mne/core/evoked_set.h>
 #include <mne/fiff/fiff_evoked_io.h>
-#include <mne/fiff/fiff_cov.h>
+#include <mne/core/covariance.h>
+#include <mne/fiff/fiff_cov_io.h>
 #include <mne/core/info.h>
 #include <mne/inv/inv_source_estimate.h>
 #include <mne/inv/minimum_norm/inv_minimum_norm.h>
@@ -162,7 +163,7 @@ void TestMneInvCoverage::testCheckChNamesMatch()
 
     // Create inverse operator with same channels
     MNEInverseOperator invOp;
-    invOp.noise_cov = FiffCov();
+    invOp.noise_cov = Covariance();
     invOp.noise_cov.names.push_back("MEG 0111");
     invOp.noise_cov.names.push_back("MEG 0121");
     // eigen_fields must have matching col_names for check_ch_names to pass
@@ -185,7 +186,7 @@ void TestMneInvCoverage::testCheckChNamesMismatch()
     info.ch_names.push_back("MEG 0111");
 
     MNEInverseOperator invOp;
-    invOp.noise_cov = FiffCov();
+    invOp.noise_cov = Covariance();
     invOp.noise_cov.names.push_back("DIFFERENT_CHANNEL");
 
     bool ok = invOp.check_ch_names(info);
@@ -198,7 +199,7 @@ void TestMneInvCoverage::testCheckChNamesEmpty()
 {
     Info info;
     MNEInverseOperator invOp;
-    invOp.noise_cov = FiffCov();
+    invOp.noise_cov = Covariance();
 
     bool ok = invOp.check_ch_names(info);
     Q_UNUSED(ok); // Just verify it doesn't crash
@@ -506,7 +507,7 @@ void TestMneInvCoverage::testMinNormSetup()
     Raw raw = read_raw_fif(rawPath().toStdString()).value();
 
     // Load noise covariance
-    FiffCov noiseCov(covPath().toStdString());
+    Covariance noiseCov = read_cov(covPath().toStdString()).value();
 
     // Prepare inverse operator
     MNEInverseOperator invOp = MNEInverseOperator::make_inverse_operator(
@@ -527,7 +528,7 @@ void TestMneInvCoverage::testMinNormCalculateInverse()
 
     Raw raw = read_raw_fif(rawPath().toStdString()).value();
 
-    FiffCov noiseCov(covPath().toStdString());
+    Covariance noiseCov = read_cov(covPath().toStdString()).value();
 
     // Prepare inverse operator
     MNEInverseOperator invOp = MNEInverseOperator::make_inverse_operator(

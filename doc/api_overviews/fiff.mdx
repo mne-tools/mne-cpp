@@ -25,7 +25,7 @@ flowchart TD
     subgraph Data["Data Containers"]
         Raw[Raw]
         Evk[Evoked]
-        Cov[FiffCov]
+        Cov[Covariance]
         Evt[Events]
     end
     subgraph Meta["Metadata"]
@@ -75,13 +75,13 @@ The data model of `mne_core` holds no file I/O; these functions read and write i
 | `read_events()`, `write_events()` and their `_fif`, `_ascii` variants | `fiff_events_io.h` | Events as `-eve.fif` files (the `FIFFB_MNE_EVENTS` block) or MNE-C text files, chosen by the file name | `mne.read_events()`, `mne.write_events()` |
 | `read_evoked()` | `fiff_evoked_io.h` | One evoked response of a FIFF file by condition, with baseline correction and projection | `mne.read_evokeds(condition=...)` |
 | `read_evokeds()`, `write_evokeds()` | `fiff_evoked_io.h` | All or selected evoked responses of a FIFF file as an `EvokedSet`, and writing one | `mne.read_evokeds()`, `mne.write_evokeds()` |
+| `read_cov()`, `write_cov()` | `fiff_cov_io.h` | A noise covariance as stored in `-cov.fif` files | `mne.read_cov()`, `mne.write_cov()` |
 | `read_dig_polhemus_isotrak()`, `read_polhemus_fastscan()`, `read_dig_captrak()`, `read_dig_egi()`, `read_dig_localite()`, `read_dig_dat()` | `fiff_montage_io.h` | A `DigMontage` from the digitizer formats of Polhemus, BrainVision CapTrak, EGI, Localite and Neuroscan | `mne.channels.read_dig_*()` |
 
 ### Data Containers
 
 | Class | Description | MNE-Python | MNE-C |
 |---|---|---|---|
-| `FiffCov` | Noise or data covariance matrix (dense or diagonal) with eigendecomposition and channel names | `mne.Covariance` | `mneCov` |
 | `FiffSparseMatrix` | Sparse matrix in Compressed Column/Row Storage | `scipy.sparse` equivalent | `mneSparseMatrix` |
 
 ### Channel & Sensor Information
@@ -142,8 +142,8 @@ data = proj * data;
 // Read one condition of evoked data, baseline-corrected over -200 to 0 ms
 const Evoked evoked = read_evoked("sample_audvis-ave.fif", "Left Auditory", {{-0.2f, 0.0f}}).value();
 
-// Read noise covariance; throws mne::Error if the file holds none
-const FiffCov cov("sample_audvis-cov.fif");
+// Read noise covariance; value() throws mne::Error if the file holds none
+const Covariance cov = read_cov("sample_audvis-cov.fif").value();
 ```
 
 ## Doxygen Reference

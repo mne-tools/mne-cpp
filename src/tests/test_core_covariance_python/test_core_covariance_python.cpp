@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: BSD-3-Clause
  * Copyright (c) 2026 MNE-CPP Authors
  *
- * @file     test_fiff_cov_python.cpp
+ * @file     test_core_covariance_python.cpp
  * @author   Christoph Dinh <christoph.dinh@mne-cpp.org>
  * @since    2.4.0
  * @date     July, 2026
@@ -34,7 +34,8 @@
 // INCLUDES
 //=============================================================================================================
 
-#include <mne/fiff/fiff_cov.h>
+#include <mne/core/covariance.h>
+#include <mne/fiff/fiff_cov_io.h>
 #include <mne/base/string_utils.h>
 #include <mne/core/info.h>
 #include <mne/core/raw.h>
@@ -74,21 +75,21 @@ using namespace Eigen;
 
 //=============================================================================================================
 /**
- * DECLARE CLASS TestFiffCovPython
+ * DECLARE CLASS TestCoreCovariancePython
  *
- * @brief The TestFiffCovPython class checks the covariance reader against mne-python.
+ * @brief The TestCoreCovariancePython class checks the covariance reader against mne-python.
  */
-class TestFiffCovPython : public QObject
+class TestCoreCovariancePython : public QObject
 {
     Q_OBJECT
 
 public:
-    TestFiffCovPython() = default;
+    TestCoreCovariancePython() = default;
 
 private:
     static QString covPath();
 
-    FiffCov m_cov;
+    Covariance m_cov;
 
 private slots:
     void initTestCase();
@@ -106,27 +107,27 @@ private slots:
 // DEFINE METHODS
 //=============================================================================================================
 
-QString TestFiffCovPython::covPath()
+QString TestCoreCovariancePython::covPath()
 {
     return QCoreApplication::applicationDirPath() + "/../resources/data/mne-cpp-test-data/MEG/sample/sample_audvis-cov.fif";
 }
 
 //=============================================================================================================
 
-void TestFiffCovPython::initTestCase()
+void TestCoreCovariancePython::initTestCase()
 {
     if (!QFile::exists(covPath())) {
         QSKIP("Covariance test data not found");
     }
 
-    m_cov = FiffCov(covPath().toStdU16String());
+    m_cov = read_cov(covPath().toStdU16String()).value();
 
     QVERIFY2(m_cov.dim > 0, "covariance did not load");
 }
 
 //=============================================================================================================
 
-void TestFiffCovPython::scalars_matchPython_data()
+void TestCoreCovariancePython::scalars_matchPython_data()
 {
     QTest::addColumn<QString>("field");
     QTest::addColumn<int>("expected");
@@ -144,7 +145,7 @@ void TestFiffCovPython::scalars_matchPython_data()
 
 //=============================================================================================================
 
-void TestFiffCovPython::scalars_matchPython()
+void TestCoreCovariancePython::scalars_matchPython()
 {
     QFETCH(QString, field);
     QFETCH(int, expected);
@@ -176,7 +177,7 @@ void TestFiffCovPython::scalars_matchPython()
 
 //=============================================================================================================
 
-void TestFiffCovPython::channelNames_matchPython()
+void TestCoreCovariancePython::channelNames_matchPython()
 {
     // The names order is what maps a covariance entry onto a channel. If it
     // slips, every row and column refers to the wrong sensor while the matrix
@@ -196,7 +197,7 @@ void TestFiffCovPython::channelNames_matchPython()
 
 //=============================================================================================================
 
-void TestFiffCovPython::data_matchesPython()
+void TestCoreCovariancePython::data_matchesPython()
 {
     const MatrixXd& d = m_cov.data;
 
@@ -229,7 +230,7 @@ void TestFiffCovPython::data_matchesPython()
 
 //=============================================================================================================
 
-void TestFiffCovPython::data_isSymmetric()
+void TestCoreCovariancePython::data_isSymmetric()
 {
     // A covariance matrix is symmetric by definition. The file stores only the
     // lower triangle, so this checks that the reader mirrored it correctly
@@ -246,28 +247,28 @@ void TestFiffCovPython::data_isSymmetric()
     QVERIFY2(d.diagonal().minCoeff() > 0.0, "covariance has a non positive variance on its diagonal");
 
     // The grand average weights each covariance by its degrees of freedom; mismatched sizes give none
-    FiffCov twice = m_cov;
+    Covariance twice = m_cov;
     twice.data *= 2.0;
     twice.nfree = 3 * m_cov.nfree;
-    const FiffCov grand = FiffCov::compute_grand_average({m_cov, twice});
+    const Covariance grand = Covariance::compute_grand_average({m_cov, twice});
     QCOMPARE(grand.nfree, 4 * m_cov.nfree);
     QVERIFY(grand.data.isApprox(1.75 * d));
-    QCOMPARE(FiffCov::compute_grand_average({}).dim, -1);
-    FiffCov smaller = m_cov.pick_channels(StringList(m_cov.names.begin() + 0, m_cov.names.begin() + 0 + 3));
-    QCOMPARE(FiffCov::compute_grand_average({m_cov, smaller}).dim, -1);
-    QCOMPARE(m_cov.save({}).error().code, mne::ErrorCode::Io);
+    QCOMPARE(Covariance::compute_grand_average({}).dim, -1);
+    Covariance smaller = m_cov.pick_channels(StringList(m_cov.names.begin() + 0, m_cov.names.begin() + 0 + 3));
+    QCOMPARE(Covariance::compute_grand_average({m_cov, smaller}).dim, -1);
+    QCOMPARE(write_cov({}, m_cov).error().code, mne::ErrorCode::Io);
 }
 
 //=============================================================================================================
 
-void TestFiffCovPython::missingKind_isReported()
+void TestCoreCovariancePython::missingKind_isReported()
 {
     // Asking for a kind the file does not contain has to fail rather than
     // return whatever covariance happens to be there first.
     FiffStream stream(covPath().toStdU16String());
     QVERIFY(stream.open());
 
-    FiffCov cov;
+    Covariance cov;
     const bool ok = stream.read_cov(stream.dirtree(), FIFFV_MNE_FMRI_PRIOR_COV, cov);
     QVERIFY2(!ok, "reading an absent covariance kind reported success");
 
@@ -276,7 +277,7 @@ void TestFiffCovPython::missingKind_isReported()
 
 //=============================================================================================================
 
-void TestFiffCovPython::regularize_matchesPython_data()
+void TestCoreCovariancePython::regularize_matchesPython_data()
 {
     // mne.cov.regularize(cov, read_info(sample_audvis_trunc_raw.fif), mag=0.1, grad=0.05, eeg=0.2,
     // proj=..., rank="full"): trace, sum |C|, C[MEG0111,MEG0111], C[EEG001,EEG001], C[MEG0112,MEG0112].
@@ -290,7 +291,7 @@ void TestFiffCovPython::regularize_matchesPython_data()
     QTest::newRow("without SSP") << false << 1.3867921217721483e-09 << 2.0640104718027955e-08 << 6.03548239156651e-26 << 4.648008832222862e-11 << 6.1608397326172324e-24;
 }
 
-void TestFiffCovPython::regularize_matchesPython()
+void TestCoreCovariancePython::regularize_matchesPython()
 {
     QFETCH(bool, proj);
     QFETCH(double, trace);
@@ -302,9 +303,9 @@ void TestFiffCovPython::regularize_matchesPython()
     const Raw raw = read_raw_fif((QCoreApplication::applicationDirPath() + "/../resources/data/mne-cpp-test-data/MEG/sample/sample_audvis_trunc_raw.fif").toStdString()).value();
     // The covariance names channels as stored ("MEG 0111"); MNE-CPP's info strips the space.
     Info info = raw.info;
-    const FiffCov& cov = m_cov;
+    const Covariance& cov = m_cov;
 
-    const FiffCov reg = cov.regularize(info, 0.1, 0.05, 0.2, proj);
+    const Covariance reg = cov.regularize(info, 0.1, 0.05, 0.2, proj);
     auto at = [&](const char* a, const char* b) {
         return reg.data(mne::index_of(reg.names, a), mne::index_of(reg.names, b));
     };
@@ -318,14 +319,14 @@ void TestFiffCovPython::regularize_matchesPython()
     QVERIFY2(close(at("MEG 0112", "MEG 0112"), mag12), qPrintable(QString("mag %1").arg(at("MEG 0112", "MEG 0112"), 0, 'g', 17)));
 
     // A zero amount leaves that channel type alone; excluding every EEG channel leaves EEG untouched too
-    const FiffCov noEeg = cov.regularize(info, 0.1, 0.05, 0.0, proj);
+    const Covariance noEeg = cov.regularize(info, 0.1, 0.05, 0.0, proj);
     QCOMPARE(noEeg.data(mne::index_of(noEeg.names, "EEG 001"), mne::index_of(noEeg.names, "EEG 001")), cov.data(mne::index_of(cov.names, "EEG 001"), mne::index_of(cov.names, "EEG 001")));
     StringList eegNames;
     for (const ChannelInfo& ch : info.chs) {
         if (ch.kind == FIFFV_EEG_CH)
             eegNames.push_back(ch.ch_name);
     }
-    const FiffCov excluded = cov.regularize(info, 0.1, 0.05, 0.2, proj, eegNames);
+    const Covariance excluded = cov.regularize(info, 0.1, 0.05, 0.2, proj, eegNames);
     QCOMPARE(excluded.data(mne::index_of(excluded.names, "EEG 001"), mne::index_of(excluded.names, "EEG 001")), cov.data(mne::index_of(cov.names, "EEG 001"), mne::index_of(cov.names, "EEG 001")));
 }
 
@@ -333,5 +334,5 @@ void TestFiffCovPython::regularize_matchesPython()
 // MAIN
 //=============================================================================================================
 
-QTEST_GUILESS_MAIN(TestFiffCovPython)
-#include "test_fiff_cov_python.moc"
+QTEST_GUILESS_MAIN(TestCoreCovariancePython)
+#include "test_core_covariance_python.moc"

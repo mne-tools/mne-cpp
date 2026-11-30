@@ -25,7 +25,7 @@
 #include <scMeas/realtimecov.h>
 #include <mne/dsp/rt/rt_cov.h>
 #include <mne/core/info.h>
-#include <mne/fiff/fiff_cov.h>
+#include <mne/core/covariance.h>
 
 //=============================================================================================================
 // QT INCLUDES
@@ -58,7 +58,7 @@ using namespace Eigen;
 // DEFINE MEMBER METHODS
 //=============================================================================================================
 
-Covariance::Covariance()
+COVARIANCEPLUGIN::Covariance::Covariance()
 : m_iEstimationSamples(2000)
 , m_pCircularBuffer(std::make_shared<mne::CircularBuffer<Eigen::MatrixXd>>(40))
 {
@@ -66,7 +66,7 @@ Covariance::Covariance()
 
 //=============================================================================================================
 
-Covariance::~Covariance()
+COVARIANCEPLUGIN::Covariance::~Covariance()
 {
     if (this->isRunning())
         stop();
@@ -74,7 +74,7 @@ Covariance::~Covariance()
 
 //=============================================================================================================
 
-QSharedPointer<AbstractPlugin> Covariance::clone() const
+QSharedPointer<AbstractPlugin> COVARIANCEPLUGIN::Covariance::clone() const
 {
     auto pCovarianceClone = QSharedPointer<Covariance>::create();
     return pCovarianceClone;
@@ -82,7 +82,7 @@ QSharedPointer<AbstractPlugin> Covariance::clone() const
 
 //=============================================================================================================
 
-void Covariance::init()
+void COVARIANCEPLUGIN::Covariance::init()
 {
     // Load Settings
     QSettings settings("MNECPP");
@@ -102,7 +102,7 @@ void Covariance::init()
 
 //=============================================================================================================
 
-void Covariance::initPluginControlWidgets()
+void COVARIANCEPLUGIN::Covariance::initPluginControlWidgets()
 {
     if (m_pInfo) {
         std::vector<std::unique_ptr<QWidget>> controlWidgets;
@@ -126,7 +126,7 @@ void Covariance::initPluginControlWidgets()
 
 //=============================================================================================================
 
-void Covariance::unload()
+void COVARIANCEPLUGIN::Covariance::unload()
 {
     // Save Settings
     QSettings settings("MNECPP");
@@ -135,7 +135,7 @@ void Covariance::unload()
 
 //=============================================================================================================
 
-bool Covariance::start()
+bool COVARIANCEPLUGIN::Covariance::start()
 {
     // Start thread
     QThread::start();
@@ -145,7 +145,7 @@ bool Covariance::start()
 
 //=============================================================================================================
 
-bool Covariance::stop()
+bool COVARIANCEPLUGIN::Covariance::stop()
 {
     requestInterruption();
     wait(500);
@@ -157,27 +157,27 @@ bool Covariance::stop()
 
 //=============================================================================================================
 
-AbstractPlugin::PluginType Covariance::getType() const
+AbstractPlugin::PluginType COVARIANCEPLUGIN::Covariance::getType() const
 {
     return _IAlgorithm;
 }
 
 //=============================================================================================================
 
-QString Covariance::getName() const
+QString COVARIANCEPLUGIN::Covariance::getName() const
 {
     return "Covariance";
 }
 
 //=============================================================================================================
 
-void Covariance::showCovarianceWidget()
+void COVARIANCEPLUGIN::Covariance::showCovarianceWidget()
 {
 }
 
 //=============================================================================================================
 
-QWidget* Covariance::setupWidget()
+QWidget* COVARIANCEPLUGIN::Covariance::setupWidget()
 {
     CovarianceSetupWidget* setupWidget = new CovarianceSetupWidget(this); //widget is later distroyed by CentralWidget - so it has to be created everytime new
     return setupWidget;
@@ -185,7 +185,7 @@ QWidget* Covariance::setupWidget()
 
 //=============================================================================================================
 
-void Covariance::update(mne::scan::Measurement::SPtr pMeasurement)
+void COVARIANCEPLUGIN::Covariance::update(mne::scan::Measurement::SPtr pMeasurement)
 {
     if (QSharedPointer<RealTimeMultiSampleArray> pRTMSA = pMeasurement.dynamicCast<RealTimeMultiSampleArray>()) {
         //Fiff information
@@ -212,14 +212,14 @@ void Covariance::update(mne::scan::Measurement::SPtr pMeasurement)
 
 //=============================================================================================================
 
-void Covariance::changeSamples(qint32 samples)
+void COVARIANCEPLUGIN::Covariance::changeSamples(qint32 samples)
 {
     m_iEstimationSamples = samples;
 }
 
 //=============================================================================================================
 
-void Covariance::run()
+void COVARIANCEPLUGIN::Covariance::run()
 {
     // Wait for fiff info
     while (!isInterruptionRequested()) {
@@ -257,7 +257,7 @@ void Covariance::run()
             rtCov->update(matData);
             newSamples += static_cast<int>(matData.cols());
             if (newSamples >= iEstimationSamples) {
-                if (const std::optional<FiffCov> fiffCov = rtCov->covariance()) {
+                if (const std::optional<mne::Covariance> fiffCov = rtCov->covariance()) {
                     m_pCovarianceOutput->measurementData()->setValue(*fiffCov);
                     newSamples = 0;
                 }
@@ -268,14 +268,14 @@ void Covariance::run()
 
 //=============================================================================================================
 
-QString Covariance::getBuildInfo()
+QString COVARIANCEPLUGIN::Covariance::getBuildInfo()
 {
     return QString(COVARIANCEPLUGIN::buildDateTime()) + QString(" - ") + QString(COVARIANCEPLUGIN::buildHash());
 }
 
 //=============================================================================================================
 
-QVariantMap Covariance::getAttributes() const
+QVariantMap COVARIANCEPLUGIN::Covariance::getAttributes() const
 {
     QVariantMap attrs;
     attrs[QStringLiteral("estimationSamples")] = m_iEstimationSamples;
@@ -284,7 +284,7 @@ QVariantMap Covariance::getAttributes() const
 
 //=============================================================================================================
 
-void Covariance::setAttributes(const QVariantMap& attributes)
+void COVARIANCEPLUGIN::Covariance::setAttributes(const QVariantMap& attributes)
 {
     if (attributes.contains(QStringLiteral("estimationSamples")))
         m_iEstimationSamples = attributes[QStringLiteral("estimationSamples")].toInt();

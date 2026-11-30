@@ -16,7 +16,8 @@
 //=============================================================================================================
 
 #include <mne/mne/mne_forward_solution.h>
-#include <mne/fiff/fiff_cov.h>
+#include <mne/core/covariance.h>
+#include <mne/fiff/fiff_cov_io.h>
 #include <mne/core/raw.h>
 #include <mne/fiff/fiff_stream.h>
 #include <mne/base/command_line.h>
@@ -140,7 +141,7 @@ int main(int argc, char* argv[])
 
     // Add noise if covariance provided
     if (!covFile.empty()) {
-        FiffCov cov(path_from_utf8(covFile));
+        Covariance cov = read_cov(path_from_utf8(covFile)).value();
         if (!cov.empty() && cov.dim == nChan) {
             // Cholesky decomposition for correlated noise
             LLT<MatrixXd> llt(cov.data);

@@ -18,7 +18,7 @@
  * Implements FIFF read/write of the gain matrix, source-space attachment,
  * coordinate-frame conversion, label-restricted clustering using
  * @ref mne::KMeans, gain-matrix whitening against an
- * @ref mne::FiffCov noise covariance and SSP/CTF application. Mirrors
+ * @ref mne::Covariance noise covariance and SSP/CTF application. Mirrors
  * @c mne.forward of MNE-Python and the @c mne_inverse_operator C tool.
  */
 
@@ -323,7 +323,7 @@ Expected<void> MNEForwardSolution::write(const std::filesystem::path& path) cons
 MNEForwardSolution MNEForwardSolution::cluster_forward_solution(const FsAnnotationSet& p_AnnotationSet,
                                                                 std::int32_t p_iClusterSize,
                                                                 MatrixXd& p_D,
-                                                                const FiffCov& p_pNoise_cov,
+                                                                const Covariance& p_pNoise_cov,
                                                                 const Info& p_pInfo,
                                                                 const std::string& p_sMethod) const
 {
@@ -351,7 +351,7 @@ MNEForwardSolution MNEForwardSolution::cluster_forward_solution(const FsAnnotati
     //
     if (!p_pNoise_cov.empty() && !p_pInfo.empty()) {
         Info p_outFwdInfo;
-        FiffCov p_outNoiseCov;
+        Covariance p_outNoiseCov;
         MatrixXd p_outWhitener;
         std::int32_t p_outNumNonZero;
         //do whitening with noise cov
@@ -690,7 +690,7 @@ MNEForwardSolution MNEForwardSolution::reduce_forward_solution(std::int32_t p_iN
 
 //=============================================================================================================
 
-FiffCov MNEForwardSolution::compute_depth_prior(const MatrixXd& Gain, const Info& gain_info, bool is_fixed_ori, double exp, double limit, const MatrixXd& patch_areas, bool limit_depth_chs)
+Covariance MNEForwardSolution::compute_depth_prior(const MatrixXd& Gain, const Info& gain_info, bool is_fixed_ori, double exp, double limit, const MatrixXd& patch_areas, bool limit_depth_chs)
 {
     Log::info("\tCreating the depth weighting matrix...");
 
@@ -761,7 +761,7 @@ FiffCov MNEForwardSolution::compute_depth_prior(const MatrixXd& Gain, const Info
         t_w[i] = t_w[i] > 1 ? 1 : t_w[i];
     wpp = t_w.array().pow(exp);
 
-    FiffCov depth_prior;
+    Covariance depth_prior;
     if (is_fixed_ori)
         depth_prior.data = wpp;
     else {
@@ -787,7 +787,7 @@ FiffCov MNEForwardSolution::compute_depth_prior(const MatrixXd& Gain, const Info
 
 //=============================================================================================================
 
-FiffCov MNEForwardSolution::compute_orient_prior(float loose)
+Covariance MNEForwardSolution::compute_orient_prior(float loose)
 {
     bool is_fixed_ori = this->isFixedOrient();
     std::int32_t n_sources = this->sol.data.cols();
@@ -811,7 +811,7 @@ FiffCov MNEForwardSolution::compute_orient_prior(float loose)
         }
     }
 
-    FiffCov orient_prior;
+    Covariance orient_prior;
     orient_prior.data = VectorXd::Ones(n_sources);
     if (!is_fixed_ori && (0 <= loose && loose <= 1)) {
         Log::info("\tApplying loose dipole orientations. Loose value of {:f}.", loose);
@@ -963,11 +963,11 @@ MNEForwardSolution MNEForwardSolution::pick_types(bool meg, bool eeg, const Stri
 //=============================================================================================================
 
 void MNEForwardSolution::prepare_forward(const Info& p_info,
-                                         const FiffCov& p_noise_cov,
+                                         const Covariance& p_noise_cov,
                                          bool p_pca,
                                          Info& p_outFwdInfo,
                                          MatrixXd& gain,
-                                         FiffCov& p_outNoiseCov,
+                                         Covariance& p_outNoiseCov,
                                          MatrixXd& p_outWhitener,
                                          std::int32_t& p_outNumNonZero) const
 {

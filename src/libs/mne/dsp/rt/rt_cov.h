@@ -30,7 +30,7 @@
 //=============================================================================================================
 
 #include "../dsp_global.h"
-#include <mne/fiff/fiff_cov.h>
+#include <mne/core/covariance.h>
 #include <mne/core/info.h>
 
 //=============================================================================================================
@@ -84,10 +84,10 @@ public:
     //=========================================================================================================
     /**
      * @return The noise covariance of the used channels, the weighted equivalent of numpy.cov with
-     *         aweights, regularized like @ref mne::FiffCov::regularize; nfree is the effective number of
+     *         aweights, regularized like @ref mne::Covariance::regularize; nfree is the effective number of
      *         samples. No value before two samples have arrived.
      */
-    [[nodiscard]] std::optional<FiffCov> covariance() const;
+    [[nodiscard]] std::optional<Covariance> covariance() const;
 
     //=========================================================================================================
     /**

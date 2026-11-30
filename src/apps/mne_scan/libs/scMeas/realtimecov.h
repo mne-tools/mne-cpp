@@ -22,7 +22,7 @@
 #include "scmeas_global.h"
 #include "measurement.h"
 #include "realtimesamplearraychinfo.h"
-#include <mne/fiff/fiff_cov.h>
+#include <mne/core/covariance.h>
 
 //=============================================================================================================
 // QT INCLUDES
@@ -96,7 +96,7 @@ public:
      *
      * @param[in] v     the covariance which should be distributed.
      */
-    virtual void setValue(const mne::FiffCov& v);
+    virtual void setValue(const mne::Covariance& v);
 
     //=========================================================================================================
     /**
@@ -105,7 +105,7 @@ public:
      *
      * @return the last attached value.
      */
-    virtual std::shared_ptr<mne::FiffCov>& getValue();
+    virtual std::shared_ptr<mne::Covariance>& getValue();
 
     //=========================================================================================================
     /**
@@ -118,8 +118,8 @@ public:
 private:
     mutable QMutex m_qMutex; /**< Mutex to ensure thread safety. */
 
-    std::shared_ptr<mne::FiffCov> m_pFiffCov; /**< Covariance data set. */
-    std::shared_ptr<mne::Info> m_pInfo;       /**< The Fiff Info. */
+    std::shared_ptr<mne::Covariance> m_pCov; /**< Covariance data set. */
+    std::shared_ptr<mne::Info> m_pInfo;      /**< The Fiff Info. */
 
     bool m_bInitialized; /**< If values are stored.*/
 };

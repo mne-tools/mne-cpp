@@ -71,7 +71,7 @@ QString summarizeChannelNames(const std::vector<std::string>& names, int limit =
     return QStringLiteral("%1, ... (%2 total)").arg(joined).arg(count);
 }
 
-QString covarianceSummary(const mne::FiffCov& covariance,
+QString covarianceSummary(const mne::Covariance& covariance,
                           const QString& sourceDescription,
                           const std::shared_ptr<mne::Info>& fiffInfo)
 {
@@ -153,7 +153,7 @@ void CovarianceWindow::init()
 
 //=============================================================================================================
 
-void CovarianceWindow::setCovariance(const mne::FiffCov& covariance,
+void CovarianceWindow::setCovariance(const mne::Covariance& covariance,
                                      const QString& sourceDescription,
                                      std::shared_ptr<mne::Info> fiffInfo)
 {

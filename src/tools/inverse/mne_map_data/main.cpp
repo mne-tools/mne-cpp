@@ -24,7 +24,7 @@
 #include <mne/core/evoked_set.h>
 #include <mne/fiff/fiff_evoked_io.h>
 #include <mne/core/info.h>
-#include <mne/fiff/fiff_cov.h>
+#include <mne/core/covariance.h>
 #include <mne/fiff/fiff_stream.h>
 #include <mne/fiff/fiff_dir_node.h>
 #include <mne/mne/mne.h>
@@ -152,7 +152,7 @@ int main(int argc, char* argv[])
         Log::info("Computing inverse operator from forward solution...");
 
         // We need a noise covariance; use identity as fallback
-        FiffCov noiseCov;
+        Covariance noiseCov;
         noiseCov.kind = FIFFV_MNE_NOISE_COV;
         noiseCov.dim = srcEvokedSet.info.nchan;
         noiseCov.names = srcEvokedSet.info.ch_names;

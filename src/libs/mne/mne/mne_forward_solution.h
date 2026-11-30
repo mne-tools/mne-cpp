@@ -41,7 +41,7 @@
 #include <mne/core/transform.h>
 #include <mne/fiff/fiff_types.h>
 #include <mne/core/info_base.h>
-#include <mne/fiff/fiff_cov.h>
+#include <mne/core/covariance.h>
 #include <mne/base/error.h>
 #include <math.h>
 
@@ -141,7 +141,7 @@ struct RegionData
     }
 };
 
-const static mne::FiffCov defaultCov;
+const static mne::Covariance defaultCov;
 const static mne::Info defaultInfo;
 static Eigen::MatrixXd defaultD;
 
@@ -214,7 +214,7 @@ public:
     MNEForwardSolution cluster_forward_solution(const mne::FsAnnotationSet& p_AnnotationSet,
                                                 std::int32_t p_iClusterSize,
                                                 Eigen::MatrixXd& p_D = defaultD,
-                                                const mne::FiffCov& p_pNoise_cov = defaultCov,
+                                                const mne::Covariance& p_pNoise_cov = defaultCov,
                                                 const mne::Info& p_pInfo = defaultInfo,
                                                 const std::string& p_sMethod = "cityblock") const;
 
@@ -226,11 +226,11 @@ public:
      *
      * @return Orientation priors.
      */
-    mne::FiffCov compute_orient_prior(float loose = 0.2f);
+    mne::Covariance compute_orient_prior(float loose = 0.2f);
 
     //=========================================================================================================
     /**
-     * Compute weighting for depth prior. ToDo move this to FiffCov
+     * Compute weighting for depth prior. ToDo move this to Covariance
      *
      * @param[in] Gain               gain matrix.
      * @param[in] gain_info          The measurement info to specify the channels to include.
@@ -243,13 +243,13 @@ public:
      *
      * @return the depth prior.
      */
-    static mne::FiffCov compute_depth_prior(const Eigen::MatrixXd& Gain,
-                                            const mne::Info& gain_info,
-                                            bool is_fixed_ori,
-                                            double exp = 0.8,
-                                            double limit = 10.0,
-                                            const Eigen::MatrixXd& patch_areas = mne::defaultConstMatrixXd,
-                                            bool limit_depth_chs = false);
+    static mne::Covariance compute_depth_prior(const Eigen::MatrixXd& Gain,
+                                               const mne::Info& gain_info,
+                                               bool is_fixed_ori,
+                                               double exp = 0.8,
+                                               double limit = 10.0,
+                                               const Eigen::MatrixXd& patch_areas = mne::defaultConstMatrixXd,
+                                               bool limit_depth_chs = false);
 
     //=========================================================================================================
     /**
@@ -331,11 +331,11 @@ public:
      * @param[out] p_outNumNonZero   the rank (non zeros).
      */
     void prepare_forward(const mne::Info& p_info,
-                         const mne::FiffCov& p_noise_cov,
+                         const mne::Covariance& p_noise_cov,
                          bool p_pca,
                          mne::Info& p_outFwdInfo,
                          Eigen::MatrixXd& gain,
-                         mne::FiffCov& p_outNoiseCov,
+                         mne::Covariance& p_outNoiseCov,
                          Eigen::MatrixXd& p_outWhitener,
                          std::int32_t& p_outNumNonZero) const;
 

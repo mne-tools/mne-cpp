@@ -50,7 +50,8 @@
 #include <mne/inv/minimum_norm/inv_minimum_norm.h>
 #include <mne/mne/mne_forward_solution.h>
 #include <mne/mne/mne_inverse_operator.h>
-#include <mne/fiff/fiff_cov.h>
+#include <mne/core/covariance.h>
+#include <mne/fiff/fiff_cov_io.h>
 #include <mne/core/evoked.h>
 #include <mne/core/channel_name.h>
 #include <mne/core/raw.h>
@@ -98,7 +99,7 @@ private:
     MNEForwardSolution m_freeFwd;
     Evoked m_evoked;
     Info m_info;
-    FiffCov m_cov;
+    Covariance m_cov;
     FsLabel m_v1;
     int m_nave = 0;
 
@@ -143,7 +144,7 @@ void TestInvEloretaPython::initTestCase()
     QVERIFY(FsLabel::read(data("subjects/sample/label/lh.V1.label").toStdU16String(), v1));
     m_v1 = v1;
 
-    const FiffCov cov(data("MEG/sample/sample_audvis-cov.fif").toStdString());
+    const Covariance cov = read_cov(data("MEG/sample/sample_audvis-cov.fif").toStdString()).value();
     m_cov = cov;
     const Evoked evoked = read_evoked(data("MEG/sample/sample_audvis-ave.fif").toStdU16String(), 0).value();
     m_nave = evoked.nave;

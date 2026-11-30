@@ -51,6 +51,7 @@
 #include <mne/viz/figures/font_text_metrics.h>
 #include <mne/viz/figures/image_plot.h>
 #include <mne/fiff/fiff_raw_io.h>
+#include <mne/fiff/fiff_cov_io.h>
 
 //=============================================================================================================
 // QT INCLUDES
@@ -428,7 +429,7 @@ int main(int argc, char* argv[])
         QString method(sSourceLocMethod);
 
         // regularize noise covariance
-        FiffCov noise_cov(sCov.toStdString());
+        Covariance noise_cov = read_cov(sCov.toStdString()).value();
         noise_cov = noise_cov.regularize(raw.info,
                                          0.05,
                                          0.05,

@@ -31,7 +31,8 @@
 #include <mne/core/raw.h>
 #include <mne/core/evoked.h>
 #include <mne/core/evoked_set.h>
-#include <mne/fiff/fiff_cov.h>
+#include <mne/core/covariance.h>
+#include <mne/fiff/fiff_cov_io.h>
 #include <mne/core/info.h>
 #include <mne/core/channel_info.h>
 #include <mne/core/transform.h>
@@ -1364,7 +1365,7 @@ void TestMneLibrary::forwardSolution_orientPrior()
     if (fwd.empty())
         QSKIP("Could not read forward solution");
 
-    FiffCov orient_prior = fwd.compute_orient_prior(0.2f);
+    Covariance orient_prior = fwd.compute_orient_prior(0.2f);
     QVERIFY(orient_prior.data.rows() > 0);
 }
 
@@ -1396,11 +1397,11 @@ void TestMneLibrary::forwardSolution_prepareForward()
 
     Raw raw = read_raw_fif(rawPath().toStdString()).value();
 
-    FiffCov noise_cov(covPath().toStdString());
+    Covariance noise_cov = read_cov(covPath().toStdString()).value();
 
     Info fwdInfo;
     MatrixXd gain;
-    FiffCov outCov;
+    Covariance outCov;
     MatrixXd whitener;
     qint32 numNonZero;
 
@@ -1467,7 +1468,7 @@ void TestMneLibrary::forwardSolution_computeDepthPrior()
         QSKIP("No MEG forward");
 
     Eigen::MatrixXd Gain = fwdMeg.sol.data.cast<double>();
-    FiffCov depth_prior = MNEForwardSolution::compute_depth_prior(
+    Covariance depth_prior = MNEForwardSolution::compute_depth_prior(
         Gain, raw.info, fwdMeg.isFixedOrient(), 0.8, 10.0);
     QVERIFY(depth_prior.data.rows() > 0);
 }
@@ -1488,11 +1489,11 @@ void TestMneLibrary::forwardSolution_pickRegions()
     QVERIFY(!fwdBoth.empty());
 
     Raw raw = read_raw_fif(rawPath().toStdString()).value();
-    FiffCov depthPrior = MNEForwardSolution::compute_depth_prior(
+    Covariance depthPrior = MNEForwardSolution::compute_depth_prior(
         fwd.sol.data, raw.info, (fwd.source_ori == FIFFV_MNE_FIXED_ORI));
     QVERIFY(depthPrior.data.rows() > 0);
 
-    FiffCov orientPrior = fwd.compute_orient_prior(0.2f);
+    Covariance orientPrior = fwd.compute_orient_prior(0.2f);
     QVERIFY(orientPrior.data.rows() > 0);
 }
 
@@ -2070,7 +2071,7 @@ void TestMneLibrary::inverseOp_makeSmallChannelSet()
     QVERIFY(!fwd.empty());
 
     // Read noise covariance
-    FiffCov noiseCov(covPath.toStdString());
+    Covariance noiseCov = read_cov(covPath.toStdString()).value();
 
     // Make inverse operator
     MNEInverseOperator inv = MNEInverseOperator::make_inverse_operator(info, fwd, noiseCov, 0.2f, 0.8f);

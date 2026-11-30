@@ -820,7 +820,7 @@ int main(int argc, char* argv[])
         QString method(sSourceLocMethod);
 
         // regularize noise covariance
-        FiffCov noise_cov(sCov.toStdString());
+        Covariance noise_cov(sCov.toStdString());
         noise_cov = noise_cov.regularize(raw.info,
                                          0.05,
                                          0.05,

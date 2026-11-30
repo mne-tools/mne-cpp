@@ -27,7 +27,7 @@
 #include "inv_beamformer_compute.h"
 
 #include <mne/mne/mne_forward_solution.h>
-#include <mne/fiff/fiff_cov.h>
+#include <mne/core/covariance.h>
 #include <mne/core/info.h>
 
 
@@ -54,7 +54,7 @@ InvBeamformer InvDICS::makeDICS([[maybe_unused]] const Info& info,
                                 const VectorXd& frequencies,
                                 double reg,
                                 bool realFilter,
-                                const FiffCov& noiseCov,
+                                const Covariance& noiseCov,
                                 BeamformerPickOri pickOri,
                                 BeamformerWeightNorm weightNorm,
                                 bool reduceRank,
@@ -99,7 +99,7 @@ InvBeamformer InvDICS::makeDICS([[maybe_unused]] const Info& info,
                 ? 1.0 / std::sqrt(noiseCov.eig(i))
                 : 0.0;
         }
-        // Rows of FiffCov::eigvec are the eigenvectors.
+        // Rows of Covariance::eigvec are the eigenvectors.
         whitener = invSqrtEig.asDiagonal() * noiseCov.eigvec;
     } else {
         whitener = MatrixXd::Identity(nChannels, nChannels);

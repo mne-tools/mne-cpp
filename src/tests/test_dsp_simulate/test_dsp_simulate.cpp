@@ -18,7 +18,7 @@
 #include <mne/inv/inv_source_estimate.h>
 #include <mne/core/evoked.h>
 #include <mne/core/info.h>
-#include <mne/fiff/fiff_cov.h>
+#include <mne/core/covariance.h>
 #include <mne/core/named_matrix.h>
 #include <mne/fiff/fiff_constants.h>
 #include <mne/mne/mne_forward_solution.h>
@@ -283,7 +283,7 @@ private slots:
         }
 
         // Identity noise covariance
-        FiffCov noiseCov;
+        Covariance noiseCov;
         noiseCov.dim = nChan;
         noiseCov.names = info.ch_names;
         noiseCov.data = MatrixXd::Identity(nChan, nChan) * 1e-24;
@@ -326,7 +326,7 @@ private slots:
         }
         info.nchan = nChan;
 
-        FiffCov cov;
+        Covariance cov;
         cov.kind = FIFFV_MNE_NOISE_COV;
         cov.dim = nChan;
         cov.names = names;
@@ -348,7 +348,7 @@ private slots:
         MNEForwardSolution fwd;
         InvSourceEstimate stc;
         Info info;
-        FiffCov cov;
+        Covariance cov;
 
         Evoked evoked = simulateEvoked(fwd, stc, info, cov);
         QCOMPARE(evoked.data.size(), static_cast<Eigen::Index>(0));

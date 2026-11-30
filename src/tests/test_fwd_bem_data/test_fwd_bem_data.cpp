@@ -265,7 +265,7 @@ private slots:
         if (fwd.empty())
             QSKIP("Fwd load failed");
 
-        FiffCov orientPrior = fwd.compute_orient_prior(0.2f);
+        Covariance orientPrior = fwd.compute_orient_prior(0.2f);
         QVERIFY(orientPrior.data.rows() > 0);
     }
 
@@ -291,7 +291,7 @@ private slots:
         Raw raw = read_raw_fif(rawPath.toStdString()).value();
 
         // Compute depth prior using raw info
-        FiffCov depth_prior = fwd.compute_depth_prior(
+        Covariance depth_prior = fwd.compute_depth_prior(
             fwd.sol.data, raw.info, fwd.isFixedOrient(), 0.8, 10.0);
 
         QVERIFY(depth_prior.data.rows() > 0 || depth_prior.data.cols() > 0);

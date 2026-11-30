@@ -22,7 +22,7 @@
 #include <mne/core/info.h>
 #include <mne/core/channel_info.h>
 #include <mne/fiff/fiff_constants.h>
-#include <mne/fiff/fiff_cov.h>
+#include <mne/core/covariance.h>
 #include <mne/core/raw.h>
 #include <mne/core/evoked_set.h>
 #include <mne/fiff/fiff_evoked_io.h>
@@ -829,15 +829,15 @@ private slots:
         const std::vector<int> codes = uniqueEventCodes(events, 4);
         QVERIFY(!codes.empty());
 
-        const FiffCov cov = FiffCov::compute_from_epochs(raw,
-                                                         events,
-                                                         codes,
-                                                         -0.2f,
-                                                         0.0f,
-                                                         -0.2f,
-                                                         0.0f,
-                                                         true,
-                                                         true);
+        const Covariance cov = Covariance::compute_from_epochs(raw,
+                                                               events,
+                                                               codes,
+                                                               -0.2f,
+                                                               0.0f,
+                                                               -0.2f,
+                                                               0.0f,
+                                                               true,
+                                                               true);
 
         QVERIFY(!cov.empty());
         QCOMPARE(cov.dim, raw.info.nchan);

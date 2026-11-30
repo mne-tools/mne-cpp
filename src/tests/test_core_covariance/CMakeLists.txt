@@ -1,9 +1,11 @@
 # SPDX-License-Identifier: BSD-3-Clause
-# Copyright (c) 2026 MNE-CPP Authors
+# Copyright (c) 2022-2026 MNE-CPP Authors
+#   Gabriel Motta <gabrielbenmotta@gmail.com>
+#   Juan GPC <jgarciaprieto@mgh.harvard.edu>
 #   Christoph Dinh <christoph.dinh@mne-cpp.org>
 
 cmake_minimum_required(VERSION 3.14)
-project(test_fiff_cov_python LANGUAGES CXX)
+project(test_core_covariance LANGUAGES CXX)
 
 #Handle qt uic, moc, rrc automatically
 set(CMAKE_AUTOUIC ON)
@@ -15,7 +17,7 @@ find_package(QT NAMES Qt6 Qt5 REQUIRED COMPONENTS ${QT_REQUIRED_COMPONENTS})
 find_package(Qt${QT_VERSION_MAJOR} REQUIRED COMPONENTS ${QT_REQUIRED_COMPONENTS})
 
 set(SOURCES
-    test_fiff_cov_python.cpp
+    test_core_covariance.cpp
 )
 
 if(${QT_VERSION_MAJOR} GREATER_EQUAL 6)
@@ -27,10 +29,17 @@ endif()
 set(QT_REQUIRED_COMPONENT_LIBS ${QT_REQUIRED_COMPONENTS})
 list(TRANSFORM QT_REQUIRED_COMPONENT_LIBS PREPEND "Qt${QT_VERSION_MAJOR}::")
 
-set(MNE_LIBS_REQUIRED
+set(MNE_LIBS_REQUIRED 
+  mne_dsp
+  mne_connectivity
+  mne_inv
+  mne_fwd
+  mne_mne
   mne_fiff
+  mne_fs
   mne_base
-  mne_math
+    mne_math
+  mne_viz_qt
 )
 
 target_link_libraries(${PROJECT_NAME} PRIVATE
@@ -48,13 +57,15 @@ if(QT_VERSION_MAJOR EQUAL 6)
     qt_finalize_executable(${PROJECT_NAME})
 endif()
 
+
 # Register with CTest
 enable_testing()
 mne_add_test(${PROJECT_NAME}
-    LABELS integration parity
+    LABELS integration
     TIMEOUT 60
     REQUIRES_DATA
-        mne-cpp-test-data/MEG/sample)
+        mne-cpp-test-data/MEG/sample
+        mne-cpp-test-data/Result)
 if(NOT BUILD_SHARED_LIBS)
     target_compile_definitions(${PROJECT_NAME} PRIVATE STATICBUILD)
 endif()

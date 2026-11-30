@@ -402,7 +402,7 @@ Reads a covariance matrix from a fiff file
 - **cov_kind** : *fiff_int_t*
   what kind of a covariance matrix do we want?.
 
-- **p_covData** : *[FiffCov](/docs/api/fiff/fiff-cov) &*
+- **p_covData** : *[Covariance](/docs/api/fiff/fiff-cov) &*
   the read covariance matrix.
 
 **Returns:**
@@ -653,13 +653,13 @@ Writes a coordinate transformation structure.
 
 ---
 
-### write_cov(p_FiffCov)
+### write_cov(p_Cov)
 
 Write a noise covariance matrix.
 
 **Parameters:**
 
-- **p_FiffCov** : *const [FiffCov](/docs/api/fiff/fiff-cov) &*
+- **p_Cov** : *const [Covariance](/docs/api/fiff/fiff-cov) &*
   The noise covariance matrix to write.
 
 **Returns:**

@@ -22,7 +22,8 @@
 #include <mne/fiff/fiff.h>
 #include <mne/core/raw.h>
 #include <mne/core/evoked.h>
-#include <mne/fiff/fiff_cov.h>
+#include <mne/core/covariance.h>
+#include <mne/fiff/fiff_cov_io.h>
 #include <mne/core/info.h>
 
 #include <mne/mne/mne_forward_solution.h>
@@ -71,7 +72,7 @@ class TestInvBeamformer : public QObject
 private:
     QString m_sDataPath;      /**< Path to the test data directory. */
     MNEForwardSolution m_fwd; /**< Forward solution loaded for data-driven tests. */
-    FiffCov m_noiseCov;       /**< Noise covariance matrix loaded for data-driven tests. */
+    Covariance m_noiseCov;    /**< Noise covariance matrix loaded for data-driven tests. */
     Info m_info;              /**< Measurement info loaded from the raw file. */
     bool m_bDataLoaded;       /**< True if all required test data was successfully loaded. */
 
@@ -210,7 +211,7 @@ void TestInvBeamformer::initTestCase()
     QString covPath = m_sDataPath + "/MEG/sample/sample_audvis-cov.fif";
     QFile covFile(covPath);
     if (covFile.exists())
-        m_noiseCov = FiffCov(covFile.fileName().toStdString());
+        m_noiseCov = read_cov(covFile.fileName().toStdString()).value();
     QString rawPath = m_sDataPath + "/MEG/sample/sample_audvis_trunc_raw.fif";
     QFile rawFile(rawPath);
     if (rawFile.exists()) {
@@ -413,7 +414,7 @@ void TestInvBeamformer::lcmv_noNoiseCov()
     if (!hasData())
         QSKIP("Required data not loaded");
     InvBeamformer filters = InvLCMV::makeLCMV(
-        m_info, m_fwd, m_noiseCov, 0.05, FiffCov(),
+        m_info, m_fwd, m_noiseCov, 0.05, Covariance(),
         BeamformerPickOri::None,
         BeamformerWeightNorm::None);
     QVERIFY(filters.isValid());

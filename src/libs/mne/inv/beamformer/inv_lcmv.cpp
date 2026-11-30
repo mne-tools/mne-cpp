@@ -28,7 +28,7 @@
 #include "inv_beamformer_compute.h"
 
 #include <mne/mne/mne_forward_solution.h>
-#include <mne/fiff/fiff_cov.h>
+#include <mne/core/covariance.h>
 #include <mne/core/evoked.h>
 #include <mne/core/info.h>
 #include <mne/math/linalg.h>
@@ -53,9 +53,9 @@ using namespace mne;
 
 InvBeamformer InvLCMV::makeLCMV([[maybe_unused]] const Info& info,
                                 const MNEForwardSolution& forward,
-                                const FiffCov& dataCov,
+                                const Covariance& dataCov,
                                 double reg,
-                                const FiffCov& noiseCov,
+                                const Covariance& noiseCov,
                                 BeamformerPickOri pickOri,
                                 BeamformerWeightNorm weightNorm,
                                 bool reduceRank,
@@ -302,7 +302,7 @@ InvSourceEstimate InvLCMV::applyLCMVRaw(const MatrixXd& data,
 
 //=============================================================================================================
 
-InvSourceEstimate InvLCMV::applyLCMVCov(const FiffCov& dataCov,
+InvSourceEstimate InvLCMV::applyLCMVCov(const Covariance& dataCov,
                                         const InvBeamformer& filters)
 {
     if (!filters.isValid() || filters.kind != "LCMV") {
@@ -365,9 +365,9 @@ std::vector<InvSourceEstimate> InvLCMV::applyLCMVEpochs(const std::vector<Matrix
 MatrixXd InvLCMV::makeLCMVResolutionMatrix(
     const MNEForwardSolution& forward,
     const Info& info,
-    const FiffCov& dataCov,
+    const Covariance& dataCov,
     double reg,
-    const FiffCov& noiseCov)
+    const Covariance& noiseCov)
 {
     // Build the LCMV filter
     InvBeamformer filters = makeLCMV(info, forward, dataCov, reg, noiseCov);

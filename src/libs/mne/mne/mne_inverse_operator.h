@@ -20,7 +20,7 @@
  * priors and the left/right singular vectors needed to assemble the
  * Tikhonov-regularised inverse for a given SNR and method (MNE, dSPM,
  * sLORETA). It composes the forward solution (@ref mne::MNEForwardSolution),
- * covariance (@ref mne::FiffCov) and source space
+ * covariance (@ref mne::Covariance) and source space
  * (@ref mne::MNESourceSpaces) into a single object that
  * @c mne::MinimumNorm in mne_inv consumes to produce
  * @c MNESourceEstimate time courses.
@@ -40,7 +40,7 @@
 #include <mne/base/error.h>
 #include <mne/core/named_matrix.h>
 #include <mne/core/projection.h>
-#include <mne/fiff/fiff_cov.h>
+#include <mne/core/covariance.h>
 #include <mne/core/info.h>
 
 //=============================================================================================================
@@ -162,7 +162,7 @@ public:
      */
     MNEInverseOperator(const mne::Info& info,
                        const MNEForwardSolution& forward,
-                       const mne::FiffCov& noiseCov,
+                       const mne::Covariance& noiseCov,
                        float loose = 0.2f,
                        float depth = 0.8f,
                        bool fixed = false,
@@ -261,7 +261,7 @@ public:
      */
     static MNEInverseOperator make_inverse_operator(const mne::Info& info,
                                                     MNEForwardSolution forward,
-                                                    const mne::FiffCov& noiseCov,
+                                                    const mne::Covariance& noiseCov,
                                                     float loose = 0.2f,
                                                     float depth = 0.8f,
                                                     bool fixed = false,
@@ -340,11 +340,11 @@ public:
     bool eigen_leads_weighted = false;     /**< True if eigenleads already include R^{0.5} weighting. */
     mne::NamedMatrix eigen_leads;          /**< Right singular vectors (eigenleads), sources x components. */
     mne::NamedMatrix eigen_fields;         /**< Left singular vectors (eigenfields), channels x components. */
-    mne::FiffCov noise_cov;                /**< Noise covariance matrix. */
-    mne::FiffCov source_cov;               /**< Source covariance matrix (depth + orientation weighting). */
-    mne::FiffCov orient_prior;             /**< Orientation prior (loose-constraint weighting). */
-    mne::FiffCov depth_prior;              /**< Depth prior (depth-weighting coefficients). */
-    mne::FiffCov fmri_prior;               /**< fMRI prior (if available). */
+    mne::Covariance noise_cov;             /**< Noise covariance matrix. */
+    mne::Covariance source_cov;            /**< Source covariance matrix (depth + orientation weighting). */
+    mne::Covariance orient_prior;          /**< Orientation prior (loose-constraint weighting). */
+    mne::Covariance depth_prior;           /**< Depth prior (depth-weighting coefficients). */
+    mne::Covariance fmri_prior;            /**< fMRI prior (if available). */
     MNESourceSpaces src;                   /**< Source space (surfaces and/or volume). */
     mne::Transform mri_head_t;             /**< MRI-to-head coordinate transformation. */
     mne::fiff_int_t nave = -1;             /**< Number of averages (default 1). */

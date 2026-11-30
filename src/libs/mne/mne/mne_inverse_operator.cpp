@@ -69,7 +69,7 @@ MNEInverseOperator::MNEInverseOperator(const std::filesystem::path& path)
 
 MNEInverseOperator::MNEInverseOperator(const Info& info,
                                        const MNEForwardSolution& forward,
-                                       const FiffCov& p_noise_cov,
+                                       const Covariance& p_noise_cov,
                                        float loose,
                                        float depth,
                                        bool fixed,
@@ -476,7 +476,7 @@ MatrixXd MNEInverseOperator::cluster_kernel(const FsAnnotationSet& p_AnnotationS
 
 MNEInverseOperator MNEInverseOperator::make_inverse_operator(const Info& info,
                                                              MNEForwardSolution forward,
-                                                             const FiffCov& p_noise_cov,
+                                                             const Covariance& p_noise_cov,
                                                              float loose,
                                                              float depth,
                                                              bool fixed,
@@ -528,13 +528,13 @@ MNEInverseOperator MNEInverseOperator::make_inverse_operator(const Info& info,
     MatrixXd gain;
     MatrixXd whitener;
     std::int32_t n_nzero;
-    FiffCov p_outNoiseCov;
+    Covariance p_outNoiseCov;
     forward.prepare_forward(info, p_noise_cov, false, gain_info, gain, p_outNoiseCov, whitener, n_nzero);
 
     //
     // 5. Compose the depth weight matrix
     //
-    FiffCov p_depth_prior;
+    Covariance p_depth_prior;
     MatrixXd patch_areas;
     if (depth > 0) {
         // TODO: load patch_areas from forward solution
@@ -579,10 +579,10 @@ MNEInverseOperator MNEInverseOperator::make_inverse_operator(const Info& info,
     // 6. Compose the source covariance matrix
     //
     Log::info("\tCreating the source covariance matrix\n");
-    FiffCov p_source_cov = p_depth_prior;
+    Covariance p_source_cov = p_depth_prior;
 
     // apply loose orientations
-    FiffCov p_orient_prior;
+    Covariance p_orient_prior;
     if (!is_fixed_ori) {
         p_orient_prior = forward.compute_orient_prior(loose);
         p_source_cov.data.array() *= p_orient_prior.data.array();
@@ -673,7 +673,7 @@ MNEInverseOperator MNEInverseOperator::make_inverse_operator(const Info& info,
 
     // We set this for consistency with mne C code written inverses
     if (depth == 0)
-        p_depth_prior = FiffCov();
+        p_depth_prior = Covariance();
 
     inv.eigen_fields = std::move(p_eigen_fields);
     inv.eigen_leads = std::move(p_eigen_leads);

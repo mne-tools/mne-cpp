@@ -16,7 +16,7 @@
  *
  * Most callers want to open a FIFF file and immediately get back a
  * @ref mne::Raw (for "*-raw.fif"), a @ref mne::EvokedSet (for
- * "*-ave.fif"), a @ref mne::FiffCov (for "*-cov.fif"), or the
+ * "*-ave.fif"), a @ref mne::Covariance (for "*-cov.fif"), or the
  * appropriate combination without micromanaging @ref mne::FiffStream and the
  * directory tree. @ref mne::FiffIO provides exactly that one-call facade: it
  * sniffs the top-level FIFF blocks (@c FIFFB_RAW_DATA, @c FIFFB_EVOKED,

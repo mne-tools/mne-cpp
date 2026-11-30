@@ -10,7 +10,8 @@
 #include <QTemporaryDir>
 #include <Eigen/Dense>
 
-#include <mne/fiff/fiff_cov.h>
+#include <mne/core/covariance.h>
+#include <mne/fiff/fiff_cov_io.h>
 #include <mne/core/info.h>
 #include <mne/core/info_base.h>
 #include <mne/core/channel_info.h>
@@ -59,9 +60,9 @@ private:
         return info;
     }
 
-    FiffCov createSyntheticCov(int dim = 5)
+    Covariance createSyntheticCov(int dim = 5)
     {
-        FiffCov cov;
+        Covariance cov;
         cov.kind = FIFFV_MNE_NOISE_COV;
         cov.dim = dim;
         cov.diag = false;
@@ -85,82 +86,82 @@ private slots:
         dataPath = QCoreApplication::applicationDirPath() + "/../resources/data/mne-cpp-test-data";
     }
 
-    // === FiffCov tests ===
-    void testFiffCovDefaultCtor()
+    // === Covariance tests ===
+    void testCovarianceDefaultCtor()
     {
-        FiffCov cov;
+        Covariance cov;
         QVERIFY(cov.empty());
     }
 
-    void testFiffCovCopyCtor()
+    void testCovarianceCopyCtor()
     {
-        FiffCov cov = createSyntheticCov(5);
-        FiffCov cov2(cov);
+        Covariance cov = createSyntheticCov(5);
+        Covariance cov2(cov);
         QCOMPARE(cov2.dim, 5);
         QCOMPARE(cov2.names.size(), 5);
     }
 
-    void testFiffCovAssignment()
+    void testCovarianceAssignment()
     {
-        FiffCov cov = createSyntheticCov(5);
-        FiffCov cov2;
+        Covariance cov = createSyntheticCov(5);
+        Covariance cov2;
         cov2 = cov;
         QCOMPARE(cov2.dim, cov.dim);
         QCOMPARE(cov2.data.rows(), cov.data.rows());
     }
 
-    void testFiffCovClear()
+    void testCovarianceClear()
     {
-        FiffCov cov = createSyntheticCov(5);
+        Covariance cov = createSyntheticCov(5);
         cov.clear();
         QVERIFY(cov.empty());
     }
 
-    void testFiffCovPickChannels()
+    void testCovariancePickChannels()
     {
-        FiffCov cov = createSyntheticCov(5);
+        Covariance cov = createSyntheticCov(5);
         StringList include;
         include.push_back("EEG 001");
         include.push_back("EEG 003");
-        FiffCov picked = cov.pick_channels(include);
+        Covariance picked = cov.pick_channels(include);
         QCOMPARE(picked.dim, 2);
         QCOMPARE(picked.names.size(), 2);
         QCOMPARE(picked.data.rows(), 2);
         QCOMPARE(picked.data.cols(), 2);
     }
 
-    void testFiffCovPickChannelsExclude()
+    void testCovariancePickChannelsExclude()
     {
-        FiffCov cov = createSyntheticCov(5);
+        Covariance cov = createSyntheticCov(5);
         StringList exclude{"EEG 001"};
-        FiffCov picked = cov.pick_channels({}, exclude);
+        Covariance picked = cov.pick_channels({}, exclude);
         QCOMPARE(picked.dim, 4);
     }
 
-    void testFiffCovSave()
+    void testCovarianceSave()
     {
-        FiffCov cov = createSyntheticCov(4);
+        Covariance cov = createSyntheticCov(4);
         // A closed QTemporaryFile is still held by Qt on Windows, so write into a temporary directory
         QTemporaryDir dir;
         const QString tmpPath = dir.filePath("cov.fif");
 
-        QVERIFY(cov.save(tmpPath.toStdString()));
+        QVERIFY(write_cov(tmpPath.toStdString(), cov));
         QVERIFY(QFileInfo(tmpPath).size() > 0);
     }
 
-    void testFiffCovGrandAverage()
+    void testCovarianceGrandAverage()
     {
-        FiffCov cov1 = createSyntheticCov(3);
+        Covariance cov1 = createSyntheticCov(3);
         cov1.nfree = 50;
-        FiffCov cov2 = createSyntheticCov(3);
+        Covariance cov2 = createSyntheticCov(3);
         cov2.nfree = 100;
         cov2.data *= 2.0;
 
-        std::vector<FiffCov> covList;
+        std::vector<Covariance> covList;
         covList.push_back(cov1);
         covList.push_back(cov2);
 
-        FiffCov avg = FiffCov::compute_grand_average(covList);
+        Covariance avg = Covariance::compute_grand_average(covList);
         QCOMPARE(avg.dim, 3);
         QCOMPARE(avg.nfree, 150);
         // Weighted average: (50*1e-12 + 100*2e-12) / 150 = 250e-12/150
@@ -168,49 +169,49 @@ private slots:
         QVERIFY(std::abs(avg.data(0, 0) - expected) < 1e-20);
     }
 
-    void testFiffCovStreamOutput()
+    void testCovarianceStreamOutput()
     {
-        FiffCov cov = createSyntheticCov(3);
+        Covariance cov = createSyntheticCov(3);
         std::ostringstream oss;
         oss << cov;
         QVERIFY(!oss.str().empty());
     }
 
-    void testFiffCovFromSampleFile()
+    void testCovarianceFromSampleFile()
     {
         QString covPath = dataPath + "/MEG/sample/sample_audvis-cov.fif";
         if (!QFile::exists(covPath)) {
             QSKIP("Sample covariance file not found");
         }
-        FiffCov cov(covPath.toStdString());
+        Covariance cov = read_cov(covPath.toStdString()).value();
         QVERIFY(!cov.empty());
         QVERIFY(cov.dim > 0);
         QVERIFY(cov.names.size() > 0);
     }
 
-    void testFiffCovRegularize()
+    void testCovarianceRegularize()
     {
         QString covPath = dataPath + "/MEG/sample/sample_audvis-cov.fif";
         QString rawPath = dataPath + "/MEG/sample/sample_audvis_trunc_raw.fif";
         if (!QFile::exists(covPath) || !QFile::exists(rawPath)) {
             QSKIP("Sample data not found");
         }
-        FiffCov cov(covPath.toStdString());
+        Covariance cov = read_cov(covPath.toStdString()).value();
 
         Raw raw = read_raw_fif(rawPath.toStdString()).value();
 
-        FiffCov reg = cov.regularize(raw.info, 0.1, 0.1, 0.1, true);
+        Covariance reg = cov.regularize(raw.info, 0.1, 0.1, 0.1, true);
         QCOMPARE(reg.dim, cov.dim);
     }
 
-    void testFiffCovPrepareNoiseCov()
+    void testCovariancePrepareNoiseCov()
     {
         QString covPath = dataPath + "/MEG/sample/sample_audvis-cov.fif";
         QString rawPath = dataPath + "/MEG/sample/sample_audvis_trunc_raw.fif";
         if (!QFile::exists(covPath) || !QFile::exists(rawPath)) {
             QSKIP("Sample data not found");
         }
-        FiffCov cov(covPath.toStdString());
+        Covariance cov = read_cov(covPath.toStdString()).value();
 
 
         Raw raw = read_raw_fif(rawPath.toStdString()).value();
@@ -223,7 +224,7 @@ private slots:
             if (std::ranges::contains(cov.names, raw.info.ch_names[picks(i)]))
                 chNames.push_back(raw.info.ch_names[picks(i)]);
         }
-        FiffCov prepared = cov.prepare_noise_cov(raw.info, chNames);
+        Covariance prepared = cov.prepare_noise_cov(raw.info, chNames);
         QVERIFY(!prepared.empty());
     }
 

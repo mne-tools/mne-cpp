@@ -32,6 +32,7 @@
 #include <mne/inv/inv_source_estimate.h>
 #include <mne/inv/minimum_norm/inv_minimum_norm.h>
 #include <mne/fiff/fiff_evoked_io.h>
+#include <mne/fiff/fiff_cov_io.h>
 
 //=============================================================================================================
 // QT INCLUDES
@@ -148,7 +149,7 @@ int main(int argc, char* argv[])
 
     FsAnnotationSet t_annotationSet("sample", 2, "aparc.a2009s", (QCoreApplication::applicationDirPath() + "/../resources/data/MNE-sample-data/subjects").toStdU16String());
 
-    FiffCov noise_cov(parser.value(sampleCovFileOption).toStdString());
+    Covariance noise_cov = read_cov(parser.value(sampleCovFileOption).toStdString()).value();
 
     // regularize noise covariance
     noise_cov = noise_cov.regularize(evoked.info, 0.05, 0.05, 0.1, true);

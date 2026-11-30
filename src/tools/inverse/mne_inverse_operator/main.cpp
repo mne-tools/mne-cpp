@@ -28,7 +28,8 @@
 
 #include <mne/fiff/fiff.h>
 #include <mne/base/string_utils.h>
-#include <mne/fiff/fiff_cov.h>
+#include <mne/core/covariance.h>
+#include <mne/fiff/fiff_cov_io.h>
 #include <mne/core/info.h>
 #include <mne/core/evoked.h>
 #include <mne/fiff/fiff_stream.h>
@@ -84,7 +85,7 @@ using namespace mne;
  * This mirrors the original MNE-C approach where no measurement file is needed.
  */
 static Info buildInfoFromForward(const MNEForwardSolution& forward,
-                                 const FiffCov& noiseCov,
+                                 const Covariance& noiseCov,
                                  const std::vector<Projection>& extraProjs)
 {
     Info info;
@@ -368,12 +369,12 @@ int main(int argc, char* argv[])
 
     Log::info("\nReading noise covariance from {}...", parser.value("noisecov"));
 
-    auto noiseCovRead = FiffCov::read(path_from_utf8(parser.value("noisecov")));
+    auto noiseCovRead = read_cov(path_from_utf8(parser.value("noisecov")));
     if (!noiseCovRead || noiseCovRead->data.rows() == 0) {
         Log::critical("Error: Could not read noise covariance from {}", parser.value("noisecov"));
         return 1;
     }
-    FiffCov& noiseCov = *noiseCovRead;
+    Covariance& noiseCov = *noiseCovRead;
 
     // A diagonal covariance file holds the variances only; regularisation and whitening need the full matrix
     if (noiseCov.diag) {
