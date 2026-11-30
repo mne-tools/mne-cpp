@@ -42,7 +42,8 @@ jobs:
       run: |
         sudo rm -f /etc/apt/sources.list.d/microsoft-*.list /etc/apt/sources.list.d/azure-*.list /etc/apt/sources.list.d/microsoft-*.sources /etc/apt/sources.list.d/azure-*.sources
         sudo apt-get update -q
-        sudo apt-get install -q libgl1-mesa-dev
+        # The dynamic Qt is built with -xcb, so Qt6::GuiPrivate needs xkbcommon (as in release-linux.yml)
+        sudo apt-get install -q libgl1-mesa-dev libxkbcommon-dev
 
     - name: Install Python 3.10
       uses: actions/setup-python@v6
@@ -69,14 +70,14 @@ jobs:
       run: |
         ./scripts/ci/download_toolchain.sh \
           --kind eigen \
-          --output-dir "$RUNNER_TEMP/eigen"
+          --version "$EIGEN_VERSION" \
+          --output-dir "$GITHUB_WORKSPACE/src/3rdparty/eigen"
 
     - name: Configure
       run: |
         cmake -S . -B build \
           -DCMAKE_PREFIX_PATH="$RUNNER_TEMP/qt" \
           -DCMAKE_INSTALL_PREFIX="$RUNNER_TEMP/sdk" \
-          -DEIGEN3_DIR="$RUNNER_TEMP/eigen" \
           -DCMAKE_BUILD_TYPE=Release
 
     - name: Build
@@ -105,7 +106,7 @@ jobs:
         path: ${{ runner.temp }}/mne-cpp-sdk-${{ env.MNE_CPP_VERSION }}-linux-x64.tar.gz
 
   macOSSDK:
-    runs-on: macos-15
+    runs-on: macos-26
     steps:
     - name: Clone repository
       uses: actions/checkout@v5
@@ -135,14 +136,14 @@ jobs:
       run: |
         ./scripts/ci/download_toolchain.sh \
           --kind eigen \
-          --output-dir "$RUNNER_TEMP/eigen"
+          --version "$EIGEN_VERSION" \
+          --output-dir "$GITHUB_WORKSPACE/src/3rdparty/eigen"
 
     - name: Configure
       run: |
         cmake -S . -B build \
           -DCMAKE_PREFIX_PATH="$RUNNER_TEMP/qt" \
           -DCMAKE_INSTALL_PREFIX="$RUNNER_TEMP/sdk" \
-          -DEIGEN3_DIR="$RUNNER_TEMP/eigen" \
           -DCMAKE_BUILD_TYPE=Release
 
     - name: Build
@@ -185,25 +186,20 @@ jobs:
       shell: bash
       run: ./scripts/ci/load_external_deps.sh
 
+    # download_toolchain.sh does not support Windows
     - name: Download Qt toolchain
       env:
         GH_TOKEN: ${{ secrets.GH_PAT || secrets.GITHUB_TOKEN }}
-      shell: bash
+      shell: cmd
       run: |
-        ./scripts/ci/download_toolchain.sh \
-          --kind qt \
-          --version "$QT_VERSION" \
-          --linkage dynamic \
-          --output-dir "$RUNNER_TEMP/qt"
+        call scripts\ci\download_toolchain.bat --kind qt --version "%QT_VERSION%" --linkage dynamic --output-dir "%RUNNER_TEMP%\qt"
 
     - name: Download Eigen package
       env:
         GH_TOKEN: ${{ secrets.GH_PAT || secrets.GITHUB_TOKEN }}
-      shell: bash
+      shell: cmd
       run: |
-        ./scripts/ci/download_toolchain.sh \
-          --kind eigen \
-          --output-dir "$RUNNER_TEMP/eigen"
+        call scripts\ci\download_toolchain.bat --kind eigen --version "%EIGEN_VERSION%" --output-dir "%GITHUB_WORKSPACE%\src\3rdparty\eigen"
 
     - name: Configure
       shell: bash
@@ -211,7 +207,6 @@ jobs:
         cmake -S . -B build \
           -DCMAKE_PREFIX_PATH="$RUNNER_TEMP/qt" \
           -DCMAKE_INSTALL_PREFIX="$RUNNER_TEMP/sdk" \
-          -DEIGEN3_DIR="$RUNNER_TEMP/eigen" \
           -DCMAKE_BUILD_TYPE=Release
 
     - name: Build
@@ -245,7 +240,7 @@ jobs:
         include:
           - os: ubuntu-24.04
             artifact: mne-cpp-sdk-linux-x64
-          - os: macos-15
+          - os: macos-26
             artifact: mne-cpp-sdk-macos-arm64
           - os: windows-2025-vs2026
             artifact: mne-cpp-sdk-windows-x64
