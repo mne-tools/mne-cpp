@@ -1,0 +1,89 @@
+{
+  "mne_version": "1.11.0",
+  "kinds": {
+    "sfreq": 250.0,
+    "n_times": 500,
+    "channels": [
+      {
+        "name": "MEG 0112",
+        "type": "grad",
+        "unit": 201,
+        "unit_mul": 0
+      },
+      {
+        "name": "MEG 0111",
+        "type": "mag",
+        "unit": 112,
+        "unit_mul": 0
+      },
+      {
+        "name": "EEG 001",
+        "type": "eeg",
+        "unit": 107,
+        "unit_mul": 0
+      },
+      {
+        "name": "EOG 061",
+        "type": "eog",
+        "unit": 107,
+        "unit_mul": 0
+      },
+      {
+        "name": "ECG 063",
+        "type": "ecg",
+        "unit": 107,
+        "unit_mul": 0
+      },
+      {
+        "name": "EMG 001",
+        "type": "emg",
+        "unit": 107,
+        "unit_mul": 0
+      },
+      {
+        "name": "STI 014",
+        "type": "stim",
+        "unit": 107,
+        "unit_mul": 0
+      },
+      {
+        "name": "MISC 001",
+        "type": "misc",
+        "unit": 107,
+        "unit_mul": -3
+      }
+    ],
+    "events": [
+      [
+        100,
+        1
+      ],
+      [
+        250,
+        2
+      ],
+      [
+        400,
+        1
+      ]
+    ]
+  },
+  "int": {
+    "sfreq": 100.0,
+    "n_times": 50,
+    "channels": [
+      {
+        "name": "MISC 101",
+        "type": "misc",
+        "unit": -1,
+        "unit_mul": 0
+      },
+      {
+        "name": "MISC 102",
+        "type": "misc",
+        "unit": -1,
+        "unit_mul": 0
+      }
+    ]
+  }
+}

@@ -205,7 +205,8 @@ void AcqView::poll()
     const auto width = static_cast<std::uint64_t>(m_width);
     bool added = false;
     for (;;) {
-        auto acquired = m_reader->acquire(0, 0ms);
+        // At least one sample: with none, acquire() returns an empty view instead of EndOfStream at the end
+        auto acquired = m_reader->acquire(1, 0ms);
         if (!acquired) {
             const AcqErrorCode code = acquired.error().code();
             m_ended = code == AcqErrorCode::EndOfStream || code == AcqErrorCode::DeviceStopped;

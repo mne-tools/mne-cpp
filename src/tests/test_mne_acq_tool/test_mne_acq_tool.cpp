@@ -144,6 +144,72 @@ bool multicastLoopsBack(const std::string& group, std::uint16_t port)
     return receiver->receive(buffer, std::chrono::milliseconds(1000)).has_value();
 }
 
+/** Environment of the view window: offscreen, so that it needs no display. */
+QProcessEnvironment viewEnvironment()
+{
+    QProcessEnvironment env = QProcessEnvironment::systemEnvironment();
+    // The window is an SDL3 window where mne_viz_sdl is built, otherwise a Qt window; neither needs a display
+    env.insert(QStringLiteral("QT_QPA_PLATFORM"), QStringLiteral("offscreen"));
+    env.insert(QStringLiteral("SDL_VIDEODRIVER"), QStringLiteral("dummy"));
+    return env;
+}
+
+ToolResult runView(const QStringList& arguments)
+{
+    QProcess process;
+    process.setProcessEnvironment(viewEnvironment());
+    process.start(toolPath(), QStringList{QStringLiteral("view")} + arguments);
+    ToolResult result;
+    if (!process.waitForFinished(60000)) {
+        process.kill();
+        process.waitForFinished();
+        result.err = QStringLiteral("timed out");
+        return result;
+    }
+    result.exitCode = process.exitStatus() == QProcess::NormalExit ? process.exitCode() : -1;
+    result.out = QString::fromUtf8(process.readAllStandardOutput());
+    result.err = QString::fromUtf8(process.readAllStandardError());
+    return result;
+}
+
+/** Why the @p eeg EEG channels of the recording at @p path are not the first @p samples samples of @p uri, if so. */
+QString compareRecording(const QString& path, const std::string& uri, int samples, int eeg)
+{
+    const Source source = readSource(uri);
+    const StringList& names = source.names;
+    const std::vector<double>& expected = source.values;
+    if (expected.size() < names.size() * static_cast<std::size_t>(samples)) {
+        return QStringLiteral("the source has fewer than %1 samples").arg(samples);
+    }
+    FiffRawData raw(path.toStdString());
+    if (raw.last_samp - raw.first_samp + 1 != samples) {
+        return QStringLiteral("the file has %1 samples, not %2").arg(raw.last_samp - raw.first_samp + 1).arg(samples);
+    }
+    Eigen::MatrixXd data, times;
+    if (!raw.read_raw_segment(data, times)) {
+        return QStringLiteral("cannot read %1").arg(path);
+    }
+    int compared = 0;
+    for (std::size_t c = 0; c < names.size(); ++c) {
+        if (names[c].rfind("EEG", 0) != 0) {
+            continue;
+        }
+        const auto row = static_cast<Eigen::Index>(mne::index_of(raw.info.ch_names, names[c]));
+        if (row < 0) {
+            return QStringLiteral("%1 is not in the file").arg(names[c].c_str());
+        }
+        for (std::size_t s = 0; s < static_cast<std::size_t>(samples); ++s) {
+            const double want = expected[s * names.size() + c];
+            const double got = data(row, static_cast<Eigen::Index>(s));
+            if (std::abs(got - want) > 1e-6 * std::max(1e-12, std::abs(want))) {
+                return QStringLiteral("%1 sample %2: %3 != %4").arg(names[c].c_str()).arg(s).arg(got).arg(want);
+            }
+        }
+        ++compared;
+    }
+    return compared == eeg ? QString() : QStringLiteral("%1 EEG channels compared, not %2").arg(compared).arg(eeg);
+}
+
 QString python()
 {
     const QString exe = QStandardPaths::findExecutable(QStringLiteral("python3"));
@@ -167,10 +233,13 @@ private slots:
     void infoShowsStreamsAndChannels();
     void infoFailsOnBadUri();
     void recordWritesTheSource();
+    void recordStopsOnTerminate();
     void recordFailsOnUnwritablePath();
     void streamPublishesLsl();
+    void streamEndsWithTheSource();
     void streamPublishesBrainFlow();
     void viewShowsLiveTraces();
+    void viewReportsUnwritableScreenshot();
 };
 
 //=============================================================================================================
@@ -205,6 +274,9 @@ void TestMneAcqTool::usageErrors()
     QCOMPARE(runTool({QStringLiteral("stream"), synthetic, bf, QStringLiteral("225.1.1.1")}).exitCode, 1);
     QCOMPARE(runTool({QStringLiteral("stream"), synthetic, bf, QStringLiteral("225.1.1.1:6677"), QStringLiteral("--master-board"), QStringLiteral("x")}).exitCode, 1);
     QCOMPARE(runTool({QStringLiteral("stream"), synthetic, bf, QStringLiteral("225.1.1.1:6677"), QStringLiteral("--master-board"), QStringLiteral("99999")}).exitCode, 2);
+    const ToolResult badSource = runTool({QStringLiteral("stream"), QStringLiteral("nope://x"), QStringLiteral("--lsl")});
+    QCOMPARE(badSource.exitCode, 2);
+    QVERIFY(badSource.err.contains(QStringLiteral("nope://")));
 
     const ToolResult help = runTool({QStringLiteral("--help")});
     QCOMPARE(help.exitCode, 0);
@@ -251,6 +323,7 @@ void TestMneAcqTool::infoFailsOnBadUri()
     QCOMPARE(runTool({QStringLiteral("info"), QStringLiteral("fiff:///does/not/exist_raw.fif")}).exitCode, 2);
 }
 
+
 //=============================================================================================================
 
 void TestMneAcqTool::recordWritesTheSource()
@@ -263,33 +336,45 @@ void TestMneAcqTool::recordWritesTheSource()
     QVERIFY2(record.exitCode == 0, qPrintable(record.out + record.err));
     QVERIFY2(record.out.contains(QStringLiteral("Recorded 2000 samples (0 lost)")), qPrintable(record.out));
 
-    const Source source = readSource(uri);
-    const StringList& names = source.names;
-    const std::vector<double>& expected = source.values;
-    QCOMPARE(expected.size(), names.size() * 2000);
-
-    FiffRawData raw(path.toStdString());
-    QCOMPARE(raw.last_samp - raw.first_samp + 1, 2000);
-    Eigen::MatrixXd data, times;
-    QVERIFY(raw.read_raw_segment(data, times));
-    int compared = 0;
-    for (std::size_t c = 0; c < names.size(); ++c) {
-        if (names[c].rfind("EEG", 0) != 0) {
-            continue;
-        }
-        const auto row = static_cast<Eigen::Index>(mne::index_of(raw.info.ch_names, names[c]));
-        QVERIFY2(row >= 0, names[c].c_str());
-        for (std::size_t s = 0; s < 2000; ++s) {
-            const double want = expected[s * names.size() + c];
-            const double got = data(row, static_cast<Eigen::Index>(s));
-            if (std::abs(got - want) > 1e-6 * std::max(1e-12, std::abs(want))) {
-                QFAIL(qPrintable(QStringLiteral("%1 sample %2: %3 != %4").arg(names[c].c_str()).arg(s).arg(got).arg(want)));
-            }
-        }
-        ++compared;
-    }
-    QCOMPARE(compared, 4);
+    const QString mismatch = compareRecording(path, uri, 2000, 4);
+    QVERIFY2(mismatch.isEmpty(), qPrintable(mismatch));
 }
+
+//=============================================================================================================
+
+void TestMneAcqTool::recordStopsOnTerminate()
+{
+#if defined(Q_OS_WIN)
+    QSKIP("QProcess::terminate() sends no SIGTERM to a console program on Windows");
+#else
+    // Without --duration, record runs until the (endless, paced) source is stopped with SIGTERM or Ctrl+C
+    QTemporaryDir dir;
+    QVERIFY(dir.isValid());
+    const QString path = dir.filePath(QStringLiteral("term_raw.fif"));
+    const std::string uri = "synthetic://?eeg=2&sfreq=1000&seed=4";
+    QProcess tool;
+    tool.start(toolPath(), {QStringLiteral("record"), QString::fromStdString(uri), path});
+    QVERIFY(tool.waitForStarted());
+    const auto deadline = std::chrono::steady_clock::now() + 20s;
+    while (!QFile::exists(path) && std::chrono::steady_clock::now() < deadline) {
+        QThread::msleep(20);
+    }
+    QVERIFY(QFile::exists(path));
+    QThread::msleep(500);
+    tool.terminate();
+    QVERIFY(tool.waitForFinished(20000));
+    const QString out = QString::fromUtf8(tool.readAllStandardOutput());
+    QVERIFY2(tool.exitStatus() == QProcess::NormalExit && tool.exitCode() == 0, qPrintable(out + QString::fromUtf8(tool.readAllStandardError())));
+    const QRegularExpressionMatch recorded = QRegularExpression(QStringLiteral("Recorded (\\d+) samples \\(0 lost\\)")).match(out);
+    QVERIFY2(recorded.hasMatch(), qPrintable(out));
+    const int samples = recorded.captured(1).toInt();
+    // Paced at 1000 Hz for at least the 0.5 s after the file appeared
+    QVERIFY2(samples >= 400, qPrintable(out));
+    const QString mismatch = compareRecording(path, uri + "&realtime=0&duration=" + std::to_string(samples / 1000 + 1), samples, 2);
+    QVERIFY2(mismatch.isEmpty(), qPrintable(mismatch));
+#endif
+}
+
 
 //=============================================================================================================
 
@@ -355,6 +440,19 @@ void TestMneAcqTool::streamPublishesLsl()
         QVERIFY(std::equal(received[s].begin(), received[s].end(),
                            expected.begin() + static_cast<std::ptrdiff_t>((offset + s) * channels)));
     }
+}
+
+//=============================================================================================================
+
+void TestMneAcqTool::streamEndsWithTheSource()
+{
+    // Without --duration, stream publishes until the source ends: 1 s at 500 Hz, unpaced
+    const QString name = QStringLiteral("mne_acq_cli_end_%1").arg(QDateTime::currentMSecsSinceEpoch());
+    const ToolResult stream = runTool({QStringLiteral("stream"), QStringLiteral("synthetic://?eeg=4&sfreq=500&duration=1&realtime=0"),
+                                       QStringLiteral("--lsl"), QStringLiteral("--name"), name});
+    QVERIFY2(stream.exitCode == 0, qPrintable(stream.out + stream.err));
+    QVERIFY2(stream.out.contains(QStringLiteral("LSL stream \"%1\" (5 channels, 500 Hz, float32)").arg(name)), qPrintable(stream.out));
+    QVERIFY2(stream.out.contains(QStringLiteral("Published 500 samples")), qPrintable(stream.out));
 }
 
 //=============================================================================================================
@@ -479,6 +577,25 @@ void TestMneAcqTool::viewShowsLiveTraces()
     bad.start(toolPath(), {QStringLiteral("view"), QStringLiteral("nope://x")});
     QVERIFY(bad.waitForFinished(60000));
     QVERIFY(bad.exitCode() == 2 || QString::fromUtf8(bad.readAllStandardError()).contains(QStringLiteral("display library")));
+}
+
+
+//=============================================================================================================
+
+void TestMneAcqTool::viewReportsUnwritableScreenshot()
+{
+    QTemporaryDir dir;
+    QVERIFY(dir.isValid());
+    QFile blocker(dir.filePath(QStringLiteral("not_a_dir")));
+    QVERIFY(blocker.open(QIODevice::WriteOnly));
+    blocker.close();
+    const ToolResult view = runView({QStringLiteral("synthetic://?eeg=2&sfreq=500&duration=0.5&realtime=0"), QStringLiteral("--screenshot"),
+                                     blocker.fileName() + QStringLiteral("/view.png")});
+    if (view.exitCode == 2 && view.err.contains(QStringLiteral("display library"))) {
+        QSKIP("mne_acq was built without a display library");
+    }
+    QCOMPARE(view.exitCode, 2);
+    QVERIFY2(view.err.contains(QStringLiteral("cannot write")), qPrintable(view.err));
 }
 
 //=============================================================================================================

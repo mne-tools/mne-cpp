@@ -103,6 +103,16 @@
         "src/tests/test_inv_cmne/data/cmne_ref_source.txt": "2066319181e80feb5dc1994201b425fbefd35e162a0a66e9077420bb57d51474"
       }
     },
+    "test_mne_acq_tool_oracle": {
+      "generators": [
+        "src/tests/test_mne_acq_tool_oracle/data/make_acq_fixtures.py"
+      ],
+      "fixtures": {
+        "src/tests/test_mne_acq_tool_oracle/data/acq_fixtures.json": "84ec52fdc7eac70bbde85c7e02080b76fc6c77951e9ff3016b913bc6c403ebfc",
+        "src/tests/test_mne_acq_tool_oracle/data/acq_int_raw.fif": "8d78cca9e082ac0a9288a5efe3ec0f4cacda38d0d3721deb63198ddf9c9e3b36",
+        "src/tests/test_mne_acq_tool_oracle/data/acq_kinds_raw.fif": "6a2be4762142ce1fe1b195119372af21fbd8e8c4553711a6371aca0c887804f9"
+      }
+    },
     "test_mne_anonymize": {
       "generators": [
         "src/tests/test_mne_anonymize/data/make_anonymize_oracle.py"

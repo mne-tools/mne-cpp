@@ -458,6 +458,11 @@ aliases; replace the old spelling as below.
   on a loaded host one estimate takes up to 2 s, and on the data thread it
   let one pull through per estimate, so the source fell to about 10 samples
   per second.
+- `mne_acq view` closes when its source ends, as documented; it asked for at
+  least 0 samples, which returns an empty view instead of the end of the
+  stream, and ran until the window was closed or `--duration` passed. The
+  tool's `info`, `view`, `record` and `stream` are tested against MNE-Python
+  fixtures (`test_mne_acq_tool_oracle`) and on synthetic sources.
 - The coverage gate also holds every library, application, MNE Scan plugin
   and tool to a floor of its own (`unit_floors` in `coverage_policy.json`,
   whole percents seeded from the last coverage run); a unit without a floor
