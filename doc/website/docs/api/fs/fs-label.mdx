@@ -175,7 +175,7 @@ Inverse library: minimum-norm estimates, resolution matrices, label time courses
 FsLabel v1;
 FsLabel::read((data + "/subjects/sample/label/lh.V1.label").toStdU16String(), v1);
 const std::filesystem::path fwdPath = (data + "/Result/ref-sample_audvis-meg-eeg-oct-6-fwd.fif").toStdU16String();
-const MNEForwardSolution fwd = MNEForwardSolution(fwdPath).pick_regions({v1}); // 70 sources x 3 orientations
+const FwdSolution fwd = FwdSolution(fwdPath).pick_regions({v1}); // 70 sources x 3 orientations
 const Covariance noiseCov = read_cov((data + "/MEG/sample/sample_audvis-cov.fif").toStdString()).value();
 const Evoked evoked = read_evoked((data + "/MEG/sample/sample_audvis-ave.fif").toStdU16String(), 0).value(); // "Left Auditory"
 ````
@@ -187,7 +187,7 @@ Inverse library: LCMV and DICS beamformers and the RAP-MUSIC family of dipole sc
 ````cpp title="src/examples/ex_inv_beamformer/main.cpp, line 355"
 FsLabel v1;
 FsLabel::read((data + "/subjects/sample/label/lh.V1.label").toStdU16String(), v1);
-MNEForwardSolution fwd = MNEForwardSolution(QString(data + "/Result/ref-sample_audvis-meg-eeg-oct-6-fwd.fif").toStdU16String()).pick_regions({v1}).pick_channels(good);
+FwdSolution fwd = FwdSolution(QString(data + "/Result/ref-sample_audvis-meg-eeg-oct-6-fwd.fif").toStdU16String()).pick_regions({v1}).pick_channels(good);
 Evoked evoked = sample.pick_channels(good);
 const Info info = evoked.info;
 const Covariance noiseCov = read_cov((data + "/MEG/sample/sample_audvis-cov.fif").toStdString()).value().pick_channels(good).prepare_noise_cov(info, good);

@@ -223,7 +223,7 @@ const Index lhSources = fwd.src.hemisphereAt(0)->nuse;
 
 Average a raw recording and compute an MNE, dSPM or sLORETA estimate with a parcellation-clustered forward solution.
 
-````cpp title="src/examples/ex_clustered_inverse_mne_raw/main.cpp, line 107"
+````cpp title="src/examples/ex_clustered_inverse_mne_raw/main.cpp, line 108"
     std::vector<Eigen::VectorXi> vertices;
     const MNEHemisphere* hemisphere = hemi < src.size() ? src.hemisphereAt(hemi) : nullptr;
     if (!hemisphere) {
@@ -244,7 +244,7 @@ Average a raw recording and compute an MNE, dSPM or sLORETA estimate with a parc
 
 Average a raw recording and localize dipole pairs with Powell RAP-MUSIC on a parcellation-clustered forward solution.
 
-````cpp title="src/examples/ex_clustered_inverse_pwl_rap_music_raw/main.cpp, line 164"
+````cpp title="src/examples/ex_clustered_inverse_pwl_rap_music_raw/main.cpp, line 165"
     std::vector<Eigen::VectorXi> vertices;
     const MNEHemisphere* hemisphere = hemi < src.size() ? src.hemisphereAt(hemi) : nullptr;
     if (!hemisphere) {
@@ -261,7 +261,7 @@ Average a raw recording and localize dipole pairs with Powell RAP-MUSIC on a par
 }
 ````
 
-Also used in [ex_clustered_inverse_rap_music_raw](../../examples/inv/ex_clustered_inverse_rap_music_raw.mdx), [ex_inverse_mne_raw](../../examples/inv/ex_inverse_mne_raw.mdx), [ex_inverse_pwl_rap_music](../../examples/inv/ex_inverse_pwl_rap_music.mdx), [ex_inverse_rap_music](../../examples/inv/ex_inverse_rap_music.mdx), [ex_mne_api](../../examples/inv/ex_mne_api.mdx), [ex_roi_clustered_inverse_pwl_rap_music](../../examples/inv/ex_roi_clustered_inverse_pwl_rap_music.mdx), [ex_st_clustered_inverse_pwl_rap_music](../../examples/inv/ex_st_clustered_inverse_pwl_rap_music.mdx), [ex_inv_beamformer](../../examples/inv/ex_inv_beamformer.mdx), [ex_read_fwd](../../examples/viz/ex_read_fwd.mdx).
+Also used in [ex_clustered_inverse_rap_music_raw](../../examples/inv/ex_clustered_inverse_rap_music_raw.mdx), [ex_inverse_mne_raw](../../examples/inv/ex_inverse_mne_raw.mdx), [ex_inverse_pwl_rap_music](../../examples/inv/ex_inverse_pwl_rap_music.mdx), [ex_inverse_rap_music](../../examples/inv/ex_inverse_rap_music.mdx), [ex_mne_api](../../examples/inv/ex_mne_api.mdx), [ex_roi_clustered_inverse_pwl_rap_music](../../examples/inv/ex_roi_clustered_inverse_pwl_rap_music.mdx), [ex_st_clustered_inverse_pwl_rap_music](../../examples/inv/ex_st_clustered_inverse_pwl_rap_music.mdx).
 
 ## Authors of this file
 

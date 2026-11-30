@@ -15,7 +15,7 @@ python3 scripts/doxy2mdx/doxy2mdx.py \
     --out-dir   doc/website/docs/api \
     --registry  doc/api_registry.json \
     --generate-sidebars \
-    [--classes mne::Info,mne::MNEForwardSolution] \
+    [--classes mne::Info,mne::FwdSolution] \
     [--sidebar-out doc/website/sidebars.api.generated.ts] \
     [--strict]
 ```

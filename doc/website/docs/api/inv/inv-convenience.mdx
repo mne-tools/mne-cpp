@@ -30,7 +30,7 @@ Free functions in this header glue together the lower-level mne_inv classes so u
 ```cpp title="src/examples/ex_inv_api/main.cpp"
 // Whitened data and a gain per nAm make the noise level 1, as mne.inverse_sparse.mixed_norm does.
 const auto [whitener, rank] = compute_whitener(inverse.noise_cov); // rank 360: 364 channels minus 4 projectors
-const MNEForwardSolution fixedFwd = MNEForwardSolution(fwdPath, {.force_fixed = true, .surf_ori = true}).pick_regions({v1}).pick_channels(inverse.noise_cov.names);
+const FwdSolution fixedFwd = FwdSolution(fwdPath, {.force_fixed = true, .surf_ori = true}).pick_regions({v1}).pick_channels(inverse.noise_cov.names);
 const MatrixXd gain = whitener * fixedFwd.sol.data * 1e-9;
 const MatrixXd measured = whitener * evoked.pick_channels(inverse.noise_cov.names).data.middleCols(170, 40); // 83-148 ms
 const double alphaMax = (gain.transpose() * measured).rowwise().norm().maxCoeff();
@@ -122,7 +122,7 @@ Reads the requested range and applies the inverse operator with nave = 1. Equiva
 ### apply_forward(fwd, stc, info)
 
 ```cpp
-[Evoked](/docs/api/core/evoked) apply_forward(const [MNEForwardSolution](/docs/api/mne/mne-forward-solution) & fwd, const [InvSourceEstimate](/docs/api/inv/inv-source-estimate) & stc, const [Info](/docs/api/core/info) & info);
+[Evoked](/docs/api/core/evoked) apply_forward(const [FwdSolution](/docs/api/fwd/fwd-solution) & fwd, const [InvSourceEstimate](/docs/api/inv/inv-source-estimate) & stc, const [Info](/docs/api/core/info) & info);
 ```
 
 Project a source estimate to the sensors, as `mne.apply_forward`.
@@ -131,7 +131,7 @@ A free-orientation forward is first converted to fixed orientation along the (pa
 
 **Parameters:**
 
-- **fwd** : *const [MNEForwardSolution](/docs/api/mne/mne-forward-solution) &*
+- **fwd** : *const [FwdSolution](/docs/api/fwd/fwd-solution) &*
   Forward solution; its channels must all be in `info`.
 
 - **stc** : *const [InvSourceEstimate](/docs/api/inv/inv-source-estimate) &*

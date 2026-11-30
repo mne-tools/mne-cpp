@@ -27,6 +27,7 @@
 #include <mne/core/evoked.h>
 #include <mne/io/io.h>
 #include <mne/mne/mne.h>
+#include <mne/fwd/fwd_solution.h>
 #include <mne/inv/inv_cortical_map.h>
 #include <mne/inv/inv_mne_data.h>
 #include <mne/inv/inv_operator.h>
@@ -678,7 +679,7 @@ int main(int argc, char* argv[])
     //
     // Load data
     //
-    MNEForwardSolution t_Fwd(t_fileFwd);
+    FwdSolution t_Fwd(t_fileFwd);
     if (t_Fwd.empty())
         return 1;
 
@@ -693,7 +694,7 @@ int main(int argc, char* argv[])
     // Cluster forward solution;
     //
     MatrixXd D;
-    MNEForwardSolution t_clusteredFwd = t_Fwd.cluster_forward_solution(t_annotationSet, 20, D, noise_cov, evoked.info);
+    FwdSolution t_clusteredFwd = t_Fwd.cluster_forward_solution(t_annotationSet, 20, D, noise_cov, evoked.info);
 
     //
     // make an inverse operators

@@ -53,7 +53,7 @@
 
 namespace mne
 {
-class MNEForwardSolution;
+class FwdSolution;
 class RtInvOp;
 }
 
@@ -239,7 +239,7 @@ protected:
     QSharedPointer<mne::scan::PluginOutputData<mne::scan::RealTimeSourceEstimate>> m_pRTSEOutput;  /**< The RealTimeSourceEstimate output.*/
     std::shared_ptr<mne::CircularBuffer<Eigen::MatrixXd>> m_pCircularMatrixBuffer;                 /**< Holds incoming RealTimeMultiSampleArray data.*/
     std::shared_ptr<mne::CircularBuffer<mne::Evoked>> m_pCircularEvokedBuffer;                     /**< Holds incoming RealTimeMultiSampleArray data.*/
-    std::shared_ptr<mne::MNEForwardSolution> m_pFwd;                                               /**< Forward solution. */
+    std::shared_ptr<mne::FwdSolution> m_pFwd;                                                      /**< Forward solution. */
     std::shared_ptr<mne::Covariance> m_pNoiseCov;                                                  /**< Noise Covariance Matrix. */
     bool m_bNewNoiseCov = false;                                                                   /**< Whether m_pNoiseCov is newer than the operator. */
     std::shared_ptr<mne::FsAnnotationSet> m_pAnnotationSet;                                        /**< FsAnnotation set. */

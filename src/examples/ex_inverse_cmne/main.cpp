@@ -23,7 +23,7 @@
 #include <mne/inv/inv_source_estimate.h>
 #include <mne/inv/minimum_norm/inv_cmne.h>
 #include <mne/inv/minimum_norm/inv_cmne_settings.h>
-#include <mne/mne/mne_forward_solution.h>
+#include <mne/fwd/fwd_solution.h>
 #include <mne/core/covariance.h>
 #include <mne/io/fiff/fiff_cov_io.h>
 #include <mne/core/evoked.h>
@@ -117,7 +117,7 @@ int main(int argc, char* argv[])
     std::vector<RowVector4i> colors;
     aparc.toLabels(FsSurfaceSet("sample", 2, "white", subjects.toStdU16String()), auditory, colors,
                    {"superiortemporal-lh", "transversetemporal-lh", "superiortemporal-rh", "transversetemporal-rh"});
-    const MNEForwardSolution fwd = MNEForwardSolution((data + "/Result/ref-sample_audvis-meg-eeg-oct-6-fwd.fif").toStdU16String(), {.force_fixed = true, .surf_ori = true}).pick_regions({auditory.begin(), auditory.end()});
+    const FwdSolution fwd = FwdSolution((data + "/Result/ref-sample_audvis-meg-eeg-oct-6-fwd.fif").toStdU16String(), {.force_fixed = true, .surf_ori = true}).pick_regions({auditory.begin(), auditory.end()});
     const Covariance noiseCov = read_cov((data + "/MEG/sample/sample_audvis-cov.fif").toStdString()).value().pick_channels(fwd.sol.row_names);
     const Evoked evoked = read_evoked((data + "/MEG/sample/sample_audvis-ave.fif").toStdU16String(), 0).value().pick_channels(fwd.sol.row_names); // "Left Auditory"
     const std::vector<VectorXi> vertno = fwd.src.get_vertno();

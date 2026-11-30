@@ -32,7 +32,7 @@
 
 #include <mne/fs/fs_surfaceset.h>
 #include <mne/fs/fs_annotationset.h>
-#include <mne/mne/mne_forward_solution.h>
+#include <mne/fwd/fwd_solution.h>
 #include <mne/base/log.h>
 
 //=============================================================================================================
@@ -238,7 +238,7 @@ int main(int argc, char* argv[])
     parser.process(a);
 
     //Load data
-    MNEForwardSolution t_forwardSolution(parser.value(fwdFileOption).toStdU16String());
+    FwdSolution t_forwardSolution(parser.value(fwdFileOption).toStdU16String());
 
     // Load surfaces from subject directory
     FsSurfaceSet t_surfSet(parser.value(subjectOption).toStdString(), parser.value(hemiOption).toInt(), parser.value(surfOption).toStdString(), parser.value(subjectPathOption).toStdU16String());

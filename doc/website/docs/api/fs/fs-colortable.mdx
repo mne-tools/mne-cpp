@@ -102,7 +102,7 @@ for (int i = 0; i < std::ssize(regions); ++i) {
 ok &= expect(colors.getNames().size() == 36 && regions.size() == 34 && precentral >= 0 && regions[precentral].vertices.size() == 9505,
 ````
 
-### [ex_read_fwd](../../examples/viz/ex_read_fwd.mdx)
+### [ex_read_fwd](../../examples/fwd/ex_read_fwd.mdx)
 
 Read a forward solution, print its gain matrix and source geometry, and cluster it by cortical parcellation.
 
@@ -113,7 +113,7 @@ const VectorXi labelIds = colortable.getLabelIds();
 const MatrixX4i rgba = colortable.getRGBAs();
 ````
 
-### [ex_read_fwd_disp_3D](../../examples/viz_qt/ex_read_fwd_disp_3D.mdx)
+### [ex_read_fwd_disp_3D](../../examples/fwd/ex_read_fwd_disp_3D.mdx)
 
 Read a forward solution and show its source space with the FreeSurfer parcellation in 3D.
 

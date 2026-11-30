@@ -33,7 +33,7 @@
 #include <mne/inv/inv_cortical_map.h>
 #include <mne/inv/inv_mne_data.h>
 #include <mne/inv/inv_cov_matrix.h>
-#include <mne/mne/mne_forward_solution.h>
+#include <mne/fwd/fwd_solution.h>
 #include <mne/inv/inv_operator.h>
 #include <mne/fwd/fwd_named_matrix.h>
 #include <mne/mne/mne_source_spaces.h>
@@ -329,14 +329,14 @@ private slots:
         }
     }
 
-    // ── MNEForwardSolution ──────────────────────────────────────────────────
+    // ── FwdSolution ──────────────────────────────────────────────────
 
     void testForwardSolutionRead()
     {
         if (!QFile::exists(m_sFwdFile))
             QSKIP("Forward file not found");
 
-        MNEForwardSolution fwd(m_sFwdFile.toStdU16String());
+        FwdSolution fwd(m_sFwdFile.toStdU16String());
         QVERIFY(!fwd.empty());
         QVERIFY(fwd.nsource > 0);
         QVERIFY(fwd.src.size() > 0);
@@ -347,7 +347,7 @@ private slots:
         if (!QFile::exists(m_sFwdFile))
             QSKIP("Forward file not found");
 
-        MNEForwardSolution fwd(m_sFwdFile.toStdU16String());
+        FwdSolution fwd(m_sFwdFile.toStdU16String());
 
         QVERIFY(!fwd.src.empty());
         QCOMPARE(fwd.src.size(), 2);
@@ -363,7 +363,7 @@ private slots:
         if (!QFile::exists(m_sFwdFile))
             QSKIP("Forward file not found");
 
-        MNEForwardSolution fwd(m_sFwdFile.toStdU16String());
+        FwdSolution fwd(m_sFwdFile.toStdU16String());
 
         for (int i = 0; i < fwd.src.size(); ++i) {
             MNESourceSpace hemi = fwd.src[i];
@@ -379,7 +379,7 @@ private slots:
         if (!QFile::exists(m_sFwdFile) || !QFile::exists(m_sCovFile) || !QFile::exists(m_sRawFile))
             QSKIP("Data files not found");
 
-        MNEForwardSolution fwd(m_sFwdFile.toStdU16String());
+        FwdSolution fwd(m_sFwdFile.toStdU16String());
 
         Covariance cov = read_cov(m_sCovFile.toStdString()).value();
 
@@ -396,7 +396,7 @@ private slots:
         if (!QFile::exists(m_sFwdFile) || !QFile::exists(m_sCovFile) || !QFile::exists(m_sRawFile))
             QSKIP("Data files not found");
 
-        MNEForwardSolution fwd(m_sFwdFile.toStdU16String());
+        FwdSolution fwd(m_sFwdFile.toStdU16String());
 
         Covariance cov = read_cov(m_sCovFile.toStdString()).value();
 
@@ -422,7 +422,7 @@ private slots:
         if (!QFile::exists(m_sFwdFile) || !QFile::exists(m_sCovFile) || !QFile::exists(m_sRawFile))
             QSKIP("Data files not found");
 
-        MNEForwardSolution fwd(m_sFwdFile.toStdU16String());
+        FwdSolution fwd(m_sFwdFile.toStdU16String());
 
         Covariance cov = read_cov(m_sCovFile.toStdString()).value();
 
@@ -448,7 +448,7 @@ private slots:
         QVERIFY(evokedSet.evoked.size() > 0);
 
         // Read forward
-        MNEForwardSolution fwd(m_sFwdFile.toStdU16String());
+        FwdSolution fwd(m_sFwdFile.toStdU16String());
 
         // Read cov
         Covariance cov = read_cov(m_sCovFile.toStdString()).value();
@@ -486,7 +486,7 @@ private slots:
         if (!QFile::exists(m_sFwdFile) || !QFile::exists(m_sCovFile) || !QFile::exists(m_sRawFile))
             QSKIP("Data files not found");
 
-        MNEForwardSolution fwd(m_sFwdFile.toStdU16String());
+        FwdSolution fwd(m_sFwdFile.toStdU16String());
 
         Covariance cov = read_cov(m_sCovFile.toStdString()).value();
 

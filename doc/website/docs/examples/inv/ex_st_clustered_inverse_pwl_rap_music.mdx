@@ -12,7 +12,7 @@ Localize dipole pairs in single trials of a raw recording with Powell RAP-MUSIC 
 
 <ExampleFacts name="ex_st_clustered_inverse_pwl_rap_music" />
 
-**Libraries:** [Inverse](../../api/inv/index.mdx), [Visualization (Qt)](../../api/viz-qt/index.mdx), [Visualization](../../api/viz/index.mdx), [FreeSurfer](../../api/fs/index.mdx), [MNE Core](../../api/mne/index.mdx), [File I/O](../../api/io/index.mdx), [Data Model](../../api/core/index.mdx), [Base](../../api/base/index.mdx)
+**Libraries:** [Inverse](../../api/inv/index.mdx), [Forward](../../api/fwd/index.mdx), [Visualization (Qt)](../../api/viz-qt/index.mdx), [Visualization](../../api/viz/index.mdx), [FreeSurfer](../../api/fs/index.mdx), [MNE Core](../../api/mne/index.mdx), [File I/O](../../api/io/index.mdx), [Data Model](../../api/core/index.mdx), [Base](../../api/base/index.mdx)
 
 ## What it demonstrates
 
@@ -56,8 +56,8 @@ The documented classes this example uses most:
 |---|---|
 | [`Color`](../../api/viz/color.mdx) | Visualization |
 | [`FigureWriter`](../../api/viz/figure-writer.mdx) | Visualization |
+| [`FwdSolution`](../../api/fwd/fwd-solution.mdx) | Forward |
 | [`InvDipolePair`](../../api/inv/inv-dipole-pair.mdx) | Inverse |
-| [`MNEForwardSolution`](../../api/mne/mne-forward-solution.mdx) | MNE Core |
 | [`Rect`](../../api/viz/rect.mdx) | Visualization |
 | [`FsSurfaceSet`](../../api/fs/fs-surface-set.mdx) | FreeSurfer |
 | [`InvSourceEstimate`](../../api/inv/inv-source-estimate.mdx) | Inverse |
@@ -66,9 +66,9 @@ The documented classes this example uses most:
 ## Used in the API reference
 
 - [InfoBase](../../api/core/info-base.mdx)
+- [FwdSolution](../../api/fwd/fwd-solution.mdx)
 - [InvDipolePair](../../api/inv/inv-dipole-pair.mdx)
 - [InvPwlRapMusic](../../api/inv/inv-pwl-rap-music.mdx)
-- [MNEForwardSolution](../../api/mne/mne-forward-solution.mdx)
 - [FigureWriter](../../api/viz/figure-writer.mdx)
 
 ## Source
@@ -106,6 +106,7 @@ The documented classes this example uses most:
 #include <mne/core/evoked.h>
 #include <mne/io/io.h>
 #include <mne/mne/mne.h>
+#include <mne/fwd/fwd_solution.h>
 #include <mne/core/epochs.h>
 #include <mne/inv/inv_source_estimate.h>
 #include <mne/inv/rap_music/inv_pwl_rap_music.h>
@@ -310,7 +311,7 @@ LocatedSource locateSource(const MNESourceSpaces& src, int source)
  *
  * @return Whether the figure was written.
  */
-bool writeDipolePairFigure(const std::vector<InvDipolePair<double>>& pairs, const MNEForwardSolution& fwd, FsSurfaceSet& surfaces, const std::string& what,
+bool writeDipolePairFigure(const std::vector<InvDipolePair<double>>& pairs, const FwdSolution& fwd, FsSurfaceSet& surfaces, const std::string& what,
                            bool markScanned = false)
 {
     // The dipoles on their vertices, the moments turned from the coordinate frame of the forward solution into MRI coordinates
@@ -448,7 +449,7 @@ bool writeDipolePairFigure(const std::vector<InvDipolePair<double>>& pairs, cons
  *
  * @return Whether the figures were written.
  */
-bool writeWindowFigures(const InvPwlRapMusic& rapMusic, const Eigen::MatrixXd& data, Eigen::Index window, float tmin, float tstep, const MNEForwardSolution& fwd,
+bool writeWindowFigures(const InvPwlRapMusic& rapMusic, const Eigen::MatrixXd& data, Eigen::Index window, float tmin, float tstep, const FwdSolution& fwd,
                         FsSurfaceSet& surfaces, const std::string& what, bool markScanned = false)
 {
     if (window <= 0 || data.cols() < window) {
@@ -593,7 +594,7 @@ int main(int argc, char* argv[])
     //
     // Read raw data
     //
-    MNEForwardSolution t_Fwd(parser.value(fwdOption).toStdU16String());
+    FwdSolution t_Fwd(parser.value(fwdOption).toStdU16String());
     if (t_Fwd.empty())
         return 1;
 
@@ -658,7 +659,7 @@ int main(int argc, char* argv[])
     //
     // Cluster forward solution;
     //
-    MNEForwardSolution t_clusteredFwd = t_Fwd.cluster_forward_solution(t_annotationSet, 20); //40);
+    FwdSolution t_clusteredFwd = t_Fwd.cluster_forward_solution(t_annotationSet, 20); //40);
 
     //
     // Compute inverse solution

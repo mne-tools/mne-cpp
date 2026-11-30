@@ -290,7 +290,7 @@ void writeParcellationFigure(FsSurfaceSet& surfaces, FsAnnotationSet& parcellati
         brainSurface->setTissueType(BrainSurface::TissueBrain);
 ````
 
-### [ex_read_fwd](../../examples/viz/ex_read_fwd.mdx)
+### [ex_read_fwd](../../examples/fwd/ex_read_fwd.mdx)
 
 Read a forward solution, print its gain matrix and source geometry, and cluster it by cortical parcellation.
 
@@ -298,7 +298,7 @@ Read a forward solution, print its gain matrix and source geometry, and cluster 
  * @param[in] subject       Subject name.
  * @param[in] subjectsDir   FreeSurfer subjects directory.
  */
-void write_cluster_figure(const MNEForwardSolution& clustered, int total, FsAnnotationSet& annotations, const std::string& subject, const std::filesystem::path& subjectsDir)
+void write_cluster_figure(const FwdSolution& clustered, int total, FsAnnotationSet& annotations, const std::string& subject, const std::filesystem::path& subjectsDir)
 {
     viz::BrainSnapshot snapshot;
     std::array<std::shared_ptr<viz::BrainSurface>, 2> hemispheres;
@@ -311,7 +311,7 @@ void write_cluster_figure(const MNEForwardSolution& clustered, int total, FsAnno
             Log::warning("Cannot show the clusters: no white surface of '{}' in {}", subject, subjectsDir.string());
 ````
 
-### [ex_read_fwd_disp_3D](../../examples/viz_qt/ex_read_fwd_disp_3D.mdx)
+### [ex_read_fwd_disp_3D](../../examples/fwd/ex_read_fwd_disp_3D.mdx)
 
 Read a forward solution and show its source space with the FreeSurfer parcellation in 3D.
 

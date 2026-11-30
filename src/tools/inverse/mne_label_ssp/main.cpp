@@ -15,7 +15,7 @@
 // INCLUDES
 //=============================================================================================================
 
-#include <mne/mne/mne_forward_solution.h>
+#include <mne/fwd/fwd_solution.h>
 #include <mne/mne/mne_source_space.h>
 #include <mne/io/fiff/fiff_stream.h>
 #include <mne/core/projection.h>
@@ -115,12 +115,12 @@ int main(int argc, char* argv[])
     // Load forward solution
     //
     Log::info("Reading forward solution from {}...", fwdFile);
-    auto fwdRead = MNEForwardSolution::read(path_from_utf8(fwdFile));
+    auto fwdRead = FwdSolution::read(path_from_utf8(fwdFile));
     if (!fwdRead) {
         Log::critical("{}", fwdRead.error().what());
         return 1;
     }
-    MNEForwardSolution& fwd = *fwdRead;
+    FwdSolution& fwd = *fwdRead;
 
     Log::info("Forward solution: {} channels x {} sources", fwd.nchan, fwd.nsource);
 

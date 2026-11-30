@@ -52,6 +52,7 @@ flowchart TD
 |---|---|---|---|
 | `ComputeFwd` | Main worker that orchestrates forward solution computation: initialises source space, BEM/sphere model, coils, and dispatches computation to threads | `mne.make_forward_solution()` | Forward solver kernel |
 | `ComputeFwdSettings` | Container for all forward computation parameters: source space path, BEM path, EEG model, coordinate frame | — | Configuration struct |
+| `FwdSolution` | Lead-field matrix with geometry, channel info, and source space reference | `mne.Forward` / `mne.read_forward_solution()` | `mneForwardSolution` |
 
 ### BEM (Boundary Element Method)
 
@@ -166,7 +167,7 @@ flowchart TD
 using namespace mne;
 
 // Option A: Read an existing forward solution
-MNEForwardSolution fwd("sample_audvis-meg-eeg-oct-6-fwd.fif");
+FwdSolution fwd("sample_audvis-meg-eeg-oct-6-fwd.fif");
 
 // Option B: Compute from scratch
 ComputeFwdSettings settings;

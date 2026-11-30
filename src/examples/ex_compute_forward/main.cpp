@@ -21,7 +21,7 @@
 #include <mne/core/info.h>
 #include <mne/fwd/compute_fwd/compute_fwd_settings.h>
 #include <mne/fwd/compute_fwd/compute_fwd.h>
-#include <mne/mne/mne_forward_solution.h>
+#include <mne/fwd/fwd_solution.h>
 #include <mne/mne/mne.h>
 #include <mne/fs/fs_surface.h>
 #include <mne/viz/brain/brain_snapshot.h>
@@ -243,7 +243,7 @@ int sensor_type(const ChannelInfo& ch)
  * @param[in] fwd           The forward solution, free orientations.
  * @param[in] subjectsDir   FreeSurfer subjects directory of the subject "sample".
  */
-void write_sensitivity_figure(const MNEForwardSolution& fwd, const std::filesystem::path& subjectsDir)
+void write_sensitivity_figure(const FwdSolution& fwd, const std::filesystem::path& subjectsDir)
 {
     const MatrixXd& gain = fwd.sol.data;
     if (fwd.nsource <= 0 || gain.cols() != 3 * static_cast<Index>(fwd.nsource) || fwd.src.size() != 2) {
@@ -354,7 +354,7 @@ viz::Point project_sensor(const Vector3d& r, const Vector2d& center)
  * @param[in] fwd    The forward solution, free orientations.
  * @param[in] info   The measurement info with the digitizer points.
  */
-void write_dipole_field_figure(const MNEForwardSolution& fwd, const Info& info)
+void write_dipole_field_figure(const FwdSolution& fwd, const Info& info)
 {
     const MatrixXd& gain = fwd.sol.data;
     if (fwd.nsource <= 0 || gain.cols() != 3 * static_cast<Index>(fwd.nsource) || fwd.src.size() != 2) {
@@ -528,7 +528,7 @@ int main(int argc, char* argv[])
 
     // read back to verify round-trip
     timer3.start();
-    auto pFwdRead = std::make_shared<MNEForwardSolution>(mne::path_from_utf8(pSettings->solname));
+    auto pFwdRead = std::make_shared<FwdSolution>(mne::path_from_utf8(pSettings->solname));
     fTime3 = timer3.elapsed();
 
     // update head position and recompute

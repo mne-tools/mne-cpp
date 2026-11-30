@@ -27,7 +27,7 @@
 #include <mne/fs/fs_surfaceset.h>
 #include <mne/core/channel_name.h>
 #include <mne/core/info.h>
-#include <mne/mne/mne_forward_solution.h>
+#include <mne/fwd/fwd_solution.h>
 #include <mne/inv/inv_source_estimate.h>
 #include <mne/core/epochs.h>
 #include <mne/dsp/rt/rt_inv_op.h>
@@ -562,7 +562,7 @@ void RtClustMne::run()
     // A single raw block is localized at SNR 1, an average at SNR 3 (mne.minimum_norm.apply_inverse)
     const float lambda2 = bEvokedInput ? 1.0f / 9.0f : 1.0f;
     std::optional<RtInvOp> rtInvOp;
-    std::shared_ptr<MNEForwardSolution> fwd;
+    std::shared_ptr<FwdSolution> fwd;
     QString sMethod;
     VectorXi vertices;
     int nVerticesLh = 0;

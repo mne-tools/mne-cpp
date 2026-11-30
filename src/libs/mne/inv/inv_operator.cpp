@@ -68,7 +68,7 @@ InvOperator::InvOperator(const std::filesystem::path& path)
 //=============================================================================================================
 
 InvOperator::InvOperator(const Info& info,
-                         const MNEForwardSolution& forward,
+                         const FwdSolution& forward,
                          const Covariance& p_noise_cov,
                          float loose,
                          float depth,
@@ -475,7 +475,7 @@ MatrixXd InvOperator::cluster_kernel(const FsAnnotationSet& p_AnnotationSet, std
 //=============================================================================================================
 
 InvOperator InvOperator::make_inverse_operator(const Info& info,
-                                               MNEForwardSolution forward,
+                                               FwdSolution forward,
                                                const Covariance& p_noise_cov,
                                                float loose,
                                                float depth,
@@ -538,7 +538,7 @@ InvOperator InvOperator::make_inverse_operator(const Info& info,
     MatrixXd patch_areas;
     if (depth > 0) {
         // TODO: load patch_areas from forward solution
-        p_depth_prior = MNEForwardSolution::compute_depth_prior(gain, gain_info, is_fixed_ori, depth, 10.0, patch_areas, limit_depth_chs);
+        p_depth_prior = FwdSolution::compute_depth_prior(gain, gain_info, is_fixed_ori, depth, 10.0, patch_areas, limit_depth_chs);
     } else {
         p_depth_prior.data = MatrixXd::Ones(gain.cols(), 1);
         p_depth_prior.kind = FIFFV_MNE_DEPTH_PRIOR_COV;

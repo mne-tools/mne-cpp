@@ -18,7 +18,7 @@
  * @ref mne::MNESourceSpace objects that form a complete cortical source space
  * as written by @c mne_setup_source_space (one entry per hemisphere, or
  * additional entries for discrete / volume source spaces). It is the
- * natural input to @ref mne::MNEForwardSolution and @ref mne::InvOperator
+ * natural input to @ref mne::FwdSolution and @ref mne::InvOperator
  * and feeds the 3D rendering pipeline via @ref mne::MNEHemisphere. Provides
  * FIFF read/write at the file level so callers do not have to walk the
  * block tree by hand.

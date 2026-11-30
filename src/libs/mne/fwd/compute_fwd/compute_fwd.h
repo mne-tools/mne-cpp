@@ -22,7 +22,7 @@
  * FwdBemModel or analytic sphere via FwdEegSphereModel), wraps the
  * resulting field/grad callbacks in a CTF/4D compensation layer when
  * needed, and runs the parallel dipole loop that fills G column by
- * column. The output @c MNEForwardSolution carries G plus all metadata
+ * column. The output @c FwdSolution carries G plus all metadata
  * (source orientations, channel info, projection operators) that the
  * downstream inverse stage requires.
  *
@@ -69,7 +69,7 @@ class NamedMatrix;
 
 namespace mne
 {
-class MNEForwardSolution;
+class FwdSolution;
 }
 
 //=============================================================================================================
@@ -87,7 +87,7 @@ namespace mne
  * initialises all required data structures (coil definitions, BEM or
  * sphere model, source spaces, compensation data, coordinate transforms)
  * and assembles the MEG/EEG lead-field matrix @c G one dipole column at
- * a time. The computed MNEForwardSolution is returned by
+ * a time. The computed FwdSolution is returned by
  * @ref calculateFwd; @ref updateHeadPos rebuilds only the MEG block
  * after a new device-to-head transform.
  *
@@ -119,7 +119,7 @@ public:
      *
      * @return The computed forward solution, or nullptr on error.
      */
-    std::unique_ptr<mne::MNEForwardSolution> calculateFwd();
+    std::unique_ptr<mne::FwdSolution> calculateFwd();
 
     //=========================================================================================================
     /**
@@ -130,7 +130,7 @@ public:
      * @param[in,out] fwd        The forward solution to update in place.
      * @return True on success, false on error.
      */
-    bool updateHeadPos(const mne::Transform& transDevHead, mne::MNEForwardSolution& fwd);
+    bool updateHeadPos(const mne::Transform& transDevHead, mne::FwdSolution& fwd);
 
 private:
     //=========================================================================================================
@@ -146,7 +146,7 @@ private:
      * Populate metadata fields of a forward solution from the current
      * computation state (settings, source spaces, channel info, etc.).
      */
-    void populateMetadata(mne::MNEForwardSolution& fwd);
+    void populateMetadata(mne::FwdSolution& fwd);
 
     //=========================================================================================================
     // Computation state

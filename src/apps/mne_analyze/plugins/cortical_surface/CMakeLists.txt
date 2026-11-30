@@ -48,6 +48,7 @@ set(MNE_LIBS_REQUIRED
     mne_io
     mne_fs
     mne_mne
+    mne_fwd
     mne_inv
     mne_viz_qt
 )

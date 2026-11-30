@@ -32,6 +32,7 @@ set(SOURCES
     fwd_bem_surface.cpp
     fwd_project_to_surface.cpp
     fwd_icp.cpp
+    fwd_solution.cpp
 )
 
 set(HEADERS
@@ -65,6 +66,7 @@ set(HEADERS
     fwd_bem_surface.h
     fwd_project_to_surface.h
     fwd_icp.h
+    fwd_solution.h
 )
 
 add_library(${PROJECT_NAME} ${SOURCES} ${HEADERS})

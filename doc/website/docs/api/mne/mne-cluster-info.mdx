@@ -24,7 +24,7 @@ Cluster table used to compress and reconstruct a clustered leadfield.
 // squared Euclidean distance makes each centroid the mean of its sources)
 const FsAnnotationSet aparc((data + "/subjects/sample/label/lh.aparc.annot").toStdU16String(), (data + "/subjects/sample/label/rh.aparc.annot").toStdU16String());
 MatrixXd clusterMean; // 3 x 70 sources -> 3 x nClusters, averaging per orientation
-const MNEForwardSolution clustered = fwd.cluster_forward_solution(aparc, 20, clusterMean, Covariance(), Info(), "sqeuclidean");
+const FwdSolution clustered = fwd.cluster_forward_solution(aparc, 20, clusterMean, Covariance(), Info(), "sqeuclidean");
 const MNEClusterInfo& clusters = clustered.src.hemisphereAt(0)->cluster_info;
 int assigned = 0;
 for (const VectorXi& members : clusters.clusterVertnos) {
@@ -100,7 +100,7 @@ Inverse library: minimum-norm estimates, resolution matrices, label time courses
 ````cpp title="src/examples/ex_inv_api/main.cpp, line 427"
 const FsAnnotationSet aparc((data + "/subjects/sample/label/lh.aparc.annot").toStdU16String(), (data + "/subjects/sample/label/rh.aparc.annot").toStdU16String());
 MatrixXd clusterMean; // 3 x 70 sources -> 3 x nClusters, averaging per orientation
-const MNEForwardSolution clustered = fwd.cluster_forward_solution(aparc, 20, clusterMean, Covariance(), Info(), "sqeuclidean");
+const FwdSolution clustered = fwd.cluster_forward_solution(aparc, 20, clusterMean, Covariance(), Info(), "sqeuclidean");
 const MNEClusterInfo& clusters = clustered.src.hemisphereAt(0)->cluster_info;
 int assigned = 0;
 for (const VectorXi& members : clusters.clusterVertnos) {
@@ -115,7 +115,7 @@ ok &= expect(written && clustered.isClustered() && clusters.numClust() == cluste
 
 Average a raw recording and localize dipole pairs with Powell RAP-MUSIC on a parcellation-clustered forward solution.
 
-````cpp title="src/examples/ex_clustered_inverse_pwl_rap_music_raw/main.cpp, line 210"
+````cpp title="src/examples/ex_clustered_inverse_pwl_rap_music_raw/main.cpp, line 211"
     const MNEClusterInfo& clusters = hemisphere->cluster_info;
     const auto index = static_cast<std::size_t>(k);
     const char* hemiName = located.hemi == 0 ? "lh" : "rh";
@@ -136,7 +136,7 @@ Average a raw recording and localize dipole pairs with Powell RAP-MUSIC on a par
 
 Average a raw recording and localize dipole pairs with RAP-MUSIC on a parcellation-clustered forward solution.
 
-````cpp title="src/examples/ex_clustered_inverse_rap_music_raw/main.cpp, line 207"
+````cpp title="src/examples/ex_clustered_inverse_rap_music_raw/main.cpp, line 208"
     const MNEClusterInfo& clusters = hemisphere->cluster_info;
     const auto index = static_cast<std::size_t>(k);
     const char* hemiName = located.hemi == 0 ? "lh" : "rh";
@@ -153,7 +153,7 @@ Average a raw recording and localize dipole pairs with RAP-MUSIC on a parcellati
 }
 ````
 
-Also used in [ex_inverse_pwl_rap_music](../../examples/inv/ex_inverse_pwl_rap_music.mdx), [ex_inverse_rap_music](../../examples/inv/ex_inverse_rap_music.mdx), [ex_read_fwd](../../examples/viz/ex_read_fwd.mdx), [ex_roi_clustered_inverse_pwl_rap_music](../../examples/inv/ex_roi_clustered_inverse_pwl_rap_music.mdx), [ex_st_clustered_inverse_pwl_rap_music](../../examples/inv/ex_st_clustered_inverse_pwl_rap_music.mdx).
+Also used in [ex_inverse_pwl_rap_music](../../examples/inv/ex_inverse_pwl_rap_music.mdx), [ex_inverse_rap_music](../../examples/inv/ex_inverse_rap_music.mdx), [ex_roi_clustered_inverse_pwl_rap_music](../../examples/inv/ex_roi_clustered_inverse_pwl_rap_music.mdx), [ex_st_clustered_inverse_pwl_rap_music](../../examples/inv/ex_st_clustered_inverse_pwl_rap_music.mdx).
 
 ## Authors of this file
 

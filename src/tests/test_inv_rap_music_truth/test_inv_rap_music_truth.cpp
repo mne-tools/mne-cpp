@@ -24,7 +24,7 @@
 #include <mne/inv/rap_music/inv_rap_music.h>
 #include <mne/inv/rap_music/inv_pwl_rap_music.h>
 #include <mne/inv/rap_music/inv_dipole.h>
-#include <mne/mne/mne_forward_solution.h>
+#include <mne/fwd/fwd_solution.h>
 #include <mne/mne/mne_source_space.h>
 #include <mne/core/evoked.h>
 #include <mne/core/named_matrix.h>
@@ -73,9 +73,9 @@ MatrixXd makeLeadField()
     return G;
 }
 
-MNEForwardSolution makeForward(const MatrixXd& G)
+FwdSolution makeForward(const MatrixXd& G)
 {
-    MNEForwardSolution fwd;
+    FwdSolution fwd;
     fwd.sol.data = G;
     fwd.sol.nrow = static_cast<int>(G.rows());
     fwd.sol.ncol = static_cast<int>(G.cols());
@@ -137,7 +137,7 @@ void TestInvRapMusicTruth::recoversPairs()
     QFETCH(bool, powell);
 
     const MatrixXd G = makeLeadField();
-    MNEForwardSolution fwd = makeForward(G);
+    FwdSolution fwd = makeForward(G);
 
     Matrix<double, 6, 1> o1, o2;
     o1 << 1.0, 0.2, -0.3, 0.0, 0.8, 0.5;
@@ -185,7 +185,7 @@ void TestInvRapMusicTruth::stopsAtThreshold()
     // remaining correlation is below 0.99, so the scan must stop after the
     // second, sub-threshold pair is recorded.
     const MatrixXd G = makeLeadField();
-    MNEForwardSolution fwd = makeForward(G);
+    FwdSolution fwd = makeForward(G);
     Matrix<double, 6, 1> o;
     o << 0.5, -0.5, 0.2, 0.7, 0.1, -0.3;
     MatrixXd data = makeData(G, {{1, 10}}, {o});
@@ -218,13 +218,13 @@ void TestInvRapMusicTruth::rejectsInvalidInput()
     InvRapMusic uninitialised;
     QVERIFY_THROWS_EXCEPTION(std::logic_error, uninitialised.calculateInverse(MatrixXd::Zero(kChannels, kSamples), found));
 
-    MNEForwardSolution fwd = makeForward(G);
+    FwdSolution fwd = makeForward(G);
     InvRapMusic rap(fwd, false, 2, 0.5);
     QVERIFY_THROWS_EXCEPTION(std::invalid_argument, rap.calculateInverse(MatrixXd::Zero(kChannels - 1, kSamples), found));
     QVERIFY(rap.calculateInverse(MatrixXd::Zero(kChannels - 1, kSamples), 0.0f, 0.001f).empty());
 
     // A leadfield whose columns are not a multiple of three has no dipole grid.
-    MNEForwardSolution bad = makeForward(G.leftCols(3 * kSources - 1));
+    FwdSolution bad = makeForward(G.leftCols(3 * kSources - 1));
     InvRapMusic badRap;
     QVERIFY(!badRap.init(bad, false, 2, 0.5));
 }
@@ -235,7 +235,7 @@ void TestInvRapMusicTruth::evokedEstimate()
 {
     // One pair, two requested: the data have rank one, so only the pair is returned.
     // Its rows carry |phi_k| * correlation, i.e. the split of the generating 6-vector.
-    MNEForwardSolution fwd = makeForward(makeLeadField());
+    FwdSolution fwd = makeForward(makeLeadField());
     for (int h = 0; h < 2; ++h) {
         MNESourceSpace hemi;
         hemi.vertno = VectorXi::LinSpaced(kSources / 2, 0, 10 * (kSources / 2 - 1)).array() + h;
@@ -292,7 +292,7 @@ void TestInvRapMusicTruth::evokedEstimate()
 void TestInvRapMusicTruth::singleSourceSpace()
 {
     // A volume source space is one space, not two hemispheres: the estimate takes its vertices
-    MNEForwardSolution fwd = makeForward(makeLeadField());
+    FwdSolution fwd = makeForward(makeLeadField());
     MNESourceSpace volume;
     volume.vertno = VectorXi::LinSpaced(kSources, 5, 5 + 3 * (kSources - 1));
     fwd.src.append(volume);

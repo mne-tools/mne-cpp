@@ -21,7 +21,7 @@
 #include <mne/core/covariance.h>
 #include <mne/core/named_matrix.h>
 #include <mne/io/fiff/fiff_constants.h>
-#include <mne/mne/mne_forward_solution.h>
+#include <mne/fwd/fwd_solution.h>
 
 //=============================================================================================================
 // QT INCLUDES
@@ -189,7 +189,7 @@ private slots:
         const int nSrc = 5;
         const int nTimes = 50;
 
-        MNEForwardSolution fwd;
+        FwdSolution fwd;
         fwd.sol.data = MatrixXd::Random(nChan, nSrc);
 
         // Create source estimate
@@ -224,7 +224,7 @@ private slots:
         const int nSrc = 2;
         const int nTimes = 4;
 
-        MNEForwardSolution fwd;
+        FwdSolution fwd;
         fwd.sol.data = MatrixXd::Identity(nChan, nSrc).block(0, 0, nChan, nSrc);
         // G = [[1,0],[0,1],[0,0]]
 
@@ -262,7 +262,7 @@ private slots:
         const int nSrc = 3;
         const int nTimes = 100;
 
-        MNEForwardSolution fwd;
+        FwdSolution fwd;
         fwd.sol.data = MatrixXd::Random(nChan, nSrc) * 0.1;
 
         VectorXi verts(nSrc);
@@ -332,7 +332,7 @@ private slots:
         cov.names = names;
         cov.data = (a.transpose() * a).cwiseProduct(scale * scale.transpose());
 
-        MNEForwardSolution fwd;
+        FwdSolution fwd;
         fwd.sol.data = MatrixXd::Zero(nChan, 1);
         const InvSourceEstimate stc(MatrixXd::Zero(1, nTimes), VectorXi::Zero(1), 0.0f, 0.001f);
 
@@ -345,7 +345,7 @@ private slots:
 
     void testSimulateEvokedEmptyForward()
     {
-        MNEForwardSolution fwd;
+        FwdSolution fwd;
         InvSourceEstimate stc;
         Info info;
         Covariance cov;

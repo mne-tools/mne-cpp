@@ -17,7 +17,7 @@
  * inverse FIFF file. It holds the dense surface (vertices, triangles,
  * normals, neighbouring relations) plus the subset selected by the MNE
  * decimation (@c inuse / @c nuse / @c vertno) used to index the leadfield
- * columns of @ref mne::MNEForwardSolution. The structure is consumed by
+ * columns of @ref mne::FwdSolution. The structure is consumed by
  * @ref mne::MNESourceSpaces (left+right pair), @ref mne::MNEHemisphere, the BEM
  * tools and every clustering or morphing step in the inverse pipeline.
  */

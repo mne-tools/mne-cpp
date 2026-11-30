@@ -59,7 +59,7 @@ Constructor which initializes the POWELL RAP MUSIC algorithm with the given mode
 
 **Parameters:**
 
-- **p_pFwd** : *[MNEForwardSolution](/docs/api/mne/mne-forward-solution) &*
+- **p_pFwd** : *[FwdSolution](/docs/api/fwd/fwd-solution) &*
   The model which contains the gain matrix and its corresponding grid matrix.
 
 - **p_bSparsed** : *bool*
@@ -160,11 +160,11 @@ ok &= expect(pairs.size() == 1 && isPair(pairs[0], 10, 50) && pairs[0].m_vCorrel
 
 Restrict the forward solution to selected parcellation labels and localize dipole pairs with Powell RAP-MUSIC.
 
-````cpp title="src/examples/ex_roi_clustered_inverse_pwl_rap_music/main.cpp, line 368"
+````cpp title="src/examples/ex_roi_clustered_inverse_pwl_rap_music/main.cpp, line 369"
  *
  * @return Whether the figures were written.
  */
-bool writeWindowFigures(const InvPwlRapMusic& rapMusic, const Eigen::MatrixXd& data, Eigen::Index window, float tmin, float tstep, const MNEForwardSolution& fwd,
+bool writeWindowFigures(const InvPwlRapMusic& rapMusic, const Eigen::MatrixXd& data, Eigen::Index window, float tmin, float tstep, const FwdSolution& fwd,
                         FsSurfaceSet& surfaces, const std::string& what, bool markScanned = false)
 {
     if (window <= 0 || data.cols() < window) {
@@ -181,11 +181,11 @@ bool writeWindowFigures(const InvPwlRapMusic& rapMusic, const Eigen::MatrixXd& d
 
 Localize dipole pairs in single trials of a raw recording with Powell RAP-MUSIC on a clustered forward solution.
 
-````cpp title="src/examples/ex_st_clustered_inverse_pwl_rap_music/main.cpp, line 370"
+````cpp title="src/examples/ex_st_clustered_inverse_pwl_rap_music/main.cpp, line 371"
  *
  * @return Whether the figures were written.
  */
-bool writeWindowFigures(const InvPwlRapMusic& rapMusic, const Eigen::MatrixXd& data, Eigen::Index window, float tmin, float tstep, const MNEForwardSolution& fwd,
+bool writeWindowFigures(const InvPwlRapMusic& rapMusic, const Eigen::MatrixXd& data, Eigen::Index window, float tmin, float tstep, const FwdSolution& fwd,
                         FsSurfaceSet& surfaces, const std::string& what, bool markScanned = false)
 {
     if (window <= 0 || data.cols() < window) {

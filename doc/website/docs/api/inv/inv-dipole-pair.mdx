@@ -60,11 +60,11 @@ bool isPair(const InvDipolePair<double>& pair, int a, int b)
 
 Restrict the forward solution to selected parcellation labels and localize dipole pairs with Powell RAP-MUSIC.
 
-````cpp title="src/examples/ex_roi_clustered_inverse_pwl_rap_music/main.cpp, line 230"
+````cpp title="src/examples/ex_roi_clustered_inverse_pwl_rap_music/main.cpp, line 231"
  *
  * @return Whether the figure was written.
  */
-bool writeDipolePairFigure(const std::vector<InvDipolePair<double>>& pairs, const MNEForwardSolution& fwd, FsSurfaceSet& surfaces, const std::string& what,
+bool writeDipolePairFigure(const std::vector<InvDipolePair<double>>& pairs, const FwdSolution& fwd, FsSurfaceSet& surfaces, const std::string& what,
                            bool markScanned = false)
 {
     // The dipoles on their vertices, the moments turned from the coordinate frame of the forward solution into MRI coordinates
@@ -81,11 +81,11 @@ bool writeDipolePairFigure(const std::vector<InvDipolePair<double>>& pairs, cons
 
 Localize dipole pairs in single trials of a raw recording with Powell RAP-MUSIC on a clustered forward solution.
 
-````cpp title="src/examples/ex_st_clustered_inverse_pwl_rap_music/main.cpp, line 232"
+````cpp title="src/examples/ex_st_clustered_inverse_pwl_rap_music/main.cpp, line 233"
  *
  * @return Whether the figure was written.
  */
-bool writeDipolePairFigure(const std::vector<InvDipolePair<double>>& pairs, const MNEForwardSolution& fwd, FsSurfaceSet& surfaces, const std::string& what,
+bool writeDipolePairFigure(const std::vector<InvDipolePair<double>>& pairs, const FwdSolution& fwd, FsSurfaceSet& surfaces, const std::string& what,
                            bool markScanned = false)
 {
     // The dipoles on their vertices, the moments turned from the coordinate frame of the forward solution into MRI coordinates

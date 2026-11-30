@@ -6,7 +6,7 @@
  * @file     test_mne_extended.cpp
  * @author   Christoph Dinh <christoph.dinh@mne-cpp.org>
  * @brief    Comprehensive tests for mne_mne classes: FwdNamedMatrix, EpochData,
- *        Epochs, MNEClusterInfo, MNESourceSpaces, MNEForwardSolution.
+ *        Epochs, MNEClusterInfo, MNESourceSpaces, FwdSolution.
  */
 #include <QTest>
 #include <memory>
@@ -18,7 +18,7 @@
 #include <mne/mne/mne.h>
 #include <mne/base/log.h>
 #include "../common/scoped_log_capture.h"
-#include <mne/mne/mne_forward_solution.h>
+#include <mne/fwd/fwd_solution.h>
 #include <mne/mne/mne_source_spaces.h>
 #include <mne/mne/mne_hemisphere.h>
 #include <mne/mne/mne_cluster_info.h>
@@ -486,25 +486,25 @@ private slots:
     }
 
     //=========================================================================
-    // MNEForwardSolution
+    // FwdSolution
     //=========================================================================
     void forwardSolution_defaultCtor()
     {
-        MNEForwardSolution fwd;
+        FwdSolution fwd;
         QVERIFY(fwd.empty());
         // Note: isClustered() crashes on empty forward solution (accesses empty source space)
     }
 
     void forwardSolution_clear()
     {
-        MNEForwardSolution fwd;
+        FwdSolution fwd;
         fwd.clear();
         QVERIFY(fwd.empty());
     }
 
     void forwardSolution_tripletSelection()
     {
-        MNEForwardSolution fwd;
+        FwdSolution fwd;
         VectorXi sel(3);
         sel << 0, 1, 2;
         VectorXi tri = fwd.tripletSelection(sel);
@@ -528,7 +528,7 @@ private slots:
             QSKIP("Forward solution file not available");
         }
 
-        QVERIFY(!MNEForwardSolution(fwdFile.toStdU16String()).empty());
+        QVERIFY(!FwdSolution(fwdFile.toStdU16String()).empty());
     }
 };
 

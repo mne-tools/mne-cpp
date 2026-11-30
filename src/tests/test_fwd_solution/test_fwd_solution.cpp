@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: BSD-3-Clause
  * Copyright (c) 2016-2026 MNE-CPP Authors
  *
- * @file     test_mne_forward_solution.cpp
+ * @file     test_fwd_solution.cpp
  * @author   Gabriel Motta <gabrielbenmotta@gmail.com>;
  *           Christoph Dinh <christoph.dinh@mne-cpp.org>;
  *           Lorenz Esch <lorenz.esch@tu-ilmenau.de>;
@@ -20,7 +20,7 @@
 #include <mne/base/log.h>
 #include <mne/fwd/compute_fwd/compute_fwd_settings.h>
 #include <mne/fwd/compute_fwd/compute_fwd.h>
-#include <mne/mne/mne_forward_solution.h>
+#include <mne/fwd/fwd_solution.h>
 #include <mne/mne/mne.h>
 #include <mne/io/io.h>
 #include <mne/core/channel_name.h>
@@ -67,8 +67,8 @@ private slots:
     void cleanupTestCase();
 
 private:
-    std::shared_ptr<MNEForwardSolution> m_pFwdMEGEEGRead;
-    std::shared_ptr<MNEForwardSolution> m_pFwdMEGEEGRef;
+    std::shared_ptr<FwdSolution> m_pFwdMEGEEGRead;
+    std::shared_ptr<FwdSolution> m_pFwdMEGEEGRef;
 };
 
 //=============================================================================================================
@@ -92,7 +92,7 @@ void TestMneForwardSolution::computeForward()
 
     // Read reference forward solution
     QString fwdMEGEEGFileRef(QCoreApplication::applicationDirPath() + "/../resources/data/mne-cpp-test-data/Result/ref-sample_audvis-meg-eeg-oct-6-fwd.fif");
-    m_pFwdMEGEEGRef = std::make_shared<MNEForwardSolution>(fwdMEGEEGFileRef.toStdU16String());
+    m_pFwdMEGEEGRef = std::make_shared<FwdSolution>(fwdMEGEEGFileRef.toStdU16String());
 
     //Following is equivalent to:
     //mne_forward_solution
@@ -135,7 +135,7 @@ void TestMneForwardSolution::computeForward()
     QVERIFY(pFwdSolution->write(mne::path_from_utf8(pSettingsMEGEEG->solname)));
 
     // Read newly created fwd
-    m_pFwdMEGEEGRead = std::make_shared<MNEForwardSolution>(mne::path_from_utf8(pSettingsMEGEEG->solname));
+    m_pFwdMEGEEGRead = std::make_shared<FwdSolution>(mne::path_from_utf8(pSettingsMEGEEG->solname));
 
     printf("<<<<<<<<<<<<<<<<<<<<<<<<< Compute/Write/Read MEG/EEG Forward Solution Finished <<<<<<<<<<<<<<<<<<<<<<<<<\n");
 
@@ -197,4 +197,4 @@ void TestMneForwardSolution::cleanupTestCase()
 //=============================================================================================================
 
 QTEST_GUILESS_MAIN(TestMneForwardSolution)
-#include "test_mne_forward_solution.moc"
+#include "test_fwd_solution.moc"

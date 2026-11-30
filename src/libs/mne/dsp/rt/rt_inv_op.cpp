@@ -54,14 +54,14 @@ using namespace Eigen;
 // DEFINE MEMBER METHODS
 //=============================================================================================================
 
-RtInvOp::RtInvOp(const Info& info, MNEForwardSolution forward)
+RtInvOp::RtInvOp(const Info& info, FwdSolution forward)
 : RtInvOp(info, std::move(forward), Settings{})
 {
 }
 
 //=============================================================================================================
 
-RtInvOp::RtInvOp(const Info& info, MNEForwardSolution forward, Settings settings)
+RtInvOp::RtInvOp(const Info& info, FwdSolution forward, Settings settings)
 : m_info(info)
 , m_forward(std::move(forward))
 , m_settings(settings)
@@ -86,7 +86,7 @@ bool RtInvOp::update(const Covariance& noiseCov)
         return false;
     }
 
-    // The channels MNEForwardSolution::prepare_forward selects
+    // The channels FwdSolution::prepare_forward selects
     StringList names;
     for (const ChannelInfo& ch : m_info.chs) {
         if (!has_channel(m_info.bads, ch.ch_name) && !has_channel(noiseCov.bads, ch.ch_name) && has_channel(noiseCov.names, ch.ch_name) && has_channel(m_forward.info.ch_names, ch.ch_name)) {
@@ -193,7 +193,7 @@ void RtInvOp::prepare_channels(const StringList& names)
     m_gain = m_forward.sol.data(fwdIdx, placeholders::all);
 
     if (m_settings.depth > 0) {
-        m_sourcePrior = MNEForwardSolution::compute_depth_prior(m_gain, m_info.pick_info(infoIdx.transpose()), m_fixed, m_settings.depth, 10.0, MatrixXd(), true).data.col(0);
+        m_sourcePrior = FwdSolution::compute_depth_prior(m_gain, m_info.pick_info(infoIdx.transpose()), m_fixed, m_settings.depth, 10.0, MatrixXd(), true).data.col(0);
     } else {
         m_sourcePrior = VectorXd::Ones(m_gain.cols());
     }

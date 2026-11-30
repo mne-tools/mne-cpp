@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: BSD-3-Clause
  * Copyright (c) 2012-2026 MNE-CPP Authors
  *
- * @file     mne_forward_solution.cpp
+ * @file     fwd_solution.cpp
  * @author   Christoph Dinh <christoph.dinh@mne-cpp.org>;
  *           Matti Hamalainen <msh@nmr.mgh.harvard.edu>;
  *           Andreas Griesshammer <ag@fieldlineinc.com>;
@@ -13,7 +13,7 @@
  *           Christof Pieloth <pieloth@labp.htwk-leipzig.de>
  * @since    0.1.0
  * @date     July 2012
- * @brief    Implementation of @ref mne::MNEForwardSolution.
+ * @brief    Implementation of @ref mne::FwdSolution.
  *
  * Implements FIFF read/write of the gain matrix, source-space attachment,
  * coordinate-frame conversion, label-restricted clustering using
@@ -26,7 +26,7 @@
 // INCLUDES
 //=============================================================================================================
 
-#include "mne_forward_solution.h"
+#include "fwd_solution.h"
 
 #include <mne/core/channel_name.h>
 #include <mne/base/log.h>
@@ -92,21 +92,21 @@ bool check_matching_chnames(const StringList& chNamesA, const StringList& chName
 // DEFINE MEMBER METHODS
 //=============================================================================================================
 
-MNEForwardSolution::MNEForwardSolution(const std::filesystem::path& path)
-: MNEForwardSolution(read(path).value())
+FwdSolution::FwdSolution(const std::filesystem::path& path)
+: FwdSolution(read(path).value())
 {
 }
 
 //=============================================================================================================
 
-MNEForwardSolution::MNEForwardSolution(const std::filesystem::path& path, const ReadOptions& options)
-: MNEForwardSolution(read(path, options).value())
+FwdSolution::FwdSolution(const std::filesystem::path& path, const ReadOptions& options)
+: FwdSolution(read(path, options).value())
 {
 }
 
 //=============================================================================================================
 
-void MNEForwardSolution::clear()
+void FwdSolution::clear()
 {
     info.clear();
     source_ori = -1;
@@ -126,7 +126,7 @@ void MNEForwardSolution::clear()
 
 //=============================================================================================================
 
-Expected<void> MNEForwardSolution::write(const std::filesystem::path& path) const
+Expected<void> FwdSolution::write(const std::filesystem::path& path) const
 {
     //
     //   Classify channels into MEG and EEG index sets
@@ -320,20 +320,20 @@ Expected<void> MNEForwardSolution::write(const std::filesystem::path& path) cons
 
 //=============================================================================================================
 
-MNEForwardSolution MNEForwardSolution::cluster_forward_solution(const FsAnnotationSet& p_AnnotationSet,
-                                                                std::int32_t p_iClusterSize,
-                                                                MatrixXd& p_D,
-                                                                const Covariance& p_pNoise_cov,
-                                                                const Info& p_pInfo,
-                                                                const std::string& p_sMethod) const
+FwdSolution FwdSolution::cluster_forward_solution(const FsAnnotationSet& p_AnnotationSet,
+                                                  std::int32_t p_iClusterSize,
+                                                  MatrixXd& p_D,
+                                                  const Covariance& p_pNoise_cov,
+                                                  const Info& p_pInfo,
+                                                  const std::string& p_sMethod) const
 {
     Log::info("Cluster forward solution using {}.", p_sMethod);
 
-    MNEForwardSolution p_fwdOut = MNEForwardSolution(*this);
+    FwdSolution p_fwdOut = FwdSolution(*this);
 
     //Check if cov naming conventions are matching
     if (!p_pNoise_cov.names.empty() && !p_pInfo.ch_names.empty() && !check_matching_chnames(p_pNoise_cov.names, p_pInfo.ch_names)) {
-        Log::warning("MNEForwardSolution::cluster_forward_solution - Cov channel names do not match with info channel names.");
+        Log::warning("FwdSolution::cluster_forward_solution - Cov channel names do not match with info channel names.");
     }
 
     //
@@ -636,9 +636,9 @@ MNEForwardSolution MNEForwardSolution::cluster_forward_solution(const FsAnnotati
 
 //=============================================================================================================
 
-MNEForwardSolution MNEForwardSolution::reduce_forward_solution(std::int32_t p_iNumDipoles, MatrixXd& p_D) const
+FwdSolution FwdSolution::reduce_forward_solution(std::int32_t p_iNumDipoles, MatrixXd& p_D) const
 {
-    MNEForwardSolution p_fwdOut = MNEForwardSolution(*this);
+    FwdSolution p_fwdOut = FwdSolution(*this);
 
     bool isFixed = p_fwdOut.isFixedOrient();
     std::int32_t np = isFixed ? p_fwdOut.sol.data.cols() : p_fwdOut.sol.data.cols() / 3;
@@ -690,14 +690,14 @@ MNEForwardSolution MNEForwardSolution::reduce_forward_solution(std::int32_t p_iN
 
 //=============================================================================================================
 
-Covariance MNEForwardSolution::compute_depth_prior(const MatrixXd& Gain, const Info& gain_info, bool is_fixed_ori, double exp, double limit, const MatrixXd& patch_areas, bool limit_depth_chs)
+Covariance FwdSolution::compute_depth_prior(const MatrixXd& Gain, const Info& gain_info, bool is_fixed_ori, double exp, double limit, const MatrixXd& patch_areas, bool limit_depth_chs)
 {
     Log::info("\tCreating the depth weighting matrix...");
 
     MatrixXd G(Gain);
     // If possible, pick best depth-weighting channels
     if (limit_depth_chs)
-        MNEForwardSolution::restrict_gain_matrix(G, gain_info);
+        FwdSolution::restrict_gain_matrix(G, gain_info);
 
     VectorXd d;
     // Compute the gain matrix
@@ -787,7 +787,7 @@ Covariance MNEForwardSolution::compute_depth_prior(const MatrixXd& Gain, const I
 
 //=============================================================================================================
 
-Covariance MNEForwardSolution::compute_orient_prior(float loose)
+Covariance FwdSolution::compute_orient_prior(float loose)
 {
     bool is_fixed_ori = this->isFixedOrient();
     std::int32_t n_sources = this->sol.data.cols();
@@ -831,7 +831,7 @@ Covariance MNEForwardSolution::compute_orient_prior(float loose)
 namespace
 {
 
-MNEForwardSolution picked_channels(MNEForwardSolution fwd, const StringList& include, const StringList& exclude)
+FwdSolution picked_channels(FwdSolution fwd, const StringList& include, const StringList& exclude)
 {
     if (include.size() == 0 && exclude.size() == 0)
         return fwd;
@@ -895,15 +895,15 @@ MNEForwardSolution picked_channels(MNEForwardSolution fwd, const StringList& inc
 
 //=============================================================================================================
 
-MNEForwardSolution MNEForwardSolution::pick_channels(const StringList& include,
-                                                     const StringList& exclude) const
+FwdSolution FwdSolution::pick_channels(const StringList& include,
+                                       const StringList& exclude) const
 {
     return picked_channels(*this, include, exclude);
 }
 
 //=============================================================================================================
 
-MNEForwardSolution MNEForwardSolution::pick_regions(const std::vector<FsLabel>& p_qListLabels) const
+FwdSolution FwdSolution::pick_regions(const std::vector<FsLabel>& p_qListLabels) const
 {
     VectorXi selVertices;
 
@@ -919,7 +919,7 @@ MNEForwardSolution MNEForwardSolution::pick_regions(const std::vector<FsLabel>& 
 
     Linalg::sort(selVertices, false);
 
-    MNEForwardSolution selectedFwd(*this);
+    FwdSolution selectedFwd(*this);
 
     MatrixX3f rr(selVertices.size(), 3);
     for (std::int32_t i = 0; i < selVertices.size(); ++i)
@@ -949,7 +949,7 @@ MNEForwardSolution MNEForwardSolution::pick_regions(const std::vector<FsLabel>& 
 
 //=============================================================================================================
 
-MNEForwardSolution MNEForwardSolution::pick_types(bool meg, bool eeg, const StringList& include, const StringList& exclude) const
+FwdSolution FwdSolution::pick_types(bool meg, bool eeg, const StringList& include, const StringList& exclude) const
 {
     RowVectorXi sel = info.pick_types(meg, eeg, false, include, exclude);
 
@@ -962,14 +962,14 @@ MNEForwardSolution MNEForwardSolution::pick_types(bool meg, bool eeg, const Stri
 
 //=============================================================================================================
 
-void MNEForwardSolution::prepare_forward(const Info& p_info,
-                                         const Covariance& p_noise_cov,
-                                         bool p_pca,
-                                         Info& p_outFwdInfo,
-                                         MatrixXd& gain,
-                                         Covariance& p_outNoiseCov,
-                                         MatrixXd& p_outWhitener,
-                                         std::int32_t& p_outNumNonZero) const
+void FwdSolution::prepare_forward(const Info& p_info,
+                                  const Covariance& p_noise_cov,
+                                  bool p_pca,
+                                  Info& p_outFwdInfo,
+                                  MatrixXd& gain,
+                                  Covariance& p_outNoiseCov,
+                                  MatrixXd& p_outWhitener,
+                                  std::int32_t& p_outNumNonZero) const
 {
     StringList fwd_ch_names, ch_names;
     for (std::int32_t i = 0; i < std::ssize(this->info.chs); ++i)
@@ -1048,14 +1048,14 @@ void MNEForwardSolution::prepare_forward(const Info& p_info,
 
 //=============================================================================================================
 
-Expected<MNEForwardSolution> MNEForwardSolution::read(const std::filesystem::path& path)
+Expected<FwdSolution> FwdSolution::read(const std::filesystem::path& path)
 {
     return read(path, ReadOptions{});
 }
 
 //=============================================================================================================
 
-Expected<MNEForwardSolution> MNEForwardSolution::read(const std::filesystem::path& path, const ReadOptions& options)
+Expected<FwdSolution> FwdSolution::read(const std::filesystem::path& path, const ReadOptions& options)
 {
     auto opened = FiffStream::open(path);
     if (!opened) {
@@ -1122,12 +1122,12 @@ Expected<MNEForwardSolution> MNEForwardSolution::read(const std::filesystem::pat
         }
     }
 
-    MNEForwardSolution megfwd;
+    FwdSolution megfwd;
     if (read_one(t_pStream, megnode, megfwd)) {
         Log::info("\tRead MEG forward solution ({} sources, {} channels, {} orientations)", megfwd.nsource, megfwd.nchan,
                   megfwd.source_ori == FIFFV_MNE_FIXED_ORI ? "fixed" : "free");
     }
-    MNEForwardSolution eegfwd;
+    FwdSolution eegfwd;
     if (read_one(t_pStream, eegnode, eegfwd)) {
         Log::info("\tRead EEG forward solution ({} sources, {} channels, {} orientations)", eegfwd.nsource, eegfwd.nchan,
                   eegfwd.source_ori == FIFFV_MNE_FIXED_ORI ? "fixed" : "free");
@@ -1136,7 +1136,7 @@ Expected<MNEForwardSolution> MNEForwardSolution::read(const std::filesystem::pat
     //
     //   Merge the MEG and EEG solutions together
     //
-    MNEForwardSolution fwd;
+    FwdSolution fwd;
 
     if (!megfwd.empty() && !eegfwd.empty()) {
         if (megfwd.sol.data.cols() != eegfwd.sol.data.cols() ||
@@ -1146,7 +1146,7 @@ Expected<MNEForwardSolution> MNEForwardSolution::read(const std::filesystem::pat
             return fail(ErrorCode::Format, "the MEG and EEG forward solutions in {} do not match", name);
         }
 
-        fwd = MNEForwardSolution(megfwd);
+        fwd = FwdSolution(megfwd);
         fwd.sol.data = MatrixXd(megfwd.sol.nrow + eegfwd.sol.nrow, megfwd.sol.ncol);
 
         fwd.sol.data.block(0, 0, megfwd.sol.nrow, megfwd.sol.ncol) = megfwd.sol.data;
@@ -1298,9 +1298,9 @@ Expected<MNEForwardSolution> MNEForwardSolution::read(const std::filesystem::pat
 
 //=============================================================================================================
 
-bool MNEForwardSolution::read_one(FiffStream& stream,
-                                  const std::shared_ptr<FiffDirNode>& p_Node,
-                                  MNEForwardSolution& one)
+bool FwdSolution::read_one(FiffStream& stream,
+                           const std::shared_ptr<FiffDirNode>& p_Node,
+                           FwdSolution& one)
 {
     //
     //   Read all interesting stuff for one forward solution
@@ -1377,7 +1377,7 @@ bool MNEForwardSolution::read_one(FiffStream& stream,
 
 //=============================================================================================================
 
-void MNEForwardSolution::restrict_gain_matrix(MatrixXd& G, const Info& info)
+void FwdSolution::restrict_gain_matrix(MatrixXd& G, const Info& info)
 {
     // Figure out which ones have been used
     if (std::ssize(info.chs) != G.rows()) {
@@ -1413,7 +1413,7 @@ void MNEForwardSolution::restrict_gain_matrix(MatrixXd& G, const Info& info)
 
 //=============================================================================================================
 
-void MNEForwardSolution::convert_to_surf_ori()
+void FwdSolution::convert_to_surf_ori()
 {
     if (this->surf_ori || this->isFixedOrient())
         return;
@@ -1497,7 +1497,7 @@ void MNEForwardSolution::convert_to_surf_ori()
 
 //=============================================================================================================
 
-void MNEForwardSolution::to_fixed_ori()
+void FwdSolution::to_fixed_ori()
 {
     if (!this->surf_ori || this->isFixedOrient()) {
         Log::warning("Cannot convert to fixed orientation: requires surface-oriented, free-orientation forward solution");
@@ -1520,7 +1520,7 @@ void MNEForwardSolution::to_fixed_ori()
 
 //=============================================================================================================
 
-bool MNEForwardSolution::isClustered() const
+bool FwdSolution::isClustered() const
 {
     auto* hemi = src.hemisphereAt(0);
     return hemi && hemi->isClustered();
@@ -1528,17 +1528,17 @@ bool MNEForwardSolution::isClustered() const
 
 //=============================================================================================================
 
-MatrixX3f MNEForwardSolution::getSourcePositionsByLabel(const std::vector<FsLabel>& lPickedLabels, const FsSurfaceSet& tSurfSetInflated)
+MatrixX3f FwdSolution::getSourcePositionsByLabel(const std::vector<FsLabel>& lPickedLabels, const FsSurfaceSet& tSurfSetInflated)
 {
     MatrixX3f matSourceVertLeft, matSourceVertRight, matSourcePositions;
 
     if (lPickedLabels.empty()) {
-        Log::warning("MNEForwardSolution::getSourcePositionsByLabel - picked label list is empty. Returning.");
+        Log::warning("FwdSolution::getSourcePositionsByLabel - picked label list is empty. Returning.");
         return matSourcePositions;
     }
 
     if (tSurfSetInflated.empty()) {
-        Log::warning("MNEForwardSolution::getSourcePositionsByLabel - tSurfSetInflated is empty. Returning.");
+        Log::warning("FwdSolution::getSourcePositionsByLabel - tSurfSetInflated is empty. Returning.");
         return matSourcePositions;
     }
 

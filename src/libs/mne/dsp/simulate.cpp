@@ -22,7 +22,7 @@
 #include <mne/core/evoked.h>
 #include <mne/core/info.h>
 #include <mne/core/covariance.h>
-#include <mne/mne/mne_forward_solution.h>
+#include <mne/fwd/fwd_solution.h>
 
 //=============================================================================================================
 // EIGEN INCLUDES
@@ -137,7 +137,7 @@ InvSourceEstimate mne::simulateStcFromWaveforms(
 //=============================================================================================================
 
 Evoked mne::simulateEvoked(
-    const MNEForwardSolution& fwd,
+    const FwdSolution& fwd,
     const InvSourceEstimate& stc,
     const Info& info,
     const Covariance& noiseCov,
@@ -185,7 +185,7 @@ Evoked mne::simulateEvoked(
 //=============================================================================================================
 
 Evoked mne::simulateEvokedNoiseless(
-    const MNEForwardSolution& fwd,
+    const FwdSolution& fwd,
     const InvSourceEstimate& stc,
     const Info& info)
 {

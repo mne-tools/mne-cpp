@@ -2,14 +2,14 @@
 id: region-data
 title: "mne::RegionData"
 sidebar_label: RegionData
-sidebar_position: 63
+sidebar_position: 31
 ---
 
 # RegionData
 
-**Namespace:** `mne` &nbsp;·&nbsp; **Library:** MNE Library &nbsp;·&nbsp; **Source:** [`mne/mne_forward_solution.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/mne/mne_forward_solution.h)
+**Namespace:** `mne` &nbsp;·&nbsp; **Library:** Forward Library &nbsp;·&nbsp; **Source:** [`fwd/fwd_solution.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/fwd/fwd_solution.h)
 
-`#include <mne/mne/mne_forward_solution.h>`
+`#include <mne/fwd/fwd_solution.h>`
 
 ```cpp
 struct mne::RegionData
@@ -29,7 +29,7 @@ Input parameters for cluster-based forward solution computation on a single cort
 
 ## Example
 
-No example of its own: Per-region work item of the parallel clustering in MNEForwardSolution::cluster_forward_solution; built and consumed only there.
+No example of its own: Per-region work item of the parallel clustering in FwdSolution::cluster_forward_solution; built and consumed only there.
 
 It is exercised by:
 
@@ -38,7 +38,7 @@ It is exercised by:
 // squared Euclidean distance makes each centroid the mean of its sources)
 const FsAnnotationSet aparc((data + "/subjects/sample/label/lh.aparc.annot").toStdU16String(), (data + "/subjects/sample/label/rh.aparc.annot").toStdU16String());
 MatrixXd clusterMean; // 3 x 70 sources -> 3 x nClusters, averaging per orientation
-const MNEForwardSolution clustered = fwd.cluster_forward_solution(aparc, 20, clusterMean, Covariance(), Info(), "sqeuclidean");
+const FwdSolution clustered = fwd.cluster_forward_solution(aparc, 20, clusterMean, Covariance(), Info(), "sqeuclidean");
 const MNEClusterInfo& clusters = clustered.src.hemisphereAt(0)->cluster_info;
 int assigned = 0;
 for (const VectorXi& members : clusters.clusterVertnos) {

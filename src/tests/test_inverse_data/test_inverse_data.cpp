@@ -36,7 +36,7 @@
 #include <mne/inv/inv_operator.h>
 #include <mne/inv/inv_source_estimate.h>
 #include <mne/mne/mne_source_spaces.h>
-#include <mne/mne/mne_forward_solution.h>
+#include <mne/fwd/fwd_solution.h>
 
 #include <mne/inv/minimum_norm/inv_minimum_norm.h>
 #include <mne/inv/rap_music/inv_rap_music.h>
@@ -69,11 +69,11 @@ using namespace Eigen;
  * @return  Inverse operator built from the subsampled forward.
  */
 static InvOperator makeSmallInverseOp(const Info& info,
-                                      const MNEForwardSolution& fwd,
+                                      const FwdSolution& fwd,
                                       const Covariance& noiseCov,
                                       int step)
 {
-    MNEForwardSolution small(fwd);
+    FwdSolution small(fwd);
     const bool isFixed = small.isFixedOrient();
     const int orient = isFixed ? 1 : 3;
 
@@ -210,7 +210,7 @@ class TestInverseData : public QObject
 
 private:
     QString m_sDataPath;
-    MNEForwardSolution m_fwd;
+    FwdSolution m_fwd;
     Covariance m_noiseCov;
     Info m_info;
     InvOperator m_invOp; // Cached inverse operator (loose=0.2, depth=0.8)
@@ -245,7 +245,7 @@ private slots:
         // Read forward solution
         QFile fwdFile(fwdPath);
         if (fwdFile.exists()) {
-            m_fwd = MNEForwardSolution(fwdPath.toStdU16String());
+            m_fwd = FwdSolution(fwdPath.toStdU16String());
         }
 
         // Read noise covariance

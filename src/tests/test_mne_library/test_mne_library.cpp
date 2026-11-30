@@ -7,7 +7,7 @@
 //
 // Covers: MNESourceSpace, MNESourceSpaces, InvSourceEstimate, FwdBem,
 //         FwdCTFCompDataSet, InvOperator, MNESurfaceOrVolume,
-//         FwdMshDisplaySurface, FwdMshDisplaySurfaceSet, MNEForwardSolution,
+//         FwdMshDisplaySurface, FwdMshDisplaySurfaceSet, FwdSolution,
 //         FwdNamedMatrix, MNEHemisphere, Epochs, misc types
 //=============================================================================================================
 
@@ -52,7 +52,7 @@
 #include <mne/inv/inv_source_estimate.h>
 #include <mne/mne/mne_source_spaces.h>
 #include <mne/mne/mne_source_space.h>
-#include <mne/mne/mne_forward_solution.h>
+#include <mne/fwd/fwd_solution.h>
 #include <mne/fwd/fwd_bem.h>
 #include <mne/fwd/fwd_bem_surface.h>
 #include <mne/mne/mne_surface_or_volume.h>
@@ -202,7 +202,7 @@ private slots:
     void displaySurfSet_load();
     void displaySurfSet_addBem();
 
-    // ── MNEForwardSolution ──
+    // ── FwdSolution ──
     void forwardSolution_pickTypes();
     void forwardSolution_clusterInfo();
     void forwardSolution_reduceForward();
@@ -257,7 +257,7 @@ private slots:
     void bemSurface_projectToSurface();
     void bemSurface_geometryInfo();
 
-    // ── MNEForwardSolution extras (from boost) ──
+    // ── FwdSolution extras (from boost) ──
     void forwardSolution_tripletSelection();
     void forwardSolution_readVerify();
 
@@ -761,7 +761,7 @@ void TestMneLibrary::writersRefuseUnwritablePath()
     const QString path = dir.filePath(QStringLiteral("no/such/dir/out.fif"));
     QVERIFY(!FwdBem().write(path.toStdU16String()));
     QVERIFY(!InvOperator().write(path.toStdU16String()));
-    QVERIFY(!MNEForwardSolution().write(path.toStdU16String()));
+    QVERIFY(!FwdSolution().write(path.toStdU16String()));
     QVERIFY(!QFileInfo::exists(path));
 }
 
@@ -925,7 +925,7 @@ void TestMneLibrary::inverseOp_readFromFile()
     if (!QFile::exists(fwdPath()))
         QSKIP("Forward file not found");
 
-    MNEForwardSolution fwd(fwdPath().toStdU16String());
+    FwdSolution fwd(fwdPath().toStdU16String());
     QVERIFY(!fwd.empty());
 
     InvOperator invOp;
@@ -1291,7 +1291,7 @@ void TestMneLibrary::displaySurfSet_addBem()
 }
 
 //=============================================================================================================
-// MNEForwardSolution
+// FwdSolution
 //=============================================================================================================
 
 void TestMneLibrary::forwardSolution_pickTypes()
@@ -1301,17 +1301,17 @@ void TestMneLibrary::forwardSolution_pickTypes()
     if (!QFile::exists(fwdPath()))
         QSKIP("Forward file not found");
 
-    MNEForwardSolution fwd(fwdPath().toStdU16String());
+    FwdSolution fwd(fwdPath().toStdU16String());
     if (fwd.empty())
         QSKIP("Could not read forward solution");
 
-    MNEForwardSolution fwdMeg = fwd.pick_types(true, false);
+    FwdSolution fwdMeg = fwd.pick_types(true, false);
     QVERIFY(!fwdMeg.empty());
-    MNEForwardSolution fwdEeg = fwd.pick_types(false, true);
+    FwdSolution fwdEeg = fwd.pick_types(false, true);
     Q_UNUSED(fwdEeg);
 
     if (!fwd.isFixedOrient() && fwd.surf_ori) {
-        MNEForwardSolution fwdCopy(fwd);
+        FwdSolution fwdCopy(fwd);
         fwdCopy.to_fixed_ori();
         QVERIFY(fwdCopy.isFixedOrient());
     }
@@ -1348,12 +1348,12 @@ void TestMneLibrary::forwardSolution_reduceForward()
     if (!QFile::exists(fwdPath()))
         QSKIP("Forward file not found");
 
-    MNEForwardSolution fwd(fwdPath().toStdU16String());
+    FwdSolution fwd(fwdPath().toStdU16String());
     if (fwd.empty())
         QSKIP("Could not read forward solution");
 
     MatrixXd D;
-    MNEForwardSolution reduced = fwd.reduce_forward_solution(100, D);
+    FwdSolution reduced = fwd.reduce_forward_solution(100, D);
     QVERIFY(!reduced.empty());
 }
 
@@ -1364,7 +1364,7 @@ void TestMneLibrary::forwardSolution_orientPrior()
     if (!QFile::exists(fwdPath()))
         QSKIP("Forward file not found");
 
-    MNEForwardSolution fwd(fwdPath().toStdU16String());
+    FwdSolution fwd(fwdPath().toStdU16String());
     if (fwd.empty())
         QSKIP("Could not read forward solution");
 
@@ -1382,7 +1382,7 @@ void TestMneLibrary::forwardSolution_restrictGainMatrix()
     Raw raw = read_raw_fif(rawPath().toStdString()).value();
 
     MatrixXd G = MatrixXd::Ones(raw.info.nchan, 30);
-    MNEForwardSolution::restrict_gain_matrix(G, raw.info);
+    FwdSolution::restrict_gain_matrix(G, raw.info);
     QVERIFY(G.rows() > 0);
     QVERIFY(G.cols() == 30);
 }
@@ -1394,7 +1394,7 @@ void TestMneLibrary::forwardSolution_prepareForward()
     if (!QFile::exists(fwdPath()) || !QFile::exists(rawPath()) || !QFile::exists(covPath()))
         QSKIP("Required files not found");
 
-    MNEForwardSolution fwd(fwdPath().toStdU16String());
+    FwdSolution fwd(fwdPath().toStdU16String());
     if (fwd.empty())
         QSKIP("Could not read forward solution");
 
@@ -1420,11 +1420,11 @@ void TestMneLibrary::forwardSolution_toFixedOri()
     if (!QFile::exists(fwdPath()))
         QSKIP("Forward file not found");
 
-    MNEForwardSolution fwd(fwdPath().toStdU16String());
+    FwdSolution fwd(fwdPath().toStdU16String());
     if (fwd.empty())
         QSKIP("Could not read forward solution");
 
-    MNEForwardSolution fwdMeg = fwd.pick_types(true, false);
+    FwdSolution fwdMeg = fwd.pick_types(true, false);
     QVERIFY(!fwdMeg.empty());
     int origCols = fwdMeg.sol.ncol;
     fwdMeg.to_fixed_ori();
@@ -1438,7 +1438,7 @@ void TestMneLibrary::forwardSolution_pickChannels()
     if (!QFile::exists(fwdPath()))
         QSKIP("Forward file not found");
 
-    MNEForwardSolution fwd(fwdPath().toStdU16String());
+    FwdSolution fwd(fwdPath().toStdU16String());
     if (fwd.empty())
         QSKIP("Could not read forward solution");
 
@@ -1448,7 +1448,7 @@ void TestMneLibrary::forwardSolution_pickChannels()
             include.push_back(fwd.sol.row_names[i]);
     }
     if (include.size() > 0) {
-        MNEForwardSolution fwdPicked = fwd.pick_channels(include);
+        FwdSolution fwdPicked = fwd.pick_channels(include);
         QVERIFY(!fwdPicked.empty());
     }
 }
@@ -1460,18 +1460,18 @@ void TestMneLibrary::forwardSolution_computeDepthPrior()
     if (!QFile::exists(fwdPath()) || !QFile::exists(rawPath()))
         QSKIP("Required files not found");
 
-    MNEForwardSolution fwd(fwdPath().toStdU16String());
+    FwdSolution fwd(fwdPath().toStdU16String());
     if (fwd.empty())
         QSKIP("Could not read forward solution");
 
     Raw raw = read_raw_fif(rawPath().toStdString()).value();
 
-    MNEForwardSolution fwdMeg = fwd.pick_types(true, false);
+    FwdSolution fwdMeg = fwd.pick_types(true, false);
     if (fwdMeg.empty())
         QSKIP("No MEG forward");
 
     Eigen::MatrixXd Gain = fwdMeg.sol.data.cast<double>();
-    Covariance depth_prior = MNEForwardSolution::compute_depth_prior(
+    Covariance depth_prior = FwdSolution::compute_depth_prior(
         Gain, raw.info, fwdMeg.isFixedOrient(), 0.8, 10.0);
     QVERIFY(depth_prior.data.rows() > 0);
 }
@@ -1481,18 +1481,18 @@ void TestMneLibrary::forwardSolution_pickRegions()
     if (!hasData())
         QSKIP("No test data");
 
-    MNEForwardSolution fwd(fwdPath().toStdU16String());
+    FwdSolution fwd(fwdPath().toStdU16String());
     QVERIFY(!fwd.empty());
 
-    MNEForwardSolution fwdMeg = fwd.pick_types(true, false);
+    FwdSolution fwdMeg = fwd.pick_types(true, false);
     QVERIFY(!fwdMeg.empty());
-    MNEForwardSolution fwdEeg = fwd.pick_types(false, true);
+    FwdSolution fwdEeg = fwd.pick_types(false, true);
     QVERIFY(!fwdEeg.empty());
-    MNEForwardSolution fwdBoth = fwd.pick_types(true, true);
+    FwdSolution fwdBoth = fwd.pick_types(true, true);
     QVERIFY(!fwdBoth.empty());
 
     Raw raw = read_raw_fif(rawPath().toStdString()).value();
-    Covariance depthPrior = MNEForwardSolution::compute_depth_prior(
+    Covariance depthPrior = FwdSolution::compute_depth_prior(
         fwd.sol.data, raw.info, (fwd.source_ori == FIFFV_MNE_FIXED_ORI));
     QVERIFY(depthPrior.data.rows() > 0);
 
@@ -1526,7 +1526,7 @@ void TestMneLibrary::namedMatrix_readFromStream()
     if (!QFile::exists(fwdPath()))
         QSKIP("Forward file not found");
 
-    MNEForwardSolution fwd(fwdPath().toStdU16String());
+    FwdSolution fwd(fwdPath().toStdU16String());
     if (fwd.empty())
         QSKIP("Could not read forward solution");
 
@@ -2016,14 +2016,14 @@ void TestMneLibrary::bemSurface_geometryInfo()
 }
 
 //=============================================================================================================
-// MNEForwardSolution extras (from boost)
+// FwdSolution extras (from boost)
 //=============================================================================================================
 
 void TestMneLibrary::forwardSolution_tripletSelection()
 {
     if (!hasData())
         QSKIP("No test data");
-    MNEForwardSolution fwd(fwdPath().toStdU16String());
+    FwdSolution fwd(fwdPath().toStdU16String());
     QVERIFY(!fwd.empty());
     VectorXi sel(10);
     for (int i = 0; i < 10; ++i)
@@ -2038,7 +2038,7 @@ void TestMneLibrary::forwardSolution_readVerify()
 {
     if (!hasData())
         QSKIP("No test data");
-    MNEForwardSolution fwd(fwdPath().toStdU16String());
+    FwdSolution fwd(fwdPath().toStdU16String());
     QVERIFY(!fwd.empty());
     QVERIFY(fwd.sol.nrow > 0);
     QVERIFY(fwd.sol.ncol > 0);
@@ -2070,7 +2070,7 @@ void TestMneLibrary::inverseOp_makeSmallChannelSet()
     Info info = raw.info;
 
     // Read forward solution
-    const MNEForwardSolution fwd(fwdPath.toStdU16String());
+    const FwdSolution fwd(fwdPath.toStdU16String());
     QVERIFY(!fwd.empty());
 
     // Read noise covariance

@@ -18,6 +18,7 @@ target_link_libraries(${PROJECT_NAME} PRIVATE
     Qt6::Test
     mne_io
     mne_mne
+    mne_fwd
     mne_inv
     mne_base
     Eigen3::Eigen)

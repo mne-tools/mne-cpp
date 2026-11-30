@@ -15,7 +15,7 @@
 // INCLUDES
 //=============================================================================================================
 
-#include <mne/mne/mne_forward_solution.h>
+#include <mne/fwd/fwd_solution.h>
 #include <mne/io/fiff/fiff_stream.h>
 #include <mne/base/command_line.h>
 #include <mne/base/log.h>
@@ -116,12 +116,12 @@ int main(int argc, char* argv[])
     // Load first forward solution as template
     Log::info("Loading {} forward solutions...", static_cast<long long>(fwdFiles.size()));
 
-    auto fwd0Read = MNEForwardSolution::read(path_from_utf8(fwdFiles[0]));
+    auto fwd0Read = FwdSolution::read(path_from_utf8(fwdFiles[0]));
     if (!fwd0Read) {
         Log::critical("{}", fwd0Read.error().what());
         return 1;
     }
-    MNEForwardSolution& fwd0 = *fwd0Read;
+    FwdSolution& fwd0 = *fwd0Read;
     Log::info("  [1] {}: {} channels x {} sources (weight={:.4f})", fwdFiles[0], static_cast<int>(fwd0.sol.data.rows()), static_cast<int>(fwd0.sol.data.cols()), weights[0]);
 
     const auto nChan = static_cast<int>(fwd0.sol.data.rows());
@@ -131,12 +131,12 @@ int main(int argc, char* argv[])
     MatrixXd avgSol = weights[0] * fwd0.sol.data;
 
     for (std::size_t i = 1; i < fwdFiles.size(); ++i) {
-        auto fwdiRead = MNEForwardSolution::read(path_from_utf8(fwdFiles[i]));
+        auto fwdiRead = FwdSolution::read(path_from_utf8(fwdFiles[i]));
         if (!fwdiRead) {
             Log::critical("{}", fwdiRead.error().what());
             return 1;
         }
-        MNEForwardSolution& fwdi = *fwdiRead;
+        FwdSolution& fwdi = *fwdiRead;
 
         if (fwdi.sol.data.rows() != nChan || fwdi.sol.data.cols() != nSrc) {
             Log::critical("Forward solution dimension mismatch in {}: {}x{} vs {}x{}", fwdFiles[i], static_cast<int>(fwdi.sol.data.rows()), static_cast<int>(fwdi.sol.data.cols()), nChan, nSrc);

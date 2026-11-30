@@ -32,7 +32,7 @@
 // INCLUDES
 //=============================================================================================================
 
-#include <mne/mne/mne_forward_solution.h>
+#include <mne/fwd/fwd_solution.h>
 #include <mne/base/string_utils.h>
 #include <mne/base/log.h>
 #include "../common/scoped_log_capture.h"
@@ -97,7 +97,7 @@ private:
     static QString dataPath(const QString& file);
     FsLabel label(const QString& name) const;
 
-    MNEForwardSolution m_fwd;
+    FwdSolution m_fwd;
     FsAnnotationSet m_annot;
     std::vector<FsLabel> m_aparc;
     FsLabel m_v1;
@@ -150,7 +150,7 @@ void TestMneLabelPython::initTestCase()
     if (!QFile::exists(fwdPath)) {
         QSKIP("Forward solution not found");
     }
-    m_fwd = MNEForwardSolution(fwdPath.toStdU16String());
+    m_fwd = FwdSolution(fwdPath.toStdU16String());
     QVERIFY(!m_fwd.empty());
     QVERIFY(!m_fwd.isFixedOrient());
     QCOMPARE(m_fwd.src[0].nuse, 3956);
@@ -260,7 +260,7 @@ void TestMneLabelPython::pickRegions_matchesPython()
         picked.push_back(label(name));
     }
 
-    const MNEForwardSolution f = m_fwd.pick_regions(picked);
+    const FwdSolution f = m_fwd.pick_regions(picked);
     const int nsrc = nuseLh + nuseRh;
 
     QCOMPARE(f.nsource, nsrc);
@@ -314,11 +314,11 @@ void TestMneLabelPython::sourcePositionsByLabel()
 void TestMneLabelPython::clusterForward_invariants()
 {
     // Clustering every aparc region is slow, so restrict to two regions first.
-    const MNEForwardSolution small = m_fwd.pick_regions({m_v1, label("superiortemporal-rh")});
+    const FwdSolution small = m_fwd.pick_regions({m_v1, label("superiortemporal-rh")});
 
     // sqeuclidean centroids are means (cityblock would give medians).
     MatrixXd D;
-    const MNEForwardSolution c = small.cluster_forward_solution(m_annot, 40, D, Covariance(), Info(), "sqeuclidean");
+    const FwdSolution c = small.cluster_forward_solution(m_annot, 40, D, Covariance(), Info(), "sqeuclidean");
     QVERIFY(c.isClustered());
 
     int nClusters = 0;
@@ -354,7 +354,7 @@ void TestMneLabelPython::clusterForward_invariants()
     // Surface orientation, as make_inverse_operator applies it, rotates every cluster into the
     // frame of its centroid's normal (it read past vertno before nuse followed the clustering).
     QCOMPARE(c.src[0].nuse + c.src[1].nuse, nClusters);
-    MNEForwardSolution surf = c;
+    FwdSolution surf = c;
     surf.convert_to_surf_ori();
     QCOMPARE(static_cast<int>(surf.source_rr.rows()), nClusters);
     for (int h = 0, row = 0; h < 2; ++h) {
@@ -371,7 +371,7 @@ void TestMneLabelPython::clusterForward_invariants()
     const Covariance cov = read_cov(dataPath("MEG/sample/sample_audvis-cov.fif").toStdString()).value();
     const Evoked evoked = read_evoked(dataPath("MEG/sample/sample_audvis-ave.fif").toStdU16String(), 0).value();
     MatrixXd Dw;
-    const MNEForwardSolution cw = small.cluster_forward_solution(m_annot, 40, Dw, cov, evoked.info, "cityblock");
+    const FwdSolution cw = small.cluster_forward_solution(m_annot, 40, Dw, cov, evoked.info, "cityblock");
     QVERIFY(cw.isClustered());
     QCOMPARE(static_cast<int>(Dw.rows()), 3 * small.nsource);
     QVERIFY((Dw.colwise().sum().array() - 1.0).abs().maxCoeff() < 1e-12);
@@ -379,7 +379,7 @@ void TestMneLabelPython::clusterForward_invariants()
     QVERIFY((cw.sol.data - small.sol.data * Dw).cwiseAbs().maxCoeff() < 1e-9 * small.sol.data.cwiseAbs().maxCoeff());
 
     // Fixed orientation is not supported and returns the input unchanged.
-    MNEForwardSolution fixed = small;
+    FwdSolution fixed = small;
     fixed.source_ori = FIFFV_MNE_FIXED_ORI;
     MatrixXd Df;
     ScopedLogCapture capture;
@@ -414,7 +414,7 @@ void TestMneLabelPython::assembleKernel_label()
 
     // A restricted forward keeps the inverse small while leaving sources in
     // both hemispheres, so the rh offset is exercised.
-    const MNEForwardSolution fwd = m_fwd.pick_regions({m_v1, label("superiortemporal-rh")});
+    const FwdSolution fwd = m_fwd.pick_regions({m_v1, label("superiortemporal-rh")});
     const InvOperator inv = InvOperator::make_inverse_operator(evoked.info, fwd, cov, 0.2f, 0.8f, false, true);
     const bool dSPM = method == "dSPM";
     const bool sLORETA = method == "sLORETA";
@@ -461,7 +461,7 @@ void TestMneLabelPython::assembleKernel_label()
         QCOMPARE(R.cols(), fwd.sol.data.cols());
         // Only the inverse's 364 good channels of the 366-row forward enter K G.
         QCOMPARE(static_cast<int>(prepared.eigen_fields.col_names.size()), 364);
-        MNEForwardSolution surfFwd = fwd;
+        FwdSolution surfFwd = fwd;
         surfFwd.convert_to_surf_ori();
         MatrixXd G(364, fwd.sol.data.cols());
         for (int c = 0; c < 364; ++c)
@@ -474,9 +474,9 @@ void TestMneLabelPython::assembleKernel_label()
         QVERIFY(InvCorticalMap::makeCorticalMap(fwd, inv, evoked.info).size() == 0);
         QVERIFY2(capture.contains(mne::Log::Level::Warning, "Inverse kernel is empty"), capture.dump().c_str());
         capture.clear();
-        QVERIFY(InvCorticalMap::makeCorticalMap(MNEForwardSolution(), prepared, evoked.info).size() == 0);
+        QVERIFY(InvCorticalMap::makeCorticalMap(FwdSolution(), prepared, evoked.info).size() == 0);
         QVERIFY2(capture.contains(mne::Log::Level::Warning, "InvCorticalMap::makeCorticalMap - Forward solution is empty."), capture.dump().c_str());
-        const MNEForwardSolution noMeg = fwd.pick_channels({}, StringList(fwd.sol.row_names.begin() + 0, fwd.sol.row_names.begin() + 0 + 306));
+        const FwdSolution noMeg = fwd.pick_channels({}, StringList(fwd.sol.row_names.begin() + 0, fwd.sol.row_names.begin() + 0 + 306));
         capture.clear();
         QVERIFY(InvCorticalMap::makeCorticalMap(noMeg, prepared, evoked.info).size() == 0);
         QVERIFY2(capture.contains(mne::Log::Level::Warning, std::regex("Channel MEG \\d+ is not in the forward solution")), capture.dump().c_str());
@@ -498,7 +498,7 @@ void TestMneLabelPython::clusterKernel_invariants()
     const Covariance cov = read_cov(covPath.toStdString()).value();
     const Evoked evoked = read_evoked(dataPath("MEG/sample/sample_audvis-ave.fif").toStdU16String(), 0).value();
 
-    const MNEForwardSolution fwd = m_fwd.pick_regions({m_v1, label("superiortemporal-rh")});
+    const FwdSolution fwd = m_fwd.pick_regions({m_v1, label("superiortemporal-rh")});
     InvOperator inv = InvOperator::make_inverse_operator(evoked.info, fwd, cov, 0.2f, 0.8f, false, true)
                           .prepare_inverse_operator(evoked.nave, 1.0f / 9.0f, false);
     MatrixXd K;

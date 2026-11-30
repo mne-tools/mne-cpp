@@ -25,7 +25,7 @@
 #include "connectivitysettings.h"
 
 #include <mne/base/log.h>
-#include <mne/mne/mne_forward_solution.h>
+#include <mne/fwd/fwd_solution.h>
 #include <mne/fs/fs_surfaceset.h>
 #include <mne/core/info.h>
 
@@ -336,7 +336,7 @@ void ConnectivitySettings::setNodePositions(const Info& fiffInfo,
 
 //*******************************************************************************************************
 
-void ConnectivitySettings::setNodePositions(const MNEForwardSolution& forwardSolution, const FsSurfaceSet& surfSet)
+void ConnectivitySettings::setNodePositions(const FwdSolution& forwardSolution, const FsSurfaceSet& surfSet)
 {
     //Generate node vertices
     MatrixX3f matNodeVertLeft, matNodeVertRight;

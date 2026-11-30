@@ -22,7 +22,7 @@
 #include <mne/fs/fs_annotationset.h>
 #include <mne/fs/fs_surfaceset.h>
 #include <mne/core/transform.h>
-#include <mne/mne/mne_forward_solution.h>
+#include <mne/fwd/fwd_solution.h>
 #include <mne/base/string_utils.h>
 #include <mne/io/fiff/fiff_trans_io.h>
 #include <scMeas/realtimesourceestimate.h>

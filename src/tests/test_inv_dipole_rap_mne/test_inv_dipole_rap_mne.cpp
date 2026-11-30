@@ -34,7 +34,7 @@
 #include <mne/io/fiff/fiff_cov_io.h>
 #include <mne/core/info.h>
 
-#include <mne/mne/mne_forward_solution.h>
+#include <mne/fwd/fwd_solution.h>
 #include <mne/inv/inv_operator.h>
 #include <mne/mne/mne_source_spaces.h>
 
@@ -74,7 +74,7 @@ private:
     QString m_sMneSamplePath;
     bool m_bMneSampleAvailable = false;
 
-    MNEForwardSolution m_fwd;
+    FwdSolution m_fwd;
     Covariance m_noiseCov;
     Info m_info;
     InvOperator m_invOp;
@@ -197,7 +197,7 @@ void TestInvDipoleRapMne::initTestCase()
     // Load forward solution from submodule test data
     QVERIFY2(QFile::exists(fwdPath()),
              qPrintable(QString("Forward solution not found: %1").arg(fwdPath())));
-    m_fwd = MNEForwardSolution(fwdPath().toStdU16String());
+    m_fwd = FwdSolution(fwdPath().toStdU16String());
     QVERIFY2(!m_fwd.empty(), "Failed to load forward solution");
 
     // Load noise covariance
@@ -760,7 +760,7 @@ void TestInvDipoleRapMne::rapMusic_defaultConstruction()
 void TestInvDipoleRapMne::rapMusic_initAndCalculate()
 {
     // Pick only MEG channels for forward solution
-    MNEForwardSolution fwdMeg = m_fwd.pick_types(true, false);
+    FwdSolution fwdMeg = m_fwd.pick_types(true, false);
     QVERIFY2(!fwdMeg.empty(), "Could not pick MEG from forward");
 
     // Truncate to a small subset of sources so RAP MUSIC completes in

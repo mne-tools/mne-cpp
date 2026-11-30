@@ -18,7 +18,7 @@
 #include <mne/fwd/compute_fwd/compute_fwd_settings.h>
 #include <mne/core/transform.h>
 #include <mne/io/fiff/fiff_constants.h>
-#include <mne/mne/mne_forward_solution.h>
+#include <mne/fwd/fwd_solution.h>
 
 using namespace mne;
 using namespace Eigen;
@@ -283,7 +283,7 @@ private slots:
         }
         info.bads.clear();
 
-        Covariance depthPrior = MNEForwardSolution::compute_depth_prior(gain, info, false);
+        Covariance depthPrior = FwdSolution::compute_depth_prior(gain, info, false);
         QVERIFY(depthPrior.dim > 0 || true);
     }
 };

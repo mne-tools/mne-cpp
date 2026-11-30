@@ -27,7 +27,7 @@
 #include <mne/io/fiff/fiff_constants.h>
 #include <mne/fs/fs_label.h>
 #include <mne/fwd/fwd_bem.h>
-#include <mne/mne/mne_forward_solution.h>
+#include <mne/fwd/fwd_solution.h>
 #include <mne/mne/mne_morph_map.h>
 #include <mne/mne/mne_source_spaces.h>
 
@@ -355,9 +355,9 @@ void TestToolForwardSurface::testVolumeSourceSpace()
 
 void TestToolForwardSurface::compareForward(const QString& made, const QString& reference, bool fixed)
 {
-    auto fwd = mne::MNEForwardSolution::read(fsPath(made));
+    auto fwd = mne::FwdSolution::read(fsPath(made));
     QVERIFY2(fwd.has_value(), qPrintable(m_sLastOutput));
-    auto ref = mne::MNEForwardSolution::read(fsPath(reference));
+    auto ref = mne::FwdSolution::read(fsPath(reference));
     QVERIFY(ref.has_value());
     QCOMPARE(fwd->nsource, ref->nsource);
     QCOMPARE(fwd->sol.data.rows(), ref->sol.data.rows());
@@ -401,7 +401,7 @@ void TestToolForwardSurface::testForwardSolution()
     QCOMPARE(run("mne_forward_solution", {"--meg", "--eeg", "--accurate", "--fixed", "--grad", "--mricoord", "--all", "--includeall", "--src", dataFile("fwd-src.fif"), "--meas", dataFile("fwd_meas.fif"), "--trans", trans, "--origin", "0:0:40", "--eegrad", "90", "--fwd", fixed}),
              0);
     compareForward(fixed, dataFile("fwd_a-fwd.fif"), true);
-    auto fwd = mne::MNEForwardSolution::read(fsPath(fixed));
+    auto fwd = mne::FwdSolution::read(fsPath(fixed));
     QVERIFY(fwd.has_value());
     QCOMPARE(fwd->sol_grad.data.rows(), fwd->sol.data.rows());
     QCOMPARE(fwd->sol_grad.data.cols(), 3 * fwd->nsource);

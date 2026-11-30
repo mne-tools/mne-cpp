@@ -21,7 +21,7 @@
 #include <mne/core/channel_name.h>
 #include <mne/base/log.h>
 #include <mne/base/string_utils.h>
-#include <mne/mne/mne_forward_solution.h>
+#include <mne/fwd/fwd_solution.h>
 #include "inv_operator.h"
 
 #include <mne/core/info.h>
@@ -39,7 +39,7 @@ using namespace Eigen;
 //=============================================================================================================
 
 MatrixXd InvCorticalMap::makeCorticalMap(
-    const MNEForwardSolution& fwd,
+    const FwdSolution& fwd,
     const InvOperator& inv,
     [[maybe_unused]] const Info& info)
 {
@@ -56,7 +56,7 @@ MatrixXd InvCorticalMap::makeCorticalMap(
     }
     // A loose inverse kernel is in surface coordinates; rotate a Cartesian free forward to match
     // (mne-python _convert_forward_match_inv).
-    MNEForwardSolution matched = fwd;
+    FwdSolution matched = fwd;
     const bool looseInverse = inv.orient_prior.data.size() > 0 && (inv.orient_prior.data.array() < 1.0).any();
     if (looseInverse && !matched.isFixedOrient())
         matched.convert_to_surf_ori();

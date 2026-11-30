@@ -19,7 +19,7 @@
 #include "realtimeconnectivityestimate.h"
 
 #include <mne/connectivity/network/network.h>
-#include <mne/mne/mne_forward_solution.h>
+#include <mne/fwd/fwd_solution.h>
 #include <mne/fs/fs_surfaceset.h>
 #include <mne/fs/fs_annotationset.h>
 #include <mne/core/info.h>
@@ -45,7 +45,7 @@ RealTimeConnectivityEstimate::RealTimeConnectivityEstimate(QObject* parent)
 : Measurement(QMetaType::fromName("RealTimeConnectivityEstimate::SPtr").id(), parent)
 , m_pAnnotSet(std::make_shared<FsAnnotationSet>())
 , m_pSurfSet(std::make_shared<FsSurfaceSet>())
-, m_pFwdSolution(std::make_shared<MNEForwardSolution>())
+, m_pFwdSolution(std::make_shared<FwdSolution>())
 , m_pNetwork(QSharedPointer<Network>::create())
 , m_bInitialized(false)
 {

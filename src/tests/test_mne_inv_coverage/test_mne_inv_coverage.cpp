@@ -18,7 +18,7 @@
 #include <mne/fwd/fwd_project_to_surface.h>
 #include <mne/inv/inv_cortical_map.h>
 #include <mne/inv/inv_mne_data.h>
-#include <mne/mne/mne_forward_solution.h>
+#include <mne/fwd/fwd_solution.h>
 #include <mne/inv/inv_operator.h>
 #include <mne/mne/mne_source_spaces.h>
 #include <mne/mne/mne_source_space.h>
@@ -91,7 +91,7 @@ private slots:
     void testSourceEstimateTimeSampling();
     void testSourceEstimateReduce();
 
-    // --- MNEForwardSolution ---
+    // --- FwdSolution ---
     void testForwardSolutionFromFile();
     void testForwardSolutionDimensions();
     void testForwardSolutionPickChannelTypes();
@@ -411,7 +411,7 @@ void TestMneInvCoverage::testSourceEstimateReduce()
 }
 
 //=============================================================================================================
-// MNEForwardSolution
+// FwdSolution
 //=============================================================================================================
 
 void TestMneInvCoverage::testForwardSolutionFromFile()
@@ -419,7 +419,7 @@ void TestMneInvCoverage::testForwardSolutionFromFile()
     QVERIFY2(QFile::exists(fwdPath()),
              qPrintable(QString("Forward solution not found: %1").arg(fwdPath())));
 
-    MNEForwardSolution fwd(fwdPath().toStdU16String());
+    FwdSolution fwd(fwdPath().toStdU16String());
     QVERIFY(!fwd.sol.empty());
     QVERIFY(fwd.nsource > 0);
     QVERIFY(fwd.nchan > 0);
@@ -430,7 +430,7 @@ void TestMneInvCoverage::testForwardSolutionDimensions()
     QVERIFY2(QFile::exists(fwdPath()),
              qPrintable(QString("Forward solution not found: %1").arg(fwdPath())));
 
-    MNEForwardSolution fwd(fwdPath().toStdU16String());
+    FwdSolution fwd(fwdPath().toStdU16String());
 
     // sol should be nchan x (nsource * source_ori)
     QVERIFY(fwd.sol.data.rows() > 0);
@@ -443,13 +443,13 @@ void TestMneInvCoverage::testForwardSolutionPickChannelTypes()
     QVERIFY2(QFile::exists(fwdPath()),
              qPrintable(QString("Forward solution not found: %1").arg(fwdPath())));
 
-    MNEForwardSolution fwd(fwdPath().toStdU16String());
+    FwdSolution fwd(fwdPath().toStdU16String());
 
     // Pick MEG only
     Raw raw = read_raw_fif(rawPath().toStdString()).value();
     Info info = raw.info;
 
-    MNEForwardSolution fwdMeg = fwd.pick_channels(info.ch_names);
+    FwdSolution fwdMeg = fwd.pick_channels(info.ch_names);
     QVERIFY(fwdMeg.nchan > 0);
     QVERIFY(fwdMeg.nchan <= fwd.nchan);
 }
@@ -502,7 +502,7 @@ void TestMneInvCoverage::testMinNormSetup()
              "Required test data files not found (fwd, cov, or ave)");
 
     // Load forward solution
-    MNEForwardSolution fwd(fwdPath().toStdU16String());
+    FwdSolution fwd(fwdPath().toStdU16String());
     QVERIFY2(!fwd.sol.empty(), "Could not load forward solution");
 
     // Load raw info
@@ -525,7 +525,7 @@ void TestMneInvCoverage::testMinNormCalculateInverse()
              "Required test data files not found (fwd, cov, or ave)");
 
     // Load data
-    MNEForwardSolution fwd(fwdPath().toStdU16String());
+    FwdSolution fwd(fwdPath().toStdU16String());
     QVERIFY2(!fwd.sol.empty(), "Could not load forward solution");
 
     Raw raw = read_raw_fif(rawPath().toStdString()).value();

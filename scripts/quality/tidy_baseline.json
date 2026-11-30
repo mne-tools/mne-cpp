@@ -1011,10 +1011,10 @@
     "src/libs/mne/io/description_parser.cpp": {
       "clang-analyzer-deadcode.DeadStores": 2
     },
-    "src/libs/mne/mne/mne_forward_solution.cpp": {
+    "src/libs/mne/fwd/fwd_solution.cpp": {
       "performance-unnecessary-value-param": 1
     },
-    "src/libs/mne/mne/mne_forward_solution.h": {
+    "src/libs/mne/fwd/fwd_solution.h": {
       "bugprone-throwing-static-initialization": 2
     },
     "src/libs/mne/mne/mne_hemisphere.cpp": {

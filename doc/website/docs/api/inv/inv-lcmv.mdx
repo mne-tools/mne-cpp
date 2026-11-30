@@ -48,7 +48,7 @@ Compute LCMV beamformer spatial filters.
 - **info** : *const [Info](/docs/api/core/info) &*
   Measurement info (for channel matching).
 
-- **forward** : *const [MNEForwardSolution](/docs/api/mne/mne-forward-solution) &*
+- **forward** : *const [FwdSolution](/docs/api/fwd/fwd-solution) &*
   Forward solution containing the leadfield.
 
 - **dataCov** : *const [Covariance](/docs/api/core/covariance) &*
@@ -174,7 +174,7 @@ The resolution matrix describes the point-spread function of the beamformer. Eac
 
 **Parameters:**
 
-- **forward** : *const [MNEForwardSolution](/docs/api/mne/mne-forward-solution) &*
+- **forward** : *const [FwdSolution](/docs/api/fwd/fwd-solution) &*
   Forward solution with leadfield.
 
 - **info** : *const [Info](/docs/api/core/info) &*

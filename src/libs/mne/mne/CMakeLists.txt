@@ -20,7 +20,6 @@ set(SOURCES
     filter_thread_arg.cpp
     mne_morph_map.cpp
     mne_proj_data.cpp
-    mne_forward_solution.cpp
 )
 
 set(HEADERS
@@ -42,7 +41,6 @@ set(HEADERS
     mne_proj_data.h
     mne_mgh_tag.h
     mne_mgh_tag_group.h
-    mne_forward_solution.h
 )
 
 add_library(${PROJECT_NAME} ${SOURCES} ${HEADERS})

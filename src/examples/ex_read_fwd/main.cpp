@@ -16,7 +16,7 @@
 // INCLUDES
 //=============================================================================================================
 
-#include <mne/mne/mne_forward_solution.h>
+#include <mne/fwd/fwd_solution.h>
 #include <mne/fs/fs_annotationset.h>
 #include <mne/math/matrix_io.h>
 #include <mne/base/log.h>
@@ -167,7 +167,7 @@ VectorXf spread_over_surface(const SurfaceGraph& graph, const VectorXi& vertices
  * @param[in] subject       Subject name.
  * @param[in] subjectsDir   FreeSurfer subjects directory.
  */
-void write_cluster_figure(const MNEForwardSolution& clustered, int total, FsAnnotationSet& annotations, const std::string& subject, const std::filesystem::path& subjectsDir)
+void write_cluster_figure(const FwdSolution& clustered, int total, FsAnnotationSet& annotations, const std::string& subject, const std::filesystem::path& subjectsDir)
 {
     viz::BrainSnapshot snapshot;
     std::array<std::shared_ptr<viz::BrainSurface>, 2> hemispheres;
@@ -311,7 +311,7 @@ int main(int argc, char* argv[])
 
     //Load data
     QFile t_fileForwardSolution(parser.value(fwdFileOption));
-    MNEForwardSolution t_Fwd(parser.value(fwdFileOption).toStdU16String());
+    FwdSolution t_Fwd(parser.value(fwdFileOption).toStdU16String());
     if (t_Fwd.empty()) {
         Log::warning("Could not read the forward solution {}", t_fileForwardSolution.fileName().toStdString());
         return 1;
@@ -332,7 +332,7 @@ int main(int argc, char* argv[])
     //
     // Cluster forward solution;
     //
-    MNEForwardSolution t_clusteredFwd = t_Fwd.cluster_forward_solution(t_annotationSet, 20); //40);
+    FwdSolution t_clusteredFwd = t_Fwd.cluster_forward_solution(t_annotationSet, 20); //40);
 
     Log::debug("==== Results ====");
     Log::debug("nrow: {}", t_clusteredFwd.sol.nrow);

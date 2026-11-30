@@ -12,7 +12,7 @@ Average a raw recording and localize dipole pairs with Powell RAP-MUSIC on a par
 
 <ExampleFacts name="ex_clustered_inverse_pwl_rap_music_raw" />
 
-**Libraries:** [Inverse](../../api/inv/index.mdx), [Visualization (Qt)](../../api/viz-qt/index.mdx), [Visualization](../../api/viz/index.mdx), [FreeSurfer](../../api/fs/index.mdx), [MNE Core](../../api/mne/index.mdx), [File I/O](../../api/io/index.mdx), [Data Model](../../api/core/index.mdx), [Base](../../api/base/index.mdx)
+**Libraries:** [Inverse](../../api/inv/index.mdx), [Forward](../../api/fwd/index.mdx), [Visualization (Qt)](../../api/viz-qt/index.mdx), [Visualization](../../api/viz/index.mdx), [FreeSurfer](../../api/fs/index.mdx), [MNE Core](../../api/mne/index.mdx), [File I/O](../../api/io/index.mdx), [Data Model](../../api/core/index.mdx), [Base](../../api/base/index.mdx)
 
 ## What it demonstrates
 
@@ -61,9 +61,9 @@ The documented classes this example uses most:
 | [`Log`](../../api/base/log.mdx) | Base |
 | [`Rect`](../../api/viz/rect.mdx) | Visualization |
 | [`EpochData`](../../api/core/epoch-data.mdx) | Data Model |
+| [`FwdSolution`](../../api/fwd/fwd-solution.mdx) | Forward |
 | [`InvDipolePair`](../../api/inv/inv-dipole-pair.mdx) | Inverse |
 | [`InvSourceEstimate`](../../api/inv/inv-source-estimate.mdx) | Inverse |
-| [`MNEForwardSolution`](../../api/mne/mne-forward-solution.mdx) | MNE Core |
 | [`Raw`](../../api/core/raw.mdx) | Data Model |
 
 ## Used in the API reference
@@ -113,6 +113,7 @@ The documented classes this example uses most:
 #include <mne/core/evoked.h>
 #include <mne/io/io.h>
 #include <mne/mne/mne.h>
+#include <mne/fwd/fwd_solution.h>
 #include <mne/core/epochs.h>
 #include <mne/inv/inv_source_estimate.h>
 #include <mne/inv/rap_music/inv_pwl_rap_music.h>
@@ -322,7 +323,7 @@ LocatedSource locateSource(const MNESourceSpaces& src, int source)
  *
  * @return Whether the figure was written.
  */
-bool writeDipolePairFigure(const std::vector<InvDipolePair<double>>& pairs, const MNEForwardSolution& fwd, FsSurfaceSet& surfaces, const std::string& what,
+bool writeDipolePairFigure(const std::vector<InvDipolePair<double>>& pairs, const FwdSolution& fwd, FsSurfaceSet& surfaces, const std::string& what,
                            bool markScanned = false)
 {
     // The dipoles on their vertices, the moments turned from the coordinate frame of the forward solution into MRI coordinates
@@ -549,7 +550,7 @@ int main(int argc, char* argv[])
     //
     // Load data
     //
-    MNEForwardSolution t_Fwd(parser.value(fwdOption).toStdU16String());
+    FwdSolution t_Fwd(parser.value(fwdOption).toStdU16String());
     if (t_Fwd.empty())
         return 1;
 
@@ -767,7 +768,7 @@ int main(int argc, char* argv[])
     //
     // Cluster forward solution;
     //
-    MNEForwardSolution t_clusteredFwd = t_Fwd.cluster_forward_solution(t_annotationSet, 20); //40);
+    FwdSolution t_clusteredFwd = t_Fwd.cluster_forward_solution(t_annotationSet, 20); //40);
 
     //
     // Compute inverse solution

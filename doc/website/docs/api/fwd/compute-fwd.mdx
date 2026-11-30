@@ -23,7 +23,7 @@ class mne::ComputeFwd
 
 Implements the forward-solution computation driver.
 
-[`ComputeFwd`](/docs/api/fwd/compute-fwd) is the worker/factory that takes a [`ComputeFwdSettings`](/docs/api/fwd/compute-fwd-settings), initialises all required data structures (coil definitions, BEM or sphere model, source spaces, compensation data, coordinate transforms) and assembles the MEG/EEG lead-field matrix `G` one dipole column at a time. The computed [`MNEForwardSolution`](/docs/api/mne/mne-forward-solution) is returned by `calculateFwd`; `updateHeadPos` rebuilds only the MEG block after a new device-to-head transform.
+[`ComputeFwd`](/docs/api/fwd/compute-fwd) is the worker/factory that takes a [`ComputeFwdSettings`](/docs/api/fwd/compute-fwd-settings), initialises all required data structures (coil definitions, BEM or sphere model, source spaces, compensation data, coordinate transforms) and assembles the MEG/EEG lead-field matrix `G` one dipole column at a time. The computed [`FwdSolution`](/docs/api/fwd/fwd-solution) is returned by `calculateFwd`; `updateHeadPos` rebuilds only the MEG block after a new device-to-head transform.
 
 Top-level driver for MEG/EEG forward-solution computation.
 
@@ -79,7 +79,7 @@ Perform the forward calculation.
 
 **Returns:**
 
-- *std::unique_ptr&lt; [MNEForwardSolution](/docs/api/mne/mne-forward-solution) &gt;* — The computed forward solution, or nullptr on error.
+- *std::unique_ptr&lt; [FwdSolution](/docs/api/fwd/fwd-solution) &gt;* — The computed forward solution, or nullptr on error.
 
 ---
 
@@ -92,7 +92,7 @@ Update the head position with a new device-to-head transform and recompute the M
 - **transDevHead** : *const [Transform](/docs/api/core/transform) &*
   The updated device-to-head coordinate transform.
 
-- **fwd** : *[MNEForwardSolution](/docs/api/mne/mne-forward-solution) &*
+- **fwd** : *[FwdSolution](/docs/api/fwd/fwd-solution) &*
   The forward solution to update in place.
 
 **Returns:**

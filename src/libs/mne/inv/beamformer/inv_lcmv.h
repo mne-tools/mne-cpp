@@ -48,7 +48,7 @@
 
 namespace mne
 {
-class MNEForwardSolution;
+class FwdSolution;
 }
 namespace mne
 {
@@ -93,7 +93,7 @@ public:
      * @return The computed beamformer containing spatial filter weights.
      */
     static InvBeamformer makeLCMV(const mne::Info& info,
-                                  const mne::MNEForwardSolution& forward,
+                                  const mne::FwdSolution& forward,
                                   const mne::Covariance& dataCov,
                                   double reg = 0.05,
                                   const mne::Covariance& noiseCov = mne::Covariance(),
@@ -179,7 +179,7 @@ public:
      * @return Resolution matrix (n_sources x n_sources).
      */
     static Eigen::MatrixXd makeLCMVResolutionMatrix(
-        const mne::MNEForwardSolution& forward,
+        const mne::FwdSolution& forward,
         const mne::Info& info,
         const mne::Covariance& dataCov,
         double reg = 0.05,

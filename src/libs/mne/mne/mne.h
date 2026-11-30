@@ -43,6 +43,5 @@
 #include "mne_proj_data.h"
 #include "mne_mgh_tag.h"
 #include "mne_mgh_tag_group.h"
-#include "mne_forward_solution.h"
 
 #endif // MNE_H

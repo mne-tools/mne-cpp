@@ -20,7 +20,7 @@
 #include <mne/mne/mne_hemisphere.h>
 #include <mne/fwd/fwd_bem.h>
 #include <mne/fwd/fwd_bem_surface.h>
-#include <mne/mne/mne_forward_solution.h>
+#include <mne/fwd/fwd_solution.h>
 #include <mne/inv/inv_operator.h>
 #include <mne/inv/inv_source_estimate.h>
 #include <mne/core/epochs.h>
@@ -274,7 +274,7 @@ private slots:
     }
 
     //=========================================================================
-    // MNEForwardSolution with real data
+    // FwdSolution with real data
     //=========================================================================
     void fwd_readFromFile()
     {
@@ -282,7 +282,7 @@ private slots:
         if (!QFile::exists(fwdPath)) {
             QSKIP("Forward solution file not found");
         }
-        MNEForwardSolution fwd(fwdPath.toStdU16String());
+        FwdSolution fwd(fwdPath.toStdU16String());
         if (fwd.empty()) {
             QSKIP("Failed to read forward solution");
         }
@@ -296,7 +296,7 @@ private slots:
         VectorXi triplets = fwd.tripletSelection(testSel);
         QCOMPARE(triplets.size(), 6);
 
-        MNEForwardSolution fwdMeg = fwd.pick_types(true, false);
+        FwdSolution fwdMeg = fwd.pick_types(true, false);
         QVERIFY(fwdMeg.sol.data.rows() > 0);
     }
 
@@ -321,7 +321,7 @@ private slots:
         }
         info.bads.clear();
 
-        MNEForwardSolution::restrict_gain_matrix(gain, info);
+        FwdSolution::restrict_gain_matrix(gain, info);
         QCOMPARE(gain.rows(), nSensors);
     }
 
@@ -484,19 +484,19 @@ private slots:
     }
 
     //=========================================================================
-    // MNEForwardSolution — additional coverage
+    // FwdSolution — additional coverage
     //=========================================================================
     void fwd_clusterForward()
     {
         QString fwdPath = QCoreApplication::applicationDirPath() + "/../resources/data/mne-cpp-test-data/Result/ref-sample_audvis-meg-eeg-oct-6-fwd.fif";
         if (!QFile::exists(fwdPath))
             QSKIP("Forward solution file not found");
-        MNEForwardSolution fwd(fwdPath.toStdU16String());
+        FwdSolution fwd(fwdPath.toStdU16String());
         if (fwd.empty())
             QSKIP("Failed to read forward solution");
 
         // Test pick_types for EEG only
-        MNEForwardSolution fwdEeg = fwd.pick_types(false, true);
+        FwdSolution fwdEeg = fwd.pick_types(false, true);
         QVERIFY(fwdEeg.sol.data.rows() > 0);
 
         // Test nchan, nsource accessors
@@ -513,7 +513,7 @@ private slots:
         int nSensors = 10;
         int nSources = 6; // 2 sources with 3 orientations each
 
-        MNEForwardSolution fwd;
+        FwdSolution fwd;
         fwd.source_ori = FIFFV_MNE_FREE_ORI;
         fwd.coord_frame = FIFFV_COORD_HEAD;
         fwd.nsource = 2;
@@ -543,7 +543,7 @@ private slots:
 
         // Test restrict_gain_matrix
         MatrixXd gain = fwd.sol.data;
-        MNEForwardSolution::restrict_gain_matrix(gain, info);
+        FwdSolution::restrict_gain_matrix(gain, info);
         QCOMPARE(gain.rows(), nSensors);
     }
 
@@ -862,7 +862,7 @@ private slots:
     }
 
     //=========================================================================
-    // MNEForwardSolution — write/read roundtrip + to_fixed_ori
+    // FwdSolution — write/read roundtrip + to_fixed_ori
     //=========================================================================
     void fwd_writeReadRoundtrip()
     {
@@ -870,14 +870,14 @@ private slots:
         if (!QFile::exists(fwdPath))
             QSKIP("Forward solution file not found");
 
-        MNEForwardSolution fwdOrig(fwdPath.toStdU16String());
+        FwdSolution fwdOrig(fwdPath.toStdU16String());
         if (fwdOrig.empty())
             QSKIP("Failed to read forward solution");
 
         QTemporaryDir dir;
         const std::filesystem::path path = dir.filePath("round-trip-fwd.fif").toStdU16String();
         QVERIFY(fwdOrig.write(path));
-        const MNEForwardSolution fwdRead(path);
+        const FwdSolution fwdRead(path);
         QVERIFY(!fwdRead.empty());
         QCOMPARE(fwdRead.nchan, fwdOrig.nchan);
         QCOMPARE(fwdRead.nsource, fwdOrig.nsource);
@@ -889,7 +889,7 @@ private slots:
         if (!QFile::exists(fwdPath))
             QSKIP("Forward solution file not found");
 
-        MNEForwardSolution fwd(fwdPath.toStdU16String());
+        FwdSolution fwd(fwdPath.toStdU16String());
         if (fwd.empty())
             QSKIP("Failed to read forward solution");
 
@@ -909,7 +909,7 @@ private slots:
         if (!QFile::exists(fwdPath))
             QSKIP("Forward solution file not found");
 
-        MNEForwardSolution fwd(fwdPath.toStdU16String());
+        FwdSolution fwd(fwdPath.toStdU16String());
         if (fwd.empty())
             QSKIP("Failed to read forward solution");
 
@@ -1239,7 +1239,7 @@ private slots:
         if (!QFile::exists(fwdPath))
             QSKIP("Forward file not found");
 
-        MNEForwardSolution fwd(fwdPath.toStdU16String());
+        FwdSolution fwd(fwdPath.toStdU16String());
         QVERIFY(fwd.src.size() >= 2);
 
         // mne.write_source_spaces round trip
@@ -1261,7 +1261,7 @@ private slots:
         if (!QFile::exists(fwdPath))
             QSKIP("Forward file not found");
 
-        MNEForwardSolution fwd(fwdPath.toStdU16String());
+        FwdSolution fwd(fwdPath.toStdU16String());
 
         std::vector<VectorXi> vertno = fwd.src.get_vertno();
         QCOMPARE(vertno.size(), fwd.src.size());
@@ -1278,7 +1278,7 @@ private slots:
         if (!QFile::exists(fwdPath))
             QSKIP("Forward file not found");
 
-        MNEForwardSolution fwd(fwdPath.toStdU16String());
+        FwdSolution fwd(fwdPath.toStdU16String());
         QVERIFY(fwd.src.size() >= 2);
 
         // find_source_space_hemi identifies hemisphere ID

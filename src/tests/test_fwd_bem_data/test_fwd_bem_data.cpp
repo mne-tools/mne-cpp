@@ -29,7 +29,7 @@
 #include <mne/core/transform.h>
 #include <mne/core/info.h>
 
-#include <mne/mne/mne_forward_solution.h>
+#include <mne/fwd/fwd_solution.h>
 #include <mne/mne/mne_source_spaces.h>
 #include <mne/fwd/fwd_bem.h>
 #include <mne/fwd/fwd_bem_surface.h>
@@ -171,7 +171,7 @@ private slots:
         if (!file.exists())
             QSKIP("Forward solution file not found");
 
-        MNEForwardSolution fwd(path.toStdU16String());
+        FwdSolution fwd(path.toStdU16String());
         QVERIFY(!fwd.empty());
         QVERIFY(fwd.nchan > 0);
         QVERIFY(fwd.nsource > 0);
@@ -203,7 +203,7 @@ private slots:
         if (!file.exists())
             QSKIP("Forward solution not found");
 
-        MNEForwardSolution fwd(path.toStdU16String());
+        FwdSolution fwd(path.toStdU16String());
         if (fwd.empty())
             QSKIP("Fwd load failed");
 
@@ -215,7 +215,7 @@ private slots:
         StringList megNames;
         for (int i = 0; i < megIdx.size(); ++i)
             megNames.push_back(fwd.info.ch_names[megIdx(i)]);
-        MNEForwardSolution fwdMeg = fwd.pick_channels(megNames);
+        FwdSolution fwdMeg = fwd.pick_channels(megNames);
         QCOMPARE(fwdMeg.nchan, (int)megIdx.size());
         QCOMPARE(fwdMeg.nsource, fwd.nsource); // sources unchanged
     }
@@ -233,7 +233,7 @@ private slots:
         if (!file.exists())
             QSKIP("Forward solution not found");
 
-        MNEForwardSolution fwd(path.toStdU16String());
+        FwdSolution fwd(path.toStdU16String());
         if (fwd.empty())
             QSKIP("Fwd load failed");
 
@@ -244,7 +244,7 @@ private slots:
         StringList eegNames;
         for (int i = 0; i < eegIdx.size(); ++i)
             eegNames.push_back(fwd.info.ch_names[eegIdx(i)]);
-        MNEForwardSolution fwdEeg = fwd.pick_channels(eegNames);
+        FwdSolution fwdEeg = fwd.pick_channels(eegNames);
         QCOMPARE(fwdEeg.nchan, (int)eegIdx.size());
     }
 
@@ -261,7 +261,7 @@ private slots:
         if (!file.exists())
             QSKIP("Forward solution not found");
 
-        MNEForwardSolution fwd(path.toStdU16String());
+        FwdSolution fwd(path.toStdU16String());
         if (fwd.empty())
             QSKIP("Fwd load failed");
 
@@ -284,7 +284,7 @@ private slots:
         if (!fwdFile.exists() || !rawFile.exists())
             QSKIP("Files not found");
 
-        MNEForwardSolution fwd(fwdPath.toStdU16String());
+        FwdSolution fwd(fwdPath.toStdU16String());
         if (fwd.empty())
             QSKIP("Fwd load failed");
 

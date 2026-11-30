@@ -435,8 +435,8 @@ int main(int argc, char* argv[])
     FsSurfaceSet tSurfSet(parser.value(subjectOption).toStdString(), parser.value(hemiOption).toInt(), parser.value(surfOption).toStdString(), parser.value(subjectPathOption).toStdU16String());
     FsAnnotationSet tAnnotSet(parser.value(subjectOption).toStdString(), parser.value(hemiOption).toInt(), parser.value(annotOption).toStdString(), parser.value(subjectPathOption).toStdU16String());
 
-    MNEForwardSolution t_Fwd(parser.value(fwdOption).toStdU16String());
-    MNEForwardSolution t_clusteredFwd;
+    FwdSolution t_Fwd(parser.value(fwdOption).toStdU16String());
+    FwdSolution t_clusteredFwd;
 
     QString t_sFileClusteredInverse(parser.value(invOpOption));
 

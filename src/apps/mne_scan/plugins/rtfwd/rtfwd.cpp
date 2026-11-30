@@ -27,7 +27,7 @@
 #include <mne/fwd/compute_fwd/compute_fwd.h>
 #include <mne/inv/hpi/inv_hpi_fit.h>
 #include <mne/fs/fs_annotationset.h>
-#include <mne/mne/mne_forward_solution.h>
+#include <mne/fwd/fwd_solution.h>
 #include <mne/base/string_utils.h>
 #include <scMeas/realtimehpiresult.h>
 #include <scMeas/realtimefwdsolution.h>
@@ -387,8 +387,8 @@ void RtFwd::run()
     emit statusInformationChanged(0); // initializing
     std::shared_ptr<ComputeFwd> pFwdComputer = std::make_shared<ComputeFwd>(m_pFwdSettings);
 
-    std::shared_ptr<MNEForwardSolution> pFwdSolution;
-    std::shared_ptr<MNEForwardSolution> pClusteredFwd;
+    std::shared_ptr<FwdSolution> pFwdSolution;
+    std::shared_ptr<FwdSolution> pClusteredFwd;
 
     emit statusInformationChanged(4); // not computed
 
@@ -485,7 +485,7 @@ void RtFwd::run()
 
         if (bDoClustering && bFwdReady && bNClusterChanged) {
             emit statusInformationChanged(3); // clustering
-            pClusteredFwd = std::make_shared<MNEForwardSolution>(pFwdSolution->cluster_forward_solution(*m_pAnnotationSet, m_pFwdSettings->ncluster));
+            pClusteredFwd = std::make_shared<FwdSolution>(pFwdSolution->cluster_forward_solution(*m_pAnnotationSet, m_pFwdSettings->ncluster));
             emit clusteringAvailable(pClusteredFwd->nsource);
 
             m_pRTFSOutput->measurementData()->setValue(pClusteredFwd);

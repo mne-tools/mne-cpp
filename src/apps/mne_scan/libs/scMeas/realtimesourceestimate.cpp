@@ -39,7 +39,7 @@ RealTimeSourceEstimate::RealTimeSourceEstimate(QObject* parent)
 : Measurement(QMetaType::fromName("RealTimeSourceEstimate::SPtr").id(), parent)
 , m_pAnnotSet(std::make_shared<FsAnnotationSet>())
 , m_pSurfSet(std::make_shared<FsSurfaceSet>())
-, m_pFwdSolution(std::make_shared<MNEForwardSolution>())
+, m_pFwdSolution(std::make_shared<FwdSolution>())
 , m_iSourceEstimateSize(1)
 , m_bInitialized(false)
 {

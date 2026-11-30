@@ -57,7 +57,7 @@
 namespace mne
 {
 class InvOperator;
-class MNEForwardSolution;
+class FwdSolution;
 }
 namespace mne
 {
@@ -145,7 +145,7 @@ INVSHARED_EXPORT InvSourceEstimate apply_inverse_raw(
  * @return Simulated evoked data, empty on error.
  */
 INVSHARED_EXPORT mne::Evoked apply_forward(
-    const mne::MNEForwardSolution& fwd,
+    const mne::FwdSolution& fwd,
     const InvSourceEstimate& stc,
     const mne::Info& info);
 

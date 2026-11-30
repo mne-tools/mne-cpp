@@ -26,7 +26,7 @@
 #include <mne/core/raw.h>
 #include <mne/core/evoked_set.h>
 #include <mne/io/fiff/fiff_evoked_io.h>
-#include <mne/mne/mne_forward_solution.h>
+#include <mne/fwd/fwd_solution.h>
 #include <mne/core/epochs.h>
 
 #include "../../apps/mne_browse/Utils/filteroperator.h"

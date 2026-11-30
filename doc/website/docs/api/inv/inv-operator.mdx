@@ -29,7 +29,7 @@ Encapsulates the SVD decomposition of the whitened and weighted lead-field matri
 FsLabel v1;
 FsLabel::read((data + "/subjects/sample/label/lh.V1.label").toStdU16String(), v1);
 const std::filesystem::path fwdPath = (data + "/Result/ref-sample_audvis-meg-eeg-oct-6-fwd.fif").toStdU16String();
-const MNEForwardSolution fwd = MNEForwardSolution(fwdPath).pick_regions({v1}); // 70 sources x 3 orientations
+const FwdSolution fwd = FwdSolution(fwdPath).pick_regions({v1}); // 70 sources x 3 orientations
 const Covariance noiseCov = read_cov((data + "/MEG/sample/sample_audvis-cov.fif").toStdString()).value();
 const Evoked evoked = read_evoked((data + "/MEG/sample/sample_audvis-ave.fif").toStdU16String(), 0).value(); // "Left Auditory"
 
@@ -77,7 +77,7 @@ Constructs an inverse operator from measurement info, forward solution, and nois
 - **info** : *const [Info](/docs/api/core/info) &*
   Measurement info specifying channels; bad channels in info.bads are excluded.
 
-- **forward** : *const [MNEForwardSolution](/docs/api/mne/mne-forward-solution) &*
+- **forward** : *const [FwdSolution](/docs/api/fwd/fwd-solution) &*
   Forward operator.
 
 - **noiseCov** : *const [Covariance](/docs/api/core/covariance) &*
@@ -265,7 +265,7 @@ Performs depth weighting, source-covariance construction, whitening, and SVD dec
 - **info** : *const [Info](/docs/api/core/info) &*
   Measurement info; bad channels in info.bads are excluded.
 
-- **forward** : *[MNEForwardSolution](/docs/api/mne/mne-forward-solution)*
+- **forward** : *[FwdSolution](/docs/api/fwd/fwd-solution)*
   Forward operator (modified internally for fixed orientation if needed).
 
 - **noiseCov** : *const [Covariance](/docs/api/core/covariance) &*

@@ -24,7 +24,6 @@ flowchart TD
         Patch[MNEPatchInfo]
     end
     subgraph ForwardInverse["Forward & Inverse"]
-        Fwd[MNEForwardSolution]
     end
     subgraph Data["Data Containers"]
     end
@@ -70,7 +69,6 @@ flowchart TD
 
 | Class | Description | MNE-Python | MNE-C |
 |---|---|---|---|
-| `MNEForwardSolution` | Lead-field matrix with geometry, channel info, and source space reference | `mne.Forward` / `mne.read_forward_solution()` | `mneForwardSolution` |
 
 ### Raw Data & Measurement
 
@@ -143,8 +141,8 @@ qDebug() << "LH vertices:" << srcSpaces[0].nuse;
 qDebug() << "RH vertices:" << srcSpaces[1].nuse;
 
 // Read forward solution
-MNEForwardSolution fwd =
-    MNEForwardSolution::read("sample_audvis-meg-eeg-oct-6-fwd.fif");
+FwdSolution fwd =
+    FwdSolution::read("sample_audvis-meg-eeg-oct-6-fwd.fif");
 
 // Read inverse operator
 InvOperator invOp =

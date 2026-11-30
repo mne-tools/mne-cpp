@@ -19,7 +19,7 @@
  * stores the noise covariance, the source covariance, the orientation
  * priors and the left/right singular vectors needed to assemble the
  * Tikhonov-regularised inverse for a given SNR and method (MNE, dSPM,
- * sLORETA). It composes the forward solution (@ref mne::MNEForwardSolution),
+ * sLORETA). It composes the forward solution (@ref mne::FwdSolution),
  * covariance (@ref mne::Covariance) and source space
  * (@ref mne::MNESourceSpaces) into a single object that
  * @c mne::MinimumNorm in mne_inv consumes to produce
@@ -35,7 +35,7 @@
 
 #include "inv_global.h"
 #include <mne/mne/mne_source_spaces.h>
-#include <mne/mne/mne_forward_solution.h>
+#include <mne/fwd/fwd_solution.h>
 #include <mne/io/fiff/fiff_types.h>
 #include <mne/base/error.h>
 #include <mne/core/named_matrix.h>
@@ -161,7 +161,7 @@ public:
      * @param[in] limit_depth_chs    If true, restrict depth weighting to gradiometers (or magnetometers/EEG as fallback).
      */
     InvOperator(const mne::Info& info,
-                const MNEForwardSolution& forward,
+                const FwdSolution& forward,
                 const mne::Covariance& noiseCov,
                 float loose = 0.2f,
                 float depth = 0.8f,
@@ -260,7 +260,7 @@ public:
      * @return Assembled inverse operator.
      */
     static InvOperator make_inverse_operator(const mne::Info& info,
-                                             MNEForwardSolution forward,
+                                             FwdSolution forward,
                                              const mne::Covariance& noiseCov,
                                              float loose = 0.2f,
                                              float depth = 0.8f,

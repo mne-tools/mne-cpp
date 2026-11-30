@@ -1300,9 +1300,9 @@
       "kind": "module"
     },
     {
-      "name": "MNEForwardSolution",
-      "module": "mne",
-      "header": "mne/mne_forward_solution.h",
+      "name": "FwdSolution",
+      "module": "fwd",
+      "header": "fwd/fwd_solution.h",
       "origin": "mne-c",
       "mne_c_tool": "mne_forward_solution",
       "mne_python": "mne.Forward",
@@ -1318,7 +1318,7 @@
       ],
       "status": "done",
       "documented": true,
-      "sidebar_position": 1,
+      "sidebar_position": 30,
       "guide": null,
       "python_equiv": "mne.Forward",
       "python_url": null,
@@ -10095,8 +10095,8 @@
     },
     {
       "name": "RegionData",
-      "module": "mne",
-      "header": "mne/mne_forward_solution.h",
+      "module": "fwd",
+      "header": "fwd/fwd_solution.h",
       "origin": "mne-c",
       "mne_c_tool": null,
       "mne_python": null,
@@ -10105,20 +10105,20 @@
       "example": null,
       "status": "documented",
       "documented": true,
-      "sidebar_position": 63,
+      "sidebar_position": 31,
       "guide": null,
       "python_equiv": null,
       "python_url": null,
       "example_exempt": true,
-      "example_exempt_reason": "Per-region work item of the parallel clustering in MNEForwardSolution::cluster_forward_solution; built and consumed only there.",
+      "example_exempt_reason": "Per-region work item of the parallel clustering in FwdSolution::cluster_forward_solution; built and consumed only there.",
       "example_used_in": [
         "ex_inv_api/main.cpp#mne_cluster_info_usage"
       ]
     },
     {
       "name": "RegionDataOut",
-      "module": "mne",
-      "header": "mne/mne_forward_solution.h",
+      "module": "fwd",
+      "header": "fwd/fwd_solution.h",
       "origin": "mne-c",
       "mne_c_tool": null,
       "mne_python": null,
@@ -10127,12 +10127,12 @@
       "example": null,
       "status": "documented",
       "documented": true,
-      "sidebar_position": 64,
+      "sidebar_position": 32,
       "guide": null,
       "python_equiv": null,
       "python_url": null,
       "example_exempt": true,
-      "example_exempt_reason": "Per-region result of the parallel clustering in MNEForwardSolution::cluster_forward_solution; consumed only there.",
+      "example_exempt_reason": "Per-region result of the parallel clustering in FwdSolution::cluster_forward_solution; consumed only there.",
       "example_used_in": [
         "ex_inv_api/main.cpp#mne_cluster_info_usage"
       ]
@@ -16131,7 +16131,7 @@
       {
         "python": "mne.convert_forward_solution",
         "status": "implemented",
-        "mne_cpp": "MNEForwardSolution",
+        "mne_cpp": "FwdSolution",
         "note": "fixed/free orientation",
         "test": "test_fwd_python",
         "equivalence": "equivalent"
@@ -16413,7 +16413,7 @@
       {
         "python": "mne.forward.compute_depth_prior",
         "status": "implemented",
-        "mne_cpp": "MNEForwardSolution::compute_depth_prior",
+        "mne_cpp": "FwdSolution::compute_depth_prior",
         "note": "",
         "test": "test_mne_forward_ops",
         "equivalence": "equivalent"
@@ -16421,7 +16421,7 @@
       {
         "python": "mne.forward.compute_orient_prior",
         "status": "implemented",
-        "mne_cpp": "MNEForwardSolution::compute_orient_prior",
+        "mne_cpp": "FwdSolution::compute_orient_prior",
         "note": "a Cartesian forward with loose < 1 falls back to loose 1 and a fixed-orientation forward ignores loose (mne-python raises)",
         "test": "test_mne_forward_ops",
         "equivalence": "equivalent"
@@ -16429,7 +16429,7 @@
       {
         "python": "mne.forward.convert_forward_solution",
         "status": "implemented",
-        "mne_cpp": "MNEForwardSolution",
+        "mne_cpp": "FwdSolution",
         "note": "",
         "test": "test_fwd_python",
         "equivalence": "equivalent"
@@ -16437,7 +16437,7 @@
       {
         "python": "mne.forward.is_fixed_orient",
         "status": "implemented",
-        "mne_cpp": "MNEForwardSolution::isFixedOrient",
+        "mne_cpp": "FwdSolution::isFixedOrient",
         "note": "",
         "test": "test_mne_forward_ops",
         "equivalence": "equivalent"
@@ -16459,7 +16459,7 @@
       {
         "python": "mne.forward.read_forward_solution",
         "status": "implemented",
-        "mne_cpp": "MNEForwardSolution::read",
+        "mne_cpp": "FwdSolution::read",
         "note": "",
         "test": "test_mne_forward_ops",
         "equivalence": "equivalent"
@@ -16467,7 +16467,7 @@
       {
         "python": "mne.forward.restrict_forward_to_label",
         "status": "partial",
-        "mne_cpp": "MNEForwardSolution (partial)",
+        "mne_cpp": "FwdSolution (partial)",
         "note": "label restriction limited",
         "test": "test_mne_label_python"
       },
@@ -16487,7 +16487,7 @@
       {
         "python": "mne.forward.write_forward_solution",
         "status": "implemented",
-        "mne_cpp": "MNEForwardSolution::write",
+        "mne_cpp": "FwdSolution::write",
         "note": "",
         "test": "test_mne_forward_ops",
         "equivalence": "equivalent"
@@ -17151,7 +17151,7 @@
       {
         "python": "mne.pick_channels_forward",
         "status": "implemented",
-        "mne_cpp": "MNEForwardSolution::pick_channels",
+        "mne_cpp": "FwdSolution::pick_channels",
         "note": "",
         "test": "test_inv_lcmv_python",
         "equivalence": "equivalent"
@@ -17190,7 +17190,7 @@
       {
         "python": "mne.pick_types_forward",
         "status": "implemented",
-        "mne_cpp": "MNEForwardSolution::pick_types",
+        "mne_cpp": "FwdSolution::pick_types",
         "note": "",
         "test": "test_mne_forward_ops",
         "equivalence": "equivalent"
@@ -17562,7 +17562,7 @@
       {
         "python": "mne.read_forward_solution",
         "status": "implemented",
-        "mne_cpp": "MNEForwardSolution::read",
+        "mne_cpp": "FwdSolution::read",
         "note": "FIFF forward I/O",
         "test": "test_mne_forward_ops",
         "equivalence": "equivalent"
@@ -18388,7 +18388,7 @@
       {
         "python": "mne.write_forward_solution",
         "status": "implemented",
-        "mne_cpp": "MNEForwardSolution::write",
+        "mne_cpp": "FwdSolution::write",
         "note": "FIFF forward I/O",
         "test": "test_mne_forward_ops",
         "equivalence": "equivalent"
@@ -18702,7 +18702,7 @@
         ],
         "classes": [
           "ComputeFwd",
-          "MNEForwardSolution",
+          "FwdSolution",
           "FwdBemModel",
           "FwdCoilSet"
         ],

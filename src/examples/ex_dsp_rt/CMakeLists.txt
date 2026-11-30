@@ -23,6 +23,7 @@ target_link_libraries(${PROJECT_NAME} PRIVATE
   mne_connectivity
   mne_inv
   mne_mne
+  mne_fwd
   mne_viz
   Eigen3::Eigen
 )

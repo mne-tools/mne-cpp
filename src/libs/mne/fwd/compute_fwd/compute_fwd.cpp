@@ -19,7 +19,7 @@
 
 #include "compute_fwd.h"
 
-#include <mne/mne/mne_forward_solution.h>
+#include <mne/fwd/fwd_solution.h>
 #include <mne/io/fiff/fiff_stream.h>
 #include <mne/core/info.h>
 #include <mne/base/log.h>
@@ -418,7 +418,7 @@ void ComputeFwd::initFwd()
 
 //=============================================================================================================
 
-void ComputeFwd::populateMetadata(MNEForwardSolution& fwd)
+void ComputeFwd::populateMetadata(FwdSolution& fwd)
 {
     fwd.coord_frame = m_pSettings->coord_frame;
     fwd.source_ori = m_pSettings->fixed_ori ? FIFFV_MNE_FIXED_ORI : FIFFV_MNE_FREE_ORI;
@@ -448,7 +448,7 @@ void ComputeFwd::populateMetadata(MNEForwardSolution& fwd)
         }
     }
 
-    // Source locations and orientations in the computation frame, as MNEForwardSolution::read sets them.
+    // Source locations and orientations in the computation frame, as FwdSolution::read sets them.
     const int nOri = m_pSettings->fixed_ori ? 1 : 3;
     fwd.source_rr = MatrixX3f(fwd.nsource, 3);
     fwd.source_nn = MatrixX3f(nOri * fwd.nsource, 3);
@@ -490,13 +490,13 @@ void ComputeFwd::populateMetadata(MNEForwardSolution& fwd)
 
 //=============================================================================================================
 
-std::unique_ptr<MNEForwardSolution> ComputeFwd::calculateFwd()
+std::unique_ptr<FwdSolution> ComputeFwd::calculateFwd()
 {
     if (!m_bInitialized) {
         mne::Log::critical("ComputeFwd::calculateFwd - the forward computation could not be set up.");
         return nullptr;
     }
-    auto fwdSolution = std::make_unique<MNEForwardSolution>();
+    auto fwdSolution = std::make_unique<FwdSolution>();
     populateMetadata(*fwdSolution);
     int iNMeg = 0;
     int iNEeg = 0;
@@ -594,7 +594,7 @@ std::unique_ptr<MNEForwardSolution> ComputeFwd::calculateFwd()
 
 //=============================================================================================================
 
-bool ComputeFwd::updateHeadPos(const mne::Transform& transDevHead, MNEForwardSolution& fwd)
+bool ComputeFwd::updateHeadPos(const mne::Transform& transDevHead, FwdSolution& fwd)
 {
     if (!m_bInitialized)
         return false;

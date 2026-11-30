@@ -32,7 +32,7 @@
 #include "inv_rap_music.h"
 #include "inv_dipole.h"
 #include <mne/core/evoked.h>
-#include <mne/mne/mne_forward_solution.h>
+#include <mne/fwd/fwd_solution.h>
 #include <mne/inv/inv_source_estimate.h>
 #include <time.h>
 
@@ -84,7 +84,7 @@ public:
      *                           the strongest.
      * @param[in] p_dThr         The correlation threshold (default 0.5) at which the search for sources stops.
      */
-    InvPwlRapMusic(mne::MNEForwardSolution& p_pFwd, bool p_bSparsed, int p_iN = 2, double p_dThr = 0.5);
+    InvPwlRapMusic(mne::FwdSolution& p_pFwd, bool p_bSparsed, int p_iN = 2, double p_dThr = 0.5);
 
     virtual ~InvPwlRapMusic();
 

@@ -38,7 +38,7 @@
 #include <mne/mne/mne_cluster_info.h>
 #include <mne/inv/inv_cortical_map.h>
 #include <mne/mne/mne_hemisphere.h>
-#include <mne/mne/mne_forward_solution.h>
+#include <mne/fwd/fwd_solution.h>
 #include <mne/inv/inv_operator.h>
 #include <mne/core/covariance.h>
 #include <mne/io/fiff/fiff_cov_io.h>
@@ -372,7 +372,7 @@ int main(int argc, char* argv[])
     FsLabel v1;
     FsLabel::read((data + "/subjects/sample/label/lh.V1.label").toStdU16String(), v1);
     const std::filesystem::path fwdPath = (data + "/Result/ref-sample_audvis-meg-eeg-oct-6-fwd.fif").toStdU16String();
-    const MNEForwardSolution fwd = MNEForwardSolution(fwdPath).pick_regions({v1}); // 70 sources x 3 orientations
+    const FwdSolution fwd = FwdSolution(fwdPath).pick_regions({v1}); // 70 sources x 3 orientations
     const Covariance noiseCov = read_cov((data + "/MEG/sample/sample_audvis-cov.fif").toStdString()).value();
     const Evoked evoked = read_evoked((data + "/MEG/sample/sample_audvis-ave.fif").toStdU16String(), 0).value(); // "Left Auditory"
 
@@ -400,7 +400,7 @@ int main(int argc, char* argv[])
     InvMinimumNorm mne(inverse, lambda2, "MNE");
     mne.doInverseSetup(evoked.nave);
     const MatrixXd& kernel = mne.getKernel(); // 210 source components x 364 good channels
-    const MNEForwardSolution goodFwd = fwd.pick_channels(inverse.noise_cov.names);
+    const FwdSolution goodFwd = fwd.pick_channels(inverse.noise_cov.names);
     const MatrixXd resolution = InvResolutionMatrix::compute(kernel, goodFwd.sol.data);
     //! [inv_resolution_matrix_usage]
     // mne.minimum_norm.make_inverse_resolution_matrix(fwd, inv, "MNE", 1/9): 210 x 210, Frobenius norm 6.13353
@@ -426,7 +426,7 @@ int main(int argc, char* argv[])
     // squared Euclidean distance makes each centroid the mean of its sources)
     const FsAnnotationSet aparc((data + "/subjects/sample/label/lh.aparc.annot").toStdU16String(), (data + "/subjects/sample/label/rh.aparc.annot").toStdU16String());
     MatrixXd clusterMean; // 3 x 70 sources -> 3 x nClusters, averaging per orientation
-    const MNEForwardSolution clustered = fwd.cluster_forward_solution(aparc, 20, clusterMean, Covariance(), Info(), "sqeuclidean");
+    const FwdSolution clustered = fwd.cluster_forward_solution(aparc, 20, clusterMean, Covariance(), Info(), "sqeuclidean");
     const MNEClusterInfo& clusters = clustered.src.hemisphereAt(0)->cluster_info;
     int assigned = 0;
     for (const VectorXi& members : clusters.clusterVertnos) {
@@ -493,7 +493,7 @@ int main(int argc, char* argv[])
     //! [inv_sparse_usage]
     // Whitened data and a gain per nAm make the noise level 1, as mne.inverse_sparse.mixed_norm does.
     const auto [whitener, rank] = compute_whitener(inverse.noise_cov); // rank 360: 364 channels minus 4 projectors
-    const MNEForwardSolution fixedFwd = MNEForwardSolution(fwdPath, {.force_fixed = true, .surf_ori = true}).pick_regions({v1}).pick_channels(inverse.noise_cov.names);
+    const FwdSolution fixedFwd = FwdSolution(fwdPath, {.force_fixed = true, .surf_ori = true}).pick_regions({v1}).pick_channels(inverse.noise_cov.names);
     const MatrixXd gain = whitener * fixedFwd.sol.data * 1e-9;
     const MatrixXd measured = whitener * evoked.pick_channels(inverse.noise_cov.names).data.middleCols(170, 40); // 83-148 ms
     const double alphaMax = (gain.transpose() * measured).rowwise().norm().maxCoeff();

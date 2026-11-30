@@ -17,7 +17,7 @@
 
 #include <mne/fwd/compute_fwd/compute_fwd_settings.h>
 #include <mne/fwd/compute_fwd/compute_fwd.h>
-#include <mne/mne/mne_forward_solution.h>
+#include <mne/fwd/fwd_solution.h>
 #include <mne/base/log.h>
 #include <mne/base/command_line.h>
 #include <mne/base/string_utils.h>

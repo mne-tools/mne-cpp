@@ -1089,7 +1089,7 @@
       "kind": "function",
       "domain": "core",
       "status": "implemented",
-      "mne_cpp": "MNEForwardSolution::pick_channels",
+      "mne_cpp": "FwdSolution::pick_channels",
       "note": "",
       "evidence": "parity-record",
       "equivalence": "equivalent"
@@ -1125,7 +1125,7 @@
       "kind": "function",
       "domain": "core",
       "status": "implemented",
-      "mne_cpp": "MNEForwardSolution::pick_types",
+      "mne_cpp": "FwdSolution::pick_types",
       "note": "",
       "evidence": "parity-record",
       "equivalence": "equivalent"
@@ -2877,7 +2877,7 @@
       "kind": "class",
       "domain": "forward",
       "status": "implemented",
-      "mne_cpp": "MNEForwardSolution",
+      "mne_cpp": "FwdSolution",
       "note": "",
       "evidence": "registry-class",
       "equivalence": "equivalent"
@@ -2913,7 +2913,7 @@
       "kind": "function",
       "domain": "forward",
       "status": "implemented",
-      "mne_cpp": "MNEForwardSolution",
+      "mne_cpp": "FwdSolution",
       "note": "fixed/free orientation",
       "evidence": "parity-record",
       "equivalence": "equivalent"
@@ -2925,7 +2925,7 @@
       "kind": "class",
       "domain": "forward",
       "status": "implemented",
-      "mne_cpp": "MNEForwardSolution",
+      "mne_cpp": "FwdSolution",
       "note": "",
       "evidence": "registry-class",
       "equivalence": ""
@@ -2961,7 +2961,7 @@
       "kind": "function",
       "domain": "forward",
       "status": "implemented",
-      "mne_cpp": "MNEForwardSolution::compute_depth_prior",
+      "mne_cpp": "FwdSolution::compute_depth_prior",
       "note": "",
       "evidence": "parity-record",
       "equivalence": "equivalent"
@@ -2973,7 +2973,7 @@
       "kind": "function",
       "domain": "forward",
       "status": "implemented",
-      "mne_cpp": "MNEForwardSolution::compute_orient_prior",
+      "mne_cpp": "FwdSolution::compute_orient_prior",
       "note": "a Cartesian forward with loose < 1 falls back to loose 1 and a fixed-orientation forward ignores loose (mne-python raises)",
       "evidence": "parity-record",
       "equivalence": "equivalent"
@@ -2985,7 +2985,7 @@
       "kind": "function",
       "domain": "forward",
       "status": "implemented",
-      "mne_cpp": "MNEForwardSolution",
+      "mne_cpp": "FwdSolution",
       "note": "",
       "evidence": "parity-record",
       "equivalence": "equivalent"
@@ -2997,7 +2997,7 @@
       "kind": "function",
       "domain": "forward",
       "status": "implemented",
-      "mne_cpp": "MNEForwardSolution::isFixedOrient",
+      "mne_cpp": "FwdSolution::isFixedOrient",
       "note": "",
       "evidence": "parity-record",
       "equivalence": "equivalent"
@@ -3021,7 +3021,7 @@
       "kind": "function",
       "domain": "forward",
       "status": "implemented",
-      "mne_cpp": "MNEForwardSolution::read",
+      "mne_cpp": "FwdSolution::read",
       "note": "",
       "evidence": "parity-record",
       "equivalence": "equivalent"
@@ -3033,7 +3033,7 @@
       "kind": "function",
       "domain": "forward",
       "status": "implemented",
-      "mne_cpp": "MNEForwardSolution::write",
+      "mne_cpp": "FwdSolution::write",
       "note": "",
       "evidence": "parity-record",
       "equivalence": "equivalent"
@@ -3117,7 +3117,7 @@
       "kind": "function",
       "domain": "forward",
       "status": "implemented",
-      "mne_cpp": "MNEForwardSolution::read",
+      "mne_cpp": "FwdSolution::read",
       "note": "FIFF forward I/O",
       "evidence": "parity-record",
       "equivalence": "equivalent"
@@ -3153,7 +3153,7 @@
       "kind": "function",
       "domain": "forward",
       "status": "implemented",
-      "mne_cpp": "MNEForwardSolution::write",
+      "mne_cpp": "FwdSolution::write",
       "note": "FIFF forward I/O",
       "evidence": "parity-record",
       "equivalence": "equivalent"
@@ -3225,7 +3225,7 @@
       "kind": "function",
       "domain": "forward",
       "status": "partial",
-      "mne_cpp": "MNEForwardSolution (partial)",
+      "mne_cpp": "FwdSolution (partial)",
       "note": "label restriction limited",
       "evidence": "parity-record",
       "equivalence": ""

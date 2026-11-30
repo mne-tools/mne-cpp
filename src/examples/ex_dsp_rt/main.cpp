@@ -34,7 +34,7 @@
 #include <mne/core/covariance.h>
 #include <mne/core/evoked_set.h>
 #include <mne/core/raw.h>
-#include <mne/mne/mne_forward_solution.h>
+#include <mne/fwd/fwd_solution.h>
 #include <mne/inv/inv_operator.h>
 
 #include <mne/viz/figures/figure_writer.h>
@@ -266,11 +266,11 @@ int main(int argc, char* argv[])
     // Inverse operator from the sample forward solution and the covariance of the sample raw data
     Raw raw = read_raw_fif((dataDir + "/MEG/sample/sample_audvis_trunc_raw.fif").toStdString()).value();
     std::shared_ptr<Info> rawInfo = std::make_shared<Info>(raw.info);
-    std::shared_ptr<MNEForwardSolution> fwd = std::make_shared<MNEForwardSolution>((dataDir + "/Result/ref-sample_audvis-meg-eeg-oct-6-fwd.fif").toStdU16String());
+    std::shared_ptr<FwdSolution> fwd = std::make_shared<FwdSolution>((dataDir + "/Result/ref-sample_audvis-meg-eeg-oct-6-fwd.fif").toStdU16String());
     MatrixXd rawData;
     MatrixXd rawTimes;
     ok &= raw.read_raw_segment(rawData, rawTimes, raw.first_samp, raw.first_samp + 5999);
-    const MNEForwardSolution megFwd = fwd->pick_types(true, false);
+    const FwdSolution megFwd = fwd->pick_types(true, false);
 
     //! [rt_inv_op_usage]
     RtCov rtNoise(*rawInfo, 2.0);                                           // noise covariance with a 2 s half-life

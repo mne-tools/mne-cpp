@@ -106,7 +106,7 @@ Create a synthetic source time course from custom waveforms.
 ### simulateEvoked(fwd, stc, info, noiseCov, nave, seed)
 
 ```cpp
-[Evoked](/docs/api/core/evoked) simulateEvoked(const [MNEForwardSolution](/docs/api/mne/mne-forward-solution) & fwd, const [InvSourceEstimate](/docs/api/inv/inv-source-estimate) & stc, const [Info](/docs/api/core/info) & info, const [Covariance](/docs/api/core/covariance) & noiseCov, int nave, int seed);
+[Evoked](/docs/api/core/evoked) simulateEvoked(const [FwdSolution](/docs/api/fwd/fwd-solution) & fwd, const [InvSourceEstimate](/docs/api/inv/inv-source-estimate) & stc, const [Info](/docs/api/core/info) & info, const [Covariance](/docs/api/core/covariance) & noiseCov, int nave, int seed);
 ```
 
 [Simulate](/docs/api/dsp/simulate) evoked data from a source estimate and forward model.
@@ -117,7 +117,7 @@ Equivalent to MNE-Python's mne.simulation.simulate_evoked().
 
 **Parameters:**
 
-- **fwd** : *const [MNEForwardSolution](/docs/api/mne/mne-forward-solution) &*
+- **fwd** : *const [FwdSolution](/docs/api/fwd/fwd-solution) &*
   Forward solution (gain matrix).
 
 - **stc** : *const [InvSourceEstimate](/docs/api/inv/inv-source-estimate) &*
@@ -144,7 +144,7 @@ Equivalent to MNE-Python's mne.simulation.simulate_evoked().
 ### simulateEvokedNoiseless(fwd, stc, info)
 
 ```cpp
-[Evoked](/docs/api/core/evoked) simulateEvokedNoiseless(const [MNEForwardSolution](/docs/api/mne/mne-forward-solution) & fwd, const [InvSourceEstimate](/docs/api/inv/inv-source-estimate) & stc, const [Info](/docs/api/core/info) & info);
+[Evoked](/docs/api/core/evoked) simulateEvokedNoiseless(const [FwdSolution](/docs/api/fwd/fwd-solution) & fwd, const [InvSourceEstimate](/docs/api/inv/inv-source-estimate) & stc, const [Info](/docs/api/core/info) & info);
 ```
 
 [Simulate](/docs/api/dsp/simulate) evoked data without noise.
@@ -153,7 +153,7 @@ Projects the source estimate through the forward model (no noise added); `mne::a
 
 **Parameters:**
 
-- **fwd** : *const [MNEForwardSolution](/docs/api/mne/mne-forward-solution) &*
+- **fwd** : *const [FwdSolution](/docs/api/fwd/fwd-solution) &*
   Forward solution.
 
 - **stc** : *const [InvSourceEstimate](/docs/api/inv/inv-source-estimate) &*

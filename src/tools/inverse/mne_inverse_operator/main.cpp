@@ -39,7 +39,7 @@
 #include <mne/inv/inv_cortical_map.h>
 #include <mne/inv/inv_mne_data.h>
 #include <mne/inv/inv_operator.h>
-#include <mne/mne/mne_forward_solution.h>
+#include <mne/fwd/fwd_solution.h>
 #include <mne/base/command_line.h>
 #include <mne/base/log.h>
 
@@ -86,7 +86,7 @@ using namespace mne;
  * and populates SSP projectors from the noise covariance and/or --proj files.
  * This mirrors the original MNE-C approach where no measurement file is needed.
  */
-static Info buildInfoFromForward(const MNEForwardSolution& forward,
+static Info buildInfoFromForward(const FwdSolution& forward,
                                  const Covariance& noiseCov,
                                  const std::vector<Projection>& extraProjs)
 {
@@ -343,12 +343,12 @@ int main(int argc, char* argv[])
     Log::info("========================================");
     Log::info("Reading forward solution from {}...", fwdName);
 
-    auto forwardRead = MNEForwardSolution::read(path_from_utf8(fwdName), {.surf_ori = true});
+    auto forwardRead = FwdSolution::read(path_from_utf8(fwdName), {.surf_ori = true});
     if (!forwardRead) {
         Log::critical("{}", forwardRead.error().what());
         return 1;
     }
-    MNEForwardSolution& forward = *forwardRead;
+    FwdSolution& forward = *forwardRead;
 
     Log::info("  Forward solution: {} sources, {} channels", forward.nsource, forward.nchan);
     Log::info("  Source orientation: {}", forward.isFixedOrient() ? "fixed" : "free");

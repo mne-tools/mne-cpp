@@ -25,7 +25,7 @@
 #include <mne/core/transform.h>
 #include <mne/core/raw.h>
 #include <mne/fwd/fwd_bem.h>
-#include <mne/mne/mne_forward_solution.h>
+#include <mne/fwd/fwd_solution.h>
 #include <mne/viz/brain/brain_snapshot.h>
 #include <mne/viz/brain/brainsurface.h>
 #include <mne/viz/brain/meshfactory.h>
@@ -383,11 +383,11 @@ int main(int argc, char* argv[])
                  "ComputeFwd: 78 V1 sources, 366 channels, sphere-model gain matches mne");
 
     //! [fwd_read_usage]
-    const MNEForwardSolution back(solPath);                         // all 366 rows, like mne.read_forward_solution
-    const MNEForwardSolution good(solPath, {.exclude_bads = true}); // without the channels marked bad
+    const FwdSolution back(solPath);                         // all 366 rows, like mne.read_forward_solution
+    const FwdSolution good(solPath, {.exclude_bads = true}); // without the channels marked bad
     //! [fwd_read_usage]
     ok &= expect(written && back.nsource == 78 && back.nchan == 366 && good.nchan == 364 && (back.sol.data - fwd->sol.data).norm() <= 1e-6 * fwd->sol.data.norm(),
-                 "MNEForwardSolution reads all 366 rows back; exclude_bads drops the 2 bads");
+                 "FwdSolution reads all 366 rows back; exclude_bads drops the 2 bads");
 
     //! [fwd_figures]
     // The two head models and the dipole, and its magnetometer field in both; the sphere field with Sarvas' formula

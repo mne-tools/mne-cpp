@@ -26,7 +26,7 @@
 #include <mne/io/fiff/fiff_cov_io.h>
 #include <mne/core/info.h>
 
-#include <mne/mne/mne_forward_solution.h>
+#include <mne/fwd/fwd_solution.h>
 
 #include <mne/inv/beamformer/inv_lcmv.h>
 #include <mne/inv/beamformer/inv_dics.h>
@@ -70,11 +70,11 @@ class TestInvBeamformer : public QObject
     Q_OBJECT
 
 private:
-    QString m_sDataPath;      /**< Path to the test data directory. */
-    MNEForwardSolution m_fwd; /**< Forward solution loaded for data-driven tests. */
-    Covariance m_noiseCov;    /**< Noise covariance matrix loaded for data-driven tests. */
-    Info m_info;              /**< Measurement info loaded from the raw file. */
-    bool m_bDataLoaded;       /**< True if all required test data was successfully loaded. */
+    QString m_sDataPath;   /**< Path to the test data directory. */
+    FwdSolution m_fwd;     /**< Forward solution loaded for data-driven tests. */
+    Covariance m_noiseCov; /**< Noise covariance matrix loaded for data-driven tests. */
+    Info m_info;           /**< Measurement info loaded from the raw file. */
+    bool m_bDataLoaded;    /**< True if all required test data was successfully loaded. */
 
     //=========================================================================================================
     /**
@@ -207,7 +207,7 @@ void TestInvBeamformer::initTestCase()
     QString fwdPath = m_sDataPath + "/Result/ref-sample_audvis-meg-eeg-oct-6-fwd.fif";
     QFile fwdFile(fwdPath);
     if (fwdFile.exists())
-        m_fwd = MNEForwardSolution(fwdPath.toStdU16String());
+        m_fwd = FwdSolution(fwdPath.toStdU16String());
     QString covPath = m_sDataPath + "/MEG/sample/sample_audvis-cov.fif";
     QFile covFile(covPath);
     if (covFile.exists())

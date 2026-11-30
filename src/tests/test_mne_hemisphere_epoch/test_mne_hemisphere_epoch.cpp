@@ -11,7 +11,7 @@
 #include <mne/base/log.h>
 
 #include <mne/mne/mne_hemisphere.h>
-#include <mne/mne/mne_forward_solution.h>
+#include <mne/fwd/fwd_solution.h>
 #include <mne/inv/inv_source_estimate.h>
 #include <mne/mne/mne_source_spaces.h>
 #include <mne/fwd/fwd_bem.h>
@@ -311,11 +311,11 @@ private slots:
     }
 
     //=========================================================================
-    // MNEForwardSolution
+    // FwdSolution
     //=========================================================================
     void fwdSol_defaultCtor()
     {
-        MNEForwardSolution fwd;
+        FwdSolution fwd;
         QVERIFY(fwd.empty());
         QVERIFY(!fwd.isFixedOrient());
     }
@@ -324,7 +324,7 @@ private slots:
     {
         VectorXi sel(3);
         sel << 0, 2, 5;
-        MNEForwardSolution fwd;
+        FwdSolution fwd;
         VectorXi result = fwd.tripletSelection(sel);
         // Expect {0,1,2, 6,7,8, 15,16,17}
         QCOMPARE(result.size(), (Eigen::Index)9);
@@ -341,7 +341,7 @@ private slots:
 
     void fwdSol_isEmpty()
     {
-        MNEForwardSolution fwd;
+        FwdSolution fwd;
         QVERIFY(fwd.empty());
         fwd.nchan = 5;
         QVERIFY(!fwd.empty());
@@ -349,7 +349,7 @@ private slots:
 
     void fwdSol_clear()
     {
-        MNEForwardSolution fwd;
+        FwdSolution fwd;
         fwd.nchan = 10;
         fwd.clear();
         QVERIFY(fwd.empty());
@@ -564,11 +564,11 @@ private slots:
     }
 
     //=========================================================================
-    // MNEForwardSolution::compute_orient_prior
+    // FwdSolution::compute_orient_prior
     //=========================================================================
     void fwdSol_computeOrientPrior()
     {
-        MNEForwardSolution fwd;
+        FwdSolution fwd;
         fwd.nchan = 10;
         fwd.surf_ori = true;
         fwd.source_ori = FIFFV_MNE_FREE_ORI;
@@ -712,7 +712,7 @@ private slots:
     }
 
     //=========================================================================
-    // DATA-DRIVEN: MNEForwardSolution from real file
+    // DATA-DRIVEN: FwdSolution from real file
     //=========================================================================
     void data_fwdSol_readFromFile()
     {
@@ -723,7 +723,7 @@ private slots:
         if (!file.exists())
             QSKIP("Forward solution not found");
 
-        MNEForwardSolution fwd(path.toStdU16String());
+        FwdSolution fwd(path.toStdU16String());
         QVERIFY(!fwd.empty());
         QVERIFY(fwd.nchan > 0);
         QVERIFY(fwd.nsource > 0);
@@ -740,14 +740,14 @@ private slots:
         if (!file.exists())
             QSKIP("Forward solution not found");
 
-        MNEForwardSolution fwd(path.toStdU16String());
+        FwdSolution fwd(path.toStdU16String());
         if (!fwd.empty() && fwd.info.nchan > 0) {
             RowVectorXi megIdx = fwd.info.pick_types(true, false, false);
             if (megIdx.size() > 0) {
                 StringList megNames;
                 for (int i = 0; i < megIdx.size(); ++i)
                     megNames.push_back(fwd.info.ch_names[megIdx(i)]);
-                MNEForwardSolution fwdMeg = fwd.pick_channels(megNames);
+                FwdSolution fwdMeg = fwd.pick_channels(megNames);
                 QCOMPARE(fwdMeg.nchan, (int)megIdx.size());
             }
         }
@@ -762,7 +762,7 @@ private slots:
         if (!file.exists())
             QSKIP("Forward solution not found");
 
-        MNEForwardSolution fwd(path.toStdU16String());
+        FwdSolution fwd(path.toStdU16String());
         if (!fwd.empty()) {
             Covariance orientPrior = fwd.compute_orient_prior(0.2f);
             QVERIFY(orientPrior.data.rows() > 0);
@@ -952,7 +952,7 @@ private slots:
         if (!fwdFile.exists() || !covFile.exists() || !rawFile.exists())
             QSKIP("Required files not found");
 
-        MNEForwardSolution fwd(fwdPath.toStdU16String());
+        FwdSolution fwd(fwdPath.toStdU16String());
         Covariance noiseCov = read_cov(covPath.toStdString()).value();
         Raw raw = read_raw_fif(rawPath.toStdString()).value();
 

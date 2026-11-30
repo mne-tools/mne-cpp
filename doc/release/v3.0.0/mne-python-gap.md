@@ -192,7 +192,7 @@ Every parity figure exposes its denominator (in-scope = implemented + partial + 
 | `mne.forward.apply_forward_raw` | partial | mne::apply_forward | returns evoked-shaped data, no Raw object |
 | `mne.forward.make_field_map` | partial | mne::FwdFieldMap::computeMegMapping/computeEegMapping | mapping matrices; no evoked/trans/subject wrapper |
 | `mne.forward.make_forward_dipole` | partial | ComputeFwd (partial) | dipole forward limited |
-| `mne.forward.restrict_forward_to_label` | partial | MNEForwardSolution (partial) | label restriction limited |
+| `mne.forward.restrict_forward_to_label` | partial | FwdSolution (partial) | label restriction limited |
 | `mne.forward.use_coil_def` | partial | FwdCoilSet::read_coil_defs | custom coil file readable; ComputeFwd path hard-coded |
 | `mne.make_field_map` | partial | mne::FwdFieldMap::computeMegMapping/computeEegMapping | mapping matrices; no evoked/trans/subject wrapper |
 | `mne.make_forward_dipole` | partial | ComputeFwd (partial) | dipole forward limited |

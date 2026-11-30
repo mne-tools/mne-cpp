@@ -41,7 +41,7 @@
 #include <mne/base/string_utils.h>
 #include <mne/base/log.h>
 #include "../common/scoped_log_capture.h"
-#include <mne/mne/mne_forward_solution.h>
+#include <mne/fwd/fwd_solution.h>
 #include <mne/fs/fs_label.h>
 #include <mne/io/fiff/fiff_trans_io.h>
 
@@ -103,7 +103,7 @@ private:
     Raw m_raw;
     std::vector<ChannelInfo> m_meg;
     std::vector<ChannelInfo> m_eeg;
-    MNEForwardSolution m_ref;
+    FwdSolution m_ref;
     VectorXi m_v1Sel;
 
 private slots:
@@ -155,7 +155,7 @@ void TestFwdPython::initTestCase()
         }
     }
 
-    m_ref = MNEForwardSolution(refPath.toStdU16String());
+    m_ref = FwdSolution(refPath.toStdU16String());
     QVERIFY(!m_ref.empty());
     // The reference stores "MEG0113", the measurement "MEG 0113": compare against the measurement's spelling.
     for (std::string& name : m_ref.sol.row_names) {
@@ -355,7 +355,7 @@ void TestFwdPython::labelForward_free()
 
     // Each source column must equal the matching reference column. The
     // reference was computed by MNE-C with the same model; 1e-4 relative per
-    // column is the tolerance test_mne_forward_solution uses for the full
+    // column is the tolerance test_fwd_solution uses for the full
     // solution, and a column from a neighbouring source differs by >10%.
     for (int i = 0; i < 70; ++i) {
         for (int c = 0; c < 3; ++c) {
@@ -392,7 +392,7 @@ void TestFwdPython::labelForward_free()
     const MatrixXd G = fwd->sol.data;
     const MatrixXd dG = fwd->sol_grad.data;
     {
-        const MNEForwardSolution back(path.toStdU16String());
+        const FwdSolution back(path.toStdU16String());
         QCOMPARE(back.sol.row_names, fwd->sol.row_names);
         QCOMPARE(back.sol_grad.row_names, fwd->sol_grad.row_names);
         QVERIFY((back.sol.data - G).norm() <= 1e-6 * G.norm());
@@ -402,7 +402,7 @@ void TestFwdPython::labelForward_free()
 
     // Fixed orientation: G n and, per position derivative d, dG_d n (mne-python's kron(fix_rot, eye(3))).
     {
-        const MNEForwardSolution fixed(path.toStdU16String(), {.force_fixed = true});
+        const FwdSolution fixed(path.toStdU16String(), {.force_fixed = true});
         QCOMPARE(static_cast<int>(fixed.sol_grad.data.cols()), 3 * 70);
         for (int i = 0; i < 70; ++i) {
             const Vector3d n = fixed.source_nn.row(i).cast<double>().transpose();
@@ -433,7 +433,7 @@ void TestFwdPython::labelForward_fixed()
     // Reading with force_fixed must place right-hemisphere sources after the left ones:
     // mne.convert_forward_solution(ref, surf_ori=True, force_fixed=True), i.e. average patch normals
     {
-        const MNEForwardSolution fixedRef(data("Result/ref-sample_audvis-meg-eeg-oct-6-fwd.fif").toStdU16String(), {.force_fixed = true});
+        const FwdSolution fixedRef(data("Result/ref-sample_audvis-meg-eeg-oct-6-fwd.fif").toStdU16String(), {.force_fixed = true});
         QCOMPARE(static_cast<int>(fixedRef.source_rr.rows()), 7928);
         const Vector3f rr(0.009998258482913594f, -0.05067880820682111f, 0.09408170987849368f);
         const Vector3f nn(0.1567601637522126f, -0.29064558856484646f, 0.9439022157555165f);

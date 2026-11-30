@@ -29,7 +29,7 @@
 #include <mne/inv/rap_music/inv_pwl_rap_music.h>
 #include <mne/inv/rap_music/inv_rap_music.h>
 #include <mne/inv/rap_music/inv_trap_music.h>
-#include <mne/mne/mne_forward_solution.h>
+#include <mne/fwd/fwd_solution.h>
 #include <mne/core/covariance.h>
 #include <mne/io/fiff/fiff_cov_io.h>
 #include <mne/core/evoked.h>
@@ -354,7 +354,7 @@ int main(int argc, char* argv[])
     }
     FsLabel v1;
     FsLabel::read((data + "/subjects/sample/label/lh.V1.label").toStdU16String(), v1);
-    MNEForwardSolution fwd = MNEForwardSolution(QString(data + "/Result/ref-sample_audvis-meg-eeg-oct-6-fwd.fif").toStdU16String()).pick_regions({v1}).pick_channels(good);
+    FwdSolution fwd = FwdSolution(QString(data + "/Result/ref-sample_audvis-meg-eeg-oct-6-fwd.fif").toStdU16String()).pick_regions({v1}).pick_channels(good);
     Evoked evoked = sample.pick_channels(good);
     const Info info = evoked.info;
     const Covariance noiseCov = read_cov((data + "/MEG/sample/sample_audvis-cov.fif").toStdString()).value().pick_channels(good).prepare_noise_cov(info, good);

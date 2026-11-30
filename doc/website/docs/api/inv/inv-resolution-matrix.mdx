@@ -27,7 +27,7 @@ The resolution matrix R = K · L, where K is the inverse operator (kernel) and L
 InvMinimumNorm mne(inverse, lambda2, "MNE");
 mne.doInverseSetup(evoked.nave);
 const MatrixXd& kernel = mne.getKernel(); // 210 source components x 364 good channels
-const MNEForwardSolution goodFwd = fwd.pick_channels(inverse.noise_cov.names);
+const FwdSolution goodFwd = fwd.pick_channels(inverse.noise_cov.names);
 const MatrixXd resolution = InvResolutionMatrix::compute(kernel, goodFwd.sol.data);
 ```
 
@@ -185,7 +185,7 @@ Inverse library: minimum-norm estimates, resolution matrices, label time courses
 ````cpp title="src/examples/ex_inv_api/main.cpp, line 401"
 mne.doInverseSetup(evoked.nave);
 const MatrixXd& kernel = mne.getKernel(); // 210 source components x 364 good channels
-const MNEForwardSolution goodFwd = fwd.pick_channels(inverse.noise_cov.names);
+const FwdSolution goodFwd = fwd.pick_channels(inverse.noise_cov.names);
 const MatrixXd resolution = InvResolutionMatrix::compute(kernel, goodFwd.sol.data);
 // mne.minimum_norm.make_inverse_resolution_matrix(fwd, inv, "MNE", 1/9): 210 x 210, Frobenius norm 6.13353
 ok &= expect(resolution.rows() == 210 && resolution.cols() == 210 && near(resolution.norm(), 6.13352636100184, 1e-4),

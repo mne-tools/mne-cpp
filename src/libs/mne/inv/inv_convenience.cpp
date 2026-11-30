@@ -28,7 +28,7 @@
 #include "minimum_norm/inv_minimum_norm.h"
 
 #include "inv_operator.h"
-#include <mne/mne/mne_forward_solution.h>
+#include <mne/fwd/fwd_solution.h>
 #include <mne/mne/mne_source_spaces.h>
 #include <mne/core/evoked.h>
 #include <mne/core/raw.h>
@@ -189,14 +189,14 @@ InvSourceEstimate mne::apply_inverse_raw(
 
 //=============================================================================================================
 
-Evoked mne::apply_forward(const MNEForwardSolution& fwd, const InvSourceEstimate& stc, const Info& info)
+Evoked mne::apply_forward(const FwdSolution& fwd, const InvSourceEstimate& stc, const Info& info)
 {
     // Adapted from mne.forward.forward.apply_forward / _apply_forward (MNE-Python, BSD-3-Clause).
     if (fwd.sol.data.size() == 0 || stc.empty()) {
         mne::Log::warning("[apply_forward] Empty forward solution or source estimate.");
         return Evoked();
     }
-    MNEForwardSolution fixed = fwd;
+    FwdSolution fixed = fwd;
     const int nHemi = fixed.src.size();
     if (nHemi > 0 && !fixed.isFixedOrient()) {
         fixed.convert_to_surf_ori();

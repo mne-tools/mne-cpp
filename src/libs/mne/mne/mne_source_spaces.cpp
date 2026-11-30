@@ -14,7 +14,7 @@
  * Defines whole-file FIFF readers that iterate every
  * @c FIFFB_MNE_SOURCE_SPACE block under the root @c FIFFB_MNE block and
  * delegate the per-space parsing to @ref MNESourceSpace::read. Also
- * implements iteration helpers used by @ref MNEForwardSolution to find
+ * implements iteration helpers used by @ref FwdSolution to find
  * the matching source space for a given leadfield column.
  */
 

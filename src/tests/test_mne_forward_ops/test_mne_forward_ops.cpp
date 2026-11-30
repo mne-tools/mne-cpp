@@ -5,7 +5,7 @@
  *
  * @file     test_mne_forward_ops.cpp
  * @author   Christoph Dinh <christoph.dinh@mne-cpp.org>
- * @brief       Tests for MNEForwardSolution operations: pick, prepare, orient prior, depth prior.
+ * @brief       Tests for FwdSolution operations: pick, prepare, orient prior, depth prior.
  */
 //=============================================================================================================
 
@@ -30,7 +30,7 @@
 #include <mne/io/fiff/fiff_cov_io.h>
 #include <mne/core/raw.h>
 
-#include <mne/mne/mne_forward_solution.h>
+#include <mne/fwd/fwd_solution.h>
 #include <mne/inv/inv_operator.h>
 #include <mne/mne/mne_source_spaces.h>
 #include <mne/core/evoked.h>
@@ -56,7 +56,7 @@ private:
     QString m_sFwdFile;
     QString m_sRawFile;
     QString m_sCovFile;
-    MNEForwardSolution m_fwd;
+    FwdSolution m_fwd;
     bool m_bFwdLoaded;
 
 private slots:
@@ -70,7 +70,7 @@ private slots:
 
         m_bFwdLoaded = false;
         if (QFile::exists(m_sFwdFile)) {
-            MNEForwardSolution fwd(m_sFwdFile.toStdU16String());
+            FwdSolution fwd(m_sFwdFile.toStdU16String());
             if (!fwd.empty()) {
                 m_fwd = fwd;
                 m_bFwdLoaded = true;
@@ -91,7 +91,7 @@ private slots:
             include.push_back(m_fwd.info.ch_names[i]);
         }
 
-        MNEForwardSolution picked = m_fwd.pick_channels(include);
+        FwdSolution picked = m_fwd.pick_channels(include);
         QVERIFY(!picked.empty());
         // pick_channels should reduce channel count
         QVERIFY(picked.nchan > 0);
@@ -112,7 +112,7 @@ private slots:
         }
 
         StringList emptyInclude;
-        MNEForwardSolution picked = m_fwd.pick_channels(emptyInclude, exclude);
+        FwdSolution picked = m_fwd.pick_channels(emptyInclude, exclude);
         QVERIFY(!picked.empty());
         QVERIFY(picked.nchan < m_fwd.nchan);
     }
@@ -124,7 +124,7 @@ private slots:
         if (!m_bFwdLoaded)
             QSKIP("Forward solution not loaded");
 
-        MNEForwardSolution megFwd = m_fwd.pick_types(true, false);
+        FwdSolution megFwd = m_fwd.pick_types(true, false);
         QVERIFY(!megFwd.empty());
         QVERIFY(megFwd.nchan > 0);
         QVERIFY(megFwd.nchan <= m_fwd.nchan);
@@ -138,7 +138,7 @@ private slots:
         if (!m_bFwdLoaded)
             QSKIP("Forward solution not loaded");
 
-        MNEForwardSolution eegFwd = m_fwd.pick_types(false, true);
+        FwdSolution eegFwd = m_fwd.pick_types(false, true);
         // EEG channels may or may not be present
         if (!eegFwd.empty()) {
             QVERIFY(eegFwd.nchan > 0);
@@ -167,7 +167,7 @@ private slots:
         QTemporaryDir dir;
         const std::filesystem::path path = dir.filePath("single-fwd.fif").toStdU16String();
         QVERIFY(m_fwd.pick_types(meg, !meg).write(path));
-        MNEForwardSolution read(path);
+        FwdSolution read(path);
         QVERIFY(!read.empty());
         QCOMPARE(read.nchan, nchan);
         QCOMPARE(read.nsource, 7928);
@@ -175,7 +175,7 @@ private slots:
         QVERIFY(qAbs(read.sol.data.cwiseAbs().sum() - absSum) < 1e-5 * absSum);
 
         // Read with fixed orientation it keeps one column per source
-        MNEForwardSolution fixed(path, {.force_fixed = true});
+        FwdSolution fixed(path, {.force_fixed = true});
         QCOMPARE(fixed.nchan, nchan);
         QCOMPARE(fixed.sol.data.cols(), 7928);
     }
@@ -187,7 +187,7 @@ private slots:
         if (!m_bFwdLoaded)
             QSKIP("Forward solution not loaded");
 
-        MNEForwardSolution fwdCopy = m_fwd;
+        FwdSolution fwdCopy = m_fwd;
 
         fwdCopy.to_fixed_ori();
 
@@ -274,7 +274,7 @@ private slots:
             QSKIP("Forward solution not loaded");
 
         // mne.forward.compute_orient_prior on convert_forward_solution(surf_ori=True): tangential components get loose
-        MNEForwardSolution surfOri(m_sFwdFile.toStdU16String(), {.surf_ori = true});
+        FwdSolution surfOri(m_sFwdFile.toStdU16String(), {.surf_ori = true});
         QVERIFY(surfOri.surf_ori);
         Covariance prior = surfOri.compute_orient_prior(0.2f);
         QCOMPARE(prior.dim, 23784);
@@ -289,7 +289,7 @@ private slots:
         // mne raises for a Cartesian forward with loose < 1 and for loose != 0 with fixed orientation; MNE-CPP
         // falls back to free (loose 1) and to ones
         QCOMPARE(m_fwd.compute_orient_prior(0.2f).data.sum(), 23784.0);
-        MNEForwardSolution fixedOri(m_sFwdFile.toStdU16String(), {.force_fixed = true});
+        FwdSolution fixedOri(m_sFwdFile.toStdU16String(), {.force_fixed = true});
         prior = fixedOri.compute_orient_prior(0.2f);
         QCOMPARE(prior.data.size(), Eigen::Index(7928));
         QCOMPARE(prior.data.sum(), 7928.0);
@@ -339,7 +339,7 @@ private slots:
         QFETCH(double, first);
         QFETCH(double, at300);
 
-        const MNEForwardSolution fwd = fixed ? MNEForwardSolution(m_sFwdFile.toStdU16String(), {.force_fixed = true}) : m_fwd;
+        const FwdSolution fwd = fixed ? FwdSolution(m_sFwdFile.toStdU16String(), {.force_fixed = true}) : m_fwd;
         MatrixXd gain = fwd.sol.data;
         if (zeroSource) {
             gain.leftCols(fixed ? 1 : 3).setZero();
@@ -356,7 +356,7 @@ private slots:
             QVERIFY(sel(i) >= 0);
         }
         const Info info = raw.info.pick_info(sel);
-        const Covariance prior = MNEForwardSolution::compute_depth_prior(gain, info, fixed, 0.8, 10.0, patchAreas, limitDepthChs);
+        const Covariance prior = FwdSolution::compute_depth_prior(gain, info, fixed, 0.8, 10.0, patchAreas, limitDepthChs);
         QCOMPARE(static_cast<int>(prior.data.rows()), static_cast<int>(gain.cols()));
         QVERIFY2(std::abs(prior.data.sum() - sum) < 1e-5 * sum, qPrintable(QString::number(prior.data.sum(), 'g', 17)));
         QVERIFY2(std::abs(prior.data(0, 0) - first) < 1e-5 * first, qPrintable(QString::number(prior.data(0, 0), 'g', 17)));
@@ -424,7 +424,7 @@ private slots:
         const bool written = m_fwd.write(tmpFile.toStdU16String()).has_value();
         QVERIFY(written);
         if (written) {
-            MNEForwardSolution reloaded(tmpFile.toStdU16String());
+            FwdSolution reloaded(tmpFile.toStdU16String());
             QVERIFY(!reloaded.empty());
             QCOMPARE(reloaded.nsource, m_fwd.nsource);
             QCOMPARE(reloaded.nchan, m_fwd.nchan);

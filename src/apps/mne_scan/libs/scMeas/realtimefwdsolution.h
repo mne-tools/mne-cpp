@@ -21,7 +21,7 @@
 
 #include "scmeas_global.h"
 #include "measurement.h"
-#include <mne/mne/mne_forward_solution.h>
+#include <mne/fwd/fwd_solution.h>
 
 //=============================================================================================================
 // QT INCLUDES
@@ -51,7 +51,7 @@ class Info;
 
 namespace mne
 {
-class MNEForwardSolution;
+class FwdSolution;
 }
 
 //=============================================================================================================
@@ -109,7 +109,7 @@ public:
      *
      * @param[in] fwdSolution     The forward solution which should be distributed.
      */
-    virtual void setValue(const std::shared_ptr<mne::MNEForwardSolution>& pFwdSolution);
+    virtual void setValue(const std::shared_ptr<mne::FwdSolution>& pFwdSolution);
 
     //=========================================================================================================
     /**
@@ -118,7 +118,7 @@ public:
      *
      * @return The last attached value.
      */
-    virtual std::shared_ptr<mne::MNEForwardSolution> getValue();
+    virtual std::shared_ptr<mne::FwdSolution> getValue();
 
     //=========================================================================================================
     /**
@@ -141,8 +141,8 @@ private:
     bool m_bInitialized;     /**< If values are stored.*/
     bool m_bClustered;       /**< If fwd is clustered.*/
 
-    std::shared_ptr<mne::MNEForwardSolution> m_pFwdSolution; /**< The Mne Forward Solution. */
-    std::shared_ptr<mne::Info> m_pInfo;                      /**< The Fiff Info. */
+    std::shared_ptr<mne::FwdSolution> m_pFwdSolution; /**< The Mne Forward Solution. */
+    std::shared_ptr<mne::Info> m_pInfo;               /**< The Fiff Info. */
 };
 
 //=============================================================================================================

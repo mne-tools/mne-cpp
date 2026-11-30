@@ -59,7 +59,7 @@
 
 namespace mne
 {
-class MNEForwardSolution;
+class FwdSolution;
 }
 
 namespace mne
@@ -213,7 +213,7 @@ public:
     void setNodePositions(const mne::Info& fiffInfo,
                           const Eigen::RowVectorXi& picks);
 
-    void setNodePositions(const mne::MNEForwardSolution& forwardSolution,
+    void setNodePositions(const mne::FwdSolution& forwardSolution,
                           const mne::FsSurfaceSet& surfSet);
 
     void setNodePositions(const Eigen::MatrixX3f& matNodePositions);

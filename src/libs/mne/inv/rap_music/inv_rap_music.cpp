@@ -87,7 +87,7 @@ InvRapMusic::InvRapMusic()
 
 //=============================================================================================================
 
-InvRapMusic::InvRapMusic(MNEForwardSolution& p_pFwd, bool p_bSparsed, int p_iN, double p_dThr)
+InvRapMusic::InvRapMusic(FwdSolution& p_pFwd, bool p_bSparsed, int p_iN, double p_dThr)
 : m_iN(0)
 , m_dThreshold(0)
 , m_iNumGridPoints(0)
@@ -110,7 +110,7 @@ InvRapMusic::~InvRapMusic()
 
 //=============================================================================================================
 
-bool InvRapMusic::init(MNEForwardSolution& p_pFwd, [[maybe_unused]] bool p_bSparsed, int p_iN, double p_dThr)
+bool InvRapMusic::init(FwdSolution& p_pFwd, [[maybe_unused]] bool p_bSparsed, int p_iN, double p_dThr)
 {
 //Get available thread number
 #ifdef _OPENMP

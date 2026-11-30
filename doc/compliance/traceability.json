@@ -148,8 +148,8 @@
       "missing_tests": []
     },
     "fwd": {
-      "classes": 28,
-      "tested": 5,
+      "classes": 31,
+      "tested": 6,
       "untested": [
         "ComputeFwdSettings",
         "FwdBemSolution",
@@ -173,6 +173,8 @@
         "FwdProjectToSurface",
         "FwdSurfacePatch",
         "FwdThreadArg",
+        "RegionData",
+        "RegionDataOut",
         "fitUserRec"
       ],
       "missing_tests": []
@@ -315,8 +317,8 @@
       "missing_tests": []
     },
     "mne": {
-      "classes": 18,
-      "tested": 2,
+      "classes": 15,
+      "tested": 1,
       "untested": [
         "FilterThreadArg",
         "MNEClusterInfo",
@@ -331,9 +333,7 @@
         "MNESurface",
         "MNESurfaceOrVolume",
         "MNETriangle",
-        "MNEVolGeom",
-        "RegionData",
-        "RegionDataOut"
+        "MNEVolGeom"
       ],
       "missing_tests": []
     },

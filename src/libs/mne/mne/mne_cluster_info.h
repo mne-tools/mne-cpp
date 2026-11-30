@@ -13,7 +13,7 @@
  * @brief    Bookkeeping for a label-restricted clustering of source-space leadfield columns.
  *
  * @ref mne::MNEClusterInfo stores, for every cluster produced by
- * @ref mne::MNEForwardSolution::cluster_forward_solution "MNEForwardSolution::cluster_forward_solution", the source-space
+ * @ref mne::FwdSolution::cluster_forward_solution "FwdSolution::cluster_forward_solution", the source-space
  * vertices it contains, the representative dipole position and the
  * mean orientation. Used to compress the gain matrix into a much
  * smaller per-cluster leadfield and to expand the clustered solution

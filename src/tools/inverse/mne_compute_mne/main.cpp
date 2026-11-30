@@ -35,7 +35,7 @@
 #include <mne/inv/inv_cortical_map.h>
 #include <mne/inv/inv_mne_data.h>
 #include <mne/inv/inv_operator.h>
-#include <mne/mne/mne_forward_solution.h>
+#include <mne/fwd/fwd_solution.h>
 #include <mne/inv/inv_source_estimate.h>
 #include <mne/mne/mne_source_spaces.h>
 
@@ -806,12 +806,12 @@ int main(int argc, char* argv[])
         Log::info("\nUsing forward solution as synthetic data from {}...", fwdName);
         Log::info("  Source amplitude: {:.1f} nAm", fwdAmp * 1e9);
 
-        auto fwdRead = MNEForwardSolution::read(path_from_utf8(fwdName));
+        auto fwdRead = FwdSolution::read(path_from_utf8(fwdName));
         if (!fwdRead) {
             Log::critical("{}", fwdRead.error().what());
             return 1;
         }
-        MNEForwardSolution& fwd = *fwdRead;
+        FwdSolution& fwd = *fwdRead;
 
         MatrixXd pickedData(invOp.nchan, fwd.sol.data.cols());
         for (int channel = 0; channel < static_cast<int>(invOp.noise_cov.names.size()); ++channel) {

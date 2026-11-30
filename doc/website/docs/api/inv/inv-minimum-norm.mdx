@@ -37,7 +37,7 @@ Minimum norm estimation
 FsLabel v1;
 FsLabel::read((data + "/subjects/sample/label/lh.V1.label").toStdU16String(), v1);
 const std::filesystem::path fwdPath = (data + "/Result/ref-sample_audvis-meg-eeg-oct-6-fwd.fif").toStdU16String();
-const MNEForwardSolution fwd = MNEForwardSolution(fwdPath).pick_regions({v1}); // 70 sources x 3 orientations
+const FwdSolution fwd = FwdSolution(fwdPath).pick_regions({v1}); // 70 sources x 3 orientations
 const Covariance noiseCov = read_cov((data + "/MEG/sample/sample_audvis-cov.fif").toStdString()).value();
 const Evoked evoked = read_evoked((data + "/MEG/sample/sample_audvis-ave.fif").toStdU16String(), 0).value(); // "Left Auditory"
 
@@ -279,7 +279,7 @@ InvSourceEstimate sourceEstimate_meeg = minimumNorm_meeg.calculateInverse(evoked
 
 Sensor- or source-level functional connectivity of averaged MEG/EEG data with a selectable metric, shown as a 3D network.
 
-````cpp title="src/examples/ex_connectivity/main.cpp, line 455"
+````cpp title="src/examples/ex_connectivity/main.cpp, line 456"
 // Compute inverse solution
 InvMinimumNorm minimumNorm(inverse_operator, lambda2, method.toStdString());
 minimumNorm.doInverseSetup(1, true);

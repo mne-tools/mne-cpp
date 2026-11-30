@@ -15,7 +15,7 @@
 // INCLUDES
 //=============================================================================================================
 
-#include <mne/mne/mne_forward_solution.h>
+#include <mne/fwd/fwd_solution.h>
 #include <mne/io/fiff/fiff_stream.h>
 #include <mne/base/command_line.h>
 #include <mne/base/log.h>
@@ -80,12 +80,12 @@ int main(int argc, char* argv[])
     }
 
     // Load forward solution
-    auto fwdRead = MNEForwardSolution::read(path_from_utf8(fwdFile));
+    auto fwdRead = FwdSolution::read(path_from_utf8(fwdFile));
     if (!fwdRead) {
         Log::critical("{}", fwdRead.error().what());
         return 1;
     }
-    MNEForwardSolution& fwd = *fwdRead;
+    FwdSolution& fwd = *fwdRead;
 
     MatrixXd G = fwd.sol.data;
     const int nChan = static_cast<int>(G.rows());

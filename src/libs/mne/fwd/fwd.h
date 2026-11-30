@@ -14,7 +14,7 @@
  *
  * Pulls in forward-solution computation (@ref mne::ComputeFwd and its settings), the BEM and
  * spherical head models, the coil definitions and field mapping, together with
- * @ref mne::MNEForwardSolution, the solution they produce and read back from -fwd.fif files.
+ * @ref mne::FwdSolution, the solution they produce and read back from -fwd.fif files.
  */
 
 #ifndef FWD_H
@@ -48,6 +48,7 @@
 #include "fwd_msh_picked.h"
 #include "fwd_named_matrix.h"
 #include "fwd_project_to_surface.h"
+#include "fwd_solution.h"
 #include "fwd_surface_patch.h"
 #include "fwd_thread_arg.h"
 #include "fwd_types.h"

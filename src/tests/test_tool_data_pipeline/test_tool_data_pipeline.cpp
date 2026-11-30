@@ -29,7 +29,7 @@
 #include <mne/io/fiff/fiff_tag.h>
 #include <mne/core/dig_point.h>
 #include <mne/fwd/fwd_bem.h>
-#include <mne/mne/mne_forward_solution.h>
+#include <mne/fwd/fwd_solution.h>
 #include <mne/io/fiff/fiff_trans_io.h>
 #include <mne/io/fiff/fiff_raw_io.h>
 
@@ -1874,7 +1874,7 @@ private slots:
         cmne = std::move(*cmneRead);
         QVERIFY(QFile::exists(outPrefix + "-cmne-rh.stc"));
 
-        const std::vector<Eigen::VectorXi> vertno = mne::MNEForwardSolution(fwdFile.toStdU16String()).src.get_vertno();
+        const std::vector<Eigen::VectorXi> vertno = mne::FwdSolution(fwdFile.toStdU16String()).src.get_vertno();
         QVERIFY(dspm.vertices == vertno[0]);
         QVERIFY(dspmRh.vertices == vertno[1]);
         QCOMPARE(dspm.data.rows() + dspmRh.data.rows(), 7928);

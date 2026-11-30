@@ -438,7 +438,7 @@ int main(int argc, char* argv[])
     // Load data
     Evoked evoked = read_evoked(parser.value(evokedFileOption).toStdU16String(), 0).value();
 
-    MNEForwardSolution t_forwardMeeg(parser.value(fwdMEGOption).toStdU16String(), {.surf_ori = true});
+    FwdSolution t_forwardMeeg(parser.value(fwdMEGOption).toStdU16String(), {.surf_ori = true});
 
     Covariance noise_cov = read_cov(parser.value(covFileOption).toStdString()).value();
 
@@ -446,9 +446,9 @@ int main(int argc, char* argv[])
     noise_cov = noise_cov.regularize(evoked.info, 0.05, 0.05, 0.1, true);
 
     // Restrict forward solution as necessary for MEG
-    MNEForwardSolution t_forwardMeg = t_forwardMeeg.pick_types(true, false);
+    FwdSolution t_forwardMeg = t_forwardMeeg.pick_types(true, false);
     // Alternatively, you can just load a forward solution that is restricted
-    MNEForwardSolution t_forwardEeg(parser.value(fwdEEGOption).toStdU16String(), {.surf_ori = true});
+    FwdSolution t_forwardEeg(parser.value(fwdEEGOption).toStdU16String(), {.surf_ori = true});
 
     // make an M/EEG, MEG-only, and EEG-only inverse operators
     Info info = evoked.info;

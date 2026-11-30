@@ -27,6 +27,7 @@
 #include <mne/core/evoked.h>
 #include <mne/io/io.h>
 #include <mne/mne/mne.h>
+#include <mne/fwd/fwd_solution.h>
 #include <mne/inv/inv_source_estimate.h>
 #include <mne/inv/rap_music/inv_pwl_rap_music.h>
 #include <mne/viz/backends/qt/3d/view/brainview.h>
@@ -230,7 +231,7 @@ LocatedSource locateSource(const MNESourceSpaces& src, int source)
  *
  * @return Whether the figure was written.
  */
-bool writeDipolePairFigure(const std::vector<InvDipolePair<double>>& pairs, const MNEForwardSolution& fwd, FsSurfaceSet& surfaces, const std::string& what,
+bool writeDipolePairFigure(const std::vector<InvDipolePair<double>>& pairs, const FwdSolution& fwd, FsSurfaceSet& surfaces, const std::string& what,
                            bool markScanned = false)
 {
     // The dipoles on their vertices, the moments turned from the coordinate frame of the forward solution into MRI coordinates
@@ -368,7 +369,7 @@ bool writeDipolePairFigure(const std::vector<InvDipolePair<double>>& pairs, cons
  *
  * @return Whether the figures were written.
  */
-bool writeWindowFigures(const InvPwlRapMusic& rapMusic, const Eigen::MatrixXd& data, Eigen::Index window, float tmin, float tstep, const MNEForwardSolution& fwd,
+bool writeWindowFigures(const InvPwlRapMusic& rapMusic, const Eigen::MatrixXd& data, Eigen::Index window, float tmin, float tstep, const FwdSolution& fwd,
                         FsSurfaceSet& surfaces, const std::string& what, bool markScanned = false)
 {
     if (window <= 0 || data.cols() < window) {
@@ -506,7 +507,7 @@ int main(int argc, char* argv[])
     //
     // Read raw data
     //
-    MNEForwardSolution t_Fwd(parser.value(fwdOption).toStdU16String());
+    FwdSolution t_Fwd(parser.value(fwdOption).toStdU16String());
     if (t_Fwd.empty())
         return 1;
 
@@ -537,7 +538,7 @@ int main(int argc, char* argv[])
     //        std::cout << t_qListLabels[i].hemi << std::endl;
     //    }
 
-    MNEForwardSolution t_SelectFwd = t_Fwd.pick_regions(t_qListLabelSelection);
+    FwdSolution t_SelectFwd = t_Fwd.pick_regions(t_qListLabelSelection);
 
     //
     //   Setup for reading the raw data
@@ -600,7 +601,7 @@ int main(int argc, char* argv[])
     //
     // Cluster forward solution;
     //
-    MNEForwardSolution t_clusteredFwd = t_SelectFwd.cluster_forward_solution(t_annotationSet, 20); //t_Fwd.cluster_forward_solution_ccr(t_annotationSet, 20);//40);
+    FwdSolution t_clusteredFwd = t_SelectFwd.cluster_forward_solution(t_annotationSet, 20); //t_Fwd.cluster_forward_solution_ccr(t_annotationSet, 20);//40);
 
     //
     // Compute inverse solution

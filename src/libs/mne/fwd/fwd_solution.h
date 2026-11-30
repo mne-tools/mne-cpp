@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: BSD-3-Clause
  * Copyright (c) 2012-2026 MNE-CPP Authors
  *
- * @file     mne_forward_solution.h
+ * @file     fwd_solution.h
  * @author   Christoph Dinh <christoph.dinh@mne-cpp.org>;
  *           Matti Hamalainen <msh@nmr.mgh.harvard.edu>;
  *           Gabriel Motta <gabrielbenmotta@gmail.com>;
@@ -15,7 +15,7 @@
  * @date     July 2012
  * @brief    Forward solution (gain matrix mapping source dipoles to sensor measurements).
  *
- * @ref mne::MNEForwardSolution is the in-memory representation of an
+ * @ref mne::FwdSolution is the in-memory representation of an
  * @c -fwd.fif file: the leadfield matrix, the source spaces it was
  * computed on, the sensor coordinate transforms, the projection vectors
  * and the source-orientation flags. It is the central input to inverse
@@ -26,14 +26,14 @@
  * @c FIFF_MNE_COORD_FRAME.
  */
 
-#ifndef MNE_FORWARD_SOLUTION_H
-#define MNE_FORWARD_SOLUTION_H
+#ifndef FWD_SOLUTION_H
+#define FWD_SOLUTION_H
 
 //=============================================================================================================
 // INCLUDES
 //=============================================================================================================
 
-#include "mne_global.h"
+#include "fwd_global.h"
 #include <mne/mne/mne_source_spaces.h>
 #include <mne/math/kmeans.h>
 #include <mne/fs/fs_annotationset.h>
@@ -155,7 +155,7 @@ static Eigen::MatrixXd defaultD;
  *
  * @snippet ex_inv_api/main.cpp inv_minimum_norm_usage
  */
-class MNESHARED_EXPORT MNEForwardSolution
+class FWDSHARED_EXPORT FwdSolution
 {
 public:
     /** How read() prepares the solution it reads. */
@@ -172,7 +172,7 @@ public:
     /**
      * Default constructor.
      */
-    MNEForwardSolution() = default;
+    FwdSolution() = default;
 
     //=========================================================================================================
     /**
@@ -180,7 +180,7 @@ public:
      *
      * @param[in] path   The -fwd.fif file.
      */
-    explicit MNEForwardSolution(const std::filesystem::path& path);
+    explicit FwdSolution(const std::filesystem::path& path);
 
     //=========================================================================================================
     /**
@@ -189,7 +189,7 @@ public:
      * @param[in] path      The -fwd.fif file.
      * @param[in] options   How to prepare the solution.
      */
-    MNEForwardSolution(const std::filesystem::path& path, const ReadOptions& options);
+    FwdSolution(const std::filesystem::path& path, const ReadOptions& options);
 
     //=========================================================================================================
     /**
@@ -211,12 +211,12 @@ public:
      *
      * @return clustered MNE forward solution.
      */
-    MNEForwardSolution cluster_forward_solution(const mne::FsAnnotationSet& p_AnnotationSet,
-                                                std::int32_t p_iClusterSize,
-                                                Eigen::MatrixXd& p_D = defaultD,
-                                                const mne::Covariance& p_pNoise_cov = defaultCov,
-                                                const mne::Info& p_pInfo = defaultInfo,
-                                                const std::string& p_sMethod = "cityblock") const;
+    FwdSolution cluster_forward_solution(const mne::FsAnnotationSet& p_AnnotationSet,
+                                         std::int32_t p_iClusterSize,
+                                         Eigen::MatrixXd& p_D = defaultD,
+                                         const mne::Covariance& p_pNoise_cov = defaultCov,
+                                         const mne::Info& p_pInfo = defaultInfo,
+                                         const std::string& p_sMethod = "cityblock") const;
 
     //=========================================================================================================
     /**
@@ -286,8 +286,8 @@ public:
      *
      * @return Forward solution restricted to selected channel types.
      */
-    MNEForwardSolution pick_channels(const StringList& include = {},
-                                     const StringList& exclude = {}) const;
+    FwdSolution pick_channels(const StringList& include = {},
+                              const StringList& exclude = {}) const;
 
     //=========================================================================================================
     /**
@@ -297,7 +297,7 @@ public:
      *
      * @return the reduced forward solution.
      */
-    MNEForwardSolution pick_regions(const std::vector<mne::FsLabel>& p_qListLabels) const;
+    FwdSolution pick_regions(const std::vector<mne::FsLabel>& p_qListLabels) const;
 
     //=========================================================================================================
     /**
@@ -312,10 +312,10 @@ public:
      *
      * @return Forward solution restricted to selected channel types.
      */
-    MNEForwardSolution pick_types(bool meg,
-                                  bool eeg,
-                                  const StringList& include = {},
-                                  const StringList& exclude = {}) const;
+    FwdSolution pick_types(bool meg,
+                           bool eeg,
+                           const StringList& include = {},
+                           const StringList& exclude = {}) const;
 
     //=========================================================================================================
     /**
@@ -363,19 +363,19 @@ public:
      * @return The forward solution, or why the file cannot be read: Io if it cannot be opened, NotFound if
      *         it holds no forward solution, Format if a required part is missing or inconsistent.
      */
-    [[nodiscard]] static mne::Expected<MNEForwardSolution> read(const std::filesystem::path& path);
+    [[nodiscard]] static mne::Expected<FwdSolution> read(const std::filesystem::path& path);
 
     //=========================================================================================================
     /**
      * Reads a forward solution file and prepares it as @p options ask, e.g.
-     * `MNEForwardSolution::read(path, {.surf_ori = true, .exclude_bads = true})`.
+     * `FwdSolution::read(path, {.surf_ori = true, .exclude_bads = true})`.
      *
      * @param[in] path      The -fwd.fif file.
      * @param[in] options   How to prepare the solution.
      *
      * @return The forward solution, or why the file cannot be read (see read(path)).
      */
-    [[nodiscard]] static mne::Expected<MNEForwardSolution> read(const std::filesystem::path& path, const ReadOptions& options);
+    [[nodiscard]] static mne::Expected<FwdSolution> read(const std::filesystem::path& path, const ReadOptions& options);
 
     //=========================================================================================================
     /**
@@ -402,7 +402,7 @@ public:
      *
      * @return reduced MNE forward solution.
      */
-    MNEForwardSolution reduce_forward_solution(std::int32_t p_iNumDipoles, Eigen::MatrixXd& p_D) const;
+    FwdSolution reduce_forward_solution(std::int32_t p_iNumDipoles, Eigen::MatrixXd& p_D) const;
 
     //=========================================================================================================
     /**
@@ -436,7 +436,7 @@ public:
      *
      * @return the stream with the attached fiff projector.
      */
-    friend std::ostream& operator<<(std::ostream& out, const mne::MNEForwardSolution& p_MNEForwardSolution);
+    friend std::ostream& operator<<(std::ostream& out, const mne::FwdSolution& p_MNEForwardSolution);
 
     /**
      * Overloaded == operator to compare an object to this instance.
@@ -446,7 +446,7 @@ public:
      *
      * @return true if equal, false otherwise.
      */
-    friend bool operator==(const MNEForwardSolution& a, const MNEForwardSolution& b);
+    friend bool operator==(const FwdSolution& a, const FwdSolution& b);
 
     //=========================================================================================================
     /**
@@ -475,7 +475,7 @@ private:
      */
     static bool read_one(mne::FiffStream& stream,
                          const std::shared_ptr<mne::FiffDirNode>& p_Node,
-                         MNEForwardSolution& one);
+                         FwdSolution& one);
 
 public:
     mne::InfoBase info;               /**< light weighted measurement info. */
@@ -498,21 +498,21 @@ public:
 // INLINE DEFINITIONS
 //=============================================================================================================
 
-inline bool MNEForwardSolution::empty() const
+inline bool FwdSolution::empty() const
 {
     return this->nchan <= 0;
 }
 
 //=============================================================================================================
 
-inline bool MNEForwardSolution::isFixedOrient() const
+inline bool FwdSolution::isFixedOrient() const
 {
     return this->source_ori == FIFFV_MNE_FIXED_ORI;
 }
 
 //=============================================================================================================
 
-inline std::ostream& operator<<(std::ostream& out, const mne::MNEForwardSolution& p_MNEForwardSolution)
+inline std::ostream& operator<<(std::ostream& out, const mne::FwdSolution& p_MNEForwardSolution)
 {
     out << "#### MNE Forward Solution ####\n";
 
@@ -528,7 +528,7 @@ inline std::ostream& operator<<(std::ostream& out, const mne::MNEForwardSolution
 
 //=============================================================================================================
 
-inline bool operator==(const MNEForwardSolution& a, const MNEForwardSolution& b)
+inline bool operator==(const FwdSolution& a, const FwdSolution& b)
 {
     return (a.info == b.info &&
             a.source_ori == b.source_ori &&
@@ -545,4 +545,4 @@ inline bool operator==(const MNEForwardSolution& a, const MNEForwardSolution& b)
 }
 } // NAMESPACE
 
-#endif // MNE_FORWARD_SOLUTION_H
+#endif // FWD_SOLUTION_H

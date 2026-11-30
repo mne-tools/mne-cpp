@@ -52,7 +52,7 @@
 #include <mne/core/evoked_set.h>
 #include <mne/core/raw.h>
 #include <mne/inv/inv_source_estimate.h>
-#include <mne/mne/mne_forward_solution.h>
+#include <mne/fwd/fwd_solution.h>
 #include <mne/io/fiff/fiff_raw_io.h>
 
 //=============================================================================================================
@@ -346,7 +346,7 @@ void TestMneScanPlugins::rtClustMneLocalizesTheSources()
         QSKIP("Sample test data not found");
 
     const QString sample = QFileInfo(m_rawPath).absolutePath();
-    auto fwd = std::make_shared<MNEForwardSolution>((sample + "/../../Result/ref-sample_audvis-meg-eeg-oct-6-fwd.fif").toStdU16String());
+    auto fwd = std::make_shared<FwdSolution>((sample + "/../../Result/ref-sample_audvis-meg-eeg-oct-6-fwd.fif").toStdU16String());
     std::unique_ptr<AbstractPlugin> plugin = makePlugin("RtClustMne");
     const auto inputs = plugin->getInputConnectors();
     std::shared_ptr<InvSourceEstimate> estimate;

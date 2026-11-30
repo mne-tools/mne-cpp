@@ -322,6 +322,7 @@
       "library": "inv",
       "libraries": [
         "inv",
+        "fwd",
         "viz_qt",
         "viz",
         "fs",
@@ -350,6 +351,7 @@
       "library": "inv",
       "libraries": [
         "inv",
+        "fwd",
         "viz_qt",
         "viz",
         "fs",
@@ -376,6 +378,7 @@
       "library": "inv",
       "libraries": [
         "inv",
+        "fwd",
         "viz_qt",
         "viz",
         "fs",
@@ -433,6 +436,7 @@
       "libraries": [
         "connectivity",
         "inv",
+        "fwd",
         "viz_qt",
         "viz",
         "dsp",
@@ -464,6 +468,7 @@
       "libraries": [
         "connectivity",
         "inv",
+        "fwd",
         "viz_qt",
         "viz",
         "fs",
@@ -786,9 +791,9 @@
       "libraries": [
         "connectivity",
         "inv",
+        "fwd",
         "viz",
         "dsp",
-        "mne",
         "io",
         "core",
         "base"
@@ -1043,7 +1048,6 @@
       "libraries": [
         "fwd",
         "viz",
-        "mne",
         "io",
         "core",
         "base"
@@ -1068,6 +1072,7 @@
       "library": "inv",
       "libraries": [
         "inv",
+        "fwd",
         "viz_qt",
         "fs",
         "mne",
@@ -1163,6 +1168,7 @@
       "library": "inv",
       "libraries": [
         "inv",
+        "fwd",
         "viz",
         "fs",
         "mne",
@@ -1191,9 +1197,9 @@
       "library": "inv",
       "libraries": [
         "inv",
+        "fwd",
         "viz",
         "fs",
-        "mne",
         "io",
         "core",
         "base"
@@ -1268,9 +1274,9 @@
       "library": "inv",
       "libraries": [
         "inv",
+        "fwd",
         "viz_qt",
         "fs",
-        "mne",
         "io",
         "core"
       ],
@@ -1319,6 +1325,7 @@
       "library": "inv",
       "libraries": [
         "inv",
+        "fwd",
         "viz_qt",
         "viz",
         "fs",
@@ -1348,6 +1355,7 @@
       "library": "inv",
       "libraries": [
         "inv",
+        "fwd",
         "viz_qt",
         "viz",
         "fs",
@@ -1375,6 +1383,7 @@
       "library": "inv",
       "libraries": [
         "inv",
+        "fwd",
         "viz_qt",
         "viz",
         "fs",
@@ -1687,12 +1696,12 @@
       "name": "ex_read_fwd",
       "title": "Read and cluster a forward solution",
       "brief": "Read a forward solution, print its gain matrix and source geometry, and cluster it by cortical parcellation",
-      "url": "/docs/examples/viz/ex_read_fwd/",
-      "library": "viz",
+      "url": "/docs/examples/fwd/ex_read_fwd/",
+      "library": "fwd",
       "libraries": [
+        "fwd",
         "viz",
         "fs",
-        "mne",
         "math",
         "base"
       ],
@@ -1713,13 +1722,13 @@
       "name": "ex_read_fwd_disp_3D",
       "title": "Show a source space with its parcellation in 3D",
       "brief": "Read a forward solution and show its source space with the FreeSurfer parcellation in 3D",
-      "url": "/docs/examples/viz_qt/ex_read_fwd_disp_3D/",
-      "library": "viz_qt",
+      "url": "/docs/examples/fwd/ex_read_fwd_disp_3D/",
+      "library": "fwd",
       "libraries": [
+        "fwd",
         "viz_qt",
         "viz",
         "fs",
-        "mne",
         "base"
       ],
       "tasks": [
@@ -1808,6 +1817,7 @@
       "library": "inv",
       "libraries": [
         "inv",
+        "fwd",
         "viz_qt",
         "viz",
         "fs",
@@ -1895,6 +1905,7 @@
       "library": "inv",
       "libraries": [
         "inv",
+        "fwd",
         "viz_qt",
         "viz",
         "fs",
@@ -2385,8 +2396,8 @@
           "methods": []
         },
         {
-          "name": "MNEForwardSolution",
-          "url": "/docs/api/mne/mne-forward-solution/",
+          "name": "FwdSolution",
+          "url": "/docs/api/fwd/fwd-solution/",
           "methods": []
         },
         {
@@ -2420,7 +2431,7 @@
           "start": false,
           "title": "Read and cluster a forward solution",
           "brief": "Read a forward solution, print its gain matrix and source geometry, and cluster it by cortical parcellation",
-          "url": "/docs/examples/viz/ex_read_fwd/"
+          "url": "/docs/examples/fwd/ex_read_fwd/"
         },
         {
           "name": "ex_read_bem",

@@ -27,6 +27,7 @@
 #include <mne/core/evoked.h>
 #include <mne/io/io.h>
 #include <mne/mne/mne.h>
+#include <mne/fwd/fwd_solution.h>
 #include <mne/core/epochs.h>
 #include <mne/inv/inv_source_estimate.h>
 #include <mne/inv/rap_music/inv_pwl_rap_music.h>
@@ -236,7 +237,7 @@ LocatedSource locateSource(const MNESourceSpaces& src, int source)
  *
  * @return Whether the figure was written.
  */
-bool writeDipolePairFigure(const std::vector<InvDipolePair<double>>& pairs, const MNEForwardSolution& fwd, FsSurfaceSet& surfaces, const std::string& what,
+bool writeDipolePairFigure(const std::vector<InvDipolePair<double>>& pairs, const FwdSolution& fwd, FsSurfaceSet& surfaces, const std::string& what,
                            bool markScanned = false)
 {
     // The dipoles on their vertices, the moments turned from the coordinate frame of the forward solution into MRI coordinates
@@ -463,7 +464,7 @@ int main(int argc, char* argv[])
     //
     // Load data
     //
-    MNEForwardSolution t_Fwd(parser.value(fwdOption).toStdU16String());
+    FwdSolution t_Fwd(parser.value(fwdOption).toStdU16String());
     if (t_Fwd.empty())
         return 1;
 
@@ -681,7 +682,7 @@ int main(int argc, char* argv[])
     //
     // Cluster forward solution;
     //
-    MNEForwardSolution t_clusteredFwd = t_Fwd.cluster_forward_solution(t_annotationSet, 20); //40);
+    FwdSolution t_clusteredFwd = t_Fwd.cluster_forward_solution(t_annotationSet, 20); //40);
 
     //
     // Compute inverse solution

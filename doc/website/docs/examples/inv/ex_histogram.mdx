@@ -12,7 +12,7 @@ Histogram of the source amplitudes of a clustered MNE, dSPM or sLORETA estimate 
 
 <ExampleFacts name="ex_histogram" />
 
-**Libraries:** [Inverse](../../api/inv/index.mdx), [Visualization (Qt)](../../api/viz-qt/index.mdx), [FreeSurfer](../../api/fs/index.mdx), [MNE Core](../../api/mne/index.mdx), [File I/O](../../api/io/index.mdx), [Data Model](../../api/core/index.mdx), [Math](../../api/math/index.mdx), [Base](../../api/base/index.mdx)
+**Libraries:** [Inverse](../../api/inv/index.mdx), [Forward](../../api/fwd/index.mdx), [Visualization (Qt)](../../api/viz-qt/index.mdx), [FreeSurfer](../../api/fs/index.mdx), [MNE Core](../../api/mne/index.mdx), [File I/O](../../api/io/index.mdx), [Data Model](../../api/core/index.mdx), [Math](../../api/math/index.mdx), [Base](../../api/base/index.mdx)
 
 ## Results
 
@@ -47,7 +47,7 @@ The documented classes this example uses most:
 |---|---|
 | [`Log`](../../api/base/log.mdx) | Base |
 | [`FigureExporter`](../../api/viz-qt/figure-exporter.mdx) | Visualization (Qt) |
-| [`MNEForwardSolution`](../../api/mne/mne-forward-solution.mdx) | MNE Core |
+| [`FwdSolution`](../../api/fwd/fwd-solution.mdx) | Forward |
 | [`Covariance`](../../api/core/covariance.mdx) | Data Model |
 | [`Evoked`](../../api/core/evoked.mdx) | Data Model |
 | [`FsAnnotationSet`](../../api/fs/fs-annotation-set.mdx) | FreeSurfer |
@@ -84,6 +84,7 @@ The documented classes this example uses most:
 
 #include <mne/io/io.h>
 #include <mne/mne/mne.h>
+#include <mne/fwd/fwd_solution.h>
 #include <mne/inv/inv_cortical_map.h>
 #include <mne/inv/inv_mne_data.h>
 #include <mne/inv/inv_operator.h>
@@ -211,7 +212,7 @@ int main(int argc, char* argv[])
 
     std::cout << "evoked first " << evoked.first << "; last " << evoked.last << std::endl;
 
-    MNEForwardSolution t_Fwd(parser.value(sampleFwdFileOption).toStdU16String());
+    FwdSolution t_Fwd(parser.value(sampleFwdFileOption).toStdU16String());
     if (t_Fwd.empty())
         return 1;
 
@@ -225,7 +226,7 @@ int main(int argc, char* argv[])
     //
     // Cluster forward solution;
     //
-    MNEForwardSolution t_clusteredFwd = t_Fwd.cluster_forward_solution(t_annotationSet, 20); //40);
+    FwdSolution t_clusteredFwd = t_Fwd.cluster_forward_solution(t_annotationSet, 20); //40);
 
     //    std::cout << "Size " << t_clusteredFwd.sol->data.rows() << " x " << t_clusteredFwd.sol->data.cols() << std::endl;
     //    std::cout << "Clustered Fwd:\n" << t_clusteredFwd.sol->data.row(0) << std::endl;

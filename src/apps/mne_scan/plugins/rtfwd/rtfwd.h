@@ -59,7 +59,7 @@ class ComputeFwd;
 
 namespace mne
 {
-class MNEForwardSolution;
+class FwdSolution;
 }
 
 namespace mne

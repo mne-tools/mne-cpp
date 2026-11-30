@@ -98,7 +98,6 @@ const apiSidebar: SidebarsConfig['apiSidebar'] = [
       collapsed: true,
       link: {type: 'doc', id: 'api/mne/index'},
       items: [
-        'api/mne/mne-forward-solution',
         'api/mne/mne-source-space',
         'api/mne/filter-thread-arg',
         'api/mne/mne-cluster-info',
@@ -113,9 +112,7 @@ const apiSidebar: SidebarsConfig['apiSidebar'] = [
         'api/mne/mne-surface',
         'api/mne/mne-surface-or-volume',
         'api/mne/mne-triangle',
-        'api/mne/mne-vol-geom',
-        'api/mne/region-data',
-        'api/mne/region-data-out'
+        'api/mne/mne-vol-geom'
       ],
     },
     {
@@ -152,7 +149,10 @@ const apiSidebar: SidebarsConfig['apiSidebar'] = [
         'api/fwd/fwd-bem',
         'api/fwd/mne-icp',
         'api/fwd/fwd-bem-surface',
-        'api/fwd/fwd-project-to-surface'
+        'api/fwd/fwd-project-to-surface',
+        'api/fwd/fwd-solution',
+        'api/fwd/region-data',
+        'api/fwd/region-data-out'
       ],
     },
     {

@@ -12,7 +12,7 @@ Sensor- or source-level functional connectivity of averaged MEG/EEG data with a 
 
 <ExampleFacts name="ex_connectivity" />
 
-**Libraries:** [Connectivity](../../api/connectivity/index.mdx), [Inverse](../../api/inv/index.mdx), [Visualization (Qt)](../../api/viz-qt/index.mdx), [Visualization](../../api/viz/index.mdx), [Signal Processing](../../api/dsp/index.mdx), [FreeSurfer](../../api/fs/index.mdx), [MNE Core](../../api/mne/index.mdx), [File I/O](../../api/io/index.mdx), [Data Model](../../api/core/index.mdx), [Base](../../api/base/index.mdx)
+**Libraries:** [Connectivity](../../api/connectivity/index.mdx), [Inverse](../../api/inv/index.mdx), [Forward](../../api/fwd/index.mdx), [Visualization (Qt)](../../api/viz-qt/index.mdx), [Visualization](../../api/viz/index.mdx), [Signal Processing](../../api/dsp/index.mdx), [FreeSurfer](../../api/fs/index.mdx), [MNE Core](../../api/mne/index.mdx), [File I/O](../../api/io/index.mdx), [Data Model](../../api/core/index.mdx), [Base](../../api/base/index.mdx)
 
 ## What it demonstrates
 
@@ -68,9 +68,9 @@ The documented classes this example uses most:
 | [`ConnectivitySettings`](../../api/connectivity/connectivity-settings.mdx) | Connectivity |
 | [`Evoked`](../../api/core/evoked.mdx) | Data Model |
 | [`FsSurfaceSet`](../../api/fs/fs-surface-set.mdx) | FreeSurfer |
+| [`FwdSolution`](../../api/fwd/fwd-solution.mdx) | Forward |
 | [`ImagePlot`](../../api/viz/image-plot.mdx) | Visualization |
 | [`InvSourceEstimate`](../../api/inv/inv-source-estimate.mdx) | Inverse |
-| [`MNEForwardSolution`](../../api/mne/mne-forward-solution.mdx) | MNE Core |
 
 ## Used in the API reference
 
@@ -430,6 +430,7 @@ signals:
 #include <mne/inv/inv_source_estimate.h>
 #include <mne/core/epochs.h>
 #include <mne/mne/mne.h>
+#include <mne/fwd/fwd_solution.h>
 #include <mne/inv/inv_cortical_map.h>
 #include <mne/inv/inv_mne_data.h>
 #include <mne/inv/inv_operator.h>
@@ -720,8 +721,8 @@ int main(int argc, char* argv[])
     MatrixXi events;
     RowVectorXi picks;
 
-    MNEForwardSolution t_clusteredFwd;
-    MNEForwardSolution t_Fwd;
+    FwdSolution t_clusteredFwd;
+    FwdSolution t_Fwd;
 
     FsSurfaceSet tSurfSetInflated(sSubj.toStdString(), 2, "inflated", sSubjDir.toStdU16String());
     FsAnnotationSet tAnnotSet(sSubj.toStdString(), 2, sAnnotType.toStdString(), sSubjDir.toStdU16String());
@@ -817,7 +818,7 @@ int main(int argc, char* argv[])
         pConnectivitySettingsManager->m_settings.setNodePositions(raw.info, picks);
     } else {
         //Create source level data
-        t_Fwd = MNEForwardSolution(sFwd.toStdU16String(), {.surf_ori = true});
+        t_Fwd = FwdSolution(sFwd.toStdU16String(), {.surf_ori = true});
 
         // Load data
         InvSourceEstimate sourceEstimate;

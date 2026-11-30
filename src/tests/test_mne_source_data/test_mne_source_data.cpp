@@ -32,7 +32,7 @@
 #include <mne/fwd/fwd_project_to_surface.h>
 #include <mne/inv/inv_source_estimate.h>
 #include <mne/mne/mne_source_spaces.h>
-#include <mne/mne/mne_forward_solution.h>
+#include <mne/fwd/fwd_solution.h>
 #include <mne/fwd/fwd_bem.h>
 #include <mne/fwd/fwd_bem_surface.h>
 #include <mne/mne/mne_hemisphere.h>
@@ -252,7 +252,7 @@ private slots:
     }
 
     //=========================================================================
-    // MNEForwardSolution: read forward solution
+    // FwdSolution: read forward solution
     //=========================================================================
     void fwdSolution_readFromFile()
     {
@@ -265,7 +265,7 @@ private slots:
             QSKIP("Forward solution file not found");
 
         // Read forward solution
-        MNEForwardSolution fwd(path.toStdU16String());
+        FwdSolution fwd(path.toStdU16String());
         QVERIFY(!fwd.empty());
         QVERIFY(!fwd.sol.empty() || true);
         QVERIFY(fwd.source_nn.rows() > 0);
@@ -283,7 +283,7 @@ private slots:
         if (!file.exists())
             QSKIP("Forward solution file not found");
 
-        MNEForwardSolution fwd(path.toStdU16String());
+        FwdSolution fwd(path.toStdU16String());
         if (!fwd.empty()) {
             // Check embedded source space
             QVERIFY(fwd.src.size() > 0);
@@ -311,7 +311,7 @@ private slots:
         if (!file.exists())
             QSKIP("Forward solution file not found");
 
-        MNEForwardSolution fwd(path.toStdU16String());
+        FwdSolution fwd(path.toStdU16String());
         if (!fwd.empty() && fwd.info.nchan > 0) {
             // Pick MEG channels only
             RowVectorXi megPicks = fwd.info.pick_types(true, false, false);
@@ -319,7 +319,7 @@ private slots:
                 StringList megNames;
                 for (int i = 0; i < megPicks.size(); ++i)
                     megNames.push_back(fwd.info.ch_names[megPicks(i)]);
-                MNEForwardSolution fwdMeg = fwd.pick_channels(megNames);
+                FwdSolution fwdMeg = fwd.pick_channels(megNames);
                 QCOMPARE(fwdMeg.nchan, (int)megPicks.size());
             }
         }
@@ -443,7 +443,7 @@ private slots:
     }
 
     //=========================================================================
-    // MNEForwardSolution: compute_orient_prior
+    // FwdSolution: compute_orient_prior
     //=========================================================================
     void fwdSolution_computeOrientPrior()
     {
@@ -455,7 +455,7 @@ private slots:
         if (!file.exists())
             QSKIP("Forward solution file not found");
 
-        MNEForwardSolution fwd(path.toStdU16String());
+        FwdSolution fwd(path.toStdU16String());
         if (!fwd.empty()) {
             double loose = 0.2;
             Covariance orientPrior = fwd.compute_orient_prior(loose);

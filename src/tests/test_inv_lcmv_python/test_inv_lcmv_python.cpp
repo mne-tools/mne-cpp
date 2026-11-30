@@ -46,7 +46,7 @@
 #include <mne/inv/beamformer/inv_dics.h>
 #include <mne/inv/beamformer/inv_beamformer.h>
 #include <mne/inv/inv_source_estimate.h>
-#include <mne/mne/mne_forward_solution.h>
+#include <mne/fwd/fwd_solution.h>
 #include <mne/fs/fs_label.h>
 #include <mne/core/channel_name.h>
 #include <mne/core/covariance.h>
@@ -107,7 +107,7 @@ private:
 
     QMap<QString, InvBeamformer> m_filters; /**< Each 7928-source filter takes seconds, so build each once. */
     QMap<int, InvBeamformer> m_dicsFilters;
-    MNEForwardSolution m_fwd;
+    FwdSolution m_fwd;
     Info m_info;
     Covariance m_noiseCov;
     Covariance m_dataCov;
@@ -133,7 +133,7 @@ void TestInvLcmvPython::initTestCase()
     QCOMPARE(good.size(), 305);
 
     // The forward stores "MEG0113", the evoked and covariance files "MEG 0113"; both list them in the same order.
-    MNEForwardSolution fullFwd((base + "/Result/ref-sample_audvis-meg-eeg-oct-6-fwd.fif").toStdU16String());
+    FwdSolution fullFwd((base + "/Result/ref-sample_audvis-meg-eeg-oct-6-fwd.fif").toStdU16String());
     StringList fwdGood;
     for (const std::string& name : fullFwd.sol.row_names) {
         if (name.starts_with("MEG") && !mne::same_channel(name, "MEG 2443"))
@@ -362,7 +362,7 @@ void TestInvLcmvPython::resolutionMatrixMatches()
 {
     FsLabel v1;
     QVERIFY(FsLabel::read((QCoreApplication::applicationDirPath() + "/../resources/data/mne-cpp-test-data/subjects/sample/label/lh.V1.label").toStdU16String(), v1));
-    const MNEForwardSolution fwd = m_fwd.pick_regions({v1});
+    const FwdSolution fwd = m_fwd.pick_regions({v1});
     QCOMPARE(static_cast<int>(fwd.nsource), 70);
 
     const MatrixXd R = InvLCMV::makeLCMVResolutionMatrix(fwd, m_info, m_dataCov, 0.05, m_noiseCov);
@@ -386,7 +386,7 @@ void TestInvLcmvPython::resolutionMatrixMatches()
 void TestInvLcmvPython::rejectsInvalidInput()
 {
     ScopedLogCapture capture;
-    QVERIFY(!InvLCMV::makeLCMV(m_info, MNEForwardSolution(), m_dataCov, 0.05, m_noiseCov).isValid());
+    QVERIFY(!InvLCMV::makeLCMV(m_info, FwdSolution(), m_dataCov, 0.05, m_noiseCov).isValid());
     QVERIFY2(capture.contains(mne::Log::Level::Warning, "InvLCMV::makeLCMV - Forward solution has no gain matrix!"), capture.dump().c_str());
     Covariance smallCov = m_dataCov;
     smallCov.data = smallCov.data.topLeftCorner(10, 10).eval(); // resizing frees the block being read
@@ -402,7 +402,7 @@ void TestInvLcmvPython::rejectsInvalidInput()
     QVERIFY(!InvDICS::makeDICS(m_info, m_fwd, {m_dataCov.data, m_dataCov.data}, f10).isValid());
     QVERIFY2(capture.contains(mne::Log::Level::Warning, "InvDICS::makeDICS - Frequency vector size mismatch with CSD count!"), capture.dump().c_str());
     capture.clear();
-    QVERIFY(!InvDICS::makeDICS(m_info, MNEForwardSolution(), {m_dataCov.data}, f10).isValid());
+    QVERIFY(!InvDICS::makeDICS(m_info, FwdSolution(), {m_dataCov.data}, f10).isValid());
     QVERIFY2(capture.contains(mne::Log::Level::Warning, "InvDICS::makeDICS - Forward solution has no gain matrix!"), capture.dump().c_str());
     capture.clear();
     QVERIFY(!InvDICS::makeDICS(m_info, m_fwd, {smallCov.data}, f10).isValid());
