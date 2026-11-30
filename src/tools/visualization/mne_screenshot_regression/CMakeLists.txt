@@ -5,11 +5,13 @@
 cmake_minimum_required(VERSION 3.14)
 project(mne_screenshot_regression LANGUAGES CXX)
 
-# Reading the surfaces, the PNG codec and the comparison need no Qt; only the offscreen brain view does, and it is
-# confined to brain_render_qt.cpp. Without mne_viz_qt the tool reports the rendering as unavailable.
-add_executable(${PROJECT_NAME} main.cpp brain_render.h)
+# Reading the surfaces, the PNG codec, the comparison and the software renderer (mne_viz) need no Qt; only the
+# offscreen brain view does, and it is confined to brain_render_qt.cpp. Without mne_viz_qt the tool reports the
+# brain view renderer as unavailable.
+add_executable(${PROJECT_NAME} main.cpp brain_render.h brain_render_software.cpp)
 
 target_link_libraries(${PROJECT_NAME} PRIVATE
+    mne_viz
     mne_fs
     mne_base
     Eigen3::Eigen

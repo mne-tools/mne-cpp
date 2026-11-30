@@ -7,8 +7,9 @@
  * @author   Christoph Dinh <christoph.dinh@mne-cpp.org>
  * @since    3.0.0
  * @date     November 2026
- * @brief    The window of mne_screenshot_regression: renders FreeSurfer surfaces offscreen with the brain view
- *           (brain_render_qt.cpp), or reports that the build has none (brain_render_unavailable.cpp).
+ * @brief    The renderers of mne_screenshot_regression: FreeSurfer surfaces offscreen in the brain view
+ *           (brain_render_qt.cpp, or brain_render_unavailable.cpp where the build has none) or on the CPU
+ *           (brain_render_software.cpp).
  */
 
 #ifndef MNE_SCREENSHOT_REGRESSION_BRAIN_RENDER_H
@@ -63,5 +64,22 @@ std::string renderBrainScreenshot(int& argc,
                                   const std::filesystem::path& out,
                                   int width,
                                   int height);
+
+//=============================================================================================================
+/**
+ * Renders @p surfaces on the CPU with mne::viz::BrainSnapshot, without a toolkit, window system or GPU, and writes
+ * the image as a PNG file. The scene is the one of the brain view: the white surfaces, lit, on a black background,
+ * the camera fitted to them; the surfaces show their aparc annotation colours where an annotation was read.
+ *
+ * @param[in] surfaces   The surfaces to show.
+ * @param[in] out        Output PNG file.
+ * @param[in] width      Image width in pixels.
+ * @param[in] height     Image height in pixels.
+ *
+ * @return An empty string when the image was written, otherwise why not.
+ *
+ * @since 3.0.0
+ */
+std::string renderBrainSoftware(const std::vector<HemisphereSurface>& surfaces, const std::filesystem::path& out, int width, int height);
 
 #endif // MNE_SCREENSHOT_REGRESSION_BRAIN_RENDER_H

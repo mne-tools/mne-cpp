@@ -303,6 +303,18 @@
         "src/tests/test_tool_preproc_helpers/data/stim32_raw.fif": "d65138d80622e590153542055bcf858510ae6f4df11b72cd9ea84604f32a1e0d"
       }
     },
+    "test_tool_screenshot_regression": {
+      "generators": [
+        "src/tests/test_tool_screenshot_regression/data/make_screenshot_fixtures.py"
+      ],
+      "fixtures": {
+        "src/tests/test_tool_screenshot_regression/data/golden_software.png": "52d4414f0832ae20de360f93dbaaeb7265e4b723e5e796f1c813ac892456fdf7",
+        "src/tests/test_tool_screenshot_regression/data/subjects/tiny/label/lh.aparc.annot": "144bd8a2dc10fc4b6ca43e29bb222ffc93c5d1eef4ba38def321cf36147e972e",
+        "src/tests/test_tool_screenshot_regression/data/subjects/tiny/label/rh.aparc.annot": "144bd8a2dc10fc4b6ca43e29bb222ffc93c5d1eef4ba38def321cf36147e972e",
+        "src/tests/test_tool_screenshot_regression/data/subjects/tiny/surf/lh.white": "291cf786b9c73c7b45b73271f04bfd80fb7b48799ac1ce972dcb11aecbc8f145",
+        "src/tests/test_tool_screenshot_regression/data/subjects/tiny/surf/rh.white": "2406e74052ddcaf37e8e662c82e7f388e311ccd36f8657604b176ed67079f2d6"
+      }
+    },
     "test_viz_brain_view": {
       "generators": [],
       "fixtures": {

@@ -463,6 +463,12 @@ aliases; replace the old spelling as below.
   stream, and ran until the window was closed or `--duration` passed. The
   tool's `info`, `view`, `record` and `stream` are tested against MNE-Python
   fixtures (`test_mne_acq_tool_oracle`) and on synthetic sources.
+- `mne_screenshot_regression --renderer software` renders the surfaces on
+  the CPU with `mne_viz`'s `BrainSnapshot`: no Qt and no GPU, the same image
+  on every run, also in the Qt-free build (`qt`, the brain view, stays the
+  default). `--width`/`--height` that are not positive are a usage error
+  instead of a failed render. `test_tool_screenshot_regression` compares
+  against a committed golden image and deliberate mismatches (T1.7).
 - The coverage gate also holds every library, application, MNE Scan plugin
   and tool to a floor of its own (`unit_floors` in `coverage_policy.json`,
   whole percents seeded from the last coverage run); a unit without a floor
