@@ -135,7 +135,7 @@ bool InvMeasData::read_evoked_set(const std::filesystem::path& name,
 {
     /*
        * Read evoked data via Evoked (no baseline correction, no projection
-       * — InvMeasData handles projections separately via MNEProjOp).
+       * — InvMeasData handles projections separately via InvProjOp).
        */
     auto read = read_evoked(name, set - 1, {}, false);
     if (!read) {
@@ -290,7 +290,7 @@ bool InvMeasData::read_evoked_set(const std::filesystem::path& name,
         target.op = op;   /* Attach inverse operator */
         target.fwd = fwd; /* ...or a fwd operator */
         if (op) {         /* Attach the projection operator and CTF compensation info to the data, too */
-            target.proj = MNEProjOp::read(name);
+            target.proj = InvProjOp::read(name);
             if (target.proj && !target.proj->items.empty()) {
                 mne::Log::info("\tLoaded projection from {}:\n", mne::utf8_from_path(name));
                 std::ostringstream report;
@@ -298,7 +298,7 @@ bool InvMeasData::read_evoked_set(const std::filesystem::path& name,
                 mne::Log::info("{}", report.str());
             }
         } else {
-            target.proj = MNEProjOp::read(name);
+            target.proj = InvProjOp::read(name);
             if (target.proj && !target.proj->items.empty()) {
                 mne::Log::info("\tLoaded projection from {}:\n", mne::utf8_from_path(name));
                 std::ostringstream report;

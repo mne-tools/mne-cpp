@@ -49,7 +49,7 @@
 #include <mne/io/fiff/fiff_evoked_io.h>
 #include <mne/core/raw.h>
 #include <mne/io/fiff/fiff_stream.h>
-#include <mne/mne/mne_cov_matrix.h>
+#include <mne/inv/inv_cov_matrix.h>
 #include <mne/inv/inv_meas_data.h>
 #include <mne/inv/inv_meas_data_set.h>
 #include <mne/io/fiff/fiff_raw_io.h>
@@ -446,7 +446,7 @@ void TestInvDipoleFitPython::readsNoiseCov()
         {}, m_sampleAve.toStdString(), {}, &r0, nullptr, false, {}, cov.toStdString(),
         5e-13f, 20e-15f, 0.2e-6f, reg, reg, reg, diagonal, projnames, true, false));
     QVERIFY(fitData);
-    const MNECovMatrix& noise = *fitData->noise;
+    const InvCovMatrix& noise = *fitData->noise;
     QCOMPARE(noise.ncov, 305);
     VectorXd diag(noise.ncov);
     if (diagonal) {
@@ -955,10 +955,10 @@ void TestInvDipoleFitPython::selectsNoiseCov()
         VectorXd packed(kN * (kN + 1) / 2);
         for (int j = 0; j < kN; ++j)
             for (int k = 0; k <= j; ++k)
-                packed[MNECovMatrix::lt_packed_index(j, k)] = full(j, k);
-        fit.noise_orig = MNECovMatrix::create_dense(FIFFV_MNE_NOISE_COV, kN, names, packed);
+                packed[InvCovMatrix::lt_packed_index(j, k)] = full(j, k);
+        fit.noise_orig = InvCovMatrix::create_dense(FIFFV_MNE_NOISE_COV, kN, names, packed);
     } else {
-        fit.noise_orig = MNECovMatrix::create_diag(FIFFV_MNE_NOISE_COV, kN, names, diag);
+        fit.noise_orig = InvCovMatrix::create_diag(FIFFV_MNE_NOISE_COV, kN, names, diag);
     }
     fit.noise_orig->ch_class = VectorXi::Constant(kN, MNE_COV_CH_MEG_GRAD);
 
@@ -981,7 +981,7 @@ void TestInvDipoleFitPython::selectsNoiseCov()
             for (int k = 0; k <= j; ++k) {
                 const double expected = ratio * w[j] * w[k] * ((j == k ? diag[j] : 0.0) + 0.1);
                 // condition() rebuilds the matrix from its float eigen decomposition, as MNE-C does.
-                QVERIFY(std::abs(fit.noise->cov[MNECovMatrix::lt_packed_index(j, k)] - expected) < 1e-5 * expected);
+                QVERIFY(std::abs(fit.noise->cov[InvCovMatrix::lt_packed_index(j, k)] - expected) < 1e-5 * expected);
             }
         QCOMPARE(fit.noise->lambda.size(), kN);
         QVERIFY(fit.noise->lambda.minCoeff() > 0.0);

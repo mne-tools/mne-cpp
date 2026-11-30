@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: BSD-3-Clause
  * Copyright (c) 2026 MNE-CPP Authors
  *
- * @file     mne_named_vector.h
+ * @file     inv_named_vector.h
  * @author   Matti Hamalainen <msh@nmr.mgh.harvard.edu>;
  *           Christoph Dinh <christoph.dinh@mne-cpp.org>
  * @since    2.0.0
@@ -17,14 +17,14 @@
  * FIFF channel list.
  */
 
-#ifndef MNE_NAMED_VECTOR_H
-#define MNE_NAMED_VECTOR_H
+#ifndef INV_NAMED_VECTOR_H
+#define INV_NAMED_VECTOR_H
 
 //=============================================================================================================
 // INCLUDES
 //=============================================================================================================
 
-#include "mne_global.h"
+#include "inv_global.h"
 
 //=============================================================================================================
 // EIGEN INCLUDES
@@ -50,11 +50,11 @@ namespace mne
 /**
  * Named vector - vector specification with a channel list.
  */
-class MNESHARED_EXPORT MNENamedVector
+class INVSHARED_EXPORT InvNamedVector
 {
 public:
-    MNENamedVector() = default;
-    ~MNENamedVector() = default;
+    InvNamedVector() = default;
+    ~InvNamedVector() = default;
 
     //=========================================================================================================
     /**
@@ -75,4 +75,4 @@ public:
 
 } // namespace mne
 
-#endif // MNE_NAMED_VECTOR_H
+#endif // INV_NAMED_VECTOR_H

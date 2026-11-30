@@ -993,11 +993,11 @@
     "src/libs/mne/mne/mne_cluster_info.cpp": {
       "performance-unnecessary-value-param": 1
     },
-    "src/libs/mne/mne/mne_cov_matrix.cpp": {
+    "src/libs/mne/inv/inv_cov_matrix.cpp": {
       "bugprone-assignment-in-if-condition": 1,
       "clang-analyzer-deadcode.DeadStores": 1
     },
-    "src/libs/mne/mne/mne_cov_matrix.h": {
+    "src/libs/mne/inv/inv_cov_matrix.h": {
       "bugprone-macro-parentheses": 1
     },
     "src/libs/mne/mne/mne_ctf_comp_data.cpp": {
@@ -1036,7 +1036,7 @@
     "src/libs/mne/mne/mne_named_matrix.cpp": {
       "clang-analyzer-deadcode.DeadStores": 1
     },
-    "src/libs/mne/mne/mne_proj_op.cpp": {
+    "src/libs/mne/inv/inv_proj_op.cpp": {
       "bugprone-assignment-in-if-condition": 1,
       "bugprone-redundant-branch-condition": 1,
       "clang-analyzer-deadcode.DeadStores": 1

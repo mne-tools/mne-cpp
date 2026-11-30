@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: BSD-3-Clause
  * Copyright (c) 2017-2026 MNE-CPP Authors
  *
- * @file     mne_proj_op.cpp
+ * @file     inv_proj_op.cpp
  * @author   Christoph Dinh <christoph.dinh@mne-cpp.org>;
  *           Matti Hamalainen <msh@nmr.mgh.harvard.edu>;
  *           Andreas Griesshammer <ag@fieldlineinc.com>;
@@ -11,7 +11,7 @@
  *           Lorenz Esch <lorenz.esch@tu-ilmenau.de>
  * @since    0.1.0
  * @date     January 2017
- * @brief    Implementation of @ref mne::MNEProjOp.
+ * @brief    Implementation of @ref mne::InvProjOp.
  *
  * Implements list management, the orthonormalisation that turns the
  * user-supplied SSP vectors into a projector and the in-place application
@@ -22,11 +22,11 @@
 // INCLUDES
 //=============================================================================================================
 
-#include "mne_proj_op.h"
+#include "inv_proj_op.h"
 
-#include "mne_cov_matrix.h"
-#include "mne_named_vector.h"
-#include "mne_named_matrix.h"
+#include "inv_cov_matrix.h"
+#include "inv_named_vector.h"
+#include <mne/mne/mne_named_matrix.h>
 #include <mne/io/fiff/fiff_constants.h>
 #include <mne/core/channel_name.h>
 #include <mne/base/log.h>
@@ -111,20 +111,20 @@ bool itemAffects(const Projection& item, std::span<const std::string> list)
 // DEFINE MEMBER METHODS
 //=============================================================================================================
 
-MNEProjOp::MNEProjOp()
+InvProjOp::InvProjOp()
 : nvec(0)
 {
 }
 
 //=============================================================================================================
 
-MNEProjOp::~MNEProjOp()
+InvProjOp::~InvProjOp()
 {
 }
 
 //=============================================================================================================
 
-void MNEProjOp::free_proj()
+void InvProjOp::free_proj()
 {
     proj_data.resize(0, 0);
 
@@ -134,7 +134,7 @@ void MNEProjOp::free_proj()
 
 //=============================================================================================================
 
-void MNEProjOp::combine(const MNEProjOp& from)
+void InvProjOp::combine(const InvProjOp& from)
 {
     for (const auto& it : from.items) {
         add_item(it.data, it.kind, it.desc);
@@ -143,14 +143,14 @@ void MNEProjOp::combine(const MNEProjOp& from)
 
 //=============================================================================================================
 
-void MNEProjOp::add_item(const MNENamedMatrix& vecs, int kind, const std::string& desc, bool is_active)
+void InvProjOp::add_item(const MNENamedMatrix& vecs, int kind, const std::string& desc, bool is_active)
 {
     add_item(NamedMatrix(vecs.nrow(), vecs.ncol(), vecs.rowlist, vecs.collist, vecs.data.cast<double>()), kind, desc, is_active);
 }
 
 //=============================================================================================================
 
-void MNEProjOp::add_item(const NamedMatrix& vecs, int kind, const std::string& desc, bool is_active)
+void InvProjOp::add_item(const NamedMatrix& vecs, int kind, const std::string& desc, bool is_active)
 {
     Projection& new_item = items.emplace_back();
     new_item.active = is_active;
@@ -163,12 +163,12 @@ void MNEProjOp::add_item(const NamedMatrix& vecs, int kind, const std::string& d
 
 //=============================================================================================================
 
-std::unique_ptr<MNEProjOp> MNEProjOp::dup() const
+std::unique_ptr<InvProjOp> InvProjOp::dup() const
 /*
  * Provide a duplicate (item data only)
  */
 {
-    auto res = std::make_unique<MNEProjOp>();
+    auto res = std::make_unique<InvProjOp>();
 
     for (const auto& it : items) {
         res->add_item(it.data, it.kind, it.desc, it.active);
@@ -178,7 +178,7 @@ std::unique_ptr<MNEProjOp> MNEProjOp::dup() const
 
 //=============================================================================================================
 
-std::unique_ptr<MNEProjOp> MNEProjOp::create_average_eeg_ref(std::span<const ChannelInfo> chs)
+std::unique_ptr<InvProjOp> InvProjOp::create_average_eeg_ref(std::span<const ChannelInfo> chs)
 {
     StringList names;
     for (const auto& ch : chs)
@@ -195,7 +195,7 @@ std::unique_ptr<MNEProjOp> MNEProjOp::create_average_eeg_ref(std::span<const Cha
     StringList emptyList;
     auto vecs = MNENamedMatrix::build(emptyList, names, vec_data);
 
-    auto op = std::make_unique<MNEProjOp>();
+    auto op = std::make_unique<InvProjOp>();
     op->add_item(*vecs, FIFFV_MNE_PROJ_ITEM_EEG_AVREF, "Average EEG reference");
 
     return op;
@@ -203,7 +203,7 @@ std::unique_ptr<MNEProjOp> MNEProjOp::create_average_eeg_ref(std::span<const Cha
 
 //=============================================================================================================
 
-int MNEProjOp::affect(std::span<const std::string> list) const
+int InvProjOp::affect(std::span<const std::string> list) const
 {
     int naff = 0;
     for (const auto& item : items)
@@ -214,7 +214,7 @@ int MNEProjOp::affect(std::span<const std::string> list) const
 
 //=============================================================================================================
 
-int MNEProjOp::affect_chs(std::span<const ChannelInfo> chs) const
+int InvProjOp::affect_chs(std::span<const ChannelInfo> chs) const
 {
     StringList list;
     list.reserve(chs.size());
@@ -225,7 +225,7 @@ int MNEProjOp::affect_chs(std::span<const ChannelInfo> chs) const
 
 //=============================================================================================================
 
-bool MNEProjOp::project_vector(Eigen::Ref<Eigen::VectorXf> vec, bool do_complement) const
+bool InvProjOp::project_vector(Eigen::Ref<Eigen::VectorXf> vec, bool do_complement) const
 {
     if (items.empty() || nvec <= 0)
         return true;
@@ -245,7 +245,7 @@ bool MNEProjOp::project_vector(Eigen::Ref<Eigen::VectorXf> vec, bool do_compleme
 
 //=============================================================================================================
 
-std::unique_ptr<MNEProjOp> MNEProjOp::read_from_node(FiffStream& stream, const std::shared_ptr<FiffDirNode>& start)
+std::unique_ptr<InvProjOp> InvProjOp::read_from_node(FiffStream& stream, const std::shared_ptr<FiffDirNode>& start)
 /*
      * Load all the linear projection data
      */
@@ -268,7 +268,7 @@ std::unique_ptr<MNEProjOp> MNEProjOp::read_from_node(FiffStream& stream, const s
     else
         start_node = start;
 
-    auto op = std::make_unique<MNEProjOp>();
+    auto op = std::make_unique<InvProjOp>();
     proj = start_node->dir_tree_find(FIFFB_PROJ);
     if (proj.size() == 0 || proj[0]->empty()) /* The caller must recognize an empty projection */
         return op;
@@ -384,7 +384,7 @@ std::unique_ptr<MNEProjOp> MNEProjOp::read_from_node(FiffStream& stream, const s
 
 //=============================================================================================================
 
-std::unique_ptr<MNEProjOp> MNEProjOp::read(const std::filesystem::path& name)
+std::unique_ptr<InvProjOp> InvProjOp::read(const std::filesystem::path& name)
 {
     FiffStream stream(name);
 
@@ -401,7 +401,7 @@ std::unique_ptr<MNEProjOp> MNEProjOp::read(const std::filesystem::path& name)
 
 //=============================================================================================================
 
-void MNEProjOp::report_data(std::ostream& out, const std::string& tag, bool list_data, const StringList& exclude) const
+void InvProjOp::report_data(std::ostream& out, const std::string& tag, bool list_data, const StringList& exclude) const
 /*
      * Output info about the projection operator
      */
@@ -448,14 +448,14 @@ void MNEProjOp::report_data(std::ostream& out, const std::string& tag, bool list
 
 //=============================================================================================================
 
-void MNEProjOp::report(std::ostream& out, const std::string& tag) const
+void InvProjOp::report(std::ostream& out, const std::string& tag) const
 {
     report_data(out, tag, false, StringList());
 }
 
 //=============================================================================================================
 
-void MNEProjOp::assign_channels(std::span<const std::string> list)
+void InvProjOp::assign_channels(std::span<const std::string> list)
 {
     free_proj(); /* Compiled data is no longer valid */
     names.assign(list.begin(), list.end());
@@ -478,7 +478,7 @@ constexpr float SMALL_VALUE = 1e-4f;
 
 } // anonymous namespace
 
-bool MNEProjOp::make_proj(const StringList& bad)
+bool InvProjOp::make_proj(const StringList& bad)
 {
     using RowMatrixXf = Eigen::Matrix<float, Eigen::Dynamic, Eigen::Dynamic, Eigen::RowMajor>;
 
@@ -489,7 +489,7 @@ bool MNEProjOp::make_proj(const StringList& bad)
     Eigen::VectorXf sing_eeg_vec;
     int nvec_meg;
     int nvec_eeg;
-    MNENamedVector vec;
+    InvNamedVector vec;
     float size;
     int nzero;
 
@@ -626,7 +626,7 @@ bool MNEProjOp::make_proj(const StringList& bad)
 
 //=============================================================================================================
 
-bool MNEProjOp::project_dvector(Eigen::Ref<Eigen::VectorXd> vec, bool do_complement) const
+bool InvProjOp::project_dvector(Eigen::Ref<Eigen::VectorXd> vec, bool do_complement) const
 {
     if (nvec <= 0)
         return true;
@@ -647,7 +647,7 @@ bool MNEProjOp::project_dvector(Eigen::Ref<Eigen::VectorXd> vec, bool do_complem
 
 //=============================================================================================================
 
-mne::Expected<std::unique_ptr<MNEProjOp>> MNEProjOp::make_projection(const std::vector<std::filesystem::path>& projnames,
+mne::Expected<std::unique_ptr<InvProjOp>> InvProjOp::make_projection(const std::vector<std::filesystem::path>& projnames,
                                                                      std::span<const ChannelInfo> chs)
 {
     const bool has_eeg = std::ranges::any_of(chs, [](const ChannelInfo& ch) { return ch.kind == FIFFV_EEG_CH; });
@@ -655,10 +655,10 @@ mne::Expected<std::unique_ptr<MNEProjOp>> MNEProjOp::make_projection(const std::
     if (projnames.empty() && !has_eeg)
         return nullptr;
 
-    std::unique_ptr<MNEProjOp> all;
+    std::unique_ptr<InvProjOp> all;
 
     for (const auto& projname : projnames) {
-        std::unique_ptr<MNEProjOp> one(MNEProjOp::read(projname));
+        std::unique_ptr<InvProjOp> one(InvProjOp::read(projname));
         if (!one)
             return mne::fail(mne::ErrorCode::Io, "cannot read the projection in {}", mne::utf8_from_path(projname));
         if (one->items.empty()) {
@@ -671,7 +671,7 @@ mne::Expected<std::unique_ptr<MNEProjOp>> MNEProjOp::make_projection(const std::
                 mne::Log::info("{}", report.str());
             }
             if (!all)
-                all = std::make_unique<MNEProjOp>();
+                all = std::make_unique<InvProjOp>();
             all->combine(*one);
         }
     }
@@ -679,7 +679,7 @@ mne::Expected<std::unique_ptr<MNEProjOp>> MNEProjOp::make_projection(const std::
     if (has_eeg) {
         const bool found = all && std::ranges::any_of(all->items, [](const Projection& it) { return it.kind == FIFFV_MNE_PROJ_ITEM_EEG_AVREF; });
         if (!found) {
-            std::unique_ptr<MNEProjOp> one(MNEProjOp::create_average_eeg_ref(chs));
+            std::unique_ptr<InvProjOp> one(InvProjOp::create_average_eeg_ref(chs));
             if (one) {
                 mne::Log::info("Average EEG reference projection added:");
                 {
@@ -688,7 +688,7 @@ mne::Expected<std::unique_ptr<MNEProjOp>> MNEProjOp::make_projection(const std::
                     mne::Log::info("{}", report.str());
                 }
                 if (!all)
-                    all = std::make_unique<MNEProjOp>();
+                    all = std::make_unique<InvProjOp>();
                 all->combine(*one);
             }
         }
@@ -702,7 +702,7 @@ mne::Expected<std::unique_ptr<MNEProjOp>> MNEProjOp::make_projection(const std::
 
 //=============================================================================================================
 
-bool MNEProjOp::apply_cov(MNECovMatrix& c) const
+bool InvProjOp::apply_cov(InvCovMatrix& c) const
 {
     using RowMatrixXd = Eigen::Matrix<double, Eigen::Dynamic, Eigen::Dynamic, Eigen::RowMajor>;
 

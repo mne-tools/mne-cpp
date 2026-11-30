@@ -31,7 +31,7 @@
 #include <mne/base/string_utils.h>
 #include <mne/inv/inv_raw_info.h>
 #include <mne/inv/inv_ch_selection.h>
-#include <mne/mne/mne_proj_op.h>
+#include <mne/inv/inv_proj_op.h>
 #include <mne/inv/inv_filter_def.h>
 #include <mne/inv/inv_deriv.h>
 #include <mne/inv/inv_deriv_set.h>
@@ -252,9 +252,9 @@ void TestMneRawDataPython::padsOutsideData()
     }
 
     // Projected reads pad the same way
-    auto made = MNEProjOp::make_projection({m_rawPath.toStdU16String()}, m_raw->info->chInfo);
+    auto made = InvProjOp::make_projection({m_rawPath.toStdU16String()}, m_raw->info->chInfo);
     QVERIFY(made && *made);
-    std::unique_ptr<MNEProjOp> proj = std::move(*made);
+    std::unique_ptr<InvProjOp> proj = std::move(*made);
     proj->assign_channels(m_raw->ch_names);
     QVERIFY(proj->make_proj());
     m_raw->proj = std::move(proj);
@@ -291,13 +291,13 @@ void TestMneRawDataPython::projectsSegment()
     QVERIFY(closeTo(plain.values.cast<double>().cwiseAbs().sum(), 1.8063671136130195e-07, 1e-5));
 
     // The file stores its projectors as inactive; make_projection switches them on, as MNE-C does.
-    std::unique_ptr<MNEProjOp> idle = MNEProjOp::read(m_rawPath.toStdU16String());
+    std::unique_ptr<InvProjOp> idle = InvProjOp::read(m_rawPath.toStdU16String());
     QVERIFY(idle);
     QCOMPARE(idle->items.size(), std::size_t{4});
     QCOMPARE(idle->items[0].active, false);
-    auto made = MNEProjOp::make_projection({m_rawPath.toStdU16String()}, m_raw->info->chInfo);
+    auto made = InvProjOp::make_projection({m_rawPath.toStdU16String()}, m_raw->info->chInfo);
     QVERIFY(made && *made);
-    std::unique_ptr<MNEProjOp> proj = std::move(*made);
+    std::unique_ptr<InvProjOp> proj = std::move(*made);
     QCOMPARE(proj->items.size(), std::size_t{4});
     proj->assign_channels(m_raw->ch_names);
     QVERIFY(proj->make_proj());
@@ -325,7 +325,7 @@ void TestMneRawDataPython::projectsSegment()
                                                                  : stim)
             .push_back(ch);
     }
-    made = MNEProjOp::make_projection({}, eeg);
+    made = InvProjOp::make_projection({}, eeg);
     QVERIFY(made && *made);
     proj = std::move(*made);
     QCOMPARE(proj->items.size(), std::size_t{1});
@@ -340,19 +340,19 @@ void TestMneRawDataPython::projectsSegment()
     QVERIFY(listing.contains(QString::fromStdString(std::format("{:<10} {:<10} ", eeg[0].ch_name, eeg[1].ch_name))));
     const std::string weight = std::format("{:10.5g}  ", 1.0 / std::sqrt(static_cast<double>(eeg.size())));
     QVERIFY2(listing.contains(QString::fromStdString(weight + "         0  " + weight)), qPrintable(listing));
-    made = MNEProjOp::make_projection({}, meg);
+    made = InvProjOp::make_projection({}, meg);
     QVERIFY(made && !*made);
     // Projectors that touch none of the channels are dropped, and an unreadable file fails
-    made = MNEProjOp::make_projection({m_rawPath.toStdU16String()}, stim);
+    made = InvProjOp::make_projection({m_rawPath.toStdU16String()}, stim);
     QVERIFY(made && !*made);
-    made = MNEProjOp::make_projection({(m_rawPath + QStringLiteral(".missing")).toStdU16String()}, meg);
+    made = InvProjOp::make_projection({(m_rawPath + QStringLiteral(".missing")).toStdU16String()}, meg);
     QVERIFY(!made);
     QCOMPARE(made.error().code, mne::ErrorCode::Io);
 
     // Bad channels are left out of the vectors before orthogonalisation (mne make_projector(projs, ch_names, bads)):
     // the average EEG reference then spans 59 channels, and with every EEG channel bad it disappears
     const auto projector = [&](const StringList& bads, int& nvec) {
-        std::unique_ptr<MNEProjOp> op = std::move(MNEProjOp::make_projection({m_rawPath.toStdU16String()}, m_raw->info->chInfo).value());
+        std::unique_ptr<InvProjOp> op = std::move(InvProjOp::make_projection({m_rawPath.toStdU16String()}, m_raw->info->chInfo).value());
         op->assign_channels(m_raw->ch_names);
         nvec = op->make_proj(bads) ? op->nvec : -1;
         const Eigen::MatrixXd u = op->proj_data.cast<double>();
@@ -525,9 +525,9 @@ void TestMneRawDataPython::picksDerivedChannel()
     sel.chspick = sel.chspick_nospace = {"BIP", "MEG 0111", "MEG 0121"};
 
     // The projected path derives from projected inputs; the read starts before the data to cover the zero padding
-    auto made = MNEProjOp::make_projection({m_rawPath.toStdU16String()}, raw->info->chInfo);
+    auto made = InvProjOp::make_projection({m_rawPath.toStdU16String()}, raw->info->chInfo);
     QVERIFY(made && *made);
-    std::unique_ptr<MNEProjOp> proj = std::move(*made);
+    std::unique_ptr<InvProjOp> proj = std::move(*made);
     proj->assign_channels(raw->ch_names);
     QVERIFY(proj->make_proj());
 

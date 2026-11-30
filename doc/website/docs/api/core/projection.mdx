@@ -244,7 +244,7 @@ For each of gradiometers, magnetometers and EEG (bad channels excluded) the lead
 MNE library: BEM surfaces, surface projection, ICP, source spaces and epochs.
 
 ````cpp title="src/examples/ex_mne_api/main.cpp, line 469"
-std::unique_ptr<MNEProjOp> proj = MNEProjOp::make_projection({rawFile.fileName().toStdU16String()}, rawInfo.chInfo).value();
+std::unique_ptr<InvProjOp> proj = InvProjOp::make_projection({rawFile.fileName().toStdU16String()}, rawInfo.chInfo).value();
 proj->assign_channels(mneRaw->ch_names);
 const bool compiled = proj->make_proj();
 const Projection& firstItem = proj->items[0];

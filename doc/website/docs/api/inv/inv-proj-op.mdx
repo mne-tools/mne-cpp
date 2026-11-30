@@ -1,23 +1,23 @@
 ---
-id: mne-proj-op
-title: "mne::MNEProjOp"
-sidebar_label: MNEProjOp
-sidebar_position: 45
+id: inv-proj-op
+title: "mne::InvProjOp"
+sidebar_label: InvProjOp
+sidebar_position: 75
 ---
 
-# MNEProjOp
+# InvProjOp
 
-**Namespace:** `mne` &nbsp;·&nbsp; **Library:** MNE Library &nbsp;·&nbsp; **Source:** [`mne/mne_proj_op.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/mne/mne_proj_op.h)
+**Namespace:** `mne` &nbsp;·&nbsp; **Library:** Inverse Library &nbsp;·&nbsp; **Source:** [`inv/inv_proj_op.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/inv/inv_proj_op.h)
 
-`#include <mne/mne/mne_proj_op.h>`
+`#include <mne/inv/inv_proj_op.h>`
 
 ```cpp
-class mne::MNEProjOp
+class mne::InvProjOp
 ```
 
 [`Projection`](/docs/api/core/projection) operator managing a set of linear projection items and the final compiled projector matrix.
 
-[`MNEProjOp`](/docs/api/mne/mne-proj-op) aggregates zero or more [`Projection`](/docs/api/core/projection) items, each holding a named matrix of projection vectors (MNE-C mneProjItem). When the operator is compiled (make_projector), the individual items are orthogonalised into a single dense projector stored in `proj_data`.
+[`InvProjOp`](/docs/api/inv/inv-proj-op) aggregates zero or more [`Projection`](/docs/api/core/projection) items, each holding a named matrix of projection vectors (MNE-C mneProjItem). When the operator is compiled (make_projector), the individual items are orthogonalised into a single dense projector stored in `proj_data`.
 
 ```cpp title="src/examples/ex_mne_api/main.cpp"
 // MNE-C style reader: buffer directory, channel selection, projection and overlap-add filter
@@ -47,7 +47,7 @@ mneRaw->pick_data_filt(&sel, mneRaw->first_samp + 2990, segment);
 const double eegFilt = segment(1, 0);
 
 // The file stores its 4 SSP projectors as inactive; make_projection switches them on
-std::unique_ptr<MNEProjOp> proj = MNEProjOp::make_projection({rawFile.fileName().toStdU16String()}, rawInfo.chInfo).value();
+std::unique_ptr<InvProjOp> proj = InvProjOp::make_projection({rawFile.fileName().toStdU16String()}, rawInfo.chInfo).value();
 proj->assign_channels(mneRaw->ch_names);
 const bool compiled = proj->make_proj();
 const Projection& firstItem = proj->items[0];
@@ -60,7 +60,7 @@ const double eegProj = segment(1, 0);
 
 ## Public Methods
 
-### MNEProjOp()
+### InvProjOp()
 
 Default constructor.
 
@@ -68,7 +68,7 @@ Creates an empty operator with no projection items.
 
 ---
 
-### ~MNEProjOp()
+### ~InvProjOp()
 
 Destructor.
 
@@ -88,7 +88,7 @@ Append all projection items from another operator.
 
 **Parameters:**
 
-- **from** : *const [MNEProjOp](/docs/api/mne/mne-proj-op) &*
+- **from** : *const [InvProjOp](/docs/api/inv/inv-proj-op) &*
   Source operator whose items are copied.
 
 ---
@@ -143,7 +143,7 @@ Copies all items, their vectors, descriptions, and active states.
 
 **Returns:**
 
-- *std::unique_ptr&lt; [MNEProjOp](/docs/api/mne/mne-proj-op) &gt;* — A newly allocated copy. Caller takes ownership.
+- *std::unique_ptr&lt; [InvProjOp](/docs/api/inv/inv-proj-op) &gt;* — A newly allocated copy. Caller takes ownership.
 
 ---
 
@@ -285,7 +285,7 @@ Apply this projection operator to a covariance matrix from both sides: C' = (I -
 
 **Parameters:**
 
-- **c** : *[MNECovMatrix](/docs/api/mne/mne-cov-matrix) &*
+- **c** : *[InvCovMatrix](/docs/api/inv/inv-cov-matrix) &*
   The covariance matrix to project.
 
 **Returns:**
@@ -309,7 +309,7 @@ Builds a uniform-weight vector ( $1/\sqrt\{N_\{\text\{EEG\}\}\}$) across all EEG
 
 **Returns:**
 
-- *std::unique_ptr&lt; [MNEProjOp](/docs/api/mne/mne-proj-op) &gt;* — A new projection operator, or nullptr if no EEG channels are found.
+- *std::unique_ptr&lt; [InvProjOp](/docs/api/inv/inv-proj-op) &gt;* — A new projection operator, or nullptr if no EEG channels are found.
 
 ---
 
@@ -327,7 +327,7 @@ Read all linear projection items from a FIFF tree node.
 
 **Returns:**
 
-- *std::unique_ptr&lt; [MNEProjOp](/docs/api/mne/mne-proj-op) &gt;* — A populated projection operator (possibly with zero items), or NULL on error. Caller takes ownership.
+- *std::unique_ptr&lt; [InvProjOp](/docs/api/inv/inv-proj-op) &gt;* — A populated projection operator (possibly with zero items), or NULL on error. Caller takes ownership.
 
 ---
 
@@ -344,7 +344,7 @@ Convenience wrapper that opens the file and delegates to `read_from_node()`.
 
 **Returns:**
 
-- *std::unique_ptr&lt; [MNEProjOp](/docs/api/mne/mne-proj-op) &gt;* — The loaded projection operator, or NULL on error. Caller takes ownership.
+- *std::unique_ptr&lt; [InvProjOp](/docs/api/inv/inv-proj-op) &gt;* — The loaded projection operator, or NULL on error. Caller takes ownership.
 
 ---
 
@@ -366,7 +366,7 @@ Refactored: make_projection (dipole_fit_setup.c)
 
 **Returns:**
 
-- *[Expected](/docs/api/base/expected)&lt; std::unique_ptr&lt; [MNEProjOp](/docs/api/mne/mne-proj-op) &gt; &gt;* — The combined projection operator, nullptr when it would not affect any of `chs`, or the error of a file that cannot be read.
+- *[Expected](/docs/api/base/expected)&lt; std::unique_ptr&lt; [InvProjOp](/docs/api/inv/inv-proj-op) &gt; &gt;* — The combined projection operator, nullptr when it would not affect any of `chs`, or the error of a file that cannot be read.
 
 ---
 
@@ -385,7 +385,7 @@ MNE library: BEM surfaces, surface projection, ICP, source spaces and epochs.
 
 ````cpp title="src/examples/ex_mne_api/main.cpp, line 468"
 // The file stores its 4 SSP projectors as inactive; make_projection switches them on
-std::unique_ptr<MNEProjOp> proj = MNEProjOp::make_projection({rawFile.fileName().toStdU16String()}, rawInfo.chInfo).value();
+std::unique_ptr<InvProjOp> proj = InvProjOp::make_projection({rawFile.fileName().toStdU16String()}, rawInfo.chInfo).value();
 proj->assign_channels(mneRaw->ch_names);
 const bool compiled = proj->make_proj();
 const Projection& firstItem = proj->items[0];

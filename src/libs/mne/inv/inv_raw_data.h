@@ -29,8 +29,8 @@
 #include "inv_global.h"
 #include "inv_raw_info.h"
 #include "inv_raw_buf_def.h"
-#include <mne/mne/mne_proj_op.h>
-#include <mne/mne/mne_sss_data.h>
+#include "inv_proj_op.h"
+#include "inv_sss_data.h"
 #include <mne/mne/mne_ctf_comp_data_set.h>
 #include "inv_deriv.h"
 #include "inv_deriv_set.h"
@@ -262,8 +262,8 @@ public:
     int omit_samp_old;                            /**< Omitted samples (old-version compatible value). */
     int nsamp;                                    /**< Total number of samples in the file. */
     Eigen::VectorXf first_sample_val;             /**< Values at the first sample (for DC offset correction before filtering). */
-    std::unique_ptr<mne::MNEProjOp> proj;         /**< SSP projection operator. */
-    std::unique_ptr<mne::MNESssData> sss;         /**< SSS data found in this file. */
+    std::unique_ptr<mne::InvProjOp> proj;         /**< SSP projection operator. */
+    std::unique_ptr<mne::InvSssData> sss;         /**< SSS data found in this file. */
     std::unique_ptr<mne::MNECTFCompDataSet> comp; /**< CTF compensation data. */
     int comp_file;                                /**< Compensation grade stored in the file. */
     int comp_now;                                 /**< Current compensation grade applied to data. */

@@ -5,7 +5,7 @@
  *
  * @file     test_mne_projections.cpp
  * @author   Christoph Dinh <christoph.dinh@mne-cpp.org>
- * @brief       Unit tests for MNEProjOp and its Projection items, MNECtfCompDataSet, and DescriptionParser.
+ * @brief       Unit tests for InvProjOp and its Projection items, MNECtfCompDataSet, and DescriptionParser.
  */
 //=============================================================================================================
 
@@ -27,11 +27,11 @@
 #include <mne/core/raw.h>
 #include <mne/io/fiff/fiff_types.h>
 
-#include <mne/mne/mne_proj_op.h>
+#include <mne/inv/inv_proj_op.h>
 #include <mne/core/projection.h>
 #include <mne/mne/mne_named_matrix.h>
 #include <mne/mne/mne_ctf_comp_data_set.h>
-#include <mne/mne/mne_cov_matrix.h>
+#include <mne/inv/inv_cov_matrix.h>
 #include <mne/io/description_parser.h>
 #include <mne/io/process_description.h>
 #include <mne/io/fiff/fiff_raw_io.h>
@@ -56,12 +56,12 @@ private slots:
         m_sRawFile = m_sDataPath + "/MEG/sample/sample_audvis_trunc_raw.fif";
     }
 
-    // ── Projection items of MNEProjOp ──────────────────────────────────────
+    // ── Projection items of InvProjOp ──────────────────────────────────────
 
     void testProjItemStored()
     {
         // add_item keeps the vectors as a Projection; float vectors are held exactly in double precision
-        MNEProjOp op;
+        InvProjOp op;
         StringList colNames = {"ch1", "ch2", "ch3"};
         StringList rowNames = {"vec1"};
         Eigen::MatrixXf data(1, 3);
@@ -79,7 +79,7 @@ private slots:
         QCOMPARE(item.data.ncol, 3);
         QCOMPARE(item.data.data.cast<float>().eval(), data);
 
-        std::unique_ptr<MNEProjOp> copy = op.dup();
+        std::unique_ptr<InvProjOp> copy = op.dup();
         QCOMPARE(copy->items.size(), std::size_t{1});
         QCOMPARE(copy->items[0].data.data, item.data.data);
         QCOMPARE(copy->items[0].active, false);
@@ -88,7 +88,7 @@ private slots:
     void testProjItemAffect()
     {
         // MNE-C mne_proj_item_affect: an active item affects the channels it has a non-zero entry for
-        MNEProjOp op;
+        InvProjOp op;
         StringList colNames = {"MEG 0111", "MEG 0112", "MEG 0113"};
         StringList rowNames = {"vec1"};
         Eigen::MatrixXf data(1, 3);
@@ -100,11 +100,11 @@ private slots:
         QCOMPARE(op.affect(StringList{"EEG 001", "EEG 002"}), 0);
     }
 
-    // ── MNEProjOp ───────────────────────────────────────────────────────────
+    // ── InvProjOp ───────────────────────────────────────────────────────────
 
     void testProjOpDefault()
     {
-        MNEProjOp op;
+        InvProjOp op;
         QVERIFY(op.items.empty());
         QVERIFY(op.names.empty());
         QCOMPARE(op.nvec, 0);
@@ -112,7 +112,7 @@ private slots:
 
     void testProjOpAddItem()
     {
-        MNEProjOp op;
+        InvProjOp op;
 
         StringList colNames = {"MEG 0111", "MEG 0112", "MEG 0113"};
         StringList rowNames = {"vec1"};
@@ -130,7 +130,7 @@ private slots:
 
     void testProjOpAddItemActive()
     {
-        MNEProjOp op;
+        InvProjOp op;
 
         StringList colNames = {"ch1", "ch2"};
         StringList rowNames = {"v1"};
@@ -151,7 +151,7 @@ private slots:
 
     void testProjOpDup()
     {
-        MNEProjOp op;
+        InvProjOp op;
         StringList colNames = {"ch1", "ch2", "ch3"};
         StringList rowNames = {"v1", "v2"};
         Eigen::MatrixXf data(2, 3);
@@ -170,7 +170,7 @@ private slots:
 
     void testProjOpCombine()
     {
-        MNEProjOp op1;
+        InvProjOp op1;
         StringList colNames = {"ch1", "ch2"};
         StringList rowNames = {"v1"};
         Eigen::MatrixXf data(1, 2);
@@ -180,7 +180,7 @@ private slots:
         MNENamedMatrix nm1(*nm1_ptr);
         op1.add_item(nm1, 1, "First");
 
-        MNEProjOp op2;
+        InvProjOp op2;
         Eigen::MatrixXf data2(1, 2);
         data2 << 0, 1;
         auto nm2_ptr = MNENamedMatrix::build(rowNames, colNames, data2);
@@ -194,7 +194,7 @@ private slots:
 
     void testProjOpFreeProj()
     {
-        MNEProjOp op;
+        InvProjOp op;
         StringList colNames = {"ch1", "ch2"};
         StringList rowNames = {"v1"};
         Eigen::MatrixXf data(1, 2);
@@ -213,7 +213,7 @@ private slots:
 
     void testProjOpAssignChannels()
     {
-        MNEProjOp op;
+        InvProjOp op;
         StringList colNames = {"MEG 0111", "MEG 0112", "MEG 0113"};
         StringList rowNames = {"v1"};
         Eigen::MatrixXf data(1, 3);
@@ -230,7 +230,7 @@ private slots:
 
     void testProjOpMakeProj()
     {
-        MNEProjOp op;
+        InvProjOp op;
         StringList colNames = {"ch1", "ch2", "ch3"};
         StringList rowNames = {"v1"};
         Eigen::MatrixXf data(1, 3);
@@ -253,7 +253,7 @@ private slots:
         Eigen::MatrixXf data(1, 4);
         data << 0.5f, 0.5f, 0.5f, 0.5f;
         MNENamedMatrix meg(*MNENamedMatrix::build({"v1"}, names, data));
-        MNEProjOp op;
+        InvProjOp op;
         op.add_item(meg, FIFFV_PROJ_ITEM_FIELD, "SSP");
         // The item counts as MEG (report() names its group)
         std::ostringstream megReport;
@@ -266,7 +266,7 @@ private slots:
 
         const StringList others = {"REF_EEG 1", "REF_EEG 2"};
         MNENamedMatrix ref(*MNENamedMatrix::build({"v1"}, others, Eigen::MatrixXf::Ones(1, 2)));
-        MNEProjOp unnamed;
+        InvProjOp unnamed;
         unnamed.add_item(ref, FIFFV_PROJ_ITEM_FIELD, "SSP");
         std::ostringstream unnamedReport;
         unnamed.report(unnamedReport, "");
@@ -275,7 +275,7 @@ private slots:
 
     void testProjOpProjectVector()
     {
-        MNEProjOp op;
+        InvProjOp op;
 
         // Create an orthonormal projection vector
         StringList colNames = {"ch1", "ch2", "ch3"};
@@ -306,7 +306,7 @@ private slots:
 
     void testProjOpProjectDvector()
     {
-        MNEProjOp op;
+        InvProjOp op;
 
         StringList colNames = {"ch1", "ch2"};
         StringList rowNames = {"v1"};
@@ -331,7 +331,7 @@ private slots:
 
     void testProjOpAffect()
     {
-        MNEProjOp op;
+        InvProjOp op;
         StringList colNames = {"MEG 0111", "MEG 0112"};
         StringList rowNames = {"v1"};
         Eigen::MatrixXf data(1, 2);
@@ -362,7 +362,7 @@ private slots:
             chs.push_back(ch);
         }
 
-        auto projOp = MNEProjOp::create_average_eeg_ref(chs);
+        auto projOp = InvProjOp::create_average_eeg_ref(chs);
         QVERIFY(projOp != nullptr);
         QVERIFY(!projOp->items.empty());
     }
@@ -381,7 +381,7 @@ private slots:
 
     void testProjOpApplyCov()
     {
-        MNEProjOp op;
+        InvProjOp op;
         StringList colNames = {"ch1", "ch2", "ch3"};
         StringList rowNames = {"v1"};
         float invSqrt3 = 1.0f / std::sqrt(3.0f);
@@ -399,14 +399,14 @@ private slots:
         // Create a covariance matrix
         StringList covNames = colNames;
         Eigen::VectorXd covDiag = Eigen::VectorXd::Ones(3);
-        MNECovMatrix cov(FIFFV_MNE_NOISE_COV, 3, covNames, covDiag, covDiag, nullptr);
+        InvCovMatrix cov(FIFFV_MNE_NOISE_COV, 3, covNames, covDiag, covDiag, nullptr);
 
         // (I - u u^T) I (I - u u^T) with u = (1, 1, 1) / sqrt(3) keeps 2/3 on the diagonal
         QVERIFY(op.apply_cov(cov));
         QVERIFY((cov.cov_diag.array() - 2.0 / 3.0).abs().maxCoeff() < 1e-6);
         QCOMPARE(cov.nproj, 1);
 
-        MNECovMatrix other(FIFFV_MNE_NOISE_COV, 3, {"ch1", "ch2", "ch4"}, covDiag, covDiag, nullptr);
+        InvCovMatrix other(FIFFV_MNE_NOISE_COV, 3, {"ch1", "ch2", "ch4"}, covDiag, covDiag, nullptr);
         QVERIFY(!op.apply_cov(other));
     }
 

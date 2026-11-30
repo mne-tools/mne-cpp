@@ -18,8 +18,8 @@
 #include <mne/mne/mne_bem_surface.h>
 #include <mne/core/epochs.h>
 #include <mne/mne/mne_named_matrix.h>
-#include <mne/mne/mne_cov_matrix.h>
-#include <mne/mne/mne_proj_op.h>
+#include <mne/inv/inv_cov_matrix.h>
+#include <mne/inv/inv_proj_op.h>
 #include <mne/mne/mne_ctf_comp_data.h>
 #include <mne/inv/inv_operator.h>
 
@@ -453,7 +453,7 @@ private slots:
     }
 
     //=========================================================================
-    // MNECovMatrix
+    // InvCovMatrix
     //=========================================================================
     void covMatrix_createDense()
     {
@@ -462,7 +462,7 @@ private slots:
         VectorXd cov(6);
         cov << 1, 0, 1, 0, 0, 1; // identity
 
-        auto cm = MNECovMatrix::create_dense(1, 3, names, cov);
+        auto cm = InvCovMatrix::create_dense(1, 3, names, cov);
         QVERIFY(cm != nullptr);
         QCOMPARE(cm->ncov, 3);
         QVERIFY(!cm->is_diag());
@@ -474,7 +474,7 @@ private slots:
         VectorXd diag(2);
         diag << 4.0, 9.0;
 
-        auto cm = MNECovMatrix::create_diag(1, 2, names, diag);
+        auto cm = InvCovMatrix::create_diag(1, 2, names, diag);
         QVERIFY(cm != nullptr);
         QVERIFY(cm->is_diag());
         QCOMPARE(cm->cov_diag.size(), (Eigen::Index)2);
@@ -486,7 +486,7 @@ private slots:
         VectorXd diag(2);
         diag << 2.0, 3.0;
 
-        auto cm = MNECovMatrix::create_diag(1, 2, names, diag);
+        auto cm = InvCovMatrix::create_diag(1, 2, names, diag);
         auto dup = cm->dup();
         QVERIFY(dup != nullptr);
         QCOMPARE(dup->ncov, 2);
@@ -494,17 +494,17 @@ private slots:
     }
 
     //=========================================================================
-    // MNEProjOp
+    // InvProjOp
     //=========================================================================
     void projOp_defaultCtor()
     {
-        MNEProjOp op;
+        InvProjOp op;
         QVERIFY(op.items.empty());
     }
 
     void projOp_addItem()
     {
-        MNEProjOp op;
+        InvProjOp op;
         StringList rows{"R1"};
         StringList cols{"CH1", "CH2", "CH3"};
         MatrixXf data(1, 3);
@@ -517,7 +517,7 @@ private slots:
 
     void projOp_dup()
     {
-        MNEProjOp op;
+        InvProjOp op;
         StringList rows{"R1"};
         StringList cols{"CH1", "CH2"};
         MatrixXf data(1, 2);
@@ -533,7 +533,7 @@ private slots:
 
     void projOp_freeProj()
     {
-        MNEProjOp op;
+        InvProjOp op;
         op.free_proj();
         QVERIFY(op.items.empty());
     }

@@ -14,7 +14,7 @@
  *
  * @ref mne::MNEProjData ports @c mneProjDataRec - the cached state
  * kept by the C raw-data path so projection vectors do not have to be
- * rebuilt for every buffer. It owns the active @ref mne::MNEProjOp, the
+ * rebuilt for every buffer. It owns the active @ref mne::InvProjOp, the
  * channel-name list it was assembled against and the dirty flag the C
  * tools used to invalidate the cache when the channel selection changed.
  */
@@ -51,7 +51,7 @@ class MNESurface;
 /**
  * Replaces *projData,projDataRec struct (mne_project_to_surface.c).
  *
- * @brief Auxiliary projection data computed from MNEProjOp for efficient repeated application.
+ * @brief Auxiliary projection data computed from InvProjOp for efficient repeated application.
  */
 class MNESHARED_EXPORT MNEProjData
 {

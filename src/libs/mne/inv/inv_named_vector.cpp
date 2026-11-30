@@ -3,12 +3,12 @@
  * SPDX-License-Identifier: BSD-3-Clause
  * Copyright (c) 2017-2026 MNE-CPP Authors
  *
- * @file     mne_named_vector.cpp
+ * @file     inv_named_vector.cpp
  * @author   Matti Hamalainen <msh@nmr.mgh.harvard.edu>;
  *           Christoph Dinh <christoph.dinh@mne-cpp.org>
  * @since    2.0.0
  * @date     January 2017
- * @brief    Implementation of @ref mne::MNENamedVector.
+ * @brief    Implementation of @ref mne::InvNamedVector.
  *
  * Implements constructors and the name-based lookup helpers; FIFF I/O is
  * handled by the surrounding matrix readers because named vectors are
@@ -19,7 +19,7 @@
 // INCLUDES
 //=============================================================================================================
 
-#include "mne_named_vector.h"
+#include "inv_named_vector.h"
 
 #include <mne/base/log.h>
 
@@ -41,7 +41,7 @@ using namespace mne;
 // DEFINE MEMBER METHODS
 //=============================================================================================================
 
-bool MNENamedVector::pick(std::span<const std::string> pick_names, bool require_all, Eigen::Ref<Eigen::VectorXf> res) const
+bool InvNamedVector::pick(std::span<const std::string> pick_names, bool require_all, Eigen::Ref<Eigen::VectorXf> res) const
 {
     if (names.empty()) {
         mne::Log::critical("No names present in vector. Cannot pick.");

@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: BSD-3-Clause
  * Copyright (c) 2017-2026 MNE-CPP Authors
  *
- * @file     mne_sss_data.h
+ * @file     inv_sss_data.h
  * @author   Christoph Dinh <christoph.dinh@mne-cpp.org>;
  *           Matti Hamalainen <msh@nmr.mgh.harvard.edu>;
  *           Gabriel Motta <gabrielbenmotta@gmail.com>;
@@ -13,7 +13,7 @@
  * @date     January 2017
  * @brief    Signal Space Separation (Maxwell filter) basis metadata stored alongside MEG raw data.
  *
- * @ref mne::MNESssData captures the inside/outside basis orders
+ * @ref mne::InvSssData captures the inside/outside basis orders
  * (@c LIn, @c LOut), the device-to-head transformation in effect at
  * the time of Maxwell filtering and the multipole moments computed by
  * MaxFilter. The information lives in @c FIFFB_SSS_INFO /
@@ -21,14 +21,14 @@
  * forward / inverse computations consistent with the SSS-filtered data.
  */
 
-#ifndef MNESSSDATA_H
-#define MNESSSDATA_H
+#ifndef INV_SSS_DATA_H
+#define INV_SSS_DATA_H
 
 //=============================================================================================================
 // INCLUDES
 //=============================================================================================================
 
-#include "mne_global.h"
+#include "inv_global.h"
 #include <mne/io/fiff/fiff_stream.h>
 
 //=============================================================================================================
@@ -70,14 +70,14 @@ namespace mne
  *
  * @snippet ex_mne_api/main.cpp mne_sss_data_usage
  */
-class MNESHARED_EXPORT MNESssData
+class INVSHARED_EXPORT InvSssData
 {
 public:
     //=========================================================================================================
     /**
      * Constructs the MNE SSS Data
      */
-    MNESssData();
+    InvSssData();
 
     //=========================================================================================================
     /**
@@ -86,13 +86,13 @@ public:
      *
      * @param[in] p_MneSssData   MNE SSS Data which should be copied.
      */
-    MNESssData(const MNESssData& p_MneSssData);
+    InvSssData(const InvSssData& p_MneSssData);
 
     //=========================================================================================================
     /**
      * Destroys the MNE SSS Data description
      */
-    ~MNESssData();
+    ~InvSssData();
 
     //=========================================================================================================
     /**
@@ -103,7 +103,7 @@ public:
      *
      * @return   The read SSS data.
      */
-    static std::unique_ptr<MNESssData> read(const std::filesystem::path& name);
+    static std::unique_ptr<InvSssData> read(const std::filesystem::path& name);
 
     //=========================================================================================================
     /**
@@ -115,7 +115,7 @@ public:
      *
      * @return   The read SSS data.
      */
-    static std::unique_ptr<MNESssData> read_from_node(mne::FiffStream& stream, const std::shared_ptr<mne::FiffDirNode>& start);
+    static std::unique_ptr<InvSssData> read_from_node(mne::FiffStream& stream, const std::shared_ptr<mne::FiffDirNode>& start);
 
     //=========================================================================================================
     /**
@@ -143,4 +143,4 @@ public:
 //=============================================================================================================
 } // NAMESPACE mne_mne
 
-#endif // MNESSSDATA_H
+#endif // INV_SSS_DATA_H

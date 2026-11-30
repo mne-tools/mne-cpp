@@ -56,6 +56,10 @@ set(SOURCES
     inv_deriv.cpp
     inv_deriv_set.cpp
     inv_sparse_named_matrix.cpp
+    inv_cov_matrix.cpp
+    inv_proj_op.cpp
+    inv_named_vector.cpp
+    inv_sss_data.cpp
 )
 
 set(HEADERS
@@ -117,6 +121,10 @@ set(HEADERS
     inv_deriv.h
     inv_deriv_set.h
     inv_sparse_named_matrix.h
+    inv_cov_matrix.h
+    inv_proj_op.h
+    inv_named_vector.h
+    inv_sss_data.h
 )
 
 add_library(${PROJECT_NAME} ${SOURCES} ${HEADERS})

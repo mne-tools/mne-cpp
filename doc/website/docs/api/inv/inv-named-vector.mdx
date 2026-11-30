@@ -1,18 +1,18 @@
 ---
-id: mne-named-vector
-title: "mne::MNENamedVector"
-sidebar_label: MNENamedVector
-sidebar_position: 40
+id: inv-named-vector
+title: "mne::InvNamedVector"
+sidebar_label: InvNamedVector
+sidebar_position: 74
 ---
 
-# MNENamedVector
+# InvNamedVector
 
-**Namespace:** `mne` &nbsp;·&nbsp; **Library:** MNE Library &nbsp;·&nbsp; **Source:** [`mne/mne_named_vector.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/mne/mne_named_vector.h)
+**Namespace:** `mne` &nbsp;·&nbsp; **Library:** Inverse Library &nbsp;·&nbsp; **Source:** [`inv/inv_named_vector.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/inv/inv_named_vector.h)
 
-`#include <mne/mne/mne_named_vector.h>`
+`#include <mne/inv/inv_named_vector.h>`
 
 ```cpp
-class mne::MNENamedVector
+class mne::InvNamedVector
 ```
 
 Named vector - vector specification with a channel list.
@@ -21,11 +21,11 @@ Named vector - vector specification with a channel list.
 
 ## Public Methods
 
-### MNENamedVector()
+### InvNamedVector()
 
 ---
 
-### ~MNENamedVector()
+### ~InvNamedVector()
 
 ---
 
@@ -52,7 +52,7 @@ Pick elements from this named vector by name matching, writing them into a resul
 
 ## Example
 
-No example of its own: Scratch record inside MNEProjOp::make_proj_bad that picks one projection vector onto the channel list; callers use MNEProjOp.
+No example of its own: Scratch record inside InvProjOp::make_proj_bad that picks one projection vector onto the channel list; callers use InvProjOp.
 
 It is exercised by:
 
@@ -84,7 +84,7 @@ mneRaw->pick_data_filt(&sel, mneRaw->first_samp + 2990, segment);
 const double eegFilt = segment(1, 0);
 
 // The file stores its 4 SSP projectors as inactive; make_projection switches them on
-std::unique_ptr<MNEProjOp> proj = MNEProjOp::make_projection({rawFile.fileName().toStdU16String()}, rawInfo.chInfo).value();
+std::unique_ptr<InvProjOp> proj = InvProjOp::make_projection({rawFile.fileName().toStdU16String()}, rawInfo.chInfo).value();
 proj->assign_channels(mneRaw->ch_names);
 const bool compiled = proj->make_proj();
 const Projection& firstItem = proj->items[0];

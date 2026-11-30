@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: BSD-3-Clause
  * Copyright (c) 2017-2026 MNE-CPP Authors
  *
- * @file     mne_proj_op.h
+ * @file     inv_proj_op.h
  * @author   Lorenz Esch <lorenz.esch@tu-ilmenau.de>;
  *           Matti Hamalainen <msh@nmr.mgh.harvard.edu>;
  *           Christoph Dinh <christoph.dinh@mne-cpp.org>
@@ -11,22 +11,22 @@
  * @date     January 2017
  * @brief    Composite SSP projection operator P = I - U U^T assembled from a list of @ref mne::Projection items.
  *
- * @ref mne::MNEProjOp is the operator form of the SSP machinery: it
+ * @ref mne::InvProjOp is the operator form of the SSP machinery: it
  * stacks the active projection vectors into an orthonormal basis and
  * applies the corresponding rank-one removal to sensor data, leadfields
  * or noise covariances. Used by the raw, evoked and forward paths to
  * keep all data products in the same projected subspace.
  */
 
-#ifndef MNEPROJOP_H
-#define MNEPROJOP_H
+#ifndef INV_PROJ_OP_H
+#define INV_PROJ_OP_H
 
 //=============================================================================================================
 // INCLUDES
 //=============================================================================================================
 
-#include "mne_global.h"
-#include "mne_named_matrix.h"
+#include "inv_global.h"
+#include <mne/mne/mne_named_matrix.h>
 #include <mne/base/error.h>
 #include <mne/core/named_matrix.h>
 #include <mne/core/projection.h>
@@ -58,21 +58,21 @@
 namespace mne
 {
 
-class MNECovMatrix;
+class InvCovMatrix;
 
 //=============================================================================================================
 /**
  * @brief Projection operator managing a set of linear projection items
  *        and the final compiled projector matrix.
  *
- * MNEProjOp aggregates zero or more @ref mne::Projection items, each holding a
+ * InvProjOp aggregates zero or more @ref mne::Projection items, each holding a
  * named matrix of projection vectors (MNE-C mneProjItem). When the operator is compiled
  * (make_projector), the individual items are orthogonalised into a single
  * dense projector stored in @ref proj_data.
  *
  * @snippet ex_mne_api/main.cpp mne_raw_data_usage
  */
-class MNESHARED_EXPORT MNEProjOp
+class INVSHARED_EXPORT InvProjOp
 {
 public:
     //=========================================================================================================
@@ -81,13 +81,13 @@ public:
      *
      * Creates an empty operator with no projection items.
      */
-    MNEProjOp();
+    InvProjOp();
 
     //=========================================================================================================
     /**
      * @brief Destructor.
      */
-    ~MNEProjOp();
+    ~InvProjOp();
 
     //=========================================================================================================
     /**
@@ -103,7 +103,7 @@ public:
      *
      * @param[in] from   Source operator whose items are copied.
      */
-    void combine(const MNEProjOp& from);
+    void combine(const InvProjOp& from);
 
     /**
      * @brief Add a projection item.
@@ -134,7 +134,7 @@ public:
      *
      * @return A newly allocated copy. Caller takes ownership.
      */
-    std::unique_ptr<MNEProjOp> dup() const;
+    std::unique_ptr<InvProjOp> dup() const;
 
     /**
      * @brief Create an average EEG reference projector.
@@ -146,7 +146,7 @@ public:
      *
      * @return A new projection operator, or nullptr if no EEG channels are found.
      */
-    static std::unique_ptr<MNEProjOp> create_average_eeg_ref(std::span<const mne::ChannelInfo> chs);
+    static std::unique_ptr<InvProjOp> create_average_eeg_ref(std::span<const mne::ChannelInfo> chs);
 
     /**
      * Count how many active projection vectors affect a given list of
@@ -191,7 +191,7 @@ public:
      * @return A populated projection operator (possibly with zero items),
      *         or NULL on error. Caller takes ownership.
      */
-    static std::unique_ptr<MNEProjOp> read_from_node(mne::FiffStream& stream,
+    static std::unique_ptr<InvProjOp> read_from_node(mne::FiffStream& stream,
                                                      const std::shared_ptr<mne::FiffDirNode>& start);
 
     /**
@@ -203,7 +203,7 @@ public:
      * @return The loaded projection operator, or NULL on error.
      *         Caller takes ownership.
      */
-    static std::unique_ptr<MNEProjOp> read(const std::filesystem::path& name);
+    static std::unique_ptr<InvProjOp> read(const std::filesystem::path& name);
 
     /**
      * @brief Load and combine SSP projection operators from files for the selected channels.
@@ -220,7 +220,7 @@ public:
      * @return The combined projection operator, nullptr when it would not affect
      *         any of @p chs, or the error of a file that cannot be read.
      */
-    [[nodiscard]] static mne::Expected<std::unique_ptr<MNEProjOp>> make_projection(const std::vector<std::filesystem::path>& projnames,
+    [[nodiscard]] static mne::Expected<std::unique_ptr<InvProjOp>> make_projection(const std::vector<std::filesystem::path>& projnames,
                                                                                    std::span<const mne::ChannelInfo> chs);
 
     /**
@@ -286,7 +286,7 @@ public:
      *
      * @return false if @p c is not over the assigned channels.
      */
-    [[nodiscard]] bool apply_cov(MNECovMatrix& c) const;
+    [[nodiscard]] bool apply_cov(InvCovMatrix& c) const;
 
 public:
     std::vector<mne::Projection> items;                                              /**< The projection items. */
@@ -297,4 +297,4 @@ public:
 
 } // NAMESPACE mne_mne
 
-#endif // MNEPROJOP_H
+#endif // INV_PROJ_OP_H

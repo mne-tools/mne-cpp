@@ -179,7 +179,7 @@ public:
     int nchan;                                  /**< Number of channels. */
     float highpass;                             /**< High-pass filter setting (Hz). */
     float lowpass;                              /**< Low-pass filter setting (Hz). */
-    std::unique_ptr<MNEProjOp> proj;            /**< SSP projection operator (may be @c nullptr). */
+    std::unique_ptr<InvProjOp> proj;            /**< SSP projection operator (may be @c nullptr). */
     std::unique_ptr<MNECTFCompDataSet> comp;    /**< Software gradient compensation data. */
     InvOperator* op;                            /**< Associated inverse operator (not owned). */
     MNENamedMatrix* fwd;                        /**< Forward operator for dipole fitting (not owned). */

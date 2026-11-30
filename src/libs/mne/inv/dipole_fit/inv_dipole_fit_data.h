@@ -35,8 +35,8 @@
 #include "../inv_global.h"
 #include "inv_dipole_forward.h"
 #include <mne/io/fiff/fiff_types.h>
-#include <mne/mne/mne_cov_matrix.h>
-#include <mne/mne/mne_proj_op.h>
+#include <mne/inv/inv_cov_matrix.h>
+#include <mne/inv/inv_proj_op.h>
 #include <mne/fwd/fwd_types.h>
 #include <mne/fwd/fwd_eeg_sphere_model.h>
 #include <mne/fwd/fwd_bem_model.h>
@@ -183,7 +183,7 @@ public:
      *
      * @return The noise-covariance matrix, or nullptr on error.
      */
-    static std::unique_ptr<mne::MNECovMatrix> ad_hoc_noise(mne::FwdCoilSet* meg,
+    static std::unique_ptr<mne::InvCovMatrix> ad_hoc_noise(mne::FwdCoilSet* meg,
                                                            mne::FwdCoilSet* eeg,
                                                            float grad_std,
                                                            float mag_std,
@@ -399,10 +399,10 @@ public:
     std::unique_ptr<dipoleFitFuncsRec> mag_dipole_funcs; /**< Functions to fit a magnetic dipole. */
 
     int fixed_noise;                               /**< Were fixed noise values used rather than a noise-covariance matrix read from a file. */
-    std::unique_ptr<mne::MNECovMatrix> noise_orig; /**< Noise covariance matrix (original, currently unused). */
-    std::unique_ptr<mne::MNECovMatrix> noise;      /**< Noise covariance matrix (weighted to take the selection into account). */
+    std::unique_ptr<mne::InvCovMatrix> noise_orig; /**< Noise covariance matrix (original, currently unused). */
+    std::unique_ptr<mne::InvCovMatrix> noise;      /**< Noise covariance matrix (weighted to take the selection into account). */
     int nave;                                      /**< How many averages does this correspond to? */
-    std::unique_ptr<mne::MNEProjOp> proj;          /**< The projection operator to use. */
+    std::unique_ptr<mne::InvProjOp> proj;          /**< The projection operator to use. */
     int column_norm;                               /**< What kind of column normalization to apply to the forward solution. */
     int fit_mag_dipoles;                           /**< Fit magnetic dipoles? */
     FitDipUserRec* user;                           /**< Non-owning pointer to dipole fit workspace (set during fit_one). */

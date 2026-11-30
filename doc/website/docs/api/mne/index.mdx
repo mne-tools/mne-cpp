@@ -30,8 +30,6 @@ flowchart TD
     subgraph Data["Data Containers"]
     end
     subgraph Projection["Projection & Correction"]
-        Proj[MNEProjOp]
-        Cov[MNECovMatrix]
         CTF[MNECTFCompDataSet]
     end
 
@@ -96,12 +94,9 @@ flowchart TD
 
 | Class | Description | MNE-Python | MNE-C |
 |---|---|---|---|
-| `MNEProjOp` | SSP projection operator of MNE-C: a list of `Projection` items compiled into a single-precision projector | `mne.read_proj()` | `mneLinspace` |
 | `MNEProjData` | Precomputed auxiliary projection data for efficient repeated application | Internal | — |
-| `MNECovMatrix` | Noise or source covariance with eigendecomposition, channel sub-selection, and whitening | `mne.Covariance` | `mneCovMatrix` |
 | `MNECTFCompData` | Single CTF compensation element (matrix + metadata) | `mne.Info['comps'][i]` | `mneCTFCompData` |
 | `MNECTFCompDataSet` | Collection of CTF compensation matrices | `apply_gradient_compensation()` | Multiple `mneCTFCompData` |
-| `MNESssData` | Maxwell filtering (SSS) data for gradiometer/magnetometer reduction | SSS via `maxwell_filter()` | `mneSssData` |
 
 ### Derivations & Channels
 
@@ -113,7 +108,6 @@ flowchart TD
 | Class | Description | MNE-Python | MNE-C |
 |---|---|---|---|
 | `MNENamedMatrix` | Dense matrix with labelled row and column names | Internal | `mneNamedMatrix` |
-| `MNENamedVector` | Vector with element names | Internal | `mneNamedVector` |
 
 ### Visualisation Helpers
 

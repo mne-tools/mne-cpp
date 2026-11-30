@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: BSD-3-Clause
  * Copyright (c) 2017-2026 MNE-CPP Authors
  *
- * @file     mne_cov_matrix.cpp
+ * @file     inv_cov_matrix.cpp
  * @author   Christoph Dinh <christoph.dinh@mne-cpp.org>;
  *           Matti Hamalainen <msh@nmr.mgh.harvard.edu>;
  *           Andreas Griesshammer <ag@fieldlineinc.com>;
@@ -13,7 +13,7 @@
  *           Lars Debor <Lars.Debor@tu-ilmenau.de>
  * @since    0.1.0
  * @date     January 2017
- * @brief    Implementation of @ref mne::MNECovMatrix.
+ * @brief    Implementation of @ref mne::InvCovMatrix.
  *
  * Provides the constructors, eigen-decomposition cache and FIFF read/write
  * helpers that round-trip the @c FIFFB_MNE_COV block exactly the way the
@@ -24,10 +24,10 @@
 // INCLUDES
 //=============================================================================================================
 
-#include "mne_cov_matrix.h"
+#include "inv_cov_matrix.h"
 
-#include "mne_sss_data.h"
-#include "mne_proj_op.h"
+#include "inv_sss_data.h"
+#include "inv_proj_op.h"
 #include <mne/base/log.h>
 #include <mne/io/fiff/fiff_sparse_matrix.h>
 #include <mne/core/channel_info.h>
@@ -113,7 +113,7 @@ int mne_decompose_eigen(const VectorXd& mat,
 // DEFINE MEMBER METHODS
 //=============================================================================================================
 
-MNECovMatrix::MNECovMatrix(int p_kind,
+InvCovMatrix::InvCovMatrix(int p_kind,
                            int p_ncov,
                            const StringList& p_names,
                            const VectorXd& p_cov,
@@ -135,13 +135,13 @@ MNECovMatrix::MNECovMatrix(int p_kind,
 
 //=============================================================================================================
 
-MNECovMatrix::~MNECovMatrix()
+InvCovMatrix::~InvCovMatrix()
 {
 }
 
 //=============================================================================================================
 
-std::unique_ptr<MNECovMatrix> MNECovMatrix::read(const std::filesystem::path& name, int kind)
+std::unique_ptr<InvCovMatrix> InvCovMatrix::read(const std::filesystem::path& name, int kind)
 {
     FiffStream stream(name);
 
@@ -160,13 +160,13 @@ std::unique_ptr<MNECovMatrix> MNECovMatrix::read(const std::filesystem::path& na
     StringList bads;
     int ncov = 0;
     int nfree = 1;
-    std::unique_ptr<MNECovMatrix> res;
+    std::unique_ptr<InvCovMatrix> res;
 
     int k, p, nn;
     const float* f;
     const double* d;
-    std::unique_ptr<MNEProjOp> op;
-    std::unique_ptr<MNESssData> sss;
+    std::unique_ptr<InvProjOp> op;
+    std::unique_ptr<InvSssData> sss;
 
     if (!stream.open())
         return nullptr;
@@ -287,7 +287,7 @@ std::unique_ptr<MNECovMatrix> MNECovMatrix::read(const std::filesystem::path& na
         /*
          * Read the optional projection operator
          */
-        op = MNEProjOp::read_from_node(stream, nodes[k]);
+        op = InvProjOp::read_from_node(stream, nodes[k]);
         if (!op) {
             stream.close();
             return nullptr;
@@ -295,7 +295,7 @@ std::unique_ptr<MNECovMatrix> MNECovMatrix::read(const std::filesystem::path& na
         /*
          * Read the optional SSS data
          */
-        sss = MNESssData::read_from_node(stream, nodes[k]);
+        sss = InvSssData::read_from_node(stream, nodes[k]);
         if (!sss) {
             stream.close();
             return nullptr;
@@ -312,7 +312,7 @@ std::unique_ptr<MNECovMatrix> MNECovMatrix::read(const std::filesystem::path& na
     else if (cov_diag.size() > 0)
         res = create_diag(kind, ncov, names, cov_diag);
     else {
-        mne::Log::critical("MNECovMatrix::read : covariance matrix data is not defined.");
+        mne::Log::critical("InvCovMatrix::read : covariance matrix data is not defined.");
         stream.close();
         return nullptr;
     }
@@ -343,7 +343,7 @@ std::unique_ptr<MNECovMatrix> MNECovMatrix::read(const std::filesystem::path& na
 
 //=============================================================================================================
 
-std::unique_ptr<MNECovMatrix> MNECovMatrix::dup() const
+std::unique_ptr<InvCovMatrix> InvCovMatrix::dup() const
 {
     auto res = cov_diag.size() > 0
         ? create(kind, ncov, names, VectorXd(), VectorXd(cov_diag))
@@ -357,21 +357,21 @@ std::unique_ptr<MNECovMatrix> MNECovMatrix::dup() const
     res->bads = bads;
     res->proj = proj ? proj->dup() : nullptr;
     if (sss)
-        res->sss = std::make_unique<MNESssData>(*sss);
+        res->sss = std::make_unique<InvSssData>(*sss);
 
     return res;
 }
 
 //=============================================================================================================
 
-int MNECovMatrix::is_diag() const
+int InvCovMatrix::is_diag() const
 {
     return cov_diag.size() > 0;
 }
 
 //=============================================================================================================
 
-int MNECovMatrix::add_inv()
+int InvCovMatrix::add_inv()
 /*
           * Calculate the inverse square roots for whitening
           */
@@ -395,7 +395,7 @@ int MNECovMatrix::add_inv()
 
 //=============================================================================================================
 
-int MNECovMatrix::condition(float rank_threshold, int use_rank)
+int InvCovMatrix::condition(float rank_threshold, int use_rank)
 {
     VectorXd scale_vec;
     VectorXd cov_local;
@@ -519,7 +519,7 @@ int MNECovMatrix::condition(float rank_threshold, int use_rank)
 
 //=============================================================================================================
 
-int MNECovMatrix::decompose_eigen_small(float p_small, int use_rank)
+int InvCovMatrix::decompose_eigen_small(float p_small, int use_rank)
 /*
           * Do the eigenvalue decomposition
           */
@@ -584,7 +584,7 @@ int MNECovMatrix::decompose_eigen_small(float p_small, int use_rank)
 
 //=============================================================================================================
 
-int MNECovMatrix::decompose_eigen()
+int InvCovMatrix::decompose_eigen()
 
 {
     return decompose_eigen_small(-1.0, -1);
@@ -592,7 +592,7 @@ int MNECovMatrix::decompose_eigen()
 
 //=============================================================================================================
 
-int MNECovMatrix::lt_packed_index(int j, int k)
+int InvCovMatrix::lt_packed_index(int j, int k)
 
 {
     if (j >= k)
@@ -603,7 +603,7 @@ int MNECovMatrix::lt_packed_index(int j, int k)
 
 //=============================================================================================================
 
-int MNECovMatrix::classify_channels(const std::vector<ChannelInfo>& chs, int nchan)
+int InvCovMatrix::classify_channels(const std::vector<ChannelInfo>& chs, int nchan)
 {
     int k, p;
     ChannelInfo ch;
@@ -634,7 +634,7 @@ int MNECovMatrix::classify_channels(const std::vector<ChannelInfo>& chs, int nch
 
 //=============================================================================================================
 
-int MNECovMatrix::whiten_vector(Eigen::Ref<Eigen::VectorXf> data, Eigen::Ref<Eigen::VectorXf> whitened_data, int nchan) const
+int InvCovMatrix::whiten_vector(Eigen::Ref<Eigen::VectorXf> data, Eigen::Ref<Eigen::VectorXf> whitened_data, int nchan) const
 {
     if (ncov != nchan) {
         mne::Log::warning("Incompatible covariance matrix. Cannot whiten the data.");
@@ -658,7 +658,7 @@ int MNECovMatrix::whiten_vector(Eigen::Ref<Eigen::VectorXf> data, Eigen::Ref<Eig
 
 //=============================================================================================================
 
-void MNECovMatrix::regularize(const Eigen::Vector3f& regs)
+void InvCovMatrix::regularize(const Eigen::Vector3f& regs)
 {
     int j;
     float sums[3], nn[3];
@@ -699,7 +699,7 @@ void MNECovMatrix::regularize(const Eigen::Vector3f& regs)
 
 //=============================================================================================================
 
-void MNECovMatrix::revert_to_diag()
+void InvCovMatrix::revert_to_diag()
 {
     int k, p;
     if (cov.size() == 0)
@@ -719,7 +719,7 @@ void MNECovMatrix::revert_to_diag()
 
 //=============================================================================================================
 
-std::unique_ptr<MNECovMatrix> MNECovMatrix::pick_chs_omit(std::span<const std::string> new_names,
+std::unique_ptr<InvCovMatrix> InvCovMatrix::pick_chs_omit(std::span<const std::string> new_names,
                                                           bool omit_meg_eeg,
                                                           std::span<const ChannelInfo> chs) const
 {
@@ -729,7 +729,7 @@ std::unique_ptr<MNECovMatrix> MNECovMatrix::pick_chs_omit(std::span<const std::s
     Eigen::VectorXd cov_diag_local;
     StringList picked_names;
     int from, to;
-    std::unique_ptr<MNECovMatrix> res;
+    std::unique_ptr<InvCovMatrix> res;
 
     if (new_ncov == 0) {
         mne::Log::critical("No channels specified for picking in pick_chs_omit");
@@ -802,11 +802,11 @@ std::unique_ptr<MNECovMatrix> MNECovMatrix::pick_chs_omit(std::span<const std::s
         }
     }
 
-    res = MNECovMatrix::create(kind, new_ncov, picked_names, cov_local, cov_diag_local);
+    res = InvCovMatrix::create(kind, new_ncov, picked_names, cov_local, cov_diag_local);
 
     res->bads = bads;
     res->proj = proj ? proj->dup() : nullptr;
-    res->sss = sss ? std::make_unique<MNESssData>(*sss) : nullptr;
+    res->sss = sss ? std::make_unique<InvSssData>(*sss) : nullptr;
 
     if (ch_class.size() > 0) {
         res->ch_class.resize(res->ncov);

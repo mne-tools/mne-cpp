@@ -29,9 +29,10 @@
 #include <mne/core/raw.h>
 
 #include <mne/mne/mne.h>
+#include <mne/inv/inv_proj_op.h>
 #include <mne/inv/inv_cortical_map.h>
 #include <mne/inv/inv_mne_data.h>
-#include <mne/mne/mne_cov_matrix.h>
+#include <mne/inv/inv_cov_matrix.h>
 #include <mne/mne/mne_forward_solution.h>
 #include <mne/inv/inv_operator.h>
 #include <mne/mne/mne_named_matrix.h>
@@ -545,14 +546,14 @@ private slots:
         QCOMPARE(picked->ncol(), 1);
     }
 
-    // ── MNECovMatrix additional ─────────────────────────────────────────────
+    // ── InvCovMatrix additional ─────────────────────────────────────────────
 
     void testCovMatrixClassifyChannels()
     {
         if (!QFile::exists(m_sCovFile) || !QFile::exists(m_sRawFile))
             QSKIP("Data not found");
 
-        auto cov = MNECovMatrix::read(m_sCovFile.toStdU16String(), FIFFV_MNE_NOISE_COV);
+        auto cov = InvCovMatrix::read(m_sCovFile.toStdU16String(), FIFFV_MNE_NOISE_COV);
         QVERIFY(cov != nullptr);
 
         Raw raw = read_raw_fif(m_sRawFile.toStdString()).value();
@@ -566,7 +567,7 @@ private slots:
         if (!QFile::exists(m_sCovFile))
             QSKIP("Cov file not found");
 
-        auto cov = MNECovMatrix::read(m_sCovFile.toStdU16String(), FIFFV_MNE_NOISE_COV);
+        auto cov = InvCovMatrix::read(m_sCovFile.toStdU16String(), FIFFV_MNE_NOISE_COV);
         QVERIFY(cov != nullptr);
 
         if (!QFile::exists(m_sRawFile))
@@ -585,7 +586,7 @@ private slots:
         StringList names = {"ch1", "ch2", "ch3"};
         Eigen::VectorXd diag(3);
         diag << 1.0, 2.0, 3.0;
-        auto cov = MNECovMatrix::create_diag(FIFFV_MNE_NOISE_COV, 3, names, diag);
+        auto cov = InvCovMatrix::create_diag(FIFFV_MNE_NOISE_COV, 3, names, diag);
 
         int rc = cov->add_inv();
         QCOMPARE(rc, 0);
@@ -596,7 +597,7 @@ private slots:
         if (!QFile::exists(m_sCovFile) || !QFile::exists(m_sRawFile))
             QSKIP("Data not found");
 
-        auto cov = MNECovMatrix::read(m_sCovFile.toStdU16String(), FIFFV_MNE_NOISE_COV);
+        auto cov = InvCovMatrix::read(m_sCovFile.toStdU16String(), FIFFV_MNE_NOISE_COV);
         QVERIFY(cov != nullptr);
 
         Raw raw = read_raw_fif(m_sRawFile.toStdString()).value();

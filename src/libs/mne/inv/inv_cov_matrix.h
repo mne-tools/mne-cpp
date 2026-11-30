@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: BSD-3-Clause
  * Copyright (c) 2017-2026 MNE-CPP Authors
  *
- * @file     mne_cov_matrix.h
+ * @file     inv_cov_matrix.h
  * @author   Christoph Dinh <christoph.dinh@mne-cpp.org>;
  *           Matti Hamalainen <msh@nmr.mgh.harvard.edu>;
  *           Gabriel Motta <gabrielbenmotta@gmail.com>;
@@ -12,7 +12,7 @@
  * @date     January 2017
  * @brief    Legacy MNE-C noise covariance container preserved for cross-toolchain compatibility.
  *
- * @ref mne::MNECovMatrix mirrors the @c mneCovMatrixRec struct of the
+ * @ref mne::InvCovMatrix mirrors the @c mneCovMatrixRec struct of the
  * original MNE C tooling: a dense or diagonal noise covariance kept as a
  * vector plus eigen-decomposition, used internally by routines ported
  * verbatim from @c mne_inverse_operator. New code should prefer
@@ -20,14 +20,14 @@
  * translated without rewriting their algebra.
  */
 
-#ifndef MNECOVMATRIX_H
-#define MNECOVMATRIX_H
+#ifndef INV_COV_MATRIX_H
+#define INV_COV_MATRIX_H
 
 //=============================================================================================================
 // INCLUDES
 //=============================================================================================================
 
-#include "mne_global.h"
+#include "inv_global.h"
 #include <mne/core/channel_info.h>
 
 //=============================================================================================================
@@ -47,7 +47,7 @@
 #include <span>
 
 /**
- * Channel-type classification constants for the ch_class field in MNECovMatrix.
+ * Channel-type classification constants for the ch_class field in InvCovMatrix.
  */
 inline constexpr auto MNE_COV_CH_UNKNOWN = -1; /**< Unknown channel type. */
 inline constexpr auto MNE_COV_CH_MEG_MAG = 0;  /**< Axial gradiometer or magnetometer [T]. */
@@ -74,8 +74,8 @@ namespace mne
 // mne FORWARD DECLARATIONS
 //=============================================================================================================
 
-class MNEProjOp;
-class MNESssData;
+class InvProjOp;
+class InvSssData;
 
 //=============================================================================================================
 /**
@@ -87,7 +87,7 @@ class MNESssData;
  *
  * @snippet ex_mne_api/main.cpp mne_cov_matrix_usage
  */
-class MNESHARED_EXPORT MNECovMatrix
+class INVSHARED_EXPORT InvCovMatrix
 {
 public:
     //=========================================================================================================
@@ -101,13 +101,13 @@ public:
      * @param[in] p_cov_diag    Diagonal data (may be empty).
      * @param[in] p_cov_sparse  Sparse covariance data (may be nullptr).
      */
-    MNECovMatrix(int p_kind, int p_ncov, const StringList& p_names, const Eigen::VectorXd& p_cov, const Eigen::VectorXd& p_cov_diag, mne::FiffSparseMatrix* p_cov_sparse);
+    InvCovMatrix(int p_kind, int p_ncov, const StringList& p_names, const Eigen::VectorXd& p_cov, const Eigen::VectorXd& p_cov_diag, mne::FiffSparseMatrix* p_cov_sparse);
 
     //=========================================================================================================
     /**
      * Destructor.
      */
-    ~MNECovMatrix();
+    ~InvCovMatrix();
 
     //=========================================================================================================
     /**
@@ -116,7 +116,7 @@ public:
      *
      * @return A newly allocated copy.
      */
-    std::unique_ptr<MNECovMatrix> dup() const;
+    std::unique_ptr<InvCovMatrix> dup() const;
 
     //=========================================================================================================
     /**
@@ -129,12 +129,12 @@ public:
      *
      * @return A new covariance matrix.
      */
-    static std::unique_ptr<MNECovMatrix> create_dense(int kind,
+    static std::unique_ptr<InvCovMatrix> create_dense(int kind,
                                                       int ncov,
                                                       const StringList& names,
                                                       const Eigen::VectorXd& cov)
     {
-        return std::unique_ptr<MNECovMatrix>(new MNECovMatrix(kind, ncov, names, cov, Eigen::VectorXd(), nullptr));
+        return std::unique_ptr<InvCovMatrix>(new InvCovMatrix(kind, ncov, names, cov, Eigen::VectorXd(), nullptr));
     }
 
     //=========================================================================================================
@@ -148,12 +148,12 @@ public:
      *
      * @return A new covariance matrix.
      */
-    static std::unique_ptr<MNECovMatrix> create_diag(int kind,
+    static std::unique_ptr<InvCovMatrix> create_diag(int kind,
                                                      int ncov,
                                                      const StringList& names,
                                                      const Eigen::VectorXd& cov_diag)
     {
-        return std::unique_ptr<MNECovMatrix>(new MNECovMatrix(kind, ncov, names, Eigen::VectorXd(), cov_diag, nullptr));
+        return std::unique_ptr<InvCovMatrix>(new InvCovMatrix(kind, ncov, names, Eigen::VectorXd(), cov_diag, nullptr));
     }
 
     //=========================================================================================================
@@ -167,12 +167,12 @@ public:
      *
      * @return A new covariance matrix.
      */
-    static std::unique_ptr<MNECovMatrix> create_sparse(int kind,
+    static std::unique_ptr<InvCovMatrix> create_sparse(int kind,
                                                        int ncov,
                                                        const StringList& names,
                                                        mne::FiffSparseMatrix* cov_sparse)
     {
-        return std::unique_ptr<MNECovMatrix>(new MNECovMatrix(kind, ncov, names, Eigen::VectorXd(), Eigen::VectorXd(), cov_sparse));
+        return std::unique_ptr<InvCovMatrix>(new InvCovMatrix(kind, ncov, names, Eigen::VectorXd(), Eigen::VectorXd(), cov_sparse));
     }
 
     //=========================================================================================================
@@ -187,13 +187,13 @@ public:
      *
      * @return A new covariance matrix.
      */
-    static std::unique_ptr<MNECovMatrix> create(int kind,
+    static std::unique_ptr<InvCovMatrix> create(int kind,
                                                 int ncov,
                                                 const StringList& names,
                                                 const Eigen::VectorXd& cov,
                                                 const Eigen::VectorXd& cov_diag)
     {
-        return std::unique_ptr<MNECovMatrix>(new MNECovMatrix(kind, ncov, names, cov, cov_diag, nullptr));
+        return std::unique_ptr<InvCovMatrix>(new InvCovMatrix(kind, ncov, names, cov, cov_diag, nullptr));
     }
 
     //=========================================================================================================
@@ -205,7 +205,7 @@ public:
      *
      * @return The covariance matrix, or nullptr on failure.
      */
-    static std::unique_ptr<MNECovMatrix> read(const std::filesystem::path& name, int kind);
+    static std::unique_ptr<InvCovMatrix> read(const std::filesystem::path& name, int kind);
 
     //=========================================================================================================
     /**
@@ -323,7 +323,7 @@ public:
      *
      * @return A new covariance matrix with only the selected channels, or nullptr on error.
      */
-    std::unique_ptr<MNECovMatrix> pick_chs_omit(std::span<const std::string> new_names,
+    std::unique_ptr<InvCovMatrix> pick_chs_omit(std::span<const std::string> new_names,
                                                 bool omit_meg_eeg,
                                                 std::span<const mne::ChannelInfo> chs = {}) const;
 
@@ -339,8 +339,8 @@ public:
     Eigen::VectorXd lambda;                                                      /**< Eigenvalues of the covariance matrix. */
     Eigen::VectorXd inv_lambda;                                                  /**< Inverse square-roots of eigenvalues (for whitening). */
     Eigen::Matrix<float, Eigen::Dynamic, Eigen::Dynamic, Eigen::RowMajor> eigen; /**< Eigenvectors of the covariance matrix (nzero columns removed). */
-    std::unique_ptr<MNEProjOp> proj;                                             /**< The projection operator active when this matrix was computed. */
-    std::unique_ptr<MNESssData> sss;                                             /**< SSS data from the associated raw data file. */
+    std::unique_ptr<InvProjOp> proj;                                             /**< The projection operator active when this matrix was computed. */
+    std::unique_ptr<InvSssData> sss;                                             /**< SSS data from the associated raw data file. */
     Eigen::VectorXi ch_class;                                                    /**< Per-channel type classification for regularization (MEG grad, MEG mag, EEG). */
     StringList bads;                                                             /**< Channel names designated bad during computation. */
 };
@@ -350,4 +350,4 @@ public:
 //=============================================================================================================
 } // NAMESPACE mne_mne
 
-#endif // MNECOVMATRIX_H
+#endif // INV_COV_MATRIX_H

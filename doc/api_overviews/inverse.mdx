@@ -114,6 +114,10 @@ Reference: Dinh et al. (2021). *Contextual Minimum-Norm Estimates (CMNE): A Deep
 | `InvEvent` | Single trigger/stimulus event marker with sample, before, and after values | Event tuple | `mneEvent` |
 | `InvEventList` | Ordered collection of event markers | `mne.read_events()` results | Multiple `mneEvent` |
 | `InvFilterDef` | Filter definition (highpass, lowpass, notch parameters) | Filter specs | `mneFilterDef` |
+| `InvProjOp` | SSP projection operator of MNE-C: a list of `Projection` items compiled into a single-precision projector | `mne.read_proj()` | `mneLinspace` |
+| `InvCovMatrix` | Noise or source covariance with eigendecomposition, channel sub-selection, and whitening | `mne.Covariance` | `mneCovMatrix` |
+| `InvSssData` | Maxwell filtering (SSS) data for gradiometer/magnetometer reduction | SSS via `maxwell_filter()` | `mneSssData` |
+| `InvNamedVector` | Vector with element names | Internal | `mneNamedVector` |
 
 ## Doxygen Reference
 

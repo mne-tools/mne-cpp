@@ -3,14 +3,14 @@
  * SPDX-License-Identifier: BSD-3-Clause
  * Copyright (c) 2017-2026 MNE-CPP Authors
  *
- * @file     mne_sss_data.cpp
+ * @file     inv_sss_data.cpp
  * @author   Christoph Dinh <christoph.dinh@mne-cpp.org>;
  *           Matti Hamalainen <msh@nmr.mgh.harvard.edu>;
  *           Gabriel Motta <gabrielbenmotta@gmail.com>;
  *           Lorenz Esch <lorenz.esch@tu-ilmenau.de>
  * @since    0.1.0
  * @date     January 2017
- * @brief    Implementation of @ref mne::MNESssData.
+ * @brief    Implementation of @ref mne::InvSssData.
  *
  * Implements FIFF read of the @c FIFFB_SSS_INFO sub-blocks, parsing the
  * @c FIFF_SSS_FRAME, @c FIFF_SSS_JOB, @c FIFF_SSS_ORD_IN /
@@ -21,7 +21,7 @@
 // INCLUDES
 //=============================================================================================================
 
-#include "mne_sss_data.h"
+#include "inv_sss_data.h"
 
 #include <mne/base/log.h>
 #include <mne/io/fiff/fiff_file.h>
@@ -54,7 +54,7 @@ using namespace mne;
 // DEFINE MEMBER METHODS
 //=============================================================================================================
 
-MNESssData::MNESssData()
+InvSssData::InvSssData()
 : job(FIFFV_SSS_JOB_NOTHING)
 , coord_frame(FIFFV_COORD_UNKNOWN)
 , nchan(0)
@@ -70,7 +70,7 @@ MNESssData::MNESssData()
 
 //=============================================================================================================
 
-MNESssData::MNESssData(const MNESssData& p_MneSssData)
+InvSssData::InvSssData(const InvSssData& p_MneSssData)
 : job(p_MneSssData.job)
 , coord_frame(p_MneSssData.coord_frame)
 , nchan(p_MneSssData.nchan)
@@ -87,15 +87,15 @@ MNESssData::MNESssData(const MNESssData& p_MneSssData)
 
 //=============================================================================================================
 
-MNESssData::~MNESssData() = default;
+InvSssData::~InvSssData() = default;
 
 //=============================================================================================================
 
-std::unique_ptr<MNESssData> MNESssData::read(const std::filesystem::path& name)
+std::unique_ptr<InvSssData> InvSssData::read(const std::filesystem::path& name)
 {
     FiffStream stream(name);
 
-    std::unique_ptr<MNESssData> s;
+    std::unique_ptr<InvSssData> s;
 
     if (stream.open())
         s = read_from_node(stream, stream.dirtree());
@@ -106,9 +106,9 @@ std::unique_ptr<MNESssData> MNESssData::read(const std::filesystem::path& name)
 
 //=============================================================================================================
 
-std::unique_ptr<MNESssData> MNESssData::read_from_node(FiffStream& stream, const std::shared_ptr<FiffDirNode>& start)
+std::unique_ptr<InvSssData> InvSssData::read_from_node(FiffStream& stream, const std::shared_ptr<FiffDirNode>& start)
 {
-    auto s = std::make_unique<MNESssData>();
+    auto s = std::make_unique<InvSssData>();
     std::vector<std::shared_ptr<FiffDirNode>> sss;
     std::shared_ptr<FiffDirNode> node;
     std::optional<FiffTag> t_pTag;
@@ -230,7 +230,7 @@ const char* mne_coord_frame_name_1(int frame)
 
 //=============================================================================================================
 
-void MNESssData::print(std::ostream& out) const
+void InvSssData::print(std::ostream& out) const
 {
     int j, p, q, n;
 

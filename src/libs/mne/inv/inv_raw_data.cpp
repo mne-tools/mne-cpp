@@ -1302,7 +1302,7 @@ InvRawData* InvRawData::open_file_comp(const std::filesystem::path& name,
     /*
        * SSS data
        */
-    data->sss = MNESssData::read(name);
+    data->sss = InvSssData::read(name);
     if (data->sss && data->sss->job != FIFFV_SSS_JOB_NOTHING && data->sss->comp_info.size() > 0) {
         mne::Log::info("SSS data read from {} :\n", data->filename);
         std::ostringstream report;

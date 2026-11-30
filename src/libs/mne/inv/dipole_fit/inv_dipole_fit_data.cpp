@@ -36,7 +36,7 @@
 #include <mne/base/log.h>
 #include <mne/inv/inv_meas_data.h>
 #include <mne/inv/inv_meas_data_set.h>
-#include <mne/mne/mne_cov_matrix.h>
+#include <mne/inv/inv_cov_matrix.h>
 #include <mne/io/fiff/fiff_stream.h>
 #include <mne/core/info.h>
 #include <mne/core/transform.h>
@@ -256,7 +256,7 @@ int InvDipoleFitData::setup_forward_model(InvDipoleFitData* d, MNECTFCompDataSet
 /**
  * @brief Specify constant ad-hoc noise standard deviations for MEG and EEG channels.
  */
-std::unique_ptr<MNECovMatrix> InvDipoleFitData::ad_hoc_noise(FwdCoilSet* meg, FwdCoilSet* eeg, float grad_std, float mag_std, float eeg_std)
+std::unique_ptr<InvCovMatrix> InvDipoleFitData::ad_hoc_noise(FwdCoilSet* meg, FwdCoilSet* eeg, float grad_std, float mag_std, float eeg_std)
 {
     int nchan;
     Eigen::VectorXd stds;
@@ -296,7 +296,7 @@ std::unique_ptr<MNECovMatrix> InvDipoleFitData::ad_hoc_noise(FwdCoilSet* meg, Fw
         }
     }
     names = ch_names;
-    return MNECovMatrix::create(FIFFV_MNE_NOISE_COV, nchan, names, Eigen::VectorXd(), stds);
+    return InvCovMatrix::create(FIFFV_MNE_NOISE_COV, nchan, names, Eigen::VectorXd(), stds);
 }
 
 //=============================================================================================================
@@ -458,7 +458,7 @@ int InvDipoleFitData::select_dipole_fit_noise_cov(InvDipoleFitData* f,
             if (f->noise->cov.size() > 0) {
                 for (j = 0; j < f->noise->ncov; j++)
                     for (k = 0; k <= j; k++) {
-                        f->noise->cov[MNECovMatrix::lt_packed_index(j, k)] *= static_cast<double>(w[j]) * w[k];
+                        f->noise->cov[InvCovMatrix::lt_packed_index(j, k)] *= static_cast<double>(w[j]) * w[k];
                     }
             } else {
                 for (j = 0; j < f->noise->ncov; j++) {
@@ -505,7 +505,7 @@ InvDipoleFitData* InvDipoleFitData::setup_dipole_fit_data(const std::string& mri
     StringList file_bads;
     int file_nbad = 0;
     int coord_frame = FIFFV_COORD_HEAD;
-    std::unique_ptr<MNECovMatrix> cov;
+    std::unique_ptr<InvCovMatrix> cov;
     std::unique_ptr<FwdCoilSet> templates;
     std::unique_ptr<MNECTFCompDataSet> comp_data;
     std::unique_ptr<FwdCoilSet> comp_coils;
@@ -683,7 +683,7 @@ InvDipoleFitData* InvDipoleFitData::setup_dipole_fit_data(const std::string& mri
     projPaths.reserve(projnames.size());
     for (const std::string& projname : projnames)
         projPaths.emplace_back(mne::path_from_utf8(projname));
-    auto projection = MNEProjOp::make_projection(projPaths, std::span(res->chs).first(static_cast<std::size_t>(res->nmeg) + static_cast<std::size_t>(res->neeg)));
+    auto projection = InvProjOp::make_projection(projPaths, std::span(res->chs).first(static_cast<std::size_t>(res->nmeg) + static_cast<std::size_t>(res->neeg)));
     if (!projection) {
         mne::Log::critical("{}", projection.error().what());
         return nullptr;
@@ -707,7 +707,7 @@ InvDipoleFitData* InvDipoleFitData::setup_dipole_fit_data(const std::string& mri
         * Noise covariance
         */
     if (!noisename.empty()) {
-        if ((cov = MNECovMatrix::read(mne::path_from_utf8(noisename), FIFFV_MNE_SENSOR_COV)) == nullptr)
+        if ((cov = InvCovMatrix::read(mne::path_from_utf8(noisename), FIFFV_MNE_SENSOR_COV)) == nullptr)
             return nullptr;
         mne::Log::info("Read a {} noise-covariance matrix from {}", cov->cov_diag.size() > 0 ? "diagonal" : "full", noisename);
     } else {

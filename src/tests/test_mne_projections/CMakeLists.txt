@@ -20,6 +20,7 @@ target_link_libraries(${PROJECT_NAME} PRIVATE
     mne_base
     mne_io
     mne_mne
+    mne_inv
 )
 
 mne_add_test(${PROJECT_NAME}

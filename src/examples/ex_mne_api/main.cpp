@@ -35,7 +35,7 @@
 #include <mne/mne/mne_bem.h>
 #include <mne/mne/mne_bem_surface.h>
 #include <mne/inv/inv_ch_selection.h>
-#include <mne/mne/mne_cov_matrix.h>
+#include <mne/inv/inv_cov_matrix.h>
 #include <mne/mne/mne_ctf_comp_data.h>
 #include <mne/mne/mne_ctf_comp_data_set.h>
 #include <mne/inv/inv_deriv.h>
@@ -54,7 +54,7 @@
 #include <mne/mne/mne_msh_display_surface.h>
 #include <mne/mne/mne_msh_display_surface_set.h>
 #include <mne/mne/mne_named_matrix.h>
-#include <mne/mne/mne_proj_op.h>
+#include <mne/inv/inv_proj_op.h>
 #include <mne/mne/mne_project_to_surface.h>
 #include <mne/inv/inv_raw_buf_def.h>
 #include <mne/inv/inv_raw_data.h>
@@ -62,7 +62,7 @@
 #include <mne/mne/mne_source_space.h>
 #include <mne/mne/mne_source_spaces.h>
 #include <mne/inv/inv_sparse_named_matrix.h>
-#include <mne/mne/mne_sss_data.h>
+#include <mne/inv/inv_sss_data.h>
 #include <mne/mne/mne_surface.h>
 #include <mne/base/log.h>
 #include <mne/viz/brain/brain_snapshot.h>
@@ -466,7 +466,7 @@ int main(int argc, char* argv[])
     const double eegFilt = segment(1, 0);
 
     // The file stores its 4 SSP projectors as inactive; make_projection switches them on
-    std::unique_ptr<MNEProjOp> proj = MNEProjOp::make_projection({rawFile.fileName().toStdU16String()}, rawInfo.chInfo).value();
+    std::unique_ptr<InvProjOp> proj = InvProjOp::make_projection({rawFile.fileName().toStdU16String()}, rawInfo.chInfo).value();
     proj->assign_channels(mneRaw->ch_names);
     const bool compiled = proj->make_proj();
     const Projection& firstItem = proj->items[0];
@@ -481,7 +481,7 @@ int main(int argc, char* argv[])
     ok &= expect(sel.pick.minCoeff() >= 0 && near(eegRaw, -1.0122332562412516e-09, 1e-5) && near(eegProj, -4.107782047805238e-10, 1e-4) && near(eegFilt, -1.064022285676407e-09, 1e-3),
                  "InvChSelection/InvFilterDef: plain, projected and filtered reads match mne");
     ok &= expect(compiled && mneRaw->proj->items.size() == 4 && mneRaw->proj->nvec == 4 && firstItem.active && firstItem.data.data.rows() == 1,
-                 "MNEProjOp/Projection: 4 active SSP vectors like raw.info['projs']");
+                 "InvProjOp/Projection: 4 active SSP vectors like raw.info['projs']");
 
     //! [mne_cov_matrix_usage]
     // Whiten one time point of the evoked response with the projected noise covariance
@@ -495,12 +495,12 @@ int main(int argc, char* argv[])
     }
     ave = ave.pick_channels(megNames);
     const int nMeg = static_cast<int>(megNames.size());
-    std::unique_ptr<MNEProjOp> aveProj = MNEProjOp::make_projection({aveFile.fileName().toStdU16String()}, ave.info.chs).value();
+    std::unique_ptr<InvProjOp> aveProj = InvProjOp::make_projection({aveFile.fileName().toStdU16String()}, ave.info.chs).value();
     aveProj->assign_channels(megNames);
     VectorXf x = ave.data.col(200).cast<float>(); // t = 133 ms
     const bool projected = aveProj->make_proj() && aveProj->project_vector(x, true);
 
-    auto noise = MNECovMatrix::read((data + "/MEG/sample/sample_audvis-cov.fif").toStdU16String(), FIFFV_MNE_NOISE_COV);
+    auto noise = InvCovMatrix::read((data + "/MEG/sample/sample_audvis-cov.fif").toStdU16String(), FIFFV_MNE_NOISE_COV);
     const int ncovFile = noise->ncov;
     auto noiseMeg = noise->pick_chs_omit(megNames, false, ave.info.chs);
     const bool covProjected = aveProj->apply_cov(*noiseMeg);
@@ -511,7 +511,7 @@ int main(int argc, char* argv[])
     //! [mne_cov_matrix_usage]
     // mne.read_cov: 366 channels, nfree 15972; x^T pinv(P C P) x with P the 3 SSP vectors: 1462.05
     ok &= expect(projected && covProjected && ncovFile == 366 && noise->nfree == 15972 && !noise->is_diag() && noiseMeg->nzero == 3 && near(whitened.cast<double>().squaredNorm(), 1462.0502702959539, 1e-4),
-                 "MNECovMatrix: projected noise covariance whitens like mne's pseudo-inverse");
+                 "InvCovMatrix: projected noise covariance whitens like mne's pseudo-inverse");
 
     //! [mne_ctf_comp_data_set_usage]
     // Open a third-order gradiometer recording and read it uncompensated (grade 0)
@@ -601,11 +601,11 @@ int main(int argc, char* argv[])
                  "InvMeasData/InvMeasDataSet: evoked set, baseline and interpolated values match mne");
 
     //! [mne_sss_data_usage]
-    auto sss = MNESssData::read(sssPath.toStdU16String()); // the SSS block written by mne.preprocessing.maxwell_filter
+    auto sss = InvSssData::read(sssPath.toStdU16String()); // the SSS block written by mne.preprocessing.maxwell_filter
     //! [mne_sss_data_usage]
     // maxwell_filter(origin=(0, 0, 0.04), int_order=8, ext_order=3): head frame, 306 channels, 70 of 80 internal and 15 external components
     ok &= expect(sss && sss->job == FIFFV_SSS_JOB_FILTER && sss->coord_frame == FIFFV_COORD_HEAD && sss->nchan == 306 && sss->in_order == 8 && sss->out_order == 3 && sss->in_nuse == 70 && sss->out_nuse == 15 && std::fabs(sss->origin[2] - 0.04f) < 1e-7f,
-                 "MNESssData: Maxwell filter parameters like info['proc_history'] of the fixture");
+                 "InvSssData: Maxwell filter parameters like info['proc_history'] of the fixture");
 
     const std::filesystem::path eveName = tmp.filePath("audvis-eve.fif").toStdU16String();
     const bool eventsWritten = write_events_fif(eveName, events).has_value();

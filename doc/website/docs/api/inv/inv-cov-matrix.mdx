@@ -1,18 +1,18 @@
 ---
-id: mne-cov-matrix
-title: "mne::MNECovMatrix"
-sidebar_label: MNECovMatrix
-sidebar_position: 14
+id: inv-cov-matrix
+title: "mne::InvCovMatrix"
+sidebar_label: InvCovMatrix
+sidebar_position: 73
 ---
 
-# MNECovMatrix
+# InvCovMatrix
 
-**Namespace:** `mne` &nbsp;·&nbsp; **Library:** MNE Library &nbsp;·&nbsp; **Source:** [`mne/mne_cov_matrix.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/mne/mne_cov_matrix.h)
+**Namespace:** `mne` &nbsp;·&nbsp; **Library:** Inverse Library &nbsp;·&nbsp; **Source:** [`inv/inv_cov_matrix.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/inv/inv_cov_matrix.h)
 
-`#include <mne/mne/mne_cov_matrix.h>`
+`#include <mne/inv/inv_cov_matrix.h>`
 
 ```cpp
-class mne::MNECovMatrix
+class mne::InvCovMatrix
 ```
 
 [`Covariance`](/docs/api/core/covariance) matrix storage.
@@ -31,12 +31,12 @@ for (const std::string& name : ave.info.ch_names) {
 }
 ave = ave.pick_channels(megNames);
 const int nMeg = static_cast<int>(megNames.size());
-std::unique_ptr<MNEProjOp> aveProj = MNEProjOp::make_projection({aveFile.fileName().toStdU16String()}, ave.info.chs).value();
+std::unique_ptr<InvProjOp> aveProj = InvProjOp::make_projection({aveFile.fileName().toStdU16String()}, ave.info.chs).value();
 aveProj->assign_channels(megNames);
 VectorXf x = ave.data.col(200).cast<float>(); // t = 133 ms
 const bool projected = aveProj->make_proj() && aveProj->project_vector(x, true);
 
-auto noise = MNECovMatrix::read((data + "/MEG/sample/sample_audvis-cov.fif").toStdU16String(), FIFFV_MNE_NOISE_COV);
+auto noise = InvCovMatrix::read((data + "/MEG/sample/sample_audvis-cov.fif").toStdU16String(), FIFFV_MNE_NOISE_COV);
 const int ncovFile = noise->ncov;
 auto noiseMeg = noise->pick_chs_omit(megNames, false, ave.info.chs);
 const bool covProjected = aveProj->apply_cov(*noiseMeg);
@@ -50,7 +50,7 @@ noiseMeg->whiten_vector(x, whitened, nMeg);
 
 ## Public Methods
 
-### MNECovMatrix(p_kind, p_ncov, p_names, p_cov, p_cov_diag, p_cov_sparse)
+### InvCovMatrix(p_kind, p_ncov, p_names, p_cov, p_cov_diag, p_cov_sparse)
 
 Construct a covariance matrix.
 
@@ -76,7 +76,7 @@ Construct a covariance matrix.
 
 ---
 
-### ~MNECovMatrix()
+### ~InvCovMatrix()
 
 Destructor.
 
@@ -88,7 +88,7 @@ Create a deep copy of this covariance matrix including data, channel classes, ba
 
 **Returns:**
 
-- *std::unique_ptr&lt; [MNECovMatrix](/docs/api/mne/mne-cov-matrix) &gt;* — A newly allocated copy.
+- *std::unique_ptr&lt; [InvCovMatrix](/docs/api/inv/inv-cov-matrix) &gt;* — A newly allocated copy.
 
 ---
 
@@ -231,7 +231,7 @@ Pick designated channels from this covariance matrix, optionally omitting MEG-EE
 
 **Returns:**
 
-- *std::unique_ptr&lt; [MNECovMatrix](/docs/api/mne/mne-cov-matrix) &gt;* — A new covariance matrix with only the selected channels, or nullptr on error.
+- *std::unique_ptr&lt; [InvCovMatrix](/docs/api/inv/inv-cov-matrix) &gt;* — A new covariance matrix with only the selected channels, or nullptr on error.
 
 ---
 
@@ -257,7 +257,7 @@ Create a dense (full lower-triangle packed) covariance matrix.
 
 **Returns:**
 
-- *std::unique_ptr&lt; [MNECovMatrix](/docs/api/mne/mne-cov-matrix) &gt;* — A new covariance matrix.
+- *std::unique_ptr&lt; [InvCovMatrix](/docs/api/inv/inv-cov-matrix) &gt;* — A new covariance matrix.
 
 ---
 
@@ -281,7 +281,7 @@ Create a diagonal covariance matrix.
 
 **Returns:**
 
-- *std::unique_ptr&lt; [MNECovMatrix](/docs/api/mne/mne-cov-matrix) &gt;* — A new covariance matrix.
+- *std::unique_ptr&lt; [InvCovMatrix](/docs/api/inv/inv-cov-matrix) &gt;* — A new covariance matrix.
 
 ---
 
@@ -305,7 +305,7 @@ Create a sparse covariance matrix.
 
 **Returns:**
 
-- *std::unique_ptr&lt; [MNECovMatrix](/docs/api/mne/mne-cov-matrix) &gt;* — A new covariance matrix.
+- *std::unique_ptr&lt; [InvCovMatrix](/docs/api/inv/inv-cov-matrix) &gt;* — A new covariance matrix.
 
 ---
 
@@ -332,7 +332,7 @@ Create a covariance matrix from either dense or diagonal data.
 
 **Returns:**
 
-- *std::unique_ptr&lt; [MNECovMatrix](/docs/api/mne/mne-cov-matrix) &gt;* — A new covariance matrix.
+- *std::unique_ptr&lt; [InvCovMatrix](/docs/api/inv/inv-cov-matrix) &gt;* — A new covariance matrix.
 
 ---
 
@@ -350,7 +350,7 @@ Read a covariance matrix of the specified kind from a FIFF file.
 
 **Returns:**
 
-- *std::unique_ptr&lt; [MNECovMatrix](/docs/api/mne/mne-cov-matrix) &gt;* — The covariance matrix, or nullptr on failure.
+- *std::unique_ptr&lt; [InvCovMatrix](/docs/api/inv/inv-cov-matrix) &gt;* — The covariance matrix, or nullptr on failure.
 
 ---
 
@@ -386,7 +386,7 @@ Compute the linear index into a symmetric lower-triangular packed storage array 
 MNE library: BEM surfaces, surface projection, ICP, source spaces and epochs.
 
 ````cpp title="src/examples/ex_mne_api/main.cpp, line 503"
-auto noise = MNECovMatrix::read((data + "/MEG/sample/sample_audvis-cov.fif").toStdU16String(), FIFFV_MNE_NOISE_COV);
+auto noise = InvCovMatrix::read((data + "/MEG/sample/sample_audvis-cov.fif").toStdU16String(), FIFFV_MNE_NOISE_COV);
 const int ncovFile = noise->ncov;
 auto noiseMeg = noise->pick_chs_omit(megNames, false, ave.info.chs);
 const bool covProjected = aveProj->apply_cov(*noiseMeg);
@@ -396,7 +396,7 @@ VectorXf whitened(nMeg);
 noiseMeg->whiten_vector(x, whitened, nMeg);
 // mne.read_cov: 366 channels, nfree 15972; x^T pinv(P C P) x with P the 3 SSP vectors: 1462.05
 ok &= expect(projected && covProjected && ncovFile == 366 && noise->nfree == 15972 && !noise->is_diag() && noiseMeg->nzero == 3 && near(whitened.cast<double>().squaredNorm(), 1462.0502702959539, 1e-4),
-             "MNECovMatrix: projected noise covariance whitens like mne's pseudo-inverse");
+             "InvCovMatrix: projected noise covariance whitens like mne's pseudo-inverse");
 ````
 
 ## Authors of this file

@@ -29,8 +29,9 @@
 #include <mne/io/description_parser.h>
 #include <mne/io/process_description.h>
 #include <mne/mne/mne_source_space.h>
-#include <mne/mne/mne_proj_op.h>
+#include <mne/inv/inv_proj_op.h>
 #include <mne/mne/mne.h>
+#include <mne/inv/inv_cov_matrix.h>
 #include <mne/inv/inv_cortical_map.h>
 #include <mne/inv/inv_mne_data.h>
 #include <mne/inv/inv_meas_data.h>
@@ -1065,12 +1066,12 @@ private slots:
     }
 
     //=========================================================================
-    // MNEProjOp additional coverage
+    // InvProjOp additional coverage
     //=========================================================================
 
     void projOp_constructAndFree()
     {
-        MNEProjOp projOp;
+        InvProjOp projOp;
         // Initially empty
         QVERIFY(projOp.items.empty());
         projOp.free_proj();
@@ -1079,7 +1080,7 @@ private slots:
 
     void projOp_addItemAndDup()
     {
-        MNEProjOp projOp;
+        InvProjOp projOp;
 
         // Create a named matrix for projection vectors
         StringList rowlist{"vec1"};
@@ -1100,7 +1101,7 @@ private slots:
 
     void projOp_addItemActive()
     {
-        MNEProjOp projOp;
+        InvProjOp projOp;
         StringList rowlist{"v1"};
         StringList collist{"ch1", "ch2"};
         MatrixXf data(1, 2);
@@ -1113,7 +1114,7 @@ private slots:
 
     void projOp_combine()
     {
-        MNEProjOp projOp1;
+        InvProjOp projOp1;
         StringList rowlist{"v1"};
         StringList collist{"ch1", "ch2"};
         MatrixXf data(1, 2);
@@ -1121,7 +1122,7 @@ private slots:
         auto vecs = MNENamedMatrix::build(rowlist, collist, data);
         projOp1.add_item(*vecs, FIFFV_PROJ_ITEM_FIELD, "Proj1");
 
-        MNEProjOp projOp2;
+        InvProjOp projOp2;
         MatrixXf data2(1, 2);
         data2 << 0.0f, 1.0f;
         auto vecs2 = MNENamedMatrix::build(rowlist, collist, data2);
@@ -1133,7 +1134,7 @@ private slots:
 
     void projOp_assignAndMakeProj()
     {
-        MNEProjOp projOp;
+        InvProjOp projOp;
         StringList rowlist{"v1"};
         StringList collist{"ch1", "ch2", "ch3"};
         MatrixXf data(1, 3);
@@ -1152,7 +1153,7 @@ private slots:
 
     void projOp_affect()
     {
-        MNEProjOp projOp;
+        InvProjOp projOp;
         StringList rowlist{"v1"};
         StringList collist{"ch1", "ch2"};
         MatrixXf data(1, 2);
@@ -1167,7 +1168,7 @@ private slots:
 
     void projOp_report()
     {
-        MNEProjOp projOp;
+        InvProjOp projOp;
         StringList rowlist{"v1"};
         StringList collist{"ch1", "ch2"};
         MatrixXf data(1, 2);

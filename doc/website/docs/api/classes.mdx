@@ -353,6 +353,7 @@ All 731 documented public classes in MNE-CPP, sorted alphabetically.
 | [InvConnectivity](/docs/api/inv/inv-connectivity) | Inverse Library | `inv/inv_connectivity.h` |
 | [InvConvenience](/docs/api/inv/inv-convenience) | Inverse Library | `inv/inv_convenience.h` |
 | [InvCorticalMap](/docs/api/inv/inv-cortical-map) | Inverse Library | `inv/inv_cortical_map.h` |
+| [InvCovMatrix](/docs/api/inv/inv-cov-matrix) | Inverse Library | `inv/inv_cov_matrix.h` |
 | [InvDeriv](/docs/api/inv/inv-deriv) | Inverse Library | `inv/inv_deriv.h` |
 | [InvDerivSet](/docs/api/inv/inv-deriv-set) | Inverse Library | `inv/inv_deriv_set.h` |
 | [InvDICS](/docs/api/inv/inv-dics) | Inverse Library | `inv/beamformer/inv_dics.h` |
@@ -383,7 +384,9 @@ All 731 documented public classes in MNE-CPP, sorted alphabetically.
 | [InvMneData](/docs/api/inv/inv-mne-data) | Inverse Library | `inv/inv_mne_data.h` |
 | [InvMxne](/docs/api/inv/inv-mxne) | Inverse Library | `inv/sparse/inv_mxne.h` |
 | [InvMxneResult](/docs/api/inv/inv-mxne-result) | Inverse Library | `inv/sparse/inv_mxne.h` |
+| [InvNamedVector](/docs/api/inv/inv-named-vector) | Inverse Library | `inv/inv_named_vector.h` |
 | [InvOperator](/docs/api/inv/inv-operator) | Inverse Library | `inv/inv_operator.h` |
+| [InvProjOp](/docs/api/inv/inv-proj-op) | Inverse Library | `inv/inv_proj_op.h` |
 | [InvPwlRapMusic](/docs/api/inv/inv-pwl-rap-music) | Inverse Library | `inv/rap_music/inv_pwl_rap_music.h` |
 | [InvRapMusic](/docs/api/inv/inv-rap-music) | Inverse Library | `inv/rap_music/inv_rap_music.h` |
 | [InvRawBufDef](/docs/api/inv/inv-raw-buf-def) | Inverse Library | `inv/inv_raw_buf_def.h` |
@@ -397,6 +400,7 @@ All 731 documented public classes in MNE-CPP, sorted alphabetically.
 | [InvSourceEstimate](/docs/api/inv/inv-source-estimate) | Inverse Library | `inv/inv_source_estimate.h` |
 | [InvSourceEstimateIO](/docs/api/inv/inv-source-estimate-io) | Inverse Library | `inv/inv_source_estimate_io.h` |
 | [InvSparseNamedMatrix](/docs/api/inv/inv-sparse-named-matrix) | Inverse Library | `inv/inv_sparse_named_matrix.h` |
+| [InvSssData](/docs/api/inv/inv-sss-data) | Inverse Library | `inv/inv_sss_data.h` |
 | [InvTfMxne](/docs/api/inv/inv-tf-mxne) | Inverse Library | `inv/sparse/inv_tf_mxne.h` |
 | [InvTfMxneParams](/docs/api/inv/inv-tf-mxne-params) | Inverse Library | `inv/sparse/inv_tf_mxne.h` |
 | [InvTfMxneResult](/docs/api/inv/inv-tf-mxne-result) | Inverse Library | `inv/sparse/inv_tf_mxne.h` |
@@ -470,7 +474,6 @@ All 731 documented public classes in MNE-CPP, sorted alphabetically.
 | [MNEBem](/docs/api/mne/mne-bem) | MNE Library | `mne/mne_bem.h` |
 | [MNEBemSurface](/docs/api/mne/mne-bem-surface) | MNE Library | `mne/mne_bem_surface.h` |
 | [MNEClusterInfo](/docs/api/mne/mne-cluster-info) | MNE Library | `mne/mne_cluster_info.h` |
-| [MNECovMatrix](/docs/api/mne/mne-cov-matrix) | MNE Library | `mne/mne_cov_matrix.h` |
 | [MNECTFCompData](/docs/api/mne/mnectf-comp-data) | MNE Library | `mne/mne_ctf_comp_data.h` |
 | [MNECTFCompDataSet](/docs/api/mne/mnectf-comp-data-set) | MNE Library | `mne/mne_ctf_comp_data_set.h` |
 | [MNEForwardSolution](/docs/api/mne/mne-forward-solution) | MNE Library | `mne/mne_forward_solution.h` |
@@ -487,16 +490,13 @@ All 731 documented public classes in MNE-CPP, sorted alphabetically.
 | [MNEMshLightSet](/docs/api/mne/mne-msh-light-set) | MNE Library | `mne/mne_msh_light_set.h` |
 | [MNEMshPicked](/docs/api/mne/mne-msh-picked) | MNE Library | `mne/mne_msh_picked.h` |
 | [MNENamedMatrix](/docs/api/mne/mne-named-matrix) | MNE Library | `mne/mne_named_matrix.h` |
-| [MNENamedVector](/docs/api/mne/mne-named-vector) | MNE Library | `mne/mne_named_vector.h` |
 | [MNENearest](/docs/api/mne/mne-nearest) | MNE Library | `mne/mne_nearest.h` |
 | [MNEOperator](/docs/api/viz-qt/mne-operator) | Visualization: Qt Backend | `viz/backends/qt/viewers/helpers/mneoperator.h` |
 | [MNEPatchInfo](/docs/api/mne/mne-patch-info) | MNE Library | `mne/mne_patch_info.h` |
 | [MNEProjData](/docs/api/mne/mne-proj-data) | MNE Library | `mne/mne_proj_data.h` |
 | [MNEProjectToSurface](/docs/api/mne/mne-project-to-surface) | MNE Library | `mne/mne_project_to_surface.h` |
-| [MNEProjOp](/docs/api/mne/mne-proj-op) | MNE Library | `mne/mne_proj_op.h` |
 | [MNESourceSpace](/docs/api/mne/mne-source-space) | MNE Library | `mne/mne_source_space.h` |
 | [MNESourceSpaces](/docs/api/mne/mne-source-spaces) | MNE Library | `mne/mne_source_spaces.h` |
-| [MNESssData](/docs/api/mne/mne-sss-data) | MNE Library | `mne/mne_sss_data.h` |
 | [MNESurface](/docs/api/mne/mne-surface) | MNE Library | `mne/mne_surface.h` |
 | [MNESurfaceOrVolume](/docs/api/mne/mne-surface-or-volume) | MNE Library | `mne/mne_surface_or_volume.h` |
 | [MNESurfacePatch](/docs/api/mne/mne-surface-patch) | MNE Library | `mne/mne_surface_patch.h` |

@@ -1,18 +1,18 @@
 ---
-id: mne-sss-data
-title: "mne::MNESssData"
-sidebar_label: MNESssData
-sidebar_position: 52
+id: inv-sss-data
+title: "mne::InvSssData"
+sidebar_label: InvSssData
+sidebar_position: 76
 ---
 
-# MNESssData
+# InvSssData
 
-**Namespace:** `mne` &nbsp;·&nbsp; **Library:** MNE Library &nbsp;·&nbsp; **Source:** [`mne/mne_sss_data.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/mne/mne_sss_data.h)
+**Namespace:** `mne` &nbsp;·&nbsp; **Library:** Inverse Library &nbsp;·&nbsp; **Source:** [`inv/inv_sss_data.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/inv/inv_sss_data.h)
 
-`#include <mne/mne/mne_sss_data.h>`
+`#include <mne/inv/inv_sss_data.h>`
 
 ```cpp
-class mne::MNESssData
+class mne::InvSssData
 ```
 
 Implements MNE [`SSS`](/docs/api/dsp/sss) Data (Replaces *mneSssData,mneSssDataRec struct of MNE-C `mne_types.h`).
@@ -20,20 +20,20 @@ Implements MNE [`SSS`](/docs/api/dsp/sss) Data (Replaces *mneSssData,mneSssDataR
 Container for Signal Space Separation ([SSS](/docs/api/dsp/sss)/Maxwell filtering) expansion coefficients and metadata.
 
 ```cpp title="src/examples/ex_mne_api/main.cpp"
-auto sss = MNESssData::read(sssPath.toStdU16String()); // the SSS block written by mne.preprocessing.maxwell_filter
+auto sss = InvSssData::read(sssPath.toStdU16String()); // the SSS block written by mne.preprocessing.maxwell_filter
 ```
 
 ---
 
 ## Public Methods
 
-### MNESssData()
+### InvSssData()
 
 Constructs the MNE [`SSS`](/docs/api/dsp/sss) Data.
 
 ---
 
-### MNESssData(p_MneSssData)
+### InvSssData(p_MneSssData)
 
 Copy constructor.
 
@@ -41,12 +41,12 @@ Refactored: mne_dup_sss_data (mne_sss_data.c)
 
 **Parameters:**
 
-- **p_MneSssData** : *const MNESssData &*
+- **p_MneSssData** : *const InvSssData &*
   MNE [`SSS`](/docs/api/dsp/sss) Data which should be copied.
 
 ---
 
-### ~MNESssData()
+### ~InvSssData()
 
 Destroys the MNE [`SSS`](/docs/api/dsp/sss) Data description.
 
@@ -78,7 +78,7 @@ Read [`SSS`](/docs/api/dsp/sss) data from anywhere in a file Refactored: mne_rea
 
 **Returns:**
 
-- *std::unique_ptr&lt; [MNESssData](/docs/api/mne/mne-sss-data) &gt;* — The read [`SSS`](/docs/api/dsp/sss) data.
+- *std::unique_ptr&lt; [InvSssData](/docs/api/inv/inv-sss-data) &gt;* — The read [`SSS`](/docs/api/dsp/sss) data.
 
 ---
 
@@ -96,7 +96,7 @@ Read the [`SSS`](/docs/api/dsp/sss) data from the given node of an open fiff str
 
 **Returns:**
 
-- *std::unique_ptr&lt; [MNESssData](/docs/api/mne/mne-sss-data) &gt;* — The read [`SSS`](/docs/api/dsp/sss) data.
+- *std::unique_ptr&lt; [InvSssData](/docs/api/inv/inv-sss-data) &gt;* — The read [`SSS`](/docs/api/dsp/sss) data.
 
 ---
 
@@ -114,10 +114,10 @@ Read the [`SSS`](/docs/api/dsp/sss) data from the given node of an open fiff str
 MNE library: BEM surfaces, surface projection, ICP, source spaces and epochs.
 
 ````cpp title="src/examples/ex_mne_api/main.cpp, line 604"
-auto sss = MNESssData::read(sssPath.toStdU16String()); // the SSS block written by mne.preprocessing.maxwell_filter
+auto sss = InvSssData::read(sssPath.toStdU16String()); // the SSS block written by mne.preprocessing.maxwell_filter
 // maxwell_filter(origin=(0, 0, 0.04), int_order=8, ext_order=3): head frame, 306 channels, 70 of 80 internal and 15 external components
 ok &= expect(sss && sss->job == FIFFV_SSS_JOB_FILTER && sss->coord_frame == FIFFV_COORD_HEAD && sss->nchan == 306 && sss->in_order == 8 && sss->out_order == 3 && sss->in_nuse == 70 && sss->out_nuse == 15 && std::fabs(sss->origin[2] - 0.04f) < 1e-7f,
-             "MNESssData: Maxwell filter parameters like info['proc_history'] of the fixture");
+             "InvSssData: Maxwell filter parameters like info['proc_history'] of the fixture");
 ````
 
 ## Authors of this file

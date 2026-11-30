@@ -5,8 +5,8 @@
 //=============================================================================================================
 // test_inv_raw_proj_comp.cpp — Tests for MNE raw data I/O, projections, and compensation
 //
-// Covers: InvRawData, InvRawInfo, InvRawBufDef, MNEProjOp, MNESssData,
-//         MNECTFCompData, MNECTFCompDataSet, InvFilterDef, MNENamedVector,
+// Covers: InvRawData, InvRawInfo, InvRawBufDef, InvProjOp, InvSssData,
+//         MNECTFCompData, MNECTFCompDataSet, InvFilterDef, InvNamedVector,
 //         InvDeriv, InvDerivSet, DescriptionParser, InvMeasData, InvMeasDataSet
 //
 // These tests exercise the complete raw-data pipeline from file opening through
@@ -36,16 +36,17 @@
 #include <mne/core/channel_info.h>
 
 #include <mne/mne/mne.h>
+#include <mne/inv/inv_cov_matrix.h>
 #include <mne/inv/inv_ch_selection.h>
 #include <mne/inv/inv_raw_data.h>
 #include <mne/inv/inv_raw_info.h>
 #include <mne/inv/inv_raw_buf_def.h>
-#include <mne/mne/mne_proj_op.h>
-#include <mne/mne/mne_sss_data.h>
+#include <mne/inv/inv_proj_op.h>
+#include <mne/inv/inv_sss_data.h>
 #include <mne/mne/mne_ctf_comp_data.h>
 #include <mne/mne/mne_ctf_comp_data_set.h>
 #include <mne/inv/inv_filter_def.h>
-#include <mne/mne/mne_named_vector.h>
+#include <mne/inv/inv_named_vector.h>
 #include <mne/inv/inv_deriv.h>
 #include <mne/inv/inv_sparse_named_matrix.h>
 #include <mne/io/fiff/fiff_sparse_matrix.h>
@@ -91,7 +92,7 @@ private slots:
     void filterDef_defaultConstruction();
     void filterDef_setAndReadFields();
 
-    // ── MNENamedVector ──
+    // ── InvNamedVector ──
     void namedVector_defaultConstruction();
     void namedVector_pickByName();
     void namedVector_pickSubset();
@@ -100,7 +101,7 @@ private slots:
     // ── InvRawBufDef ──
     void rawBufDef_defaultConstruction();
 
-    // ── MNESssData ──
+    // ── InvSssData ──
     void sssData_defaultConstruction();
     void sssData_copyConstruction();
     void sssData_readFromRawFile();
@@ -117,7 +118,7 @@ private slots:
     void deriv_defaultConstruction();
     void derivSet_textFifAndValidation();
 
-    // ── MNEProjOp ──
+    // ── InvProjOp ──
     void projOp_defaultConstruction();
     void projOp_addItemAndDuplicate();
     void projOp_readFromFile();
@@ -213,19 +214,19 @@ void TestMneRawProjComp::filterDef_setAndReadFields()
 }
 
 //=============================================================================================================
-// MNENamedVector tests
+// InvNamedVector tests
 //=============================================================================================================
 
 void TestMneRawProjComp::namedVector_defaultConstruction()
 {
-    MNENamedVector nv;
+    InvNamedVector nv;
     QVERIFY(nv.names.empty());
     QCOMPARE(nv.data.size(), (Index)0);
 }
 
 void TestMneRawProjComp::namedVector_pickByName()
 {
-    MNENamedVector nv;
+    InvNamedVector nv;
     nv.names = {"MEG 001", "MEG 002", "EEG 001", "EEG 002"};
     nv.data.resize(4);
     nv.data << 1.0f, 2.0f, 3.0f, 4.0f;
@@ -237,7 +238,7 @@ void TestMneRawProjComp::namedVector_pickByName()
 
 void TestMneRawProjComp::namedVector_pickSubset()
 {
-    MNENamedVector nv;
+    InvNamedVector nv;
     nv.names = {"ch1", "ch2", "ch3"};
     nv.data = Eigen::Vector3f(10.0f, 20.0f, 30.0f);
 
@@ -254,7 +255,7 @@ void TestMneRawProjComp::namedVector_pickSubset()
 
 void TestMneRawProjComp::namedVector_pickRequireAllFails()
 {
-    MNENamedVector nv;
+    InvNamedVector nv;
     nv.names = {"ch1", "ch2"};
     nv.data = Eigen::Vector2f(1.0f, 2.0f);
 
@@ -276,12 +277,12 @@ void TestMneRawProjComp::rawBufDef_defaultConstruction()
 }
 
 //=============================================================================================================
-// MNESssData tests
+// InvSssData tests
 //=============================================================================================================
 
 void TestMneRawProjComp::sssData_defaultConstruction()
 {
-    MNESssData sss;
+    InvSssData sss;
     QCOMPARE(sss.job, 0);
     QCOMPARE(sss.coord_frame, 0);
     QCOMPARE(sss.nchan, 0);
@@ -291,7 +292,7 @@ void TestMneRawProjComp::sssData_defaultConstruction()
 
 void TestMneRawProjComp::sssData_copyConstruction()
 {
-    MNESssData orig;
+    InvSssData orig;
     orig.job = 42;
     orig.coord_frame = FIFFV_COORD_HEAD;
     orig.nchan = 306;
@@ -302,7 +303,7 @@ void TestMneRawProjComp::sssData_copyConstruction()
     orig.comp_info.resize(3);
     orig.comp_info << 1, 2, 3;
 
-    MNESssData copy(orig);
+    InvSssData copy(orig);
     QCOMPARE(copy.job, 42);
     QCOMPARE(copy.coord_frame, (int)FIFFV_COORD_HEAD);
     QCOMPARE(copy.nchan, 306);
@@ -316,7 +317,7 @@ void TestMneRawProjComp::sssData_copyConstruction()
 void TestMneRawProjComp::sssData_readFromRawFile()
 {
     // SSS data may or may not be present in the test file
-    auto sss = MNESssData::read(rawPath().toStdU16String());
+    auto sss = InvSssData::read(rawPath().toStdU16String());
     // The test file is from Elekta Neuromag, should have SSS info
     // If NULL, that's also a valid result (no SSS data)
     if (sss) {
@@ -327,7 +328,7 @@ void TestMneRawProjComp::sssData_readFromRawFile()
 
 void TestMneRawProjComp::sssData_printOutput()
 {
-    MNESssData sss;
+    InvSssData sss;
     sss.job = 1;
     sss.coord_frame = FIFFV_COORD_HEAD;
     sss.nchan = 306;
@@ -501,12 +502,12 @@ void TestMneRawProjComp::derivSet_textFifAndValidation()
 }
 
 //=============================================================================================================
-// MNEProjOp tests
+// InvProjOp tests
 //=============================================================================================================
 
 void TestMneRawProjComp::projOp_defaultConstruction()
 {
-    MNEProjOp proj;
+    InvProjOp proj;
     QVERIFY(proj.items.empty());
     QVERIFY(proj.names.empty());
     QCOMPARE(proj.nvec, 0);
@@ -514,7 +515,7 @@ void TestMneRawProjComp::projOp_defaultConstruction()
 
 void TestMneRawProjComp::projOp_addItemAndDuplicate()
 {
-    MNEProjOp proj;
+    InvProjOp proj;
 
     // Create a simple projection vector
     auto vecs = std::make_unique<MNENamedMatrix>();
@@ -536,7 +537,7 @@ void TestMneRawProjComp::projOp_addItemAndDuplicate()
 
 void TestMneRawProjComp::projOp_readFromFile()
 {
-    auto proj = MNEProjOp::read(rawPath().toStdU16String());
+    auto proj = InvProjOp::read(rawPath().toStdU16String());
     QVERIFY(proj != nullptr);
     QVERIFY(!proj->items.empty()); // Neuromag data should have SSP projectors
 
@@ -575,27 +576,27 @@ void TestMneRawProjComp::projOp_readFromFile()
         stream->end_file();
         return file.fileName();
     };
-    const auto empty = MNEProjOp::read(projFile("none.fif", 0, -1, false).toStdU16String());
+    const auto empty = InvProjOp::read(projFile("none.fif", 0, -1, false).toStdU16String());
     QVERIFY(empty && empty->items.empty());
-    const auto item = MNEProjOp::read(projFile("item.fif", 0, -1).toStdU16String());
+    const auto item = InvProjOp::read(projFile("item.fif", 0, -1).toStdU16String());
     QVERIFY(item && item->items.size() == 1);
     QCOMPARE(item->items[0].desc, QStringLiteral("PCA v1"));
     QVERIFY(item->items[0].active);
-    const auto described = MNEProjOp::read(projFile("described.fif", FIFF_NAME, 2).toStdU16String());
+    const auto described = InvProjOp::read(projFile("described.fif", FIFF_NAME, 2).toStdU16String());
     QVERIFY(described && described->items[0].desc == QStringLiteral("v1"));
-    const auto inactive = MNEProjOp::read(projFile("inactive.fif", FIFF_MNE_PROJ_ITEM_ACTIVE, -1).toStdU16String());
+    const auto inactive = InvProjOp::read(projFile("inactive.fif", FIFF_MNE_PROJ_ITEM_ACTIVE, -1).toStdU16String());
     QVERIFY(inactive && !inactive->items[0].active);
-    QVERIFY(!MNEProjOp::read(projFile("nchan0.fif", 0, 0).toStdU16String()));
-    QVERIFY(!MNEProjOp::read(projFile("nchan3.fif", 0, 3).toStdU16String()));
+    QVERIFY(!InvProjOp::read(projFile("nchan0.fif", 0, 0).toStdU16String()));
+    QVERIFY(!InvProjOp::read(projFile("nchan3.fif", 0, 3).toStdU16String()));
     // A vector count that disagrees with the stored vectors marks a damaged file
-    QVERIFY(!MNEProjOp::read(projFile("nvec2.fif", 0, -1, true, 2).toStdU16String()));
+    QVERIFY(!InvProjOp::read(projFile("nvec2.fif", 0, -1, true, 2).toStdU16String()));
     for (const fiff_int_t tag : {FIFF_PROJ_ITEM_CH_NAME_LIST, FIFF_PROJ_ITEM_KIND, FIFF_PROJ_ITEM_NVEC, FIFF_PROJ_ITEM_VECTORS})
-        QVERIFY2(!MNEProjOp::read(projFile(QStringLiteral("skip%1.fif").arg(tag), tag, -1).toStdU16String()), qPrintable(QString::number(tag)));
+        QVERIFY2(!InvProjOp::read(projFile(QStringLiteral("skip%1.fif").arg(tag), tag, -1).toStdU16String()), qPrintable(QString::number(tag)));
 }
 
 void TestMneRawProjComp::projOp_assignChannelsAndMake()
 {
-    auto proj = MNEProjOp::read(rawPath().toStdU16String());
+    auto proj = InvProjOp::read(rawPath().toStdU16String());
     QVERIFY(proj != nullptr);
 
     // Read channel names from the raw file
@@ -614,7 +615,7 @@ void TestMneRawProjComp::projOp_assignChannelsAndMake()
 
 void TestMneRawProjComp::projOp_affectChannels()
 {
-    auto proj = MNEProjOp::read(rawPath().toStdU16String());
+    auto proj = InvProjOp::read(rawPath().toStdU16String());
     QVERIFY(proj != nullptr);
 
     Raw rawData = read_raw_fif(rawPath().toStdString()).value();
@@ -628,14 +629,14 @@ void TestMneRawProjComp::projOp_createAvgEegRef()
     Raw rawData = read_raw_fif(rawPath().toStdString()).value();
 
     auto eegRef =
-        MNEProjOp::create_average_eeg_ref(rawData.info.chs);
+        InvProjOp::create_average_eeg_ref(rawData.info.chs);
     QVERIFY(eegRef != nullptr);
     QVERIFY(!eegRef->items.empty());
 }
 
 void TestMneRawProjComp::projOp_projectVector()
 {
-    MNEProjOp proj;
+    InvProjOp proj;
 
     // Create a simple avg reference projector for 3 channels
     auto vecs = std::make_unique<MNENamedMatrix>();
@@ -668,7 +669,7 @@ void TestMneRawProjComp::projOp_projectVector()
 
 void TestMneRawProjComp::projOp_report()
 {
-    auto proj = MNEProjOp::read(rawPath().toStdU16String());
+    auto proj = InvProjOp::read(rawPath().toStdU16String());
     QVERIFY(proj != nullptr);
 
     std::ostringstream out;
@@ -678,7 +679,7 @@ void TestMneRawProjComp::projOp_report()
 
 void TestMneRawProjComp::projOp_combine()
 {
-    MNEProjOp proj1, proj2;
+    InvProjOp proj1, proj2;
 
     auto vecs1 = std::make_unique<MNENamedMatrix>();
     vecs1->rowlist.push_back("p1");
