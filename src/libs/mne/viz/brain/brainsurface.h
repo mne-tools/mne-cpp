@@ -24,7 +24,7 @@
  * blending the two colour streams.
  *
  * The class accepts geometry from a @ref mne::FsSurface, an
- * @ref mne::MNEBemSurface or raw Eigen matrices, and can carry a
+ * @ref mne::FwdBemSurface or raw Eigen matrices, and can carry a
  * @c BrainSurface::TissueType "TissueType" tag so the renderer knows whether the mesh is a
  * cortex, skin, skull or generic shell for alpha / lighting tuning.
  */
@@ -41,7 +41,7 @@
 #include "rendertypes.h"
 #include <mne/fs/fs_surface.h>
 #include <mne/fs/fs_annotation.h>
-#include <mne/mne/mne_bem.h>
+#include <mne/fwd/fwd_bem.h>
 
 //=============================================================================================================
 // EIGEN INCLUDES
@@ -188,7 +188,7 @@ public:
      * @param[in] surf       Input BEM surface.
      * @param[in] color      Base color for the surface.
      */
-    void fromBemSurface(const mne::MNEBemSurface& surf, const Color& color = Color::white());
+    void fromBemSurface(const mne::FwdBemSurface& surf, const Color& color = Color::white());
 
     //=========================================================================================================
     /**

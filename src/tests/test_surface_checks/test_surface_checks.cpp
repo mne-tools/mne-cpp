@@ -16,8 +16,8 @@
 
 #include "../../tools/forward/mne_surf2bem/surfacechecks.h"
 
-#include <mne/mne/mne_bem.h>
-#include <mne/mne/mne_bem_surface.h>
+#include <mne/fwd/fwd_bem.h>
+#include <mne/fwd/fwd_bem_surface.h>
 #include <mne/io/fiff/fiff_constants.h>
 #include <mne/io/fiff/fiff_stream.h>
 
@@ -50,9 +50,9 @@ using namespace Eigen;
  * The icosahedron is a closed convex surface ideal for testing solid angle
  * completeness and surface size checks.
  */
-static MNEBemSurface createIcosahedron(float radius, int surfId)
+static FwdBemSurface createIcosahedron(float radius, int surfId)
 {
-    MNEBemSurface surf;
+    FwdBemSurface surf;
     surf.id = surfId;
 
     // Golden ratio
@@ -189,7 +189,7 @@ void TestSurfaceChecks::testGetNameOfUnknown()
 void TestSurfaceChecks::testIsCompleteSurface()
 {
     // Create a closed icosahedron — solid angle from center must be 4*pi
-    MNEBemSurface surf = createIcosahedron(0.1f, FIFFV_BEM_SURF_ID_HEAD);
+    FwdBemSurface surf = createIcosahedron(0.1f, FIFFV_BEM_SURF_ID_HEAD);
     QVERIFY(SurfaceChecks::isCompleteSurface(surf));
 }
 
@@ -200,7 +200,7 @@ void TestSurfaceChecks::testIsCompleteWithRealBemData()
     if (!QFile::exists(bemPath))
         QSKIP("BEM test data not available");
 
-    const mne::MNEBem bem(bemPath.toStdU16String());
+    const mne::FwdBem bem(bemPath.toStdU16String());
 
     QVERIFY(bem.size() > 0);
     for (std::size_t i = 0; i < bem.size(); ++i) {
@@ -213,11 +213,11 @@ void TestSurfaceChecks::testIsCompleteWithRealBemData()
 void TestSurfaceChecks::testCheckSurfaces()
 {
     // Create nested surfaces: brain inside skull inside skin
-    MNEBemSurface skin = createIcosahedron(0.10f, FIFFV_BEM_SURF_ID_HEAD);
-    MNEBemSurface skull = createIcosahedron(0.08f, FIFFV_BEM_SURF_ID_SKULL);
-    MNEBemSurface brain = createIcosahedron(0.06f, FIFFV_BEM_SURF_ID_BRAIN);
+    FwdBemSurface skin = createIcosahedron(0.10f, FIFFV_BEM_SURF_ID_HEAD);
+    FwdBemSurface skull = createIcosahedron(0.08f, FIFFV_BEM_SURF_ID_SKULL);
+    FwdBemSurface brain = createIcosahedron(0.06f, FIFFV_BEM_SURF_ID_BRAIN);
 
-    std::vector<MNEBemSurface> surfs;
+    std::vector<FwdBemSurface> surfs;
     surfs = {skin, skull, brain};
 
     QVERIFY(SurfaceChecks::checkSurfaces(surfs));
@@ -226,11 +226,11 @@ void TestSurfaceChecks::testCheckSurfaces()
 void TestSurfaceChecks::testCheckSurfacesWrongOrder()
 {
     // Create surfaces in wrong order: brain outside skull
-    MNEBemSurface skin = createIcosahedron(0.10f, FIFFV_BEM_SURF_ID_HEAD);
-    MNEBemSurface skull = createIcosahedron(0.08f, FIFFV_BEM_SURF_ID_SKULL);
-    MNEBemSurface brain = createIcosahedron(0.12f, FIFFV_BEM_SURF_ID_BRAIN); // bigger than skin!
+    FwdBemSurface skin = createIcosahedron(0.10f, FIFFV_BEM_SURF_ID_HEAD);
+    FwdBemSurface skull = createIcosahedron(0.08f, FIFFV_BEM_SURF_ID_SKULL);
+    FwdBemSurface brain = createIcosahedron(0.12f, FIFFV_BEM_SURF_ID_BRAIN); // bigger than skin!
 
-    std::vector<MNEBemSurface> surfs;
+    std::vector<FwdBemSurface> surfs;
     surfs = {skin, skull, brain};
 
     // This should fail because brain is not inside skull
@@ -242,14 +242,14 @@ void TestSurfaceChecks::testCheckSurfacesWrongOrder()
 void TestSurfaceChecks::testCheckSurfaceSizeValid()
 {
     // Surface in meters (reasonable size, > 0.05m)
-    MNEBemSurface surf = createIcosahedron(0.1f, FIFFV_BEM_SURF_ID_HEAD);
+    FwdBemSurface surf = createIcosahedron(0.1f, FIFFV_BEM_SURF_ID_HEAD);
     QVERIFY(SurfaceChecks::checkSurfaceSize(surf));
 }
 
 void TestSurfaceChecks::testCheckSurfaceSizeTooSmall()
 {
     // Surface too small (< 0.05m in some dimension, as if given in meters for a very small head)
-    MNEBemSurface surf = createIcosahedron(0.01f, FIFFV_BEM_SURF_ID_HEAD);
+    FwdBemSurface surf = createIcosahedron(0.01f, FIFFV_BEM_SURF_ID_HEAD);
     QVERIFY(!SurfaceChecks::checkSurfaceSize(surf));
 }
 
@@ -257,10 +257,10 @@ void TestSurfaceChecks::testCheckSurfaceSizeTooSmall()
 
 void TestSurfaceChecks::testCheckThicknesses()
 {
-    MNEBemSurface skin = createIcosahedron(0.10f, FIFFV_BEM_SURF_ID_HEAD);
-    MNEBemSurface skull = createIcosahedron(0.08f, FIFFV_BEM_SURF_ID_SKULL);
+    FwdBemSurface skin = createIcosahedron(0.10f, FIFFV_BEM_SURF_ID_HEAD);
+    FwdBemSurface skull = createIcosahedron(0.08f, FIFFV_BEM_SURF_ID_SKULL);
 
-    std::vector<MNEBemSurface> surfs;
+    std::vector<FwdBemSurface> surfs;
     surfs = {skin, skull};
 
     // checkThicknesses always returns true (just reports distances)

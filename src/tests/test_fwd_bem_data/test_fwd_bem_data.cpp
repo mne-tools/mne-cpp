@@ -31,8 +31,8 @@
 
 #include <mne/mne/mne_forward_solution.h>
 #include <mne/mne/mne_source_spaces.h>
-#include <mne/mne/mne_bem.h>
-#include <mne/mne/mne_bem_surface.h>
+#include <mne/fwd/fwd_bem.h>
+#include <mne/fwd/fwd_bem_surface.h>
 
 #include <mne/fwd/fwd_bem_model.h>
 #include <mne/fwd/fwd_bem_solution.h>
@@ -326,7 +326,7 @@ private slots:
     }
 
     //=========================================================================
-    // BEM surfaces via MNEBem: verify triangle data computation
+    // BEM surfaces via FwdBem: verify triangle data computation
     //=========================================================================
     void mneBem_triangleDataFromFile()
     {
@@ -338,10 +338,10 @@ private slots:
         if (!file.exists())
             QSKIP("BEM file not found");
 
-        MNEBem bem(path.toStdU16String());
+        FwdBem bem(path.toStdU16String());
         QVERIFY(bem.size() > 0);
 
-        MNEBemSurface& surf = bem[0];
+        FwdBemSurface& surf = bem[0];
         bool ok = surf.addTriangleData();
         QVERIFY(ok);
 

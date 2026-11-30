@@ -534,9 +534,10 @@
       "name": "ex_coreg",
       "title": "Coregister digitizer points to the head surface",
       "brief": "Coregistration workflow: fit digitizer points to the head surface with ICP",
-      "url": "/docs/examples/viz_qt/ex_coreg/",
-      "library": "viz_qt",
+      "url": "/docs/examples/fwd/ex_coreg/",
+      "library": "fwd",
       "libraries": [
+        "fwd",
         "viz_qt",
         "viz",
         "io",
@@ -628,10 +629,10 @@
       "library": "viz_qt",
       "libraries": [
         "inv",
+        "fwd",
         "viz_qt",
         "viz",
         "fs",
-        "mne",
         "io",
         "core",
         "base"
@@ -1140,8 +1141,8 @@
       "library": "viz_qt",
       "libraries": [
         "inv",
+        "fwd",
         "viz",
-        "mne",
         "io",
         "base"
       ],
@@ -1612,9 +1613,10 @@
       "name": "ex_read_bem",
       "title": "Read and write a BEM model",
       "brief": "Read a BEM model from FIFF, write it back and verify the round trip",
-      "url": "/docs/examples/viz/ex_read_bem/",
-      "library": "viz",
+      "url": "/docs/examples/fwd/ex_read_bem/",
+      "library": "fwd",
       "libraries": [
+        "fwd",
         "viz",
         "mne",
         "base"
@@ -2425,7 +2427,7 @@
           "start": false,
           "title": "Read and write a BEM model",
           "brief": "Read a BEM model from FIFF, write it back and verify the round trip",
-          "url": "/docs/examples/viz/ex_read_bem/"
+          "url": "/docs/examples/fwd/ex_read_bem/"
         }
       ]
     },

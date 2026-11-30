@@ -20,10 +20,10 @@
 #include <mne/io/fiff/fiff_constants.h>
 #include <mne/core/dig_point.h>
 #include <mne/core/dig_point_set.h>
-#include <mne/mne/mne_bem.h>
-#include <mne/mne/mne_bem_surface.h>
-#include <mne/mne/mne_icp.h>
-#include <mne/mne/mne_project_to_surface.h>
+#include <mne/fwd/fwd_bem.h>
+#include <mne/fwd/fwd_bem_surface.h>
+#include <mne/fwd/fwd_icp.h>
+#include <mne/fwd/fwd_project_to_surface.h>
 #include <mne/core/transform.h>
 #include <mne/base/string_utils.h>
 #include <mne/io/fiff/fiff_trans_io.h>
@@ -338,7 +338,7 @@ void MneAlign::onWizardBemPathChanged(const QString& path)
         return;
     }
 
-    auto bem = std::make_shared<mne::MNEBem>(path.toStdU16String());
+    auto bem = std::make_shared<mne::FwdBem>(path.toStdU16String());
     if (m_pView3d)
         m_pView3d->setBem(bem);
     if (m_pStatusBem) {
@@ -519,9 +519,9 @@ void MneAlign::onIcpFit()
         for (int c = 0; c < 4; ++c)
             matInit(r, c) = initQt(r, c);
 
-    // Build MNEProjectToSurface from the head BEM
-    std::shared_ptr<MNEProjectToSurface> projSurface =
-        std::make_shared<MNEProjectToSurface>((*bem)[0]);
+    // Build FwdProjectToSurface from the head BEM
+    std::shared_ptr<FwdProjectToSurface> projSurface =
+        std::make_shared<FwdProjectToSurface>((*bem)[0]);
 
     // Build point cloud from all captured points (raw tracker space)
     const auto& pts = m_pPoints->points();

@@ -17,8 +17,8 @@
 
 #include <mne/io/fiff/fiff_stream.h>
 #include <mne/io/fiff/fiff_tag.h>
-#include <mne/mne/mne_bem.h>
-#include <mne/mne/mne_bem_surface.h>
+#include <mne/fwd/fwd_bem.h>
+#include <mne/fwd/fwd_bem_surface.h>
 #include <mne/fs/fs_surface.h>
 #include <mne/math/sphere.h>
 
@@ -82,7 +82,7 @@ int main(int argc, char* argv[])
     bool loaded = false;
 
     // Attempt FIFF BEM
-    if (auto bem = MNEBem::read(path_from_utf8(surfName))) {
+    if (auto bem = FwdBem::read(path_from_utf8(surfName))) {
         vertices = (*bem)[0].rr;
         Log::info("Read FIFF BEM surface: {} vertices", static_cast<int>(vertices.rows()));
         loaded = true;

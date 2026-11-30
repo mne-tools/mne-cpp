@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: BSD-3-Clause
  * Copyright (c) 2016-2026 MNE-CPP Authors
  *
- * @file     mne_project_to_surface.cpp
+ * @file     fwd_project_to_surface.cpp
  * @author   Matti Hamalainen <msh@nmr.mgh.harvard.edu>;
  *           Jana Kiesel <jana.kiesel@tu-ilmenau.de>;
  *           1DIce <lars.debor@tu-ilmenau.de>;
@@ -13,7 +13,7 @@
  *           Christoph Dinh <christoph.dinh@mne-cpp.org>
  * @since    0.1.0
  * @date     August 2016
- * @brief    Implementation of @ref mne::MNEProjectToSurface.
+ * @brief    Implementation of @ref mne::FwdProjectToSurface.
  *
  * Implements barycentric-coordinate projection per triangle, a fast
  * broad-phase pass using vertex-to-triangle adjacency and the fallback
@@ -25,10 +25,10 @@
 // INCLUDES
 //=============================================================================================================
 
-#include "mne_project_to_surface.h"
+#include "fwd_project_to_surface.h"
 
 #include <mne/base/log.h>
-#include <mne/mne/mne_bem_surface.h>
+#include "fwd_bem_surface.h"
 
 //=============================================================================================================
 // EIGEN INCLUDES
@@ -51,7 +51,7 @@ using namespace Eigen;
 // DEFINE MEMBER METHODS
 //=============================================================================================================
 
-MNEProjectToSurface::MNEProjectToSurface()
+FwdProjectToSurface::FwdProjectToSurface()
 : r1(MatrixX3f::Zero(1, 3))
 , r12(MatrixX3f::Zero(1, 3))
 , r13(MatrixX3f::Zero(1, 3))
@@ -65,7 +65,7 @@ MNEProjectToSurface::MNEProjectToSurface()
 
 //=============================================================================================================
 
-MNEProjectToSurface::MNEProjectToSurface(const MNEBemSurface& p_MNEBemSurf)
+FwdProjectToSurface::FwdProjectToSurface(const FwdBemSurface& p_MNEBemSurf)
 : r1(MatrixX3f::Zero(p_MNEBemSurf.ntri, 3))
 , r12(MatrixX3f::Zero(p_MNEBemSurf.ntri, 3))
 , r13(MatrixX3f::Zero(p_MNEBemSurf.ntri, 3))
@@ -96,7 +96,7 @@ MNEProjectToSurface::MNEProjectToSurface(const MNEBemSurface& p_MNEBemSurf)
 
 //=============================================================================================================
 
-bool MNEProjectToSurface::find_closest_on_surface(const MatrixXf& r, const int np, MatrixXf& rTri,
+bool FwdProjectToSurface::find_closest_on_surface(const MatrixXf& r, const int np, MatrixXf& rTri,
                                                   VectorXi& nearest, VectorXf& dist)
 {
     // resize output
@@ -129,7 +129,7 @@ bool MNEProjectToSurface::find_closest_on_surface(const MatrixXf& r, const int n
 
 //=============================================================================================================
 
-bool MNEProjectToSurface::project_to_surface(const Vector3f& r, Vector3f& rTri, int& bestTri, float& bestDist)
+bool FwdProjectToSurface::project_to_surface(const Vector3f& r, Vector3f& rTri, int& bestTri, float& bestDist)
 {
     float p = 0, q = 0, p0 = 0, q0 = 0, dist0 = 0;
     bestDist = 0.0f;
@@ -162,7 +162,7 @@ bool MNEProjectToSurface::project_to_surface(const Vector3f& r, Vector3f& rTri, 
 
 //=============================================================================================================
 
-bool MNEProjectToSurface::nearest_triangle_point(const Vector3f& r, const int tri, float& p, float& q, float& dist)
+bool FwdProjectToSurface::nearest_triangle_point(const Vector3f& r, const int tri, float& p, float& q, float& dist)
 {
     //Calculate some helpers
     Vector3f rr = r - this->r1.row(tri).transpose(); //Vector from triangle corner #1 to r
@@ -258,7 +258,7 @@ bool MNEProjectToSurface::nearest_triangle_point(const Vector3f& r, const int tr
 
 //=============================================================================================================
 
-bool MNEProjectToSurface::project_to_triangle(Vector3f& rTri, const float p, const float q, const int tri)
+bool FwdProjectToSurface::project_to_triangle(Vector3f& rTri, const float p, const float q, const int tri)
 {
     rTri = (this->r1.row(tri) + p * this->r12.row(tri) + q * this->r13.row(tri)).transpose();
     return true;

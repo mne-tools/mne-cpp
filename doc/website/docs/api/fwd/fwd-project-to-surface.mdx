@@ -1,18 +1,18 @@
 ---
-id: mne-project-to-surface
-title: "mne::MNEProjectToSurface"
-sidebar_label: MNEProjectToSurface
-sidebar_position: 46
+id: fwd-project-to-surface
+title: "mne::FwdProjectToSurface"
+sidebar_label: FwdProjectToSurface
+sidebar_position: 29
 ---
 
-# MNEProjectToSurface
+# FwdProjectToSurface
 
-**Namespace:** `mne` &nbsp;·&nbsp; **Library:** MNE Library &nbsp;·&nbsp; **Source:** [`mne/mne_project_to_surface.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/mne/mne_project_to_surface.h)
+**Namespace:** `mne` &nbsp;·&nbsp; **Library:** Forward Library &nbsp;·&nbsp; **Source:** [`fwd/fwd_project_to_surface.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/fwd/fwd_project_to_surface.h)
 
-`#include <mne/mne/mne_project_to_surface.h>`
+`#include <mne/fwd/fwd_project_to_surface.h>`
 
 ```cpp
-class mne::MNEProjectToSurface
+class mne::FwdProjectToSurface
 ```
 
 Description of what this class is intended to do (in detail).
@@ -20,7 +20,7 @@ Description of what this class is intended to do (in detail).
 Projects 3-D points onto a triangulated surface mesh and returns nearest vertices and distances
 
 ```cpp title="src/examples/ex_mne_api/main.cpp"
-MNEProjectToSurface projector(innerSkull);
+FwdProjectToSurface projector(innerSkull);
 MatrixXf points(2, 3);
 points << 0.0f, 0.0f, 0.12f, 0.05f, 0.01f, 0.03f; // one point outside, one inside the skull
 MatrixXf onSurface;
@@ -33,22 +33,22 @@ projector.find_closest_on_surface(points, points.rows(), onSurface, triangle, di
 
 ## Public Methods
 
-### MNEProjectToSurface()
+### FwdProjectToSurface()
 
-Constructs a [`MNEProjectToSurface`](/docs/api/mne/mne-project-to-surface) object.
+Constructs a [`FwdProjectToSurface`](/docs/api/fwd/fwd-project-to-surface) object.
 
 ---
 
-### MNEProjectToSurface(p_MNEBemSurf)
+### FwdProjectToSurface(p_MNEBemSurf)
 
-Constructs a [`MNEProjectToSurface`](/docs/api/mne/mne-project-to-surface) with the data of a [`MNEBemSurface`](/docs/api/mne/mne-bem-surface) object.
+Constructs a [`FwdProjectToSurface`](/docs/api/fwd/fwd-project-to-surface) with the data of a [`FwdBemSurface`](/docs/api/fwd/fwd-bem-surface) object.
 
 Build a projector that snaps points onto the triangulation of `p_MNEBemSurf`.
 
 **Parameters:**
 
-- **p_MNEBemSurf** : *const [MNEBemSurface](/docs/api/mne/mne-bem-surface) &*
-  The [`MNEBemSurface`](/docs/api/mne/mne-bem-surface) to which is to be projected.
+- **p_MNEBemSurf** : *const [FwdBemSurface](/docs/api/fwd/fwd-bem-surface) &*
+  The [`FwdBemSurface`](/docs/api/fwd/fwd-bem-surface) to which is to be projected.
 
 ---
 
@@ -98,7 +98,7 @@ MNE library: BEM surfaces, surface projection, ICP, source spaces and epochs.
  * @param[in] trueRot   The rotation the points were moved by.
  * @param[in] trueMove  The translation the points were moved by.
  */
-void write_icp_figure(const std::shared_ptr<MNEProjectToSurface>& surface, const MatrixXf& points, const mne::Transform& start, const Matrix3f& trueRot,
+void write_icp_figure(const std::shared_ptr<FwdProjectToSurface>& surface, const MatrixXf& points, const mne::Transform& start, const Matrix3f& trueRot,
                       const Vector3f& trueMove)
 {
     std::vector<double> iterations;
@@ -109,6 +109,27 @@ void write_icp_figure(const std::shared_ptr<MNEProjectToSurface>& surface, const
     for (int iteration = 0; iteration <= kMaxIterations; ++iteration) {
         MatrixXf onSurface;
         VectorXi triangle;
+````
+
+### [ex_coreg](../../examples/fwd/ex_coreg.mdx)
+
+Coregistration workflow: fit digitizer points to the head surface with ICP.
+
+````cpp title="src/examples/ex_coreg/main.cpp, line 110"
+ *
+ * @return The points in MRI coordinates.
+ */
+MatrixX3f toMri(FwdProjectToSurface& surface, const MatrixXf& points, const mne::Transform& transHeadMri, VectorXf& distances)
+{
+    const MatrixX3f mri = transHeadMri.apply_trans(MatrixX3f(points));
+    MatrixXf onSurface;
+    VectorXi nearest;
+    distances.setZero(mri.rows());
+    if (surface.find_closest_on_surface(MatrixXf(mri), static_cast<int>(mri.rows()), onSurface, nearest, distances)) {
+        distances = distances.cwiseAbs();
+    }
+    return mri;
+}
 ````
 
 ## Authors of this file

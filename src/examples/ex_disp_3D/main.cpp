@@ -42,7 +42,7 @@
 #include <mne/fs/fs_annotationset.h>
 
 #include <mne/inv/inv_source_estimate.h>
-#include <mne/mne/mne_bem.h>
+#include <mne/fwd/fwd_bem.h>
 
 #include <mne/core/dig_point_set.h>
 
@@ -548,7 +548,7 @@ int main(int argc, char* argv[])
     }
 
     //Read and show BEM
-    MNEBem t_Bem((QCoreApplication::applicationDirPath() + "/../resources/data/MNE-sample-data/subjects/sample/bem/sample-5120-5120-5120-bem.fif").toStdU16String());
+    FwdBem t_Bem((QCoreApplication::applicationDirPath() + "/../resources/data/MNE-sample-data/subjects/sample/bem/sample-5120-5120-5120-bem.fif").toStdU16String());
     for (std::size_t i = 0; i < t_Bem.size(); ++i) {
         pModel->addBemSurface(parser.value(subjectOption), "BEM", t_Bem[i]);
     }

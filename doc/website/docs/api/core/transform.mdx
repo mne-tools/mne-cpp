@@ -423,7 +423,7 @@ MNE library: BEM surfaces, surface projection, ICP, source spaces and epochs.
  * @param[in] trueRot   The rotation the points were moved by.
  * @param[in] trueMove  The translation the points were moved by.
  */
-void write_icp_figure(const std::shared_ptr<MNEProjectToSurface>& surface, const MatrixXf& points, const mne::Transform& start, const Matrix3f& trueRot,
+void write_icp_figure(const std::shared_ptr<FwdProjectToSurface>& surface, const MatrixXf& points, const mne::Transform& start, const Matrix3f& trueRot,
                       const Vector3f& trueMove)
 {
     std::vector<double> iterations;
@@ -447,7 +447,7 @@ Forward library: coil definitions, BEM and sphere models, field maps and forward
 void write_model_figure(const std::filesystem::path& bemPath, const mne::Transform& mriHead, const Info& info, const Vector3f& rd, const Vector3f& q,
                         const Vector3f& r0, float scalp)
 {
-    const MNEBem bem(bemPath);
+    const FwdBem bem(bemPath);
     if (bem.size() == 0) {
         return;
     }

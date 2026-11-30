@@ -30,7 +30,7 @@
 #include <scMeas/realtimemultisamplearray.h>
 #include <scMeas/realtimeevokedset.h>
 #include <mne/core/epochs.h>
-#include <mne/mne/mne_bem.h>
+#include <mne/fwd/fwd_bem.h>
 
 //=============================================================================================================
 // QT INCLUDES
@@ -263,7 +263,7 @@ void NeuronalConnectivity::updateRTMSA(mne::scan::Measurement::SPtr pMeasurement
             m_connectivitySettings.setSamplingFrequency(m_pInfo->sfreq);
 
             //Set 3D sensor surface for visualization
-            std::shared_ptr<MNEBem> pSensorSurfaceVV = std::make_shared<MNEBem>((QCoreApplication::applicationDirPath() + "/../resources/general/sensorSurfaces/306m_rt.fif").toStdU16String());
+            std::shared_ptr<FwdBem> pSensorSurfaceVV = std::make_shared<FwdBem>((QCoreApplication::applicationDirPath() + "/../resources/general/sensorSurfaces/306m_rt.fif").toStdU16String());
             m_pRTCEOutput->measurementData()->setSensorSurface(pSensorSurfaceVV);
             m_pRTCEOutput->measurementData()->setInfo(m_pInfo);
 
@@ -316,7 +316,7 @@ void NeuronalConnectivity::updateRTEV(mne::scan::Measurement::SPtr pMeasurement)
                     m_connectivitySettings.setSamplingFrequency(m_pInfo->sfreq);
 
                     //Set 3D sensor surface for visualization
-                    std::shared_ptr<MNEBem> pSensorSurfaceVV = std::make_shared<MNEBem>((QCoreApplication::applicationDirPath() + "/../resources/general/sensorSurfaces/306m_rt.fif").toStdU16String());
+                    std::shared_ptr<FwdBem> pSensorSurfaceVV = std::make_shared<FwdBem>((QCoreApplication::applicationDirPath() + "/../resources/general/sensorSurfaces/306m_rt.fif").toStdU16String());
                     m_pRTCEOutput->measurementData()->setSensorSurface(pSensorSurfaceVV);
                     m_pRTCEOutput->measurementData()->setInfo(m_pInfo);
 

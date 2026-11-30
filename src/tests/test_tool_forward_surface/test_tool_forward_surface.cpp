@@ -26,7 +26,7 @@
 #include <mne/base/string_utils.h>
 #include <mne/io/fiff/fiff_constants.h>
 #include <mne/fs/fs_label.h>
-#include <mne/mne/mne_bem.h>
+#include <mne/fwd/fwd_bem.h>
 #include <mne/mne/mne_forward_solution.h>
 #include <mne/mne/mne_morph_map.h>
 #include <mne/mne/mne_source_spaces.h>

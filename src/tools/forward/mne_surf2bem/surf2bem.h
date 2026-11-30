@@ -31,7 +31,7 @@
 // INCLUDES
 //=============================================================================================================
 
-#include <mne/mne/mne_bem_surface.h>
+#include <mne/fwd/fwd_bem_surface.h>
 
 //=============================================================================================================
 // STL INCLUDES
@@ -90,17 +90,17 @@ public:
 private:
     //=========================================================================================================
     /**
-     * Reads a FreeSurfer binary surface file and creates an MNEBemSurface.
+     * Reads a FreeSurfer binary surface file and creates an FwdBemSurface.
      *
      * @param[in] input  FsSurface input specification.
      *
      * @return true on success, false on failure. Result stored in the surfs vector.
      */
-    bool readFreeSurferSurface(const SurfaceInput& input, mne::MNEBemSurface& bemSurf);
+    bool readFreeSurferSurface(const SurfaceInput& input, mne::FwdBemSurface& bemSurf);
 
     //=========================================================================================================
     /**
-     * Reads an ASCII triangle file and creates an MNEBemSurface.
+     * Reads an ASCII triangle file and creates an FwdBemSurface.
      *
      * ASCII triangle file format:
      *   Line 1: nvert
@@ -112,7 +112,7 @@ private:
      *
      * @return true on success, false on failure. Result stored in the surfs vector.
      */
-    bool readAsciiTriSurface(const SurfaceInput& input, mne::MNEBemSurface& bemSurf);
+    bool readAsciiTriSurface(const SurfaceInput& input, mne::FwdBemSurface& bemSurf);
 
     //=========================================================================================================
     /**
@@ -123,7 +123,7 @@ private:
      *
      * @return true on success.
      */
-    bool shiftVertices(mne::MNEBemSurface& surf, float shift);
+    bool shiftVertices(mne::FwdBemSurface& surf, float shift);
 
     //=========================================================================================================
     /**
@@ -132,7 +132,7 @@ private:
      *
      * @param[in,out] surfs  Vector of BEM surfaces to reorder.
      */
-    void orderSurfaces(std::vector<mne::MNEBemSurface>& surfs);
+    void orderSurfaces(std::vector<mne::FwdBemSurface>& surfs);
 
     //=========================================================================================================
 

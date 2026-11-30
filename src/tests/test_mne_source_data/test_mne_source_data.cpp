@@ -29,11 +29,12 @@
 #include <mne/core/covariance.h>
 
 #include <mne/mne/mne.h>
+#include <mne/fwd/fwd_project_to_surface.h>
 #include <mne/inv/inv_source_estimate.h>
 #include <mne/mne/mne_source_spaces.h>
 #include <mne/mne/mne_forward_solution.h>
-#include <mne/mne/mne_bem.h>
-#include <mne/mne/mne_bem_surface.h>
+#include <mne/fwd/fwd_bem.h>
+#include <mne/fwd/fwd_bem_surface.h>
 #include <mne/mne/mne_hemisphere.h>
 #include <mne/core/epochs.h>
 #include <mne/io/fiff/fiff_raw_io.h>
@@ -153,7 +154,7 @@ private slots:
     }
 
     //=========================================================================
-    // MNEBem: read BEM models
+    // FwdBem: read BEM models
     //=========================================================================
     void bem_readSingleLayer()
     {
@@ -165,11 +166,11 @@ private slots:
         if (!file.exists())
             QSKIP("BEM file not found");
 
-        MNEBem bem(path.toStdU16String());
+        FwdBem bem(path.toStdU16String());
         QVERIFY(bem.size() > 0);
 
         // Check first surface
-        MNEBemSurface& surf = bem[0];
+        FwdBemSurface& surf = bem[0];
         QVERIFY(surf.np > 0);
         QVERIFY(surf.ntri > 0);
         QVERIFY(surf.rr.rows() == surf.np);
@@ -186,7 +187,7 @@ private slots:
         if (!file.exists())
             QSKIP("3-layer BEM file not found");
 
-        MNEBem bem(path.toStdU16String());
+        FwdBem bem(path.toStdU16String());
         QCOMPARE(bem.size(), 3);
 
         // Each layer should have geometry
@@ -207,9 +208,9 @@ private slots:
         if (!file.exists())
             QSKIP("BEM file not found");
 
-        MNEBem bem(path.toStdU16String());
+        FwdBem bem(path.toStdU16String());
         if (bem.size() > 0) {
-            MNEBemSurface& surf = bem[0];
+            FwdBemSurface& surf = bem[0];
             // Try adding triangle data (normals, centroids, areas)
             bool ok = surf.addTriangleData();
             QVERIFY(ok);
@@ -229,9 +230,9 @@ private slots:
         if (!file.exists())
             QSKIP("BEM file not found");
 
-        MNEBem bem(path.toStdU16String());
+        FwdBem bem(path.toStdU16String());
         if (bem.size() > 0) {
-            MNEBemSurface& surf = bem[0];
+            FwdBemSurface& surf = bem[0];
             surf.addTriangleData();
             bool ok = surf.add_geometry_info();
             QVERIFY(ok);
@@ -242,11 +243,11 @@ private slots:
     void bem_idName()
     {
         // Exercise static id_name method
-        QString brain = QString::fromStdString(MNEBemSurface::id_name(FIFFV_BEM_SURF_ID_BRAIN));
+        QString brain = QString::fromStdString(FwdBemSurface::id_name(FIFFV_BEM_SURF_ID_BRAIN));
         QVERIFY(!brain.isEmpty());
-        QString skull = QString::fromStdString(MNEBemSurface::id_name(FIFFV_BEM_SURF_ID_SKULL));
+        QString skull = QString::fromStdString(FwdBemSurface::id_name(FIFFV_BEM_SURF_ID_SKULL));
         QVERIFY(!skull.isEmpty());
-        QString scalp = QString::fromStdString(MNEBemSurface::id_name(FIFFV_BEM_SURF_ID_HEAD));
+        QString scalp = QString::fromStdString(FwdBemSurface::id_name(FIFFV_BEM_SURF_ID_HEAD));
         QVERIFY(!scalp.isEmpty());
     }
 

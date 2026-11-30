@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: BSD-3-Clause
  * Copyright (c) 2015-2026 MNE-CPP Authors
  *
- * @file     mne_bem.cpp
+ * @file     fwd_bem.cpp
  * @author   Matti Hamalainen <msh@nmr.mgh.harvard.edu>;
  *           Jana Kiesel <jana.kiesel@tu-ilmenau.de>;
  *           Lorenz Esch <lorenz.esch@tu-ilmenau.de>;
@@ -13,10 +13,10 @@
  *           Andreas Griesshammer <ag@fieldlineinc.com>
  * @since    0.1.0
  * @date     June 2015
- * @brief    Implementation of @ref mne::MNEBem.
+ * @brief    Implementation of @ref mne::FwdBem.
  *
  * Implements FIFF read/write of the @c FIFFB_BEM block, dispatching the
- * @c FIFFB_BEM_SURF child blocks to @ref MNEBemSurface::read and
+ * @c FIFFB_BEM_SURF child blocks to @ref FwdBemSurface::read and
  * preserving the coordinate frame and conductivity metadata used by the
  * forward solver.
  */
@@ -25,7 +25,7 @@
 // INCLUDES
 //=============================================================================================================
 
-#include "mne_bem.h"
+#include "fwd_bem.h"
 
 #include <mne/base/log.h>
 #include <mne/math/warp.h>
@@ -69,9 +69,9 @@ std::optional<FiffTag> find_tag(FiffStream& stream, const std::shared_ptr<FiffDi
 
 //=============================================================================================================
 
-Expected<MNEBemSurface> read_surface(FiffStream& stream, const std::shared_ptr<FiffDirNode>& node, const std::string& name)
+Expected<FwdBemSurface> read_surface(FiffStream& stream, const std::shared_ptr<FiffDirNode>& node, const std::string& name)
 {
-    MNEBemSurface surface;
+    FwdBemSurface surface;
     const auto id = find_tag(stream, node, {FIFF_BEM_SURF_ID});
     surface.id = id ? *id->to_int() : FIFFV_BEM_SURF_ID_UNKNOWN;
     const auto sigma = find_tag(stream, node, {FIFF_BEM_SIGMA});
@@ -133,14 +133,14 @@ Expected<MNEBemSurface> read_surface(FiffStream& stream, const std::shared_ptr<F
 
 //=============================================================================================================
 
-MNEBem::MNEBem(const std::filesystem::path& path)
-: MNEBem(read(path).value())
+FwdBem::FwdBem(const std::filesystem::path& path)
+: FwdBem(read(path).value())
 {
 }
 
 //=============================================================================================================
 
-Expected<MNEBem> MNEBem::read(const std::filesystem::path& path, bool patch_stats)
+Expected<FwdBem> FwdBem::read(const std::filesystem::path& path, bool patch_stats)
 {
     auto stream = FiffStream::open(path);
     if (!stream) {
@@ -151,7 +151,7 @@ Expected<MNEBem> MNEBem::read(const std::filesystem::path& path, bool patch_stat
 
 //=============================================================================================================
 
-Expected<MNEBem> MNEBem::read(FiffStream& stream, bool patch_stats)
+Expected<FwdBem> FwdBem::read(FiffStream& stream, bool patch_stats)
 {
     const std::string name = stream.stream_name();
     if (!stream.is_open() && !stream.open()) {
@@ -165,7 +165,7 @@ Expected<MNEBem> MNEBem::read(FiffStream& stream, bool patch_stats)
         return fail(ErrorCode::NotFound, "no BEM surfaces in {}", name);
     }
 
-    MNEBem bem;
+    FwdBem bem;
     bem.m_surfaces.reserve(nodes.size());
     for (const std::shared_ptr<FiffDirNode>& node : nodes) {
         auto surface = read_surface(stream, node, name);
@@ -184,7 +184,7 @@ Expected<MNEBem> MNEBem::read(FiffStream& stream, bool patch_stats)
 
 //=============================================================================================================
 
-Expected<void> MNEBem::write(const std::filesystem::path& path) const
+Expected<void> FwdBem::write(const std::filesystem::path& path) const
 {
     auto stream = FiffStream::start_file(path);
     if (!stream) {
@@ -197,10 +197,10 @@ Expected<void> MNEBem::write(const std::filesystem::path& path) const
 
 //=============================================================================================================
 
-void MNEBem::write_to_stream(FiffStream& stream) const
+void FwdBem::write_to_stream(FiffStream& stream) const
 {
     stream.start_block(FIFFB_BEM);
-    for (const MNEBemSurface& surface : m_surfaces) {
+    for (const FwdBemSurface& surface : m_surfaces) {
         stream.start_block(FIFFB_BEM_SURF);
         surface.write_to_stream(stream);
         stream.end_block(FIFFB_BEM_SURF);
@@ -210,11 +210,11 @@ void MNEBem::write_to_stream(FiffStream& stream) const
 
 //=============================================================================================================
 
-void MNEBem::warp(const MatrixXf& sLm, const MatrixXf& dLm)
+void FwdBem::warp(const MatrixXf& sLm, const MatrixXf& dLm)
 {
     std::vector<MatrixXf> vertices;
     vertices.reserve(m_surfaces.size());
-    for (const MNEBemSurface& surface : m_surfaces) {
+    for (const FwdBemSurface& surface : m_surfaces) {
         vertices.push_back(surface.rr);
     }
     Warp().calculate(sLm, dLm, vertices);
@@ -225,18 +225,18 @@ void MNEBem::warp(const MatrixXf& sLm, const MatrixXf& dLm)
 
 //=============================================================================================================
 
-void MNEBem::transform(const mne::Transform& trans)
+void FwdBem::transform(const mne::Transform& trans)
 {
-    for (MNEBemSurface& surface : m_surfaces) {
+    for (FwdBemSurface& surface : m_surfaces) {
         surface.rr = trans.apply_trans(surface.rr);
     }
 }
 
 //=============================================================================================================
 
-void MNEBem::inverse_transform(const mne::Transform& trans)
+void FwdBem::inverse_transform(const mne::Transform& trans)
 {
-    for (MNEBemSurface& surface : m_surfaces) {
+    for (FwdBemSurface& surface : m_surfaces) {
         surface.rr = trans.apply_inverse_trans(surface.rr);
     }
 }

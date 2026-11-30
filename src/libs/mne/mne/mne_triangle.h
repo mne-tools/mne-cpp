@@ -13,7 +13,7 @@
  * @brief    Triangle descriptor with cached centroid, area and normal vectors.
  *
  * @ref mne::MNETriangle is the per-face record produced by
- * @ref mne::MNESourceSpace and @ref mne::MNEBemSurface readers so downstream code
+ * @ref mne::MNESourceSpace and @ref mne::FwdBemSurface readers so downstream code
  * (forward solver, projection-to-surface, rendering) does not have to
  * recompute these quantities. Carries the three vertex indices, the
  * centroid, the un-normalised and normalised triangle normals and the

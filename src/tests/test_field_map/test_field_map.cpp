@@ -35,7 +35,7 @@
 #include <mne/io/fiff/fiff_evoked_io.h>
 #include <mne/core/transform.h>
 #include <mne/fwd/fwd_coil_set.h>
-#include <mne/mne/mne_bem.h>
+#include <mne/fwd/fwd_bem.h>
 
 //=============================================================================================================
 // QT INCLUDES

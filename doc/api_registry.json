@@ -1375,9 +1375,9 @@
       ]
     },
     {
-      "name": "MNEBem",
-      "module": "mne",
-      "header": "mne/mne_bem.h",
+      "name": "FwdBem",
+      "module": "fwd",
+      "header": "fwd/fwd_bem.h",
       "origin": "mne-c",
       "mne_c_tool": "mne_prepare_bem_model",
       "mne_python": "mne.make_bem_model",
@@ -1393,15 +1393,15 @@
       ],
       "status": "done",
       "documented": true,
-      "sidebar_position": 4,
+      "sidebar_position": 26,
       "guide": null,
       "python_equiv": "mne.make_bem_model",
       "python_url": null
     },
     {
       "name": "MneICP",
-      "module": "mne",
-      "header": "mne/mne_icp.h",
+      "module": "fwd",
+      "header": "fwd/fwd_icp.h",
       "origin": "mne-python",
       "mne_c_tool": null,
       "mne_python": "mne.coreg.Coregistration",
@@ -1417,7 +1417,7 @@
       ],
       "status": "done",
       "documented": true,
-      "sidebar_position": 5,
+      "sidebar_position": 27,
       "guide": null,
       "python_equiv": "mne.coreg.Coregistration",
       "python_url": null,
@@ -5637,9 +5637,9 @@
       ]
     },
     {
-      "name": "MNEBemSurface",
-      "module": "mne",
-      "header": "mne/mne_bem_surface.h",
+      "name": "FwdBemSurface",
+      "module": "fwd",
+      "header": "fwd/fwd_bem_surface.h",
       "origin": "mne-c",
       "mne_c_tool": null,
       "mne_python": null,
@@ -5655,7 +5655,7 @@
       ],
       "status": "documented",
       "documented": true,
-      "sidebar_position": 8,
+      "sidebar_position": 28,
       "guide": null,
       "python_equiv": null,
       "python_url": null
@@ -6299,7 +6299,7 @@
       "test": null,
       "example": null,
       "example_exempt": true,
-      "example_exempt_reason": "Search-acceleration record (triangle activity mask) internal to MNESurface::project_to_surface; callers use MNEProjectToSurface.",
+      "example_exempt_reason": "Search-acceleration record (triangle activity mask) internal to MNESurface::project_to_surface; callers use FwdProjectToSurface.",
       "status": "documented",
       "documented": true,
       "sidebar_position": 43,
@@ -6335,9 +6335,9 @@
       "python_url": null
     },
     {
-      "name": "MNEProjectToSurface",
-      "module": "mne",
-      "header": "mne/mne_project_to_surface.h",
+      "name": "FwdProjectToSurface",
+      "module": "fwd",
+      "header": "fwd/fwd_project_to_surface.h",
       "origin": "mne-c",
       "mne_c_tool": null,
       "mne_python": null,
@@ -6353,7 +6353,7 @@
       ],
       "status": "documented",
       "documented": true,
-      "sidebar_position": 46,
+      "sidebar_position": 29,
       "guide": null,
       "python_equiv": null,
       "python_url": null
@@ -6537,7 +6537,7 @@
       "test": null,
       "example": null,
       "example_exempt": true,
-      "example_exempt_reason": "Common base of MNESurface, MNESourceSpace and MNEBemSurface; used through those.",
+      "example_exempt_reason": "Common base of MNESurface, MNESourceSpace and FwdBemSurface; used through those.",
       "status": "documented",
       "documented": true,
       "sidebar_position": 54,
@@ -6582,7 +6582,7 @@
       "test": null,
       "example": null,
       "example_exempt": true,
-      "example_exempt_reason": "Per-triangle cache (centroid, area, normal) filled by MNESurfaceOrVolume::add_triangle_data; read through MNEBemSurface/MNESourceSpaces.",
+      "example_exempt_reason": "Per-triangle cache (centroid, area, normal) filled by MNESurfaceOrVolume::add_triangle_data; read through FwdBemSurface/MNESourceSpaces.",
       "status": "documented",
       "documented": true,
       "sidebar_position": 56,
@@ -16167,8 +16167,8 @@
       {
         "python": "mne.decimate_surface",
         "status": "partial",
-        "mne_cpp": "MNEBemSurface::makeScalpSurfaces",
-        "note": "MNEBemSurface input only; vertex (not triangle) target",
+        "mne_cpp": "FwdBemSurface::makeScalpSurfaces",
+        "note": "FwdBemSurface input only; vertex (not triangle) target",
         "test": "test_tool_data_pipeline"
       },
       {
@@ -16495,8 +16495,8 @@
       {
         "python": "mne.get_head_surf",
         "status": "partial",
-        "mne_cpp": "MNEBem(QIODevice&)",
-        "note": "readable via MNEBem; no subject/path lookup",
+        "mne_cpp": "FwdBem(QIODevice&)",
+        "note": "readable via FwdBem; no subject/path lookup",
         "test": "test_mne_library"
       },
       {
@@ -18318,7 +18318,7 @@
       {
         "python": "mne.transform_surface_to",
         "status": "implemented",
-        "mne_cpp": "mne::MNEBem::transform",
+        "mne_cpp": "mne::FwdBem::transform",
         "note": "",
         "test": "test_mne_data_types"
       },
@@ -18360,7 +18360,7 @@
       {
         "python": "mne.write_bem_surfaces",
         "status": "implemented",
-        "mne_cpp": "mne::MNEBem::write",
+        "mne_cpp": "mne::FwdBem::write",
         "note": "",
         "test": "test_mne_data_types"
       },
@@ -18396,7 +18396,7 @@
       {
         "python": "mne.write_head_bem",
         "status": "implemented",
-        "mne_cpp": "MNEBem::write, --id 4",
+        "mne_cpp": "FwdBem::write, --id 4",
         "note": "",
         "test": "test_mne_surf2bem"
       },

@@ -19,7 +19,7 @@
 #include <mne/inv/dipole_fit/inv_dipole_fit_settings.h>
 #include <mne/inv/dipole_fit/inv_dipole_fit.h>
 #include <mne/base/log.h>
-#include <mne/mne/mne_bem.h>
+#include <mne/fwd/fwd_bem.h>
 #include <mne/viz/backends/qt/3d/view/brainview.h>
 #include <mne/viz/backends/qt/3d/model/braintreemodel.h>
 #include <mne/viz/backends/qt/3d/model/items/dipoletreeitem.h>
@@ -121,7 +121,7 @@ int main(int argc, char* argv[])
 
         // Load brain surface if available
         if (!settings.bemname.empty()) {
-            MNEBem bem(mne::path_from_utf8(settings.bemname));
+            FwdBem bem(mne::path_from_utf8(settings.bemname));
             for (std::size_t i = 0; i < bem.size(); ++i) {
                 pModel->addBemSurface("Subject", "BEM", bem[i]);
             }

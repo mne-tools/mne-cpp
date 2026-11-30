@@ -245,8 +245,10 @@ All 601 documented header and source files in the MNE-CPP library tree, grouped 
 | [`compute_fwd.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/fwd/compute_fwd/compute_fwd.h) | `fwd/compute_fwd/compute_fwd.h` |
 | [`compute_fwd_settings.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/fwd/compute_fwd/compute_fwd_settings.h) | `fwd/compute_fwd/compute_fwd_settings.h` |
 | [`fwd.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/fwd/fwd.h) | `fwd/fwd.h` |
+| [`fwd_bem.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/fwd/fwd_bem.h) | `fwd/fwd_bem.h` |
 | [`fwd_bem_model.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/fwd/fwd_bem_model.h) | `fwd/fwd_bem_model.h` |
 | [`fwd_bem_solution.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/fwd/fwd_bem_solution.h) | `fwd/fwd_bem_solution.h` |
+| [`fwd_bem_surface.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/fwd/fwd_bem_surface.h) | `fwd/fwd_bem_surface.h` |
 | [`fwd_coil.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/fwd/fwd_coil.h) | `fwd/fwd_coil.h` |
 | [`fwd_coil_set.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/fwd/fwd_coil_set.h) | `fwd/fwd_coil_set.h` |
 | [`fwd_comp_data.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/fwd/fwd_comp_data.h) | `fwd/fwd_comp_data.h` |
@@ -257,6 +259,7 @@ All 601 documented header and source files in the MNE-CPP library tree, grouped 
 | [`fwd_eeg_sphere_model_set.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/fwd/fwd_eeg_sphere_model_set.h) | `fwd/fwd_eeg_sphere_model_set.h` |
 | [`fwd_field_map.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/fwd/fwd_field_map.h) | `fwd/fwd_field_map.h` |
 | [`fwd_global.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/fwd/fwd_global.h) | `fwd/fwd_global.h` |
+| [`fwd_icp.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/fwd/fwd_icp.h) | `fwd/fwd_icp.h` |
 | [`fwd_msh_color_scale_def.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/fwd/fwd_msh_color_scale_def.h) | `fwd/fwd_msh_color_scale_def.h` |
 | [`fwd_msh_display_surface.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/fwd/fwd_msh_display_surface.h) | `fwd/fwd_msh_display_surface.h` |
 | [`fwd_msh_display_surface_set.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/fwd/fwd_msh_display_surface_set.h) | `fwd/fwd_msh_display_surface_set.h` |
@@ -265,6 +268,7 @@ All 601 documented header and source files in the MNE-CPP library tree, grouped 
 | [`fwd_msh_light_set.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/fwd/fwd_msh_light_set.h) | `fwd/fwd_msh_light_set.h` |
 | [`fwd_msh_picked.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/fwd/fwd_msh_picked.h) | `fwd/fwd_msh_picked.h` |
 | [`fwd_named_matrix.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/fwd/fwd_named_matrix.h) | `fwd/fwd_named_matrix.h` |
+| [`fwd_project_to_surface.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/fwd/fwd_project_to_surface.h) | `fwd/fwd_project_to_surface.h` |
 | [`fwd_surface_patch.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/fwd/fwd_surface_patch.h) | `fwd/fwd_surface_patch.h` |
 | [`fwd_thread_arg.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/fwd/fwd_thread_arg.h) | `fwd/fwd_thread_arg.h` |
 | [`fwd_types.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/fwd/fwd_types.h) | `fwd/fwd_types.h` |
@@ -448,20 +452,16 @@ All 601 documented header and source files in the MNE-CPP library tree, grouped 
 |------|------|
 | [`filter_thread_arg.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/mne/filter_thread_arg.h) | `mne/filter_thread_arg.h` |
 | [`mne.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/mne/mne.h) | `mne/mne.h` |
-| [`mne_bem.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/mne/mne_bem.h) | `mne/mne_bem.h` |
-| [`mne_bem_surface.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/mne/mne_bem_surface.h) | `mne/mne_bem_surface.h` |
 | [`mne_cluster_info.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/mne/mne_cluster_info.h) | `mne/mne_cluster_info.h` |
 | [`mne_forward_solution.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/mne/mne_forward_solution.h) | `mne/mne_forward_solution.h` |
 | [`mne_global.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/mne/mne_global.h) | `mne/mne_global.h` |
 | [`mne_hemisphere.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/mne/mne_hemisphere.h) | `mne/mne_hemisphere.h` |
-| [`mne_icp.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/mne/mne_icp.h) | `mne/mne_icp.h` |
 | [`mne_mgh_tag.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/mne/mne_mgh_tag.h) | `mne/mne_mgh_tag.h` |
 | [`mne_mgh_tag_group.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/mne/mne_mgh_tag_group.h) | `mne/mne_mgh_tag_group.h` |
 | [`mne_morph_map.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/mne/mne_morph_map.h) | `mne/mne_morph_map.h` |
 | [`mne_nearest.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/mne/mne_nearest.h) | `mne/mne_nearest.h` |
 | [`mne_patch_info.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/mne/mne_patch_info.h) | `mne/mne_patch_info.h` |
 | [`mne_proj_data.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/mne/mne_proj_data.h) | `mne/mne_proj_data.h` |
-| [`mne_project_to_surface.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/mne/mne_project_to_surface.h) | `mne/mne_project_to_surface.h` |
 | [`mne_source_space.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/mne/mne_source_space.h) | `mne/mne_source_space.h` |
 | [`mne_source_spaces.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/mne/mne_source_spaces.h) | `mne/mne_source_spaces.h` |
 | [`mne_surface.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/mne/mne_surface.h) | `mne/mne_surface.h` |

@@ -273,14 +273,14 @@ Compute the center of mass (mean position) of a set of points.
 
 ## Example
 
-No example of its own: Common base of MNESurface, MNESourceSpace and MNEBemSurface; used through those.
+No example of its own: Common base of MNESurface, MNESourceSpace and FwdBemSurface; used through those.
 
 It is exercised by:
 
 ````cpp title="src/examples/ex_mne_api/main.cpp"
 const QString bemPath = data + "/subjects/sample/bem/sample-5120-bem.fif";
-MNEBem bem(bemPath.toStdU16String()); // one MNEBemSurface per BEM layer
-const MNEBemSurface& innerSkull = bem[0];
+FwdBem bem(bemPath.toStdU16String()); // one FwdBemSurface per BEM layer
+const FwdBemSurface& innerSkull = bem[0];
 ````
 
 From [ex_mne_api](../../examples/inv/ex_mne_api.mdx).

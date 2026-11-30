@@ -36,8 +36,8 @@
 
 #include <mne/fs/fs_surface.h>
 
-#include <mne/mne/mne_bem.h>
-#include <mne/mne/mne_bem_surface.h>
+#include <mne/fwd/fwd_bem.h>
+#include <mne/fwd/fwd_bem_surface.h>
 
 #include <mne/io/fiff/fiff_file.h>
 #include <mne/io/fiff/fiff_constants.h>
@@ -166,7 +166,7 @@ int SetupForwardModel::run()
     Log::info("Subject            = {}", m_settings.subject());
 
     // Read inner skull
-    MNEBemSurface innerSkull;
+    FwdBemSurface innerSkull;
     if (m_settings.useSurfFormat()) {
         if (!readFreeSurferSurf(innerSkullFile, FIFFV_BEM_SURF_ID_BRAIN,
                                 m_settings.brainConductivity(),
@@ -182,7 +182,7 @@ int SetupForwardModel::run()
     }
     Log::info("Inner skull        = {} ({} triangles)", innerSkullFile, innerSkull.ntri);
 
-    MNEBemSurface outerSkull, outerSkin;
+    FwdBemSurface outerSkull, outerSkin;
     if (!m_settings.homogeneous()) {
         // Read outer skull
         if (m_settings.useSurfFormat()) {
@@ -253,7 +253,7 @@ int SetupForwardModel::run()
     //
     Log::info(">> 1. Creating the BEM geometry file...");
 
-    MNEBem bem;
+    FwdBem bem;
     if (m_settings.homogeneous()) {
         bem.push_back(innerSkull);
     } else {
@@ -365,7 +365,7 @@ bool SetupForwardModel::locateSurface(const std::string& bemDir, const std::stri
 //=============================================================================================================
 
 bool SetupForwardModel::readAsciiTriFile(const std::string& fileName, int id, float sigma,
-                                         float shift, MNEBemSurface& surf) const
+                                         float shift, FwdBemSurface& surf) const
 {
     //
     // Read ASCII triangle file
@@ -469,7 +469,7 @@ bool SetupForwardModel::readAsciiTriFile(const std::string& fileName, int id, fl
 //=============================================================================================================
 
 bool SetupForwardModel::readFreeSurferSurf(const std::string& fileName, int id, float sigma,
-                                           float shift, MNEBemSurface& surf) const
+                                           float shift, FwdBemSurface& surf) const
 {
     auto geometry = FsSurface::read_geometry(path_from_utf8(fileName));
     if (!geometry) {
@@ -501,7 +501,7 @@ bool SetupForwardModel::readFreeSurferSurf(const std::string& fileName, int id, 
 
 //=============================================================================================================
 
-void SetupForwardModel::shiftVertices(MNEBemSurface& surf, float shift) const
+void SetupForwardModel::shiftVertices(FwdBemSurface& surf, float shift) const
 {
     for (int k = 0; k < surf.np; ++k) {
         surf.rr(k, 0) += shift * surf.nn(k, 0);
@@ -517,7 +517,7 @@ void SetupForwardModel::shiftVertices(MNEBemSurface& surf, float shift) const
 
 //=============================================================================================================
 
-bool SetupForwardModel::exportPntFile(const MNEBemSurface& surf,
+bool SetupForwardModel::exportPntFile(const FwdBemSurface& surf,
                                       const std::string& fileName) const
 {
     //
@@ -546,7 +546,7 @@ bool SetupForwardModel::exportPntFile(const MNEBemSurface& surf,
 
 //=============================================================================================================
 
-bool SetupForwardModel::exportSurfFile(const MNEBemSurface& surf,
+bool SetupForwardModel::exportSurfFile(const FwdBemSurface& surf,
                                        const std::string& fileName) const
 {
     //

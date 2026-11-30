@@ -730,7 +730,7 @@ void TestToolConversionFunctions::testSmfFileRoundTrip()
 
 void TestToolConversionFunctions::testFifSurfaceRoundTrip()
 {
-    // Create a tetrahedron - a closed surface required by MNEBem reader
+    // Create a tetrahedron - a closed surface required by FwdBem reader
     MatrixX3f rr(4, 3);
     rr << 0.01f, 0.01f, 0.01f,
         0.05f, 0.01f, 0.01f,

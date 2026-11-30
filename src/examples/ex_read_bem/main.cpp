@@ -17,6 +17,9 @@
 //=============================================================================================================
 
 #include <mne/mne/mne.h>
+#include <mne/fwd/fwd_bem.h>
+#include <mne/fwd/fwd_bem_surface.h>
+#include <mne/fwd/fwd_project_to_surface.h>
 #include <mne/base/log.h>
 #include <mne/viz/brain/brain_snapshot.h>
 #include <mne/viz/brain/brainsurface.h>
@@ -65,7 +68,7 @@ namespace
  * @param[in] bem    The BEM.
  * @param[in] file   Name of the file it was read from.
  */
-void write_bem_figure(const MNEBem& bem, const std::string& file)
+void write_bem_figure(const FwdBem& bem, const std::string& file)
 {
     // Each layer under its brain view key, the outer ones translucent around the inner ones
     struct Layer
@@ -82,7 +85,7 @@ void write_bem_figure(const MNEBem& bem, const std::string& file)
     viz::BrainSnapshot snapshot;
     std::string described;
     for (std::size_t i = 0; i < bem.size(); ++i) {
-        const MNEBemSurface& surface = bem[i];
+        const FwdBemSurface& surface = bem[i];
         for (const Layer& layer : kLayers) {
             if (layer.id == surface.id) {
                 auto mesh = std::make_shared<viz::BrainSurface>();
@@ -155,7 +158,7 @@ int main(int argc, char* argv[])
     parser.process(app);
 
     // Read the BEM
-    MNEBem t_Bem(parser.value(bemFileInOption).toStdU16String());
+    FwdBem t_Bem(parser.value(bemFileInOption).toStdU16String());
 
     if (t_Bem.size() > 0) {
         Log::debug("Loaded BEM");
@@ -170,7 +173,7 @@ int main(int argc, char* argv[])
         return 1;
     }
 
-    MNEBem t_BemTest(parser.value(bemFileOutOption).toStdU16String());
+    FwdBem t_BemTest(parser.value(bemFileOutOption).toStdU16String());
 
     if (t_BemTest.size() > 0) {
         Log::debug("Loaded written BEM");

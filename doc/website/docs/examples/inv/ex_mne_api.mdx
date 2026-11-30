@@ -50,8 +50,8 @@ The documented classes this example uses most:
 | [`Epochs`](../../api/core/epochs.mdx) | Data Model |
 | [`InvRawData`](../../api/inv/inv-raw-data.mdx) | Inverse |
 | [`Projection`](../../api/core/projection.mdx) | Data Model |
+| [`FwdBemSurface`](../../api/fwd/fwd-bem-surface.mdx) | Forward |
 | [`FwdCTFCompDataSet`](../../api/fwd/fwd-ctf-comp-data-set.mdx) | Forward |
-| [`MNEBemSurface`](../../api/mne/mne-bem-surface.mdx) | MNE Core |
 | [`Transform`](../../api/core/transform.mdx) | Data Model |
 
 ## Used in the API reference
@@ -68,6 +68,8 @@ The documented classes this example uses most:
 - [RejectionParams](../../api/core/rejection-params.mdx)
 - [Transform](../../api/core/transform.mdx)
 - [FsSurface](../../api/fs/fs-surface.mdx)
+- [FwdBemSurface](../../api/fwd/fwd-bem-surface.mdx)
+- [FwdBem](../../api/fwd/fwd-bem.mdx)
 - [FwdCTFCompDataSet](../../api/fwd/fwd-ctf-comp-data-set.mdx)
 - [FwdCTFCompData](../../api/fwd/fwd-ctf-comp-data.mdx)
 - [FwdMshColorScaleDef](../../api/fwd/fwd-msh-color-scale-def.mdx)
@@ -78,7 +80,9 @@ The documented classes this example uses most:
 - [FwdMshLight](../../api/fwd/fwd-msh-light.mdx)
 - [FwdMshPicked](../../api/fwd/fwd-msh-picked.mdx)
 - [FwdNamedMatrix](../../api/fwd/fwd-named-matrix.mdx)
+- [FwdProjectToSurface](../../api/fwd/fwd-project-to-surface.mdx)
 - [FwdSurfacePatch](../../api/fwd/fwd-surface-patch.mdx)
+- [MneICP](../../api/fwd/mne-icp.mdx)
 - [InvChSelection](../../api/inv/inv-ch-selection.mdx)
 - [InvCovMatrix](../../api/inv/inv-cov-matrix.mdx)
 - [InvDerivSet](../../api/inv/inv-deriv-set.mdx)
@@ -100,17 +104,13 @@ The documented classes this example uses most:
 - [CovDescription](../../api/io/cov-description.mdx)
 - [DescriptionParser](../../api/io/description-parser.mdx)
 - [FilterThreadArg](../../api/mne/filter-thread-arg.mdx)
-- [MNEBemSurface](../../api/mne/mne-bem-surface.mdx)
-- [MNEBem](../../api/mne/mne-bem.mdx)
 - [MNEHemisphere](../../api/mne/mne-hemisphere.mdx)
-- [MneICP](../../api/mne/mne-icp.mdx)
 - [MNEMghTagGroup](../../api/mne/mne-mgh-tag-group.mdx)
 - [MNEMghTag](../../api/mne/mne-mgh-tag.mdx)
 - [MNEMorphMap](../../api/mne/mne-morph-map.mdx)
 - [MNENearest](../../api/mne/mne-nearest.mdx)
 - [MNEPatchInfo](../../api/mne/mne-patch-info.mdx)
 - [MNEProjData](../../api/mne/mne-proj-data.mdx)
-- [MNEProjectToSurface](../../api/mne/mne-project-to-surface.mdx)
 - [MNESourceSpace](../../api/mne/mne-source-space.mdx)
 - [MNESourceSpaces](../../api/mne/mne-source-spaces.mdx)
 - [MNESurfaceOrVolume](../../api/mne/mne-surface-or-volume.mdx)
@@ -157,8 +157,8 @@ The documented classes this example uses most:
 #include <mne/io/fiff/fiff_stream.h>
 #include <mne/fs/fs_surface.h>
 #include <mne/mne/mne.h>
-#include <mne/mne/mne_bem.h>
-#include <mne/mne/mne_bem_surface.h>
+#include <mne/fwd/fwd_bem.h>
+#include <mne/fwd/fwd_bem_surface.h>
 #include <mne/inv/inv_ch_selection.h>
 #include <mne/inv/inv_cov_matrix.h>
 #include <mne/fwd/fwd_ctf_comp_data.h>
@@ -171,7 +171,7 @@ The documented classes this example uses most:
 #include <mne/mne/mne_hemisphere.h>
 #include <mne/inv/inv_event.h>
 #include <mne/inv/inv_event_list.h>
-#include <mne/mne/mne_icp.h>
+#include <mne/fwd/fwd_icp.h>
 #include <mne/channels/layout.h>
 #include <mne/inv/inv_meas_data.h>
 #include <mne/mne/mne_morph_map.h>
@@ -180,7 +180,7 @@ The documented classes this example uses most:
 #include <mne/fwd/fwd_msh_display_surface_set.h>
 #include <mne/fwd/fwd_named_matrix.h>
 #include <mne/inv/inv_proj_op.h>
-#include <mne/mne/mne_project_to_surface.h>
+#include <mne/fwd/fwd_project_to_surface.h>
 #include <mne/inv/inv_raw_buf_def.h>
 #include <mne/inv/inv_raw_data.h>
 #include <mne/inv/inv_raw_info.h>
@@ -293,7 +293,7 @@ void place(viz::DisplayList& figure, const viz::DisplayList& part, double x, dou
  * @param[in] src      The source space, MRI coordinates.
  * @param[in] kept     The filtered source spaces, for which sources are in use.
  */
-void write_source_space_figure(const MNEBemSurface& skull, const MNESourceSpaces& src, const std::vector<std::unique_ptr<MNESourceSpace>>& kept)
+void write_source_space_figure(const FwdBemSurface& skull, const MNESourceSpaces& src, const std::vector<std::unique_ptr<MNESourceSpace>>& kept)
 {
     std::vector<Vector3f> inside;
     std::vector<Vector3f> dropped;
@@ -365,7 +365,7 @@ void write_source_space_figure(const MNEBemSurface& skull, const MNESourceSpaces
  * @param[in] trueRot   The rotation the points were moved by.
  * @param[in] trueMove  The translation the points were moved by.
  */
-void write_icp_figure(const std::shared_ptr<MNEProjectToSurface>& surface, const MatrixXf& points, const mne::Transform& start, const Matrix3f& trueRot,
+void write_icp_figure(const std::shared_ptr<FwdProjectToSurface>& surface, const MatrixXf& points, const mne::Transform& start, const Matrix3f& trueRot,
                       const Vector3f& trueMove)
 {
     std::vector<double> iterations;
@@ -446,15 +446,15 @@ int main(int argc, char* argv[])
 
     //! [mne_bem_usage]
     const QString bemPath = data + "/subjects/sample/bem/sample-5120-bem.fif";
-    MNEBem bem(bemPath.toStdU16String()); // one MNEBemSurface per BEM layer
-    const MNEBemSurface& innerSkull = bem[0];
+    FwdBem bem(bemPath.toStdU16String()); // one FwdBemSurface per BEM layer
+    const FwdBemSurface& innerSkull = bem[0];
     //! [mne_bem_usage]
     // mne.read_bem_surfaces: 1 surface, id 1 (inner skull), 2562 vertices, 5120 triangles
-    ok &= expect(bem.size() == 1 && innerSkull.id == FIFFV_BEM_SURF_ID_BRAIN && innerSkull.np == 2562 && innerSkull.ntri == 5120 && (innerSkull.rr.row(0) - RowVector3f(0.0006128f, -0.007984f, 0.103732f)).norm() < 1e-6f && (innerSkull.nn.row(0) - RowVector3f(0.05623665f, -0.1050898f, 0.99287134f)).norm() < 1e-5f && MNEBemSurface::id_name(innerSkull.id) == "Brain",
-                 "MNEBem/MNEBemSurface: inner skull with 2562 vertices and normals like mne.read_bem_surfaces");
+    ok &= expect(bem.size() == 1 && innerSkull.id == FIFFV_BEM_SURF_ID_BRAIN && innerSkull.np == 2562 && innerSkull.ntri == 5120 && (innerSkull.rr.row(0) - RowVector3f(0.0006128f, -0.007984f, 0.103732f)).norm() < 1e-6f && (innerSkull.nn.row(0) - RowVector3f(0.05623665f, -0.1050898f, 0.99287134f)).norm() < 1e-5f && FwdBemSurface::id_name(innerSkull.id) == "Brain",
+                 "FwdBem/FwdBemSurface: inner skull with 2562 vertices and normals like mne.read_bem_surfaces");
 
     //! [mne_project_to_surface_usage]
-    MNEProjectToSurface projector(innerSkull);
+    FwdProjectToSurface projector(innerSkull);
     MatrixXf points(2, 3);
     points << 0.0f, 0.0f, 0.12f, 0.05f, 0.01f, 0.03f; // one point outside, one inside the skull
     MatrixXf onSurface;
@@ -467,7 +467,7 @@ int main(int argc, char* argv[])
     // For the first point mne's _project_onto_surface returns a point on the plane of triangle 1038
     // but outside the triangle (barycentric weights 1.2 and -0.39), so it is not on the surface.
     ok &= expect(triangle(0) == 1037 && (triangle(1) == 3143 || triangle(1) == 3172) && (onSurface.row(0) - RowVector3f(-5.97378269e-05f, 1.14249234e-03f, 0.105428493f)).norm() < 1e-6f && (onSurface.row(1) - RowVector3f(0.060674f, 0.01416721f, 0.02850214f)).norm() < 1e-6f && near(distance(0), 0.014616349831736736, 1e-5) && near(distance(1), 0.011556106943744577, 1e-5),
-                 "MNEProjectToSurface: closest triangles, points and distances match an exhaustive search");
+                 "FwdProjectToSurface: closest triangles, points and distances match an exhaustive search");
 
     // Head shape points: every 20th inner-skull vertex moved by a known rigid transform.
     const Matrix3f trueRot = AngleAxisf(0.05f, Vector3f(0.2f, 1.0f, 0.3f).normalized()).toRotationMatrix();
@@ -485,7 +485,7 @@ int main(int argc, char* argv[])
     fitMatchedPoints(headShape.topRows(3), mriPoints, start);
     mne::Transform headToMri(FIFFV_COORD_HEAD, FIFFV_COORD_MRI, start);
     // 2. Drop head shape points further than 10 mm from the surface, then refine with ICP
-    auto surface = std::make_shared<MNEProjectToSurface>(innerSkull);
+    auto surface = std::make_shared<FwdProjectToSurface>(innerSkull);
     VectorXi take;
     MatrixXf kept;
     discard3DPointOutliers(surface, headShape, headToMri, take, kept, 0.01f);

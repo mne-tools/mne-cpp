@@ -984,10 +984,10 @@
     "src/libs/mne/mna/mna_verification.cpp": {
       "performance-implicit-conversion-in-loop": 6
     },
-    "src/libs/mne/mne/mne_bem_surface.cpp": {
+    "src/libs/mne/fwd/fwd_bem_surface.cpp": {
       "bugprone-copy-constructor-init": 1
     },
-    "src/libs/mne/mne/mne_bem_surface.h": {
+    "src/libs/mne/fwd/fwd_bem_surface.h": {
       "modernize-use-override": 1
     },
     "src/libs/mne/mne/mne_cluster_info.cpp": {
@@ -1023,7 +1023,7 @@
     "src/libs/mne/mne/mne_hemisphere.h": {
       "bugprone-inc-dec-in-conditions": 2
     },
-    "src/libs/mne/mne/mne_icp.cpp": {
+    "src/libs/mne/fwd/fwd_icp.cpp": {
       "performance-unnecessary-copy-initialization": 1
     },
     "src/libs/mne/fwd/fwd_msh_display_surface.cpp": {

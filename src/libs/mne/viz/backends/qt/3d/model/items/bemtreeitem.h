@@ -7,7 +7,7 @@
  * @author   Christoph Dinh <christoph.dinh@mne-cpp.org>
  * @since    2.0.0
  * @date     March 2026
- * @brief    Tree item wrapping a single @ref mne::MNEBemSurface (brain / inner-skull / outer-skull / scalp shell).
+ * @brief    Tree item wrapping a single @ref mne::FwdBemSurface (brain / inner-skull / outer-skull / scalp shell).
  *
  * BEM surfaces are triangulated boundary meshes produced by
  * @c mne_watershed_bem or the FreeSurfer @c mri_make_bem_surfaces
@@ -26,7 +26,7 @@
 #include "../../../viz_qt_global.h"
 
 #include "abstracttreeitem.h"
-#include <mne/mne/mne_bem_surface.h>
+#include <mne/fwd/fwd_bem_surface.h>
 
 namespace mne::viz::qt
 {
@@ -37,13 +37,13 @@ namespace mne::viz::qt
 class VIZQTSHARED_EXPORT BemTreeItem : public AbstractTreeItem
 {
 public:
-    explicit BemTreeItem(const QString& text = "", const mne::MNEBemSurface& bemSurf = mne::MNEBemSurface());
+    explicit BemTreeItem(const QString& text = "", const mne::FwdBemSurface& bemSurf = mne::FwdBemSurface());
     virtual ~BemTreeItem() = default;
 
-    const mne::MNEBemSurface& bemSurfaceData() const;
+    const mne::FwdBemSurface& bemSurfaceData() const;
 
 private:
-    mne::MNEBemSurface m_bemSurface;
+    mne::FwdBemSurface m_bemSurface;
 };
 
 } // namespace mne::viz::qt

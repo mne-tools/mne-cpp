@@ -3,13 +3,13 @@
  * SPDX-License-Identifier: BSD-3-Clause
  * Copyright (c) 2020-2026 MNE-CPP Authors
  *
- * @file     test_mne_project_to_surface.cpp
+ * @file     test_fwd_project_to_surface.cpp
  * @author   Gabriel Motta <gabrielbenmotta@gmail.com>;
  *           Christoph Dinh <christoph.dinh@mne-cpp.org>;
  *           Ruben Dörfel <doerfelruben@aol.com>
  * @since    0.1.6
  * @date     August, 2020
- * @brief     Test the MNEProjectToSurface class.
+ * @brief     Test the FwdProjectToSurface class.
  */
 
 //=============================================================================================================
@@ -17,9 +17,9 @@
 //=============================================================================================================
 
 #include <mne/base/log.h>
-#include <mne/mne/mne_project_to_surface.h>
-#include <mne/mne/mne_bem.h>
-#include <mne/mne/mne_bem_surface.h>
+#include <mne/fwd/fwd_project_to_surface.h>
+#include <mne/fwd/fwd_bem.h>
+#include <mne/fwd/fwd_bem_surface.h>
 #include <mne/math/matrix_io.h>
 
 //=============================================================================================================
@@ -52,7 +52,7 @@ using namespace Eigen;
 /**
  * DECLARE CLASS TestMNEProjectToSurface
  *
- * @brief The TestMNEProjectToSurface class provides MNEProjectToSurface verification tests
+ * @brief The TestMNEProjectToSurface class provides FwdProjectToSurface verification tests
  *
  */
 class TestMNEProjectToSurface : public QObject
@@ -87,9 +87,9 @@ void TestMNEProjectToSurface::initTestCase()
 {
     QString sRef(QCoreApplication::applicationDirPath() + "/../resources/data/mne-cpp-test-data/Result/mne_project_to_surface.txt");
 
-    MNEBem bemHead((QCoreApplication::applicationDirPath() + "/../resources/data/mne-cpp-test-data/subjects/sample/bem/sample-1280-1280-1280-bem.fif").toStdU16String());
-    std::shared_ptr<MNEBemSurface> bemSurface = std::make_shared<MNEBemSurface>(bemHead[0]);
-    std::shared_ptr<MNEProjectToSurface> mneSurfacePoints = std::make_shared<MNEProjectToSurface>(*bemSurface);
+    FwdBem bemHead((QCoreApplication::applicationDirPath() + "/../resources/data/mne-cpp-test-data/subjects/sample/bem/sample-1280-1280-1280-bem.fif").toStdU16String());
+    std::shared_ptr<FwdBemSurface> bemSurface = std::make_shared<FwdBemSurface>(bemHead[0]);
+    std::shared_ptr<FwdProjectToSurface> mneSurfacePoints = std::make_shared<FwdProjectToSurface>(*bemSurface);
 
     VectorXi vecNearest; // Triangle of the new point
     VectorXf vecDist;    // The Distance between matX and matP
@@ -107,7 +107,7 @@ void TestMNEProjectToSurface::initTestCase()
 
 void TestMNEProjectToSurface::compareValue()
 {
-    // check if MNEProjectToSurface was able to get original points on surface
+    // check if FwdProjectToSurface was able to get original points on surface
     MatrixXf matDiff = matRef.cast<float>() - matResult;
     Log::debug("Summed Difference: {}", std::abs(matDiff.sum()));
     QVERIFY(std::abs(matDiff.sum()) < dEpsilon);
@@ -124,4 +124,4 @@ void TestMNEProjectToSurface::cleanupTestCase()
 //=============================================================================================================
 
 QTEST_GUILESS_MAIN(TestMNEProjectToSurface)
-#include "test_mne_project_to_surface.moc"
+#include "test_fwd_project_to_surface.moc"

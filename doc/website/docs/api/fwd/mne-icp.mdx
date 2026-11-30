@@ -2,12 +2,12 @@
 id: mne-icp
 title: "MneICP"
 sidebar_label: MneICP
-sidebar_position: 5
+sidebar_position: 27
 ---
 
 # MneICP
 
-**Namespace:** `mne` &nbsp;·&nbsp; **Library:** MNE Library
+**Namespace:** `mne` &nbsp;·&nbsp; **Library:** Forward Library
 
 :::info[Module]
 This page documents a **header-level module** — a collection of free
@@ -19,11 +19,11 @@ class; the functions live directly in the library namespace.
 `mne.coreg.Coregistration` in MNE-Python.
 :::
 
-`#include <mne/mne/mne_icp.h>`
+`#include <mne/fwd/fwd_icp.h>`
 
 SPDX-License-Identifier: BSD-3-Clause Copyright (c) 2020-2026 MNE-CPP Authors.
 
-Free functions for the point-to-surface ICP used by mne-cpp's coregistration tools to refine an initial `head` &lt;-&gt; `MRI` transformation: ``mne::fitMatchedPoints`` aligns matched point pairs (e.g. fiducials), ``mne::discard3DPointOutliers`` drops points far from the surface, and ``mne::performIcp`` projects each point onto the nearest triangle of an [`MNEBemSurface`](/docs/api/mne/mne-bem-surface) (via [`MNEProjectToSurface`](/docs/api/mne/mne-project-to-surface)), solves a rigid-body least squares with SVD and iterates until convergence.
+Free functions for the point-to-surface ICP used by mne-cpp's coregistration tools to refine an initial `head` &lt;-&gt; `MRI` transformation: ``mne::fitMatchedPoints`` aligns matched point pairs (e.g. fiducials), ``mne::discard3DPointOutliers`` drops points far from the surface, and ``mne::performIcp`` projects each point onto the nearest triangle of an [`FwdBemSurface`](/docs/api/fwd/fwd-bem-surface) (via [`FwdProjectToSurface`](/docs/api/fwd/fwd-project-to-surface)), solves a rigid-body least squares with SVD and iterates until convergence.
 
 ```cpp title="src/examples/ex_mne_api/main.cpp"
 // 1. Rough start from three matched points (e.g. the fiducials)
@@ -33,7 +33,7 @@ mriPoints << innerSkull.rr.row(0), innerSkull.rr.row(20), innerSkull.rr.row(40);
 fitMatchedPoints(headShape.topRows(3), mriPoints, start);
 mne::Transform headToMri(FIFFV_COORD_HEAD, FIFFV_COORD_MRI, start);
 // 2. Drop head shape points further than 10 mm from the surface, then refine with ICP
-auto surface = std::make_shared<MNEProjectToSurface>(innerSkull);
+auto surface = std::make_shared<FwdProjectToSurface>(innerSkull);
 VectorXi take;
 MatrixXf kept;
 discard3DPointOutliers(surface, headShape, headToMri, take, kept, 0.01f);
@@ -48,15 +48,15 @@ performIcp(surface, kept, headToMri, rmse, false, 50, 1e-6f);
 ### performIcp(mneSurfacePoints, matPointCloud, transFromTo, fRMSE, bScale, iMaxIter, fTol, vecWeights)
 
 ```cpp
-bool performIcp(const std::shared_ptr< [MNEProjectToSurface](/docs/api/mne/mne-project-to-surface) > & mneSurfacePoints, const Eigen::MatrixXf & matPointCloud, [Transform](/docs/api/core/transform) & transFromTo, float & fRMSE, bool bScale, int iMaxIter, float fTol, const Eigen::VectorXf & vecWeights);
+bool performIcp(const std::shared_ptr< [FwdProjectToSurface](/docs/api/fwd/fwd-project-to-surface) > & mneSurfacePoints, const Eigen::MatrixXf & matPointCloud, [Transform](/docs/api/core/transform) & transFromTo, float & fRMSE, bool bScale, int iMaxIter, float fTol, const Eigen::VectorXf & vecWeights);
 ```
 
 The ICP algorithm to register a point cloud with a surface.
 
 **Parameters:**
 
-- **mneSurfacePoints** : *const std::shared_ptr&lt; [MNEProjectToSurface](/docs/api/mne/mne-project-to-surface) &gt; &*
-  The [`MNEProjectToSurface`](/docs/api/mne/mne-project-to-surface) object that contains the surface triangles etc. (To).
+- **mneSurfacePoints** : *const std::shared_ptr&lt; [FwdProjectToSurface](/docs/api/fwd/fwd-project-to-surface) &gt; &*
+  The [`FwdProjectToSurface`](/docs/api/fwd/fwd-project-to-surface) object that contains the surface triangles etc. (To).
 
 - **matPointCloud** : *const Eigen::MatrixXf &*
   The point cloud to be registered (From).
@@ -122,15 +122,15 @@ Corresponding point set registration using quaternions.
 ### discard3DPointOutliers(mneSurfacePoints, matPointCloud, transFromTo, vecTake, matTakePoint, fMaxDist)
 
 ```cpp
-bool discard3DPointOutliers(const std::shared_ptr< [MNEProjectToSurface](/docs/api/mne/mne-project-to-surface) > & mneSurfacePoints, const Eigen::MatrixXf & matPointCloud, const [Transform](/docs/api/core/transform) & transFromTo, Eigen::VectorXi & vecTake, Eigen::MatrixXf & matTakePoint, float fMaxDist);
+bool discard3DPointOutliers(const std::shared_ptr< [FwdProjectToSurface](/docs/api/fwd/fwd-project-to-surface) > & mneSurfacePoints, const Eigen::MatrixXf & matPointCloud, const [Transform](/docs/api/core/transform) & transFromTo, Eigen::VectorXi & vecTake, Eigen::MatrixXf & matTakePoint, float fMaxDist);
 ```
 
 Discard outliers compared to a given 3D surface.
 
 **Parameters:**
 
-- **mneSurfacePoints** : *const std::shared_ptr&lt; [MNEProjectToSurface](/docs/api/mne/mne-project-to-surface) &gt; &*
-  The [`MNEProjectToSurface`](/docs/api/mne/mne-project-to-surface) object that contains the surface triangles etc. (To).
+- **mneSurfacePoints** : *const std::shared_ptr&lt; [FwdProjectToSurface](/docs/api/fwd/fwd-project-to-surface) &gt; &*
+  The [`FwdProjectToSurface`](/docs/api/fwd/fwd-project-to-surface) object that contains the surface triangles etc. (To).
 
 - **matPointCloud** : *const Eigen::MatrixXf &*
   The point cloud to be registered (From).

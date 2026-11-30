@@ -1,18 +1,18 @@
 ---
-id: mne-bem-surface
-title: "mne::MNEBemSurface"
-sidebar_label: MNEBemSurface
-sidebar_position: 8
+id: fwd-bem-surface
+title: "mne::FwdBemSurface"
+sidebar_label: FwdBemSurface
+sidebar_position: 28
 ---
 
-# MNEBemSurface
+# FwdBemSurface
 
-**Namespace:** `mne` &nbsp;·&nbsp; **Library:** MNE Library &nbsp;·&nbsp; **Source:** [`mne/mne_bem_surface.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/mne/mne_bem_surface.h)
+**Namespace:** `mne` &nbsp;·&nbsp; **Library:** Forward Library &nbsp;·&nbsp; **Source:** [`fwd/fwd_bem_surface.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/fwd/fwd_bem_surface.h)
 
-`#include <mne/mne/mne_bem_surface.h>`
+`#include <mne/fwd/fwd_bem_surface.h>`
 
 ```cpp
-class mne::MNEBemSurface
+class mne::FwdBemSurface
 ```
 
 BEM surface geometry information.
@@ -23,15 +23,15 @@ BEM surface provides geometry information
 
 ```cpp title="src/examples/ex_mne_api/main.cpp"
 const QString bemPath = data + "/subjects/sample/bem/sample-5120-bem.fif";
-MNEBem bem(bemPath.toStdU16String()); // one MNEBemSurface per BEM layer
-const MNEBemSurface& innerSkull = bem[0];
+FwdBem bem(bemPath.toStdU16String()); // one FwdBemSurface per BEM layer
+const FwdBemSurface& innerSkull = bem[0];
 ```
 
 ### Inheritance
 
 ```mermaid
 classDiagram
-    MNESurface <|-- MNEBemSurface
+    MNESurface <|-- FwdBemSurface
     click MNESurface href "../../mne/mne-surface/"
 ```
 
@@ -39,19 +39,19 @@ classDiagram
 
 ## Public Methods
 
-### MNEBemSurface()
+### FwdBemSurface()
 
 Constructors the bem surface.
 
 ---
 
-### MNEBemSurface(p_MNEBemSurface)
+### FwdBemSurface(p_MNEBemSurface)
 
 Copy constructor.
 
 **Parameters:**
 
-- **p_MNEBemSurface** : *const MNEBemSurface &*
+- **p_MNEBemSurface** : *const FwdBemSurface &*
   BEM surface which should be copied.
 
 ---
@@ -64,16 +64,16 @@ Every member has value semantics, so the compiler-generated member-wise assignme
 
 **Parameters:**
 
-- **other** : *const [MNEBemSurface](/docs/api/mne/mne-bem-surface) &*
+- **other** : *const [FwdBemSurface](/docs/api/fwd/fwd-bem-surface) &*
   Object to assign from.
 
 **Returns:**
 
-- *[MNEBemSurface](/docs/api/mne/mne-bem-surface) &* — reference to this object.
+- *[FwdBemSurface](/docs/api/fwd/fwd-bem-surface) &* — reference to this object.
 
 ---
 
-### ~MNEBemSurface()
+### ~FwdBemSurface()
 
 Destroys the BEM surface.
 
@@ -142,7 +142,7 @@ Decimate the outer skin surface to the target vertex counts using iterative edge
 
 **Parameters:**
 
-- **outerSkin** : *const [MNEBemSurface](/docs/api/mne/mne-bem-surface) &*
+- **outerSkin** : *const [FwdBemSurface](/docs/api/fwd/fwd-bem-surface) &*
   The outer skin BEM surface to decimate.
 
 - **targetVertices** : *const std::vector&lt; int &gt; &*
@@ -150,7 +150,7 @@ Decimate the outer skin surface to the target vertex counts using iterative edge
 
 **Returns:**
 
-- *std::vector&lt; [MNEBemSurface](/docs/api/mne/mne-bem-surface) &gt;* — A list of decimated BEM surfaces, one per target resolution.
+- *std::vector&lt; [FwdBemSurface](/docs/api/fwd/fwd-bem-surface) &gt;* — A list of decimated BEM surfaces, one per target resolution.
 
 ---
 
@@ -171,7 +171,7 @@ MNE library: BEM surfaces, surface projection, ICP, source spaces and epochs.
  * @param[in] src      The source space, MRI coordinates.
  * @param[in] kept     The filtered source spaces, for which sources are in use.
  */
-void write_source_space_figure(const MNEBemSurface& skull, const MNESourceSpaces& src, const std::vector<std::unique_ptr<MNESourceSpace>>& kept)
+void write_source_space_figure(const FwdBemSurface& skull, const MNESourceSpaces& src, const std::vector<std::unique_ptr<MNESourceSpace>>& kept)
 {
     std::vector<Vector3f> inside;
     std::vector<Vector3f> dropped;
@@ -184,6 +184,25 @@ void write_source_space_figure(const MNEBemSurface& skull, const MNESourceSpaces
         }
 ````
 
+### [ex_coreg](../../examples/fwd/ex_coreg.mdx)
+
+Coregistration workflow: fit digitizer points to the head surface with ICP.
+
+````cpp title="src/examples/ex_coreg/main.cpp, line 137"
+ *
+ * @return Whether the figure was written.
+ */
+bool writeCoregistrationFigure(const FwdBemSurface& head, FwdProjectToSurface& surface, const MatrixXf& points, const mne::Transform& fiducials,
+                               const mne::Transform& icp, Index fitted, float maxDist)
+{
+    auto scalp = std::make_shared<BrainSurface>();
+    scalp->fromBemSurface(head, Color{230, 190, 160});
+    scalp->setTissueType(BrainSurface::TissueSkin);
+    Eigen::Vector3f low;
+    Eigen::Vector3f high;
+    scalp->boundingBox(low, high);
+````
+
 ### [ex_interpolation](../../examples/viz_qt/ex_interpolation.mdx)
 
 Map evoked MEG values onto a surface mesh with surface-constrained distances (GeometryInfo) and interpolation weights.
@@ -192,7 +211,7 @@ Map evoked MEG values onto a surface mesh with surface-constrained distances (Ge
  * @param[in] projected   Vertex each sensor was projected onto.
  * @param[in] caption     Caption of the figure.
  */
-void writeFieldFigure(const MNEBemSurface& head, const VectorXf& values, const VectorXi& projected, const std::string& caption)
+void writeFieldFigure(const FwdBemSurface& head, const VectorXf& values, const VectorXi& projected, const std::string& caption)
 {
     if (values.size() == 0) {
         return;
@@ -205,26 +224,7 @@ void writeFieldFigure(const MNEBemSurface& head, const VectorXf& values, const V
     const double maxAbs = std::max(static_cast<double>(*percentile), 1e-30);
 ````
 
-### [ex_read_bem](../../examples/viz/ex_read_bem.mdx)
-
-Read a BEM model from FIFF, write it back and verify the round trip.
-
-````cpp title="src/examples/ex_read_bem/main.cpp, line 85"
-    const MNEBemSurface& surface = bem[i];
-    for (const Layer& layer : kLayers) {
-        if (layer.id == surface.id) {
-            auto mesh = std::make_shared<viz::BrainSurface>();
-            mesh->fromBemSurface(surface, layer.color);
-            mesh->setTissueType(layer.tissue);
-            snapshot.set_surface(layer.key, mesh);
-            described += std::format("{}{} ({} vertices, {} triangles)", described.empty() ? "" : ", ", layer.name, surface.np, surface.ntri);
-        }
-    }
-}
-if (described.empty()) {
-    return;
-}
-````
+Also used in [ex_read_bem](../../examples/fwd/ex_read_bem.mdx).
 
 ## Authors of this file
 

@@ -28,6 +28,10 @@ set(SOURCES
     fwd_msh_light_set.cpp
     fwd_msh_eyes.cpp
     fwd_surface_patch.cpp
+    fwd_bem.cpp
+    fwd_bem_surface.cpp
+    fwd_project_to_surface.cpp
+    fwd_icp.cpp
 )
 
 set(HEADERS
@@ -57,6 +61,10 @@ set(HEADERS
     fwd_msh_light_set.h
     fwd_msh_eyes.h
     fwd_surface_patch.h
+    fwd_bem.h
+    fwd_bem_surface.h
+    fwd_project_to_surface.h
+    fwd_icp.h
 )
 
 add_library(${PROJECT_NAME} ${SOURCES} ${HEADERS})

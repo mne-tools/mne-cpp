@@ -15,8 +15,8 @@
 // INCLUDES
 //=============================================================================================================
 
-#include <mne/mne/mne_bem.h>
-#include <mne/mne/mne_bem_surface.h>
+#include <mne/fwd/fwd_bem.h>
+#include <mne/fwd/fwd_bem_surface.h>
 #include <mne/io/fiff/fiff_stream.h>
 #include <mne/io/fiff/fiff_types.h>
 #include <mne/base/log.h>
@@ -102,7 +102,7 @@ int main(int argc, char* argv[])
     }
 
     // Read BEM
-    MNEBem bem(bemPath);
+    FwdBem bem(bemPath);
     if (bem.size() == 0) {
         Log::critical("Cannot read BEM from: {}", bemFile);
         return 1;
@@ -111,12 +111,12 @@ int main(int argc, char* argv[])
     Log::info("Read BEM with {} surface(s) from {}", bem.size(), bemFile);
 
     // Find outer skin surface (typically the last/outermost surface, or id == FIFFV_BEM_SURF_ID_HEAD)
-    auto head = std::ranges::find(bem, FIFFV_BEM_SURF_ID_HEAD, &MNEBemSurface::id);
+    auto head = std::ranges::find(bem, FIFFV_BEM_SURF_ID_HEAD, &FwdBemSurface::id);
     if (head == bem.end()) {
         head = std::prev(bem.end());
         Log::info("No explicit outer skin surface found, using the outermost surface.");
     }
-    const MNEBemSurface& skin = *head;
+    const FwdBemSurface& skin = *head;
     Log::info("Using surface {}: {} vertices, {} triangles", head - bem.begin(), skin.np, skin.ntri);
 
     // Create output directory
@@ -130,18 +130,18 @@ int main(int argc, char* argv[])
     // Generate decimated surfaces
     for (int targetVerts : grades) {
         Log::info("Decimating to {} vertices...", targetVerts);
-        const std::vector<MNEBemSurface> surfaces =
-            MNEBemSurface::makeScalpSurfaces(skin, {targetVerts});
+        const std::vector<FwdBemSurface> surfaces =
+            FwdBemSurface::makeScalpSurfaces(skin, {targetVerts});
         if (surfaces.empty()) {
             Log::critical("Could not decimate scalp surface to {} vertices.", targetVerts);
             return 1;
         }
-        const MNEBemSurface& decimated = surfaces.front();
+        const FwdBemSurface& decimated = surfaces.front();
 
         // Write as FIFF BEM surface
         const std::filesystem::path outPath = outDirPath / std::format("scalp-{}.fif", targetVerts);
 
-        MNEBem outBem;
+        FwdBem outBem;
         outBem.push_back(decimated);
 
         if (auto written = outBem.write(outPath); !written) {

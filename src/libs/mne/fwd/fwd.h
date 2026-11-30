@@ -24,8 +24,10 @@
 // INCLUDES
 //=============================================================================================================
 
+#include "fwd_bem.h"
 #include "fwd_bem_model.h"
 #include "fwd_bem_solution.h"
+#include "fwd_bem_surface.h"
 #include "fwd_coil.h"
 #include "fwd_coil_set.h"
 #include "fwd_comp_data.h"
@@ -36,6 +38,7 @@
 #include "fwd_eeg_sphere_model_set.h"
 #include "fwd_field_map.h"
 #include "fwd_global.h"
+#include "fwd_icp.h"
 #include "fwd_msh_color_scale_def.h"
 #include "fwd_msh_display_surface.h"
 #include "fwd_msh_display_surface_set.h"
@@ -44,6 +47,7 @@
 #include "fwd_msh_light_set.h"
 #include "fwd_msh_picked.h"
 #include "fwd_named_matrix.h"
+#include "fwd_project_to_surface.h"
 #include "fwd_surface_patch.h"
 #include "fwd_thread_arg.h"
 #include "fwd_types.h"

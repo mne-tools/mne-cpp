@@ -24,7 +24,7 @@
 #include <mne/io/fiff/fiff_constants.h>
 #include <mne/core/transform.h>
 #include <mne/core/raw.h>
-#include <mne/mne/mne_bem.h>
+#include <mne/fwd/fwd_bem.h>
 #include <mne/mne/mne_forward_solution.h>
 #include <mne/viz/brain/brain_snapshot.h>
 #include <mne/viz/brain/brainsurface.h>
@@ -105,7 +105,7 @@ bool near(double value, double expected, double relTol)
 void write_model_figure(const std::filesystem::path& bemPath, const mne::Transform& mriHead, const Info& info, const Vector3f& rd, const Vector3f& q,
                         const Vector3f& r0, float scalp)
 {
-    const MNEBem bem(bemPath);
+    const FwdBem bem(bemPath);
     if (bem.size() == 0) {
         return;
     }

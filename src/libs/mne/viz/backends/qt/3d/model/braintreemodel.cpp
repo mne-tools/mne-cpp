@@ -115,7 +115,7 @@ QStandardItem* BrainTreeModel::getSubjectItem(const QString& subject)
     return this->item(rowCount() - 1);
 }
 
-BemTreeItem* BrainTreeModel::addBemSurface(const QString& subject, const QString& bemName, const mne::MNEBemSurface& bemSurf)
+BemTreeItem* BrainTreeModel::addBemSurface(const QString& subject, const QString& bemName, const mne::FwdBemSurface& bemSurf)
 {
     QStandardItem* subjItem = getSubjectItem(subject);
 

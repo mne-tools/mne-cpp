@@ -42,7 +42,7 @@
 #include "../model/items/sourcespacetreeitem.h"
 #include "../model/items/digitizertreeitem.h"
 #include <rhi/qrhi.h>
-#include <mne/mne/mne_bem.h>
+#include <mne/fwd/fwd_bem.h>
 #include <mne/mne/mne_source_spaces.h>
 #include <mne/core/evoked_set.h>
 #include <mne/io/fiff/fiff_constants.h>
@@ -583,7 +583,7 @@ void BrainViewCore::onRowsInserted(const QModelIndex& parent, int first, int las
         // Check for BEM Item (using dynamic_cast for safety)
         BemTreeItem* bemItem = dynamic_cast<BemTreeItem*>(absItem);
         if (bemItem) {
-            const mne::MNEBemSurface& bemSurfData = bemItem->bemSurfaceData();
+            const mne::FwdBemSurface& bemSurfData = bemItem->bemSurfaceData();
 
             auto brainSurf = std::make_shared<BrainSurface>();
 

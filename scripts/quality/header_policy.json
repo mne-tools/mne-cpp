@@ -31,7 +31,7 @@
     "style": {
       "mne_io": 2,
       "mne_fwd": 1,
-      "mne_mne": 6
+      "mne_mne": 4
     },
     "relative": {
       "mne_acq": 130,

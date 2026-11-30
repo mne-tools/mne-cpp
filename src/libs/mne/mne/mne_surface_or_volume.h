@@ -13,7 +13,7 @@
  *
  * @ref mne::MNESurfaceOrVolume is the direct port of the
  * @c mneSurfaceOrVolumeRec / @c mneSourceSpaceRec structure of MNE-C and
- * is the common base used by @ref mne::MNESourceSpace and @ref mne::MNEBemSurface.
+ * is the common base used by @ref mne::MNESourceSpace and @ref mne::FwdBemSurface.
  * It carries the union of fields used by both flavours - vertices,
  * triangles, normals, voxel size and lattice geometry - so a single
  * loader can return either kind without templated machinery.

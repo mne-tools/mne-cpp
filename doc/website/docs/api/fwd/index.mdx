@@ -59,6 +59,8 @@ flowchart TD
 |---|---|---|---|
 | `FwdBemModel` | BEM model holding tissue surfaces (scalp, outer skull, inner skull), conductivity parameters, and the BEM solution matrix | `mne.make_bem_model()` / `mne.read_bem_solution()` | `fwdBemModel` |
 | `FwdBemSolution` | Precomputed BEM solution matrix (n_coil × n_potential_points) mapping infinite-medium potentials to sensor readings | Internal | `fwdBemSolution` |
+| `FwdBem` | BEM model container holding multiple tissue surfaces | `mne.read_bem_solution()` | Multiple `mneBemSurface` |
+| `FwdBemSurface` | Single BEM surface (scalp, outer skull, inner skull) with conductivity and triangle metadata | BEM surface in solution | `mneBemSurface` |
 
 **Key BEM Methods:**
 
@@ -141,6 +143,8 @@ flowchart TD
 | `FwdCTFCompData` | Single CTF compensation element (matrix + metadata) | `mne.Info['comps'][i]` | `mneCTFCompData` |
 | `FwdCTFCompDataSet` | Collection of CTF compensation matrices | `apply_gradient_compensation()` | Multiple `mneCTFCompData` |
 | `FwdNamedMatrix` | Dense matrix with labelled row and column names | Internal | `mneNamedMatrix` |
+| `FwdProjectToSurface` | Projection of arbitrary 3D points onto a triangulated surface mesh | `_project_onto_surface()` | `mne_project_to_surface` |
+| `performIcp` / `fitMatchedPoints` | Iterative Closest Point and matched-point rigid registration (co-registration, `mne_icp.h`) | ICP via `mne.coreg` | — |
 
 ### MNE-C Display Surfaces
 

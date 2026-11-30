@@ -29,7 +29,7 @@
 // INCLUDES
 //=============================================================================================================
 
-#include <mne/mne/mne_bem_surface.h>
+#include <mne/fwd/fwd_bem_surface.h>
 
 //=============================================================================================================
 // STL INCLUDES
@@ -104,7 +104,7 @@ private:
 
     //=========================================================================================================
     /**
-     * Reads an ASCII triangle file and populates an MNEBemSurface.
+     * Reads an ASCII triangle file and populates an FwdBemSurface.
      *
      * @param[in] fileName  Path to the .tri file.
      * @param[in] id        BEM surface ID to assign.
@@ -115,11 +115,11 @@ private:
      * @return true on success.
      */
     bool readAsciiTriFile(const std::string& fileName, int id, float sigma,
-                          float shift, mne::MNEBemSurface& surf) const;
+                          float shift, mne::FwdBemSurface& surf) const;
 
     //=========================================================================================================
     /**
-     * Reads a FreeSurfer binary surface file and populates an MNEBemSurface.
+     * Reads a FreeSurfer binary surface file and populates an FwdBemSurface.
      *
      * @param[in] fileName  Path to the .surf file.
      * @param[in] id        BEM surface ID to assign.
@@ -130,7 +130,7 @@ private:
      * @return true on success.
      */
     bool readFreeSurferSurf(const std::string& fileName, int id, float sigma,
-                            float shift, mne::MNEBemSurface& surf) const;
+                            float shift, mne::FwdBemSurface& surf) const;
 
     //=========================================================================================================
     /**
@@ -139,7 +139,7 @@ private:
      * @param[in,out] surf   The surface to modify.
      * @param[in]     shift  Shift distance in meters.
      */
-    void shiftVertices(mne::MNEBemSurface& surf, float shift) const;
+    void shiftVertices(mne::FwdBemSurface& surf, float shift) const;
 
     //=========================================================================================================
     /**
@@ -152,7 +152,7 @@ private:
      *
      * @return true on success.
      */
-    bool exportPntFile(const mne::MNEBemSurface& surf,
+    bool exportPntFile(const mne::FwdBemSurface& surf,
                        const std::string& fileName) const;
 
     //=========================================================================================================
@@ -165,7 +165,7 @@ private:
      *
      * @return true on success.
      */
-    bool exportSurfFile(const mne::MNEBemSurface& surf,
+    bool exportSurfFile(const mne::FwdBemSurface& surf,
                         const std::string& fileName) const;
 
     //=========================================================================================================

@@ -17,8 +17,8 @@
 
 #include <mne/io/fiff/fiff_stream.h>
 #include <mne/io/fiff/fiff_tag.h>
-#include <mne/mne/mne_bem.h>
-#include <mne/mne/mne_bem_surface.h>
+#include <mne/fwd/fwd_bem.h>
+#include <mne/fwd/fwd_bem_surface.h>
 
 #include <mne/base/command_line.h>
 #include <mne/base/log.h>
@@ -115,12 +115,12 @@ int main(int argc, char* argv[])
         Log::info("output the vertex coordinates only.");
 
     // Read BEM surfaces
-    auto read = MNEBem::read(path_from_utf8(bemName));
+    auto read = FwdBem::read(path_from_utf8(bemName));
     if (!read) {
         Log::critical("{}", read.error().what());
         return 1;
     }
-    const MNEBem& bem = *read;
+    const FwdBem& bem = *read;
 
     // Find the requested surface
     int surfIdx = -1;
@@ -135,7 +135,7 @@ int main(int argc, char* argv[])
         return 1;
     }
 
-    const MNEBemSurface& surf = bem[surfIdx];
+    const FwdBemSurface& surf = bem[surfIdx];
 
     // Write output
     std::ofstream out(path_from_utf8(outName));

@@ -22,7 +22,7 @@
  *             - Calls mri_watershed via mne::run_process
  *             - Reads surfaces using mne::FsSurface
  *             - Applies voxel-to-RAS transforms from MRI volumes (mne_mri)
- *             - Writes BEM FIFF files using mne::MNEBem/MNEBemSurface
+ *             - Writes BEM FIFF files using mne::FwdBem/FwdBemSurface
  *
  *           Cross-referenced with MNE-Python's mne.bem.make_watershed_bem().
  */
@@ -124,7 +124,7 @@ private:
      * Creates a FIFF BEM head surface file from the outer skin surface.
      * This replaces the original mne_surf2bem step.
      *
-     * Reads the FreeSurfer outer_skin_surface, creates an MNEBemSurface
+     * Reads the FreeSurfer outer_skin_surface, creates an FwdBemSurface
      * with id FIFFV_BEM_SURF_ID_HEAD (4), and writes it as a FIFF BEM file.
      *
      * @param[in] surfFile   Path to the FreeSurfer outer skin surface file.

@@ -26,7 +26,7 @@
 #include <mne/fs/fs_surface.h>
 #include <mne/fs/fs_surfaceset.h>
 #include <mne/fs/fs_annotation.h>
-#include <mne/mne/mne_bem.h>
+#include <mne/fwd/fwd_bem.h>
 #include <mne/mna/mna_io.h>
 #include <mne/mna/mna_project.h>
 #include <mne/mna/mna_file_ref.h>
@@ -2323,12 +2323,12 @@ void MainWindow::loadHemisphere(const QString& subjectPath, const QString& subje
 void MainWindow::loadBem(const QString& subjectName, const QString& bemPath)
 {
     if (QFile::exists(bemPath)) {
-        auto read = MNEBem::read(bemPath.toStdU16String());
+        auto read = FwdBem::read(bemPath.toStdU16String());
         if (!read) {
             Log::warning("{}", read.error().what());
             return;
         }
-        const MNEBem& bem = *read;
+        const FwdBem& bem = *read;
         trackLoadedFile(bemPath, static_cast<int>(MnaFileRole::Bem));
         for (std::size_t i = 0; i < bem.size(); ++i) {
             QString name;

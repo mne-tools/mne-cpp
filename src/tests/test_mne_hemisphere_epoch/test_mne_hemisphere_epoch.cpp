@@ -14,8 +14,8 @@
 #include <mne/mne/mne_forward_solution.h>
 #include <mne/inv/inv_source_estimate.h>
 #include <mne/mne/mne_source_spaces.h>
-#include <mne/mne/mne_bem.h>
-#include <mne/mne/mne_bem_surface.h>
+#include <mne/fwd/fwd_bem.h>
+#include <mne/fwd/fwd_bem_surface.h>
 #include <mne/core/epochs.h>
 #include <mne/fwd/fwd_named_matrix.h>
 #include <mne/inv/inv_cov_matrix.h>
@@ -140,11 +140,11 @@ private slots:
     }
 
     //=========================================================================
-    // MNEBemSurface
+    // FwdBemSurface
     //=========================================================================
     void bemSurface_defaultCtor()
     {
-        MNEBemSurface bs;
+        FwdBemSurface bs;
         QCOMPARE(bs.id, -1);
         QCOMPARE(bs.np, -1);
         QCOMPARE(bs.ntri, -1);
@@ -152,12 +152,12 @@ private slots:
 
     void bemSurface_copyCtor()
     {
-        MNEBemSurface bs;
+        FwdBemSurface bs;
         bs.id = FIFFV_BEM_SURF_ID_BRAIN;
         bs.np = 4;
         bs.ntri = 2;
 
-        MNEBemSurface bs2(bs);
+        FwdBemSurface bs2(bs);
         QCOMPARE(bs2.id, (int)FIFFV_BEM_SURF_ID_BRAIN);
         QCOMPARE(bs2.np, 4);
     }
@@ -165,7 +165,7 @@ private slots:
     void bemSurface_addTriangleData()
     {
         // Build a tetrahedron (4 vertices, 4 triangles)
-        MNEBemSurface bs;
+        FwdBemSurface bs;
         bs.id = FIFFV_BEM_SURF_ID_BRAIN;
         bs.np = 4;
         bs.ntri = 4;
@@ -187,7 +187,7 @@ private slots:
     void bemSurface_addGeometryInfo()
     {
         // Build a tetrahedron and run addTriangleData (which calls add_geometry_info)
-        MNEBemSurface bs;
+        FwdBemSurface bs;
         bs.id = FIFFV_BEM_SURF_ID_BRAIN;
         bs.np = 4;
         bs.ntri = 4;
@@ -203,13 +203,13 @@ private slots:
 
     void bemSurface_idName()
     {
-        QString brain = QString::fromStdString(MNEBemSurface::id_name(FIFFV_BEM_SURF_ID_BRAIN));
+        QString brain = QString::fromStdString(FwdBemSurface::id_name(FIFFV_BEM_SURF_ID_BRAIN));
         QVERIFY(!brain.isEmpty());
     }
 
     void bemSurface_clear()
     {
-        MNEBemSurface bs;
+        FwdBemSurface bs;
         bs.id = 5;
         bs.np = 10;
         bs.ntri = 5;
@@ -635,7 +635,7 @@ private slots:
     }
 
     //=========================================================================
-    // DATA-DRIVEN: MNEBem from real file
+    // DATA-DRIVEN: FwdBem from real file
     //=========================================================================
     void data_bem_readSingleLayer()
     {
@@ -646,9 +646,9 @@ private slots:
         if (!file.exists())
             QSKIP("BEM file not found");
 
-        MNEBem bem(path.toStdU16String());
+        FwdBem bem(path.toStdU16String());
         QVERIFY(bem.size() > 0);
-        MNEBemSurface& surf = bem[0];
+        FwdBemSurface& surf = bem[0];
         QVERIFY(surf.np > 0);
         QVERIFY(surf.ntri > 0);
         QVERIFY(surf.rr.rows() == surf.np);
@@ -664,7 +664,7 @@ private slots:
         if (!file.exists())
             QSKIP("3-layer BEM not found");
 
-        MNEBem bem(path.toStdU16String());
+        FwdBem bem(path.toStdU16String());
         QCOMPARE(bem.size(), 3);
         for (int i = 0; i < 3; ++i) {
             QVERIFY(bem[i].np > 0);
@@ -681,9 +681,9 @@ private slots:
         if (!file.exists())
             QSKIP("BEM file not found");
 
-        MNEBem bem(path.toStdU16String());
+        FwdBem bem(path.toStdU16String());
         if (bem.size() > 0) {
-            MNEBemSurface& surf = bem[0];
+            FwdBemSurface& surf = bem[0];
             bool ok = surf.addTriangleData();
             QVERIFY(ok);
             QCOMPARE(surf.tri_cent.rows(), (Index)surf.ntri);
@@ -701,9 +701,9 @@ private slots:
         if (!file.exists())
             QSKIP("BEM file not found");
 
-        MNEBem bem(path.toStdU16String());
+        FwdBem bem(path.toStdU16String());
         if (bem.size() > 0) {
-            MNEBemSurface& surf = bem[0];
+            FwdBemSurface& surf = bem[0];
             surf.addTriangleData();
             bool ok = surf.add_geometry_info();
             QVERIFY(ok);

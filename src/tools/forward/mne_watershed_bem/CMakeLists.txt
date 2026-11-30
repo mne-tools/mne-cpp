@@ -20,6 +20,7 @@ add_executable(${PROJECT_NAME} ${SOURCES} ${HEADERS})
 
 set(MNE_LIBS_REQUIRED
     mne_mne
+    mne_fwd
     mne_io
     mne_fs
     mne_mri

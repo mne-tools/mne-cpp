@@ -10,10 +10,6 @@ set(SOURCES
     mne_source_spaces.cpp
     mne_hemisphere.cpp
     mne_cluster_info.cpp
-    mne_bem.cpp
-    mne_bem_surface.cpp
-    mne_project_to_surface.cpp
-    mne_icp.cpp
     mne_triangle.cpp
     mne_vol_geom.cpp
     mne_nearest.cpp
@@ -33,10 +29,6 @@ set(HEADERS
     mne_source_spaces.h
     mne_hemisphere.h
     mne_cluster_info.h
-    mne_bem.h
-    mne_bem_surface.h
-    mne_project_to_surface.h
-    mne_icp.h
     mne_triangle.h
     mne_types.h
     mne_vol_geom.h

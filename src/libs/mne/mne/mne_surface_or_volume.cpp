@@ -19,7 +19,7 @@
  * Defines the constructors and helpers shared by surface and volume
  * specialisations. Most routines simply allocate the geometry arrays at
  * the right size; specialised readers live in @ref MNESourceSpace and
- * @ref MNEBemSurface.
+ * @ref FwdBemSurface.
  */
 
 //=============================================================================================================

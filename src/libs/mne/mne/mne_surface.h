@@ -19,7 +19,7 @@
  * no decimation or patch information and is used wherever only the
  * topology is needed (projection to surface, distance maps, head-shape
  * fitting). Heavier flavours - @ref mne::MNESourceSpace and
- * @ref mne::MNEBemSurface - subclass or wrap it.
+ * @ref mne::FwdBemSurface - subclass or wrap it.
  */
 
 #ifndef MNE_SURFACE_H

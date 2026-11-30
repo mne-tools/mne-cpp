@@ -17,6 +17,7 @@
 
 #include <mne/io/io.h>
 #include <mne/mne/mne.h>
+#include <mne/fwd/fwd_bem.h>
 #include <mne/fs/fs_surface.h>
 #include <mne/base/command_line.h>
 #include <mne/base/log.h>
@@ -278,12 +279,12 @@ static bool writeSmfFile(const std::string& filename, const MatrixX3f& rr, const
 
 static bool readFifSurface(const std::string& filename, MatrixX3f& rr, MatrixX3i& tris)
 {
-    auto read = MNEBem::read(mne::path_from_utf8(filename));
+    auto read = FwdBem::read(mne::path_from_utf8(filename));
     if (!read) {
         Log::critical("{}", read.error().what());
         return false;
     }
-    const MNEBem& bem = *read;
+    const FwdBem& bem = *read;
     // Take the first surface
     rr = bem[0].rr;
     tris = bem[0].itris;

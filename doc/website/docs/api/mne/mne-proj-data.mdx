@@ -42,12 +42,12 @@ Destroys the [`MNEProjData`](/docs/api/mne/mne-proj-data).
 
 ## Example
 
-No example of its own: Search-acceleration record (triangle activity mask) internal to MNESurface::project_to_surface; callers use MNEProjectToSurface.
+No example of its own: Search-acceleration record (triangle activity mask) internal to MNESurface::project_to_surface; callers use FwdProjectToSurface.
 
 It is exercised by:
 
 ````cpp title="src/examples/ex_mne_api/main.cpp"
-MNEProjectToSurface projector(innerSkull);
+FwdProjectToSurface projector(innerSkull);
 MatrixXf points(2, 3);
 points << 0.0f, 0.0f, 0.12f, 0.05f, 0.01f, 0.03f; // one point outside, one inside the skull
 MatrixXf onSurface;

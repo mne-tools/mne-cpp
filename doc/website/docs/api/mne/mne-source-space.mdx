@@ -344,7 +344,7 @@ MNE library: BEM surfaces, surface projection, ICP, source spaces and epochs.
  * @param[in] src      The source space, MRI coordinates.
  * @param[in] kept     The filtered source spaces, for which sources are in use.
  */
-void write_source_space_figure(const MNEBemSurface& skull, const MNESourceSpaces& src, const std::vector<std::unique_ptr<MNESourceSpace>>& kept)
+void write_source_space_figure(const FwdBemSurface& skull, const MNESourceSpaces& src, const std::vector<std::unique_ptr<MNESourceSpace>>& kept)
 {
     std::vector<Vector3f> inside;
     std::vector<Vector3f> dropped;

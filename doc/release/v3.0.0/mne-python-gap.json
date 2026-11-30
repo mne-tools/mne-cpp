@@ -1269,7 +1269,7 @@
       "kind": "function",
       "domain": "core",
       "status": "implemented",
-      "mne_cpp": "mne::MNEBem::transform",
+      "mne_cpp": "mne::FwdBem::transform",
       "note": "",
       "evidence": "parity-record",
       "equivalence": ""
@@ -3141,7 +3141,7 @@
       "kind": "function",
       "domain": "forward",
       "status": "implemented",
-      "mne_cpp": "mne::MNEBem::write",
+      "mne_cpp": "mne::FwdBem::write",
       "note": "",
       "evidence": "parity-record",
       "equivalence": ""
@@ -3165,7 +3165,7 @@
       "kind": "function",
       "domain": "forward",
       "status": "implemented",
-      "mne_cpp": "MNEBem::write, --id 4",
+      "mne_cpp": "FwdBem::write, --id 4",
       "note": "",
       "evidence": "parity-record",
       "equivalence": ""
@@ -4209,8 +4209,8 @@
       "kind": "function",
       "domain": "source_space",
       "status": "partial",
-      "mne_cpp": "MNEBemSurface::makeScalpSurfaces",
-      "note": "MNEBemSurface input only; vertex (not triangle) target",
+      "mne_cpp": "FwdBemSurface::makeScalpSurfaces",
+      "note": "FwdBemSurface input only; vertex (not triangle) target",
       "evidence": "parity-record",
       "equivalence": ""
     },
@@ -4221,8 +4221,8 @@
       "kind": "function",
       "domain": "source_space",
       "status": "partial",
-      "mne_cpp": "MNEBem(QIODevice&)",
-      "note": "readable via MNEBem; no subject/path lookup",
+      "mne_cpp": "FwdBem(QIODevice&)",
+      "note": "readable via FwdBem; no subject/path lookup",
       "evidence": "parity-record",
       "equivalence": ""
     },

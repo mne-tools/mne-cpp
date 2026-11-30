@@ -16,8 +16,8 @@
 //=============================================================================================================
 
 #include <mne/mne/mne_source_space.h>
-#include <mne/mne/mne_bem.h>
-#include <mne/mne/mne_bem_surface.h>
+#include <mne/fwd/fwd_bem.h>
+#include <mne/fwd/fwd_bem_surface.h>
 #include <mne/io/fiff/fiff_constants.h>
 #include <mne/base/command_line.h>
 #include <mne/base/log.h>
@@ -88,12 +88,12 @@ int main(int argc, char* argv[])
     float mindist = mindistMm / 1000.0f;
 
     // Read BEM file - find innermost surface
-    auto bemRead = MNEBem::read(path_from_utf8(bemFile));
+    auto bemRead = FwdBem::read(path_from_utf8(bemFile));
     if (!bemRead || bemRead->size() == 0) {
         Log::critical("Cannot read BEM from: {}", bemFile);
         return 1;
     }
-    MNEBem& bem = *bemRead;
+    FwdBem& bem = *bemRead;
 
     // Find inner skull surface (smallest = innermost)
     int innerIdx = 0;
@@ -104,8 +104,8 @@ int main(int argc, char* argv[])
         }
     }
 
-    const MNEBemSurface& innerSurf = bem[innerIdx];
-    Log::info("Using surface: {} ({} vertices, {} triangles)", MNEBemSurface::id_name(innerSurf.id), innerSurf.np, innerSurf.ntri);
+    const FwdBemSurface& innerSurf = bem[innerIdx];
+    Log::info("Using surface: {} ({} vertices, {} triangles)", FwdBemSurface::id_name(innerSurf.id), innerSurf.np, innerSurf.ntri);
 
     // Create MNESurface from BEM surface for the library function
     MNESurface surf;

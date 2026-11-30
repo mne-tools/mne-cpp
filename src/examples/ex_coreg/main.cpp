@@ -22,10 +22,10 @@
 #include "mne/core/dig_point_set.h"
 #include "mne/core/dig_point.h"
 #include "mne/core/transform.h"
-#include "mne/mne/mne_bem.h"
-#include "mne/mne/mne_bem_surface.h"
-#include "mne/mne/mne_project_to_surface.h"
-#include "mne/mne/mne_icp.h"
+#include <mne/fwd/fwd_bem.h>
+#include <mne/fwd/fwd_bem_surface.h>
+#include <mne/fwd/fwd_project_to_surface.h>
+#include <mne/fwd/fwd_icp.h>
 #include <mne/viz/backends/qt/3d/view/brainview.h>
 #include <mne/viz/backends/qt/3d/model/braintreemodel.h>
 #include <mne/viz/backends/qt/3d/model/items/digitizersettreeitem.h>
@@ -110,7 +110,7 @@ constexpr std::array<DistanceClass, 3> kDistanceClasses{{{0.002f, Color{40, 170,
  *
  * @return The points in MRI coordinates.
  */
-MatrixX3f toMri(MNEProjectToSurface& surface, const MatrixXf& points, const mne::Transform& transHeadMri, VectorXf& distances)
+MatrixX3f toMri(FwdProjectToSurface& surface, const MatrixXf& points, const mne::Transform& transHeadMri, VectorXf& distances)
 {
     const MatrixX3f mri = transHeadMri.apply_trans(MatrixX3f(points));
     MatrixXf onSurface;
@@ -137,7 +137,7 @@ MatrixX3f toMri(MNEProjectToSurface& surface, const MatrixXf& points, const mne:
  *
  * @return Whether the figure was written.
  */
-bool writeCoregistrationFigure(const MNEBemSurface& head, MNEProjectToSurface& surface, const MatrixXf& points, const mne::Transform& fiducials,
+bool writeCoregistrationFigure(const FwdBemSurface& head, FwdProjectToSurface& surface, const MatrixXf& points, const mne::Transform& fiducials,
                                const mne::Transform& icp, Index fitted, float maxDist)
 {
     auto scalp = std::make_shared<BrainSurface>();
@@ -276,9 +276,9 @@ int main(int argc, char* argv[])
     const mne::Transform transHeadMriRef = read_trans(t_fileTrans.fileName().toStdU16String(), FIFFV_COORD_HEAD, FIFFV_COORD_MRI).value();
 
     // read Bem
-    MNEBem bemHead(parser.value(bemOption).toStdU16String());
-    std::shared_ptr<MNEBemSurface> bemSurface = std::make_shared<MNEBemSurface>(bemHead[0]);
-    std::shared_ptr<MNEProjectToSurface> mneSurfacePoints = std::make_shared<MNEProjectToSurface>(*bemSurface);
+    FwdBem bemHead(parser.value(bemOption).toStdU16String());
+    std::shared_ptr<FwdBemSurface> bemSurface = std::make_shared<FwdBemSurface>(bemHead[0]);
+    std::shared_ptr<FwdProjectToSurface> mneSurfacePoints = std::make_shared<FwdProjectToSurface>(*bemSurface);
 
     // read digitizer data
     const DigPointSet dig = read_dig_fif(parser.value(digOption).toStdString()).value();

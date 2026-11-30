@@ -23,7 +23,7 @@
 #include <scMeas/realtimesourceestimate.h>
 #include <scMeas/realtimehpiresult.h>
 #include <mne/connectivity/network/network.h>
-#include <mne/mne/mne_bem.h>
+#include <mne/fwd/fwd_bem.h>
 #include <mne/viz/backends/qt/3d/view/brainview.h>
 #include <mne/viz/backends/qt/3d/model/braintreemodel.h>
 #include <mne/viz/backends/qt/3d/model/items/networktreeitem.h>
@@ -134,7 +134,7 @@ void RealTime3DWidget::update(mne::scan::Measurement::SPtr pMeasurement)
                 }
             }
 
-            // Note: Sensor surface visualization from ChannelInfo/MNEBem is not
+            // Note: Sensor surface visualization from ChannelInfo/FwdBem is not
             // directly supported in mne_viz_qt's addSensors API. Use loadSensors()
             // with a .fif file path if sensor visualization is needed.
             m_iNumberBadChannels = pRTCE->getInfo() ? static_cast<int>(pRTCE->getInfo()->bads.size()) : 0;
@@ -146,7 +146,7 @@ void RealTime3DWidget::update(mne::scan::Measurement::SPtr pMeasurement)
 
             if (pRTCE->getSensorSurface() && pRTCE->getInfo()) {
                 if (m_iNumberBadChannels != static_cast<int>(pRTCE->getInfo()->bads.size())) {
-                    // Note: Sensor update from in-memory ChannelInfo/MNEBem not
+                    // Note: Sensor update from in-memory ChannelInfo/FwdBem not
                     // directly supported in mne_viz_qt.
                     m_iNumberBadChannels = static_cast<int>(pRTCE->getInfo()->bads.size());
                 }
@@ -183,11 +183,11 @@ void RealTime3DWidget::update(mne::scan::Measurement::SPtr pMeasurement)
         }
     } else if (RealTimeHpiResult::SPtr pRTHR = qSharedPointerDynamicCast<RealTimeHpiResult>(pMeasurement)) {
         if (!m_pBemHeadAvr) {
-            // Note: Loading sensor surfaces from in-memory MNEBem is not directly
+            // Note: Loading sensor surfaces from in-memory FwdBem is not directly
             // supported by mne_viz_qt's addSensors API. Sensor surfaces skipped.
 
             // Add average head surface
-            MNEBem t_BemHeadAvr((QCoreApplication::applicationDirPath() + "/../resources/general/hpiAlignment/fsaverage-head.fif").toStdU16String());
+            FwdBem t_BemHeadAvr((QCoreApplication::applicationDirPath() + "/../resources/general/hpiAlignment/fsaverage-head.fif").toStdU16String());
             if (!t_BemHeadAvr.empty()) {
                 m_pBemHeadAvr = m_pData3DModel->addBemSurface("Subject", "Average head", t_BemHeadAvr[0]);
             }

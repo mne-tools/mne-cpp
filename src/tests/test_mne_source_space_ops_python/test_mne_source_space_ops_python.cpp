@@ -23,7 +23,7 @@
  *   setup_volume_source_space(pos=10.0, surface=s, mindist=5.0, exclude=ex)
  *
  * data/ico2-bem.fif (make_bem_normals_fixture.py) checks the vertex normals
- * MNEBem reads against mne.read_bem_surfaces(patch_stats=False / True).
+ * FwdBem reads against mne.read_bem_surfaces(patch_stats=False / True).
  */
 
 //=============================================================================================================
@@ -36,7 +36,7 @@
 #include <mne/mne/mne_hemisphere.h>
 #include <mne/mne/mne_surface.h>
 #include <mne/mne/mne_patch_info.h>
-#include <mne/mne/mne_bem.h>
+#include <mne/fwd/fwd_bem.h>
 #include <mne/mne/mne_morph_map.h>
 #include <mne/fs/fs_surface.h>
 #include <mne/io/fiff/fiff_stream.h>
@@ -508,12 +508,12 @@ void TestMneSourceSpaceOpsPython::bemNormals_matchPython()
     QFETCH(double, absSum);
     QFETCH(Vector3d, normal17);
 
-    const MNEBem bem = MNEBem::read(MNE_SOURCE_SPACE_DATA_DIR "/ico2-bem.fif", addGeom).value();
+    const FwdBem bem = FwdBem::read(MNE_SOURCE_SPACE_DATA_DIR "/ico2-bem.fif", addGeom).value();
     QCOMPARE(bem.size(), 2);
 
     // mne.read_bem_surfaces(patch_stats=addGeom): normals from the triangles when
     // none are stored or when the geometry is completed, else the stored ones.
-    const MNEBemSurface& s = bem[surface];
+    const FwdBemSurface& s = bem[surface];
     QCOMPARE(static_cast<int>(s.nn.rows()), 162);
     QVERIFY2(closeTo(s.nn.cwiseAbs().cast<double>().sum(), absSum, 1e-6),
              qPrintable(QString("|nn| sum %1").arg(s.nn.cwiseAbs().cast<double>().sum(), 0, 'g', 17)));

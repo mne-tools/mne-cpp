@@ -26,7 +26,7 @@
 #include <mne/base/log.h>
 #include <mne/base/string_utils.h>
 #include <mne/io/fiff/fiff_constants.h>
-#include <mne/mne/mne_bem.h>
+#include <mne/fwd/fwd_bem.h>
 
 //=============================================================================================================
 // QT INCLUDES
@@ -390,13 +390,13 @@ void TestMneWatershedBem::testStubMgzRun()
         QVERIFY(QFileInfo::exists(wsDir + "/sample_" + surface + "_surface"));
 
     // The head BEM against mne.bem._surfaces_to_bem of the outer skin surface
-    auto made = mne::MNEBem::read(mne::path_from_utf8((subjectDir + "/bem/sample-head.fif").toStdString()));
+    auto made = mne::FwdBem::read(mne::path_from_utf8((subjectDir + "/bem/sample-head.fif").toStdString()));
     QVERIFY2(made.has_value(), qPrintable(m_sLastOutput));
-    auto reference = mne::MNEBem::read(mne::path_from_utf8(DATA_DIR "/head_bem_reference.fif"));
+    auto reference = mne::FwdBem::read(mne::path_from_utf8(DATA_DIR "/head_bem_reference.fif"));
     QVERIFY(reference.has_value());
     QCOMPARE(made->size(), std::size_t(1));
-    const mne::MNEBemSurface& surf = (*made)[0];
-    const mne::MNEBemSurface& ref = (*reference)[0];
+    const mne::FwdBemSurface& surf = (*made)[0];
+    const mne::FwdBemSurface& ref = (*reference)[0];
     QCOMPARE(surf.id, FIFFV_BEM_SURF_ID_HEAD);
     QCOMPARE(surf.coord_frame, ref.coord_frame);
     QCOMPARE(surf.np, ref.np);

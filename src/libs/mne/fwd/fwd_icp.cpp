@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: BSD-3-Clause
  * Copyright (c) 2020-2026 MNE-CPP Authors
  *
- * @file     mne_icp.cpp
+ * @file     fwd_icp.cpp
  * @author   Ruben Doerfel <doerfelruben@aol.com>;
  *           Christoph Dinh <christoph.dinh@mne-cpp.org>
  * @since    2.0.0
@@ -19,10 +19,10 @@
 // INCLUDES
 //=============================================================================================================
 
-#include "mne_icp.h"
+#include "fwd_icp.h"
 
-#include "mne/core/transform.h"
-#include "mne_project_to_surface.h"
+#include <mne/core/transform.h>
+#include "fwd_project_to_surface.h"
 #include <mne/base/log.h>
 
 //=============================================================================================================
@@ -52,7 +52,7 @@ using namespace Eigen;
 // DEFINE GLOBAL METHODS
 //=============================================================================================================
 
-bool mne::performIcp(const std::shared_ptr<MNEProjectToSurface>& mneSurfacePoints,
+bool mne::performIcp(const std::shared_ptr<FwdProjectToSurface>& mneSurfacePoints,
                      const Eigen::MatrixXf& matPointCloud,
                      mne::Transform& transFromTo,
                      float& fRMSE,
@@ -234,7 +234,7 @@ bool mne::fitMatchedPoints(const MatrixXf& matSrcPoint,
 
 //=========================================================================================================
 
-bool mne::discard3DPointOutliers(const std::shared_ptr<mne::MNEProjectToSurface>& mneSurfacePoints,
+bool mne::discard3DPointOutliers(const std::shared_ptr<mne::FwdProjectToSurface>& mneSurfacePoints,
                                  const MatrixXf& matPointCloud,
                                  const mne::Transform& transFromTo,
                                  VectorXi& vecTake,

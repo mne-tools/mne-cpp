@@ -18,8 +18,8 @@
 #include <mne/math/linalg.h>
 #include <mne/mne/mne_source_spaces.h>
 #include <mne/mne/mne_hemisphere.h>
-#include <mne/mne/mne_bem.h>
-#include <mne/mne/mne_bem_surface.h>
+#include <mne/fwd/fwd_bem.h>
+#include <mne/fwd/fwd_bem_surface.h>
 #include <mne/mne/mne_forward_solution.h>
 #include <mne/inv/inv_operator.h>
 #include <mne/inv/inv_source_estimate.h>
@@ -31,6 +31,7 @@
 #include <mne/mne/mne_source_space.h>
 #include <mne/inv/inv_proj_op.h>
 #include <mne/mne/mne.h>
+#include <mne/fwd/fwd_project_to_surface.h>
 #include <mne/fwd/fwd_msh_display_surface_set.h>
 #include <mne/inv/inv_cov_matrix.h>
 #include <mne/inv/inv_cortical_map.h>
@@ -167,26 +168,26 @@ private slots:
     }
 
     //=========================================================================
-    // MNEBem
+    // FwdBem
     //=========================================================================
     void bem_defaultCtor()
     {
-        MNEBem bem;
+        FwdBem bem;
         QVERIFY(bem.empty());
         QCOMPARE(bem.size(), 0);
     }
 
     void bem_copyCtor()
     {
-        MNEBem bem;
-        MNEBem copy(bem);
+        FwdBem bem;
+        FwdBem copy(bem);
         QVERIFY(copy.empty());
     }
 
     void bem_addSurface()
     {
-        MNEBem bem;
-        MNEBemSurface surf;
+        FwdBem bem;
+        FwdBemSurface surf;
         surf.id = 1;
         surf.np = 100;
         surf.ntri = 50;
@@ -200,8 +201,8 @@ private slots:
 
     void bem_clear()
     {
-        MNEBem bem;
-        MNEBemSurface surf;
+        FwdBem bem;
+        FwdBemSurface surf;
         surf.id = 1;
         bem.push_back(surf);
         bem.clear();
@@ -214,15 +215,15 @@ private slots:
         if (!QFile::exists(bemPath)) {
             QSKIP("BEM file not found");
         }
-        MNEBem bem(bemPath.toStdU16String());
+        FwdBem bem(bemPath.toStdU16String());
         QVERIFY(!bem.empty());
         QVERIFY(bem.size() > 0);
     }
 
     void bem_transformInvTransform()
     {
-        MNEBem bem;
-        MNEBemSurface surf;
+        FwdBem bem;
+        FwdBemSurface surf;
         surf.id = 1;
         surf.np = 3;
         surf.ntri = 1;
@@ -252,8 +253,8 @@ private slots:
 
     void bem_writeToBuffer()
     {
-        MNEBem bem;
-        MNEBemSurface surf;
+        FwdBem bem;
+        FwdBemSurface surf;
         surf.id = FIFFV_BEM_SURF_ID_BRAIN;
         surf.np = 3;
         surf.ntri = 1;
@@ -269,7 +270,7 @@ private slots:
         QTemporaryDir dir;
         const std::filesystem::path path = dir.filePath("bem.fif").toStdU16String();
         QVERIFY(bem.write(path));
-        QCOMPARE(MNEBem(path).size(), 1);
+        QCOMPARE(FwdBem(path).size(), 1);
     }
 
     //=========================================================================

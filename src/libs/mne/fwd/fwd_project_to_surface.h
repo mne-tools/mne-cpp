@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: BSD-3-Clause
  * Copyright (c) 2016-2026 MNE-CPP Authors
  *
- * @file     mne_project_to_surface.h
+ * @file     fwd_project_to_surface.h
  * @author   Matti Hamalainen <msh@nmr.mgh.harvard.edu>;
  *           Jana Kiesel <jana.kiesel@tu-ilmenau.de>;
  *           Christoph Dinh <christoph.dinh@mne-cpp.org>;
@@ -14,21 +14,21 @@
  * @date     August 2016
  * @brief    Geometric projection of a 3D point onto the closest cortex triangle.
  *
- * @ref mne::MNEProjectToSurface provides the point-to-triangle
+ * @ref mne::FwdProjectToSurface provides the point-to-triangle
  * projection used when associating MRI fiducials with the cortical
  * surface, when mapping discrete dipole sources to the nearest cortical
  * vertex and during head-shape registration. The implementation mirrors
  * @c mne_project_to_surface in the MNE C tools.
  */
 
-#ifndef MNELIB_MNEPROJECTTOSURFACE_H
-#define MNELIB_MNEPROJECTTOSURFACE_H
+#ifndef FWD_PROJECT_TO_SURFACE_H
+#define FWD_PROJECT_TO_SURFACE_H
 
 //=============================================================================================================
 // INCLUDES
 //=============================================================================================================
 
-#include "mne_global.h"
+#include "fwd_global.h"
 
 //=============================================================================================================
 // EIGEN INCLUDES
@@ -51,7 +51,7 @@ namespace mne
 // mne FORWARD DECLARATIONS
 //=============================================================================================================
 
-class MNEBemSurface;
+class FwdBemSurface;
 
 //=============================================================================================================
 /**
@@ -62,22 +62,22 @@ class MNEBemSurface;
  * @snippet ex_mne_api/main.cpp mne_project_to_surface_usage
  */
 
-class MNESHARED_EXPORT MNEProjectToSurface
+class FWDSHARED_EXPORT FwdProjectToSurface
 {
 public:
     //=========================================================================================================
     /**
-     * Constructs a MNEProjectToSurface object.
+     * Constructs a FwdProjectToSurface object.
      */
-    MNEProjectToSurface();
+    FwdProjectToSurface();
 
     //=========================================================================================================
     /**
-     * Constructs a MNEProjectToSurface with the data of a MNEBemSurface object.
+     * Constructs a FwdProjectToSurface with the data of a FwdBemSurface object.
      * @brief Build a projector that snaps points onto the triangulation of @p p_MNEBemSurf.
-     * @param[in] p_MNEBemSurf   The MNEBemSurface to which is to be projected.
+     * @param[in] p_MNEBemSurf   The FwdBemSurface to which is to be projected.
      */
-    MNEProjectToSurface(const mne::MNEBemSurface& p_MNEBemSurf);
+    FwdProjectToSurface(const mne::FwdBemSurface& p_MNEBemSurf);
 
     //=========================================================================================================
     /**
@@ -159,4 +159,4 @@ private:
 //=============================================================================================================
 } // namespace mne
 
-#endif // MNELIB_MNEPROJECTTOSURFACE_H
+#endif // FWD_PROJECT_TO_SURFACE_H

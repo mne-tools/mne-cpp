@@ -100,10 +100,7 @@ const apiSidebar: SidebarsConfig['apiSidebar'] = [
       items: [
         'api/mne/mne-forward-solution',
         'api/mne/mne-source-space',
-        'api/mne/mne-bem',
-        'api/mne/mne-icp',
         'api/mne/filter-thread-arg',
-        'api/mne/mne-bem-surface',
         'api/mne/mne-cluster-info',
         'api/mne/mne-hemisphere',
         'api/mne/mne-mgh-tag',
@@ -112,7 +109,6 @@ const apiSidebar: SidebarsConfig['apiSidebar'] = [
         'api/mne/mne-nearest',
         'api/mne/mne-patch-info',
         'api/mne/mne-proj-data',
-        'api/mne/mne-project-to-surface',
         'api/mne/mne-source-spaces',
         'api/mne/mne-surface',
         'api/mne/mne-surface-or-volume',
@@ -152,7 +148,11 @@ const apiSidebar: SidebarsConfig['apiSidebar'] = [
         'api/fwd/fwd-msh-light',
         'api/fwd/fwd-msh-light-set',
         'api/fwd/fwd-msh-picked',
-        'api/fwd/fwd-surface-patch'
+        'api/fwd/fwd-surface-patch',
+        'api/fwd/fwd-bem',
+        'api/fwd/mne-icp',
+        'api/fwd/fwd-bem-surface',
+        'api/fwd/fwd-project-to-surface'
       ],
     },
     {

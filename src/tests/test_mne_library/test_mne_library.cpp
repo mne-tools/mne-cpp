@@ -5,7 +5,7 @@
 //=============================================================================================================
 // test_mne_library.cpp — Comprehensive tests for the MNE library
 //
-// Covers: MNESourceSpace, MNESourceSpaces, InvSourceEstimate, MNEBem,
+// Covers: MNESourceSpace, MNESourceSpaces, InvSourceEstimate, FwdBem,
 //         FwdCTFCompDataSet, InvOperator, MNESurfaceOrVolume,
 //         FwdMshDisplaySurface, FwdMshDisplaySurfaceSet, MNEForwardSolution,
 //         FwdNamedMatrix, MNEHemisphere, Epochs, misc types
@@ -40,6 +40,7 @@
 #include <mne/core/digitizer_data.h>
 
 #include <mne/mne/mne.h>
+#include <mne/fwd/fwd_project_to_surface.h>
 #include <mne/inv/inv_event.h>
 #include <mne/inv/inv_cortical_map.h>
 #include <mne/inv/inv_mne_data.h>
@@ -52,8 +53,8 @@
 #include <mne/mne/mne_source_spaces.h>
 #include <mne/mne/mne_source_space.h>
 #include <mne/mne/mne_forward_solution.h>
-#include <mne/mne/mne_bem.h>
-#include <mne/mne/mne_bem_surface.h>
+#include <mne/fwd/fwd_bem.h>
+#include <mne/fwd/fwd_bem_surface.h>
 #include <mne/mne/mne_surface_or_volume.h>
 #include <mne/mne/mne_surface.h>
 #include <mne/mne/mne_triangle.h>
@@ -163,7 +164,7 @@ private slots:
     void sourceEstimate_writeRefusesMismatchedVertices();
     void sourceEstimate_writeReadFile();
 
-    // ── MNEBem ──
+    // ── FwdBem ──
     void bem_constructAndOperators();
     void writersRefuseUnwritablePath();
     void bem_readFromFile();
@@ -751,14 +752,14 @@ void TestMneLibrary::sourceEstimate_writeReadFile()
 }
 
 //=============================================================================================================
-// MNEBem
+// FwdBem
 //=============================================================================================================
 
 void TestMneLibrary::writersRefuseUnwritablePath()
 {
     QTemporaryDir dir;
     const QString path = dir.filePath(QStringLiteral("no/such/dir/out.fif"));
-    QVERIFY(!MNEBem().write(path.toStdU16String()));
+    QVERIFY(!FwdBem().write(path.toStdU16String()));
     QVERIFY(!InvOperator().write(path.toStdU16String()));
     QVERIFY(!MNEForwardSolution().write(path.toStdU16String()));
     QVERIFY(!QFileInfo::exists(path));
@@ -768,20 +769,20 @@ void TestMneLibrary::writersRefuseUnwritablePath()
 
 void TestMneLibrary::bem_constructAndOperators()
 {
-    MNEBem bem;
+    FwdBem bem;
     QVERIFY(bem.empty());
 
-    MNEBemSurface surf1;
+    FwdBemSurface surf1;
     surf1.id = 1;
     bem.push_back(surf1);
     QCOMPARE(bem.size(), 1);
 
-    MNEBemSurface surf2;
+    FwdBemSurface surf2;
     surf2.id = 2;
     bem.push_back(surf2);
     QCOMPARE(bem.size(), 2);
 
-    MNEBem bem2(bem);
+    FwdBem bem2(bem);
     QCOMPARE(bem2.size(), 2);
 
     bem.clear();
@@ -796,14 +797,14 @@ void TestMneLibrary::bem_readFromFile()
     if (!QFile::exists(path))
         QSKIP("BEM file not found");
 
-    MNEBem bem(path.toStdU16String());
+    FwdBem bem(path.toStdU16String());
     QVERIFY(!bem.empty());
 }
 
 void TestMneLibrary::bem_transformOps()
 {
-    MNEBem bem;
-    MNEBemSurface surf;
+    FwdBem bem;
+    FwdBemSurface surf;
     surf.id = 1;
     surf.np = 3;
     surf.rr = MatrixXf::Identity(3, 3);
@@ -1899,7 +1900,7 @@ void TestMneLibrary::misc_bemRead()
 {
     if (!hasData())
         QSKIP("No test data");
-    MNEBem bem(bemPath().toStdU16String());
+    FwdBem bem(bemPath().toStdU16String());
     QVERIFY(bem.size() > 0);
     QVERIFY(bem[0].np > 0);
     QVERIFY(bem[0].ntri > 0);

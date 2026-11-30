@@ -15,7 +15,7 @@
  *
  * Provides constructors, per-vertex normal computation from triangle
  * normals and the FIFF helpers shared by @ref MNESourceSpace and
- * @ref MNEBemSurface.
+ * @ref FwdBemSurface.
  */
 
 //=============================================================================================================

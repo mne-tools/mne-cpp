@@ -238,8 +238,8 @@ Every parity figure exposes its denominator (in-scope = implemented + partial + 
 | Python API | Status | MNE-CPP | Notes |
 |---|---|---|---|
 | `mne.compute_source_morph` | partial | mne::SourceMorph::compute, MNEMorphMap::compute | nearest-neighbour surface only; no smoothing/volume |
-| `mne.decimate_surface` | partial | MNEBemSurface::makeScalpSurfaces | MNEBemSurface input only; vertex (not triangle) target |
-| `mne.get_head_surf` | partial | MNEBem(QIODevice&) | readable via MNEBem; no subject/path lookup |
+| `mne.decimate_surface` | partial | FwdBemSurface::makeScalpSurfaces | FwdBemSurface input only; vertex (not triangle) target |
+| `mne.get_head_surf` | partial | FwdBem(QIODevice&) | readable via FwdBem; no subject/path lookup |
 | `mne.write_surface` | partial | mne_flash_bem, mne_setup_forward_model (tool-private FreeSurfer writers) | tool-private FreeSurfer writers; no FsSurface write |
 | `mne.add_source_space_distances` | missing | — | geodesic src distances not ported |
 | `mne.dig_mri_distances` | missing | — | dig<->MRI distance QA not ported |

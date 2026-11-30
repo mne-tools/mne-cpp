@@ -154,7 +154,7 @@ void BrainSurface::fromSurface(const mne::FsSurface& surf)
 
 //=============================================================================================================
 
-void BrainSurface::fromBemSurface(const mne::MNEBemSurface& surf, const Color& color)
+void BrainSurface::fromBemSurface(const mne::FwdBemSurface& surf, const Color& color)
 {
     m_curvature.clear();
 

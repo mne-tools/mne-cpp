@@ -11,7 +11,7 @@
  *
  * DataLoader is a thin facade over @c mne_fs and @c mne_mne readers
  * that turns raw files (FsSurface, FsAnnotation, MNESourceSpaces,
- * MNEBemSurface, FIFF digitizer / sensor blocks) into the in-memory
+ * FwdBemSurface, FIFF digitizer / sensor blocks) into the in-memory
  * objects that the brain view and its tree model expect (sensors as
  * plain placements, helmets as @ref mne::viz::BrainSurface). It exists so GUI code can populate the 3-D scene without
  * knowing the FreeSurfer / MNE file-format conventions (subject

@@ -21,7 +21,7 @@
 #include <mne/viz/backends/qt/3d/view/brainview.h>
 #include <mne/io/fiff/fiff_stream.h>
 #include <mne/fs/fs_surface.h>
-#include <mne/mne/mne_bem.h>
+#include <mne/fwd/fwd_bem.h>
 
 #include <QComboBox>
 #include <QDir>
@@ -57,7 +57,7 @@ QStringList jsonArrayToStringList(const QJsonArray& values)
     return result;
 }
 
-QString bemSurfaceName(const mne::MNEBemSurface& bemSurface, std::size_t index)
+QString bemSurfaceName(const mne::FwdBemSurface& bemSurface, std::size_t index)
 {
     switch (bemSurface.id) {
         case 4:
@@ -352,14 +352,14 @@ bool Dummy3DHostedViewWidget::loadSurfaceFile(const QString& filePath, QString* 
 
 bool Dummy3DHostedViewWidget::loadBemFile(const QString& filePath, QString* errorMessage)
 {
-    auto read = mne::MNEBem::read(filePath.toStdU16String());
+    auto read = mne::FwdBem::read(filePath.toStdU16String());
     if (!read) {
         if (errorMessage) {
             *errorMessage = QString("Failed to load BEM surface set %1: %2").arg(filePath, QString::fromStdString(read.error().what()));
         }
         return false;
     }
-    const mne::MNEBem& bem = *read;
+    const mne::FwdBem& bem = *read;
 
     const QString subjectName = inferSubjectName(filePath);
     for (std::size_t i = 0; i < bem.size(); ++i) {

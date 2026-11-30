@@ -22,8 +22,8 @@
 #include <mne/core/transform.h>
 #include <mne/core/dig_point.h>
 #include <mne/io/fiff/fiff_file.h>
-#include <mne/mne/mne_bem.h>
-#include <mne/mne/mne_icp.h>
+#include <mne/fwd/fwd_bem.h>
+#include <mne/fwd/fwd_icp.h>
 
 #include <QVBoxLayout>
 
@@ -133,7 +133,7 @@ void Align3DView::setPenStation(int station)
 
 //=============================================================================================================
 
-void Align3DView::setBem(std::shared_ptr<mne::MNEBem> bem)
+void Align3DView::setBem(std::shared_ptr<mne::FwdBem> bem)
 {
     m_pBem = std::move(bem);
     m_pScene->removeLayer(kBemLayerId);

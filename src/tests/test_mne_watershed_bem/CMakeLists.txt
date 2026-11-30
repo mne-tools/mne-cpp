@@ -29,6 +29,7 @@ list(TRANSFORM QT_REQUIRED_COMPONENT_LIBS PREPEND "Qt${QT_VERSION_MAJOR}::")
 
 set(MNE_LIBS_REQUIRED
   mne_mne
+  mne_fwd
   mne_io
   mne_fs
   mne_mri

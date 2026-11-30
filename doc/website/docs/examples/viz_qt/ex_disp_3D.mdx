@@ -12,7 +12,7 @@ Compute a clustered MNE, dSPM or sLORETA estimate of the sample evoked response 
 
 <ExampleFacts name="ex_disp_3D" />
 
-**Libraries:** [Inverse](../../api/inv/index.mdx), [Visualization (Qt)](../../api/viz-qt/index.mdx), [Visualization](../../api/viz/index.mdx), [FreeSurfer](../../api/fs/index.mdx), [MNE Core](../../api/mne/index.mdx), [File I/O](../../api/io/index.mdx), [Data Model](../../api/core/index.mdx), [Base](../../api/base/index.mdx)
+**Libraries:** [Inverse](../../api/inv/index.mdx), [Forward](../../api/fwd/index.mdx), [Visualization (Qt)](../../api/viz-qt/index.mdx), [Visualization](../../api/viz/index.mdx), [FreeSurfer](../../api/fs/index.mdx), [File I/O](../../api/io/index.mdx), [Data Model](../../api/core/index.mdx), [Base](../../api/base/index.mdx)
 
 ## What it demonstrates
 
@@ -61,15 +61,13 @@ The documented classes this example uses most:
 | [`Log`](../../api/base/log.mdx) | Base |
 | [`FigureWriter`](../../api/viz/figure-writer.mdx) | Visualization |
 | [`InvSourceEstimate`](../../api/inv/inv-source-estimate.mdx) | Inverse |
-| [`MNESourceSpaces`](../../api/mne/mne-source-spaces.mdx) | MNE Core |
 | [`BrainSurface`](../../api/viz/brain-surface.mdx) | Visualization |
 | [`BrainView`](../../api/viz-qt/brain-view.mdx) | Visualization (Qt) |
+| [`Evoked`](../../api/core/evoked.mdx) | Data Model |
 
 ## Used in the API reference
 
 - [DigPointSet](../../api/core/dig-point-set.mdx)
-- [MNEBem](../../api/mne/mne-bem.mdx)
-- [MNESourceSpaces](../../api/mne/mne-source-spaces.mdx)
 - [GradientStop](../../api/viz/gradient-stop.mdx)
 
 ## Source
@@ -121,7 +119,7 @@ The documented classes this example uses most:
 #include <mne/fs/fs_annotationset.h>
 
 #include <mne/inv/inv_source_estimate.h>
-#include <mne/mne/mne_bem.h>
+#include <mne/fwd/fwd_bem.h>
 
 #include <mne/core/dig_point_set.h>
 
@@ -627,7 +625,7 @@ int main(int argc, char* argv[])
     }
 
     //Read and show BEM
-    MNEBem t_Bem((QCoreApplication::applicationDirPath() + "/../resources/data/MNE-sample-data/subjects/sample/bem/sample-5120-5120-5120-bem.fif").toStdU16String());
+    FwdBem t_Bem((QCoreApplication::applicationDirPath() + "/../resources/data/MNE-sample-data/subjects/sample/bem/sample-5120-5120-5120-bem.fif").toStdU16String());
     for (std::size_t i = 0; i < t_Bem.size(); ++i) {
         pModel->addBemSurface(parser.value(subjectOption), "BEM", t_Bem[i]);
     }
@@ -684,9 +682,9 @@ int main(int argc, char* argv[])
 
 ## Related examples
 
-- [Coregister digitizer points to the head surface](../viz_qt/ex_coreg.mdx) — Coregistration workflow: fit digitizer points to the head surface with ICP.
 - [Plot raw data as image, line and time-frequency maps](../viz_qt/ex_disp.mdx) — Disp library widgets: image map, line plot and time-frequency plot of raw data.
 - [Build a 3D scene of sensors, electrodes and MRI slices](../viz_qt/ex_disp3d_scene.mdx) — Disp3D scene data: sensor-to-surface interpolation, electrodes, MRI slices, video overlay and layers.
 - [Plot types and colour maps](../viz_qt/ex_disp_plots.mdx) — Disp plots: colour maps, bar and spline histograms, line plots, image and time-frequency maps.
 - [Interpolate sensor values onto a surface](../viz_qt/ex_interpolation.mdx) — Map evoked MEG values onto a surface mesh with surface-constrained distances (GeometryInfo) and interpolation weights.
+- [Show a source space with its parcellation in 3D](../viz_qt/ex_read_fwd_disp_3D.mdx) — Read a forward solution and show its source space with the FreeSurfer parcellation in 3D.
 

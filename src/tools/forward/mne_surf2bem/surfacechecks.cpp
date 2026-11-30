@@ -97,7 +97,7 @@ double SurfaceChecks::solidAngle(const Vector3f& from,
 
 //=============================================================================================================
 
-double SurfaceChecks::sumSolids(const Vector3f& from, const MNEBemSurface& surf)
+double SurfaceChecks::sumSolids(const Vector3f& from, const FwdBemSurface& surf)
 {
     double totAngle = 0.0;
     for (int k = 0; k < surf.ntri; ++k) {
@@ -111,7 +111,7 @@ double SurfaceChecks::sumSolids(const Vector3f& from, const MNEBemSurface& surf)
 
 //=============================================================================================================
 
-bool SurfaceChecks::isCompleteSurface(const MNEBemSurface& surf)
+bool SurfaceChecks::isCompleteSurface(const FwdBemSurface& surf)
 {
     //
     // Compute center of mass
@@ -137,7 +137,7 @@ bool SurfaceChecks::isCompleteSurface(const MNEBemSurface& surf)
 
 //=============================================================================================================
 
-bool SurfaceChecks::isInside(const MNEBemSurface& from, const MNEBemSurface& to)
+bool SurfaceChecks::isInside(const FwdBemSurface& from, const FwdBemSurface& to)
 {
     for (int k = 0; k < from.np; ++k) {
         Vector3f pt = from.rr.row(k);
@@ -152,7 +152,7 @@ bool SurfaceChecks::isInside(const MNEBemSurface& from, const MNEBemSurface& to)
 
 //=============================================================================================================
 
-bool SurfaceChecks::checkSurfaces(const std::vector<MNEBemSurface>& surfs)
+bool SurfaceChecks::checkSurfaces(const std::vector<FwdBemSurface>& surfs)
 {
     //
     // First check that surfaces are complete
@@ -182,7 +182,7 @@ bool SurfaceChecks::checkSurfaces(const std::vector<MNEBemSurface>& surfs)
 
 //=============================================================================================================
 
-float SurfaceChecks::minSurfaceDistance(const MNEBemSurface& s1, const MNEBemSurface& s2)
+float SurfaceChecks::minSurfaceDistance(const FwdBemSurface& s1, const FwdBemSurface& s2)
 {
     float minDist = 1.0f;
     for (int k1 = 0; k1 < s1.np; ++k1) {
@@ -198,7 +198,7 @@ float SurfaceChecks::minSurfaceDistance(const MNEBemSurface& s1, const MNEBemSur
 
 //=============================================================================================================
 
-bool SurfaceChecks::checkThicknesses(const std::vector<MNEBemSurface>& surfs)
+bool SurfaceChecks::checkThicknesses(const std::vector<FwdBemSurface>& surfs)
 {
     for (std::size_t k = 0; k + 1 < surfs.size(); ++k) {
         Log::info("Checking distance between {} and {} surfaces...", getNameOf(surfs[k].id), getNameOf(surfs[k + 1].id));
@@ -210,7 +210,7 @@ bool SurfaceChecks::checkThicknesses(const std::vector<MNEBemSurface>& surfs)
 
 //=============================================================================================================
 
-bool SurfaceChecks::checkSurfaceSize(const MNEBemSurface& surf)
+bool SurfaceChecks::checkSurfaceSize(const FwdBemSurface& surf)
 {
     const float MINSIZE = 0.05f;
 
@@ -237,7 +237,7 @@ bool SurfaceChecks::checkSurfaceSize(const MNEBemSurface& surf)
 
 //=============================================================================================================
 
-void SurfaceChecks::reportTriangleAreas(const MNEBemSurface& surf, const std::string& name)
+void SurfaceChecks::reportTriangleAreas(const FwdBemSurface& surf, const std::string& name)
 {
     if (surf.tri_area.size() == 0) {
         Log::info("No triangle area data available for {}", name);

@@ -148,11 +148,12 @@
       "missing_tests": []
     },
     "fwd": {
-      "classes": 24,
-      "tested": 3,
+      "classes": 28,
+      "tested": 5,
       "untested": [
         "ComputeFwdSettings",
         "FwdBemSolution",
+        "FwdBemSurface",
         "FwdCTFCompData",
         "FwdCTFCompDataSet",
         "FwdCoil",
@@ -169,6 +170,7 @@
         "FwdMshLightSet",
         "FwdMshPicked",
         "FwdNamedMatrix",
+        "FwdProjectToSurface",
         "FwdSurfacePatch",
         "FwdThreadArg",
         "fitUserRec"
@@ -313,11 +315,10 @@
       "missing_tests": []
     },
     "mne": {
-      "classes": 22,
-      "tested": 4,
+      "classes": 18,
+      "tested": 2,
       "untested": [
         "FilterThreadArg",
-        "MNEBemSurface",
         "MNEClusterInfo",
         "MNEHemisphere",
         "MNEMghTag",
@@ -326,7 +327,6 @@
         "MNENearest",
         "MNEPatchInfo",
         "MNEProjData",
-        "MNEProjectToSurface",
         "MNESourceSpaces",
         "MNESurface",
         "MNESurfaceOrVolume",

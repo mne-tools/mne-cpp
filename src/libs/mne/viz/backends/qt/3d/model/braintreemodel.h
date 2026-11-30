@@ -32,7 +32,7 @@
 #include "../../viz_qt_global.h"
 #include <mne/fs/fs_surface.h>
 #include <mne/fs/fs_annotation.h>
-#include <mne/mne/mne_bem_surface.h>
+#include <mne/fwd/fwd_bem_surface.h>
 #include <mne/mne/mne_source_spaces.h>
 #include <mne/core/dig_point.h>
 #include <mne/connectivity/network/network.h>
@@ -82,7 +82,7 @@ public:
     bool addAnnotation(const QString& subject, const QString& hemi, const mne::FsAnnotation& annotation);
 
     // Add BEM surface
-    BemTreeItem* addBemSurface(const QString& subject, const QString& bemName, const mne::MNEBemSurface& bemSurf);
+    BemTreeItem* addBemSurface(const QString& subject, const QString& bemName, const mne::FwdBemSurface& bemSurf);
 
     // Helpers to populate the tree
     // Takes ownership of the sensor items and files them under a new checkable group item named @p type

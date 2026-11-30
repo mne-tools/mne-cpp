@@ -27,8 +27,8 @@
 
 #include <mne/fs/fs_surface.h>
 
-#include <mne/mne/mne_bem.h>
-#include <mne/mne/mne_bem_surface.h>
+#include <mne/fwd/fwd_bem.h>
+#include <mne/fwd/fwd_bem_surface.h>
 
 #include <mne/io/fiff/fiff_file.h>
 
@@ -105,7 +105,7 @@ int Surf2Bem::run()
     //
     // Step 1: Read all surfaces
     //
-    std::vector<MNEBemSurface> surfs(inputs.size());
+    std::vector<FwdBemSurface> surfs(inputs.size());
 
     for (std::size_t k = 0; k < inputs.size(); ++k) {
         bool ok;
@@ -176,9 +176,9 @@ int Surf2Bem::run()
     // Step 5: Write BEM FIFF output
     //
     if (!m_settings.outputFile().empty()) {
-        // Build MNEBem from the surfaces, which carry their conductivities
-        MNEBem bem;
-        for (const MNEBemSurface& surf : surfs) {
+        // Build FwdBem from the surfaces, which carry their conductivities
+        FwdBem bem;
+        for (const FwdBemSurface& surf : surfs) {
             bem.push_back(surf);
         }
 
@@ -200,7 +200,7 @@ int Surf2Bem::run()
 
 //=============================================================================================================
 
-bool Surf2Bem::readFreeSurferSurface(const SurfaceInput& input, MNEBemSurface& bemSurf)
+bool Surf2Bem::readFreeSurferSurface(const SurfaceInput& input, FwdBemSurface& bemSurf)
 {
     //
     // Read FreeSurfer binary surface directly.
@@ -230,7 +230,7 @@ bool Surf2Bem::readFreeSurferSurface(const SurfaceInput& input, MNEBemSurface& b
 
 //=============================================================================================================
 
-bool Surf2Bem::readAsciiTriSurface(const SurfaceInput& input, MNEBemSurface& bemSurf)
+bool Surf2Bem::readAsciiTriSurface(const SurfaceInput& input, FwdBemSurface& bemSurf)
 {
     //
     // Read ASCII triangle file, as mne_load_ascii_surface of MNE-C does
@@ -351,7 +351,7 @@ bool Surf2Bem::readAsciiTriSurface(const SurfaceInput& input, MNEBemSurface& bem
 
 //=============================================================================================================
 
-bool Surf2Bem::shiftVertices(MNEBemSurface& surf, float shift)
+bool Surf2Bem::shiftVertices(FwdBemSurface& surf, float shift)
 {
     if (shift == 0.0f)
         return true;
@@ -375,7 +375,7 @@ bool Surf2Bem::shiftVertices(MNEBemSurface& surf, float shift)
 
 //=============================================================================================================
 
-void Surf2Bem::orderSurfaces(std::vector<MNEBemSurface>& surfs)
+void Surf2Bem::orderSurfaces(std::vector<FwdBemSurface>& surfs)
 {
     //
     // Reorder to head, skull, brain for proper BEM nesting
@@ -395,7 +395,7 @@ void Surf2Bem::orderSurfaces(std::vector<MNEBemSurface>& surfs)
     }
 
     if (headIdx >= 0 && skullIdx >= 0 && brainIdx >= 0) {
-        std::vector<MNEBemSurface> ordered(3);
+        std::vector<FwdBemSurface> ordered(3);
         ordered[0] = surfs[static_cast<std::size_t>(headIdx)];
         ordered[1] = surfs[static_cast<std::size_t>(skullIdx)];
         ordered[2] = surfs[static_cast<std::size_t>(brainIdx)];

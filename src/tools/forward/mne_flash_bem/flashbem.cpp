@@ -26,8 +26,8 @@
 
 #include <mne/fs/fs_surface.h>
 
-#include <mne/mne/mne_bem.h>
-#include <mne/mne/mne_bem_surface.h>
+#include <mne/fwd/fwd_bem.h>
+#include <mne/fwd/fwd_bem_surface.h>
 
 #include <mne/mri/mri_mgh_io.h>
 #include <mne/mri/mri_vol_data.h>

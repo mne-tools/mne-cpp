@@ -15,14 +15,15 @@
 //=============================================================================================================
 
 #include <mne/mne/mne.h>
+#include <mne/fwd/fwd_project_to_surface.h>
 #include <mne/inv/inv_cortical_map.h>
 #include <mne/inv/inv_mne_data.h>
 #include <mne/mne/mne_forward_solution.h>
 #include <mne/inv/inv_operator.h>
 #include <mne/mne/mne_source_spaces.h>
 #include <mne/mne/mne_source_space.h>
-#include <mne/mne/mne_bem.h>
-#include <mne/mne/mne_bem_surface.h>
+#include <mne/fwd/fwd_bem.h>
+#include <mne/fwd/fwd_bem_surface.h>
 #include <mne/core/epochs.h>
 #include <mne/io/io.h>
 #include <mne/core/raw.h>
@@ -73,7 +74,7 @@ private slots:
     void testCheckChNamesMismatch();
     void testCheckChNamesEmpty();
 
-    // --- MNEBem ---
+    // --- FwdBem ---
     void testReadBemFromFile();
     void testBemSurfaceProperties();
     void testBemSurfaceNormals();
@@ -207,7 +208,7 @@ void TestMneInvCoverage::testCheckChNamesEmpty()
 }
 
 //=============================================================================================================
-// MNEBem
+// FwdBem
 //=============================================================================================================
 
 void TestMneInvCoverage::testReadBemFromFile()
@@ -215,7 +216,7 @@ void TestMneInvCoverage::testReadBemFromFile()
     QVERIFY2(QFile::exists(bemPath()),
              qPrintable(QString("BEM test data not found: %1").arg(bemPath())));
 
-    const MNEBem bem(bemPath().toStdU16String());
+    const FwdBem bem(bemPath().toStdU16String());
 
     QVERIFY(bem.size() > 0);
 }
@@ -225,9 +226,9 @@ void TestMneInvCoverage::testBemSurfaceProperties()
     QVERIFY2(QFile::exists(bemPath()),
              qPrintable(QString("BEM test data not found: %1").arg(bemPath())));
 
-    const MNEBem bem(bemPath().toStdU16String());
+    const FwdBem bem(bemPath().toStdU16String());
 
-    const MNEBemSurface& surf = bem[0];
+    const FwdBemSurface& surf = bem[0];
     QVERIFY(surf.np > 0);
     QVERIFY(surf.ntri > 0);
     QCOMPARE(surf.rr.rows(), (Eigen::Index)surf.np);
@@ -241,9 +242,9 @@ void TestMneInvCoverage::testBemSurfaceNormals()
     QVERIFY2(QFile::exists(bemPath()),
              qPrintable(QString("BEM test data not found: %1").arg(bemPath())));
 
-    const MNEBem bem(bemPath().toStdU16String());
+    const FwdBem bem(bemPath().toStdU16String());
 
-    const MNEBemSurface& surf = bem[0];
+    const FwdBemSurface& surf = bem[0];
     // Normals should be present and unit length
     QCOMPARE(surf.nn.rows(), (Eigen::Index)surf.np);
     for (int i = 0; i < qMin(100, surf.np); i++) {
@@ -255,7 +256,7 @@ void TestMneInvCoverage::testBemSurfaceNormals()
 void TestMneInvCoverage::testBemSurfaceGeometryOfSmallMesh()
 {
     // One triangle and an unused fourth vertex: more vertices than triangles
-    MNEBemSurface surf;
+    FwdBemSurface surf;
     surf.np = 4;
     surf.ntri = 1;
     surf.rr = Eigen::MatrixX3f::Zero(4, 3);
@@ -285,8 +286,8 @@ void TestMneInvCoverage::testBemSurfaceGeometryOfSmallMesh()
 void TestMneInvCoverage::testReadBemRejectsDamagedSurfaces()
 {
     // A file whose surface counts disagree with its data is refused, not thrown out of or half-read
-    const auto damaged = [](void (*damage)(MNEBemSurface&)) {
-        MNEBemSurface good;
+    const auto damaged = [](void (*damage)(FwdBemSurface&)) {
+        FwdBemSurface good;
         good.np = 3;
         good.ntri = 1;
         good.coord_frame = FIFFV_COORD_MRI;
@@ -294,23 +295,23 @@ void TestMneInvCoverage::testReadBemRejectsDamagedSurfaces()
         good.nn = good.rr;
         good.itris = Eigen::MatrixX3i(1, 3);
         good.itris << 0, 1, 2;
-        MNEBemSurface bad = good;
+        FwdBemSurface bad = good;
         damage(bad);
-        MNEBem source;
+        FwdBem source;
         source.push_back(good);
         source.push_back(bad);
         QTemporaryDir dir;
         const std::filesystem::path path = dir.filePath("bem.fif").toStdU16String();
         if (!source.write(path))
             return std::optional<mne::ErrorCode>(mne::ErrorCode::Io);
-        auto bem = MNEBem::read(path);
+        auto bem = FwdBem::read(path);
         return bem ? (bem->size() == 2 ? std::optional<mne::ErrorCode>() : std::optional(mne::ErrorCode::NotFound)) : std::optional(bem.error().code);
     };
-    QCOMPARE(damaged([](MNEBemSurface&) {}), std::nullopt);
-    QCOMPARE(damaged([](MNEBemSurface& s) { s.np = 4; }), mne::ErrorCode::Format);
-    QCOMPARE(damaged([](MNEBemSurface& s) { s.ntri = 2; }), mne::ErrorCode::Format);
-    QCOMPARE(damaged([](MNEBemSurface& s) { s.nn = Eigen::MatrixX3f::Zero(2, 3); }), mne::ErrorCode::Format);
-    QCOMPARE(MNEBem::read(std::filesystem::path("no-such-bem.fif")).error().code, mne::ErrorCode::Io);
+    QCOMPARE(damaged([](FwdBemSurface&) {}), std::nullopt);
+    QCOMPARE(damaged([](FwdBemSurface& s) { s.np = 4; }), mne::ErrorCode::Format);
+    QCOMPARE(damaged([](FwdBemSurface& s) { s.ntri = 2; }), mne::ErrorCode::Format);
+    QCOMPARE(damaged([](FwdBemSurface& s) { s.nn = Eigen::MatrixX3f::Zero(2, 3); }), mne::ErrorCode::Format);
+    QCOMPARE(FwdBem::read(std::filesystem::path("no-such-bem.fif")).error().code, mne::ErrorCode::Io);
 }
 
 //=============================================================================================================

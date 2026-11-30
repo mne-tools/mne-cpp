@@ -26,9 +26,9 @@
 #include <mne/viz/backends/qt/kit/panelwidget.h>
 #include <mne/viz/panels/coregistration_panel.h>
 #include <mne/core/dig_point_set.h>
-#include <mne/mne/mne_bem.h>
-#include <mne/mne/mne_project_to_surface.h>
-#include <mne/mne/mne_icp.h>
+#include <mne/fwd/fwd_bem.h>
+#include <mne/fwd/fwd_project_to_surface.h>
+#include <mne/fwd/fwd_icp.h>
 #include <mne/base/string_utils.h>
 #include <mne/base/thread_pool.h>
 #include <mne/io/fiff/fiff_trans_io.h>
@@ -265,7 +265,7 @@ void CoRegistration::onChangeSelectedBem(const QString& sText)
         if (bemDataModel->getModelName() == sText && sText != m_sCurrentSelectedBem) {
             // update current selected Bem
             pBemDataModel = qSharedPointerCast<BemDataModel>(bemDataModel);
-            m_pBem = std::shared_ptr<MNEBem>(pBemDataModel->getBem());
+            m_pBem = std::shared_ptr<FwdBem>(pBemDataModel->getBem());
             m_sCurrentSelectedBem = sText;
 
             // send event to 3DView etc.
@@ -581,7 +581,7 @@ void CoRegistration::setIcpProperties()
 
 mne::Transform CoRegistration::computeICP(mne::Transform transInit,
                                           DigPointSet digSetHead,
-                                          MNEBem bemHead)
+                                          FwdBem bemHead)
 {
     // get values from members
     m_ParameterMutex.lock();
@@ -601,8 +601,8 @@ mne::Transform CoRegistration::computeICP(mne::Transform transInit,
     float fRMSE = 0.0;
 
     // init surface points
-    std::shared_ptr<MNEBemSurface> bemSurface = std::make_shared<MNEBemSurface>(bemHead[0]);
-    std::shared_ptr<MNEProjectToSurface> mneSurfacePoints = std::make_shared<MNEProjectToSurface>(*bemSurface);
+    std::shared_ptr<FwdBemSurface> bemSurface = std::make_shared<FwdBemSurface>(bemHead[0]);
+    std::shared_ptr<FwdProjectToSurface> mneSurfacePoints = std::make_shared<FwdProjectToSurface>(*bemSurface);
 
     // get selected digitizers
     DigPointSet digSetHSP = digSetHead.pick_types(lPickHSP);

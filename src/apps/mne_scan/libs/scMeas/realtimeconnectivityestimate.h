@@ -49,7 +49,7 @@ class MNEForwardSolution;
 
 namespace mne
 {
-class MNEBem;
+class FwdBem;
 }
 
 namespace mne
@@ -113,7 +113,7 @@ public:
      *
      * @param[in] sensorSurface   the sensor surface.
      */
-    inline void setSensorSurface(const std::shared_ptr<mne::MNEBem>& sensorSurface);
+    inline void setSensorSurface(const std::shared_ptr<mne::FwdBem>& sensorSurface);
 
     //=========================================================================================================
     /**
@@ -121,7 +121,7 @@ public:
      *
      * @return the sensor surfac.
      */
-    inline std::shared_ptr<mne::MNEBem>& getSensorSurface();
+    inline std::shared_ptr<mne::FwdBem>& getSensorSurface();
 
     //=========================================================================================================
     /**
@@ -205,7 +205,7 @@ private:
     std::shared_ptr<mne::FsAnnotationSet> m_pAnnotSet;       /**< FsAnnotation set. Needed for visualization. */
     std::shared_ptr<mne::FsSurfaceSet> m_pSurfSet;           /**< FsSurface set. Needed for visualization. */
     std::shared_ptr<mne::MNEForwardSolution> m_pFwdSolution; /**< Forward solution. Needed for visualization. */
-    std::shared_ptr<mne::MNEBem> m_pSensorSurface;           /**< The sensor surface. Needed for visualization. */
+    std::shared_ptr<mne::FwdBem> m_pSensorSurface;           /**< The sensor surface. Needed for visualization. */
 
     QSharedPointer<mne::Network> m_pNetwork; /**< The network/connectivity estimate. */
     bool m_bInitialized;                     /**< Is initialized. */
@@ -231,7 +231,7 @@ inline std::shared_ptr<mne::FsAnnotationSet>& RealTimeConnectivityEstimate::getA
 
 //=============================================================================================================
 
-inline void RealTimeConnectivityEstimate::setSensorSurface(const std::shared_ptr<mne::MNEBem>& annotSet)
+inline void RealTimeConnectivityEstimate::setSensorSurface(const std::shared_ptr<mne::FwdBem>& annotSet)
 {
     QMutexLocker locker(&m_qMutex);
     m_pSensorSurface = annotSet;
@@ -239,7 +239,7 @@ inline void RealTimeConnectivityEstimate::setSensorSurface(const std::shared_ptr
 
 //=============================================================================================================
 
-inline std::shared_ptr<mne::MNEBem>& RealTimeConnectivityEstimate::getSensorSurface()
+inline std::shared_ptr<mne::FwdBem>& RealTimeConnectivityEstimate::getSensorSurface()
 {
     QMutexLocker locker(&m_qMutex);
     return m_pSensorSurface;

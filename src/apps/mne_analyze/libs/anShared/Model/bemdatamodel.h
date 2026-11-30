@@ -23,7 +23,7 @@
 #include "../Utils/types.h"
 #include "abstractmodel.h"
 #include <mne/io/fiff/fiff_stream.h>
-#include <mne/mne/mne_bem.h>
+#include <mne/fwd/fwd_bem.h>
 
 //=============================================================================================================
 // QT INCLUDES
@@ -44,7 +44,7 @@
 
 namespace mne
 {
-class MNEBem;
+class FwdBem;
 }
 
 //=============================================================================================================
@@ -106,9 +106,9 @@ public:
     /**
      * Get the Bem model (BemDataModel)
      *
-     * @return The MNEBem object.
+     * @return The FwdBem object.
      */
-    inline std::shared_ptr<mne::MNEBem> getBem();
+    inline std::shared_ptr<mne::FwdBem> getBem();
 
     //=========================================================================================================
     /**
@@ -135,7 +135,7 @@ private:
      */
     void initBemData(std::unique_ptr<mne::FiffStream> stream);
 
-    std::shared_ptr<mne::MNEBem> m_pBem; /**< Data. */
+    std::shared_ptr<mne::FwdBem> m_pBem; /**< Data. */
 
 signals:
     //=========================================================================================================
@@ -144,7 +144,7 @@ signals:
      *
      * @param[in] pBem    The new Bem model.
      */
-    void newBemAvailable(const std::shared_ptr<mne::MNEBem> pBem);
+    void newBemAvailable(const std::shared_ptr<mne::FwdBem> pBem);
 };
 
 //=============================================================================================================
@@ -161,7 +161,7 @@ inline bool BemDataModel::isEmpty() const
     return !m_pBem;
 }
 
-inline std::shared_ptr<mne::MNEBem> BemDataModel::getBem()
+inline std::shared_ptr<mne::FwdBem> BemDataModel::getBem()
 {
     return m_pBem;
 }

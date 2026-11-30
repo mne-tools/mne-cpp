@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: BSD-3-Clause
  * Copyright (c) 2012-2026 MNE-CPP Authors
  *
- * @file     mne_bem.h
+ * @file     fwd_bem.h
  * @author   Christoph Dinh <christoph.dinh@mne-cpp.org>;
  *           Matti Hamalainen <msh@nmr.mgh.harvard.edu>;
  *           Jana Kiesel <jana.kiesel@tu-ilmenau.de>;
@@ -15,7 +15,7 @@
  * @date     July 2012
  * @brief    Boundary element model bundle (inner skull, outer skull, outer skin) loaded from -bem.fif.
  *
- * @ref mne::MNEBem aggregates the @ref mne::MNEBemSurface objects that
+ * @ref mne::FwdBem aggregates the @ref mne::FwdBemSurface objects that
  * make up a head conductor model produced by @c mne_setup_forward_model.
  * Depending on the model it carries one (single layer) or three
  * (three-layer EEG) surfaces in MRI coordinates. It is consumed by the
@@ -23,15 +23,15 @@
  * 3D viewer to render the head surfaces alongside the cortex.
  */
 
-#ifndef MNE_BEM_H
-#define MNE_BEM_H
+#ifndef FWD_BEM_H
+#define FWD_BEM_H
 
 //=============================================================================================================
 // INCLUDES
 //=============================================================================================================
 
-#include "mne_global.h"
-#include "mne_bem_surface.h"
+#include "fwd_global.h"
+#include "fwd_bem_surface.h"
 #include <mne/core/transform.h>
 #include <mne/io/fiff/fiff_stream.h>
 #include <mne/base/error.h>
@@ -55,20 +55,20 @@ namespace mne
 //=============================================================================================================
 /**
  * Boundary element model: aggregates the inner-skull, outer-skull and scalp
- * @ref MNEBemSurface objects of a head conductor model.
+ * @ref FwdBemSurface objects of a head conductor model.
  *
  * @brief Aggregated boundary element model loaded from a @c -bem.fif file.
  *
  * @snippet ex_mne_api/main.cpp mne_bem_usage
  */
-class MNESHARED_EXPORT MNEBem
+class FWDSHARED_EXPORT FwdBem
 {
 public:
-    using iterator = std::vector<MNEBemSurface>::iterator;             /**< Surface iterator. */
-    using const_iterator = std::vector<MNEBemSurface>::const_iterator; /**< Const surface iterator. */
+    using iterator = std::vector<FwdBemSurface>::iterator;             /**< Surface iterator. */
+    using const_iterator = std::vector<FwdBemSurface>::const_iterator; /**< Const surface iterator. */
 
     /** Constructs an empty model. */
-    MNEBem() = default;
+    FwdBem() = default;
 
     //=========================================================================================================
     /**
@@ -76,7 +76,7 @@ public:
      *
      * @param[in] path   The -bem.fif file.
      */
-    explicit MNEBem(const std::filesystem::path& path);
+    explicit FwdBem(const std::filesystem::path& path);
 
     //=========================================================================================================
     /**
@@ -88,7 +88,7 @@ public:
      * @return The model, or why the file cannot be read: Io if it cannot be opened, NotFound if it holds no
      *         BEM surfaces, Format if a surface is incomplete or inconsistent.
      */
-    [[nodiscard]] static mne::Expected<MNEBem> read(const std::filesystem::path& path, bool patch_stats = true);
+    [[nodiscard]] static mne::Expected<FwdBem> read(const std::filesystem::path& path, bool patch_stats = true);
 
     //=========================================================================================================
     /**
@@ -99,7 +99,7 @@ public:
      *
      * @return The model, or why the stream cannot be read (see read(path)).
      */
-    [[nodiscard]] static mne::Expected<MNEBem> read(mne::FiffStream& stream, bool patch_stats = true);
+    [[nodiscard]] static mne::Expected<FwdBem> read(mne::FiffStream& stream, bool patch_stats = true);
 
     //=========================================================================================================
     /**
@@ -140,7 +140,7 @@ public:
     /**
      * @param[in] surface   The surface to append.
      */
-    void push_back(MNEBemSurface surface)
+    void push_back(FwdBemSurface surface)
     {
         m_surfaces.push_back(std::move(surface));
     }
@@ -150,7 +150,7 @@ public:
      *
      * @return The surface.
      */
-    const MNEBemSurface& operator[](std::size_t idx) const
+    const FwdBemSurface& operator[](std::size_t idx) const
     {
         return m_surfaces[idx];
     }
@@ -160,13 +160,13 @@ public:
      *
      * @return The surface.
      */
-    MNEBemSurface& operator[](std::size_t idx)
+    FwdBemSurface& operator[](std::size_t idx)
     {
         return m_surfaces[idx];
     }
 
     /** @return The surfaces. */
-    std::span<const MNEBemSurface> surfaces() const noexcept
+    std::span<const FwdBemSurface> surfaces() const noexcept
     {
         return m_surfaces;
     }
@@ -221,9 +221,9 @@ public:
     void inverse_transform(const mne::Transform& trans);
 
 private:
-    std::vector<MNEBemSurface> m_surfaces; /**< The BEM surfaces, innermost first as in the file. */
+    std::vector<FwdBemSurface> m_surfaces; /**< The BEM surfaces, innermost first as in the file. */
 };
 
 } // NAMESPACE
 
-#endif // MNE_BEM_H
+#endif // FWD_BEM_H

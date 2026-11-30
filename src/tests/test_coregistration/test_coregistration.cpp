@@ -19,10 +19,10 @@
 #include "mne/core/dig_point_set.h"
 #include "mne/core/dig_point.h"
 #include "mne/core/transform.h"
-#include "mne/mne/mne_bem.h"
-#include "mne/mne/mne_bem_surface.h"
-#include "mne/mne/mne_project_to_surface.h"
-#include "mne/mne/mne_icp.h"
+#include <mne/fwd/fwd_bem.h>
+#include <mne/fwd/fwd_bem_surface.h>
+#include <mne/fwd/fwd_project_to_surface.h>
+#include <mne/fwd/fwd_icp.h>
 #include <mne/base/log.h>
 #include <mne/base/string_utils.h>
 #include <mne/io/fiff/fiff_trans_io.h>
@@ -109,9 +109,9 @@ void TestCoregistration::initTestCase()
 
 
     // read Bem
-    MNEBem bemHead((QCoreApplication::applicationDirPath() + "/../resources/data/mne-cpp-test-data/subjects/sample/bem/sample-1280-1280-1280-bem.fif").toStdU16String());
-    std::shared_ptr<MNEBemSurface> bemSurface = std::make_shared<MNEBemSurface>(bemHead[0]);
-    std::shared_ptr<MNEProjectToSurface> mneSurfacePoints = std::make_shared<MNEProjectToSurface>(*bemSurface);
+    FwdBem bemHead((QCoreApplication::applicationDirPath() + "/../resources/data/mne-cpp-test-data/subjects/sample/bem/sample-1280-1280-1280-bem.fif").toStdU16String());
+    std::shared_ptr<FwdBemSurface> bemSurface = std::make_shared<FwdBemSurface>(bemHead[0]);
+    std::shared_ptr<FwdProjectToSurface> mneSurfacePoints = std::make_shared<FwdProjectToSurface>(*bemSurface);
 
     // read digitizer data
     const DigPointSet dig = read_dig_fif((QCoreApplication::applicationDirPath() + "/../resources/data/mne-cpp-test-data/MEG/sample/sample_audvis-ave.fif").toStdString()).value();

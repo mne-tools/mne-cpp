@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: BSD-3-Clause
  * Copyright (c) 2015-2026 MNE-CPP Authors
  *
- * @file     mne_bem_surface.cpp
+ * @file     fwd_bem_surface.cpp
  * @author   Matti Hamalainen <msh@nmr.mgh.harvard.edu>;
  *           Jana Kiesel <jana.kiesel@tu-ilmenau.de>;
  *           Lorenz Esch <lorenz.esch@tu-ilmenau.de>;
@@ -12,11 +12,11 @@
  *           Gabriel Motta <gabrielbenmotta@gmail.com>
  * @since    0.1.0
  * @date     June 2015
- * @brief    Implementation of @ref mne::MNEBemSurface.
+ * @brief    Implementation of @ref mne::FwdBemSurface.
  *
  * Reads a single @c FIFFB_BEM_SURF block, recomputing missing per-vertex
  * normals from the triangulation and applying the coordinate-frame
- * transform when the calling @ref MNEBem requests RAS / head-coord
+ * transform when the calling @ref FwdBem requests RAS / head-coord
  * output.
  */
 
@@ -24,7 +24,7 @@
 // INCLUDES
 //=============================================================================================================
 
-#include "mne_bem_surface.h"
+#include "fwd_bem_surface.h"
 
 #include <mne/base/log.h>
 
@@ -46,7 +46,7 @@ using namespace Eigen;
 // DEFINE MEMBER METHODS
 //=============================================================================================================
 
-MNEBemSurface::MNEBemSurface()
+FwdBemSurface::FwdBemSurface()
 : MNESurface()
 , tri_cent(MatrixX3d::Zero(0, 3))
 , tri_nn(MatrixX3d::Zero(0, 3))
@@ -61,7 +61,7 @@ MNEBemSurface::MNEBemSurface()
 
 //=============================================================================================================
 
-MNEBemSurface::MNEBemSurface(const MNEBemSurface& p_MNEBemSurface)
+FwdBemSurface::FwdBemSurface(const FwdBemSurface& p_MNEBemSurface)
 : MNESurface()
 , tri_cent(p_MNEBemSurface.tri_cent)
 , tri_nn(p_MNEBemSurface.tri_nn)
@@ -81,13 +81,13 @@ MNEBemSurface::MNEBemSurface(const MNEBemSurface& p_MNEBemSurface)
 
 //=============================================================================================================
 
-MNEBemSurface::~MNEBemSurface()
+FwdBemSurface::~FwdBemSurface()
 {
 }
 
 //=============================================================================================================
 
-void MNEBemSurface::clear()
+void FwdBemSurface::clear()
 {
     id = -1;
     np = -1;
@@ -106,7 +106,7 @@ void MNEBemSurface::clear()
 
 //=============================================================================================================
 
-bool MNEBemSurface::addTriangleData()
+bool FwdBemSurface::addTriangleData()
 {
     //
     //   Main triangulation
@@ -159,7 +159,7 @@ bool MNEBemSurface::addTriangleData()
 
 //=============================================================================================================
 
-bool MNEBemSurface::add_geometry_info()
+bool FwdBemSurface::add_geometry_info()
 {
     int k, c, p, q;
     bool found;
@@ -216,7 +216,7 @@ bool MNEBemSurface::add_geometry_info()
 
 //=============================================================================================================
 
-bool MNEBemSurface::addVertexNormals()
+bool FwdBemSurface::addVertexNormals()
 {
     //
     //   Accumulate the vertex normals from scratch (MNE-C mne_add_vertex_normals)
@@ -247,7 +247,7 @@ bool MNEBemSurface::addVertexNormals()
 
 //=============================================================================================================
 
-std::string MNEBemSurface::id_name(int id)
+std::string FwdBemSurface::id_name(int id)
 {
     switch (id) {
         case FIFFV_BEM_SURF_ID_BRAIN:
@@ -275,26 +275,26 @@ static double edgeLenSq(const Eigen::MatrixX3d& rr, int v0, int v1)
 
 //=============================================================================================================
 
-std::vector<MNEBemSurface> MNEBemSurface::makeScalpSurfaces(
-    const MNEBemSurface& outerSkin,
+std::vector<FwdBemSurface> FwdBemSurface::makeScalpSurfaces(
+    const FwdBemSurface& outerSkin,
     const std::vector<int>& targetVertices)
 {
-    std::vector<MNEBemSurface> results;
+    std::vector<FwdBemSurface> results;
 
     if (outerSkin.np <= 0 || outerSkin.ntri <= 0) {
-        mne::Log::warning("MNEBemSurface::makeScalpSurfaces - Input surface is empty.");
+        mne::Log::warning("FwdBemSurface::makeScalpSurfaces - Input surface is empty.");
         return results;
     }
 
     for (int target : targetVertices) {
         if (target >= outerSkin.np) {
             // No decimation needed, just copy
-            results.push_back(MNEBemSurface(outerSkin));
+            results.push_back(FwdBemSurface(outerSkin));
             continue;
         }
 
         // Work on a copy
-        MNEBemSurface surf(outerSkin);
+        FwdBemSurface surf(outerSkin);
 
         // Build vertex-referenced rr as doubles, triangles as ints
         // Use iterative edge collapse: find shortest edge, collapse to midpoint
@@ -383,7 +383,7 @@ std::vector<MNEBemSurface> MNEBemSurface::makeScalpSurfaces(
             }
         }
 
-        MNEBemSurface decimated;
+        FwdBemSurface decimated;
         decimated.id = surf.id;
         decimated.coord_frame = surf.coord_frame;
         decimated.sigma = surf.sigma;

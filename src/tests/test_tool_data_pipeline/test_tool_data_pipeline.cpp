@@ -28,7 +28,7 @@
 #include <mne/io/fiff/fiff_dir_node.h>
 #include <mne/io/fiff/fiff_tag.h>
 #include <mne/core/dig_point.h>
-#include <mne/mne/mne_bem.h>
+#include <mne/fwd/fwd_bem.h>
 #include <mne/mne/mne_forward_solution.h>
 #include <mne/io/fiff/fiff_trans_io.h>
 #include <mne/io/fiff/fiff_raw_io.h>
@@ -2325,7 +2325,7 @@ private slots:
             {512, 1020},
             {5120, 5120}};
         for (const auto& [grade, expectedTriangles] : expectedMeshes) {
-            const mne::MNEBem bem(QDir(outputDir).filePath(QString("scalp-%1.fif").arg(grade)).toStdU16String());
+            const mne::FwdBem bem(QDir(outputDir).filePath(QString("scalp-%1.fif").arg(grade)).toStdU16String());
             QCOMPARE(bem.size(), 1);
             const int expectedVertices = grade == 5120 ? 2562 : grade;
             QCOMPARE(bem[0].np, expectedVertices);
@@ -2352,7 +2352,7 @@ private slots:
         QVERIFY(QFile::exists(outPath));
 
         // Like an MNE-C -sol.fif: the surfaces and the linear potential solution (one row per vertex)
-        mne::MNEBem bem(outPath.toStdU16String());
+        mne::FwdBem bem(outPath.toStdU16String());
         QCOMPARE(bem.size(), 1);
         mne::FiffStream stream(outPath.toStdU16String());
         QVERIFY(stream.open());

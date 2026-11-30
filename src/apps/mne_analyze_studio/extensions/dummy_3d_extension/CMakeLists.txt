@@ -40,5 +40,6 @@ target_link_libraries(mne_analyze_studio_dummy_3d_extension_widgets PUBLIC
     mne_io
     mne_fs
     mne_mne
+    mne_fwd
     Eigen3::Eigen
 )

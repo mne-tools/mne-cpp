@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: BSD-3-Clause
  * Copyright (c) 2020-2026 MNE-CPP Authors
  *
- * @file     mne_icp.h
+ * @file     fwd_icp.h
  * @author   Ruben Doerfel <doerfelruben@aol.com>;
  *           Christoph Dinh <christoph.dinh@mne-cpp.org>
  * @since    2.0.0
@@ -15,20 +15,20 @@
  * @c mne::fitMatchedPoints aligns matched point pairs (e.g. fiducials),
  * @c mne::discard3DPointOutliers drops points far from the surface, and
  * @c mne::performIcp projects each point onto the nearest triangle of an
- * @ref mne::MNEBemSurface (via @ref mne::MNEProjectToSurface), solves a
+ * @ref mne::FwdBemSurface (via @ref mne::FwdProjectToSurface), solves a
  * rigid-body least squares with SVD and iterates until convergence.
  *
  * @snippet ex_mne_api/main.cpp mne_icp_usage
  */
 
-#ifndef MNE_ICP_H
-#define MNE_ICP_H
+#ifndef FWD_ICP_H
+#define FWD_ICP_H
 
 //=============================================================================================================
 // INCLUDES
 //=============================================================================================================
 
-#include "mne_global.h"
+#include "fwd_global.h"
 
 //=============================================================================================================
 // EIGEN INCLUDES
@@ -62,7 +62,7 @@ namespace mne
 // mne FORWARD DECLARATIONS
 //=============================================================================================================
 
-class MNEProjectToSurface;
+class FwdProjectToSurface;
 
 const Eigen::VectorXf vecDefaultWeights;
 
@@ -70,7 +70,7 @@ const Eigen::VectorXf vecDefaultWeights;
 /**
  * The ICP algorithm to register a point cloud with a surface.
  *
- * @param[in] mneSurfacePoints    The MNEProjectToSurface object that contains the surface triangles etc. (To).
+ * @param[in] mneSurfacePoints    The FwdProjectToSurface object that contains the surface triangles etc. (To).
  * @param[in] matPointCloud       The point cloud to be registered (From).
  * @param[in, out] transFromTo    The forward transformation matrix. It can contain an initial transformation (e.g. from fiducial alignment).
  * @param[in, out] fRMSE         The resulting Root-Mean-Square-Error in m.
@@ -82,7 +82,7 @@ const Eigen::VectorXf vecDefaultWeights;
  * @return Whether the registration was successful.
  */
 
-MNESHARED_EXPORT bool performIcp(const std::shared_ptr<mne::MNEProjectToSurface>& mneSurfacePoints,
+FWDSHARED_EXPORT bool performIcp(const std::shared_ptr<mne::FwdProjectToSurface>& mneSurfacePoints,
                                  const Eigen::MatrixXf& matPointCloud,
                                  mne::Transform& transFromTo,
                                  float& fRMSE,
@@ -106,7 +106,7 @@ MNESHARED_EXPORT bool performIcp(const std::shared_ptr<mne::MNEProjectToSurface>
  * @return Whether the matching was successful.
  */
 
-MNESHARED_EXPORT bool fitMatchedPoints(const Eigen::MatrixXf& matSrcPoint,
+FWDSHARED_EXPORT bool fitMatchedPoints(const Eigen::MatrixXf& matSrcPoint,
                                        const Eigen::MatrixXf& matDstPoint,
                                        Eigen::Matrix4f& matTrans,
                                        float fScale = 1.0,
@@ -118,7 +118,7 @@ MNESHARED_EXPORT bool fitMatchedPoints(const Eigen::MatrixXf& matSrcPoint,
 /**
  * Discard outliers compared to a given 3D surface.
  *
- * @param[in] mneSurfacePoints    The MNEProjectToSurface object that contains the surface triangles etc. (To).
+ * @param[in] mneSurfacePoints    The FwdProjectToSurface object that contains the surface triangles etc. (To).
  * @param[in] matPointCloud       The point cloud to be registered (From).
  * @param[in, out] transFromTo    The forward transformation matrix.
  * @param[in] vecTake             The index of taken digitizers.
@@ -128,7 +128,7 @@ MNESHARED_EXPORT bool fitMatchedPoints(const Eigen::MatrixXf& matSrcPoint,
  * @return Whether the discarding was successful.
  */
 
-MNESHARED_EXPORT bool discard3DPointOutliers(const std::shared_ptr<mne::MNEProjectToSurface>& mneSurfacePoints,
+FWDSHARED_EXPORT bool discard3DPointOutliers(const std::shared_ptr<mne::FwdProjectToSurface>& mneSurfacePoints,
                                              const Eigen::MatrixXf& matPointCloud,
                                              const mne::Transform& transFromTo,
                                              Eigen::VectorXi& vecTake,
@@ -137,4 +137,4 @@ MNESHARED_EXPORT bool discard3DPointOutliers(const std::shared_ptr<mne::MNEProje
 
 } // namespace mne
 
-#endif // MNE_ICP_H
+#endif // FWD_ICP_H

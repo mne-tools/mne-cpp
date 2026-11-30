@@ -38,10 +38,10 @@ const FwdMshDisplaySurface& shown = *display.surfs[0];
 classDiagram
     MNESurfaceOrVolume <|-- MNESurface
     click MNESurfaceOrVolume href "../../mne/mne-surface-or-volume/"
+    MNESurface <|-- FwdBemSurface
+    click FwdBemSurface href "../../fwd/fwd-bem-surface/"
     MNESurface <|-- FwdMshDisplaySurface
     click FwdMshDisplaySurface href "../../fwd/fwd-msh-display-surface/"
-    MNESurface <|-- MNEBemSurface
-    click MNEBemSurface href "../../mne/mne-bem-surface/"
 ```
 
 ---

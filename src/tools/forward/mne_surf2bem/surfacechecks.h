@@ -28,7 +28,7 @@
 // INCLUDES
 //=============================================================================================================
 
-#include <mne/mne/mne_bem_surface.h>
+#include <mne/fwd/fwd_bem_surface.h>
 
 //=============================================================================================================
 // STL INCLUDES
@@ -77,7 +77,7 @@ public:
      *
      * @return true if the surface is complete.
      */
-    static bool isCompleteSurface(const mne::MNEBemSurface& surf);
+    static bool isCompleteSurface(const mne::FwdBemSurface& surf);
 
     //=========================================================================================================
     /**
@@ -90,7 +90,7 @@ public:
      *
      * @return true if all checks pass.
      */
-    static bool checkSurfaces(const std::vector<mne::MNEBemSurface>& surfs);
+    static bool checkSurfaces(const std::vector<mne::FwdBemSurface>& surfs);
 
     //=========================================================================================================
     /**
@@ -100,7 +100,7 @@ public:
      *
      * @return true if thickness check passes.
      */
-    static bool checkThicknesses(const std::vector<mne::MNEBemSurface>& surfs);
+    static bool checkThicknesses(const std::vector<mne::FwdBemSurface>& surfs);
 
     //=========================================================================================================
     /**
@@ -112,7 +112,7 @@ public:
      *
      * @return true if surface dimensions look reasonable.
      */
-    static bool checkSurfaceSize(const mne::MNEBemSurface& surf);
+    static bool checkSurfaceSize(const mne::FwdBemSurface& surf);
 
     //=========================================================================================================
     /**
@@ -121,7 +121,7 @@ public:
      * @param[in] surf  The BEM surface.
      * @param[in] name  Display name for the surface.
      */
-    static void reportTriangleAreas(const mne::MNEBemSurface& surf, const std::string& name);
+    static void reportTriangleAreas(const mne::FwdBemSurface& surf, const std::string& name);
 
 private:
     //=========================================================================================================
@@ -152,7 +152,7 @@ private:
      * @return Total solid angle in steradians.
      */
     static double sumSolids(const Eigen::Vector3f& from,
-                            const mne::MNEBemSurface& surf);
+                            const mne::FwdBemSurface& surf);
 
     //=========================================================================================================
     /**
@@ -163,8 +163,8 @@ private:
      *
      * @return true if 'from' is completely inside 'to'.
      */
-    static bool isInside(const mne::MNEBemSurface& from,
-                         const mne::MNEBemSurface& to);
+    static bool isInside(const mne::FwdBemSurface& from,
+                         const mne::FwdBemSurface& to);
 
     //=========================================================================================================
     /**
@@ -175,8 +175,8 @@ private:
      *
      * @return Minimum distance in meters.
      */
-    static float minSurfaceDistance(const mne::MNEBemSurface& s1,
-                                    const mne::MNEBemSurface& s2);
+    static float minSurfaceDistance(const mne::FwdBemSurface& s1,
+                                    const mne::FwdBemSurface& s2);
 };
 
 } // namespace MNESURF2BEM
