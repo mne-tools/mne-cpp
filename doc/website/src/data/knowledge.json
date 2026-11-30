@@ -47,6 +47,7 @@
     "fs": "FreeSurfer",
     "mne": "MNE Core",
     "fiff": "FIFF I/O",
+    "core": "Data Model",
     "math": "Math",
     "channels": "Channels",
     "pybridge": "Python Bridge",
@@ -64,7 +65,8 @@
         "acq",
         "viz_qt",
         "viz",
-        "fiff"
+        "fiff",
+        "core"
       ],
       "tasks": [
         "real-time"
@@ -144,7 +146,8 @@
       "libraries": [
         "acq",
         "viz_qt",
-        "fiff"
+        "fiff",
+        "core"
       ],
       "tasks": [
         "real-time"
@@ -292,6 +295,7 @@
         "viz",
         "fs",
         "fiff",
+        "core",
         "math",
         "base"
       ],
@@ -321,6 +325,7 @@
         "fs",
         "mne",
         "fiff",
+        "core",
         "math",
         "base"
       ],
@@ -348,6 +353,7 @@
         "fs",
         "mne",
         "fiff",
+        "core",
         "base"
       ],
       "tasks": [
@@ -373,6 +379,7 @@
         "fs",
         "mne",
         "fiff",
+        "core",
         "base"
       ],
       "tasks": [
@@ -399,6 +406,7 @@
         "fs",
         "mne",
         "fiff",
+        "core",
         "base"
       ],
       "tasks": [
@@ -429,6 +437,7 @@
         "fs",
         "mne",
         "fiff",
+        "core",
         "base"
       ],
       "tasks": [
@@ -458,6 +467,7 @@
         "fs",
         "mne",
         "fiff",
+        "core",
         "base"
       ],
       "tasks": [
@@ -504,6 +514,7 @@
         "viz",
         "mne",
         "fiff",
+        "core",
         "base"
       ],
       "tasks": [
@@ -526,6 +537,7 @@
       "libraries": [
         "viz_qt",
         "viz",
+        "fiff",
         "base"
       ],
       "tasks": [
@@ -619,6 +631,7 @@
         "fs",
         "mne",
         "fiff",
+        "core",
         "base"
       ],
       "tasks": [
@@ -684,6 +697,7 @@
         "viz",
         "dsp",
         "fiff",
+        "core",
         "base"
       ],
       "tasks": [
@@ -727,6 +741,7 @@
         "viz",
         "dsp",
         "fiff",
+        "core",
         "base"
       ],
       "tasks": [
@@ -771,6 +786,7 @@
         "dsp",
         "mne",
         "fiff",
+        "core",
         "base"
       ],
       "tasks": [
@@ -836,7 +852,8 @@
       "library": "viz",
       "libraries": [
         "viz",
-        "fiff"
+        "fiff",
+        "core"
       ],
       "tasks": [
         "io"
@@ -885,6 +902,7 @@
         "viz",
         "mne",
         "fiff",
+        "core",
         "base"
       ],
       "tasks": [
@@ -905,7 +923,8 @@
       "library": "viz",
       "libraries": [
         "viz",
-        "fiff"
+        "fiff",
+        "core"
       ],
       "tasks": [
         "io"
@@ -1021,6 +1040,7 @@
         "viz",
         "mne",
         "fiff",
+        "core",
         "base"
       ],
       "tasks": [
@@ -1047,6 +1067,7 @@
         "fs",
         "mne",
         "fiff",
+        "core",
         "math",
         "base"
       ],
@@ -1071,6 +1092,7 @@
         "fwd",
         "viz",
         "fiff",
+        "core",
         "math",
         "base"
       ],
@@ -1140,6 +1162,7 @@
         "fs",
         "mne",
         "fiff",
+        "core",
         "base"
       ],
       "tasks": [
@@ -1167,6 +1190,7 @@
         "fs",
         "mne",
         "fiff",
+        "core",
         "base"
       ],
       "tasks": [
@@ -1192,6 +1216,7 @@
         "inv",
         "viz",
         "fiff",
+        "core",
         "base"
       ],
       "tasks": [
@@ -1216,6 +1241,7 @@
         "inv",
         "viz",
         "fiff",
+        "core",
         "math"
       ],
       "tasks": [
@@ -1240,7 +1266,8 @@
         "viz_qt",
         "fs",
         "mne",
-        "fiff"
+        "fiff",
+        "core"
       ],
       "tasks": [
         "source-estimation"
@@ -1265,6 +1292,7 @@
         "viz_qt",
         "mne",
         "fiff",
+        "core",
         "base"
       ],
       "tasks": [
@@ -1292,6 +1320,7 @@
         "fs",
         "mne",
         "fiff",
+        "core",
         "math",
         "base"
       ],
@@ -1320,6 +1349,7 @@
         "fs",
         "mne",
         "fiff",
+        "core",
         "base"
       ],
       "tasks": [
@@ -1346,6 +1376,7 @@
         "fs",
         "mne",
         "fiff",
+        "core",
         "base"
       ],
       "tasks": [
@@ -1392,6 +1423,7 @@
         "viz",
         "fs",
         "fiff",
+        "core",
         "base"
       ],
       "tasks": [
@@ -1496,6 +1528,7 @@
         "fs",
         "mne",
         "fiff",
+        "core",
         "base"
       ],
       "tasks": [
@@ -1518,7 +1551,7 @@
       "libraries": [
         "viz",
         "mri",
-        "fiff"
+        "core"
       ],
       "tasks": [
         "anatomy",
@@ -1771,6 +1804,7 @@
         "fs",
         "mne",
         "fiff",
+        "core",
         "base"
       ],
       "tasks": [
@@ -1810,7 +1844,8 @@
       "libraries": [
         "viz_sdl",
         "viz",
-        "fiff"
+        "fiff",
+        "core"
       ],
       "tasks": [
         "visualization",
@@ -1856,6 +1891,7 @@
         "fs",
         "mne",
         "fiff",
+        "core",
         "base"
       ],
       "tasks": [
@@ -1959,11 +1995,11 @@
       "api": [
         {
           "name": "Raw",
-          "url": "/docs/api/fiff/fiff-raw-data/",
+          "url": "/docs/api/core/raw/",
           "methods": [
             {
               "name": "read_raw_segment",
-              "url": "/docs/api/fiff/fiff-raw-data/#read_raw_segmentdata-times-from-to-sel-do_debug"
+              "url": "/docs/api/core/raw/#read_raw_segmentdata-times-from-to-sel-do_debug"
             }
           ]
         },
@@ -1979,12 +2015,12 @@
         },
         {
           "name": "Info",
-          "url": "/docs/api/fiff/fiff-info/",
+          "url": "/docs/api/core/info/",
           "methods": []
         },
         {
           "name": "Evoked",
-          "url": "/docs/api/fiff/fiff-evoked/",
+          "url": "/docs/api/core/evoked/",
           "methods": []
         }
       ],
@@ -2063,12 +2099,12 @@
         },
         {
           "name": "Evoked",
-          "url": "/docs/api/fiff/fiff-evoked/",
+          "url": "/docs/api/core/evoked/",
           "methods": []
         },
         {
           "name": "EvokedSet",
-          "url": "/docs/api/fiff/fiff-evoked-set/",
+          "url": "/docs/api/core/evoked-set/",
           "methods": []
         }
       ],
@@ -2119,16 +2155,16 @@
       "api": [
         {
           "name": "Projection",
-          "url": "/docs/api/fiff/fiff-proj/",
+          "url": "/docs/api/core/projection/",
           "methods": []
         },
         {
           "name": "Info",
-          "url": "/docs/api/fiff/fiff-info/",
+          "url": "/docs/api/core/info/",
           "methods": [
             {
               "name": "make_projector",
-              "url": "/docs/api/fiff/fiff-info/#make_projectorproj"
+              "url": "/docs/api/core/info/#make_projectorproj"
             }
           ]
         }
@@ -2175,11 +2211,11 @@
       "api": [
         {
           "name": "Covariance",
-          "url": "/docs/api/fiff/fiff-cov/",
+          "url": "/docs/api/core/covariance/",
           "methods": [
             {
               "name": "regularize",
-              "url": "/docs/api/fiff/fiff-cov/#regularizep_info-p_fmag-p_fgrad-p_feeg-p_bproj-p_exclude"
+              "url": "/docs/api/core/covariance/#regularizep_info-p_fmag-p_fgrad-p_feeg-p_bproj-p_exclude"
             }
           ]
         }

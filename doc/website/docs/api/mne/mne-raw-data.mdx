@@ -15,7 +15,7 @@ sidebar_position: 48
 class mne::MNERawData
 ```
 
-Implements the MNE Raw Data (Replaces *mneRawData,mneRawDataRec; struct of MNE-C `mne_types.h`).
+Implements the MNE [`Raw`](/docs/api/core/raw) Data (Replaces *mneRawData,mneRawDataRec; struct of MNE-C `mne_types.h`).
 
 A comprehensive raw data structure
 
@@ -62,13 +62,13 @@ const double eegProj = segment(1, 0);
 
 ### MNERawData()
 
-Constructs the MNE Raw Data Refactored: new_raw_data (mne_raw_data.c).
+Constructs the MNE [`Raw`](/docs/api/core/raw) Data Refactored: new_raw_data (mne_raw_data.c).
 
 ---
 
 ### ~MNERawData()
 
-Destroys the MNE Raw Data Refactored: mne_raw_free_data (mne_raw_data.c).
+Destroys the MNE [`Raw`](/docs/api/core/raw) Data Refactored: mne_raw_free_data (mne_raw_data.c).
 
 ---
 
@@ -302,7 +302,7 @@ Convenience wrapper for `open_file_comp()` with comp_set = -1.
 
 MNE library: BEM surfaces, surface projection, ICP, source spaces and epochs.
 
-````cpp title="src/examples/ex_mne_api/main.cpp, line 444"
+````cpp title="src/examples/ex_mne_api/main.cpp, line 448"
 filter.taper_size = 2048;
 filter.lowpass = filter.eog_lowpass = 40.0f;
 filter.lowpass_width = filter.eog_lowpass_width = 5.0f;

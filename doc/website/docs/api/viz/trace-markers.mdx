@@ -30,7 +30,7 @@ Sets the events.
 **Parameters:**
 
 - **events** : *std::vector&lt; Event &gt;*
-  Events.
+  [`Events`](/docs/api/core/events).
 
 ---
 
@@ -186,8 +186,8 @@ Draws the visible annotation spans into (0, 0, width, height) of `canvas`; sampl
 - **font** : *const [Font](/docs/api/viz/font) &*
   Base font of the labels (drawn bold at 8 points).
 
-- **annotations** : *std::span&lt; const [TraceView](/docs/api/viz/trace-view)::Annotation &gt;*
-  Annotation spans.
+- **annotations** : *std::span&lt; const [Annotation](/docs/api/core/annotation) &gt;*
+  [`Annotation`](/docs/api/core/annotation) spans.
 
 - **first_sample** : *double*
   Sample at x = 0.
@@ -229,8 +229,8 @@ Draws annotations, then event lines and epoch markers.
 - **font** : *const [Font](/docs/api/viz/font) &*
   Base font of the labels.
 
-- **annotations** : *std::span&lt; const [TraceView](/docs/api/viz/trace-view)::Annotation &gt;*
-  Annotation spans.
+- **annotations** : *std::span&lt; const [Annotation](/docs/api/core/annotation) &gt;*
+  [`Annotation`](/docs/api/core/annotation) spans.
 
 - **first_sample** : *double*
   Sample at x = 0.
@@ -260,7 +260,7 @@ No example of its own: Event, epoch and annotation markers of the trace view; dr
 
 Pick an acquisition device or its simulator, watch it, record it to FIFF and play the recording back.
 
-````cpp title="src/examples/ex_acq_devices/main.cpp, line 618"
+````cpp title="src/examples/ex_acq_devices/main.cpp, line 619"
     const auto width = static_cast<std::uint64_t>(m_width);
     std::erase_if(m_events, [&](const AcqEvent& e) { return e.sample + width < m_next; }); // overwritten
     std::vector<TraceMarkers::Event> markers;
@@ -302,7 +302,7 @@ viz::DisplayList trace_panel(const std::string& title, const MatrixXd& data, dou
 
 Band-pass filter the MEG channels of a raw FIFF recording with a cosine FIR filter and write the result.
 
-````cpp title="src/examples/ex_filtering/main.cpp, line 96"
+````cpp title="src/examples/ex_filtering/main.cpp, line 97"
  * per-second bands, with the channel names on the left, a title above and the time in seconds below.
  */
 viz::DisplayList trace_panel(const std::string& title, const MatrixXd& data, double sfreq, const std::vector<viz::TraceBuffer::ChannelSpec>& channels,

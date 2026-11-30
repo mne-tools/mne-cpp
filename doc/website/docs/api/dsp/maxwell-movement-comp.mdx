@@ -52,7 +52,7 @@ Reconstructed at the reference head position.
 - **matData** : *const Eigen::MatrixXd &*
   Full sensor data (n_channels × n_samples).
 
-- **fiffInfo** : *const [Info](/docs/api/fiff/fiff-info) &*
+- **fiffInfo** : *const [Info](/docs/api/core/info) &*
   Measurement info (channel positions, etc.).
 
 - **headPos** : *const std::vector&lt; [HeadPosEntry](/docs/api/dsp/head-pos-entry) &gt; &*
@@ -62,7 +62,7 @@ Reconstructed at the reference head position.
   Sampling frequency (Hz).
 
 - **params** : *const [MaxwellMoveCompParams](/docs/api/dsp/maxwell-move-comp-params) &*
-  Compensation parameters.
+  [`Compensation`](/docs/api/core/compensation) parameters.
 
 **Returns:**
 
@@ -118,7 +118,7 @@ Writes a MaxFilter head position file, like mne.chpi.write_head_pos.
 
 DSP Maxwell filtering: SSS, bad-channel detection, movement compensation, fine calibration and cHPI removal.
 
-````cpp title="src/examples/ex_dsp_maxwell/main.cpp, line 266"
+````cpp title="src/examples/ex_dsp_maxwell/main.cpp, line 267"
 std::vector<HeadPosEntry> headPos(1); // one position from t = 0: identity rotation, no translation
 MaxwellMoveCompParams moveParams;
 moveParams.origin = params.origin;

@@ -140,7 +140,7 @@ Scales the coordinates by `sx` horizontally and `sy` vertically.
 
 **Returns:**
 
-- *const [Transform](/docs/api/viz/transform) &* — The current transform from drawing coordinates to figure pixels.
+- *const [Affine2D](/docs/api/viz/affine2-d) &* — The current transform from drawing coordinates to figure pixels.
 
 ---
 
@@ -427,7 +427,7 @@ Draws `image` scaled into `target`.
 
 Pick an acquisition device or its simulator, watch it, record it to FIFF and play the recording back.
 
-````cpp title="src/examples/ex_acq_devices/main.cpp, line 727"
+````cpp title="src/examples/ex_acq_devices/main.cpp, line 728"
 style.background = Color::white();
 style.show_clipping = false;
 style.grid = false;
@@ -439,7 +439,7 @@ draw_trace_figure(traces, metrics, font, view, buffer, markers, style);
 
 Compute the MEG/EEG forward solution of the sample subject from its BEM, source space and head-MRI transform.
 
-````cpp title="src/examples/ex_compute_forward/main.cpp, line 206"
+````cpp title="src/examples/ex_compute_forward/main.cpp, line 207"
  * @param[in]      label     Unit or name, above the bar.
  * @param[in]      font      Font of the text.
  */

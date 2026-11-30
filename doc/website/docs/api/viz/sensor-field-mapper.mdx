@@ -50,7 +50,7 @@ After calling this, ``isLoaded()`` returns `true` when non-empty.
 
 **Parameters:**
 
-- **evoked** : *const [Evoked](/docs/api/fiff/fiff-evoked) &*
+- **evoked** : *const [Evoked](/docs/api/core/evoked) &*
   The evoked dataset (contains info + data matrix).
 
 ---
@@ -116,7 +116,7 @@ Set the colormap name used when painting field values.
 
 **Returns:**
 
-- *const [Evoked](/docs/api/fiff/fiff-evoked) &* — Const reference to the loaded evoked data.
+- *const [Evoked](/docs/api/core/evoked) &* — Const reference to the loaded evoked data.
 
 ---
 
@@ -126,7 +126,7 @@ Check whether the current mapping matrices can be reused for a new evoked data s
 
 **Parameters:**
 
-- **newEvoked** : *const [Evoked](/docs/api/fiff/fiff-evoked) &*
+- **newEvoked** : *const [Evoked](/docs/api/core/evoked) &*
   The candidate new evoked data.
 
 **Returns:**
@@ -178,7 +178,7 @@ Needs the caller's surface map to locate the helmet and/or head surface. Also ne
 - **surfaces** : *const std::map&lt; std::string, std::shared_ptr&lt; [BrainSurface](/docs/api/viz/brain-surface) &gt; &gt; &*
   All surfaces keyed by name.
 
-- **headToMriTrans** : *const [Transform](/docs/api/fiff/fiff-coord-trans) &*
+- **headToMriTrans** : *const [Transform](/docs/api/core/transform) &*
   Head → MRI coordinate transform.
 
 - **applySensorTrans** : *bool*
@@ -300,8 +300,8 @@ Replicates MNE-Python's `fit_sphere_to_headshape` (linear least- squares sphere 
 
 **Parameters:**
 
-- **info** : *const [Info](/docs/api/fiff/fiff-info) &*
-  [`Info`](/docs/api/fiff/fiff-info) containing the digitization points.
+- **info** : *const [Info](/docs/api/core/info) &*
+  [`Info`](/docs/api/core/info) containing the digitization points.
 
 - **radius** : *float **
   Fitted sphere radius (metres). May be `nullptr`.
@@ -338,12 +338,12 @@ ok &= expect(std::abs(contourSpacing - 50e-15f) < 1e-20f && headKey == "bem_head
 
 Compute the MEG/EEG forward solution of the sample subject from its BEM, source space and head-MRI transform.
 
-````cpp title="src/examples/ex_compute_forward/main.cpp, line 405"
+````cpp title="src/examples/ex_compute_forward/main.cpp, line 406"
 // Sensor positions on the maps: magnetometers in device, electrodes in head coordinates
 float radius = 0.0f;
 const Vector3f originHead = viz::SensorFieldMapper::fitSphereOrigin(info, &radius);
 float origin[3] = {originHead.x(), originHead.y(), originHead.z()};
-Transform::apply_trans(origin, info.dev_head_t.inverted(), true);
+mne::Transform::apply_trans(origin, info.dev_head_t.inverted(), true);
 const Vector3d originDevice(origin[0], origin[1], origin[2]);
 const viz::FontTextMetrics metrics(viz::FontLibrary::shared());
 const viz::Font font{"", 0.0, 13.0};
@@ -359,11 +359,11 @@ for (std::size_t p = 0; p < panels.size(); ++p) {
 
 Compute tangential gradient amplitudes from planar gradiometer data.
 
-````cpp title="src/examples/ex_evoked_grad_amp/main.cpp, line 107"
+````cpp title="src/examples/ex_evoked_grad_amp/main.cpp, line 108"
 float radius = 0.0f;
 const Vector3f originHead = viz::SensorFieldMapper::fitSphereOrigin(info, &radius);
 float origin[3] = {originHead.x(), originHead.y(), originHead.z()};
-Transform::apply_trans(origin, info.dev_head_t.inverted(), true);
+mne::Transform::apply_trans(origin, info.dev_head_t.inverted(), true);
 const Vector3d center(origin[0], origin[1], 0.0);
 ````
 

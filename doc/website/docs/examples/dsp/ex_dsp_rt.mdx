@@ -12,7 +12,7 @@ DSP real-time workers: averaging, covariance, noise spectrum, connectivity, HPI 
 
 <ExampleFacts name="ex_dsp_rt" />
 
-**Libraries:** [Connectivity](../../api/connectivity/index.mdx), [Visualization](../../api/viz/index.mdx), [Signal Processing](../../api/dsp/index.mdx), [MNE Core](../../api/mne/index.mdx), [FIFF I/O](../../api/fiff/index.mdx), [Base](../../api/base/index.mdx)
+**Libraries:** [Connectivity](../../api/connectivity/index.mdx), [Visualization](../../api/viz/index.mdx), [Signal Processing](../../api/dsp/index.mdx), [MNE Core](../../api/mne/index.mdx), [FIFF I/O](../../api/fiff/index.mdx), [Data Model](../../api/core/index.mdx), [Base](../../api/base/index.mdx)
 
 ## What it demonstrates
 
@@ -47,27 +47,26 @@ The documented classes this example uses most:
 
 | Class | Library |
 |---|---|
-| [`Info`](../../api/fiff/fiff-info.mdx) | FIFF I/O |
+| [`Info`](../../api/core/info.mdx) | Data Model |
 | [`RtNoise`](../../api/dsp/rt-noise.mdx) | Signal Processing |
 | [`RtAveraging`](../../api/dsp/rt-averaging.mdx) | Signal Processing |
 | [`RtCov`](../../api/dsp/rt-cov.mdx) | Signal Processing |
 | [`Color`](../../api/viz/color.mdx) | Visualization |
 | [`ConnectivitySettings`](../../api/connectivity/connectivity-settings.mdx) | Connectivity |
-| [`Covariance`](../../api/fiff/fiff-cov.mdx) | FIFF I/O |
-| [`Raw`](../../api/fiff/fiff-raw-data.mdx) | FIFF I/O |
+| [`Covariance`](../../api/core/covariance.mdx) | Data Model |
+| [`FigureWriter`](../../api/viz/figure-writer.mdx) | Visualization |
 
 ## Used in the API reference
 
 - [ConnectivitySettings](../../api/connectivity/connectivity-settings.mdx)
+- [Covariance](../../api/core/covariance.mdx)
+- [Info](../../api/core/info.mdx)
 - [RtAveraging](../../api/dsp/rt-averaging.mdx)
 - [RtConnectivity](../../api/dsp/rt-connectivity.mdx)
 - [RtCov](../../api/dsp/rt-cov.mdx)
 - [RtHpi](../../api/dsp/rt-hpi.mdx)
 - [RtInvOp](../../api/dsp/rt-inv-op.mdx)
 - [RtNoise](../../api/dsp/rt-noise.mdx)
-- [Covariance](../../api/fiff/fiff-cov.mdx)
-- [Info](../../api/fiff/fiff-info.mdx)
-- [Raw](../../api/fiff/fiff-raw-data.mdx)
 - [LineChart](../../api/viz/line-chart.mdx)
 
 ## Source
@@ -118,6 +117,7 @@ The documented classes this example uses most:
 #include <mne/viz/figures/font_library.h>
 #include <mne/viz/figures/font_text_metrics.h>
 #include <mne/viz/figures/line_chart.h>
+#include <mne/fiff/fiff_raw_io.h>
 
 //=============================================================================================================
 // QT INCLUDES
@@ -319,7 +319,7 @@ int main(int argc, char* argv[])
 
     // ---------------------------------------------------------------------------------------------------------
     // HPI: track the head from the four coils of the test recording
-    Raw hpiRaw((dataDir + "/MEG/sample/test_hpiFit_raw.fif").toStdString());
+    Raw hpiRaw = read_raw_fif((dataDir + "/MEG/sample/test_hpiFit_raw.fif").toStdString()).value();
     const std::shared_ptr<Info> hpiInfo = std::make_shared<Info>(hpiRaw.info);
     MatrixXd hpiData;
     MatrixXd hpiTimes;
@@ -340,7 +340,7 @@ int main(int argc, char* argv[])
 
     // ---------------------------------------------------------------------------------------------------------
     // Inverse operator from the sample forward solution and the covariance of the sample raw data
-    Raw raw((dataDir + "/MEG/sample/sample_audvis_trunc_raw.fif").toStdString());
+    Raw raw = read_raw_fif((dataDir + "/MEG/sample/sample_audvis_trunc_raw.fif").toStdString()).value();
     std::shared_ptr<Info> rawInfo = std::make_shared<Info>(raw.info);
     std::shared_ptr<MNEForwardSolution> fwd = std::make_shared<MNEForwardSolution>((dataDir + "/Result/ref-sample_audvis-meg-eeg-oct-6-fwd.fif").toStdU16String());
     MatrixXd rawData;

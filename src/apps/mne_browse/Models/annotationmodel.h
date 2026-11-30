@@ -244,7 +244,7 @@ public:
 
     //=========================================================================================================
     /**
-     * Replaces the internal annotation data from a Annotations container.
+     * Replaces the internal annotation data from an Annotations container.
      *
      * @param[in] annotations   Annotation data to load.
      */

@@ -264,7 +264,7 @@ Clear source estimate overlay colors and restore curvature-based coloring.
 
 **Returns:**
 
-- *[GpuStream](/docs/api/viz/gpu-stream)* — Annotation colour stream (packed ABGR per vertex, 0 where unlabelled).
+- *[GpuStream](/docs/api/viz/gpu-stream)* — [`Annotation`](/docs/api/core/annotation) colour stream (packed ABGR per vertex, 0 where unlabelled).
 
 ---
 
@@ -601,7 +601,7 @@ for (std::size_t i = 0; i < bem.size(); ++i) {
 
 Compute the MEG/EEG forward solution of the sample subject from its BEM, source space and head-MRI transform.
 
-````cpp title="src/examples/ex_compute_forward/main.cpp, line 95"
+````cpp title="src/examples/ex_compute_forward/main.cpp, line 96"
  *
  * @return The vertices of @p surface and their neighbours.
  */

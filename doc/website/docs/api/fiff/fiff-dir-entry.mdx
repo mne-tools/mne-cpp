@@ -29,10 +29,11 @@ stream.close();
 
 ```cpp title="src/examples/ex_fiff_structure/main.cpp"
 // The raw data directory: one FiffRawDir per data buffer, each pointing at its FiffDirEntry in the file.
+const std::vector<FiffRawDir>& rawdir = fiff_raw_source(raw)->rawdir;
 int samples = 0;
-for (const FiffRawDir& buffer : raw.rawdir)
+for (const FiffRawDir& buffer : rawdir)
     samples += buffer.nsamp;
-const FiffDirEntry firstBuffer = raw.rawdir.front().ent;
+const FiffDirEntry firstBuffer = rawdir.front().ent;
 ```
 
 ---
@@ -60,13 +61,13 @@ const FiffDirEntry firstBuffer = raw.rawdir.front().ent;
 
 FIFF library: fixed-length epochs, CTF compensation, the file directory and raw buffers, and handing recordings to another application.
 
-````cpp title="src/examples/ex_fiff_structure/main.cpp, line 116"
+````cpp title="src/examples/ex_fiff_structure/main.cpp, line 118"
 int samples = 0;
-for (const FiffRawDir& buffer : raw.rawdir)
+for (const FiffRawDir& buffer : rawdir)
     samples += buffer.nsamp;
-const FiffDirEntry firstBuffer = raw.rawdir.front().ent;
+const FiffDirEntry firstBuffer = rawdir.front().ent;
 // mne.io.read_raw_fif: 2 buffers, 6007 samples from first_samp 12900; fiff_open lists 640 directory entries
-ok &= expect(raw.rawdir.size() == 2 && samples == 6007 && raw.rawdir.front().first == 12900 && firstBuffer.kind == FIFF_DATA_BUFFER,
+ok &= expect(rawdir.size() == 2 && samples == 6007 && rawdir.front().first == 12900 && firstBuffer.kind == FIFF_DATA_BUFFER,
              "FiffRawDir/FiffDirEntry: 2 data buffers cover the 6007 samples from sample 12900");
 ````
 
@@ -74,7 +75,7 @@ ok &= expect(raw.rawdir.size() == 2 && samples == 6007 && raw.rawdir.front().fir
 
 Read a FIFF file from a memory buffer with a chosen byte order and summarise its contents.
 
-````cpp title="src/examples/ex_fiff_sniffer/main.cpp, line 265"
+````cpp title="src/examples/ex_fiff_sniffer/main.cpp, line 266"
 int firstSample = 0;
 bool integers = true;
 for (const FiffDirEntry& entry : blocks.front()->dir) {

@@ -15,7 +15,7 @@ sidebar_position: 9
 class mne::FwdCompData
 ```
 
-Implements the Forward Compensation Data description (replaces `fwdCompData` / `fwdCompDataRec` from MNE-C ``fwd_comp_data.h``).
+Implements the Forward [`Compensation`](/docs/api/core/compensation) Data description (replaces `fwdCompData` / `fwdCompDataRec` from MNE-C ``fwd_comp_data.h``).
 
 CTF / 4D software-gradiometer wrapper that re-evaluates the primary field callback on a separate reference-coil set and subtracts the linear combination `k·B_ref` from the primary field to mirror the compensation already applied to the recorded data.
 
@@ -25,13 +25,13 @@ CTF / 4D software-gradiometer wrapper that re-evaluates the primary field callba
 
 ### FwdCompData()
 
-Constructs the Forward Compensation Data.
+Constructs the Forward [`Compensation`](/docs/api/core/compensation) Data.
 
 ---
 
 ### ~FwdCompData()
 
-Destroys the Forward Compensation Data.
+Destroys the Forward [`Compensation`](/docs/api/core/compensation) Data.
 
 ---
 
@@ -77,7 +77,7 @@ Set up CTF compensation coils for field computations.
   Main coil set.
 
 - **comp_coils** : *[FwdCoilSet](/docs/api/fwd/fwd-coil-set) **
-  Compensation coils.
+  [`Compensation`](/docs/api/core/compensation) coils.
 
 **Returns:**
 
@@ -98,7 +98,7 @@ Compose a compensation data set.
   Principal coil set.
 
 - **comp_coils** : *[FwdCoilSet](/docs/api/fwd/fwd-coil-set) **
-  Compensation coils.
+  [`Compensation`](/docs/api/core/compensation) coils.
 
 - **field** : *fwdFieldFunc*
   Field computation function (single dipole component).

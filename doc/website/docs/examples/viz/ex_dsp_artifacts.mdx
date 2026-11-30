@@ -12,7 +12,7 @@ Artifact detection and repair with the dsp library on a recording with planted d
 
 <ExampleFacts name="ex_dsp_artifacts" />
 
-**Libraries:** [Visualization](../../api/viz/index.mdx), [Signal Processing](../../api/dsp/index.mdx), [FIFF I/O](../../api/fiff/index.mdx), [Base](../../api/base/index.mdx)
+**Libraries:** [Visualization](../../api/viz/index.mdx), [Signal Processing](../../api/dsp/index.mdx), [FIFF I/O](../../api/fiff/index.mdx), [Data Model](../../api/core/index.mdx), [Base](../../api/base/index.mdx)
 
 ## What it demonstrates
 
@@ -36,16 +36,19 @@ The documented classes this example uses most:
 | Class | Library |
 |---|---|
 | [`Color`](../../api/viz/color.mdx) | Visualization |
+| [`Annotation`](../../api/core/annotation.mdx) | Data Model |
 | [`Rect`](../../api/viz/rect.mdx) | Visualization |
 | [`TraceBuffer`](../../api/viz/trace-buffer.mdx) | Visualization |
 | [`ArtifactDetect`](../../api/dsp/artifact-detect.mdx) | Signal Processing |
 | [`BadChannelDetect`](../../api/dsp/bad-channel-detect.mdx) | Signal Processing |
 | [`DisplayList`](../../api/viz/display-list.mdx) | Visualization |
 | [`TraceMarkers`](../../api/viz/trace-markers.mdx) | Visualization |
-| [`TraceView`](../../api/viz/trace-view.mdx) | Visualization |
 
 ## Used in the API reference
 
+- [Annotation](../../api/core/annotation.mdx)
+- [Annotations](../../api/core/annotations.mdx)
+- [Info](../../api/core/info.mdx)
 - [AnnotateAmplitudeParams](../../api/dsp/annotate-amplitude-params.mdx)
 - [AnnotateArtifact](../../api/dsp/annotate-artifact.mdx)
 - [AnnotateMusclParams](../../api/dsp/annotate-muscl-params.mdx)
@@ -62,9 +65,6 @@ The documented classes this example uses most:
 - [EogRegression](../../api/dsp/eog-regression.mdx)
 - [LofBadChannelParams](../../api/dsp/lof-bad-channel-params.mdx)
 - [StimArtifact](../../api/dsp/stim-artifact.mdx)
-- [Annotation](../../api/fiff/fiff-annotation.mdx)
-- [Annotations](../../api/fiff/fiff-annotations.mdx)
-- [Info](../../api/fiff/fiff-info.mdx)
 - [Canvas](../../api/viz/canvas.mdx)
 - [Color](../../api/viz/color.mdx)
 - [DisplayList](../../api/viz/display-list.mdx)
@@ -198,7 +198,7 @@ Info makeInfo()
 /** Draws @p panel into @p figure with its top-left corner at (@p x, @p y). */
 void place(viz::DisplayList& figure, const viz::DisplayList& panel, double x, double y)
 {
-    const viz::Transform shift = viz::Transform::translation(x, y);
+    const viz::Affine2D shift = viz::Affine2D::translation(x, y);
     figure.commands.reserve(figure.commands.size() + panel.commands.size());
     for (viz::Command command : panel.commands) {
         command.transform = command.transform * shift;

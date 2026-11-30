@@ -54,9 +54,9 @@ The documented classes this example uses most:
 | [`Interpolation`](../../api/viz/interpolation.mdx) | Visualization |
 | [`GeometryInfo`](../../api/viz/geometry-info.mdx) | Visualization |
 | [`BrainSurface`](../../api/viz/brain-surface.mdx) | Visualization |
-| [`ChannelInfo`](../../api/fiff/fiff-ch-info.mdx) | FIFF I/O |
 | [`FigureWriter`](../../api/viz/figure-writer.mdx) | Visualization |
 | [`BrainSnapshot`](../../api/viz/brain-snapshot.mdx) | Visualization |
+| [`Brush`](../../api/viz/brush.mdx) | Visualization |
 
 ## Used in the API reference
 
@@ -109,6 +109,8 @@ The documented classes this example uses most:
 #include <mne/viz/figures/font_text_metrics.h>
 #include <mne/fiff/fiff_constants.h>
 #include <mne/base/log.h>
+#include <mne/fiff/fiff_trans_io.h>
+#include <mne/fiff/fiff_evoked_io.h>
 
 //=============================================================================================================
 // QT INCLUDES
@@ -281,7 +283,7 @@ int main(int argc, char* argv[])
     //acquire sensor positions
 
     // Load data
-    Evoked evoked(parser.value(sampleEvokedFileOption).toStdU16String(), 0);
+    Evoked evoked = read_evoked(parser.value(sampleEvokedFileOption).toStdU16String(), 0).value();
 
     // Build sensor position matrices
     int nEeg = 0, nMeg = 0;
@@ -304,7 +306,7 @@ int main(int argc, char* argv[])
     }
 
     // The sensors are in device coordinates, the surface in MRI coordinates
-    const auto transHeadMri = read_trans(parser.value(transFileOption).toStdU16String(), FIFFV_COORD_HEAD, FIFFV_COORD_MRI);
+    const auto transHeadMri = mne::read_trans(parser.value(transFileOption).toStdU16String(), FIFFV_COORD_HEAD, FIFFV_COORD_MRI);
     if (transHeadMri) {
         const Matrix4f devMri = transHeadMri->trans * evoked.info.dev_head_t.trans;
         megSensors = ((megSensors.rowwise().homogeneous() * devMri.transpose()).leftCols<3>()).eval();

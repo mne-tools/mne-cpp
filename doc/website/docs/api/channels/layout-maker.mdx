@@ -47,7 +47,7 @@ Projects 3-D positions onto the plane.
   The sensor positions.
 
 - **options** : *const [LayoutOptions](/docs/api/channels/layout-options) &*
-  Projection and box size.
+  [`Projection`](/docs/api/core/projection) and box size.
 
 **Returns:**
 
@@ -110,7 +110,7 @@ if (layout) {
 
 Project the 3D sensor positions of a FIFF file onto a 2D channel layout.
 
-````cpp title="src/examples/ex_make_layout/main.cpp, line 112"
+````cpp title="src/examples/ex_make_layout/main.cpp, line 113"
                                   .box_height = 4.0,
                                   .mirror_x = options["--mirrorX"] == "1",
                                   .mirror_y = options["--mirrorY"] == "1"};

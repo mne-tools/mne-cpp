@@ -1,5 +1,5 @@
 ---
-id: fiff-ch-pos
+id: channel-position
 title: "mne::ChannelPosition"
 sidebar_label: ChannelPosition
 sidebar_position: 13
@@ -7,7 +7,7 @@ sidebar_position: 13
 
 # ChannelPosition
 
-**Namespace:** `mne` &nbsp;·&nbsp; **Library:** FIFF Library &nbsp;·&nbsp; **Source:** [`core/channel_position.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/core/channel_position.h)
+**Namespace:** `mne` &nbsp;·&nbsp; **Library:** Core Library &nbsp;·&nbsp; **Source:** [`core/channel_position.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/core/channel_position.h)
 
 `#include <mne/core/channel_position.h>`
 
@@ -20,8 +20,8 @@ Channel coil-frame placement: origin `r0` (m) and orthonormal axes `ex` / `ey` /
 Twelve floats laid out exactly like the `fiffChPosRec` struct: three for `r0` and three each for `ex`, `ey`, `ez`. Consumed by forward-solution coil integration and by sensor visualization to draw oriented coil glyphs in the device frame.
 
 ```cpp title="src/examples/ex_fiff_api/main.cpp"
-Raw raw((dir + "/sample_audvis_trunc_raw.fif").toStdString()); // reads the measurement info, raw data is read on demand
-const Info& info = raw.info;                                       // channels, sampling rate, bads, projectors, digitizer, transforms
+Raw raw = read_raw_fif((dir + "/sample_audvis_trunc_raw.fif").toStdString()).value(); // reads the measurement info, raw data is read on demand
+const Info& info = raw.info;                                                          // channels, sampling rate, bads, projectors, digitizer, transforms
 const ChannelInfo& first = info.chs[0];
 const RowVectorXi megPicks = info.pick_types(true, false, false, {}, info.bads); // good MEG channels
 ```
@@ -55,30 +55,18 @@ Every member has value semantics, so the compiler-generated member-wise assignme
 
 **Parameters:**
 
-- **other** : *const [ChannelPosition](/docs/api/fiff/fiff-ch-pos) &*
+- **other** : *const [ChannelPosition](/docs/api/core/channel-position) &*
   Object to assign from.
 
 **Returns:**
 
-- *[ChannelPosition](/docs/api/fiff/fiff-ch-pos) &* — reference to this object.
+- *[ChannelPosition](/docs/api/core/channel-position) &* — reference to this object.
 
 ---
 
 ### ~ChannelPosition()
 
 Destroys the coil position descriptor.
-
----
-
-## Static Methods
-
-### storage_size()
-
-Size of the old struct (fiffChPosRec) 13*int = 13*4 = 52.
-
-**Returns:**
-
-- *std::int32_t* — the size of the old struct fiffChPosRec.
 
 ---
 
@@ -95,7 +83,7 @@ Size of the old struct (fiffChPosRec) 13*int = 13*4 = 52.
 
 FIFF library: measurement info, channels, digitizer, transforms, projectors, covariance, events, annotations, evoked sets and the low-level file structure.
 
-````cpp title="src/examples/ex_fiff_api/main.cpp, line 240"
+````cpp title="src/examples/ex_fiff_api/main.cpp, line 246"
              "Info: 376 channels at 300.307 Hz, 2 bads, 4 projectors, 305 good MEG channels");
 // ch 0: MEG 0113, planar gradiometer 3012 at (-0.1066, 0.0464, -0.0604) m, cal 3.16e-9
 ok &= expect(first.ch_name == "MEG 0113" && first.kind == FIFFV_MEG_CH && first.chpos.coil_type == FIFFV_COIL_VV_PLANAR_T1 && (first.chpos.r0 - Vector3f(-0.1066f, 0.0464f, -0.0604f)).norm() < 1e-6f && near(first.cal, 3.1600000394149674e-09),

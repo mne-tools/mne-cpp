@@ -15,7 +15,7 @@ sidebar_position: 25
 class mne::viz::qt::EvokedSetModel
 ```
 
-QAbstractTableModel wrapping a [`EvokedSet`](/docs/api/fiff/fiff-evoked-set) (one row per channel, one column per condition).
+QAbstractTableModel wrapping an [`EvokedSet`](/docs/api/core/evoked-set) (one row per channel, one column per condition).
 
 Propagates baseline-correction, SSP-projection and bad-channel updates so connected views ([`ButterflyPanel`](/docs/api/viz/butterfly-panel), [`AverageLayoutPanel`](/docs/api/viz/average-layout-panel)) stay in sync with the latest pre-processing settings.
 
@@ -167,7 +167,7 @@ Sets corresponding evoked set.
 
 **Parameters:**
 
-- **pEvokedSet** : *std::shared_ptr&lt; [EvokedSet](/docs/api/fiff/fiff-evoked-set) &gt;*
+- **pEvokedSet** : *std::shared_ptr&lt; [EvokedSet](/docs/api/core/evoked-set) &gt;*
   The evoked set.
 
 ---
@@ -407,7 +407,7 @@ Update projections.
 
 **Parameters:**
 
-- **projs** : *const std::vector&lt; [Projection](/docs/api/fiff/fiff-proj) &gt; &*
+- **projs** : *const std::vector&lt; [Projection](/docs/api/core/projection) &gt; &*
   SSP projectors to store in the evoked set info and build the projection matrix from.
 
 ---

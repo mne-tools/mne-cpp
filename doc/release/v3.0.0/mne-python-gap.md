@@ -88,20 +88,20 @@ Every parity figure exposes its denominator (in-scope = implemented + partial + 
 
 | Python API | Status | MNE-CPP | Notes |
 |---|---|---|---|
-| `mne.compute_proj_raw` | partial | mne::FiffProj::compute_from_raw | event-locked epochs only; no continuous segmenting |
+| `mne.compute_proj_raw` | partial | mne::Projection::compute_from_raw | event-locked epochs only; no continuous segmenting |
 | `mne.compute_rank` | partial | mne::Linalg::rank | matrix rank; no per-type/info/SSP handling |
 | `mne.get_volume_labels_from_aseg` | partial | mne::FsAtlasLookup::load | loads aseg; no listing of present labels |
-| `mne.grand_average` | partial | FiffEvokedSet::computeGrandAverage | Evoked only, drop_bads=True path; interpolate_bads and AverageTFR/Spectrum inputs are not supported. |
+| `mne.grand_average` | partial | EvokedSet::computeGrandAverage | Evoked only, drop_bads=True path; interpolate_bads and AverageTFR/Spectrum inputs are not supported. |
 | `mne.grow_labels` | partial | FsLabelUtils::growCircularLabel | one seed set per call; no overlap=False or colors |
 | `mne.head_to_mni` | partial | mne (partial) | MNI transform limited |
-| `mne.head_to_mri` | partial | FiffCoordTrans::apply_inverse_trans (head -> MRI) x 1000 | kind='mri' only; kind='ras' and unscale are not ported. |
+| `mne.head_to_mri` | partial | Transform::apply_inverse_trans (head -> MRI) x 1000 | kind='mri' only; kind='ras' and unscale are not ported. |
 | `mne.label_sign_flip` | partial | InvLabelTimeCourse::computeSignFlip | signs from data SVD, not source normals |
 | `mne.labels_to_stc` | partial | FsLabelUtils::labelsToStc | binary mask only; no per-label values |
-| `mne.pick_types` | partial | FiffInfoBase::pick_types | only meg/eeg/stim flags; no eog/ecg/seeg… |
+| `mne.pick_types` | partial | InfoBase::pick_types | only meg/eeg/stim flags; no eog/ecg/seeg… |
 | `mne.read_freesurfer_lut` | partial | FsAtlasLookup::initLookupTable | hard-coded subset; no LUT file parser |
 | `mne.sensitivity_map` | partial | mne_sensitivity_map (CLI) | only norm/svd modes |
 | `mne.split_label` | partial | mne (partial) | split limited |
-| `mne.vertex_to_mni` | partial | FiffCoordTransSet::headToMni | head points only; no vertex/surface-RAS input |
+| `mne.vertex_to_mni` | partial | TransformSet::headToMni | head points only; no vertex/surface-RAS input |
 | `mne.write_label` | partial | writeLabel | tool-private writer; FsLabel has no write |
 | `mne.BiHemiLabel` | missing | — | FsLabel is deliberately single-hemisphere (src/libs/mne/fs/fs_label.h:170) |
 | `mne.random_parcellation` | missing | — | random parcellation not ported |
@@ -117,8 +117,8 @@ Every parity figure exposes its denominator (in-scope = implemented + partial + 
 | `mne.preprocessing.create_ecg_epochs` | partial | detectEcg, EpochExtractor::extract | no combined detect+epoch helper |
 | `mne.preprocessing.create_eog_epochs` | partial | detectEog, EpochExtractor::extract | no combined detect+epoch helper |
 | `mne.preprocessing.find_bad_channels_maxwell` | partial | mne::findBadChannelsMaxwell | robust z-score of the whole-recording SSS residual, not mne's chunk-wise limit/min_count; no flat channels |
-| `mne.preprocessing.ica_find_ecg_events` | partial | detectEcg | needs a FiffInfo ECG channel; no ICA-source input |
-| `mne.preprocessing.ica_find_eog_events` | partial | detectEog | needs a FiffInfo EOG channel; no ICA-source input |
+| `mne.preprocessing.ica_find_ecg_events` | partial | detectEcg | needs an Info ECG channel; no ICA-source input |
+| `mne.preprocessing.ica_find_eog_events` | partial | detectEog | needs an Info EOG channel; no ICA-source input |
 | `mne.preprocessing.maxwell_filter` | partial | SSS/tSSS (mne) | no movement compensation |
 | `mne.preprocessing.regress_artifact` | partial | mne::EogRegression::fitApply | matrix input; no betas input or output |
 | `mne.preprocessing.annotate_break` | missing | — | break annotation not ported |
@@ -143,12 +143,12 @@ Every parity figure exposes its denominator (in-scope = implemented + partial + 
 
 | Python API | Status | MNE-CPP | Notes |
 |---|---|---|---|
-| `mne.channels.DigMontage` | partial | mne::FiffDigPointSet | no channel-name→position montage API |
+| `mne.channels.DigMontage` | partial | mne::DigPointSet | no channel-name→position montage API |
 | `mne.channels.combine_channels` | partial | mne::ChannelDerivation::apply | weighted sums only; no median/std |
 | `mne.channels.compute_dev_head_t` | partial | mne::fitMatchedPoints | rigid point fit; no montage-HPI extraction |
 | `mne.channels.find_ch_adjacency` | partial | mne::StatsAdjacency::fromChannelPositions | distance threshold (3x median nearest neighbour), not mne's Delaunay or system templates |
 | `mne.channels.generate_2d_layout` | partial | mne::LayoutMaker::make_layout | projects 3-D points; no direct 2-D input |
-| `mne.channels.make_dig_montage` | partial | FiffDigPointSet(std::vector<FiffDigPoint>) | no name→position mapping |
+| `mne.channels.make_dig_montage` | partial | DigPointSet(std::vector<DigPoint>) | no name→position mapping |
 | `mne.channels.make_standard_montage` | partial | mne::StandardMontage::montage | standard_1005 (and its 10-20/10-10 subsets) from mne's bundled table; the other kinds (biosemi, easycap, GSN-HydroCel, ...) and fiducials are not bundled |
 | `mne.channels.read_custom_montage` | partial | mne::LayoutLoader::read_elc | .elc only; no .sfp/.loc/.bvef |
 | `mne.channels.read_vectorview_selection` | partial | mne::SelectionIO::read_sel | reads .sel; no name filter or space fixing |
@@ -175,7 +175,7 @@ Every parity figure exposes its denominator (in-scope = implemented + partial + 
 | Python API | Status | MNE-CPP | Notes |
 |---|---|---|---|
 | `mne.BaseEpochs` | partial | mne::MNEEpochDataList | no crop/resample/save/metadata |
-| `mne.EpochsArray` | partial | mne::MNEEpochData, mne::FiffEpochs::makeFixedLengthEpochs | no info/events-bearing array constructor |
+| `mne.EpochsArray` | partial | mne::MNEEpochData, mne::Epochs::makeFixedLengthEpochs | no info/events-bearing array constructor |
 | `mne.AcqParserFIF` | missing | — | Elekta acquisition-parameter parser not ported |
 
 ### Covariance & Whitening

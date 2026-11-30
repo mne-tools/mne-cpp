@@ -30,8 +30,8 @@ FsLabel v1;
 FsLabel::read((data + "/subjects/sample/label/lh.V1.label").toStdU16String(), v1);
 const std::filesystem::path fwdPath = (data + "/Result/ref-sample_audvis-meg-eeg-oct-6-fwd.fif").toStdU16String();
 const MNEForwardSolution fwd = MNEForwardSolution(fwdPath).pick_regions({v1}); // 70 sources x 3 orientations
-const Covariance noiseCov((data + "/MEG/sample/sample_audvis-cov.fif").toStdString());
-const Evoked evoked((data + "/MEG/sample/sample_audvis-ave.fif").toStdU16String(), 0); // "Left Auditory"
+const Covariance noiseCov = read_cov((data + "/MEG/sample/sample_audvis-cov.fif").toStdString()).value();
+const Evoked evoked = read_evoked((data + "/MEG/sample/sample_audvis-ave.fif").toStdU16String(), 0).value(); // "Left Auditory"
 
 const MNEInverseOperator inverse = MNEInverseOperator::make_inverse_operator(evoked.info, fwd, noiseCov, 0.2f, 0.8f);
 const float lambda2 = 1.0f / 9.0f; // SNR 3
@@ -74,13 +74,13 @@ Constructs an inverse operator from measurement info, forward solution, and nois
 
 **Parameters:**
 
-- **info** : *const [Info](/docs/api/fiff/fiff-info) &*
+- **info** : *const [Info](/docs/api/core/info) &*
   Measurement info specifying channels; bad channels in info.bads are excluded.
 
 - **forward** : *const [MNEForwardSolution](/docs/api/mne/mne-forward-solution) &*
   Forward operator.
 
-- **noiseCov** : *const [Covariance](/docs/api/fiff/fiff-cov) &*
+- **noiseCov** : *const [Covariance](/docs/api/core/covariance) &*
   Noise covariance matrix.
 
 - **loose** : *float*
@@ -135,7 +135,7 @@ Verify that inverse-operator channels are present in the measurement info.
 
 **Parameters:**
 
-- **info** : *const [Info](/docs/api/fiff/fiff-info) &*
+- **info** : *const [Info](/docs/api/core/info) &*
   Measurement info whose channel names are checked.
 
 **Returns:**
@@ -153,7 +153,7 @@ Groups source-space points within each parcellation label using [`KMeans`](/docs
 **Parameters:**
 
 - **annotationSet** : *const [FsAnnotationSet](/docs/api/fs/fs-annotation-set) &*
-  Annotation set for left and right hemisphere.
+  [`Annotation`](/docs/api/core/annotation) set for left and right hemisphere.
 
 - **clusterSize** : *std::int32_t*
   Maximum number of sources per cluster.
@@ -262,13 +262,13 @@ Performs depth weighting, source-covariance construction, whitening, and SVD dec
 
 **Parameters:**
 
-- **info** : *const [Info](/docs/api/fiff/fiff-info) &*
+- **info** : *const [Info](/docs/api/core/info) &*
   Measurement info; bad channels in info.bads are excluded.
 
 - **forward** : *[MNEForwardSolution](/docs/api/mne/mne-forward-solution)*
   Forward operator (modified internally for fixed orientation if needed).
 
-- **noiseCov** : *const [Covariance](/docs/api/fiff/fiff-cov) &*
+- **noiseCov** : *const [Covariance](/docs/api/core/covariance) &*
   Noise covariance matrix.
 
 - **loose** : *float*
@@ -317,7 +317,7 @@ Reads an inverse operator file, as mne.minimum_norm.read_inverse_operator does.
 
 Inverse library: minimum-norm estimates, resolution matrices, label time courses, sparse solvers and source-estimate I/O.
 
-````cpp title="src/examples/ex_inv_api/main.cpp, line 377"
+````cpp title="src/examples/ex_inv_api/main.cpp, line 379"
 const MNEInverseOperator inverse = MNEInverseOperator::make_inverse_operator(evoked.info, fwd, noiseCov, 0.2f, 0.8f);
 const float lambda2 = 1.0f / 9.0f; // SNR 3
 InvMinimumNorm dspm(inverse, lambda2, "dSPM");
@@ -331,7 +331,7 @@ ok &= expect(stc.data.rows() == 70 && stc.data.cols() == 421 && near(stc.data.cw
 
 Average a raw recording and compute an MNE, dSPM or sLORETA estimate with a parcellation-clustered forward solution.
 
-````cpp title="src/examples/ex_clustered_inverse_mne_raw/main.cpp, line 697"
+````cpp title="src/examples/ex_clustered_inverse_mne_raw/main.cpp, line 700"
 MNEInverseOperator inverse_operator(info, t_clusteredFwd, noise_cov, 0.2f, 0.8f);
 ````
 
@@ -339,7 +339,7 @@ MNEInverseOperator inverse_operator(info, t_clusteredFwd, noise_cov, 0.2f, 0.8f)
 
 Sensor- or source-level functional connectivity of averaged MEG/EEG data with a selectable metric, shown as a 3D network.
 
-````cpp title="src/examples/ex_connectivity/main.cpp, line 443"
+````cpp title="src/examples/ex_connectivity/main.cpp, line 446"
 MNEInverseOperator inverse_operator(raw.info,
                                     t_clusteredFwd,
                                     noise_cov,

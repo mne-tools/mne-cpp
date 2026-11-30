@@ -270,7 +270,7 @@ to fiff DIG POINT
 
 **Returns:**
 
-- *[DigPoint](/docs/api/fiff/fiff-dig-point)* — Fiff point descriptor.
+- *[DigPoint](/docs/api/core/dig-point)* — Fiff point descriptor.
 
 ---
 
@@ -280,7 +280,7 @@ to fiff COORD TRANS
 
 **Returns:**
 
-- *[Transform](/docs/api/fiff/fiff-coord-trans)* — Fiff coordinate transformation descriptor.
+- *[Transform](/docs/api/core/transform)* — Fiff coordinate transformation descriptor.
 
 ---
 
@@ -292,7 +292,7 @@ to fiff CH INFO STRUCT
 
 **Returns:**
 
-- *[ChannelInfo](/docs/api/fiff/fiff-ch-info)* — Fiff channel info descriptor.
+- *[ChannelInfo](/docs/api/core/channel-info)* — Fiff channel info descriptor.
 
 ---
 
@@ -410,7 +410,7 @@ Convert coil position descriptor.
 
 **Parameters:**
 
-- **pos** : *[ChannelPosition](/docs/api/fiff/fiff-ch-pos) **
+- **pos** : *[ChannelPosition](/docs/api/core/channel-position) **
   coil position descriptor to convert.
 
 ---
@@ -532,7 +532,7 @@ This corresponds to the old sizeof(fiffTagRec) - sizeof(fiff_data_t *).
 
 FIFF library: measurement info, channels, digitizer, transforms, projectors, covariance, events, annotations, evoked sets and the low-level file structure.
 
-````cpp title="src/examples/ex_fiff_api/main.cpp, line 344"
+````cpp title="src/examples/ex_fiff_api/main.cpp, line 350"
 FiffStream stream(QString(dir + "/sample_audvis-ave.fif").toStdU16String());
 const bool opened = stream.open();
 const std::vector<std::shared_ptr<FiffDirNode>> measNodes = stream.dirtree()->dir_tree_find(FIFFB_MEAS_INFO);
@@ -547,7 +547,7 @@ ok &= expect(opened && measNodes.size() == 1 && nchan && *nchan->to_int() == 376
 
 Read a FIFF file from a memory buffer with a chosen byte order and summarise its contents.
 
-````cpp title="src/examples/ex_fiff_sniffer/main.cpp, line 272"
+````cpp title="src/examples/ex_fiff_sniffer/main.cpp, line 273"
     if (const std::optional<FiffTag> tag = stream.read_tag(entry.pos); tag && tag->to_int()) {
         firstSample = *tag->to_int();
     }

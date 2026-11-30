@@ -44,7 +44,7 @@ hpi.fit(updater.getProjectedData(), updater.getProjectors(), model, updater.getH
 
 Inverse library: continuous head position (HPI) fitting.
 
-````cpp title="src/examples/ex_inv_hpi/main.cpp, line 175"
+````cpp title="src/examples/ex_inv_hpi/main.cpp, line 176"
  * @param[in] seed        Seed of the single-coil fit of coil 1, device coordinates.
  * @param[in] single      Result of the single-coil fit of coil 1, device coordinates.
  */
@@ -65,7 +65,7 @@ void write_coil_figure(const Info& info, const MatrixXd& digitized, const HpiFit
 
 Fit continuous HPI coils on raw data with SSP and write the head positions for comparison with MaxFilter.
 
-````cpp title="src/examples/ex_hpiFit/main.cpp, line 332"
+````cpp title="src/examples/ex_hpiFit/main.cpp, line 333"
 HpiFitResult hpiFitResult;
 HPI.fit(matProjectedData, matPreparedProjectors, hpiModelParameters, matCoilsHead, true, hpiFitResult);
 hpiModelParameters = InvHpiModelParameters(hpiFitResult.hpiFreqs,

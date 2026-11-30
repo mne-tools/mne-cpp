@@ -36,7 +36,7 @@ const MNEEventList leftAuditory = relative->select_onsets(1);
 
 ### write_fif(path, offset)
 
-Writes the list as an event block with comments, readable by `mne.read_events`.
+Writes the list as an event block with comments, readable by ``mne.read_events``.
 
 **Parameters:**
 
@@ -96,7 +96,7 @@ Returns the largest trigger value that starts from 0.
 
 ### to_matrix()
 
-Returns the events as rows of sample, value before and value after, the layout of `mne::Events::events` and of `mne.read_events`.
+Returns the events as rows of sample, value before and value after, the layout of `mne::Events::events` and of ``mne.read_events``.
 
 **Returns:**
 
@@ -188,7 +188,7 @@ Builds a list from rows of sample, value before and value after.
 
 MNE library: BEM surfaces, surface projection, ICP, source spaces and epochs.
 
-````cpp title="src/examples/ex_mne_api/main.cpp, line 639"
+````cpp title="src/examples/ex_mne_api/main.cpp, line 643"
 // Annotate the detected onsets, save them with their comments and read them back relative to the first sample
 MNEEventList annotated = MNEEventList::from_matrix(events.events).select_onsets();
 annotated.sort();

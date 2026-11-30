@@ -12,7 +12,7 @@ Localize dipole pairs in the sample evoked response with RAP-MUSIC on a clustere
 
 <ExampleFacts name="ex_inverse_rap_music" />
 
-**Libraries:** [Inverse](../../api/inv/index.mdx), [Visualization (Qt)](../../api/viz-qt/index.mdx), [Visualization](../../api/viz/index.mdx), [FreeSurfer](../../api/fs/index.mdx), [MNE Core](../../api/mne/index.mdx), [FIFF I/O](../../api/fiff/index.mdx), [Base](../../api/base/index.mdx)
+**Libraries:** [Inverse](../../api/inv/index.mdx), [Visualization (Qt)](../../api/viz-qt/index.mdx), [Visualization](../../api/viz/index.mdx), [FreeSurfer](../../api/fs/index.mdx), [MNE Core](../../api/mne/index.mdx), [FIFF I/O](../../api/fiff/index.mdx), [Data Model](../../api/core/index.mdx), [Base](../../api/base/index.mdx)
 
 ## What it demonstrates
 
@@ -62,7 +62,7 @@ The documented classes this example uses most:
 | [`MNEForwardSolution`](../../api/mne/mne-forward-solution.mdx) | MNE Core |
 | [`BrainSurface`](../../api/viz/brain-surface.mdx) | Visualization |
 | [`BrainView`](../../api/viz-qt/brain-view.mdx) | Visualization (Qt) |
-| [`Evoked`](../../api/fiff/fiff-evoked.mdx) | FIFF I/O |
+| [`Evoked`](../../api/core/evoked.mdx) | Data Model |
 
 ## Used in the API reference
 
@@ -116,6 +116,7 @@ The documented classes this example uses most:
 #include <mne/inv/dipole_fit/inv_ecd_set.h>
 #include <mne/inv/rap_music/inv_dipole.h>
 #include <mne/base/log.h>
+#include <mne/fiff/fiff_evoked_io.h>
 
 //=============================================================================================================
 // QT INCLUDES
@@ -491,7 +492,7 @@ int main(int argc, char* argv[])
     Log::debug("Start calculation with stc: {}", t_sFileNameStc.toStdString());
 
     // Load data
-    Evoked evoked(parser.value(evokedFileOption).toStdU16String(), 1);
+    Evoked evoked = read_evoked(parser.value(evokedFileOption).toStdU16String(), 1).value();
 
     std::cout << "evoked first " << evoked.first << "; last " << evoked.last << std::endl;
 

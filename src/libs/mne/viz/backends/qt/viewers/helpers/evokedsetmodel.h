@@ -11,7 +11,7 @@
  *           Christoph Dinh <christoph.dinh@mne-cpp.org>
  * @since    0.1.0
  * @date     August 2016
- * @brief    QAbstractTableModel wrapping a EvokedSet so views can render per-condition averages without copying data.
+ * @brief    QAbstractTableModel wrapping an EvokedSet so views can render per-condition averages without copying data.
  *
  * EvokedSetModel exposes one row per FIFF channel and one column per
  * condition; each cell yields the underlying time-series view

@@ -51,7 +51,7 @@ Ordinary least squares on demeaned signals: beta = T * E^T * (E * E^T)^\{-1\}, T
 - **data** : *const Eigen::MatrixXd &*
   Data matrix (n_channels x n_times).
 
-- **info** : *const [Info](/docs/api/fiff/fiff-info) &*
+- **info** : *const [Info](/docs/api/core/info) &*
   Measurement info (identifies EOG channels by kind == FIFFV_EOG_CH).
 
 - **eogChannels** : *const mne::StringList &*
@@ -70,7 +70,7 @@ Subtracts beta times the demeaned EOG from the channels `fit()` regressed, found
 - **data** : *Eigen::MatrixXd &*
   Data matrix (n_channels x n_times). Modified in-place.
 
-- **info** : *const [Info](/docs/api/fiff/fiff-info) &*
+- **info** : *const [Info](/docs/api/core/info) &*
   Measurement info of the data.
 
 ---
@@ -106,7 +106,7 @@ Convenience: fit and apply in one step.
 - **data** : *Eigen::MatrixXd &*
   Data matrix (n_channels x n_times). Modified in-place.
 
-- **info** : *const [Info](/docs/api/fiff/fiff-info) &*
+- **info** : *const [Info](/docs/api/core/info) &*
   Measurement info.
 
 - **eogChannels** : *const mne::StringList &*

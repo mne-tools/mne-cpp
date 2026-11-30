@@ -12,7 +12,7 @@ FIFF library: fixed-length epochs, CTF compensation, the file directory and raw 
 
 <ExampleFacts name="ex_fiff_structure" />
 
-**Libraries:** [Visualization](../../api/viz/index.mdx), [FIFF I/O](../../api/fiff/index.mdx)
+**Libraries:** [Visualization](../../api/viz/index.mdx), [FIFF I/O](../../api/fiff/index.mdx), [Data Model](../../api/core/index.mdx)
 
 ## What it demonstrates
 
@@ -50,22 +50,21 @@ The documented classes this example uses most:
 |---|---|
 | [`FiffDirEntry`](../../api/fiff/fiff-dir-entry.mdx) | FIFF I/O |
 | [`Color`](../../api/viz/color.mdx) | Visualization |
-| [`EpochData`](../../api/fiff/fiff-epoch-data.mdx) | FIFF I/O |
-| [`Epochs`](../../api/fiff/fiff-epochs.mdx) | FIFF I/O |
+| [`EpochData`](../../api/core/epoch-data.mdx) | Data Model |
+| [`Epochs`](../../api/core/epochs.mdx) | Data Model |
 | [`FiffFileSharer`](../../api/fiff/fiff-file-sharer.mdx) | FIFF I/O |
-| [`Raw`](../../api/fiff/fiff-raw-data.mdx) | FIFF I/O |
+| [`FiffRawDir`](../../api/fiff/fiff-raw-dir.mdx) | FIFF I/O |
 | [`FiffTime`](../../api/fiff/fiff-time.mdx) | FIFF I/O |
-| [`Compensation`](../../api/fiff/fiff-ctf-comp.mdx) | FIFF I/O |
+| [`Raw`](../../api/core/raw.mdx) | Data Model |
 
 ## Used in the API reference
 
-- [Compensation](../../api/fiff/fiff-ctf-comp.mdx)
+- [Compensation](../../api/core/compensation.mdx)
+- [EpochData](../../api/core/epoch-data.mdx)
+- [Epochs](../../api/core/epochs.mdx)
 - [FiffDataRef](../../api/fiff/fiff-data-ref.mdx)
 - [FiffDirEntry](../../api/fiff/fiff-dir-entry.mdx)
-- [EpochData](../../api/fiff/fiff-epoch-data.mdx)
-- [Epochs](../../api/fiff/fiff-epochs.mdx)
 - [FiffFileSharer](../../api/fiff/fiff-file-sharer.mdx)
-- [Raw](../../api/fiff/fiff-raw-data.mdx)
 - [FiffRawDir](../../api/fiff/fiff-raw-dir.mdx)
 - [FiffStream](../../api/fiff/fiff-stream.mdx)
 - [FiffTime](../../api/fiff/fiff-time.mdx)
@@ -112,6 +111,7 @@ The documented classes this example uses most:
 #include <mne/viz/figures/font_library.h>
 #include <mne/viz/figures/font_text_metrics.h>
 #include <mne/viz/figures/line_chart.h>
+#include <mne/fiff/fiff_raw_io.h>
 
 //=============================================================================================================
 // QT INCLUDES
@@ -176,7 +176,7 @@ int main(int argc, char* argv[])
     bool ok = tmp.isValid();
 
     //! [fiff_epochs_usage]
-    Raw raw(rawPath.toStdString());
+    Raw raw = read_raw_fif(rawPath.toStdString()).value();
     MatrixXd data;
     MatrixXd times;
     ok &= raw.read_raw_segment(data, times); // all 6007 samples
@@ -190,13 +190,14 @@ int main(int argc, char* argv[])
 
     //! [fiff_raw_dir_usage]
     // The raw data directory: one FiffRawDir per data buffer, each pointing at its FiffDirEntry in the file.
+    const std::vector<FiffRawDir>& rawdir = fiff_raw_source(raw)->rawdir;
     int samples = 0;
-    for (const FiffRawDir& buffer : raw.rawdir)
+    for (const FiffRawDir& buffer : rawdir)
         samples += buffer.nsamp;
-    const FiffDirEntry firstBuffer = raw.rawdir.front().ent;
+    const FiffDirEntry firstBuffer = rawdir.front().ent;
     //! [fiff_raw_dir_usage]
     // mne.io.read_raw_fif: 2 buffers, 6007 samples from first_samp 12900; fiff_open lists 640 directory entries
-    ok &= expect(raw.rawdir.size() == 2 && samples == 6007 && raw.rawdir.front().first == 12900 && firstBuffer.kind == FIFF_DATA_BUFFER,
+    ok &= expect(rawdir.size() == 2 && samples == 6007 && rawdir.front().first == 12900 && firstBuffer.kind == FIFF_DATA_BUFFER,
                  "FiffRawDir/FiffDirEntry: 2 data buffers cover the 6007 samples from sample 12900");
 
     //! [fiff_dir_entry_usage]
@@ -220,7 +221,7 @@ int main(int argc, char* argv[])
 
     //! [fiff_ctf_comp_usage]
     // CTF third-order gradient compensation: info.comps holds one Compensation per grade.
-    const Raw ctf(parser.value(ctfOption).toStdString());
+    const Raw ctf = read_raw_fif(parser.value(ctfOption).toStdString()).value();
     Compensation toGrade1;
     ok &= ctf.info.make_compensator(0, 1, toGrade1); // uncompensated -> grade 1
     //! [fiff_ctf_comp_usage]
@@ -238,7 +239,7 @@ int main(int argc, char* argv[])
     producer.copy_realtime_file(rawPath.toStdU16String()).value();           // shared/realtime_file0_raw.fif
     const std::vector<std::filesystem::path> arrived = consumer.new_files(); // call it when a watcher reports a change
     //! [fiff_file_sharer_usage]
-    const Raw sharedRaw(arrived.empty() ? shared : arrived.front());
+    const Raw sharedRaw = read_raw_fif(arrived.empty() ? shared : arrived.front()).value();
     ok &= expect(arrived.size() == 1 && sharedRaw.last_samp - sharedRaw.first_samp + 1 == 6007,
                  "FiffFileSharer: the consumer gets the shared recording and it reads back with all 6007 samples");
 

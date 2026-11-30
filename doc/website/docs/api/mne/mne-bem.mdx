@@ -193,7 +193,7 @@ Applies a coordinate transformation to every surface.
 
 **Parameters:**
 
-- **trans** : *const [Transform](/docs/api/fiff/fiff-coord-trans) &*
+- **trans** : *const [Transform](/docs/api/core/transform) &*
   The transformation.
 
 ---
@@ -204,7 +204,7 @@ Applies the inverse of a coordinate transformation to every surface.
 
 **Parameters:**
 
-- **trans** : *const [Transform](/docs/api/fiff/fiff-coord-trans) &*
+- **trans** : *const [Transform](/docs/api/core/transform) &*
   The transformation.
 
 ---
@@ -281,7 +281,7 @@ void write_bem_figure(const MNEBem& bem, const std::string& file)
 
 MNE library: BEM surfaces, surface projection, ICP, source spaces and epochs.
 
-````cpp title="src/examples/ex_mne_api/main.cpp, line 321"
+````cpp title="src/examples/ex_mne_api/main.cpp, line 325"
 const QString bemPath = data + "/subjects/sample/bem/sample-5120-bem.fif";
 MNEBem bem(bemPath.toStdU16String()); // one MNEBemSurface per BEM layer
 const MNEBemSurface& innerSkull = bem[0];
@@ -294,7 +294,7 @@ ok &= expect(bem.size() == 1 && innerSkull.id == FIFFV_BEM_SURF_ID_BRAIN && inne
 
 Compute a clustered MNE, dSPM or sLORETA estimate of the sample evoked response and show it on the cortex with Disp3D.
 
-````cpp title="src/examples/ex_disp_3D/main.cpp, line 547"
+````cpp title="src/examples/ex_disp_3D/main.cpp, line 550"
 //Read and show BEM
 MNEBem t_Bem((QCoreApplication::applicationDirPath() + "/../resources/data/MNE-sample-data/subjects/sample/bem/sample-5120-5120-5120-bem.fif").toStdU16String());
 for (std::size_t i = 0; i < t_Bem.size(); ++i) {

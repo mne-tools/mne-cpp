@@ -23,7 +23,7 @@ Ordered list of [`MNEEpochData`](/docs/api/mne/mne-epoch-data) objects sharing a
 
 ```cpp title="src/examples/ex_mne_api/main.cpp"
 QFile rawFile(data + "/MEG/sample/sample_audvis_trunc_raw.fif");
-const Raw raw((data + "/MEG/sample/sample_audvis_trunc_raw.fif").toStdString());
+const Raw raw = read_raw_fif((data + "/MEG/sample/sample_audvis_trunc_raw.fif").toStdString()).value();
 const Events events = Events::find_events(raw).value(); // rising edges on STI 014
 // Epochs of event 1 from -100 to 300 ms, no rejection
 MNEEpochDataList epochs = MNEEpochDataList::readEpochs(raw, events.events, -0.1f, 0.3f, 1, {});
@@ -75,7 +75,7 @@ Note that no baseline correction performed.
 
 **Parameters:**
 
-- **p_info** : *const [Info](/docs/api/fiff/fiff-info) &*
+- **p_info** : *const [Info](/docs/api/core/info) &*
   measurement info.
 
 - **first** : *mne::fiff_int_t*
@@ -92,7 +92,7 @@ Note that no baseline correction performed.
 
 **Returns:**
 
-- *[Evoked](/docs/api/fiff/fiff-evoked)* — Averaged evoked response; aspect_kind is FIFFV_ASPECT_STD_ERR with no data if the list is empty.
+- *[Evoked](/docs/api/core/evoked)* — Averaged evoked response; aspect_kind is FIFFV_ASPECT_STD_ERR with no data if the list is empty.
 
 ---
 
@@ -132,7 +132,7 @@ Read the epochs from a raw file based on provided events.
 
 **Parameters:**
 
-- **raw** : *const [Raw](/docs/api/fiff/fiff-raw-data) &*
+- **raw** : *const [Raw](/docs/api/core/raw) &*
   The raw data.
 
 - **events** : *const Eigen::MatrixXi &*
@@ -171,7 +171,7 @@ Checks the givven matrix for artifacts beyond a threshold value.
 - **data** : *const Eigen::MatrixXd &*
   The data matrix.
 
-- **pInfo** : *const [Info](/docs/api/fiff/fiff-info) &*
+- **pInfo** : *const [Info](/docs/api/core/info) &*
   The fiff info.
 
 - **mapReject** : *const std::map&lt; std::string, double &gt; &*
@@ -190,11 +190,11 @@ Checks the givven matrix for artifacts beyond a threshold value.
 
 averageCategories
 
-Multi-category offline averaging. Reads epochs from raw data for multiple event types and returns an [`EvokedSet`](/docs/api/fiff/fiff-evoked-set) with one [`Evoked`](/docs/api/fiff/fiff-evoked) per category. Ported from average.c (MNE-C).
+Multi-category offline averaging. Reads epochs from raw data for multiple event types and returns an [`EvokedSet`](/docs/api/core/evoked-set) with one [`Evoked`](/docs/api/core/evoked) per category. Ported from average.c (MNE-C).
 
 **Parameters:**
 
-- **raw** : *const [Raw](/docs/api/fiff/fiff-raw-data) &*
+- **raw** : *const [Raw](/docs/api/core/raw) &*
   The raw data.
 
 - **events** : *const Eigen::MatrixXi &*
@@ -223,7 +223,7 @@ Multi-category offline averaging. Reads epochs from raw data for multiple event 
 
 **Returns:**
 
-- *[EvokedSet](/docs/api/fiff/fiff-evoked-set)* — [`EvokedSet`](/docs/api/fiff/fiff-evoked-set) containing one [`Evoked`](/docs/api/fiff/fiff-evoked) per category.
+- *[EvokedSet](/docs/api/core/evoked-set)* — [`EvokedSet`](/docs/api/core/evoked-set) containing one [`Evoked`](/docs/api/core/evoked) per category.
 
 ---
 
@@ -233,7 +233,7 @@ Convenience function: reads epochs, optionally applies baseline correction and a
 
 **Parameters:**
 
-- **raw** : *const [Raw](/docs/api/fiff/fiff-raw-data) &*
+- **raw** : *const [Raw](/docs/api/core/raw) &*
   The raw data.
 
 - **matEvents** : *const Eigen::MatrixXi &*
@@ -268,7 +268,7 @@ Convenience function: reads epochs, optionally applies baseline correction and a
 
 **Returns:**
 
-- *[Evoked](/docs/api/fiff/fiff-evoked)* — The averaged evoked data.
+- *[Evoked](/docs/api/core/evoked)* — The averaged evoked data.
 
 ---
 
@@ -285,8 +285,8 @@ Convenience function: reads epochs, optionally applies baseline correction and a
 
 MNE library: BEM surfaces, surface projection, ICP, source spaces and epochs.
 
-````cpp title="src/examples/ex_mne_api/main.cpp, line 409"
-const Raw raw((data + "/MEG/sample/sample_audvis_trunc_raw.fif").toStdString());
+````cpp title="src/examples/ex_mne_api/main.cpp, line 413"
+const Raw raw = read_raw_fif((data + "/MEG/sample/sample_audvis_trunc_raw.fif").toStdString()).value();
 const Events events = Events::find_events(raw).value(); // rising edges on STI 014
 // Epochs of event 1 from -100 to 300 ms, no rejection
 MNEEpochDataList epochs = MNEEpochDataList::readEpochs(raw, events.events, -0.1f, 0.3f, 1, {});
@@ -315,18 +315,18 @@ mne::MNEEpochDataList epochs;
 
 Average stimulus-locked epochs of a raw FIFF recording into an evoked response, with event selection and EOG rejection.
 
-````cpp title="src/examples/ex_averaging/main.cpp, line 154"
+````cpp title="src/examples/ex_averaging/main.cpp, line 156"
 Evoked evoked = MNEEpochDataList::computeAverage(raw,
-                                                     events,
-                                                     fTMin,
-                                                     fTMax,
-                                                     event,
-                                                     true,
-                                                     fTMin,
-                                                     0.0f,
-                                                     mapReject,
-                                                     {},
-                                                     picks);
+                                                 events,
+                                                 fTMin,
+                                                 fTMax,
+                                                 event,
+                                                 true,
+                                                 fTMin,
+                                                 0.0f,
+                                                 mapReject,
+                                                 {},
+                                                 picks);
 ````
 
 Also used in [ex_clustered_inverse_mne_raw](../../examples/inv/ex_clustered_inverse_mne_raw.mdx), [ex_clustered_inverse_pwl_rap_music_raw](../../examples/inv/ex_clustered_inverse_pwl_rap_music_raw.mdx), [ex_clustered_inverse_rap_music_raw](../../examples/inv/ex_clustered_inverse_rap_music_raw.mdx), [ex_connectivity_comparison](../../examples/connectivity/ex_connectivity_comparison.mdx), [ex_inverse_mne_raw](../../examples/inv/ex_inverse_mne_raw.mdx), [ex_read_epochs](../../examples/mne/ex_read_epochs.mdx).

@@ -35,7 +35,7 @@ const Covariance cov = rtCov.covariance().value_or(Covariance());
 
 **Parameters:**
 
-- **info** : *const [Info](/docs/api/fiff/fiff-info) &*
+- **info** : *const [Info](/docs/api/core/info) &*
   Measurement info of the data; its MEG and EEG channels are used, or all channels if it has neither.
 
 - **halfLife** : *double*
@@ -60,7 +60,7 @@ A block with a channel count other than the measurement info's or the used chann
 
 **Returns:**
 
-- *std::optional&lt; [Covariance](/docs/api/fiff/fiff-cov) &gt;* — The noise covariance of the used channels, the weighted equivalent of numpy.cov with aweights, regularized like `mne::Covariance::regularize`; nfree is the effective number of samples. No value before two samples have arrived.
+- *std::optional&lt; [Covariance](/docs/api/core/covariance) &gt;* — The noise covariance of the used channels, the weighted equivalent of numpy.cov with aweights, regularized like `mne::Covariance::regularize`; nfree is the effective number of samples. No value before two samples have arrived.
 
 ---
 
@@ -83,7 +83,7 @@ Forgets every sample.
 
 DSP real-time workers: averaging, covariance, noise spectrum, connectivity, HPI fitting and inverse operators.
 
-````cpp title="src/examples/ex_dsp_rt/main.cpp, line 177"
+````cpp title="src/examples/ex_dsp_rt/main.cpp, line 178"
 RtCov rtCov(*info); // every sample counts the same; RtCov(*info, 2.0) forgets with a 2 s half-life
 for (int start = 0; start < covData.cols(); start += 1000) {
     rtCov.update(covData.middleCols(start, 1000));

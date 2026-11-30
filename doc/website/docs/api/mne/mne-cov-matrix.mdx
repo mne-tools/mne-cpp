@@ -15,14 +15,14 @@ sidebar_position: 14
 class mne::MNECovMatrix
 ```
 
-Covariance matrix storage.
+[`Covariance`](/docs/api/core/covariance) matrix storage.
 
 Stores a noise or source covariance matrix in dense (packed lower-triangle), diagonal, or sparse form together with its eigendecomposition and associated metadata (projection operator, [`SSS`](/docs/api/dsp/sss) info, channel classification, bad channels).
 
 ```cpp title="src/examples/ex_mne_api/main.cpp"
 // Whiten one time point of the evoked response with the projected noise covariance
 QFile aveFile(data + "/MEG/sample/sample_audvis-ave.fif");
-Evoked ave((data + "/MEG/sample/sample_audvis-ave.fif").toStdU16String(), 0, {}, false);
+Evoked ave = read_evoked((data + "/MEG/sample/sample_audvis-ave.fif").toStdU16String(), 0, {}, false).value();
 StringList megNames; // the 305 good MEG channels
 for (const std::string& name : ave.info.ch_names) {
     if (name.starts_with("MEG") && !std::ranges::contains(ave.info.bads, name)) {
@@ -57,7 +57,7 @@ Construct a covariance matrix.
 **Parameters:**
 
 - **p_kind** : *int*
-  Covariance kind (sensor or source).
+  [`Covariance`](/docs/api/core/covariance) kind (sensor or source).
 
 - **p_ncov** : *int*
   Dimension (number of channels).
@@ -164,7 +164,7 @@ Assign channel-type classifications (MEG mag, MEG grad, EEG) to channels in this
 
 **Parameters:**
 
-- **chs** : *const std::vector&lt; [ChannelInfo](/docs/api/fiff/fiff-ch-info) &gt; &*
+- **chs** : *const std::vector&lt; [ChannelInfo](/docs/api/core/channel-info) &gt; &*
   Channel information list.
 
 - **nchan** : *int*
@@ -226,7 +226,7 @@ Pick designated channels from this covariance matrix, optionally omitting MEG-EE
 - **omit_meg_eeg** : *bool*
   If true, zero out MEG-EEG cross entries.
 
-- **chs** : *std::span&lt; const [ChannelInfo](/docs/api/fiff/fiff-ch-info) &gt;*
+- **chs** : *std::span&lt; const [ChannelInfo](/docs/api/core/channel-info) &gt;*
   One channel info per name in `new_names` (for MEG/EEG classification); when empty, names starting with "MEG" are MEG channels.
 
 **Returns:**
@@ -244,7 +244,7 @@ Create a dense (full lower-triangle packed) covariance matrix.
 **Parameters:**
 
 - **kind** : *int*
-  Covariance kind (sensor or source).
+  [`Covariance`](/docs/api/core/covariance) kind (sensor or source).
 
 - **ncov** : *int*
   Dimension (number of channels).
@@ -268,7 +268,7 @@ Create a diagonal covariance matrix.
 **Parameters:**
 
 - **kind** : *int*
-  Covariance kind (sensor or source).
+  [`Covariance`](/docs/api/core/covariance) kind (sensor or source).
 
 - **ncov** : *int*
   Dimension (number of channels).
@@ -292,7 +292,7 @@ Create a sparse covariance matrix.
 **Parameters:**
 
 - **kind** : *int*
-  Covariance kind (sensor or source).
+  [`Covariance`](/docs/api/core/covariance) kind (sensor or source).
 
 - **ncov** : *int*
   Dimension (number of channels).
@@ -316,7 +316,7 @@ Create a covariance matrix from either dense or diagonal data.
 **Parameters:**
 
 - **kind** : *int*
-  Covariance kind (sensor or source).
+  [`Covariance`](/docs/api/core/covariance) kind (sensor or source).
 
 - **ncov** : *int*
   Dimension (number of channels).
@@ -346,7 +346,7 @@ Read a covariance matrix of the specified kind from a FIFF file.
   Path to the FIFF file.
 
 - **kind** : *int*
-  Covariance kind (e.g. FIFFV_MNE_SENSOR_COV).
+  [`Covariance`](/docs/api/core/covariance) kind (e.g. FIFFV_MNE_SENSOR_COV).
 
 **Returns:**
 
@@ -385,7 +385,7 @@ Compute the linear index into a symmetric lower-triangular packed storage array 
 
 MNE library: BEM surfaces, surface projection, ICP, source spaces and epochs.
 
-````cpp title="src/examples/ex_mne_api/main.cpp, line 501"
+````cpp title="src/examples/ex_mne_api/main.cpp, line 505"
 auto noise = MNECovMatrix::read((data + "/MEG/sample/sample_audvis-cov.fif").toStdU16String(), FIFFV_MNE_NOISE_COV);
 const int ncovFile = noise->ncov;
 auto noiseMeg = noise->pick_chs_omit(megNames, false, ave.info.chs);

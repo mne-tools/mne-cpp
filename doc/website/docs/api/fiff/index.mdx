@@ -59,43 +59,48 @@ flowchart TD
 | `FiffDirNode` | Tree node representing a block in the FIFF directory hierarchy (e.g., `FIFFB_MEAS`, `FIFFB_MNE_ENV`) | `mne._fiff.tree.dir_tree_find()` | `fiffDirTree` |
 | `FiffId` | Universally unique file/block identifier (UUID + timestamp) | `mne._fiff.tag` | `fiffId` |
 
+### Reading and Writing the Data Model
+
+The data model of `mne_core` holds no file I/O; these functions read and write it, named as in MNE-Python.
+
+| Function | Header | Description | MNE-Python |
+|---|---|---|---|
+| `read_trans()`, `write_trans()` | `fiff_trans_io.h` | Coordinate transforms in FIFF files (first transform, or the one between two frames, inverted if needed) | `mne.read_trans()`, `mne.write_trans()` |
+| `read_trans_ascii()` | `fiff_trans_io.h` | A transform from an MNE-C text file (rotation and translation in mm) | — |
+| `read_mni_transform()` | `fiff_trans_io.h` | The RAS → MNI Talairach transform of a FreeSurfer `talairach.xfm` file | `mne.read_talxfm()` |
+| `read_trans_chain()`, `write_trans_chain()` | `fiff_trans_io.h` | The head → MRI → MNI → Talairach chain of a `TransformSet` | — |
+| `read_dig_fif()`, `write_dig()` | `fiff_dig_io.h` | Digitizer points (the `FIFFB_ISOTRAK` block) | `mne.channels.read_dig_fif()`, `mne.io.write_dig()` |
+| `read_digitizer_data()` | `fiff_dig_io.h` | Digitizer points with MRI fiducials and the head → MRI transform | — |
+| `write_meas_info()` | `fiff_info_io.h` | The measurement info as the `FIFFB_MEAS_INFO` block (`FiffStream::read_meas_info()` reads it) | `mne._fiff.meas_info.write_meas_info()` |
+| `read_meg_eeg_channels()`, `read_bad_channels_file()` | `fiff_info_io.h` | The good MEG and EEG channels of a FIFF file; a text file of bad channel names | — |
+| `read_annotations()`, `write_annotations()` and their `_json`, `_csv` variants | `fiff_annotations_io.h` | Annotations as JSON or CSV files (`FiffStream::read_annotations()` and `write_annotations()` read and write them in FIFF) | `mne.read_annotations()`, `Annotations.save()` |
+| `read_raw_fif()`, `write_raw_fif()` | `fiff_raw_io.h` | Raw data of a FIFF file, read lazily through a `FiffRawSource` that seeks to the data buffers of a segment; writing with channel picks, a sample range and decimation | `mne.io.read_raw_fif()`, `Raw.save()` |
+| `read_events()`, `write_events()` and their `_fif`, `_ascii` variants | `fiff_events_io.h` | Events as `-eve.fif` files (the `FIFFB_MNE_EVENTS` block) or MNE-C text files, chosen by the file name | `mne.read_events()`, `mne.write_events()` |
+| `read_evoked()` | `fiff_evoked_io.h` | One evoked response of a FIFF file by condition, with baseline correction and projection | `mne.read_evokeds(condition=...)` |
+| `read_evokeds()`, `write_evokeds()` | `fiff_evoked_io.h` | All or selected evoked responses of a FIFF file as an `EvokedSet`, and writing one | `mne.read_evokeds()`, `mne.write_evokeds()` |
+| `read_cov()`, `write_cov()` | `fiff_cov_io.h` | A noise covariance as stored in `-cov.fif` files | `mne.read_cov()`, `mne.write_cov()` |
+| `read_dig_polhemus_isotrak()`, `read_polhemus_fastscan()`, `read_dig_captrak()`, `read_dig_egi()`, `read_dig_localite()`, `read_dig_dat()` | `fiff_montage_io.h` | A `DigMontage` from the digitizer formats of Polhemus, BrainVision CapTrak, EGI, Localite and Neuroscan | `mne.channels.read_dig_*()` |
+
 ### Data Containers
 
 | Class | Description | MNE-Python | MNE-C |
 |---|---|---|---|
-| `Raw` | Raw continuous MEG/EEG data with lazy reading, ring-buffer support, projection, and compensation | `mne.io.Raw` | `mneRawData` |
-| `Evoked` | Averaged/evoked response data (channels × time) with stimulus metadata | `mne.Evoked` | `mneEvoked` |
-| `EvokedSet` | Collection of multiple evoked data sets read from a single file | `mne.read_evokeds()` | — |
-| `Covariance` | Noise or data covariance matrix (dense or diagonal) with eigendecomposition and channel names | `mne.Covariance` | `mneCov` |
-| `Events` | Event array (sample × 3 matrix: sample, value-before, value-after) | `mne.read_events()` | — |
-| `NamedMatrix` | Matrix with labelled rows and columns, shared-data semantics | Internal | `mneNamedMatrix` |
 | `FiffSparseMatrix` | Sparse matrix in Compressed Column/Row Storage | `scipy.sparse` equivalent | `mneSparseMatrix` |
 
 ### Channel & Sensor Information
 
 | Class | Description | MNE-Python | MNE-C |
 |---|---|---|---|
-| `Info` | Complete measurement metadata: channels, sampling rate, SSP projections, CTF data, coordinate transforms, subject info, date | `mne.Info` | `mneMeasData` |
-| `InfoBase` | Lightweight base class for measurement info (channel list, bads, sampling rate) | `mne.Info` (base interface) | — |
-| `ChannelInfo` | Per-channel metadata: name, type (MEG/EEG/STIM/…), unit, calibration, location | `mne.Info['chs'][i]` | `fiffChInfo` |
-| `ChannelPosition` | Sensor position and orientation: integration-point location + two ex/ey vectors | `mne.Info['chs'][i]['loc']` | `fiffChPos` |
 
 ### Digitisation & Spatial Data
 
 | Class | Description | MNE-Python | MNE-C |
 |---|---|---|---|
-| `DigPoint` | Single digitised point: kind (cardinal/HPI/EEG/extra), ident, 3D position | `mne._fiff._digitization.DigPoint` | `fiffDigPoint` |
-| `DigPointSet` | Ordered collection of digitiser points with coordinate transform support | `mne.Info['dig']` | — |
-| `DigitizerData` | Digitiser point set with associated head-to-device transformation | `mne.Info['dig']` + transforms | — |
-| `Transform` | Rigid-body coordinate transformation (4 × 4 homogeneous matrix) between two frames | `mne.transforms.Transform` | `fiffCoordTrans` |
-| `TransformSet` | Chain of transforms (e.g., head → MRI → MNI Talairach) | `mne.transforms` collection | — |
 
 ### Calibration & Correction
 
 | Class | Description | MNE-Python | MNE-C |
 |---|---|---|---|
-| `Projection` | Signal Space Projection (SSP) operator — one projection vector with kind and description | `mne.Projection` | `mneProj` |
-| `Compensation` | CTF software gradient compensation data: compensation matrix and calibration | `mne.Info['comps']` | `mneCtfComp` |
 
 **Key utility methods on `Info`:**
 - `make_compensator()` — create a compensation matrix for a given grade
@@ -118,20 +123,17 @@ flowchart TD
 
 using namespace mne;
 
-// Open a raw FIFF file
-QFile file("sample_audvis_raw.fif");
-FiffStream::SPtr stream(new FiffStream(&file));
-Raw raw(stream);
+// Open a raw FIFF file; segments are read from it on demand
+const Raw raw = read_raw_fif("sample_audvis_raw.fif").value();
 
 // Query measurement info
-qDebug() << "Sample rate:" << raw.info.sfreq;
-qDebug() << "Channels:"   << raw.info.nchan;
-qDebug() << "Bad channels:" << raw.info.bads;
+std::println("Sample rate: {}", raw.info.sfreq);
+std::println("Channels: {}", raw.info.nchan);
 
 // Read a time window [0 s, 10 s]
 Eigen::MatrixXd data;
-Eigen::RowVectorXd times;
-raw.read_raw_segment(data, times, 0, raw.info.sfreq * 10);
+Eigen::MatrixXd times;
+raw.read_raw_segment_times(data, times, 0.0f, 10.0f);
 
 // Apply SSP projectors
 Projection::activate_projs(raw.info.projs);
@@ -141,10 +143,10 @@ Projection::make_projector(raw.info.projs, raw.info.ch_names, proj, nproj);
 data = proj * data;
 
 // Read one condition of evoked data, baseline-corrected over -200 to 0 ms
-const Evoked evoked("sample_audvis-ave.fif", "Left Auditory", {{-0.2f, 0.0f}});
+const Evoked evoked = read_evoked("sample_audvis-ave.fif", "Left Auditory", {{-0.2f, 0.0f}}).value();
 
-// Read noise covariance; throws mne::Error if the file holds none
-const Covariance cov("sample_audvis-cov.fif");
+// Read noise covariance; value() throws mne::Error if the file holds none
+const Covariance cov = read_cov("sample_audvis-cov.fif").value();
 ```
 
 ## Doxygen Reference

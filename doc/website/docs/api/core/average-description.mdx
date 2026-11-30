@@ -1,23 +1,23 @@
 ---
-id: average-category
-title: "mne::AverageCategory"
-sidebar_label: AverageCategory
-sidebar_position: 33
+id: average-description
+title: "mne::AverageDescription"
+sidebar_label: AverageDescription
+sidebar_position: 34
 ---
 
-# AverageCategory
+# AverageDescription
 
-**Namespace:** `mne` &nbsp;·&nbsp; **Library:** FIFF Library &nbsp;·&nbsp; **Source:** [`core/evoked_set.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/core/evoked_set.h)
+**Namespace:** `mne` &nbsp;·&nbsp; **Library:** Core Library &nbsp;·&nbsp; **Source:** [`core/average_description.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/core/average_description.h)
 
-`#include <mne/core/evoked_set.h>`
+`#include <mne/core/average_description.h>`
 
 ```cpp
-struct mne::AverageCategory
+struct mne::AverageDescription
 ```
 
-One averaging category in an MNE-C ave-description file: trigger logic, timing window, baseline interval and display color.
+Top-level MNE-C ave-description record: comment, category list, shared rejection limits and output file paths.
 
-Port of `aveCategRec` from MNE-C `browser_types.h`. Describes one condition the batch averager produces: which trigger event (with required previous / following events and ignore masks), the epoch time window (`tmin` / `tmax`), the optional baseline interval, and the post-processing flags (baseline correction, std-error vs. average, absolute values).
+Port of `aveDataRec` from MNE-C `browser_types.h`. Owns the list of [`AverageCategory`](/docs/api/core/average-category) entries, the shared [`RejectionParams`](/docs/api/core/rejection-params), the skew-correction flag and the I/O paths (output ave file, event source, log file) so an entire batch-averaging job can be described as one value.
 
 ```cpp title="src/examples/ex_mne_api/main.cpp"
 // An MNE-C averaging description (mne_process_raw --ave), parsed and run on the raw recording
@@ -57,7 +57,8 @@ const EvokedSet averages = EvokedSet::computeAverages(raw, *averaging, events.ev
 
 MNE library: BEM surfaces, surface projection, ICP, source spaces and epochs.
 
-````cpp title="src/examples/ex_mne_api/main.cpp, line 546"
+````cpp title="src/examples/ex_mne_api/main.cpp, line 549"
+               "    }\n"
                "}\n");
 descFile.close();
 const std::optional<AverageDescription> averaging = MNEDescriptionParser::read_average(aveDesc.toStdU16String());
@@ -74,8 +75,3 @@ ok &= expect(averaged && averages.evoked[0].nave == 6 && averages.evoked[0].data
 ## Authors of this file
 
 - Christoph Dinh &lt;christoph.dinh@mne-cpp.org&gt;
-- Matti Hamalainen &lt;msh@nmr.mgh.harvard.edu&gt;
-- Florian Schlembach &lt;fschlembach@web.de&gt;
-- Lorenz Esch &lt;lorenz.esch@tu-ilmenau.de&gt;
-- Gabriel Motta &lt;gabrielbenmotta@gmail.com&gt;
-- Juan GPC &lt;jgarciaprieto@mgh.harvard.edu&gt;

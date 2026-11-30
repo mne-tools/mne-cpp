@@ -12,7 +12,7 @@ FIFF library: measurement info, channels, digitizer, transforms, projectors, cov
 
 <ExampleFacts name="ex_fiff_api" />
 
-**Libraries:** [Visualization](../../api/viz/index.mdx), [FIFF I/O](../../api/fiff/index.mdx)
+**Libraries:** [Visualization](../../api/viz/index.mdx), [FIFF I/O](../../api/fiff/index.mdx), [Data Model](../../api/core/index.mdx)
 
 ## What it demonstrates
 
@@ -48,41 +48,41 @@ The documented classes this example uses most:
 | Class | Library |
 |---|---|
 | [`Color`](../../api/viz/color.mdx) | Visualization |
-| [`Transform`](../../api/fiff/fiff-coord-trans.mdx) | FIFF I/O |
 | [`FiffStream`](../../api/fiff/fiff-stream.mdx) | FIFF I/O |
 | [`MeshFactory`](../../api/viz/mesh-factory.mdx) | Visualization |
-| [`Info`](../../api/fiff/fiff-info.mdx) | FIFF I/O |
-| [`Projection`](../../api/fiff/fiff-proj.mdx) | FIFF I/O |
-| [`Annotations`](../../api/fiff/fiff-annotations.mdx) | FIFF I/O |
-| [`ChannelInfo`](../../api/fiff/fiff-ch-info.mdx) | FIFF I/O |
+| [`Transform`](../../api/core/transform.mdx) | Data Model |
+| [`Info`](../../api/core/info.mdx) | Data Model |
+| [`Projection`](../../api/core/projection.mdx) | Data Model |
+| [`Annotations`](../../api/core/annotations.mdx) | Data Model |
+| [`ChannelInfo`](../../api/core/channel-info.mdx) | Data Model |
 
 ## Used in the API reference
 
 - [Error](../../api/base/error.mdx)
 - [Expected](../../api/base/expected.mdx)
-- [AnnotationEventUtils](../../api/fiff/fiff-annotation-event-utils.mdx)
-- [Annotation](../../api/fiff/fiff-annotation.mdx)
-- [Annotations](../../api/fiff/fiff-annotations.mdx)
-- [ChannelInfo](../../api/fiff/fiff-ch-info.mdx)
-- [ChannelPosition](../../api/fiff/fiff-ch-pos.mdx)
-- [TransformSet](../../api/fiff/fiff-coord-trans-set.mdx)
-- [Transform](../../api/fiff/fiff-coord-trans.mdx)
-- [Covariance](../../api/fiff/fiff-cov.mdx)
-- [DigMontage](../../api/fiff/fiff-dig-montage.mdx)
-- [DigPointSet](../../api/fiff/fiff-dig-point-set.mdx)
-- [DigPoint](../../api/fiff/fiff-dig-point.mdx)
-- [DigitizerData](../../api/fiff/fiff-digitizer-data.mdx)
+- [AnnotationEventUtils](../../api/core/annotation-event-utils.mdx)
+- [Annotation](../../api/core/annotation.mdx)
+- [Annotations](../../api/core/annotations.mdx)
+- [ChannelInfo](../../api/core/channel-info.mdx)
+- [ChannelPosition](../../api/core/channel-position.mdx)
+- [Covariance](../../api/core/covariance.mdx)
+- [DigMontage](../../api/core/dig-montage.mdx)
+- [DigPointSet](../../api/core/dig-point-set.mdx)
+- [DigPoint](../../api/core/dig-point.mdx)
+- [DigitizerData](../../api/core/digitizer-data.mdx)
+- [Events](../../api/core/events.mdx)
+- [EvokedSet](../../api/core/evoked-set.mdx)
+- [Evoked](../../api/core/evoked.mdx)
+- [InfoBase](../../api/core/info-base.mdx)
+- [Info](../../api/core/info.mdx)
+- [NamedMatrix](../../api/core/named-matrix.mdx)
+- [Projection](../../api/core/projection.mdx)
+- [TransformSet](../../api/core/transform-set.mdx)
+- [Transform](../../api/core/transform.mdx)
 - [FiffDirNode](../../api/fiff/fiff-dir-node.mdx)
-- [Events](../../api/fiff/fiff-events.mdx)
-- [EvokedSet](../../api/fiff/fiff-evoked-set.mdx)
-- [Evoked](../../api/fiff/fiff-evoked.mdx)
 - [FiffExplain](../../api/fiff/fiff-explain.mdx)
 - [FiffId](../../api/fiff/fiff-id.mdx)
-- [InfoBase](../../api/fiff/fiff-info-base.mdx)
-- [Info](../../api/fiff/fiff-info.mdx)
 - [FiffIO](../../api/fiff/fiff-io.mdx)
-- [NamedMatrix](../../api/fiff/fiff-named-matrix.mdx)
-- [Projection](../../api/fiff/fiff-proj.mdx)
 - [FiffSparseMatrix](../../api/fiff/fiff-sparse-matrix.mdx)
 - [FiffStream](../../api/fiff/fiff-stream.mdx)
 - [FiffTag](../../api/fiff/fiff-tag.mdx)
@@ -124,13 +124,16 @@ The documented classes this example uses most:
 #include <mne/core/transform.h>
 #include <mne/core/transform_set.h>
 #include <mne/core/covariance.h>
+#include <mne/fiff/fiff_cov_io.h>
 #include <mne/fiff/fiff_montage_io.h>
 #include <mne/core/dig_point_set.h>
 #include <mne/core/digitizer_data.h>
 #include <mne/fiff/fiff_dir_node.h>
 #include <mne/core/events.h>
+#include <mne/fiff/fiff_events_io.h>
 #include <mne/fiff/fiff_explain.h>
 #include <mne/core/evoked_set.h>
+#include <mne/fiff/fiff_evoked_io.h>
 #include <mne/fiff/fiff_id.h>
 #include <mne/core/info.h>
 #include <mne/fiff/fiff_io.h>
@@ -147,6 +150,9 @@ The documented classes this example uses most:
 #include <mne/viz/figures/figure_writer.h>
 #include <mne/viz/figures/font_library.h>
 #include <mne/viz/figures/font_text_metrics.h>
+#include <mne/fiff/fiff_trans_io.h>
+#include <mne/fiff/fiff_annotations_io.h>
+#include <mne/fiff/fiff_raw_io.h>
 
 //=============================================================================================================
 // QT INCLUDES
@@ -326,8 +332,8 @@ int main(int argc, char* argv[])
     bool ok = tmp.isValid();
 
     //! [fiff_info_usage]
-    Raw raw((dir + "/sample_audvis_trunc_raw.fif").toStdString()); // reads the measurement info, raw data is read on demand
-    const Info& info = raw.info;                                       // channels, sampling rate, bads, projectors, digitizer, transforms
+    Raw raw = read_raw_fif((dir + "/sample_audvis_trunc_raw.fif").toStdString()).value(); // reads the measurement info, raw data is read on demand
+    const Info& info = raw.info;                                                          // channels, sampling rate, bads, projectors, digitizer, transforms
     const ChannelInfo& first = info.chs[0];
     const RowVectorXi megPicks = info.pick_types(true, false, false, {}, info.bads); // good MEG channels
     //! [fiff_info_usage]
@@ -357,29 +363,29 @@ int main(int argc, char* argv[])
 
     //! [fiff_coord_trans_usage]
     const std::filesystem::path trans = (dir + "/all-trans.fif").toStdU16String();
-    const Transform headToMri(trans, FIFFV_COORD_HEAD, FIFFV_COORD_MRI); // throws mne::Error if it is missing
-    const Transform devHead = info.dev_head_t;                           // device -> head, from the measurement info
+    const mne::Transform headToMri = read_trans(trans, FIFFV_COORD_HEAD, FIFFV_COORD_MRI).value(); // throws mne::Error if it is missing
+    const mne::Transform devHead = info.dev_head_t;                                                // device -> head, from the measurement info
     float r[3] = {0.0f, 0.0f, 0.0f};
-    Transform::apply_trans(r, devHead, true); // the device origin in head coordinates
+    mne::Transform::apply_trans(r, devHead, true); // the device origin in head coordinates
     //! [fiff_coord_trans_usage]
     //! [expected_usage]
-    if (auto mriToDevice = read_trans(trans, FIFFV_COORD_MRI, FIFFV_COORD_DEVICE)) {
+    if (auto mriToDevice = mne::read_trans(trans, FIFFV_COORD_MRI, FIFFV_COORD_DEVICE)) {
         ok = false; // all-trans.fif holds no MRI -> device transform
     } else {
         std::println("  ok   {}", mriToDevice.error().what()); // No MRI (surface RAS) -> MEG device coordinate transform in ...
     }
     //! [expected_usage]
-    const Transform back = devHead.inverted();
+    const mne::Transform back = devHead.inverted();
     // mne.read_trans: 1 -> 4 ... ; info["dev_head_t"] translation (-0.006129, 0.000064, 0.064742) m
     ok &= expect(devHead.from == FIFFV_COORD_DEVICE && devHead.to == FIFFV_COORD_HEAD && (Vector3f(r[0], r[1], r[2]) - Vector3f(-0.006129f, 0.000064f, 0.064742f)).norm() < 1e-6f && (back.trans * devHead.trans).isIdentity(1e-5f) && headToMri.from == FIFFV_COORD_HEAD && headToMri.to == FIFFV_COORD_MRI,
-                 "Transform: device origin maps to (-6.13, 0.06, 64.74) mm in head coordinates");
+                 "mne::Transform: device origin maps to (-6.13, 0.06, 64.74) mm in head coordinates");
 
     //! [fiff_coord_trans_set_usage]
     // Head -> MRI -> RAS -> MNI Talairach -> Talairach, as mne_analyze reports a picked location
     TransformSet chain;
-    chain.read((dir + "/../../subjects/sample/mri/brain-neuromag/sets/COR.fif").toStdString()); // surface RAS -> RAS of the MRI set
-    chain.read((dir + "/all-trans.fif").toStdString());                                         // the coregistration, head -> MRI
-    chain.addTalairach(MNE_TALAIRACH_XFM);                                                      // the subject's mri/transforms/talairach.xfm
+    read_trans_chain((dir + "/../../subjects/sample/mri/brain-neuromag/sets/COR.fif").toStdString(), chain); // surface RAS -> RAS of the MRI set
+    read_trans_chain((dir + "/all-trans.fif").toStdString(), chain);                                         // the coregistration, head -> MRI
+    chain.addTalairach(read_mni_transform(MNE_TALAIRACH_XFM));                                               // the subject's mri/transforms/talairach.xfm
     MatrixX3f headPoints(1, 3);
     headPoints << 0.03f, -0.02f, 0.12f;
     const MatrixX3f mni = chain.headToMni(headPoints);
@@ -398,7 +404,7 @@ int main(int argc, char* argv[])
                  "Projection/NamedMatrix: PCA-v1 is 1 x 102 and inactive until activated");
 
     //! [fiff_cov_usage]
-    Covariance cov((dir + "/sample_audvis-cov.fif").toStdString());
+    Covariance cov = read_cov((dir + "/sample_audvis-cov.fif").toStdString()).value();
     const Covariance megCov = cov.pick_channels(StringList(info.ch_names.begin() + 0, info.ch_names.begin() + 0 + 306), cov.bads); // good MEG channels only
     //! [fiff_cov_usage]
     // mne.read_cov: dim 366, nfree 15972, 2 bads, 4 projectors, C[0, 0] = 2.272355891906954e-23
@@ -408,8 +414,8 @@ int main(int argc, char* argv[])
     //! [fiff_events_usage]
     const Events events = Events::find_events(raw, "STI 014").value(); // rising edges, like mne.find_events
     const std::string eventPath = tmp.filePath("sample-eve.fif").toStdString();
-    const bool eventsWritten = events.write(eventPath).has_value();
-    Events eventsBack(eventPath); // mne.read_events reads this file too
+    const bool eventsWritten = write_events(eventPath, events).has_value();
+    const Events eventsBack = read_events(eventPath).value(); // mne.read_events reads this file too
     //! [fiff_events_usage]
     // mne.find_events(raw, "STI 014"): 25 events, first [13988, 0, 2], [14172, 0, 3], [14385, 0, 1]
     ok &= expect(events.num_events() == 25 && events.events.row(0) == RowVector3i(13988, 0, 2) && events.events.row(2) == RowVector3i(14385, 0, 1) && eventsWritten && eventsBack.events == events.events,
@@ -420,7 +426,7 @@ int main(int argc, char* argv[])
     Annotations annotations = annotations_from_events(firstThree, info.sfreq, {{1, "auditory/left"}, {2, "auditory/right"}}, raw.first_samp);
     annotations.append(0.5, 1.0, "BAD_blink"); // onset s, duration s, description
     const std::filesystem::path csv = tmp.filePath("annot.csv").toStdString();
-    const bool annotationsWritten = annotations.write(csv).has_value();
+    const bool annotationsWritten = write_annotations(csv, annotations).has_value();
     const Annotations annotationsBack = read_annotations(csv).value(); // value() throws mne::Error
     const MatrixXi eventsAgain = events_from_annotations(annotationsBack.select("auditory"), info.sfreq, {{"auditory/left", 1}, {"auditory/right", 2}}, raw.first_samp);
     //! [fiff_annotations_usage]
@@ -429,7 +435,7 @@ int main(int argc, char* argv[])
                  "Annotations: events become onsets in seconds and back, with descriptions as codes");
 
     //! [fiff_evoked_set_usage]
-    EvokedSet evokedSet((dir + "/sample_audvis-ave.fif").toStdU16String()); // all conditions of an -ave.fif file
+    EvokedSet evokedSet = read_evokeds((dir + "/sample_audvis-ave.fif").toStdU16String()).value(); // all conditions of an -ave.fif file
     const Evoked& leftAuditory = evokedSet.evoked[0];
     //! [fiff_evoked_set_usage]
     // mne.read_evokeds: 4 conditions, "Left Auditory" nave 55, 376 x 421 samples starting at -0.1998 s

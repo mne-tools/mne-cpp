@@ -37,9 +37,9 @@ Uses the first good channel with kind == FIFFV_ECG_CH; without one, the mean of 
 **Parameters:**
 
 - **matData** : *const Eigen::MatrixXd &*
-  Raw data matrix (n_channels × n_samples), calibrated (SI units).
+  [`Raw`](/docs/api/core/raw) data matrix (n_channels × n_samples), calibrated (SI units).
 
-- **fiffInfo** : *const [Info](/docs/api/fiff/fiff-info) &*
+- **fiffInfo** : *const [Info](/docs/api/core/info) &*
   Measurement info (channel kinds, names).
 
 - **dSFreq** : *double*
@@ -63,9 +63,9 @@ Of the good channels with kind == FIFFV_EOG_CH, the one with the most 2-45 Hz en
 **Parameters:**
 
 - **matData** : *const Eigen::MatrixXd &*
-  Raw data matrix (n_channels × n_samples), calibrated (SI units).
+  [`Raw`](/docs/api/core/raw) data matrix (n_channels × n_samples), calibrated (SI units).
 
-- **fiffInfo** : *const [Info](/docs/api/fiff/fiff-info) &*
+- **fiffInfo** : *const [Info](/docs/api/core/info) &*
   Measurement info.
 
 - **dSFreq** : *double*
@@ -89,9 +89,9 @@ Returns the info projectors followed by the new ones ("ECG-...").
 **Parameters:**
 
 - **matData** : *const Eigen::MatrixXd &*
-  Raw data (n_channels × n_samples), calibrated (SI units).
+  [`Raw`](/docs/api/core/raw) data (n_channels × n_samples), calibrated (SI units).
 
-- **fiffInfo** : *const [Info](/docs/api/fiff/fiff-info) &*
+- **fiffInfo** : *const [Info](/docs/api/core/info) &*
   Measurement info including its projectors.
 
 - **dSFreq** : *double*
@@ -105,7 +105,7 @@ Returns the info projectors followed by the new ones ("ECG-...").
 
 **Returns:**
 
-- *std::vector&lt; [Projection](/docs/api/fiff/fiff-proj) &gt;* — The projectors, or only the info projectors if no event or epoch survives.
+- *std::vector&lt; [Projection](/docs/api/core/projection) &gt;* — The projectors, or only the info projectors if no event or epoch survives.
 
 ---
 
@@ -116,9 +116,9 @@ SSP projectors for blink artifacts as mne.preprocessing.compute_proj_eog does (s
 **Parameters:**
 
 - **matData** : *const Eigen::MatrixXd &*
-  Raw data (n_channels × n_samples), calibrated (SI units).
+  [`Raw`](/docs/api/core/raw) data (n_channels × n_samples), calibrated (SI units).
 
-- **fiffInfo** : *const [Info](/docs/api/fiff/fiff-info) &*
+- **fiffInfo** : *const [Info](/docs/api/core/info) &*
   Measurement info including its projectors.
 
 - **dSFreq** : *double*
@@ -132,7 +132,7 @@ SSP projectors for blink artifacts as mne.preprocessing.compute_proj_eog does (s
 
 **Returns:**
 
-- *std::vector&lt; [Projection](/docs/api/fiff/fiff-proj) &gt;* — The projectors, or only the info projectors if no event or epoch survives.
+- *std::vector&lt; [Projection](/docs/api/core/projection) &gt;* — The projectors, or only the info projectors if no event or epoch survives.
 
 ---
 

@@ -15,11 +15,11 @@ sidebar_position: 44
 class mne::MNEProjItem
 ```
 
-A single SSP (Signal-Space Projection) item.
+A single SSP (Signal-Space [`Projection`](/docs/api/core/projection)) item.
 
 [`MNEProjItem`](/docs/api/mne/mne-proj-item) holds one linear projection operator consisting of a set of projection vectors (stored as an [`MNENamedMatrix`](/docs/api/mne/mne-named-matrix)), together with metadata such as the projection kind, a human-readable description, and flags indicating whether the item is currently active and which channel types (MEG / EEG) it covers.
 
-Projection items are aggregated by [`MNEProjOp`](/docs/api/mne/mne-proj-op) to form the complete SSP operator that is applied during inverse computations and dipole fitting.
+[`Projection`](/docs/api/core/projection) items are aggregated by [`MNEProjOp`](/docs/api/mne/mne-proj-op) to form the complete SSP operator that is applied during inverse computations and dipole fitting.
 
 ```cpp title="src/examples/ex_mne_api/main.cpp"
 // MNE-C style reader: buffer directory, channel selection, projection and overlap-add filter
@@ -100,7 +100,7 @@ Iterates over `list` and checks if any channel name matches a column in the proj
 
 MNE library: BEM surfaces, surface projection, ICP, source spaces and epochs.
 
-````cpp title="src/examples/ex_mne_api/main.cpp, line 467"
+````cpp title="src/examples/ex_mne_api/main.cpp, line 471"
 std::unique_ptr<MNEProjOp> proj = MNEProjOp::make_projection({rawFile.fileName().toStdU16String()}, rawInfo.chInfo).value();
 proj->assign_channels(mneRaw->ch_names);
 const bool compiled = proj->make_proj();

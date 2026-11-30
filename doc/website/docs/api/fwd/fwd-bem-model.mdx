@@ -25,12 +25,12 @@ Layered triangulated volume-conductor model (scalp/skull/inner-skull surfaces, p
 
 Holds the BEM model surfaces, conductivity parameters and the pre-inverted potential-solution matrix consumed by the dipole loop. Surfaces are stored from outermost (scalp) to innermost (inner skull) and owned by this object; the solution matrix is built once by `fwd_bem_compute_solution` and then re-used for every source.
 
-Refactored from the MNE-C `fwdBemModel` / `fwdBemModelRec` struct (``fwd_types.h``). Raw C-style arrays were replaced with Eigen types; surface ownership is managed through `std::unique_ptr`.
+Refactored from the MNE-C `fwdBemModel` / `fwdBemModelRec` struct (``fwd_types.h``). [`Raw`](/docs/api/core/raw) C-style arrays were replaced with Eigen types; surface ownership is managed through `std::unique_ptr`.
 
 ```cpp title="src/examples/ex_fwd_api/main.cpp"
 auto bem = FwdBemModel::fwd_bem_load_homog_surface((data + "/subjects/sample/bem/sample-5120-bem.fif").toStdU16String());
 bem->fwd_bem_load_recompute_solution((data + "/subjects/sample/bem/sample-5120-bem-sol.fif").toStdU16String(), FWD_BEM_LINEAR_COLL, 0);
-bem->fwd_bem_set_head_mri_t(Transform((data + "/MEG/sample/all-trans.fif").toStdU16String(), FIFFV_COORD_MRI, FIFFV_COORD_HEAD));
+bem->fwd_bem_set_head_mri_t(read_trans((data + "/MEG/sample/all-trans.fif").toStdU16String(), FIFFV_COORD_MRI, FIFFV_COORD_HEAD).value());
 bem->fwd_bem_specify_coils(coils.get()); // stores a FwdBemSolution per coil set in coils->user_data
 VectorXf B(coils->ncoil());
 FwdBemModel::fwd_bem_field(rd, Q, *coils, B, bem.get()); // T per A m
@@ -105,7 +105,7 @@ Set the Head-to-MRI coordinate transform for this BEM model.
 
 **Parameters:**
 
-- **t** : *const [Transform](/docs/api/fiff/fiff-coord-trans) &*
+- **t** : *const [Transform](/docs/api/core/transform) &*
   The head-to-MRI coordinate transformation.
 
 **Returns:**
@@ -479,10 +479,10 @@ Compute the MEG forward solution for one or more source spaces.
 - **use_threads** : *bool*
   If true, parallelize across source spaces.
 
-- **resp** : *[NamedMatrix](/docs/api/fiff/fiff-named-matrix) &*
+- **resp** : *[NamedMatrix](/docs/api/core/named-matrix) &*
   Forward solution matrix.
 
-- **resp_grad** : *[NamedMatrix](/docs/api/fiff/fiff-named-matrix) &*
+- **resp_grad** : *[NamedMatrix](/docs/api/core/named-matrix) &*
   Gradient forward solution matrix.
 
 - **bDoGRad** : *bool*
@@ -515,10 +515,10 @@ Compute the EEG forward solution for one or more source spaces.
 - **use_threads** : *bool*
   If true, parallelize across source spaces.
 
-- **resp** : *[NamedMatrix](/docs/api/fiff/fiff-named-matrix) &*
+- **resp** : *[NamedMatrix](/docs/api/core/named-matrix) &*
   Forward solution matrix.
 
-- **resp_grad** : *[NamedMatrix](/docs/api/fiff/fiff-named-matrix) &*
+- **resp_grad** : *[NamedMatrix](/docs/api/core/named-matrix) &*
   Gradient forward solution matrix.
 
 - **bDoGrad** : *bool*
@@ -1446,10 +1446,10 @@ Returns one row per cardinal dipole direction (x, y, z).
 
 Forward library: coil definitions, BEM and sphere models, field maps and forward solutions.
 
-````cpp title="src/examples/ex_fwd_api/main.cpp, line 317"
+````cpp title="src/examples/ex_fwd_api/main.cpp, line 319"
 auto bem = FwdBemModel::fwd_bem_load_homog_surface((data + "/subjects/sample/bem/sample-5120-bem.fif").toStdU16String());
 bem->fwd_bem_load_recompute_solution((data + "/subjects/sample/bem/sample-5120-bem-sol.fif").toStdU16String(), FWD_BEM_LINEAR_COLL, 0);
-bem->fwd_bem_set_head_mri_t(Transform((data + "/MEG/sample/all-trans.fif").toStdU16String(), FIFFV_COORD_MRI, FIFFV_COORD_HEAD));
+bem->fwd_bem_set_head_mri_t(read_trans((data + "/MEG/sample/all-trans.fif").toStdU16String(), FIFFV_COORD_MRI, FIFFV_COORD_HEAD).value());
 bem->fwd_bem_specify_coils(coils.get()); // stores a FwdBemSolution per coil set in coils->user_data
 VectorXf B(coils->ncoil());
 FwdBemModel::fwd_bem_field(rd, Q, *coils, B, bem.get()); // T per A m

@@ -83,7 +83,7 @@ For each epoch (data matrix), applies the minimum norm inverse and returns a lis
 ### apply_inverse_raw(raw, inverse, lambda2, method, from, to, pickNormal)
 
 ```cpp
-[InvSourceEstimate](/docs/api/inv/inv-source-estimate) apply_inverse_raw(const [Raw](/docs/api/fiff/fiff-raw-data) & raw, const [MNEInverseOperator](/docs/api/mne/mne-inverse-operator) & inverse, float lambda2, std::string_view method, int from, int to, bool pickNormal);
+[InvSourceEstimate](/docs/api/inv/inv-source-estimate) apply_inverse_raw(const [Raw](/docs/api/core/raw) & raw, const [MNEInverseOperator](/docs/api/mne/mne-inverse-operator) & inverse, float lambda2, std::string_view method, int from, int to, bool pickNormal);
 ```
 
 Apply inverse operator to raw data.
@@ -92,8 +92,8 @@ Reads the requested range and applies the inverse operator with nave = 1. Equiva
 
 **Parameters:**
 
-- **raw** : *const [Raw](/docs/api/fiff/fiff-raw-data) &*
-  Raw data object.
+- **raw** : *const [Raw](/docs/api/core/raw) &*
+  [`Raw`](/docs/api/core/raw) data object.
 
 - **inverse** : *const [MNEInverseOperator](/docs/api/mne/mne-inverse-operator) &*
   Pre-computed inverse operator.
@@ -122,7 +122,7 @@ Reads the requested range and applies the inverse operator with nave = 1. Equiva
 ### apply_forward(fwd, stc, info)
 
 ```cpp
-[Evoked](/docs/api/fiff/fiff-evoked) apply_forward(const [MNEForwardSolution](/docs/api/mne/mne-forward-solution) & fwd, const [InvSourceEstimate](/docs/api/inv/inv-source-estimate) & stc, const [Info](/docs/api/fiff/fiff-info) & info);
+[Evoked](/docs/api/core/evoked) apply_forward(const [MNEForwardSolution](/docs/api/mne/mne-forward-solution) & fwd, const [InvSourceEstimate](/docs/api/inv/inv-source-estimate) & stc, const [Info](/docs/api/core/info) & info);
 ```
 
 Project a source estimate to the sensors, as `mne.apply_forward`.
@@ -137,19 +137,19 @@ A free-orientation forward is first converted to fixed orientation along the (pa
 - **stc** : *const [InvSourceEstimate](/docs/api/inv/inv-source-estimate) &*
   Source estimate with one row per source.
 
-- **info** : *const [Info](/docs/api/fiff/fiff-info) &*
+- **info** : *const [Info](/docs/api/core/info) &*
   Measurement info supplying the channel descriptions.
 
 **Returns:**
 
-- *[Evoked](/docs/api/fiff/fiff-evoked)* — Simulated evoked data, empty on error.
+- *[Evoked](/docs/api/core/evoked)* — Simulated evoked data, empty on error.
 
 ---
 
 ### estimate_snr(evoked, inverse)
 
 ```cpp
-std::pair< Eigen::VectorXd, Eigen::VectorXd > estimate_snr(const [Evoked](/docs/api/fiff/fiff-evoked) & evoked, const [MNEInverseOperator](/docs/api/mne/mne-inverse-operator) & inverse);
+std::pair< Eigen::VectorXd, Eigen::VectorXd > estimate_snr(const [Evoked](/docs/api/core/evoked) & evoked, const [MNEInverseOperator](/docs/api/mne/mne-inverse-operator) & inverse);
 ```
 
 Estimate the SNR of evoked data as a function of time.
@@ -158,8 +158,8 @@ Equivalent of MNE-Python's mne.minimum_norm.estimate_snr(): `snr` is the global 
 
 **Parameters:**
 
-- **evoked** : *const [Evoked](/docs/api/fiff/fiff-evoked) &*
-  Evoked data.
+- **evoked** : *const [Evoked](/docs/api/core/evoked) &*
+  [`Evoked`](/docs/api/core/evoked) data.
 
 - **inverse** : *const [MNEInverseOperator](/docs/api/mne/mne-inverse-operator) &*
   Inverse operator.
@@ -173,7 +173,7 @@ Equivalent of MNE-Python's mne.minimum_norm.estimate_snr(): `snr` is the global 
 ### compute_whitener(noiseCov, rank)
 
 ```cpp
-std::pair< Eigen::MatrixXd, int > compute_whitener(const [Covariance](/docs/api/fiff/fiff-cov) & noiseCov, int rank);
+std::pair< Eigen::MatrixXd, int > compute_whitener(const [Covariance](/docs/api/core/covariance) & noiseCov, int rank);
 ```
 
 Compute whitening matrix from a noise covariance.
@@ -182,7 +182,7 @@ Returns a whitening matrix W such that W * data has identity covariance. Matches
 
 **Parameters:**
 
-- **noiseCov** : *const [Covariance](/docs/api/fiff/fiff-cov) &*
+- **noiseCov** : *const [Covariance](/docs/api/core/covariance) &*
   Noise covariance matrix.
 
 - **rank** : *int*

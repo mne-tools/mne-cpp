@@ -196,7 +196,7 @@ Returns the number of stored hemispheres 0, 1 or 2.
 - **dest** : *mne::fiff_int_t*
   destination check code.
 
-- **trans** : *[Transform](/docs/api/fiff/fiff-coord-trans) &*
+- **trans** : *[Transform](/docs/api/core/transform) &*
   transformation information.
 
 **Returns:**
@@ -398,7 +398,7 @@ Reads the source spaces from an open FIFF stream.
 
 Average a raw recording and compute an MNE, dSPM or sLORETA estimate with a parcellation-clustered forward solution.
 
-````cpp title="src/examples/ex_clustered_inverse_mne_raw/main.cpp, line 96"
+````cpp title="src/examples/ex_clustered_inverse_mne_raw/main.cpp, line 99"
  *
  * @return One list of vertices per source of the hemisphere.
  */
@@ -419,7 +419,7 @@ std::vector<Eigen::VectorXi> sourceVertices(const MNESourceSpaces& src, int hemi
 
 Compute a clustered MNE, dSPM or sLORETA estimate of the sample evoked response and show it on the cortex with Disp3D.
 
-````cpp title="src/examples/ex_disp_3D/main.cpp, line 100"
+````cpp title="src/examples/ex_disp_3D/main.cpp, line 103"
  *
  * @return One list of vertices per source of the hemisphere.
  */
@@ -440,7 +440,7 @@ std::vector<Eigen::VectorXi> sourceVertices(const MNESourceSpaces& src, int hemi
 
 Average epochs of a raw recording and compute an MNE, dSPM or sLORETA source estimate of the response.
 
-````cpp title="src/examples/ex_inverse_mne_raw/main.cpp, line 95"
+````cpp title="src/examples/ex_inverse_mne_raw/main.cpp, line 98"
  *
  * @return One list of vertices per source of the hemisphere.
  */

@@ -45,7 +45,7 @@ Compute DICS beamformer spatial filters for one or more frequencies.
 
 **Parameters:**
 
-- **info** : *const [Info](/docs/api/fiff/fiff-info) &*
+- **info** : *const [Info](/docs/api/core/info) &*
   Measurement info.
 
 - **forward** : *const [MNEForwardSolution](/docs/api/mne/mne-forward-solution) &*
@@ -63,7 +63,7 @@ Compute DICS beamformer spatial filters for one or more frequencies.
 - **realFilter** : *bool*
   If true, take real part of CSD before computing filter (default true).
 
-- **noiseCov** : *const [Covariance](/docs/api/fiff/fiff-cov) &*
+- **noiseCov** : *const [Covariance](/docs/api/core/covariance) &*
   Noise covariance for whitening. If empty, identity whitening.
 
 - **pickOri** : *BeamformerPickOri*
@@ -176,7 +176,7 @@ Apply DICS beamformer to each epoch in a list.
 
 Inverse library: LCMV and DICS beamformers and the RAP-MUSIC family of dipole scanners.
 
-````cpp title="src/examples/ex_inv_beamformer/main.cpp, line 380"
+````cpp title="src/examples/ex_inv_beamformer/main.cpp, line 382"
 // A single real cross-spectral density at 10 Hz equal to the data covariance gives the LCMV power.
 const VectorXd frequencies = VectorXd::Constant(1, 10.0);
 const InvBeamformer dics = InvDICS::makeDICS(info, fwd, {dataCov.data}, frequencies, 0.05, true, noiseCov,

@@ -12,7 +12,7 @@ Compute the MEG/EEG forward solution of the sample subject from its BEM, source 
 
 <ExampleFacts name="ex_compute_forward" />
 
-**Libraries:** [Forward](../../api/fwd/index.mdx), [Visualization](../../api/viz/index.mdx), [FreeSurfer](../../api/fs/index.mdx), [MNE Core](../../api/mne/index.mdx), [FIFF I/O](../../api/fiff/index.mdx), [Base](../../api/base/index.mdx)
+**Libraries:** [Forward](../../api/fwd/index.mdx), [Visualization](../../api/viz/index.mdx), [FreeSurfer](../../api/fs/index.mdx), [MNE Core](../../api/mne/index.mdx), [FIFF I/O](../../api/fiff/index.mdx), [Data Model](../../api/core/index.mdx), [Base](../../api/base/index.mdx)
 
 ## Results
 
@@ -54,7 +54,7 @@ The documented classes this example uses most:
 
 ## Used in the API reference
 
-- [ChannelInfo](../../api/fiff/fiff-ch-info.mdx)
+- [ChannelInfo](../../api/core/channel-info.mdx)
 - [ComputeFwdSettings](../../api/fwd/compute-fwd-settings.mdx)
 - [ComputeFwd](../../api/fwd/compute-fwd.mdx)
 - [MNEHemisphere](../../api/mne/mne-hemisphere.mdx)
@@ -106,6 +106,7 @@ The documented classes this example uses most:
 #include <mne/viz/figures/font_library.h>
 #include <mne/viz/figures/font_text_metrics.h>
 #include <mne/viz/figures/topo_map_figure.h>
+#include <mne/fiff/fiff_raw_io.h>
 
 //=============================================================================================================
 // QT INCLUDES
@@ -479,7 +480,7 @@ void write_dipole_field_figure(const MNEForwardSolution& fwd, const Info& info)
     float radius = 0.0f;
     const Vector3f originHead = viz::SensorFieldMapper::fitSphereOrigin(info, &radius);
     float origin[3] = {originHead.x(), originHead.y(), originHead.z()};
-    Transform::apply_trans(origin, info.dev_head_t.inverted(), true);
+    mne::Transform::apply_trans(origin, info.dev_head_t.inverted(), true);
     const Vector3d originDevice(origin[0], origin[1], origin[2]);
     const viz::FontTextMetrics metrics(viz::FontLibrary::shared());
     const viz::Font font{"", 0.0, 13.0};
@@ -571,10 +572,10 @@ int main(int argc, char* argv[])
 
     // bring in dev_head transformation and Info
     // Init data loading and writing
-    Raw raw(pSettings->measname);
+    Raw raw = read_raw_fif(pSettings->measname).value();
     std::shared_ptr<Info> pInfo = std::make_shared<Info>(raw.info);
 
-    Transform meg_head_t = pInfo->dev_head_t;
+    mne::Transform meg_head_t = pInfo->dev_head_t;
 
     pSettings->meg_head_t = meg_head_t;
     pSettings->pInfo = pInfo;

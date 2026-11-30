@@ -12,7 +12,7 @@ Compute a clustered MNE, dSPM or sLORETA estimate of the sample evoked response 
 
 <ExampleFacts name="ex_disp_3D" />
 
-**Libraries:** [Inverse](../../api/inv/index.mdx), [Visualization (Qt)](../../api/viz-qt/index.mdx), [Visualization](../../api/viz/index.mdx), [FreeSurfer](../../api/fs/index.mdx), [MNE Core](../../api/mne/index.mdx), [FIFF I/O](../../api/fiff/index.mdx), [Base](../../api/base/index.mdx)
+**Libraries:** [Inverse](../../api/inv/index.mdx), [Visualization (Qt)](../../api/viz-qt/index.mdx), [Visualization](../../api/viz/index.mdx), [FreeSurfer](../../api/fs/index.mdx), [MNE Core](../../api/mne/index.mdx), [FIFF I/O](../../api/fiff/index.mdx), [Data Model](../../api/core/index.mdx), [Base](../../api/base/index.mdx)
 
 ## What it demonstrates
 
@@ -67,7 +67,7 @@ The documented classes this example uses most:
 
 ## Used in the API reference
 
-- [DigPointSet](../../api/fiff/fiff-dig-point-set.mdx)
+- [DigPointSet](../../api/core/dig-point-set.mdx)
 - [MNEBem](../../api/mne/mne-bem.mdx)
 - [MNESourceSpaces](../../api/mne/mne-source-spaces.mdx)
 - [GradientStop](../../api/viz/gradient-stop.mdx)
@@ -128,6 +128,9 @@ The documented classes this example uses most:
 #include <mne/inv/minimum_norm/inv_minimum_norm.h>
 
 #include <mne/base/log.h>
+#include <mne/fiff/fiff_dig_io.h>
+#include <mne/fiff/fiff_evoked_io.h>
+#include <mne/fiff/fiff_cov_io.h>
 
 //=============================================================================================================
 // QT INCLUDES
@@ -526,7 +529,7 @@ int main(int argc, char* argv[])
 
     // Load data
     InvSourceEstimate sourceEstimate;
-    Evoked evoked(parser.value(evokedFileOption).toStdU16String(), parser.value(evokedIndexOption).toInt());
+    Evoked evoked = read_evoked(parser.value(evokedFileOption).toStdU16String(), parser.value(evokedIndexOption).toInt()).value();
 
     if (bAddRtSourceLoc) {
         double snr = parser.value(snrOption).toDouble();
@@ -542,7 +545,7 @@ int main(int argc, char* argv[])
         if (t_Fwd.empty())
             return 1;
 
-        Covariance noise_cov(parser.value(covFileOption).toStdString());
+        Covariance noise_cov = read_cov(parser.value(covFileOption).toStdString()).value();
 
         // regularize noise covariance
         noise_cov = noise_cov.regularize(evoked.info, 0.05, 0.05, 0.1, true);
@@ -633,7 +636,7 @@ int main(int argc, char* argv[])
     pBrainView->loadSensors((QCoreApplication::applicationDirPath() + "/../resources/general/sensorSurfaces/306m_rt.fif").toStdU16String());
 
     // Read and show digitizer points
-    DigPointSet t_Dig((QCoreApplication::applicationDirPath() + "/../resources/data/MNE-sample-data/MEG/sample/sample_audvis-ave.fif").toStdString());
+    DigPointSet t_Dig = read_dig_fif((QCoreApplication::applicationDirPath() + "/../resources/data/MNE-sample-data/MEG/sample/sample_audvis-ave.fif").toStdString()).value();
 
     pModel->addDigitizerData(t_Dig.points());
 

@@ -12,7 +12,7 @@ Inverse library: minimum-norm estimates, resolution matrices, label time courses
 
 <ExampleFacts name="ex_inv_api" />
 
-**Libraries:** [Inverse](../../api/inv/index.mdx), [Visualization](../../api/viz/index.mdx), [FreeSurfer](../../api/fs/index.mdx), [MNE Core](../../api/mne/index.mdx), [FIFF I/O](../../api/fiff/index.mdx), [Base](../../api/base/index.mdx)
+**Libraries:** [Inverse](../../api/inv/index.mdx), [Visualization](../../api/viz/index.mdx), [FreeSurfer](../../api/fs/index.mdx), [MNE Core](../../api/mne/index.mdx), [FIFF I/O](../../api/fiff/index.mdx), [Data Model](../../api/core/index.mdx), [Base](../../api/base/index.mdx)
 
 ## What it demonstrates
 
@@ -58,7 +58,7 @@ The documented classes this example uses most:
 
 ## Used in the API reference
 
-- [Covariance](../../api/fiff/fiff-cov.mdx)
+- [Covariance](../../api/core/covariance.mdx)
 - [FsLabel](../../api/fs/fs-label.mdx)
 - [InvConnectivity](../../api/inv/inv-connectivity.mdx)
 - [InvConvenience](../../api/inv/inv-convenience.mdx)
@@ -139,6 +139,7 @@ The documented classes this example uses most:
 #include <mne/mne/mne_forward_solution.h>
 #include <mne/mne/mne_inverse_operator.h>
 #include <mne/core/covariance.h>
+#include <mne/fiff/fiff_cov_io.h>
 #include <mne/core/evoked.h>
 #include <mne/fs/fs_annotationset.h>
 #include <mne/fs/fs_label.h>
@@ -151,6 +152,7 @@ The documented classes this example uses most:
 #include <mne/viz/figures/font_library.h>
 #include <mne/viz/figures/font_text_metrics.h>
 #include <mne/viz/figures/line_chart.h>
+#include <mne/fiff/fiff_evoked_io.h>
 
 //=============================================================================================================
 // QT INCLUDES
@@ -469,8 +471,8 @@ int main(int argc, char* argv[])
     FsLabel::read((data + "/subjects/sample/label/lh.V1.label").toStdU16String(), v1);
     const std::filesystem::path fwdPath = (data + "/Result/ref-sample_audvis-meg-eeg-oct-6-fwd.fif").toStdU16String();
     const MNEForwardSolution fwd = MNEForwardSolution(fwdPath).pick_regions({v1}); // 70 sources x 3 orientations
-    const Covariance noiseCov((data + "/MEG/sample/sample_audvis-cov.fif").toStdString());
-    const Evoked evoked((data + "/MEG/sample/sample_audvis-ave.fif").toStdU16String(), 0); // "Left Auditory"
+    const Covariance noiseCov = read_cov((data + "/MEG/sample/sample_audvis-cov.fif").toStdString()).value();
+    const Evoked evoked = read_evoked((data + "/MEG/sample/sample_audvis-ave.fif").toStdU16String(), 0).value(); // "Left Auditory"
 
     const MNEInverseOperator inverse = MNEInverseOperator::make_inverse_operator(evoked.info, fwd, noiseCov, 0.2f, 0.8f);
     const float lambda2 = 1.0f / 9.0f; // SNR 3

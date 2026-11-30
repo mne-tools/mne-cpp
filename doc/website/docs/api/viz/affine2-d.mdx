@@ -1,18 +1,18 @@
 ---
-id: transform
-title: "mne::viz::Transform"
-sidebar_label: Transform
+id: affine2-d
+title: "mne::viz::Affine2D"
+sidebar_label: Affine2D
 sidebar_position: 36
 ---
 
-# Transform
+# Affine2D
 
 **Namespace:** `mne::viz` &nbsp;·&nbsp; **Library:** Visualization Library &nbsp;·&nbsp; **Source:** [`viz/figures/geometry.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/viz/figures/geometry.h)
 
 `#include <mne/viz/geometry.h>`
 
 ```cpp
-struct mne::viz::Transform
+struct mne::viz::Affine2D
 ```
 
 An affine transform of the plane with the layout and composition rules of QTransform.
@@ -48,7 +48,7 @@ A point (x, y) maps to (m11 x + m21 y + dx, m12 x + m22 y + dy).
 
 **Returns:**
 
-- *[Transform](/docs/api/viz/transform)* — The inverse transform, or the identity if this one is singular.
+- *[Affine2D](/docs/api/viz/affine2-d)* — The inverse transform, or the identity if this one is singular.
 
 ---
 
@@ -66,7 +66,7 @@ A point (x, y) maps to (m11 x + m21 y + dx, m12 x + m22 y + dy).
 
 **Returns:**
 
-- *[Transform](/docs/api/viz/transform)* — A translation by (`tx`, `ty`).
+- *[Affine2D](/docs/api/viz/affine2-d)* — A translation by (`tx`, `ty`).
 
 ---
 
@@ -82,7 +82,7 @@ A point (x, y) maps to (m11 x + m21 y + dx, m12 x + m22 y + dy).
 
 **Returns:**
 
-- *[Transform](/docs/api/viz/transform)* — A scaling by `sx` horizontally and `sy` vertically.
+- *[Affine2D](/docs/api/viz/affine2-d)* — A scaling by `sx` horizontally and `sy` vertically.
 
 ---
 
@@ -95,7 +95,7 @@ A point (x, y) maps to (m11 x + m21 y + dx, m12 x + m22 y + dy).
 
 **Returns:**
 
-- *[Transform](/docs/api/viz/transform)* — A rotation by `degrees`, clockwise on screen (y grows downwards), like QTransform::rotate.
+- *[Affine2D](/docs/api/viz/affine2-d)* — A rotation by `degrees`, clockwise on screen (y grows downwards), like QTransform::rotate.
 
 ---
 
@@ -109,8 +109,8 @@ No example of its own: Affine transform recorded by Canvas::translate(), rotate(
 
 Pick an acquisition device or its simulator, watch it, record it to FIFF and play the recording back.
 
-````cpp title="src/examples/ex_acq_devices/main.cpp, line 685"
-    const Transform shift = Transform::translation(x, y);
+````cpp title="src/examples/ex_acq_devices/main.cpp, line 686"
+    const Affine2D shift = Affine2D::translation(x, y);
     figure.commands.reserve(figure.commands.size() + panel.commands.size());
     for (Command command : panel.commands) {
         command.transform = command.transform * shift;
@@ -130,7 +130,7 @@ Closed-loop acquisition and stimulation with mne_acq, and its sustained throughp
     figure.width = std::max(figure.width, x + panel.width);
     figure.height = std::max(figure.height, y + panel.height);
     figure.background = figure.background ? figure.background : panel.background;
-    const viz::Transform shift = viz::Transform::translation(x, y);
+    const viz::Affine2D shift = viz::Affine2D::translation(x, y);
     figure.commands.reserve(figure.commands.size() + panel.commands.size());
     for (viz::Command command : panel.commands) {
         command.transform = command.transform * shift;
@@ -150,7 +150,7 @@ Polhemus digitiser: stream stylus poses, register fiducials captured with the bu
     figure.width = std::max(figure.width, x + panel.width);
     figure.height = std::max(figure.height, y + panel.height);
     figure.background = figure.background ? figure.background : panel.background;
-    const viz::Transform shift = viz::Transform::translation(x, y);
+    const viz::Affine2D shift = viz::Affine2D::translation(x, y);
     figure.commands.reserve(figure.commands.size() + panel.commands.size());
     for (viz::Command command : panel.commands) {
         command.transform = command.transform * shift;

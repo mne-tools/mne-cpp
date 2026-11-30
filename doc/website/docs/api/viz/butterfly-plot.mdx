@@ -15,7 +15,7 @@ sidebar_position: 17
 class mne::viz::ButterflyPlot
 ```
 
-Evoked responses of many channels drawn on top of each other, as in MNE-Python's butterfly plot.
+[`Evoked`](/docs/api/core/evoked) responses of many channels drawn on top of each other, as in MNE-Python's butterfly plot.
 
 Each channel's traces are scaled so that its range fills half the height above and below the zero line; bad channels are drawn faint. A dashed red line marks the stimulus, a light red band the baseline interval and dashed grey lines every 50 ms, labelled at the bottom.
 
@@ -193,7 +193,7 @@ Draws the plot into the rectangle (0, 0, width, height) of `canvas`.
 
 List the evoked data sets (conditions) stored in a FIFF file.
 
-````cpp title="src/examples/ex_find_evoked/main.cpp, line 171"
+````cpp title="src/examples/ex_find_evoked/main.cpp, line 172"
 const Evoked& evoked = set.evoked[i];
 ButterflyPlot plot;
 plot.set_timing(static_cast<int>(evoked.data.cols()), -evoked.first, static_cast<float>(info.sfreq));

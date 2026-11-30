@@ -79,7 +79,7 @@ using namespace mne;
 //=============================================================================================================
 
 /**
- * Build a Info from the forward solution's InfoBase.
+ * Build an Info from the forward solution's InfoBase.
  * Copies all base-class fields (chs, ch_names, bads, coordinate transforms, etc.)
  * and populates SSP projectors from the noise covariance and/or --proj files.
  * This mirrors the original MNE-C approach where no measurement file is needed.

@@ -84,7 +84,7 @@ ok &= expect(cap && cap->names == StringList({"Fp1", "Cz"}) && cap->unit == "mm"
 
 Project the 3D sensor positions of a FIFF file onto a 2D channel layout.
 
-````cpp title="src/examples/ex_make_layout/main.cpp, line 100"
+````cpp title="src/examples/ex_make_layout/main.cpp, line 101"
     if (const auto cap = LayoutLoader::read_elc(input)) {
         positions = cap->positions_3d;
         names = cap->names;

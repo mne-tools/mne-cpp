@@ -393,7 +393,7 @@ const double atCentre = field.value_at({0.0, 0.0});
 
 Compute the MEG/EEG forward solution of the sample subject from its BEM, source space and head-MRI transform.
 
-````cpp title="src/examples/ex_compute_forward/main.cpp, line 429"
+````cpp title="src/examples/ex_compute_forward/main.cpp, line 430"
 viz::TopoMapFigure map;
 viz::TopoInterpolatorOptions options;
 options.extrapolation = meg ? viz::TopoExtrapolation::Local : viz::TopoExtrapolation::Head;
@@ -414,7 +414,7 @@ map.draw(canvas, metrics, font);
 
 Compute tangential gradient amplitudes from planar gradiometer data.
 
-````cpp title="src/examples/ex_evoked_grad_amp/main.cpp, line 133"
+````cpp title="src/examples/ex_evoked_grad_amp/main.cpp, line 134"
 viz::TopoMapFigure map;
 viz::TopoInterpolatorOptions options;
 options.extrapolation = viz::TopoExtrapolation::Local; // MNE's extrapolate="local", as for MEG

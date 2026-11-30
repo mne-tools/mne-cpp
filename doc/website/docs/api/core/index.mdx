@@ -1,0 +1,84 @@
+---
+id: index
+title: "Core Library"
+sidebar_label: Overview
+sidebar_position: 0
+---
+
+# Core Library
+
+**Namespace:** `mne` &nbsp;·&nbsp; **Source:** `src/libs/mne/core`
+The Core library is the **data model** of MNE-CPP, independent of file formats: the measurement vocabulary
+(channel kinds, coil types, units, coordinate frames) and the data structures that describe and carry a recording.
+It plays the part of `mne.Info`, `mne.io.Raw`, `mne.Epochs`, `mne.Evoked`, `mne.Covariance`, `mne.Annotations` and
+`mne.transforms.Transform` in MNE-Python. Reading and writing these structures is the job of the file formats built
+on it; `mne_core` itself depends only on `mne_base`, `mne_math` and Eigen, so code that only processes data links no
+file format.
+
+```cmake
+find_package(MNE-CPP REQUIRED COMPONENTS core)
+target_link_libraries(my_app PRIVATE MNE-CPP::mne_core)
+```
+
+```cpp
+#include <mne/core/core.h>   // the whole library
+```
+
+## Class Inventory
+
+### Measurement Vocabulary
+
+| Header | Description | MNE-Python | MNE-C |
+|---|---|---|---|
+| `constants.h` | Channel kinds (`FIFFV_MEG_CH`, `FIFFV_EEG_CH`, …), coil types (`FIFFV_COIL_*`), units and multipliers (`FIFF_UNIT_*`, `FIFF_UNITM_*`), coordinate frames (`FIFFV_COORD_*`, `FIFFV_MNE_COORD_*`), digitizer point kinds (`FIFFV_POINT_*`), data aspects (`FIFFV_ASPECT_*`), projection and covariance kinds — with the values of the FIFF format | `mne._fiff.constants.FIFF` | `fiff_constants.h` |
+| `channel_name.h` | `same_channel()`, `channel_index()`, `has_channel()`: channel names matched across naming conventions ("MEG 0113" and "MEG0113") | — | — |
+
+### Data Model
+
+| Class | Description | MNE-Python | MNE-C |
+|---|---|---|---|
+| `ChannelInfo` | Per-channel metadata: name, type (MEG/EEG/STIM/…), unit, calibration, location | `mne.Info['chs'][i]` | `fiffChInfo` |
+| `ChannelPosition` | Sensor position and orientation: integration-point location + two ex/ey vectors | `mne.Info['chs'][i]['loc']` | `fiffChPos` |
+| `NamedMatrix` | Matrix with labelled rows and columns, shared-data semantics | Internal | `mneNamedMatrix` |
+| `Transform` | Rigid-body coordinate transformation (4 × 4 homogeneous matrix) between two frames | `mne.transforms.Transform` | `fiffCoordTrans` |
+| `TransformSet` | Chain of transforms (e.g., head → MRI → MNI Talairach) | `mne.transforms` collection | — |
+| `DigPoint` | Single digitised point: kind (cardinal/HPI/EEG/extra), ident, 3D position | `mne._fiff._digitization.DigPoint` | `fiffDigPoint` |
+| `DigPointSet` | Ordered collection of digitiser points with coordinate transform support | `mne.Info['dig']` | — |
+| `DigitizerData` | Digitiser point set with associated head-to-device transformation | `mne.Info['dig']` + transforms | — |
+| `DigMontage` | Digitizer points with the names of their EEG electrodes | `mne.channels.DigMontage` | — |
+| `Annotations`, `Annotation` | Time-tagged marks (onset, duration, description, channels) of a recording | `mne.Annotations` | — |
+| `annotation_event_utils.h` | `annotations_from_events()`, `events_from_annotations()`, `count_annotations()` | `mne.annotations_from_events()`, `mne.events_from_annotations()`, `mne.count_annotations()` | — |
+| `Compensation` | CTF software gradient compensation data: compensation matrix and calibration | `mne.Info['comps']` | `mneCtfComp` |
+| `Projection` | Signal Space Projection (SSP) operator — one projection vector with kind and description | `mne.Projection` | `mneProj` |
+| `Info` | Complete measurement metadata: channels, sampling rate, SSP projections, CTF data, coordinate transforms, subject info, date | `mne.Info` | `mneMeasData` |
+| `InfoBase` | Lightweight base class for measurement info (channel list, bads, sampling rate) | `mne.Info` (base interface) | — |
+| `Evoked` | Averaged/evoked response data (channels × time) with stimulus metadata | `mne.Evoked` | `mneEvoked` |
+| `EvokedSet` | Evoked responses of several conditions sharing one `Info`: channel picking, compensation, grand average and batch averaging of raw data | `list[mne.Evoked]`, `mne.grand_average()` | — |
+| `Covariance` | Noise or data covariance matrix (dense or diagonal) with channel names, projectors, bad channels, degrees of freedom and eigendecomposition; computed from epochs, picked, regularized and prepared for whitening | `mne.Covariance`, `mne.compute_covariance()` | `mneCov` |
+| `Epochs`, `EpochData` | Fixed-length epochs of continuous data, concatenation and averaging into an `Evoked` | `mne.Epochs`, `mne.make_fixed_length_epochs()` | — |
+| `Raw`, `RawSource` | Continuous recording: measurement info, sample range, calibrations, SSP operator and compensator; segments are read on demand from the `RawSource` of the file format | `mne.io.Raw` | `mneRawData` |
+| `Events` | Event array (sample × 3 matrix: sample, value-before, value-after) found on a stimulus channel, selected, merged, counted and concatenated | `mne.find_events()`, `mne.pick_events()`, `mne.merge_events()` | — |
+| `AverageDescription`, `AverageCategory`, `RejectionParams` | Batch-averaging description of MNE-C: categories with trigger logic and time windows, rejection limits | — | `aveDataRec`, `aveCategRec`, `rejDataRec` |
+
+## Usage Example
+
+```cpp
+#include <mne/core/channel_name.h>
+#include <mne/core/constants.h>
+
+using namespace mne;
+
+const StringList names{"MEG 0113", "MEG 0112", "EEG 001"};
+const int index = channel_index(names, "MEG0113");   // 0: the same channel in the other naming convention
+const bool eeg = same_channel(names[2], "eeg001");    // true: spaces and letter case do not matter
+
+// The vocabulary keeps the values of the FIFF format, so kinds and units compare as stored in a file
+const int kind = FIFFV_MEG_CH;   // 1
+const int unit = FIFF_UNIT_T;    // 112, tesla
+```
+
+## See Also
+
+- [Library API Overview](/docs/api) — All MNE-CPP libraries
+- [Fiff Library](/docs/api/fiff/) — Reading and writing the data model in the FIFF format
+- [Library Architecture](/docs/development/library-architecture) — Why the data model is separate from the file formats

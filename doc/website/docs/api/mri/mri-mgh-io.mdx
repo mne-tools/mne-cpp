@@ -25,7 +25,7 @@ Ported from `make_mgh_cor_set()` in MNE C `mne_make_cor_set` by Matti Hamalainen
 
 ```cpp title="src/examples/ex_mri/main.cpp"
 MriVolData mgh;
-std::vector<Transform> extraTransforms; // e.g. Talairach, if the footer names one
+std::vector<mne::Transform> extraTransforms; // e.g. Talairach, if the footer names one
 MriMghIO::read((dataDir + "/gradient.mgz").toStdString(), mgh, extraTransforms);
 const Matrix4f vox2ras = mgh.computeVox2Ras();            // scanner RAS, metres
 const std::vector<float> voxels = mgh.voxelDataAsFloat(); // x fastest
@@ -51,8 +51,8 @@ For .mgz files, automatic gzip decompression is performed via zlib.
 - **volData** : *[MriVolData](/docs/api/mri/mri-vol-data) &*
   [`MriVolData`](/docs/api/mri/mri-vol-data) structure to populate.
 
-- **additionalTrans** : *std::vector&lt; [Transform](/docs/api/fiff/fiff-coord-trans) &gt; &*
-  Surface RAS -&gt; RAS and, if the footer names a talairach.xfm, the Talairach chain of [`TransformSet`](/docs/api/fiff/fiff-coord-trans-set).
+- **additionalTrans** : *std::vector&lt; [Transform](/docs/api/core/transform) &gt; &*
+  Surface RAS -&gt; RAS and, if the footer names a talairach.xfm, the Talairach chain of [`TransformSet`](/docs/api/core/transform-set).
 
 - **subjectMriDir** : *const std::string &*
   Path to subject's mri/ directory (for resolving relative .xfm paths).
@@ -80,7 +80,7 @@ MRI library: MGH/MGZ and NIfTI volumes, voxel/RAS transforms, slicing and COR se
 
 ````cpp title="src/examples/ex_mri/main.cpp, line 234"
 MriVolData mgh;
-std::vector<Transform> extraTransforms; // e.g. Talairach, if the footer names one
+std::vector<mne::Transform> extraTransforms; // e.g. Talairach, if the footer names one
 MriMghIO::read((dataDir + "/gradient.mgz").toStdString(), mgh, extraTransforms);
 const Matrix4f vox2ras = mgh.computeVox2Ras();            // scanner RAS, metres
 const std::vector<float> voxels = mgh.voxelDataAsFloat(); // x fastest

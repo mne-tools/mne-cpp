@@ -45,19 +45,19 @@ Compute LCMV beamformer spatial filters.
 
 **Parameters:**
 
-- **info** : *const [Info](/docs/api/fiff/fiff-info) &*
+- **info** : *const [Info](/docs/api/core/info) &*
   Measurement info (for channel matching).
 
 - **forward** : *const [MNEForwardSolution](/docs/api/mne/mne-forward-solution) &*
   Forward solution containing the leadfield.
 
-- **dataCov** : *const [Covariance](/docs/api/fiff/fiff-cov) &*
+- **dataCov** : *const [Covariance](/docs/api/core/covariance) &*
   Data covariance matrix (from recording epoch).
 
 - **reg** : *double*
   Regularization parameter (default 0.05 = 5% of trace).
 
-- **noiseCov** : *const [Covariance](/docs/api/fiff/fiff-cov) &*
+- **noiseCov** : *const [Covariance](/docs/api/core/covariance) &*
   Noise covariance for whitening. If empty, identity whitening.
 
 - **pickOri** : *BeamformerPickOri*
@@ -86,8 +86,8 @@ stc = W @ (whitener @ proj @ evoked.data)
 
 **Parameters:**
 
-- **evoked** : *const [Evoked](/docs/api/fiff/fiff-evoked) &*
-  Evoked data (averaged, channel x time).
+- **evoked** : *const [Evoked](/docs/api/core/evoked) &*
+  [`Evoked`](/docs/api/core/evoked) data (averaged, channel x time).
 
 - **filters** : *const [InvBeamformer](/docs/api/inv/inv-beamformer) &*
   Pre-computed LCMV beamformer from `makeLCMV()`.
@@ -130,7 +130,7 @@ power_i = trace(W_i @ Cm @ W_i^T)
 
 **Parameters:**
 
-- **dataCov** : *const [Covariance](/docs/api/fiff/fiff-cov) &*
+- **dataCov** : *const [Covariance](/docs/api/core/covariance) &*
   Data covariance matrix.
 
 - **filters** : *const [InvBeamformer](/docs/api/inv/inv-beamformer) &*
@@ -177,16 +177,16 @@ The resolution matrix describes the point-spread function of the beamformer. Eac
 - **forward** : *const [MNEForwardSolution](/docs/api/mne/mne-forward-solution) &*
   Forward solution with leadfield.
 
-- **info** : *const [Info](/docs/api/fiff/fiff-info) &*
+- **info** : *const [Info](/docs/api/core/info) &*
   Measurement info.
 
-- **dataCov** : *const [Covariance](/docs/api/fiff/fiff-cov) &*
+- **dataCov** : *const [Covariance](/docs/api/core/covariance) &*
   Data covariance.
 
 - **reg** : *double*
   Regularization (default 0.05).
 
-- **noiseCov** : *const [Covariance](/docs/api/fiff/fiff-cov) &*
+- **noiseCov** : *const [Covariance](/docs/api/core/covariance) &*
   Noise covariance for whitening (optional).
 
 **Returns:**
@@ -208,7 +208,7 @@ The resolution matrix describes the point-spread function of the beamformer. Eac
 
 Inverse library: LCMV and DICS beamformers and the RAP-MUSIC family of dipole scanners.
 
-````cpp title="src/examples/ex_inv_beamformer/main.cpp, line 366"
+````cpp title="src/examples/ex_inv_beamformer/main.cpp, line 368"
 Covariance dataCov = noiseCov; // noise plus the two sources
 dataCov.data += g1 * g1.transpose() + g2 * g2.transpose();
 const InvBeamformer lcmv = InvLCMV::makeLCMV(info, fwd, dataCov, 0.05, noiseCov,

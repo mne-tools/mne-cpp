@@ -17440,14 +17440,14 @@
         "python": "mne.preprocessing.ica_find_ecg_events",
         "status": "partial",
         "mne_cpp": "detectEcg",
-        "note": "needs a Info ECG channel; no ICA-source input",
+        "note": "needs an Info ECG channel; no ICA-source input",
         "test": "test_dsp_artifact_detect"
       },
       {
         "python": "mne.preprocessing.ica_find_eog_events",
         "status": "partial",
         "mne_cpp": "detectEog",
-        "note": "needs a Info EOG channel; no ICA-source input",
+        "note": "needs an Info EOG channel; no ICA-source input",
         "test": "test_dsp_artifact_detect"
       },
       {

@@ -1,5 +1,5 @@
 ---
-id: fiff-dig-point-set
+id: dig-point-set
 title: "mne::DigPointSet"
 sidebar_label: DigPointSet
 sidebar_position: 18
@@ -7,7 +7,7 @@ sidebar_position: 18
 
 # DigPointSet
 
-**Namespace:** `mne` &nbsp;·&nbsp; **Library:** FIFF Library &nbsp;·&nbsp; **Source:** [`core/dig_point_set.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/core/dig_point_set.h)
+**Namespace:** `mne` &nbsp;·&nbsp; **Library:** Core Library &nbsp;·&nbsp; **Source:** [`core/dig_point_set.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/core/dig_point_set.h)
 
 `#include <mne/core/dig_point_set.h>`
 
@@ -15,9 +15,9 @@ sidebar_position: 18
 class mne::DigPointSet
 ```
 
-Collection of [`DigPoint`](/docs/api/fiff/fiff-dig-point) records as parsed from a FIFFB_ISOTRAK block.
+Collection of [`DigPoint`](/docs/api/core/dig-point) records as parsed from a FIFFB_ISOTRAK block.
 
-A contiguous range of points with the container interface of std::vector, plus the selection, transformation and file operations of mne.io.Info["dig"].
+A contiguous range of points with the container interface of std::vector, plus the selection, transformation and file operations of mne.io.[Info](/docs/api/core/info)["dig"].
 
 ```cpp title="src/examples/ex_fiff_api/main.cpp"
 const DigPointSet& digitizer = info.dig;                             // 146 points in head coordinates
@@ -40,19 +40,8 @@ Constructs a set holding `points`.
 
 **Parameters:**
 
-- **points** : *std::vector&lt; [DigPoint](/docs/api/fiff/fiff-dig-point) &gt;*
+- **points** : *std::vector&lt; [DigPoint](/docs/api/core/dig-point) &gt;*
   The digitizer points.
-
----
-
-### DigPointSet(path)
-
-Reads the digitizer points of a FIFF file, like `read()`; throws [`Error`](/docs/api/base/error) if it cannot.
-
-**Parameters:**
-
-- **path** : *const std::filesystem::path &*
-  The file.
 
 ---
 
@@ -84,7 +73,7 @@ Appends a point.
 
 **Parameters:**
 
-- **point** : *const [DigPoint](/docs/api/fiff/fiff-dig-point) &*
+- **point** : *const [DigPoint](/docs/api/core/dig-point) &*
   The point.
 
 ---
@@ -93,7 +82,7 @@ Appends a point.
 
 **Returns:**
 
-- *const [DigPoint](/docs/api/fiff/fiff-dig-point) &* — The first point; the set must not be empty.
+- *const [DigPoint](/docs/api/core/dig-point) &* — The first point; the set must not be empty.
 
 ---
 
@@ -101,7 +90,7 @@ Appends a point.
 
 **Returns:**
 
-- *const [DigPoint](/docs/api/fiff/fiff-dig-point) &* — The last point; the set must not be empty.
+- *const [DigPoint](/docs/api/core/dig-point) &* — The last point; the set must not be empty.
 
 ---
 
@@ -114,7 +103,7 @@ Appends a point.
 
 **Returns:**
 
-- *const [DigPoint](/docs/api/fiff/fiff-dig-point) &* — Point `idx`.
+- *const [DigPoint](/docs/api/core/dig-point) &* — Point `idx`.
 
 ---
 
@@ -127,7 +116,7 @@ Appends a point.
 
 **Returns:**
 
-- *[DigPoint](/docs/api/fiff/fiff-dig-point) &* — Point `idx`.
+- *[DigPoint](/docs/api/core/dig-point) &* — Point `idx`.
 
 ---
 
@@ -167,33 +156,7 @@ Appends a point.
 
 **Returns:**
 
-- *std::span&lt; const [DigPoint](/docs/api/fiff/fiff-dig-point) &gt;* — The points, contiguous in memory.
-
----
-
-### write(path)
-
-Writes the points to a FIFF file, replacing it, like mne.io.write_info writes info["dig"].
-
-**Parameters:**
-
-- **path** : *const std::filesystem::path &*
-  The file.
-
-**Returns:**
-
-- *[Expected](/docs/api/base/expected)&lt; void &gt;* — Nothing, or why the file cannot be written.
-
----
-
-### write_to_stream(stream)
-
-Writes the points as an isotrak block inside a measurement info block.
-
-**Parameters:**
-
-- **stream** : *[FiffStream](/docs/api/fiff/fiff-stream) &*
-  The stream.
+- *std::span&lt; const [DigPoint](/docs/api/core/dig-point) &gt;* — The points, contiguous in memory.
 
 ---
 
@@ -206,7 +169,7 @@ Writes the points as an isotrak block inside a measurement info block.
 
 **Returns:**
 
-- *[DigPointSet](/docs/api/fiff/fiff-dig-point-set)* — The points of those kinds, in their order in this set.
+- *[DigPointSet](/docs/api/core/dig-point-set)* — The points of those kinds, in their order in this set.
 
 ---
 
@@ -219,7 +182,7 @@ Writes the points as an isotrak block inside a measurement info block.
 
 **Returns:**
 
-- *[DigPointSet](/docs/api/fiff/fiff-dig-point-set)* — The points of those kinds, in their order in this set.
+- *[DigPointSet](/docs/api/core/dig-point-set)* — The points of those kinds, in their order in this set.
 
 ---
 
@@ -229,7 +192,7 @@ Applies a coordinate transformation to every point.
 
 **Parameters:**
 
-- **coordTrans** : *const [Transform](/docs/api/fiff/fiff-coord-trans) &*
+- **coordTrans** : *const [Transform](/docs/api/core/transform) &*
   The transformation.
 
 - **inverse** : *bool*
@@ -247,38 +210,6 @@ Moves every point that shares the frame of the LPA, nasion and RPA points into t
 
 ---
 
-## Static Methods
-
-### read(path)
-
-Reads the digitizer points of a FIFF file, like mne.io.read_info(path)["dig"].
-
-**Parameters:**
-
-- **path** : *const std::filesystem::path &*
-  The file.
-
-**Returns:**
-
-- *[Expected](/docs/api/base/expected)&lt; [DigPointSet](/docs/api/fiff/fiff-dig-point-set) &gt;* — The points, or why the file cannot be read.
-
----
-
-### read(stream)
-
-Reads the digitizer points of the isotrak block of a FIFF stream, opening it if needed.
-
-**Parameters:**
-
-- **stream** : *[FiffStream](/docs/api/fiff/fiff-stream) &*
-  The stream.
-
-**Returns:**
-
-- *[Expected](/docs/api/base/expected)&lt; [DigPointSet](/docs/api/fiff/fiff-dig-point-set) &gt;* — The points, which are none if the stream holds no isotrak block, or why the stream cannot be read.
-
----
-
 ## Example
 
 - Start here: [ex_fiff_api](../../examples/viz/ex_fiff_api.mdx) — FIFF library: measurement info, channels, digitizer, transforms, projectors, covariance, events, annotations, evoked sets and the low-level file structure.
@@ -292,7 +223,7 @@ Reads the digitizer points of the isotrak block of a FIFF stream, opening it if 
 
 FIFF library: measurement info, channels, digitizer, transforms, projectors, covariance, events, annotations, evoked sets and the low-level file structure.
 
-````cpp title="src/examples/ex_fiff_api/main.cpp, line 246"
+````cpp title="src/examples/ex_fiff_api/main.cpp, line 252"
 const DigPointSet& digitizer = info.dig;                             // 146 points in head coordinates
 DigPointSet cardinal = digitizer.pick_types({FIFFV_POINT_CARDINAL}); // LPA, nasion, RPA
 // mne: 146 points; dig[0] = LPA at (-0.0713766, 0, 5.1e-9)
@@ -304,16 +235,16 @@ ok &= expect(digitizer.size() == 146 && cardinal.size() == 3 && cardinal[0].iden
 
 Compute a clustered MNE, dSPM or sLORETA estimate of the sample evoked response and show it on the cortex with Disp3D.
 
-````cpp title="src/examples/ex_disp_3D/main.cpp, line 556"
+````cpp title="src/examples/ex_disp_3D/main.cpp, line 559"
 // Read and show digitizer points
-DigPointSet t_Dig((QCoreApplication::applicationDirPath() + "/../resources/data/MNE-sample-data/MEG/sample/sample_audvis-ave.fif").toStdString());
+DigPointSet t_Dig = read_dig_fif((QCoreApplication::applicationDirPath() + "/../resources/data/MNE-sample-data/MEG/sample/sample_audvis-ave.fif").toStdString()).value();
 ````
 
 ### [ex_hpiFit](../../examples/inv/ex_hpiFit.mdx)
 
 Fit continuous HPI coils on raw data with SSP and write the head positions for comparison with MaxFilter.
 
-````cpp title="src/examples/ex_hpiFit/main.cpp, line 280"
+````cpp title="src/examples/ex_hpiFit/main.cpp, line 281"
 std::vector<double> vecError(lFreqs.size());
 VectorXd vecGoF;
 DigPointSet fittedPointSet;

@@ -425,7 +425,7 @@ private slots:
 
     //=========================================================================================================
     /**
-     * Verifies that ChannelInfoModel constructs with a Info, rowCount and
+     * Verifies that ChannelInfoModel constructs with an Info, rowCount and
      * columnCount return sensible values, and basic data() queries do not crash.
      */
     void channelInfoModel_basics();

@@ -1,5 +1,5 @@
 ---
-id: fiff-dig-point
+id: dig-point
 title: "mne::DigPoint"
 sidebar_label: DigPoint
 sidebar_position: 17
@@ -7,7 +7,7 @@ sidebar_position: 17
 
 # DigPoint
 
-**Namespace:** `mne` &nbsp;·&nbsp; **Library:** FIFF Library &nbsp;·&nbsp; **Source:** [`core/dig_point.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/core/dig_point.h)
+**Namespace:** `mne` &nbsp;·&nbsp; **Library:** Core Library &nbsp;·&nbsp; **Source:** [`core/dig_point.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/core/dig_point.h)
 
 `#include <mne/core/dig_point.h>`
 
@@ -40,18 +40,6 @@ Destroys the digitization point description.
 
 ---
 
-## Static Methods
-
-### storage_size()
-
-Size of the old struct (fiffDigPointRec) 5*int = 5*4 = 20.
-
-**Returns:**
-
-- *std::int32_t* — the size of the old struct fiffDigPointRec.
-
----
-
 ## Example
 
 - Start here: [ex_fiff_api](../../examples/viz/ex_fiff_api.mdx) — FIFF library: measurement info, channels, digitizer, transforms, projectors, covariance, events, annotations, evoked sets and the low-level file structure.
@@ -65,7 +53,7 @@ Size of the old struct (fiffDigPointRec) 5*int = 5*4 = 20.
 
 FIFF library: measurement info, channels, digitizer, transforms, projectors, covariance, events, annotations, evoked sets and the low-level file structure.
 
-````cpp title="src/examples/ex_fiff_api/main.cpp, line 151"
+````cpp title="src/examples/ex_fiff_api/main.cpp, line 157"
 cardinal.reserve(info.dig.size());
 hpi.reserve(info.dig.size());
 extra.reserve(info.dig.size());
@@ -86,7 +74,7 @@ snapshot.set_surface("dig_cardinal", MeshFactory::createBatchedSpheres(cardinal,
 
 Inverse library: continuous head position (HPI) fitting.
 
-````cpp title="src/examples/ex_inv_hpi/main.cpp, line 186"
+````cpp title="src/examples/ex_inv_hpi/main.cpp, line 187"
     const DigPoint& point = fit.fittedCoils[static_cast<std::size_t>(c)];
     device.row(c) << point.r[0], point.r[1], point.r[2];
 }

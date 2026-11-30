@@ -12,7 +12,7 @@ Localize dipole pairs in single trials of a raw recording with Powell RAP-MUSIC 
 
 <ExampleFacts name="ex_st_clustered_inverse_pwl_rap_music" />
 
-**Libraries:** [Inverse](../../api/inv/index.mdx), [Visualization (Qt)](../../api/viz-qt/index.mdx), [Visualization](../../api/viz/index.mdx), [FreeSurfer](../../api/fs/index.mdx), [MNE Core](../../api/mne/index.mdx), [FIFF I/O](../../api/fiff/index.mdx), [Base](../../api/base/index.mdx)
+**Libraries:** [Inverse](../../api/inv/index.mdx), [Visualization (Qt)](../../api/viz-qt/index.mdx), [Visualization](../../api/viz/index.mdx), [FreeSurfer](../../api/fs/index.mdx), [MNE Core](../../api/mne/index.mdx), [FIFF I/O](../../api/fiff/index.mdx), [Data Model](../../api/core/index.mdx), [Base](../../api/base/index.mdx)
 
 ## What it demonstrates
 
@@ -65,7 +65,7 @@ The documented classes this example uses most:
 
 ## Used in the API reference
 
-- [InfoBase](../../api/fiff/fiff-info-base.mdx)
+- [InfoBase](../../api/core/info-base.mdx)
 - [InvDipolePair](../../api/inv/inv-dipole-pair.mdx)
 - [InvPwlRapMusic](../../api/inv/inv-pwl-rap-music.mdx)
 - [MNEForwardSolution](../../api/mne/mne-forward-solution.mdx)
@@ -122,6 +122,7 @@ The documented classes this example uses most:
 #include <mne/inv/rap_music/inv_dipole.h>
 #include <mne/viz/figures/line_chart.h>
 #include <mne/base/log.h>
+#include <mne/fiff/fiff_raw_io.h>
 
 //=============================================================================================================
 // QT INCLUDES
@@ -599,7 +600,7 @@ int main(int argc, char* argv[])
     //
     //   Setup for reading the raw data
     //
-    Raw raw(parser.value(inputOption).toStdString());
+    Raw raw = read_raw_fif(parser.value(inputOption).toStdString()).value();
 
     float from = raw.first_samp + startSample;
     float to = from + numSample - 1;

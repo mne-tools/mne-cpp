@@ -1,0 +1,97 @@
+---
+id: fiff-raw-source
+title: "mne::FiffRawSource"
+sidebar_label: FiffRawSource
+sidebar_position: 43
+---
+
+# FiffRawSource
+
+**Namespace:** `mne` &nbsp;·&nbsp; **Library:** FIFF Library &nbsp;·&nbsp; **Source:** [`fiff/fiff_raw_io.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/fiff/fiff_raw_io.h)
+
+`#include <mne/fiff/fiff_raw_io.h>`
+
+```cpp
+class mne::FiffRawSource
+```
+
+The data buffers of a FIFF file that raw data reads its segments from.
+
+Holds the stream of the file and the directory of its FIFF_DATA_BUFFER tags and skips, so a segment read jumps straight to the buffers that cover it.
+
+### Inheritance
+
+```mermaid
+classDiagram
+    RawSource <|-- FiffRawSource
+    click RawSource href "../../core/raw-source/"
+```
+
+---
+
+## Public Methods
+
+### read_segment(raw, data, times, multSegment, from, to, sel, do_debug)
+
+Reads a segment from the data buffers of the file, calibrated, compensated and projected as the raw data prescribes.
+
+**Parameters:**
+
+- **raw** : *const [Raw](/docs/api/core/raw) &*
+  The raw data.
+
+- **data** : *Eigen::MatrixXd &*
+  The data matrix (channels x samples).
+
+- **times** : *Eigen::MatrixXd &*
+  The time values corresponding to the samples.
+
+- **multSegment** : *Eigen::SparseMatrix&lt; double &gt; &*
+  The multiplication matrix used (compensator, projection, calibration).
+
+- **from** : *fiff_int_t*
+  First sample to include; -1 for the first sample of the data.
+
+- **to** : *fiff_int_t*
+  Last sample to include; -1 for the last sample of the data.
+
+- **sel** : *const Eigen::RowVectorXi &*
+  Channel selection; empty for all channels.
+
+- **do_debug** : *bool*
+  Print diagnostic output while reading.
+
+**Returns:**
+
+- *bool* — Whether the segment could be read.
+
+---
+
+## Example
+
+No example of its own: The RawSource that read_raw_fif() gives Raw: the FIFF stream and its data-buffer directory; callers read segments through Raw::read_raw_segment().
+
+It is exercised by:
+
+````cpp title="src/examples/ex_read_raw/main.cpp"
+//
+//   Setup for reading the raw data
+//
+Raw raw = read_raw_fif(parser.value(inputOption).toStdString()).value();
+
+//
+//   Set up pick list: MEG + STI 014 - bad channels
+//
+StringList include{"STI 014"};
+bool want_meg = true;
+bool want_eeg = false;
+bool want_stim = false;
+
+RowVectorXi picks = raw.info.pick_types(want_meg, want_eeg, want_stim, include, raw.info.bads);
+````
+
+From [ex_read_raw](../../examples/mne/ex_read_raw.mdx).
+
+## Authors of this file
+
+- Christoph Dinh &lt;christoph.dinh@mne-cpp.org&gt;

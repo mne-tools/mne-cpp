@@ -1,5 +1,5 @@
 ---
-id: fiff-device-info
+id: device-info
 title: "mne::DeviceInfo"
 sidebar_label: DeviceInfo
 sidebar_position: 39
@@ -7,7 +7,7 @@ sidebar_position: 39
 
 # DeviceInfo
 
-**Namespace:** `mne` &nbsp;·&nbsp; **Library:** FIFF Library &nbsp;·&nbsp; **Source:** [`core/info.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/core/info.h)
+**Namespace:** `mne` &nbsp;·&nbsp; **Library:** Core Library &nbsp;·&nbsp; **Source:** [`core/info.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/core/info.h)
 
 `#include <mne/core/info.h>`
 
@@ -18,7 +18,7 @@ struct mne::DeviceInfo
 The acquisition device of a measurement (FIFFB_DEVICE), the counterpart of info["device_info"] in MNE-Python.
 
 ```cpp title="src/examples/ex_acq_record/main.cpp"
-Raw raw(QString::fromStdString(path).toStdString());
+Raw raw = read_raw_fif(QString::fromStdString(path).toStdString()).value();
 const DeviceInfo& recorded = raw.info.device_info; // backend, device and source id of the recording
 std::printf("%s: %d channels, samples %d to %d, device %s '%s' (%s)\n", path.c_str(), raw.info.nchan,
             raw.first_samp, raw.last_samp, recorded.type.c_str(), recorded.model.c_str(),
@@ -50,8 +50,8 @@ std::printf("%s: %d channels, samples %d to %d, device %s '%s' (%s)\n", path.c_s
 
 Record an acquisition source to FIFF and to a BIDS dataset while it runs, and read the file back.
 
-````cpp title="src/examples/ex_acq_record/main.cpp, line 107"
-Raw raw(QString::fromStdString(path).toStdString());
+````cpp title="src/examples/ex_acq_record/main.cpp, line 108"
+Raw raw = read_raw_fif(QString::fromStdString(path).toStdString()).value();
 const DeviceInfo& recorded = raw.info.device_info; // backend, device and source id of the recording
 std::printf("%s: %d channels, samples %d to %d, device %s '%s' (%s)\n", path.c_str(), raw.info.nchan,
             raw.first_samp, raw.last_samp, recorded.type.c_str(), recorded.model.c_str(),

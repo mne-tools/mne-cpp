@@ -141,7 +141,7 @@
       "kind": "function",
       "domain": "io",
       "status": "implemented",
-      "mne_cpp": "FiffRawData concatenation",
+      "mne_cpp": "Raw concatenation",
       "note": "",
       "evidence": "parity-record",
       "equivalence": ""
@@ -153,7 +153,7 @@
       "kind": "class",
       "domain": "io",
       "status": "implemented",
-      "mne_cpp": "FiffRawData (BaseRaw)",
+      "mne_cpp": "Raw (BaseRaw)",
       "note": "",
       "evidence": "parity-record",
       "equivalence": ""
@@ -165,7 +165,7 @@
       "kind": "class",
       "domain": "io",
       "status": "implemented",
-      "mne_cpp": "FiffRawData",
+      "mne_cpp": "Raw",
       "note": "",
       "evidence": "registry-class",
       "equivalence": "equivalent"
@@ -177,7 +177,7 @@
       "kind": "class",
       "domain": "io",
       "status": "implemented",
-      "mne_cpp": "FiffRawData (constructed directly)",
+      "mne_cpp": "Raw (constructed directly)",
       "note": "",
       "evidence": "parity-record",
       "equivalence": ""
@@ -201,7 +201,7 @@
       "kind": "function",
       "domain": "io",
       "status": "implemented",
-      "mne_cpp": "FiffRawData concatenation",
+      "mne_cpp": "Raw concatenation",
       "note": "",
       "evidence": "parity-record",
       "equivalence": ""
@@ -213,7 +213,7 @@
       "kind": "function",
       "domain": "io",
       "status": "implemented",
-      "mne_cpp": "FiffDigPointSet::read, FiffDigitizerData",
+      "mne_cpp": "read_dig_fif, read_digitizer_data",
       "note": "",
       "evidence": "parity-record",
       "equivalence": ""
@@ -225,7 +225,7 @@
       "kind": "function",
       "domain": "io",
       "status": "implemented",
-      "mne_cpp": "FiffInfo::read",
+      "mne_cpp": "Info::read",
       "note": "",
       "evidence": "parity-record",
       "equivalence": "equivalent"
@@ -297,7 +297,7 @@
       "kind": "function",
       "domain": "io",
       "status": "implemented",
-      "mne_cpp": "FiffRawData::read",
+      "mne_cpp": "read_raw_fif",
       "note": "",
       "evidence": "parity-record",
       "equivalence": "equivalent"
@@ -333,7 +333,7 @@
       "kind": "function",
       "domain": "io",
       "status": "implemented",
-      "mne_cpp": "FiffDigPointSet::write",
+      "mne_cpp": "write_dig",
       "note": "",
       "evidence": "parity-record",
       "equivalence": ""
@@ -345,7 +345,7 @@
       "kind": "function",
       "domain": "io",
       "status": "implemented",
-      "mne_cpp": "FiffInfo::write",
+      "mne_cpp": "Info::write",
       "note": "",
       "evidence": "parity-record",
       "equivalence": ""
@@ -849,7 +849,7 @@
       "kind": "class",
       "domain": "core",
       "status": "implemented",
-      "mne_cpp": "FiffAnnotations",
+      "mne_cpp": "Annotations",
       "note": "",
       "evidence": "registry-class",
       "equivalence": ""
@@ -861,7 +861,7 @@
       "kind": "class",
       "domain": "core",
       "status": "implemented",
-      "mne_cpp": "FiffEvoked",
+      "mne_cpp": "Evoked",
       "note": "",
       "evidence": "registry-class",
       "equivalence": "equivalent"
@@ -873,7 +873,7 @@
       "kind": "class",
       "domain": "core",
       "status": "implemented",
-      "mne_cpp": "FiffEvoked (constructed directly)",
+      "mne_cpp": "Evoked (constructed directly)",
       "note": "",
       "evidence": "parity-record",
       "equivalence": ""
@@ -885,7 +885,7 @@
       "kind": "class",
       "domain": "core",
       "status": "implemented",
-      "mne_cpp": "FiffInfo",
+      "mne_cpp": "Info",
       "note": "",
       "evidence": "registry-class",
       "equivalence": ""
@@ -909,7 +909,7 @@
       "kind": "class",
       "domain": "core",
       "status": "implemented",
-      "mne_cpp": "FiffProj",
+      "mne_cpp": "Projection",
       "note": "",
       "evidence": "registry-class",
       "equivalence": ""
@@ -921,7 +921,7 @@
       "kind": "class",
       "domain": "core",
       "status": "implemented",
-      "mne_cpp": "FiffCoordTrans",
+      "mne_cpp": "Transform",
       "note": "",
       "evidence": "registry-class",
       "equivalence": ""
@@ -957,7 +957,7 @@
       "kind": "function",
       "domain": "core",
       "status": "implemented",
-      "mne_cpp": "FiffInfoBase::channel_indices_by_type",
+      "mne_cpp": "InfoBase::channel_indices_by_type",
       "note": "",
       "evidence": "parity-record",
       "equivalence": "equivalent"
@@ -969,7 +969,7 @@
       "kind": "function",
       "domain": "core",
       "status": "implemented",
-      "mne_cpp": "FiffInfoBase::channel_type",
+      "mne_cpp": "InfoBase::channel_type",
       "note": "",
       "evidence": "parity-record",
       "equivalence": "equivalent"
@@ -981,7 +981,7 @@
       "kind": "function",
       "domain": "core",
       "status": "implemented",
-      "mne_cpp": "FiffEvoked::combine",
+      "mne_cpp": "Evoked::combine",
       "note": "weights=\"nave\", \"equal\" or explicit weights; nave rounded to an integer as written to FIFF.",
       "evidence": "parity-record",
       "equivalence": "equivalent"
@@ -993,7 +993,7 @@
       "kind": "function",
       "domain": "core",
       "status": "implemented",
-      "mne_cpp": "FiffProj::compute_from_raw",
+      "mne_cpp": "Projection::compute_from_raw",
       "note": "",
       "evidence": "parity-record",
       "equivalence": "equivalent"
@@ -1005,7 +1005,7 @@
       "kind": "function",
       "domain": "core",
       "status": "implemented",
-      "mne_cpp": "FiffProj::compute_from_evoked",
+      "mne_cpp": "Projection::compute_from_evoked",
       "note": "meg='separate' only; explained_var is not stored.",
       "evidence": "parity-record",
       "equivalence": "equivalent"
@@ -1029,7 +1029,7 @@
       "kind": "function",
       "domain": "core",
       "status": "implemented",
-      "mne_cpp": "FiffInfo (constructed directly)",
+      "mne_cpp": "Info (constructed directly)",
       "note": "",
       "evidence": "parity-record",
       "equivalence": ""
@@ -1065,7 +1065,7 @@
       "kind": "function",
       "domain": "core",
       "status": "implemented",
-      "mne_cpp": "FiffInfoBase::pick_channels",
+      "mne_cpp": "InfoBase::pick_channels",
       "note": "",
       "evidence": "parity-record",
       "equivalence": "equivalent"
@@ -1077,7 +1077,7 @@
       "kind": "function",
       "domain": "core",
       "status": "implemented",
-      "mne_cpp": "FiffCov picking",
+      "mne_cpp": "Covariance picking",
       "note": "",
       "evidence": "parity-record",
       "equivalence": "equivalent"
@@ -1101,7 +1101,7 @@
       "kind": "function",
       "domain": "core",
       "status": "implemented",
-      "mne_cpp": "FiffInfoBase::pick_channels_regexp",
+      "mne_cpp": "InfoBase::pick_channels_regexp",
       "note": "",
       "evidence": "parity-record",
       "equivalence": "equivalent"
@@ -1113,7 +1113,7 @@
       "kind": "function",
       "domain": "core",
       "status": "implemented",
-      "mne_cpp": "FiffInfo::pick_info",
+      "mne_cpp": "Info::pick_info",
       "note": "",
       "evidence": "parity-record",
       "equivalence": "equivalent"
@@ -1137,7 +1137,7 @@
       "kind": "function",
       "domain": "core",
       "status": "implemented",
-      "mne_cpp": "FiffAnnotations::read",
+      "mne_cpp": "read_annotations",
       "note": "",
       "evidence": "parity-record",
       "equivalence": ""
@@ -1149,7 +1149,7 @@
       "kind": "function",
       "domain": "core",
       "status": "implemented",
-      "mne_cpp": "FiffEvoked::read",
+      "mne_cpp": "read_evoked, read_evokeds",
       "note": "",
       "evidence": "parity-record",
       "equivalence": "equivalent"
@@ -1197,7 +1197,7 @@
       "kind": "function",
       "domain": "core",
       "status": "implemented",
-      "mne_cpp": "FiffProj::read",
+      "mne_cpp": "Projection::read",
       "note": "",
       "evidence": "parity-record",
       "equivalence": "equivalent"
@@ -1209,7 +1209,7 @@
       "kind": "function",
       "domain": "core",
       "status": "implemented",
-      "mne_cpp": "FiffCoordTransSet::readMniTransform",
+      "mne_cpp": "read_mni_transform",
       "note": "Talairach xfm limited",
       "evidence": "parity-record",
       "equivalence": ""
@@ -1221,7 +1221,7 @@
       "kind": "function",
       "domain": "core",
       "status": "implemented",
-      "mne_cpp": "FiffCoordTrans::read",
+      "mne_cpp": "read_trans",
       "note": "",
       "evidence": "parity-record",
       "equivalence": "equivalent"
@@ -1281,7 +1281,7 @@
       "kind": "function",
       "domain": "core",
       "status": "implemented",
-      "mne_cpp": "FiffEvoked::write",
+      "mne_cpp": "write_evokeds",
       "note": "",
       "evidence": "parity-record",
       "equivalence": ""
@@ -1293,7 +1293,7 @@
       "kind": "function",
       "domain": "core",
       "status": "implemented",
-      "mne_cpp": "FiffProj::write",
+      "mne_cpp": "Projection::write",
       "note": "",
       "evidence": "parity-record",
       "equivalence": "equivalent"
@@ -1305,7 +1305,7 @@
       "kind": "function",
       "domain": "core",
       "status": "implemented",
-      "mne_cpp": "FiffCoordTrans::write",
+      "mne_cpp": "write_trans",
       "note": "",
       "evidence": "parity-record",
       "equivalence": "equivalent"
@@ -1317,7 +1317,7 @@
       "kind": "function",
       "domain": "core",
       "status": "partial",
-      "mne_cpp": "mne::FiffProj::compute_from_raw",
+      "mne_cpp": "mne::Projection::compute_from_raw",
       "note": "event-locked epochs only; no continuous segmenting",
       "evidence": "parity-record",
       "equivalence": ""
@@ -1353,7 +1353,7 @@
       "kind": "function",
       "domain": "core",
       "status": "partial",
-      "mne_cpp": "FiffEvokedSet::computeGrandAverage",
+      "mne_cpp": "EvokedSet::computeGrandAverage",
       "note": "Evoked only, drop_bads=True path; interpolate_bads and AverageTFR/Spectrum inputs are not supported.",
       "evidence": "parity-record",
       "equivalence": ""
@@ -1389,7 +1389,7 @@
       "kind": "function",
       "domain": "core",
       "status": "partial",
-      "mne_cpp": "FiffCoordTrans::apply_inverse_trans (head -> MRI) x 1000",
+      "mne_cpp": "Transform::apply_inverse_trans (head -> MRI) x 1000",
       "note": "kind='mri' only; kind='ras' and unscale are not ported.",
       "evidence": "parity-record",
       "equivalence": ""
@@ -1425,7 +1425,7 @@
       "kind": "function",
       "domain": "core",
       "status": "partial",
-      "mne_cpp": "FiffInfoBase::pick_types",
+      "mne_cpp": "InfoBase::pick_types",
       "note": "only meg/eeg/stim flags; no eog/ecg/seeg…",
       "evidence": "parity-record",
       "equivalence": ""
@@ -1473,7 +1473,7 @@
       "kind": "function",
       "domain": "core",
       "status": "partial",
-      "mne_cpp": "FiffCoordTransSet::headToMni",
+      "mne_cpp": "TransformSet::headToMni",
       "note": "head points only; no vertex/surface-RAS input",
       "evidence": "parity-record",
       "equivalence": ""
@@ -1834,7 +1834,7 @@
       "domain": "preprocessing",
       "status": "partial",
       "mne_cpp": "detectEcg",
-      "note": "needs a FiffInfo ECG channel; no ICA-source input",
+      "note": "needs an Info ECG channel; no ICA-source input",
       "evidence": "parity-record",
       "equivalence": ""
     },
@@ -1846,7 +1846,7 @@
       "domain": "preprocessing",
       "status": "partial",
       "mne_cpp": "detectEog",
-      "note": "needs a FiffInfo EOG channel; no ICA-source input",
+      "note": "needs an Info EOG channel; no ICA-source input",
       "evidence": "parity-record",
       "equivalence": ""
     },
@@ -2133,7 +2133,7 @@
       "kind": "function",
       "domain": "channels",
       "status": "implemented",
-      "mne_cpp": "mne::FiffDigMontage::read_captrak",
+      "mne_cpp": "mne::read_dig_captrak",
       "note": "",
       "evidence": "parity-record",
       "equivalence": "equivalent"
@@ -2145,7 +2145,7 @@
       "kind": "function",
       "domain": "channels",
       "status": "implemented",
-      "mne_cpp": "mne::FiffDigMontage::read_neuroscan_dat",
+      "mne_cpp": "mne::read_dig_dat",
       "note": "",
       "evidence": "parity-record",
       "equivalence": "equivalent"
@@ -2157,7 +2157,7 @@
       "kind": "function",
       "domain": "channels",
       "status": "implemented",
-      "mne_cpp": "mne::FiffDigMontage::read_egi",
+      "mne_cpp": "mne::read_dig_egi",
       "note": "positions in metres; mne.channels.read_dig_egi keeps the file's centimetres",
       "evidence": "parity-record",
       "equivalence": "equivalent"
@@ -2193,7 +2193,7 @@
       "kind": "function",
       "domain": "channels",
       "status": "implemented",
-      "mne_cpp": "mne::FiffDigMontage::read_localite",
+      "mne_cpp": "mne::read_dig_localite",
       "note": "",
       "evidence": "parity-record",
       "equivalence": "equivalent"
@@ -2205,7 +2205,7 @@
       "kind": "function",
       "domain": "channels",
       "status": "implemented",
-      "mne_cpp": "mne::FiffDigMontage::read_polhemus_isotrak",
+      "mne_cpp": "mne::read_dig_polhemus_isotrak",
       "note": "",
       "evidence": "parity-record",
       "equivalence": "equivalent"
@@ -2229,7 +2229,7 @@
       "kind": "function",
       "domain": "channels",
       "status": "implemented",
-      "mne_cpp": "mne::FiffDigMontage::read_polhemus_fastscan",
+      "mne_cpp": "mne::read_polhemus_fastscan",
       "note": "",
       "evidence": "parity-record",
       "equivalence": "equivalent"
@@ -2253,7 +2253,7 @@
       "kind": "function",
       "domain": "channels",
       "status": "implemented",
-      "mne_cpp": "FiffDigPointSet::transform_to_head",
+      "mne_cpp": "DigPointSet::transform_to_head",
       "note": "Fiducials must be present (no sphere-projected fallback).",
       "evidence": "parity-record",
       "equivalence": "equivalent"
@@ -2277,7 +2277,7 @@
       "kind": "class",
       "domain": "channels",
       "status": "partial",
-      "mne_cpp": "mne::FiffDigPointSet",
+      "mne_cpp": "mne::DigPointSet",
       "note": "no channel-name→position montage API",
       "evidence": "parity-record",
       "equivalence": ""
@@ -2337,7 +2337,7 @@
       "kind": "function",
       "domain": "channels",
       "status": "partial",
-      "mne_cpp": "FiffDigPointSet(std::vector<FiffDigPoint>)",
+      "mne_cpp": "DigPointSet(std::vector<DigPoint>)",
       "note": "no name→position mapping",
       "evidence": "parity-record",
       "equivalence": ""
@@ -2601,7 +2601,7 @@
       "kind": "class",
       "domain": "epochs",
       "status": "implemented",
-      "mne_cpp": "FiffEpochs",
+      "mne_cpp": "Epochs",
       "note": "",
       "evidence": "registry-class",
       "equivalence": "equivalent"
@@ -2613,7 +2613,7 @@
       "kind": "function",
       "domain": "epochs",
       "status": "implemented",
-      "mne_cpp": "mne::FiffEpochs::concatenateEpochs",
+      "mne_cpp": "mne::Epochs::concatenateEpochs",
       "note": "",
       "evidence": "parity-record",
       "equivalence": "equivalent"
@@ -2625,7 +2625,7 @@
       "kind": "function",
       "domain": "epochs",
       "status": "implemented",
-      "mne_cpp": "FiffEvents::concatenate",
+      "mne_cpp": "Events::concatenate",
       "note": "",
       "evidence": "parity-record",
       "equivalence": "equivalent"
@@ -2637,7 +2637,7 @@
       "kind": "function",
       "domain": "epochs",
       "status": "implemented",
-      "mne_cpp": "FiffEvents::count",
+      "mne_cpp": "Events::count",
       "note": "",
       "evidence": "parity-record",
       "equivalence": "equivalent"
@@ -2649,7 +2649,7 @@
       "kind": "function",
       "domain": "epochs",
       "status": "implemented",
-      "mne_cpp": "FiffEvents::find_events",
+      "mne_cpp": "Events::find_events",
       "note": "",
       "evidence": "parity-record",
       "equivalence": "equivalent"
@@ -2661,7 +2661,7 @@
       "kind": "function",
       "domain": "epochs",
       "status": "implemented",
-      "mne_cpp": "FiffEvents::find_stim_steps",
+      "mne_cpp": "Events::find_stim_steps",
       "note": "takes the stimulus channel data instead of a Raw object",
       "evidence": "parity-record",
       "equivalence": "equivalent"
@@ -2673,7 +2673,7 @@
       "kind": "function",
       "domain": "epochs",
       "status": "implemented",
-      "mne_cpp": "mne::FiffEpochs::makeFixedLengthEpochs",
+      "mne_cpp": "mne::Epochs::makeFixedLengthEpochs",
       "note": "matrix input; no reject_by_annotation",
       "evidence": "parity-record",
       "equivalence": "equivalent"
@@ -2685,7 +2685,7 @@
       "kind": "function",
       "domain": "epochs",
       "status": "implemented",
-      "mne_cpp": "FiffEvents::make_fixed_length",
+      "mne_cpp": "Events::make_fixed_length",
       "note": "",
       "evidence": "parity-record",
       "equivalence": "equivalent"
@@ -2697,7 +2697,7 @@
       "kind": "function",
       "domain": "epochs",
       "status": "implemented",
-      "mne_cpp": "FiffEvents::merge",
+      "mne_cpp": "Events::merge",
       "note": "",
       "evidence": "parity-record",
       "equivalence": "equivalent"
@@ -2709,7 +2709,7 @@
       "kind": "function",
       "domain": "epochs",
       "status": "implemented",
-      "mne_cpp": "FiffEvents::pick",
+      "mne_cpp": "Events::pick",
       "note": "",
       "evidence": "parity-record",
       "equivalence": "equivalent"
@@ -2721,7 +2721,7 @@
       "kind": "function",
       "domain": "epochs",
       "status": "implemented",
-      "mne_cpp": "FiffEpochs / MNEEpochDataList",
+      "mne_cpp": "Epochs / MNEEpochDataList",
       "note": "",
       "evidence": "parity-record",
       "equivalence": ""
@@ -2733,7 +2733,7 @@
       "kind": "function",
       "domain": "epochs",
       "status": "implemented",
-      "mne_cpp": "FiffEvents::read, read_fif, read_ascii",
+      "mne_cpp": "read_events, read_events_fif, read_events_ascii",
       "note": "",
       "evidence": "parity-record",
       "equivalence": ""
@@ -2745,7 +2745,7 @@
       "kind": "function",
       "domain": "epochs",
       "status": "implemented",
-      "mne_cpp": "FiffEvents::write, write_fif, write_ascii",
+      "mne_cpp": "write_events, write_events_fif, write_events_ascii",
       "note": "",
       "evidence": "parity-record",
       "equivalence": ""
@@ -2769,7 +2769,7 @@
       "kind": "class",
       "domain": "epochs",
       "status": "partial",
-      "mne_cpp": "mne::MNEEpochData, mne::FiffEpochs::makeFixedLengthEpochs",
+      "mne_cpp": "mne::MNEEpochData, mne::Epochs::makeFixedLengthEpochs",
       "note": "no info/events-bearing array constructor",
       "evidence": "parity-record",
       "equivalence": ""
@@ -2793,7 +2793,7 @@
       "kind": "class",
       "domain": "cov",
       "status": "implemented",
-      "mne_cpp": "FiffCov",
+      "mne_cpp": "Covariance",
       "note": "",
       "evidence": "registry-class",
       "equivalence": "equivalent"
@@ -2829,7 +2829,7 @@
       "kind": "function",
       "domain": "cov",
       "status": "implemented",
-      "mne_cpp": "FiffCov (ad-hoc)",
+      "mne_cpp": "Covariance (ad-hoc)",
       "note": "",
       "evidence": "parity-record",
       "equivalence": ""
@@ -2841,7 +2841,7 @@
       "kind": "function",
       "domain": "cov",
       "status": "implemented",
-      "mne_cpp": "FiffCov::FiffCov(io)",
+      "mne_cpp": "read_cov",
       "note": "FIFF covariance I/O",
       "evidence": "parity-record",
       "equivalence": "equivalent"
@@ -2853,7 +2853,7 @@
       "kind": "function",
       "domain": "cov",
       "status": "implemented",
-      "mne_cpp": "FiffCov::write",
+      "mne_cpp": "write_cov",
       "note": "FIFF covariance I/O",
       "evidence": "parity-record",
       "equivalence": ""

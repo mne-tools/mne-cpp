@@ -1,5 +1,5 @@
 ---
-id: fiff-proj
+id: projection
 title: "mne::Projection"
 sidebar_label: Projection
 sidebar_position: 7
@@ -7,7 +7,7 @@ sidebar_position: 7
 
 # Projection
 
-**Namespace:** `mne` &nbsp;·&nbsp; **Library:** FIFF Library &nbsp;·&nbsp; **Source:** [`core/projection.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/core/projection.h)
+**Namespace:** `mne` &nbsp;·&nbsp; **Library:** Core Library &nbsp;·&nbsp; **Source:** [`core/projection.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/core/projection.h)
 
 :::info[Python equivalent]
 `mne.Projection` in MNE-Python.
@@ -23,7 +23,7 @@ class mne::Projection
 
 Single SSP projection item: kind, active flag, desired flag and the named projection vector matrix.
 
-Maps one `FIFFB_PROJ_ITEM` block to a C++ value: description, kind, `nvec`, `active`, plus a [`NamedMatrix`](/docs/api/fiff/fiff-named-matrix) whose row names are the channels the projector acts on. Multiple [`Projection`](/docs/api/fiff/fiff-proj) instances form the `info`['projs'] list and are combined into one projection operator by `make_projector` when raw / evoked data is loaded.
+Maps one `FIFFB_PROJ_ITEM` block to a C++ value: description, kind, `nvec`, `active`, plus a [`NamedMatrix`](/docs/api/core/named-matrix) whose row names are the channels the projector acts on. Multiple [`Projection`](/docs/api/core/projection) instances form the `info`['projs'] list and are combined into one projection operator by `make_projector` when raw / evoked data is loaded.
 
 ```cpp title="src/examples/ex_fiff_api/main.cpp"
 const Projection& pca = info.projs[0]; // "PCA-v1", 1 vector over 102 magnetometers, inactive
@@ -60,12 +60,12 @@ Every member has value semantics, so the compiler-generated member-wise assignme
 
 **Parameters:**
 
-- **other** : *const [Projection](/docs/api/fiff/fiff-proj) &*
+- **other** : *const [Projection](/docs/api/core/projection) &*
   Object to assign from.
 
 **Returns:**
 
-- *[Projection](/docs/api/fiff/fiff-proj) &* — reference to this object.
+- *[Projection](/docs/api/core/projection) &* — reference to this object.
 
 ---
 
@@ -75,8 +75,8 @@ Constructor.
 
 **Parameters:**
 
-- **p_kind** : *fiff_int_t*
-  Projection kind (FIFFV_PROJ_ITEM_* constant).
+- **p_kind** : *std::int32_t*
+  [`Projection`](/docs/api/core/projection) kind (FIFFV_PROJ_ITEM_* constant).
 
 - **p_active** : *bool*
   Whether the projector is already applied to the data.
@@ -84,14 +84,14 @@ Constructor.
 - **p_desc** : *std::string*
   Human-readable description of the projector.
 
-- **p_data** : *[NamedMatrix](/docs/api/fiff/fiff-named-matrix) &*
-  Projection vectors with channel names; a deep copy is stored.
+- **p_data** : *[NamedMatrix](/docs/api/core/named-matrix) &*
+  [`Projection`](/docs/api/core/projection) vectors with channel names; a deep copy is stored.
 
 ---
 
 ### ~Projection()
 
-Destroys the [`Projection`](/docs/api/fiff/fiff-proj).
+Destroys the [`Projection`](/docs/api/core/projection).
 
 ---
 
@@ -103,7 +103,7 @@ Set all projections to active.
 
 **Parameters:**
 
-- **p_qListProjection** : *std::vector&lt; [Projection](/docs/api/fiff/fiff-proj) &gt; &*
+- **p_qListProjection** : *std::vector&lt; [Projection](/docs/api/core/projection) &gt; &*
   activates projectors in place.
 
 ---
@@ -118,7 +118,7 @@ Make an SSP operator
 
 **Parameters:**
 
-- **projs** : *const std::vector&lt; [Projection](/docs/api/fiff/fiff-proj) &gt; &*
+- **projs** : *const std::vector&lt; [Projection](/docs/api/core/projection) &gt; &*
   A set of projection vectors.
 
 - **ch_names** : *const StringList &*
@@ -131,11 +131,35 @@ Make an SSP operator
   Bad channels to exclude.
 
 - **U** : *Eigen::MatrixXd &*
-  The orthogonal basis of the projection vectors (optional).
+  The orthogonal basis of the projection vectors.
 
 **Returns:**
 
-- *fiff_int_t* — nproj - How many items in the projector.
+- *std::int32_t* — nproj - How many items in the projector.
+
+---
+
+### make_projector(projs, ch_names, proj, bads)
+
+Makes an SSP operator, as `make_projector()` with the basis of the projection vectors, without returning it.
+
+**Parameters:**
+
+- **projs** : *const std::vector&lt; [Projection](/docs/api/core/projection) &gt; &*
+  A set of projection vectors.
+
+- **ch_names** : *const StringList &*
+  A cell array of channel names.
+
+- **proj** : *Eigen::MatrixXd &*
+  The projection operator to apply to the data.
+
+- **bads** : *const StringList &*
+  Bad channels to exclude.
+
+**Returns:**
+
+- *std::int32_t* — nproj - How many items in the projector.
 
 ---
 
@@ -143,11 +167,11 @@ Make an SSP operator
 
 compute_from_raw
 
-Create SSP (Signal-Space Projection) operators from raw data via SVD. Ported from make_ssp.c (MNE-C).
+Create SSP (Signal-Space [`Projection`](/docs/api/core/projection)) operators from raw data via SVD. Ported from make_ssp.c (MNE-C).
 
 **Parameters:**
 
-- **raw** : *const [Raw](/docs/api/fiff/fiff-raw-data) &*
+- **raw** : *const [Raw](/docs/api/core/raw) &*
   The raw data.
 
 - **events** : *const Eigen::MatrixXi &*
@@ -176,7 +200,7 @@ Create SSP (Signal-Space Projection) operators from raw data via SVD. Ported fro
 
 **Returns:**
 
-- *std::vector&lt; [Projection](/docs/api/fiff/fiff-proj) &gt;* — List of [`Projection`](/docs/api/fiff/fiff-proj) items, or empty list on failure.
+- *std::vector&lt; [Projection](/docs/api/core/projection) &gt;* — List of [`Projection`](/docs/api/core/projection) items, or empty list on failure.
 
 ---
 
@@ -188,7 +212,7 @@ For each of gradiometers, magnetometers and EEG (bad channels excluded) the lead
 
 **Parameters:**
 
-- **evoked** : *const [Evoked](/docs/api/fiff/fiff-evoked) &*
+- **evoked** : *const [Evoked](/docs/api/core/evoked) &*
   The averaged artifact.
 
 - **nGrad** : *int*
@@ -202,7 +226,7 @@ For each of gradiometers, magnetometers and EEG (bad channels excluded) the lead
 
 **Returns:**
 
-- *std::vector&lt; [Projection](/docs/api/fiff/fiff-proj) &gt;* — List of [`Projection`](/docs/api/fiff/fiff-proj) items (all channels as columns), or empty list for empty data.
+- *std::vector&lt; [Projection](/docs/api/core/projection) &gt;* — List of [`Projection`](/docs/api/core/projection) items (all channels as columns), or empty list for empty data.
 
 ---
 
@@ -219,7 +243,7 @@ For each of gradiometers, magnetometers and EEG (bad channels excluded) the lead
 
 FIFF library: measurement info, channels, digitizer, transforms, projectors, covariance, events, annotations, evoked sets and the low-level file structure.
 
-````cpp title="src/examples/ex_fiff_api/main.cpp, line 297"
+````cpp title="src/examples/ex_fiff_api/main.cpp, line 303"
 const Projection& pca = info.projs[0]; // "PCA-v1", 1 vector over 102 magnetometers, inactive
 std::vector<Projection> projs = info.projs;
 Projection::activate_projs(projs);
@@ -231,9 +255,9 @@ ok &= expect(pca.desc == "PCA-v1" && !pca.active && pca.data.nrow == 1 && pca.da
 
 MNE library: BEM surfaces, surface projection, ICP, source spaces and epochs.
 
-````cpp title="src/examples/ex_mne_api/main.cpp, line 608"
+````cpp title="src/examples/ex_mne_api/main.cpp, line 612"
 const std::filesystem::path eveName = tmp.filePath("audvis-eve.fif").toStdU16String();
-const bool eventsWritten = events.write_fif(eveName).has_value();
+const bool eventsWritten = write_events_fif(eveName, events).has_value();
 const MatrixXi eventsBack = read_events(eveName).value().events;
 std::vector<Projection> projs = raw.info.projs; // stored inactive in the raw file
 Projection::activate_projs(projs);

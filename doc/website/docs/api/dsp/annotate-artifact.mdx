@@ -23,7 +23,7 @@ class; the functions live directly in the library namespace.
 
 SPDX-License-Identifier: BSD-3-Clause Copyright (c) 2026 MNE-CPP Authors.
 
-The detectors in this header scan continuous MEG / EEG data and emit [`Annotation`](/docs/api/fiff/fiff-annotation) intervals marking time segments that should be excluded from downstream averaging, [ICA](/docs/api/dsp/ica) fitting or PSD estimation. `annotateMusclZscore` band-pass filters the signal in the 110–140 Hz range (typical EMG band), z-scores the Hilbert envelope of every channel, combines and smooths the scores and marks samples above a threshold as BAD_muscle. `annotateAmplitude` marks spans where consecutive samples jump by more than a "peak" threshold or change by less than a "flat" one, and returns channels for which that holds too often as bad.
+The detectors in this header scan continuous MEG / EEG data and emit [`Annotation`](/docs/api/core/annotation) intervals marking time segments that should be excluded from downstream averaging, [ICA](/docs/api/dsp/ica) fitting or PSD estimation. `annotateMusclZscore` band-pass filters the signal in the 110–140 Hz range (typical EMG band), z-scores the Hilbert envelope of every channel, combines and smooths the scores and marks samples above a threshold as BAD_muscle. `annotateAmplitude` marks spans where consecutive samples jump by more than a "peak" threshold or change by less than a "flat" one, and returns channels for which that holds too often as bad.
 
 Both routines reproduce their MNE-Python counterparts `mne.preprocessing.annotate_muscle_zscore` and `mne.preprocessing.annotate_amplitude` onset for onset.
 
@@ -46,7 +46,7 @@ const Annotations emgBad = annotateMusclZscore(emgData, info.pick_info(RowVector
 ### annotateMusclZscore(data, info, sfreq, params, scores)
 
 ```cpp
-[Annotations](/docs/api/fiff/fiff-annotations) annotateMusclZscore(const Eigen::MatrixXd & data, const [Info](/docs/api/fiff/fiff-info) & info, double sfreq, const [AnnotateMusclParams](/docs/api/dsp/annotate-muscl-params) & params, Eigen::RowVectorXd * scores);
+[Annotations](/docs/api/core/annotations) annotateMusclZscore(const Eigen::MatrixXd & data, const [Info](/docs/api/core/info) & info, double sfreq, const [AnnotateMusclParams](/docs/api/dsp/annotate-muscl-params) & params, Eigen::RowVectorXd * scores);
 ```
 
 Detect muscle artifacts via high-frequency z-score and annotate bad segments.
@@ -72,9 +72,9 @@ Mark samples above the threshold; good stretches shorter than dMinLengthGood bec
 **Parameters:**
 
 - **data** : *const Eigen::MatrixXd &*
-  Raw data matrix (n_channels × n_times).
+  [`Raw`](/docs/api/core/raw) data matrix (n_channels × n_times).
 
-- **info** : *const [Info](/docs/api/fiff/fiff-info) &*
+- **info** : *const [Info](/docs/api/core/info) &*
   Measurement info.
 
 - **sfreq** : *double*
@@ -88,14 +88,14 @@ Mark samples above the threshold; good stretches shorter than dMinLengthGood bec
 
 **Returns:**
 
-- *[Annotations](/docs/api/fiff/fiff-annotations)* — [`Annotations`](/docs/api/fiff/fiff-annotations) with "BAD_muscle" entries.
+- *[Annotations](/docs/api/core/annotations)* — [`Annotations`](/docs/api/core/annotations) with "BAD_muscle" entries.
 
 ---
 
 ### annotateAmplitude(data, info, sfreq, params, bads)
 
 ```cpp
-[Annotations](/docs/api/fiff/fiff-annotations) annotateAmplitude(const Eigen::MatrixXd & data, const [Info](/docs/api/fiff/fiff-info) & info, double sfreq, const [AnnotateAmplitudeParams](/docs/api/dsp/annotate-amplitude-params) & params, mne::StringList * bads);
+[Annotations](/docs/api/core/annotations) annotateAmplitude(const Eigen::MatrixXd & data, const [Info](/docs/api/core/info) & info, double sfreq, const [AnnotateAmplitudeParams](/docs/api/dsp/annotate-amplitude-params) & params, mne::StringList * bads);
 ```
 
 Annotate spans where consecutive samples jump or stay flat, as mne.preprocessing.annotate_amplitude.
@@ -105,9 +105,9 @@ For every data channel that is not bad, the absolute differences between consecu
 **Parameters:**
 
 - **data** : *const Eigen::MatrixXd &*
-  Raw data matrix (n_channels × n_times).
+  [`Raw`](/docs/api/core/raw) data matrix (n_channels × n_times).
 
-- **info** : *const [Info](/docs/api/fiff/fiff-info) &*
+- **info** : *const [Info](/docs/api/core/info) &*
   Measurement info (channel types, names and bads).
 
 - **sfreq** : *double*
@@ -121,7 +121,7 @@ For every data channel that is not bad, the absolute differences between consecu
 
 **Returns:**
 
-- *[Annotations](/docs/api/fiff/fiff-annotations)* — "BAD_flat" and "BAD_peak" annotations.
+- *[Annotations](/docs/api/core/annotations)* — "BAD_flat" and "BAD_peak" annotations.
 
 ---
 

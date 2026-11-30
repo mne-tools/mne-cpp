@@ -39,7 +39,7 @@ setEegReference(averageRef, info); // average of the EEG channels; EOG/ECG rows 
 ### setEegReference(data, info, refChannels, projection)
 
 ```cpp
-void setEegReference(Eigen::MatrixXd & data, [Info](/docs/api/fiff/fiff-info) & info, const mne::StringList & refChannels, bool projection);
+void setEegReference(Eigen::MatrixXd & data, [Info](/docs/api/core/info) & info, const mne::StringList & refChannels, bool projection);
 ```
 
 Re-reference EEG channels to average, specific channel(s), or REST.
@@ -51,7 +51,7 @@ Only modifies rows of good EEG channels (kind == FIFFV_EEG_CH, not in info.bads)
 - **data** : *Eigen::MatrixXd &*
   Data matrix (n_channels x n_times). Modified in-place.
 
-- **info** : *[Info](/docs/api/fiff/fiff-info) &*
+- **info** : *[Info](/docs/api/core/info) &*
   Measurement info (identifies EEG channels; receives the projector).
 
 - **refChannels** : *const mne::StringList &*
@@ -65,7 +65,7 @@ Only modifies rows of good EEG channels (kind == FIFFV_EEG_CH, not in info.bads)
 ### addReferenceChannels(data, info, chNames)
 
 ```cpp
-void addReferenceChannels(Eigen::MatrixXd & data, [Info](/docs/api/fiff/fiff-info) & info, const mne::StringList & chNames);
+void addReferenceChannels(Eigen::MatrixXd & data, [Info](/docs/api/core/info) & info, const mne::StringList & chNames);
 ```
 
 Add reference channel(s) back as zero-filled rows.
@@ -77,7 +77,7 @@ When EEG data was recorded with a physical reference electrode, that channel is 
 - **data** : *Eigen::MatrixXd &*
   Data matrix. Rows are added at the end.
 
-- **info** : *[Info](/docs/api/fiff/fiff-info) &*
+- **info** : *[Info](/docs/api/core/info) &*
   Measurement info. New EEG channels are appended.
 
 - **chNames** : *const mne::StringList &*
@@ -88,7 +88,7 @@ When EEG data was recorded with a physical reference electrode, that channel is 
 ### setBipolarReference(data, info, anodes, cathodes, dropOriginals)
 
 ```cpp
-void setBipolarReference(Eigen::MatrixXd & data, [Info](/docs/api/fiff/fiff-info) & info, const mne::StringList & anodes, const mne::StringList & cathodes, bool dropOriginals);
+void setBipolarReference(Eigen::MatrixXd & data, [Info](/docs/api/core/info) & info, const mne::StringList & anodes, const mne::StringList & cathodes, bool dropOriginals);
 ```
 
 Create bipolar derivations from EEG channels.
@@ -100,7 +100,7 @@ Creates new bipolar channels by subtracting cathode from anode for each pair. Th
 - **data** : *Eigen::MatrixXd &*
   Data matrix. Replaced with bipolar derivation rows.
 
-- **info** : *[Info](/docs/api/fiff/fiff-info) &*
+- **info** : *[Info](/docs/api/core/info) &*
   Measurement info. Updated with new bipolar channel info.
 
 - **anodes** : *const mne::StringList &*

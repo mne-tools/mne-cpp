@@ -12,7 +12,7 @@ Inverse library: LCMV and DICS beamformers and the RAP-MUSIC family of dipole sc
 
 <ExampleFacts name="ex_inv_beamformer" />
 
-**Libraries:** [Inverse](../../api/inv/index.mdx), [Visualization](../../api/viz/index.mdx), [FreeSurfer](../../api/fs/index.mdx), [MNE Core](../../api/mne/index.mdx), [FIFF I/O](../../api/fiff/index.mdx), [Base](../../api/base/index.mdx)
+**Libraries:** [Inverse](../../api/inv/index.mdx), [Visualization](../../api/viz/index.mdx), [FreeSurfer](../../api/fs/index.mdx), [MNE Core](../../api/mne/index.mdx), [FIFF I/O](../../api/fiff/index.mdx), [Data Model](../../api/core/index.mdx), [Base](../../api/base/index.mdx)
 
 ## What it demonstrates
 
@@ -109,6 +109,7 @@ The documented classes this example uses most:
 #include <mne/inv/rap_music/inv_trap_music.h>
 #include <mne/mne/mne_forward_solution.h>
 #include <mne/core/covariance.h>
+#include <mne/fiff/fiff_cov_io.h>
 #include <mne/core/evoked.h>
 #include <mne/fs/fs_label.h>
 #include <mne/fs/fs_surface.h>
@@ -120,6 +121,7 @@ The documented classes this example uses most:
 #include <mne/viz/figures/colormap.h>
 #include <mne/viz/figures/figure_writer.h>
 #include <mne/viz/figures/font_library.h>
+#include <mne/fiff/fiff_evoked_io.h>
 
 //=============================================================================================================
 // QT INCLUDES
@@ -422,7 +424,7 @@ int main(int argc, char* argv[])
     bool ok = true;
 
     // The 305 good MEG channels; the forward names them without the space ("MEG 0113").
-    const Evoked sample((data + "/MEG/sample/sample_audvis-ave.fif").toStdU16String(), 0);
+    const Evoked sample = read_evoked((data + "/MEG/sample/sample_audvis-ave.fif").toStdU16String(), 0).value();
     StringList good;
     for (const std::string& name : sample.info.ch_names) {
         if (name.starts_with("MEG") && !std::ranges::contains(sample.info.bads, name))
@@ -433,7 +435,7 @@ int main(int argc, char* argv[])
     MNEForwardSolution fwd = MNEForwardSolution(QString(data + "/Result/ref-sample_audvis-meg-eeg-oct-6-fwd.fif").toStdU16String()).pick_regions({v1}).pick_channels(good);
     Evoked evoked = sample.pick_channels(good);
     const Info info = evoked.info;
-    const Covariance noiseCov = Covariance((data + "/MEG/sample/sample_audvis-cov.fif").toStdString()).pick_channels(good).prepare_noise_cov(info, good);
+    const Covariance noiseCov = read_cov((data + "/MEG/sample/sample_audvis-cov.fif").toStdString()).value().pick_channels(good).prepare_noise_cov(info, good);
 
     // 20 nAm at V1 source 10 and 30 nAm at source 50, both along z.
     const MatrixXd& G = fwd.sol.data;

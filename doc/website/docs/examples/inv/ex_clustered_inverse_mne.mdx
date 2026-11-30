@@ -12,7 +12,7 @@ Cluster the forward solution by cortical parcellation and compute an MNE, dSPM o
 
 <ExampleFacts name="ex_clustered_inverse_mne" />
 
-**Libraries:** [Inverse](../../api/inv/index.mdx), [Visualization (Qt)](../../api/viz-qt/index.mdx), [Visualization](../../api/viz/index.mdx), [FreeSurfer](../../api/fs/index.mdx), [FIFF I/O](../../api/fiff/index.mdx), [Math](../../api/math/index.mdx), [Base](../../api/base/index.mdx)
+**Libraries:** [Inverse](../../api/inv/index.mdx), [Visualization (Qt)](../../api/viz-qt/index.mdx), [Visualization](../../api/viz/index.mdx), [FreeSurfer](../../api/fs/index.mdx), [FIFF I/O](../../api/fiff/index.mdx), [Data Model](../../api/core/index.mdx), [Math](../../api/math/index.mdx), [Base](../../api/base/index.mdx)
 
 ## What it demonstrates
 
@@ -122,6 +122,8 @@ The documented classes this example uses most:
 #include <mne/viz/figures/line_chart.h>
 #include <mne/math/linalg.h>
 #include <mne/base/log.h>
+#include <mne/fiff/fiff_evoked_io.h>
+#include <mne/fiff/fiff_cov_io.h>
 
 //=============================================================================================================
 // QT INCLUDES
@@ -496,7 +498,7 @@ int main(int argc, char* argv[])
     Log::debug("Start calculation with: SNR {} ; Lambda {} ; Method {} ; stc: {}", snr, lambda2, method.toStdString(), t_sFileNameStc.toStdString());
 
     // Load data
-    Evoked evoked(parser.value(sampleEvokedFileOption).toStdU16String(), 0);
+    Evoked evoked = read_evoked(parser.value(sampleEvokedFileOption).toStdU16String(), 0).value();
 
     std::cout << "evoked first " << evoked.first << "; last " << evoked.last << std::endl;
 
@@ -504,7 +506,7 @@ int main(int argc, char* argv[])
     if (t_Fwd.empty())
         return 1;
 
-    Covariance noise_cov(parser.value(sampleCovFileOption).toStdString());
+    Covariance noise_cov = read_cov(parser.value(sampleCovFileOption).toStdString()).value();
 
     // regularize noise covariance
     noise_cov = noise_cov.regularize(evoked.info, 0.05, 0.05, 0.1, true);

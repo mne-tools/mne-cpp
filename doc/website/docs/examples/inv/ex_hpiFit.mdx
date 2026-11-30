@@ -12,7 +12,7 @@ Fit continuous HPI coils on raw data with SSP and write the head positions for c
 
 <ExampleFacts name="ex_hpiFit" />
 
-**Libraries:** [Inverse](../../api/inv/index.mdx), [Forward](../../api/fwd/index.mdx), [Visualization](../../api/viz/index.mdx), [FIFF I/O](../../api/fiff/index.mdx), [Math](../../api/math/index.mdx), [Base](../../api/base/index.mdx)
+**Libraries:** [Inverse](../../api/inv/index.mdx), [Forward](../../api/fwd/index.mdx), [Visualization](../../api/viz/index.mdx), [FIFF I/O](../../api/fiff/index.mdx), [Data Model](../../api/core/index.mdx), [Math](../../api/math/index.mdx), [Base](../../api/base/index.mdx)
 
 ## Results
 
@@ -57,13 +57,13 @@ The documented classes this example uses most:
 | [`Clip`](../../api/viz/clip.mdx) | Visualization |
 | [`DisplayList`](../../api/viz/display-list.mdx) | Visualization |
 | [`Error`](../../api/base/error.mdx) | Base |
-| [`Transform`](../../api/fiff/fiff-coord-trans.mdx) | FIFF I/O |
-| [`Info`](../../api/fiff/fiff-info.mdx) | FIFF I/O |
+| [`Info`](../../api/core/info.mdx) | Data Model |
+| [`InvHpiModelParameters`](../../api/inv/inv-hpi-model-parameters.mdx) | Inverse |
 
 ## Used in the API reference
 
 - [Error](../../api/base/error.mdx)
-- [DigPointSet](../../api/fiff/fiff-dig-point-set.mdx)
+- [DigPointSet](../../api/core/dig-point-set.mdx)
 - [HpiFitResult](../../api/inv/hpi-fit-result.mdx)
 - [InvHpiDataUpdater](../../api/inv/inv-hpi-data-updater.mdx)
 - [InvHpiFit](../../api/inv/inv-hpi-fit.mdx)
@@ -106,6 +106,7 @@ The documented classes this example uses most:
 #include <mne/viz/figures/font_library.h>
 #include <mne/viz/figures/font_text_metrics.h>
 #include <mne/viz/figures/line_chart.h>
+#include <mne/fiff/fiff_raw_io.h>
 
 //=============================================================================================================
 // QT INCLUDES
@@ -164,7 +165,7 @@ namespace
  */
 void place(viz::DisplayList& figure, const viz::DisplayList& part, double x, double y)
 {
-    const viz::Transform shift{1.0, 0.0, 0.0, 1.0, x, y};
+    const viz::Affine2D shift{1.0, 0.0, 0.0, 1.0, x, y};
     const viz::Clip bounds{viz::Rect{0.0, 0.0, part.width, part.height}, shift};
     figure.commands.reserve(figure.commands.size() + part.commands.size());
     for (viz::Command command : part.commands) {
@@ -204,7 +205,7 @@ double rotation_angle(const MatrixXd& position, Index row, const Quaterniond& re
  * @param[in] maxfilter   MaxFilter head positions in the same layout, time in s in column 0; may be empty.
  * @param[in] devHeadT    The dev_head_t of the file.
  */
-void write_head_position_figure(const MatrixXd& position, const std::vector<double>& times, double window, const MatrixXd& maxfilter, const Transform& devHeadT)
+void write_head_position_figure(const MatrixXd& position, const std::vector<double>& times, double window, const MatrixXd& maxfilter, const mne::Transform& devHeadT)
 {
     if (position.rows() < 2 || position.cols() < 7) {
         return;
@@ -321,13 +322,13 @@ int main(int argc, char* argv[])
     QString sNameOut(parser.value(outName));
 
     // Init data loading and writing
-    Raw raw(parser.value(inFile).toStdString());
+    Raw raw = read_raw_fif(parser.value(inFile).toStdString()).value();
     std::shared_ptr<Info> pInfo = std::make_shared<Info>(raw.info);
 
     // Setup comparison of transformation matrices
-    Transform transDevHead = pInfo->dev_head_t; // transformation that only updates after big head movements
-    float fThreshRot = 5.0f;                             // in degree
-    float fThreshTrans = 0.005f;                         // in m
+    mne::Transform transDevHead = pInfo->dev_head_t; // transformation that only updates after big head movements
+    float fThreshRot = 5.0f;                         // in degree
+    float fThreshTrans = 0.005f;                     // in m
 
     // Set up the reading parameters
     RowVectorXi vecPicks = pInfo->pick_types(true, false, false);

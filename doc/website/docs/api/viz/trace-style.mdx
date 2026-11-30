@@ -39,7 +39,7 @@ No example of its own: Value type of trace colours and scales passed to TraceGeo
 
 Pick an acquisition device or its simulator, watch it, record it to FIFF and play the recording back.
 
-````cpp title="src/examples/ex_acq_devices/main.cpp, line 723"
+````cpp title="src/examples/ex_acq_devices/main.cpp, line 724"
 view.set_samples_per_pixel(static_cast<double>(data.cols()) / traceWidth);
 view.set_scroll_sample(0.0);
 view.set_visible_channel_count(static_cast<int>(channels.size()));
@@ -71,7 +71,7 @@ viz::draw_trace_figure(traces, metrics, font, view, buffer, markers, style);
 
 DSP Maxwell filtering: SSS, bad-channel detection, movement compensation, fine calibration and cHPI removal.
 
-````cpp title="src/examples/ex_dsp_maxwell/main.cpp, line 151"
+````cpp title="src/examples/ex_dsp_maxwell/main.cpp, line 152"
 view.set_scroll_sample(0.0);
 view.set_visible_channel_count(static_cast<int>(channels.size()));
 view.set_annotations(spans);

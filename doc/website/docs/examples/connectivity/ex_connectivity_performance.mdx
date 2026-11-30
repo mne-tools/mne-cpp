@@ -12,7 +12,7 @@ Benchmark the run time of connectivity methods over channel and sample counts.
 
 <ExampleFacts name="ex_connectivity_performance" />
 
-**Libraries:** [Connectivity](../../api/connectivity/index.mdx), [Visualization](../../api/viz/index.mdx), [MNE Core](../../api/mne/index.mdx), [FIFF I/O](../../api/fiff/index.mdx), [Base](../../api/base/index.mdx)
+**Libraries:** [Connectivity](../../api/connectivity/index.mdx), [Visualization](../../api/viz/index.mdx), [MNE Core](../../api/mne/index.mdx), [FIFF I/O](../../api/fiff/index.mdx), [Data Model](../../api/core/index.mdx), [Base](../../api/base/index.mdx)
 
 ## What it demonstrates
 
@@ -51,17 +51,16 @@ The documented classes this example uses most:
 | [`Log`](../../api/base/log.mdx) | Base |
 | [`ConnectivitySettings`](../../api/connectivity/connectivity-settings.mdx) | Connectivity |
 | [`DisplayList`](../../api/viz/display-list.mdx) | Visualization |
-| [`Raw`](../../api/fiff/fiff-raw-data.mdx) | FIFF I/O |
 | [`FigureWriter`](../../api/viz/figure-writer.mdx) | Visualization |
+| [`Raw`](../../api/core/raw.mdx) | Data Model |
+| [`Affine2D`](../../api/viz/affine2-d.mdx) | Visualization |
 | [`Clip`](../../api/viz/clip.mdx) | Visualization |
 | [`Color`](../../api/viz/color.mdx) | Visualization |
-| [`Command`](../../api/viz/command.mdx) | Visualization |
 
 ## Used in the API reference
 
 - [Log](../../api/base/log.mdx)
 - [ConnectivitySettings](../../api/connectivity/connectivity-settings.mdx)
-- [Raw](../../api/fiff/fiff-raw-data.mdx)
 
 ## Source
 
@@ -106,6 +105,7 @@ The documented classes this example uses most:
 #include <mne/viz/figures/font_library.h>
 #include <mne/viz/figures/font_text_metrics.h>
 #include <mne/viz/figures/line_chart.h>
+#include <mne/fiff/fiff_raw_io.h>
 
 #include <stdio.h>
 
@@ -201,7 +201,7 @@ void writeWarningsToFile(Log::Level type, std::string_view message)
  */
 void place(mne::viz::DisplayList& figure, const mne::viz::DisplayList& panel, double x, double y)
 {
-    const mne::viz::Transform shift = mne::viz::Transform::translation(x, y);
+    const mne::viz::Affine2D shift = mne::viz::Affine2D::translation(x, y);
     figure.commands.reserve(figure.commands.size() + panel.commands.size());
     for (mne::viz::Command command : panel.commands) {
         command.transform = command.transform * shift;
@@ -268,7 +268,7 @@ int runShortSweep(const QString& sRaw)
     constexpr int kTrials = 20;
     constexpr int kRepeats = 5;
 
-    Raw raw(sRaw.toStdString());
+    Raw raw = read_raw_fif(sRaw.toStdString()).value();
     MatrixXd data;
     MatrixXd times;
     const int maxSamples = std::ranges::max(sampleCounts);
@@ -355,7 +355,7 @@ int runFullSweep(const QString& sRaw)
 
     MatrixXd matDataOrig, matData;
     MatrixXd times;
-    Raw raw(sRaw.toStdString());
+    Raw raw = read_raw_fif(sRaw.toStdString()).value();
 
     bool readSuccessful = false;
 

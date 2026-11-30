@@ -15,7 +15,7 @@ sidebar_position: 45
 class mne::MNEProjOp
 ```
 
-Projection operator managing a set of linear projection items and the final compiled projector matrix.
+[`Projection`](/docs/api/core/projection) operator managing a set of linear projection items and the final compiled projector matrix.
 
 [`MNEProjOp`](/docs/api/mne/mne-proj-op) aggregates zero or more [`MNEProjItem`](/docs/api/mne/mne-proj-item) entries, each holding a named matrix of projection vectors. When the operator is compiled (make_projector), the individual items are orthogonalised into a single dense projector stored in `proj_data`.
 
@@ -107,7 +107,7 @@ The projection kind (MEG/EEG) is auto-detected from channel names.
   Named matrix holding the projection vectors.
 
 - **kind** : *int*
-  Projection kind constant.
+  [`Projection`](/docs/api/core/projection) kind constant.
 
 - **desc** : *const std::string &*
   Human-readable description of the projection.
@@ -150,7 +150,7 @@ Count how many active projection vectors affect the given channels.
 
 **Parameters:**
 
-- **chs** : *std::span&lt; const [ChannelInfo](/docs/api/fiff/fiff-ch-info) &gt;*
+- **chs** : *std::span&lt; const [ChannelInfo](/docs/api/core/channel-info) &gt;*
   Channels to test.
 
 **Returns:**
@@ -286,7 +286,7 @@ Builds a uniform-weight vector ( $1/\sqrt\{N_\{\text\{EEG\}\}\}$) across all EEG
 
 **Parameters:**
 
-- **chs** : *std::span&lt; const [ChannelInfo](/docs/api/fiff/fiff-ch-info) &gt;*
+- **chs** : *std::span&lt; const [ChannelInfo](/docs/api/core/channel-info) &gt;*
   Channels to search for EEG channels.
 
 **Returns:**
@@ -343,7 +343,7 @@ Refactored: make_projection (dipole_fit_setup.c)
 - **projnames** : *const std::vector&lt; std::filesystem::path &gt; &*
   FIFF files containing projection data.
 
-- **chs** : *std::span&lt; const [ChannelInfo](/docs/api/fiff/fiff-ch-info) &gt;*
+- **chs** : *std::span&lt; const [ChannelInfo](/docs/api/core/channel-info) &gt;*
   The selected channels.
 
 **Returns:**
@@ -365,7 +365,7 @@ Refactored: make_projection (dipole_fit_setup.c)
 
 MNE library: BEM surfaces, surface projection, ICP, source spaces and epochs.
 
-````cpp title="src/examples/ex_mne_api/main.cpp, line 466"
+````cpp title="src/examples/ex_mne_api/main.cpp, line 470"
 // The file stores its 4 SSP projectors as inactive; make_projection switches them on
 std::unique_ptr<MNEProjOp> proj = MNEProjOp::make_projection({rawFile.fileName().toStdU16String()}, rawInfo.chInfo).value();
 proj->assign_channels(mneRaw->ch_names);

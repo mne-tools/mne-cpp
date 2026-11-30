@@ -45,7 +45,7 @@ Only channels with kind == FIFFV_MEG_CH or FIFFV_REF_MEG_CH are used. Sensor pos
 
 **Parameters:**
 
-- **fiffInfo** : *const [Info](/docs/api/fiff/fiff-info) &*
+- **fiffInfo** : *const [Info](/docs/api/core/info) &*
   Measurement info containing channel positions.
 
 - **params** : *const Params &*
@@ -114,7 +114,7 @@ tSSS processes the data in sliding windows and removes the temporal subspace of 
 
 DSP Maxwell filtering: SSS, bad-channel detection, movement compensation, fine calibration and cHPI removal.
 
-````cpp title="src/examples/ex_dsp_maxwell/main.cpp, line 222"
+````cpp title="src/examples/ex_dsp_maxwell/main.cpp, line 223"
 SSS::Params params; // internal order 8, external order 3
 params.origin = Vector3d(0.0, 0.0, 0.04);
 const SSS::Basis basis = SSS::computeBasis(info, params); // geometry only, reusable for every buffer

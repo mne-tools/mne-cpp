@@ -100,7 +100,7 @@ Prints the [`InvEcd`](/docs/api/inv/inv-ecd) dipole information to the debug out
 
 Inverse library: equivalent current dipole fitting in a sphere model.
 
-````cpp title="src/examples/ex_inv_dipole_fit/main.cpp, line 160"
+````cpp title="src/examples/ex_inv_dipole_fit/main.cpp, line 161"
     InvEcd dipole;
     if (!InvDipoleFitData::fit_one(&fitData, &guesses, t, b, false, dipole) || !dipole.valid) {
         continue;
@@ -141,7 +141,7 @@ const int pickedDipole = dipoleGlyphs.intersect(Vector3f(0.03f, 0.0f, 0.2f), Vec
 
 Average a raw recording and localize dipole pairs with Powell RAP-MUSIC on a parcellation-clustered forward solution.
 
-````cpp title="src/examples/ex_clustered_inverse_pwl_rap_music_raw/main.cpp, line 305"
+````cpp title="src/examples/ex_clustered_inverse_pwl_rap_music_raw/main.cpp, line 307"
         InvEcd ecd;
         ecd.valid = true;
         // Just above the cortex, so that the arrow shows on the opaque surface

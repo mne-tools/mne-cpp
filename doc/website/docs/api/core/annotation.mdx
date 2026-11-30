@@ -1,0 +1,97 @@
+---
+id: annotation
+title: "mne::Annotation"
+sidebar_label: Annotation
+sidebar_position: 35
+---
+
+# Annotation
+
+**Namespace:** `mne` &nbsp;·&nbsp; **Library:** Core Library &nbsp;·&nbsp; **Source:** [`core/annotations.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/core/annotations.h)
+
+`#include <mne/core/annotations.h>`
+
+```cpp
+struct mne::Annotation
+```
+
+One FIFF / MNE annotation: onset (s), duration (s) and description string.
+
+Field-for-field counterpart of one row of ``mne.Annotations`` in MNE-Python. Onset is given in seconds relative to the recording start (matching the `first_samp` / `sfreq` convention of [`Raw`](/docs/api/core/raw)).
+
+```cpp title="src/examples/ex_fiff_api/main.cpp"
+MatrixXi firstThree = events.events.topRows(3);
+Annotations annotations = annotations_from_events(firstThree, info.sfreq, {{1, "auditory/left"}, {2, "auditory/right"}}, raw.first_samp);
+annotations.append(0.5, 1.0, "BAD_blink"); // onset s, duration s, description
+const std::filesystem::path csv = tmp.filePath("annot.csv").toStdString();
+const bool annotationsWritten = write_annotations(csv, annotations).has_value();
+const Annotations annotationsBack = read_annotations(csv).value(); // value() throws mne::Error
+const MatrixXi eventsAgain = events_from_annotations(annotationsBack.select("auditory"), info.sfreq, {{"auditory/left", 1}, {"auditory/right", 2}}, raw.first_samp);
+```
+
+---
+
+## Public Methods
+
+### operator==()
+
+**Returns:**
+
+- *bool* — Whether both annotations hold the same values.
+
+---
+
+## Example
+
+- Start here: [ex_fiff_api](../../examples/viz/ex_fiff_api.mdx) — FIFF library: measurement info, channels, digitizer, transforms, projectors, covariance, events, annotations, evoked sets and the low-level file structure.
+- Full source: [`src/examples/ex_fiff_api/main.cpp`](https://github.com/mne-tools/mne-cpp/tree/staging/src/examples/ex_fiff_api/main.cpp)
+- Build target: `ex_fiff_api` (runs under CTest)
+- Data: [mne-cpp-test-data](https://github.com/mne-tools/mne-cpp-test-data)
+
+## Used in examples
+
+### [ex_dsp_artifacts](../../examples/viz/ex_dsp_artifacts.mdx)
+
+Artifact detection and repair with the dsp library on a recording with planted defects.
+
+````cpp title="src/examples/ex_dsp_artifacts/main.cpp, line 136"
+ * per-second bands, with the channel names on the left, a title above and the time in seconds below.
+ */
+viz::DisplayList trace_panel(const std::string& title, const MatrixXd& data, double sfreq, const std::vector<viz::TraceBuffer::ChannelSpec>& channels,
+                             const std::vector<viz::TraceView::Annotation>& spans, const viz::TraceMarkers& markers, double width,
+                             double height, const viz::TextMetrics& metrics, const viz::Font& font)
+{
+    const double line = metrics.height(font);
+    double nameWidth = 0.0;
+    for (const viz::TraceBuffer::ChannelSpec& channel : channels) {
+        nameWidth = std::max(nameWidth, metrics.advance(font, channel.name) + 16.0);
+    }
+    const double top = 2 * line + 8;
+    const double traceWidth = std::floor(width - nameWidth - 16);
+    const double traceHeight = std::floor(height - top - 2 * line - 18);
+````
+
+### [ex_dsp_maxwell](../../examples/viz/ex_dsp_maxwell.mdx)
+
+DSP Maxwell filtering: SSS, bad-channel detection, movement compensation, fine calibration and cHPI removal.
+
+````cpp title="src/examples/ex_dsp_maxwell/main.cpp, line 125"
+ * per-second bands, with the channel names on the left, a title above and the time in seconds below.
+ */
+viz::DisplayList trace_panel(const std::string& title, const MatrixXd& data, double sfreq, const std::vector<viz::TraceBuffer::ChannelSpec>& channels,
+                             const std::vector<viz::TraceView::Annotation>& spans, const viz::TraceMarkers& markers, double width,
+                             double height, const viz::TextMetrics& metrics, const viz::Font& font)
+{
+    const double line = metrics.height(font);
+    double nameWidth = 0.0;
+    for (const viz::TraceBuffer::ChannelSpec& channel : channels) {
+        nameWidth = std::max(nameWidth, metrics.advance(font, channel.name) + 16.0);
+    }
+    const double top = 2 * line + 8;
+    const double traceWidth = std::floor(width - nameWidth - 16);
+    const double traceHeight = std::floor(height - top - 2 * line - 18);
+````
+
+## Authors of this file
+
+- Christoph Dinh &lt;christoph.dinh@mne-cpp.org&gt;

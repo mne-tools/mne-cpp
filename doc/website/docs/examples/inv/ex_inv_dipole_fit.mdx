@@ -12,7 +12,7 @@ Inverse library: equivalent current dipole fitting in a sphere model.
 
 <ExampleFacts name="ex_inv_dipole_fit" />
 
-**Libraries:** [Inverse](../../api/inv/index.mdx), [Visualization](../../api/viz/index.mdx), [FIFF I/O](../../api/fiff/index.mdx), [Base](../../api/base/index.mdx)
+**Libraries:** [Inverse](../../api/inv/index.mdx), [Visualization](../../api/viz/index.mdx), [FIFF I/O](../../api/fiff/index.mdx), [Data Model](../../api/core/index.mdx), [Base](../../api/base/index.mdx)
 
 ## What it demonstrates
 
@@ -49,7 +49,7 @@ The documented classes this example uses most:
 |---|---|
 | [`InvDipoleFitData`](../../api/inv/inv-dipole-fit-data.mdx) | Inverse |
 | [`Color`](../../api/viz/color.mdx) | Visualization |
-| [`EvokedSet`](../../api/fiff/fiff-evoked-set.mdx) | FIFF I/O |
+| [`EvokedSet`](../../api/core/evoked-set.mdx) | Data Model |
 | [`InvEcd`](../../api/inv/inv-ecd.mdx) | Inverse |
 | [`InvEcdSet`](../../api/inv/inv-ecd-set.mdx) | Inverse |
 | [`InvGuessData`](../../api/inv/inv-guess-data.mdx) | Inverse |
@@ -58,7 +58,7 @@ The documented classes this example uses most:
 
 ## Used in the API reference
 
-- [EvokedSet](../../api/fiff/fiff-evoked-set.mdx)
+- [EvokedSet](../../api/core/evoked-set.mdx)
 - [dipoleFitFuncsRec](../../api/inv/dipole-fit-funcs-rec.mdx)
 - [FitDipUserRec](../../api/inv/fit-dip-user-rec.mdx)
 - [InvDipoleFitData](../../api/inv/inv-dipole-fit-data.mdx)
@@ -106,6 +106,7 @@ The documented classes this example uses most:
 #include <mne/inv/dipole_fit/inv_ecd_set.h>
 #include <mne/inv/dipole_fit/inv_guess_data.h>
 #include <mne/core/evoked_set.h>
+#include <mne/fiff/fiff_evoked_io.h>
 #include <mne/base/string_utils.h>
 #include <mne/viz/figures/display_list.h>
 #include <mne/viz/figures/figure_writer.h>
@@ -169,7 +170,7 @@ bool expect(bool condition, std::string_view what)
  */
 void place(viz::DisplayList& figure, const viz::DisplayList& part, double x, double y)
 {
-    const viz::Transform shift{1.0, 0.0, 0.0, 1.0, x, y};
+    const viz::Affine2D shift{1.0, 0.0, 0.0, 1.0, x, y};
     const viz::Clip bounds{viz::Rect{0.0, 0.0, part.width, part.height}, shift};
     figure.commands.reserve(figure.commands.size() + part.commands.size());
     for (viz::Command command : part.commands) {
@@ -332,7 +333,7 @@ int main(int argc, char* argv[])
                  "InvDipoleFitData/InvGuessData/InvDipoleForward/InvEcd: one sample fits the dipole like mne.fit_dipole");
 
     // Hand the field to the pipeline as an evoked file with two samples.
-    EvokedSet evokedSet(sampleAve.toStdU16String());
+    EvokedSet evokedSet = read_evokeds(sampleAve.toStdU16String()).value();
     Evoked evoked = evokedSet.evoked[0].pick_channels(StringList(fitData->ch_names.begin() + 0, fitData->ch_names.begin() + 0 + fitData->nmeg));
     evoked.info.bads.clear();
     evoked.data = field.cast<double>().replicate(1, 2);
@@ -343,7 +344,7 @@ int main(int argc, char* argv[])
     EvokedSet synthetic;
     synthetic.info = evoked.info;
     synthetic.evoked.push_back(evoked);
-    ok &= expect(synthetic.save(tmp.filePath("synthetic-ave.fif").toStdU16String()).has_value(), "EvokedSet writes the synthetic field");
+    ok &= expect(write_evokeds(tmp.filePath("synthetic-ave.fif").toStdU16String(), synthetic).has_value(), "EvokedSet writes the synthetic field");
 
     //! [inv_dipole_fit_usage]
     InvDipoleFitSettings settings; // the options of the MNE-C mne_dipole_fit tool

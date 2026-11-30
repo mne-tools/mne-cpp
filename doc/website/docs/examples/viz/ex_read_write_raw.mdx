@@ -54,8 +54,8 @@ The documented classes this example uses most:
 | [`DisplayList`](../../api/viz/display-list.mdx) | Visualization |
 | [`Canvas`](../../api/viz/canvas.mdx) | Visualization |
 | [`Clip`](../../api/viz/clip.mdx) | Visualization |
-| [`Raw`](../../api/fiff/fiff-raw-data.mdx) | FIFF I/O |
 | [`FigureWriter`](../../api/viz/figure-writer.mdx) | Visualization |
+| [`Font`](../../api/viz/font.mdx) | Visualization |
 
 ## Used in the API reference
 
@@ -97,6 +97,7 @@ The documented classes this example uses most:
 #include <mne/viz/views/trace_geometry.h>
 #include <mne/viz/views/trace_markers.h>
 #include <mne/viz/views/trace_view.h>
+#include <mne/fiff/fiff_raw_io.h>
 
 //=============================================================================================================
 // QT INCLUDES
@@ -144,7 +145,7 @@ namespace
  */
 void place(viz::DisplayList& figure, const viz::DisplayList& part, double x, double y)
 {
-    const viz::Transform shift{1.0, 0.0, 0.0, 1.0, x, y};
+    const viz::Affine2D shift{1.0, 0.0, 0.0, 1.0, x, y};
     const viz::Clip bounds{viz::Rect{0.0, 0.0, part.width, part.height}, shift};
     figure.commands.reserve(figure.commands.size() + part.commands.size());
     for (viz::Command command : part.commands) {
@@ -317,7 +318,7 @@ int main(int argc, char* argv[])
     // Init data loading and writing
     QFile t_fileOut(parser.value(outputOption));
 
-    Raw raw(parser.value(inputOption).toStdString());
+    Raw raw = read_raw_fif(parser.value(inputOption).toStdString()).value();
 
     // Set up pick list: MEG + STI 014 - bad channels
     bool want_meg = true;
@@ -388,7 +389,7 @@ int main(int argc, char* argv[])
     //! [read_write_raw_figure]
     // Five seconds of a few channels, read from the source and from the copy
     if (viz::FigureWriter::enabled()) {
-        Raw copy(parser.value(outputOption).toStdString());
+        Raw copy = read_raw_fif(parser.value(outputOption).toStdString()).value();
         const fiff_int_t segmentFirst = std::min(raw.first_samp + static_cast<fiff_int_t>(std::lround(30.0 * raw.info.sfreq)), raw.last_samp);
         const fiff_int_t segmentLast = std::min(segmentFirst + static_cast<fiff_int_t>(std::lround(5.0 * raw.info.sfreq)), raw.last_samp);
         MatrixXd source;

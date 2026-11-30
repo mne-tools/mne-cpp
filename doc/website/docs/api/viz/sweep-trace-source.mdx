@@ -19,7 +19,7 @@ The streamed raw data of a real-time sweep view: corrected, filtered and written
 
 Every incoming block is corrected with the SSP projectors and the CTF compensator, optionally reduced with SPHARA and filtered ([`RtRawDisplay`](/docs/api/dsp/rt-raw-display)), then written into a [`SweepBuffer`](/docs/api/viz/sweep-buffer) whose columns are the samples the view shows: new samples overwrite the previous sweep from the left. Trigger flanks on one stimulus channel are detected and kept as columns of the current and the previous sweep. Freezing keeps showing a copy while data go on streaming.
 
-As a [`TraceSource`](/docs/api/viz/trace-source) the channels are those of the [`Info`](/docs/api/fiff/fiff-info), the samples are the columns 0 .. `window()` - 1 and the values those of the displayed layer (filtered while a filter is active, the frozen copy while frozen).
+As a [`TraceSource`](/docs/api/viz/trace-source) the channels are those of the [`Info`](/docs/api/core/info), the samples are the columns 0 .. `window()` - 1 and the values those of the displayed layer (filtered while a filter is active, the frozen copy while frozen).
 
 ### Inheritance
 
@@ -45,7 +45,7 @@ Sets the channels and clears the sweep; resets projection, compensator, filter s
 
 **Parameters:**
 
-- **info** : *std::shared_ptr&lt; [Info](/docs/api/fiff/fiff-info) &gt;*
+- **info** : *std::shared_ptr&lt; [Info](/docs/api/core/info) &gt;*
   Measurement info, shared with the host: marking a channel bad edits its bads.
 
 ---
@@ -54,7 +54,7 @@ Sets the channels and clears the sweep; resets projection, compensator, filter s
 
 **Returns:**
 
-- *const std::shared_ptr&lt; [Info](/docs/api/fiff/fiff-info) &gt; &* — The measurement info, never null.
+- *const std::shared_ptr&lt; [Info](/docs/api/core/info) &gt; &* — The measurement info, never null.
 
 ---
 
@@ -268,7 +268,7 @@ Marks a channel bad or good in the info and recomputes the projection without th
 
 **Parameters:**
 
-- **projs** : *const std::vector&lt; [Projection](/docs/api/fiff/fiff-proj) &gt; &*
+- **projs** : *const std::vector&lt; [Projection](/docs/api/core/projection) &gt; &*
   The SSP projectors; stored in the info.
 
 ---

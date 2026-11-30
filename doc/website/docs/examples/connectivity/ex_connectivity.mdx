@@ -12,7 +12,7 @@ Sensor- or source-level functional connectivity of averaged MEG/EEG data with a 
 
 <ExampleFacts name="ex_connectivity" />
 
-**Libraries:** [Connectivity](../../api/connectivity/index.mdx), [Inverse](../../api/inv/index.mdx), [Visualization (Qt)](../../api/viz-qt/index.mdx), [Visualization](../../api/viz/index.mdx), [Signal Processing](../../api/dsp/index.mdx), [FreeSurfer](../../api/fs/index.mdx), [MNE Core](../../api/mne/index.mdx), [FIFF I/O](../../api/fiff/index.mdx), [Base](../../api/base/index.mdx)
+**Libraries:** [Connectivity](../../api/connectivity/index.mdx), [Inverse](../../api/inv/index.mdx), [Visualization (Qt)](../../api/viz-qt/index.mdx), [Visualization](../../api/viz/index.mdx), [Signal Processing](../../api/dsp/index.mdx), [FreeSurfer](../../api/fs/index.mdx), [MNE Core](../../api/mne/index.mdx), [FIFF I/O](../../api/fiff/index.mdx), [Data Model](../../api/core/index.mdx), [Base](../../api/base/index.mdx)
 
 ## What it demonstrates
 
@@ -66,11 +66,11 @@ The documented classes this example uses most:
 | [`Plot`](../../api/viz-qt/plot.mdx) | Visualization (Qt) |
 | [`Network`](../../api/connectivity/network.mdx) | Connectivity |
 | [`ConnectivitySettings`](../../api/connectivity/connectivity-settings.mdx) | Connectivity |
+| [`Evoked`](../../api/core/evoked.mdx) | Data Model |
 | [`FsSurfaceSet`](../../api/fs/fs-surface-set.mdx) | FreeSurfer |
 | [`ImagePlot`](../../api/viz/image-plot.mdx) | Visualization |
 | [`InvSourceEstimate`](../../api/inv/inv-source-estimate.mdx) | Inverse |
 | [`MNEForwardSolution`](../../api/mne/mne-forward-solution.mdx) | MNE Core |
-| [`BrainSurface`](../../api/viz/brain-surface.mdx) | Visualization |
 
 ## Used in the API reference
 
@@ -78,6 +78,7 @@ The documented classes this example uses most:
 - [NetworkNode](../../api/connectivity/network-node.mdx)
 - [Network](../../api/connectivity/network.mdx)
 - [VisualizationInfo](../../api/connectivity/visualization-info.mdx)
+- [Evoked](../../api/core/evoked.mdx)
 - [FsSurfaceSet](../../api/fs/fs-surface-set.mdx)
 - [InvMinimumNorm](../../api/inv/inv-minimum-norm.mdx)
 - [MNEEpochDataList](../../api/mne/mne-epoch-data-list.mdx)
@@ -433,6 +434,7 @@ signals:
 #include <mne/inv/minimum_norm/inv_minimum_norm.h>
 #include <mne/base/log.h>
 #include <mne/core/events.h>
+#include <mne/fiff/fiff_events_io.h>
 #include <mne/viz/backends/qt/kit/panelwidget.h>
 #include <mne/viz/panels/connectivity_panel.h>
 #include <mne/viz/brain/brain_snapshot.h>
@@ -443,6 +445,8 @@ signals:
 #include <mne/viz/figures/font_library.h>
 #include <mne/viz/figures/font_text_metrics.h>
 #include <mne/viz/figures/image_plot.h>
+#include <mne/fiff/fiff_raw_io.h>
+#include <mne/fiff/fiff_cov_io.h>
 
 //=============================================================================================================
 // QT INCLUDES
@@ -495,7 +499,7 @@ namespace
  */
 void place(DisplayList& figure, const DisplayList& panel, double x, double y)
 {
-    const mne::viz::Transform shift = mne::viz::Transform::translation(x, y);
+    const mne::viz::Affine2D shift = mne::viz::Affine2D::translation(x, y);
     figure.commands.reserve(figure.commands.size() + panel.commands.size());
     for (Command command : panel.commands) {
         command.transform = command.transform * shift;
@@ -725,7 +729,7 @@ int main(int argc, char* argv[])
     fiff_int_t dest_comp = 0;
 
     // Create sensor level data
-    Raw raw(sRaw.toStdString());
+    Raw raw = read_raw_fif(sRaw.toStdString()).value();
 
     int samplesToCutOut = (abs(fTMin) + 0.0) * raw.info.sfreq;
     QSharedPointer<ConnectivitySettingsManager> pConnectivitySettingsManager = QSharedPointer<ConnectivitySettingsManager>::create();
@@ -764,8 +768,8 @@ int main(int argc, char* argv[])
 
     // Average epochs. Do not use SSPs.
     Evoked evoked = data.average(raw.info,
-                                     fTMin,
-                                     fTMax);
+                                 fTMin,
+                                 fTMax);
 
     InvSourceEstimate sourceEstimateEvoked;
     VectorXi vDataIndices;
@@ -820,7 +824,7 @@ int main(int argc, char* argv[])
         QString method(sSourceLocMethod);
 
         // regularize noise covariance
-        Covariance noise_cov(sCov.toStdString());
+        Covariance noise_cov = read_cov(sCov.toStdString()).value();
         noise_cov = noise_cov.regularize(raw.info,
                                          0.05,
                                          0.05,

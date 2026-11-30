@@ -1,5 +1,5 @@
 ---
-id: fiff-coord-trans
+id: transform
 title: "mne::Transform"
 sidebar_label: Transform
 sidebar_position: 8
@@ -7,7 +7,7 @@ sidebar_position: 8
 
 # Transform
 
-**Namespace:** `mne` &nbsp;·&nbsp; **Library:** FIFF Library &nbsp;·&nbsp; **Source:** [`core/transform.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/core/transform.h)
+**Namespace:** `mne` &nbsp;·&nbsp; **Library:** Core Library &nbsp;·&nbsp; **Source:** [`core/transform.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/core/transform.h)
 
 :::info[Python equivalent]
 `mne.transforms.Transform` in MNE-Python.
@@ -25,10 +25,10 @@ Each transform carries its source (`from`) and destination (`to`) `FIFFV_COORD_*
 
 ```cpp title="src/examples/ex_fiff_api/main.cpp"
 const std::filesystem::path trans = (dir + "/all-trans.fif").toStdU16String();
-const Transform headToMri(trans, FIFFV_COORD_HEAD, FIFFV_COORD_MRI); // throws mne::Error if it is missing
-const Transform devHead = info.dev_head_t;                           // device -> head, from the measurement info
+const mne::Transform headToMri = read_trans(trans, FIFFV_COORD_HEAD, FIFFV_COORD_MRI).value(); // throws mne::Error if it is missing
+const mne::Transform devHead = info.dev_head_t;                                                // device -> head, from the measurement info
 float r[3] = {0.0f, 0.0f, 0.0f};
-Transform::apply_trans(r, devHead, true); // the device origin in head coordinates
+mne::Transform::apply_trans(r, devHead, true); // the device origin in head coordinates
 ```
 
 ---
@@ -38,34 +38,6 @@ Transform::apply_trans(r, devHead, true); // the device origin in head coordinat
 ### Transform()
 
 Constructs the coordinate transformation descriptor.
-
----
-
-### Transform(path)
-
-Reads the first coordinate transform of a FIFF file, like `read()`; throws [`Error`](/docs/api/base/error) if it cannot.
-
-**Parameters:**
-
-- **path** : *const std::filesystem::path &*
-  The file.
-
----
-
-### Transform(path, from, to)
-
-Reads the transform between two frames, like read(path, from, to); throws [`Error`](/docs/api/base/error) if there is none.
-
-**Parameters:**
-
-- **path** : *const std::filesystem::path &*
-  The file.
-
-- **from** : *int*
-  Source coordinate frame.
-
-- **to** : *int*
-  Destination coordinate frame.
 
 ---
 
@@ -88,12 +60,12 @@ All members are values, so the compiler-generated member-wise assignment is corr
 
 **Parameters:**
 
-- **p_Transform** : *const [Transform](/docs/api/fiff/fiff-coord-trans) &*
+- **p_Transform** : *const [Transform](/docs/api/core/transform) &*
   Coordinate transformation description which should be assigned.
 
 **Returns:**
 
-- *[Transform](/docs/api/fiff/fiff-coord-trans) &* — reference to this object.
+- *[Transform](/docs/api/core/transform) &* — reference to this object.
 
 ---
 
@@ -211,39 +183,13 @@ Returns a new inverted copy of this transformation (swaps from/to and trans/invt
 
 **Returns:**
 
-- *[Transform](/docs/api/fiff/fiff-coord-trans)* — The inverted transformation.
+- *[Transform](/docs/api/core/transform)* — The inverted transformation.
 
 ---
 
 ### print()
 
 Prints the coordinate transform.
-
----
-
-### write(path)
-
-Writes the transform to a new FIFF file, as mne.write_trans.
-
-**Parameters:**
-
-- **path** : *const std::filesystem::path &*
-  FIFF file to create.
-
-**Returns:**
-
-- *[Expected](/docs/api/base/expected)&lt; void &gt;* — Nothing, or why the file cannot be written.
-
----
-
-### write_to_stream(stream)
-
-Writes the transformation to a FIFF stream.
-
-**Parameters:**
-
-- **stream** : *[FiffStream](/docs/api/fiff/fiff-stream) &*
-  Pointer to the FIFF stream to write to.
 
 ---
 
@@ -279,63 +225,6 @@ Calculate translation between two rotation matrices in meter.
 
 ## Static Methods
 
-### read(path)
-
-Reads the first coordinate transform of a FIFF file, as mne.read_trans.
-
-**Parameters:**
-
-- **path** : *const std::filesystem::path &*
-  FIFF file holding the coordinate transform.
-
-**Returns:**
-
-- *[Expected](/docs/api/base/expected)&lt; [Transform](/docs/api/fiff/fiff-coord-trans) &gt;* — The transform, or why the file holds none.
-
----
-
-### read(path, from, to)
-
-Reads the transform between two coordinate frames from a FIFF file; one stored the other way round is returned inverted.
-
-**Parameters:**
-
-- **path** : *const std::filesystem::path &*
-  FIFF file holding the coordinate transform.
-
-- **from** : *int*
-  Source coordinate frame.
-
-- **to** : *int*
-  Destination coordinate frame.
-
-**Returns:**
-
-- *[Expected](/docs/api/base/expected)&lt; [Transform](/docs/api/fiff/fiff-coord-trans) &gt;* — The transform, or why the file holds none between these frames.
-
----
-
-### read_ascii(path, from, to)
-
-Reads a transform from a text file of four rows, rotation and translation in mm, as MNE-C writes it.
-
-**Parameters:**
-
-- **path** : *const std::filesystem::path &*
-  Text file; '#' starts a comment.
-
-- **from** : *int*
-  Source coordinate frame.
-
-- **to** : *int*
-  Destination coordinate frame.
-
-**Returns:**
-
-- *[Expected](/docs/api/base/expected)&lt; [Transform](/docs/api/fiff/fiff-coord-trans) &gt;* — The transform with its translation in m, or why the file cannot be read.
-
----
-
 ### apply_trans(r, t, do_move)
 
 Applies the coordinate transform to a single 3D point in place.
@@ -345,7 +234,7 @@ Applies the coordinate transform to a single 3D point in place.
 - **r** : *float*
   3-element float array to transform in place.
 
-- **t** : *const [Transform](/docs/api/fiff/fiff-coord-trans) &*
+- **t** : *const [Transform](/docs/api/core/transform) &*
   The coordinate transformation to apply.
 
 - **do_move** : *bool*
@@ -362,7 +251,7 @@ Applies the inverse coordinate transform to a single 3D point in place.
 - **r** : *float*
   3-element float array to transform in place.
 
-- **t** : *const [Transform](/docs/api/fiff/fiff-coord-trans) &*
+- **t** : *const [Transform](/docs/api/core/transform) &*
   The coordinate transformation whose inverse to apply.
 
 - **do_move** : *bool*
@@ -399,7 +288,7 @@ Creates an identity transformation between two coordinate systems.
 
 **Returns:**
 
-- *[Transform](/docs/api/fiff/fiff-coord-trans)* — An identity coordinate transformation.
+- *[Transform](/docs/api/core/transform)* — An identity coordinate transformation.
 
 ---
 
@@ -417,15 +306,15 @@ Automatically handles inversion and ordering of the input transforms.
 - **to** : *int*
   Desired destination coordinate system.
 
-- **t1** : *const [Transform](/docs/api/fiff/fiff-coord-trans) &*
+- **t1** : *const [Transform](/docs/api/core/transform) &*
   First transformation.
 
-- **t2** : *const [Transform](/docs/api/fiff/fiff-coord-trans) &*
+- **t2** : *const [Transform](/docs/api/core/transform) &*
   Second transformation.
 
 **Returns:**
 
-- *[Transform](/docs/api/fiff/fiff-coord-trans)* — The combined transformation, or an empty transform on failure.
+- *[Transform](/docs/api/core/transform)* — The combined transformation, or an empty transform on failure.
 
 ---
 
@@ -452,7 +341,7 @@ Constructs a coordinate transformation from cardinal points (LPA, Nasion, RPA).
 
 **Returns:**
 
-- *[Transform](/docs/api/fiff/fiff-coord-trans)* — The coordinate transformation.
+- *[Transform](/docs/api/core/transform)* — The coordinate transformation.
 
 ---
 
@@ -460,61 +349,12 @@ Constructs a coordinate transformation from cardinal points (LPA, Nasion, RPA).
 
 **Parameters:**
 
-- **t** : *[Transform](/docs/api/fiff/fiff-coord-trans) &*
+- **t** : *[Transform](/docs/api/core/transform) &*
   Fiff coordinate transform to which the inverse should be added.
 
 **Returns:**
 
 - *bool* — True when successful.
-
----
-
-### storage_size()
-
-Size of the old struct (fiffCoordTransRec) 26*int = 26*4 = 104.
-
-**Returns:**
-
-- *std::int32_t* — the size of the old struct fiffCoordTransRec.
-
----
-
-### from_tag(tag)
-
-Reads a coordinate transform from a FIFF tag.
-
-**Parameters:**
-
-- **tag** : *const [FiffTag](/docs/api/fiff/fiff-tag) &*
-  The FIFF tag to read from.
-
-**Returns:**
-
-- *[Transform](/docs/api/fiff/fiff-coord-trans)* — The coordinate transform, or an empty transform if the tag is invalid.
-
----
-
-### read_from_node(stream, node, from, to)
-
-Reads a coordinate transform from a FIFF stream node.
-
-**Parameters:**
-
-- **stream** : *[FiffStream](/docs/api/fiff/fiff-stream) &*
-  The FIFF stream.
-
-- **node** : *const std::shared_ptr&lt; [FiffDirNode](/docs/api/fiff/fiff-dir-node) &gt; &*
-  The directory node to search.
-
-- **from** : *int*
-  [`Expected`](/docs/api/base/expected) source coordinate system.
-
-- **to** : *int*
-  [`Expected`](/docs/api/base/expected) destination coordinate system.
-
-**Returns:**
-
-- *[Expected](/docs/api/base/expected)&lt; [Transform](/docs/api/fiff/fiff-coord-trans) &gt;* — The coordinate transform, inverted if stored the other way round, or NotFound.
 
 ---
 
@@ -544,7 +384,7 @@ Performs a Procrustes alignment between two sets of corresponding 3D points.
 
 **Returns:**
 
-- *[Transform](/docs/api/fiff/fiff-coord-trans)* — The alignment transform, or an empty transform on failure.
+- *[Transform](/docs/api/core/transform)* — The alignment transform, or an empty transform on failure.
 
 ---
 
@@ -561,34 +401,34 @@ Performs a Procrustes alignment between two sets of corresponding 3D points.
 
 FIFF library: measurement info, channels, digitizer, transforms, projectors, covariance, events, annotations, evoked sets and the low-level file structure.
 
-````cpp title="src/examples/ex_fiff_api/main.cpp, line 263"
+````cpp title="src/examples/ex_fiff_api/main.cpp, line 269"
 const std::filesystem::path trans = (dir + "/all-trans.fif").toStdU16String();
-const Transform headToMri(trans, FIFFV_COORD_HEAD, FIFFV_COORD_MRI); // throws mne::Error if it is missing
-const Transform devHead = info.dev_head_t;                           // device -> head, from the measurement info
+const mne::Transform headToMri = read_trans(trans, FIFFV_COORD_HEAD, FIFFV_COORD_MRI).value(); // throws mne::Error if it is missing
+const mne::Transform devHead = info.dev_head_t;                                                // device -> head, from the measurement info
 float r[3] = {0.0f, 0.0f, 0.0f};
-Transform::apply_trans(r, devHead, true); // the device origin in head coordinates
-if (auto mriToDevice = read_trans(trans, FIFFV_COORD_MRI, FIFFV_COORD_DEVICE)) {
+mne::Transform::apply_trans(r, devHead, true); // the device origin in head coordinates
+if (auto mriToDevice = mne::read_trans(trans, FIFFV_COORD_MRI, FIFFV_COORD_DEVICE)) {
     ok = false; // all-trans.fif holds no MRI -> device transform
 } else {
     std::println("  ok   {}", mriToDevice.error().what()); // No MRI (surface RAS) -> MEG device coordinate transform in ...
 }
-const Transform back = devHead.inverted();
+const mne::Transform back = devHead.inverted();
 ````
 
 ### [ex_mne_api](../../examples/viz/ex_mne_api.mdx)
 
 MNE library: BEM surfaces, surface projection, ICP, source spaces and epochs.
 
-````cpp title="src/examples/ex_mne_api/main.cpp, line 238"
+````cpp title="src/examples/ex_mne_api/main.cpp, line 242"
  * @param[in] trueRot   The rotation the points were moved by.
  * @param[in] trueMove  The translation the points were moved by.
  */
-void write_icp_figure(const std::shared_ptr<MNEProjectToSurface>& surface, const MatrixXf& points, const Transform& start, const Matrix3f& trueRot,
+void write_icp_figure(const std::shared_ptr<MNEProjectToSurface>& surface, const MatrixXf& points, const mne::Transform& start, const Matrix3f& trueRot,
                       const Vector3f& trueMove)
 {
     std::vector<double> iterations;
     std::array<std::vector<double>, 3> curves; // RMS distance (mm), rotation error (deg), translation error (mm)
-    Transform trans = start;
+    mne::Transform trans = start;
     const Log::Level previous = Log::set_level(Log::Level::Critical); // one message per iteration otherwise
     constexpr int kMaxIterations = 100;
     for (int iteration = 0; iteration <= kMaxIterations; ++iteration) {
@@ -600,11 +440,11 @@ void write_icp_figure(const std::shared_ptr<MNEProjectToSurface>& surface, const
 
 Forward library: coil definitions, BEM and sphere models, field maps and forward solutions.
 
-````cpp title="src/examples/ex_fwd_api/main.cpp, line 99"
+````cpp title="src/examples/ex_fwd_api/main.cpp, line 101"
  * @param[in] r0         Centre of the sphere model.
  * @param[in] scalp      Scalp radius of the sphere model.
  */
-void write_model_figure(const std::filesystem::path& bemPath, const Transform& mriHead, const Info& info, const Vector3f& rd, const Vector3f& q,
+void write_model_figure(const std::filesystem::path& bemPath, const mne::Transform& mriHead, const Info& info, const Vector3f& rd, const Vector3f& q,
                         const Vector3f& r0, float scalp)
 {
     const MNEBem bem(bemPath);
@@ -617,7 +457,7 @@ void write_model_figure(const std::filesystem::path& bemPath, const Transform& m
     skull->transform(mriHead.trans);
 ````
 
-Also used in [ex_read_evoked](../../examples/mne/ex_read_evoked.mdx), [ex_compute_forward](../../examples/fwd/ex_compute_forward.mdx), [ex_hpiFit](../../examples/inv/ex_hpiFit.mdx), [ex_mri](../../examples/viz/ex_mri.mdx), [ex_evoked_grad_amp](../../examples/viz/ex_evoked_grad_amp.mdx), [ex_interpolation](../../examples/viz_qt/ex_interpolation.mdx).
+Also used in [ex_compute_forward](../../examples/fwd/ex_compute_forward.mdx), [ex_hpiFit](../../examples/inv/ex_hpiFit.mdx), [ex_mri](../../examples/viz/ex_mri.mdx).
 
 ## Authors of this file
 

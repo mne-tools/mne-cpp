@@ -12,7 +12,7 @@
  *           Juan GPC <jgarciaprieto@mgh.harvard.edu>
  * @since    0.1.0
  * @date     July 2012
- * @brief    Set of averaged evoked responses sharing a Info, with batch averaging driven by an ave-style description.
+ * @brief    Set of averaged evoked responses sharing an Info, with batch averaging driven by an ave-style description.
  *
  * A single ``*-ave.fif`` typically contains several @c FIFFB_EVOKED
  * blocks (one per stimulus condition / averaging category). @ref
@@ -170,7 +170,7 @@ public:
      * Compute epoch-based averages from raw data according to an averaging description.
      *
      * For each category in the description, matching events are epoched from the raw data,
-     * artifact-rejected, baseline-corrected, and averaged into a Evoked entry.
+     * artifact-rejected, baseline-corrected, and averaged into an Evoked entry.
      *
      * @param[in] raw           The raw data.
      * @param[in] desc          The averaging description (categories, rejection, etc.).

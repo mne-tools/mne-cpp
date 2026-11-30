@@ -23,7 +23,7 @@ It takes the station poses and stylus button presses of a polhemus:// stream (`o
 - An [`AcquiredPoints`](/docs/api/acq/acquired-points) store filled by explicit capture calls or automatically on pen-button press.
 - The computed head–device transform after `compute_registration`.
 
-Events (new poses, button presses, calibration progress) reach the caller through the callbacks of a `Listener`; a Qt application forwards them as signals.
+[`Events`](/docs/api/core/events) (new poses, button presses, calibration progress) reach the caller through the callbacks of a `Listener`; a Qt application forwards them as signals.
 
 ```cpp title="src/examples/ex_acq_polhemus/main.cpp"
 PolhemusCoregistration coreg; // station 1 = pen, station 2 = head tracker

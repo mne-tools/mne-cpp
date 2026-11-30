@@ -163,7 +163,7 @@ new data streamed in or a channel was marked bad.
 
 **Returns:**
 
-- *const [TraceMarkers](/docs/api/viz/trace-markers) &* — Events and epoch markers; use the setters of the browser, which also redraw the ruler and overview.
+- *const [TraceMarkers](/docs/api/viz/trace-markers) &* — [`Events`](/docs/api/core/events) and epoch markers; use the setters of the browser, which also redraw the ruler and overview.
 
 ---
 
@@ -434,7 +434,7 @@ Shows the channels in the source order again.
 **Parameters:**
 
 - **events** : *std::vector&lt; [TraceMarkers](/docs/api/viz/trace-markers)::Event &gt;*
-  Events drawn on the traces, the ruler's stimulus lane and the overview bar.
+  [`Events`](/docs/api/core/events) drawn on the traces, the ruler's stimulus lane and the overview bar.
 
 ---
 
@@ -451,8 +451,8 @@ Shows the channels in the source order again.
 
 **Parameters:**
 
-- **annotations** : *std::vector&lt; [TraceView](/docs/api/viz/trace-view)::Annotation &gt;*
-  Annotation spans drawn on the traces and the overview bar.
+- **annotations** : *std::vector&lt; [Annotation](/docs/api/core/annotation) &gt;*
+  [`Annotation`](/docs/api/core/annotation) spans drawn on the traces and the overview bar.
 
 ---
 
@@ -901,7 +901,7 @@ browser.set_annotations({{5000, 6500, Color{0, 90, 200}, "blink"}});
 
 Pick an acquisition device or its simulator, watch it, record it to FIFF and play the recording back.
 
-````cpp title="src/examples/ex_acq_devices/main.cpp, line 250"
+````cpp title="src/examples/ex_acq_devices/main.cpp, line 251"
 m_info->setObjectName("info");
 m_browser.set_source(&m_model.buffer());
 m_browser.set_overview_visible(false);

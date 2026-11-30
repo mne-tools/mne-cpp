@@ -117,7 +117,7 @@ Other transforms in the file are ignored.
 - **transPath** : *const std::filesystem::path &*
   Path to the FIF file.
 
-- **trans** : *[Transform](/docs/api/fiff/fiff-coord-trans) &*
+- **trans** : *[Transform](/docs/api/core/transform) &*
   The resulting transform (Head → MRI).
 
 **Returns:**
@@ -128,7 +128,7 @@ Other transforms in the file are ignored.
 
 ### loadEvoked(evokedPath, aveIndex)
 
-Load an [`Evoked`](/docs/api/fiff/fiff-evoked) from a FIF file.
+Load an [`Evoked`](/docs/api/core/evoked) from a FIF file.
 
 **Parameters:**
 
@@ -140,7 +140,7 @@ Load an [`Evoked`](/docs/api/fiff/fiff-evoked) from a FIF file.
 
 **Returns:**
 
-- *[Evoked](/docs/api/fiff/fiff-evoked)* — The loaded [`Evoked`](/docs/api/fiff/fiff-evoked) (may be empty on failure).
+- *[Evoked](/docs/api/core/evoked)* — The loaded [`Evoked`](/docs/api/core/evoked) (may be empty on failure).
 
 ---
 

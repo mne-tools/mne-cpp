@@ -74,7 +74,7 @@ A definition matches a channel name ignoring case, with or without the definitio
 
 **Parameters:**
 
-- **chs** : *std::span&lt; const [ChannelInfo](/docs/api/fiff/fiff-ch-info) &gt;*
+- **chs** : *std::span&lt; const [ChannelInfo](/docs/api/core/channel-info) &gt;*
   Channels of the recording.
 
 - **deriv** : *const [MNEDeriv](/docs/api/mne/mne-deriv) **
@@ -135,7 +135,7 @@ Create a user selection of the given channel names (MNE-C `mne_ch_selection_thes
 
 MNE library: BEM surfaces, surface projection, ICP, source spaces and epochs.
 
-````cpp title="src/examples/ex_mne_api/main.cpp, line 451"
+````cpp title="src/examples/ex_mne_api/main.cpp, line 455"
 MNEChSelection sel; // channel names are stored without spaces
 sel.chspick = sel.chspick_nospace = {"MEG 0113", "EEG 001", "EOG 061"};
 sel.pick_deriv = VectorXi::Constant(sel.nchan(), -1);

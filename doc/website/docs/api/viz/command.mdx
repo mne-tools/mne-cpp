@@ -29,8 +29,8 @@ No example of its own: One recorded drawing call of a DisplayList, built by Canv
 
 Pick an acquisition device or its simulator, watch it, record it to FIFF and play the recording back.
 
-````cpp title="src/examples/ex_acq_devices/main.cpp, line 685"
-    const Transform shift = Transform::translation(x, y);
+````cpp title="src/examples/ex_acq_devices/main.cpp, line 686"
+    const Affine2D shift = Affine2D::translation(x, y);
     figure.commands.reserve(figure.commands.size() + panel.commands.size());
     for (Command command : panel.commands) {
         command.transform = command.transform * shift;
@@ -48,7 +48,7 @@ Closed-loop acquisition and stimulation with mne_acq, and its sustained throughp
 
 ````cpp title="src/examples/ex_acq_performance/main.cpp, line 878"
     figure.background = figure.background ? figure.background : panel.background;
-    const viz::Transform shift = viz::Transform::translation(x, y);
+    const viz::Affine2D shift = viz::Affine2D::translation(x, y);
     figure.commands.reserve(figure.commands.size() + panel.commands.size());
     for (viz::Command command : panel.commands) {
         command.transform = command.transform * shift;
@@ -66,7 +66,7 @@ Polhemus digitiser: stream stylus poses, register fiducials captured with the bu
 
 ````cpp title="src/examples/ex_acq_polhemus/main.cpp, line 76"
     figure.background = figure.background ? figure.background : panel.background;
-    const viz::Transform shift = viz::Transform::translation(x, y);
+    const viz::Affine2D shift = viz::Affine2D::translation(x, y);
     figure.commands.reserve(figure.commands.size() + panel.commands.size());
     for (viz::Command command : panel.commands) {
         command.transform = command.transform * shift;

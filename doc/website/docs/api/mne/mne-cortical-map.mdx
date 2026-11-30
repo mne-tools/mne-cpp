@@ -54,7 +54,7 @@ K is the inverse operator kernel; G holds the rows of the forward gain for the k
 - **inv** : *const [MNEInverseOperator](/docs/api/mne/mne-inverse-operator) &*
   The inverse operator (must have been prepared / have a kernel).
 
-- **info** : *const [Info](/docs/api/fiff/fiff-info) &*
+- **info** : *const [Info](/docs/api/core/info) &*
   The measurement info for channel selection.
 
 **Returns:**
@@ -76,7 +76,7 @@ K is the inverse operator kernel; G holds the rows of the forward gain for the k
 
 Inverse library: minimum-norm estimates, resolution matrices, label time courses, sparse solvers and source-estimate I/O.
 
-````cpp title="src/examples/ex_inv_api/main.cpp, line 413"
+````cpp title="src/examples/ex_inv_api/main.cpp, line 415"
 std::vector<VectorXi> kernelVertices;
 prepared.assemble_kernel(FsLabel(), "MNE", false, surfaceKernel, noNormals, kernelVertices);
 prepared.getKernel() = surfaceKernel;

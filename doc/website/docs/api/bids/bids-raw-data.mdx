@@ -21,12 +21,12 @@ class mne::BidsRawData
 
 Central container for a BIDS raw dataset, bundling electrophysiological data with all associated sidecar metadata.
 
-[`BidsRawData`](/docs/api/bids/bids-raw-data) is the primary data object of the BIDS library, analogous to [`Raw`](/docs/api/fiff/fiff-raw-data) for the FIFF library. It owns both the data and the I/O logic:
+[`BidsRawData`](/docs/api/bids/bids-raw-data) is the primary data object of the BIDS library, analogous to [`Raw`](/docs/api/core/raw) for the FIFF library. It owns both the data and the I/O logic:
 
 - **`read()`** — static factory that loads a BIDS dataset from disk.
 - **`write()`** — member that writes the current dataset to a BIDS directory.
 
-Sidecar and coordinate-system fields that are derivable from [`Info`](/docs/api/fiff/fiff-info) (sampling frequency, channel counts) are computed on write and applied to [`Info`](/docs/api/fiff/fiff-info) on read. Only fields carrying independent information are stored as explicit members.
+Sidecar and coordinate-system fields that are derivable from [`Info`](/docs/api/core/info) (sampling frequency, channel counts) are computed on write and applied to [`Info`](/docs/api/core/info) on read. Only fields carrying independent information are stored as explicit members.
 
 ```cpp title="src/examples/ex_bids/main.cpp"
 BidsRawData data = BidsRawData::read(ieeg); // raw data plus channels, events, electrodes and sidecar metadata
@@ -82,7 +82,7 @@ Orchestrates writing of:
 Directory structure: root/sub-XX/[ses-YY/]&lt;datatype&gt;/
 
 
-Raw data file — copies the source file into the BIDS directory
+[`Raw`](/docs/api/core/raw) data file — copies the source file into the BIDS directory
 
 
 *_channels.tsv
@@ -168,7 +168,7 @@ Clears all data members and resets to invalid state.
 Read a BIDS dataset from disk.
 
 Static factory that orchestrates reading of:
-Raw data file via the appropriate format reader (EDF, BrainVision, …)
+[`Raw`](/docs/api/core/raw) data file via the appropriate format reader (EDF, BrainVision, …)
 
 
 *_channels.tsv → channel types, units, bad-channel marking

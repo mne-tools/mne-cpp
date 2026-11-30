@@ -7,9 +7,9 @@ sidebar_position: 38
 
 # RejectionParams
 
-**Namespace:** `mne` &nbsp;·&nbsp; **Library:** FIFF Library &nbsp;·&nbsp; **Source:** [`core/evoked_set.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/core/evoked_set.h)
+**Namespace:** `mne` &nbsp;·&nbsp; **Library:** Core Library &nbsp;·&nbsp; **Source:** [`core/average_description.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/core/average_description.h)
 
-`#include <mne/core/evoked_set.h>`
+`#include <mne/core/average_description.h>`
 
 ```cpp
 struct mne::RejectionParams
@@ -17,7 +17,7 @@ struct mne::RejectionParams
 
 Artifact-rejection thresholds for the MNE-C batch averaging pipeline (gradiometer / magnetometer / EEG / EOG / ECG, peak-to-peak and flatness).
 
-Field-for-field port of `rejDataRec` from MNE-C `browser_types.h`. Used by [`AverageDescription`](/docs/api/fiff/average-description) to drive `mne_process_raw's` peak-to-peak and flatness rejection when computing batch evokeds; the default values match the MNE-C defaults so existing "ave description" files keep producing identical results.
+Field-for-field port of `rejDataRec` from MNE-C `browser_types.h`. Used by [`AverageDescription`](/docs/api/core/average-description) to drive `mne_process_raw's` peak-to-peak and flatness rejection when computing batch evokeds; the default values match the MNE-C defaults so existing "ave description" files keep producing identical results.
 
 ```cpp title="src/examples/ex_mne_api/main.cpp"
 // An MNE-C averaging description (mne_process_raw --ave), parsed and run on the raw recording
@@ -57,7 +57,7 @@ const EvokedSet averages = EvokedSet::computeAverages(raw, *averaging, events.ev
 
 MNE library: BEM surfaces, surface projection, ICP, source spaces and epochs.
 
-````cpp title="src/examples/ex_mne_api/main.cpp, line 547"
+````cpp title="src/examples/ex_mne_api/main.cpp, line 551"
 descFile.close();
 const std::optional<AverageDescription> averaging = MNEDescriptionParser::read_average(aveDesc.toStdU16String());
 const AverageCategory& leftCategory = averaging->categories.front(); // name, events, tmin/tmax, baseline
@@ -73,8 +73,3 @@ ok &= expect(averaged && averages.evoked[0].nave == 6 && averages.evoked[0].data
 ## Authors of this file
 
 - Christoph Dinh &lt;christoph.dinh@mne-cpp.org&gt;
-- Matti Hamalainen &lt;msh@nmr.mgh.harvard.edu&gt;
-- Florian Schlembach &lt;fschlembach@web.de&gt;
-- Lorenz Esch &lt;lorenz.esch@tu-ilmenau.de&gt;
-- Gabriel Motta &lt;gabrielbenmotta@gmail.com&gt;
-- Juan GPC &lt;jgarciaprieto@mgh.harvard.edu&gt;

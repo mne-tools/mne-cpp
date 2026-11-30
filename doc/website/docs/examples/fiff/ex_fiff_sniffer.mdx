@@ -12,7 +12,7 @@ Read a FIFF file from a memory buffer with a chosen byte order and summarise its
 
 <ExampleFacts name="ex_fiff_sniffer" />
 
-**Libraries:** [Connectivity](../../api/connectivity/index.mdx), [Visualization](../../api/viz/index.mdx), [MNE Core](../../api/mne/index.mdx), [FIFF I/O](../../api/fiff/index.mdx), [Base](../../api/base/index.mdx)
+**Libraries:** [Connectivity](../../api/connectivity/index.mdx), [Visualization](../../api/viz/index.mdx), [MNE Core](../../api/mne/index.mdx), [FIFF I/O](../../api/fiff/index.mdx), [Data Model](../../api/core/index.mdx), [Base](../../api/base/index.mdx)
 
 ## What it demonstrates
 
@@ -50,14 +50,14 @@ The documented classes this example uses most:
 | [`Rect`](../../api/viz/rect.mdx) | Visualization |
 | [`DisplayList`](../../api/viz/display-list.mdx) | Visualization |
 | [`Canvas`](../../api/viz/canvas.mdx) | Visualization |
+| [`ChannelInfo`](../../api/core/channel-info.mdx) | Data Model |
 | [`Clip`](../../api/viz/clip.mdx) | Visualization |
-| [`ChannelInfo`](../../api/fiff/fiff-ch-info.mdx) | FIFF I/O |
 | [`FiffDirNode`](../../api/fiff/fiff-dir-node.mdx) | FIFF I/O |
 
 ## Used in the API reference
 
 - [MemoryByteStream](../../api/base/memory-byte-stream.mdx)
-- [DigitizerData](../../api/fiff/fiff-digitizer-data.mdx)
+- [DigitizerData](../../api/core/digitizer-data.mdx)
 - [FiffDirEntry](../../api/fiff/fiff-dir-entry.mdx)
 - [FiffDirNode](../../api/fiff/fiff-dir-node.mdx)
 - [FiffIO](../../api/fiff/fiff-io.mdx)
@@ -108,6 +108,7 @@ The documented classes this example uses most:
 #include <mne/viz/views/trace_geometry.h>
 #include <mne/viz/views/trace_markers.h>
 #include <mne/viz/views/trace_view.h>
+#include <mne/fiff/fiff_dig_io.h>
 
 //=============================================================================================================
 // QT INCLUDES
@@ -158,7 +159,7 @@ namespace
  */
 void place(viz::DisplayList& figure, const viz::DisplayList& part, double x, double y)
 {
-    const viz::Transform shift{1.0, 0.0, 0.0, 1.0, x, y};
+    const viz::Affine2D shift{1.0, 0.0, 0.0, 1.0, x, y};
     const viz::Clip bounds{viz::Rect{0.0, 0.0, part.width, part.height}, shift};
     figure.commands.reserve(figure.commands.size() + part.commands.size());
     for (viz::Command command : part.commands) {

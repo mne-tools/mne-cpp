@@ -243,7 +243,7 @@ viz::FigureWriter::save(icaFigure, "ica_sources",
 
 Inverse library: equivalent current dipole fitting in a sphere model.
 
-````cpp title="src/examples/ex_inv_dipole_fit/main.cpp, line 180"
+````cpp title="src/examples/ex_inv_dipole_fit/main.cpp, line 181"
 viz::DisplayList figure{kWidth, 3.0 * kHeight, viz::Color::white(), {}};
 const std::array<viz::Color, 3> colors{viz::Color{200, 60, 40}, viz::Color{40, 150, 70}, viz::Color{30, 100, 200}};
 const std::array<const char*, 3> names{"x", "y", "z"};
@@ -261,7 +261,7 @@ place(figure, positionChart.render(kWidth, kHeight, metrics, font), 0.0, 0.0);
 
 DSP real-time workers: averaging, covariance, noise spectrum, connectivity, HPI fitting and inverse operators.
 
-````cpp title="src/examples/ex_dsp_rt/main.cpp, line 307"
+````cpp title="src/examples/ex_dsp_rt/main.cpp, line 308"
 const RowVectorXf& times = averaging.evoked().evoked.front().times;
 const std::vector<double> seconds(times.data(), times.data() + times.size());
 viz::LineChart averages;

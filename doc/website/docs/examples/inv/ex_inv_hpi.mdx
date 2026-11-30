@@ -12,7 +12,7 @@ Inverse library: continuous head position (HPI) fitting.
 
 <ExampleFacts name="ex_inv_hpi" />
 
-**Libraries:** [Inverse](../../api/inv/index.mdx), [Visualization](../../api/viz/index.mdx), [FIFF I/O](../../api/fiff/index.mdx), [Math](../../api/math/index.mdx)
+**Libraries:** [Inverse](../../api/inv/index.mdx), [Visualization](../../api/viz/index.mdx), [FIFF I/O](../../api/fiff/index.mdx), [Data Model](../../api/core/index.mdx), [Math](../../api/math/index.mdx)
 
 ## What it demonstrates
 
@@ -54,11 +54,11 @@ The documented classes this example uses most:
 | [`Font`](../../api/viz/font.mdx) | Visualization |
 | [`InvHpiModelParameters`](../../api/inv/inv-hpi-model-parameters.mdx) | Inverse |
 | [`Canvas`](../../api/viz/canvas.mdx) | Visualization |
-| [`ChannelInfo`](../../api/fiff/fiff-ch-info.mdx) | FIFF I/O |
+| [`ChannelInfo`](../../api/core/channel-info.mdx) | Data Model |
 
 ## Used in the API reference
 
-- [DigPoint](../../api/fiff/fiff-dig-point.mdx)
+- [DigPoint](../../api/core/dig-point.mdx)
 - [CoilParam](../../api/inv/coil-param.mdx)
 - [DipFitError](../../api/inv/dip-fit-error.mdx)
 - [HpiFitResult](../../api/inv/hpi-fit-result.mdx)
@@ -112,6 +112,7 @@ The documented classes this example uses most:
 #include <mne/viz/figures/font_library.h>
 #include <mne/viz/figures/font_text_metrics.h>
 #include <mne/viz/figures/ticks.h>
+#include <mne/fiff/fiff_raw_io.h>
 
 //=============================================================================================================
 // QT INCLUDES
@@ -355,7 +356,7 @@ int main(int argc, char* argv[])
     const QString data = parser.value(dataOption);
     bool ok = true;
 
-    Raw raw((data + "/MEG/sample/test_hpiFit_raw.fif").toStdString());
+    Raw raw = read_raw_fif((data + "/MEG/sample/test_hpiFit_raw.fif").toStdString()).value();
     const std::shared_ptr<Info> info = std::make_shared<Info>(raw.info);
     MatrixXd segment;
     MatrixXd times;

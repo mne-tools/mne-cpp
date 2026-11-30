@@ -41,19 +41,17 @@ The documented classes this example uses most:
 
 | Class | Library |
 |---|---|
-| [`EvokedSet`](../../api/fiff/fiff-evoked-set.mdx) | FIFF I/O |
 | [`Clip`](../../api/viz/clip.mdx) | Visualization |
 | [`Color`](../../api/viz/color.mdx) | Visualization |
 | [`DisplayList`](../../api/viz/display-list.mdx) | Visualization |
 | [`Log`](../../api/base/log.mdx) | Base |
+| [`Affine2D`](../../api/viz/affine2-d.mdx) | Visualization |
 | [`Command`](../../api/viz/command.mdx) | Visualization |
-| [`Compensation`](../../api/fiff/fiff-ctf-comp.mdx) | FIFF I/O |
-| [`Evoked`](../../api/fiff/fiff-evoked.mdx) | FIFF I/O |
+| [`FigureWriter`](../../api/viz/figure-writer.mdx) | Visualization |
+| [`Font`](../../api/viz/font.mdx) | Visualization |
 
 ## Used in the API reference
 
-- [Compensation](../../api/fiff/fiff-ctf-comp.mdx)
-- [EvokedSet](../../api/fiff/fiff-evoked-set.mdx)
 - [Clip](../../api/viz/clip.mdx)
 
 ## Source
@@ -82,12 +80,14 @@ The documented classes this example uses most:
 #include <math.h>
 #include <mne/base/log.h>
 #include <mne/fiff/fiff.h>
+#include <mne/fiff/fiff_evoked_io.h>
 #include <mne/mne/mne.h>
 #include <mne/viz/figures/display_list.h>
 #include <mne/viz/figures/figure_writer.h>
 #include <mne/viz/figures/font_library.h>
 #include <mne/viz/figures/font_text_metrics.h>
 #include <mne/viz/figures/line_chart.h>
+#include <mne/fiff/fiff_raw_io.h>
 
 //=============================================================================================================
 // QT INCLUDES
@@ -135,7 +135,7 @@ namespace
  */
 void place(viz::DisplayList& figure, const viz::DisplayList& part, double x, double y)
 {
-    const viz::Transform shift{1.0, 0.0, 0.0, 1.0, x, y};
+    const viz::Affine2D shift{1.0, 0.0, 0.0, 1.0, x, y};
     const viz::Clip bounds{viz::Rect{0.0, 0.0, part.width, part.height}, shift};
     figure.commands.reserve(figure.commands.size() + part.commands.size());
     for (viz::Command command : part.commands) {
@@ -158,7 +158,7 @@ void place(viz::DisplayList& figure, const viz::DisplayList& part, double x, dou
  */
 void cancel_ctf_noise(const std::string& path)
 {
-    const Raw raw(path);
+    const Raw raw = read_raw_fif(path).value();
     MatrixXd data;
     MatrixXd times;
     if (raw.info.nchan == 0 || !raw.read_raw_segment(data, times) || data.cols() < 2) {
@@ -279,7 +279,7 @@ int main(int argc, char* argv[])
     parser.process(app);
 
     //generate EvokedSet
-    EvokedSet p_EvokedSet(parser.value(evokedFileOption).toStdU16String());
+    EvokedSet p_EvokedSet = read_evokeds(parser.value(evokedFileOption).toStdU16String()).value();
 
     //cancelNoise example
     qint32 comp_now = p_EvokedSet.info.get_current_comp();

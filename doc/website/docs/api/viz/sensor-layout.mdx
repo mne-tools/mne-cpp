@@ -195,7 +195,7 @@ Draws the sensors in scene coordinates with the current transform of `canvas`.
 
 Project the 3D sensor positions of a FIFF file onto a 2D channel layout.
 
-````cpp title="src/examples/ex_make_layout/main.cpp, line 133"
+````cpp title="src/examples/ex_make_layout/main.cpp, line 134"
     return common;
 };
 const std::size_t shared = commonPrefix(names);
@@ -216,7 +216,7 @@ for (const auto& [position, here] : places) {
 
 Compute the MEG/EEG forward solution of the sample subject from its BEM, source space and head-MRI transform.
 
-````cpp title="src/examples/ex_compute_forward/main.cpp, line 418"
+````cpp title="src/examples/ex_compute_forward/main.cpp, line 419"
 const bool meg = panels[p].second;
 const Vector3d center = meg ? originDevice : originHead.cast<double>();
 std::vector<viz::SensorLayout::Sensor> sensors;
@@ -237,7 +237,7 @@ options.extrapolation = meg ? viz::TopoExtrapolation::Local : viz::TopoExtrapola
 
 Compute tangential gradient amplitudes from planar gradiometer data.
 
-````cpp title="src/examples/ex_evoked_grad_amp/main.cpp, line 113"
+````cpp title="src/examples/ex_evoked_grad_amp/main.cpp, line 114"
 std::vector<viz::SensorLayout::Sensor> sensors;
 std::vector<double> values;
 sensors.reserve(good.size());

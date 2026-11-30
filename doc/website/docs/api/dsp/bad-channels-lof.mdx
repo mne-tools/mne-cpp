@@ -45,7 +45,7 @@ const VectorXd lofScores = computeLofScores(features, 3);
 ### findBadChannelsLof(data, info, params)
 
 ```cpp
-mne::StringList findBadChannelsLof(const Eigen::MatrixXd & data, const [Info](/docs/api/fiff/fiff-info) & info, const [LofBadChannelParams](/docs/api/dsp/lof-bad-channel-params) & params);
+mne::StringList findBadChannelsLof(const Eigen::MatrixXd & data, const [Info](/docs/api/core/info) & info, const [LofBadChannelParams](/docs/api/dsp/lof-bad-channel-params) & params);
 ```
 
 Detect bad channels using Local Outlier Factor (LOF).
@@ -57,8 +57,8 @@ Computes features for each channel (standard deviation, kurtosis, max absolute a
 - **data** : *const Eigen::MatrixXd &*
   Data matrix (n_channels x n_times).
 
-- **info** : *const [Info](/docs/api/fiff/fiff-info) &*
-  [`Info`](/docs/api/fiff/fiff-info) with channel types.
+- **info** : *const [Info](/docs/api/core/info) &*
+  [`Info`](/docs/api/core/info) with channel types.
 
 - **params** : *const [LofBadChannelParams](/docs/api/dsp/lof-bad-channel-params) &*
   LOF parameters.

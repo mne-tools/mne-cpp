@@ -12,7 +12,7 @@ Average a raw recording and localize dipole pairs with Powell RAP-MUSIC on a par
 
 <ExampleFacts name="ex_clustered_inverse_pwl_rap_music_raw" />
 
-**Libraries:** [Inverse](../../api/inv/index.mdx), [Visualization (Qt)](../../api/viz-qt/index.mdx), [Visualization](../../api/viz/index.mdx), [FreeSurfer](../../api/fs/index.mdx), [MNE Core](../../api/mne/index.mdx), [FIFF I/O](../../api/fiff/index.mdx), [Base](../../api/base/index.mdx)
+**Libraries:** [Inverse](../../api/inv/index.mdx), [Visualization (Qt)](../../api/viz-qt/index.mdx), [Visualization](../../api/viz/index.mdx), [FreeSurfer](../../api/fs/index.mdx), [MNE Core](../../api/mne/index.mdx), [FIFF I/O](../../api/fiff/index.mdx), [Data Model](../../api/core/index.mdx), [Base](../../api/base/index.mdx)
 
 ## What it demonstrates
 
@@ -64,12 +64,13 @@ The documented classes this example uses most:
 | [`InvSourceEstimate`](../../api/inv/inv-source-estimate.mdx) | Inverse |
 | [`MNEEpochData`](../../api/mne/mne-epoch-data.mdx) | MNE Core |
 | [`MNEForwardSolution`](../../api/mne/mne-forward-solution.mdx) | MNE Core |
-| [`BrainSurface`](../../api/viz/brain-surface.mdx) | Visualization |
+| [`Raw`](../../api/core/raw.mdx) | Data Model |
 
 ## Used in the API reference
 
 - [Error](../../api/base/error.mdx)
-- [Evoked](../../api/fiff/fiff-evoked.mdx)
+- [Evoked](../../api/core/evoked.mdx)
+- [Raw](../../api/core/raw.mdx)
 - [FsAnnotation](../../api/fs/fs-annotation.mdx)
 - [InvEcdSet](../../api/inv/inv-ecd-set.mdx)
 - [InvEcd](../../api/inv/inv-ecd.mdx)
@@ -127,6 +128,8 @@ The documented classes this example uses most:
 #include <mne/inv/dipole_fit/inv_ecd_set.h>
 #include <mne/inv/rap_music/inv_dipole.h>
 #include <mne/base/log.h>
+#include <mne/fiff/fiff_raw_io.h>
+#include <mne/fiff/fiff_events_io.h>
 
 //=============================================================================================================
 // QT INCLUDES
@@ -553,7 +556,7 @@ int main(int argc, char* argv[])
     //
     //   Setup for reading the raw data
     //
-    Raw raw(parser.value(inputOption).toStdString());
+    Raw raw = read_raw_fif(parser.value(inputOption).toStdString()).value();
 
     RowVectorXi picks;
     if (pick_all) {

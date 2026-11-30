@@ -19,7 +19,7 @@ sidebar_position: 1
 class mne::StatsCovEstimators
 ```
 
-Covariance matrix estimators.
+[`Covariance`](/docs/api/core/covariance) matrix estimators.
 
 Provides multiple regularised covariance estimation methods matching MNE-Python's compute_covariance() API. Each method takes zero-mean data (n_channels x n_samples) and returns a pair of (covariance, parameter).
 
@@ -62,7 +62,7 @@ covariance matrices" (Journal of Multivariate Analysis, 88(2), 365-411).
 
 Oracle Approximating Shrinkage (OAS) covariance estimator.
 
-Implements the OAS formula from Chen, Wiesel, Eldar & Hero (2010) "Shrinkage Algorithms for MMSE Covariance Estimation" (IEEE Transactions on Signal Processing, 58(10), 5016-5029).
+Implements the OAS formula from Chen, Wiesel, Eldar & Hero (2010) "Shrinkage Algorithms for MMSE [Covariance](/docs/api/core/covariance) Estimation" (IEEE Transactions on Signal Processing, 58(10), 5016-5029).
 
 **Parameters:**
 
@@ -173,7 +173,7 @@ Computes: -0.5 * (p * log(2π) + log|Σ| + trace(Σ^\{-1\} * S_test)) where S_te
   Zero-mean test data, n_channels x n_test_samples.
 
 - **matCov** : *const Eigen::MatrixXd &*
-  Covariance model, n_channels x n_channels.
+  [`Covariance`](/docs/api/core/covariance) model, n_channels x n_channels.
 
 **Returns:**
 

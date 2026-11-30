@@ -1,5 +1,5 @@
 ---
-id: fiff-events
+id: events
 title: "mne::Events"
 sidebar_label: Events
 sidebar_position: 22
@@ -7,7 +7,7 @@ sidebar_position: 22
 
 # Events
 
-**Namespace:** `mne` &nbsp;·&nbsp; **Library:** FIFF Library &nbsp;·&nbsp; **Source:** [`core/events.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/core/events.h)
+**Namespace:** `mne` &nbsp;·&nbsp; **Library:** Core Library &nbsp;·&nbsp; **Source:** [`core/events.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/core/events.h)
 
 `#include <mne/core/events.h>`
 
@@ -15,15 +15,15 @@ sidebar_position: 22
 class mne::Events
 ```
 
-FIFF event list: (sample, prev, new) integer triples with read / write / detect / filter helpers.
+Event list: (sample, prev, new) integer triples with detect / select / merge helpers.
 
-On-disk representation matches `mne.io.write.write_events` output and the `-eve.fif` files consumed by `mne.read_events`; the detection path mirrors `mne.find_events`. Used by [`Epochs`](/docs/api/fiff/fiff-epochs) and the batch-averaging path in [`EvokedSet`](/docs/api/fiff/fiff-evoked-set) to drive epoch extraction.
+The events of `mne.find_events` and ``mne.read_events``; `read_events()` and `write_events()` in ``fiff_events_io.h`` read and write them as `-eve.fif` or text files. Used by [`Epochs`](/docs/api/core/epochs) and the batch-averaging path in [`EvokedSet`](/docs/api/core/evoked-set) to drive epoch extraction.
 
 ```cpp title="src/examples/ex_fiff_api/main.cpp"
 const Events events = Events::find_events(raw, "STI 014").value(); // rising edges, like mne.find_events
 const std::string eventPath = tmp.filePath("sample-eve.fif").toStdString();
-const bool eventsWritten = events.write(eventPath).has_value();
-Events eventsBack(eventPath); // mne.read_events reads this file too
+const bool eventsWritten = write_events(eventPath, events).has_value();
+const Events eventsBack = read_events(eventPath).value(); // mne.read_events reads this file too
 ```
 
 ---
@@ -43,69 +43,7 @@ Constructs an event list.
 **Parameters:**
 
 - **events** : *Eigen::MatrixXi*
-  Events, one row [sample, before, after] each.
-
----
-
-### Events(path)
-
-Reads an event file like `read()`; throws [`Error`](/docs/api/base/error) if it cannot.
-
-**Parameters:**
-
-- **path** : *const std::filesystem::path &*
-  The event file.
-
----
-
-### write(path, sfreq)
-
-Writes the events, like mne.write_events: to FIFF if the name holds ".fif", as text otherwise.
-
-**Parameters:**
-
-- **path** : *const std::filesystem::path &*
-  The file.
-
-- **sfreq** : *float*
-  Sampling frequency for the time column of a text file; 0 writes zeros.
-
-**Returns:**
-
-- *[Expected](/docs/api/base/expected)&lt; void &gt;* — Nothing, or why the file cannot be written.
-
----
-
-### write_fif(path)
-
-Writes the events to a FIFF file.
-
-**Parameters:**
-
-- **path** : *const std::filesystem::path &*
-  The FIFF file.
-
-**Returns:**
-
-- *[Expected](/docs/api/base/expected)&lt; void &gt;* — Nothing, or why the file cannot be written: Format if there are no events, Io otherwise.
-
----
-
-### write_ascii(path, sfreq)
-
-Writes the events as text, one "sample time before after" line each, as MNE-C does.
-
-**Parameters:**
-
-- **path** : *const std::filesystem::path &*
-  The text file.
-
-- **sfreq** : *float*
-  Sampling frequency for the time column; 0 writes zeros.
-
-**Returns:**
-
-- *[Expected](/docs/api/base/expected)&lt; void &gt;* — Nothing, or why the file cannot be written (Io).
+  [`Events`](/docs/api/core/events), one row [sample, before, after] each.
 
 ---
 
@@ -142,7 +80,7 @@ Selects events by code, like mne.pick_events.
 
 **Returns:**
 
-- *[Events](/docs/api/fiff/fiff-events)* — The selected events in their original order.
+- *[Events](/docs/api/core/events)* — The selected events in their original order.
 
 ---
 
@@ -163,7 +101,7 @@ Replaces codes in both code columns by a new one, like mne.merge_events.
 
 **Returns:**
 
-- *[Events](/docs/api/fiff/fiff-events)* — The merged events.
+- *[Events](/docs/api/core/events)* — The merged events.
 
 ---
 
@@ -184,58 +122,13 @@ Counts the events per code (column 2), like mne.count_events.
 
 ## Static Methods
 
-### read(path)
-
-Reads an event file, like mne.read_events: a FIFF file if its name holds ".fif", text otherwise.
-
-**Parameters:**
-
-- **path** : *const std::filesystem::path &*
-  The event file.
-
-**Returns:**
-
-- *[Expected](/docs/api/base/expected)&lt; [Events](/docs/api/fiff/fiff-events) &gt;* — The events, or why the file cannot be read.
-
----
-
-### read_fif(path)
-
-Reads the event list of a FIFF file.
-
-**Parameters:**
-
-- **path** : *const std::filesystem::path &*
-  The FIFF file.
-
-**Returns:**
-
-- *[Expected](/docs/api/base/expected)&lt; [Events](/docs/api/fiff/fiff-events) &gt;* — The events, or why the file cannot be read: Io if it cannot be opened, NotFound if it holds no event list.
-
----
-
-### read_ascii(path)
-
-Reads a text event file: one event per line as "sample [time] before after"; lines starting with '' or '#' are comments.
-
-**Parameters:**
-
-- **path** : *const std::filesystem::path &*
-  The text file.
-
-**Returns:**
-
-- *[Expected](/docs/api/base/expected)&lt; [Events](/docs/api/fiff/fiff-events) &gt;* — The events, or why the file cannot be read: Io if it cannot be opened, Format if a line does not start with a sample number.
-
----
-
 ### find_events(raw, stim_channel, mask, leading_edge)
 
 Finds the trigger events of a stimulus channel, like mne.find_events.
 
 **Parameters:**
 
-- **raw** : *const [Raw](/docs/api/fiff/fiff-raw-data) &*
+- **raw** : *const [Raw](/docs/api/core/raw) &*
   The recording.
 
 - **stim_channel** : *std::string_view*
@@ -249,7 +142,7 @@ Finds the trigger events of a stimulus channel, like mne.find_events.
 
 **Returns:**
 
-- *[Expected](/docs/api/base/expected)&lt; [Events](/docs/api/fiff/fiff-events) &gt;* — The events, which may be none, or why there are none: NotFound if the channel is missing, Io if its data cannot be read.
+- *[Expected](/docs/api/base/expected)&lt; [Events](/docs/api/core/events) &gt;* — The events, which may be none, or why there are none: NotFound if the channel is missing, Io if its data cannot be read.
 
 ---
 
@@ -259,11 +152,11 @@ Checks whether an event matches an averaging category, as MNE-C's mne_process_ra
 
 **Parameters:**
 
-- **cat** : *const [AverageCategory](/docs/api/fiff/average-category) &*
+- **cat** : *const [AverageCategory](/docs/api/core/average-category) &*
   The category.
 
 - **events** : *const Eigen::MatrixXi &*
-  Events, one row [sample, before, after] each.
+  [`Events`](/docs/api/core/events), one row [sample, before, after] each.
 
 - **event_idx** : *int*
   Row of the event.
@@ -280,8 +173,8 @@ Concatenates the events of consecutive recordings, like mne.concatenate_events.
 
 **Parameters:**
 
-- **events** : *const std::vector&lt; [Events](/docs/api/fiff/fiff-events) &gt; &*
-  Events of each recording.
+- **events** : *const std::vector&lt; [Events](/docs/api/core/events) &gt; &*
+  [`Events`](/docs/api/core/events) of each recording.
 
 - **first_samps** : *const std::vector&lt; int &gt; &*
   First sample of each recording.
@@ -291,7 +184,7 @@ Concatenates the events of consecutive recordings, like mne.concatenate_events.
 
 **Returns:**
 
-- *[Events](/docs/api/fiff/fiff-events)* — Events on the sample axis of the concatenated recording (none if the list lengths differ).
+- *[Events](/docs/api/core/events)* — [`Events`](/docs/api/core/events) on the sample axis of the concatenated recording (none if the list lengths differ).
 
 ---
 
@@ -318,17 +211,17 @@ Find the samples where all stimulus channels change at once, like mne.find_stim_
 
 **Returns:**
 
-- *[Events](/docs/api/fiff/fiff-events)* — Steps as [sample, value before, value after].
+- *[Events](/docs/api/core/events)* — Steps as [sample, value before, value after].
 
 ---
 
 ### make_fixed_length(raw, id, start, stop, duration, first_samp, overlap)
 
-Events at regular intervals, like mne.make_fixed_length_events.
+[`Events`](/docs/api/core/events) at regular intervals, like mne.make_fixed_length_events.
 
 **Parameters:**
 
-- **raw** : *const [Raw](/docs/api/fiff/fiff-raw-data) &*
+- **raw** : *const [Raw](/docs/api/core/raw) &*
   The recording.
 
 - **id** : *int*
@@ -351,7 +244,7 @@ Events at regular intervals, like mne.make_fixed_length_events.
 
 **Returns:**
 
-- *[Events](/docs/api/fiff/fiff-events)* — The events (empty if none fit or the overlap is invalid).
+- *[Events](/docs/api/core/events)* — The events (empty if none fit or the overlap is invalid).
 
 ---
 
@@ -368,11 +261,11 @@ Events at regular intervals, like mne.make_fixed_length_events.
 
 FIFF library: measurement info, channels, digitizer, transforms, projectors, covariance, events, annotations, evoked sets and the low-level file structure.
 
-````cpp title="src/examples/ex_fiff_api/main.cpp, line 313"
+````cpp title="src/examples/ex_fiff_api/main.cpp, line 319"
 const Events events = Events::find_events(raw, "STI 014").value(); // rising edges, like mne.find_events
 const std::string eventPath = tmp.filePath("sample-eve.fif").toStdString();
-const bool eventsWritten = events.write(eventPath).has_value();
-Events eventsBack(eventPath); // mne.read_events reads this file too
+const bool eventsWritten = write_events(eventPath, events).has_value();
+const Events eventsBack = read_events(eventPath).value(); // mne.read_events reads this file too
 // mne.find_events(raw, "STI 014"): 25 events, first [13988, 0, 2], [14172, 0, 3], [14385, 0, 1]
 ok &= expect(events.num_events() == 25 && events.events.row(0) == RowVector3i(13988, 0, 2) && events.events.row(2) == RowVector3i(14385, 0, 1) && eventsWritten && eventsBack.events == events.events,
              "Events: 25 trigger events match mne.find_events and round-trip through -eve.fif");
@@ -382,9 +275,9 @@ ok &= expect(events.num_events() == 25 && events.events.row(0) == RowVector3i(13
 
 MNE library: BEM surfaces, surface projection, ICP, source spaces and epochs.
 
-````cpp title="src/examples/ex_mne_api/main.cpp, line 408"
+````cpp title="src/examples/ex_mne_api/main.cpp, line 412"
 QFile rawFile(data + "/MEG/sample/sample_audvis_trunc_raw.fif");
-const Raw raw((data + "/MEG/sample/sample_audvis_trunc_raw.fif").toStdString());
+const Raw raw = read_raw_fif((data + "/MEG/sample/sample_audvis_trunc_raw.fif").toStdString()).value();
 const Events events = Events::find_events(raw).value(); // rising edges on STI 014
 // Epochs of event 1 from -100 to 300 ms, no rejection
 MNEEpochDataList epochs = MNEEpochDataList::readEpochs(raw, events.events, -0.1f, 0.3f, 1, {});
@@ -402,7 +295,7 @@ ok &= expect(evoked.nave == 6 && near(evoked.data.topRows(306).norm(), 6.0801191
 
 Average a raw recording and compute an MNE, dSPM or sLORETA estimate with a parcellation-clustered forward solution.
 
-````cpp title="src/examples/ex_clustered_inverse_mne_raw/main.cpp, line 498"
+````cpp title="src/examples/ex_clustered_inverse_mne_raw/main.cpp, line 501"
     events = read_events_fif(t_sEventName.toStdU16String()).value().events;
     printf("Events read from %s\n", t_sEventName.toUtf8().constData());
 } else {
@@ -419,7 +312,7 @@ Average a raw recording and compute an MNE, dSPM or sLORETA estimate with a parc
         }
 ````
 
-Also used in [ex_clustered_inverse_pwl_rap_music_raw](../../examples/inv/ex_clustered_inverse_pwl_rap_music_raw.mdx), [ex_clustered_inverse_rap_music_raw](../../examples/inv/ex_clustered_inverse_rap_music_raw.mdx), [ex_inverse_mne_raw](../../examples/inv/ex_inverse_mne_raw.mdx), [ex_averaging](../../examples/mne/ex_averaging.mdx), [ex_connectivity](../../examples/connectivity/ex_connectivity.mdx), [ex_connectivity_comparison](../../examples/connectivity/ex_connectivity_comparison.mdx), [ex_read_epochs](../../examples/mne/ex_read_epochs.mdx).
+Also used in [ex_clustered_inverse_pwl_rap_music_raw](../../examples/inv/ex_clustered_inverse_pwl_rap_music_raw.mdx), [ex_clustered_inverse_rap_music_raw](../../examples/inv/ex_clustered_inverse_rap_music_raw.mdx), [ex_inverse_mne_raw](../../examples/inv/ex_inverse_mne_raw.mdx).
 
 ## Authors of this file
 

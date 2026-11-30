@@ -1,0 +1,48 @@
+---
+id: info-id
+title: "mne::InfoId"
+sidebar_label: InfoId
+sidebar_position: 41
+---
+
+# InfoId
+
+**Namespace:** `mne` &nbsp;·&nbsp; **Library:** Core Library &nbsp;·&nbsp; **Source:** [`core/info_id.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/core/info_id.h)
+
+`#include <mne/core/info_id.h>`
+
+```cpp
+struct mne::InfoId
+```
+
+Identifier of a measurement or a file: version, machine ID and creation time, as the dictionaries info["meas_id"] and info["file_id"] of MNE-Python.
+
+File formats with such an identifier (FIFF) convert theirs.
+
+---
+
+## Public Methods
+
+### empty()
+
+**Returns:**
+
+- *bool* — Whether the identifier is not set (no positive version).
+
+---
+
+### operator==()
+
+**Returns:**
+
+- *bool* — Whether both identifiers are equal in every field.
+
+---
+
+## Example
+
+No example of its own: Measurement and file identifier of Info (meas_id, file_id); filled by the reader of the file format and compared by Info, not set by callers.
+
+## Authors of this file
+
+- Christoph Dinh &lt;christoph.dinh@mne-cpp.org&gt;

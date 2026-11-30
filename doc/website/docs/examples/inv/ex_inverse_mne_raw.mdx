@@ -12,7 +12,7 @@ Average epochs of a raw recording and compute an MNE, dSPM or sLORETA source est
 
 <ExampleFacts name="ex_inverse_mne_raw" />
 
-**Libraries:** [Inverse](../../api/inv/index.mdx), [Visualization (Qt)](../../api/viz-qt/index.mdx), [Visualization](../../api/viz/index.mdx), [FreeSurfer](../../api/fs/index.mdx), [MNE Core](../../api/mne/index.mdx), [FIFF I/O](../../api/fiff/index.mdx), [Math](../../api/math/index.mdx), [Base](../../api/base/index.mdx)
+**Libraries:** [Inverse](../../api/inv/index.mdx), [Visualization (Qt)](../../api/viz-qt/index.mdx), [Visualization](../../api/viz/index.mdx), [FreeSurfer](../../api/fs/index.mdx), [MNE Core](../../api/mne/index.mdx), [FIFF I/O](../../api/fiff/index.mdx), [Data Model](../../api/core/index.mdx), [Math](../../api/math/index.mdx), [Base](../../api/base/index.mdx)
 
 ## What it demonstrates
 
@@ -71,7 +71,7 @@ The documented classes this example uses most:
 | [`InvSourceEstimate`](../../api/inv/inv-source-estimate.mdx) | Inverse |
 | [`MNEEpochData`](../../api/mne/mne-epoch-data.mdx) | MNE Core |
 | [`MNESourceSpaces`](../../api/mne/mne-source-spaces.mdx) | MNE Core |
-| [`BrainSurface`](../../api/viz/brain-surface.mdx) | Visualization |
+| [`Raw`](../../api/core/raw.mdx) | Data Model |
 
 ## Used in the API reference
 
@@ -128,6 +128,9 @@ The documented classes this example uses most:
 #include <mne/viz/figures/line_chart.h>
 #include <mne/math/linalg.h>
 #include <mne/base/log.h>
+#include <mne/fiff/fiff_raw_io.h>
+#include <mne/fiff/fiff_events_io.h>
+#include <mne/fiff/fiff_cov_io.h>
 
 //=============================================================================================================
 // QT INCLUDES
@@ -549,7 +552,7 @@ int main(int argc, char* argv[])
     //
     //   Setup for reading the raw data
     //
-    Raw raw(parser.value(inputOption).toStdString());
+    Raw raw = read_raw_fif(parser.value(inputOption).toStdString()).value();
 
     RowVectorXi picks;
     if (pick_all) {
@@ -776,7 +779,7 @@ int main(int argc, char* argv[])
     if (t_Fwd.empty())
         return 1;
 
-    Covariance noise_cov(parser.value(covFileOption).toStdString());
+    Covariance noise_cov = read_cov(parser.value(covFileOption).toStdString()).value();
 
     //
     // regularize noise covariance

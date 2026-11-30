@@ -321,7 +321,7 @@ Reads the first MNE-Python annotations block (FIFFB_MNE_ANNOTATIONS) below `p_No
 - **p_Node** : *const std::shared_ptr&lt; [FiffDirNode](/docs/api/fiff/fiff-dir-node) &gt; &*
   The node to search, e.g. `dirtree()`.
 
-- **annotations** : *[Annotations](/docs/api/fiff/fiff-annotations) &*
+- **annotations** : *[Annotations](/docs/api/core/annotations) &*
   Onsets in seconds since `origTime`, or since the first sample without it.
 
 - **origTime** : *fiff_int_t*
@@ -339,7 +339,7 @@ Writes `annotations` as an MNE-Python annotations block (FIFFB_MNE_ANNOTATIONS):
 
 **Parameters:**
 
-- **annotations** : *const [Annotations](/docs/api/fiff/fiff-annotations) &*
+- **annotations** : *const [Annotations](/docs/api/core/annotations) &*
   Onsets in seconds since `origTime`, or since the first sample without it.
 
 - **origTime** : *const fiff_int_t **
@@ -357,7 +357,7 @@ Writes a FIFFB_DEVICE block; nothing for an empty `device`.
 
 **Parameters:**
 
-- **device** : *const [DeviceInfo](/docs/api/fiff/fiff-device-info) &*
+- **device** : *const [DeviceInfo](/docs/api/core/device-info) &*
   The acquisition device.
 
 **Returns:**
@@ -402,7 +402,7 @@ Reads a covariance matrix from a fiff file
 - **cov_kind** : *fiff_int_t*
   what kind of a covariance matrix do we want?.
 
-- **p_covData** : *[Covariance](/docs/api/fiff/fiff-cov) &*
+- **p_covData** : *[Covariance](/docs/api/core/covariance) &*
   the read covariance matrix.
 
 **Returns:**
@@ -422,12 +422,12 @@ Read the CTF software compensation data from the given node
 - **p_Node** : *const std::shared_ptr&lt; [FiffDirNode](/docs/api/fiff/fiff-dir-node) &gt; &*
   The node of interest.
 
-- **p_Chs** : *const std::vector&lt; [ChannelInfo](/docs/api/fiff/fiff-ch-info) &gt; &*
+- **p_Chs** : *const std::vector&lt; [ChannelInfo](/docs/api/core/channel-info) &gt; &*
   channels with the calibration info.
 
 **Returns:**
 
-- *std::vector&lt; [Compensation](/docs/api/fiff/fiff-ctf-comp) &gt;* — the CTF software compensation data, or none if a compensator is incomplete or names a channel that is missing from, or ambiguous in, p_Chs.
+- *std::vector&lt; [Compensation](/docs/api/core/compensation) &gt;* — the CTF software compensation data, or none if a compensator is incomplete or names a channel that is missing from, or ambiguous in, p_Chs.
 
 ---
 
@@ -442,7 +442,7 @@ Reads the digitizer data below a node, as MNE-C's load_digitizer_data (digitizer
 
 **Returns:**
 
-- *[Expected](/docs/api/base/expected)&lt; [DigitizerData](/docs/api/fiff/fiff-digitizer-data) &gt;* — The data, all points active, or NotFound if the node holds no digitizer points.
+- *[Expected](/docs/api/base/expected)&lt; [DigitizerData](/docs/api/core/digitizer-data) &gt;* — The data, all points active, or NotFound if the node holds no digitizer points.
 
 ---
 
@@ -457,7 +457,7 @@ Read the measurement info Source is assumed to be an open fiff file.
 - **p_Node** : *const std::shared_ptr&lt; [FiffDirNode](/docs/api/fiff/fiff-dir-node) &gt; &*
   The node of interest.
 
-- **p_Info** : *[Info](/docs/api/fiff/fiff-info) &*
+- **p_Info** : *[Info](/docs/api/core/info) &*
   The read measurement info.
 
 - **p_NodeInfo** : *std::shared_ptr&lt; [FiffDirNode](/docs/api/fiff/fiff-dir-node) &gt; &*
@@ -480,7 +480,7 @@ Read light measurement info from forward operator.
 - **p_Node** : *const std::shared_ptr&lt; [FiffDirNode](/docs/api/fiff/fiff-dir-node) &gt; &*
   The node of interest.
 
-- **p_InfoForward** : *[InfoBase](/docs/api/fiff/fiff-info-base) &*
+- **p_InfoForward** : *[InfoBase](/docs/api/core/info-base) &*
   The read light measurement info.
 
 **Returns:**
@@ -503,7 +503,7 @@ Reads a named matrix.
 - **matkind** : *fiff_int_t*
   The matrix kind to look for.
 
-- **mat** : *[NamedMatrix](/docs/api/fiff/fiff-named-matrix) &*
+- **mat** : *[NamedMatrix](/docs/api/core/named-matrix) &*
   The named matrix.
 
 **Returns:**
@@ -523,7 +523,7 @@ Read the SSP data under a given directory node.
 
 **Returns:**
 
-- *std::vector&lt; [Projection](/docs/api/fiff/fiff-proj) &gt;* — a list of SSP projectors.
+- *std::vector&lt; [Projection](/docs/api/core/projection) &gt;* — a list of SSP projectors.
 
 ---
 
@@ -614,7 +614,7 @@ Writes a channel information record to a fif file The type, cal, unit, and pos m
 
 **Parameters:**
 
-- **ch** : *const [ChannelInfo](/docs/api/fiff/fiff-ch-info) &*
+- **ch** : *const [ChannelInfo](/docs/api/core/channel-info) &*
   The channel information structure to write.
 
 **Returns:**
@@ -629,7 +629,7 @@ Writes a channel position to a fif file.
 
 **Parameters:**
 
-- **chpos** : *const [ChannelPosition](/docs/api/fiff/fiff-ch-pos) &*
+- **chpos** : *const [ChannelPosition](/docs/api/core/channel-position) &*
   Channel position structure to write.
 
 **Returns:**
@@ -644,7 +644,7 @@ Writes a coordinate transformation structure.
 
 **Parameters:**
 
-- **trans** : *const [Transform](/docs/api/fiff/fiff-coord-trans) &*
+- **trans** : *const [Transform](/docs/api/core/transform) &*
   The coordinate transfomation structure.
 
 **Returns:**
@@ -659,7 +659,7 @@ Write a noise covariance matrix.
 
 **Parameters:**
 
-- **p_Cov** : *const [Covariance](/docs/api/fiff/fiff-cov) &*
+- **p_Cov** : *const [Covariance](/docs/api/core/covariance) &*
   The noise covariance matrix to write.
 
 **Returns:**
@@ -676,7 +676,7 @@ Writes the CTF compensation data into a fif file
 
 **Parameters:**
 
-- **comps** : *const std::vector&lt; [Compensation](/docs/api/fiff/fiff-ctf-comp) &gt; &*
+- **comps** : *const std::vector&lt; [Compensation](/docs/api/core/compensation) &gt; &*
   The compensation data to write.
 
 **Returns:**
@@ -693,7 +693,7 @@ Writes a digitizer data point into a fif file
 
 **Parameters:**
 
-- **dig** : *const [DigPoint](/docs/api/fiff/fiff-dig-point) &*
+- **dig** : *const [DigPoint](/docs/api/core/dig-point) &*
   The point to write.
 
 **Returns:**
@@ -786,7 +786,7 @@ Write measurement info stored in forward solution.
 
 **Parameters:**
 
-- **p_InfoBase** : *const [InfoBase](/docs/api/fiff/fiff-info-base) &*
+- **p_InfoBase** : *const [InfoBase](/docs/api/core/info-base) &*
   The measurement info.
 
 **Returns:**
@@ -949,7 +949,7 @@ Writes a named single-precision floating-point matrix
 - **kind** : *fiff_int_t*
   The tag kind to use for the data.
 
-- **mat** : *const [NamedMatrix](/docs/api/fiff/fiff-named-matrix) &*
+- **mat** : *const [NamedMatrix](/docs/api/core/named-matrix) &*
   The data matrix.
 
 **Returns:**
@@ -966,7 +966,7 @@ Writes a complete evoked data set to a fif stream (file). This writes FIFFB_MEAS
 
 **Parameters:**
 
-- **p_EvokedSet** : *const [EvokedSet](/docs/api/fiff/fiff-evoked-set) &*
+- **p_EvokedSet** : *const [EvokedSet](/docs/api/core/evoked-set) &*
   The evoked data set to write.
 
 **Returns:**
@@ -983,7 +983,7 @@ Writes the projection data into a fif stream (file)
 
 **Parameters:**
 
-- **projs** : *const std::vector&lt; [Projection](/docs/api/fiff/fiff-proj) &gt; &*
+- **projs** : *const std::vector&lt; [Projection](/docs/api/core/projection) &gt; &*
   The compensation data to write.
 
 **Returns:**
@@ -1173,7 +1173,7 @@ function [fid,cals] = fiff_start_writing_raw(name,info,sel)
 - **path** : *const std::filesystem::path &*
   The file to create.
 
-- **info** : *const [Info](/docs/api/fiff/fiff-info) &*
+- **info** : *const [Info](/docs/api/core/info) &*
   The measurement info block of the source file.
 
 - **cals** : *Eigen::RowVectorXd &*
@@ -1205,7 +1205,7 @@ in memory.
 - **bytes** : *std::unique_ptr&lt; [ByteStream](/docs/api/base/byte-stream) &gt;*
   Where to write; the returned stream owns them.
 
-- **info** : *const [Info](/docs/api/fiff/fiff-info) &*
+- **info** : *const [Info](/docs/api/core/info) &*
   The measurement info block of the source file.
 
 - **cals** : *Eigen::RowVectorXd &*
@@ -1259,7 +1259,7 @@ Opens the source file, locates the FIFFB_PROCESSING_HISTORY block, reads all tag
 
 FIFF library: measurement info, channels, digitizer, transforms, projectors, covariance, events, annotations, evoked sets and the low-level file structure.
 
-````cpp title="src/examples/ex_fiff_api/main.cpp, line 344"
+````cpp title="src/examples/ex_fiff_api/main.cpp, line 350"
 FiffStream stream(QString(dir + "/sample_audvis-ave.fif").toStdU16String());
 const bool opened = stream.open();
 const std::vector<std::shared_ptr<FiffDirNode>> measNodes = stream.dirtree()->dir_tree_find(FIFFB_MEAS_INFO);
@@ -1274,7 +1274,7 @@ ok &= expect(opened && measNodes.size() == 1 && nchan && *nchan->to_int() == 376
 
 Read a FIFF file from a memory buffer with a chosen byte order and summarise its contents.
 
-````cpp title="src/examples/ex_fiff_sniffer/main.cpp, line 231"
+````cpp title="src/examples/ex_fiff_sniffer/main.cpp, line 232"
  * @param[in] stream   The opened stream.
  * @param[in] info     Its measurement info.
  */
@@ -1295,7 +1295,7 @@ void write_byte_order_figure(FiffStream& stream, const Info& info)
 
 FIFF library: fixed-length epochs, CTF compensation, the file directory and raw buffers, and handing recordings to another application.
 
-````cpp title="src/examples/ex_fiff_structure/main.cpp, line 126"
+````cpp title="src/examples/ex_fiff_structure/main.cpp, line 128"
 FiffStream stream(rawPath.toStdU16String());
 ok &= stream.open();
 const std::vector<FiffDirEntry>& directory = stream.dir(); // every tag (kind, type, size, position) + a kind -1 end

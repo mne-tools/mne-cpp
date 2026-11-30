@@ -1,0 +1,278 @@
+---
+id: raw
+title: "mne::Raw"
+sidebar_label: Raw
+sidebar_position: 2
+---
+
+# Raw
+
+**Namespace:** `mne` &nbsp;·&nbsp; **Library:** Core Library &nbsp;·&nbsp; **Source:** [`core/raw.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/core/raw.h)
+
+:::info[Python equivalent]
+`mne.io.Raw` in MNE-Python.
+:::
+
+`#include <mne/core/raw.h>`
+
+<Connections topics={["fiff-io"]} context="api" current="Raw" />
+
+```cpp
+class mne::Raw
+```
+
+Continuous raw recording: [`Info`](/docs/api/core/info) plus a [`RawSource`](/docs/api/core/raw-source) that reads sample segments on demand.
+
+The source of the file format jumps straight to the samples covering the requested window, decodes them through the channel cals, the compensator and the active projectors and returns a contiguous channel × sample Eigen matrix without rescanning the file.
+
+Open a recording and pick the MEG channels plus the trigger channel:
+
+```cpp title="src/examples/ex_read_raw/main.cpp"
+//
+//   Setup for reading the raw data
+//
+Raw raw = read_raw_fif(parser.value(inputOption).toStdString()).value();
+
+//
+//   Set up pick list: MEG + STI 014 - bad channels
+//
+StringList include{"STI 014"};
+bool want_meg = true;
+bool want_eeg = false;
+bool want_stim = false;
+
+RowVectorXi picks = raw.info.pick_types(want_meg, want_eeg, want_stim, include, raw.info.bads);
+```
+
+Read a window of the picked channels, in seconds or in samples:
+
+```cpp title="src/examples/ex_read_raw/main.cpp"
+//
+//   Read a data segment
+//   times output argument is optional
+//
+bool readSuccessful = false;
+MatrixXd data;
+MatrixXd times;
+if (in_samples)
+    readSuccessful = raw.read_raw_segment(data, times, (qint32)from, (qint32)to, picks);
+else
+    readSuccessful = raw.read_raw_segment_times(data, times, from, to, picks);
+
+if (!readSuccessful) {
+    Log::warning("Could not read raw segment.\n");
+    return -1;
+}
+```
+
+---
+
+## Public Methods
+
+### Raw()
+
+Constructs empty raw data.
+
+---
+
+### Raw()
+
+---
+
+### operator=()
+
+---
+
+### Raw()
+
+---
+
+### operator=()
+
+---
+
+### ~Raw()
+
+---
+
+### clear()
+
+Resets to empty raw data.
+
+---
+
+### empty()
+
+**Returns:**
+
+- *bool* — Whether there is no recording.
+
+---
+
+### read_raw_segment(data, times, from, to, sel, do_debug)
+
+Read a specific raw data segment.
+
+**Parameters:**
+
+- **data** : *Eigen::MatrixXd &*
+  returns the data matrix (channels x samples).
+
+- **times** : *Eigen::MatrixXd &*
+  returns the time values corresponding to the samples.
+
+- **from** : *std::int32_t*
+  first sample to include. If omitted, defaults to the first sample in data (optional).
+
+- **to** : *std::int32_t*
+  last sample to include. If omitted, defaults to the last sample in data (optional).
+
+- **sel** : *const Eigen::RowVectorXi &*
+  channel selection vector (optional).
+
+- **do_debug** : *bool*
+  Print diagnostic output while reading.
+
+**Returns:**
+
+- *bool* — true if succeeded, false otherwise.
+
+---
+
+### read_raw_segment(data, times, multSegment, from, to, sel, do_debug)
+
+Read a specific raw data segment.
+
+**Parameters:**
+
+- **data** : *Eigen::MatrixXd &*
+  returns the data matrix (channels x samples).
+
+- **times** : *Eigen::MatrixXd &*
+  returns the time values corresponding to the samples.
+
+- **multSegment** : *Eigen::SparseMatrix&lt; double &gt; &*
+  used multiplication matrix (compensator,projection,calibration).
+
+- **from** : *std::int32_t*
+  first sample to include. If omitted, defaults to the first sample in data (optional).
+
+- **to** : *std::int32_t*
+  last sample to include. If omitted, defaults to the last sample in data (optional).
+
+- **sel** : *const Eigen::RowVectorXi &*
+  channel selection vector (optional).
+
+- **do_debug** : *bool*
+  Print diagnostic output while reading.
+
+**Returns:**
+
+- *bool* — true if succeeded, false otherwise.
+
+---
+
+### read_raw_segment_times(data, times, from, to, sel)
+
+Read a specific raw data segment.
+
+**Parameters:**
+
+- **data** : *Eigen::MatrixXd &*
+  returns the data matrix (channels x samples).
+
+- **times** : *Eigen::MatrixXd &*
+  returns the time values corresponding to the samples.
+
+- **from** : *float*
+  starting time of the segment in seconds.
+
+- **to** : *float*
+  end time of the segment in seconds.
+
+- **sel** : *const Eigen::RowVectorXi &*
+  optional channel selection vector.
+
+**Returns:**
+
+- *bool* — true if succeeded, false otherwise.
+
+---
+
+### activate_projections()
+
+Activates the SSP projectors of the measurement info and builds the operator `read()` applies, as mne.io.Raw.apply_proj prepares it.
+
+**Returns:**
+
+- *int* — The rank of the operator; 0 when there are no projectors or none applies to these channels.
+
+---
+
+### apply_gradient_compensation(grade)
+
+Sets up the CTF/4D compensator that `read()` applies to bring the data to another gradient compensation grade, as mne.io.Raw.apply_gradient_compensation does.
+
+**Parameters:**
+
+- **grade** : *int*
+  The compensation grade wanted (0 for none).
+
+**Returns:**
+
+- *[Expected](/docs/api/base/expected)&lt; void &gt;* — Nothing, or why the compensator cannot be made (Format).
+
+---
+
+## Example
+
+- Start here: [ex_read_raw](../../examples/mne/ex_read_raw.mdx) — Read a segment of a raw FIFF recording with channel picking, SSP projectors and CTF compensation.
+- Full source: [`src/examples/ex_read_raw/main.cpp`](https://github.com/mne-tools/mne-cpp/tree/staging/src/examples/ex_read_raw/main.cpp)
+- Build target: `ex_read_raw` (compiled in CI)
+- Data: [MNE sample data](https://mne.tools/stable/documentation/datasets.html#sample)
+
+## Used in examples
+
+### [ex_clustered_inverse_mne_raw](../../examples/inv/ex_clustered_inverse_mne_raw.mdx)
+
+Average a raw recording and compute an MNE, dSPM or sLORETA estimate with a parcellation-clustered forward solution.
+
+````cpp title="src/examples/ex_clustered_inverse_mne_raw/main.cpp, line 377"
+// Command Line Parser
+QCommandLineParser parser;
+parser.setApplicationDescription("Clustered Inverse Raw Example");
+parser.addHelpOption();
+````
+
+### [ex_clustered_inverse_pwl_rap_music_raw](../../examples/inv/ex_clustered_inverse_pwl_rap_music_raw.mdx)
+
+Average a raw recording and localize dipole pairs with Powell RAP-MUSIC on a parcellation-clustered forward solution.
+
+````cpp title="src/examples/ex_clustered_inverse_pwl_rap_music_raw/main.cpp, line 382"
+// Command Line Parser
+QCommandLineParser parser;
+parser.setApplicationDescription("Clustered Inverse Powell Rap Music Raw Example");
+parser.addHelpOption();
+````
+
+### [ex_clustered_inverse_rap_music_raw](../../examples/inv/ex_clustered_inverse_rap_music_raw.mdx)
+
+Average a raw recording and localize dipole pairs with RAP-MUSIC on a parcellation-clustered forward solution.
+
+````cpp title="src/examples/ex_clustered_inverse_rap_music_raw/main.cpp, line 379"
+// Command Line Parser
+QCommandLineParser parser;
+parser.setApplicationDescription("Clustered Inverse Rap Music Raw Example");
+parser.addHelpOption();
+````
+
+Also used in [ex_fiff_structure](../../examples/viz/ex_fiff_structure.mdx), [ex_inverse_mne_raw](../../examples/inv/ex_inverse_mne_raw.mdx), [ex_connectivity_performance](../../examples/connectivity/ex_connectivity_performance.mdx), [ex_dsp_maxwell](../../examples/viz/ex_dsp_maxwell.mdx), [ex_dsp_rt](../../examples/dsp/ex_dsp_rt.mdx), [ex_mne_api](../../examples/viz/ex_mne_api.mdx), [ex_acq_devices](../../examples/acq/ex_acq_devices.mdx), [ex_acq_record](../../examples/acq/ex_acq_record.mdx), [ex_compute_forward](../../examples/fwd/ex_compute_forward.mdx), [ex_connectivity](../../examples/connectivity/ex_connectivity.mdx), [ex_connectivity_comparison](../../examples/connectivity/ex_connectivity_comparison.mdx), [ex_fiff_api](../../examples/viz/ex_fiff_api.mdx), [ex_fiff_sniffer](../../examples/fiff/ex_fiff_sniffer.mdx), [ex_fwd_api](../../examples/fwd/ex_fwd_api.mdx), [ex_hpiFit](../../examples/inv/ex_hpiFit.mdx), [ex_inv_hpi](../../examples/inv/ex_inv_hpi.mdx), [ex_roi_clustered_inverse_pwl_rap_music](../../examples/inv/ex_roi_clustered_inverse_pwl_rap_music.mdx), [ex_st_clustered_inverse_pwl_rap_music](../../examples/inv/ex_st_clustered_inverse_pwl_rap_music.mdx).
+
+## Authors of this file
+
+- Matti Hamalainen &lt;msh@nmr.mgh.harvard.edu&gt;
+- Christoph Dinh &lt;christoph.dinh@mne-cpp.org&gt;
+- Christof Pieloth &lt;pieloth@labp.htwk-leipzig.de&gt;
+- Lorenz Esch &lt;lorenz.esch@tu-ilmenau.de&gt;
+- Gabriel Motta &lt;gabrielbenmotta@gmail.com&gt;
+- Juan GPC &lt;jgarciaprieto@mgh.harvard.edu&gt;

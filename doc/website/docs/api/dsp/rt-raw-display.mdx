@@ -29,7 +29,7 @@ The info is shared, so later changes of its projectors and bad channels are pick
 
 **Parameters:**
 
-- **info** : *std::shared_ptr&lt; const [Info](/docs/api/fiff/fiff-info) &gt;*
+- **info** : *std::shared_ptr&lt; const [Info](/docs/api/core/info) &gt;*
   Measurement info of the stream.
 
 ---
@@ -252,7 +252,7 @@ Applies SSP and compensator to `block` and detects trigger flanks on the uncorre
 **Parameters:**
 
 - **block** : *const Eigen::MatrixXd &*
-  Raw data, channels by samples.
+  [`Raw`](/docs/api/core/raw) data, channels by samples.
 
 **Returns:**
 

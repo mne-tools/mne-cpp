@@ -29,7 +29,7 @@ No example of its own: Colour stop of Brush::linear_gradient(); a plain value pa
 
 Cluster the forward solution by cortical parcellation and compute an MNE, dSPM or sLORETA estimate of an evoked response.
 
-````cpp title="src/examples/ex_clustered_inverse_mne/main.cpp, line 305"
+````cpp title="src/examples/ex_clustered_inverse_mne/main.cpp, line 307"
 std::vector<GradientStop> stops;
 stops.reserve(11);
 for (int i = 0; i <= 10; ++i) {
@@ -50,7 +50,7 @@ bool written = !FigureWriter::save(canvas.take(), "source_estimate",
 
 Average a raw recording and compute an MNE, dSPM or sLORETA estimate with a parcellation-clustered forward solution.
 
-````cpp title="src/examples/ex_clustered_inverse_mne_raw/main.cpp, line 311"
+````cpp title="src/examples/ex_clustered_inverse_mne_raw/main.cpp, line 314"
 std::vector<GradientStop> stops;
 stops.reserve(11);
 for (int i = 0; i <= 10; ++i) {
@@ -71,7 +71,7 @@ bool written = !FigureWriter::save(canvas.take(), "source_estimate",
 
 Compute a clustered MNE, dSPM or sLORETA estimate of the sample evoked response and show it on the cortex with Disp3D.
 
-````cpp title="src/examples/ex_disp_3D/main.cpp, line 315"
+````cpp title="src/examples/ex_disp_3D/main.cpp, line 318"
 std::vector<GradientStop> stops;
 stops.reserve(11);
 for (int i = 0; i <= 10; ++i) {

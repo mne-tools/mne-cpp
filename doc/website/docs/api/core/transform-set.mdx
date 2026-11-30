@@ -1,5 +1,5 @@
 ---
-id: fiff-coord-trans-set
+id: transform-set
 title: "mne::TransformSet"
 sidebar_label: TransformSet
 sidebar_position: 14
@@ -7,7 +7,7 @@ sidebar_position: 14
 
 # TransformSet
 
-**Namespace:** `mne` &nbsp;·&nbsp; **Library:** FIFF Library &nbsp;·&nbsp; **Source:** [`core/transform_set.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/core/transform_set.h)
+**Namespace:** `mne` &nbsp;·&nbsp; **Library:** Core Library &nbsp;·&nbsp; **Source:** [`core/transform_set.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/core/transform_set.h)
 
 `#include <mne/core/transform_set.h>`
 
@@ -22,9 +22,9 @@ Head -&gt; surface RAS (the FreeSurfer MRI frame) comes from the coregistration,
 ```cpp title="src/examples/ex_fiff_api/main.cpp"
 // Head -> MRI -> RAS -> MNI Talairach -> Talairach, as mne_analyze reports a picked location
 TransformSet chain;
-chain.read((dir + "/../../subjects/sample/mri/brain-neuromag/sets/COR.fif").toStdString()); // surface RAS -> RAS of the MRI set
-chain.read((dir + "/all-trans.fif").toStdString());                                         // the coregistration, head -> MRI
-chain.addTalairach(MNE_TALAIRACH_XFM);                                                      // the subject's mri/transforms/talairach.xfm
+read_trans_chain((dir + "/../../subjects/sample/mri/brain-neuromag/sets/COR.fif").toStdString(), chain); // surface RAS -> RAS of the MRI set
+read_trans_chain((dir + "/all-trans.fif").toStdString(), chain);                                         // the coregistration, head -> MRI
+chain.addTalairach(read_mni_transform(MNE_TALAIRACH_XFM));                                               // the subject's mri/transforms/talairach.xfm
 MatrixX3f headPoints(1, 3);
 headPoints << 0.03f, -0.02f, 0.12f;
 const MatrixX3f mni = chain.headToMni(headPoints);
@@ -35,46 +35,41 @@ const MatrixX3f talairach = chain.mniToTalairach(mni);
 
 ## Public Methods
 
-### addTalairach(xfmPath)
+### addTalairach(rasMni)
 
-Sets the RAS -&gt; MNI transform from a .xfm file and the two MNI -&gt; FreeSurfer Talairach transforms (MNE-C mne_mri_add_talairach_transforms).
+Sets the RAS -&gt; MNI transform and the two MNI -&gt; FreeSurfer Talairach transforms (MNE-C mne_mri_add_talairach_transforms).
 
 **Parameters:**
 
-- **xfmPath** : *const std::filesystem::path &*
-  Path to the `talairach.xfm` file.
+- **rasMni** : *const [Transform](/docs/api/core/transform) &*
+  The scanner RAS -&gt; MNI Talairach transform, as `read_mni_transform()` reads it from a `talairach.xfm` file.
 
 **Returns:**
 
-- *bool* — True if the .xfm file could be read.
+- *bool* — False, and the set unchanged, if `rasMni` is empty.
 
 ---
 
-### read(path)
+### add(t)
 
-Takes every transform of the chain stored in a FIFF file, such as a `-trans.fif` file or a `COR.fif` MRI set (MNE-C mne_collect_transforms).
-
-Transforms already in the set are replaced, so read the MRI set first and the coregistration last.
+Takes a transform that is a link of the chain, inverted if it goes the other way, in place of the one in the set (MNE-C mne_collect_transforms).
 
 **Parameters:**
 
-- **path** : *const std::filesystem::path &*
-  FIFF file path.
+- **t** : *const [Transform](/docs/api/core/transform) &*
+  The transform.
 
 **Returns:**
 
-- *int* — The number of transforms taken from the file, or -1 if the file cannot be opened.
+- *int* — The number of links it was taken for: 1, or 0 if it is no link of the chain.
 
 ---
 
-### write(stream)
+### links()
 
-Writes every non-empty transform, head -&gt; MRI first.
+**Returns:**
 
-**Parameters:**
-
-- **stream** : *[FiffStream](/docs/api/fiff/fiff-stream) &*
-  An open FIFF stream.
+- *std::vector&lt; [Transform](/docs/api/core/transform) &gt;* — Every non-empty transform of the chain, head -&gt; MRI first.
 
 ---
 
@@ -108,23 +103,6 @@ Maps MNI Talairach coordinates to FreeSurfer Talairach coordinates, using the tr
 
 ---
 
-## Static Methods
-
-### readMniTransform(path)
-
-Reads the scanner RAS -&gt; MNI Talairach transform of a FreeSurfer/MNI .xfm file (MNE-C read_mni_coord_transform_file).
-
-**Parameters:**
-
-- **path** : *const std::filesystem::path &*
-  Path to the .xfm file, usually `mri/transforms/talairach.xfm` in the subject directory.
-
-**Returns:**
-
-- *[Transform](/docs/api/fiff/fiff-coord-trans)* — The transform in metres, or an empty transform if the file holds no linear transform.
-
----
-
 ## Example
 
 - Start here: [ex_fiff_api](../../examples/viz/ex_fiff_api.mdx) — FIFF library: measurement info, channels, digitizer, transforms, projectors, covariance, events, annotations, evoked sets and the low-level file structure.
@@ -138,12 +116,12 @@ Reads the scanner RAS -&gt; MNI Talairach transform of a FreeSurfer/MNI .xfm fil
 
 FIFF library: measurement info, channels, digitizer, transforms, projectors, covariance, events, annotations, evoked sets and the low-level file structure.
 
-````cpp title="src/examples/ex_fiff_api/main.cpp, line 282"
+````cpp title="src/examples/ex_fiff_api/main.cpp, line 288"
 // Head -> MRI -> RAS -> MNI Talairach -> Talairach, as mne_analyze reports a picked location
 TransformSet chain;
-chain.read((dir + "/../../subjects/sample/mri/brain-neuromag/sets/COR.fif").toStdString()); // surface RAS -> RAS of the MRI set
-chain.read((dir + "/all-trans.fif").toStdString());                                         // the coregistration, head -> MRI
-chain.addTalairach(MNE_TALAIRACH_XFM);                                                      // the subject's mri/transforms/talairach.xfm
+read_trans_chain((dir + "/../../subjects/sample/mri/brain-neuromag/sets/COR.fif").toStdString(), chain); // surface RAS -> RAS of the MRI set
+read_trans_chain((dir + "/all-trans.fif").toStdString(), chain);                                         // the coregistration, head -> MRI
+chain.addTalairach(read_mni_transform(MNE_TALAIRACH_XFM));                                               // the subject's mri/transforms/talairach.xfm
 MatrixX3f headPoints(1, 3);
 headPoints << 0.03f, -0.02f, 0.12f;
 const MatrixX3f mni = chain.headToMni(headPoints);

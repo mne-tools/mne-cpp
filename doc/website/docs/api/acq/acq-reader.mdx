@@ -180,7 +180,7 @@ Copying convenience: waits for `out.cols` samples, decodes them into `out` and r
   Maximum wait.
 
 - **scaling** : *AcqScaling*
-  Raw or physical values.
+  [`Raw`](/docs/api/core/raw) or physical values.
 
 **Returns:**
 
@@ -201,7 +201,7 @@ Copying convenience: waits for `out.cols` samples, decodes them into `out` and r
   Maximum wait.
 
 - **scaling** : *AcqScaling*
-  Raw or physical values.
+  [`Raw`](/docs/api/core/raw) or physical values.
 
 **Returns:**
 
@@ -222,7 +222,7 @@ Copying convenience: waits for `out.cols` samples, decodes them into `out` and r
   Maximum wait.
 
 - **scaling** : *AcqScaling*
-  Raw or physical values.
+  [`Raw`](/docs/api/core/raw) or physical values.
 
 **Returns:**
 
@@ -296,7 +296,7 @@ void drainInto(AcqReader& reader, std::size_t index, std::vector<float>& block, 
 
 Pick an acquisition device or its simulator, watch it, record it to FIFF and play the recording back.
 
-````cpp title="src/examples/ex_acq_devices/main.cpp, line 504"
+````cpp title="src/examples/ex_acq_devices/main.cpp, line 505"
 auto reader = device->stream().reader(AcqReader::ReadMode::Lossless);
 if (!reader) {
     return fail(reader.error().text());

@@ -33,7 +33,7 @@ const MNEVolGeom& geometry = *white->vol_geom; // sizes and centre converted to 
 // Drop sources outside the inner skull or closer than 5 mm to it (mne make_forward_solution(mindist=5))
 std::vector<std::unique_ptr<MNESourceSpace>> spaces;
 MNESourceSpace::read_source_spaces(srcPath.toStdU16String(), spaces);
-const Transform mriHeadT((data + "/MEG/sample/all-trans.fif").toStdU16String(), FIFFV_COORD_MRI, FIFFV_COORD_HEAD);
+const mne::Transform mriHeadT = read_trans((data + "/MEG/sample/all-trans.fif").toStdU16String(), FIFFV_COORD_MRI, FIFFV_COORD_HEAD).value();
 MNESourceSpace::filter_source_spaces(0.005f, (data + "/subjects/sample/bem/sample-5120-bem.fif").toStdU16String(), mriHeadT, spaces, nullptr, true);
 ```
 
@@ -117,11 +117,11 @@ Update the active vertex (inuse) vector and recompute vertno.
 
 ### transform_source_space(t)
 
-[Transform](/docs/api/viz/transform) this source space into another coordinate frame.
+[`Transform`](/docs/api/core/transform) this source space into another coordinate frame.
 
 **Parameters:**
 
-- **t** : *const [Transform](/docs/api/fiff/fiff-coord-trans) &*
+- **t** : *const [Transform](/docs/api/core/transform) &*
   The coordinate transformation to apply.
 
 **Returns:**
@@ -340,7 +340,7 @@ Vertices of a subject's surfaces nearest to an icosahedron of the given grade (m
 
 MNE library: BEM surfaces, surface projection, ICP, source spaces and epochs.
 
-````cpp title="src/examples/ex_mne_api/main.cpp, line 166"
+````cpp title="src/examples/ex_mne_api/main.cpp, line 170"
  * @param[in] src      The source space, MRI coordinates.
  * @param[in] kept     The filtered source spaces, for which sources are in use.
  */

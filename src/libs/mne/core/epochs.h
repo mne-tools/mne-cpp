@@ -110,7 +110,7 @@ public:
      * @brief Compute the average (evoked response) across epochs.
      *
      * All epochs must have the same dimensions.
-     * Returns a Evoked with data, nave, times, and aspect_kind populated.
+     * Returns an Evoked with data, nave, times, and aspect_kind populated.
      *
      * @param[in] epochs        List of epochs.
      * @param[in] dSFreq        Sampling frequency in Hz (used to compute times vector).

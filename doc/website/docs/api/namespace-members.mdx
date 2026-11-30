@@ -7,393 +7,437 @@ sidebar_position: 6
 
 # Namespace Members
 
-Index of 388 namespace-level symbols (functions, typedefs, enums, variables) across all public namespaces.
+Index of 432 namespace-level symbols (functions, typedefs, enums, variables) across all public namespaces.
 
-- **Accuracy** `[enum]` in [mne](/docs/api/fiff/)
-- **acq_build_date_time** `[fn]` in [mne](/docs/api/fiff/)
-- **acq_build_hash** `[fn]` in [mne](/docs/api/fiff/)
-- **acq_build_hash_long** `[fn]` in [mne](/docs/api/fiff/)
-- **acqApplyThreadPolicy** `[fn]` in [mne](/docs/api/fiff/) — Applies `policy` to the calling thread: CPUs first, then priority.
-- **AcqBlockPart** `[type]` in [mne](/docs/api/fiff/) — Read-only run.
-- **AcqChannelKind** `[enum]` in [mne](/docs/api/fiff/) — Signal kind of a channel.
-- **acqClockDomainId** `[fn]` in [mne](/docs/api/fiff/)
-- **AcqClockSource** `[enum]` in [mne](/docs/api/fiff/) — What the anchor of the clock model is derived from.
-- **AcqControlEventKind** `[enum]` in [mne](/docs/api/fiff/) — What an [`AcqControlEvent`](/docs/api/acq/acq-control-event) reports.
-- **AcqControlKind** `[enum]` in [mne](/docs/api/fiff/) — What a control is.
-- **AcqControlWhen** `[enum]` in [mne](/docs/api/fiff/) — Device states, as a bit mask of the states in which a control may be written or invoked.
-- **acqCurrentCpu** `[fn]` in [mne](/docs/api/fiff/)
-- **AcqDeviceState** `[enum]` in [mne](/docs/api/fiff/) — State of a source.
-- **AcqDirection** `[enum]` in [mne](/docs/api/fiff/) — `Direction` of a stream as seen from the host.
-- **AcqEigenMap** `[type]` in [mne](/docs/api/fiff/) — Strided read-only channels x samples map of one part of a view.
-- **AcqErrorCode** `[enum]` in [mne](/docs/api/fiff/) — Stable error codes.
-- **acqErrorInfo** `[fn]` in [mne](/docs/api/fiff/)
-- **AcqLayout** `[enum]` in [mne](/docs/api/fiff/) — Memory layout of a ring.
-- **AcqLockState** `[enum]` in [mne](/docs/api/fiff/) — How far a stream's timebase is known relative to its domain.
-- **AcqMemoryKind** `[enum]` in [mne](/docs/api/fiff/) — Kind of memory that holds the samples of a ring.
-- **acqNumaNodeCpus** `[fn]` in [mne](/docs/api/fiff/)
-- **acqPinThisThread** `[fn]` in [mne](/docs/api/fiff/) — Restricts the calling thread to `cpus`.
-- **AcqRounding** `[enum]` in [mne](/docs/api/fiff/) — What `mapSampleExact()` does with an instant that is not on the target's schedulable grid.
-- **AcqSampleFormat** `[enum]` in [mne](/docs/api/fiff/) — Native sample format of a stream.
-- **AcqScaling** `[enum]` in [mne](/docs/api/fiff/) — Whether converters apply the per-channel scale and offset.
-- **acqSetThisThreadPriority** `[fn]` in [mne](/docs/api/fiff/) — Sets the scheduling class of the calling thread.
-- **AcqSeverity** `[enum]` in [mne](/docs/api/fiff/) — Severity of an alert.
-- **AcqThreadPriority** `[enum]` in [mne](/docs/api/fiff/) — Scheduling class of an acquisition thread.
-- **AcqUnderrunFill** `[enum]` in [mne](/docs/api/fiff/) — What an output device emits when the writer has not committed the sample it has to play.
-- **AcqUnit** `[enum]` in [mne](/docs/api/fiff/) — SI unit of the physical value of a channel (value = raw * scale + offset, times 10^unitExponent).
-- **AcqValue** `[type]` in [mne](/docs/api/fiff/) — A control's value: nothing, a flag, an integer, a number or a text (enum values are texts).
-- **AcqValueType** `[enum]` in [mne](/docs/api/fiff/) — Type of a control's value, or of a command's result and arguments.
-- **AcqWait** `[enum]` in [mne](/docs/api/fiff/) — How a waiting reader or writer is woken.
-- **AcqWritePart** `[type]` in [mne](/docs/api/fiff/) — Writable run.
-- **addReferenceChannels** `[fn]` in [mne](/docs/api/fiff/) — Add reference channel(s) back as zero-filled rows.
-- **annotateAmplitude** `[fn]` in [mne](/docs/api/fiff/) — Annotate spans where consecutive samples jump or stay flat, as mne.preprocessing.annotate_amplitude.
-- **annotateMusclZscore** `[fn]` in [mne](/docs/api/fiff/) — Detect muscle artifacts via high-frequency z-score and annotate bad segments.
-- **annotations_from_events** `[fn]` in [mne](/docs/api/fiff/) — Converts events to annotations, like `mne.annotations_from_events`.
-- **apply_forward** `[fn]` in [mne](/docs/api/fiff/) — Project a source estimate to the sensors, as `mne.apply_forward`.
-- **apply_inverse_epochs** `[fn]` in [mne](/docs/api/fiff/) — Apply inverse operator to each epoch in a list.
-- **apply_inverse_raw** `[fn]` in [mne](/docs/api/fiff/) — Apply inverse operator to raw data.
-- **base64_encode** `[fn]` in [mne](/docs/api/fiff/) — Encodes bytes as base64 (RFC 4648, with padding), as used in data URIs.
-- **BeamformerInversion** `[enum]` in [mne](/docs/api/fiff/) — Method for inverting the beamformer denominator matrix G^H Cm^\{-1\} G.
-- **BeamformerPickOri** `[enum]` in [mne](/docs/api/fiff/) — Orientation picking mode for beamformer filters.
-- **BeamformerWeightNorm** `[enum]` in [mne](/docs/api/fiff/) — Weight normalization strategy for beamformer spatial filters.
-- **BIDS_COORD_TO_FIFF_FRAME** `[var]` in [mne](/docs/api/fiff/) — FIFF coordinate frame of each BIDS coordinate system name read from electrodes.tsv / coordsystem.json.
-- **BIDS_DATATYPE_ANAT** `[var]` in [mne](/docs/api/fiff/)
-- **BIDS_DATATYPE_BEH** `[var]` in [mne](/docs/api/fiff/)
-- **BIDS_DATATYPE_DWI** `[var]` in [mne](/docs/api/fiff/)
-- **BIDS_DATATYPE_EEG** `[var]` in [mne](/docs/api/fiff/)
-- **BIDS_DATATYPE_FUNC** `[var]` in [mne](/docs/api/fiff/)
-- **BIDS_DATATYPE_IEEG** `[var]` in [mne](/docs/api/fiff/)
-- **BIDS_DATATYPE_MEG** `[var]` in [mne](/docs/api/fiff/) — BIDS datatype strings used in directory and filename construction.
-- **BIDS_DATATYPE_PERF** `[var]` in [mne](/docs/api/fiff/)
-- **BIDS_DATATYPES** `[var]` in [mne](/docs/api/fiff/) — All allowed BIDS datatypes (electrophysiology, imaging and behavioral).
-- **BIDS_EEG_EXTENSIONS** `[var]` in [mne](/docs/api/fiff/) — Supported raw data file extensions for EEG in BIDS, lowercase with the leading dot.
-- **BIDS_ELECTROPHYSIOLOGY_DATATYPES** `[var]` in [mne](/docs/api/fiff/) — All allowed BIDS electrophysiology datatypes: "meg", "eeg" and "ieeg".
-- **BIDS_ENTITY_ORDER** `[var]` in [mne](/docs/api/fiff/) — Entity keys in the order they must appear in a BIDS filename (per specification).
-- **BIDS_IEEG_COORD_SYSTEMS** `[var]` in [mne](/docs/api/fiff/) — Allowed coordinate systems for iEEG electrodes (BIDS-iEEG spec).
-- **BIDS_IEEG_EXTENSIONS** `[var]` in [mne](/docs/api/fiff/) — Supported raw data file extensions for iEEG in BIDS, lowercase with the leading dot.
-- **bids_lookup** `[fn]` in [mne](/docs/api/fiff/) — Looks a key up in one of the mapping tables above.
-- **BIDS_TYPE_TO_FIFF_KIND** `[var]` in [mne](/docs/api/fiff/) — FIFF channel kind of each BIDS channel type read from channels.tsv.
-- **BidsTsvRow** `[type]` in [mne](/docs/api/fiff/) — Represents a single row of a BIDS TSV file as a column-name → value map.
-- **BIG_TIME** `[var]` in [mne](/docs/api/fiff/)
-- **build_date_time** `[fn]` in [mne](/docs/api/fiff/) — Returns build date and time.
-- **build_hash** `[fn]` in [mne](/docs/api/fiff/) — Returns abbreviated build git hash.
-- **build_hash_long** `[fn]` in [mne](/docs/api/fiff/) — Returns full build git hash.
-- **BVBinaryFormat** `[enum]` in [mne](/docs/api/fiff/) — Binary format enumeration for BrainVision data files.
-- **BVOrientation** `[enum]` in [mne](/docs/api/fiff/) — Data orientation enumeration.
-- **byte_swap** `[fn]` in [mne](/docs/api/fiff/)
-- **byte_swap_in_place** `[fn]` in [mne](/docs/api/fiff/) — Reverses the bytes of every element of `data`.
-- **bytesPerSample** `[fn]` in [mne](/docs/api/fiff/)
-- **CborByteArray** `[type]` in [mne](/docs/api/fiff/) — A CBOR byte string.
-- **channel_index** `[fn]` in [mne](/docs/api/fiff/)
-- **ChannelFormat** `[enum]` in [mne](/docs/api/fiff/) — Data format of a channel (mirroring the values used in the original LSL protocol).
-- **Compression** `[enum]` in [mne](/docs/api/fiff/) — How the bytes of a file are stored.
-- **compute_connectivity** `[fn]` in [mne](/docs/api/fiff/) — Computes every connectivity method the settings ask for, as mne_connectivity.spectral_connectivity_epochs does for its spectral methods.
-- **compute_source_band_power** `[fn]` in [mne](/docs/api/fiff/) — Compute band power for source estimate.
-- **compute_source_psd** `[fn]` in [mne](/docs/api/fiff/) — Compute PSD for a source estimate using Welch's method.
-- **compute_whitener** `[fn]` in [mne](/docs/api/fiff/) — Compute whitening matrix from a noise covariance.
-- **computeBridgedElectrodes** `[fn]` in [mne](/docs/api/fiff/) — Detect bridged EEG electrodes.
-- **computeElectricalDistance** `[fn]` in [mne](/docs/api/fiff/) — Compute electrical distance matrix between EEG channels.
-- **computeFilteredAverage** `[fn]` in [mne](/docs/api/fiff/) — Computes the filtered average for given fiff raw data.
-- **computeLofScores** `[fn]` in [mne](/docs/api/fiff/) — Compute LOF scores for a feature matrix.
-- **COR_HEIGHT** `[var]` in [mne](/docs/api/fiff/) — Height of each COR slice in pixels.
-- **COR_NSLICE** `[var]` in [mne](/docs/api/fiff/) — Number of COR slices.
-- **COR_PIXEL_SIZE** `[var]` in [mne](/docs/api/fiff/) — Pixel size for COR slices (1mm in meters).
-- **COR_WIDTH** `[var]` in [mne](/docs/api/fiff/) — Width of each COR slice in pixels.
-- **count_annotations** `[fn]` in [mne](/docs/api/fiff/) — Counts annotations by description, like `mne.count_annotations`.
-- **cpu_architecture** `[fn]` in [mne](/docs/api/fiff/)
-- **data_kind_from_string** `[fn]` in [mne](/docs/api/fiff/)
-- **data_kind_key** `[fn]` in [mne](/docs/api/fiff/)
-- **DATA_TYPE** `[var]` in [mne](/docs/api/fiff/) — DATA_TYPE encoding 0000ffff.
-- **decode** `[fn]` in [mne](/docs/api/fiff/) — Decodes all samples of `view` into `out`.
-- **decode** `[fn]` in [mne](/docs/api/fiff/) — Decodes all samples of `view` into `out`.
-- **decode** `[fn]` in [mne](/docs/api/fiff/) — Decodes all samples of `view` into `out`.    Real formats yield a zero imaginary part.
-- **decodeBits** `[fn]` in [mne](/docs/api/fiff/) — Extracts the `AcqStreamInfo::bitFields` of `view`; row f of `out` holds field f for every sample.
-- **decodePart** `[fn]` in [mne](/docs/api/fiff/) — Decodes one raw run, for adopted device buffers that are not read through an [`AcqReader`](/docs/api/acq/acq-reader).
-- **defaultConstMatrixXd** `[fn]` in [mne](/docs/api/fiff/)
-- **defaultCov** `[var]` in [mne](/docs/api/fiff/)
-- **defaultD** `[var]` in [mne](/docs/api/fiff/)
-- **defaultInfo** `[var]` in [mne](/docs/api/fiff/)
-- **defaultMatrixXd** `[var]` in [mne](/docs/api/fiff/)
-- **defaultMatrixXi** `[fn]` in [mne](/docs/api/fiff/)
-- **defaultRowVectorXi** `[var]` in [mne](/docs/api/fiff/)
-- **defaultTris** `[fn]` in [mne](/docs/api/fiff/)
-- **defaultVectorXi** `[var]` in [mne](/docs/api/fiff/)
-- **detect_trigger_flanks_grad** `[fn]` in [mne](/docs/api/fiff/) — Finds the samples of one channel whose change from the previous sample reaches a threshold.
-- **detect_trigger_flanks_grad** `[fn]` in [mne](/docs/api/fiff/) — `detect_trigger_flanks_grad()` for several channels.
-- **detect_trigger_flanks_max** `[fn]` in [mne](/docs/api/fiff/) — Finds the samples of one channel whose value reaches a threshold.
-- **detect_trigger_flanks_max** `[fn]` in [mne](/docs/api/fiff/) — `detect_trigger_flanks_max()` for several channels.
-- **dipoleFitFuncs** `[type]` in [mne](/docs/api/fiff/) — Pointer alias for [`dipoleFitFuncsRec`](/docs/api/inv/dipole-fit-funcs-rec), used throughout the dipole fitting module.
-- **Direction** `[enum]` in [mne](/docs/api/fiff/) — Selects which incident edges of a node count.
-- **discard3DPointOutliers** `[fn]` in [mne](/docs/api/fiff/) — Discard outliers compared to a given 3D surface.
-- **EdgeSet** `[enum]` in [mne](/docs/api/fiff/) — Selects all edges or only those passing the threshold.
-- **encode** `[fn]` in [mne](/docs/api/fiff/) — Encodes `in` into the reserved space of `view` (an output stream, or an input ring written by a backend that receives physical values).
-- **encode** `[fn]` in [mne](/docs/api/fiff/) — Encodes `in` into the reserved space of `view` (an output stream, or an input ring written by a backend that receives physical values).
-- **encode** `[fn]` in [mne](/docs/api/fiff/) — Encodes `in` into the reserved space of `view` (an output stream, or an input ring written by a backend that receives physical values).    For real formats the imaginary part must be 0, otherwise the element counts as clipped.
-- **encodeBits** `[fn]` in [mne](/docs/api/fiff/) — Writes bit fields into the reserved samples of `view`, leaving the analog bits untouched; call before or after `encode()` of the same view.
-- **ErrorCode** `[enum]` in [mne](/docs/api/fiff/) — What went wrong, so callers can react without parsing the message.
-- **estimate_snr** `[fn]` in [mne](/docs/api/fiff/) — Estimate the SNR of evoked data as a function of time.
-- **events_from_annotations** `[fn]` in [mne](/docs/api/fiff/) — Converts annotations to events, like `mne.events_from_annotations`.
-- **executable_dir** `[fn]` in [mne](/docs/api/fiff/)
-- **extras_from_json** `[fn]` in [mne](/docs/api/fiff/)
-- **extras_to_json** `[fn]` in [mne](/docs/api/fiff/)
-- **factor_analysis_covariance** `[fn]` in [mne](/docs/api/fiff/) — Factor Analysis by the EM of Rubin & Thayer (1982) in scikit-learn's whitened form, $W = \Psi^\{1/2\} V_k (\Lambda_k - I)^\{1/2\}$, until the log-likelihood changes by less than `tol`.
-- **fail** `[fn]` in [mne](/docs/api/fiff/)
-- **FiducialId** `[enum]` in [mne](/docs/api/fiff/) — Identifier for the three cardinal fiducials.
-- **fiff_byte_t** `[type]` in [mne](/docs/api/fiff/)
-- **fiff_char_t** `[type]` in [mne](/docs/api/fiff/)
-- **fiff_data_t** `[type]` in [mne](/docs/api/fiff/)
-- **fiff_dau_pack13_t** `[type]` in [mne](/docs/api/fiff/)
-- **fiff_dau_pack14_t** `[type]` in [mne](/docs/api/fiff/)
-- **fiff_dau_pack16_t** `[type]` in [mne](/docs/api/fiff/)
-- **fiff_double_t** `[type]` in [mne](/docs/api/fiff/)
-- **fiff_float_t** `[type]` in [mne](/docs/api/fiff/)
-- **FIFF_FRAME_TO_BIDS_COORD** `[var]` in [mne](/docs/api/fiff/) — BIDS coordinate system name written for each FIFF coordinate frame.
-- **fiff_int_t** `[type]` in [mne](/docs/api/fiff/)
-- **fiff_julian_t** `[type]` in [mne](/docs/api/fiff/)
-- **FIFF_KIND_TO_BIDS_TYPE** `[var]` in [mne](/docs/api/fiff/) — BIDS channel type of each FIFF channel kind written to channels.tsv.
-- **fiff_long_t** `[type]` in [mne](/docs/api/fiff/)
-- **fiff_short_t** `[type]` in [mne](/docs/api/fiff/)
-- **fiff_uint_t** `[type]` in [mne](/docs/api/fiff/)
-- **fiff_ulong_t** `[type]` in [mne](/docs/api/fiff/)
-- **fiff_ushort_t** `[type]` in [mne](/docs/api/fiff/)
-- **file_role_from_string** `[fn]` in [mne](/docs/api/fiff/)
-- **filterChpi** `[fn]` in [mne](/docs/api/fiff/) — Remove cHPI excitation signals from MEG data by notch filtering.
-- **filterChpi** `[fn]` in [mne](/docs/api/fiff/) — Removes the excitation frequencies of the HPI coils in the measurement info.
-- **filterData** `[fn]` in [mne](/docs/api/fiff/) — Creates a user designed filter kernel and filters the raw input data.
-- **filterData** `[fn]` in [mne](/docs/api/fiff/) — Calculates the filtered version of the raw input data based on a given list filters.
-- **filterDataBlock** `[fn]` in [mne](/docs/api/fiff/) — Calculates the filtered version of the raw input data block.
-- **filterFile** `[fn]` in [mne](/docs/api/fiff/) — Creates a user designed filter kernel, filters data from an input file and writes the filtered data to a file.
-- **filterFile** `[fn]` in [mne](/docs/api/fiff/) — Filters data from an input file based on an existing filter kernel and writes the filtered data to a file.
-- **findBadChannelsLof** `[fn]` in [mne](/docs/api/fiff/) — Detect bad channels using Local Outlier Factor (LOF).
-- **findBadChannelsMaxwell** `[fn]` in [mne](/docs/api/fiff/) — Detect bad MEG channels using [`SSS`](/docs/api/dsp/sss) reconstruction residuals.
-- **fitMatchedPoints** `[fn]` in [mne](/docs/api/fiff/) — Corresponding point set registration using quaternions.
-- **fitUser** `[type]` in [mne](/docs/api/fiff/)
-- **fixStimArtifact** `[fn]` in [mne](/docs/api/fiff/) — Repair stimulus artifacts by interpolating or zeroing data around events.
-- **FlankDirection** `[enum]` in [mne](/docs/api/fiff/) — Which flanks the gradient detector finds.
-- **format_iso8601** `[fn]` in [mne](/docs/api/fiff/)
-- **format_number** `[fn]` in [mne](/docs/api/fiff/)
-- **from_base64** `[fn]` in [mne](/docs/api/fiff/)
-- **from_big_endian** `[fn]` in [mne](/docs/api/fiff/)
-- **from_little_endian** `[fn]` in [mne](/docs/api/fiff/)
-- **fromInfo** `[fn]` in [mne](/docs/api/fiff/) — Describes a FIFF measurement as a stream.
-- **fromTokens** `[fn]` in [mne](/docs/api/fiff/) — Reconstruct an [`InvSourceEstimate`](/docs/api/inv/inv-source-estimate) from a token sequence.
-- **FWD_BEM_CONSTANT_COLL** `[var]` in [mne](/docs/api/fiff/)
-- **FWD_BEM_IP_APPROACH_LIMIT** `[var]` in [mne](/docs/api/fiff/)
-- **FWD_BEM_LIN_FIELD_FERGUSON** `[var]` in [mne](/docs/api/fiff/)
-- **FWD_BEM_LIN_FIELD_SIMPLE** `[var]` in [mne](/docs/api/fiff/)
-- **FWD_BEM_LIN_FIELD_URANKAR** `[var]` in [mne](/docs/api/fiff/)
-- **FWD_BEM_LINEAR_COLL** `[var]` in [mne](/docs/api/fiff/)
-- **FWD_BEM_UNKNOWN** `[var]` in [mne](/docs/api/fiff/)
-- **FWD_COIL_ACCURACY_ACCURATE** `[var]` in [mne](/docs/api/fiff/)
-- **FWD_COIL_ACCURACY_NORMAL** `[var]` in [mne](/docs/api/fiff/)
-- **FWD_COIL_ACCURACY_POINT** `[var]` in [mne](/docs/api/fiff/)
-- **FWD_COIL_UNKNOWN** `[var]` in [mne](/docs/api/fiff/)
-- **FWD_COILC_AXIAL_GRAD** `[var]` in [mne](/docs/api/fiff/)
-- **FWD_COILC_AXIAL_GRAD2** `[var]` in [mne](/docs/api/fiff/)
-- **FWD_COILC_EEG** `[var]` in [mne](/docs/api/fiff/)
-- **FWD_COILC_MAG** `[var]` in [mne](/docs/api/fiff/)
-- **FWD_COILC_PLANAR_GRAD** `[var]` in [mne](/docs/api/fiff/)
-- **FWD_COILC_UNKNOWN** `[var]` in [mne](/docs/api/fiff/)
-- **FWD_IS_MEG_COIL** `[fn]` in [mne](/docs/api/fiff/)
-- **hardware_addresses** `[fn]` in [mne](/docs/api/fiff/) — Lists the hardware addresses of the network interfaces that are up and running and are neither loopback nor point-to-point, in interface order, as the operating system lists them.
-- **HardwareAddress** `[type]` in [mne](/docs/api/fiff/) — A 48-bit hardware (MAC) address, most significant byte first.
-- **has_channel** `[fn]` in [mne](/docs/api/fiff/)
-- **host_name** `[fn]` in [mne](/docs/api/fiff/)
-- **html_escape** `[fn]` in [mne](/docs/api/fiff/) — Escapes the characters that are special in HTML text and attribute values: & &lt; &gt; " '.
-- **IcaComponentLabel** `[enum]` in [mne](/docs/api/fiff/) — Categorical label assigned to a single [`ICA`](/docs/api/dsp/ica) component.
-- **IeegLeadType** `[enum]` in [mne](/docs/api/fiff/) — Kind of lead a contact sits on.
-- **IeegSurfaceMapMode** `[enum]` in [mne](/docs/api/fiff/) — How the weights of contacts near one vertex combine; the modes of MNE-Python's stc_near_sensors.
-- **iequals** `[fn]` in [mne](/docs/api/fiff/)
-- **ImageFormat** `[enum]` in [mne](/docs/api/fiff/) — Encoding of an embedded figure.
-- **index_of** `[fn]` in [mne](/docs/api/fiff/)
-- **InvEstimateMethod** `[enum]` in [mne](/docs/api/fiff/) — Enumerates the inverse estimation method that produced a source estimate.
-- **InvOrientationType** `[enum]` in [mne](/docs/api/fiff/) — Enumerates the orientation constraint used during source estimation.
-- **InvSourceSpaceType** `[enum]` in [mne](/docs/api/fiff/) — Enumerates the source space type underlying a source estimate.
-- **InvTokenId** `[enum]` in [mne](/docs/api/fiff/) — Token vocabulary for the [`InvSourceEstimate`](/docs/api/inv/inv-source-estimate) tokenization format.
-- **IS_MATRIX** `[var]` in [mne](/docs/api/fiff/) — Is Matrix encoding.
-- **IS_TRANSPOSED** `[var]` in [mne](/docs/api/fiff/) — Defines IS_TRANSPOSED.
-- **is_utf8** `[fn]` in [mne](/docs/api/fiff/)
-- **isComplex** `[fn]` in [mne](/docs/api/fiff/)
-- **join** `[fn]` in [mne](/docs/api/fiff/)
-- **KMeansDistance** `[enum]` in [mne](/docs/api/fiff/) — Distance metric for K-Means clustering.
-- **KMeansEmptyAction** `[enum]` in [mne](/docs/api/fiff/) — Action to take when a K-Means cluster becomes empty.
-- **KMeansStart** `[enum]` in [mne](/docs/api/fiff/) — Initialization strategy for K-Means clustering.
-- **latin1_to_utf8** `[fn]` in [mne](/docs/api/fiff/)
-- **ledoit_wolf_covariance** `[fn]` in [mne](/docs/api/fiff/) — Ledoit-Wolf shrinkage with the analytic coefficient of Ledoit & Wolf (2004), as scikit-learn's `LedoitWolf`(assume_centered=True) computes it.
-- **list_serial_ports** `[fn]` in [mne](/docs/api/fiff/)
-- **local_clock** `[fn]` in [mne](/docs/api/fiff/) — Seconds of the monotonic clock LSL timestamps refer to, as liblsl's lsl_local_clock().
-- **local_outlier_factor** `[fn]` in [mne](/docs/api/fiff/) — Local Outlier Factor of every sample, as scikit-learn's `LocalOutlierFactor` computes it.
-- **makeSpharaProjector** `[fn]` in [mne](/docs/api/fiff/) — Constructs a SPHARA operator.
-- **map** `[fn]` in [mne](/docs/api/fiff/) — Maps part `i` of `view` as a channels x samples matrix of the native type, without copy.
-- **mapRangeExact** `[fn]` in [mne](/docs/api/fiff/) — The samples of `to` whose instants lie in the time span of samples [`first`, `end`) of `from`, e.g.
-- **mapSample** `[fn]` in [mne](/docs/api/fiff/) — Maps a sample of one stream to the sample of another stream at the same physical time through host time, so the result carries both clocks' uncertainty.
-- **mapSampleExact** `[fn]` in [mne](/docs/api/fiff/) — Maps `sample` of stream `from`, shifted by `offsetTicks`, to the stream `to` of the same domain.
-- **MATRIX_CODING_CCS** `[var]` in [mne](/docs/api/fiff/) — MATRIX_CODING_CCS encoding.
-- **MATRIX_CODING_DENSE** `[var]` in [mne](/docs/api/fiff/) — MATRIX_CODING_DENSE encoding.
-- **MATRIX_CODING_RCS** `[var]` in [mne](/docs/api/fiff/) — MATRIX_CODING_RCS encoding.
-- **MatrixDau16** `[type]` in [mne](/docs/api/fiff/)
-- **MatrixShort** `[type]` in [mne](/docs/api/fiff/)
-- **MGH_TAG_MGH_XFORM** `[var]` in [mne](/docs/api/fiff/) — MGH Talairach transform tag (contains path to .xfm file).
-- **MGH_TAG_OLD_MGH_XFORM** `[var]` in [mne](/docs/api/fiff/) — Old MGH transform tag.
-- **MGH_TAG_OLD_SURF_GEOM** `[var]` in [mne](/docs/api/fiff/) — Old surface geometry tag.
-- **MlBackend** `[enum]` in [mne](/docs/api/fiff/) — Available ML back-end engines.
-- **MlDataType** `[enum]` in [mne](/docs/api/fiff/) — Supported data types for tensors.
-- **MlTaskType** `[enum]` in [mne](/docs/api/fiff/) — ML task categories.
-- **MnaAttrType** `[enum]` in [mne](/docs/api/fiff/) — Value type of an operation attribute, as named in op registries.
-- **MnaContainerFormat** `[enum]` in [mne](/docs/api/fiff/) — Supported container formats.
-- **MnaDataKind** `[enum]` in [mne](/docs/api/fiff/) — Describes the kind of data flowing through a graph port.
-- **MnaFileRole** `[enum]` in [mne](/docs/api/fiff/) — Describes the role a file plays within an MNA project.
-- **MnaNodeExecMode** `[enum]` in [mne](/docs/api/fiff/) — Execution mode for a graph node.
-- **MnaPortDir** `[enum]` in [mne](/docs/api/fiff/) — `Direction` of a port on a graph node.
-- **MnaValues** `[type]` in [mne](/docs/api/fiff/) — Run-time values flowing between graph nodes, keyed by port name (or "nodeId::portName" in an execution context).
-- **MNE_4DV_COMP1** `[var]` in [mne](/docs/api/fiff/) — 4D Neuroimaging 1st-order compensation.
-- **MNE_CH_SELECTION_FILE** `[var]` in [mne](/docs/api/fiff/) — Loaded from file.
-- **MNE_CH_SELECTION_UNKNOWN** `[var]` in [mne](/docs/api/fiff/) — Unknown origin.
-- **MNE_CH_SELECTION_USER** `[var]` in [mne](/docs/api/fiff/) — Created interactively.
-- **MNE_CTFV_COMP_G1BR** `[var]` in [mne](/docs/api/fiff/) — 1st-order gradient, balanced reference.
-- **MNE_CTFV_COMP_G2BR** `[var]` in [mne](/docs/api/fiff/) — 2nd-order gradient, balanced reference.
-- **MNE_CTFV_COMP_G2OI** `[var]` in [mne](/docs/api/fiff/) — 2nd-order gradient, off-diagonal.
-- **MNE_CTFV_COMP_G3BR** `[var]` in [mne](/docs/api/fiff/) — 3rd-order gradient, balanced reference.
-- **MNE_CTFV_COMP_G3OI** `[var]` in [mne](/docs/api/fiff/) — 3rd-order gradient, off-diagonal.
-- **MNE_CTFV_COMP_NONE** `[var]` in [mne](/docs/api/fiff/) — No compensation.
-- **MNE_CTFV_COMP_UNKNOWN** `[var]` in [mne](/docs/api/fiff/) — Grade not recognized.
-- **MNE_CTFV_GRAD1** `[var]` in [mne](/docs/api/fiff/) — 1st-order gradient compensation.
-- **MNE_CTFV_GRAD2** `[var]` in [mne](/docs/api/fiff/) — 2nd-order gradient compensation.
-- **MNE_CTFV_GRAD3** `[var]` in [mne](/docs/api/fiff/) — 3rd-order gradient compensation.
-- **MNE_CTFV_NOGRAD** `[var]` in [mne](/docs/api/fiff/) — No gradient compensation.
-- **MNE_DEFAULT_TRIGGER_CH** `[var]` in [mne](/docs/api/fiff/) — Default digital trigger channel name.
-- **MNE_ENV_TRIGGER_CH** `[var]` in [mne](/docs/api/fiff/) — Environment variable overriding the trigger channel name; a C string for getenv().
-- **MNE_SOURCE_SPACE_DISCRETE** `[var]` in [mne](/docs/api/fiff/) — Discrete point set.
-- **MNE_SOURCE_SPACE_SURFACE** `[var]` in [mne](/docs/api/fiff/) — FsSurface-based source space.
-- **MNE_SOURCE_SPACE_UNKNOWN** `[var]` in [mne](/docs/api/fiff/) — Type not yet determined.
-- **MNE_SOURCE_SPACE_VOLUME** `[var]` in [mne](/docs/api/fiff/) — Volumetric (3-D grid) source space.
-- **MRI_ALL_FRAMES** `[var]` in [mne](/docs/api/fiff/) — Load all frames.
-- **MRI_BITMAP** `[var]` in [mne](/docs/api/fiff/) — Bitmap (unused in practice).
-- **MRI_FLOAT** `[var]` in [mne](/docs/api/fiff/) — 32-bit float.
-- **MRI_INT** `[var]` in [mne](/docs/api/fiff/) — Signed 32-bit integer.
-- **MRI_LONG** `[var]` in [mne](/docs/api/fiff/) — Long integer (unused in practice).
-- **MRI_MGH_DATA_OFFSET** `[var]` in [mne](/docs/api/fiff/) — Fixed byte offset where image data begins (bytes 0-283 are header).
-- **MRI_MGH_HEADER_FIXED_SIZE** `[var]` in [mne](/docs/api/fiff/) — Size of the fixed portion of the header (before RAS info).
-- **MRI_MGH_VERSION** `[var]` in [mne](/docs/api/fiff/) — Current MGH file format version.
-- **MRI_NO_FRAMES** `[var]` in [mne](/docs/api/fiff/) — Do not load data at all.
-- **MRI_SHORT** `[var]` in [mne](/docs/api/fiff/) — Signed 16-bit short.
-- **MRI_TENSOR** `[var]` in [mne](/docs/api/fiff/) — Tensor (unused in practice).
-- **MRI_UCHAR** `[var]` in [mne](/docs/api/fiff/) — Unsigned char (8-bit).
-- **names_from_json** `[fn]` in [mne](/docs/api/fiff/)
-- **names_to_json** `[fn]` in [mne](/docs/api/fiff/)
-- **NOT_TRANSPOSED** `[var]` in [mne](/docs/api/fiff/) — Defines NOT_TRANSPOSED.
-- **oas_covariance** `[fn]` in [mne](/docs/api/fiff/) — Oracle Approximating Shrinkage of Chen, Wiesel, Eldar & Hero (2010), with scikit-learn's correction of the coefficient, as scikit-learn's `OAS`(assume_centered=True) computes it.
-- **operator!=** `[fn]` in [mne](/docs/api/fiff/) — Compares two [`FiffTime`](/docs/api/fiff/fiff-time) instances for inequality.
-- **operator&lt;&lt;** `[fn]` in [mne](/docs/api/fiff/)
-- **operator&lt;&lt;** `[fn]` in [mne](/docs/api/fiff/)
-- **operator&lt;&lt;** `[fn]` in [mne](/docs/api/fiff/)
-- **operator&lt;&lt;** `[fn]` in [mne](/docs/api/fiff/)
-- **operator&lt;&lt;** `[fn]` in [mne](/docs/api/fiff/)
-- **operator==** `[fn]` in [mne](/docs/api/fiff/)
-- **operator==** `[fn]` in [mne](/docs/api/fiff/)
-- **operator==** `[fn]` in [mne](/docs/api/fiff/)
-- **operator==** `[fn]` in [mne](/docs/api/fiff/)
-- **operator==** `[fn]` in [mne](/docs/api/fiff/)
-- **operator==** `[fn]` in [mne](/docs/api/fiff/)
-- **operator==** `[fn]` in [mne](/docs/api/fiff/) — Compares two [`FiffTime`](/docs/api/fiff/fiff-time) instances for equality.
-- **operator==** `[fn]` in [mne](/docs/api/fiff/)
-- **operator==** `[fn]` in [mne](/docs/api/fiff/)
-- **operator==** `[fn]` in [mne](/docs/api/fiff/)
-- **operator==** `[fn]` in [mne](/docs/api/fiff/)
-- **os_pretty_name** `[fn]` in [mne](/docs/api/fiff/)
-- **parse_iso8601** `[fn]` in [mne](/docs/api/fiff/)
-- **parse_progress_line** `[fn]` in [mne](/docs/api/fiff/) — Parses a progress line of the form `"[progress] 42.5%"` or `"[progress] 42.5% message"` (case-insensitive tag, surrounding whitespace ignored).
-- **parse_xml** `[fn]` in [mne](/docs/api/fiff/) — Parses an XML document.
-- **path_from_utf8** `[fn]` in [mne](/docs/api/fiff/)
-- **peakFinder** `[fn]` in [mne](/docs/api/fiff/) — Find peaks in a 1D signal.
-- **peakFinderMne** `[fn]` in [mne](/docs/api/fiff/) — Noise-tolerant extrema search of `mne.preprocessing.peak_finder`.
-- **peakProminences** `[fn]` in [mne](/docs/api/fiff/) — Compute prominence of each peak.
-- **performIcp** `[fn]` in [mne](/docs/api/fiff/) — The ICP algorithm to register a point cloud with a surface.
-- **PointKind** `[enum]` in [mne](/docs/api/fiff/) — Logical category of a captured point.
-- **ProcessChannel** `[enum]` in [mne](/docs/api/fiff/) — The output streams of a child process.
-- **PythonChannel** `[enum]` in [mne](/docs/api/fiff/) — Output stream of the child process a line came from.
-- **PythonLineCallback** `[type]` in [mne](/docs/api/fiff/) — Called for every output line (without the trailing newline).
-- **PythonProgressCallback** `[type]` in [mne](/docs/api/fiff/) — Called for every `"[progress] &lt;pct&gt;% [message]"` line, with pct in 0 to 100.
-- **read** `[fn]` in [mne](/docs/api/fiff/) — Reads samples into an Eigen matrix, resizing it only when its shape differs (so a reused matrix does not allocate).
-- **read_file_bytes** `[fn]` in [mne](/docs/api/fiff/) — Reads a whole file, decompressing it if asked to.
-- **read_implantation_bids** `[fn]` in [mne](/docs/api/fiff/) — Read a BIDS iEEG `*_electrodes.tsv` into an implantation.
-- **read_matrix** `[fn]` in [mne](/docs/api/fiff/) — Reads a matrix written by `write_matrix` (or `numpy.savetxt`).
-- **read_matrix** `[fn]` in [mne](/docs/api/fiff/) — Reads a matrix in the same text layout from a stream, e.g.
-- **read_text_file** `[fn]` in [mne](/docs/api/fiff/) — Reads a whole file as text, byte for byte (no line-ending or encoding conversion).
-- **read_xml_file** `[fn]` in [mne](/docs/api/fiff/) — Reads and parses an XML file.
-- **ref** `[fn]` in [mne](/docs/api/fiff/)
-- **ref** `[fn]` in [mne](/docs/api/fiff/)
-- **register_babymeg_scheme** `[fn]` in [mne](/docs/api/fiff/) — Registers the babymeg:// scheme (the acquisition server of a BabyMEG system) with `AcqDeviceRegistry::instance()`, as `registerBrainAmpScheme()` does for brainamp://.
-- **register_brainflow_file_scheme** `[fn]` in [mne](/docs/api/fiff/) — Registers the brainflow_file:// scheme (a file BrainFlow wrote, replayed without BrainFlow) with `AcqDeviceRegistry::instance()`, as `registerBrainAmpScheme()` does for brainamp://.
-- **register_brainflow_scheme** `[fn]` in [mne](/docs/api/fiff/) — Registers the brainflow:// scheme (any board BrainFlow supports, through BrainFlow's library loaded at run time) with `AcqDeviceRegistry::instance()`, as `registerBrainAmpScheme()` does for brainamp://.
-- **register_device_schemes** `[fn]` in [mne](/docs/api/fiff/) — Registers every scheme of this library, as the functions above do one by one; for programs that offer all sources, such as mne_acq.
-- **register_eego_scheme** `[fn]` in [mne](/docs/api/fiff/) — Registers the eego:// scheme (ANT Neuro eego) with `AcqDeviceRegistry::instance()`, as `registerBrainAmpScheme()` does for brainamp://.
-- **register_ftbuffer_scheme** `[fn]` in [mne](/docs/api/fiff/) — Registers the ftbuffer:// scheme (a FieldTrip buffer server, e.g.
-- **register_gusbamp_scheme** `[fn]` in [mne](/docs/api/fiff/) — Registers the gusbamp:// scheme (g.tec g.USBamp, up to four synchronised) with `AcqDeviceRegistry::instance()`, as `registerBrainAmpScheme()` does for brainamp://.
-- **register_natus_scheme** `[fn]` in [mne](/docs/api/fiff/) — Registers the natus:// scheme (a Natus Quantum amplifier through the datagrams of its streaming machine) with `AcqDeviceRegistry::instance()`, as `registerBrainAmpScheme()` does for brainamp://.
-- **register_neuromag_scheme** `[fn]` in [mne](/docs/api/fiff/) — Registers the neuromag:// scheme (the data acquisition of Neuromag/MEGIN MEG systems) with `AcqDeviceRegistry::instance()`, as `registerBrainAmpScheme()` does for brainamp://.
-- **register_polhemus_scheme** `[fn]` in [mne](/docs/api/fiff/) — Registers the polhemus:// scheme (Polhemus Fastrak and FastSCAN digitizers on a serial port) with `AcqDeviceRegistry::instance()`, as `registerBrainAmpScheme()` does for brainamp://.
-- **register_rtserver_scheme** `[fn]` in [mne](/docs/api/fiff/) — Registers the rtserver:// scheme (the active connector of an mne_rt_server) with `AcqDeviceRegistry::instance()`, as `registerBrainAmpScheme()` does for brainamp://.
-- **register_streaming_board_scheme** `[fn]` in [mne](/docs/api/fiff/) — Registers the streaming_board:// scheme (what a BrainFlow session streams with add_streamer, received without BrainFlow) with `AcqDeviceRegistry::instance()`, as `registerBrainAmpScheme()` does for brainamp://.
-- **registerBrainAmpScheme** `[fn]` in [mne](/docs/api/fiff/) — Registers the brainamp:// scheme (Brain Products BrainAmp) with `AcqDeviceRegistry::instance()`.
-- **registerFiffScheme** `[fn]` in [mne](/docs/api/fiff/) — Registers the fiff:// scheme with `AcqDeviceRegistry::instance()`.
-- **registerLslScheme** `[fn]` in [mne](/docs/api/fiff/) — Registers the lsl:// scheme with `AcqDeviceRegistry::instance()`.
-- **registerTmsiScheme** `[fn]` in [mne](/docs/api/fiff/) — Registers the tmsi:// scheme (TMSi Refa and Porti) with `AcqDeviceRegistry::instance()`, as `registerBrainAmpScheme()` does for brainamp://.
-- **resolve_stream** `[fn]` in [mne](/docs/api/fiff/) — Resolve streams by a specific property value.
-- **resolve_streams** `[fn]` in [mne](/docs/api/fiff/) — Resolve all streams currently available on the network.
-- **resource_path** `[fn]` in [mne](/docs/api/fiff/)
-- **run_process** `[fn]` in [mne](/docs/api/fiff/) — Runs a program and waits for it.
-- **same_channel** `[fn]` in [mne](/docs/api/fiff/)
-- **sampleFormatName** `[fn]` in [mne](/docs/api/fiff/)
-- **setBipolarReference** `[fn]` in [mne](/docs/api/fiff/) — Create bipolar derivations from EEG channels.
-- **setEegReference** `[fn]` in [mne](/docs/api/fiff/) — Re-reference EEG channels to average, specific channel(s), or REST.
-- **simulateEvoked** `[fn]` in [mne](/docs/api/fiff/) — Simulate evoked data from a source estimate and forward model.
-- **simulateEvokedNoiseless** `[fn]` in [mne](/docs/api/fiff/) — Simulate evoked data without noise.
-- **simulateStc** `[fn]` in [mne](/docs/api/fiff/) — Create a synthetic source time course.
-- **simulateStcFromWaveforms** `[fn]` in [mne](/docs/api/fiff/) — Create a synthetic source time course from custom waveforms.
-- **SliceOrientation** `[enum]` in [mne](/docs/api/fiff/) — Slice orientation for orthogonal MRI volume slicing; the values are the slice slots of a three-slice view.
-- **split** `[fn]` in [mne](/docs/api/fiff/)
-- **split_whitespace** `[fn]` in [mne](/docs/api/fiff/)
-- **start_thread** `[fn]` in [mne](/docs/api/fiff/) — Starts a thread that applies `policy` and then runs `body`, e.g.
-- **StatsCorrection** `[enum]` in [mne](/docs/api/fiff/) — Multiple comparison correction method.
-- **StatsTailType** `[enum]` in [mne](/docs/api/fiff/) — Tail type for statistical tests.
-- **StimArtifactMode** `[enum]` in [mne](/docs/api/fiff/) — Mode for stimulus artifact repair.
-- **StringList** `[type]` in [mne](/docs/api/fiff/) — Ordered list of names, e.g.
-- **StringList** `[type]` in [mne](/docs/api/fiff/) — Ordered list of names, e.g.
-- **StringList** `[type]` in [mne](/docs/api/fiff/) — Ordered list of names, e.g.
-- **StringList** `[type]` in [mne](/docs/api/fiff/) — Ordered list of names, e.g.
-- **StringList** `[type]` in [mne](/docs/api/fiff/) — Ordered list of names, e.g.
-- **StringList** `[type]` in [mne](/docs/api/fiff/) — Ordered list of names, e.g.
-- **swap_doublep** `[fn]` in [mne](/docs/api/fiff/) — Swap a 64-bit double in place.
-- **swap_float** `[fn]` in [mne](/docs/api/fiff/) — Swap a 32-bit float.
-- **swap_floatp** `[fn]` in [mne](/docs/api/fiff/) — Swap a 32-bit float in place.
-- **swap_int** `[fn]` in [mne](/docs/api/fiff/) — Swap a 32-bit integer.
-- **swap_intp** `[fn]` in [mne](/docs/api/fiff/) — Swap a 32-bit integer in place.
-- **swap_long** `[fn]` in [mne](/docs/api/fiff/) — Swap a 64-bit long.
-- **swap_longp** `[fn]` in [mne](/docs/api/fiff/) — Swap a 64-bit long in place.
-- **swap_short** `[fn]` in [mne](/docs/api/fiff/) — Swap a 16-bit short.
-- **tie_away_from_zero** `[fn]` in [mne](/docs/api/fiff/) — Moves a decimal tie to the neighbouring double away from zero.
-- **to_base64** `[fn]` in [mne](/docs/api/fiff/)
-- **to_big_endian** `[fn]` in [mne](/docs/api/fiff/)
-- **to_double** `[fn]` in [mne](/docs/api/fiff/)
-- **to_event_matrix** `[fn]` in [mne](/docs/api/fiff/)
-- **to_hex** `[fn]` in [mne](/docs/api/fiff/)
-- **to_int** `[fn]` in [mne](/docs/api/fiff/)
-- **to_little_endian** `[fn]` in [mne](/docs/api/fiff/)
-- **to_lower** `[fn]` in [mne](/docs/api/fiff/)
-- **to_string** `[fn]` in [mne](/docs/api/fiff/)
-- **to_string** `[fn]` in [mne](/docs/api/fiff/)
-- **toDLPack** `[fn]` in [mne](/docs/api/fiff/) — Exports one part of `view` as a read-only DLPack tensor of shape channels x samples, without a copy.
-- **toInfo** `[fn]` in [mne](/docs/api/fiff/) — Builds FIFF measurement info for a stream, e.g.
-- **tokenIds** `[fn]` in [mne](/docs/api/fiff/) — Extract just the integer token IDs from a token sequence (discarding continuous values).
-- **tokenize** `[fn]` in [mne](/docs/api/fiff/) — Serialise an [`InvSourceEstimate`](/docs/api/inv/inv-source-estimate) into a flat token sequence.
-- **tokenValues** `[fn]` in [mne](/docs/api/fiff/) — Extract just the continuous values from a token sequence (discarding IDs).
-- **trimmed** `[fn]` in [mne](/docs/api/fiff/)
-- **UtcTime** `[type]` in [mne](/docs/api/fiff/) — A UTC time point with millisecond resolution, e.g.
-- **utf8_from_path** `[fn]` in [mne](/docs/api/fiff/)
-- **vecDefaultWeights** `[var]` in [mne](/docs/api/fiff/)
-- **verify** `[fn]` in [mne](/docs/api/fiff/) — Determines the origin of `target` from loop-back markers against `reference` and verifies the declared clock relation: every marker must imply the same origin within `toleranceTicks`, so drift (a missing or wrong clock connection) is detected instead of producing wrong samples.
-- **write** `[fn]` in [mne](/docs/api/fiff/) — Writes all columns of an Eigen matrix to an output stream: reserves, encodes, commits.
-- **write_file_bytes** `[fn]` in [mne](/docs/api/fiff/) — Replaces a file with the given bytes.
-- **write_mat_file** `[fn]` in [mne](/docs/api/fiff/) — Writes matrices as double arrays to an uncompressed MATLAB Level 5 MAT-file.
-- **write_matrix** `[fn]` in [mne](/docs/api/fiff/) — Writes a dense matrix as whitespace-separated text, one row per line.
-- **write_text_file** `[fn]` in [mne](/docs/api/fiff/) — Replaces a file with the given text, byte for byte, so "\n" stays LF on every platform.
+- **Accuracy** `[enum]` in [mne](/docs/api/core/)
+- **acq_build_date_time** `[fn]` in [mne](/docs/api/core/)
+- **acq_build_hash** `[fn]` in [mne](/docs/api/core/)
+- **acq_build_hash_long** `[fn]` in [mne](/docs/api/core/)
+- **acqApplyThreadPolicy** `[fn]` in [mne](/docs/api/core/) — Applies `policy` to the calling thread: CPUs first, then priority.
+- **AcqBlockPart** `[type]` in [mne](/docs/api/core/) — Read-only run.
+- **AcqChannelKind** `[enum]` in [mne](/docs/api/core/) — Signal kind of a channel.
+- **acqClockDomainId** `[fn]` in [mne](/docs/api/core/)
+- **AcqClockSource** `[enum]` in [mne](/docs/api/core/) — What the anchor of the clock model is derived from.
+- **AcqControlEventKind** `[enum]` in [mne](/docs/api/core/) — What an [`AcqControlEvent`](/docs/api/acq/acq-control-event) reports.
+- **AcqControlKind** `[enum]` in [mne](/docs/api/core/) — What a control is.
+- **AcqControlWhen** `[enum]` in [mne](/docs/api/core/) — Device states, as a bit mask of the states in which a control may be written or invoked.
+- **acqCurrentCpu** `[fn]` in [mne](/docs/api/core/)
+- **AcqDeviceState** `[enum]` in [mne](/docs/api/core/) — State of a source.
+- **AcqDirection** `[enum]` in [mne](/docs/api/core/) — `Direction` of a stream as seen from the host.
+- **AcqEigenMap** `[type]` in [mne](/docs/api/core/) — Strided read-only channels x samples map of one part of a view.
+- **AcqErrorCode** `[enum]` in [mne](/docs/api/core/) — Stable error codes.
+- **acqErrorInfo** `[fn]` in [mne](/docs/api/core/)
+- **AcqLayout** `[enum]` in [mne](/docs/api/core/) — Memory layout of a ring.
+- **AcqLockState** `[enum]` in [mne](/docs/api/core/) — How far a stream's timebase is known relative to its domain.
+- **AcqMemoryKind** `[enum]` in [mne](/docs/api/core/) — Kind of memory that holds the samples of a ring.
+- **acqNumaNodeCpus** `[fn]` in [mne](/docs/api/core/)
+- **acqPinThisThread** `[fn]` in [mne](/docs/api/core/) — Restricts the calling thread to `cpus`.
+- **AcqRounding** `[enum]` in [mne](/docs/api/core/) — What `mapSampleExact()` does with an instant that is not on the target's schedulable grid.
+- **AcqSampleFormat** `[enum]` in [mne](/docs/api/core/) — Native sample format of a stream.
+- **AcqScaling** `[enum]` in [mne](/docs/api/core/) — Whether converters apply the per-channel scale and offset.
+- **acqSetThisThreadPriority** `[fn]` in [mne](/docs/api/core/) — Sets the scheduling class of the calling thread.
+- **AcqSeverity** `[enum]` in [mne](/docs/api/core/) — Severity of an alert.
+- **AcqThreadPriority** `[enum]` in [mne](/docs/api/core/) — Scheduling class of an acquisition thread.
+- **AcqUnderrunFill** `[enum]` in [mne](/docs/api/core/) — What an output device emits when the writer has not committed the sample it has to play.
+- **AcqUnit** `[enum]` in [mne](/docs/api/core/) — SI unit of the physical value of a channel (value = raw * scale + offset, times 10^unitExponent).
+- **AcqValue** `[type]` in [mne](/docs/api/core/) — A control's value: nothing, a flag, an integer, a number or a text (enum values are texts).
+- **AcqValueType** `[enum]` in [mne](/docs/api/core/) — Type of a control's value, or of a command's result and arguments.
+- **AcqWait** `[enum]` in [mne](/docs/api/core/) — How a waiting reader or writer is woken.
+- **AcqWritePart** `[type]` in [mne](/docs/api/core/) — Writable run.
+- **addReferenceChannels** `[fn]` in [mne](/docs/api/core/) — Add reference channel(s) back as zero-filled rows.
+- **annotateAmplitude** `[fn]` in [mne](/docs/api/core/) — Annotate spans where consecutive samples jump or stay flat, as mne.preprocessing.annotate_amplitude.
+- **annotateMusclZscore** `[fn]` in [mne](/docs/api/core/) — Detect muscle artifacts via high-frequency z-score and annotate bad segments.
+- **annotations_from_events** `[fn]` in [mne](/docs/api/core/) — Converts events to annotations, like `mne.annotations_from_events`.
+- **apply_forward** `[fn]` in [mne](/docs/api/core/) — Project a source estimate to the sensors, as `mne.apply_forward`.
+- **apply_inverse_epochs** `[fn]` in [mne](/docs/api/core/) — Apply inverse operator to each epoch in a list.
+- **apply_inverse_raw** `[fn]` in [mne](/docs/api/core/) — Apply inverse operator to raw data.
+- **base64_encode** `[fn]` in [mne](/docs/api/core/) — Encodes bytes as base64 (RFC 4648, with padding), as used in data URIs.
+- **BeamformerInversion** `[enum]` in [mne](/docs/api/core/) — Method for inverting the beamformer denominator matrix G^H Cm^\{-1\} G.
+- **BeamformerPickOri** `[enum]` in [mne](/docs/api/core/) — Orientation picking mode for beamformer filters.
+- **BeamformerWeightNorm** `[enum]` in [mne](/docs/api/core/) — Weight normalization strategy for beamformer spatial filters.
+- **BIDS_COORD_TO_FIFF_FRAME** `[var]` in [mne](/docs/api/core/) — FIFF coordinate frame of each BIDS coordinate system name read from electrodes.tsv / coordsystem.json.
+- **BIDS_DATATYPE_ANAT** `[var]` in [mne](/docs/api/core/)
+- **BIDS_DATATYPE_BEH** `[var]` in [mne](/docs/api/core/)
+- **BIDS_DATATYPE_DWI** `[var]` in [mne](/docs/api/core/)
+- **BIDS_DATATYPE_EEG** `[var]` in [mne](/docs/api/core/)
+- **BIDS_DATATYPE_FUNC** `[var]` in [mne](/docs/api/core/)
+- **BIDS_DATATYPE_IEEG** `[var]` in [mne](/docs/api/core/)
+- **BIDS_DATATYPE_MEG** `[var]` in [mne](/docs/api/core/) — BIDS datatype strings used in directory and filename construction.
+- **BIDS_DATATYPE_PERF** `[var]` in [mne](/docs/api/core/)
+- **BIDS_DATATYPES** `[var]` in [mne](/docs/api/core/) — All allowed BIDS datatypes (electrophysiology, imaging and behavioral).
+- **BIDS_EEG_EXTENSIONS** `[var]` in [mne](/docs/api/core/) — Supported raw data file extensions for EEG in BIDS, lowercase with the leading dot.
+- **BIDS_ELECTROPHYSIOLOGY_DATATYPES** `[var]` in [mne](/docs/api/core/) — All allowed BIDS electrophysiology datatypes: "meg", "eeg" and "ieeg".
+- **BIDS_ENTITY_ORDER** `[var]` in [mne](/docs/api/core/) — Entity keys in the order they must appear in a BIDS filename (per specification).
+- **BIDS_IEEG_COORD_SYSTEMS** `[var]` in [mne](/docs/api/core/) — Allowed coordinate systems for iEEG electrodes (BIDS-iEEG spec).
+- **BIDS_IEEG_EXTENSIONS** `[var]` in [mne](/docs/api/core/) — Supported raw data file extensions for iEEG in BIDS, lowercase with the leading dot.
+- **bids_lookup** `[fn]` in [mne](/docs/api/core/) — Looks a key up in one of the mapping tables above.
+- **BIDS_TYPE_TO_FIFF_KIND** `[var]` in [mne](/docs/api/core/) — FIFF channel kind of each BIDS channel type read from channels.tsv.
+- **BidsTsvRow** `[type]` in [mne](/docs/api/core/) — Represents a single row of a BIDS TSV file as a column-name → value map.
+- **BIG_TIME** `[var]` in [mne](/docs/api/core/)
+- **build_date_time** `[fn]` in [mne](/docs/api/core/) — Returns build date and time.
+- **build_hash** `[fn]` in [mne](/docs/api/core/) — Returns abbreviated build git hash.
+- **build_hash_long** `[fn]` in [mne](/docs/api/core/) — Returns full build git hash.
+- **BVBinaryFormat** `[enum]` in [mne](/docs/api/core/) — Binary format enumeration for BrainVision data files.
+- **BVOrientation** `[enum]` in [mne](/docs/api/core/) — Data orientation enumeration.
+- **byte_swap** `[fn]` in [mne](/docs/api/core/)
+- **byte_swap_in_place** `[fn]` in [mne](/docs/api/core/) — Reverses the bytes of every element of `data`.
+- **bytesPerSample** `[fn]` in [mne](/docs/api/core/)
+- **CborByteArray** `[type]` in [mne](/docs/api/core/) — A CBOR byte string.
+- **channel_index** `[fn]` in [mne](/docs/api/core/)
+- **ChannelFormat** `[enum]` in [mne](/docs/api/core/) — Data format of a channel (mirroring the values used in the original LSL protocol).
+- **Compression** `[enum]` in [mne](/docs/api/core/) — How the bytes of a file are stored.
+- **compute_connectivity** `[fn]` in [mne](/docs/api/core/) — Computes every connectivity method the settings ask for, as mne_connectivity.spectral_connectivity_epochs does for its spectral methods.
+- **compute_source_band_power** `[fn]` in [mne](/docs/api/core/) — Compute band power for source estimate.
+- **compute_source_psd** `[fn]` in [mne](/docs/api/core/) — Compute PSD for a source estimate using Welch's method.
+- **compute_whitener** `[fn]` in [mne](/docs/api/core/) — Compute whitening matrix from a noise covariance.
+- **computeBridgedElectrodes** `[fn]` in [mne](/docs/api/core/) — Detect bridged EEG electrodes.
+- **computeElectricalDistance** `[fn]` in [mne](/docs/api/core/) — Compute electrical distance matrix between EEG channels.
+- **computeFilteredAverage** `[fn]` in [mne](/docs/api/core/) — Computes the filtered average for given fiff raw data.
+- **computeLofScores** `[fn]` in [mne](/docs/api/core/) — Compute LOF scores for a feature matrix.
+- **COR_HEIGHT** `[var]` in [mne](/docs/api/core/) — Height of each COR slice in pixels.
+- **COR_NSLICE** `[var]` in [mne](/docs/api/core/) — Number of COR slices.
+- **COR_PIXEL_SIZE** `[var]` in [mne](/docs/api/core/) — Pixel size for COR slices (1mm in meters).
+- **COR_WIDTH** `[var]` in [mne](/docs/api/core/) — Width of each COR slice in pixels.
+- **count_annotations** `[fn]` in [mne](/docs/api/core/) — Counts annotations by description, like `mne.count_annotations`.
+- **cpu_architecture** `[fn]` in [mne](/docs/api/core/)
+- **data_kind_from_string** `[fn]` in [mne](/docs/api/core/)
+- **data_kind_key** `[fn]` in [mne](/docs/api/core/)
+- **DATA_TYPE** `[var]` in [mne](/docs/api/core/) — DATA_TYPE encoding 0000ffff.
+- **decode** `[fn]` in [mne](/docs/api/core/) — Decodes all samples of `view` into `out`.
+- **decode** `[fn]` in [mne](/docs/api/core/) — Decodes all samples of `view` into `out`.
+- **decode** `[fn]` in [mne](/docs/api/core/) — Decodes all samples of `view` into `out`.    Real formats yield a zero imaginary part.
+- **decodeBits** `[fn]` in [mne](/docs/api/core/) — Extracts the `AcqStreamInfo::bitFields` of `view`; row f of `out` holds field f for every sample.
+- **decodePart** `[fn]` in [mne](/docs/api/core/) — Decodes one raw run, for adopted device buffers that are not read through an [`AcqReader`](/docs/api/acq/acq-reader).
+- **defaultConstMatrixXd** `[fn]` in [mne](/docs/api/core/)
+- **defaultCov** `[var]` in [mne](/docs/api/core/)
+- **defaultD** `[var]` in [mne](/docs/api/core/)
+- **defaultInfo** `[var]` in [mne](/docs/api/core/)
+- **defaultMatrixXd** `[var]` in [mne](/docs/api/core/)
+- **defaultMatrixXi** `[fn]` in [mne](/docs/api/core/)
+- **defaultRowVectorXi** `[var]` in [mne](/docs/api/core/)
+- **defaultTris** `[fn]` in [mne](/docs/api/core/)
+- **defaultVectorXi** `[var]` in [mne](/docs/api/core/)
+- **detect_trigger_flanks_grad** `[fn]` in [mne](/docs/api/core/) — Finds the samples of one channel whose change from the previous sample reaches a threshold.
+- **detect_trigger_flanks_grad** `[fn]` in [mne](/docs/api/core/) — `detect_trigger_flanks_grad()` for several channels.
+- **detect_trigger_flanks_max** `[fn]` in [mne](/docs/api/core/) — Finds the samples of one channel whose value reaches a threshold.
+- **detect_trigger_flanks_max** `[fn]` in [mne](/docs/api/core/) — `detect_trigger_flanks_max()` for several channels.
+- **dipoleFitFuncs** `[type]` in [mne](/docs/api/core/) — Pointer alias for [`dipoleFitFuncsRec`](/docs/api/inv/dipole-fit-funcs-rec), used throughout the dipole fitting module.
+- **Direction** `[enum]` in [mne](/docs/api/core/) — Selects which incident edges of a node count.
+- **discard3DPointOutliers** `[fn]` in [mne](/docs/api/core/) — Discard outliers compared to a given 3D surface.
+- **EdgeSet** `[enum]` in [mne](/docs/api/core/) — Selects all edges or only those passing the threshold.
+- **encode** `[fn]` in [mne](/docs/api/core/) — Encodes `in` into the reserved space of `view` (an output stream, or an input ring written by a backend that receives physical values).
+- **encode** `[fn]` in [mne](/docs/api/core/) — Encodes `in` into the reserved space of `view` (an output stream, or an input ring written by a backend that receives physical values).
+- **encode** `[fn]` in [mne](/docs/api/core/) — Encodes `in` into the reserved space of `view` (an output stream, or an input ring written by a backend that receives physical values).    For real formats the imaginary part must be 0, otherwise the element counts as clipped.
+- **encodeBits** `[fn]` in [mne](/docs/api/core/) — Writes bit fields into the reserved samples of `view`, leaving the analog bits untouched; call before or after `encode()` of the same view.
+- **ErrorCode** `[enum]` in [mne](/docs/api/core/) — What went wrong, so callers can react without parsing the message.
+- **estimate_snr** `[fn]` in [mne](/docs/api/core/) — Estimate the SNR of evoked data as a function of time.
+- **events_from_annotations** `[fn]` in [mne](/docs/api/core/) — Converts annotations to events, like `mne.events_from_annotations`.
+- **executable_dir** `[fn]` in [mne](/docs/api/core/)
+- **extras_from_json** `[fn]` in [mne](/docs/api/core/)
+- **extras_to_json** `[fn]` in [mne](/docs/api/core/)
+- **factor_analysis_covariance** `[fn]` in [mne](/docs/api/core/) — Factor Analysis by the EM of Rubin & Thayer (1982) in scikit-learn's whitened form, $W = \Psi^\{1/2\} V_k (\Lambda_k - I)^\{1/2\}$, until the log-likelihood changes by less than `tol`.
+- **fail** `[fn]` in [mne](/docs/api/core/)
+- **FiducialId** `[enum]` in [mne](/docs/api/core/) — Identifier for the three cardinal fiducials.
+- **fiff_byte_t** `[type]` in [mne](/docs/api/core/)
+- **fiff_char_t** `[type]` in [mne](/docs/api/core/)
+- **fiff_data_t** `[type]` in [mne](/docs/api/core/)
+- **fiff_dau_pack13_t** `[type]` in [mne](/docs/api/core/)
+- **fiff_dau_pack14_t** `[type]` in [mne](/docs/api/core/)
+- **fiff_dau_pack16_t** `[type]` in [mne](/docs/api/core/)
+- **fiff_double_t** `[type]` in [mne](/docs/api/core/)
+- **fiff_float_t** `[type]` in [mne](/docs/api/core/)
+- **FIFF_FRAME_TO_BIDS_COORD** `[var]` in [mne](/docs/api/core/) — BIDS coordinate system name written for each FIFF coordinate frame.
+- **fiff_int_t** `[type]` in [mne](/docs/api/core/)
+- **fiff_julian_t** `[type]` in [mne](/docs/api/core/)
+- **FIFF_KIND_TO_BIDS_TYPE** `[var]` in [mne](/docs/api/core/) — BIDS channel type of each FIFF channel kind written to channels.tsv.
+- **fiff_long_t** `[type]` in [mne](/docs/api/core/)
+- **fiff_raw_source** `[fn]` in [mne](/docs/api/core/)
+- **fiff_raw_source** `[fn]` in [mne](/docs/api/core/)
+- **fiff_short_t** `[type]` in [mne](/docs/api/core/)
+- **fiff_uint_t** `[type]` in [mne](/docs/api/core/)
+- **fiff_ulong_t** `[type]` in [mne](/docs/api/core/)
+- **fiff_ushort_t** `[type]` in [mne](/docs/api/core/)
+- **file_role_from_string** `[fn]` in [mne](/docs/api/core/)
+- **filterChpi** `[fn]` in [mne](/docs/api/core/) — Remove cHPI excitation signals from MEG data by notch filtering.
+- **filterChpi** `[fn]` in [mne](/docs/api/core/) — Removes the excitation frequencies of the HPI coils in the measurement info.
+- **filterData** `[fn]` in [mne](/docs/api/core/) — Creates a user designed filter kernel and filters the raw input data.
+- **filterData** `[fn]` in [mne](/docs/api/core/) — Calculates the filtered version of the raw input data based on a given list filters.
+- **filterDataBlock** `[fn]` in [mne](/docs/api/core/) — Calculates the filtered version of the raw input data block.
+- **filterFile** `[fn]` in [mne](/docs/api/core/) — Creates a user designed filter kernel, filters data from an input file and writes the filtered data to a file.
+- **filterFile** `[fn]` in [mne](/docs/api/core/) — Filters data from an input file based on an existing filter kernel and writes the filtered data to a file.
+- **findBadChannelsLof** `[fn]` in [mne](/docs/api/core/) — Detect bad channels using Local Outlier Factor (LOF).
+- **findBadChannelsMaxwell** `[fn]` in [mne](/docs/api/core/) — Detect bad MEG channels using [`SSS`](/docs/api/dsp/sss) reconstruction residuals.
+- **fitMatchedPoints** `[fn]` in [mne](/docs/api/core/) — Corresponding point set registration using quaternions.
+- **fitUser** `[type]` in [mne](/docs/api/core/)
+- **fixStimArtifact** `[fn]` in [mne](/docs/api/core/) — Repair stimulus artifacts by interpolating or zeroing data around events.
+- **FlankDirection** `[enum]` in [mne](/docs/api/core/) — Which flanks the gradient detector finds.
+- **format_iso8601** `[fn]` in [mne](/docs/api/core/)
+- **format_number** `[fn]` in [mne](/docs/api/core/)
+- **from_base64** `[fn]` in [mne](/docs/api/core/)
+- **from_big_endian** `[fn]` in [mne](/docs/api/core/)
+- **from_little_endian** `[fn]` in [mne](/docs/api/core/)
+- **fromInfo** `[fn]` in [mne](/docs/api/core/) — Describes a FIFF measurement as a stream.
+- **fromTokens** `[fn]` in [mne](/docs/api/core/) — Reconstruct an [`InvSourceEstimate`](/docs/api/inv/inv-source-estimate) from a token sequence.
+- **FWD_BEM_CONSTANT_COLL** `[var]` in [mne](/docs/api/core/)
+- **FWD_BEM_IP_APPROACH_LIMIT** `[var]` in [mne](/docs/api/core/)
+- **FWD_BEM_LIN_FIELD_FERGUSON** `[var]` in [mne](/docs/api/core/)
+- **FWD_BEM_LIN_FIELD_SIMPLE** `[var]` in [mne](/docs/api/core/)
+- **FWD_BEM_LIN_FIELD_URANKAR** `[var]` in [mne](/docs/api/core/)
+- **FWD_BEM_LINEAR_COLL** `[var]` in [mne](/docs/api/core/)
+- **FWD_BEM_UNKNOWN** `[var]` in [mne](/docs/api/core/)
+- **FWD_COIL_ACCURACY_ACCURATE** `[var]` in [mne](/docs/api/core/)
+- **FWD_COIL_ACCURACY_NORMAL** `[var]` in [mne](/docs/api/core/)
+- **FWD_COIL_ACCURACY_POINT** `[var]` in [mne](/docs/api/core/)
+- **FWD_COIL_UNKNOWN** `[var]` in [mne](/docs/api/core/)
+- **FWD_COILC_AXIAL_GRAD** `[var]` in [mne](/docs/api/core/)
+- **FWD_COILC_AXIAL_GRAD2** `[var]` in [mne](/docs/api/core/)
+- **FWD_COILC_EEG** `[var]` in [mne](/docs/api/core/)
+- **FWD_COILC_MAG** `[var]` in [mne](/docs/api/core/)
+- **FWD_COILC_PLANAR_GRAD** `[var]` in [mne](/docs/api/core/)
+- **FWD_COILC_UNKNOWN** `[var]` in [mne](/docs/api/core/)
+- **FWD_IS_MEG_COIL** `[fn]` in [mne](/docs/api/core/)
+- **hardware_addresses** `[fn]` in [mne](/docs/api/core/) — Lists the hardware addresses of the network interfaces that are up and running and are neither loopback nor point-to-point, in interface order, as the operating system lists them.
+- **HardwareAddress** `[type]` in [mne](/docs/api/core/) — A 48-bit hardware (MAC) address, most significant byte first.
+- **has_channel** `[fn]` in [mne](/docs/api/core/)
+- **host_name** `[fn]` in [mne](/docs/api/core/)
+- **html_escape** `[fn]` in [mne](/docs/api/core/) — Escapes the characters that are special in HTML text and attribute values: & &lt; &gt; " '.
+- **IcaComponentLabel** `[enum]` in [mne](/docs/api/core/) — Categorical label assigned to a single [`ICA`](/docs/api/dsp/ica) component.
+- **IeegLeadType** `[enum]` in [mne](/docs/api/core/) — Kind of lead a contact sits on.
+- **IeegSurfaceMapMode** `[enum]` in [mne](/docs/api/core/) — How the weights of contacts near one vertex combine; the modes of MNE-Python's stc_near_sensors.
+- **iequals** `[fn]` in [mne](/docs/api/core/)
+- **ImageFormat** `[enum]` in [mne](/docs/api/core/) — Encoding of an embedded figure.
+- **index_of** `[fn]` in [mne](/docs/api/core/)
+- **InvEstimateMethod** `[enum]` in [mne](/docs/api/core/) — Enumerates the inverse estimation method that produced a source estimate.
+- **InvOrientationType** `[enum]` in [mne](/docs/api/core/) — Enumerates the orientation constraint used during source estimation.
+- **InvSourceSpaceType** `[enum]` in [mne](/docs/api/core/) — Enumerates the source space type underlying a source estimate.
+- **InvTokenId** `[enum]` in [mne](/docs/api/core/) — Token vocabulary for the [`InvSourceEstimate`](/docs/api/inv/inv-source-estimate) tokenization format.
+- **IS_MATRIX** `[var]` in [mne](/docs/api/core/) — Is Matrix encoding.
+- **IS_TRANSPOSED** `[var]` in [mne](/docs/api/core/) — Defines IS_TRANSPOSED.
+- **is_utf8** `[fn]` in [mne](/docs/api/core/)
+- **isComplex** `[fn]` in [mne](/docs/api/core/)
+- **join** `[fn]` in [mne](/docs/api/core/)
+- **KMeansDistance** `[enum]` in [mne](/docs/api/core/) — Distance metric for K-Means clustering.
+- **KMeansEmptyAction** `[enum]` in [mne](/docs/api/core/) — Action to take when a K-Means cluster becomes empty.
+- **KMeansStart** `[enum]` in [mne](/docs/api/core/) — Initialization strategy for K-Means clustering.
+- **latin1_to_utf8** `[fn]` in [mne](/docs/api/core/)
+- **ledoit_wolf_covariance** `[fn]` in [mne](/docs/api/core/) — Ledoit-Wolf shrinkage with the analytic coefficient of Ledoit & Wolf (2004), as scikit-learn's `LedoitWolf`(assume_centered=True) computes it.
+- **list_serial_ports** `[fn]` in [mne](/docs/api/core/)
+- **local_clock** `[fn]` in [mne](/docs/api/core/) — Seconds of the monotonic clock LSL timestamps refer to, as liblsl's lsl_local_clock().
+- **local_outlier_factor** `[fn]` in [mne](/docs/api/core/) — Local Outlier Factor of every sample, as scikit-learn's `LocalOutlierFactor` computes it.
+- **makeSpharaProjector** `[fn]` in [mne](/docs/api/core/) — Constructs a SPHARA operator.
+- **map** `[fn]` in [mne](/docs/api/core/) — Maps part `i` of `view` as a channels x samples matrix of the native type, without copy.
+- **mapRangeExact** `[fn]` in [mne](/docs/api/core/) — The samples of `to` whose instants lie in the time span of samples [`first`, `end`) of `from`, e.g.
+- **mapSample** `[fn]` in [mne](/docs/api/core/) — Maps a sample of one stream to the sample of another stream at the same physical time through host time, so the result carries both clocks' uncertainty.
+- **mapSampleExact** `[fn]` in [mne](/docs/api/core/) — Maps `sample` of stream `from`, shifted by `offsetTicks`, to the stream `to` of the same domain.
+- **MATRIX_CODING_CCS** `[var]` in [mne](/docs/api/core/) — MATRIX_CODING_CCS encoding.
+- **MATRIX_CODING_DENSE** `[var]` in [mne](/docs/api/core/) — MATRIX_CODING_DENSE encoding.
+- **MATRIX_CODING_RCS** `[var]` in [mne](/docs/api/core/) — MATRIX_CODING_RCS encoding.
+- **MatrixDau16** `[type]` in [mne](/docs/api/core/)
+- **MatrixShort** `[type]` in [mne](/docs/api/core/)
+- **MGH_TAG_MGH_XFORM** `[var]` in [mne](/docs/api/core/) — MGH Talairach transform tag (contains path to .xfm file).
+- **MGH_TAG_OLD_MGH_XFORM** `[var]` in [mne](/docs/api/core/) — Old MGH transform tag.
+- **MGH_TAG_OLD_SURF_GEOM** `[var]` in [mne](/docs/api/core/) — Old surface geometry tag.
+- **MlBackend** `[enum]` in [mne](/docs/api/core/) — Available ML back-end engines.
+- **MlDataType** `[enum]` in [mne](/docs/api/core/) — Supported data types for tensors.
+- **MlTaskType** `[enum]` in [mne](/docs/api/core/) — ML task categories.
+- **MnaAttrType** `[enum]` in [mne](/docs/api/core/) — Value type of an operation attribute, as named in op registries.
+- **MnaContainerFormat** `[enum]` in [mne](/docs/api/core/) — Supported container formats.
+- **MnaDataKind** `[enum]` in [mne](/docs/api/core/) — Describes the kind of data flowing through a graph port.
+- **MnaFileRole** `[enum]` in [mne](/docs/api/core/) — Describes the role a file plays within an MNA project.
+- **MnaNodeExecMode** `[enum]` in [mne](/docs/api/core/) — Execution mode for a graph node.
+- **MnaPortDir** `[enum]` in [mne](/docs/api/core/) — `Direction` of a port on a graph node.
+- **MnaValues** `[type]` in [mne](/docs/api/core/) — Run-time values flowing between graph nodes, keyed by port name (or "nodeId::portName" in an execution context).
+- **MNE_4DV_COMP1** `[var]` in [mne](/docs/api/core/) — 4D Neuroimaging 1st-order compensation.
+- **MNE_CH_SELECTION_FILE** `[var]` in [mne](/docs/api/core/) — Loaded from file.
+- **MNE_CH_SELECTION_UNKNOWN** `[var]` in [mne](/docs/api/core/) — Unknown origin.
+- **MNE_CH_SELECTION_USER** `[var]` in [mne](/docs/api/core/) — Created interactively.
+- **MNE_CTFV_COMP_G1BR** `[var]` in [mne](/docs/api/core/) — 1st-order gradient, balanced reference.
+- **MNE_CTFV_COMP_G2BR** `[var]` in [mne](/docs/api/core/) — 2nd-order gradient, balanced reference.
+- **MNE_CTFV_COMP_G2OI** `[var]` in [mne](/docs/api/core/) — 2nd-order gradient, off-diagonal.
+- **MNE_CTFV_COMP_G3BR** `[var]` in [mne](/docs/api/core/) — 3rd-order gradient, balanced reference.
+- **MNE_CTFV_COMP_G3OI** `[var]` in [mne](/docs/api/core/) — 3rd-order gradient, off-diagonal.
+- **MNE_CTFV_COMP_NONE** `[var]` in [mne](/docs/api/core/) — No compensation.
+- **MNE_CTFV_COMP_UNKNOWN** `[var]` in [mne](/docs/api/core/) — Grade not recognized.
+- **MNE_CTFV_GRAD1** `[var]` in [mne](/docs/api/core/) — 1st-order gradient compensation.
+- **MNE_CTFV_GRAD2** `[var]` in [mne](/docs/api/core/) — 2nd-order gradient compensation.
+- **MNE_CTFV_GRAD3** `[var]` in [mne](/docs/api/core/) — 3rd-order gradient compensation.
+- **MNE_CTFV_NOGRAD** `[var]` in [mne](/docs/api/core/) — No gradient compensation.
+- **MNE_DEFAULT_TRIGGER_CH** `[var]` in [mne](/docs/api/core/) — Default digital trigger channel name.
+- **MNE_ENV_TRIGGER_CH** `[var]` in [mne](/docs/api/core/) — Environment variable overriding the trigger channel name; a C string for getenv().
+- **MNE_SOURCE_SPACE_DISCRETE** `[var]` in [mne](/docs/api/core/) — Discrete point set.
+- **MNE_SOURCE_SPACE_SURFACE** `[var]` in [mne](/docs/api/core/) — FsSurface-based source space.
+- **MNE_SOURCE_SPACE_UNKNOWN** `[var]` in [mne](/docs/api/core/) — Type not yet determined.
+- **MNE_SOURCE_SPACE_VOLUME** `[var]` in [mne](/docs/api/core/) — Volumetric (3-D grid) source space.
+- **MRI_ALL_FRAMES** `[var]` in [mne](/docs/api/core/) — Load all frames.
+- **MRI_BITMAP** `[var]` in [mne](/docs/api/core/) — Bitmap (unused in practice).
+- **MRI_FLOAT** `[var]` in [mne](/docs/api/core/) — 32-bit float.
+- **MRI_INT** `[var]` in [mne](/docs/api/core/) — Signed 32-bit integer.
+- **MRI_LONG** `[var]` in [mne](/docs/api/core/) — Long integer (unused in practice).
+- **MRI_MGH_DATA_OFFSET** `[var]` in [mne](/docs/api/core/) — Fixed byte offset where image data begins (bytes 0-283 are header).
+- **MRI_MGH_HEADER_FIXED_SIZE** `[var]` in [mne](/docs/api/core/) — Size of the fixed portion of the header (before RAS info).
+- **MRI_MGH_VERSION** `[var]` in [mne](/docs/api/core/) — Current MGH file format version.
+- **MRI_NO_FRAMES** `[var]` in [mne](/docs/api/core/) — Do not load data at all.
+- **MRI_SHORT** `[var]` in [mne](/docs/api/core/) — Signed 16-bit short.
+- **MRI_TENSOR** `[var]` in [mne](/docs/api/core/) — Tensor (unused in practice).
+- **MRI_UCHAR** `[var]` in [mne](/docs/api/core/) — Unsigned char (8-bit).
+- **names_from_json** `[fn]` in [mne](/docs/api/core/)
+- **names_to_json** `[fn]` in [mne](/docs/api/core/)
+- **NOT_TRANSPOSED** `[var]` in [mne](/docs/api/core/) — Defines NOT_TRANSPOSED.
+- **oas_covariance** `[fn]` in [mne](/docs/api/core/) — Oracle Approximating Shrinkage of Chen, Wiesel, Eldar & Hero (2010), with scikit-learn's correction of the coefficient, as scikit-learn's `OAS`(assume_centered=True) computes it.
+- **operator!=** `[fn]` in [mne](/docs/api/core/) — Compares two [`FiffTime`](/docs/api/fiff/fiff-time) instances for inequality.
+- **operator&lt;&lt;** `[fn]` in [mne](/docs/api/core/)
+- **operator&lt;&lt;** `[fn]` in [mne](/docs/api/core/)
+- **operator&lt;&lt;** `[fn]` in [mne](/docs/api/core/)
+- **operator&lt;&lt;** `[fn]` in [mne](/docs/api/core/)
+- **operator&lt;&lt;** `[fn]` in [mne](/docs/api/core/)
+- **operator==** `[fn]` in [mne](/docs/api/core/)
+- **operator==** `[fn]` in [mne](/docs/api/core/)
+- **operator==** `[fn]` in [mne](/docs/api/core/)
+- **operator==** `[fn]` in [mne](/docs/api/core/)
+- **operator==** `[fn]` in [mne](/docs/api/core/)
+- **operator==** `[fn]` in [mne](/docs/api/core/)
+- **operator==** `[fn]` in [mne](/docs/api/core/) — Compares two [`FiffTime`](/docs/api/fiff/fiff-time) instances for equality.
+- **operator==** `[fn]` in [mne](/docs/api/core/)
+- **operator==** `[fn]` in [mne](/docs/api/core/)
+- **operator==** `[fn]` in [mne](/docs/api/core/)
+- **operator==** `[fn]` in [mne](/docs/api/core/)
+- **os_pretty_name** `[fn]` in [mne](/docs/api/core/)
+- **parse_iso8601** `[fn]` in [mne](/docs/api/core/)
+- **parse_progress_line** `[fn]` in [mne](/docs/api/core/) — Parses a progress line of the form `"[progress] 42.5%"` or `"[progress] 42.5% message"` (case-insensitive tag, surrounding whitespace ignored).
+- **parse_xml** `[fn]` in [mne](/docs/api/core/) — Parses an XML document.
+- **path_from_utf8** `[fn]` in [mne](/docs/api/core/)
+- **peakFinder** `[fn]` in [mne](/docs/api/core/) — Find peaks in a 1D signal.
+- **peakFinderMne** `[fn]` in [mne](/docs/api/core/) — Noise-tolerant extrema search of `mne.preprocessing.peak_finder`.
+- **peakProminences** `[fn]` in [mne](/docs/api/core/) — Compute prominence of each peak.
+- **performIcp** `[fn]` in [mne](/docs/api/core/) — The ICP algorithm to register a point cloud with a surface.
+- **PointKind** `[enum]` in [mne](/docs/api/core/) — Logical category of a captured point.
+- **ProcessChannel** `[enum]` in [mne](/docs/api/core/) — The output streams of a child process.
+- **PythonChannel** `[enum]` in [mne](/docs/api/core/) — Output stream of the child process a line came from.
+- **PythonLineCallback** `[type]` in [mne](/docs/api/core/) — Called for every output line (without the trailing newline).
+- **PythonProgressCallback** `[type]` in [mne](/docs/api/core/) — Called for every `"[progress] &lt;pct&gt;% [message]"` line, with pct in 0 to 100.
+- **read** `[fn]` in [mne](/docs/api/core/) — Reads samples into an Eigen matrix, resizing it only when its shape differs (so a reused matrix does not allocate).
+- **read_annotations** `[fn]` in [mne](/docs/api/core/) — Reads annotations from a .json or .csv file; other extensions are tried as JSON, then as CSV.
+- **read_annotations_csv** `[fn]` in [mne](/docs/api/core/) — Reads annotations from a CSV file ("onset,duration,description" after a header row); rows whose onset or duration is not a number are skipped.
+- **read_annotations_json** `[fn]` in [mne](/docs/api/core/) — Reads annotations from a JSON file (\{"annotations": [\{"onset", "duration", "description", "channel_names", "comment", "extras"\}, ...]\}).
+- **read_bad_channels_file** `[fn]` in [mne](/docs/api/core/) — Read bad channel names from a plain text file (one name per line, '#' comments skipped).
+- **read_cov** `[fn]` in [mne](/docs/api/core/) — Reads the noise covariance stored in a FIFF file, like `mne.read_cov`.
+- **read_dig_captrak** `[fn]` in [mne](/docs/api/core/) — Reads a BrainVision CapTrak .bvct file, as mne.channels.read_dig_captrak does: the electrodes named Nasion, LPA and RPA are the cardinal points, every other one an EEG electrode.
+- **read_dig_dat** `[fn]` in [mne](/docs/api/core/) — Reads a Neuroscan .dat electrode file ("name number x y z" per line), as mne.channels.read_dig_dat does: point numbers 78, 76 and 82 are the nasion, LPA and RPA, 67 (the centroid) is skipped, and the coordinates are kept as they are.
+- **read_dig_egi** `[fn]` in [mne](/docs/api/core/) — Reads the coordinates.xml of an EGI MFF recording, as mne.channels.read_dig_egi does.
+- **read_dig_fif** `[fn]` in [mne](/docs/api/core/) — Reads the digitizer points of a FIFF file (the FIFFB_ISOTRAK block), as mne.channels.read_dig_fif.
+- **read_dig_fif** `[fn]` in [mne](/docs/api/core/) — Reads the digitizer points of a FIFF stream (the FIFFB_ISOTRAK block); a closed stream is opened and closed again.
+- **read_dig_localite** `[fn]` in [mne](/docs/api/core/) — Reads a Localite .csv file ("#,name,x,y,z" in millimetres after a header row), as mne.channels.read_dig_localite does.
+- **read_dig_polhemus_isotrak** `[fn]` in [mne](/docs/api/core/) — Reads a Polhemus Isotrak file, as mne.channels.read_dig_polhemus_isotrak does.
+- **read_digitizer_data** `[fn]` in [mne](/docs/api/core/) — Reads the digitizer data (points, MRI fiducials and the head -&gt; MRI transform) of a FIFF file.
+- **read_events** `[fn]` in [mne](/docs/api/core/) — Reads an event file, like `mne.read_events`: a FIFF file if its name holds ".fif", text otherwise.
+- **read_events_ascii** `[fn]` in [mne](/docs/api/core/) — Reads a text event file: one event per line as "sample [time] before after"; lines starting with '' or '#' are comments.
+- **read_events_fif** `[fn]` in [mne](/docs/api/core/) — Reads the event list of a FIFF file.
+- **read_evoked** `[fn]` in [mne](/docs/api/core/) — Reads one evoked data set of a FIFF file, like `mne.read_evokeds`.
+- **read_evokeds** `[fn]` in [mne](/docs/api/core/) — Reads evoked data sets of a FIFF file in one pass, like `mne.read_evokeds`.
+- **read_file_bytes** `[fn]` in [mne](/docs/api/core/) — Reads a whole file, decompressing it if asked to.
+- **read_implantation_bids** `[fn]` in [mne](/docs/api/core/) — Read a BIDS iEEG `*_electrodes.tsv` into an implantation.
+- **read_matrix** `[fn]` in [mne](/docs/api/core/) — Reads a matrix written by `write_matrix` (or `numpy.savetxt`).
+- **read_matrix** `[fn]` in [mne](/docs/api/core/) — Reads a matrix in the same text layout from a stream, e.g.
+- **read_meg_eeg_channels** `[fn]` in [mne](/docs/api/core/) — Read MEG and EEG channel information from a FIFF file, excluding bad channels.
+- **read_mni_transform** `[fn]` in [mne](/docs/api/core/) — Reads the scanner RAS -&gt; MNI Talairach transform of a FreeSurfer/MNI .xfm file (MNE-C read_mni_coord_transform_file).
+- **read_polhemus_fastscan** `[fn]` in [mne](/docs/api/core/) — Reads the points of a Polhemus FastSCAN .txt file, as mne.channels.read_polhemus_fastscan does.
+- **read_raw_fif** `[fn]` in [mne](/docs/api/core/) — Opens a raw FIFF file, like mne.io.read_raw_fif(path, preload=False): reads the measurement info and the directory of data buffers, and keeps the file for reading segments.
+- **read_raw_fif** `[fn]` in [mne](/docs/api/core/) — Opens raw FIFF data held in bytes that are not a file, e.g.
+- **read_text_file** `[fn]` in [mne](/docs/api/core/) — Reads a whole file as text, byte for byte (no line-ending or encoding conversion).
+- **read_trans** `[fn]` in [mne](/docs/api/core/) — Reads the first coordinate transform of a FIFF file, as `mne.read_trans`.
+- **read_trans** `[fn]` in [mne](/docs/api/core/) — Reads the transform between two coordinate frames from a FIFF file; one stored the other way round is returned inverted.
+- **read_trans** `[fn]` in [mne](/docs/api/core/) — Reads the transform between two coordinate frames from a block of an open FIFF stream; one stored the other way round is returned inverted.
+- **read_trans_ascii** `[fn]` in [mne](/docs/api/core/) — Reads a transform from a text file of four rows, rotation and translation in mm, as MNE-C writes it.
+- **read_trans_chain** `[fn]` in [mne](/docs/api/core/) — Takes every transform of the chain stored in a FIFF file, such as a `-trans.fif` file or a `COR.fif` MRI set (MNE-C mne_collect_transforms), into a transform set.
+- **read_xml_file** `[fn]` in [mne](/docs/api/core/) — Reads and parses an XML file.
+- **ref** `[fn]` in [mne](/docs/api/core/)
+- **ref** `[fn]` in [mne](/docs/api/core/)
+- **register_babymeg_scheme** `[fn]` in [mne](/docs/api/core/) — Registers the babymeg:// scheme (the acquisition server of a BabyMEG system) with `AcqDeviceRegistry::instance()`, as `registerBrainAmpScheme()` does for brainamp://.
+- **register_brainflow_file_scheme** `[fn]` in [mne](/docs/api/core/) — Registers the brainflow_file:// scheme (a file BrainFlow wrote, replayed without BrainFlow) with `AcqDeviceRegistry::instance()`, as `registerBrainAmpScheme()` does for brainamp://.
+- **register_brainflow_scheme** `[fn]` in [mne](/docs/api/core/) — Registers the brainflow:// scheme (any board BrainFlow supports, through BrainFlow's library loaded at run time) with `AcqDeviceRegistry::instance()`, as `registerBrainAmpScheme()` does for brainamp://.
+- **register_device_schemes** `[fn]` in [mne](/docs/api/core/) — Registers every scheme of this library, as the functions above do one by one; for programs that offer all sources, such as mne_acq.
+- **register_eego_scheme** `[fn]` in [mne](/docs/api/core/) — Registers the eego:// scheme (ANT Neuro eego) with `AcqDeviceRegistry::instance()`, as `registerBrainAmpScheme()` does for brainamp://.
+- **register_ftbuffer_scheme** `[fn]` in [mne](/docs/api/core/) — Registers the ftbuffer:// scheme (a FieldTrip buffer server, e.g.
+- **register_gusbamp_scheme** `[fn]` in [mne](/docs/api/core/) — Registers the gusbamp:// scheme (g.tec g.USBamp, up to four synchronised) with `AcqDeviceRegistry::instance()`, as `registerBrainAmpScheme()` does for brainamp://.
+- **register_natus_scheme** `[fn]` in [mne](/docs/api/core/) — Registers the natus:// scheme (a Natus Quantum amplifier through the datagrams of its streaming machine) with `AcqDeviceRegistry::instance()`, as `registerBrainAmpScheme()` does for brainamp://.
+- **register_neuromag_scheme** `[fn]` in [mne](/docs/api/core/) — Registers the neuromag:// scheme (the data acquisition of Neuromag/MEGIN MEG systems) with `AcqDeviceRegistry::instance()`, as `registerBrainAmpScheme()` does for brainamp://.
+- **register_polhemus_scheme** `[fn]` in [mne](/docs/api/core/) — Registers the polhemus:// scheme (Polhemus Fastrak and FastSCAN digitizers on a serial port) with `AcqDeviceRegistry::instance()`, as `registerBrainAmpScheme()` does for brainamp://.
+- **register_rtserver_scheme** `[fn]` in [mne](/docs/api/core/) — Registers the rtserver:// scheme (the active connector of an mne_rt_server) with `AcqDeviceRegistry::instance()`, as `registerBrainAmpScheme()` does for brainamp://.
+- **register_streaming_board_scheme** `[fn]` in [mne](/docs/api/core/) — Registers the streaming_board:// scheme (what a BrainFlow session streams with add_streamer, received without BrainFlow) with `AcqDeviceRegistry::instance()`, as `registerBrainAmpScheme()` does for brainamp://.
+- **registerBrainAmpScheme** `[fn]` in [mne](/docs/api/core/) — Registers the brainamp:// scheme (Brain Products BrainAmp) with `AcqDeviceRegistry::instance()`.
+- **registerFiffScheme** `[fn]` in [mne](/docs/api/core/) — Registers the fiff:// scheme with `AcqDeviceRegistry::instance()`.
+- **registerLslScheme** `[fn]` in [mne](/docs/api/core/) — Registers the lsl:// scheme with `AcqDeviceRegistry::instance()`.
+- **registerTmsiScheme** `[fn]` in [mne](/docs/api/core/) — Registers the tmsi:// scheme (TMSi Refa and Porti) with `AcqDeviceRegistry::instance()`, as `registerBrainAmpScheme()` does for brainamp://.
+- **resolve_stream** `[fn]` in [mne](/docs/api/core/) — Resolve streams by a specific property value.
+- **resolve_streams** `[fn]` in [mne](/docs/api/core/) — Resolve all streams currently available on the network.
+- **resource_path** `[fn]` in [mne](/docs/api/core/)
+- **run_process** `[fn]` in [mne](/docs/api/core/) — Runs a program and waits for it.
+- **same_channel** `[fn]` in [mne](/docs/api/core/)
+- **sampleFormatName** `[fn]` in [mne](/docs/api/core/)
+- **setBipolarReference** `[fn]` in [mne](/docs/api/core/) — Create bipolar derivations from EEG channels.
+- **setEegReference** `[fn]` in [mne](/docs/api/core/) — Re-reference EEG channels to average, specific channel(s), or REST.
+- **simulateEvoked** `[fn]` in [mne](/docs/api/core/) — Simulate evoked data from a source estimate and forward model.
+- **simulateEvokedNoiseless** `[fn]` in [mne](/docs/api/core/) — Simulate evoked data without noise.
+- **simulateStc** `[fn]` in [mne](/docs/api/core/) — Create a synthetic source time course.
+- **simulateStcFromWaveforms** `[fn]` in [mne](/docs/api/core/) — Create a synthetic source time course from custom waveforms.
+- **SliceOrientation** `[enum]` in [mne](/docs/api/core/) — Slice orientation for orthogonal MRI volume slicing; the values are the slice slots of a three-slice view.
+- **split** `[fn]` in [mne](/docs/api/core/)
+- **split_whitespace** `[fn]` in [mne](/docs/api/core/)
+- **start_thread** `[fn]` in [mne](/docs/api/core/) — Starts a thread that applies `policy` and then runs `body`, e.g.
+- **StatsCorrection** `[enum]` in [mne](/docs/api/core/) — Multiple comparison correction method.
+- **StatsTailType** `[enum]` in [mne](/docs/api/core/) — Tail type for statistical tests.
+- **StimArtifactMode** `[enum]` in [mne](/docs/api/core/) — Mode for stimulus artifact repair.
+- **StringList** `[type]` in [mne](/docs/api/core/) — Ordered list of names, e.g.
+- **StringList** `[type]` in [mne](/docs/api/core/) — Ordered list of names, e.g.
+- **StringList** `[type]` in [mne](/docs/api/core/) — Ordered list of names, e.g.
+- **StringList** `[type]` in [mne](/docs/api/core/) — Ordered list of names, e.g.
+- **StringList** `[type]` in [mne](/docs/api/core/) — Ordered list of names, e.g.
+- **StringList** `[type]` in [mne](/docs/api/core/) — Ordered list of names, e.g.
+- **swap_doublep** `[fn]` in [mne](/docs/api/core/) — Swap a 64-bit double in place.
+- **swap_float** `[fn]` in [mne](/docs/api/core/) — Swap a 32-bit float.
+- **swap_floatp** `[fn]` in [mne](/docs/api/core/) — Swap a 32-bit float in place.
+- **swap_int** `[fn]` in [mne](/docs/api/core/) — Swap a 32-bit integer.
+- **swap_intp** `[fn]` in [mne](/docs/api/core/) — Swap a 32-bit integer in place.
+- **swap_long** `[fn]` in [mne](/docs/api/core/) — Swap a 64-bit long.
+- **swap_longp** `[fn]` in [mne](/docs/api/core/) — Swap a 64-bit long in place.
+- **swap_short** `[fn]` in [mne](/docs/api/core/) — Swap a 16-bit short.
+- **tie_away_from_zero** `[fn]` in [mne](/docs/api/core/) — Moves a decimal tie to the neighbouring double away from zero.
+- **to_base64** `[fn]` in [mne](/docs/api/core/)
+- **to_big_endian** `[fn]` in [mne](/docs/api/core/)
+- **to_double** `[fn]` in [mne](/docs/api/core/)
+- **to_event_matrix** `[fn]` in [mne](/docs/api/core/)
+- **to_hex** `[fn]` in [mne](/docs/api/core/)
+- **to_int** `[fn]` in [mne](/docs/api/core/)
+- **to_little_endian** `[fn]` in [mne](/docs/api/core/)
+- **to_lower** `[fn]` in [mne](/docs/api/core/)
+- **to_string** `[fn]` in [mne](/docs/api/core/)
+- **to_string** `[fn]` in [mne](/docs/api/core/)
+- **toDLPack** `[fn]` in [mne](/docs/api/core/) — Exports one part of `view` as a read-only DLPack tensor of shape channels x samples, without a copy.
+- **toInfo** `[fn]` in [mne](/docs/api/core/) — Builds FIFF measurement info for a stream, e.g.
+- **tokenIds** `[fn]` in [mne](/docs/api/core/) — Extract just the integer token IDs from a token sequence (discarding continuous values).
+- **tokenize** `[fn]` in [mne](/docs/api/core/) — Serialise an [`InvSourceEstimate`](/docs/api/inv/inv-source-estimate) into a flat token sequence.
+- **tokenValues** `[fn]` in [mne](/docs/api/core/) — Extract just the continuous values from a token sequence (discarding IDs).
+- **trimmed** `[fn]` in [mne](/docs/api/core/)
+- **UtcTime** `[type]` in [mne](/docs/api/core/) — A UTC time point with millisecond resolution, e.g.
+- **utf8_from_path** `[fn]` in [mne](/docs/api/core/)
+- **vecDefaultWeights** `[var]` in [mne](/docs/api/core/)
+- **verify** `[fn]` in [mne](/docs/api/core/) — Determines the origin of `target` from loop-back markers against `reference` and verifies the declared clock relation: every marker must imply the same origin within `toleranceTicks`, so drift (a missing or wrong clock connection) is detected instead of producing wrong samples.
+- **write** `[fn]` in [mne](/docs/api/core/) — Writes all columns of an Eigen matrix to an output stream: reserves, encodes, commits.
+- **write_annotations** `[fn]` in [mne](/docs/api/core/) — Writes the annotations to a .csv file, or to JSON for any other extension.
+- **write_annotations_csv** `[fn]` in [mne](/docs/api/core/) — Writes onset, duration and description of the annotations to a CSV file.
+- **write_annotations_json** `[fn]` in [mne](/docs/api/core/) — Writes the annotations to a JSON file.
+- **write_cov** `[fn]` in [mne](/docs/api/core/) — Writes a covariance to a new FIFF file, like `mne.write_cov`.
+- **write_dig** `[fn]` in [mne](/docs/api/core/) — Writes digitizer points to a new FIFF file, in a measurement info block, as mne.io.write_dig.
+- **write_dig** `[fn]` in [mne](/docs/api/core/) — Writes digitizer points to a FIFF stream: a measurement info block with the FIFFB_ISOTRAK block of the points.
+- **write_events** `[fn]` in [mne](/docs/api/core/) — Writes events, like `mne.write_events`: to FIFF if the name holds ".fif", as text otherwise.
+- **write_events_ascii** `[fn]` in [mne](/docs/api/core/) — Writes events as text, one "sample time before after" line each, as MNE-C does.
+- **write_events_fif** `[fn]` in [mne](/docs/api/core/) — Writes events to a FIFF file.
+- **write_evokeds** `[fn]` in [mne](/docs/api/core/) — Writes evoked data sets to a FIFF file, like `mne.write_evokeds`.
+- **write_file_bytes** `[fn]` in [mne](/docs/api/core/) — Replaces a file with the given bytes.
+- **write_mat_file** `[fn]` in [mne](/docs/api/core/) — Writes matrices as double arrays to an uncompressed MATLAB Level 5 MAT-file.
+- **write_matrix** `[fn]` in [mne](/docs/api/core/) — Writes a dense matrix as whitespace-separated text, one row per line.
+- **write_meas_info** `[fn]` in [mne](/docs/api/core/) — Writes the measurement info to a FIFF stream: the FIFFB_MEAS block with its FIFFB_MEAS_INFO, as mne._fiff.meas_info.write_meas_info.
+- **write_raw_fif** `[fn]` in [mne](/docs/api/core/) — Save raw data to a FIFF file, optionally with decimation and channel picking.
+- **write_text_file** `[fn]` in [mne](/docs/api/core/) — Replaces a file with the given text, byte for byte, so "\n" stays LF on every platform.
+- **write_trans** `[fn]` in [mne](/docs/api/core/) — Writes a transform to a new FIFF file, as `mne.write_trans`.
+- **write_trans_chain** `[fn]` in [mne](/docs/api/core/) — Writes every non-empty transform of a transform set, head -&gt; MRI first.

@@ -49,6 +49,25 @@ Copy constructor.
 
 ---
 
+### FiffId(id)
+
+Constructs the FIFF ID of the identifier of a measurement or file in the measurement info.
+
+**Parameters:**
+
+- **id** : *const [InfoId](/docs/api/core/info-id) &*
+  The identifier.
+
+---
+
+### to_info_id()
+
+**Returns:**
+
+- *[InfoId](/docs/api/core/info-id)* — The identifier of the measurement info with the fields of this ID.
+
+---
+
 ### operator=(other)
 
 Copy assignment.
@@ -176,7 +195,7 @@ Size of the old struct (fiffIdRec) 5*int = 5*4 = 20.
 
 FIFF library: measurement info, channels, digitizer, transforms, projectors, covariance, events, annotations, evoked sets and the low-level file structure.
 
-````cpp title="src/examples/ex_fiff_api/main.cpp, line 345"
+````cpp title="src/examples/ex_fiff_api/main.cpp, line 351"
 const bool opened = stream.open();
 const std::vector<std::shared_ptr<FiffDirNode>> measNodes = stream.dirtree()->dir_tree_find(FIFFB_MEAS_INFO);
 const std::optional<FiffTag> nchan = measNodes.front()->find_tag(stream, FIFF_NCHAN); // raw tag access

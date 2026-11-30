@@ -1,5 +1,5 @@
 ---
-id: fiff-info-base
+id: info-base
 title: "mne::InfoBase"
 sidebar_label: InfoBase
 sidebar_position: 25
@@ -7,7 +7,7 @@ sidebar_position: 25
 
 # InfoBase
 
-**Namespace:** `mne` &nbsp;·&nbsp; **Library:** FIFF Library &nbsp;·&nbsp; **Source:** [`core/info_base.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/core/info_base.h)
+**Namespace:** `mne` &nbsp;·&nbsp; **Library:** Core Library &nbsp;·&nbsp; **Source:** [`core/info_base.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/core/info_base.h)
 
 `#include <mne/core/info_base.h>`
 
@@ -17,11 +17,11 @@ class mne::InfoBase
 
 Stripped FIFF measurement info: channel list, sampling rate, device→head transform and bad-channel list.
 
-Owns just the fields needed to interpret a data matrix: `chs`, `ch_names`, `nchan`, `sfreq`, `bads`, `dev_head_t`, `ctf_head_t`. Base class of [`Info`](/docs/api/fiff/fiff-info), used directly when the rest of the acquisition metadata is not available (e.g. realtime client streams, trimmed evoked files).
+Owns just the fields needed to interpret a data matrix: `chs`, `ch_names`, `nchan`, `sfreq`, `bads`, `dev_head_t`, `ctf_head_t`. Base class of [`Info`](/docs/api/core/info), used directly when the rest of the acquisition metadata is not available (e.g. realtime client streams, trimmed evoked files).
 
 ```cpp title="src/examples/ex_fiff_api/main.cpp"
-Raw raw((dir + "/sample_audvis_trunc_raw.fif").toStdString()); // reads the measurement info, raw data is read on demand
-const Info& info = raw.info;                                       // channels, sampling rate, bads, projectors, digitizer, transforms
+Raw raw = read_raw_fif((dir + "/sample_audvis_trunc_raw.fif").toStdString()).value(); // reads the measurement info, raw data is read on demand
+const Info& info = raw.info;                                                          // channels, sampling rate, bads, projectors, digitizer, transforms
 const ChannelInfo& first = info.chs[0];
 const RowVectorXi megPicks = info.pick_types(true, false, false, {}, info.bads); // good MEG channels
 ```
@@ -31,7 +31,7 @@ const RowVectorXi megPicks = info.pick_types(true, false, false, {}, info.bads);
 ```mermaid
 classDiagram
     InfoBase <|-- Info
-    click Info href "../../fiff/fiff-info/"
+    click Info href "../../core/info/"
 ```
 
 ---
@@ -63,12 +63,12 @@ Every member has value semantics, so the compiler-generated member-wise assignme
 
 **Parameters:**
 
-- **other** : *const [InfoBase](/docs/api/fiff/fiff-info-base) &*
+- **other** : *const [InfoBase](/docs/api/core/info-base) &*
   Object to assign from.
 
 **Returns:**
 
-- *[InfoBase](/docs/api/fiff/fiff-info-base) &* — reference to this object.
+- *[InfoBase](/docs/api/core/info-base) &* — reference to this object.
 
 ---
 
@@ -178,7 +178,7 @@ Pick desired channels from measurement info
 
 **Returns:**
 
-- *[InfoBase](/docs/api/fiff/fiff-info-base)* — Info modified according to sel.
+- *[InfoBase](/docs/api/core/info-base)* — [`Info`](/docs/api/core/info) modified according to sel.
 
 ---
 
@@ -252,28 +252,28 @@ Classifies channels by kind (FIFFV_MEG_CH, FIFFV_REF_MEG_CH, FIFFV_EEG_CH) and r
 
 **Parameters:**
 
-- **megp** : *std::vector&lt; [ChannelInfo](/docs/api/fiff/fiff-ch-info) &gt; &*
+- **megp** : *std::vector&lt; [ChannelInfo](/docs/api/core/channel-info) &gt; &*
   List of MEG channel info descriptors.
 
 - **nmegp** : *int &*
   Number of MEG channels found.
 
-- **meg_compp** : *std::vector&lt; [ChannelInfo](/docs/api/fiff/fiff-ch-info) &gt; &*
+- **meg_compp** : *std::vector&lt; [ChannelInfo](/docs/api/core/channel-info) &gt; &*
   List of MEG compensation (reference) channel info descriptors.
 
 - **nmeg_compp** : *int &*
   Number of compensation channels found.
 
-- **eegp** : *std::vector&lt; [ChannelInfo](/docs/api/fiff/fiff-ch-info) &gt; &*
+- **eegp** : *std::vector&lt; [ChannelInfo](/docs/api/core/channel-info) &gt; &*
   List of EEG channel info descriptors.
 
 - **neegp** : *int &*
   Number of EEG channels found.
 
-- **meg_head_t** : *[Transform](/docs/api/fiff/fiff-coord-trans) &*
+- **meg_head_t** : *[Transform](/docs/api/core/transform) &*
   Device-to-head coordinate transformation.
 
-- **idp** : *[FiffId](/docs/api/fiff/fiff-id) &*
+- **idp** : *[InfoId](/docs/api/core/info-id) &*
   Measurement ID.
 
 ---
@@ -331,24 +331,6 @@ Make a selector to pick desired channels from data
 
 ---
 
-### readBadChannelsFromFile(name, listOut)
-
-Read bad channel names from a plain text file (one name per line, '#' comments skipped).
-
-**Parameters:**
-
-- **name** : *const std::string &*
-  Path to the bad channel file (empty string is a no-op).
-
-- **listOut** : *StringList &*
-  The bad channel names read from the file.
-
-**Returns:**
-
-- *bool* — true on success, false on error.
-
----
-
 ## Example
 
 - Start here: [ex_fiff_api](../../examples/viz/ex_fiff_api.mdx) — FIFF library: measurement info, channels, digitizer, transforms, projectors, covariance, events, annotations, evoked sets and the low-level file structure.
@@ -362,7 +344,7 @@ Read bad channel names from a plain text file (one name per line, '#' comments s
 
 Restrict the forward solution to selected parcellation labels and localize dipole pairs with Powell RAP-MUSIC.
 
-````cpp title="src/examples/ex_roi_clustered_inverse_pwl_rap_music/main.cpp, line 566"
+````cpp title="src/examples/ex_roi_clustered_inverse_pwl_rap_music/main.cpp, line 567"
 t_SelectFwd = t_SelectFwd.pick_channels(pickedNames);
 picks = InfoBase::pick_channels(raw.info.ch_names, t_SelectFwd.info.ch_names);
 ````
@@ -371,7 +353,7 @@ picks = InfoBase::pick_channels(raw.info.ch_names, t_SelectFwd.info.ch_names);
 
 Localize dipole pairs in single trials of a raw recording with Powell RAP-MUSIC on a clustered forward solution.
 
-````cpp title="src/examples/ex_st_clustered_inverse_pwl_rap_music/main.cpp, line 546"
+````cpp title="src/examples/ex_st_clustered_inverse_pwl_rap_music/main.cpp, line 547"
 t_Fwd = t_Fwd.pick_channels(pickedNames);
 picks = InfoBase::pick_channels(raw.info.ch_names, t_Fwd.info.ch_names);
 ````

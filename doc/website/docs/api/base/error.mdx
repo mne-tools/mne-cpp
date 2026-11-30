@@ -19,10 +19,10 @@ Why a reader or writer failed; what() names the cause and the file.
 
 ```cpp title="src/examples/ex_fiff_api/main.cpp"
 const std::filesystem::path trans = (dir + "/all-trans.fif").toStdU16String();
-const Transform headToMri(trans, FIFFV_COORD_HEAD, FIFFV_COORD_MRI); // throws mne::Error if it is missing
-const Transform devHead = info.dev_head_t;                           // device -> head, from the measurement info
+const mne::Transform headToMri = read_trans(trans, FIFFV_COORD_HEAD, FIFFV_COORD_MRI).value(); // throws mne::Error if it is missing
+const mne::Transform devHead = info.dev_head_t;                                                // device -> head, from the measurement info
 float r[3] = {0.0f, 0.0f, 0.0f};
-Transform::apply_trans(r, devHead, true); // the device origin in head coordinates
+mne::Transform::apply_trans(r, devHead, true); // the device origin in head coordinates
 ```
 
 ### Inheritance
@@ -52,7 +52,7 @@ classDiagram
 
 Fit continuous HPI coils on raw data with SSP and write the head positions for comparison with MaxFilter.
 
-````cpp title="src/examples/ex_hpiFit/main.cpp, line 374"
+````cpp title="src/examples/ex_hpiFit/main.cpp, line 375"
         Log::info("Iteration {} Of {} Duration {} ms Error {} {} {} {} GoF {} {} {} {}", i, vecTime.size(), fTimer, hpiFitResult.errorDistances[0] * 1000, hpiFitResult.errorDistances[1] * 1000, hpiFitResult.errorDistances[2] * 1000, hpiFitResult.errorDistances[3] * 1000, hpiFitResult.GoF[0], hpiFitResult.GoF[1], hpiFitResult.GoF[2], hpiFitResult.GoF[3]);
     }
 }
@@ -63,7 +63,7 @@ Log::info("Iterations: {} Average GoF: {} % Average Error: {} mm Average Duratio
 
 Average a raw recording and compute an MNE, dSPM or sLORETA estimate with a parcellation-clustered forward solution.
 
-````cpp title="src/examples/ex_clustered_inverse_mne_raw/main.cpp, line 509"
+````cpp title="src/examples/ex_clustered_inverse_mne_raw/main.cpp, line 512"
         printf("Error while read events.\n");
         return 0;
     }
@@ -84,7 +84,7 @@ Average a raw recording and compute an MNE, dSPM or sLORETA estimate with a parc
 
 Average a raw recording and localize dipole pairs with Powell RAP-MUSIC on a parcellation-clustered forward solution.
 
-````cpp title="src/examples/ex_clustered_inverse_pwl_rap_music_raw/main.cpp, line 529"
+````cpp title="src/examples/ex_clustered_inverse_pwl_rap_music_raw/main.cpp, line 531"
         printf("Error while read events.\n");
         return 0;
     }

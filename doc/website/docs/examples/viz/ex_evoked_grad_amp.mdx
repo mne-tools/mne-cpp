@@ -44,18 +44,17 @@ The documented classes this example uses most:
 
 | Class | Library |
 |---|---|
-| [`EvokedSet`](../../api/fiff/fiff-evoked-set.mdx) | FIFF I/O |
-| [`Transform`](../../api/fiff/fiff-coord-trans.mdx) | FIFF I/O |
-| [`Evoked`](../../api/fiff/fiff-evoked.mdx) | FIFF I/O |
-| [`Info`](../../api/fiff/fiff-info.mdx) | FIFF I/O |
 | [`FigureWriter`](../../api/viz/figure-writer.mdx) | Visualization |
 | [`Font`](../../api/viz/font.mdx) | Visualization |
 | [`FontLibrary`](../../api/viz/font-library.mdx) | Visualization |
 | [`FontTextMetrics`](../../api/viz/font-text-metrics.mdx) | Visualization |
+| [`SensorFieldMapper`](../../api/viz/sensor-field-mapper.mdx) | Visualization |
+| [`SensorLayout`](../../api/viz/sensor-layout.mdx) | Visualization |
+| [`TopoInterpolatorOptions`](../../api/viz/topo-interpolator-options.mdx) | Visualization |
+| [`TopoMapFigure`](../../api/viz/topo-map-figure.mdx) | Visualization |
 
 ## Used in the API reference
 
-- [EvokedSet](../../api/fiff/fiff-evoked-set.mdx)
 - [SensorFieldMapper](../../api/viz/sensor-field-mapper.mdx)
 - [SensorLayout](../../api/viz/sensor-layout.mdx)
 - [TopoInterpolatorOptions](../../api/viz/topo-interpolator-options.mdx)
@@ -90,6 +89,7 @@ The documented classes this example uses most:
 #include <math.h>
 #include <mne/base/log.h>
 #include <mne/fiff/fiff.h>
+#include <mne/fiff/fiff_evoked_io.h>
 #include <mne/mne/mne.h>
 #include <mne/viz/brain/sensorfieldmapper.h>
 #include <mne/viz/figures/figure_writer.h>
@@ -175,7 +175,7 @@ void write_grad_amp_figure(const EvokedSet& set, const MatrixXi& pairs, int npai
     float radius = 0.0f;
     const Vector3f originHead = viz::SensorFieldMapper::fitSphereOrigin(info, &radius);
     float origin[3] = {originHead.x(), originHead.y(), originHead.z()};
-    Transform::apply_trans(origin, info.dev_head_t.inverted(), true);
+    mne::Transform::apply_trans(origin, info.dev_head_t.inverted(), true);
     const Vector3d center(origin[0], origin[1], 0.0);
 
     std::vector<viz::SensorLayout::Sensor> sensors;
@@ -250,7 +250,7 @@ int main(int argc, char* argv[])
     parser.process(a);
 
     //generate EvokedSet
-    EvokedSet p_EvokedSet(parser.value(evokedFileOption).toStdU16String());
+    EvokedSet p_EvokedSet = read_evokeds(parser.value(evokedFileOption).toStdU16String()).value();
 
     //mne_ex_evoked_grad_amp.m example
     fiff_int_t coil1, coil2;

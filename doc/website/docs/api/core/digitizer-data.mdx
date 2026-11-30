@@ -1,5 +1,5 @@
 ---
-id: fiff-digitizer-data
+id: digitizer-data
 title: "mne::DigitizerData"
 sidebar_label: DigitizerData
 sidebar_position: 19
@@ -7,7 +7,7 @@ sidebar_position: 19
 
 # DigitizerData
 
-**Namespace:** `mne` &nbsp;·&nbsp; **Library:** FIFF Library &nbsp;·&nbsp; **Source:** [`core/digitizer_data.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/core/digitizer_data.h)
+**Namespace:** `mne` &nbsp;·&nbsp; **Library:** Core Library &nbsp;·&nbsp; **Source:** [`core/digitizer_data.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/core/digitizer_data.h)
 
 `#include <mne/core/digitizer_data.h>`
 
@@ -17,7 +17,7 @@ class mne::DigitizerData
 
 Registration-ready digitization data: dig points, device→head transform and HPI fit metadata.
 
-Pairs a [`DigPointSet`](/docs/api/fiff/fiff-dig-point-set) with the [`Transform`](/docs/api/fiff/fiff-coord-trans) that maps it into the head frame, plus optional HPI goodness-of-fit values. Used by the coregistration GUI and by every downstream tool that needs a single self-contained record describing where a subject's head sat in the helmet for one measurement.
+Pairs a [`DigPointSet`](/docs/api/core/dig-point-set) with the [`Transform`](/docs/api/core/transform) that maps it into the head frame, plus optional HPI goodness-of-fit values. Used by the coregistration GUI and by every downstream tool that needs a single self-contained record describing where a subject's head sat in the helmet for one measurement.
 
 ```cpp title="src/examples/ex_fiff_api/main.cpp"
 DigitizerData digData;
@@ -34,17 +34,6 @@ digData.pick_cardinal_fiducials(); // LPA, nasion and RPA moved into MRI coordin
 ### DigitizerData()
 
 Constructs empty digitizer data.
-
----
-
-### DigitizerData(path)
-
-Reads the digitizer data of a FIFF file like `read()`; throws [`Error`](/docs/api/base/error) if it cannot.
-
-**Parameters:**
-
-- **path** : *const std::filesystem::path &*
-  The FIFF file.
 
 ---
 
@@ -68,23 +57,6 @@ Sets mri_fids to the cardinal points moved into MRI coordinates by head_mri_t_ad
 
 ---
 
-## Static Methods
-
-### read(path)
-
-Reads the digitizer data of a FIFF file: the points of its isotrak block in head coordinates, or of its MRI set in MRI coordinates.
-
-**Parameters:**
-
-- **path** : *const std::filesystem::path &*
-  The FIFF file.
-
-**Returns:**
-
-- *[Expected](/docs/api/base/expected)&lt; [DigitizerData](/docs/api/fiff/fiff-digitizer-data) &gt;* — The data, or why the file cannot be read: Io if it cannot be opened, NotFound if it holds no digitizer points.
-
----
-
 ## Example
 
 - Start here: [ex_fiff_api](../../examples/viz/ex_fiff_api.mdx) — FIFF library: measurement info, channels, digitizer, transforms, projectors, covariance, events, annotations, evoked sets and the low-level file structure.
@@ -98,7 +70,7 @@ Reads the digitizer data of a FIFF file: the points of its isotrak block in head
 
 FIFF library: measurement info, channels, digitizer, transforms, projectors, covariance, events, annotations, evoked sets and the low-level file structure.
 
-````cpp title="src/examples/ex_fiff_api/main.cpp, line 371"
+````cpp title="src/examples/ex_fiff_api/main.cpp, line 377"
 DigitizerData digData;
 digData.points = info.dig;
 digData.coord_frame = FIFFV_COORD_HEAD;
@@ -112,7 +84,7 @@ ok &= expect(digData.nfids() == 3 && (Map<Vector3f>(digData.mri_fids[0].r) - Vec
 
 Read a FIFF file from a memory buffer with a chosen byte order and summarise its contents.
 
-````cpp title="src/examples/ex_fiff_sniffer/main.cpp, line 433"
+````cpp title="src/examples/ex_fiff_sniffer/main.cpp, line 434"
     const DigitizerData& digData = *read;
     std::cout << "Digitizer data found.\n";
     std::cout << "Number of digitizer points: " << digData.points.size() << "\n";

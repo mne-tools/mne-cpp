@@ -1,0 +1,259 @@
+---
+id: evoked
+title: "mne::Evoked"
+sidebar_label: Evoked
+sidebar_position: 4
+---
+
+# Evoked
+
+**Namespace:** `mne` &nbsp;·&nbsp; **Library:** Core Library &nbsp;·&nbsp; **Source:** [`core/evoked.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/core/evoked.h)
+
+:::info[Python equivalent]
+`mne.Evoked` in MNE-Python.
+:::
+
+`#include <mne/core/evoked.h>`
+
+<Connections topics={["fiff-io", "epochs-averaging"]} context="api" current="Evoked" />
+
+```cpp
+class mne::Evoked
+```
+
+Single averaged evoked response: time axis, data, baseline, channel info and averaging metadata.
+
+Holds one `FIFFB_EVOKED` block: `times`, `data`, `first` / `last` sample indices, `baseline`, `kind`, `nave`, `comment` and the [`Info`](/docs/api/core/info) describing the channels. Use [`EvokedSet`](/docs/api/core/evoked-set) for recordings that contain multiple averaging conditions.
+
+```cpp title="src/examples/ex_fiff_api/main.cpp"
+EvokedSet evokedSet = read_evokeds((dir + "/sample_audvis-ave.fif").toStdU16String()).value(); // all conditions of an -ave.fif file
+const Evoked& leftAuditory = evokedSet.evoked[0];
+```
+
+---
+
+## Public Methods
+
+### Evoked()
+
+Constructs a fiff evoked data.
+
+---
+
+### Evoked(p_Evoked)
+
+Copy constructor.
+
+**Parameters:**
+
+- **p_Evoked** : *const Evoked &*
+  Fiff evoked data which should be copied.
+
+---
+
+### operator=(other)
+
+Copy assignment.
+
+Every member has value semantics, so the compiler-generated member-wise assignment is correct. It is declared explicitly because declaring a copy constructor and/or a destructor deprecates the implicitly generated one.
+
+**Parameters:**
+
+- **other** : *const [Evoked](/docs/api/core/evoked) &*
+  Object to assign from.
+
+**Returns:**
+
+- *[Evoked](/docs/api/core/evoked) &* — reference to this object.
+
+---
+
+### ~Evoked()
+
+Destroys the [`Evoked`](/docs/api/core/evoked).
+
+---
+
+### ch_names()
+
+Returns list of channel names stored in fiff info -&gt; this is to stay consistent with python.
+
+**Returns:**
+
+- *const StringList &* — List of channel names.
+
+---
+
+### clear()
+
+Initializes fiff evoked data.
+
+---
+
+### aspectKindToString()
+
+Provides the python [`Evoked`](/docs/api/core/evoked) string formatted aspect_kind, which is stored in kind: "average" &lt;-&gt; FIFFV_ASPECT_AVERAGE, "standard_error" &lt;-&gt; FIFFV_ASPECT_STD_ERR or "unknown".
+
+**Returns:**
+
+- *std::string* — string formatted aspect_kind.
+
+---
+
+### empty()
+
+Returns whether [`Evoked`](/docs/api/core/evoked) is empty.
+
+**Returns:**
+
+- *bool* — true if is empty, false otherwise.
+
+---
+
+### pick_channels(include, exclude)
+
+fiff_pick_channels_evoked
+
+Pick desired channels from evoked-response data
+
+**Parameters:**
+
+- **include** : *const StringList &*
+  - Channels to include (if empty, include all available).
+
+- **exclude** : *const StringList &*
+  - Channels to exclude (if empty, do not exclude any).
+
+**Returns:**
+
+- *[Evoked](/docs/api/core/evoked)* — the desired fiff evoked data.
+
+---
+
+### setInfo(p_info, applyProj)
+
+Set a new fiff measurement info.
+
+**Parameters:**
+
+- **p_info** : *const [Info](/docs/api/core/info) &*
+  [`Info`](/docs/api/core/info) to set.
+
+- **applyProj** : *bool*
+  Apply SSP projection vectors (optional, default = true).
+
+---
+
+### operator+=(newData)
+
+Inputs a new data set and recalculates the average.
+
+This function also iterates the nave parameter by one.
+
+**Parameters:**
+
+- **newData** : *const Eigen::MatrixXd &*
+  the new data set which is to be added to the current average.
+
+**Returns:**
+
+- *[Evoked](/docs/api/core/evoked) &* — the updated [`Evoked`](/docs/api/core/evoked).
+
+---
+
+### applyBaselineCorrection(p_baseline)
+
+Applies baseline correction to the evoked data.
+
+**Parameters:**
+
+- **p_baseline** : *std::pair&lt; float, float &gt; &*
+  time definition of the baseline in seconds [from, to].
+
+---
+
+## Static Methods
+
+### combine(evokeds, weights)
+
+Merges evoked data by weighted addition or subtraction (mne.combine_evoked).
+
+All data sets must have the same channels and time instants. The result carries the union of the bad channels, the weighted sum of the data, a comment such as "0.474 × A + 0.526 × B" and nave = 1 / sum(w_i^2 / nave_i), rounded to an integer as required by the FIFF format.
+
+**Parameters:**
+
+- **evokeds** : *const std::vector&lt; [Evoked](/docs/api/core/evoked) &gt; &*
+  The evoked data sets.
+
+- **weights** : *const Eigen::VectorXd &*
+  One weight per data set.
+
+**Returns:**
+
+- *[Evoked](/docs/api/core/evoked)* — The combined evoked data, or an empty [`Evoked`](/docs/api/core/evoked) if the inputs are inconsistent.
+
+---
+
+### combine(evokeds, weights)
+
+Merges evoked data with a predefined weighting strategy (weights="nave" or "equal").
+
+**Parameters:**
+
+- **evokeds** : *const std::vector&lt; [Evoked](/docs/api/core/evoked) &gt; &*
+  The evoked data sets.
+
+- **weights** : *CombineWeights*
+  The weighting strategy.
+
+**Returns:**
+
+- *[Evoked](/docs/api/core/evoked)* — The combined evoked data, or an empty [`Evoked`](/docs/api/core/evoked) if the inputs are inconsistent.
+
+---
+
+## Example
+
+- Start here: [ex_fiff_api](../../examples/viz/ex_fiff_api.mdx) — FIFF library: measurement info, channels, digitizer, transforms, projectors, covariance, events, annotations, evoked sets and the low-level file structure.
+- Full source: [`src/examples/ex_fiff_api/main.cpp`](https://github.com/mne-tools/mne-cpp/tree/staging/src/examples/ex_fiff_api/main.cpp)
+- Build target: `ex_fiff_api` (runs under CTest)
+- Data: [mne-cpp-test-data](https://github.com/mne-tools/mne-cpp-test-data)
+
+## Used in examples
+
+### [ex_connectivity](../../examples/connectivity/ex_connectivity.mdx)
+
+Sensor- or source-level functional connectivity of averaged MEG/EEG data with a selectable metric, shown as a 3D network.
+
+````cpp title="src/examples/ex_connectivity/connectivitysettingsmanager.h, line 272"
+    m_pEvokedSignalCoursePlot->setTitle(QString("Evoked signal for row %1").arg(QString::number(iRowNumber)));
+    m_pEvokedSignalCoursePlot->show();
+}
+````
+
+### [ex_clustered_inverse_pwl_rap_music_raw](../../examples/inv/ex_clustered_inverse_pwl_rap_music_raw.mdx)
+
+Average a raw recording and localize dipole pairs with Powell RAP-MUSIC on a parcellation-clustered forward solution.
+
+````cpp title="src/examples/ex_clustered_inverse_pwl_rap_music_raw/main.cpp, line 673"
+Evoked evoked = data.average(raw.info, tmin * raw.info.sfreq, floor(tmax * raw.info.sfreq + 0.5), vecSel);
+````
+
+### [ex_clustered_inverse_rap_music_raw](../../examples/inv/ex_clustered_inverse_rap_music_raw.mdx)
+
+Average a raw recording and localize dipole pairs with RAP-MUSIC on a parcellation-clustered forward solution.
+
+````cpp title="src/examples/ex_clustered_inverse_rap_music_raw/main.cpp, line 668"
+Evoked evoked = data.average(raw.info, tmin * raw.info.sfreq, floor(tmax * raw.info.sfreq + 0.5), vecSel);
+````
+
+Also used in [ex_disp_3D](../../examples/viz_qt/ex_disp_3D.mdx), [ex_fiff_api](../../examples/viz/ex_fiff_api.mdx), [ex_inv_beamformer](../../examples/inv/ex_inv_beamformer.mdx), [ex_inverse_pwl_rap_music](../../examples/inv/ex_inverse_pwl_rap_music.mdx), [ex_inverse_rap_music](../../examples/inv/ex_inverse_rap_music.mdx), [ex_mne_api](../../examples/viz/ex_mne_api.mdx), [ex_clustered_inverse_mne](../../examples/inv/ex_clustered_inverse_mne.mdx), [ex_clustered_inverse_mne_raw](../../examples/inv/ex_clustered_inverse_mne_raw.mdx), [ex_connectivity_comparison](../../examples/connectivity/ex_connectivity_comparison.mdx), [ex_dsp_rt](../../examples/dsp/ex_dsp_rt.mdx), [ex_fiff_sniffer](../../examples/fiff/ex_fiff_sniffer.mdx), [ex_fiff_structure](../../examples/viz/ex_fiff_structure.mdx), [ex_histogram](../../examples/inv/ex_histogram.mdx), [ex_inv_api](../../examples/inv/ex_inv_api.mdx), [ex_inv_dipole_fit](../../examples/inv/ex_inv_dipole_fit.mdx), [ex_inverse_cmne](../../examples/inv/ex_inverse_cmne.mdx), [ex_inverse_mne](../../examples/inv/ex_inverse_mne.mdx), [ex_inverse_mne_raw](../../examples/inv/ex_inverse_mne_raw.mdx), [ex_make_inverse_operator](../../examples/inv/ex_make_inverse_operator.mdx).
+
+## Authors of this file
+
+- Christoph Dinh &lt;christoph.dinh@mne-cpp.org&gt;
+- Matti Hamalainen &lt;msh@nmr.mgh.harvard.edu&gt;
+- Florian Schlembach &lt;fschlembach@web.de&gt;
+- Lorenz Esch &lt;lorenz.esch@tu-ilmenau.de&gt;
+- Gabriel Motta &lt;gabrielbenmotta@gmail.com&gt;
+- Juan GPC &lt;jgarciaprieto@mgh.harvard.edu&gt;

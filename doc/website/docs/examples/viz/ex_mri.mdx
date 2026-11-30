@@ -12,7 +12,7 @@ MRI library: MGH/MGZ and NIfTI volumes, voxel/RAS transforms, slicing and COR se
 
 <ExampleFacts name="ex_mri" />
 
-**Libraries:** [Visualization](../../api/viz/index.mdx), [MRI](../../api/mri/index.mdx), [FIFF I/O](../../api/fiff/index.mdx)
+**Libraries:** [Visualization](../../api/viz/index.mdx), [MRI](../../api/mri/index.mdx), [Data Model](../../api/core/index.mdx)
 
 ## What it demonstrates
 
@@ -50,9 +50,9 @@ The documented classes this example uses most:
 | [`MriVolData`](../../api/mri/mri-vol-data.mdx) | MRI |
 | [`Color`](../../api/viz/color.mdx) | Visualization |
 | [`MriSliceImage`](../../api/mri/mri-slice-image.mdx) | MRI |
-| [`Transform`](../../api/fiff/fiff-coord-trans.mdx) | FIFF I/O |
 | [`FigureWriter`](../../api/viz/figure-writer.mdx) | Visualization |
 | [`Font`](../../api/viz/font.mdx) | Visualization |
+| [`MriMghIO`](../../api/mri/mri-mgh-io.mdx) | MRI |
 
 ## Used in the API reference
 
@@ -305,7 +305,7 @@ int main(int argc, char* argv[])
 
     //! [mri_mgh_io_read]
     MriVolData mgh;
-    std::vector<Transform> extraTransforms; // e.g. Talairach, if the footer names one
+    std::vector<mne::Transform> extraTransforms; // e.g. Talairach, if the footer names one
     MriMghIO::read((dataDir + "/gradient.mgz").toStdString(), mgh, extraTransforms);
     const Matrix4f vox2ras = mgh.computeVox2Ras();            // scanner RAS, metres
     const std::vector<float> voxels = mgh.voxelDataAsFloat(); // x fastest
@@ -372,7 +372,7 @@ int main(int argc, char* argv[])
             cursor(i) = 0.001f * cursorValues[i].toFloat();
         }
         MriVolData t1;
-        std::vector<Transform> t1Transforms;
+        std::vector<mne::Transform> t1Transforms;
         if (QFile::exists(parser.value(t1Option)) && MriMghIO::read(parser.value(t1Option).toStdString(), t1, t1Transforms) && t1.isValid()) {
             write_slice_figure(t1.voxelDataAsFloat(), t1.dims(), t1.computeVox2RasTkr(), cursor, QFileInfo(parser.value(t1Option)).fileName().toStdString(), "surface RAS");
         } else {

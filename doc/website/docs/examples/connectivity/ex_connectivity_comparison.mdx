@@ -12,7 +12,7 @@ Compare connectivity metrics side by side on the same averaged sensor- or source
 
 <ExampleFacts name="ex_connectivity_comparison" />
 
-**Libraries:** [Connectivity](../../api/connectivity/index.mdx), [Inverse](../../api/inv/index.mdx), [Visualization (Qt)](../../api/viz-qt/index.mdx), [Visualization](../../api/viz/index.mdx), [FreeSurfer](../../api/fs/index.mdx), [MNE Core](../../api/mne/index.mdx), [FIFF I/O](../../api/fiff/index.mdx), [Base](../../api/base/index.mdx)
+**Libraries:** [Connectivity](../../api/connectivity/index.mdx), [Inverse](../../api/inv/index.mdx), [Visualization (Qt)](../../api/viz-qt/index.mdx), [Visualization](../../api/viz/index.mdx), [FreeSurfer](../../api/fs/index.mdx), [MNE Core](../../api/mne/index.mdx), [FIFF I/O](../../api/fiff/index.mdx), [Data Model](../../api/core/index.mdx), [Base](../../api/base/index.mdx)
 
 ## What it demonstrates
 
@@ -130,6 +130,7 @@ The documented classes this example uses most:
 #include <mne/inv/minimum_norm/inv_minimum_norm.h>
 #include <mne/base/log.h>
 #include <mne/core/events.h>
+#include <mne/fiff/fiff_events_io.h>
 #include <mne/viz/backends/qt/kit/panelwidget.h>
 #include <mne/viz/panels/connectivity_panel.h>
 #include <mne/viz/brain/brain_snapshot.h>
@@ -140,6 +141,8 @@ The documented classes this example uses most:
 #include <mne/viz/figures/font_library.h>
 #include <mne/viz/figures/font_text_metrics.h>
 #include <mne/viz/figures/image_plot.h>
+#include <mne/fiff/fiff_raw_io.h>
+#include <mne/fiff/fiff_cov_io.h>
 
 //=============================================================================================================
 // QT INCLUDES
@@ -193,7 +196,7 @@ namespace
  */
 void place(DisplayList& figure, const DisplayList& panel, double x, double y)
 {
-    const mne::viz::Transform shift = mne::viz::Transform::translation(x, y);
+    const mne::viz::Affine2D shift = mne::viz::Affine2D::translation(x, y);
     figure.commands.reserve(figure.commands.size() + panel.commands.size());
     for (Command command : panel.commands) {
         command.transform = command.transform * shift;
@@ -438,7 +441,7 @@ int main(int argc, char* argv[])
     FsSurfaceSet tSurfSetInflated(sSubj.toStdString(), 2, "inflated", sSubjDir.toStdU16String());
     FsAnnotationSet tAnnotSet(sSubj.toStdString(), 2, sAnnotType.toStdString(), sSubjDir.toStdU16String());
 
-    Covariance noise_cov(sCov.toStdString());
+    Covariance noise_cov = read_cov(sCov.toStdString()).value();
 
     bool keep_comp = false;
     fiff_int_t dest_comp = 0;
@@ -446,7 +449,7 @@ int main(int argc, char* argv[])
     ConnectivitySettings conSettings;
 
     // Create sensor level data
-    Raw raw(sRaw.toStdString());
+    Raw raw = read_raw_fif(sRaw.toStdString()).value();
 
     // Select bad channels
     //raw.info.bads << "MEG 2412" << "MEG 2413";
@@ -476,8 +479,8 @@ int main(int argc, char* argv[])
     data.applyBaselineCorrection(pair);
 
     Evoked evoked = data.average(raw.info,
-                                     fTMin,
-                                     fTMax);
+                                 fTMin,
+                                 fTMax);
     InvSourceEstimate sourceEstimateEvoked;
 
     StringList exclude = raw.info.bads;

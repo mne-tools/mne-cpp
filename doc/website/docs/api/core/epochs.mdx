@@ -1,5 +1,5 @@
 ---
-id: fiff-epochs
+id: epochs
 title: "mne::Epochs"
 sidebar_label: Epochs
 sidebar_position: 5
@@ -7,7 +7,7 @@ sidebar_position: 5
 
 # Epochs
 
-**Namespace:** `mne` &nbsp;·&nbsp; **Library:** FIFF Library &nbsp;·&nbsp; **Source:** [`core/epochs.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/core/epochs.h)
+**Namespace:** `mne` &nbsp;·&nbsp; **Library:** Core Library &nbsp;·&nbsp; **Source:** [`core/epochs.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/core/epochs.h)
 
 :::info[Python equivalent]
 `mne.Epochs` in MNE-Python.
@@ -24,7 +24,7 @@ Static helpers that cut continuous data into fixed-length epochs, concatenate an
 Stateless; operates on data matrices. Counterpart of `mne.make_fixed_length_epochs` and `mne.concatenate_epochs` in MNE-Python.
 
 ```cpp title="src/examples/ex_fiff_structure/main.cpp"
-Raw raw(rawPath.toStdString());
+Raw raw = read_raw_fif(rawPath.toStdString()).value();
 MatrixXd data;
 MatrixXd times;
 ok &= raw.read_raw_segment(data, times); // all 6007 samples
@@ -62,7 +62,7 @@ Segments the data matrix into non-overlapping (or overlapping) epochs of the spe
 
 **Returns:**
 
-- *std::vector&lt; [EpochData](/docs/api/fiff/fiff-epoch-data) &gt;* — List of epoch data structures.
+- *std::vector&lt; [EpochData](/docs/api/core/epoch-data) &gt;* — List of epoch data structures.
 
 ---
 
@@ -72,12 +72,12 @@ Concatenate multiple epoch sets into a single list.
 
 **Parameters:**
 
-- **epochSets** : *const std::vector&lt; std::vector&lt; [EpochData](/docs/api/fiff/fiff-epoch-data) &gt; &gt; &*
+- **epochSets** : *const std::vector&lt; std::vector&lt; [EpochData](/docs/api/core/epoch-data) &gt; &gt; &*
   List of epoch sets to concatenate.
 
 **Returns:**
 
-- *std::vector&lt; [EpochData](/docs/api/fiff/fiff-epoch-data) &gt;* — Combined list of all epochs.
+- *std::vector&lt; [EpochData](/docs/api/core/epoch-data) &gt;* — Combined list of all epochs.
 
 ---
 
@@ -85,11 +85,11 @@ Concatenate multiple epoch sets into a single list.
 
 Compute the average (evoked response) across epochs.
 
-All epochs must have the same dimensions. Returns a [`Evoked`](/docs/api/fiff/fiff-evoked) with data, nave, times, and aspect_kind populated.
+All epochs must have the same dimensions. Returns an [`Evoked`](/docs/api/core/evoked) with data, nave, times, and aspect_kind populated.
 
 **Parameters:**
 
-- **epochs** : *const std::vector&lt; [EpochData](/docs/api/fiff/fiff-epoch-data) &gt; &*
+- **epochs** : *const std::vector&lt; [EpochData](/docs/api/core/epoch-data) &gt; &*
   List of epochs.
 
 - **dSFreq** : *double*
@@ -100,7 +100,7 @@ All epochs must have the same dimensions. Returns a [`Evoked`](/docs/api/fiff/fi
 
 **Returns:**
 
-- *[Evoked](/docs/api/fiff/fiff-evoked)* — [`Evoked`](/docs/api/fiff/fiff-evoked) with averaged data and metadata.
+- *[Evoked](/docs/api/core/evoked)* — [`Evoked`](/docs/api/core/evoked) with averaged data and metadata.
 
 ---
 
@@ -112,7 +112,7 @@ Convenience method to get a list of data matrices from epoch structures, suitabl
 
 **Parameters:**
 
-- **epochs** : *const std::vector&lt; [EpochData](/docs/api/fiff/fiff-epoch-data) &gt; &*
+- **epochs** : *const std::vector&lt; [EpochData](/docs/api/core/epoch-data) &gt; &*
   List of epoch data.
 
 **Returns:**
@@ -130,11 +130,24 @@ Convenience method to get a list of data matrices from epoch structures, suitabl
 
 ## Used in examples
 
+### [ex_mne_api](../../examples/viz/ex_mne_api.mdx)
+
+MNE library: BEM surfaces, surface projection, ICP, source spaces and epochs.
+
+````cpp title="src/examples/ex_mne_api/main.cpp, line 420"
+// mne.Epochs(event_id=1, tmin=-0.1, tmax=0.3, baseline=None, proj=False): 6 epochs of 376 x 121, MEG 0113 first sample -7.5857e-15
+ok &= expect(epochs.size() == 6 && firstEpoch.eventSample == 14385 && firstEpoch.epoch.rows() == 376 && firstEpoch.epoch.cols() == 121 && near(firstEpoch.epoch(0, 0), -7.585747577225703e-15, 1e-6) && near(firstEpoch.epoch.topRows(306).norm(), 7.05600718833613e-13, 1e-6),
+             "MNEEpochDataList/MNEEpochData: 6 epochs of event 1 match mne.Epochs");
+// mne Epochs.average(): |MEG| = 6.0801e-13 over 6 epochs, times from -99.898 to 299.693 ms with 0 at sample 30
+ok &= expect(evoked.nave == 6 && near(evoked.data.topRows(306).norm(), 6.080119131626428e-13, 1e-6) && evoked.times.size() == 121 && near(evoked.times[0], -0.09989760657919393, 1e-6) && near(evoked.times[120], 0.2996928197375818, 1e-6) && evoked.times[30] == 0.0f,
+             "MNEEpochDataList::average matches mne Epochs.average");
+````
+
 ### [ex_fiff_structure](../../examples/viz/ex_fiff_structure.mdx)
 
 FIFF library: fixed-length epochs, CTF compensation, the file directory and raw buffers, and handing recordings to another application.
 
-````cpp title="src/examples/ex_fiff_structure/main.cpp, line 104"
+````cpp title="src/examples/ex_fiff_structure/main.cpp, line 105"
 MatrixXd times;
 ok &= raw.read_raw_segment(data, times); // all 6007 samples
 const double sfreq = raw.info.sfreq;

@@ -12,7 +12,7 @@ MNE library: BEM surfaces, surface projection, ICP, source spaces and epochs.
 
 <ExampleFacts name="ex_mne_api" />
 
-**Libraries:** [Visualization](../../api/viz/index.mdx), [FreeSurfer](../../api/fs/index.mdx), [MNE Core](../../api/mne/index.mdx), [FIFF I/O](../../api/fiff/index.mdx), [Base](../../api/base/index.mdx)
+**Libraries:** [Visualization](../../api/viz/index.mdx), [FreeSurfer](../../api/fs/index.mdx), [MNE Core](../../api/mne/index.mdx), [FIFF I/O](../../api/fiff/index.mdx), [Data Model](../../api/core/index.mdx), [Base](../../api/base/index.mdx)
 
 ## What it demonstrates
 
@@ -49,19 +49,21 @@ The documented classes this example uses most:
 | [`MNESourceSpace`](../../api/mne/mne-source-space.mdx) | MNE Core |
 | [`MNEEpochDataList`](../../api/mne/mne-epoch-data-list.mdx) | MNE Core |
 | [`MNERawData`](../../api/mne/mne-raw-data.mdx) | MNE Core |
-| [`Transform`](../../api/fiff/fiff-coord-trans.mdx) | FIFF I/O |
 | [`MNEBemSurface`](../../api/mne/mne-bem-surface.mdx) | MNE Core |
 | [`MNECTFCompDataSet`](../../api/mne/mnectf-comp-data-set.mdx) | MNE Core |
-| [`Projection`](../../api/fiff/fiff-proj.mdx) | FIFF I/O |
+| [`Transform`](../../api/core/transform.mdx) | Data Model |
+| [`Epochs`](../../api/core/epochs.mdx) | Data Model |
 
 ## Used in the API reference
 
-- [AverageCategory](../../api/fiff/average-category.mdx)
-- [AverageDescription](../../api/fiff/average-description.mdx)
-- [Transform](../../api/fiff/fiff-coord-trans.mdx)
-- [Events](../../api/fiff/fiff-events.mdx)
-- [Projection](../../api/fiff/fiff-proj.mdx)
-- [RejectionParams](../../api/fiff/rejection-params.mdx)
+- [AverageCategory](../../api/core/average-category.mdx)
+- [AverageDescription](../../api/core/average-description.mdx)
+- [Epochs](../../api/core/epochs.mdx)
+- [Events](../../api/core/events.mdx)
+- [EvokedSet](../../api/core/evoked-set.mdx)
+- [Projection](../../api/core/projection.mdx)
+- [RejectionParams](../../api/core/rejection-params.mdx)
+- [Transform](../../api/core/transform.mdx)
 - [FsSurface](../../api/fs/fs-surface.mdx)
 - [ArtifactRejectionData](../../api/mne/artifact-rejection-data.mdx)
 - [CovDefinition](../../api/mne/cov-definition.mdx)
@@ -149,6 +151,7 @@ The documented classes this example uses most:
 #include <mne/core/transform.h>
 #include <mne/core/covariance.h>
 #include <mne/core/events.h>
+#include <mne/fiff/fiff_events_io.h>
 #include <mne/core/projection.h>
 #include <mne/core/evoked.h>
 #include <mne/core/evoked_set.h>
@@ -200,6 +203,9 @@ The documented classes this example uses most:
 #include <mne/viz/figures/font_library.h>
 #include <mne/viz/figures/font_text_metrics.h>
 #include <mne/viz/figures/line_chart.h>
+#include <mne/fiff/fiff_trans_io.h>
+#include <mne/fiff/fiff_evoked_io.h>
+#include <mne/fiff/fiff_raw_io.h>
 
 //=============================================================================================================
 // QT INCLUDES
@@ -269,7 +275,7 @@ bool near(double value, double expected, double relTol)
  */
 void place(viz::DisplayList& figure, const viz::DisplayList& part, double x, double y)
 {
-    const viz::Transform shift{1.0, 0.0, 0.0, 1.0, x, y};
+    const viz::Affine2D shift{1.0, 0.0, 0.0, 1.0, x, y};
     const viz::Clip bounds{viz::Rect{0.0, 0.0, part.width, part.height}, shift};
     figure.commands.reserve(figure.commands.size() + part.commands.size());
     for (viz::Command command : part.commands) {
@@ -363,12 +369,12 @@ void write_source_space_figure(const MNEBemSurface& skull, const MNESourceSpaces
  * @param[in] trueRot   The rotation the points were moved by.
  * @param[in] trueMove  The translation the points were moved by.
  */
-void write_icp_figure(const std::shared_ptr<MNEProjectToSurface>& surface, const MatrixXf& points, const Transform& start, const Matrix3f& trueRot,
+void write_icp_figure(const std::shared_ptr<MNEProjectToSurface>& surface, const MatrixXf& points, const mne::Transform& start, const Matrix3f& trueRot,
                       const Vector3f& trueMove)
 {
     std::vector<double> iterations;
     std::array<std::vector<double>, 3> curves; // RMS distance (mm), rotation error (deg), translation error (mm)
-    Transform trans = start;
+    mne::Transform trans = start;
     const Log::Level previous = Log::set_level(Log::Level::Critical); // one message per iteration otherwise
     constexpr int kMaxIterations = 100;
     for (int iteration = 0; iteration <= kMaxIterations; ++iteration) {
@@ -481,7 +487,7 @@ int main(int argc, char* argv[])
     MatrixXf mriPoints(3, 3);
     mriPoints << innerSkull.rr.row(0), innerSkull.rr.row(20), innerSkull.rr.row(40);
     fitMatchedPoints(headShape.topRows(3), mriPoints, start);
-    Transform headToMri(FIFFV_COORD_HEAD, FIFFV_COORD_MRI, start);
+    mne::Transform headToMri(FIFFV_COORD_HEAD, FIFFV_COORD_MRI, start);
     // 2. Drop head shape points further than 10 mm from the surface, then refine with ICP
     auto surface = std::make_shared<MNEProjectToSurface>(innerSkull);
     VectorXi take;
@@ -517,7 +523,7 @@ int main(int argc, char* argv[])
     // Drop sources outside the inner skull or closer than 5 mm to it (mne make_forward_solution(mindist=5))
     std::vector<std::unique_ptr<MNESourceSpace>> spaces;
     MNESourceSpace::read_source_spaces(srcPath.toStdU16String(), spaces);
-    const Transform mriHeadT((data + "/MEG/sample/all-trans.fif").toStdU16String(), FIFFV_COORD_MRI, FIFFV_COORD_HEAD);
+    const mne::Transform mriHeadT = read_trans((data + "/MEG/sample/all-trans.fif").toStdU16String(), FIFFV_COORD_MRI, FIFFV_COORD_HEAD).value();
     MNESourceSpace::filter_source_spaces(0.005f, (data + "/subjects/sample/bem/sample-5120-bem.fif").toStdU16String(), mriHeadT, spaces, nullptr, true);
     //! [mne_source_space_filter]
     // mne.source_space._source_space._filter_source_spaces(inner skull, limit=5.0): 3732 and 3766 sources left
@@ -526,12 +532,12 @@ int main(int argc, char* argv[])
 
     if (viz::FigureWriter::enabled()) {
         write_source_space_figure(innerSkull, src, spaces);
-        write_icp_figure(surface, kept, Transform(FIFFV_COORD_HEAD, FIFFV_COORD_MRI, Matrix4f::Identity()), trueRot, trueMove);
+        write_icp_figure(surface, kept, mne::Transform(FIFFV_COORD_HEAD, FIFFV_COORD_MRI, Matrix4f::Identity()), trueRot, trueMove);
     }
 
     //! [mne_epoch_data_list_usage]
     QFile rawFile(data + "/MEG/sample/sample_audvis_trunc_raw.fif");
-    const Raw raw((data + "/MEG/sample/sample_audvis_trunc_raw.fif").toStdString());
+    const Raw raw = read_raw_fif((data + "/MEG/sample/sample_audvis_trunc_raw.fif").toStdString()).value();
     const Events events = Events::find_events(raw).value(); // rising edges on STI 014
     // Epochs of event 1 from -100 to 300 ms, no rejection
     MNEEpochDataList epochs = MNEEpochDataList::readEpochs(raw, events.events, -0.1f, 0.3f, 1, {});
@@ -609,7 +615,7 @@ int main(int argc, char* argv[])
     //! [mne_cov_matrix_usage]
     // Whiten one time point of the evoked response with the projected noise covariance
     QFile aveFile(data + "/MEG/sample/sample_audvis-ave.fif");
-    Evoked ave((data + "/MEG/sample/sample_audvis-ave.fif").toStdU16String(), 0, {}, false);
+    Evoked ave = read_evoked((data + "/MEG/sample/sample_audvis-ave.fif").toStdU16String(), 0, {}, false).value();
     StringList megNames; // the 305 good MEG channels
     for (const std::string& name : ave.info.ch_names) {
         if (name.starts_with("MEG") && !std::ranges::contains(ave.info.bads, name)) {
@@ -700,7 +706,7 @@ int main(int argc, char* argv[])
     covariance->rej.megGradReject = covariance->rej.megMagReject = covariance->rej.eogReject = 0.0f; // EEG limit only
     const CovDefinition& preStim = covariance->defs.front();
     const Covariance noiseCov = Covariance::compute_from_epochs(raw, events.events, {1, 2}, preStim.tmin, preStim.tmax, preStim.bmin, preStim.bmax, preStim.doBaseline,
-                                                          covariance->removeSampleMean, preStim.ignore, preStim.delay, &covariance->rej);
+                                                                covariance->removeSampleMean, preStim.ignore, preStim.delay, &covariance->rej);
     //! [mne_cov_description_usage]
     // mne.compute_covariance(mne.Epochs(event_id=[1, 2], tmin=-0.2, tmax=0, baseline=None, reject=dict(eeg=14.23e-9)),
     // keep_sample_mean=False, rank="full"): 6 of 12 epochs kept, nfree 365, C[EEG001, EEG001] = 8.784207369943824e-18
@@ -731,7 +737,7 @@ int main(int argc, char* argv[])
                  "MNESssData: Maxwell filter parameters like info['proc_history'] of the fixture");
 
     const std::filesystem::path eveName = tmp.filePath("audvis-eve.fif").toStdU16String();
-    const bool eventsWritten = events.write_fif(eveName).has_value();
+    const bool eventsWritten = write_events_fif(eveName, events).has_value();
     const MatrixXi eventsBack = read_events(eveName).value().events;
     std::vector<Projection> projs = raw.info.projs; // stored inactive in the raw file
     Projection::activate_projs(projs);

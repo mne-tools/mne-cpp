@@ -1,0 +1,108 @@
+---
+id: raw-source
+title: "mne::RawSource"
+sidebar_label: RawSource
+sidebar_position: 42
+---
+
+# RawSource
+
+**Namespace:** `mne` &nbsp;·&nbsp; **Library:** Core Library &nbsp;·&nbsp; **Source:** [`core/raw.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/core/raw.h)
+
+`#include <mne/core/raw.h>`
+
+```cpp
+class mne::RawSource
+```
+
+Where a [`Raw`](/docs/api/core/raw) reads its samples from: the file format that holds them.
+
+A reader of a file format (FIFF, ...) gives the raw data a source that knows where each sample is stored, so segments are read on demand rather than loaded at once.
+
+### Inheritance
+
+```mermaid
+classDiagram
+    RawSource <|-- FiffRawSource
+    click FiffRawSource href "../../fiff/fiff-raw-source/"
+```
+
+---
+
+## Public Methods
+
+### ~RawSource()
+
+---
+
+### read_segment(raw, data, times, multSegment, from, to, sel, do_debug)
+
+Reads a segment of the recording, calibrated, compensated and projected as the raw data prescribes.
+
+**Parameters:**
+
+- **raw** : *const [Raw](/docs/api/core/raw) &*
+  The raw data: its measurement info, sample range, calibrations, projector and compensator.
+
+- **data** : *Eigen::MatrixXd &*
+  The data matrix (channels x samples).
+
+- **times** : *Eigen::MatrixXd &*
+  The time values corresponding to the samples.
+
+- **multSegment** : *Eigen::SparseMatrix&lt; double &gt; &*
+  The multiplication matrix used (compensator, projection, calibration).
+
+- **from** : *std::int32_t*
+  First sample to include; -1 for the first sample of the data.
+
+- **to** : *std::int32_t*
+  Last sample to include; -1 for the last sample of the data.
+
+- **sel** : *const Eigen::RowVectorXi &*
+  Channel selection; empty for all channels.
+
+- **do_debug** : *bool*
+  Print diagnostic output while reading.
+
+**Returns:**
+
+- *bool* — Whether the segment could be read.
+
+---
+
+## Example
+
+No example of its own: Interface a file format implements to give Raw its samples; callers read segments through Raw::read_raw_segment().
+
+It is exercised by:
+
+````cpp title="src/examples/ex_read_raw/main.cpp"
+//
+//   Read a data segment
+//   times output argument is optional
+//
+bool readSuccessful = false;
+MatrixXd data;
+MatrixXd times;
+if (in_samples)
+    readSuccessful = raw.read_raw_segment(data, times, (qint32)from, (qint32)to, picks);
+else
+    readSuccessful = raw.read_raw_segment_times(data, times, from, to, picks);
+
+if (!readSuccessful) {
+    Log::warning("Could not read raw segment.\n");
+    return -1;
+}
+````
+
+From [ex_read_raw](../../examples/mne/ex_read_raw.mdx).
+
+## Authors of this file
+
+- Matti Hamalainen &lt;msh@nmr.mgh.harvard.edu&gt;
+- Christoph Dinh &lt;christoph.dinh@mne-cpp.org&gt;
+- Christof Pieloth &lt;pieloth@labp.htwk-leipzig.de&gt;
+- Lorenz Esch &lt;lorenz.esch@tu-ilmenau.de&gt;
+- Gabriel Motta &lt;gabrielbenmotta@gmail.com&gt;
+- Juan GPC &lt;jgarciaprieto@mgh.harvard.edu&gt;

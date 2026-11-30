@@ -106,7 +106,7 @@ Create a synthetic source time course from custom waveforms.
 ### simulateEvoked(fwd, stc, info, noiseCov, nave, seed)
 
 ```cpp
-[Evoked](/docs/api/fiff/fiff-evoked) simulateEvoked(const [MNEForwardSolution](/docs/api/mne/mne-forward-solution) & fwd, const [InvSourceEstimate](/docs/api/inv/inv-source-estimate) & stc, const [Info](/docs/api/fiff/fiff-info) & info, const [Covariance](/docs/api/fiff/fiff-cov) & noiseCov, int nave, int seed);
+[Evoked](/docs/api/core/evoked) simulateEvoked(const [MNEForwardSolution](/docs/api/mne/mne-forward-solution) & fwd, const [InvSourceEstimate](/docs/api/inv/inv-source-estimate) & stc, const [Info](/docs/api/core/info) & info, const [Covariance](/docs/api/core/covariance) & noiseCov, int nave, int seed);
 ```
 
 [Simulate](/docs/api/dsp/simulate) evoked data from a source estimate and forward model.
@@ -123,10 +123,10 @@ Equivalent to MNE-Python's mne.simulation.simulate_evoked().
 - **stc** : *const [InvSourceEstimate](/docs/api/inv/inv-source-estimate) &*
   Source time course.
 
-- **info** : *const [Info](/docs/api/fiff/fiff-info) &*
+- **info** : *const [Info](/docs/api/core/info) &*
   Measurement info (for output channel info).
 
-- **noiseCov** : *const [Covariance](/docs/api/fiff/fiff-cov) &*
+- **noiseCov** : *const [Covariance](/docs/api/core/covariance) &*
   Noise covariance for additive noise (optional).
 
 - **nave** : *int*
@@ -137,14 +137,14 @@ Equivalent to MNE-Python's mne.simulation.simulate_evoked().
 
 **Returns:**
 
-- *[Evoked](/docs/api/fiff/fiff-evoked)* — Simulated evoked data.
+- *[Evoked](/docs/api/core/evoked)* — Simulated evoked data.
 
 ---
 
 ### simulateEvokedNoiseless(fwd, stc, info)
 
 ```cpp
-[Evoked](/docs/api/fiff/fiff-evoked) simulateEvokedNoiseless(const [MNEForwardSolution](/docs/api/mne/mne-forward-solution) & fwd, const [InvSourceEstimate](/docs/api/inv/inv-source-estimate) & stc, const [Info](/docs/api/fiff/fiff-info) & info);
+[Evoked](/docs/api/core/evoked) simulateEvokedNoiseless(const [MNEForwardSolution](/docs/api/mne/mne-forward-solution) & fwd, const [InvSourceEstimate](/docs/api/inv/inv-source-estimate) & stc, const [Info](/docs/api/core/info) & info);
 ```
 
 [Simulate](/docs/api/dsp/simulate) evoked data without noise.
@@ -159,12 +159,12 @@ Projects the source estimate through the forward model (no noise added); `mne::a
 - **stc** : *const [InvSourceEstimate](/docs/api/inv/inv-source-estimate) &*
   Source time course.
 
-- **info** : *const [Info](/docs/api/fiff/fiff-info) &*
+- **info** : *const [Info](/docs/api/core/info) &*
   Measurement info.
 
 **Returns:**
 
-- *[Evoked](/docs/api/fiff/fiff-evoked)* — Simulated noiseless evoked data.
+- *[Evoked](/docs/api/core/evoked)* — Simulated noiseless evoked data.
 
 ---
 

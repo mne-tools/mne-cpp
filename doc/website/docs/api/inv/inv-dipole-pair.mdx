@@ -49,7 +49,7 @@ pwlRap.calculateInverse(measured, powellPairs);
 
 Inverse library: LCMV and DICS beamformers and the RAP-MUSIC family of dipole scanners.
 
-````cpp title="src/examples/ex_inv_beamformer/main.cpp, line 99"
+````cpp title="src/examples/ex_inv_beamformer/main.cpp, line 101"
 bool isPair(const InvDipolePair<double>& pair, int a, int b)
 {
     return std::min(pair.m_iIdx1, pair.m_iIdx2) == std::min(a, b) && std::max(pair.m_iIdx1, pair.m_iIdx2) == std::max(a, b);
@@ -60,7 +60,7 @@ bool isPair(const InvDipolePair<double>& pair, int a, int b)
 
 Restrict the forward solution to selected parcellation labels and localize dipole pairs with Powell RAP-MUSIC.
 
-````cpp title="src/examples/ex_roi_clustered_inverse_pwl_rap_music/main.cpp, line 229"
+````cpp title="src/examples/ex_roi_clustered_inverse_pwl_rap_music/main.cpp, line 230"
  *
  * @return Whether the figure was written.
  */
@@ -81,7 +81,7 @@ bool writeDipolePairFigure(const std::vector<InvDipolePair<double>>& pairs, cons
 
 Localize dipole pairs in single trials of a raw recording with Powell RAP-MUSIC on a clustered forward solution.
 
-````cpp title="src/examples/ex_st_clustered_inverse_pwl_rap_music/main.cpp, line 231"
+````cpp title="src/examples/ex_st_clustered_inverse_pwl_rap_music/main.cpp, line 232"
  *
  * @return Whether the figure was written.
  */

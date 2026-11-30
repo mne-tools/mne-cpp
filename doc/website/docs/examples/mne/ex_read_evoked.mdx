@@ -45,14 +45,8 @@ The documented classes this example uses most:
 
 | Class | Library |
 |---|---|
-| [`Transform`](../../api/fiff/fiff-coord-trans.mdx) | FIFF I/O |
-| [`Evoked`](../../api/fiff/fiff-evoked.mdx) | FIFF I/O |
 | [`FigureExporter`](../../api/viz-qt/figure-exporter.mdx) | Visualization (Qt) |
 | [`LinePlot`](../../api/viz-qt/line-plot.mdx) | Visualization (Qt) |
-
-## Used in the API reference
-
-- [Evoked](../../api/fiff/fiff-evoked.mdx)
 
 ## Source
 
@@ -84,6 +78,7 @@ The documented classes this example uses most:
 #include <mne/base/log.h>
 #include <mne/viz/backends/qt/plots/helpers/figureexporter.h>
 #include <mne/viz/backends/qt/plots/lineplot.h>
+#include <mne/fiff/fiff_evoked_io.h>
 
 //=============================================================================================================
 // QT INCLUDES
@@ -174,25 +169,25 @@ int main(int argc, char* argv[])
     parser.process(a);
 
     //generate Evoked object
-    Evoked p_Evoked(parser.value(evokedFileOption).toStdU16String(), parser.value(evokedIdxOption).toInt());
+    Evoked p_Evoked = read_evoked(parser.value(evokedFileOption).toStdU16String(), parser.value(evokedIdxOption).toInt()).value();
 
     //Select the head coordinate system
     bool use_ctf_head = parser.isSet(useCTFCompOption);
-    Transform meg_trans;
+    mne::Transform meg_trans;
 
     if (use_ctf_head) {
         if (p_Evoked.info.ctf_head_t.empty())
             std::cout << "\nNo CTF head transformation available" << std::endl;
         else {
             meg_trans = p_Evoked.info.dev_ctf_t;
-            Transform eeg_trans(meg_trans);
+            mne::Transform eeg_trans(meg_trans);
             eeg_trans.invert_transform();
             std::cout << "Employing the CTF/4D head coordinate system\n"
                       << std::endl;
         }
     } else {
         meg_trans = p_Evoked.info.dev_head_t;
-        Transform eeg_trans;
+        mne::Transform eeg_trans;
         std::cout << "Employing the Neuromag head coordinate system\n"
                   << std::endl;
     }

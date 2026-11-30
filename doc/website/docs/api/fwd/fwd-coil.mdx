@@ -133,15 +133,15 @@ Return a read-only map to the j-th integration point direction cosine.
 
 Create an electrode definition.
 
-[Transform](/docs/api/viz/transform) coordinate frame if so desired.
+[`Transform`](/docs/api/core/transform) coordinate frame if so desired.
 
 **Parameters:**
 
-- **ch** : *const [ChannelInfo](/docs/api/fiff/fiff-ch-info) &*
+- **ch** : *const [ChannelInfo](/docs/api/core/channel-info) &*
   Channel information to use.
 
-- **t** : *const [Transform](/docs/api/fiff/fiff-coord-trans) &*
-  Transform the points using this.
+- **t** : *const [Transform](/docs/api/core/transform) &*
+  [`Transform`](/docs/api/core/transform) the points using this.
 
 **Returns:**
 
@@ -162,7 +162,7 @@ Create an electrode definition.
 
 Forward library: coil definitions, BEM and sphere models, field maps and forward solutions.
 
-````cpp title="src/examples/ex_fwd_api/main.cpp, line 308"
+````cpp title="src/examples/ex_fwd_api/main.cpp, line 310"
 auto templates = FwdCoilSet::read_coil_defs(coilDefs.toStdU16String()); // integration points per coil type
 auto coils = templates->create_meg_coils(meg, static_cast<int>(meg.size()), FWD_COIL_ACCURACY_ACCURATE, raw.info.dev_head_t);
 const FwdCoil& first = *coils->coils[0]; // MEG 0113 in head coordinates

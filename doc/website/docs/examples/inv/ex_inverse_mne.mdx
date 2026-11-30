@@ -12,7 +12,7 @@ L2 minimum-norm or dSPM estimate of the sample evoked response from a precompute
 
 <ExampleFacts name="ex_inverse_mne" />
 
-**Libraries:** [Inverse](../../api/inv/index.mdx), [Visualization (Qt)](../../api/viz-qt/index.mdx), [MNE Core](../../api/mne/index.mdx), [FIFF I/O](../../api/fiff/index.mdx), [Base](../../api/base/index.mdx)
+**Libraries:** [Inverse](../../api/inv/index.mdx), [Visualization (Qt)](../../api/viz-qt/index.mdx), [MNE Core](../../api/mne/index.mdx), [FIFF I/O](../../api/fiff/index.mdx), [Data Model](../../api/core/index.mdx), [Base](../../api/base/index.mdx)
 
 ## Results
 
@@ -49,7 +49,7 @@ The documented classes this example uses most:
 |---|---|
 | [`InvSourceEstimate`](../../api/inv/inv-source-estimate.mdx) | Inverse |
 | [`Log`](../../api/base/log.mdx) | Base |
-| [`Evoked`](../../api/fiff/fiff-evoked.mdx) | FIFF I/O |
+| [`Evoked`](../../api/core/evoked.mdx) | Data Model |
 | [`FigureExporter`](../../api/viz-qt/figure-exporter.mdx) | Visualization (Qt) |
 | [`InvMinimumNorm`](../../api/inv/inv-minimum-norm.mdx) | Inverse |
 | [`LinePlot`](../../api/viz-qt/line-plot.mdx) | Visualization (Qt) |
@@ -87,6 +87,7 @@ The documented classes this example uses most:
 #include <mne/base/log.h>
 #include <mne/viz/backends/qt/plots/helpers/figureexporter.h>
 #include <mne/viz/backends/qt/plots/lineplot.h>
+#include <mne/fiff/fiff_evoked_io.h>
 
 //=============================================================================================================
 // QT INCLUDES
@@ -160,7 +161,7 @@ int main(int argc, char* argv[])
     //   Read the data first
     //
     // Without a baseline the DC offset of the average dominates the estimate
-    Evoked evoked(parser.value(evokedFileOption).toStdU16String(), 0, {{-0.2f, 0.0f}});
+    Evoked evoked = read_evoked(parser.value(evokedFileOption).toStdU16String(), 0, {{-0.2f, 0.0f}}).value();
 
     //
     //   Then the inverse operator

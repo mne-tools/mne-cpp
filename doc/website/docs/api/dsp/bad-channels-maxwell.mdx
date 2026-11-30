@@ -43,7 +43,7 @@ const BadChannelsMaxwellResult bads = findBadChannelsMaxwell(broken, info, badPa
 ### findBadChannelsMaxwell(matData, info, params)
 
 ```cpp
-[BadChannelsMaxwellResult](/docs/api/dsp/bad-channels-maxwell-result) findBadChannelsMaxwell(const Eigen::MatrixXd & matData, const [Info](/docs/api/fiff/fiff-info) & info, const [BadChannelsMaxwellParams](/docs/api/dsp/bad-channels-maxwell-params) & params);
+[BadChannelsMaxwellResult](/docs/api/dsp/bad-channels-maxwell-result) findBadChannelsMaxwell(const Eigen::MatrixXd & matData, const [Info](/docs/api/core/info) & info, const [BadChannelsMaxwellParams](/docs/api/dsp/bad-channels-maxwell-params) & params);
 ```
 
 Detect bad MEG channels using [`SSS`](/docs/api/dsp/sss) reconstruction residuals.
@@ -55,7 +55,7 @@ Computes the [`SSS`](/docs/api/dsp/sss) reconstruction of the data, then flags c
 - **matData** : *const Eigen::MatrixXd &*
   MEG data (n_channels x n_times). Should include all channels (MEG and non-MEG).
 
-- **info** : *const [Info](/docs/api/fiff/fiff-info) &*
+- **info** : *const [Info](/docs/api/core/info) &*
   Measurement info with channel positions.
 
 - **params** : *const [BadChannelsMaxwellParams](/docs/api/dsp/bad-channels-maxwell-params) &*

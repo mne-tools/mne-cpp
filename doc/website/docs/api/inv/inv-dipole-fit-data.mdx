@@ -74,7 +74,7 @@ Refactored: setup_forward_model (dipole_fit_setup.c)
   CTF compensation data (may be nullptr).
 
 - **comp_coils** : *[FwdCoilSet](/docs/api/fwd/fwd-coil-set) **
-  Compensation coil set (may be nullptr).
+  [`Compensation`](/docs/api/core/compensation) coil set (may be nullptr).
 
 **Returns:**
 
@@ -392,7 +392,7 @@ Refactored: dipole_forward_one (fit_dipoles.c)
 
 Inverse library: equivalent current dipole fitting in a sphere model.
 
-````cpp title="src/examples/ex_inv_dipole_fit/main.cpp, line 119"
+````cpp title="src/examples/ex_inv_dipole_fit/main.cpp, line 120"
  * @param[in] r0           Centre of the sphere model.
  * @param[in] info         Measurement info of the channels.
  */

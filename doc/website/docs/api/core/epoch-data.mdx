@@ -1,5 +1,5 @@
 ---
-id: fiff-epoch-data
+id: epoch-data
 title: "mne::EpochData"
 sidebar_label: EpochData
 sidebar_position: 36
@@ -7,7 +7,7 @@ sidebar_position: 36
 
 # EpochData
 
-**Namespace:** `mne` &nbsp;·&nbsp; **Library:** FIFF Library &nbsp;·&nbsp; **Source:** [`core/epochs.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/core/epochs.h)
+**Namespace:** `mne` &nbsp;·&nbsp; **Library:** Core Library &nbsp;·&nbsp; **Source:** [`core/epochs.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/core/epochs.h)
 
 `#include <mne/core/epochs.h>`
 
@@ -15,12 +15,12 @@ sidebar_position: 36
 struct mne::EpochData
 ```
 
-Fixed-length epoching result: the (nepoch × nchan × nsamples) data stack plus the matching [`Info`](/docs/api/fiff/fiff-info).
+Fixed-length epoching result: the (nepoch × nchan × nsamples) data stack plus the matching [`Info`](/docs/api/core/info).
 
-Returned by the static epoch-cutting helpers of [`Epochs`](/docs/api/fiff/fiff-epochs). Mirrors the `mne.EpochsArray` construction return value in MNE-Python.
+Returned by the static epoch-cutting helpers of [`Epochs`](/docs/api/core/epochs). Mirrors the `mne.EpochsArray` construction return value in MNE-Python.
 
 ```cpp title="src/examples/ex_fiff_structure/main.cpp"
-Raw raw(rawPath.toStdString());
+Raw raw = read_raw_fif(rawPath.toStdString()).value();
 MatrixXd data;
 MatrixXd times;
 ok &= raw.read_raw_segment(data, times); // all 6007 samples
@@ -44,7 +44,7 @@ const Evoked average = Epochs::averageEpochs(epochs, sfreq);
 
 FIFF library: fixed-length epochs, CTF compensation, the file directory and raw buffers, and handing recordings to another application.
 
-````cpp title="src/examples/ex_fiff_structure/main.cpp, line 104"
+````cpp title="src/examples/ex_fiff_structure/main.cpp, line 105"
 MatrixXd times;
 ok &= raw.read_raw_segment(data, times); // all 6007 samples
 const double sfreq = raw.info.sfreq;

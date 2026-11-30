@@ -53,8 +53,8 @@ The documented classes this example uses most:
 | [`Canvas`](../../api/viz/canvas.mdx) | Visualization |
 | [`Clip`](../../api/viz/clip.mdx) | Visualization |
 | [`DisplayList`](../../api/viz/display-list.mdx) | Visualization |
-| [`Evoked`](../../api/fiff/fiff-evoked.mdx) | FIFF I/O |
-| [`EvokedSet`](../../api/fiff/fiff-evoked-set.mdx) | FIFF I/O |
+| [`Font`](../../api/viz/font.mdx) | Visualization |
+| [`Affine2D`](../../api/viz/affine2-d.mdx) | Visualization |
 
 ## Used in the API reference
 
@@ -87,6 +87,7 @@ The documented classes this example uses most:
 
 #include <math.h>
 #include <mne/fiff/fiff.h>
+#include <mne/fiff/fiff_evoked_io.h>
 #include <mne/mne/mne.h>
 #include <mne/base/log.h>
 #include <mne/viz/figures/butterfly_plot.h>
@@ -171,7 +172,7 @@ Color type_color(ChannelType type)
  */
 void place(DisplayList& figure, const DisplayList& part, double x, double y)
 {
-    const Transform shift{1.0, 0.0, 0.0, 1.0, x, y};
+    const Affine2D shift{1.0, 0.0, 0.0, 1.0, x, y};
     const Clip bounds{Rect{0.0, 0.0, part.width, part.height}, shift};
     figure.commands.reserve(figure.commands.size() + part.commands.size());
     for (Command command : part.commands) {
@@ -297,7 +298,7 @@ int main(int argc, char* argv[])
     parser.process(a);
 
     //generate EvokedSet
-    EvokedSet p_EvokedSet(parser.value(evokedFileOption).toStdU16String());
+    EvokedSet p_EvokedSet = read_evokeds(parser.value(evokedFileOption).toStdU16String()).value();
 
     //run find_evoked function
     p_EvokedSet.find_evoked(p_EvokedSet);

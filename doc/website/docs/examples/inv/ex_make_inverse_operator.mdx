@@ -12,7 +12,7 @@ Assemble MEG+EEG, MEG-only and EEG-only inverse operators from a forward solutio
 
 <ExampleFacts name="ex_make_inverse_operator" />
 
-**Libraries:** [Inverse](../../api/inv/index.mdx), [Visualization](../../api/viz/index.mdx), [FreeSurfer](../../api/fs/index.mdx), [FIFF I/O](../../api/fiff/index.mdx), [Base](../../api/base/index.mdx)
+**Libraries:** [Inverse](../../api/inv/index.mdx), [Visualization](../../api/viz/index.mdx), [FreeSurfer](../../api/fs/index.mdx), [FIFF I/O](../../api/fiff/index.mdx), [Data Model](../../api/core/index.mdx), [Base](../../api/base/index.mdx)
 
 ## Results
 
@@ -87,6 +87,7 @@ The documented classes this example uses most:
 //=============================================================================================================
 
 #include <mne/core/covariance.h>
+#include <mne/fiff/fiff_cov_io.h>
 #include <mne/core/evoked.h>
 #include <mne/inv/inv_source_estimate.h>
 #include <mne/inv/minimum_norm/inv_minimum_norm.h>
@@ -98,6 +99,7 @@ The documented classes this example uses most:
 #include <mne/viz/figures/colormap.h>
 #include <mne/viz/figures/figure_writer.h>
 #include <mne/viz/figures/font_library.h>
+#include <mne/fiff/fiff_evoked_io.h>
 
 //=============================================================================================================
 // QT INCLUDES
@@ -433,11 +435,11 @@ int main(int argc, char* argv[])
     QString method(parser.value(methodOption));
 
     // Load data
-    Evoked evoked(parser.value(evokedFileOption).toStdU16String(), 0);
+    Evoked evoked = read_evoked(parser.value(evokedFileOption).toStdU16String(), 0).value();
 
     MNEForwardSolution t_forwardMeeg(parser.value(fwdMEGOption).toStdU16String(), {.surf_ori = true});
 
-    Covariance noise_cov(parser.value(covFileOption).toStdString());
+    Covariance noise_cov = read_cov(parser.value(covFileOption).toStdString()).value();
 
     // regularize noise covariance
     noise_cov = noise_cov.regularize(evoked.info, 0.05, 0.05, 0.1, true);

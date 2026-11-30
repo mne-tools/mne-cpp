@@ -170,7 +170,7 @@ Read dipoles from the dip format compatible with mrilab, as written by save_dipo
 
 Inverse library: equivalent current dipole fitting in a sphere model.
 
-````cpp title="src/examples/ex_inv_dipole_fit/main.cpp, line 278"
+````cpp title="src/examples/ex_inv_dipole_fit/main.cpp, line 279"
 settings.dipname = tmp.filePath("fit.dat").toStdString(); // MNE-C .dat dipole file
 settings.checkIntegrity();
 InvDipoleFit fit(&settings);
@@ -187,7 +187,7 @@ ok &= expect(saved && dipoles.size() == 1 && dipoles[0].valid && (posMm - mnePos
 
 Average a raw recording and localize dipole pairs with Powell RAP-MUSIC on a parcellation-clustered forward solution.
 
-````cpp title="src/examples/ex_clustered_inverse_pwl_rap_music_raw/main.cpp, line 302"
+````cpp title="src/examples/ex_clustered_inverse_pwl_rap_music_raw/main.cpp, line 304"
 InvEcdSet ecds;
 for (const auto& [vertex, moment] : moments[h]) {
     if (vertex < surface.rr().rows()) {
@@ -208,7 +208,7 @@ arrows.load(ecds);
 
 Average a raw recording and localize dipole pairs with RAP-MUSIC on a parcellation-clustered forward solution.
 
-````cpp title="src/examples/ex_clustered_inverse_rap_music_raw/main.cpp, line 299"
+````cpp title="src/examples/ex_clustered_inverse_rap_music_raw/main.cpp, line 301"
 InvEcdSet ecds;
 for (const auto& [vertex, moment] : moments[h]) {
     if (vertex < surface.rr().rows()) {

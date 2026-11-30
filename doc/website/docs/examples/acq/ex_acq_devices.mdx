@@ -12,7 +12,7 @@ Pick an acquisition device or its simulator, watch it, record it to FIFF and pla
 
 <ExampleFacts name="ex_acq_devices" />
 
-**Libraries:** [Acquisition](../../api/acq/index.mdx), [Visualization (Qt)](../../api/viz-qt/index.mdx), [Visualization](../../api/viz/index.mdx), [FIFF I/O](../../api/fiff/index.mdx)
+**Libraries:** [Acquisition](../../api/acq/index.mdx), [Visualization (Qt)](../../api/viz-qt/index.mdx), [Visualization](../../api/viz/index.mdx), [FIFF I/O](../../api/fiff/index.mdx), [Data Model](../../api/core/index.mdx)
 
 ## What it demonstrates
 
@@ -70,13 +70,13 @@ The documented classes this example uses most:
 - [AcqRecorder](../../api/acq/acq-recorder.mdx)
 - [AcqSchemeInfo](../../api/acq/acq-scheme-info.mdx)
 - [AcqUri](../../api/acq/acq-uri.mdx)
+- [Affine2D](../../api/viz/affine2-d.mdx)
 - [Canvas](../../api/viz/canvas.mdx)
 - [Command](../../api/viz/command.mdx)
 - [TextMetrics](../../api/viz/text-metrics.mdx)
 - [TraceBrowserClient](../../api/viz/trace-browser-client.mdx)
 - [TraceMarkers](../../api/viz/trace-markers.mdx)
 - [TraceStyle](../../api/viz/trace-style.mdx)
-- [Transform](../../api/viz/transform.mdx)
 
 ## Source
 
@@ -118,6 +118,7 @@ The documented classes this example uses most:
 #include <mne/acq/fiff/acq_recorder.h>
 #include <mne/acq/lsl/acq_lsl.h>
 #include <mne/core/raw.h>
+#include <mne/fiff/fiff_raw_io.h>
 #include <mne/viz/backends/qt/kit/surfaceview.h>
 #include <mne/viz/backends/qt/viewers/helpers/channeldatamodel.h>
 #include <mne/viz/figures/canvas.h>
@@ -767,7 +768,7 @@ void runFor(double seconds)
 /** Draws @p panel into @p figure with its top-left corner at (@p x, @p y). */
 void place(DisplayList& figure, const DisplayList& panel, double x, double y)
 {
-    const Transform shift = Transform::translation(x, y);
+    const Affine2D shift = Affine2D::translation(x, y);
     figure.commands.reserve(figure.commands.size() + panel.commands.size());
     for (Command command : panel.commands) {
         command.transform = command.transform * shift;
@@ -880,7 +881,7 @@ int recordSyntheticFigure(const std::filesystem::path& folder)
     static_cast<void>(recorder->stop());
     const AcqRecorderStats stats = recorder->stats();
 
-    mne::Raw raw(path);
+    mne::Raw raw = read_raw_fif(path).value();
     Eigen::MatrixXd data;
     Eigen::MatrixXd times;
     if (raw.empty() || !raw.read_raw_segment(data, times) || data.rows() != raw.info.nchan || data.cols() == 0) {

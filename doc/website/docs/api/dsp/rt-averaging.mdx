@@ -43,7 +43,7 @@ for (const MatrixXd& block : blocks) {
 
 **Parameters:**
 
-- **info** : *std::shared_ptr&lt; const [Info](/docs/api/fiff/fiff-info) &gt;*
+- **info** : *std::shared_ptr&lt; const [Info](/docs/api/core/info) &gt;*
   Measurement info of the data.
 
 - **settings** : *Settings*
@@ -70,7 +70,7 @@ Cuts the epochs of the onsets in the block and averages those that are complete.
 
 **Returns:**
 
-- *const [EvokedSet](/docs/api/fiff/fiff-evoked-set) &* — The evoked response of every event code seen so far, its comment the event code.
+- *const [EvokedSet](/docs/api/core/evoked-set) &* — The evoked response of every event code seen so far, its comment the event code.
 
 ---
 
@@ -114,7 +114,7 @@ Drops all epochs and evoked responses and starts a new stream.
 
 DSP real-time workers: averaging, covariance, noise spectrum, connectivity, HPI fitting and inverse operators.
 
-````cpp title="src/examples/ex_dsp_rt/main.cpp, line 146"
+````cpp title="src/examples/ex_dsp_rt/main.cpp, line 147"
 // 20 samples before and 80 from each onset on stim row 2, the mean of the newest 10 epochs per event code
 RtAveraging averaging(info, {.pre_stim = 20, .post_stim = 80, .trigger_channel = 2, .averages = 10});
 std::vector<RowVectorXd> running; // MEG0111 of the average after each block

@@ -454,7 +454,7 @@ Sets the annotation spans.
 
 **Parameters:**
 
-- **annotations** : *std::vector&lt; Annotation &gt;*
+- **annotations** : *std::vector&lt; [Annotation](/docs/api/core/annotation) &gt;*
   Spans.
 
 ---
@@ -463,7 +463,7 @@ Sets the annotation spans.
 
 **Returns:**
 
-- *const std::vector&lt; Annotation &gt; &* — The annotation spans, including a boundary that is being dragged.
+- *const std::vector&lt; [Annotation](/docs/api/core/annotation) &gt; &* — The annotation spans, including a boundary that is being dragged.
 
 ---
 
@@ -735,7 +735,7 @@ viz::DisplayList trace_panel(const std::string& title, const MatrixXd& data, dou
 
 DSP Maxwell filtering: SSS, bad-channel detection, movement compensation, fine calibration and cHPI removal.
 
-````cpp title="src/examples/ex_dsp_maxwell/main.cpp, line 124"
+````cpp title="src/examples/ex_dsp_maxwell/main.cpp, line 125"
  * per-second bands, with the channel names on the left, a title above and the time in seconds below.
  */
 viz::DisplayList trace_panel(const std::string& title, const MatrixXd& data, double sfreq, const std::vector<viz::TraceBuffer::ChannelSpec>& channels,
@@ -756,7 +756,7 @@ viz::DisplayList trace_panel(const std::string& title, const MatrixXd& data, dou
 
 Band-pass filter the MEG channels of a raw FIFF recording with a cosine FIR filter and write the result.
 
-````cpp title="src/examples/ex_filtering/main.cpp, line 96"
+````cpp title="src/examples/ex_filtering/main.cpp, line 97"
  * per-second bands, with the channel names on the left, a title above and the time in seconds below.
  */
 viz::DisplayList trace_panel(const std::string& title, const MatrixXd& data, double sfreq, const std::vector<viz::TraceBuffer::ChannelSpec>& channels,

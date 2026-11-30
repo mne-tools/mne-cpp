@@ -12,7 +12,7 @@
  *
  * ChannelDataModel is the Qt face of @ref mne::viz::TraceBuffer, which stores the
  * samples of the most recent N seconds per channel and resolves the channels' scales,
- * colours and bad flags. The model describes the channels of a Info to it (names,
+ * colours and bad flags. The model describes the channels of an Info to it (names,
  * types, per-kind scales and colours), keeps the Info's bad list in step and
  * turns the buffer's change notifications into Qt signals.
  */
@@ -108,7 +108,7 @@ public:
 
     //=========================================================================================================
     /**
-     * Initialise with channel metadata from a Info.
+     * Initialise with channel metadata from an Info.
      *
      * @param[in] pInfo  The Info describing the channels.
      */
