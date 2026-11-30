@@ -1008,7 +1008,7 @@
       "bugprone-switch-missing-default-case": 1,
       "performance-unnecessary-value-param": 2
     },
-    "src/libs/mne/mne/mne_description_parser.cpp": {
+    "src/libs/mne/io/description_parser.cpp": {
       "clang-analyzer-deadcode.DeadStores": 2
     },
     "src/libs/mne/mne/mne_forward_solution.cpp": {

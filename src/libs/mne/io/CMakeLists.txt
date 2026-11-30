@@ -29,6 +29,7 @@ set(SOURCES
     edf/edf_reader.cpp
     raw_reader.cpp
     brainvision/brainvision_reader.cpp
+    description_parser.cpp
 )
 
 set(HEADERS
@@ -62,6 +63,8 @@ set(HEADERS
     raw_reader.h
     edf/edf_reader.h
     brainvision/brainvision_reader.h
+    description_parser.h
+    process_description.h
 )
 
 # MNE-C's tag, block, unit and channel-kind names, behind FiffExplain, compiled in as bytes

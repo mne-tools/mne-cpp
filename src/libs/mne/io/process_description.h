@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: BSD-3-Clause
  * Copyright (c) 2026 MNE-CPP Authors
  *
- * @file     mne_process_description.h
+ * @file     process_description.h
  * @author   Matti Hamalainen <msh@nmr.mgh.harvard.edu>;
  *           Christoph Dinh <christoph.dinh@mne-cpp.org>
  * @since    2.0.0
@@ -17,14 +17,14 @@
  * reformatting.
  */
 
-#ifndef MNE_PROCESS_DESCRIPTION_H
-#define MNE_PROCESS_DESCRIPTION_H
+#ifndef IO_PROCESS_DESCRIPTION_H
+#define IO_PROCESS_DESCRIPTION_H
 
 //=============================================================================================================
 // INCLUDES
 //=============================================================================================================
 
-#include "mne_global.h"
+#include "io_global.h"
 #include <mne/core/evoked_set.h>
 
 //=============================================================================================================
@@ -47,7 +47,7 @@ namespace mne
  *
  * @snippet ex_mne_api/main.cpp mne_cov_description_usage
  */
-struct MNESHARED_EXPORT CovDefinition
+struct IOSHARED_EXPORT CovDefinition
 {
     std::vector<unsigned int> events; /**< The interesting events. */
     unsigned int ignore = 0;          /**< Which trigger lines to ignore. */
@@ -66,7 +66,7 @@ struct MNESHARED_EXPORT CovDefinition
  *
  * @snippet ex_mne_api/main.cpp mne_cov_description_usage
  */
-struct MNESHARED_EXPORT CovDescription
+struct IOSHARED_EXPORT CovDescription
 {
     std::vector<CovDefinition> defs; /**< Definition sections. */
     mne::RejectionParams rej;        /**< Rejection limits. */
@@ -82,7 +82,7 @@ struct MNESHARED_EXPORT CovDescription
  * Filter settings.
  * Ported from mneFilterDefRec (MNE-C mne_types.h).
  */
-struct MNESHARED_EXPORT FilterSettings
+struct IOSHARED_EXPORT FilterSettings
 {
     bool filterOn = true;          /**< Filter active? */
     int filterSize = 4096;         /**< FFT size. */
@@ -102,7 +102,7 @@ struct MNESHARED_EXPORT FilterSettings
  * Complete batch processing settings.
  * Combines all parameters for an MNE-C style batch processing pipeline.
  */
-struct MNESHARED_EXPORT ProcessingSettings
+struct IOSHARED_EXPORT ProcessingSettings
 {
     // Working directory
     std::string workingDir;
@@ -160,4 +160,4 @@ struct MNESHARED_EXPORT ProcessingSettings
 
 } // namespace mne
 
-#endif // MNE_PROCESS_DESCRIPTION_H
+#endif // IO_PROCESS_DESCRIPTION_H

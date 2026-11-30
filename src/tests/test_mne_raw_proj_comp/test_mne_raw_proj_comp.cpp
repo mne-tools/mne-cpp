@@ -7,7 +7,7 @@
 //
 // Covers: MNERawData, MNERawInfo, MNERawBufDef, MNEProjOp, MNESssData,
 //         MNECTFCompData, MNECTFCompDataSet, MNEFilterDef, MNENamedVector,
-//         MNEDeriv, MNEDerivSet, MNEDescriptionParser, MNEMeasData, MNEMeasDataSet
+//         MNEDeriv, MNEDerivSet, DescriptionParser, MNEMeasData, MNEMeasDataSet
 //
 // These tests exercise the complete raw-data pipeline from file opening through
 // buffer loading, projection, compensation, filtering, and data extraction.
@@ -49,7 +49,7 @@
 #include <mne/mne/mne_sparse_named_matrix.h>
 #include <mne/io/fiff/fiff_sparse_matrix.h>
 #include <mne/mne/mne_deriv_set.h>
-#include <mne/mne/mne_description_parser.h>
+#include <mne/io/description_parser.h>
 #include <mne/mne/mne_meas_data.h>
 #include <mne/mne/mne_meas_data_set.h>
 #include <mne/mne/mne_named_matrix.h>
@@ -143,7 +143,7 @@ private slots:
     void rawData_setupFilterBufs();
     void rawData_compensateBuffer();
 
-    // ── MNEDescriptionParser ──
+    // ── DescriptionParser ──
     void descParser_parseAverageFile();
     void descParser_parseCovarianceFile();
     void descParser_invalidFileReturnsError();
@@ -911,7 +911,7 @@ void TestMneRawProjComp::rawData_compensateBuffer()
 }
 
 //=============================================================================================================
-// MNEDescriptionParser tests
+// DescriptionParser tests
 //=============================================================================================================
 
 void TestMneRawProjComp::descParser_parseAverageFile()
@@ -945,7 +945,7 @@ void TestMneRawProjComp::descParser_parseAverageFile()
            << "}\n";
     }
 
-    const std::optional<AverageDescription> desc = MNEDescriptionParser::read_average(aveFile.toStdU16String());
+    const std::optional<AverageDescription> desc = DescriptionParser::read_average(aveFile.toStdU16String());
     QVERIFY(desc);
     QCOMPARE(desc->categories.size(), 2);
     QCOMPARE(desc->categories[0].comment, QString("Auditory Left"));
@@ -977,17 +977,17 @@ void TestMneRawProjComp::descParser_parseCovarianceFile()
            << "}\n";
     }
 
-    const std::optional<CovDescription> desc = MNEDescriptionParser::read_covariance(covFile.toStdU16String());
+    const std::optional<CovDescription> desc = DescriptionParser::read_covariance(covFile.toStdU16String());
     QVERIFY(desc);
     QVERIFY(desc->defs.size() >= 1);
 }
 
 void TestMneRawProjComp::descParser_invalidFileReturnsError()
 {
-    const std::optional<AverageDescription> desc = MNEDescriptionParser::read_average("/nonexistent/path.ave");
+    const std::optional<AverageDescription> desc = DescriptionParser::read_average("/nonexistent/path.ave");
     QVERIFY(!desc);
 
-    const std::optional<CovDescription> covDesc = MNEDescriptionParser::read_covariance("/nonexistent/path.cov");
+    const std::optional<CovDescription> covDesc = DescriptionParser::read_covariance("/nonexistent/path.cov");
     QVERIFY(!covDesc);
 }
 

@@ -121,6 +121,13 @@ All return `Expected<Raw>` (or `Expected<Info>`): `Io` if the file cannot be ope
 format or the extension is not supported. The `Raw` reads its segments lazily from the file, so
 `Raw::read_raw_segment()` works the same for every format.
 
+### MNE-C Description Files
+
+| Class | Header | Description | MNE-C |
+|---|---|---|---|
+| `DescriptionParser` | `description_parser.h` | Parser of the `.ave` and `.cov` description files of `mne_process_raw` | `interpret.c` |
+| `CovDefinition`, `CovDescription`, `FilterSettings`, `ProcessingSettings` | `process_description.h` | The parsed covariance description, filter and processing settings (averaging descriptions are `AverageDescription` of `mne_core`) | — |
+
 ### Data Containers
 
 | Class | Description | MNE-Python | MNE-C |

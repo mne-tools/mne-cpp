@@ -1,18 +1,18 @@
 ---
-id: mne-description-parser
-title: "mne::MNEDescriptionParser"
-sidebar_label: MNEDescriptionParser
+id: description-parser
+title: "mne::DescriptionParser"
+sidebar_label: DescriptionParser
 sidebar_position: 17
 ---
 
-# MNEDescriptionParser
+# DescriptionParser
 
-**Namespace:** `mne` &nbsp;·&nbsp; **Library:** MNE Library &nbsp;·&nbsp; **Source:** [`mne/mne_description_parser.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/mne/mne_description_parser.h)
+**Namespace:** `mne` &nbsp;·&nbsp; **Library:** IO Library &nbsp;·&nbsp; **Source:** [`io/description_parser.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/io/description_parser.h)
 
-`#include <mne/mne/mne_description_parser.h>`
+`#include <mne/io/description_parser.h>`
 
 ```cpp
-class mne::MNEDescriptionParser
+class mne::DescriptionParser
 ```
 
 Parses MNE-C style averaging (.ave) and covariance (.cov) description files.
@@ -37,7 +37,7 @@ descFile.write("average {\n"
                "    }\n"
                "}\n");
 descFile.close();
-const std::optional<AverageDescription> averaging = MNEDescriptionParser::read_average(aveDesc.toStdU16String());
+const std::optional<AverageDescription> averaging = DescriptionParser::read_average(aveDesc.toStdU16String());
 const AverageCategory& leftCategory = averaging->categories.front(); // name, events, tmin/tmax, baseline
 const RejectionParams& rejection = averaging->rej;                   // MNE-C defaults unless the file sets them (EEG 100 uV, ...)
 std::string log;
@@ -74,7 +74,7 @@ Reads a covariance description file.
 
 **Returns:**
 
-- *std::optional&lt; [CovDescription](/docs/api/mne/cov-description) &gt;* — The description, or no value if the file cannot be read or is malformed.
+- *std::optional&lt; [CovDescription](/docs/api/io/cov-description) &gt;* — The description, or no value if the file cannot be read or is malformed.
 
 ---
 
@@ -95,7 +95,7 @@ MNE library: BEM surfaces, surface projection, ICP, source spaces and epochs.
                "    }\n"
                "}\n");
 descFile.close();
-const std::optional<AverageDescription> averaging = MNEDescriptionParser::read_average(aveDesc.toStdU16String());
+const std::optional<AverageDescription> averaging = DescriptionParser::read_average(aveDesc.toStdU16String());
 const AverageCategory& leftCategory = averaging->categories.front(); // name, events, tmin/tmax, baseline
 const RejectionParams& rejection = averaging->rej;                   // MNE-C defaults unless the file sets them (EEG 100 uV, ...)
 std::string log;
@@ -103,7 +103,7 @@ const EvokedSet averages = EvokedSet::computeAverages(raw, *averaging, events.ev
 // mne.Epochs(event_id=1, tmin=-0.1, tmax=0.3, baseline=(-0.1, 0)).average(): 6 epochs, |MEG| 2.01258e-13, EEG 001 at 0 s 7.77233e-10
 const bool averaged = averaging->categories.size() == 1 && leftCategory.doBaseline && leftCategory.comment == "Left Auditory" && leftCategory.events == std::vector<unsigned int>{1} && rejection.eegReject == 100e-6f && averages.evoked.size() == 1;
 ok &= expect(averaged && averages.evoked[0].nave == 6 && averages.evoked[0].data.cols() == 121 && near(averages.evoked[0].data.topRows(306).norm(), 2.0125814419559757e-13, 1e-5) && near(averages.evoked[0].data(315, 30), 7.77233498919796e-10, 1e-5),
-             "MNEDescriptionParser: an .ave description averages like mne.Epochs with a baseline");
+             "DescriptionParser: an .ave description averages like mne.Epochs with a baseline");
 ````
 
 ## Authors of this file

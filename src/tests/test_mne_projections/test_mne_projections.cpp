@@ -5,7 +5,7 @@
  *
  * @file     test_mne_projections.cpp
  * @author   Christoph Dinh <christoph.dinh@mne-cpp.org>
- * @brief       Unit tests for MNEProjOp and its Projection items, MNECtfCompDataSet, and MNEDescriptionParser.
+ * @brief       Unit tests for MNEProjOp and its Projection items, MNECtfCompDataSet, and DescriptionParser.
  */
 //=============================================================================================================
 
@@ -32,8 +32,8 @@
 #include <mne/mne/mne_named_matrix.h>
 #include <mne/mne/mne_ctf_comp_data_set.h>
 #include <mne/mne/mne_cov_matrix.h>
-#include <mne/mne/mne_description_parser.h>
-#include <mne/mne/mne_process_description.h>
+#include <mne/io/description_parser.h>
+#include <mne/io/process_description.h>
 #include <mne/io/fiff/fiff_raw_io.h>
 
 using namespace mne;
@@ -488,7 +488,7 @@ private slots:
         QCOMPARE(copy.ncomp, 0);
     }
 
-    // ── MNEDescriptionParser ────────────────────────────────────────────────
+    // ── DescriptionParser ────────────────────────────────────────────────
 
     void testDescriptionParserAveFile()
     {
@@ -519,7 +519,7 @@ private slots:
         out << "}\n";
         f.close();
 
-        const std::optional<AverageDescription> desc = MNEDescriptionParser::read_average(aveFile.toStdU16String());
+        const std::optional<AverageDescription> desc = DescriptionParser::read_average(aveFile.toStdU16String());
         if (desc) {
             QVERIFY(desc->categories.size() > 0);
         } else {
@@ -551,7 +551,7 @@ private slots:
         out << "}\n";
         f.close();
 
-        const std::optional<CovDescription> desc = MNEDescriptionParser::read_covariance(covFile.toStdU16String());
+        const std::optional<CovDescription> desc = DescriptionParser::read_covariance(covFile.toStdU16String());
         if (desc) {
             QVERIFY(desc->defs.size() > 0);
         } else {
@@ -561,7 +561,7 @@ private slots:
 
     void testDescriptionParserNonExistentFile()
     {
-        const std::optional<AverageDescription> desc = MNEDescriptionParser::read_average("/nonexistent/file.ave");
+        const std::optional<AverageDescription> desc = DescriptionParser::read_average("/nonexistent/file.ave");
         QVERIFY(!desc);
     }
 

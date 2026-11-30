@@ -208,11 +208,14 @@
       "missing_tests": []
     },
     "io": {
-      "classes": 20,
+      "classes": 25,
       "tested": 8,
       "untested": [
         "BrainVisionChannelInfo",
         "BrainVisionMarker",
+        "CovDefinition",
+        "CovDescription",
+        "DescriptionParser",
         "FiffDataRef",
         "FiffDirEntry",
         "FiffDirNode",
@@ -222,7 +225,9 @@
         "FiffRawDir",
         "FiffSparseMatrix",
         "FiffTag",
-        "FiffTime"
+        "FiffTime",
+        "FilterSettings",
+        "ProcessingSettings"
       ],
       "missing_tests": []
     },
@@ -279,12 +284,9 @@
       "missing_tests": []
     },
     "mne": {
-      "classes": 59,
+      "classes": 54,
       "tested": 7,
       "untested": [
-        "CovDefinition",
-        "CovDescription",
-        "FilterSettings",
         "FilterThreadArg",
         "MNEBemSurface",
         "MNECTFCompData",
@@ -295,7 +297,6 @@
         "MNECovMatrix",
         "MNEDeriv",
         "MNEDerivSet",
-        "MNEDescriptionParser",
         "MNEEvent",
         "MNEEventList",
         "MNEFilterDef",
@@ -329,7 +330,6 @@
         "MNESurfacePatch",
         "MNETriangle",
         "MNEVolGeom",
-        "ProcessingSettings",
         "RegionData",
         "RegionDataOut",
         "RegionMT",

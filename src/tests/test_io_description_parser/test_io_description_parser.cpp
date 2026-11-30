@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: BSD-3-Clause
  * Copyright (c) 2026 MNE-CPP Authors
  *
- * @file     test_mne_description_parser.cpp
+ * @file     test_io_description_parser.cpp
  * @author   Christoph Dinh <christoph.dinh@mne-cpp.org>
  * @since    2.4.0
  * @date     October 2026
@@ -19,8 +19,8 @@
 // INCLUDES
 //=============================================================================================================
 
-#include <mne/mne/mne_description_parser.h>
-#include <mne/mne/mne_process_description.h>
+#include <mne/io/description_parser.h>
+#include <mne/io/process_description.h>
 #include <mne/core/evoked_set.h>
 
 //=============================================================================================================
@@ -41,7 +41,7 @@ using namespace mne;
 /**
  * DECLARE CLASS TestMneDescriptionParser
  *
- * @brief Checks MNEDescriptionParser against the MNE-C description-file rules.
+ * @brief Checks DescriptionParser against the MNE-C description-file rules.
  */
 class TestMneDescriptionParser : public QObject
 {
@@ -144,7 +144,7 @@ average {
 }
 )");
 
-    const std::optional<AverageDescription> parsed = MNEDescriptionParser::read_average(path.toStdU16String());
+    const std::optional<AverageDescription> parsed = DescriptionParser::read_average(path.toStdU16String());
     QVERIFY(parsed);
     const AverageDescription& d = *parsed;
 
@@ -216,7 +216,7 @@ void TestMneDescriptionParser::average_masks()
     }
 })");
 
-    const std::optional<AverageDescription> parsed = MNEDescriptionParser::read_average(path.toStdU16String());
+    const std::optional<AverageDescription> parsed = DescriptionParser::read_average(path.toStdU16String());
     QVERIFY(parsed);
     const AverageDescription& d = *parsed;
     const AverageCategory& c = d.categories[0];
@@ -298,7 +298,7 @@ void TestMneDescriptionParser::average_rejected()
 {
     QFETCH(QString, content);
 
-    QVERIFY(!MNEDescriptionParser::read_average(write(content).toStdU16String()));
+    QVERIFY(!DescriptionParser::read_average(write(content).toStdU16String()));
 }
 
 //=============================================================================================================
@@ -334,7 +334,7 @@ void TestMneDescriptionParser::covariance_full()
     }
 })");
 
-    const std::optional<CovDescription> parsed = MNEDescriptionParser::read_covariance(path.toStdU16String());
+    const std::optional<CovDescription> parsed = DescriptionParser::read_covariance(path.toStdU16String());
     QVERIFY(parsed);
     const CovDescription& d = *parsed;
 
@@ -402,7 +402,7 @@ void TestMneDescriptionParser::covariance_rejected()
 {
     QFETCH(QString, content);
 
-    QVERIFY(!MNEDescriptionParser::read_covariance(write(content).toStdU16String()));
+    QVERIFY(!DescriptionParser::read_covariance(write(content).toStdU16String()));
 }
 
 //=============================================================================================================
@@ -410,4 +410,4 @@ void TestMneDescriptionParser::covariance_rejected()
 //=============================================================================================================
 
 QTEST_GUILESS_MAIN(TestMneDescriptionParser)
-#include "test_mne_description_parser.moc"
+#include "test_io_description_parser.moc"

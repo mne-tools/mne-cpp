@@ -19,7 +19,7 @@
 #include <mne/base/log.h>
 #include "batchprocessor.h"
 
-#include <mne/mne/mne_description_parser.h>
+#include <mne/io/description_parser.h>
 #include <mne/core/raw.h>
 #include <mne/core/events.h>
 #include <mne/io/fiff/fiff_events_io.h>
@@ -362,7 +362,7 @@ int BatchProcessor::run(const ProcessingSettings& settings)
         if (!aveDescFile.empty()) {
             Log::info("\n--- Averaging according to {} ---\n", aveDescFile);
 
-            const std::optional<AverageDescription> parsedAve = MNEDescriptionParser::read_average(path_from_utf8(aveDescFile));
+            const std::optional<AverageDescription> parsedAve = DescriptionParser::read_average(path_from_utf8(aveDescFile));
             if (!parsedAve || parsedAve->categories.empty()) {
                 Log::critical("Failed to parse averaging description file: {}", aveDescFile);
                 return 1;
@@ -404,7 +404,7 @@ int BatchProcessor::run(const ProcessingSettings& settings)
         if (!covDescFile.empty()) {
             Log::info("\n--- Computing covariance matrix according to {} ---\n", covDescFile);
 
-            const std::optional<CovDescription> parsedCov = MNEDescriptionParser::read_covariance(path_from_utf8(covDescFile));
+            const std::optional<CovDescription> parsedCov = DescriptionParser::read_covariance(path_from_utf8(covDescFile));
             if (!parsedCov || parsedCov->defs.empty()) {
                 Log::critical("Failed to parse covariance description file: {}", covDescFile);
                 return 1;

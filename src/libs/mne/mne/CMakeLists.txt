@@ -46,7 +46,6 @@ set(SOURCES
     mne_msh_light_set.cpp
     mne_surface_patch.cpp
     mne_msh_eyes.cpp
-    mne_description_parser.cpp
     mne_forward_solution.cpp
     mne_inverse_operator.cpp
     mne_cortical_map.cpp
@@ -103,8 +102,6 @@ set(HEADERS
     mne_msh_eyes.h
     mne_mgh_tag.h
     mne_mgh_tag_group.h
-    mne_process_description.h
-    mne_description_parser.h
     mne_forward_solution.h
     mne_inverse_operator.h
     mne_cortical_map.h

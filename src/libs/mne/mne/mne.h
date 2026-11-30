@@ -73,8 +73,6 @@
 #include "mne_msh_eyes.h"
 #include "mne_mgh_tag.h"
 #include "mne_mgh_tag_group.h"
-#include "mne_process_description.h"
-#include "mne_description_parser.h"
 #include "mne_forward_solution.h"
 #include "mne_inverse_operator.h"
 #include "mne_cortical_map.h"

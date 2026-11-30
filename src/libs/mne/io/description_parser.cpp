@@ -3,12 +3,12 @@
  * SPDX-License-Identifier: BSD-3-Clause
  * Copyright (c) 2026 MNE-CPP Authors
  *
- * @file     mne_description_parser.cpp
+ * @file     description_parser.cpp
  * @author   Matti Hamalainen <msh@nmr.mgh.harvard.edu>;
  *           Christoph Dinh <christoph.dinh@mne-cpp.org>
  * @since    2.0.0
  * @date     February 2026
- * @brief    Implementation of @ref mne::MNEDescriptionParser.
+ * @brief    Implementation of @ref mne::DescriptionParser.
  *
  * Implements the tokeniser, the @c { ... } stanza state machine and the
  * per-keyword field assignment used to populate one
@@ -19,7 +19,7 @@
 // INCLUDES
 //=============================================================================================================
 
-#include "mne_description_parser.h"
+#include "description_parser.h"
 
 #include <mne/base/log.h>
 #include <mne/base/string_utils.h>
@@ -45,7 +45,7 @@ using namespace mne;
 // STATIC HELPERS
 //=============================================================================================================
 
-void MNEDescriptionParser::skip_comments(std::istream& in)
+void DescriptionParser::skip_comments(std::istream& in)
 {
     // A '#' at a word start comments out the rest of the line
     for (int c = in.peek(); c != std::char_traits<char>::eof(); c = in.peek()) {
@@ -61,7 +61,7 @@ void MNEDescriptionParser::skip_comments(std::istream& in)
 
 //=============================================================================================================
 
-std::string MNEDescriptionParser::next_word(std::istream& in)
+std::string DescriptionParser::next_word(std::istream& in)
 {
     skip_comments(in);
 
@@ -92,16 +92,16 @@ std::string MNEDescriptionParser::next_word(std::istream& in)
 
 //=============================================================================================================
 
-bool MNEDescriptionParser::get_int(std::istream& in, int& val)
+bool DescriptionParser::get_int(std::istream& in, int& val)
 {
     const std::string word = next_word(in);
     if (word.empty()) {
-        mne::Log::warning("MNEDescriptionParser: expected integer, got EOF");
+        mne::Log::warning("DescriptionParser: expected integer, got EOF");
         return false;
     }
     const std::optional<int> parsed = mne::to_int(word);
     if (!parsed) {
-        mne::Log::warning("MNEDescriptionParser: bad integer: {}", word);
+        mne::Log::warning("DescriptionParser: bad integer: {}", word);
         return false;
     }
     val = *parsed;
@@ -110,16 +110,16 @@ bool MNEDescriptionParser::get_int(std::istream& in, int& val)
 
 //=============================================================================================================
 
-bool MNEDescriptionParser::get_float(std::istream& in, float& val)
+bool DescriptionParser::get_float(std::istream& in, float& val)
 {
     const std::string word = next_word(in);
     if (word.empty()) {
-        mne::Log::warning("MNEDescriptionParser: expected float, got EOF");
+        mne::Log::warning("DescriptionParser: expected float, got EOF");
         return false;
     }
     const std::optional<double> parsed = mne::to_double(word);
     if (!parsed) {
-        mne::Log::warning("MNEDescriptionParser: bad float: {}", word);
+        mne::Log::warning("DescriptionParser: bad float: {}", word);
         return false;
     }
     val = static_cast<float>(*parsed);
@@ -128,8 +128,8 @@ bool MNEDescriptionParser::get_float(std::istream& in, float& val)
 
 //=============================================================================================================
 
-bool MNEDescriptionParser::parse_rejection_param(std::string_view keyword, std::istream& in,
-                                                 mne::RejectionParams& rej, bool& ok)
+bool DescriptionParser::parse_rejection_param(std::string_view keyword, std::istream& in,
+                                              mne::RejectionParams& rej, bool& ok)
 {
     ok = true;
     float fval;
@@ -188,11 +188,11 @@ bool MNEDescriptionParser::parse_rejection_param(std::string_view keyword, std::
 // AVERAGE DESCRIPTION PARSER
 //=============================================================================================================
 
-std::optional<mne::AverageDescription> MNEDescriptionParser::read_average(const std::filesystem::path& path)
+std::optional<mne::AverageDescription> DescriptionParser::read_average(const std::filesystem::path& path)
 {
     std::ifstream in(path);
     if (!in) {
-        mne::Log::warning("MNEDescriptionParser: cannot open {}", mne::utf8_from_path(path));
+        mne::Log::warning("DescriptionParser: cannot open {}", mne::utf8_from_path(path));
         return std::nullopt;
     }
     mne::AverageDescription desc;
@@ -204,7 +204,7 @@ std::optional<mne::AverageDescription> MNEDescriptionParser::read_average(const 
 
 //=============================================================================================================
 
-bool MNEDescriptionParser::parse_average(std::istream& in, const std::filesystem::path& path, mne::AverageDescription& desc)
+bool DescriptionParser::parse_average(std::istream& in, const std::filesystem::path& path, mne::AverageDescription& desc)
 {
     bool expectBrace = false;
     bool bminSet = false, bmaxSet = false;
@@ -218,14 +218,14 @@ bool MNEDescriptionParser::parse_average(std::istream& in, const std::filesystem
             if (word == "{") {
                 expectBrace = false;
             } else {
-                mne::Log::warning("MNEDescriptionParser: expected '{{', got {}", word);
+                mne::Log::warning("DescriptionParser: expected '{{', got {}", word);
                 return false;
             }
             continue;
         }
 
         if (word == "{") {
-            mne::Log::warning("MNEDescriptionParser: unexpected '{{'");
+            mne::Log::warning("DescriptionParser: unexpected '{{'");
             return false;
         }
 
@@ -234,19 +234,19 @@ bool MNEDescriptionParser::parse_average(std::istream& in, const std::filesystem
                 currentCat.doBaseline = bminSet && bmaxSet;
                 // Validate category
                 if (currentCat.comment.empty()) {
-                    mne::Log::warning("MNEDescriptionParser: category name missing");
+                    mne::Log::warning("DescriptionParser: category name missing");
                     return false;
                 }
                 if (currentCat.tmin >= currentCat.tmax) {
-                    mne::Log::warning("MNEDescriptionParser: illegal time range for {}", currentCat.comment);
+                    mne::Log::warning("DescriptionParser: illegal time range for {}", currentCat.comment);
                     return false;
                 }
                 if (currentCat.events.empty()) {
-                    mne::Log::warning("MNEDescriptionParser: no events for {}", currentCat.comment);
+                    mne::Log::warning("DescriptionParser: no events for {}", currentCat.comment);
                     return false;
                 }
                 if (currentCat.doBaseline && currentCat.bmin > currentCat.bmax) {
-                    mne::Log::warning("MNEDescriptionParser: illegal baseline for {}", currentCat.comment);
+                    mne::Log::warning("DescriptionParser: illegal baseline for {}", currentCat.comment);
                     return false;
                 }
                 if (!currentCat.prevIgnore)
@@ -269,7 +269,7 @@ bool MNEDescriptionParser::parse_average(std::istream& in, const std::filesystem
         // Top-level: "average" keyword
         if (mne::iequals(word, "average")) {
             if (inAverage || inCategory) {
-                mne::Log::warning("MNEDescriptionParser: nested average");
+                mne::Log::warning("DescriptionParser: nested average");
                 return false;
             }
             inAverage = true;
@@ -281,7 +281,7 @@ bool MNEDescriptionParser::parse_average(std::istream& in, const std::filesystem
         if (mne::iequals(word, "category") ||
             mne::iequals(word, "condition")) {
             if (!inAverage || inCategory) {
-                mne::Log::warning("MNEDescriptionParser: misplaced category");
+                mne::Log::warning("DescriptionParser: misplaced category");
                 return false;
             }
             inCategory = true;
@@ -294,7 +294,7 @@ bool MNEDescriptionParser::parse_average(std::istream& in, const std::filesystem
         if (mne::iequals(word, "name")) {
             const std::string val = next_word(in);
             if (val.empty()) {
-                mne::Log::warning("MNEDescriptionParser: name requires a value");
+                mne::Log::warning("DescriptionParser: name requires a value");
                 return false;
             }
             if (inCategory)
@@ -302,7 +302,7 @@ bool MNEDescriptionParser::parse_average(std::istream& in, const std::filesystem
             else if (inAverage)
                 desc.comment = val;
             else {
-                mne::Log::warning("MNEDescriptionParser: misplaced name");
+                mne::Log::warning("DescriptionParser: misplaced name");
                 return false;
             }
             continue;
@@ -312,13 +312,13 @@ bool MNEDescriptionParser::parse_average(std::istream& in, const std::filesystem
         if (mne::iequals(word, "outfile")) {
             const std::string val = next_word(in);
             if (val.empty()) {
-                mne::Log::warning("MNEDescriptionParser: outfile requires a value");
+                mne::Log::warning("DescriptionParser: outfile requires a value");
                 return false;
             }
             if (inAverage && !inCategory)
                 desc.filename = val;
             else {
-                mne::Log::warning("MNEDescriptionParser: misplaced outfile");
+                mne::Log::warning("DescriptionParser: misplaced outfile");
                 return false;
             }
             continue;
@@ -328,13 +328,13 @@ bool MNEDescriptionParser::parse_average(std::istream& in, const std::filesystem
         if (mne::iequals(word, "eventfile")) {
             const std::string val = next_word(in);
             if (val.empty()) {
-                mne::Log::warning("MNEDescriptionParser: eventfile requires a value");
+                mne::Log::warning("DescriptionParser: eventfile requires a value");
                 return false;
             }
             if (inAverage && !inCategory)
                 desc.eventFile = val;
             else {
-                mne::Log::warning("MNEDescriptionParser: misplaced eventfile");
+                mne::Log::warning("DescriptionParser: misplaced eventfile");
                 return false;
             }
             continue;
@@ -344,13 +344,13 @@ bool MNEDescriptionParser::parse_average(std::istream& in, const std::filesystem
         if (mne::iequals(word, "logfile")) {
             const std::string val = next_word(in);
             if (val.empty()) {
-                mne::Log::warning("MNEDescriptionParser: logfile requires a value");
+                mne::Log::warning("DescriptionParser: logfile requires a value");
                 return false;
             }
             if (inAverage && !inCategory)
                 desc.logFile = val;
             else {
-                mne::Log::warning("MNEDescriptionParser: misplaced logfile");
+                mne::Log::warning("DescriptionParser: misplaced logfile");
                 return false;
             }
             continue;
@@ -361,7 +361,7 @@ bool MNEDescriptionParser::parse_average(std::istream& in, const std::filesystem
             if (inAverage && !inCategory)
                 desc.fixSkew = true;
             else {
-                mne::Log::warning("MNEDescriptionParser: misplaced fixskew");
+                mne::Log::warning("DescriptionParser: misplaced fixskew");
                 return false;
             }
             continue;
@@ -375,7 +375,7 @@ bool MNEDescriptionParser::parse_average(std::istream& in, const std::filesystem
             if (inCategory)
                 currentCat.tmin = fval;
             else {
-                mne::Log::warning("MNEDescriptionParser: misplaced tmin");
+                mne::Log::warning("DescriptionParser: misplaced tmin");
                 return false;
             }
             continue;
@@ -387,7 +387,7 @@ bool MNEDescriptionParser::parse_average(std::istream& in, const std::filesystem
             if (inCategory)
                 currentCat.tmax = fval;
             else {
-                mne::Log::warning("MNEDescriptionParser: misplaced tmax");
+                mne::Log::warning("DescriptionParser: misplaced tmax");
                 return false;
             }
             continue;
@@ -401,7 +401,7 @@ bool MNEDescriptionParser::parse_average(std::istream& in, const std::filesystem
                 currentCat.bmin = fval;
                 bminSet = true;
             } else {
-                mne::Log::warning("MNEDescriptionParser: misplaced basemin");
+                mne::Log::warning("DescriptionParser: misplaced basemin");
                 return false;
             }
             continue;
@@ -415,7 +415,7 @@ bool MNEDescriptionParser::parse_average(std::istream& in, const std::filesystem
                 currentCat.bmax = fval;
                 bmaxSet = true;
             } else {
-                mne::Log::warning("MNEDescriptionParser: misplaced basemax");
+                mne::Log::warning("DescriptionParser: misplaced basemax");
                 return false;
             }
             continue;
@@ -425,13 +425,13 @@ bool MNEDescriptionParser::parse_average(std::istream& in, const std::filesystem
             if (!get_int(in, ival))
                 return false;
             if (ival <= 0) {
-                mne::Log::warning("MNEDescriptionParser: event numbers must be positive");
+                mne::Log::warning("DescriptionParser: event numbers must be positive");
                 return false;
             }
             if (inCategory)
                 currentCat.events.push_back(static_cast<unsigned int>(ival));
             else {
-                mne::Log::warning("MNEDescriptionParser: misplaced event");
+                mne::Log::warning("DescriptionParser: misplaced event");
                 return false;
             }
             continue;
@@ -441,13 +441,13 @@ bool MNEDescriptionParser::parse_average(std::istream& in, const std::filesystem
             if (!get_int(in, ival))
                 return false;
             if (ival <= 0) {
-                mne::Log::warning("MNEDescriptionParser: nextevent must be positive");
+                mne::Log::warning("DescriptionParser: nextevent must be positive");
                 return false;
             }
             if (inCategory)
                 currentCat.nextEvent = static_cast<unsigned int>(ival);
             else {
-                mne::Log::warning("MNEDescriptionParser: misplaced nextevent");
+                mne::Log::warning("DescriptionParser: misplaced nextevent");
                 return false;
             }
             continue;
@@ -457,13 +457,13 @@ bool MNEDescriptionParser::parse_average(std::istream& in, const std::filesystem
             if (!get_int(in, ival))
                 return false;
             if (ival <= 0) {
-                mne::Log::warning("MNEDescriptionParser: prevevent must be positive");
+                mne::Log::warning("DescriptionParser: prevevent must be positive");
                 return false;
             }
             if (inCategory)
                 currentCat.prevEvent = static_cast<unsigned int>(ival);
             else {
-                mne::Log::warning("MNEDescriptionParser: misplaced prevevent");
+                mne::Log::warning("DescriptionParser: misplaced prevevent");
                 return false;
             }
             continue;
@@ -473,13 +473,13 @@ bool MNEDescriptionParser::parse_average(std::istream& in, const std::filesystem
             if (!get_int(in, ival))
                 return false;
             if (ival < 0) {
-                mne::Log::warning("MNEDescriptionParser: ignore numbers must be positive or zero");
+                mne::Log::warning("DescriptionParser: ignore numbers must be positive or zero");
                 return false;
             }
             if (inCategory)
                 currentCat.ignore = static_cast<unsigned int>(ival);
             else {
-                mne::Log::warning("MNEDescriptionParser: misplaced ignore");
+                mne::Log::warning("DescriptionParser: misplaced ignore");
                 return false;
             }
             continue;
@@ -489,13 +489,13 @@ bool MNEDescriptionParser::parse_average(std::istream& in, const std::filesystem
             if (!get_int(in, ival))
                 return false;
             if (ival < 0) {
-                mne::Log::warning("MNEDescriptionParser: ignore numbers must be positive or zero");
+                mne::Log::warning("DescriptionParser: ignore numbers must be positive or zero");
                 return false;
             }
             if (inCategory)
                 currentCat.prevIgnore = static_cast<unsigned int>(ival);
             else {
-                mne::Log::warning("MNEDescriptionParser: misplaced prevignore");
+                mne::Log::warning("DescriptionParser: misplaced prevignore");
                 return false;
             }
             continue;
@@ -505,13 +505,13 @@ bool MNEDescriptionParser::parse_average(std::istream& in, const std::filesystem
             if (!get_int(in, ival))
                 return false;
             if (ival < 0) {
-                mne::Log::warning("MNEDescriptionParser: ignore numbers must be positive or zero");
+                mne::Log::warning("DescriptionParser: ignore numbers must be positive or zero");
                 return false;
             }
             if (inCategory)
                 currentCat.nextIgnore = static_cast<unsigned int>(ival);
             else {
-                mne::Log::warning("MNEDescriptionParser: misplaced nextignore");
+                mne::Log::warning("DescriptionParser: misplaced nextignore");
                 return false;
             }
             continue;
@@ -521,14 +521,14 @@ bool MNEDescriptionParser::parse_average(std::istream& in, const std::filesystem
             if (!get_int(in, ival))
                 return false;
             if (ival <= 0) {
-                mne::Log::warning("MNEDescriptionParser: mask must be positive");
+                mne::Log::warning("DescriptionParser: mask must be positive");
                 return false;
             }
             if (inCategory) {
                 currentCat.ignore = static_cast<unsigned int>(ival);
                 currentCat.ignore = ~currentCat.ignore;
             } else {
-                mne::Log::warning("MNEDescriptionParser: misplaced mask");
+                mne::Log::warning("DescriptionParser: misplaced mask");
                 return false;
             }
             continue;
@@ -538,14 +538,14 @@ bool MNEDescriptionParser::parse_average(std::istream& in, const std::filesystem
             if (!get_int(in, ival))
                 return false;
             if (ival <= 0) {
-                mne::Log::warning("MNEDescriptionParser: mask numbers must be positive");
+                mne::Log::warning("DescriptionParser: mask numbers must be positive");
                 return false;
             }
             if (inCategory) {
                 currentCat.prevIgnore = static_cast<unsigned int>(ival);
                 currentCat.prevIgnore = ~currentCat.prevIgnore;
             } else {
-                mne::Log::warning("MNEDescriptionParser: misplaced prevmask");
+                mne::Log::warning("DescriptionParser: misplaced prevmask");
                 return false;
             }
             continue;
@@ -555,14 +555,14 @@ bool MNEDescriptionParser::parse_average(std::istream& in, const std::filesystem
             if (!get_int(in, ival))
                 return false;
             if (ival <= 0) {
-                mne::Log::warning("MNEDescriptionParser: mask numbers must be positive");
+                mne::Log::warning("DescriptionParser: mask numbers must be positive");
                 return false;
             }
             if (inCategory) {
                 currentCat.nextIgnore = static_cast<unsigned int>(ival);
                 currentCat.nextIgnore = ~currentCat.nextIgnore;
             } else {
-                mne::Log::warning("MNEDescriptionParser: misplaced nextmask");
+                mne::Log::warning("DescriptionParser: misplaced nextmask");
                 return false;
             }
             continue;
@@ -574,7 +574,7 @@ bool MNEDescriptionParser::parse_average(std::istream& in, const std::filesystem
             if (inCategory)
                 currentCat.delay = fval;
             else {
-                mne::Log::warning("MNEDescriptionParser: misplaced delay");
+                mne::Log::warning("DescriptionParser: misplaced delay");
                 return false;
             }
             continue;
@@ -583,7 +583,7 @@ bool MNEDescriptionParser::parse_average(std::istream& in, const std::filesystem
             if (inCategory)
                 currentCat.doStdErr = true;
             else {
-                mne::Log::warning("MNEDescriptionParser: misplaced stderr");
+                mne::Log::warning("DescriptionParser: misplaced stderr");
                 return false;
             }
             continue;
@@ -592,7 +592,7 @@ bool MNEDescriptionParser::parse_average(std::istream& in, const std::filesystem
             if (inCategory)
                 currentCat.doAbs = true;
             else {
-                mne::Log::warning("MNEDescriptionParser: misplaced abs");
+                mne::Log::warning("DescriptionParser: misplaced abs");
                 return false;
             }
             continue;
@@ -602,7 +602,7 @@ bool MNEDescriptionParser::parse_average(std::istream& in, const std::filesystem
             if (!get_float(in, r) || !get_float(in, g) || !get_float(in, b))
                 return false;
             if (r < 0.0f || r > 1.0f || g < 0.0f || g > 1.0f || b < 0.0f || b > 1.0f) {
-                mne::Log::warning("MNEDescriptionParser: color components must be within 0 ... 1");
+                mne::Log::warning("DescriptionParser: color components must be within 0 ... 1");
                 return false;
             }
             if (inCategory) {
@@ -610,7 +610,7 @@ bool MNEDescriptionParser::parse_average(std::istream& in, const std::filesystem
                 currentCat.color[1] = g;
                 currentCat.color[2] = b;
             } else {
-                mne::Log::warning("MNEDescriptionParser: misplaced color");
+                mne::Log::warning("DescriptionParser: misplaced color");
                 return false;
             }
             continue;
@@ -620,7 +620,7 @@ bool MNEDescriptionParser::parse_average(std::istream& in, const std::filesystem
         bool parseOk;
         if (parse_rejection_param(word, in, desc.rej, parseOk)) {
             if (!(inAverage && !inCategory)) {
-                mne::Log::warning("MNEDescriptionParser: misplaced {}", word);
+                mne::Log::warning("DescriptionParser: misplaced {}", word);
                 return false;
             }
             if (!parseOk)
@@ -628,11 +628,11 @@ bool MNEDescriptionParser::parse_average(std::istream& in, const std::filesystem
             continue;
         }
 
-        mne::Log::warning("MNEDescriptionParser: unknown keyword {} in {}", word, mne::utf8_from_path(path));
+        mne::Log::warning("DescriptionParser: unknown keyword {} in {}", word, mne::utf8_from_path(path));
     }
 
     if (desc.categories.empty()) {
-        mne::Log::warning("MNEDescriptionParser: no categories found in {}", mne::utf8_from_path(path));
+        mne::Log::warning("DescriptionParser: no categories found in {}", mne::utf8_from_path(path));
         return false;
     }
 
@@ -643,11 +643,11 @@ bool MNEDescriptionParser::parse_average(std::istream& in, const std::filesystem
 // COVARIANCE DESCRIPTION PARSER
 //=============================================================================================================
 
-std::optional<CovDescription> MNEDescriptionParser::read_covariance(const std::filesystem::path& path)
+std::optional<CovDescription> DescriptionParser::read_covariance(const std::filesystem::path& path)
 {
     std::ifstream in(path);
     if (!in) {
-        mne::Log::warning("MNEDescriptionParser: cannot open {}", mne::utf8_from_path(path));
+        mne::Log::warning("DescriptionParser: cannot open {}", mne::utf8_from_path(path));
         return std::nullopt;
     }
     CovDescription desc;
@@ -659,7 +659,7 @@ std::optional<CovDescription> MNEDescriptionParser::read_covariance(const std::f
 
 //=============================================================================================================
 
-bool MNEDescriptionParser::parse_covariance(std::istream& in, const std::filesystem::path& path, CovDescription& desc)
+bool DescriptionParser::parse_covariance(std::istream& in, const std::filesystem::path& path, CovDescription& desc)
 {
     bool expectBrace = false;
     bool bminSet = false, bmaxSet = false;
@@ -674,14 +674,14 @@ bool MNEDescriptionParser::parse_covariance(std::istream& in, const std::filesys
             if (word == "{") {
                 expectBrace = false;
             } else {
-                mne::Log::warning("MNEDescriptionParser: expected '{{', got {}", word);
+                mne::Log::warning("DescriptionParser: expected '{{', got {}", word);
                 return false;
             }
             continue;
         }
 
         if (word == "{") {
-            mne::Log::warning("MNEDescriptionParser: unexpected '{{'");
+            mne::Log::warning("DescriptionParser: unexpected '{{'");
             return false;
         }
 
@@ -689,11 +689,11 @@ bool MNEDescriptionParser::parse_covariance(std::istream& in, const std::filesys
             if (inDef) {
                 currentDef.doBaseline = bminSet && bmaxSet;
                 if (currentDef.tmin >= currentDef.tmax) {
-                    mne::Log::warning("MNEDescriptionParser: illegal time range in def");
+                    mne::Log::warning("DescriptionParser: illegal time range in def");
                     return false;
                 }
                 if (currentDef.doBaseline && currentDef.bmin > currentDef.bmax) {
-                    mne::Log::warning("MNEDescriptionParser: illegal baseline in def");
+                    mne::Log::warning("DescriptionParser: illegal baseline in def");
                     return false;
                 }
                 desc.defs.push_back(currentDef);
@@ -709,7 +709,7 @@ bool MNEDescriptionParser::parse_covariance(std::istream& in, const std::filesys
 
         if (mne::iequals(word, "cov")) {
             if (inCov || inDef) {
-                mne::Log::warning("MNEDescriptionParser: nested cov");
+                mne::Log::warning("DescriptionParser: nested cov");
                 return false;
             }
             inCov = true;
@@ -720,7 +720,7 @@ bool MNEDescriptionParser::parse_covariance(std::istream& in, const std::filesys
 
         if (mne::iequals(word, "def")) {
             if (!inCov || inDef) {
-                mne::Log::warning("MNEDescriptionParser: misplaced def");
+                mne::Log::warning("DescriptionParser: misplaced def");
                 return false;
             }
             inDef = true;
@@ -733,13 +733,13 @@ bool MNEDescriptionParser::parse_covariance(std::istream& in, const std::filesys
         if (mne::iequals(word, "outfile")) {
             const std::string val = next_word(in);
             if (val.empty()) {
-                mne::Log::warning("MNEDescriptionParser: outfile requires a value");
+                mne::Log::warning("DescriptionParser: outfile requires a value");
                 return false;
             }
             if (inCov && !inDef)
                 desc.filename = val;
             else {
-                mne::Log::warning("MNEDescriptionParser: misplaced outfile");
+                mne::Log::warning("DescriptionParser: misplaced outfile");
                 return false;
             }
             continue;
@@ -747,13 +747,13 @@ bool MNEDescriptionParser::parse_covariance(std::istream& in, const std::filesys
         if (mne::iequals(word, "eventfile")) {
             const std::string val = next_word(in);
             if (val.empty()) {
-                mne::Log::warning("MNEDescriptionParser: eventfile requires a value");
+                mne::Log::warning("DescriptionParser: eventfile requires a value");
                 return false;
             }
             if (inCov && !inDef)
                 desc.eventFile = val;
             else {
-                mne::Log::warning("MNEDescriptionParser: misplaced eventfile");
+                mne::Log::warning("DescriptionParser: misplaced eventfile");
                 return false;
             }
             continue;
@@ -761,13 +761,13 @@ bool MNEDescriptionParser::parse_covariance(std::istream& in, const std::filesys
         if (mne::iequals(word, "logfile")) {
             const std::string val = next_word(in);
             if (val.empty()) {
-                mne::Log::warning("MNEDescriptionParser: logfile requires a value");
+                mne::Log::warning("DescriptionParser: logfile requires a value");
                 return false;
             }
             if (inCov && !inDef)
                 desc.logFile = val;
             else {
-                mne::Log::warning("MNEDescriptionParser: misplaced logfile");
+                mne::Log::warning("DescriptionParser: misplaced logfile");
                 return false;
             }
             continue;
@@ -776,7 +776,7 @@ bool MNEDescriptionParser::parse_covariance(std::istream& in, const std::filesys
             if (inCov && !inDef)
                 desc.removeSampleMean = false;
             else {
-                mne::Log::warning("MNEDescriptionParser: misplaced keepsamplemean");
+                mne::Log::warning("DescriptionParser: misplaced keepsamplemean");
                 return false;
             }
             continue;
@@ -785,7 +785,7 @@ bool MNEDescriptionParser::parse_covariance(std::istream& in, const std::filesys
             if (inCov && !inDef)
                 desc.fixSkew = true;
             else {
-                mne::Log::warning("MNEDescriptionParser: misplaced fixskew");
+                mne::Log::warning("DescriptionParser: misplaced fixskew");
                 return false;
             }
             continue;
@@ -799,7 +799,7 @@ bool MNEDescriptionParser::parse_covariance(std::istream& in, const std::filesys
             if (inDef)
                 currentDef.tmin = fval;
             else {
-                mne::Log::warning("MNEDescriptionParser: misplaced tmin");
+                mne::Log::warning("DescriptionParser: misplaced tmin");
                 return false;
             }
             continue;
@@ -811,7 +811,7 @@ bool MNEDescriptionParser::parse_covariance(std::istream& in, const std::filesys
             if (inDef)
                 currentDef.tmax = fval;
             else {
-                mne::Log::warning("MNEDescriptionParser: misplaced tmax");
+                mne::Log::warning("DescriptionParser: misplaced tmax");
                 return false;
             }
             continue;
@@ -825,7 +825,7 @@ bool MNEDescriptionParser::parse_covariance(std::istream& in, const std::filesys
                 currentDef.bmin = fval;
                 bminSet = true;
             } else {
-                mne::Log::warning("MNEDescriptionParser: misplaced basemin");
+                mne::Log::warning("DescriptionParser: misplaced basemin");
                 return false;
             }
             continue;
@@ -839,7 +839,7 @@ bool MNEDescriptionParser::parse_covariance(std::istream& in, const std::filesys
                 currentDef.bmax = fval;
                 bmaxSet = true;
             } else {
-                mne::Log::warning("MNEDescriptionParser: misplaced basemax");
+                mne::Log::warning("DescriptionParser: misplaced basemax");
                 return false;
             }
             continue;
@@ -849,13 +849,13 @@ bool MNEDescriptionParser::parse_covariance(std::istream& in, const std::filesys
             if (!get_int(in, ival))
                 return false;
             if (ival <= 0) {
-                mne::Log::warning("MNEDescriptionParser: event must be positive");
+                mne::Log::warning("DescriptionParser: event must be positive");
                 return false;
             }
             if (inDef)
                 currentDef.events.push_back(static_cast<unsigned int>(ival));
             else {
-                mne::Log::warning("MNEDescriptionParser: misplaced event");
+                mne::Log::warning("DescriptionParser: misplaced event");
                 return false;
             }
             continue;
@@ -865,13 +865,13 @@ bool MNEDescriptionParser::parse_covariance(std::istream& in, const std::filesys
             if (!get_int(in, ival))
                 return false;
             if (ival < 0) {
-                mne::Log::warning("MNEDescriptionParser: ignore numbers must be positive or zero");
+                mne::Log::warning("DescriptionParser: ignore numbers must be positive or zero");
                 return false;
             }
             if (inDef)
                 currentDef.ignore = static_cast<unsigned int>(ival);
             else {
-                mne::Log::warning("MNEDescriptionParser: misplaced ignore");
+                mne::Log::warning("DescriptionParser: misplaced ignore");
                 return false;
             }
             continue;
@@ -881,14 +881,14 @@ bool MNEDescriptionParser::parse_covariance(std::istream& in, const std::filesys
             if (!get_int(in, ival))
                 return false;
             if (ival <= 0) {
-                mne::Log::warning("MNEDescriptionParser: mask numbers must be positive");
+                mne::Log::warning("DescriptionParser: mask numbers must be positive");
                 return false;
             }
             if (inDef) {
                 currentDef.ignore = static_cast<unsigned int>(ival);
                 currentDef.ignore = ~currentDef.ignore;
             } else {
-                mne::Log::warning("MNEDescriptionParser: misplaced mask");
+                mne::Log::warning("DescriptionParser: misplaced mask");
                 return false;
             }
             continue;
@@ -900,7 +900,7 @@ bool MNEDescriptionParser::parse_covariance(std::istream& in, const std::filesys
             if (inDef)
                 currentDef.delay = fval;
             else {
-                mne::Log::warning("MNEDescriptionParser: misplaced delay");
+                mne::Log::warning("DescriptionParser: misplaced delay");
                 return false;
             }
             continue;
@@ -910,7 +910,7 @@ bool MNEDescriptionParser::parse_covariance(std::istream& in, const std::filesys
         bool parseOk;
         if (parse_rejection_param(word, in, desc.rej, parseOk)) {
             if (!(inCov && !inDef)) {
-                mne::Log::warning("MNEDescriptionParser: misplaced {}", word);
+                mne::Log::warning("DescriptionParser: misplaced {}", word);
                 return false;
             }
             if (!parseOk)
@@ -918,11 +918,11 @@ bool MNEDescriptionParser::parse_covariance(std::istream& in, const std::filesys
             continue;
         }
 
-        mne::Log::warning("MNEDescriptionParser: unknown keyword {} in {}", word, mne::utf8_from_path(path));
+        mne::Log::warning("DescriptionParser: unknown keyword {} in {}", word, mne::utf8_from_path(path));
     }
 
     if (!seenCov) {
-        mne::Log::warning("MNEDescriptionParser: nothing useful read from {}", mne::utf8_from_path(path));
+        mne::Log::warning("DescriptionParser: nothing useful read from {}", mne::utf8_from_path(path));
         return false;
     }
 

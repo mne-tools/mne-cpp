@@ -26,7 +26,9 @@
 // INCLUDES
 //=============================================================================================================
 
+#include "description_parser.h"
 #include "io_global.h"
+#include "process_description.h"
 #include "raw_reader.h"
 
 #include "brainvision/brainvision_reader.h"

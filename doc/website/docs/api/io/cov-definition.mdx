@@ -7,9 +7,9 @@ sidebar_position: 59
 
 # CovDefinition
 
-**Namespace:** `mne` &nbsp;·&nbsp; **Library:** MNE Library &nbsp;·&nbsp; **Source:** [`mne/mne_process_description.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/mne/mne_process_description.h)
+**Namespace:** `mne` &nbsp;·&nbsp; **Library:** IO Library &nbsp;·&nbsp; **Source:** [`io/process_description.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/io/process_description.h)
 
-`#include <mne/mne/mne_process_description.h>`
+`#include <mne/io/process_description.h>`
 
 ```cpp
 struct mne::CovDefinition
@@ -34,7 +34,7 @@ covDescFile.write("cov {\n"
                   "    }\n"
                   "}\n");
 covDescFile.close();
-std::optional<CovDescription> covariance = MNEDescriptionParser::read_covariance(covDescPath.toStdU16String());
+std::optional<CovDescription> covariance = DescriptionParser::read_covariance(covDescPath.toStdU16String());
 covariance->rej.megGradReject = covariance->rej.megMagReject = covariance->rej.eogReject = 0.0f; // EEG limit only
 const CovDefinition& preStim = covariance->defs.front();
 const Covariance noiseCov = Covariance::compute_from_epochs(raw, events.events, {1, 2}, preStim.tmin, preStim.tmax, preStim.bmin, preStim.bmax, preStim.doBaseline,
@@ -57,7 +57,7 @@ MNE library: BEM surfaces, surface projection, ICP, source spaces and epochs.
 
 ````cpp title="src/examples/ex_mne_api/main.cpp, line 575"
 covDescFile.close();
-std::optional<CovDescription> covariance = MNEDescriptionParser::read_covariance(covDescPath.toStdU16String());
+std::optional<CovDescription> covariance = DescriptionParser::read_covariance(covDescPath.toStdU16String());
 covariance->rej.megGradReject = covariance->rej.megMagReject = covariance->rej.eogReject = 0.0f; // EEG limit only
 const CovDefinition& preStim = covariance->defs.front();
 const Covariance noiseCov = Covariance::compute_from_epochs(raw, events.events, {1, 2}, preStim.tmin, preStim.tmax, preStim.bmin, preStim.bmax, preStim.doBaseline,
@@ -66,7 +66,7 @@ const Covariance noiseCov = Covariance::compute_from_epochs(raw, events.events, 
 // keep_sample_mean=False, rank="full"): 6 of 12 epochs kept, nfree 365, C[EEG001, EEG001] = 8.784207369943824e-18
 const int eeg001 = mne::index_of(noiseCov.names, "EEG 001");
 ok &= expect(preStim.events == std::vector<unsigned int>({1, 2}) && noiseCov.nfree == 365 && near(noiseCov.data(eeg001, eeg001), 8.784207369943824e-18, 1e-6),
-             std::format("MNEDescriptionParser: a .cov description with EEG rejection gives nfree {} like mne.compute_covariance", noiseCov.nfree));
+             std::format("DescriptionParser: a .cov description with EEG rejection gives nfree {} like mne.compute_covariance", noiseCov.nfree));
 ````
 
 ## Authors of this file

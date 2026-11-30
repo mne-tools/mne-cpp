@@ -5853,9 +5853,9 @@
       "python_url": null
     },
     {
-      "name": "MNEDescriptionParser",
-      "module": "mne",
-      "header": "mne/mne_description_parser.h",
+      "name": "DescriptionParser",
+      "module": "io",
+      "header": "io/description_parser.h",
       "origin": "mne-c",
       "mne_c_tool": null,
       "mne_python": null,
@@ -10019,8 +10019,8 @@
     },
     {
       "name": "CovDefinition",
-      "module": "mne",
-      "header": "mne/mne_process_description.h",
+      "module": "io",
+      "header": "io/process_description.h",
       "origin": "mne-c",
       "mne_c_tool": null,
       "mne_python": null,
@@ -10040,8 +10040,8 @@
     },
     {
       "name": "CovDescription",
-      "module": "mne",
-      "header": "mne/mne_process_description.h",
+      "module": "io",
+      "header": "io/process_description.h",
       "origin": "mne-c",
       "mne_c_tool": null,
       "mne_python": null,
@@ -10061,8 +10061,8 @@
     },
     {
       "name": "FilterSettings",
-      "module": "mne",
-      "header": "mne/mne_process_description.h",
+      "module": "io",
+      "header": "io/process_description.h",
       "origin": "mne-c",
       "mne_c_tool": null,
       "mne_python": null,
@@ -10078,8 +10078,8 @@
     },
     {
       "name": "ProcessingSettings",
-      "module": "mne",
-      "header": "mne/mne_process_description.h",
+      "module": "io",
+      "header": "io/process_description.h",
       "origin": "mne-c",
       "mne_c_tool": null,
       "mne_python": null,

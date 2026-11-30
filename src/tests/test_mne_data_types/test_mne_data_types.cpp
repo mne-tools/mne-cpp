@@ -26,8 +26,8 @@
 #include <mne/core/epochs.h>
 #include <mne/mne/mne_named_matrix.h>
 #include <mne/mne/mne_cluster_info.h>
-#include <mne/mne/mne_description_parser.h>
-#include <mne/mne/mne_process_description.h>
+#include <mne/io/description_parser.h>
+#include <mne/io/process_description.h>
 #include <mne/mne/mne_source_space.h>
 #include <mne/mne/mne_proj_op.h>
 #include <mne/mne/mne.h>
@@ -641,7 +641,7 @@ private slots:
     }
 
     //=========================================================================
-    // MNEDescriptionParser — .ave file parsing
+    // DescriptionParser — .ave file parsing
     //=========================================================================
     void descriptionParser_parseAverageFile()
     {
@@ -649,7 +649,7 @@ private slots:
         if (!QFile::exists(avePath))
             QSKIP("audvis.ave not found");
 
-        const std::optional<AverageDescription> desc = MNEDescriptionParser::read_average(avePath.toStdU16String());
+        const std::optional<AverageDescription> desc = DescriptionParser::read_average(avePath.toStdU16String());
         QVERIFY(desc);
 
         // audvis.ave has 4 categories: Left Auditory, Right Auditory, Left Visual, Right Visual
@@ -668,7 +668,7 @@ private slots:
     }
 
     //=========================================================================
-    // MNEDescriptionParser — .cov file parsing
+    // DescriptionParser — .cov file parsing
     //=========================================================================
     void descriptionParser_parseCovarianceFile()
     {
@@ -676,7 +676,7 @@ private slots:
         if (!QFile::exists(covPath))
             QSKIP("audvis.cov not found");
 
-        const std::optional<CovDescription> desc = MNEDescriptionParser::read_covariance(covPath.toStdU16String());
+        const std::optional<CovDescription> desc = DescriptionParser::read_covariance(covPath.toStdU16String());
         QVERIFY(desc);
 
         // audvis.cov has def sections for each category
@@ -702,20 +702,20 @@ private slots:
         if (!QFile::exists(covPath))
             QSKIP("ernoise.cov not found");
 
-        const std::optional<CovDescription> desc = MNEDescriptionParser::read_covariance(covPath.toStdU16String());
+        const std::optional<CovDescription> desc = DescriptionParser::read_covariance(covPath.toStdU16String());
         QVERIFY(desc);
         QVERIFY(desc->defs.size() > 0);
     }
 
     void descriptionParser_parseAverageFile_invalid()
     {
-        const std::optional<AverageDescription> desc = MNEDescriptionParser::read_average("/nonexistent/file.ave");
+        const std::optional<AverageDescription> desc = DescriptionParser::read_average("/nonexistent/file.ave");
         QVERIFY(!desc);
     }
 
     void descriptionParser_parseCovarianceFile_invalid()
     {
-        const std::optional<CovDescription> desc = MNEDescriptionParser::read_covariance("/nonexistent/file.cov");
+        const std::optional<CovDescription> desc = DescriptionParser::read_covariance("/nonexistent/file.cov");
         QVERIFY(!desc);
     }
 

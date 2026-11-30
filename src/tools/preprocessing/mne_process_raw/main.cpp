@@ -29,7 +29,7 @@
 //=============================================================================================================
 
 #include "batchprocessor.h"
-#include <mne/mne/mne_process_description.h>
+#include <mne/io/process_description.h>
 #include <mne/base/command_line.h>
 #include <mne/base/log.h>
 #include <mne/base/string_utils.h>

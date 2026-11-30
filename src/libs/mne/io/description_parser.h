@@ -3,28 +3,28 @@
  * SPDX-License-Identifier: BSD-3-Clause
  * Copyright (c) 2026 MNE-CPP Authors
  *
- * @file     mne_description_parser.h
+ * @file     description_parser.h
  * @author   Matti Hamalainen <msh@nmr.mgh.harvard.edu>;
  *           Christoph Dinh <christoph.dinh@mne-cpp.org>
  * @since    2.0.0
  * @date     February 2026
  * @brief    Parser for the legacy MNE-C @c .ave / @c .cov plain-text description files.
  *
- * @ref mne::MNEDescriptionParser tokenises the @c "average { ... }"
+ * @ref mne::DescriptionParser tokenises the @c "average { ... }"
  * / @c "cov { ... }" stanzas used by @c mne_process_raw and turns them
  * into @c mne::AverageDescription / @c mne::CovDescription records that the epoch /
  * covariance machinery downstream can act on.
  */
 
-#ifndef MNE_DESCRIPTION_PARSER_H
-#define MNE_DESCRIPTION_PARSER_H
+#ifndef IO_DESCRIPTION_PARSER_H
+#define IO_DESCRIPTION_PARSER_H
 
 //=============================================================================================================
 // INCLUDES
 //=============================================================================================================
 
-#include "mne_global.h"
-#include "mne_process_description.h"
+#include "io_global.h"
+#include "process_description.h"
 
 //=============================================================================================================
 // STL INCLUDES
@@ -55,7 +55,7 @@ namespace mne
  *
  * @snippet ex_mne_api/main.cpp mne_description_parser_usage
  */
-class MNESHARED_EXPORT MNEDescriptionParser
+class IOSHARED_EXPORT DescriptionParser
 {
 public:
     /**
@@ -112,4 +112,4 @@ private:
 
 } // namespace mne
 
-#endif // MNE_DESCRIPTION_PARSER_H
+#endif // IO_DESCRIPTION_PARSER_H

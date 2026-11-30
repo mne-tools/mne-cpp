@@ -19,7 +19,7 @@
 #include <mne/mne/mne_ch_selection.h>
 #include <mne/mne/mne_types.h>
 #include <mne/mne/mne_filter_def.h>
-#include <mne/mne/mne_process_description.h>
+#include <mne/io/process_description.h>
 
 //=============================================================================================================
 // QT INCLUDES
