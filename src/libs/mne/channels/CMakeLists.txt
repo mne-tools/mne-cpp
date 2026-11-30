@@ -15,6 +15,7 @@ set(SOURCES
   ieeg/ieeg_implantation.cpp
   ieeg/ieeg_reference.cpp
   ieeg/ieeg_surface_map.cpp
+    layout.cpp
 )
 
 set(HEADERS
@@ -26,6 +27,8 @@ set(HEADERS
   ieeg/ieeg_implantation.h
   ieeg/ieeg_reference.h
   ieeg/ieeg_surface_map.h
+    layout.h
+    layout_port.h
 )
 
 add_library(${PROJECT_NAME} ${SOURCES} ${HEADERS})

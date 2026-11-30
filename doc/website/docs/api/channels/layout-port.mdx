@@ -1,18 +1,18 @@
 ---
-id: mne-layout-port
-title: "mne::MNELayoutPort"
-sidebar_label: MNELayoutPort
+id: layout-port
+title: "mne::LayoutPort"
+sidebar_label: LayoutPort
 sidebar_position: 25
 ---
 
-# MNELayoutPort
+# LayoutPort
 
-**Namespace:** `mne` &nbsp;·&nbsp; **Library:** MNE Library &nbsp;·&nbsp; **Source:** [`mne/mne_layout_port.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/mne/mne_layout_port.h)
+**Namespace:** `mne` &nbsp;·&nbsp; **Library:** Channels Library &nbsp;·&nbsp; **Source:** [`channels/layout_port.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/channels/layout_port.h)
 
-`#include <mne/mne/mne_layout_port.h>`
+`#include <mne/channels/layout_port.h>`
 
 ```cpp
-class mne::MNELayoutPort
+class mne::LayoutPort
 ```
 
 Single viewport of a plotter layout (one line of an MNE-C .lout file).
@@ -21,7 +21,7 @@ Channel names are stored in matching form: lower case, without spaces and withou
 
 ```cpp title="src/examples/ex_mne_api/main.cpp"
 // The Neuromag Vectorview layout: one viewport per channel
-auto layout = MNELayout::read((layoutDir + "/Vectorview-all.lout").toStdU16String());
+auto layout = Layout::read((layoutDir + "/Vectorview-all.lout").toStdU16String());
 const std::map<std::string, Eigen::Vector2d> positions = layout->channelPositions();                                  // lower-left corners, keyed "MEG 0113"
 const int leftHalf = layout->confine(Eigen::AlignedBox2d(Eigen::Vector2d(-85.0, -83.0), Eigen::Vector2d(0.0, 75.0))); // zoom to the left half
 const int shownTriplet = layout->matchPorts({"MEG 0113", "MEG 0112", "MEG 0111"});
@@ -89,7 +89,7 @@ MNE library: BEM surfaces, surface projection, ICP, source spaces and epochs.
 ````cpp title="src/examples/ex_mne_api/main.cpp, line 685"
 // mne.channels.read_layout("Vectorview-all.lout", scale=False): 306 viewports in -85 ... 90 x -83 ... 75, MEG 0113 at (-73.4162, 33.4167); 138 boxes left of x = 0
 ok &= expect(layout && layout->ports.size() == 306 && (positions.at("MEG 0113") - Eigen::Vector2d(-73.416206, 33.416687)).lpNorm<1>() < 1e-4 && leftHalf == 138 && shownTriplet == 3,
-             "MNELayout/MNELayoutPort: Vectorview layout like mne.channels.read_layout, zoom and channel matching");
+             "Layout/LayoutPort: Vectorview layout like mne.channels.read_layout, zoom and channel matching");
 ````
 
 ## Authors of this file

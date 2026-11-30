@@ -2097,7 +2097,7 @@
       "kind": "class",
       "domain": "channels",
       "status": "implemented",
-      "mne_cpp": "mne::MNELayout",
+      "mne_cpp": "mne::Layout",
       "note": "",
       "evidence": "parity-record",
       "equivalence": ""

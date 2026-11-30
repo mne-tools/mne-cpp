@@ -98,7 +98,7 @@ Sets the channels of group "All", the measurement's channels that the layout kno
 **Parameters:**
 
 - **names** : *const std::vector&lt; std::string &gt; &*
-  Layout names of the channels.
+  [`Layout`](/docs/api/channels/layout) names of the channels.
 
 ---
 
@@ -175,7 +175,7 @@ Writes the groups but "All" and "All EEG".
 
 **Returns:**
 
-- *const std::map&lt; std::string, [Point](/docs/api/viz/point) &gt; &* — Layout position of each channel by layout name.
+- *const std::map&lt; std::string, [Point](/docs/api/viz/point) &gt; &* — [`Layout`](/docs/api/channels/layout) position of each channel by layout name.
 
 ---
 
@@ -192,7 +192,7 @@ Writes the groups but "All" and "All EEG".
 **Parameters:**
 
 - **names** : *const std::vector&lt; std::string &gt; &*
-  Layout names of the channels to ring in the layout.
+  [`Layout`](/docs/api/channels/layout) names of the channels to ring in the layout.
 
 ---
 
@@ -203,7 +203,7 @@ Picks channels as clicks in the layout do.
 **Parameters:**
 
 - **names** : *const std::vector&lt; std::string &gt; &*
-  Layout names of the channels.
+  [`Layout`](/docs/api/channels/layout) names of the channels.
 
 ---
 
@@ -211,7 +211,7 @@ Picks channels as clicks in the layout do.
 
 **Returns:**
 
-- *std::vector&lt; std::string &gt;* — Layout names of the picked channels, or without any those of the current group.
+- *std::vector&lt; std::string &gt;* — [`Layout`](/docs/api/channels/layout) names of the picked channels, or without any those of the current group.
 
 ---
 

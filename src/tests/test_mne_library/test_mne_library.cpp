@@ -43,7 +43,7 @@
 #include <mne/core/events.h>
 #include <mne/io/fiff/fiff_events_io.h>
 #include <mne/mne/mne_event_list.h>
-#include <mne/mne/mne_layout.h>
+#include <mne/channels/layout.h>
 #include <mne/mne/mne_inverse_operator.h>
 #include <mne/inv/inv_source_estimate.h>
 #include <mne/mne/mne_source_spaces.h>
@@ -1686,18 +1686,18 @@ void TestMneLibrary::layout_read()
     QFETCH(Eigen::AlignedBox2d, box);
     QFETCH(int, portno);
 
-    const auto layout = MNELayout::read((QCoreApplication::applicationDirPath() + "/../resources/general/2DLayouts/" + file + ".lout").toStdU16String());
+    const auto layout = Layout::read((QCoreApplication::applicationDirPath() + "/../resources/general/2DLayouts/" + file + ".lout").toStdU16String());
     QVERIFY(layout);
     QCOMPARE(static_cast<int>(layout->ports.size()), nport);
     QVERIFY(layout->extent().isApprox(extent, 1e-6));
-    const auto it = std::find_if(layout->ports.cbegin(), layout->ports.cend(), [&channel](const MNELayoutPort& p) { return p.label == channel.toStdString(); });
+    const auto it = std::find_if(layout->ports.cbegin(), layout->ports.cend(), [&channel](const LayoutPort& p) { return p.label == channel.toStdString(); });
     QVERIFY(it != layout->ports.cend());
     QCOMPARE(it->portno, portno);
     QVERIFY((it->rect().min() - box.min()).lpNorm<1>() < 1e-4 && (it->rect().sizes() - box.sizes()).lpNorm<1>() < 1e-5);
     QCOMPARE(static_cast<int>(layout->channelPositions().size()), nport);
     QVERIFY((layout->channelPositions().at(channel.toStdString()) - box.min()).lpNorm<1>() < 1e-4);
 
-    QVERIFY(!MNELayout::read("/nonexistent.lout"));
+    QVERIFY(!Layout::read("/nonexistent.lout"));
 }
 
 void TestMneLibrary::layout_matchAndConfine()
@@ -1708,7 +1708,7 @@ void TestMneLibrary::layout_matchAndConfine()
     QVERIFY(file.open(QIODevice::WriteOnly | QIODevice::Text));
     file.write("# test layout\n0 100 0 50\n\n1 10 10 10 5 MEG 0113\n2 30 10 10 5 MEG 0112:MEG 0111\n3 60 30 10 -5 MLC11-2622\n");
     file.close();
-    auto layout = MNELayout::read(file.fileName().toStdU16String());
+    auto layout = Layout::read(file.fileName().toStdU16String());
     QVERIFY(layout);
     QCOMPARE(static_cast<int>(layout->ports.size()), 3);
     QVERIFY(layout->ports[2].invert);

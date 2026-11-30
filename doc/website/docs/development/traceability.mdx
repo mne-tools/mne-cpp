@@ -14,7 +14,7 @@ sidebar_label: Traceability
 |---|---|---:|---:|---:|
 | acq | yes | 56 | 53 | 95 % |
 | base | yes | 30 | 30 | 100 % |
-| channels | yes | 14 | 14 | 100 % |
+| channels | yes | 16 | 14 | 88 % |
 | core | yes | 29 | 13 | 45 % |
 | dsp | yes | 80 | 35 | 44 % |
 | fwd | yes | 13 | 3 | 23 % |
@@ -22,7 +22,7 @@ sidebar_label: Traceability
 | io | yes | 20 | 8 | 40 % |
 | lsl | yes | 4 | 4 | 100 % |
 | math | yes | 12 | 10 | 83 % |
-| mne | yes | 61 | 7 | 11 % |
+| mne | yes | 59 | 7 | 12 % |
 | network | yes | 4 | 4 | 100 % |
 | stats | yes | 12 | 8 | 67 % |
 | bids | no | 8 | 2 | 25 % |
@@ -40,13 +40,14 @@ sidebar_label: Traceability
 ## Classes without a named test
 
 - **acq**: `AcquiredPoints`, `DigitizedPoint`, `PolhemusCoregistration`
+- **channels**: `Layout`, `LayoutPort`
 - **core**: `Annotation`, `AverageCategory`, `AverageDescription`, `ChannelInfo`, `ChannelPosition`, `Compensation`, `DigPoint`, `DigPointSet`, `DigitizerData`, `Events`, `EvokedSet`, `InfoBase`, `InfoId`, `NamedMatrix`, `RejectionParams`, `TransformSet`
 - **dsp**: `AnnotateAmplitudeParams`, `AnnotateMusclParams`, `ArtifactDetect`, `ArtifactDetectEcgParams`, `ArtifactDetectEogParams`, `BadChannelDetect`, `BadChannelDetectParams`, `BadChannelsMaxwellParams`, `BadChannelsMaxwellResult`, `BridgedElectrodeParams`, `ChannelDerivation`, `CosineFilter`, `Csd`, `CsdResult`, `DerivationRule`, `Dpss`, `DpssResult`, `EpochExtractor`, `EpochExtractorParams`, `FilterChpiParams`, `FilterIO`, `FilterOverlapAdd`, `FilterParameter`, `FineCalEntry`, `HeadPosEntry`, `IcaResult`, `IirBiquad`, `InfomaxResult`, `LofBadChannelParams`, `MaxwellMoveCompParams`, `MorletTfrResult`, `MultitaperPsdResult`, `MultitaperTfrResult`, `ParksMcClellan`, `PeakFinderParams`, `RtAveraging`, `RtCov`, `RtNoise`, `SSSParams`, `SimulateStcParams`, `Spectrogram`, `SurfaceLaplacianResult`, `TriggerFlank`, `WelchPsdResult`, `XdawnResult`
 - **fwd**: `ComputeFwdSettings`, `FwdBemSolution`, `FwdCoil`, `FwdCoilSet`, `FwdCompData`, `FwdEegSphereLayer`, `FwdEegSphereModelSet`, `FwdFieldMap`, `FwdThreadArg`, `fitUserRec`
 - **inv**: `CoilParam`, `DipFitError`, `FitDipUserRec`, `HPISortStruct`, `HpiFitResult`, `InvBeamformer`, `InvBeamformerCompute`, `InvCMNEResult`, `InvCMNESettings`, `InvConnectivity`, `InvDipole`, `InvDipoleFitData`, `InvDipoleFitSettings`, `InvDipoleForward`, `InvDipolePair`, `InvEcd`, `InvEcdSet`, `InvFocalDipole`, `InvGammaMapResult`, `InvGuessData`, `InvHpiDataUpdater`, `InvHpiFitData`, `InvHpiModelParameters`, `InvMxneResult`, `InvPwlRapMusic`, `InvSensorSet`, `InvSensorSetCreator`, `InvSignalModel`, `InvSourceCoupling`, `InvTfMxneParams`, `InvTfMxneResult`, `InvToken`, `InvTokenizeOptions`, `Pair`, `TrapMusicDipole`, `dipoleFitFuncsRec`
 - **io**: `BrainVisionChannelInfo`, `BrainVisionMarker`, `FiffDataRef`, `FiffDirEntry`, `FiffDirNode`, `FiffFileSharer`, `FiffIO`, `FiffId`, `FiffRawDir`, `FiffSparseMatrix`, `FiffTag`, `FiffTime`
 - **math**: `FitUser`, `TaperedSpectraInputData`
-- **mne**: `CovDefinition`, `CovDescription`, `FilterSettings`, `FilterThreadArg`, `MNEBemSurface`, `MNECTFCompData`, `MNECTFCompDataSet`, `MNEChSelection`, `MNEClusterInfo`, `MNECorticalMap`, `MNECovMatrix`, `MNEDeriv`, `MNEDerivSet`, `MNEDescriptionParser`, `MNEEvent`, `MNEEventList`, `MNEFilterDef`, `MNEHemisphere`, `MNELayout`, `MNELayoutPort`, `MNEMeasData`, `MNEMeasDataSet`, `MNEMghTag`, `MNEMghTagGroup`, `MNEMorphMap`, `MNEMshColorScaleDef`, `MNEMshDisplaySurface`, `MNEMshDisplaySurfaceSet`, `MNEMshEyes`, `MNEMshLight`, `MNEMshLightSet`, `MNEMshPicked`, `MNENamedMatrix`, `MNENamedVector`, `MNENearest`, `MNEPatchInfo`, `MNEProjData`, `MNEProjectToSurface`, `MNERawBufDef`, `MNERawData`, `MNERawInfo`, `MNESourceSpaces`, `MNESparseNamedMatrix`, `MNESssData`, `MNESurface`, `MNESurfaceOrVolume`, `MNESurfacePatch`, `MNETriangle`, `MNEVolGeom`, `ProcessingSettings`, `RegionData`, `RegionDataOut`, `RegionMT`, `RegionMTOut`
+- **mne**: `CovDefinition`, `CovDescription`, `FilterSettings`, `FilterThreadArg`, `MNEBemSurface`, `MNECTFCompData`, `MNECTFCompDataSet`, `MNEChSelection`, `MNEClusterInfo`, `MNECorticalMap`, `MNECovMatrix`, `MNEDeriv`, `MNEDerivSet`, `MNEDescriptionParser`, `MNEEvent`, `MNEEventList`, `MNEFilterDef`, `MNEHemisphere`, `MNEMeasData`, `MNEMeasDataSet`, `MNEMghTag`, `MNEMghTagGroup`, `MNEMorphMap`, `MNEMshColorScaleDef`, `MNEMshDisplaySurface`, `MNEMshDisplaySurfaceSet`, `MNEMshEyes`, `MNEMshLight`, `MNEMshLightSet`, `MNEMshPicked`, `MNENamedMatrix`, `MNENamedVector`, `MNENearest`, `MNEPatchInfo`, `MNEProjData`, `MNEProjectToSurface`, `MNERawBufDef`, `MNERawData`, `MNERawInfo`, `MNESourceSpaces`, `MNESparseNamedMatrix`, `MNESssData`, `MNESurface`, `MNESurfaceOrVolume`, `MNESurfacePatch`, `MNETriangle`, `MNEVolGeom`, `ProcessingSettings`, `RegionData`, `RegionDataOut`, `RegionMT`, `RegionMTOut`
 - **stats**: `StatsClusterResult`, `StatsFtestResult`, `StatsSourceMetrics`, `StatsTtestResult`
 - **bids**: `BidsChannel`, `BidsCoordinateSystem`, `BidsDatasetDescription`, `BidsElectrode`, `BidsEvent`, `BidsTsv`
 - **connectivity**: `AbstractMetric`, `Coherency`, `ConnectivitySettings`, `Correlation`, `CrossCorrelation`, `DebiasedSquaredWeightedPhaseLagIndex`, `ImagCoherence`, `MvarModel`, `Network`, `NetworkEdge`, `NetworkNode`, `UnbiasedSquaredPhaseLagIndex`, `VisualizationInfo`, `WeightedPhaseLagIndex`

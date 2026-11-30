@@ -21,7 +21,6 @@ set(SOURCES
     mne_deriv_set.cpp
     mne_sparse_named_matrix.cpp
     mne_mne_data.cpp
-    mne_layout.cpp
     mne_event_list.cpp
     mne_named_matrix.cpp
     mne_named_vector.cpp
@@ -74,8 +73,6 @@ set(HEADERS
     mne_named_matrix.h
     mne_named_vector.h
     mne_sparse_named_matrix.h
-    mne_layout_port.h
-    mne_layout.h
     mne_ch_selection.h
     mne_event.h
     mne_event_list.h

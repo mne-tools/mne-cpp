@@ -14,7 +14,7 @@
  *
  * ANT @c .elc is the ASCII electrode list of ANT/eemagine systems with 3-D head-frame
  * and 2-D projected positions and a unit declaration (mm / cm / m). MNE-C @c .lout
- * layouts are read by @ref mne::MNELayout.
+ * layouts are read by @ref mne::Layout.
  */
 
 #ifndef CHANNELS_LAYOUTLOADER_H

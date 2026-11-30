@@ -3,22 +3,22 @@
  * SPDX-License-Identifier: BSD-3-Clause
  * Copyright (c) 2026 MNE-CPP Authors
  *
- * @file     mne_layout_port.h
+ * @file     layout_port.h
  * @author   Matti Hamalainen <msh@nmr.mgh.harvard.edu>;
  *           Christoph Dinh <christoph.dinh@mne-cpp.org>
  * @since    2.0.0
  * @date     March 2026
- * @brief    One viewport of an @ref mne::MNELayout, i.e. a box in layout coordinates and the channels drawn in it.
+ * @brief    One viewport of an @ref mne::Layout, i.e. a box in layout coordinates and the channels drawn in it.
  */
 
-#ifndef MNE_LAYOUT_PORT_H
-#define MNE_LAYOUT_PORT_H
+#ifndef CHANNELS_LAYOUT_PORT_H
+#define CHANNELS_LAYOUT_PORT_H
 
 //=============================================================================================================
 // INCLUDES
 //=============================================================================================================
 
-#include "mne_global.h"
+#include "channels_global.h"
 #include <mne/base/string_utils.h>
 
 //=============================================================================================================
@@ -51,7 +51,7 @@ namespace mne
  *
  * @snippet ex_mne_api/main.cpp mne_layout_usage
  */
-class MNESHARED_EXPORT MNELayoutPort
+class CHANNELSSHARED_EXPORT LayoutPort
 {
 public:
     //=========================================================================================================
@@ -93,9 +93,9 @@ public:
     float ymax = 0;        /**< Viewport top bound. */
     std::string label;     /**< Channel names as written in the file (e.g. "MEG 0113"). */
     mne::StringList names; /**< Channel names in matching form (see cleanName()). */
-    bool matched = false;  /**< Set by the last MNELayout::matchPorts call. */
+    bool matched = false;  /**< Set by the last Layout::matchPorts call. */
 };
 
 } // namespace mne
 
-#endif // MNE_LAYOUT_PORT_H
+#endif // CHANNELS_LAYOUT_PORT_H

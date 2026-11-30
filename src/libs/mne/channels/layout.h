@@ -3,29 +3,29 @@
  * SPDX-License-Identifier: BSD-3-Clause
  * Copyright (c) 2026 MNE-CPP Authors
  *
- * @file     mne_layout.h
+ * @file     layout.h
  * @author   Matti Hamalainen <msh@nmr.mgh.harvard.edu>;
  *           Christoph Dinh <christoph.dinh@mne-cpp.org>
  * @since    2.0.0
  * @date     March 2026
  * @brief    2-D plotter layout read from an MNE-C @c .lout file: viewports, channel matching and zoom.
  *
- * @ref mne::MNELayout is the C++ counterpart of MNE-C's @c mneLayout
+ * @ref mne::Layout is the C++ counterpart of MNE-C's @c mneLayout
  * (@c mne_layout.c) and reads the same files as @c mne.channels.read_layout.
  * The first line holds the extent of the drawing area; every further line
  * describes one viewport: number, lower-left corner, width, height (negative
  * to invert the trace) and the channel names drawn in it, separated by colons.
  */
 
-#ifndef MNE_LAYOUT_H
-#define MNE_LAYOUT_H
+#ifndef CHANNELS_LAYOUT_H
+#define CHANNELS_LAYOUT_H
 
 //=============================================================================================================
 // INCLUDES
 //=============================================================================================================
 
-#include "mne_global.h"
-#include "mne_layout_port.h"
+#include "channels_global.h"
+#include "layout_port.h"
 
 //=============================================================================================================
 // EIGEN INCLUDES
@@ -58,7 +58,7 @@ namespace mne
  *
  * @snippet ex_mne_api/main.cpp mne_layout_usage
  */
-class MNESHARED_EXPORT MNELayout
+class CHANNELSSHARED_EXPORT Layout
 {
 public:
     //=========================================================================================================
@@ -69,7 +69,7 @@ public:
      *
      * @return The layout, or no value if the file cannot be read or a line is malformed.
      */
-    static std::optional<MNELayout> read(const std::filesystem::path& path);
+    static std::optional<Layout> read(const std::filesystem::path& path);
 
     //=========================================================================================================
     /**
@@ -150,7 +150,7 @@ public:
      *
      * @return True if the port is visible.
      */
-    bool isVisible(const MNELayoutPort& port) const;
+    bool isVisible(const LayoutPort& port) const;
 
     //=========================================================================================================
     /**
@@ -174,8 +174,8 @@ public:
         return m_visible;
     }
 
-    std::string fileName;             /**< File this layout was read from. */
-    std::vector<MNELayoutPort> ports; /**< Viewports in file order. */
+    std::string fileName;          /**< File this layout was read from. */
+    std::vector<LayoutPort> ports; /**< Viewports in file order. */
 
 private:
     Eigen::AlignedBox2d m_extent;  /**< Drawing area from the first line of the file. */
@@ -185,4 +185,4 @@ private:
 
 } // namespace mne
 
-#endif // MNE_LAYOUT_H
+#endif // CHANNELS_LAYOUT_H

@@ -1531,6 +1531,7 @@
         "mne",
         "io",
         "core",
+        "channels",
         "base"
       ],
       "tasks": [

@@ -22,7 +22,7 @@
 #include <mne/channels/selectionio.h>
 #include <mne/io/fiff/fiff_constants.h>
 #include <mne/core/info.h>
-#include <mne/mne/mne_layout.h>
+#include <mne/channels/layout.h>
 
 //=============================================================================================================
 // EIGEN INCLUDES
@@ -208,7 +208,7 @@ void ChannelSelectionPanel::set_mapped_channels(const std::vector<std::string>& 
 bool ChannelSelectionPanel::load_layout(const std::string& file)
 {
     set_field(kLayoutFile, file);
-    const std::optional<mne::MNELayout> layout = file.empty() ? std::nullopt : mne::MNELayout::read(resolve(m_layouts, file));
+    const std::optional<mne::Layout> layout = file.empty() ? std::nullopt : mne::Layout::read(resolve(m_layouts, file));
     m_layout.clear();
     if (layout) {
         for (const auto& [name, position] : layout->channelPositions()) {

@@ -17,7 +17,7 @@ class mne::FiffTime
 
 FIFF time stamp: Unix seconds plus a microsecond fraction matching the on-disk `fiffTimeRec` record.
 
-Layout is two 32-bit fields (secs, usecs) — the exact representation used by `FIFF_MEAS_DATE` and the per-buffer timestamps embedded in raw data blocks, so an instance can be streamed in and out without per-field marshalling.
+[`Layout`](/docs/api/channels/layout) is two 32-bit fields (secs, usecs) — the exact representation used by `FIFF_MEAS_DATE` and the per-buffer timestamps embedded in raw data blocks, so an instance can be streamed in and out without per-field marshalling.
 
 ```cpp title="src/examples/ex_fiff_structure/main.cpp"
 FiffStream stream(rawPath.toStdU16String());

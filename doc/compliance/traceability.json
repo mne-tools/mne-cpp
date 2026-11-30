@@ -32,9 +32,12 @@
       "missing_tests": []
     },
     "channels": {
-      "classes": 14,
+      "classes": 16,
       "tested": 14,
-      "untested": [],
+      "untested": [
+        "Layout",
+        "LayoutPort"
+      ],
       "missing_tests": []
     },
     "connectivity": {
@@ -276,7 +279,7 @@
       "missing_tests": []
     },
     "mne": {
-      "classes": 61,
+      "classes": 59,
       "tested": 7,
       "untested": [
         "CovDefinition",
@@ -297,8 +300,6 @@
         "MNEEventList",
         "MNEFilterDef",
         "MNEHemisphere",
-        "MNELayout",
-        "MNELayoutPort",
         "MNEMeasData",
         "MNEMeasDataSet",
         "MNEMghTag",

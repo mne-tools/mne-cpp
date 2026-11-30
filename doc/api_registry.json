@@ -8556,9 +8556,9 @@
       "equivalence": "equivalent"
     },
     {
-      "name": "MNELayout",
-      "module": "mne",
-      "header": "mne/mne_layout.h",
+      "name": "Layout",
+      "module": "channels",
+      "header": "channels/layout.h",
       "origin": "mne-c",
       "mne_c_tool": null,
       "mne_python": null,
@@ -8580,9 +8580,9 @@
       "python_url": null
     },
     {
-      "name": "MNELayoutPort",
-      "module": "mne",
-      "header": "mne/mne_layout_port.h",
+      "name": "LayoutPort",
+      "module": "channels",
+      "header": "channels/layout_port.h",
       "origin": "mne-c",
       "mne_c_tool": null,
       "mne_python": null,
@@ -15827,7 +15827,7 @@
       {
         "python": "mne.channels.Layout",
         "status": "implemented",
-        "mne_cpp": "mne::MNELayout",
+        "mne_cpp": "mne::Layout",
         "note": "",
         "test": "test_mne_library"
       },

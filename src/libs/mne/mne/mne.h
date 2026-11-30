@@ -43,8 +43,6 @@
 #include "mne_named_matrix.h"
 #include "mne_named_vector.h"
 #include "mne_sparse_named_matrix.h"
-#include "mne_layout_port.h"
-#include "mne_layout.h"
 #include "mne_ch_selection.h"
 #include "mne_event.h"
 #include "mne_event_list.h"
