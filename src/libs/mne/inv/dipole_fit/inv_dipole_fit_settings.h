@@ -31,7 +31,7 @@
 #include "../inv_global.h"
 #include "inv_ecd_set.h"
 
-#include <mne/mne/mne_filter_def.h>
+#include <mne/inv/inv_filter_def.h>
 
 //=============================================================================================================
 // EIGEN INCLUDES
@@ -138,7 +138,7 @@ public:
     bool do_baseline;                   /**< Are both baseline limits set? */
     int setno;                          /**< Which data set. */
     bool verbose;                       /**< Verbose output. */
-    mne::MNEFilterDef filter;           /**< Data filter definition. */
+    mne::InvFilterDef filter;           /**< Data filter definition. */
     std::vector<std::string> projnames; /**< Projection file names. */
     bool omit_data_proj;                /**< Omit the projection in the data file. */
 

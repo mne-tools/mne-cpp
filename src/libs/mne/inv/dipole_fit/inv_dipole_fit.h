@@ -129,7 +129,7 @@ public:
      *
      * @return true when successful.
      */
-    static bool fit_dipoles_raw(const std::string& dataname, mne::MNERawData* raw, mne::MNEChSelection* sel, InvDipoleFitData* fit, InvGuessData* guess, float tmin, float tmax, float tstep, float integ, int verbose, InvEcdSet& p_set);
+    static bool fit_dipoles_raw(const std::string& dataname, mne::InvRawData* raw, mne::InvChSelection* sel, InvDipoleFitData* fit, InvGuessData* guess, float tmin, float tmax, float tstep, float integ, int verbose, InvEcdSet& p_set);
 
     //=========================================================================================================
     /**
@@ -150,7 +150,7 @@ public:
      *
      * @return true when successful.
      */
-    static bool fit_dipoles_raw(const std::string& dataname, mne::MNERawData* raw, mne::MNEChSelection* sel, InvDipoleFitData* fit, InvGuessData* guess, float tmin, float tmax, float tstep, float integ, int verbose);
+    static bool fit_dipoles_raw(const std::string& dataname, mne::InvRawData* raw, mne::InvChSelection* sel, InvDipoleFitData* fit, InvGuessData* guess, float tmin, float tmax, float tstep, float integ, int verbose);
 
 private:
     InvDipoleFitSettings* settings; /**< Non-owning pointer to the dipole fit settings. */

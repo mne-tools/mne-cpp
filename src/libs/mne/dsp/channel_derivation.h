@@ -121,7 +121,7 @@ public:
         const std::vector<DerivationRule>& rules);
 
     /**
-     * @brief Read derivation rules from an MNE-C derivation text file (mne::MNEDerivSet::readText).
+     * @brief Read derivation rules from an MNE-C derivation text file (mne::InvDerivSet::readText).
      *
      * @code
      * # comment

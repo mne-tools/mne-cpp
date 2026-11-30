@@ -50,9 +50,9 @@
 #include <mne/io/fiff/fiff_evoked_io.h>
 #include <mne/core/raw.h>
 #include <mne/io/fiff/fiff_stream.h>
-#include <mne/mne/mne_deriv.h>
-#include <mne/mne/mne_deriv_set.h>
-#include <mne/mne/mne_sparse_named_matrix.h>
+#include <mne/inv/inv_deriv.h>
+#include <mne/inv/inv_deriv_set.h>
+#include <mne/inv/inv_sparse_named_matrix.h>
 #include <mne/io/fiff/fiff_raw_io.h>
 
 //=============================================================================================================
@@ -1408,9 +1408,9 @@ void TestToolPreprocHelpers::testMakeDerivationsMatchesMneC()
     // MNE-C interpret.c: channels in the order of their first use, repeated weights summed, empty derivations omitted
     const QString out = m_tmpDir.filePath("derivations.fif");
     QCOMPARE(runTool("mne_make_derivations", {"--in", dataPath("derivations.txt"), "--out", out}), 0);
-    const std::optional<MNEDerivSet> set = MNEDerivSet::read(out.toStdString());
+    const std::optional<InvDerivSet> set = InvDerivSet::read(out.toStdString());
     QVERIFY(set && set->derivs.size() == 1);
-    const MNESparseNamedMatrix& matrix = *set->derivs.front()->deriv_data;
+    const InvSparseNamedMatrix& matrix = *set->derivs.front()->deriv_data;
     const QJsonObject oracle = m_oracle["derivations"].toObject();
     QCOMPARE(matrix.rowlist, oracleStrings(oracle["names"]));
     QCOMPARE(matrix.collist, oracleStrings(oracle["channels"]));

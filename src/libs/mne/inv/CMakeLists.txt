@@ -48,6 +48,14 @@ set(SOURCES
     inv_operator.cpp
     inv_mne_data.cpp
     inv_cortical_map.cpp
+    inv_raw_data.cpp
+    inv_raw_info.cpp
+    inv_raw_buf_def.cpp
+    inv_ch_selection.cpp
+    inv_event_list.cpp
+    inv_deriv.cpp
+    inv_deriv_set.cpp
+    inv_sparse_named_matrix.cpp
 )
 
 set(HEADERS
@@ -99,6 +107,16 @@ set(HEADERS
     inv_operator.h
     inv_mne_data.h
     inv_cortical_map.h
+    inv_raw_data.h
+    inv_raw_info.h
+    inv_raw_buf_def.h
+    inv_ch_selection.h
+    inv_event_list.h
+    inv_event.h
+    inv_filter_def.h
+    inv_deriv.h
+    inv_deriv_set.h
+    inv_sparse_named_matrix.h
 )
 
 add_library(${PROJECT_NAME} ${SOURCES} ${HEADERS})

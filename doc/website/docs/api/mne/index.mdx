@@ -28,7 +28,6 @@ flowchart TD
         Fwd[MNEForwardSolution]
     end
     subgraph Data["Data Containers"]
-        Raw[MNERawData]
     end
     subgraph Projection["Projection & Correction"]
         Proj[MNEProjOp]
@@ -83,9 +82,6 @@ flowchart TD
 
 | Class | Description | MNE-Python | MNE-C |
 |---|---|---|---|
-| `MNERawData` | Raw continuous data with filtering, projection, and CTF/SSS compensation | `mne.io.Raw` | `mneRawData` |
-| `MNERawInfo` | Metadata about raw data (sampling rate, channels, transforms) | `Raw.info` | `mneRawInfo` |
-| `MNERawBufDef` | Buffer segment definition for memory-mapped raw data access | Internal | `mneRawBufDef` |
 
 ### Morph Maps & Surface Operations
 
@@ -111,9 +107,6 @@ flowchart TD
 
 | Class | Description | MNE-Python | MNE-C |
 |---|---|---|---|
-| `MNEDeriv` | Single virtual channel derivation with sparse coefficient vector | Custom channels | `mneDeriv` |
-| `MNEDerivSet` | Collection of channel derivations | — | Multiple `mneDeriv` |
-| `MNEChSelection` | Channel selection with regex pattern and picked indices | `pick_channels()` | `mneChSelection` |
 
 ### Named Matrices & Vectors
 
@@ -121,7 +114,6 @@ flowchart TD
 |---|---|---|---|
 | `MNENamedMatrix` | Dense matrix with labelled row and column names | Internal | `mneNamedMatrix` |
 | `MNENamedVector` | Vector with element names | Internal | `mneNamedVector` |
-| `MNESparseNamedMatrix` | Sparse matrix with labelled rows/columns | Internal | `mneSparseNamedMatrix` |
 
 ### Visualisation Helpers
 
@@ -138,14 +130,11 @@ flowchart TD
 
 | Class | Description | MNE-Python | MNE-C |
 |---|---|---|---|
-| `MNEEvent` | Single trigger/stimulus event marker with sample, before, and after values | Event tuple | `mneEvent` |
-| `MNEEventList` | Ordered collection of event markers | `mne.read_events()` results | Multiple `mneEvent` |
 
 ### File I/O & Utilities
 
 | Class | Description | MNE-Python | MNE-C |
 |---|---|---|---|
-| `MNEFilterDef` | Filter definition (highpass, lowpass, notch parameters) | Filter specs | `mneFilterDef` |
 
 ### Clustering
 

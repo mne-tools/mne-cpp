@@ -23,7 +23,6 @@
 
 #include "inv_meas_data_set.h"
 #include "inv_operator.h"
-#include <mne/mne/mne_types.h>
 #include <mne/mne/mne_named_matrix.h>
 #include <mne/base/log.h>
 #include <mne/base/string_utils.h>

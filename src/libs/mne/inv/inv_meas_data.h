@@ -27,7 +27,7 @@
 //=============================================================================================================
 
 #include "inv_global.h"
-#include <mne/mne/mne_raw_data.h>
+#include "inv_raw_data.h"
 #include <mne/io/fiff/fiff_types.h>
 
 //=============================================================================================================
@@ -183,7 +183,7 @@ public:
     std::unique_ptr<MNECTFCompDataSet> comp;    /**< Software gradient compensation data. */
     InvOperator* op;                            /**< Associated inverse operator (not owned). */
     MNENamedMatrix* fwd;                        /**< Forward operator for dipole fitting (not owned). */
-    std::unique_ptr<MNERawData> raw;            /**< Raw-data handle when data originates from a raw file. */
+    std::unique_ptr<InvRawData> raw;            /**< Raw-data handle when data originates from a raw file. */
     StringList badlist;                         /**< List of bad channel names. */
     Eigen::VectorXi bad;                        /**< Per-channel bad flag array (0 = good, 1 = bad). */
 

@@ -8,14 +8,14 @@
  *           Christoph Dinh <christoph.dinh@mne-cpp.org>
  * @since    2.2.0
  * @date     2006
- * @brief    Convert an MNE-C channel derivation text file into a FIFF derivation file (mne::MNEDerivSet).
+ * @brief    Convert an MNE-C channel derivation text file into a FIFF derivation file (mne::InvDerivSet).
  */
 
 //=============================================================================================================
 // INCLUDES
 //=============================================================================================================
 
-#include <mne/mne/mne_deriv_set.h>
+#include <mne/inv/inv_deriv_set.h>
 #include <mne/base/command_line.h>
 #include <mne/base/log.h>
 #include <mne/base/string_utils.h>
@@ -64,7 +64,7 @@ int main(int argc, char* argv[])
         return 1;
     }
 
-    const std::optional<MNEDerivSet> derivations = MNEDerivSet::readText(path_from_utf8(inFile));
+    const std::optional<InvDerivSet> derivations = InvDerivSet::readText(path_from_utf8(inFile));
     if (!derivations) {
         Log::critical("No derivations read from: {}", inFile);
         return 1;

@@ -5709,9 +5709,9 @@
       "python_url": null
     },
     {
-      "name": "MNEChSelection",
-      "module": "mne",
-      "header": "mne/mne_ch_selection.h",
+      "name": "InvChSelection",
+      "module": "inv",
+      "header": "inv/inv_ch_selection.h",
       "origin": "mne-c",
       "mne_c_tool": null,
       "mne_python": null,
@@ -5727,7 +5727,7 @@
       ],
       "status": "documented",
       "documented": true,
-      "sidebar_position": 11,
+      "sidebar_position": 63,
       "guide": null,
       "python_equiv": null,
       "python_url": null
@@ -5805,9 +5805,9 @@
       "python_url": null
     },
     {
-      "name": "MNEDeriv",
-      "module": "mne",
-      "header": "mne/mne_deriv.h",
+      "name": "InvDeriv",
+      "module": "inv",
+      "header": "inv/inv_deriv.h",
       "origin": "mne-c",
       "mne_c_tool": null,
       "mne_python": null,
@@ -5823,15 +5823,15 @@
       ],
       "status": "documented",
       "documented": true,
-      "sidebar_position": 15,
+      "sidebar_position": 64,
       "guide": null,
       "python_equiv": null,
       "python_url": null
     },
     {
-      "name": "MNEDerivSet",
-      "module": "mne",
-      "header": "mne/mne_deriv_set.h",
+      "name": "InvDerivSet",
+      "module": "inv",
+      "header": "inv/inv_deriv_set.h",
       "origin": "mne-c",
       "mne_c_tool": null,
       "mne_python": null,
@@ -5847,7 +5847,7 @@
       ],
       "status": "documented",
       "documented": true,
-      "sidebar_position": 16,
+      "sidebar_position": 65,
       "guide": null,
       "python_equiv": null,
       "python_url": null
@@ -5877,9 +5877,9 @@
       "python_url": null
     },
     {
-      "name": "MNEFilterDef",
-      "module": "mne",
-      "header": "mne/mne_filter_def.h",
+      "name": "InvFilterDef",
+      "module": "inv",
+      "header": "inv/inv_filter_def.h",
       "origin": "mne-c",
       "mne_c_tool": null,
       "mne_python": null,
@@ -5895,7 +5895,7 @@
       ],
       "status": "documented",
       "documented": true,
-      "sidebar_position": 22,
+      "sidebar_position": 66,
       "guide": null,
       "python_equiv": null,
       "python_url": null
@@ -6359,9 +6359,9 @@
       "python_url": null
     },
     {
-      "name": "MNERawBufDef",
-      "module": "mne",
-      "header": "mne/mne_raw_buf_def.h",
+      "name": "InvRawBufDef",
+      "module": "inv",
+      "header": "inv/inv_raw_buf_def.h",
       "origin": "mne-c",
       "mne_c_tool": null,
       "mne_python": null,
@@ -6377,15 +6377,15 @@
       ],
       "status": "documented",
       "documented": true,
-      "sidebar_position": 47,
+      "sidebar_position": 67,
       "guide": null,
       "python_equiv": null,
       "python_url": null
     },
     {
-      "name": "MNERawData",
-      "module": "mne",
-      "header": "mne/mne_raw_data.h",
+      "name": "InvRawData",
+      "module": "inv",
+      "header": "inv/inv_raw_data.h",
       "origin": "mne-c",
       "mne_c_tool": null,
       "mne_python": null,
@@ -6401,15 +6401,15 @@
       ],
       "status": "documented",
       "documented": true,
-      "sidebar_position": 48,
+      "sidebar_position": 68,
       "guide": null,
       "python_equiv": null,
       "python_url": null
     },
     {
-      "name": "MNERawInfo",
-      "module": "mne",
-      "header": "mne/mne_raw_info.h",
+      "name": "InvRawInfo",
+      "module": "inv",
+      "header": "inv/inv_raw_info.h",
       "origin": "mne-c",
       "mne_c_tool": null,
       "mne_python": null,
@@ -6425,7 +6425,7 @@
       ],
       "status": "documented",
       "documented": true,
-      "sidebar_position": 49,
+      "sidebar_position": 69,
       "guide": null,
       "python_equiv": null,
       "python_url": null
@@ -6455,9 +6455,9 @@
       "python_url": null
     },
     {
-      "name": "MNESparseNamedMatrix",
-      "module": "mne",
-      "header": "mne/mne_sparse_named_matrix.h",
+      "name": "InvSparseNamedMatrix",
+      "module": "inv",
+      "header": "inv/inv_sparse_named_matrix.h",
       "origin": "mne-c",
       "mne_c_tool": null,
       "mne_python": null,
@@ -6473,7 +6473,7 @@
       ],
       "status": "documented",
       "documented": true,
-      "sidebar_position": 51,
+      "sidebar_position": 70,
       "guide": null,
       "python_equiv": null,
       "python_url": null
@@ -8604,9 +8604,9 @@
       "python_url": null
     },
     {
-      "name": "MNEEvent",
-      "module": "mne",
-      "header": "mne/mne_event.h",
+      "name": "InvEvent",
+      "module": "inv",
+      "header": "inv/inv_event.h",
       "origin": "mne-c",
       "mne_c_tool": null,
       "mne_python": null,
@@ -8622,15 +8622,15 @@
       ],
       "status": "documented",
       "documented": true,
-      "sidebar_position": 20,
+      "sidebar_position": 71,
       "guide": null,
       "python_equiv": null,
       "python_url": null
     },
     {
-      "name": "MNEEventList",
-      "module": "mne",
-      "header": "mne/mne_event_list.h",
+      "name": "InvEventList",
+      "module": "inv",
+      "header": "inv/inv_event_list.h",
       "origin": "mne-c",
       "mne_c_tool": null,
       "mne_python": null,
@@ -8646,7 +8646,7 @@
       ],
       "status": "documented",
       "documented": true,
-      "sidebar_position": 21,
+      "sidebar_position": 72,
       "guide": null,
       "python_equiv": null,
       "python_url": null

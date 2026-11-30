@@ -107,6 +107,16 @@ Reference: Dinh et al. (2021). *Contextual Minimum-Norm Estimates (CMNE): A Deep
 | `InvMeasDataSet` | Single measurement epoch with data matrix and metadata | Per-epoch data | `mneMeasDataSet` |
 | `InvOperator` | SVD-decomposed whitened lead field with source and noise covariance | `mne.minimum_norm.InverseOperator` | `mneInverseOperator` |
 | `InvMneData` | Computed MNE inverse data: projection, prediction, SNR, regularisation parameters | Attributes in `SourceEstimate` | `mneMneData` |
+| `InvRawData` | Raw continuous data with filtering, projection, and CTF/SSS compensation | `mne.io.Raw` | `mneRawData` |
+| `InvRawInfo` | Metadata about raw data (sampling rate, channels, transforms) | `Raw.info` | `mneRawInfo` |
+| `InvRawBufDef` | Buffer segment definition for memory-mapped raw data access | Internal | `mneRawBufDef` |
+| `InvDeriv` | Single virtual channel derivation with sparse coefficient vector | Custom channels | `mneDeriv` |
+| `InvDerivSet` | Collection of channel derivations | — | Multiple `mneDeriv` |
+| `InvChSelection` | Channel selection with regex pattern and picked indices | `pick_channels()` | `mneChSelection` |
+| `InvSparseNamedMatrix` | Sparse matrix with labelled rows/columns | Internal | `mneSparseNamedMatrix` |
+| `InvEvent` | Single trigger/stimulus event marker with sample, before, and after values | Event tuple | `mneEvent` |
+| `InvEventList` | Ordered collection of event markers | `mne.read_events()` results | Multiple `mneEvent` |
+| `InvFilterDef` | Filter definition (highpass, lowpass, notch parameters) | Filter specs | `mneFilterDef` |
 
 ## Doxygen Reference
 

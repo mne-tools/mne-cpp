@@ -13,7 +13,7 @@
  * @brief    Argument record passed to a background raw-data filter worker.
  *
  * @ref mne::FilterThreadArg bundles the input buffer, an
- * @ref mne::MNEFilterDef and the completion callback that the
+ * @ref mne::InvFilterDef and the completion callback that the
  * legacy raw-browser filter worker thread needs to run a filter on one
  * FIFF data buffer asynchronously. Kept POD-like so it can be passed
  * across thread boundaries without ownership headaches.

@@ -27,7 +27,6 @@
 #include <mne/base/log.h>
 #include <mne/base/string_utils.h>
 #include <mne/inv/inv_meas_data_set.h>
-#include <mne/mne/mne_types.h>
 
 //=============================================================================================================
 // STL INCLUDES
@@ -96,19 +95,19 @@ InvEcdSet InvDipoleFit::calculateFit() const
 
     fit_data->fit_mag_dipoles = settings->fit_mag_dipoles;
 
-    std::unique_ptr<MNERawData> raw;
+    std::unique_ptr<InvRawData> raw;
     std::unique_ptr<InvMeasData> data;
-    std::unique_ptr<MNEChSelection> sel;
+    std::unique_ptr<InvChSelection> sel;
 
     if (settings->is_raw) {
         mne::Log::info("\n---- Opening a raw data file...\n");
-        raw.reset(MNERawData::open_file(mne::path_from_utf8(settings->measname), true, false, settings->filter));
+        raw.reset(InvRawData::open_file(mne::path_from_utf8(settings->measname), true, false, settings->filter));
         if (!raw)
             return set;
         /*
      * Set up a channel selection to pick data from the raw file
      */
-        sel = std::make_unique<MNEChSelection>(MNEChSelection::these(
+        sel = std::make_unique<InvChSelection>(InvChSelection::these(
             "fit", std::span(fit_data->ch_names).first(static_cast<std::size_t>(fit_data->nmeg) + static_cast<std::size_t>(fit_data->neeg))));
         sel->assign_channels(raw->info->chInfo, raw->deriv_matched.get());
         for (int c = 0; c < sel->nchan(); c++)
@@ -225,7 +224,7 @@ bool InvDipoleFit::fit_dipoles(const std::string& dataname, InvMeasData* data, I
 
 //=============================================================================================================
 
-bool InvDipoleFit::fit_dipoles_raw(const std::string& dataname, MNERawData* raw, MNEChSelection* sel, InvDipoleFitData* fit, InvGuessData* guess, float tmin, float tmax, float tstep, float integ, int verbose, InvEcdSet& p_set)
+bool InvDipoleFit::fit_dipoles_raw(const std::string& dataname, InvRawData* raw, InvChSelection* sel, InvDipoleFitData* fit, InvGuessData* guess, float tmin, float tmax, float tstep, float integ, int verbose, InvEcdSet& p_set)
 {
     const int nchan = sel->nchan();
     const float sfreq = raw->info->sfreq;
@@ -239,7 +238,7 @@ bool InvDipoleFit::fit_dipoles_raw(const std::string& dataname, MNERawData* raw,
 
     Eigen::VectorXf one(nchan);
 
-    MNERawData::RowMajorMatrixXf segment(nchan, length);
+    InvRawData::RowMajorMatrixXf segment(nchan, length);
 
     InvEcd dip;
     InvEcdSet set;
@@ -287,7 +286,7 @@ bool InvDipoleFit::fit_dipoles_raw(const std::string& dataname, MNERawData* raw,
 
 //=============================================================================================================
 
-bool InvDipoleFit::fit_dipoles_raw(const std::string& dataname, MNERawData* raw, MNEChSelection* sel, InvDipoleFitData* fit, InvGuessData* guess, float tmin, float tmax, float tstep, float integ, int verbose)
+bool InvDipoleFit::fit_dipoles_raw(const std::string& dataname, InvRawData* raw, InvChSelection* sel, InvDipoleFitData* fit, InvGuessData* guess, float tmin, float tmax, float tstep, float integ, int verbose)
 {
     InvEcdSet set;
     return fit_dipoles_raw(dataname, raw, sel, fit, guess, tmin, tmax, tstep, integ, verbose, set);

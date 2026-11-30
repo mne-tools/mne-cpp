@@ -1,0 +1,69 @@
+---
+id: inv-event
+title: "mne::InvEvent"
+sidebar_label: InvEvent
+sidebar_position: 71
+---
+
+# InvEvent
+
+**Namespace:** `mne` &nbsp;·&nbsp; **Library:** Inverse Library &nbsp;·&nbsp; **Source:** [`inv/inv_event.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/inv/inv_event.h)
+
+`#include <mne/inv/inv_event.h>`
+
+```cpp
+class mne::InvEvent
+```
+
+Single trigger-event marker.
+
+Records a stimulus transition (from one value to another) at a given sample position, together with an optional free-text comment.
+
+```cpp title="src/examples/ex_mne_api/main.cpp"
+// Annotate the detected onsets, save them with their comments and read them back relative to the first sample
+InvEventList annotated = InvEventList::from_matrix(events.events).select_onsets();
+annotated.sort();
+for (InvEvent& event : annotated.events) {
+    event.comment = event.to == 1 ? "left auditory" : "";
+}
+const std::filesystem::path commentedPath = tmp.filePath("commented-eve.fif").toStdU16String();
+const bool written = annotated.write_fif(commentedPath);
+const auto relative = InvEventList::read_fif(commentedPath, raw.first_samp);
+const InvEventList leftAuditory = relative->select_onsets(1);
+```
+
+---
+
+## Example
+
+- Start here: [ex_mne_api](../../examples/inv/ex_mne_api.mdx) — MNE library: BEM surfaces, surface projection, ICP, source spaces and epochs.
+- Full source: [`src/examples/ex_mne_api/main.cpp`](https://github.com/mne-tools/mne-cpp/tree/staging/src/examples/ex_mne_api/main.cpp)
+- Build target: `ex_mne_api` (runs under CTest)
+- Data: [mne-cpp-test-data](https://github.com/mne-tools/mne-cpp-test-data)
+
+## Used in examples
+
+### [ex_mne_api](../../examples/inv/ex_mne_api.mdx)
+
+MNE library: BEM surfaces, surface projection, ICP, source spaces and epochs.
+
+````cpp title="src/examples/ex_mne_api/main.cpp, line 641"
+// Annotate the detected onsets, save them with their comments and read them back relative to the first sample
+InvEventList annotated = InvEventList::from_matrix(events.events).select_onsets();
+annotated.sort();
+for (InvEvent& event : annotated.events) {
+    event.comment = event.to == 1 ? "left auditory" : "";
+}
+const std::filesystem::path commentedPath = tmp.filePath("commented-eve.fif").toStdU16String();
+const bool written = annotated.write_fif(commentedPath);
+const auto relative = InvEventList::read_fif(commentedPath, raw.first_samp);
+const InvEventList leftAuditory = relative->select_onsets(1);
+// mne.find_events: 25 onsets, codes up to 32, 6 of code 1, the first at 14385 - 12900
+ok &= expect(written && annotated.nevent() == 25 && annotated.max_onset() == 32 && leftAuditory.nevent() == 6 && leftAuditory.events[0].sample == 14385 - 12900 && leftAuditory.events[0].comment == "left auditory" && relative->events[0].comment.empty(),
+             "InvEventList/InvEvent: commented event file, onsets selected like mne.find_events");
+````
+
+## Authors of this file
+
+- Matti Hamalainen &lt;msh@nmr.mgh.harvard.edu&gt;
+- Christoph Dinh &lt;christoph.dinh@mne-cpp.org&gt;

@@ -17,7 +17,7 @@
 #include "channel_derivation.h"
 
 #include <mne/base/log.h>
-#include <mne/mne/mne_deriv_set.h>
+#include <mne/inv/inv_deriv_set.h>
 
 //=============================================================================================================
 // STL INCLUDES
@@ -150,12 +150,12 @@ std::pair<MatrixXd, StringList> ChannelDerivation::apply(
 
 std::vector<DerivationRule> ChannelDerivation::readDefinitionFile(const std::filesystem::path& path)
 {
-    const std::optional<MNEDerivSet> set = MNEDerivSet::readText(path);
+    const std::optional<InvDerivSet> set = InvDerivSet::readText(path);
     if (!set) {
         return {};
     }
     std::vector<DerivationRule> rules;
-    for (MNEDerivSet::Definition& definition : set->definitions()) {
+    for (InvDerivSet::Definition& definition : set->definitions()) {
         rules.push_back({std::move(definition.first), std::move(definition.second)});
     }
     return rules;

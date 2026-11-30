@@ -16,13 +16,13 @@
  * switches it to another grade in MNE-CPP and compares the data with the
  * file mne-python wrote at that grade. Both MNE-CPP paths are covered:
  * Raw::apply_gradient_compensation (mne-python's make_compensator) and
- * MNERawData::open_file_comp (MNECTFCompDataSet, MNE-C's mne_ctf_comp.c).
+ * InvRawData::open_file_comp (MNECTFCompDataSet, MNE-C's mne_ctf_comp.c).
  *
  * Errors are relative to the larger channel peak of input and output: going
  * to grade 3 cancels ~99% of the signal, so float32 rounding of the input
  * sets the floor. MNE-C compensates MEG channels only, whereas mne-python
  * also applies grade 1 to the reference rows of the grade-1 matrix (a
- * relative change of < 1e-4). The MNERawData cases therefore compare MEG
+ * relative change of < 1e-4). The InvRawData cases therefore compare MEG
  * channels to mne-python and require the reference channels to stay as read,
  * and start only from files whose reference channels are uncompensated.
  */
@@ -35,10 +35,10 @@
 #include <mne/core/raw.h>
 #include <mne/io/fiff/fiff_constants.h>
 #include <mne/mne/mne.h>
-#include <mne/mne/mne_raw_data.h>
-#include <mne/mne/mne_raw_info.h>
+#include <mne/inv/inv_raw_data.h>
+#include <mne/inv/inv_raw_info.h>
 #include <mne/mne/mne_ctf_comp_data_set.h>
-#include <mne/mne/mne_filter_def.h>
+#include <mne/inv/inv_filter_def.h>
 #include <mne/io/fiff/fiff_raw_io.h>
 
 //=============================================================================================================
@@ -114,14 +114,14 @@ MatrixXd readFiff(int fileGrade, int destGrade = -1)
 
 //=============================================================================================================
 /**
- * Reads a whole fixture with MNERawData at the requested grade (-1 = as stored).
+ * Reads a whole fixture with InvRawData at the requested grade (-1 = as stored).
  */
 MatrixXd readMne(int fileGrade, int destGrade)
 {
-    std::unique_ptr<MNERawData> raw(MNERawData::open_file_comp(fixture(fileGrade).toStdU16String(), false, false, MNEFilterDef(), destGrade));
+    std::unique_ptr<InvRawData> raw(InvRawData::open_file_comp(fixture(fileGrade).toStdU16String(), false, false, InvFilterDef(), destGrade));
     if (!raw)
         return MatrixXd();
-    MNERawData::RowMajorMatrixXf values(raw->info->nchan, kNSamp);
+    InvRawData::RowMajorMatrixXf values(raw->info->nchan, kNSamp);
     if (raw->pick_data(nullptr, raw->first_samp, values) != 0)
         return MatrixXd();
     return values.cast<double>();
@@ -337,7 +337,7 @@ void TestMneCtfCompPython::mneRawDataChangesGrade()
 void TestMneCtfCompPython::mneRawDataRejectsMissingGrade()
 {
     // The fixture carries grades 1, 2, 3 and two 4D-style kinds, but no 101 (4D comp 1).
-    std::unique_ptr<MNERawData> raw(MNERawData::open_file_comp(fixture(3).toStdU16String(), false, false, MNEFilterDef(), 101));
+    std::unique_ptr<InvRawData> raw(InvRawData::open_file_comp(fixture(3).toStdU16String(), false, false, InvFilterDef(), 101));
     QVERIFY(!raw);
 }
 

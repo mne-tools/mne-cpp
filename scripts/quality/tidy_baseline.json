@@ -1041,12 +1041,12 @@
       "bugprone-redundant-branch-condition": 1,
       "clang-analyzer-deadcode.DeadStores": 1
     },
-    "src/libs/mne/mne/mne_raw_data.cpp": {
+    "src/libs/mne/inv/inv_raw_data.cpp": {
       "bugprone-assignment-in-if-condition": 1,
       "bugprone-reserved-identifier": 1,
       "clang-analyzer-deadcode.DeadStores": 1
     },
-    "src/libs/mne/mne/mne_raw_info.cpp": {
+    "src/libs/mne/inv/inv_raw_info.cpp": {
       "bugprone-assignment-in-if-condition": 2,
       "bugprone-switch-missing-default-case": 1
     },

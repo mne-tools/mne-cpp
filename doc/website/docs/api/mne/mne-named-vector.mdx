@@ -58,17 +58,17 @@ It is exercised by:
 
 ````cpp title="src/examples/ex_mne_api/main.cpp"
 // MNE-C style reader: buffer directory, channel selection, projection and overlap-add filter
-MNEFilterDef filter; // 40 Hz lowpass, 5 Hz transition, 4096-sample blocks
+InvFilterDef filter; // 40 Hz lowpass, 5 Hz transition, 4096-sample blocks
 filter.filter_on = true;
 filter.size = 4096;
 filter.taper_size = 2048;
 filter.lowpass = filter.eog_lowpass = 40.0f;
 filter.lowpass_width = filter.eog_lowpass_width = 5.0f;
-std::unique_ptr<MNERawData> mneRaw(MNERawData::open_file(rawFile.fileName().toStdU16String(), false, false, filter));
-const MNERawInfo& rawInfo = *mneRaw->info;
-const MNERawBufDef& firstBuffer = mneRaw->bufs.front();
+std::unique_ptr<InvRawData> mneRaw(InvRawData::open_file(rawFile.fileName().toStdU16String(), false, false, filter));
+const InvRawInfo& rawInfo = *mneRaw->info;
+const InvRawBufDef& firstBuffer = mneRaw->bufs.front();
 
-MNEChSelection sel; // channel names are stored without spaces
+InvChSelection sel; // channel names are stored without spaces
 sel.chspick = sel.chspick_nospace = {"MEG 0113", "EEG 001", "EOG 061"};
 sel.pick_deriv = VectorXi::Constant(sel.nchan(), -1);
 sel.pick.resize(sel.nchan());
@@ -77,7 +77,7 @@ for (int c = 0; c < sel.nchan(); ++c) {
 }
 
 const int ns = 25;
-MNERawData::RowMajorMatrixXf segment(sel.nchan(), ns);
+InvRawData::RowMajorMatrixXf segment(sel.nchan(), ns);
 mneRaw->pick_data(&sel, mneRaw->first_samp + 2990, segment); // calibrated, across a buffer boundary
 const double eegRaw = segment(1, 0);
 mneRaw->pick_data_filt(&sel, mneRaw->first_samp + 2990, segment);

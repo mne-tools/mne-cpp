@@ -53,20 +53,6 @@ inline constexpr auto MNE_SOURCE_SPACE_DISCRETE = 3; /**< Discrete point set. */
 /** @} */
 
 //=============================================================================================================
-// CHANNEL-SELECTION KIND CONSTANTS
-//=============================================================================================================
-
-/**
- * @name Channel-selection kinds
- * Origin tag for MNEChSelection records.
- * @{
- */
-inline constexpr auto MNE_CH_SELECTION_UNKNOWN = 0; /**< Unknown origin. */
-inline constexpr auto MNE_CH_SELECTION_FILE = 1;    /**< Loaded from file. */
-inline constexpr auto MNE_CH_SELECTION_USER = 2;    /**< Created interactively. */
-/** @} */
-
-//=============================================================================================================
 // CTF / 4D COMPENSATION CONSTANTS
 //=============================================================================================================
 
@@ -100,16 +86,6 @@ inline constexpr auto MNE_CTFV_COMP_G3OI = 0x47334f49; /**< 3rd-order gradient, 
  */
 inline constexpr auto MNE_4DV_COMP1 = 101; /**< 4D Neuroimaging 1st-order compensation. */
 /** @} */
-
-//=============================================================================================================
-// TRIGGER AND ENVIRONMENT DEFAULTS
-//=============================================================================================================
-
-/** @brief Default digital trigger channel name. */
-inline constexpr std::string_view MNE_DEFAULT_TRIGGER_CH = "STI 014";
-
-/** @brief Environment variable overriding the trigger channel name; a C string for getenv(). */
-inline constexpr const char* MNE_ENV_TRIGGER_CH = "MNE_TRIGGER_CH_NAME";
 
 } // namespace mne
 
