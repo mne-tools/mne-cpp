@@ -188,7 +188,11 @@ QString compareRecording(const QString& path, const std::string& uri, int sample
     if (expected.size() < names.size() * static_cast<std::size_t>(samples)) {
         return QStringLiteral("the source has fewer than %1 samples").arg(samples);
     }
-    FiffRawData raw(path.toStdString());
+    auto read = read_raw_fif(path.toStdString());
+    if (!read) {
+        return QStringLiteral("cannot open %1").arg(path);
+    }
+    Raw raw = std::move(*read);
     if (raw.last_samp - raw.first_samp + 1 != samples) {
         return QStringLiteral("the file has %1 samples, not %2").arg(raw.last_samp - raw.first_samp + 1).arg(samples);
     }
