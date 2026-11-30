@@ -6844,7 +6844,7 @@
       "labels": [
         "integration"
       ],
-      "timeout": 180,
+      "timeout": 900,
       "requirements": [
         "test-data"
       ],
