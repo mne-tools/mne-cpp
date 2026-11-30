@@ -276,8 +276,8 @@
       "missing_tests": []
     },
     "mne": {
-      "classes": 62,
-      "tested": 6,
+      "classes": 61,
+      "tested": 7,
       "untested": [
         "CovDefinition",
         "CovDescription",
@@ -316,8 +316,6 @@
         "MNENearest",
         "MNEPatchInfo",
         "MNEProjData",
-        "MNEProjItem",
-        "MNEProjOp",
         "MNEProjectToSurface",
         "MNERawBufDef",
         "MNERawData",

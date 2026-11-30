@@ -6311,30 +6311,6 @@
       ]
     },
     {
-      "name": "MNEProjItem",
-      "module": "mne",
-      "header": "mne/mne_proj_item.h",
-      "origin": "mne-c",
-      "mne_c_tool": null,
-      "mne_python": null,
-      "sklearn": null,
-      "test": null,
-      "example": "ex_mne_api",
-      "example_snippet": [
-        "ex_mne_api/main.cpp#mne_raw_data_usage"
-      ],
-      "example_mode": "run",
-      "required_data": [
-        "mne-cpp-test-data"
-      ],
-      "status": "documented",
-      "documented": true,
-      "sidebar_position": 44,
-      "guide": null,
-      "python_equiv": null,
-      "python_url": null
-    },
-    {
       "name": "MNEProjOp",
       "module": "mne",
       "header": "mne/mne_proj_op.h",
@@ -6342,7 +6318,7 @@
       "mne_c_tool": null,
       "mne_python": null,
       "sklearn": null,
-      "test": null,
+      "test": "test_mne_projections",
       "example": "ex_mne_api",
       "example_snippet": [
         "ex_mne_api/main.cpp#mne_raw_data_usage"

@@ -239,6 +239,26 @@ For each of gradiometers, magnetometers and EEG (bad channels excluded) the lead
 
 ## Used in examples
 
+### [ex_mne_api](../../examples/viz/ex_mne_api.mdx)
+
+MNE library: BEM surfaces, surface projection, ICP, source spaces and epochs.
+
+````cpp title="src/examples/ex_mne_api/main.cpp, line 469"
+std::unique_ptr<MNEProjOp> proj = MNEProjOp::make_projection({rawFile.fileName().toStdU16String()}, rawInfo.chInfo).value();
+proj->assign_channels(mneRaw->ch_names);
+const bool compiled = proj->make_proj();
+const Projection& firstItem = proj->items[0];
+mneRaw->proj = std::move(proj);
+mneRaw->pick_data_proj(&sel, mneRaw->first_samp + 2990, segment);
+const double eegProj = segment(1, 0);
+// mne.io.read_raw_fif: first_samp 12900, 6007 samples, 376 channels, 2 bads; EEG 001 at offset 2990 -1.01223e-09
+// numpy port of MNE-C's overlap-add 40 Hz lowpass: -1.06402e-09; apply_proj(): -4.10778e-10
+ok &= expect(mneRaw->first_samp == 12900 && mneRaw->nsamp == 6007 && rawInfo.nchan == 376 && mneRaw->badlist.size() == 2 && firstBuffer.firsts == 12900 && mneRaw->bufs.size() > 1,
+             "MNERawData/MNERawInfo/MNERawBufDef: buffer directory of the sample recording like mne.io.read_raw_fif");
+ok &= expect(sel.pick.minCoeff() >= 0 && near(eegRaw, -1.0122332562412516e-09, 1e-5) && near(eegProj, -4.107782047805238e-10, 1e-4) && near(eegFilt, -1.064022285676407e-09, 1e-3),
+             "MNEChSelection/MNEFilterDef: plain, projected and filtered reads match mne");
+````
+
 ### [ex_fiff_api](../../examples/viz/ex_fiff_api.mdx)
 
 FIFF library: measurement info, channels, digitizer, transforms, projectors, covariance, events, annotations, evoked sets and the low-level file structure.
@@ -249,23 +269,6 @@ std::vector<Projection> projs = info.projs;
 Projection::activate_projs(projs);
 ok &= expect(pca.desc == "PCA-v1" && !pca.active && pca.data.nrow == 1 && pca.data.ncol == 102 && projs[0].active,
              "Projection/NamedMatrix: PCA-v1 is 1 x 102 and inactive until activated");
-````
-
-### [ex_mne_api](../../examples/viz/ex_mne_api.mdx)
-
-MNE library: BEM surfaces, surface projection, ICP, source spaces and epochs.
-
-````cpp title="src/examples/ex_mne_api/main.cpp, line 611"
-const std::filesystem::path eveName = tmp.filePath("audvis-eve.fif").toStdU16String();
-const bool eventsWritten = write_events_fif(eveName, events).has_value();
-const MatrixXi eventsBack = read_events(eveName).value().events;
-std::vector<Projection> projs = raw.info.projs; // stored inactive in the raw file
-Projection::activate_projs(projs);
-MatrixXd ssp; // like mne._fiff.proj.make_projector(info['projs'], ch_names, bads)
-const int nProj = Projection::make_projector(projs, raw.info.ch_names, ssp, raw.info.bads);
-// mne.find_events: 25 events, first at sample 13988 with code 2; make_projector: 4 vectors, trace 372 of 376
-ok &= expect(eventsWritten && eventsBack.rows() == 25 && eventsBack(0, 0) == 13988 && eventsBack(0, 2) == 2 && nProj == 4 && near(ssp.trace(), 372.0, 1e-9) && near(ssp.norm(), 19.28730152198591, 1e-9),
-             "Events/Projection: event file round trip and SSP projector like mne.find_events / make_projector");
 ````
 
 ### [ex_scene_sdl](../../examples/viz/ex_scene_sdl.mdx)

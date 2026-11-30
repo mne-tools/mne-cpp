@@ -104,8 +104,8 @@
     },
     "src/libs/mne/mne": {
       "markers": 14,
-      "code_lines": 54,
-      "code_blocks": 22
+      "code_lines": 43,
+      "code_blocks": 19
     },
     "src/libs/mne/mri": {
       "markers": 0,
@@ -139,8 +139,8 @@
     },
     "src/tools": {
       "markers": 6,
-      "code_lines": 3,
-      "code_blocks": 3
+      "code_lines": 2,
+      "code_blocks": 2
     }
   }
 }

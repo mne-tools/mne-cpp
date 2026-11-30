@@ -27,7 +27,6 @@
 #include "mne_cov_matrix.h"
 
 #include "mne_sss_data.h"
-#include "mne_proj_item.h"
 #include "mne_proj_op.h"
 #include <mne/base/log.h>
 #include <mne/io/fiff/fiff_sparse_matrix.h>

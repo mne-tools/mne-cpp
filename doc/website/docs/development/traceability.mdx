@@ -8,7 +8,7 @@ sidebar_label: Traceability
 
 # Class-to-test traceability
 
-471 of 732 public classes name the test that covers them in [`doc/api_registry.json`](https://github.com/mne-tools/mne-cpp/blob/staging/doc/api_registry.json). CI checks that every named test exists and that no library's count falls below its floor in `scripts/compliance/traceability_policy.json`. Libraries in the acquisition, processing and file path are marked safety-relevant and come first.
+472 of 731 public classes name the test that covers them in [`doc/api_registry.json`](https://github.com/mne-tools/mne-cpp/blob/staging/doc/api_registry.json). CI checks that every named test exists and that no library's count falls below its floor in `scripts/compliance/traceability_policy.json`. Libraries in the acquisition, processing and file path are marked safety-relevant and come first.
 
 | Library | Safety-relevant | Classes | With a test | Share |
 |---|---|---:|---:|---:|
@@ -22,7 +22,7 @@ sidebar_label: Traceability
 | io | yes | 20 | 8 | 40 % |
 | lsl | yes | 4 | 4 | 100 % |
 | math | yes | 12 | 10 | 83 % |
-| mne | yes | 62 | 6 | 10 % |
+| mne | yes | 61 | 7 | 11 % |
 | network | yes | 4 | 4 | 100 % |
 | stats | yes | 12 | 8 | 67 % |
 | bids | no | 8 | 2 | 25 % |
@@ -46,7 +46,7 @@ sidebar_label: Traceability
 - **inv**: `CoilParam`, `DipFitError`, `FitDipUserRec`, `HPISortStruct`, `HpiFitResult`, `InvBeamformer`, `InvBeamformerCompute`, `InvCMNEResult`, `InvCMNESettings`, `InvConnectivity`, `InvDipole`, `InvDipoleFitData`, `InvDipoleFitSettings`, `InvDipoleForward`, `InvDipolePair`, `InvEcd`, `InvEcdSet`, `InvFocalDipole`, `InvGammaMapResult`, `InvGuessData`, `InvHpiDataUpdater`, `InvHpiFitData`, `InvHpiModelParameters`, `InvMxneResult`, `InvPwlRapMusic`, `InvSensorSet`, `InvSensorSetCreator`, `InvSignalModel`, `InvSourceCoupling`, `InvTfMxneParams`, `InvTfMxneResult`, `InvToken`, `InvTokenizeOptions`, `Pair`, `TrapMusicDipole`, `dipoleFitFuncsRec`
 - **io**: `BrainVisionChannelInfo`, `BrainVisionMarker`, `FiffDataRef`, `FiffDirEntry`, `FiffDirNode`, `FiffFileSharer`, `FiffIO`, `FiffId`, `FiffRawDir`, `FiffSparseMatrix`, `FiffTag`, `FiffTime`
 - **math**: `FitUser`, `TaperedSpectraInputData`
-- **mne**: `CovDefinition`, `CovDescription`, `FilterSettings`, `FilterThreadArg`, `MNEBemSurface`, `MNECTFCompData`, `MNECTFCompDataSet`, `MNEChSelection`, `MNEClusterInfo`, `MNECorticalMap`, `MNECovMatrix`, `MNEDeriv`, `MNEDerivSet`, `MNEDescriptionParser`, `MNEEvent`, `MNEEventList`, `MNEFilterDef`, `MNEHemisphere`, `MNELayout`, `MNELayoutPort`, `MNEMeasData`, `MNEMeasDataSet`, `MNEMghTag`, `MNEMghTagGroup`, `MNEMorphMap`, `MNEMshColorScaleDef`, `MNEMshDisplaySurface`, `MNEMshDisplaySurfaceSet`, `MNEMshEyes`, `MNEMshLight`, `MNEMshLightSet`, `MNEMshPicked`, `MNENamedMatrix`, `MNENamedVector`, `MNENearest`, `MNEPatchInfo`, `MNEProjData`, `MNEProjItem`, `MNEProjOp`, `MNEProjectToSurface`, `MNERawBufDef`, `MNERawData`, `MNERawInfo`, `MNESourceSpaces`, `MNESparseNamedMatrix`, `MNESssData`, `MNESurface`, `MNESurfaceOrVolume`, `MNESurfacePatch`, `MNETriangle`, `MNEVolGeom`, `ProcessingSettings`, `RegionData`, `RegionDataOut`, `RegionMT`, `RegionMTOut`
+- **mne**: `CovDefinition`, `CovDescription`, `FilterSettings`, `FilterThreadArg`, `MNEBemSurface`, `MNECTFCompData`, `MNECTFCompDataSet`, `MNEChSelection`, `MNEClusterInfo`, `MNECorticalMap`, `MNECovMatrix`, `MNEDeriv`, `MNEDerivSet`, `MNEDescriptionParser`, `MNEEvent`, `MNEEventList`, `MNEFilterDef`, `MNEHemisphere`, `MNELayout`, `MNELayoutPort`, `MNEMeasData`, `MNEMeasDataSet`, `MNEMghTag`, `MNEMghTagGroup`, `MNEMorphMap`, `MNEMshColorScaleDef`, `MNEMshDisplaySurface`, `MNEMshDisplaySurfaceSet`, `MNEMshEyes`, `MNEMshLight`, `MNEMshLightSet`, `MNEMshPicked`, `MNENamedMatrix`, `MNENamedVector`, `MNENearest`, `MNEPatchInfo`, `MNEProjData`, `MNEProjectToSurface`, `MNERawBufDef`, `MNERawData`, `MNERawInfo`, `MNESourceSpaces`, `MNESparseNamedMatrix`, `MNESssData`, `MNESurface`, `MNESurfaceOrVolume`, `MNESurfacePatch`, `MNETriangle`, `MNEVolGeom`, `ProcessingSettings`, `RegionData`, `RegionDataOut`, `RegionMT`, `RegionMTOut`
 - **stats**: `StatsClusterResult`, `StatsFtestResult`, `StatsSourceMetrics`, `StatsTtestResult`
 - **bids**: `BidsChannel`, `BidsCoordinateSystem`, `BidsDatasetDescription`, `BidsElectrode`, `BidsEvent`, `BidsTsv`
 - **connectivity**: `AbstractMetric`, `Coherency`, `ConnectivitySettings`, `Correlation`, `CrossCorrelation`, `DebiasedSquaredWeightedPhaseLagIndex`, `ImagCoherence`, `MvarModel`, `Network`, `NetworkEdge`, `NetworkNode`, `UnbiasedSquaredPhaseLagIndex`, `VisualizationInfo`, `WeightedPhaseLagIndex`

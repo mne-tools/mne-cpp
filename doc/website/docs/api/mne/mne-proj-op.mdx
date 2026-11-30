@@ -17,7 +17,7 @@ class mne::MNEProjOp
 
 [`Projection`](/docs/api/core/projection) operator managing a set of linear projection items and the final compiled projector matrix.
 
-[`MNEProjOp`](/docs/api/mne/mne-proj-op) aggregates zero or more [`MNEProjItem`](/docs/api/mne/mne-proj-item) entries, each holding a named matrix of projection vectors. When the operator is compiled (make_projector), the individual items are orthogonalised into a single dense projector stored in `proj_data`.
+[`MNEProjOp`](/docs/api/mne/mne-proj-op) aggregates zero or more [`Projection`](/docs/api/core/projection) items, each holding a named matrix of projection vectors (MNE-C mneProjItem). When the operator is compiled (make_projector), the individual items are orthogonalised into a single dense projector stored in `proj_data`.
 
 ```cpp title="src/examples/ex_mne_api/main.cpp"
 // MNE-C style reader: buffer directory, channel selection, projection and overlap-add filter
@@ -50,7 +50,7 @@ const double eegFilt = segment(1, 0);
 std::unique_ptr<MNEProjOp> proj = MNEProjOp::make_projection({rawFile.fileName().toStdU16String()}, rawInfo.chInfo).value();
 proj->assign_channels(mneRaw->ch_names);
 const bool compiled = proj->make_proj();
-const MNEProjItem& firstItem = proj->items[0];
+const Projection& firstItem = proj->items[0];
 mneRaw->proj = std::move(proj);
 mneRaw->pick_data_proj(&sel, mneRaw->first_samp + 2990, segment);
 const double eegProj = segment(1, 0);
@@ -86,8 +86,6 @@ Clears `proj_data`, `names` and `nvec` without touching the underlying projectio
 
 Append all projection items from another operator.
 
-Each item's active_file flag is preserved.
-
 **Parameters:**
 
 - **from** : *const [MNEProjOp](/docs/api/mne/mne-proj-op) &*
@@ -104,6 +102,26 @@ The projection kind (MEG/EEG) is auto-detected from channel names.
 **Parameters:**
 
 - **vecs** : *const [MNENamedMatrix](/docs/api/mne/mne-named-matrix) &*
+  Named matrix holding the projection vectors.
+
+- **kind** : *int*
+  [`Projection`](/docs/api/core/projection) kind constant.
+
+- **desc** : *const std::string &*
+  Human-readable description of the projection.
+
+- **is_active** : *bool*
+  Whether the item is active.
+
+---
+
+### add_item(vecs, kind, desc, is_active)
+
+Add a projection item whose vectors are held in double precision.
+
+**Parameters:**
+
+- **vecs** : *const [NamedMatrix](/docs/api/core/named-matrix) &*
   Named matrix holding the projection vectors.
 
 - **kind** : *int*
@@ -365,12 +383,12 @@ Refactored: make_projection (dipole_fit_setup.c)
 
 MNE library: BEM surfaces, surface projection, ICP, source spaces and epochs.
 
-````cpp title="src/examples/ex_mne_api/main.cpp, line 469"
+````cpp title="src/examples/ex_mne_api/main.cpp, line 468"
 // The file stores its 4 SSP projectors as inactive; make_projection switches them on
 std::unique_ptr<MNEProjOp> proj = MNEProjOp::make_projection({rawFile.fileName().toStdU16String()}, rawInfo.chInfo).value();
 proj->assign_channels(mneRaw->ch_names);
 const bool compiled = proj->make_proj();
-const MNEProjItem& firstItem = proj->items[0];
+const Projection& firstItem = proj->items[0];
 mneRaw->proj = std::move(proj);
 mneRaw->pick_data_proj(&sel, mneRaw->first_samp + 2990, segment);
 const double eegProj = segment(1, 0);

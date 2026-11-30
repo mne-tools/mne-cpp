@@ -144,7 +144,7 @@
         "name": "core", "level": 2, "from": ["mne_core"], "dependencies": ["base", "math"],
         "parts": [
           {"from": "mne_io", "what": "data model: FiffInfo, FiffChInfo, FiffDigPoint, FiffCoordTrans, FiffProj, FiffCtfComp, FiffRawData, FiffEpochs, FiffEvoked, FiffEvokedSet, FiffCov, FiffEvents, FiffAnnotations, the measurement vocabulary"},
-          {"from": "mne_mne", "what": "MNERawData, MNEEpochData, MNECovMatrix, MNEProjOp, MNECTFCompDataSet, merged with their fiff counterparts"}
+          {"from": "mne_mne", "what": "MNEEpochData and MNEEpochDataList (merged into EpochData and Epochs) and MNEProjItem (merged into Projection)"}
         ],
         "change": "new; the data structures of fiff and mne"
       },

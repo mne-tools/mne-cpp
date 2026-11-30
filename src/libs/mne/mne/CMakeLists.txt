@@ -26,7 +26,6 @@ set(SOURCES
     mne_named_matrix.cpp
     mne_named_vector.cpp
     mne_ch_selection.cpp
-    mne_proj_item.cpp
     mne_proj_op.cpp
     mne_raw_buf_def.cpp
     mne_raw_data.cpp
@@ -81,7 +80,6 @@ set(HEADERS
     mne_event.h
     mne_event_list.h
     mne_filter_def.h
-    mne_proj_item.h
     mne_proj_op.h
     mne_raw_buf_def.h
     mne_raw_data.h

@@ -133,7 +133,6 @@ const apiSidebar: SidebarsConfig['apiSidebar'] = [
         'api/mne/mne-nearest',
         'api/mne/mne-patch-info',
         'api/mne/mne-proj-data',
-        'api/mne/mne-proj-item',
         'api/mne/mne-proj-op',
         'api/mne/mne-project-to-surface',
         'api/mne/mne-raw-buf-def',

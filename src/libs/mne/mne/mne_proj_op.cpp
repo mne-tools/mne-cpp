@@ -24,7 +24,6 @@
 
 #include "mne_proj_op.h"
 
-#include "mne_proj_item.h"
 #include "mne_cov_matrix.h"
 #include "mne_named_vector.h"
 #include "mne_named_matrix.h"
@@ -47,6 +46,7 @@
 
 #include <memory>
 #include <algorithm>
+#include <span>
 #include <sstream>
 #include <string_view>
 #include <vector>
@@ -57,6 +57,55 @@
 
 using namespace Eigen;
 using namespace mne;
+
+//=============================================================================================================
+// DEFINE LOCAL FUNCTIONS
+//=============================================================================================================
+
+namespace
+{
+
+/** The number of projection vectors of an item. */
+int itemVectorCount(const Projection& item)
+{
+    return static_cast<int>(item.data.data.rows());
+}
+
+/**
+ * Whether an item projects MEG (true) or EEG (false) channels, as MNE-C mne_proj_op_add_item decides it:
+ * the average EEG reference is EEG; otherwise an item naming EEG but no MEG channels is EEG, any other is MEG.
+ */
+bool itemIsMeg(const Projection& item)
+{
+    if (item.kind == FIFFV_MNE_PROJ_ITEM_EEG_AVREF)
+        return false;
+    bool has_meg = false;
+    bool has_eeg = false;
+    for (const auto& name : item.data.col_names) {
+        if (name.starts_with("EEG"))
+            has_eeg = true;
+        if (name.starts_with("MEG"))
+            has_meg = true;
+    }
+    return has_meg || !has_eeg;
+}
+
+/** Whether an item has a non-zero entry for at least one of the channels (MNE-C mne_proj_item_affect). */
+bool itemAffects(const Projection& item, std::span<const std::string> list)
+{
+    if (itemVectorCount(item) == 0)
+        return false;
+
+    for (const auto& name : list) {
+        for (Eigen::Index p = 0; p < item.data.data.cols(); ++p) {
+            if (item.data.col_names[p] == name && (item.data.data.col(p).array() != 0.0).any())
+                return true;
+        }
+    }
+    return false;
+}
+
+} // namespace
 
 //=============================================================================================================
 // DEFINE MEMBER METHODS
@@ -88,8 +137,7 @@ void MNEProjOp::free_proj()
 void MNEProjOp::combine(const MNEProjOp& from)
 {
     for (const auto& it : from.items) {
-        add_item(it.vecs, it.kind, it.desc);
-        items.back().active_file = it.active_file;
+        add_item(it.data, it.kind, it.desc);
     }
 }
 
@@ -97,32 +145,17 @@ void MNEProjOp::combine(const MNEProjOp& from)
 
 void MNEProjOp::add_item(const MNENamedMatrix& vecs, int kind, const std::string& desc, bool is_active)
 {
-    items.push_back(MNEProjItem());
-    auto& new_item = items.back();
+    add_item(NamedMatrix(vecs.nrow(), vecs.ncol(), vecs.rowlist, vecs.collist, vecs.data.cast<double>()), kind, desc, is_active);
+}
 
+//=============================================================================================================
+
+void MNEProjOp::add_item(const NamedMatrix& vecs, int kind, const std::string& desc, bool is_active)
+{
+    Projection& new_item = items.emplace_back();
     new_item.active = is_active;
-    new_item.vecs = vecs;
-
-    if (kind == FIFFV_MNE_PROJ_ITEM_EEG_AVREF) {
-        new_item.has_meg = false;
-        new_item.has_eeg = true;
-    } else {
-        for (const auto& name : vecs.collist) {
-            if (name.starts_with("EEG"))
-                new_item.has_eeg = true;
-            if (name.starts_with("MEG"))
-                new_item.has_meg = true;
-        }
-        if (!new_item.has_meg && !new_item.has_eeg) {
-            new_item.has_meg = true;
-            new_item.has_eeg = false;
-        } else if (new_item.has_meg && new_item.has_eeg) {
-            new_item.has_meg = true;
-            new_item.has_eeg = false;
-        }
-    }
-    if (!desc.empty())
-        new_item.desc = desc;
+    new_item.data = vecs;
+    new_item.desc = desc;
     new_item.kind = kind;
 
     free_proj(); /* These data are not valid any more */
@@ -138,8 +171,7 @@ std::unique_ptr<MNEProjOp> MNEProjOp::dup() const
     auto res = std::make_unique<MNEProjOp>();
 
     for (const auto& it : items) {
-        res->add_item(it.vecs, it.kind, it.desc, it.active);
-        res->items.back().active_file = it.active_file;
+        res->add_item(it.data, it.kind, it.desc, it.active);
     }
     return res;
 }
@@ -175,8 +207,8 @@ int MNEProjOp::affect(std::span<const std::string> list) const
 {
     int naff = 0;
     for (const auto& item : items)
-        if (item.active && item.affect(list))
-            naff += item.nvec();
+        if (item.active && itemAffects(item, list))
+            naff += itemVectorCount(item);
     return naff;
 }
 
@@ -345,7 +377,6 @@ std::unique_ptr<MNEProjOp> MNEProjOp::read_from_node(FiffStream& stream, const s
         StringList emptyList;
         auto item = MNENamedMatrix::build(emptyList, item_names, item_vectors);
         op->add_item(*item, item_kind, item_desc, item_active);
-        op->items.back().active_file = item_active;
     }
 
     return op;
@@ -376,7 +407,6 @@ void MNEProjOp::report_data(std::ostream& out, const std::string& tag, bool list
      */
 {
     int p, q;
-    const MNENamedMatrix* vecs;
     bool found;
 
     if (items.empty()) {
@@ -390,23 +420,24 @@ void MNEProjOp::report_data(std::ostream& out, const std::string& tag, bool list
             out << tag << "\n";
         if (!tag.empty())
             out << tag;
-        out << "# " << (k + 1) << " : " << it.desc << " : " << it.nvec() << " vecs : " << it.vecs.ncol() << " chs "
-            << (it.has_meg ? "MEG" : "EEG") << " "
+        out << "# " << (k + 1) << " : " << it.desc << " : " << itemVectorCount(it) << " vecs : " << it.data.data.cols() << " chs "
+            << (itemIsMeg(it) ? "MEG" : "EEG") << " "
             << (it.active ? "active" : "idle") << "\n";
         if (list_data && !tag.empty())
             out << tag << "\n";
         if (list_data) {
-            vecs = &items[k].vecs;
+            const NamedMatrix& vecs = it.data;
+            const auto ncol = static_cast<int>(vecs.data.cols());
 
-            for (q = 0; q < vecs->ncol(); q++) {
-                out << std::format("{:<10}", vecs->collist[q]);
-                out << (q < vecs->ncol() - 1 ? " " : "\n");
+            for (q = 0; q < ncol; q++) {
+                out << std::format("{:<10}", vecs.col_names[q]);
+                out << (q < ncol - 1 ? " " : "\n");
             }
-            for (p = 0; p < vecs->nrow(); p++)
-                for (q = 0; q < vecs->ncol(); q++) {
-                    found = mne::has_channel(exclude, vecs->collist[q]);
-                    out << std::format("{:10.5g} ", found ? 0.0 : static_cast<double>(vecs->data(p, q)));
-                    out << (q < vecs->ncol() - 1 ? " " : "\n");
+            for (p = 0; p < vecs.data.rows(); p++)
+                for (q = 0; q < ncol; q++) {
+                    found = mne::has_channel(exclude, vecs.col_names[q]);
+                    out << std::format("{:10.5g} ", found ? 0.0 : vecs.data(p, q));
+                    out << (q < ncol - 1 ? " " : "\n");
                 }
             if (list_data && !tag.empty())
                 out << tag << "\n";
@@ -477,18 +508,18 @@ bool MNEProjOp::make_proj(const StringList& bad)
     RowMatrixXf mat_eeg_mat = RowMatrixXf::Zero(nvec_total, nch);
 
     for (k = 0, nvec_meg = nvec_eeg = 0; k < static_cast<int>(items.size()); k++) {
-        if (items[k].active && items[k].affect(names)) {
-            vec.names = items[k].vecs.collist;
-            if (items[k].has_meg) {
-                for (p = 0; p < items[k].nvec(); p++, nvec_meg++) {
-                    vec.data = items[k].vecs.data.row(p);
+        if (items[k].active && itemAffects(items[k], names)) {
+            vec.names = items[k].data.col_names;
+            if (itemIsMeg(items[k])) {
+                for (p = 0; p < itemVectorCount(items[k]); p++, nvec_meg++) {
+                    vec.data = items[k].data.data.row(p).cast<float>();
                     Eigen::Map<Eigen::VectorXf> res_meg(mat_meg_mat.row(nvec_meg).data(), nch);
                     if (!vec.pick(names, false, res_meg))
                         return false;
                 }
-            } else if (items[k].has_eeg) {
-                for (p = 0; p < items[k].nvec(); p++, nvec_eeg++) {
-                    vec.data = items[k].vecs.data.row(p);
+            } else {
+                for (p = 0; p < itemVectorCount(items[k]); p++, nvec_eeg++) {
+                    vec.data = items[k].data.data.row(p).cast<float>();
                     Eigen::Map<Eigen::VectorXf> res_eeg(mat_eeg_mat.row(nvec_eeg).data(), nch);
                     if (!vec.pick(names, false, res_eeg))
                         return false;
@@ -646,7 +677,7 @@ mne::Expected<std::unique_ptr<MNEProjOp>> MNEProjOp::make_projection(const std::
     }
 
     if (has_eeg) {
-        const bool found = all && std::ranges::any_of(all->items, [](const MNEProjItem& it) { return it.kind == FIFFV_MNE_PROJ_ITEM_EEG_AVREF; });
+        const bool found = all && std::ranges::any_of(all->items, [](const Projection& it) { return it.kind == FIFFV_MNE_PROJ_ITEM_EEG_AVREF; });
         if (!found) {
             std::unique_ptr<MNEProjOp> one(MNEProjOp::create_average_eeg_ref(chs));
             if (one) {

@@ -36,7 +36,6 @@
 #include <mne/base/log.h>
 #include <mne/mne/mne_meas_data.h>
 #include <mne/mne/mne_meas_data_set.h>
-#include <mne/mne/mne_proj_item.h>
 #include <mne/mne/mne_cov_matrix.h>
 #include <mne/io/fiff/fiff_stream.h>
 #include <mne/core/info.h>

@@ -54,7 +54,6 @@
 #include <mne/mne/mne_msh_display_surface.h>
 #include <mne/mne/mne_msh_display_surface_set.h>
 #include <mne/mne/mne_named_matrix.h>
-#include <mne/mne/mne_proj_item.h>
 #include <mne/mne/mne_proj_op.h>
 #include <mne/mne/mne_project_to_surface.h>
 #include <mne/mne/mne_raw_buf_def.h>
@@ -470,7 +469,7 @@ int main(int argc, char* argv[])
     std::unique_ptr<MNEProjOp> proj = MNEProjOp::make_projection({rawFile.fileName().toStdU16String()}, rawInfo.chInfo).value();
     proj->assign_channels(mneRaw->ch_names);
     const bool compiled = proj->make_proj();
-    const MNEProjItem& firstItem = proj->items[0];
+    const Projection& firstItem = proj->items[0];
     mneRaw->proj = std::move(proj);
     mneRaw->pick_data_proj(&sel, mneRaw->first_samp + 2990, segment);
     const double eegProj = segment(1, 0);
@@ -481,8 +480,8 @@ int main(int argc, char* argv[])
                  "MNERawData/MNERawInfo/MNERawBufDef: buffer directory of the sample recording like mne.io.read_raw_fif");
     ok &= expect(sel.pick.minCoeff() >= 0 && near(eegRaw, -1.0122332562412516e-09, 1e-5) && near(eegProj, -4.107782047805238e-10, 1e-4) && near(eegFilt, -1.064022285676407e-09, 1e-3),
                  "MNEChSelection/MNEFilterDef: plain, projected and filtered reads match mne");
-    ok &= expect(compiled && mneRaw->proj->items.size() == 4 && mneRaw->proj->nvec == 4 && firstItem.active && firstItem.nvec() == 1,
-                 "MNEProjOp/MNEProjItem: 4 active SSP vectors like raw.info['projs']");
+    ok &= expect(compiled && mneRaw->proj->items.size() == 4 && mneRaw->proj->nvec == 4 && firstItem.active && firstItem.data.data.rows() == 1,
+                 "MNEProjOp/Projection: 4 active SSP vectors like raw.info['projs']");
 
     //! [mne_cov_matrix_usage]
     // Whiten one time point of the evoked response with the projected noise covariance

@@ -50,7 +50,7 @@ const double eegFilt = segment(1, 0);
 std::unique_ptr<MNEProjOp> proj = MNEProjOp::make_projection({rawFile.fileName().toStdU16String()}, rawInfo.chInfo).value();
 proj->assign_channels(mneRaw->ch_names);
 const bool compiled = proj->make_proj();
-const MNEProjItem& firstItem = proj->items[0];
+const Projection& firstItem = proj->items[0];
 mneRaw->proj = std::move(proj);
 mneRaw->pick_data_proj(&sel, mneRaw->first_samp + 2990, segment);
 const double eegProj = segment(1, 0);
@@ -85,7 +85,7 @@ Destructor.
 
 MNE library: BEM surfaces, surface projection, ICP, source spaces and epochs.
 
-````cpp title="src/examples/ex_mne_api/main.cpp, line 449"
+````cpp title="src/examples/ex_mne_api/main.cpp, line 448"
 filter.lowpass_width = filter.eog_lowpass_width = 5.0f;
 std::unique_ptr<MNERawData> mneRaw(MNERawData::open_file(rawFile.fileName().toStdU16String(), false, false, filter));
 const MNERawInfo& rawInfo = *mneRaw->info;

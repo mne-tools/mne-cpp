@@ -49,7 +49,6 @@
 #include "mne_event.h"
 #include "mne_event_list.h"
 #include "mne_filter_def.h"
-#include "mne_proj_item.h"
 #include "mne_proj_op.h"
 #include "mne_raw_buf_def.h"
 #include "mne_raw_data.h"

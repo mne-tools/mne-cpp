@@ -9,7 +9,7 @@
  *           Christoph Dinh <christoph.dinh@mne-cpp.org>
  * @since    2.0.0
  * @date     January 2017
- * @brief    Composite SSP projection operator P = I - U U^T assembled from a list of @ref mne::MNEProjItem.
+ * @brief    Composite SSP projection operator P = I - U U^T assembled from a list of @ref mne::Projection items.
  *
  * @ref mne::MNEProjOp is the operator form of the SSP machinery: it
  * stacks the active projection vectors into an orthonormal basis and
@@ -27,8 +27,9 @@
 
 #include "mne_global.h"
 #include "mne_named_matrix.h"
-#include "mne_proj_item.h"
 #include <mne/base/error.h>
+#include <mne/core/named_matrix.h>
+#include <mne/core/projection.h>
 #include <mne/io/fiff/fiff_types.h>
 #include <mne/io/fiff/fiff_stream.h>
 #include <mne/io/fiff/fiff_dir_node.h>
@@ -64,8 +65,8 @@ class MNECovMatrix;
  * @brief Projection operator managing a set of linear projection items
  *        and the final compiled projector matrix.
  *
- * MNEProjOp aggregates zero or more MNEProjItem entries, each holding a
- * named matrix of projection vectors. When the operator is compiled
+ * MNEProjOp aggregates zero or more @ref mne::Projection items, each holding a
+ * named matrix of projection vectors (MNE-C mneProjItem). When the operator is compiled
  * (make_projector), the individual items are orthogonalised into a single
  * dense projector stored in @ref proj_data.
  *
@@ -100,8 +101,6 @@ public:
     /**
      * @brief Append all projection items from another operator.
      *
-     * Each item's active_file flag is preserved.
-     *
      * @param[in] from   Source operator whose items are copied.
      */
     void combine(const MNEProjOp& from);
@@ -117,6 +116,16 @@ public:
      * @param[in] is_active  Whether the item is active.
      */
     void add_item(const MNENamedMatrix& vecs, int kind, const std::string& desc, bool is_active = true);
+
+    /**
+     * @brief Add a projection item whose vectors are held in double precision.
+     *
+     * @param[in] vecs       Named matrix holding the projection vectors.
+     * @param[in] kind       Projection kind constant.
+     * @param[in] desc       Human-readable description of the projection.
+     * @param[in] is_active  Whether the item is active.
+     */
+    void add_item(const NamedMatrix& vecs, int kind, const std::string& desc, bool is_active = true);
 
     /**
      * @brief Create a deep copy of this projection operator.
@@ -280,7 +289,7 @@ public:
     [[nodiscard]] bool apply_cov(MNECovMatrix& c) const;
 
 public:
-    std::vector<mne::MNEProjItem> items;                                             /**< The projection items. */
+    std::vector<mne::Projection> items;                                              /**< The projection items. */
     StringList names;                                                                /**< Names of the channels in the final compiled projector. */
     int nvec;                                                                        /**< Number of orthogonalized vectors in the final projector. */
     Eigen::Matrix<float, Eigen::Dynamic, Eigen::Dynamic, Eigen::RowMajor> proj_data; /**< The compiled projector: orthogonalized projection vectors (nvec x names.size()). */

@@ -5,7 +5,7 @@
  *
  * @file     test_mne_projections.cpp
  * @author   Christoph Dinh <christoph.dinh@mne-cpp.org>
- * @brief       Unit tests for MNEProjOp, MNEProjItem, MNECtfCompDataSet, and MNEDescriptionParser.
+ * @brief       Unit tests for MNEProjOp and its Projection items, MNECtfCompDataSet, and MNEDescriptionParser.
  */
 //=============================================================================================================
 
@@ -19,6 +19,8 @@
 
 #include <Eigen/Core>
 
+#include <sstream>
+
 #include <mne/io/io.h>
 #include <mne/core/channel_info.h>
 #include <mne/io/fiff/fiff_stream.h>
@@ -26,7 +28,7 @@
 #include <mne/io/fiff/fiff_types.h>
 
 #include <mne/mne/mne_proj_op.h>
-#include <mne/mne/mne_proj_item.h>
+#include <mne/core/projection.h>
 #include <mne/mne/mne_named_matrix.h>
 #include <mne/mne/mne_ctf_comp_data_set.h>
 #include <mne/mne/mne_cov_matrix.h>
@@ -54,58 +56,48 @@ private slots:
         m_sRawFile = m_sDataPath + "/MEG/sample/sample_audvis_trunc_raw.fif";
     }
 
-    // ── MNEProjItem ─────────────────────────────────────────────────────────
+    // ── Projection items of MNEProjOp ──────────────────────────────────────
 
-    void testProjItemDefault()
+    void testProjItemStored()
     {
-        MNEProjItem item;
-        QCOMPARE(item.nvec(), 0);
-        QVERIFY(item.desc.empty());
-        QCOMPARE(item.kind, 0);
-        // active is a bool defaulting to true; the previous `>= 0` check was
-        // always satisfied and asserted nothing.
-        QVERIFY(item.active);
-    }
-
-    void testProjItemCopy()
-    {
-        MNEProjItem item;
-        item.desc = "test projection";
-        item.kind = 10;
-        item.active = true;
-
-        // Construct named matrix
+        // add_item keeps the vectors as a Projection; float vectors are held exactly in double precision
+        MNEProjOp op;
         StringList colNames = {"ch1", "ch2", "ch3"};
         StringList rowNames = {"vec1"};
         Eigen::MatrixXf data(1, 3);
-        data << 1.0f, 2.0f, 3.0f;
-        item.vecs = *MNENamedMatrix::build(rowNames, colNames, data);
+        data << 0.1f, 2.0f, 3.3f;
+        op.add_item(*MNENamedMatrix::build(rowNames, colNames, data), 10, "test projection", false);
 
-        MNEProjItem copy(item);
-        QCOMPARE(copy.desc, item.desc);
-        QCOMPARE(copy.kind, item.kind);
-        QCOMPARE(copy.active, item.active);
-        QCOMPARE(copy.nvec(), 1);
-        QCOMPARE(copy.vecs.collist, colNames);
-        QCOMPARE(copy.vecs.data, data);
+        QCOMPARE(op.items.size(), std::size_t{1});
+        const Projection& item = op.items[0];
+        QCOMPARE(item.desc, std::string("test projection"));
+        QCOMPARE(item.kind, 10);
+        QCOMPARE(item.active, false);
+        QCOMPARE(item.data.row_names, rowNames);
+        QCOMPARE(item.data.col_names, colNames);
+        QCOMPARE(item.data.nrow, 1);
+        QCOMPARE(item.data.ncol, 3);
+        QCOMPARE(item.data.data.cast<float>().eval(), data);
+
+        std::unique_ptr<MNEProjOp> copy = op.dup();
+        QCOMPARE(copy->items.size(), std::size_t{1});
+        QCOMPARE(copy->items[0].data.data, item.data.data);
+        QCOMPARE(copy->items[0].active, false);
     }
 
     void testProjItemAffect()
     {
-        MNEProjItem item;
-        item.active = true;
-
+        // MNE-C mne_proj_item_affect: an active item affects the channels it has a non-zero entry for
+        MNEProjOp op;
         StringList colNames = {"MEG 0111", "MEG 0112", "MEG 0113"};
         StringList rowNames = {"vec1"};
         Eigen::MatrixXf data(1, 3);
-        data << 1.0f, 1.0f, 1.0f;
-        item.vecs = *MNENamedMatrix::build(rowNames, colNames, data);
+        data << 1.0f, 1.0f, 0.0f;
+        op.add_item(*MNENamedMatrix::build(rowNames, colNames, data), 1, "SSP");
 
-        StringList testList = {"MEG 0111", "MEG 0112", "MEG 0113"};
-        QVERIFY(item.affect(testList));
-
-        StringList noMatch = {"EEG 001", "EEG 002"};
-        QVERIFY(!item.affect(noMatch));
+        QCOMPARE(op.affect(StringList{"MEG 0111", "MEG 0112", "MEG 0113"}), 1);
+        QCOMPARE(op.affect(StringList{"MEG 0113"}), 0);
+        QCOMPARE(op.affect(StringList{"EEG 001", "EEG 002"}), 0);
     }
 
     // ── MNEProjOp ───────────────────────────────────────────────────────────
@@ -263,8 +255,10 @@ private slots:
         MNENamedMatrix meg(*MNENamedMatrix::build({"v1"}, names, data));
         MNEProjOp op;
         op.add_item(meg, FIFFV_PROJ_ITEM_FIELD, "SSP");
-        QVERIFY(op.items[0].has_meg);
-        QVERIFY(!op.items[0].has_eeg);
+        // The item counts as MEG (report() names its group)
+        std::ostringstream megReport;
+        op.report(megReport, "");
+        QVERIFY(megReport.str().find(" chs MEG ") != std::string::npos);
         op.assign_channels(names);
         QVERIFY(op.make_proj());
         QCOMPARE(op.nvec, 1);
@@ -274,8 +268,9 @@ private slots:
         MNENamedMatrix ref(*MNENamedMatrix::build({"v1"}, others, Eigen::MatrixXf::Ones(1, 2)));
         MNEProjOp unnamed;
         unnamed.add_item(ref, FIFFV_PROJ_ITEM_FIELD, "SSP");
-        QVERIFY(unnamed.items[0].has_meg);
-        QVERIFY(!unnamed.items[0].has_eeg);
+        std::ostringstream unnamedReport;
+        unnamed.report(unnamedReport, "");
+        QVERIFY(unnamedReport.str().find(" chs MEG ") != std::string::npos);
     }
 
     void testProjOpProjectVector()
