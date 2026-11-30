@@ -1,0 +1,103 @@
+---
+id: raw-reader-source
+title: "mne::RawReaderSource"
+sidebar_label: RawReaderSource
+sidebar_position: 44
+---
+
+# RawReaderSource
+
+**Namespace:** `mne` &nbsp;·&nbsp; **Library:** IO Library &nbsp;·&nbsp; **Source:** [`io/raw_reader.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/io/raw_reader.h)
+
+`#include <mne/io/raw_reader.h>`
+
+```cpp
+class mne::RawReaderSource
+```
+
+The source of raw data read by a [`RawReader`](/docs/api/io/raw-reader); `Raw::read_raw_segment()` reads its segments from the reader, in physical units, and applies the compensator and the projector of the raw data.
+
+```cpp title="src/examples/ex_bids/main.cpp"
+const mne::Expected<mne::Raw> edfRaw = mne::read_raw(BIDSPath(root, "02", "01", "rest", "eeg", "eeg", ".edf").file_path()); // reader chosen from the extension
+MatrixXd edfSamples;
+MatrixXd edfSampleTimes;
+const bool edfRead = edfRaw && edfRaw->read_raw_segment(edfSamples, edfSampleTimes, 0, 200); // samples 0..200, in volts
+```
+
+### Inheritance
+
+```mermaid
+classDiagram
+    RawSource <|-- RawReaderSource
+    click RawSource href "../../core/raw-source/"
+```
+
+---
+
+## Public Methods
+
+### RawReaderSource(reader)
+
+**Parameters:**
+
+- **reader** : *std::unique_ptr&lt; [RawReader](/docs/api/io/raw-reader) &gt;*
+  An opened reader; the source owns it and keeps its file open.
+
+---
+
+### reader()
+
+**Returns:**
+
+- *const [RawReader](/docs/api/io/raw-reader) &* — The reader the segments are read from.
+
+---
+
+### read_segment(raw, data, times, multSegment, from, to, sel, do_debug)
+
+Reads a segment from the reader.
+
+The reader returns physical units, so the multiplication matrix holds only the compensator and the projector of the raw data (the identity if neither is set); the calibrations of the raw data are not applied again.
+
+**Parameters:**
+
+- **raw** : *const [Raw](/docs/api/core/raw) &*
+  The raw data the source belongs to.
+
+- **data** : *Eigen::MatrixXd &*
+  The data matrix (channels x samples).
+
+- **times** : *Eigen::MatrixXd &*
+  The time values corresponding to the samples.
+
+- **multSegment** : *Eigen::SparseMatrix&lt; double &gt; &*
+  The multiplication matrix used (compensator and projection).
+
+- **from** : *std::int32_t*
+  First sample to include; -1 for the first sample of the data.
+
+- **to** : *std::int32_t*
+  Last sample to include; -1 for the last sample of the data.
+
+- **sel** : *const Eigen::RowVectorXi &*
+  Channel selection; empty for all channels.
+
+- **do_debug** : *bool*
+  Unused; the readers have no diagnostic output.
+
+**Returns:**
+
+- *bool* — Whether the segment could be read.
+
+---
+
+## Example
+
+- Start here: [ex_bids](../../examples/viz/ex_bids.mdx) — BIDS library: paths, sidecar TSVs, BrainVision/EDF readers and a raw-data round trip.
+- Full source: [`src/examples/ex_bids/main.cpp`](https://github.com/mne-tools/mne-cpp/tree/staging/src/examples/ex_bids/main.cpp)
+- Build target: `ex_bids` (runs under CTest)
+- Data: [mne-cpp-test-data](https://github.com/mne-tools/mne-cpp-test-data)
+
+## Authors of this file
+
+- Christoph Dinh &lt;christoph.dinh@mne-cpp.org&gt;

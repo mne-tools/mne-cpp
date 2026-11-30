@@ -48,6 +48,7 @@
 //=============================================================================================================
 
 #include <chrono>
+#include <filesystem>
 #include <memory>
 #include <optional>
 #include <string>
@@ -159,6 +160,33 @@ private:
     std::unique_ptr<mne::FileByteStream> m_file;
     int m_bytesPerSample{2}; // 3 for BDF
 };
+
+//=============================================================================================================
+/**
+ * Opens an EDF or EDF+ file, like mne.io.read_raw_edf(path, preload=False): reads the header and keeps the
+ * file for reading segments through a @ref mne::RawReaderSource.
+ *
+ * @param[in] path   The EDF file; its extension must be .edf (in any letter case), as in MNE-Python.
+ *
+ * @return The raw data, or why the file cannot be read: Io if it does not exist, Format if it is not an
+ *         EDF file.
+ *
+ * @since 3.0.0
+ */
+[[nodiscard]] IOSHARED_EXPORT mne::Expected<Raw> read_raw_edf(const std::filesystem::path& path);
+
+//=============================================================================================================
+/**
+ * Opens a BDF (BioSemi 24-bit) file, like mne.io.read_raw_bdf(path, preload=False).
+ *
+ * @param[in] path   The BDF file; its extension must be .bdf (in any letter case), as in MNE-Python.
+ *
+ * @return The raw data, or why the file cannot be read: Io if it does not exist, Format if it is not a
+ *         BDF file.
+ *
+ * @since 3.0.0
+ */
+[[nodiscard]] IOSHARED_EXPORT mne::Expected<Raw> read_raw_bdf(const std::filesystem::path& path);
 
 } // namespace mne
 

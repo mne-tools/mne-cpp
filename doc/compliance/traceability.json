@@ -206,8 +206,8 @@
       "missing_tests": []
     },
     "io": {
-      "classes": 19,
-      "tested": 6,
+      "classes": 20,
+      "tested": 8,
       "untested": [
         "BrainVisionChannelInfo",
         "BrainVisionMarker",
@@ -220,8 +220,7 @@
         "FiffRawDir",
         "FiffSparseMatrix",
         "FiffTag",
-        "FiffTime",
-        "RawReader"
+        "FiffTime"
       ],
       "missing_tests": []
     },

@@ -21,7 +21,9 @@
 #include "fiff_dir_node.h"
 #include "fiff_file.h"
 #include "fiff_stream.h"
+#include <mne/base/byte_stream.h>
 #include <mne/base/log.h>
+#include <mne/base/string_utils.h>
 #include <mne/core/channel_name.h>
 
 //=============================================================================================================
@@ -48,6 +50,30 @@ using Eigen::MatrixXd;
 
 //=============================================================================================================
 // DEFINE GLOBAL METHODS
+//=============================================================================================================
+
+mne::Expected<Info> mne::read_info(const std::filesystem::path& path)
+{
+    const std::string name = mne::utf8_from_path(path);
+    auto bytes = mne::FileByteStream::open(path, mne::FileByteStream::Mode::Read);
+    if (!bytes) {
+        return mne::fail(mne::ErrorCode::Io, "cannot open {}", name);
+    }
+    FiffStream stream(std::move(bytes), name);
+    if (!stream.open()) {
+        return mne::fail(mne::ErrorCode::Format, "{} is not a FIFF file", name);
+    }
+    if (stream.dirtree()->dir_tree_find(FIFFB_MEAS).empty()) {
+        return mne::fail(mne::ErrorCode::NotFound, "no measurement in {}", name);
+    }
+    Info info;
+    std::shared_ptr<FiffDirNode> meas;
+    if (!stream.read_meas_info(stream.dirtree(), info, meas)) {
+        return mne::fail(mne::ErrorCode::Format, "cannot read the measurement info of {}", name);
+    }
+    return info;
+}
+
 //=============================================================================================================
 
 void mne::write_meas_info(FiffStream& stream, const Info& info)

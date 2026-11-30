@@ -30,6 +30,7 @@
 #include <algorithm>
 #include <array>
 #include <cstdint>
+#include <memory>
 #include <string>
 #include <vector>
 
@@ -437,4 +438,35 @@ std::string_view EdfReader::format_name() const
 bool EdfReader::supports_extension(std::string_view extension) const
 {
     return mne::iequals(extension, ".edf") || mne::iequals(extension, ".bdf");
+}
+
+//=============================================================================================================
+// DEFINE GLOBAL METHODS
+//=============================================================================================================
+
+namespace
+{
+
+mne::Expected<Raw> readRawWithExtension(const std::filesystem::path& path, std::string_view extension, std::string_view format)
+{
+    if (!mne::iequals(mne::utf8_from_path(path.extension()), extension)) {
+        return mne::fail(mne::ErrorCode::Format, "{} is not a {} file ({})", mne::utf8_from_path(path), format, extension);
+    }
+    return mne::open_raw(std::make_unique<EdfReader>(), path);
+}
+
+} // namespace
+
+//=============================================================================================================
+
+mne::Expected<Raw> mne::read_raw_edf(const std::filesystem::path& path)
+{
+    return readRawWithExtension(path, ".edf", "EDF");
+}
+
+//=============================================================================================================
+
+mne::Expected<Raw> mne::read_raw_bdf(const std::filesystem::path& path)
+{
+    return readRawWithExtension(path, ".bdf", "BDF");
 }

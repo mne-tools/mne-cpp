@@ -27,6 +27,7 @@ set(SOURCES
     fiff/fiff_events_io.cpp
     fiff/fiff_cov_io.cpp
     edf/edf_reader.cpp
+    raw_reader.cpp
     brainvision/brainvision_reader.cpp
 )
 

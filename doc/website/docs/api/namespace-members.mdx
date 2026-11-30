@@ -7,7 +7,7 @@ sidebar_position: 6
 
 # Namespace Members
 
-Index of 432 namespace-level symbols (functions, typedefs, enums, variables) across all public namespaces.
+Index of 438 namespace-level symbols (functions, typedefs, enums, variables) across all public namespaces.
 
 - **Accuracy** `[enum]` in [mne](/docs/api/core/)
 - **acq_build_date_time** `[fn]` in [mne](/docs/api/core/)
@@ -284,6 +284,7 @@ Index of 432 namespace-level symbols (functions, typedefs, enums, variables) acr
 - **names_to_json** `[fn]` in [mne](/docs/api/core/)
 - **NOT_TRANSPOSED** `[var]` in [mne](/docs/api/core/) — Defines NOT_TRANSPOSED.
 - **oas_covariance** `[fn]` in [mne](/docs/api/core/) — Oracle Approximating Shrinkage of Chen, Wiesel, Eldar & Hero (2010), with scikit-learn's correction of the coefficient, as scikit-learn's `OAS`(assume_centered=True) computes it.
+- **open_raw** `[fn]` in [mne](/docs/api/core/) — Opens a file with a reader and returns its raw data, read lazily through a [`RawReaderSource`](/docs/api/io/raw-reader-source).
 - **operator!=** `[fn]` in [mne](/docs/api/core/) — Compares two [`FiffTime`](/docs/api/io/fiff-time) instances for inequality.
 - **operator&lt;&lt;** `[fn]` in [mne](/docs/api/core/)
 - **operator&lt;&lt;** `[fn]` in [mne](/docs/api/core/)
@@ -336,11 +337,16 @@ Index of 432 namespace-level symbols (functions, typedefs, enums, variables) acr
 - **read_evokeds** `[fn]` in [mne](/docs/api/core/) — Reads evoked data sets of a FIFF file in one pass, like `mne.read_evokeds`.
 - **read_file_bytes** `[fn]` in [mne](/docs/api/core/) — Reads a whole file, decompressing it if asked to.
 - **read_implantation_bids** `[fn]` in [mne](/docs/api/core/) — Read a BIDS iEEG `*_electrodes.tsv` into an implantation.
+- **read_info** `[fn]` in [mne](/docs/api/core/) — Reads the measurement info of a FIFF file, as mne.io.read_info: the FIFFB_MEAS_INFO block of its first measurement, without the data.
 - **read_matrix** `[fn]` in [mne](/docs/api/core/) — Reads a matrix written by `write_matrix` (or `numpy.savetxt`).
 - **read_matrix** `[fn]` in [mne](/docs/api/core/) — Reads a matrix in the same text layout from a stream, e.g.
 - **read_meg_eeg_channels** `[fn]` in [mne](/docs/api/core/) — Read MEG and EEG channel information from a FIFF file, excluding bad channels.
 - **read_mni_transform** `[fn]` in [mne](/docs/api/core/) — Reads the scanner RAS -&gt; MNI Talairach transform of a FreeSurfer/MNI .xfm file (MNE-C read_mni_coord_transform_file).
 - **read_polhemus_fastscan** `[fn]` in [mne](/docs/api/core/) — Reads the points of a Polhemus FastSCAN .txt file, as mne.channels.read_polhemus_fastscan does.
+- **read_raw** `[fn]` in [mne](/docs/api/core/) — Opens raw data in any format of mne_io, like mne.io.read_raw(path, preload=False): the reader is chosen from the extension of the file name (in any letter case):
+- **read_raw_bdf** `[fn]` in [mne](/docs/api/core/) — Opens a BDF (BioSemi 24-bit) file, like mne.io.read_raw_bdf(path, preload=False).
+- **read_raw_brainvision** `[fn]` in [mne](/docs/api/core/) — Opens a BrainVision recording, like mne.io.read_raw_brainvision(path, preload=False): reads the header and marker files and keeps the binary data file for reading segments through a [`RawReaderSource`](/docs/api/io/raw-reader-source).
+- **read_raw_edf** `[fn]` in [mne](/docs/api/core/) — Opens an EDF or EDF+ file, like mne.io.read_raw_edf(path, preload=False): reads the header and keeps the file for reading segments through a [`RawReaderSource`](/docs/api/io/raw-reader-source).
 - **read_raw_fif** `[fn]` in [mne](/docs/api/core/) — Opens a raw FIFF file, like mne.io.read_raw_fif(path, preload=False): reads the measurement info and the directory of data buffers, and keeps the file for reading segments.
 - **read_raw_fif** `[fn]` in [mne](/docs/api/core/) — Opens raw FIFF data held in bytes that are not a file, e.g.
 - **read_text_file** `[fn]` in [mne](/docs/api/core/) — Reads a whole file as text, byte for byte (no line-ending or encoding conversion).

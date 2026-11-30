@@ -43,8 +43,8 @@ The documented classes this example uses most:
 
 | Class | Library |
 |---|---|
-| [`BidsRawData`](../../api/bids/bids-raw-data.mdx) | BIDS |
 | [`BIDSPath`](../../api/bids/bids-path.mdx) | BIDS |
+| [`BidsRawData`](../../api/bids/bids-raw-data.mdx) | BIDS |
 | [`BidsElectrode`](../../api/bids/bids-electrode.mdx) | BIDS |
 | [`DisplayList`](../../api/viz/display-list.mdx) | Visualization |
 | [`EdfReader`](../../api/io/edf-reader.mdx) | File I/O |
@@ -54,6 +54,7 @@ The documented classes this example uses most:
 
 ## Used in the API reference
 
+- [Expected](../../api/base/expected.mdx)
 - [BidsChannel](../../api/bids/bids-channel.mdx)
 - [BidsCoordinateSystem](../../api/bids/bids-coordinate-system.mdx)
 - [BidsDatasetDescription](../../api/bids/bids-dataset-description.mdx)
@@ -67,6 +68,7 @@ The documented classes this example uses most:
 - [BrainVisionReader](../../api/io/brain-vision-reader.mdx)
 - [EdfChannelInfo](../../api/io/edf-channel-info.mdx)
 - [EdfReader](../../api/io/edf-reader.mdx)
+- [RawReaderSource](../../api/io/raw-reader-source.mdx)
 - [RawReader](../../api/io/raw-reader.mdx)
 
 ## Source
@@ -279,6 +281,16 @@ int main(int argc, char* argv[])
     // mne.io.read_raw_edf: physical_max of the first two signals 175946, -217624
     ok &= expect(edfChannels.size() == 25 && edfChannels[0].label == "EEG Fp1" && edfChannels[0].physicalMax == 175946.0f && edfChannels[1].physicalMax == -217624.0f && edfChannels[0].frequency == 128.0f,
                  std::format("EDF header: {} signals, {} physical max {:g}", edfChannels.size(), edfChannels[0].label, edfChannels[0].physicalMax));
+
+    //! [read_raw_usage]
+    const mne::Expected<mne::Raw> edfRaw = mne::read_raw(BIDSPath(root, "02", "01", "rest", "eeg", "eeg", ".edf").file_path()); // reader chosen from the extension
+    MatrixXd edfSamples;
+    MatrixXd edfSampleTimes;
+    const bool edfRead = edfRaw && edfRaw->read_raw_segment(edfSamples, edfSampleTimes, 0, 200); // samples 0..200, in volts
+    //! [read_raw_usage]
+    // mne.io.read_raw(...).get_data(stop=201): the same samples as the reader, data[3, 200] = 0.1757724
+    ok &= expect(edfRead && edfRaw->info.nchan == 25 && edfSamples.cols() == 201 && near(edfSamples(3, 200), 0.17577240650034331, 1e-5) && edfSampleTimes(0, 200) == 200.0 / 128.0,
+                 std::format("read_raw: {} channels, (3,200) = {:.8g} match mne", edfRaw ? edfRaw->info.nchan : 0, edfRead ? edfSamples(3, 200) : 0.0));
 
     //! [bids_raw_data_read]
     BidsRawData data = BidsRawData::read(ieeg); // raw data plus channels, events, electrodes and sidecar metadata

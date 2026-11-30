@@ -43,7 +43,7 @@ Every parity figure exposes its denominator (in-scope = implemented + partial + 
 | Python API | Status | MNE-CPP | Notes |
 |---|---|---|---|
 | `mne.io.get_channel_type_constants` | partial | FIFFV_MEG_CH | macros only; no name→constants map |
-| `mne.io.read_raw` | partial | BidsRawData::create_reader | dispatch for BrainVision/EDF/BDF only |
+| `mne.io.read_raw` | partial | read_raw | dispatch by extension to read_raw_fif (.fif), read_raw_edf (.edf), read_raw_bdf (.bdf) and read_raw_brainvision (.vhdr, .ahdr); the other formats of mne.io are not ported |
 | `mne.export.export_epochs` | missing | — | only mne_epochs2mat (.mat output) |
 | `mne.export.export_evokeds` | missing | — |  |
 | `mne.export.export_evokeds_mff` | missing | — | EGI-MFF evoked export not ported |

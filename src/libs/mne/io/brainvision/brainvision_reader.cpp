@@ -33,6 +33,7 @@
 #include <cstdint>
 #include <cstring>
 #include <map>
+#include <memory>
 #include <regex>
 #include <utility>
 
@@ -563,4 +564,16 @@ std::string_view BrainVisionReader::format_name() const
 bool BrainVisionReader::supports_extension(std::string_view extension) const
 {
     return mne::iequals(extension, ".vhdr") || mne::iequals(extension, ".ahdr");
+}
+
+//=============================================================================================================
+// DEFINE GLOBAL METHODS
+//=============================================================================================================
+
+mne::Expected<Raw> mne::read_raw_brainvision(const std::filesystem::path& path)
+{
+    if (!BrainVisionReader().supports_extension(mne::utf8_from_path(path.extension()))) {
+        return mne::fail(mne::ErrorCode::Format, "{} is not a BrainVision header (.vhdr or .ahdr)", mne::utf8_from_path(path));
+    }
+    return mne::open_raw(std::make_unique<BrainVisionReader>(), path);
 }

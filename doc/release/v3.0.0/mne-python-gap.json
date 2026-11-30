@@ -225,8 +225,8 @@
       "kind": "function",
       "domain": "io",
       "status": "implemented",
-      "mne_cpp": "Info::read",
-      "note": "",
+      "mne_cpp": "read_info",
+      "note": "the FIFFB_MEAS_INFO block through FiffStream::read_meas_info",
       "evidence": "parity-record",
       "equivalence": "equivalent"
     },
@@ -237,7 +237,7 @@
       "kind": "function",
       "domain": "io",
       "status": "implemented",
-      "mne_cpp": "mne::EdfReader / mne_edf2fiff (CLI)",
+      "mne_cpp": "read_raw_bdf (EdfReader) / mne_edf2fiff (CLI)",
       "note": "24-bit BDF samples",
       "evidence": "parity-record",
       "equivalence": "equivalent"
@@ -249,7 +249,7 @@
       "kind": "function",
       "domain": "io",
       "status": "implemented",
-      "mne_cpp": "mne::BrainVisionReader / mne_brain_vision2fiff (CLI)",
+      "mne_cpp": "read_raw_brainvision (BrainVisionReader) / mne_brain_vision2fiff (CLI)",
       "note": "",
       "evidence": "parity-record",
       "equivalence": "equivalent"
@@ -273,7 +273,7 @@
       "kind": "function",
       "domain": "io",
       "status": "implemented",
-      "mne_cpp": "mne::EdfReader / mne_edf2fiff (CLI)",
+      "mne_cpp": "read_raw_edf (EdfReader) / mne_edf2fiff (CLI)",
       "note": "",
       "evidence": "parity-record",
       "equivalence": "equivalent"
@@ -369,8 +369,8 @@
       "kind": "function",
       "domain": "io",
       "status": "partial",
-      "mne_cpp": "BidsRawData::create_reader",
-      "note": "dispatch for BrainVision/EDF/BDF only",
+      "mne_cpp": "read_raw",
+      "note": "dispatch by extension to read_raw_fif (.fif), read_raw_edf (.edf), read_raw_bdf (.bdf) and read_raw_brainvision (.vhdr, .ahdr); the other formats of mne.io are not ported",
       "evidence": "parity-record",
       "equivalence": ""
     },

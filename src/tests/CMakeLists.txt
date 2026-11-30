@@ -225,6 +225,7 @@ add_subdirectory(test_dsp_rt_averaging)
 
 # Data-driven coverage tests
 add_subdirectory(test_fiff_raw_io)
+add_subdirectory(test_io_read_raw)
 add_subdirectory(test_mne_source_data)
 add_subdirectory(test_inverse_data)
 add_subdirectory(test_fwd_bem_data)

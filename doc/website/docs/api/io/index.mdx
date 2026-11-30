@@ -104,6 +104,22 @@ The data model of `mne_core` holds no file I/O; these functions read and write i
 | `RawReader` | `raw_reader.h` | Interface of the raw-data readers: open a file, its `Info`, sample count and rate, a segment in physical units, and `to_raw()` for a `Raw` | `mne.io.BaseRaw` |
 | `EdfReader`, `EdfChannelInfo` | `edf/edf_reader.h` | EDF, EDF+ and BDF files: header, per-signal scaling to physical units, annotations channel, mixed sampling rates | `mne.io.read_raw_edf()`, `mne.io.read_raw_bdf()` |
 | `BrainVisionReader`, `BrainVisionMarker`, `BrainVisionChannelInfo` | `brainvision/brainvision_reader.h` | BrainVision header, marker and binary data files (INT_16, INT_32, IEEE_FLOAT_32; multiplexed or vectorized) | `mne.io.read_raw_brainvision()` |
+| `RawReaderSource` | `raw_reader.h` | The `RawSource` of a `Raw` opened by a reader: segments in physical units, with the compensator and projector of the `Raw` applied | — |
+
+### Opening Raw Data
+
+| Function | Header | Description | MNE-Python |
+|---|---|---|---|
+| `read_raw()` | `raw_reader.h` | Raw data of a `.fif`, `.edf`, `.bdf`, `.vhdr` or `.ahdr` file, the reader chosen from the extension | `mne.io.read_raw()` |
+| `read_raw_fif()` | `fiff/fiff_raw_io.h` | Raw data of a FIFF file | `mne.io.read_raw_fif()` |
+| `read_raw_edf()`, `read_raw_bdf()` | `edf/edf_reader.h` | Raw data of an EDF/EDF+ or a BDF file | `mne.io.read_raw_edf()`, `mne.io.read_raw_bdf()` |
+| `read_raw_brainvision()` | `brainvision/brainvision_reader.h` | Raw data of a BrainVision recording, from its header file | `mne.io.read_raw_brainvision()` |
+| `open_raw()` | `raw_reader.h` | Raw data of a file opened with a given `RawReader` | — |
+| `read_info()` | `fiff/fiff_info_io.h` | The measurement info of a FIFF file, without its data | `mne.io.read_info()` |
+
+All return `Expected<Raw>` (or `Expected<Info>`): `Io` if the file cannot be opened, `Format` if it is not of the
+format or the extension is not supported. The `Raw` reads its segments lazily from the file, so
+`Raw::read_raw_segment()` works the same for every format.
 
 ### Data Containers
 
@@ -126,8 +142,9 @@ The data model of `mne_core` holds no file I/O; these functions read and write i
 
 using namespace mne;
 
-// Open a raw FIFF file; segments are read from it on demand
-const Raw raw = read_raw_fif("sample_audvis_raw.fif").value();
+// Open a raw FIFF file; segments are read from it on demand. read_raw() opens .edf, .bdf and .vhdr files
+// the same way.
+const Raw raw = read_raw("sample_audvis_raw.fif").value();
 
 // Query measurement info
 std::println("Sample rate: {}", raw.info.sfreq);

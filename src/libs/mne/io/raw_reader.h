@@ -7,7 +7,7 @@
  * @author   Christoph Dinh <christoph.dinh@mne-cpp.org>
  * @since    2.1.0
  * @date     March 2026
- * @brief    Interface of the raw-data readers of the file formats (EDF, BrainVision, …) of mne_io.
+ * @brief    Interface of the raw-data readers of the file formats (EDF, BrainVision, …) of mne_io, and read_raw().
  *
  * Electrophysiology raw data come in several formats besides FIFF
  * (BrainVision @c .vhdr triplets and @c .edf are by far the most common
@@ -24,7 +24,11 @@
  * of a file.
  *
  * Readers are owned through @c std::unique_ptr because the concrete
- * readers keep the underlying file open for lazy segment reads.
+ * readers keep the underlying file open for lazy segment reads. @ref
+ * mne::open_raw "open_raw" hands an opened reader to a @c mne::Raw as its @ref mne::RawReaderSource, so
+ * @c Raw::read_raw_segment reads the format as it reads FIFF; @c read_raw_edf, @c read_raw_brainvision and
+ * @c read_raw use it. @ref mne::read_raw "read_raw" chooses the reader from the extension of the file, as
+ * mne.io.read_raw does.
  */
 
 #ifndef IO_RAW_READER_H
@@ -35,6 +39,7 @@
 //=============================================================================================================
 
 #include "io_global.h"
+#include <mne/base/error.h>
 
 #include <mne/core/info.h>
 #include <mne/core/raw.h>
@@ -44,12 +49,15 @@
 //=============================================================================================================
 
 #include <Eigen/Core>
+#include <Eigen/SparseCore>
 
 //=============================================================================================================
 // STL INCLUDES
 //=============================================================================================================
 
+#include <cstdint>
 #include <filesystem>
+#include <memory>
 #include <string_view>
 
 //=============================================================================================================
@@ -135,6 +143,95 @@ public:
 protected:
     RawReader() = default;
 };
+
+//=============================================================================================================
+/**
+ * @brief The source of raw data read by a @ref mne::RawReader; Raw::read_raw_segment() reads its segments from
+ *        the reader, in physical units, and applies the compensator and the projector of the raw data.
+ *
+ * @snippet ex_bids/main.cpp read_raw_usage
+ *
+ * @since 3.0.0
+ */
+class IOSHARED_EXPORT RawReaderSource : public RawSource
+{
+public:
+    //=========================================================================================================
+    /**
+     * @param[in] reader   An opened reader; the source owns it and keeps its file open.
+     */
+    explicit RawReaderSource(std::unique_ptr<RawReader> reader);
+
+    /** @return The reader the segments are read from. */
+    const RawReader& reader() const
+    {
+        return *m_reader;
+    }
+
+    //=========================================================================================================
+    /**
+     * Reads a segment from the reader. The reader returns physical units, so the multiplication matrix holds
+     * only the compensator and the projector of the raw data (the identity if neither is set); the
+     * calibrations of the raw data are not applied again.
+     *
+     * @param[in] raw          The raw data the source belongs to.
+     * @param[out] data        The data matrix (channels x samples).
+     * @param[out] times       The time values corresponding to the samples.
+     * @param[out] multSegment The multiplication matrix used (compensator and projection).
+     * @param[in] from         First sample to include; -1 for the first sample of the data.
+     * @param[in] to           Last sample to include; -1 for the last sample of the data.
+     * @param[in] sel          Channel selection; empty for all channels.
+     * @param[in] do_debug     Unused; the readers have no diagnostic output.
+     *
+     * @return Whether the segment could be read.
+     */
+    bool read_segment(const Raw& raw,
+                      Eigen::MatrixXd& data,
+                      Eigen::MatrixXd& times,
+                      Eigen::SparseMatrix<double>& multSegment,
+                      std::int32_t from,
+                      std::int32_t to,
+                      const Eigen::RowVectorXi& sel,
+                      bool do_debug) const override;
+
+private:
+    std::unique_ptr<RawReader> m_reader; /**< The opened reader. */
+};
+
+//=============================================================================================================
+/**
+ * Opens a file with a reader and returns its raw data, read lazily through a @ref mne::RawReaderSource.
+ *
+ * @param[in] reader   The reader of the format of the file.
+ * @param[in] path     The file.
+ *
+ * @return The raw data, or why the file cannot be read: Io if it does not exist, Format if the reader
+ *         cannot parse it.
+ *
+ * @since 3.0.0
+ */
+[[nodiscard]] IOSHARED_EXPORT mne::Expected<Raw> open_raw(std::unique_ptr<RawReader> reader, const std::filesystem::path& path);
+
+//=============================================================================================================
+/**
+ * Opens raw data in any format of mne_io, like mne.io.read_raw(path, preload=False): the reader is chosen
+ * from the extension of the file name (in any letter case):
+ *
+ * | Extension         | Reader                   |
+ * |-------------------|--------------------------|
+ * | .fif              | read_raw_fif()           |
+ * | .edf              | read_raw_edf()           |
+ * | .bdf              | read_raw_bdf()           |
+ * | .vhdr, .ahdr      | read_raw_brainvision()   |
+ *
+ * @param[in] path   The raw data file (for BrainVision its header file).
+ *
+ * @return The raw data, or why the file cannot be read: Format if the extension is not supported, else the
+ *         error of the reader.
+ *
+ * @since 3.0.0
+ */
+[[nodiscard]] IOSHARED_EXPORT mne::Expected<Raw> read_raw(const std::filesystem::path& path);
 
 } // namespace mne
 

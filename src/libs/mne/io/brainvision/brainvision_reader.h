@@ -197,6 +197,20 @@ private:
     std::unique_ptr<mne::FileByteStream> m_dataFile;
 };
 
+//=============================================================================================================
+/**
+ * Opens a BrainVision recording, like mne.io.read_raw_brainvision(path, preload=False): reads the header and
+ * marker files and keeps the binary data file for reading segments through a @ref mne::RawReaderSource.
+ *
+ * @param[in] path   The header file (.vhdr or .ahdr, in any letter case), as in MNE-Python.
+ *
+ * @return The raw data, or why the recording cannot be read: Io if the header does not exist, Format if it
+ *         is not a BrainVision header or its data cannot be read.
+ *
+ * @since 3.0.0
+ */
+[[nodiscard]] IOSHARED_EXPORT mne::Expected<Raw> read_raw_brainvision(const std::filesystem::path& path);
+
 } // namespace mne
 
 #endif // IO_BRAINVISION_READER_H

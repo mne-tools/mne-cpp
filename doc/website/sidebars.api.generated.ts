@@ -82,7 +82,8 @@ const apiSidebar: SidebarsConfig['apiSidebar'] = [
         'api/io/fiff-time',
         'api/io/fiff-io',
         'api/io/fiff-explain',
-        'api/io/fiff-raw-source'
+        'api/io/fiff-raw-source',
+        'api/io/raw-reader-source'
       ],
     },
     {

@@ -21,6 +21,7 @@
 //=============================================================================================================
 
 #include <mne/io/io_global.h>
+#include <mne/base/error.h>
 #include <mne/base/string_utils.h>
 #include <mne/core/channel_info.h>
 #include <mne/core/info.h>
@@ -29,6 +30,7 @@
 // STL INCLUDES
 //=============================================================================================================
 
+#include <filesystem>
 #include <string>
 #include <vector>
 
@@ -44,6 +46,20 @@ namespace mne
 //=============================================================================================================
 
 class FiffStream;
+
+//=============================================================================================================
+/**
+ * Reads the measurement info of a FIFF file, as mne.io.read_info: the FIFFB_MEAS_INFO block of its first
+ * measurement, without the data.
+ *
+ * @param[in] path   The FIFF file (raw data, evoked responses, epochs, forward or inverse solution, ...).
+ *
+ * @return The measurement info, or why it cannot be read: Io if the file cannot be opened, NotFound if it
+ *         holds no measurement, Format if the measurement info is damaged.
+ *
+ * @since 3.0.0
+ */
+[[nodiscard]] IOSHARED_EXPORT mne::Expected<Info> read_info(const std::filesystem::path& path);
 
 //=============================================================================================================
 /**
