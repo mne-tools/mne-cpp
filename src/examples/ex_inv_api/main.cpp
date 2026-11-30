@@ -41,7 +41,7 @@
 #include <mne/mne/mne_forward_solution.h>
 #include <mne/mne/mne_inverse_operator.h>
 #include <mne/fiff/fiff_cov.h>
-#include <mne/fiff/fiff_evoked.h>
+#include <mne/core/evoked.h>
 #include <mne/fs/fs_annotationset.h>
 #include <mne/fs/fs_label.h>
 #include <mne/fs/fs_surface.h>
@@ -53,6 +53,7 @@
 #include <mne/viz/figures/font_library.h>
 #include <mne/viz/figures/font_text_metrics.h>
 #include <mne/viz/figures/line_chart.h>
+#include <mne/fiff/fiff_evoked_io.h>
 
 //=============================================================================================================
 // QT INCLUDES
@@ -372,7 +373,7 @@ int main(int argc, char* argv[])
     const std::filesystem::path fwdPath = (data + "/Result/ref-sample_audvis-meg-eeg-oct-6-fwd.fif").toStdU16String();
     const MNEForwardSolution fwd = MNEForwardSolution(fwdPath).pick_regions({v1}); // 70 sources x 3 orientations
     const FiffCov noiseCov((data + "/MEG/sample/sample_audvis-cov.fif").toStdString());
-    const FiffEvoked evoked((data + "/MEG/sample/sample_audvis-ave.fif").toStdU16String(), 0); // "Left Auditory"
+    const Evoked evoked = read_evoked((data + "/MEG/sample/sample_audvis-ave.fif").toStdU16String(), 0).value(); // "Left Auditory"
 
     const MNEInverseOperator inverse = MNEInverseOperator::make_inverse_operator(evoked.info, fwd, noiseCov, 0.2f, 0.8f);
     const float lambda2 = 1.0f / 9.0f; // SNR 3

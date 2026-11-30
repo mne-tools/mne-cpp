@@ -7,7 +7,7 @@
  * @author   Christoph Dinh <christoph.dinh@mne-cpp.org>
  * @since    3.0.0
  * @date     November 2026
- * @brief    Internal reader shared by FiffEvoked::read and FiffEvokedSet::read; not installed.
+ * @brief    Internal reader shared by Evoked::read and FiffEvokedSet::read; not installed.
  */
 
 #ifndef FIFF_EVOKED_FILE_H
@@ -18,7 +18,7 @@
 //=============================================================================================================
 
 #include "fiff_dir_node.h"
-#include "fiff_evoked.h"
+#include <mne/core/evoked.h>
 #include <mne/core/info.h>
 #include "fiff_stream.h"
 #include <mne/base/error.h>
@@ -64,7 +64,7 @@ public:
      * @param[in] kind        FIFFV_ASPECT_AVERAGE or FIFFV_ASPECT_STD_ERR.
      * @return The index of the selected data set, or why there is none.
      */
-    mne::Expected<int> find(const FiffEvoked::Condition& condition, fiff_int_t kind) const;
+    mne::Expected<int> find(const Evoked::Condition& condition, fiff_int_t kind) const;
 
     /**
      * @param[in] set        Index of the data set.
@@ -72,7 +72,7 @@ public:
      * @param[in] proj       Apply the SSP projectors of the file.
      * @return The data set, calibrated, projected and baseline corrected as requested.
      */
-    mne::Expected<FiffEvoked> read(int set, const FiffEvoked::Baseline& baseline, bool proj);
+    mne::Expected<Evoked> read(int set, const Evoked::Baseline& baseline, bool proj);
 
     Info info; /**< The measurement info shared by all data sets. */
 

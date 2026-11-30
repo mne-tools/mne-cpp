@@ -336,11 +336,11 @@ MatrixXd data;
 MatrixXd times;
 ok &= raw.read_raw_segment(data, times); // all 6007 samples
 const double sfreq = raw.info.sfreq;
-const std::vector<FiffEpochData> epochs = FiffEpochs::makeFixedLengthEpochs(data, sfreq, 2.0, 0.5); // 2 s, 0.5 s overlap
-const FiffEvoked average = FiffEpochs::averageEpochs(epochs, sfreq);
+const std::vector<EpochData> epochs = Epochs::makeFixedLengthEpochs(data, sfreq, 2.0, 0.5); // 2 s, 0.5 s overlap
+const Evoked average = Epochs::averageEpochs(epochs, sfreq);
 // mne.make_fixed_length_epochs(raw, duration=2, overlap=0.5): 13 epochs of 601 samples, 450 samples apart
 ok &= expect(epochs.size() == 13 && epochs[0].data.cols() == 601 && std::lround((epochs[1].tmin - epochs[0].tmin) * sfreq) == 450 && average.nave == 13,
-             "FiffEpochs/FiffEpochData: 13 fixed-length epochs like mne.make_fixed_length_epochs, averaged over 13");
+             "Epochs/EpochData: 13 fixed-length epochs like mne.make_fixed_length_epochs, averaged over 13");
 ````
 
 ### [ex_connectivity_performance](../../examples/connectivity/ex_connectivity_performance.mdx)

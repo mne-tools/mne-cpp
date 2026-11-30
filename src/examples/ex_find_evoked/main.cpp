@@ -132,7 +132,7 @@ void write_butterfly_figure(const FiffEvokedSet& set, const std::string& file)
     std::vector<Eigen::MatrixXd> corrected;
     corrected.reserve(set.evoked.size());
     std::map<ChannelType, double> peaks;
-    for (const FiffEvoked& evoked : set.evoked) {
+    for (const Evoked& evoked : set.evoked) {
         const Eigen::Index preStim = std::clamp<Eigen::Index>(-evoked.first, 1, evoked.data.cols());
         corrected.emplace_back(evoked.data.colwise() - evoked.data.leftCols(preStim).rowwise().mean());
         for (int ch = 0; ch < info.nchan && ch < evoked.data.rows(); ++ch) {
@@ -168,7 +168,7 @@ void write_butterfly_figure(const FiffEvokedSet& set, const std::string& file)
 
     DisplayList figure = canvas.take();
     for (std::size_t i = 0; i < set.evoked.size(); ++i) {
-        const FiffEvoked& evoked = set.evoked[i];
+        const Evoked& evoked = set.evoked[i];
         ButterflyPlot plot;
         plot.set_timing(static_cast<int>(evoked.data.cols()), -evoked.first, static_cast<float>(info.sfreq));
         plot.set_baseline(evoked.times(0), 0.0f);

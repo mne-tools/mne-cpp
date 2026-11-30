@@ -17,7 +17,7 @@
 //=============================================================================================================
 
 #include <mne/fiff/fiff_cov.h>
-#include <mne/fiff/fiff_evoked.h>
+#include <mne/core/evoked.h>
 #include <mne/inv/inv_source_estimate.h>
 #include <mne/inv/minimum_norm/inv_minimum_norm.h>
 #include <mne/base/log.h>
@@ -28,6 +28,7 @@
 #include <mne/viz/figures/colormap.h>
 #include <mne/viz/figures/figure_writer.h>
 #include <mne/viz/figures/font_library.h>
+#include <mne/fiff/fiff_evoked_io.h>
 
 //=============================================================================================================
 // QT INCLUDES
@@ -363,7 +364,7 @@ int main(int argc, char* argv[])
     QString method(parser.value(methodOption));
 
     // Load data
-    FiffEvoked evoked(parser.value(evokedFileOption).toStdU16String(), 0);
+    Evoked evoked = read_evoked(parser.value(evokedFileOption).toStdU16String(), 0).value();
 
     MNEForwardSolution t_forwardMeeg(parser.value(fwdMEGOption).toStdU16String(), {.surf_ori = true});
 

@@ -20,7 +20,7 @@
 //=============================================================================================================
 
 #include <mne/fiff/fiff.h>
-#include <mne/fiff/fiff_evoked.h>
+#include <mne/core/evoked.h>
 #include <mne/fiff/fiff_evoked_set.h>
 #include <mne/core/info.h>
 #include <mne/fiff/fiff_cov.h>
@@ -191,8 +191,8 @@ int main(int argc, char* argv[])
     outEvokedSet.info = outInfo;
 
     for (int i = 0; i < std::ssize(srcEvokedSet.evoked); ++i) {
-        const FiffEvoked& srcEvoked = srcEvokedSet.evoked[i];
-        const FiffEvoked picked = srcEvoked.pick_channels(invOp.noise_cov.names);
+        const Evoked& srcEvoked = srcEvokedSet.evoked[i];
+        const Evoked picked = srcEvoked.pick_channels(invOp.noise_cov.names);
         if (picked.info.nchan != static_cast<int>(kernel.cols())) {
             Log::critical("Found {} of {} inverse-operator channels in set {}.", picked.info.nchan, static_cast<int>(kernel.cols()), i + 1);
             return 1;
@@ -208,7 +208,7 @@ int main(int argc, char* argv[])
         }
         const MatrixXd mappedData = G * moments; // nchan_fwd x ntimes
 
-        FiffEvoked outEvoked;
+        Evoked outEvoked;
         outEvoked.setInfo(outInfo, false);
         outEvoked.nave = srcEvoked.nave;
         outEvoked.aspect_kind = srcEvoked.aspect_kind;

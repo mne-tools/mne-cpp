@@ -23,12 +23,12 @@
         "src/tests/test_core_dig_point_python/data/test_hsp.txt": "e89251039f0e4bca921eb655d2b1365ecc79937b0dd2a0c27c28735c5e75f177"
       }
     },
-    "test_fiff_evoked_python": {
+    "test_core_evoked_python": {
       "generators": [
-        "src/tests/test_fiff_evoked_python/make_old_style_evoked_fixture.py"
+        "src/tests/test_core_evoked_python/make_old_style_evoked_fixture.py"
       ],
       "fixtures": {
-        "src/tests/test_fiff_evoked_python/data/old_style-ave.fif": "7fa9cfe4b3c82a9bd1a0ce8445070fdbca2f592a71ecc4b4c3fd58473918d502"
+        "src/tests/test_core_evoked_python/data/old_style-ave.fif": "7fa9cfe4b3c82a9bd1a0ce8445070fdbca2f592a71ecc4b4c3fd58473918d502"
       }
     },
     "test_fiff_raw_formats_python": {

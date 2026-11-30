@@ -163,13 +163,13 @@ MNEEpochDataList MNEEpochDataList::readEpochs(const FiffRawData& raw,
 
 //=============================================================================================================
 
-FiffEvoked MNEEpochDataList::average(const Info& info,
-                                     fiff_int_t first,
-                                     fiff_int_t last,
-                                     VectorXi sel,
-                                     bool proj) const
+Evoked MNEEpochDataList::average(const Info& info,
+                                 fiff_int_t first,
+                                 fiff_int_t last,
+                                 VectorXi sel,
+                                 bool proj) const
 {
-    FiffEvoked p_evoked;
+    Evoked p_evoked;
 
     Log::info("[MNEEpochDataList::average] Calculate evoked. ");
 
@@ -392,11 +392,11 @@ FiffEvokedSet MNEEpochDataList::averageCategories(const FiffRawData& raw,
         int minSamp = static_cast<int>(std::round(tmin * sfreq));
         int maxSamp = static_cast<int>(std::round(tmax * sfreq));
 
-        FiffEvoked evoked = epochList.average(raw.info,
-                                              minSamp,
-                                              maxSamp,
-                                              defaultVectorXi,
-                                              proj);
+        Evoked evoked = epochList.average(raw.info,
+                                          minSamp,
+                                          maxSamp,
+                                          defaultVectorXi,
+                                          proj);
 
         evoked.comment = comment;
         evoked.baseline = doBaseline ? baseline : std::pair<float, float>(0.0f, 0.0f);
@@ -408,17 +408,17 @@ FiffEvokedSet MNEEpochDataList::averageCategories(const FiffRawData& raw,
 
 //=============================================================================================================
 
-FiffEvoked MNEEpochDataList::computeAverage(const FiffRawData& raw,
-                                            const MatrixXi& matEvents,
-                                            float fTMinS,
-                                            float fTMaxS,
-                                            std::int32_t eventType,
-                                            bool bApplyBaseline,
-                                            float fTBaselineFromS,
-                                            float fTBaselineToS,
-                                            const std::map<std::string, double>& mapReject,
-                                            const StringList& lExcludeChs,
-                                            const RowVectorXi& picks)
+Evoked MNEEpochDataList::computeAverage(const FiffRawData& raw,
+                                        const MatrixXi& matEvents,
+                                        float fTMinS,
+                                        float fTMaxS,
+                                        std::int32_t eventType,
+                                        bool bApplyBaseline,
+                                        float fTBaselineFromS,
+                                        float fTBaselineToS,
+                                        const std::map<std::string, double>& mapReject,
+                                        const StringList& lExcludeChs,
+                                        const RowVectorXi& picks)
 {
     MNEEpochDataList lstEpochDataList = MNEEpochDataList::readEpochs(raw,
                                                                      matEvents,
@@ -439,12 +439,12 @@ FiffEvoked MNEEpochDataList::computeAverage(const FiffRawData& raw,
     }
 
     if (lstEpochDataList.empty())
-        return FiffEvoked();
+        return Evoked();
 
     const fiff_int_t first = static_cast<fiff_int_t>(std::lround(fTMinS * raw.info.sfreq));
-    FiffEvoked evoked = lstEpochDataList.average(raw.info,
-                                                 first,
-                                                 first + static_cast<fiff_int_t>(lstEpochDataList.front()->epoch.cols()) - 1);
+    Evoked evoked = lstEpochDataList.average(raw.info,
+                                             first,
+                                             first + static_cast<fiff_int_t>(lstEpochDataList.front()->epoch.cols()) - 1);
     evoked.baseline = bApplyBaseline ? std::pair<float, float>(fTBaselineFromS, fTBaselineToS)
                                      : std::pair<float, float>(0.0f, 0.0f);
     return evoked;

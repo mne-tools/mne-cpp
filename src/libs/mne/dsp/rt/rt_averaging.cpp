@@ -220,7 +220,7 @@ void RtAveraging::publish(int code, const Average& average)
     auto evoked = m_evoked.evoked.begin() + index;
     const std::string comment = std::to_string(code);
     if (evoked == m_evoked.evoked.end() || evoked->comment != comment) {
-        FiffEvoked created;
+        Evoked created;
         created.setInfo(*m_info);
         created.times = m_times;
         created.first = -m_settings.pre_stim;

@@ -28,6 +28,7 @@
 #include <mne/viz/brain/interpolation.h>
 #include <mne/mne/mne_bem.h>
 #include <mne/mne/mne_bem_surface.h>
+#include <mne/fiff/fiff_evoked_io.h>
 
 //=============================================================================================================
 // QT INCLUDES
@@ -74,7 +75,7 @@ private:
     // real data
     MNEBemSurface realSurface;
     MatrixX3f matMegSensors;
-    FiffEvoked evoked;
+    Evoked evoked;
     // random data (keep computation times short)
     MNEBemSurface smallSurface;
     VectorXi vSmallSubset;
@@ -95,7 +96,7 @@ void TestInterpolation::initTestCase()
     realSurface = t_sensorSurfaceVV[0];
     fiff_int_t setno = 0;
     QPair<float, float> baseline(-1.0f, -1.0f);
-    evoked = FiffEvoked((QCoreApplication::applicationDirPath() + "/../resources/data/mne-cpp-test-data/MEG/sample/sample_audvis-ave.fif").toStdU16String(), setno, baseline);
+    evoked = read_evoked((QCoreApplication::applicationDirPath() + "/../resources/data/mne-cpp-test-data/MEG/sample/sample_audvis-ave.fif").toStdU16String(), setno, baseline).value();
     if (evoked.empty()) {
         return;
     }

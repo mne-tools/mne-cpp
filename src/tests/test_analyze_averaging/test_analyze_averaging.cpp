@@ -140,7 +140,7 @@ void TestAnalyzeAveraging::averagesEveryEventCodeLikePython()
     const std::shared_ptr<mne::FiffEvokedSet> set = average->getEvokedSet();
     QCOMPARE(set->evoked.size(), 2);
     for (int k = 0; k < 2; ++k) {
-        const mne::FiffEvoked& evoked = set->evoked[k];
+        const mne::Evoked& evoked = set->evoked[k];
         QCOMPARE(evoked.comment, QString::number(expected[k].code));
         QCOMPARE(evoked.nave, 6);
         QCOMPARE(evoked.data.cols(), Eigen::Index(121));

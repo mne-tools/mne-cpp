@@ -1,22 +1,22 @@
 ---
 id: fiff-epochs
-title: "mne::FiffEpochs"
-sidebar_label: FiffEpochs
+title: "mne::Epochs"
+sidebar_label: Epochs
 sidebar_position: 5
 ---
 
-# FiffEpochs
+# Epochs
 
-**Namespace:** `mne` &nbsp;·&nbsp; **Library:** FIFF Library &nbsp;·&nbsp; **Source:** [`fiff/fiff_epochs.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/fiff/fiff_epochs.h)
+**Namespace:** `mne` &nbsp;·&nbsp; **Library:** FIFF Library &nbsp;·&nbsp; **Source:** [`core/epochs.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/core/epochs.h)
 
 :::info[Python equivalent]
 `mne.Epochs` in MNE-Python.
 :::
 
-`#include <mne/fiff/fiff_epochs.h>`
+`#include <mne/core/epochs.h>`
 
 ```cpp
-class mne::FiffEpochs
+class mne::Epochs
 ```
 
 Static helpers that cut continuous data into fixed-length epochs, concatenate and average them.
@@ -29,8 +29,8 @@ MatrixXd data;
 MatrixXd times;
 ok &= raw.read_raw_segment(data, times); // all 6007 samples
 const double sfreq = raw.info.sfreq;
-const std::vector<FiffEpochData> epochs = FiffEpochs::makeFixedLengthEpochs(data, sfreq, 2.0, 0.5); // 2 s, 0.5 s overlap
-const FiffEvoked average = FiffEpochs::averageEpochs(epochs, sfreq);
+const std::vector<EpochData> epochs = Epochs::makeFixedLengthEpochs(data, sfreq, 2.0, 0.5); // 2 s, 0.5 s overlap
+const Evoked average = Epochs::averageEpochs(epochs, sfreq);
 ```
 
 ---
@@ -62,7 +62,7 @@ Segments the data matrix into non-overlapping (or overlapping) epochs of the spe
 
 **Returns:**
 
-- *std::vector&lt; [FiffEpochData](/docs/api/fiff/fiff-epoch-data) &gt;* — List of epoch data structures.
+- *std::vector&lt; [EpochData](/docs/api/fiff/fiff-epoch-data) &gt;* — List of epoch data structures.
 
 ---
 
@@ -72,12 +72,12 @@ Concatenate multiple epoch sets into a single list.
 
 **Parameters:**
 
-- **epochSets** : *const std::vector&lt; std::vector&lt; [FiffEpochData](/docs/api/fiff/fiff-epoch-data) &gt; &gt; &*
+- **epochSets** : *const std::vector&lt; std::vector&lt; [EpochData](/docs/api/fiff/fiff-epoch-data) &gt; &gt; &*
   List of epoch sets to concatenate.
 
 **Returns:**
 
-- *std::vector&lt; [FiffEpochData](/docs/api/fiff/fiff-epoch-data) &gt;* — Combined list of all epochs.
+- *std::vector&lt; [EpochData](/docs/api/fiff/fiff-epoch-data) &gt;* — Combined list of all epochs.
 
 ---
 
@@ -85,11 +85,11 @@ Concatenate multiple epoch sets into a single list.
 
 Compute the average (evoked response) across epochs.
 
-All epochs must have the same dimensions. Returns a [`FiffEvoked`](/docs/api/fiff/fiff-evoked) with data, nave, times, and aspect_kind populated.
+All epochs must have the same dimensions. Returns a [`Evoked`](/docs/api/fiff/fiff-evoked) with data, nave, times, and aspect_kind populated.
 
 **Parameters:**
 
-- **epochs** : *const std::vector&lt; [FiffEpochData](/docs/api/fiff/fiff-epoch-data) &gt; &*
+- **epochs** : *const std::vector&lt; [EpochData](/docs/api/fiff/fiff-epoch-data) &gt; &*
   List of epochs.
 
 - **dSFreq** : *double*
@@ -100,7 +100,7 @@ All epochs must have the same dimensions. Returns a [`FiffEvoked`](/docs/api/fif
 
 **Returns:**
 
-- *[FiffEvoked](/docs/api/fiff/fiff-evoked)* — [`FiffEvoked`](/docs/api/fiff/fiff-evoked) with averaged data and metadata.
+- *[Evoked](/docs/api/fiff/fiff-evoked)* — [`Evoked`](/docs/api/fiff/fiff-evoked) with averaged data and metadata.
 
 ---
 
@@ -112,7 +112,7 @@ Convenience method to get a list of data matrices from epoch structures, suitabl
 
 **Parameters:**
 
-- **epochs** : *const std::vector&lt; [FiffEpochData](/docs/api/fiff/fiff-epoch-data) &gt; &*
+- **epochs** : *const std::vector&lt; [EpochData](/docs/api/fiff/fiff-epoch-data) &gt; &*
   List of epoch data.
 
 **Returns:**
@@ -138,11 +138,11 @@ FIFF library: fixed-length epochs, CTF compensation, the file directory and raw 
 MatrixXd times;
 ok &= raw.read_raw_segment(data, times); // all 6007 samples
 const double sfreq = raw.info.sfreq;
-const std::vector<FiffEpochData> epochs = FiffEpochs::makeFixedLengthEpochs(data, sfreq, 2.0, 0.5); // 2 s, 0.5 s overlap
-const FiffEvoked average = FiffEpochs::averageEpochs(epochs, sfreq);
+const std::vector<EpochData> epochs = Epochs::makeFixedLengthEpochs(data, sfreq, 2.0, 0.5); // 2 s, 0.5 s overlap
+const Evoked average = Epochs::averageEpochs(epochs, sfreq);
 // mne.make_fixed_length_epochs(raw, duration=2, overlap=0.5): 13 epochs of 601 samples, 450 samples apart
 ok &= expect(epochs.size() == 13 && epochs[0].data.cols() == 601 && std::lround((epochs[1].tmin - epochs[0].tmin) * sfreq) == 450 && average.nave == 13,
-             "FiffEpochs/FiffEpochData: 13 fixed-length epochs like mne.make_fixed_length_epochs, averaged over 13");
+             "Epochs/EpochData: 13 fixed-length epochs like mne.make_fixed_length_epochs, averaged over 13");
 ````
 
 ## Authors of this file

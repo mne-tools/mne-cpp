@@ -3,11 +3,11 @@
  * SPDX-License-Identifier: BSD-3-Clause
  * Copyright (c) 2026 MNE-CPP Authors
  *
- * @file     fiff_epochs.cpp
+ * @file     epochs.cpp
  * @author   Christoph Dinh <christoph.dinh@mne-cpp.org>
  * @since    2.2.1
  * @date     May 2026
- * @brief    Implementation of the static epoch-cutting helpers declared in @ref fiff_epochs.h.
+ * @brief    Implementation of the static epoch-cutting helpers declared in @ref epochs.h.
  *
  * Slices a @ref FiffRawData into fixed-length, event-aligned epochs
  * respecting both annotation-driven bad segments and peak-to-peak /
@@ -18,9 +18,9 @@
 // INCLUDES
 //=============================================================================================================
 
-#include "fiff_epochs.h"
+#include "epochs.h"
 
-#include "fiff_evoked.h"
+#include "evoked.h"
 #include <mne/base/log.h>
 
 //=============================================================================================================
@@ -41,21 +41,21 @@ using namespace Eigen;
 // DEFINE MEMBER METHODS
 //=============================================================================================================
 
-std::vector<FiffEpochData> FiffEpochs::makeFixedLengthEpochs(const MatrixXd& matData,
-                                                             double dSFreq,
-                                                             double dDuration,
-                                                             double dOverlap,
-                                                             bool bDropLast)
+std::vector<EpochData> Epochs::makeFixedLengthEpochs(const MatrixXd& matData,
+                                                     double dSFreq,
+                                                     double dDuration,
+                                                     double dOverlap,
+                                                     bool bDropLast)
 {
-    std::vector<FiffEpochData> epochs;
+    std::vector<EpochData> epochs;
 
     if (matData.size() == 0 || dSFreq <= 0.0 || dDuration <= 0.0) {
-        mne::Log::warning("[FiffEpochs::makeFixedLengthEpochs] Invalid input parameters.");
+        mne::Log::warning("[Epochs::makeFixedLengthEpochs] Invalid input parameters.");
         return epochs;
     }
 
     if (dOverlap >= dDuration) {
-        mne::Log::warning("[FiffEpochs::makeFixedLengthEpochs] Overlap must be less than duration.");
+        mne::Log::warning("[Epochs::makeFixedLengthEpochs] Overlap must be less than duration.");
         return epochs;
     }
 
@@ -69,7 +69,7 @@ std::vector<FiffEpochData> FiffEpochs::makeFixedLengthEpochs(const MatrixXd& mat
 
     int start = 0;
     while (start + epochSamples <= nTimes) {
-        FiffEpochData epoch;
+        EpochData epoch;
         epoch.data = matData.block(0, start, nCh, epochSamples);
         epoch.tmin = static_cast<double>(start) / dSFreq;
         epoch.tmax = static_cast<double>(start + epochSamples - 1) / dSFreq;
@@ -80,7 +80,7 @@ std::vector<FiffEpochData> FiffEpochs::makeFixedLengthEpochs(const MatrixXd& mat
     // Handle remaining samples if not dropping last
     if (!bDropLast && start < nTimes) {
         int remaining = nTimes - start;
-        FiffEpochData epoch;
+        EpochData epoch;
         epoch.data = matData.block(0, start, nCh, remaining);
         epoch.tmin = static_cast<double>(start) / dSFreq;
         epoch.tmax = static_cast<double>(nTimes - 1) / dSFreq;
@@ -92,9 +92,9 @@ std::vector<FiffEpochData> FiffEpochs::makeFixedLengthEpochs(const MatrixXd& mat
 
 //=============================================================================================================
 
-std::vector<FiffEpochData> FiffEpochs::concatenateEpochs(const std::vector<std::vector<FiffEpochData>>& epochSets)
+std::vector<EpochData> Epochs::concatenateEpochs(const std::vector<std::vector<EpochData>>& epochSets)
 {
-    std::vector<FiffEpochData> result;
+    std::vector<EpochData> result;
     std::size_t total = 0;
     for (const auto& epochSet : epochSets)
         total += epochSet.size();
@@ -108,14 +108,14 @@ std::vector<FiffEpochData> FiffEpochs::concatenateEpochs(const std::vector<std::
 
 //=============================================================================================================
 
-FiffEvoked FiffEpochs::averageEpochs(const std::vector<FiffEpochData>& epochs,
-                                     double dSFreq,
-                                     const std::string& comment)
+Evoked Epochs::averageEpochs(const std::vector<EpochData>& epochs,
+                             double dSFreq,
+                             const std::string& comment)
 {
-    FiffEvoked evoked;
+    Evoked evoked;
 
     if (epochs.empty()) {
-        mne::Log::warning("[FiffEpochs::averageEpochs] Empty epoch list.");
+        mne::Log::warning("[Epochs::averageEpochs] Empty epoch list.");
         return evoked;
     }
 
@@ -127,7 +127,7 @@ FiffEvoked FiffEpochs::averageEpochs(const std::vector<FiffEpochData>& epochs,
 
     for (const auto& epoch : epochs) {
         if (epoch.data.rows() != nCh || epoch.data.cols() != nTimes) {
-            mne::Log::warning("[FiffEpochs::averageEpochs] Inconsistent epoch dimensions; skipping.");
+            mne::Log::warning("[Epochs::averageEpochs] Inconsistent epoch dimensions; skipping.");
             continue;
         }
         avg += epoch.data;
@@ -143,7 +143,7 @@ FiffEvoked FiffEpochs::averageEpochs(const std::vector<FiffEpochData>& epochs,
 
     // Compute times vector from the first epoch
     const double tmin = epochs[0].tmin;
-    evoked.first = static_cast<fiff_int_t>(std::round(tmin * dSFreq));
+    evoked.first = static_cast<std::int32_t>(std::round(tmin * dSFreq));
     evoked.last = evoked.first + nTimes - 1;
 
     RowVectorXf times(nTimes);
@@ -156,7 +156,7 @@ FiffEvoked FiffEpochs::averageEpochs(const std::vector<FiffEpochData>& epochs,
 
 //=============================================================================================================
 
-std::vector<MatrixXd> FiffEpochs::toMatrixList(const std::vector<FiffEpochData>& epochs)
+std::vector<MatrixXd> Epochs::toMatrixList(const std::vector<EpochData>& epochs)
 {
     std::vector<MatrixXd> result;
     result.reserve(epochs.size());

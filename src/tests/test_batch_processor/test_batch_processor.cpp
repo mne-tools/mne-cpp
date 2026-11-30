@@ -327,7 +327,7 @@ void TestBatchProcessor::testRunGrandAverageWeightsByNave()
     const mne::FiffRawData raw(rawPath.toStdString());
     const mne::FiffEvokedSet grand(mne::path_from_utf8(settings.grandAveFile));
     QCOMPARE(grand.evoked.size(), 1);
-    const mne::FiffEvoked& g = grand.evoked.front();
+    const mne::Evoked& g = grand.evoked.front();
     QCOMPARE(g.comment, std::string("Auditory Left"));
     QCOMPARE(g.info.nchan, raw.info.nchan);
     QVERIFY2(g.nave > 2 && g.nave % 2 == 0, qPrintable(QString("nave %1").arg(g.nave)));

@@ -33,6 +33,8 @@
 #include "dig_point.h"
 #include "dig_point_set.h"
 #include "digitizer_data.h"
+#include "epochs.h"
+#include "evoked.h"
 #include "info.h"
 #include "info_base.h"
 #include "info_id.h"

@@ -30,6 +30,7 @@
 #include <mne/viz/brain/geometryinfo.h>
 #include <mne/mne/mne_bem.h>
 #include <mne/mne/mne_bem_surface.h>
+#include <mne/fiff/fiff_evoked_io.h>
 
 //=============================================================================================================
 // QT INCLUDES
@@ -126,7 +127,7 @@ void TestGeometryInfo::initTestCase()
 void TestGeometryInfo::testBadChannelFiltering()
 {
     //acquire real sensor positions
-    FiffEvoked evoked((QCoreApplication::applicationDirPath() + "/../resources/data/mne-cpp-test-data/MEG/sample/sample_audvis-ave.fif").toStdU16String(), 0);
+    Evoked evoked = read_evoked((QCoreApplication::applicationDirPath() + "/../resources/data/mne-cpp-test-data/MEG/sample/sample_audvis-ave.fif").toStdU16String(), 0).value();
     if (evoked.empty()) {
         return;
     }

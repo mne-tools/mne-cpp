@@ -1106,9 +1106,9 @@
       "python_url": null
     },
     {
-      "name": "FiffEvoked",
-      "module": "fiff",
-      "header": "fiff/fiff_evoked.h",
+      "name": "Evoked",
+      "module": "core",
+      "header": "core/evoked.h",
       "origin": "mne-c",
       "mne_c_tool": "libmne (mne_read_evoked.c)",
       "mne_python": "mne.Evoked",
@@ -1131,9 +1131,9 @@
       "equivalence": "equivalent"
     },
     {
-      "name": "FiffEpochs",
-      "module": "fiff",
-      "header": "fiff/fiff_epochs.h",
+      "name": "Epochs",
+      "module": "core",
+      "header": "core/epochs.h",
       "origin": "mne-python",
       "mne_c_tool": null,
       "mne_python": "mne.Epochs",
@@ -9183,9 +9183,9 @@
       "python_url": null
     },
     {
-      "name": "FiffEpochData",
-      "module": "fiff",
-      "header": "fiff/fiff_epochs.h",
+      "name": "EpochData",
+      "module": "core",
+      "header": "core/epochs.h",
       "origin": "mne-c",
       "mne_c_tool": null,
       "mne_python": null,
@@ -15641,14 +15641,14 @@
       {
         "python": "mne.EpochsArray",
         "status": "partial",
-        "mne_cpp": "mne::MNEEpochData, mne::FiffEpochs::makeFixedLengthEpochs",
+        "mne_cpp": "mne::MNEEpochData, mne::Epochs::makeFixedLengthEpochs",
         "note": "no info/events-bearing array constructor",
         "test": "test_epochs"
       },
       {
         "python": "mne.EvokedArray",
         "status": "implemented",
-        "mne_cpp": "FiffEvoked (constructed directly)",
+        "mne_cpp": "Evoked (constructed directly)",
         "note": "",
         "test": "test_fiff_io_evoked_info"
       },
@@ -16077,7 +16077,7 @@
       {
         "python": "mne.combine_evoked",
         "status": "implemented",
-        "mne_cpp": "FiffEvoked::combine",
+        "mne_cpp": "Evoked::combine",
         "note": "weights=\"nave\", \"equal\" or explicit weights; nave rounded to an integer as written to FIFF.",
         "test": "test_fiff_io_evoked_info",
         "equivalence": "equivalent"
@@ -16136,7 +16136,7 @@
       {
         "python": "mne.concatenate_epochs",
         "status": "implemented",
-        "mne_cpp": "mne::FiffEpochs::concatenateEpochs",
+        "mne_cpp": "mne::Epochs::concatenateEpochs",
         "note": "",
         "test": "test_epochs",
         "equivalence": "equivalent"
@@ -16964,7 +16964,7 @@
       {
         "python": "mne.make_fixed_length_epochs",
         "status": "implemented",
-        "mne_cpp": "mne::FiffEpochs::makeFixedLengthEpochs",
+        "mne_cpp": "mne::Epochs::makeFixedLengthEpochs",
         "note": "matrix input; no reject_by_annotation",
         "test": "test_epochs",
         "equivalence": "equivalent"
@@ -17532,7 +17532,7 @@
       {
         "python": "mne.read_epochs",
         "status": "implemented",
-        "mne_cpp": "FiffEpochs / MNEEpochDataList",
+        "mne_cpp": "Epochs / MNEEpochDataList",
         "note": "",
         "test": "test_epochs"
       },
@@ -17576,9 +17576,9 @@
       {
         "python": "mne.read_evokeds",
         "status": "implemented",
-        "mne_cpp": "FiffEvoked::read",
+        "mne_cpp": "read_evoked",
         "note": "",
-        "test": "test_fiff_evoked_python",
+        "test": "test_core_evoked_python",
         "equivalence": "equivalent"
       },
       {
@@ -18409,7 +18409,7 @@
       {
         "python": "mne.write_evokeds",
         "status": "implemented",
-        "mne_cpp": "FiffEvoked::write",
+        "mne_cpp": "Evoked::write",
         "note": "",
         "test": "test_fiff_io_evoked_info"
       },
@@ -18584,7 +18584,7 @@
           "FiffRawData",
           "FiffStream",
           "Info",
-          "FiffEvoked"
+          "Evoked"
         ],
         "methods": [
           "FiffRawData::read_raw_segment",
@@ -18612,7 +18612,7 @@
         ],
         "classes": [
           "MNEEpochDataList",
-          "FiffEvoked",
+          "Evoked",
           "FiffEvokedSet"
         ],
         "methods": [

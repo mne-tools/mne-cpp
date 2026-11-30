@@ -27,7 +27,7 @@
 #include <mne/fiff/fiff.h>
 #include <mne/fiff/fiff_stream.h>
 #include <mne/fiff/fiff_raw_data.h>
-#include <mne/fiff/fiff_evoked.h>
+#include <mne/core/evoked.h>
 #include <mne/fiff/fiff_evoked_set.h>
 #include <mne/fiff/fiff_cov.h>
 #include <mne/core/info.h>
@@ -854,7 +854,7 @@ void TestInvDipoleRapMne::minimumNorm_calculateInverse()
     FiffEvokedSet evokedSet(avePath.toStdU16String());
     QVERIFY2(!evokedSet.evoked.empty(), "No evoked data loaded");
 
-    FiffEvoked evoked = evokedSet.evoked.front();
+    Evoked evoked = evokedSet.evoked.front();
 
     InvMinimumNorm mn(m_invOp, 1.0f / 9.0f, "MNE");
     InvSourceEstimate stc = mn.calculateInverse(evoked);
@@ -877,7 +877,7 @@ void TestInvDipoleRapMne::minimumNorm_dSPM()
     FiffEvokedSet evokedSet(avePath.toStdU16String());
     QVERIFY2(!evokedSet.evoked.empty(), "No evoked data loaded");
 
-    FiffEvoked evoked = evokedSet.evoked.front();
+    Evoked evoked = evokedSet.evoked.front();
     InvMinimumNorm mn(m_invOp, 1.0f / 9.0f, true, false); // dSPM=true, sLORETA=false
     InvSourceEstimate stc = mn.calculateInverse(evoked);
 
@@ -897,7 +897,7 @@ void TestInvDipoleRapMne::minimumNorm_sLORETA()
     FiffEvokedSet evokedSet(avePath.toStdU16String());
     QVERIFY2(!evokedSet.evoked.empty(), "No evoked data loaded");
 
-    FiffEvoked evoked = evokedSet.evoked.front();
+    Evoked evoked = evokedSet.evoked.front();
     InvMinimumNorm mn(m_invOp, 1.0f / 9.0f, false, true); // dSPM=false, sLORETA=true
     InvSourceEstimate stc = mn.calculateInverse(evoked);
 

@@ -50,6 +50,7 @@
 
 #include <mne/base/log.h>
 #include <mne/fiff/fiff_dig_io.h>
+#include <mne/fiff/fiff_evoked_io.h>
 
 //=============================================================================================================
 // QT INCLUDES
@@ -448,7 +449,7 @@ int main(int argc, char* argv[])
 
     // Load data
     InvSourceEstimate sourceEstimate;
-    FiffEvoked evoked(parser.value(evokedFileOption).toStdU16String(), parser.value(evokedIndexOption).toInt());
+    Evoked evoked = read_evoked(parser.value(evokedFileOption).toStdU16String(), parser.value(evokedIndexOption).toInt()).value();
 
     if (bAddRtSourceLoc) {
         double snr = parser.value(snrOption).toDouble();

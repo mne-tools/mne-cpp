@@ -16,7 +16,7 @@
 #include <mne/core/channel_info.h>
 #include <mne/core/projection.h>
 #include <mne/fiff/fiff_events.h>
-#include <mne/fiff/fiff_evoked.h>
+#include <mne/core/evoked.h>
 #include <mne/fiff/fiff_evoked_set.h>
 #include <mne/fiff/fiff_raw_data.h>
 #include <mne/fiff/fiff_stream.h>

@@ -336,11 +336,11 @@ int main(int argc, char* argv[])
 
     //! [fiff_evoked_set_usage]
     FiffEvokedSet evokedSet((dir + "/sample_audvis-ave.fif").toStdU16String()); // all conditions of an -ave.fif file
-    const FiffEvoked& leftAuditory = evokedSet.evoked[0];
+    const Evoked& leftAuditory = evokedSet.evoked[0];
     //! [fiff_evoked_set_usage]
     // mne.read_evokeds: 4 conditions, "Left Auditory" nave 55, 376 x 421 samples starting at -0.1998 s
     ok &= expect(evokedSet.evoked.size() == 4 && leftAuditory.comment == "Left Auditory" && leftAuditory.nave == 55 && leftAuditory.data.cols() == 421 && std::fabs(leftAuditory.times(0) + 0.19979521f) < 1e-6f,
-                 "FiffEvokedSet/FiffEvoked: 4 conditions; Left Auditory averages 55 epochs over 421 samples");
+                 "FiffEvokedSet/Evoked: 4 conditions; Left Auditory averages 55 epochs over 421 samples");
 
     //! [fiff_stream_usage]
     FiffStream stream(QString(dir + "/sample_audvis-ave.fif").toStdU16String());

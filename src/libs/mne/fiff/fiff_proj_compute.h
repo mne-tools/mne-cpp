@@ -45,7 +45,7 @@ namespace mne
 // FORWARD DECLARATIONS
 //=============================================================================================================
 
-class FiffEvoked;
+class Evoked;
 class FiffRawData;
 
 //=============================================================================================================
@@ -95,7 +95,7 @@ FIFFSHARED_EXPORT std::vector<Projection> compute_proj_raw(const FiffRawData& ra
  *
  * @since 3.0.0
  */
-FIFFSHARED_EXPORT std::vector<Projection> compute_proj_evoked(const FiffEvoked& evoked, int nGrad = 2, int nMag = 2, int nEeg = 2);
+FIFFSHARED_EXPORT std::vector<Projection> compute_proj_evoked(const Evoked& evoked, int nGrad = 2, int nMag = 2, int nEeg = 2);
 
 
 } // namespace mne

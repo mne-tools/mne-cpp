@@ -2050,7 +2050,7 @@ bool BrainViewCore::loadSensorField(const std::filesystem::path& evokedPath, int
     if (!canReuse) {
         // Sensor config changed — full rebuild required (also precomputes global range)
         if (!m_fieldMapper.buildMapping(m_surfaces, m_headToMriTrans, m_applySensorTrans)) {
-            m_fieldMapper.setEvoked(mne::FiffEvoked()); // Clear state on failure
+            m_fieldMapper.setEvoked(mne::Evoked()); // Clear state on failure
             return false;
         }
     } else {
@@ -3146,7 +3146,7 @@ void BrainViewCore::clearSensors()
 
 void BrainViewCore::clearEvoked()
 {
-    m_fieldMapper.setEvoked(mne::FiffEvoked());
+    m_fieldMapper.setEvoked(mne::Evoked());
     m_sensorStreamManager.stopStreaming();
     m_sceneDirty = true;
     requestUpdate();

@@ -229,7 +229,7 @@ void TestMneBrowseApp::recomputesEvokedLikePython()
     const Expected expected[2] = {{5.0567231986985656e-14, -6.734846534962558e-08, -4.282182180774749e-09},
                                   {-6.863652119640187e-14, 3.3627187038465186e-08, -2.481697357232196e-11}};
     for (int row = 0; row < 2; ++row) {
-        const mne::FiffEvoked* evoked = model->getEvoked(row);
+        const mne::Evoked* evoked = model->getEvoked(row);
         QVERIFY(evoked);
         QCOMPARE(evoked->nave, 6);
         QCOMPARE(evoked->data.cols(), Eigen::Index(121));

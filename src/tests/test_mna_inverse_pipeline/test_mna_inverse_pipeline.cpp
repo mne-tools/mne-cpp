@@ -12,7 +12,7 @@
  *           Loads resources/examples/mna_inverse_dspm.mna, reconstructs the
  *           six-node DAG, registers real operator functions that use the
  *           MNE sample dataset, executes the graph, and verifies every
- *           intermediate result (Info, FiffEvoked, FiffCov,
+ *           intermediate result (Info, Evoked, FiffCov,
  *           MNEForwardSolution, MNEInverseOperator, InvSourceEstimate).
  *
  *               load_raw ──────┐
@@ -35,7 +35,7 @@
 #include <mne/mna/mna_io.h>
 #include <mne/mna/mna_project.h>
 #include <mne/fiff/fiff_raw_data.h>
-#include <mne/fiff/fiff_evoked.h>
+#include <mne/core/evoked.h>
 #include <mne/fiff/fiff_cov.h>
 #include <mne/core/info.h>
 #include <mne/mne/mne_inverse_operator.h>
@@ -43,6 +43,7 @@
 #include <mne/inv/minimum_norm/inv_minimum_norm.h>
 #include <mne/inv/inv_source_estimate.h>
 #include <mne/base/string_utils.h>
+#include <mne/fiff/fiff_evoked_io.h>
 
 //=============================================================================================================
 // QT INCLUDES
@@ -206,7 +207,7 @@ void TestMnaInversePipeline::registerRealOps()
     // load_fiff_evoked — reads evoked response
     reg.register_op_func("load_fiff_evoked", [dataPath](const MnaValues&, const JsonObject& attrs) -> MnaValues {
         const QPair<float, float> noBaseline(-1.0f, -1.0f);
-        return {{"evoked", std::make_shared<FiffEvoked>(dataFile(attrs, "evoked_path", dataPath), attrs["setno"].to_int(0), noBaseline)}};
+        return {{"evoked", std::make_shared<Evoked>(read_evoked(dataFile(attrs, "evoked_path", dataPath), attrs["setno"].to_int(0), noBaseline).value())}};
     });
 
     // load_fiff_cov — reads noise covariance matrix
@@ -232,13 +233,13 @@ void TestMnaInversePipeline::registerRealOps()
     // apply_inverse — applies dSPM/MNE/sLORETA to evoked data, produces source estimate
     reg.register_op_func("apply_inverse", [](const MnaValues& inputs, const JsonObject& attrs) -> MnaValues {
         const auto invOp = result<MNEInverseOperator>(inputs, "inverse_operator");
-        const auto evoked = result<FiffEvoked>(inputs, "evoked");
+        const auto evoked = result<Evoked>(inputs, "evoked");
         const auto snr = static_cast<float>(attrs["snr"].to_double(3.0));
         const float lambda2 = 1.0f / (snr * snr);
         const bool pickNormal = attrs["pick_normal"].to_bool(false);
 
         // Pick channels that match the inverse operator's noise covariance
-        const FiffEvoked picked = evoked->pick_channels(invOp->noise_cov.names);
+        const Evoked picked = evoked->pick_channels(invOp->noise_cov.names);
         const float tmin = picked.times(0);
         const auto tstep = static_cast<float>(1.0 / picked.info.sfreq);
 
@@ -325,11 +326,11 @@ void TestMnaInversePipeline::testExecuteRealPipeline()
         Log::info("        nchan = {} , sfreq = {} Hz", info->nchan, info->sfreq);
     }
 
-    // ── Stage 2: Verify FiffEvoked from load_evoked ─────────────────────────
-    Log::info("  [2/6] Verifying load_evoked::evoked (FiffEvoked)...");
+    // ── Stage 2: Verify Evoked from load_evoked ─────────────────────────
+    Log::info("  [2/6] Verifying load_evoked::evoked (Evoked)...");
     {
-        const auto evoked = result<FiffEvoked>(ctx.results, "load_evoked::evoked");
-        QVERIFY2(evoked != nullptr, "FiffEvoked is null");
+        const auto evoked = result<Evoked>(ctx.results, "load_evoked::evoked");
+        QVERIFY2(evoked != nullptr, "Evoked is null");
         QVERIFY2(evoked->data.rows() > 0,
                  qPrintable(QString("evoked rows = %1").arg(evoked->data.rows())));
         QVERIFY2(evoked->data.cols() > 0,

@@ -49,7 +49,7 @@ The documented classes this example uses most:
 | Class | Library |
 |---|---|
 | [`FiffEvents`](../../api/fiff/fiff-events.mdx) | FIFF I/O |
-| [`FiffEvoked`](../../api/fiff/fiff-evoked.mdx) | FIFF I/O |
+| [`Evoked`](../../api/fiff/fiff-evoked.mdx) | FIFF I/O |
 | [`FiffRawData`](../../api/fiff/fiff-raw-data.mdx) | FIFF I/O |
 | [`FigureExporter`](../../api/viz-qt/figure-exporter.mdx) | Visualization (Qt) |
 | [`LinePlot`](../../api/viz-qt/line-plot.mdx) | Visualization (Qt) |
@@ -218,7 +218,7 @@ int main(int argc, char* argv[])
     std::map<std::string, double> mapReject;
     mapReject.emplace("eog", 300e-06);
 
-    FiffEvoked evoked = MNEEpochDataList::computeAverage(raw,
+    Evoked evoked = MNEEpochDataList::computeAverage(raw,
                                                          events,
                                                          fTMin,
                                                          fTMax,

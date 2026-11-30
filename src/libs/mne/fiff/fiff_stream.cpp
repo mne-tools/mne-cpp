@@ -2933,7 +2933,7 @@ fiff_long_t FiffStream::write_evoked_set(const FiffEvokedSet& p_FiffEvokedSet)
     this->end_block(FIFFB_MEAS_INFO);
 
     for (int j = 0; j < std::ssize(p_FiffEvokedSet.evoked); ++j) {
-        const FiffEvoked& evoked = p_FiffEvokedSet.evoked[j];
+        const Evoked& evoked = p_FiffEvokedSet.evoked[j];
 
         this->start_block(FIFFB_PROCESSED_DATA);
         this->start_block(FIFFB_EVOKED);

@@ -24,7 +24,7 @@
 #include <mne/fs/fs_surface.h>
 #include <mne/fs/fs_surfaceset.h>
 #include <mne/fs/fs_annotationset.h>
-#include <mne/fiff/fiff_evoked.h>
+#include <mne/core/evoked.h>
 #include <mne/fiff/fiff.h>
 #include <mne/mne/mne.h>
 #include <mne/inv/inv_source_estimate.h>
@@ -41,6 +41,7 @@
 #include <mne/inv/dipole_fit/inv_ecd_set.h>
 #include <mne/inv/rap_music/inv_dipole.h>
 #include <mne/base/log.h>
+#include <mne/fiff/fiff_evoked_io.h>
 
 //=============================================================================================================
 // QT INCLUDES
@@ -416,7 +417,7 @@ int main(int argc, char* argv[])
     Log::debug("Start calculation with stc: {}", t_sFileNameStc.toStdString());
 
     // Load data
-    FiffEvoked evoked(parser.value(evokedFileOption).toStdU16String(), 1);
+    Evoked evoked = read_evoked(parser.value(evokedFileOption).toStdU16String(), 1).value();
 
     std::cout << "evoked first " << evoked.first << "; last " << evoked.last << std::endl;
 
@@ -425,7 +426,7 @@ int main(int argc, char* argv[])
         return 1;
 
     StringList ch_sel_names = t_Fwd.info.ch_names;
-    FiffEvoked pickedEvoked = evoked.pick_channels(ch_sel_names);
+    Evoked pickedEvoked = evoked.pick_channels(ch_sel_names);
 
     //
     // Cluster forward solution;

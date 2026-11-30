@@ -171,7 +171,7 @@ void TestProjectionPython::projector_matchesPython()
     // only counts projections whose active flag is set, while mne-python builds
     // the projector from every projection it is given regardless of the flag.
     // Projections come out of a file inactive, so MNE-CPP callers have to call
-    // activate_projs first, which is what FiffEvoked does. Without it the
+    // activate_projs first, which is what Evoked does. Without it the
     // projector is the identity and the file's projections silently do nothing.
     Info info = m_info;
     Projection::activate_projs(info.projs);

@@ -349,7 +349,7 @@ int main(int argc, char* argv[])
             return 1;
         }
 
-        FiffEvoked evoked = evokedSet.evoked[static_cast<std::size_t>(setNo)];
+        Evoked evoked = evokedSet.evoked[static_cast<std::size_t>(setNo)];
         Log::info("Computing inverse: {}, SNR={:.1f}, lambda2={:.4f}", method, snr, lambda2);
 
         InvMinimumNorm minimumNorm(invOp, lambda2, method);

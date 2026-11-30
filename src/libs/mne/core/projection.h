@@ -21,7 +21,7 @@
  * @c FIFFV_PROJ_ITEM_EEG_AVREF, ...), the active flag, the desired flag
  * and the named matrix carrying the projection vectors keyed by channel
  * name. The list of @ref mne::Projection inside @ref mne::Info::projs "Info::projs" is what
- * @ref mne::FiffRawData and @ref mne::FiffEvoked apply (or de-apply) via
+ * @ref mne::FiffRawData and @ref mne::Evoked apply (or de-apply) via
  * @c make_projector during raw / evoked processing, with field-for-field
  * parity to @c mne.Projection / @c mne.compute_proj_* in MNE-Python.
  */

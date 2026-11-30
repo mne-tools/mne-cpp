@@ -16,7 +16,7 @@
 
 #include "fiff_proj_compute.h"
 
-#include "fiff_evoked.h"
+#include <mne/core/evoked.h>
 #include "fiff_raw_data.h"
 #include <mne/base/log.h>
 #include <mne/core/channel_name.h>
@@ -207,7 +207,7 @@ std::vector<Projection> mne::compute_proj_raw(const FiffRawData& raw,
 
 //=============================================================================================================
 
-std::vector<Projection> mne::compute_proj_evoked(const FiffEvoked& evoked, int nGrad, int nMag, int nEeg)
+std::vector<Projection> mne::compute_proj_evoked(const Evoked& evoked, int nGrad, int nMag, int nEeg)
 {
     if (evoked.data.cols() == 0 || evoked.times.size() == 0) {
         return {};

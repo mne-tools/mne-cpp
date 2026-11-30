@@ -19,12 +19,13 @@
 #include <math.h>
 #include <mne/fiff/fiff_evoked_set.h>
 #include <mne/mne/mne_inverse_operator.h>
-#include <mne/fiff/fiff_evoked.h>
+#include <mne/core/evoked.h>
 #include <mne/inv/inv_source_estimate.h>
 #include <mne/inv/minimum_norm/inv_minimum_norm.h>
 #include <mne/base/log.h>
 #include <mne/viz/backends/qt/plots/helpers/figureexporter.h>
 #include <mne/viz/backends/qt/plots/lineplot.h>
+#include <mne/fiff/fiff_evoked_io.h>
 
 //=============================================================================================================
 // QT INCLUDES
@@ -98,7 +99,7 @@ int main(int argc, char* argv[])
     //   Read the data first
     //
     // Without a baseline the DC offset of the average dominates the estimate
-    FiffEvoked evoked(parser.value(evokedFileOption).toStdU16String(), 0, {{-0.2f, 0.0f}});
+    Evoked evoked = read_evoked(parser.value(evokedFileOption).toStdU16String(), 0, {{-0.2f, 0.0f}}).value();
 
     //
     //   Then the inverse operator

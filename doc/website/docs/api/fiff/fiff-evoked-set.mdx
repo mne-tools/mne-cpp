@@ -17,13 +17,13 @@ sidebar_position: 31
 class mne::FiffEvokedSet
 ```
 
-Set of [`FiffEvoked`](/docs/api/fiff/fiff-evoked) instances sharing one [`Info`](/docs/api/fiff/fiff-info), plus channel-picking and compensation helpers.
+Set of [`Evoked`](/docs/api/fiff/fiff-evoked) instances sharing one [`Info`](/docs/api/fiff/fiff-info), plus channel-picking and compensation helpers.
 
-The on-disk shape of a `*-ave.fif`: one [`Info`](/docs/api/fiff/fiff-info) and one [`FiffEvoked`](/docs/api/fiff/fiff-evoked) per `FIFFB_EVOKED` block (one per averaging condition). Conversion utilities pick channels and shift compensation state across the whole set in lock-step.
+The on-disk shape of a `*-ave.fif`: one [`Info`](/docs/api/fiff/fiff-info) and one [`Evoked`](/docs/api/fiff/fiff-evoked) per `FIFFB_EVOKED` block (one per averaging condition). Conversion utilities pick channels and shift compensation state across the whole set in lock-step.
 
 ```cpp title="src/examples/ex_fiff_api/main.cpp"
 FiffEvokedSet evokedSet((dir + "/sample_audvis-ave.fif").toStdU16String()); // all conditions of an -ave.fif file
-const FiffEvoked& leftAuditory = evokedSet.evoked[0];
+const Evoked& leftAuditory = evokedSet.evoked[0];
 ```
 
 ---
@@ -45,10 +45,10 @@ Reads evoked data sets of a FIFF file, like `read()`; throws [`Error`](/docs/api
 - **path** : *const std::filesystem::path &*
   The file.
 
-- **conditions** : *const std::vector&lt; [FiffEvoked](/docs/api/fiff/fiff-evoked)::Condition &gt; &*
+- **conditions** : *const std::vector&lt; [Evoked](/docs/api/fiff/fiff-evoked)::Condition &gt; &*
   Indices or comments of the averages to read, in this order; empty reads all.
 
-- **baseline** : *const [FiffEvoked](/docs/api/fiff/fiff-evoked)::Baseline &*
+- **baseline** : *const [Evoked](/docs/api/fiff/fiff-evoked)::Baseline &*
   Interval to subtract the mean of, or none for no baseline correction.
 
 - **proj** : *bool*
@@ -176,10 +176,10 @@ Reads evoked data sets of a FIFF file in one pass, like mne.read_evokeds.
 - **path** : *const std::filesystem::path &*
   The file.
 
-- **conditions** : *const std::vector&lt; [FiffEvoked](/docs/api/fiff/fiff-evoked)::Condition &gt; &*
+- **conditions** : *const std::vector&lt; [Evoked](/docs/api/fiff/fiff-evoked)::Condition &gt; &*
   Indices or comments of the averages to read, in this order; empty reads all.
 
-- **baseline** : *const [FiffEvoked](/docs/api/fiff/fiff-evoked)::Baseline &*
+- **baseline** : *const [Evoked](/docs/api/fiff/fiff-evoked)::Baseline &*
   Interval to subtract the mean of, or none for no baseline correction.
 
 - **proj** : *bool*
@@ -212,7 +212,7 @@ For each category, channels marked bad in any set are dropped, the common channe
 
 Compute epoch-based averages from raw data according to an averaging description.
 
-For each category in the description, matching events are epoched from the raw data, artifact-rejected, baseline-corrected, and averaged into a [`FiffEvoked`](/docs/api/fiff/fiff-evoked) entry.
+For each category in the description, matching events are epoched from the raw data, artifact-rejected, baseline-corrected, and averaged into a [`Evoked`](/docs/api/fiff/fiff-evoked) entry.
 
 **Parameters:**
 
@@ -230,7 +230,7 @@ For each category in the description, matching events are epoched from the raw d
 
 **Returns:**
 
-- *[FiffEvokedSet](/docs/api/fiff/fiff-evoked-set)* — [`FiffEvokedSet`](/docs/api/fiff/fiff-evoked-set) containing one [`FiffEvoked`](/docs/api/fiff/fiff-evoked) per category, or empty set on failure.
+- *[FiffEvokedSet](/docs/api/fiff/fiff-evoked-set)* — [`FiffEvokedSet`](/docs/api/fiff/fiff-evoked-set) containing one [`Evoked`](/docs/api/fiff/fiff-evoked) per category, or empty set on failure.
 
 ---
 
@@ -314,7 +314,7 @@ Inverse library: equivalent current dipole fitting in a sphere model.
 ````cpp title="src/examples/ex_inv_dipole_fit/main.cpp, line 257"
 // Hand the field to the pipeline as an evoked file with two samples.
 FiffEvokedSet evokedSet(sampleAve.toStdU16String());
-FiffEvoked evoked = evokedSet.evoked[0].pick_channels(StringList(fitData->ch_names.begin() + 0, fitData->ch_names.begin() + 0 + fitData->nmeg));
+Evoked evoked = evokedSet.evoked[0].pick_channels(StringList(fitData->ch_names.begin() + 0, fitData->ch_names.begin() + 0 + fitData->nmeg));
 evoked.info.bads.clear();
 evoked.data = field.cast<double>().replicate(1, 2);
 evoked.first = 0;
@@ -338,7 +338,7 @@ Compute tangential gradient amplitudes from planar gradiometer data.
 void write_grad_amp_figure(const FiffEvokedSet& set, const MatrixXi& pairs, int npair)
 {
     const Info& info = set.info;
-    const FiffEvoked& evoked = set.evoked.front();
+    const Evoked& evoked = set.evoked.front();
     std::vector<int> good;
     good.reserve(static_cast<std::size_t>(npair));
     for (int p = 0; p < npair; ++p) {

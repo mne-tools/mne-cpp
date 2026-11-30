@@ -21,7 +21,7 @@
 
 #include <mne/fiff/fiff.h>
 #include <mne/fiff/fiff_raw_data.h>
-#include <mne/fiff/fiff_evoked.h>
+#include <mne/core/evoked.h>
 #include <mne/fiff/fiff_cov.h>
 #include <mne/core/info.h>
 
@@ -33,6 +33,7 @@
 #include <mne/inv/beamformer/inv_beamformer_compute.h>
 #include <mne/inv/beamformer/inv_beamformer_settings.h>
 #include <mne/inv/inv_source_estimate.h>
+#include <mne/fiff/fiff_evoked_io.h>
 
 //=============================================================================================================
 // QT INCLUDES
@@ -385,7 +386,7 @@ void TestInvBeamformer::lcmv_makeAndApply()
     QFile evkFile(evkPath);
     if (!evkFile.exists())
         QSKIP("Evoked file not found");
-    FiffEvoked evoked(evkPath.toStdU16String(), 0);
+    Evoked evoked = read_evoked(evkPath.toStdU16String(), 0).value();
     QVERIFY(evoked.data.rows() > 0);
     InvBeamformer filters = InvLCMV::makeLCMV(
         m_info, m_fwd, m_noiseCov, 0.05, m_noiseCov,

@@ -23,6 +23,7 @@
 
 #include <mne/viz/backends/qt/plots/tfplot.h>
 #include <mne/viz/backends/qt/plots/helpers/figureexporter.h>
+#include <mne/fiff/fiff_evoked_io.h>
 
 //=============================================================================================================
 // QT INCLUDES
@@ -71,16 +72,16 @@ int main(int argc, char* argv[])
 
     parser.process(a);
 
-    //generate FiffEvoked object
-    FiffEvoked p_FiffEvoked(parser.value(evokedFileOption).toStdU16String(), parser.value(evokedIdxOption).toInt());
+    //generate Evoked object
+    Evoked p_Evoked = read_evoked(parser.value(evokedFileOption).toStdU16String(), parser.value(evokedIdxOption).toInt()).value();
 
     //tf plot
-    VectorXd dataCol = p_FiffEvoked.data.row(83).transpose();
-    MatrixXd dataSpectrum = Spectrogram::make_spectrogram(dataCol, p_FiffEvoked.info.sfreq * 0.1);
+    VectorXd dataCol = p_Evoked.data.row(83).transpose();
+    MatrixXd dataSpectrum = Spectrogram::make_spectrogram(dataCol, p_Evoked.info.sfreq * 0.1);
 
-    TFplot tfplot(dataSpectrum, p_FiffEvoked.info.sfreq, 1, 50, ColorMaps::Jet, p_FiffEvoked.times(0));
-    tfplot.setTitle(QString("%1, %2").arg(p_FiffEvoked.info.ch_names[83], p_FiffEvoked.comment));
-    FigureExporter::save(tfplot, "spectrogram", QString("Gaussian-window spectrogram (1-50 Hz) of %1 in the '%2' evoked response; time 0 is the stimulus.").arg(p_FiffEvoked.info.ch_names[83], p_FiffEvoked.comment).toStdString());
+    TFplot tfplot(dataSpectrum, p_Evoked.info.sfreq, 1, 50, ColorMaps::Jet, p_Evoked.times(0));
+    tfplot.setTitle(QString("%1, %2").arg(p_Evoked.info.ch_names[83], p_Evoked.comment));
+    FigureExporter::save(tfplot, "spectrogram", QString("Gaussian-window spectrogram (1-50 Hz) of %1 in the '%2' evoked response; time 0 is the stimulus.").arg(p_Evoked.info.ch_names[83], p_Evoked.comment).toStdString());
     if (!FigureExporter::directory().empty()) {
         return 0;
     }

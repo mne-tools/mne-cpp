@@ -916,7 +916,7 @@ void TestMneBrowseData::testAverageModelData()
     QVERIFY(info.nchan > 0);
 
     // Get evoked
-    const FiffEvoked* evoked = model.getEvoked(0);
+    const Evoked* evoked = model.getEvoked(0);
     QVERIFY(evoked != nullptr);
     QVERIFY(evoked->nave > 0);
 }

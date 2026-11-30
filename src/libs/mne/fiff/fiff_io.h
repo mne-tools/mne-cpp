@@ -36,7 +36,7 @@
 #include "fiff_global.h"
 #include "fiff_types.h"
 #include "fiff_raw_data.h"
-#include "fiff_evoked.h"
+#include <mne/core/evoked.h>
 #include "fiff_dir_node.h"
 
 //=============================================================================================================
@@ -153,8 +153,8 @@ public:
         return out;
     }
 
-    std::vector<std::shared_ptr<FiffRawData>> raw;   /**< Raw data sets. */
-    std::vector<std::shared_ptr<FiffEvoked>> evoked; /**< Evoked data sets. */
+    std::vector<std::shared_ptr<FiffRawData>> raw; /**< Raw data sets. */
+    std::vector<std::shared_ptr<Evoked>> evoked;   /**< Evoked data sets. */
 
 private:
     /** Reads the info of @p stream and its raw data from @p rawBytes; @return the directory tree of the info, or nullptr. */

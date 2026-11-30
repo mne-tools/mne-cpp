@@ -12,7 +12,7 @@
 #include <mne/core/dig_point_set.h>
 #include <mne/core/dig_point.h>
 #include <mne/fiff/fiff_evoked_set.h>
-#include <mne/fiff/fiff_evoked.h>
+#include <mne/core/evoked.h>
 #include <mne/core/transform.h>
 #include <mne/base/string_utils.h>
 #include <mne/fiff/fiff_constants.h>
@@ -219,8 +219,8 @@ private slots:
 
         // Single evoked: picks rows by name; no selection or no match keeps everything; a name past the data
         // rows (info and data out of step) gives a zero row instead of reading past the data
-        FiffEvoked evoked = es.evoked.front();
-        const FiffEvoked one = evoked.pick_channels({include[1]});
+        Evoked evoked = es.evoked.front();
+        const Evoked one = evoked.pick_channels({include[1]});
         QCOMPARE(one.data, evoked.data.row(1));
         QCOMPARE(evoked.pick_channels({}).data.rows(), evoked.data.rows());
         QCOMPARE(evoked.pick_channels({"NOPE"}).data.rows(), evoked.data.rows());

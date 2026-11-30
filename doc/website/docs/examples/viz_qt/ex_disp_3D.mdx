@@ -526,7 +526,7 @@ int main(int argc, char* argv[])
 
     // Load data
     InvSourceEstimate sourceEstimate;
-    FiffEvoked evoked(parser.value(evokedFileOption).toStdU16String(), parser.value(evokedIndexOption).toInt());
+    Evoked evoked(parser.value(evokedFileOption).toStdU16String(), parser.value(evokedIndexOption).toInt());
 
     if (bAddRtSourceLoc) {
         double snr = parser.value(snrOption).toDouble();

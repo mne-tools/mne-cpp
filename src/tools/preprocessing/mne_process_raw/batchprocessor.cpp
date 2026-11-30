@@ -474,13 +474,13 @@ int BatchProcessor::run(const ProcessingSettings& settings)
             FiffEvokedSet grandAvg;
             grandAvg.info = allAverages.front().info;
             for (int j = 0; j < std::ssize(allAverages.front().evoked); ++j) {
-                std::vector<FiffEvoked> runs;
+                std::vector<Evoked> runs;
                 for (const FiffEvokedSet& run : allAverages) {
                     if (j < std::ssize(run.evoked)) {
                         runs.push_back(run.evoked[j]);
                     }
                 }
-                FiffEvoked avg = FiffEvoked::combine(runs, FiffEvoked::CombineWeights::Nave);
+                Evoked avg = Evoked::combine(runs, Evoked::CombineWeights::Nave);
                 if (avg.empty()) {
                     Log::critical("Grand average: incompatible data sets for {}", runs.front().comment);
                     return 1;

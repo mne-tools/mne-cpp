@@ -29,7 +29,7 @@
 
 #include <mne/mne/mne_forward_solution.h>
 #include <mne/fiff/fiff_cov.h>
-#include <mne/fiff/fiff_evoked.h>
+#include <mne/core/evoked.h>
 #include <mne/core/info.h>
 #include <mne/math/linalg.h>
 
@@ -214,7 +214,7 @@ MatrixXd InvLCMV::applyFilter(const MatrixXd& data, const InvBeamformer& filters
 
 //=============================================================================================================
 
-InvSourceEstimate InvLCMV::applyLCMV(const FiffEvoked& evoked, const InvBeamformer& filters)
+InvSourceEstimate InvLCMV::applyLCMV(const Evoked& evoked, const InvBeamformer& filters)
 {
     if (!filters.isValid() || filters.kind != "LCMV") {
         Log::warning("InvLCMV::applyLCMV - Invalid or non-LCMV filters!");

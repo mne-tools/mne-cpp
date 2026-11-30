@@ -156,7 +156,7 @@ int main(int argc, char* argv[])
     // Average of k = 1..4 is 2.5 after the trigger and 0 before it; MEG0121 stays at -2
     bool avgOk = averaging.evoked().evoked.size() == 1;
     if (avgOk) {
-        const FiffEvoked& evoked = averaging.evoked().evoked.front();
+        const Evoked& evoked = averaging.evoked().evoked.front();
         avgOk = evoked.nave == nBlocks && evoked.data.cols() == 100 && evoked.comment == "1" && std::fabs(evoked.data(0, 30) - 2.5) < 1e-12 && std::fabs(evoked.data(0, 10)) < 1e-12 && std::fabs(evoked.data(1, 60) + 2.0) < 1e-12 && std::fabs(evoked.times(20)) < 1e-6;
     }
     ok &= expect(avgOk, "RtAveraging: 4 epochs average to 2.5 after the trigger, 0 before it");

@@ -28,7 +28,7 @@
 
 #include <mne/base/log.h>
 #include <mne/math/numerics.h>
-#include <mne/fiff/fiff_evoked.h>
+#include <mne/core/evoked.h>
 #ifdef _OPENMP
 #include <omp.h>
 #endif
@@ -203,12 +203,12 @@ const MNESourceSpaces& InvRapMusic::getSourceSpace() const
 
 //=============================================================================================================
 
-InvSourceEstimate InvRapMusic::calculateInverse(const FiffEvoked& p_fiffEvoked, [[maybe_unused]] bool pick_normal)
+InvSourceEstimate InvRapMusic::calculateInverse(const Evoked& p_fiffEvoked, [[maybe_unused]] bool pick_normal)
 {
     InvSourceEstimate p_sourceEstimate;
 
     if (p_fiffEvoked.data.rows() != m_iNumChannels) {
-        Log::debug("Number of FiffEvoked channels ( {} ) doesn't match the number of channels ( {} ) of the forward solution.", p_fiffEvoked.data.rows(), m_iNumChannels);
+        Log::debug("Number of Evoked channels ( {} ) doesn't match the number of channels ( {} ) of the forward solution.", p_fiffEvoked.data.rows(), m_iNumChannels);
         return p_sourceEstimate;
     }
     //    else
@@ -320,7 +320,7 @@ InvSourceEstimate InvRapMusic::calculateInverse(const MatrixXd& data, float tmin
     InvSourceEstimate p_sourceEstimate;
 
     if (data.rows() != m_iNumChannels) {
-        Log::debug("Number of FiffEvoked channels ( {} ) doesn't match the number of channels ( {} ) of the forward solution.", data.rows(), m_iNumChannels);
+        Log::debug("Number of Evoked channels ( {} ) doesn't match the number of channels ( {} ) of the forward solution.", data.rows(), m_iNumChannels);
         return p_sourceEstimate;
     }
     //    else

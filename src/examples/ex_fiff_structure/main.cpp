@@ -24,7 +24,7 @@
 #include <mne/core/compensation.h>
 #include <mne/fiff/fiff_data_ref.h>
 #include <mne/fiff/fiff_dir_entry.h>
-#include <mne/fiff/fiff_epochs.h>
+#include <mne/core/epochs.h>
 #include <mne/fiff/fiff_file_sharer.h>
 #include <mne/fiff/fiff_id.h>
 #include <mne/fiff/fiff_raw_data.h>
@@ -104,12 +104,12 @@ int main(int argc, char* argv[])
     MatrixXd times;
     ok &= raw.read_raw_segment(data, times); // all 6007 samples
     const double sfreq = raw.info.sfreq;
-    const std::vector<FiffEpochData> epochs = FiffEpochs::makeFixedLengthEpochs(data, sfreq, 2.0, 0.5); // 2 s, 0.5 s overlap
-    const FiffEvoked average = FiffEpochs::averageEpochs(epochs, sfreq);
+    const std::vector<EpochData> epochs = Epochs::makeFixedLengthEpochs(data, sfreq, 2.0, 0.5); // 2 s, 0.5 s overlap
+    const Evoked average = Epochs::averageEpochs(epochs, sfreq);
     //! [fiff_epochs_usage]
     // mne.make_fixed_length_epochs(raw, duration=2, overlap=0.5): 13 epochs of 601 samples, 450 samples apart
     ok &= expect(epochs.size() == 13 && epochs[0].data.cols() == 601 && std::lround((epochs[1].tmin - epochs[0].tmin) * sfreq) == 450 && average.nave == 13,
-                 "FiffEpochs/FiffEpochData: 13 fixed-length epochs like mne.make_fixed_length_epochs, averaged over 13");
+                 "Epochs/EpochData: 13 fixed-length epochs like mne.make_fixed_length_epochs, averaged over 13");
 
     //! [fiff_raw_dir_usage]
     // The raw data directory: one FiffRawDir per data buffer, each pointing at its FiffDirEntry in the file.
@@ -172,7 +172,7 @@ int main(int argc, char* argv[])
     const Eigen::Index channel = 0;
     const double toFtPerCm = 1e13; // T/m -> fT/cm
     viz::LineChart epochChart;
-    for (const FiffEpochData& epoch : epochs) {
+    for (const EpochData& epoch : epochs) {
         std::vector<double> t(static_cast<std::size_t>(epoch.data.cols()));
         std::vector<double> y(t.size());
         for (std::size_t i = 0; i < t.size(); ++i) {

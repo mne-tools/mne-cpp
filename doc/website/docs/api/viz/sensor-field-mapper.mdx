@@ -50,7 +50,7 @@ After calling this, ``isLoaded()`` returns `true` when non-empty.
 
 **Parameters:**
 
-- **evoked** : *const [FiffEvoked](/docs/api/fiff/fiff-evoked) &*
+- **evoked** : *const [Evoked](/docs/api/fiff/fiff-evoked) &*
   The evoked dataset (contains info + data matrix).
 
 ---
@@ -116,7 +116,7 @@ Set the colormap name used when painting field values.
 
 **Returns:**
 
-- *const [FiffEvoked](/docs/api/fiff/fiff-evoked) &* — Const reference to the loaded evoked data.
+- *const [Evoked](/docs/api/fiff/fiff-evoked) &* — Const reference to the loaded evoked data.
 
 ---
 
@@ -126,7 +126,7 @@ Check whether the current mapping matrices can be reused for a new evoked data s
 
 **Parameters:**
 
-- **newEvoked** : *const [FiffEvoked](/docs/api/fiff/fiff-evoked) &*
+- **newEvoked** : *const [Evoked](/docs/api/fiff/fiff-evoked) &*
   The candidate new evoked data.
 
 **Returns:**

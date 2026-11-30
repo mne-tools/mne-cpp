@@ -36,10 +36,11 @@
 #include <mne/base/string_utils.h>
 #include <mne/mne/mne_proj_op.h>
 #include <mne/fiff/fiff_cov.h>
-#include <mne/fiff/fiff_evoked.h>
+#include <mne/core/evoked.h>
 #include <mne/fiff/fiff_constants.h>
 #include <mne/fiff/fiff_file.h>
 #include <mne/fiff/fiff_stream.h>
+#include <mne/fiff/fiff_evoked_io.h>
 
 //=============================================================================================================
 // QT INCLUDES
@@ -104,7 +105,7 @@ private:
 
     QString m_covPath;
     QTemporaryDir m_dir;
-    FiffEvoked m_evoked;
+    Evoked m_evoked;
     StringList m_names;
     VectorXf m_raw;
     VectorXf m_projected;
@@ -121,7 +122,7 @@ void TestMneCovPython::initTestCase()
     QVERIFY2(QFile::exists(m_covPath) && aveFile.exists(), "test data missing");
     QVERIFY(m_dir.isValid());
 
-    FiffEvoked evoked((base + "/sample_audvis-ave.fif").toStdU16String(), 0, {}, false);
+    Evoked evoked = read_evoked((base + "/sample_audvis-ave.fif").toStdU16String(), 0, {}, false).value();
     for (const std::string& name : evoked.info.ch_names) {
         if (name.starts_with("MEG") && !std::ranges::contains(evoked.info.bads, name))
             m_names.push_back(name);

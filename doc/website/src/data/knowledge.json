@@ -1983,7 +1983,7 @@
           "methods": []
         },
         {
-          "name": "FiffEvoked",
+          "name": "Evoked",
           "url": "/docs/api/fiff/fiff-evoked/",
           "methods": []
         }
@@ -2062,7 +2062,7 @@
           ]
         },
         {
-          "name": "FiffEvoked",
+          "name": "Evoked",
           "url": "/docs/api/fiff/fiff-evoked/",
           "methods": []
         },

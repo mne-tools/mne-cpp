@@ -7,15 +7,15 @@
  * @author   Christoph Dinh <christoph.dinh@mne-cpp.org>
  * @since    2.3.0
  * @date     May, 2026
- * @brief    Tests for FiffEpochs (epoch convenience utilities).
+ * @brief    Tests for Epochs (epoch convenience utilities).
  */
 
 //=============================================================================================================
 // INCLUDES
 //=============================================================================================================
 
-#include <mne/fiff/fiff_epochs.h>
-#include <mne/fiff/fiff_evoked.h>
+#include <mne/core/epochs.h>
+#include <mne/core/evoked.h>
 
 //=============================================================================================================
 // QT INCLUDES
@@ -113,14 +113,14 @@ void TestEpochs::testFixedLengthMatchesMnePython()
     MatrixXd x(2, n);
     x.row(0) = RowVectorXd::LinSpaced(n, 0.0, n - 1.0);
     x.row(1) = -x.row(0);
-    const std::vector<FiffEpochData> epochs = FiffEpochs::makeFixedLengthEpochs(x, sfreq, duration, overlap);
+    const std::vector<EpochData> epochs = Epochs::makeFixedLengthEpochs(x, sfreq, duration, overlap);
     QCOMPARE(epochs.size(), starts.size());
     for (int e = 0; e < std::ssize(epochs); ++e) {
         QCOMPARE(epochs[e].data.cols(), Eigen::Index(samples));
         QCOMPARE(epochs[e].data(0, 0), double(starts[e]));
         QCOMPARE(epochs[e].data(1, samples - 1), -double(starts[e] + samples - 1));
     }
-    const std::vector<FiffEpochData> both = FiffEpochs::concatenateEpochs({epochs, epochs});
+    const std::vector<EpochData> both = Epochs::concatenateEpochs({epochs, epochs});
     QCOMPARE(both.size(), 2 * starts.size());
     QCOMPARE(both[starts.size()].data, epochs[0].data);
 }
@@ -129,7 +129,7 @@ void TestEpochs::testFixedLengthMatchesMnePython()
 
 void TestEpochs::testFixedLengthBasic()
 {
-    auto epochs = FiffEpochs::makeFixedLengthEpochs(m_data, m_sFreq, 2.0);
+    auto epochs = Epochs::makeFixedLengthEpochs(m_data, m_sFreq, 2.0);
 
     // 10 seconds / 2 second epochs = 5 epochs
     QCOMPARE(epochs.size(), 5);
@@ -146,7 +146,7 @@ void TestEpochs::testFixedLengthBasic()
 void TestEpochs::testFixedLengthCount()
 {
     // 10 seconds, 3 second epochs → 3 full epochs, remainder dropped
-    auto epochs = FiffEpochs::makeFixedLengthEpochs(m_data, m_sFreq, 3.0);
+    auto epochs = Epochs::makeFixedLengthEpochs(m_data, m_sFreq, 3.0);
     QCOMPARE(epochs.size(), 3);
 }
 
@@ -156,7 +156,7 @@ void TestEpochs::testFixedLengthOverlap()
 {
     // 10 seconds, 2 second epochs, 1 second overlap → step = 1 second
     // Epochs: 0-2, 1-3, 2-4, 3-5, 4-6, 5-7, 6-8, 7-9, 8-10 = 9 epochs
-    auto epochs = FiffEpochs::makeFixedLengthEpochs(m_data, m_sFreq, 2.0, 1.0);
+    auto epochs = Epochs::makeFixedLengthEpochs(m_data, m_sFreq, 2.0, 1.0);
     QCOMPARE(epochs.size(), 9);
 }
 
@@ -165,7 +165,7 @@ void TestEpochs::testFixedLengthOverlap()
 void TestEpochs::testFixedLengthDropLast()
 {
     // 10 seconds, 3 second epochs, drop last (default)
-    auto epochsDrop = FiffEpochs::makeFixedLengthEpochs(m_data, m_sFreq, 3.0, 0.0, true);
+    auto epochsDrop = Epochs::makeFixedLengthEpochs(m_data, m_sFreq, 3.0, 0.0, true);
     QCOMPARE(epochsDrop.size(), 3);
 }
 
@@ -174,7 +174,7 @@ void TestEpochs::testFixedLengthDropLast()
 void TestEpochs::testFixedLengthKeepLast()
 {
     // 10 seconds, 3 second epochs, keep last
-    auto epochsKeep = FiffEpochs::makeFixedLengthEpochs(m_data, m_sFreq, 3.0, 0.0, false);
+    auto epochsKeep = Epochs::makeFixedLengthEpochs(m_data, m_sFreq, 3.0, 0.0, false);
     QCOMPARE(epochsKeep.size(), 4); // 3 full + 1 partial
 
     // Last epoch should be shorter (100 samples = 1 second)
@@ -185,14 +185,14 @@ void TestEpochs::testFixedLengthKeepLast()
 
 void TestEpochs::testConcatenate()
 {
-    auto set1 = FiffEpochs::makeFixedLengthEpochs(m_data, m_sFreq, 2.0);
-    auto set2 = FiffEpochs::makeFixedLengthEpochs(m_data, m_sFreq, 5.0);
+    auto set1 = Epochs::makeFixedLengthEpochs(m_data, m_sFreq, 2.0);
+    auto set2 = Epochs::makeFixedLengthEpochs(m_data, m_sFreq, 5.0);
 
-    std::vector<std::vector<FiffEpochData>> sets;
+    std::vector<std::vector<EpochData>> sets;
     sets.push_back(set1);
     sets.push_back(set2);
 
-    auto combined = FiffEpochs::concatenateEpochs(sets);
+    auto combined = Epochs::concatenateEpochs(sets);
     QCOMPARE(combined.size(), set1.size() + set2.size());
 }
 
@@ -201,16 +201,16 @@ void TestEpochs::testConcatenate()
 void TestEpochs::testAverage()
 {
     // Create epochs with known values
-    auto epochs = FiffEpochs::makeFixedLengthEpochs(m_data, m_sFreq, 2.0);
+    auto epochs = Epochs::makeFixedLengthEpochs(m_data, m_sFreq, 2.0);
 
-    FiffEvoked evoked = FiffEpochs::averageEpochs(epochs, m_sFreq);
+    Evoked evoked = Epochs::averageEpochs(epochs, m_sFreq);
     QCOMPARE(static_cast<int>(evoked.data.rows()), m_nCh);
     QCOMPARE(static_cast<int>(evoked.data.cols()), 200);
     QVERIFY(evoked.data.allFinite());
 
     // Verify evoked metadata
     QCOMPARE(evoked.nave, epochs.size());
-    QCOMPARE(evoked.aspect_kind, static_cast<fiff_int_t>(FIFFV_ASPECT_AVERAGE));
+    QCOMPARE(evoked.aspect_kind, static_cast<std::int32_t>(FIFFV_ASPECT_AVERAGE));
     QCOMPARE(evoked.comment, QString("Average"));
 
     // Verify times vector
@@ -222,8 +222,8 @@ void TestEpochs::testAverage()
 
 void TestEpochs::testToMatrixList()
 {
-    auto epochs = FiffEpochs::makeFixedLengthEpochs(m_data, m_sFreq, 2.0);
-    auto matrices = FiffEpochs::toMatrixList(epochs);
+    auto epochs = Epochs::makeFixedLengthEpochs(m_data, m_sFreq, 2.0);
+    auto matrices = Epochs::toMatrixList(epochs);
 
     QCOMPARE(matrices.size(), epochs.size());
     for (int i = 0; i < std::ssize(matrices); ++i) {
@@ -236,7 +236,7 @@ void TestEpochs::testToMatrixList()
 
 void TestEpochs::testTimestamps()
 {
-    auto epochs = FiffEpochs::makeFixedLengthEpochs(m_data, m_sFreq, 2.0);
+    auto epochs = Epochs::makeFixedLengthEpochs(m_data, m_sFreq, 2.0);
 
     // First epoch: 0.0 to ~1.99
     QVERIFY(std::abs(epochs[0].tmin - 0.0) < 1e-10);
@@ -253,7 +253,7 @@ void TestEpochs::testTimestamps()
 void TestEpochs::testEmptyInput()
 {
     MatrixXd empty;
-    auto epochs = FiffEpochs::makeFixedLengthEpochs(empty, m_sFreq, 2.0);
+    auto epochs = Epochs::makeFixedLengthEpochs(empty, m_sFreq, 2.0);
     QVERIFY(epochs.empty());
 }
 
@@ -262,15 +262,15 @@ void TestEpochs::testEmptyInput()
 void TestEpochs::testInvalidParams()
 {
     // Zero duration
-    auto e1 = FiffEpochs::makeFixedLengthEpochs(m_data, m_sFreq, 0.0);
+    auto e1 = Epochs::makeFixedLengthEpochs(m_data, m_sFreq, 0.0);
     QVERIFY(e1.empty());
 
     // Negative sFreq
-    auto e2 = FiffEpochs::makeFixedLengthEpochs(m_data, -1.0, 2.0);
+    auto e2 = Epochs::makeFixedLengthEpochs(m_data, -1.0, 2.0);
     QVERIFY(e2.empty());
 
     // Overlap >= duration
-    auto e3 = FiffEpochs::makeFixedLengthEpochs(m_data, m_sFreq, 2.0, 3.0);
+    auto e3 = Epochs::makeFixedLengthEpochs(m_data, m_sFreq, 2.0, 3.0);
     QVERIFY(e3.empty());
 }
 

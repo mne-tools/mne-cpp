@@ -68,7 +68,7 @@ class SelectionItem;
 namespace mne
 {
 class FiffEvokedSet;
-class FiffEvoked;
+class Evoked;
 class Info;
 class FiffRawData;
 }
@@ -227,9 +227,9 @@ private:
 
     //=========================================================================================================
     /**
-     * Calculates average and returns FiffEvoked Set. (Run in separate thread)
+     * Calculates average and returns Evoked Set. (Run in separate thread)
      *
-     * @return Retruns FiffEvoked setwith averaged data.
+     * @return Retruns Evoked setwith averaged data.
      */
     std::shared_ptr<mne::FiffEvokedSet> averageCalculation(const mne::FiffRawData& pFiffRaw,
                                                            MatrixXi matEvents,
@@ -238,7 +238,7 @@ private:
 
     //=========================================================================================================
     /**
-     * Receives FiffEvoked set from the worker thread and created new averaging model
+     * Receives Evoked set from the worker thread and created new averaging model
      */
     void createNewAverage();
 
@@ -306,7 +306,7 @@ private:
 
     QSharedPointer<mne::analyze::FiffRawViewModel> m_pFiffRawModel;      /**< Pointer to currently loaded FiffRawView Model. */
     QSharedPointer<QList<QPair<int, double>>> m_pTriggerList;            /**< Pointer to list of stim triggers. */
-    std::shared_ptr<mne::viz::qt::EvokedSetModel> m_pEvokedModel;        /**< Pointer to model used to display averaging data from m_pFiffEvokedSet and m_pFiffEvoked. */
+    std::shared_ptr<mne::viz::qt::EvokedSetModel> m_pEvokedModel;        /**< Pointer to model used to display averaging data from m_pFiffEvokedSet and m_pEvoked. */
     std::shared_ptr<mne::viz::qt::ChannelInfoModel> m_pChannelInfoModel; /**< Pointer to model that holds channel info data. */
     std::shared_ptr<mne::Info> m_pInfo;                                  /**< Pointer to info about loaded fiff data. */
 

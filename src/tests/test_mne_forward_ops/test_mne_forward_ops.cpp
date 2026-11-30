@@ -32,9 +32,10 @@
 #include <mne/mne/mne_forward_solution.h>
 #include <mne/mne/mne_inverse_operator.h>
 #include <mne/mne/mne_source_spaces.h>
-#include <mne/fiff/fiff_evoked.h>
+#include <mne/core/evoked.h>
 #include <mne/inv/inv_convenience.h>
 #include <mne/inv/inv_source_estimate.h>
+#include <mne/fiff/fiff_evoked_io.h>
 
 using namespace mne;
 using Eigen::MatrixXd;
@@ -225,7 +226,7 @@ private slots:
         // (converted to fixed with cortical patch statistics), info of sample_audvis-ave.fif with space-free names:
         //   stc vertices lh [841, 3046], rh [713], data = vstack([sin(t + 1), cos(0.5 t), 0.3 t - 0.4]) * 1e-8,
         //   t = 0..4, tmin 0.1, tstep 0.002. Rows: channel, samples 0, 2, 4.
-        const FiffEvoked ave((m_sDataPath + "/MEG/sample/sample_audvis-ave.fif").toStdU16String(), 0);
+        const Evoked ave = read_evoked((m_sDataPath + "/MEG/sample/sample_audvis-ave.fif").toStdU16String(), 0).value();
         MatrixXd data(3, 5);
         for (int t = 0; t < 5; ++t) {
             data(0, t) = std::sin(t + 1.0) * 1e-8;
@@ -235,7 +236,7 @@ private slots:
         InvSourceEstimate stc(data, (VectorXi(3) << 841, 3046, 713).finished(), 0.1f, 0.002f);
         stc.nVerticesLh = 2;
 
-        const FiffEvoked evoked = mne::apply_forward(m_fwd, stc, ave.info);
+        const Evoked evoked = mne::apply_forward(m_fwd, stc, ave.info);
         QCOMPARE(evoked.info.ch_names.size(), 366);
         QCOMPARE(evoked.info.ch_names.front(), QString("MEG 0113"));
         QVERIFY(std::abs(evoked.times(0) - 0.1f) < 1e-7f);

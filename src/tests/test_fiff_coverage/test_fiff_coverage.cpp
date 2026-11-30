@@ -18,7 +18,7 @@
 #include <mne/fiff/fiff_stream.h>
 #include <mne/fiff/fiff_raw_data.h>
 #include <mne/fiff/fiff_evoked_set.h>
-#include <mne/fiff/fiff_evoked.h>
+#include <mne/core/evoked.h>
 #include <mne/core/info.h>
 #include <mne/core/info_base.h>
 #include <mne/core/transform.h>

@@ -50,8 +50,9 @@
 #include <mne/fs/fs_label.h>
 #include <mne/core/channel_name.h>
 #include <mne/fiff/fiff_cov.h>
-#include <mne/fiff/fiff_evoked.h>
+#include <mne/core/evoked.h>
 #include <mne/core/info.h>
+#include <mne/fiff/fiff_evoked_io.h>
 
 //=============================================================================================================
 // QT INCLUDES
@@ -109,7 +110,7 @@ private:
     Info m_info;
     FiffCov m_noiseCov;
     FiffCov m_dataCov;
-    FiffEvoked m_evoked;
+    Evoked m_evoked;
 };
 
 //=============================================================================================================
@@ -122,7 +123,7 @@ void TestInvLcmvPython::initTestCase()
     QFile aveFile(base + "/MEG/sample/sample_audvis-ave.fif");
     QVERIFY2(fwdFile.exists() && covFile.exists() && aveFile.exists(), "test data missing");
 
-    FiffEvoked sampleEvoked((base + "/MEG/sample/sample_audvis-ave.fif").toStdU16String(), 0, {}, false);
+    Evoked sampleEvoked = read_evoked((base + "/MEG/sample/sample_audvis-ave.fif").toStdU16String(), 0, {}, false).value();
     StringList good;
     for (const std::string& name : sampleEvoked.info.ch_names) {
         if (name.starts_with("MEG") && !std::ranges::contains(sampleEvoked.info.bads, name))
@@ -301,7 +302,7 @@ void TestInvLcmvPython::timeCoursesMatch()
 
     // Evoked channels are matched to the filter by name, as mne's apply_lcmv, whatever their order
     QCOMPARE(filters.chNames.size(), m_evoked.data.rows());
-    FiffEvoked reordered = m_evoked;
+    Evoked reordered = m_evoked;
     reordered.data = m_evoked.data.colwise().reverse();
     std::reverse(reordered.info.ch_names.begin(), reordered.info.ch_names.end());
     QVERIFY(InvLCMV::applyLCMV(reordered, filters).data.isApprox(stcs[0].data));

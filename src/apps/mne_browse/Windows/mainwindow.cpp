@@ -3628,10 +3628,10 @@ bool MainWindow::refreshReviewedEvokedSet(const QString& statusMessage)
         const int minSamp = static_cast<int>(std::round(firstEpoch->tmin * m_pEpochReviewInfo->sfreq));
         const int maxSamp = static_cast<int>(std::round(firstEpoch->tmax * m_pEpochReviewInfo->sfreq));
 
-        mne::FiffEvoked evoked = epochList.average(*m_pEpochReviewInfo,
-                                                   minSamp,
-                                                   maxSamp,
-                                                   selection);
+        mne::Evoked evoked = epochList.average(*m_pEpochReviewInfo,
+                                               minSamp,
+                                               maxSamp,
+                                               selection);
         evoked.comment = (index < m_epochReviewComments.size()
                               ? m_epochReviewComments.at(index)
                               : QString::number(index < m_epochReviewEventCodes.size() ? m_epochReviewEventCodes.at(index) : index))
@@ -3955,7 +3955,7 @@ void MainWindow::computeSourceEstimate()
 
     QStringList selectedComments;
     for (int row : selectedRows) {
-        const mne::FiffEvoked* evoked = averageModel->getEvoked(row);
+        const mne::Evoked* evoked = averageModel->getEvoked(row);
         if (!evoked) {
             continue;
         }
@@ -4023,7 +4023,7 @@ void MainWindow::computeSourceEstimate()
     qApp->processEvents();
 
     for (int row : selectedRows) {
-        const mne::FiffEvoked* evoked = averageModel->getEvoked(row);
+        const mne::Evoked* evoked = averageModel->getEvoked(row);
         if (!evoked) {
             continue;
         }

@@ -28,9 +28,10 @@
 #include <mne/fs/fs_label.h>
 #include <mne/fs/fs_surface.h>
 #include <mne/fs/fs_annotationset.h>
-#include <mne/fiff/fiff_evoked.h>
+#include <mne/core/evoked.h>
 #include <mne/inv/inv_source_estimate.h>
 #include <mne/inv/minimum_norm/inv_minimum_norm.h>
+#include <mne/fiff/fiff_evoked_io.h>
 
 //=============================================================================================================
 // QT INCLUDES
@@ -137,7 +138,7 @@ int main(int argc, char* argv[])
 
     // Load data
     // Without a baseline the DC offset of the average dominates the estimate
-    FiffEvoked evoked(parser.value(sampleEvokedFileOption).toStdU16String(), 0, {{-0.2f, 0.0f}});
+    Evoked evoked = read_evoked(parser.value(sampleEvokedFileOption).toStdU16String(), 0, {{-0.2f, 0.0f}}).value();
 
     std::cout << "evoked first " << evoked.first << "; last " << evoked.last << std::endl;
 

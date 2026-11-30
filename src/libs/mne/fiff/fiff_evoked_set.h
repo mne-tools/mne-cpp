@@ -17,7 +17,7 @@
  * A single ``*-ave.fif`` typically contains several @c FIFFB_EVOKED
  * blocks (one per stimulus condition / averaging category). @ref
  * mne::FiffEvokedSet groups them: a shared @ref mne::Info and a list of
- * @ref mne::FiffEvoked instances, plus channel-picking and compensation
+ * @ref mne::Evoked instances, plus channel-picking and compensation
  * helpers that apply uniformly to the whole set.
  *
  * The header additionally ports the three batch-averaging descriptor
@@ -37,8 +37,10 @@
 //=============================================================================================================
 
 #include <mne/core/info.h>
-#include "fiff_evoked.h"
+#include <mne/core/evoked.h>
 #include "fiff_global.h"
+#include "fiff_types.h"
+#include <mne/base/error.h>
 
 //=============================================================================================================
 // EIGEN INCLUDES
@@ -149,10 +151,10 @@ struct FIFFSHARED_EXPORT AverageDescription
 
 //=============================================================================================================
 /**
- * @brief Set of @ref FiffEvoked instances sharing one @ref Info, plus channel-picking and compensation helpers.
+ * @brief Set of @ref Evoked instances sharing one @ref Info, plus channel-picking and compensation helpers.
  *
  * The on-disk shape of a ``*-ave.fif``: one @ref Info and one
- * @ref FiffEvoked per @c FIFFB_EVOKED block (one per averaging
+ * @ref Evoked per @c FIFFB_EVOKED block (one per averaging
  * condition). Conversion utilities pick channels and shift compensation
  * state across the whole set in lock-step.
  *
@@ -177,8 +179,8 @@ public:
      * @param[in] proj         Apply the SSP projectors of the file.
      */
     explicit FiffEvokedSet(const std::filesystem::path& path,
-                           const std::vector<FiffEvoked::Condition>& conditions = {},
-                           const FiffEvoked::Baseline& baseline = {},
+                           const std::vector<Evoked::Condition>& conditions = {},
+                           const Evoked::Baseline& baseline = {},
                            bool proj = true);
 
     //=========================================================================================================
@@ -264,8 +266,8 @@ public:
      * @return The evoked data sets, or why the file does not hold them.
      */
     [[nodiscard]] static mne::Expected<FiffEvokedSet> read(const std::filesystem::path& path,
-                                                           const std::vector<FiffEvoked::Condition>& conditions = {},
-                                                           const FiffEvoked::Baseline& baseline = {},
+                                                           const std::vector<Evoked::Condition>& conditions = {},
+                                                           const Evoked::Baseline& baseline = {},
                                                            bool proj = true);
 
     //=========================================================================================================
@@ -296,13 +298,13 @@ public:
      * Compute epoch-based averages from raw data according to an averaging description.
      *
      * For each category in the description, matching events are epoched from the raw data,
-     * artifact-rejected, baseline-corrected, and averaged into a FiffEvoked entry.
+     * artifact-rejected, baseline-corrected, and averaged into a Evoked entry.
      *
      * @param[in] raw           The raw data.
      * @param[in] desc          The averaging description (categories, rejection, etc.).
      * @param[in] events        Event matrix (nEvents x 3): [sample, from, to].
      * @param[out] log          Processing log output.
-     * @return FiffEvokedSet containing one FiffEvoked per category, or empty set on failure.
+     * @return FiffEvokedSet containing one Evoked per category, or empty set on failure.
      */
     static FiffEvokedSet computeAverages(const FiffRawData& raw,
                                          const AverageDescription& desc,
@@ -339,8 +341,8 @@ public:
     static void subtractBaseline(Eigen::MatrixXd& epoch, int bminSamp, int bmaxSamp);
 
 public:
-    Info info;                      /**< FIFF measurement information. */
-    std::vector<FiffEvoked> evoked; /**< List of Fiff Evoked Data. */
+    Info info;                  /**< FIFF measurement information. */
+    std::vector<Evoked> evoked; /**< List of Fiff Evoked Data. */
 };
 } // NAMESPACE
 

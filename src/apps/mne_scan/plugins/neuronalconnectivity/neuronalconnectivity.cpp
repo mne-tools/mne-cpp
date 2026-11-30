@@ -334,7 +334,7 @@ void NeuronalConnectivity::updateRTEV(mne::scan::Measurement::SPtr pMeasurement)
         }
 
         if (m_pInfo) {
-            for (const FiffEvoked& evoked : pFiffEvokedSet->evoked) {
+            for (const Evoked& evoked : pFiffEvokedSet->evoked) {
                 if (evoked.comment == m_sAvrType) {
                     pushTrial(evoked.data(m_vecPicks, placeholders::all));
                     break;

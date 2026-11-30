@@ -39,7 +39,7 @@
 #include <mne/fiff/fiff_cov.h>
 #include <mne/core/transform.h>
 #include <mne/fiff/fiff_raw_data.h>
-#include <mne/fiff/fiff_evoked.h>
+#include <mne/core/evoked.h>
 #include <mne/fiff/fiff_evoked_set.h>
 #include <mne/fiff/fiff_stream.h>
 #include <mne/fiff/fiff_constants.h>
@@ -53,6 +53,7 @@
 #include <mne/fs/fs_annotation.h>
 #include <mne/fs/fs_annotationset.h>
 #include <mne/fiff/fiff_trans_io.h>
+#include <mne/fiff/fiff_evoked_io.h>
 
 using namespace mne;
 using namespace Eigen;
@@ -386,7 +387,7 @@ private slots:
             QSKIP("Failed to read evoked set");
         }
 
-        FiffEvoked ev = es.evoked[0];
+        Evoked ev = es.evoked[0];
         std::shared_ptr<MNEEpochData> epoch(new MNEEpochData());
         epoch->epoch = ev.data;
         epoch->tmin = ev.times(0);
@@ -1517,7 +1518,7 @@ private slots:
         const QString avePath = QCoreApplication::applicationDirPath() + "/../resources/data/mne-cpp-test-data/MEG/sample/sample_audvis-ave.fif";
         if (!QFile::exists(avePath))
             QSKIP("Sample evoked file not found");
-        const auto evoked = FiffEvoked::read(avePath.toStdU16String(), 0, {}, false);
+        const auto evoked = read_evoked(avePath.toStdU16String(), 0, {}, false);
         QVERIFY(evoked.has_value());
         const int stim = mne::channel_index(evoked->info.ch_names, "STI 014");
         if (stim < 0)

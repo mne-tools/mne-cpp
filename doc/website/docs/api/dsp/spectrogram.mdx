@@ -77,8 +77,8 @@ Spectrogram of one evoked channel shown as a time-frequency plot.
 
 ````cpp title="src/examples/ex_tf_plot/main.cpp, line 77"
 //tf plot
-VectorXd dataCol = p_FiffEvoked.data.row(83).transpose();
-MatrixXd dataSpectrum = Spectrogram::make_spectrogram(dataCol, p_FiffEvoked.info.sfreq * 0.1);
+VectorXd dataCol = p_Evoked.data.row(83).transpose();
+MatrixXd dataSpectrum = Spectrogram::make_spectrogram(dataCol, p_Evoked.info.sfreq * 0.1);
 ````
 
 ## Authors of this file

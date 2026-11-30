@@ -185,7 +185,7 @@ private slots:
         }
 
         QCOMPARE(averaging.evoked().evoked.size(), 1);
-        const FiffEvoked& evoked = averaging.evoked().evoked.front();
+        const Evoked& evoked = averaging.evoked().evoked.front();
         QCOMPARE(evoked.nave, 4);
         QCOMPARE(evoked.comment, "1");
         // Sample i is at (i - pre) / sfreq, like mne.Epochs times
@@ -265,7 +265,7 @@ private slots:
         // The epochs at 100 and 130 complete in the same block
         QCOMPARE(changed, (std::vector<int>{2, 2, 2, 2}));
 
-        const FiffEvoked& evoked = averaging.evoked().evoked.front();
+        const Evoked& evoked = averaging.evoked().evoked.front();
         QCOMPARE(evoked.nave, 5);
         const double meanOnset = (100.0 + 130.0 + 300.0 + 600.0 + 800.0) / 5.0;
         QVERIFY(std::fabs(evoked.data(0, 5) - meanOnset) < 1e-9);
@@ -285,7 +285,7 @@ private slots:
             (void)averaging.update(stream.middleCols(start, std::min<int>(40, static_cast<int>(stream.cols()) - start)));
 
         QCOMPARE(averaging.evoked().evoked.size(), 1);
-        const FiffEvoked& evoked = averaging.evoked().evoked.front();
+        const Evoked& evoked = averaging.evoked().evoked.front();
         QCOMPARE(evoked.nave, 1);
         QVERIFY(std::fabs(evoked.data(0, 20) - 1e-12) < 1e-24);
     }
@@ -356,8 +356,8 @@ private slots:
         for (int start = 0; start < data.cols(); start += block)
             (void)averaging.update(data.middleCols(start, std::min<Index>(block, data.cols() - start)));
 
-        FiffEvoked evoked;
-        for (const FiffEvoked& candidate : averaging.evoked().evoked) {
+        Evoked evoked;
+        for (const Evoked& candidate : averaging.evoked().evoked) {
             if (candidate.comment == QString::number(code))
                 evoked = candidate;
         }
@@ -637,15 +637,15 @@ private slots:
         const std::vector<int> codes = uniqueEventCodes(events, 1);
         QVERIFY(!codes.empty());
 
-        const FiffEvoked evoked = MNEEpochDataList::computeAverage(raw,
-                                                                   events,
-                                                                   -0.1f,
-                                                                   0.3f,
-                                                                   codes.front(),
-                                                                   true,
-                                                                   -0.1f,
-                                                                   0.0f,
-                                                                   {});
+        const Evoked evoked = MNEEpochDataList::computeAverage(raw,
+                                                               events,
+                                                               -0.1f,
+                                                               0.3f,
+                                                               codes.front(),
+                                                               true,
+                                                               -0.1f,
+                                                               0.0f,
+                                                               {});
 
         QVERIFY(evoked.data.size() > 0);
         QCOMPARE(evoked.data.rows(), static_cast<Index>(raw.info.nchan));
@@ -664,7 +664,7 @@ private slots:
         // Filtered epochs are the epochs of the filtered recording, sampled like mne.Epochs
         const RowVectorXi picks = RowVectorXi::LinSpaced(raw.info.nchan, 0, raw.info.nchan - 1);
         const FilterKernel kernel("data_bp", 2, 256, 10.0 / raw.info.sfreq, 30.0 / raw.info.sfreq, 1.0 / raw.info.sfreq, raw.info.sfreq, 0);
-        const FiffEvoked filtered = mne::computeFilteredAverage(raw, events, -0.1f, 0.3f, codes.front(), true, -0.1f, 0.0f, {}, kernel);
+        const Evoked filtered = mne::computeFilteredAverage(raw, events, -0.1f, 0.3f, codes.front(), true, -0.1f, 0.0f, {}, kernel);
         MatrixXd all, allTimes;
         QVERIFY(raw.read_raw_segment(all, allTimes, raw.first_samp, raw.last_samp, picks));
         const MatrixXd allFiltered = mne::filterData(all, kernel);
@@ -745,12 +745,12 @@ private slots:
         const MatrixXd filteredEpoch = filteredEpochs.front()->epoch;
         QVERIFY((filteredEpoch - originalEpoch).cwiseAbs().maxCoeff() > 1e-15);
 
-        const FiffEvoked evokedOriginal = unfilteredEpochs.average(raw.info,
-                                                                   0,
-                                                                   unfilteredEpochs.front()->epoch.cols());
-        const FiffEvoked evokedFiltered = filteredEpochs.average(raw.info,
-                                                                 0,
-                                                                 filteredEpochs.front()->epoch.cols());
+        const Evoked evokedOriginal = unfilteredEpochs.average(raw.info,
+                                                               0,
+                                                               unfilteredEpochs.front()->epoch.cols());
+        const Evoked evokedFiltered = filteredEpochs.average(raw.info,
+                                                             0,
+                                                             filteredEpochs.front()->epoch.cols());
         QVERIFY((evokedFiltered.data - evokedOriginal.data).cwiseAbs().maxCoeff() > 1e-15);
 
         MatrixXd covOriginal = MatrixXd::Zero(raw.info.nchan, raw.info.nchan);

@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: BSD-3-Clause
  * Copyright (c) 2012-2026 MNE-CPP Authors
  *
- * @file     fiff_evoked.h
+ * @file     evoked.h
  * @author   Christoph Dinh <christoph.dinh@mne-cpp.org>;
  *           Matti Hamalainen <msh@nmr.mgh.harvard.edu>;
  *           Florian Schlembach <fschlembach@web.de>;
@@ -14,13 +14,13 @@
  * @date     July 2012
  * @brief    Single averaged evoked response: time axis, samples, baseline, channel info and processing history.
  *
- * @ref mne::FiffEvoked is one averaged response as written under a
+ * @ref mne::Evoked is one averaged response as written under a
  * @c FIFFB_EVOKED block: the time axis (@c times, @c first, @c last),
  * the (nchan × nsamples) data matrix, the baseline interval, the
  * averaging kind (@c FIFFV_ASPECT_AVERAGE,
  * @c FIFFV_ASPECT_STD_ERR, ...), the trigger comment, the number of
  * averaged epochs (@c nave) and the associated @ref mne::Info. Multiple
- * @ref mne::FiffEvoked objects belonging to the same recording (one per
+ * @ref mne::Evoked objects belonging to the same recording (one per
  * condition) make up a @ref mne::FiffEvokedSet.
  *
  * Drop-in counterpart of @c mne.Evoked in MNE-Python: the same kind /
@@ -28,18 +28,17 @@
  * projector-application and SSP behaviour.
  */
 
-#ifndef FIFF_EVOKED_H
-#define FIFF_EVOKED_H
+#ifndef CORE_EVOKED_H
+#define CORE_EVOKED_H
 
 //=============================================================================================================
 // INCLUDES
 //=============================================================================================================
 
-#include "fiff_global.h"
-#include <mne/core/info.h>
-#include "fiff_types.h"
-#include "fiff_file.h"
-#include <mne/base/error.h>
+#include "core_global.h"
+#include "info.h"
+#include "constants.h"
+#include <mne/base/string_utils.h>
 
 //=============================================================================================================
 // EIGEN INCLUDES
@@ -51,8 +50,8 @@
 // STL INCLUDES
 //=============================================================================================================
 
+#include <cstdint>
 #include <vector>
-#include <filesystem>
 #include <memory>
 #include <optional>
 #include <string>
@@ -77,14 +76,14 @@ namespace mne
  *
  * @snippet ex_fiff_api/main.cpp fiff_evoked_set_usage
  */
-class FIFFSHARED_EXPORT FiffEvoked
+class CORESHARED_EXPORT Evoked
 {
 public:
     //=========================================================================================================
     /**
      * Constructs a fiff evoked data.
      */
-    FiffEvoked();
+    Evoked();
 
     /** Selects a data set by its index in the file or by its comment. */
     using Condition = std::variant<int, std::string>;
@@ -94,45 +93,11 @@ public:
 
     //=========================================================================================================
     /**
-     * Reads one evoked data set, like read(); throws mne::Error if it cannot.
-     *
-     * @param[in] path        The file.
-     * @param[in] condition   Index of the data set, or its comment together with @p kind.
-     * @param[in] baseline    Interval to subtract the mean of, or none for no baseline correction.
-     * @param[in] proj        Apply the SSP projectors of the file.
-     * @param[in] kind        FIFFV_ASPECT_AVERAGE or FIFFV_ASPECT_STD_ERR; selects among sets of the same comment.
-     */
-    explicit FiffEvoked(const std::filesystem::path& path,
-                        const Condition& condition = 0,
-                        const Baseline& baseline = {},
-                        bool proj = true,
-                        fiff_int_t kind = FIFFV_ASPECT_AVERAGE);
-
-    //=========================================================================================================
-    /**
-     * Reads one evoked data set of a FIFF file, like mne.read_evokeds.
-     *
-     * @param[in] path        The file.
-     * @param[in] condition   Index of the data set, or its comment together with @p kind.
-     * @param[in] baseline    Interval to subtract the mean of, or none for no baseline correction.
-     * @param[in] proj        Apply the SSP projectors of the file.
-     * @param[in] kind        FIFFV_ASPECT_AVERAGE or FIFFV_ASPECT_STD_ERR; selects among sets of the same comment.
-     *
-     * @return The evoked data, or why the file holds none matching @p condition.
-     */
-    [[nodiscard]] static mne::Expected<FiffEvoked> read(const std::filesystem::path& path,
-                                                        const Condition& condition = 0,
-                                                        const Baseline& baseline = {},
-                                                        bool proj = true,
-                                                        fiff_int_t kind = FIFFV_ASPECT_AVERAGE);
-
-    //=========================================================================================================
-    /**
      * Copy constructor.
      *
-     * @param[in] p_FiffEvoked    Fiff evoked data which should be copied.
+     * @param[in] p_Evoked    Fiff evoked data which should be copied.
      */
-    FiffEvoked(const FiffEvoked& p_FiffEvoked);
+    Evoked(const Evoked& p_Evoked);
 
     //=========================================================================================================
     /**
@@ -145,13 +110,13 @@ public:
      *
      * @return reference to this object.
      */
-    FiffEvoked& operator=(const FiffEvoked& other) = default;
+    Evoked& operator=(const Evoked& other) = default;
 
     //=========================================================================================================
     /**
-     * Destroys the FiffEvoked.
+     * Destroys the Evoked.
      */
-    ~FiffEvoked();
+    ~Evoked();
 
     //=========================================================================================================
     /**
@@ -178,7 +143,7 @@ public:
 
     //=========================================================================================================
     /**
-     * Returns whether FiffEvoked is empty.
+     * Returns whether Evoked is empty.
      *
      * @return true if is empty, false otherwise.
      */
@@ -196,8 +161,8 @@ public:
      *
      * @return the desired fiff evoked data.
      */
-    FiffEvoked pick_channels(const StringList& include = {},
-                             const StringList& exclude = {}) const;
+    Evoked pick_channels(const StringList& include = {},
+                         const StringList& exclude = {}) const;
 
     //=========================================================================================================
     /**
@@ -215,9 +180,9 @@ public:
      *
      * @param[in] newData     the new data set which is to be added to the current average.
      *
-     * @return the updated FiffEvoked.
+     * @return the updated Evoked.
      */
-    FiffEvoked& operator+=(const Eigen::MatrixXd& newData);
+    Evoked& operator+=(const Eigen::MatrixXd& newData);
 
     /** Predefined weighting strategies of combine(). */
     enum class CombineWeights
@@ -238,9 +203,9 @@ public:
      * @param[in] evokeds    The evoked data sets.
      * @param[in] weights    One weight per data set.
      *
-     * @return The combined evoked data, or an empty FiffEvoked if the inputs are inconsistent.
+     * @return The combined evoked data, or an empty Evoked if the inputs are inconsistent.
      */
-    static FiffEvoked combine(const std::vector<FiffEvoked>& evokeds, const Eigen::VectorXd& weights);
+    static Evoked combine(const std::vector<Evoked>& evokeds, const Eigen::VectorXd& weights);
 
     //=========================================================================================================
     /**
@@ -249,9 +214,9 @@ public:
      * @param[in] evokeds    The evoked data sets.
      * @param[in] weights    The weighting strategy.
      *
-     * @return The combined evoked data, or an empty FiffEvoked if the inputs are inconsistent.
+     * @return The combined evoked data, or an empty Evoked if the inputs are inconsistent.
      */
-    static FiffEvoked combine(const std::vector<FiffEvoked>& evokeds, CombineWeights weights);
+    static Evoked combine(const std::vector<Evoked>& evokeds, CombineWeights weights);
 
     //=========================================================================================================
     /**
@@ -263,10 +228,10 @@ public:
 
 public:
     Info info;                        /**< Measurement info. */
-    fiff_int_t nave;                  /**< Number of averaged epochs. */
-    fiff_int_t aspect_kind;           /**< Aspect identifier, either FIFFV_ASPECT_AVERAGE or FIFFV_ASPECT_STD_ERR. */
-    fiff_int_t first;                 /**< First time sample. */
-    fiff_int_t last;                  /**< Last time sample. */
+    std::int32_t nave;                /**< Number of averaged epochs. */
+    std::int32_t aspect_kind;         /**< Aspect identifier, either FIFFV_ASPECT_AVERAGE or FIFFV_ASPECT_STD_ERR. */
+    std::int32_t first;               /**< First time sample. */
+    std::int32_t last;                /**< Last time sample. */
     std::string comment;              /**< Comment on dataset. Can be the condition. */
     Eigen::RowVectorXf times;         /**< Vector of time instants in seconds. */
     Eigen::MatrixXd data;             /**< 2D array of shape [n_channels x n_times]; Evoked response. */
@@ -278,14 +243,14 @@ public:
 // INLINE DEFINITIONS
 //=============================================================================================================
 
-inline const StringList& FiffEvoked::ch_names() const
+inline const StringList& Evoked::ch_names() const
 {
     return info.ch_names;
 }
 
 //=============================================================================================================
 
-inline std::string FiffEvoked::aspectKindToString() const
+inline std::string Evoked::aspectKindToString() const
 {
     if (aspect_kind == FIFFV_ASPECT_AVERAGE)
         return "Average";
@@ -297,11 +262,11 @@ inline std::string FiffEvoked::aspectKindToString() const
 
 //=============================================================================================================
 
-inline bool FiffEvoked::empty() const
+inline bool Evoked::empty() const
 {
     return nave == -1;
 }
 
 } // NAMESPACE
 
-#endif // FIFF_EVOKED_H
+#endif // CORE_EVOKED_H

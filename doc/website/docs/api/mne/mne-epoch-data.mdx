@@ -26,7 +26,7 @@ const FiffEvents events = FiffEvents::find_events(raw).value(); // rising edges 
 // Epochs of event 1 from -100 to 300 ms, no rejection
 MNEEpochDataList epochs = MNEEpochDataList::readEpochs(raw, events.events, -0.1f, 0.3f, 1, {});
 const MNEEpochData& firstEpoch = *epochs.front();
-FiffEvoked evoked = epochs.average(raw.info, raw.first_samp, raw.last_samp);
+Evoked evoked = epochs.average(raw.info, raw.first_samp, raw.last_samp);
 ```
 
 ---

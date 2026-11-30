@@ -168,7 +168,7 @@ void ButterflySceneItem::paint(QPainter* painter, const QStyleOptionGraphicsItem
 
 //*************************************************************************************************************
 
-void ButterflySceneItem::setEvokedData(const FiffEvoked& evoked)
+void ButterflySceneItem::setEvokedData(const Evoked& evoked)
 {
     m_displayEvoked = evoked;
     m_pInfo = &m_displayEvoked.info;

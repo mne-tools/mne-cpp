@@ -41,7 +41,7 @@
 #include <mne/dsp/rt/rt_filter.h>
 #include <mne/mne/mne_epoch_data_list.h>
 #include <mne/fiff/fiff_evoked_set.h>
-#include <mne/fiff/fiff_evoked.h>
+#include <mne/core/evoked.h>
 #include <mne/core/info.h>
 #include <events/eventmanager.h>
 #include <mne/base/thread_pool.h>
@@ -446,7 +446,7 @@ std::shared_ptr<mne::FiffEvokedSet> Averaging::averageCalculation(const mne::Fif
 
     QMutexLocker lock(&m_ParameterMutex);
     for (const int eventCode : eventCodes) {
-        mne::FiffEvoked evoked = m_bPerformFiltering
+        mne::Evoked evoked = m_bPerformFiltering
             ? mne::computeFilteredAverage(FiffRaw, matEvents, m_fPreStim, m_fPostStim, eventCode, m_bBaseline,
                                           m_fBaselineFromS, m_fBaselineToS, mapReject, filterKernel)
             : MNEEpochDataList::computeAverage(FiffRaw, matEvents, m_fPreStim, m_fPostStim, eventCode, m_bBaseline,

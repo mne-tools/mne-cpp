@@ -30,7 +30,7 @@
 //=============================================================================================================
 
 #include "../dsp_global.h"
-#include <mne/fiff/fiff_evoked.h>
+#include <mne/core/evoked.h>
 #include <mne/fiff/fiff_evoked_set.h>
 #include <mne/core/info.h>
 
@@ -81,7 +81,7 @@ public:
         int trigger_channel = -1;               /**< Row of the stim channel in the data. */
         double trigger_threshold = 0.5;         /**< Value the stim channel reaches at an onset. */
         int averages = 1;                       /**< Newest epochs averaged per event code, at least one. */
-        FiffEvoked::Baseline baseline{};        /**< Interval in seconds around the onset whose mean is subtracted. */
+        Evoked::Baseline baseline{};            /**< Interval in seconds around the onset whose mean is subtracted. */
         std::map<std::string, double> reject{}; /**< Peak-to-peak limits per channel type (mag, grad, eeg, eog). */
     };
 

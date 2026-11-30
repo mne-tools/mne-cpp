@@ -33,7 +33,7 @@
 #include "../dsp_global.h"
 #include "../filterkernel.h"
 #include <mne/core/info.h>
-#include <mne/fiff/fiff_evoked.h>
+#include <mne/core/evoked.h>
 #include <mne/base/string_utils.h>
 
 //=============================================================================================================
@@ -204,18 +204,18 @@ DSPSHARED_EXPORT Eigen::MatrixXd filterDataBlock(const Eigen::MatrixXd& matData,
  *
  * @return The filtered, averaged evoked data.
  */
-DSPSHARED_EXPORT mne::FiffEvoked computeFilteredAverage(const mne::FiffRawData& raw,
-                                                        const Eigen::MatrixXi& matEvents,
-                                                        float fTMinS,
-                                                        float fTMaxS,
-                                                        int eventType,
-                                                        bool bApplyBaseline,
-                                                        float fTBaselineFromS,
-                                                        float fTBaselineToS,
-                                                        const std::map<std::string, double>& mapReject,
-                                                        const mne::FilterKernel& filterKernel,
-                                                        const mne::StringList& lExcludeChs = {},
-                                                        const Eigen::RowVectorXi& vecPicks = Eigen::RowVectorXi());
+DSPSHARED_EXPORT mne::Evoked computeFilteredAverage(const mne::FiffRawData& raw,
+                                                    const Eigen::MatrixXi& matEvents,
+                                                    float fTMinS,
+                                                    float fTMaxS,
+                                                    int eventType,
+                                                    bool bApplyBaseline,
+                                                    float fTBaselineFromS,
+                                                    float fTBaselineToS,
+                                                    const std::map<std::string, double>& mapReject,
+                                                    const mne::FilterKernel& filterKernel,
+                                                    const mne::StringList& lExcludeChs = {},
+                                                    const Eigen::RowVectorXi& vecPicks = Eigen::RowVectorXi());
 
 //=============================================================================================================
 /**

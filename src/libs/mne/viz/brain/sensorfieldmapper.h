@@ -9,7 +9,7 @@
  * @date     March 2026
  * @brief    Builds the dense sensor-to-surface mapping matrix and the iso-contour overlay for MEG / EEG evoked data.
  *
- * SensorFieldMapper holds the loaded @ref mne::FiffEvoked, the
+ * SensorFieldMapper holds the loaded @ref mne::Evoked, the
  * channel picks, the SSP projectors and the per-modality (MEG on
  * head or helmet, EEG on scalp) target surface keys. On demand it
  * calls into the @c fwd library's field-map kernel to produce a
@@ -32,7 +32,7 @@
 
 #include "../viz_global.h"
 #include "viewstate.h"
-#include <mne/fiff/fiff_evoked.h>
+#include <mne/core/evoked.h>
 #include <mne/core/transform.h>
 
 //=============================================================================================================
@@ -91,7 +91,7 @@ public:
      *
      * @param[in] evoked    The evoked dataset (contains info + data matrix).
      */
-    void setEvoked(const mne::FiffEvoked& evoked);
+    void setEvoked(const mne::Evoked& evoked);
 
     //=========================================================================================================
     /**
@@ -158,7 +158,7 @@ public:
     /**
      * @return Const reference to the loaded evoked data.
      */
-    const mne::FiffEvoked& evoked() const
+    const mne::Evoked& evoked() const
     {
         return m_evoked;
     }
@@ -172,7 +172,7 @@ public:
      * @param[in] newEvoked     The candidate new evoked data.
      * @return @c true if the existing mapping is compatible, @c false if rebuild is needed.
      */
-    bool hasMappingFor(const mne::FiffEvoked& newEvoked) const;
+    bool hasMappingFor(const mne::Evoked& newEvoked) const;
 
     /**
      * @return Const reference to the MEG channel pick indices.
@@ -347,7 +347,7 @@ private:
     //=========================================================================================================
     // ── Internal data ──────────────────────────────────────────────────
 
-    mne::FiffEvoked m_evoked;
+    mne::Evoked m_evoked;
     bool m_loaded = false;
     int m_timePoint = 0;
     bool m_megOnHead = false;

@@ -61,7 +61,7 @@ class MNEForwardSolution;
 }
 namespace mne
 {
-class FiffEvoked;
+class Evoked;
 class FiffRawData;
 class FiffCov;
 class Info;
@@ -144,7 +144,7 @@ INVSHARED_EXPORT InvSourceEstimate apply_inverse_raw(
  *
  * @return Simulated evoked data, empty on error.
  */
-INVSHARED_EXPORT mne::FiffEvoked apply_forward(
+INVSHARED_EXPORT mne::Evoked apply_forward(
     const mne::MNEForwardSolution& fwd,
     const InvSourceEstimate& stc,
     const mne::Info& info);
@@ -164,7 +164,7 @@ INVSHARED_EXPORT mne::FiffEvoked apply_forward(
  * @return Pair of (snr, snrEst), one value per time point.
  */
 INVSHARED_EXPORT std::pair<Eigen::VectorXd, Eigen::VectorXd> estimate_snr(
-    const mne::FiffEvoked& evoked,
+    const mne::Evoked& evoked,
     const mne::MNEInverseOperator& inverse);
 
 //=============================================================================================================

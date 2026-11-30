@@ -363,7 +363,7 @@ private slots:
             list.push_back(ep);
         }
 
-        FiffEvoked avg = list.average(info, 0, 49);
+        Evoked avg = list.average(info, 0, 49);
         // Average of 1,2,3,4 = 2.5
         QCOMPARE(avg.data.rows(), (Eigen::Index)1);
         QCOMPARE(avg.data.cols(), (Eigen::Index)50);

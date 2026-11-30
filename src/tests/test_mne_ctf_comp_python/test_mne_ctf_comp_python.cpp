@@ -358,7 +358,7 @@ void TestMneCtfCompPython::evokedSetChangesGrade()
     FiffRawData raw(fixture(from).toStdString());
     FiffEvokedSet set;
     set.info = raw.info;
-    FiffEvoked evoked;
+    Evoked evoked;
     evoked.setInfo(raw.info);
     evoked.data = m_reference[from];
     set.evoked.push_back(evoked);

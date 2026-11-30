@@ -16,9 +16,10 @@
 #include <mne/core/dig_point.h>
 #include <mne/core/info.h>
 #include <mne/fiff/fiff_raw_data.h>
-#include <mne/fiff/fiff_evoked.h>
+#include <mne/core/evoked.h>
 #include <mne/viz/brain/brainsurface.h>
 #include <mne/viz/backends/qt/qtconversions.h>
+#include <mne/fiff/fiff_evoked_io.h>
 
 #include <Eigen/Core>
 
@@ -67,7 +68,7 @@ void TestSensorFieldMapper::defaultsAndBaseline()
     QCOMPARE(mapper.timePoint(), 0);
     QVERIFY(!mapper.megFieldMapOnHead());
     QCOMPARE(mapper.colormap(), std::string("MNE"));
-    QVERIFY(!mapper.hasMappingFor(FiffEvoked()));
+    QVERIFY(!mapper.hasMappingFor(Evoked()));
 
     mapper.setTimePoint(2);
     mapper.setMegFieldMapOnHead(true);
@@ -76,7 +77,7 @@ void TestSensorFieldMapper::defaultsAndBaseline()
     QVERIFY(mapper.megFieldMapOnHead());
     QCOMPARE(mapper.colormap(), std::string("RdBu_r"));
 
-    FiffEvoked evoked;
+    Evoked evoked;
     evoked.nave = 1;
     evoked.data.resize(1, 3);
     evoked.data << 1.0, 3.0, 8.0;
@@ -97,7 +98,7 @@ void TestSensorFieldMapper::defaultsAndBaseline()
 void TestSensorFieldMapper::unloadedAndSurfaceLookup()
 {
     SensorFieldMapper mapper;
-    FiffEvoked emptyEvoked;
+    Evoked emptyEvoked;
     mapper.setEvoked(emptyEvoked);
     QVERIFY(!mapper.isLoaded());
     QVERIFY(!mapper.buildMapping({}, mne::Transform(), false));
@@ -116,7 +117,7 @@ void TestSensorFieldMapper::unloadedAndSurfaceLookup()
     surfaces.erase("bem_head");
     QCOMPARE(SensorFieldMapper::findHeadSurfaceKey(surfaces), std::string("bem_outer_skin"));
 
-    FiffEvoked loadedEvoked;
+    Evoked loadedEvoked;
     loadedEvoked.nave = 1;
     loadedEvoked.data = MatrixXd::Ones(1, 1);
     loadedEvoked.times = RowVectorXf::Zero(1);
@@ -190,7 +191,7 @@ void TestSensorFieldMapper::sphereFit()
 
 void TestSensorFieldMapper::fieldMapsMatchPython()
 {
-    const FiffEvoked evoked((QCoreApplication::applicationDirPath() + QStringLiteral("/../resources/data/mne-cpp-test-data/MEG/sample/sample_audvis-ave.fif")).toStdU16String(), 0);
+    const Evoked evoked = read_evoked((QCoreApplication::applicationDirPath() + QStringLiteral("/../resources/data/mne-cpp-test-data/MEG/sample/sample_audvis-ave.fif")).toStdU16String(), 0).value();
     QVERIFY(!evoked.empty());
 
     // Six scalp points in head coordinates as the "bem_head" surface

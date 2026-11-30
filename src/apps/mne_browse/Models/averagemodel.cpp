@@ -45,7 +45,7 @@ using namespace mne;
 namespace
 {
 
-QString baselineTextForEvoked(const FiffEvoked& evoked)
+QString baselineTextForEvoked(const Evoked& evoked)
 {
     if (evoked.baseline.first == 0.0f && evoked.baseline.second == 0.0f) {
         return QStringLiteral("off");
@@ -153,7 +153,7 @@ QVariant AverageModel::data(const QModelIndex& index, int role) const
     if (!index.isValid() || index.row() >= std::ssize(m_pEvokedDataSet->evoked))
         return QVariant();
 
-    const FiffEvoked& evoked = m_pEvokedDataSet->evoked.at(index.row());
+    const Evoked& evoked = m_pEvokedDataSet->evoked.at(index.row());
 
     if (role == Qt::TextAlignmentRole) {
         return QVariant(Qt::AlignHCenter | Qt::AlignVCenter);
@@ -349,7 +349,7 @@ bool AverageModel::saveEvokedData(QFile& qFile)
 
 //*************************************************************************************************************
 
-const FiffEvoked* AverageModel::getEvoked(int row) const
+const Evoked* AverageModel::getEvoked(int row) const
 {
     if (!m_bFileloaded || !m_pEvokedDataSet || row < 0 || row >= std::ssize(m_pEvokedDataSet->evoked)) {
         return nullptr;

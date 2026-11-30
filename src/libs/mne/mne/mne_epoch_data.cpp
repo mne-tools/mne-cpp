@@ -105,7 +105,7 @@ void MNEEpochData::pick_channels(const RowVectorXi& sel)
         if (sel(l) <= epoch.rows()) {
             selBlock.row(l) = epoch.row(sel(0, l));
         } else {
-            Log::warning("FiffEvoked::pick_channels - Warning : Selected channel index out of bound.\n");
+            Log::warning("Evoked::pick_channels - Warning : Selected channel index out of bound.\n");
         }
     }
 

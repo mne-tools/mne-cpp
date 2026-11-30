@@ -43,7 +43,7 @@
 #include <mne/base/log.h>
 #include <mne/fiff/fiff_raw_data.h>
 #include <mne/base/string_utils.h>
-#include <mne/fiff/fiff_evoked.h>
+#include <mne/core/evoked.h>
 #include <mne/fiff/fiff_evoked_set.h>
 #include <mne/core/projection.h>
 #include <mne/core/info.h>
@@ -56,6 +56,7 @@
 #include <mne/fiff/fiff_events.h>
 #include <mne/fiff/fiff_trans_io.h>
 #include <mne/fiff/fiff_proj_compute.h>
+#include <mne/fiff/fiff_evoked_io.h>
 
 //=============================================================================================================
 // QT INCLUDES
@@ -145,7 +146,7 @@ QString mismatch(const std::string& what, double actual, double expected)
     return QString::fromStdString(std::format("{} is {:.17g}, mne-python says {:.17g}", what, actual, expected));
 }
 
-FiffEvoked::Condition condition(const QVariant& setno)
+Evoked::Condition condition(const QVariant& setno)
 {
     if (setno.typeId() == QMetaType::QString) {
         return setno.toString().toStdString();
@@ -358,7 +359,7 @@ void TestFiffCorePython::computeAverages_matchPython()
     std::string log;
     const FiffEvokedSet set = FiffEvokedSet::computeAverages(*m_raw, desc, events(true), log);
     QCOMPARE(set.evoked.size(), 1);
-    const FiffEvoked& e = set.evoked.front();
+    const Evoked& e = set.evoked.front();
 
     // Six epochs: the two out-of-range events and the one with a non-zero
     // "from" value are dropped, exactly as mne-python drops them.
@@ -433,7 +434,7 @@ void TestFiffCorePython::computeAverages_rejection()
 
     std::string log;
     const FiffEvokedSet set = FiffEvokedSet::computeAverages(*m_raw, desc, events(false), log);
-    const FiffEvoked& e = set.evoked.front();
+    const Evoked& e = set.evoked.front();
 
     QCOMPARE(static_cast<int>(e.nave), nave);
     int omitted = 0;
@@ -630,7 +631,7 @@ void TestFiffCorePython::computeFromEvoked_matchesPython()
     // Reference values produced by mne.compute_proj_evoked(ev, n_grad=2, n_mag=1, n_eeg=2) on
     // condition 0 of sample_audvis-ave.fif read with proj=False: peak channel, |peak| and |first
     // good channel of the type|; signs are arbitrary for an SVD.
-    const FiffEvoked evoked(dataPath("sample_audvis-ave.fif").toStdU16String(), 0, {}, false);
+    const Evoked evoked = read_evoked(dataPath("sample_audvis-ave.fif").toStdU16String(), 0, {}, false).value();
     const std::vector<Projection> projs = compute_proj_evoked(evoked, 2, 1, 2);
     QCOMPARE(projs.size(), 5);
 
@@ -782,7 +783,7 @@ void TestFiffCorePython::readEvoked_selection()
     QFETCH(double, sum);
     QFETCH(double, absSum);
 
-    const FiffEvoked e(dataPath("sample_audvis-ave.fif").toStdU16String(), condition(setno), {{bmin, bmax}}, proj);
+    const Evoked e = read_evoked(dataPath("sample_audvis-ave.fif").toStdU16String(), condition(setno), {{bmin, bmax}}, proj).value();
 
     QCOMPARE(e.comment, QString("Right Auditory"));
     QCOMPARE(static_cast<int>(e.nave), nave);
@@ -790,7 +791,7 @@ void TestFiffCorePython::readEvoked_selection()
 
     // The epoch tags are float32 (relative precision ~1.2e-7); the two
     // libraries agree to ~1e-9 relative on these sums, see
-    // test_fiff_evoked_python. The baseline row sums a signed quantity that
+    // test_core_evoked_python. The baseline row sums a signed quantity that
     // nearly cancels, so it gets the same tolerance on the abs sum but a
     // looser one on the signed sum.
     QVERIFY2(relClose(e.data.cwiseAbs().sum(), absSum, 1e-7), qPrintable(mismatch("abs sum", e.data.cwiseAbs().sum(), absSum)));
@@ -818,7 +819,7 @@ void TestFiffCorePython::readEvoked_invalidSelector()
     QFETCH(QVariant, setno);
     QFETCH(int, aspectKind);
 
-    const auto e = FiffEvoked::read(dataPath("sample_audvis-ave.fif").toStdU16String(), condition(setno), {}, false, aspectKind);
+    const auto e = read_evoked(dataPath("sample_audvis-ave.fif").toStdU16String(), condition(setno), {}, false, aspectKind);
     QVERIFY(!e);
     QCOMPARE(e.error().code, mne::ErrorCode::NotFound);
 }

@@ -24,7 +24,7 @@
 #include <mne/fs/fs_surface.h>
 #include <mne/fs/fs_surfaceset.h>
 #include <mne/fs/fs_annotationset.h>
-#include <mne/fiff/fiff_evoked.h>
+#include <mne/core/evoked.h>
 #include <mne/inv/inv_source_estimate.h>
 #include <mne/inv/minimum_norm/inv_minimum_norm.h>
 #include <mne/viz/backends/qt/3d/view/brainview.h>
@@ -39,6 +39,7 @@
 #include <mne/viz/figures/line_chart.h>
 #include <mne/math/linalg.h>
 #include <mne/base/log.h>
+#include <mne/fiff/fiff_evoked_io.h>
 
 //=============================================================================================================
 // QT INCLUDES
@@ -413,7 +414,7 @@ int main(int argc, char* argv[])
     Log::debug("Start calculation with: SNR {} ; Lambda {} ; Method {} ; stc: {}", snr, lambda2, method.toStdString(), t_sFileNameStc.toStdString());
 
     // Load data
-    FiffEvoked evoked(parser.value(sampleEvokedFileOption).toStdU16String(), 0);
+    Evoked evoked = read_evoked(parser.value(sampleEvokedFileOption).toStdU16String(), 0).value();
 
     std::cout << "evoked first " << evoked.first << "; last " << evoked.last << std::endl;
 

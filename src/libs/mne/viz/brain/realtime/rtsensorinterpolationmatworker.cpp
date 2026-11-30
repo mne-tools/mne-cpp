@@ -72,7 +72,7 @@ RtSensorInterpolationMatWorker::RtSensorInterpolationMatWorker()
 
 //=============================================================================================================
 
-void RtSensorInterpolationMatWorker::setEvoked(const FiffEvoked& evoked)
+void RtSensorInterpolationMatWorker::setEvoked(const Evoked& evoked)
 {
     std::scoped_lock locker(m_mutex);
     m_evoked = evoked;
@@ -136,7 +136,7 @@ void RtSensorInterpolationMatWorker::setBadChannels(const std::vector<std::strin
 void RtSensorInterpolationMatWorker::computeMapping()
 {
     // ── Snapshot parameters under lock ─────────────────────────────────
-    FiffEvoked evoked;
+    Evoked evoked;
     mne::Transform headToMriTrans;
     bool applySensorTrans;
     bool megOnHead;

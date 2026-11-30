@@ -14,7 +14,7 @@
  * @date     July 2012
  * @brief    Implementation of @ref FiffEvokedSet: read / write of multi-condition ``*-ave.fif'' files and the ave-description parser.
  *
- * Owns one @ref Info and one @ref FiffEvoked per @c FIFFB_EVOKED
+ * Owns one @ref Info and one @ref Evoked per @c FIFFB_EVOKED
  * block. The ave-description structs (@ref RejectionParams,
  * @ref AverageCategory, @ref AverageDescription) feed the batch
  * averaging path.
@@ -73,8 +73,8 @@ FiffEvokedSet::FiffEvokedSet()
 //=============================================================================================================
 
 FiffEvokedSet::FiffEvokedSet(const std::filesystem::path& path,
-                             const std::vector<FiffEvoked::Condition>& conditions,
-                             const FiffEvoked::Baseline& baseline,
+                             const std::vector<Evoked::Condition>& conditions,
+                             const Evoked::Baseline& baseline,
                              bool proj)
 : FiffEvokedSet(read(path, conditions, baseline, proj).value())
 {
@@ -120,7 +120,7 @@ FiffEvokedSet FiffEvokedSet::pick_channels(const StringList& include,
     }
 
     res.evoked.reserve(evoked.size());
-    for (const FiffEvoked& ev : evoked)
+    for (const Evoked& ev : evoked)
         res.evoked.push_back(ev.pick_channels(include, exclude));
 
     return res;
@@ -143,7 +143,7 @@ bool FiffEvokedSet::compensate_to(fiff_int_t to)
         return false;
     }
 
-    for (FiffEvoked& response : evoked) {
+    for (Evoked& response : evoked) {
         response.data = ctf_comp.data.data * response.data;
         response.info.set_current_comp(to);
     }
@@ -172,8 +172,8 @@ bool FiffEvokedSet::find_evoked(const FiffEvokedSet& p_FiffEvokedSet) const
 //=============================================================================================================
 
 Expected<FiffEvokedSet> FiffEvokedSet::read(const std::filesystem::path& path,
-                                            const std::vector<FiffEvoked::Condition>& conditions,
-                                            const FiffEvoked::Baseline& baseline,
+                                            const std::vector<Evoked::Condition>& conditions,
+                                            const Evoked::Baseline& baseline,
                                             bool proj)
 {
     auto file = FiffEvokedFile::open(path);
@@ -181,7 +181,7 @@ Expected<FiffEvokedSet> FiffEvokedSet::read(const std::filesystem::path& path,
         return std::unexpected(file.error());
     }
     std::vector<int> sets;
-    for (const FiffEvoked::Condition& condition : conditions) {
+    for (const Evoked::Condition& condition : conditions) {
         const auto found = file->find(condition, FIFFV_ASPECT_AVERAGE);
         if (!found) {
             return std::unexpected(found.error());
@@ -257,12 +257,12 @@ FiffEvokedSet FiffEvokedSet::computeGrandAverage(const std::vector<FiffEvokedSet
             }
         }
 
-        std::vector<FiffEvoked> picked;
+        std::vector<Evoked> picked;
         picked.reserve(evokedSets.size());
         for (const FiffEvokedSet& eset : evokedSets) {
             picked.push_back(eset.evoked[j].pick_channels(common));
         }
-        FiffEvoked avg = FiffEvoked::combine(picked, FiffEvoked::CombineWeights::Equal);
+        Evoked avg = Evoked::combine(picked, Evoked::CombineWeights::Equal);
         if (avg.empty()) {
             continue;
         }
@@ -383,7 +383,7 @@ FiffEvokedSet FiffEvokedSet::computeAverages(const FiffRawData& raw,
         }
 
         // Compute average
-        FiffEvoked evoked;
+        Evoked evoked;
         evoked.comment = cat.comment;
         evoked.first = minSamp;
         evoked.last = maxSamp;

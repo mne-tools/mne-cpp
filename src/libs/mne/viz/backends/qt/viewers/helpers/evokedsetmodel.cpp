@@ -286,7 +286,7 @@ void EvokedSetModel::updateData()
     m_matData.clear();
     m_lAvrTypes.clear();
 
-    for (const FiffEvoked& evoked : m_pEvokedSet->evoked) {
+    for (const Evoked& evoked : m_pEvokedSet->evoked) {
         m_matData.push_back(m_correction.apply(evoked.data));
         m_pairBaseline = evoked.baseline;
         m_lAvrTypes.push_back(evoked.comment);
@@ -294,7 +294,7 @@ void EvokedSetModel::updateData()
 
     // Update average selection information map. Use old colors if existing.
     std::vector<std::string> slCurrentAvrComments;
-    for (const FiffEvoked& evoked : m_pEvokedSet->evoked) {
+    for (const Evoked& evoked : m_pEvokedSet->evoked) {
         slCurrentAvrComments.push_back(evoked.comment);
     }
 

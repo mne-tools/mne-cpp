@@ -28,9 +28,10 @@
 
 #include <mne/fiff/fiff.h>
 #include <mne/fiff/fiff_raw_data.h>
-#include <mne/fiff/fiff_evoked.h>
+#include <mne/core/evoked.h>
 #include <mne/fiff/fiff_evoked_set.h>
 #include <mne/fiff/fiff_cov.h>
+#include <mne/fiff/fiff_evoked_io.h>
 
 using namespace mne;
 using namespace Eigen;
@@ -467,8 +468,8 @@ private slots:
         if (invOp.nchan == 0)
             QSKIP("Inverse operator build failed");
 
-        FiffEvoked evoked(evkPath.toStdU16String(), 0);
-        FiffEvoked picked = evoked.pick_channels(invOp.noise_cov.names);
+        Evoked evoked = read_evoked(evkPath.toStdU16String(), 0).value();
+        Evoked picked = evoked.pick_channels(invOp.noise_cov.names);
 
         float tmin = picked.times(0);
         float tstep = 1.0f / picked.info.sfreq;
@@ -510,8 +511,8 @@ private slots:
         if (invOp.nchan == 0)
             QSKIP("Inverse operator build failed");
 
-        FiffEvoked evoked(evkPath.toStdU16String(), 0);
-        FiffEvoked picked = evoked.pick_channels(invOp.noise_cov.names);
+        Evoked evoked = read_evoked(evkPath.toStdU16String(), 0).value();
+        Evoked picked = evoked.pick_channels(invOp.noise_cov.names);
 
         float tmin = picked.times(0);
         float tstep = 1.0f / picked.info.sfreq;
@@ -552,8 +553,8 @@ private slots:
         if (invOp.nchan == 0)
             QSKIP("Inverse operator build failed");
 
-        FiffEvoked evoked(evkPath.toStdU16String(), 0);
-        FiffEvoked picked = evoked.pick_channels(invOp.noise_cov.names);
+        Evoked evoked = read_evoked(evkPath.toStdU16String(), 0).value();
+        Evoked picked = evoked.pick_channels(invOp.noise_cov.names);
 
         float tmin = picked.times(0);
         float tstep = 1.0f / picked.info.sfreq;

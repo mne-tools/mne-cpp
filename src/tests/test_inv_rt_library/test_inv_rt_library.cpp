@@ -537,7 +537,7 @@ void TestInvRtLibrary::rtAveraging_averagesTheNewestEpochs()
     }
     // Three epochs, two averaged: the epoch of the stationary sine is samples 50..199 of any block
     QCOMPARE(updates, 3);
-    const FiffEvoked& evoked = averaging.evoked().evoked.front();
+    const Evoked& evoked = averaging.evoked().evoked.front();
     QCOMPARE(evoked.comment, "5");
     QCOMPARE(evoked.nave, 2);
     for (int k = 0; k < 150; ++k)

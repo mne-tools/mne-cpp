@@ -104,7 +104,7 @@ void cancel_ctf_noise(const std::string& path)
     }
 
     // The recording as one response of an evoked data set, compensated as the evoked file above
-    FiffEvoked response;
+    Evoked response;
     response.info = raw.info;
     response.comment = "CTF recording";
     response.nave = 1;
@@ -235,7 +235,7 @@ int main(int argc, char* argv[])
         printf("No forward operator compensator needed.\n");
 
     //Do the projection
-    //this was already performed with the FiffEvoked instantiation
+    //this was already performed with the Evoked instantiation
 
     // The sample data carry no compensation data; a CTF recording does
     cancel_ctf_noise(parser.value(ctfOption).toStdString());

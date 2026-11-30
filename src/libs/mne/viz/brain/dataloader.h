@@ -32,7 +32,7 @@
 
 #include "../viz_global.h"
 #include <mne/core/info.h>
-#include <mne/fiff/fiff_evoked.h>
+#include <mne/core/evoked.h>
 #include <mne/core/transform.h>
 #include <mne/core/dig_point_set.h>
 #include <mne/mne/mne_source_spaces.h>
@@ -177,13 +177,13 @@ public:
                                        mne::Transform& trans);
 
     /**
-     * Load an FiffEvoked from a FIF file.
+     * Load an Evoked from a FIF file.
      *
      * @param[in] evokedPath  Path to the FIF file.
      * @param[in] aveIndex    Set index to load.
-     * @return The loaded FiffEvoked (may be empty on failure).
+     * @return The loaded Evoked (may be empty on failure).
      */
-    static mne::FiffEvoked loadEvoked(const std::filesystem::path& evokedPath, int aveIndex = 0);
+    static mne::Evoked loadEvoked(const std::filesystem::path& evokedPath, int aveIndex = 0);
 
     /**
      * Probe a FIF file for the available evoked data sets.

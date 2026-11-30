@@ -378,7 +378,7 @@ void Averaging::onChangeBaselineActive(bool state)
 
 void Averaging::applyBaseline()
 {
-    m_settings.baseline = m_bBaselineActive ? FiffEvoked::Baseline(m_baseline) : std::nullopt;
+    m_settings.baseline = m_bBaselineActive ? Evoked::Baseline(m_baseline) : std::nullopt;
     m_bSettingsChanged = true;
 }
 

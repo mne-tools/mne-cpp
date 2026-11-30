@@ -27,7 +27,7 @@
 #include <mne/fs/fs_label_utils.h>
 #include <mne/fs/fs_surface.h>
 #include <mne/fiff/fiff_cov.h>
-#include <mne/fiff/fiff_evoked.h>
+#include <mne/core/evoked.h>
 #include <mne/mne/mne_forward_solution.h>
 #include <mne/mne/mne_inverse_operator.h>
 #include <mne/inv/inv_label_time_course.h>
@@ -38,6 +38,7 @@
 #include <mne/inv/sparse/inv_gamma_map.h>
 #include <mne/inv/sparse/inv_mxne.h>
 #include <mne/base/string_utils.h>
+#include <mne/fiff/fiff_evoked_io.h>
 
 //=============================================================================================================
 // QT INCLUDES
@@ -1440,12 +1441,12 @@ bool CorticalSurface::runComputeSourceEstimate(const QString& fwdPath,
         Log::warning("[CorticalSurface] Cannot open evoked file {}", evokedPath.toStdString());
         return false;
     }
-    auto read = FiffEvoked::read(evokedPath.toStdU16String());
+    auto read = read_evoked(evokedPath.toStdU16String());
     if (!read) {
         Log::warning("[CorticalSurface] {}", read.error().what());
         return false;
     }
-    const FiffEvoked& evoked = *read;
+    const Evoked& evoked = *read;
     QGuiApplication::setOverrideCursor(Qt::WaitCursor);
     const float lambda2 = (opts.snr > 0.0) ? static_cast<float>(1.0 / (opts.snr * opts.snr)) : 0.111111f;
 

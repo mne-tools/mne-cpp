@@ -2166,7 +2166,7 @@ private slots:
     // mne_show_fiff — evoked data
     //=========================================================================================================
 
-    void testShowFiffEvoked()
+    void testShowEvoked()
     {
         if (!toolExists("mne_show_fiff"))
             QSKIP("mne_show_fiff not found");

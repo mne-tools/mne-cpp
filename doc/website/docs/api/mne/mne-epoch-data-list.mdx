@@ -28,7 +28,7 @@ const FiffEvents events = FiffEvents::find_events(raw).value(); // rising edges 
 // Epochs of event 1 from -100 to 300 ms, no rejection
 MNEEpochDataList epochs = MNEEpochDataList::readEpochs(raw, events.events, -0.1f, 0.3f, 1, {});
 const MNEEpochData& firstEpoch = *epochs.front();
-FiffEvoked evoked = epochs.average(raw.info, raw.first_samp, raw.last_samp);
+Evoked evoked = epochs.average(raw.info, raw.first_samp, raw.last_samp);
 ```
 
 ```cpp title="src/examples/ex_mne_api/main.cpp"
@@ -92,7 +92,7 @@ Note that no baseline correction performed.
 
 **Returns:**
 
-- *[FiffEvoked](/docs/api/fiff/fiff-evoked)* — Averaged evoked response; aspect_kind is FIFFV_ASPECT_STD_ERR with no data if the list is empty.
+- *[Evoked](/docs/api/fiff/fiff-evoked)* — Averaged evoked response; aspect_kind is FIFFV_ASPECT_STD_ERR with no data if the list is empty.
 
 ---
 
@@ -190,7 +190,7 @@ Checks the givven matrix for artifacts beyond a threshold value.
 
 averageCategories
 
-Multi-category offline averaging. Reads epochs from raw data for multiple event types and returns an [`FiffEvokedSet`](/docs/api/fiff/fiff-evoked-set) with one [`FiffEvoked`](/docs/api/fiff/fiff-evoked) per category. Ported from average.c (MNE-C).
+Multi-category offline averaging. Reads epochs from raw data for multiple event types and returns an [`FiffEvokedSet`](/docs/api/fiff/fiff-evoked-set) with one [`Evoked`](/docs/api/fiff/fiff-evoked) per category. Ported from average.c (MNE-C).
 
 **Parameters:**
 
@@ -223,7 +223,7 @@ Multi-category offline averaging. Reads epochs from raw data for multiple event 
 
 **Returns:**
 
-- *[FiffEvokedSet](/docs/api/fiff/fiff-evoked-set)* — [`FiffEvokedSet`](/docs/api/fiff/fiff-evoked-set) containing one [`FiffEvoked`](/docs/api/fiff/fiff-evoked) per category.
+- *[FiffEvokedSet](/docs/api/fiff/fiff-evoked-set)* — [`FiffEvokedSet`](/docs/api/fiff/fiff-evoked-set) containing one [`Evoked`](/docs/api/fiff/fiff-evoked) per category.
 
 ---
 
@@ -268,7 +268,7 @@ Convenience function: reads epochs, optionally applies baseline correction and a
 
 **Returns:**
 
-- *[FiffEvoked](/docs/api/fiff/fiff-evoked)* — The averaged evoked data.
+- *[Evoked](/docs/api/fiff/fiff-evoked)* — The averaged evoked data.
 
 ---
 
@@ -291,7 +291,7 @@ const FiffEvents events = FiffEvents::find_events(raw).value(); // rising edges 
 // Epochs of event 1 from -100 to 300 ms, no rejection
 MNEEpochDataList epochs = MNEEpochDataList::readEpochs(raw, events.events, -0.1f, 0.3f, 1, {});
 const MNEEpochData& firstEpoch = *epochs.front();
-FiffEvoked evoked = epochs.average(raw.info, raw.first_samp, raw.last_samp);
+Evoked evoked = epochs.average(raw.info, raw.first_samp, raw.last_samp);
 // mne.Epochs(event_id=1, tmin=-0.1, tmax=0.3, baseline=None, proj=False): 6 epochs of 376 x 121, MEG 0113 first sample -7.5857e-15
 ok &= expect(epochs.size() == 6 && firstEpoch.eventSample == 14385 && firstEpoch.epoch.rows() == 376 && firstEpoch.epoch.cols() == 121 && near(firstEpoch.epoch(0, 0), -7.585747577225703e-15, 1e-6) && near(firstEpoch.epoch.topRows(306).norm(), 7.05600718833613e-13, 1e-6),
              "MNEEpochDataList/MNEEpochData: 6 epochs of event 1 match mne.Epochs");
@@ -316,7 +316,7 @@ mne::MNEEpochDataList epochs;
 Average stimulus-locked epochs of a raw FIFF recording into an evoked response, with event selection and EOG rejection.
 
 ````cpp title="src/examples/ex_averaging/main.cpp, line 154"
-FiffEvoked evoked = MNEEpochDataList::computeAverage(raw,
+Evoked evoked = MNEEpochDataList::computeAverage(raw,
                                                      events,
                                                      fTMin,
                                                      fTMax,

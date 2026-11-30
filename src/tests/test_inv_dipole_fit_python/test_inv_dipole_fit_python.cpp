@@ -112,7 +112,7 @@ bool writeSyntheticEvoked(const QString& sourceFile, const QString& outFile, con
     if (source.evoked.empty())
         return false;
 
-    FiffEvoked evoked = source.evoked[0].pick_channels(chNames);
+    Evoked evoked = source.evoked[0].pick_channels(chNames);
     evoked.info.bads.clear();
     if (evoked.info.nchan != data.rows())
         return false;

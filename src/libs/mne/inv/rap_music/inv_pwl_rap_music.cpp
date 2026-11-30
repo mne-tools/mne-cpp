@@ -75,7 +75,7 @@ const char* InvPwlRapMusic::getName() const
 
 //=============================================================================================================
 
-InvSourceEstimate InvPwlRapMusic::calculateInverse(const FiffEvoked& p_fiffEvoked, bool pick_normal)
+InvSourceEstimate InvPwlRapMusic::calculateInverse(const Evoked& p_fiffEvoked, bool pick_normal)
 {
     return InvRapMusic::calculateInverse(p_fiffEvoked, pick_normal);
 }

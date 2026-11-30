@@ -63,7 +63,7 @@ struct AverageCategory;
  *
  * On-disk representation matches @c mne.io.write.write_events output and
  * the @c -eve.fif files consumed by @c mne.read_events; the detection
- * path mirrors @c mne.find_events. Used by @ref FiffEpochs and the
+ * path mirrors @c mne.find_events. Used by @ref Epochs and the
  * batch-averaging path in @ref FiffEvokedSet to drive epoch extraction.
  *
  * @snippet ex_fiff_api/main.cpp fiff_events_usage

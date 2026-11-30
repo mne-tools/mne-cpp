@@ -9,7 +9,7 @@
 #include <mne/core/transform.h>
 #include <mne/fiff/fiff_constants.h>
 #include <mne/fiff/fiff_cov.h>
-#include <mne/fiff/fiff_evoked.h>
+#include <mne/core/evoked.h>
 #include <mne/fiff/fiff_evoked_set.h>
 #include <mne/core/named_matrix.h>
 #include <mne/fiff/fiff_id.h>
@@ -266,11 +266,11 @@ private slots:
     }
 
     //=========================================================================
-    // FiffEvoked - additional coverage
+    // Evoked - additional coverage
     //=========================================================================
     void fiffEvoked_aspectKindToString()
     {
-        FiffEvoked ev;
+        Evoked ev;
         ev.aspect_kind = FIFFV_ASPECT_AVERAGE;
         QString s = QString::fromStdString(ev.aspectKindToString());
         QVERIFY(!s.isEmpty());

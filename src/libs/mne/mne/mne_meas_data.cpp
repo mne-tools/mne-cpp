@@ -30,7 +30,8 @@
 #include <mne/fiff/fiff_types.h>
 #include <mne/core/transform.h>
 #include <mne/core/channel_name.h>
-#include <mne/fiff/fiff_evoked.h>
+#include <mne/core/evoked.h>
+#include <mne/fiff/fiff_evoked_io.h>
 
 //=============================================================================================================
 // STL INCLUDES
@@ -134,18 +135,18 @@ bool MNEMeasData::read_evoked_set(const std::filesystem::path& name,
           */
 {
     /*
-       * Read evoked data via FiffEvoked (no baseline correction, no projection
+       * Read evoked data via Evoked (no baseline correction, no projection
        * — MNEMeasData handles projections separately via MNEProjOp).
        */
-    auto read = FiffEvoked::read(name, set - 1, {}, false);
+    auto read = read_evoked(name, set - 1, {}, false);
     if (!read) {
         mne::Log::critical("{}", read.error().what());
         return false;
     }
-    const FiffEvoked& evoked = *read;
+    const Evoked& evoked = *read;
 
     /*
-       * Extract fields from the FiffEvoked object
+       * Extract fields from the Evoked object
        */
     const int nchan_file = evoked.info.nchan;
     const int nsamp = evoked.last - evoked.first + 1;
@@ -313,7 +314,7 @@ bool MNEMeasData::read_evoked_set(const std::filesystem::path& name,
                 mne::Log::info("\tRead {} compensation data sets from {}\n", target.comp->ncomp, mne::utf8_from_path(name));
         }
         /*
-         * Bad channels — already read by FiffEvoked via FiffStream::read_meas_info()
+         * Bad channels — already read by Evoked via FiffStream::read_meas_info()
          */
         {
             target.badlist = evoked.info.bads;

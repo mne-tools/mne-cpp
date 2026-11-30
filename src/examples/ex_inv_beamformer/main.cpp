@@ -31,7 +31,7 @@
 #include <mne/inv/rap_music/inv_trap_music.h>
 #include <mne/mne/mne_forward_solution.h>
 #include <mne/fiff/fiff_cov.h>
-#include <mne/fiff/fiff_evoked.h>
+#include <mne/core/evoked.h>
 #include <mne/fs/fs_label.h>
 #include <mne/fs/fs_surface.h>
 #include <mne/base/log.h>
@@ -42,6 +42,7 @@
 #include <mne/viz/figures/colormap.h>
 #include <mne/viz/figures/figure_writer.h>
 #include <mne/viz/figures/font_library.h>
+#include <mne/fiff/fiff_evoked_io.h>
 
 //=============================================================================================================
 // QT INCLUDES
@@ -344,7 +345,7 @@ int main(int argc, char* argv[])
     bool ok = true;
 
     // The 305 good MEG channels; the forward names them without the space ("MEG 0113").
-    const FiffEvoked sample((data + "/MEG/sample/sample_audvis-ave.fif").toStdU16String(), 0);
+    const Evoked sample = read_evoked((data + "/MEG/sample/sample_audvis-ave.fif").toStdU16String(), 0).value();
     StringList good;
     for (const std::string& name : sample.info.ch_names) {
         if (name.starts_with("MEG") && !std::ranges::contains(sample.info.bads, name))
@@ -353,7 +354,7 @@ int main(int argc, char* argv[])
     FsLabel v1;
     FsLabel::read((data + "/subjects/sample/label/lh.V1.label").toStdU16String(), v1);
     MNEForwardSolution fwd = MNEForwardSolution(QString(data + "/Result/ref-sample_audvis-meg-eeg-oct-6-fwd.fif").toStdU16String()).pick_regions({v1}).pick_channels(good);
-    FiffEvoked evoked = sample.pick_channels(good);
+    Evoked evoked = sample.pick_channels(good);
     const Info info = evoked.info;
     const FiffCov noiseCov = FiffCov((data + "/MEG/sample/sample_audvis-cov.fif").toStdString()).pick_channels(good).prepare_noise_cov(info, good);
 

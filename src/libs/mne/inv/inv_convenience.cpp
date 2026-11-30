@@ -30,7 +30,7 @@
 #include <mne/mne/mne_inverse_operator.h>
 #include <mne/mne/mne_forward_solution.h>
 #include <mne/mne/mne_source_spaces.h>
-#include <mne/fiff/fiff_evoked.h>
+#include <mne/core/evoked.h>
 #include <mne/fiff/fiff_raw_data.h>
 #include <mne/fiff/fiff_cov.h>
 #include <mne/core/info.h>
@@ -189,12 +189,12 @@ InvSourceEstimate mne::apply_inverse_raw(
 
 //=============================================================================================================
 
-FiffEvoked mne::apply_forward(const MNEForwardSolution& fwd, const InvSourceEstimate& stc, const Info& info)
+Evoked mne::apply_forward(const MNEForwardSolution& fwd, const InvSourceEstimate& stc, const Info& info)
 {
     // Adapted from mne.forward.forward.apply_forward / _apply_forward (MNE-Python, BSD-3-Clause).
     if (fwd.sol.data.size() == 0 || stc.empty()) {
         mne::Log::warning("[apply_forward] Empty forward solution or source estimate.");
-        return FiffEvoked();
+        return Evoked();
     }
     MNEForwardSolution fixed = fwd;
     const int nHemi = fixed.src.size();
@@ -208,7 +208,7 @@ FiffEvoked mne::apply_forward(const MNEForwardSolution& fwd, const InvSourceEsti
     if (nHemi == 0) {
         if (gain.cols() != stc.data.rows()) {
             mne::Log::warning("[apply_forward] Forward columns {} != source estimate rows {}", gain.cols(), stc.data.rows());
-            return FiffEvoked();
+            return Evoked();
         }
         std::iota(columns.begin(), columns.end(), 0);
     } else {
@@ -222,7 +222,7 @@ FiffEvoked mne::apply_forward(const MNEForwardSolution& fwd, const InvSourceEsti
             const auto* hit = std::find(vertno.data(), vertno.data() + vertno.size(), stc.vertices(r));
             if (hit == vertno.data() + vertno.size()) {
                 mne::Log::warning("[apply_forward] Vertex {} is not in the forward solution.", stc.vertices(r));
-                return FiffEvoked();
+                return Evoked();
             }
             columns[r] = offset + static_cast<int>(hit - vertno.data());
         }
@@ -233,7 +233,7 @@ FiffEvoked mne::apply_forward(const MNEForwardSolution& fwd, const InvSourceEsti
     if (fixed.sol.row_names.empty()) {
         if (info.nchan != gain.rows()) {
             mne::Log::warning("[apply_forward] Unnamed forward rows {} != info channels {}", gain.rows(), info.nchan);
-            return FiffEvoked();
+            return Evoked();
         }
         std::iota(sel.begin(), sel.end(), 0);
     }
@@ -241,11 +241,11 @@ FiffEvoked mne::apply_forward(const MNEForwardSolution& fwd, const InvSourceEsti
         sel(c) = static_cast<int>(mne::channel_index(info.ch_names, fixed.sol.row_names[c]));
         if (sel(c) < 0) {
             mne::Log::warning("[apply_forward] Channel {} of the forward is not in the info.", fixed.sol.row_names[c]);
-            return FiffEvoked();
+            return Evoked();
         }
     }
 
-    FiffEvoked evoked;
+    Evoked evoked;
     MatrixXd selected(gain.rows(), std::ssize(columns));
     for (int r = 0; r < std::ssize(columns); ++r)
         selected.col(r) = gain.col(columns[r]);
@@ -262,7 +262,7 @@ FiffEvoked mne::apply_forward(const MNEForwardSolution& fwd, const InvSourceEsti
 //=============================================================================================================
 
 std::pair<VectorXd, VectorXd> mne::estimate_snr(
-    const FiffEvoked& evoked,
+    const Evoked& evoked,
     const MNEInverseOperator& inverse)
 {
     // Adapted from MNE-Python mne.minimum_norm.estimate_snr (BSD-3-Clause), itself after

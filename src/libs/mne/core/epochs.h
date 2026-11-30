@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: BSD-3-Clause
  * Copyright (c) 2026 MNE-CPP Authors
  *
- * @file     fiff_epochs.h
+ * @file     epochs.h
  * @author   Christoph Dinh <christoph.dinh@mne-cpp.org>
  * @since    2.2.1
  * @date     May 2026
@@ -14,15 +14,16 @@
  * rejection are averaged by @ref mne::FiffEvokedSet::computeAverages.
  */
 
-#ifndef FIFF_EPOCHS_H
-#define FIFF_EPOCHS_H
+#ifndef CORE_EPOCHS_H
+#define CORE_EPOCHS_H
 
 //=============================================================================================================
 // INCLUDES
 //=============================================================================================================
 
-#include "fiff_global.h"
-#include "fiff_evoked.h"
+#include "core_global.h"
+#include <mne/base/string_utils.h>
+#include "evoked.h"
 
 //=============================================================================================================
 // EIGEN INCLUDES
@@ -48,13 +49,13 @@ namespace mne
 /**
  * @brief Fixed-length epoching result: the (nepoch × nchan × nsamples) data stack plus the matching @ref Info.
  *
- * Returned by the static epoch-cutting helpers of @ref FiffEpochs.
+ * Returned by the static epoch-cutting helpers of @ref Epochs.
  * Mirrors the @c mne.EpochsArray construction return value in
  * MNE-Python.
  *
  * @snippet ex_fiff_structure/main.cpp fiff_epochs_usage
  */
-struct FIFFSHARED_EXPORT FiffEpochData
+struct CORESHARED_EXPORT EpochData
 {
     Eigen::MatrixXd data; /**< Epoch data (n_channels × n_times_per_epoch). */
     double tmin = 0.0;    /**< Start time of this epoch in seconds. */
@@ -70,7 +71,7 @@ struct FIFFSHARED_EXPORT FiffEpochData
  *
  * @snippet ex_fiff_structure/main.cpp fiff_epochs_usage
  */
-class FIFFSHARED_EXPORT FiffEpochs
+class CORESHARED_EXPORT Epochs
 {
 public:
     //=========================================================================================================
@@ -88,11 +89,11 @@ public:
      *
      * @return List of epoch data structures.
      */
-    static std::vector<FiffEpochData> makeFixedLengthEpochs(const Eigen::MatrixXd& matData,
-                                                            double dSFreq,
-                                                            double dDuration,
-                                                            double dOverlap = 0.0,
-                                                            bool bDropLast = true);
+    static std::vector<EpochData> makeFixedLengthEpochs(const Eigen::MatrixXd& matData,
+                                                        double dSFreq,
+                                                        double dDuration,
+                                                        double dOverlap = 0.0,
+                                                        bool bDropLast = true);
 
     //=========================================================================================================
     /**
@@ -102,24 +103,24 @@ public:
      *
      * @return Combined list of all epochs.
      */
-    static std::vector<FiffEpochData> concatenateEpochs(const std::vector<std::vector<FiffEpochData>>& epochSets);
+    static std::vector<EpochData> concatenateEpochs(const std::vector<std::vector<EpochData>>& epochSets);
 
     //=========================================================================================================
     /**
      * @brief Compute the average (evoked response) across epochs.
      *
      * All epochs must have the same dimensions.
-     * Returns a FiffEvoked with data, nave, times, and aspect_kind populated.
+     * Returns a Evoked with data, nave, times, and aspect_kind populated.
      *
      * @param[in] epochs        List of epochs.
      * @param[in] dSFreq        Sampling frequency in Hz (used to compute times vector).
      * @param[in] comment       Comment string for the evoked (default "Average").
      *
-     * @return FiffEvoked with averaged data and metadata.
+     * @return Evoked with averaged data and metadata.
      */
-    static FiffEvoked averageEpochs(const std::vector<FiffEpochData>& epochs,
-                                    double dSFreq,
-                                    const std::string& comment = "Average");
+    static Evoked averageEpochs(const std::vector<EpochData>& epochs,
+                                double dSFreq,
+                                const std::string& comment = "Average");
 
     //=========================================================================================================
     /**
@@ -132,9 +133,9 @@ public:
      *
      * @return List of data matrices (n_channels × n_times).
      */
-    static std::vector<Eigen::MatrixXd> toMatrixList(const std::vector<FiffEpochData>& epochs);
+    static std::vector<Eigen::MatrixXd> toMatrixList(const std::vector<EpochData>& epochs);
 };
 
 } // namespace mne
 
-#endif // FIFF_EPOCHS_H
+#endif // CORE_EPOCHS_H

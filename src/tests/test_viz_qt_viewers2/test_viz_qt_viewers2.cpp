@@ -1189,7 +1189,7 @@ void TestVizQtViewers2::averagingPanel_controlsAndSettings()
     QVERIFY(pTrials);
     FiffEvokedSet evokedSet;
     for (int i = 0; i < 12; ++i) {
-        FiffEvoked evoked;
+        Evoked evoked;
         evoked.comment = QString::number(i + 1).toStdString();
         evoked.nave = 3 * i;
         evokedSet.evoked.push_back(evoked);
@@ -1910,7 +1910,7 @@ void TestVizQtViewers2::butterflyPanel_drawsAveragesAcrossTheFullWidth()
     auto set = std::make_shared<FiffEvokedSet>();
     set->info = *createBrowserTestInfo();
     set->info.bads.clear();
-    FiffEvoked evoked;
+    Evoked evoked;
     evoked.comment = QStringLiteral("aud").toStdString();
     evoked.baseline = qMakePair(-0.1f, 0.0f);
     evoked.times = Eigen::RowVectorXf::LinSpaced(1200, -0.2f, 0.9992f);
@@ -2075,7 +2075,7 @@ void TestVizQtViewers2::averageLayoutPanel_drawsEachChannelsAverage()
     // A positive step on MEG0111 and a negative one on MEG0113, both from the stimulus onset
     auto set = std::make_shared<FiffEvokedSet>();
     set->info = *createBrowserTestInfo();
-    FiffEvoked evoked;
+    Evoked evoked;
     evoked.comment = QStringLiteral("aud").toStdString();
     evoked.baseline = qMakePair(-0.05f, 0.0f);
     evoked.times = Eigen::RowVectorXf::LinSpaced(120, -0.06f, 0.059f);
@@ -2187,7 +2187,7 @@ void TestVizQtViewers2::evokedSetModel_projectionRolesAndAverageMaps()
     set->info = *createBrowserTestInfo();
     set->info.bads.clear();
     for (const QString& comment : {QStringLiteral("aud"), QStringLiteral("vis")}) {
-        FiffEvoked evoked;
+        Evoked evoked;
         evoked.comment = comment.toStdString();
         evoked.baseline = qMakePair(-0.1f, 0.0f);
         evoked.times = Eigen::RowVectorXf::LinSpaced(30, -0.1f, 0.19f);
@@ -2271,7 +2271,7 @@ void TestVizQtViewers2::evokedSetModel_projectionRolesAndAverageMaps()
     model.toggleFreeze();
     QVERIFY(model.isFreezed());
     model.getAverageColor()->insert_or_assign("vis", Qt::cyan);
-    const FiffEvoked vis = set->evoked.back();
+    const Evoked vis = set->evoked.back();
     set->evoked.pop_back();
     model.setEvokedSet(set);
     QCOMPARE(model.getNumAverages(), 1);

@@ -27,7 +27,7 @@
 //=============================================================================================================
 
 #include "../../viz_global.h"
-#include <mne/fiff/fiff_evoked.h>
+#include <mne/core/evoked.h>
 #include <mne/core/transform.h>
 
 //=============================================================================================================
@@ -127,7 +127,7 @@ public:
      * @param[in] surfaceKey Key of the surface the matrix maps onto; colours are emitted for it.
      * @param[in] mat        Dense mapping matrix.
      */
-    void setMappingMatrix(const std::string& surfaceKey, std::shared_ptr<Eigen::MatrixXf> mat);
+    void setMappingMatrix(const std::string& surfaceKey, const std::shared_ptr<Eigen::MatrixXf>& mat);
 
     //=========================================================================================================
     /**
@@ -220,7 +220,7 @@ public:
      *
      * @param[in] evoked    The evoked dataset.
      */
-    void setEvoked(const mne::FiffEvoked& evoked);
+    void setEvoked(const mne::Evoked& evoked);
 
     //=========================================================================================================
     /**
@@ -315,10 +315,10 @@ public:
 
 private:
     void onNewMegMapping(const std::string& surfaceKey,
-                         std::shared_ptr<Eigen::MatrixXf> mappingMat,
+                         const std::shared_ptr<Eigen::MatrixXf>& mappingMat,
                          const std::vector<int>& pick);
     void onNewEegMapping(const std::string& surfaceKey,
-                         std::shared_ptr<Eigen::MatrixXf> mappingMat,
+                         const std::shared_ptr<Eigen::MatrixXf>& mappingMat,
                          const std::vector<int>& pick);
 
 private:

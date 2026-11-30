@@ -136,7 +136,7 @@ Eigen::MatrixXd createWhitener(const mne::FiffCov& covariance)
     return whitener;
 }
 
-bool whitenButterflyEvoked(mne::FiffEvoked& evoked,
+bool whitenButterflyEvoked(mne::Evoked& evoked,
                            const mne::FiffCov& covariance,
                            const WhiteningSettings& settings)
 {
@@ -167,16 +167,16 @@ bool whitenButterflyEvoked(mne::FiffEvoked& evoked,
     return true;
 }
 
-mne::FiffEvoked buildButterflyEvoked(const mne::FiffEvoked& sourceEvoked,
-                                     const QString& selectionText,
-                                     const mne::FiffCov& covariance,
-                                     const WhiteningSettings& settings,
-                                     bool whiten,
-                                     bool* whiteningApplied)
+mne::Evoked buildButterflyEvoked(const mne::Evoked& sourceEvoked,
+                                 const QString& selectionText,
+                                 const mne::FiffCov& covariance,
+                                 const WhiteningSettings& settings,
+                                 bool whiten,
+                                 bool* whiteningApplied)
 {
     const std::vector<std::string> includeChannels = selectedButterflyChannels(sourceEvoked.info, selectionText);
 
-    mne::FiffEvoked displayEvoked =
+    mne::Evoked displayEvoked =
         sourceEvoked.pick_channels(includeChannels, sourceEvoked.info.bads);
 
     bool didApplyWhitening = false;
@@ -677,14 +677,14 @@ void AverageWindow::refreshPlots()
 
     for (int rowIndex = 0; rowIndex < selectedRows.size(); ++rowIndex) {
         const QModelIndex index = selectedRows.at(rowIndex);
-        const mne::FiffEvoked* sourceEvoked = m_pAverageModel->getEvoked(index.row());
+        const mne::Evoked* sourceEvoked = m_pAverageModel->getEvoked(index.row());
 
         if (!sourceEvoked) {
-            m_layoutDisplayEvokeds.push_back(mne::FiffEvoked());
+            m_layoutDisplayEvokeds.push_back(mne::Evoked());
             continue;
         }
 
-        mne::FiffEvoked displayEvoked(*sourceEvoked);
+        mne::Evoked displayEvoked(*sourceEvoked);
         if (m_whiteningSettings.enableLayout) {
             whitenButterflyEvoked(displayEvoked, m_noiseCovariance, m_whiteningSettings);
         }
@@ -707,7 +707,7 @@ void AverageWindow::refreshPlots()
             }
 
             const QModelIndex index = selectedRows.at(u);
-            const mne::FiffEvoked& displayEvoked = m_layoutDisplayEvokeds.at(u);
+            const mne::Evoked& displayEvoked = m_layoutDisplayEvokeds.at(u);
             if (displayEvoked.empty() || displayEvoked.data.rows() == 0) {
                 continue;
             }
@@ -786,7 +786,7 @@ void AverageWindow::refreshPlots()
     for (int i = 0; i < selectedRows.size(); ++i) {
         QModelIndex index = selectedRows.at(i);
         QString setName = m_pAverageModel->data(m_pAverageModel->index(index.row(), 0), Qt::DisplayRole).toString();
-        const mne::FiffEvoked* sourceEvoked = m_pAverageModel->getEvoked(index.row());
+        const mne::Evoked* sourceEvoked = m_pAverageModel->getEvoked(index.row());
 
         if (!sourceEvoked) {
             continue;
@@ -804,12 +804,12 @@ void AverageWindow::refreshPlots()
             setKind = FIFFV_MEG_CH;
 
         bool whiteningApplied = false;
-        mne::FiffEvoked displayEvoked = buildButterflyEvoked(*sourceEvoked,
-                                                             ui->m_comboBox_channelKind->currentText(),
-                                                             m_noiseCovariance,
-                                                             m_whiteningSettings,
-                                                             m_whiteningSettings.enableButterfly,
-                                                             &whiteningApplied);
+        mne::Evoked displayEvoked = buildButterflyEvoked(*sourceEvoked,
+                                                         ui->m_comboBox_channelKind->currentText(),
+                                                         m_noiseCovariance,
+                                                         m_whiteningSettings,
+                                                         m_whiteningSettings.enableButterfly,
+                                                         &whiteningApplied);
 
         if (displayEvoked.data.rows() == 0 || displayEvoked.data.cols() == 0) {
             continue;
@@ -896,7 +896,7 @@ void AverageWindow::selectLoadedSets()
 
 bool AverageWindow::populateLayoutFromEvoked(const QModelIndexList& selectedRows)
 {
-    const mne::FiffEvoked* firstEvoked = nullptr;
+    const mne::Evoked* firstEvoked = nullptr;
     for (int i = 0; i < selectedRows.size(); ++i) {
         firstEvoked = m_pAverageModel->getEvoked(selectedRows.at(i).row());
         if (firstEvoked && !firstEvoked->empty())

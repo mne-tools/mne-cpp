@@ -207,7 +207,7 @@ QJsonObject SourceEstimationSkill::executeSkill(const WorkflowNode& nodeState)
     const MNEInverseOperator prepInv = invOp->prepare_inverse_operator(nave, lambda2, isDSPM, isSLORETA);
     InvMinimumNorm mnNorm(prepInv, lambda2, method.toStdString());
     // The MatrixXd overload of calculateInverse() requires the inverse operator
-    // to be fully set up first; the FiffEvoked overload does this internally.
+    // to be fully set up first; the Evoked overload does this internally.
     mnNorm.doInverseSetup(nave, /*pick_normal=*/false);
 
     // ── Pick raw channels that match the inverse operator ────────────────────

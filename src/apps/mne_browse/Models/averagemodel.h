@@ -138,7 +138,7 @@ public:
      * @param row the evoked-set row.
      * @return the evoked entry or nullptr when the row is invalid.
      */
-    const FiffEvoked* getEvoked(int row) const;
+    const Evoked* getEvoked(int row) const;
 
     //=========================================================================================================
     /**
@@ -155,7 +155,7 @@ public:
 
 protected:
     bool m_bFileloaded;                              /**< true when a Fiff evoked file is loaded. */
-    std::shared_ptr<FiffEvokedSet> m_pEvokedDataSet; /**< std::vector<FiffEvoked> that holds the evoked data sets which are to be organised and handled by this model. */
+    std::shared_ptr<FiffEvokedSet> m_pEvokedDataSet; /**< std::vector<Evoked> that holds the evoked data sets which are to be organised and handled by this model. */
     QSharedPointer<FiffIO> m_pfiffIO;                /**< FiffIO objects, which holds all the information of the fiff data (excluding the samples!). */
 
     //=========================================================================================================

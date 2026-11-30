@@ -21,10 +21,11 @@
 
 #include <mne/base/json.h>
 #include <mne/core/channel_name.h>
-#include <mne/fiff/fiff_evoked.h>
+#include <mne/core/evoked.h>
 #include <mne/inv/inv_source_estimate.h>
 #include <mne/inv/minimum_norm/inv_minimum_norm.h>
 #include <mne/mne/mne_inverse_operator.h>
+#include <mne/fiff/fiff_evoked_io.h>
 
 //=============================================================================================================
 // QT INCLUDES
@@ -451,9 +452,9 @@ void TestToolInverseOperator::testInverseOperatorMatchesMneC()
     if (!QFile::exists(sample + "sample_audvis-meg-oct-6-meg-inv.fif"))
         QSKIP("The MNE sample data set is not available");
 
-    auto evokedRead = FiffEvoked::read((sample + "sample_audvis-ave.fif").toStdU16String(), 0);
+    auto evokedRead = read_evoked((sample + "sample_audvis-ave.fif").toStdU16String(), 0);
     QVERIFY(evokedRead.has_value());
-    const FiffEvoked& evoked = *evokedRead;
+    const Evoked& evoked = *evokedRead;
 
     const std::vector<std::array<QString, 3>> cases = {
         {"sample_audvis-meg-oct-6-meg-inv.fif", "sample_audvis-meg-oct-6-fwd.fif", "--meg"},

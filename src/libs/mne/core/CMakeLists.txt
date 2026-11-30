@@ -21,6 +21,8 @@ set(SOURCES
     info.cpp
     annotations.cpp
     annotation_event_utils.cpp
+    evoked.cpp
+    epochs.cpp
 )
 
 set(HEADERS
@@ -44,6 +46,8 @@ set(HEADERS
     info.h
     annotations.h
     annotation_event_utils.h
+    evoked.h
+    epochs.h
 )
 
 add_library(${PROJECT_NAME} ${SOURCES} ${HEADERS})

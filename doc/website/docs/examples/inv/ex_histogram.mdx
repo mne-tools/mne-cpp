@@ -49,7 +49,7 @@ The documented classes this example uses most:
 | [`FigureExporter`](../../api/viz-qt/figure-exporter.mdx) | Visualization (Qt) |
 | [`MNEForwardSolution`](../../api/mne/mne-forward-solution.mdx) | MNE Core |
 | [`FiffCov`](../../api/fiff/fiff-cov.mdx) | FIFF I/O |
-| [`FiffEvoked`](../../api/fiff/fiff-evoked.mdx) | FIFF I/O |
+| [`Evoked`](../../api/fiff/fiff-evoked.mdx) | FIFF I/O |
 | [`Info`](../../api/fiff/fiff-info.mdx) | FIFF I/O |
 | [`FsAnnotationSet`](../../api/fs/fs-annotation-set.mdx) | FreeSurfer |
 | [`InvMinimumNorm`](../../api/inv/inv-minimum-norm.mdx) | Inverse |
@@ -93,7 +93,7 @@ The documented classes this example uses most:
 #include <mne/fs/fs_label.h>
 #include <mne/fs/fs_surface.h>
 #include <mne/fs/fs_annotationset.h>
-#include <mne/fiff/fiff_evoked.h>
+#include <mne/core/evoked.h>
 #include <mne/inv/inv_source_estimate.h>
 #include <mne/inv/minimum_norm/inv_minimum_norm.h>
 
@@ -202,7 +202,7 @@ int main(int argc, char* argv[])
 
     // Load data
     // Without a baseline the DC offset of the average dominates the estimate
-    FiffEvoked evoked(parser.value(sampleEvokedFileOption).toStdU16String(), 0, {{-0.2f, 0.0f}});
+    Evoked evoked(parser.value(sampleEvokedFileOption).toStdU16String(), 0, {{-0.2f, 0.0f}});
 
     std::cout << "evoked first " << evoked.first << "; last " << evoked.last << std::endl;
 

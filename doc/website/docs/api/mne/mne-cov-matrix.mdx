@@ -22,7 +22,7 @@ Stores a noise or source covariance matrix in dense (packed lower-triangle), dia
 ```cpp title="src/examples/ex_mne_api/main.cpp"
 // Whiten one time point of the evoked response with the projected noise covariance
 QFile aveFile(data + "/MEG/sample/sample_audvis-ave.fif");
-FiffEvoked ave((data + "/MEG/sample/sample_audvis-ave.fif").toStdU16String(), 0, {}, false);
+Evoked ave((data + "/MEG/sample/sample_audvis-ave.fif").toStdU16String(), 0, {}, false);
 StringList megNames; // the 305 good MEG channels
 for (const std::string& name : ave.info.ch_names) {
     if (name.starts_with("MEG") && !std::ranges::contains(ave.info.bads, name)) {

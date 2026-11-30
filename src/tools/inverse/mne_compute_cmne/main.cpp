@@ -23,7 +23,7 @@
 //=============================================================================================================
 
 #include <mne/fiff/fiff.h>
-#include <mne/fiff/fiff_evoked.h>
+#include <mne/core/evoked.h>
 #include <mne/fiff/fiff_cov.h>
 
 #include <mne/mne/mne_forward_solution.h>
@@ -37,6 +37,7 @@
 #include <mne/base/command_line.h>
 #include <mne/base/log.h>
 #include <mne/base/string_utils.h>
+#include <mne/fiff/fiff_evoked_io.h>
 
 //=============================================================================================================
 // EIGEN INCLUDES
@@ -169,7 +170,7 @@ static int doCompute(const CommandLineParser& parser)
     const int setno = to_int(parser.value("setno")).value_or(0);
     std::print("Reading evoked data: {} (set {})\n", evokedPath, setno);
     std::fflush(stdout);
-    FiffEvoked evoked(path_from_utf8(evokedPath), setno);
+    Evoked evoked = read_evoked(path_from_utf8(evokedPath), setno).value();
     if (evoked.empty()) {
         std::print(stderr, "Error: Failed to read evoked data from {}\n", evokedPath);
         return 1;
@@ -184,7 +185,7 @@ static int doCompute(const CommandLineParser& parser)
     // The evoked file may contain extra channels (STIM, EOG, ECG, …)
     // that are not in the forward solution.  Subset to forward channels.
     const StringList fwdChNames = fwd.sol.row_names;
-    FiffEvoked evokedPicked = evoked.pick_channels(fwdChNames);
+    Evoked evokedPicked = evoked.pick_channels(fwdChNames);
     FiffCov noiseCovPicked = noiseCov.pick_channels(fwdChNames);
 
     const MatrixXd matEvoked = evokedPicked.data;

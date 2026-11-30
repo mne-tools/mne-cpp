@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: BSD-3-Clause
 # Copyright (c) 2026 MNE-CPP Authors
 #   Christoph Dinh <christoph.dinh@mne-cpp.org>
-"""Write the old-style evoked fixture for test_fiff_evoked_python.
+"""Write the old-style evoked fixture for test_core_evoked_python.
 
 Old evoked files carry their own channel information inside the evoked block
 (FIFF_NCHAN, FIFF_SFREQ, FIFF_CH_INFO) and store one FIFF_EPOCH tag per

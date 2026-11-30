@@ -28,7 +28,7 @@
 #include <mne/fiff/fiff.h>
 #include <mne/fiff/fiff_stream.h>
 #include <mne/fiff/fiff_raw_data.h>
-#include <mne/fiff/fiff_evoked.h>
+#include <mne/core/evoked.h>
 #include <mne/fiff/fiff_evoked_set.h>
 #include <mne/fiff/fiff_cov.h>
 #include <mne/core/info.h>
@@ -40,6 +40,7 @@
 #include <mne/core/dig_point.h>
 #include <mne/fiff/fiff_dig_io.h>
 #include <mne/fiff/fiff_info_io.h>
+#include <mne/fiff/fiff_evoked_io.h>
 
 using namespace mne;
 using namespace Eigen;
@@ -228,7 +229,7 @@ void TestFiffIoEvokedInfo::evokedSet_readFromFile()
     QVERIFY(set.info.nchan > 0);
 
     // Verify evoked data dimensions
-    const FiffEvoked& ev = set.evoked.front();
+    const Evoked& ev = set.evoked.front();
     QVERIFY(ev.data.rows() > 0);
     QVERIFY(ev.data.cols() > 0);
     QCOMPARE(ev.data.rows(), (Index)set.info.nchan);
@@ -335,14 +336,14 @@ void TestFiffIoEvokedInfo::evokedSet_grandAverage()
     // sample_audvis-ave.fif read with proj=False.
     FiffEvokedSet set0;
     FiffEvokedSet set1;
-    set0.evoked.push_back(FiffEvoked(avePath().toStdU16String(), 0, {}, false));
-    set1.evoked.push_back(FiffEvoked(avePath().toStdU16String(), 1, {}, false));
+    set0.evoked.push_back(read_evoked(avePath().toStdU16String(), 0, {}, false).value());
+    set1.evoked.push_back(read_evoked(avePath().toStdU16String(), 1, {}, false).value());
     set0.info = set0.evoked.front().info;
     set1.info = set1.evoked.front().info;
 
     const FiffEvokedSet grandAvg = FiffEvokedSet::computeGrandAverage({set0, set1});
     QCOMPARE(grandAvg.evoked.size(), 1);
-    const FiffEvoked& g = grandAvg.evoked.front();
+    const Evoked& g = grandAvg.evoked.front();
     QCOMPARE(g.nave, 2);
     QCOMPARE(g.comment, QString("Grand average (n = 2)"));
     QCOMPARE(g.info.nchan, 374);
@@ -358,26 +359,26 @@ void TestFiffIoEvokedInfo::evoked_combineMatchesMnePython()
     // Reference values produced by mne.combine_evoked([e0, e1], weights) with
     // MNE-Python 1.11, where e0/e1 are conditions 0 and 1 of sample_audvis-ave.fif
     // read with proj=False (nave 55 and 61, bads MEG 2443 and EEG 053 in both).
-    const FiffEvoked e0(avePath().toStdU16String(), 0, {}, false);
-    const FiffEvoked e1(avePath().toStdU16String(), 1, {}, false);
+    const Evoked e0 = read_evoked(avePath().toStdU16String(), 0, {}, false).value();
+    const Evoked e1 = read_evoked(avePath().toStdU16String(), 1, {}, false).value();
     QCOMPARE(e0.nave, 55);
     QCOMPARE(e1.nave, 61);
 
     struct Case
     {
-        FiffEvoked combined;
+        Evoked combined;
         int nave;
         QString comment;
         double d0, d1, norm;
     };
     const QList<Case> cases = {
-        {FiffEvoked::combine({e0, e1}, FiffEvoked::CombineWeights::Nave), 116,
+        {Evoked::combine({e0, e1}, Evoked::CombineWeights::Nave), 116,
          QString::fromUtf8("0.474 × Left Auditory + 0.526 × Right Auditory"),
          -9.4794355164812276e-12, -9.2243206818032336e-06, 11.208676396587776},
-        {FiffEvoked::combine({e0, e1}, FiffEvoked::CombineWeights::Equal), 116,
+        {Evoked::combine({e0, e1}, Evoked::CombineWeights::Equal), 116,
          QString::fromUtf8("0.500 × Left Auditory + 0.500 × Right Auditory"),
          -9.523296577431598e-12, -9.3156511854427821e-06, 11.161421413674288},
-        {FiffEvoked::combine({e0, e1}, Vector2d(1.0, -1.0)), 29,
+        {Evoked::combine({e0, e1}, Vector2d(1.0, -1.0)), 29,
          QString("Left Auditory - Right Auditory"),
          -1.6959610234143224e-12, -3.5314461407291546e-06, 20.796793758029278},
     };
@@ -393,7 +394,7 @@ void TestFiffIoEvokedInfo::evoked_combineMatchesMnePython()
     }
 
     // Mismatched weights are rejected.
-    QVERIFY(FiffEvoked::combine({e0, e1}, VectorXd::Ones(3)).empty());
+    QVERIFY(Evoked::combine({e0, e1}, VectorXd::Ones(3)).empty());
 }
 
 void TestFiffIoEvokedInfo::evokedSet_checkArtifacts()

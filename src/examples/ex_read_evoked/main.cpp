@@ -23,6 +23,7 @@
 #include <mne/base/log.h>
 #include <mne/viz/backends/qt/plots/helpers/figureexporter.h>
 #include <mne/viz/backends/qt/plots/lineplot.h>
+#include <mne/fiff/fiff_evoked_io.h>
 
 //=============================================================================================================
 // QT INCLUDES
@@ -56,7 +57,7 @@ namespace
 {
 
 /** Writes a butterfly plot of the channels of @p evoked of @p kind measured in @p unit, scaled by @p scale. */
-void saveButterfly(const FiffEvoked& evoked, int kind, int unit, double scale, const QString& name, const QString& yLabel, const QColor& color)
+void saveButterfly(const Evoked& evoked, int kind, int unit, double scale, const QString& name, const QString& yLabel, const QColor& color)
 {
     std::vector<double> times(evoked.times.size());
     for (int s = 0; s < std::ssize(times); ++s) {
@@ -112,25 +113,25 @@ int main(int argc, char* argv[])
 
     parser.process(a);
 
-    //generate FiffEvoked object
-    FiffEvoked p_FiffEvoked(parser.value(evokedFileOption).toStdU16String(), parser.value(evokedIdxOption).toInt());
+    //generate Evoked object
+    Evoked p_Evoked = read_evoked(parser.value(evokedFileOption).toStdU16String(), parser.value(evokedIdxOption).toInt()).value();
 
     //Select the head coordinate system
     bool use_ctf_head = parser.isSet(useCTFCompOption);
     mne::Transform meg_trans;
 
     if (use_ctf_head) {
-        if (p_FiffEvoked.info.ctf_head_t.empty())
+        if (p_Evoked.info.ctf_head_t.empty())
             std::cout << "\nNo CTF head transformation available" << std::endl;
         else {
-            meg_trans = p_FiffEvoked.info.dev_ctf_t;
+            meg_trans = p_Evoked.info.dev_ctf_t;
             mne::Transform eeg_trans(meg_trans);
             eeg_trans.invert_transform();
             std::cout << "Employing the CTF/4D head coordinate system\n"
                       << std::endl;
         }
     } else {
-        meg_trans = p_FiffEvoked.info.dev_head_t;
+        meg_trans = p_Evoked.info.dev_head_t;
         mne::Transform eeg_trans;
         std::cout << "Employing the Neuromag head coordinate system\n"
                   << std::endl;
@@ -145,13 +146,13 @@ int main(int argc, char* argv[])
     //N.B. If a nonstandard (in MNE sense) coil def file is used, do
     //ToDo: MATLAB root fct mne_load_coil_def, mne_add_coil_defs needs to be implemented
 
-    std::cout << "Condition '" << p_FiffEvoked.comment << "': " << p_FiffEvoked.nave << " epochs, "
-              << p_FiffEvoked.info.nchan << " channels, " << p_FiffEvoked.times.size() << " samples from "
-              << p_FiffEvoked.times(0) << " s to " << p_FiffEvoked.times(p_FiffEvoked.times.size() - 1) << " s" << std::endl;
+    std::cout << "Condition '" << p_Evoked.comment << "': " << p_Evoked.nave << " epochs, "
+              << p_Evoked.info.nchan << " channels, " << p_Evoked.times.size() << " samples from "
+              << p_Evoked.times(0) << " s to " << p_Evoked.times(p_Evoked.times.size() - 1) << " s" << std::endl;
 
     // Plot a copy corrected over the prestimulus interval, as mne.Evoked.plot shows it
-    FiffEvoked corrected(p_FiffEvoked);
-    QPair<float, float> baseline(p_FiffEvoked.times(0), 0.0f);
+    Evoked corrected(p_Evoked);
+    QPair<float, float> baseline(p_Evoked.times(0), 0.0f);
     corrected.applyBaselineCorrection(baseline);
     saveButterfly(corrected, FIFFV_EEG_CH, FIFF_UNIT_V, 1e6, "eeg", "EEG [µV]", QColor(150, 40, 40, 90));
     saveButterfly(corrected, FIFFV_MEG_CH, FIFF_UNIT_T_M, 1e13, "gradiometers", "Gradiometers [fT/cm]", QColor(30, 60, 110, 70));

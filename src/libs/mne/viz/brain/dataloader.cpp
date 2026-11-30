@@ -27,6 +27,7 @@
 #include <mne/fs/fs_surface.h>
 #include <mne/fiff/fiff_trans_io.h>
 #include <mne/fiff/fiff_dig_io.h>
+#include <mne/fiff/fiff_evoked_io.h>
 
 //=============================================================================================================
 // EIGEN INCLUDES
@@ -325,7 +326,7 @@ bool DataLoader::loadHeadToMriTransform(const std::filesystem::path& transPath,
 
 //=============================================================================================================
 
-FiffEvoked DataLoader::loadEvoked(const std::filesystem::path& evokedPath, int aveIndex)
+Evoked DataLoader::loadEvoked(const std::filesystem::path& evokedPath, int aveIndex)
 {
     std::error_code error;
     if (!std::filesystem::exists(evokedPath, error)) {
@@ -333,7 +334,7 @@ FiffEvoked DataLoader::loadEvoked(const std::filesystem::path& evokedPath, int a
         return {};
     }
 
-    FiffEvoked evoked(evokedPath, aveIndex);
+    Evoked evoked = read_evoked(evokedPath, aveIndex).value();
     if (evoked.empty()) {
         mne::Log::warning("DataLoader: Failed to read evoked data from {}", mne::utf8_from_path(evokedPath));
     }

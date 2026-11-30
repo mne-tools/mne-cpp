@@ -21,7 +21,7 @@
  * directory and block tree on the way in. The high-level methods then
  * trade tag streams for typed objects: @ref mne::FiffStream::read_meas_info "read_meas_info" returns a
  * @ref mne::Info, @c read_raw_data returns a @ref mne::FiffRawData,
- * @ref mne::FiffEvoked::read "FiffEvoked::read" returns a @ref mne::FiffEvoked, @ref mne::FiffStream::read_cov "read_cov" returns a
+ * @ref mne::read_evoked "read_evoked" returns a @ref mne::Evoked, @ref mne::FiffStream::read_cov "read_cov" returns a
  * @ref mne::FiffCov, etc. On the writing side @ref mne::FiffStream::start_writing_raw "start_writing_raw",
  * @ref mne::FiffStream::write_tag "write_tag", @ref mne::FiffStream::write_int "write_int" / @ref mne::FiffStream::write_float "write_float" /
  * @ref mne::FiffStream::write_float_matrix "write_float_matrix", @ref mne::FiffStream::start_block "start_block" / @ref mne::FiffStream::end_block "end_block" and the

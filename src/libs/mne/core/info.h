@@ -25,7 +25,7 @@
  * digitization (@ref mne::DigPoint), and the per-channel calibration vectors.
  *
  * Every higher-level container in mne_fiff (@ref mne::FiffRawData,
- * @ref mne::FiffEvoked, @ref mne::FiffCov, @ref mne::FiffEvokedSet) carries a
+ * @ref mne::Evoked, @ref mne::FiffCov, @ref mne::FiffEvokedSet) carries a
  * @ref mne::Info so that downstream consumers (filtering, source
  * localization, plotting, BIDS export) can interpret the data without
  * re-reading the file.

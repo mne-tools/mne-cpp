@@ -21,7 +21,7 @@
 //=============================================================================================================
 
 #include <mne/fiff/fiff.h>
-#include <mne/fiff/fiff_evoked.h>
+#include <mne/core/evoked.h>
 #include <mne/fiff/fiff_raw_data.h>
 #include <mne/core/channel_name.h>
 #include <mne/core/info.h>
@@ -783,7 +783,7 @@ int main(int argc, char* argv[])
         //-----------------------------------------------------------------------------------------------------
         Log::info("\nReading evoked data file: {}", inName);
 
-        FiffEvoked::Baseline baseline;
+        Evoked::Baseline baseline;
         if (doBaseline) {
             baseline = std::pair(bmin, bmax);
         }
@@ -817,7 +817,7 @@ int main(int argc, char* argv[])
 
         // Process each selected evoked set
         for (int setIdx : setsToProcess) {
-            const FiffEvoked& evoked = evokedSet.evoked[setIdx];
+            const Evoked& evoked = evokedSet.evoked[setIdx];
             const std::string& setComment = evoked.comment;
             const std::string commentTag = sanitizeForFilename(setComment);
 
@@ -827,7 +827,7 @@ int main(int argc, char* argv[])
             Log::info("  nave = {}", curNave);
 
             // Pick channels matching inverse operator
-            FiffEvoked pickedEvoked = evoked.pick_channels(inverseOperator.noise_cov.names);
+            Evoked pickedEvoked = evoked.pick_channels(inverseOperator.noise_cov.names);
             Log::info("  Picked {} channels from evoked data", pickedEvoked.info.nchan);
 
             if (doBaseline) {

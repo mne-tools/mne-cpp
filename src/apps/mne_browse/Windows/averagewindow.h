@@ -324,10 +324,10 @@ private:
     AverageModel* m_pAverageModel;       /**< The QAbstractTable average model being part of the model/view framework of Qt. */
     AverageDelegate* m_pAverageDelegate; /**< The QItemDelegateaverage delegate being part of the model/view framework of Qt. */
 
-    ButterflyScene* m_pButterflyScene;                   /**< The pointer to the butterfly scene. */
-    mne::FiffCov m_noiseCovariance;                      /**< Optional covariance used to whiten butterfly plots. */
-    WhiteningSettings m_whiteningSettings;               /**< Whitening controls shared with the covariance manager. */
-    std::vector<mne::FiffEvoked> m_layoutDisplayEvokeds; /**< Cached display evokeds so layout plots can reference transformed data. */
+    ButterflyScene* m_pButterflyScene;               /**< The pointer to the butterfly scene. */
+    mne::FiffCov m_noiseCovariance;                  /**< Optional covariance used to whiten butterfly plots. */
+    WhiteningSettings m_whiteningSettings;           /**< Whitening controls shared with the covariance manager. */
+    std::vector<mne::Evoked> m_layoutDisplayEvokeds; /**< Cached display evokeds so layout plots can reference transformed data. */
 
 signals:
     //=========================================================================================================

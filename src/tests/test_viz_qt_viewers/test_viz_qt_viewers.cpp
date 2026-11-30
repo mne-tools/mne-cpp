@@ -1190,7 +1190,7 @@ void TestVizQtViewers::averagingPanel_widget()
         auto* trials = panel->customWidget("detectedTrials");
         QVERIFY(trials && trials->isHidden());
         FiffEvokedSet evokedSet;
-        FiffEvoked evoked;
+        Evoked evoked;
         evoked.comment = "3";
         evoked.nave = 12;
         evokedSet.evoked.push_back(evoked);

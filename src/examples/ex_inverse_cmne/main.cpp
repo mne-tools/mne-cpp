@@ -25,13 +25,14 @@
 #include <mne/inv/minimum_norm/inv_cmne_settings.h>
 #include <mne/mne/mne_forward_solution.h>
 #include <mne/fiff/fiff_cov.h>
-#include <mne/fiff/fiff_evoked.h>
+#include <mne/core/evoked.h>
 #include <mne/fs/fs_annotationset.h>
 #include <mne/fs/fs_label.h>
 #include <mne/fs/fs_surfaceset.h>
 
 #include <mne/viz/backends/qt/plots/helpers/figureexporter.h>
 #include <mne/viz/backends/qt/plots/lineplot.h>
+#include <mne/fiff/fiff_evoked_io.h>
 
 //=============================================================================================================
 // QT INCLUDES
@@ -117,7 +118,7 @@ int main(int argc, char* argv[])
                    {"superiortemporal-lh", "transversetemporal-lh", "superiortemporal-rh", "transversetemporal-rh"});
     const MNEForwardSolution fwd = MNEForwardSolution((data + "/Result/ref-sample_audvis-meg-eeg-oct-6-fwd.fif").toStdU16String(), {.force_fixed = true, .surf_ori = true}).pick_regions({auditory.begin(), auditory.end()});
     const FiffCov noiseCov = FiffCov((data + "/MEG/sample/sample_audvis-cov.fif").toStdString()).pick_channels(fwd.sol.row_names);
-    const FiffEvoked evoked = FiffEvoked((data + "/MEG/sample/sample_audvis-ave.fif").toStdU16String(), 0).pick_channels(fwd.sol.row_names); // "Left Auditory"
+    const Evoked evoked = read_evoked((data + "/MEG/sample/sample_audvis-ave.fif").toStdU16String(), 0).value().pick_channels(fwd.sol.row_names); // "Left Auditory"
     const std::vector<VectorXi> vertno = fwd.src.get_vertno();
     const int nLh = static_cast<int>(vertno[0].size());
     VectorXi vertices(nLh + vertno[1].size());

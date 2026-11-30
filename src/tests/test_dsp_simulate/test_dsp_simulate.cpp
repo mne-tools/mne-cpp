@@ -16,7 +16,7 @@
 
 #include <mne/dsp/simulate.h>
 #include <mne/inv/inv_source_estimate.h>
-#include <mne/fiff/fiff_evoked.h>
+#include <mne/core/evoked.h>
 #include <mne/core/info.h>
 #include <mne/fiff/fiff_cov.h>
 #include <mne/core/named_matrix.h>
@@ -210,7 +210,7 @@ private slots:
             info.ch_names.push_back(ch.ch_name);
         }
 
-        FiffEvoked evoked = simulateEvokedNoiseless(fwd, stc, info);
+        Evoked evoked = simulateEvokedNoiseless(fwd, stc, info);
 
         QCOMPARE(evoked.data.rows(), static_cast<Eigen::Index>(nChan));
         QCOMPARE(evoked.data.cols(), static_cast<Eigen::Index>(nTimes));
@@ -245,7 +245,7 @@ private slots:
             info.ch_names.push_back(ch.ch_name);
         }
 
-        FiffEvoked evoked = simulateEvokedNoiseless(fwd, stc, info);
+        Evoked evoked = simulateEvokedNoiseless(fwd, stc, info);
 
         // Row 0 should equal source 0 data
         QVERIFY(std::abs(evoked.data(0, 0) - 1.0) < 1e-10);
@@ -289,7 +289,7 @@ private slots:
         noiseCov.data = MatrixXd::Identity(nChan, nChan) * 1e-24;
         noiseCov.kind = 1;
 
-        FiffEvoked evoked = simulateEvoked(fwd, stc, info, noiseCov, 1, 42);
+        Evoked evoked = simulateEvoked(fwd, stc, info, noiseCov, 1, 42);
 
         // Source is zero, so evoked should be purely noise
         QVERIFY(evoked.data.norm() > 0.0); // noise should be non-zero
@@ -336,7 +336,7 @@ private slots:
         fwd.sol.data = MatrixXd::Zero(nChan, 1);
         const InvSourceEstimate stc(MatrixXd::Zero(1, nTimes), VectorXi::Zero(1), 0.0f, 0.001f);
 
-        const FiffEvoked evoked = simulateEvoked(fwd, stc, info, cov, nave, 7);
+        const Evoked evoked = simulateEvoked(fwd, stc, info, cov, nave, 7);
         QCOMPARE(evoked.data.rows(), Eigen::Index(nChan));
         const MatrixXd empirical = (evoked.data * evoked.data.transpose() / nTimes * nave).cwiseQuotient(scale * scale.transpose());
         QVERIFY2((empirical - expected).cwiseAbs().maxCoeff() < 0.05,
@@ -350,7 +350,7 @@ private slots:
         Info info;
         FiffCov cov;
 
-        FiffEvoked evoked = simulateEvoked(fwd, stc, info, cov);
+        Evoked evoked = simulateEvoked(fwd, stc, info, cov);
         QCOMPARE(evoked.data.size(), static_cast<Eigen::Index>(0));
     }
 

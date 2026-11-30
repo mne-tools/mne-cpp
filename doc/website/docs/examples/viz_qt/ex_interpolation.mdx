@@ -281,7 +281,7 @@ int main(int argc, char* argv[])
     //acquire sensor positions
 
     // Load data
-    FiffEvoked evoked(parser.value(sampleEvokedFileOption).toStdU16String(), 0);
+    Evoked evoked(parser.value(sampleEvokedFileOption).toStdU16String(), 0);
 
     // Build sensor position matrices
     int nEeg = 0, nMeg = 0;

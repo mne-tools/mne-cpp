@@ -55,7 +55,7 @@
 #include <mne/viz/backends/qt/3d/renderable/sliceobject.h>
 #include <mne/viz/backends/qt/3d/renderable/videooverlay.h>
 #include <mne/viz/brain/sensorfieldmapper.h>
-#include <mne/fiff/fiff_evoked.h>
+#include <mne/core/evoked.h>
 #include <mne/fwd/fwd_coil_set.h>
 #include <mne/fwd/fwd_field_map.h>
 #include <mne/viz/backends/qt/plots/helpers/colormap.h>
@@ -73,6 +73,7 @@
 #include <mne/fs/fs_surface.h>
 #include <mne/mne/mne_bem.h>
 #include <mne/fiff/fiff_trans_io.h>
+#include <mne/fiff/fiff_evoked_io.h>
 #include <private/qguiapplication_p.h>
 #include <qpa/qplatformintegration.h>
 
@@ -873,7 +874,7 @@ void TestVizQtBrainview::rtSensorInterpolationMatWorker_basics()
     QCOMPARE(eegCount, 0);
 
     // EEG of the sample data onto a small scalp patch: one mapping row per vertex, one column per picked EEG channel
-    const mne::FiffEvoked evoked((QCoreApplication::applicationDirPath() + QStringLiteral("/../resources/data/mne-cpp-test-data/MEG/sample/sample_audvis-ave.fif")).toStdU16String(), 0);
+    const mne::Evoked evoked = read_evoked((QCoreApplication::applicationDirPath() + QStringLiteral("/../resources/data/mne-cpp-test-data/MEG/sample/sample_audvis-ave.fif")).toStdU16String(), 0).value();
     QVERIFY(!evoked.empty());
     Eigen::MatrixX3f scalp(6, 3);
     scalp << 0.09f, 0.0f, 0.04f, -0.09f, 0.0f, 0.04f, 0.0f, 0.09f, 0.04f, 0.0f, -0.09f, 0.04f, 0.0f, 0.0f, 0.13f, 0.05f, 0.05f, 0.1f;
@@ -1054,7 +1055,7 @@ void TestVizQtBrainview::rtSensorStreamManager_basics()
     QVERIFY(!manager.isStreaming());
 
     // EEG of the sample data mapped onto a small scalp surface
-    mapper.setEvoked(mne::FiffEvoked((QCoreApplication::applicationDirPath() + QStringLiteral("/../resources/data/mne-cpp-test-data/MEG/sample/sample_audvis-ave.fif")).toStdU16String(), 0));
+    mapper.setEvoked(read_evoked((QCoreApplication::applicationDirPath() + QStringLiteral("/../resources/data/mne-cpp-test-data/MEG/sample/sample_audvis-ave.fif")).toStdU16String(), 0).value());
     Eigen::MatrixX3f rr(6, 3);
     rr << 0.09f, 0.0f, 0.04f, -0.09f, 0.0f, 0.04f, 0.0f, 0.09f, 0.04f, 0.0f, -0.09f, 0.04f, 0.0f, 0.0f, 0.13f, 0.05f, 0.05f, 0.1f;
     Eigen::MatrixX3i tris(4, 3);

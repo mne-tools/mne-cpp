@@ -51,10 +51,11 @@
 #include <mne/mne/mne_forward_solution.h>
 #include <mne/mne/mne_inverse_operator.h>
 #include <mne/fiff/fiff_cov.h>
-#include <mne/fiff/fiff_evoked.h>
+#include <mne/core/evoked.h>
 #include <mne/core/channel_name.h>
 #include <mne/fiff/fiff_raw_data.h>
 #include <mne/fs/fs_label.h>
+#include <mne/fiff/fiff_evoked_io.h>
 
 //=============================================================================================================
 // QT INCLUDES
@@ -94,7 +95,7 @@ private:
     MNEInverseOperator m_loose;
     MNEInverseOperator m_fixed;
     MNEForwardSolution m_freeFwd;
-    FiffEvoked m_evoked;
+    Evoked m_evoked;
     Info m_info;
     FiffCov m_cov;
     FsLabel m_v1;
@@ -143,7 +144,7 @@ void TestInvEloretaPython::initTestCase()
 
     const FiffCov cov(data("MEG/sample/sample_audvis-cov.fif").toStdString());
     m_cov = cov;
-    const FiffEvoked evoked(data("MEG/sample/sample_audvis-ave.fif").toStdU16String(), 0);
+    const Evoked evoked = read_evoked(data("MEG/sample/sample_audvis-ave.fif").toStdU16String(), 0).value();
     m_nave = evoked.nave;
     m_info = evoked.info;
     m_evoked = evoked;
@@ -300,7 +301,7 @@ void TestInvEloretaPython::estimateSnr_matchesPython()
     QFETCH(double, est400);
     QFETCH(int, zeros);
 
-    FiffEvoked evoked = m_evoked;
+    Evoked evoked = m_evoked;
     if (amplitude > 0.0) {
         const VectorXd g = m_freeFwd.sol.data.col(32);
         const RowVectorXd ramp = RowVectorXd::LinSpaced(evoked.data.cols(), 1.0, static_cast<double>(evoked.data.cols())) * amplitude;
@@ -363,7 +364,7 @@ void TestInvEloretaPython::mneData_matchesPython()
     QFETCH(double, lambda2_400);
     QFETCH(int, hundreds);
 
-    FiffEvoked evoked = m_evoked;
+    Evoked evoked = m_evoked;
     if (amplitude > 0.0) {
         const VectorXd g = m_freeFwd.sol.data.col(32);
         const RowVectorXd ramp = RowVectorXd::LinSpaced(evoked.data.cols(), 1.0, static_cast<double>(evoked.data.cols())) * amplitude;

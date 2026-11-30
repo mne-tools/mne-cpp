@@ -16,7 +16,7 @@
  * @ref mne::MNEEpochDataList is the C++ counterpart of MNE-Python's
  * @c mne.Epochs: a vector of trials cut from a continuous raw recording
  * with common pre/post-stimulus boundaries, optional artifact rejection
- * and convenience helpers to average into a @ref mne::FiffEvoked or
+ * and convenience helpers to average into a @ref mne::Evoked or
  * to dump back to FIFF.
  */
 
@@ -30,7 +30,7 @@
 #include "mne_global.h"
 #include "mne_epoch_data.h"
 #include <mne/fiff/fiff_types.h>
-#include <mne/fiff/fiff_evoked.h>
+#include <mne/core/evoked.h>
 #include <mne/fiff/fiff_raw_data.h>
 
 //=============================================================================================================
@@ -123,11 +123,11 @@ public:
      *
      * @return Averaged evoked response; aspect_kind is FIFFV_ASPECT_STD_ERR with no data if the list is empty.
      */
-    mne::FiffEvoked average(const mne::Info& p_info,
-                            mne::fiff_int_t first,
-                            mne::fiff_int_t last,
-                            Eigen::VectorXi sel = mne::defaultVectorXi,
-                            bool proj = false) const;
+    mne::Evoked average(const mne::Info& p_info,
+                        mne::fiff_int_t first,
+                        mne::fiff_int_t last,
+                        Eigen::VectorXi sel = mne::defaultVectorXi,
+                        bool proj = false) const;
 
     //=========================================================================================================
     /**
@@ -172,7 +172,7 @@ public:
      * averageCategories
      *
      * Multi-category offline averaging. Reads epochs from raw data for multiple event types
-     * and returns an FiffEvokedSet with one FiffEvoked per category.
+     * and returns an FiffEvokedSet with one Evoked per category.
      * Ported from average.c (MNE-C).
      *
      * @param[in] raw           The raw data.
@@ -185,7 +185,7 @@ public:
      * @param[in] baseline      Baseline interval [from, to] in seconds. If from==to, no baseline correction.
      * @param[in] proj          Apply SSP projection vectors (optional, default = false).
      *
-     * @return FiffEvokedSet containing one FiffEvoked per category.
+     * @return FiffEvokedSet containing one Evoked per category.
      */
     static mne::FiffEvokedSet averageCategories(const mne::FiffRawData& raw,
                                                 const Eigen::MatrixXi& events,
@@ -216,17 +216,17 @@ public:
      *
      * @return The averaged evoked data.
      */
-    static mne::FiffEvoked computeAverage(const mne::FiffRawData& raw,
-                                          const Eigen::MatrixXi& matEvents,
-                                          float fTMinS,
-                                          float fTMaxS,
-                                          std::int32_t eventType,
-                                          bool bApplyBaseline,
-                                          float fTBaselineFromS,
-                                          float fTBaselineToS,
-                                          const std::map<std::string, double>& mapReject,
-                                          const mne::StringList& lExcludeChs = {},
-                                          const Eigen::RowVectorXi& vecPicks = Eigen::RowVectorXi());
+    static mne::Evoked computeAverage(const mne::FiffRawData& raw,
+                                      const Eigen::MatrixXi& matEvents,
+                                      float fTMinS,
+                                      float fTMaxS,
+                                      std::int32_t eventType,
+                                      bool bApplyBaseline,
+                                      float fTBaselineFromS,
+                                      float fTBaselineToS,
+                                      const std::map<std::string, double>& mapReject,
+                                      const mne::StringList& lExcludeChs = {},
+                                      const Eigen::RowVectorXi& vecPicks = Eigen::RowVectorXi());
 
 private:
     //=========================================================================================================

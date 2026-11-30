@@ -28,7 +28,7 @@
 #include <mne/core/info.h>
 #include <mne/fiff/fiff_cov.h>
 #include <mne/fiff/fiff_raw_data.h>
-#include <mne/fiff/fiff_evoked.h>
+#include <mne/core/evoked.h>
 #include <mne/fiff/fiff_evoked_set.h>
 #include <mne/fiff/fiff_constants.h>
 #include <mne/core/transform.h>
@@ -800,7 +800,7 @@ private slots:
         QVERIFY(epochList.size() >= 3);
 
         // Average
-        FiffEvoked evoked = epochList.average(raw.info, 0, epochSamples - 1);
+        Evoked evoked = epochList.average(raw.info, 0, epochSamples - 1);
         QVERIFY(evoked.data.rows() > 0);
         QVERIFY(evoked.data.cols() > 0);
     }

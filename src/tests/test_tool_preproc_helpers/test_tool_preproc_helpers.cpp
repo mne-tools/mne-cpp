@@ -747,8 +747,8 @@ void compareAverages(const QString& actualPath, const QString& expectedPath, flo
     QVERIFY(expected);
     QCOMPARE(actual->evoked.size(), expected->evoked.size());
     for (std::size_t k = 0; k < expected->evoked.size(); ++k) {
-        const FiffEvoked& a = actual->evoked[k];
-        const FiffEvoked& e = expected->evoked[k];
+        const Evoked& a = actual->evoked[k];
+        const Evoked& e = expected->evoked[k];
         QCOMPARE(a.comment, e.comment);
         QCOMPARE(a.nave, e.nave);
         QCOMPARE(a.first, e.first);

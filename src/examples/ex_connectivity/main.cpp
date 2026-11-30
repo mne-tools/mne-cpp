@@ -369,9 +369,9 @@ int main(int argc, char* argv[])
     data.applyBaselineCorrection(pair);
 
     // Average epochs. Do not use SSPs.
-    FiffEvoked evoked = data.average(raw.info,
-                                     fTMin,
-                                     fTMax);
+    Evoked evoked = data.average(raw.info,
+                                 fTMin,
+                                 fTMax);
 
     InvSourceEstimate sourceEstimateEvoked;
     VectorXi vDataIndices;

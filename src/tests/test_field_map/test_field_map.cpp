@@ -30,7 +30,7 @@
 #include <mne/fwd/fwd_field_map.h>
 #include <mne/base/string_utils.h>
 #include <mne/fiff/fiff.h>
-#include <mne/fiff/fiff_evoked.h>
+#include <mne/core/evoked.h>
 #include <mne/fiff/fiff_evoked_set.h>
 #include <mne/core/transform.h>
 #include <mne/fwd/fwd_coil_set.h>
@@ -260,7 +260,7 @@ private:
 
     // ── Data ──────────────────────────────────────────────────────────
     FiffEvokedSet m_evokedSet;
-    FiffEvoked m_evoked;
+    Evoked m_evoked;
 
     // Head surface (in head coordinates)
     MatrixX3f m_surfVerts;
@@ -709,7 +709,7 @@ void TestFieldMap::testMultiEvokedMegMapping()
                  qPrintable(QString("Condition %1 out of range (%2 available)")
                                 .arg(ci)
                                 .arg(m_evokedSet.evoked.size())));
-        const FiffEvoked& evoked = m_evokedSet.evoked[ci];
+        const Evoked& evoked = m_evokedSet.evoked[ci];
         Log::debug("  C++ evoked: {} channels: {} times: {}", evoked.comment, evoked.info.chs.size(), evoked.data.cols());
 
         // Build channel pick indices matching Python's channel order
@@ -850,7 +850,7 @@ void TestFieldMap::testMultiEvokedEegMapping()
         QVERIFY2(pyEegDataPeak.size() > 0,
                  qPrintable(QString("Failed to load EEG data for condition %1").arg(ci)));
 
-        const FiffEvoked& evoked = m_evokedSet.evoked[ci];
+        const Evoked& evoked = m_evokedSet.evoked[ci];
 
         // Build EEG channel pick indices
         QVector<int> eegPick;
@@ -1089,7 +1089,7 @@ void TestFieldMap::testHelmetFieldMap()
     {
         // Apply baseline correction to a copy of the C++ evoked data
         // (matching SensorFieldMapper::setEvoked behavior)
-        FiffEvoked baselinedEvoked = m_evoked;
+        Evoked baselinedEvoked = m_evoked;
         float tmin = baselinedEvoked.times.size() > 0
             ? baselinedEvoked.times(0)
             : 0.0f;

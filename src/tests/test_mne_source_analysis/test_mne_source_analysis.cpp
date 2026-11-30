@@ -21,7 +21,7 @@
 
 #include <mne/fiff/fiff.h>
 #include <mne/fiff/fiff_cov.h>
-#include <mne/fiff/fiff_evoked.h>
+#include <mne/core/evoked.h>
 #include <mne/fiff/fiff_evoked_set.h>
 #include <mne/core/info.h>
 #include <mne/fiff/fiff_raw_data.h>
@@ -103,7 +103,7 @@ private slots:
         FiffEvokedSet evokedSet(m_sEvokedFile.toStdU16String(), {}, {{-0.2f, 0.0f}});
 
         QVERIFY(!evokedSet.evoked.empty());
-        FiffEvoked& evoked = evokedSet.evoked[0];
+        Evoked& evoked = evokedSet.evoked[0];
         QString kind = QString::fromStdString(evoked.aspectKindToString());
         QVERIFY(!kind.isEmpty());
         QVERIFY(!evoked.empty());
@@ -120,7 +120,7 @@ private slots:
         StringList include;
         include.push_back("MEG 0111");
         include.push_back("MEG 0121");
-        FiffEvoked picked = evokedSet.evoked[0].pick_channels(include, {});
+        Evoked picked = evokedSet.evoked[0].pick_channels(include, {});
         QCOMPARE(picked.ch_names().size(), 2);
     }
 

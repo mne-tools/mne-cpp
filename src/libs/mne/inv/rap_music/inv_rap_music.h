@@ -34,7 +34,7 @@
 
 #include "../inv_global.h"
 #include "inv_dipole.h"
-#include <mne/fiff/fiff_evoked.h>
+#include <mne/core/evoked.h>
 #include <mne/mne/mne_forward_solution.h>
 #include <mne/inv/inv_source_estimate.h>
 #include <time.h>
@@ -147,7 +147,7 @@ public:
      */
     bool init(mne::MNEForwardSolution& p_pFwd, bool p_bSparsed = false, int p_iN = 2, double p_dThr = 0.5);
 
-    virtual InvSourceEstimate calculateInverse(const mne::FiffEvoked& p_fiffEvoked, bool pick_normal = false);
+    virtual InvSourceEstimate calculateInverse(const mne::Evoked& p_fiffEvoked, bool pick_normal = false);
 
     virtual InvSourceEstimate calculateInverse(const Eigen::MatrixXd& data, float tmin, float tstep, bool pick_normal = false) const;
 

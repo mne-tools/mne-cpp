@@ -366,7 +366,7 @@ void TestMneScanPlugins::rtClustMneLocalizesTheSources()
     connect(block.data(), &Measurement::notify, inputs[0].data(), [input = inputs[0].data(), &block]() { emit input->notify(block); }, Qt::DirectConnection);
     // An average of four trials of stimulus type 3, the plugin's default
     FiffEvokedSet averages;
-    FiffEvoked average;
+    Evoked average;
     average.info = *m_info;
     average.data = m_data.leftCols(200);
     average.nave = 4;
@@ -464,7 +464,7 @@ void TestMneScanPlugins::averagesTheStimulusEvents()
     // Defaults: STI014, -100..400 ms around each trigger
     const int pre = static_cast<int>(0.1f * m_info->sfreq);
     const int post = static_cast<int>(0.4f * m_info->sfreq);
-    for (const FiffEvoked& average : set.evoked) {
+    for (const Evoked& average : set.evoked) {
         QCOMPARE(average.data.rows(), m_info->nchan);
         QCOMPARE(average.data.cols(), pre + post);
         QVERIFY(average.nave >= 1);

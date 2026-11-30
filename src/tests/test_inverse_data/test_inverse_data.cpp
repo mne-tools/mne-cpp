@@ -24,7 +24,7 @@
 #include <mne/fiff/fiff.h>
 #include <mne/fiff/fiff_stream.h>
 #include <mne/fiff/fiff_raw_data.h>
-#include <mne/fiff/fiff_evoked.h>
+#include <mne/core/evoked.h>
 #include <mne/fiff/fiff_evoked_set.h>
 #include <mne/fiff/fiff_cov.h>
 #include <mne/core/info.h>
@@ -44,6 +44,7 @@
 #include <mne/inv/hpi/inv_hpi_model_parameters.h>
 #include <mne/inv/hpi/inv_sensor_set.h>
 #include <mne/inv/hpi/inv_signal_model.h>
+#include <mne/fiff/fiff_evoked_io.h>
 
 using namespace mne;
 using namespace Eigen;
@@ -412,11 +413,11 @@ private slots:
         if (!evkFile.exists())
             QSKIP("Evoked file not found");
 
-        FiffEvoked evoked(evkPath.toStdU16String(), 0);
+        Evoked evoked = read_evoked(evkPath.toStdU16String(), 0).value();
         QVERIFY(evoked.data.rows() > 0);
 
         // Pick channels matching the inverse operator's noise covariance
-        FiffEvoked pickedEvoked = evoked.pick_channels(invOp.noise_cov.names);
+        Evoked pickedEvoked = evoked.pick_channels(invOp.noise_cov.names);
         QVERIFY(pickedEvoked.data.rows() > 0);
 
         float tmin = pickedEvoked.times(0);
@@ -452,8 +453,8 @@ private slots:
         if (!evkFile.exists())
             QSKIP("Evoked file not found");
 
-        FiffEvoked evoked(evkPath.toStdU16String(), 0);
-        FiffEvoked pickedEvoked = evoked.pick_channels(invOp.noise_cov.names);
+        Evoked evoked = read_evoked(evkPath.toStdU16String(), 0).value();
+        Evoked pickedEvoked = evoked.pick_channels(invOp.noise_cov.names);
 
         float tmin = pickedEvoked.times(0);
         float tstep = 1.0f / pickedEvoked.info.sfreq;
@@ -487,8 +488,8 @@ private slots:
         if (!evkFile.exists())
             QSKIP("Evoked file not found");
 
-        FiffEvoked evoked(evkPath.toStdU16String(), 0);
-        FiffEvoked pickedEvoked = evoked.pick_channels(invOp.noise_cov.names);
+        Evoked evoked = read_evoked(evkPath.toStdU16String(), 0).value();
+        Evoked pickedEvoked = evoked.pick_channels(invOp.noise_cov.names);
 
         float tmin = pickedEvoked.times(0);
         float tstep = 1.0f / pickedEvoked.info.sfreq;
@@ -551,8 +552,8 @@ private slots:
         if (!evkFile.exists())
             QSKIP("Evoked file not found");
 
-        FiffEvoked evoked(evkPath.toStdU16String(), 0);
-        FiffEvoked pickedEvoked = evoked.pick_channels(invOp.noise_cov.names);
+        Evoked evoked = read_evoked(evkPath.toStdU16String(), 0).value();
+        Evoked pickedEvoked = evoked.pick_channels(invOp.noise_cov.names);
 
         float tmin = pickedEvoked.times(0);
         float tstep = 1.0f / pickedEvoked.info.sfreq;
@@ -718,7 +719,7 @@ private slots:
         Log::debug("Number of evoked conditions: {}", evokedSet.evoked.size());
 
         for (int i = 0; i < std::ssize(evokedSet.evoked); ++i) {
-            FiffEvoked& evk = evokedSet.evoked[i];
+            Evoked& evk = evokedSet.evoked[i];
             QVERIFY(evk.data.rows() > 0);
             QVERIFY(evk.data.cols() > 0);
             QVERIFY(evk.times.size() > 0);

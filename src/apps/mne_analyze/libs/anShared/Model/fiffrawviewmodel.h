@@ -485,9 +485,9 @@ public:
 
     //=========================================================================================================
     /**
-     * Returns the member FiffIO, containing a list of FiffRawData and FiffEvoked
+     * Returns the member FiffIO, containing a list of FiffRawData and Evoked
      *
-     * @return m_pFiffIO, member varaible saving the FiffRawData and FiffEvoked parameters.
+     * @return m_pFiffIO, member varaible saving the FiffRawData and Evoked parameters.
      */
     QSharedPointer<mne::FiffIO> getFiffIO() const;
 

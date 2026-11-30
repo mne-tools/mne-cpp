@@ -25,7 +25,7 @@
 #include <mne/fiff/fiff_cov.h>
 #include <mne/fiff/fiff_events.h>
 #include <mne/core/projection.h>
-#include <mne/fiff/fiff_evoked.h>
+#include <mne/core/evoked.h>
 #include <mne/fiff/fiff_evoked_set.h>
 #include <mne/fiff/fiff_raw_data.h>
 #include <mne/fiff/fiff_stream.h>
@@ -76,6 +76,7 @@
 #include <mne/viz/figures/font_text_metrics.h>
 #include <mne/viz/figures/line_chart.h>
 #include <mne/fiff/fiff_trans_io.h>
+#include <mne/fiff/fiff_evoked_io.h>
 
 //=============================================================================================================
 // QT INCLUDES
@@ -412,7 +413,7 @@ int main(int argc, char* argv[])
     // Epochs of event 1 from -100 to 300 ms, no rejection
     MNEEpochDataList epochs = MNEEpochDataList::readEpochs(raw, events.events, -0.1f, 0.3f, 1, {});
     const MNEEpochData& firstEpoch = *epochs.front();
-    FiffEvoked evoked = epochs.average(raw.info, raw.first_samp, raw.last_samp);
+    Evoked evoked = epochs.average(raw.info, raw.first_samp, raw.last_samp);
     //! [mne_epoch_data_list_usage]
     // mne.Epochs(event_id=1, tmin=-0.1, tmax=0.3, baseline=None, proj=False): 6 epochs of 376 x 121, MEG 0113 first sample -7.5857e-15
     ok &= expect(epochs.size() == 6 && firstEpoch.eventSample == 14385 && firstEpoch.epoch.rows() == 376 && firstEpoch.epoch.cols() == 121 && near(firstEpoch.epoch(0, 0), -7.585747577225703e-15, 1e-6) && near(firstEpoch.epoch.topRows(306).norm(), 7.05600718833613e-13, 1e-6),
@@ -485,7 +486,7 @@ int main(int argc, char* argv[])
     //! [mne_cov_matrix_usage]
     // Whiten one time point of the evoked response with the projected noise covariance
     QFile aveFile(data + "/MEG/sample/sample_audvis-ave.fif");
-    FiffEvoked ave((data + "/MEG/sample/sample_audvis-ave.fif").toStdU16String(), 0, {}, false);
+    Evoked ave = read_evoked((data + "/MEG/sample/sample_audvis-ave.fif").toStdU16String(), 0, {}, false).value();
     StringList megNames; // the 305 good MEG channels
     for (const std::string& name : ave.info.ch_names) {
         if (name.starts_with("MEG") && !std::ranges::contains(ave.info.bads, name)) {

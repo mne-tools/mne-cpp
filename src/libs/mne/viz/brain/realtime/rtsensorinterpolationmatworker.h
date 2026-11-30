@@ -25,7 +25,7 @@
 //=============================================================================================================
 
 #include "../../viz_global.h"
-#include <mne/fiff/fiff_evoked.h>
+#include <mne/core/evoked.h>
 #include <mne/core/transform.h>
 
 //=============================================================================================================
@@ -85,7 +85,7 @@ public:
      *
      * @param[in] evoked    The evoked dataset.
      */
-    void setEvoked(const mne::FiffEvoked& evoked);
+    void setEvoked(const mne::Evoked& evoked);
 
     //=========================================================================================================
     /**
@@ -168,7 +168,7 @@ public:
 private:
     mutable std::mutex m_mutex; /**< Protects all data members. */
 
-    mne::FiffEvoked m_evoked; /**< Evoked data with channel info. */
+    mne::Evoked m_evoked;     /**< Evoked data with channel info. */
     bool m_hasEvoked = false; /**< Whether evoked data has been set. */
 
     mne::Transform m_headToMriTrans; /**< Head-to-MRI transform. */

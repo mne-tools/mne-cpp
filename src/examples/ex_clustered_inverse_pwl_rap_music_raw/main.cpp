@@ -24,7 +24,7 @@
 #include <mne/fs/fs_surface.h>
 #include <mne/fs/fs_surfaceset.h>
 #include <mne/fs/fs_annotationset.h>
-#include <mne/fiff/fiff_evoked.h>
+#include <mne/core/evoked.h>
 #include <mne/fiff/fiff.h>
 #include <mne/mne/mne.h>
 #include <mne/mne/mne_epoch_data_list.h>
@@ -668,10 +668,10 @@ int main(int argc, char* argv[])
     std::cout << "Select following epochs to average:\n"
               << vecSel << std::endl;
 
-    FiffEvoked evoked = data.average(raw.info, tmin * raw.info.sfreq, floor(tmax * raw.info.sfreq + 0.5), vecSel);
+    Evoked evoked = data.average(raw.info, tmin * raw.info.sfreq, floor(tmax * raw.info.sfreq + 0.5), vecSel);
 
     StringList ch_sel_names = t_Fwd.info.ch_names;
-    FiffEvoked pickedEvoked = evoked.pick_channels(ch_sel_names);
+    Evoked pickedEvoked = evoked.pick_channels(ch_sel_names);
 
     //########################################################################################
     // RAP MUSIC Source Estimate

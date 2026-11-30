@@ -359,7 +359,7 @@ private slots:
 
         // Average epochs
         if (epochList.size() >= 2) {
-            FiffEvoked evoked = epochList.average(raw.info, 0, epochSamples - 1);
+            Evoked evoked = epochList.average(raw.info, 0, epochSamples - 1);
             QVERIFY(evoked.data.rows() > 0);
             QVERIFY(evoked.data.cols() > 0);
         }

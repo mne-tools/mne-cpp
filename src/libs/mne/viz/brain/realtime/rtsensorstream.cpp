@@ -96,7 +96,7 @@ void RtSensorStream::addData(const Eigen::VectorXf& data)
 
 //=============================================================================================================
 
-void RtSensorStream::setMappingMatrix(const std::string& surfaceKey, std::shared_ptr<Eigen::MatrixXf> mat)
+void RtSensorStream::setMappingMatrix(const std::string& surfaceKey, const std::shared_ptr<Eigen::MatrixXf>& mat)
 {
     if (m_pWorker) {
         m_pWorker->setMappingMatrix(surfaceKey, mat);
@@ -205,7 +205,7 @@ void RtSensorStream::setStreamSmoothedData(bool bStreamSmoothedData)
 // ── On-the-fly interpolation matrix computation ────────────────────────
 //=============================================================================================================
 
-void RtSensorStream::setEvoked(const mne::FiffEvoked& evoked)
+void RtSensorStream::setEvoked(const mne::Evoked& evoked)
 {
     if (m_pInterpWorker) {
         m_pInterpWorker->setEvoked(evoked);
@@ -278,7 +278,7 @@ void RtSensorStream::recomputeMapping()
 //=============================================================================================================
 
 void RtSensorStream::onNewMegMapping(const std::string& surfaceKey,
-                                     std::shared_ptr<Eigen::MatrixXf> mappingMat,
+                                     const std::shared_ptr<Eigen::MatrixXf>& mappingMat,
                                      const std::vector<int>& pick)
 {
     // Auto-forward the new matrix to the data worker
@@ -297,7 +297,7 @@ void RtSensorStream::onNewMegMapping(const std::string& surfaceKey,
 //=============================================================================================================
 
 void RtSensorStream::onNewEegMapping(const std::string& surfaceKey,
-                                     std::shared_ptr<Eigen::MatrixXf> mappingMat,
+                                     const std::shared_ptr<Eigen::MatrixXf>& mappingMat,
                                      const std::vector<int>& pick)
 {
     // Auto-forward the new matrix to the data worker

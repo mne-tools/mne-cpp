@@ -1,24 +1,24 @@
 ---
 id: fiff-evoked
-title: "mne::FiffEvoked"
-sidebar_label: FiffEvoked
+title: "mne::Evoked"
+sidebar_label: Evoked
 sidebar_position: 4
 ---
 
-# FiffEvoked
+# Evoked
 
-**Namespace:** `mne` &nbsp;·&nbsp; **Library:** FIFF Library &nbsp;·&nbsp; **Source:** [`fiff/fiff_evoked.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/fiff/fiff_evoked.h)
+**Namespace:** `mne` &nbsp;·&nbsp; **Library:** FIFF Library &nbsp;·&nbsp; **Source:** [`core/evoked.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/core/evoked.h)
 
 :::info[Python equivalent]
 `mne.Evoked` in MNE-Python.
 :::
 
-`#include <mne/fiff/fiff_evoked.h>`
+`#include <mne/core/evoked.h>`
 
-<Connections topics={["fiff-io", "epochs-averaging"]} context="api" current="FiffEvoked" />
+<Connections topics={["fiff-io", "epochs-averaging"]} context="api" current="Evoked" />
 
 ```cpp
-class mne::FiffEvoked
+class mne::Evoked
 ```
 
 Single averaged evoked response: time axis, data, baseline, channel info and averaging metadata.
@@ -27,20 +27,20 @@ Holds one `FIFFB_EVOKED` block: `times`, `data`, `first` / `last` sample indices
 
 ```cpp title="src/examples/ex_fiff_api/main.cpp"
 FiffEvokedSet evokedSet((dir + "/sample_audvis-ave.fif").toStdU16String()); // all conditions of an -ave.fif file
-const FiffEvoked& leftAuditory = evokedSet.evoked[0];
+const Evoked& leftAuditory = evokedSet.evoked[0];
 ```
 
 ---
 
 ## Public Methods
 
-### FiffEvoked()
+### Evoked()
 
 Constructs a fiff evoked data.
 
 ---
 
-### FiffEvoked(path, condition, baseline, proj, kind)
+### Evoked(path, condition, baseline, proj, kind)
 
 Reads one evoked data set, like `read()`; throws [`Error`](/docs/api/base/error) if it cannot.
 
@@ -63,13 +63,13 @@ Reads one evoked data set, like `read()`; throws [`Error`](/docs/api/base/error)
 
 ---
 
-### FiffEvoked(p_FiffEvoked)
+### Evoked(p_Evoked)
 
 Copy constructor.
 
 **Parameters:**
 
-- **p_FiffEvoked** : *const FiffEvoked &*
+- **p_Evoked** : *const Evoked &*
   Fiff evoked data which should be copied.
 
 ---
@@ -82,18 +82,18 @@ Every member has value semantics, so the compiler-generated member-wise assignme
 
 **Parameters:**
 
-- **other** : *const [FiffEvoked](/docs/api/fiff/fiff-evoked) &*
+- **other** : *const [Evoked](/docs/api/fiff/fiff-evoked) &*
   Object to assign from.
 
 **Returns:**
 
-- *[FiffEvoked](/docs/api/fiff/fiff-evoked) &* — reference to this object.
+- *[Evoked](/docs/api/fiff/fiff-evoked) &* — reference to this object.
 
 ---
 
-### ~FiffEvoked()
+### ~Evoked()
 
-Destroys the [`FiffEvoked`](/docs/api/fiff/fiff-evoked).
+Destroys the [`Evoked`](/docs/api/fiff/fiff-evoked).
 
 ---
 
@@ -125,7 +125,7 @@ Provides the python Evoked string formatted aspect_kind, which is stored in kind
 
 ### empty()
 
-Returns whether [`FiffEvoked`](/docs/api/fiff/fiff-evoked) is empty.
+Returns whether [`Evoked`](/docs/api/fiff/fiff-evoked) is empty.
 
 **Returns:**
 
@@ -149,7 +149,7 @@ Pick desired channels from evoked-response data
 
 **Returns:**
 
-- *[FiffEvoked](/docs/api/fiff/fiff-evoked)* — the desired fiff evoked data.
+- *[Evoked](/docs/api/fiff/fiff-evoked)* — the desired fiff evoked data.
 
 ---
 
@@ -180,7 +180,7 @@ This function also iterates the nave parameter by one.
 
 **Returns:**
 
-- *[FiffEvoked](/docs/api/fiff/fiff-evoked) &* — the updated [`FiffEvoked`](/docs/api/fiff/fiff-evoked).
+- *[Evoked](/docs/api/fiff/fiff-evoked) &* — the updated [`Evoked`](/docs/api/fiff/fiff-evoked).
 
 ---
 
@@ -220,7 +220,7 @@ Reads one evoked data set of a FIFF file, like mne.read_evokeds.
 
 **Returns:**
 
-- *[Expected](/docs/api/base/expected)&lt; [FiffEvoked](/docs/api/fiff/fiff-evoked) &gt;* — The evoked data, or why the file holds none matching `condition`.
+- *[Expected](/docs/api/base/expected)&lt; [Evoked](/docs/api/fiff/fiff-evoked) &gt;* — The evoked data, or why the file holds none matching `condition`.
 
 ---
 
@@ -232,7 +232,7 @@ All data sets must have the same channels and time instants. The result carries 
 
 **Parameters:**
 
-- **evokeds** : *const std::vector&lt; [FiffEvoked](/docs/api/fiff/fiff-evoked) &gt; &*
+- **evokeds** : *const std::vector&lt; [Evoked](/docs/api/fiff/fiff-evoked) &gt; &*
   The evoked data sets.
 
 - **weights** : *const Eigen::VectorXd &*
@@ -240,7 +240,7 @@ All data sets must have the same channels and time instants. The result carries 
 
 **Returns:**
 
-- *[FiffEvoked](/docs/api/fiff/fiff-evoked)* — The combined evoked data, or an empty [`FiffEvoked`](/docs/api/fiff/fiff-evoked) if the inputs are inconsistent.
+- *[Evoked](/docs/api/fiff/fiff-evoked)* — The combined evoked data, or an empty [`Evoked`](/docs/api/fiff/fiff-evoked) if the inputs are inconsistent.
 
 ---
 
@@ -250,7 +250,7 @@ Merges evoked data with a predefined weighting strategy (weights="nave" or "equa
 
 **Parameters:**
 
-- **evokeds** : *const std::vector&lt; [FiffEvoked](/docs/api/fiff/fiff-evoked) &gt; &*
+- **evokeds** : *const std::vector&lt; [Evoked](/docs/api/fiff/fiff-evoked) &gt; &*
   The evoked data sets.
 
 - **weights** : *CombineWeights*
@@ -258,7 +258,7 @@ Merges evoked data with a predefined weighting strategy (weights="nave" or "equa
 
 **Returns:**
 
-- *[FiffEvoked](/docs/api/fiff/fiff-evoked)* — The combined evoked data, or an empty [`FiffEvoked`](/docs/api/fiff/fiff-evoked) if the inputs are inconsistent.
+- *[Evoked](/docs/api/fiff/fiff-evoked)* — The combined evoked data, or an empty [`Evoked`](/docs/api/fiff/fiff-evoked) if the inputs are inconsistent.
 
 ---
 
@@ -277,7 +277,7 @@ Read an evoked data set from FIFF and print its measurement info and coordinate 
 
 ````cpp title="src/examples/ex_read_evoked/main.cpp, line 58"
 /** Writes a butterfly plot of the channels of @p evoked of @p kind measured in @p unit, scaled by @p scale. */
-void saveButterfly(const FiffEvoked& evoked, int kind, int unit, double scale, const QString& name, const QString& yLabel, const QColor& color)
+void saveButterfly(const Evoked& evoked, int kind, int unit, double scale, const QString& name, const QString& yLabel, const QColor& color)
 {
     std::vector<double> times(evoked.times.size());
     for (int s = 0; s < std::ssize(times); ++s) {
@@ -297,7 +297,7 @@ void saveButterfly(const FiffEvoked& evoked, int kind, int unit, double scale, c
 Average a raw recording and localize dipole pairs with Powell RAP-MUSIC on a parcellation-clustered forward solution.
 
 ````cpp title="src/examples/ex_clustered_inverse_pwl_rap_music_raw/main.cpp, line 671"
-FiffEvoked evoked = data.average(raw.info, tmin * raw.info.sfreq, floor(tmax * raw.info.sfreq + 0.5), vecSel);
+Evoked evoked = data.average(raw.info, tmin * raw.info.sfreq, floor(tmax * raw.info.sfreq + 0.5), vecSel);
 ````
 
 ### [ex_clustered_inverse_rap_music_raw](../../examples/inv/ex_clustered_inverse_rap_music_raw.mdx)
@@ -305,7 +305,7 @@ FiffEvoked evoked = data.average(raw.info, tmin * raw.info.sfreq, floor(tmax * r
 Average a raw recording and localize dipole pairs with RAP-MUSIC on a parcellation-clustered forward solution.
 
 ````cpp title="src/examples/ex_clustered_inverse_rap_music_raw/main.cpp, line 666"
-FiffEvoked evoked = data.average(raw.info, tmin * raw.info.sfreq, floor(tmax * raw.info.sfreq + 0.5), vecSel);
+Evoked evoked = data.average(raw.info, tmin * raw.info.sfreq, floor(tmax * raw.info.sfreq + 0.5), vecSel);
 ````
 
 Also used in [ex_fiff_api](../../examples/viz/ex_fiff_api.mdx), [ex_find_evoked](../../examples/viz/ex_find_evoked.mdx), [ex_inv_beamformer](../../examples/inv/ex_inv_beamformer.mdx), [ex_inverse_pwl_rap_music](../../examples/inv/ex_inverse_pwl_rap_music.mdx), [ex_inverse_rap_music](../../examples/inv/ex_inverse_rap_music.mdx), [ex_mne_api](../../examples/viz/ex_mne_api.mdx), [ex_averaging](../../examples/mne/ex_averaging.mdx), [ex_cancel_noise](../../examples/viz/ex_cancel_noise.mdx), [ex_clustered_inverse_mne](../../examples/inv/ex_clustered_inverse_mne.mdx), [ex_clustered_inverse_mne_raw](../../examples/inv/ex_clustered_inverse_mne_raw.mdx), [ex_connectivity](../../examples/connectivity/ex_connectivity.mdx), [ex_connectivity_comparison](../../examples/connectivity/ex_connectivity_comparison.mdx), [ex_disp_3D](../../examples/viz_qt/ex_disp_3D.mdx), [ex_dsp_rt](../../examples/dsp/ex_dsp_rt.mdx), [ex_evoked_grad_amp](../../examples/viz/ex_evoked_grad_amp.mdx), [ex_fiff_structure](../../examples/viz/ex_fiff_structure.mdx), [ex_histogram](../../examples/inv/ex_histogram.mdx), [ex_interpolation](../../examples/viz_qt/ex_interpolation.mdx), [ex_inv_api](../../examples/inv/ex_inv_api.mdx), [ex_inv_dipole_fit](../../examples/inv/ex_inv_dipole_fit.mdx), [ex_inverse_cmne](../../examples/inv/ex_inverse_cmne.mdx), [ex_inverse_mne](../../examples/inv/ex_inverse_mne.mdx), [ex_inverse_mne_raw](../../examples/inv/ex_inverse_mne_raw.mdx), [ex_make_inverse_operator](../../examples/inv/ex_make_inverse_operator.mdx), [ex_tf_plot](../../examples/viz_qt/ex_tf_plot.mdx).

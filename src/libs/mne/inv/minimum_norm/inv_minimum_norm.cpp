@@ -28,7 +28,7 @@
 
 #include <mne/base/log.h>
 #include <mne/inv/inv_source_estimate.h>
-#include <mne/fiff/fiff_evoked.h>
+#include <mne/core/evoked.h>
 #include <mne/core/projection.h>
 #include <mne/math/linalg.h>
 
@@ -87,7 +87,7 @@ InvMinimumNorm::InvMinimumNorm(const MNEInverseOperator& p_inverseOperator, floa
 
 //=============================================================================================================
 
-InvSourceEstimate InvMinimumNorm::calculateInverse(const FiffEvoked& p_fiffEvoked, bool pick_normal)
+InvSourceEstimate InvMinimumNorm::calculateInverse(const Evoked& p_fiffEvoked, bool pick_normal)
 {
     //
     //   Set up the inverse according to the parameters
@@ -104,7 +104,7 @@ InvSourceEstimate InvMinimumNorm::calculateInverse(const FiffEvoked& p_fiffEvoke
     //
     //   Pick the correct channels from the data
     //
-    FiffEvoked t_fiffEvoked = p_fiffEvoked.pick_channels(inv.noise_cov.names);
+    Evoked t_fiffEvoked = p_fiffEvoked.pick_channels(inv.noise_cov.names);
 
     Log::info("Picked {} channels from the data", t_fiffEvoked.info.nchan);
 
@@ -182,7 +182,7 @@ InvSourceEstimate InvMinimumNorm::calculateInverse(const MatrixXd& data, float t
 
 //=============================================================================================================
 
-MNEMneData InvMinimumNorm::mneData(const FiffEvoked& p_fiffEvoked, double snr)
+MNEMneData InvMinimumNorm::mneData(const Evoked& p_fiffEvoked, double snr)
 {
     if (!m_inverseOperator.check_ch_names(p_fiffEvoked.info)) {
         Log::warning("Channel name check failed.");

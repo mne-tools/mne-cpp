@@ -72,7 +72,7 @@ using namespace Eigen;
 
 RtClustMne::RtClustMne()
 : m_pCircularMatrixBuffer(std::make_shared<mne::CircularBuffer<Eigen::MatrixXd>>(40))
-, m_pCircularEvokedBuffer(std::make_shared<CircularBuffer<mne::FiffEvoked>>(40))
+, m_pCircularEvokedBuffer(std::make_shared<CircularBuffer<mne::Evoked>>(40))
 , m_bEvokedInput(false)
 , m_bRawInput(false)
 , m_iNumAverages(1)
@@ -568,7 +568,7 @@ void RtClustMne::run()
     int nVerticesLh = 0;
     qint32 blockCount = 0;
     MatrixXd matData;
-    FiffEvoked evoked;
+    Evoked evoked;
 
     const auto publish = [&](InvSourceEstimate sourceEstimate, int iTimePointSps) {
         if (sourceEstimate.empty() || sourceEstimate.data.size() == 0) {
@@ -643,7 +643,7 @@ void RtClustMne::run()
 
 //=============================================================================================================
 
-InvSourceEstimate RtClustMne::computeCmneInverse(const FiffEvoked& evoked,
+InvSourceEstimate RtClustMne::computeCmneInverse(const Evoked& evoked,
                                                  const RtInvOp& inverse,
                                                  float fLambda2,
                                                  const QString& sModelCheckpoint)

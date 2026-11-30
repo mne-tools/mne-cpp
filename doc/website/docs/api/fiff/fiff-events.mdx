@@ -17,7 +17,7 @@ class mne::FiffEvents
 
 FIFF event list: (sample, prev, new) integer triples with read / write / detect / filter helpers.
 
-On-disk representation matches `mne.io.write.write_events` output and the `-eve.fif` files consumed by `mne.read_events`; the detection path mirrors `mne.find_events`. Used by [`FiffEpochs`](/docs/api/fiff/fiff-epochs) and the batch-averaging path in [`FiffEvokedSet`](/docs/api/fiff/fiff-evoked-set) to drive epoch extraction.
+On-disk representation matches `mne.io.write.write_events` output and the `-eve.fif` files consumed by `mne.read_events`; the detection path mirrors `mne.find_events`. Used by [`Epochs`](/docs/api/fiff/fiff-epochs) and the batch-averaging path in [`FiffEvokedSet`](/docs/api/fiff/fiff-evoked-set) to drive epoch extraction.
 
 ```cpp title="src/examples/ex_fiff_api/main.cpp"
 const FiffEvents events = FiffEvents::find_events(raw, "STI 014").value(); // rising edges, like mne.find_events
@@ -389,7 +389,7 @@ const FiffEvents events = FiffEvents::find_events(raw).value(); // rising edges 
 // Epochs of event 1 from -100 to 300 ms, no rejection
 MNEEpochDataList epochs = MNEEpochDataList::readEpochs(raw, events.events, -0.1f, 0.3f, 1, {});
 const MNEEpochData& firstEpoch = *epochs.front();
-FiffEvoked evoked = epochs.average(raw.info, raw.first_samp, raw.last_samp);
+Evoked evoked = epochs.average(raw.info, raw.first_samp, raw.last_samp);
 // mne.Epochs(event_id=1, tmin=-0.1, tmax=0.3, baseline=None, proj=False): 6 epochs of 376 x 121, MEG 0113 first sample -7.5857e-15
 ok &= expect(epochs.size() == 6 && firstEpoch.eventSample == 14385 && firstEpoch.epoch.rows() == 376 && firstEpoch.epoch.cols() == 121 && near(firstEpoch.epoch(0, 0), -7.585747577225703e-15, 1e-6) && near(firstEpoch.epoch.topRows(306).norm(), 7.05600718833613e-13, 1e-6),
              "MNEEpochDataList/MNEEpochData: 6 epochs of event 1 match mne.Epochs");

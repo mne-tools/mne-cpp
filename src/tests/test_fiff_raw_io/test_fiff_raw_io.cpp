@@ -27,7 +27,7 @@
 #include <mne/fiff/fiff_stream.h>
 #include <mne/fiff/fiff_tag.h>
 #include <mne/fiff/fiff_raw_data.h>
-#include <mne/fiff/fiff_evoked.h>
+#include <mne/core/evoked.h>
 #include <mne/fiff/fiff_evoked_set.h>
 #include <mne/fiff/fiff_cov.h>
 #include <mne/core/info.h>
@@ -333,7 +333,7 @@ private slots:
 
         // Check each evoked dataset
         for (int i = 0; i < std::ssize(evokedSet.evoked); ++i) {
-            const FiffEvoked& ev = evokedSet.evoked[i];
+            const Evoked& ev = evokedSet.evoked[i];
             QVERIFY(!ev.comment.empty());
             QVERIFY(ev.nave > 0);
             QVERIFY(ev.data.rows() > 0);
@@ -373,11 +373,11 @@ private slots:
 
         // Apply baseline correction (use first part as baseline)
         if (evokedSet.evoked.size() > 0) {
-            FiffEvoked ev = evokedSet.evoked[0];
+            Evoked ev = evokedSet.evoked[0];
             MatrixXd origData = ev.data;
 
             QPair<float, float> baseline(ev.times(0), 0.0f);
-            // FiffEvoked doesn't have subtractBaseline directly on set,
+            // Evoked doesn't have subtractBaseline directly on set,
             // so just verify data integrity
             QCOMPARE(ev.data.rows(), origData.rows());
             QCOMPARE(ev.data.cols(), origData.cols());

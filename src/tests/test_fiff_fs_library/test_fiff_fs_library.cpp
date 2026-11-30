@@ -1420,7 +1420,7 @@ void TestFiffFsLibrary::fiff_microCoveragePush()
     QVERIFY(nEntries >= 0);
     const FiffStream& constRef = readStream;
     auto dirEntries = constRef.dir();
-    FiffEvoked evoked;
+    Evoked evoked;
     evoked.aspect_kind = FIFFV_ASPECT_STD_ERR;
     QString stdErrStr = QString::fromStdString(evoked.aspectKindToString());
     QVERIFY(stdErrStr.contains("Error", Qt::CaseInsensitive));

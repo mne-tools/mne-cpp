@@ -19,7 +19,7 @@
 #include <mne/base/log.h>
 
 #include <mne/fiff/fiff.h>
-#include <mne/fiff/fiff_evoked.h>
+#include <mne/core/evoked.h>
 #include <mne/core/info.h>
 
 #include <mne/mne/mne.h>
@@ -30,6 +30,7 @@
 #include <mne/inv/minimum_norm/inv_minimum_norm.h>
 
 #include <mne/fs/fs_label.h>
+#include <mne/fiff/fiff_evoked_io.h>
 
 //=============================================================================================================
 // QT INCLUDES
@@ -190,11 +191,11 @@ void TestComputeRawInverse::testInverseDSPM()
     printf(">>>>>>>>>>>>>>>>>>>>>>>>> Test dSPM Inverse >>>>>>>>>>>>>>>>>>>>>>>>>\n");
 
     // Read evoked without baseline correction
-    FiffEvoked evoked(m_sEvokedFile.toStdU16String(), s_iSetNo);
+    Evoked evoked = read_evoked(m_sEvokedFile.toStdU16String(), s_iSetNo).value();
     QVERIFY2(evoked.data.size() > 0, "Failed to read evoked data");
 
     // Pick channels matching inverse operator
-    FiffEvoked pickedEvoked = evoked.pick_channels(m_invOp.noise_cov.names);
+    Evoked pickedEvoked = evoked.pick_channels(m_invOp.noise_cov.names);
     QVERIFY2(pickedEvoked.info.nchan > 0, "No channels matched inverse operator");
 
     float tmin = pickedEvoked.times(0);
@@ -269,10 +270,10 @@ void TestComputeRawInverse::testInverseSLORETA()
 
     printf(">>>>>>>>>>>>>>>>>>>>>>>>> Test sLORETA Inverse >>>>>>>>>>>>>>>>>>>>>>>>>\n");
 
-    FiffEvoked evoked(m_sEvokedFile.toStdU16String(), s_iSetNo);
+    Evoked evoked = read_evoked(m_sEvokedFile.toStdU16String(), s_iSetNo).value();
     QVERIFY2(evoked.data.size() > 0, "Failed to read evoked data");
 
-    FiffEvoked pickedEvoked = evoked.pick_channels(m_invOp.noise_cov.names);
+    Evoked pickedEvoked = evoked.pick_channels(m_invOp.noise_cov.names);
     float tmin = pickedEvoked.times(0);
     float tstep = 1.0f / pickedEvoked.info.sfreq;
 
@@ -303,10 +304,10 @@ void TestComputeRawInverse::testInverseMNE()
 
     printf(">>>>>>>>>>>>>>>>>>>>>>>>> Test MNE Inverse >>>>>>>>>>>>>>>>>>>>>>>>>\n");
 
-    FiffEvoked evoked(m_sEvokedFile.toStdU16String(), s_iSetNo);
+    Evoked evoked = read_evoked(m_sEvokedFile.toStdU16String(), s_iSetNo).value();
     QVERIFY2(evoked.data.size() > 0, "Failed to read evoked data");
 
-    FiffEvoked pickedEvoked = evoked.pick_channels(m_invOp.noise_cov.names);
+    Evoked pickedEvoked = evoked.pick_channels(m_invOp.noise_cov.names);
     float tmin = pickedEvoked.times(0);
     float tstep = 1.0f / pickedEvoked.info.sfreq;
 
@@ -337,11 +338,11 @@ void TestComputeRawInverse::testBaselineNotAppliedByDefault()
     printf(">>>>>>>>>>>>>>>>>>>>>>>>> Test Baseline Not Applied By Default >>>>>>>>>>>>>>>>>>>>>>>>>\n");
 
     // Read evoked data WITHOUT baseline (-1, -1 sentinel = no baseline)
-    FiffEvoked evokedNoBaseline(m_sEvokedFile.toStdU16String(), s_iSetNo);
+    Evoked evokedNoBaseline = read_evoked(m_sEvokedFile.toStdU16String(), s_iSetNo).value();
     QVERIFY2(evokedNoBaseline.data.size() > 0, "Failed to read evoked data (no baseline)");
 
     // Read evoked data WITH baseline correction (tmin to 0)
-    FiffEvoked evokedWithBaseline(m_sEvokedFile.toStdU16String(), s_iSetNo, {{evokedNoBaseline.times(0), 0.0f}});
+    Evoked evokedWithBaseline = read_evoked(m_sEvokedFile.toStdU16String(), s_iSetNo, {{evokedNoBaseline.times(0), 0.0f}}).value();
     QVERIFY2(evokedWithBaseline.data.size() > 0, "Failed to read evoked data (with baseline)");
 
     // The two datasets should differ if baseline correction was only applied to one
@@ -405,7 +406,7 @@ void TestComputeRawInverse::testBaselineAppliedWhenRequested()
     printf(">>>>>>>>>>>>>>>>>>>>>>>>> Test Baseline Applied When Requested >>>>>>>>>>>>>>>>>>>>>>>>>\n");
 
     // Read with explicit baseline (tmin to 0)
-    FiffEvoked evoked(m_sEvokedFile.toStdU16String(), s_iSetNo, {{-0.2f, 0.0f}});
+    Evoked evoked = read_evoked(m_sEvokedFile.toStdU16String(), s_iSetNo, {{-0.2f, 0.0f}}).value();
     QVERIFY2(evoked.data.size() > 0, "Failed to read evoked data with baseline");
 
     // Find prestimulus samples for the baseline window
@@ -440,7 +441,7 @@ void TestComputeRawInverse::testBaselineAppliedWhenRequested()
     printf("  Baseline correctly applied: per-channel baseline means ~ 0\n");
 
     // Now compute inverse and verify it still produces valid results
-    FiffEvoked pickedEvoked = evoked.pick_channels(m_invOp.noise_cov.names);
+    Evoked pickedEvoked = evoked.pick_channels(m_invOp.noise_cov.names);
     float tmin = pickedEvoked.times(0);
     float tstep = 1.0f / pickedEvoked.info.sfreq;
 
@@ -583,8 +584,8 @@ void TestComputeRawInverse::testLabelRestrictedInverse()
     QVERIFY2(label.vertices.rows() > 0, "FsLabel has no vertices");
 
     // Read evoked
-    FiffEvoked evoked(m_sEvokedFile.toStdU16String(), s_iSetNo);
-    FiffEvoked pickedEvoked = evoked.pick_channels(m_invOp.noise_cov.names);
+    Evoked evoked = read_evoked(m_sEvokedFile.toStdU16String(), s_iSetNo).value();
+    Evoked pickedEvoked = evoked.pick_channels(m_invOp.noise_cov.names);
     float tmin = pickedEvoked.times(0);
     float tstep = 1.0f / pickedEvoked.info.sfreq;
 

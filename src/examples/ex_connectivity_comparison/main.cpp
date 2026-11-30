@@ -384,9 +384,9 @@ int main(int argc, char* argv[])
     QPair<float, float> pair(fTMin, 0.0f);
     data.applyBaselineCorrection(pair);
 
-    FiffEvoked evoked = data.average(raw.info,
-                                     fTMin,
-                                     fTMax);
+    Evoked evoked = data.average(raw.info,
+                                 fTMin,
+                                 fTMax);
     InvSourceEstimate sourceEstimateEvoked;
 
     StringList exclude = raw.info.bads;

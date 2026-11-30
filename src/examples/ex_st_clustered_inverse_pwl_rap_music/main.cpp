@@ -25,7 +25,7 @@
 #include <mne/fs/fs_surface.h>
 #include <mne/fs/fs_surfaceset.h>
 #include <mne/fs/fs_annotationset.h>
-#include <mne/fiff/fiff_evoked.h>
+#include <mne/core/evoked.h>
 #include <mne/fiff/fiff.h>
 #include <mne/mne/mne.h>
 #include <mne/mne/mne_epoch_data_list.h>

@@ -26,7 +26,7 @@
 #include <mne/inv/rap_music/inv_dipole.h>
 #include <mne/mne/mne_forward_solution.h>
 #include <mne/mne/mne_source_space.h>
-#include <mne/fiff/fiff_evoked.h>
+#include <mne/core/evoked.h>
 #include <mne/core/named_matrix.h>
 
 //=============================================================================================================
@@ -243,7 +243,7 @@ void TestInvRapMusicTruth::evokedEstimate()
     }
     Matrix<double, 6, 1> o;
     o << 1.0, 0.2, -0.3, 0.0, 0.8, 0.5;
-    FiffEvoked evoked;
+    Evoked evoked;
     evoked.data = makeData(makeLeadField(), {{2, 9}}, {o});
     evoked.times = RowVectorXf::LinSpaced(kSamples, 0.1f, 0.1f + 0.01f * (kSamples - 1));
 
@@ -276,7 +276,7 @@ void TestInvRapMusicTruth::evokedEstimate()
     QCOMPARE(rap.calculateInverse(evoked).data, whole.data);
 
     // Pair (2, 9) in the first half, pair (4, 7) in the second: each window finds its own
-    FiffEvoked switching = evoked;
+    Evoked switching = evoked;
     switching.data.rightCols(kSamples / 2) = makeData(makeLeadField(), {{4, 7}}, {o}).rightCols(kSamples / 2);
     rap.setStcAttr(20, 0.5f);
     const InvSourceEstimate tracked = rap.calculateInverse(switching);

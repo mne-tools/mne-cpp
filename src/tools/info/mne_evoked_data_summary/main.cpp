@@ -16,7 +16,7 @@
 //=============================================================================================================
 
 #include <mne/fiff/fiff_evoked_set.h>
-#include <mne/fiff/fiff_evoked.h>
+#include <mne/core/evoked.h>
 #include <mne/core/info.h>
 #include <mne/fiff/fiff_constants.h>
 #include <mne/base/command_line.h>
@@ -125,7 +125,7 @@ int main(int argc, char* argv[])
     Log::info("Number of evoked data sets: {}\n", static_cast<long long>(evokedSet.evoked.size()));
 
     for (int i = 0; i < std::ssize(evokedSet.evoked); ++i) {
-        const FiffEvoked& evoked = evokedSet.evoked[i];
+        const Evoked& evoked = evokedSet.evoked[i];
 
         Log::info("--- Set {} ---", i + 1);
         Log::info("  Comment    : {}", evoked.comment);

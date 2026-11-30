@@ -19,7 +19,7 @@
  * estimate (Dale et al., Neuron 26, 55-67, 2000), the sLORETA estimate
  * (Pascual-Marqui, Methods Find. Exp. Clin. Pharmacol. 24D, 5-12,
  * 2002) and the iterative eLORETA estimate (Pascual-Marqui, 2007) from
- * either an @c FiffEvoked or a raw data matrix. @ref mne::InvMinimumNorm::doInverseSetup "doInverseSetup"
+ * either an @c Evoked or a raw data matrix. @ref mne::InvMinimumNorm::doInverseSetup "doInverseSetup"
  * re-prepares the operator for a given number of averages and assembles
  * the kernel matrix once, after which @c calculateInverse becomes a
  * single dense matmul per input epoch.
@@ -39,7 +39,7 @@
 
 #include "../inv_global.h"
 #include "../inv_source_estimate.h"
-#include <mne/fiff/fiff_evoked.h>
+#include <mne/core/evoked.h>
 #include <mne/mne/mne_inverse_operator.h>
 #include <mne/mne/mne_mne_data.h>
 #include <mne/fs/fs_label.h>
@@ -117,7 +117,7 @@ public:
      *
      * @return the calculated source estimation.
      */
-    virtual InvSourceEstimate calculateInverse(const mne::FiffEvoked& p_fiffEvoked, bool pick_normal = false);
+    virtual InvSourceEstimate calculateInverse(const mne::Evoked& p_fiffEvoked, bool pick_normal = false);
 
     virtual InvSourceEstimate calculateInverse(const Eigen::MatrixXd& data, float tmin, float tstep, bool pick_normal = false) const;
 
@@ -132,7 +132,7 @@ public:
      *
      * @return The MNE data; empty if the channels do not match the inverse operator.
      */
-    mne::MNEMneData mneData(const mne::FiffEvoked& p_fiffEvoked, double snr = 0.0);
+    mne::MNEMneData mneData(const mne::Evoked& p_fiffEvoked, double snr = 0.0);
 
     //=========================================================================================================
     /**

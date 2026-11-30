@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: BSD-3-Clause
  * Copyright (c) 2026 MNE-CPP Authors
  *
- * @file     test_fiff_evoked_python.cpp
+ * @file     test_core_evoked_python.cpp
  * @author   Christoph Dinh <christoph.dinh@mne-cpp.org>
  * @since    2.4.0
  * @date     July, 2026
@@ -38,8 +38,9 @@
 //=============================================================================================================
 
 #include <mne/fiff/fiff_evoked_set.h>
-#include <mne/fiff/fiff_evoked.h>
+#include <mne/core/evoked.h>
 #include <mne/fiff/fiff_constants.h>
+#include <mne/fiff/fiff_evoked_io.h>
 
 //=============================================================================================================
 // QT INCLUDES
@@ -71,16 +72,16 @@ using namespace Eigen;
 
 //=============================================================================================================
 /**
- * DECLARE CLASS TestFiffEvokedPython
+ * DECLARE CLASS TestCoreEvokedPython
  *
- * @brief The TestFiffEvokedPython class checks the evoked reader against mne-python.
+ * @brief The TestCoreEvokedPython class checks the evoked reader against mne-python.
  */
-class TestFiffEvokedPython : public QObject
+class TestCoreEvokedPython : public QObject
 {
     Q_OBJECT
 
 public:
-    TestFiffEvokedPython() = default;
+    TestCoreEvokedPython() = default;
 
 private:
     static QString avePath();
@@ -103,14 +104,14 @@ private slots:
 // DEFINE METHODS
 //=============================================================================================================
 
-QString TestFiffEvokedPython::avePath()
+QString TestCoreEvokedPython::avePath()
 {
     return QCoreApplication::applicationDirPath() + "/../resources/data/mne-cpp-test-data/MEG/sample/sample_audvis-ave.fif";
 }
 
 //=============================================================================================================
 
-void TestFiffEvokedPython::initTestCase()
+void TestCoreEvokedPython::initTestCase()
 {
     if (!QFile::exists(avePath())) {
         QSKIP("Averaged test data not found");
@@ -123,7 +124,7 @@ void TestFiffEvokedPython::initTestCase()
 
 //=============================================================================================================
 
-void TestFiffEvokedPython::conditions_matchPython_data()
+void TestCoreEvokedPython::conditions_matchPython_data()
 {
     QTest::addColumn<int>("index");
     QTest::addColumn<QString>("comment");
@@ -141,14 +142,14 @@ void TestFiffEvokedPython::conditions_matchPython_data()
 
 //=============================================================================================================
 
-void TestFiffEvokedPython::conditions_matchPython()
+void TestCoreEvokedPython::conditions_matchPython()
 {
     QFETCH(int, index);
     QFETCH(QString, comment);
     QFETCH(int, nave);
     QFETCH(double, dataSum);
 
-    const FiffEvoked& e = m_set.evoked.at(index);
+    const Evoked& e = m_set.evoked.at(index);
 
     QCOMPARE(e.comment, comment);
     QCOMPARE(static_cast<int>(e.nave), nave);
@@ -178,44 +179,44 @@ void TestFiffEvokedPython::conditions_matchPython()
 
 //=============================================================================================================
 
-void TestFiffEvokedPython::readSelectors_matchPython()
+void TestCoreEvokedPython::readSelectors_matchPython()
 {
     const auto path = avePath().toStdU16String();
 
     // mne.read_evokeds(..., condition="Right visual", proj=False / True, baseline=None): the file's
     // projectors are already active, so both give 94.42361010079253.
     for (const bool proj : {false, true}) {
-        const FiffEvoked e(path, "Right visual", {}, proj);
+        const Evoked e = read_evoked(path, "Right visual", {}, proj).value();
         QCOMPARE(static_cast<int>(e.nave), 58);
         QVERIFY(std::fabs(e.data.sum() - 94.42361010079253) < 1e-7 * 94.42361010079253);
         QCOMPARE(e.proj.rows() > 0, proj);
     }
 
     // condition=1, baseline=(-0.2, 0.0): sum 4.109845103910902, data[0, 0] 4.086686400793876e-13.
-    const FiffEvoked e(path, 1, {{-0.2f, 0.0f}});
+    const Evoked e = read_evoked(path, 1, {{-0.2f, 0.0f}}).value();
     QCOMPARE(e.comment, QString("Right Auditory"));
     QCOMPARE(e.baseline, QPair(-0.2f, 0.0f));
     QVERIFY2(std::fabs(e.data.sum() - 4.109845103910902) < 1e-6 * 4.109845103910902, qPrintable(QString::number(e.data.sum(), 'g', 17)));
     QVERIFY(std::fabs(e.data(0, 0) - 4.086686400793876e-13) < 1e-6 * 4.086686400793876e-13);
 
     // Selectors that mne-python rejects too.
-    for (const auto& bad : {FiffEvoked::read(path, "Left Auditory", {}, true, FIFFV_ASPECT_STD_ERR),
-                            FiffEvoked::read(path, "Left Auditory", {}, true, 99),
-                            FiffEvoked::read(path, 4),
-                            FiffEvoked::read(path, -1)}) {
+    for (const auto& bad : {read_evoked(path, "Left Auditory", {}, true, FIFFV_ASPECT_STD_ERR),
+                            read_evoked(path, "Left Auditory", {}, true, 99),
+                            read_evoked(path, 4),
+                            read_evoked(path, -1)}) {
         QVERIFY(!bad);
         QCOMPARE(bad.error().code, mne::ErrorCode::NotFound);
     }
-    QVERIFY_THROWS_EXCEPTION(mne::Error, FiffEvoked(path, "No such condition"));
+    QVERIFY_THROWS_EXCEPTION(mne::Error, std::ignore = read_evoked(path, "No such condition").value());
 }
 
 //=============================================================================================================
 
-void TestFiffEvokedPython::times_matchPython()
+void TestCoreEvokedPython::times_matchPython()
 {
     // Every condition shares one time axis. If it were off, the whole response
     // would be shifted in time while still looking like a clean evoked field.
-    for (const FiffEvoked& e : m_set.evoked) {
+    for (const Evoked& e : m_set.evoked) {
         QCOMPARE(static_cast<int>(e.times.size()), 421);
 
         const double tmin = static_cast<double>(e.times(0));
@@ -239,14 +240,14 @@ void TestFiffEvokedPython::times_matchPython()
 
 //=============================================================================================================
 
-void TestFiffEvokedPython::conditionOrder_matchesPython()
+void TestCoreEvokedPython::conditionOrder_matchesPython()
 {
     // Order matters because callers index into this list. mne-python returns
     // the conditions in file order and so must this.
     const QStringList expected{"Left Auditory", "Right Auditory", "Left visual", "Right visual"};
 
     QStringList actual;
-    for (const FiffEvoked& e : m_set.evoked) {
+    for (const Evoked& e : m_set.evoked) {
         actual << QString::fromStdString(e.comment);
     }
 
@@ -255,14 +256,14 @@ void TestFiffEvokedPython::conditionOrder_matchesPython()
 
 //=============================================================================================================
 
-void TestFiffEvokedPython::dataSumsAreDistinct()
+void TestCoreEvokedPython::dataSumsAreDistinct()
 {
     // This guards the test above rather than the code. The pairing check is
     // only meaningful while the four sums differ from one another, so if new
     // data ever made two conditions identical the check would quietly weaken
     // and this states that assumption out loud.
     QList<double> sums;
-    for (const FiffEvoked& e : m_set.evoked) {
+    for (const Evoked& e : m_set.evoked) {
         sums << e.data.sum();
     }
 
@@ -279,9 +280,9 @@ void TestFiffEvokedPython::dataSumsAreDistinct()
 
 //=============================================================================================================
 
-void TestFiffEvokedPython::oldStyleEvoked_matchesPython()
+void TestCoreEvokedPython::oldStyleEvoked_matchesPython()
 {
-    const FiffEvoked e(MNE_FIFF_EVOKED_DATA_DIR "/old_style-ave.fif", 0, {}, false);
+    const Evoked e = read_evoked(MNE_FIFF_EVOKED_DATA_DIR "/old_style-ave.fif", 0, {}, false).value();
 
     // mne.read_evokeds(..., baseline=None, proj=False): the local 200 Hz channel
     // definitions and calibrations replace the measurement info's.
@@ -300,7 +301,7 @@ void TestFiffEvokedPython::oldStyleEvoked_matchesPython()
              qPrintable(QString("abs sum %1").arg(e.data.cwiseAbs().sum(), 0, 'g', 17)));
 }
 
-void TestFiffEvokedPython::readsAndSavesByPath()
+void TestCoreEvokedPython::readsAndSavesByPath()
 {
     QTemporaryDir dir;
     QVERIFY(dir.isValid());
@@ -314,12 +315,12 @@ void TestFiffEvokedPython::readsAndSavesByPath()
         QVERIFY(back.evoked[i].data.isApprox(m_set.evoked[i].data, 1e-6));
     }
 
-    QCOMPARE(FiffEvoked(out, 2).comment, m_set.evoked[2].comment);
+    QCOMPARE(read_evoked(out, 2).value().comment, m_set.evoked[2].comment);
 
     // The baseline reaches every condition of the set.
     const FiffEvokedSet corrected(out, {}, {{-0.2f, 0.0f}});
     QCOMPARE(corrected.evoked[3].baseline, QPair(-0.2f, 0.0f));
-    QVERIFY(corrected.evoked[3].data.isApprox(FiffEvoked(out, 3, {{-0.2f, 0.0f}}).data));
+    QVERIFY(corrected.evoked[3].data.isApprox(read_evoked(out, 3, {{-0.2f, 0.0f}}).value().data));
 
     // mne.read_evokeds(fname, condition=["Right visual", 0]) keeps the requested order.
     const FiffEvokedSet picked(out, {"Right visual", 0});
@@ -331,7 +332,7 @@ void TestFiffEvokedPython::readsAndSavesByPath()
 
     const std::string missing = dir.filePath("missing-ave.fif").toStdString();
     QCOMPARE(FiffEvokedSet::read(missing).error().code, mne::ErrorCode::Io);
-    QCOMPARE(FiffEvoked::read(missing).error().code, mne::ErrorCode::Io);
+    QCOMPARE(read_evoked(missing).error().code, mne::ErrorCode::Io);
     QVERIFY_THROWS_EXCEPTION(mne::Error, FiffEvokedSet{missing});
     const auto covariance = FiffEvokedSet::read(QString(avePath()).replace("-ave.fif", "-cov.fif").toStdU16String());
     QCOMPARE(covariance.error().code, mne::ErrorCode::NotFound);
@@ -342,5 +343,5 @@ void TestFiffEvokedPython::readsAndSavesByPath()
 // MAIN
 //=============================================================================================================
 
-QTEST_GUILESS_MAIN(TestFiffEvokedPython)
-#include "test_fiff_evoked_python.moc"
+QTEST_GUILESS_MAIN(TestCoreEvokedPython)
+#include "test_core_evoked_python.moc"

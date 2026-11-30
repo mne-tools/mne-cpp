@@ -26,7 +26,7 @@
 #include <mne/core/channel_name.h>
 #include <mne/fiff/fiff.h>
 #include <mne/base/string_utils.h>
-#include <mne/fiff/fiff_evoked.h>
+#include <mne/core/evoked.h>
 #include <mne/fiff/fiff_evoked_set.h>
 #include <mne/core/info.h>
 #include <mne/fiff/fiff_stream.h>
@@ -43,6 +43,7 @@
 
 #include <mne/base/command_line.h>
 #include <mne/base/log.h>
+#include <mne/fiff/fiff_evoked_io.h>
 
 //=============================================================================================================
 // EIGEN INCLUDES
@@ -847,19 +848,19 @@ int main(int argc, char* argv[])
         //---------------------------------------------------------------------
         Log::info("\nReading evoked data from {} (set {})...", measName, setNo + 1);
 
-        FiffEvoked::Baseline baseline;
+        Evoked::Baseline baseline;
         if (parser.is_set("bmin") || parser.is_set("bmax")) {
             float bmin = parser.is_set("bmin") ? toFloat(parser.value("bmin")) / 1000.0f : -1.0f;
             float bmax = parser.is_set("bmax") ? toFloat(parser.value("bmax")) / 1000.0f : -1.0f;
             baseline = std::pair(bmin, bmax);
             Log::info("  Baseline: {:.1f} - {:.1f} ms", bmin * 1000.0f, bmax * 1000.0f);
         }
-        auto read = FiffEvoked::read(path_from_utf8(measName), setNo, baseline);
+        auto read = read_evoked(path_from_utf8(measName), setNo, baseline);
         if (!read) {
             Log::critical("Error: {}", read.error().what());
             return 1;
         }
-        FiffEvoked& evoked = *read;
+        Evoked& evoked = *read;
 
         Log::info("  Evoked data: {} channels, {} time points", static_cast<int>(evoked.data.rows()), static_cast<int>(evoked.data.cols()));
         Log::info("  Comment: {}", evoked.comment);
@@ -927,7 +928,7 @@ int main(int argc, char* argv[])
             Log::info("  End time restricted to {:.1f} ms (sample {})", evoked.times(tmaxIdx) * 1000.0f, tmaxIdx);
         }
 
-        FiffEvoked pickedEvoked = evoked.pick_channels(invOp.noise_cov.names);
+        Evoked pickedEvoked = evoked.pick_channels(invOp.noise_cov.names);
         if (pickedEvoked.info.nchan != invOp.nchan) {
             Log::critical("Error: Found {} of {} inverse-operator channels in the evoked data.", pickedEvoked.info.nchan, invOp.nchan);
             return 1;

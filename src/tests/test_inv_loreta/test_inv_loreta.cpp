@@ -20,7 +20,7 @@
 
 #include <mne/fiff/fiff.h>
 #include <mne/fiff/fiff_raw_data.h>
-#include <mne/fiff/fiff_evoked.h>
+#include <mne/core/evoked.h>
 #include <mne/fiff/fiff_evoked_set.h>
 #include <mne/fiff/fiff_cov.h>
 #include <mne/core/info.h>
@@ -31,6 +31,7 @@
 
 #include <mne/inv/minimum_norm/inv_minimum_norm.h>
 #include <mne/inv/inv_source_estimate.h>
+#include <mne/fiff/fiff_evoked_io.h>
 
 //=============================================================================================================
 // QT INCLUDES
@@ -208,10 +209,10 @@ void TestInvLoreta::eloreta_fromEvoked()
     if (!evkFile.exists())
         QSKIP("Evoked file not found");
 
-    FiffEvoked evoked(evkPath.toStdU16String(), 0);
+    Evoked evoked = read_evoked(evkPath.toStdU16String(), 0).value();
     QVERIFY(evoked.data.rows() > 0);
 
-    FiffEvoked pickedEvoked = evoked.pick_channels(m_invOp.noise_cov.names);
+    Evoked pickedEvoked = evoked.pick_channels(m_invOp.noise_cov.names);
     QVERIFY(pickedEvoked.data.rows() > 0);
 
     float tmin = pickedEvoked.times(0);
@@ -247,8 +248,8 @@ void TestInvLoreta::eloreta_forceEqual()
     if (!evkFile.exists())
         QSKIP("Evoked file not found");
 
-    FiffEvoked evoked(evkPath.toStdU16String(), 0);
-    FiffEvoked pickedEvoked = evoked.pick_channels(m_invOp.noise_cov.names);
+    Evoked evoked = read_evoked(evkPath.toStdU16String(), 0).value();
+    Evoked pickedEvoked = evoked.pick_channels(m_invOp.noise_cov.names);
 
     float tmin = pickedEvoked.times(0);
     float tstep = 1.0f / pickedEvoked.info.sfreq;
@@ -280,8 +281,8 @@ void TestInvLoreta::eloreta_vs_dSPM()
     if (!evkFile.exists())
         QSKIP("Evoked file not found");
 
-    FiffEvoked evoked(evkPath.toStdU16String(), 0);
-    FiffEvoked pickedEvoked = evoked.pick_channels(m_invOp.noise_cov.names);
+    Evoked evoked = read_evoked(evkPath.toStdU16String(), 0).value();
+    Evoked pickedEvoked = evoked.pick_channels(m_invOp.noise_cov.names);
 
     float tmin = pickedEvoked.times(0);
     float tstep = 1.0f / pickedEvoked.info.sfreq;

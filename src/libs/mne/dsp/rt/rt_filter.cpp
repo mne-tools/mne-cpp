@@ -503,18 +503,18 @@ void FilterOverlapAdd::reset()
 
 //=============================================================================================================
 
-FiffEvoked mne::computeFilteredAverage(const FiffRawData& raw,
-                                       const MatrixXi& matEvents,
-                                       float fTMinS,
-                                       float fTMaxS,
-                                       int eventType,
-                                       bool bApplyBaseline,
-                                       float fTBaselineFromS,
-                                       float fTBaselineToS,
-                                       const std::map<std::string, double>& mapReject,
-                                       const FilterKernel& filterKernel,
-                                       const StringList& lExcludeChs,
-                                       const RowVectorXi& picks)
+Evoked mne::computeFilteredAverage(const FiffRawData& raw,
+                                   const MatrixXi& matEvents,
+                                   float fTMinS,
+                                   float fTMaxS,
+                                   int eventType,
+                                   bool bApplyBaseline,
+                                   float fTBaselineFromS,
+                                   float fTBaselineToS,
+                                   const std::map<std::string, double>& mapReject,
+                                   const FilterKernel& filterKernel,
+                                   const StringList& lExcludeChs,
+                                   const RowVectorXi& picks)
 {
     MNEEpochDataList lstEpochDataList;
 
@@ -608,12 +608,12 @@ FiffEvoked mne::computeFilteredAverage(const FiffRawData& raw,
     }
 
     if (lstEpochDataList.empty())
-        return FiffEvoked();
+        return Evoked();
 
     const fiff_int_t first = static_cast<fiff_int_t>(std::lround(fTMinS * raw.info.sfreq));
-    FiffEvoked evoked = lstEpochDataList.average(raw.info,
-                                                 first,
-                                                 first + static_cast<fiff_int_t>(lstEpochDataList.front()->epoch.cols()) - 1);
+    Evoked evoked = lstEpochDataList.average(raw.info,
+                                             first,
+                                             first + static_cast<fiff_int_t>(lstEpochDataList.front()->epoch.cols()) - 1);
     evoked.baseline = bApplyBaseline ? std::pair(fTBaselineFromS, fTBaselineToS) : std::pair(0.0f, 0.0f);
     return evoked;
 }

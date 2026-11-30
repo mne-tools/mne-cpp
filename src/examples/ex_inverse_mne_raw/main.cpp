@@ -25,7 +25,7 @@
 #include <mne/fs/fs_surface.h>
 #include <mne/fs/fs_surfaceset.h>
 #include <mne/fs/fs_annotationset.h>
-#include <mne/fiff/fiff_evoked.h>
+#include <mne/core/evoked.h>
 #include <mne/fiff/fiff.h>
 #include <mne/mne/mne.h>
 #include <mne/mne/mne_epoch_data_list.h>
@@ -664,7 +664,7 @@ int main(int argc, char* argv[])
 
     //    std::cout << "Select following epochs to average:\n" << vecSel << std::endl;
 
-    FiffEvoked evoked = data.average(raw.info, tmin * raw.info.sfreq, floor(tmax * raw.info.sfreq + 0.5), vecSel, true); //mne::defaultVectorXi
+    Evoked evoked = data.average(raw.info, tmin * raw.info.sfreq, floor(tmax * raw.info.sfreq + 0.5), vecSel, true); //mne::defaultVectorXi
 
     // Baseline: the mean before the stimulus
     QPair<float, float> baseline(tmin, 0.0f);

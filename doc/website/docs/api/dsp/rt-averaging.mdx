@@ -127,7 +127,7 @@ for (const MatrixXd& block : blocks) {
 // Average of k = 1..4 is 2.5 after the trigger and 0 before it; MEG0121 stays at -2
 bool avgOk = averaging.evoked().evoked.size() == 1;
 if (avgOk) {
-    const FiffEvoked& evoked = averaging.evoked().evoked.front();
+    const Evoked& evoked = averaging.evoked().evoked.front();
 ````
 
 ## Authors of this file

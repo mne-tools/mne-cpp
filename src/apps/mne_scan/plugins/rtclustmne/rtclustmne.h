@@ -23,7 +23,7 @@
 #include <scShared/Plugins/abstractalgorithm.h>
 #include <mne/base/circular_buffer.h>
 #include <mne/fiff/fiff_cov.h>
-#include <mne/fiff/fiff_evoked.h>
+#include <mne/core/evoked.h>
 #include <mne/inv/inv_source_estimate.h>
 
 //=============================================================================================================
@@ -227,7 +227,7 @@ protected:
      *
      * @return The CMNE-corrected source estimate, or an empty estimate if prerequisites are missing.
      */
-    mne::InvSourceEstimate computeCmneInverse(const mne::FiffEvoked& evoked,
+    mne::InvSourceEstimate computeCmneInverse(const mne::Evoked& evoked,
                                               const mne::RtInvOp& inverse,
                                               float fLambda2,
                                               const QString& sModelCheckpoint);
@@ -238,7 +238,7 @@ protected:
     QSharedPointer<mne::scan::PluginInputData<mne::scan::RealTimeCov>> m_pRTCInput;                /**< The RealTimeCov input.*/
     QSharedPointer<mne::scan::PluginOutputData<mne::scan::RealTimeSourceEstimate>> m_pRTSEOutput;  /**< The RealTimeSourceEstimate output.*/
     std::shared_ptr<mne::CircularBuffer<Eigen::MatrixXd>> m_pCircularMatrixBuffer;                 /**< Holds incoming RealTimeMultiSampleArray data.*/
-    std::shared_ptr<mne::CircularBuffer<mne::FiffEvoked>> m_pCircularEvokedBuffer;                 /**< Holds incoming RealTimeMultiSampleArray data.*/
+    std::shared_ptr<mne::CircularBuffer<mne::Evoked>> m_pCircularEvokedBuffer;                     /**< Holds incoming RealTimeMultiSampleArray data.*/
     std::shared_ptr<mne::MNEForwardSolution> m_pFwd;                                               /**< Forward solution. */
     std::shared_ptr<mne::FiffCov> m_pNoiseCov;                                                     /**< Noise Covariance Matrix. */
     bool m_bNewNoiseCov = false;                                                                   /**< Whether m_pNoiseCov is newer than the operator. */
@@ -253,7 +253,7 @@ protected:
 
     QMutex m_qMutex; /**< The mutex ensuring thread safety. */
 
-    mne::FiffEvoked m_currentEvoked;
+    mne::Evoked m_currentEvoked;
     mne::Transform m_mriHeadTrans; /**< the Mri Head transformation. */
 
     qint32 m_iNumAverages;  /**< The number of trials/averages to store. */

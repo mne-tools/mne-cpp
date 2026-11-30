@@ -39,6 +39,7 @@
 #include <mne/fiff/fiff_constants.h>
 #include <mne/base/log.h>
 #include <mne/fiff/fiff_trans_io.h>
+#include <mne/fiff/fiff_evoked_io.h>
 
 //=============================================================================================================
 // QT INCLUDES
@@ -211,7 +212,7 @@ int main(int argc, char* argv[])
     //acquire sensor positions
 
     // Load data
-    FiffEvoked evoked(parser.value(sampleEvokedFileOption).toStdU16String(), 0);
+    Evoked evoked = read_evoked(parser.value(sampleEvokedFileOption).toStdU16String(), 0).value();
 
     // Build sensor position matrices
     int nEeg = 0, nMeg = 0;

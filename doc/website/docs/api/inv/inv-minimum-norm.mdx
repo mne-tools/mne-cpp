@@ -39,7 +39,7 @@ FsLabel::read((data + "/subjects/sample/label/lh.V1.label").toStdU16String(), v1
 const std::filesystem::path fwdPath = (data + "/Result/ref-sample_audvis-meg-eeg-oct-6-fwd.fif").toStdU16String();
 const MNEForwardSolution fwd = MNEForwardSolution(fwdPath).pick_regions({v1}); // 70 sources x 3 orientations
 const FiffCov noiseCov((data + "/MEG/sample/sample_audvis-cov.fif").toStdString());
-const FiffEvoked evoked((data + "/MEG/sample/sample_audvis-ave.fif").toStdU16String(), 0); // "Left Auditory"
+const Evoked evoked((data + "/MEG/sample/sample_audvis-ave.fif").toStdU16String(), 0); // "Left Auditory"
 
 const MNEInverseOperator inverse = MNEInverseOperator::make_inverse_operator(evoked.info, fwd, noiseCov, 0.2f, 0.8f);
 const float lambda2 = 1.0f / 9.0f; // SNR 3
@@ -98,7 +98,7 @@ Computes a L2-norm inverse solution Actual code using these principles might be 
 
 **Parameters:**
 
-- **p_fiffEvoked** : *const [FiffEvoked](/docs/api/fiff/fiff-evoked) &*
+- **p_fiffEvoked** : *const [Evoked](/docs/api/fiff/fiff-evoked) &*
   Evoked data.
 
 - **pick_normal** : *bool*
@@ -120,7 +120,7 @@ Sets the inverse up for the evoked data and computes their MNE data: eigenfield 
 
 **Parameters:**
 
-- **p_fiffEvoked** : *const [FiffEvoked](/docs/api/fiff/fiff-evoked) &*
+- **p_fiffEvoked** : *const [Evoked](/docs/api/fiff/fiff-evoked) &*
   Evoked data.
 
 - **snr** : *double*

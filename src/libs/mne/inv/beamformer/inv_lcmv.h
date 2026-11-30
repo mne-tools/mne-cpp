@@ -52,7 +52,7 @@ class MNEForwardSolution;
 }
 namespace mne
 {
-class FiffEvoked;
+class Evoked;
 class Info;
 }
 
@@ -113,7 +113,7 @@ public:
      *
      * @return Source estimate with time courses at each source point.
      */
-    static InvSourceEstimate applyLCMV(const mne::FiffEvoked& evoked,
+    static InvSourceEstimate applyLCMV(const mne::Evoked& evoked,
                                        const InvBeamformer& filters);
 
     //=========================================================================================================

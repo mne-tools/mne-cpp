@@ -29,7 +29,7 @@
 #include <mne/fiff/fiff.h>
 #include <mne/fiff/fiff_stream.h>
 #include <mne/fiff/fiff_raw_data.h>
-#include <mne/fiff/fiff_evoked.h>
+#include <mne/core/evoked.h>
 #include <mne/fiff/fiff_evoked_set.h>
 #include <mne/fiff/fiff_cov.h>
 #include <mne/core/info.h>
@@ -1609,7 +1609,7 @@ void TestMneLibrary::epochData_average()
         list.push_back(epoch);
     }
 
-    FiffEvoked avg = list.average(*pInfo, 0, 99);
+    Evoked avg = list.average(*pInfo, 0, 99);
     QCOMPARE(avg.data.rows(), 3);
     QCOMPARE(avg.data.cols(), 100);
 }
@@ -1634,7 +1634,7 @@ void TestMneLibrary::epochData_readEpochs()
     QCOMPARE(epochList[0]->epoch.cols(), 121);
     QVERIFY(std::abs(epochList[0]->epoch(0, 0) - -3.3350798663498733e-15) < 1e-6 * 3.3350798663498733e-15);
     QVERIFY(std::abs(epochList[4]->epoch(0, 120) - -4.747725008757484e-15) < 1e-6 * 4.747725008757484e-15);
-    const FiffEvoked evoked = epochList.average(raw.info, 0, 120);
+    const Evoked evoked = epochList.average(raw.info, 0, 120);
     QVERIFY(std::abs(evoked.data.topRows(306).norm() - 6.181772649047045e-13) < 1e-6 * 6.181772649047045e-13);
     QCOMPARE(evoked.times.size(), 121);
     QCOMPARE(evoked.times[30], 0.0f);

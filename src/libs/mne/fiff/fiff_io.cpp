@@ -109,8 +109,8 @@ bool FiffIO::read(const std::filesystem::path& path)
     }
     if (tree->has_kind(FIFFB_EVOKED)) {
         if (auto set = FiffEvokedSet::read(path)) {
-            for (const FiffEvoked& one : set->evoked) {
-                evoked.push_back(std::make_shared<FiffEvoked>(one));
+            for (const Evoked& one : set->evoked) {
+                evoked.push_back(std::make_shared<Evoked>(one));
             }
         } else {
             mne::Log::warning("[FiffIO::read] {}", set.error().what());

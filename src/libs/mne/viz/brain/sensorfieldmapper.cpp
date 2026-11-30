@@ -75,7 +75,7 @@ Eigen::Vector3f applyTransform(const Eigen::Vector3f& point,
 // MEMBER METHODS
 //=============================================================================================================
 
-void SensorFieldMapper::setEvoked(const FiffEvoked& evoked)
+void SensorFieldMapper::setEvoked(const Evoked& evoked)
 {
     m_evoked = evoked;
     m_loaded = (m_evoked.nave != -1 && m_evoked.data.rows() > 0);
@@ -98,7 +98,7 @@ void SensorFieldMapper::setEvoked(const FiffEvoked& evoked)
 
 //=============================================================================================================
 
-bool SensorFieldMapper::hasMappingFor(const FiffEvoked& newEvoked) const
+bool SensorFieldMapper::hasMappingFor(const Evoked& newEvoked) const
 {
     // No existing mapping to reuse
     if (!m_loaded || (!m_megMapping && !m_eegMapping))

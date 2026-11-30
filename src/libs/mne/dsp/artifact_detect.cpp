@@ -21,7 +21,7 @@
 #include <mne/base/log.h>
 #include <mne/fiff/fiff_constants.h>
 #include <mne/core/channel_info.h>
-#include <mne/fiff/fiff_evoked.h>
+#include <mne/core/evoked.h>
 #include <mne/fiff/fiff_proj_compute.h>
 
 //=============================================================================================================
@@ -131,7 +131,7 @@ std::vector<Projection> exgProjectors(const MatrixXd& data, const Info& info, do
         return projs;
     }
 
-    FiffEvoked evoked;
+    Evoked evoked;
     evoked.info = pickedInfo;
     evoked.nave = nave;
     evoked.data = sum / nave;

@@ -3,47 +3,39 @@
  * SPDX-License-Identifier: BSD-3-Clause
  * Copyright (c) 2012-2026 MNE-CPP Authors
  *
- * @file     fiff_evoked.cpp
+ * @file     fiff_evoked_io.cpp
  * @author   Christoph Dinh <christoph.dinh@mne-cpp.org>;
- *           Matti Hamalainen <msh@nmr.mgh.harvard.edu>;
- *           Florian Schlembach <fschlembach@web.de>;
- *           Lorenz Esch <lorenz.esch@tu-ilmenau.de>;
- *           Andreas Griesshammer <ag@fieldlineinc.com>;
- *           Gabriel Motta <gabrielbenmotta@gmail.com>
- * @since    0.1.0
- * @date     July 2012
- * @brief    Implementation of @ref FiffEvoked: read / write of one FIFFB_EVOKED block plus baseline / projector / pick operations.
- *
- * Drop-in counterpart of @c mne.Evoked in MNE-Python.
+ *           Lorenz Esch <lorenz.esch@tu-ilmenau.de>
+ * @since    3.0.0
+ * @date     November 2026
+ * @brief    Reading evoked responses of a FIFF file: read_evoked() and FiffEvokedFile.
  */
 
 //=============================================================================================================
 // INCLUDES
 //=============================================================================================================
 
-#include "fiff_evoked.h"
+#include "fiff_evoked_io.h"
 
-#include <mne/core/channel_name.h>
-#include "fiff_stream.h"
-#include "fiff_tag.h"
 #include "fiff_dir_node.h"
 #include "fiff_evoked_file.h"
+#include "fiff_stream.h"
+#include "fiff_tag.h"
 #include <mne/base/log.h>
 #include <mne/base/string_utils.h>
-#include <mne/math/numerics.h>
+#include <mne/core/channel_name.h>
 
 //=============================================================================================================
 // STL INCLUDES
 //=============================================================================================================
 
-#include <memory>
-#include <vector>
-#include <utility>
 #include <cmath>
-#include <format>
-#include <iterator>
-#include <string_view>
 #include <cstdint>
+#include <format>
+#include <memory>
+#include <string_view>
+#include <utility>
+#include <vector>
 
 //=============================================================================================================
 // USED NAMESPACES
@@ -53,109 +45,14 @@ using namespace mne;
 using namespace Eigen;
 
 //=============================================================================================================
-// DEFINE MEMBER METHODS
+// DEFINE GLOBAL METHODS
 //=============================================================================================================
 
-FiffEvoked::FiffEvoked()
-: nave(-1)
-, aspect_kind(-1)
-, first(-1)
-, last(-1)
-, baseline(std::make_pair(-1.0f, -1.0f))
-{
-}
-
-//=============================================================================================================
-
-FiffEvoked::FiffEvoked(const std::filesystem::path& path,
-                       const Condition& condition,
-                       const Baseline& baseline,
-                       bool proj,
-                       fiff_int_t kind)
-: FiffEvoked(read(path, condition, baseline, proj, kind).value())
-{
-}
-
-//=============================================================================================================
-
-FiffEvoked::FiffEvoked(const FiffEvoked& p_FiffEvoked)
-: info(p_FiffEvoked.info)
-, nave(p_FiffEvoked.nave)
-, aspect_kind(p_FiffEvoked.aspect_kind)
-, first(p_FiffEvoked.first)
-, last(p_FiffEvoked.last)
-, comment(p_FiffEvoked.comment)
-, times(p_FiffEvoked.times)
-, data(p_FiffEvoked.data)
-, proj(p_FiffEvoked.proj)
-, baseline(p_FiffEvoked.baseline)
-{
-}
-
-//=============================================================================================================
-
-FiffEvoked::~FiffEvoked()
-{
-}
-
-//=============================================================================================================
-
-void FiffEvoked::clear()
-{
-    info.clear();
-    nave = -1;
-    aspect_kind = -1;
-    first = -1;
-    last = -1;
-    comment.clear();
-    times = RowVectorXf();
-    data = MatrixXd();
-    proj = MatrixXd();
-}
-
-//=============================================================================================================
-
-FiffEvoked FiffEvoked::pick_channels(const StringList& include,
-                                     const StringList& exclude) const
-{
-    if (include.size() == 0 && exclude.size() == 0)
-        return FiffEvoked(*this);
-
-    RowVectorXi sel = Info::pick_channels(this->info.ch_names, include, exclude);
-    if (sel.cols() == 0) {
-        Log::warning("Warning : No channels match the selection.\n");
-        return FiffEvoked(*this);
-    }
-
-    FiffEvoked res(*this);
-    //
-    //   Modify the measurement info
-    //
-    res.info = Info(res.info.pick_info(sel));
-    //
-    //   Create the reduced data set
-    //
-    MatrixXd selBlock = MatrixXd::Zero(sel.cols(), res.data.cols());
-    for (std::int32_t l = 0; l < sel.cols(); ++l) {
-        if (sel(0, l) < res.data.rows()) {
-            selBlock.block(l, 0, 1, selBlock.cols()) = res.data.block(sel(0, l), 0, 1, selBlock.cols());
-        } else {
-            Log::warning("FiffEvoked::pick_channels - Warning : Selected channel index out of bound.\n");
-        }
-    }
-    res.data.resize(sel.cols(), res.data.cols());
-    res.data = selBlock;
-
-    return res;
-}
-
-//=============================================================================================================
-
-Expected<FiffEvoked> FiffEvoked::read(const std::filesystem::path& path,
-                                      const Condition& condition,
-                                      const Baseline& baseline,
-                                      bool proj,
-                                      fiff_int_t kind)
+Expected<Evoked> mne::read_evoked(const std::filesystem::path& path,
+                                  const Evoked::Condition& condition,
+                                  const Evoked::Baseline& baseline,
+                                  bool proj,
+                                  fiff_int_t kind)
 {
     auto file = FiffEvokedFile::open(path);
     if (!file) {
@@ -168,6 +65,8 @@ Expected<FiffEvoked> FiffEvoked::read(const std::filesystem::path& path,
     return file->read(*set, baseline, proj);
 }
 
+//=============================================================================================================
+// DEFINE MEMBER METHODS
 //=============================================================================================================
 
 Expected<FiffEvokedFile> FiffEvokedFile::open(const std::filesystem::path& path)
@@ -202,7 +101,7 @@ Expected<FiffEvokedFile> FiffEvokedFile::open(const std::filesystem::path& path)
 
 //=============================================================================================================
 
-Expected<int> FiffEvokedFile::find(const FiffEvoked::Condition& condition, fiff_int_t kind) const
+Expected<int> FiffEvokedFile::find(const Evoked::Condition& condition, fiff_int_t kind) const
 {
     if (const int* index = std::get_if<int>(&condition)) {
         if (*index >= 0 && *index < std::ssize(m_sets)) {
@@ -222,11 +121,11 @@ Expected<int> FiffEvokedFile::find(const FiffEvoked::Condition& condition, fiff_
 
 //=============================================================================================================
 
-Expected<FiffEvoked> FiffEvokedFile::read(int set, const FiffEvoked::Baseline& baseline, bool proj)
+Expected<Evoked> FiffEvokedFile::read(int set, const Evoked::Baseline& baseline, bool proj)
 {
     Info evokedInfo = this->info;
     const std::string& file = m_file;
-    FiffEvoked p_FiffEvoked;
+    Evoked p_Evoked;
     std::shared_ptr<FiffDirNode> my_evoked = m_sets[set];
 
     //
@@ -398,180 +297,44 @@ Expected<FiffEvoked> FiffEvokedFile::read(int set, const FiffEvoked::Baseline& b
     //
     if (evokedInfo.projs.size() == 0 || !proj) {
         Log::info("\tNo projector specified for these data.\n");
-        p_FiffEvoked.proj = MatrixXd();
+        p_Evoked.proj = MatrixXd();
     } else {
         //   Create the projector
         MatrixXd projection;
         std::int32_t nproj = evokedInfo.make_projector(projection);
         if (nproj == 0) {
             Log::warning("\tThe projection vectors do not apply to these channels\n");
-            p_FiffEvoked.proj = MatrixXd();
+            p_Evoked.proj = MatrixXd();
         } else {
             Log::info("\tCreated an SSP operator (subspace dimension = {})\n", nproj);
-            p_FiffEvoked.proj = projection;
+            p_Evoked.proj = projection;
         }
 
         //   The projection items have been activated
         Projection::activate_projs(evokedInfo.projs);
     }
 
-    if (p_FiffEvoked.proj.rows() > 0) {
-        all_data = p_FiffEvoked.proj * all_data;
+    if (p_Evoked.proj.rows() > 0) {
+        all_data = p_Evoked.proj * all_data;
         Log::info("\tSSP projectors applied to the evoked data\n");
     }
 
     // Put it all together
-    p_FiffEvoked.info = evokedInfo;
-    p_FiffEvoked.nave = nave;
-    p_FiffEvoked.aspect_kind = aspect_kind;
-    p_FiffEvoked.first = first;
-    p_FiffEvoked.last = last;
-    p_FiffEvoked.comment = std::move(comment);
-    p_FiffEvoked.times = times;
-    p_FiffEvoked.data = all_data;
+    p_Evoked.info = evokedInfo;
+    p_Evoked.nave = nave;
+    p_Evoked.aspect_kind = aspect_kind;
+    p_Evoked.first = first;
+    p_Evoked.last = last;
+    p_Evoked.comment = std::move(comment);
+    p_Evoked.times = times;
+    p_Evoked.data = all_data;
 
     if (baseline && baseline->first != baseline->second) {
         std::pair<float, float> window(baseline->first, baseline->second);
-        p_FiffEvoked.applyBaselineCorrection(window);
+        p_Evoked.applyBaselineCorrection(window);
     } else {
         Log::info("\tNo baseline correction applied\n");
     }
 
-    return p_FiffEvoked;
-}
-
-//=============================================================================================================
-
-void FiffEvoked::setInfo(const Info& p_info,
-                         bool applyProj)
-{
-    info = p_info;
-    //
-    // Set up projection
-    //
-    if (info.projs.size() == 0 || !applyProj) {
-        Log::info("\tNo projector specified for these data.\n");
-        this->proj = MatrixXd();
-    } else {
-        //   Create the projector
-        MatrixXd projection;
-        std::int32_t nproj = info.make_projector(projection);
-        if (nproj == 0) {
-            Log::warning("\tThe projection vectors do not apply to these channels\n");
-            this->proj = MatrixXd();
-        } else {
-            Log::info("\tCreated an SSP operator (subspace dimension = {})\n", nproj);
-            this->proj = projection;
-        }
-
-        //   The projection items have been activated
-        Projection::activate_projs(info.projs);
-    }
-}
-
-//=============================================================================================================
-
-FiffEvoked& FiffEvoked::operator+=(const MatrixXd& newData)
-{
-    //Init matrix if necessary
-    if (nave == -1 || nave == 0) {
-        data = MatrixXd::Zero(newData.rows(), newData.cols());
-    }
-
-    if (data.cols() == newData.cols() && data.rows() == newData.rows()) {
-        //Revert old averaging
-        data = data * nave;
-
-        //Do new averaging
-        data += newData;
-        if (nave <= 0) {
-            nave = 1;
-        } else {
-            nave++;
-        }
-
-        data /= nave;
-    }
-
-    return *this;
-}
-
-//=============================================================================================================
-
-FiffEvoked FiffEvoked::combine(const std::vector<FiffEvoked>& evokeds, CombineWeights weights)
-{
-    VectorXd w(evokeds.size());
-    double naveSum = 0.0;
-    for (const FiffEvoked& e : evokeds) {
-        naveSum += e.nave;
-    }
-    for (int i = 0; i < std::ssize(evokeds); ++i) {
-        w(i) = weights == CombineWeights::Nave ? evokeds[i].nave / naveSum
-                                               : 1.0 / static_cast<double>(evokeds.size());
-    }
-    return combine(evokeds, w);
-}
-
-//=============================================================================================================
-
-FiffEvoked FiffEvoked::combine(const std::vector<FiffEvoked>& evokeds, const VectorXd& weights)
-{
-    if (evokeds.empty() || weights.size() != std::ssize(evokeds)) {
-        Log::warning("[FiffEvoked::combine] weights must be the same size as the evoked list.");
-        return FiffEvoked();
-    }
-    const FiffEvoked& ref = evokeds.front();
-    for (const FiffEvoked& e : evokeds) {
-        if (e.info.ch_names != ref.info.ch_names || e.times.size() != ref.times.size() || (e.times - ref.times).cwiseAbs().maxCoeff() > 1e-6f) {
-            Log::warning("[FiffEvoked::combine] All evoked data must have the same channels and times.");
-            return FiffEvoked();
-        }
-    }
-
-    FiffEvoked res(ref);
-    res.data = MatrixXd::Zero(ref.data.rows(), ref.data.cols());
-    double invNave = 0.0;
-    std::string comment;
-    for (int i = 0; i < std::ssize(evokeds); ++i) {
-        const FiffEvoked& e = evokeds[i];
-        const double w = weights(i);
-        res.data += w * e.data;
-        invNave += w * w / e.nave;
-        for (const std::string& bad : e.info.bads) {
-            if (!mne::has_channel(res.info.bads, bad)) {
-                res.info.bads.push_back(bad);
-            }
-        }
-
-        const bool unitWeight = std::abs(std::abs(w) - 1.0) <= 1e-8 + 1e-5;
-        const std::string weight = unitWeight ? std::string() : std::format("{:.3f} \u00d7 ", std::abs(w));
-        const std::string_view sign = w >= 0.0 ? (i == 0 ? "" : " + ") : (i == 0 ? "-" : " - ");
-        if (e.comment.contains(" + ")) {
-            std::format_to(std::back_inserter(comment), "{}{}({})", sign, weight, e.comment);
-        } else {
-            std::format_to(std::back_inserter(comment), "{}{}{}", sign, weight, e.comment.empty() ? std::string_view("unknown") : std::string_view(e.comment));
-        }
-    }
-    for (std::size_t at = comment.find(" - - "); at != std::string::npos; at = comment.find(" - - ", at + 3)) {
-        comment.replace(at, 5, " + ");
-    }
-    res.comment = std::move(comment);
-    res.nave = static_cast<fiff_int_t>(std::lround(1.0 / invNave));
-    return res;
-}
-
-//=============================================================================================================
-
-void FiffEvoked::applyBaselineCorrection(std::pair<float, float>& p_baseline)
-{
-    // Skip baseline correction if sentinel value (-1, -1) or equal bounds are passed
-    if (p_baseline.first == p_baseline.second) {
-        Log::info("\tNo baseline correction applied\n");
-        return;
-    }
-
-    // Run baseline correction
-    Log::info("Applying baseline correction ... (mode: mean)\n");
-    this->data = Numerics::rescale(this->data, this->times, p_baseline, "mean");
-    this->baseline = p_baseline;
+    return p_Evoked;
 }
