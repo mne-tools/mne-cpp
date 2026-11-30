@@ -20,7 +20,8 @@
 
 #include <mne/core/events.h>
 #include <mne/fiff/fiff_events_io.h>
-#include <mne/fiff/fiff_evoked_set.h>
+#include <mne/core/evoked_set.h>
+#include <mne/fiff/fiff_evoked_io.h>
 #include <mne/core/raw.h>
 #include <mne/fiff/fiff_raw_io.h>
 
@@ -327,7 +328,7 @@ void TestBatchProcessor::testRunGrandAverageWeightsByNave()
     QCOMPARE(BatchProcessor::run(settings), 0);
 
     const mne::Raw raw = read_raw_fif(rawPath.toStdString()).value();
-    const mne::FiffEvokedSet grand(mne::path_from_utf8(settings.grandAveFile));
+    const mne::EvokedSet grand = mne::read_evokeds(mne::path_from_utf8(settings.grandAveFile)).value();
     QCOMPARE(grand.evoked.size(), 1);
     const mne::Evoked& g = grand.evoked.front();
     QCOMPARE(g.comment, std::string("Auditory Left"));

@@ -13,7 +13,6 @@ set(SOURCES
     fiff_stream.cpp
     fiff_evoked_file.h
     fiff_annotations_json.h
-    fiff_evoked_set.cpp
     fiff_io.cpp
     fiff_montage_io.cpp
     fiff_dir_node.cpp
@@ -44,7 +43,6 @@ set(HEADERS
     fiff_raw_dir.h
     fiff_cov.h
     fiff_stream.h
-    fiff_evoked_set.h
     fiff_io.h
     fiff_montage_io.h
     fiff_dir_node.h

@@ -23,6 +23,7 @@
 #include <mne/core/raw.h>
 #include <mne/core/events.h>
 #include <mne/fiff/fiff_events_io.h>
+#include <mne/fiff/fiff_evoked_io.h>
 #include <mne/fiff/fiff_stream.h>
 #include <mne/fiff/fiff_file.h>
 #include <mne/mne/mne.h>
@@ -176,7 +177,7 @@ int BatchProcessor::run(const ProcessingSettings& settings)
     Log::info("\n--- mne_process_raw batch processing ---\n");
 
     // Storage for grand average computation
-    std::vector<FiffEvokedSet> allAverages;
+    std::vector<EvokedSet> allAverages;
     std::vector<FiffCov> allCovariances;
 
     // Process each raw file
@@ -368,7 +369,7 @@ int BatchProcessor::run(const ProcessingSettings& settings)
             const AverageDescription& aveDesc = *parsedAve;
 
             std::string aveLog;
-            FiffEvokedSet evokedSet = FiffEvokedSet::computeAverages(raw, aveDesc, fiffEvents.events, aveLog);
+            EvokedSet evokedSet = EvokedSet::computeAverages(raw, aveDesc, fiffEvents.events, aveLog);
 
             // Report results
             for (int j = 0; j < std::ssize(evokedSet.evoked); ++j) {
@@ -385,7 +386,7 @@ int BatchProcessor::run(const ProcessingSettings& settings)
             }
 
             if (!aveSaveName.empty()) {
-                if (const auto saved = evokedSet.save(path_from_utf8(aveSaveName)); !saved) {
+                if (const auto saved = write_evokeds(path_from_utf8(aveSaveName), evokedSet); !saved) {
                     Log::critical("{}", saved.error().what());
                 }
             }
@@ -473,11 +474,11 @@ int BatchProcessor::run(const ProcessingSettings& settings)
             Log::info("\n--- Computing grand average ---");
             // As in MNE-C (mne_browse_raw/grand_average.c), every run is weighted by its
             // nave and the category keeps its comment.
-            FiffEvokedSet grandAvg;
+            EvokedSet grandAvg;
             grandAvg.info = allAverages.front().info;
             for (int j = 0; j < std::ssize(allAverages.front().evoked); ++j) {
                 std::vector<Evoked> runs;
-                for (const FiffEvokedSet& run : allAverages) {
+                for (const EvokedSet& run : allAverages) {
                     if (j < std::ssize(run.evoked)) {
                         runs.push_back(run.evoked[j]);
                     }
@@ -491,7 +492,7 @@ int BatchProcessor::run(const ProcessingSettings& settings)
                 grandAvg.evoked.push_back(avg);
             }
             if (!grandAvg.evoked.empty()) {
-                if (const auto saved = grandAvg.save(path_from_utf8(settings.grandAveFile)); !saved) {
+                if (const auto saved = write_evokeds(path_from_utf8(settings.grandAveFile), grandAvg); !saved) {
                     Log::critical("{}", saved.error().what());
                 }
             }

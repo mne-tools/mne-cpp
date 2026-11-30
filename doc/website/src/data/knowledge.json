@@ -2067,7 +2067,7 @@
           "methods": []
         },
         {
-          "name": "FiffEvokedSet",
+          "name": "EvokedSet",
           "url": "/docs/api/fiff/fiff-evoked-set/",
           "methods": []
         }

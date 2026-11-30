@@ -8,6 +8,6 @@
   "classes": {
     "mne::AcqExtension": "Declared ahead of its implementation; registered with the FIFF bridge that implements and exercises it.",
     "mne::AcqFiffChannel": "Declared ahead of its implementation; registered with the FIFF bridge that implements and exercises it.",
-    "mne::FiffEvokedFile": "Internal reader behind Evoked::read and FiffEvokedSet::read; its header is not installed."
+    "mne::FiffEvokedFile": "Internal reader behind read_evoked() and read_evokeds(); its header is not installed."
   }
 }

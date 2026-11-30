@@ -28,7 +28,8 @@
 #include <mne/fiff/fiff_stream.h>
 #include <mne/core/raw.h>
 #include <mne/core/evoked.h>
-#include <mne/fiff/fiff_evoked_set.h>
+#include <mne/core/evoked_set.h>
+#include <mne/fiff/fiff_evoked_io.h>
 #include <mne/fiff/fiff_cov.h>
 #include <mne/core/info.h>
 
@@ -852,7 +853,7 @@ void TestInvDipoleRapMne::minimumNorm_calculateInverse()
     QVERIFY2(QFile::exists(avePath),
              qPrintable(QString("Evoked data not found: %1").arg(avePath)));
 
-    FiffEvokedSet evokedSet(avePath.toStdU16String());
+    EvokedSet evokedSet = read_evokeds(avePath.toStdU16String()).value();
     QVERIFY2(!evokedSet.evoked.empty(), "No evoked data loaded");
 
     Evoked evoked = evokedSet.evoked.front();
@@ -875,7 +876,7 @@ void TestInvDipoleRapMne::minimumNorm_dSPM()
     QVERIFY2(QFile::exists(avePath),
              qPrintable(QString("Evoked data not found: %1").arg(avePath)));
 
-    FiffEvokedSet evokedSet(avePath.toStdU16String());
+    EvokedSet evokedSet = read_evokeds(avePath.toStdU16String()).value();
     QVERIFY2(!evokedSet.evoked.empty(), "No evoked data loaded");
 
     Evoked evoked = evokedSet.evoked.front();
@@ -895,7 +896,7 @@ void TestInvDipoleRapMne::minimumNorm_sLORETA()
     QVERIFY2(QFile::exists(avePath),
              qPrintable(QString("Evoked data not found: %1").arg(avePath)));
 
-    FiffEvokedSet evokedSet(avePath.toStdU16String());
+    EvokedSet evokedSet = read_evokeds(avePath.toStdU16String()).value();
     QVERIFY2(!evokedSet.evoked.empty(), "No evoked data loaded");
 
     Evoked evoked = evokedSet.evoked.front();

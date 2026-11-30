@@ -22,6 +22,7 @@
 #include <math.h>
 #include <mne/base/log.h>
 #include <mne/fiff/fiff.h>
+#include <mne/fiff/fiff_evoked_io.h>
 #include <mne/mne/mne.h>
 #include <mne/viz/brain/sensorfieldmapper.h>
 #include <mne/viz/figures/figure_writer.h>
@@ -80,7 +81,7 @@ namespace
  * @param[in] pairs   The gradiometer pairs by row.
  * @param[in] npair   Number of pairs.
  */
-void write_grad_amp_figure(const FiffEvokedSet& set, const MatrixXi& pairs, int npair)
+void write_grad_amp_figure(const EvokedSet& set, const MatrixXi& pairs, int npair)
 {
     const Info& info = set.info;
     const Evoked& evoked = set.evoked.front();
@@ -181,15 +182,15 @@ int main(int argc, char* argv[])
 
     parser.process(a);
 
-    //generate FiffEvokedSet
-    FiffEvokedSet p_FiffEvokedSet(parser.value(evokedFileOption).toStdU16String());
+    //generate EvokedSet
+    EvokedSet p_EvokedSet = read_evokeds(parser.value(evokedFileOption).toStdU16String()).value();
 
     //mne_ex_evoked_grad_amp.m example
     fiff_int_t coil1, coil2;
     QString one, two;
     QChar lastone, lasttwo;
     qint32 npair = 0;
-    MatrixXi pairs(p_FiffEvokedSet.info.nchan, 2);
+    MatrixXi pairs(p_EvokedSet.info.nchan, 2);
     fiff_double_t base1, base2;
 
     StringList ch_sel_names;
@@ -207,13 +208,13 @@ int main(int argc, char* argv[])
     fiff_double_t bmin = 0;
     fiff_double_t bmax = 0.231;
 
-    for (qint32 i = 0; i < p_FiffEvokedSet.info.nchan - 1; ++i) {
+    for (qint32 i = 0; i < p_EvokedSet.info.nchan - 1; ++i) {
         //First check the coil types
-        coil1 = p_FiffEvokedSet.info.chs.at(i).chpos.coil_type;
-        coil2 = p_FiffEvokedSet.info.chs.at(i + 1).chpos.coil_type;
+        coil1 = p_EvokedSet.info.chs.at(i).chpos.coil_type;
+        coil2 = p_EvokedSet.info.chs.at(i + 1).chpos.coil_type;
         if (coil1 == coil2 && (coil1 == 2 || coil1 == 3012 || coil1 == 3013)) {
-            one = QString::fromStdString(p_FiffEvokedSet.info.ch_names[i]);
-            two = QString::fromStdString(p_FiffEvokedSet.info.ch_names[i + 1]);
+            one = QString::fromStdString(p_EvokedSet.info.ch_names[i]);
+            two = QString::fromStdString(p_EvokedSet.info.ch_names[i + 1]);
             lastone = one.at(one.size() - 1);
             lasttwo = one.at(two.size() - 1);
 
@@ -233,14 +234,14 @@ int main(int argc, char* argv[])
     }
     printf("...");
 
-    for (qint32 i = 0; i < std::ssize(p_FiffEvokedSet.evoked) - 1; ++i) {
+    for (qint32 i = 0; i < std::ssize(p_EvokedSet.evoked) - 1; ++i) {
         if (b2 > b1) {
-            b1 = (p_FiffEvokedSet.info.sfreq * bmin) - p_FiffEvokedSet.evoked[i].first;
-            b2 = (p_FiffEvokedSet.info.sfreq * bmax) - p_FiffEvokedSet.evoked[i].last;
+            b1 = (p_EvokedSet.info.sfreq * bmin) - p_EvokedSet.evoked[i].first;
+            b2 = (p_EvokedSet.info.sfreq * bmax) - p_EvokedSet.evoked[i].last;
             if (b1 < 1)
                 b1 = 1;
-            if (b2 > p_FiffEvokedSet.evoked[i].data.cols())
-                b2 = p_FiffEvokedSet.evoked[i].data.cols();
+            if (b2 > p_EvokedSet.evoked[i].data.cols())
+                b2 = p_EvokedSet.evoked[i].data.cols();
         } else {
             b1 = 1;
             b2 = 1;
@@ -258,16 +259,16 @@ int main(int argc, char* argv[])
                 Matrix<double, 1, Dynamic> tmpbase1;
                 Matrix<double, 1, Dynamic> tmpbase2;
 
-                tmpbase1 = p_FiffEvokedSet.evoked[i].data.block(pairs(p, 0), (b2 - b1), 1, p_FiffEvokedSet.evoked[i].data.cols());
+                tmpbase1 = p_EvokedSet.evoked[i].data.block(pairs(p, 0), (b2 - b1), 1, p_EvokedSet.evoked[i].data.cols());
                 base1 = tmpbase1.sum() / tmpbase1.rows();
-                tmpbase2 = p_FiffEvokedSet.evoked[i].data.block(pairs(p, 1), (b2 - b1), 1, p_FiffEvokedSet.evoked[i].data.cols());
+                tmpbase2 = p_EvokedSet.evoked[i].data.block(pairs(p, 1), (b2 - b1), 1, p_EvokedSet.evoked[i].data.cols());
                 base2 = tmpbase2.sum() / tmpbase2.rows();
 
-                tmparray = ((p_FiffEvokedSet.evoked[i].data.row(p0).array() - base1).square()) + ((p_FiffEvokedSet.evoked[i].data.row(p1).array() - base2).square()).square();
-                p_FiffEvokedSet.evoked[i].data.row(p0) = tmparray.matrix();
+                tmparray = ((p_EvokedSet.evoked[i].data.row(p0).array() - base1).square()) + ((p_EvokedSet.evoked[i].data.row(p1).array() - base2).square()).square();
+                p_EvokedSet.evoked[i].data.row(p0) = tmparray.matrix();
             } else {
-                tmparray = ((p_FiffEvokedSet.evoked[i].data.row(p0).array()).square()) + ((p_FiffEvokedSet.evoked[i].data.row(p1).array()).square());
-                p_FiffEvokedSet.evoked[i].data.row(p0) = tmparray.matrix();
+                tmparray = ((p_EvokedSet.evoked[i].data.row(p0).array()).square()) + ((p_EvokedSet.evoked[i].data.row(p1).array()).square());
+                p_EvokedSet.evoked[i].data.row(p0) = tmparray.matrix();
             }
         }
         printf(".");
@@ -275,40 +276,40 @@ int main(int argc, char* argv[])
     printf("[done]\n");
 
     // The loop above leaves out the last data set, so the first holds amplitudes only if there are several
-    if (p_FiffEvokedSet.evoked.size() > 1) {
-        write_grad_amp_figure(p_FiffEvokedSet, pairs, npair);
+    if (p_EvokedSet.evoked.size() > 1) {
+        write_grad_amp_figure(p_EvokedSet, pairs, npair);
     }
 
     //Compose the selection name list
     for (qint32 i = 0; i < npair; ++i) {
-        ch_sel_names.push_back(p_FiffEvokedSet.info.ch_names.at(i));
+        ch_sel_names.push_back(p_EvokedSet.info.ch_names.at(i));
     }
 
     //Omit MEG channels but include others
-    for (qint32 p = 0; p < p_FiffEvokedSet.info.nchan; ++p) {
-        if ((p_FiffEvokedSet.info.channel_type(p) == "grad") || (p_FiffEvokedSet.info.channel_type(p) == "mag")) {
-            ch_sel_names.push_back(p_FiffEvokedSet.info.ch_names.at(p));
+    for (qint32 p = 0; p < p_EvokedSet.info.nchan; ++p) {
+        if ((p_EvokedSet.info.channel_type(p) == "grad") || (p_EvokedSet.info.channel_type(p) == "mag")) {
+            ch_sel_names.push_back(p_EvokedSet.info.ch_names.at(p));
         }
     }
 
     //Modify the bad channel list
-    if (!p_FiffEvokedSet.info.bads.empty()) {
+    if (!p_EvokedSet.info.bads.empty()) {
         QString firstOfPair, secondOfPair;
 
         for (qint32 i = 0; i < npair; ++i) {
-            firstOfPair = QString::fromStdString(p_FiffEvokedSet.info.ch_names.at(pairs(i, 0)));
-            secondOfPair = QString::fromStdString(p_FiffEvokedSet.info.ch_names.at(pairs(i, 1)));
+            firstOfPair = QString::fromStdString(p_EvokedSet.info.ch_names.at(pairs(i, 0)));
+            secondOfPair = QString::fromStdString(p_EvokedSet.info.ch_names.at(pairs(i, 1)));
 
             //If one channel of the planar gradiometer is marked bad, add the other to the bad channel list
-            if (!std::ranges::contains(p_FiffEvokedSet.info.bads, firstOfPair.toStdString()) && std::ranges::contains(p_FiffEvokedSet.info.bads, secondOfPair.toStdString()))
-                p_FiffEvokedSet.info.bads.push_back(secondOfPair.toStdString());
-            if (std::ranges::contains(p_FiffEvokedSet.info.bads, firstOfPair.toStdString()) && !std::ranges::contains(p_FiffEvokedSet.info.bads, secondOfPair.toStdString()))
-                p_FiffEvokedSet.info.bads.push_back(firstOfPair.toStdString());
+            if (!std::ranges::contains(p_EvokedSet.info.bads, firstOfPair.toStdString()) && std::ranges::contains(p_EvokedSet.info.bads, secondOfPair.toStdString()))
+                p_EvokedSet.info.bads.push_back(secondOfPair.toStdString());
+            if (std::ranges::contains(p_EvokedSet.info.bads, firstOfPair.toStdString()) && !std::ranges::contains(p_EvokedSet.info.bads, secondOfPair.toStdString()))
+                p_EvokedSet.info.bads.push_back(firstOfPair.toStdString());
         }
     }
 
     //Do the picking
-    p_FiffEvokedSet.pick_channels(ch_sel_names);
+    p_EvokedSet.pick_channels(ch_sel_names);
 
     //Optionally write an output file
     //ToDo: implement MNE root function fiff_write_evoked

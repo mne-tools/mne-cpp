@@ -29,7 +29,7 @@
 #include <mne/fiff/fiff.h>
 #include <mne/core/raw.h>
 #include <mne/core/evoked.h>
-#include <mne/fiff/fiff_evoked_set.h>
+#include <mne/core/evoked_set.h>
 #include <mne/fiff/fiff_cov.h>
 #include <mne/fiff/fiff_evoked_io.h>
 #include <mne/fiff/fiff_raw_io.h>
@@ -642,7 +642,7 @@ private slots:
         if (!file.exists())
             QSKIP("Evoked file not found");
 
-        FiffEvokedSet evokedSet(path.toStdU16String());
+        EvokedSet evokedSet = read_evokeds(path.toStdU16String()).value();
         QVERIFY(evokedSet.evoked.size() > 0);
 
         for (int i = 0; i < std::ssize(evokedSet.evoked); ++i) {

@@ -35,7 +35,8 @@
 #include <mne/core/events.h>
 #include <mne/fiff/fiff_events_io.h>
 #include <mne/fiff/fiff_explain.h>
-#include <mne/fiff/fiff_evoked_set.h>
+#include <mne/core/evoked_set.h>
+#include <mne/fiff/fiff_evoked_io.h>
 #include <mne/fiff/fiff_id.h>
 #include <mne/core/info.h>
 #include <mne/fiff/fiff_io.h>
@@ -337,12 +338,12 @@ int main(int argc, char* argv[])
                  "Annotations: events become onsets in seconds and back, with descriptions as codes");
 
     //! [fiff_evoked_set_usage]
-    FiffEvokedSet evokedSet((dir + "/sample_audvis-ave.fif").toStdU16String()); // all conditions of an -ave.fif file
+    EvokedSet evokedSet = read_evokeds((dir + "/sample_audvis-ave.fif").toStdU16String()).value(); // all conditions of an -ave.fif file
     const Evoked& leftAuditory = evokedSet.evoked[0];
     //! [fiff_evoked_set_usage]
     // mne.read_evokeds: 4 conditions, "Left Auditory" nave 55, 376 x 421 samples starting at -0.1998 s
     ok &= expect(evokedSet.evoked.size() == 4 && leftAuditory.comment == "Left Auditory" && leftAuditory.nave == 55 && leftAuditory.data.cols() == 421 && std::fabs(leftAuditory.times(0) + 0.19979521f) < 1e-6f,
-                 "FiffEvokedSet/Evoked: 4 conditions; Left Auditory averages 55 epochs over 421 samples");
+                 "EvokedSet/Evoked: 4 conditions; Left Auditory averages 55 epochs over 421 samples");
 
     //! [fiff_stream_usage]
     FiffStream stream(QString(dir + "/sample_audvis-ave.fif").toStdU16String());

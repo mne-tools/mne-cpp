@@ -44,7 +44,7 @@
 #include <mne/core/channel_info.h>
 #include <mne/core/projection.h>
 #include <mne/core/compensation.h>
-#include <mne/fiff/fiff_evoked_set.h>
+#include <mne/core/evoked_set.h>
 #include <mne/fiff/fiff_constants.h>
 
 //=============================================================================================================
@@ -1189,7 +1189,7 @@ void TestVizQtViewers::averagingPanel_widget()
         // The detected trials show in their own group while there are some
         auto* trials = panel->customWidget("detectedTrials");
         QVERIFY(trials && trials->isHidden());
-        FiffEvokedSet evokedSet;
+        EvokedSet evokedSet;
         Evoked evoked;
         evoked.comment = "3";
         evoked.nave = 12;
@@ -1197,7 +1197,7 @@ void TestVizQtViewers::averagingPanel_widget()
         averaging->set_detected_epochs(evokedSet);
         QVERIFY(!trials->isHidden());
         QCOMPARE(averaging->list("detectedTrials")->items(), std::vector<std::string>{"3: 12"});
-        averaging->set_detected_epochs(FiffEvokedSet());
+        averaging->set_detected_epochs(EvokedSet());
         QVERIFY(trials->isHidden());
     }
 

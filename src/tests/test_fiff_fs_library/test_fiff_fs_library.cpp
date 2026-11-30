@@ -5,7 +5,7 @@
 //=============================================================================================================
 // test_fiff_fs_library.cpp — Comprehensive tests for the FIFF and FS (FreeSurfer) libraries
 //
-// Covers: Raw, FiffEvokedSet, DigPointSet, Info, InfoBase,
+// Covers: Raw, EvokedSet, DigPointSet, Info, InfoBase,
 //         Transform, NamedMatrix, Events,
 //         FsSurface, FsSurfaceSet, FsAnnotation, FsAnnotationSet, FsLabel, FsColortable
 //=============================================================================================================
@@ -23,7 +23,8 @@
 // FIFF
 #include <mne/fiff/fiff.h>
 #include <mne/core/raw.h>
-#include <mne/fiff/fiff_evoked_set.h>
+#include <mne/core/evoked_set.h>
+#include <mne/fiff/fiff_evoked_io.h>
 #include <mne/fiff/fiff_cov.h>
 #include <mne/fiff/fiff_stream.h>
 #include <mne/core/projection.h>
@@ -187,7 +188,7 @@ private slots:
     void fiffRaw_saveAndReload();
     void fiffRaw_copyConstructor();
 
-    // ── FiffEvokedSet extras (from boost) ──
+    // ── EvokedSet extras (from boost) ──
     void fiffEvokedSet_subtractBaseline();
     void fiffEvokedSet_findEvoked();
 
@@ -335,7 +336,7 @@ void TestFiffFsLibrary::fiff_readEvokedSet()
 {
     if (!hasData())
         QSKIP("No test data");
-    FiffEvokedSet evokedSet(avePath().toStdU16String());
+    EvokedSet evokedSet = read_evokeds(avePath().toStdU16String()).value();
     QVERIFY(evokedSet.evoked.size() > 0);
     QVERIFY(evokedSet.info.nchan > 0);
 }
@@ -344,7 +345,7 @@ void TestFiffFsLibrary::fiff_evokedSetPickChannels()
 {
     if (!hasData())
         QSKIP("No test data");
-    FiffEvokedSet evokedSet(avePath().toStdU16String());
+    EvokedSet evokedSet = read_evokeds(avePath().toStdU16String()).value();
     QVERIFY(evokedSet.evoked.size() > 0);
 
     StringList include;
@@ -352,7 +353,7 @@ void TestFiffFsLibrary::fiff_evokedSetPickChannels()
     for (int i = 0; i < nPick; i++)
         include.push_back(evokedSet.info.ch_names[i]);
 
-    FiffEvokedSet picked = evokedSet.pick_channels(include);
+    EvokedSet picked = evokedSet.pick_channels(include);
     QVERIFY(picked.evoked.size() > 0);
     QCOMPARE((int)picked.evoked[0].data.rows(), nPick);
 }
@@ -361,15 +362,15 @@ void TestFiffFsLibrary::fiff_evokedSetSave()
 {
     if (!hasData())
         QSKIP("No test data");
-    FiffEvokedSet evokedSet(avePath().toStdU16String());
+    EvokedSet evokedSet = read_evokeds(avePath().toStdU16String()).value();
     QVERIFY(evokedSet.evoked.size() > 0);
 
     QTemporaryDir scratch;
     QString tmpPath = scratch.filePath("test_evoked_save_tmp.fif");
-    QVERIFY(evokedSet.save(tmpPath.toStdU16String()));
+    QVERIFY(write_evokeds(tmpPath.toStdU16String(), evokedSet));
     QVERIFY(QFile::exists(tmpPath));
 
-    FiffEvokedSet evokedRead(tmpPath.toStdU16String());
+    EvokedSet evokedRead = read_evokeds(tmpPath.toStdU16String()).value();
     QFile::remove(tmpPath);
 }
 
@@ -377,16 +378,16 @@ void TestFiffFsLibrary::fiff_evokedSetGrandAverage()
 {
     if (!hasData())
         QSKIP("No test data");
-    FiffEvokedSet set1(avePath().toStdString());
+    EvokedSet set1 = read_evokeds(avePath().toStdString()).value();
     QVERIFY(set1.evoked.size() > 0);
 
-    FiffEvokedSet set2(avePath().toStdString());
+    EvokedSet set2 = read_evokeds(avePath().toStdString()).value();
 
-    std::vector<FiffEvokedSet> sets;
+    std::vector<EvokedSet> sets;
     sets.push_back(set1);
     sets.push_back(set2);
 
-    FiffEvokedSet grand = FiffEvokedSet::computeGrandAverage(sets);
+    EvokedSet grand = EvokedSet::computeGrandAverage(sets);
     QVERIFY(grand.evoked.size() > 0);
     QCOMPARE(grand.evoked.size(), set1.evoked.size());
     // Bad channels are dropped and nave is the number of data sets (mne.grand_average).
@@ -399,7 +400,7 @@ void TestFiffFsLibrary::fiff_evokedSetCompensate()
 {
     if (!hasData())
         QSKIP("No test data");
-    FiffEvokedSet evokedSet(avePath().toStdU16String());
+    EvokedSet evokedSet = read_evokeds(avePath().toStdU16String()).value();
     QVERIFY(evokedSet.evoked.size() > 0);
 
     // Neuromag data carry no CTF compensation: nothing to change, data untouched
@@ -1040,7 +1041,7 @@ void TestFiffFsLibrary::fiffRaw_copyConstructor()
 }
 
 //=============================================================================================================
-// FiffEvokedSet extras (from boost)
+// EvokedSet extras (from boost)
 //=============================================================================================================
 
 void TestFiffFsLibrary::fiffEvokedSet_subtractBaseline()
@@ -1048,7 +1049,7 @@ void TestFiffFsLibrary::fiffEvokedSet_subtractBaseline()
     int nCh = 10, nSamp = 100;
     MatrixXd epoch = MatrixXd::Random(nCh, nSamp);
     epoch.array() += 5.0;
-    FiffEvokedSet::subtractBaseline(epoch, 0, 30);
+    EvokedSet::subtractBaseline(epoch, 0, 30);
     double baselineMean = epoch.block(0, 0, nCh, 31).mean();
     QVERIFY(std::abs(baselineMean) < 0.5);
 }
@@ -1057,7 +1058,7 @@ void TestFiffFsLibrary::fiffEvokedSet_findEvoked()
 {
     if (!hasData())
         QSKIP("No test data");
-    FiffEvokedSet evokedSet(avePath().toStdU16String());
+    EvokedSet evokedSet = read_evokeds(avePath().toStdU16String()).value();
     QVERIFY(evokedSet.evoked.size() > 0);
     bool found = evokedSet.find_evoked(evokedSet);
     Log::debug("find_evoked result: {}", found);

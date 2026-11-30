@@ -10,7 +10,7 @@
 #include <mne/fiff/fiff_constants.h>
 #include <mne/fiff/fiff_cov.h>
 #include <mne/core/evoked.h>
-#include <mne/fiff/fiff_evoked_set.h>
+#include <mne/core/evoked_set.h>
 #include <mne/core/named_matrix.h>
 #include <mne/fiff/fiff_id.h>
 

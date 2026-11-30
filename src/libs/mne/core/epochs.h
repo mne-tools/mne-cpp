@@ -11,7 +11,7 @@
  *
  * Equivalent of @c mne.make_fixed_length_epochs (duration, overlap, optional short last epoch),
  * @c mne.concatenate_epochs and @c Epochs.average on plain data matrices. Event-locked epochs with
- * rejection are averaged by @ref mne::FiffEvokedSet::computeAverages.
+ * rejection are averaged by @ref mne::EvokedSet::computeAverages.
  */
 
 #ifndef CORE_EPOCHS_H

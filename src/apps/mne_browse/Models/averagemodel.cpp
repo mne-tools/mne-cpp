@@ -19,6 +19,7 @@
 #include <mne/base/log.h>
 #include "averagemodel.h"
 
+#include <mne/fiff/fiff_evoked_io.h>
 #include <mne/fiff/fiff_io.h>
 #include <mne/base/string_utils.h>
 
@@ -67,7 +68,7 @@ QString baselineTextForEvoked(const Evoked& evoked)
 AverageModel::AverageModel(QObject* parent)
 : QAbstractTableModel(parent)
 , m_bFileloaded(false)
-, m_pEvokedDataSet(std::make_shared<FiffEvokedSet>())
+, m_pEvokedDataSet(std::make_shared<EvokedSet>())
 , m_pfiffIO(QSharedPointer<FiffIO>(new FiffIO()))
 {
 }
@@ -78,7 +79,7 @@ AverageModel::AverageModel(QObject* parent)
 AverageModel::AverageModel(QFile& qFile, QObject* parent)
 : QAbstractTableModel(parent)
 , m_bFileloaded(false)
-, m_pEvokedDataSet(std::make_shared<FiffEvokedSet>())
+, m_pEvokedDataSet(std::make_shared<EvokedSet>())
 , m_pfiffIO(QSharedPointer<FiffIO>(new FiffIO()))
 {
     //read evoked fiff data
@@ -295,7 +296,7 @@ bool AverageModel::setData(const QModelIndex& index, const QVariant& value, int 
 
 bool AverageModel::loadEvokedData(QFile& qFile)
 {
-    auto read = FiffEvokedSet::read(qFile.fileName().toStdU16String());
+    auto read = read_evokeds(qFile.fileName().toStdU16String());
     if (!read) {
         Log::warning("AverageModel: {}", read.error().what());
         return false;
@@ -306,7 +307,7 @@ bool AverageModel::loadEvokedData(QFile& qFile)
 
 //*************************************************************************************************************
 
-bool AverageModel::setEvokedData(const FiffEvokedSet& evokedSet)
+bool AverageModel::setEvokedData(const EvokedSet& evokedSet)
 {
     beginResetModel();
 
@@ -339,7 +340,7 @@ bool AverageModel::saveEvokedData(QFile& qFile)
         return false;
     }
 
-    const auto saved = m_pEvokedDataSet->save(qFile.fileName().toStdU16String());
+    const auto saved = write_evokeds(qFile.fileName().toStdU16String(), *m_pEvokedDataSet);
     if (!saved) {
         Log::warning("AverageModel: {}", saved.error().what());
     }

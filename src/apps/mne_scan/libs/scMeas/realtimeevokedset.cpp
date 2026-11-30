@@ -46,7 +46,7 @@ using namespace mne;
 
 RealTimeEvokedSet::RealTimeEvokedSet(QObject* parent)
 : Measurement(QMetaType::fromName("RealTimeEvokedSet::SPtr").id(), parent)
-, m_pFiffEvokedSet(new FiffEvokedSet)
+, m_pEvokedSet(new EvokedSet)
 , m_iPreStimSamples(0)
 , m_bInitialized(false)
 {
@@ -97,10 +97,10 @@ void RealTimeEvokedSet::init(const std::shared_ptr<Info>& p_fiffInfo)
 
 //=============================================================================================================
 
-std::shared_ptr<FiffEvokedSet>& RealTimeEvokedSet::getValue()
+std::shared_ptr<EvokedSet>& RealTimeEvokedSet::getValue()
 {
     QMutexLocker locker(&m_qMutex);
-    return m_pFiffEvokedSet;
+    return m_pEvokedSet;
 }
 
 //=============================================================================================================
@@ -113,13 +113,13 @@ const QStringList& RealTimeEvokedSet::getResponsibleTriggerTypes()
 
 //=============================================================================================================
 
-void RealTimeEvokedSet::setValue(const FiffEvokedSet& v,
+void RealTimeEvokedSet::setValue(const EvokedSet& v,
                                  const std::shared_ptr<Info>& p_fiffinfo,
                                  const QStringList& lResponsibleTriggerTypes)
 {
     //Store
     m_qMutex.lock();
-    *m_pFiffEvokedSet = v;
+    *m_pEvokedSet = v;
     m_lResponsibleTriggerTypes = lResponsibleTriggerTypes;
     m_qMutex.unlock();
 
@@ -131,9 +131,9 @@ void RealTimeEvokedSet::setValue(const FiffEvokedSet& v,
 
         //Take the first evoked iformation to calcualte the pre samples.
         //They all have the same pre sample size as of right now.
-        if (!m_pFiffEvokedSet->evoked.empty()) {
-            for (qint32 i = 0; i < m_pFiffEvokedSet->evoked.at(0).times.size(); ++i) {
-                if (m_pFiffEvokedSet->evoked.at(0).times[i] >= 0) {
+        if (!m_pEvokedSet->evoked.empty()) {
+            for (qint32 i = 0; i < m_pEvokedSet->evoked.at(0).times.size(); ++i) {
+                if (m_pEvokedSet->evoked.at(0).times[i] >= 0) {
                     break;
                 } else {
                     ++m_iPreStimSamples;

@@ -17,7 +17,7 @@
  * mne::FiffDirEntry), the measurement metadata (mne::Info,
  * mne::ChannelInfo, mne::Transform, mne::FiffId, mne::DigPoint),
  * the data containers (mne::Raw, mne::Evoked,
- * mne::FiffEvokedSet, mne::FiffCov, mne::Projection, mne::Compensation,
+ * mne::EvokedSet, mne::FiffCov, mne::Projection, mne::Compensation,
  * mne::NamedMatrix, mne::FiffSparseMatrix) and the convenience facade
  * @c FIFF. Surface-level parity with @c mne.io.fiff in MNE-Python.
  *

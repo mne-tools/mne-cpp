@@ -86,7 +86,7 @@ class Info;
 class InfoBase;
 class FiffCov;
 class Projection;
-class FiffEvokedSet;
+class EvokedSet;
 class NamedMatrix;
 class DigPoint;
 class ChannelInfo;
@@ -834,11 +834,11 @@ public:
      * This writes FIFFB_MEAS containing measurement info and one FIFFB_EVOKED/FIFFB_ASPECT
      * block per evoked response.
      *
-     * @param[in] p_FiffEvokedSet   The evoked data set to write.
+     * @param[in] p_EvokedSet   The evoked data set to write.
      *
      * @return the position where the evoked set was written to, or -1 on failure.
      */
-    fiff_long_t write_evoked_set(const FiffEvokedSet& p_FiffEvokedSet);
+    fiff_long_t write_evoked_set(const EvokedSet& p_EvokedSet);
 
     //=========================================================================================================
     /**

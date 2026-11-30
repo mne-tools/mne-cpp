@@ -23,7 +23,7 @@
 #include <scShared/Plugins/abstractalgorithm.h>
 #include <mne/base/circular_buffer.h>
 #include <mne/dsp/rt/rt_averaging.h>
-#include <mne/fiff/fiff_evoked_set.h>
+#include <mne/core/evoked_set.h>
 
 //=============================================================================================================
 // EIGEN INCLUDES
@@ -212,7 +212,7 @@ private:
 signals:
     void stimChannelsChanged(const std::map<std::string, int>& mapStimChsIndexNames);
     void fiffChInfoChanged(const std::vector<mne::ChannelInfo>& fiffChInfoList);
-    void evokedSetChanged(const mne::FiffEvokedSet& evokedSet);
+    void evokedSetChanged(const mne::EvokedSet& evokedSet);
 };
 } // NAMESPACE
 

@@ -44,7 +44,7 @@
 #include <mne/core/raw.h>
 #include <mne/base/string_utils.h>
 #include <mne/core/evoked.h>
-#include <mne/fiff/fiff_evoked_set.h>
+#include <mne/core/evoked_set.h>
 #include <mne/core/projection.h>
 #include <mne/core/info.h>
 #include <mne/core/compensation.h>
@@ -359,7 +359,7 @@ void TestFiffCorePython::computeAverages_matchPython()
     desc.rej = noRejection();
 
     std::string log;
-    const FiffEvokedSet set = FiffEvokedSet::computeAverages(*m_raw, desc, events(true), log);
+    const EvokedSet set = EvokedSet::computeAverages(*m_raw, desc, events(true), log);
     QCOMPARE(set.evoked.size(), 1);
     const Evoked& e = set.evoked.front();
 
@@ -435,7 +435,7 @@ void TestFiffCorePython::computeAverages_rejection()
     desc.rej = rej;
 
     std::string log;
-    const FiffEvokedSet set = FiffEvokedSet::computeAverages(*m_raw, desc, events(false), log);
+    const EvokedSet set = EvokedSet::computeAverages(*m_raw, desc, events(false), log);
     const Evoked& e = set.evoked.front();
 
     QCOMPARE(static_cast<int>(e.nave), nave);
@@ -465,7 +465,7 @@ void TestFiffCorePython::computeAverages_noMatchingEvents()
     desc.categories.push_back(cat);
 
     std::string log;
-    const FiffEvokedSet set = FiffEvokedSet::computeAverages(*m_raw, desc, events(false), log);
+    const EvokedSet set = EvokedSet::computeAverages(*m_raw, desc, events(false), log);
     QCOMPARE(set.evoked.size(), 1);
     QCOMPARE(static_cast<int>(set.evoked.front().nave), 0);
     QCOMPARE(set.evoked.front().data.cwiseAbs().sum(), 0.0);
@@ -518,7 +518,7 @@ void TestFiffCorePython::checkArtifacts_reason()
     *fields.value(field) = limit;
 
     std::string actual;
-    const bool clean = FiffEvokedSet::checkArtifacts(epoch, info, {}, rej, actual);
+    const bool clean = EvokedSet::checkArtifacts(epoch, info, {}, rej, actual);
     QCOMPARE(clean, reason.isEmpty());
     QCOMPARE(actual, reason);
 }
@@ -536,8 +536,8 @@ void TestFiffCorePython::checkArtifacts_skipsBadChannels()
     rej.eegReject = 1e-4f;
 
     std::string reason;
-    QVERIFY(FiffEvokedSet::checkArtifacts(epoch, info, {"EEG1"}, rej, reason));
-    QVERIFY(!FiffEvokedSet::checkArtifacts(epoch, info, {}, rej, reason));
+    QVERIFY(EvokedSet::checkArtifacts(epoch, info, {"EEG1"}, rej, reason));
+    QVERIFY(!EvokedSet::checkArtifacts(epoch, info, {}, rej, reason));
     QVERIFY(reason.starts_with("EEG1 : "));
 }
 

@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: BSD-3-Clause
  * Copyright (c) 2012-2026 MNE-CPP Authors
  *
- * @file     fiff_evoked_set.h
+ * @file     evoked_set.h
  * @author   Christoph Dinh <christoph.dinh@mne-cpp.org>;
  *           Matti Hamalainen <msh@nmr.mgh.harvard.edu>;
  *           Florian Schlembach <fschlembach@web.de>;
@@ -16,27 +16,26 @@
  *
  * A single ``*-ave.fif`` typically contains several @c FIFFB_EVOKED
  * blocks (one per stimulus condition / averaging category). @ref
- * mne::FiffEvokedSet groups them: a shared @ref mne::Info and a list of
+ * mne::EvokedSet groups them: a shared @ref mne::Info and a list of
  * @ref mne::Evoked instances, plus channel-picking and compensation
  * helpers that apply uniformly to the whole set.
  *
  * The batch averaging of computeAverages() is driven by the descriptor
- * structs of @c average_description.h in mne_core.
+ * structs of @c average_description.h. read_evokeds() and write_evokeds()
+ * in @c fiff_evoked_io.h read and write a set as a FIFF file.
  */
 
-#ifndef FIFF_EVOKED_SET_H
-#define FIFF_EVOKED_SET_H
+#ifndef CORE_EVOKED_SET_H
+#define CORE_EVOKED_SET_H
 
 //=============================================================================================================
 // INCLUDES
 //=============================================================================================================
 
-#include <mne/core/average_description.h>
-#include <mne/core/info.h>
-#include <mne/core/evoked.h>
-#include "fiff_global.h"
-#include "fiff_types.h"
-#include <mne/base/error.h>
+#include "average_description.h"
+#include "core_global.h"
+#include "evoked.h"
+#include "info.h"
 
 //=============================================================================================================
 // EIGEN INCLUDES
@@ -48,8 +47,8 @@
 // STL INCLUDES
 //=============================================================================================================
 
+#include <cstdint>
 #include <string>
-#include <filesystem>
 #include <memory>
 #include <vector>
 
@@ -73,36 +72,22 @@ class Raw;
  *
  * @snippet ex_fiff_api/main.cpp fiff_evoked_set_usage
  */
-class FIFFSHARED_EXPORT FiffEvokedSet
+class CORESHARED_EXPORT EvokedSet
 {
 public:
     //=========================================================================================================
     /**
-     * Constructs a fiff evoked data set.
+     * Constructs a evoked data set.
      */
-    FiffEvokedSet();
-
-    //=========================================================================================================
-    /**
-     * Reads evoked data sets of a FIFF file, like read(); throws mne::Error if it cannot.
-     *
-     * @param[in] path         The file.
-     * @param[in] conditions   Indices or comments of the averages to read, in this order; empty reads all.
-     * @param[in] baseline     Interval to subtract the mean of, or none for no baseline correction.
-     * @param[in] proj         Apply the SSP projectors of the file.
-     */
-    explicit FiffEvokedSet(const std::filesystem::path& path,
-                           const std::vector<Evoked::Condition>& conditions = {},
-                           const Evoked::Baseline& baseline = {},
-                           bool proj = true);
+    EvokedSet();
 
     //=========================================================================================================
     /**
      * Copy constructor.
      *
-     * @param[in] p_FiffEvokedSet    Fiff evoked data set which should be copied.
+     * @param[in] p_EvokedSet    Evoked data set which should be copied.
      */
-    FiffEvokedSet(const FiffEvokedSet& p_FiffEvokedSet);
+    EvokedSet(const EvokedSet& p_EvokedSet);
 
     //=========================================================================================================
     /**
@@ -115,17 +100,17 @@ public:
      *
      * @return reference to this object.
      */
-    FiffEvokedSet& operator=(const FiffEvokedSet& other) = default;
+    EvokedSet& operator=(const EvokedSet& other) = default;
 
     //=========================================================================================================
     /**
-     * Destroys the fiff evoked data set.
+     * Destroys the evoked data set.
      */
-    ~FiffEvokedSet();
+    ~EvokedSet();
 
     //=========================================================================================================
     /**
-     * Initializes fiff evoked data set.
+     * Initializes evoked data set.
      */
     void clear();
 
@@ -138,10 +123,10 @@ public:
      * @param[in] include   - Channels to include (if empty, include all available).
      * @param[in] exclude   - Channels to exclude (if empty, do not exclude any).
      *
-     * @return the desired fiff evoked data set.
+     * @return the desired evoked data set.
      */
-    FiffEvokedSet pick_channels(const StringList& include = {},
-                                const StringList& exclude = {}) const;
+    EvokedSet pick_channels(const StringList& include = {},
+                            const StringList& exclude = {}) const;
 
     //=========================================================================================================
     /**
@@ -153,7 +138,7 @@ public:
      *
      * @return true if the data were changed, false if they already had that grade or it is not available.
      */
-    bool compensate_to(fiff_int_t to);
+    bool compensate_to(std::int32_t to);
 
     //=========================================================================================================
     /**
@@ -161,37 +146,11 @@ public:
      *
      * Find evoked data sets
      *
-     * @param[out] p_FiffEvokedSet   The read evoked data set.
+     * @param[out] p_EvokedSet   The read evoked data set.
      *
      * @return true when any set was found, false otherwise.
      */
-    bool find_evoked(const FiffEvokedSet& p_FiffEvokedSet) const;
-
-    //=========================================================================================================
-    /**
-     * Reads evoked data sets of a FIFF file in one pass, like mne.read_evokeds.
-     *
-     * @param[in] path         The file.
-     * @param[in] conditions   Indices or comments of the averages to read, in this order; empty reads all.
-     * @param[in] baseline     Interval to subtract the mean of, or none for no baseline correction.
-     * @param[in] proj         Apply the SSP projectors of the file.
-     *
-     * @return The evoked data sets, or why the file does not hold them.
-     */
-    [[nodiscard]] static mne::Expected<FiffEvokedSet> read(const std::filesystem::path& path,
-                                                           const std::vector<Evoked::Condition>& conditions = {},
-                                                           const Evoked::Baseline& baseline = {},
-                                                           bool proj = true);
-
-    //=========================================================================================================
-    /**
-     * Writes the evoked data sets to a FIFF file, like mne.write_evokeds.
-     *
-     * @param[in] path  The file.
-     *
-     * @return Nothing, or why the file cannot be written.
-     */
-    [[nodiscard]] mne::Expected<void> save(const std::filesystem::path& path) const;
+    bool find_evoked(const EvokedSet& p_EvokedSet) const;
 
     //=========================================================================================================
     /**
@@ -204,7 +163,7 @@ public:
      * @param[in] evokedSets    List of evoked data sets to combine.
      * @return The grand-average evoked set, or an empty set if input is empty.
      */
-    static FiffEvokedSet computeGrandAverage(const std::vector<FiffEvokedSet>& evokedSets);
+    static EvokedSet computeGrandAverage(const std::vector<EvokedSet>& evokedSets);
 
     //=========================================================================================================
     /**
@@ -217,12 +176,12 @@ public:
      * @param[in] desc          The averaging description (categories, rejection, etc.).
      * @param[in] events        Event matrix (nEvents x 3): [sample, from, to].
      * @param[out] log          Processing log output.
-     * @return FiffEvokedSet containing one Evoked per category, or empty set on failure.
+     * @return EvokedSet containing one Evoked per category, or empty set on failure.
      */
-    static FiffEvokedSet computeAverages(const Raw& raw,
-                                         const AverageDescription& desc,
-                                         const Eigen::MatrixXi& events,
-                                         std::string& log);
+    static EvokedSet computeAverages(const Raw& raw,
+                                     const AverageDescription& desc,
+                                     const Eigen::MatrixXi& events,
+                                     std::string& log);
 
     //=========================================================================================================
     /**
@@ -254,9 +213,9 @@ public:
     static void subtractBaseline(Eigen::MatrixXd& epoch, int bminSamp, int bmaxSamp);
 
 public:
-    Info info;                  /**< FIFF measurement information. */
-    std::vector<Evoked> evoked; /**< List of Fiff Evoked Data. */
+    Info info;                  /**< Measurement information. */
+    std::vector<Evoked> evoked; /**< The evoked data sets. */
 };
 } // NAMESPACE
 
-#endif // FIFF_EVOKED_SET_H
+#endif // CORE_EVOKED_SET_H

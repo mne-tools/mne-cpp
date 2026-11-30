@@ -27,7 +27,7 @@
 #include <mne/fiff/fiff_events_io.h>
 #include <mne/core/projection.h>
 #include <mne/core/evoked.h>
-#include <mne/fiff/fiff_evoked_set.h>
+#include <mne/core/evoked_set.h>
 #include <mne/core/raw.h>
 #include <mne/fiff/fiff_stream.h>
 #include <mne/fs/fs_surface.h>
@@ -553,7 +553,7 @@ int main(int argc, char* argv[])
     const AverageCategory& leftCategory = averaging->categories.front(); // name, events, tmin/tmax, baseline
     const RejectionParams& rejection = averaging->rej;                   // MNE-C defaults unless the file sets them (EEG 100 uV, ...)
     std::string log;
-    const FiffEvokedSet averages = FiffEvokedSet::computeAverages(raw, *averaging, events.events, log);
+    const EvokedSet averages = EvokedSet::computeAverages(raw, *averaging, events.events, log);
     //! [mne_description_parser_usage]
     // mne.Epochs(event_id=1, tmin=-0.1, tmax=0.3, baseline=(-0.1, 0)).average(): 6 epochs, |MEG| 2.01258e-13, EEG 001 at 0 s 7.77233e-10
     const bool averaged = averaging->categories.size() == 1 && leftCategory.doBaseline && leftCategory.comment == "Left Auditory" && leftCategory.events == std::vector<unsigned int>{1} && rejection.eegReject == 100e-6f && averages.evoked.size() == 1;

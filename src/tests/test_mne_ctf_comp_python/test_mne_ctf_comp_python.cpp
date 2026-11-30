@@ -31,7 +31,7 @@
 // INCLUDES
 //=============================================================================================================
 
-#include <mne/fiff/fiff_evoked_set.h>
+#include <mne/core/evoked_set.h>
 #include <mne/core/raw.h>
 #include <mne/fiff/fiff_constants.h>
 #include <mne/mne/mne.h>
@@ -357,7 +357,7 @@ void TestMneCtfCompPython::evokedSetChangesGrade()
 
     // An evoked set holding the stored fixture data at grade 'from'
     Raw raw = read_raw_fif(fixture(from).toStdString()).value();
-    FiffEvokedSet set;
+    EvokedSet set;
     set.info = raw.info;
     Evoked evoked;
     evoked.setInfo(raw.info);

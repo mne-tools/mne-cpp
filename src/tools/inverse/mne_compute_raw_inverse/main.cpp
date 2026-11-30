@@ -37,6 +37,7 @@
 #include <mne/base/log.h>
 #include <mne/base/string_utils.h>
 #include <mne/fiff/fiff_raw_io.h>
+#include <mne/fiff/fiff_evoked_io.h>
 
 //=============================================================================================================
 // EIGEN INCLUDES
@@ -788,12 +789,12 @@ int main(int argc, char* argv[])
         if (doBaseline) {
             baseline = std::pair(bmin, bmax);
         }
-        auto read = FiffEvokedSet::read(path_from_utf8(inName), {}, baseline);
+        auto read = read_evokeds(path_from_utf8(inName), {}, baseline);
         if (!read) {
             Log::critical("{}", read.error().what());
             return 1;
         }
-        FiffEvokedSet& evokedSet = *read;
+        EvokedSet& evokedSet = *read;
 
         if (evokedSet.evoked.empty()) {
             Log::critical("Error: No evoked data sets found in {}", inName);

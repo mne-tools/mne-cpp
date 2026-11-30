@@ -67,7 +67,7 @@ struct AverageCategory;
  * The events of @c mne.find_events and @c mne.read_events; read_events()
  * and write_events() in @c fiff_events_io.h read and write them as
  * @c -eve.fif or text files. Used by @ref Epochs and the batch-averaging
- * path in @ref FiffEvokedSet to drive epoch extraction.
+ * path in @ref EvokedSet to drive epoch extraction.
  *
  * @snippet ex_fiff_api/main.cpp fiff_events_usage
  */

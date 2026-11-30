@@ -25,6 +25,7 @@ set(SOURCES
     epochs.cpp
     raw.cpp
     events.cpp
+    evoked_set.cpp
 )
 
 set(HEADERS
@@ -53,6 +54,7 @@ set(HEADERS
     raw.h
     average_description.h
     events.h
+    evoked_set.h
 )
 
 add_library(${PROJECT_NAME} ${SOURCES} ${HEADERS})

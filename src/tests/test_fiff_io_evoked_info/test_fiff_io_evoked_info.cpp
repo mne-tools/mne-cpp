@@ -5,7 +5,7 @@
 //=============================================================================================================
 // test_fiff_io_evoked_info.cpp — Tests for FIFF I/O, evoked data sets, and Info operations
 //
-// Covers: FiffIO (read/write/setup), FiffEvokedSet (read/pick/compensate/grand average/
+// Covers: FiffIO (read/write/setup), EvokedSet (read/pick/compensate/grand average/
 //         compute averages/artifact checks/baseline), Info (write/readMegEeg/make_compensator/
 //         get_current_comp/pick_info), DigitizerData (construction/pick fiducials),
 //         FiffFileSharer (construction)
@@ -29,7 +29,7 @@
 #include <mne/fiff/fiff_stream.h>
 #include <mne/core/raw.h>
 #include <mne/core/evoked.h>
-#include <mne/fiff/fiff_evoked_set.h>
+#include <mne/core/evoked_set.h>
 #include <mne/fiff/fiff_cov.h>
 #include <mne/core/info.h>
 #include <mne/core/channel_info.h>
@@ -79,7 +79,7 @@ private slots:
     void fiffIO_writeRawRoundTrip();
     void fiffIO_setupRead();
 
-    // ── FiffEvokedSet ──
+    // ── EvokedSet ──
     void evokedSet_defaultConstruction();
     void evokedSet_readFromFile();
     void evokedSet_pickChannels();
@@ -214,18 +214,18 @@ void TestFiffIoEvokedInfo::fiffIO_setupRead()
 }
 
 //=============================================================================================================
-// FiffEvokedSet tests
+// EvokedSet tests
 //=============================================================================================================
 
 void TestFiffIoEvokedInfo::evokedSet_defaultConstruction()
 {
-    FiffEvokedSet set;
+    EvokedSet set;
     QVERIFY(set.evoked.empty());
 }
 
 void TestFiffIoEvokedInfo::evokedSet_readFromFile()
 {
-    FiffEvokedSet set(avePath().toStdU16String());
+    EvokedSet set = read_evokeds(avePath().toStdU16String()).value();
     QVERIFY(!set.evoked.empty());
     QVERIFY(set.info.nchan > 0);
 
@@ -238,7 +238,7 @@ void TestFiffIoEvokedInfo::evokedSet_readFromFile()
 
 void TestFiffIoEvokedInfo::evokedSet_pickChannels()
 {
-    FiffEvokedSet set(avePath().toStdU16String());
+    EvokedSet set = read_evokeds(avePath().toStdU16String()).value();
     QVERIFY2(!set.evoked.empty(), "No evoked data loaded");
 
     // Pick first 10 channels by name
@@ -247,40 +247,40 @@ void TestFiffIoEvokedInfo::evokedSet_pickChannels()
         include.push_back(set.info.chs[i].ch_name);
     }
 
-    FiffEvokedSet pickedSet = set.pick_channels(include);
+    EvokedSet pickedSet = set.pick_channels(include);
     QVERIFY(!pickedSet.evoked.empty());
     QCOMPARE(pickedSet.info.nchan, include.size());
 }
 
 void TestFiffIoEvokedInfo::evokedSet_clear()
 {
-    FiffEvokedSet set;
+    EvokedSet set;
     set.clear();
     QVERIFY(set.evoked.empty());
 }
 
 void TestFiffIoEvokedInfo::evokedSet_copyConstruction()
 {
-    const FiffEvokedSet set(avePath().toStdU16String());
+    const EvokedSet set = read_evokeds(avePath().toStdU16String()).value();
 
-    const FiffEvokedSet copy(set); // NOLINT(performance-unnecessary-copy-initialization): the copy is under test
+    const EvokedSet copy(set); // NOLINT(performance-unnecessary-copy-initialization): the copy is under test
     QCOMPARE(copy.evoked.size(), set.evoked.size());
     QCOMPARE(copy.info.nchan, set.info.nchan);
 }
 
 void TestFiffIoEvokedInfo::evokedSet_saveAndReload()
 {
-    FiffEvokedSet setOrig(avePath().toStdU16String());
+    EvokedSet setOrig = read_evokeds(avePath().toStdU16String()).value();
     QVERIFY2(!setOrig.evoked.empty(), "No evoked data loaded");
 
     // Save to temp file
     QTemporaryDir tmpDir;
     QVERIFY(tmpDir.isValid());
     QString outPath = tmpDir.path() + "/test_evoked.fif";
-    QVERIFY(setOrig.save(outPath.toStdU16String()));
+    QVERIFY(write_evokeds(outPath.toStdU16String(), setOrig));
 
     // Reload
-    FiffEvokedSet setReload(outPath.toStdU16String());
+    EvokedSet setReload = read_evokeds(outPath.toStdU16String()).value();
     QCOMPARE(setReload.evoked.size(), setOrig.evoked.size());
     QCOMPARE(setReload.info.nchan, setOrig.info.nchan);
 
@@ -320,7 +320,7 @@ void TestFiffIoEvokedInfo::evokedSet_subtractBaseline()
     }
 
     // Subtract baseline from samples 0 to 20
-    FiffEvokedSet::subtractBaseline(epoch, 0, 20);
+    EvokedSet::subtractBaseline(epoch, 0, 20);
 
     // After baseline subtraction, the mean of columns 0..20 should be ~0
     for (int c = 0; c < nChan; c++) {
@@ -335,14 +335,14 @@ void TestFiffIoEvokedInfo::evokedSet_grandAverage()
     // Reference values produced by mne.grand_average([e0, e1], interpolate_bads=False,
     // drop_bads=True) with MNE-Python 1.11, where e0/e1 are conditions 0 and 1 of
     // sample_audvis-ave.fif read with proj=False.
-    FiffEvokedSet set0;
-    FiffEvokedSet set1;
+    EvokedSet set0;
+    EvokedSet set1;
     set0.evoked.push_back(read_evoked(avePath().toStdU16String(), 0, {}, false).value());
     set1.evoked.push_back(read_evoked(avePath().toStdU16String(), 1, {}, false).value());
     set0.info = set0.evoked.front().info;
     set1.info = set1.evoked.front().info;
 
-    const FiffEvokedSet grandAvg = FiffEvokedSet::computeGrandAverage({set0, set1});
+    const EvokedSet grandAvg = EvokedSet::computeGrandAverage({set0, set1});
     QCOMPARE(grandAvg.evoked.size(), 1);
     const Evoked& g = grandAvg.evoked.front();
     QCOMPARE(g.nave, 2);
@@ -424,7 +424,7 @@ void TestFiffIoEvokedInfo::evokedSet_checkArtifacts()
     rej.eegReject = 150e-6f;
 
     std::string reason;
-    bool epochOk = FiffEvokedSet::checkArtifacts(epoch, info, {}, rej, reason);
+    bool epochOk = EvokedSet::checkArtifacts(epoch, info, {}, rej, reason);
     // Small values should not trigger artifact rejection (returns true = clean)
     QVERIFY(epochOk);
 
@@ -434,7 +434,7 @@ void TestFiffIoEvokedInfo::evokedSet_checkArtifacts()
         badEpoch(c, 0) = -1e-9;
         badEpoch(c, 1) = 1e-9; // pp = 2e-9 T, much larger than 4e-12 T reject
     }
-    bool badEpochOk = FiffEvokedSet::checkArtifacts(badEpoch, info, {}, rej, reason);
+    bool badEpochOk = EvokedSet::checkArtifacts(badEpoch, info, {}, rej, reason);
     // Large peak-to-peak should trigger rejection (returns false = artifact found)
     QVERIFY(!badEpochOk);
 }

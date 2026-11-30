@@ -67,7 +67,7 @@ class SelectionItem;
 
 namespace mne
 {
-class FiffEvokedSet;
+class EvokedSet;
 class Evoked;
 class Info;
 class Raw;
@@ -231,10 +231,10 @@ private:
      *
      * @return Retruns Evoked setwith averaged data.
      */
-    std::shared_ptr<mne::FiffEvokedSet> averageCalculation(const mne::Raw& pFiffRaw,
-                                                           MatrixXi matEvents,
-                                                           mne::FilterKernel filterKernel,
-                                                           mne::Info fiffInfo);
+    std::shared_ptr<mne::EvokedSet> averageCalculation(const mne::Raw& pFiffRaw,
+                                                       MatrixXi matEvents,
+                                                       mne::FilterKernel filterKernel,
+                                                       mne::Info fiffInfo);
 
     //=========================================================================================================
     /**
@@ -306,7 +306,7 @@ private:
 
     QSharedPointer<mne::analyze::FiffRawViewModel> m_pFiffRawModel;      /**< Pointer to currently loaded FiffRawView Model. */
     QSharedPointer<QList<QPair<int, double>>> m_pTriggerList;            /**< Pointer to list of stim triggers. */
-    std::shared_ptr<mne::viz::qt::EvokedSetModel> m_pEvokedModel;        /**< Pointer to model used to display averaging data from m_pFiffEvokedSet and m_pEvoked. */
+    std::shared_ptr<mne::viz::qt::EvokedSetModel> m_pEvokedModel;        /**< Pointer to model used to display averaging data from m_pEvokedSet and m_pEvoked. */
     std::shared_ptr<mne::viz::qt::ChannelInfoModel> m_pChannelInfoModel; /**< Pointer to model that holds channel info data. */
     std::shared_ptr<mne::Info> m_pInfo;                                  /**< Pointer to info about loaded fiff data. */
 
@@ -341,7 +341,7 @@ private:
 
     mne::FilterKernel m_filterKernel; /**< List of currently active filters. */
 
-    std::future<std::shared_ptr<mne::FiffEvokedSet>> m_Future; /**< Future for performing average calculations of separate thread; valid until the result is consumed. */
+    std::future<std::shared_ptr<mne::EvokedSet>> m_Future; /**< Future for performing average calculations of separate thread; valid until the result is consumed. */
 
     QMutex m_ParameterMutex; /**< Mutex for thread-safing. */
 };

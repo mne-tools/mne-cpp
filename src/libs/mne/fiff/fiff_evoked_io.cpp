@@ -8,7 +8,7 @@
  *           Lorenz Esch <lorenz.esch@tu-ilmenau.de>
  * @since    3.0.0
  * @date     November 2026
- * @brief    Reading evoked responses of a FIFF file: read_evoked() and FiffEvokedFile.
+ * @brief    Reading and writing evoked responses of a FIFF file: read_evoked(), read_evokeds(), write_evokeds() and FiffEvokedFile.
  */
 
 //=============================================================================================================
@@ -33,6 +33,7 @@
 #include <cstdint>
 #include <format>
 #include <memory>
+#include <numeric>
 #include <string_view>
 #include <utility>
 #include <vector>
@@ -63,6 +64,57 @@ Expected<Evoked> mne::read_evoked(const std::filesystem::path& path,
         return std::unexpected(set.error());
     }
     return file->read(*set, baseline, proj);
+}
+
+//=============================================================================================================
+
+Expected<EvokedSet> mne::read_evokeds(const std::filesystem::path& path,
+                                      const std::vector<Evoked::Condition>& conditions,
+                                      const Evoked::Baseline& baseline,
+                                      bool proj)
+{
+    auto file = FiffEvokedFile::open(path);
+    if (!file) {
+        return std::unexpected(file.error());
+    }
+    std::vector<int> sets;
+    for (const Evoked::Condition& condition : conditions) {
+        const auto found = file->find(condition, FIFFV_ASPECT_AVERAGE);
+        if (!found) {
+            return std::unexpected(found.error());
+        }
+        sets.push_back(*found);
+    }
+    if (conditions.empty()) {
+        sets.resize(file->size());
+        std::iota(sets.begin(), sets.end(), 0);
+    }
+
+    EvokedSet set;
+    set.info = file->info;
+    for (const int i : sets) {
+        auto evoked = file->read(i, baseline, proj);
+        if (!evoked) {
+            return std::unexpected(evoked.error());
+        }
+        set.evoked.push_back(std::move(*evoked));
+    }
+    return set;
+}
+
+//=============================================================================================================
+
+Expected<void> mne::write_evokeds(const std::filesystem::path& path, const EvokedSet& evokeds)
+{
+    auto pStream = path.empty() ? nullptr : FiffStream::start_file(path);
+    if (!pStream) {
+        return fail(ErrorCode::Io, "Cannot write the evoked data to '{}'", utf8_from_path(path));
+    }
+
+    pStream->write_evoked_set(evokeds);
+    pStream->end_file();
+    pStream->close();
+    return {};
 }
 
 //=============================================================================================================

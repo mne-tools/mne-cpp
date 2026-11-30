@@ -18,7 +18,8 @@
 #include <mne/core/events.h>
 #include <mne/fiff/fiff_events_io.h>
 #include <mne/core/evoked.h>
-#include <mne/fiff/fiff_evoked_set.h>
+#include <mne/core/evoked_set.h>
+#include <mne/fiff/fiff_evoked_io.h>
 #include <mne/core/raw.h>
 #include <mne/fiff/fiff_stream.h>
 #include <mne/core/dig_point_set.h>
@@ -424,33 +425,33 @@ private slots:
         QCOMPARE(projMat.cols(), 3);
     }
 
-    // === FiffEvokedSet tests ===
-    void testFiffEvokedSetReadFromFile()
+    // === EvokedSet tests ===
+    void testEvokedSetReadFromFile()
     {
         QString avePath = dataPath + "/MEG/sample/sample_audvis-ave.fif";
         if (!QFile::exists(avePath)) {
             QSKIP("Sample evoked file not found");
         }
-        FiffEvokedSet evokedSet(avePath.toStdU16String());
+        EvokedSet evokedSet = read_evokeds(avePath.toStdU16String()).value();
         QVERIFY(evokedSet.evoked.size() > 0);
     }
 
-    void testFiffEvokedSetPickChannels()
+    void testEvokedSetPickChannels()
     {
         QString avePath = dataPath + "/MEG/sample/sample_audvis-ave.fif";
         if (!QFile::exists(avePath)) {
             QSKIP("Sample evoked file not found");
         }
-        FiffEvokedSet evokedSet(avePath.toStdU16String());
+        EvokedSet evokedSet = read_evokeds(avePath.toStdU16String()).value();
 
         StringList include;
         include.push_back(evokedSet.info.ch_names[0]);
         include.push_back(evokedSet.info.ch_names[1]);
-        FiffEvokedSet picked = evokedSet.pick_channels(include);
+        EvokedSet picked = evokedSet.pick_channels(include);
         QCOMPARE(picked.info.nchan, 2);
     }
 
-    void testFiffEvokedSetSubtractBaseline()
+    void testEvokedSetSubtractBaseline()
     {
         int nCh = 3, nSamples = 100;
         MatrixXd epoch = MatrixXd::Random(nCh, nSamples);
@@ -458,7 +459,7 @@ private slots:
         epoch.array() += 5.0;
         [[maybe_unused]] QPair<float, float> baseline(0, 50);
 
-        FiffEvokedSet::subtractBaseline(epoch, 0, 49);
+        EvokedSet::subtractBaseline(epoch, 0, 49);
 
         // Mean of baseline region (samples 0..49) per channel should be ~0
         for (int ch = 0; ch < nCh; ++ch) {

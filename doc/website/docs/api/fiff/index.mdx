@@ -65,7 +65,7 @@ flowchart TD
 |---|---|---|---|
 | `Raw` | Raw continuous MEG/EEG data with lazy reading, ring-buffer support, projection, and compensation | `mne.io.Raw` | `mneRawData` |
 | `Evoked` | Averaged/evoked response data (channels × time) with stimulus metadata | `mne.Evoked` | `mneEvoked` |
-| `FiffEvokedSet` | Collection of multiple evoked data sets read from a single file | `mne.read_evokeds()` | — |
+| `EvokedSet` | Collection of multiple evoked data sets read from a single file | `mne.read_evokeds()` | — |
 | `FiffCov` | Noise or data covariance matrix (dense or diagonal) with eigendecomposition and channel names | `mne.Covariance` | `mneCov` |
 | `Events` | Event array (sample × 3 matrix: sample, value-before, value-after) | `mne.read_events()` | — |
 | `NamedMatrix` | Matrix with labelled rows and columns, shared-data semantics | Internal | `mneNamedMatrix` |

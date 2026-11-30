@@ -20,7 +20,8 @@
 #include <mne/inv/dipole_fit/inv_ecd_set.h>
 #include <mne/core/channel_name.h>
 #include <mne/fiff/fiff_cov.h>
-#include <mne/fiff/fiff_evoked_set.h>
+#include <mne/core/evoked_set.h>
+#include <mne/fiff/fiff_evoked_io.h>
 #include <mne/core/raw.h>
 #include <mne/fiff/fiff_stream.h>
 #include <mne/fiff/fiff_dir_node.h>
@@ -1783,12 +1784,12 @@ private slots:
             QSKIP("Mapping data not available");
         }
 
-        mne::FiffEvokedSet sourceSet;
-        sourceSet = mne::FiffEvokedSet(evokedFile.toStdU16String());
+        mne::EvokedSet sourceSet;
+        sourceSet = mne::read_evokeds(evokedFile.toStdU16String()).value();
         QVERIFY(!sourceSet.evoked.empty());
         sourceSet.evoked = {sourceSet.evoked.front()};
         const QString sourceEvokedFile = m_tempDir.filePath("single-condition-evoked.fif");
-        QVERIFY(sourceSet.save(sourceEvokedFile.toStdU16String()));
+        QVERIFY(mne::write_evokeds(sourceEvokedFile.toStdU16String(), sourceSet));
 
         const QString invalidInvFile = m_tempDir.filePath("invalid-inverse.fif");
         QFile invalidInv(invalidInvFile);

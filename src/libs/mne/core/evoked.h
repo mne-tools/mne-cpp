@@ -21,7 +21,7 @@
  * @c FIFFV_ASPECT_STD_ERR, ...), the trigger comment, the number of
  * averaged epochs (@c nave) and the associated @ref mne::Info. Multiple
  * @ref mne::Evoked objects belonging to the same recording (one per
- * condition) make up a @ref mne::FiffEvokedSet.
+ * condition) make up a @ref mne::EvokedSet.
  *
  * Drop-in counterpart of @c mne.Evoked in MNE-Python: the same kind /
  * nave / comment / baseline semantics and the same channel-picking,
@@ -71,7 +71,7 @@ namespace mne
  *
  * Holds one @c FIFFB_EVOKED block: @c times, @c data, @c first /
  * @c last sample indices, @c baseline, @c kind, @c nave, @c comment and
- * the @ref Info describing the channels. Use @ref FiffEvokedSet for
+ * the @ref Info describing the channels. Use @ref EvokedSet for
  * recordings that contain multiple averaging conditions.
  *
  * @snippet ex_fiff_api/main.cpp fiff_evoked_set_usage

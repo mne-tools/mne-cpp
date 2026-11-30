@@ -47,7 +47,7 @@
 
 namespace mne
 {
-class FiffEvokedSet;
+class EvokedSet;
 }
 
 //=============================================================================================================
@@ -59,7 +59,7 @@ namespace mne::analyze
 
 //=============================================================================================================
 /**
- * Model that holds averaging data in the form of a FiffEvokedSet
+ * Model that holds averaging data in the form of a EvokedSet
  */
 class ANSHAREDSHARED_EXPORT AveragingDataModel : public AbstractModel
 {
@@ -73,7 +73,7 @@ public:
      * @param[in] pEvokedSet   sets saved evoked set to pEvokedSet. NULL if left empty.
      * @param[in] parent       sets parent of the object. NULL if left empty.
      */
-    AveragingDataModel(std::shared_ptr<mne::FiffEvokedSet> pEvokedSet = nullptr,
+    AveragingDataModel(std::shared_ptr<mne::EvokedSet> pEvokedSet = nullptr,
                        QObject* parent = nullptr);
 
     //=========================================================================================================
@@ -89,7 +89,7 @@ public:
 
     //=========================================================================================================
     /**
-     * Returns the FiffEvokedSet stored in the model
+     * Returns the EvokedSet stored in the model
      *
      * @param[in] index    index of stored data (all indeces retrun the same data).
      * @param[in] role     role of stored data (Unused).
@@ -129,15 +129,15 @@ public:
      *
      * @param[in] pEvokedSet   new evoked set to be saved.
      */
-    void setEvokedSet(std::shared_ptr<mne::FiffEvokedSet> pEvokedSet);
+    void setEvokedSet(std::shared_ptr<mne::EvokedSet> pEvokedSet);
 
     //=========================================================================================================
     /**
-     * Returns the stored FiffEvokedSet
+     * Returns the stored EvokedSet
      *
-     * @return the stored FiffEvokedSet.
+     * @return the stored EvokedSet.
      */
-    std::shared_ptr<mne::FiffEvokedSet> getEvokedSet();
+    std::shared_ptr<mne::EvokedSet> getEvokedSet();
 
     //=========================================================================================================
     /**
@@ -192,12 +192,12 @@ public:
     /**
      * Gets Info of the evoked model. To be used if loading avg from file without raw file present
      *
-     * @return  Shared pointer to Info of m_pFiffEvokedSet.
+     * @return  Shared pointer to Info of m_pEvokedSet.
      */
     std::shared_ptr<mne::Info> getInfo();
 
 private:
-    std::shared_ptr<mne::FiffEvokedSet> m_pFiffEvokedSet; /**<  Pointer to FiffEvokedData for the calculated average*/
+    std::shared_ptr<mne::EvokedSet> m_pEvokedSet; /**<  Pointer to FiffEvokedData for the calculated average*/
 
     bool m_bFromFile;
 };

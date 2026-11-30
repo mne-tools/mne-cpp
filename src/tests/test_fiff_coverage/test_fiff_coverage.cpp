@@ -17,7 +17,8 @@
 #include <mne/fiff/fiff.h>
 #include <mne/fiff/fiff_stream.h>
 #include <mne/core/raw.h>
-#include <mne/fiff/fiff_evoked_set.h>
+#include <mne/core/evoked_set.h>
+#include <mne/fiff/fiff_evoked_io.h>
 #include <mne/core/evoked.h>
 #include <mne/core/info.h>
 #include <mne/core/info_base.h>
@@ -273,15 +274,15 @@ void TestFiffCoverage::testWriteReadEvokedSetRoundTrip()
              qPrintable(QString("Evoked test data not found: %1").arg(avePath())));
 
     // Read original
-    FiffEvokedSet origSet(avePath().toStdU16String());
+    EvokedSet origSet = read_evokeds(avePath().toStdU16String()).value();
     QVERIFY(origSet.evoked.size() > 0);
 
     // Write to temp file using save() which handles open/write/close
     QString tmpPath = m_tmpDir.path() + "/evoked_roundtrip.fif";
-    QVERIFY(origSet.save(tmpPath.toStdU16String()));
+    QVERIFY(write_evokeds(tmpPath.toStdU16String(), origSet));
 
     // Read back
-    FiffEvokedSet readSet(tmpPath.toStdU16String());
+    EvokedSet readSet = read_evokeds(tmpPath.toStdU16String()).value();
 
     QCOMPARE(readSet.evoked.size(), origSet.evoked.size());
 }
@@ -291,13 +292,13 @@ void TestFiffCoverage::testWriteReadEvokedSetPreserveData()
     QVERIFY2(QFile::exists(avePath()),
              qPrintable(QString("Evoked test data not found: %1").arg(avePath())));
 
-    FiffEvokedSet origSet(avePath().toStdU16String());
+    EvokedSet origSet = read_evokeds(avePath().toStdU16String()).value();
 
     // Write and read back using save()
     QString tmpPath = m_tmpDir.path() + "/evoked_preserve.fif";
-    QVERIFY(origSet.save(tmpPath.toStdU16String()));
+    QVERIFY(write_evokeds(tmpPath.toStdU16String(), origSet));
 
-    FiffEvokedSet readSet(tmpPath.toStdU16String());
+    EvokedSet readSet = read_evokeds(tmpPath.toStdU16String()).value();
 
     // Check data dimensions match
     for (std::size_t i = 0; i < std::min(origSet.evoked.size(), readSet.evoked.size()); i++) {

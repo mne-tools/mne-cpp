@@ -31,7 +31,7 @@
 
 #include "../dsp_global.h"
 #include <mne/core/evoked.h>
-#include <mne/fiff/fiff_evoked_set.h>
+#include <mne/core/evoked_set.h>
 #include <mne/core/info.h>
 
 //=============================================================================================================
@@ -106,7 +106,7 @@ public:
     /**
      * @return The evoked response of every event code seen so far, its comment the event code.
      */
-    [[nodiscard]] const FiffEvokedSet& evoked() const;
+    [[nodiscard]] const EvokedSet& evoked() const;
 
     //=========================================================================================================
     /**
@@ -150,7 +150,7 @@ private:
 
     std::shared_ptr<const Info> m_info;
     Settings m_settings;
-    FiffEvokedSet m_evoked;
+    EvokedSet m_evoked;
     Eigen::RowVectorXf m_times;
     std::map<int, Average> m_averages;
     std::vector<PendingEpoch> m_pending;

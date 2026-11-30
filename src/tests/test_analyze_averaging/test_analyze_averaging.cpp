@@ -24,7 +24,7 @@
 #include <mne/viz/backends/qt/kit/panelwidget.h>
 #include <mne/viz/forms/settings_form.h>
 #include <mne/viz/panels/panel.h>
-#include <mne/fiff/fiff_evoked_set.h>
+#include <mne/core/evoked_set.h>
 
 //=============================================================================================================
 // QT INCLUDES
@@ -137,7 +137,7 @@ void TestAnalyzeAveraging::averagesEveryEventCodeLikePython()
     };
     const Expected expected[2] = {{1, 5.0567231986985656e-14, -6.734846534962558e-08, -4.282182180774749e-09},
                                   {3, -6.863652119640187e-14, 3.3627187038465186e-08, -2.481697357232196e-11}};
-    const std::shared_ptr<mne::FiffEvokedSet> set = average->getEvokedSet();
+    const std::shared_ptr<mne::EvokedSet> set = average->getEvokedSet();
     QCOMPARE(set->evoked.size(), 2);
     for (int k = 0; k < 2; ++k) {
         const mne::Evoked& evoked = set->evoked[k];

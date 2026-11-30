@@ -22,7 +22,7 @@
 
 #include <mne/base/json.h>
 #include <mne/core/evoked.h>
-#include <mne/fiff/fiff_evoked_set.h>
+#include <mne/core/evoked_set.h>
 #include <mne/inv/inv_source_estimate.h>
 #include <mne/fiff/fiff_evoked_io.h>
 
@@ -536,7 +536,7 @@ void TestToolInverseEstimates::testMapDataMatchesPython()
         const Result result = run("mne_map_data", args);
         QVERIFY2(result.exitCode == 0, qPrintable(result.output));
 
-        auto set = FiffEvokedSet::read(out.toStdU16String());
+        auto set = read_evokeds(out.toStdU16String());
         QVERIFY(set.has_value());
         QCOMPARE(set->evoked.size(), std::size_t(4));
         auto mapped = read_evoked(out.toStdU16String(), 0, {}, false);

@@ -21,7 +21,7 @@
 #include <mne/fiff/fiff.h>
 #include <mne/core/raw.h>
 #include <mne/core/evoked.h>
-#include <mne/fiff/fiff_evoked_set.h>
+#include <mne/core/evoked_set.h>
 #include <mne/fiff/fiff_cov.h>
 #include <mne/core/info.h>
 

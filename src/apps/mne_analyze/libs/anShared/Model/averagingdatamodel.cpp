@@ -18,7 +18,8 @@
 #include <mne/base/log.h>
 #include "averagingdatamodel.h"
 
-#include <mne/fiff/fiff_evoked_set.h>
+#include <mne/core/evoked_set.h>
+#include <mne/fiff/fiff_evoked_io.h>
 #include <mne/base/string_utils.h>
 #ifdef WASMBUILD
 #include <QFileDialog>
@@ -52,10 +53,10 @@ using namespace mne::analyze;
 // DEFINE MEMBER METHODS
 //=============================================================================================================
 
-AveragingDataModel::AveragingDataModel(std::shared_ptr<mne::FiffEvokedSet> pEvokedSet,
+AveragingDataModel::AveragingDataModel(std::shared_ptr<mne::EvokedSet> pEvokedSet,
                                        QObject* parent)
 : AbstractModel(parent)
-, m_pFiffEvokedSet(std::move(pEvokedSet))
+, m_pEvokedSet(std::move(pEvokedSet))
 , m_bFromFile(false)
 {
 }
@@ -70,7 +71,7 @@ AveragingDataModel::AveragingDataModel(const QString& sFilePath,
 {
     Q_UNUSED(byteLoadedData);
 
-    m_pFiffEvokedSet = std::make_shared<mne::FiffEvokedSet>(sFilePath.toStdU16String());
+    m_pEvokedSet = std::make_shared<mne::EvokedSet>(mne::read_evokeds(sFilePath.toStdU16String()).value());
 }
 
 //=============================================================================================================
@@ -87,7 +88,7 @@ QVariant AveragingDataModel::data(const QModelIndex& index,
     Q_UNUSED(index);
     Q_UNUSED(role);
 
-    return QVariant::fromValue(m_pFiffEvokedSet);
+    return QVariant::fromValue(m_pEvokedSet);
 }
 
 //=============================================================================================================
@@ -115,9 +116,9 @@ int AveragingDataModel::columnCount(const QModelIndex& parent) const
 
 //=============================================================================================================
 
-void AveragingDataModel::setEvokedSet(std::shared_ptr<mne::FiffEvokedSet> pEvokedSet)
+void AveragingDataModel::setEvokedSet(std::shared_ptr<mne::EvokedSet> pEvokedSet)
 {
-    m_pFiffEvokedSet = std::move(pEvokedSet);
+    m_pEvokedSet = std::move(pEvokedSet);
 }
 
 //=============================================================================================================
@@ -131,22 +132,22 @@ bool AveragingDataModel::isFromFile()
 
 std::shared_ptr<mne::Info> AveragingDataModel::getInfo()
 {
-    std::shared_ptr<mne::Info> pInfo = std::make_shared<mne::Info>(m_pFiffEvokedSet->info);
+    std::shared_ptr<mne::Info> pInfo = std::make_shared<mne::Info>(m_pEvokedSet->info);
     return pInfo;
 }
 
 //=============================================================================================================
 
-std::shared_ptr<mne::FiffEvokedSet> AveragingDataModel::getEvokedSet()
+std::shared_ptr<mne::EvokedSet> AveragingDataModel::getEvokedSet()
 {
-    return m_pFiffEvokedSet;
+    return m_pEvokedSet;
 }
 
 //=============================================================================================================
 
 bool AveragingDataModel::saveToFile(const QString& sPath)
 {
-    if (!m_pFiffEvokedSet || m_pFiffEvokedSet->evoked.empty()) {
+    if (!m_pEvokedSet || m_pEvokedSet->evoked.empty()) {
         return false;
     }
 #ifdef WASMBUILD
@@ -154,7 +155,7 @@ bool AveragingDataModel::saveToFile(const QString& sPath)
     Q_UNUSED(sPath)
     QTemporaryDir dir;
     const QString tmpPath = dir.filePath("evoked-ave.fif");
-    if (!dir.isValid() || !m_pFiffEvokedSet->save(tmpPath.toStdU16String())) {
+    if (!dir.isValid() || !m_pEvokedSet->save(tmpPath.toStdU16String())) {
         return false;
     }
     QFile file(tmpPath);
@@ -164,7 +165,7 @@ bool AveragingDataModel::saveToFile(const QString& sPath)
     QFileDialog::saveFileContent(file.readAll(), getModelName());
     return true;
 #else
-    const auto saved = m_pFiffEvokedSet->save(sPath.toStdU16String());
+    const auto saved = mne::write_evokeds(sPath.toStdU16String(), *m_pEvokedSet);
     if (!saved) {
         mne::Log::warning("[AveragingDataModel] {}", saved.error().what());
     }

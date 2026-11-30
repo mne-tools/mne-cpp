@@ -25,7 +25,7 @@
 #include <mne/fiff/fiff_stream.h>
 #include <mne/core/raw.h>
 #include <mne/core/evoked.h>
-#include <mne/fiff/fiff_evoked_set.h>
+#include <mne/core/evoked_set.h>
 #include <mne/fiff/fiff_cov.h>
 #include <mne/core/info.h>
 
@@ -714,7 +714,7 @@ private slots:
         if (!file.exists())
             QSKIP("Evoked file not found");
 
-        FiffEvokedSet evokedSet(path.toStdU16String());
+        EvokedSet evokedSet = read_evokeds(path.toStdU16String()).value();
         QVERIFY(evokedSet.evoked.size() > 0);
 
         Log::debug("Number of evoked conditions: {}", evokedSet.evoked.size());

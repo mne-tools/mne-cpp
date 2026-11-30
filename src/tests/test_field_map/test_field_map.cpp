@@ -31,7 +31,8 @@
 #include <mne/base/string_utils.h>
 #include <mne/fiff/fiff.h>
 #include <mne/core/evoked.h>
-#include <mne/fiff/fiff_evoked_set.h>
+#include <mne/core/evoked_set.h>
+#include <mne/fiff/fiff_evoked_io.h>
 #include <mne/core/transform.h>
 #include <mne/fwd/fwd_coil_set.h>
 #include <mne/mne/mne_bem.h>
@@ -259,7 +260,7 @@ private:
     QString m_coilDefPath; // coil_def.dat
 
     // ── Data ──────────────────────────────────────────────────────────
-    FiffEvokedSet m_evokedSet;
+    EvokedSet m_evokedSet;
     Evoked m_evoked;
 
     // Head surface (in head coordinates)
@@ -371,7 +372,7 @@ void TestFieldMap::initTestCase()
 
     // ── Load evoked data ───────────────────────────────────────────────
     {
-        m_evokedSet = FiffEvokedSet(evokedPath.toStdU16String());
+        m_evokedSet = read_evokeds(evokedPath.toStdU16String()).value();
     }
     QVERIFY(m_evokedSet.evoked.size() > 0);
     m_evoked = m_evokedSet.evoked[0];

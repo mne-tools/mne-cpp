@@ -39,7 +39,7 @@
 #include <mne/core/info_base.h>
 #include <mne/core/raw.h>
 #include "fiff_cov.h"
-#include "fiff_evoked_set.h"
+#include <mne/core/evoked_set.h>
 #include <mne/core/transform.h>
 #include <mne/core/channel_info.h>
 #include <mne/core/channel_position.h>
@@ -2892,48 +2892,48 @@ fiff_long_t FiffStream::write_proj(const std::vector<Projection>& projs)
 
 //=============================================================================================================
 
-fiff_long_t FiffStream::write_evoked_set(const FiffEvokedSet& p_FiffEvokedSet)
+fiff_long_t FiffStream::write_evoked_set(const EvokedSet& p_EvokedSet)
 {
     fiff_long_t pos = tell();
 
-    if (p_FiffEvokedSet.evoked.empty())
+    if (p_EvokedSet.evoked.empty())
         return -1;
 
     this->start_block(FIFFB_MEAS);
     this->write_id(FIFF_BLOCK_ID);
 
-    if (p_FiffEvokedSet.info.meas_id.version != -1)
-        this->write_id(FIFF_PARENT_BLOCK_ID, p_FiffEvokedSet.info.meas_id);
+    if (p_EvokedSet.info.meas_id.version != -1)
+        this->write_id(FIFF_PARENT_BLOCK_ID, p_EvokedSet.info.meas_id);
 
     //
     //  Write measurement info so that the file can be read back
     //
     this->start_block(FIFFB_MEAS_INFO);
 
-    this->write_int(FIFF_NCHAN, &p_FiffEvokedSet.info.nchan);
+    this->write_int(FIFF_NCHAN, &p_EvokedSet.info.nchan);
 
-    float sfreq = p_FiffEvokedSet.info.sfreq;
+    float sfreq = p_EvokedSet.info.sfreq;
     this->write_float(FIFF_SFREQ, &sfreq);
 
-    for (int k = 0; k < p_FiffEvokedSet.info.nchan; ++k) {
-        ChannelInfo ch = p_FiffEvokedSet.info.chs[k];
+    for (int k = 0; k < p_EvokedSet.info.nchan; ++k) {
+        ChannelInfo ch = p_EvokedSet.info.chs[k];
         ch.scanNo = k + 1;
         this->write_ch_info(ch);
     }
 
-    if (!p_FiffEvokedSet.info.dev_head_t.empty())
-        this->write_coord_trans(p_FiffEvokedSet.info.dev_head_t);
+    if (!p_EvokedSet.info.dev_head_t.empty())
+        this->write_coord_trans(p_EvokedSet.info.dev_head_t);
 
-    if (!p_FiffEvokedSet.info.projs.empty())
-        this->write_proj(p_FiffEvokedSet.info.projs);
+    if (!p_EvokedSet.info.projs.empty())
+        this->write_proj(p_EvokedSet.info.projs);
 
-    if (!p_FiffEvokedSet.info.bads.empty())
-        this->write_bad_channels(p_FiffEvokedSet.info.bads);
+    if (!p_EvokedSet.info.bads.empty())
+        this->write_bad_channels(p_EvokedSet.info.bads);
 
     this->end_block(FIFFB_MEAS_INFO);
 
-    for (int j = 0; j < std::ssize(p_FiffEvokedSet.evoked); ++j) {
-        const Evoked& evoked = p_FiffEvokedSet.evoked[j];
+    for (int j = 0; j < std::ssize(p_EvokedSet.evoked); ++j) {
+        const Evoked& evoked = p_EvokedSet.evoked[j];
 
         this->start_block(FIFFB_PROCESSED_DATA);
         this->start_block(FIFFB_EVOKED);
@@ -2957,7 +2957,7 @@ fiff_long_t FiffStream::write_evoked_set(const FiffEvokedSet& p_FiffEvokedSet)
         // Readers multiply FIFF_EPOCH by each channel's cal, so store uncalibrated values.
         Eigen::VectorXd decal(evoked.data.rows());
         for (int k = 0; k < decal.size(); ++k) {
-            const double cal = k < std::ssize(p_FiffEvokedSet.info.chs) ? p_FiffEvokedSet.info.chs[k].cal : 1.0;
+            const double cal = k < std::ssize(p_EvokedSet.info.chs) ? p_EvokedSet.info.chs[k].cal : 1.0;
             decal[k] = cal != 0.0 ? 1.0 / cal : 1.0;
         }
         Eigen::MatrixXf floatData = (decal.asDiagonal() * evoked.data).cast<float>();

@@ -67,7 +67,7 @@
 #include <mne/core/info.h>
 #include <mne/core/channel_info.h>
 #include <mne/core/transform.h>
-#include <mne/fiff/fiff_evoked_set.h>
+#include <mne/core/evoked_set.h>
 #include <mne/core/dig_point.h>
 #include <mne/core/named_matrix.h>
 #include <mne/core/projection.h>
@@ -1187,7 +1187,7 @@ void TestVizQtViewers2::averagingPanel_controlsAndSettings()
     // Detected epochs: one row per type, at most ten
     auto* pTrials = view.formPanel()->customWidget("detectedTrials");
     QVERIFY(pTrials);
-    FiffEvokedSet evokedSet;
+    EvokedSet evokedSet;
     for (int i = 0; i < 12; ++i) {
         Evoked evoked;
         evoked.comment = QString::number(i + 1).toStdString();
@@ -1201,7 +1201,7 @@ void TestVizQtViewers2::averagingPanel_controlsAndSettings()
     QCOMPARE(trials->items()[2], std::string("3: 6"));
     averaging->set_detected_epochs(evokedSet);
     QCOMPARE(trials->count(), 10);
-    averaging->set_detected_epochs(FiffEvokedSet());
+    averaging->set_detected_epochs(EvokedSet());
     QVERIFY(pTrials->isHidden());
 
     // Offline mode offers the compute controls
@@ -1907,7 +1907,7 @@ void TestVizQtViewers2::butterflyPanel_lifecycle()
 void TestVizQtViewers2::butterflyPanel_drawsAveragesAcrossTheFullWidth()
 {
     // One magnetometer average of 3 * width samples: the curve is decimated, and must still span the width
-    auto set = std::make_shared<FiffEvokedSet>();
+    auto set = std::make_shared<EvokedSet>();
     set->info = *createBrowserTestInfo();
     set->info.bads.clear();
     Evoked evoked;
@@ -2073,7 +2073,7 @@ void TestVizQtViewers2::spectrumPanel_inPanelWidget()
 void TestVizQtViewers2::averageLayoutPanel_drawsEachChannelsAverage()
 {
     // A positive step on MEG0111 and a negative one on MEG0113, both from the stimulus onset
-    auto set = std::make_shared<FiffEvokedSet>();
+    auto set = std::make_shared<EvokedSet>();
     set->info = *createBrowserTestInfo();
     Evoked evoked;
     evoked.comment = QStringLiteral("aud").toStdString();
@@ -2173,8 +2173,8 @@ void TestVizQtViewers2::evokedSetModel_basics()
     QVERIFY(!model.isInit());
 
     // Set empty evoked set — must not crash
-    FiffEvokedSet emptySet;
-    model.setEvokedSet(std::make_shared<FiffEvokedSet>(emptySet));
+    EvokedSet emptySet;
+    model.setEvokedSet(std::make_shared<EvokedSet>(emptySet));
 
     QApplication::processEvents();
 }
@@ -2183,7 +2183,7 @@ void TestVizQtViewers2::evokedSetModel_basics()
 
 void TestVizQtViewers2::evokedSetModel_projectionRolesAndAverageMaps()
 {
-    auto set = std::make_shared<FiffEvokedSet>();
+    auto set = std::make_shared<EvokedSet>();
     set->info = *createBrowserTestInfo();
     set->info.bads.clear();
     for (const QString& comment : {QStringLiteral("aud"), QStringLiteral("vis")}) {
@@ -3291,7 +3291,7 @@ void TestVizQtViewers2::evokedSetModel_extended()
     QVERIFY(model.rowCount() >= 0);
 
     // setEvokedSet with empty shared pointer — should not crash
-    std::shared_ptr<FiffEvokedSet> emptySet;
+    std::shared_ptr<EvokedSet> emptySet;
     model.setEvokedSet(emptySet);
 
     // isInit before data — false

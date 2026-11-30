@@ -28,7 +28,8 @@
 #include <mne/inv/dipole_fit/inv_ecd.h>
 #include <mne/inv/dipole_fit/inv_ecd_set.h>
 #include <mne/inv/dipole_fit/inv_guess_data.h>
-#include <mne/fiff/fiff_evoked_set.h>
+#include <mne/core/evoked_set.h>
+#include <mne/fiff/fiff_evoked_io.h>
 #include <mne/base/string_utils.h>
 #include <mne/viz/figures/display_list.h>
 #include <mne/viz/figures/figure_writer.h>
@@ -255,7 +256,7 @@ int main(int argc, char* argv[])
                  "InvDipoleFitData/InvGuessData/InvDipoleForward/InvEcd: one sample fits the dipole like mne.fit_dipole");
 
     // Hand the field to the pipeline as an evoked file with two samples.
-    FiffEvokedSet evokedSet(sampleAve.toStdU16String());
+    EvokedSet evokedSet = read_evokeds(sampleAve.toStdU16String()).value();
     Evoked evoked = evokedSet.evoked[0].pick_channels(StringList(fitData->ch_names.begin() + 0, fitData->ch_names.begin() + 0 + fitData->nmeg));
     evoked.info.bads.clear();
     evoked.data = field.cast<double>().replicate(1, 2);
@@ -263,10 +264,10 @@ int main(int argc, char* argv[])
     evoked.last = 1;
     evoked.times = RowVectorXf::LinSpaced(2, 0.0f, 1.0f / static_cast<float>(evoked.info.sfreq));
     evoked.nave = 1;
-    FiffEvokedSet synthetic;
+    EvokedSet synthetic;
     synthetic.info = evoked.info;
     synthetic.evoked.push_back(evoked);
-    ok &= expect(synthetic.save(tmp.filePath("synthetic-ave.fif").toStdU16String()).has_value(), "FiffEvokedSet writes the synthetic field");
+    ok &= expect(write_evokeds(tmp.filePath("synthetic-ave.fif").toStdU16String(), synthetic).has_value(), "EvokedSet writes the synthetic field");
 
     //! [inv_dipole_fit_usage]
     InvDipoleFitSettings settings; // the options of the MNE-C mne_dipole_fit tool

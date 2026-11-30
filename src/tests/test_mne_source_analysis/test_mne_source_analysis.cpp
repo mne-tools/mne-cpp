@@ -9,7 +9,7 @@
  * @version  dev
  * @date     June, 2026
  *
- * @brief    Coverage tests for FiffEvokedSet, Info, MNEInverseOperator,
+ * @brief    Coverage tests for EvokedSet, Info, MNEInverseOperator,
  *           InvMinimumNorm, MNESourceSpaces, FiffCov, and MNENamedMatrix.
  */
 
@@ -22,7 +22,8 @@
 #include <mne/fiff/fiff.h>
 #include <mne/fiff/fiff_cov.h>
 #include <mne/core/evoked.h>
-#include <mne/fiff/fiff_evoked_set.h>
+#include <mne/core/evoked_set.h>
+#include <mne/fiff/fiff_evoked_io.h>
 #include <mne/core/info.h>
 #include <mne/core/raw.h>
 
@@ -65,14 +66,14 @@ private slots:
         }
     }
 
-    // ── FiffEvokedSet ───────────────────────────────────────────────────────
+    // ── EvokedSet ───────────────────────────────────────────────────────
 
     void testReadEvokedSet()
     {
         if (!QFile::exists(m_sEvokedFile))
             QSKIP("Evoked file not found");
 
-        FiffEvokedSet evokedSet(m_sEvokedFile.toStdU16String(), {}, {{-0.2f, 0.0f}});
+        EvokedSet evokedSet = read_evokeds(m_sEvokedFile.toStdU16String(), {}, {{-0.2f, 0.0f}}).value();
 
         QVERIFY(!evokedSet.info.empty());
         QVERIFY(evokedSet.evoked.size() > 0);
@@ -84,13 +85,13 @@ private slots:
         if (!QFile::exists(m_sEvokedFile))
             QSKIP("Evoked file not found");
 
-        FiffEvokedSet evokedSet(m_sEvokedFile.toStdU16String(), {}, {{-0.2f, 0.0f}});
+        EvokedSet evokedSet = read_evokeds(m_sEvokedFile.toStdU16String(), {}, {{-0.2f, 0.0f}}).value();
 
         StringList include;
         include.push_back("MEG 0111");
         include.push_back("MEG 0121");
         include.push_back("MEG 0131");
-        FiffEvokedSet picked = evokedSet.pick_channels(include, {});
+        EvokedSet picked = evokedSet.pick_channels(include, {});
 
         QCOMPARE(picked.info.nchan, 3);
         QCOMPARE(picked.evoked.size(), evokedSet.evoked.size());
@@ -101,7 +102,7 @@ private slots:
         if (!QFile::exists(m_sEvokedFile))
             QSKIP("Evoked file not found");
 
-        FiffEvokedSet evokedSet(m_sEvokedFile.toStdU16String(), {}, {{-0.2f, 0.0f}});
+        EvokedSet evokedSet = read_evokeds(m_sEvokedFile.toStdU16String(), {}, {{-0.2f, 0.0f}}).value();
 
         QVERIFY(!evokedSet.evoked.empty());
         Evoked& evoked = evokedSet.evoked[0];
@@ -116,7 +117,7 @@ private slots:
         if (!QFile::exists(m_sEvokedFile))
             QSKIP("Evoked file not found");
 
-        FiffEvokedSet evokedSet(m_sEvokedFile.toStdU16String(), {}, {{-0.2f, 0.0f}});
+        EvokedSet evokedSet = read_evokeds(m_sEvokedFile.toStdU16String(), {}, {{-0.2f, 0.0f}}).value();
 
         StringList include;
         include.push_back("MEG 0111");
@@ -131,16 +132,16 @@ private slots:
             QSKIP("Evoked file not found");
 
         // Read without baseline correction for clean round-trip
-        FiffEvokedSet evokedSet(m_sEvokedFile.toStdU16String());
+        EvokedSet evokedSet = read_evokeds(m_sEvokedFile.toStdU16String()).value();
 
         QTemporaryDir scratch;
         QString tmpFile = scratch.filePath("test_evoked_roundtrip.fif");
-        QVERIFY2(evokedSet.save(tmpFile.toStdU16String()), "FiffEvokedSet::save() returned false");
+        QVERIFY2(write_evokeds(tmpFile.toStdU16String(), evokedSet), "write_evokeds() returned false");
 
         QFileInfo fi(tmpFile);
         QVERIFY(fi.exists() && fi.size() > 0);
 
-        FiffEvokedSet reloaded(tmpFile.toStdU16String());
+        EvokedSet reloaded = read_evokeds(tmpFile.toStdU16String()).value();
         QCOMPARE(reloaded.evoked.size(), evokedSet.evoked.size());
         QFile::remove(tmpFile);
     }
@@ -150,7 +151,7 @@ private slots:
         Eigen::MatrixXd epoch = Eigen::MatrixXd::Ones(3, 100);
         epoch.block(0, 0, 3, 20) *= 2.0;
 
-        FiffEvokedSet::subtractBaseline(epoch, 0, 19);
+        EvokedSet::subtractBaseline(epoch, 0, 19);
 
         // After baseline subtraction: baseline region (2.0) mean is subtracted.
         // Non-baseline samples: 1.0 - 2.0 = -1.0
@@ -439,7 +440,7 @@ private slots:
             QSKIP("Data files not found");
 
         // Read evoked
-        FiffEvokedSet evokedSet(m_sEvokedFile.toStdU16String(), {}, {{-0.2f, 0.0f}});
+        EvokedSet evokedSet = read_evokeds(m_sEvokedFile.toStdU16String(), {}, {{-0.2f, 0.0f}}).value();
         QVERIFY(evokedSet.evoked.size() > 0);
 
         // Read forward

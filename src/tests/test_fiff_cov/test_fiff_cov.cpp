@@ -21,7 +21,7 @@
 #include <mne/base/string_utils.h>
 #include <mne/fiff/fiff_cov.h>
 #include <mne/core/raw.h>
-#include <mne/fiff/fiff_evoked_set.h>
+#include <mne/core/evoked_set.h>
 #include <mne/math/matrix_io.h>
 #include <mne/fiff/fiff_raw_io.h>
 

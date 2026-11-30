@@ -27,7 +27,7 @@
 #include <mne/core/channel_name.h>
 #include <mne/base/log.h>
 #include <mne/base/string_utils.h>
-#include <mne/fiff/fiff_evoked_set.h>
+#include <mne/core/evoked_set.h>
 
 //=============================================================================================================
 // STL INCLUDES
@@ -341,17 +341,17 @@ void MNEEpochDataList::checkChThreshold(ArtifactRejectionData& inputData)
 
 //=============================================================================================================
 
-FiffEvokedSet MNEEpochDataList::averageCategories(const Raw& raw,
-                                                  const MatrixXi& events,
-                                                  const std::vector<int>& eventCodes,
-                                                  const StringList& comments,
-                                                  float tmin,
-                                                  float tmax,
-                                                  const std::map<std::string, double>& mapReject,
-                                                  const std::pair<float, float>& baseline,
-                                                  bool proj)
+EvokedSet MNEEpochDataList::averageCategories(const Raw& raw,
+                                              const MatrixXi& events,
+                                              const std::vector<int>& eventCodes,
+                                              const StringList& comments,
+                                              float tmin,
+                                              float tmax,
+                                              const std::map<std::string, double>& mapReject,
+                                              const std::pair<float, float>& baseline,
+                                              bool proj)
 {
-    FiffEvokedSet evokedSet;
+    EvokedSet evokedSet;
     evokedSet.info = raw.info;
 
     float sfreq = raw.info.sfreq;

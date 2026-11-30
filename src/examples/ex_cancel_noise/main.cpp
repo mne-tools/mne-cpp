@@ -19,6 +19,7 @@
 #include <math.h>
 #include <mne/base/log.h>
 #include <mne/fiff/fiff.h>
+#include <mne/fiff/fiff_evoked_io.h>
 #include <mne/mne/mne.h>
 #include <mne/viz/figures/display_list.h>
 #include <mne/viz/figures/figure_writer.h>
@@ -89,7 +90,7 @@ void place(viz::DisplayList& figure, const viz::DisplayList& part, double x, dou
 //=============================================================================================================
 /**
  * Compensates a CTF recording, which carries compensation data, from its stored grade to grade 3 with
- * FiffEvokedSet::compensate_to(), prints how much the MEG signal shrinks and writes the MEG channels at both
+ * EvokedSet::compensate_to(), prints how much the MEG signal shrinks and writes the MEG channels at both
  * grades side by side, on the same scale, as a figure.
  *
  * @param[in] path   CTF recording stored at grade 0.
@@ -113,7 +114,7 @@ void cancel_ctf_noise(const std::string& path)
     response.last = static_cast<int>(data.cols()) - 1;
     response.times = times.row(0).cast<float>();
     response.data = data;
-    FiffEvokedSet ctf;
+    EvokedSet ctf;
     ctf.info = raw.info;
     ctf.evoked.push_back(response);
     const int grade = ctf.info.get_current_comp();
@@ -176,7 +177,7 @@ void cancel_ctf_noise(const std::string& path)
         place(figure, chart.render(kWidth, kHeight, metrics, font), static_cast<double>(p) * kWidth, 0.0);
     }
     viz::FigureWriter::save(figure, "ctf_compensation",
-                            std::format("The {} MEG channels of a CTF recording at compensation grade {} and after FiffEvokedSet::compensate_to(3), "
+                            std::format("The {} MEG channels of a CTF recording at compensation grade {} and after EvokedSet::compensate_to(3), "
                                         "on the same scale: subtracting the weighted reference channels removes the field common to all "
                                         "sensors, the RMS falls from {:.0f} fT to {:.0f} fT.",
                                         meg.size(), grade, before, after));
@@ -216,21 +217,21 @@ int main(int argc, char* argv[])
 
     parser.process(app);
 
-    //generate FiffEvokedSet
-    FiffEvokedSet p_FiffEvokedSet(parser.value(evokedFileOption).toStdU16String());
+    //generate EvokedSet
+    EvokedSet p_EvokedSet = read_evokeds(parser.value(evokedFileOption).toStdU16String()).value();
 
     //cancelNoise example
-    qint32 comp_now = p_FiffEvokedSet.info.get_current_comp();
+    qint32 comp_now = p_EvokedSet.info.get_current_comp();
     qint32 dest_comp = parser.value(destCompsOption).toInt();
 
     if (comp_now != dest_comp)
-        p_FiffEvokedSet.compensate_to(dest_comp);
+        p_EvokedSet.compensate_to(dest_comp);
 
     //example for compensator generation
     Compensation comp;
     if (dest_comp > 0) {
         Log::debug("This part needs to be debugged");
-        p_FiffEvokedSet.info.make_compensator(comp_now, dest_comp, comp); //ToDo: make_compensator needs to be debugged
+        p_EvokedSet.info.make_compensator(comp_now, dest_comp, comp); //ToDo: make_compensator needs to be debugged
         printf("Appropriate forward operator compensator created.\n");
     } else
         printf("No forward operator compensator needed.\n");

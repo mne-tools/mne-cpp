@@ -21,7 +21,8 @@
 #include <mne/core/raw.h>
 #include <mne/fiff/fiff_cov.h>
 #include <mne/core/evoked.h>
-#include <mne/fiff/fiff_evoked_set.h>
+#include <mne/core/evoked_set.h>
+#include <mne/fiff/fiff_evoked_io.h>
 #include <mne/fiff/fiff_constants.h>
 #include <mne/core/dig_point_set.h>
 #include <mne/fiff/fiff_raw_io.h>
@@ -517,7 +518,7 @@ private slots:
         if (!file.exists())
             QSKIP("Evoked file not found");
 
-        FiffEvokedSet evokedSet(path.toStdU16String());
+        EvokedSet evokedSet = read_evokeds(path.toStdU16String()).value();
         QVERIFY(evokedSet.evoked.size() > 0);
         QVERIFY(evokedSet.info.nchan > 0);
 
@@ -526,7 +527,7 @@ private slots:
         for (int i = 0; i < qMin(20, evokedSet.info.nchan); ++i)
             picks.push_back(evokedSet.info.ch_names[i]);
 
-        FiffEvokedSet pickedSet = evokedSet.pick_channels(picks);
+        EvokedSet pickedSet = evokedSet.pick_channels(picks);
         QCOMPARE(pickedSet.info.nchan, picks.size());
     }
 

@@ -17,7 +17,7 @@
 //=============================================================================================================
 
 #include <math.h>
-#include <mne/fiff/fiff_evoked_set.h>
+#include <mne/core/evoked_set.h>
 #include <mne/mne/mne_inverse_operator.h>
 #include <mne/core/evoked.h>
 #include <mne/inv/inv_source_estimate.h>

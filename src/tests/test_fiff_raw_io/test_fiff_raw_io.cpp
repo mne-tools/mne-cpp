@@ -28,7 +28,8 @@
 #include <mne/fiff/fiff_tag.h>
 #include <mne/core/raw.h>
 #include <mne/core/evoked.h>
-#include <mne/fiff/fiff_evoked_set.h>
+#include <mne/core/evoked_set.h>
+#include <mne/fiff/fiff_evoked_io.h>
 #include <mne/fiff/fiff_cov.h>
 #include <mne/core/info.h>
 #include <mne/core/info_base.h>
@@ -319,7 +320,7 @@ private slots:
     }
 
     //=========================================================================
-    // FiffEvokedSet: read averaged data
+    // EvokedSet: read averaged data
     //=========================================================================
     void fiffEvokedSet_readFromFile()
     {
@@ -328,7 +329,7 @@ private slots:
 
         QString path = m_sDataPath + "/MEG/sample/sample_audvis-ave.fif";
 
-        FiffEvokedSet evokedSet(path.toStdU16String());
+        EvokedSet evokedSet = read_evokeds(path.toStdU16String()).value();
         QVERIFY(evokedSet.info.nchan > 0);
         QVERIFY(evokedSet.evoked.size() > 0);
 
@@ -348,14 +349,14 @@ private slots:
         if (!hasData())
             QSKIP("No test data");
 
-        FiffEvokedSet evokedSet((m_sDataPath + "/MEG/sample/sample_audvis-ave.fif").toStdU16String());
+        EvokedSet evokedSet = read_evokeds((m_sDataPath + "/MEG/sample/sample_audvis-ave.fif").toStdU16String()).value();
 
         // Pick MEG channels
         RowVectorXi picks = evokedSet.info.pick_types(true, false, false);
         StringList pickNames;
         for (int i = 0; i < picks.size(); ++i)
             pickNames.push_back(evokedSet.info.ch_names[picks(i)]);
-        FiffEvokedSet picked = evokedSet.pick_channels(pickNames);
+        EvokedSet picked = evokedSet.pick_channels(pickNames);
         QVERIFY(picked.info.nchan > 0);
         QCOMPARE(picked.info.nchan, (int)picks.size());
 
@@ -370,7 +371,7 @@ private slots:
         if (!hasData())
             QSKIP("No test data");
 
-        FiffEvokedSet evokedSet((m_sDataPath + "/MEG/sample/sample_audvis-ave.fif").toStdU16String());
+        EvokedSet evokedSet = read_evokeds((m_sDataPath + "/MEG/sample/sample_audvis-ave.fif").toStdU16String()).value();
 
         // Apply baseline correction (use first part as baseline)
         if (evokedSet.evoked.size() > 0) {

@@ -35,7 +35,7 @@
 
 namespace mne
 {
-class FiffEvokedSet;
+class EvokedSet;
 }
 
 //=============================================================================================================
@@ -106,7 +106,7 @@ public:
      *
      * @param[in] evokedSet   The current averages.
      */
-    void set_detected_epochs(const mne::FiffEvokedSet& evokedSet);
+    void set_detected_epochs(const mne::EvokedSet& evokedSet);
 
     //=========================================================================================================
     /**

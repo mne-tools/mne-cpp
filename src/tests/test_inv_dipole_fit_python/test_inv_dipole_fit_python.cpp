@@ -45,7 +45,8 @@
 #include <mne/inv/dipole_fit/inv_ecd_set.h>
 #include <mne/inv/dipole_fit/inv_guess_data.h>
 #include <mne/fwd/fwd_eeg_sphere_model.h>
-#include <mne/fiff/fiff_evoked_set.h>
+#include <mne/core/evoked_set.h>
+#include <mne/fiff/fiff_evoked_io.h>
 #include <mne/core/raw.h>
 #include <mne/fiff/fiff_stream.h>
 #include <mne/mne/mne_cov_matrix.h>
@@ -109,7 +110,7 @@ Vector3f truthMoment(int k)
  */
 bool writeSyntheticEvoked(const QString& sourceFile, const QString& outFile, const StringList& chNames, const MatrixXd& data)
 {
-    FiffEvokedSet source(sourceFile.toStdU16String());
+    EvokedSet source = read_evokeds(sourceFile.toStdU16String()).value();
     if (source.evoked.empty())
         return false;
 
@@ -126,10 +127,10 @@ bool writeSyntheticEvoked(const QString& sourceFile, const QString& outFile, con
     evoked.nave = 1;
     evoked.comment = QStringLiteral("synthetic").toStdString();
 
-    FiffEvokedSet out;
+    EvokedSet out;
     out.info = evoked.info;
     out.evoked.push_back(evoked);
-    return out.save(outFile.toStdU16String()).has_value();
+    return write_evokeds(outFile.toStdU16String(), out).has_value();
 }
 
 //=============================================================================================================

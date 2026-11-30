@@ -10,7 +10,7 @@
  *           Christoph Dinh <christoph.dinh@mne-cpp.org>
  * @since    0.1.0
  * @date     August 2016
- * @brief    Implementation of the EvokedSetModel FiffEvokedSet table model.
+ * @brief    Implementation of the EvokedSetModel EvokedSet table model.
  */
 
 //=============================================================================================================
@@ -22,7 +22,7 @@
 
 #include <mne/base/string_utils.h>
 #include <mne/core/info.h>
-#include <mne/fiff/fiff_evoked_set.h>
+#include <mne/core/evoked_set.h>
 #include <mne/viz/models/evoked_conditions.h>
 
 //=============================================================================================================
@@ -232,7 +232,7 @@ QVariant EvokedSetModel::headerData(int section, Qt::Orientation orientation, in
 
 //=============================================================================================================
 
-void EvokedSetModel::setEvokedSet(std::shared_ptr<FiffEvokedSet> pEvokedSet)
+void EvokedSetModel::setEvokedSet(std::shared_ptr<EvokedSet> pEvokedSet)
 {
     m_pEvokedSet = std::move(pEvokedSet);
 
@@ -620,7 +620,7 @@ void EvokedSetModel::toggleFreeze()
 
 //=============================================================================================================
 
-std::shared_ptr<mne::FiffEvokedSet> EvokedSetModel::getEvokedSet()
+std::shared_ptr<mne::EvokedSet> EvokedSetModel::getEvokedSet()
 {
     if (!m_pEvokedSet) {
         return nullptr;

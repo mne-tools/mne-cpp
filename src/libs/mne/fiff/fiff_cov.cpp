@@ -28,7 +28,7 @@
 #include <mne/core/channel_name.h>
 #include "fiff_stream.h"
 #include <mne/core/raw.h>
-#include "fiff_evoked_set.h"
+#include <mne/core/evoked_set.h>
 #include <mne/core/info_base.h>
 #include "fiff_dir_node.h"
 #include "fiff_file.h"
@@ -461,7 +461,7 @@ FiffCov FiffCov::compute_from_epochs(const Raw& raw,
         if (!raw.read_raw_segment(epochData, epochTimes, epochStart, epochEnd))
             continue;
         std::string reason;
-        if (rej && !FiffEvokedSet::checkArtifacts(epochData, raw.info, raw.info.bads, *rej, reason)) {
+        if (rej && !EvokedSet::checkArtifacts(epochData, raw.info, raw.info.bads, *rej, reason)) {
             Log::info("[FiffCov::compute_from_epochs] Rejected epoch at {} {}", evSample, reason);
             continue;
         }

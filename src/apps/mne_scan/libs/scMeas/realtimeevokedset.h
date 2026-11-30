@@ -22,7 +22,7 @@
 #include "scmeas_global.h"
 #include "measurement.h"
 #include "realtimesamplearraychinfo.h"
-#include <mne/fiff/fiff_evoked_set.h>
+#include <mne/core/evoked_set.h>
 
 //=============================================================================================================
 // QT INCLUDES
@@ -47,7 +47,7 @@
 
 namespace mne
 {
-class FiffEvokedSet;
+class EvokedSet;
 class Info;
 }
 
@@ -66,7 +66,7 @@ namespace mne::scan
 /**
  * DECLARE CLASS RealTimeEvokedSet
  *
- * @brief The RealTimeEvokedSet class provides a data stream which holds FiffEvokedSet data.
+ * @brief The RealTimeEvokedSet class provides a data stream which holds EvokedSet data.
  */
 class SCMEASSHARED_EXPORT RealTimeEvokedSet : public Measurement
 {
@@ -164,7 +164,7 @@ public:
      * @param[in] p_fiffinfo                the evoked fiff info as shared pointer.
      * @param[in] lResponsibleTriggerTypes  List of all trigger types which lead to the recent emit of a new evoked set.
      */
-    virtual void setValue(const mne::FiffEvokedSet& v,
+    virtual void setValue(const mne::EvokedSet& v,
                           const std::shared_ptr<mne::Info>& p_fiffinfo,
                           const QStringList& lResponsibleTriggerTypes);
 
@@ -175,7 +175,7 @@ public:
      *
      * @return the last attached value.
      */
-    virtual std::shared_ptr<mne::FiffEvokedSet>& getValue();
+    virtual std::shared_ptr<mne::EvokedSet>& getValue();
 
     //=========================================================================================================
     /**
@@ -220,7 +220,7 @@ private:
 
     mutable QMutex m_qMutex; /**< Mutex to ensure thread safety. */
 
-    std::shared_ptr<mne::FiffEvokedSet> m_pFiffEvokedSet; /**< Evoked data set*/
+    std::shared_ptr<mne::EvokedSet> m_pEvokedSet; /**< Evoked data set*/
 
     QStringList m_lResponsibleTriggerTypes; /**< List of all trigger types which lead to the recent emit of a new evoked set. */
 
@@ -264,7 +264,7 @@ inline unsigned int RealTimeEvokedSet::getNumChannels() const
     QMutexLocker locker(&m_qMutex);
     // nchan is -1 before any channel info is set, so it is clamped here rather
     // than wrapping to a huge value through the unsigned return type.
-    const mne::fiff_int_t nchan = m_pFiffEvokedSet->info.nchan;
+    const mne::fiff_int_t nchan = m_pEvokedSet->info.nchan;
     return nchan > 0 ? static_cast<unsigned int>(nchan) : 0u;
 }
 

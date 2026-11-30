@@ -451,15 +451,15 @@ void RtClustMne::updateRTE(mne::scan::Measurement::SPtr pMeasurement)
                 return;
             }
 
-            std::shared_ptr<FiffEvokedSet> pFiffEvokedSet = pRTES->getValue();
+            std::shared_ptr<EvokedSet> pEvokedSet = pRTES->getValue();
 
             //Fiff Information of the evoked
-            if (!m_pInfoInput && pFiffEvokedSet->evoked.size() > 0) {
+            if (!m_pInfoInput && pEvokedSet->evoked.size() > 0) {
                 QMutexLocker locker(&m_qMutex);
 
-                for (int i = 0; i < std::ssize(pFiffEvokedSet->evoked); ++i) {
-                    if (pFiffEvokedSet->evoked.at(i).comment == m_sAvrType) {
-                        m_pInfoInput = std::make_shared<Info>(pFiffEvokedSet->evoked.at(i).info);
+                for (int i = 0; i < std::ssize(pEvokedSet->evoked); ++i) {
+                    if (pEvokedSet->evoked.at(i).comment == m_sAvrType) {
+                        m_pInfoInput = std::make_shared<Info>(pEvokedSet->evoked.at(i).info);
                         break;
                     }
                 }
@@ -472,15 +472,15 @@ void RtClustMne::updateRTE(mne::scan::Measurement::SPtr pMeasurement)
             }
 
             if (this->isRunning()) {
-                for (int i = 0; i < std::ssize(pFiffEvokedSet->evoked); ++i) {
-                    if (pFiffEvokedSet->evoked.at(i).comment == m_sAvrType) {
+                for (int i = 0; i < std::ssize(pEvokedSet->evoked); ++i) {
+                    if (pEvokedSet->evoked.at(i).comment == m_sAvrType) {
                         // Store current evoked as member so we can dispatch it if the time pick by the user changed
-                        m_currentEvoked = pFiffEvokedSet->evoked.at(i).pick_channels(m_qListPickChannels);
+                        m_currentEvoked = pEvokedSet->evoked.at(i).pick_channels(m_qListPickChannels);
 
                         // Please note that we do not need a copy here since this function will block until
                         // the buffer accepts new data again. Hence, the data is not deleted in the actual
                         // Measurement function after it emitted the notify signal.
-                        while (!m_pCircularEvokedBuffer->push(pFiffEvokedSet->evoked.at(i).pick_channels(m_qListPickChannels))) {
+                        while (!m_pCircularEvokedBuffer->push(pEvokedSet->evoked.at(i).pick_channels(m_qListPickChannels))) {
                             //Do nothing until the circular buffer is ready to accept new data again
                         }
 

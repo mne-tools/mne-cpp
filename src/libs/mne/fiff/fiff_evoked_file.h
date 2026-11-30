@@ -7,7 +7,7 @@
  * @author   Christoph Dinh <christoph.dinh@mne-cpp.org>
  * @since    3.0.0
  * @date     November 2026
- * @brief    Internal reader shared by Evoked::read and FiffEvokedSet::read; not installed.
+ * @brief    Internal reader shared by read_evoked() and read_evokeds(); not installed.
  */
 
 #ifndef FIFF_EVOKED_FILE_H

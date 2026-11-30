@@ -40,7 +40,7 @@
 #include <mne/core/transform.h>
 #include <mne/core/raw.h>
 #include <mne/core/evoked.h>
-#include <mne/fiff/fiff_evoked_set.h>
+#include <mne/core/evoked_set.h>
 #include <mne/fiff/fiff_stream.h>
 #include <mne/fiff/fiff_constants.h>
 #include <mne/core/projection.h>
@@ -384,7 +384,7 @@ private slots:
         if (!QFile::exists(avePath)) {
             QSKIP("Sample evoked file not found");
         }
-        FiffEvokedSet es(avePath.toStdU16String());
+        EvokedSet es = read_evokeds(avePath.toStdU16String()).value();
         if (es.evoked.empty()) {
             QSKIP("Failed to read evoked set");
         }
@@ -1281,7 +1281,7 @@ private slots:
     }
 
     //=========================================================================
-    // FiffEvokedSet additional coverage
+    // EvokedSet additional coverage
     //=========================================================================
 
     void evokedSet_readAndPickChannels()
@@ -1291,7 +1291,7 @@ private slots:
         if (!QFile::exists(avePath))
             QSKIP("sample_audvis-ave.fif not found");
 
-        FiffEvokedSet evokedSet(avePath.toStdU16String());
+        EvokedSet evokedSet = read_evokeds(avePath.toStdU16String()).value();
         QVERIFY(evokedSet.evoked.size() > 0);
 
         // Test pick_channels with include list
@@ -1299,7 +1299,7 @@ private slots:
         if (evokedSet.info.ch_names.size() >= 3) {
             include.assign(evokedSet.info.ch_names.begin(), evokedSet.info.ch_names.begin() + 3);
         }
-        FiffEvokedSet picked = evokedSet.pick_channels(include);
+        EvokedSet picked = evokedSet.pick_channels(include);
         QCOMPARE(picked.info.ch_names.size(), 3);
         QCOMPARE(picked.evoked.size(), evokedSet.evoked.size());
     }
@@ -1310,15 +1310,15 @@ private slots:
         if (!QFile::exists(avePath))
             QSKIP("sample_audvis-ave.fif not found");
 
-        FiffEvokedSet evokedSet(avePath.toStdU16String());
+        EvokedSet evokedSet = read_evokeds(avePath.toStdU16String()).value();
 
         // Save to temp file
         QTemporaryDir scratch;
         QString tmpPath = scratch.filePath("test_evoked_set_save.fif");
-        QVERIFY(evokedSet.save(tmpPath.toStdU16String()));
+        QVERIFY(write_evokeds(tmpPath.toStdU16String(), evokedSet));
 
         // Read back and verify
-        FiffEvokedSet readBack(tmpPath.toStdU16String());
+        EvokedSet readBack = read_evokeds(tmpPath.toStdU16String()).value();
         QCOMPARE(readBack.evoked.size(), evokedSet.evoked.size());
 
         QFile::remove(tmpPath);
@@ -1326,7 +1326,7 @@ private slots:
 
     void evokedSet_clear()
     {
-        FiffEvokedSet evokedSet;
+        EvokedSet evokedSet;
         evokedSet.clear();
         QCOMPARE(evokedSet.evoked.size(), 0);
     }

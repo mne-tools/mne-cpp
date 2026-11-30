@@ -24,7 +24,7 @@
 #include <mne/core/raw.h>
 #include <mne/fiff/fiff_stream.h>
 #include <mne/fiff/fiff_dir_node.h>
-#include <mne/fiff/fiff_evoked_set.h>
+#include <mne/core/evoked_set.h>
 
 #include <mne/mne/mne_raw_info.h>
 

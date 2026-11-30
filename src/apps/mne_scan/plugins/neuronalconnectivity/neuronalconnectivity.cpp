@@ -296,22 +296,22 @@ void NeuronalConnectivity::updateRTMSA(mne::scan::Measurement::SPtr pMeasurement
 void NeuronalConnectivity::updateRTEV(mne::scan::Measurement::SPtr pMeasurement)
 {
     if (QSharedPointer<RealTimeEvokedSet> pRTEV = pMeasurement.dynamicCast<RealTimeEvokedSet>()) {
-        std::shared_ptr<FiffEvokedSet> pFiffEvokedSet = pRTEV->getValue();
+        std::shared_ptr<EvokedSet> pEvokedSet = pRTEV->getValue();
         QStringList lResponsibleTriggerTypes = pRTEV->getResponsibleTriggerTypes();
 
         emit responsibleTriggerTypesChaged(lResponsibleTriggerTypes);
 
-        if (!pFiffEvokedSet || !lResponsibleTriggerTypes.contains(m_sAvrType)) {
+        if (!pEvokedSet || !lResponsibleTriggerTypes.contains(m_sAvrType)) {
             return;
         }
 
         //qDebug() << "NeuronalConnectivity::updateRTEV - Found trigger" << m_sAvrType;
 
         //Fiff Information of the evoked
-        if (!m_pInfo && pFiffEvokedSet->evoked.size() > 0) {
-            for (int i = 0; i < std::ssize(pFiffEvokedSet->evoked); ++i) {
-                if (pFiffEvokedSet->evoked.at(i).comment == m_sAvrType) {
-                    m_pInfo = std::make_shared<Info>(pFiffEvokedSet->info);
+        if (!m_pInfo && pEvokedSet->evoked.size() > 0) {
+            for (int i = 0; i < std::ssize(pEvokedSet->evoked); ++i) {
+                if (pEvokedSet->evoked.at(i).comment == m_sAvrType) {
+                    m_pInfo = std::make_shared<Info>(pEvokedSet->info);
 
                     m_connectivitySettings.setSamplingFrequency(m_pInfo->sfreq);
 
@@ -334,7 +334,7 @@ void NeuronalConnectivity::updateRTEV(mne::scan::Measurement::SPtr pMeasurement)
         }
 
         if (m_pInfo) {
-            for (const Evoked& evoked : pFiffEvokedSet->evoked) {
+            for (const Evoked& evoked : pEvokedSet->evoked) {
                 if (evoked.comment == m_sAvrType) {
                     pushTrial(evoked.data(m_vecPicks, placeholders::all));
                     break;

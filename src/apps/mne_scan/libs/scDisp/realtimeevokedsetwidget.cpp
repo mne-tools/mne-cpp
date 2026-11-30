@@ -181,7 +181,7 @@ void RealTimeEvokedSetWidget::update(mne::scan::Measurement::SPtr pMeasurement)
                 }
             }
 
-            std::shared_ptr<FiffEvokedSet> pEvokedSet = m_pRTESet->getValue();
+            std::shared_ptr<EvokedSet> pEvokedSet = m_pRTESet->getValue();
             pEvokedSet->info = *(m_pInfo.get());
             m_pEvokedSetModel->setEvokedSet(pEvokedSet);
         }
@@ -213,7 +213,7 @@ void RealTimeEvokedSetWidget::initDisplayControllWidgets()
 
         // Init data model and set first data
         m_pEvokedSetModel = std::make_shared<EvokedSetModel>(this);
-        std::shared_ptr<FiffEvokedSet> pEvokedSet = m_pRTESet->getValue();
+        std::shared_ptr<EvokedSet> pEvokedSet = m_pRTESet->getValue();
         pEvokedSet->info = *m_pInfo.get();
         m_pEvokedSetModel->setEvokedSet(pEvokedSet);
 

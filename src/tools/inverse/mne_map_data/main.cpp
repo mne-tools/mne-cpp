@@ -21,7 +21,8 @@
 
 #include <mne/fiff/fiff.h>
 #include <mne/core/evoked.h>
-#include <mne/fiff/fiff_evoked_set.h>
+#include <mne/core/evoked_set.h>
+#include <mne/fiff/fiff_evoked_io.h>
 #include <mne/core/info.h>
 #include <mne/fiff/fiff_cov.h>
 #include <mne/fiff/fiff_stream.h>
@@ -99,12 +100,12 @@ int main(int argc, char* argv[])
 
     // 1. Load source evoked data
     Log::info("Loading source evoked: {}", fromFile);
-    auto read = FiffEvokedSet::read(path_from_utf8(fromFile));
+    auto read = read_evokeds(path_from_utf8(fromFile));
     if (!read) {
         Log::critical("{}", read.error().what());
         return 1;
     }
-    FiffEvokedSet& srcEvokedSet = *read;
+    EvokedSet& srcEvokedSet = *read;
     if (srcEvokedSet.evoked.empty()) {
         Log::critical("No evoked data sets found in: {}", fromFile);
         return 1;
@@ -187,7 +188,7 @@ int main(int argc, char* argv[])
     // 6. For each evoked set: the MNE estimate of the source moments, projected through the forward solution
     const MatrixXd& G = fwd.sol.data; // nchan_fwd x (nsource * 3), source moments in x, y, z
 
-    FiffEvokedSet outEvokedSet;
+    EvokedSet outEvokedSet;
     outEvokedSet.info = outInfo;
 
     for (int i = 0; i < std::ssize(srcEvokedSet.evoked); ++i) {
@@ -225,7 +226,7 @@ int main(int argc, char* argv[])
 
     // 7. Write output
     Log::info("Writing output: {}", outFile);
-    if (!outEvokedSet.save(path_from_utf8(outFile))) {
+    if (!write_evokeds(path_from_utf8(outFile), outEvokedSet)) {
         Log::critical("Cannot write output evoked: {}", outFile);
         return 1;
     }

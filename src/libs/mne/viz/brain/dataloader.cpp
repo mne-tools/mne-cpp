@@ -17,7 +17,7 @@
 #include "dataloader.h"
 
 #include "brainsurface.h"
-#include <mne/fiff/fiff_evoked_set.h>
+#include <mne/core/evoked_set.h>
 #include <mne/fiff/fiff_constants.h>
 #include <mne/fiff/fiff_stream.h>
 #include <mne/core/dig_point_set.h>
@@ -351,11 +351,11 @@ std::vector<std::string> DataLoader::probeEvokedSets(const std::filesystem::path
         return result;
     }
 
-    const auto read = FiffEvokedSet::read(evokedPath);
+    const auto read = read_evokeds(evokedPath);
     if (!read) {
         return result;
     }
-    const FiffEvokedSet& evokedSet = *read;
+    const EvokedSet& evokedSet = *read;
     for (int i = 0; i < std::ssize(evokedSet.evoked); ++i) {
         const auto& ev = evokedSet.evoked.at(i);
         result.push_back(std::format("{}: {} ({}, nave={})",

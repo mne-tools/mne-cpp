@@ -32,7 +32,7 @@
 #include <mne/fiff/fiff_types.h>
 #include <mne/core/evoked.h>
 #include <mne/core/raw.h>
-#include <mne/fiff/fiff_evoked_set.h>
+#include <mne/core/evoked_set.h>
 
 //=============================================================================================================
 // STL INCLUDES
@@ -173,7 +173,7 @@ public:
      * averageCategories
      *
      * Multi-category offline averaging. Reads epochs from raw data for multiple event types
-     * and returns an FiffEvokedSet with one Evoked per category.
+     * and returns an EvokedSet with one Evoked per category.
      * Ported from average.c (MNE-C).
      *
      * @param[in] raw           The raw data.
@@ -186,17 +186,17 @@ public:
      * @param[in] baseline      Baseline interval [from, to] in seconds. If from==to, no baseline correction.
      * @param[in] proj          Apply SSP projection vectors (optional, default = false).
      *
-     * @return FiffEvokedSet containing one Evoked per category.
+     * @return EvokedSet containing one Evoked per category.
      */
-    static mne::FiffEvokedSet averageCategories(const mne::Raw& raw,
-                                                const Eigen::MatrixXi& events,
-                                                const std::vector<int>& eventCodes,
-                                                const mne::StringList& comments,
-                                                float tmin,
-                                                float tmax,
-                                                const std::map<std::string, double>& mapReject = {},
-                                                const std::pair<float, float>& baseline = std::pair<float, float>(0.0f, 0.0f),
-                                                bool proj = false);
+    static mne::EvokedSet averageCategories(const mne::Raw& raw,
+                                            const Eigen::MatrixXi& events,
+                                            const std::vector<int>& eventCodes,
+                                            const mne::StringList& comments,
+                                            float tmin,
+                                            float tmax,
+                                            const std::map<std::string, double>& mapReject = {},
+                                            const std::pair<float, float>& baseline = std::pair<float, float>(0.0f, 0.0f),
+                                            bool proj = false);
 
     //=========================================================================================================
     /**

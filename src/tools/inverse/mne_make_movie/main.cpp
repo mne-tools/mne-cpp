@@ -16,7 +16,8 @@
 //=============================================================================================================
 
 #include <mne/fiff/fiff.h>
-#include <mne/fiff/fiff_evoked_set.h>
+#include <mne/core/evoked_set.h>
+#include <mne/fiff/fiff_evoked_io.h>
 #include <mne/mne/mne.h>
 #include <mne/mne/mne_inverse_operator.h>
 #include <mne/inv/minimum_norm/inv_minimum_norm.h>
@@ -338,12 +339,12 @@ int main(int argc, char* argv[])
         }
         MNEInverseOperator& invOp = *invOpRead;
 
-        auto read = FiffEvokedSet::read(path_from_utf8(measFile));
+        auto read = read_evokeds(path_from_utf8(measFile));
         if (!read) {
             Log::critical("{}", read.error().what());
             return 1;
         }
-        FiffEvokedSet& evokedSet = *read;
+        EvokedSet& evokedSet = *read;
         if (setNo < 0 || setNo >= std::ssize(evokedSet.evoked)) {
             Log::critical("Set number {} out of range (have {} sets).", setNo, static_cast<long long>(evokedSet.evoked.size()));
             return 1;

@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: BSD-3-Clause
  * Copyright (c) 2012-2026 MNE-CPP Authors
  *
- * @file     fiff_evoked_set.cpp
+ * @file     evoked_set.cpp
  * @author   Christoph Dinh <christoph.dinh@mne-cpp.org>;
  *           Matti Hamalainen <msh@nmr.mgh.harvard.edu>;
  *           Florian Schlembach <fschlembach@web.de>;
@@ -12,10 +12,10 @@
  *           Gabriel Motta <gabrielbenmotta@gmail.com>
  * @since    0.1.0
  * @date     July 2012
- * @brief    Implementation of @ref FiffEvokedSet: read / write of multi-condition ``*-ave.fif'' files and the ave-description parser.
+ * @brief    Implementation of @ref EvokedSet: channel picking, compensation, grand average and batch averaging.
  *
- * Owns one @ref Info and one @ref Evoked per @c FIFFB_EVOKED
- * block. The ave-description structs (@ref RejectionParams,
+ * Owns one @ref Info and one @ref Evoked per averaging
+ * condition. The ave-description structs (@ref RejectionParams,
  * @ref AverageCategory, @ref AverageDescription) feed the batch
  * averaging path.
  */
@@ -24,17 +24,11 @@
 // INCLUDES
 //=============================================================================================================
 
-#include "fiff_evoked_set.h"
+#include "evoked_set.h"
 
-#include <mne/core/channel_name.h>
-#include <mne/core/events.h>
-#include <mne/core/raw.h>
-#include "fiff_tag.h"
-#include "fiff_dir_node.h"
-#include "fiff_evoked_file.h"
-#include "fiff_stream.h"
-#include "fiff_file.h"
-#include "fiff_constants.h"
+#include "channel_name.h"
+#include "events.h"
+#include "raw.h"
 #include <mne/base/log.h>
 #include <mne/base/string_utils.h>
 
@@ -66,37 +60,27 @@ using namespace Eigen;
 // DEFINE MEMBER METHODS
 //=============================================================================================================
 
-FiffEvokedSet::FiffEvokedSet()
+EvokedSet::EvokedSet()
 {
 }
 
 //=============================================================================================================
 
-FiffEvokedSet::FiffEvokedSet(const std::filesystem::path& path,
-                             const std::vector<Evoked::Condition>& conditions,
-                             const Evoked::Baseline& baseline,
-                             bool proj)
-: FiffEvokedSet(read(path, conditions, baseline, proj).value())
+EvokedSet::EvokedSet(const EvokedSet& p_EvokedSet)
+: info(p_EvokedSet.info)
+, evoked(p_EvokedSet.evoked)
 {
 }
 
 //=============================================================================================================
 
-FiffEvokedSet::FiffEvokedSet(const FiffEvokedSet& p_FiffEvokedSet)
-: info(p_FiffEvokedSet.info)
-, evoked(p_FiffEvokedSet.evoked)
+EvokedSet::~EvokedSet()
 {
 }
 
 //=============================================================================================================
 
-FiffEvokedSet::~FiffEvokedSet()
-{
-}
-
-//=============================================================================================================
-
-void FiffEvokedSet::clear()
+void EvokedSet::clear()
 {
     info.clear();
     evoked.clear();
@@ -104,10 +88,10 @@ void FiffEvokedSet::clear()
 
 //=============================================================================================================
 
-FiffEvokedSet FiffEvokedSet::pick_channels(const StringList& include,
-                                           const StringList& exclude) const
+EvokedSet EvokedSet::pick_channels(const StringList& include,
+                                   const StringList& exclude) const
 {
-    FiffEvokedSet res;
+    EvokedSet res;
 
     //
     //   Update info to match the channel selection
@@ -128,7 +112,7 @@ FiffEvokedSet FiffEvokedSet::pick_channels(const StringList& include,
 
 //=============================================================================================================
 
-bool FiffEvokedSet::compensate_to(fiff_int_t to)
+bool EvokedSet::compensate_to(std::int32_t to)
 {
     const std::int32_t now = info.get_current_comp();
 
@@ -139,7 +123,7 @@ bool FiffEvokedSet::compensate_to(fiff_int_t to)
 
     Compensation ctf_comp;
     if (!info.make_compensator(now, to, ctf_comp)) {
-        Log::warning("[FiffEvokedSet::compensate_to] Cannot change compensation from grade {} to {}.", now, to);
+        Log::warning("[EvokedSet::compensate_to] Cannot change compensation from grade {} to {}.", now, to);
         return false;
     }
 
@@ -154,16 +138,16 @@ bool FiffEvokedSet::compensate_to(fiff_int_t to)
 
 //=============================================================================================================
 
-bool FiffEvokedSet::find_evoked(const FiffEvokedSet& p_FiffEvokedSet) const
+bool EvokedSet::find_evoked(const EvokedSet& p_EvokedSet) const
 {
-    if (!p_FiffEvokedSet.evoked.size()) {
-        Log::warning("No evoked response data sets in {}\n", p_FiffEvokedSet.info.filename);
+    if (!p_EvokedSet.evoked.size()) {
+        Log::warning("No evoked response data sets in {}\n", p_EvokedSet.info.filename);
         return false;
     } else
-        Log::info("\nFound {} evoked response data sets in {} :\n", p_FiffEvokedSet.evoked.size(), p_FiffEvokedSet.info.filename);
+        Log::info("\nFound {} evoked response data sets in {} :\n", p_EvokedSet.evoked.size(), p_EvokedSet.info.filename);
 
-    for (std::int32_t i = 0; i < std::ssize(p_FiffEvokedSet.evoked); ++i) {
-        Log::info("{} ({})\n", p_FiffEvokedSet.evoked.at(i).comment, p_FiffEvokedSet.evoked.at(i).aspectKindToString());
+    for (std::int32_t i = 0; i < std::ssize(p_EvokedSet.evoked); ++i) {
+        Log::info("{} ({})\n", p_EvokedSet.evoked.at(i).comment, p_EvokedSet.evoked.at(i).aspectKindToString());
     }
 
     return true;
@@ -171,75 +155,24 @@ bool FiffEvokedSet::find_evoked(const FiffEvokedSet& p_FiffEvokedSet) const
 
 //=============================================================================================================
 
-Expected<FiffEvokedSet> FiffEvokedSet::read(const std::filesystem::path& path,
-                                            const std::vector<Evoked::Condition>& conditions,
-                                            const Evoked::Baseline& baseline,
-                                            bool proj)
+EvokedSet EvokedSet::computeGrandAverage(const std::vector<EvokedSet>& evokedSets)
 {
-    auto file = FiffEvokedFile::open(path);
-    if (!file) {
-        return std::unexpected(file.error());
-    }
-    std::vector<int> sets;
-    for (const Evoked::Condition& condition : conditions) {
-        const auto found = file->find(condition, FIFFV_ASPECT_AVERAGE);
-        if (!found) {
-            return std::unexpected(found.error());
-        }
-        sets.push_back(*found);
-    }
-    if (conditions.empty()) {
-        sets.resize(file->size());
-        std::iota(sets.begin(), sets.end(), 0);
-    }
-
-    FiffEvokedSet set;
-    set.info = file->info;
-    for (const int i : sets) {
-        auto evoked = file->read(i, baseline, proj);
-        if (!evoked) {
-            return std::unexpected(evoked.error());
-        }
-        set.evoked.push_back(std::move(*evoked));
-    }
-    return set;
-}
-
-//=============================================================================================================
-
-Expected<void> FiffEvokedSet::save(const std::filesystem::path& path) const
-{
-    auto pStream = path.empty() ? nullptr : FiffStream::start_file(path);
-    if (!pStream) {
-        return fail(ErrorCode::Io, "Cannot write the evoked data to '{}'", utf8_from_path(path));
-    }
-
-    pStream->write_evoked_set(*this);
-    pStream->end_file();
-    pStream->close();
-    return {};
-}
-
-//=============================================================================================================
-
-FiffEvokedSet FiffEvokedSet::computeGrandAverage(const std::vector<FiffEvokedSet>& evokedSets)
-{
-    FiffEvokedSet grandAvg;
+    EvokedSet grandAvg;
 
     if (evokedSets.empty()) {
-        Log::warning("[FiffEvokedSet::computeGrandAverage] No evoked sets provided.");
+        Log::warning("[EvokedSet::computeGrandAverage] No evoked sets provided.");
         return grandAvg;
     }
 
     int nCat = static_cast<int>(evokedSets.front().evoked.size());
-    for (const FiffEvokedSet& eset : evokedSets) {
+    for (const EvokedSet& eset : evokedSets) {
         nCat = std::min(nCat, static_cast<int>(eset.evoked.size()));
     }
 
     for (int j = 0; j < nCat; ++j) {
         // Drop every channel marked bad in any data set, then keep the common channels.
         StringList bads;
-        for (const FiffEvokedSet& eset : evokedSets) {
+        for (const EvokedSet& eset : evokedSets) {
             for (const std::string& bad : eset.evoked[j].info.bads) {
                 if (!mne::has_channel(bads, bad)) {
                     bads.push_back(bad);
@@ -249,7 +182,7 @@ FiffEvokedSet FiffEvokedSet::computeGrandAverage(const std::vector<FiffEvokedSet
         StringList common;
         for (const std::string& name : evokedSets.front().evoked[j].info.ch_names) {
             bool inAll = !mne::has_channel(bads, name);
-            for (const FiffEvokedSet& eset : evokedSets) {
+            for (const EvokedSet& eset : evokedSets) {
                 inAll = inAll && mne::has_channel(eset.evoked[j].info.ch_names, name);
             }
             if (inAll) {
@@ -259,14 +192,14 @@ FiffEvokedSet FiffEvokedSet::computeGrandAverage(const std::vector<FiffEvokedSet
 
         std::vector<Evoked> picked;
         picked.reserve(evokedSets.size());
-        for (const FiffEvokedSet& eset : evokedSets) {
+        for (const EvokedSet& eset : evokedSets) {
             picked.push_back(eset.evoked[j].pick_channels(common));
         }
         Evoked avg = Evoked::combine(picked, Evoked::CombineWeights::Equal);
         if (avg.empty()) {
             continue;
         }
-        avg.nave = static_cast<fiff_int_t>(evokedSets.size());
+        avg.nave = static_cast<std::int32_t>(evokedSets.size());
         avg.comment = std::format("Grand average (n = {})", avg.nave);
         grandAvg.info = avg.info;
         grandAvg.evoked.push_back(avg);
@@ -277,7 +210,7 @@ FiffEvokedSet FiffEvokedSet::computeGrandAverage(const std::vector<FiffEvokedSet
 
 //=============================================================================================================
 
-void FiffEvokedSet::subtractBaseline(Eigen::MatrixXd& epoch, int bminSamp, int bmaxSamp)
+void EvokedSet::subtractBaseline(Eigen::MatrixXd& epoch, int bminSamp, int bmaxSamp)
 {
     if (bminSamp < 0)
         bminSamp = 0;
@@ -295,12 +228,12 @@ void FiffEvokedSet::subtractBaseline(Eigen::MatrixXd& epoch, int bminSamp, int b
 
 //=============================================================================================================
 
-FiffEvokedSet FiffEvokedSet::computeAverages(const Raw& raw,
-                                             const AverageDescription& desc,
-                                             const MatrixXi& events,
-                                             std::string& log)
+EvokedSet EvokedSet::computeAverages(const Raw& raw,
+                                     const AverageDescription& desc,
+                                     const MatrixXi& events,
+                                     std::string& log)
 {
-    FiffEvokedSet evokedSet;
+    EvokedSet evokedSet;
     evokedSet.info = raw.info;
 
     float sfreq = raw.info.sfreq;
@@ -412,11 +345,11 @@ FiffEvokedSet FiffEvokedSet::computeAverages(const Raw& raw,
 
 //=============================================================================================================
 
-bool FiffEvokedSet::checkArtifacts(const MatrixXd& epoch,
-                                   const Info& info,
-                                   const StringList& bads,
-                                   const RejectionParams& rej,
-                                   std::string& reason)
+bool EvokedSet::checkArtifacts(const MatrixXd& epoch,
+                               const Info& info,
+                               const StringList& bads,
+                               const RejectionParams& rej,
+                               std::string& reason)
 {
     for (int c = 0; c < epoch.rows(); ++c) {
         // Skip bad channels

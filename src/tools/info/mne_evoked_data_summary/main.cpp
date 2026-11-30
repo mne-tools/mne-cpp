@@ -15,7 +15,8 @@
 // INCLUDES
 //=============================================================================================================
 
-#include <mne/fiff/fiff_evoked_set.h>
+#include <mne/core/evoked_set.h>
+#include <mne/fiff/fiff_evoked_io.h>
 #include <mne/core/evoked.h>
 #include <mne/core/info.h>
 #include <mne/fiff/fiff_constants.h>
@@ -114,12 +115,12 @@ int main(int argc, char* argv[])
     }
 
     // Read evoked data
-    auto read = FiffEvokedSet::read(path_from_utf8(measFile), {}, {}, false);
+    auto read = read_evokeds(path_from_utf8(measFile), {}, {}, false);
     if (!read) {
         Log::critical("{}", read.error().what());
         return 1;
     }
-    FiffEvokedSet& evokedSet = *read;
+    EvokedSet& evokedSet = *read;
 
     Log::info("File: {}", measFile);
     Log::info("Number of evoked data sets: {}\n", static_cast<long long>(evokedSet.evoked.size()));

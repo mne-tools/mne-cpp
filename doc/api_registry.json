@@ -8155,9 +8155,9 @@
       "python_url": null
     },
     {
-      "name": "FiffEvokedSet",
-      "module": "fiff",
-      "header": "fiff/fiff_evoked_set.h",
+      "name": "EvokedSet",
+      "module": "core",
+      "header": "core/evoked_set.h",
       "origin": "mne-c",
       "mne_c_tool": null,
       "mne_python": null,
@@ -16608,7 +16608,7 @@
       {
         "python": "mne.grand_average",
         "status": "partial",
-        "mne_cpp": "FiffEvokedSet::computeGrandAverage",
+        "mne_cpp": "EvokedSet::computeGrandAverage",
         "note": "Evoked only, drop_bads=True path; interpolate_bads and AverageTFR/Spectrum inputs are not supported.",
         "test": "test_fiff_io_evoked_info"
       },
@@ -17618,7 +17618,7 @@
       {
         "python": "mne.read_evokeds",
         "status": "implemented",
-        "mne_cpp": "read_evoked",
+        "mne_cpp": "read_evoked, read_evokeds",
         "note": "",
         "test": "test_core_evoked_python",
         "equivalence": "equivalent"
@@ -18451,7 +18451,7 @@
       {
         "python": "mne.write_evokeds",
         "status": "implemented",
-        "mne_cpp": "Evoked::write",
+        "mne_cpp": "write_evokeds",
         "note": "",
         "test": "test_fiff_io_evoked_info"
       },
@@ -18655,7 +18655,7 @@
         "classes": [
           "MNEEpochDataList",
           "Evoked",
-          "FiffEvokedSet"
+          "EvokedSet"
         ],
         "methods": [
           "MNEEpochDataList::readEpochs",

@@ -62,7 +62,7 @@
       "missing_tests": []
     },
     "core": {
-      "classes": 27,
+      "classes": 28,
       "tested": 11,
       "untested": [
         "Annotation",
@@ -76,6 +76,7 @@
         "DigitizerData",
         "EpochData",
         "Events",
+        "EvokedSet",
         "InfoBase",
         "InfoId",
         "NamedMatrix",
@@ -137,13 +138,12 @@
       "missing_tests": []
     },
     "fiff": {
-      "classes": 15,
+      "classes": 14,
       "tested": 4,
       "untested": [
         "FiffDataRef",
         "FiffDirEntry",
         "FiffDirNode",
-        "FiffEvokedSet",
         "FiffFileSharer",
         "FiffIO",
         "FiffId",

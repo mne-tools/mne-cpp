@@ -37,7 +37,7 @@
 // INCLUDES
 //=============================================================================================================
 
-#include <mne/fiff/fiff_evoked_set.h>
+#include <mne/core/evoked_set.h>
 #include <mne/core/evoked.h>
 #include <mne/fiff/fiff_constants.h>
 #include <mne/fiff/fiff_evoked_io.h>
@@ -86,7 +86,7 @@ public:
 private:
     static QString avePath();
 
-    FiffEvokedSet m_set;
+    EvokedSet m_set;
 
 private slots:
     void initTestCase();
@@ -117,7 +117,7 @@ void TestCoreEvokedPython::initTestCase()
         QSKIP("Averaged test data not found");
     }
 
-    m_set = FiffEvokedSet(avePath().toStdString());
+    m_set = read_evokeds(avePath().toStdString()).value();
 
     QCOMPARE(m_set.evoked.size(), 4);
 }
@@ -307,8 +307,8 @@ void TestCoreEvokedPython::readsAndSavesByPath()
     QVERIFY(dir.isValid());
     const std::string out = dir.filePath("set-ave.fif").toStdString();
 
-    QVERIFY(m_set.save(out));
-    const FiffEvokedSet back(out);
+    QVERIFY(write_evokeds(out, m_set));
+    const EvokedSet back = read_evokeds(out).value();
     QCOMPARE(back.evoked.size(), m_set.evoked.size());
     for (qsizetype i = 0; i < std::ssize(back.evoked); ++i) {
         QCOMPARE(back.evoked[i].comment, m_set.evoked[i].comment);
@@ -318,25 +318,25 @@ void TestCoreEvokedPython::readsAndSavesByPath()
     QCOMPARE(read_evoked(out, 2).value().comment, m_set.evoked[2].comment);
 
     // The baseline reaches every condition of the set.
-    const FiffEvokedSet corrected(out, {}, {{-0.2f, 0.0f}});
+    const EvokedSet corrected = read_evokeds(out, {}, {{-0.2f, 0.0f}}).value();
     QCOMPARE(corrected.evoked[3].baseline, QPair(-0.2f, 0.0f));
     QVERIFY(corrected.evoked[3].data.isApprox(read_evoked(out, 3, {{-0.2f, 0.0f}}).value().data));
 
     // mne.read_evokeds(fname, condition=["Right visual", 0]) keeps the requested order.
-    const FiffEvokedSet picked(out, {"Right visual", 0});
+    const EvokedSet picked = read_evokeds(out, {"Right visual", 0}).value();
     QCOMPARE(picked.evoked.size(), 2);
     QCOMPARE(picked.evoked[0].comment, QString("Right visual"));
     QCOMPARE(picked.evoked[1].comment, m_set.evoked[0].comment);
     QVERIFY(picked.evoked[1].data.isApprox(back.evoked[0].data));
-    QCOMPARE(FiffEvokedSet::read(out, {0, 4}).error().code, mne::ErrorCode::NotFound);
+    QCOMPARE(read_evokeds(out, {0, 4}).error().code, mne::ErrorCode::NotFound);
 
     const std::string missing = dir.filePath("missing-ave.fif").toStdString();
-    QCOMPARE(FiffEvokedSet::read(missing).error().code, mne::ErrorCode::Io);
+    QCOMPARE(read_evokeds(missing).error().code, mne::ErrorCode::Io);
     QCOMPARE(read_evoked(missing).error().code, mne::ErrorCode::Io);
-    QVERIFY_THROWS_EXCEPTION(mne::Error, FiffEvokedSet{missing});
-    const auto covariance = FiffEvokedSet::read(QString(avePath()).replace("-ave.fif", "-cov.fif").toStdU16String());
+    QVERIFY_THROWS_EXCEPTION(mne::Error, read_evokeds(missing).value());
+    const auto covariance = read_evokeds(QString(avePath()).replace("-ave.fif", "-cov.fif").toStdU16String());
     QCOMPARE(covariance.error().code, mne::ErrorCode::NotFound);
-    QCOMPARE(m_set.save(dir.filePath("no/dir/set-ave.fif").toStdString()).error().code, mne::ErrorCode::Io);
+    QCOMPARE(write_evokeds(dir.filePath("no/dir/set-ave.fif").toStdString(), m_set).error().code, mne::ErrorCode::Io);
 }
 
 //=============================================================================================================

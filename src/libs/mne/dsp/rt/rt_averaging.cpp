@@ -127,7 +127,7 @@ std::vector<int> RtAveraging::update(const Ref<const MatrixXd>& block)
 
 //=============================================================================================================
 
-const FiffEvokedSet& RtAveraging::evoked() const
+const EvokedSet& RtAveraging::evoked() const
 {
     return m_evoked;
 }

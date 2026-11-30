@@ -23,7 +23,7 @@
 #include <mne/viz/backends/qt/kit/panelwidget.h>
 #include <mne/viz/panels/artifact_panel.h>
 #include <mne/viz/panels/averaging_panel.h>
-#include <mne/fiff/fiff_evoked_set.h>
+#include <mne/core/evoked_set.h>
 #include <scMeas/realtimeevokedset.h>
 #include <scMeas/realtimemultisamplearray.h>
 
@@ -240,7 +240,7 @@ void Averaging::initPluginControlWidgets()
                     averaging->set_stim_channels(channels);
                 });
         connect(this, &Averaging::evokedSetChanged,
-                pAveragingSettingsView, [averaging](const FiffEvokedSet& evokedSet) {
+                pAveragingSettingsView, [averaging](const EvokedSet& evokedSet) {
                     averaging->set_detected_epochs(evokedSet);
                 });
 

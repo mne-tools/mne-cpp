@@ -15,7 +15,8 @@
 // INCLUDES
 //=============================================================================================================
 
-#include <mne/fiff/fiff_evoked_set.h>
+#include <mne/core/evoked_set.h>
+#include <mne/fiff/fiff_evoked_io.h>
 #include <mne/core/evoked.h>
 #include <mne/base/command_line.h>
 #include <mne/base/string_utils.h>
@@ -78,12 +79,12 @@ int main(int argc, char* argv[])
     int setIdx = to_int(parser.value("set")).value_or(0);
 
     // Read evoked data
-    auto read = FiffEvokedSet::read(path_from_utf8(measFile), {}, {}, false);
+    auto read = read_evokeds(path_from_utf8(measFile), {}, {}, false);
     if (!read) {
         Log::critical("{}", read.error().what());
         return 1;
     }
-    FiffEvokedSet& evokedSet = *read;
+    EvokedSet& evokedSet = *read;
 
     if (setIdx < 0 || setIdx >= std::ssize(evokedSet.evoked)) {
         Log::critical("Set index {} out of range (0..{}).", setIdx, static_cast<long long>(evokedSet.evoked.size() - 1));
@@ -95,7 +96,7 @@ int main(int argc, char* argv[])
     evokedSet.evoked[setIdx].nave = newNave;
 
     // Save
-    if (!evokedSet.save(path_from_utf8(outFile))) {
+    if (!write_evokeds(path_from_utf8(outFile), evokedSet)) {
         Log::critical("Cannot write output file: {}", outFile);
         return 1;
     }

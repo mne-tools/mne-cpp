@@ -36,7 +36,6 @@
 #include "fiff_dir_node.h"
 #include "fiff_events_io.h"
 #include "fiff_evoked_io.h"
-#include "fiff_evoked_set.h"
 #include "fiff_explain.h"
 #include "fiff_file.h"
 #include "fiff_file_sharer.h"

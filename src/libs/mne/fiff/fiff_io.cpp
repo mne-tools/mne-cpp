@@ -17,7 +17,7 @@
  * @brief    Implementation of @ref FiffIO: one-call FIFF reader/writer that dispatches to the right specialized loader per top-level block.
  *
  * Sniffs the FIFF block tree, instantiates @ref Raw /
- * @ref FiffEvokedSet / @ref FiffCov / @ref Info as appropriate and
+ * @ref EvokedSet / @ref FiffCov / @ref Info as appropriate and
  * returns shared pointers ready for the rest of the pipeline.
  */
 
@@ -27,7 +27,8 @@
 
 #include "fiff_io.h"
 
-#include "fiff_evoked_set.h"
+#include <mne/core/evoked_set.h>
+#include "fiff_evoked_io.h"
 #include "fiff_stream.h"
 #include <mne/base/log.h>
 #include <mne/base/string_utils.h>
@@ -109,7 +110,7 @@ bool FiffIO::read(const std::filesystem::path& path)
         return false;
     }
     if (tree->has_kind(FIFFB_EVOKED)) {
-        if (auto set = FiffEvokedSet::read(path)) {
+        if (auto set = read_evokeds(path)) {
             for (const Evoked& one : set->evoked) {
                 evoked.push_back(std::make_shared<Evoked>(one));
             }
@@ -154,14 +155,14 @@ bool FiffIO::write(const std::filesystem::path& path, fiff_int_t type, fiff_int_
             if (evoked.empty() || idx >= static_cast<fiff_int_t>(evoked.size())) {
                 return false;
             }
-            FiffEvokedSet set;
+            EvokedSet set;
             set.info = evoked.front()->info;
             for (fiff_int_t i = 0; i < static_cast<fiff_int_t>(evoked.size()); ++i) {
                 if (idx < 0 || i == idx) {
                     set.evoked.push_back(*evoked[i]);
                 }
             }
-            if (auto saved = set.save(path); !saved) {
+            if (auto saved = write_evokeds(path, set); !saved) {
                 mne::Log::warning("[FiffIO::write] {}", saved.error().what());
                 return false;
             }

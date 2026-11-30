@@ -28,7 +28,8 @@
 #include "Utils/sessionfilter.h"
 #include "Utils/rawsettings.h"
 #include <mne/fiff/fiff.h>
-#include <mne/fiff/fiff_evoked_set.h>
+#include <mne/core/evoked_set.h>
+#include <mne/fiff/fiff_evoked_io.h>
 #include <mne/core/raw.h>
 
 //=============================================================================================================
@@ -884,8 +885,8 @@ void TestMneBrowseData::testAverageModelSetEvoked()
     if (!QFile::exists(avePath))
         QSKIP("Average data not available");
 
-    // Load via FiffEvokedSet
-    FiffEvokedSet evokedSet(avePath.toStdU16String());
+    // Load via EvokedSet
+    EvokedSet evokedSet = read_evokeds(avePath.toStdU16String()).value();
 
     AverageModel model;
     bool ok = model.setEvokedData(evokedSet);

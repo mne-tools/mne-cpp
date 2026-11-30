@@ -17,7 +17,7 @@ class mne::Events
 
 FIFF event list: (sample, prev, new) integer triples with read / write / detect / filter helpers.
 
-On-disk representation matches `mne.io.write.write_events` output and the `-eve.fif` files consumed by `mne.read_events`; the detection path mirrors `mne.find_events`. Used by [`Epochs`](/docs/api/fiff/fiff-epochs) and the batch-averaging path in [`FiffEvokedSet`](/docs/api/fiff/fiff-evoked-set) to drive epoch extraction.
+On-disk representation matches `mne.io.write.write_events` output and the `-eve.fif` files consumed by `mne.read_events`; the detection path mirrors `mne.find_events`. Used by [`Epochs`](/docs/api/fiff/fiff-epochs) and the batch-averaging path in [`EvokedSet`](/docs/api/fiff/fiff-evoked-set) to drive epoch extraction.
 
 ```cpp title="src/examples/ex_fiff_api/main.cpp"
 const Events events = Events::find_events(raw, "STI 014").value(); // rising edges, like mne.find_events

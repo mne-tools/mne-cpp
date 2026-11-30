@@ -28,6 +28,7 @@
 #include <mne/fiff/fiff_info_io.h>
 #include <mne/fiff/fiff_annotations_io.h>
 #include <mne/fiff/fiff_raw_io.h>
+#include <mne/fiff/fiff_evoked_io.h>
 #include <mne/fiff/fiff_events_io.h>
 
 //=============================================================================================================
@@ -620,9 +621,9 @@ void TestFiffRWR::writersStable()
         QVERIFY(written.open(QIODevice::ReadOnly));
         bytes = written.readAll();
     } else if (writer == "evoked") {
-        const FiffEvokedSet evoked((meg + "sample_audvis-ave.fif").toStdU16String());
+        const EvokedSet evoked = read_evokeds((meg + "sample_audvis-ave.fif").toStdU16String()).value();
         const QString path = m_tempDir.filePath("stable-ave.fif");
-        QVERIFY(evoked.save(path.toStdU16String()));
+        QVERIFY(write_evokeds(path.toStdU16String(), evoked));
         QFile written(path);
         QVERIFY(written.open(QIODevice::ReadOnly));
         bytes = written.readAll();

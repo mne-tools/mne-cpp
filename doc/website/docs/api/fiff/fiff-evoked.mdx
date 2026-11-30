@@ -23,10 +23,10 @@ class mne::Evoked
 
 Single averaged evoked response: time axis, data, baseline, channel info and averaging metadata.
 
-Holds one `FIFFB_EVOKED` block: `times`, `data`, `first` / `last` sample indices, `baseline`, `kind`, `nave`, `comment` and the [`Info`](/docs/api/fiff/fiff-info) describing the channels. Use [`FiffEvokedSet`](/docs/api/fiff/fiff-evoked-set) for recordings that contain multiple averaging conditions.
+Holds one `FIFFB_EVOKED` block: `times`, `data`, `first` / `last` sample indices, `baseline`, `kind`, `nave`, `comment` and the [`Info`](/docs/api/fiff/fiff-info) describing the channels. Use [`EvokedSet`](/docs/api/fiff/fiff-evoked-set) for recordings that contain multiple averaging conditions.
 
 ```cpp title="src/examples/ex_fiff_api/main.cpp"
-FiffEvokedSet evokedSet((dir + "/sample_audvis-ave.fif").toStdU16String()); // all conditions of an -ave.fif file
+EvokedSet evokedSet((dir + "/sample_audvis-ave.fif").toStdU16String()); // all conditions of an -ave.fif file
 const Evoked& leftAuditory = evokedSet.evoked[0];
 ```
 

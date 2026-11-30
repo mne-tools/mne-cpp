@@ -48,7 +48,7 @@
 #include <scShared/Management/plugininputconnector.h>
 #include <scShared/Management/pluginoutputconnector.h>
 #include <mne/fiff/fiff_cov.h>
-#include <mne/fiff/fiff_evoked_set.h>
+#include <mne/core/evoked_set.h>
 #include <mne/core/raw.h>
 #include <mne/inv/inv_source_estimate.h>
 #include <mne/mne/mne_forward_solution.h>
@@ -366,7 +366,7 @@ void TestMneScanPlugins::rtClustMneLocalizesTheSources()
     // The block holds its samples only while it notifies
     connect(block.data(), &Measurement::notify, inputs[0].data(), [input = inputs[0].data(), &block]() { emit input->notify(block); }, Qt::DirectConnection);
     // An average of four trials of stimulus type 3, the plugin's default
-    FiffEvokedSet averages;
+    EvokedSet averages;
     Evoked average;
     average.info = *m_info;
     average.data = m_data.leftCols(200);
@@ -459,7 +459,7 @@ void TestMneScanPlugins::averagesTheStimulusEvents()
     QVERIFY(!received.isEmpty());
     auto evoked = received.last().dynamicCast<RealTimeEvokedSet>();
     QVERIFY(evoked);
-    const FiffEvokedSet& set = *evoked->getValue();
+    const EvokedSet& set = *evoked->getValue();
     QVERIFY(!set.evoked.empty());
 
     // Defaults: STI014, -100..400 ms around each trigger

@@ -11,7 +11,7 @@
  *           Christoph Dinh <christoph.dinh@mne-cpp.org>
  * @since    0.1.0
  * @date     August 2016
- * @brief    QAbstractTableModel wrapping a FiffEvokedSet so views can render per-condition averages without copying data.
+ * @brief    QAbstractTableModel wrapping a EvokedSet so views can render per-condition averages without copying data.
  *
  * EvokedSetModel exposes one row per FIFF channel and one column per
  * condition; each cell yields the underlying time-series view
@@ -63,7 +63,7 @@
 
 namespace mne
 {
-class FiffEvokedSet;
+class EvokedSet;
 class Projection;
 }
 
@@ -97,7 +97,7 @@ typedef std::pair<std::string, mne::viz::qt::RowVectorPair> AvrTypeRowVectorPair
 
 //=============================================================================================================
 /**
- * @brief QAbstractTableModel wrapping a FiffEvokedSet (one row per channel, one column per condition).
+ * @brief QAbstractTableModel wrapping an EvokedSet (one row per channel, one column per condition).
  *
  * Propagates baseline-correction, SSP-projection and bad-channel
  * updates so connected views (@ref mne::viz::ButterflyPanel,
@@ -203,10 +203,10 @@ public:
      *
      * @param[in] pEvokedSet      The evoked set.
      */
-    void setEvokedSet(std::shared_ptr<mne::FiffEvokedSet> pEvokedSet);
+    void setEvokedSet(std::shared_ptr<mne::EvokedSet> pEvokedSet);
 
     //=========================================================================================================
-    std::shared_ptr<mne::FiffEvokedSet> getEvokedSet();
+    std::shared_ptr<mne::EvokedSet> getEvokedSet();
 
     //=========================================================================================================
     /**
@@ -409,7 +409,7 @@ public:
     void toggleFreeze();
 
 private:
-    std::shared_ptr<mne::FiffEvokedSet> m_pEvokedSet; /**< The evoked set measurement. */
+    std::shared_ptr<mne::EvokedSet> m_pEvokedSet; /**< The evoked set measurement. */
 
     std::map<int, int> m_qMapIdxRowSelection;                                /**< Selection mapping.*/
     std::shared_ptr<std::map<std::string, QColor>> m_qMapAverageColor;       /**< Average colors. */

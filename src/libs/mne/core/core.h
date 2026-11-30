@@ -37,6 +37,7 @@
 #include "epochs.h"
 #include "events.h"
 #include "evoked.h"
+#include "evoked_set.h"
 #include "info.h"
 #include "info_base.h"
 #include "info_id.h"

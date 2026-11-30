@@ -19,7 +19,8 @@
 #include <anShared/Management/event.h>
 #include <anShared/Model/eventmodel.h>
 #include <anShared/Model/fiffrawviewmodel.h>
-#include <mne/fiff/fiff_evoked_set.h>
+#include <mne/core/evoked_set.h>
+#include <mne/fiff/fiff_evoked_io.h>
 #include <mne/core/events.h>
 #include <mne/fiff/fiff_events_io.h>
 #include <mne/inv/dipole_fit/inv_ecd_set.h>
@@ -202,8 +203,8 @@ void TestAnalyzeDataLoader::savesTheSelectedAverage()
     pSave->trigger();
     QVERIFY(QFile::exists(outPath));
 
-    const mne::FiffEvokedSet expected(avePath.toStdU16String());
-    const mne::FiffEvokedSet saved(outPath.toStdU16String());
+    const mne::EvokedSet expected = mne::read_evokeds(avePath.toStdU16String()).value();
+    const mne::EvokedSet saved = mne::read_evokeds(outPath.toStdU16String()).value();
     QCOMPARE(saved.evoked.size(), expected.evoked.size());
     for (int k = 0; k < std::ssize(expected.evoked); ++k) {
         QCOMPARE(saved.evoked[k].comment, expected.evoked[k].comment);

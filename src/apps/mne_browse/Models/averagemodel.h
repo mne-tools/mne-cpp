@@ -121,7 +121,7 @@ public:
      * @param evokedSet the evoked data to display.
      * @return true if the set contains at least one evoked response.
      */
-    bool setEvokedData(const FiffEvokedSet& evokedSet);
+    bool setEvokedData(const EvokedSet& evokedSet);
 
     //=========================================================================================================
     /**
@@ -154,9 +154,9 @@ public:
     }
 
 protected:
-    bool m_bFileloaded;                              /**< true when a Fiff evoked file is loaded. */
-    std::shared_ptr<FiffEvokedSet> m_pEvokedDataSet; /**< std::vector<Evoked> that holds the evoked data sets which are to be organised and handled by this model. */
-    QSharedPointer<FiffIO> m_pfiffIO;                /**< FiffIO objects, which holds all the information of the fiff data (excluding the samples!). */
+    bool m_bFileloaded;                          /**< true when a Fiff evoked file is loaded. */
+    std::shared_ptr<EvokedSet> m_pEvokedDataSet; /**< std::vector<Evoked> that holds the evoked data sets which are to be organised and handled by this model. */
+    QSharedPointer<FiffIO> m_pfiffIO;            /**< FiffIO objects, which holds all the information of the fiff data (excluding the samples!). */
 
     //=========================================================================================================
     /**

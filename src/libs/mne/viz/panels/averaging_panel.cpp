@@ -17,7 +17,7 @@
 #include "averaging_panel.h"
 #include "../host/settings_store.h"
 #include "../models/item_list.h"
-#include <mne/fiff/fiff_evoked_set.h>
+#include <mne/core/evoked_set.h>
 
 //=============================================================================================================
 // STL INCLUDES
@@ -203,7 +203,7 @@ void AveragingPanel::fill_stim_channels()
 
 //=============================================================================================================
 
-void AveragingPanel::set_detected_epochs(const mne::FiffEvokedSet& evokedSet)
+void AveragingPanel::set_detected_epochs(const mne::EvokedSet& evokedSet)
 {
     form().set_value(kHasTrials, !evokedSet.evoked.empty());
     if (evokedSet.evoked.empty()) {

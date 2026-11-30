@@ -50,6 +50,7 @@ target_link_libraries(my_app PRIVATE MNE-CPP::mne_core)
 | `Info` | Complete measurement metadata: channels, sampling rate, SSP projections, CTF data, coordinate transforms, subject info, date | `mne.Info` | `mneMeasData` |
 | `InfoBase` | Lightweight base class for measurement info (channel list, bads, sampling rate) | `mne.Info` (base interface) | — |
 | `Evoked` | Averaged/evoked response data (channels × time) with stimulus metadata | `mne.Evoked` | `mneEvoked` |
+| `EvokedSet` | Evoked responses of several conditions sharing one `Info`: channel picking, compensation, grand average and batch averaging of raw data | `list[mne.Evoked]`, `mne.grand_average()` | — |
 | `Epochs`, `EpochData` | Fixed-length epochs of continuous data, concatenation and averaging into an `Evoked` | `mne.Epochs`, `mne.make_fixed_length_epochs()` | — |
 | `Raw`, `RawSource` | Continuous recording: measurement info, sample range, calibrations, SSP operator and compensator; segments are read on demand from the `RawSource` of the file format | `mne.io.Raw` | `mneRawData` |
 | `Events` | Event array (sample × 3 matrix: sample, value-before, value-after) found on a stimulus channel, selected, merged, counted and concatenated | `mne.find_events()`, `mne.pick_events()`, `mne.merge_events()` | — |

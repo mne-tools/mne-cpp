@@ -45,7 +45,8 @@
 #include <mne/fiff/fiff_dir_node.h>
 #include <mne/core/events.h>
 #include <mne/fiff/fiff_events_io.h>
-#include <mne/fiff/fiff_evoked_set.h>
+#include <mne/core/evoked_set.h>
+#include <mne/fiff/fiff_evoked_io.h>
 #include <mne/core/raw.h>
 #include <mne/fiff/fiff_stream.h>
 #include <mne/mne/mne_deriv.h>
@@ -743,8 +744,8 @@ MatrixXi readTextEvents(const QString& path, QStringList* comments = nullptr)
  */
 void compareAverages(const QString& actualPath, const QString& expectedPath, float bmin, float bmax)
 {
-    auto actual = FiffEvokedSet::read(actualPath.toStdString(), {}, {}, false);
-    auto expected = FiffEvokedSet::read(expectedPath.toStdString(), {}, {}, false);
+    auto actual = read_evokeds(actualPath.toStdString(), {}, {}, false);
+    auto expected = read_evokeds(expectedPath.toStdString(), {}, {}, false);
     QVERIFY2(actual, qPrintable(actualPath));
     QVERIFY(expected);
     QCOMPARE(actual->evoked.size(), expected->evoked.size());
@@ -1164,8 +1165,8 @@ void TestToolPreprocHelpers::testChangeBaselinesMatchesApplyBaseline()
     // Against mne.Evoked.apply_baseline((-0.05, 0.0))
     const QString out = m_tmpDir.filePath("baselined-ave.fif");
     QCOMPARE(runTool("mne_change_baselines", {"--meas", dataPath("evoked_nobase-ave.fif"), "--bmin", "-0.05", "--bmax", "0", "--out", out}), 0);
-    auto actual = FiffEvokedSet::read(out.toStdString(), {}, {}, false);
-    auto expected = FiffEvokedSet::read(dataPath("expected_baseline-ave.fif").toStdString(), {}, {}, false);
+    auto actual = read_evokeds(out.toStdString(), {}, {}, false);
+    auto expected = read_evokeds(dataPath("expected_baseline-ave.fif").toStdString(), {}, {}, false);
     QVERIFY(actual && expected);
     QCOMPARE(actual->evoked.size(), expected->evoked.size());
     for (std::size_t k = 0; k < expected->evoked.size(); ++k) {

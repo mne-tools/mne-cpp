@@ -15,7 +15,8 @@
 // INCLUDES
 //=============================================================================================================
 
-#include <mne/fiff/fiff_evoked_set.h>
+#include <mne/core/evoked_set.h>
+#include <mne/fiff/fiff_evoked_io.h>
 #include <mne/core/evoked.h>
 #include <mne/base/command_line.h>
 #include <mne/base/string_utils.h>
@@ -130,12 +131,12 @@ int main(int argc, char* argv[])
     float bmax = toFloat(parser.value("bmax"));
 
     // Read evoked data without baseline correction
-    auto read = FiffEvokedSet::read(path_from_utf8(measFile), {}, {}, false);
+    auto read = read_evokeds(path_from_utf8(measFile), {}, {}, false);
     if (!read) {
         Log::critical("{}", read.error().what());
         return 1;
     }
-    FiffEvokedSet& evokedSet = *read;
+    EvokedSet& evokedSet = *read;
 
     Log::info("Read {} evoked data set(s) from {}", static_cast<long long>(evokedSet.evoked.size()), measFile);
     Log::info("Applying baseline correction [{:g}, {:g}] s", bmin, bmax);
@@ -148,7 +149,7 @@ int main(int argc, char* argv[])
     }
 
     // Save
-    if (!evokedSet.save(path_from_utf8(outFile))) {
+    if (!write_evokeds(path_from_utf8(outFile), evokedSet)) {
         Log::critical("Cannot write output file: {}", outFile);
         return 1;
     }

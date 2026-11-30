@@ -29,7 +29,8 @@
 #include <Views/rawview.h>
 #include <mne/viz/backends/qt/kit/surfaceview.h>
 #include <mne/fiff/fiff_cov.h>
-#include <mne/fiff/fiff_evoked_set.h>
+#include <mne/core/evoked_set.h>
+#include <mne/fiff/fiff_evoked_io.h>
 #include <mne/core/raw.h>
 #include <mne/core/events.h>
 #include <mne/fiff/fiff_events_io.h>
@@ -256,7 +257,7 @@ void TestMneBrowseApp::recomputesEvokedLikePython()
         static_cast<QDialog*>(dialog)->accept();
     });
     findAction(window, QStringLiteral("Save Evoked (fif)..."))->trigger();
-    const mne::FiffEvokedSet saved(avePath.toStdU16String());
+    const mne::EvokedSet saved = mne::read_evokeds(avePath.toStdU16String()).value();
     QCOMPARE(saved.evoked.size(), 2);
     for (int row = 0; row < 2; ++row) {
         QCOMPARE(saved.evoked[row].nave, 6);

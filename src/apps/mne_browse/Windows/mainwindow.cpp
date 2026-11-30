@@ -3604,7 +3604,7 @@ bool MainWindow::refreshReviewedEvokedSet(const QString& statusMessage)
         return false;
     }
 
-    mne::FiffEvokedSet evokedSet;
+    mne::EvokedSet evokedSet;
     evokedSet.info = *m_pEpochReviewInfo;
 
     const bool respectAutoRejects =

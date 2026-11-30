@@ -24,7 +24,8 @@
 #include <mne/fiff/fiff_constants.h>
 #include <mne/fiff/fiff_cov.h>
 #include <mne/core/raw.h>
-#include <mne/fiff/fiff_evoked_set.h>
+#include <mne/core/evoked_set.h>
+#include <mne/fiff/fiff_evoked_io.h>
 #include <mne/mne/mne_forward_solution.h>
 #include <mne/mne/mne_epoch_data_list.h>
 
@@ -792,15 +793,15 @@ private slots:
             comments.push_back(std::format("event_{}", code));
         }
 
-        const FiffEvokedSet evokedSet = MNEEpochDataList::averageCategories(raw,
-                                                                            events,
-                                                                            codes,
-                                                                            comments,
-                                                                            -0.1f,
-                                                                            0.3f,
-                                                                            {},
-                                                                            qMakePair(-0.1f, 0.0f),
-                                                                            false);
+        const EvokedSet evokedSet = MNEEpochDataList::averageCategories(raw,
+                                                                        events,
+                                                                        codes,
+                                                                        comments,
+                                                                        -0.1f,
+                                                                        0.3f,
+                                                                        {},
+                                                                        qMakePair(-0.1f, 0.0f),
+                                                                        false);
 
         QCOMPARE(evokedSet.evoked.size(), codes.size());
         for (int index = 0; index < std::ssize(evokedSet.evoked); ++index) {
@@ -886,7 +887,7 @@ private slots:
         if (!file.exists())
             QSKIP("Evoked file not found");
 
-        FiffEvokedSet evokedSet(path.toStdU16String());
+        EvokedSet evokedSet = read_evokeds(path.toStdU16String()).value();
         QVERIFY(evokedSet.evoked.size() > 0);
 
         // Pick first 50 channels
@@ -894,7 +895,7 @@ private slots:
         for (int i = 0; i < qMin(50, evokedSet.info.nchan); ++i)
             picks.push_back(evokedSet.info.ch_names[i]);
 
-        FiffEvokedSet picked = evokedSet.pick_channels(picks);
+        EvokedSet picked = evokedSet.pick_channels(picks);
         QCOMPARE(picked.info.nchan, picks.size());
     }
 

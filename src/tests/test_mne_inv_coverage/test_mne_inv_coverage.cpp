@@ -25,7 +25,8 @@
 #include <mne/mne/mne_epoch_data.h>
 #include <mne/fiff/fiff.h>
 #include <mne/core/raw.h>
-#include <mne/fiff/fiff_evoked_set.h>
+#include <mne/core/evoked_set.h>
+#include <mne/fiff/fiff_evoked_io.h>
 #include <mne/fiff/fiff_cov.h>
 #include <mne/core/info.h>
 #include <mne/inv/inv_source_estimate.h>
@@ -533,7 +534,7 @@ void TestMneInvCoverage::testMinNormCalculateInverse()
         raw.info, fwd, noiseCov);
 
     // Read evoked data
-    FiffEvokedSet evokedSet(avePath().toStdU16String());
+    EvokedSet evokedSet = read_evokeds(avePath().toStdU16String()).value();
     QVERIFY2(!evokedSet.evoked.empty(), "No evoked data found in file");
 
     // Setup minimum norm and calculate inverse

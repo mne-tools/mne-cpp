@@ -20,6 +20,7 @@
 
 #include <math.h>
 #include <mne/fiff/fiff.h>
+#include <mne/fiff/fiff_evoked_io.h>
 #include <mne/mne/mne.h>
 #include <mne/base/log.h>
 #include <mne/viz/figures/butterfly_plot.h>
@@ -125,7 +126,7 @@ void place(DisplayList& figure, const DisplayList& part, double x, double y)
  * @param[in] set    The evoked data sets.
  * @param[in] file   Name of the file they were read from.
  */
-void write_butterfly_figure(const FiffEvokedSet& set, const std::string& file)
+void write_butterfly_figure(const EvokedSet& set, const std::string& file)
 {
     const Info& info = set.info;
     // Every channel relative to its mean before the stimulus, as mne.viz.plot_evoked shows it with baseline=(None, 0)
@@ -229,14 +230,14 @@ int main(int argc, char* argv[])
 
     parser.process(a);
 
-    //generate FiffEvokedSet
-    FiffEvokedSet p_FiffEvokedSet(parser.value(evokedFileOption).toStdU16String());
+    //generate EvokedSet
+    EvokedSet p_EvokedSet = read_evokeds(parser.value(evokedFileOption).toStdU16String()).value();
 
     //run find_evoked function
-    p_FiffEvokedSet.find_evoked(p_FiffEvokedSet);
+    p_EvokedSet.find_evoked(p_EvokedSet);
 
-    if (!p_FiffEvokedSet.evoked.empty()) {
-        write_butterfly_figure(p_FiffEvokedSet, QFileInfo(parser.value(evokedFileOption)).fileName().toStdString());
+    if (!p_EvokedSet.evoked.empty()) {
+        write_butterfly_figure(p_EvokedSet, QFileInfo(parser.value(evokedFileOption)).fileName().toStdString());
     }
 
     return 0;

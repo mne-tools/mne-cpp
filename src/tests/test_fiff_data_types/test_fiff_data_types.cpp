@@ -12,7 +12,8 @@
 #include <mne/fiff/fiff_events_io.h>
 #include <mne/core/dig_point_set.h>
 #include <mne/core/dig_point.h>
-#include <mne/fiff/fiff_evoked_set.h>
+#include <mne/core/evoked_set.h>
+#include <mne/fiff/fiff_evoked_io.h>
 #include <mne/core/evoked.h>
 #include <mne/core/transform.h>
 #include <mne/base/string_utils.h>
@@ -172,11 +173,11 @@ private slots:
     }
 
     //=========================================================================
-    // FiffEvokedSet
+    // EvokedSet
     //=========================================================================
     void evokedSet_defaultCtor()
     {
-        FiffEvokedSet es;
+        EvokedSet es;
         QVERIFY(es.evoked.empty());
     }
 
@@ -186,7 +187,7 @@ private slots:
         data.setOnes();
         data.col(5) *= 5.0;
 
-        FiffEvokedSet::subtractBaseline(data, 0, 4);
+        EvokedSet::subtractBaseline(data, 0, 4);
         QVERIFY(qAbs(data(0, 0)) < 1e-10);
         QVERIFY(qAbs(data(0, 5) - 4.0) < 1e-10);
     }
@@ -197,7 +198,7 @@ private slots:
         if (!QFile::exists(path)) {
             QSKIP("Sample evoked file not found");
         }
-        FiffEvokedSet es(path.toStdU16String());
+        EvokedSet es = read_evokeds(path.toStdU16String()).value();
         QVERIFY(!es.evoked.empty());
         QVERIFY(es.info.nchan > 0);
     }
@@ -208,14 +209,14 @@ private slots:
         if (!QFile::exists(path)) {
             QSKIP("Sample evoked file not found");
         }
-        FiffEvokedSet es(path.toStdU16String());
+        EvokedSet es = read_evokeds(path.toStdU16String()).value();
         if (es.evoked.empty())
             QSKIP("Failed to load evoked set");
 
         StringList include;
         include.push_back(es.info.ch_names[0]);
         include.push_back(es.info.ch_names[1]);
-        FiffEvokedSet picked = es.pick_channels(include);
+        EvokedSet picked = es.pick_channels(include);
         QCOMPARE(picked.info.nchan, 2);
 
         // Single evoked: picks rows by name; no selection or no match keeps everything; a name past the data

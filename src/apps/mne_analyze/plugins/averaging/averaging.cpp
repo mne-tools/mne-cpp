@@ -40,7 +40,7 @@
 #include <mne/dsp/filterkernel.h>
 #include <mne/dsp/rt/rt_filter.h>
 #include <mne/mne/mne_epoch_data_list.h>
-#include <mne/fiff/fiff_evoked_set.h>
+#include <mne/core/evoked_set.h>
 #include <mne/core/evoked.h>
 #include <mne/core/info.h>
 #include <events/eventmanager.h>
@@ -408,10 +408,10 @@ void Averaging::computeAverage()
     triggerLoadingStart("Calculating average...");
 
     m_Future = mne::ThreadPool::global().submit([this, pThis = QPointer<Averaging>(this)] {
-        std::shared_ptr<mne::FiffEvokedSet> pEvokedSet = this->averageCalculation(*this->m_pFiffRawModel->getFiffIO()->raw.front().get(),
-                                                                                  m_pFiffRawModel->getEventModel()->getEventMatrix(),
-                                                                                  m_filterKernel,
-                                                                                  *m_pFiffRawModel->getInfo());
+        std::shared_ptr<mne::EvokedSet> pEvokedSet = this->averageCalculation(*this->m_pFiffRawModel->getFiffIO()->raw.front().get(),
+                                                                              m_pFiffRawModel->getEventModel()->getEventMatrix(),
+                                                                              m_filterKernel,
+                                                                              *m_pFiffRawModel->getInfo());
         if (pThis) {
             QMetaObject::invokeMethod(pThis, &Averaging::createNewAverage, Qt::QueuedConnection);
         }
@@ -421,10 +421,10 @@ void Averaging::computeAverage()
 
 //=============================================================================================================
 
-std::shared_ptr<mne::FiffEvokedSet> Averaging::averageCalculation(const mne::Raw& FiffRaw,
-                                                                  MatrixXi matEvents,
-                                                                  mne::FilterKernel filterKernel,
-                                                                  mne::Info fiffInfo)
+std::shared_ptr<mne::EvokedSet> Averaging::averageCalculation(const mne::Raw& FiffRaw,
+                                                              MatrixXi matEvents,
+                                                              mne::FilterKernel filterKernel,
+                                                              mne::Info fiffInfo)
 {
     std::map<std::string, double> mapReject;
     mapReject.emplace("eog", 300e-06);
@@ -441,8 +441,8 @@ std::shared_ptr<mne::FiffEvokedSet> Averaging::averageCalculation(const mne::Raw
     }
     std::sort(eventCodes.begin(), eventCodes.end());
 
-    std::shared_ptr<mne::FiffEvokedSet> pFiffEvokedSet = std::make_shared<mne::FiffEvokedSet>();
-    pFiffEvokedSet->info = fiffInfo;
+    std::shared_ptr<mne::EvokedSet> pEvokedSet = std::make_shared<mne::EvokedSet>();
+    pEvokedSet->info = fiffInfo;
 
     QMutexLocker lock(&m_ParameterMutex);
     for (const int eventCode : eventCodes) {
@@ -458,19 +458,19 @@ std::shared_ptr<mne::FiffEvokedSet> Averaging::averageCalculation(const mne::Raw
             evoked.baseline.first = m_fBaselineFromS;
             evoked.baseline.second = m_fBaselineToS;
         }
-        pFiffEvokedSet->evoked.push_back(evoked);
+        pEvokedSet->evoked.push_back(evoked);
     }
 
-    if (pFiffEvokedSet->evoked.empty())
+    if (pEvokedSet->evoked.empty())
         return nullptr;
-    return pFiffEvokedSet;
+    return pEvokedSet;
 }
 
 //=============================================================================================================
 
 void Averaging::createNewAverage()
 {
-    std::shared_ptr<mne::FiffEvokedSet> pEvokedSet = m_Future.get();
+    std::shared_ptr<mne::EvokedSet> pEvokedSet = m_Future.get();
 
     if (pEvokedSet) {
         if (m_bSavingAverage) {
@@ -710,7 +710,7 @@ void Averaging::setViewSettings(mne::analyze::ViewParameters viewParams)
 
 void Averaging::onNewAveragingModel(QSharedPointer<mne::analyze::AveragingDataModel> pAveragingModel)
 {
-    m_pEvokedModel->setEvokedSet(pAveragingModel->data(QModelIndex()).value<std::shared_ptr<mne::FiffEvokedSet>>());
+    m_pEvokedModel->setEvokedSet(pAveragingModel->data(QModelIndex()).value<std::shared_ptr<mne::EvokedSet>>());
 
     updateEvokedSetModel();
 }
