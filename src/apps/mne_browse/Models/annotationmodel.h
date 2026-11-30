@@ -19,7 +19,7 @@
 //=============================================================================================================
 
 #include <mne/fiff/fiff.h>
-#include <mne/fiff/fiff_annotations.h>
+#include <mne/core/annotations.h>
 
 //=============================================================================================================
 // QT INCLUDES
@@ -236,19 +236,19 @@ public:
 
     //=========================================================================================================
     /**
-     * Returns the underlying FiffAnnotations container for direct library-level access.
+     * Returns the underlying Annotations container for direct library-level access.
      *
-     * @return Const reference to the FiffAnnotations storage.
+     * @return Const reference to the Annotations storage.
      */
-    const mne::FiffAnnotations& fiffAnnotations() const;
+    const mne::Annotations& fiffAnnotations() const;
 
     //=========================================================================================================
     /**
-     * Replaces the internal annotation data from a FiffAnnotations container.
+     * Replaces the internal annotation data from a Annotations container.
      *
      * @param[in] annotations   Annotation data to load.
      */
-    void setFiffAnnotations(const mne::FiffAnnotations& annotations);
+    void setAnnotations(const mne::Annotations& annotations);
 
     //=========================================================================================================
     /**
@@ -436,7 +436,7 @@ private:
 
     //=========================================================================================================
     /**
-     * Converts AnnotationEntry vector to FiffAnnotations and assigns to internal storage.
+     * Converts AnnotationEntry vector to Annotations and assigns to internal storage.
      *
      * @param[in] entries   Parsed annotation entries (sample-based).
      */
@@ -444,18 +444,18 @@ private:
 
     //=========================================================================================================
     /**
-     * Converts internal FiffAnnotations back to a vector of AnnotationEntry for
+     * Converts internal Annotations back to a vector of AnnotationEntry for
      * use in legacy save methods.
      *
      * @return Vector of sample-based annotation entries.
      */
     QVector<AnnotationEntry> exportEntries() const;
 
-    mne::FiffAnnotations m_fiffAnnotations; /**< Canonical annotation storage (time-based). */
-    std::shared_ptr<mne::Info> m_pInfo;     /**< Measurement info used for sample/time conversion. */
-    int m_iFirstSample = 0;                 /**< First sample of the loaded raw file. */
-    int m_iLastSample = 0;                  /**< Last sample of the loaded raw file. */
-    bool m_bFileLoaded = false;             /**< True if annotations were loaded from disk. */
+    mne::Annotations m_fiffAnnotations; /**< Canonical annotation storage (time-based). */
+    std::shared_ptr<mne::Info> m_pInfo; /**< Measurement info used for sample/time conversion. */
+    int m_iFirstSample = 0;             /**< First sample of the loaded raw file. */
+    int m_iLastSample = 0;              /**< Last sample of the loaded raw file. */
+    bool m_bFileLoaded = false;         /**< True if annotations were loaded from disk. */
 };
 
 } // namespace MNEBROWSE

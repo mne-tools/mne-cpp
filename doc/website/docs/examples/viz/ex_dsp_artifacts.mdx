@@ -62,8 +62,8 @@ The documented classes this example uses most:
 - [EogRegression](../../api/dsp/eog-regression.mdx)
 - [LofBadChannelParams](../../api/dsp/lof-bad-channel-params.mdx)
 - [StimArtifact](../../api/dsp/stim-artifact.mdx)
-- [FiffAnnotation](../../api/fiff/fiff-annotation.mdx)
-- [FiffAnnotations](../../api/fiff/fiff-annotations.mdx)
+- [Annotation](../../api/fiff/fiff-annotation.mdx)
+- [Annotations](../../api/fiff/fiff-annotations.mdx)
 - [Info](../../api/fiff/fiff-info.mdx)
 - [Canvas](../../api/viz/canvas.mdx)
 - [Color](../../api/viz/color.mdx)
@@ -111,7 +111,7 @@ The documented classes this example uses most:
 #include <mne/dsp/eog_regression.h>
 #include <mne/dsp/stim_artifact.h>
 
-#include <mne/fiff/fiff_annotations.h>
+#include <mne/core/annotations.h>
 #include <mne/core/channel_info.h>
 #include <mne/fiff/fiff_constants.h>
 #include <mne/core/info.h>
@@ -409,7 +409,7 @@ int main(int argc, char* argv[])
     AnnotateAmplitudeParams amplitude;
     amplitude.flat = 1e-12; // consecutive samples within 1 pV of each other
     StringList flatChannels;
-    const FiffAnnotations flatSpans = annotateAmplitude(loose, info, kSFreq, amplitude, &flatChannels);
+    const Annotations flatSpans = annotateAmplitude(loose, info, kSFreq, amplitude, &flatChannels);
     //! [annotate_amplitude_usage]
     ok &= expect(flatSpans.size() == 1 && flatSpans[0].description == "BAD_flat" && std::abs(flatSpans[0].onset - 1.0) < 1e-12 && flatChannels == StringList{"EEG2"},
                  std::format("annotateAmplitude: {} flat span(s), bad {}", flatSpans.size(), mne::join(flatChannels, ", ")));
@@ -429,7 +429,7 @@ int main(int argc, char* argv[])
     }
     //! [annotate_muscle_zscore_usage]
     AnnotateMusclParams muscle; // mne defaults: z > 4 in the 110-140 Hz envelope, gaps < 0.1 s filled
-    const FiffAnnotations emgBad = annotateMusclZscore(emgData, info.pick_info(RowVectorXi::LinSpaced(kEeg, 0, kEeg - 1)), emgSFreq, muscle);
+    const Annotations emgBad = annotateMusclZscore(emgData, info.pick_info(RowVectorXi::LinSpaced(kEeg, 0, kEeg - 1)), emgSFreq, muscle);
     //! [annotate_muscle_zscore_usage]
     // mne.preprocessing.annotate_muscle_zscore on the same data: one BAD_muscle, onset 1.563 s, duration 0.875 s
     ok &= expect(emgBad.size() == 1 && std::fabs(emgBad[0].onset - 1.563) < 1e-9 && std::fabs(emgBad[0].duration - 0.875) < 1e-9,
@@ -459,7 +459,7 @@ int main(int argc, char* argv[])
     for (const int blink : blinks) {
         spans.push_back({blink - 25, blink + 25, viz::Color{0, 90, 200}, "blink"});
     }
-    for (const FiffAnnotation& span : flatSpans) {
+    for (const Annotation& span : flatSpans) {
         const int first = static_cast<int>(std::lround(span.onset * kSFreq));
         spans.push_back({first, first + static_cast<int>(std::lround(span.duration * kSFreq)), viz::Color{230, 120, 0}, span.description});
     }
@@ -507,7 +507,7 @@ int main(int argc, char* argv[])
         emgChannels.push_back({.name = "EEG" + std::to_string(c), .type_label = {}, .color = viz::Color{170, 55, 10}, .scale_keys = {}, .default_scale = 20e-6f});
     }
     std::vector<viz::TraceView::Annotation> muscleSpans = {{1500, 2500, viz::Color{0, 150, 0}, ""}};
-    for (const FiffAnnotation& span : emgBad) {
+    for (const Annotation& span : emgBad) {
         const int first = static_cast<int>(std::lround(span.onset * emgSFreq));
         muscleSpans.push_back({first, first + static_cast<int>(std::lround(span.duration * emgSFreq)), viz::Color{200, 0, 0}, span.description});
     }

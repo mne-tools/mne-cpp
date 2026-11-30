@@ -107,7 +107,7 @@ int nextFastLen(int n)
 // DEFINE MEMBER METHODS
 //=============================================================================================================
 
-FiffAnnotations mne::annotateMusclZscore(
+Annotations mne::annotateMusclZscore(
     const MatrixXd& data,
     const Info& info,
     double sfreq,
@@ -115,7 +115,7 @@ FiffAnnotations mne::annotateMusclZscore(
     RowVectorXd* scores)
 {
     // Adapted from mne.preprocessing.annotate_muscle_zscore (MNE-Python, BSD-3-Clause).
-    FiffAnnotations annot;
+    Annotations annot;
     const Index nTimes = data.cols();
     if (data.rows() == 0 || nTimes == 0)
         return annot;
@@ -166,14 +166,14 @@ FiffAnnotations mne::annotateMusclZscore(
 
 //=============================================================================================================
 
-FiffAnnotations mne::annotateAmplitude(
+Annotations mne::annotateAmplitude(
     const MatrixXd& data,
     const Info& info,
     double sfreq,
     const AnnotateAmplitudeParams& params,
     StringList* bads)
 {
-    FiffAnnotations annot;
+    Annotations annot;
     if (bads)
         bads->clear();
     const Eigen::Index nTimes = data.cols();

@@ -96,7 +96,7 @@ std::vector<std::string> stdNames(const QStringList& names)
     return list;
 }
 
-QVariantMap qExtras(const FiffAnnotation::Extras& extras)
+QVariantMap qExtras(const Annotation::Extras& extras)
 {
     QVariantMap map;
     for (const auto& [key, value] : extras) {
@@ -117,12 +117,12 @@ QVariantMap qExtras(const FiffAnnotation::Extras& extras)
     return map;
 }
 
-FiffAnnotation::Extras stdExtras(const QVariantMap& map)
+Annotation::Extras stdExtras(const QVariantMap& map)
 {
-    FiffAnnotation::Extras extras;
+    Annotation::Extras extras;
     for (auto it = map.constBegin(); it != map.constEnd(); ++it) {
         const QVariant& value = it.value();
-        FiffAnnotation::Extra extra;
+        Annotation::Extra extra;
         switch (value.typeId()) {
             case QMetaType::Bool:
                 extra = value.toBool();
@@ -456,7 +456,7 @@ QVariant AnnotationModel::data(const QModelIndex& index, int role) const
         return QVariant();
     }
 
-    const FiffAnnotation& annot = m_fiffAnnotations[index.row()];
+    const Annotation& annot = m_fiffAnnotations[index.row()];
 
     if (role == Qt::TextAlignmentRole) {
         return QVariant(Qt::AlignCenter | Qt::AlignVCenter);
@@ -520,7 +520,7 @@ bool AnnotationModel::setData(const QModelIndex& index, const QVariant& value, i
         return false;
     }
 
-    FiffAnnotation& annot = m_fiffAnnotations[index.row()];
+    Annotation& annot = m_fiffAnnotations[index.row()];
     const double sfreq = (m_pInfo && m_pInfo->sfreq > 0.0f) ? m_pInfo->sfreq : 1.0;
 
     switch (index.column()) {
@@ -609,12 +609,12 @@ int AnnotationModel::addAnnotation(int startSample,
 {
     AnnotationEntry entry = normalizeEntry(startSample, endSample, description, channelNames, comment);
 
-    // Convert to time-based FiffAnnotation
+    // Convert to time-based Annotation
     const double sfreq = (m_pInfo && m_pInfo->sfreq > 0.0f) ? m_pInfo->sfreq : 1.0;
     // Auto-merge: absorb any existing same-description annotations that overlap or are adjacent
     QVector<int> mergeIndices;
     for (int i = 0; i < std::ssize(m_fiffAnnotations); ++i) {
-        const FiffAnnotation& existing = m_fiffAnnotations[i];
+        const Annotation& existing = m_fiffAnnotations[i];
         if (qText(existing.description) != entry.description)
             continue;
         // Convert existing to samples for overlap check
@@ -646,7 +646,7 @@ int AnnotationModel::addAnnotation(int startSample,
 
     // Find the row of the newly inserted annotation
     for (int row = 0; row < std::ssize(m_fiffAnnotations); ++row) {
-        const FiffAnnotation& candidate = m_fiffAnnotations[row];
+        const Annotation& candidate = m_fiffAnnotations[row];
         if (qAbs(candidate.onset - onset) < 1e-9 && qAbs(candidate.duration - duration) < 1e-9 && qText(candidate.description) == entry.description) {
             return row;
         }
@@ -663,7 +663,7 @@ QPair<int, int> AnnotationModel::getSampleRange(int row) const
         return QPair<int, int>(0, 0);
     }
 
-    const FiffAnnotation& annot = m_fiffAnnotations[row];
+    const Annotation& annot = m_fiffAnnotations[row];
     const double sfreq = (m_pInfo && m_pInfo->sfreq > 0.0f) ? m_pInfo->sfreq : 1.0;
     int startSample = m_iFirstSample + static_cast<int>(qRound(annot.onset * sfreq));
     int endSample = startSample + static_cast<int>(qRound(annot.duration * sfreq));
@@ -678,7 +678,7 @@ bool AnnotationModel::updateAnnotationBoundary(int row, bool isStart, int absolu
         return false;
     }
 
-    FiffAnnotation& annot = m_fiffAnnotations[row];
+    Annotation& annot = m_fiffAnnotations[row];
     const double sfreq = (m_pInfo && m_pInfo->sfreq > 0.0f) ? m_pInfo->sfreq : 1.0;
 
     int startSample = m_iFirstSample + static_cast<int>(qRound(annot.onset * sfreq));
@@ -720,7 +720,7 @@ QVector<AnnotationSpanData> AnnotationModel::getAnnotationSpans() const
     const double sfreq = (m_pInfo && m_pInfo->sfreq > 0.0f) ? m_pInfo->sfreq : 1.0;
 
     for (int i = 0; i < std::ssize(m_fiffAnnotations); ++i) {
-        const FiffAnnotation& annot = m_fiffAnnotations[i];
+        const Annotation& annot = m_fiffAnnotations[i];
         AnnotationSpanData span;
         span.startSample = m_iFirstSample + static_cast<int>(qRound(annot.onset * sfreq));
         span.endSample = span.startSample + static_cast<int>(qRound(annot.duration * sfreq));
@@ -1516,14 +1516,14 @@ bool AnnotationModel::isFileLoaded() const
 
 //=============================================================================================================
 
-const FiffAnnotations& AnnotationModel::fiffAnnotations() const
+const Annotations& AnnotationModel::fiffAnnotations() const
 {
     return m_fiffAnnotations;
 }
 
 //=============================================================================================================
 
-void AnnotationModel::setFiffAnnotations(const FiffAnnotations& annotations)
+void AnnotationModel::setAnnotations(const Annotations& annotations)
 {
     beginResetModel();
     m_fiffAnnotations = annotations;
@@ -1650,7 +1650,7 @@ QVector<AnnotationModel::AnnotationEntry> AnnotationModel::exportEntries() const
     entries.reserve(std::ssize(m_fiffAnnotations));
 
     for (int i = 0; i < std::ssize(m_fiffAnnotations); ++i) {
-        const FiffAnnotation& annot = m_fiffAnnotations[i];
+        const Annotation& annot = m_fiffAnnotations[i];
         AnnotationEntry e;
         e.startSample = m_iFirstSample + static_cast<int>(qRound(annot.onset * sfreq));
         e.endSample = e.startSample + static_cast<int>(qRound(annot.duration * sfreq));
@@ -1669,7 +1669,7 @@ QVector<AnnotationModel::AnnotationEntry> AnnotationModel::exportEntries() const
 void AnnotationModel::sortEntries()
 {
     std::sort(m_fiffAnnotations.begin(), m_fiffAnnotations.end(),
-              [](const FiffAnnotation& left, const FiffAnnotation& right) {
+              [](const Annotation& left, const Annotation& right) {
                   if (qAbs(left.onset - right.onset) > 1e-12) {
                       return left.onset < right.onset;
                   }

@@ -321,7 +321,7 @@ Reads the first MNE-Python annotations block (FIFFB_MNE_ANNOTATIONS) below `p_No
 - **p_Node** : *const std::shared_ptr&lt; [FiffDirNode](/docs/api/fiff/fiff-dir-node) &gt; &*
   The node to search, e.g. `dirtree()`.
 
-- **annotations** : *[FiffAnnotations](/docs/api/fiff/fiff-annotations) &*
+- **annotations** : *[Annotations](/docs/api/fiff/fiff-annotations) &*
   Onsets in seconds since `origTime`, or since the first sample without it.
 
 - **origTime** : *fiff_int_t*
@@ -339,7 +339,7 @@ Writes `annotations` as an MNE-Python annotations block (FIFFB_MNE_ANNOTATIONS):
 
 **Parameters:**
 
-- **annotations** : *const [FiffAnnotations](/docs/api/fiff/fiff-annotations) &*
+- **annotations** : *const [Annotations](/docs/api/fiff/fiff-annotations) &*
   Onsets in seconds since `origTime`, or since the first sample without it.
 
 - **origTime** : *const fiff_int_t **

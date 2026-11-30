@@ -1229,14 +1229,14 @@
       "python_url": null
     },
     {
-      "name": "FiffAnnotations",
-      "module": "fiff",
-      "header": "fiff/fiff_annotations.h",
+      "name": "Annotations",
+      "module": "core",
+      "header": "core/annotations.h",
       "origin": "mne-python",
       "mne_c_tool": null,
       "mne_python": "mne.Annotations",
       "sklearn": null,
-      "test": "test_fiff_annotations",
+      "test": "test_core_annotations",
       "example": "ex_fiff_api",
       "example_snippet": [
         "ex_fiff_api/main.cpp#fiff_annotations_usage"
@@ -1253,14 +1253,14 @@
       "python_url": null
     },
     {
-      "name": "FiffAnnotationEventUtils",
-      "module": "fiff",
-      "header": "fiff/fiff_annotation_event_utils.h",
+      "name": "AnnotationEventUtils",
+      "module": "core",
+      "header": "core/annotation_event_utils.h",
       "origin": "mne-python",
       "mne_c_tool": null,
       "mne_python": "mne.events_from_annotations",
       "sklearn": null,
-      "test": "test_fiff_annotation_event_utils",
+      "test": "test_core_annotation_event_utils",
       "example": "ex_fiff_api",
       "example_snippet": [
         "ex_fiff_api/main.cpp#fiff_annotations_usage"
@@ -9159,9 +9159,9 @@
       "python_url": null
     },
     {
-      "name": "FiffAnnotation",
-      "module": "fiff",
-      "header": "fiff/fiff_annotations.h",
+      "name": "Annotation",
+      "module": "core",
+      "header": "core/annotations.h",
       "origin": "mne-c",
       "mne_c_tool": null,
       "mne_python": null,
@@ -15710,7 +15710,7 @@
         "status": "implemented",
         "mne_cpp": "mne::annotations_from_events",
         "note": "",
-        "test": "test_fiff_annotation_event_utils"
+        "test": "test_core_annotation_event_utils"
       },
       {
         "python": "mne.apply_forward",
@@ -16169,7 +16169,7 @@
         "status": "implemented",
         "mne_cpp": "mne::count_annotations",
         "note": "",
-        "test": "test_fiff_annotation_event_utils"
+        "test": "test_core_annotation_event_utils"
       },
       {
         "python": "mne.count_events",
@@ -16368,7 +16368,7 @@
         "status": "implemented",
         "mne_cpp": "mne::events_from_annotations",
         "note": "",
-        "test": "test_fiff_annotation_event_utils"
+        "test": "test_core_annotation_event_utils"
       },
       {
         "python": "mne.export.export_epochs",
@@ -17495,9 +17495,9 @@
       {
         "python": "mne.read_annotations",
         "status": "implemented",
-        "mne_cpp": "FiffAnnotations::read",
+        "mne_cpp": "read_annotations",
         "note": "",
-        "test": "test_fiff_annotations"
+        "test": "test_core_annotations"
       },
       {
         "python": "mne.read_bem_solution",

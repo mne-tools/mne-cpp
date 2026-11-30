@@ -23,7 +23,7 @@ class; the functions live directly in the library namespace.
 
 SPDX-License-Identifier: BSD-3-Clause Copyright (c) 2026 MNE-CPP Authors.
 
-The detectors in this header scan continuous MEG / EEG data and emit [`FiffAnnotation`](/docs/api/fiff/fiff-annotation) intervals marking time segments that should be excluded from downstream averaging, [ICA](/docs/api/dsp/ica) fitting or PSD estimation. `annotateMusclZscore` band-pass filters the signal in the 110–140 Hz range (typical EMG band), z-scores the Hilbert envelope of every channel, combines and smooths the scores and marks samples above a threshold as BAD_muscle. `annotateAmplitude` marks spans where consecutive samples jump by more than a "peak" threshold or change by less than a "flat" one, and returns channels for which that holds too often as bad.
+The detectors in this header scan continuous MEG / EEG data and emit [`Annotation`](/docs/api/fiff/fiff-annotation) intervals marking time segments that should be excluded from downstream averaging, [ICA](/docs/api/dsp/ica) fitting or PSD estimation. `annotateMusclZscore` band-pass filters the signal in the 110–140 Hz range (typical EMG band), z-scores the Hilbert envelope of every channel, combines and smooths the scores and marks samples above a threshold as BAD_muscle. `annotateAmplitude` marks spans where consecutive samples jump by more than a "peak" threshold or change by less than a "flat" one, and returns channels for which that holds too often as bad.
 
 Both routines reproduce their MNE-Python counterparts `mne.preprocessing.annotate_muscle_zscore` and `mne.preprocessing.annotate_amplitude` onset for onset.
 
@@ -31,12 +31,12 @@ Both routines reproduce their MNE-Python counterparts `mne.preprocessing.annotat
 AnnotateAmplitudeParams amplitude;
 amplitude.flat = 1e-12; // consecutive samples within 1 pV of each other
 StringList flatChannels;
-const FiffAnnotations flatSpans = annotateAmplitude(loose, info, kSFreq, amplitude, &flatChannels);
+const Annotations flatSpans = annotateAmplitude(loose, info, kSFreq, amplitude, &flatChannels);
 ```
 
 ```cpp title="src/examples/ex_dsp_artifacts/main.cpp"
 AnnotateMusclParams muscle; // mne defaults: z > 4 in the 110-140 Hz envelope, gaps < 0.1 s filled
-const FiffAnnotations emgBad = annotateMusclZscore(emgData, info.pick_info(RowVectorXi::LinSpaced(kEeg, 0, kEeg - 1)), emgSFreq, muscle);
+const Annotations emgBad = annotateMusclZscore(emgData, info.pick_info(RowVectorXi::LinSpaced(kEeg, 0, kEeg - 1)), emgSFreq, muscle);
 ```
 
 ---
@@ -46,7 +46,7 @@ const FiffAnnotations emgBad = annotateMusclZscore(emgData, info.pick_info(RowVe
 ### annotateMusclZscore(data, info, sfreq, params, scores)
 
 ```cpp
-[FiffAnnotations](/docs/api/fiff/fiff-annotations) annotateMusclZscore(const Eigen::MatrixXd & data, const [Info](/docs/api/fiff/fiff-info) & info, double sfreq, const [AnnotateMusclParams](/docs/api/dsp/annotate-muscl-params) & params, Eigen::RowVectorXd * scores);
+[Annotations](/docs/api/fiff/fiff-annotations) annotateMusclZscore(const Eigen::MatrixXd & data, const [Info](/docs/api/fiff/fiff-info) & info, double sfreq, const [AnnotateMusclParams](/docs/api/dsp/annotate-muscl-params) & params, Eigen::RowVectorXd * scores);
 ```
 
 Detect muscle artifacts via high-frequency z-score and annotate bad segments.
@@ -88,14 +88,14 @@ Mark samples above the threshold; good stretches shorter than dMinLengthGood bec
 
 **Returns:**
 
-- *[FiffAnnotations](/docs/api/fiff/fiff-annotations)* — [`FiffAnnotations`](/docs/api/fiff/fiff-annotations) with "BAD_muscle" entries.
+- *[Annotations](/docs/api/fiff/fiff-annotations)* — [`Annotations`](/docs/api/fiff/fiff-annotations) with "BAD_muscle" entries.
 
 ---
 
 ### annotateAmplitude(data, info, sfreq, params, bads)
 
 ```cpp
-[FiffAnnotations](/docs/api/fiff/fiff-annotations) annotateAmplitude(const Eigen::MatrixXd & data, const [Info](/docs/api/fiff/fiff-info) & info, double sfreq, const [AnnotateAmplitudeParams](/docs/api/dsp/annotate-amplitude-params) & params, mne::StringList * bads);
+[Annotations](/docs/api/fiff/fiff-annotations) annotateAmplitude(const Eigen::MatrixXd & data, const [Info](/docs/api/fiff/fiff-info) & info, double sfreq, const [AnnotateAmplitudeParams](/docs/api/dsp/annotate-amplitude-params) & params, mne::StringList * bads);
 ```
 
 Annotate spans where consecutive samples jump or stay flat, as mne.preprocessing.annotate_amplitude.
@@ -121,7 +121,7 @@ For every data channel that is not bad, the absolute differences between consecu
 
 **Returns:**
 
-- *[FiffAnnotations](/docs/api/fiff/fiff-annotations)* — "BAD_flat" and "BAD_peak" annotations.
+- *[Annotations](/docs/api/fiff/fiff-annotations)* — "BAD_flat" and "BAD_peak" annotations.
 
 ---
 

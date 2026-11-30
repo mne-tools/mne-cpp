@@ -3,24 +3,19 @@
  * SPDX-License-Identifier: BSD-3-Clause
  * Copyright (c) 2026 MNE-CPP Authors
  *
- * @file     fiff_annotations.cpp
+ * @file     fiff_annotations_io.cpp
  * @author   Christoph Dinh <christoph.dinh@mne-cpp.org>
- * @since    2.2.0
- * @date     April 2026
- * @brief    Implementation of @ref FiffAnnotation / @ref FiffAnnotations, including the JSON and CSV serializers.
- *
- * FiffStream reads and writes them under @c FIFFB_MNE_ANNOTATIONS. The JSON and
- * CSV paths exist so the same annotations can be exchanged with BIDS
- * sidecars and external scoring tools that do not parse FIFF.
+ * @since    3.0.0
+ * @date     November 2026
+ * @brief    Reading and writing annotations as JSON and CSV files, and the JSON helpers of their extras.
  */
 
 //=============================================================================================================
 // INCLUDES
 //=============================================================================================================
 
-#include "fiff_annotations.h"
+#include "fiff_annotations_io.h"
 
-#include <mne/core/channel_name.h>
 #include "fiff_annotations_json.h"
 #include <mne/base/byte_stream.h>
 #include <mne/base/string_utils.h>
@@ -29,12 +24,11 @@
 // STL INCLUDES
 //=============================================================================================================
 
-#include <algorithm>
-#include <cmath>
 #include <format>
 #include <iterator>
-#include <limits>
-#include <cstdint>
+#include <optional>
+#include <string>
+#include <string_view>
 
 //=============================================================================================================
 // USED NAMESPACES
@@ -44,6 +38,20 @@ using namespace mne;
 using mne::ErrorCode;
 using mne::Expected;
 using mne::fail;
+
+//=============================================================================================================
+// DEFINE LOCAL METHODS
+//=============================================================================================================
+
+namespace
+{
+
+std::string lowerExtension(const std::filesystem::path& path)
+{
+    return mne::to_lower(mne::utf8_from_path(path.extension()));
+}
+
+} // namespace
 
 //=============================================================================================================
 // DEFINE GLOBAL METHODS
@@ -73,7 +81,7 @@ std::vector<std::string> mne::names_from_json(const mne::JsonArray& array)
 
 //=============================================================================================================
 
-mne::JsonObject mne::extras_to_json(const FiffAnnotation::Extras& extras)
+mne::JsonObject mne::extras_to_json(const Annotation::Extras& extras)
 {
     mne::JsonObject object;
     object.reserve(extras.size());
@@ -92,11 +100,11 @@ mne::JsonObject mne::extras_to_json(const FiffAnnotation::Extras& extras)
 
 //=============================================================================================================
 
-FiffAnnotation::Extras mne::extras_from_json(const mne::JsonObject& object)
+Annotation::Extras mne::extras_from_json(const mne::JsonObject& object)
 {
-    FiffAnnotation::Extras extras;
+    Annotation::Extras extras;
     for (const auto& [key, value] : object) {
-        FiffAnnotation::Extra extra;
+        Annotation::Extra extra;
         if (value.is_bool()) {
             extra = value.to_bool();
         } else if (value.is_integer()) {
@@ -121,85 +129,10 @@ FiffAnnotation::Extras mne::extras_from_json(const mne::JsonObject& object)
 
 //=============================================================================================================
 
-namespace
-{
-
-std::string lowerExtension(const std::filesystem::path& path)
-{
-    return mne::to_lower(mne::utf8_from_path(path.extension()));
-}
-
-} // namespace
-
-//=============================================================================================================
-// DEFINE MEMBER METHODS
-//=============================================================================================================
-
-void FiffAnnotations::append(double onset, double duration, std::string description, std::vector<std::string> ch_names)
-{
-    m_annotations.push_back({onset, duration, std::move(description), std::move(ch_names), {}, {}});
-}
 
 //=============================================================================================================
 
-int FiffAnnotations::onset_to_sample(std::size_t index, double sfreq, int first_sample) const
-{
-    return static_cast<int>(m_annotations[index].onset * sfreq) + first_sample;
-}
-
-//=============================================================================================================
-
-int FiffAnnotations::end_to_sample(std::size_t index, double sfreq, int first_sample) const
-{
-    const FiffAnnotation& a = m_annotations[index];
-    return static_cast<int>((a.onset + a.duration) * sfreq) + first_sample;
-}
-
-//=============================================================================================================
-
-FiffAnnotations FiffAnnotations::select(std::string_view prefix) const
-{
-    FiffAnnotations result;
-    std::ranges::copy_if(m_annotations, std::back_inserter(result.m_annotations), [prefix](const FiffAnnotation& a) {
-        return a.description.starts_with(prefix);
-    });
-    return result;
-}
-
-//=============================================================================================================
-
-FiffAnnotations FiffAnnotations::select_by_channel(std::string_view ch_name) const
-{
-    FiffAnnotations result;
-    std::ranges::copy_if(m_annotations, std::back_inserter(result.m_annotations), [ch_name](const FiffAnnotation& a) {
-        return a.ch_names.empty() || has_channel(a.ch_names, ch_name);
-    });
-    return result;
-}
-
-//=============================================================================================================
-
-FiffAnnotations FiffAnnotations::crop(double tmin, double tmax) const
-{
-    FiffAnnotations result;
-    for (const FiffAnnotation& a : m_annotations) {
-        if (a.onset > tmax || a.onset + a.duration < tmin) {
-            continue;
-        }
-        FiffAnnotation clipped = a;
-        if (clipped.onset < tmin) {
-            clipped.duration -= tmin - clipped.onset;
-            clipped.onset = tmin;
-        }
-        clipped.duration = std::min(clipped.duration, tmax - clipped.onset);
-        result.m_annotations.push_back(std::move(clipped));
-    }
-    return result;
-}
-
-//=============================================================================================================
-
-Expected<FiffAnnotations> FiffAnnotations::read_json(const std::filesystem::path& path)
+Expected<Annotations> mne::read_annotations_json(const std::filesystem::path& path)
 {
     const Expected<std::string> bytes = mne::read_text_file(path);
     if (!bytes) {
@@ -211,26 +144,26 @@ Expected<FiffAnnotations> FiffAnnotations::read_json(const std::filesystem::path
         return fail(ErrorCode::Format, "{} is not an annotation JSON file: {}", mne::utf8_from_path(path), parseError.error_string());
     }
 
-    FiffAnnotations annot;
+    Annotations annot;
     for (const mne::JsonValue& entry : doc.object().value("annotations").to_array()) {
         const mne::JsonObject& obj = entry.to_object();
-        annot.m_annotations.push_back({obj.value("onset").to_double(0.0),
-                                       obj.value("duration").to_double(0.0),
-                                       obj.value("description").to_std_string(),
-                                       names_from_json(obj.value("channel_names").to_array()),
-                                       obj.value("comment").to_std_string(),
-                                       extras_from_json(obj.value("extras").to_object())});
+        annot.push_back({obj.value("onset").to_double(0.0),
+                         obj.value("duration").to_double(0.0),
+                         obj.value("description").to_std_string(),
+                         names_from_json(obj.value("channel_names").to_array()),
+                         obj.value("comment").to_std_string(),
+                         extras_from_json(obj.value("extras").to_object())});
     }
     return annot;
 }
 
 //=============================================================================================================
 
-Expected<void> FiffAnnotations::write_json(const std::filesystem::path& path) const
+Expected<void> mne::write_annotations_json(const std::filesystem::path& path, const Annotations& annotations)
 {
     mne::JsonArray arr;
-    arr.reserve(m_annotations.size());
-    for (const FiffAnnotation& a : m_annotations) {
+    arr.reserve(annotations.size());
+    for (const Annotation& a : annotations) {
         arr.push_back(mne::JsonObject{{"onset", a.onset},
                                       {"duration", a.duration},
                                       {"description", a.description},
@@ -243,13 +176,13 @@ Expected<void> FiffAnnotations::write_json(const std::filesystem::path& path) co
 
 //=============================================================================================================
 
-Expected<FiffAnnotations> FiffAnnotations::read_csv(const std::filesystem::path& path)
+Expected<Annotations> mne::read_annotations_csv(const std::filesystem::path& path)
 {
     const Expected<std::string> bytes = mne::read_text_file(path);
     if (!bytes) {
         return std::unexpected(bytes.error());
     }
-    FiffAnnotations annot;
+    Annotations annot;
     const mne::StringList lines = mne::split(*bytes, '\n');
     for (std::size_t i = 1; i < lines.size(); ++i) {
         const std::string_view line = mne::trimmed(lines[i]);
@@ -270,11 +203,11 @@ Expected<FiffAnnotations> FiffAnnotations::read_csv(const std::filesystem::path&
 
 //=============================================================================================================
 
-Expected<void> FiffAnnotations::write_csv(const std::filesystem::path& path) const
+Expected<void> mne::write_annotations_csv(const std::filesystem::path& path, const Annotations& annotations)
 {
     // std::format writes the shortest text that reads back to the same double
     std::string text = "onset,duration,description\n";
-    for (const FiffAnnotation& a : m_annotations) {
+    for (const Annotation& a : annotations) {
         std::format_to(std::back_inserter(text), "{},{},{}\n", a.onset, a.duration, a.description);
     }
     return mne::write_text_file(path, text);
@@ -282,24 +215,24 @@ Expected<void> FiffAnnotations::write_csv(const std::filesystem::path& path) con
 
 //=============================================================================================================
 
-Expected<FiffAnnotations> FiffAnnotations::read(const std::filesystem::path& path)
+Expected<Annotations> mne::read_annotations(const std::filesystem::path& path)
 {
     const std::string extension = lowerExtension(path);
     if (extension == ".json") {
-        return read_json(path);
+        return read_annotations_json(path);
     }
     if (extension == ".csv") {
-        return read_csv(path);
+        return read_annotations_csv(path);
     }
-    if (Expected<FiffAnnotations> json = read_json(path); json || json.error().code == ErrorCode::Io) {
+    if (Expected<Annotations> json = read_annotations_json(path); json || json.error().code == ErrorCode::Io) {
         return json;
     }
-    return read_csv(path);
+    return read_annotations_csv(path);
 }
 
 //=============================================================================================================
 
-Expected<void> FiffAnnotations::write(const std::filesystem::path& path) const
+Expected<void> mne::write_annotations(const std::filesystem::path& path, const Annotations& annotations)
 {
-    return lowerExtension(path) == ".csv" ? write_csv(path) : write_json(path);
+    return lowerExtension(path) == ".csv" ? write_annotations_csv(path, annotations) : write_annotations_json(path, annotations);
 }

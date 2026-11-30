@@ -122,7 +122,7 @@ add_subdirectory(test_fs)
 add_subdirectory(test_sensorSet)
 add_subdirectory(test_signalModel)
 
-add_subdirectory(test_fiff_annotation_event_utils)
+add_subdirectory(test_core_annotation_event_utils)
 
 add_subdirectory(test_api_registry)
 
@@ -304,7 +304,7 @@ add_subdirectory(test_mne_inv_coverage)
 # v2.2.0 new library tests
 add_subdirectory(test_pybridge_python_runner)
 add_subdirectory(test_mna_io)
-add_subdirectory(test_fiff_annotations)
+add_subdirectory(test_core_annotations)
 add_subdirectory(test_dsp_multitaper)
 add_subdirectory(test_dsp_csd)
 add_subdirectory(test_dsp_channel_derivation)

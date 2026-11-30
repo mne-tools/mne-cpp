@@ -3,14 +3,14 @@
  * SPDX-License-Identifier: BSD-3-Clause
  * Copyright (c) 2026 MNE-CPP Authors
  *
- * @file     fiff_annotation_event_utils.h
+ * @file     annotation_event_utils.h
  * @author   Christoph Dinh <christoph.dinh@mne-cpp.org>
  * @since    2.2.1
  * @date     May 2026
  * @brief    Conversion helpers between FIFF annotations and the integer stim-channel event list used by epoching / averaging.
  *
  * Two representations coexist in MNE workflows: free-text @ref
- * mne::FiffAnnotation entries (onset / duration / description) and integer
+ * mne::Annotation entries (onset / duration / description) and integer
  * (sample, prev, code) event triples extracted from a stim channel or
  * fed to @c mne.Epochs. These free functions translate between the two:
  * mapping annotation descriptions to event codes via a description→code
@@ -22,15 +22,16 @@
  * @snippet ex_fiff_api/main.cpp fiff_annotations_usage
  */
 
-#ifndef FIFF_ANNOTATION_EVENT_UTILS_H
-#define FIFF_ANNOTATION_EVENT_UTILS_H
+#ifndef CORE_ANNOTATION_EVENT_UTILS_H
+#define CORE_ANNOTATION_EVENT_UTILS_H
 
 //=============================================================================================================
 // INCLUDES
 //=============================================================================================================
 
-#include "fiff_global.h"
-#include "fiff_annotations.h"
+#include "core_global.h"
+#include <mne/base/string_utils.h>
+#include "annotations.h"
 
 //=============================================================================================================
 // EIGEN INCLUDES
@@ -67,10 +68,10 @@ namespace mne
  *
  * @return One annotation per event; none if @p sfreq is not positive.
  */
-FIFFSHARED_EXPORT FiffAnnotations annotations_from_events(const Eigen::MatrixXi& events,
-                                                          double sfreq,
-                                                          const std::map<int, std::string>& event_desc = {},
-                                                          int first_sample = 0);
+CORESHARED_EXPORT Annotations annotations_from_events(const Eigen::MatrixXi& events,
+                                                      double sfreq,
+                                                      const std::map<int, std::string>& event_desc = {},
+                                                      int first_sample = 0);
 
 //=============================================================================================================
 /**
@@ -86,7 +87,7 @@ FIFFSHARED_EXPORT FiffAnnotations annotations_from_events(const Eigen::MatrixXi&
  *
  * @return One event row per annotation; none if @p sfreq is not positive.
  */
-FIFFSHARED_EXPORT Eigen::MatrixXi events_from_annotations(const FiffAnnotations& annotations,
+CORESHARED_EXPORT Eigen::MatrixXi events_from_annotations(const Annotations& annotations,
                                                           double sfreq,
                                                           const std::map<std::string, int, std::less<>>& event_id = {},
                                                           int first_sample = 0);
@@ -99,8 +100,8 @@ FIFFSHARED_EXPORT Eigen::MatrixXi events_from_annotations(const FiffAnnotations&
  *
  * @return The number of annotations with each description.
  */
-FIFFSHARED_EXPORT std::map<std::string, int, std::less<>> count_annotations(const FiffAnnotations& annotations);
+CORESHARED_EXPORT std::map<std::string, int, std::less<>> count_annotations(const Annotations& annotations);
 
 } // namespace mne
 
-#endif // FIFF_ANNOTATION_EVENT_UTILS_H
+#endif // CORE_ANNOTATION_EVENT_UTILS_H

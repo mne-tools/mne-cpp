@@ -21,8 +21,8 @@
 //=============================================================================================================
 
 #include <mne/fiff/fiff.h>
-#include <mne/fiff/fiff_annotation_event_utils.h>
-#include <mne/fiff/fiff_annotations.h>
+#include <mne/core/annotation_event_utils.h>
+#include <mne/core/annotations.h>
 #include <mne/core/channel_info.h>
 #include <mne/fiff/fiff_constants.h>
 #include <mne/core/transform.h>
@@ -52,6 +52,7 @@
 #include <mne/viz/figures/font_library.h>
 #include <mne/viz/figures/font_text_metrics.h>
 #include <mne/fiff/fiff_trans_io.h>
+#include <mne/fiff/fiff_annotations_io.h>
 
 //=============================================================================================================
 // QT INCLUDES
@@ -322,16 +323,16 @@ int main(int argc, char* argv[])
 
     //! [fiff_annotations_usage]
     MatrixXi firstThree = events.events.topRows(3);
-    FiffAnnotations annotations = annotations_from_events(firstThree, info.sfreq, {{1, "auditory/left"}, {2, "auditory/right"}}, raw.first_samp);
+    Annotations annotations = annotations_from_events(firstThree, info.sfreq, {{1, "auditory/left"}, {2, "auditory/right"}}, raw.first_samp);
     annotations.append(0.5, 1.0, "BAD_blink"); // onset s, duration s, description
     const std::filesystem::path csv = tmp.filePath("annot.csv").toStdString();
-    const bool annotationsWritten = annotations.write(csv).has_value();
-    const FiffAnnotations annotationsBack = FiffAnnotations::read(csv).value(); // value() throws mne::Error
+    const bool annotationsWritten = write_annotations(csv, annotations).has_value();
+    const Annotations annotationsBack = read_annotations(csv).value(); // value() throws mne::Error
     const MatrixXi eventsAgain = events_from_annotations(annotationsBack.select("auditory"), info.sfreq, {{"auditory/left", 1}, {"auditory/right", 2}}, raw.first_samp);
     //! [fiff_annotations_usage]
     // Event 13988 (code 2) is (13988 - 12900) / 300.307 s = 3.6230 s after the first sample; code 3 has no description and stays "3"; the CSV keeps onsets to well within half a sample
     ok &= expect(annotationsWritten && annotationsBack.size() == 4 && std::fabs(annotationsBack.select("auditory/right")[0].onset - (13988 - 12900) / info.sfreq) < 0.5 / info.sfreq && eventsAgain.rows() == 2 && eventsAgain(0, 0) == 13988 && eventsAgain(1, 0) == 14385 && eventsAgain(1, 2) == 1 && annotationsBack.select("3").size() == 1,
-                 "FiffAnnotations: events become onsets in seconds and back, with descriptions as codes");
+                 "Annotations: events become onsets in seconds and back, with descriptions as codes");
 
     //! [fiff_evoked_set_usage]
     FiffEvokedSet evokedSet((dir + "/sample_audvis-ave.fif").toStdU16String()); // all conditions of an -ave.fif file

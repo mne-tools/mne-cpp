@@ -93,7 +93,7 @@ class ChannelInfo;
 class ChannelPosition;
 class Transform;
 class DigitizerData;
-class FiffAnnotations;
+class Annotations;
 struct DeviceInfo;
 
 //=============================================================================================================
@@ -331,7 +331,7 @@ public:
      *
      * @return false if there is no annotations block.
      */
-    bool read_annotations(const std::shared_ptr<FiffDirNode>& p_Node, FiffAnnotations& annotations, fiff_int_t origTime[2]);
+    bool read_annotations(const std::shared_ptr<FiffDirNode>& p_Node, Annotations& annotations, fiff_int_t origTime[2]);
 
     //=========================================================================================================
     /**
@@ -343,7 +343,7 @@ public:
      *
      * @return The position of the block start.
      */
-    fiff_long_t write_annotations(const FiffAnnotations& annotations, const fiff_int_t* origTime = nullptr);
+    fiff_long_t write_annotations(const Annotations& annotations, const fiff_int_t* origTime = nullptr);
 
     //=========================================================================================================
     /**

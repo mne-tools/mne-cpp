@@ -13,7 +13,7 @@
 #ifndef FIFF_ANNOTATIONS_JSON_H
 #define FIFF_ANNOTATIONS_JSON_H
 
-#include "fiff_annotations.h"
+#include <mne/core/annotations.h>
 
 #include <mne/base/json.h>
 
@@ -42,14 +42,14 @@ std::vector<std::string> names_from_json(const mne::JsonArray& array);
  *
  * @return The extras as a JSON object.
  */
-mne::JsonObject extras_to_json(const FiffAnnotation::Extras& extras);
+mne::JsonObject extras_to_json(const Annotation::Extras& extras);
 
 /**
  * @param[in] object   A JSON object.
  *
  * @return Its values as extras; values other than null, bool, number or string are skipped.
  */
-FiffAnnotation::Extras extras_from_json(const mne::JsonObject& object);
+Annotation::Extras extras_from_json(const mne::JsonObject& object);
 
 } // namespace mne
 

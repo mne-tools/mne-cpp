@@ -24,11 +24,12 @@
 #include <mne/acq/acq_stream.h>
 #include <mne/acq/fiff/acq_fiff.h>
 #include <mne/acq/fiff/acq_recorder.h>
-#include <mne/fiff/fiff_annotations.h>
+#include <mne/core/annotations.h>
 #include <mne/fiff/fiff_constants.h>
 #include <mne/fiff/fiff_file.h>
 #include <mne/fiff/fiff_raw_data.h>
 #include <mne/fiff/fiff_stream.h>
+#include <mne/fiff/fiff_annotations_io.h>
 #if !defined(_WIN32)
 #include <csignal>
 #include <sys/resource.h>
@@ -719,7 +720,7 @@ void TestAcqRecorder::recordsNativeFormats()
     }
     FiffStream stream(path.toStdU16String());
     QVERIFY(stream.open());
-    FiffAnnotations annotations;
+    Annotations annotations;
     fiff_int_t origTime[2] = {0, 0};
     QVERIFY(stream.read_annotations(stream.dirtree(), annotations, origTime));
     QCOMPARE(origTime[0], raw.info.meas_date[0]);
@@ -766,7 +767,7 @@ void TestAcqRecorder::recordsLostSamplesAsSkips()
     QCOMPARE(data.cols(), static_cast<Eigen::Index>(samples));
     FiffStream stream(path.toStdU16String());
     QVERIFY(stream.open());
-    FiffAnnotations annotations;
+    Annotations annotations;
     fiff_int_t origTime[2] = {0, 0};
     QVERIFY(stream.read_annotations(stream.dirtree(), annotations, origTime));
     std::vector<bool> skipped(samples, false);

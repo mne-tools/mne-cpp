@@ -30,7 +30,7 @@
 
 #include "fiff_stream.h"
 
-#include "fiff_annotations.h"
+#include <mne/core/annotations.h>
 #include "fiff_annotations_json.h"
 #include "fiff_tag.h"
 #include "fiff_dir_node.h"
@@ -519,7 +519,7 @@ void FiffStream::write_bad_channels(const StringList& bads)
 
 //=============================================================================================================
 
-bool FiffStream::read_annotations(const std::shared_ptr<FiffDirNode>& p_Node, FiffAnnotations& annotations, fiff_int_t origTime[2])
+bool FiffStream::read_annotations(const std::shared_ptr<FiffDirNode>& p_Node, Annotations& annotations, fiff_int_t origTime[2])
 {
     annotations.clear();
     origTime[0] = -1;
@@ -590,7 +590,7 @@ bool FiffStream::read_annotations(const std::shared_ptr<FiffDirNode>& p_Node, Fi
 
 //=============================================================================================================
 
-fiff_long_t FiffStream::write_annotations(const FiffAnnotations& annotations, const fiff_int_t* origTime)
+fiff_long_t FiffStream::write_annotations(const Annotations& annotations, const fiff_int_t* origTime)
 {
     const fiff_long_t pos = start_block(FIFFB_MNE_ANNOTATIONS);
     const auto count = static_cast<fiff_int_t>(annotations.size());
@@ -603,7 +603,7 @@ fiff_long_t FiffStream::write_annotations(const FiffAnnotations& annotations, co
     extras.reserve(annotations.size());
     bool anyChannels = false;
     bool anyExtras = false;
-    for (const FiffAnnotation& annotation : annotations) {
+    for (const Annotation& annotation : annotations) {
         if (!onsets.empty()) {
             descriptions += ':';
         }

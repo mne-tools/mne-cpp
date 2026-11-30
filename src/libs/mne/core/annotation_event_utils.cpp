@@ -3,11 +3,11 @@
  * SPDX-License-Identifier: BSD-3-Clause
  * Copyright (c) 2026 MNE-CPP Authors
  *
- * @file     fiff_annotation_event_utils.cpp
+ * @file     annotation_event_utils.cpp
  * @author   Christoph Dinh <christoph.dinh@mne-cpp.org>
  * @since    2.2.1
  * @date     May 2026
- * @brief    Implementation of the annotation ↔ event conversion helpers declared in @ref fiff_annotation_event_utils.h.
+ * @brief    Implementation of the annotation ↔ event conversion helpers declared in @ref annotation_event_utils.h.
  *
  * Mirrors @c mne.events_from_annotations / @c mne.annotations_from_events
  * in MNE-Python.
@@ -17,7 +17,7 @@
 // INCLUDES
 //=============================================================================================================
 
-#include "fiff_annotation_event_utils.h"
+#include "annotation_event_utils.h"
 
 #include <mne/base/log.h>
 #include <mne/base/string_utils.h>
@@ -39,12 +39,12 @@ using namespace Eigen;
 // DEFINE FUNCTIONS
 //=============================================================================================================
 
-FiffAnnotations mne::annotations_from_events(const MatrixXi& events,
-                                             double sfreq,
-                                             const std::map<int, std::string>& event_desc,
-                                             int first_sample)
+Annotations mne::annotations_from_events(const MatrixXi& events,
+                                         double sfreq,
+                                         const std::map<int, std::string>& event_desc,
+                                         int first_sample)
 {
-    FiffAnnotations annotations;
+    Annotations annotations;
     if (events.rows() == 0 || events.cols() < 3) {
         return annotations;
     }
@@ -62,7 +62,7 @@ FiffAnnotations mne::annotations_from_events(const MatrixXi& events,
 
 //=============================================================================================================
 
-MatrixXi mne::events_from_annotations(const FiffAnnotations& annotations,
+MatrixXi mne::events_from_annotations(const Annotations& annotations,
                                       double sfreq,
                                       const std::map<std::string, int, std::less<>>& event_id,
                                       int first_sample)
@@ -76,7 +76,7 @@ MatrixXi mne::events_from_annotations(const FiffAnnotations& annotations,
     }
     MatrixXi result(static_cast<Index>(annotations.size()), 3);
     Index row = 0;
-    for (const FiffAnnotation& a : annotations) {
+    for (const Annotation& a : annotations) {
         const auto id = event_id.find(a.description);
         result(row, 0) = static_cast<int>(std::round(a.onset * sfreq)) + first_sample;
         result(row, 1) = 0;
@@ -88,10 +88,10 @@ MatrixXi mne::events_from_annotations(const FiffAnnotations& annotations,
 
 //=============================================================================================================
 
-std::map<std::string, int, std::less<>> mne::count_annotations(const FiffAnnotations& annotations)
+std::map<std::string, int, std::less<>> mne::count_annotations(const Annotations& annotations)
 {
     std::map<std::string, int, std::less<>> counts;
-    for (const FiffAnnotation& a : annotations) {
+    for (const Annotation& a : annotations) {
         ++counts[a.description];
     }
     return counts;

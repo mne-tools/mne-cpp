@@ -21,6 +21,8 @@
 // INCLUDES
 //=============================================================================================================
 
+#include "annotation_event_utils.h"
+#include "annotations.h"
 #include "channel_info.h"
 #include "channel_name.h"
 #include "channel_position.h"

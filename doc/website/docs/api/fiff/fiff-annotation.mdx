@@ -1,18 +1,18 @@
 ---
 id: fiff-annotation
-title: "mne::FiffAnnotation"
-sidebar_label: FiffAnnotation
+title: "mne::Annotation"
+sidebar_label: Annotation
 sidebar_position: 35
 ---
 
-# FiffAnnotation
+# Annotation
 
-**Namespace:** `mne` &nbsp;·&nbsp; **Library:** FIFF Library &nbsp;·&nbsp; **Source:** [`fiff/fiff_annotations.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/fiff/fiff_annotations.h)
+**Namespace:** `mne` &nbsp;·&nbsp; **Library:** FIFF Library &nbsp;·&nbsp; **Source:** [`core/annotations.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/core/annotations.h)
 
-`#include <mne/fiff/fiff_annotations.h>`
+`#include <mne/core/annotations.h>`
 
 ```cpp
-struct mne::FiffAnnotation
+struct mne::Annotation
 ```
 
 One FIFF / MNE annotation: onset (s), duration (s) and description string.
@@ -21,11 +21,11 @@ Field-for-field counterpart of one row of `mne.Annotations` in MNE-Python. Onset
 
 ```cpp title="src/examples/ex_fiff_api/main.cpp"
 MatrixXi firstThree = events.events.topRows(3);
-FiffAnnotations annotations = annotations_from_events(firstThree, info.sfreq, {{1, "auditory/left"}, {2, "auditory/right"}}, raw.first_samp);
+Annotations annotations = annotations_from_events(firstThree, info.sfreq, {{1, "auditory/left"}, {2, "auditory/right"}}, raw.first_samp);
 annotations.append(0.5, 1.0, "BAD_blink"); // onset s, duration s, description
 const std::filesystem::path csv = tmp.filePath("annot.csv").toStdString();
 const bool annotationsWritten = annotations.write(csv).has_value();
-const FiffAnnotations annotationsBack = FiffAnnotations::read(csv).value(); // value() throws mne::Error
+const Annotations annotationsBack = read_annotations(csv).value(); // value() throws mne::Error
 const MatrixXi eventsAgain = events_from_annotations(annotationsBack.select("auditory"), info.sfreq, {{"auditory/left", 1}, {"auditory/right", 2}}, raw.first_samp);
 ```
 
@@ -55,7 +55,7 @@ const MatrixXi eventsAgain = events_from_annotations(annotationsBack.select("aud
 Artifact detection and repair with the dsp library on a recording with planted defects.
 
 ````cpp title="src/examples/ex_dsp_artifacts/main.cpp, line 383"
-for (const FiffAnnotation& span : flatSpans) {
+for (const Annotation& span : flatSpans) {
     const int first = static_cast<int>(std::lround(span.onset * kSFreq));
     spans.push_back({first, first + static_cast<int>(std::lround(span.duration * kSFreq)), viz::Color{230, 120, 0}, span.description});
 }

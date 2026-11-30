@@ -10,7 +10,7 @@
  * @brief    Continuous-data annotation of muscle and amplitude artefacts.
  *
  * The detectors in this header scan continuous MEG / EEG data and emit
- * @ref mne::FiffAnnotation intervals marking time segments that
+ * @ref mne::Annotation intervals marking time segments that
  * should be excluded from downstream averaging, ICA fitting or PSD
  * estimation. @c annotateMusclZscore band-pass filters the signal in
  * the 110–140 Hz range (typical EMG band), z-scores the Hilbert envelope
@@ -37,7 +37,7 @@
 //=============================================================================================================
 
 #include "dsp_global.h"
-#include <mne/fiff/fiff_annotations.h>
+#include <mne/core/annotations.h>
 
 //=============================================================================================================
 // EIGEN INCLUDES
@@ -115,9 +115,9 @@ struct DSPSHARED_EXPORT AnnotateAmplitudeParams
  * @param[in] sfreq   Sampling frequency in Hz.
  * @param[in] params  Detection parameters.
  * @param[out] scores If not null, receives the smoothed score per sample (mne's scores_muscle).
- * @return FiffAnnotations with "BAD_muscle" entries.
+ * @return Annotations with "BAD_muscle" entries.
  */
-DSPSHARED_EXPORT mne::FiffAnnotations annotateMusclZscore(
+DSPSHARED_EXPORT mne::Annotations annotateMusclZscore(
     const Eigen::MatrixXd& data,
     const mne::Info& info,
     double sfreq,
@@ -142,7 +142,7 @@ DSPSHARED_EXPORT mne::FiffAnnotations annotateMusclZscore(
  * @param[out] bads    If not null, receives the channels annotated for too long, in channel order.
  * @return "BAD_flat" and "BAD_peak" annotations.
  */
-DSPSHARED_EXPORT mne::FiffAnnotations annotateAmplitude(
+DSPSHARED_EXPORT mne::Annotations annotateAmplitude(
     const Eigen::MatrixXd& data,
     const mne::Info& info,
     double sfreq,

@@ -1,35 +1,35 @@
 ---
 id: fiff-annotations
-title: "mne::FiffAnnotations"
-sidebar_label: FiffAnnotations
+title: "mne::Annotations"
+sidebar_label: Annotations
 sidebar_position: 9
 ---
 
-# FiffAnnotations
+# Annotations
 
-**Namespace:** `mne` &nbsp;·&nbsp; **Library:** FIFF Library &nbsp;·&nbsp; **Source:** [`fiff/fiff_annotations.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/fiff/fiff_annotations.h)
+**Namespace:** `mne` &nbsp;·&nbsp; **Library:** FIFF Library &nbsp;·&nbsp; **Source:** [`core/annotations.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/core/annotations.h)
 
 :::info[Python equivalent]
 `mne.Annotations` in MNE-Python.
 :::
 
-`#include <mne/fiff/fiff_annotations.h>`
+`#include <mne/core/annotations.h>`
 
 ```cpp
-class mne::FiffAnnotations
+class mne::Annotations
 ```
 
-Container for [`FiffAnnotation`](/docs/api/fiff/fiff-annotation) entries with FIFF, JSON and CSV serializers.
+Container for [`Annotation`](/docs/api/fiff/fiff-annotation) entries with FIFF, JSON and CSV serializers.
 
 Read and written under `FIFFB_MNE_ANNOTATIONS` by `FiffStream::read_annotations()` and `FiffStream::write_annotations()`, so the annotation list travels with the FIFF file. The JSON and CSV files let the same annotations be consumed by BIDS sidecars and by external scoring tools that do not understand FIFF.
 
 ```cpp title="src/examples/ex_fiff_api/main.cpp"
 MatrixXi firstThree = events.events.topRows(3);
-FiffAnnotations annotations = annotations_from_events(firstThree, info.sfreq, {{1, "auditory/left"}, {2, "auditory/right"}}, raw.first_samp);
+Annotations annotations = annotations_from_events(firstThree, info.sfreq, {{1, "auditory/left"}, {2, "auditory/right"}}, raw.first_samp);
 annotations.append(0.5, 1.0, "BAD_blink"); // onset s, duration s, description
 const std::filesystem::path csv = tmp.filePath("annot.csv").toStdString();
 const bool annotationsWritten = annotations.write(csv).has_value();
-const FiffAnnotations annotationsBack = FiffAnnotations::read(csv).value(); // value() throws mne::Error
+const Annotations annotationsBack = read_annotations(csv).value(); // value() throws mne::Error
 const MatrixXi eventsAgain = events_from_annotations(annotationsBack.select("auditory"), info.sfreq, {{"auditory/left", 1}, {"auditory/right", 2}}, raw.first_samp);
 ```
 
@@ -62,7 +62,7 @@ const MatrixXi eventsAgain = events_from_annotations(annotationsBack.select("aud
 
 **Returns:**
 
-- *const [FiffAnnotation](/docs/api/fiff/fiff-annotation) &* — Annotation `index`.
+- *const [Annotation](/docs/api/fiff/fiff-annotation) &* — Annotation `index`.
 
 ---
 
@@ -75,7 +75,7 @@ const MatrixXi eventsAgain = events_from_annotations(annotationsBack.select("aud
 
 **Returns:**
 
-- *[FiffAnnotation](/docs/api/fiff/fiff-annotation) &* — Annotation `index`.
+- *[Annotation](/docs/api/fiff/fiff-annotation) &* — Annotation `index`.
 
 ---
 
@@ -117,7 +117,7 @@ Appends an annotation.
 
 **Parameters:**
 
-- **annotation** : *[FiffAnnotation](/docs/api/fiff/fiff-annotation)*
+- **annotation** : *[Annotation](/docs/api/fiff/fiff-annotation)*
   The annotation.
 
 ---
@@ -228,7 +228,7 @@ Removes all annotations.
 
 **Returns:**
 
-- *[FiffAnnotations](/docs/api/fiff/fiff-annotations)* — The annotations whose description starts with `prefix`.
+- *[Annotations](/docs/api/fiff/fiff-annotations)* — The annotations whose description starts with `prefix`.
 
 ---
 
@@ -241,7 +241,7 @@ Removes all annotations.
 
 **Returns:**
 
-- *[FiffAnnotations](/docs/api/fiff/fiff-annotations)* — The annotations that apply to `ch_name`, including those that apply to all channels.
+- *[Annotations](/docs/api/fiff/fiff-annotations)* — The annotations that apply to `ch_name`, including those that apply to all channels.
 
 ---
 
@@ -257,7 +257,7 @@ Removes all annotations.
 
 **Returns:**
 
-- *[FiffAnnotations](/docs/api/fiff/fiff-annotations)* — The annotations overlapping [tmin, tmax], clipped to it, like mne.Annotations.crop.
+- *[Annotations](/docs/api/fiff/fiff-annotations)* — The annotations overlapping [tmin, tmax], clipped to it, like mne.Annotations.crop.
 
 ---
 
@@ -319,7 +319,7 @@ Reads annotations from a JSON file (\{"annotations": [\{"onset", "duration", "de
 
 **Returns:**
 
-- *[Expected](/docs/api/base/expected)&lt; [FiffAnnotations](/docs/api/fiff/fiff-annotations) &gt;* — The annotations, or why the file cannot be read (Io or Format).
+- *[Expected](/docs/api/base/expected)&lt; [Annotations](/docs/api/fiff/fiff-annotations) &gt;* — The annotations, or why the file cannot be read (Io or Format).
 
 ---
 
@@ -334,7 +334,7 @@ Reads annotations from a CSV file ("onset,duration,description" after a header r
 
 **Returns:**
 
-- *[Expected](/docs/api/base/expected)&lt; [FiffAnnotations](/docs/api/fiff/fiff-annotations) &gt;* — The annotations, or why the file cannot be read (Io).
+- *[Expected](/docs/api/base/expected)&lt; [Annotations](/docs/api/fiff/fiff-annotations) &gt;* — The annotations, or why the file cannot be read (Io).
 
 ---
 
@@ -349,7 +349,7 @@ Reads annotations from a .json or .csv file; other extensions are tried as JSON,
 
 **Returns:**
 
-- *[Expected](/docs/api/base/expected)&lt; [FiffAnnotations](/docs/api/fiff/fiff-annotations) &gt;* — The annotations, or why the file cannot be read.
+- *[Expected](/docs/api/base/expected)&lt; [Annotations](/docs/api/fiff/fiff-annotations) &gt;* — The annotations, or why the file cannot be read.
 
 ---
 
@@ -368,15 +368,15 @@ FIFF library: measurement info, channels, digitizer, transforms, projectors, cov
 
 ````cpp title="src/examples/ex_fiff_api/main.cpp, line 323"
 MatrixXi firstThree = events.events.topRows(3);
-FiffAnnotations annotations = annotations_from_events(firstThree, info.sfreq, {{1, "auditory/left"}, {2, "auditory/right"}}, raw.first_samp);
+Annotations annotations = annotations_from_events(firstThree, info.sfreq, {{1, "auditory/left"}, {2, "auditory/right"}}, raw.first_samp);
 annotations.append(0.5, 1.0, "BAD_blink"); // onset s, duration s, description
 const std::filesystem::path csv = tmp.filePath("annot.csv").toStdString();
 const bool annotationsWritten = annotations.write(csv).has_value();
-const FiffAnnotations annotationsBack = FiffAnnotations::read(csv).value(); // value() throws mne::Error
+const Annotations annotationsBack = read_annotations(csv).value(); // value() throws mne::Error
 const MatrixXi eventsAgain = events_from_annotations(annotationsBack.select("auditory"), info.sfreq, {{"auditory/left", 1}, {"auditory/right", 2}}, raw.first_samp);
 // Event 13988 (code 2) is (13988 - 12900) / 300.307 s = 3.6230 s after the first sample; code 3 has no description and stays "3"; the CSV keeps onsets to well within half a sample
 ok &= expect(annotationsWritten && annotationsBack.size() == 4 && std::fabs(annotationsBack.select("auditory/right")[0].onset - (13988 - 12900) / info.sfreq) < 0.5 / info.sfreq && eventsAgain.rows() == 2 && eventsAgain(0, 0) == 13988 && eventsAgain(1, 0) == 14385 && eventsAgain(1, 2) == 1 && annotationsBack.select("3").size() == 1,
-             "FiffAnnotations: events become onsets in seconds and back, with descriptions as codes");
+             "Annotations: events become onsets in seconds and back, with descriptions as codes");
 ````
 
 ### [ex_dsp_artifacts](../../examples/viz/ex_dsp_artifacts.mdx)
@@ -387,7 +387,7 @@ Artifact detection and repair with the dsp library on a recording with planted d
 AnnotateAmplitudeParams amplitude;
 amplitude.flat = 1e-12; // consecutive samples within 1 pV of each other
 StringList flatChannels;
-const FiffAnnotations flatSpans = annotateAmplitude(loose, info, kSFreq, amplitude, &flatChannels);
+const Annotations flatSpans = annotateAmplitude(loose, info, kSFreq, amplitude, &flatChannels);
 ok &= expect(flatSpans.size() == 1 && flatSpans[0].description == "BAD_flat" && std::abs(flatSpans[0].onset - 1.0) < 1e-12 && flatChannels == StringList{"EEG2"},
              std::format("annotateAmplitude: {} flat span(s), bad {}", flatSpans.size(), mne::join(flatChannels, ", ")));
 ````

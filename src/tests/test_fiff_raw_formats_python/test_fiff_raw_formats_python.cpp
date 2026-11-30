@@ -20,7 +20,7 @@
 // INCLUDES
 //=============================================================================================================
 
-#include <mne/fiff/fiff_annotations.h>
+#include <mne/core/annotations.h>
 #include <mne/fiff/fiff_raw_data.h>
 #include <mne/fiff/fiff_stream.h>
 #include <mne/mne/mne.h>
@@ -31,6 +31,7 @@
 #include <mne/mne/mne_proj_op.h>
 #include <mne/mne/mne_raw_info.h>
 #include <mne/mne/mne_sss_data.h>
+#include <mne/fiff/fiff_annotations_io.h>
 
 //=============================================================================================================
 // QT INCLUDES
@@ -227,7 +228,7 @@ void TestFiffRawFormatsPython::readsAcquisitionSkip()
     // The bad_acq_skip annotation as mne.annotations._read_annotations_fif returns it (no orig_time).
     FiffStream stream(QString(fixture("skip")).toStdU16String());
     QVERIFY(stream.open());
-    FiffAnnotations annotations;
+    Annotations annotations;
     fiff_int_t origTime[2] = {0, 0};
     QVERIFY(stream.read_annotations(stream.dirtree(), annotations, origTime));
     QCOMPARE(origTime[0], -1);

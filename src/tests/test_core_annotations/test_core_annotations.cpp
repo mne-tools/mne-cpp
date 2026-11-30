@@ -3,18 +3,19 @@
  * SPDX-License-Identifier: BSD-3-Clause
  * Copyright (c) 2026 MNE-CPP Authors
  *
- * @file     test_fiff_annotations.cpp
+ * @file     test_core_annotations.cpp
  * @author   Christoph Dinh <christoph.dinh@mne-cpp.org>
  * @since    2.2.0
  * @date     April, 2026
- * @brief    Tests for FiffAnnotations class.
+ * @brief    Tests for Annotations class.
  */
 
 //=============================================================================================================
 // INCLUDES
 //=============================================================================================================
 
-#include <mne/fiff/fiff_annotations.h>
+#include <mne/core/annotations.h>
+#include <mne/fiff/fiff_annotations_io.h>
 
 //=============================================================================================================
 // QT INCLUDES
@@ -42,11 +43,11 @@ using namespace mne;
 
 //=============================================================================================================
 /**
- * DECLARE CLASS TestFiffAnnotations
+ * DECLARE CLASS TestCoreAnnotations
  *
- * @brief The TestFiffAnnotations class provides tests for FiffAnnotations.
+ * @brief The TestCoreAnnotations class provides tests for Annotations.
  */
-class TestFiffAnnotations : public QObject
+class TestCoreAnnotations : public QObject
 {
     Q_OBJECT
 
@@ -100,26 +101,26 @@ private:
 
 //=============================================================================================================
 
-void TestFiffAnnotations::initTestCase()
+void TestCoreAnnotations::initTestCase()
 {
     QVERIFY(m_tempDir.isValid());
 }
 
 //=============================================================================================================
 
-void TestFiffAnnotations::testDefaultConstruction()
+void TestCoreAnnotations::testDefaultConstruction()
 {
-    FiffAnnotations annot;
+    Annotations annot;
     QCOMPARE(annot.size(), std::size_t{0});
     QVERIFY(annot.empty());
 }
 
 //=============================================================================================================
 
-void TestFiffAnnotations::testAppendAndSize()
+void TestCoreAnnotations::testAppendAndSize()
 {
-    FiffAnnotations annot;
-    FiffAnnotation entry;
+    Annotations annot;
+    Annotation entry;
     entry.onset = 1.0;
     entry.duration = 0.5;
     entry.description = "stimulus/1";
@@ -133,9 +134,9 @@ void TestFiffAnnotations::testAppendAndSize()
 
 //=============================================================================================================
 
-void TestFiffAnnotations::testAppendConvenience()
+void TestCoreAnnotations::testAppendConvenience()
 {
-    FiffAnnotations annot;
+    Annotations annot;
     annot.append(2.5, 1.0, "response/1", {"MEG 0111"});
     annot[0].comment = "good response";
 
@@ -149,13 +150,13 @@ void TestFiffAnnotations::testAppendConvenience()
 
 //=============================================================================================================
 
-void TestFiffAnnotations::testOperatorIndex()
+void TestCoreAnnotations::testOperatorIndex()
 {
-    FiffAnnotations annot;
+    Annotations annot;
     annot.append(0.0, 0.1, "event/1");
     annot.append(1.0, 0.2, "event/2");
 
-    const FiffAnnotation& first = annot[0];
+    const Annotation& first = annot[0];
     QCOMPARE(first.description, std::string("event/1"));
 
     // Mutable access
@@ -165,9 +166,9 @@ void TestFiffAnnotations::testOperatorIndex()
 
 //=============================================================================================================
 
-void TestFiffAnnotations::testRemove()
+void TestCoreAnnotations::testRemove()
 {
-    FiffAnnotations annot;
+    Annotations annot;
     annot.append(0.0, 0.1, "a");
     annot.append(1.0, 0.2, "b");
     annot.append(2.0, 0.3, "c");
@@ -180,9 +181,9 @@ void TestFiffAnnotations::testRemove()
 
 //=============================================================================================================
 
-void TestFiffAnnotations::testClear()
+void TestCoreAnnotations::testClear()
 {
-    FiffAnnotations annot;
+    Annotations annot;
     annot.append(0.0, 0.1, "a");
     annot.append(1.0, 0.2, "b");
     annot.clear();
@@ -193,9 +194,9 @@ void TestFiffAnnotations::testClear()
 
 //=============================================================================================================
 
-void TestFiffAnnotations::testIsEmpty()
+void TestCoreAnnotations::testIsEmpty()
 {
-    FiffAnnotations annot;
+    Annotations annot;
     QVERIFY(annot.empty());
     annot.append(0.0, 0.1, "x");
     QVERIFY(!annot.empty());
@@ -203,9 +204,9 @@ void TestFiffAnnotations::testIsEmpty()
 
 //=============================================================================================================
 
-void TestFiffAnnotations::testOnsetToSample()
+void TestCoreAnnotations::testOnsetToSample()
 {
-    FiffAnnotations annot;
+    Annotations annot;
     annot.append(1.5, 0.5, "test");
 
     double sfreq = 1000.0;
@@ -216,9 +217,9 @@ void TestFiffAnnotations::testOnsetToSample()
 
 //=============================================================================================================
 
-void TestFiffAnnotations::testEndToSample()
+void TestCoreAnnotations::testEndToSample()
 {
-    FiffAnnotations annot;
+    Annotations annot;
     annot.append(1.5, 0.5, "test");
 
     double sfreq = 1000.0;
@@ -229,15 +230,15 @@ void TestFiffAnnotations::testEndToSample()
 
 //=============================================================================================================
 
-void TestFiffAnnotations::testSelectByDescription()
+void TestCoreAnnotations::testSelectByDescription()
 {
-    FiffAnnotations annot;
+    Annotations annot;
     annot.append(0.0, 0.1, "stimulus/1");
     annot.append(1.0, 0.1, "response/1");
     annot.append(2.0, 0.1, "stimulus/2");
     annot.append(3.0, 0.1, "response/2");
 
-    FiffAnnotations stimuli = annot.select("stimulus");
+    Annotations stimuli = annot.select("stimulus");
     QCOMPARE(stimuli.size(), std::size_t{2});
     QCOMPARE(stimuli[0].description, std::string("stimulus/1"));
     QCOMPARE(stimuli[1].description, std::string("stimulus/2"));
@@ -245,28 +246,28 @@ void TestFiffAnnotations::testSelectByDescription()
 
 //=============================================================================================================
 
-void TestFiffAnnotations::testSelectByChannel()
+void TestCoreAnnotations::testSelectByChannel()
 {
-    FiffAnnotations annot;
+    Annotations annot;
     annot.append(0.0, 0.1, "bad", {"MEG 0111", "MEG 0112"});
     annot.append(1.0, 0.1, "bad", {"MEG 0211"});
     annot.append(2.0, 0.1, "bad", {"MEG 0111"});
 
-    FiffAnnotations ch0111 = annot.select_by_channel("MEG 0111");
+    Annotations ch0111 = annot.select_by_channel("MEG 0111");
     QCOMPARE(ch0111.size(), std::size_t{2});
 }
 
 //=============================================================================================================
 
-void TestFiffAnnotations::testCrop()
+void TestCoreAnnotations::testCrop()
 {
-    FiffAnnotations annot;
+    Annotations annot;
     annot.append(0.5, 0.1, "a");
     annot.append(1.5, 0.1, "b");
     annot.append(2.5, 0.1, "c");
     annot.append(3.5, 0.1, "d");
 
-    FiffAnnotations cropped = annot.crop(1.0, 3.0);
+    Annotations cropped = annot.crop(1.0, 3.0);
     QCOMPARE(cropped.size(), std::size_t{2});
     QCOMPARE(cropped[0].description, std::string("b"));
     QCOMPARE(cropped[1].description, std::string("c"));
@@ -274,18 +275,18 @@ void TestFiffAnnotations::testCrop()
 
 //=============================================================================================================
 
-void TestFiffAnnotations::testWriteReadJson()
+void TestCoreAnnotations::testWriteReadJson()
 {
-    FiffAnnotations original;
+    Annotations original;
     original.append(0.0, 0.5, "event/1", {"MEG 0111"});
     original[0].comment = "comment1";
     original[0].extras = {{"hed", std::string("Sensory-event")}, {"trial", std::int64_t{3}}, {"sample", std::int64_t{9007199254740993}}, {"score", 0.25}, {"valid", true}, {"note", std::monostate{}}};
     original.append(1.0, 0.3, "event/2");
 
     const std::filesystem::path path = file("annot_test.json");
-    QVERIFY(original.write_json(path).has_value());
+    QVERIFY(write_annotations_json(path, original).has_value());
 
-    const FiffAnnotations restored = FiffAnnotations::read_json(path).value();
+    const Annotations restored = read_annotations_json(path).value();
     QCOMPARE(restored.size(), std::size_t{2});
     QCOMPARE(restored[0].onset, 0.0);
     QCOMPARE(restored[0].description, std::string("event/1"));
@@ -296,33 +297,33 @@ void TestFiffAnnotations::testWriteReadJson()
 
 //=============================================================================================================
 
-void TestFiffAnnotations::testWriteReadJsonMultiple()
+void TestCoreAnnotations::testWriteReadJsonMultiple()
 {
-    FiffAnnotations original;
+    Annotations original;
     for (int i = 0; i < 100; ++i) {
         original.append(i * 0.5, 0.1, "event/" + std::to_string(i));
     }
 
     const std::filesystem::path path = file("annot_many.json");
-    QVERIFY(original.write_json(path).has_value());
+    QVERIFY(write_annotations_json(path, original).has_value());
 
-    const FiffAnnotations restored = FiffAnnotations::read_json(path).value();
+    const Annotations restored = read_annotations_json(path).value();
     QCOMPARE(restored.size(), std::size_t{100});
     QCOMPARE(restored[99].description, std::string("event/99"));
 }
 
 //=============================================================================================================
 
-void TestFiffAnnotations::testWriteReadCsv()
+void TestCoreAnnotations::testWriteReadCsv()
 {
-    FiffAnnotations original;
+    Annotations original;
     original.append(0.0, 0.5, "stim");
     original.append(3600.123456, 0.3, "resp");
 
     const std::filesystem::path path = file("annot_test.csv");
-    QVERIFY(original.write_csv(path).has_value());
+    QVERIFY(write_annotations_csv(path, original).has_value());
 
-    const FiffAnnotations restored = FiffAnnotations::read_csv(path).value();
+    const Annotations restored = read_annotations_csv(path).value();
     QCOMPARE(restored.size(), std::size_t{2});
     QCOMPARE(restored[0].onset, 0.0);
     QCOMPARE(restored[1].onset, 3600.123456);
@@ -331,76 +332,76 @@ void TestFiffAnnotations::testWriteReadCsv()
 
 //=============================================================================================================
 
-void TestFiffAnnotations::testWriteReadAutoJson()
+void TestCoreAnnotations::testWriteReadAutoJson()
 {
-    FiffAnnotations original;
+    Annotations original;
     original.append(0.0, 0.5, "auto_test");
 
     const std::filesystem::path path = file("annot_auto.json");
-    QVERIFY(original.write(path).has_value());
+    QVERIFY(write_annotations(path, original).has_value());
 
-    const FiffAnnotations restored = FiffAnnotations::read(path).value();
+    const Annotations restored = read_annotations(path).value();
     QCOMPARE(restored.size(), std::size_t{1});
     QCOMPARE(restored[0].description, std::string("auto_test"));
 }
 
 //=============================================================================================================
 
-void TestFiffAnnotations::testEmptyAnnotations()
+void TestCoreAnnotations::testEmptyAnnotations()
 {
-    FiffAnnotations empty;
+    Annotations empty;
     const std::filesystem::path path = file("annot_empty.json");
-    QVERIFY(empty.write_json(path).has_value());
+    QVERIFY(write_annotations_json(path, empty).has_value());
 
-    const FiffAnnotations restored = FiffAnnotations::read_json(path).value();
+    const Annotations restored = read_annotations_json(path).value();
     QCOMPARE(restored.size(), std::size_t{0});
 }
 
 //=============================================================================================================
 
-void TestFiffAnnotations::testSelectNoMatch()
+void TestCoreAnnotations::testSelectNoMatch()
 {
-    FiffAnnotations annot;
+    Annotations annot;
     annot.append(0.0, 0.1, "stimulus/1");
-    FiffAnnotations result = annot.select("nonexistent");
+    Annotations result = annot.select("nonexistent");
     QCOMPARE(result.size(), std::size_t{0});
 }
 
 //=============================================================================================================
 
-void TestFiffAnnotations::testCropEmpty()
+void TestCoreAnnotations::testCropEmpty()
 {
-    FiffAnnotations annot;
-    FiffAnnotations cropped = annot.crop(0.0, 10.0);
+    Annotations annot;
+    Annotations cropped = annot.crop(0.0, 10.0);
     QCOMPARE(cropped.size(), std::size_t{0});
 }
 
 //=============================================================================================================
 
-void TestFiffAnnotations::testReadersReportWhyTheyFail()
+void TestCoreAnnotations::testReadersReportWhyTheyFail()
 {
-    QCOMPARE(FiffAnnotations::read(file("missing.json")).error().code, mne::ErrorCode::Io);
-    QCOMPARE(FiffAnnotations::read_csv(file("missing.csv")).error().code, mne::ErrorCode::Io);
+    QCOMPARE(read_annotations(file("missing.json")).error().code, mne::ErrorCode::Io);
+    QCOMPARE(read_annotations_csv(file("missing.csv")).error().code, mne::ErrorCode::Io);
 
     const std::filesystem::path broken = file("broken.json");
     std::ofstream(broken) << "{\"annotations\": [";
-    QCOMPARE(FiffAnnotations::read_json(broken).error().code, mne::ErrorCode::Format);
+    QCOMPARE(read_annotations_json(broken).error().code, mne::ErrorCode::Format);
 
-    FiffAnnotations annot;
+    Annotations annot;
     annot.append(0.0, 1.0, "x");
-    QCOMPARE(annot.write(file("no/such/dir/annot.json")).error().code, mne::ErrorCode::Io);
+    QCOMPARE(write_annotations(file("no/such/dir/annot.json"), annot).error().code, mne::ErrorCode::Io);
 
     // An unknown extension is read as JSON when it is JSON, otherwise as CSV
     const std::filesystem::path text = file("annot.txt");
     std::ofstream(text) << "onset,duration,description\n1.5,0.5,BAD_x, with comma\n";
-    const FiffAnnotations csv = FiffAnnotations::read(text).value();
+    const Annotations csv = read_annotations(text).value();
     QCOMPARE(csv.size(), std::size_t{1});
     QCOMPARE(csv[0].description, std::string("BAD_x, with comma"));
 }
 
 //=============================================================================================================
 
-void TestFiffAnnotations::cleanupTestCase()
+void TestCoreAnnotations::cleanupTestCase()
 {
 }
 
@@ -408,5 +409,5 @@ void TestFiffAnnotations::cleanupTestCase()
 // MAIN
 //=============================================================================================================
 
-QTEST_GUILESS_MAIN(TestFiffAnnotations)
-#include "test_fiff_annotations.moc"
+QTEST_GUILESS_MAIN(TestCoreAnnotations)
+#include "test_core_annotations.moc"

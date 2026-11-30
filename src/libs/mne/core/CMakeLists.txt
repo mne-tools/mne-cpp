@@ -19,6 +19,8 @@ set(SOURCES
     projection.cpp
     info_base.cpp
     info.cpp
+    annotations.cpp
+    annotation_event_utils.cpp
 )
 
 set(HEADERS
@@ -40,6 +42,8 @@ set(HEADERS
     info_id.h
     info_base.h
     info.h
+    annotations.h
+    annotation_event_utils.h
 )
 
 add_library(${PROJECT_NAME} ${SOURCES} ${HEADERS})

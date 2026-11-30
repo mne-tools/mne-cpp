@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: BSD-3-Clause
  * Copyright (c) 2026 MNE-CPP Authors
  *
- * @file     test_fiff_annotation_event_utils.cpp
+ * @file     test_core_annotation_event_utils.cpp
  * @author   Christoph Dinh <christoph.dinh@mne-cpp.org>
  * @since    2.3.0
  * @date     May, 2026
@@ -14,8 +14,8 @@
 // INCLUDES
 //=============================================================================================================
 
-#include <mne/fiff/fiff_annotation_event_utils.h>
-#include <mne/fiff/fiff_annotations.h>
+#include <mne/core/annotation_event_utils.h>
+#include <mne/core/annotations.h>
 
 //=============================================================================================================
 // QT INCLUDES
@@ -47,7 +47,7 @@ using namespace Eigen;
 /**
  * Tests for annotations_from_events, events_from_annotations, and count_annotations.
  */
-class TestFiffAnnotationEventUtils : public QObject
+class TestCoreAnnotationEventUtils : public QObject
 {
     Q_OBJECT
 
@@ -65,7 +65,7 @@ private slots:
 
 //=============================================================================================================
 
-void TestFiffAnnotationEventUtils::testAnnotationsFromEvents()
+void TestCoreAnnotationEventUtils::testAnnotationsFromEvents()
 {
     // 3 events at samples 0, 100, 200 with event ids 1, 2, 3
     MatrixXi events(3, 3);
@@ -74,7 +74,7 @@ void TestFiffAnnotationEventUtils::testAnnotationsFromEvents()
         200, 0, 3;
 
     const double sfreq = 100.0;
-    FiffAnnotations annot = annotations_from_events(events, sfreq);
+    Annotations annot = annotations_from_events(events, sfreq);
 
     QCOMPARE(annot.size(), std::size_t{3});
 
@@ -96,7 +96,7 @@ void TestFiffAnnotationEventUtils::testAnnotationsFromEvents()
 
 //=============================================================================================================
 
-void TestFiffAnnotationEventUtils::testAnnotationsFromEventsWithMap()
+void TestCoreAnnotationEventUtils::testAnnotationsFromEventsWithMap()
 {
     MatrixXi events(3, 3);
     events << 0, 0, 1,
@@ -109,7 +109,7 @@ void TestFiffAnnotationEventUtils::testAnnotationsFromEventsWithMap()
     // event id 3 not in map -> should fall back to "3"
 
     const double sfreq = 100.0;
-    FiffAnnotations annot = annotations_from_events(events, sfreq, descMap);
+    Annotations annot = annotations_from_events(events, sfreq, descMap);
 
     QCOMPARE(annot.size(), std::size_t{3});
     QCOMPARE(annot[0].description, std::string("auditory/left"));
@@ -119,9 +119,9 @@ void TestFiffAnnotationEventUtils::testAnnotationsFromEventsWithMap()
 
 //=============================================================================================================
 
-void TestFiffAnnotationEventUtils::testEventsFromAnnotations()
+void TestCoreAnnotationEventUtils::testEventsFromAnnotations()
 {
-    FiffAnnotations annot;
+    Annotations annot;
     annot.append(0.0, 0.0, "1");
     annot.append(1.0, 0.0, "2");
     annot.append(2.0, 0.0, "3");
@@ -150,9 +150,9 @@ void TestFiffAnnotationEventUtils::testEventsFromAnnotations()
 
 //=============================================================================================================
 
-void TestFiffAnnotationEventUtils::testEventsFromAnnotationsWithMap()
+void TestCoreAnnotationEventUtils::testEventsFromAnnotationsWithMap()
 {
-    FiffAnnotations annot;
+    Annotations annot;
     annot.append(0.0, 0.0, "auditory/left");
     annot.append(1.0, 0.0, "auditory/right");
     annot.append(2.0, 0.0, "visual");
@@ -173,7 +173,7 @@ void TestFiffAnnotationEventUtils::testEventsFromAnnotationsWithMap()
 
 //=============================================================================================================
 
-void TestFiffAnnotationEventUtils::testRoundTrip()
+void TestCoreAnnotationEventUtils::testRoundTrip()
 {
     // events -> annotations -> events
     MatrixXi original(4, 3);
@@ -194,7 +194,7 @@ void TestFiffAnnotationEventUtils::testRoundTrip()
     idMap["stim_b"] = 20;
     idMap["stim_c"] = 30;
 
-    FiffAnnotations annot = annotations_from_events(original, sfreq, descMap);
+    Annotations annot = annotations_from_events(original, sfreq, descMap);
     MatrixXi recovered = events_from_annotations(annot, sfreq, idMap);
 
     QCOMPARE(static_cast<int>(recovered.rows()), static_cast<int>(original.rows()));
@@ -206,10 +206,10 @@ void TestFiffAnnotationEventUtils::testRoundTrip()
 
 //=============================================================================================================
 
-void TestFiffAnnotationEventUtils::testRoundTripAnnotations()
+void TestCoreAnnotationEventUtils::testRoundTripAnnotations()
 {
     // annotations -> events -> annotations
-    FiffAnnotations original;
+    Annotations original;
     original.append(0.0, 0.0, "5");
     original.append(0.5, 0.0, "10");
     original.append(1.0, 0.0, "15");
@@ -217,7 +217,7 @@ void TestFiffAnnotationEventUtils::testRoundTripAnnotations()
     const double sfreq = 1000.0;
 
     MatrixXi events = events_from_annotations(original, sfreq);
-    FiffAnnotations recovered = annotations_from_events(events, sfreq);
+    Annotations recovered = annotations_from_events(events, sfreq);
 
     QCOMPARE(recovered.size(), original.size());
     for (std::size_t i = 0; i < original.size(); ++i) {
@@ -228,9 +228,9 @@ void TestFiffAnnotationEventUtils::testRoundTripAnnotations()
 
 //=============================================================================================================
 
-void TestFiffAnnotationEventUtils::testCountAnnotations()
+void TestCoreAnnotationEventUtils::testCountAnnotations()
 {
-    FiffAnnotations annot;
+    Annotations annot;
     annot.append(0.0, 0.0, "BAD");
     annot.append(1.0, 0.0, "stimulus");
     annot.append(2.0, 0.0, "BAD");
@@ -248,15 +248,15 @@ void TestFiffAnnotationEventUtils::testCountAnnotations()
 
 //=============================================================================================================
 
-void TestFiffAnnotationEventUtils::testEmptyInputs()
+void TestCoreAnnotationEventUtils::testEmptyInputs()
 {
     // Empty events
     MatrixXi emptyEvents(0, 3);
-    FiffAnnotations annot = annotations_from_events(emptyEvents, 100.0);
+    Annotations annot = annotations_from_events(emptyEvents, 100.0);
     QVERIFY(annot.empty());
 
     // Empty annotations
-    FiffAnnotations emptyAnnot;
+    Annotations emptyAnnot;
     MatrixXi events = events_from_annotations(emptyAnnot, 100.0);
     QCOMPARE(static_cast<int>(events.rows()), 0);
 
@@ -267,7 +267,7 @@ void TestFiffAnnotationEventUtils::testEmptyInputs()
 
 //=============================================================================================================
 
-void TestFiffAnnotationEventUtils::testFirstSampleOffset()
+void TestCoreAnnotationEventUtils::testFirstSampleOffset()
 {
     const int firstSample = 1000;
     const double sfreq = 200.0;
@@ -277,7 +277,7 @@ void TestFiffAnnotationEventUtils::testFirstSampleOffset()
     events << 1000, 0, 1,
         1200, 0, 2;
 
-    FiffAnnotations annot = annotations_from_events(events, sfreq, std::map<int, std::string>(), firstSample);
+    Annotations annot = annotations_from_events(events, sfreq, std::map<int, std::string>(), firstSample);
 
     QCOMPARE(annot.size(), std::size_t{2});
     QVERIFY(qAbs(annot[0].onset - 0.0) < 1e-9); // (1000 - 1000) / 200 = 0.0
@@ -292,5 +292,5 @@ void TestFiffAnnotationEventUtils::testFirstSampleOffset()
 
 //=============================================================================================================
 
-QTEST_MAIN(TestFiffAnnotationEventUtils)
-#include "test_fiff_annotation_event_utils.moc"
+QTEST_MAIN(TestCoreAnnotationEventUtils)
+#include "test_core_annotation_event_utils.moc"

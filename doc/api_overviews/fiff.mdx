@@ -70,6 +70,7 @@ The data model of `mne_core` holds no file I/O; these functions read and write i
 | `read_digitizer_data()` | `fiff_dig_io.h` | Digitizer points with MRI fiducials and the head → MRI transform | — |
 | `write_meas_info()` | `fiff_info_io.h` | The measurement info as the `FIFFB_MEAS_INFO` block (`FiffStream::read_meas_info()` reads it) | `mne._fiff.meas_info.write_meas_info()` |
 | `read_meg_eeg_channels()`, `read_bad_channels_file()` | `fiff_info_io.h` | The good MEG and EEG channels of a FIFF file; a text file of bad channel names | — |
+| `read_annotations()`, `write_annotations()` and their `_json`, `_csv` variants | `fiff_annotations_io.h` | Annotations as JSON or CSV files (`FiffStream::read_annotations()` and `write_annotations()` read and write them in FIFF) | `mne.read_annotations()`, `Annotations.save()` |
 | `read_dig_polhemus_isotrak()`, `read_polhemus_fastscan()`, `read_dig_captrak()`, `read_dig_egi()`, `read_dig_localite()`, `read_dig_dat()` | `fiff_montage_io.h` | A `DigMontage` from the digitizer formats of Polhemus, BrainVision CapTrak, EGI, Localite and Neuroscan | `mne.channels.read_dig_*()` |
 
 ### Data Containers

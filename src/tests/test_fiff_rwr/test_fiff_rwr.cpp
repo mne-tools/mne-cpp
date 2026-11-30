@@ -26,6 +26,7 @@
 #include <mne/fiff/fiff_trans_io.h>
 #include <mne/fiff/fiff_dig_io.h>
 #include <mne/fiff/fiff_info_io.h>
+#include <mne/fiff/fiff_annotations_io.h>
 
 //=============================================================================================================
 // QT INCLUDES
@@ -671,7 +672,7 @@ void TestFiffRWR::writersStable()
             QVERIFY(read_trans_chain((meg + "all-trans.fif").toStdString(), transforms) > 0);
             write_trans_chain(*stream, transforms);
         } else {
-            FiffAnnotations annotations;
+            Annotations annotations;
             annotations.append(1.5, 0.25, "BAD_blink");
             annotations.append(3.0, 0.0, "stim", {"STI 014"});
             const fiff_int_t origTime[2] = {1038942070, 720100};
@@ -732,10 +733,10 @@ void TestFiffRWR::textWritersStable()
         QVERIFY(events && !events->empty());
         QVERIFY(events->write_ascii(path.toStdString(), raw.info.sfreq));
     } else {
-        FiffAnnotations annotations;
+        Annotations annotations;
         annotations.append(1.5, 0.25, "BAD_blink");
         annotations.append(3.0, 0.0, "stim", {"STI 014"});
-        QVERIFY(writer == "annotations-json" ? annotations.write_json(path.toStdString()) : annotations.write_csv(path.toStdString()));
+        QVERIFY(writer == "annotations-json" ? write_annotations_json(path.toStdString(), annotations) : write_annotations_csv(path.toStdString(), annotations));
     }
     QFile written(path);
     QVERIFY(written.open(QIODevice::ReadOnly));

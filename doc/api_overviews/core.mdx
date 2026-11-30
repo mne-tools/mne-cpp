@@ -43,6 +43,8 @@ target_link_libraries(my_app PRIVATE MNE-CPP::mne_core)
 | `DigPointSet` | Ordered collection of digitiser points with coordinate transform support | `mne.Info['dig']` | — |
 | `DigitizerData` | Digitiser point set with associated head-to-device transformation | `mne.Info['dig']` + transforms | — |
 | `DigMontage` | Digitizer points with the names of their EEG electrodes | `mne.channels.DigMontage` | — |
+| `Annotations`, `Annotation` | Time-tagged marks (onset, duration, description, channels) of a recording | `mne.Annotations` | — |
+| `annotation_event_utils.h` | `annotations_from_events()`, `events_from_annotations()`, `count_annotations()` | `mne.annotations_from_events()`, `mne.events_from_annotations()`, `mne.count_annotations()` | — |
 | `Compensation` | CTF software gradient compensation data: compensation matrix and calibration | `mne.Info['comps']` | `mneCtfComp` |
 | `Projection` | Signal Space Projection (SSP) operator — one projection vector with kind and description | `mne.Projection` | `mneProj` |
 | `Info` | Complete measurement metadata: channels, sampling rate, SSP projections, CTF data, coordinate transforms, subject info, date | `mne.Info` | `mneMeasData` |

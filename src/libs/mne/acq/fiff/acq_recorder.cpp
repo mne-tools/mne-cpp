@@ -31,7 +31,7 @@
 #include <mne/bids/bids_event.h>
 #include <mne/bids/bids_path.h>
 #include <mne/bids/bids_raw_data.h>
-#include <mne/fiff/fiff_annotations.h>
+#include <mne/core/annotations.h>
 #include <mne/fiff/fiff_constants.h>
 #include <mne/fiff/fiff_file.h>
 #include <mne/fiff/fiff_stream.h>
@@ -541,9 +541,9 @@ struct AcqRecorder::Impl
         return block;
     }
 
-    FiffAnnotations annotations() const
+    Annotations annotations() const
     {
-        FiffAnnotations list;
+        Annotations list;
         for (const RecordedEvent& e : events) {
             const auto code = static_cast<std::size_t>(e.code);
             const bool labelled = e.code >= 0 && code < info->eventLabels.size() && !info->eventLabels[code].empty();

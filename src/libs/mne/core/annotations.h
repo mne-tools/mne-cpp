@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: BSD-3-Clause
  * Copyright (c) 2026 MNE-CPP Authors
  *
- * @file     fiff_annotations.h
+ * @file     annotations.h
  * @author   Christoph Dinh <christoph.dinh@mne-cpp.org>
  * @since    2.2.0
  * @date     April 2026
@@ -15,22 +15,22 @@
  * @c mne.Annotations type and writes them under
  * @c FIFFB_MNE_ANNOTATIONS; this header is the C++ mirror.
  *
- * @ref mne::FiffAnnotation is one entry (onset in seconds since the
- * recording start, duration, description string), @ref mne::FiffAnnotations is
+ * @ref mne::Annotation is one entry (onset in seconds since the
+ * recording start, duration, description string), @ref mne::Annotations is
  * the container; together they expose JSON and CSV serialization so the
  * same annotations can be exchanged with external tools that do not
  * speak FIFF (eg. BIDS sidecar files).
  */
 
-#ifndef FIFF_ANNOTATIONS_H
-#define FIFF_ANNOTATIONS_H
+#ifndef CORE_ANNOTATIONS_H
+#define CORE_ANNOTATIONS_H
 
 //=============================================================================================================
 // INCLUDES
 //=============================================================================================================
 
-#include "fiff_global.h"
-#include <mne/base/error.h>
+#include "core_global.h"
+#include <mne/base/string_utils.h>
 
 //=============================================================================================================
 // STL INCLUDES
@@ -38,7 +38,6 @@
 
 #include <cstddef>
 #include <cstdint>
-#include <filesystem>
 #include <functional>
 #include <map>
 #include <string>
@@ -63,7 +62,7 @@ namespace mne
  *
  * @snippet ex_fiff_api/main.cpp fiff_annotations_usage
  */
-struct FIFFSHARED_EXPORT FiffAnnotation
+struct CORESHARED_EXPORT Annotation
 {
     /** A value of mne.Annotations.extras: None, bool, int, float or str. */
     using Extra = std::variant<std::monostate, bool, std::int64_t, double, std::string>;
@@ -78,12 +77,12 @@ struct FIFFSHARED_EXPORT FiffAnnotation
     Extras extras;                     /**< Format-specific metadata, like mne.Annotations.extras. */
 
     /** @return Whether both annotations hold the same values. */
-    bool operator==(const FiffAnnotation&) const = default;
+    bool operator==(const Annotation&) const = default;
 };
 
 //=============================================================================================================
 /**
- * @brief Container for @ref FiffAnnotation entries with FIFF, JSON and CSV serializers.
+ * @brief Container for @ref Annotation entries with FIFF, JSON and CSV serializers.
  *
  * Read and written under @c FIFFB_MNE_ANNOTATIONS by FiffStream::read_annotations()
  * and FiffStream::write_annotations(), so the annotation list travels with the
@@ -92,12 +91,12 @@ struct FIFFSHARED_EXPORT FiffAnnotation
  *
  * @snippet ex_fiff_api/main.cpp fiff_annotations_usage
  */
-class FIFFSHARED_EXPORT FiffAnnotations
+class CORESHARED_EXPORT Annotations
 {
 public:
-    using value_type = FiffAnnotation;                                  /**< Element type. */
-    using iterator = std::vector<FiffAnnotation>::iterator;             /**< Iterator. */
-    using const_iterator = std::vector<FiffAnnotation>::const_iterator; /**< Constant iterator. */
+    using value_type = Annotation;                                  /**< Element type. */
+    using iterator = std::vector<Annotation>::iterator;             /**< Iterator. */
+    using const_iterator = std::vector<Annotation>::const_iterator; /**< Constant iterator. */
 
     /** @return The number of annotations. */
     std::size_t size() const noexcept
@@ -116,7 +115,7 @@ public:
      *
      * @return Annotation @p index.
      */
-    const FiffAnnotation& operator[](std::size_t index) const
+    const Annotation& operator[](std::size_t index) const
     {
         return m_annotations[index];
     }
@@ -126,7 +125,7 @@ public:
      *
      * @return Annotation @p index.
      */
-    FiffAnnotation& operator[](std::size_t index)
+    Annotation& operator[](std::size_t index)
     {
         return m_annotations[index];
     }
@@ -153,7 +152,7 @@ public:
      *
      * @param[in] annotation   The annotation.
      */
-    void push_back(FiffAnnotation annotation)
+    void push_back(Annotation annotation)
     {
         m_annotations.push_back(std::move(annotation));
     }
@@ -226,7 +225,7 @@ public:
      *
      * @return The annotations whose description starts with @p prefix.
      */
-    FiffAnnotations select(std::string_view prefix) const;
+    Annotations select(std::string_view prefix) const;
 
     //=========================================================================================================
     /**
@@ -234,7 +233,7 @@ public:
      *
      * @return The annotations that apply to @p ch_name, including those that apply to all channels.
      */
-    FiffAnnotations select_by_channel(std::string_view ch_name) const;
+    Annotations select_by_channel(std::string_view ch_name) const;
 
     //=========================================================================================================
     /**
@@ -243,74 +242,12 @@ public:
      *
      * @return The annotations overlapping [tmin, tmax], clipped to it, like mne.Annotations.crop.
      */
-    FiffAnnotations crop(double tmin, double tmax) const;
-
-    //=========================================================================================================
-    /**
-     * Reads annotations from a JSON file ({"annotations": [{"onset", "duration", "description",
-     * "channel_names", "comment", "extras"}, ...]}).
-     *
-     * @param[in] path   The file.
-     *
-     * @return The annotations, or why the file cannot be read (Io or Format).
-     */
-    [[nodiscard]] static mne::Expected<FiffAnnotations> read_json(const std::filesystem::path& path);
-
-    //=========================================================================================================
-    /**
-     * Reads annotations from a CSV file ("onset,duration,description" after a header row); rows
-     * whose onset or duration is not a number are skipped.
-     *
-     * @param[in] path   The file.
-     *
-     * @return The annotations, or why the file cannot be read (Io).
-     */
-    [[nodiscard]] static mne::Expected<FiffAnnotations> read_csv(const std::filesystem::path& path);
-
-    //=========================================================================================================
-    /**
-     * Reads annotations from a .json or .csv file; other extensions are tried as JSON, then as CSV.
-     *
-     * @param[in] path   The file.
-     *
-     * @return The annotations, or why the file cannot be read.
-     */
-    [[nodiscard]] static mne::Expected<FiffAnnotations> read(const std::filesystem::path& path);
-
-    //=========================================================================================================
-    /**
-     * Writes the annotations to a JSON file.
-     *
-     * @param[in] path   The file.
-     *
-     * @return Nothing, or why the file cannot be written (Io).
-     */
-    [[nodiscard]] mne::Expected<void> write_json(const std::filesystem::path& path) const;
-
-    //=========================================================================================================
-    /**
-     * Writes onset, duration and description of the annotations to a CSV file.
-     *
-     * @param[in] path   The file.
-     *
-     * @return Nothing, or why the file cannot be written (Io).
-     */
-    [[nodiscard]] mne::Expected<void> write_csv(const std::filesystem::path& path) const;
-
-    //=========================================================================================================
-    /**
-     * Writes the annotations to a .csv file, or to JSON for any other extension.
-     *
-     * @param[in] path   The file.
-     *
-     * @return Nothing, or why the file cannot be written (Io).
-     */
-    [[nodiscard]] mne::Expected<void> write(const std::filesystem::path& path) const;
+    Annotations crop(double tmin, double tmax) const;
 
 private:
-    std::vector<FiffAnnotation> m_annotations; /**< Annotation storage. */
+    std::vector<Annotation> m_annotations; /**< Annotation storage. */
 };
 
 } // namespace mne
 
-#endif // FIFF_ANNOTATIONS_H
+#endif // CORE_ANNOTATIONS_H

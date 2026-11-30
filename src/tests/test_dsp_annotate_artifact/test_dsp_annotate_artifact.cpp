@@ -177,7 +177,7 @@ void TestDspAnnotateArtifact::testMusclZscoreMatchesPython()
     AnnotateMusclParams params;
     params.dThreshold = threshold;
     RowVectorXd scores;
-    const FiffAnnotations annot = annotateMusclZscore(muscleData(), makeMagInfo(4), 1000.0, params, &scores);
+    const Annotations annot = annotateMusclZscore(muscleData(), makeMagInfo(4), 1000.0, params, &scores);
 
     // scores_muscle: sum |s| 5126.557472094637, s[1000] 3.310615511574129, s[1700] -1.4815054738007716
     QVERIFY2(std::fabs(scores.cwiseAbs().sum() - 5126.557472094637) < 1e-6 * 5126.557472094637,
@@ -201,7 +201,7 @@ void TestDspAnnotateArtifact::testMusclZscoreCleanData()
     MatrixXd data = makeCleanSine(3, 2000, sfreq, 10.0);
     // A pure tone has no band power except the filter's start transient, which mne marks too:
     // annotate_muscle_zscore on 3 mags of sin(2 pi 10 t) gives onset 0, duration 0.109.
-    const FiffAnnotations annot = annotateMusclZscore(data, makeMagInfo(3), sfreq);
+    const Annotations annot = annotateMusclZscore(data, makeMagInfo(3), sfreq);
     QCOMPARE(annot.size(), 1);
     QVERIFY(std::fabs(annot[0].onset) < 1e-12 && std::fabs(annot[0].duration - 0.109) < 1e-9);
     // Channels that are neither MEG nor EEG give no annotation.
@@ -282,7 +282,7 @@ void TestDspAnnotateArtifact::testAmplitudeMatchesPython()
     params.peak = 5e-4;
     params.flat = 1e-9;
     StringList bads;
-    const FiffAnnotations annot = annotateAmplitude(data, info, sfreq, params, &bads);
+    const Annotations annot = annotateAmplitude(data, info, sfreq, params, &bads);
     QCOMPARE(bads, StringList({"EEG3", "EEG4"}));
     QCOMPARE(annot.size(), 2);
     QCOMPARE(annot[0].description, QStringLiteral("BAD_flat"));
@@ -299,7 +299,7 @@ void TestDspAnnotateArtifact::testAmplitudeMatchesPython()
 
     // With bad_percent=20 mne annotates EEG4's run instead: BAD_peak onset 0.799 duration 0.201
     params.dBadPercent = 20.0;
-    const FiffAnnotations relaxed = annotateAmplitude(data, info, sfreq, params, &bads);
+    const Annotations relaxed = annotateAmplitude(data, info, sfreq, params, &bads);
     QCOMPARE(bads, StringList({"EEG3"}));
     QCOMPARE(relaxed.size(), 3);
     QCOMPARE(relaxed[1].description, QStringLiteral("BAD_peak"));
@@ -334,12 +334,12 @@ void TestDspAnnotateArtifact::testEmptyData()
     MatrixXd emptyData(0, 0);
 
     AnnotateMusclParams mParams;
-    FiffAnnotations mAnnot = annotateMusclZscore(emptyData, info, 1000.0, mParams);
+    Annotations mAnnot = annotateMusclZscore(emptyData, info, 1000.0, mParams);
     QCOMPARE(mAnnot.size(), 0);
 
     AnnotateAmplitudeParams aParams;
     aParams.peak = 10.0;
-    FiffAnnotations aAnnot = annotateAmplitude(emptyData, info, 1000.0, aParams);
+    Annotations aAnnot = annotateAmplitude(emptyData, info, 1000.0, aParams);
     QCOMPARE(aAnnot.size(), 0);
 }
 

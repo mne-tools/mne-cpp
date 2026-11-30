@@ -26,8 +26,7 @@
 // INCLUDES
 //=============================================================================================================
 
-#include "fiff_annotation_event_utils.h"
-#include "fiff_annotations.h"
+#include "fiff_annotations_io.h"
 #include "fiff_byte_swap.h"
 #include "fiff_constants.h"
 #include "fiff_cov.h"

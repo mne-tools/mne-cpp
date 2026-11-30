@@ -26,7 +26,7 @@
 //=============================================================================================================
 
 #include <mne/fiff/fiff_stream.h>
-#include <mne/fiff/fiff_annotations.h>
+#include <mne/core/annotations.h>
 #include <mne/fiff/fiff_raw_data.h>
 #include <mne/fiff/fiff_cov.h>
 #include <mne/core/digitizer_data.h>
@@ -41,6 +41,7 @@
 #include <mne/core/dig_point_set.h>
 #include <mne/fiff/fiff_trans_io.h>
 #include <mne/fiff/fiff_dig_io.h>
+#include <mne/fiff/fiff_annotations_io.h>
 
 //=============================================================================================================
 // QT INCLUDES
@@ -712,7 +713,7 @@ void TestFiffStreamPython::writesAnnotationsAndDevice()
     info.device_info.model = "Oddball 8";
     info.device_info.serial = "seed=3";
 
-    FiffAnnotations annotations;
+    Annotations annotations;
     annotations.append(1.5, 0.0, "Stimulus 1");
     annotations.append(2.25, 0.5, "a:b", {"EEG 001"});
     annotations.append(3.0, 0.25, "");
@@ -737,7 +738,7 @@ void TestFiffStreamPython::writesAnnotationsAndDevice()
 
     FiffStream reader(path.toStdU16String());
     QVERIFY(reader.open());
-    FiffAnnotations back;
+    Annotations back;
     fiff_int_t origTime[2] = {0, 0};
     QVERIFY(reader.read_annotations(reader.dirtree(), back, origTime));
     QCOMPARE(origTime[0], info.meas_date[0]);
