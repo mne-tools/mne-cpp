@@ -57,21 +57,28 @@ A run fails when:
 - a delivered sample differs from the reference;
 - a view is overwritten while it is held;
 - fewer than 98 % of the samples of the nominal rate were committed over the run;
-- a soak run loses any sample at all.
+- a soak run loses any sample at all;
+- `lsl`: samples pushed to the outlet never became stream samples (`upstream`): `lsl://` does not report a gap
+  upstream of its ring, so only the payload shows it.
+
+The LSL outlet never has more than 1,024 samples in flight to `lsl://`, so a slow machine does not make the in-tree
+outlet drop its consumer, which it does when the consumer does not take its data within a second.
 
 With `--soak-gap n` the runs drop samples on purpose instead: after one second the checked reader stalls at
 sample P while the producer may commit up to sample P + n + ring capacity only, so the ring overwrites exactly
-n samples the reader has not taken. `synthetic://` and `fiff://` are held there by a second, gating reader, which
-lets the producer commit whole blocks of 64 samples only, so n is rounded up to whole blocks; `lsl://` is held by
-its outlet, which stops pushing at that sample. The reader must then report exactly these samples as lost, at one
-discontinuity, before the producer goes on. Rings hold at least 65,536 samples or 2 s, so gap runs use fast
-sources, which overrun the ring in 2 to 4 s: `synthetic://` with 4 EEG channels at 32,768 Hz, `fiff://` at
-64 times the file's rate, and the LSL outlet with 4 channels at 32,768 Hz. A gap run lasts at least until one
-second after its gap.
+n samples the reader has not taken. `synthetic://` and `fiff://` are held there by a second, gating reader that
+moves along with the checked reader and, for the gap, to P + n: the producer waits for space there and cannot run
+past it, however the threads are scheduled, and it commits whole blocks of 64 samples, so n is rounded up to whole
+blocks. `lsl://` is held by its outlet, which pushes up to that sample as fast as `lsl://` takes the samples and
+stops there. The reader must then report exactly the overwritten samples as lost, at one discontinuity, before the
+producer goes on. Rings hold at least 65,536 samples or 2 s, so `synthetic://` (4 EEG channels at 32,768 Hz) and
+`fiff://` (64 times the file's rate) gap runs are paced fast enough to overrun the ring in 2 to 4 s; the LSL
+outlet stays at 1 kHz (4 channels). Gap runs check the loss accounting, not the rate, which the hold delays; a gap
+run lasts at least until one second after its gap.
 
 The exit code is 1 if any run fails. The JSON report (`"mode": "soak"`) has one entry per run with `source`,
 `uri`, `channels`, `nominal_rate`, `rate`, `seconds`, `committed`, `samples` (delivered), `blocks` (views),
-`lost` (missing from the sequence), `reported`, `unreported`, `gaps` (discontinuities), `index_skipped`,
+`lost` (missing from the sequence), `reported`, `unreported`, `upstream`, `gaps` (discontinuities), `index_skipped`,
 `requested_gap`, `injected`, `mismatched`, `overruns`, `passed` and the `violations`.
 
 ## Exit Codes

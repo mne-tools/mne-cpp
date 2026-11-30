@@ -16,8 +16,8 @@
  * the committed ones; and the data are right (synthetic: equal to an unpaced session of the same seed; fiff:
  * equal to the file; lsl: the payload index). A gap run also drops a known number of samples on purpose: the
  * checked reader stalls while the producer is let run exactly one ring plus the gap ahead of it (held by a
- * gating reader, or for lsl:// by its outlet), and the run checks that exactly these samples are reported, as
- * one discontinuity.
+ * gating reader that moves with the checked reader, or for lsl:// by its outlet), and the run checks that exactly
+ * these samples are reported, as one discontinuity. Gap runs do not check the rate, which the hold delays.
  */
 
 #ifndef MNE_ACQ_BENCH_ACQ_SOAK_H
@@ -76,10 +76,11 @@ struct SoakResult
     std::uint64_t blocks = 0;            /**< Views the reader acquired. */
     std::uint64_t lost = 0;              /**< Samples missing from the delivered sequence (lsl: from the payload index). */
     std::uint64_t reported = 0;          /**< Samples the reader reported as lost. */
+    std::uint64_t upstream = 0;          /**< lsl: samples pushed to the outlet that never became stream samples (lsl:// does not report them). */
     std::uint64_t gaps = 0;              /**< Discontinuities: views whose first sample index skipped samples. */
     std::uint64_t skippedByIndex = 0;    /**< Samples skipped by the sample index at the discontinuities. */
     std::uint64_t requestedGap = 0;      /**< Samples the gap run was asked to drop. */
-    std::uint64_t injected = 0;          /**< Samples the gap run dropped (synthetic, fiff: the request in whole blocks). */
+    std::uint64_t injected = 0;          /**< Samples the gap run dropped, as the held producer overwrote them (synthetic, fiff: the request in whole blocks). */
     std::uint64_t mismatched = 0;        /**< Delivered samples whose data differ from the reference. */
     std::uint64_t overruns = 0;          /**< Views overwritten while they were held. */
     std::vector<std::string> violations; /**< Every failed check, empty if the run passed. */

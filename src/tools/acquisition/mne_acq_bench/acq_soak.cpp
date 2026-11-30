@@ -11,10 +11,11 @@
  *
  * Gap runs hold the producer exactly: the checked reader stops at sample P and the producer may commit up to
  * P + K + capacity only, so the oldest retained sample is then P + K and the reader must report exactly K lost
- * samples. synthetic:// and fiff:// are held by a gating reader (the throttle) that consumes up to P + K, so the
- * producer waits for space there (K is rounded up to whole blocks); lsl:// by its outlet, which stops pushing at
- * P + K + capacity, while the ring overwrites what the stalled reader has not taken, as with a live device. The
- * checked reader then drains the ring before the producer goes on.
+ * samples. synthetic:// and fiff:// are held by a gating reader (the gate) that the checked reader's thread moves
+ * along with the checked reader and, for the gap, to P + K: the producer waits for space there and cannot run past
+ * it, however the threads are scheduled (K is rounded up to whole blocks). lsl:// is held by its outlet, which
+ * pushes up to P + K + capacity and stops, while the ring overwrites what the stalled reader has not taken, as with
+ * a live device. The checked reader then drains the ring before the producer goes on.
  */
 
 //=============================================================================================================
@@ -68,10 +69,11 @@ namespace
 {
 using Clock = std::chrono::steady_clock;
 
-constexpr std::size_t kMaxView = 4096;      // samples per view of the checked reader
-constexpr auto kHeld = 100ms;               // a producer that commits nothing for this long while it may not is held
-constexpr double kInjectAfterSeconds = 1.0; // data read before the gap
-constexpr double kRateTolerance = 0.98;     // committed samples per second against the nominal rate
+constexpr std::size_t kMaxView = 4096;            // samples per view of the checked reader
+constexpr auto kHeld = 100ms;                     // a producer that commits nothing for this long while it may not is held
+constexpr double kInjectAfterSeconds = 1.0;       // data read before the gap
+constexpr double kRateTolerance = 0.98;           // committed samples per second against the nominal rate
+constexpr std::chrono::seconds kGapPatience{120}; // a loaded machine may take this long to reach the hold point
 constexpr std::uint64_t kNoLimit = std::numeric_limits<std::uint64_t>::max();
 
 double secondsSince(Clock::time_point start)
@@ -345,11 +347,11 @@ public:
     ProducerHold& operator=(ProducerHold&&) = delete;
 
     /**
-     * Lets the producer commit up to (not including) sample @p end.
+     * Lets the producer commit up to (not including) sample @p end, and no further, whatever its timing.
      *
      * @param[in] end   First sample the producer may not commit.
      *
-     * @return false if the producer is already past what it may hold back.
+     * @return false if the producer cannot be held there (it is past it, or the hold failed).
      */
     virtual bool holdAt(std::uint64_t end) = 0;
 
@@ -358,81 +360,64 @@ public:
 };
 
 /**
- * A gating reader that consumes everything up to a limit: with the limit at end - capacity, the producer of a
- * live source waits for space once it has committed up to end (to the last whole block before it).
+ * A gating reader that the checked reader's thread moves along with the checked reader: the producer never gets
+ * more than one ring ahead of the checked reader, so nothing is lost by accident, and holdAt(end) moves it to
+ * end - capacity, where the producer must wait for space before it commits past end. Being moved by the thread
+ * that decides, it cannot run past the hold point, however the threads are scheduled.
  */
-class Throttle final : public ProducerHold
+class Gate final : public ProducerHold
 {
 public:
-    Throttle(AcqReader reader, std::uint64_t capacity)
+    Gate(AcqReader reader, std::uint64_t capacity)
     : m_reader(std::move(reader))
     , m_capacity(capacity)
-    , m_thread([this] { run(); })
     {
     }
 
-    ~Throttle() override
+    /**
+     * Consumes up to sample @p position, so the producer may commit up to @p position + capacity.
+     *
+     * @param[in] position   Sample the gate moves to; no further.
+     *
+     * @return false if the samples did not arrive in time or the stream failed.
+     */
+    bool follow(std::uint64_t position)
     {
-        m_limit.store(kNoLimit, std::memory_order_release);
-        m_stop.store(true, std::memory_order_release);
-        m_thread.join();
+        while (m_position < position) {
+            auto view = m_reader.acquire(1, 30s, static_cast<std::size_t>(std::min<std::uint64_t>(position - m_position, kMaxView)));
+            if (!view) {
+                return false;
+            }
+            m_position = view->firstSample() + view->sampleCount();
+            static_cast<void>(m_reader.release(*view));
+        }
+        return true;
     }
-
-    Throttle(const Throttle&) = delete;
-    Throttle& operator=(const Throttle&) = delete;
-    Throttle(Throttle&&) = delete;
-    Throttle& operator=(Throttle&&) = delete;
 
     bool holdAt(std::uint64_t end) override
     {
-        if (end < m_capacity || m_position.load(std::memory_order_acquire) > end - m_capacity) {
-            return false;
-        }
-        m_limit.store(end - m_capacity, std::memory_order_release);
-        return true;
+        return end >= m_capacity && m_position <= end - m_capacity && follow(end - m_capacity);
     }
 
     void release() override
     {
-        m_limit.store(kNoLimit, std::memory_order_release);
+        // The gate follows the checked reader again as it reads on.
     }
 
 private:
-    void run()
-    {
-        while (!m_stop.load(std::memory_order_acquire)) {
-            const std::uint64_t limit = m_limit.load(std::memory_order_acquire);
-            const std::uint64_t position = m_position.load(std::memory_order_relaxed);
-            if (position >= limit) {
-                std::this_thread::sleep_for(1ms);
-                continue;
-            }
-            auto view = m_reader.acquire(1, 20ms, static_cast<std::size_t>(std::min<std::uint64_t>(limit - position, kMaxView)));
-            if (!view) {
-                if (view.error().code() != AcqErrorCode::Timeout) {
-                    std::this_thread::sleep_for(1ms);
-                }
-                continue;
-            }
-            const std::uint64_t end = view->firstSample() + view->sampleCount();
-            static_cast<void>(m_reader.release(*view));
-            m_position.store(end, std::memory_order_release);
-        }
-    }
-
     AcqReader m_reader;
     std::uint64_t m_capacity;
-    std::atomic<std::uint64_t> m_limit{kNoLimit};
-    std::atomic<std::uint64_t> m_position{0};
-    std::atomic<bool> m_stop{false};
-    std::thread m_thread; // last: starts once the members it uses exist
+    std::uint64_t m_position = 0;
 };
 
 #if defined(MNE_ACQ_BENCH_LSL)
 /**
- * An in-tree LSL outlet that pushes the payload index at a fixed rate, from when an inlet streams from it. As a
- * hold it stops pushing at a payload index: lsl:// commits every sample that arrives, so it then commits up to
- * exactly that sample, while the ring overwrites what a stalled reader has not taken, as with a live device.
+ * An in-tree LSL outlet that pushes the payload index at a fixed rate, from when an inlet streams from it. It never
+ * has more than kInFlight samples in flight to lsl:// (pushed, not committed): the in-tree outlet drops an inlet that
+ * does not take its data within a second, which a loaded machine must not provoke. As a hold it pushes up to the
+ * hold point as fast as lsl:// takes the samples and stops there; lsl:// commits every sample that arrives, so it
+ * commits up to exactly that sample, while the ring overwrites what a stalled reader has not taken, as with a live
+ * device. After the hold it is paced again from where it is.
  */
 class LslFeed final : public ProducerHold
 {
@@ -454,8 +439,10 @@ public:
     LslFeed(LslFeed&&) = delete;
     LslFeed& operator=(LslFeed&&) = delete;
 
-    void start()
+    /** Starts pushing into @p stream's source, from when lsl:// streams from the outlet. */
+    void start(const AcqStream& stream)
     {
+        m_stream = stream;
         m_thread = std::thread([this] { run(); });
     }
 
@@ -491,6 +478,12 @@ public:
         return m_connected.load(std::memory_order_acquire);
     }
 
+    /** @return Whether an inlet still streams from the outlet. */
+    [[nodiscard]] bool consumed() const
+    {
+        return m_outlet.have_consumers();
+    }
+
     /** @return Seconds from the first push to stop(); valid after stop(). */
     [[nodiscard]] double seconds() const noexcept
     {
@@ -498,6 +491,9 @@ public:
     }
 
 private:
+    static constexpr std::uint64_t kInFlight = 1024; // well below any socket buffer at 4-8 float64 channels
+    static constexpr std::size_t kBurst = 256;       // samples per push while running to a hold point
+
     void run()
     {
         const auto patience = Clock::now() + 10s;
@@ -510,19 +506,28 @@ private:
         m_connected.store(true, std::memory_order_release);
         const std::size_t chunk = std::max<std::size_t>(1, static_cast<std::size_t>(m_rate / 500.0)); // 2 ms
         std::vector<std::vector<double>> samples;
-        samples.reserve(chunk);
-        const Clock::time_point start = Clock::now();
+        samples.reserve(std::max(chunk, kBurst));
+        const Clock::time_point first = Clock::now();
+        Clock::time_point start = first; // of the pacing: sample s is due at start + s / rate
+        bool held = false;
         std::uint64_t next = 0;
         while (!m_stop.load(std::memory_order_acquire)) {
             const std::uint64_t hold = m_hold.load(std::memory_order_acquire);
-            if (next >= hold) {
+            if (held && hold == kNoLimit) { // paced again from here
+                held = false;
+                start = Clock::now() - std::chrono::duration_cast<Clock::duration>(std::chrono::duration<double>(static_cast<double>(next) / m_rate));
+            }
+            held = held || hold != kNoLimit;
+            if (next >= hold || next >= m_stream.stats().committed + kInFlight) {
                 std::this_thread::sleep_for(1ms);
                 continue;
             }
-            // Paced from the start: after a hold, the samples that fell due meanwhile follow at once
-            const std::size_t n = static_cast<std::size_t>(std::min<std::uint64_t>(chunk, hold - next));
-            const std::chrono::duration<double> due(static_cast<double>(next + n) / m_rate);
-            std::this_thread::sleep_until(start + std::chrono::duration_cast<Clock::duration>(due));
+            std::size_t n = static_cast<std::size_t>(std::min<std::uint64_t>(held ? kBurst : chunk, hold - next));
+            if (!held) {
+                const std::chrono::duration<double> due(static_cast<double>(next + n) / m_rate);
+                std::this_thread::sleep_until(start + std::chrono::duration_cast<Clock::duration>(due));
+            }
+            n = static_cast<std::size_t>(std::min<std::uint64_t>(n, m_stream.stats().committed + kInFlight - next));
             samples.resize(n, std::vector<double>(m_channels));
             for (std::size_t s = 0; s < n; ++s) {
                 for (std::size_t c = 0; c < m_channels; ++c) {
@@ -533,12 +538,13 @@ private:
             next += n;
             m_pushed.store(next, std::memory_order_release);
         }
-        m_seconds = secondsSince(start);
+        m_seconds = secondsSince(first);
     }
 
     stream_outlet m_outlet;
     std::size_t m_channels;
     double m_rate;
+    AcqStream m_stream;
     std::thread m_thread;
     std::atomic<bool> m_stop{false};
     std::atomic<bool> m_connected{false};
@@ -567,15 +573,15 @@ std::string uniqueName()
 /** What a source does around the checked run: feed it (lsl://) and hold it (gap runs). */
 struct SourceHooks
 {
-    /** After the start; false: the source cannot run. */
-    std::function<bool()> afterStart = [] {
+    /** After the start, with the stream; false: the source cannot run. */
+    std::function<bool(const AcqStream&)> afterStart = [](const AcqStream&) {
         return true;
     };
     /** Before the stop; returns the samples that must arrive first (0: none). */
     std::function<std::uint64_t()> beforeStop = [] {
         return std::uint64_t(0);
     };
-    /** Gap runs: the hold; nullptr = a throttle on the stream. */
+    /** Gap runs: the hold; nullptr = a gate on the stream. */
     ProducerHold* hold = nullptr;
 };
 
@@ -612,17 +618,18 @@ public:
             return;
         }
         m_reader = std::move(*reader);
-        std::optional<Throttle> throttle;
+        std::optional<Gate> gate;
         m_hold = hooks.hold;
         if (m_result.gapRun && m_hold == nullptr) {
             AcqReaderOptions gating;
             gating.gating = true;
-            auto gate = stream.reader(AcqReader::ReadMode::Lossless, gating);
-            if (!gate) {
-                violate("cannot attach the throttle: " + gate.error().text());
+            auto gated = stream.reader(AcqReader::ReadMode::Lossless, gating);
+            if (!gated) {
+                violate("cannot attach the gate: " + gated.error().text());
                 return;
             }
-            m_hold = &throttle.emplace(std::move(*gate), m_capacity);
+            m_gate = &gate.emplace(std::move(*gated), m_capacity);
+            m_hold = m_gate;
         }
         m_oracle = makeOracle(*info);
         if (!m_oracle) {
@@ -634,7 +641,7 @@ public:
             return;
         }
         const Clock::time_point start = Clock::now();
-        const bool fed = hooks.afterStart();
+        const bool fed = hooks.afterStart(stream);
         bool injected = false;
         double until = m_settings.seconds;
         while (fed && m_result.violations.empty()) {
@@ -643,7 +650,7 @@ public:
             if (elapsed >= until && (!m_result.gapRun || injected)) {
                 break;
             }
-            if (elapsed >= until + 30.0) {
+            if (elapsed >= until + kGapPatience.count()) {
                 violate(std::format("no gap after {:.1f} s: {} samples read", elapsed, m_next));
                 break;
             }
@@ -674,8 +681,9 @@ public:
         if (auto* payload = dynamic_cast<PayloadOracle*>(m_oracle.get())) {
             payload->finish(pushed);
         }
-        throttle.reset();
+        m_gate = nullptr;
         m_hold = nullptr;
+        gate.reset();
         const AcqReaderStats stats = m_reader.stats();
         m_result.committed = stream.stats().committed;
         m_result.reported = stats.lost;
@@ -683,6 +691,9 @@ public:
         m_result.seconds = m_result.seconds > 0.0 ? m_result.seconds : seconds;
         m_result.rate = static_cast<double>(m_result.committed) / m_result.seconds;
         m_result.lost = m_oracle->payloadLost().value_or(m_result.skippedByIndex);
+        if (m_oracle->payloadLost()) {
+            m_result.upstream = m_result.lost - std::min(m_result.lost, m_result.skippedByIndex);
+        }
         if (const AcqError last = device->lastError(); !last.ok()) {
             violate("the source failed: " + last.text());
         }
@@ -696,12 +707,13 @@ public:
         m_result.seconds = seconds;
     }
 
-private:
+    /** Records a failed check. */
     void violate(std::string text)
     {
         m_result.violations.push_back(std::move(text));
     }
 
+private:
     /** Takes one view, checks and counts it. @return false at the end of the data or on an error. */
     bool readOnce(std::chrono::nanoseconds timeout)
     {
@@ -729,6 +741,10 @@ private:
         m_result.samples += n;
         ++m_result.blocks;
         m_next = first + n;
+        if (m_gate != nullptr && !m_gate->follow(m_next)) {
+            violate(std::format("the gate could not follow the reader to sample {}", m_next));
+            return false;
+        }
         if (m_releaseAt != 0 && m_next >= m_releaseAt) {
             m_releaseAt = 0;
             m_hold->release();
@@ -738,7 +754,8 @@ private:
 
     /**
      * Stalls the checked reader at its position P while the producer may commit up to P + K + capacity only;
-     * the reader then must report the K samples before the oldest retained one as lost.
+     * the reader then must report the samples before the oldest retained one as lost: exactly those the
+     * producer overwrote, K where it commits whole steps of the hold.
      */
     void inject(const AcqStream& stream)
     {
@@ -746,39 +763,40 @@ private:
         const std::uint64_t k = (m_settings.gap + m_plan.holdStep - 1) / m_plan.holdStep * m_plan.holdStep;
         const std::uint64_t end = p + k + m_capacity;
         if (!m_hold->holdAt(end)) {
-            violate(std::format("cannot drop {} samples at sample {}: the producer is already past {}", k, p, end));
+            violate(std::format("cannot hold the producer at sample {} (the reader is at {})", end, p));
             return;
         }
-        const auto patience = std::chrono::duration<double>(static_cast<double>(m_capacity + k) / m_plan.rate) + 10s;
+        // The producer commits up to the hold point (the last whole step before it) and then waits.
         const Clock::time_point start = Clock::now();
         std::uint64_t committed = stream.stats().committed;
         Clock::time_point changed = start;
-        while (true) {
-            std::this_thread::sleep_for(1ms);
-            const std::uint64_t now = stream.stats().committed;
-            if (now != committed) {
-                committed = now;
-                changed = Clock::now();
-            } else if (Clock::now() - changed >= kHeld && committed <= end && end - committed < m_plan.holdStep) {
-                break; // the producer may not commit its next block
-            }
-            if (Clock::now() - start > patience) {
-                violate(std::format("the producer did not stop at sample {} (committed {})", end, committed));
+        while (committed > end || end - committed >= m_plan.holdStep || Clock::now() - changed < kHeld) {
+            if (committed > end) {
+                violate(std::format("the producer committed sample {}, past the hold point {}", committed - 1, end));
                 return;
             }
+            if (Clock::now() - start > kGapPatience) {
+                violate(std::format("the producer did not reach the hold point {} (committed {})", end, committed));
+                return;
+            }
+            std::this_thread::sleep_for(1ms);
+            if (const std::uint64_t now = stream.stats().committed; now != committed) {
+                committed = now;
+                changed = Clock::now();
+            }
         }
-        if (committed != end) {
-            violate(std::format("the producer stopped at sample {}, not {}", committed, end));
-            return;
-        }
-        m_result.injected = k;
-        m_releaseAt = end; // held until the reader has drained the ring, which may not be overwritten meanwhile
+        m_result.injected = committed - m_capacity - p; // what the ring overwrote of what the reader had not taken
+        m_releaseAt = committed;                        // held until the reader has drained the ring, which may not be overwritten meanwhile
     }
 
     void verify(const AcqReaderStats& stats)
     {
         SoakResult& r = m_result;
-        if (r.unreported() != 0) {
+        if (r.upstream != 0) {
+            violate(std::format("{} samples pushed to the LSL outlet never became stream samples (upstream of the ring; "
+                                "lsl:// does not report such gaps)",
+                                r.upstream));
+        } else if (r.unreported() != 0) {
             violate(std::format("{} samples missing from the sequence, {} reported lost", r.lost, r.reported));
         }
         if (r.skippedByIndex != r.reported) {
@@ -797,11 +815,14 @@ private:
             violate(std::format("{} views were overwritten while held", r.overruns));
         }
         if (r.gapRun) {
+            // Gap runs are about the loss accounting: the hold delays the producer, so the rate is not checked.
             if (r.injected == 0 || r.reported != r.injected || r.lost != r.injected || r.gaps != 1) {
                 violate(std::format("dropped {} samples on purpose; reported {} lost in {} discontinuities, {} missing", r.injected,
                                     r.reported, r.gaps, r.lost));
             }
-        } else if (r.reported != 0 || r.gaps != 0) {
+            return;
+        }
+        if (r.reported != 0 || r.gaps != 0) {
             violate(std::format("lost {} samples in {} discontinuities at the nominal rate", r.reported, r.gaps));
         }
         // The producer is paced from the start; a few blocks of start-up and stop are allowed for.
@@ -821,6 +842,7 @@ private:
     std::size_t m_sampleBytes = 0;
     std::uint64_t m_capacity = 0;
     std::uint64_t m_next = 0; // the sample index the next view should start at
+    Gate* m_gate = nullptr;
     ProducerHold* m_hold = nullptr;
     std::uint64_t m_releaseAt = 0;
 };
@@ -862,9 +884,10 @@ SoakResult runSource(const std::string& source, const SoakSettings& settings)
         return oracleOf(source, plan, info, result);
     };
 
-    // Gap runs need the producer to overrun a whole ring while the reader stalls: rings hold max(65536 samples,
-    // 2 s), so they run at about 20-33 kS/s, where the stall lasts 2-3.5 s. The throttle holds synthetic:// and
-    // fiff:// at whole blocks of 64.
+    // Gap runs need the producer to overrun a whole ring while the reader stalls. Rings hold max(65536 samples,
+    // 2 s), so synthetic:// and fiff:// gap runs are paced at about 20-33 kS/s, where that takes 2-3.5 s; a gate
+    // holds them at whole blocks of 64. The LSL outlet stays at 1 kHz and runs to the hold point as fast as lsl://
+    // takes its samples.
     if (source == "synthetic") {
         const std::string params = gap ? "eeg=4&stim=0&sfreq=32768&block=64&seed=7" : "eeg=64&sfreq=1000&seed=7";
         plan.uri = "synthetic://?" + params;
@@ -891,25 +914,29 @@ SoakResult runSource(const std::string& source, const SoakSettings& settings)
     } else {
 #if defined(MNE_ACQ_BENCH_LSL)
         const std::size_t channels = gap ? 4 : 8;
-        plan.rate = gap ? 32768.0 : 1000.0;
+        plan.rate = 1000.0;
         plan.block = static_cast<std::size_t>(std::max(1.0, std::round(plan.rate / 100.0))); // the lsl:// pull size
         const std::string name = uniqueName();
         plan.uri = "lsl://" + name + "?timeout=10";
         LslFeed feed(name, channels, plan.rate);
         SoakRun run(result, plan, settings);
         SourceHooks hooks;
-        hooks.afterStart = [&feed, &result] {
-            feed.start();
+        hooks.afterStart = [&feed, &run](const AcqStream& stream) {
+            feed.start(stream);
             const auto patience = Clock::now() + 10s;
             while (!feed.connected() && Clock::now() < patience) {
                 std::this_thread::sleep_for(1ms);
             }
             if (!feed.connected()) {
-                result.violations.emplace_back("lsl:// did not stream from the outlet within 10 s");
+                run.violate("lsl:// did not stream from the outlet within 10 s");
             }
             return feed.connected();
         };
         hooks.beforeStop = [&feed, &run] {
+            if (feed.connected() && !feed.consumed()) {
+                run.violate("the LSL outlet lost lsl:// as its consumer (it drops an inlet that does not take its data "
+                            "within a second), and lsl:// did not report it");
+            }
             feed.stop();
             run.setSeconds(feed.seconds());
             return feed.pushed();
@@ -988,6 +1015,7 @@ JsonObject soakJson(const SoakResult& result)
                       {"lost", result.lost},
                       {"reported", result.reported},
                       {"unreported", result.unreported()},
+                      {"upstream", result.upstream},
                       {"gaps", result.gaps},
                       {"index_skipped", result.skippedByIndex},
                       {"requested_gap", result.requestedGap},

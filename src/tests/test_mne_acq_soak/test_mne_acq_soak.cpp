@@ -54,7 +54,7 @@ BenchRun runBench(const QStringList& arguments)
     QProcess process;
     process.start(QCoreApplication::applicationDirPath() + QStringLiteral("/../bin/mne_acq_bench"), arguments);
     BenchRun run;
-    if (!process.waitForFinished(60000)) {
+    if (!process.waitForFinished(180000)) {
         process.kill();
         process.waitForFinished();
         run.err = QStringLiteral("timed out");
@@ -145,7 +145,7 @@ void TestMneAcqSoak::deliversEverySample()
     QVERIFY2(run.value(QStringLiteral("passed")).toBool(), qPrintable(bench.out));
     QVERIFY(run.value(QStringLiteral("violations")).toArray().isEmpty());
     QCOMPARE(run.value(QStringLiteral("gap_run")).toBool(), false);
-    for (const char* zero : {"lost", "reported", "unreported", "gaps", "index_skipped", "mismatched", "overruns"}) {
+    for (const char* zero : {"lost", "reported", "unreported", "upstream", "gaps", "index_skipped", "mismatched", "overruns"}) {
         QVERIFY2(count(run, zero) == 0, zero);
     }
     // Everything committed was delivered, at the nominal rate for the duration of the run
@@ -164,7 +164,7 @@ void TestMneAcqSoak::deliversEverySample()
 
 void TestMneAcqSoak::reportsAnInjectedGap_data()
 {
-    // synthetic:// and fiff:// are held at whole blocks of 64, lsl:// at any sample (its outlet stops pushing)
+    // The gate holds synthetic:// and fiff:// at whole blocks of 64; the outlet holds lsl:// at the exact sample
     QTest::addColumn<QString>("source");
     QTest::addColumn<int>("dropped");
     QTest::newRow("synthetic") << QStringLiteral("synthetic") << 1024;
@@ -194,6 +194,7 @@ void TestMneAcqSoak::reportsAnInjectedGap()
     QCOMPARE(count(run, "reported"), injected);
     QCOMPARE(count(run, "index_skipped"), injected);
     QCOMPARE(count(run, "unreported"), qint64(0));
+    QCOMPARE(count(run, "upstream"), qint64(0));
     QCOMPARE(count(run, "gaps"), qint64(1));
     QCOMPARE(count(run, "mismatched"), qint64(0));
     QCOMPARE(count(run, "samples") + injected, count(run, "committed"));

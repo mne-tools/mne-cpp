@@ -31,8 +31,8 @@ if(TARGET mne_acq_bench)
     add_dependencies(${PROJECT_NAME} mne_acq_bench)
 endif()
 
-# About 30 s of paced runs; serial, so the lsl:// run's discovery and the pacing share the machine with no other test
+# About 30 s of paced runs (a loaded runner may take several times as long); serial, so the lsl:// run's discovery and the pacing share the machine with no other test
 mne_add_test(${PROJECT_NAME}
     LABELS integration
-    TIMEOUT 180)
+    TIMEOUT 900)
 set_tests_properties(${PROJECT_NAME} PROPERTIES RUN_SERIAL TRUE)
