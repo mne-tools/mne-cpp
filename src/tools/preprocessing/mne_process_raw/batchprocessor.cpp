@@ -26,6 +26,7 @@
 #include <mne/fiff/fiff_file.h>
 #include <mne/mne/mne.h>
 #include <mne/base/string_utils.h>
+#include <mne/fiff/fiff_proj_compute.h>
 
 //=============================================================================================================
 // STL INCLUDES
@@ -271,7 +272,7 @@ int BatchProcessor::run(const ProcessingSettings& settings)
                 const std::map<std::string, double> projReject{
                     {"grad", settings.projGradReject}, {"mag", settings.projMagReject}, {"eeg", settings.projEegReject}};
 
-                std::vector<FiffProj> newProjs = FiffProj::compute_from_raw(
+                std::vector<Projection> newProjs = compute_proj_raw(
                     raw, fiffEvents.events,
                     settings.projEvent,
                     settings.projTmin, settings.projTmax,
@@ -296,13 +297,13 @@ int BatchProcessor::run(const ProcessingSettings& settings)
                 }
             } else {
                 // Load projections from files
-                std::vector<FiffProj> loadedProjs;
+                std::vector<Projection> loadedProjs;
                 for (const std::string& projFile : settings.projFiles) {
                     FiffStream pStream(projFile);
                     if (pStream.open()) {
                         std::vector<std::shared_ptr<FiffDirNode>> projNodes = pStream.dirtree()->dir_tree_find(FIFFB_PROJ);
                         if (!projNodes.empty()) {
-                            std::vector<FiffProj> fileProjs = pStream.read_proj(projNodes[0]);
+                            std::vector<Projection> fileProjs = pStream.read_proj(projNodes[0]);
                             std::ranges::move(fileProjs, std::back_inserter(loadedProjs));
                         }
                         pStream.close();

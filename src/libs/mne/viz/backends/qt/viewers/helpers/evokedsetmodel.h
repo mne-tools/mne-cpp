@@ -64,7 +64,7 @@
 namespace mne
 {
 class FiffEvokedSet;
-class FiffProj;
+class Projection;
 }
 
 //=============================================================================================================
@@ -392,7 +392,7 @@ public:
      *
      * @param[in] projs  SSP projectors to store in the evoked set info and build the projection matrix from.
      */
-    void updateProjection(const std::vector<mne::FiffProj>& projs);
+    void updateProjection(const std::vector<mne::Projection>& projs);
 
     //=========================================================================================================
     /**

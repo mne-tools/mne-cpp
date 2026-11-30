@@ -2118,7 +2118,7 @@
       ],
       "api": [
         {
-          "name": "FiffProj",
+          "name": "Projection",
           "url": "/docs/api/fiff/fiff-proj/",
           "methods": []
         },

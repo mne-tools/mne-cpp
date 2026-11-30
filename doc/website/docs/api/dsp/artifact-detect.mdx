@@ -82,7 +82,7 @@ Of the good channels with kind == FIFFV_EOG_CH, the one with the most 2-45 Hz en
 
 ### computeProjEcg(matData, fiffInfo, dSFreq, proj, detect)
 
-SSP projectors for heartbeat artifacts as mne.preprocessing.compute_proj_ecg does: ECG events, band-passed data with the info projectors applied, peak-to-peak rejection, average, then `FiffProj::compute_from_evoked`.
+SSP projectors for heartbeat artifacts as mne.preprocessing.compute_proj_ecg does: ECG events, band-passed data with the info projectors applied, peak-to-peak rejection, average, then `Projection::compute_from_evoked`.
 
 Returns the info projectors followed by the new ones ("ECG-...").
 
@@ -105,7 +105,7 @@ Returns the info projectors followed by the new ones ("ECG-...").
 
 **Returns:**
 
-- *std::vector&lt; [FiffProj](/docs/api/fiff/fiff-proj) &gt;* — The projectors, or only the info projectors if no event or epoch survives.
+- *std::vector&lt; [Projection](/docs/api/fiff/fiff-proj) &gt;* — The projectors, or only the info projectors if no event or epoch survives.
 
 ---
 
@@ -132,7 +132,7 @@ SSP projectors for blink artifacts as mne.preprocessing.compute_proj_eog does (s
 
 **Returns:**
 
-- *std::vector&lt; [FiffProj](/docs/api/fiff/fiff-proj) &gt;* — The projectors, or only the info projectors if no event or epoch survives.
+- *std::vector&lt; [Projection](/docs/api/fiff/fiff-proj) &gt;* — The projectors, or only the info projectors if no event or epoch survives.
 
 ---
 

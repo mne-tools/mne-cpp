@@ -28,7 +28,7 @@
 
 #include <mne/base/log.h>
 #include <mne/core/channel_name.h>
-#include <mne/fiff/fiff_proj.h>
+#include <mne/core/projection.h>
 #include <mne/math/linalg.h>
 
 //=============================================================================================================
@@ -117,7 +117,7 @@ bool RtInvOp::update(const FiffCov& noiseCov)
     // Rows of eigvec are the eigenvectors
     const MatrixXd whitener = scale.asDiagonal() * cov.eigvec;
     MatrixXd proj;
-    FiffProj::make_projector(m_info.projs, cov.names, proj);
+    Projection::make_projector(m_info.projs, cov.names, proj);
     if (proj.rows() != whitener.cols()) {
         proj = MatrixXd::Identity(whitener.cols(), whitener.cols());
     }

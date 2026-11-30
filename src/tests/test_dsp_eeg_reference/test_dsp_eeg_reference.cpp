@@ -425,7 +425,7 @@ private slots:
 
         QCOMPARE(data, orig);
         QCOMPARE(info.projs.size(), 1);
-        const FiffProj& proj = info.projs.front();
+        const Projection& proj = info.projs.front();
         QCOMPARE(proj.desc, QString("Average EEG reference"));
         QCOMPARE(proj.kind, static_cast<fiff_int_t>(FIFFV_PROJ_ITEM_EEG_AVREF));
         QVERIFY(!proj.active);

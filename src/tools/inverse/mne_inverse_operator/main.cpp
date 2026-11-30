@@ -33,7 +33,7 @@
 #include <mne/fiff/fiff_evoked.h>
 #include <mne/fiff/fiff_stream.h>
 #include <mne/fiff/fiff_dir_node.h>
-#include <mne/fiff/fiff_proj.h>
+#include <mne/core/projection.h>
 #include <mne/mne/mne.h>
 #include <mne/mne/mne_inverse_operator.h>
 #include <mne/mne/mne_forward_solution.h>
@@ -85,7 +85,7 @@ using namespace mne;
  */
 static FiffInfo buildInfoFromForward(const MNEForwardSolution& forward,
                                      const FiffCov& noiseCov,
-                                     const std::vector<FiffProj>& extraProjs)
+                                     const std::vector<Projection>& extraProjs)
 {
     FiffInfo info;
 
@@ -105,14 +105,14 @@ static FiffInfo buildInfoFromForward(const MNEForwardSolution& forward,
     if (!noiseCov.projs.empty()) {
         Log::info("  Using {} SSP projectors from noise covariance file.", static_cast<long long>(noiseCov.projs.size()));
         info.projs = noiseCov.projs;
-        FiffProj::activate_projs(info.projs);
+        Projection::activate_projs(info.projs);
         if (!extraProjs.empty()) {
             Log::info("  NOTE: Noise covariance already contains projectors; ignoring --proj files.");
         }
     } else if (!extraProjs.empty()) {
         Log::info("  Using {} SSP projectors from --proj files.", static_cast<long long>(extraProjs.size()));
         info.projs = extraProjs;
-        FiffProj::activate_projs(info.projs);
+        Projection::activate_projs(info.projs);
     }
 
     // Auto-add average EEG reference projector if EEG channels are present
@@ -142,7 +142,7 @@ static FiffInfo buildInfoFromForward(const MNEForwardSolution& forward,
                                  {},
                                  eegNames,
                                  data);
-            FiffProj eegAvRef;
+            Projection eegAvRef;
             eegAvRef.kind = FIFFV_MNE_PROJ_ITEM_EEG_AVREF;
             eegAvRef.active = true;
             eegAvRef.desc = "Average EEG reference";
@@ -157,9 +157,9 @@ static FiffInfo buildInfoFromForward(const MNEForwardSolution& forward,
 /**
  * Read SSP projectors from a FIFF file.
  */
-static std::vector<FiffProj> readProjFile(const std::string& fileName)
+static std::vector<Projection> readProjFile(const std::string& fileName)
 {
-    std::vector<FiffProj> projs;
+    std::vector<Projection> projs;
     FiffStream stream(path_from_utf8(fileName));
     if (!stream.open()) {
         Log::warning("  WARNING: Could not open projection file {}", fileName);
@@ -392,11 +392,11 @@ int main(int argc, char* argv[])
     // Read optional SSP projection files
     //=========================================================================================================
 
-    std::vector<FiffProj> extraProjs;
+    std::vector<Projection> extraProjs;
     const StringList projFiles = parser.values("proj");
     for (const std::string& projFileName : projFiles) {
         Log::info("Reading SSP projectors from {}...", projFileName);
-        std::vector<FiffProj> fileProjs = readProjFile(projFileName);
+        std::vector<Projection> fileProjs = readProjFile(projFileName);
         Log::info("  Found {} projectors.", static_cast<long long>(fileProjs.size()));
         std::ranges::move(fileProjs, std::back_inserter(extraProjs));
     }

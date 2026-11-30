@@ -26,7 +26,7 @@
 #include <mne/fiff/fiff_evoked_set.h>
 #include <mne/fiff/fiff_cov.h>
 #include <mne/fiff/fiff_stream.h>
-#include <mne/fiff/fiff_proj.h>
+#include <mne/core/projection.h>
 #include <mne/fiff/fiff_events.h>
 #include <mne/core/dig_point_set.h>
 #include <mne/fiff/fiff_info.h>
@@ -1280,8 +1280,8 @@ void TestFiffFsLibrary::fiffStream_writeCov()
 void TestFiffFsLibrary::fiffStream_writeProj()
 {
     auto stream = FiffStream::start_file(std::make_unique<mne::MemoryByteStream>());
-    std::vector<FiffProj> projs;
-    FiffProj proj;
+    std::vector<Projection> projs;
+    Projection proj;
     proj.kind = 1;
     proj.active = true;
     proj.desc = "Test projection";

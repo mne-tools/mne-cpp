@@ -18,7 +18,7 @@
 #include <mne/fiff/fiff_stream.h>
 #include <mne/fiff/fiff_info.h>
 #include <mne/fiff/fiff_raw_data.h>
-#include <mne/fiff/fiff_proj.h>
+#include <mne/core/projection.h>
 #include <mne/core/named_matrix.h>
 #include <mne/fiff/fiff_constants.h>
 
@@ -101,7 +101,7 @@ int main(int argc, char* argv[])
 
     Log::info("Opened {} : {} channels", measName, raw.info.nchan);
 
-    const std::vector<FiffProj>& projs = raw.info.projs;
+    const std::vector<Projection>& projs = raw.info.projs;
 
     if (projs.empty()) {
         Log::info("No SSP projectors found.");
@@ -115,7 +115,7 @@ int main(int argc, char* argv[])
     Log::info("{:<6} {:<20} {:<8} {:<8} {}", "------", "--------------------", "--------", "--------", "--------------------");
 
     for (int k = 0; k < std::ssize(projs); ++k) {
-        const FiffProj& proj = projs[k];
+        const Projection& proj = projs[k];
 
         const int nVec = proj.data.empty() ? 0 : proj.data.nrow;
 

@@ -34,7 +34,7 @@
 #include <mne/fiff/fiff_raw_data.h>
 #include <mne/fiff/fiff_cov.h>
 #include <mne/fiff/fiff_info.h>
-#include <mne/fiff/fiff_proj.h>
+#include <mne/core/projection.h>
 #include <mne/math/numerics.h>
 
 //=============================================================================================================
@@ -280,7 +280,7 @@ std::pair<VectorXd, VectorXd> mne::estimate_snr(
         rank = static_cast<int>((inv.noise_cov.eig.array() > 0).count());
     } else {
         MatrixXd proj;
-        rank = inv.noise_cov.dim - FiffProj::make_projector(inv.projs, inv.noise_cov.names, proj);
+        rank = inv.noise_cov.dim - Projection::make_projector(inv.projs, inv.noise_cov.names, proj);
     }
 
     const int nTimes = static_cast<int>(white.cols());

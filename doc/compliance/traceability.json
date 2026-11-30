@@ -62,8 +62,8 @@
       "missing_tests": []
     },
     "core": {
-      "classes": 10,
-      "tested": 2,
+      "classes": 11,
+      "tested": 3,
       "untested": [
         "ChannelInfo",
         "ChannelPosition",
@@ -129,8 +129,8 @@
       "missing_tests": []
     },
     "fiff": {
-      "classes": 29,
-      "tested": 11,
+      "classes": 28,
+      "tested": 10,
       "untested": [
         "AverageCategory",
         "AverageDescription",

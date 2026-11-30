@@ -20,7 +20,7 @@
 #include <mne/fiff/fiff_constants.h>
 #include <mne/fiff/fiff_info.h>
 #include <mne/core/named_matrix.h>
-#include <mne/fiff/fiff_proj.h>
+#include <mne/core/projection.h>
 #include <mne/viz/figures/canvas.h>
 #include <mne/viz/figures/text_metrics.h>
 #include <mne/viz/host/rt_raw_browser.h>
@@ -292,7 +292,7 @@ void test_projection_and_freeze()
     Eigen::MatrixXd vec(1, 3);
     vec.setConstant(1.0 / std::sqrt(3.0));
     NamedMatrix vectors(1, 3, {}, StringList(info->ch_names.begin(), info->ch_names.begin() + 3), vec);
-    source.update_projection({FiffProj(FIFFV_PROJ_ITEM_FIELD, true, "common", vectors)});
+    source.update_projection({Projection(FIFFV_PROJ_ITEM_FIELD, true, "common", vectors)});
     source.update_compensator(0);
     CHECK(info->projs.size() == 1);
 

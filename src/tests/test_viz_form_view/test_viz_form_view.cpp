@@ -649,7 +649,7 @@ void test_tree_in_form_view()
 void test_panel_and_golden()
 {
     ProjectorsPanel panel;
-    std::vector<mne::FiffProj> projs(2);
+    std::vector<mne::Projection> projs(2);
     projs[0].desc = "Average EEG reference";
     projs[0].active = true;
     projs[1].desc = "PCA-v1";

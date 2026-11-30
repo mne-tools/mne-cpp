@@ -16,6 +16,7 @@ set(SOURCES
     dig_point_set.cpp
     digitizer_data.cpp
     compensation.cpp
+    projection.cpp
 )
 
 set(HEADERS
@@ -33,6 +34,7 @@ set(HEADERS
     dig_montage.h
     digitizer_data.h
     compensation.h
+    projection.h
 )
 
 add_library(${PROJECT_NAME} ${SOURCES} ${HEADERS})

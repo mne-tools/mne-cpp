@@ -85,7 +85,7 @@ void mne::setEegReference(MatrixXd& data,
             Log::warning("setEegReference: projection is only supported for the average reference.");
             return;
         }
-        for (const FiffProj& proj : std::as_const(info.projs)) {
+        for (const Projection& proj : std::as_const(info.projs)) {
             if (proj.kind == FIFFV_PROJ_ITEM_EEG_AVREF)
                 return;
         }
@@ -98,7 +98,7 @@ void mne::setEegReference(MatrixXd& data,
         }
         NamedMatrix vec(1, static_cast<int>(names.size()), StringList(), names,
                         MatrixXd::Constant(1, names.size(), 1.0 / std::sqrt(static_cast<double>(names.size()))));
-        info.projs.push_back(FiffProj(FIFFV_PROJ_ITEM_EEG_AVREF, false, "Average EEG reference", vec));
+        info.projs.push_back(Projection(FIFFV_PROJ_ITEM_EEG_AVREF, false, "Average EEG reference", vec));
         return;
     }
 

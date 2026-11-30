@@ -293,7 +293,7 @@ bool SweepTraceSource::set_channel_bad(int channel, bool bad)
 
 //=============================================================================================================
 
-void SweepTraceSource::update_projection(const std::vector<FiffProj>& projs)
+void SweepTraceSource::update_projection(const std::vector<Projection>& projs)
 {
     m_info->projs = projs;
     m_display.update_projection();

@@ -429,7 +429,7 @@ void TestRtServerFiffReplay::readsTheMeasurementInfo()
         Eigen::MatrixXd vec(2, 3);
         vec << 0.6, 0.8, 0.0, 0.0, 0.6, -0.8;
         NamedMatrix vectors(2, 3, {}, StringList(info.ch_names.begin(), info.ch_names.begin() + 3), vec);
-        info.projs.push_back(FiffProj(FIFFV_PROJ_ITEM_FIELD, true, "PCA-v1", vectors));
+        info.projs.push_back(Projection(FIFFV_PROJ_ITEM_FIELD, true, "PCA-v1", vectors));
     }
     info.experimenter = "rt test";
     info.description = "wire round trip";

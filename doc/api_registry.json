@@ -1181,14 +1181,14 @@
       "equivalence": "equivalent"
     },
     {
-      "name": "FiffProj",
-      "module": "fiff",
-      "header": "fiff/fiff_proj.h",
+      "name": "Projection",
+      "module": "core",
+      "header": "core/projection.h",
       "origin": "mne-c",
       "mne_c_tool": "libmne",
       "mne_python": "mne.Projection",
       "sklearn": null,
-      "test": "test_fiff_proj_python",
+      "test": "test_core_projection_python",
       "example": "ex_fiff_api",
       "example_snippet": [
         "ex_fiff_api/main.cpp#fiff_proj_usage"
@@ -16074,7 +16074,7 @@
       {
         "python": "mne.compute_proj_epochs",
         "status": "implemented",
-        "mne_cpp": "FiffProj::compute_from_raw",
+        "mne_cpp": "Projection::compute_from_raw",
         "note": "",
         "test": "test_fiff_core_python",
         "equivalence": "equivalent"
@@ -16082,7 +16082,7 @@
       {
         "python": "mne.compute_proj_evoked",
         "status": "implemented",
-        "mne_cpp": "FiffProj::compute_from_evoked",
+        "mne_cpp": "Projection::compute_from_evoked",
         "note": "meg='separate' only; explained_var is not stored.",
         "test": "test_fiff_core_python",
         "equivalence": "equivalent"
@@ -16090,7 +16090,7 @@
       {
         "python": "mne.compute_proj_raw",
         "status": "partial",
-        "mne_cpp": "mne::FiffProj::compute_from_raw",
+        "mne_cpp": "mne::Projection::compute_from_raw",
         "note": "event-locked epochs only; no continuous segmenting",
         "test": "test_fiff_core_python"
       },
@@ -17617,7 +17617,7 @@
       {
         "python": "mne.read_proj",
         "status": "implemented",
-        "mne_cpp": "FiffProj::read",
+        "mne_cpp": "Projection::read",
         "note": "",
         "test": "test_fiff_stream_python",
         "equivalence": "equivalent"
@@ -18426,7 +18426,7 @@
       {
         "python": "mne.write_proj",
         "status": "implemented",
-        "mne_cpp": "FiffProj::write",
+        "mne_cpp": "Projection::write",
         "note": "",
         "test": "test_fiff_stream_python",
         "equivalence": "equivalent"
@@ -18620,7 +18620,7 @@
           "manual/tools-cov2proj.mdx"
         ],
         "classes": [
-          "FiffProj",
+          "Projection",
           "FiffInfo"
         ],
         "methods": [

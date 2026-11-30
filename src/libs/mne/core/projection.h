@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: BSD-3-Clause
  * Copyright (c) 2012-2026 MNE-CPP Authors
  *
- * @file     fiff_proj.h
+ * @file     projection.h
  * @author   Matti Hamalainen <msh@nmr.mgh.harvard.edu>;
  *           Christoph Dinh <christoph.dinh@mne-cpp.org>;
  *           Christof Pieloth <pieloth@labp.htwk-leipzig.de>;
@@ -16,26 +16,26 @@
  *
  * Signal-Space Projection (SSP) removes a low-rank subspace from MEG/EEG
  * data; the projector itself is stored under @c FIFFB_PROJ /
- * @c FIFFB_PROJ_ITEM tags. @ref mne::FiffProj is the C++ wrapper for one such
+ * @c FIFFB_PROJ_ITEM tags. @ref mne::Projection is the C++ wrapper for one such
  * item: a description, the kind (@c FIFFV_PROJ_ITEM_FIELD,
  * @c FIFFV_PROJ_ITEM_EEG_AVREF, ...), the active flag, the desired flag
  * and the named matrix carrying the projection vectors keyed by channel
- * name. The list of @ref mne::FiffProj inside @ref mne::FiffInfo::projs "FiffInfo::projs" is what
+ * name. The list of @ref mne::Projection inside @ref mne::FiffInfo::projs "FiffInfo::projs" is what
  * @ref mne::FiffRawData and @ref mne::FiffEvoked apply (or de-apply) via
  * @c make_projector during raw / evoked processing, with field-for-field
  * parity to @c mne.Projection / @c mne.compute_proj_* in MNE-Python.
  */
 
-#ifndef FIFF_PROJ_H
-#define FIFF_PROJ_H
+#ifndef CORE_PROJECTION_H
+#define CORE_PROJECTION_H
 
 //=============================================================================================================
 // INCLUDES
 //=============================================================================================================
 
-#include "fiff_global.h"
-#include "fiff_types.h"
-#include <mne/core/named_matrix.h>
+#include "core_global.h"
+#include "named_matrix.h"
+#include <mne/base/string_utils.h>
 
 //=============================================================================================================
 // EIGEN INCLUDES
@@ -47,6 +47,7 @@
 // STL INCLUDES
 //=============================================================================================================
 
+#include <cstdint>
 #include <string>
 #include <map>
 #include <vector>
@@ -60,40 +61,33 @@ namespace mne
 {
 
 //=============================================================================================================
-// FORWARD DECLARATIONS
-//=============================================================================================================
-
-class FiffRawData;
-class FiffEvoked;
-
-//=============================================================================================================
 /**
  * @brief Single SSP projection item: kind, active flag, desired flag and the named projection vector matrix.
  *
  * Maps one @c FIFFB_PROJ_ITEM block to a C++ value: description, kind,
  * @c nvec, @c active, plus a @ref NamedMatrix whose row names are the
- * channels the projector acts on. Multiple @ref FiffProj instances form
+ * channels the projector acts on. Multiple @ref Projection instances form
  * the @c info['projs'] list and are combined into one projection
  * operator by @c make_projector when raw / evoked data is loaded.
  *
  * @snippet ex_fiff_api/main.cpp fiff_proj_usage
  */
-class FIFFSHARED_EXPORT FiffProj
+class CORESHARED_EXPORT Projection
 {
 public:
     //=========================================================================================================
     /**
      * Default constructor.
      */
-    FiffProj();
+    Projection();
 
     //=========================================================================================================
     /**
      * Copy constructor.
      *
-     * @param[in] p_FiffProj  SSP projector data which should be copied.
+     * @param[in] p_Projection  SSP projector data which should be copied.
      */
-    FiffProj(const FiffProj& p_FiffProj);
+    Projection(const Projection& p_Projection);
 
     //=========================================================================================================
     /**
@@ -106,7 +100,7 @@ public:
      *
      * @return reference to this object.
      */
-    FiffProj& operator=(const FiffProj& other) = default;
+    Projection& operator=(const Projection& other) = default;
 
     //=========================================================================================================
     /**
@@ -117,24 +111,24 @@ public:
      * @param[in] p_desc     Human-readable description of the projector.
      * @param[in] p_data     Projection vectors with channel names; a deep copy is stored.
      */
-    explicit FiffProj(fiff_int_t p_kind,
-                      bool p_active,
-                      std::string p_desc,
-                      NamedMatrix& p_data);
+    explicit Projection(std::int32_t p_kind,
+                        bool p_active,
+                        std::string p_desc,
+                        NamedMatrix& p_data);
 
     //=========================================================================================================
     /**
-     * Destroys the FiffProj.
+     * Destroys the Projection.
      */
-    ~FiffProj();
+    ~Projection();
 
     //=========================================================================================================
     /**
      * Set all projections to active
      *
-     * @param[in, out] p_qListFiffProj  activates projectors in place.
+     * @param[in, out] p_qListProjection  activates projectors in place.
      */
-    static void activate_projs(std::vector<FiffProj>& p_qListFiffProj);
+    static void activate_projs(std::vector<Projection>& p_qListProjection);
 
     //=========================================================================================================
     /**
@@ -148,77 +142,49 @@ public:
      * @param[in] ch_names   A cell array of channel names.
      * @param[out] proj      The projection operator to apply to the data.
      * @param[in] bads       Bad channels to exclude.
-     * @param[out] U         The orthogonal basis of the projection vectors (optional).
+     * @param[out] U         The orthogonal basis of the projection vectors.
      *
      * @return nproj - How many items in the projector.
      */
-    static fiff_int_t make_projector(const std::vector<FiffProj>& projs,
-                                     const StringList& ch_names,
-                                     Eigen::MatrixXd& proj,
-                                     const StringList& bads = {},
-                                     Eigen::MatrixXd& U = defaultMatrixXd);
+    static std::int32_t make_projector(const std::vector<Projection>& projs,
+                                       const StringList& ch_names,
+                                       Eigen::MatrixXd& proj,
+                                       const StringList& bads,
+                                       Eigen::MatrixXd& U);
 
     //=========================================================================================================
     /**
-     * compute_from_raw
+     * Makes an SSP operator, as make_projector() with the basis of the projection vectors, without returning it.
      *
-     * Create SSP (Signal-Space Projection) operators from raw data via SVD.
-     * Ported from make_ssp.c (MNE-C).
+     * @param[in] projs      A set of projection vectors.
+     * @param[in] ch_names   A cell array of channel names.
+     * @param[out] proj      The projection operator to apply to the data.
+     * @param[in] bads       Bad channels to exclude.
      *
-     * @param[in] raw           The raw data.
-     * @param[in] events        Event matrix (nEvents x 3).
-     * @param[in] eventCode     Which event code to select epochs for.
-     * @param[in] tmin          Start of epoch relative to event (seconds).
-     * @param[in] tmax          End of epoch relative to event (seconds).
-     * @param[in] nGrad         Number of gradiometer projection vectors.
-     * @param[in] nMag          Number of magnetometer projection vectors.
-     * @param[in] nEeg          Number of EEG projection vectors.
-     * @param[in] mapReject     Rejection thresholds (key = channel type string, value = threshold).
+     * @return nproj - How many items in the projector.
      *
-     * @return List of FiffProj items, or empty list on failure.
+     * @since 3.0.0
      */
-    static std::vector<FiffProj> compute_from_raw(const FiffRawData& raw,
-                                                  const Eigen::MatrixXi& events,
-                                                  int eventCode,
-                                                  float tmin,
-                                                  float tmax,
-                                                  int nGrad,
-                                                  int nMag,
-                                                  int nEeg,
-                                                  const std::map<std::string, double>& mapReject = {});
-
-    //=========================================================================================================
-    /**
-     * Create SSP operators from averaged artifact data (mne.compute_proj_evoked).
-     *
-     * For each of gradiometers, magnetometers and EEG (bad channels excluded) the leading
-     * left singular vectors of the evoked data become inactive projectors named like
-     * "planar-<tmin>-<tmax>-PCA-01", "axial-..." and "eeg-...".
-     *
-     * @param[in] evoked    The averaged artifact.
-     * @param[in] nGrad     Number of gradiometer projection vectors.
-     * @param[in] nMag      Number of magnetometer projection vectors.
-     * @param[in] nEeg      Number of EEG projection vectors.
-     *
-     * @return List of FiffProj items (all channels as columns), or empty list for empty data.
-     */
-    static std::vector<FiffProj> compute_from_evoked(const FiffEvoked& evoked, int nGrad = 2, int nMag = 2, int nEeg = 2);
+    static std::int32_t make_projector(const std::vector<Projection>& projs,
+                                       const StringList& ch_names,
+                                       Eigen::MatrixXd& proj,
+                                       const StringList& bads = {});
 
     //=========================================================================================================
     /**
      * overloading the stream out operator<<
      *
      * @param[in] out           The stream to which the fiff projector should be assigned to.
-     * @param[in] p_FiffProj    Fiff projector which should be assigned to the stream.
+     * @param[in] p_Projection    Fiff projector which should be assigned to the stream.
      *
      * @return the stream with the attached fiff projector.
      */
-    friend std::ostream& operator<<(std::ostream& out, const mne::FiffProj& p_FiffProj);
+    friend std::ostream& operator<<(std::ostream& out, const mne::Projection& p_Projection);
 
 public:
-    fiff_int_t kind;  /**< Fiff kind. */
-    bool active;      /**< If fiff projector active. */
-    std::string desc; /**< Projector description. */
+    std::int32_t kind; /**< Fiff kind. */
+    bool active;       /**< If fiff projector active. */
+    std::string desc;  /**< Projector description. */
 
     NamedMatrix data; /**< Projector data, rows are equal to the length of channels. */
 };
@@ -227,15 +193,15 @@ public:
 // INLINE DEFINITIONS
 //=============================================================================================================
 
-inline std::ostream& operator<<(std::ostream& out, const mne::FiffProj& p_FiffProj)
+inline std::ostream& operator<<(std::ostream& out, const mne::Projection& p_Projection)
 {
     out << "#### Fiff Projector ####\n";
-    out << "\tKind: " << p_FiffProj.kind << std::endl;
-    out << "\tactive: " << p_FiffProj.active << std::endl;
-    out << "\tdesc: " << p_FiffProj.desc.c_str() << std::endl;
-    out << "\tdata:\n\t" << p_FiffProj.data << std::endl;
+    out << "\tKind: " << p_Projection.kind << std::endl;
+    out << "\tactive: " << p_Projection.active << std::endl;
+    out << "\tdesc: " << p_Projection.desc.c_str() << std::endl;
+    out << "\tdata:\n\t" << p_Projection.data << std::endl;
     return out;
 }
 } // NAMESPACE
 
-#endif // FIFF_PROJ_H
+#endif // CORE_PROJECTION_H

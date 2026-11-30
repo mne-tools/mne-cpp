@@ -460,15 +460,15 @@ private slots:
         MatrixXd times;
         QVERIFY(raw.read_raw_segment(data, times));
 
-        const std::vector<FiffProj> projs = ecg ? ArtifactDetect::computeProjEcg(data, raw.info, raw.info.sfreq)
-                                                : ArtifactDetect::computeProjEog(data, raw.info, raw.info.sfreq);
+        const std::vector<Projection> projs = ecg ? ArtifactDetect::computeProjEcg(data, raw.info, raw.info.sfreq)
+                                                  : ArtifactDetect::computeProjEog(data, raw.info, raw.info.sfreq);
         QCOMPARE(projs.size(), 10);
         for (int i = 0; i < 4; ++i) {
             QCOMPARE(projs[i].desc, raw.info.projs[i].desc);
         }
         const QStringList firstNames{"MEG 0113", "MEG 0113", "MEG 0111", "MEG 0111", "EEG 001", "EEG 001"};
         for (int i = 0; i < 6; ++i) {
-            const FiffProj& p = projs[4 + i];
+            const Projection& p = projs[4 + i];
             QCOMPARE(p.desc, descs[i]);
             const RowVectorXd v = p.data.data.row(0);
             Index peakIdx = 0;

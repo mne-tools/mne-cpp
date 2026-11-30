@@ -1828,10 +1828,10 @@ private slots:
         QFile file(outFile);
         mne::FiffStream stream(outFile.toStdU16String());
         QVERIFY(stream.open());
-        const std::vector<mne::FiffProj> projectors = stream.read_proj(stream.dirtree());
+        const std::vector<mne::Projection> projectors = stream.read_proj(stream.dirtree());
         stream.close();
         QCOMPARE(projectors.size(), 2);
-        for (const mne::FiffProj& projector : projectors) {
+        for (const mne::Projection& projector : projectors) {
             QVERIFY(!projector.data.empty());
             QCOMPARE(projector.data.nrow, 1);
             QCOMPARE(projector.data.ncol, 366);

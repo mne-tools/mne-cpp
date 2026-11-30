@@ -894,7 +894,7 @@ bool FiffStream::read_cov(const std::shared_ptr<FiffDirNode>& p_Node, fiff_int_t
             //
             //   Read the projection operator
             //
-            std::vector<FiffProj> projs = this->read_proj(current);
+            std::vector<Projection> projs = this->read_proj(current);
             //
             //   Read the bad channel list
             //
@@ -1364,7 +1364,7 @@ bool FiffStream::read_meas_info(const std::shared_ptr<FiffDirNode>& p_Node, Fiff
     //
     //   Load the SSP data
     //
-    std::vector<FiffProj> projs = this->read_proj(meas_info[0]); //ToDo Member Function
+    std::vector<Projection> projs = this->read_proj(meas_info[0]); //ToDo Member Function
     //
     //   Load the CTF compensation data
     //
@@ -1580,9 +1580,9 @@ bool FiffStream::read_named_matrix(const std::shared_ptr<FiffDirNode>& p_Node, f
 
 //=============================================================================================================
 
-std::vector<FiffProj> FiffStream::read_proj(const std::shared_ptr<FiffDirNode>& p_Node)
+std::vector<Projection> FiffStream::read_proj(const std::shared_ptr<FiffDirNode>& p_Node)
 {
-    std::vector<FiffProj> projdata; // = struct('kind',{},'active',{},'desc',{},'data',{});
+    std::vector<Projection> projdata; // = struct('kind',{},'active',{},'desc',{},'data',{});
     //
     //   Locate the projection data
     //
@@ -1683,7 +1683,7 @@ std::vector<FiffProj> FiffStream::read_proj(const std::shared_ptr<FiffDirNode>& 
         StringList defaultList;
         NamedMatrix t_fiffNamedMatrix(nvec, nchan, defaultList, names, data);
 
-        FiffProj one(kind, active, std::move(desc), t_fiffNamedMatrix);
+        Projection one(kind, active, std::move(desc), t_fiffNamedMatrix);
         //
         projdata.push_back(one);
     }
@@ -2859,7 +2859,7 @@ fiff_long_t FiffStream::write_named_matrix(fiff_int_t kind, const NamedMatrix& m
 
 //=============================================================================================================
 
-fiff_long_t FiffStream::write_proj(const std::vector<FiffProj>& projs)
+fiff_long_t FiffStream::write_proj(const std::vector<Projection>& projs)
 {
     fiff_long_t pos = tell();
 

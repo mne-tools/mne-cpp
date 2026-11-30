@@ -149,7 +149,7 @@ Trace view in an SDL3 window, without Qt: mne_scene's view and software renderer
     panel = std::move(compensator);
 } else {
     auto projectors = std::make_unique<ProjectorsPanel>();
-    std::vector<mne::FiffProj> projs(4);
+    std::vector<mne::Projection> projs(4);
     const char* descriptions[] = {"Average EEG reference", "PCA-v1 (planar)", "PCA-v2 (axial)", "ECG-planar-999--0.200-0.400-PCA-01"};
 ````
 

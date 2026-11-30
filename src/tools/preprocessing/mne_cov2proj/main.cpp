@@ -17,7 +17,7 @@
 
 #include <mne/fiff/fiff_cov.h>
 #include <mne/fiff/fiff_info.h>
-#include <mne/fiff/fiff_proj.h>
+#include <mne/core/projection.h>
 #include <mne/fiff/fiff_stream.h>
 #include <mne/fiff/fiff_constants.h>
 #include <mne/fiff/fiff_raw_data.h>
@@ -121,10 +121,10 @@ int main(int argc, char* argv[])
         nProj = nEig;
 
     // Eigenvectors are in ascending order; take from the end
-    std::vector<FiffProj> projs;
+    std::vector<Projection> projs;
     for (int p = 0; p < nProj; ++p) {
         int idx = nEig - 1 - p;
-        FiffProj proj;
+        Projection proj;
         proj.kind = FIFFV_MNE_PROJ_ITEM_EEG_AVREF; // Generic projection
         proj.active = false;
         proj.desc = std::format("Cov eigenvector #{} (eigenvalue={:.6g})", p + 1, eigenvalues(idx));

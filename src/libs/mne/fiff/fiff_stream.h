@@ -85,7 +85,7 @@ class FiffRawData;
 class FiffInfo;
 class FiffInfoBase;
 class FiffCov;
-class FiffProj;
+class Projection;
 class FiffEvokedSet;
 class NamedMatrix;
 class DigPoint;
@@ -460,7 +460,7 @@ public:
      *
      * @return a list of SSP projectors.
      */
-    std::vector<FiffProj> read_proj(const std::shared_ptr<FiffDirNode>& p_Node);
+    std::vector<Projection> read_proj(const std::shared_ptr<FiffDirNode>& p_Node);
 
     //=========================================================================================================
     /**
@@ -850,7 +850,7 @@ public:
      *
      * @return the position where the projector struct was written to.
      */
-    fiff_long_t write_proj(const std::vector<FiffProj>& projs);
+    fiff_long_t write_proj(const std::vector<Projection>& projs);
 
     //=========================================================================================================
     /**

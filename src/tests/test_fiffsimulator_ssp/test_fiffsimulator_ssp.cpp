@@ -17,7 +17,7 @@
  */
 
 #include <mne/fiff/fiff_info.h>
-#include <mne/fiff/fiff_proj.h>
+#include <mne/core/projection.h>
 #include <mne/fiff/fiff_raw_data.h>
 #include <mne/fiff/fiff_stream.h>
 #include <mne/core/named_matrix.h>
@@ -133,8 +133,8 @@ void TestFiffSimulatorSsp::sspAndBadsRoundTripThroughFiffWrite()
     // (b) Projector list — count, then per-projector kind/active/desc/matrix shape + data.
     QCOMPARE(outInfo.projs.size(), infoForWrite.projs.size());
     for (int i = 0; i < std::ssize(outInfo.projs); ++i) {
-        const FiffProj& a = infoForWrite.projs.at(i);
-        const FiffProj& b = outInfo.projs.at(i);
+        const Projection& a = infoForWrite.projs.at(i);
+        const Projection& b = outInfo.projs.at(i);
         QCOMPARE(b.kind, a.kind);
         QCOMPARE(b.active, a.active);
         QCOMPARE(b.desc, a.desc);

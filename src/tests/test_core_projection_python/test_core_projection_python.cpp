@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: BSD-3-Clause
  * Copyright (c) 2026 MNE-CPP Authors
  *
- * @file     test_fiff_proj_python.cpp
+ * @file     test_core_projection_python.cpp
  * @author   Christoph Dinh <christoph.dinh@mne-cpp.org>
  * @since    2.4.0
  * @date     July, 2026
@@ -30,7 +30,7 @@
 //=============================================================================================================
 
 #include <mne/fiff/fiff_raw_data.h>
-#include <mne/fiff/fiff_proj.h>
+#include <mne/core/projection.h>
 #include <mne/fiff/fiff_info.h>
 
 //=============================================================================================================
@@ -56,16 +56,16 @@ using namespace Eigen;
 
 //=============================================================================================================
 /**
- * DECLARE CLASS TestFiffProjPython
+ * DECLARE CLASS TestProjectionPython
  *
- * @brief Compares FiffProj against mne-python reference values.
+ * @brief Compares Projection against mne-python reference values.
  */
-class TestFiffProjPython : public QObject
+class TestProjectionPython : public QObject
 {
     Q_OBJECT
 
 public:
-    TestFiffProjPython() = default;
+    TestProjectionPython() = default;
 
 private:
     static QString rawPath();
@@ -88,14 +88,14 @@ private slots:
 // DEFINE METHODS
 //=============================================================================================================
 
-QString TestFiffProjPython::rawPath()
+QString TestProjectionPython::rawPath()
 {
     return QCoreApplication::applicationDirPath() + "/../resources/data/mne-cpp-test-data/MEG/sample/sample_audvis_trunc_raw.fif";
 }
 
 //=============================================================================================================
 
-void TestFiffProjPython::initTestCase()
+void TestProjectionPython::initTestCase()
 {
     if (!QFile::exists(rawPath())) {
         QSKIP("Raw test data not found");
@@ -111,7 +111,7 @@ void TestFiffProjPython::initTestCase()
 
 //=============================================================================================================
 
-void TestFiffProjPython::projections_matchPython_data()
+void TestProjectionPython::projections_matchPython_data()
 {
     QTest::addColumn<int>("index");
     QTest::addColumn<QString>("desc");
@@ -129,7 +129,7 @@ void TestFiffProjPython::projections_matchPython_data()
 
 //=============================================================================================================
 
-void TestFiffProjPython::projections_matchPython()
+void TestProjectionPython::projections_matchPython()
 {
     QFETCH(int, index);
     QFETCH(QString, desc);
@@ -137,7 +137,7 @@ void TestFiffProjPython::projections_matchPython()
     QFETCH(int, ncol);
     QFETCH(double, dataSum);
 
-    const FiffProj& p = m_info.projs.at(index);
+    const Projection& p = m_info.projs.at(index);
 
     QCOMPARE(p.desc, desc);
     QCOMPARE(static_cast<int>(p.kind), kind);
@@ -165,16 +165,16 @@ void TestFiffProjPython::projections_matchPython()
 
 //=============================================================================================================
 
-void TestFiffProjPython::projector_matchesPython()
+void TestProjectionPython::projector_matchesPython()
 {
-    // MNE-CPP and mne-python differ here, deliberately. FiffProj::make_projector
+    // MNE-CPP and mne-python differ here, deliberately. Projection::make_projector
     // only counts projections whose active flag is set, while mne-python builds
     // the projector from every projection it is given regardless of the flag.
     // Projections come out of a file inactive, so MNE-CPP callers have to call
     // activate_projs first, which is what FiffEvoked does. Without it the
     // projector is the identity and the file's projections silently do nothing.
     FiffInfo info = m_info;
-    FiffProj::activate_projs(info.projs);
+    Projection::activate_projs(info.projs);
 
     MatrixXd proj;
     const qint32 nproj = info.make_projector(proj);
@@ -200,10 +200,10 @@ void TestFiffProjPython::projector_matchesPython()
 
 //=============================================================================================================
 
-void TestFiffProjPython::projector_isIdempotentAndSymmetric()
+void TestProjectionPython::projector_isIdempotentAndSymmetric()
 {
     FiffInfo info = m_info;
-    FiffProj::activate_projs(info.projs);
+    Projection::activate_projs(info.projs);
 
     MatrixXd proj;
     QCOMPARE(static_cast<int>(info.make_projector(proj)), 4);
@@ -230,7 +230,7 @@ void TestFiffProjPython::projector_isIdempotentAndSymmetric()
 
 //=============================================================================================================
 
-void TestFiffProjPython::projector_withoutProjsIsIdentity()
+void TestProjectionPython::projector_withoutProjsIsIdentity()
 {
     FiffInfo info = m_info;
     info.projs.clear();
@@ -250,12 +250,12 @@ void TestFiffProjPython::projector_withoutProjsIsIdentity()
 
 //=============================================================================================================
 
-void TestFiffProjPython::projector_ignoresInactiveProjections()
+void TestProjectionPython::projector_ignoresInactiveProjections()
 {
     // Pinning the behaviour that differs from mne-python, so a future change
     // to it is a deliberate decision rather than an accident. As loaded, the
     // projections are inactive and MNE-CPP builds no projector from them.
-    for (const FiffProj& p : m_info.projs) {
+    for (const Projection& p : m_info.projs) {
         QCOMPARE(p.active, false);
     }
 
@@ -264,8 +264,8 @@ void TestFiffProjPython::projector_ignoresInactiveProjections()
     QCOMPARE(static_cast<int>(info.make_projector(proj)), 0);
 
     // Activating them is what makes the projector real.
-    FiffProj::activate_projs(info.projs);
-    for (const FiffProj& p : info.projs) {
+    Projection::activate_projs(info.projs);
+    for (const Projection& p : info.projs) {
         QCOMPARE(p.active, true);
     }
     QCOMPARE(static_cast<int>(info.make_projector(proj)), 4);
@@ -275,5 +275,5 @@ void TestFiffProjPython::projector_ignoresInactiveProjections()
 // MAIN
 //=============================================================================================================
 
-QTEST_GUILESS_MAIN(TestFiffProjPython)
-#include "test_fiff_proj_python.moc"
+QTEST_GUILESS_MAIN(TestProjectionPython)
+#include "test_core_projection_python.moc"

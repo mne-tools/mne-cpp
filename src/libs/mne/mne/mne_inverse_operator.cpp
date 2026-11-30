@@ -734,7 +734,7 @@ MNEInverseOperator MNEInverseOperator::prepare_inverse_operator(std::int32_t nAv
     //   Create the projection operator
     //
 
-    std::int32_t ncomp = FiffProj::make_projector(inv.projs, inv.noise_cov.names, inv.proj);
+    std::int32_t ncomp = Projection::make_projector(inv.projs, inv.noise_cov.names, inv.proj);
     if (ncomp > 0)
         Log::info("\tCreated an SSP operator (subspace dimension = {})\n", ncomp);
 

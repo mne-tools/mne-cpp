@@ -330,12 +330,12 @@ FiffCov FiffCov::regularize(const FiffInfo& p_info, double p_fRegMag, double p_f
         Log::warning("FiffCov::regularize: {} channels in cov but only {} classified as EEG/MAG/GRAD (others will not be regularized)", C.rows(), idx_eeg.size() + idx_mag.size() + idx_grad.size());
     }
 
-    std::vector<FiffProj> t_listProjs;
+    std::vector<Projection> t_listProjs;
     if (p_bProj) {
         t_listProjs.reserve(p_info.projs.size() + cov_good.projs.size());
         t_listProjs.insert(t_listProjs.end(), p_info.projs.begin(), p_info.projs.end());
         t_listProjs.insert(t_listProjs.end(), cov_good.projs.begin(), cov_good.projs.end());
-        FiffProj::activate_projs(t_listProjs);
+        Projection::activate_projs(t_listProjs);
     }
 
     struct Regularization
@@ -367,7 +367,7 @@ FiffCov FiffCov::regularize(const FiffInfo& p_info, double p_fRegMag, double p_f
                     this_ch_names.push_back(ch_names[idx[k]]);
 
                 MatrixXd P;
-                ncomp = FiffProj::make_projector(t_listProjs, this_ch_names, P); //ToDo: Synchronize with mne-python and debug
+                ncomp = Projection::make_projector(t_listProjs, this_ch_names, P); //ToDo: Synchronize with mne-python and debug
 
                 JacobiSVD<MatrixXd> svd(P, ComputeFullU);
                 //Sort singular values and singular vectors

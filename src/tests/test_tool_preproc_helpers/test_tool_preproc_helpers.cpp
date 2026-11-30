@@ -791,18 +791,18 @@ void compareEvents(const MatrixXi& actual, const MatrixXi& expected)
 }
 
 /** @return The SSP projectors of the FIFF file @p path. */
-std::vector<FiffProj> readProjectors(const QString& path)
+std::vector<Projection> readProjectors(const QString& path)
 {
     FiffStream stream(path.toStdString());
     if (!stream.open()) {
         return {};
     }
     const std::vector<std::shared_ptr<FiffDirNode>> nodes = stream.dirtree()->dir_tree_find(FIFFB_PROJ);
-    return nodes.empty() ? std::vector<FiffProj>() : stream.read_proj(nodes.front());
+    return nodes.empty() ? std::vector<Projection>() : stream.read_proj(nodes.front());
 }
 
 /** @return The weights of the projector @p proj on the channels @p names. */
-VectorXd projectorWeights(const FiffProj& proj, const StringList& names)
+VectorXd projectorWeights(const Projection& proj, const StringList& names)
 {
     VectorXd weights = VectorXd::Zero(static_cast<Index>(names.size()));
     for (std::size_t c = 0; c < names.size(); ++c) {
@@ -1018,8 +1018,8 @@ void TestToolPreprocHelpers::testProcessRawProjections()
                      {"--raw", raw, "--makeproj", "--projevent", "1", "--projtmin", "-0.1", "--projtmax", "0.3",
                       "--projngrad", "0", "--projnmag", "0", "--projneeg", "2", "--projeegrej", "1000", "--saveprojtag", "-tag-proj"}),
              0);
-    const std::vector<FiffProj> made = readProjectors(dir + "/run1-tag-proj.fif");
-    const std::vector<FiffProj> expected = readProjectors(dataPath("expected_run1-proj.fif"));
+    const std::vector<Projection> made = readProjectors(dir + "/run1-tag-proj.fif");
+    const std::vector<Projection> expected = readProjectors(dataPath("expected_run1-proj.fif"));
     QCOMPARE(made.size(), std::size_t(2));
     QCOMPARE(expected.size(), std::size_t(2));
     MatrixXd basis(4, 2);

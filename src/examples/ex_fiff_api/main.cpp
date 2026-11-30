@@ -39,7 +39,7 @@
 #include <mne/fiff/fiff_info.h>
 #include <mne/fiff/fiff_io.h>
 #include <mne/core/named_matrix.h>
-#include <mne/fiff/fiff_proj.h>
+#include <mne/core/projection.h>
 #include <mne/fiff/fiff_raw_data.h>
 #include <mne/fiff/fiff_sparse_matrix.h>
 #include <mne/fiff/fiff_stream.h>
@@ -295,12 +295,12 @@ int main(int argc, char* argv[])
                  "TransformSet: head point at (36.47, -65.50, 57.83) mm MNI like mne.head_to_mni");
 
     //! [fiff_proj_usage]
-    const FiffProj& pca = info.projs[0]; // "PCA-v1", 1 vector over 102 magnetometers, inactive
-    std::vector<FiffProj> projs = info.projs;
-    FiffProj::activate_projs(projs);
+    const Projection& pca = info.projs[0]; // "PCA-v1", 1 vector over 102 magnetometers, inactive
+    std::vector<Projection> projs = info.projs;
+    Projection::activate_projs(projs);
     //! [fiff_proj_usage]
     ok &= expect(pca.desc == "PCA-v1" && !pca.active && pca.data.nrow == 1 && pca.data.ncol == 102 && projs[0].active,
-                 "FiffProj/NamedMatrix: PCA-v1 is 1 x 102 and inactive until activated");
+                 "Projection/NamedMatrix: PCA-v1 is 1 x 102 and inactive until activated");
 
     //! [fiff_cov_usage]
     FiffCov cov((dir + "/sample_audvis-cov.fif").toStdString());

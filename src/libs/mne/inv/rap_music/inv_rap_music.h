@@ -34,6 +34,7 @@
 
 #include "../inv_global.h"
 #include "inv_dipole.h"
+#include <mne/fiff/fiff_evoked.h>
 #include <mne/mne/mne_forward_solution.h>
 #include <mne/inv/inv_source_estimate.h>
 #include <time.h>

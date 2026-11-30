@@ -347,16 +347,16 @@ int run_panel(sdl::SdlHost& host, const std::string& which, const TextMetrics& m
         panel = std::move(compensator);
     } else {
         auto projectors = std::make_unique<ProjectorsPanel>();
-        std::vector<mne::FiffProj> projs(4);
+        std::vector<mne::Projection> projs(4);
         const char* descriptions[] = {"Average EEG reference", "PCA-v1 (planar)", "PCA-v2 (axial)", "ECG-planar-999--0.200-0.400-PCA-01"};
         for (std::size_t i = 0; i < projs.size(); ++i) {
             projs[i].desc = descriptions[i];
             projs[i].active = i != 2;
         }
         projectors->set_projectors(projs);
-        projectors->set_selection_callback([](const std::vector<mne::FiffProj>& selected) {
+        projectors->set_selection_callback([](const std::vector<mne::Projection>& selected) {
             std::printf("Projectors:");
-            for (const mne::FiffProj& proj : selected) {
+            for (const mne::Projection& proj : selected) {
                 std::printf(" %d", proj.active ? 1 : 0);
             }
             std::printf("\n");

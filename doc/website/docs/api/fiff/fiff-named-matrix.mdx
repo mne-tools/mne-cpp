@@ -20,9 +20,9 @@ FIFF named matrix: dense / sparse Eigen matrix plus row-name and column-name str
 Used wherever the on-disk FIFF block pairs a matrix with channel-name metadata: SSP projectors (`FIFFB_PROJ_ITEM`), CTF compensators (`FIFFB_MNE_CTF_COMP_DATA`), forward gain matrices, MNE inverse operators, noise covariances. The name lists let downstream code index the matrix by name instead of by position, which is what the `pick_channels` / `apply_proj` paths rely on.
 
 ```cpp title="src/examples/ex_fiff_api/main.cpp"
-const FiffProj& pca = info.projs[0]; // "PCA-v1", 1 vector over 102 magnetometers, inactive
-std::vector<FiffProj> projs = info.projs;
-FiffProj::activate_projs(projs);
+const Projection& pca = info.projs[0]; // "PCA-v1", 1 vector over 102 magnetometers, inactive
+std::vector<Projection> projs = info.projs;
+Projection::activate_projs(projs);
 ```
 
 ---
@@ -96,9 +96,9 @@ Transpose a named matrix ([`NamedMatrix`](/docs/api/fiff/fiff-named-matrix)).
 FIFF library: measurement info, channels, digitizer, transforms, projectors, covariance, events, annotations, evoked sets and the low-level file structure.
 
 ````cpp title="src/examples/ex_fiff_api/main.cpp, line 299"
-FiffProj::activate_projs(projs);
+Projection::activate_projs(projs);
 ok &= expect(pca.desc == "PCA-v1" && !pca.active && pca.data.nrow == 1 && pca.data.ncol == 102 && projs[0].active,
-             "FiffProj/NamedMatrix: PCA-v1 is 1 x 102 and inactive until activated");
+             "Projection/NamedMatrix: PCA-v1 is 1 x 102 and inactive until activated");
 ````
 
 ## Authors of this file

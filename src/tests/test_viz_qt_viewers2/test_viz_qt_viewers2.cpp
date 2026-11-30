@@ -70,7 +70,7 @@
 #include <mne/fiff/fiff_evoked_set.h>
 #include <mne/core/dig_point.h>
 #include <mne/core/named_matrix.h>
-#include <mne/fiff/fiff_proj.h>
+#include <mne/core/projection.h>
 #include <mne/dsp/filterkernel.h>
 #include <mne/dsp/filterio.h>
 
@@ -2258,7 +2258,7 @@ void TestVizQtViewers2::evokedSetModel_projectionRolesAndAverageMaps()
     Eigen::MatrixXd vec(1, 3);
     vec.setConstant(1.0 / std::sqrt(3.0));
     NamedMatrix vectors(1, 3, {}, StringList(set->info.ch_names.begin() + 0, set->info.ch_names.begin() + 0 + 3), vec);
-    model.updateProjection({FiffProj(FIFFV_PROJ_ITEM_FIELD, true, "common", vectors)});
+    model.updateProjection({Projection(FIFFV_PROJ_ITEM_FIELD, true, "common", vectors)});
     model.updateCompensator(0);
     model.setEvokedSet(set);
     rows = model.data(0, 1).value<std::vector<AvrTypeRowVector>>();

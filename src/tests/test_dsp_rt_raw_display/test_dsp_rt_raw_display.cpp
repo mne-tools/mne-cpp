@@ -19,7 +19,7 @@
 #include <mne/core/channel_info.h>
 #include <mne/fiff/fiff_constants.h>
 #include <mne/fiff/fiff_info.h>
-#include <mne/fiff/fiff_proj.h>
+#include <mne/core/projection.h>
 
 //=============================================================================================================
 // QT INCLUDES
@@ -64,13 +64,13 @@ std::shared_ptr<FiffInfo> makeInfo()
 }
 
 // Average reference over the three EEG channels.
-FiffProj averageReference(bool active)
+Projection averageReference(bool active)
 {
     StringList rows;
     StringList cols = {"EEG001", "EEG002", "EEG003"};
     MatrixXd vec = RowVector3d::Constant(1.0 / std::sqrt(3.0));
     NamedMatrix data(1, 3, rows, cols, vec);
-    return FiffProj(FIFFV_PROJ_ITEM_EEG_AVREF, active, "Average EEG reference", data);
+    return Projection(FIFFV_PROJ_ITEM_EEG_AVREF, active, "Average EEG reference", data);
 }
 
 MatrixXd wave(Index channels, Index samples, double phase = 0.0)

@@ -15,7 +15,7 @@
 #include <mne/core/channel_name.h>
 #include <mne/fiff/fiff_info_base.h>
 #include <mne/fiff/fiff_info.h>
-#include <mne/fiff/fiff_proj.h>
+#include <mne/core/projection.h>
 #include <mne/core/named_matrix.h>
 #include <mne/core/channel_info.h>
 #include <mne/fiff/fiff_raw_data.h>
@@ -284,11 +284,11 @@ private slots:
     }
 
     //=========================================================================
-    // FiffProj
+    // Projection
     //=========================================================================
     void proj_defaultCtor()
     {
-        FiffProj proj;
+        Projection proj;
         QCOMPARE(proj.active, false);
         QCOMPARE(proj.kind, (fiff_int_t)-1);
     }
@@ -304,28 +304,28 @@ private slots:
         data.col_names.push_back("CH3");
         data.row_names.push_back("Proj1");
 
-        FiffProj proj(FIFFV_MNE_PROJ_ITEM_EEG_AVREF, true, "TestProj", data);
+        Projection proj(FIFFV_MNE_PROJ_ITEM_EEG_AVREF, true, "TestProj", data);
         QCOMPARE(proj.active, true);
         QVERIFY(proj.data.nrow == 1);
     }
 
     void proj_copyCtor()
     {
-        FiffProj proj;
+        Projection proj;
         proj.active = true;
         proj.desc = "test";
-        FiffProj copy(proj);
+        Projection copy(proj);
         QCOMPARE(copy.active, true);
         QCOMPARE(copy.desc, QString("test"));
     }
 
     void proj_activateProjs()
     {
-        FiffProj proj;
+        Projection proj;
         proj.active = false;
-        std::vector<FiffProj> projs;
+        std::vector<Projection> projs;
         projs.push_back(proj);
-        FiffProj::activate_projs(projs);
+        Projection::activate_projs(projs);
         QCOMPARE(projs[0].active, true);
     }
 
@@ -340,8 +340,8 @@ private slots:
         data.col_names.push_back("CH3");
         data.row_names.push_back("PCA1");
 
-        FiffProj proj(FIFFV_MNE_PROJ_ITEM_EEG_AVREF, true, "PCA", data);
-        std::vector<FiffProj> projs;
+        Projection proj(FIFFV_MNE_PROJ_ITEM_EEG_AVREF, true, "PCA", data);
+        std::vector<Projection> projs;
         projs.push_back(proj);
 
         StringList chNames;
@@ -349,7 +349,7 @@ private slots:
         chNames.push_back("CH2");
         chNames.push_back("CH3");
         MatrixXd P;
-        int nProj = FiffProj::make_projector(projs, chNames, P);
+        int nProj = Projection::make_projector(projs, chNames, P);
         QVERIFY(nProj >= 0);
         if (nProj > 0) {
             QCOMPARE(P.rows(), 3);
@@ -453,23 +453,23 @@ private slots:
             QSKIP("No test data");
         FiffRawData raw((m_sDataPath + "/MEG/sample/sample_audvis_trunc_raw.fif").toStdString());
 
-        std::vector<FiffProj>& projs = raw.info.projs;
+        std::vector<Projection>& projs = raw.info.projs;
         if (projs.empty())
             QSKIP("No projectors in file");
 
         Log::debug("Found {} projectors:", projs.size());
-        for (const FiffProj& p : projs) {
+        for (const Projection& p : projs) {
             Log::debug("  {} active= {} kind= {}", p.desc, p.active, p.kind);
         }
 
         // Activate all
-        FiffProj::activate_projs(projs);
-        for (const FiffProj& p : projs)
+        Projection::activate_projs(projs);
+        for (const Projection& p : projs)
             QVERIFY(p.active);
 
         // Make projector matrix
         MatrixXd P;
-        int nProj = FiffProj::make_projector(projs, raw.info.ch_names, P);
+        int nProj = Projection::make_projector(projs, raw.info.ch_names, P);
         QVERIFY(nProj > 0);
         QCOMPARE(P.rows(), (Eigen::Index)raw.info.nchan);
         QCOMPARE(P.cols(), (Eigen::Index)raw.info.nchan);

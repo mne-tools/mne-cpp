@@ -19,7 +19,7 @@
  * channel-name list it is indexed by, the kind tag
  * (@c FIFFV_MNE_NOISE_COV / @c FIFFV_MNE_SOURCE_COV / ...), the diagonal
  * flag, the projector list that was active when the covariance was
- * estimated (@ref mne::FiffProj), the bad-channel list, the nfree degrees of
+ * estimated (@ref mne::Projection), the bad-channel list, the nfree degrees of
  * freedom and an optional pre-whitening eigendecomposition. The class is
  * what @ref mne::FiffStream reads from / writes to ``*-cov.fif`` files and
  * what the source-localization pipeline consumes to whiten the forward
@@ -34,7 +34,7 @@
 //=============================================================================================================
 
 #include "fiff_global.h"
-#include "fiff_proj.h"
+#include <mne/core/projection.h>
 #include "fiff_types.h"
 #include "fiff_info.h"
 #include <mne/base/error.h>
@@ -242,17 +242,17 @@ public:
     friend std::ostream& operator<<(std::ostream& out, const mne::FiffCov& p_FiffCov);
 
 public:
-    fiff_int_t kind;             /**< Covariance kind -> fiff_constants.h. */
-    Eigen::VectorXi chClass;     /**< Channel classification vector. */
-    bool diag;                   /**< If the covariance is stored in a diagonal order. */
-    fiff_int_t dim;              /**< Dimension of the covariance (dim x dim). */
-    StringList names;            /**< Channel names. */
-    Eigen::MatrixXd data;        /**< Covariance data. */
-    std::vector<FiffProj> projs; /**< List of available ssp projectors. */
-    StringList bads;             /**< List of bad channels. */
-    fiff_int_t nfree;            /**< Number of degrees of freedom. */
-    Eigen::VectorXd eig;         /**< Vector of eigenvalues. */
-    Eigen::MatrixXd eigvec;      /**< Matrix of eigenvectors (each row represents an eigenvector). */
+    fiff_int_t kind;               /**< Covariance kind -> fiff_constants.h. */
+    Eigen::VectorXi chClass;       /**< Channel classification vector. */
+    bool diag;                     /**< If the covariance is stored in a diagonal order. */
+    fiff_int_t dim;                /**< Dimension of the covariance (dim x dim). */
+    StringList names;              /**< Channel names. */
+    Eigen::MatrixXd data;          /**< Covariance data. */
+    std::vector<Projection> projs; /**< List of available ssp projectors. */
+    StringList bads;               /**< List of bad channels. */
+    fiff_int_t nfree;              /**< Number of degrees of freedom. */
+    Eigen::VectorXd eig;           /**< Vector of eigenvalues. */
+    Eigen::MatrixXd eigvec;        /**< Matrix of eigenvectors (each row represents an eigenvector). */
 };
 
 //=============================================================================================================

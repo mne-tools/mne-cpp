@@ -231,7 +231,7 @@ void NoiseReduction::initPluginControlWidgets()
                 pProjectorsWidget, &PanelWidget::setGuiMode);
         pProjectorsWidget->setObjectName("group_tab_Settings_SSP");
         const QPointer<NoiseReduction> plugin(this);
-        projectors->set_selection_callback([plugin](const std::vector<mne::FiffProj>& projs) {
+        projectors->set_selection_callback([plugin](const std::vector<mne::Projection>& projs) {
             if (plugin) {
                 plugin->updateProjection(projs);
             }
@@ -433,7 +433,7 @@ void NoiseReduction::run()
 
 //=============================================================================================================
 
-void NoiseReduction::updateProjection(const std::vector<mne::FiffProj>& projs)
+void NoiseReduction::updateProjection(const std::vector<mne::Projection>& projs)
 {
     //  Update the SSP projector
     if (m_pFiffInfo) {
@@ -448,7 +448,7 @@ void NoiseReduction::updateProjection(const std::vector<mne::FiffProj>& projs)
         }
 
         MatrixXd matProj;
-        FiffProj::make_projector(projs, m_pFiffInfo->ch_names, matProj, m_pFiffInfo->bads);
+        Projection::make_projector(projs, m_pFiffInfo->ch_names, matProj, m_pFiffInfo->bads);
 
         //set columns of matrix to zero depending on bad channels indexes
         for (qint32 j = 0; j < static_cast<int>(m_pFiffInfo->bads.size()); ++j) {

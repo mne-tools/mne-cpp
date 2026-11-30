@@ -39,6 +39,7 @@
 
 #include "../inv_global.h"
 #include "../inv_source_estimate.h"
+#include <mne/fiff/fiff_evoked.h>
 #include <mne/mne/mne_inverse_operator.h>
 #include <mne/mne/mne_mne_data.h>
 #include <mne/fs/fs_label.h>

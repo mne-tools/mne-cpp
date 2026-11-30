@@ -27,7 +27,7 @@
 #include <mne/fiff/fiff_constants.h>
 #include <mne/core/compensation.h>
 #include <mne/fiff/fiff_info.h>
-#include <mne/fiff/fiff_proj.h>
+#include <mne/core/projection.h>
 #include <mne/math/matrix_io.h>
 
 //=============================================================================================================
@@ -138,23 +138,23 @@ std::shared_ptr<FiffInfo> makeInfo(const std::vector<std::string>& bads = {})
 }
 
 // Average reference over the four EEG channels.
-FiffProj averageReference(bool active)
+Projection averageReference(bool active)
 {
     StringList rows;
     StringList cols = {"EEG001", "EEG002", "EEG003", "EEG004"};
     MatrixXd vec = RowVector4d::Constant(0.5);
     NamedMatrix data(1, 4, rows, cols, vec);
-    return FiffProj(FIFFV_PROJ_ITEM_EEG_AVREF, active, "Average EEG reference", data);
+    return Projection(FIFFV_PROJ_ITEM_EEG_AVREF, active, "Average EEG reference", data);
 }
 
 // A gradiometer projector.
-FiffProj gradientProjector(bool active)
+Projection gradientProjector(bool active)
 {
     StringList rows;
     StringList cols = {"MEG0111", "MEG0112"};
     MatrixXd vec = RowVector2d(0.6, 0.8);
     NamedMatrix data(1, 2, rows, cols, vec);
-    return FiffProj(FIFFV_PROJ_ITEM_FIELD, active, "Gradiometer field", data);
+    return Projection(FIFFV_PROJ_ITEM_FIELD, active, "Gradiometer field", data);
 }
 
 // Smooth data with a pulse train on the stimulus channel; @p first is the stream sample of column 0.
@@ -309,11 +309,11 @@ public:
         update_sphara_options("BabyMEG", 270, 105);
     }
 
-    void update_projection(const std::vector<FiffProj>& projs)
+    void update_projection(const std::vector<Projection>& projs)
     {
         m_bProjActivated = false;
         m_pFiffInfo->projs = projs;
-        for (const FiffProj& proj : m_pFiffInfo->projs) {
+        for (const Projection& proj : m_pFiffInfo->projs) {
             if (proj.active) {
                 m_bProjActivated = true;
                 break;
@@ -580,10 +580,10 @@ public:
         update_compensator(0);
     }
 
-    void update_projection(const std::vector<FiffProj>& projs)
+    void update_projection(const std::vector<Projection>& projs)
     {
         m_info.projs = projs;
-        m_bProjActivated = std::ranges::any_of(projs, [](const FiffProj& proj) { return proj.active; });
+        m_bProjActivated = std::ranges::any_of(projs, [](const Projection& proj) { return proj.active; });
         m_info.make_projector(m_matProj);
         RowVectorXi sel;
         StringList emptyExclude;
@@ -645,7 +645,7 @@ public:
         m_display.update_sphara_options("BabyMEG", 270, 105);
     }
 
-    void update_projection(const std::vector<FiffProj>& projs)
+    void update_projection(const std::vector<Projection>& projs)
     {
         m_info->projs = projs;
         m_display.update_projection();
@@ -958,7 +958,7 @@ void test_evoked_correction()
     struct Case
     {
         std::vector<std::string> bads;
-        std::vector<FiffProj> projs;
+        std::vector<Projection> projs;
         int grade;
     };
     const std::array<Case, 5> cases = {{

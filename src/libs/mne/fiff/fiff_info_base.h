@@ -43,7 +43,7 @@
 #include <mne/core/dig_point.h>
 #include <mne/core/compensation.h>
 #include <mne/core/transform.h>
-#include "fiff_proj.h"
+#include <mne/core/projection.h>
 
 //=============================================================================================================
 // STL INCLUDES

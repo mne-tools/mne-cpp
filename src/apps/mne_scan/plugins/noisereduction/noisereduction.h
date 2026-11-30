@@ -21,7 +21,7 @@
 
 #include "noisereduction_global.h"
 #include <mne/base/circular_buffer.h>
-#include <mne/fiff/fiff_proj.h>
+#include <mne/core/projection.h>
 #include <mne/dsp/filterkernel.h>
 #include <scShared/Plugins/abstractalgorithm.h>
 
@@ -154,7 +154,7 @@ protected:
     /**
      * Update the SSP projection
      */
-    void updateProjection(const std::vector<mne::FiffProj>& projs);
+    void updateProjection(const std::vector<mne::Projection>& projs);
 
     //=========================================================================================================
     /**

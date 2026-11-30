@@ -19,7 +19,7 @@
  * @c FIFFB_MEAS / @c FIFFB_MEAS_INFO of a FIFF file: per-channel
  * descriptors (@ref mne::ChannelInfo via @ref mne::FiffInfoBase), sampling frequency,
  * lowpass / highpass filter cutoffs, line frequency, measurement date,
- * subject info, experimenter, projector list (@ref mne::FiffProj), CTF
+ * subject info, experimenter, projector list (@ref mne::Projection), CTF
  * software compensation list (@ref mne::Compensation), HPI fit results, the
  * device→head and CTF compensation transforms, the @c FIFFB_ISOTRAK
  * digitization (@ref mne::DigPoint), and the per-channel calibration vectors.
@@ -46,7 +46,7 @@
 #include <mne/core/dig_point_set.h>
 #include <mne/core/compensation.h>
 #include <mne/core/transform.h>
-#include "fiff_proj.h"
+#include <mne/core/projection.h>
 
 //=============================================================================================================
 // STL INCLUDES
@@ -96,7 +96,7 @@ struct FiffDeviceInfo
  *
  * Materializes the union of the tags found in @c FIFFB_MEAS /
  * @c FIFFB_MEAS_INFO: @c sfreq, @c lowpass / @c highpass / @c line_freq,
- * @c meas_date, @c experimenter, @c projs (@ref FiffProj),
+ * @c meas_date, @c experimenter, @c projs (@ref Projection),
  * @c comps (@ref Compensation), @c dig (@ref DigPoint),
  * @c hpi_results / @c hpi_meas, @c dev_head_t / @c ctf_head_t, plus the
  * @ref FiffInfoBase channel / bads / sfreq subset. Drop-in counterpart of
@@ -315,7 +315,7 @@ public:                                //Public because it's a mne struct
     Transform dev_ctf_t;               /**< Device to CTF coordinate transformation. */
     DigPointSet dig;                   /**< The digitization points. */
     Transform dig_trans;               /**< Digitizer coordinate transformation. */
-    std::vector<FiffProj> projs;       /**< List of available SSP projectors. */
+    std::vector<Projection> projs;     /**< List of available SSP projectors. */
     std::vector<Compensation> comps;   /**< List of available CTF software compensators. */
     std::string acq_pars;              /**< Acquisition parameters. */
     std::string acq_stim;              /**< Acquisition stimulus information. */
@@ -329,14 +329,14 @@ public:                                //Public because it's a mne struct
 
 inline std::int32_t FiffInfo::make_projector(Eigen::MatrixXd& proj) const
 {
-    return FiffProj::make_projector(this->projs, this->ch_names, proj, this->bads);
+    return Projection::make_projector(this->projs, this->ch_names, proj, this->bads);
 }
 
 //=============================================================================================================
 
 inline std::int32_t FiffInfo::make_projector(Eigen::MatrixXd& proj, const StringList& p_chNames) const
 {
-    return FiffProj::make_projector(this->projs, p_chNames, proj, this->bads);
+    return Projection::make_projector(this->projs, p_chNames, proj, this->bads);
 }
 
 //=============================================================================================================

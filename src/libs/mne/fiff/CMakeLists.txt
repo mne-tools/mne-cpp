@@ -8,7 +8,6 @@ project(mne_fiff LANGUAGES CXX)
 
 set(SOURCES
     fiff_tag.cpp
-    fiff_proj.cpp
     fiff_raw_data.cpp
     fiff_id.cpp
     fiff_info.cpp
@@ -31,6 +30,7 @@ set(SOURCES
     fiff_annotation_event_utils.cpp
     fiff_trans_io.cpp
     fiff_dig_io.cpp
+    fiff_proj_compute.cpp
 )
 
 set(HEADERS
@@ -44,7 +44,6 @@ set(HEADERS
     fiff_id.h
     fiff_constants.h
     fiff_tag.h
-    fiff_proj.h
     fiff_info.h
     fiff_raw_data.h
     fiff_dir_entry.h
@@ -66,6 +65,7 @@ set(HEADERS
     fiff_byte_swap.h
     fiff_trans_io.h
     fiff_dig_io.h
+    fiff_proj_compute.h
 )
 
 # MNE-C's tag, block, unit and channel-kind names, behind FiffExplain, compiled in as bytes

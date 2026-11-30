@@ -580,7 +580,7 @@ void EvokedSetModel::resetSelection()
 
 //=============================================================================================================
 
-void EvokedSetModel::updateProjection(const std::vector<FiffProj>& projs)
+void EvokedSetModel::updateProjection(const std::vector<Projection>& projs)
 {
     if (!m_pEvokedSet || m_pEvokedSet->info.chs.empty()) {
         return;

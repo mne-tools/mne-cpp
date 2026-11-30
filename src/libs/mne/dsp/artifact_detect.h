@@ -26,7 +26,7 @@
 
 #include "dsp_global.h"
 #include <mne/fiff/fiff_info.h>
-#include <mne/fiff/fiff_proj.h>
+#include <mne/core/projection.h>
 
 //=============================================================================================================
 // EIGEN INCLUDES
@@ -168,7 +168,7 @@ public:
     /**
      * SSP projectors for heartbeat artifacts as mne.preprocessing.compute_proj_ecg does: ECG events,
      * band-passed data with the info projectors applied, peak-to-peak rejection, average, then
-     * FiffProj::compute_from_evoked. Returns the info projectors followed by the new ones ("ECG-...").
+     * Projection::compute_from_evoked. Returns the info projectors followed by the new ones ("ECG-...").
      *
      * @param[in] matData   Raw data (n_channels × n_samples), calibrated (SI units).
      * @param[in] fiffInfo  Measurement info including its projectors.
@@ -178,11 +178,11 @@ public:
      *
      * @return The projectors, or only the info projectors if no event or epoch survives.
      */
-    static std::vector<mne::FiffProj> computeProjEcg(const Eigen::MatrixXd& matData,
-                                                     const mne::FiffInfo& fiffInfo,
-                                                     double dSFreq,
-                                                     const ProjParams& proj = ProjParams::ecg(),
-                                                     const EcgParams& detect = EcgParams());
+    static std::vector<mne::Projection> computeProjEcg(const Eigen::MatrixXd& matData,
+                                                       const mne::FiffInfo& fiffInfo,
+                                                       double dSFreq,
+                                                       const ProjParams& proj = ProjParams::ecg(),
+                                                       const EcgParams& detect = EcgParams());
 
     //=========================================================================================================
     /**
@@ -196,11 +196,11 @@ public:
      *
      * @return The projectors, or only the info projectors if no event or epoch survives.
      */
-    static std::vector<mne::FiffProj> computeProjEog(const Eigen::MatrixXd& matData,
-                                                     const mne::FiffInfo& fiffInfo,
-                                                     double dSFreq,
-                                                     const ProjParams& proj = ProjParams::eog(),
-                                                     const EogParams& detect = EogParams());
+    static std::vector<mne::Projection> computeProjEog(const Eigen::MatrixXd& matData,
+                                                       const mne::FiffInfo& fiffInfo,
+                                                       double dSFreq,
+                                                       const ProjParams& proj = ProjParams::eog(),
+                                                       const EogParams& detect = EogParams());
 
 private:
     /** R-peak search of mne.preprocessing.qrs_detector on an already filtered ECG. */

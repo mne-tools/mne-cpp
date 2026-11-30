@@ -412,7 +412,7 @@ Expected<FiffEvoked> FiffEvokedFile::read(int set, const FiffEvoked::Baseline& b
         }
 
         //   The projection items have been activated
-        FiffProj::activate_projs(evokedInfo.projs);
+        Projection::activate_projs(evokedInfo.projs);
     }
 
     if (p_FiffEvoked.proj.rows() > 0) {
@@ -465,7 +465,7 @@ void FiffEvoked::setInfo(const FiffInfo& p_info,
         }
 
         //   The projection items have been activated
-        FiffProj::activate_projs(info.projs);
+        Projection::activate_projs(info.projs);
     }
 }
 

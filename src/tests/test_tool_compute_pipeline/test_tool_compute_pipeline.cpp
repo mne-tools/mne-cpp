@@ -16,7 +16,7 @@
 //=============================================================================================================
 
 #include <mne/fiff/fiff_evoked_set.h>
-#include <mne/fiff/fiff_proj.h>
+#include <mne/core/projection.h>
 #include <mne/mne/mne_forward_solution.h>
 #include <mne/mne/mne_inverse_operator.h>
 
@@ -272,7 +272,7 @@ private slots:
             fields.row(static_cast<Eigen::Index>(channel)) = fwd->sol.data.row(row - fwd->sol.row_names.begin()).head(10) * 50e-9;
         }
         Eigen::MatrixXd projector;
-        mne::FiffProj::make_projector(inv->projs, names, projector);
+        mne::Projection::make_projector(inv->projs, names, projector);
         const Eigen::MatrixXd expected = projector * fields;
 
         QFile pred(predFile);

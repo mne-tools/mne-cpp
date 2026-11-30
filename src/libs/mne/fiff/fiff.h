@@ -48,7 +48,7 @@
 #include "fiff_info_base.h"
 #include "fiff_io.h"
 #include "fiff_montage_io.h"
-#include "fiff_proj.h"
+#include "fiff_proj_compute.h"
 #include "fiff_raw_data.h"
 #include "fiff_raw_dir.h"
 #include "fiff_sparse_matrix.h"

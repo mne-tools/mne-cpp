@@ -51,7 +51,7 @@ void DisplayCorrection::reset(int channels)
 
 void DisplayCorrection::update_projection(const FiffInfo& info)
 {
-    m_projActive = std::ranges::any_of(info.projs, [](const FiffProj& proj) { return proj.active; });
+    m_projActive = std::ranges::any_of(info.projs, [](const Projection& proj) { return proj.active; });
 
     info.make_projector(m_proj);
 

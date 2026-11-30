@@ -855,7 +855,7 @@ int FiffRawData::activate_projections()
     if (info.projs.empty()) {
         return 0;
     }
-    for (FiffProj& projection : info.projs) {
+    for (Projection& projection : info.projs) {
         projection.active = true;
     }
     return info.make_projector(proj);

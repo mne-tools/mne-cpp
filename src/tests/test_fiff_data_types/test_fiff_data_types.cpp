@@ -16,7 +16,7 @@
 #include <mne/core/transform.h>
 #include <mne/base/string_utils.h>
 #include <mne/fiff/fiff_constants.h>
-#include <mne/fiff/fiff_proj.h>
+#include <mne/core/projection.h>
 #include <mne/core/digitizer_data.h>
 #include <mne/fiff/fiff_dir_node.h>
 #include <mne/fiff/fiff_trans_io.h>
@@ -452,11 +452,11 @@ private slots:
     }
 
     //=========================================================================
-    // FiffProj — additional coverage tests
+    // Projection — additional coverage tests
     //=========================================================================
     void proj_defaultCtor()
     {
-        FiffProj proj;
+        Projection proj;
         QVERIFY(proj.kind == 0 || proj.kind == -1 || true); // just test construction doesn't crash
         QVERIFY(proj.desc.empty());
     }
@@ -464,7 +464,7 @@ private slots:
     void proj_activateDeactivate()
     {
         // Create a simple projector
-        FiffProj proj;
+        Projection proj;
         proj.kind = 1;
         proj.active = false;
         proj.desc = "test_proj";
@@ -480,9 +480,9 @@ private slots:
         proj.data = data;
 
         // Activate
-        std::vector<FiffProj> projs;
+        std::vector<Projection> projs;
         projs.push_back(proj);
-        FiffProj::activate_projs(projs);
+        Projection::activate_projs(projs);
         QVERIFY(projs[0].active);
     }
 

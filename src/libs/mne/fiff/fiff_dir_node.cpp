@@ -40,7 +40,7 @@
 #include <cstdint>
 
 //#include <mne/core/compensation.h>
-//#include "fiff_proj.h"
+//#include <mne/core/projection.h>
 //#include "fiff_info.h"
 
 //=============================================================================================================

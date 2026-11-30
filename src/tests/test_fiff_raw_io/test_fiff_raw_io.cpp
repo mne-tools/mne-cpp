@@ -36,7 +36,7 @@
 #include <mne/core/transform.h>
 #include <mne/core/dig_point.h>
 #include <mne/core/dig_point_set.h>
-#include <mne/fiff/fiff_proj.h>
+#include <mne/core/projection.h>
 #include <mne/core/compensation.h>
 #include <mne/core/named_matrix.h>
 #include <mne/fiff/fiff_dir_node.h>
@@ -256,7 +256,7 @@ private slots:
 
         // Check projs
         for (int i = 0; i < std::ssize(info.projs); ++i) {
-            const FiffProj& proj = info.projs[i];
+            const Projection& proj = info.projs[i];
             QVERIFY(!proj.desc.empty() || true);
         }
 

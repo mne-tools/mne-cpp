@@ -277,17 +277,17 @@ void test_compensator_panel()
 
 void test_projectors_panel()
 {
-    mne::FiffProj eeg;
+    mne::Projection eeg;
     eeg.active = true;
     eeg.desc = "Average EEG = reference";
-    mne::FiffProj ecg;
+    mne::Projection ecg;
     ecg.active = false;
     ecg.desc = "ECG\nline";
     std::vector<std::vector<bool>> reported;
     ProjectorsPanel panel;
-    panel.set_selection_callback([&reported](const std::vector<mne::FiffProj>& projs) {
+    panel.set_selection_callback([&reported](const std::vector<mne::Projection>& projs) {
         reported.emplace_back();
-        for (const mne::FiffProj& proj : projs) {
+        for (const mne::Projection& proj : projs) {
             reported.back().push_back(proj.active);
         }
     });

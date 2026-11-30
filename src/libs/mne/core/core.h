@@ -32,6 +32,7 @@
 #include "dig_point_set.h"
 #include "digitizer_data.h"
 #include "named_matrix.h"
+#include "projection.h"
 #include "transform.h"
 #include "transform_set.h"
 

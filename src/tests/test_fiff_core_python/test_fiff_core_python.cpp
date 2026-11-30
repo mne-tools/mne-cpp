@@ -45,7 +45,7 @@
 #include <mne/base/string_utils.h>
 #include <mne/fiff/fiff_evoked.h>
 #include <mne/fiff/fiff_evoked_set.h>
-#include <mne/fiff/fiff_proj.h>
+#include <mne/core/projection.h>
 #include <mne/fiff/fiff_info.h>
 #include <mne/core/compensation.h>
 #include <mne/core/transform.h>
@@ -55,6 +55,7 @@
 #include <mne/fiff/fiff_constants.h>
 #include <mne/fiff/fiff_events.h>
 #include <mne/fiff/fiff_trans_io.h>
+#include <mne/fiff/fiff_proj_compute.h>
 
 //=============================================================================================================
 // QT INCLUDES
@@ -541,7 +542,7 @@ void TestFiffCorePython::checkArtifacts_skipsBadChannels()
 
 void TestFiffCorePython::computeFromRaw_matchesPython()
 {
-    const std::vector<FiffProj> projs = FiffProj::compute_from_raw(*m_raw, events(true), 1, -0.1f, 0.2f, 2, 1, 1);
+    const std::vector<Projection> projs = compute_proj_raw(*m_raw, events(true), 1, -0.1f, 0.2f, 2, 1, 1);
     QCOMPARE(projs.size(), 4);
 
     // mne.compute_proj_epochs(e, n_grad=2, n_mag=1, n_eeg=1): absolute sum of
@@ -567,7 +568,7 @@ void TestFiffCorePython::computeFromRaw_matchesPython()
     // moves a vector by ~1e-12. 1e-6 is far above that and far below the 1.3%
     // change that centring the data before the SVD used to cause.
     for (int i = 0; i < 4; ++i) {
-        const FiffProj& p = projs.at(i);
+        const Projection& p = projs.at(i);
         QCOMPARE(p.desc, QString(expected[i].desc));
         QCOMPARE(p.kind, FIFFV_PROJ_ITEM_FIELD);
         QVERIFY(!p.active);
@@ -597,7 +598,7 @@ void TestFiffCorePython::computeFromRaw_matchesPython()
 void TestFiffCorePython::computeFromRaw_withRejection()
 {
     // mne-python with reject=dict(eeg=1.6e-8) keeps four of the six epochs.
-    const std::vector<FiffProj> projs = FiffProj::compute_from_raw(*m_raw, events(false), 1, -0.1f, 0.2f, 0, 0, 1, {{"eeg", 1.6e-8}});
+    const std::vector<Projection> projs = compute_proj_raw(*m_raw, events(false), 1, -0.1f, 0.2f, 0, 0, 1, {{"eeg", 1.6e-8}});
     QCOMPARE(projs.size(), 1);
 
     const RowVectorXd v = projs.front().data.data.row(0);
@@ -613,13 +614,13 @@ void TestFiffCorePython::computeFromRaw_withRejection()
 void TestFiffCorePython::computeFromRaw_invalidInput()
 {
     // Reversed window.
-    QVERIFY(FiffProj::compute_from_raw(*m_raw, events(false), 1, 0.2f, -0.1f, 1, 1, 1).empty());
+    QVERIFY(compute_proj_raw(*m_raw, events(false), 1, 0.2f, -0.1f, 1, 1, 1).empty());
     // No epoch matches.
-    QVERIFY(FiffProj::compute_from_raw(*m_raw, events(false), 99, -0.1f, 0.2f, 1, 1, 1).empty());
+    QVERIFY(compute_proj_raw(*m_raw, events(false), 99, -0.1f, 0.2f, 1, 1, 1).empty());
     // Every epoch rejected.
-    QVERIFY(FiffProj::compute_from_raw(*m_raw, events(false), 1, -0.1f, 0.2f, 1, 1, 1, {{"mag", 1e-18}}).empty());
+    QVERIFY(compute_proj_raw(*m_raw, events(false), 1, -0.1f, 0.2f, 1, 1, 1, {{"mag", 1e-18}}).empty());
     // Nothing requested.
-    QVERIFY(FiffProj::compute_from_raw(*m_raw, events(false), 1, -0.1f, 0.2f, 0, 0, 0).empty());
+    QVERIFY(compute_proj_raw(*m_raw, events(false), 1, -0.1f, 0.2f, 0, 0, 0).empty());
 }
 
 //=============================================================================================================
@@ -630,7 +631,7 @@ void TestFiffCorePython::computeFromEvoked_matchesPython()
     // condition 0 of sample_audvis-ave.fif read with proj=False: peak channel, |peak| and |first
     // good channel of the type|; signs are arbitrary for an SVD.
     const FiffEvoked evoked(dataPath("sample_audvis-ave.fif").toStdU16String(), 0, {}, false);
-    const std::vector<FiffProj> projs = FiffProj::compute_from_evoked(evoked, 2, 1, 2);
+    const std::vector<Projection> projs = compute_proj_evoked(evoked, 2, 1, 2);
     QCOMPARE(projs.size(), 5);
 
     struct Expected
@@ -649,7 +650,7 @@ void TestFiffCorePython::computeFromEvoked_matchesPython()
         {"eeg--0.200-0.499-PCA-02", "EEG 060", 0.255398662153, "EEG 001", 0.061448154221},
     };
     for (int i = 0; i < 5; ++i) {
-        const FiffProj& p = projs.at(i);
+        const Projection& p = projs.at(i);
         QCOMPARE(p.desc, QString(expected[i].desc));
         QVERIFY(!p.active);
         const RowVectorXd v = p.data.data.row(0);

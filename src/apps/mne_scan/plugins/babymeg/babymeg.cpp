@@ -111,7 +111,7 @@ void BabyMEG::addSystemInfo(FiffInfo& info)
     const std::filesystem::path resources = QCoreApplication::applicationDirPath().toStdString() + "/../resources/mne_scan/plugins/babymeg";
     if (auto header = FiffStream::open(resources / "header.fif")) {
         info.projs = header->read_proj(header->dirtree());
-        for (FiffProj& proj : info.projs) {
+        for (Projection& proj : info.projs) {
             proj.active = false;
         }
     }

@@ -21,7 +21,7 @@
 #include "../views/sweep_buffer.h"
 #include "../views/trace_source.h"
 #include <mne/dsp/rt/rt_raw_display.h>
-#include <mne/fiff/fiff_proj.h>
+#include <mne/core/projection.h>
 
 //=============================================================================================================
 // EIGEN INCLUDES
@@ -341,7 +341,7 @@ public:
      *
      * @since 3.0.0
      */
-    void update_projection(const std::vector<FiffProj>& projs);
+    void update_projection(const std::vector<Projection>& projs);
 
     //=========================================================================================================
     /**

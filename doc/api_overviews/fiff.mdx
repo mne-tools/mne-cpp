@@ -32,7 +32,7 @@ flowchart TD
         Info[FiffInfo]
         Ch[ChannelInfo]
         Dig[DigPointSet]
-        Proj[FiffProj]
+        Proj[Projection]
         CTF[Compensation]
         Trans[Transform]
     end
@@ -97,7 +97,6 @@ The data model of `mne_core` holds no file I/O; these functions read and write i
 
 | Class | Description | MNE-Python | MNE-C |
 |---|---|---|---|
-| `FiffProj` | Signal Space Projection (SSP) operator — one projection vector with kind and description | `mne.Projection` | `mneProj` |
 
 **Key utility methods on `FiffInfo`:**
 - `make_compensator()` — create a compensation matrix for a given grade
@@ -136,10 +135,10 @@ Eigen::RowVectorXd times;
 raw.read_raw_segment(data, times, 0, raw.info.sfreq * 10);
 
 // Apply SSP projectors
-FiffProj::activate_projs(raw.info.projs);
+Projection::activate_projs(raw.info.projs);
 Eigen::MatrixXd proj;
 int nproj;
-FiffProj::make_projector(raw.info.projs, raw.info.ch_names, proj, nproj);
+Projection::make_projector(raw.info.projs, raw.info.ch_names, proj, nproj);
 data = proj * data;
 
 // Read one condition of evoked data, baseline-corrected over -200 to 0 ms

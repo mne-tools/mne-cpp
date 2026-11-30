@@ -19,7 +19,7 @@
 
 #include "../viz_global.h"
 #include "panel.h"
-#include <mne/fiff/fiff_proj.h>
+#include <mne/core/projection.h>
 
 //=============================================================================================================
 // STL INCLUDES
@@ -51,7 +51,7 @@ class VIZSHARED_EXPORT ProjectorsPanel : public Panel
 {
 public:
     /** Called with the projectors and their new active flags. */
-    using SelectionCallback = std::function<void(const std::vector<mne::FiffProj>& projs)>;
+    using SelectionCallback = std::function<void(const std::vector<mne::Projection>& projs)>;
 
     /** Form key of the check box that switches all projectors. */
     static constexpr const char* kAllKey = "proj_all";
@@ -65,10 +65,10 @@ public:
      *
      * @param[in] projs   Projectors of the measurement info.
      */
-    void set_projectors(const std::vector<mne::FiffProj>& projs);
+    void set_projectors(const std::vector<mne::Projection>& projs);
 
     /** @return The projectors with their current active flags. */
-    const std::vector<mne::FiffProj>& projectors() const
+    const std::vector<mne::Projection>& projectors() const
     {
         return m_projs;
     }
@@ -110,7 +110,7 @@ private:
     void apply(std::size_t index, bool active);
     void changed();
 
-    std::vector<mne::FiffProj> m_projs;
+    std::vector<mne::Projection> m_projs;
     std::map<std::string, bool> m_active; /**< Remembered state per description. */
     bool m_updating = false;
     int m_listener = 0;

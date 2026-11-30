@@ -22,6 +22,7 @@
 #include <mne/fiff/fiff_constants.h>
 #include <mne/core/channel_info.h>
 #include <mne/fiff/fiff_evoked.h>
+#include <mne/fiff/fiff_proj_compute.h>
 
 //=============================================================================================================
 // EIGEN INCLUDES
@@ -64,10 +65,10 @@ std::vector<int> goodChannelsOfKind(const FiffInfo& info, int kind)
 }
 
 // Adapted from mne.preprocessing.ssp._compute_exg_proj (MNE-Python, BSD-3-Clause).
-std::vector<FiffProj> exgProjectors(const MatrixXd& data, const FiffInfo& info, double sf, const std::vector<int>& events,
-                                    const ArtifactDetectProjParams& p, const std::string& mode)
+std::vector<Projection> exgProjectors(const MatrixXd& data, const FiffInfo& info, double sf, const std::vector<int>& events,
+                                      const ArtifactDetectProjParams& p, const std::string& mode)
 {
-    std::vector<FiffProj> projs = info.projs;
+    std::vector<Projection> projs = info.projs;
     if (events.empty()) {
         Log::warning("[ArtifactDetect] No {} events found", mode);
         return projs;
@@ -88,12 +89,12 @@ std::vector<FiffProj> exgProjectors(const MatrixXd& data, const FiffInfo& info, 
     const MatrixXd filtered = FirFilter::filterDataZeroDouble(picked, sf, p.dFilterLow, p.dFilterHigh, FirFilter::FirWindow::Hamming);
 
     // Epochs(proj=True) applies every info projector before rejection.
-    std::vector<FiffProj> active = info.projs;
-    for (FiffProj& proj : active) {
+    std::vector<Projection> active = info.projs;
+    for (Projection& proj : active) {
         proj.active = true;
     }
     MatrixXd projector;
-    FiffProj::make_projector(active, pickedInfo.ch_names, projector, pickedInfo.bads);
+    Projection::make_projector(active, pickedInfo.ch_names, projector, pickedInfo.bads);
 
     std::vector<double> limits(picks.size(), 0.0);
     for (int c = 0; c < std::ssize(picks); ++c) {
@@ -135,8 +136,8 @@ std::vector<FiffProj> exgProjectors(const MatrixXd& data, const FiffInfo& info, 
     evoked.nave = nave;
     evoked.data = sum / nave;
     evoked.times = RowVectorXf::LinSpaced(last - first + 1, static_cast<float>(first / sf), static_cast<float>(last / sf));
-    std::vector<FiffProj> exg = FiffProj::compute_from_evoked(evoked, p.nGrad, p.nMag, p.nEeg);
-    for (FiffProj& proj : exg) {
+    std::vector<Projection> exg = compute_proj_evoked(evoked, p.nGrad, p.nMag, p.nEeg);
+    for (Projection& proj : exg) {
         proj.desc = mode + "-" + proj.desc;
     }
     std::ranges::move(exg, std::back_inserter(projs));
@@ -302,16 +303,16 @@ std::vector<int> ArtifactDetect::detectEog(const MatrixXd& matData,
 
 //=============================================================================================================
 
-std::vector<FiffProj> ArtifactDetect::computeProjEcg(const MatrixXd& matData, const FiffInfo& fiffInfo, double dSFreq,
-                                                     const ProjParams& proj, const EcgParams& detect)
+std::vector<Projection> ArtifactDetect::computeProjEcg(const MatrixXd& matData, const FiffInfo& fiffInfo, double dSFreq,
+                                                       const ProjParams& proj, const EcgParams& detect)
 {
     return exgProjectors(matData, fiffInfo, dSFreq, detectEcg(matData, fiffInfo, dSFreq, detect), proj, "ECG");
 }
 
 //=============================================================================================================
 
-std::vector<FiffProj> ArtifactDetect::computeProjEog(const MatrixXd& matData, const FiffInfo& fiffInfo, double dSFreq,
-                                                     const ProjParams& proj, const EogParams& detect)
+std::vector<Projection> ArtifactDetect::computeProjEog(const MatrixXd& matData, const FiffInfo& fiffInfo, double dSFreq,
+                                                       const ProjParams& proj, const EogParams& detect)
 {
     return exgProjectors(matData, fiffInfo, dSFreq, detectEog(matData, fiffInfo, dSFreq, detect), proj, "EOG");
 }

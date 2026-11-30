@@ -99,7 +99,7 @@ std::string ProjectorsPanel::field_key(std::size_t index)
 
 //=============================================================================================================
 
-void ProjectorsPanel::set_projectors(const std::vector<mne::FiffProj>& projs)
+void ProjectorsPanel::set_projectors(const std::vector<mne::Projection>& projs)
 {
     m_updating = true;
     for (std::size_t i = 0; i < m_projs.size(); ++i) {
@@ -108,7 +108,7 @@ void ProjectorsPanel::set_projectors(const std::vector<mne::FiffProj>& projs)
     form().remove(kAllKey);
     m_projs = projs;
     for (std::size_t i = 0; i < m_projs.size(); ++i) {
-        mne::FiffProj& proj = m_projs[i];
+        mne::Projection& proj = m_projs[i];
         proj.active = m_active.try_emplace(proj.desc, proj.active).first->second;
         SettingField field;
         field.key = field_key(i);
@@ -170,7 +170,7 @@ void ProjectorsPanel::changed()
     if (m_projs.empty()) {
         return;
     }
-    const bool all = std::all_of(m_projs.begin(), m_projs.end(), [](const mne::FiffProj& proj) {
+    const bool all = std::all_of(m_projs.begin(), m_projs.end(), [](const mne::Projection& proj) {
         return proj.active;
     });
     m_updating = true;

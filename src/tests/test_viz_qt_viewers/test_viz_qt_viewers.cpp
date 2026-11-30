@@ -42,7 +42,7 @@
 #include <mne/viz/backends/qt/kit/settingspanel.h>
 
 #include <mne/core/channel_info.h>
-#include <mne/fiff/fiff_proj.h>
+#include <mne/core/projection.h>
 #include <mne/core/compensation.h>
 #include <mne/fiff/fiff_evoked_set.h>
 #include <mne/fiff/fiff_constants.h>
@@ -372,21 +372,21 @@ void TestVizQtViewers::panelWidget_projectors()
 {
     auto panel = std::make_shared<ProjectorsPanel>();
     std::vector<std::vector<bool>> reported;
-    panel->set_selection_callback([&reported](const std::vector<FiffProj>& projs) {
+    panel->set_selection_callback([&reported](const std::vector<Projection>& projs) {
         std::vector<bool> active;
         active.reserve(projs.size());
-        for (const FiffProj& proj : projs) {
+        for (const Projection& proj : projs) {
             active.push_back(proj.active);
         }
         reported.push_back(active);
     });
     PanelWidget widget(panel);
 
-    FiffProj eeg;
+    Projection eeg;
     eeg.kind = FIFFV_PROJ_ITEM_EEG_AVREF;
     eeg.active = true;
     eeg.desc = "Average EEG reference";
-    FiffProj ecg = eeg;
+    Projection ecg = eeg;
     ecg.active = false;
     ecg.desc = "ECG";
     panel->set_projectors({eeg, ecg});

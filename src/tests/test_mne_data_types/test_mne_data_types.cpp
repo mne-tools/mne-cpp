@@ -43,7 +43,7 @@
 #include <mne/fiff/fiff_evoked_set.h>
 #include <mne/fiff/fiff_stream.h>
 #include <mne/fiff/fiff_constants.h>
-#include <mne/fiff/fiff_proj.h>
+#include <mne/core/projection.h>
 #include <mne/fiff/fiff_file.h>
 #include <mne/fiff/fiff_events.h>
 #include <mne/mne/mne_meas_data_set.h>
@@ -1329,7 +1329,7 @@ private slots:
     }
 
     //=========================================================================
-    // FiffProj additional coverage
+    // Projection additional coverage
     //=========================================================================
 
     void fiffProj_constructorWithData()
@@ -1344,7 +1344,7 @@ private slots:
         data.data = MatrixXd(1, 3);
         data.data << 0.577, 0.577, 0.577;
 
-        FiffProj proj(FIFFV_PROJ_ITEM_FIELD, true, "Test SSP", data);
+        Projection proj(FIFFV_PROJ_ITEM_FIELD, true, "Test SSP", data);
         QCOMPARE(proj.kind, static_cast<fiff_int_t>(FIFFV_PROJ_ITEM_FIELD));
         QVERIFY(proj.active);
         QCOMPARE(proj.desc, QString("Test SSP"));
@@ -1361,8 +1361,8 @@ private slots:
         data.data = MatrixXd(1, 2);
         data.data << 1.0, 0.0;
 
-        FiffProj proj(FIFFV_PROJ_ITEM_FIELD, false, "CopyTest", data);
-        FiffProj copy(proj);
+        Projection proj(FIFFV_PROJ_ITEM_FIELD, false, "CopyTest", data);
+        Projection copy(proj);
         QCOMPARE(copy.kind, proj.kind);
         QCOMPARE(copy.active, proj.active);
         QCOMPARE(copy.desc, proj.desc);
@@ -1379,13 +1379,13 @@ private slots:
         data.data = MatrixXd(1, 2);
         data.data << 1.0, 0.0;
 
-        std::vector<FiffProj> projs;
-        projs.push_back(FiffProj(FIFFV_PROJ_ITEM_FIELD, false, "P1", data));
-        projs.push_back(FiffProj(FIFFV_PROJ_ITEM_FIELD, false, "P2", data));
+        std::vector<Projection> projs;
+        projs.push_back(Projection(FIFFV_PROJ_ITEM_FIELD, false, "P1", data));
+        projs.push_back(Projection(FIFFV_PROJ_ITEM_FIELD, false, "P2", data));
 
         QVERIFY(!projs[0].active);
         QVERIFY(!projs[1].active);
-        FiffProj::activate_projs(projs);
+        Projection::activate_projs(projs);
         QVERIFY(projs[0].active);
         QVERIFY(projs[1].active);
     }
@@ -1403,12 +1403,12 @@ private slots:
         data.data = MatrixXd(1, 3);
         data.data << 1.0, 0.0, 0.0;
 
-        std::vector<FiffProj> projs;
-        projs.push_back(FiffProj(FIFFV_PROJ_ITEM_FIELD, true, "TestProj", data));
+        std::vector<Projection> projs;
+        projs.push_back(Projection(FIFFV_PROJ_ITEM_FIELD, true, "TestProj", data));
 
         StringList ch_names{"ch1", "ch2", "ch3"};
         MatrixXd proj;
-        fiff_int_t nproj = FiffProj::make_projector(projs, ch_names, proj);
+        fiff_int_t nproj = Projection::make_projector(projs, ch_names, proj);
         QVERIFY(nproj >= 0);
         if (nproj > 0) {
             QCOMPARE(proj.rows(), static_cast<Eigen::Index>(3));

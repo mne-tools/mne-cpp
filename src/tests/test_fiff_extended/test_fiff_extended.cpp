@@ -14,7 +14,7 @@
 #include <mne/fiff/fiff_info.h>
 #include <mne/fiff/fiff_info_base.h>
 #include <mne/core/channel_info.h>
-#include <mne/fiff/fiff_proj.h>
+#include <mne/core/projection.h>
 #include <mne/fiff/fiff_events.h>
 #include <mne/fiff/fiff_evoked.h>
 #include <mne/fiff/fiff_evoked_set.h>
@@ -363,10 +363,10 @@ private slots:
         QCOMPARE(picked.nchan, 5);
     }
 
-    // === FiffProj tests ===
-    void testFiffProjActivate()
+    // === Projection tests ===
+    void testProjectionActivate()
     {
-        FiffProj proj;
+        Projection proj;
         proj.kind = FIFFV_MNE_PROJ_ITEM_EEG_AVREF;
         proj.active = false;
         proj.desc = "Average EEG reference";
@@ -381,17 +381,17 @@ private slots:
         projData.data = MatrixXd::Ones(1, 3) / std::sqrt(3.0);
         proj.data = projData;
 
-        std::vector<FiffProj> projList;
+        std::vector<Projection> projList;
         projList.push_back(proj);
 
-        FiffProj::activate_projs(projList);
+        Projection::activate_projs(projList);
         QVERIFY(projList[0].active);
     }
 
-    void testFiffProjMakeProjector()
+    void testProjectionMakeProjector()
     {
         // Create a simple EEG average reference projector
-        FiffProj proj;
+        Projection proj;
         proj.kind = FIFFV_MNE_PROJ_ITEM_EEG_AVREF;
         proj.active = true;
         proj.desc = "Average EEG reference";
@@ -406,7 +406,7 @@ private slots:
         projData.data = MatrixXd::Ones(1, 3) / std::sqrt(3.0);
         proj.data = projData;
 
-        std::vector<FiffProj> projList;
+        std::vector<Projection> projList;
         projList.push_back(proj);
 
         StringList chNames;
@@ -415,7 +415,7 @@ private slots:
         chNames.push_back("EEG 003");
 
         MatrixXd projMat;
-        fiff_int_t nProj = FiffProj::make_projector(projList, chNames, projMat);
+        fiff_int_t nProj = Projection::make_projector(projList, chNames, projMat);
 
         QVERIFY(nProj > 0);
         QCOMPARE(projMat.rows(), 3);

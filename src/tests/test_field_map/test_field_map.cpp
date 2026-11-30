@@ -576,7 +576,7 @@ void TestFieldMap::testMappingProjectorVariants()
     // Without the average-reference projector the map keeps its mean over vertices.
     FiffInfo info = m_evoked.info;
     info.projs.erase(std::remove_if(info.projs.begin(), info.projs.end(),
-                                    [](const FiffProj& p) { return p.kind == FIFFV_PROJ_ITEM_EEG_AVREF; }),
+                                    [](const Projection& p) { return p.kind == FIFFV_PROJ_ITEM_EEG_AVREF; }),
                      info.projs.end());
     QCOMPARE(info.projs.size(), m_evoked.info.projs.size() - 1);
     check(FwdFieldMap::computeEegMapping(*m_eegCoils, m_surfVerts, m_origin, info, eegNames, 0.06f, 1e-3f),
@@ -584,7 +584,7 @@ void TestFieldMap::testMappingProjectorVariants()
 
     // mne-python also recognises an average reference by its description alone.
     info = m_evoked.info;
-    for (FiffProj& p : info.projs) {
+    for (Projection& p : info.projs) {
         if (p.kind == FIFFV_PROJ_ITEM_EEG_AVREF)
             p.kind = FIFFV_PROJ_ITEM_FIELD;
     }

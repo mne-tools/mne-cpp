@@ -26,7 +26,7 @@
 
 #include "fwd_field_map.h"
 
-#include <mne/fiff/fiff_proj.h>
+#include <mne/core/projection.h>
 #include <mne/fiff/fiff_file.h>
 
 //=============================================================================================================
@@ -472,7 +472,7 @@ std::unique_ptr<MatrixXf> FwdFieldMap::computeMegMapping(
 
     // Build SSP projector
     MatrixXd projOp;
-    mne::FiffProj::make_projector(info.projs, chNames, projOp, info.bads);
+    mne::Projection::make_projector(info.projs, chNames, projOp, info.bads);
 
     return computeMappingMatrix(selfDots, surfaceDots, stds,
                                 static_cast<double>(miss), projOp, false);
@@ -529,7 +529,7 @@ std::unique_ptr<MatrixXf> FwdFieldMap::computeEegMapping(
 
     // Build SSP projector
     MatrixXd projOp;
-    mne::FiffProj::make_projector(info.projs, chNames, projOp, info.bads);
+    mne::Projection::make_projector(info.projs, chNames, projOp, info.bads);
 
     // Check for average EEG reference projection
     bool hasAvgRef = false;

@@ -916,18 +916,18 @@ private slots:
             QSKIP("Raw file not found");
 
         FiffRawData raw((m_sDataPath + "/MEG/sample/sample_audvis_trunc_raw.fif").toStdString());
-        std::vector<FiffProj>& projs = raw.info.projs;
+        std::vector<Projection>& projs = raw.info.projs;
         if (projs.empty())
             QSKIP("No projectors in raw");
 
         // Activate all projectors
-        FiffProj::activate_projs(projs);
-        for (const FiffProj& p : projs)
+        Projection::activate_projs(projs);
+        for (const Projection& p : projs)
             QVERIFY(p.active);
 
         // Make projector matrix
         MatrixXd P;
-        int nProj = FiffProj::make_projector(projs, raw.info.ch_names, P);
+        int nProj = Projection::make_projector(projs, raw.info.ch_names, P);
         QVERIFY(nProj > 0);
         QCOMPARE(P.rows(), (Index)raw.info.nchan);
         QCOMPARE(P.cols(), (Index)raw.info.nchan);

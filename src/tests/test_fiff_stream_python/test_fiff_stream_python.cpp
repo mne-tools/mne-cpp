@@ -34,7 +34,7 @@
 #include <mne/fiff/fiff_tag.h>
 #include <mne/fiff/fiff_dir_node.h>
 #include <mne/fiff/fiff_explain.h>
-#include <mne/fiff/fiff_proj.h>
+#include <mne/core/projection.h>
 #include <mne/core/named_matrix.h>
 #include <mne/core/transform.h>
 #include <mne/fiff/fiff_constants.h>
@@ -158,7 +158,7 @@ void TestFiffStreamPython::initTestCase()
         named.data << 0.5, -1.0, 2.0, 3.5, 0.0, -4.25;
         w->write_named_matrix(FIFF_MNE_CTF_COMP_DATA, named);
 
-        std::vector<FiffProj> projs;
+        std::vector<Projection> projs;
         for (int k = 0; k < 2; ++k) {
             NamedMatrix vec;
             vec.nrow = 1;
@@ -167,7 +167,7 @@ void TestFiffStreamPython::initTestCase()
             vec.col_names.push_back("MEG 0112");
             vec.col_names.push_back("MEG 0111");
             vec.data = RowVector3d(k == 0 ? 0.6 : 0.0, 0.8, k == 0 ? 0.0 : 0.6);
-            projs.push_back(FiffProj(FIFFV_PROJ_ITEM_FIELD, k == 0, std::format("PCA-{}", k + 1), vec));
+            projs.push_back(Projection(FIFFV_PROJ_ITEM_FIELD, k == 0, std::format("PCA-{}", k + 1), vec));
         }
         w->write_proj(projs);
 
@@ -242,7 +242,7 @@ void TestFiffStreamPython::namedMatrix()
 
 void TestFiffStreamPython::projectors()
 {
-    const std::vector<FiffProj> back = m_stream->read_proj(m_stream->dirtree());
+    const std::vector<Projection> back = m_stream->read_proj(m_stream->dirtree());
     QCOMPARE(back.size(), 2);
     QCOMPARE(back[0].desc, QString("PCA-1"));
     QCOMPARE(back[1].desc, QString("PCA-2"));

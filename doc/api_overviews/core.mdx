@@ -44,6 +44,7 @@ target_link_libraries(my_app PRIVATE MNE-CPP::mne_core)
 | `DigitizerData` | Digitiser point set with associated head-to-device transformation | `mne.Info['dig']` + transforms | — |
 | `DigMontage` | Digitizer points with the names of their EEG electrodes | `mne.channels.DigMontage` | — |
 | `Compensation` | CTF software gradient compensation data: compensation matrix and calibration | `mne.Info['comps']` | `mneCtfComp` |
+| `Projection` | Signal Space Projection (SSP) operator — one projection vector with kind and description | `mne.Projection` | `mneProj` |
 
 ## Usage Example
 

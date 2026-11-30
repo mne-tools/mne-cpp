@@ -45,7 +45,7 @@ Shows the projectors of the data with their remembered states, and reports them.
 
 **Parameters:**
 
-- **projs** : *const std::vector&lt; [FiffProj](/docs/api/fiff/fiff-proj) &gt; &*
+- **projs** : *const std::vector&lt; [Projection](/docs/api/fiff/fiff-proj) &gt; &*
   Projectors of the measurement info.
 
 ---
@@ -54,7 +54,7 @@ Shows the projectors of the data with their remembered states, and reports them.
 
 **Returns:**
 
-- *const std::vector&lt; [FiffProj](/docs/api/fiff/fiff-proj) &gt; &* — The projectors with their current active flags.
+- *const std::vector&lt; [Projection](/docs/api/fiff/fiff-proj) &gt; &* — The projectors with their current active flags.
 
 ---
 
@@ -149,16 +149,16 @@ Trace view in an SDL3 window, without Qt: mne_scene's view and software renderer
 
 ````cpp title="src/examples/ex_scene_sdl/main.cpp, line 349"
 auto projectors = std::make_unique<ProjectorsPanel>();
-std::vector<mne::FiffProj> projs(4);
+std::vector<mne::Projection> projs(4);
 const char* descriptions[] = {"Average EEG reference", "PCA-v1 (planar)", "PCA-v2 (axial)", "ECG-planar-999--0.200-0.400-PCA-01"};
 for (std::size_t i = 0; i < projs.size(); ++i) {
     projs[i].desc = descriptions[i];
     projs[i].active = i != 2;
 }
 projectors->set_projectors(projs);
-projectors->set_selection_callback([](const std::vector<mne::FiffProj>& selected) {
+projectors->set_selection_callback([](const std::vector<mne::Projection>& selected) {
     std::printf("Projectors:");
-    for (const mne::FiffProj& proj : selected) {
+    for (const mne::Projection& proj : selected) {
         std::printf(" %d", proj.active ? 1 : 0);
     }
     std::printf("\n");

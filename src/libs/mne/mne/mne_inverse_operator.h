@@ -39,7 +39,7 @@
 #include <mne/fiff/fiff_types.h>
 #include <mne/base/error.h>
 #include <mne/core/named_matrix.h>
-#include <mne/fiff/fiff_proj.h>
+#include <mne/core/projection.h>
 #include <mne/fiff/fiff_cov.h>
 #include <mne/fiff/fiff_info.h>
 
@@ -348,7 +348,7 @@ public:
     MNESourceSpaces src;                   /**< Source space (surfaces and/or volume). */
     mne::Transform mri_head_t;             /**< MRI-to-head coordinate transformation. */
     mne::fiff_int_t nave = -1;             /**< Number of averages (default 1). */
-    std::vector<mne::FiffProj> projs;      /**< SSP projectors read from the file. */
+    std::vector<mne::Projection> projs;    /**< SSP projectors read from the file. */
     Eigen::MatrixXd proj;                  /**< SSP projector matrix applied to data. */
     Eigen::MatrixXd whitener;              /**< Whitening matrix (derived from noise covariance). */
     Eigen::VectorXd reginv;                /**< Diagonal regularised inverse of the singular values. */

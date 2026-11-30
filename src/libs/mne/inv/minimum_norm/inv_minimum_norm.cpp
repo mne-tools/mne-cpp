@@ -29,7 +29,7 @@
 #include <mne/base/log.h>
 #include <mne/inv/inv_source_estimate.h>
 #include <mne/fiff/fiff_evoked.h>
-#include <mne/fiff/fiff_proj.h>
+#include <mne/core/projection.h>
 #include <mne/math/linalg.h>
 
 //=============================================================================================================
@@ -358,7 +358,7 @@ void InvMinimumNorm::computeELoreta()
         }
     } else if (!inv.noise_cov.empty()) {
         MatrixXd proj;
-        nNonZero = inv.noise_cov.dim - FiffProj::make_projector(inv.projs, inv.noise_cov.names, proj);
+        nNonZero = inv.noise_cov.dim - Projection::make_projector(inv.projs, inv.noise_cov.names, proj);
     }
     nNonZero = std::min(nNonZero, nChan);
 
