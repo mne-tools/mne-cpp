@@ -184,8 +184,12 @@ and the library disappears:
 | `MNEBem`, `MNEBemSurface` | `FwdBem`, `FwdBemSurface` in `fwd`, next to `FwdBemModel` |
 | `MNESurface`, `MNETriangle`, `MNEMorphMap` | `FwdSurface`, `FwdTriangle`, `FwdMorphMap` in `fwd` |
 | `MNEInverseOperator`, `MNEMeasData`, `MNEMeasDataSet` | `InvOperator`, `InvMeasData`, `InvMeasDataSet` in `inv` |
-| `MNERawData`, `MNEEpochData`, `MNEEpochDataList`, `MNECovMatrix`, `MNEProjOp`, `MNECTFCompDataSet` | merged into `Raw`, `Epochs`, `Covariance`, `Projection` and `Compensation` in `core`, together with their `fiff` counterparts |
-| Remaining MNE-C helpers (named matrices, derivations, filter definitions, display surfaces, …) | move to the library that uses them and take its prefix |
+| `MNEEpochData`, `MNEEpochDataList` | merged into `EpochData` and `Epochs` in `core` |
+| `MNERawData`, `MNECovMatrix`, `MNEProjOp` | `InvRawData`, `InvCovMatrix`, `InvProjOp` in `inv`: the operators of MNE-C's inverse tools, not duplicates of `Raw`, `Covariance` and `Projection` |
+| `MNECTFCompDataSet`, `MNECTFCompData` | `FwdCTFCompDataSet`, `FwdCTFCompData` in `fwd`, used by the forward computation |
+| `MNELayout`, `MNELayoutPort` | `Layout`, `LayoutPort` in `channels` |
+| `MNEDescriptionParser` and the process descriptions | `DescriptionParser` in `io` |
+| Remaining MNE-C helpers (named matrices, derivations, filter definitions, display surfaces, …) | move to the library that uses them and take its prefix (`fwd` or `inv`) |
 
 ## Consistency
 
@@ -246,7 +250,7 @@ changes (headers under `mne/`, one namespace `mne`), so users migrate once:
 | `FiffInfo`, `FiffRawData`, `FiffEpochs`, `FiffEvoked`, `FiffCov`, … in `fiff` | `Info`, `Raw`, `Epochs`, `Evoked`, `Covariance`, … in `core`, `<mne/core/...>` |
 | `mne_fiff`, `<mne/fiff/...>` | `io`, `<mne/io/fiff/...>` |
 | `EDFReader`, `BrainVisionReader`, `AbstractFormatReader` in `<mne/bids/readers/...>` | `EdfReader`, `BrainVisionReader` and the reader interface in `<mne/io/edf/...>`, `<mne/io/brainvision/...>`, `<mne/io/...>` |
-| `mne_mne`, `<mne/mne/...>`, `MNE*` classes | `core`, `fwd` and `inv`, renamed as listed above |
+| `mne_mne`, `<mne/mne/...>`, `MNE*` classes | `core`, `fwd`, `inv`, `channels` and `io`, renamed as listed above |
 | `dsp/rt` | `engine`, `<mne/engine/nodes/...>` |
 | `MNE-CPP::mne_<name>` | `MNE-CPP::<name>` |
 | Free functions in camel case (`registerBrainAmpScheme()`) | snake case (`register_brainamp_scheme()`) |

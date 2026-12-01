@@ -55,8 +55,8 @@ class ParsingTests(unittest.TestCase):
         self.assertEqual(dup.strong_symbols_elf(nm), {"_ZN3mne13buildDateTimeEv", "_ZN3mne5countE"})
 
     def test_duplicates_lists_every_owner(self):
-        found = dup.duplicates({"libmne_fiff.so": {"a", "b"}, "libmne_inv.so": {"b"}, "libmne_mne.so": {"b", "c"}})
-        self.assertEqual(found, {"b": ["libmne_fiff.so", "libmne_inv.so", "libmne_mne.so"]})
+        found = dup.duplicates({"libmne_core.so": {"a", "b"}, "libmne_inv.so": {"b"}, "libmne_io.so": {"b", "c"}})
+        self.assertEqual(found, {"b": ["libmne_core.so", "libmne_inv.so", "libmne_io.so"]})
 
     def test_missing_libraries_is_an_error(self):
         self.assertEqual(dup.main([str(_QUALITY_DIR)]), 2)

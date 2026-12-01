@@ -79,8 +79,8 @@ class TestLcovParsing(CoverageTestCase):
 
     def test_duplicate_records_are_summed(self) -> None:
         files = self.parse(
-            _record("/a/src/libs/mne/mne/example.cpp", {1: 0, 2: 1}, ("1,0,0,-",))
-            + _record("/b/src/libs/mne/mne/example.cpp", {1: 2, 2: 0}, ("1,0,0,4",))
+            _record("/a/src/libs/mne/fwd/example.cpp", {1: 0, 2: 1}, ("1,0,0,-",))
+            + _record("/b/src/libs/mne/fwd/example.cpp", {1: 2, 2: 0}, ("1,0,0,4",))
         )
         self.assertEqual(1, len(files))
         self.assertEqual({1: 2, 2: 1}, files[0].lines)
@@ -95,11 +95,11 @@ class TestLcovParsing(CoverageTestCase):
             self.parse(_record("/checkout/src/tests/test_fiff/test.cpp", {1: 1}))
 
     def test_written_report_round_trips(self) -> None:
-        files = self.parse(_record("/x/src/libs/mne/mne/a.cpp", {3: 1, 1: 0}, ("3,0,1,0", "3,0,0,2", "4,1,0,-")))
+        files = self.parse(_record("/x/src/libs/mne/fwd/a.cpp", {3: 1, 1: 0}, ("3,0,1,0", "3,0,0,2", "4,1,0,-")))
         out = self.root / "out.info"
         coverage.write_lcov(files, out)
         text = out.read_text(encoding="utf-8")
-        self.assertIn("SF:src/libs/mne/mne/a.cpp\n", text)
+        self.assertIn("SF:src/libs/mne/fwd/a.cpp\n", text)
         self.assertIn("BRDA:4,1,0,-\n", text)
         self.assertNotIn("FN:", text)
         again = coverage.parse_lcov(out)
@@ -116,7 +116,7 @@ class TestExclusions(CoverageTestCase):
                     coverage.load_exclusions(self.policy([entry]))
 
     def test_main_rejects_policy_without_reason(self) -> None:
-        lcov = self.write("c.info", _record("/x/src/libs/mne/mne/a.cpp", {1: 1}))
+        lcov = self.write("c.info", _record("/x/src/libs/mne/fwd/a.cpp", {1: 1}))
         err = io.StringIO()
         with redirect_stdout(io.StringIO()), redirect_stderr(err):
             code = coverage.main([str(lcov), "--policy", str(self.policy([{"pattern": "*"}]))])
@@ -187,11 +187,11 @@ class TestCodecovModel(CoverageTestCase):
 
 class TestSummary(CoverageTestCase):
     def test_priority_order_is_deterministic(self) -> None:
-        files = self.parse(_record("/c/src/libs/mne/mne/z.cpp", {1: 1, 2: 0})
-                           + _record("/c/src/libs/mne/mne/a.cpp", {1: 1, 2: 0})
-                           + _record("/c/src/libs/mne/mne/b.cpp", {1: 0, 2: 0, 3: 0}))
+        files = self.parse(_record("/c/src/libs/mne/fwd/z.cpp", {1: 1, 2: 0})
+                           + _record("/c/src/libs/mne/fwd/a.cpp", {1: 1, 2: 0})
+                           + _record("/c/src/libs/mne/fwd/b.cpp", {1: 0, 2: 0, 3: 0}))
         summary = coverage.build_summary(files, commit=None, source_url=None, top=2)
-        self.assertEqual(["src/libs/mne/mne/b.cpp", "src/libs/mne/mne/a.cpp"],
+        self.assertEqual(["src/libs/mne/fwd/b.cpp", "src/libs/mne/fwd/a.cpp"],
                          [item["path"] for item in summary["priority_files"]])
 
 
