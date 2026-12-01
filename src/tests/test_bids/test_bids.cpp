@@ -27,6 +27,7 @@
 #include <mne/bids/bids_coordinate_system.h>
 #include <mne/bids/bids_dataset_description.h>
 #include <mne/bids/bids_raw_data.h>
+#include <mne/bids/bids_tsv.h>
 #include <mne/bids/bids_global.h>
 #include <mne/io/brainvision/brainvision_reader.h>
 #include <mne/io/edf/edf_reader.h>
@@ -125,6 +126,7 @@ private slots:
     // dataset_description.json
     void testDatasetDescriptionRead();
     void testDatasetDescriptionWriteRoundTrip();
+    void testSidecarsReportUnreadableFiles();
 
     // BidsRawData::read — BrainVision (sub-01)
     void testReadBrainVision();
@@ -441,6 +443,62 @@ void TestBids::testDatasetDescriptionWriteRoundTrip()
     QCOMPARE(roundTripped.bidsVersion, original.bidsVersion);
     QCOMPARE(roundTripped.datasetType, original.datasetType);
     QCOMPARE(roundTripped.license, original.license);
+}
+
+//=============================================================================================================
+
+void TestBids::testSidecarsReportUnreadableFiles()
+{
+    // A missing or malformed sidecar gives empty values and a warning naming the file; a sidecar that cannot be
+    // written gives false
+    QTemporaryDir tmpDir;
+    QVERIFY(tmpDir.isValid());
+    const std::filesystem::path dir = stdpath(tmpDir.path());
+    const std::filesystem::path missing = dir / "missing.json";
+    const std::filesystem::path malformed = dir / "malformed.json";
+    QVERIFY(mne::write_text_file(malformed, "{\"Name\": "));
+    const std::filesystem::path unwritable = dir / "no_such_dir" / "out.json";
+
+    {
+        ScopedLogCapture capture;
+        QVERIFY(BidsDatasetDescription::read(missing).name.empty());
+        QVERIFY2(capture.contains(mne::Log::Level::Warning, "Cannot open"), capture.dump().c_str());
+    }
+    {
+        ScopedLogCapture capture;
+        QVERIFY(BidsDatasetDescription::read(malformed).name.empty());
+        QVERIFY2(capture.contains(mne::Log::Level::Warning, "Parse error"), capture.dump().c_str());
+    }
+    {
+        ScopedLogCapture capture;
+        BidsDatasetDescription desc;
+        desc.name = "x";
+        desc.bidsVersion = "1.9.0";
+        QVERIFY(!BidsDatasetDescription::write(unwritable, desc));
+        QVERIFY2(capture.contains(mne::Log::Level::Warning, "for writing"), capture.dump().c_str());
+    }
+    {
+        ScopedLogCapture capture;
+        QVERIFY(BidsCoordinateSystem::read_json(missing).system.empty());
+        QVERIFY2(capture.contains(mne::Log::Level::Warning, "Cannot open"), capture.dump().c_str());
+    }
+    {
+        ScopedLogCapture capture;
+        QVERIFY(BidsCoordinateSystem::read_json(malformed).system.empty());
+        QVERIFY2(capture.contains(mne::Log::Level::Warning, "Parse error"), capture.dump().c_str());
+    }
+    {
+        ScopedLogCapture capture;
+        QVERIFY(!BidsCoordinateSystem::write_json(unwritable, BidsCoordinateSystem{}));
+        QVERIFY2(capture.contains(mne::Log::Level::Warning, "for writing"), capture.dump().c_str());
+    }
+    {
+        ScopedLogCapture capture;
+        std::vector<std::string> headers{"stale"};
+        QVERIFY(BidsTsv::read_tsv(dir / "missing.tsv", headers).empty());
+        QVERIFY(headers.empty());
+        QVERIFY2(capture.contains(mne::Log::Level::Warning, "Cannot open"), capture.dump().c_str());
+    }
 }
 
 //=============================================================================================================
