@@ -76,7 +76,6 @@ endif()
 add_subdirectory(mne/fs)
 add_subdirectory(mne/mri)
 
-add_subdirectory(mne/mne)
 add_subdirectory(mne/fwd)
 add_subdirectory(mne/inv)
 add_subdirectory(mne/network)

@@ -31,7 +31,7 @@
 #include <mne/core/raw.h>
 #include <mne/io/fiff/fiff_stream.h>
 #include <mne/fs/fs_surface.h>
-#include <mne/mne/mne.h>
+#include <mne/fwd/fwd_vol_geom.h>
 #include <mne/fwd/fwd_patch_info.h>
 #include <mne/fwd/fwd_proj_data.h>
 #include <mne/fwd/fwd_surface_or_volume.h>
@@ -386,7 +386,7 @@ int main(int argc, char* argv[])
     //! [mne_source_space_load_surface]
     // A FreeSurfer surface with its curvature and the volume geometry from the file footer
     const auto white = FwdSourceSpace::load_surface((data + "/subjects/sample/surf/lh.white").toStdU16String(), (data + "/subjects/sample/surf/lh.curv").toStdU16String());
-    const MNEVolGeom& geometry = *white->vol_geom; // sizes and centre converted to metres
+    const FwdVolGeom& geometry = *white->vol_geom; // sizes and centre converted to metres
     //! [mne_source_space_load_surface]
     // nibabel.freesurfer.read_geometry(read_metadata=True): 155407 vertices, 310810 triangles, volume 256^3,
     // cras (-5.27361, 9.03909, -27.288) mm; read_morph_data(lh.curv).sum() = -5976.48

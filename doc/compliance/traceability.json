@@ -148,7 +148,7 @@
       "missing_tests": []
     },
     "fwd": {
-      "classes": 42,
+      "classes": 46,
       "tested": 7,
       "untested": [
         "ComputeFwdSettings",
@@ -156,6 +156,7 @@
         "FwdBemSurface",
         "FwdCTFCompData",
         "FwdCTFCompDataSet",
+        "FwdClusterInfo",
         "FwdCoil",
         "FwdCoilSet",
         "FwdCompData",
@@ -164,6 +165,8 @@
         "FwdFieldMap",
         "FwdFilterThreadArg",
         "FwdHemisphere",
+        "FwdMghTag",
+        "FwdMghTagGroup",
         "FwdMorphMap",
         "FwdMshColorScaleDef",
         "FwdMshDisplaySurface",
@@ -183,6 +186,7 @@
         "FwdSurfacePatch",
         "FwdThreadArg",
         "FwdTriangle",
+        "FwdVolGeom",
         "RegionData",
         "RegionDataOut",
         "fitUserRec"
@@ -323,17 +327,6 @@
         "MnaVerification",
         "MnaVerificationCheck",
         "MnaVerificationResult"
-      ],
-      "missing_tests": []
-    },
-    "mne": {
-      "classes": 4,
-      "tested": 0,
-      "untested": [
-        "MNEClusterInfo",
-        "MNEMghTag",
-        "MNEMghTagGroup",
-        "MNEVolGeom"
       ],
       "missing_tests": []
     },

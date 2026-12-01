@@ -29,7 +29,6 @@ target_link_libraries(test_fiff_fs_library PRIVATE
     mne_connectivity
     mne_inv
     mne_fwd
-    mne_mne
     mne_io
     mne_fs
     mne_base

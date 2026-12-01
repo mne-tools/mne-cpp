@@ -1374,7 +1374,6 @@ def _short_module_label(mod: dict, fallback: str) -> str:
 _LIBRARY_OVERVIEW_DEV_FILES: Dict[str, str] = {
     "core": "core.mdx",
     "io": "io.mdx",
-    "mne": "mne.mdx",
     "fwd": "fwd.mdx",
     "inv": "inverse.mdx",
     "dsp": "dsp.mdx",

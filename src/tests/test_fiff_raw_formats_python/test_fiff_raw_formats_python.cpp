@@ -23,7 +23,6 @@
 #include <mne/core/annotations.h>
 #include <mne/core/raw.h>
 #include <mne/io/fiff/fiff_stream.h>
-#include <mne/mne/mne.h>
 #include <mne/inv/inv_cov_matrix.h>
 #include <mne/inv/inv_filter_def.h>
 #include <mne/inv/inv_meas_data.h>

@@ -45,7 +45,6 @@
     "mna": "MNA Pipelines",
     "mri": "MRI",
     "fs": "FreeSurfer",
-    "mne": "MNE Core",
     "io": "File I/O",
     "core": "Data Model",
     "math": "Math",
@@ -182,11 +181,10 @@
       "name": "ex_averaging",
       "title": "Average epochs into an evoked response",
       "brief": "Average stimulus-locked epochs of a raw FIFF recording into an evoked response, with event selection and EOG rejection",
-      "url": "/docs/examples/mne/ex_averaging/",
-      "library": "mne",
+      "url": "/docs/examples/core/ex_averaging/",
+      "library": "core",
       "libraries": [
         "viz_qt",
-        "mne",
         "io",
         "core",
         "base"
@@ -253,7 +251,6 @@
       "library": "viz",
       "libraries": [
         "viz",
-        "mne",
         "io",
         "base"
       ],
@@ -326,7 +323,6 @@
         "viz_qt",
         "viz",
         "fs",
-        "mne",
         "io",
         "core",
         "math",
@@ -355,7 +351,6 @@
         "viz_qt",
         "viz",
         "fs",
-        "mne",
         "io",
         "core",
         "base"
@@ -382,7 +377,6 @@
         "viz_qt",
         "viz",
         "fs",
-        "mne",
         "io",
         "core",
         "base"
@@ -409,7 +403,6 @@
         "fwd",
         "viz",
         "fs",
-        "mne",
         "io",
         "core",
         "base"
@@ -441,7 +434,6 @@
         "viz",
         "dsp",
         "fs",
-        "mne",
         "io",
         "core",
         "base"
@@ -472,7 +464,6 @@
         "viz_qt",
         "viz",
         "fs",
-        "mne",
         "io",
         "core",
         "base"
@@ -519,7 +510,6 @@
       "libraries": [
         "connectivity",
         "viz",
-        "mne",
         "io",
         "core",
         "base"
@@ -587,7 +577,6 @@
       "libraries": [
         "viz_qt",
         "dsp",
-        "mne",
         "io",
         "base"
       ],
@@ -840,7 +829,6 @@
       "library": "viz",
       "libraries": [
         "viz",
-        "mne",
         "io",
         "base"
       ],
@@ -886,7 +874,6 @@
       "library": "viz",
       "libraries": [
         "viz",
-        "mne",
         "io",
         "base"
       ],
@@ -910,7 +897,6 @@
         "connectivity",
         "fwd",
         "viz",
-        "mne",
         "io",
         "core",
         "base"
@@ -980,7 +966,6 @@
       "library": "viz",
       "libraries": [
         "viz",
-        "mne",
         "io",
         "base"
       ],
@@ -1075,7 +1060,6 @@
         "fwd",
         "viz_qt",
         "fs",
-        "mne",
         "io",
         "core",
         "math",
@@ -1171,7 +1155,6 @@
         "fwd",
         "viz",
         "fs",
-        "mne",
         "io",
         "core",
         "base"
@@ -1329,7 +1312,6 @@
         "viz_qt",
         "viz",
         "fs",
-        "mne",
         "io",
         "core",
         "math",
@@ -1359,7 +1341,6 @@
         "viz_qt",
         "viz",
         "fs",
-        "mne",
         "io",
         "core",
         "base"
@@ -1387,7 +1368,6 @@
         "viz_qt",
         "viz",
         "fs",
-        "mne",
         "io",
         "core",
         "base"
@@ -1541,7 +1521,6 @@
         "fwd",
         "viz",
         "fs",
-        "mne",
         "io",
         "core",
         "channels",
@@ -1627,7 +1606,6 @@
       "libraries": [
         "fwd",
         "viz",
-        "mne",
         "base"
       ],
       "tasks": [
@@ -1646,11 +1624,10 @@
       "name": "ex_read_epochs",
       "title": "Read epochs from a raw recording",
       "brief": "Read stimulus-locked epochs from a raw FIFF recording with event selection and artifact rejection",
-      "url": "/docs/examples/mne/ex_read_epochs/",
-      "library": "mne",
+      "url": "/docs/examples/core/ex_read_epochs/",
+      "library": "core",
       "libraries": [
         "viz_qt",
-        "mne",
         "io",
         "core",
         "base"
@@ -1672,11 +1649,10 @@
       "name": "ex_read_evoked",
       "title": "Read an evoked response",
       "brief": "Read an evoked data set from FIFF and print its measurement info and coordinate transforms",
-      "url": "/docs/examples/mne/ex_read_evoked/",
-      "library": "mne",
+      "url": "/docs/examples/io/ex_read_evoked/",
+      "library": "io",
       "libraries": [
         "viz_qt",
-        "mne",
         "io",
         "base"
       ],
@@ -1746,11 +1722,10 @@
       "name": "ex_read_raw",
       "title": "Read a segment of raw data",
       "brief": "Read a segment of a raw FIFF recording with channel picking, SSP projectors and CTF compensation",
-      "url": "/docs/examples/mne/ex_read_raw/",
-      "library": "mne",
+      "url": "/docs/examples/io/ex_read_raw/",
+      "library": "io",
       "libraries": [
         "viz_qt",
-        "mne",
         "io",
         "base"
       ],
@@ -1821,7 +1796,6 @@
         "viz_qt",
         "viz",
         "fs",
-        "mne",
         "io",
         "core",
         "base"
@@ -1884,7 +1858,6 @@
       "library": "viz_qt",
       "libraries": [
         "viz_qt",
-        "mne",
         "math",
         "base"
       ],
@@ -1909,7 +1882,6 @@
         "viz_qt",
         "viz",
         "fs",
-        "mne",
         "io",
         "core",
         "base"
@@ -2050,7 +2022,7 @@
           "start": true,
           "title": "Read a segment of raw data",
           "brief": "Read a segment of a raw FIFF recording with channel picking, SSP projectors and CTF compensation",
-          "url": "/docs/examples/mne/ex_read_raw/"
+          "url": "/docs/examples/io/ex_read_raw/"
         },
         {
           "name": "ex_fiff_api",
@@ -2078,7 +2050,7 @@
           "start": false,
           "title": "Read an evoked response",
           "brief": "Read an evoked data set from FIFF and print its measurement info and coordinate transforms",
-          "url": "/docs/examples/mne/ex_read_evoked/"
+          "url": "/docs/examples/io/ex_read_evoked/"
         }
       ]
     },
@@ -2134,14 +2106,14 @@
           "start": true,
           "title": "Average epochs into an evoked response",
           "brief": "Average stimulus-locked epochs of a raw FIFF recording into an evoked response, with event selection and EOG rejection",
-          "url": "/docs/examples/mne/ex_averaging/"
+          "url": "/docs/examples/core/ex_averaging/"
         },
         {
           "name": "ex_read_epochs",
           "start": false,
           "title": "Read epochs from a raw recording",
           "brief": "Read stimulus-locked epochs from a raw FIFF recording with event selection and artifact rejection",
-          "url": "/docs/examples/mne/ex_read_epochs/"
+          "url": "/docs/examples/core/ex_read_epochs/"
         },
         {
           "name": "ex_find_evoked",
@@ -2195,7 +2167,7 @@
           "start": true,
           "title": "Read a segment of raw data",
           "brief": "Read a segment of a raw FIFF recording with channel picking, SSP projectors and CTF compensation",
-          "url": "/docs/examples/mne/ex_read_raw/"
+          "url": "/docs/examples/io/ex_read_raw/"
         },
         {
           "name": "ex_fiff_api",

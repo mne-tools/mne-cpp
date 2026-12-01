@@ -23,7 +23,6 @@
 #include <mne/base/log.h>
 #include <mne/io/io.h>
 #include <mne/io/fiff/fiff_evoked_io.h>
-#include <mne/mne/mne.h>
 #include <mne/viz/brain/sensorfieldmapper.h>
 #include <mne/viz/figures/figure_writer.h>
 #include <mne/viz/figures/font_library.h>

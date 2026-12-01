@@ -19,7 +19,6 @@ target_link_libraries(${PROJECT_NAME} PRIVATE
     Eigen3::Eigen
     mne_base
     mne_io
-    mne_mne
     mne_fwd
     mne_inv
 )

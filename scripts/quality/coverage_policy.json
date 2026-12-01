@@ -9,8 +9,7 @@
     "src/libs/mne/dsp/": 94.5,
     "src/libs/mne/io/": 90.5,
     "src/libs/mne/fwd/": 91.5,
-    "src/libs/mne/inv/": 92.5,
-    "src/libs/mne/mne/": 90.5
+    "src/libs/mne/inv/": 92.5
   },
   "scope_minimums": {
     "$comment": "v3.0.0 G2 per-unit floors (doc/dev-notes/v3.0.0-requirements.md, T1.12). Keys are path prefixes; a report file belongs to the unit unit_depth directories below the longest matching prefix (library src/libs/mne/<lib>/, application src/apps/<app>/, MNE Scan plugin src/apps/mne_scan/plugins/<plugin>/, tool src/tools/<group>/<tool>/). unit_line_percent is the G2 floor of a unit without a unit_floors entry (every new unit); line_percent is the floor of the whole scope, today's value rounded down to 0.1 point, raised by check_coverage_gate.py --update-floors and never lowered.",
@@ -79,7 +78,6 @@
     "src/libs/mne/math/": 97.0,
     "src/libs/mne/ml/": 92.0,
     "src/libs/mne/mna/": 90.0,
-    "src/libs/mne/mne/": 91.0,
     "src/libs/mne/mri/": 91.0,
     "src/libs/mne/network/": 88.0,
     "src/libs/mne/pybridge/": 70.0,

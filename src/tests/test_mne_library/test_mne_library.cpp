@@ -39,7 +39,6 @@
 #include <mne/core/dig_point.h>
 #include <mne/core/digitizer_data.h>
 
-#include <mne/mne/mne.h>
 #include <mne/fwd/fwd_patch_info.h>
 #include <mne/fwd/fwd_proj_data.h>
 #include <mne/fwd/fwd_project_to_surface.h>
@@ -67,8 +66,8 @@
 #include <mne/fwd/fwd_named_matrix.h>
 #include <mne/core/epochs.h>
 #include <mne/fwd/fwd_hemisphere.h>
-#include <mne/mne/mne_cluster_info.h>
-#include <mne/mne/mne_vol_geom.h>
+#include <mne/fwd/fwd_cluster_info.h>
+#include <mne/fwd/fwd_vol_geom.h>
 #include <mne/fwd/fwd_msh_color_scale_def.h>
 #include <mne/fwd/fwd_msh_light.h>
 #include <mne/fwd/fwd_msh_picked.h>
@@ -1321,7 +1320,7 @@ void TestMneLibrary::forwardSolution_pickTypes()
 
 void TestMneLibrary::forwardSolution_clusterInfo()
 {
-    MNEClusterInfo ci;
+    FwdClusterInfo ci;
     ci.clusterLabelNames.push_back("V1");
     ci.clusterLabelIds.push_back(7);
     ci.centroidVertno.push_back(42);
@@ -1827,7 +1826,7 @@ void TestMneLibrary::misc_hemisphere()
 
 void TestMneLibrary::misc_volGeom()
 {
-    MNEVolGeom vg;
+    FwdVolGeom vg;
     QVERIFY(vg.valid == 0);
 }
 

@@ -62,7 +62,6 @@ set(MNE_LIBS_REQUIRED
     mne_math
     mne_io
     mne_fs
-    mne_mne
     mne_fwd
 )
 

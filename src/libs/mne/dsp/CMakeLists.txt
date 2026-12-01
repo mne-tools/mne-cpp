@@ -118,7 +118,6 @@ set(MNE_LIBS_REQUIRED
     mne_base
     mne_math
     mne_io
-    mne_mne
     mne_connectivity
     mne_fwd
     mne_inv

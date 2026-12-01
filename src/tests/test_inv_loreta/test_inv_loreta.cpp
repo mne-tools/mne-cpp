@@ -26,7 +26,6 @@
 #include <mne/io/fiff/fiff_cov_io.h>
 #include <mne/core/info.h>
 
-#include <mne/mne/mne.h>
 #include <mne/fwd/fwd_source_spaces.h>
 #include <mne/inv/inv_cortical_map.h>
 #include <mne/inv/inv_mne_data.h>

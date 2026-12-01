@@ -3,35 +3,36 @@
  * SPDX-License-Identifier: BSD-3-Clause
  * Copyright (c) 2017-2026 MNE-CPP Authors
  *
- * @file     mne_mgh_tag.h
+ * @file     fwd_mgh_tag_group.h
  * @author   Lorenz Esch <lorenz.esch@tu-ilmenau.de>;
  *           Matti Hamalainen <msh@nmr.mgh.harvard.edu>;
  *           Christoph Dinh <christoph.dinh@mne-cpp.org>;
  *           Gabriel Motta <gabrielbenmotta@gmail.com>
  * @since    0.1.0
  * @date     April 2017
- * @brief    Single FreeSurfer MGH/MGZ tag (key, length, opaque payload).
+ * @brief    Ordered group of @ref mne::FwdMghTag entries appended to an MGH/MGZ file.
  *
- * @ref mne::MNEMghTag mirrors the trailing tag stream of an MGH file
- * (volume geometry, TR, FOV, command-line history, talairach transform
- * and so on). Each tag is a 32-bit kind, a 64-bit length and an opaque
- * byte payload that the consumer decodes on demand.
+ * @ref mne::FwdMghTagGroup gathers every tag present at the tail of
+ * an MGH volume and offers typed accessors for the commonly used kinds
+ * (@c MGH_TAG_OLD_COLORTABLE, @c MGH_TAG_MGH_XFORM,
+ * @c MGH_TAG_CMDLINE, ...) so callers do not have to walk the raw byte
+ * stream.
  */
 
-#ifndef MNEMGHTAG_H
-#define MNEMGHTAG_H
+#ifndef FWD_MGH_TAG_GROUP_H
+#define FWD_MGH_TAG_GROUP_H
 
 //=============================================================================================================
 // INCLUDES
 //=============================================================================================================
 
-#include "mne_global.h"
+#include "fwd_global.h"
+#include "fwd_mgh_tag.h"
 
 //=============================================================================================================
 // STL INCLUDES
 //=============================================================================================================
 
-#include <cstddef>
 #include <vector>
 
 //=============================================================================================================
@@ -43,21 +44,36 @@ namespace mne
 
 //=============================================================================================================
 /**
- * @brief Single tag entry in a FreeSurfer MGH/MGZ file header.
+ * @brief Collection of FwdMghTag entries from a FreeSurfer MGH/MGZ file footer.
  *
- * MGH files can carry optional typed metadata tags in the file footer.
- * Each tag has an integer identifier, a byte length, and a raw payload.
+ * Holds its tags by value.
  */
-struct MNEMghTag
+class FWDSHARED_EXPORT FwdMghTagGroup
 {
-    int tag = 0;                 /**< Tag identifier code. */
-    long long len = 0;           /**< Byte length of the tag data payload. */
-    std::vector<std::byte> data; /**< Raw tag data payload. */
+public:
+    //=========================================================================================================
+    /**
+     * Constructs an empty FwdMghTagGroup.
+     */
+    FwdMghTagGroup() = default;
+
+public:
+    std::vector<FwdMghTag> tags; /**< The tags in file order. */
+
+    /**
+     * @brief Returns the number of tags in the group.
+     *
+     * @return Number of owned tag entries.
+     */
+    int ntags() const
+    {
+        return static_cast<int>(tags.size());
+    }
 };
 
 //=============================================================================================================
 // INLINE DEFINITIONS
 //=============================================================================================================
-} // NAMESPACE mne_mne
+} // NAMESPACE mne
 
-#endif // MNEMGHTAG_H
+#endif // FWD_MGH_TAG_GROUP_H

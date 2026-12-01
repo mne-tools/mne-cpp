@@ -141,7 +141,6 @@ set(MNE_LIBS_REQUIRED
     mne_math
     mne_fs
     mne_io
-    mne_mne
     mne_mna
     mne_fwd
     mne_inv

@@ -295,7 +295,6 @@ target_link_libraries(${PROJECT_NAME} PUBLIC
   mne_math
   mne_io
   mne_fs
-  mne_mne
   mne_channels
   mne_fwd
   mne_inv

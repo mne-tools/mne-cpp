@@ -31,7 +31,6 @@
 
 
 #include <mne/core/epochs.h>
-#include <mne/mne/mne.h>
 #include <mne/viz/figures/figure_writer.h>
 #include <mne/viz/figures/font_library.h>
 #include <mne/viz/figures/font_text_metrics.h>

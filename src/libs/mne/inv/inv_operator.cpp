@@ -251,8 +251,8 @@ MatrixXd InvOperator::cluster_kernel(const FsAnnotationSet& p_AnnotationSet, std
 
     MatrixXd p_outMT = m_K.transpose();
 
-    std::vector<MNEClusterInfo> t_qListMNEClusterInfo;
-    MNEClusterInfo t_MNEClusterInfo;
+    std::vector<FwdClusterInfo> t_qListMNEClusterInfo;
+    FwdClusterInfo t_MNEClusterInfo;
     t_qListMNEClusterInfo.push_back(t_MNEClusterInfo);
     t_qListMNEClusterInfo.push_back(t_MNEClusterInfo);
 

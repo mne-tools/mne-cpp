@@ -27,7 +27,7 @@
 
 #include "fwd_nearest.h"
 #include "fwd_patch_info.h"
-#include <mne/mne/mne_mgh_tag_group.h>
+#include "fwd_mgh_tag_group.h"
 #include "fwd_surface.h"
 #include "fwd_hemisphere.h"
 #include "fwd_filter_thread_arg.h"
@@ -217,9 +217,9 @@ int check_vertex(int no, int maxno)
 }
 
 // Deep-copy a volume geometry (kept for documentation / future use).
-[[maybe_unused]] static MNEVolGeom dup_vol_geom(const MNEVolGeom& g)
+[[maybe_unused]] static FwdVolGeom dup_vol_geom(const FwdVolGeom& g)
 {
-    MNEVolGeom dup;
+    FwdVolGeom dup;
     dup = g;
     dup.filename = g.filename;
     return dup;
@@ -229,7 +229,7 @@ int check_vertex(int no, int maxno)
 // read_vol_geom
 //=========================================================================
 
-std::unique_ptr<MNEVolGeom> read_vol_geom(std::istream& fp)
+std::unique_ptr<FwdVolGeom> read_vol_geom(std::istream& fp)
 /*
  * This the volume geometry reading code from FreeSurfer
  */
@@ -238,7 +238,7 @@ std::unique_ptr<MNEVolGeom> read_vol_geom(std::istream& fp)
     int counter = 0;
     std::streampos pos = 0;
 
-    auto vg = std::make_unique<MNEVolGeom>();
+    auto vg = std::make_unique<FwdVolGeom>();
 
     // Every line has the shape "<key> = <value>..."; unparsable numbers keep their defaults.
     const auto readFloats = [](const std::vector<std::string_view>& tok, float* dest, int n) {
@@ -325,7 +325,7 @@ std::unique_ptr<MNEVolGeom> read_vol_geom(std::istream& fp)
         fp.seekg(pos);
     }
     if (!vgRead) {
-        vg = std::make_unique<MNEVolGeom>();
+        vg = std::make_unique<FwdVolGeom>();
     }
     return vg;
 }
@@ -357,9 +357,9 @@ int read_tag_data(std::istream& fp, int tag, long long nbytes, std::vector<std::
             if (!g)
                 return FAIL;
             /*
-             * Serialize MNEVolGeom as POD fields followed by a
+             * Serialize FwdVolGeom as POD fields followed by a
              * null-terminated UTF-8 filename.  We must NOT memcpy the
-             * entire MNEVolGeom because it contains a std::string member.
+             * entire FwdVolGeom because it contains a std::string member.
              */
             struct VolGeomPOD
             {
@@ -405,11 +405,11 @@ int read_tag_data(std::istream& fp, int tag, long long nbytes, std::vector<std::
 // add_mgh_tag_to_group
 //=========================================================================
 
-void add_mgh_tag_to_group(std::optional<MNEMghTagGroup>& g, int tag, long long len, std::vector<std::byte> data)
+void add_mgh_tag_to_group(std::optional<FwdMghTagGroup>& g, int tag, long long len, std::vector<std::byte> data)
 {
     if (!g)
-        g = MNEMghTagGroup();
-    g->tags.push_back(MNEMghTag{tag, len, std::move(data)});
+        g = FwdMghTagGroup();
+    g->tags.push_back(FwdMghTag{tag, len, std::move(data)});
 }
 
 //=========================================================================
@@ -460,7 +460,7 @@ int read_next_tag(std::istream& fp, int& tagp, long long& lenp, std::vector<std:
 // read_mgh_tags
 //=========================================================================
 
-int read_mgh_tags(std::istream& fp, std::optional<MNEMghTagGroup>& tagsp)
+int read_mgh_tags(std::istream& fp, std::optional<FwdMghTagGroup>& tagsp)
 /*
  * Read all the tags from the file
  */
@@ -596,7 +596,7 @@ int read_curvature_file(const std::filesystem::path& fname,
 int read_triangle_file(const std::filesystem::path& fname,
                        PointsT& vertices,
                        TrianglesT& triangles,
-                       std::optional<MNEMghTagGroup>* tagsp)
+                       std::optional<FwdMghTagGroup>* tagsp)
 /*
       * Read the FS triangulated surface
       */
@@ -765,7 +765,7 @@ int read_triangle_file(const std::filesystem::path& fname,
      * Optionally read the tags
      */
     if (tagsp) {
-        std::optional<MNEMghTagGroup> tags;
+        std::optional<FwdMghTagGroup> tags;
         if (read_mgh_tags(fp, tags) == FAIL) {
             return FAIL;
         }
@@ -784,7 +784,7 @@ int read_triangle_file(const std::filesystem::path& fname,
 // get_volume_geom_from_tag
 //=========================================================================
 
-std::optional<MNEVolGeom> get_volume_geom_from_tag(const MNEMghTagGroup* tagsp)
+std::optional<FwdVolGeom> get_volume_geom_from_tag(const FwdMghTagGroup* tagsp)
 {
     if (!tagsp)
         return std::nullopt;
@@ -807,7 +807,7 @@ std::optional<MNEVolGeom> get_volume_geom_from_tag(const MNEMghTagGroup* tagsp)
             VolGeomPOD pod;
             std::memcpy(&pod, d, sizeof(VolGeomPOD));
 
-            MNEVolGeom result;
+            FwdVolGeom result;
             result.valid = pod.valid;
             result.width = pod.width;
             result.height = pod.height;
@@ -1178,7 +1178,7 @@ std::unique_ptr<FwdSourceSpace> FwdSourceSpace::load_surface_geom(const std::fil
      */
 {
     std::unique_ptr<FwdSourceSpace> s;
-    std::optional<MNEMghTagGroup> tags;
+    std::optional<FwdMghTagGroup> tags;
     Eigen::VectorXf curvs;
     PointsT verts;
     TrianglesT tris;

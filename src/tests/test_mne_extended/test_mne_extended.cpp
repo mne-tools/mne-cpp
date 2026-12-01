@@ -5,8 +5,8 @@
  *
  * @file     test_mne_extended.cpp
  * @author   Christoph Dinh <christoph.dinh@mne-cpp.org>
- * @brief    Comprehensive tests for mne_mne classes: FwdNamedMatrix, EpochData,
- *        Epochs, MNEClusterInfo, FwdSourceSpaces, FwdSolution.
+ * @brief    Comprehensive tests for the MNE-C classes of mne_fwd and mne_inv and the data model of mne_core: FwdNamedMatrix, EpochData,
+ *        Epochs, FwdClusterInfo, FwdSourceSpaces, FwdSolution.
  */
 #include <QTest>
 #include <memory>
@@ -15,13 +15,12 @@
 #include <QTemporaryFile>
 #include <QTemporaryDir>
 
-#include <mne/mne/mne.h>
 #include <mne/base/log.h>
 #include "../common/scoped_log_capture.h"
 #include <mne/fwd/fwd_solution.h>
 #include <mne/fwd/fwd_source_spaces.h>
 #include <mne/fwd/fwd_hemisphere.h>
-#include <mne/mne/mne_cluster_info.h>
+#include <mne/fwd/fwd_cluster_info.h>
 #include <mne/core/epochs.h>
 #include <mne/fwd/fwd_named_matrix.h>
 #include <mne/io/io.h>
@@ -370,18 +369,18 @@ private slots:
     }
 
     //=========================================================================
-    // MNEClusterInfo
+    // FwdClusterInfo
     //=========================================================================
     void clusterInfo_defaultAndEmpty()
     {
-        MNEClusterInfo ci;
+        FwdClusterInfo ci;
         QVERIFY(ci.empty());
         QCOMPARE(ci.numClust(), 0);
     }
 
     void clusterInfo_addAndClear()
     {
-        MNEClusterInfo ci;
+        FwdClusterInfo ci;
         ci.clusterLabelNames.push_back("label1");
         ci.clusterLabelIds.push_back(1);
         ci.centroidVertno.push_back(42);
@@ -406,7 +405,7 @@ private slots:
 
     void clusterInfo_equality()
     {
-        MNEClusterInfo a, b;
+        FwdClusterInfo a, b;
 
         // Add matching data
         a.clusterLabelNames.push_back("L1");
@@ -429,7 +428,7 @@ private slots:
 
     void clusterInfo_writeToFile()
     {
-        MNEClusterInfo ci;
+        FwdClusterInfo ci;
         ci.clusterLabelNames.push_back("TestLabel");
         ci.clusterLabelIds.push_back(42);
         ci.centroidVertno.push_back(7);

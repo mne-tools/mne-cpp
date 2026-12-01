@@ -31,7 +31,7 @@
 
 #include "fwd_global.h"
 #include "fwd_source_space.h"
-#include <mne/mne/mne_cluster_info.h>
+#include "fwd_cluster_info.h"
 #include <mne/io/fiff/fiff_types.h>
 
 //=============================================================================================================
@@ -233,7 +233,7 @@ public:
     Eigen::MatrixX3d use_tri_nn;   /**< Triangle normals of used triangles. */
     Eigen::VectorXd use_tri_area;  /**< Triangle areas of used triangles. */
 
-    MNEClusterInfo cluster_info; /**< Holds the cluster information. */
+    FwdClusterInfo cluster_info; /**< Holds the cluster information. */
 };
 
 //=============================================================================================================

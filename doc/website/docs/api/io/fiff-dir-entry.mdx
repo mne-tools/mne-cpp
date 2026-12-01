@@ -75,7 +75,7 @@ ok &= expect(rawdir.size() == 2 && samples == 6007 && rawdir.front().first == 12
 
 Read a FIFF file from a memory buffer with a chosen byte order and summarise its contents.
 
-````cpp title="src/examples/ex_fiff_sniffer/main.cpp, line 266"
+````cpp title="src/examples/ex_fiff_sniffer/main.cpp, line 265"
 int firstSample = 0;
 bool integers = true;
 for (const FiffDirEntry& entry : blocks.front()->dir) {

@@ -23,7 +23,6 @@ set(MNE_LIBS_REQUIRED
     mne_fs
     mne_io
     mne_fwd
-    mne_mne
     mne_mna
     mne_mri
     mne_viz_qt

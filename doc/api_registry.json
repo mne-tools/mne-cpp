@@ -26,15 +26,6 @@
       "sidebar_position": 1,
       "namespace": "mne"
     },
-    "mne": {
-      "dir": "src/libs/mne/mne",
-      "sidebar_label": "MNE Library",
-      "origin": "mne-c",
-      "include": "mne",
-      "dir_slug": "mne",
-      "sidebar_position": 2,
-      "namespace": "mne"
-    },
     "fwd": {
       "dir": "src/libs/mne/fwd",
       "sidebar_label": "Forward Library",
@@ -5733,9 +5724,9 @@
       "python_url": null
     },
     {
-      "name": "MNEClusterInfo",
-      "module": "mne",
-      "header": "mne/mne_cluster_info.h",
+      "name": "FwdClusterInfo",
+      "module": "fwd",
+      "header": "fwd/fwd_cluster_info.h",
       "origin": "mne-c",
       "mne_c_tool": null,
       "mne_python": null,
@@ -5751,7 +5742,7 @@
       ],
       "status": "documented",
       "documented": true,
-      "sidebar_position": 12,
+      "sidebar_position": 44,
       "guide": null,
       "python_equiv": null,
       "python_url": null
@@ -5973,9 +5964,9 @@
       "python_url": null
     },
     {
-      "name": "MNEMghTag",
-      "module": "mne",
-      "header": "mne/mne_mgh_tag.h",
+      "name": "FwdMghTag",
+      "module": "fwd",
+      "header": "fwd/fwd_mgh_tag.h",
       "origin": "mne-c",
       "mne_c_tool": null,
       "mne_python": null,
@@ -5986,7 +5977,7 @@
       "example_exempt_reason": "Raw FreeSurfer MGH tag record kept by the surface reader inside FwdSourceSpace; never constructed by callers.",
       "status": "documented",
       "documented": true,
-      "sidebar_position": 28,
+      "sidebar_position": 45,
       "guide": null,
       "python_equiv": null,
       "python_url": null,
@@ -5995,9 +5986,9 @@
       ]
     },
     {
-      "name": "MNEMghTagGroup",
-      "module": "mne",
-      "header": "mne/mne_mgh_tag_group.h",
+      "name": "FwdMghTagGroup",
+      "module": "fwd",
+      "header": "fwd/fwd_mgh_tag_group.h",
       "origin": "mne-c",
       "mne_c_tool": null,
       "mne_python": null,
@@ -6005,10 +5996,10 @@
       "test": null,
       "example": null,
       "example_exempt": true,
-      "example_exempt_reason": "Container of MNEMghTag records filled by the surface reader inside FwdSourceSpace; never constructed by callers.",
+      "example_exempt_reason": "Container of FwdMghTag records filled by the surface reader inside FwdSourceSpace; never constructed by callers.",
       "status": "documented",
       "documented": true,
-      "sidebar_position": 29,
+      "sidebar_position": 46,
       "guide": null,
       "python_equiv": null,
       "python_url": null,
@@ -6594,9 +6585,9 @@
       ]
     },
     {
-      "name": "MNEVolGeom",
-      "module": "mne",
-      "header": "mne/mne_vol_geom.h",
+      "name": "FwdVolGeom",
+      "module": "fwd",
+      "header": "fwd/fwd_vol_geom.h",
       "origin": "mne-c",
       "mne_c_tool": null,
       "mne_python": null,
@@ -6607,7 +6598,7 @@
       "example_exempt_reason": "FreeSurfer volume geometry header decoded from MGH tags by the surface reader; a field of FwdSurfaceOrVolume, not built by callers.",
       "status": "documented",
       "documented": true,
-      "sidebar_position": 57,
+      "sidebar_position": 47,
       "guide": null,
       "python_equiv": null,
       "python_url": null,
@@ -8541,7 +8532,7 @@
       "test": "test_inv_eloreta_python",
       "example": "ex_inv_api",
       "example_snippet": [
-        "ex_inv_api/main.cpp#mne_mne_data_usage"
+        "ex_inv_api/main.cpp#inv_mne_data_usage"
       ],
       "example_mode": "run",
       "required_data": [
@@ -19026,7 +19017,7 @@
           "eeg"
         ],
         "level": "start",
-        "library": "mne"
+        "library": "core"
       },
       "ex_base": {
         "title": "Log, read binary files and run work on a thread pool",
@@ -19696,7 +19687,7 @@
           "eeg"
         ],
         "level": "start",
-        "library": "mne"
+        "library": "core"
       },
       "ex_read_evoked": {
         "title": "Read an evoked response",
@@ -19708,7 +19699,7 @@
           "eeg"
         ],
         "level": "start",
-        "library": "mne"
+        "library": "io"
       },
       "ex_read_fwd": {
         "title": "Read and cluster a forward solution",
@@ -19744,7 +19735,7 @@
           "eeg"
         ],
         "level": "start",
-        "library": "mne"
+        "library": "io"
       },
       "ex_read_write_raw": {
         "title": "Copy a raw recording to a new FIFF file",

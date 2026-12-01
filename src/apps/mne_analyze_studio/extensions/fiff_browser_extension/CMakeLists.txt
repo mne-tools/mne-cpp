@@ -58,7 +58,6 @@ target_link_libraries(mne_analyze_studio_fiff_browser_extension_widgets PUBLIC
     mne_fwd
     mne_inv
     mne_math
-    mne_mne
     mne_base
     Eigen3::Eigen
 )

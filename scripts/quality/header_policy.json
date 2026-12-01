@@ -7,8 +7,7 @@
     "mne_core",
     "mne_io",
     "mne_fwd",
-    "mne_lsl",
-    "mne_mne"
+    "mne_lsl"
   ],
   "$not_access_headers_comment": "Library -> reason, for a header at the access-header path that is not an access header today. Including it from another library is not an access-header include, and its completeness is not reported.",
   "not_access_headers": {
@@ -30,8 +29,7 @@
     "access": {},
     "style": {
       "mne_io": 2,
-      "mne_fwd": 1,
-      "mne_mne": 4
+      "mne_fwd": 1
     },
     "relative": {
       "mne_acq": 130,

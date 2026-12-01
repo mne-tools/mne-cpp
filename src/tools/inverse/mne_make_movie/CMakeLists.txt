@@ -10,7 +10,6 @@ add_executable(${PROJECT_NAME} main.cpp)
 
 set(MNE_LIBS_REQUIRED
     mne_io
-    mne_mne
     mne_fwd
     mne_fs
     mne_inv

@@ -158,6 +158,6 @@ public:
     Eigen::MatrixXf data; /**< Dense data matrix. */
 };
 
-} // NAMESPACE mne_mne
+} // NAMESPACE mne
 
 #endif // FWD_NAMED_MATRIX_H

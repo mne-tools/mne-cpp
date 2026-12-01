@@ -30,7 +30,6 @@
 #include <mne/io/fiff/fiff_cov_io.h>
 #include <mne/core/info.h>
 
-#include <mne/mne/mne.h>
 #include <mne/fwd/fwd_patch_info.h>
 #include <mne/fwd/fwd_source_space.h>
 #include <mne/fwd/fwd_surface_or_volume.h>

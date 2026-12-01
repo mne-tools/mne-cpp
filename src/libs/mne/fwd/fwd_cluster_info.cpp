@@ -3,13 +3,13 @@
  * SPDX-License-Identifier: BSD-3-Clause
  * Copyright (c) 2013-2026 MNE-CPP Authors
  *
- * @file     mne_cluster_info.cpp
+ * @file     fwd_cluster_info.cpp
  * @author   Christoph Dinh <christoph.dinh@mne-cpp.org>;
  *           Lorenz Esch <lorenz.esch@tu-ilmenau.de>;
  *           Gabriel Motta <gabrielbenmotta@gmail.com>
  * @since    0.1.0
  * @date     March 2013
- * @brief    Implementation of @ref mne::MNEClusterInfo.
+ * @brief    Implementation of @ref mne::FwdClusterInfo.
  *
  * Implements constructors and the helpers that group source vertices
  * into clusters / undo the grouping when expanding back to the original
@@ -20,7 +20,7 @@
 // INCLUDES
 //=============================================================================================================
 
-#include "mne_cluster_info.h"
+#include "fwd_cluster_info.h"
 #include <mne/base/log.h>
 
 //=============================================================================================================
@@ -41,13 +41,13 @@ using namespace mne;
 // DEFINE MEMBER METHODS
 //=============================================================================================================
 
-MNEClusterInfo::MNEClusterInfo()
+FwdClusterInfo::FwdClusterInfo()
 {
 }
 
 //=============================================================================================================
 
-void MNEClusterInfo::clear()
+void FwdClusterInfo::clear()
 {
     clusterLabelNames.clear();
     clusterLabelIds.clear();
@@ -60,11 +60,11 @@ void MNEClusterInfo::clear()
 
 //=============================================================================================================
 
-bool MNEClusterInfo::write(const std::filesystem::path& p_sFileName) const
+bool FwdClusterInfo::write(const std::filesystem::path& p_sFileName) const
 {
     std::ofstream out(p_sFileName, std::ios::binary);
     if (!out) {
-        mne::Log::warning("MNEClusterInfo::write - Cannot open {}", mne::utf8_from_path(p_sFileName));
+        mne::Log::warning("FwdClusterInfo::write - Cannot open {}", mne::utf8_from_path(p_sFileName));
         return false;
     }
     out << "MNE Cluster Info\n";

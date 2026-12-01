@@ -23,7 +23,6 @@
 #include <mne/io/fiff/fiff_stream.h>
 #include <mne/core/transform.h>
 
-#include <mne/mne/mne.h>
 #include <mne/fwd/fwd_source_space.h>
 #include <mne/fwd/fwd_hemisphere.h>
 #include <mne/fwd/fwd_source_spaces.h>

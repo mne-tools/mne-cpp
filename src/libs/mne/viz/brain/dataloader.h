@@ -9,7 +9,7 @@
  * @date     March 2026
  * @brief    Static helpers for loading sensors, helmets, dipoles, source spaces and evoked data for the brain view.
  *
- * DataLoader is a thin facade over @c mne_fs and @c mne_mne readers
+ * DataLoader is a thin facade over @c mne_fs and @c mne_fwd readers
  * that turns raw files (FsSurface, FsAnnotation, FwdSourceSpaces,
  * FwdBemSurface, FIFF digitizer / sensor blocks) into the in-memory
  * objects that the brain view and its tree model expect (sensors as

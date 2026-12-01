@@ -14,7 +14,6 @@ add_executable(${PROJECT_NAME} ${SOURCES})
 set(MNE_LIBS_REQUIRED
     mne_inv
     mne_fwd
-    mne_mne
     mne_io
     mne_fs
     mne_base

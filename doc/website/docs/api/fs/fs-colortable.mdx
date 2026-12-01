@@ -107,7 +107,7 @@ ok &= expect(colors.getNames().size() == 36 && regions.size() == 34 && precentra
 Read a forward solution, print its gain matrix and source geometry, and cluster it by cortical parcellation.
 
 ````cpp title="src/examples/ex_read_fwd/main.cpp, line 183"
-const MNEClusterInfo& info = hemisphere->cluster_info;
+const FwdClusterInfo& info = hemisphere->cluster_info;
 const FsColortable colortable = annotations[h].getColortable();
 const VectorXi labelIds = colortable.getLabelIds();
 const MatrixX4i rgba = colortable.getRGBAs();

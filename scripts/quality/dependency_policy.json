@@ -42,7 +42,6 @@
       "name": "model",
       "description": "Domain models and format bridges assembled from the I/O layer.",
       "libraries": [
-        "mne_mne",
         "mne_mri",
         "mne_stats",
         "mne_bids"
@@ -143,8 +142,7 @@
       {
         "name": "core", "level": 2, "from": ["mne_core"], "dependencies": ["base", "math"],
         "parts": [
-          {"from": "mne_io", "what": "data model: FiffInfo, FiffChInfo, FiffDigPoint, FiffCoordTrans, FiffProj, FiffCtfComp, FiffRawData, FiffEpochs, FiffEvoked, FiffEvokedSet, FiffCov, FiffEvents, FiffAnnotations, the measurement vocabulary"},
-          {"from": "mne_mne", "what": "MNEEpochData and MNEEpochDataList (merged into EpochData and Epochs) and MNEProjItem (merged into Projection)"}
+          {"from": "mne_io", "what": "data model: FiffInfo, FiffChInfo, FiffDigPoint, FiffCoordTrans, FiffProj, FiffCtfComp, FiffRawData, FiffEpochs, FiffEvoked, FiffEvokedSet, FiffCov, FiffEvents, FiffAnnotations, the measurement vocabulary"}
         ],
         "change": "new; the data structures of fiff and mne"
       },
@@ -178,12 +176,10 @@
       {"name": "acq_fiff", "level": 5, "from": ["mne_acq_fiff"]},
       {
         "name": "fwd", "level": 5, "from": ["mne_fwd"],
-        "merges": [{"library": "mne_mne", "allowed": []}],
         "change": "takes forward solutions, source spaces, BEM, surfaces and morph maps from mne"
       },
       {
         "name": "inv", "level": 6, "from": ["mne_inv"],
-        "parts": [{"from": "mne_mne", "what": "MNEInverseOperator, MNEMeasData, MNEMeasDataSet"}],
         "change": "takes the inverse operator from mne"
       },
       {"name": "connectivity", "level": 6, "from": ["mne_connectivity"]},

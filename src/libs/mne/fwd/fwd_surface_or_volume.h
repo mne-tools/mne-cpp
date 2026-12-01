@@ -27,8 +27,8 @@
 //=============================================================================================================
 
 #include "fwd_global.h"
-#include <mne/mne/mne_vol_geom.h>
-#include <mne/mne/mne_mgh_tag_group.h>
+#include "fwd_vol_geom.h"
+#include "fwd_mgh_tag_group.h"
 #include "fwd_triangle.h"
 #include "fwd_nearest.h"
 #include "fwd_patch_info.h"
@@ -262,8 +262,8 @@ public:
     /*
      * These relate to the FreeSurfer way
      */
-    std::optional<MNEVolGeom> vol_geom;     /**< MRI volume geometry information as FreeSurfer likes it. */
-    std::optional<MNEMghTagGroup> mgh_tags; /**< Tags listed in the file. */
+    std::optional<FwdVolGeom> vol_geom;     /**< MRI volume geometry information as FreeSurfer likes it. */
+    std::optional<FwdMghTagGroup> mgh_tags; /**< Tags listed in the file. */
     /*
      * These are meaningful for both surfaces and volumes
      */
@@ -351,6 +351,6 @@ public:
 //=============================================================================================================
 // INLINE DEFINITIONS
 //=============================================================================================================
-} // NAMESPACE mne_mne
+} // NAMESPACE mne
 
 #endif // FWD_SURFACE_OR_VOLUME_H

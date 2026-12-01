@@ -11,7 +11,6 @@
     "io",
     "lsl",
     "math",
-    "mne",
     "network",
     "stats"
   ],
@@ -31,7 +30,6 @@
     "math": 10,
     "ml": 8,
     "mna": 0,
-    "mne": 0,
     "network": 4,
     "mri": 0,
     "pybridge": 4,

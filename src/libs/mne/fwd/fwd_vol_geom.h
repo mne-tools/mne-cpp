@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: BSD-3-Clause
  * Copyright (c) 2017-2026 MNE-CPP Authors
  *
- * @file     mne_vol_geom.h
+ * @file     fwd_vol_geom.h
  * @author   Christoph Dinh <christoph.dinh@mne-cpp.org>;
  *           Matti Hamalainen <msh@nmr.mgh.harvard.edu>;
  *           Gabriel Motta <gabrielbenmotta@gmail.com>;
@@ -12,21 +12,21 @@
  * @date     January 2017
  * @brief    FreeSurfer volume geometry header carried by surface and tag streams.
  *
- * @ref mne::MNEVolGeom records the original volume's dimensions,
+ * @ref mne::FwdVolGeom records the original volume's dimensions,
  * voxel size, direction cosines and centre RAS - the information needed
  * to convert a surface saved in @c surf/lh.white back into the RAS
  * coordinates of the originating @c mri/orig.mgz. Embedded in MGH tag
  * streams and in the headers of FreeSurfer surface files.
  */
 
-#ifndef MNEVOLGEOM_H
-#define MNEVOLGEOM_H
+#ifndef FWD_VOL_GEOM_H
+#define FWD_VOL_GEOM_H
 
 //=============================================================================================================
 // INCLUDES
 //=============================================================================================================
 
-#include "mne_global.h"
+#include "fwd_global.h"
 
 //=============================================================================================================
 // EIGEN INCLUDES
@@ -57,21 +57,21 @@ namespace mne
  *
  * @brief MRI data volume geometry information like FreeSurfer keeps it
  */
-class MNESHARED_EXPORT MNEVolGeom
+class FWDSHARED_EXPORT FwdVolGeom
 {
 public:
     //=========================================================================================================
     /**
      * Constructs the MNE Volume Geometry
      */
-    MNEVolGeom();
+    FwdVolGeom();
 
     //=========================================================================================================
     /**
      * Destroys the MNE Volume Geometry
      * Refactored: mne_free_vol_geom (mne_mgh_mri_io.c)
      */
-    ~MNEVolGeom();
+    ~FwdVolGeom();
 
 public:
     int valid;                          /**< Non-zero if the geometry information below is valid. */
@@ -85,6 +85,6 @@ public:
 //=============================================================================================================
 // INLINE DEFINITIONS
 //=============================================================================================================
-} // NAMESPACE mne_mne
+} // NAMESPACE mne
 
-#endif // MNEVOLGEOM_H
+#endif // FWD_VOL_GEOM_H

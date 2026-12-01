@@ -21,7 +21,6 @@
 #include <math.h>
 #include <mne/io/io.h>
 #include <mne/io/fiff/fiff_evoked_io.h>
-#include <mne/mne/mne.h>
 #include <mne/base/log.h>
 #include <mne/viz/figures/butterfly_plot.h>
 #include <mne/viz/figures/canvas.h>

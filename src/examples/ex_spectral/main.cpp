@@ -22,7 +22,6 @@
 #include <mne/viz/backends/qt/plots/lineplot.h>
 #include <mne/math/spectral.h>
 #include <mne/base/log.h>
-#include <mne/mne/mne.h>
 
 //=============================================================================================================
 // Eigen

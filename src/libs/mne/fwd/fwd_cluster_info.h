@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: BSD-3-Clause
  * Copyright (c) 2013-2026 MNE-CPP Authors
  *
- * @file     mne_cluster_info.h
+ * @file     fwd_cluster_info.h
  * @author   Christoph Dinh <christoph.dinh@mne-cpp.org>;
  *           Lorenz Esch <lorenz.esch@tu-ilmenau.de>;
  *           Juan GPC <jgarciaprieto@mgh.harvard.edu>;
@@ -12,7 +12,7 @@
  * @date     March 2013
  * @brief    Bookkeeping for a label-restricted clustering of source-space leadfield columns.
  *
- * @ref mne::MNEClusterInfo stores, for every cluster produced by
+ * @ref mne::FwdClusterInfo stores, for every cluster produced by
  * @ref mne::FwdSolution::cluster_forward_solution "FwdSolution::cluster_forward_solution", the source-space
  * vertices it contains, the representative dipole position and the
  * mean orientation. Used to compress the gain matrix into a much
@@ -20,14 +20,14 @@
  * back onto the cortex for visualisation.
  */
 
-#ifndef MNE_CLUSTER_INFO_H
-#define MNE_CLUSTER_INFO_H
+#ifndef FWD_CLUSTER_INFO_H
+#define FWD_CLUSTER_INFO_H
 
 //=============================================================================================================
 // INCLUDES
 //=============================================================================================================
 
-#include "mne_global.h"
+#include "fwd_global.h"
 
 //=============================================================================================================
 // EIGEN INCLUDES
@@ -60,14 +60,14 @@ namespace mne
  *
  * @snippet ex_inv_api/main.cpp mne_cluster_info_usage
  */
-class MNESHARED_EXPORT MNEClusterInfo
+class FWDSHARED_EXPORT FwdClusterInfo
 {
 public:
     //=========================================================================================================
     /**
      * Default constructor.
      */
-    MNEClusterInfo();
+    FwdClusterInfo();
 
     //=========================================================================================================
     /**
@@ -110,7 +110,7 @@ public:
      *
      * @return true if equal, false otherwise.
      */
-    friend bool operator==(const MNEClusterInfo& a, const MNEClusterInfo& b);
+    friend bool operator==(const FwdClusterInfo& a, const FwdClusterInfo& b);
 
 public:
     std::vector<std::string> clusterLabelNames;     /**< FsLabel name of the cluster. Entries can be non unique, since some FsLabel consist of more than one cluster.*/
@@ -126,21 +126,21 @@ public:
 // INLINE DEFINITIONS
 //=============================================================================================================
 
-inline bool MNEClusterInfo::empty() const
+inline bool FwdClusterInfo::empty() const
 {
     return !(this->clusterVertnos.size() > 0);
 }
 
 //=============================================================================================================
 
-inline std::int32_t MNEClusterInfo::numClust() const
+inline std::int32_t FwdClusterInfo::numClust() const
 {
     return static_cast<int>(this->clusterVertnos.size());
 }
 
 //=============================================================================================================
 
-inline bool operator==(const MNEClusterInfo& a, const MNEClusterInfo& b)
+inline bool operator==(const FwdClusterInfo& a, const FwdClusterInfo& b)
 {
     if (a.centroidSource_rr.size() == b.centroidSource_rr.size()) {
         for (int i = 0; i < std::ssize(a.centroidSource_rr); ++i) {
@@ -188,4 +188,4 @@ inline bool operator==(const MNEClusterInfo& a, const MNEClusterInfo& b)
 }
 } // NAMESPACE
 
-#endif // MNE_CLUSTER_INFO_H
+#endif // FWD_CLUSTER_INFO_H

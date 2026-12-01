@@ -35,7 +35,6 @@
 #include <mne/fs/fs_surfaceset.h>
 #include <mne/inv/inv_source_estimate.h>
 #include <mne/core/epochs.h>
-#include <mne/mne/mne.h>
 #include <mne/fwd/fwd_solution.h>
 #include <mne/inv/inv_cortical_map.h>
 #include <mne/inv/inv_mne_data.h>

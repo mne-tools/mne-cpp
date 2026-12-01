@@ -37,7 +37,6 @@ target_link_libraries(${PROJECT_NAME} PRIVATE
     ${QT_REQUIRED_COMPONENT_LIBS}
     mne_analyze_studio_core
     mne_dsp
-    mne_mne
     mne_fwd
 )
 

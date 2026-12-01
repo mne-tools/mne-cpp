@@ -50,6 +50,7 @@ flowchart TD
 | `ComputeFwd` | Main worker that orchestrates forward solution computation: initialises source space, BEM/sphere model, coils, and dispatches computation to threads | `mne.make_forward_solution()` | Forward solver kernel |
 | `ComputeFwdSettings` | Container for all forward computation parameters: source space path, BEM path, EEG model, coordinate frame | — | Configuration struct |
 | `FwdSolution` | Lead-field matrix with geometry, channel info, and source space reference | `mne.Forward` / `mne.read_forward_solution()` | `mneForwardSolution` |
+| `RegionData` / `RegionDataOut` | Input and output of the KMeans clustering of cortical regions of a forward solution | `mne.SourceSpaces` clustering | — |
 
 ### BEM (Boundary Element Method)
 
@@ -170,6 +171,8 @@ flowchart TD
 | `FwdProjData` | Precomputed auxiliary projection data for efficient repeated application | Internal | — |
 | `FwdTriangle` | Per-triangle data: edge vectors, face normal, area, centroid | Internal | `mneTriangle` |
 | `FwdMorphMap` | Vertex-to-vertex mapping between two FreeSurfer surfaces for morphing source estimates | `mne.read_morph_map()` | `morphMapRec` |
+| `FwdVolGeom` | Volume geometry: voxel-to-RAS transforms, dimensions, voxel size | `VolSourceEstimate` metadata | `mneVolGeom` |
+| `FwdClusterInfo` | Cluster assignment with labels and statistics | `mne.stats.cluster_level` results | `mneClusterInfo` |
 
 ## Usage Example
 
@@ -204,7 +207,6 @@ For method signatures, inheritance diagrams, and source-level documentation see 
 ## See Also
 
 - [Library API Overview](/docs/api) — All MNE-CPP libraries
-- [Mne Library](/docs/api/mne/) — Source spaces and BEM surfaces used by the Forward library
 - [Inverse Library](/docs/api/inv/) — Source estimation using the forward solution
 - [Forward Modelling Background](/docs/manual/forward) — Theory and equations behind forward computation
 - [Forward Solution Tool](/docs/manual/tools-forward-solution) — CLI tool `mne_forward_solution`

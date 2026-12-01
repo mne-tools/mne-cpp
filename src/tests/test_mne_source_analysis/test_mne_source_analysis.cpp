@@ -28,7 +28,6 @@
 #include <mne/core/info.h>
 #include <mne/core/raw.h>
 
-#include <mne/mne/mne.h>
 #include <mne/fwd/fwd_patch_info.h>
 #include <mne/fwd/fwd_source_space.h>
 #include <mne/fwd/fwd_surface_or_volume.h>

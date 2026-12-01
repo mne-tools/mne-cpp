@@ -18,7 +18,6 @@
 //=============================================================================================================
 
 #include <mne/io/io.h>
-#include <mne/mne/mne.h>
 #include <mne/fwd/fwd_solution.h>
 #include <mne/inv/inv_cortical_map.h>
 #include <mne/inv/inv_mne_data.h>

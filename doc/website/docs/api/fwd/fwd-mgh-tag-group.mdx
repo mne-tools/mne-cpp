@@ -1,21 +1,21 @@
 ---
-id: mne-mgh-tag-group
-title: "mne::MNEMghTagGroup"
-sidebar_label: MNEMghTagGroup
-sidebar_position: 29
+id: fwd-mgh-tag-group
+title: "mne::FwdMghTagGroup"
+sidebar_label: FwdMghTagGroup
+sidebar_position: 46
 ---
 
-# MNEMghTagGroup
+# FwdMghTagGroup
 
-**Namespace:** `mne` &nbsp;·&nbsp; **Library:** MNE Library &nbsp;·&nbsp; **Source:** [`mne/mne_mgh_tag_group.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/mne/mne_mgh_tag_group.h)
+**Namespace:** `mne` &nbsp;·&nbsp; **Library:** Forward Library &nbsp;·&nbsp; **Source:** [`fwd/fwd_mgh_tag_group.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/fwd/fwd_mgh_tag_group.h)
 
-`#include <mne/mne/mne_mgh_tag_group.h>`
+`#include <mne/fwd/fwd_mgh_tag_group.h>`
 
 ```cpp
-class mne::MNEMghTagGroup
+class mne::FwdMghTagGroup
 ```
 
-Collection of [`MNEMghTag`](/docs/api/mne/mne-mgh-tag) entries from a FreeSurfer MGH/MGZ file footer.
+Collection of [`FwdMghTag`](/docs/api/fwd/fwd-mgh-tag) entries from a FreeSurfer MGH/MGZ file footer.
 
 Holds its tags by value.
 
@@ -23,9 +23,9 @@ Holds its tags by value.
 
 ## Public Methods
 
-### MNEMghTagGroup()
+### FwdMghTagGroup()
 
-Constructs an empty [`MNEMghTagGroup`](/docs/api/mne/mne-mgh-tag-group).
+Constructs an empty [`FwdMghTagGroup`](/docs/api/fwd/fwd-mgh-tag-group).
 
 ---
 
@@ -41,14 +41,14 @@ Returns the number of tags in the group.
 
 ## Example
 
-No example of its own: Container of MNEMghTag records filled by the surface reader inside FwdSourceSpace; never constructed by callers.
+No example of its own: Container of FwdMghTag records filled by the surface reader inside FwdSourceSpace; never constructed by callers.
 
 It is exercised by:
 
 ````cpp title="src/examples/ex_mne_api/main.cpp"
 // A FreeSurfer surface with its curvature and the volume geometry from the file footer
 const auto white = FwdSourceSpace::load_surface((data + "/subjects/sample/surf/lh.white").toStdU16String(), (data + "/subjects/sample/surf/lh.curv").toStdU16String());
-const MNEVolGeom& geometry = *white->vol_geom; // sizes and centre converted to metres
+const FwdVolGeom& geometry = *white->vol_geom; // sizes and centre converted to metres
 ````
 
 From [ex_mne_api](../../examples/inv/ex_mne_api.mdx).

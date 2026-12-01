@@ -26,7 +26,6 @@
 #include <mne/fs/fs_annotationset.h>
 #include <mne/core/evoked.h>
 #include <mne/io/io.h>
-#include <mne/mne/mne.h>
 #include <mne/fwd/fwd_hemisphere.h>
 #include <mne/fwd/fwd_source_space.h>
 #include <mne/fwd/fwd_source_spaces.h>

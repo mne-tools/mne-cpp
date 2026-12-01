@@ -22,7 +22,6 @@
 #include <mne/fwd/compute_fwd/compute_fwd_settings.h>
 #include <mne/fwd/compute_fwd/compute_fwd.h>
 #include <mne/fwd/fwd_solution.h>
-#include <mne/mne/mne.h>
 #include <mne/fwd/fwd_hemisphere.h>
 #include <mne/fwd/fwd_source_space.h>
 #include <mne/fs/fs_surface.h>

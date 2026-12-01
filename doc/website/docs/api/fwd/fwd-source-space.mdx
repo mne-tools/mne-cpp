@@ -26,7 +26,7 @@ This defines a source space
 ```cpp title="src/examples/ex_mne_api/main.cpp"
 // A FreeSurfer surface with its curvature and the volume geometry from the file footer
 const auto white = FwdSourceSpace::load_surface((data + "/subjects/sample/surf/lh.white").toStdU16String(), (data + "/subjects/sample/surf/lh.curv").toStdU16String());
-const MNEVolGeom& geometry = *white->vol_geom; // sizes and centre converted to metres
+const FwdVolGeom& geometry = *white->vol_geom; // sizes and centre converted to metres
 ```
 
 ```cpp title="src/examples/ex_mne_api/main.cpp"

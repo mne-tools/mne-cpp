@@ -1,18 +1,18 @@
 ---
-id: mne-vol-geom
-title: "mne::MNEVolGeom"
-sidebar_label: MNEVolGeom
-sidebar_position: 57
+id: fwd-vol-geom
+title: "mne::FwdVolGeom"
+sidebar_label: FwdVolGeom
+sidebar_position: 47
 ---
 
-# MNEVolGeom
+# FwdVolGeom
 
-**Namespace:** `mne` &nbsp;·&nbsp; **Library:** MNE Library &nbsp;·&nbsp; **Source:** [`mne/mne_vol_geom.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/mne/mne_vol_geom.h)
+**Namespace:** `mne` &nbsp;·&nbsp; **Library:** Forward Library &nbsp;·&nbsp; **Source:** [`fwd/fwd_vol_geom.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/fwd/fwd_vol_geom.h)
 
-`#include <mne/mne/mne_vol_geom.h>`
+`#include <mne/fwd/fwd_vol_geom.h>`
 
 ```cpp
-class mne::MNEVolGeom
+class mne::FwdVolGeom
 ```
 
 Implements the MNE Volume Geometry description (Replaces *mneVolGeom,mneVolGeomRec; struct of MNE-C mne_types.h).
@@ -23,13 +23,13 @@ MRI data volume geometry information like FreeSurfer keeps it
 
 ## Public Methods
 
-### MNEVolGeom()
+### FwdVolGeom()
 
 Constructs the MNE Volume Geometry.
 
 ---
 
-### ~MNEVolGeom()
+### ~FwdVolGeom()
 
 Destroys the MNE Volume Geometry Refactored: mne_free_vol_geom (mne_mgh_mri_io.c).
 
@@ -44,7 +44,7 @@ It is exercised by:
 ````cpp title="src/examples/ex_mne_api/main.cpp"
 // A FreeSurfer surface with its curvature and the volume geometry from the file footer
 const auto white = FwdSourceSpace::load_surface((data + "/subjects/sample/surf/lh.white").toStdU16String(), (data + "/subjects/sample/surf/lh.curv").toStdU16String());
-const MNEVolGeom& geometry = *white->vol_geom; // sizes and centre converted to metres
+const FwdVolGeom& geometry = *white->vol_geom; // sizes and centre converted to metres
 ````
 
 From [ex_mne_api](../../examples/inv/ex_mne_api.mdx).

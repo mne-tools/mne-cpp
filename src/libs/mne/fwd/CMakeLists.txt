@@ -44,6 +44,8 @@ set(SOURCES
     fwd_filter_thread_arg.cpp
     fwd_triangle.cpp
     fwd_morph_map.cpp
+    fwd_vol_geom.cpp
+    fwd_cluster_info.cpp
 )
 
 set(HEADERS
@@ -89,6 +91,10 @@ set(HEADERS
     fwd_filter_thread_arg.h
     fwd_triangle.h
     fwd_morph_map.h
+    fwd_mgh_tag.h
+    fwd_mgh_tag_group.h
+    fwd_vol_geom.h
+    fwd_cluster_info.h
 )
 
 add_library(${PROJECT_NAME} ${SOURCES} ${HEADERS})
@@ -100,7 +106,6 @@ set(MNE_LIBS_REQUIRED
     mne_math
     mne_io
     mne_fs
-    mne_mne
 )
 
 target_link_libraries(${PROJECT_NAME} PRIVATE

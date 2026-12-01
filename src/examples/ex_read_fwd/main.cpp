@@ -180,7 +180,7 @@ void write_cluster_figure(const FwdSolution& clustered, int total, FsAnnotationS
             Log::warning("Cannot show the clusters: no white surface of '{}' in {}", subject, subjectsDir.string());
             return;
         }
-        const MNEClusterInfo& info = hemisphere->cluster_info;
+        const FwdClusterInfo& info = hemisphere->cluster_info;
         const FsColortable colortable = annotations[h].getColortable();
         const VectorXi labelIds = colortable.getLabelIds();
         const MatrixX4i rgba = colortable.getRGBAs();

@@ -25,12 +25,11 @@
 #include <mne/inv/inv_source_estimate.h>
 #include <mne/core/epochs.h>
 #include <mne/fwd/fwd_named_matrix.h>
-#include <mne/mne/mne_cluster_info.h>
+#include <mne/fwd/fwd_cluster_info.h>
 #include <mne/io/description_parser.h>
 #include <mne/io/process_description.h>
 #include <mne/fwd/fwd_source_space.h>
 #include <mne/inv/inv_proj_op.h>
-#include <mne/mne/mne.h>
 #include <mne/fwd/fwd_patch_info.h>
 #include <mne/fwd/fwd_surface_or_volume.h>
 #include <mne/fwd/fwd_project_to_surface.h>
@@ -40,7 +39,6 @@
 #include <mne/inv/inv_mne_data.h>
 #include <mne/inv/inv_meas_data.h>
 #include <mne/inv/inv_meas_data_set.h>
-#include <mne/mne/mne_global.h>
 #include <mne/fwd/fwd_surface_patch.h>
 #include <mne/core/channel_name.h>
 #include <mne/core/info.h>
@@ -411,11 +409,11 @@ private slots:
     }
 
     //=========================================================================
-    // MNEClusterInfo
+    // FwdClusterInfo
     //=========================================================================
     void clusterInfo_basic()
     {
-        MNEClusterInfo ci;
+        FwdClusterInfo ci;
         ci.clusterVertnos.push_back(VectorXi::LinSpaced(5, 0, 4));
         ci.clusterVertnos.push_back(VectorXi::LinSpaced(3, 10, 12));
         QCOMPARE(ci.clusterVertnos.size(), 2);

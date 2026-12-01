@@ -58,7 +58,7 @@ class FwdMorphMap;
 class FwdMshPicked;
 class FwdMshColorScaleDef;
 
-} // NAMESPACE mne_mne
+} // NAMESPACE mne
 
 namespace mne
 {
@@ -248,6 +248,6 @@ public:
 //=============================================================================================================
 // INLINE DEFINITIONS
 //=============================================================================================================
-} // NAMESPACE mne_mne
+} // NAMESPACE mne
 
 #endif // FWD_MSH_DISPLAY_SURFACE_H

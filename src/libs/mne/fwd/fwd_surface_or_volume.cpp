@@ -36,9 +36,9 @@
 #include "fwd_filter_thread_arg.h"
 #include "fwd_triangle.h"
 #include "fwd_proj_data.h"
-#include <mne/mne/mne_vol_geom.h>
-#include <mne/mne/mne_mgh_tag_group.h>
-#include <mne/mne/mne_mgh_tag.h>
+#include "fwd_vol_geom.h"
+#include "fwd_mgh_tag_group.h"
+#include "fwd_mgh_tag.h"
 #include <mne/base/log.h>
 #include <mne/io/fiff/fiff_stream.h>
 #include <mne/core/transform.h>

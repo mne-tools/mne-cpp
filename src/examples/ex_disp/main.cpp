@@ -23,7 +23,6 @@
 
 #include <mne/io/io.h>
 
-#include <mne/mne/mne.h>
 
 #include <math.h>
 

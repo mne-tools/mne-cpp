@@ -16,7 +16,6 @@
 // INCLUDES
 //=============================================================================================================
 
-#include <mne/mne/mne.h>
 #include <mne/fwd/fwd_bem.h>
 #include <mne/fwd/fwd_bem_surface.h>
 #include <mne/fwd/fwd_project_to_surface.h>

@@ -28,7 +28,6 @@
 #include <mne/core/evoked_set.h>
 #include <mne/core/covariance.h>
 
-#include <mne/mne/mne.h>
 #include <mne/fwd/fwd_project_to_surface.h>
 #include <mne/inv/inv_source_estimate.h>
 #include <mne/fwd/fwd_source_spaces.h>

@@ -324,7 +324,7 @@ void TestMneLabelPython::clusterForward_invariants()
     int nClusters = 0;
     int nAssigned = 0;
     for (int h = 0; h < 2; ++h) {
-        const MNEClusterInfo& info = c.src.hemisphereAt(h)->cluster_info;
+        const FwdClusterInfo& info = c.src.hemisphereAt(h)->cluster_info;
         nClusters += static_cast<int>(info.clusterVertnos.size());
         QCOMPARE(info.centroidVertno.size(), info.clusterVertnos.size());
         for (int k = 0; k < std::ssize(info.clusterVertnos); ++k) {
@@ -358,7 +358,7 @@ void TestMneLabelPython::clusterForward_invariants()
     surf.convert_to_surf_ori();
     QCOMPARE(static_cast<int>(surf.source_rr.rows()), nClusters);
     for (int h = 0, row = 0; h < 2; ++h) {
-        const MNEClusterInfo& info = c.src.hemisphereAt(h)->cluster_info;
+        const FwdClusterInfo& info = c.src.hemisphereAt(h)->cluster_info;
         for (int k = 0; k < std::ssize(info.centroidVertno); ++k, ++row) {
             const int v = info.centroidVertno[k];
             QVERIFY((surf.source_rr.row(row) - small.src[h].rr.row(v)).norm() < 1e-6f);

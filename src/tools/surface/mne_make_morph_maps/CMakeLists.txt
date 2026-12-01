@@ -8,7 +8,6 @@ project(mne_make_morph_maps LANGUAGES CXX)
 add_executable(${PROJECT_NAME} main.cpp)
 
 target_link_libraries(${PROJECT_NAME} PRIVATE
-    mne_mne
     mne_fwd
     mne_io
     mne_fs

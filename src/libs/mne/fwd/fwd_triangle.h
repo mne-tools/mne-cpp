@@ -91,6 +91,6 @@ public:
     Eigen::Vector3f ey = Eigen::Vector3f::Zero();   /**< In-plane unit vector (normalized r13; used by BEM). */
 };
 
-} // NAMESPACE mne_mne
+} // NAMESPACE mne
 
 #endif // FWD_TRIANGLE_H

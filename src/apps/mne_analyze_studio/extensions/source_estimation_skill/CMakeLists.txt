@@ -32,7 +32,6 @@ target_include_directories(mne_analyze_studio_source_estimation_skill PUBLIC
 target_link_libraries(mne_analyze_studio_source_estimation_skill PUBLIC
     ${QT_REQUIRED_COMPONENT_LIBS}
     mne_analyze_studio_core
-    mne_mne
     mne_fwd
     mne_inv
 )

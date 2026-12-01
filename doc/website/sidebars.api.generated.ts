@@ -93,19 +93,6 @@ const apiSidebar: SidebarsConfig['apiSidebar'] = [
     },
     {
       type: 'category',
-      label: "MNE Library",
-      collapsible: true,
-      collapsed: true,
-      link: {type: 'doc', id: 'api/mne/index'},
-      items: [
-        'api/mne/mne-cluster-info',
-        'api/mne/mne-mgh-tag',
-        'api/mne/mne-mgh-tag-group',
-        'api/mne/mne-vol-geom'
-      ],
-    },
-    {
-      type: 'category',
       label: "Forward Library",
       collapsible: true,
       collapsed: true,
@@ -152,7 +139,11 @@ const apiSidebar: SidebarsConfig['apiSidebar'] = [
         'api/fwd/fwd-surface',
         'api/fwd/fwd-surface-or-volume',
         'api/fwd/fwd-morph-map',
-        'api/fwd/fwd-triangle'
+        'api/fwd/fwd-triangle',
+        'api/fwd/fwd-cluster-info',
+        'api/fwd/fwd-mgh-tag',
+        'api/fwd/fwd-mgh-tag-group',
+        'api/fwd/fwd-vol-geom'
       ],
     },
     {

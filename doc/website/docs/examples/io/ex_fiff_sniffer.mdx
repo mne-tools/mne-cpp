@@ -12,7 +12,7 @@ Read a FIFF file from a memory buffer with a chosen byte order and summarise its
 
 <ExampleFacts name="ex_fiff_sniffer" />
 
-**Libraries:** [Connectivity](../../api/connectivity/index.mdx), [Forward](../../api/fwd/index.mdx), [Visualization](../../api/viz/index.mdx), [MNE Core](../../api/mne/index.mdx), [File I/O](../../api/io/index.mdx), [Data Model](../../api/core/index.mdx), [Base](../../api/base/index.mdx)
+**Libraries:** [Connectivity](../../api/connectivity/index.mdx), [Forward](../../api/fwd/index.mdx), [Visualization](../../api/viz/index.mdx), [File I/O](../../api/io/index.mdx), [Data Model](../../api/core/index.mdx), [Base](../../api/base/index.mdx)
 
 ## What it demonstrates
 
@@ -90,7 +90,6 @@ The documented classes this example uses most:
 //=============================================================================================================
 
 #include <mne/io/io.h>
-#include <mne/mne/mne.h>
 #include <mne/io/fiff/fiff_io.h>
 #include <mne/io/fiff/fiff_stream.h>
 #include <mne/core/digitizer_data.h>
@@ -525,4 +524,9 @@ int main(int argc, char* argv[])
     return 0;
 }
 ````
+
+## Related examples
+
+- [Read an evoked response](../io/ex_read_evoked.mdx) — Read an evoked data set from FIFF and print its measurement info and coordinate transforms.
+- [Read a segment of raw data](../io/ex_read_raw.mdx) — Read a segment of a raw FIFF recording with channel picking, SSP projectors and CTF compensation.
 

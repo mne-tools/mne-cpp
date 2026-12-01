@@ -115,11 +115,6 @@
       "public_header_includes": 0,
       "modules": []
     },
-    "mne": {
-      "tokens": 0,
-      "public_header_includes": 0,
-      "modules": []
-    },
     "mri": {
       "tokens": 0,
       "public_header_includes": 0,

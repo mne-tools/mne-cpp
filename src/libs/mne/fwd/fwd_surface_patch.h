@@ -88,6 +88,6 @@ public:
     int flat = 0;                      /**< Non-zero if the patch has been flattened. */
 };
 
-} // NAMESPACE mne_mne
+} // NAMESPACE mne
 
 #endif // FWD_SURFACE_PATCH_H

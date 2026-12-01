@@ -15,7 +15,7 @@
  * @brief    Lightweight triangulated surface (vertices, triangles, normals) used by surface-based routines.
  *
  * @ref mne::FwdSurface is the minimal geometric surface object that
- * the cortex-based algorithms in mne_mne and mne_inv share: it carries
+ * the cortex-based algorithms of mne_fwd and mne_inv share: it carries
  * no decimation or patch information and is used wherever only the
  * topology is needed (projection to surface, distance maps, head-shape
  * fitting). Heavier flavours - @ref mne::FwdSourceSpace and
@@ -273,6 +273,6 @@ public:
 //=============================================================================================================
 // INLINE DEFINITIONS
 //=============================================================================================================
-} // NAMESPACE mne_mne
+} // NAMESPACE mne
 
 #endif // FWD_SURFACE_H

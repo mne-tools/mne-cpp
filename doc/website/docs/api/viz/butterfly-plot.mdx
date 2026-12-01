@@ -193,7 +193,7 @@ Draws the plot into the rectangle (0, 0, width, height) of `canvas`.
 
 List the evoked data sets (conditions) stored in a FIFF file.
 
-````cpp title="src/examples/ex_find_evoked/main.cpp, line 172"
+````cpp title="src/examples/ex_find_evoked/main.cpp, line 171"
 const Evoked& evoked = set.evoked[i];
 ButterflyPlot plot;
 plot.set_timing(static_cast<int>(evoked.data.cols()), -evoked.first, static_cast<float>(info.sfreq));

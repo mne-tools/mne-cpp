@@ -88,6 +88,6 @@ public:
     int comp_status = 0;                                                        /**< Compensation status for raw buffers. */
 };
 
-} // NAMESPACE mne_mne
+} // NAMESPACE mne
 
 #endif // INV_RAW_BUF_DEF_H

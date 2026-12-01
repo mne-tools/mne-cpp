@@ -16,7 +16,6 @@
 //=============================================================================================================
 
 #include <mne/io/io.h>
-#include <mne/mne/mne.h>
 #include <mne/fwd/fwd_bem.h>
 #include <mne/fs/fs_surface.h>
 #include <mne/base/command_line.h>

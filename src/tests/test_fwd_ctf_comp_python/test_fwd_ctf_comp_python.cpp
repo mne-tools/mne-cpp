@@ -34,7 +34,6 @@
 #include <mne/core/evoked_set.h>
 #include <mne/core/raw.h>
 #include <mne/io/fiff/fiff_constants.h>
-#include <mne/mne/mne.h>
 #include <mne/inv/inv_raw_data.h>
 #include <mne/inv/inv_raw_info.h>
 #include <mne/fwd/fwd_ctf_comp_data.h>

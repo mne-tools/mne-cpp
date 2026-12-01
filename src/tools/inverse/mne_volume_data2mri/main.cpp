@@ -17,7 +17,6 @@
 
 #include <mne/io/io.h>
 #include <mne/inv/inv_source_estimate.h>
-#include <mne/mne/mne.h>
 #include <mne/fwd/fwd_patch_info.h>
 #include <mne/fwd/fwd_surface_or_volume.h>
 #include <mne/fwd/fwd_source_space.h>

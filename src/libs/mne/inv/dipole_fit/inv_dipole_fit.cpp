@@ -11,7 +11,7 @@
  * @brief    Implementation of the sequential ECD-fit driver.
  *
  * Implements the time-bin loop that calls into the Nelder-Mead /
- * guess-grid optimiser, reads averaged or raw data through @c mne_mne
+ * guess-grid optimiser, reads averaged or raw data through its InvMeasData and InvRawData
  * and assembles the per-time-point @ref InvEcd records into the output
  * @ref InvEcdSet. Refactored from @c fit_dipoles.c / @c fit_dipoles_raw
  * in the MNE-C reference implementation.

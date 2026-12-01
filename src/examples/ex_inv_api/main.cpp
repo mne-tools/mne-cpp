@@ -35,7 +35,7 @@
 #include <mne/inv/sparse/inv_gamma_map.h>
 #include <mne/inv/sparse/inv_mxne.h>
 #include <mne/inv/sparse/inv_tf_mxne.h>
-#include <mne/mne/mne_cluster_info.h>
+#include <mne/fwd/fwd_cluster_info.h>
 #include <mne/inv/inv_cortical_map.h>
 #include <mne/fwd/fwd_hemisphere.h>
 #include <mne/fwd/fwd_solution.h>
@@ -385,12 +385,12 @@ int main(int argc, char* argv[])
     ok &= expect(stc.data.rows() == 70 && stc.data.cols() == 421 && near(stc.data.cwiseAbs().sum(), 372483.6177246599, 1e-4) && near(stc.data(0, 0), 5.0092691144321755, 1e-4) && near(stc.tmin, -0.19979521, 1e-6),
                  "InvMinimumNorm/InvSourceEstimate: dSPM on 70 V1 sources matches mne.minimum_norm.apply_inverse");
 
-    //! [mne_mne_data_usage]
+    //! [inv_mne_data_usage]
     const InvMneData perTime = dspm.mneData(evoked);       // lambda2 estimated per time point (MNE-C mne_analyze)
     const InvMneData atSnr3 = dspm.mneData(evoked, 9.0);   // power SNR 9: lambda2 = mean(sing^2) / 9
     const VectorXd amplitudeSnr = perTime.SNR.cwiseSqrt(); // == mne.minimum_norm.estimate_snr's snr
     const MatrixXd residual = evoked.pick_channels(inverse.noise_cov.names).data - atSnr3.predicted;
-    //! [mne_mne_data_usage]
+    //! [inv_mne_data_usage]
     // SNR = sum(whitened^2) / rank, the lambda2 search = MNE-C noise_regularization (both in numpy);
     // predicted = data - apply_inverse(evoked, inv, mean(sing**2) / 9, "MNE", return_residual=True)[1]
     ok &= expect(near(perTime.SNR.sum(), 146652.3428555677, 1e-6) && near(amplitudeSnr(100), std::sqrt(354.67510619465145), 1e-6) && near(perTime.lambda2.sum(), 3.26430206181887e-11, 1e-6) && near(atSnr3.lambda2(0), 0.19047619047619055, 1e-9) && near(atSnr3.predicted.cwiseAbs().sum(), 0.047335931752795365, 1e-6) && residual.rows() == 364,
@@ -427,7 +427,7 @@ int main(int argc, char* argv[])
     const FsAnnotationSet aparc((data + "/subjects/sample/label/lh.aparc.annot").toStdU16String(), (data + "/subjects/sample/label/rh.aparc.annot").toStdU16String());
     MatrixXd clusterMean; // 3 x 70 sources -> 3 x nClusters, averaging per orientation
     const FwdSolution clustered = fwd.cluster_forward_solution(aparc, 20, clusterMean, Covariance(), Info(), "sqeuclidean");
-    const MNEClusterInfo& clusters = clustered.src.hemisphereAt(0)->cluster_info;
+    const FwdClusterInfo& clusters = clustered.src.hemisphereAt(0)->cluster_info;
     int assigned = 0;
     for (const VectorXi& members : clusters.clusterVertnos) {
         assigned += static_cast<int>(members.size());
@@ -435,7 +435,7 @@ int main(int argc, char* argv[])
     const bool written = clusters.write(tmp.filePath("v1-clusters.txt").toStdU16String()); // plus centroids_v1-clusters.txt
     //! [mne_cluster_info_usage]
     ok &= expect(written && clustered.isClustered() && clusters.numClust() == clustered.nsource && assigned == 70 && clusters.numClust() >= 4 && (clustered.sol.data - fwd.sol.data * clusterMean).norm() <= 1e-9 * fwd.sol.data.norm() && QFile::exists(tmp.filePath("centroids_v1-clusters.txt")),
-                 "MNEClusterInfo: every V1 source in one cluster, clustered gain is the cluster mean");
+                 "FwdClusterInfo: every V1 source in one cluster, clustered gain is the cluster mean");
 
     //! [mne_inverse_cluster_kernel]
     // The same clustering on the inverse kernel: one x/y/z column triple per cluster of the transposed kernel

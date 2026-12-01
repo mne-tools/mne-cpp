@@ -31,7 +31,6 @@
 #include <mne/core/info.h>
 #include <mne/io/fiff/fiff_stream.h>
 
-#include <mne/mne/mne.h>
 #include <mne/inv/inv_cortical_map.h>
 #include <mne/inv/inv_mne_data.h>
 #include <mne/inv/inv_operator.h>

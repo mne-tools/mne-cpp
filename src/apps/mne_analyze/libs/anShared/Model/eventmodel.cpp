@@ -24,7 +24,6 @@
 #include "fiffrawviewmodel.h"
 #include <mne/core/events.h>
 #include <mne/io/fiff/fiff_events_io.h>
-#include <mne/mne/mne.h>
 #include <mne/dsp/rt/rt_detect_trigger.h>
 #include <mne/base/string_utils.h>
 

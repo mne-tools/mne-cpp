@@ -121,10 +121,6 @@ component_management:
       name: libs/mne/mna
       paths:
         - src/libs/mne/mna/**
-    - component_id: libs_mne
-      name: libs/mne/mne
-      paths:
-        - src/libs/mne/mne/**
     - component_id: libs_mri
       name: libs/mne/mri
       paths:

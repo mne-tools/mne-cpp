@@ -61,7 +61,6 @@ target_link_libraries(mne_analyze_studio_app_core PUBLIC
     mne_fwd
     mne_inv
     mne_math
-    mne_mne
     mne_base
     Eigen3::Eigen
 )

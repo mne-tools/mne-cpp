@@ -44,7 +44,6 @@ set(MNE_LIBS_REQUIRED
     mne_io
     mne_base
     mne_math
-    mne_mne
     mne_fwd
     mne_inv
     mne_fs

@@ -46,7 +46,6 @@ target_link_libraries(${PROJECT_NAME} PRIVATE
     analyze_controlmanager
     anShared
     mne_viz_qt
-    mne_mne
     mne_fwd
     mne_io
     mne_base

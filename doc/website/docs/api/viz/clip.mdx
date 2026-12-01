@@ -29,7 +29,7 @@ No example of its own: Clip rectangle recorded by Canvas::clip_rect() into each 
 
 Build the CTF software gradient compensator that converts an evoked data set between compensation grades.
 
-````cpp title="src/examples/ex_cancel_noise/main.cpp, line 77"
+````cpp title="src/examples/ex_cancel_noise/main.cpp, line 76"
     const viz::Affine2D shift{1.0, 0.0, 0.0, 1.0, x, y};
     const viz::Clip bounds{viz::Rect{0.0, 0.0, part.width, part.height}, shift};
     figure.commands.reserve(figure.commands.size() + part.commands.size());
@@ -48,7 +48,7 @@ Build the CTF software gradient compensator that converts an evoked data set bet
 
 Read the data sets of a FIFF file through the generic FiffIO interface and write its raw data back to disk.
 
-````cpp title="src/examples/ex_fiff_io/main.cpp, line 90"
+````cpp title="src/examples/ex_fiff_io/main.cpp, line 89"
     const viz::Affine2D shift{1.0, 0.0, 0.0, 1.0, x, y};
     const viz::Clip bounds{viz::Rect{0.0, 0.0, part.width, part.height}, shift};
     figure.commands.reserve(figure.commands.size() + part.commands.size());
@@ -67,7 +67,7 @@ Read the data sets of a FIFF file through the generic FiffIO interface and write
 
 Read a FIFF file from a memory buffer with a chosen byte order and summarise its contents.
 
-````cpp title="src/examples/ex_fiff_sniffer/main.cpp, line 89"
+````cpp title="src/examples/ex_fiff_sniffer/main.cpp, line 88"
     const viz::Affine2D shift{1.0, 0.0, 0.0, 1.0, x, y};
     const viz::Clip bounds{viz::Rect{0.0, 0.0, part.width, part.height}, shift};
     figure.commands.reserve(figure.commands.size() + part.commands.size());

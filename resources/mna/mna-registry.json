@@ -129,7 +129,7 @@
             "binding": "internal",
             "category": "source_estimation",
             "description": "Compute noise covariance from raw or epoched data",
-            "library": "mne_mne",
+            "library": "mne_core",
             "inputs": [
                 { "name": "raw_data", "kind": "FiffRaw", "description": "Raw data input" }
             ],

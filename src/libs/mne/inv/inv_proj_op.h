@@ -295,6 +295,6 @@ public:
     Eigen::Matrix<float, Eigen::Dynamic, Eigen::Dynamic, Eigen::RowMajor> proj_data; /**< The compiled projector: orthogonalized projection vectors (nvec x names.size()). */
 };
 
-} // NAMESPACE mne_mne
+} // NAMESPACE mne
 
 #endif // INV_PROJ_OP_H

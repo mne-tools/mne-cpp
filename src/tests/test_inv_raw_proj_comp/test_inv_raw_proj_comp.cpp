@@ -35,7 +35,6 @@
 #include <mne/core/info.h>
 #include <mne/core/channel_info.h>
 
-#include <mne/mne/mne.h>
 #include <mne/inv/inv_cov_matrix.h>
 #include <mne/inv/inv_ch_selection.h>
 #include <mne/inv/inv_raw_data.h>

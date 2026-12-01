@@ -47,7 +47,6 @@ target_link_libraries(${PROJECT_NAME} PRIVATE
     anShared
     mne_viz_qt
     mne_inv
-    mne_mne
     mne_fwd
     mne_io
     mne_base

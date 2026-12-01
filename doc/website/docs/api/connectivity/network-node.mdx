@@ -92,7 +92,7 @@ Marks the node as hub or not.
 
 Sensor- or source-level functional connectivity of averaged MEG/EEG data with a selectable metric, shown as a 3D network.
 
-````cpp title="src/examples/ex_connectivity/main.cpp, line 154"
+````cpp title="src/examples/ex_connectivity/main.cpp, line 153"
     snapshot.scene().network = &glyphs;
     Eigen::Vector3f low = Eigen::Vector3f::Constant(std::numeric_limits<float>::max());
     Eigen::Vector3f high = Eigen::Vector3f::Constant(std::numeric_limits<float>::lowest());
@@ -111,7 +111,7 @@ Sensor- or source-level functional connectivity of averaged MEG/EEG data with a 
 
 Compare connectivity metrics side by side on the same averaged sensor- or source-level data.
 
-````cpp title="src/examples/ex_connectivity_comparison/main.cpp, line 155"
+````cpp title="src/examples/ex_connectivity_comparison/main.cpp, line 154"
     snapshot.scene().network = &glyphs;
     Eigen::Vector3f low = Eigen::Vector3f::Constant(std::numeric_limits<float>::max());
     Eigen::Vector3f high = Eigen::Vector3f::Constant(std::numeric_limits<float>::lowest());

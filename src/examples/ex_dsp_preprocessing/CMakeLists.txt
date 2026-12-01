@@ -18,7 +18,6 @@ endif()
 target_link_libraries(${PROJECT_NAME} PRIVATE
   Qt${QT_VERSION_MAJOR}::Core
   mne_dsp
-  mne_mne
   mne_fwd
   mne_viz
   Eigen3::Eigen

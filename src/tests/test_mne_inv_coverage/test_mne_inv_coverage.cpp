@@ -14,7 +14,6 @@
 // INCLUDES
 //=============================================================================================================
 
-#include <mne/mne/mne.h>
 #include <mne/fwd/fwd_patch_info.h>
 #include <mne/fwd/fwd_surface_or_volume.h>
 #include <mne/fwd/fwd_project_to_surface.h>

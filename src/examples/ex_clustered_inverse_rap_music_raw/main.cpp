@@ -26,7 +26,7 @@
 #include <mne/fs/fs_annotationset.h>
 #include <mne/core/evoked.h>
 #include <mne/io/io.h>
-#include <mne/mne/mne.h>
+#include <mne/fwd/fwd_cluster_info.h>
 #include <mne/fwd/fwd_hemisphere.h>
 #include <mne/fwd/fwd_source_space.h>
 #include <mne/fwd/fwd_source_spaces.h>
@@ -208,7 +208,7 @@ LocatedSource locateSource(const FwdSourceSpaces& src, int source)
     if (!hemisphere || k < 0 || k >= hemisphere->vertno.size()) {
         return located;
     }
-    const MNEClusterInfo& clusters = hemisphere->cluster_info;
+    const FwdClusterInfo& clusters = hemisphere->cluster_info;
     const auto index = static_cast<std::size_t>(k);
     const char* hemiName = located.hemi == 0 ? "lh" : "rh";
     if (std::ssize(clusters.centroidVertno) == hemisphere->vertno.size() && std::ssize(clusters.clusterVertnos) == hemisphere->vertno.size()) {

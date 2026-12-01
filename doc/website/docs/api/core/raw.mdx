@@ -226,7 +226,7 @@ Sets up the CTF/4D compensator that `read()` applies to bring the data to anothe
 
 ## Example
 
-- Start here: [ex_read_raw](../../examples/mne/ex_read_raw.mdx) — Read a segment of a raw FIFF recording with channel picking, SSP projectors and CTF compensation.
+- Start here: [ex_read_raw](../../examples/io/ex_read_raw.mdx) — Read a segment of a raw FIFF recording with channel picking, SSP projectors and CTF compensation.
 - Full source: [`src/examples/ex_read_raw/main.cpp`](https://github.com/mne-tools/mne-cpp/tree/staging/src/examples/ex_read_raw/main.cpp)
 - Build target: `ex_read_raw` (compiled in CI)
 - Data: [MNE sample data](https://mne.tools/stable/documentation/datasets.html#sample)
@@ -237,7 +237,7 @@ Sets up the CTF/4D compensator that `read()` applies to bring the data to anothe
 
 Average a raw recording and compute an MNE, dSPM or sLORETA estimate with a parcellation-clustered forward solution.
 
-````cpp title="src/examples/ex_clustered_inverse_mne_raw/main.cpp, line 384"
+````cpp title="src/examples/ex_clustered_inverse_mne_raw/main.cpp, line 383"
 // Command Line Parser
 QCommandLineParser parser;
 parser.setApplicationDescription("Clustered Inverse Raw Example");
@@ -266,7 +266,7 @@ parser.setApplicationDescription("Clustered Inverse Rap Music Raw Example");
 parser.addHelpOption();
 ````
 
-Also used in [ex_fiff_structure](../../examples/viz/ex_fiff_structure.mdx), [ex_inverse_mne_raw](../../examples/inv/ex_inverse_mne_raw.mdx), [ex_connectivity_performance](../../examples/connectivity/ex_connectivity_performance.mdx), [ex_dsp_maxwell](../../examples/viz/ex_dsp_maxwell.mdx), [ex_dsp_rt](../../examples/dsp/ex_dsp_rt.mdx), [ex_mne_api](../../examples/inv/ex_mne_api.mdx), [ex_acq_devices](../../examples/acq/ex_acq_devices.mdx), [ex_acq_record](../../examples/acq/ex_acq_record.mdx), [ex_averaging](../../examples/mne/ex_averaging.mdx), [ex_compute_forward](../../examples/fwd/ex_compute_forward.mdx), [ex_connectivity](../../examples/connectivity/ex_connectivity.mdx), [ex_connectivity_comparison](../../examples/connectivity/ex_connectivity_comparison.mdx), [ex_fiff_api](../../examples/viz/ex_fiff_api.mdx), [ex_fiff_sniffer](../../examples/io/ex_fiff_sniffer.mdx), [ex_fwd_api](../../examples/fwd/ex_fwd_api.mdx), [ex_hpiFit](../../examples/inv/ex_hpiFit.mdx), [ex_inv_hpi](../../examples/inv/ex_inv_hpi.mdx), [ex_read_epochs](../../examples/mne/ex_read_epochs.mdx), [ex_roi_clustered_inverse_pwl_rap_music](../../examples/inv/ex_roi_clustered_inverse_pwl_rap_music.mdx), [ex_st_clustered_inverse_pwl_rap_music](../../examples/inv/ex_st_clustered_inverse_pwl_rap_music.mdx).
+Also used in [ex_fiff_structure](../../examples/viz/ex_fiff_structure.mdx), [ex_inverse_mne_raw](../../examples/inv/ex_inverse_mne_raw.mdx), [ex_connectivity_performance](../../examples/connectivity/ex_connectivity_performance.mdx), [ex_dsp_maxwell](../../examples/viz/ex_dsp_maxwell.mdx), [ex_dsp_rt](../../examples/dsp/ex_dsp_rt.mdx), [ex_mne_api](../../examples/inv/ex_mne_api.mdx), [ex_acq_devices](../../examples/acq/ex_acq_devices.mdx), [ex_acq_record](../../examples/acq/ex_acq_record.mdx), [ex_averaging](../../examples/core/ex_averaging.mdx), [ex_compute_forward](../../examples/fwd/ex_compute_forward.mdx), [ex_connectivity](../../examples/connectivity/ex_connectivity.mdx), [ex_connectivity_comparison](../../examples/connectivity/ex_connectivity_comparison.mdx), [ex_fiff_api](../../examples/viz/ex_fiff_api.mdx), [ex_fiff_sniffer](../../examples/io/ex_fiff_sniffer.mdx), [ex_fwd_api](../../examples/fwd/ex_fwd_api.mdx), [ex_hpiFit](../../examples/inv/ex_hpiFit.mdx), [ex_inv_hpi](../../examples/inv/ex_inv_hpi.mdx), [ex_read_epochs](../../examples/core/ex_read_epochs.mdx), [ex_roi_clustered_inverse_pwl_rap_music](../../examples/inv/ex_roi_clustered_inverse_pwl_rap_music.mdx), [ex_st_clustered_inverse_pwl_rap_music](../../examples/inv/ex_st_clustered_inverse_pwl_rap_music.mdx).
 
 ## Authors of this file
 

@@ -48,7 +48,7 @@ class InvOperator;
  *
  * @brief Data associated with MNE computations for each mneMeasDataSet
  *
- * @snippet ex_inv_api/main.cpp mne_mne_data_usage
+ * @snippet ex_inv_api/main.cpp inv_mne_data_usage
  */
 class INVSHARED_EXPORT InvMneData
 {
@@ -124,6 +124,6 @@ public:
 //=============================================================================================================
 // INLINE DEFINITIONS
 //=============================================================================================================
-} // NAMESPACE mne_mne
+} // NAMESPACE mne
 
 #endif // INV_MNE_DATA_H
