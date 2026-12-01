@@ -19,7 +19,7 @@
 #include <mne/base/log.h>
 #include <mne/fwd/fwd_msh_display_surface_set.h>
 #include <mne/fwd/fwd_msh_display_surface.h>
-#include <mne/mne/mne_surface.h>
+#include <mne/fwd/fwd_surface.h>
 #include <mne/io/fiff/fiff_file.h>
 
 //=============================================================================================================

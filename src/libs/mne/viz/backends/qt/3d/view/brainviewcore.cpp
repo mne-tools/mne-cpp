@@ -43,7 +43,7 @@
 #include "../model/items/digitizertreeitem.h"
 #include <rhi/qrhi.h>
 #include <mne/fwd/fwd_bem.h>
-#include <mne/mne/mne_source_spaces.h>
+#include <mne/fwd/fwd_source_spaces.h>
 #include <mne/core/evoked_set.h>
 #include <mne/io/fiff/fiff_constants.h>
 #include <mne/connectivity/network/network.h>

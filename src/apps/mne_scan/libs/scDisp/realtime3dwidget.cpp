@@ -37,7 +37,7 @@
 #include <mne/core/digitizer_data.h>
 #include <mne/fwd/fwd_msh_display_surface_set.h>
 #include <mne/fwd/fwd_msh_display_surface.h>
-#include <mne/mne/mne_surface_or_volume.h>
+#include <mne/fwd/fwd_surface_or_volume.h>
 #include <mne/base/string_utils.h>
 #include <mne/io/fiff/fiff_dig_io.h>
 

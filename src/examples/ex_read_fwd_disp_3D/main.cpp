@@ -87,7 +87,7 @@ namespace
  */
 bool writeSourceSpaceFigure(FsSurfaceSet& surfaces, FsAnnotationSet& annotations, const std::string& atlas, const std::filesystem::path& fwdPath)
 {
-    const MNESourceSpaces sourceSpace = DataLoader::loadSourceSpace(fwdPath);
+    const FwdSourceSpaces sourceSpace = DataLoader::loadSourceSpace(fwdPath);
     if (sourceSpace.size() < 2 || surfaces.size() < 2) {
         return false;
     }
@@ -115,7 +115,7 @@ bool writeSourceSpaceFigure(FsSurfaceSet& surfaces, FsAnnotationSet& annotations
             colors.emplace(table.table(c, 4), Color{static_cast<std::uint8_t>(table.table(c, 0)), static_cast<std::uint8_t>(table.table(c, 1)), static_cast<std::uint8_t>(table.table(c, 2))});
         }
         const Eigen::VectorXi& labelIds = annotation->second.getLabelIds();
-        const MNESourceSpace& space = sourceSpace[hemi];
+        const FwdSourceSpace& space = sourceSpace[hemi];
         std::map<int, std::vector<Eigen::Vector3f>> byParcel;
         for (Eigen::Index i = 0; i < space.vertno.size(); ++i) {
             const int vertex = space.vertno(i);

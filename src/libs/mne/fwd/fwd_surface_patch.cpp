@@ -14,7 +14,7 @@
  *
  * Implements patch growth from a seed using triangle adjacency, geodesic
  * distance accumulation and the export back to a plain
- * @ref mne::MNESurface for rendering.
+ * @ref mne::FwdSurface for rendering.
  */
 
 //=============================================================================================================
@@ -23,7 +23,7 @@
 
 #include "fwd_surface_patch.h"
 
-#include <mne/mne/mne_source_space.h>
+#include "fwd_source_space.h"
 
 //=============================================================================================================
 // USED NAMESPACES
@@ -41,7 +41,7 @@ FwdSurfacePatch::FwdSurfacePatch(int np)
         vert = Eigen::VectorXi::Zero(np);
         border = Eigen::VectorXi::Zero(np);
     }
-    s = std::make_unique<MNESourceSpace>(np);
+    s = std::make_unique<FwdSourceSpace>(np);
 }
 
 //=============================================================================================================

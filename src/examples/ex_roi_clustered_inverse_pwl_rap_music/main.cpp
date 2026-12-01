@@ -27,6 +27,9 @@
 #include <mne/core/evoked.h>
 #include <mne/io/io.h>
 #include <mne/mne/mne.h>
+#include <mne/fwd/fwd_hemisphere.h>
+#include <mne/fwd/fwd_source_space.h>
+#include <mne/fwd/fwd_source_spaces.h>
 #include <mne/fwd/fwd_solution.h>
 #include <mne/inv/inv_source_estimate.h>
 #include <mne/inv/rap_music/inv_pwl_rap_music.h>
@@ -154,10 +157,10 @@ Color pairColor(std::size_t pair)
  *
  * @return One list of vertices per source of the hemisphere.
  */
-std::vector<Eigen::VectorXi> sourceVerticesOf(const MNESourceSpaces& src, int hemi)
+std::vector<Eigen::VectorXi> sourceVerticesOf(const FwdSourceSpaces& src, int hemi)
 {
     std::vector<Eigen::VectorXi> vertices;
-    const MNEHemisphere* hemisphere = hemi < src.size() ? src.hemisphereAt(hemi) : nullptr;
+    const FwdHemisphere* hemisphere = hemi < src.size() ? src.hemisphereAt(hemi) : nullptr;
     if (!hemisphere) {
         return vertices;
     }
@@ -192,13 +195,13 @@ struct LocatedSource
  *
  * @return The source; its vertex is -1 if the index is out of range.
  */
-LocatedSource locateSource(const MNESourceSpaces& src, int source)
+LocatedSource locateSource(const FwdSourceSpaces& src, int source)
 {
     LocatedSource located;
     const int nLh = src.size() > 0 ? static_cast<int>(src[0].vertno.size()) : 0;
     located.hemi = source < nLh ? 0 : 1;
     const int k = source - (located.hemi == 0 ? 0 : nLh);
-    const MNEHemisphere* hemisphere = located.hemi < src.size() ? src.hemisphereAt(located.hemi) : nullptr;
+    const FwdHemisphere* hemisphere = located.hemi < src.size() ? src.hemisphereAt(located.hemi) : nullptr;
     if (!hemisphere || k < 0 || k >= hemisphere->vertno.size()) {
         return located;
     }
@@ -514,7 +517,7 @@ int main(int argc, char* argv[])
     std::vector<FsLabel> t_qListLabels;
     std::vector<RowVector4i> t_qListRGBAs;
 
-    //ToDo overload toLabels using instead of t_surfSet rr of MNESourceSpaces
+    //ToDo overload toLabels using instead of t_surfSet rr of FwdSourceSpaces
     t_annotationSet.toLabels(t_surfSet, t_qListLabels, t_qListRGBAs);
 
     std::vector<FsLabel> t_qListLabelSelection;

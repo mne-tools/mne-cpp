@@ -344,7 +344,7 @@ Make a selector to pick desired channels from data
 
 Restrict the forward solution to selected parcellation labels and localize dipole pairs with Powell RAP-MUSIC.
 
-````cpp title="src/examples/ex_roi_clustered_inverse_pwl_rap_music/main.cpp, line 568"
+````cpp title="src/examples/ex_roi_clustered_inverse_pwl_rap_music/main.cpp, line 571"
 t_SelectFwd = t_SelectFwd.pick_channels(pickedNames);
 picks = InfoBase::pick_channels(raw.info.ch_names, t_SelectFwd.info.ch_names);
 ````
@@ -353,7 +353,7 @@ picks = InfoBase::pick_channels(raw.info.ch_names, t_SelectFwd.info.ch_names);
 
 Localize dipole pairs in single trials of a raw recording with Powell RAP-MUSIC on a clustered forward solution.
 
-````cpp title="src/examples/ex_st_clustered_inverse_pwl_rap_music/main.cpp, line 548"
+````cpp title="src/examples/ex_st_clustered_inverse_pwl_rap_music/main.cpp, line 551"
 t_Fwd = t_Fwd.pick_channels(pickedNames);
 picks = InfoBase::pick_channels(raw.info.ch_names, t_Fwd.info.ch_names);
 ````

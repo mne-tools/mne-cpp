@@ -50,7 +50,7 @@ namespace
 {
 
 // The vertices of every source space in order: one volume space, two hemispheres, or both in a mixed space
-VectorXi allVertices(const MNESourceSpaces& spaces)
+VectorXi allVertices(const FwdSourceSpaces& spaces)
 {
     const std::vector<VectorXi> spaceVertices = spaces.get_vertno();
     Eigen::Index count = 0;
@@ -196,7 +196,7 @@ const char* InvRapMusic::getName() const
 
 //=============================================================================================================
 
-const MNESourceSpaces& InvRapMusic::getSourceSpace() const
+const FwdSourceSpaces& InvRapMusic::getSourceSpace() const
 {
     return m_ForwardSolution.src;
 }

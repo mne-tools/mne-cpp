@@ -6,7 +6,7 @@
  * @file     test_mne_extended.cpp
  * @author   Christoph Dinh <christoph.dinh@mne-cpp.org>
  * @brief    Comprehensive tests for mne_mne classes: FwdNamedMatrix, EpochData,
- *        Epochs, MNEClusterInfo, MNESourceSpaces, FwdSolution.
+ *        Epochs, MNEClusterInfo, FwdSourceSpaces, FwdSolution.
  */
 #include <QTest>
 #include <memory>
@@ -19,8 +19,8 @@
 #include <mne/base/log.h>
 #include "../common/scoped_log_capture.h"
 #include <mne/fwd/fwd_solution.h>
-#include <mne/mne/mne_source_spaces.h>
-#include <mne/mne/mne_hemisphere.h>
+#include <mne/fwd/fwd_source_spaces.h>
+#include <mne/fwd/fwd_hemisphere.h>
 #include <mne/mne/mne_cluster_info.h>
 #include <mne/core/epochs.h>
 #include <mne/fwd/fwd_named_matrix.h>
@@ -463,24 +463,24 @@ private slots:
     }
 
     //=========================================================================
-    // MNESourceSpaces
+    // FwdSourceSpaces
     //=========================================================================
     void sourceSpace_defaultCtor()
     {
-        MNESourceSpaces ss;
+        FwdSourceSpaces ss;
         QVERIFY(ss.empty());
     }
 
     void sourceSpace_copyCtor()
     {
-        MNESourceSpaces ss;
-        MNESourceSpaces copy(ss);
+        FwdSourceSpaces ss;
+        FwdSourceSpaces copy(ss);
         QVERIFY(copy.empty());
     }
 
     void sourceSpace_clear()
     {
-        MNESourceSpaces ss;
+        FwdSourceSpaces ss;
         ss.clear();
         QVERIFY(ss.empty());
     }

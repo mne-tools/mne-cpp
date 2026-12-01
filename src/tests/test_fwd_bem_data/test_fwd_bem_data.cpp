@@ -30,7 +30,7 @@
 #include <mne/core/info.h>
 
 #include <mne/fwd/fwd_solution.h>
-#include <mne/mne/mne_source_spaces.h>
+#include <mne/fwd/fwd_source_spaces.h>
 #include <mne/fwd/fwd_bem.h>
 #include <mne/fwd/fwd_bem_surface.h>
 
@@ -310,7 +310,7 @@ private slots:
         if (!file.exists())
             QSKIP("Source space not found");
 
-        const MNESourceSpaces srcSpace = MNESourceSpaces::read(path.toStdU16String(), false).value();
+        const FwdSourceSpaces srcSpace = FwdSourceSpaces::read(path.toStdU16String(), false).value();
         QCOMPARE(srcSpace.size(), 2);
 
         // Check vertices consistency

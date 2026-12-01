@@ -155,23 +155,23 @@
         "src/tests/test_mne_setup_mri/data/brain.mgh": "9c7f7ceb5e428dcdb967637daaf66e7c214e155d45a4203a690aee6821f1449b"
       }
     },
-    "test_mne_source_space_ops_python": {
+    "test_fwd_source_space_ops_python": {
       "generators": [
-        "src/tests/test_mne_source_space_ops_python/make_bem_normals_fixture.py",
-        "src/tests/test_mne_source_space_ops_python/make_ico_fixture.py",
-        "src/tests/test_mne_source_space_ops_python/make_morph_fixture.py",
-        "src/tests/test_mne_source_space_ops_python/make_volume_src_fixture.py"
+        "src/tests/test_fwd_source_space_ops_python/make_bem_normals_fixture.py",
+        "src/tests/test_fwd_source_space_ops_python/make_ico_fixture.py",
+        "src/tests/test_fwd_source_space_ops_python/make_morph_fixture.py",
+        "src/tests/test_fwd_source_space_ops_python/make_volume_src_fixture.py"
       ],
       "fixtures": {
-        "src/tests/test_mne_source_space_ops_python/data/ico2-bem.fif": "adb309a4c78319ccc90df1242c1d12f0a314694c8c19e979f82e90ef34f28780",
-        "src/tests/test_mne_source_space_ops_python/data/ico2-in-ico4-perm.txt": "998ce0d5626ae0f543d980e3c85dbdaf87132358e7938b91f334321db7116e3f",
-        "src/tests/test_mne_source_space_ops_python/data/ico4-perm.txt": "d21aa7a365e36bea344ee096e0a98f295b76bfd12acad6e9df93f2ab85c7f9d5",
-        "src/tests/test_mne_source_space_ops_python/data/morph-subjects/large/surf/lh.sphere.reg": "bd699e4f0abea1d00b1878f8ab0593744e76bac6e32f2d1dfe2e34b19e72464a",
-        "src/tests/test_mne_source_space_ops_python/data/morph-subjects/large/surf/rh.sphere.reg": "d60b06f790cfb8100902511b9b1542a3f4f75ae93293b41399fd5dc8be0b83c4",
-        "src/tests/test_mne_source_space_ops_python/data/morph-subjects/morph-maps/large-small-morph.fif": "75c850cce5e570aaaa073742e130b5d8fde791d311d84190bdba8b43b7f1ce1b",
-        "src/tests/test_mne_source_space_ops_python/data/morph-subjects/small/surf/lh.sphere.reg": "3b68873a255b30e04b118d6a5c9f29ffe886de35694ec0d46c0ba4e52743ac82",
-        "src/tests/test_mne_source_space_ops_python/data/morph-subjects/small/surf/rh.sphere.reg": "aaf4baaeb2173d60906449ba13c0a6428b1ddf2ef984f2e9850d1a8bc3c2c419",
-        "src/tests/test_mne_source_space_ops_python/data/sample-vol25-src.fif": "9e31c11f1e9547e7386e3253283a558bef399359b1fd406baae0552b2e1a7f82"
+        "src/tests/test_fwd_source_space_ops_python/data/ico2-bem.fif": "adb309a4c78319ccc90df1242c1d12f0a314694c8c19e979f82e90ef34f28780",
+        "src/tests/test_fwd_source_space_ops_python/data/ico2-in-ico4-perm.txt": "998ce0d5626ae0f543d980e3c85dbdaf87132358e7938b91f334321db7116e3f",
+        "src/tests/test_fwd_source_space_ops_python/data/ico4-perm.txt": "d21aa7a365e36bea344ee096e0a98f295b76bfd12acad6e9df93f2ab85c7f9d5",
+        "src/tests/test_fwd_source_space_ops_python/data/morph-subjects/large/surf/lh.sphere.reg": "bd699e4f0abea1d00b1878f8ab0593744e76bac6e32f2d1dfe2e34b19e72464a",
+        "src/tests/test_fwd_source_space_ops_python/data/morph-subjects/large/surf/rh.sphere.reg": "d60b06f790cfb8100902511b9b1542a3f4f75ae93293b41399fd5dc8be0b83c4",
+        "src/tests/test_fwd_source_space_ops_python/data/morph-subjects/morph-maps/large-small-morph.fif": "75c850cce5e570aaaa073742e130b5d8fde791d311d84190bdba8b43b7f1ce1b",
+        "src/tests/test_fwd_source_space_ops_python/data/morph-subjects/small/surf/lh.sphere.reg": "3b68873a255b30e04b118d6a5c9f29ffe886de35694ec0d46c0ba4e52743ac82",
+        "src/tests/test_fwd_source_space_ops_python/data/morph-subjects/small/surf/rh.sphere.reg": "aaf4baaeb2173d60906449ba13c0a6428b1ddf2ef984f2e9850d1a8bc3c2c419",
+        "src/tests/test_fwd_source_space_ops_python/data/sample-vol25-src.fif": "9e31c11f1e9547e7386e3253283a558bef399359b1fd406baae0552b2e1a7f82"
       }
     },
     "test_mne_surf2bem": {

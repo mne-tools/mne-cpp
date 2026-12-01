@@ -48,7 +48,7 @@
 #include <mne/io/fiff/fiff_types.h>
 #include <mne/core/info_base.h>
 #include <mne/fwd/fwd_ctf_comp_data_set.h>
-#include <mne/mne/mne_source_space.h>
+#include <mne/fwd/fwd_source_space.h>
 
 //=============================================================================================================
 // STL INCLUDES
@@ -152,7 +152,7 @@ private:
     // Computation state
     //=========================================================================================================
 
-    std::vector<std::unique_ptr<mne::MNESourceSpace>> m_spaces; /**< Source spaces. */
+    std::vector<std::unique_ptr<mne::FwdSourceSpace>> m_spaces; /**< Source spaces. */
     int m_iNSource = 0;                                         /**< Number of active source points. */
     std::unique_ptr<FwdCoilSet> m_templates;                    /**< Template coil set. */
     std::unique_ptr<FwdCoilSet> m_megcoils;                     /**< MEG coil set. */

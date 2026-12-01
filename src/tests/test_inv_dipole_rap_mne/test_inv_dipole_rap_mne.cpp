@@ -36,7 +36,7 @@
 
 #include <mne/fwd/fwd_solution.h>
 #include <mne/inv/inv_operator.h>
-#include <mne/mne/mne_source_spaces.h>
+#include <mne/fwd/fwd_source_spaces.h>
 
 #include <mne/inv/inv_source_estimate.h>
 #include <mne/inv/inv_source_estimate_token.h>

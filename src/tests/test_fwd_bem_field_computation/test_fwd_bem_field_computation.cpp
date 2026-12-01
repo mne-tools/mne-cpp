@@ -28,8 +28,8 @@
 #include <mne/core/channel_info.h>
 #include <mne/core/transform.h>
 #include <mne/base/string_utils.h>
-#include <mne/mne/mne_source_space.h>
-#include <mne/mne/mne_surface.h>
+#include <mne/fwd/fwd_source_space.h>
+#include <mne/fwd/fwd_surface.h>
 #include <mne/fwd/fwd_solution.h>
 #include <mne/io/fiff/fiff_trans_io.h>
 #include <mne/io/fiff/fiff_raw_io.h>

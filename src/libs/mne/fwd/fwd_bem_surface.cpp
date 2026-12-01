@@ -47,7 +47,7 @@ using namespace Eigen;
 //=============================================================================================================
 
 FwdBemSurface::FwdBemSurface()
-: MNESurface()
+: FwdSurface()
 , tri_cent(MatrixX3d::Zero(0, 3))
 , tri_nn(MatrixX3d::Zero(0, 3))
 , tri_area(VectorXd::Zero(0))
@@ -62,7 +62,7 @@ FwdBemSurface::FwdBemSurface()
 //=============================================================================================================
 
 FwdBemSurface::FwdBemSurface(const FwdBemSurface& p_MNEBemSurface)
-: MNESurface()
+: FwdSurface()
 , tri_cent(p_MNEBemSurface.tri_cent)
 , tri_nn(p_MNEBemSurface.tri_nn)
 , tri_area(p_MNEBemSurface.tri_area)
@@ -389,8 +389,8 @@ std::vector<FwdBemSurface> FwdBemSurface::makeScalpSurfaces(
         decimated.sigma = surf.sigma;
         decimated.np = newNp;
 
-        // Use Eigen types matching MNESurfaceOrVolume
-        MNESurfaceOrVolume::PointsT newRr(newNp, 3);
+        // Use Eigen types matching FwdSurfaceOrVolume
+        FwdSurfaceOrVolume::PointsT newRr(newNp, 3);
         Eigen::MatrixX3f newNn(newNp, 3);
         for (int i = 0; i < surf.np; ++i) {
             if (oldToNew[i] >= 0) {
@@ -413,7 +413,7 @@ std::vector<FwdBemSurface> FwdBemSurface::makeScalpSurfaces(
         }
 
         decimated.ntri = static_cast<int>(newTris.size());
-        MNESurfaceOrVolume::TrianglesT newItris(decimated.ntri, 3);
+        FwdSurfaceOrVolume::TrianglesT newItris(decimated.ntri, 3);
         for (int i = 0; i < decimated.ntri; ++i) {
             newItris(i, 0) = newTris[i][0];
             newItris(i, 1) = newTris[i][1];

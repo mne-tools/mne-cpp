@@ -28,8 +28,8 @@
 #include <mne/io/fiff/fiff_constants.h>
 #include <mne/core/transform.h>
 #include <mne/core/named_matrix.h>
-#include <mne/mne/mne_source_space.h>
-#include <mne/mne/mne_surface.h>
+#include <mne/fwd/fwd_source_space.h>
+#include <mne/fwd/fwd_surface.h>
 
 //=============================================================================================================
 // QT INCLUDES
@@ -103,7 +103,7 @@ class TestFwdBemDriverPython : public QObject
 
 private:
     // Two source spaces (3 + 2 sources) so the drivers split work and offsets.
-    std::vector<std::unique_ptr<MNESourceSpace>> spaces(const Vector3f& shift = Vector3f::Zero()) const;
+    std::vector<std::unique_ptr<FwdSourceSpace>> spaces(const Vector3f& shift = Vector3f::Zero()) const;
     MatrixXd forward(bool meg, bool fixedOri, bool threads, bool grad, MatrixXd* gradOut, const Vector3f& shift = Vector3f::Zero());
 
     std::unique_ptr<FwdBemModel> m_model;
@@ -172,11 +172,11 @@ void TestFwdBemDriverPython::initTestCase()
 
 //=============================================================================================================
 
-std::vector<std::unique_ptr<MNESourceSpace>> TestFwdBemDriverPython::spaces(const Vector3f& shift) const
+std::vector<std::unique_ptr<FwdSourceSpace>> TestFwdBemDriverPython::spaces(const Vector3f& shift) const
 {
-    std::vector<std::unique_ptr<MNESourceSpace>> out;
+    std::vector<std::unique_ptr<FwdSourceSpace>> out;
     for (const auto& [first, n] : {std::pair{0, 3}, std::pair{3, 2}}) {
-        auto s = MNESourceSpace::create_source_space(n + 1);
+        auto s = FwdSourceSpace::create_source_space(n + 1);
         s->coord_frame = FIFFV_COORD_HEAD;
         for (int j = 0; j < n; ++j) {
             s->point(j) = m_srcRr.row(first + j).transpose() + shift;

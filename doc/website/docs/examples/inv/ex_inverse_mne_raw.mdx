@@ -69,13 +69,13 @@ The documented classes this example uses most:
 | [`Rect`](../../api/viz/rect.mdx) | Visualization |
 | [`EpochData`](../../api/core/epoch-data.mdx) | Data Model |
 | [`FigureWriter`](../../api/viz/figure-writer.mdx) | Visualization |
+| [`FwdSourceSpaces`](../../api/fwd/fwd-source-spaces.mdx) | Forward |
 | [`InvSourceEstimate`](../../api/inv/inv-source-estimate.mdx) | Inverse |
-| [`MNESourceSpaces`](../../api/mne/mne-source-spaces.mdx) | MNE Core |
 | [`Raw`](../../api/core/raw.mdx) | Data Model |
 
 ## Used in the API reference
 
-- [MNESourceSpaces](../../api/mne/mne-source-spaces.mdx)
+- [FwdSourceSpaces](../../api/fwd/fwd-source-spaces.mdx)
 
 ## Source
 
@@ -112,6 +112,9 @@ The documented classes this example uses most:
 #include <mne/core/evoked.h>
 #include <mne/io/io.h>
 #include <mne/mne/mne.h>
+#include <mne/fwd/fwd_hemisphere.h>
+#include <mne/fwd/fwd_source_space.h>
+#include <mne/fwd/fwd_source_spaces.h>
 #include <mne/fwd/fwd_solution.h>
 #include <mne/inv/inv_cortical_map.h>
 #include <mne/inv/inv_mne_data.h>
@@ -186,10 +189,10 @@ namespace
  *
  * @return One list of vertices per source of the hemisphere.
  */
-std::vector<Eigen::VectorXi> sourceVertices(const MNESourceSpaces& src, int hemi)
+std::vector<Eigen::VectorXi> sourceVertices(const FwdSourceSpaces& src, int hemi)
 {
     std::vector<Eigen::VectorXi> vertices;
-    const MNEHemisphere* hemisphere = hemi < src.size() ? src.hemisphereAt(hemi) : nullptr;
+    const FwdHemisphere* hemisphere = hemi < src.size() ? src.hemisphereAt(hemi) : nullptr;
     if (!hemisphere) {
         return vertices;
     }
@@ -287,12 +290,12 @@ Eigen::VectorXf spreadOverSurface(const FsSurface& surface, const std::vector<Ei
  *
  * @return The name, e.g. "lh G_temp_sup-Lateral" or "rh vertex 1234".
  */
-std::string sourceName(const MNESourceSpaces& src, Eigen::Index source)
+std::string sourceName(const FwdSourceSpaces& src, Eigen::Index source)
 {
     const Eigen::Index nLh = src.size() > 0 ? src[0].vertno.size() : 0;
     const int hemi = source < nLh ? 0 : 1;
     const Eigen::Index k = source - (hemi == 0 ? 0 : nLh);
-    const MNEHemisphere* hemisphere = hemi < src.size() ? src.hemisphereAt(hemi) : nullptr;
+    const FwdHemisphere* hemisphere = hemi < src.size() ? src.hemisphereAt(hemi) : nullptr;
     if (!hemisphere || k >= hemisphere->vertno.size()) {
         return std::format("source {}", source);
     }
@@ -316,7 +319,7 @@ std::string sourceName(const MNESourceSpaces& src, Eigen::Index source)
  *
  * @return Whether the figures were written.
  */
-bool writeSourceEstimateFigures(const InvSourceEstimate& stc, const MNESourceSpaces& src, FsSurfaceSet& surfaces, const std::string& method, const std::string& what)
+bool writeSourceEstimateFigures(const InvSourceEstimate& stc, const FwdSourceSpaces& src, FsSurfaceSet& surfaces, const std::string& method, const std::string& what)
 {
     if (stc.data.size() == 0 || stc.times.size() != stc.data.cols() || src.size() == 0) {
         return false;

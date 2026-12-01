@@ -15,6 +15,7 @@ set(MNE_LIBS_REQUIRED
     mne_io
     mne_inv
     mne_mne
+    mne_fwd
     mne_base
     mne_math
 )

@@ -1995,7 +1995,7 @@ void TestVizQtBrainview::brainTreeModel_extended()
 
     // addSourceSpace with empty source spaces
     {
-        mne::MNESourceSpaces srcSpace;
+        mne::FwdSourceSpaces srcSpace;
         model.addSourceSpace(srcSpace);
     }
 

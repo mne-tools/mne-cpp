@@ -115,7 +115,7 @@ ok &= expect(written && clustered.isClustered() && clusters.numClust() == cluste
 
 Average a raw recording and localize dipole pairs with Powell RAP-MUSIC on a parcellation-clustered forward solution.
 
-````cpp title="src/examples/ex_clustered_inverse_pwl_rap_music_raw/main.cpp, line 211"
+````cpp title="src/examples/ex_clustered_inverse_pwl_rap_music_raw/main.cpp, line 214"
     const MNEClusterInfo& clusters = hemisphere->cluster_info;
     const auto index = static_cast<std::size_t>(k);
     const char* hemiName = located.hemi == 0 ? "lh" : "rh";
@@ -136,7 +136,7 @@ Average a raw recording and localize dipole pairs with Powell RAP-MUSIC on a par
 
 Average a raw recording and localize dipole pairs with RAP-MUSIC on a parcellation-clustered forward solution.
 
-````cpp title="src/examples/ex_clustered_inverse_rap_music_raw/main.cpp, line 208"
+````cpp title="src/examples/ex_clustered_inverse_rap_music_raw/main.cpp, line 211"
     const MNEClusterInfo& clusters = hemisphere->cluster_info;
     const auto index = static_cast<std::size_t>(k);
     const char* hemiName = located.hemi == 0 ? "lh" : "rh";

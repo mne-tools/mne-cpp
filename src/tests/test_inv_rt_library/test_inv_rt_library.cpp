@@ -32,7 +32,7 @@
 #include <mne/io/fiff/fiff_cov_io.h>
 #include <mne/fwd/fwd_solution.h>
 #include <mne/inv/inv_operator.h>
-#include <mne/mne/mne_source_spaces.h>
+#include <mne/fwd/fwd_source_spaces.h>
 
 #include <mne/inv/dipole_fit/inv_dipole_fit_settings.h>
 #include <mne/inv/dipole_fit/inv_ecd.h>
@@ -256,7 +256,7 @@ void TestInvRtLibrary::rapMusic_defaultCtorAndBasics()
     QVERIFY(QString(name).contains("RAP"));
 
     rap.setStcAttr(100, 0.5f);
-    const MNESourceSpaces& src = rap.getSourceSpace();
+    const FwdSourceSpaces& src = rap.getSourceSpace();
     Q_UNUSED(src);
 }
 

@@ -22,6 +22,9 @@
 #include <mne/fwd/compute_fwd/compute_fwd.h>
 #include <mne/fwd/fwd_solution.h>
 #include <mne/mne/mne.h>
+#include <mne/fwd/fwd_hemisphere.h>
+#include <mne/fwd/fwd_source_space.h>
+#include <mne/fwd/fwd_source_spaces.h>
 #include <mne/io/io.h>
 #include <mne/core/channel_name.h>
 #include <mne/core/info.h>
@@ -175,8 +178,8 @@ void TestMneForwardSolution::computeForward()
     }
 
     QVERIFY(m_pFwdMEGEEGRead->mri_head_t == m_pFwdMEGEEGRef->mri_head_t);
-    // Note: Full src (MNESourceSpaces) deep comparison skipped here because
-    // MNEHemisphere::operator== calls isApprox on large geometry matrices which
+    // Note: Full src (FwdSourceSpaces) deep comparison skipped here because
+    // FwdHemisphere::operator== calls isApprox on large geometry matrices which
     // can crash with Eigen 5. Source positions and normals are verified below.
     QVERIFY(m_pFwdMEGEEGRead->source_rr.isApprox(m_pFwdMEGEEGRef->source_rr, 1e-4f));
     QVERIFY(m_pFwdMEGEEGRead->source_nn.isApprox(m_pFwdMEGEEGRef->source_nn, 1e-4f));

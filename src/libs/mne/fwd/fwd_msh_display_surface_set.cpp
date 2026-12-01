@@ -28,9 +28,9 @@
 #include <mne/base/string_utils.h>
 
 #include "fwd_msh_display_surface.h"
-#include <mne/mne/mne_surface.h>
+#include "fwd_surface.h"
 #include "fwd_surface_patch.h"
-#include <mne/mne/mne_source_space.h>
+#include "fwd_source_space.h"
 #include "fwd_msh_light_set.h"
 #include "fwd_msh_light.h"
 #include "fwd_msh_eyes.h"
@@ -136,18 +136,18 @@ std::unique_ptr<FwdMshDisplaySurfaceSet> FwdMshDisplaySurfaceSet::load(const std
     const std::filesystem::path pathRhCurv = surfDir / "rh.curv";
 
     mne::Log::info("Loading surface {} ...\n", mne::utf8_from_path(pathLh));
-    auto left = MNESourceSpace::load_surface(pathLh, pathLhCurv);
+    auto left = FwdSourceSpace::load_surface(pathLh, pathLhCurv);
     if (!left) {
-        left = MNESourceSpace::load_surface(pathLh, {});
+        left = FwdSourceSpace::load_surface(pathLh, {});
         if (!left)
             return nullptr;
         left->add_uniform_curv();
     }
 
     mne::Log::info("Loading surface {} ...\n", mne::utf8_from_path(pathRh));
-    auto right = MNESourceSpace::load_surface(pathRh, pathRhCurv);
+    auto right = FwdSourceSpace::load_surface(pathRh, pathRhCurv);
     if (!right) {
-        right = MNESourceSpace::load_surface(pathRh, {});
+        right = FwdSourceSpace::load_surface(pathRh, {});
         if (!right)
             return nullptr;
         right->add_uniform_curv();
@@ -165,7 +165,7 @@ std::unique_ptr<FwdMshDisplaySurfaceSet> FwdMshDisplaySurfaceSet::load(const std
 
     auto* pThis = result->surfs[0].get();
     pThis->filename = utf8_from_path(pathLh);
-    static_cast<MNESurfaceOrVolume&>(*pThis) = std::move(static_cast<MNESurfaceOrVolume&>(*left));
+    static_cast<FwdSurfaceOrVolume&>(*pThis) = std::move(static_cast<FwdSurfaceOrVolume&>(*left));
     pThis->id = SURF_LEFT_HEMI;
     pThis->subj = subject_id;
     pThis->surf_name = surf;
@@ -176,7 +176,7 @@ std::unique_ptr<FwdMshDisplaySurfaceSet> FwdMshDisplaySurfaceSet::load(const std
 
     pThis = result->surfs[1].get();
     pThis->filename = utf8_from_path(pathRh);
-    static_cast<MNESurfaceOrVolume&>(*pThis) = std::move(static_cast<MNESurfaceOrVolume&>(*right));
+    static_cast<FwdSurfaceOrVolume&>(*pThis) = std::move(static_cast<FwdSurfaceOrVolume&>(*right));
     pThis->id = SURF_RIGHT_HEMI;
     pThis->subj = subject_id;
     pThis->surf_name = surf;
@@ -201,7 +201,7 @@ int FwdMshDisplaySurfaceSet::add_bem_surface(const std::filesystem::path& filepa
 {
     mne::Log::info("Loading BEM surface {} (id = {}) from {} ...\n", bemname, kind, mne::utf8_from_path(filepath));
 
-    std::unique_ptr<MNESurface> surf(MNESurface::read_bem_surface2(filepath, kind, full_geom));
+    std::unique_ptr<FwdSurface> surf(FwdSurface::read_bem_surface2(filepath, kind, full_geom));
     if (!surf)
         return -1;
 
@@ -217,7 +217,7 @@ int FwdMshDisplaySurfaceSet::add_bem_surface(const std::filesystem::path& filepa
     auto newSurf = std::make_unique<FwdMshDisplaySurface>();
     newSurf->filename = utf8_from_path(filepath);
     //newSurf->time_loaded = time(nullptr); //Comment out due to unknown timestamp function ToDo
-    static_cast<MNESurfaceOrVolume&>(*newSurf) = std::move(static_cast<MNESurfaceOrVolume&>(*surf));
+    static_cast<FwdSurfaceOrVolume&>(*newSurf) = std::move(static_cast<FwdSurfaceOrVolume&>(*surf));
     newSurf->id = kind;
     newSurf->surf_name = bemname;
 

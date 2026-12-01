@@ -29,7 +29,7 @@
 #include <mne/fwd/fwd_bem.h>
 #include <mne/fwd/fwd_solution.h>
 #include <mne/mne/mne_morph_map.h>
-#include <mne/mne/mne_source_spaces.h>
+#include <mne/fwd/fwd_source_spaces.h>
 
 //=============================================================================================================
 // QT INCLUDES
@@ -328,13 +328,13 @@ void TestToolForwardSurface::testVolumeSourceSpace()
     const QString out = m_tempDir.filePath("vol-src.fif");
     QCOMPARE(run("mne_volume_source_space", {"--bem", dataFile("vol_bem.fif"), "--grid", "20", "--mindist", "5", "--exclude", "11", "--out", out}), 0);
 
-    auto made = mne::MNESourceSpaces::read(fsPath(out), false);
+    auto made = mne::FwdSourceSpaces::read(fsPath(out), false);
     QVERIFY2(made.has_value(), qPrintable(m_sLastOutput));
-    auto reference = mne::MNESourceSpaces::read(fsPath(dataFile("vol-src-reference.fif")), false);
+    auto reference = mne::FwdSourceSpaces::read(fsPath(dataFile("vol-src-reference.fif")), false);
     QVERIFY(reference.has_value());
     QCOMPARE(made->size(), 1);
-    const mne::MNESourceSpace& sp = (*made)[0];
-    const mne::MNESourceSpace& ref = (*reference)[0];
+    const mne::FwdSourceSpace& sp = (*made)[0];
+    const mne::FwdSourceSpace& ref = (*reference)[0];
     QCOMPARE(sp.np, ref.np);
     QCOMPARE(sp.nuse, ref.nuse);
     QVERIFY(sp.vertno == ref.vertno);

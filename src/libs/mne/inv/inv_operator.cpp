@@ -968,7 +968,7 @@ Expected<InvOperator> InvOperator::read(const std::filesystem::path& path)
     //
     //   Read the source spaces
     //
-    auto sourceSpaces = MNESourceSpaces::read(t_pStream, false);
+    auto sourceSpaces = FwdSourceSpaces::read(t_pStream, false);
     if (!sourceSpaces) {
         return std::unexpected(sourceSpaces.error());
     }

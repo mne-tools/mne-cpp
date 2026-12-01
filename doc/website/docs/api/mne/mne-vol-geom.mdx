@@ -15,7 +15,7 @@ sidebar_position: 57
 class mne::MNEVolGeom
 ```
 
-Implements the MNE Volume Geometry description (Replaces *mneVolGeom,mneVolGeomRec; struct of MNE-C `mne_types.h`).
+Implements the MNE Volume Geometry description (Replaces *mneVolGeom,mneVolGeomRec; struct of MNE-C mne_types.h).
 
 MRI data volume geometry information like FreeSurfer keeps it
 
@@ -37,13 +37,13 @@ Destroys the MNE Volume Geometry Refactored: mne_free_vol_geom (mne_mgh_mri_io.c
 
 ## Example
 
-No example of its own: FreeSurfer volume geometry header decoded from MGH tags by the surface reader; a field of MNESurfaceOrVolume, not built by callers.
+No example of its own: FreeSurfer volume geometry header decoded from MGH tags by the surface reader; a field of FwdSurfaceOrVolume, not built by callers.
 
 It is exercised by:
 
 ````cpp title="src/examples/ex_mne_api/main.cpp"
 // A FreeSurfer surface with its curvature and the volume geometry from the file footer
-const auto white = MNESourceSpace::load_surface((data + "/subjects/sample/surf/lh.white").toStdU16String(), (data + "/subjects/sample/surf/lh.curv").toStdU16String());
+const auto white = FwdSourceSpace::load_surface((data + "/subjects/sample/surf/lh.white").toStdU16String(), (data + "/subjects/sample/surf/lh.curv").toStdU16String());
 const MNEVolGeom& geometry = *white->vol_geom; // sizes and centre converted to metres
 ````
 

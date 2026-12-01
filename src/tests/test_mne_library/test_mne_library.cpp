@@ -5,10 +5,10 @@
 //=============================================================================================================
 // test_mne_library.cpp — Comprehensive tests for the MNE library
 //
-// Covers: MNESourceSpace, MNESourceSpaces, InvSourceEstimate, FwdBem,
-//         FwdCTFCompDataSet, InvOperator, MNESurfaceOrVolume,
+// Covers: FwdSourceSpace, FwdSourceSpaces, InvSourceEstimate, FwdBem,
+//         FwdCTFCompDataSet, InvOperator, FwdSurfaceOrVolume,
 //         FwdMshDisplaySurface, FwdMshDisplaySurfaceSet, FwdSolution,
-//         FwdNamedMatrix, MNEHemisphere, Epochs, misc types
+//         FwdNamedMatrix, FwdHemisphere, Epochs, misc types
 //=============================================================================================================
 
 #include <QtTest/QtTest>
@@ -40,6 +40,8 @@
 #include <mne/core/digitizer_data.h>
 
 #include <mne/mne/mne.h>
+#include <mne/fwd/fwd_patch_info.h>
+#include <mne/fwd/fwd_proj_data.h>
 #include <mne/fwd/fwd_project_to_surface.h>
 #include <mne/inv/inv_event.h>
 #include <mne/inv/inv_cortical_map.h>
@@ -50,13 +52,13 @@
 #include <mne/channels/layout.h>
 #include <mne/inv/inv_operator.h>
 #include <mne/inv/inv_source_estimate.h>
-#include <mne/mne/mne_source_spaces.h>
-#include <mne/mne/mne_source_space.h>
+#include <mne/fwd/fwd_source_spaces.h>
+#include <mne/fwd/fwd_source_space.h>
 #include <mne/fwd/fwd_solution.h>
 #include <mne/fwd/fwd_bem.h>
 #include <mne/fwd/fwd_bem_surface.h>
-#include <mne/mne/mne_surface_or_volume.h>
-#include <mne/mne/mne_surface.h>
+#include <mne/fwd/fwd_surface_or_volume.h>
+#include <mne/fwd/fwd_surface.h>
 #include <mne/mne/mne_triangle.h>
 #include <mne/fwd/fwd_msh_display_surface.h>
 #include <mne/fwd/fwd_msh_display_surface_set.h>
@@ -64,7 +66,7 @@
 #include <mne/fwd/fwd_ctf_comp_data.h>
 #include <mne/fwd/fwd_named_matrix.h>
 #include <mne/core/epochs.h>
-#include <mne/mne/mne_hemisphere.h>
+#include <mne/fwd/fwd_hemisphere.h>
 #include <mne/mne/mne_cluster_info.h>
 #include <mne/mne/mne_vol_geom.h>
 #include <mne/fwd/fwd_msh_color_scale_def.h>
@@ -123,9 +125,9 @@ private:
         return m_sDataPath + "/MEG/sample/all-trans.fif";
     }
 
-    bool readSourceSpaces(const QString& path, MNESourceSpaces& out)
+    bool readSourceSpaces(const QString& path, FwdSourceSpaces& out)
     {
-        auto read = MNESourceSpaces::read(path.toStdU16String(), false);
+        auto read = FwdSourceSpaces::read(path.toStdU16String(), false);
         if (read) {
             out = std::move(*read);
         }
@@ -136,7 +138,7 @@ private slots:
     void initTestCase();
     void cleanupTestCase();
 
-    // ── MNESourceSpace ──
+    // ── FwdSourceSpace ──
     void sourceSpace_createAndBasicOps();
     void sourceSpace_readFromFile();
     void sourceSpace_cloneAndMethods();
@@ -144,7 +146,7 @@ private slots:
     void sourceSpace_rearrange();
     void sourceSpace_addPatchStats();
 
-    // ── MNESourceSpaces ──
+    // ── FwdSourceSpaces ──
     void sourceSpaces_getVertno();
     void sourceSpaces_clearAndAccess();
     void sourceSpaces_readWithGeometry();
@@ -182,7 +184,7 @@ private slots:
     void inverseOp_basicGetters();
     void inverseOp_readFullFile();
 
-    // ── MNESurfaceOrVolume ──
+    // ── FwdSurfaceOrVolume ──
     void surfOrVol_solidAngle();
     void surfOrVol_computeCm();
     void surfOrVol_nearestData();
@@ -247,7 +249,7 @@ private slots:
     void misc_epochDataList();
     void misc_bemRead();
 
-    // ── MNESurface/BEM exercises (from boost) ──
+    // ── FwdSurface/BEM exercises (from boost) ──
     void bemSurface_readSingleLayer();
     void bemSurface_readThreeLayer();
     void bemSurface_sumSolids();
@@ -281,15 +283,15 @@ void TestMneLibrary::cleanupTestCase()
 }
 
 //=============================================================================================================
-// MNESourceSpace
+// FwdSourceSpace
 //=============================================================================================================
 
 void TestMneLibrary::sourceSpace_createAndBasicOps()
 {
-    MNESourceSpace ss0;
+    FwdSourceSpace ss0;
     QCOMPARE(ss0.np, 0);
 
-    auto ss1 = MNESourceSpace::create_source_space(100);
+    auto ss1 = FwdSourceSpace::create_source_space(100);
     QVERIFY(ss1 != nullptr);
     QCOMPARE(ss1->np, 100);
 
@@ -315,8 +317,8 @@ void TestMneLibrary::sourceSpace_readFromFile()
     if (!QFile::exists(path))
         QSKIP("Source space file not found");
 
-    std::vector<std::unique_ptr<MNESourceSpace>> spaces;
-    int res = MNESourceSpace::read_source_spaces(path.toStdU16String(), spaces);
+    std::vector<std::unique_ptr<FwdSourceSpace>> spaces;
+    int res = FwdSourceSpace::read_source_spaces(path.toStdU16String(), spaces);
     Q_UNUSED(res);
     QVERIFY(spaces.size() >= 1);
 
@@ -330,7 +332,7 @@ void TestMneLibrary::sourceSpace_readFromFile()
 
 void TestMneLibrary::sourceSpace_cloneAndMethods()
 {
-    auto ss = MNESourceSpace::create_source_space(50);
+    auto ss = FwdSourceSpace::create_source_space(50);
     QVERIFY(ss != nullptr);
 
     ss->rr = Eigen::MatrixXf::Random(50, 3).eval();
@@ -355,7 +357,7 @@ void TestMneLibrary::sourceSpace_transform()
 {
     if (!hasData())
         QSKIP("No test data");
-    MNESourceSpaces srcSpaces;
+    FwdSourceSpaces srcSpaces;
     if (!readSourceSpaces(srcPath(), srcSpaces))
         QSKIP("Could not read source spaces");
 
@@ -374,7 +376,7 @@ void TestMneLibrary::sourceSpace_rearrange()
 {
     if (!hasData())
         QSKIP("No test data");
-    MNESourceSpaces srcSpaces;
+    FwdSourceSpaces srcSpaces;
     if (!readSourceSpaces(srcPath(), srcSpaces))
         QSKIP("Could not read source spaces");
 
@@ -386,7 +388,7 @@ void TestMneLibrary::sourceSpace_addPatchStats()
 {
     if (!hasData())
         QSKIP("No test data");
-    MNESourceSpaces srcSpaces;
+    FwdSourceSpaces srcSpaces;
     if (!readSourceSpaces(srcPath(), srcSpaces))
         QSKIP("Could not read source spaces");
 
@@ -395,14 +397,14 @@ void TestMneLibrary::sourceSpace_addPatchStats()
 }
 
 //=============================================================================================================
-// MNESourceSpaces
+// FwdSourceSpaces
 //=============================================================================================================
 
 void TestMneLibrary::sourceSpaces_getVertno()
 {
     if (!hasData())
         QSKIP("No test data");
-    MNESourceSpaces srcSpaces;
+    FwdSourceSpaces srcSpaces;
     if (!readSourceSpaces(srcPath(), srcSpaces))
         QSKIP("Could not read source spaces");
 
@@ -416,23 +418,23 @@ void TestMneLibrary::sourceSpaces_clearAndAccess()
 {
     if (!hasData())
         QSKIP("No test data");
-    MNESourceSpaces srcSpaces;
+    FwdSourceSpaces srcSpaces;
     if (!readSourceSpaces(srcPath(), srcSpaces))
         QSKIP("Could not read source spaces");
 
-    MNESourceSpace& lh = srcSpaces[0];
+    FwdSourceSpace& lh = srcSpaces[0];
     QVERIFY(lh.np > 0);
-    MNESourceSpace& lhByName = srcSpaces["lh"];
+    FwdSourceSpace& lhByName = srcSpaces["lh"];
     Q_UNUSED(lhByName);
-    MNESourceSpace& rhByName = srcSpaces["rh"];
+    FwdSourceSpace& rhByName = srcSpaces["rh"];
     Q_UNUSED(rhByName);
 
-    MNEHemisphere* hemi0 = srcSpaces.hemisphereAt(0);
+    FwdHemisphere* hemi0 = srcSpaces.hemisphereAt(0);
     QVERIFY(hemi0 != nullptr);
-    MNEHemisphere* hemiNull = srcSpaces.hemisphereAt(99);
+    FwdHemisphere* hemiNull = srcSpaces.hemisphereAt(99);
     QVERIFY(hemiNull == nullptr);
 
-    MNESourceSpaces copy(srcSpaces);
+    FwdSourceSpaces copy(srcSpaces);
     copy.clear();
     QCOMPARE(copy.size(), 0);
 }
@@ -442,7 +444,7 @@ void TestMneLibrary::sourceSpaces_readWithGeometry()
     if (!hasData())
         QSKIP("No test data");
 
-    const MNESourceSpaces srcSpaces(srcPath().toStdU16String());
+    const FwdSourceSpaces srcSpaces(srcPath().toStdU16String());
     QVERIFY(srcSpaces.size() >= 2);
     QVERIFY(srcSpaces[0].np > 0);
     QVERIFY(srcSpaces[0].nuse > 0);
@@ -453,7 +455,7 @@ void TestMneLibrary::sourceSpaces_filterAndTransform()
     if (!hasData())
         QSKIP("No test data");
 
-    const MNESourceSpaces srcSpaces(srcPath().toStdU16String());
+    const FwdSourceSpaces srcSpaces(srcPath().toStdU16String());
 
     std::vector<VectorXi> vertno = srcSpaces.get_vertno();
     QVERIFY(vertno.size() >= 2);
@@ -467,14 +469,14 @@ void TestMneLibrary::sourceSpaces_readAddGeom()
     if (!hasData())
         QSKIP("No test data");
 
-    MNESourceSpaces srcSpaces(srcPath().toStdU16String());
+    FwdSourceSpaces srcSpaces(srcPath().toStdU16String());
     QVERIFY(srcSpaces.size() >= 2);
 
-    MNESourceSpace& lh = srcSpaces[0];
+    FwdSourceSpace& lh = srcSpaces[0];
     QVERIFY(lh.np > 0);
     QVERIFY(lh.nuse > 0);
 
-    MNEHemisphere* hemi0 = srcSpaces.hemisphereAt(0);
+    FwdHemisphere* hemi0 = srcSpaces.hemisphereAt(0);
     QVERIFY(hemi0 != nullptr);
 
     std::vector<VectorXi> vertno = srcSpaces.get_vertno();
@@ -489,8 +491,8 @@ void TestMneLibrary::sourceSpaces_geometryMatchesDirectComputation()
     if (!hasData())
         QSKIP("No test data");
 
-    MNESourceSpaces srcSpaces(srcPath().toStdU16String());
-    const MNEHemisphere* hemi = srcSpaces.hemisphereAt(0);
+    FwdSourceSpaces srcSpaces(srcPath().toStdU16String());
+    const FwdHemisphere* hemi = srcSpaces.hemisphereAt(0);
     QVERIFY(hemi != nullptr && hemi->ntri > 0);
 
     // Triangle by triangle, vertex by vertex, as the geometry was computed before it ran in parallel
@@ -534,12 +536,12 @@ void TestMneLibrary::sourceSpaces_geometryMatchesDirectComputation()
 void TestMneLibrary::hemisphere_volumeWithoutTrianglesGetsGeometry()
 {
     // A volume source space has points but no triangles; completing it read past the empty triangle neighbours
-    MNEHemisphere volume;
+    FwdHemisphere volume;
     volume.np = 5;
     volume.ntri = 0;
     volume.nuse_tri = 0;
-    volume.rr = MNESurfaceOrVolume::PointsT::Random(5, 3);
-    volume.itris = MNESurfaceOrVolume::TrianglesT(0, 3);
+    volume.rr = FwdSurfaceOrVolume::PointsT::Random(5, 3);
+    volume.itris = FwdSurfaceOrVolume::TrianglesT(0, 3);
     QVERIFY(volume.complete_source_space_info());
     QCOMPARE(volume.neighbor_tri.size(), std::size_t(5));
     QCOMPARE(volume.neighbor_vert.size(), std::size_t(5));
@@ -557,9 +559,9 @@ void TestMneLibrary::volumeSourceSpace_fromSurfaceWithoutTriangleData()
         QSKIP("No test data");
 
     // A surface assembled from vertices and triangle indices only, as mne_volume_source_space builds it
-    auto bem = MNESurface::read_bem_surface2(bemPath().toStdU16String(), -1, 1);
+    auto bem = FwdSurface::read_bem_surface2(bemPath().toStdU16String(), -1, 1);
     QVERIFY(bem != nullptr);
-    MNESurface surf;
+    FwdSurface surf;
     surf.np = bem->np;
     surf.ntri = bem->ntri;
     surf.rr = bem->rr;
@@ -569,7 +571,7 @@ void TestMneLibrary::volumeSourceSpace_fromSurfaceWithoutTriangleData()
     surf.coord_frame = bem->coord_frame;
     QVERIFY(surf.tris.empty());
 
-    const auto space = MNESourceSpace::make_volume_source_space(surf, 0.02f, 0.0f, 0.005f);
+    const auto space = FwdSourceSpace::make_volume_source_space(surf, 0.02f, 0.0f, 0.005f);
     QVERIFY(space != nullptr);
     QVERIFY(space->nuse > 0);
 }
@@ -581,9 +583,9 @@ void TestMneLibrary::volumeSourceSpace_readKeepsItsType()
     if (!hasData())
         QSKIP("No test data");
 
-    auto bem = MNESurface::read_bem_surface2(bemPath().toStdU16String(), -1, 1);
+    auto bem = FwdSurface::read_bem_surface2(bemPath().toStdU16String(), -1, 1);
     QVERIFY(bem != nullptr);
-    const auto space = MNESourceSpace::make_volume_source_space(*bem, 0.02f, 0.0f, 0.005f);
+    const auto space = FwdSourceSpace::make_volume_source_space(*bem, 0.02f, 0.0f, 0.005f);
     QVERIFY(space != nullptr);
     QCOMPARE(space->type, FIFFV_MNE_SPACE_VOLUME);
 
@@ -597,7 +599,7 @@ void TestMneLibrary::volumeSourceSpace_readKeepsItsType()
         stream->end_block(FIFFB_MNE);
         stream->end_file();
     }
-    auto read = MNESourceSpaces::read(path);
+    auto read = FwdSourceSpaces::read(path);
     QVERIFY(read.has_value());
     QCOMPARE((*read)[0].type, FIFFV_MNE_SPACE_VOLUME);
 }
@@ -611,9 +613,9 @@ void TestMneLibrary::volumeSourceSpace_writesItsParentMriBlock()
 
     // MNE-Python reads a volume source space only with a parent-MRI block holding the voxel and RAS transforms,
     // also when the space was made from a surface alone
-    auto bem = MNESurface::read_bem_surface2(bemPath().toStdU16String(), -1, 1);
+    auto bem = FwdSurface::read_bem_surface2(bemPath().toStdU16String(), -1, 1);
     QVERIFY(bem != nullptr);
-    const auto space = MNESourceSpace::make_volume_source_space(*bem, 0.02f, 0.0f, 0.005f);
+    const auto space = FwdSourceSpace::make_volume_source_space(*bem, 0.02f, 0.0f, 0.005f);
     QVERIFY(space != nullptr);
 
     QTemporaryDir dir;
@@ -655,10 +657,10 @@ void TestMneLibrary::hemisphere_copyComparesEqual()
         QSKIP("No test data");
 
     // The source space has patch statistics, so its sparse distance matrix is np x np
-    MNESourceSpaces srcSpaces(srcPath().toStdU16String());
-    const MNEHemisphere original(*srcSpaces.hemisphereAt(0));
+    FwdSourceSpaces srcSpaces(srcPath().toStdU16String());
+    const FwdHemisphere original(*srcSpaces.hemisphereAt(0));
     QVERIFY(original.dist.eigen().rows() == original.np);
-    QVERIFY(MNEHemisphere(original) == original);
+    QVERIFY(FwdHemisphere(original) == original);
 }
 
 //=============================================================================================================
@@ -668,13 +670,13 @@ void TestMneLibrary::hemisphere_moveKeepsEverything()
     if (!hasData())
         QSKIP("No test data");
 
-    MNESourceSpaces srcSpaces(srcPath().toStdU16String());
-    const MNEHemisphere original(*srcSpaces.hemisphereAt(0));
-    MNEHemisphere source(original);
-    const MNEHemisphere moved(std::move(source));
+    FwdSourceSpaces srcSpaces(srcPath().toStdU16String());
+    const FwdHemisphere original(*srcSpaces.hemisphereAt(0));
+    FwdHemisphere source(original);
+    const FwdHemisphere moved(std::move(source));
     QVERIFY(moved == original);
-    MNEHemisphere assigned;
-    MNEHemisphere again(original);
+    FwdHemisphere assigned;
+    FwdHemisphere again(original);
     assigned = std::move(again);
     QVERIFY(assigned == original);
 }
@@ -976,7 +978,7 @@ void TestMneLibrary::inverseOp_readFullFile()
 }
 
 //=============================================================================================================
-// MNESurfaceOrVolume
+// FwdSurfaceOrVolume
 //=============================================================================================================
 
 void TestMneLibrary::surfOrVol_solidAngle()
@@ -991,11 +993,11 @@ void TestMneLibrary::surfOrVol_solidAngle()
     tri.area = 0.5f;
 
     Vector3f from(0.1f, 0.1f, 1.0f);
-    double omega = MNESurfaceOrVolume::solid_angle(from, tri);
+    double omega = FwdSurfaceOrVolume::solid_angle(from, tri);
     QVERIFY(omega != 0.0 && std::isfinite(omega));
 
     Vector3f from2(0.1f, 0.1f, -1.0f);
-    double omega2 = MNESurfaceOrVolume::solid_angle(from2, tri);
+    double omega2 = FwdSurfaceOrVolume::solid_angle(from2, tri);
     QVERIFY(omega * omega2 < 0.0);
 }
 
@@ -1004,7 +1006,7 @@ void TestMneLibrary::surfOrVol_computeCm()
     MatrixXf rr(4, 3);
     rr << 1, 0, 0, -1, 0, 0, 0, 1, 0, 0, -1, 0;
     float cm[3];
-    MNESurfaceOrVolume::compute_cm(rr, 4, cm);
+    FwdSurfaceOrVolume::compute_cm(rr, 4, cm);
     QVERIFY(std::abs(cm[0]) < 1e-6f);
     QVERIFY(std::abs(cm[1]) < 1e-6f);
     QVERIFY(std::abs(cm[2]) < 1e-6f);
@@ -1012,7 +1014,7 @@ void TestMneLibrary::surfOrVol_computeCm()
 
 void TestMneLibrary::surfOrVol_nearestData()
 {
-    MNESurfaceOrVolume sov;
+    FwdSurfaceOrVolume sov;
     VectorXi idx = VectorXi::LinSpaced(10, 0, 9);
     VectorXd dist = VectorXd::Constant(10, 0.05);
     sov.setNearestData(idx, dist);
@@ -1022,7 +1024,7 @@ void TestMneLibrary::surfOrVol_nearestData()
 
 void TestMneLibrary::surfOrVol_addUniformCurv()
 {
-    MNESurfaceOrVolume sov;
+    FwdSurfaceOrVolume sov;
     sov.np = 5;
     sov.add_uniform_curv();
     QVERIFY(sov.curv.size() > 0);
@@ -1032,14 +1034,14 @@ void TestMneLibrary::surfOrVol_realBemMethods()
 {
     if (!hasData())
         QSKIP("No test data");
-    auto surf = MNESurface::read_bem_surface2(bemPath().toStdU16String(), -1, 1);
+    auto surf = FwdSurface::read_bem_surface2(bemPath().toStdU16String(), -1, 1);
     QVERIFY(surf != nullptr);
 
     float cm[3];
-    MNESurfaceOrVolume::compute_cm(surf->rr, surf->np, cm);
+    FwdSurfaceOrVolume::compute_cm(surf->rr, surf->np, cm);
     QVERIFY(qAbs(cm[0]) < 0.2f && qAbs(cm[1]) < 0.2f && qAbs(cm[2]) < 0.2f);
 
-    MNESurfaceOrVolume::PointsT query(1, 3);
+    FwdSurfaceOrVolume::PointsT query(1, 3);
     query << cm[0], cm[1], cm[2];
     VectorXi nearest_tri = VectorXi::Constant(1, -1);
     VectorXf dist = VectorXf::Zero(1);
@@ -1212,11 +1214,11 @@ void TestMneLibrary::displaySurf_alignment()
 {
     if (!hasData())
         QSKIP("No test data");
-    auto surf = MNESurface::read_bem_surface2(bemPath().toStdU16String(), -1, 1);
+    auto surf = FwdSurface::read_bem_surface2(bemPath().toStdU16String(), -1, 1);
     QVERIFY(surf != nullptr);
 
     auto dispSurf = std::make_unique<FwdMshDisplaySurface>();
-    static_cast<MNESurfaceOrVolume&>(*dispSurf) = std::move(static_cast<MNESurfaceOrVolume&>(*surf));
+    static_cast<FwdSurfaceOrVolume&>(*dispSurf) = std::move(static_cast<FwdSurfaceOrVolume&>(*surf));
     QVERIFY(dispSurf->np > 0);
 
     DigitizerData headDig;
@@ -1655,10 +1657,10 @@ void TestMneLibrary::volumeSourceSpace_create()
 {
     if (!hasData())
         QSKIP("No test data");
-    auto surf = MNESurface::read_bem_surface2(bemPath().toStdU16String(), -1, 1);
+    auto surf = FwdSurface::read_bem_surface2(bemPath().toStdU16String(), -1, 1);
     QVERIFY(surf != nullptr);
 
-    auto vol = MNESourceSpace::make_volume_source_space(*surf, 0.020f, 0.0f, 0.005f);
+    auto vol = FwdSourceSpace::make_volume_source_space(*surf, 0.020f, 0.0f, 0.005f);
     QVERIFY(vol != nullptr);
     QVERIFY(vol->np > 0);
 }
@@ -1813,7 +1815,7 @@ void TestMneLibrary::eventList_fifRoundTrip()
 
 void TestMneLibrary::misc_hemisphere()
 {
-    MNEHemisphere hemi;
+    FwdHemisphere hemi;
     QCOMPARE(hemi.np, -1);
     hemi.np = 5;
     hemi.rr = MatrixX3f::Random(5, 3);
@@ -1909,7 +1911,7 @@ void TestMneLibrary::misc_bemRead()
 }
 
 //=============================================================================================================
-// MNESurface / BEM exercises (from boost)
+// FwdSurface / BEM exercises (from boost)
 //=============================================================================================================
 
 void TestMneLibrary::bemSurface_readSingleLayer()
@@ -1917,7 +1919,7 @@ void TestMneLibrary::bemSurface_readSingleLayer()
     if (!hasData())
         QSKIP("No test data");
     float sigma = 0.0f;
-    auto surf = MNESurface::read_bem_surface(bemPath().toStdU16String(), -1, true, sigma);
+    auto surf = FwdSurface::read_bem_surface(bemPath().toStdU16String(), -1, true, sigma);
     QVERIFY(surf != nullptr);
     QVERIFY(surf->np > 0);
     QVERIFY(surf->ntri > 0);
@@ -1935,7 +1937,7 @@ void TestMneLibrary::bemSurface_readThreeLayer()
         QSKIP("Three-layer BEM file not available");
     }
     float sigma = 0.0f;
-    auto surf = MNESurface::read_bem_surface(bem3File.toStdU16String(), 1, true, sigma);
+    auto surf = FwdSurface::read_bem_surface(bem3File.toStdU16String(), 1, true, sigma);
     QVERIFY(surf != nullptr);
     QVERIFY(surf->np > 0);
     Log::debug("Three-layer BEM brain: {} verts", surf->np);
@@ -1945,7 +1947,7 @@ void TestMneLibrary::bemSurface_sumSolids()
 {
     if (!hasData())
         QSKIP("No test data");
-    auto surf = MNESurface::read_bem_surface(bemPath().toStdU16String(), -1, true);
+    auto surf = FwdSurface::read_bem_surface(bemPath().toStdU16String(), -1, true);
     QVERIFY(surf != nullptr);
     Vector3f inside(surf->cm[0], surf->cm[1], surf->cm[2]);
     double total = surf->sum_solids(inside);
@@ -1957,7 +1959,7 @@ void TestMneLibrary::bemSurface_triangleCoords()
 {
     if (!hasData())
         QSKIP("No test data");
-    auto surf = MNESurface::read_bem_surface(bemPath().toStdU16String(), -1, true);
+    auto surf = FwdSurface::read_bem_surface(bemPath().toStdU16String(), -1, true);
     QVERIFY(surf != nullptr && surf->ntri > 0);
     int v0 = surf->itris(0, 0);
     Vector3f r(surf->rr(v0, 0), surf->rr(v0, 1), surf->rr(v0, 2));
@@ -1970,7 +1972,7 @@ void TestMneLibrary::bemSurface_nearestTrianglePoint()
 {
     if (!hasData())
         QSKIP("No test data");
-    auto surf = MNESurface::read_bem_surface(bemPath().toStdU16String(), -1, true);
+    auto surf = FwdSurface::read_bem_surface(bemPath().toStdU16String(), -1, true);
     QVERIFY(surf != nullptr);
     int v0 = surf->itris(0, 0);
     Vector3f r(surf->rr(v0, 0) + 0.001f, surf->rr(v0, 1), surf->rr(v0, 2));
@@ -1984,7 +1986,7 @@ void TestMneLibrary::bemSurface_projectToTriangle()
 {
     if (!hasData())
         QSKIP("No test data");
-    auto surf = MNESurface::read_bem_surface(bemPath().toStdU16String(), -1, true);
+    auto surf = FwdSurface::read_bem_surface(bemPath().toStdU16String(), -1, true);
     QVERIFY(surf != nullptr);
     Vector3f projected = surf->project_to_triangle(0, 0.3f, 0.3f);
     QVERIFY(std::isfinite(projected(0)));
@@ -1994,7 +1996,7 @@ void TestMneLibrary::bemSurface_projectToSurface()
 {
     if (!hasData())
         QSKIP("No test data");
-    auto surf = MNESurface::read_bem_surface(bemPath().toStdU16String(), -1, true);
+    auto surf = FwdSurface::read_bem_surface(bemPath().toStdU16String(), -1, true);
     QVERIFY(surf != nullptr);
     Vector3f r(surf->cm[0] + 0.01f, surf->cm[1], surf->cm[2]);
     float dist = 0.0f;
@@ -2007,7 +2009,7 @@ void TestMneLibrary::bemSurface_geometryInfo()
 {
     if (!hasData())
         QSKIP("No test data");
-    auto surf = MNESurface::read_bem_surface(bemPath().toStdU16String(), -1, true);
+    auto surf = FwdSurface::read_bem_surface(bemPath().toStdU16String(), -1, true);
     QVERIFY(surf != nullptr);
     QVERIFY(surf->ntri > 0 && surf->np > 0);
     QVERIFY(surf->tris.size() == static_cast<size_t>(surf->ntri));

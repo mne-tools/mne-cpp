@@ -30,7 +30,7 @@ target_link_libraries(${PROJECT_NAME} PRIVATE
 target_compile_definitions(${PROJECT_NAME} PRIVATE
     MNE_CTF_FILE="${CMAKE_CURRENT_SOURCE_DIR}/../../tests/test_fwd_ctf_comp_python/data/ctf_grade3_raw.fif"
     MNE_SSS_FILE="${CMAKE_CURRENT_SOURCE_DIR}/../../tests/test_fiff_raw_formats_python/data/raw_sss_raw.fif"
-    MNE_MORPH_SUBJECTS_DIR="${CMAKE_CURRENT_SOURCE_DIR}/../../tests/test_mne_source_space_ops_python/data/morph-subjects")
+    MNE_MORPH_SUBJECTS_DIR="${CMAKE_CURRENT_SOURCE_DIR}/../../tests/test_fwd_source_space_ops_python/data/morph-subjects")
 
 if(NOT BUILD_SHARED_LIBS)
     target_compile_definitions(${PROJECT_NAME} PRIVATE STATICBUILD)

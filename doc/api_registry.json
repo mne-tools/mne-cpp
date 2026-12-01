@@ -1350,9 +1350,9 @@
       "python_url": null
     },
     {
-      "name": "MNESourceSpace",
-      "module": "mne",
-      "header": "mne/mne_source_space.h",
+      "name": "FwdSourceSpace",
+      "module": "fwd",
+      "header": "fwd/fwd_source_space.h",
       "origin": "mne-c",
       "mne_c_tool": "mne_make_source_space",
       "mne_python": "mne.SourceSpaces",
@@ -1361,7 +1361,7 @@
       "example": "ex_mne_api",
       "status": "done",
       "documented": true,
-      "sidebar_position": 3,
+      "sidebar_position": 33,
       "guide": null,
       "python_equiv": "mne.SourceSpaces",
       "python_url": null,
@@ -5615,9 +5615,9 @@
       "python_url": null
     },
     {
-      "name": "FilterThreadArg",
-      "module": "mne",
-      "header": "mne/filter_thread_arg.h",
+      "name": "FwdFilterThreadArg",
+      "module": "fwd",
+      "header": "fwd/fwd_filter_thread_arg.h",
       "origin": "mne-c",
       "mne_c_tool": null,
       "mne_python": null,
@@ -5625,10 +5625,10 @@
       "test": null,
       "example": null,
       "example_exempt": true,
-      "example_exempt_reason": "Per-thread work item of the parallel source-space filter inside MNESourceSpace::filter_source_space; built and consumed only there, never by callers.",
+      "example_exempt_reason": "Per-thread work item of the parallel source-space filter inside FwdSourceSpace::filter_source_space; built and consumed only there, never by callers.",
       "status": "documented",
       "documented": true,
-      "sidebar_position": 6,
+      "sidebar_position": 34,
       "guide": null,
       "python_equiv": null,
       "python_url": null,
@@ -5901,9 +5901,9 @@
       "python_url": null
     },
     {
-      "name": "MNEHemisphere",
-      "module": "mne",
-      "header": "mne/mne_hemisphere.h",
+      "name": "FwdHemisphere",
+      "module": "fwd",
+      "header": "fwd/fwd_hemisphere.h",
       "origin": "mne-c",
       "mne_c_tool": null,
       "mne_python": null,
@@ -5919,7 +5919,7 @@
       ],
       "status": "documented",
       "documented": true,
-      "sidebar_position": 23,
+      "sidebar_position": 35,
       "guide": null,
       "python_equiv": null,
       "python_url": null
@@ -5983,7 +5983,7 @@
       "test": null,
       "example": null,
       "example_exempt": true,
-      "example_exempt_reason": "Raw FreeSurfer MGH tag record kept by the surface reader inside MNESourceSpace; never constructed by callers.",
+      "example_exempt_reason": "Raw FreeSurfer MGH tag record kept by the surface reader inside FwdSourceSpace; never constructed by callers.",
       "status": "documented",
       "documented": true,
       "sidebar_position": 28,
@@ -6005,7 +6005,7 @@
       "test": null,
       "example": null,
       "example_exempt": true,
-      "example_exempt_reason": "Container of MNEMghTag records filled by the surface reader inside MNESourceSpace; never constructed by callers.",
+      "example_exempt_reason": "Container of MNEMghTag records filled by the surface reader inside FwdSourceSpace; never constructed by callers.",
       "status": "documented",
       "documented": true,
       "sidebar_position": 29,
@@ -6245,9 +6245,9 @@
       ]
     },
     {
-      "name": "MNENearest",
-      "module": "mne",
-      "header": "mne/mne_nearest.h",
+      "name": "FwdNearest",
+      "module": "fwd",
+      "header": "fwd/fwd_nearest.h",
       "origin": "mne-c",
       "mne_c_tool": null,
       "mne_python": null,
@@ -6255,10 +6255,10 @@
       "test": null,
       "example": null,
       "example_exempt": true,
-      "example_exempt_reason": "Per-vertex nearest-source record stored in MNESurfaceOrVolume::nearest; filled while reading a source space.",
+      "example_exempt_reason": "Per-vertex nearest-source record stored in FwdSurfaceOrVolume::nearest; filled while reading a source space.",
       "status": "documented",
       "documented": true,
-      "sidebar_position": 41,
+      "sidebar_position": 36,
       "guide": null,
       "python_equiv": null,
       "python_url": null,
@@ -6267,9 +6267,9 @@
       ]
     },
     {
-      "name": "MNEPatchInfo",
-      "module": "mne",
-      "header": "mne/mne_patch_info.h",
+      "name": "FwdPatchInfo",
+      "module": "fwd",
+      "header": "fwd/fwd_patch_info.h",
       "origin": "mne-c",
       "mne_c_tool": null,
       "mne_python": null,
@@ -6277,10 +6277,10 @@
       "test": null,
       "example": null,
       "example_exempt": true,
-      "example_exempt_reason": "Patch statistics computed while reading a source space with patches; reached through MNEHemisphere::pinfo.",
+      "example_exempt_reason": "Patch statistics computed while reading a source space with patches; reached through FwdHemisphere::pinfo.",
       "status": "documented",
       "documented": true,
-      "sidebar_position": 42,
+      "sidebar_position": 37,
       "guide": null,
       "python_equiv": null,
       "python_url": null,
@@ -6289,9 +6289,9 @@
       ]
     },
     {
-      "name": "MNEProjData",
-      "module": "mne",
-      "header": "mne/mne_proj_data.h",
+      "name": "FwdProjData",
+      "module": "fwd",
+      "header": "fwd/fwd_proj_data.h",
       "origin": "mne-c",
       "mne_c_tool": null,
       "mne_python": null,
@@ -6299,10 +6299,10 @@
       "test": null,
       "example": null,
       "example_exempt": true,
-      "example_exempt_reason": "Search-acceleration record (triangle activity mask) internal to MNESurface::project_to_surface; callers use FwdProjectToSurface.",
+      "example_exempt_reason": "Search-acceleration record (triangle activity mask) internal to FwdSurface::project_to_surface; callers use FwdProjectToSurface.",
       "status": "documented",
       "documented": true,
-      "sidebar_position": 43,
+      "sidebar_position": 38,
       "guide": null,
       "python_equiv": null,
       "python_url": null,
@@ -6431,9 +6431,9 @@
       "python_url": null
     },
     {
-      "name": "MNESourceSpaces",
-      "module": "mne",
-      "header": "mne/mne_source_spaces.h",
+      "name": "FwdSourceSpaces",
+      "module": "fwd",
+      "header": "fwd/fwd_source_spaces.h",
       "origin": "mne-c",
       "mne_c_tool": null,
       "mne_python": null,
@@ -6449,7 +6449,7 @@
       ],
       "status": "documented",
       "documented": true,
-      "sidebar_position": 50,
+      "sidebar_position": 39,
       "guide": null,
       "python_equiv": null,
       "python_url": null
@@ -6503,9 +6503,9 @@
       "python_url": null
     },
     {
-      "name": "MNESurface",
-      "module": "mne",
-      "header": "mne/mne_surface.h",
+      "name": "FwdSurface",
+      "module": "fwd",
+      "header": "fwd/fwd_surface.h",
       "origin": "mne-c",
       "mne_c_tool": null,
       "mne_python": null,
@@ -6521,15 +6521,15 @@
       ],
       "status": "documented",
       "documented": true,
-      "sidebar_position": 53,
+      "sidebar_position": 40,
       "guide": null,
       "python_equiv": null,
       "python_url": null
     },
     {
-      "name": "MNESurfaceOrVolume",
-      "module": "mne",
-      "header": "mne/mne_surface_or_volume.h",
+      "name": "FwdSurfaceOrVolume",
+      "module": "fwd",
+      "header": "fwd/fwd_surface_or_volume.h",
       "origin": "mne-c",
       "mne_c_tool": null,
       "mne_python": null,
@@ -6537,10 +6537,10 @@
       "test": null,
       "example": null,
       "example_exempt": true,
-      "example_exempt_reason": "Common base of MNESurface, MNESourceSpace and FwdBemSurface; used through those.",
+      "example_exempt_reason": "Common base of FwdSurface, FwdSourceSpace and FwdBemSurface; used through those.",
       "status": "documented",
       "documented": true,
-      "sidebar_position": 54,
+      "sidebar_position": 41,
       "guide": null,
       "python_equiv": null,
       "python_url": null,
@@ -6582,7 +6582,7 @@
       "test": null,
       "example": null,
       "example_exempt": true,
-      "example_exempt_reason": "Per-triangle cache (centroid, area, normal) filled by MNESurfaceOrVolume::add_triangle_data; read through FwdBemSurface/MNESourceSpaces.",
+      "example_exempt_reason": "Per-triangle cache (centroid, area, normal) filled by FwdSurfaceOrVolume::add_triangle_data; read through FwdBemSurface/FwdSourceSpaces.",
       "status": "documented",
       "documented": true,
       "sidebar_position": 56,
@@ -6604,7 +6604,7 @@
       "test": null,
       "example": null,
       "example_exempt": true,
-      "example_exempt_reason": "FreeSurfer volume geometry header decoded from MGH tags by the surface reader; a field of MNESurfaceOrVolume, not built by callers.",
+      "example_exempt_reason": "FreeSurfer volume geometry header decoded from MGH tags by the surface reader; a field of FwdSurfaceOrVolume, not built by callers.",
       "status": "documented",
       "documented": true,
       "sidebar_position": 57,
@@ -16525,14 +16525,14 @@
         "status": "partial",
         "mne_cpp": "generateIcoVertices",
         "note": "ico vertices only (file-private); no triangles returned",
-        "test": "test_mne_source_space_ops_python"
+        "test": "test_fwd_source_space_ops_python"
       },
       {
         "python": "mne.grade_to_vertices",
         "status": "implemented",
-        "mne_cpp": "MNESourceSpace::gradeToVertices",
+        "mne_cpp": "FwdSourceSpace::gradeToVertices",
         "note": "Integer grade; grade=None and vertex lists need no computation.",
-        "test": "test_mne_source_space_ops_python",
+        "test": "test_fwd_source_space_ops_python",
         "equivalence": "equivalent"
       },
       {
@@ -17483,7 +17483,7 @@
         "status": "implemented",
         "mne_cpp": "mne_list_bem (CLI) / mne",
         "note": "",
-        "test": "test_mne_source_space_ops_python",
+        "test": "test_fwd_source_space_ops_python",
         "equivalence": "equivalent"
       },
       {
@@ -17601,7 +17601,7 @@
         "status": "implemented",
         "mne_cpp": "mne_make_morph_maps (CLI)",
         "note": "",
-        "test": "test_mne_source_space_ops_python",
+        "test": "test_fwd_source_space_ops_python",
         "equivalence": "equivalent"
       },
       {
@@ -17634,9 +17634,9 @@
       {
         "python": "mne.read_source_spaces",
         "status": "implemented",
-        "mne_cpp": "MNESourceSpace::read",
+        "mne_cpp": "FwdSourceSpace::read",
         "note": "FIFF source-space I/O",
-        "test": "test_mne_source_space_python",
+        "test": "test_fwd_source_space_python",
         "equivalence": "equivalent"
       },
       {
@@ -17734,7 +17734,7 @@
         "status": "implemented",
         "mne_cpp": "mne_volume_source_space (CLI)",
         "note": "volume source space",
-        "test": "test_mne_source_space_ops_python",
+        "test": "test_fwd_source_space_ops_python",
         "equivalence": "equivalent"
       },
       {
@@ -17816,14 +17816,14 @@
         "python": "mne.source_space.get_decimated_surfaces",
         "status": "missing",
         "mne_cpp": "",
-        "note": "MNESourceSpace stores use_itris; no helper extracts the decimated surfaces"
+        "note": "FwdSourceSpace stores use_itris; no helper extracts the decimated surfaces"
       },
       {
         "python": "mne.source_space.read_source_spaces",
         "status": "implemented",
-        "mne_cpp": "MNESourceSpace::read",
+        "mne_cpp": "FwdSourceSpace::read",
         "note": "",
-        "test": "test_mne_source_space_python",
+        "test": "test_fwd_source_space_python",
         "equivalence": "equivalent"
       },
       {
@@ -17838,13 +17838,13 @@
         "status": "implemented",
         "mne_cpp": "mne_volume_source_space (CLI)",
         "note": "",
-        "test": "test_mne_source_space_ops_python",
+        "test": "test_fwd_source_space_ops_python",
         "equivalence": "equivalent"
       },
       {
         "python": "mne.source_space.write_source_spaces",
         "status": "implemented",
-        "mne_cpp": "MNESourceSpace::write",
+        "mne_cpp": "FwdSourceSpace::write",
         "note": "",
         "test": "test_mne_source_data"
       },
@@ -18424,7 +18424,7 @@
       {
         "python": "mne.write_source_spaces",
         "status": "implemented",
-        "mne_cpp": "MNESourceSpace::write",
+        "mne_cpp": "FwdSourceSpace::write",
         "note": "FIFF source-space I/O",
         "test": "test_mne_source_data"
       },

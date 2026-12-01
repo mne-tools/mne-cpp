@@ -31,11 +31,14 @@
 #include <mne/core/info.h>
 
 #include <mne/mne/mne.h>
+#include <mne/fwd/fwd_patch_info.h>
+#include <mne/fwd/fwd_source_space.h>
+#include <mne/fwd/fwd_surface_or_volume.h>
 #include <mne/inv/inv_cortical_map.h>
 #include <mne/inv/inv_mne_data.h>
 #include <mne/inv/inv_operator.h>
 #include <mne/inv/inv_source_estimate.h>
-#include <mne/mne/mne_source_spaces.h>
+#include <mne/fwd/fwd_source_spaces.h>
 #include <mne/fwd/fwd_solution.h>
 
 #include <mne/inv/minimum_norm/inv_minimum_norm.h>
@@ -79,7 +82,7 @@ static InvOperator makeSmallInverseOp(const Info& info,
 
     // 1. Thin the inuse vector in each hemisphere
     for (qint32 h = 0; h < small.src.size(); ++h) {
-        MNESourceSpace& sp = small.src[h];
+        FwdSourceSpace& sp = small.src[h];
         VectorXi newInuse = VectorXi::Zero(sp.np);
         int count = 0;
         for (int v = 0; v < sp.np; ++v) {
@@ -96,8 +99,8 @@ static InvOperator makeSmallInverseOp(const Info& info,
     std::vector<int> keepIdx;
     int globalOffset = 0;
     for (qint32 h = 0; h < fwd.src.size(); ++h) {
-        const MNESourceSpace& origSp = fwd.src[h];
-        const MNESourceSpace& newSp = small.src[h];
+        const FwdSourceSpace& origSp = fwd.src[h];
+        const FwdSourceSpace& newSp = small.src[h];
         int origCount = 0;
         for (int v = 0; v < origSp.np; ++v) {
             if (origSp.inuse[v]) {
@@ -163,7 +166,7 @@ static InvOperator makeSmallInverseOp(const Info& info,
 static void stripSourceSpaceGeometry(InvOperator& inv)
 {
     for (qint32 h = 0; h < inv.src.size(); ++h) {
-        MNESourceSpace& sp = inv.src[h];
+        FwdSourceSpace& sp = inv.src[h];
         const int nkeep = sp.nuse;
 
         // Extract only in-use vertex positions and normals
@@ -534,7 +537,7 @@ private slots:
         mn.setRegularization(1.0f / 16.0f);
 
         // Access kernel
-        const MNESourceSpaces& src = mn.getSourceSpace();
+        const FwdSourceSpaces& src = mn.getSourceSpace();
         QVERIFY(src.size() > 0);
     }
 

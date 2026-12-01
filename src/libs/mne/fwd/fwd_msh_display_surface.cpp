@@ -24,7 +24,7 @@
 
 #include "fwd_msh_display_surface.h"
 
-#include <mne/mne/mne_surface.h>
+#include "fwd_surface.h"
 #include <mne/mne/mne_morph_map.h>
 #include "fwd_msh_picked.h"
 #include "fwd_msh_color_scale_def.h"
@@ -83,7 +83,7 @@ FwdMshDisplaySurface::FwdMshDisplaySurface() = default;
 FwdMshDisplaySurface::~FwdMshDisplaySurface() = default;
 
 //=============================================================================================================
-// Alignment functions (moved from MNESurfaceOrVolume)
+// Alignment functions (moved from FwdSurfaceOrVolume)
 //=============================================================================================================
 
 int FwdMshDisplaySurface::align_fiducials(DigitizerData& head_dig,

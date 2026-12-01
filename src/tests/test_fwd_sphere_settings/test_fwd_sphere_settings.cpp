@@ -365,7 +365,7 @@ private slots:
     void fwdBem_findSurfaceEmpty()
     {
         FwdBemModel bem;
-        mne::MNESurface* surf = bem.fwd_bem_find_surface(FIFFV_BEM_SURF_ID_BRAIN);
+        mne::FwdSurface* surf = bem.fwd_bem_find_surface(FIFFV_BEM_SURF_ID_BRAIN);
         QVERIFY(surf == nullptr);
     }
 

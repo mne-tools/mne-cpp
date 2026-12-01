@@ -45,6 +45,7 @@ set(MNE_LIBS_REQUIRED
     mne_base
     mne_math
     mne_mne
+    mne_fwd
     mne_inv
     mne_fs
     mne_events

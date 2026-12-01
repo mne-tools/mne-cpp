@@ -299,9 +299,9 @@ InvEcdSet DataLoader::loadDipoles(const std::filesystem::path& dipPath)
 
 //=============================================================================================================
 
-MNESourceSpaces DataLoader::loadSourceSpace(const std::filesystem::path& fwdPath)
+FwdSourceSpaces DataLoader::loadSourceSpace(const std::filesystem::path& fwdPath)
 {
-    auto srcSpace = MNESourceSpaces::read(fwdPath);
+    auto srcSpace = FwdSourceSpaces::read(fwdPath);
     if (!srcSpace) {
         mne::Log::warning("DataLoader: {}", srcSpace.error().what());
         return {};

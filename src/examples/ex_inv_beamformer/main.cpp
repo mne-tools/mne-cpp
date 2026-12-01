@@ -421,7 +421,7 @@ int main(int argc, char* argv[])
     //! [inv_beamformer_figure]
     // The LCMV power and the dipoles of the RAP-MUSIC family on the cortex around V1, next to the true sources
     const FsSurface white("sample", 0, "white", (data + "/subjects").toStdU16String());
-    const MNEHemisphere* v1Space = fwd.src.hemisphereAt(0);
+    const FwdHemisphere* v1Space = fwd.src.hemisphereAt(0);
     if (viz::FigureWriter::enabled() && v1Space && v1Space->vertno.size() == lcmvPower.size() && white.rr().rows() == v1Space->np) {
         const VectorXi& vertno = v1Space->vertno;
         auto lh = std::make_shared<viz::BrainSurface>();

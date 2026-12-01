@@ -12,7 +12,7 @@
  * @date     April 2017
  * @brief    One renderable surface (cortex / pial / inflated / BEM) inside an MSH display set.
  *
- * @ref mne::FwdMshDisplaySurface attaches an @ref mne::MNESurface to a
+ * @ref mne::FwdMshDisplaySurface attaches an @ref mne::FwdSurface to a
  * shading state - per-vertex colours, scalar overlays, current
  * @ref mne::FwdMshColorScaleDef and visibility flags - producing the
  * self-contained record that the MSH renderer (and its mne-cpp DISP3D
@@ -27,7 +27,7 @@
 //=============================================================================================================
 
 #include "fwd_global.h"
-#include <mne/mne/mne_surface.h>
+#include "fwd_surface.h"
 
 //=============================================================================================================
 // EIGEN INCLUDES
@@ -76,7 +76,7 @@ namespace mne
  *
  * @snippet ex_mne_api/main.cpp mne_surface_usage
  */
-class FWDSHARED_EXPORT FwdMshDisplaySurface : public MNESurface
+class FWDSHARED_EXPORT FwdMshDisplaySurface : public FwdSurface
 {
 public:
     //=========================================================================================================
@@ -137,7 +137,7 @@ public:
     std::vector<mne::FwdMshPicked> picked; /**< Picked locations in world coordinates. */
 
     //=========================================================================================================
-    // Alignment functions (moved from MNESurfaceOrVolume)
+    // Alignment functions (moved from FwdSurfaceOrVolume)
     //=========================================================================================================
 
     /**

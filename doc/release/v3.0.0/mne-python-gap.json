@@ -4029,7 +4029,7 @@
       "kind": "class",
       "domain": "source_space",
       "status": "implemented",
-      "mne_cpp": "MNESourceSpace",
+      "mne_cpp": "FwdSourceSpace",
       "note": "",
       "evidence": "registry-class",
       "equivalence": ""
@@ -4053,7 +4053,7 @@
       "kind": "function",
       "domain": "source_space",
       "status": "implemented",
-      "mne_cpp": "MNESourceSpace::gradeToVertices",
+      "mne_cpp": "FwdSourceSpace::gradeToVertices",
       "note": "Integer grade; grade=None and vertex lists need no computation.",
       "evidence": "parity-record",
       "equivalence": "equivalent"
@@ -4065,7 +4065,7 @@
       "kind": "function",
       "domain": "source_space",
       "status": "implemented",
-      "mne_cpp": "MNESourceSpace::read",
+      "mne_cpp": "FwdSourceSpace::read",
       "note": "FIFF source-space I/O",
       "evidence": "parity-record",
       "equivalence": "equivalent"
@@ -4125,7 +4125,7 @@
       "kind": "class",
       "domain": "source_space",
       "status": "implemented",
-      "mne_cpp": "MNESourceSpace",
+      "mne_cpp": "FwdSourceSpace",
       "note": "",
       "evidence": "registry-class",
       "equivalence": ""
@@ -4137,7 +4137,7 @@
       "kind": "function",
       "domain": "source_space",
       "status": "implemented",
-      "mne_cpp": "MNESourceSpace::read",
+      "mne_cpp": "FwdSourceSpace::read",
       "note": "",
       "evidence": "parity-record",
       "equivalence": "equivalent"
@@ -4173,7 +4173,7 @@
       "kind": "function",
       "domain": "source_space",
       "status": "implemented",
-      "mne_cpp": "MNESourceSpace::write",
+      "mne_cpp": "FwdSourceSpace::write",
       "note": "",
       "evidence": "parity-record",
       "equivalence": ""
@@ -4185,7 +4185,7 @@
       "kind": "function",
       "domain": "source_space",
       "status": "implemented",
-      "mne_cpp": "MNESourceSpace::write",
+      "mne_cpp": "FwdSourceSpace::write",
       "note": "FIFF source-space I/O",
       "evidence": "parity-record",
       "equivalence": ""
@@ -4330,7 +4330,7 @@
       "domain": "source_space",
       "status": "missing",
       "mne_cpp": "",
-      "note": "MNESourceSpace stores use_itris; no helper extracts the decimated surfaces",
+      "note": "FwdSourceSpace stores use_itris; no helper extracts the decimated surfaces",
       "evidence": "parity-record",
       "equivalence": ""
     },

@@ -102,7 +102,7 @@ Load source space from a forward-solution FIF file.
 
 **Returns:**
 
-- *[MNESourceSpaces](/docs/api/mne/mne-source-spaces)* — The loaded source space (may be empty on failure).
+- *[FwdSourceSpaces](/docs/api/fwd/fwd-source-spaces)* — The loaded source space (may be empty on failure).
 
 ---
 
@@ -191,7 +191,7 @@ ok &= expect(helmet && helmet->vertexCount() > 0 && helmetMax.z() > 0.04f && !no
 Read a forward solution and show its source space with the FreeSurfer parcellation in 3D.
 
 ````cpp title="src/examples/ex_read_fwd_disp_3D/main.cpp, line 90"
-const MNESourceSpaces sourceSpace = DataLoader::loadSourceSpace(fwdPath);
+const FwdSourceSpaces sourceSpace = DataLoader::loadSourceSpace(fwdPath);
 if (sourceSpace.size() < 2 || surfaces.size() < 2) {
     return false;
 }

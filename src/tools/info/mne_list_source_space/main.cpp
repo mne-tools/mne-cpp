@@ -15,8 +15,8 @@
 // INCLUDES
 //=============================================================================================================
 
-#include <mne/mne/mne_source_spaces.h>
-#include <mne/mne/mne_source_space.h>
+#include <mne/fwd/fwd_source_spaces.h>
+#include <mne/fwd/fwd_source_space.h>
 #include <mne/io/fiff/fiff_stream.h>
 #include <mne/core/transform.h>
 #include <mne/io/fiff/fiff_types.h>
@@ -124,12 +124,12 @@ int main(int argc, char* argv[])
     }
 
     // Read source spaces
-    auto read = MNESourceSpaces::read(path_from_utf8(srcName));
+    auto read = FwdSourceSpaces::read(path_from_utf8(srcName));
     if (!read) {
         Log::critical("{}", read.error().what());
         return 1;
     }
-    const MNESourceSpaces& sourceSpaces = *read;
+    const FwdSourceSpaces& sourceSpaces = *read;
 
     if (sourceSpaces.size() == 0) {
         Log::critical("No source spaces found in file.");
@@ -145,7 +145,7 @@ int main(int argc, char* argv[])
     int totalVerts = 0;
 
     for (int s = 0; s < sourceSpaces.size(); s++) {
-        const MNESourceSpace& space = sourceSpaces[s];
+        const FwdSourceSpace& space = sourceSpaces[s];
 
         int nvert = space.np;
         int nuse = space.nuse;
@@ -206,7 +206,7 @@ int main(int argc, char* argv[])
         }
 
         for (int s = 0; s < sourceSpaces.size(); s++) {
-            const MNESourceSpace& space = sourceSpaces[s];
+            const FwdSourceSpace& space = sourceSpaces[s];
             for (int v = 0; v < space.np; v++) {
                 if (!listAll && space.inuse(v) == 0)
                     continue;
@@ -229,7 +229,7 @@ int main(int argc, char* argv[])
 
         int dipNum = 1;
         for (int s = 0; s < sourceSpaces.size(); s++) {
-            const MNESourceSpace& space = sourceSpaces[s];
+            const FwdSourceSpace& space = sourceSpaces[s];
             for (int v = 0; v < space.np; v++) {
                 if (!listAll && space.inuse(v) == 0)
                     continue;
@@ -251,7 +251,7 @@ int main(int argc, char* argv[])
         }
 
         for (int s = 0; s < sourceSpaces.size(); s++) {
-            const MNESourceSpace& space = sourceSpaces[s];
+            const FwdSourceSpace& space = sourceSpaces[s];
             for (int v = 0; v < space.np; v++) {
                 if (!listAll && space.inuse(v) == 0)
                     continue;

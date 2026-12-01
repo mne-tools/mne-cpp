@@ -10,7 +10,7 @@
  * @date     June, 2026
  *
  * @brief    Coverage tests for EvokedSet, Info, InvOperator,
- *           InvMinimumNorm, MNESourceSpaces, Covariance, and FwdNamedMatrix.
+ *           InvMinimumNorm, FwdSourceSpaces, Covariance, and FwdNamedMatrix.
  */
 
 #include <algorithm>
@@ -29,6 +29,9 @@
 #include <mne/core/raw.h>
 
 #include <mne/mne/mne.h>
+#include <mne/fwd/fwd_patch_info.h>
+#include <mne/fwd/fwd_source_space.h>
+#include <mne/fwd/fwd_surface_or_volume.h>
 #include <mne/inv/inv_proj_op.h>
 #include <mne/inv/inv_cortical_map.h>
 #include <mne/inv/inv_mne_data.h>
@@ -36,7 +39,7 @@
 #include <mne/fwd/fwd_solution.h>
 #include <mne/inv/inv_operator.h>
 #include <mne/fwd/fwd_named_matrix.h>
-#include <mne/mne/mne_source_spaces.h>
+#include <mne/fwd/fwd_source_spaces.h>
 
 #include <mne/inv/minimum_norm/inv_minimum_norm.h>
 #include <mne/inv/inv_source_estimate.h>
@@ -366,7 +369,7 @@ private slots:
         FwdSolution fwd(m_sFwdFile.toStdU16String());
 
         for (int i = 0; i < fwd.src.size(); ++i) {
-            MNESourceSpace hemi = fwd.src[i];
+            FwdSourceSpace hemi = fwd.src[i];
             qint32 hemiId = hemi.find_source_space_hemi();
             QVERIFY(hemiId != 0);
         }

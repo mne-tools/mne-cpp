@@ -148,8 +148,8 @@
       "missing_tests": []
     },
     "fwd": {
-      "classes": 31,
-      "tested": 6,
+      "classes": 40,
+      "tested": 7,
       "untested": [
         "ComputeFwdSettings",
         "FwdBemSolution",
@@ -162,6 +162,8 @@
         "FwdEegSphereLayer",
         "FwdEegSphereModelSet",
         "FwdFieldMap",
+        "FwdFilterThreadArg",
+        "FwdHemisphere",
         "FwdMshColorScaleDef",
         "FwdMshDisplaySurface",
         "FwdMshDisplaySurfaceSet",
@@ -170,7 +172,13 @@
         "FwdMshLightSet",
         "FwdMshPicked",
         "FwdNamedMatrix",
+        "FwdNearest",
+        "FwdPatchInfo",
+        "FwdProjData",
         "FwdProjectToSurface",
+        "FwdSourceSpaces",
+        "FwdSurface",
+        "FwdSurfaceOrVolume",
         "FwdSurfacePatch",
         "FwdThreadArg",
         "RegionData",
@@ -317,21 +325,13 @@
       "missing_tests": []
     },
     "mne": {
-      "classes": 15,
-      "tested": 1,
+      "classes": 6,
+      "tested": 0,
       "untested": [
-        "FilterThreadArg",
         "MNEClusterInfo",
-        "MNEHemisphere",
         "MNEMghTag",
         "MNEMghTagGroup",
         "MNEMorphMap",
-        "MNENearest",
-        "MNEPatchInfo",
-        "MNEProjData",
-        "MNESourceSpaces",
-        "MNESurface",
-        "MNESurfaceOrVolume",
         "MNETriangle",
         "MNEVolGeom"
       ],

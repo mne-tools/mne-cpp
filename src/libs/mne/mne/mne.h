@@ -27,20 +27,10 @@
 //=============================================================================================================
 
 #include "mne_global.h"
-#include "mne_source_spaces.h"
-#include "mne_hemisphere.h"
 #include "mne_cluster_info.h"
 #include "mne_triangle.h"
-#include "mne_types.h"
 #include "mne_vol_geom.h"
-#include "mne_nearest.h"
-#include "mne_patch_info.h"
-#include "mne_source_space.h"
-#include "mne_surface.h"
-#include "mne_surface_or_volume.h"
-#include "filter_thread_arg.h"
 #include "mne_morph_map.h"
-#include "mne_proj_data.h"
 #include "mne_mgh_tag.h"
 #include "mne_mgh_tag_group.h"
 

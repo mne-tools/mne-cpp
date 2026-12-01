@@ -29,7 +29,7 @@
 
 #include "inv_operator.h"
 #include <mne/fwd/fwd_solution.h>
-#include <mne/mne/mne_source_spaces.h>
+#include <mne/fwd/fwd_source_spaces.h>
 #include <mne/core/evoked.h>
 #include <mne/core/raw.h>
 #include <mne/core/covariance.h>

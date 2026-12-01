@@ -38,6 +38,7 @@ target_link_libraries(${PROJECT_NAME} PRIVATE
     mne_analyze_studio_core
     mne_dsp
     mne_mne
+    mne_fwd
 )
 
 if(QT_VERSION_MAJOR EQUAL 6)

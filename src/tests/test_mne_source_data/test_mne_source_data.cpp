@@ -31,11 +31,11 @@
 #include <mne/mne/mne.h>
 #include <mne/fwd/fwd_project_to_surface.h>
 #include <mne/inv/inv_source_estimate.h>
-#include <mne/mne/mne_source_spaces.h>
+#include <mne/fwd/fwd_source_spaces.h>
 #include <mne/fwd/fwd_solution.h>
 #include <mne/fwd/fwd_bem.h>
 #include <mne/fwd/fwd_bem_surface.h>
-#include <mne/mne/mne_hemisphere.h>
+#include <mne/fwd/fwd_hemisphere.h>
 #include <mne/core/epochs.h>
 #include <mne/io/fiff/fiff_raw_io.h>
 
@@ -71,7 +71,7 @@ private slots:
     }
 
     //=========================================================================
-    // MNESourceSpaces: read from file
+    // FwdSourceSpaces: read from file
     //=========================================================================
     void sourceSpace_readFromFile()
     {
@@ -83,7 +83,7 @@ private slots:
         if (!file.exists())
             QSKIP("Source space file not found");
 
-        const MNESourceSpaces srcSpace = MNESourceSpaces::read(path.toStdU16String(), false).value();
+        const FwdSourceSpaces srcSpace = FwdSourceSpaces::read(path.toStdU16String(), false).value();
 
         QVERIFY(srcSpace.size() > 0);
 
@@ -109,7 +109,7 @@ private slots:
         if (!file.exists())
             QSKIP("Source space file not found");
 
-        const MNESourceSpaces srcSpace = MNESourceSpaces::read(path.toStdU16String(), false).value();
+        const FwdSourceSpaces srcSpace = FwdSourceSpaces::read(path.toStdU16String(), false).value();
 
         // Left hemisphere
         auto& lh = srcSpace[0];
@@ -137,10 +137,10 @@ private slots:
         if (!file.exists())
             QSKIP("Source space file not found");
 
-        const MNESourceSpaces srcSpace = MNESourceSpaces::read(path.toStdU16String(), false).value();
+        const FwdSourceSpaces srcSpace = FwdSourceSpaces::read(path.toStdU16String(), false).value();
 
         // Copy
-        MNESourceSpaces copy;
+        FwdSourceSpaces copy;
         copy = srcSpace;
         QCOMPARE(copy.size(), srcSpace.size());
         for (int h = 0; h < srcSpace.size(); ++h) {
@@ -406,7 +406,7 @@ private slots:
         if (!file.exists())
             QSKIP("Source space file not found");
 
-        const MNESourceSpaces srcSpace = MNESourceSpaces::read(path.toStdU16String(), false).value();
+        const FwdSourceSpaces srcSpace = FwdSourceSpaces::read(path.toStdU16String(), false).value();
 
         int totalVerts = 0;
         VectorXi allVertno(0);

@@ -31,7 +31,7 @@
 //=============================================================================================================
 
 #include "fwd_global.h"
-#include <mne/mne/mne_surface.h>
+#include "fwd_surface.h"
 #include <mne/io/fiff/fiff_types.h>
 
 //=============================================================================================================
@@ -64,14 +64,14 @@ namespace mne
  * BEM surface geometry information.
  *
  * Inherits core geometry (vertices, normals, triangles, neighbors)
- * from MNESurface/MNESurfaceOrVolume. Adds BEM-specific computed
+ * from FwdSurface/FwdSurfaceOrVolume. Adds BEM-specific computed
  * triangle metadata (centers, normals, areas) and I/O.
  *
  * @brief BEM surface provides geometry information
  *
  * @snippet ex_mne_api/main.cpp mne_bem_usage
  */
-class FWDSHARED_EXPORT FwdBemSurface : public MNESurface
+class FWDSHARED_EXPORT FwdBemSurface : public FwdSurface
 {
 public:
     //=========================================================================================================

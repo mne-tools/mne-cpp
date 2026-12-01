@@ -122,7 +122,7 @@ ok &= expect(morph.isComputed() && morphed.data.rows() == 35 && near(morphed.dat
 
 MNE library: BEM surfaces, surface projection, ICP, source spaces and epochs.
 
-````cpp title="src/examples/ex_mne_api/main.cpp, line 701"
+````cpp title="src/examples/ex_mne_api/main.cpp, line 704"
 const QString mapFile = tmp.filePath("small-large-morph.fif");
 MNEMorphMap::write(mapFile.toStdU16String(), {&smallToLarge});
 const auto reread = MNEMorphMap::read(mapFile.toStdU16String(), "small", "large", 0);

@@ -37,7 +37,7 @@
 #include <mne/inv/inv_operator.h>
 #include <mne/fwd/fwd_solution.h>
 #include <mne/inv/inv_source_estimate.h>
-#include <mne/mne/mne_source_spaces.h>
+#include <mne/fwd/fwd_source_spaces.h>
 
 #include <mne/inv/minimum_norm/inv_minimum_norm.h>
 
@@ -392,7 +392,7 @@ static bool writeLabelOutput(const FsLabel& label,
  */
 static bool writeDipFile(const std::string& fileName,
                          const MatrixXd& stcData,
-                         const MNESourceSpaces& src,
+                         const FwdSourceSpaces& src,
                          const std::vector<VectorXi>& vertno,
                          int timeIdx,
                          double time_ms)

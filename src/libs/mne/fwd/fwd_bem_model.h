@@ -91,8 +91,8 @@ constexpr int FWD_BEM_LIN_FIELD_URANKAR = 3;
 namespace mne
 {
 class MNETriangle;
-class MNESurface;
-class MNESourceSpace;
+class FwdSurface;
+class FwdSourceSpace;
 class FwdCTFCompDataSet;
 class FwdNamedMatrix;
 }
@@ -204,7 +204,7 @@ public:
      * @param[in] kind  FsSurface ID to look for.
      * @return Non-owning pointer to the surface, or nullptr if not found.
      */
-    mne::MNESurface* fwd_bem_find_surface(int kind);
+    mne::FwdSurface* fwd_bem_find_surface(int kind);
 
     //=========================================================================================================
     /**
@@ -276,7 +276,7 @@ public:
      * @param[in] mindist     Minimum distance from the boundary surface.
      * @return Source space holding the guess locations, or nullptr on failure.
      */
-    static std::unique_ptr<mne::MNESourceSpace> make_guesses(mne::MNESurface* guess_surf,
+    static std::unique_ptr<mne::FwdSourceSpace> make_guesses(mne::FwdSurface* guess_surf,
                                                              float guessrad,
                                                              const Eigen::Vector3f& guess_r0,
                                                              float grid,
@@ -322,7 +322,7 @@ public:
      * @param[in]     surf  The BEM surface.
      * @param[in,out] mat   The coefficient matrix to correct (modified in-place).
      */
-    static void correct_auto_elements(mne::MNESurface& surf,
+    static void correct_auto_elements(mne::FwdSurface& surf,
                                       Eigen::MatrixXf& mat);
 
     //=========================================================================================================
@@ -332,7 +332,7 @@ public:
      * @param[in] surfs  Vector of BEM surfaces.
      * @return Coefficient matrix (rows = nodes, columns = nodes).
      */
-    static Eigen::MatrixXf fwd_bem_lin_pot_coeff(const std::vector<mne::MNESurface*>& surfs);
+    static Eigen::MatrixXf fwd_bem_lin_pot_coeff(const std::vector<mne::FwdSurface*>& surfs);
 
     //=========================================================================================================
     /**
@@ -412,7 +412,7 @@ public:
      * @param[in] surfs  Vector of BEM surfaces.
      * @return Solid-angle matrix, or empty matrix on error.
      */
-    static Eigen::MatrixXf fwd_bem_solid_angles(const std::vector<mne::MNESurface*>& surfs);
+    static Eigen::MatrixXf fwd_bem_solid_angles(const std::vector<mne::FwdSurface*>& surfs);
 
     //=========================================================================================================
     /**
@@ -918,7 +918,7 @@ public:
      * @param[in]     bDoGRad     If true, also compute the gradient solution.
      * @return OK on success, FAIL on error.
      */
-    int compute_forward_meg(std::vector<std::unique_ptr<mne::MNESourceSpace>>& spaces,
+    int compute_forward_meg(std::vector<std::unique_ptr<mne::FwdSourceSpace>>& spaces,
                             FwdCoilSet* coils,
                             FwdCoilSet* comp_coils,
                             mne::FwdCTFCompDataSet* comp_data,
@@ -943,7 +943,7 @@ public:
      * @param[in]     bDoGrad     If true, also compute the gradient solution.
      * @return OK on success, FAIL on error.
      */
-    int compute_forward_eeg(std::vector<std::unique_ptr<mne::MNESourceSpace>>& spaces,
+    int compute_forward_eeg(std::vector<std::unique_ptr<mne::FwdSourceSpace>>& spaces,
                             FwdCoilSet* els,
                             bool fixed_ori,
                             FwdEegSphereModel* eeg_model,
@@ -1045,7 +1045,7 @@ public:
 public:
     std::string surf_name; /**< File from which surfaces were loaded. */
 
-    std::vector<std::shared_ptr<mne::MNESurface>> surfs; /**< Interface surfaces, outermost first. */
+    std::vector<std::shared_ptr<mne::FwdSurface>> surfs; /**< Interface surfaces, outermost first. */
 
     Eigen::VectorXi ntri; /**< Triangle count per surface (length nsurf). */
     Eigen::VectorXi np;   /**< Vertex count per surface (length nsurf). */

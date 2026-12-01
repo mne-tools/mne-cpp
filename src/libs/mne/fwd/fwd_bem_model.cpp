@@ -27,9 +27,9 @@
 #include "fwd_comp_data.h"
 #include "fwd_thread_arg.h"
 #include <mne/base/log.h>
-#include <mne/mne/mne_surface.h>
+#include "fwd_surface.h"
 #include <mne/mne/mne_triangle.h>
-#include <mne/mne/mne_source_space.h>
+#include "fwd_source_space.h"
 #include <mne/io/fiff/fiff_stream.h>
 #include <mne/core/named_matrix.h>
 #include <mne/base/string_utils.h>
@@ -248,7 +248,7 @@ int FwdBemModel::get_int(FiffStream& stream, const std::shared_ptr<FiffDirNode>&
 
 //=============================================================================================================
 
-MNESurface* FwdBemModel::fwd_bem_find_surface(int kind)
+FwdSurface* FwdBemModel::fwd_bem_find_surface(int kind)
 {
     for (int k = 0; k < this->nsurf; k++)
         if (this->surfs[k]->id == kind)
@@ -264,7 +264,7 @@ std::unique_ptr<FwdBemModel> FwdBemModel::fwd_bem_load_surfaces(const std::files
  * Load a set of surfaces
  */
 {
-    std::vector<std::shared_ptr<MNESurface>> surfs;
+    std::vector<std::shared_ptr<FwdSurface>> surfs;
     const int nkind = static_cast<int>(kinds.size());
     Eigen::VectorXf sigma_tmp(nkind);
     int j, k;
@@ -276,7 +276,7 @@ std::unique_ptr<FwdBemModel> FwdBemModel::fwd_bem_load_surfaces(const std::files
 
     for (k = 0; k < nkind; k++) {
         float cond = -1.0f;
-        auto s = MNESurface::read_bem_surface(name, kinds[k], true, cond);
+        auto s = FwdSurface::read_bem_surface(name, kinds[k], true, cond);
         if (!s)
             return nullptr;
         if (cond < 0.0) {
@@ -454,10 +454,10 @@ int FwdBemModel::fwd_bem_set_head_mri_t(const mne::Transform& t)
 
 //=============================================================================================================
 
-std::unique_ptr<MNESourceSpace> FwdBemModel::make_guesses(MNESurface* guess_surf, float guessrad, const Eigen::Vector3f& guess_r0, float grid, float exclude, float mindist)
+std::unique_ptr<FwdSourceSpace> FwdBemModel::make_guesses(FwdSurface* guess_surf, float guessrad, const Eigen::Vector3f& guess_r0, float grid, float exclude, float mindist)
 {
-    std::unique_ptr<MNESurface> sphere_owner;
-    std::unique_ptr<MNESourceSpace> res;
+    std::unique_ptr<FwdSurface> sphere_owner;
+    std::unique_ptr<FwdSourceSpace> res;
     int k;
     float dist;
 
@@ -471,7 +471,7 @@ std::unique_ptr<MNESourceSpace> FwdBemModel::make_guesses(MNESurface* guess_surf
             return res;
         }
 
-        sphere_owner = MNESurface::read_bem_surface(bemFile, 9003, false);
+        sphere_owner = FwdSurface::read_bem_surface(bemFile, 9003, false);
         if (!sphere_owner)
             return res;
 
@@ -486,7 +486,7 @@ std::unique_ptr<MNESourceSpace> FwdBemModel::make_guesses(MNESurface* guess_surf
         mne::Log::info("Guess surface ({} = {}) is in {} coordinates", guess_surf->id, FwdBemModel::fwd_bem_explain_surface(guess_surf->id), mne_coord_frame_name_40(guess_surf->coord_frame));
     }
     mne::Log::info("Filtering (grid = {:6.0f} mm)...", 1000 * grid);
-    res = MNESourceSpace::make_volume_source_space(*guess_surf, grid, exclude, mindist);
+    res = FwdSourceSpace::make_volume_source_space(*guess_surf, grid, exclude, mindist);
 
     return res;
 }
@@ -597,7 +597,7 @@ void FwdBemModel::lin_pot_coeff(const Eigen::Vector3f& from, MNETriangle& to, Ei
 
 //=============================================================================================================
 
-void FwdBemModel::correct_auto_elements(MNESurface& surf, Eigen::MatrixXf& mat)
+void FwdBemModel::correct_auto_elements(FwdSurface& surf, Eigen::MatrixXf& mat)
 /*
           * Improve auto-element approximation...
           */
@@ -655,7 +655,7 @@ void FwdBemModel::correct_auto_elements(MNESurface& surf, Eigen::MatrixXf& mat)
 
 //=============================================================================================================
 
-Eigen::MatrixXf FwdBemModel::fwd_bem_lin_pot_coeff(const std::vector<MNESurface*>& surfs)
+Eigen::MatrixXf FwdBemModel::fwd_bem_lin_pot_coeff(const std::vector<FwdSurface*>& surfs)
 /*
  * Calculate the coefficients for linear collocation approach
  */
@@ -665,8 +665,8 @@ Eigen::MatrixXf FwdBemModel::fwd_bem_lin_pot_coeff(const std::vector<MNESurface*
     Eigen::Vector3d omega;
     int j, k, p, q, c;
     int joff, koff;
-    MNESurface* surf1;
-    MNESurface* surf2;
+    FwdSurface* surf1;
+    FwdSurface* surf2;
 
     for (p = 0, np_tot = np_max = 0; p < static_cast<int>(surfs.size()); p++) {
         np_tot += surfs[p]->np;
@@ -731,7 +731,7 @@ int FwdBemModel::fwd_bem_linear_collocation_solution()
     fwd_bem_free_solution();
 
     // Extract raw surface pointers for coefficient functions
-    std::vector<MNESurface*> rawSurfs;
+    std::vector<FwdSurface*> rawSurfs;
     rawSurfs.reserve(nsurf);
     for (auto& s : surfs)
         rawSurfs.push_back(s.get());
@@ -764,7 +764,7 @@ int FwdBemModel::fwd_bem_linear_collocation_solution()
         mne::Log::info("IP approach required...");
 
         mne::Log::info("\tMatrix coefficients (homog)...");
-        std::vector<MNESurface*> last_surfs = {surfs.back().get()};
+        std::vector<FwdSurface*> last_surfs = {surfs.back().get()};
         coeff = fwd_bem_lin_pot_coeff(last_surfs);
         if (coeff.size() == 0) {
             fwd_bem_free_solution();
@@ -932,13 +932,13 @@ int FwdBemModel::fwd_bem_check_solids(const Eigen::MatrixXf& angles, int ntri1, 
 
 //=============================================================================================================
 
-Eigen::MatrixXf FwdBemModel::fwd_bem_solid_angles(const std::vector<MNESurface*>& surfs)
+Eigen::MatrixXf FwdBemModel::fwd_bem_solid_angles(const std::vector<FwdSurface*>& surfs)
 /*
           * Compute the solid angle matrix
           */
 {
-    MNESurface* surf1;
-    MNESurface* surf2;
+    FwdSurface* surf1;
+    FwdSurface* surf2;
     MNETriangle* tri;
     int ntri1, ntri2, ntri_tot;
     int j, k, p, q;
@@ -962,7 +962,7 @@ Eigen::MatrixXf FwdBemModel::fwd_bem_solid_angles(const std::vector<MNESurface*>
                     if (p == q && j == k)
                         result = 0.0;
                     else
-                        result = MNESurfaceOrVolume::solid_angle(surf1->tris[j].cent, *tri);
+                        result = FwdSurfaceOrVolume::solid_angle(surf1->tris[j].cent, *tri);
                     solids(j + joff, k + koff) = result;
                 }
             mne::Log::info("[done]");
@@ -995,7 +995,7 @@ int FwdBemModel::fwd_bem_constant_collocation_solution()
     fwd_bem_free_solution();
 
     // Extract raw surface pointers for coefficient functions
-    std::vector<MNESurface*> rawSurfs;
+    std::vector<FwdSurface*> rawSurfs;
     rawSurfs.reserve(nsurf);
     for (auto& s : surfs)
         rawSurfs.push_back(s.get());
@@ -1027,7 +1027,7 @@ int FwdBemModel::fwd_bem_constant_collocation_solution()
         mne::Log::info("IP approach required...");
 
         mne::Log::info("\tSolid angles (homog)...");
-        std::vector<MNESurface*> last_surfs = {surfs.back().get()};
+        std::vector<FwdSurface*> last_surfs = {surfs.back().get()};
         solids = fwd_bem_solid_angles(last_surfs);
         if (solids.size() == 0) {
             fwd_bem_free_solution();
@@ -1167,7 +1167,7 @@ int FwdBemModel::fwd_bem_specify_els(FwdCoilSet* els)
      */
 {
     FwdCoil* el;
-    MNESurface* scalp;
+    FwdSurface* scalp;
     int k, p, q, v;
     float r[3], w[3], dist;
     int best;
@@ -1676,7 +1676,7 @@ Eigen::MatrixXf FwdBemModel::fwd_bem_field_coeff(FwdCoilSet* coils) /* Gradiomet
      * Compute the weighting factors to obtain the magnetic field
      */
 {
-    MNESurface* surf;
+    FwdSurface* surf;
     MNETriangle* tri;
     FwdCoil* coil;
     std::unique_ptr<FwdCoilSet> tcoils;
@@ -1856,7 +1856,7 @@ Eigen::MatrixXf FwdBemModel::fwd_bem_lin_field_coeff(FwdCoilSet* coils, int meth
           * in the linear potential approximation
           */
 {
-    MNESurface* surf;
+    FwdSurface* surf;
     MNETriangle* tri;
     FwdCoil* coil;
     std::unique_ptr<FwdCoilSet> tcoils;
@@ -2347,7 +2347,7 @@ void FwdBemModel::meg_eeg_fwd_one_source_space(FwdThreadArg* a)
  * and possibly for only one source component
  */
 {
-    MNESourceSpace* s = a->s;
+    FwdSourceSpace* s = a->s;
     int j, p, q;
 
     int ncoil = a->coils_els->ncoil();
@@ -2521,7 +2521,7 @@ void FwdBemModel::meg_eeg_fwd_one_source_space(FwdThreadArg* a)
 
 //=============================================================================================================
 
-int FwdBemModel::compute_forward_meg(std::vector<std::unique_ptr<MNESourceSpace>>& spaces,
+int FwdBemModel::compute_forward_meg(std::vector<std::unique_ptr<FwdSourceSpace>>& spaces,
                                      FwdCoilSet* coils,
                                      FwdCoilSet* comp_coils,
                                      FwdCTFCompDataSet* comp_data,
@@ -2744,7 +2744,7 @@ int FwdBemModel::compute_forward_meg(std::vector<std::unique_ptr<MNESourceSpace>
 
 //=============================================================================================================
 
-int FwdBemModel::compute_forward_eeg(std::vector<std::unique_ptr<MNESourceSpace>>& spaces,
+int FwdBemModel::compute_forward_eeg(std::vector<std::unique_ptr<FwdSourceSpace>>& spaces,
                                      FwdCoilSet* els,
                                      bool fixed_ori,
                                      FwdEegSphereModel* eeg_model,

@@ -159,7 +159,7 @@ void ComputeFwd::initFwd()
 
     // Read the source locations
     mne::Log::info("Reading {}...", m_pSettings->srcname);
-    if (MNESourceSpace::read_source_spaces(mne::path_from_utf8(m_pSettings->srcname), m_spaces) != OK) {
+    if (FwdSourceSpace::read_source_spaces(mne::path_from_utf8(m_pSettings->srcname), m_spaces) != OK) {
         return;
     }
     for (k = 0, m_iNSource = 0; k < static_cast<int>(m_spaces.size()); k++) {
@@ -173,7 +173,7 @@ void ComputeFwd::initFwd()
         return;
     }
     mne::Log::info("Read {} source spaces a total of {} active source locations", static_cast<int>(m_spaces.size()), m_iNSource);
-    if (MNESourceSpace::restrict_sources_to_labels(m_spaces, m_pSettings->labels, m_pSettings->nlabel) == FAIL) {
+    if (FwdSourceSpace::restrict_sources_to_labels(m_spaces, m_pSettings->labels, m_pSettings->nlabel) == FAIL) {
         return;
     }
 
@@ -352,7 +352,7 @@ void ComputeFwd::initFwd()
 
     // Transform the source spaces into the appropriate coordinates
     {
-        if (MNESourceSpace::transform_source_spaces_to(m_pSettings->coord_frame, m_mri_head_t, m_spaces) != OK) {
+        if (FwdSourceSpace::transform_source_spaces_to(m_pSettings->coord_frame, m_mri_head_t, m_spaces) != OK) {
             return;
         }
     }
@@ -407,7 +407,7 @@ void ComputeFwd::initFwd()
             }
             mne::Log::info("Omitted source space points will be output to : {}", m_pSettings->mindistoutname);
         }
-        MNESourceSpace::filter_source_spaces(m_pSettings->mindist,
+        FwdSourceSpace::filter_source_spaces(m_pSettings->mindist,
                                              mne::path_from_utf8(m_pSettings->bemname),
                                              m_mri_head_t,
                                              m_spaces,
@@ -434,7 +434,7 @@ void ComputeFwd::populateMetadata(FwdSolution& fwd)
 
     // Source spaces: store in MRI frame (FIFF convention), keep m_spaces in computation frame
     {
-        if (MNESourceSpace::transform_source_spaces_to(FIFFV_COORD_MRI, m_mri_head_t, m_spaces) != OK) {
+        if (FwdSourceSpace::transform_source_spaces_to(FIFFV_COORD_MRI, m_mri_head_t, m_spaces) != OK) {
             return;
         }
         fwd.src.clear();
@@ -443,7 +443,7 @@ void ComputeFwd::populateMetadata(FwdSolution& fwd)
             fwd.src.append(*m_spaces[i]);
             fwd.nsource += m_spaces[i]->nuse;
         }
-        if (MNESourceSpace::transform_source_spaces_to(m_pSettings->coord_frame, m_mri_head_t, m_spaces) != OK) {
+        if (FwdSourceSpace::transform_source_spaces_to(m_pSettings->coord_frame, m_mri_head_t, m_spaces) != OK) {
             return;
         }
     }
@@ -453,7 +453,7 @@ void ComputeFwd::populateMetadata(FwdSolution& fwd)
     fwd.source_rr = MatrixX3f(fwd.nsource, 3);
     fwd.source_nn = MatrixX3f(nOri * fwd.nsource, 3);
     for (int i = 0, p = 0; i < static_cast<int>(m_spaces.size()); ++i) {
-        const MNESourceSpace& s = *m_spaces[i];
+        const FwdSourceSpace& s = *m_spaces[i];
         for (int k = 0; k < s.nuse; ++k, ++p) {
             fwd.source_rr.row(p) = s.rr.row(s.vertno(k));
             if (nOri == 1) {
@@ -513,7 +513,7 @@ std::unique_ptr<FwdSolution> ComputeFwd::calculateFwd()
 
     // check if source spaces are still in computation frame
     if (m_spaces[0]->coord_frame != m_pSettings->coord_frame) {
-        if (MNESourceSpace::transform_source_spaces_to(m_pSettings->coord_frame, m_mri_head_t, m_spaces) != OK) {
+        if (FwdSourceSpace::transform_source_spaces_to(m_pSettings->coord_frame, m_mri_head_t, m_spaces) != OK) {
             return nullptr;
         }
     }
@@ -652,7 +652,7 @@ bool ComputeFwd::updateHeadPos(const mne::Transform& transDevHead, FwdSolution& 
 
     // check if source spaces are still in computation frame
     if (m_spaces[0]->coord_frame != m_pSettings->coord_frame) {
-        if (MNESourceSpace::transform_source_spaces_to(m_pSettings->coord_frame, m_mri_head_t, m_spaces) != OK) {
+        if (FwdSourceSpace::transform_source_spaces_to(m_pSettings->coord_frame, m_mri_head_t, m_spaces) != OK) {
             return false;
         }
     }

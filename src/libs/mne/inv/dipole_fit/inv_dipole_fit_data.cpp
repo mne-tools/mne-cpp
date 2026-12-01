@@ -41,7 +41,7 @@
 #include <mne/core/info.h>
 #include <mne/core/transform.h>
 #include <mne/fwd/fwd_bem_model.h>
-#include <mne/mne/mne_surface.h>
+#include <mne/fwd/fwd_surface.h>
 #include <mne/fwd/fwd_comp_data.h>
 #include <mne/math/simplex_algorithm.h>
 #include <mne/math/sphere.h>
@@ -139,7 +139,7 @@ int InvDipoleFitData::setup_forward_model(InvDipoleFitData* d, FwdCTFCompDataSet
          * Find the best-fitting sphere
          */
         if (fit_sphere_to_bem) {
-            MNESurface* inner_skull;
+            FwdSurface* inner_skull;
             float simplex_size = 2e-2f;
             float R;
             VectorXf r0_vec;

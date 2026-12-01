@@ -159,6 +159,19 @@ flowchart TD
 | `FwdMshPicked` | Picked vertex on displayed surface (index, coordinates, value) | Click selection | `mshPicked` |
 | `FwdMshColorScaleDef` | Colour scale definition with value range and colour mapping | Colormap | `mshColorScaleDef` |
 
+### Source Spaces and Surfaces
+
+| Class | Description | MNE-Python | MNE-C |
+|---|---|---|---|
+| `FwdSourceSpace` | Single surface or volume source space with vertex positions, normals, triangles, and neighbour lists | `SourceSpaces[0]` | `mneSurfaceOrVolume` |
+| `FwdSourceSpaces` | Container for multiple source spaces (typically left + right hemisphere) | `mne.SourceSpaces` | Multiple `mneSurfaceOrVolume` |
+| `FwdHemisphere` | Cortical hemisphere source space with patch clustering and decimated vertex sets | Via `SourceSpaces` | `mneSurfaceOrVolume` |
+| `FwdSurfaceOrVolume` | Base class for any surface or volume mesh with common geometry fields | Base of `SourceSpaces` | `mneSurfaceOrVolume` |
+| `FwdSurface` | Triangulated surface mesh (vertices, normals, triangles) | `read_surface()` | `mneSurface` |
+| `FwdPatchInfo` | Cortical patch: member vertices, area, average normal deviation | `Label` (partial) | `mnePatchInfo` |
+| `FwdNearest` | Nearest-neighbour record linking original vertices to decimated source points | Adjacency matrices | `mneNearest` |
+| `FwdProjData` | Precomputed auxiliary projection data for efficient repeated application | Internal | — |
+
 ## Usage Example
 
 ```cpp

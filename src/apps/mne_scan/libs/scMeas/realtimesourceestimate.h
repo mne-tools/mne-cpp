@@ -26,7 +26,7 @@
 #include <mne/fs/fs_annotationset.h>
 #include <mne/core/info.h>
 #include <mne/core/transform.h>
-#include <mne/mne/mne_source_spaces.h>
+#include <mne/fwd/fwd_source_spaces.h>
 #include <mne/inv/inv_source_estimate.h>
 #include <mne/fwd/fwd_solution.h>
 

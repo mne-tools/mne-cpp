@@ -16,8 +16,8 @@
 #include <mne/base/base_global.h>
 #include <mne/base/log.h>
 #include <mne/math/linalg.h>
-#include <mne/mne/mne_source_spaces.h>
-#include <mne/mne/mne_hemisphere.h>
+#include <mne/fwd/fwd_source_spaces.h>
+#include <mne/fwd/fwd_hemisphere.h>
 #include <mne/fwd/fwd_bem.h>
 #include <mne/fwd/fwd_bem_surface.h>
 #include <mne/fwd/fwd_solution.h>
@@ -28,9 +28,11 @@
 #include <mne/mne/mne_cluster_info.h>
 #include <mne/io/description_parser.h>
 #include <mne/io/process_description.h>
-#include <mne/mne/mne_source_space.h>
+#include <mne/fwd/fwd_source_space.h>
 #include <mne/inv/inv_proj_op.h>
 #include <mne/mne/mne.h>
+#include <mne/fwd/fwd_patch_info.h>
+#include <mne/fwd/fwd_surface_or_volume.h>
 #include <mne/fwd/fwd_project_to_surface.h>
 #include <mne/fwd/fwd_msh_display_surface_set.h>
 #include <mne/inv/inv_cov_matrix.h>
@@ -91,10 +93,10 @@ private slots:
         // The threaded filter must log the same points in the same order as the serial one.
         std::string logs[2];
         for (const bool threads : {false, true}) {
-            std::vector<std::unique_ptr<MNESourceSpace>> spaces;
-            QCOMPARE(MNESourceSpace::read_source_spaces(src.toStdU16String(), spaces), 0);
+            std::vector<std::unique_ptr<FwdSourceSpace>> spaces;
+            QCOMPARE(FwdSourceSpace::read_source_spaces(src.toStdU16String(), spaces), 0);
             std::ostringstream log;
-            QCOMPARE(MNESourceSpace::filter_source_spaces(0.005f, bem.toStdU16String(), mriHeadT, spaces, &log, threads), 0);
+            QCOMPARE(FwdSourceSpace::filter_source_spaces(0.005f, bem.toStdU16String(), mriHeadT, spaces, &log, threads), 0);
             QCOMPARE(spaces[0]->nuse + spaces[1]->nuse, 3732 + 3766);
             logs[threads] = log.str();
         }
@@ -117,38 +119,38 @@ private slots:
     }
 
     //=========================================================================
-    // MNESourceSpaces
+    // FwdSourceSpaces
     //=========================================================================
     void sourceSpace_defaultCtor()
     {
-        MNESourceSpaces ss;
+        FwdSourceSpaces ss;
         QVERIFY(ss.empty());
         QCOMPARE(ss.size(), 0);
     }
 
     void sourceSpace_copyCtor()
     {
-        MNESourceSpaces ss;
-        MNESourceSpaces copy(ss);
+        FwdSourceSpaces ss;
+        FwdSourceSpaces copy(ss);
         QVERIFY(copy.empty());
     }
 
     void sourceSpace_clear()
     {
-        MNESourceSpaces ss;
+        FwdSourceSpaces ss;
         ss.clear();
         QVERIFY(ss.empty());
     }
 
     void sourceSpace_equality()
     {
-        MNESourceSpaces ss1, ss2;
+        FwdSourceSpaces ss1, ss2;
         QVERIFY(ss1 == ss2);
     }
 
     void sourceSpace_getVertno()
     {
-        MNESourceSpaces ss;
+        FwdSourceSpaces ss;
         std::vector<VectorXi> vertno = ss.get_vertno();
         QCOMPARE(vertno.size(), 0);
     }
@@ -160,7 +162,7 @@ private slots:
             QSKIP("Source space file not found");
         }
 
-        const MNESourceSpaces ss(srcPath.toStdU16String());
+        const FwdSourceSpaces ss(srcPath.toStdU16String());
         QCOMPARE(ss.size(), 2);
         std::vector<VectorXi> vertno = ss.get_vertno();
         QCOMPARE(vertno.size(), 2);
@@ -467,14 +469,14 @@ private slots:
     }
 
     //=========================================================================
-    // MNESourceSpaces — additional coverage (transform, find_hemi)
+    // FwdSourceSpaces — additional coverage (transform, find_hemi)
     //=========================================================================
     void sourceSpace_readAndTransform()
     {
         QString srcPath = QCoreApplication::applicationDirPath() + "/../resources/data/mne-cpp-test-data/subjects/sample/bem/sample-oct-6-src.fif";
         if (!QFile::exists(srcPath))
             QSKIP("Source space file not found");
-        MNESourceSpaces ss(srcPath.toStdU16String());
+        FwdSourceSpaces ss(srcPath.toStdU16String());
         QVERIFY(!ss.empty());
 
         // Test hemisphere IDs
@@ -779,11 +781,11 @@ private slots:
     }
 
     //=========================================================================
-    // MNESourceSpace — factory and operations
+    // FwdSourceSpace — factory and operations
     //=========================================================================
     void sourceSpace_createFactory()
     {
-        auto sp = MNESourceSpace::create_source_space(100);
+        auto sp = FwdSourceSpace::create_source_space(100);
         QVERIFY(sp != nullptr);
         QCOMPARE(sp->np, 100);
         QCOMPARE(sp->nuse, 0);
@@ -791,7 +793,7 @@ private slots:
 
     void sourceSpace_enableAllSources()
     {
-        auto sp = MNESourceSpace::create_source_space(50);
+        auto sp = FwdSourceSpace::create_source_space(50);
         sp->enable_all_sources();
         QCOMPARE(sp->nuse, 50);
         QCOMPARE(sp->inuse.size(), 50);
@@ -801,7 +803,7 @@ private slots:
 
     void sourceSpace_isLeftHemi()
     {
-        MNESourceSpace sp(10);
+        FwdSourceSpace sp(10);
         sp.rr = MatrixX3f::Zero(10, 3);
         // All x < 0 → left hemisphere
         for (int i = 0; i < 10; ++i)
@@ -816,7 +818,7 @@ private slots:
 
     void sourceSpace_updateInuseAndRearrange()
     {
-        auto sp = MNESourceSpace::create_source_space(10);
+        auto sp = FwdSourceSpace::create_source_space(10);
         sp->enable_all_sources();
         QCOMPARE(sp->nuse, 10);
 
@@ -837,16 +839,16 @@ private slots:
 
     void sourceSpaces_appendAndAccess()
     {
-        MNESourceSpaces ss;
+        FwdSourceSpaces ss;
         QVERIFY(ss.empty());
 
-        MNESourceSpace lh(5);
+        FwdSourceSpace lh(5);
         lh.id = FIFFV_MNE_SURF_LEFT_HEMI;
         lh.rr = MatrixX3f::Zero(5, 3);
         for (int i = 0; i < 5; ++i)
             lh.rr(i, 0) = -0.05f;
 
-        MNESourceSpace rh(5);
+        FwdSourceSpace rh(5);
         rh.id = FIFFV_MNE_SURF_RIGHT_HEMI;
         rh.rr = MatrixX3f::Zero(5, 3);
         for (int i = 0; i < 5; ++i)
@@ -995,7 +997,7 @@ private slots:
 
     void mneSurfacePatch_construction()
     {
-        // Default constructor with np > 0 exercises vert/border allocation + MNESourceSpace creation
+        // Default constructor with np > 0 exercises vert/border allocation + FwdSourceSpace creation
         FwdSurfacePatch patch(10);
         QCOMPARE(patch.vert.size(), 10);
         QCOMPARE(patch.border.size(), 10);
@@ -1228,7 +1230,7 @@ private slots:
     }
 
     //=========================================================================
-    // MNESourceSpaces writeToStream / readFromStream roundtrip
+    // FwdSourceSpaces writeToStream / readFromStream roundtrip
     //=========================================================================
 
     void sourceSpaces_writeReadRoundtrip()
@@ -1246,11 +1248,11 @@ private slots:
         QTemporaryDir dir;
         const std::filesystem::path path = dir.filePath("round-trip-src.fif").toStdU16String();
         QVERIFY(fwd.src.write(path));
-        const MNESourceSpaces back = MNESourceSpaces::read(path, false).value();
+        const FwdSourceSpaces back = FwdSourceSpaces::read(path, false).value();
         QCOMPARE(back.size(), fwd.src.size());
         QCOMPARE(back[0].nuse, fwd.src[0].nuse);
         QCOMPARE(back.get_vertno()[1], fwd.src.get_vertno()[1]);
-        QCOMPARE(MNESourceSpaces::read(path.parent_path() / "missing-src.fif").error().code, mne::ErrorCode::Io);
+        QCOMPARE(FwdSourceSpaces::read(path.parent_path() / "missing-src.fif").error().code, mne::ErrorCode::Io);
     }
 
     void sourceSpaces_getVertno()

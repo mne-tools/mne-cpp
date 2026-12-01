@@ -1,0 +1,414 @@
+---
+id: fwd-surface
+title: "mne::FwdSurface"
+sidebar_label: FwdSurface
+sidebar_position: 40
+---
+
+# FwdSurface
+
+**Namespace:** `mne` &nbsp;·&nbsp; **Library:** Forward Library &nbsp;·&nbsp; **Source:** [`fwd/fwd_surface.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/fwd/fwd_surface.h)
+
+`#include <mne/fwd/fwd_surface.h>`
+
+```cpp
+class mne::FwdSurface
+```
+
+Implements the MNE [`FsSurface`](/docs/api/fs/fs-surface) (Replaces typedef mneSurfaceOrVolume mneSurface; struct of MNE-C mne_types.h).
+
+Lightweight triangulated surface (vertices, triangles, normals).
+
+```cpp title="src/examples/ex_mne_api/main.cpp"
+// Total solid angle seen from a point: 4 pi inside a closed surface, 0 outside
+auto skull = FwdSurface::read_bem_surface2(bemPath.toStdU16String(), FIFFV_BEM_SURF_ID_BRAIN, true);
+skull->compute_surface_cm();
+const double inside = skull->sum_solids(Map<const Vector3f>(skull->cm)) / (4.0 * std::numbers::pi);
+const double outside = skull->sum_solids(Vector3f(0.0f, 0.0f, 0.2f)) / (4.0 * std::numbers::pi);
+
+// The same surface as an MNE-C viewer display surface
+FwdMshDisplaySurfaceSet display;
+display.add_bem_surface(bemPath.toStdU16String(), FIFFV_BEM_SURF_ID_BRAIN, "inner skull", 1, 1); // checks closure
+const FwdMshDisplaySurface& shown = *display.surfs[0];
+```
+
+### Inheritance
+
+```mermaid
+classDiagram
+    FwdSurfaceOrVolume <|-- FwdSurface
+    click FwdSurfaceOrVolume href "../../fwd/fwd-surface-or-volume/"
+    FwdSurface <|-- FwdBemSurface
+    click FwdBemSurface href "../../fwd/fwd-bem-surface/"
+    FwdSurface <|-- FwdMshDisplaySurface
+    click FwdMshDisplaySurface href "../../fwd/fwd-msh-display-surface/"
+```
+
+---
+
+## Public Methods
+
+### FwdSurface()
+
+Constructs the MNE [`FsSurface`](/docs/api/fs/fs-surface).
+
+---
+
+### ~FwdSurface()
+
+Destroys the MNE [`FsSurface`](/docs/api/fs/fs-surface).
+
+---
+
+### write_to_stream(stream)
+
+Writes the surface tags of a FIFFB_BEM_SURF block (MNE-C mne_write_bem_surfaces_block): conductivity if set, id, coordinate frame, vertices, triangles and normals.
+
+**Parameters:**
+
+- **stream** : *[FiffStream](/docs/api/io/fiff-stream) &*
+  The stream to write to; the caller opens and closes the block.
+
+---
+
+### sum_solids(from)
+
+Sum the solid angles of all triangles as seen from a given point.
+
+~4pi if inside, ~0 if outside.
+
+**Parameters:**
+
+- **from** : *const Eigen::Vector3f &*
+  The test point.
+
+**Returns:**
+
+- *double* — Total solid angle in steradians.
+
+---
+
+### triangle_coords(r, tri, x, y, z)
+
+Compute barycentric-like coordinates of a point relative to a triangle.
+
+**Parameters:**
+
+- **r** : *const Eigen::Vector3f &*
+  The point.
+
+- **tri** : *int*
+  Triangle index.
+
+- **x** : *float &*
+  Barycentric coordinate along first edge.
+
+- **y** : *float &*
+  Barycentric coordinate along second edge.
+
+- **z** : *float &*
+  Signed perpendicular distance from the plane.
+
+---
+
+### nearest_triangle_point(r, user, tri, x, y, z)
+
+Find the nearest point on a triangle to a given point.
+
+**Parameters:**
+
+- **r** : *const Eigen::Vector3f &*
+  The point.
+
+- **user** : *const [FwdProjData](/docs/api/fwd/fwd-proj-data) **
+  Optional [`FwdProjData`](/docs/api/fwd/fwd-proj-data) restricting active triangles (may be NULL).
+
+- **tri** : *int*
+  Triangle index.
+
+- **x** : *float &*
+  Coordinate along first edge.
+
+- **y** : *float &*
+  Coordinate along second edge.
+
+- **z** : *float &*
+  Distance from the triangle.
+
+**Returns:**
+
+- *int* — TRUE if the triangle is active, FALSE if inactive.
+
+---
+
+### nearest_triangle_point(r, tri, x, y, z)
+
+Find the nearest point on a triangle (simplified, no projection data).
+
+**Parameters:**
+
+- **r** : *const Eigen::Vector3f &*
+  The point.
+
+- **tri** : *int*
+  Triangle index.
+
+- **x** : *float &*
+  Coordinate along first edge.
+
+- **y** : *float &*
+  Coordinate along second edge.
+
+- **z** : *float &*
+  Distance from the triangle.
+
+**Returns:**
+
+- *int* — TRUE always.
+
+---
+
+### project_to_triangle(tri, p, q)
+
+Compute 3D position on a triangle from barycentric coordinates.
+
+**Parameters:**
+
+- **tri** : *int*
+  Triangle index.
+
+- **p** : *float*
+  Barycentric coordinate along first edge.
+
+- **q** : *float*
+  Barycentric coordinate along second edge.
+
+**Returns:**
+
+- *Eigen::Vector3f* — The 3D point on the triangle.
+
+---
+
+### project_to_triangle(best, r)
+
+Find the nearest point on a given triangle and return the projected 3D coordinates.
+
+**Parameters:**
+
+- **best** : *int*
+  Triangle index.
+
+- **r** : *const Eigen::Vector3f &*
+  The source point.
+
+**Returns:**
+
+- *Eigen::Vector3f* — The projected 3D point.
+
+---
+
+### project_to_surface(proj_data, r, distp)
+
+Project a point onto the nearest triangle of the surface.
+
+**Parameters:**
+
+- **proj_data** : *const [FwdProjData](/docs/api/fwd/fwd-proj-data) **
+  Optional [`FwdProjData`](/docs/api/fwd/fwd-proj-data) restricting active triangles (may be NULL).
+
+- **r** : *const Eigen::Vector3f &*
+  The 3D point to project.
+
+- **distp** : *float &*
+  Receives the signed distance to the surface.
+
+**Returns:**
+
+- *int* — Index of the closest triangle, or -1 if none found.
+
+---
+
+### find_closest_on_surface_approx(r, np, nearest_tri, distances, nstep)
+
+For each point, find the closest point on the surface using neighborhood-restricted search.
+
+**Parameters:**
+
+- **r** : *const PointsT &*
+  Array of np point coordinates.
+
+- **np** : *int*
+  Number of points.
+
+- **nearest_tri** : *Eigen::VectorXi &*
+  Best triangle index for each point.
+
+- **distances** : *Eigen::VectorXf &*
+  Distance to the surface for each point.
+
+- **nstep** : *int*
+  Number of neighborhood expansion steps.
+
+---
+
+### decide_search_restriction(p, approx_best, nstep, r)
+
+Set up the triangle activation mask for a restricted surface search.
+
+**Parameters:**
+
+- **p** : *[FwdProjData](/docs/api/fwd/fwd-proj-data) &*
+  The projection data whose mask is set.
+
+- **approx_best** : *int*
+  Approximate best triangle, or negative for brute-force.
+
+- **nstep** : *int*
+  Neighborhood expansion levels.
+
+- **r** : *const Eigen::Vector3f &*
+  The query point.
+
+---
+
+### activate_neighbors(start, act, nstep)
+
+Recursively mark neighboring triangles as active.
+
+**Parameters:**
+
+- **start** : *int*
+  Starting vertex index.
+
+- **act** : *Eigen::VectorXi &*
+  Triangle activation array.
+
+- **nstep** : *int*
+  Recursive expansion steps.
+
+---
+
+## Static Methods
+
+### read_bem_surface(name, which, add_geometry)
+
+Read a BEM surface from a FIFF file (excess-neighbor checking enabled).
+
+**Parameters:**
+
+- **name** : *const std::filesystem::path &*
+  Path to the BEM FIFF file.
+
+- **which** : *int*
+  [`FsSurface`](/docs/api/fs/fs-surface) ID to load (-1 loads the first found).
+
+- **add_geometry** : *bool*
+  If true, compute full geometry info.
+
+**Returns:**
+
+- *std::unique_ptr&lt; [FwdSurface](/docs/api/fwd/fwd-surface) &gt;* — The loaded surface, or nullptr on failure. Caller takes ownership.
+
+---
+
+### read_bem_surface(name, which, add_geometry, sigma)
+
+Read a BEM surface from a FIFF file (excess-neighbor checking enabled).
+
+**Parameters:**
+
+- **name** : *const std::filesystem::path &*
+  Path to the BEM FIFF file.
+
+- **which** : *int*
+  [`FsSurface`](/docs/api/fs/fs-surface) ID to load (-1 loads the first found).
+
+- **add_geometry** : *bool*
+  If true, compute full geometry info.
+
+- **sigma** : *float &*
+  Receives the surface conductivity.
+
+**Returns:**
+
+- *std::unique_ptr&lt; [FwdSurface](/docs/api/fwd/fwd-surface) &gt;* — The loaded surface, or nullptr on failure. Caller takes ownership.
+
+---
+
+### read_bem_surface2(name, which, add_geometry)
+
+Read a BEM surface from a FIFF file (excess-neighbor checking disabled).
+
+**Parameters:**
+
+- **name** : *const std::filesystem::path &*
+  Path to the BEM FIFF file.
+
+- **which** : *int*
+  [`FsSurface`](/docs/api/fs/fs-surface) ID to load (-1 loads the first found).
+
+- **add_geometry** : *bool*
+  If true, compute full geometry info.
+
+**Returns:**
+
+- *std::unique_ptr&lt; [FwdSurface](/docs/api/fwd/fwd-surface) &gt;* — The loaded surface, or nullptr on failure. Caller takes ownership.
+
+---
+
+### read_bem_surface(name, which, add_geometry, sigma, check_too_many_neighbors)
+
+Read a BEM surface from a FIFF file.
+
+**Parameters:**
+
+- **name** : *const std::filesystem::path &*
+  Path to the BEM FIFF file.
+
+- **which** : *int*
+  [`FsSurface`](/docs/api/fs/fs-surface) ID to load (-1 loads the first found).
+
+- **add_geometry** : *bool*
+  If true, compute full geometry info.
+
+- **sigma** : *float &*
+  Receives the surface conductivity.
+
+- **check_too_many_neighbors** : *bool*
+  Fail on excess neighbor count.
+
+**Returns:**
+
+- *std::unique_ptr&lt; [FwdSurface](/docs/api/fwd/fwd-surface) &gt;* — The loaded surface, or nullptr on failure. Caller takes ownership.
+
+---
+
+## Example
+
+- Start here: [ex_mne_api](../../examples/inv/ex_mne_api.mdx) — MNE library: BEM surfaces, surface projection, ICP, source spaces and epochs.
+- Full source: [`src/examples/ex_mne_api/main.cpp`](https://github.com/mne-tools/mne-cpp/tree/staging/src/examples/ex_mne_api/main.cpp)
+- Build target: `ex_mne_api` (runs under CTest)
+- Data: [mne-cpp-test-data](https://github.com/mne-tools/mne-cpp-test-data)
+
+## Used in examples
+
+### [ex_mne_api](../../examples/inv/ex_mne_api.mdx)
+
+MNE library: BEM surfaces, surface projection, ICP, source spaces and epochs.
+
+````cpp title="src/examples/ex_mne_api/main.cpp, line 625"
+// Total solid angle seen from a point: 4 pi inside a closed surface, 0 outside
+auto skull = FwdSurface::read_bem_surface2(bemPath.toStdU16String(), FIFFV_BEM_SURF_ID_BRAIN, true);
+skull->compute_surface_cm();
+const double inside = skull->sum_solids(Map<const Vector3f>(skull->cm)) / (4.0 * std::numbers::pi);
+const double outside = skull->sum_solids(Vector3f(0.0f, 0.0f, 0.2f)) / (4.0 * std::numbers::pi);
+````
+
+## Authors of this file
+
+- Matti Hamalainen &lt;msh@nmr.mgh.harvard.edu&gt;
+- Christoph Dinh &lt;christoph.dinh@mne-cpp.org&gt;
+- Christof Pieloth &lt;pieloth@labp.htwk-leipzig.de&gt;
+- Lorenz Esch &lt;lorenz.esch@tu-ilmenau.de&gt;
+- Juan GPC &lt;jgarciaprieto@mgh.harvard.edu&gt;
+- Gabriel Motta &lt;gabrielbenmotta@gmail.com&gt;

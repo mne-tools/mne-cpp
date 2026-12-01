@@ -21,8 +21,8 @@
 #include <mne/core/raw.h>
 #include <mne/core/transform.h>
 
-#include <mne/mne/mne_surface.h>
-#include <mne/mne/mne_source_space.h>
+#include <mne/fwd/fwd_surface.h>
+#include <mne/fwd/fwd_source_space.h>
 
 #include <mne/fwd/fwd_bem_model.h>
 #include <mne/fwd/fwd_bem_solution.h>
@@ -186,7 +186,7 @@ void TestFwdLibrary::bemModel_loadFromFile()
     auto model = FwdBemModel::fwd_bem_load_surfaces(bemPath().toStdU16String(), {kind});
     if (model) {
         QVERIFY(model->nsurf > 0);
-        MNESurface* surf = model->fwd_bem_find_surface(FIFFV_BEM_SURF_ID_BRAIN);
+        FwdSurface* surf = model->fwd_bem_find_surface(FIFFV_BEM_SURF_ID_BRAIN);
         Q_UNUSED(surf);
     }
 
@@ -387,7 +387,7 @@ void TestFwdLibrary::bemModel_findSurface()
         QSKIP("No test data");
     auto model = FwdBemModel::fwd_bem_load_homog_surface(bemPath().toStdU16String());
     QVERIFY(model != nullptr);
-    MNESurface* surf = model->fwd_bem_find_surface(FIFFV_BEM_SURF_ID_BRAIN);
+    FwdSurface* surf = model->fwd_bem_find_surface(FIFFV_BEM_SURF_ID_BRAIN);
     QVERIFY(surf != nullptr);
     QVERIFY(surf->np > 0);
     Log::debug("Found brain surface: {} vertices", surf->np);
@@ -402,7 +402,7 @@ void TestFwdLibrary::bemModel_solidAngles()
     if (!QFile::exists(icosPath))
         QSKIP("icos.fif not found");
 
-    auto sphere = MNESurface::read_bem_surface(icosPath.toStdU16String(), 9003, false);
+    auto sphere = FwdSurface::read_bem_surface(icosPath.toStdU16String(), 9003, false);
     QVERIFY(sphere != nullptr);
     QVERIFY(sphere->ntri > 0);
 
@@ -416,7 +416,7 @@ void TestFwdLibrary::bemModel_solidAngles()
     sphere->add_geometry_info(true);
 
     // Build a small surface list for solid angles
-    std::vector<MNESurface*> surfs;
+    std::vector<FwdSurface*> surfs;
     surfs.push_back(sphere.get());
 
     Eigen::MatrixXf solids = FwdBemModel::fwd_bem_solid_angles(surfs);
@@ -450,7 +450,7 @@ void TestFwdLibrary::bemModel_freeSolution()
     if (!QFile::exists(icosPath))
         QSKIP("icos.fif not found");
 
-    auto sphere = MNESurface::read_bem_surface(icosPath.toStdU16String(), 9003, false);
+    auto sphere = FwdSurface::read_bem_surface(icosPath.toStdU16String(), 9003, false);
     QVERIFY(sphere != nullptr);
     QVERIFY(sphere->ntri > 0);
     QVERIFY(sphere->np > 0);

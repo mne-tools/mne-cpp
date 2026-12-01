@@ -1,0 +1,66 @@
+---
+id: fwd-proj-data
+title: "mne::FwdProjData"
+sidebar_label: FwdProjData
+sidebar_position: 38
+---
+
+# FwdProjData
+
+**Namespace:** `mne` &nbsp;·&nbsp; **Library:** Forward Library &nbsp;·&nbsp; **Source:** [`fwd/fwd_proj_data.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/fwd/fwd_proj_data.h)
+
+`#include <mne/fwd/fwd_proj_data.h>`
+
+```cpp
+class mne::FwdProjData
+```
+
+Replaces *projData,projDataRec struct (mne_project_to_surface.c).
+
+Auxiliary projection data computed from [`InvProjOp`](/docs/api/inv/inv-proj-op) for efficient repeated application.
+
+---
+
+## Public Methods
+
+### FwdProjData(s)
+
+Constructs the [`FwdProjData`](/docs/api/fwd/fwd-proj-data).
+
+**Parameters:**
+
+- **s** : *const [FwdSurface](/docs/api/fwd/fwd-surface) **
+  Surface whose triangles are precomputed (non-owning, must not be null); all triangles start active.
+
+---
+
+### ~FwdProjData()
+
+Destroys the [`FwdProjData`](/docs/api/fwd/fwd-proj-data).
+
+---
+
+## Example
+
+No example of its own: Search-acceleration record (triangle activity mask) internal to FwdSurface::project_to_surface; callers use FwdProjectToSurface.
+
+It is exercised by:
+
+````cpp title="src/examples/ex_mne_api/main.cpp"
+FwdProjectToSurface projector(innerSkull);
+MatrixXf points(2, 3);
+points << 0.0f, 0.0f, 0.12f, 0.05f, 0.01f, 0.03f; // one point outside, one inside the skull
+MatrixXf onSurface;
+VectorXi triangle;
+VectorXf distance;
+projector.find_closest_on_surface(points, points.rows(), onSurface, triangle, distance);
+````
+
+From [ex_mne_api](../../examples/inv/ex_mne_api.mdx).
+
+## Authors of this file
+
+- Lorenz Esch &lt;lorenz.esch@tu-ilmenau.de&gt;
+- Matti Hamalainen &lt;msh@nmr.mgh.harvard.edu&gt;
+- Christoph Dinh &lt;christoph.dinh@mne-cpp.org&gt;
+- Gabriel Motta &lt;gabrielbenmotta@gmail.com&gt;

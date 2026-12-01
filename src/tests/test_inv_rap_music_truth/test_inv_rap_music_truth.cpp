@@ -25,7 +25,7 @@
 #include <mne/inv/rap_music/inv_pwl_rap_music.h>
 #include <mne/inv/rap_music/inv_dipole.h>
 #include <mne/fwd/fwd_solution.h>
-#include <mne/mne/mne_source_space.h>
+#include <mne/fwd/fwd_source_space.h>
 #include <mne/core/evoked.h>
 #include <mne/core/named_matrix.h>
 
@@ -237,7 +237,7 @@ void TestInvRapMusicTruth::evokedEstimate()
     // Its rows carry |phi_k| * correlation, i.e. the split of the generating 6-vector.
     FwdSolution fwd = makeForward(makeLeadField());
     for (int h = 0; h < 2; ++h) {
-        MNESourceSpace hemi;
+        FwdSourceSpace hemi;
         hemi.vertno = VectorXi::LinSpaced(kSources / 2, 0, 10 * (kSources / 2 - 1)).array() + h;
         fwd.src.append(hemi);
     }
@@ -293,7 +293,7 @@ void TestInvRapMusicTruth::singleSourceSpace()
 {
     // A volume source space is one space, not two hemispheres: the estimate takes its vertices
     FwdSolution fwd = makeForward(makeLeadField());
-    MNESourceSpace volume;
+    FwdSourceSpace volume;
     volume.vertno = VectorXi::LinSpaced(kSources, 5, 5 + 3 * (kSources - 1));
     fwd.src.append(volume);
     Matrix<double, 6, 1> o;

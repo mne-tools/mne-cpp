@@ -98,19 +98,10 @@ const apiSidebar: SidebarsConfig['apiSidebar'] = [
       collapsed: true,
       link: {type: 'doc', id: 'api/mne/index'},
       items: [
-        'api/mne/mne-source-space',
-        'api/mne/filter-thread-arg',
         'api/mne/mne-cluster-info',
-        'api/mne/mne-hemisphere',
         'api/mne/mne-mgh-tag',
         'api/mne/mne-mgh-tag-group',
         'api/mne/mne-morph-map',
-        'api/mne/mne-nearest',
-        'api/mne/mne-patch-info',
-        'api/mne/mne-proj-data',
-        'api/mne/mne-source-spaces',
-        'api/mne/mne-surface',
-        'api/mne/mne-surface-or-volume',
         'api/mne/mne-triangle',
         'api/mne/mne-vol-geom'
       ],
@@ -152,7 +143,16 @@ const apiSidebar: SidebarsConfig['apiSidebar'] = [
         'api/fwd/fwd-project-to-surface',
         'api/fwd/fwd-solution',
         'api/fwd/region-data',
-        'api/fwd/region-data-out'
+        'api/fwd/region-data-out',
+        'api/fwd/fwd-source-space',
+        'api/fwd/fwd-filter-thread-arg',
+        'api/fwd/fwd-hemisphere',
+        'api/fwd/fwd-nearest',
+        'api/fwd/fwd-patch-info',
+        'api/fwd/fwd-proj-data',
+        'api/fwd/fwd-source-spaces',
+        'api/fwd/fwd-surface',
+        'api/fwd/fwd-surface-or-volume'
       ],
     },
     {

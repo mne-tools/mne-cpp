@@ -33,6 +33,15 @@ set(SOURCES
     fwd_project_to_surface.cpp
     fwd_icp.cpp
     fwd_solution.cpp
+    fwd_source_spaces.cpp
+    fwd_source_space.cpp
+    fwd_hemisphere.cpp
+    fwd_surface.cpp
+    fwd_surface_or_volume.cpp
+    fwd_nearest.cpp
+    fwd_patch_info.cpp
+    fwd_proj_data.cpp
+    fwd_filter_thread_arg.cpp
 )
 
 set(HEADERS
@@ -67,6 +76,15 @@ set(HEADERS
     fwd_project_to_surface.h
     fwd_icp.h
     fwd_solution.h
+    fwd_source_spaces.h
+    fwd_source_space.h
+    fwd_hemisphere.h
+    fwd_surface.h
+    fwd_surface_or_volume.h
+    fwd_nearest.h
+    fwd_patch_info.h
+    fwd_proj_data.h
+    fwd_filter_thread_arg.h
 )
 
 add_library(${PROJECT_NAME} ${SOURCES} ${HEADERS})

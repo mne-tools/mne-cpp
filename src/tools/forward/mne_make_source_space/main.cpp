@@ -24,8 +24,9 @@
 #include <mne/core/transform.h>
 
 #include <mne/mne/mne.h>
-#include <mne/mne/mne_hemisphere.h>
-#include <mne/mne/mne_source_spaces.h>
+#include <mne/fwd/fwd_source_space.h>
+#include <mne/fwd/fwd_hemisphere.h>
+#include <mne/fwd/fwd_source_spaces.h>
 
 #include <mne/fs/fs_surface.h>
 #include <mne/fs/fs_surfaceset.h>
@@ -264,20 +265,20 @@ static int selectVerticesSpacing(const MatrixX3f& surfVerts,
 
 //=============================================================================================================
 /**
- * @brief Build a MNEHemisphere from a FreeSurfer surface with vertex selection.
+ * @brief Build a FwdHemisphere from a FreeSurfer surface with vertex selection.
  *
  * @param[in]  surf     The FreeSurfer surface.
  * @param[in]  inuse    Binary vector indicating selected vertices.
  * @param[in]  vertno   Indices of selected vertices.
  * @param[in]  hemiId   Hemisphere ID (FIFFV_MNE_SURF_LEFT_HEMI or FIFFV_MNE_SURF_RIGHT_HEMI).
- * @return The constructed MNEHemisphere.
+ * @return The constructed FwdHemisphere.
  */
-static MNEHemisphere buildHemisphere(const FsSurface& surf,
+static FwdHemisphere buildHemisphere(const FsSurface& surf,
                                      const VectorXi& inuse,
                                      const VectorXi& vertno,
                                      int hemiId)
 {
-    MNEHemisphere hemi;
+    FwdHemisphere hemi;
 
     hemi.id = hemiId;
     hemi.np = static_cast<int>(surf.rr().rows());
@@ -496,7 +497,7 @@ int main(int argc, char* argv[])
     const StringList hemiNames = {"lh", "rh"};
     int hemiIds[2] = {FIFFV_MNE_SURF_LEFT_HEMI, FIFFV_MNE_SURF_RIGHT_HEMI};
 
-    std::vector<MNEHemisphere> hemispheres;
+    std::vector<FwdHemisphere> hemispheres;
 
     for (int h = 0; h < 2; ++h) {
         Log::info("\n========================================");
@@ -544,7 +545,7 @@ int main(int argc, char* argv[])
         }
 
         // Build hemisphere
-        MNEHemisphere hemi = buildHemisphere(surf, inuse, vertno, hemiIds[h]);
+        FwdHemisphere hemi = buildHemisphere(surf, inuse, vertno, hemiIds[h]);
         hemispheres.push_back(hemi);
     }
 
@@ -568,7 +569,7 @@ int main(int argc, char* argv[])
 
     auto pStream = FiffStream::start_file(srcPath);
     pStream->start_block(FIFFB_MNE);
-    for (MNEHemisphere& hemisphere : hemispheres) {
+    for (FwdHemisphere& hemisphere : hemispheres) {
         hemisphere.writeToStream(*pStream);
     }
     pStream->end_block(FIFFB_MNE);

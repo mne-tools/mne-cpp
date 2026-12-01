@@ -15,13 +15,15 @@
 //=============================================================================================================
 
 #include <mne/mne/mne.h>
+#include <mne/fwd/fwd_patch_info.h>
+#include <mne/fwd/fwd_surface_or_volume.h>
 #include <mne/fwd/fwd_project_to_surface.h>
 #include <mne/inv/inv_cortical_map.h>
 #include <mne/inv/inv_mne_data.h>
 #include <mne/fwd/fwd_solution.h>
 #include <mne/inv/inv_operator.h>
-#include <mne/mne/mne_source_spaces.h>
-#include <mne/mne/mne_source_space.h>
+#include <mne/fwd/fwd_source_spaces.h>
+#include <mne/fwd/fwd_source_space.h>
 #include <mne/fwd/fwd_bem.h>
 #include <mne/fwd/fwd_bem_surface.h>
 #include <mne/core/epochs.h>
@@ -81,7 +83,7 @@ private slots:
     void testBemSurfaceGeometryOfSmallMesh();
     void testReadBemRejectsDamagedSurfaces();
 
-    // --- MNESourceSpaces ---
+    // --- FwdSourceSpaces ---
     void testSourceSpaceFromFile();
     void testSourceSpaceVertexCount();
     void testSourceSpaceHemispheres();
@@ -315,7 +317,7 @@ void TestMneInvCoverage::testReadBemRejectsDamagedSurfaces()
 }
 
 //=============================================================================================================
-// MNESourceSpaces
+// FwdSourceSpaces
 //=============================================================================================================
 
 void TestMneInvCoverage::testSourceSpaceFromFile()
@@ -324,7 +326,7 @@ void TestMneInvCoverage::testSourceSpaceFromFile()
              qPrintable(QString("Source space not found: %1").arg(srcPath())));
 
 
-    const MNESourceSpaces srcSpaces = MNESourceSpaces::read(srcPath().toStdU16String()).value();
+    const FwdSourceSpaces srcSpaces = FwdSourceSpaces::read(srcPath().toStdU16String()).value();
 
     QVERIFY(srcSpaces.size() >= 2); // left + right hemispheres
 }
@@ -335,10 +337,10 @@ void TestMneInvCoverage::testSourceSpaceVertexCount()
              qPrintable(QString("Source space not found: %1").arg(srcPath())));
 
 
-    const MNESourceSpaces srcSpaces = MNESourceSpaces::read(srcPath().toStdU16String()).value();
+    const FwdSourceSpaces srcSpaces = FwdSourceSpaces::read(srcPath().toStdU16String()).value();
 
     for (int i = 0; i < srcSpaces.size(); i++) {
-        const MNESourceSpace& sp = srcSpaces[i];
+        const FwdSourceSpace& sp = srcSpaces[i];
         QVERIFY(sp.np > 0);
         QVERIFY(sp.nuse > 0);
         QVERIFY(sp.nuse <= sp.np);
@@ -352,7 +354,7 @@ void TestMneInvCoverage::testSourceSpaceHemispheres()
              qPrintable(QString("Source space not found: %1").arg(srcPath())));
 
 
-    const MNESourceSpaces srcSpaces = MNESourceSpaces::read(srcPath().toStdU16String()).value();
+    const FwdSourceSpaces srcSpaces = FwdSourceSpaces::read(srcPath().toStdU16String()).value();
 
     if (srcSpaces.size() >= 2) {
         // Check hemisphere labels

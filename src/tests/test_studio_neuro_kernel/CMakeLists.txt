@@ -47,6 +47,7 @@ target_link_libraries(${PROJECT_NAME} PRIVATE
     mne_analyze_studio_core
     mne_dsp
     mne_mne
+    mne_fwd
 )
 
 set_target_properties(${PROJECT_NAME} PROPERTIES

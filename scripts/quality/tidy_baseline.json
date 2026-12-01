@@ -1017,10 +1017,10 @@
     "src/libs/mne/fwd/fwd_solution.h": {
       "bugprone-throwing-static-initialization": 2
     },
-    "src/libs/mne/mne/mne_hemisphere.cpp": {
+    "src/libs/mne/fwd/fwd_hemisphere.cpp": {
       "bugprone-copy-constructor-init": 1
     },
-    "src/libs/mne/mne/mne_hemisphere.h": {
+    "src/libs/mne/fwd/fwd_hemisphere.h": {
       "bugprone-inc-dec-in-conditions": 2
     },
     "src/libs/mne/fwd/fwd_icp.cpp": {
@@ -1050,26 +1050,23 @@
       "bugprone-assignment-in-if-condition": 2,
       "bugprone-switch-missing-default-case": 1
     },
-    "src/libs/mne/mne/mne_source_space.cpp": {
+    "src/libs/mne/fwd/fwd_source_space.cpp": {
       "bugprone-macro-parentheses": 1,
       "bugprone-reserved-identifier": 1,
       "clang-analyzer-deadcode.DeadStores": 1
     },
-    "src/libs/mne/mne/mne_source_spaces.cpp": {
+    "src/libs/mne/fwd/fwd_source_spaces.cpp": {
       "performance-unnecessary-value-param": 2
     },
-    "src/libs/mne/mne/mne_surface.cpp": {
+    "src/libs/mne/fwd/fwd_surface.cpp": {
       "bugprone-reserved-identifier": 1,
       "clang-analyzer-deadcode.DeadStores": 2
     },
-    "src/libs/mne/mne/mne_surface.h": {
+    "src/libs/mne/fwd/fwd_surface.h": {
       "modernize-use-override": 1
     },
-    "src/libs/mne/mne/mne_surface_or_volume.cpp": {
+    "src/libs/mne/fwd/fwd_surface_or_volume.cpp": {
       "bugprone-reserved-identifier": 1
-    },
-    "src/libs/mne/mne/mne_types.h": {
-      "bugprone-macro-parentheses": 1
     },
     "src/libs/mne/mri/mri_cor_fif_io.cpp": {
       "bugprone-switch-missing-default-case": 1

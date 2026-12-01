@@ -34,7 +34,7 @@
 //=============================================================================================================
 
 #include "fwd_global.h"
-#include <mne/mne/mne_source_spaces.h>
+#include "fwd_source_spaces.h"
 #include <mne/math/kmeans.h>
 #include <mne/fs/fs_annotationset.h>
 #include <mne/io/fiff/fiff_constants.h>
@@ -489,7 +489,7 @@ public:
     mne::Transform mri_head_t;        /**< MRI head coordinate transformation. */
     std::string mri_filename;         /**< MRI file name (parent provenance). */
     mne::FiffId mri_id;               /**< MRI file ID (parent provenance). */
-    mne::MNESourceSpaces src;         /**< Geometric description of the source spaces (hemispheres). */
+    mne::FwdSourceSpaces src;         /**< Geometric description of the source spaces (hemispheres). */
     Eigen::MatrixX3f source_rr;       /**< Source locations. */
     Eigen::MatrixX3f source_nn;       /**< Source normals (number depends on fixed or free orientation). */
 };

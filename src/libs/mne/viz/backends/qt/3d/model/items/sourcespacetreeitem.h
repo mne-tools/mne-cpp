@@ -9,7 +9,7 @@
  * @date     March 2026
  * @brief    Tree item holding one hemisphere of source-space dipole positions rendered as batched spheres.
  *
- * Source-space points come from @ref mne::MNESourceSpaces (the
+ * Source-space points come from @ref mne::FwdSourceSpaces (the
  * decimated cortical grid used by the forward model). Each
  * hemisphere is rendered as a single batched-sphere mesh built by
  * @ref mne::viz::MeshFactory::createBatchedSpheres so the typical

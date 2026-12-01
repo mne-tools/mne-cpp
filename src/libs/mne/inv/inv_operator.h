@@ -21,7 +21,7 @@
  * Tikhonov-regularised inverse for a given SNR and method (MNE, dSPM,
  * sLORETA). It composes the forward solution (@ref mne::FwdSolution),
  * covariance (@ref mne::Covariance) and source space
- * (@ref mne::MNESourceSpaces) into a single object that
+ * (@ref mne::FwdSourceSpaces) into a single object that
  * @c mne::MinimumNorm in mne_inv consumes to produce
  * @c MNESourceEstimate time courses.
  */
@@ -34,7 +34,7 @@
 //=============================================================================================================
 
 #include "inv_global.h"
-#include <mne/mne/mne_source_spaces.h>
+#include <mne/fwd/fwd_source_spaces.h>
 #include <mne/fwd/fwd_solution.h>
 #include <mne/io/fiff/fiff_types.h>
 #include <mne/base/error.h>
@@ -345,7 +345,7 @@ public:
     mne::Covariance orient_prior;          /**< Orientation prior (loose-constraint weighting). */
     mne::Covariance depth_prior;           /**< Depth prior (depth-weighting coefficients). */
     mne::Covariance fmri_prior;            /**< fMRI prior (if available). */
-    MNESourceSpaces src;                   /**< Source space (surfaces and/or volume). */
+    FwdSourceSpaces src;                   /**< Source space (surfaces and/or volume). */
     mne::Transform mri_head_t;             /**< MRI-to-head coordinate transformation. */
     mne::fiff_int_t nave = -1;             /**< Number of averages (default 1). */
     std::vector<mne::Projection> projs;    /**< SSP projectors read from the file. */

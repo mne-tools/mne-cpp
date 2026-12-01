@@ -158,7 +158,7 @@ public:
      *
      * @return the source space corresponding to this inverse operator.
      */
-    virtual const mne::MNESourceSpaces& getSourceSpace() const;
+    virtual const mne::FwdSourceSpaces& getSourceSpace() const;
 
     //=========================================================================================================
     /**

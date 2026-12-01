@@ -75,7 +75,7 @@ Find a surface of the given kind in this BEM model.
 
 **Returns:**
 
-- *[MNESurface](/docs/api/mne/mne-surface) ** — Non-owning pointer to the surface, or nullptr if not found.
+- *[FwdSurface](/docs/api/fwd/fwd-surface) ** — Non-owning pointer to the surface, or nullptr if not found.
 
 ---
 
@@ -458,7 +458,7 @@ Compute the MEG forward solution for one or more source spaces.
 
 **Parameters:**
 
-- **spaces** : *std::vector&lt; std::unique_ptr&lt; [MNESourceSpace](/docs/api/mne/mne-source-space) &gt; &gt; &*
+- **spaces** : *std::vector&lt; std::unique_ptr&lt; [FwdSourceSpace](/docs/api/fwd/fwd-source-space) &gt; &gt; &*
   Source spaces.
 
 - **coils** : *[FwdCoilSet](/docs/api/fwd/fwd-coil-set) **
@@ -500,7 +500,7 @@ Compute the EEG forward solution for one or more source spaces.
 
 **Parameters:**
 
-- **spaces** : *std::vector&lt; std::unique_ptr&lt; [MNESourceSpace](/docs/api/mne/mne-source-space) &gt; &gt; &*
+- **spaces** : *std::vector&lt; std::unique_ptr&lt; [FwdSourceSpace](/docs/api/fwd/fwd-source-space) &gt; &gt; &*
   Source spaces.
 
 - **els** : *[FwdCoilSet](/docs/api/fwd/fwd-coil-set) **
@@ -659,7 +659,7 @@ Creates an evenly-spaced grid of candidate source locations, optionally excludin
 
 **Parameters:**
 
-- **guess_surf** : *[MNESurface](/docs/api/mne/mne-surface) **
+- **guess_surf** : *[FwdSurface](/docs/api/fwd/fwd-surface) **
   Predefined boundary surface for the guesses (may be nullptr).
 
 - **guessrad** : *float*
@@ -679,7 +679,7 @@ Creates an evenly-spaced grid of candidate source locations, optionally excludin
 
 **Returns:**
 
-- *std::unique_ptr&lt; [MNESourceSpace](/docs/api/mne/mne-source-space) &gt;* — Source space holding the guess locations, or nullptr on failure.
+- *std::unique_ptr&lt; [FwdSourceSpace](/docs/api/fwd/fwd-source-space) &gt;* — Source space holding the guess locations, or nullptr on failure.
 
 ---
 
@@ -724,7 +724,7 @@ Correct the auto (self-coupling) elements of the linear collocation matrix.
 
 **Parameters:**
 
-- **surf** : *[MNESurface](/docs/api/mne/mne-surface) &*
+- **surf** : *[FwdSurface](/docs/api/fwd/fwd-surface) &*
   The BEM surface.
 
 - **mat** : *Eigen::MatrixXf &*
@@ -738,7 +738,7 @@ Assemble the full linear-collocation potential coefficient matrix.
 
 **Parameters:**
 
-- **surfs** : *const std::vector&lt; [MNESurface](/docs/api/mne/mne-surface) * &gt; &*
+- **surfs** : *const std::vector&lt; [FwdSurface](/docs/api/fwd/fwd-surface) * &gt; &*
   Vector of BEM surfaces.
 
 **Returns:**
@@ -846,7 +846,7 @@ Compute the solid-angle matrix for all BEM surfaces.
 
 **Parameters:**
 
-- **surfs** : *const std::vector&lt; [MNESurface](/docs/api/mne/mne-surface) * &gt; &*
+- **surfs** : *const std::vector&lt; [FwdSurface](/docs/api/fwd/fwd-surface) * &gt; &*
   Vector of BEM surfaces.
 
 **Returns:**

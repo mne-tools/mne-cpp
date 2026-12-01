@@ -1,0 +1,58 @@
+---
+id: fwd-nearest
+title: "mne::FwdNearest"
+sidebar_label: FwdNearest
+sidebar_position: 36
+---
+
+# FwdNearest
+
+**Namespace:** `mne` &nbsp;·&nbsp; **Library:** Forward Library &nbsp;·&nbsp; **Source:** [`fwd/fwd_nearest.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/fwd/fwd_nearest.h)
+
+`#include <mne/fwd/fwd_nearest.h>`
+
+```cpp
+class mne::FwdNearest
+```
+
+Implements the MNE Nearest description (Replaces *mneNearest,mneNearestRec; struct of MNE-C mne_types.h).
+
+This is used in the patch definitions
+
+---
+
+## Public Methods
+
+### FwdNearest()
+
+Constructs the MNE Nearest.
+
+---
+
+### ~FwdNearest()
+
+Destroys the MNE Nearest Refactored: (.c).
+
+---
+
+## Example
+
+No example of its own: Per-vertex nearest-source record stored in FwdSurfaceOrVolume::nearest; filled while reading a source space.
+
+It is exercised by:
+
+````cpp title="src/examples/ex_mne_api/main.cpp"
+const QString srcPath = data + "/subjects/sample/bem/sample-oct-6-src.fif";
+const FwdSourceSpaces src(srcPath.toStdU16String()); // with normals, triangle data and patches
+const auto& lh = dynamic_cast<const FwdHemisphere&>(src[0]);
+std::vector<VectorXi> vertno = src.get_vertno(); // used vertices per hemisphere
+````
+
+From [ex_mne_api](../../examples/inv/ex_mne_api.mdx).
+
+## Authors of this file
+
+- Christoph Dinh &lt;christoph.dinh@mne-cpp.org&gt;
+- Matti Hamalainen &lt;msh@nmr.mgh.harvard.edu&gt;
+- Gabriel Motta &lt;gabrielbenmotta@gmail.com&gt;
+- Lorenz Esch &lt;lorenz.esch@tu-ilmenau.de&gt;

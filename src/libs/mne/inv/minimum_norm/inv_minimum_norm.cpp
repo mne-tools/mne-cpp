@@ -223,7 +223,7 @@ const char* InvMinimumNorm::getName() const
 
 //=============================================================================================================
 
-const MNESourceSpaces& InvMinimumNorm::getSourceSpace() const
+const FwdSourceSpaces& InvMinimumNorm::getSourceSpace() const
 {
     return m_inverseOperator.src;
 }

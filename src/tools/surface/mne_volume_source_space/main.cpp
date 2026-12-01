@@ -15,7 +15,7 @@
 // INCLUDES
 //=============================================================================================================
 
-#include <mne/mne/mne_source_space.h>
+#include <mne/fwd/fwd_source_space.h>
 #include <mne/fwd/fwd_bem.h>
 #include <mne/fwd/fwd_bem_surface.h>
 #include <mne/io/fiff/fiff_constants.h>
@@ -107,8 +107,8 @@ int main(int argc, char* argv[])
     const FwdBemSurface& innerSurf = bem[innerIdx];
     Log::info("Using surface: {} ({} vertices, {} triangles)", FwdBemSurface::id_name(innerSurf.id), innerSurf.np, innerSurf.ntri);
 
-    // Create MNESurface from BEM surface for the library function
-    MNESurface surf;
+    // Create FwdSurface from BEM surface for the library function
+    FwdSurface surf;
     surf.np = innerSurf.np;
     surf.ntri = innerSurf.ntri;
     surf.rr = innerSurf.rr;
@@ -120,7 +120,7 @@ int main(int argc, char* argv[])
     Log::info("Creating volume source space (grid={:.1f} mm, mindist={:.1f} mm, exclude={:.1f} mm)...", gridMm, mindistMm, excludeMm);
 
     // Use the existing library function
-    const auto sp = MNESourceSpace::make_volume_source_space(surf, grid, exclude, mindist);
+    const auto sp = FwdSourceSpace::make_volume_source_space(surf, grid, exclude, mindist);
     if (!sp) {
         Log::critical("Volume source space creation failed.");
         return 1;

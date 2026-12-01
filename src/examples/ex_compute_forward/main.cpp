@@ -23,6 +23,8 @@
 #include <mne/fwd/compute_fwd/compute_fwd.h>
 #include <mne/fwd/fwd_solution.h>
 #include <mne/mne/mne.h>
+#include <mne/fwd/fwd_hemisphere.h>
+#include <mne/fwd/fwd_source_space.h>
 #include <mne/fs/fs_surface.h>
 #include <mne/viz/brain/brain_snapshot.h>
 #include <mne/viz/brain/brainsurface.h>
@@ -272,7 +274,7 @@ void write_sensitivity_figure(const FwdSolution& fwd, const std::filesystem::pat
     std::array<std::shared_ptr<viz::BrainSurface>, 2> hemispheres;
     std::array<SurfaceGraph, 2> graphs;
     for (int h = 0; h < 2; ++h) {
-        const MNEHemisphere* hemisphere = fwd.src.hemisphereAt(h);
+        const FwdHemisphere* hemisphere = fwd.src.hemisphereAt(h);
         const FsSurface surface("sample", h, "inflated", subjectsDir);
         if (!hemisphere || surface.rr().rows() != hemisphere->np) {
             Log::warning("Cannot show the sensitivity: no inflated surface of 'sample' in {}", subjectsDir.string());
@@ -305,7 +307,7 @@ void write_sensitivity_figure(const FwdSolution& fwd, const std::filesystem::pat
         const double low = std::floor(10.0 * sensitivity[t].minCoeff()) / 10.0;
         for (int h = 0; h < 2; ++h) {
             const auto hemi = static_cast<std::size_t>(h);
-            const MNEHemisphere* hemisphere = fwd.src.hemisphereAt(h);
+            const FwdHemisphere* hemisphere = fwd.src.hemisphereAt(h);
             const VectorXd values = sensitivity[t].segment(h == 0 ? 0 : lhSources, hemisphere->nuse);
             const VectorXf spread = spread_over_surface(graphs[hemi], hemisphere->vertno, values, 0.012f, 4);
             hemispheres[hemi]->applySourceEstimateColors(hot_colors(spread, static_cast<float>(low), 1.0f));
@@ -388,13 +390,13 @@ void write_dipole_field_figure(const FwdSolution& fwd, const Info& info)
             source = s;
         }
     }
-    const MNEHemisphere* lh = fwd.src.hemisphereAt(0);
-    const MNEHemisphere* rh = fwd.src.hemisphereAt(1);
+    const FwdHemisphere* lh = fwd.src.hemisphereAt(0);
+    const FwdHemisphere* rh = fwd.src.hemisphereAt(1);
     if (!lh || !rh) {
         return;
     }
     const bool left = source < lh->nuse;
-    const MNEHemisphere& hemisphere = left ? *lh : *rh;
+    const FwdHemisphere& hemisphere = left ? *lh : *rh;
     const int vertex = hemisphere.vertno(left ? source : source - lh->nuse);
     Vector3f normal = hemisphere.nn.row(vertex).transpose();
     if (hemisphere.coord_frame == FIFFV_COORD_MRI && fwd.coord_frame == FIFFV_COORD_HEAD) {

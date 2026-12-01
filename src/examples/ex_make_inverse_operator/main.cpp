@@ -289,7 +289,7 @@ void write_operator_figure(const std::vector<OperatorEstimate>& estimates, const
         Index offset = 0;
         for (int h = 0; h < 2; ++h) {
             const auto hemi = static_cast<std::size_t>(h);
-            const MNEHemisphere* space = estimates[e].inverse->src.hemisphereAt(h);
+            const FwdHemisphere* space = estimates[e].inverse->src.hemisphereAt(h);
             if (!space || offset + space->nuse > values.size() || space->vertno.size() != space->nuse) {
                 hemispheres[hemi]->clearSourceEstimateColors();
                 continue;

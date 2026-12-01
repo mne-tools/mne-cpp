@@ -16,7 +16,7 @@
 //=============================================================================================================
 
 #include <mne/inv/inv_source_estimate.h>
-#include <mne/mne/mne_source_spaces.h>
+#include <mne/fwd/fwd_source_spaces.h>
 #include <mne/inv/dipole_fit/inv_ecd_set.h>
 #include <mne/core/channel_name.h>
 #include <mne/core/covariance.h>
@@ -2014,7 +2014,7 @@ private slots:
         // The source space must sit directly in the MNE block, where readers look for it
         const QString outFile = m_tempDir.filePath("volume-src.fif");
         QCOMPARE(runToolExitCode("mne_volume_source_space", {"--bem", bemFile, "--grid", "20", "--out", outFile}), 0);
-        auto spaces = mne::MNESourceSpaces::read(outFile.toStdString());
+        auto spaces = mne::FwdSourceSpaces::read(outFile.toStdString());
         QVERIFY(spaces.has_value());
         QCOMPARE(spaces->size(), 1);
         QCOMPARE((*spaces)[0].type, FIFFV_MNE_SPACE_VOLUME);

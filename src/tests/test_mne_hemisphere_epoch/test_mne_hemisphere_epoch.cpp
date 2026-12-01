@@ -10,10 +10,10 @@
 
 #include <mne/base/log.h>
 
-#include <mne/mne/mne_hemisphere.h>
+#include <mne/fwd/fwd_hemisphere.h>
 #include <mne/fwd/fwd_solution.h>
 #include <mne/inv/inv_source_estimate.h>
-#include <mne/mne/mne_source_spaces.h>
+#include <mne/fwd/fwd_source_spaces.h>
 #include <mne/fwd/fwd_bem.h>
 #include <mne/fwd/fwd_bem_surface.h>
 #include <mne/core/epochs.h>
@@ -57,11 +57,11 @@ private slots:
             m_sDataPath = base;
     }
     //=========================================================================
-    // MNEHemisphere
+    // FwdHemisphere
     //=========================================================================
     void hemisphere_defaultCtor()
     {
-        MNEHemisphere h;
+        FwdHemisphere h;
         // np defaults to -1 (uninitialized sentinel)
         QCOMPARE(h.np, -1);
         QVERIFY(!h.isClustered());
@@ -69,7 +69,7 @@ private slots:
 
     void hemisphere_copyCtor()
     {
-        MNEHemisphere h;
+        FwdHemisphere h;
         h.np = 4;
         h.ntri = 2;
         h.type = 1;
@@ -85,7 +85,7 @@ private slots:
         h.itris(1, 1) = 2;
         h.itris(1, 2) = 3;
 
-        MNEHemisphere h2(h);
+        FwdHemisphere h2(h);
         QCOMPARE(h2.np, 4);
         QCOMPARE(h2.ntri, 2);
         QVERIFY(h2.rr.isApprox(h.rr));
@@ -93,14 +93,14 @@ private slots:
 
     void hemisphere_equalityEmpty()
     {
-        MNEHemisphere a;
-        MNEHemisphere b;
+        FwdHemisphere a;
+        FwdHemisphere b;
         QVERIFY(a == b);
     }
 
     void hemisphere_equalityPopulated()
     {
-        MNEHemisphere a;
+        FwdHemisphere a;
         a.np = 3;
         a.ntri = 1;
         a.type = 1;
@@ -114,7 +114,7 @@ private slots:
         a.vertno = VectorXi(3);
         a.vertno << 0, 1, 2;
 
-        MNEHemisphere b = a;
+        FwdHemisphere b = a;
         // Verify copy has same basic members
         QCOMPARE(b.np, a.np);
         QCOMPARE(b.ntri, a.ntri);
@@ -124,7 +124,7 @@ private slots:
 
     void hemisphere_clear()
     {
-        MNEHemisphere h;
+        FwdHemisphere h;
         h.np = 10;
         h.ntri = 5;
         h.rr = MatrixX3f::Random(10, 3);
@@ -135,7 +135,7 @@ private slots:
 
     void hemisphere_isClustered()
     {
-        MNEHemisphere h;
+        FwdHemisphere h;
         QVERIFY(!h.isClustered());
     }
 
@@ -293,19 +293,19 @@ private slots:
     }
 
     //=========================================================================
-    // MNESourceSpaces
+    // FwdSourceSpaces
     //=========================================================================
     void sourceSpace_defaultCtor()
     {
-        MNESourceSpaces ss;
+        FwdSourceSpaces ss;
         QVERIFY(ss.empty());
         QCOMPARE(ss.size(), 0);
     }
 
     void sourceSpace_copyCtor()
     {
-        MNESourceSpaces ss;
-        MNESourceSpaces ss2;
+        FwdSourceSpaces ss;
+        FwdSourceSpaces ss2;
         ss2 = ss;
         QVERIFY(ss2.empty());
     }
@@ -584,7 +584,7 @@ private slots:
     }
 
     //=========================================================================
-    // DATA-DRIVEN TESTS: MNESourceSpaces from real file
+    // DATA-DRIVEN TESTS: FwdSourceSpaces from real file
     //=========================================================================
     void data_sourceSpace_readFromFile()
     {
@@ -595,7 +595,7 @@ private slots:
         if (!file.exists())
             QSKIP("Source space file not found");
 
-        const MNESourceSpaces srcSpace = MNESourceSpaces::read(path.toStdU16String(), false).value();
+        const FwdSourceSpaces srcSpace = FwdSourceSpaces::read(path.toStdU16String(), false).value();
 
         for (int h = 0; h < srcSpace.size(); ++h) {
             auto& hemi = srcSpace[h];
@@ -618,13 +618,13 @@ private slots:
         if (!file.exists())
             QSKIP("Source space file not found");
 
-        const MNESourceSpaces srcSpace = MNESourceSpaces::read(path.toStdU16String(), false).value();
+        const FwdSourceSpaces srcSpace = FwdSourceSpaces::read(path.toStdU16String(), false).value();
         QVERIFY(srcSpace[0].id == FIFFV_MNE_SURF_LEFT_HEMI);
         // Right hemisphere
         QVERIFY(srcSpace[1].id == FIFFV_MNE_SURF_RIGHT_HEMI);
 
         // Copy and verify
-        MNESourceSpaces copy(srcSpace);
+        FwdSourceSpaces copy(srcSpace);
         QCOMPARE(copy.size(), srcSpace.size());
         QCOMPARE(copy[0].np, srcSpace[0].np);
         QCOMPARE(copy[1].nuse, srcSpace[1].nuse);

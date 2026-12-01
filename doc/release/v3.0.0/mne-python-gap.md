@@ -248,7 +248,7 @@ Every parity figure exposes its denominator (in-scope = implemented + partial + 
 | `mne.read_source_morph` | missing | — | no .h5 morph reader (only FIF morph maps: MNEMorphMap::read src/libs/mne/mne/mne_morph_map.h:120) |
 | `mne.source_space.add_source_space_distances` | missing | — | geodesic src distances not ported |
 | `mne.source_space.compute_distance_to_sensors` | missing | — | src-sensor distance not ported |
-| `mne.source_space.get_decimated_surfaces` | missing | — | MNESourceSpace stores use_itris; no helper extracts the decimated surfaces |
+| `mne.source_space.get_decimated_surfaces` | missing | — | FwdSourceSpace stores use_itris; no helper extracts the decimated surfaces |
 
 ### Time-Frequency
 

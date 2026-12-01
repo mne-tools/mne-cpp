@@ -17,11 +17,7 @@ The library mirrors the data model of the original MNE software closely. Most cl
 ```mermaid
 flowchart TD
     subgraph Geometry["Geometry & Surfaces"]
-        SS[MNESourceSpace / MNESourceSpaces]
-        Hemi[MNEHemisphere]
-        Surf[MNESurface / MNESurfaceOrVolume]
         Tri[MNETriangle]
-        Patch[MNEPatchInfo]
     end
     subgraph ForwardInverse["Forward & Inverse"]
     end
@@ -44,20 +40,13 @@ flowchart TD
 
 | Class | Description | MNE-Python | MNE-C |
 |---|---|---|---|
-| `MNESourceSpace` | Single surface or volume source space with vertex positions, normals, triangles, and neighbour lists | `SourceSpaces[0]` | `mneSurfaceOrVolume` |
-| `MNESourceSpaces` | Container for multiple source spaces (typically left + right hemisphere) | `mne.SourceSpaces` | Multiple `mneSurfaceOrVolume` |
-| `MNEHemisphere` | Cortical hemisphere source space with patch clustering and decimated vertex sets | Via `SourceSpaces` | `mneSurfaceOrVolume` |
-| `MNESurfaceOrVolume` | Base class for any surface or volume mesh with common geometry fields | Base of `SourceSpaces` | `mneSurfaceOrVolume` |
 
 ### Surfaces & Geometry
 
 | Class | Description | MNE-Python | MNE-C |
 |---|---|---|---|
-| `MNESurface` | Triangulated surface mesh (vertices, normals, triangles) | `read_surface()` | `mneSurface` |
 | `MNETriangle` | Per-triangle data: edge vectors, face normal, area, centroid | Internal | `mneTriangle` |
 | `MNEVolGeom` | Volume geometry: voxel-to-RAS transforms, dimensions, voxel size | `VolSourceEstimate` metadata | `mneVolGeom` |
-| `MNEPatchInfo` | Cortical patch: member vertices, area, average normal deviation | `Label` (partial) | `mnePatchInfo` |
-| `MNENearest` | Nearest-neighbour record linking original vertices to decimated source points | Adjacency matrices | `mneNearest` |
 | `MNEClusterInfo` | Cluster assignment with labels and statistics | `mne.stats.cluster_level` results | `mneClusterInfo` |
 
 ### BEM Surfaces
@@ -85,7 +74,6 @@ flowchart TD
 
 | Class | Description | MNE-Python | MNE-C |
 |---|---|---|---|
-| `MNEProjData` | Precomputed auxiliary projection data for efficient repeated application | Internal | — |
 
 ### Derivations & Channels
 
@@ -133,7 +121,7 @@ flowchart TD
 using namespace mne;
 
 // Read source spaces
-MNESourceSpaces srcSpaces;
+FwdSourceSpaces srcSpaces;
 MNE::read_source_spaces("sample-src.fif", srcSpaces);
 
 qDebug() << "Hemispheres:" << srcSpaces.size();

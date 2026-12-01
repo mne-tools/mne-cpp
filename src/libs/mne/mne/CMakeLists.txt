@@ -7,38 +7,19 @@ cmake_minimum_required(VERSION 3.14)
 project(mne_mne LANGUAGES CXX)
 
 set(SOURCES
-    mne_source_spaces.cpp
-    mne_hemisphere.cpp
     mne_cluster_info.cpp
     mne_triangle.cpp
     mne_vol_geom.cpp
-    mne_nearest.cpp
-    mne_patch_info.cpp
-    mne_source_space.cpp
-    mne_surface.cpp
-    mne_surface_or_volume.cpp
-    filter_thread_arg.cpp
     mne_morph_map.cpp
-    mne_proj_data.cpp
 )
 
 set(HEADERS
     mne.h
     mne_global.h
-    mne_source_spaces.h
-    mne_hemisphere.h
     mne_cluster_info.h
     mne_triangle.h
-    mne_types.h
     mne_vol_geom.h
-    mne_nearest.h
-    mne_patch_info.h
-    mne_source_space.h
-    mne_surface.h
-    mne_surface_or_volume.h
-    filter_thread_arg.h
     mne_morph_map.h
-    mne_proj_data.h
     mne_mgh_tag.h
     mne_mgh_tag_group.h
 )

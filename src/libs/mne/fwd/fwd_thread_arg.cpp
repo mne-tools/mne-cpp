@@ -22,7 +22,7 @@
 #include "fwd_coil_set.h"
 #include "fwd_bem_model.h"
 #include "fwd_comp_data.h"
-#include <mne/mne/mne_source_space.h>
+#include "fwd_source_space.h"
 
 //=============================================================================================================
 // STL INCLUDES

@@ -37,8 +37,8 @@
 #include <mne/base/log.h>
 #include "../common/scoped_log_capture.h"
 #include <mne/inv/inv_operator.h>
-#include <mne/mne/mne_source_spaces.h>
-#include <mne/mne/mne_source_space.h>
+#include <mne/fwd/fwd_source_spaces.h>
+#include <mne/fwd/fwd_source_space.h>
 #include <mne/inv/inv_cortical_map.h>
 #include <mne/core/covariance.h>
 #include <mne/io/fiff/fiff_cov_io.h>
@@ -210,7 +210,7 @@ void TestMneLabelPython::labelSourceSelection()
 
 void TestMneLabelPython::sourceSpaceReadsLabelVertices()
 {
-    const std::optional<VectorXi> v1 = MNESourceSpace::read_label(dataPath("subjects/sample/label/lh.V1.label").toStdU16String());
+    const std::optional<VectorXi> v1 = FwdSourceSpace::read_label(dataPath("subjects/sample/label/lh.V1.label").toStdU16String());
     QVERIFY(v1);
     QCOMPARE(*v1, m_v1.vertices);
 
@@ -218,13 +218,13 @@ void TestMneLabelPython::sourceSpaceReadsLabelVertices()
     const auto rejects = [&dir](const char* name, const char* text) {
         const std::filesystem::path path = dir.filePath(name).toStdU16String();
         std::ofstream(path) << text;
-        return !MNESourceSpace::read_label(path);
+        return !FwdSourceSpace::read_label(path);
     };
     QVERIFY(rejects("no-hash.label", "label\n1\n3 0 0 0 0\n"));
     QVERIFY(rejects("short.label", "#!ascii\n2\n3 0 0 0 0\n"));
     QVERIFY(rejects("negative.label", "#!ascii\n-2\n"));
     QVERIFY(rejects("letters.label", "#!ascii\n1\nx 0 0 0 0\n"));
-    QVERIFY(!MNESourceSpace::read_label(dir.filePath("missing.label").toStdU16String()));
+    QVERIFY(!FwdSourceSpace::read_label(dir.filePath("missing.label").toStdU16String()));
 }
 
 //=============================================================================================================

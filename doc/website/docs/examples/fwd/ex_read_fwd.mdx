@@ -244,7 +244,7 @@ void write_cluster_figure(const FwdSolution& clustered, int total, FsAnnotationS
     int clusters = 0;
     int sources = 0;
     for (int h = 0; h < 2; ++h) {
-        const MNEHemisphere* hemisphere = clustered.src.hemisphereAt(h);
+        const FwdHemisphere* hemisphere = clustered.src.hemisphereAt(h);
         const FsSurface white(subject, h, "white", subjectsDir);
         if (!hemisphere || white.rr().rows() == 0 || annotations.size() <= h) {
             Log::warning("Cannot show the clusters: no white surface of '{}' in {}", subject, subjectsDir.string());

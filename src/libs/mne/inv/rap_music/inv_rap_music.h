@@ -155,7 +155,7 @@ public:
 
     virtual const char* getName() const;
 
-    virtual const mne::MNESourceSpaces& getSourceSpace() const;
+    virtual const mne::FwdSourceSpaces& getSourceSpace() const;
 
     //=========================================================================================================
     /**

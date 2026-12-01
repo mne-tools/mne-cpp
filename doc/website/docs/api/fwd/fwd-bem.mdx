@@ -281,7 +281,7 @@ void write_bem_figure(const FwdBem& bem, const std::string& file)
 
 MNE library: BEM surfaces, surface projection, ICP, source spaces and epochs.
 
-````cpp title="src/examples/ex_mne_api/main.cpp, line 323"
+````cpp title="src/examples/ex_mne_api/main.cpp, line 326"
 const QString bemPath = data + "/subjects/sample/bem/sample-5120-bem.fif";
 FwdBem bem(bemPath.toStdU16String()); // one FwdBemSurface per BEM layer
 const FwdBemSurface& innerSkull = bem[0];

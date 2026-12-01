@@ -21,7 +21,7 @@ The MNE Msh Display [`FsSurface`](/docs/api/fs/fs-surface) class holds informati
 
 ```cpp title="src/examples/ex_mne_api/main.cpp"
 // Total solid angle seen from a point: 4 pi inside a closed surface, 0 outside
-auto skull = MNESurface::read_bem_surface2(bemPath.toStdU16String(), FIFFV_BEM_SURF_ID_BRAIN, true);
+auto skull = FwdSurface::read_bem_surface2(bemPath.toStdU16String(), FIFFV_BEM_SURF_ID_BRAIN, true);
 skull->compute_surface_cm();
 const double inside = skull->sum_solids(Map<const Vector3f>(skull->cm)) / (4.0 * std::numbers::pi);
 const double outside = skull->sum_solids(Vector3f(0.0f, 0.0f, 0.2f)) / (4.0 * std::numbers::pi);
@@ -36,8 +36,8 @@ const FwdMshDisplaySurface& shown = *display.surfs[0];
 
 ```mermaid
 classDiagram
-    MNESurface <|-- FwdMshDisplaySurface
-    click MNESurface href "../../mne/mne-surface/"
+    FwdSurface <|-- FwdMshDisplaySurface
+    click FwdSurface href "../../fwd/fwd-surface/"
 ```
 
 ---
@@ -231,7 +231,7 @@ Allocate and fill per-vertex color arrays using positive/negative curvature colo
 
 MNE library: BEM surfaces, surface projection, ICP, source spaces and epochs.
 
-````cpp title="src/examples/ex_mne_api/main.cpp, line 628"
+````cpp title="src/examples/ex_mne_api/main.cpp, line 631"
 // The same surface as an MNE-C viewer display surface
 FwdMshDisplaySurfaceSet display;
 display.add_bem_surface(bemPath.toStdU16String(), FIFFV_BEM_SURF_ID_BRAIN, "inner skull", 1, 1); // checks closure
@@ -239,7 +239,7 @@ const FwdMshDisplaySurface& shown = *display.surfs[0];
 // mne.surface._get_solids (which returns the solid angle / 2): 0.5 at the centroid, 0 at (0, 0, 200) mm;
 // bounding box -66.7 ... 105.8 mm, centroid (0.67, -10.01, 44.26) mm
 ok &= expect(near(inside, 1.0, 1e-6) && std::fabs(outside) < 1e-6 && (Map<const Vector3f>(skull->cm) - Vector3f(0.00067339f, -0.01001356f, 0.04426273f)).norm() < 1e-6f,
-             "MNESurface: solid angles show the inner skull is closed, like mne._get_solids");
+             "FwdSurface: solid angles show the inner skull is closed, like mne._get_solids");
 ok &= expect(display.nsurf == 1 && shown.np == 2562 && shown.surf_name == "inner skull" && near(shown.fov, 0.10576099902391434, 1e-6) && (shown.minv - Vector3f(-0.0667366f, -0.0880172f, -0.0445037f)).norm() < 1e-6f,
              "FwdMshDisplaySurfaceSet/FwdMshDisplaySurface: the BEM surface and its extent in the viewer");
 ````

@@ -16,7 +16,7 @@
 //=============================================================================================================
 
 #include <mne/fwd/fwd_solution.h>
-#include <mne/mne/mne_source_space.h>
+#include <mne/fwd/fwd_source_space.h>
 #include <mne/io/fiff/fiff_stream.h>
 #include <mne/core/projection.h>
 #include <mne/core/named_matrix.h>
@@ -146,7 +146,7 @@ int main(int argc, char* argv[])
         //
         // Read label vertices
         //
-        const std::optional<VectorXi> read = MNESourceSpace::read_label(path_from_utf8(labelFile));
+        const std::optional<VectorXi> read = FwdSourceSpace::read_label(path_from_utf8(labelFile));
         if (!read) {
             Log::critical("Failed to read label file {}.", labelFile);
             return 1;

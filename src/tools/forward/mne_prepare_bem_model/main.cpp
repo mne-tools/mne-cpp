@@ -16,7 +16,7 @@
 //=============================================================================================================
 
 #include <mne/fwd/fwd_bem_model.h>
-#include <mne/mne/mne_surface.h>
+#include <mne/fwd/fwd_surface.h>
 #include <mne/io/fiff/fiff_stream.h>
 #include <mne/io/fiff/fiff_constants.h>
 #include <mne/base/log.h>

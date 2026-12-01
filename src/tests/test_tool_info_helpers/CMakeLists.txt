@@ -31,6 +31,7 @@ target_link_libraries(${PROJECT_NAME} PRIVATE
     mne_io
     mne_mri
     mne_mne
+    mne_fwd
     mne_base
     mne_math
     Eigen3::Eigen

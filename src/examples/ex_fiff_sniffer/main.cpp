@@ -25,7 +25,7 @@
 #include <mne/connectivity/network/network.h>
 #include <mne/core/channel_info.h>
 #include <mne/fwd/fwd_msh_display_surface_set.h>
-#include <mne/mne/mne_surface_or_volume.h>
+#include <mne/fwd/fwd_surface_or_volume.h>
 #include <mne/base/endian.h>
 #include <mne/viz/figures/canvas.h>
 #include <mne/viz/figures/figure_writer.h>

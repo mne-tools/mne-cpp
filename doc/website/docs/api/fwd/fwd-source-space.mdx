@@ -1,0 +1,385 @@
+---
+id: fwd-source-space
+title: "mne::FwdSourceSpace"
+sidebar_label: FwdSourceSpace
+sidebar_position: 33
+---
+
+# FwdSourceSpace
+
+**Namespace:** `mne` &nbsp;·&nbsp; **Library:** Forward Library &nbsp;·&nbsp; **Source:** [`fwd/fwd_source_space.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/fwd/fwd_source_space.h)
+
+:::info[Python equivalent]
+`mne.SourceSpaces` in MNE-Python.
+:::
+
+`#include <mne/fwd/fwd_source_space.h>`
+
+```cpp
+class mne::FwdSourceSpace
+```
+
+Implements the MNE Source Space (Replaces typedef mneSurfaceOrVolume mneSourceSpace; struct of MNE-C mne_types.h).
+
+This defines a source space
+
+```cpp title="src/examples/ex_mne_api/main.cpp"
+// A FreeSurfer surface with its curvature and the volume geometry from the file footer
+const auto white = FwdSourceSpace::load_surface((data + "/subjects/sample/surf/lh.white").toStdU16String(), (data + "/subjects/sample/surf/lh.curv").toStdU16String());
+const MNEVolGeom& geometry = *white->vol_geom; // sizes and centre converted to metres
+```
+
+```cpp title="src/examples/ex_mne_api/main.cpp"
+// Drop sources outside the inner skull or closer than 5 mm to it (mne make_forward_solution(mindist=5))
+std::vector<std::unique_ptr<FwdSourceSpace>> spaces;
+FwdSourceSpace::read_source_spaces(srcPath.toStdU16String(), spaces);
+const mne::Transform mriHeadT = read_trans((data + "/MEG/sample/all-trans.fif").toStdU16String(), FIFFV_COORD_MRI, FIFFV_COORD_HEAD).value();
+FwdSourceSpace::filter_source_spaces(0.005f, (data + "/subjects/sample/bem/sample-5120-bem.fif").toStdU16String(), mriHeadT, spaces, nullptr, true);
+```
+
+### Inheritance
+
+```mermaid
+classDiagram
+    FwdSurfaceOrVolume <|-- FwdSourceSpace
+    click FwdSurfaceOrVolume href "../../fwd/fwd-surface-or-volume/"
+    FwdSourceSpace <|-- FwdHemisphere
+    click FwdHemisphere href "../../fwd/fwd-hemisphere/"
+```
+
+---
+
+## Public Methods
+
+### FwdSourceSpace(np)
+
+Constructs the MNE Source Space.
+
+**Parameters:**
+
+- **np** : *int*
+  Number of vertices; positions, normals and in-use flags are zero-initialized to this size.
+
+---
+
+### ~FwdSourceSpace()
+
+Destroys the MNE Source Space.
+
+---
+
+### clone()
+
+Creates a deep copy of this source space, preserving the actual derived type.
+
+**Returns:**
+
+- *std::shared_ptr&lt; [FwdSourceSpace](/docs/api/fwd/fwd-source-space) &gt;* — a shared_ptr to the cloned source space.
+
+---
+
+### enable_all_sources()
+
+Enable all source points (set inuse to TRUE, nuse = np).
+
+---
+
+### is_left_hemi()
+
+Determine whether this source space is on the left hemisphere based on the average x-coordinate of all vertices.
+
+**Returns:**
+
+- *bool* — true if left hemisphere, false otherwise.
+
+---
+
+### find_source_space_hemi()
+
+Returns the hemisphere id (FIFFV_MNE_SURF_LEFT_HEMI or FIFFV_MNE_SURF_RIGHT_HEMI) for this source space, based on the average x-coordinate of all vertices.
+
+**Returns:**
+
+- *int* — the deduced hemisphere id.
+
+---
+
+### update_inuse(new_inuse)
+
+Update the active vertex (inuse) vector and recompute vertno.
+
+**Parameters:**
+
+- **new_inuse** : *Eigen::VectorXi*
+  New in-use vector (size np).
+
+---
+
+### transform_source_space(t)
+
+[`Transform`](/docs/api/core/transform) this source space into another coordinate frame.
+
+**Parameters:**
+
+- **t** : *const [Transform](/docs/api/core/transform) &*
+  The coordinate transformation to apply.
+
+**Returns:**
+
+- *int* — OK on success, FAIL on error.
+
+---
+
+### add_patch_stats()
+
+Compute patch statistics (areas, normals, deviations).
+
+**Returns:**
+
+- *int* — OK on success, FAIL on error.
+
+---
+
+### rearrange_source_space()
+
+Rearrange source space after filtering: recount nuse, rebuild vertno, and recompute patch statistics if nearest info is available.
+
+---
+
+### writeToStream(stream, selected_only)
+
+Write this source space to a FIFF stream.
+
+**Parameters:**
+
+- **stream** : *[FiffStream](/docs/api/io/fiff-stream) &*
+  The FIFF output stream.
+
+- **selected_only** : *bool*
+  If true, write only the vertices that are in use.
+
+**Returns:**
+
+- *int* — FIFF_OK on success, FIFF_FAIL on error.
+
+---
+
+## Static Methods
+
+### create_source_space(np)
+
+Create a new source space with np vertices and all associated data initialized to defaults.
+
+**Parameters:**
+
+- **np** : *int*
+  Number of vertices.
+
+**Returns:**
+
+- *std::unique_ptr&lt; [FwdSourceSpace](/docs/api/fwd/fwd-source-space) &gt;* — Unique pointer to the newly allocated source space.
+
+---
+
+### load_surface(surf_file, curv_file)
+
+Load a FreeSurfer surface from disk, adding full geometry information.
+
+**Parameters:**
+
+- **surf_file** : *const std::filesystem::path &*
+  Path to the FreeSurfer surface file.
+
+- **curv_file** : *const std::filesystem::path &*
+  Path to the curvature file (may be empty).
+
+**Returns:**
+
+- *std::unique_ptr&lt; [FwdSourceSpace](/docs/api/fwd/fwd-source-space) &gt;* — Unique pointer to the loaded source space, or nullptr on error.
+
+---
+
+### load_surface_geom(surf_file, curv_file, add_geometry, check_too_many_neighbors)
+
+Load a FreeSurfer surface from disk, optionally adding geometry information.
+
+**Parameters:**
+
+- **surf_file** : *const std::filesystem::path &*
+  Path to the FreeSurfer surface file.
+
+- **curv_file** : *const std::filesystem::path &*
+  Path to the curvature file (may be empty).
+
+- **add_geometry** : *bool*
+  Whether to compute full geometry info.
+
+- **check_too_many_neighbors** : *bool*
+  Whether to error on excess neighbors.
+
+**Returns:**
+
+- *std::unique_ptr&lt; [FwdSourceSpace](/docs/api/fwd/fwd-source-space) &gt;* — Unique pointer to the loaded source space, or nullptr on error.
+
+---
+
+### make_volume_source_space(surf, grid, exclude, mindist)
+
+Create a volumetric source space by laying out a 3D grid of points within the bounding box of a surface, filtering out points that lie outside the surface or closer than `mindist` to the surface, and establishing 26-neighbor connectivity.
+
+**Parameters:**
+
+- **surf** : *const [FwdSurface](/docs/api/fwd/fwd-surface) &*
+  The bounding surface (e.g. inner skull).
+
+- **grid** : *float*
+  Grid spacing in meters.
+
+- **exclude** : *float*
+  Exclusion radius from the center of mass (m).
+
+- **mindist** : *float*
+  Minimum distance from the surface (m).
+
+**Returns:**
+
+- *std::unique_ptr&lt; [FwdSourceSpace](/docs/api/fwd/fwd-source-space) &gt;* — A new volumetric source space, or nullptr on failure.
+
+---
+
+### filter_source_spaces(bounding, limit, mri_head_t, spaces, filtered)
+
+---
+
+### filter_source_space(arg)
+
+---
+
+### filter_source_spaces(limit, bemfile, mri_head_t, spaces, filtered, use_threads)
+
+---
+
+### read_source_spaces(name, spaces)
+
+---
+
+### transform_source_spaces_to(coord_frame, t, spaces)
+
+---
+
+### restrict_sources_to_labels(spaces, labels, nlabel)
+
+---
+
+### read_label(label)
+
+Reads the vertex numbers of a FreeSurfer label file (MNE-C `read_label`).
+
+**Parameters:**
+
+- **label** : *const std::filesystem::path &*
+  The label file.
+
+**Returns:**
+
+- *std::optional&lt; Eigen::VectorXi &gt;* — The vertex numbers, or no value if the file cannot be read.
+
+---
+
+### icoDownsample(hemi, icoGrade)
+
+Downsample a hemisphere source space to an icosahedral subdivision of the given grade.
+
+For each vertex of the icosahedron at the requested grade, the nearest vertex in the hemisphere is found and marked as in-use.
+
+**Parameters:**
+
+- **hemi** : *const [FwdHemisphere](/docs/api/fwd/fwd-hemisphere) &*
+  The hemisphere to downsample.
+
+- **icoGrade** : *int*
+  Icosahedral subdivision grade (0-7).
+
+**Returns:**
+
+- *[FwdHemisphere](/docs/api/fwd/fwd-hemisphere)* — A new [`FwdHemisphere`](/docs/api/fwd/fwd-hemisphere) with the downsampled vertex selection.
+
+---
+
+### gradeToVertices(subjectsDir, subject, grade)
+
+Vertices of a subject's surfaces nearest to an icosahedron of the given grade (mne.grade_to_vertices), found on `surf/lh.sphere.reg` and `surf/rh.sphere.reg`.
+
+**Parameters:**
+
+- **subjectsDir** : *const std::filesystem::path &*
+  The FreeSurfer subjects directory.
+
+- **subject** : *const std::string &*
+  The subject.
+
+- **grade** : *int*
+  Icosahedral subdivision grade.
+
+**Returns:**
+
+- *std::vector&lt; Eigen::VectorXi &gt;* — Sorted vertex numbers for lh and rh, or an empty list if a sphere cannot be read or the grade maps two icosahedron vertices onto the same surface vertex.
+
+---
+
+## Example
+
+- Start here: [ex_mne_api](../../examples/inv/ex_mne_api.mdx) — MNE library: BEM surfaces, surface projection, ICP, source spaces and epochs.
+- Full source: [`src/examples/ex_mne_api/main.cpp`](https://github.com/mne-tools/mne-cpp/tree/staging/src/examples/ex_mne_api/main.cpp)
+- Build target: `ex_mne_api` (runs under CTest)
+- Data: [mne-cpp-test-data](https://github.com/mne-tools/mne-cpp-test-data)
+
+## Used in examples
+
+### [ex_mne_api](../../examples/inv/ex_mne_api.mdx)
+
+MNE library: BEM surfaces, surface projection, ICP, source spaces and epochs.
+
+````cpp title="src/examples/ex_mne_api/main.cpp, line 171"
+ * @param[in] src      The source space, MRI coordinates.
+ * @param[in] kept     The filtered source spaces, for which sources are in use.
+ */
+void write_source_space_figure(const FwdBemSurface& skull, const FwdSourceSpaces& src, const std::vector<std::unique_ptr<FwdSourceSpace>>& kept)
+{
+    std::vector<Vector3f> inside;
+    std::vector<Vector3f> dropped;
+    for (int h = 0; h < src.size() && h < static_cast<int>(kept.size()); ++h) {
+        const FwdSourceSpace& space = src[h];
+        inside.reserve(inside.size() + static_cast<std::size_t>(space.nuse));
+        for (const int vertex : space.vertno) {
+            const bool keep = vertex < kept[static_cast<std::size_t>(h)]->inuse.size() && kept[static_cast<std::size_t>(h)]->inuse(vertex) != 0;
+            (keep ? inside : dropped).push_back(space.rr.row(vertex).transpose());
+        }
+````
+
+### [ex_read_fwd_disp_3D](../../examples/fwd/ex_read_fwd_disp_3D.mdx)
+
+Read a forward solution and show its source space with the FreeSurfer parcellation in 3D.
+
+````cpp title="src/examples/ex_read_fwd_disp_3D/main.cpp, line 117"
+const Eigen::VectorXi& labelIds = annotation->second.getLabelIds();
+const FwdSourceSpace& space = sourceSpace[hemi];
+std::map<int, std::vector<Eigen::Vector3f>> byParcel;
+for (Eigen::Index i = 0; i < space.vertno.size(); ++i) {
+    const int vertex = space.vertno(i);
+    if (vertex < 0 || vertex >= space.rr.rows()) {
+        continue;
+    }
+    const int label = vertex < labelIds.size() ? labelIds(vertex) : -1;
+    byParcel[colors.contains(label) ? label : -1].emplace_back(space.rr.row(vertex).transpose());
+    ++sources;
+}
+for (const auto& [label, positions] : byParcel) {
+    const auto color = colors.find(label);
+````
+
+## Authors of this file
+
+- Lorenz Esch &lt;lorenz.esch@tu-ilmenau.de&gt;
+- Matti Hamalainen &lt;msh@nmr.mgh.harvard.edu&gt;
+- Christoph Dinh &lt;christoph.dinh@mne-cpp.org&gt;

@@ -15,8 +15,8 @@
 // INCLUDES
 //=============================================================================================================
 
-#include <mne/mne/mne_source_spaces.h>
-#include <mne/mne/mne_source_space.h>
+#include <mne/fwd/fwd_source_spaces.h>
+#include <mne/fwd/fwd_source_space.h>
 #include <mne/io/fiff/fiff_stream.h>
 #include <mne/io/fiff/fiff_constants.h>
 #include <mne/fs/fs_surface.h>
@@ -153,12 +153,12 @@ int main(int argc, char* argv[])
         Log::info("Read surface: {} vertices, {} triangles", nVert, static_cast<int>(tris.rows()));
     } else {
         // Read source space
-        auto read = MNESourceSpaces::read(path_from_utf8(srcFile));
+        auto read = FwdSourceSpaces::read(path_from_utf8(srcFile));
         if (!read) {
             Log::critical("{}", read.error().what());
             return 1;
         }
-        const MNESourceSpaces& srcSpaces = *read;
+        const FwdSourceSpaces& srcSpaces = *read;
         // Use first hemisphere's triangulation
         tris = srcSpaces[0].itris;
         nVert = srcSpaces[0].np;

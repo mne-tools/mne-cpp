@@ -15,7 +15,7 @@
  * @ref mne::FwdSurfacePatch stores the vertex set, triangle subset
  * and geodesic distances of a cortical patch grown from a seed vertex.
  * Patches feed the cortical-orientation prior of the inverse operator
- * (@ref mne::MNEPatchInfo) and are also used for source-space decimation
+ * (@ref mne::FwdPatchInfo) and are also used for source-space decimation
  * quality checks.
  */
 
@@ -51,7 +51,7 @@ namespace mne
 // mne FORWARD DECLARATIONS
 //=============================================================================================================
 
-class MNESourceSpace;
+class FwdSourceSpace;
 
 //=============================================================================================================
 /**
@@ -79,7 +79,7 @@ public:
     ~FwdSurfacePatch();
 
 public:
-    std::unique_ptr<MNESourceSpace> s; /**< Patch represented as a source space surface. */
+    std::unique_ptr<FwdSourceSpace> s; /**< Patch represented as a source space surface. */
     Eigen::VectorXi vert;              /**< Vertex numbers in the complete surface (size np). */
     Eigen::VectorXi surf_vert;         /**< Map from complete-surface vertex index to patch vertex index (-1 if absent). */
     Eigen::VectorXi tri;               /**< Map from patch triangle index to complete-surface triangle index. */

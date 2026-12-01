@@ -15,8 +15,8 @@
 // INCLUDES
 //=============================================================================================================
 
-#include <mne/mne/mne_source_spaces.h>
-#include <mne/mne/mne_source_space.h>
+#include <mne/fwd/fwd_source_spaces.h>
+#include <mne/fwd/fwd_source_space.h>
 #include <mne/io/fiff/fiff_stream.h>
 #include <mne/io/fiff/fiff_constants.h>
 #include <mne/base/command_line.h>
@@ -156,18 +156,18 @@ int main(int argc, char* argv[])
     }
 
     // Read source space
-    auto read = MNESourceSpaces::read(path_from_utf8(srcFile));
+    auto read = FwdSourceSpaces::read(path_from_utf8(srcFile));
     if (!read) {
         Log::critical("{}", read.error().what());
         return 1;
     }
-    MNESourceSpaces& src = *read;
+    FwdSourceSpaces& src = *read;
 
     Log::info("Read source space: {} hemispheres", static_cast<int>(src.size()));
 
     // Process each hemisphere
     for (int h = 0; h < src.size(); ++h) {
-        MNESourceSpace& sp = src[h];
+        FwdSourceSpace& sp = src[h];
         Log::info("\nHemisphere {}: {} vertices, {} active, {} triangles", h + 1, sp.np, sp.nuse, sp.ntri);
 
         if (sp.ntri == 0 || sp.np == 0) {

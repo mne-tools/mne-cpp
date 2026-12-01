@@ -1080,11 +1080,11 @@ Expected<FwdSolution> FwdSolution::read(const std::filesystem::path& path, const
         return fail(ErrorCode::Format, "no parent MRI information in {}", name);
     }
 
-    auto sourceSpaces = MNESourceSpaces::read(t_pStream);
+    auto sourceSpaces = FwdSourceSpaces::read(t_pStream);
     if (!sourceSpaces) {
         return std::unexpected(sourceSpaces.error());
     }
-    MNESourceSpaces& t_SourceSpace = *sourceSpaces;
+    FwdSourceSpaces& t_SourceSpace = *sourceSpaces;
 
     for (std::int32_t k = 0; k < t_SourceSpace.size(); ++k)
         t_SourceSpace[k].id = t_SourceSpace[k].find_source_space_hemi();
@@ -1213,7 +1213,7 @@ Expected<FwdSolution> FwdSolution::read(const std::filesystem::path& path, const
 
     Log::info("\tSource spaces transformed to the forward solution coordinate frame");
     fwd.src = std::move(t_SourceSpace);
-    const MNESourceSpaces& spaces = fwd.src;
+    const FwdSourceSpaces& spaces = fwd.src;
     //
     //   Handle the source locations and orientations
     //

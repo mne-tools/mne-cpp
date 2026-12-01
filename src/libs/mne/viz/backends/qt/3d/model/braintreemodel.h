@@ -33,7 +33,7 @@
 #include <mne/fs/fs_surface.h>
 #include <mne/fs/fs_annotation.h>
 #include <mne/fwd/fwd_bem_surface.h>
-#include <mne/mne/mne_source_spaces.h>
+#include <mne/fwd/fwd_source_spaces.h>
 #include <mne/core/dig_point.h>
 #include <mne/connectivity/network/network.h>
 
@@ -93,7 +93,7 @@ public:
     void addDigitizerData(std::span<const mne::DigPoint> digitizerPoints);
 
     // Add source space points
-    void addSourceSpace(const mne::MNESourceSpaces& srcSpace);
+    void addSourceSpace(const mne::FwdSourceSpaces& srcSpace);
 
     // Add connectivity network
     NetworkTreeItem* addNetwork(const mne::Network& network, const QString& name = "Network");

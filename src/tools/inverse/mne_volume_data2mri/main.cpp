@@ -18,7 +18,9 @@
 #include <mne/io/io.h>
 #include <mne/inv/inv_source_estimate.h>
 #include <mne/mne/mne.h>
-#include <mne/mne/mne_source_space.h>
+#include <mne/fwd/fwd_patch_info.h>
+#include <mne/fwd/fwd_surface_or_volume.h>
+#include <mne/fwd/fwd_source_space.h>
 #include <mne/base/byte_stream.h>
 #include <mne/base/command_line.h>
 #include <mne/base/log.h>
@@ -162,8 +164,8 @@ int main(int argc, char* argv[])
     //
     // Read source space
     //
-    std::vector<std::unique_ptr<MNESourceSpace>> spaces;
-    if (MNESourceSpace::read_source_spaces(path_from_utf8(srcFile), spaces) != FIFF_OK || spaces.empty()) {
+    std::vector<std::unique_ptr<FwdSourceSpace>> spaces;
+    if (FwdSourceSpace::read_source_spaces(path_from_utf8(srcFile), spaces) != FIFF_OK || spaces.empty()) {
         Log::critical("Failed to read source space from: {}", srcFile);
         return 1;
     }

@@ -85,7 +85,7 @@ Destructor.
 
 MNE library: BEM surfaces, surface projection, ICP, source spaces and epochs.
 
-````cpp title="src/examples/ex_mne_api/main.cpp, line 448"
+````cpp title="src/examples/ex_mne_api/main.cpp, line 451"
 filter.lowpass_width = filter.eog_lowpass_width = 5.0f;
 std::unique_ptr<InvRawData> mneRaw(InvRawData::open_file(rawFile.fileName().toStdU16String(), false, false, filter));
 const InvRawInfo& rawInfo = *mneRaw->info;
