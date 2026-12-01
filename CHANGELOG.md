@@ -561,6 +561,12 @@ aliases; replace the old spelling as below.
   combined line coverage 82.17% and branch coverage 62.16%, libraries
   91.92%, applications 60.77%, tools 92.29%. The combined floor rises to the
   G2 minimum of 82%, and the scope and unit floors to the measured values.
+- `FwdProjectToSurface` normalises the triangle normals it derives when a
+  surface has none, so closest-point distances are no longer scaled by twice
+  the triangle area; `FwdSourceSpaces::operator[]` returns the last source
+  space with a warning for a negative index instead of reading outside the
+  list; `InvRawInfo::load` reports "No raw data in this file." instead of
+  crashing on a file without a raw or MaxShield block.
 - The coverage gate also holds every library, application, MNE Scan plugin
   and tool to a floor of its own (`unit_floors` in `coverage_policy.json`,
   whole percents seeded from the last coverage run); a unit without a floor

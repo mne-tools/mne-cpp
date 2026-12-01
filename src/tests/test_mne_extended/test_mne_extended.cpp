@@ -16,6 +16,7 @@
 #include <QTemporaryDir>
 
 #include <mne/base/log.h>
+#include "../common/fiff_edit.h"
 #include "../common/scoped_log_capture.h"
 #include <mne/fwd/fwd_solution.h>
 #include <mne/fwd/fwd_source_spaces.h>
@@ -23,10 +24,94 @@
 #include <mne/fwd/fwd_cluster_info.h>
 #include <mne/core/epochs.h>
 #include <mne/fwd/fwd_named_matrix.h>
+#include <mne/fs/fs_label.h>
 #include <mne/io/io.h>
+
+#include <filesystem>
 
 using namespace mne;
 using namespace Eigen;
+
+namespace
+{
+
+// Edge length of the test tetrahedron (m)
+constexpr float kEdge = 0.01f;
+
+// A closed tetrahedron with the corners O, A = (a,0,0), B = (0,a,0), C = (0,0,a) as a source space with every
+// vertex in use; the triangles are oriented outwards.
+FwdHemisphere tetrahedron(int id)
+{
+    FwdHemisphere h;
+    h.type = FIFFV_MNE_SPACE_SURFACE;
+    h.id = id;
+    h.coord_frame = FIFFV_COORD_MRI;
+    h.np = 4;
+    h.rr.resize(4, 3);
+    h.rr << 0, 0, 0, kEdge, 0, 0, 0, kEdge, 0, 0, 0, kEdge;
+    h.nn = h.rr.rowwise() - h.rr.colwise().mean();
+    h.nn.rowwise().normalize();
+    h.ntri = 4;
+    h.itris.resize(4, 3);
+    h.itris << 0, 2, 1, 0, 1, 3, 0, 3, 2, 1, 2, 3;
+    h.nuse = 4;
+    h.inuse = VectorXi::Ones(4);
+    h.vertno = VectorXi::LinSpaced(4, 0, 3);
+    return h;
+}
+
+// Writes the hemispheres as a source space file
+std::filesystem::path writeSourceSpaces(const QTemporaryDir& dir, const QString& name, const std::vector<FwdHemisphere>& hemis)
+{
+    FwdSourceSpaces spaces;
+    for (const FwdHemisphere& h : hemis) {
+        spaces.append(h);
+    }
+    const std::filesystem::path path = dir.filePath(name).toStdU16String();
+    return spaces.write(path) ? path : std::filesystem::path();
+}
+
+// Writes a FIFFB_MNE block with one named 2 x 3 matrix; negative counts and empty name lists are left out
+std::filesystem::path writeNamedMatrix(const QTemporaryDir& dir, const QString& name, int nrow, int ncol, const StringList& rows, const StringList& cols)
+{
+    std::filesystem::path path = dir.filePath(name).toStdU16String();
+    auto stream = FiffStream::start_file(path);
+    if (!stream) {
+        return {};
+    }
+    stream->start_block(FIFFB_MNE);
+    stream->start_block(FIFFB_MNE_NAMED_MATRIX);
+    if (nrow >= 0) {
+        stream->write_int(FIFF_MNE_NROW, &nrow);
+    }
+    if (ncol >= 0) {
+        stream->write_int(FIFF_MNE_NCOL, &ncol);
+    }
+    if (!rows.empty()) {
+        stream->write_name_list(FIFF_MNE_ROW_NAMES, rows);
+    }
+    if (!cols.empty()) {
+        stream->write_name_list(FIFF_MNE_COL_NAMES, cols);
+    }
+    stream->write_float_matrix(FIFF_MNE_FORWARD_SOLUTION, (MatrixXf(2, 3) << 1, 2, 3, 4, 5, 6).finished());
+    stream->end_block(FIFFB_MNE_NAMED_MATRIX);
+    stream->end_block(FIFFB_MNE);
+    stream->end_file();
+    return path;
+}
+
+// Reads the named matrix from the FIFFB_MNE block or, with fromBlock, from the named-matrix block itself
+std::unique_ptr<FwdNamedMatrix> readNamedMatrix(const std::filesystem::path& path, bool fromBlock, int kind = FIFF_MNE_FORWARD_SOLUTION)
+{
+    FiffStream stream(path);
+    if (!stream.open()) {
+        return nullptr;
+    }
+    const auto nodes = stream.dirtree()->dir_tree_find(fromBlock ? FIFFB_MNE_NAMED_MATRIX : FIFFB_MNE);
+    return nodes.empty() ? nullptr : FwdNamedMatrix::read(stream, nodes[0], kind);
+}
+
+} // namespace
 
 class TestMneExtended : public QObject
 {
@@ -528,6 +613,219 @@ private slots:
         }
 
         QVERIFY(!FwdSolution(fwdFile.toStdU16String()).empty());
+    }
+
+    //=========================================================================
+    // FwdNamedMatrix::read
+    //=========================================================================
+    void mneNamedMatrix_readFromFile()
+    {
+        QTemporaryDir dir;
+        const StringList rows{"MEG 0113", "MEG 0112"};
+        const StringList cols{"s0", "s1", "s2"};
+        const MatrixXf expected = (MatrixXf(2, 3) << 1, 2, 3, 4, 5, 6).finished();
+        const auto valid = writeNamedMatrix(dir, "valid.fif", 2, 3, rows, cols);
+
+        // From the parent block and from the named-matrix block itself: the matrix as written, with its names
+        for (const bool fromBlock : {false, true}) {
+            const auto mat = readNamedMatrix(valid, fromBlock);
+            QVERIFY(mat);
+            QVERIFY(mat->data == expected);
+            QCOMPARE(mat->rowlist, rows);
+            QCOMPARE(mat->collist, cols);
+        }
+
+        // Without dimension tags the dimensions come from the data; the name lists are optional
+        const auto bare = readNamedMatrix(writeNamedMatrix(dir, "bare.fif", -1, -1, {}, {}), true);
+        QVERIFY(bare);
+        QCOMPARE(bare->nrow(), 2);
+        QCOMPARE(bare->ncol(), 3);
+        QVERIFY(bare->rowlist.empty() && bare->collist.empty());
+
+        // A missing kind, and tags that contradict the data, are rejected
+        ScopedLogCapture capture;
+        QVERIFY(!readNamedMatrix(valid, true, FIFF_MNE_INVERSE_LEADS));
+        QVERIFY(!readNamedMatrix(valid, false, FIFF_MNE_INVERSE_LEADS));
+        QVERIFY(!readNamedMatrix(writeNamedMatrix(dir, "nrow.fif", 3, 3, {}, {}), true));
+        QVERIFY(capture.contains(Log::Level::Critical, "FIFF_MNE_NROW tag (3) conflicts with matrix data (2)"));
+        QVERIFY(!readNamedMatrix(writeNamedMatrix(dir, "ncol.fif", 2, 2, {}, {}), true));
+        QVERIFY(capture.contains(Log::Level::Critical, "FIFF_MNE_NCOL tag (2) conflicts with matrix data (3)"));
+        QVERIFY(!readNamedMatrix(writeNamedMatrix(dir, "rows.fif", 2, 3, {"MEG 0113"}, cols), true));
+        QVERIFY(capture.contains(Log::Level::Critical, "Row name count (1) does not match nrow (2)"));
+        QVERIFY(!readNamedMatrix(writeNamedMatrix(dir, "cols.fif", 2, 3, rows, {"s0", "s1"}), true));
+        QVERIFY(capture.contains(Log::Level::Critical, "Column name count (2) does not match ncol (3)"));
+    }
+
+    //=========================================================================
+    // FwdHemisphere and FwdSourceSpaces on a tetrahedron
+    //=========================================================================
+    void hemisphere_copyAssign()
+    {
+        FwdHemisphere original = tetrahedron(FIFFV_MNE_SURF_LEFT_HEMI);
+        QVERIFY(original.complete_source_space_info());
+        original.pinfo = {VectorXi::LinSpaced(2, 0, 1), VectorXi::Constant(1, 3)};
+        original.patch_inds = VectorXi::LinSpaced(4, 0, 3);
+
+        FwdHemisphere copy;
+        copy = original;
+        QVERIFY(copy == original);
+        QVERIFY(copy.tri_area.isApprox(original.tri_area));
+
+        // A deep copy: changing it leaves the original alone
+        copy.rr(1, 0) = 1.0f;
+        copy.pinfo[0](0) = 7;
+        QVERIFY(!(copy == original));
+        QCOMPARE(original.rr(1, 0), kEdge);
+        QCOMPARE(original.pinfo[0](0), 0);
+
+        // Self-assignment keeps the object
+        FwdHemisphere& alias = copy;
+        copy = alias;
+        QCOMPARE(copy.rr(1, 0), 1.0f);
+        QCOMPARE(copy.np, 4);
+    }
+
+    void sourceSpaces_readTetrahedron()
+    {
+        QTemporaryDir dir;
+        FwdHemisphere lh = tetrahedron(FIFFV_MNE_SURF_LEFT_HEMI);
+        const auto path = writeSourceSpaces(dir, "tetra-src.fif", {lh});
+        QVERIFY(!path.empty());
+
+        // Without the source space type the space is a surface, as in MNE-Python
+        const std::filesystem::path untyped = dir.filePath("untyped-src.fif").toStdU16String();
+        QVERIFY(copyFiffWithout(path, untyped, [](int, int kind) { return kind == FIFF_MNE_SOURCE_SPACE_TYPE; }));
+        for (const auto& file : {path, untyped}) {
+            const auto spaces = FwdSourceSpaces::read(file);
+            QVERIFY(spaces);
+            QCOMPARE(spaces->size(), std::size_t(1));
+            const FwdHemisphere* h = spaces->hemisphereAt(0);
+            QVERIFY(h);
+            QCOMPARE(h->type, FIFFV_MNE_SPACE_SURFACE);
+            QCOMPARE(h->id, FIFFV_MNE_SURF_LEFT_HEMI);
+            QVERIFY(h->rr.isApprox(lh.rr));
+            QVERIFY(h->itris == lh.itris);
+            QVERIFY(h->vertno == lh.vertno);
+
+            // Analytic triangle geometry: three right triangles with the area a^2/2 on the coordinate planes,
+            // one equilateral face with the area sqrt(3)/2 a^2 and the normal (1,1,1)/sqrt(3)
+            const double a2 = static_cast<double>(kEdge) * static_cast<double>(kEdge);
+            QVERIFY((h->tri_area - Vector4d(a2 / 2, a2 / 2, a2 / 2, std::sqrt(3.0) / 2 * a2)).cwiseAbs().maxCoeff() < 1e-12);
+            QVERIFY(h->tri_nn.row(0).isApprox(RowVector3d(0, 0, -1), 1e-6));
+            QVERIFY(h->tri_nn.row(1).isApprox(RowVector3d(0, -1, 0), 1e-6));
+            QVERIFY(h->tri_nn.row(2).isApprox(RowVector3d(-1, 0, 0), 1e-6));
+            QVERIFY(h->tri_nn.row(3).isApprox(RowVector3d::Constant(1.0 / std::sqrt(3.0)), 1e-6));
+            QVERIFY(h->tri_cent.row(3).isApprox(RowVector3d(1, 1, 1) * static_cast<double>(kEdge) / 3.0, 1e-6));
+        }
+    }
+
+    void sourceSpaces_readRejects()
+    {
+        QTemporaryDir dir;
+        const auto valid = writeSourceSpaces(dir, "tetra-src.fif", {tetrahedron(FIFFV_MNE_SURF_LEFT_HEMI)});
+        QVERIFY(!valid.empty());
+
+        // Each required tag left out gives a format error that names it
+        const std::vector<std::pair<int, const char*>> required{{FIFF_MNE_SOURCE_SPACE_NPOINTS, "has no vertex count"},
+                                                                {FIFF_MNE_COORD_FRAME, "has no coordinate frame"},
+                                                                {FIFF_MNE_SOURCE_SPACE_POINTS, "has no vertices"},
+                                                                {FIFF_MNE_SOURCE_SPACE_NORMALS, "has no vertex normals"},
+                                                                {FIFF_MNE_SOURCE_SPACE_TRIANGLES, "has no triangles"},
+                                                                {FIFF_MNE_SOURCE_SPACE_SELECTION, "has no source selection"}};
+        for (const auto& [kind, message] : required) {
+            const std::filesystem::path broken = dir.filePath(QString("missing-%1-src.fif").arg(kind)).toStdU16String();
+            QVERIFY(copyFiffWithout(valid, broken, [kind](int block, int tag) { return block == FIFFB_MNE_SOURCE_SPACE && tag == kind; }));
+            const auto spaces = FwdSourceSpaces::read(broken);
+            QVERIFY(!spaces);
+            QVERIFY(spaces.error().code == ErrorCode::Format);
+            QVERIFY2(std::string(spaces.error().what()).find(message) != std::string::npos, spaces.error().what());
+        }
+
+        // Counts that do not fit the arrays
+        const auto mismatch = [&dir](const QString& name, const std::function<void(FwdHemisphere&)>& edit) {
+            FwdHemisphere h = tetrahedron(FIFFV_MNE_SURF_LEFT_HEMI);
+            edit(h);
+            const auto spaces = FwdSourceSpaces::read(writeSourceSpaces(dir, name, {h}));
+            return spaces ? std::string() : std::string(spaces.error().what());
+        };
+        QVERIFY(mismatch("np.fif", [](FwdHemisphere& h) { h.np = 5; }).find("vertex count that does not match its vertices") != std::string::npos);
+        QVERIFY(mismatch("nn.fif", [](FwdHemisphere& h) { h.nn.conservativeResize(3, 3); }).find("normal count that does not match") != std::string::npos);
+        QVERIFY(mismatch("ntri.fif", [](FwdHemisphere& h) { h.ntri = 3; }).find("triangle count that does not match") != std::string::npos);
+        QVERIFY(mismatch("inuse.fif", [](FwdHemisphere& h) { h.inuse = VectorXi::Ones(3); }).find("selection that does not match") != std::string::npos);
+
+        // A file without source spaces, one that cannot be opened and one that cannot be written
+        const std::filesystem::path empty = dir.filePath("empty.fif").toStdU16String();
+        QVERIFY(copyFiffWithout(valid, empty, {}, [](int block) { return block == FIFFB_MNE_SOURCE_SPACE; }));
+        const auto none = FwdSourceSpaces::read(empty);
+        QVERIFY(!none && none.error().code == ErrorCode::NotFound);
+        FiffStream missing(std::filesystem::path(dir.filePath("missing-src.fif").toStdU16String()));
+        const auto unopened = FwdSourceSpaces::read(missing);
+        QVERIFY(!unopened && unopened.error().code == ErrorCode::Io);
+        FwdSourceSpaces spaces;
+        spaces.append(tetrahedron(FIFFV_MNE_SURF_LEFT_HEMI));
+        const auto written = spaces.write(dir.filePath("no/such/dir-src.fif").toStdU16String());
+        QVERIFY(!written && written.error().code == ErrorCode::Io);
+
+        // A source space of unknown type is written with a warning
+        FwdHemisphere odd = tetrahedron(FIFFV_MNE_SURF_LEFT_HEMI);
+        odd.type = 7;
+        ScopedLogCapture capture;
+        QVERIFY(!writeSourceSpaces(dir, "odd-src.fif", {odd}).empty());
+        QVERIFY(capture.contains(Log::Level::Warning, "Unknown source space type (7)"));
+    }
+
+    void sourceSpaces_indexingAndTransform()
+    {
+        FwdSourceSpaces spaces;
+        spaces.append(tetrahedron(FIFFV_MNE_SURF_LEFT_HEMI));
+        spaces.append(tetrahedron(FIFFV_MNE_SURF_RIGHT_HEMI));
+        const FwdSourceSpaces& constSpaces = spaces;
+
+        // By hemisphere name; anything else falls back to the left hemisphere with a warning
+        ScopedLogCapture capture;
+        QCOMPARE(spaces["lh"].id, FIFFV_MNE_SURF_LEFT_HEMI);
+        QCOMPARE(spaces["rh"].id, FIFFV_MNE_SURF_RIGHT_HEMI);
+        QCOMPARE(constSpaces["lh"].id, FIFFV_MNE_SURF_LEFT_HEMI);
+        QCOMPARE(constSpaces["rh"].id, FIFFV_MNE_SURF_RIGHT_HEMI);
+        QCOMPARE(spaces["both"].id, FIFFV_MNE_SURF_LEFT_HEMI);
+        QCOMPARE(constSpaces["both"].id, FIFFV_MNE_SURF_LEFT_HEMI);
+        QCOMPARE(capture.count(Log::Level::Warning, "Identifier is not 'lh' or 'rh'"), 2);
+
+        // By index; an index past the end, or a negative one, gives the last space with a warning
+        QCOMPARE(spaces[0].id, FIFFV_MNE_SURF_LEFT_HEMI);
+        QCOMPARE(spaces[5].id, FIFFV_MNE_SURF_RIGHT_HEMI);
+        QCOMPARE(constSpaces[5].id, FIFFV_MNE_SURF_RIGHT_HEMI);
+        QCOMPARE(spaces[-1].id, FIFFV_MNE_SURF_RIGHT_HEMI);
+        QCOMPARE(constSpaces[-1].id, FIFFV_MNE_SURF_RIGHT_HEMI);
+        QCOMPARE(capture.count(Log::Level::Warning, "Index out of bound"), 4);
+        QCOMPARE(spaces.at(1).get(), static_cast<FwdSourceSpace*>(spaces.hemisphereAt(1)));
+        QCOMPARE(constSpaces.at(0).get(), static_cast<const FwdSourceSpace*>(constSpaces.hemisphereAt(0)));
+        QVERIFY(!spaces.hemisphereAt(2) && !constSpaces.hemisphereAt(-1));
+
+        // A label of neither hemisphere selects nothing
+        FsLabel label;
+        label.hemi = 2;
+        label.vertices = VectorXi::LinSpaced(4, 0, 3);
+        VectorXi sel;
+        const auto vertno = spaces.label_src_vertno_sel(label, sel);
+        QCOMPARE(vertno.size(), std::size_t(2));
+        QVERIFY(vertno[0].size() == 0 && vertno[1].size() == 0);
+        QVERIFY(capture.contains(Log::Level::Warning, "Unknown hemisphere type"));
+
+        // MRI -> head by a translation of (10, 20, 30) mm; the same transform maps back, inverted
+        mne::Transform mriHead(FIFFV_COORD_MRI, FIFFV_COORD_HEAD, Matrix3f::Identity(), Vector3f(0.01f, 0.02f, 0.03f));
+        const FwdHemisphere::PointsT rr = spaces.hemisphereAt(1)->rr;
+        QVERIFY(spaces.transform_source_space_to(FIFFV_COORD_HEAD, mriHead));
+        QVERIFY(spaces.hemisphereAt(1)->rr.isApprox(rr.rowwise() + RowVector3f(0.01f, 0.02f, 0.03f)));
+        QCOMPARE(spaces.hemisphereAt(1)->coord_frame, FIFFV_COORD_HEAD);
+        QVERIFY(spaces.transform_source_space_to(FIFFV_COORD_MRI, mriHead));
+        QVERIFY((spaces.hemisphereAt(1)->rr - rr).cwiseAbs().maxCoeff() < 1e-7f);
+
+        // A transform between other frames is refused
+        mne::Transform devHead(FIFFV_COORD_DEVICE, FIFFV_COORD_HEAD, Matrix3f::Identity(), Vector3f::Zero());
+        QVERIFY(!spaces.transform_source_space_to(FIFFV_COORD_HEAD, devHead));
+        QVERIFY(capture.contains(Log::Level::Warning, "Cannot transform the source space using this coordinate transformation"));
+        QVERIFY(capture.contains(Log::Level::Warning, "Could not transform source space."));
     }
 };
 

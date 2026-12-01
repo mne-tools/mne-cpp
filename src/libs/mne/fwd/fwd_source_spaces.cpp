@@ -541,7 +541,7 @@ void FwdSourceSpaces::write_to_stream(FiffStream& stream) const
 
 FwdSourceSpace& FwdSourceSpaces::operator[](std::int32_t idx)
 {
-    if (static_cast<std::int32_t>(m_sourceSpaces.size()) > idx)
+    if (idx >= 0 && static_cast<std::int32_t>(m_sourceSpaces.size()) > idx)
         return *m_sourceSpaces[idx];
     else {
         Log::warning("Warning: Index out of bound! Returning last element.");
@@ -553,7 +553,7 @@ FwdSourceSpace& FwdSourceSpaces::operator[](std::int32_t idx)
 
 const FwdSourceSpace& FwdSourceSpaces::operator[](std::int32_t idx) const
 {
-    if (static_cast<std::int32_t>(m_sourceSpaces.size()) > idx)
+    if (idx >= 0 && static_cast<std::int32_t>(m_sourceSpaces.size()) > idx)
         return *m_sourceSpaces[idx];
     else {
         Log::warning("Warning: Index out of bound! Returning last element.");

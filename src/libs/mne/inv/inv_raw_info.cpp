@@ -338,10 +338,10 @@ int InvRawInfo::load(const std::filesystem::path& name, int allow_maxshield, std
         return FIFF_FAIL;
     }
     raw = find_raw(stream.dirtree());
-    if (raw->empty()) {
+    if (!raw || raw->empty()) {
         if (allow_maxshield) {
             raw = find_maxshield(stream.dirtree());
-            if (raw->empty()) {
+            if (!raw || raw->empty()) {
                 mne::Log::critical("No raw data in this file.");
                 stream.close();
                 return FIFF_FAIL;

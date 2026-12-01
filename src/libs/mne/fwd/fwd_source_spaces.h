@@ -267,7 +267,8 @@ public:
      *
      * @param[in] idx    the source space index (0 or 1).
      *
-     * @return Reference to the source space at the given index.
+     * @return Reference to the source space at the given index; the last one, with a warning, if the index is
+     *         negative or past the end.
      */
     FwdSourceSpace& operator[](std::int32_t idx);
 
@@ -277,7 +278,8 @@ public:
      *
      * @param[in] idx    the source space index (0 or 1).
      *
-     * @return Const reference to the source space at the given index.
+     * @return Const reference to the source space at the given index; the last one, with a warning, if the index is
+     *         negative or past the end.
      */
     const FwdSourceSpace& operator[](std::int32_t idx) const;
 

@@ -65,6 +65,8 @@ public:
 private slots:
     void initTestCase();
     void compareValue();
+    void noSurface();
+    void normalsFromTriangles();
     void cleanupTestCase();
 
 private:
@@ -111,6 +113,55 @@ void TestMNEProjectToSurface::compareValue()
     MatrixXf matDiff = matRef.cast<float>() - matResult;
     Log::debug("Summed Difference: {}", std::abs(matDiff.sum()));
     QVERIFY(std::abs(matDiff.sum()) < dEpsilon);
+}
+
+//=============================================================================================================
+
+void TestMNEProjectToSurface::noSurface()
+{
+    // A default projector has no triangles to project onto
+    FwdProjectToSurface projector;
+    MatrixXf rTri;
+    VectorXi nearest;
+    VectorXf dist;
+    QVERIFY(!projector.find_closest_on_surface(MatrixXf::Zero(2, 3), 2, rTri, nearest, dist));
+    QCOMPARE(nearest.size(), Index(2));
+    QCOMPARE(rTri.rows(), Index(2));
+}
+
+//=============================================================================================================
+
+void TestMNEProjectToSurface::normalsFromTriangles()
+{
+    // A tetrahedron O, A = (a,0,0), B = (0,a,0), C = (0,0,a) without triangle normals: the projector derives them
+    // from the triangles. The point (2, 2, -5) mm lies below the face on z = 0, so its closest surface point is
+    // (2, 2, 0) mm at the distance 5 mm.
+    const float a = 0.01f;
+    FwdBemSurface surface;
+    surface.np = 4;
+    surface.rr.resize(4, 3);
+    surface.rr << 0, 0, 0, a, 0, 0, 0, a, 0, 0, 0, a;
+    surface.ntri = 4;
+    surface.itris.resize(4, 3);
+    surface.itris << 0, 2, 1, 0, 1, 3, 0, 3, 2, 1, 2, 3;
+    QVERIFY(surface.tri_nn.isZero(0));
+
+    FwdProjectToSurface projector(surface);
+    MatrixXf r(2, 3);
+    r << 0.002f, 0.002f, -0.005f, 0.004f, 0.004f, 0.004f;
+    MatrixXf rTri;
+    VectorXi nearest;
+    VectorXf dist;
+    QVERIFY(projector.find_closest_on_surface(r, 2, rTri, nearest, dist));
+    QCOMPARE(nearest(0), 0);
+    QVERIFY(std::fabs(std::fabs(dist(0)) - 0.005f) < 1e-7f);
+    QVERIFY(rTri.row(0).isApprox(RowVector3f(0.002f, 0.002f, 0.0f), 1e-5f));
+
+    // (4, 4, 4) mm lies outside the slanted face x + y + z = a, at the distance (12 mm - a) / sqrt(3), and projects
+    // onto its centroid (a/3, a/3, a/3)
+    QCOMPARE(nearest(1), 3);
+    QVERIFY(std::fabs(std::fabs(dist(1)) - (0.012f - a) / std::sqrt(3.0f)) < 1e-7f);
+    QVERIFY(rTri.row(1).isApprox(RowVector3f::Constant(a / 3.0f), 1e-5f));
 }
 
 //=============================================================================================================

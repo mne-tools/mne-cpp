@@ -88,7 +88,7 @@ FwdProjectToSurface::FwdProjectToSurface(const FwdBemSurface& p_MNEBemSurf)
         nn = p_MNEBemSurf.tri_nn.cast<float>();
     } else {
         for (int i = 0; i < p_MNEBemSurf.ntri; ++i) {
-            nn.row(i) = r12.row(i).transpose().cross(r13.row(i).transpose()).transpose();
+            nn.row(i) = r12.row(i).transpose().cross(r13.row(i).transpose()).normalized().transpose();
         }
     }
     det = (a.array() * b.array() - c.array() * c.array()).matrix();

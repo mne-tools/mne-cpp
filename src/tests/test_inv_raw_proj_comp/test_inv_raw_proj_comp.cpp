@@ -57,8 +57,184 @@
 #include <mne/inv/inv_operator.h>
 #include <mne/io/fiff/fiff_raw_io.h>
 
+#include "../common/fiff_edit.h"
+#include "../common/scoped_log_capture.h"
+
+#include <filesystem>
+
 using namespace mne;
 using namespace Eigen;
+
+namespace
+{
+
+// The layout of a hand-made raw file for InvRawInfo::load
+struct RawLayout
+{
+    bool measBlock = true;         // the raw block sits in a FIFFB_MEAS block
+    bool measInfo = true;          // the FIFFB_MEAS block has a FIFFB_MEAS_INFO block
+    bool sfreq = true;             // the measurement info lists the sampling frequency
+    bool filters = false;          // the measurement info lists the high- and lowpass
+    int scanNo = 2;                // scan number of the second channel
+    int rawBlock = FIFFB_RAW_DATA; // block of the buffers; -1 for none
+    int bufferType = FIFFT_FLOAT;  // FIFFT_FLOAT, FIFFT_INT or FIFFT_STRING; -1 for no buffer
+};
+
+constexpr int kRawNchan = 2;
+constexpr int kRawNsamp = 10;
+constexpr float kRawSfreq = 600.0f;
+
+// Writes a two-channel raw file with one buffer of 10 samples
+std::filesystem::path writeRaw(const QTemporaryDir& dir, const QString& name, const RawLayout& layout)
+{
+    std::filesystem::path path = dir.filePath(name).toStdU16String();
+    auto stream = FiffStream::start_file(path);
+    if (!stream) {
+        return {};
+    }
+    if (layout.measBlock) {
+        stream->start_block(FIFFB_MEAS);
+    }
+    if (layout.measInfo) {
+        stream->start_block(FIFFB_MEAS_INFO);
+        stream->write_int(FIFF_NCHAN, &kRawNchan);
+        if (layout.sfreq) {
+            stream->write_float(FIFF_SFREQ, &kRawSfreq);
+        }
+        if (layout.filters) {
+            const float highpass = 0.1f;
+            const float lowpass = 172.0f;
+            stream->write_float(FIFF_HIGHPASS, &highpass);
+            stream->write_float(FIFF_LOWPASS, &lowpass);
+        }
+        for (int k = 0; k < kRawNchan; ++k) {
+            ChannelInfo ch;
+            ch.scanNo = k == 0 ? 1 : layout.scanNo;
+            ch.logNo = k + 1;
+            ch.kind = FIFFV_EEG_CH;
+            ch.range = 1.0f;
+            ch.cal = 1.0f;
+            ch.unit = FIFF_UNIT_V;
+            ch.ch_name = k == 0 ? "EEG 001" : "EEG 002";
+            stream->write_ch_info(ch);
+        }
+        stream->end_block(FIFFB_MEAS_INFO);
+    }
+    if (layout.rawBlock >= 0) {
+        stream->start_block(layout.rawBlock);
+        if (layout.bufferType == FIFFT_FLOAT) {
+            const VectorXf samples = VectorXf::LinSpaced(kRawNchan * kRawNsamp, 0.0f, 1.0f);
+            stream->write_float(FIFF_DATA_BUFFER, samples.data(), static_cast<fiff_int_t>(samples.size()));
+        } else if (layout.bufferType == FIFFT_INT) {
+            const VectorXi samples = VectorXi::LinSpaced(kRawNchan * kRawNsamp, 0, kRawNchan * kRawNsamp - 1);
+            stream->write_int(FIFF_DATA_BUFFER, samples.data(), static_cast<fiff_int_t>(samples.size()));
+        } else if (layout.bufferType == FIFFT_STRING) {
+            stream->write_string(FIFF_DATA_BUFFER, "not samples");
+        }
+        stream->end_block(layout.rawBlock);
+    }
+    if (layout.measBlock) {
+        stream->end_block(FIFFB_MEAS);
+    }
+    stream->end_file();
+    return path;
+}
+
+// The default layout with one change
+RawLayout rawLayout(const std::function<void(RawLayout&)>& edit)
+{
+    RawLayout layout;
+    edit(layout);
+    return layout;
+}
+
+// Loads a raw file and returns the result code
+int loadRaw(const std::filesystem::path& path, int allowMaxshield, std::unique_ptr<InvRawInfo>& info)
+{
+    info.reset();
+    return InvRawInfo::load(path, allowMaxshield, info);
+}
+
+// Writes a FIFFB_MNE block with one sparse named matrix; the names and counts are as given
+std::filesystem::path writeSparseNamedMatrix(const QTemporaryDir& dir,
+                                             const QString& name,
+                                             int nrow,
+                                             int ncol,
+                                             const StringList& rows,
+                                             const StringList& cols,
+                                             bool dense = false)
+{
+    std::filesystem::path path = dir.filePath(name).toStdU16String();
+    auto stream = FiffStream::start_file(path);
+    if (!stream) {
+        return {};
+    }
+    SparseMatrix<float> mat(2, 3);
+    mat.insert(0, 0) = 1.0f;
+    mat.insert(1, 2) = -2.5f;
+    mat.makeCompressed();
+    stream->start_block(FIFFB_MNE);
+    stream->start_block(FIFFB_MNE_NAMED_MATRIX);
+    stream->write_int(FIFF_MNE_NROW, &nrow);
+    stream->write_int(FIFF_MNE_NCOL, &ncol);
+    if (!rows.empty()) {
+        stream->write_name_list(FIFF_MNE_ROW_NAMES, rows);
+    }
+    if (!cols.empty()) {
+        stream->write_name_list(FIFF_MNE_COL_NAMES, cols);
+    }
+    if (dense) {
+        stream->write_float_matrix(FIFF_MNE_DERIVATION_DATA, MatrixXf(mat));
+    } else {
+        stream->write_float_sparse_rcs(FIFF_MNE_DERIVATION_DATA, mat);
+    }
+    stream->end_block(FIFFB_MNE_NAMED_MATRIX);
+    stream->end_block(FIFFB_MNE);
+    stream->end_file();
+    return path;
+}
+
+// Reads the sparse named matrix from the FIFFB_MNE block
+std::unique_ptr<InvSparseNamedMatrix> readSparseNamedMatrix(const std::filesystem::path& path, int kind = FIFF_MNE_DERIVATION_DATA)
+{
+    FiffStream stream(path);
+    if (!stream.open()) {
+        return nullptr;
+    }
+    const auto nodes = stream.dirtree()->dir_tree_find(FIFFB_MNE);
+    return nodes.empty() ? nullptr : InvSparseNamedMatrix::read(stream, nodes[0], kind);
+}
+
+// Writes a FIFFB_SSS_INFO block for an inside expansion of order 2 and an outside one of order 1
+std::filesystem::path writeSss(const QTemporaryDir& dir, const QString& name, int ncomp)
+{
+    std::filesystem::path path = dir.filePath(name).toStdU16String();
+    auto stream = FiffStream::start_file(path);
+    if (!stream) {
+        return {};
+    }
+    const int job = 1;
+    const int frame = FIFFV_COORD_HEAD;
+    const float origin[3] = {0.0f, 0.0f, 0.04f};
+    const int inOrder = 2;
+    const int outOrder = 1;
+    const int nmag = 306;
+    // Inside: 3 + 5 components, three of them off; outside: 3 components
+    const VectorXi comps = (VectorXi(11) << 1, 0, 1, 1, 1, 0, 1, 0, 1, 1, 1).finished();
+    stream->start_block(FIFFB_SSS_INFO);
+    stream->write_int(FIFF_SSS_JOB, &job);
+    stream->write_int(FIFF_SSS_FRAME, &frame);
+    stream->write_float(FIFF_SSS_ORIGIN, origin, 3);
+    stream->write_int(FIFF_SSS_ORD_IN, &inOrder);
+    stream->write_int(FIFF_SSS_ORD_OUT, &outOrder);
+    stream->write_int(FIFF_SSS_NMAG, &nmag);
+    stream->write_int(FIFF_SSS_COMPONENTS, comps.data(), ncomp);
+    stream->end_block(FIFFB_SSS_INFO);
+    stream->end_file();
+    return path;
+}
+
+} // namespace
 
 //=============================================================================================================
 
@@ -132,6 +308,12 @@ private slots:
     void rawInfo_loadFromFile();
     void rawInfo_findNodes();
     void rawInfo_getMeasInfo();
+    void rawInfo_loadWrittenFiles();
+    void rawInfo_loadRejects();
+
+    // ── InvSparseNamedMatrix / InvSssData from written files ──
+    void sparseNamedMatrix_readWritten();
+    void sssData_readWritten();
 
     // ── InvRawData ──
     void rawData_defaultConstruction();
@@ -220,6 +402,13 @@ void TestMneRawProjComp::namedVector_defaultConstruction()
     InvNamedVector nv;
     QVERIFY(nv.names.empty());
     QCOMPARE(nv.data.size(), (Index)0);
+
+    // A vector without names has nothing to pick from
+    ScopedLogCapture capture;
+    VectorXf result = VectorXf::Constant(1, 5.0f);
+    QVERIFY(!nv.pick(StringList{"MEG 001"}, false, result));
+    QVERIFY(capture.contains(Log::Level::Critical, "No names present in vector. Cannot pick."));
+    QCOMPARE(result(0), 5.0f);
 }
 
 void TestMneRawProjComp::namedVector_pickByName()
@@ -769,6 +958,156 @@ void TestMneRawProjComp::rawInfo_getMeasInfo()
     QVERIFY(nchan > 0);
     QVERIFY(sfreq > 0);
     QCOMPARE(chp.size(), nchan);
+}
+
+void TestMneRawProjComp::rawInfo_loadWrittenFiles()
+{
+    QTemporaryDir dir;
+    std::unique_ptr<InvRawInfo> info;
+
+    // Without filter tags MNE-C assumes no highpass and a lowpass at the Nyquist frequency; without a
+    // measurement date or block id the data start at time zero
+    const auto plain = writeRaw(dir, "plain_raw.fif", {});
+    QCOMPARE(loadRaw(plain, 0, info), FIFF_OK);
+    QCOMPARE(info->nchan, kRawNchan);
+    QCOMPARE(info->sfreq, kRawSfreq);
+    QCOMPARE(info->lowpass, kRawSfreq / 2.0f);
+    QCOMPARE(info->highpass, 0.0f);
+    QCOMPARE(info->buf_size, kRawNsamp);
+    QCOMPARE(info->start_time.secs, 0);
+    QCOMPARE(info->chInfo[1].ch_name, std::string("EEG 002"));
+    QVERIFY(!info->maxshield_data);
+
+    // The filter tags are taken when present
+    QCOMPARE(loadRaw(writeRaw(dir, "filtered_raw.fif", rawLayout([](RawLayout& l) { l.filters = true; })), 0, info), FIFF_OK);
+    QCOMPARE(info->highpass, 0.1f);
+    QCOMPARE(info->lowpass, 172.0f);
+
+    // Continuous-data blocks and integer buffers
+    QCOMPARE(loadRaw(writeRaw(dir, "continuous_raw.fif", rawLayout([](RawLayout& l) { l.rawBlock = FIFFB_CONTINUOUS_DATA; l.bufferType = FIFFT_INT; })), 0, info), FIFF_OK);
+    QCOMPARE(info->buf_size, kRawNsamp);
+
+    // MaxShield data only when allowed
+    const auto maxshield = writeRaw(dir, "maxshield_raw.fif", rawLayout([](RawLayout& l) { l.rawBlock = FIFFB_SMSH_RAW_DATA; }));
+    QCOMPARE(loadRaw(maxshield, 1, info), FIFF_OK);
+    QVERIFY(info->maxshield_data);
+    QCOMPARE(info->buf_size, kRawNsamp);
+
+    // The overload without the start time
+    FiffStream stream(plain);
+    QVERIFY(stream.open());
+    std::shared_ptr<FiffDirNode> raw = InvRawInfo::find_raw(stream.dirtree());
+    std::unique_ptr<FiffId> id;
+    int nchan = 0;
+    float sfreq = 0.0f;
+    float highpass = 0.0f;
+    float lowpass = 0.0f;
+    std::vector<ChannelInfo> chs;
+    mne::Transform trans;
+    QCOMPARE(InvRawInfo::get_meas_info(stream, raw, id, &nchan, &sfreq, &highpass, &lowpass, chs, trans), 0);
+    QCOMPARE(nchan, kRawNchan);
+    QCOMPARE(lowpass, kRawSfreq / 2.0f);
+    QVERIFY(trans.empty());
+}
+
+//=============================================================================================================
+
+void TestMneRawProjComp::rawInfo_loadRejects()
+{
+    QTemporaryDir dir;
+    std::unique_ptr<InvRawInfo> info;
+    ScopedLogCapture capture;
+    int count = 0;
+    const auto rejected = [&](const std::function<void(RawLayout&)>& edit, int allowMaxshield, const char* message) {
+        const auto path = writeRaw(dir, QString("broken%1_raw.fif").arg(count++), rawLayout(edit));
+        return loadRaw(path, allowMaxshield, info) == FIFF_FAIL && !info && capture.contains(Log::Level::Critical, message);
+    };
+
+    // No raw data: none at all, or only MaxShield data that is not allowed
+    QVERIFY2(rejected([](RawLayout& l) { l.rawBlock = -1; }, 0, "No raw data in this file."), capture.dump().c_str());
+    QVERIFY2(rejected([](RawLayout& l) { l.rawBlock = -1; }, 1, "No raw data in this file."), capture.dump().c_str());
+    QCOMPARE(capture.count(Log::Level::Critical, "No raw data in this file."), 2);
+    QVERIFY(rejected([](RawLayout& l) { l.rawBlock = FIFFB_SMSH_RAW_DATA; }, 0, "No raw data in this file."));
+    QCOMPARE(capture.count(Log::Level::Critical, "No raw data in this file."), 3);
+
+    // Raw data without the measurement information around it
+    QVERIFY2(rejected([](RawLayout& l) { l.measBlock = false; l.measInfo = false; }, 0, "Meas. block not found!"), capture.dump().c_str());
+    QVERIFY2(rejected([](RawLayout& l) { l.measInfo = false; }, 0, "Meas. info not found!"), capture.dump().c_str());
+    QVERIFY2(rejected([](RawLayout& l) { l.scanNo = 5; }, 0, "FIFF_CH_INFO : scan # out of range!"), capture.dump().c_str());
+    QVERIFY2(rejected([](RawLayout& l) { l.sfreq = false; }, 0, "Not all essential tags were found!"), capture.dump().c_str());
+
+    // Buffers MNE-C cannot read, or none
+    QVERIFY2(rejected([](RawLayout& l) { l.bufferType = FIFFT_STRING; }, 0, "We are not prepared to handle raw data type: 10"), capture.dump().c_str());
+    QVERIFY2(rejected([](RawLayout& l) { l.bufferType = -1; }, 0, "No raw data buffers available."), capture.dump().c_str());
+}
+
+//=============================================================================================================
+
+void TestMneRawProjComp::sparseNamedMatrix_readWritten()
+{
+    QTemporaryDir dir;
+    const StringList rows{"EEG-AVG", "Bipolar"};
+    const StringList cols{"EEG 001", "EEG 002", "EEG 003"};
+
+    // Found in the FIFFB_MNE block, with its values and names
+    const auto mat = readSparseNamedMatrix(writeSparseNamedMatrix(dir, "valid.fif", 2, 3, rows, cols));
+    QVERIFY(mat);
+    QCOMPARE(mat->nrow(), 2);
+    QCOMPARE(mat->ncol(), 3);
+    QCOMPARE(mat->data.eigen().nonZeros(), Index(2));
+    QCOMPARE(mat->data.eigen().coeff(0, 0), 1.0f);
+    QCOMPARE(mat->data.eigen().coeff(1, 2), -2.5f);
+    QCOMPARE(mat->rowlist, rows);
+    QCOMPARE(mat->collist, cols);
+
+    // A missing kind, dense data and counts or names that contradict the data are rejected
+    ScopedLogCapture capture;
+    QVERIFY(!readSparseNamedMatrix(writeSparseNamedMatrix(dir, "kind.fif", 2, 3, rows, cols), FIFF_MNE_CTF_COMP_DATA));
+    QVERIFY(!readSparseNamedMatrix(writeSparseNamedMatrix(dir, "dense.fif", 2, 3, rows, cols, true)));
+    QVERIFY(!readSparseNamedMatrix(writeSparseNamedMatrix(dir, "nrow.fif", 4, 3, rows, cols)));
+    QVERIFY(capture.contains(Log::Level::Critical, "FIFF_MNE_NROW conflicts with the matrix data."));
+    QVERIFY(!readSparseNamedMatrix(writeSparseNamedMatrix(dir, "ncol.fif", 2, 4, rows, cols)));
+    QVERIFY(capture.contains(Log::Level::Critical, "FIFF_MNE_NCOL conflicts with the matrix data."));
+    QVERIFY(!readSparseNamedMatrix(writeSparseNamedMatrix(dir, "rows.fif", 2, 3, {"EEG-AVG"}, cols)));
+    QVERIFY(capture.contains(Log::Level::Critical, "Incorrect number of entries in the row name list."));
+    QVERIFY(!readSparseNamedMatrix(writeSparseNamedMatrix(dir, "cols.fif", 2, 3, rows, {"EEG 001"})));
+    QVERIFY(capture.contains(Log::Level::Critical, "Incorrect number of entries in the column name list."));
+}
+
+//=============================================================================================================
+
+void TestMneRawProjComp::sssData_readWritten()
+{
+    QTemporaryDir dir;
+    const auto valid = writeSss(dir, "sss.fif", 11);
+    const auto sss = InvSssData::read(valid);
+    QVERIFY(sss);
+    QCOMPARE(sss->job, 1);
+    QCOMPARE(sss->coord_frame, FIFFV_COORD_HEAD);
+    QCOMPARE(sss->origin[2], 0.04f);
+    QCOMPARE(sss->nchan, 306);
+    // Five of the eight inside components are on; the outside ones count regardless
+    QCOMPARE(sss->in_nuse, 5);
+    QCOMPARE(sss->out_nuse, 3);
+
+    // Every tag is required
+    for (const int kind : {FIFF_SSS_JOB, FIFF_SSS_FRAME, FIFF_SSS_ORIGIN, FIFF_SSS_ORD_IN, FIFF_SSS_ORD_OUT, FIFF_SSS_NMAG, FIFF_SSS_COMPONENTS}) {
+        const std::filesystem::path broken = dir.filePath(QString("sss-%1.fif").arg(kind)).toStdU16String();
+        QVERIFY(copyFiffWithout(valid, broken, [kind](int block, int tag) { return block == FIFFB_SSS_INFO && tag == kind; }));
+        QVERIFY(!InvSssData::read(broken));
+    }
+
+    // The component list must fit the expansion orders: 2 * (2 + 2) + 1 * (2 + 1) = 11
+    ScopedLogCapture capture;
+    QVERIFY(!InvSssData::read(writeSss(dir, "short.fif", 10)));
+    QVERIFY(capture.contains(Log::Level::Critical, "Number of SSS components does not match the expansion orders"));
+
+    // An unknown coordinate frame is reported as such
+    InvSssData odd(*sss);
+    odd.coord_frame = 4711;
+    std::ostringstream out;
+    odd.print(out);
+    QVERIFY2(out.str().find("unknown") != std::string::npos, out.str().c_str());
 }
 
 //=============================================================================================================
