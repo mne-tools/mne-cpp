@@ -77,8 +77,8 @@ inline constexpr const char* MNE_ENV_TRIGGER_CH = "MNE_TRIGGER_CH_NAME";
 // FORWARD DECLARATIONS
 //=============================================================================================================
 
-struct RingBuffer;
-struct FilterData;
+struct InvRingBuffer;
+struct InvFilterData;
 
 //=============================================================================================================
 /**
@@ -268,14 +268,14 @@ public:
     int comp_file;                                /**< Compensation grade stored in the file. */
     int comp_now;                                 /**< Current compensation grade applied to data. */
     std::unique_ptr<InvFilterDef> filter;         /**< Filter definition (highpass/lowpass). */
-    std::unique_ptr<FilterData> filter_data;      /**< Pre-computed frequency-domain filter state. */
+    std::unique_ptr<InvFilterData> filter_data;   /**< Pre-computed frequency-domain filter state. */
     std::unique_ptr<InvEventList> event_list;     /**< Trigger event list. */
     unsigned int max_event;                       /**< Maximum event number in use. */
     std::string dig_trigger;                      /**< Name of the digital trigger channel. */
     unsigned int dig_trigger_mask;                /**< Bit mask applied to digital trigger channel. */
     Eigen::VectorXf offsets;                      /**< DC offset corrections for display. */
-    std::unique_ptr<RingBuffer> ring;             /**< Ring buffer for raw data. */
-    std::unique_ptr<RingBuffer> filt_ring;        /**< Ring buffer for filtered data. */
+    std::unique_ptr<InvRingBuffer> ring;          /**< Ring buffer for raw data. */
+    std::unique_ptr<InvRingBuffer> filt_ring;     /**< Ring buffer for filtered data. */
     std::unique_ptr<mne::InvDerivSet> deriv;      /**< Derivation data definitions. */
     std::unique_ptr<mne::InvDeriv> deriv_matched; /**< Derivation data matched to this raw data. */
 };

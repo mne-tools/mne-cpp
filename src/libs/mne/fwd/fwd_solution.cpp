@@ -395,7 +395,7 @@ FwdSolution FwdSolution::cluster_forward_solution(const FsAnnotationSet& p_Annot
         for (std::int32_t i = 0; i < vertno_labeled.rows(); ++i)
             vertno_labeled[i] = p_AnnotationSet[h].getLabelIds()[this->src[h].vertno[i]];
 
-        std::vector<RegionData> regionDataIn;
+        std::vector<FwdRegionData> regionDataIn;
 
         //
         // Generate cluster input data
@@ -434,7 +434,7 @@ FwdSolution FwdSolution::cluster_forward_solution(const FsAnnotationSet& p_Annot
                 std::int32_t nSources = t_G.cols() / 3;
 
                 if (nSources > 0) {
-                    RegionData t_sensG;
+                    FwdRegionData t_sensG;
 
                     t_sensG.idcs = idcs;
                     t_sensG.iLabelIdxIn = i;
@@ -477,7 +477,7 @@ FwdSolution FwdSolution::cluster_forward_solution(const FsAnnotationSet& p_Annot
         // Calculate clusters
         //
         Log::info("Clustering...");
-        const std::vector<RegionDataOut> res = mne::ThreadPool::global().parallel_map(regionDataIn, [](const RegionData& region) { return region.cluster(); });
+        const std::vector<FwdRegionDataOut> res = mne::ThreadPool::global().parallel_map(regionDataIn, [](const FwdRegionData& region) { return region.cluster(); });
 
         //
         // Assign results

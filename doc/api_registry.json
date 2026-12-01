@@ -10085,7 +10085,7 @@
       "python_url": null
     },
     {
-      "name": "RegionData",
+      "name": "FwdRegionData",
       "module": "fwd",
       "header": "fwd/fwd_solution.h",
       "origin": "mne-c",
@@ -10107,7 +10107,7 @@
       ]
     },
     {
-      "name": "RegionDataOut",
+      "name": "FwdRegionDataOut",
       "module": "fwd",
       "header": "fwd/fwd_solution.h",
       "origin": "mne-c",
@@ -10129,7 +10129,7 @@
       ]
     },
     {
-      "name": "RegionMT",
+      "name": "InvRegionMT",
       "module": "inv",
       "header": "inv/inv_operator.h",
       "origin": "mne-c",
@@ -10151,7 +10151,7 @@
       ]
     },
     {
-      "name": "RegionMTOut",
+      "name": "InvRegionMTOut",
       "module": "inv",
       "header": "inv/inv_operator.h",
       "origin": "mne-c",

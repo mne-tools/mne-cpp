@@ -1,18 +1,18 @@
 ---
-id: region-mt
-title: "mne::RegionMT"
-sidebar_label: RegionMT
+id: inv-region-mt
+title: "mne::InvRegionMT"
+sidebar_label: InvRegionMT
 sidebar_position: 61
 ---
 
-# RegionMT
+# InvRegionMT
 
 **Namespace:** `mne` &nbsp;·&nbsp; **Library:** Inverse Library &nbsp;·&nbsp; **Source:** [`inv/inv_operator.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/inv/inv_operator.h)
 
 `#include <mne/inv/inv_operator.h>`
 
 ```cpp
-struct mne::RegionMT
+struct mne::InvRegionMT
 ```
 
 Input parameters for multi-threaded [`KMeans`](/docs/api/math/k-means) clustering on a single cortical region.
@@ -27,7 +27,7 @@ Run [`KMeans`](/docs/api/math/k-means) clustering on this region.
 
 **Returns:**
 
-- *[RegionMTOut](/docs/api/inv/region-mt-out)* — Clustering result including centroid positions and assignments.
+- *[InvRegionMTOut](/docs/api/inv/inv-region-mt-out)* — Clustering result including centroid positions and assignments.
 
 ---
 

@@ -50,7 +50,7 @@ flowchart TD
 | `ComputeFwd` | Main worker that orchestrates forward solution computation: initialises source space, BEM/sphere model, coils, and dispatches computation to threads | `mne.make_forward_solution()` | Forward solver kernel |
 | `ComputeFwdSettings` | Container for all forward computation parameters: source space path, BEM path, EEG model, coordinate frame | — | Configuration struct |
 | `FwdSolution` | Lead-field matrix with geometry, channel info, and source space reference | `mne.Forward` / `mne.read_forward_solution()` | `mneForwardSolution` |
-| `RegionData` / `RegionDataOut` | Input and output of the KMeans clustering of cortical regions of a forward solution | `mne.SourceSpaces` clustering | — |
+| `FwdRegionData` / `FwdRegionDataOut` | Input and output of the KMeans clustering of cortical regions of a forward solution | `mne.SourceSpaces` clustering | — |
 
 ### BEM (Boundary Element Method)
 

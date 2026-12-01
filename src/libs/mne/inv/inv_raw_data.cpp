@@ -87,7 +87,7 @@ using RowMajorMatrixXf = InvRawData::RowMajorMatrixXf;
  * previous occupant is evicted by resizing it to 0x0, which releases its
  * heap storage while keeping the Eigen object itself alive.
  */
-struct RingBuffer
+struct InvRingBuffer
 {
     struct Entry
     {
@@ -97,7 +97,7 @@ struct RingBuffer
     std::vector<Entry> entries;
     int next = 0;
 
-    explicit RingBuffer(int nslots)
+    explicit InvRingBuffer(int nslots)
     : entries(static_cast<size_t>(nslots))
     , next(0)
     {
@@ -131,13 +131,13 @@ namespace mne
  * Holds the frequency response arrays (normal + EOG) and an FFT
  * pre-calculation buffer.  Owned by InvRawData via unique_ptr.
  */
-struct FilterData
+struct InvFilterData
 {
     std::vector<float> freq_resp;     /**< Frequency response. */
     std::vector<float> eog_freq_resp; /**< Frequency response (EOG). */
     std::vector<float> precalc;       /**< Pre-calculated data for FFT. */
 
-    explicit FilterData(int resp_size)
+    explicit InvFilterData(int resp_size)
     : freq_resp(static_cast<size_t>(resp_size), 1.0f)
     , eog_freq_resp(static_cast<size_t>(resp_size), 1.0f)
     {
@@ -205,7 +205,7 @@ void mne_fft_syn(float* data, int np, std::vector<float>& /*precalc*/)
     std::copy(out.begin(), out.begin() + np, data);
 }
 
-int mne_apply_filter(const InvFilterDef& filter, FilterData* d, float* data, int ns, int zero_pad, float dc_offset, int kind)
+int mne_apply_filter(const InvFilterDef& filter, InvFilterData* d, float* data, int ns, int zero_pad, float dc_offset, int kind)
 /*
  * Do the magick trick
  */
@@ -278,9 +278,9 @@ int mne_apply_filter(const InvFilterDef& filter, FilterData* d, float* data, int
     return OK;
 }
 
-std::unique_ptr<FilterData> mne_create_filter_response(const InvFilterDef& filter,
-                                                       float sfreq,
-                                                       int* highpass_effective)
+std::unique_ptr<InvFilterData> mne_create_filter_response(const InvFilterDef& filter,
+                                                          float sfreq,
+                                                          int* highpass_effective)
 /*
       * Create a frequency response
       */
@@ -296,7 +296,7 @@ std::unique_ptr<FilterData> mne_create_filter_response(const InvFilterDef& filte
 
     resp_size = (filter.size + 2 * filter.taper_size) / 2 + 1;
 
-    auto filter_data = std::make_unique<FilterData>(resp_size);
+    auto filter_data = std::make_unique<InvFilterData>(resp_size);
     *highpass_effective = false;
 
     for (f = 0; f < 2; f++) {
@@ -585,7 +585,7 @@ void InvRawData::setup_filter_bufs()
         filt_bufs[k].comp_status = MNE_CTFV_NOGRAD;
     }
     nring_buf = static_cast<int>(approx_ring_buf_size / ((2 * filter->taper_size + filter->size) * static_cast<std::size_t>(this->info->nchan) * sizeof(float)));
-    this->filt_ring = std::make_unique<RingBuffer>(nring_buf);
+    this->filt_ring = std::make_unique<InvRingBuffer>(nring_buf);
     add_filter_response(&highpass_effective);
 
     return;
@@ -1420,7 +1420,7 @@ InvRawData* InvRawData::open_file_comp(const std::filesystem::path& name,
        * Initialize the raw data buffers
        */
     nbuf = static_cast<int>(approx_ring_buf_size / (data->info->buf_size * static_cast<std::size_t>(data->info->nchan) * sizeof(float)));
-    data->ring = std::make_unique<RingBuffer>(nbuf);
+    data->ring = std::make_unique<InvRingBuffer>(nbuf);
     /*
        * Initialize the filter buffers
        */

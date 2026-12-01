@@ -293,7 +293,7 @@ MatrixXd InvOperator::cluster_kernel(const FsAnnotationSet& p_AnnotationSet, std
             vertno_labeled[i] = p_AnnotationSet[h].getLabelIds()[this->src[h].vertno[i]];
 
         // Work items of the parallel clustering
-        std::vector<RegionMT> m_qListRegionMTIn;
+        std::vector<InvRegionMT> m_qListRegionMTIn;
 
         //
         // Generate cluster input data
@@ -328,7 +328,7 @@ MatrixXd InvOperator::cluster_kernel(const FsAnnotationSet& p_AnnotationSet, std
                 std::int32_t nSources = t_MT.cols() / 3;
 
                 if (nSources > 0) {
-                    RegionMT t_sensMT;
+                    InvRegionMT t_sensMT;
 
                     t_sensMT.idcs = idcs;
                     t_sensMT.iLabelIdxIn = i;
@@ -360,7 +360,7 @@ MatrixXd InvOperator::cluster_kernel(const FsAnnotationSet& p_AnnotationSet, std
         // Calculate clusters
         //
         Log::info("Clustering... ");
-        const std::vector<RegionMTOut> res = mne::ThreadPool::global().parallel_map(m_qListRegionMTIn, [](const RegionMT& region) { return region.cluster(); });
+        const std::vector<InvRegionMTOut> res = mne::ThreadPool::global().parallel_map(m_qListRegionMTIn, [](const InvRegionMT& region) { return region.cluster(); });
 
         //
         // Assign results
@@ -369,7 +369,7 @@ MatrixXd InvOperator::cluster_kernel(const FsAnnotationSet& p_AnnotationSet, std
 
         std::int32_t nClusters;
         std::int32_t nSens;
-        std::vector<RegionMT>::const_iterator itIn;
+        std::vector<InvRegionMT>::const_iterator itIn;
         itIn = m_qListRegionMTIn.begin();
         for (auto itOut = res.cbegin(); itOut != res.cend(); ++itOut) {
             nClusters = itOut->ctrs.rows();

@@ -180,6 +180,8 @@
         "FwdPatchInfo",
         "FwdProjData",
         "FwdProjectToSurface",
+        "FwdRegionData",
+        "FwdRegionDataOut",
         "FwdSourceSpaces",
         "FwdSurface",
         "FwdSurfaceOrVolume",
@@ -187,8 +189,6 @@
         "FwdThreadArg",
         "FwdTriangle",
         "FwdVolGeom",
-        "RegionData",
-        "RegionDataOut",
         "fitUserRec"
       ],
       "missing_tests": []
@@ -236,6 +236,8 @@
         "InvRawBufDef",
         "InvRawData",
         "InvRawInfo",
+        "InvRegionMT",
+        "InvRegionMTOut",
         "InvSensorSet",
         "InvSensorSetCreator",
         "InvSignalModel",
@@ -247,8 +249,6 @@
         "InvToken",
         "InvTokenizeOptions",
         "Pair",
-        "RegionMT",
-        "RegionMTOut",
         "TrapMusicDipole",
         "dipoleFitFuncsRec"
       ],

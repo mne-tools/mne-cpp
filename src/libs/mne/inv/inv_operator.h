@@ -79,7 +79,7 @@ namespace mne
 /**
  * @brief Output of a multi-threaded KMeans clustering step for a single cortical region.
  */
-struct RegionMTOut
+struct InvRegionMTOut
 {
     Eigen::VectorXi roiIdx;    /**< Per-source cluster assignment indices. */
     Eigen::MatrixXd ctrs;      /**< Cluster centroids (nClusters x features). */
@@ -92,7 +92,7 @@ struct RegionMTOut
 /**
  * @brief Input parameters for multi-threaded KMeans clustering on a single cortical region.
  */
-struct RegionMT
+struct InvRegionMT
 {
     Eigen::MatrixXd matRoiMT;     /**< Reshaped gain matrix (sources x sensors*3). */
     Eigen::MatrixXd matRoiMTOrig; /**< Original gain matrix (sensors x sources*3). */
@@ -105,11 +105,11 @@ struct RegionMT
      * @brief Run KMeans clustering on this region.
      * @return Clustering result including centroid positions and assignments.
      */
-    RegionMTOut cluster() const
+    InvRegionMTOut cluster() const
     {
         const std::string distMeasure = sDistMeasure.empty() ? std::string("cityblock") : sDistMeasure;
 
-        RegionMTOut out;
+        InvRegionMTOut out;
         mne::KMeans kMeans(distMeasure, "sample", 5);
         kMeans.calculate(matRoiMT, nClusters,
                          out.roiIdx, out.ctrs, out.sumd, out.D);

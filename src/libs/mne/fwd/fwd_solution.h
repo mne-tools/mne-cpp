@@ -74,7 +74,7 @@ namespace mne
  *
  * @brief Output of a cluster-based forward solution computation for a single cortical region
  */
-struct RegionDataOut
+struct FwdRegionDataOut
 {
     Eigen::VectorXi roiIdx; /**< Region cluster indices. */
     Eigen::MatrixXd ctrs;   /**< Cluster centers. */
@@ -90,7 +90,7 @@ struct RegionDataOut
  *
  * @brief Input parameters for cluster-based forward solution computation on a single cortical region
  */
-struct RegionData
+struct FwdRegionData
 {
     Eigen::MatrixXd matRoiG;         /**< Reshaped region gain matrix sources x sensors(x,y,z)*/
     Eigen::MatrixXd matRoiGWhitened; /**< Reshaped whitened region gain matrix sources x sensors(x,y,z)*/
@@ -104,12 +104,12 @@ struct RegionData
     std::int32_t iLabelIdxIn; /**< FsLabel ID. */
     std::string sDistMeasure; /**< "cityblock" or "sqeuclidean". */
 
-    RegionDataOut cluster() const
+    FwdRegionDataOut cluster() const
     {
         const std::string t_sDistMeasure = sDistMeasure.empty() ? std::string("cityblock") : sDistMeasure;
 
         // Kmeans Reduction
-        RegionDataOut p_RegionDataOut;
+        FwdRegionDataOut p_RegionDataOut;
 
         mne::KMeans t_kMeans(t_sDistMeasure, "sample", 5);
 
