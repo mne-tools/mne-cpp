@@ -15,10 +15,13 @@
 // INCLUDES
 //=============================================================================================================
 
+#include <mne/channels/layout.h>
 #include <mne/channels/layoutloader.h>
 #include <mne/channels/layoutmaker.h>
 #include <mne/channels/selectionio.h>
 #include <mne/base/log.h>
+
+#include "../common/scoped_log_capture.h"
 
 //=============================================================================================================
 // QT INCLUDES
@@ -110,6 +113,10 @@ private slots:
     void testReadSelRejects();
     void testMonRoundTrip();
     void testWriteMonRejectsPathNames();
+    void testWriteSelectionsToMissingDirectory();
+
+    // Layout
+    void testReadLayoutRejects();
 
 private:
     fs::path tempPath(std::string_view name) const;
@@ -355,6 +362,38 @@ void TestChannelsLayoutSelection::testWriteMonRejectsPathNames()
     QVERIFY(!SelectionIO::write_mon(directory, std::vector<ChannelSelection>{{"../escape", {"Cz"}}}));
     QVERIFY(!fs::exists(tempPath("escape.mon")));
     QVERIFY(!SelectionIO::write_mon(directory, std::vector<ChannelSelection>{{"", {"Cz"}}}));
+}
+
+//=============================================================================================================
+
+void TestChannelsLayoutSelection::testWriteSelectionsToMissingDirectory()
+{
+    const std::vector<ChannelSelection> groups{{"Vertex", {"MEG 0711"}}};
+    QVERIFY(!SelectionIO::write_sel(tempPath("missing/groups.sel"), groups));
+    QVERIFY(!SelectionIO::write_mon(tempPath("missing"), groups));
+    QVERIFY(!fs::exists(tempPath("missing")));
+}
+
+//=============================================================================================================
+// Layout
+//=============================================================================================================
+
+void TestChannelsLayoutSelection::testReadLayoutRejects()
+{
+    // MNE-C's lout format: a first line with the extent "xmin xmax ymin ymax", then one port per line
+    const std::vector<std::pair<std::string, const char*>> broken{
+        {"0 100 0\n1 10 10 10 5 MEG 0113\n", "Illegal extent"},
+        {"0 100 0 50\n1 10 ten 10 5 MEG 0113\n", "Bad layout item"},
+        {"# comments only\n\n", "No extent"},
+    };
+    int k = 0;
+    for (const auto& [text, message] : broken) {
+        const fs::path path = tempPath("broken" + std::to_string(k++) + ".lout");
+        write_text(path, text);
+        ScopedLogCapture capture;
+        QVERIFY(!Layout::read(path));
+        QVERIFY2(capture.contains(Log::Level::Warning, message), capture.dump().c_str());
+    }
 }
 
 //=============================================================================================================

@@ -24,6 +24,8 @@
 #include <mne/base/base_global.h>
 #include <mne/base/log.h>
 
+#include "../common/scoped_log_capture.h"
+
 #include <mne/io/io.h>
 #include <mne/io/fiff/fiff_stream.h>
 #include <mne/core/raw.h>
@@ -127,6 +129,7 @@ private slots:
 
     // ── InvEcd / InvEcdSet ──
     void ecd_construction();
+    void ecd_print();
     void ecdSet_construction();
     void ecdSet_addAndAccess();
     void ecdSet_writeReadDipFile();
@@ -557,6 +560,29 @@ void TestInvDipoleRapMne::ecd_construction()
     QVERIFY(ecd.valid);
     QVERIFY(qAbs(ecd.time - 0.1f) < 1e-5);
     QVERIFY(qAbs(ecd.good - 0.95f) < 1e-5);
+}
+
+void TestInvDipoleRapMne::ecd_print()
+{
+    // One line in the units of MNE-C's dipole listing: ms, mm, nAm, reduced khi^2, goodness in percent
+    InvEcd ecd;
+    ecd.time = 0.100f;
+    ecd.rd = Vector3f(0.01f, -0.02f, 0.03f);
+    ecd.Q = Vector3f(1e-9f, 2e-9f, 2e-9f);
+    ecd.good = 0.95f;
+    ecd.khi2 = 10.0f;
+    ecd.nfree = 4;
+    ecd.neval = 42;
+
+    ScopedLogCapture capture;
+    ecd.print();
+    QVERIFY(capture.entries().empty());
+
+    ecd.valid = true;
+    ecd.print();
+    const auto entries = capture.entries();
+    QCOMPARE(entries.size(), std::size_t(1));
+    QCOMPARE(entries[0].message, std::string(" 100.0   10.00  -20.00   30.00   3.00   1.00   2.00   2.00   2.50  95.00 42"));
 }
 
 void TestInvDipoleRapMne::ecdSet_construction()

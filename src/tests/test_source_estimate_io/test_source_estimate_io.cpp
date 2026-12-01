@@ -179,6 +179,38 @@ private slots:
         QVERIFY(stc.empty());
     }
 
+    void testCsvToleratesPaddingAndBlankLines()
+    {
+        // Padded fields, a trailing delimiter and blank lines do not change the values
+        QTemporaryDir dir;
+        const std::filesystem::path path = std::filesystem::path(dir.path().toStdU16String()) / "padded.csv";
+        write_text(path, "time, 3, 7,\n\n 0.010 , 1.5 ,\t-2 ,\n0.020,2.5,-3\n\n");
+        const InvSourceEstimate stc = InvSourceEstimateIO::read_csv(path);
+        QCOMPARE(stc.vertices, (Eigen::VectorXi(2) << 3, 7).finished());
+        QCOMPARE(stc.data, (Eigen::MatrixXd(2, 2) << 1.5, 2.5, -2.0, -3.0).finished());
+        QCOMPARE(stc.tmin, 0.010f);
+        QVERIFY(std::abs(stc.tstep - 0.010f) < 1e-7f);
+    }
+
+    void testCsvRejectsMalformedFiles()
+    {
+        QTemporaryDir dir;
+        const std::filesystem::path base(dir.path().toStdU16String());
+        const auto read = [&base](const char* name, const std::string& text) {
+            write_text(base / name, text);
+            return InvSourceEstimateIO::read_csv(base / name);
+        };
+        QVERIFY(read("nodelim.csv", "time\n0.0\n").empty());
+        QVERIFY(read("words.csv", "time,a,b\n0.0,1,2\n").empty());
+        QVERIFY(read("malformed.csv", "time,0,1\n0.0,1,x\n").empty());
+        QVERIFY(read("header_only.csv", "time,0,1\n").empty());
+
+        // Files that cannot be written
+        const InvSourceEstimate stc(Eigen::MatrixXd::Ones(2, 2), (Eigen::VectorXi(2) << 0, 1).finished(), 0.0f, 0.001f);
+        QVERIFY(!InvSourceEstimateIO::write_csv(stc, base / "missing" / "stc.csv"));
+        QVERIFY(!InvSourceEstimateIO::write_matrix(stc, base / "missing" / "stc.txt"));
+    }
+
     void testCsvPreservesTimingInfo()
     {
         VectorXi verts(2);
@@ -279,6 +311,45 @@ private slots:
         want << 2;
         QCOMPARE(both.indices_by_label(std::span(&lhLabel, 1), true), want);
         QVERIFY(both.indices_by_label({}, false).size() == 0);
+    }
+
+    void testTruncatedStcAndWFiles()
+    {
+        // MNE-Python's files cut short: an .stc is tmin, tstep and the vertex count (12 bytes), 4 vertices of 4 bytes,
+        // the time count (4 bytes) and the data; a .w file is 2 padding bytes, a 3-byte count and 7 bytes per vertex
+        const QString dir = QStringLiteral(MNE_STC_DATA_DIR);
+        QTemporaryDir tmp;
+        const auto cut = [&tmp](const QString& source, const QString& name, qint64 size) {
+            QFile in(source);
+            QFile out(tmp.filePath(name));
+            if (!in.open(QIODevice::ReadOnly) || !out.open(QIODevice::WriteOnly)) {
+                return std::filesystem::path();
+            }
+            out.write(in.read(size));
+            return std::filesystem::path(out.fileName().toStdU16String());
+        };
+        const auto stcError = [&](qint64 size) {
+            const auto stc = InvSourceEstimate::read(cut(dir + "/py-lh.stc", QString("cut%1-lh.stc").arg(size), size));
+            return stc ? std::string() : std::string(stc.error().what());
+        };
+        QVERIFY(stcError(8).find("is not a source estimate") != std::string::npos);
+        QVERIFY(stcError(20).find("ends inside its vertex list") != std::string::npos);
+        QVERIFY(stcError(28).find("ends before its number of time points") != std::string::npos);
+
+        const auto wError = [&](qint64 size) {
+            const auto w = InvSourceEstimate::read_w(cut(dir + "/pyw-rh.w", QString("cut%1-rh.w").arg(size), size));
+            return w ? std::string() : std::string(w.error().what());
+        };
+        QVERIFY(wError(4).find("is not a .w file") != std::string::npos);
+        QVERIFY2(wError(15).find("ends after 1 of its 3 vertices") != std::string::npos, wError(15).c_str());
+
+        // Files in a directory that does not exist cannot be written
+        InvSourceEstimate stc(MatrixXd::Ones(3, 2), (VectorXi(3) << 1, 2, 3).finished(), 0.0f, 0.001f);
+        stc.nVerticesLh = 2;
+        const std::filesystem::path missing = std::filesystem::path(tmp.path().toStdU16String()) / "missing";
+        QCOMPARE(stc.write(missing / "x-lh.stc").error().code, mne::ErrorCode::Io);
+        QCOMPARE(stc.write_hemisphere_pair(missing / "x").error().code, mne::ErrorCode::Io);
+        QCOMPARE(stc.write_w(missing / "x-lh.w").error().code, mne::ErrorCode::Io);
     }
 };
 

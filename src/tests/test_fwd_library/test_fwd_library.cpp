@@ -34,9 +34,72 @@
 #include <mne/fwd/compute_fwd/compute_fwd_settings.h>
 #include <mne/fwd/fwd_global.h>
 #include <mne/io/fiff/fiff_raw_io.h>
+#include <mne/fwd/fwd_bem.h>
+#include <mne/fwd/fwd_bem_surface.h>
+
+#include "../common/fiff_edit.h"
+#include "../common/scoped_log_capture.h"
+
+#include <QTemporaryDir>
+
+#include <filesystem>
+#include <fstream>
 
 using namespace mne;
 using namespace Eigen;
+
+namespace
+{
+
+// Edge length of the test tetrahedron (m)
+constexpr float kEdge = 0.01f;
+
+// A closed tetrahedron with the corners O, A = (a,0,0), B = (0,a,0), C = (0,0,a) as a BEM surface; the triangles
+// are oriented outwards.
+FwdBemSurface tetrahedronSurface()
+{
+    FwdBemSurface surface;
+    surface.id = FIFFV_BEM_SURF_ID_BRAIN;
+    surface.sigma = 0.3f;
+    surface.coord_frame = FIFFV_COORD_MRI;
+    surface.np = 4;
+    surface.rr.resize(4, 3);
+    surface.rr << 0, 0, 0, kEdge, 0, 0, 0, kEdge, 0, 0, 0, kEdge;
+    surface.nn = surface.rr.rowwise() - surface.rr.colwise().mean();
+    surface.nn.rowwise().normalize();
+    surface.ntri = 4;
+    surface.itris.resize(4, 3);
+    surface.itris << 0, 2, 1, 0, 1, 3, 0, 3, 2, 1, 2, 3;
+    return surface;
+}
+
+// Writes a BEM of the given surfaces
+std::filesystem::path writeBem(const QTemporaryDir& dir, const QString& name, const std::vector<FwdBemSurface>& surfaces)
+{
+    FwdBem bem;
+    for (const FwdBemSurface& surface : surfaces) {
+        bem.push_back(surface);
+    }
+    const std::filesystem::path path = dir.filePath(name).toStdU16String();
+    return bem.write(path) ? path : std::filesystem::path();
+}
+
+// Copies a BEM file without the tags of one kind in its surfaces
+std::filesystem::path withoutSurfaceTag(const QTemporaryDir& dir, const std::filesystem::path& valid, int kind)
+{
+    const std::filesystem::path path = dir.filePath(QString("no-%1-bem.fif").arg(kind)).toStdU16String();
+    return copyFiffWithout(valid, path, [kind](int block, int tag) { return block == FIFFB_BEM_SURF && tag == kind; }) ? path : std::filesystem::path();
+}
+
+// Writes a coil definition file
+std::filesystem::path writeCoilDefs(const QTemporaryDir& dir, const QString& name, const std::string& text)
+{
+    const std::filesystem::path path = dir.filePath(name).toStdU16String();
+    std::ofstream(path) << text;
+    return path;
+}
+
+} // namespace
 
 //=============================================================================================================
 
@@ -117,6 +180,14 @@ private slots:
     void coilSet_readDefs();
     void coilSet_coilTypeCheckers();
     void coilSet_eegElectrodeType();
+    void coilSet_readDefsText();
+    void coilSet_readDefsRejects();
+
+    // ── FwdBem and FwdSurface: BEM files ──
+    void bem_readTetrahedron();
+    void bem_readRejects();
+    void bem_warpAffine();
+    void surface_readBemRejects();
 
     // ── Build info ──
     void fwd_globalBuildInfo();
@@ -776,6 +847,187 @@ void TestFwdLibrary::coilSet_eegElectrodeType()
     FwdCoilSet cset;
     QVERIFY(cset.is_eeg_electrode_type(FIFFV_COIL_EEG));
     QVERIFY(!cset.is_eeg_electrode_type(3022));
+}
+
+//=============================================================================================================
+
+void TestFwdLibrary::coilSet_readDefsText()
+{
+    // Two coils in MNE-C's coil_def.dat format: an unquoted and a quoted description, comments and blank lines
+    QTemporaryDir dir;
+    const auto path = writeCoilDefs(dir, "coil_def.dat",
+                                    "# class id accuracy np size baseline description\n"
+                                    "\n"
+                                    "1 2000 1 1 0.0 0.0 Point_magnetometer   # trailing comment\n"
+                                    "  1.0  0.0 0.0 0.0  0.0 0.0 2.0\n"
+                                    "3 3012 2 2 2.639e-02 1.680e-02 \"Vectorview planar gradiometer T1\"\n"
+                                    "  59.5238  8.400e-03 0.0 3.0e-04  3.0 0.0 4.0\n"
+                                    " -59.5238 -8.400e-03 0.0 3.0e-04  0.0 0.0 1.0\n");
+    const auto coils = FwdCoilSet::read_coil_defs(path);
+    QVERIFY(coils);
+    QCOMPARE(coils->ncoil(), 2);
+
+    const FwdCoil& mag = *coils->coils[0];
+    QCOMPARE(mag.coil_class, FWD_COILC_MAG);
+    QCOMPARE(mag.type, 2000);
+    QCOMPARE(mag.accuracy, FWD_COIL_ACCURACY_NORMAL);
+    QCOMPARE(mag.desc, std::string("Point_magnetometer"));
+    // The normals are scaled to unit length: (0, 0, 2) -> (0, 0, 1) and (3, 0, 4) -> (0.6, 0, 0.8)
+    QVERIFY(mag.dir(0).isApprox(Vector3f(0, 0, 1)));
+
+    const FwdCoil& grad = *coils->coils[1];
+    QCOMPARE(grad.coil_class, FWD_COILC_PLANAR_GRAD);
+    QCOMPARE(grad.np, 2);
+    QCOMPARE(grad.desc, std::string("Vectorview planar gradiometer T1"));
+    QVERIFY(qFuzzyCompare(grad.size, 2.639e-02f) && qFuzzyCompare(grad.base, 1.680e-02f));
+    QVERIFY(qFuzzyCompare(grad.w[1], -59.5238f));
+    QVERIFY(grad.pos(1).isApprox(Vector3f(-8.4e-03f, 0.0f, 3.0e-04f)));
+    QVERIFY(grad.dir(0).isApprox(Vector3f(0.6f, 0.0f, 0.8f)));
+
+    // A channel type without a definition at the asked accuracy has no coil
+    ScopedLogCapture capture;
+    ChannelInfo ch;
+    ch.kind = FIFFV_MEG_CH;
+    ch.ch_name = "MEG 0113";
+    ch.chpos.coil_type = 3012;
+    QVERIFY(coils->create_meg_coil(ch, FWD_COIL_ACCURACY_ACCURATE));
+    QVERIFY(!coils->create_meg_coil(ch, FWD_COIL_ACCURACY_POINT));
+    QVERIFY(capture.contains(Log::Level::Warning, "Desired coil definition not found (type = 3012 acc = 0)"));
+
+    // A transformation must start in the frame of the coil set
+    const mne::Transform devHead(FIFFV_COORD_DEVICE, FIFFV_COORD_HEAD, Matrix3f::Identity(), Vector3f::Zero());
+    QVERIFY(!coils->dup_coil_set(devHead));
+    QVERIFY(capture.contains(Log::Level::Warning, "Coordinate frame of the transformation does not match the coil set"));
+}
+
+//=============================================================================================================
+
+void TestFwdLibrary::coilSet_readDefsRejects()
+{
+    QTemporaryDir dir;
+    const std::vector<std::pair<std::string, const char*>> broken{
+        {"1 2000 1\n", "Error reading coil header"},
+        {"1 2000 1 1 0.0 0.0\n", "Missing coil description"},
+        {"1 2000 1 0 0.0 0.0 none\n", "Number of integration points should be positive"},
+        {"1 2000 5 1 0.0 0.0 acc\n 1 0 0 0 0 0 1\n", "Illegal accuracy"},
+        {"9 2000 1 1 0.0 0.0 class\n 1 0 0 0 0 0 1\n", "Illegal coil class"},
+        {"1 2000 1 1 0.0 0.0 short\n 1.0 0.0\n", "Error reading integration point 0"},
+        {"1 2000 1 1 0.0 0.0 far\n 1.0 1.0 0 0 0 0 1\n", "Unreasonable integration point"},
+        {"1 2000 1 1 0.0 0.0 flat\n 1.0 0 0 0 0 0 0\n", "Unreasonable normal"},
+    };
+    int k = 0;
+    for (const auto& [text, message] : broken) {
+        ScopedLogCapture capture;
+        QVERIFY(!FwdCoilSet::read_coil_defs(writeCoilDefs(dir, QString("broken%1.dat").arg(k++), text)));
+        QVERIFY2(capture.contains(Log::Level::Warning, message), capture.dump().c_str());
+    }
+}
+
+//=============================================================================================================
+
+void TestFwdLibrary::bem_readTetrahedron()
+{
+    QTemporaryDir dir;
+    FwdBemSurface flat = tetrahedronSurface();
+    flat.id = FIFFV_BEM_SURF_ID_HEAD;
+    flat.ntri = 0;
+    flat.itris.resize(0, 3);
+    const auto path = writeBem(dir, "tetra-bem.fif", {tetrahedronSurface(), flat});
+    QVERIFY(!path.empty());
+
+    const auto bem = FwdBem::read(path, false);
+    QVERIFY(bem);
+    QCOMPARE(bem->size(), std::size_t(2));
+    const FwdBemSurface& brain = (*bem)[0];
+    QCOMPARE(brain.id, FIFFV_BEM_SURF_ID_BRAIN);
+    QCOMPARE(brain.sigma, 0.3f);
+    QVERIFY(brain.rr.isApprox(tetrahedronSurface().rr));
+    QVERIFY(brain.itris == tetrahedronSurface().itris);
+    // Analytic triangle areas: a^2/2 on the coordinate planes and sqrt(3)/2 a^2 for the slanted face
+    const double a2 = static_cast<double>(kEdge) * static_cast<double>(kEdge);
+    QVERIFY((brain.tri_area - Vector4d(a2 / 2, a2 / 2, a2 / 2, std::sqrt(3.0) / 2 * a2)).cwiseAbs().maxCoeff() < 1e-12);
+
+    // A surface without triangles is a point set
+    const FwdBemSurface& points = (*bem)[1];
+    QCOMPARE(points.ntri, 0);
+    QCOMPARE(points.itris.rows(), Index(0));
+    QCOMPARE(points.np, 4);
+}
+
+//=============================================================================================================
+
+void TestFwdLibrary::bem_readRejects()
+{
+    QTemporaryDir dir;
+    const auto valid = writeBem(dir, "tetra-bem.fif", {tetrahedronSurface()});
+    QVERIFY(!valid.empty());
+
+    const std::vector<std::pair<int, const char*>> required{{FIFF_BEM_SURF_NNODE, "has no vertex count"},
+                                                            {FIFF_BEM_SURF_NTRI, "has no triangle count"},
+                                                            {FIFF_MNE_COORD_FRAME, "has no coordinate frame"},
+                                                            {FIFF_BEM_SURF_NODES, "has no vertices"},
+                                                            {FIFF_BEM_SURF_TRIANGLES, "has no triangles"}};
+    for (const auto& [kind, message] : required) {
+        const auto bem = FwdBem::read(withoutSurfaceTag(dir, valid, kind));
+        QVERIFY(!bem);
+        QVERIFY(bem.error().code == ErrorCode::Format);
+        QVERIFY2(std::string(bem.error().what()).find(message) != std::string::npos, bem.error().what());
+    }
+
+    // A BEM block without surfaces, and a stream that cannot be opened
+    const std::filesystem::path empty = dir.filePath("empty-bem.fif").toStdU16String();
+    QVERIFY(copyFiffWithout(valid, empty, {}, [](int block) { return block == FIFFB_BEM_SURF; }));
+    const auto none = FwdBem::read(empty);
+    QVERIFY(!none && none.error().code == ErrorCode::NotFound);
+    QVERIFY(std::string(none.error().what()).find("no BEM surfaces") != std::string::npos);
+    FiffStream missing(std::filesystem::path(dir.filePath("missing-bem.fif").toStdU16String()));
+    const auto unopened = FwdBem::read(missing);
+    QVERIFY(!unopened && unopened.error().code == ErrorCode::Io);
+}
+
+//=============================================================================================================
+
+void TestFwdLibrary::bem_warpAffine()
+{
+    // A thin-plate spline reproduces an affine map of its landmarks exactly, so it moves every vertex by that map
+    FwdBem bem;
+    bem.push_back(tetrahedronSurface());
+    MatrixXf sLm(5, 3);
+    sLm << 0, 0, 0, 0.02f, 0, 0, 0, 0.02f, 0, 0, 0, 0.02f, 0.02f, 0.02f, 0.02f;
+    Matrix3f A;
+    A << 1.1f, 0.1f, 0.0f, -0.05f, 0.9f, 0.02f, 0.0f, 0.03f, 1.2f;
+    const RowVector3f t(0.001f, -0.002f, 0.003f);
+    const MatrixXf dLm = (sLm * A.transpose()).rowwise() + t;
+    const MatrixXf expected = (tetrahedronSurface().rr * A.transpose()).rowwise() + t;
+
+    bem.warp(sLm, dLm);
+    QVERIFY2((MatrixXf(bem[0].rr) - expected).cwiseAbs().maxCoeff() < 1e-6f, "the warp is not the affine map");
+}
+
+//=============================================================================================================
+
+void TestFwdLibrary::surface_readBemRejects()
+{
+    QTemporaryDir dir;
+    const auto valid = writeBem(dir, "tetra-bem.fif", {tetrahedronSurface()});
+    QVERIFY(!valid.empty());
+    float sigma = 0.0f;
+    const auto surface = FwdSurface::read_bem_surface(valid, FIFFV_BEM_SURF_ID_BRAIN, false, sigma);
+    QVERIFY(surface);
+    QCOMPARE(sigma, 0.3f);
+    QCOMPARE(surface->ntri, 4);
+
+    // Each tag the MNE-C reader needs, left out
+    for (const int kind : {FIFF_BEM_SURF_NNODE, FIFF_BEM_SURF_NTRI, FIFF_BEM_SURF_NODES, FIFF_BEM_SURF_TRIANGLES}) {
+        QVERIFY(!FwdSurface::read_bem_surface(withoutSurfaceTag(dir, valid, kind), FIFFV_BEM_SURF_ID_BRAIN, false, sigma));
+    }
+
+    // No surfaces at all
+    const std::filesystem::path empty = dir.filePath("empty-bem.fif").toStdU16String();
+    QVERIFY(copyFiffWithout(valid, empty, {}, [](int block) { return block == FIFFB_BEM_SURF; }));
+    ScopedLogCapture capture;
+    QVERIFY(!FwdSurface::read_bem_surface(empty, -1, false, sigma));
+    QVERIFY(capture.contains(Log::Level::Critical, "No BEM surfaces found"));
 }
 
 //=============================================================================================================

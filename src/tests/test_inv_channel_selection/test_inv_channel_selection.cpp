@@ -17,6 +17,8 @@
 #include <mne/core/channel_info.h>
 #include <mne/io/fiff/fiff_constants.h>
 #include <mne/inv/inv_ch_selection.h>
+#include <mne/inv/inv_deriv.h>
+#include "../common/scoped_log_capture.h"
 #include <mne/inv/inv_filter_def.h>
 #include <mne/io/process_description.h>
 
@@ -136,6 +138,41 @@ private slots:
         chs[0].ch_name = "MEG 0113";
         auto spaceless = InvChSelection::these("fit", StringList{"MEG0113"});
         QCOMPARE(spaceless.assign_channels(chs), 0);
+    }
+
+    void testChSelectionAssignDerivations()
+    {
+        // Like MNE-C, a definition that names no recorded channel may name a valid derivation instead
+        std::vector<mne::ChannelInfo> chs(2);
+        chs[0].ch_name = "MEG 0113";
+        chs[0].kind = FIFFV_MEG_CH;
+        chs[1].ch_name = "EEG 001";
+        chs[1].kind = FIFFV_EEG_CH;
+
+        InvDeriv deriv;
+        deriv.deriv_data = std::make_unique<InvSparseNamedMatrix>();
+        deriv.deriv_data->rowlist = {"EEG-AVG", "Bipolar", "Broken"};
+        deriv.valid = Eigen::Vector3i(1, 1, 0);
+        deriv.chs.resize(3);
+        deriv.chs[0].kind = FIFFV_EEG_CH;
+        deriv.chs[1].kind = FIFFV_EOG_CH;
+        deriv.chs[2].kind = FIFFV_EEG_CH;
+
+        ScopedLogCapture capture;
+        auto sel = InvChSelection::these("deriv", StringList{"MEG 0113", "eeg-avg", "BIPOLAR", "Broken", "Nothing"});
+        QCOMPARE(sel.assign_channels(chs, &deriv), 1);
+        QCOMPARE(sel.pick, (Eigen::VectorXi(5) << 0, -1, -1, -1, -1).finished());
+        QCOMPARE(sel.pick_deriv, (Eigen::VectorXi(5) << -1, 0, 1, -1, -1).finished());
+        QCOMPARE(sel.ch_kind, (Eigen::VectorXi(5) << FIFFV_MEG_CH, FIFFV_EEG_CH, FIFFV_EOG_CH, -1, -1).finished());
+        QCOMPARE(sel.nderiv(), 2);
+        QVERIFY(capture.contains(mne::Log::Level::Info, "Selection \"deriv\" has 2 matched derived channels."));
+
+        // A recorded channel wins over a derivation of the same name
+        chs[1].ch_name = "Bipolar";
+        auto recorded = InvChSelection::these("deriv", StringList{"BIPOLAR"});
+        QCOMPARE(recorded.assign_channels(chs, &deriv), 1);
+        QCOMPARE(recorded.pick(0), 1);
+        QCOMPARE(recorded.pick_deriv(0), -1);
     }
 
     //=========================================================================================================

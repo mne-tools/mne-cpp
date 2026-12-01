@@ -134,6 +134,14 @@ private slots:
         }
     }
 
+    void testUnknownSystem()
+    {
+        // A value outside the enumeration names no system and gives no electrodes
+        const auto unknown = static_cast<StandardMontage::System>(99);
+        QVERIFY(StandardMontage::montage(unknown).empty());
+        QVERIFY(StandardMontage::electrode_names(unknown).empty());
+    }
+
     void testUniqueNames()
     {
         const StringList names = StandardMontage::electrode_names(StandardMontage::System::Standard_1010);
