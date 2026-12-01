@@ -74,6 +74,7 @@ The documented classes this example uses most:
 - [FwdCTFCompData](../../api/fwd/fwd-ctf-comp-data.mdx)
 - [FwdFilterThreadArg](../../api/fwd/fwd-filter-thread-arg.mdx)
 - [FwdHemisphere](../../api/fwd/fwd-hemisphere.mdx)
+- [FwdMorphMap](../../api/fwd/fwd-morph-map.mdx)
 - [FwdMshColorScaleDef](../../api/fwd/fwd-msh-color-scale-def.mdx)
 - [FwdMshDisplaySurfaceSet](../../api/fwd/fwd-msh-display-surface-set.mdx)
 - [FwdMshDisplaySurface](../../api/fwd/fwd-msh-display-surface.mdx)
@@ -91,6 +92,7 @@ The documented classes this example uses most:
 - [FwdSurfaceOrVolume](../../api/fwd/fwd-surface-or-volume.mdx)
 - [FwdSurfacePatch](../../api/fwd/fwd-surface-patch.mdx)
 - [FwdSurface](../../api/fwd/fwd-surface.mdx)
+- [FwdTriangle](../../api/fwd/fwd-triangle.mdx)
 - [MneICP](../../api/fwd/mne-icp.mdx)
 - [InvChSelection](../../api/inv/inv-ch-selection.mdx)
 - [InvCovMatrix](../../api/inv/inv-cov-matrix.mdx)
@@ -114,8 +116,6 @@ The documented classes this example uses most:
 - [DescriptionParser](../../api/io/description-parser.mdx)
 - [MNEMghTagGroup](../../api/mne/mne-mgh-tag-group.mdx)
 - [MNEMghTag](../../api/mne/mne-mgh-tag.mdx)
-- [MNEMorphMap](../../api/mne/mne-morph-map.mdx)
-- [MNETriangle](../../api/mne/mne-triangle.mdx)
 - [MNEVolGeom](../../api/mne/mne-vol-geom.mdx)
 
 ## Source
@@ -177,7 +177,7 @@ The documented classes this example uses most:
 #include <mne/fwd/fwd_icp.h>
 #include <mne/channels/layout.h>
 #include <mne/inv/inv_meas_data.h>
-#include <mne/mne/mne_morph_map.h>
+#include <mne/fwd/fwd_morph_map.h>
 #include <mne/inv/inv_meas_data_set.h>
 #include <mne/fwd/fwd_msh_display_surface.h>
 #include <mne/fwd/fwd_msh_display_surface_set.h>
@@ -822,18 +822,18 @@ int main(int argc, char* argv[])
     FsSurface largeSphere;
     FsSurface::read((subjectsDir + "/small/surf/lh.sphere.reg").toStdU16String(), smallSphere, false);
     FsSurface::read((subjectsDir + "/large/surf/lh.sphere.reg").toStdU16String(), largeSphere, false);
-    MNEMorphMap smallToLarge = MNEMorphMap::compute(smallSphere.rr(), smallSphere.tris(), largeSphere.rr());
+    FwdMorphMap smallToLarge = FwdMorphMap::compute(smallSphere.rr(), smallSphere.tris(), largeSphere.rr());
     smallToLarge.from_subj = "small";
     smallToLarge.to_subj = "large";
     smallToLarge.hemi = 0;
     const QString mapFile = tmp.filePath("small-large-morph.fif");
-    MNEMorphMap::write(mapFile.toStdU16String(), {&smallToLarge});
-    const auto reread = MNEMorphMap::read(mapFile.toStdU16String(), "small", "large", 0);
+    FwdMorphMap::write(mapFile.toStdU16String(), {&smallToLarge});
+    const auto reread = FwdMorphMap::read(mapFile.toStdU16String(), "small", "large", 0);
     const Eigen::SparseMatrix<double> weights = reread->toEigen(); // 642 x 162, feeds mne::SourceMorph
     //! [mne_morph_map_usage]
     // mne.read_morph_map("small", "large"): vertex 0 of "large" = 0.4372 * v0 + 0.3726 * v42 + 0.1902 * v51 of "small"
     ok &= expect(weights.rows() == 642 && weights.cols() == 162 && std::abs(weights.coeff(0, 0) - 0.43720984) < 1e-5 && std::abs(weights.coeff(0, 42) - 0.37262118) < 1e-5 && std::abs(weights.coeff(0, 51) - 0.19016896) < 1e-5,
-                 "MNEMorphMap: sphere-registered morph map like mne.read_morph_map, saved and reloaded");
+                 "FwdMorphMap: sphere-registered morph map like mne.read_morph_map, saved and reloaded");
 
     std::println("{}", ok ? "All mne checks passed." : "mne checks FAILED.");
     return ok ? EXIT_SUCCESS : EXIT_FAILURE;

@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: BSD-3-Clause
  * Copyright (c) 2017-2026 MNE-CPP Authors
  *
- * @file     mne_triangle.h
+ * @file     fwd_triangle.h
  * @author   Christoph Dinh <christoph.dinh@mne-cpp.org>;
  *           Matti Hamalainen <msh@nmr.mgh.harvard.edu>;
  *           Gabriel Motta <gabrielbenmotta@gmail.com>;
@@ -12,7 +12,7 @@
  * @date     January 2017
  * @brief    Triangle descriptor with cached centroid, area and normal vectors.
  *
- * @ref mne::MNETriangle is the per-face record produced by
+ * @ref mne::FwdTriangle is the per-face record produced by
  * @ref mne::FwdSourceSpace and @ref mne::FwdBemSurface readers so downstream code
  * (forward solver, projection-to-surface, rendering) does not have to
  * recompute these quantities. Carries the three vertex indices, the
@@ -20,14 +20,14 @@
  * area.
  */
 
-#ifndef MNETRIANGLE_H
-#define MNETRIANGLE_H
+#ifndef FWD_TRIANGLE_H
+#define FWD_TRIANGLE_H
 
 //=============================================================================================================
 // INCLUDES
 //=============================================================================================================
 
-#include "mne_global.h"
+#include "fwd_global.h"
 
 //=============================================================================================================
 // EIGEN INCLUDES
@@ -55,20 +55,20 @@ namespace mne
  * index pointer (`vert`) alias data owned by the parent surface and
  * must not be freed.
  */
-class MNESHARED_EXPORT MNETriangle
+class FWDSHARED_EXPORT FwdTriangle
 {
 public:
     //=========================================================================================================
     /**
-     * Constructs an empty MNETriangle with zeroed geometry.
+     * Constructs an empty FwdTriangle with zeroed geometry.
      */
-    MNETriangle();
+    FwdTriangle();
 
     //=========================================================================================================
     /**
      * Default destructor (non-owning pointers are not freed).
      */
-    ~MNETriangle() = default;
+    ~FwdTriangle() = default;
 
     //=========================================================================================================
     /**
@@ -93,4 +93,4 @@ public:
 
 } // NAMESPACE mne_mne
 
-#endif // MNETRIANGLE_H
+#endif // FWD_TRIANGLE_H

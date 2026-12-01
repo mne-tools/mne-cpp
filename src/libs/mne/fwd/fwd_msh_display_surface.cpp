@@ -25,7 +25,7 @@
 #include "fwd_msh_display_surface.h"
 
 #include "fwd_surface.h"
-#include <mne/mne/mne_morph_map.h>
+#include "fwd_morph_map.h"
 #include "fwd_msh_picked.h"
 #include "fwd_msh_color_scale_def.h"
 #include <mne/base/log.h>

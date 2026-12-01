@@ -41,6 +41,7 @@
 #include "fwd_global.h"
 #include "fwd_hemisphere.h"
 #include "fwd_icp.h"
+#include "fwd_morph_map.h"
 #include "fwd_msh_color_scale_def.h"
 #include "fwd_msh_display_surface.h"
 #include "fwd_msh_display_surface_set.h"
@@ -60,6 +61,7 @@
 #include "fwd_surface_or_volume.h"
 #include "fwd_surface_patch.h"
 #include "fwd_thread_arg.h"
+#include "fwd_triangle.h"
 #include "fwd_types.h"
 
 #include "compute_fwd/compute_fwd.h"

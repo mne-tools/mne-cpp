@@ -90,7 +90,7 @@ constexpr int FWD_BEM_LIN_FIELD_URANKAR = 3;
 
 namespace mne
 {
-class MNETriangle;
+class FwdTriangle;
 class FwdSurface;
 class FwdSourceSpace;
 class FwdCTFCompDataSet;
@@ -312,7 +312,7 @@ public:
      * @param[out] omega  Output coefficients for the three triangle vertices.
      */
     static void lin_pot_coeff(const Eigen::Vector3f& from,
-                              mne::MNETriangle& to,
+                              mne::FwdTriangle& to,
                               Eigen::Vector3d& omega);
 
     //=========================================================================================================
@@ -654,7 +654,7 @@ public:
      * @param[out] fy    Integral fy.
      */
     static void field_integrals(const Eigen::Vector3f& from,
-                                mne::MNETriangle& to,
+                                mne::FwdTriangle& to,
                                 double& I1p,
                                 Eigen::Vector2d& T, Eigen::Vector2d& S1, Eigen::Vector2d& S2,
                                 Eigen::Vector3d& f0, Eigen::Vector3d& fx, Eigen::Vector3d& fy);
@@ -669,7 +669,7 @@ public:
      * @return The field coefficient.
      */
     static double one_field_coeff(const Eigen::Vector3f& dest, const Eigen::Vector3f& normal,
-                                  mne::MNETriangle& tri);
+                                  mne::FwdTriangle& tri);
 
     //=========================================================================================================
     /**
@@ -707,7 +707,7 @@ public:
      * @param[out] res   Output coefficients for the three triangle vertices.
      */
     static void fwd_bem_one_lin_field_coeff_ferg(const Eigen::Vector3f& dest, const Eigen::Vector3f& dir,
-                                                 mne::MNETriangle& tri,
+                                                 mne::FwdTriangle& tri,
                                                  Eigen::Vector3d& res);
 
     //=========================================================================================================
@@ -720,7 +720,7 @@ public:
      * @param[out] res   Output coefficients for the three triangle vertices.
      */
     static void fwd_bem_one_lin_field_coeff_uran(const Eigen::Vector3f& dest, const Eigen::Vector3f& dir,
-                                                 mne::MNETriangle& tri,
+                                                 mne::FwdTriangle& tri,
                                                  Eigen::Vector3d& res);
 
     //=========================================================================================================
@@ -733,7 +733,7 @@ public:
      * @param[out] res     Output coefficients for the three triangle vertices.
      */
     static void fwd_bem_one_lin_field_coeff_simple(const Eigen::Vector3f& dest, const Eigen::Vector3f& normal,
-                                                   mne::MNETriangle& source,
+                                                   mne::FwdTriangle& source,
                                                    Eigen::Vector3d& res);
 
     //=========================================================================================================
@@ -741,7 +741,7 @@ public:
      * @brief Function pointer type for linear field coefficient integration methods.
      */
     typedef void (*linFieldIntFunc)(const Eigen::Vector3f& dest, const Eigen::Vector3f& dir,
-                                    mne::MNETriangle& tri, Eigen::Vector3d& res);
+                                    mne::FwdTriangle& tri, Eigen::Vector3d& res);
 
     //=========================================================================================================
     /**

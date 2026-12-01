@@ -46,7 +46,7 @@
 #include <mne/fwd/fwd_bem_model.h>
 
 #include <mne/fwd/fwd_surface.h>
-#include <mne/mne/mne_triangle.h>
+#include <mne/fwd/fwd_triangle.h>
 
 #include <mne/io/fiff/fiff_byte_swap.h>
 #include <mne/base/byte_stream.h>

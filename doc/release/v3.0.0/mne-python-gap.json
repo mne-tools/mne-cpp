@@ -4197,7 +4197,7 @@
       "kind": "function",
       "domain": "source_space",
       "status": "partial",
-      "mne_cpp": "mne::SourceMorph::compute, MNEMorphMap::compute",
+      "mne_cpp": "mne::SourceMorph::compute, FwdMorphMap::compute",
       "note": "nearest-neighbour surface only; no smoothing/volume",
       "evidence": "parity-record",
       "equivalence": ""
@@ -4294,7 +4294,7 @@
       "domain": "source_space",
       "status": "missing",
       "mne_cpp": "",
-      "note": "no .h5 morph reader (only FIF morph maps: MNEMorphMap::read src/libs/mne/mne/mne_morph_map.h:120)",
+      "note": "no .h5 morph reader (only FIF morph maps: FwdMorphMap::read src/libs/mne/fwd/fwd_morph_map.h:120)",
       "evidence": "parity-record",
       "equivalence": ""
     },

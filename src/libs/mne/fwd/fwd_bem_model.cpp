@@ -28,7 +28,7 @@
 #include "fwd_thread_arg.h"
 #include <mne/base/log.h>
 #include "fwd_surface.h"
-#include <mne/mne/mne_triangle.h>
+#include "fwd_triangle.h"
 #include "fwd_source_space.h"
 #include <mne/io/fiff/fiff_stream.h>
 #include <mne/core/named_matrix.h>
@@ -506,7 +506,7 @@ double FwdBemModel::calc_beta(const Eigen::Vector3d& rk, const Eigen::Vector3d& 
 
 //=============================================================================================================
 
-void FwdBemModel::lin_pot_coeff(const Eigen::Vector3f& from, MNETriangle& to, Eigen::Vector3d& omega) /* The final result */
+void FwdBemModel::lin_pot_coeff(const Eigen::Vector3f& from, FwdTriangle& to, Eigen::Vector3d& omega) /* The final result */
 /*
           * The linear potential matrix element computations
           */
@@ -608,7 +608,7 @@ void FwdBemModel::correct_auto_elements(FwdSurface& surf, Eigen::MatrixXf& mat)
     int nmemb;
     int j, k;
     float pi2 = static_cast<float>(2.0 * std::numbers::pi);
-    MNETriangle* tri;
+    FwdTriangle* tri;
 
 #ifdef SIMPLE
     for (j = 0; j < nnode; j++) {
@@ -661,7 +661,7 @@ Eigen::MatrixXf FwdBemModel::fwd_bem_lin_pot_coeff(const std::vector<FwdSurface*
  */
 {
     int np1, np2, ntri, np_tot, np_max;
-    MNETriangle* tri;
+    FwdTriangle* tri;
     Eigen::Vector3d omega;
     int j, k, p, q, c;
     int joff, koff;
@@ -939,7 +939,7 @@ Eigen::MatrixXf FwdBemModel::fwd_bem_solid_angles(const std::vector<FwdSurface*>
 {
     FwdSurface* surf1;
     FwdSurface* surf2;
-    MNETriangle* tri;
+    FwdTriangle* tri;
     int ntri1, ntri2, ntri_tot;
     int j, k, p, q;
     int joff, koff;
@@ -1171,7 +1171,7 @@ int FwdBemModel::fwd_bem_specify_els(FwdCoilSet* els)
     int k, p, q, v;
     float r[3], w[3], dist;
     int best;
-    MNETriangle* tri;
+    FwdTriangle* tri;
     float x, y, z;
     FwdBemSolution* sol = nullptr;
 
@@ -1249,7 +1249,7 @@ void FwdBemModel::fwd_bem_pot_grad_calc(const Eigen::Vector3f& rd, const Eigen::
  * Compute the potentials due to a current dipole
  */
 {
-    MNETriangle* tri;
+    FwdTriangle* tri;
     int nTriangles;
     int s, k, p, nSolutions, pp;
     float mult;
@@ -1389,7 +1389,7 @@ void FwdBemModel::fwd_bem_pot_calc(const Eigen::Vector3f& rd, const Eigen::Vecto
           * Compute the potentials due to a current dipole
           */
 {
-    MNETriangle* tri;
+    FwdTriangle* tri;
     int nTriangles;
     int s, k, p, nSolutions;
     float mult;
@@ -1533,7 +1533,7 @@ void FwdBemModel::calc_magic(double u, double z, double A, double B, Eigen::Vect
 
 //=============================================================================================================
 
-void FwdBemModel::field_integrals(const Eigen::Vector3f& from, MNETriangle& to, double& I1p, Eigen::Vector2d& T, Eigen::Vector2d& S1, Eigen::Vector2d& S2, Eigen::Vector3d& f0, Eigen::Vector3d& fx, Eigen::Vector3d& fy)
+void FwdBemModel::field_integrals(const Eigen::Vector3f& from, FwdTriangle& to, double& I1p, Eigen::Vector2d& T, Eigen::Vector2d& S1, Eigen::Vector2d& S2, Eigen::Vector3d& f0, Eigen::Vector3d& fx, Eigen::Vector3d& fy)
 {
     double xx[4], yy[4];
     double A, B, z, dx;
@@ -1646,7 +1646,7 @@ void FwdBemModel::field_integrals(const Eigen::Vector3f& from, MNETriangle& to, 
 
 //=============================================================================================================
 
-double FwdBemModel::one_field_coeff(const Eigen::Vector3f& dest, const Eigen::Vector3f& normal, MNETriangle& tri)
+double FwdBemModel::one_field_coeff(const Eigen::Vector3f& dest, const Eigen::Vector3f& normal, FwdTriangle& tri)
 {
     double beta[3];
     double bbeta[3];
@@ -1677,7 +1677,7 @@ Eigen::MatrixXf FwdBemModel::fwd_bem_field_coeff(FwdCoilSet* coils) /* Gradiomet
      */
 {
     FwdSurface* surf;
-    MNETriangle* tri;
+    FwdTriangle* tri;
     FwdCoil* coil;
     std::unique_ptr<FwdCoilSet> tcoils;
     int nTriangles;
@@ -1748,7 +1748,7 @@ double FwdBemModel::calc_gamma(const Eigen::Vector3d& rk, const Eigen::Vector3d&
 
 //=============================================================================================================
 
-void FwdBemModel::fwd_bem_one_lin_field_coeff_ferg(const Eigen::Vector3f& dest, const Eigen::Vector3f& dir, MNETriangle& tri, Eigen::Vector3d& res)
+void FwdBemModel::fwd_bem_one_lin_field_coeff_ferg(const Eigen::Vector3f& dest, const Eigen::Vector3f& dir, FwdTriangle& tri, Eigen::Vector3d& res)
 {
     double triple, l1, l2, l3, solid, clen;
     double common, sum, beta, gamma;
@@ -1806,7 +1806,7 @@ void FwdBemModel::fwd_bem_one_lin_field_coeff_ferg(const Eigen::Vector3f& dest, 
 
 //=============================================================================================================
 
-void FwdBemModel::fwd_bem_one_lin_field_coeff_uran(const Eigen::Vector3f& dest, const Eigen::Vector3f& dir_in, MNETriangle& tri, Eigen::Vector3d& res)
+void FwdBemModel::fwd_bem_one_lin_field_coeff_uran(const Eigen::Vector3f& dest, const Eigen::Vector3f& dir_in, FwdTriangle& tri, Eigen::Vector3d& res)
 {
     double I1;
     Eigen::Vector2d T, S1, S2;
@@ -1834,7 +1834,7 @@ void FwdBemModel::fwd_bem_one_lin_field_coeff_uran(const Eigen::Vector3f& dest, 
 
 //=============================================================================================================
 
-void FwdBemModel::fwd_bem_one_lin_field_coeff_simple(const Eigen::Vector3f& dest, const Eigen::Vector3f& normal, MNETriangle& source, Eigen::Vector3d& res)
+void FwdBemModel::fwd_bem_one_lin_field_coeff_simple(const Eigen::Vector3f& dest, const Eigen::Vector3f& normal, FwdTriangle& source, Eigen::Vector3d& res)
 {
     int k;
     const Eigen::Vector3f* rr[3] = {&source.r1, &source.r2, &source.r3};
@@ -1857,7 +1857,7 @@ Eigen::MatrixXf FwdBemModel::fwd_bem_lin_field_coeff(FwdCoilSet* coils, int meth
           */
 {
     FwdSurface* surf;
-    MNETriangle* tri;
+    FwdTriangle* tri;
     FwdCoil* coil;
     std::unique_ptr<FwdCoilSet> tcoils;
     int nTriangles;
@@ -2040,7 +2040,7 @@ void FwdBemModel::fwd_bem_field_calc(const Eigen::Vector3f& rd, const Eigen::Vec
 {
     int s, k, p, nTriangles;
     FwdCoil* coil;
-    MNETriangle* tri;
+    FwdTriangle* tri;
     float mult;
     Eigen::Vector3f my_rd = rd;
     Eigen::Vector3f my_Q = Q;
@@ -2100,7 +2100,7 @@ void FwdBemModel::fwd_bem_field_grad_calc(const Eigen::Vector3f& rd, const Eigen
     FwdBemSolution* sol = coils.user_data.get();
     int s, k, p, nTriangles, pp;
     FwdCoil* coil;
-    MNETriangle* tri;
+    FwdTriangle* tri;
     float mult;
     Eigen::Ref<Eigen::VectorXf>* grads[] = {&xgrad, &ygrad, &zgrad};
     Eigen::Vector3f ee, mri_ee;

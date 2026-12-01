@@ -30,7 +30,7 @@
 //=============================================================================================================
 
 #include <mne/fwd/fwd_bem_model.h>
-#include <mne/mne/mne_triangle.h>
+#include <mne/fwd/fwd_triangle.h>
 
 //=============================================================================================================
 // QT INCLUDES
@@ -65,7 +65,7 @@ namespace
 /**
  * Integrals of K over the triangle: (constant, vertex 1, vertex 2, vertex 3).
  */
-Vector4d quadrature(const MNETriangle& tri, const Vector3d& dest, const Vector3d& dir)
+Vector4d quadrature(const FwdTriangle& tri, const Vector3d& dest, const Vector3d& dir)
 {
     constexpr int kN = 400;
     const Vector3d r1 = tri.r1.cast<double>();
@@ -118,7 +118,7 @@ struct Mesh
 
     Vector3f rr[6];
     int vert[8][3];
-    MNETriangle tris[8];
+    FwdTriangle tris[8];
 };
 
 } // namespace
@@ -164,7 +164,7 @@ void TestFwdBemFieldIntegrals::integrals()
 
     Mesh mesh;
     VectorXd lin = VectorXd::Zero(6), ferg = VectorXd::Zero(6), uran = VectorXd::Zero(6), simple = VectorXd::Zero(6);
-    for (MNETriangle& tri : mesh.tris) {
+    for (FwdTriangle& tri : mesh.tris) {
         const Vector4d ref = quadrature(tri, dest.cast<double>(), dir.cast<double>());
 
         const double constant = FwdBemModel::one_field_coeff(dest, dir, tri);

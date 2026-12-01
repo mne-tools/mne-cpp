@@ -3,14 +3,14 @@
  * SPDX-License-Identifier: BSD-3-Clause
  * Copyright (c) 2017-2026 MNE-CPP Authors
  *
- * @file     mne_triangle.cpp
+ * @file     fwd_triangle.cpp
  * @author   Christoph Dinh <christoph.dinh@mne-cpp.org>;
  *           Matti Hamalainen <msh@nmr.mgh.harvard.edu>;
  *           Gabriel Motta <gabrielbenmotta@gmail.com>;
  *           Lorenz Esch <lorenz.esch@tu-ilmenau.de>
  * @since    0.1.0
  * @date     January 2017
- * @brief    Implementation of @ref mne::MNETriangle.
+ * @brief    Implementation of @ref mne::FwdTriangle.
  *
  * Implements the constructors and the triangle-property recomputation
  * from three vertex coordinates.
@@ -20,7 +20,7 @@
 // INCLUDES
 //=============================================================================================================
 
-#include "mne_triangle.h"
+#include "fwd_triangle.h"
 
 //=============================================================================================================
 // EIGEN INCLUDES
@@ -39,11 +39,11 @@ using namespace mne;
 // DEFINE MEMBER METHODS
 //=============================================================================================================
 
-MNETriangle::MNETriangle() = default;
+FwdTriangle::FwdTriangle() = default;
 
 //=============================================================================================================
 
-void MNETriangle::compute_data()
+void FwdTriangle::compute_data()
 {
     r12 = r2 - r1;
     r13 = r3 - r1;

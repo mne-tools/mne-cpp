@@ -54,7 +54,7 @@ namespace mne
 // FORWARD DECLARATIONS
 //=============================================================================================================
 
-class MNEMorphMap;
+class FwdMorphMap;
 class FwdMshPicked;
 class FwdMshColorScaleDef;
 
@@ -108,7 +108,7 @@ public:
     Eigen::Matrix4f trans = Eigen::Matrix4f::Identity();     /**< Extra 4x4 transformation matrix for this surface. */
     bool sketch = false;                                     /**< Non-zero to use sketch mode with decimated triangulation. */
 
-    std::vector<std::unique_ptr<mne::MNEMorphMap>> maps; /**< Morphing maps from other surfaces to this one. */
+    std::vector<std::unique_ptr<mne::FwdMorphMap>> maps; /**< Morphing maps from other surfaces to this one. */
 
     int overlay_type = 0;               /**< Type identifier for the overlay values. */
     Eigen::VectorXf overlay_values;     /**< Per-vertex overlay value array. */

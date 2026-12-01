@@ -852,7 +852,7 @@ FwdSourceSpace::FwdSourceSpace(int np)
 
     nuse_tri = 0;
 
-    // tris, use_tris are std::vector<MNETriangle> — default-constructed empty
+    // tris, use_tris are std::vector<FwdTriangle> — default-constructed empty
 
     // neighbor_tri, nneighbor_tri, curv, val,
     // neighbor_vert, nneighbor_vert, vert_dist

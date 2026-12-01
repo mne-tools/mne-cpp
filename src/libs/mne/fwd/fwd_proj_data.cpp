@@ -22,7 +22,7 @@
 
 #include "fwd_proj_data.h"
 #include "fwd_surface.h"
-#include <mne/mne/mne_triangle.h>
+#include "fwd_triangle.h"
 
 //=============================================================================================================
 // USED NAMESPACES
@@ -41,7 +41,7 @@ FwdProjData::FwdProjData(const mne::FwdSurface* s)
     c.resize(s->ntri);
     act.resize(s->ntri);
 
-    const MNETriangle* tri = s->tris.data();
+    const FwdTriangle* tri = s->tris.data();
     for (int k = 0; k < s->ntri; k++, tri++) {
         a[k] = tri->r12.dot(tri->r12);
         b[k] = tri->r13.dot(tri->r13);

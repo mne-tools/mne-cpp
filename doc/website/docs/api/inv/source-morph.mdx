@@ -58,7 +58,7 @@ Builds a sparse interpolation matrix that maps source estimate data from one ver
   Target vertices in the "to" subject's source space.
 
 - **morphMap** : *const Eigen::SparseMatrix&lt; double &gt; &*
-  Sparse interpolation matrix (nTo x nFrom), e.g. `MNEMorphMap::toEigen()`.
+  Sparse interpolation matrix (nTo x nFrom), e.g. `FwdMorphMap::toEigen()`.
 
 ---
 
@@ -124,12 +124,12 @@ MNE library: BEM surfaces, surface projection, ICP, source spaces and epochs.
 
 ````cpp title="src/examples/ex_mne_api/main.cpp, line 704"
 const QString mapFile = tmp.filePath("small-large-morph.fif");
-MNEMorphMap::write(mapFile.toStdU16String(), {&smallToLarge});
-const auto reread = MNEMorphMap::read(mapFile.toStdU16String(), "small", "large", 0);
+FwdMorphMap::write(mapFile.toStdU16String(), {&smallToLarge});
+const auto reread = FwdMorphMap::read(mapFile.toStdU16String(), "small", "large", 0);
 const Eigen::SparseMatrix<double> weights = reread->toEigen(); // 642 x 162, feeds mne::SourceMorph
 // mne.read_morph_map("small", "large"): vertex 0 of "large" = 0.4372 * v0 + 0.3726 * v42 + 0.1902 * v51 of "small"
 ok &= expect(weights.rows() == 642 && weights.cols() == 162 && std::abs(weights.coeff(0, 0) - 0.43720984) < 1e-5 && std::abs(weights.coeff(0, 42) - 0.37262118) < 1e-5 && std::abs(weights.coeff(0, 51) - 0.19016896) < 1e-5,
-             "MNEMorphMap: sphere-registered morph map like mne.read_morph_map, saved and reloaded");
+             "FwdMorphMap: sphere-registered morph map like mne.read_morph_map, saved and reloaded");
 ````
 
 ## Authors of this file

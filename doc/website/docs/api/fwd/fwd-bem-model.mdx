@@ -710,7 +710,7 @@ Compute the linear potential coefficients for one source-destination pair.
 - **from** : *const Eigen::Vector3f &*
   Source point.
 
-- **to** : *[MNETriangle](/docs/api/mne/mne-triangle) &*
+- **to** : *[FwdTriangle](/docs/api/fwd/fwd-triangle) &*
   Destination triangle.
 
 - **omega** : *Eigen::Vector3d &*
@@ -1029,7 +1029,7 @@ Compute the geometry integrals for the magnetic field from a triangle.
 - **from** : *const Eigen::Vector3f &*
   Source point.
 
-- **to** : *[MNETriangle](/docs/api/mne/mne-triangle) &*
+- **to** : *[FwdTriangle](/docs/api/fwd/fwd-triangle) &*
   Destination triangle.
 
 - **I1p** : *double &*
@@ -1067,7 +1067,7 @@ Compute the constant-collocation magnetic field coefficient for one triangle.
 - **normal** : *const Eigen::Vector3f &*
   Field direction of interest (unit vector).
 
-- **tri** : *[MNETriangle](/docs/api/mne/mne-triangle) &*
+- **tri** : *[FwdTriangle](/docs/api/fwd/fwd-triangle) &*
   Source triangle.
 
 **Returns:**
@@ -1106,7 +1106,7 @@ Compute linear field coefficients using the Ferguson method.
 - **dir** : *const Eigen::Vector3f &*
   Field direction of interest (unit vector).
 
-- **tri** : *[MNETriangle](/docs/api/mne/mne-triangle) &*
+- **tri** : *[FwdTriangle](/docs/api/fwd/fwd-triangle) &*
   Destination triangle.
 
 - **res** : *Eigen::Vector3d &*
@@ -1126,7 +1126,7 @@ Compute linear field coefficients using the Urankar method.
 - **dir** : *const Eigen::Vector3f &*
   Field direction of interest (unit vector).
 
-- **tri** : *[MNETriangle](/docs/api/mne/mne-triangle) &*
+- **tri** : *[FwdTriangle](/docs/api/fwd/fwd-triangle) &*
   Destination triangle.
 
 - **res** : *Eigen::Vector3d &*
@@ -1146,7 +1146,7 @@ Compute linear field coefficients using the simple (direct) method.
 - **normal** : *const Eigen::Vector3f &*
   Field direction of interest (unit vector).
 
-- **source** : *[MNETriangle](/docs/api/mne/mne-triangle) &*
+- **source** : *[FwdTriangle](/docs/api/fwd/fwd-triangle) &*
   Source triangle.
 
 - **res** : *Eigen::Vector3d &*

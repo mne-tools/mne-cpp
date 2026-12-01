@@ -171,6 +171,8 @@ flowchart TD
 | `FwdPatchInfo` | Cortical patch: member vertices, area, average normal deviation | `Label` (partial) | `mnePatchInfo` |
 | `FwdNearest` | Nearest-neighbour record linking original vertices to decimated source points | Adjacency matrices | `mneNearest` |
 | `FwdProjData` | Precomputed auxiliary projection data for efficient repeated application | Internal | — |
+| `FwdTriangle` | Per-triangle data: edge vectors, face normal, area, centroid | Internal | `mneTriangle` |
+| `FwdMorphMap` | Vertex-to-vertex mapping between two FreeSurfer surfaces for morphing source estimates | `mne.read_morph_map()` | `morphMapRec` |
 
 ## Usage Example
 

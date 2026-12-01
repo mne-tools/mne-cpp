@@ -28,9 +28,7 @@
 
 #include "mne_global.h"
 #include "mne_cluster_info.h"
-#include "mne_triangle.h"
 #include "mne_vol_geom.h"
-#include "mne_morph_map.h"
 #include "mne_mgh_tag.h"
 #include "mne_mgh_tag_group.h"
 

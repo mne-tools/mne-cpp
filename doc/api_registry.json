@@ -6017,9 +6017,9 @@
       ]
     },
     {
-      "name": "MNEMorphMap",
-      "module": "mne",
-      "header": "mne/mne_morph_map.h",
+      "name": "FwdMorphMap",
+      "module": "fwd",
+      "header": "fwd/fwd_morph_map.h",
       "origin": "mne-c",
       "mne_c_tool": null,
       "mne_python": null,
@@ -6035,7 +6035,7 @@
       ],
       "status": "documented",
       "documented": true,
-      "sidebar_position": 31,
+      "sidebar_position": 42,
       "guide": null,
       "python_equiv": null,
       "python_url": null
@@ -6572,9 +6572,9 @@
       ]
     },
     {
-      "name": "MNETriangle",
-      "module": "mne",
-      "header": "mne/mne_triangle.h",
+      "name": "FwdTriangle",
+      "module": "fwd",
+      "header": "fwd/fwd_triangle.h",
       "origin": "mne-c",
       "mne_c_tool": null,
       "mne_python": null,
@@ -6585,7 +6585,7 @@
       "example_exempt_reason": "Per-triangle cache (centroid, area, normal) filled by FwdSurfaceOrVolume::add_triangle_data; read through FwdBemSurface/FwdSourceSpaces.",
       "status": "documented",
       "documented": true,
-      "sidebar_position": 56,
+      "sidebar_position": 43,
       "guide": null,
       "python_equiv": null,
       "python_url": null,
@@ -16101,7 +16101,7 @@
       {
         "python": "mne.compute_source_morph",
         "status": "partial",
-        "mne_cpp": "mne::SourceMorph::compute, MNEMorphMap::compute",
+        "mne_cpp": "mne::SourceMorph::compute, FwdMorphMap::compute",
         "note": "nearest-neighbour surface only; no smoothing/volume",
         "test": "test_source_morph"
       },
@@ -17629,7 +17629,7 @@
         "python": "mne.read_source_morph",
         "status": "missing",
         "mne_cpp": "",
-        "note": "no .h5 morph reader (only FIF morph maps: MNEMorphMap::read src/libs/mne/mne/mne_morph_map.h:120)"
+        "note": "no .h5 morph reader (only FIF morph maps: FwdMorphMap::read src/libs/mne/fwd/fwd_morph_map.h:120)"
       },
       {
         "python": "mne.read_source_spaces",

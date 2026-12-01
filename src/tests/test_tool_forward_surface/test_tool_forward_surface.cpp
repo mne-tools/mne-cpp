@@ -28,7 +28,7 @@
 #include <mne/fs/fs_label.h>
 #include <mne/fwd/fwd_bem.h>
 #include <mne/fwd/fwd_solution.h>
-#include <mne/mne/mne_morph_map.h>
+#include <mne/fwd/fwd_morph_map.h>
 #include <mne/fwd/fwd_source_spaces.h>
 
 //=============================================================================================================
@@ -243,8 +243,8 @@ void TestToolForwardSurface::testMakeMorphMaps()
     for (int hemi = 0; hemi < 2; ++hemi) {
         const std::array<std::pair<std::string, std::string>, 2> directions = {{{"from", "to"}, {"to", "from"}}};
         for (const auto& [from, to] : directions) {
-            auto made = mne::MNEMorphMap::read(fsPath(out), from, to, hemi);
-            auto reference = mne::MNEMorphMap::read(fsPath(dataFile("from-to-morph.fif")), from, to, hemi);
+            auto made = mne::FwdMorphMap::read(fsPath(out), from, to, hemi);
+            auto reference = mne::FwdMorphMap::read(fsPath(dataFile("from-to-morph.fif")), from, to, hemi);
             QVERIFY(made.has_value());
             QVERIFY(reference.has_value());
             const Eigen::SparseMatrix<double> a = made->toEigen();

@@ -1,18 +1,18 @@
 ---
-id: mne-morph-map
-title: "mne::MNEMorphMap"
-sidebar_label: MNEMorphMap
-sidebar_position: 31
+id: fwd-morph-map
+title: "mne::FwdMorphMap"
+sidebar_label: FwdMorphMap
+sidebar_position: 42
 ---
 
-# MNEMorphMap
+# FwdMorphMap
 
-**Namespace:** `mne` &nbsp;·&nbsp; **Library:** MNE Library &nbsp;·&nbsp; **Source:** [`mne/mne_morph_map.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/mne/mne_morph_map.h)
+**Namespace:** `mne` &nbsp;·&nbsp; **Library:** Forward Library &nbsp;·&nbsp; **Source:** [`fwd/fwd_morph_map.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/fwd/fwd_morph_map.h)
 
-`#include <mne/mne/mne_morph_map.h>`
+`#include <mne/fwd/fwd_morph_map.h>`
 
 ```cpp
-class mne::MNEMorphMap
+class mne::FwdMorphMap
 ```
 
 Morph map of one hemisphere from one subject to another.
@@ -25,13 +25,13 @@ FsSurface smallSphere;
 FsSurface largeSphere;
 FsSurface::read((subjectsDir + "/small/surf/lh.sphere.reg").toStdU16String(), smallSphere, false);
 FsSurface::read((subjectsDir + "/large/surf/lh.sphere.reg").toStdU16String(), largeSphere, false);
-MNEMorphMap smallToLarge = MNEMorphMap::compute(smallSphere.rr(), smallSphere.tris(), largeSphere.rr());
+FwdMorphMap smallToLarge = FwdMorphMap::compute(smallSphere.rr(), smallSphere.tris(), largeSphere.rr());
 smallToLarge.from_subj = "small";
 smallToLarge.to_subj = "large";
 smallToLarge.hemi = 0;
 const QString mapFile = tmp.filePath("small-large-morph.fif");
-MNEMorphMap::write(mapFile.toStdU16String(), {&smallToLarge});
-const auto reread = MNEMorphMap::read(mapFile.toStdU16String(), "small", "large", 0);
+FwdMorphMap::write(mapFile.toStdU16String(), {&smallToLarge});
+const auto reread = FwdMorphMap::read(mapFile.toStdU16String(), "small", "large", 0);
 const Eigen::SparseMatrix<double> weights = reread->toEigen(); // 642 x 162, feeds mne::SourceMorph
 ```
 
@@ -39,11 +39,11 @@ const Eigen::SparseMatrix<double> weights = reread->toEigen(); // 642 x 162, fee
 
 ## Public Methods
 
-### MNEMorphMap()
+### FwdMorphMap()
 
 ---
 
-### MNEMorphMap()
+### FwdMorphMap()
 
 ---
 
@@ -51,17 +51,17 @@ const Eigen::SparseMatrix<double> weights = reread->toEigen(); // 642 x 162, fee
 
 ---
 
-### ~MNEMorphMap()
+### ~FwdMorphMap()
 
 ---
 
-### MNEMorphMap(other)
+### FwdMorphMap(other)
 
 Copies the map including its matrix.
 
 **Parameters:**
 
-- **other** : *const MNEMorphMap &*
+- **other** : *const FwdMorphMap &*
   The map to copy.
 
 ---
@@ -97,7 +97,7 @@ Both spheres are scaled to unit radius. Each destination vertex is mapped to the
 
 **Returns:**
 
-- *MNEMorphMap* — The map (destination vertices x source vertices).
+- *FwdMorphMap* — The map (destination vertices x source vertices).
 
 ---
 
@@ -121,7 +121,7 @@ Reads one map from a morph-map file (MNE-C `load_one_morph_map`).
 
 **Returns:**
 
-- *std::optional&lt; MNEMorphMap &gt;* — The map, or no value if the file has no such map.
+- *std::optional&lt; FwdMorphMap &gt;* — The map, or no value if the file has no such map.
 
 ---
 
@@ -134,7 +134,7 @@ Writes maps as `FIFFB_MNE_MORPH_MAP` blocks (MNE-C `mne_save_morph_map_matrices`
 - **path** : *const std::filesystem::path &*
   The output file.
 
-- **maps** : *const std::vector&lt; const MNEMorphMap * &gt; &*
+- **maps** : *const std::vector&lt; const FwdMorphMap * &gt; &*
   The maps; from_subj, to_subj and hemi identify each one.
 
 **Returns:**
@@ -160,13 +160,13 @@ MNE library: BEM surfaces, surface projection, ICP, source spaces and epochs.
 FsSurface largeSphere;
 FsSurface::read((subjectsDir + "/small/surf/lh.sphere.reg").toStdU16String(), smallSphere, false);
 FsSurface::read((subjectsDir + "/large/surf/lh.sphere.reg").toStdU16String(), largeSphere, false);
-MNEMorphMap smallToLarge = MNEMorphMap::compute(smallSphere.rr(), smallSphere.tris(), largeSphere.rr());
+FwdMorphMap smallToLarge = FwdMorphMap::compute(smallSphere.rr(), smallSphere.tris(), largeSphere.rr());
 smallToLarge.from_subj = "small";
 smallToLarge.to_subj = "large";
 smallToLarge.hemi = 0;
 const QString mapFile = tmp.filePath("small-large-morph.fif");
-MNEMorphMap::write(mapFile.toStdU16String(), {&smallToLarge});
-const auto reread = MNEMorphMap::read(mapFile.toStdU16String(), "small", "large", 0);
+FwdMorphMap::write(mapFile.toStdU16String(), {&smallToLarge});
+const auto reread = FwdMorphMap::read(mapFile.toStdU16String(), "small", "large", 0);
 const Eigen::SparseMatrix<double> weights = reread->toEigen(); // 642 x 162, feeds mne::SourceMorph
 // mne.read_morph_map("small", "large"): vertex 0 of "large" = 0.4372 * v0 + 0.3726 * v42 + 0.1902 * v51 of "small"
 ok &= expect(weights.rows() == 642 && weights.cols() == 162 && std::abs(weights.coeff(0, 0) - 0.43720984) < 1e-5 && std::abs(weights.coeff(0, 42) - 0.37262118) < 1e-5 && std::abs(weights.coeff(0, 51) - 0.19016896) < 1e-5,

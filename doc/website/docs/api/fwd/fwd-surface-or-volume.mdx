@@ -69,7 +69,7 @@ Set all vertex curvature values to 1.0 (uniform curvature), if not already prese
 
 ### add_triangle_data()
 
-Populate the [`MNETriangle`](/docs/api/mne/mne-triangle) structures for both the full and in-use triangulations by computing edge vectors, normals, and areas.
+Populate the [`FwdTriangle`](/docs/api/fwd/fwd-triangle) structures for both the full and in-use triangulations by computing edge vectors, normals, and areas.
 
 Accumulates the total surface area into tot_area.
 
@@ -245,7 +245,7 @@ Compute the solid angle subtended by a triangle as seen from a given point using
 - **from** : *const Eigen::Vector3f &*
   The observation point (3-element float array).
 
-- **tri** : *const [MNETriangle](/docs/api/mne/mne-triangle) &*
+- **tri** : *const [FwdTriangle](/docs/api/fwd/fwd-triangle) &*
   The triangle whose solid angle is computed.
 
 **Returns:**

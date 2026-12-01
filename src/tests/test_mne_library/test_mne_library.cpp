@@ -59,7 +59,7 @@
 #include <mne/fwd/fwd_bem_surface.h>
 #include <mne/fwd/fwd_surface_or_volume.h>
 #include <mne/fwd/fwd_surface.h>
-#include <mne/mne/mne_triangle.h>
+#include <mne/fwd/fwd_triangle.h>
 #include <mne/fwd/fwd_msh_display_surface.h>
 #include <mne/fwd/fwd_msh_display_surface_set.h>
 #include <mne/fwd/fwd_ctf_comp_data_set.h>
@@ -983,7 +983,7 @@ void TestMneLibrary::inverseOp_readFullFile()
 
 void TestMneLibrary::surfOrVol_solidAngle()
 {
-    MNETriangle tri;
+    FwdTriangle tri;
     tri.r1 = Vector3f(0, 0, 0);
     tri.r2 = Vector3f(1, 0, 0);
     tri.r3 = Vector3f(0, 1, 0);

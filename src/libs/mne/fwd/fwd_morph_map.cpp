@@ -3,21 +3,21 @@
  * SPDX-License-Identifier: BSD-3-Clause
  * Copyright (c) 2017-2026 MNE-CPP Authors
  *
- * @file     mne_morph_map.cpp
+ * @file     fwd_morph_map.cpp
  * @author   Lorenz Esch <lorenz.esch@tu-ilmenau.de>;
  *           Matti Hamalainen <msh@nmr.mgh.harvard.edu>;
  *           Christoph Dinh <christoph.dinh@mne-cpp.org>;
  *           Gabriel Motta <gabrielbenmotta@gmail.com>
  * @since    0.1.0
  * @date     April 2017
- * @brief    Implementation of @ref mne::MNEMorphMap (MNE-C mne_morph_maps.c).
+ * @brief    Implementation of @ref mne::FwdMorphMap (MNE-C mne_morph_maps.c).
  */
 
 //=============================================================================================================
 // INCLUDES
 //=============================================================================================================
 
-#include "mne_morph_map.h"
+#include "fwd_morph_map.h"
 
 #include <mne/base/log.h>
 #include <mne/io/fiff/fiff_constants.h>
@@ -202,7 +202,7 @@ struct TriangleProjection
 // DEFINE MEMBER METHODS
 //=============================================================================================================
 
-MNEMorphMap::MNEMorphMap(const MNEMorphMap& other)
+FwdMorphMap::FwdMorphMap(const FwdMorphMap& other)
 : map(other.map ? std::make_unique<FiffSparseMatrix>(*other.map) : nullptr)
 , best(other.best)
 , hemi(other.hemi)
@@ -213,7 +213,7 @@ MNEMorphMap::MNEMorphMap(const MNEMorphMap& other)
 
 //=============================================================================================================
 
-MNEMorphMap MNEMorphMap::compute(const MatrixX3f& fromRr, const MatrixX3i& fromTris, const MatrixX3f& toRr)
+FwdMorphMap FwdMorphMap::compute(const MatrixX3f& fromRr, const MatrixX3i& fromTris, const MatrixX3f& toRr)
 {
     const MatrixX3d from = fromRr.cast<double>().rowwise().normalized();
     const MatrixX3d to = toRr.cast<double>().rowwise().normalized();
@@ -225,7 +225,7 @@ MNEMorphMap MNEMorphMap::compute(const MatrixX3f& fromRr, const MatrixX3i& fromT
         }
     }
 
-    MNEMorphMap result;
+    FwdMorphMap result;
     result.best.resize(to.rows());
     const SphereGrid grid(from);
     std::vector<Triplet<float>> weights;
@@ -278,7 +278,7 @@ MNEMorphMap MNEMorphMap::compute(const MatrixX3f& fromRr, const MatrixX3i& fromT
 
 //=============================================================================================================
 
-std::optional<MNEMorphMap> MNEMorphMap::read(const std::filesystem::path& path, const std::string& fromSubj, const std::string& toSubj, int hemi)
+std::optional<FwdMorphMap> FwdMorphMap::read(const std::filesystem::path& path, const std::string& fromSubj, const std::string& toSubj, int hemi)
 {
     FiffStream stream(path);
     if (hemi < 0 || hemi > 1 || !stream.open()) {
@@ -301,7 +301,7 @@ std::optional<MNEMorphMap> MNEMorphMap::read(const std::filesystem::path& path, 
         if (tag = node->find_tag(stream, FIFF_MNE_MORPH_MAP); !tag) {
             break;
         }
-        MNEMorphMap result;
+        FwdMorphMap result;
         result.map = FiffSparseMatrix::fiff_get_float_sparse_matrix(*tag);
         if (!result.map) {
             break;
@@ -311,21 +311,21 @@ std::optional<MNEMorphMap> MNEMorphMap::read(const std::filesystem::path& path, 
         result.to_subj = toSubj;
         return result;
     }
-    mne::Log::warning("MNEMorphMap::read - {} hemisphere morph map from {} to {} not found in {}", hemi == 0 ? "left" : "right", fromSubj, toSubj, mne::utf8_from_path(path));
+    mne::Log::warning("FwdMorphMap::read - {} hemisphere morph map from {} to {} not found in {}", hemi == 0 ? "left" : "right", fromSubj, toSubj, mne::utf8_from_path(path));
     return std::nullopt;
 }
 
 //=============================================================================================================
 
-bool MNEMorphMap::write(const std::filesystem::path& path, const std::vector<const MNEMorphMap*>& maps)
+bool FwdMorphMap::write(const std::filesystem::path& path, const std::vector<const FwdMorphMap*>& maps)
 {
     auto stream = FiffStream::start_file(path);
     if (!stream) {
         return false;
     }
-    for (const MNEMorphMap* morph : maps) {
+    for (const FwdMorphMap* morph : maps) {
         if (!morph || !morph->map || morph->hemi < 0 || morph->hemi > 1) {
-            mne::Log::warning("MNEMorphMap::write - Incomplete morph map");
+            mne::Log::warning("FwdMorphMap::write - Incomplete morph map");
             return false;
         }
         stream->start_block(FIFFB_MNE_MORPH_MAP);
@@ -341,7 +341,7 @@ bool MNEMorphMap::write(const std::filesystem::path& path, const std::vector<con
 
 //=============================================================================================================
 
-SparseMatrix<double> MNEMorphMap::toEigen() const
+SparseMatrix<double> FwdMorphMap::toEigen() const
 {
     return map ? map->eigen().cast<double>() : SparseMatrix<double>();
 }

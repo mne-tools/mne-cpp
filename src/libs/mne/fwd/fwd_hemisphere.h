@@ -18,7 +18,7 @@
  * decimation it carries pre-computed vertex normals, triangle centroids,
  * tri-areas, the patch information used by surface-oriented inverse
  * solvers and a colour table sourced from a FreeSurfer annotation. It is
- * the unit DISP3D draws from and that morphing (@ref mne::MNEMorphMap),
+ * the unit DISP3D draws from and that morphing (@ref mne::FwdMorphMap),
  * labelling and cluster operations operate on.
  */
 

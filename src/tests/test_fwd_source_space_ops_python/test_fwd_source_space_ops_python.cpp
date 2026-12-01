@@ -37,7 +37,7 @@
 #include <mne/fwd/fwd_surface.h>
 #include <mne/fwd/fwd_patch_info.h>
 #include <mne/fwd/fwd_bem.h>
-#include <mne/mne/mne_morph_map.h>
+#include <mne/fwd/fwd_morph_map.h>
 #include <mne/fs/fs_surface.h>
 #include <mne/io/fiff/fiff_stream.h>
 #include <mne/io/fiff/fiff_constants.h>
@@ -535,9 +535,9 @@ void TestMneSourceSpaceOpsPython::morphMap_matchesPython()
         QVERIFY(FsSurface::read((subjects + "/small/surf" + name).toStdU16String(), small, false));
         QVERIFY(FsSurface::read((subjects + "/large/surf" + name).toStdU16String(), large, false));
         for (const auto& [from, to, fromSurf, toSurf] : {std::tuple{"small", "large", &small, &large}, std::tuple{"large", "small", &large, &small}}) {
-            const auto python = MNEMorphMap::read(file.toStdU16String(), from, to, hemi);
+            const auto python = FwdMorphMap::read(file.toStdU16String(), from, to, hemi);
             QVERIFY(python);
-            const MNEMorphMap ours = MNEMorphMap::compute(fromSurf->rr(), fromSurf->tris(), toSurf->rr());
+            const FwdMorphMap ours = FwdMorphMap::compute(fromSurf->rr(), fromSurf->tris(), toSurf->rr());
             QCOMPARE(ours.map->rows(), python->map->rows());
             QCOMPARE(ours.map->cols(), python->map->cols());
             // Every row must pick python's triangle and weights, up to float storage precision.
@@ -550,15 +550,15 @@ void TestMneSourceSpaceOpsPython::morphMap_matchesPython()
     }
 
     // Round trip through our writer.
-    MNEMorphMap left = *MNEMorphMap::read(file.toStdU16String(), "small", "large", 0);
+    FwdMorphMap left = *FwdMorphMap::read(file.toStdU16String(), "small", "large", 0);
     left.from_subj = "a";
     left.to_subj = "b";
     QTemporaryDir dir;
-    QVERIFY(MNEMorphMap::write(dir.filePath("a-b-morph.fif").toStdU16String(), {&left}));
-    const auto back = MNEMorphMap::read(dir.filePath("a-b-morph.fif").toStdU16String(), "a", "b", 0);
+    QVERIFY(FwdMorphMap::write(dir.filePath("a-b-morph.fif").toStdU16String(), {&left}));
+    const auto back = FwdMorphMap::read(dir.filePath("a-b-morph.fif").toStdU16String(), "a", "b", 0);
     QVERIFY(back);
     QCOMPARE((back->toEigen() - left.toEigen()).norm(), 0.0);
-    QVERIFY(!MNEMorphMap::read(dir.filePath("a-b-morph.fif").toStdU16String(), "a", "b", 1));
+    QVERIFY(!FwdMorphMap::read(dir.filePath("a-b-morph.fif").toStdU16String(), "a", "b", 1));
 }
 
 //=============================================================================================================

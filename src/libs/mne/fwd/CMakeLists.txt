@@ -42,6 +42,8 @@ set(SOURCES
     fwd_patch_info.cpp
     fwd_proj_data.cpp
     fwd_filter_thread_arg.cpp
+    fwd_triangle.cpp
+    fwd_morph_map.cpp
 )
 
 set(HEADERS
@@ -85,6 +87,8 @@ set(HEADERS
     fwd_patch_info.h
     fwd_proj_data.h
     fwd_filter_thread_arg.h
+    fwd_triangle.h
+    fwd_morph_map.h
 )
 
 add_library(${PROJECT_NAME} ${SOURCES} ${HEADERS})

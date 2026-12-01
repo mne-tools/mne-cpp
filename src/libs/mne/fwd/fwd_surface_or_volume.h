@@ -29,7 +29,7 @@
 #include "fwd_global.h"
 #include <mne/mne/mne_vol_geom.h>
 #include <mne/mne/mne_mgh_tag_group.h>
-#include <mne/mne/mne_triangle.h>
+#include "fwd_triangle.h"
 #include "fwd_nearest.h"
 #include "fwd_patch_info.h"
 #include <mne/io/fiff/fiff_sparse_matrix.h>
@@ -149,7 +149,7 @@ public:
      * @return The solid angle in steradians.
      */
     static double solid_angle(const Eigen::Vector3f& from, /* From this point... */
-                              const mne::MNETriangle& tri);
+                              const mne::FwdTriangle& tri);
 
     /**
      * Set all vertex curvature values to 1.0 (uniform curvature),
@@ -158,7 +158,7 @@ public:
     void add_uniform_curv();
 
     /**
-     * Populate the MNETriangle structures for both the full and in-use
+     * Populate the FwdTriangle structures for both the full and in-use
      * triangulations by computing edge vectors, normals, and areas.
      * Accumulates the total surface area into tot_area.
      */
@@ -316,12 +316,12 @@ public:
     float sigma; /**< Conductivity of a BEM compartment (-1 if not set). */
 
     int ntri;                      /**< Number of triangles in the surface. */
-    std::vector<MNETriangle> tris; /**< The full triangulation data (ntri elements). */
+    std::vector<FwdTriangle> tris; /**< The full triangulation data (ntri elements). */
     TrianglesT itris;              /**< Triangle vertex indices (ntri x 3, row-major). */
     float tot_area;                /**< Total area of the surface, computed from the triangles (m^2). */
 
     int nuse_tri;                      /**< Number of triangles in the in-use triangulation. */
-    std::vector<MNETriangle> use_tris; /**< Triangulation data for the in-use vertices. */
+    std::vector<FwdTriangle> use_tris; /**< Triangulation data for the in-use vertices. */
     TrianglesT use_itris;              /**< Vertex indices for the in-use triangulation (row-major). */
 
     std::vector<Eigen::VectorXi> neighbor_tri; /**< Neighboring triangles for each vertex (np entries, variable length). */

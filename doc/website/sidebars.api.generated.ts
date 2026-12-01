@@ -101,8 +101,6 @@ const apiSidebar: SidebarsConfig['apiSidebar'] = [
         'api/mne/mne-cluster-info',
         'api/mne/mne-mgh-tag',
         'api/mne/mne-mgh-tag-group',
-        'api/mne/mne-morph-map',
-        'api/mne/mne-triangle',
         'api/mne/mne-vol-geom'
       ],
     },
@@ -152,7 +150,9 @@ const apiSidebar: SidebarsConfig['apiSidebar'] = [
         'api/fwd/fwd-proj-data',
         'api/fwd/fwd-source-spaces',
         'api/fwd/fwd-surface',
-        'api/fwd/fwd-surface-or-volume'
+        'api/fwd/fwd-surface-or-volume',
+        'api/fwd/fwd-morph-map',
+        'api/fwd/fwd-triangle'
       ],
     },
     {

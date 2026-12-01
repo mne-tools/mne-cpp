@@ -237,7 +237,7 @@ Every parity figure exposes its denominator (in-scope = implemented + partial + 
 
 | Python API | Status | MNE-CPP | Notes |
 |---|---|---|---|
-| `mne.compute_source_morph` | partial | mne::SourceMorph::compute, MNEMorphMap::compute | nearest-neighbour surface only; no smoothing/volume |
+| `mne.compute_source_morph` | partial | mne::SourceMorph::compute, FwdMorphMap::compute | nearest-neighbour surface only; no smoothing/volume |
 | `mne.decimate_surface` | partial | FwdBemSurface::makeScalpSurfaces | FwdBemSurface input only; vertex (not triangle) target |
 | `mne.get_head_surf` | partial | FwdBem(QIODevice&) | readable via FwdBem; no subject/path lookup |
 | `mne.write_surface` | partial | mne_flash_bem, mne_setup_forward_model (tool-private FreeSurfer writers) | tool-private FreeSurfer writers; no FsSurface write |
@@ -245,7 +245,7 @@ Every parity figure exposes its denominator (in-scope = implemented + partial + 
 | `mne.dig_mri_distances` | missing | — | dig<->MRI distance QA not ported |
 | `mne.get_volume_labels_from_src` | missing | — |  |
 | `mne.morph_source_spaces` | missing | — |  |
-| `mne.read_source_morph` | missing | — | no .h5 morph reader (only FIF morph maps: MNEMorphMap::read src/libs/mne/mne/mne_morph_map.h:120) |
+| `mne.read_source_morph` | missing | — | no .h5 morph reader (only FIF morph maps: FwdMorphMap::read src/libs/mne/fwd/fwd_morph_map.h:120) |
 | `mne.source_space.add_source_space_distances` | missing | — | geodesic src distances not ported |
 | `mne.source_space.compute_distance_to_sensors` | missing | — | src-sensor distance not ported |
 | `mne.source_space.get_decimated_surfaces` | missing | — | FwdSourceSpace stores use_itris; no helper extracts the decimated surfaces |

@@ -8,18 +8,14 @@ project(mne_mne LANGUAGES CXX)
 
 set(SOURCES
     mne_cluster_info.cpp
-    mne_triangle.cpp
     mne_vol_geom.cpp
-    mne_morph_map.cpp
 )
 
 set(HEADERS
     mne.h
     mne_global.h
     mne_cluster_info.h
-    mne_triangle.h
     mne_vol_geom.h
-    mne_morph_map.h
     mne_mgh_tag.h
     mne_mgh_tag_group.h
 )

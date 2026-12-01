@@ -25,7 +25,7 @@
 #include "fwd_surface.h"
 
 #include "fwd_source_space.h"
-#include <mne/mne/mne_triangle.h>
+#include "fwd_triangle.h"
 #include "fwd_proj_data.h"
 #include <mne/base/log.h>
 #include <mne/io/fiff/fiff_stream.h>
@@ -94,7 +94,7 @@ double FwdSurface::sum_solids(const Eigen::Vector3f& from) const
 void FwdSurface::triangle_coords(const Eigen::Vector3f& r, int tri, float& x, float& y, float& z) const
 {
     double a, b, c, v1, v2, det;
-    const MNETriangle* this_tri;
+    const FwdTriangle* this_tri;
 
     this_tri = &tris[tri];
 
@@ -122,7 +122,7 @@ int FwdSurface::nearest_triangle_point(const Eigen::Vector3f& r, const FwdProjDa
     double a, b, c, v1, v2, det;
     double best, distance, dist0;
     const FwdProjData* pd = user;
-    const MNETriangle* this_tri;
+    const FwdTriangle* this_tri;
 
     this_tri = &tris[tri];
     Eigen::Vector3d rDiff = (r - this_tri->r1).cast<double>();
@@ -226,7 +226,7 @@ int FwdSurface::nearest_triangle_point(const Eigen::Vector3f& r, int tri, float&
 
 Eigen::Vector3f FwdSurface::project_to_triangle(int tri, float p, float q) const
 {
-    const MNETriangle* this_tri = &tris[tri];
+    const FwdTriangle* this_tri = &tris[tri];
 
     return Eigen::Vector3f(
         this_tri->r1 + p * this_tri->r12 + q * this_tri->r13);
@@ -315,7 +315,7 @@ void FwdSurface::decide_search_restriction(FwdProjData& p,
             }
         }
     } else {
-        const MNETriangle* this_tri = &tris[approx_best];
+        const FwdTriangle* this_tri = &tris[approx_best];
         diff_vec = this_tri->r1 - r;
         mindist = diff_vec.norm();
         minvert = this_tri->vert[0];

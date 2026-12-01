@@ -148,7 +148,7 @@
       "missing_tests": []
     },
     "fwd": {
-      "classes": 40,
+      "classes": 42,
       "tested": 7,
       "untested": [
         "ComputeFwdSettings",
@@ -164,6 +164,7 @@
         "FwdFieldMap",
         "FwdFilterThreadArg",
         "FwdHemisphere",
+        "FwdMorphMap",
         "FwdMshColorScaleDef",
         "FwdMshDisplaySurface",
         "FwdMshDisplaySurfaceSet",
@@ -181,6 +182,7 @@
         "FwdSurfaceOrVolume",
         "FwdSurfacePatch",
         "FwdThreadArg",
+        "FwdTriangle",
         "RegionData",
         "RegionDataOut",
         "fitUserRec"
@@ -325,14 +327,12 @@
       "missing_tests": []
     },
     "mne": {
-      "classes": 6,
+      "classes": 4,
       "tested": 0,
       "untested": [
         "MNEClusterInfo",
         "MNEMghTag",
         "MNEMghTagGroup",
-        "MNEMorphMap",
-        "MNETriangle",
         "MNEVolGeom"
       ],
       "missing_tests": []

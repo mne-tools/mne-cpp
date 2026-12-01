@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: BSD-3-Clause
  * Copyright (c) 2017-2026 MNE-CPP Authors
  *
- * @file     mne_morph_map.h
+ * @file     fwd_morph_map.h
  * @author   Lorenz Esch <lorenz.esch@tu-ilmenau.de>;
  *           Matti Hamalainen <msh@nmr.mgh.harvard.edu>;
  *           Christoph Dinh <christoph.dinh@mne-cpp.org>;
@@ -13,7 +13,7 @@
  * @date     April 2017
  * @brief    Sphere-registration morph map of one hemisphere: the sparse matrix taking vertex values from one subject to another.
  *
- * @ref mne::MNEMorphMap is the C++ counterpart of MNE-C's morph maps
+ * @ref mne::FwdMorphMap is the C++ counterpart of MNE-C's morph maps
  * (@c mne_morph_maps.c) and of @c mne.read_morph_map. Each vertex of the
  * destination @c sphere.reg is located on the source @c sphere.reg: the source
  * triangle it falls into gives three linear interpolation weights. Maps are
@@ -21,15 +21,15 @@
  * @c FIFFB_MNE_MORPH_MAP block per hemisphere and direction.
  */
 
-#ifndef MNEMORPHMAP_H
-#define MNEMORPHMAP_H
+#ifndef FWD_MORPH_MAP_H
+#define FWD_MORPH_MAP_H
 
 //=============================================================================================================
 // INCLUDES
 //=============================================================================================================
 
-#include "mne_global.h"
-#include "mne/io/fiff/fiff_sparse_matrix.h"
+#include "fwd_global.h"
+#include <mne/io/fiff/fiff_sparse_matrix.h>
 
 //=============================================================================================================
 // EIGEN INCLUDES
@@ -69,13 +69,13 @@ namespace mne
  *
  * @snippet ex_mne_api/main.cpp mne_morph_map_usage
  */
-class MNESHARED_EXPORT MNEMorphMap
+class FWDSHARED_EXPORT FwdMorphMap
 {
 public:
-    MNEMorphMap() = default;
-    MNEMorphMap(MNEMorphMap&&) = default;
-    MNEMorphMap& operator=(MNEMorphMap&&) = default;
-    ~MNEMorphMap() = default;
+    FwdMorphMap() = default;
+    FwdMorphMap(FwdMorphMap&&) = default;
+    FwdMorphMap& operator=(FwdMorphMap&&) = default;
+    ~FwdMorphMap() = default;
 
     //=========================================================================================================
     /**
@@ -83,7 +83,7 @@ public:
      *
      * @param[in] other   The map to copy.
      */
-    MNEMorphMap(const MNEMorphMap& other);
+    FwdMorphMap(const FwdMorphMap& other);
 
     //=========================================================================================================
     /**
@@ -100,7 +100,7 @@ public:
      *
      * @return The map (destination vertices x source vertices).
      */
-    static MNEMorphMap compute(const Eigen::MatrixX3f& fromRr, const Eigen::MatrixX3i& fromTris, const Eigen::MatrixX3f& toRr);
+    static FwdMorphMap compute(const Eigen::MatrixX3f& fromRr, const Eigen::MatrixX3i& fromTris, const Eigen::MatrixX3f& toRr);
 
     //=========================================================================================================
     /**
@@ -113,7 +113,7 @@ public:
      *
      * @return The map, or no value if the file has no such map.
      */
-    static std::optional<MNEMorphMap> read(const std::filesystem::path& path, const std::string& fromSubj, const std::string& toSubj, int hemi);
+    static std::optional<FwdMorphMap> read(const std::filesystem::path& path, const std::string& fromSubj, const std::string& toSubj, int hemi);
 
     //=========================================================================================================
     /**
@@ -124,7 +124,7 @@ public:
      *
      * @return True if the file was written.
      */
-    static bool write(const std::filesystem::path& path, const std::vector<const MNEMorphMap*>& maps);
+    static bool write(const std::filesystem::path& path, const std::vector<const FwdMorphMap*>& maps);
 
     //=========================================================================================================
     /**
@@ -147,4 +147,4 @@ public:
 //=============================================================================================================
 } // NAMESPACE mne_mne
 
-#endif // MNEMORPHMAP_H
+#endif // FWD_MORPH_MAP_H

@@ -23,7 +23,7 @@
 
 #include "fwd_patch_info.h"
 #include "fwd_source_space.h"
-#include <mne/mne/mne_triangle.h>
+#include "fwd_triangle.h"
 
 //=============================================================================================================
 // USED NAMESPACES

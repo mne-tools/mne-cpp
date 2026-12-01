@@ -34,7 +34,7 @@
 //#include "fwd_bem_model.h"
 #include "fwd_nearest.h"
 #include "fwd_filter_thread_arg.h"
-#include <mne/mne/mne_triangle.h>
+#include "fwd_triangle.h"
 #include "fwd_proj_data.h"
 #include <mne/mne/mne_vol_geom.h>
 #include <mne/mne/mne_mgh_tag_group.h>
@@ -116,7 +116,7 @@ FwdSurfaceOrVolume::~FwdSurfaceOrVolume()
 {
     // rr, nn, itris, use_itris are Eigen matrices — auto-cleanup
     // inuse, vertno are Eigen VectorXi — auto-cleanup
-    // tris, use_tris are std::vector<MNETriangle> — auto-cleanup
+    // tris, use_tris are std::vector<FwdTriangle> — auto-cleanup
     // neighbor_tri is std::vector<VectorXi> — auto-cleanup
     // nneighbor_tri is Eigen VectorXi — auto-cleanup
     // curv is Eigen VectorXf — auto-cleanup
@@ -167,7 +167,7 @@ void FwdSurfaceOrVolume::setNearestData(const Eigen::VectorXi& nearestIdx, const
 
 //=============================================================================================================
 
-double FwdSurfaceOrVolume::solid_angle(const Eigen::Vector3f& from, const MNETriangle& tri) /* ...to this triangle */
+double FwdSurfaceOrVolume::solid_angle(const Eigen::Vector3f& from, const FwdTriangle& tri) /* ...to this triangle */
 /*
      * Compute the solid angle according to van Oosterom's
      * formula
@@ -195,7 +195,7 @@ void FwdSurfaceOrVolume::add_triangle_data()
      */
 {
     int k;
-    MNETriangle* tri;
+    FwdTriangle* tri;
 
     if (type != MNE_SOURCE_SPACE_SURFACE)
         return;
@@ -310,7 +310,7 @@ int FwdSurfaceOrVolume::add_vertex_normals()
     int k, c, p;
     int* ii;
     float w, size;
-    MNETriangle* tri;
+    FwdTriangle* tri;
 
     if (type != MNE_SOURCE_SPACE_SURFACE)
         return OK;
@@ -355,7 +355,7 @@ int FwdSurfaceOrVolume::add_geometry_info(bool do_normals, bool check_too_many_n
     float w, size;
     int found;
     int nfix_distinct, nfix_no_neighbors, nfix_defect;
-    MNETriangle* tri;
+    FwdTriangle* tri;
 
     if (type == MNE_SOURCE_SPACE_VOLUME) {
         calculate_vertex_distances();
