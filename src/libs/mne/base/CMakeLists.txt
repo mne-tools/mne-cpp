@@ -21,8 +21,12 @@ if(ZLIB_FOUND)
     message(STATUS "mne_base: Using system ZLIB ${ZLIB_VERSION_STRING}")
 else()
     include(FetchContent)
+    # GitHub's release downloads fail now and then in CI (HTTP 618); CMake tries the URLs in order, and the hash
+    # pins the same tarball on each.
     FetchContent_Declare(mnecpp_zlib
         URL "https://github.com/madler/zlib/releases/download/v${MNE_CPP_ZLIB_VERSION}/zlib-${MNE_CPP_ZLIB_VERSION}.tar.gz"
+            "https://zlib.net/zlib-${MNE_CPP_ZLIB_VERSION}.tar.gz"
+            "https://zlib.net/fossils/zlib-${MNE_CPP_ZLIB_VERSION}.tar.gz"
         URL_HASH SHA256=${MNE_CPP_ZLIB_SHA256}
         DOWNLOAD_EXTRACT_TIMESTAMP TRUE
         # Populate only: zlib's own CMake project would add its shared library, tests and install rules.
