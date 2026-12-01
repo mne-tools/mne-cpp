@@ -108,6 +108,30 @@ would otherwise depend on FIFF.
 | `<mne/mne/mne_proj_item.h>`, `MNEProjItem` | `<mne/core/projection.h>`, `Projection`; `MNEProjOp::affect()` |
 | `FiffSparseMatrix(mat, coding)` | `FiffSparseMatrix(mat, storage)` |
 
+The MNE-C structures of the `mne` library move to the libraries that use them, and
+`mne_mne` is gone (`<mne/mne/...>`, `MNE-CPP::mne_mne`, `COMPONENTS mne`, T13.4), as
+MNE-Python has no `mne.mne`. Forward solutions, source spaces, BEM and surfaces,
+morph maps, the MNE-C display surfaces and the CTF compensation operators join
+`mne_fwd` with the `Fwd` prefix; the inverse operator, the measurement data and the
+operators of MNE-C's inverse tools (raw reader, covariance matrix, projection
+operator, derivations, events) join `mne_inv` with the `Inv` prefix; the `.lout`
+layouts move to `mne_channels` and the `.ave`/`.cov` description parser to `mne_io`.
+Numeric results and FIFF output are unchanged (`test_fiff_rwr`).
+
+| Before | Now |
+|---|---|
+| `mne_mne`, `MNE-CPP::mne_mne`, `COMPONENTS mne`, `<mne/mne/mne.h>` | removed; link `mne_fwd`, `mne_inv`, `mne_channels` or `mne_io` |
+| `<mne/mne/mne_forward_solution.h>`, `MNEForwardSolution`, `RegionData`, `RegionDataOut` | `<mne/fwd/fwd_solution.h>`, `FwdSolution`, `FwdRegionData`, `FwdRegionDataOut` |
+| `MNESourceSpaces`, `MNESourceSpace`, `MNEHemisphere`, `MNESurface`, `MNESurfaceOrVolume`, `MNENearest`, `MNEPatchInfo`, `MNEProjData`, `FilterThreadArg`, `MNETriangle`, `MNEMorphMap` | `FwdSourceSpaces`, `FwdSourceSpace`, `FwdHemisphere`, `FwdSurface`, `FwdSurfaceOrVolume`, `FwdNearest`, `FwdPatchInfo`, `FwdProjData`, `FwdFilterThreadArg`, `FwdTriangle`, `FwdMorphMap` |
+| `MNEBem`, `MNEBemSurface`, `MNEProjectToSurface`, `<mne/mne/mne_icp.h>` | `FwdBem`, `FwdBemSurface`, `FwdProjectToSurface`, `<mne/fwd/fwd_icp.h>` |
+| `MNEMsh*`, `MNESurfacePatch`, `MNENamedMatrix`, `MNECTFCompData`, `MNECTFCompDataSet`, `MNEMghTag`, `MNEMghTagGroup`, `MNEVolGeom`, `MNEClusterInfo` | `FwdMsh*`, `FwdSurfacePatch`, `FwdNamedMatrix`, `FwdCTFCompData`, `FwdCTFCompDataSet`, `FwdMghTag`, `FwdMghTagGroup`, `FwdVolGeom`, `FwdClusterInfo` |
+| `<mne/mne/mne_inverse_operator.h>`, `MNEInverseOperator`, `RegionMT`, `RegionMTOut` | `<mne/inv/inv_operator.h>`, `InvOperator`, `InvRegionMT`, `InvRegionMTOut` |
+| `MNEMeasData`, `MNEMeasDataSet`, `MNEMneData`, `MNECorticalMap` | `InvMeasData`, `InvMeasDataSet`, `InvMneData`, `InvCorticalMap` |
+| `MNERawData`, `MNERawInfo`, `MNERawBufDef`, `MNEChSelection`, `MNEDeriv`, `MNEDerivSet`, `MNEEvent`, `MNEEventList`, `MNEFilterDef` | `InvRawData`, `InvRawInfo`, `InvRawBufDef`, `InvChSelection`, `InvDeriv`, `InvDerivSet`, `InvEvent`, `InvEventList`, `InvFilterDef` |
+| `MNECovMatrix`, `MNEProjOp`, `MNENamedVector`, `MNESparseNamedMatrix`, `MNESssData` | `InvCovMatrix`, `InvProjOp`, `InvNamedVector`, `InvSparseNamedMatrix`, `InvSssData` |
+| `<mne/mne/mne_layout.h>`, `MNELayout`, `MNELayoutPort` | `<mne/channels/layout.h>`, `Layout`, `LayoutPort` |
+| `<mne/mne/mne_description_parser.h>`, `MNEDescriptionParser`, `<mne/mne/mne_process_description.h>` | `<mne/io/description_parser.h>`, `DescriptionParser`, `<mne/io/process_description.h>` |
+
 Visualization is one toolkit-free library with backends, the way MNE-Python
 has `mne.viz` and its backends:
 
