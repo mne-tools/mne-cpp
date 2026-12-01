@@ -21,7 +21,7 @@
     "example_eligible": 489,
     "example_exempt": 244,
     "eligible_backed_by_registry_example": 487,
-    "eligible_used_by_some_example": 413,
+    "eligible_used_by_some_example": 414,
     "examples_on_disk": 82,
     "examples_built": 82
   },
@@ -54,13 +54,13 @@
       "with_snippet": 8
     },
     "channels": {
-      "public": 14,
-      "registered": 14,
+      "public": 16,
+      "registered": 16,
       "with_test": 14,
-      "eligible": 14,
-      "eligible_with_registry_example": 14,
-      "eligible_used_by_example": 14,
-      "with_snippet": 14
+      "eligible": 16,
+      "eligible_with_registry_example": 16,
+      "eligible_used_by_example": 15,
+      "with_snippet": 16
     },
     "connectivity": {
       "public": 20,
@@ -99,31 +99,31 @@
       "with_snippet": 8
     },
     "fwd": {
-      "public": 13,
-      "registered": 13,
-      "with_test": 3,
-      "eligible": 9,
-      "eligible_with_registry_example": 9,
-      "eligible_used_by_example": 2,
-      "with_snippet": 10
+      "public": 46,
+      "registered": 46,
+      "with_test": 7,
+      "eligible": 25,
+      "eligible_with_registry_example": 25,
+      "eligible_used_by_example": 18,
+      "with_snippet": 28
     },
     "inv": {
-      "public": 55,
-      "registered": 55,
-      "with_test": 19,
-      "eligible": 46,
-      "eligible_with_registry_example": 46,
-      "eligible_used_by_example": 41,
-      "with_snippet": 53
+      "public": 76,
+      "registered": 76,
+      "with_test": 22,
+      "eligible": 64,
+      "eligible_with_registry_example": 64,
+      "eligible_used_by_example": 59,
+      "with_snippet": 73
     },
     "io": {
-      "public": 20,
-      "registered": 20,
+      "public": 25,
+      "registered": 25,
       "with_test": 8,
-      "eligible": 19,
-      "eligible_with_registry_example": 19,
-      "eligible_used_by_example": 19,
-      "with_snippet": 19
+      "eligible": 22,
+      "eligible_with_registry_example": 22,
+      "eligible_used_by_example": 20,
+      "with_snippet": 24
     },
     "lsl": {
       "public": 4,
@@ -160,15 +160,6 @@
       "eligible_with_registry_example": 22,
       "eligible_used_by_example": 14,
       "with_snippet": 22
-    },
-    "mne": {
-      "public": 61,
-      "registered": 61,
-      "with_test": 7,
-      "eligible": 39,
-      "eligible_with_registry_example": 39,
-      "eligible_used_by_example": 35,
-      "with_snippet": 45
     },
     "mri": {
       "public": 8,
@@ -1117,6 +1108,21 @@
       "library": "dsp"
     },
     {
+      "name": "performIcp",
+      "header": "fwd/fwd_icp.h",
+      "library": "fwd"
+    },
+    {
+      "name": "fitMatchedPoints",
+      "header": "fwd/fwd_icp.h",
+      "library": "fwd"
+    },
+    {
+      "name": "discard3DPointOutliers",
+      "header": "fwd/fwd_icp.h",
+      "library": "fwd"
+    },
+    {
       "name": "apply_inverse_epochs",
       "header": "inv/inv_convenience.h",
       "library": "inv"
@@ -1260,21 +1266,6 @@
       "name": "data_kind_from_string",
       "header": "mna/mna_types.h",
       "library": "mna"
-    },
-    {
-      "name": "performIcp",
-      "header": "mne/mne_icp.h",
-      "library": "mne"
-    },
-    {
-      "name": "fitMatchedPoints",
-      "header": "mne/mne_icp.h",
-      "library": "mne"
-    },
-    {
-      "name": "discard3DPointOutliers",
-      "header": "mne/mne_icp.h",
-      "library": "mne"
     },
     {
       "name": "parse_progress_line",
@@ -4128,6 +4119,50 @@
       ],
       "api_page": "doc/website/docs/api/channels/ieeg-surface-map.mdx",
       "python_equiv": "mne.stc_near_sensors",
+      "example_eligible": true,
+      "exempt_reason": null
+    },
+    {
+      "name": "Layout",
+      "header": "channels/layout.h",
+      "library": "channels",
+      "kind": "exported-class",
+      "exported": true,
+      "registered": true,
+      "registry_status": "documented",
+      "test": null,
+      "test_resolves": false,
+      "example": "ex_mne_api",
+      "example_state": "built",
+      "including_examples": [
+        "ex_mne_api"
+      ],
+      "snippets": [
+        "ex_mne_api/main.cpp#mne_layout_usage"
+      ],
+      "api_page": "doc/website/docs/api/channels/layout.mdx",
+      "python_equiv": null,
+      "example_eligible": true,
+      "exempt_reason": null
+    },
+    {
+      "name": "LayoutPort",
+      "header": "channels/layout_port.h",
+      "library": "channels",
+      "kind": "exported-class",
+      "exported": true,
+      "registered": true,
+      "registry_status": "documented",
+      "test": null,
+      "test_resolves": false,
+      "example": "ex_mne_api",
+      "example_state": "built",
+      "including_examples": [],
+      "snippets": [
+        "ex_mne_api/main.cpp#mne_layout_usage"
+      ],
+      "api_page": "doc/website/docs/api/channels/layout-port.mdx",
+      "python_equiv": null,
       "example_eligible": true,
       "exempt_reason": null
     },
@@ -7792,6 +7827,34 @@
       "exempt_reason": "name suffix 'Settings': Plain parameter record consumed by an algorithm class; shown inside that class's example."
     },
     {
+      "name": "FwdBem",
+      "header": "fwd/fwd_bem.h",
+      "library": "fwd",
+      "kind": "exported-class",
+      "exported": true,
+      "registered": true,
+      "registry_status": "done",
+      "test": "test_fwd_bem_data",
+      "test_resolves": true,
+      "example": "ex_mne_api",
+      "example_state": "built",
+      "including_examples": [
+        "ex_coreg",
+        "ex_disp_3D",
+        "ex_fwd_api",
+        "ex_interpolation",
+        "ex_mne_api",
+        "ex_read_bem"
+      ],
+      "snippets": [
+        "ex_mne_api/main.cpp#mne_bem_usage"
+      ],
+      "api_page": "doc/website/docs/api/fwd/fwd-bem.mdx",
+      "python_equiv": "mne.make_bem_model",
+      "example_eligible": true,
+      "exempt_reason": null
+    },
+    {
       "name": "FwdBemModel",
       "header": "fwd/fwd_bem_model.h",
       "library": "fwd",
@@ -7829,6 +7892,60 @@
         "ex_fwd_api/main.cpp#fwd_bem_model_usage"
       ],
       "api_page": "doc/website/docs/api/fwd/fwd-bem-solution.mdx",
+      "python_equiv": null,
+      "example_eligible": true,
+      "exempt_reason": null
+    },
+    {
+      "name": "FwdBemSurface",
+      "header": "fwd/fwd_bem_surface.h",
+      "library": "fwd",
+      "kind": "exported-class",
+      "exported": true,
+      "registered": true,
+      "registry_status": "documented",
+      "test": null,
+      "test_resolves": false,
+      "example": "ex_mne_api",
+      "example_state": "built",
+      "including_examples": [
+        "ex_coreg",
+        "ex_mne_api",
+        "ex_read_bem"
+      ],
+      "snippets": [
+        "ex_mne_api/main.cpp#mne_bem_usage"
+      ],
+      "api_page": "doc/website/docs/api/fwd/fwd-bem-surface.mdx",
+      "python_equiv": null,
+      "example_eligible": true,
+      "exempt_reason": null
+    },
+    {
+      "name": "FwdClusterInfo",
+      "header": "fwd/fwd_cluster_info.h",
+      "library": "fwd",
+      "kind": "exported-class",
+      "exported": true,
+      "registered": true,
+      "registry_status": "documented",
+      "test": null,
+      "test_resolves": false,
+      "example": "ex_inv_api",
+      "example_state": "built",
+      "including_examples": [
+        "ex_clustered_inverse_pwl_rap_music_raw",
+        "ex_clustered_inverse_rap_music_raw",
+        "ex_inv_api",
+        "ex_inverse_pwl_rap_music",
+        "ex_inverse_rap_music",
+        "ex_roi_clustered_inverse_pwl_rap_music",
+        "ex_st_clustered_inverse_pwl_rap_music"
+      ],
+      "snippets": [
+        "ex_inv_api/main.cpp#mne_cluster_info_usage"
+      ],
+      "api_page": "doc/website/docs/api/fwd/fwd-cluster-info.mdx",
       "python_equiv": null,
       "example_eligible": true,
       "exempt_reason": null
@@ -7895,6 +8012,52 @@
       "python_equiv": null,
       "example_eligible": false,
       "exempt_reason": "registry: CTF compensation wrapper that FwdBemModel builds for compensated coil sets during ComputeFwd; callers reach it through ComputeFwd."
+    },
+    {
+      "name": "FwdCTFCompData",
+      "header": "fwd/fwd_ctf_comp_data.h",
+      "library": "fwd",
+      "kind": "exported-class",
+      "exported": true,
+      "registered": true,
+      "registry_status": "documented",
+      "test": null,
+      "test_resolves": false,
+      "example": "ex_mne_api",
+      "example_state": "built",
+      "including_examples": [
+        "ex_mne_api"
+      ],
+      "snippets": [
+        "ex_mne_api/main.cpp#mne_ctf_comp_data_set_usage"
+      ],
+      "api_page": "doc/website/docs/api/fwd/fwd-ctf-comp-data.mdx",
+      "python_equiv": null,
+      "example_eligible": true,
+      "exempt_reason": null
+    },
+    {
+      "name": "FwdCTFCompDataSet",
+      "header": "fwd/fwd_ctf_comp_data_set.h",
+      "library": "fwd",
+      "kind": "exported-class",
+      "exported": true,
+      "registered": true,
+      "registry_status": "documented",
+      "test": null,
+      "test_resolves": false,
+      "example": "ex_mne_api",
+      "example_state": "built",
+      "including_examples": [
+        "ex_mne_api"
+      ],
+      "snippets": [
+        "ex_mne_api/main.cpp#mne_ctf_comp_data_set_usage"
+      ],
+      "api_page": "doc/website/docs/api/fwd/fwd-ctf-comp-data-set.mdx",
+      "python_equiv": null,
+      "example_eligible": true,
+      "exempt_reason": null
     },
     {
       "name": "FwdEegSphereLayer",
@@ -8002,6 +8165,645 @@
       "exempt_reason": null
     },
     {
+      "name": "FwdFilterThreadArg",
+      "header": "fwd/fwd_filter_thread_arg.h",
+      "library": "fwd",
+      "kind": "exported-class",
+      "exported": true,
+      "registered": true,
+      "registry_status": "documented",
+      "test": null,
+      "test_resolves": false,
+      "example": null,
+      "example_state": "none",
+      "including_examples": [],
+      "snippets": [],
+      "api_page": "doc/website/docs/api/fwd/fwd-filter-thread-arg.mdx",
+      "python_equiv": null,
+      "example_eligible": false,
+      "exempt_reason": "registry: Per-thread work item of the parallel source-space filter inside FwdSourceSpace::filter_source_space; built and consumed only there, never by callers."
+    },
+    {
+      "name": "FwdHemisphere",
+      "header": "fwd/fwd_hemisphere.h",
+      "library": "fwd",
+      "kind": "exported-class",
+      "exported": true,
+      "registered": true,
+      "registry_status": "documented",
+      "test": null,
+      "test_resolves": false,
+      "example": "ex_mne_api",
+      "example_state": "built",
+      "including_examples": [
+        "ex_clustered_inverse_mne_raw",
+        "ex_clustered_inverse_pwl_rap_music_raw",
+        "ex_clustered_inverse_rap_music_raw",
+        "ex_compute_forward",
+        "ex_inv_api",
+        "ex_inverse_mne_raw",
+        "ex_inverse_pwl_rap_music",
+        "ex_inverse_rap_music",
+        "ex_mne_api",
+        "ex_roi_clustered_inverse_pwl_rap_music",
+        "ex_st_clustered_inverse_pwl_rap_music"
+      ],
+      "snippets": [
+        "ex_mne_api/main.cpp#mne_source_spaces_usage"
+      ],
+      "api_page": "doc/website/docs/api/fwd/fwd-hemisphere.mdx",
+      "python_equiv": null,
+      "example_eligible": true,
+      "exempt_reason": null
+    },
+    {
+      "name": "MneICP",
+      "header": "fwd/fwd_icp.h",
+      "library": "fwd",
+      "kind": "function-module",
+      "exported": false,
+      "registered": true,
+      "registry_status": "done",
+      "test": "test_coregistration",
+      "test_resolves": true,
+      "example": "ex_mne_api",
+      "example_state": "built",
+      "including_examples": [
+        "ex_coreg",
+        "ex_mne_api"
+      ],
+      "snippets": [
+        "ex_mne_api/main.cpp#mne_icp_usage"
+      ],
+      "api_page": "doc/website/docs/api/fwd/mne-icp.mdx",
+      "python_equiv": "mne.coreg.Coregistration",
+      "example_eligible": true,
+      "exempt_reason": null
+    },
+    {
+      "name": "FwdMghTag",
+      "header": "fwd/fwd_mgh_tag.h",
+      "library": "fwd",
+      "kind": "header-only",
+      "exported": false,
+      "registered": true,
+      "registry_status": "documented",
+      "test": null,
+      "test_resolves": false,
+      "example": null,
+      "example_state": "none",
+      "including_examples": [],
+      "snippets": [],
+      "api_page": "doc/website/docs/api/fwd/fwd-mgh-tag.mdx",
+      "python_equiv": null,
+      "example_eligible": false,
+      "exempt_reason": "registry: Raw FreeSurfer MGH tag record kept by the surface reader inside FwdSourceSpace; never constructed by callers."
+    },
+    {
+      "name": "FwdMghTagGroup",
+      "header": "fwd/fwd_mgh_tag_group.h",
+      "library": "fwd",
+      "kind": "exported-class",
+      "exported": true,
+      "registered": true,
+      "registry_status": "documented",
+      "test": null,
+      "test_resolves": false,
+      "example": null,
+      "example_state": "none",
+      "including_examples": [],
+      "snippets": [],
+      "api_page": "doc/website/docs/api/fwd/fwd-mgh-tag-group.mdx",
+      "python_equiv": null,
+      "example_eligible": false,
+      "exempt_reason": "registry: Container of FwdMghTag records filled by the surface reader inside FwdSourceSpace; never constructed by callers."
+    },
+    {
+      "name": "FwdMorphMap",
+      "header": "fwd/fwd_morph_map.h",
+      "library": "fwd",
+      "kind": "exported-class",
+      "exported": true,
+      "registered": true,
+      "registry_status": "documented",
+      "test": null,
+      "test_resolves": false,
+      "example": "ex_mne_api",
+      "example_state": "built",
+      "including_examples": [
+        "ex_mne_api"
+      ],
+      "snippets": [
+        "ex_mne_api/main.cpp#mne_morph_map_usage"
+      ],
+      "api_page": "doc/website/docs/api/fwd/fwd-morph-map.mdx",
+      "python_equiv": null,
+      "example_eligible": true,
+      "exempt_reason": null
+    },
+    {
+      "name": "FwdMshColorScaleDef",
+      "header": "fwd/fwd_msh_color_scale_def.h",
+      "library": "fwd",
+      "kind": "exported-class",
+      "exported": true,
+      "registered": true,
+      "registry_status": "documented",
+      "test": null,
+      "test_resolves": false,
+      "example": null,
+      "example_state": "none",
+      "including_examples": [],
+      "snippets": [],
+      "api_page": "doc/website/docs/api/fwd/fwd-msh-color-scale-def.mdx",
+      "python_equiv": null,
+      "example_eligible": false,
+      "exempt_reason": "registry: Colour-scale setting of the legacy MNE-C mesh viewer held by FwdMshDisplaySurface; UI state with no computation to demonstrate."
+    },
+    {
+      "name": "FwdMshDisplaySurface",
+      "header": "fwd/fwd_msh_display_surface.h",
+      "library": "fwd",
+      "kind": "exported-class",
+      "exported": true,
+      "registered": true,
+      "registry_status": "documented",
+      "test": null,
+      "test_resolves": false,
+      "example": "ex_mne_api",
+      "example_state": "built",
+      "including_examples": [
+        "ex_mne_api"
+      ],
+      "snippets": [
+        "ex_mne_api/main.cpp#mne_surface_usage"
+      ],
+      "api_page": "doc/website/docs/api/fwd/fwd-msh-display-surface.mdx",
+      "python_equiv": null,
+      "example_eligible": true,
+      "exempt_reason": null
+    },
+    {
+      "name": "FwdMshDisplaySurfaceSet",
+      "header": "fwd/fwd_msh_display_surface_set.h",
+      "library": "fwd",
+      "kind": "exported-class",
+      "exported": true,
+      "registered": true,
+      "registry_status": "documented",
+      "test": null,
+      "test_resolves": false,
+      "example": "ex_mne_api",
+      "example_state": "built",
+      "including_examples": [
+        "ex_fiff_sniffer",
+        "ex_mne_api"
+      ],
+      "snippets": [
+        "ex_mne_api/main.cpp#mne_surface_usage"
+      ],
+      "api_page": "doc/website/docs/api/fwd/fwd-msh-display-surface-set.mdx",
+      "python_equiv": null,
+      "example_eligible": true,
+      "exempt_reason": null
+    },
+    {
+      "name": "FwdMshEyes",
+      "header": "fwd/fwd_msh_eyes.h",
+      "library": "fwd",
+      "kind": "exported-class",
+      "exported": true,
+      "registered": true,
+      "registry_status": "documented",
+      "test": null,
+      "test_resolves": false,
+      "example": null,
+      "example_state": "none",
+      "including_examples": [],
+      "snippets": [],
+      "api_page": "doc/website/docs/api/fwd/fwd-msh-eyes.mdx",
+      "python_equiv": null,
+      "example_eligible": false,
+      "exempt_reason": "registry: Camera state of the legacy MNE-C mesh viewer held by FwdMshDisplaySurfaceSet; UI state with no computation to demonstrate."
+    },
+    {
+      "name": "FwdMshLight",
+      "header": "fwd/fwd_msh_light.h",
+      "library": "fwd",
+      "kind": "exported-class",
+      "exported": true,
+      "registered": true,
+      "registry_status": "documented",
+      "test": null,
+      "test_resolves": false,
+      "example": null,
+      "example_state": "none",
+      "including_examples": [],
+      "snippets": [],
+      "api_page": "doc/website/docs/api/fwd/fwd-msh-light.mdx",
+      "python_equiv": null,
+      "example_eligible": false,
+      "exempt_reason": "registry: Light of the legacy MNE-C mesh viewer held by FwdMshDisplaySurfaceSet; UI state with no computation to demonstrate."
+    },
+    {
+      "name": "FwdMshLightSet",
+      "header": "fwd/fwd_msh_light_set.h",
+      "library": "fwd",
+      "kind": "exported-class",
+      "exported": true,
+      "registered": true,
+      "registry_status": "documented",
+      "test": null,
+      "test_resolves": false,
+      "example": null,
+      "example_state": "none",
+      "including_examples": [],
+      "snippets": [],
+      "api_page": "doc/website/docs/api/fwd/fwd-msh-light-set.mdx",
+      "python_equiv": null,
+      "example_eligible": false,
+      "exempt_reason": "registry: Lighting rig of the legacy MNE-C mesh viewer held by FwdMshDisplaySurfaceSet; UI state with no computation to demonstrate."
+    },
+    {
+      "name": "FwdMshPicked",
+      "header": "fwd/fwd_msh_picked.h",
+      "library": "fwd",
+      "kind": "exported-class",
+      "exported": true,
+      "registered": true,
+      "registry_status": "documented",
+      "test": null,
+      "test_resolves": false,
+      "example": null,
+      "example_state": "none",
+      "including_examples": [],
+      "snippets": [],
+      "api_page": "doc/website/docs/api/fwd/fwd-msh-picked.mdx",
+      "python_equiv": null,
+      "example_eligible": false,
+      "exempt_reason": "registry: Pick record of the legacy MNE-C mesh viewer held by FwdMshDisplaySurfaceSet; UI state with no computation to demonstrate."
+    },
+    {
+      "name": "FwdNamedMatrix",
+      "header": "fwd/fwd_named_matrix.h",
+      "library": "fwd",
+      "kind": "exported-class",
+      "exported": true,
+      "registered": true,
+      "registry_status": "documented",
+      "test": null,
+      "test_resolves": false,
+      "example": "ex_mne_api",
+      "example_state": "built",
+      "including_examples": [
+        "ex_mne_api"
+      ],
+      "snippets": [
+        "ex_mne_api/main.cpp#mne_ctf_comp_data_set_usage"
+      ],
+      "api_page": "doc/website/docs/api/fwd/fwd-named-matrix.mdx",
+      "python_equiv": null,
+      "example_eligible": true,
+      "exempt_reason": null
+    },
+    {
+      "name": "FwdNearest",
+      "header": "fwd/fwd_nearest.h",
+      "library": "fwd",
+      "kind": "exported-class",
+      "exported": true,
+      "registered": true,
+      "registry_status": "documented",
+      "test": null,
+      "test_resolves": false,
+      "example": null,
+      "example_state": "none",
+      "including_examples": [],
+      "snippets": [],
+      "api_page": "doc/website/docs/api/fwd/fwd-nearest.mdx",
+      "python_equiv": null,
+      "example_eligible": false,
+      "exempt_reason": "registry: Per-vertex nearest-source record stored in FwdSurfaceOrVolume::nearest; filled while reading a source space."
+    },
+    {
+      "name": "FwdPatchInfo",
+      "header": "fwd/fwd_patch_info.h",
+      "library": "fwd",
+      "kind": "exported-class",
+      "exported": true,
+      "registered": true,
+      "registry_status": "documented",
+      "test": null,
+      "test_resolves": false,
+      "example": null,
+      "example_state": "none",
+      "including_examples": [
+        "ex_mne_api"
+      ],
+      "snippets": [],
+      "api_page": "doc/website/docs/api/fwd/fwd-patch-info.mdx",
+      "python_equiv": null,
+      "example_eligible": false,
+      "exempt_reason": "registry: Patch statistics computed while reading a source space with patches; reached through FwdHemisphere::pinfo."
+    },
+    {
+      "name": "FwdProjData",
+      "header": "fwd/fwd_proj_data.h",
+      "library": "fwd",
+      "kind": "exported-class",
+      "exported": true,
+      "registered": true,
+      "registry_status": "documented",
+      "test": null,
+      "test_resolves": false,
+      "example": null,
+      "example_state": "none",
+      "including_examples": [
+        "ex_mne_api"
+      ],
+      "snippets": [],
+      "api_page": "doc/website/docs/api/fwd/fwd-proj-data.mdx",
+      "python_equiv": null,
+      "example_eligible": false,
+      "exempt_reason": "registry: Search-acceleration record (triangle activity mask) internal to FwdSurface::project_to_surface; callers use FwdProjectToSurface."
+    },
+    {
+      "name": "FwdProjectToSurface",
+      "header": "fwd/fwd_project_to_surface.h",
+      "library": "fwd",
+      "kind": "exported-class",
+      "exported": true,
+      "registered": true,
+      "registry_status": "documented",
+      "test": null,
+      "test_resolves": false,
+      "example": "ex_mne_api",
+      "example_state": "built",
+      "including_examples": [
+        "ex_coreg",
+        "ex_mne_api",
+        "ex_read_bem"
+      ],
+      "snippets": [
+        "ex_mne_api/main.cpp#mne_project_to_surface_usage"
+      ],
+      "api_page": "doc/website/docs/api/fwd/fwd-project-to-surface.mdx",
+      "python_equiv": null,
+      "example_eligible": true,
+      "exempt_reason": null
+    },
+    {
+      "name": "FwdRegionData",
+      "header": "fwd/fwd_solution.h",
+      "library": "fwd",
+      "kind": "header-only",
+      "exported": false,
+      "registered": true,
+      "registry_status": "documented",
+      "test": null,
+      "test_resolves": false,
+      "example": null,
+      "example_state": "none",
+      "including_examples": [
+        "ex_clustered_inverse_mne_raw",
+        "ex_clustered_inverse_pwl_rap_music_raw",
+        "ex_clustered_inverse_rap_music_raw",
+        "ex_compute_forward",
+        "ex_connectivity",
+        "ex_connectivity_comparison",
+        "ex_dsp_rt",
+        "ex_fwd_api",
+        "ex_histogram",
+        "ex_inv_api",
+        "ex_inv_beamformer",
+        "ex_inverse_cmne",
+        "ex_inverse_mne_raw",
+        "ex_inverse_pwl_rap_music",
+        "ex_inverse_rap_music",
+        "ex_read_fwd",
+        "ex_read_fwd_disp_3D",
+        "ex_roi_clustered_inverse_pwl_rap_music",
+        "ex_st_clustered_inverse_pwl_rap_music"
+      ],
+      "snippets": [
+        "ex_inv_api/main.cpp#inv_minimum_norm_usage"
+      ],
+      "api_page": "doc/website/docs/api/fwd/fwd-region-data.mdx",
+      "python_equiv": null,
+      "example_eligible": false,
+      "exempt_reason": "registry: Per-region work item of the parallel clustering in FwdSolution::cluster_forward_solution; built and consumed only there."
+    },
+    {
+      "name": "FwdRegionDataOut",
+      "header": "fwd/fwd_solution.h",
+      "library": "fwd",
+      "kind": "header-only",
+      "exported": false,
+      "registered": true,
+      "registry_status": "documented",
+      "test": null,
+      "test_resolves": false,
+      "example": null,
+      "example_state": "none",
+      "including_examples": [
+        "ex_clustered_inverse_mne_raw",
+        "ex_clustered_inverse_pwl_rap_music_raw",
+        "ex_clustered_inverse_rap_music_raw",
+        "ex_compute_forward",
+        "ex_connectivity",
+        "ex_connectivity_comparison",
+        "ex_dsp_rt",
+        "ex_fwd_api",
+        "ex_histogram",
+        "ex_inv_api",
+        "ex_inv_beamformer",
+        "ex_inverse_cmne",
+        "ex_inverse_mne_raw",
+        "ex_inverse_pwl_rap_music",
+        "ex_inverse_rap_music",
+        "ex_read_fwd",
+        "ex_read_fwd_disp_3D",
+        "ex_roi_clustered_inverse_pwl_rap_music",
+        "ex_st_clustered_inverse_pwl_rap_music"
+      ],
+      "snippets": [
+        "ex_inv_api/main.cpp#inv_minimum_norm_usage"
+      ],
+      "api_page": "doc/website/docs/api/fwd/fwd-region-data-out.mdx",
+      "python_equiv": null,
+      "example_eligible": false,
+      "exempt_reason": "registry: Per-region result of the parallel clustering in FwdSolution::cluster_forward_solution; consumed only there."
+    },
+    {
+      "name": "FwdSolution",
+      "header": "fwd/fwd_solution.h",
+      "library": "fwd",
+      "kind": "exported-class",
+      "exported": true,
+      "registered": true,
+      "registry_status": "done",
+      "test": "test_mne_forward_ops",
+      "test_resolves": true,
+      "example": "ex_inv_api",
+      "example_state": "built",
+      "including_examples": [
+        "ex_clustered_inverse_mne_raw",
+        "ex_clustered_inverse_pwl_rap_music_raw",
+        "ex_clustered_inverse_rap_music_raw",
+        "ex_compute_forward",
+        "ex_connectivity",
+        "ex_connectivity_comparison",
+        "ex_dsp_rt",
+        "ex_fwd_api",
+        "ex_histogram",
+        "ex_inv_api",
+        "ex_inv_beamformer",
+        "ex_inverse_cmne",
+        "ex_inverse_mne_raw",
+        "ex_inverse_pwl_rap_music",
+        "ex_inverse_rap_music",
+        "ex_read_fwd",
+        "ex_read_fwd_disp_3D",
+        "ex_roi_clustered_inverse_pwl_rap_music",
+        "ex_st_clustered_inverse_pwl_rap_music"
+      ],
+      "snippets": [
+        "ex_inv_api/main.cpp#inv_minimum_norm_usage"
+      ],
+      "api_page": "doc/website/docs/api/fwd/fwd-solution.mdx",
+      "python_equiv": "mne.Forward",
+      "example_eligible": true,
+      "exempt_reason": null
+    },
+    {
+      "name": "FwdSourceSpace",
+      "header": "fwd/fwd_source_space.h",
+      "library": "fwd",
+      "kind": "exported-class",
+      "exported": true,
+      "registered": true,
+      "registry_status": "done",
+      "test": "test_mne_source_data",
+      "test_resolves": true,
+      "example": "ex_mne_api",
+      "example_state": "built",
+      "including_examples": [
+        "ex_clustered_inverse_mne_raw",
+        "ex_clustered_inverse_pwl_rap_music_raw",
+        "ex_clustered_inverse_rap_music_raw",
+        "ex_compute_forward",
+        "ex_inverse_mne_raw",
+        "ex_inverse_pwl_rap_music",
+        "ex_inverse_rap_music",
+        "ex_mne_api",
+        "ex_roi_clustered_inverse_pwl_rap_music",
+        "ex_st_clustered_inverse_pwl_rap_music"
+      ],
+      "snippets": [
+        "ex_mne_api/main.cpp#mne_source_space_load_surface",
+        "ex_mne_api/main.cpp#mne_source_space_filter"
+      ],
+      "api_page": "doc/website/docs/api/fwd/fwd-source-space.mdx",
+      "python_equiv": "mne.SourceSpaces",
+      "example_eligible": true,
+      "exempt_reason": null
+    },
+    {
+      "name": "FwdSourceSpaces",
+      "header": "fwd/fwd_source_spaces.h",
+      "library": "fwd",
+      "kind": "exported-class",
+      "exported": true,
+      "registered": true,
+      "registry_status": "documented",
+      "test": null,
+      "test_resolves": false,
+      "example": "ex_mne_api",
+      "example_state": "built",
+      "including_examples": [
+        "ex_clustered_inverse_mne_raw",
+        "ex_clustered_inverse_pwl_rap_music_raw",
+        "ex_clustered_inverse_rap_music_raw",
+        "ex_inverse_mne_raw",
+        "ex_inverse_pwl_rap_music",
+        "ex_inverse_rap_music",
+        "ex_mne_api",
+        "ex_roi_clustered_inverse_pwl_rap_music",
+        "ex_st_clustered_inverse_pwl_rap_music"
+      ],
+      "snippets": [
+        "ex_mne_api/main.cpp#mne_source_spaces_usage"
+      ],
+      "api_page": "doc/website/docs/api/fwd/fwd-source-spaces.mdx",
+      "python_equiv": null,
+      "example_eligible": true,
+      "exempt_reason": null
+    },
+    {
+      "name": "FwdSurface",
+      "header": "fwd/fwd_surface.h",
+      "library": "fwd",
+      "kind": "exported-class",
+      "exported": true,
+      "registered": true,
+      "registry_status": "documented",
+      "test": null,
+      "test_resolves": false,
+      "example": "ex_mne_api",
+      "example_state": "built",
+      "including_examples": [
+        "ex_mne_api"
+      ],
+      "snippets": [
+        "ex_mne_api/main.cpp#mne_surface_usage"
+      ],
+      "api_page": "doc/website/docs/api/fwd/fwd-surface.mdx",
+      "python_equiv": null,
+      "example_eligible": true,
+      "exempt_reason": null
+    },
+    {
+      "name": "FwdSurfaceOrVolume",
+      "header": "fwd/fwd_surface_or_volume.h",
+      "library": "fwd",
+      "kind": "exported-class",
+      "exported": true,
+      "registered": true,
+      "registry_status": "documented",
+      "test": null,
+      "test_resolves": false,
+      "example": null,
+      "example_state": "none",
+      "including_examples": [
+        "ex_fiff_sniffer",
+        "ex_mne_api"
+      ],
+      "snippets": [],
+      "api_page": "doc/website/docs/api/fwd/fwd-surface-or-volume.mdx",
+      "python_equiv": null,
+      "example_eligible": false,
+      "exempt_reason": "registry: Common base of FwdSurface, FwdSourceSpace and FwdBemSurface; used through those."
+    },
+    {
+      "name": "FwdSurfacePatch",
+      "header": "fwd/fwd_surface_patch.h",
+      "library": "fwd",
+      "kind": "exported-class",
+      "exported": true,
+      "registered": true,
+      "registry_status": "documented",
+      "test": null,
+      "test_resolves": false,
+      "example": null,
+      "example_state": "none",
+      "including_examples": [],
+      "snippets": [],
+      "api_page": "doc/website/docs/api/fwd/fwd-surface-patch.mdx",
+      "python_equiv": null,
+      "example_eligible": false,
+      "exempt_reason": "registry: Flat display patch of the legacy MNE-C mesh viewer held by FwdMshDisplaySurfaceSet; UI state with no computation to demonstrate."
+    },
+    {
       "name": "FwdThreadArg",
       "header": "fwd/fwd_thread_arg.h",
       "library": "fwd",
@@ -8019,6 +8821,46 @@
       "python_equiv": null,
       "example_eligible": false,
       "exempt_reason": "registry: Per-thread work item of the parallel dipole loop inside ComputeFwd; built and consumed only by FwdBemModel, never by callers."
+    },
+    {
+      "name": "FwdTriangle",
+      "header": "fwd/fwd_triangle.h",
+      "library": "fwd",
+      "kind": "exported-class",
+      "exported": true,
+      "registered": true,
+      "registry_status": "documented",
+      "test": null,
+      "test_resolves": false,
+      "example": null,
+      "example_state": "none",
+      "including_examples": [],
+      "snippets": [],
+      "api_page": "doc/website/docs/api/fwd/fwd-triangle.mdx",
+      "python_equiv": null,
+      "example_eligible": false,
+      "exempt_reason": "registry: Per-triangle cache (centroid, area, normal) filled by FwdSurfaceOrVolume::add_triangle_data; read through FwdBemSurface/FwdSourceSpaces."
+    },
+    {
+      "name": "FwdVolGeom",
+      "header": "fwd/fwd_vol_geom.h",
+      "library": "fwd",
+      "kind": "exported-class",
+      "exported": true,
+      "registered": true,
+      "registry_status": "documented",
+      "test": null,
+      "test_resolves": false,
+      "example": null,
+      "example_state": "none",
+      "including_examples": [
+        "ex_mne_api"
+      ],
+      "snippets": [],
+      "api_page": "doc/website/docs/api/fwd/fwd-vol-geom.mdx",
+      "python_equiv": null,
+      "example_eligible": false,
+      "exempt_reason": "registry: FreeSurfer volume geometry header decoded from MGH tags by the surface reader; a field of FwdSurfaceOrVolume, not built by callers."
     },
     {
       "name": "InvBeamformer",
@@ -8583,6 +9425,29 @@
       "exempt_reason": null
     },
     {
+      "name": "InvChSelection",
+      "header": "inv/inv_ch_selection.h",
+      "library": "inv",
+      "kind": "exported-class",
+      "exported": true,
+      "registered": true,
+      "registry_status": "documented",
+      "test": null,
+      "test_resolves": false,
+      "example": "ex_mne_api",
+      "example_state": "built",
+      "including_examples": [
+        "ex_mne_api"
+      ],
+      "snippets": [
+        "ex_mne_api/main.cpp#mne_raw_data_usage"
+      ],
+      "api_page": "doc/website/docs/api/inv/inv-ch-selection.mdx",
+      "python_equiv": null,
+      "example_eligible": true,
+      "exempt_reason": null
+    },
+    {
       "name": "InvConnectivity",
       "header": "inv/inv_connectivity.h",
       "library": "inv",
@@ -8627,6 +9492,172 @@
       "exempt_reason": null
     },
     {
+      "name": "InvCorticalMap",
+      "header": "inv/inv_cortical_map.h",
+      "library": "inv",
+      "kind": "exported-class",
+      "exported": true,
+      "registered": true,
+      "registry_status": "documented",
+      "test": null,
+      "test_resolves": false,
+      "example": "ex_inv_api",
+      "example_state": "built",
+      "including_examples": [
+        "ex_clustered_inverse_mne_raw",
+        "ex_connectivity",
+        "ex_connectivity_comparison",
+        "ex_histogram",
+        "ex_inv_api",
+        "ex_inverse_mne_raw"
+      ],
+      "snippets": [
+        "ex_inv_api/main.cpp#mne_cortical_map_usage"
+      ],
+      "api_page": "doc/website/docs/api/inv/inv-cortical-map.mdx",
+      "python_equiv": null,
+      "example_eligible": true,
+      "exempt_reason": null
+    },
+    {
+      "name": "InvCovMatrix",
+      "header": "inv/inv_cov_matrix.h",
+      "library": "inv",
+      "kind": "exported-class",
+      "exported": true,
+      "registered": true,
+      "registry_status": "documented",
+      "test": null,
+      "test_resolves": false,
+      "example": "ex_mne_api",
+      "example_state": "built",
+      "including_examples": [
+        "ex_mne_api"
+      ],
+      "snippets": [
+        "ex_mne_api/main.cpp#mne_cov_matrix_usage"
+      ],
+      "api_page": "doc/website/docs/api/inv/inv-cov-matrix.mdx",
+      "python_equiv": null,
+      "example_eligible": true,
+      "exempt_reason": null
+    },
+    {
+      "name": "InvDeriv",
+      "header": "inv/inv_deriv.h",
+      "library": "inv",
+      "kind": "exported-class",
+      "exported": true,
+      "registered": true,
+      "registry_status": "documented",
+      "test": null,
+      "test_resolves": false,
+      "example": "ex_mne_api",
+      "example_state": "built",
+      "including_examples": [
+        "ex_mne_api"
+      ],
+      "snippets": [
+        "ex_mne_api/main.cpp#mne_deriv_set_usage"
+      ],
+      "api_page": "doc/website/docs/api/inv/inv-deriv.mdx",
+      "python_equiv": null,
+      "example_eligible": true,
+      "exempt_reason": null
+    },
+    {
+      "name": "InvDerivSet",
+      "header": "inv/inv_deriv_set.h",
+      "library": "inv",
+      "kind": "exported-class",
+      "exported": true,
+      "registered": true,
+      "registry_status": "documented",
+      "test": null,
+      "test_resolves": false,
+      "example": "ex_mne_api",
+      "example_state": "built",
+      "including_examples": [
+        "ex_mne_api"
+      ],
+      "snippets": [
+        "ex_mne_api/main.cpp#mne_deriv_set_usage"
+      ],
+      "api_page": "doc/website/docs/api/inv/inv-deriv-set.mdx",
+      "python_equiv": null,
+      "example_eligible": true,
+      "exempt_reason": null
+    },
+    {
+      "name": "InvEvent",
+      "header": "inv/inv_event.h",
+      "library": "inv",
+      "kind": "exported-class",
+      "exported": true,
+      "registered": true,
+      "registry_status": "documented",
+      "test": null,
+      "test_resolves": false,
+      "example": "ex_mne_api",
+      "example_state": "built",
+      "including_examples": [
+        "ex_mne_api"
+      ],
+      "snippets": [
+        "ex_mne_api/main.cpp#mne_event_list_usage"
+      ],
+      "api_page": "doc/website/docs/api/inv/inv-event.mdx",
+      "python_equiv": null,
+      "example_eligible": true,
+      "exempt_reason": null
+    },
+    {
+      "name": "InvEventList",
+      "header": "inv/inv_event_list.h",
+      "library": "inv",
+      "kind": "exported-class",
+      "exported": true,
+      "registered": true,
+      "registry_status": "documented",
+      "test": null,
+      "test_resolves": false,
+      "example": "ex_mne_api",
+      "example_state": "built",
+      "including_examples": [
+        "ex_mne_api"
+      ],
+      "snippets": [
+        "ex_mne_api/main.cpp#mne_event_list_usage"
+      ],
+      "api_page": "doc/website/docs/api/inv/inv-event-list.mdx",
+      "python_equiv": null,
+      "example_eligible": true,
+      "exempt_reason": null
+    },
+    {
+      "name": "InvFilterDef",
+      "header": "inv/inv_filter_def.h",
+      "library": "inv",
+      "kind": "exported-class",
+      "exported": true,
+      "registered": true,
+      "registry_status": "documented",
+      "test": null,
+      "test_resolves": false,
+      "example": "ex_mne_api",
+      "example_state": "built",
+      "including_examples": [
+        "ex_mne_api"
+      ],
+      "snippets": [
+        "ex_mne_api/main.cpp#mne_raw_data_usage"
+      ],
+      "api_page": "doc/website/docs/api/inv/inv-filter-def.mdx",
+      "python_equiv": null,
+      "example_eligible": true,
+      "exempt_reason": null
+    },
+    {
       "name": "InvFocalDipole",
       "header": "inv/inv_focal_dipole.h",
       "library": "inv",
@@ -8667,6 +9698,283 @@
       ],
       "api_page": "doc/website/docs/api/inv/inv-label-time-course.mdx",
       "python_equiv": "mne.extract_label_time_course",
+      "example_eligible": true,
+      "exempt_reason": null
+    },
+    {
+      "name": "InvMeasData",
+      "header": "inv/inv_meas_data.h",
+      "library": "inv",
+      "kind": "exported-class",
+      "exported": true,
+      "registered": true,
+      "registry_status": "documented",
+      "test": null,
+      "test_resolves": false,
+      "example": "ex_mne_api",
+      "example_state": "built",
+      "including_examples": [
+        "ex_mne_api"
+      ],
+      "snippets": [
+        "ex_mne_api/main.cpp#mne_meas_data_usage"
+      ],
+      "api_page": "doc/website/docs/api/inv/inv-meas-data.mdx",
+      "python_equiv": null,
+      "example_eligible": true,
+      "exempt_reason": null
+    },
+    {
+      "name": "InvMeasDataSet",
+      "header": "inv/inv_meas_data_set.h",
+      "library": "inv",
+      "kind": "exported-class",
+      "exported": true,
+      "registered": true,
+      "registry_status": "documented",
+      "test": null,
+      "test_resolves": false,
+      "example": "ex_mne_api",
+      "example_state": "built",
+      "including_examples": [
+        "ex_mne_api"
+      ],
+      "snippets": [
+        "ex_mne_api/main.cpp#mne_meas_data_usage"
+      ],
+      "api_page": "doc/website/docs/api/inv/inv-meas-data-set.mdx",
+      "python_equiv": null,
+      "example_eligible": true,
+      "exempt_reason": null
+    },
+    {
+      "name": "InvMneData",
+      "header": "inv/inv_mne_data.h",
+      "library": "inv",
+      "kind": "exported-class",
+      "exported": true,
+      "registered": true,
+      "registry_status": "documented",
+      "test": "test_inv_eloreta_python",
+      "test_resolves": true,
+      "example": "ex_inv_api",
+      "example_state": "built",
+      "including_examples": [
+        "ex_clustered_inverse_mne_raw",
+        "ex_connectivity",
+        "ex_connectivity_comparison",
+        "ex_histogram",
+        "ex_inverse_mne_raw"
+      ],
+      "snippets": [
+        "ex_inv_api/main.cpp#inv_mne_data_usage"
+      ],
+      "api_page": "doc/website/docs/api/inv/inv-mne-data.mdx",
+      "python_equiv": "mne.minimum_norm.estimate_snr",
+      "example_eligible": true,
+      "exempt_reason": null
+    },
+    {
+      "name": "InvNamedVector",
+      "header": "inv/inv_named_vector.h",
+      "library": "inv",
+      "kind": "exported-class",
+      "exported": true,
+      "registered": true,
+      "registry_status": "documented",
+      "test": null,
+      "test_resolves": false,
+      "example": null,
+      "example_state": "none",
+      "including_examples": [],
+      "snippets": [],
+      "api_page": "doc/website/docs/api/inv/inv-named-vector.mdx",
+      "python_equiv": null,
+      "example_eligible": false,
+      "exempt_reason": "registry: Scratch record inside InvProjOp::make_proj_bad that picks one projection vector onto the channel list; callers use InvProjOp."
+    },
+    {
+      "name": "InvOperator",
+      "header": "inv/inv_operator.h",
+      "library": "inv",
+      "kind": "exported-class",
+      "exported": true,
+      "registered": true,
+      "registry_status": "done",
+      "test": "test_tool_inverse_operator",
+      "test_resolves": true,
+      "example": "ex_inv_api",
+      "example_state": "built",
+      "including_examples": [
+        "ex_clustered_inverse_mne_raw",
+        "ex_connectivity",
+        "ex_connectivity_comparison",
+        "ex_dsp_rt",
+        "ex_histogram",
+        "ex_inv_api",
+        "ex_inverse_mne",
+        "ex_inverse_mne_raw"
+      ],
+      "snippets": [
+        "ex_inv_api/main.cpp#inv_minimum_norm_usage",
+        "ex_inv_api/main.cpp#mne_inverse_cluster_kernel"
+      ],
+      "api_page": "doc/website/docs/api/inv/inv-operator.mdx",
+      "python_equiv": "mne.InverseOperator",
+      "example_eligible": true,
+      "exempt_reason": null
+    },
+    {
+      "name": "InvRegionMT",
+      "header": "inv/inv_operator.h",
+      "library": "inv",
+      "kind": "header-only",
+      "exported": false,
+      "registered": true,
+      "registry_status": "documented",
+      "test": null,
+      "test_resolves": false,
+      "example": null,
+      "example_state": "none",
+      "including_examples": [
+        "ex_clustered_inverse_mne_raw",
+        "ex_connectivity",
+        "ex_connectivity_comparison",
+        "ex_dsp_rt",
+        "ex_histogram",
+        "ex_inv_api",
+        "ex_inverse_mne",
+        "ex_inverse_mne_raw"
+      ],
+      "snippets": [
+        "ex_inv_api/main.cpp#inv_minimum_norm_usage",
+        "ex_inv_api/main.cpp#mne_inverse_cluster_kernel"
+      ],
+      "api_page": "doc/website/docs/api/inv/inv-region-mt.mdx",
+      "python_equiv": null,
+      "example_eligible": false,
+      "exempt_reason": "registry: Per-region work item of the parallel KMeans clustering in InvOperator::cluster_kernel; built and consumed only there."
+    },
+    {
+      "name": "InvRegionMTOut",
+      "header": "inv/inv_operator.h",
+      "library": "inv",
+      "kind": "header-only",
+      "exported": false,
+      "registered": true,
+      "registry_status": "documented",
+      "test": null,
+      "test_resolves": false,
+      "example": null,
+      "example_state": "none",
+      "including_examples": [
+        "ex_clustered_inverse_mne_raw",
+        "ex_connectivity",
+        "ex_connectivity_comparison",
+        "ex_dsp_rt",
+        "ex_histogram",
+        "ex_inv_api",
+        "ex_inverse_mne",
+        "ex_inverse_mne_raw"
+      ],
+      "snippets": [
+        "ex_inv_api/main.cpp#inv_minimum_norm_usage",
+        "ex_inv_api/main.cpp#mne_inverse_cluster_kernel"
+      ],
+      "api_page": "doc/website/docs/api/inv/inv-region-mt-out.mdx",
+      "python_equiv": null,
+      "example_eligible": false,
+      "exempt_reason": "registry: Per-region result of the parallel KMeans clustering in InvOperator::cluster_kernel; consumed only there."
+    },
+    {
+      "name": "InvProjOp",
+      "header": "inv/inv_proj_op.h",
+      "library": "inv",
+      "kind": "exported-class",
+      "exported": true,
+      "registered": true,
+      "registry_status": "documented",
+      "test": "test_mne_projections",
+      "test_resolves": true,
+      "example": "ex_mne_api",
+      "example_state": "built",
+      "including_examples": [
+        "ex_mne_api"
+      ],
+      "snippets": [
+        "ex_mne_api/main.cpp#mne_raw_data_usage"
+      ],
+      "api_page": "doc/website/docs/api/inv/inv-proj-op.mdx",
+      "python_equiv": null,
+      "example_eligible": true,
+      "exempt_reason": null
+    },
+    {
+      "name": "InvRawBufDef",
+      "header": "inv/inv_raw_buf_def.h",
+      "library": "inv",
+      "kind": "exported-class",
+      "exported": true,
+      "registered": true,
+      "registry_status": "documented",
+      "test": null,
+      "test_resolves": false,
+      "example": "ex_mne_api",
+      "example_state": "built",
+      "including_examples": [
+        "ex_mne_api"
+      ],
+      "snippets": [
+        "ex_mne_api/main.cpp#mne_raw_data_usage"
+      ],
+      "api_page": "doc/website/docs/api/inv/inv-raw-buf-def.mdx",
+      "python_equiv": null,
+      "example_eligible": true,
+      "exempt_reason": null
+    },
+    {
+      "name": "InvRawData",
+      "header": "inv/inv_raw_data.h",
+      "library": "inv",
+      "kind": "exported-class",
+      "exported": true,
+      "registered": true,
+      "registry_status": "documented",
+      "test": null,
+      "test_resolves": false,
+      "example": "ex_mne_api",
+      "example_state": "built",
+      "including_examples": [
+        "ex_mne_api"
+      ],
+      "snippets": [
+        "ex_mne_api/main.cpp#mne_raw_data_usage"
+      ],
+      "api_page": "doc/website/docs/api/inv/inv-raw-data.mdx",
+      "python_equiv": null,
+      "example_eligible": true,
+      "exempt_reason": null
+    },
+    {
+      "name": "InvRawInfo",
+      "header": "inv/inv_raw_info.h",
+      "library": "inv",
+      "kind": "exported-class",
+      "exported": true,
+      "registered": true,
+      "registry_status": "documented",
+      "test": null,
+      "test_resolves": false,
+      "example": "ex_mne_api",
+      "example_state": "built",
+      "including_examples": [
+        "ex_mne_api"
+      ],
+      "snippets": [
+        "ex_mne_api/main.cpp#mne_raw_data_usage"
+      ],
+      "api_page": "doc/website/docs/api/inv/inv-raw-info.mdx",
+      "python_equiv": null,
       "example_eligible": true,
       "exempt_reason": null
     },
@@ -8778,6 +10086,52 @@
       ],
       "api_page": "doc/website/docs/api/inv/inv-source-estimate-io.mdx",
       "python_equiv": "mne.SourceEstimate.save / read",
+      "example_eligible": true,
+      "exempt_reason": null
+    },
+    {
+      "name": "InvSparseNamedMatrix",
+      "header": "inv/inv_sparse_named_matrix.h",
+      "library": "inv",
+      "kind": "exported-class",
+      "exported": true,
+      "registered": true,
+      "registry_status": "documented",
+      "test": null,
+      "test_resolves": false,
+      "example": "ex_mne_api",
+      "example_state": "built",
+      "including_examples": [
+        "ex_mne_api"
+      ],
+      "snippets": [
+        "ex_mne_api/main.cpp#mne_deriv_set_usage"
+      ],
+      "api_page": "doc/website/docs/api/inv/inv-sparse-named-matrix.mdx",
+      "python_equiv": null,
+      "example_eligible": true,
+      "exempt_reason": null
+    },
+    {
+      "name": "InvSssData",
+      "header": "inv/inv_sss_data.h",
+      "library": "inv",
+      "kind": "exported-class",
+      "exported": true,
+      "registered": true,
+      "registry_status": "documented",
+      "test": null,
+      "test_resolves": false,
+      "example": "ex_mne_api",
+      "example_state": "built",
+      "including_examples": [
+        "ex_mne_api"
+      ],
+      "snippets": [
+        "ex_mne_api/main.cpp#mne_sss_data_usage"
+      ],
+      "api_page": "doc/website/docs/api/inv/inv-sss-data.mdx",
+      "python_equiv": null,
       "example_eligible": true,
       "exempt_reason": null
     },
@@ -9429,6 +10783,29 @@
       "exempt_reason": null
     },
     {
+      "name": "DescriptionParser",
+      "header": "io/description_parser.h",
+      "library": "io",
+      "kind": "exported-class",
+      "exported": true,
+      "registered": true,
+      "registry_status": "documented",
+      "test": null,
+      "test_resolves": false,
+      "example": "ex_mne_api",
+      "example_state": "built",
+      "including_examples": [
+        "ex_mne_api"
+      ],
+      "snippets": [
+        "ex_mne_api/main.cpp#mne_description_parser_usage"
+      ],
+      "api_page": "doc/website/docs/api/io/description-parser.mdx",
+      "python_equiv": null,
+      "example_eligible": true,
+      "exempt_reason": null
+    },
+    {
       "name": "EdfChannelInfo",
       "header": "io/edf/edf_reader.h",
       "library": "io",
@@ -9808,6 +11185,94 @@
       "python_equiv": null,
       "example_eligible": true,
       "exempt_reason": null
+    },
+    {
+      "name": "CovDefinition",
+      "header": "io/process_description.h",
+      "library": "io",
+      "kind": "exported-class",
+      "exported": true,
+      "registered": true,
+      "registry_status": "documented",
+      "test": null,
+      "test_resolves": false,
+      "example": "ex_mne_api",
+      "example_state": "built",
+      "including_examples": [],
+      "snippets": [
+        "ex_mne_api/main.cpp#mne_cov_description_usage",
+        "ex_mne_api/main.cpp#mne_cov_description_usage"
+      ],
+      "api_page": "doc/website/docs/api/io/cov-definition.mdx",
+      "python_equiv": null,
+      "example_eligible": true,
+      "exempt_reason": null
+    },
+    {
+      "name": "CovDescription",
+      "header": "io/process_description.h",
+      "library": "io",
+      "kind": "exported-class",
+      "exported": true,
+      "registered": true,
+      "registry_status": "documented",
+      "test": null,
+      "test_resolves": false,
+      "example": "ex_mne_api",
+      "example_state": "built",
+      "including_examples": [],
+      "snippets": [
+        "ex_mne_api/main.cpp#mne_cov_description_usage",
+        "ex_mne_api/main.cpp#mne_cov_description_usage"
+      ],
+      "api_page": "doc/website/docs/api/io/cov-description.mdx",
+      "python_equiv": null,
+      "example_eligible": true,
+      "exempt_reason": null
+    },
+    {
+      "name": "FilterSettings",
+      "header": "io/process_description.h",
+      "library": "io",
+      "kind": "exported-class",
+      "exported": true,
+      "registered": true,
+      "registry_status": "documented",
+      "test": null,
+      "test_resolves": false,
+      "example": null,
+      "example_state": "none",
+      "including_examples": [],
+      "snippets": [
+        "ex_mne_api/main.cpp#mne_cov_description_usage",
+        "ex_mne_api/main.cpp#mne_cov_description_usage"
+      ],
+      "api_page": "doc/website/docs/api/io/filter-settings.mdx",
+      "python_equiv": null,
+      "example_eligible": false,
+      "exempt_reason": "name suffix 'Settings': Plain parameter record consumed by an algorithm class; shown inside that class's example."
+    },
+    {
+      "name": "ProcessingSettings",
+      "header": "io/process_description.h",
+      "library": "io",
+      "kind": "exported-class",
+      "exported": true,
+      "registered": true,
+      "registry_status": "documented",
+      "test": null,
+      "test_resolves": false,
+      "example": null,
+      "example_state": "none",
+      "including_examples": [],
+      "snippets": [
+        "ex_mne_api/main.cpp#mne_cov_description_usage",
+        "ex_mne_api/main.cpp#mne_cov_description_usage"
+      ],
+      "api_page": "doc/website/docs/api/io/processing-settings.mdx",
+      "python_equiv": null,
+      "example_eligible": false,
+      "exempt_reason": "name suffix 'Settings': Plain parameter record consumed by an algorithm class; shown inside that class's example."
     },
     {
       "name": "RawReader",
@@ -10954,1376 +12419,6 @@
       "python_equiv": null,
       "example_eligible": true,
       "exempt_reason": null
-    },
-    {
-      "name": "FilterThreadArg",
-      "header": "mne/filter_thread_arg.h",
-      "library": "mne",
-      "kind": "exported-class",
-      "exported": true,
-      "registered": true,
-      "registry_status": "documented",
-      "test": null,
-      "test_resolves": false,
-      "example": null,
-      "example_state": "none",
-      "including_examples": [],
-      "snippets": [],
-      "api_page": "doc/website/docs/api/mne/filter-thread-arg.mdx",
-      "python_equiv": null,
-      "example_eligible": false,
-      "exempt_reason": "registry: Per-thread work item of the parallel source-space filter inside MNESourceSpace::filter_source_space; built and consumed only there, never by callers."
-    },
-    {
-      "name": "MNEBem",
-      "header": "mne/mne_bem.h",
-      "library": "mne",
-      "kind": "exported-class",
-      "exported": true,
-      "registered": true,
-      "registry_status": "done",
-      "test": "test_fwd_bem_data",
-      "test_resolves": true,
-      "example": "ex_mne_api",
-      "example_state": "built",
-      "including_examples": [
-        "ex_coreg",
-        "ex_disp_3D",
-        "ex_fwd_api",
-        "ex_interpolation",
-        "ex_mne_api"
-      ],
-      "snippets": [
-        "ex_mne_api/main.cpp#mne_bem_usage"
-      ],
-      "api_page": "doc/website/docs/api/mne/mne-bem.mdx",
-      "python_equiv": "mne.make_bem_model",
-      "example_eligible": true,
-      "exempt_reason": null
-    },
-    {
-      "name": "MNEBemSurface",
-      "header": "mne/mne_bem_surface.h",
-      "library": "mne",
-      "kind": "exported-class",
-      "exported": true,
-      "registered": true,
-      "registry_status": "documented",
-      "test": null,
-      "test_resolves": false,
-      "example": "ex_mne_api",
-      "example_state": "built",
-      "including_examples": [
-        "ex_coreg",
-        "ex_mne_api"
-      ],
-      "snippets": [
-        "ex_mne_api/main.cpp#mne_bem_usage"
-      ],
-      "api_page": "doc/website/docs/api/mne/mne-bem-surface.mdx",
-      "python_equiv": null,
-      "example_eligible": true,
-      "exempt_reason": null
-    },
-    {
-      "name": "MNEChSelection",
-      "header": "mne/mne_ch_selection.h",
-      "library": "mne",
-      "kind": "exported-class",
-      "exported": true,
-      "registered": true,
-      "registry_status": "documented",
-      "test": null,
-      "test_resolves": false,
-      "example": "ex_mne_api",
-      "example_state": "built",
-      "including_examples": [
-        "ex_mne_api"
-      ],
-      "snippets": [
-        "ex_mne_api/main.cpp#mne_raw_data_usage"
-      ],
-      "api_page": "doc/website/docs/api/mne/mne-ch-selection.mdx",
-      "python_equiv": null,
-      "example_eligible": true,
-      "exempt_reason": null
-    },
-    {
-      "name": "MNEClusterInfo",
-      "header": "mne/mne_cluster_info.h",
-      "library": "mne",
-      "kind": "exported-class",
-      "exported": true,
-      "registered": true,
-      "registry_status": "documented",
-      "test": null,
-      "test_resolves": false,
-      "example": "ex_inv_api",
-      "example_state": "built",
-      "including_examples": [
-        "ex_inv_api"
-      ],
-      "snippets": [
-        "ex_inv_api/main.cpp#mne_cluster_info_usage"
-      ],
-      "api_page": "doc/website/docs/api/mne/mne-cluster-info.mdx",
-      "python_equiv": null,
-      "example_eligible": true,
-      "exempt_reason": null
-    },
-    {
-      "name": "MNECorticalMap",
-      "header": "mne/mne_cortical_map.h",
-      "library": "mne",
-      "kind": "exported-class",
-      "exported": true,
-      "registered": true,
-      "registry_status": "documented",
-      "test": null,
-      "test_resolves": false,
-      "example": "ex_inv_api",
-      "example_state": "built",
-      "including_examples": [
-        "ex_inv_api"
-      ],
-      "snippets": [
-        "ex_inv_api/main.cpp#mne_cortical_map_usage"
-      ],
-      "api_page": "doc/website/docs/api/mne/mne-cortical-map.mdx",
-      "python_equiv": null,
-      "example_eligible": true,
-      "exempt_reason": null
-    },
-    {
-      "name": "MNECovMatrix",
-      "header": "mne/mne_cov_matrix.h",
-      "library": "mne",
-      "kind": "exported-class",
-      "exported": true,
-      "registered": true,
-      "registry_status": "documented",
-      "test": null,
-      "test_resolves": false,
-      "example": "ex_mne_api",
-      "example_state": "built",
-      "including_examples": [
-        "ex_mne_api"
-      ],
-      "snippets": [
-        "ex_mne_api/main.cpp#mne_cov_matrix_usage"
-      ],
-      "api_page": "doc/website/docs/api/mne/mne-cov-matrix.mdx",
-      "python_equiv": null,
-      "example_eligible": true,
-      "exempt_reason": null
-    },
-    {
-      "name": "MNECTFCompData",
-      "header": "mne/mne_ctf_comp_data.h",
-      "library": "mne",
-      "kind": "exported-class",
-      "exported": true,
-      "registered": true,
-      "registry_status": "documented",
-      "test": null,
-      "test_resolves": false,
-      "example": "ex_mne_api",
-      "example_state": "built",
-      "including_examples": [
-        "ex_mne_api"
-      ],
-      "snippets": [
-        "ex_mne_api/main.cpp#mne_ctf_comp_data_set_usage"
-      ],
-      "api_page": "doc/website/docs/api/mne/mnectf-comp-data.mdx",
-      "python_equiv": null,
-      "example_eligible": true,
-      "exempt_reason": null
-    },
-    {
-      "name": "MNECTFCompDataSet",
-      "header": "mne/mne_ctf_comp_data_set.h",
-      "library": "mne",
-      "kind": "exported-class",
-      "exported": true,
-      "registered": true,
-      "registry_status": "documented",
-      "test": null,
-      "test_resolves": false,
-      "example": "ex_mne_api",
-      "example_state": "built",
-      "including_examples": [
-        "ex_mne_api"
-      ],
-      "snippets": [
-        "ex_mne_api/main.cpp#mne_ctf_comp_data_set_usage"
-      ],
-      "api_page": "doc/website/docs/api/mne/mnectf-comp-data-set.mdx",
-      "python_equiv": null,
-      "example_eligible": true,
-      "exempt_reason": null
-    },
-    {
-      "name": "MNEDeriv",
-      "header": "mne/mne_deriv.h",
-      "library": "mne",
-      "kind": "exported-class",
-      "exported": true,
-      "registered": true,
-      "registry_status": "documented",
-      "test": null,
-      "test_resolves": false,
-      "example": "ex_mne_api",
-      "example_state": "built",
-      "including_examples": [
-        "ex_mne_api"
-      ],
-      "snippets": [
-        "ex_mne_api/main.cpp#mne_deriv_set_usage"
-      ],
-      "api_page": "doc/website/docs/api/mne/mne-deriv.mdx",
-      "python_equiv": null,
-      "example_eligible": true,
-      "exempt_reason": null
-    },
-    {
-      "name": "MNEDerivSet",
-      "header": "mne/mne_deriv_set.h",
-      "library": "mne",
-      "kind": "exported-class",
-      "exported": true,
-      "registered": true,
-      "registry_status": "documented",
-      "test": null,
-      "test_resolves": false,
-      "example": "ex_mne_api",
-      "example_state": "built",
-      "including_examples": [
-        "ex_mne_api"
-      ],
-      "snippets": [
-        "ex_mne_api/main.cpp#mne_deriv_set_usage"
-      ],
-      "api_page": "doc/website/docs/api/mne/mne-deriv-set.mdx",
-      "python_equiv": null,
-      "example_eligible": true,
-      "exempt_reason": null
-    },
-    {
-      "name": "MNEDescriptionParser",
-      "header": "mne/mne_description_parser.h",
-      "library": "mne",
-      "kind": "exported-class",
-      "exported": true,
-      "registered": true,
-      "registry_status": "documented",
-      "test": null,
-      "test_resolves": false,
-      "example": "ex_mne_api",
-      "example_state": "built",
-      "including_examples": [
-        "ex_mne_api"
-      ],
-      "snippets": [
-        "ex_mne_api/main.cpp#mne_description_parser_usage"
-      ],
-      "api_page": "doc/website/docs/api/mne/mne-description-parser.mdx",
-      "python_equiv": null,
-      "example_eligible": true,
-      "exempt_reason": null
-    },
-    {
-      "name": "MNEEvent",
-      "header": "mne/mne_event.h",
-      "library": "mne",
-      "kind": "exported-class",
-      "exported": true,
-      "registered": true,
-      "registry_status": "documented",
-      "test": null,
-      "test_resolves": false,
-      "example": "ex_mne_api",
-      "example_state": "built",
-      "including_examples": [
-        "ex_mne_api"
-      ],
-      "snippets": [
-        "ex_mne_api/main.cpp#mne_event_list_usage"
-      ],
-      "api_page": "doc/website/docs/api/mne/mne-event.mdx",
-      "python_equiv": null,
-      "example_eligible": true,
-      "exempt_reason": null
-    },
-    {
-      "name": "MNEEventList",
-      "header": "mne/mne_event_list.h",
-      "library": "mne",
-      "kind": "exported-class",
-      "exported": true,
-      "registered": true,
-      "registry_status": "documented",
-      "test": null,
-      "test_resolves": false,
-      "example": "ex_mne_api",
-      "example_state": "built",
-      "including_examples": [
-        "ex_mne_api"
-      ],
-      "snippets": [
-        "ex_mne_api/main.cpp#mne_event_list_usage"
-      ],
-      "api_page": "doc/website/docs/api/mne/mne-event-list.mdx",
-      "python_equiv": null,
-      "example_eligible": true,
-      "exempt_reason": null
-    },
-    {
-      "name": "MNEFilterDef",
-      "header": "mne/mne_filter_def.h",
-      "library": "mne",
-      "kind": "exported-class",
-      "exported": true,
-      "registered": true,
-      "registry_status": "documented",
-      "test": null,
-      "test_resolves": false,
-      "example": "ex_mne_api",
-      "example_state": "built",
-      "including_examples": [
-        "ex_mne_api"
-      ],
-      "snippets": [
-        "ex_mne_api/main.cpp#mne_raw_data_usage"
-      ],
-      "api_page": "doc/website/docs/api/mne/mne-filter-def.mdx",
-      "python_equiv": null,
-      "example_eligible": true,
-      "exempt_reason": null
-    },
-    {
-      "name": "MNEForwardSolution",
-      "header": "mne/mne_forward_solution.h",
-      "library": "mne",
-      "kind": "exported-class",
-      "exported": true,
-      "registered": true,
-      "registry_status": "done",
-      "test": "test_mne_forward_ops",
-      "test_resolves": true,
-      "example": "ex_inv_api",
-      "example_state": "built",
-      "including_examples": [
-        "ex_compute_forward",
-        "ex_dsp_rt",
-        "ex_inv_api",
-        "ex_inv_beamformer",
-        "ex_inverse_cmne",
-        "ex_read_fwd",
-        "ex_read_fwd_disp_3D"
-      ],
-      "snippets": [
-        "ex_inv_api/main.cpp#inv_minimum_norm_usage"
-      ],
-      "api_page": "doc/website/docs/api/mne/mne-forward-solution.mdx",
-      "python_equiv": "mne.Forward",
-      "example_eligible": true,
-      "exempt_reason": null
-    },
-    {
-      "name": "RegionData",
-      "header": "mne/mne_forward_solution.h",
-      "library": "mne",
-      "kind": "header-only",
-      "exported": false,
-      "registered": true,
-      "registry_status": "documented",
-      "test": null,
-      "test_resolves": false,
-      "example": null,
-      "example_state": "none",
-      "including_examples": [
-        "ex_compute_forward",
-        "ex_dsp_rt",
-        "ex_inv_api",
-        "ex_inv_beamformer",
-        "ex_inverse_cmne",
-        "ex_read_fwd",
-        "ex_read_fwd_disp_3D"
-      ],
-      "snippets": [
-        "ex_inv_api/main.cpp#inv_minimum_norm_usage"
-      ],
-      "api_page": "doc/website/docs/api/mne/region-data.mdx",
-      "python_equiv": null,
-      "example_eligible": false,
-      "exempt_reason": "registry: Per-region work item of the parallel clustering in MNEForwardSolution::cluster_forward_solution; built and consumed only there."
-    },
-    {
-      "name": "RegionDataOut",
-      "header": "mne/mne_forward_solution.h",
-      "library": "mne",
-      "kind": "header-only",
-      "exported": false,
-      "registered": true,
-      "registry_status": "documented",
-      "test": null,
-      "test_resolves": false,
-      "example": null,
-      "example_state": "none",
-      "including_examples": [
-        "ex_compute_forward",
-        "ex_dsp_rt",
-        "ex_inv_api",
-        "ex_inv_beamformer",
-        "ex_inverse_cmne",
-        "ex_read_fwd",
-        "ex_read_fwd_disp_3D"
-      ],
-      "snippets": [
-        "ex_inv_api/main.cpp#inv_minimum_norm_usage"
-      ],
-      "api_page": "doc/website/docs/api/mne/region-data-out.mdx",
-      "python_equiv": null,
-      "example_eligible": false,
-      "exempt_reason": "registry: Per-region result of the parallel clustering in MNEForwardSolution::cluster_forward_solution; consumed only there."
-    },
-    {
-      "name": "MNEHemisphere",
-      "header": "mne/mne_hemisphere.h",
-      "library": "mne",
-      "kind": "exported-class",
-      "exported": true,
-      "registered": true,
-      "registry_status": "documented",
-      "test": null,
-      "test_resolves": false,
-      "example": "ex_mne_api",
-      "example_state": "built",
-      "including_examples": [
-        "ex_inv_api",
-        "ex_mne_api"
-      ],
-      "snippets": [
-        "ex_mne_api/main.cpp#mne_source_spaces_usage"
-      ],
-      "api_page": "doc/website/docs/api/mne/mne-hemisphere.mdx",
-      "python_equiv": null,
-      "example_eligible": true,
-      "exempt_reason": null
-    },
-    {
-      "name": "MneICP",
-      "header": "mne/mne_icp.h",
-      "library": "mne",
-      "kind": "function-module",
-      "exported": false,
-      "registered": true,
-      "registry_status": "done",
-      "test": "test_coregistration",
-      "test_resolves": true,
-      "example": "ex_mne_api",
-      "example_state": "built",
-      "including_examples": [
-        "ex_coreg",
-        "ex_mne_api"
-      ],
-      "snippets": [
-        "ex_mne_api/main.cpp#mne_icp_usage"
-      ],
-      "api_page": "doc/website/docs/api/mne/mne-icp.mdx",
-      "python_equiv": "mne.coreg.Coregistration",
-      "example_eligible": true,
-      "exempt_reason": null
-    },
-    {
-      "name": "MNEInverseOperator",
-      "header": "mne/mne_inverse_operator.h",
-      "library": "mne",
-      "kind": "exported-class",
-      "exported": true,
-      "registered": true,
-      "registry_status": "done",
-      "test": "test_tool_inverse_operator",
-      "test_resolves": true,
-      "example": "ex_inv_api",
-      "example_state": "built",
-      "including_examples": [
-        "ex_dsp_rt",
-        "ex_inv_api",
-        "ex_inverse_mne"
-      ],
-      "snippets": [
-        "ex_inv_api/main.cpp#inv_minimum_norm_usage",
-        "ex_inv_api/main.cpp#mne_inverse_cluster_kernel"
-      ],
-      "api_page": "doc/website/docs/api/mne/mne-inverse-operator.mdx",
-      "python_equiv": "mne.InverseOperator",
-      "example_eligible": true,
-      "exempt_reason": null
-    },
-    {
-      "name": "RegionMT",
-      "header": "mne/mne_inverse_operator.h",
-      "library": "mne",
-      "kind": "header-only",
-      "exported": false,
-      "registered": true,
-      "registry_status": "documented",
-      "test": null,
-      "test_resolves": false,
-      "example": null,
-      "example_state": "none",
-      "including_examples": [
-        "ex_dsp_rt",
-        "ex_inv_api",
-        "ex_inverse_mne"
-      ],
-      "snippets": [
-        "ex_inv_api/main.cpp#inv_minimum_norm_usage",
-        "ex_inv_api/main.cpp#mne_inverse_cluster_kernel"
-      ],
-      "api_page": "doc/website/docs/api/mne/region-mt.mdx",
-      "python_equiv": null,
-      "example_eligible": false,
-      "exempt_reason": "registry: Per-region work item of the parallel KMeans clustering in MNEInverseOperator::cluster_kernel; built and consumed only there."
-    },
-    {
-      "name": "RegionMTOut",
-      "header": "mne/mne_inverse_operator.h",
-      "library": "mne",
-      "kind": "header-only",
-      "exported": false,
-      "registered": true,
-      "registry_status": "documented",
-      "test": null,
-      "test_resolves": false,
-      "example": null,
-      "example_state": "none",
-      "including_examples": [
-        "ex_dsp_rt",
-        "ex_inv_api",
-        "ex_inverse_mne"
-      ],
-      "snippets": [
-        "ex_inv_api/main.cpp#inv_minimum_norm_usage",
-        "ex_inv_api/main.cpp#mne_inverse_cluster_kernel"
-      ],
-      "api_page": "doc/website/docs/api/mne/region-mt-out.mdx",
-      "python_equiv": null,
-      "example_eligible": false,
-      "exempt_reason": "registry: Per-region result of the parallel KMeans clustering in MNEInverseOperator::cluster_kernel; consumed only there."
-    },
-    {
-      "name": "MNELayout",
-      "header": "mne/mne_layout.h",
-      "library": "mne",
-      "kind": "exported-class",
-      "exported": true,
-      "registered": true,
-      "registry_status": "documented",
-      "test": null,
-      "test_resolves": false,
-      "example": "ex_mne_api",
-      "example_state": "built",
-      "including_examples": [
-        "ex_mne_api"
-      ],
-      "snippets": [
-        "ex_mne_api/main.cpp#mne_layout_usage"
-      ],
-      "api_page": "doc/website/docs/api/mne/mne-layout.mdx",
-      "python_equiv": null,
-      "example_eligible": true,
-      "exempt_reason": null
-    },
-    {
-      "name": "MNELayoutPort",
-      "header": "mne/mne_layout_port.h",
-      "library": "mne",
-      "kind": "exported-class",
-      "exported": true,
-      "registered": true,
-      "registry_status": "documented",
-      "test": null,
-      "test_resolves": false,
-      "example": "ex_mne_api",
-      "example_state": "built",
-      "including_examples": [],
-      "snippets": [
-        "ex_mne_api/main.cpp#mne_layout_usage"
-      ],
-      "api_page": "doc/website/docs/api/mne/mne-layout-port.mdx",
-      "python_equiv": null,
-      "example_eligible": true,
-      "exempt_reason": null
-    },
-    {
-      "name": "MNEMeasData",
-      "header": "mne/mne_meas_data.h",
-      "library": "mne",
-      "kind": "exported-class",
-      "exported": true,
-      "registered": true,
-      "registry_status": "documented",
-      "test": null,
-      "test_resolves": false,
-      "example": "ex_mne_api",
-      "example_state": "built",
-      "including_examples": [
-        "ex_mne_api"
-      ],
-      "snippets": [
-        "ex_mne_api/main.cpp#mne_meas_data_usage"
-      ],
-      "api_page": "doc/website/docs/api/mne/mne-meas-data.mdx",
-      "python_equiv": null,
-      "example_eligible": true,
-      "exempt_reason": null
-    },
-    {
-      "name": "MNEMeasDataSet",
-      "header": "mne/mne_meas_data_set.h",
-      "library": "mne",
-      "kind": "exported-class",
-      "exported": true,
-      "registered": true,
-      "registry_status": "documented",
-      "test": null,
-      "test_resolves": false,
-      "example": "ex_mne_api",
-      "example_state": "built",
-      "including_examples": [
-        "ex_mne_api"
-      ],
-      "snippets": [
-        "ex_mne_api/main.cpp#mne_meas_data_usage"
-      ],
-      "api_page": "doc/website/docs/api/mne/mne-meas-data-set.mdx",
-      "python_equiv": null,
-      "example_eligible": true,
-      "exempt_reason": null
-    },
-    {
-      "name": "MNEMghTag",
-      "header": "mne/mne_mgh_tag.h",
-      "library": "mne",
-      "kind": "header-only",
-      "exported": false,
-      "registered": true,
-      "registry_status": "documented",
-      "test": null,
-      "test_resolves": false,
-      "example": null,
-      "example_state": "none",
-      "including_examples": [],
-      "snippets": [],
-      "api_page": "doc/website/docs/api/mne/mne-mgh-tag.mdx",
-      "python_equiv": null,
-      "example_eligible": false,
-      "exempt_reason": "registry: Raw FreeSurfer MGH tag record kept by the surface reader inside MNESourceSpace; never constructed by callers."
-    },
-    {
-      "name": "MNEMghTagGroup",
-      "header": "mne/mne_mgh_tag_group.h",
-      "library": "mne",
-      "kind": "exported-class",
-      "exported": true,
-      "registered": true,
-      "registry_status": "documented",
-      "test": null,
-      "test_resolves": false,
-      "example": null,
-      "example_state": "none",
-      "including_examples": [],
-      "snippets": [],
-      "api_page": "doc/website/docs/api/mne/mne-mgh-tag-group.mdx",
-      "python_equiv": null,
-      "example_eligible": false,
-      "exempt_reason": "registry: Container of MNEMghTag records filled by the surface reader inside MNESourceSpace; never constructed by callers."
-    },
-    {
-      "name": "MNEMneData",
-      "header": "mne/mne_mne_data.h",
-      "library": "mne",
-      "kind": "exported-class",
-      "exported": true,
-      "registered": true,
-      "registry_status": "documented",
-      "test": "test_inv_eloreta_python",
-      "test_resolves": true,
-      "example": "ex_inv_api",
-      "example_state": "built",
-      "including_examples": [],
-      "snippets": [
-        "ex_inv_api/main.cpp#mne_mne_data_usage"
-      ],
-      "api_page": "doc/website/docs/api/mne/mne-mne-data.mdx",
-      "python_equiv": "mne.minimum_norm.estimate_snr",
-      "example_eligible": true,
-      "exempt_reason": null
-    },
-    {
-      "name": "MNEMorphMap",
-      "header": "mne/mne_morph_map.h",
-      "library": "mne",
-      "kind": "exported-class",
-      "exported": true,
-      "registered": true,
-      "registry_status": "documented",
-      "test": null,
-      "test_resolves": false,
-      "example": "ex_mne_api",
-      "example_state": "built",
-      "including_examples": [
-        "ex_mne_api"
-      ],
-      "snippets": [
-        "ex_mne_api/main.cpp#mne_morph_map_usage"
-      ],
-      "api_page": "doc/website/docs/api/mne/mne-morph-map.mdx",
-      "python_equiv": null,
-      "example_eligible": true,
-      "exempt_reason": null
-    },
-    {
-      "name": "MNEMshColorScaleDef",
-      "header": "mne/mne_msh_color_scale_def.h",
-      "library": "mne",
-      "kind": "exported-class",
-      "exported": true,
-      "registered": true,
-      "registry_status": "documented",
-      "test": null,
-      "test_resolves": false,
-      "example": null,
-      "example_state": "none",
-      "including_examples": [],
-      "snippets": [],
-      "api_page": "doc/website/docs/api/mne/mne-msh-color-scale-def.mdx",
-      "python_equiv": null,
-      "example_eligible": false,
-      "exempt_reason": "registry: Colour-scale setting of the legacy MNE-C mesh viewer held by MNEMshDisplaySurface; UI state with no computation to demonstrate."
-    },
-    {
-      "name": "MNEMshDisplaySurface",
-      "header": "mne/mne_msh_display_surface.h",
-      "library": "mne",
-      "kind": "exported-class",
-      "exported": true,
-      "registered": true,
-      "registry_status": "documented",
-      "test": null,
-      "test_resolves": false,
-      "example": "ex_mne_api",
-      "example_state": "built",
-      "including_examples": [
-        "ex_mne_api"
-      ],
-      "snippets": [
-        "ex_mne_api/main.cpp#mne_surface_usage"
-      ],
-      "api_page": "doc/website/docs/api/mne/mne-msh-display-surface.mdx",
-      "python_equiv": null,
-      "example_eligible": true,
-      "exempt_reason": null
-    },
-    {
-      "name": "MNEMshDisplaySurfaceSet",
-      "header": "mne/mne_msh_display_surface_set.h",
-      "library": "mne",
-      "kind": "exported-class",
-      "exported": true,
-      "registered": true,
-      "registry_status": "documented",
-      "test": null,
-      "test_resolves": false,
-      "example": "ex_mne_api",
-      "example_state": "built",
-      "including_examples": [
-        "ex_fiff_sniffer",
-        "ex_mne_api"
-      ],
-      "snippets": [
-        "ex_mne_api/main.cpp#mne_surface_usage"
-      ],
-      "api_page": "doc/website/docs/api/mne/mne-msh-display-surface-set.mdx",
-      "python_equiv": null,
-      "example_eligible": true,
-      "exempt_reason": null
-    },
-    {
-      "name": "MNEMshEyes",
-      "header": "mne/mne_msh_eyes.h",
-      "library": "mne",
-      "kind": "exported-class",
-      "exported": true,
-      "registered": true,
-      "registry_status": "documented",
-      "test": null,
-      "test_resolves": false,
-      "example": null,
-      "example_state": "none",
-      "including_examples": [],
-      "snippets": [],
-      "api_page": "doc/website/docs/api/mne/mne-msh-eyes.mdx",
-      "python_equiv": null,
-      "example_eligible": false,
-      "exempt_reason": "registry: Camera state of the legacy MNE-C mesh viewer held by MNEMshDisplaySurfaceSet; UI state with no computation to demonstrate."
-    },
-    {
-      "name": "MNEMshLight",
-      "header": "mne/mne_msh_light.h",
-      "library": "mne",
-      "kind": "exported-class",
-      "exported": true,
-      "registered": true,
-      "registry_status": "documented",
-      "test": null,
-      "test_resolves": false,
-      "example": null,
-      "example_state": "none",
-      "including_examples": [],
-      "snippets": [],
-      "api_page": "doc/website/docs/api/mne/mne-msh-light.mdx",
-      "python_equiv": null,
-      "example_eligible": false,
-      "exempt_reason": "registry: Light of the legacy MNE-C mesh viewer held by MNEMshDisplaySurfaceSet; UI state with no computation to demonstrate."
-    },
-    {
-      "name": "MNEMshLightSet",
-      "header": "mne/mne_msh_light_set.h",
-      "library": "mne",
-      "kind": "exported-class",
-      "exported": true,
-      "registered": true,
-      "registry_status": "documented",
-      "test": null,
-      "test_resolves": false,
-      "example": null,
-      "example_state": "none",
-      "including_examples": [],
-      "snippets": [],
-      "api_page": "doc/website/docs/api/mne/mne-msh-light-set.mdx",
-      "python_equiv": null,
-      "example_eligible": false,
-      "exempt_reason": "registry: Lighting rig of the legacy MNE-C mesh viewer held by MNEMshDisplaySurfaceSet; UI state with no computation to demonstrate."
-    },
-    {
-      "name": "MNEMshPicked",
-      "header": "mne/mne_msh_picked.h",
-      "library": "mne",
-      "kind": "exported-class",
-      "exported": true,
-      "registered": true,
-      "registry_status": "documented",
-      "test": null,
-      "test_resolves": false,
-      "example": null,
-      "example_state": "none",
-      "including_examples": [],
-      "snippets": [],
-      "api_page": "doc/website/docs/api/mne/mne-msh-picked.mdx",
-      "python_equiv": null,
-      "example_eligible": false,
-      "exempt_reason": "registry: Pick record of the legacy MNE-C mesh viewer held by MNEMshDisplaySurfaceSet; UI state with no computation to demonstrate."
-    },
-    {
-      "name": "MNENamedMatrix",
-      "header": "mne/mne_named_matrix.h",
-      "library": "mne",
-      "kind": "exported-class",
-      "exported": true,
-      "registered": true,
-      "registry_status": "documented",
-      "test": null,
-      "test_resolves": false,
-      "example": "ex_mne_api",
-      "example_state": "built",
-      "including_examples": [
-        "ex_mne_api"
-      ],
-      "snippets": [
-        "ex_mne_api/main.cpp#mne_ctf_comp_data_set_usage"
-      ],
-      "api_page": "doc/website/docs/api/mne/mne-named-matrix.mdx",
-      "python_equiv": null,
-      "example_eligible": true,
-      "exempt_reason": null
-    },
-    {
-      "name": "MNENamedVector",
-      "header": "mne/mne_named_vector.h",
-      "library": "mne",
-      "kind": "exported-class",
-      "exported": true,
-      "registered": true,
-      "registry_status": "documented",
-      "test": null,
-      "test_resolves": false,
-      "example": null,
-      "example_state": "none",
-      "including_examples": [],
-      "snippets": [],
-      "api_page": "doc/website/docs/api/mne/mne-named-vector.mdx",
-      "python_equiv": null,
-      "example_eligible": false,
-      "exempt_reason": "registry: Scratch record inside MNEProjOp::make_proj_bad that picks one projection vector onto the channel list; callers use MNEProjOp."
-    },
-    {
-      "name": "MNENearest",
-      "header": "mne/mne_nearest.h",
-      "library": "mne",
-      "kind": "exported-class",
-      "exported": true,
-      "registered": true,
-      "registry_status": "documented",
-      "test": null,
-      "test_resolves": false,
-      "example": null,
-      "example_state": "none",
-      "including_examples": [],
-      "snippets": [],
-      "api_page": "doc/website/docs/api/mne/mne-nearest.mdx",
-      "python_equiv": null,
-      "example_eligible": false,
-      "exempt_reason": "registry: Per-vertex nearest-source record stored in MNESurfaceOrVolume::nearest; filled while reading a source space."
-    },
-    {
-      "name": "MNEPatchInfo",
-      "header": "mne/mne_patch_info.h",
-      "library": "mne",
-      "kind": "exported-class",
-      "exported": true,
-      "registered": true,
-      "registry_status": "documented",
-      "test": null,
-      "test_resolves": false,
-      "example": null,
-      "example_state": "none",
-      "including_examples": [],
-      "snippets": [],
-      "api_page": "doc/website/docs/api/mne/mne-patch-info.mdx",
-      "python_equiv": null,
-      "example_eligible": false,
-      "exempt_reason": "registry: Patch statistics computed while reading a source space with patches; reached through MNEHemisphere::pinfo."
-    },
-    {
-      "name": "CovDefinition",
-      "header": "mne/mne_process_description.h",
-      "library": "mne",
-      "kind": "exported-class",
-      "exported": true,
-      "registered": true,
-      "registry_status": "documented",
-      "test": null,
-      "test_resolves": false,
-      "example": "ex_mne_api",
-      "example_state": "built",
-      "including_examples": [],
-      "snippets": [
-        "ex_mne_api/main.cpp#mne_cov_description_usage",
-        "ex_mne_api/main.cpp#mne_cov_description_usage"
-      ],
-      "api_page": "doc/website/docs/api/mne/cov-definition.mdx",
-      "python_equiv": null,
-      "example_eligible": true,
-      "exempt_reason": null
-    },
-    {
-      "name": "CovDescription",
-      "header": "mne/mne_process_description.h",
-      "library": "mne",
-      "kind": "exported-class",
-      "exported": true,
-      "registered": true,
-      "registry_status": "documented",
-      "test": null,
-      "test_resolves": false,
-      "example": "ex_mne_api",
-      "example_state": "built",
-      "including_examples": [],
-      "snippets": [
-        "ex_mne_api/main.cpp#mne_cov_description_usage",
-        "ex_mne_api/main.cpp#mne_cov_description_usage"
-      ],
-      "api_page": "doc/website/docs/api/mne/cov-description.mdx",
-      "python_equiv": null,
-      "example_eligible": true,
-      "exempt_reason": null
-    },
-    {
-      "name": "FilterSettings",
-      "header": "mne/mne_process_description.h",
-      "library": "mne",
-      "kind": "exported-class",
-      "exported": true,
-      "registered": true,
-      "registry_status": "documented",
-      "test": null,
-      "test_resolves": false,
-      "example": null,
-      "example_state": "none",
-      "including_examples": [],
-      "snippets": [
-        "ex_mne_api/main.cpp#mne_cov_description_usage",
-        "ex_mne_api/main.cpp#mne_cov_description_usage"
-      ],
-      "api_page": "doc/website/docs/api/mne/filter-settings.mdx",
-      "python_equiv": null,
-      "example_eligible": false,
-      "exempt_reason": "name suffix 'Settings': Plain parameter record consumed by an algorithm class; shown inside that class's example."
-    },
-    {
-      "name": "ProcessingSettings",
-      "header": "mne/mne_process_description.h",
-      "library": "mne",
-      "kind": "exported-class",
-      "exported": true,
-      "registered": true,
-      "registry_status": "documented",
-      "test": null,
-      "test_resolves": false,
-      "example": null,
-      "example_state": "none",
-      "including_examples": [],
-      "snippets": [
-        "ex_mne_api/main.cpp#mne_cov_description_usage",
-        "ex_mne_api/main.cpp#mne_cov_description_usage"
-      ],
-      "api_page": "doc/website/docs/api/mne/processing-settings.mdx",
-      "python_equiv": null,
-      "example_eligible": false,
-      "exempt_reason": "name suffix 'Settings': Plain parameter record consumed by an algorithm class; shown inside that class's example."
-    },
-    {
-      "name": "MNEProjData",
-      "header": "mne/mne_proj_data.h",
-      "library": "mne",
-      "kind": "exported-class",
-      "exported": true,
-      "registered": true,
-      "registry_status": "documented",
-      "test": null,
-      "test_resolves": false,
-      "example": null,
-      "example_state": "none",
-      "including_examples": [],
-      "snippets": [],
-      "api_page": "doc/website/docs/api/mne/mne-proj-data.mdx",
-      "python_equiv": null,
-      "example_eligible": false,
-      "exempt_reason": "registry: Search-acceleration record (triangle activity mask) internal to MNESurface::project_to_surface; callers use MNEProjectToSurface."
-    },
-    {
-      "name": "MNEProjOp",
-      "header": "mne/mne_proj_op.h",
-      "library": "mne",
-      "kind": "exported-class",
-      "exported": true,
-      "registered": true,
-      "registry_status": "documented",
-      "test": "test_mne_projections",
-      "test_resolves": true,
-      "example": "ex_mne_api",
-      "example_state": "built",
-      "including_examples": [
-        "ex_mne_api"
-      ],
-      "snippets": [
-        "ex_mne_api/main.cpp#mne_raw_data_usage"
-      ],
-      "api_page": "doc/website/docs/api/mne/mne-proj-op.mdx",
-      "python_equiv": null,
-      "example_eligible": true,
-      "exempt_reason": null
-    },
-    {
-      "name": "MNEProjectToSurface",
-      "header": "mne/mne_project_to_surface.h",
-      "library": "mne",
-      "kind": "exported-class",
-      "exported": true,
-      "registered": true,
-      "registry_status": "documented",
-      "test": null,
-      "test_resolves": false,
-      "example": "ex_mne_api",
-      "example_state": "built",
-      "including_examples": [
-        "ex_coreg",
-        "ex_mne_api"
-      ],
-      "snippets": [
-        "ex_mne_api/main.cpp#mne_project_to_surface_usage"
-      ],
-      "api_page": "doc/website/docs/api/mne/mne-project-to-surface.mdx",
-      "python_equiv": null,
-      "example_eligible": true,
-      "exempt_reason": null
-    },
-    {
-      "name": "MNERawBufDef",
-      "header": "mne/mne_raw_buf_def.h",
-      "library": "mne",
-      "kind": "exported-class",
-      "exported": true,
-      "registered": true,
-      "registry_status": "documented",
-      "test": null,
-      "test_resolves": false,
-      "example": "ex_mne_api",
-      "example_state": "built",
-      "including_examples": [
-        "ex_mne_api"
-      ],
-      "snippets": [
-        "ex_mne_api/main.cpp#mne_raw_data_usage"
-      ],
-      "api_page": "doc/website/docs/api/mne/mne-raw-buf-def.mdx",
-      "python_equiv": null,
-      "example_eligible": true,
-      "exempt_reason": null
-    },
-    {
-      "name": "MNERawData",
-      "header": "mne/mne_raw_data.h",
-      "library": "mne",
-      "kind": "exported-class",
-      "exported": true,
-      "registered": true,
-      "registry_status": "documented",
-      "test": null,
-      "test_resolves": false,
-      "example": "ex_mne_api",
-      "example_state": "built",
-      "including_examples": [
-        "ex_mne_api"
-      ],
-      "snippets": [
-        "ex_mne_api/main.cpp#mne_raw_data_usage"
-      ],
-      "api_page": "doc/website/docs/api/mne/mne-raw-data.mdx",
-      "python_equiv": null,
-      "example_eligible": true,
-      "exempt_reason": null
-    },
-    {
-      "name": "MNERawInfo",
-      "header": "mne/mne_raw_info.h",
-      "library": "mne",
-      "kind": "exported-class",
-      "exported": true,
-      "registered": true,
-      "registry_status": "documented",
-      "test": null,
-      "test_resolves": false,
-      "example": "ex_mne_api",
-      "example_state": "built",
-      "including_examples": [
-        "ex_mne_api"
-      ],
-      "snippets": [
-        "ex_mne_api/main.cpp#mne_raw_data_usage"
-      ],
-      "api_page": "doc/website/docs/api/mne/mne-raw-info.mdx",
-      "python_equiv": null,
-      "example_eligible": true,
-      "exempt_reason": null
-    },
-    {
-      "name": "MNESourceSpace",
-      "header": "mne/mne_source_space.h",
-      "library": "mne",
-      "kind": "exported-class",
-      "exported": true,
-      "registered": true,
-      "registry_status": "done",
-      "test": "test_mne_source_data",
-      "test_resolves": true,
-      "example": "ex_mne_api",
-      "example_state": "built",
-      "including_examples": [
-        "ex_mne_api"
-      ],
-      "snippets": [
-        "ex_mne_api/main.cpp#mne_source_space_load_surface",
-        "ex_mne_api/main.cpp#mne_source_space_filter"
-      ],
-      "api_page": "doc/website/docs/api/mne/mne-source-space.mdx",
-      "python_equiv": "mne.SourceSpaces",
-      "example_eligible": true,
-      "exempt_reason": null
-    },
-    {
-      "name": "MNESourceSpaces",
-      "header": "mne/mne_source_spaces.h",
-      "library": "mne",
-      "kind": "exported-class",
-      "exported": true,
-      "registered": true,
-      "registry_status": "documented",
-      "test": null,
-      "test_resolves": false,
-      "example": "ex_mne_api",
-      "example_state": "built",
-      "including_examples": [
-        "ex_mne_api"
-      ],
-      "snippets": [
-        "ex_mne_api/main.cpp#mne_source_spaces_usage"
-      ],
-      "api_page": "doc/website/docs/api/mne/mne-source-spaces.mdx",
-      "python_equiv": null,
-      "example_eligible": true,
-      "exempt_reason": null
-    },
-    {
-      "name": "MNESparseNamedMatrix",
-      "header": "mne/mne_sparse_named_matrix.h",
-      "library": "mne",
-      "kind": "exported-class",
-      "exported": true,
-      "registered": true,
-      "registry_status": "documented",
-      "test": null,
-      "test_resolves": false,
-      "example": "ex_mne_api",
-      "example_state": "built",
-      "including_examples": [
-        "ex_mne_api"
-      ],
-      "snippets": [
-        "ex_mne_api/main.cpp#mne_deriv_set_usage"
-      ],
-      "api_page": "doc/website/docs/api/mne/mne-sparse-named-matrix.mdx",
-      "python_equiv": null,
-      "example_eligible": true,
-      "exempt_reason": null
-    },
-    {
-      "name": "MNESssData",
-      "header": "mne/mne_sss_data.h",
-      "library": "mne",
-      "kind": "exported-class",
-      "exported": true,
-      "registered": true,
-      "registry_status": "documented",
-      "test": null,
-      "test_resolves": false,
-      "example": "ex_mne_api",
-      "example_state": "built",
-      "including_examples": [
-        "ex_mne_api"
-      ],
-      "snippets": [
-        "ex_mne_api/main.cpp#mne_sss_data_usage"
-      ],
-      "api_page": "doc/website/docs/api/mne/mne-sss-data.mdx",
-      "python_equiv": null,
-      "example_eligible": true,
-      "exempt_reason": null
-    },
-    {
-      "name": "MNESurface",
-      "header": "mne/mne_surface.h",
-      "library": "mne",
-      "kind": "exported-class",
-      "exported": true,
-      "registered": true,
-      "registry_status": "documented",
-      "test": null,
-      "test_resolves": false,
-      "example": "ex_mne_api",
-      "example_state": "built",
-      "including_examples": [
-        "ex_mne_api"
-      ],
-      "snippets": [
-        "ex_mne_api/main.cpp#mne_surface_usage"
-      ],
-      "api_page": "doc/website/docs/api/mne/mne-surface.mdx",
-      "python_equiv": null,
-      "example_eligible": true,
-      "exempt_reason": null
-    },
-    {
-      "name": "MNESurfaceOrVolume",
-      "header": "mne/mne_surface_or_volume.h",
-      "library": "mne",
-      "kind": "exported-class",
-      "exported": true,
-      "registered": true,
-      "registry_status": "documented",
-      "test": null,
-      "test_resolves": false,
-      "example": null,
-      "example_state": "none",
-      "including_examples": [
-        "ex_fiff_sniffer"
-      ],
-      "snippets": [],
-      "api_page": "doc/website/docs/api/mne/mne-surface-or-volume.mdx",
-      "python_equiv": null,
-      "example_eligible": false,
-      "exempt_reason": "registry: Common base of MNESurface, MNESourceSpace and MNEBemSurface; used through those."
-    },
-    {
-      "name": "MNESurfacePatch",
-      "header": "mne/mne_surface_patch.h",
-      "library": "mne",
-      "kind": "exported-class",
-      "exported": true,
-      "registered": true,
-      "registry_status": "documented",
-      "test": null,
-      "test_resolves": false,
-      "example": null,
-      "example_state": "none",
-      "including_examples": [],
-      "snippets": [],
-      "api_page": "doc/website/docs/api/mne/mne-surface-patch.mdx",
-      "python_equiv": null,
-      "example_eligible": false,
-      "exempt_reason": "registry: Flat display patch of the legacy MNE-C mesh viewer held by MNEMshDisplaySurfaceSet; UI state with no computation to demonstrate."
-    },
-    {
-      "name": "MNETriangle",
-      "header": "mne/mne_triangle.h",
-      "library": "mne",
-      "kind": "exported-class",
-      "exported": true,
-      "registered": true,
-      "registry_status": "documented",
-      "test": null,
-      "test_resolves": false,
-      "example": null,
-      "example_state": "none",
-      "including_examples": [],
-      "snippets": [],
-      "api_page": "doc/website/docs/api/mne/mne-triangle.mdx",
-      "python_equiv": null,
-      "example_eligible": false,
-      "exempt_reason": "registry: Per-triangle cache (centroid, area, normal) filled by MNESurfaceOrVolume::add_triangle_data; read through MNEBemSurface/MNESourceSpaces."
-    },
-    {
-      "name": "MNEVolGeom",
-      "header": "mne/mne_vol_geom.h",
-      "library": "mne",
-      "kind": "exported-class",
-      "exported": true,
-      "registered": true,
-      "registry_status": "documented",
-      "test": null,
-      "test_resolves": false,
-      "example": null,
-      "example_state": "none",
-      "including_examples": [],
-      "snippets": [],
-      "api_page": "doc/website/docs/api/mne/mne-vol-geom.mdx",
-      "python_equiv": null,
-      "example_eligible": false,
-      "exempt_reason": "registry: FreeSurfer volume geometry header decoded from MGH tags by the surface reader; a field of MNESurfaceOrVolume, not built by callers."
     },
     {
       "name": "MriCorFifIO",

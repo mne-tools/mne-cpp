@@ -91,11 +91,16 @@
         "test_fs_annotation_labels",
         "test_fs_io",
         "test_fwd_bem_driver_python",
+        "test_fwd_ctf_comp_python",
         "test_fwd_python",
+        "test_fwd_source_space_ops_python",
+        "test_fwd_source_space_python",
         "test_inv_beamformer_python",
+        "test_inv_cov_python",
         "test_inv_dipole_fit_python",
         "test_inv_eloreta_python",
         "test_inv_lcmv_python",
+        "test_inv_raw_data_python",
         "test_inv_sparse",
         "test_io_read_raw",
         "test_math_spectral",
@@ -103,14 +108,9 @@
         "test_mne_anonymize",
         "test_mne_anonymize_gui",
         "test_mne_browse_app",
-        "test_mne_cov_python",
-        "test_mne_ctf_comp_python",
         "test_mne_flash_bem",
         "test_mne_forward_ops",
         "test_mne_label_python",
-        "test_mne_raw_data_python",
-        "test_mne_source_space_ops_python",
-        "test_mne_source_space_python",
         "test_mne_surf2bem",
         "test_mne_watershed_bem",
         "test_resolution_matrix",
@@ -282,7 +282,7 @@
     },
     {
       "source": "classes",
-      "mne_cpp": "MNEForwardSolution",
+      "mne_cpp": "FwdSolution",
       "python": "mne.Forward",
       "claimed": "implemented",
       "equivalence": "equivalent",
@@ -292,7 +292,7 @@
     },
     {
       "source": "classes",
-      "mne_cpp": "MNEInverseOperator",
+      "mne_cpp": "InvOperator",
       "python": "mne.InverseOperator",
       "claimed": "implemented",
       "equivalence": null,
@@ -301,7 +301,7 @@
     },
     {
       "source": "classes",
-      "mne_cpp": "MNESourceSpace",
+      "mne_cpp": "FwdSourceSpace",
       "python": "mne.SourceSpaces",
       "claimed": "implemented",
       "equivalence": null,
@@ -310,7 +310,7 @@
     },
     {
       "source": "classes",
-      "mne_cpp": "MNEBem",
+      "mne_cpp": "FwdBem",
       "python": "mne.make_bem_model",
       "claimed": "implemented",
       "equivalence": null,
@@ -1072,7 +1072,7 @@
     },
     {
       "source": "classes",
-      "mne_cpp": "MNEMneData",
+      "mne_cpp": "InvMneData",
       "python": "mne.minimum_norm.estimate_snr",
       "claimed": "implemented",
       "equivalence": "equivalent",
@@ -1403,7 +1403,7 @@
     },
     {
       "source": "parity",
-      "mne_cpp": "mne::MNELayout",
+      "mne_cpp": "mne::Layout",
       "python": "mne.channels.Layout",
       "claimed": "implemented",
       "equivalence": null,
@@ -1676,7 +1676,7 @@
     },
     {
       "source": "parity",
-      "mne_cpp": "mne::SourceMorph::compute, MNEMorphMap::compute",
+      "mne_cpp": "mne::SourceMorph::compute, FwdMorphMap::compute",
       "python": "mne.compute_source_morph",
       "claimed": "partial",
       "equivalence": null,
@@ -1714,7 +1714,7 @@
     },
     {
       "source": "parity",
-      "mne_cpp": "MNEForwardSolution",
+      "mne_cpp": "FwdSolution",
       "python": "mne.convert_forward_solution",
       "claimed": "implemented",
       "equivalence": "equivalent",
@@ -1752,7 +1752,7 @@
     },
     {
       "source": "parity",
-      "mne_cpp": "MNEBemSurface::makeScalpSurfaces",
+      "mne_cpp": "FwdBemSurface::makeScalpSurfaces",
       "python": "mne.decimate_surface",
       "claimed": "partial",
       "equivalence": null,
@@ -1890,7 +1890,7 @@
     },
     {
       "source": "parity",
-      "mne_cpp": "MNEForwardSolution::compute_depth_prior",
+      "mne_cpp": "FwdSolution::compute_depth_prior",
       "python": "mne.forward.compute_depth_prior",
       "claimed": "implemented",
       "equivalence": "equivalent",
@@ -1900,7 +1900,7 @@
     },
     {
       "source": "parity",
-      "mne_cpp": "MNEForwardSolution::compute_orient_prior",
+      "mne_cpp": "FwdSolution::compute_orient_prior",
       "python": "mne.forward.compute_orient_prior",
       "claimed": "implemented",
       "equivalence": "equivalent",
@@ -1910,7 +1910,7 @@
     },
     {
       "source": "parity",
-      "mne_cpp": "MNEForwardSolution",
+      "mne_cpp": "FwdSolution",
       "python": "mne.forward.convert_forward_solution",
       "claimed": "implemented",
       "equivalence": "equivalent",
@@ -1920,7 +1920,7 @@
     },
     {
       "source": "parity",
-      "mne_cpp": "MNEForwardSolution::isFixedOrient",
+      "mne_cpp": "FwdSolution::isFixedOrient",
       "python": "mne.forward.is_fixed_orient",
       "claimed": "implemented",
       "equivalence": "equivalent",
@@ -1949,7 +1949,7 @@
     },
     {
       "source": "parity",
-      "mne_cpp": "MNEForwardSolution::read",
+      "mne_cpp": "FwdSolution::read",
       "python": "mne.forward.read_forward_solution",
       "claimed": "implemented",
       "equivalence": "equivalent",
@@ -1959,7 +1959,7 @@
     },
     {
       "source": "parity",
-      "mne_cpp": "MNEForwardSolution (partial)",
+      "mne_cpp": "FwdSolution (partial)",
       "python": "mne.forward.restrict_forward_to_label",
       "claimed": "partial",
       "equivalence": null,
@@ -1978,7 +1978,7 @@
     },
     {
       "source": "parity",
-      "mne_cpp": "MNEForwardSolution::write",
+      "mne_cpp": "FwdSolution::write",
       "python": "mne.forward.write_forward_solution",
       "claimed": "implemented",
       "equivalence": "equivalent",
@@ -1988,7 +1988,7 @@
     },
     {
       "source": "parity",
-      "mne_cpp": "MNEBem(QIODevice&)",
+      "mne_cpp": "FwdBem(QIODevice&)",
       "python": "mne.get_head_surf",
       "claimed": "partial",
       "equivalence": null,
@@ -2020,16 +2020,16 @@
       "python": "mne.grade_to_tris",
       "claimed": "partial",
       "equivalence": null,
-      "test": "test_mne_source_space_ops_python",
+      "test": "test_fwd_source_space_ops_python",
       "evidence": "tested"
     },
     {
       "source": "parity",
-      "mne_cpp": "MNESourceSpace::gradeToVertices",
+      "mne_cpp": "FwdSourceSpace::gradeToVertices",
       "python": "mne.grade_to_vertices",
       "claimed": "implemented",
       "equivalence": "equivalent",
-      "test": "test_mne_source_space_ops_python",
+      "test": "test_fwd_source_space_ops_python",
       "evidence": "cross-validated-static",
       "tolerance": "1e-06 to 1e-05"
     },
@@ -2420,7 +2420,7 @@
     },
     {
       "source": "parity",
-      "mne_cpp": "MNEInverseOperator rank",
+      "mne_cpp": "InvOperator rank",
       "python": "mne.minimum_norm.compute_rank_inverse",
       "claimed": "implemented",
       "equivalence": null,
@@ -2466,7 +2466,7 @@
     },
     {
       "source": "parity",
-      "mne_cpp": "MNEInverseOperator",
+      "mne_cpp": "InvOperator",
       "python": "mne.minimum_norm.make_inverse_operator",
       "claimed": "implemented",
       "equivalence": "equivalent",
@@ -2476,7 +2476,7 @@
     },
     {
       "source": "parity",
-      "mne_cpp": "MNEInverseOperator::prepare",
+      "mne_cpp": "InvOperator::prepare",
       "python": "mne.minimum_norm.prepare_inverse_operator",
       "claimed": "implemented",
       "equivalence": "equivalent",
@@ -2486,7 +2486,7 @@
     },
     {
       "source": "parity",
-      "mne_cpp": "MNEInverseOperator::read",
+      "mne_cpp": "InvOperator::read",
       "python": "mne.minimum_norm.read_inverse_operator",
       "claimed": "implemented",
       "equivalence": null,
@@ -2506,7 +2506,7 @@
     },
     {
       "source": "parity",
-      "mne_cpp": "MNEInverseOperator::write",
+      "mne_cpp": "InvOperator::write",
       "python": "mne.minimum_norm.write_inverse_operator",
       "claimed": "implemented",
       "equivalence": null,
@@ -2544,7 +2544,7 @@
     },
     {
       "source": "parity",
-      "mne_cpp": "MNEForwardSolution::pick_channels",
+      "mne_cpp": "FwdSolution::pick_channels",
       "python": "mne.pick_channels_forward",
       "claimed": "implemented",
       "equivalence": "equivalent",
@@ -2594,7 +2594,7 @@
     },
     {
       "source": "parity",
-      "mne_cpp": "MNEForwardSolution::pick_types",
+      "mne_cpp": "FwdSolution::pick_types",
       "python": "mne.pick_types_forward",
       "claimed": "implemented",
       "equivalence": "equivalent",
@@ -2828,7 +2828,7 @@
       "python": "mne.read_bem_surfaces",
       "claimed": "implemented",
       "equivalence": "equivalent",
-      "test": "test_mne_source_space_ops_python",
+      "test": "test_fwd_source_space_ops_python",
       "evidence": "cross-validated-static",
       "tolerance": "1e-06 to 1e-05"
     },
@@ -2881,7 +2881,7 @@
     },
     {
       "source": "parity",
-      "mne_cpp": "MNEForwardSolution::read",
+      "mne_cpp": "FwdSolution::read",
       "python": "mne.read_forward_solution",
       "claimed": "implemented",
       "equivalence": "equivalent",
@@ -2924,7 +2924,7 @@
       "python": "mne.read_morph_map",
       "claimed": "implemented",
       "equivalence": "equivalent",
-      "test": "test_mne_source_space_ops_python",
+      "test": "test_fwd_source_space_ops_python",
       "evidence": "cross-validated-static",
       "tolerance": "1e-06 to 1e-05"
     },
@@ -2949,11 +2949,11 @@
     },
     {
       "source": "parity",
-      "mne_cpp": "MNESourceSpace::read",
+      "mne_cpp": "FwdSourceSpace::read",
       "python": "mne.read_source_spaces",
       "claimed": "implemented",
       "equivalence": "equivalent",
-      "test": "test_mne_source_space_python",
+      "test": "test_fwd_source_space_python",
       "evidence": "cross-validated-static",
       "tolerance": "0.001"
     },
@@ -3047,7 +3047,7 @@
       "python": "mne.setup_volume_source_space",
       "claimed": "implemented",
       "equivalence": "equivalent",
-      "test": "test_mne_source_space_ops_python",
+      "test": "test_fwd_source_space_ops_python",
       "evidence": "cross-validated-static",
       "tolerance": "1e-06 to 1e-05"
     },
@@ -3081,11 +3081,11 @@
     },
     {
       "source": "parity",
-      "mne_cpp": "MNESourceSpace::read",
+      "mne_cpp": "FwdSourceSpace::read",
       "python": "mne.source_space.read_source_spaces",
       "claimed": "implemented",
       "equivalence": "equivalent",
-      "test": "test_mne_source_space_python",
+      "test": "test_fwd_source_space_python",
       "evidence": "cross-validated-static",
       "tolerance": "0.001"
     },
@@ -3104,13 +3104,13 @@
       "python": "mne.source_space.setup_volume_source_space",
       "claimed": "implemented",
       "equivalence": "equivalent",
-      "test": "test_mne_source_space_ops_python",
+      "test": "test_fwd_source_space_ops_python",
       "evidence": "cross-validated-static",
       "tolerance": "1e-06 to 1e-05"
     },
     {
       "source": "parity",
-      "mne_cpp": "MNESourceSpace::write",
+      "mne_cpp": "FwdSourceSpace::write",
       "python": "mne.source_space.write_source_spaces",
       "claimed": "implemented",
       "equivalence": null,
@@ -3527,7 +3527,7 @@
     },
     {
       "source": "parity",
-      "mne_cpp": "mne::MNEBem::transform",
+      "mne_cpp": "mne::FwdBem::transform",
       "python": "mne.transform_surface_to",
       "claimed": "implemented",
       "equivalence": null,
@@ -3573,7 +3573,7 @@
     },
     {
       "source": "parity",
-      "mne_cpp": "mne::MNEBem::write",
+      "mne_cpp": "mne::FwdBem::write",
       "python": "mne.write_bem_surfaces",
       "claimed": "implemented",
       "equivalence": null,
@@ -3611,7 +3611,7 @@
     },
     {
       "source": "parity",
-      "mne_cpp": "MNEForwardSolution::write",
+      "mne_cpp": "FwdSolution::write",
       "python": "mne.write_forward_solution",
       "claimed": "implemented",
       "equivalence": "equivalent",
@@ -3621,7 +3621,7 @@
     },
     {
       "source": "parity",
-      "mne_cpp": "MNEBem::write, --id 4",
+      "mne_cpp": "FwdBem::write, --id 4",
       "python": "mne.write_head_bem",
       "claimed": "implemented",
       "equivalence": null,
@@ -3649,7 +3649,7 @@
     },
     {
       "source": "parity",
-      "mne_cpp": "MNESourceSpace::write",
+      "mne_cpp": "FwdSourceSpace::write",
       "python": "mne.write_source_spaces",
       "claimed": "implemented",
       "equivalence": null,

@@ -26,7 +26,7 @@
     }
   },
   "summary": {
-    "libraries": 26,
+    "libraries": 25,
     "qt_free": [
       "acq",
       "acq/fiff",
@@ -45,7 +45,6 @@
       "math",
       "ml",
       "mna",
-      "mne",
       "mri",
       "network",
       "pybridge",
@@ -103,7 +102,7 @@
       "by_category": {},
       "public_header_includes": 0,
       "q_object": 0,
-      "files": 15,
+      "files": 18,
       "modules": []
     },
     "connectivity": {
@@ -143,7 +142,7 @@
       "by_category": {},
       "public_header_includes": 0,
       "q_object": 0,
-      "files": 27,
+      "files": 85,
       "modules": []
     },
     "inv": {
@@ -151,7 +150,7 @@
       "by_category": {},
       "public_header_includes": 0,
       "q_object": 0,
-      "files": 80,
+      "files": 116,
       "modules": []
     },
     "io": {
@@ -159,7 +158,7 @@
       "by_category": {},
       "public_header_includes": 0,
       "q_object": 0,
-      "files": 52,
+      "files": 55,
       "modules": []
     },
     "lsl": {
@@ -192,14 +191,6 @@
       "public_header_includes": 0,
       "q_object": 0,
       "files": 38,
-      "modules": []
-    },
-    "mne": {
-      "tokens": 0,
-      "by_category": {},
-      "public_header_includes": 0,
-      "q_object": 0,
-      "files": 103,
       "modules": []
     },
     "mri": {

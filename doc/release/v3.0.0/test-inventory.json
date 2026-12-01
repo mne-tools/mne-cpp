@@ -19,7 +19,7 @@
     "requirements": {
       "freesurfer": 3,
       "python": 14,
-      "sample-data": 23,
+      "sample-data": 27,
       "test-data": 126
     },
     "gui": 50,
@@ -43,6 +43,18 @@
           "test_core_projection_python",
           "test_core_transform",
           "test_core_transform_ops",
+          "test_fwd_ctf_comp_python",
+          "test_fwd_msh_display_surface_set",
+          "test_fwd_project_to_surface",
+          "test_fwd_solution",
+          "test_fwd_source_space_ops_python",
+          "test_fwd_source_space_python",
+          "test_inv_channel_selection",
+          "test_inv_cov_matrix",
+          "test_inv_cov_python",
+          "test_inv_raw_data_python",
+          "test_inv_raw_proj_comp",
+          "test_io_description_parser",
           "test_io_read_raw"
         ],
         "executed_not_in_inventory": [
@@ -101,7 +113,19 @@
           "test_fiff_digitizer",
           "test_fiff_evoked_python",
           "test_fiff_info",
-          "test_fiff_proj_python"
+          "test_fiff_proj_python",
+          "test_mne_channel_selection",
+          "test_mne_cov_matrix",
+          "test_mne_cov_python",
+          "test_mne_ctf_comp_python",
+          "test_mne_description_parser",
+          "test_mne_forward_solution",
+          "test_mne_msh_display_surface_set",
+          "test_mne_project_to_surface",
+          "test_mne_raw_data_python",
+          "test_mne_raw_proj_comp",
+          "test_mne_source_space_ops_python",
+          "test_mne_source_space_python"
         ]
       },
       "macos-26-qt-min": {
@@ -120,6 +144,18 @@
           "test_core_projection_python",
           "test_core_transform",
           "test_core_transform_ops",
+          "test_fwd_ctf_comp_python",
+          "test_fwd_msh_display_surface_set",
+          "test_fwd_project_to_surface",
+          "test_fwd_solution",
+          "test_fwd_source_space_ops_python",
+          "test_fwd_source_space_python",
+          "test_inv_channel_selection",
+          "test_inv_cov_matrix",
+          "test_inv_cov_python",
+          "test_inv_raw_data_python",
+          "test_inv_raw_proj_comp",
+          "test_io_description_parser",
           "test_io_read_raw"
         ],
         "executed_not_in_inventory": [
@@ -178,7 +214,19 @@
           "test_fiff_digitizer",
           "test_fiff_evoked_python",
           "test_fiff_info",
-          "test_fiff_proj_python"
+          "test_fiff_proj_python",
+          "test_mne_channel_selection",
+          "test_mne_cov_matrix",
+          "test_mne_cov_python",
+          "test_mne_ctf_comp_python",
+          "test_mne_description_parser",
+          "test_mne_forward_solution",
+          "test_mne_msh_display_surface_set",
+          "test_mne_project_to_surface",
+          "test_mne_raw_data_python",
+          "test_mne_raw_proj_comp",
+          "test_mne_source_space_ops_python",
+          "test_mne_source_space_python"
         ]
       },
       "ubuntu-24.04": {
@@ -197,6 +245,18 @@
           "test_core_projection_python",
           "test_core_transform",
           "test_core_transform_ops",
+          "test_fwd_ctf_comp_python",
+          "test_fwd_msh_display_surface_set",
+          "test_fwd_project_to_surface",
+          "test_fwd_solution",
+          "test_fwd_source_space_ops_python",
+          "test_fwd_source_space_python",
+          "test_inv_channel_selection",
+          "test_inv_cov_matrix",
+          "test_inv_cov_python",
+          "test_inv_raw_data_python",
+          "test_inv_raw_proj_comp",
+          "test_io_description_parser",
           "test_io_read_raw"
         ],
         "executed_not_in_inventory": [
@@ -255,7 +315,19 @@
           "test_fiff_digitizer",
           "test_fiff_evoked_python",
           "test_fiff_info",
-          "test_fiff_proj_python"
+          "test_fiff_proj_python",
+          "test_mne_channel_selection",
+          "test_mne_cov_matrix",
+          "test_mne_cov_python",
+          "test_mne_ctf_comp_python",
+          "test_mne_description_parser",
+          "test_mne_forward_solution",
+          "test_mne_msh_display_surface_set",
+          "test_mne_project_to_surface",
+          "test_mne_raw_data_python",
+          "test_mne_raw_proj_comp",
+          "test_mne_source_space_ops_python",
+          "test_mne_source_space_python"
         ]
       },
       "ubuntu-24.04-qt-min": {
@@ -274,6 +346,18 @@
           "test_core_projection_python",
           "test_core_transform",
           "test_core_transform_ops",
+          "test_fwd_ctf_comp_python",
+          "test_fwd_msh_display_surface_set",
+          "test_fwd_project_to_surface",
+          "test_fwd_solution",
+          "test_fwd_source_space_ops_python",
+          "test_fwd_source_space_python",
+          "test_inv_channel_selection",
+          "test_inv_cov_matrix",
+          "test_inv_cov_python",
+          "test_inv_raw_data_python",
+          "test_inv_raw_proj_comp",
+          "test_io_description_parser",
           "test_io_read_raw"
         ],
         "executed_not_in_inventory": [
@@ -332,7 +416,19 @@
           "test_fiff_digitizer",
           "test_fiff_evoked_python",
           "test_fiff_info",
-          "test_fiff_proj_python"
+          "test_fiff_proj_python",
+          "test_mne_channel_selection",
+          "test_mne_cov_matrix",
+          "test_mne_cov_python",
+          "test_mne_ctf_comp_python",
+          "test_mne_description_parser",
+          "test_mne_forward_solution",
+          "test_mne_msh_display_surface_set",
+          "test_mne_project_to_surface",
+          "test_mne_raw_data_python",
+          "test_mne_raw_proj_comp",
+          "test_mne_source_space_ops_python",
+          "test_mne_source_space_python"
         ]
       },
       "windows-2025-vs2026": {
@@ -351,6 +447,18 @@
           "test_core_projection_python",
           "test_core_transform",
           "test_core_transform_ops",
+          "test_fwd_ctf_comp_python",
+          "test_fwd_msh_display_surface_set",
+          "test_fwd_project_to_surface",
+          "test_fwd_solution",
+          "test_fwd_source_space_ops_python",
+          "test_fwd_source_space_python",
+          "test_inv_channel_selection",
+          "test_inv_cov_matrix",
+          "test_inv_cov_python",
+          "test_inv_raw_data_python",
+          "test_inv_raw_proj_comp",
+          "test_io_description_parser",
           "test_io_read_raw"
         ],
         "executed_not_in_inventory": [
@@ -409,7 +517,19 @@
           "test_fiff_digitizer",
           "test_fiff_evoked_python",
           "test_fiff_info",
-          "test_fiff_proj_python"
+          "test_fiff_proj_python",
+          "test_mne_channel_selection",
+          "test_mne_cov_matrix",
+          "test_mne_cov_python",
+          "test_mne_ctf_comp_python",
+          "test_mne_description_parser",
+          "test_mne_forward_solution",
+          "test_mne_msh_display_surface_set",
+          "test_mne_project_to_surface",
+          "test_mne_raw_data_python",
+          "test_mne_raw_proj_comp",
+          "test_mne_source_space_ops_python",
+          "test_mne_source_space_python"
         ]
       },
       "windows-2025-vs2026-qt-min": {
@@ -428,6 +548,18 @@
           "test_core_projection_python",
           "test_core_transform",
           "test_core_transform_ops",
+          "test_fwd_ctf_comp_python",
+          "test_fwd_msh_display_surface_set",
+          "test_fwd_project_to_surface",
+          "test_fwd_solution",
+          "test_fwd_source_space_ops_python",
+          "test_fwd_source_space_python",
+          "test_inv_channel_selection",
+          "test_inv_cov_matrix",
+          "test_inv_cov_python",
+          "test_inv_raw_data_python",
+          "test_inv_raw_proj_comp",
+          "test_io_description_parser",
           "test_io_read_raw"
         ],
         "executed_not_in_inventory": [
@@ -486,7 +618,19 @@
           "test_fiff_digitizer",
           "test_fiff_evoked_python",
           "test_fiff_info",
-          "test_fiff_proj_python"
+          "test_fiff_proj_python",
+          "test_mne_channel_selection",
+          "test_mne_cov_matrix",
+          "test_mne_cov_python",
+          "test_mne_ctf_comp_python",
+          "test_mne_description_parser",
+          "test_mne_forward_solution",
+          "test_mne_msh_display_surface_set",
+          "test_mne_project_to_surface",
+          "test_mne_raw_data_python",
+          "test_mne_raw_proj_comp",
+          "test_mne_source_space_ops_python",
+          "test_mne_source_space_python"
         ]
       }
     }
@@ -4975,8 +5119,8 @@
         "windows-2025-vs2026-qt-min": "run"
       },
       "registry_classes": [
-        "FwdBemModel",
-        "MNEBem"
+        "FwdBem",
+        "FwdBemModel"
       ]
     },
     {
@@ -5077,6 +5221,39 @@
         "ubuntu-24.04-qt-min": "run",
         "windows-2025-vs2026": "run",
         "windows-2025-vs2026-qt-min": "run"
+      },
+      "registry_classes": []
+    },
+    {
+      "name": "test_fwd_ctf_comp_python",
+      "cmake": "src/tests/test_fwd_ctf_comp_python/CMakeLists.txt",
+      "registration": {
+        "state": "unconditional",
+        "via": "src/tests/CMakeLists.txt",
+        "conditions": [],
+        "early_return_guard": null,
+        "unregistered_reason": null
+      },
+      "add_test_names": [
+        "test_fwd_ctf_comp_python"
+      ],
+      "labels": [
+        "parity",
+        "unit"
+      ],
+      "timeout": 120,
+      "requirements": [],
+      "gui": false,
+      "qskip_sites": 0,
+      "spawns_processes": false,
+      "ci_excluded_on": [],
+      "ci": {
+        "macos-26": "absent",
+        "macos-26-qt-min": "absent",
+        "ubuntu-24.04": "absent",
+        "ubuntu-24.04-qt-min": "absent",
+        "windows-2025-vs2026": "absent",
+        "windows-2025-vs2026-qt-min": "absent"
       },
       "registry_classes": []
     },
@@ -5185,6 +5362,76 @@
       "registry_classes": []
     },
     {
+      "name": "test_fwd_msh_display_surface_set",
+      "cmake": "src/tests/test_fwd_msh_display_surface_set/CMakeLists.txt",
+      "registration": {
+        "state": "unconditional",
+        "via": "src/tests/CMakeLists.txt",
+        "conditions": [],
+        "early_return_guard": null,
+        "unregistered_reason": null
+      },
+      "add_test_names": [
+        "test_fwd_msh_display_surface_set"
+      ],
+      "labels": [
+        "integration",
+        "requires-data"
+      ],
+      "timeout": 60,
+      "requirements": [
+        "test-data"
+      ],
+      "gui": false,
+      "qskip_sites": 0,
+      "spawns_processes": false,
+      "ci_excluded_on": [],
+      "ci": {
+        "macos-26": "absent",
+        "macos-26-qt-min": "absent",
+        "ubuntu-24.04": "absent",
+        "ubuntu-24.04-qt-min": "absent",
+        "windows-2025-vs2026": "absent",
+        "windows-2025-vs2026-qt-min": "absent"
+      },
+      "registry_classes": []
+    },
+    {
+      "name": "test_fwd_project_to_surface",
+      "cmake": "src/tests/test_fwd_project_to_surface/CMakeLists.txt",
+      "registration": {
+        "state": "unconditional",
+        "via": "src/tests/CMakeLists.txt",
+        "conditions": [],
+        "early_return_guard": null,
+        "unregistered_reason": null
+      },
+      "add_test_names": [
+        "test_fwd_project_to_surface"
+      ],
+      "labels": [
+        "integration",
+        "requires-data"
+      ],
+      "timeout": 60,
+      "requirements": [
+        "test-data"
+      ],
+      "gui": false,
+      "qskip_sites": 0,
+      "spawns_processes": false,
+      "ci_excluded_on": [],
+      "ci": {
+        "macos-26": "absent",
+        "macos-26-qt-min": "absent",
+        "ubuntu-24.04": "absent",
+        "ubuntu-24.04-qt-min": "absent",
+        "windows-2025-vs2026": "absent",
+        "windows-2025-vs2026-qt-min": "absent"
+      },
+      "registry_classes": []
+    },
+    {
       "name": "test_fwd_python",
       "cmake": "src/tests/test_fwd_python/CMakeLists.txt",
       "registration": {
@@ -5222,6 +5469,115 @@
         "ComputeFwd",
         "FwdEegSphereModel"
       ]
+    },
+    {
+      "name": "test_fwd_solution",
+      "cmake": "src/tests/test_fwd_solution/CMakeLists.txt",
+      "registration": {
+        "state": "unconditional",
+        "via": "src/tests/CMakeLists.txt",
+        "conditions": [],
+        "early_return_guard": null,
+        "unregistered_reason": null
+      },
+      "add_test_names": [
+        "test_fwd_solution"
+      ],
+      "labels": [
+        "integration",
+        "requires-data",
+        "slow"
+      ],
+      "timeout": 1800,
+      "requirements": [
+        "test-data"
+      ],
+      "gui": false,
+      "qskip_sites": 0,
+      "spawns_processes": false,
+      "ci_excluded_on": [],
+      "ci": {
+        "macos-26": "absent",
+        "macos-26-qt-min": "absent",
+        "ubuntu-24.04": "absent",
+        "ubuntu-24.04-qt-min": "absent",
+        "windows-2025-vs2026": "absent",
+        "windows-2025-vs2026-qt-min": "absent"
+      },
+      "registry_classes": []
+    },
+    {
+      "name": "test_fwd_source_space_ops_python",
+      "cmake": "src/tests/test_fwd_source_space_ops_python/CMakeLists.txt",
+      "registration": {
+        "state": "unconditional",
+        "via": "src/tests/CMakeLists.txt",
+        "conditions": [],
+        "early_return_guard": null,
+        "unregistered_reason": null
+      },
+      "add_test_names": [
+        "test_fwd_source_space_ops_python"
+      ],
+      "labels": [
+        "integration",
+        "parity",
+        "requires-data"
+      ],
+      "timeout": 120,
+      "requirements": [
+        "test-data"
+      ],
+      "gui": false,
+      "qskip_sites": 0,
+      "spawns_processes": false,
+      "ci_excluded_on": [],
+      "ci": {
+        "macos-26": "absent",
+        "macos-26-qt-min": "absent",
+        "ubuntu-24.04": "absent",
+        "ubuntu-24.04-qt-min": "absent",
+        "windows-2025-vs2026": "absent",
+        "windows-2025-vs2026-qt-min": "absent"
+      },
+      "registry_classes": []
+    },
+    {
+      "name": "test_fwd_source_space_python",
+      "cmake": "src/tests/test_fwd_source_space_python/CMakeLists.txt",
+      "registration": {
+        "state": "unconditional",
+        "via": "src/tests/CMakeLists.txt",
+        "conditions": [],
+        "early_return_guard": null,
+        "unregistered_reason": null
+      },
+      "add_test_names": [
+        "test_fwd_source_space_python"
+      ],
+      "labels": [
+        "integration",
+        "parity",
+        "requires-data"
+      ],
+      "timeout": 300,
+      "requirements": [
+        "python",
+        "test-data"
+      ],
+      "gui": false,
+      "qskip_sites": 1,
+      "spawns_processes": false,
+      "ci_excluded_on": [],
+      "ci": {
+        "macos-26": "absent",
+        "macos-26-qt-min": "absent",
+        "ubuntu-24.04": "absent",
+        "ubuntu-24.04-qt-min": "absent",
+        "windows-2025-vs2026": "absent",
+        "windows-2025-vs2026-qt-min": "absent"
+      },
+      "registry_classes": []
     },
     {
       "name": "test_fwd_sphere_settings",
@@ -5569,6 +5925,38 @@
       "registry_classes": []
     },
     {
+      "name": "test_inv_channel_selection",
+      "cmake": "src/tests/test_inv_channel_selection/CMakeLists.txt",
+      "registration": {
+        "state": "unconditional",
+        "via": "src/tests/CMakeLists.txt",
+        "conditions": [],
+        "early_return_guard": null,
+        "unregistered_reason": null
+      },
+      "add_test_names": [
+        "test_inv_channel_selection"
+      ],
+      "labels": [
+        "unit"
+      ],
+      "timeout": 60,
+      "requirements": [],
+      "gui": false,
+      "qskip_sites": 0,
+      "spawns_processes": false,
+      "ci_excluded_on": [],
+      "ci": {
+        "macos-26": "absent",
+        "macos-26-qt-min": "absent",
+        "ubuntu-24.04": "absent",
+        "ubuntu-24.04-qt-min": "absent",
+        "windows-2025-vs2026": "absent",
+        "windows-2025-vs2026-qt-min": "absent"
+      },
+      "registry_classes": []
+    },
+    {
       "name": "test_inv_cmne",
       "cmake": "src/tests/test_inv_cmne/CMakeLists.txt",
       "registration": {
@@ -5635,6 +6023,77 @@
       "registry_classes": [
         "InvConvenience"
       ]
+    },
+    {
+      "name": "test_inv_cov_matrix",
+      "cmake": "src/tests/test_inv_cov_matrix/CMakeLists.txt",
+      "registration": {
+        "state": "unconditional",
+        "via": "src/tests/CMakeLists.txt",
+        "conditions": [],
+        "early_return_guard": null,
+        "unregistered_reason": null
+      },
+      "add_test_names": [
+        "test_inv_cov_matrix"
+      ],
+      "labels": [
+        "integration",
+        "requires-data"
+      ],
+      "timeout": 60,
+      "requirements": [
+        "test-data"
+      ],
+      "gui": false,
+      "qskip_sites": 1,
+      "spawns_processes": false,
+      "ci_excluded_on": [],
+      "ci": {
+        "macos-26": "absent",
+        "macos-26-qt-min": "absent",
+        "ubuntu-24.04": "absent",
+        "ubuntu-24.04-qt-min": "absent",
+        "windows-2025-vs2026": "absent",
+        "windows-2025-vs2026-qt-min": "absent"
+      },
+      "registry_classes": []
+    },
+    {
+      "name": "test_inv_cov_python",
+      "cmake": "src/tests/test_inv_cov_python/CMakeLists.txt",
+      "registration": {
+        "state": "unconditional",
+        "via": "src/tests/CMakeLists.txt",
+        "conditions": [],
+        "early_return_guard": null,
+        "unregistered_reason": null
+      },
+      "add_test_names": [
+        "test_inv_cov_python"
+      ],
+      "labels": [
+        "integration",
+        "parity",
+        "requires-data"
+      ],
+      "timeout": 120,
+      "requirements": [
+        "test-data"
+      ],
+      "gui": false,
+      "qskip_sites": 0,
+      "spawns_processes": false,
+      "ci_excluded_on": [],
+      "ci": {
+        "macos-26": "absent",
+        "macos-26-qt-min": "absent",
+        "ubuntu-24.04": "absent",
+        "ubuntu-24.04-qt-min": "absent",
+        "windows-2025-vs2026": "absent",
+        "windows-2025-vs2026-qt-min": "absent"
+      },
+      "registry_classes": []
     },
     {
       "name": "test_inv_dipole_fit_python",
@@ -5747,7 +6206,7 @@
         "windows-2025-vs2026-qt-min": "run"
       },
       "registry_classes": [
-        "MNEMneData"
+        "InvMneData"
       ]
     },
     {
@@ -5810,6 +6269,7 @@
       ],
       "timeout": 600,
       "requirements": [
+        "sample-data",
         "test-data"
       ],
       "gui": false,
@@ -5855,6 +6315,77 @@
         "ubuntu-24.04-qt-min": "run",
         "windows-2025-vs2026": "run",
         "windows-2025-vs2026-qt-min": "run"
+      },
+      "registry_classes": []
+    },
+    {
+      "name": "test_inv_raw_data_python",
+      "cmake": "src/tests/test_inv_raw_data_python/CMakeLists.txt",
+      "registration": {
+        "state": "unconditional",
+        "via": "src/tests/CMakeLists.txt",
+        "conditions": [],
+        "early_return_guard": null,
+        "unregistered_reason": null
+      },
+      "add_test_names": [
+        "test_inv_raw_data_python"
+      ],
+      "labels": [
+        "integration",
+        "parity",
+        "requires-data"
+      ],
+      "timeout": 120,
+      "requirements": [
+        "test-data"
+      ],
+      "gui": false,
+      "qskip_sites": 0,
+      "spawns_processes": false,
+      "ci_excluded_on": [],
+      "ci": {
+        "macos-26": "absent",
+        "macos-26-qt-min": "absent",
+        "ubuntu-24.04": "absent",
+        "ubuntu-24.04-qt-min": "absent",
+        "windows-2025-vs2026": "absent",
+        "windows-2025-vs2026-qt-min": "absent"
+      },
+      "registry_classes": []
+    },
+    {
+      "name": "test_inv_raw_proj_comp",
+      "cmake": "src/tests/test_inv_raw_proj_comp/CMakeLists.txt",
+      "registration": {
+        "state": "unconditional",
+        "via": "src/tests/CMakeLists.txt",
+        "conditions": [],
+        "early_return_guard": null,
+        "unregistered_reason": null
+      },
+      "add_test_names": [
+        "test_inv_raw_proj_comp"
+      ],
+      "labels": [
+        "integration",
+        "requires-data"
+      ],
+      "timeout": 60,
+      "requirements": [
+        "test-data"
+      ],
+      "gui": false,
+      "qskip_sites": 0,
+      "spawns_processes": false,
+      "ci_excluded_on": [],
+      "ci": {
+        "macos-26": "absent",
+        "macos-26-qt-min": "absent",
+        "ubuntu-24.04": "absent",
+        "ubuntu-24.04-qt-min": "absent",
+        "windows-2025-vs2026": "absent",
+        "windows-2025-vs2026-qt-min": "absent"
       },
       "registry_classes": []
     },
@@ -5984,6 +6515,7 @@
       ],
       "timeout": 300,
       "requirements": [
+        "sample-data",
         "test-data"
       ],
       "gui": false,
@@ -6033,6 +6565,40 @@
         "ubuntu-24.04-qt-min": "run",
         "windows-2025-vs2026": "run",
         "windows-2025-vs2026-qt-min": "run"
+      },
+      "registry_classes": []
+    },
+    {
+      "name": "test_io_description_parser",
+      "cmake": "src/tests/test_io_description_parser/CMakeLists.txt",
+      "registration": {
+        "state": "unconditional",
+        "via": "src/tests/CMakeLists.txt",
+        "conditions": [],
+        "early_return_guard": null,
+        "unregistered_reason": null
+      },
+      "add_test_names": [
+        "test_io_description_parser"
+      ],
+      "labels": [
+        "unit"
+      ],
+      "timeout": 60,
+      "requirements": [
+        "sample-data"
+      ],
+      "gui": false,
+      "qskip_sites": 0,
+      "spawns_processes": false,
+      "ci_excluded_on": [],
+      "ci": {
+        "macos-26": "absent",
+        "macos-26-qt-min": "absent",
+        "ubuntu-24.04": "absent",
+        "ubuntu-24.04-qt-min": "absent",
+        "windows-2025-vs2026": "absent",
+        "windows-2025-vs2026-qt-min": "absent"
       },
       "registry_classes": []
     },
@@ -7322,38 +7888,6 @@
       "registry_classes": []
     },
     {
-      "name": "test_mne_channel_selection",
-      "cmake": "src/tests/test_mne_channel_selection/CMakeLists.txt",
-      "registration": {
-        "state": "unconditional",
-        "via": "src/tests/CMakeLists.txt",
-        "conditions": [],
-        "early_return_guard": null,
-        "unregistered_reason": null
-      },
-      "add_test_names": [
-        "test_mne_channel_selection"
-      ],
-      "labels": [
-        "unit"
-      ],
-      "timeout": 60,
-      "requirements": [],
-      "gui": false,
-      "qskip_sites": 0,
-      "spawns_processes": false,
-      "ci_excluded_on": [],
-      "ci": {
-        "macos-26": "run",
-        "macos-26-qt-min": "run",
-        "ubuntu-24.04": "run",
-        "ubuntu-24.04-qt-min": "run",
-        "windows-2025-vs2026": "run",
-        "windows-2025-vs2026-qt-min": "run"
-      },
-      "registry_classes": []
-    },
-    {
       "name": "test_mne_compute_raw_inverse",
       "cmake": "src/tests/test_mne_compute_raw_inverse/CMakeLists.txt",
       "registration": {
@@ -7391,110 +7925,6 @@
       "registry_classes": []
     },
     {
-      "name": "test_mne_cov_matrix",
-      "cmake": "src/tests/test_mne_cov_matrix/CMakeLists.txt",
-      "registration": {
-        "state": "unconditional",
-        "via": "src/tests/CMakeLists.txt",
-        "conditions": [],
-        "early_return_guard": null,
-        "unregistered_reason": null
-      },
-      "add_test_names": [
-        "test_mne_cov_matrix"
-      ],
-      "labels": [
-        "integration",
-        "requires-data"
-      ],
-      "timeout": 60,
-      "requirements": [
-        "test-data"
-      ],
-      "gui": false,
-      "qskip_sites": 1,
-      "spawns_processes": false,
-      "ci_excluded_on": [],
-      "ci": {
-        "macos-26": "run",
-        "macos-26-qt-min": "run",
-        "ubuntu-24.04": "run",
-        "ubuntu-24.04-qt-min": "run",
-        "windows-2025-vs2026": "run",
-        "windows-2025-vs2026-qt-min": "run"
-      },
-      "registry_classes": []
-    },
-    {
-      "name": "test_mne_cov_python",
-      "cmake": "src/tests/test_mne_cov_python/CMakeLists.txt",
-      "registration": {
-        "state": "unconditional",
-        "via": "src/tests/CMakeLists.txt",
-        "conditions": [],
-        "early_return_guard": null,
-        "unregistered_reason": null
-      },
-      "add_test_names": [
-        "test_mne_cov_python"
-      ],
-      "labels": [
-        "integration",
-        "parity",
-        "requires-data"
-      ],
-      "timeout": 120,
-      "requirements": [
-        "test-data"
-      ],
-      "gui": false,
-      "qskip_sites": 0,
-      "spawns_processes": false,
-      "ci_excluded_on": [],
-      "ci": {
-        "macos-26": "run",
-        "macos-26-qt-min": "run",
-        "ubuntu-24.04": "run",
-        "ubuntu-24.04-qt-min": "run",
-        "windows-2025-vs2026": "run",
-        "windows-2025-vs2026-qt-min": "run"
-      },
-      "registry_classes": []
-    },
-    {
-      "name": "test_mne_ctf_comp_python",
-      "cmake": "src/tests/test_mne_ctf_comp_python/CMakeLists.txt",
-      "registration": {
-        "state": "unconditional",
-        "via": "src/tests/CMakeLists.txt",
-        "conditions": [],
-        "early_return_guard": null,
-        "unregistered_reason": null
-      },
-      "add_test_names": [
-        "test_mne_ctf_comp_python"
-      ],
-      "labels": [
-        "parity",
-        "unit"
-      ],
-      "timeout": 120,
-      "requirements": [],
-      "gui": false,
-      "qskip_sites": 0,
-      "spawns_processes": false,
-      "ci_excluded_on": [],
-      "ci": {
-        "macos-26": "run",
-        "macos-26-qt-min": "run",
-        "ubuntu-24.04": "run",
-        "ubuntu-24.04-qt-min": "run",
-        "windows-2025-vs2026": "run",
-        "windows-2025-vs2026-qt-min": "run"
-      },
-      "registry_classes": []
-    },
-    {
       "name": "test_mne_data_types",
       "cmake": "src/tests/test_mne_data_types/CMakeLists.txt",
       "registration": {
@@ -7518,40 +7948,6 @@
       ],
       "gui": false,
       "qskip_sites": 31,
-      "spawns_processes": false,
-      "ci_excluded_on": [],
-      "ci": {
-        "macos-26": "run",
-        "macos-26-qt-min": "run",
-        "ubuntu-24.04": "run",
-        "ubuntu-24.04-qt-min": "run",
-        "windows-2025-vs2026": "run",
-        "windows-2025-vs2026-qt-min": "run"
-      },
-      "registry_classes": []
-    },
-    {
-      "name": "test_mne_description_parser",
-      "cmake": "src/tests/test_mne_description_parser/CMakeLists.txt",
-      "registration": {
-        "state": "unconditional",
-        "via": "src/tests/CMakeLists.txt",
-        "conditions": [],
-        "early_return_guard": null,
-        "unregistered_reason": null
-      },
-      "add_test_names": [
-        "test_mne_description_parser"
-      ],
-      "labels": [
-        "unit"
-      ],
-      "timeout": 60,
-      "requirements": [
-        "sample-data"
-      ],
-      "gui": false,
-      "qskip_sites": 0,
       "spawns_processes": false,
       "ci_excluded_on": [],
       "ci": {
@@ -7673,44 +8069,8 @@
         "windows-2025-vs2026-qt-min": "run"
       },
       "registry_classes": [
-        "MNEForwardSolution"
+        "FwdSolution"
       ]
-    },
-    {
-      "name": "test_mne_forward_solution",
-      "cmake": "src/tests/test_mne_forward_solution/CMakeLists.txt",
-      "registration": {
-        "state": "unconditional",
-        "via": "src/tests/CMakeLists.txt",
-        "conditions": [],
-        "early_return_guard": null,
-        "unregistered_reason": null
-      },
-      "add_test_names": [
-        "test_mne_forward_solution"
-      ],
-      "labels": [
-        "integration",
-        "requires-data",
-        "slow"
-      ],
-      "timeout": 1800,
-      "requirements": [
-        "test-data"
-      ],
-      "gui": false,
-      "qskip_sites": 0,
-      "spawns_processes": false,
-      "ci_excluded_on": [],
-      "ci": {
-        "macos-26": "run",
-        "macos-26-qt-min": "run",
-        "ubuntu-24.04": "run",
-        "ubuntu-24.04-qt-min": "run",
-        "windows-2025-vs2026": "run",
-        "windows-2025-vs2026-qt-min": "run"
-      },
-      "registry_classes": []
     },
     {
       "name": "test_mne_hemisphere_epoch",
@@ -7834,6 +8194,7 @@
       ],
       "timeout": 300,
       "requirements": [
+        "sample-data",
         "test-data"
       ],
       "gui": false,
@@ -7958,76 +8319,6 @@
       "registry_classes": []
     },
     {
-      "name": "test_mne_msh_display_surface_set",
-      "cmake": "src/tests/test_mne_msh_display_surface_set/CMakeLists.txt",
-      "registration": {
-        "state": "unconditional",
-        "via": "src/tests/CMakeLists.txt",
-        "conditions": [],
-        "early_return_guard": null,
-        "unregistered_reason": null
-      },
-      "add_test_names": [
-        "test_mne_msh_display_surface_set"
-      ],
-      "labels": [
-        "integration",
-        "requires-data"
-      ],
-      "timeout": 60,
-      "requirements": [
-        "test-data"
-      ],
-      "gui": false,
-      "qskip_sites": 0,
-      "spawns_processes": false,
-      "ci_excluded_on": [],
-      "ci": {
-        "macos-26": "run",
-        "macos-26-qt-min": "run",
-        "ubuntu-24.04": "run",
-        "ubuntu-24.04-qt-min": "run",
-        "windows-2025-vs2026": "run",
-        "windows-2025-vs2026-qt-min": "run"
-      },
-      "registry_classes": []
-    },
-    {
-      "name": "test_mne_project_to_surface",
-      "cmake": "src/tests/test_mne_project_to_surface/CMakeLists.txt",
-      "registration": {
-        "state": "unconditional",
-        "via": "src/tests/CMakeLists.txt",
-        "conditions": [],
-        "early_return_guard": null,
-        "unregistered_reason": null
-      },
-      "add_test_names": [
-        "test_mne_project_to_surface"
-      ],
-      "labels": [
-        "integration",
-        "requires-data"
-      ],
-      "timeout": 60,
-      "requirements": [
-        "test-data"
-      ],
-      "gui": false,
-      "qskip_sites": 0,
-      "spawns_processes": false,
-      "ci_excluded_on": [],
-      "ci": {
-        "macos-26": "run",
-        "macos-26-qt-min": "run",
-        "ubuntu-24.04": "run",
-        "ubuntu-24.04-qt-min": "run",
-        "windows-2025-vs2026": "run",
-        "windows-2025-vs2026-qt-min": "run"
-      },
-      "registry_classes": []
-    },
-    {
       "name": "test_mne_projections",
       "cmake": "src/tests/test_mne_projections/CMakeLists.txt",
       "registration": {
@@ -8061,79 +8352,8 @@
         "windows-2025-vs2026-qt-min": "run"
       },
       "registry_classes": [
-        "MNEProjOp"
+        "InvProjOp"
       ]
-    },
-    {
-      "name": "test_mne_raw_data_python",
-      "cmake": "src/tests/test_mne_raw_data_python/CMakeLists.txt",
-      "registration": {
-        "state": "unconditional",
-        "via": "src/tests/CMakeLists.txt",
-        "conditions": [],
-        "early_return_guard": null,
-        "unregistered_reason": null
-      },
-      "add_test_names": [
-        "test_mne_raw_data_python"
-      ],
-      "labels": [
-        "integration",
-        "parity",
-        "requires-data"
-      ],
-      "timeout": 120,
-      "requirements": [
-        "test-data"
-      ],
-      "gui": false,
-      "qskip_sites": 0,
-      "spawns_processes": false,
-      "ci_excluded_on": [],
-      "ci": {
-        "macos-26": "run",
-        "macos-26-qt-min": "run",
-        "ubuntu-24.04": "run",
-        "ubuntu-24.04-qt-min": "run",
-        "windows-2025-vs2026": "run",
-        "windows-2025-vs2026-qt-min": "run"
-      },
-      "registry_classes": []
-    },
-    {
-      "name": "test_mne_raw_proj_comp",
-      "cmake": "src/tests/test_mne_raw_proj_comp/CMakeLists.txt",
-      "registration": {
-        "state": "unconditional",
-        "via": "src/tests/CMakeLists.txt",
-        "conditions": [],
-        "early_return_guard": null,
-        "unregistered_reason": null
-      },
-      "add_test_names": [
-        "test_mne_raw_proj_comp"
-      ],
-      "labels": [
-        "integration",
-        "requires-data"
-      ],
-      "timeout": 60,
-      "requirements": [
-        "test-data"
-      ],
-      "gui": false,
-      "qskip_sites": 0,
-      "spawns_processes": false,
-      "ci_excluded_on": [],
-      "ci": {
-        "macos-26": "run",
-        "macos-26-qt-min": "run",
-        "ubuntu-24.04": "run",
-        "ubuntu-24.04-qt-min": "run",
-        "windows-2025-vs2026": "run",
-        "windows-2025-vs2026-qt-min": "run"
-      },
-      "registry_classes": []
     },
     {
       "name": "test_mne_scan_plugins",
@@ -8226,6 +8446,7 @@
       ],
       "timeout": 600,
       "requirements": [
+        "sample-data",
         "test-data"
       ],
       "gui": false,
@@ -8276,81 +8497,8 @@
         "windows-2025-vs2026-qt-min": "run"
       },
       "registry_classes": [
-        "MNESourceSpace"
+        "FwdSourceSpace"
       ]
-    },
-    {
-      "name": "test_mne_source_space_ops_python",
-      "cmake": "src/tests/test_mne_source_space_ops_python/CMakeLists.txt",
-      "registration": {
-        "state": "unconditional",
-        "via": "src/tests/CMakeLists.txt",
-        "conditions": [],
-        "early_return_guard": null,
-        "unregistered_reason": null
-      },
-      "add_test_names": [
-        "test_mne_source_space_ops_python"
-      ],
-      "labels": [
-        "integration",
-        "parity",
-        "requires-data"
-      ],
-      "timeout": 120,
-      "requirements": [
-        "test-data"
-      ],
-      "gui": false,
-      "qskip_sites": 0,
-      "spawns_processes": false,
-      "ci_excluded_on": [],
-      "ci": {
-        "macos-26": "run",
-        "macos-26-qt-min": "run",
-        "ubuntu-24.04": "run",
-        "ubuntu-24.04-qt-min": "run",
-        "windows-2025-vs2026": "run",
-        "windows-2025-vs2026-qt-min": "run"
-      },
-      "registry_classes": []
-    },
-    {
-      "name": "test_mne_source_space_python",
-      "cmake": "src/tests/test_mne_source_space_python/CMakeLists.txt",
-      "registration": {
-        "state": "unconditional",
-        "via": "src/tests/CMakeLists.txt",
-        "conditions": [],
-        "early_return_guard": null,
-        "unregistered_reason": null
-      },
-      "add_test_names": [
-        "test_mne_source_space_python"
-      ],
-      "labels": [
-        "integration",
-        "parity",
-        "requires-data"
-      ],
-      "timeout": 300,
-      "requirements": [
-        "python",
-        "test-data"
-      ],
-      "gui": false,
-      "qskip_sites": 1,
-      "spawns_processes": false,
-      "ci_excluded_on": [],
-      "ci": {
-        "macos-26": "run",
-        "macos-26-qt-min": "run",
-        "ubuntu-24.04": "run",
-        "ubuntu-24.04-qt-min": "run",
-        "windows-2025-vs2026": "run",
-        "windows-2025-vs2026-qt-min": "run"
-      },
-      "registry_classes": []
     },
     {
       "name": "test_mne_surf2bem",
@@ -10296,7 +10444,7 @@
         "windows-2025-vs2026-qt-min": "run"
       },
       "registry_classes": [
-        "MNEInverseOperator"
+        "InvOperator"
       ]
     },
     {
