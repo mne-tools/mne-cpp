@@ -45,14 +45,22 @@ without aliases or forwarding headers, and the release notes list every change.
   formats (`io/fiff`, `io/edf`, `io/brainvision`), and `lsl` streams it live.
 - **Names by meaning, as in MNE-Python.** A class is named for what it is, in the
   words of the field, the way MNE-Python names its classes: `Raw`, `Epochs`,
-  `Covariance`, `Forward`, `InverseOperator`, `SourceSpaces`, `ConductorModel`, `Ica`,
-  `Csp`, `DigMontage`, `Layout`. A name never carries a library abbreviation
+  `Covariance`, `Forward`, `InverseOperator`, `SourceSpaces`, `ConductorModel`, `ICA`,
+  `CSP`, `DigMontage`, `Layout`. A name never carries a library abbreviation
   (`InvOperator`, `DspIca`, `StatsTtest` follow a habit of MNE-C and Qt); the header path says where a
   class lives (`<mne/inv/inverse_operator.h>`), as the module path does in MNE-Python.
-  A specialisation is a compound with the base type first (`RawEdf`, `EpochsTfr`,
+  A specialisation is a compound with the base type first (`RawEDF`, `EpochsTFR`,
   `VolSourceEstimate`). A prefix is used only where it is the real name of a format,
-  standard or tool: `FiffStream`, `EdfReader`, `BidsPath`, `LslStreamInlet`,
-  `FreeSurferSurface`. Where a word would be ambiguous it is qualified by meaning
+  standard or tool: `FIFFStream`, `EDFReader`, `BIDSPath`, `LSLStreamInlet`,
+  `FreeSurferSurface`, `MnaProject` (the `.mna` project format).
+  Acronyms are written in capitals, as MNE-Python does (`ICA`, `LCMV`, `HPI`, `BEM`,
+  `FIFF`, `JSON`, `TCP`), with MNE-Python's own spelling where it has one (`SPoC`,
+  `MxNE`, `NIfTI`). Live data is a stream named by what flows (`SampleStream` from a
+  device, `EpochsStream`, `CovarianceStream` derived from it, as MNE-LSL's
+  `EpochsStream`), never "real-time", which an operating system without deadlines
+  cannot promise. A class that reads or writes a file is named for that file
+  (`FIFFFile`, `MGHReader`), not with an `IO` suffix. An algorithm and its result are
+  one class, fitted and then queried, as `mne.preprocessing.ICA`. Where a word would be ambiguous it is qualified by meaning
   (`BemSurface`, `FreeSurferSurface`), never by library. Every class name is unique
   across the SDK, checked in CI. File names are the class name in snake case. `viz`
   keeps its own namespace, `mne::viz`, for its framework of figures, panels and views.
@@ -213,7 +221,7 @@ Smaller fixes that make the libraries read as one:
 
 - **CMake targets without the repeated prefix:** `MNE-CPP::inv`, like `Qt6::Network`,
   instead of `MNE-CPP::mne_inv`.
-- **One capitalisation of acronyms:** `MlTrainer`, like `MlModel`.
+- **One capitalisation of acronyms:** in capitals, as MNE-Python (see the principles).
 - **One style for free functions,** snake case as in `base`:
   `register_brainamp_scheme()` next to `register_gusbamp_scheme()`.
 - **Names by meaning** (see the principles), library by library together with its
