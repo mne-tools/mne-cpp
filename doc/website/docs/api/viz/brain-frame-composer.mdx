@@ -15,7 +15,7 @@ sidebar_position: 145
 class mne::viz::BrainFrameComposer
 ```
 
-Describes the frames of the brain view as [`GpuFrame`](/docs/api/viz/gpu-frame): what each pane draws in which order with which shader.
+Describes the frames of the brain view as [`GPUFrame`](/docs/api/viz/gpu-frame): what each pane draws in which order with which shader.
 
 Brain surfaces of the pane's surface type are drawn first, then the other opaque surfaces (source spaces, digitizers), electrodes and MRI slices, the translucent surfaces (BEM, sensors, digitizer markers) back to front with the video decal after its head surface, then dipoles, the network, the head path and the pointer marker. The GPU copies of surfaces and glyphs are dropped once their owners are destroyed.
 
@@ -29,7 +29,7 @@ Starts a frame.
 
 **Parameters:**
 
-- **target** : *const [GpuFrameTarget](/docs/api/viz/gpu-frame-target) &*
+- **target** : *const [GPUFrameTarget](/docs/api/viz/gpu-frame-target) &*
   Size, pixel ratio and clip-space correction of the target.
 
 - **clear** : *[Color](/docs/api/viz/color)*
@@ -85,7 +85,7 @@ Ends the frame.
 
 **Returns:**
 
-- *[GpuFrame](/docs/api/viz/gpu-frame)* — The frame, referring to `resources()`.
+- *[GPUFrame](/docs/api/viz/gpu-frame)* — The frame, referring to `resources()`.
 
 ---
 
@@ -93,7 +93,7 @@ Ends the frame.
 
 **Returns:**
 
-- *const [GpuResources](/docs/api/viz/gpu-resources) &* — Buffers, textures and pipelines of the frames.
+- *const [GPUResources](/docs/api/viz/gpu-resources) &* — Buffers, textures and pipelines of the frames.
 
 ---
 

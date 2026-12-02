@@ -53,7 +53,7 @@
       "missing_tests": []
     },
     "core": {
-      "classes": 28,
+      "classes": 30,
       "tested": 12,
       "untested": [
         "Annotation",
@@ -62,6 +62,8 @@
         "ChannelInfo",
         "ChannelPosition",
         "Compensation",
+        "CovDefinition",
+        "CovDescription",
         "DigPoint",
         "DigPointSet",
         "DigitizerData",
@@ -168,26 +170,21 @@
       "missing_tests": []
     },
     "io": {
-      "classes": 25,
+      "classes": 20,
       "tested": 8,
       "untested": [
         "BrainVisionChannelInfo",
         "BrainVisionMarker",
-        "CovDefinition",
-        "CovDescription",
-        "DescriptionParser",
         "FIFFDataRef",
         "FIFFDirEntry",
         "FIFFDirNode",
-        "FIFFFileSharer",
         "FIFFFile",
+        "FIFFFileSharer",
         "FIFFId",
         "FIFFRawDir",
         "FIFFSparseMatrix",
         "FIFFTag",
-        "FIFFTime",
-        "FilterSettings",
-        "ProcessingSettings"
+        "FIFFTime"
       ],
       "missing_tests": []
     },
@@ -254,28 +251,25 @@
       "untested": [
         "ElectrodeObject",
         "GeometryInfo",
-        "Interpolation",
+        "MeshInterpolation",
         "PickResult",
+        "SceneLayer",
         "SensorInterpolationMatrixWorker",
         "SourceDataWorker",
         "SourceInterpolationMatrixWorker",
-        "SceneLayer",
         "VertexData"
       ],
       "missing_tests": []
     },
     "viz_qt": {
-      "classes": 65,
+      "classes": 62,
       "tested": 53,
       "untested": [
         "AbstractTreeItem",
         "ChannelDisplayInfo",
         "DraggableFramelessWidget",
-        "Graph",
         "LiveMarker",
         "MultiViewWindow",
-        "MultimodalScene",
-        "Plot",
         "ScaleControl",
         "SensorTreeItem",
         "TimeRulerEventMark",

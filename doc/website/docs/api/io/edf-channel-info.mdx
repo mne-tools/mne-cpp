@@ -1,24 +1,24 @@
 ---
 id: edf-channel-info
-title: "mne::EdfChannelInfo"
-sidebar_label: EdfChannelInfo
+title: "mne::EDFChannelInfo"
+sidebar_label: EDFChannelInfo
 sidebar_position: 14
 ---
 
-# EdfChannelInfo
+# EDFChannelInfo
 
 **Namespace:** `mne` &nbsp;·&nbsp; **Library:** IO Library &nbsp;·&nbsp; **Source:** [`io/edf/edf_reader.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/io/edf/edf_reader.h)
 
 `#include <mne/io/edf_reader.h>`
 
 ```cpp
-struct mne::EdfChannelInfo
+struct mne::EDFChannelInfo
 ```
 
 Channel-level metadata from the EDF header.
 
 ```cpp title="src/examples/ex_bids/main.cpp"
-const std::vector<EdfChannelInfo>& edfChannels = static_cast<EdfReader*>(edf.get())->measurement_channel_infos(); // header fields per signal
+const std::vector<EDFChannelInfo>& edfChannels = static_cast<EDFReader*>(edf.get())->measurement_channel_infos(); // header fields per signal
 ```
 
 ---
@@ -54,7 +54,7 @@ const std::vector<EdfChannelInfo>& edfChannels = static_cast<EdfReader*>(edf.get
 BIDS library: paths, sidecar TSVs, BrainVision/EDF readers and a raw-data round trip.
 
 ````cpp title="src/examples/ex_bids/main.cpp, line 201"
-const std::vector<EdfChannelInfo>& edfChannels = static_cast<EdfReader*>(edf.get())->measurement_channel_infos(); // header fields per signal
+const std::vector<EDFChannelInfo>& edfChannels = static_cast<EDFReader*>(edf.get())->measurement_channel_infos(); // header fields per signal
 // mne.io.read_raw_edf: physical_max of the first two signals 175946, -217624
 ok &= expect(edfChannels.size() == 25 && edfChannels[0].label == "EEG Fp1" && edfChannels[0].physicalMax == 175946.0f && edfChannels[1].physicalMax == -217624.0f && edfChannels[0].frequency == 128.0f,
              std::format("EDF header: {} signals, {} physical max {:g}", edfChannels.size(), edfChannels[0].label, edfChannels[0].physicalMax));

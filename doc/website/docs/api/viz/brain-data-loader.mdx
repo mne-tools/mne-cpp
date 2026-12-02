@@ -1,18 +1,18 @@
 ---
-id: data-loader
-title: "mne::viz::DataLoader"
-sidebar_label: DataLoader
+id: brain-data-loader
+title: "mne::viz::BrainDataLoader"
+sidebar_label: BrainDataLoader
 sidebar_position: 127
 ---
 
-# DataLoader
+# BrainDataLoader
 
-**Namespace:** `mne::viz` &nbsp;·&nbsp; **Library:** Visualization Library &nbsp;·&nbsp; **Source:** [`viz/brain/dataloader.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/viz/brain/dataloader.h)
+**Namespace:** `mne::viz` &nbsp;·&nbsp; **Library:** Visualization Library &nbsp;·&nbsp; **Source:** [`viz/brain/brain_data_loader.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/viz/brain/brain_data_loader.h)
 
-`#include <mne/viz/dataloader.h>`
+`#include <mne/viz/brain_data_loader.h>`
 
 ```cpp
-class mne::viz::DataLoader
+class mne::viz::BrainDataLoader
 ```
 
 Pure I/O helpers that load MNE data files and return results.
@@ -23,15 +23,15 @@ These static methods have zero coupling to the widget layer. [BrainView](/docs/a
 // The Neuromag helmet shipped with MNE-CPP, shifted 4 cm up as a device-to-head transform would
 Eigen::Matrix4f devToHead = Eigen::Matrix4f::Identity();
 devToHead(2, 3) = 0.04f;
-const auto helmet = DataLoader::loadHelmetSurface(mne::resource_path("general/sensorSurfaces/306m.fif"), devToHead, true);
-const DataLoader::SensorLoadResult noSensors = DataLoader::loadSensors("missing.fif"); // reports, never throws
+const auto helmet = BrainDataLoader::loadHelmetSurface(mne::resource_path("general/sensorSurfaces/306m.fif"), devToHead, true);
+const BrainDataLoader::SensorLoadResult noSensors = BrainDataLoader::loadSensors("missing.fif"); // reports, never throws
 ```
 
 ---
 
 ## Public Methods
 
-### DataLoader()
+### BrainDataLoader()
 
 ---
 
@@ -175,15 +175,15 @@ Disp3D scene data: sensor-to-surface interpolation, electrodes, MRI slices, vide
 // The Neuromag helmet shipped with MNE-CPP, shifted 4 cm up as a device-to-head transform would
 Eigen::Matrix4f devToHead = Eigen::Matrix4f::Identity();
 devToHead(2, 3) = 0.04f;
-const auto helmet = DataLoader::loadHelmetSurface(mne::resource_path("general/sensorSurfaces/306m.fif"), devToHead, true);
-const DataLoader::SensorLoadResult noSensors = DataLoader::loadSensors("missing.fif"); // reports, never throws
+const auto helmet = BrainDataLoader::loadHelmetSurface(mne::resource_path("general/sensorSurfaces/306m.fif"), devToHead, true);
+const BrainDataLoader::SensorLoadResult noSensors = BrainDataLoader::loadSensors("missing.fif"); // reports, never throws
 Eigen::Vector3f helmetMin;
 Eigen::Vector3f helmetMax;
 if (helmet) {
     helmet->boundingBox(helmetMin, helmetMax);
 }
 ok &= expect(helmet && helmet->vertexCount() > 0 && helmetMax.z() > 0.04f && !noSensors.hasInfo,
-             "DataLoader: the helmet loads and moves with the transform; a missing file yields no sensors");
+             "BrainDataLoader: the helmet loads and moves with the transform; a missing file yields no sensors");
 ````
 
 ### [ex_read_fwd_disp_3D](../../examples/fwd/ex_read_fwd_disp_3D.mdx)
@@ -191,7 +191,7 @@ ok &= expect(helmet && helmet->vertexCount() > 0 && helmetMax.z() > 0.04f && !no
 Read a forward solution and show its source space with the FreeSurfer parcellation in 3D.
 
 ````cpp title="src/examples/ex_read_fwd_disp_3D/main.cpp, line 90"
-const SourceSpaces sourceSpace = DataLoader::loadSourceSpace(fwdPath);
+const SourceSpaces sourceSpace = BrainDataLoader::loadSourceSpace(fwdPath);
 if (sourceSpace.size() < 2 || surfaces.size() < 2) {
     return false;
 }

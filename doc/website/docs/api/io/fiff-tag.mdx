@@ -1,30 +1,30 @@
 ---
 id: fiff-tag
-title: "mne::FiffTag"
-sidebar_label: FiffTag
+title: "mne::FIFFTag"
+sidebar_label: FIFFTag
 sidebar_position: 29
 ---
 
-# FiffTag
+# FIFFTag
 
 **Namespace:** `mne` &nbsp;·&nbsp; **Library:** IO Library &nbsp;·&nbsp; **Source:** [`io/fiff/fiff_tag.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/io/fiff/fiff_tag.h)
 
 `#include <mne/io/fiff_tag.h>`
 
 ```cpp
-class mne::FiffTag
+class mne::FIFFTag
 ```
 
 FIFF tag: 16-byte header (kind, type, size, next) plus payload, with typed decoders for every FIFFT_* type.
 
-Holds the four header fields exactly as stored on disk and the raw payload bytes. Decoders convert the payload to the appropriate C++ representation: scalars via `to_int` / `to_float` / `to_double`, dense and sparse matrices via `to_float_matrix` / `to_sparse_float_matrix`, and the structured FIFF records into their class wrappers (`to_fiff_id`, `to_coord_trans`, `to_ch_info`, `to_dig_point`, `to_dir_entry`, ...). Used by [`FiffStream`](/docs/api/io/fiff-stream) both for streaming reads and for assembling tags before write_tag.
+Holds the four header fields exactly as stored on disk and the raw payload bytes. Decoders convert the payload to the appropriate C++ representation: scalars via `to_int` / `to_float` / `to_double`, dense and sparse matrices via `to_float_matrix` / `to_sparse_float_matrix`, and the structured FIFF records into their class wrappers (`to_fiff_id`, `to_coord_trans`, `to_ch_info`, `to_dig_point`, `to_dir_entry`, ...). Used by [`FIFFStream`](/docs/api/io/fiff-stream) both for streaming reads and for assembling tags before write_tag.
 
 ```cpp title="src/examples/ex_fiff_api/main.cpp"
-FiffStream stream(QString(dir + "/sample_audvis-ave.fif").toStdU16String());
+FIFFStream stream(QString(dir + "/sample_audvis-ave.fif").toStdU16String());
 const bool opened = stream.open();
-const std::vector<std::shared_ptr<FiffDirNode>> measNodes = stream.dirtree()->dir_tree_find(FIFFB_MEAS_INFO);
-const std::optional<FiffTag> nchan = measNodes.front()->find_tag(stream, FIFF_NCHAN); // raw tag access
-const FiffId fileId = stream.id();
+const std::vector<std::shared_ptr<FIFFDirNode>> measNodes = stream.dirtree()->dir_tree_find(FIFFB_MEAS_INFO);
+const std::optional<FIFFTag> nchan = measNodes.front()->find_tag(stream, FIFF_NCHAN); // raw tag access
+const FIFFId fileId = stream.id();
 stream.close();
 ```
 
@@ -32,31 +32,31 @@ stream.close();
 
 ## Public Methods
 
-### FiffTag()
+### FIFFTag()
 
-Constructs a default [`FiffTag`](/docs/api/io/fiff-tag).
+Constructs a default [`FIFFTag`](/docs/api/io/fiff-tag).
 
 ---
 
-### FiffTag(p_FiffTag)
+### FIFFTag(p_FiffTag)
 
 Copy constructor.
 
 **Parameters:**
 
-- **p_FiffTag** : *const FiffTag &*
-  [`FiffTag`](/docs/api/io/fiff-tag) to copy.
+- **p_FiffTag** : *const FIFFTag &*
+  [`FIFFTag`](/docs/api/io/fiff-tag) to copy.
 
 ---
 
-### FiffTag(other)
+### FIFFTag(other)
 
 Move constructor.
 
 **Parameters:**
 
-- **other** : *FiffTag &&*
-  [`FiffTag`](/docs/api/io/fiff-tag) to move from; left in a valid but unspecified state.
+- **other** : *FIFFTag &&*
+  [`FIFFTag`](/docs/api/io/fiff-tag) to move from; left in a valid but unspecified state.
 
 ---
 
@@ -66,12 +66,12 @@ Copy assignment operator.
 
 **Parameters:**
 
-- **other** : *const [FiffTag](/docs/api/io/fiff-tag) &*
-  [`FiffTag`](/docs/api/io/fiff-tag) to copy.
+- **other** : *const [FIFFTag](/docs/api/io/fiff-tag) &*
+  [`FIFFTag`](/docs/api/io/fiff-tag) to copy.
 
 **Returns:**
 
-- *[FiffTag](/docs/api/io/fiff-tag) &* — Reference to this object.
+- *[FIFFTag](/docs/api/io/fiff-tag) &* — Reference to this object.
 
 ---
 
@@ -81,18 +81,18 @@ Move assignment operator.
 
 **Parameters:**
 
-- **other** : *[FiffTag](/docs/api/io/fiff-tag) &&*
-  [`FiffTag`](/docs/api/io/fiff-tag) to move from; left in a valid but unspecified state.
+- **other** : *[FIFFTag](/docs/api/io/fiff-tag) &&*
+  [`FIFFTag`](/docs/api/io/fiff-tag) to move from; left in a valid but unspecified state.
 
 **Returns:**
 
-- *[FiffTag](/docs/api/io/fiff-tag) &* — Reference to this object.
+- *[FIFFTag](/docs/api/io/fiff-tag) &* — Reference to this object.
 
 ---
 
-### ~FiffTag()
+### ~FIFFTag()
 
-Destroys the [`FiffTag`](/docs/api/io/fiff-tag).
+Destroys the [`FIFFTag`](/docs/api/io/fiff-tag).
 
 ---
 
@@ -260,7 +260,7 @@ to fiff ID
 
 **Returns:**
 
-- *[FiffId](/docs/api/io/fiff-id)* — Fiff universially unique identifier.
+- *[FIFFId](/docs/api/io/fiff-id)* — Fiff universially unique identifier.
 
 ---
 
@@ -302,7 +302,7 @@ to fiff DIR ENTRY
 
 **Returns:**
 
-- *std::vector&lt; [FiffDirEntry](/docs/api/io/fiff-dir-entry) &gt;* — List of directory entry descriptors.
+- *std::vector&lt; [FIFFDirEntry](/docs/api/io/fiff-dir-entry) &gt;* — List of directory entry descriptors.
 
 ---
 
@@ -336,7 +336,7 @@ parses a sparse fiff float matrix and returns a double sparse matrix to make sur
 
 **Returns:**
 
-- *Eigen::SparseMatrix&lt; double &gt;* — a sparse double matrix which is newly created from the parsed float; empty if the tag is no valid sparse float matrix (see `FiffSparseMatrix::fiff_get_float_sparse_matrix`).
+- *Eigen::SparseMatrix&lt; double &gt;* — a sparse double matrix which is newly created from the parsed float; empty if the tag is no valid sparse float matrix (see `FIFFSparseMatrix::fiff_get_float_sparse_matrix`).
 
 ---
 
@@ -425,7 +425,7 @@ Either of these may be specified as FIFFV_LITTLE_ENDIAN, FIFFV_BIG_ENDIAN, or FI
 
 **Parameters:**
 
-- **tag** : *[FiffTag](/docs/api/io/fiff-tag) &*
+- **tag** : *[FIFFTag](/docs/api/io/fiff-tag) &*
   Matrix tag whose dimensions, indices and data are byte-swapped in place; non-matrix tags are left untouched.
 
 ---
@@ -436,7 +436,7 @@ Convert matrix data before writing to a file inside a fiff tag.
 
 **Parameters:**
 
-- **tag** : *[FiffTag](/docs/api/io/fiff-tag) &*
+- **tag** : *[FIFFTag](/docs/api/io/fiff-tag) &*
   matrix data to convert.
 
 ---
@@ -451,7 +451,7 @@ Either of these may be specified as FIFFV_LITTLE_ENDIAN, FIFFV_BIG_ENDIAN, or FI
 
 **Parameters:**
 
-- **tag** : *[FiffTag](/docs/api/io/fiff-tag) &*
+- **tag** : *[FIFFTag](/docs/api/io/fiff-tag) &*
   matrix data to convert.
 
 - **from_endian** : *int*
@@ -533,14 +533,14 @@ This corresponds to the old sizeof(fiffTagRec) - sizeof(fiff_data_t *).
 FIFF library: measurement info, channels, digitizer, transforms, projectors, covariance, events, annotations, evoked sets and the low-level file structure.
 
 ````cpp title="src/examples/ex_fiff_api/main.cpp, line 350"
-FiffStream stream(QString(dir + "/sample_audvis-ave.fif").toStdU16String());
+FIFFStream stream(QString(dir + "/sample_audvis-ave.fif").toStdU16String());
 const bool opened = stream.open();
-const std::vector<std::shared_ptr<FiffDirNode>> measNodes = stream.dirtree()->dir_tree_find(FIFFB_MEAS_INFO);
-const std::optional<FiffTag> nchan = measNodes.front()->find_tag(stream, FIFF_NCHAN); // raw tag access
-const FiffId fileId = stream.id();
+const std::vector<std::shared_ptr<FIFFDirNode>> measNodes = stream.dirtree()->dir_tree_find(FIFFB_MEAS_INFO);
+const std::optional<FIFFTag> nchan = measNodes.front()->find_tag(stream, FIFF_NCHAN); // raw tag access
+const FIFFId fileId = stream.id();
 stream.close();
 ok &= expect(opened && measNodes.size() == 1 && nchan && *nchan->to_int() == 376 && !fileId.empty() && fileId.version > 0,
-             "FiffStream/FiffDirNode/FiffTag/FiffId: the FIFF_NCHAN tag of the measurement block reads 376");
+             "FIFFStream/FIFFDirNode/FIFFTag/FIFFId: the FIFF_NCHAN tag of the measurement block reads 376");
 ````
 
 ### [ex_fiff_sniffer](../../examples/io/ex_fiff_sniffer.mdx)
@@ -548,7 +548,7 @@ ok &= expect(opened && measNodes.size() == 1 && nchan && *nchan->to_int() == 376
 Read a FIFF file from a memory buffer with a chosen byte order and summarise its contents.
 
 ````cpp title="src/examples/ex_fiff_sniffer/main.cpp, line 271"
-    if (const std::optional<FiffTag> tag = stream.read_tag(entry.pos); tag && tag->to_int()) {
+    if (const std::optional<FIFFTag> tag = stream.read_tag(entry.pos); tag && tag->to_int()) {
         firstSample = *tag->to_int();
     }
     continue;
@@ -556,7 +556,7 @@ Read a FIFF file from a memory buffer with a chosen byte order and summarise its
 if (entry.kind != FIFF_DATA_BUFFER) {
     continue;
 }
-const std::optional<FiffTag> tag = stream.read_tag(entry.pos);
+const std::optional<FIFFTag> tag = stream.read_tag(entry.pos);
 if (!tag || (tag->type != FIFFT_DAU_PACK16 && tag->type != FIFFT_SHORT && tag->type != FIFFT_INT && tag->type != FIFFT_FLOAT)) {
     return;
 }

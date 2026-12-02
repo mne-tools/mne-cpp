@@ -44,7 +44,7 @@ const MnaProvenance& provenance = checks.provenance; // versions, host, input SH
 
 **Returns:**
 
-- *[JsonObject](/docs/api/base/json-object)* — The result as a JSON object.
+- *[JSONObject](/docs/api/base/json-object)* — The result as a JSON object.
 
 ---
 
@@ -52,7 +52,7 @@ const MnaProvenance& provenance = checks.provenance; // versions, host, input SH
 
 **Returns:**
 
-- *[CborMap](/docs/api/base/cbor-map)* — The result as a CBOR map.
+- *[CBORMap](/docs/api/base/cbor-map)* — The result as a CBOR map.
 
 ---
 
@@ -62,7 +62,7 @@ const MnaProvenance& provenance = checks.provenance; // versions, host, input SH
 
 **Parameters:**
 
-- **json** : *const [JsonObject](/docs/api/base/json-object) &*
+- **json** : *const [JSONObject](/docs/api/base/json-object) &*
   A result as written by `to_json()`.
 
 **Returns:**
@@ -75,7 +75,7 @@ const MnaProvenance& provenance = checks.provenance; // versions, host, input SH
 
 **Parameters:**
 
-- **cbor** : *const [CborMap](/docs/api/base/cbor-map) &*
+- **cbor** : *const [CBORMap](/docs/api/base/cbor-map) &*
   A result as written by `to_cbor()`.
 
 **Returns:**
@@ -103,7 +103,7 @@ GraphExecutor::execute_incremental(graph, ctx);
 const MnaVerificationResult& verdict = checks.post_results.front();
 const MnaProvenance& provenance = checks.provenance; // versions, host, input SHA-256, timing
 // gain is 2 again, so shift::out = 2 * -2 + 0.5 = -3.5 fails the check
-ok &= expect(!verdict.passed && verdict.actual_value == JsonValue(false) && ctx.aborted_node == "shift" && number(ctx.results, "shift::out") == -3.5 &&
+ok &= expect(!verdict.passed && verdict.actual_value == JSONValue(false) && ctx.aborted_node == "shift" && number(ctx.results, "shift::out") == -3.5 &&
                  provenance.mne_cpp_version == MNE_CPP_VERSION && provenance.input_hashes.contains("in"),
              "MnaVerification: " + verdict.message);
 ````

@@ -1,21 +1,21 @@
 ---
-id: rt-sensor-stream
-title: "mne::viz::RtSensorStream"
-sidebar_label: RtSensorStream
+id: sensor-stream
+title: "mne::viz::SensorStream"
+sidebar_label: SensorStream
 sidebar_position: 134
 ---
 
-# RtSensorStream
+# SensorStream
 
-**Namespace:** `mne::viz` &nbsp;·&nbsp; **Library:** Visualization Library &nbsp;·&nbsp; **Source:** [`viz/brain/realtime/rtsensorstream.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/viz/brain/realtime/rtsensorstream.h)
+**Namespace:** `mne::viz` &nbsp;·&nbsp; **Library:** Visualization Library &nbsp;·&nbsp; **Source:** [`viz/brain/streams/sensor_stream.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/viz/brain/streams/sensor_stream.h)
 
-`#include <mne/viz/rtsensorstream.h>`
+`#include <mne/viz/sensor_stream.h>`
 
 ```cpp
-class mne::viz::RtSensorStream
+class mne::viz::SensorStream
 ```
 
-[`RtSensorStream`](/docs/api/viz/rt-sensor-stream) orchestrates real-time sensor data streaming.
+[`SensorStream`](/docs/api/viz/sensor-stream) orchestrates real-time sensor data streaming.
 
 It manages a background data worker thread, a background interpolation matrix worker thread, and a timer that drives the data flow.
 
@@ -44,15 +44,15 @@ Controller for real-time sensor data streaming.
 
 ```mermaid
 classDiagram
-    RtSensorStream <|-- RtSensorDataController
-    click RtSensorDataController href "../../viz-qt/rt-sensor-data-controller/"
+    SensorStream <|-- SensorDataController
+    click SensorDataController href "../../viz-qt/sensor-data-controller/"
 ```
 
 ---
 
 ## Public Methods
 
-### RtSensorStream()
+### SensorStream()
 
 Constructor.
 
@@ -60,7 +60,7 @@ Creates the worker and background thread.
 
 ---
 
-### ~RtSensorStream()
+### ~SensorStream()
 
 Destructor.
 

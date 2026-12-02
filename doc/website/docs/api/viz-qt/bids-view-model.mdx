@@ -1,36 +1,36 @@
 ---
 id: bids-view-model
-title: "mne::viz::qt::BidsViewModel"
-sidebar_label: BidsViewModel
+title: "mne::viz::qt::BIDSViewModel"
+sidebar_label: BIDSViewModel
 sidebar_position: 9
 ---
 
-# BidsViewModel
+# BIDSViewModel
 
-**Namespace:** `mne::viz::qt` &nbsp;·&nbsp; **Library:** Visualization: Qt Backend &nbsp;·&nbsp; **Source:** [`viz/backends/qt/viewers/helpers/bidsviewmodel.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/viz/backends/qt/viewers/helpers/bidsviewmodel.h)
+**Namespace:** `mne::viz::qt` &nbsp;·&nbsp; **Library:** Visualization: Qt Backend &nbsp;·&nbsp; **Source:** [`viz/backends/qt/viewers/helpers/bids_view_model.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/viz/backends/qt/viewers/helpers/bids_view_model.h)
 
-`#include <mne/viz/backends/qt/bidsviewmodel.h>`
+`#include <mne/viz/backends/qt/bids_view_model.h>`
 
 ```cpp
-class mne::viz::qt::BidsViewModel
+class mne::viz::qt::BIDSViewModel
 ```
 
 QStandardItemModel mirroring the BIDS dataset hierarchy (subjects / sessions / runs / derivatives).
 
-Rebuilds itself from a top-level dataset path; item roles carry the absolute path, BIDS entity type and loadable-by-this-app flag so the host of [`BidsPanel`](/docs/api/viz/bids-panel) can dispatch double-clicks without re-walking the file system.
+Rebuilds itself from a top-level dataset path; item roles carry the absolute path, BIDS entity type and loadable-by-this-app flag so the host of [`BIDSPanel`](/docs/api/viz/bids-panel) can dispatch double-clicks without re-walking the file system.
 
 ### Inheritance
 
 ```mermaid
 classDiagram
-    QStandardItemModel <|-- BidsViewModel
+    QStandardItemModel <|-- BIDSViewModel
 ```
 
 ---
 
 ## Public Methods
 
-### BidsViewModel(pParent)
+### BIDSViewModel(pParent)
 
 Constructs the Analyze Data Model.
 
@@ -41,7 +41,7 @@ Constructs the Analyze Data Model.
 
 ---
 
-### ~BidsViewModel()
+### ~BIDSViewModel()
 
 Destroys the Analyze Data Model.
 
@@ -51,7 +51,7 @@ Destroys the Analyze Data Model.
 
 **Returns:**
 
-- *const [BidsTree](/docs/api/viz/bids-tree) &* — The toolkit-independent tree this model mirrors.
+- *const [BIDSTree](/docs/api/viz/bids-tree) &* — The toolkit-independent tree this model mirrors.
 
 ---
 

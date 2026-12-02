@@ -1,29 +1,29 @@
 ---
 id: bids-panel
-title: "mne::viz::BidsPanel"
-sidebar_label: BidsPanel
+title: "mne::viz::BIDSPanel"
+sidebar_label: BIDSPanel
 sidebar_position: 196
 ---
 
-# BidsPanel
+# BIDSPanel
 
 **Namespace:** `mne::viz` &nbsp;·&nbsp; **Library:** Visualization Library &nbsp;·&nbsp; **Source:** [`viz/panels/bids_panel.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/viz/panels/bids_panel.h)
 
 `#include <mne/viz/bids_panel.h>`
 
 ```cpp
-class mne::viz::BidsPanel
+class mne::viz::BIDSPanel
 ```
 
-Tool panel of a BIDS browser: the subjects, sessions, data-type folders and data items of a [`BidsTree`](/docs/api/viz/bids-tree) as an item tree, with actions to add subjects and sessions, rename, move and remove nodes.
+Tool panel of a BIDS browser: the subjects, sessions, data-type folders and data items of a [`BIDSTree`](/docs/api/viz/bids-tree) as an item tree, with actions to add subjects and sessions, rename, move and remove nodes.
 
-The panel shows a copy of the tree, which its owner hands over with `set_bids_tree()` after every change. Selecting a node and the actions report through the callbacks with [`BidsTree`](/docs/api/viz/bids-tree) node ids; the owner edits its tree and hands it over again. Without a callback for an action the panel edits its own copy instead. "Add Subject" adds a subject called as the name field, "Add Session" adds such a session to the subject of the selected node, "Rename" renames the selected node. Sessions move to another subject and functional, anatomical and behavioral data to another session with "Move". "Remove" removes the selected node; Delete in the tree does so for all nodes but subjects.
+The panel shows a copy of the tree, which its owner hands over with `set_bids_tree()` after every change. Selecting a node and the actions report through the callbacks with [`BIDSTree`](/docs/api/viz/bids-tree) node ids; the owner edits its tree and hands it over again. Without a callback for an action the panel edits its own copy instead. "Add Subject" adds a subject called as the name field, "Add Session" adds such a session to the subject of the selected node, "Rename" renames the selected node. Sessions move to another subject and functional, anatomical and behavioral data to another session with "Move". "Remove" removes the selected node; Delete in the tree does so for all nodes but subjects.
 
 ### Inheritance
 
 ```mermaid
 classDiagram
-    Panel <|-- BidsPanel
+    Panel <|-- BIDSPanel
     click Panel href "../../viz/panel/"
 ```
 
@@ -31,13 +31,13 @@ classDiagram
 
 ## Public Methods
 
-### BidsPanel()
+### BIDSPanel()
 
 Constructs the panel with an empty tree.
 
 ---
 
-### ~BidsPanel()
+### ~BIDSPanel()
 
 ---
 
@@ -58,7 +58,7 @@ Nodes keep their expansion and the selection stays if its node is still there; n
 
 **Parameters:**
 
-- **tree** : *const [BidsTree](/docs/api/viz/bids-tree) &*
+- **tree** : *const [BIDSTree](/docs/api/viz/bids-tree) &*
   The tree, copied.
 
 ---
@@ -67,7 +67,7 @@ Nodes keep their expansion and the selection stays if its node is still there; n
 
 **Returns:**
 
-- *const [BidsTree](/docs/api/viz/bids-tree) &* — The tree shown.
+- *const [BIDSTree](/docs/api/viz/bids-tree) &* — The tree shown.
 
 ---
 
@@ -94,7 +94,7 @@ Selects a node and expands its ancestors; silent.
 
 **Returns:**
 
-- *[ItemTree](/docs/api/viz/item-tree) &* — The item tree the hosts show; its node ids are those of the [`BidsTree`](/docs/api/viz/bids-tree).
+- *[ItemTree](/docs/api/viz/item-tree) &* — The item tree the hosts show; its node ids are those of the [`BIDSTree`](/docs/api/viz/bids-tree).
 
 ---
 

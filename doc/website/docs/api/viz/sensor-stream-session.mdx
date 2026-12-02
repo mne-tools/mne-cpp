@@ -7,7 +7,7 @@ sidebar_position: 136
 
 # SensorStreamSession
 
-**Namespace:** `mne::viz` &nbsp;·&nbsp; **Library:** Visualization Library &nbsp;·&nbsp; **Source:** [`viz/brain/realtime/sensorstreamsession.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/viz/brain/realtime/sensorstreamsession.h)
+**Namespace:** `mne::viz` &nbsp;·&nbsp; **Library:** Visualization Library &nbsp;·&nbsp; **Source:** [`viz/brain/streams/sensorstreamsession.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/viz/brain/streams/sensorstreamsession.h)
 
 `#include <mne/viz/sensorstreamsession.h>`
 
@@ -15,9 +15,9 @@ sidebar_position: 136
 class mne::viz::SensorStreamSession
 ```
 
-Manages real-time sensor data streaming via [`RtSensorStream`](/docs/api/viz/rt-sensor-stream).
+Manages real-time sensor data streaming via [`SensorStream`](/docs/api/viz/sensor-stream).
 
-[BrainView](/docs/api/viz-qt/brain-view) delegates all sensor streaming operations to this component, keeping its own code free of the [`RtSensorStream`](/docs/api/viz/rt-sensor-stream) lifecycle. The colours reach the owner through its dispatcher, on the owner's thread.
+[BrainView](/docs/api/viz-qt/brain-view) delegates all sensor streaming operations to this component, keeping its own code free of the [`SensorStream`](/docs/api/viz/sensor-stream) lifecycle. The colours reach the owner through its dispatcher, on the owner's thread.
 
 Real-time sensor streaming lifecycle manager.
 
@@ -25,8 +25,8 @@ Real-time sensor streaming lifecycle manager.
 
 ```mermaid
 classDiagram
-    SensorStreamSession <|-- RtSensorStreamManager
-    click RtSensorStreamManager href "../../viz-qt/rt-sensor-stream-manager/"
+    SensorStreamSession <|-- SensorStreamManager
+    click SensorStreamManager href "../../viz-qt/sensor-stream-manager/"
 ```
 
 ---

@@ -1,18 +1,18 @@
 ---
 id: json-value
-title: "mne::JsonValue"
-sidebar_label: JsonValue
+title: "mne::JSONValue"
+sidebar_label: JSONValue
 sidebar_position: 77
 ---
 
-# JsonValue
+# JSONValue
 
 **Namespace:** `mne` &nbsp;·&nbsp; **Library:** Base Library &nbsp;·&nbsp; **Source:** [`base/json.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/base/json.h)
 
 `#include <mne/base/json.h>`
 
 ```cpp
-class mne::JsonValue
+class mne::JSONValue
 ```
 
 A JSON value: null, a boolean, a number, a string, an array or an object, like QJsonValue.
@@ -25,19 +25,19 @@ Numbers stay integers when they are given or parsed as integers that fit std::in
 //       int rate = cfg.value("sfreq").toInt(1000);
 //       cfg["channels"] = QJsonArray{"MEG 0113", "EEG 001"};
 //       QByteArray out = QJsonDocument(cfg).toJson(QJsonDocument::Compact);
-JsonParseError parseError;
-JsonObject cfg = JsonDocument::from_json(R"({"sfreq": 600, "device": "neuromag"})", &parseError).object();
+JSONParseError parseError;
+JSONObject cfg = JSONDocument::from_json(R"({"sfreq": 600, "device": "neuromag"})", &parseError).object();
 const int rate = cfg.value("sfreq").to_int(1000);       // safe fallback on a missing key or wrong type
 const bool hasGain = !cfg.value("gain").is_undefined(); // missing keys are undefined; non-const [] inserts, as in Qt
-cfg["channels"] = JsonArray{"MEG 0113", "EEG 001"};
-const std::string out = JsonDocument(cfg).to_json(JsonDocument::Compact); // keys sorted, like Qt
+cfg["channels"] = JSONArray{"MEG 0113", "EEG 001"};
+const std::string out = JSONDocument(cfg).to_json(JSONDocument::Compact); // keys sorted, like Qt
 ```
 
 ---
 
 ## Public Methods
 
-### JsonValue(type)
+### JSONValue(type)
 
 **Parameters:**
 
@@ -46,13 +46,13 @@ const std::string out = JsonDocument(cfg).to_json(JsonDocument::Compact); // key
 
 ---
 
-### JsonValue()
+### JSONValue()
 
 Constructs null.
 
 ---
 
-### JsonValue(value)
+### JSONValue(value)
 
 **Parameters:**
 
@@ -61,7 +61,7 @@ Constructs null.
 
 ---
 
-### JsonValue(value)
+### JSONValue(value)
 
 **Parameters:**
 
@@ -70,7 +70,7 @@ Constructs null.
 
 ---
 
-### JsonValue(value)
+### JSONValue(value)
 
 **Parameters:**
 
@@ -79,7 +79,7 @@ Constructs null.
 
 ---
 
-### JsonValue(value)
+### JSONValue(value)
 
 **Parameters:**
 
@@ -88,7 +88,7 @@ Constructs null.
 
 ---
 
-### JsonValue(value)
+### JSONValue(value)
 
 **Parameters:**
 
@@ -97,7 +97,7 @@ Constructs null.
 
 ---
 
-### JsonValue(value)
+### JSONValue(value)
 
 **Parameters:**
 
@@ -106,7 +106,7 @@ Constructs null.
 
 ---
 
-### JsonValue(value)
+### JSONValue(value)
 
 **Parameters:**
 
@@ -115,43 +115,43 @@ Constructs null.
 
 ---
 
-### JsonValue(value)
+### JSONValue(value)
 
 **Parameters:**
 
-- **value** : *const [JsonArray](/docs/api/base/json-array) &*
+- **value** : *const [JSONArray](/docs/api/base/json-array) &*
   An array.
 
 ---
 
-### JsonValue(value)
+### JSONValue(value)
 
 **Parameters:**
 
-- **value** : *[JsonArray](/docs/api/base/json-array) &&*
+- **value** : *[JSONArray](/docs/api/base/json-array) &&*
   An array, moved in.
 
 ---
 
-### JsonValue(value)
+### JSONValue(value)
 
 **Parameters:**
 
-- **value** : *const [JsonObject](/docs/api/base/json-object) &*
+- **value** : *const [JSONObject](/docs/api/base/json-object) &*
   An object.
 
 ---
 
-### JsonValue(value)
+### JSONValue(value)
 
 **Parameters:**
 
-- **value** : *[JsonObject](/docs/api/base/json-object) &&*
+- **value** : *[JSONObject](/docs/api/base/json-object) &&*
   An object, moved in.
 
 ---
 
-### JsonValue()
+### JSONValue()
 
 Pointers other than text would silently become booleans.
 
@@ -314,7 +314,7 @@ Pointers other than text would silently become booleans.
 
 **Returns:**
 
-- *const [JsonArray](/docs/api/base/json-array) &* — The array, or an empty array if the value is not one.
+- *const [JSONArray](/docs/api/base/json-array) &* — The array, or an empty array if the value is not one.
 
 ---
 
@@ -322,12 +322,12 @@ Pointers other than text would silently become booleans.
 
 **Parameters:**
 
-- **defaultValue** : *const [JsonArray](/docs/api/base/json-array) &*
+- **defaultValue** : *const [JSONArray](/docs/api/base/json-array) &*
   Fallback.
 
 **Returns:**
 
-- *[JsonArray](/docs/api/base/json-array)* — A copy of the array, or `defaultValue` if the value is not one.
+- *[JSONArray](/docs/api/base/json-array)* — A copy of the array, or `defaultValue` if the value is not one.
 
 ---
 
@@ -335,7 +335,7 @@ Pointers other than text would silently become booleans.
 
 **Returns:**
 
-- *const [JsonObject](/docs/api/base/json-object) &* — The object, or an empty object if the value is not one.
+- *const [JSONObject](/docs/api/base/json-object) &* — The object, or an empty object if the value is not one.
 
 ---
 
@@ -343,12 +343,12 @@ Pointers other than text would silently become booleans.
 
 **Parameters:**
 
-- **defaultValue** : *const [JsonObject](/docs/api/base/json-object) &*
+- **defaultValue** : *const [JSONObject](/docs/api/base/json-object) &*
   Fallback.
 
 **Returns:**
 
-- *[JsonObject](/docs/api/base/json-object)* — A copy of the object, or `defaultValue` if the value is not one.
+- *[JSONObject](/docs/api/base/json-object)* — A copy of the object, or `defaultValue` if the value is not one.
 
 ---
 
@@ -361,7 +361,7 @@ Pointers other than text would silently become booleans.
 
 **Returns:**
 
-- *const [JsonValue](/docs/api/base/json-value) &* — The member called `key` if the value is an object with one, else an undefined value.
+- *const [JSONValue](/docs/api/base/json-value) &* — The member called `key` if the value is an object with one, else an undefined value.
 
 ---
 
@@ -374,7 +374,7 @@ Pointers other than text would silently become booleans.
 
 **Returns:**
 
-- *const [JsonValue](/docs/api/base/json-value) &* — The element at `i` if the value is an array that long, else an undefined value.
+- *const [JSONValue](/docs/api/base/json-value) &* — The element at `i` if the value is an array that long, else an undefined value.
 
 ---
 
@@ -382,7 +382,7 @@ Pointers other than text would silently become booleans.
 
 **Parameters:**
 
-- **other** : *const [JsonValue](/docs/api/base/json-value) &*
+- **other** : *const [JSONValue](/docs/api/base/json-value) &*
   Another value.
 
 **Returns:**
@@ -397,7 +397,7 @@ Pointers other than text would silently become booleans.
 
 **Returns:**
 
-- *const [JsonValue](/docs/api/base/json-value) &* — The shared undefined value that lookups return when nothing is found.
+- *const [JSONValue](/docs/api/base/json-value) &* — The shared undefined value that lookups return when nothing is found.
 
 ---
 
@@ -414,12 +414,12 @@ Pointers other than text would silently become booleans.
 Base library: logging, byte streams, string and path helpers, JSON, CBOR, SHA-256, processes, the thread pool and the circular buffer.
 
 ````cpp title="src/examples/ex_base/main.cpp, line 312"
-CborParseError cborError;
-const CborValue decoded = CborValue::from_cbor(encoded, &cborError);
+CBORParseError cborError;
+const CBORValue decoded = CBORValue::from_cbor(encoded, &cborError);
 const std::int64_t sfreq = decoded["sfreq"].to_integer();
-const JsonValue asJson = decoded.to_json_value(); // byte strings become base64url text
-ok &= expect(cborError.error == CborParseError::NoError && sfreq == 600 && decoded["payload"].to_byte_array().size() == 3 && asJson["payload"].to_string() == "AQID",
-             "CborValue encoded and decoded a header with a byte string");
+const JSONValue asJson = decoded.to_json_value(); // byte strings become base64url text
+ok &= expect(cborError.error == CBORParseError::NoError && sfreq == 600 && decoded["payload"].to_byte_array().size() == 3 && asJson["payload"].to_string() == "AQID",
+             "CBORValue encoded and decoded a header with a byte string");
 ````
 
 ## Authors of this file

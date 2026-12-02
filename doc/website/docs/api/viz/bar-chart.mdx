@@ -164,6 +164,26 @@ Draws the chart into the rectangle (0, 0, width, height) of `canvas`.
 
 ## Used in examples
 
+### [ex_disp_plots](../../examples/viz_qt/ex_disp_plots.mdx)
+
+Disp plots: colour maps, bar and spline histograms, line plots, image and time-frequency maps.
+
+````cpp title="src/examples/ex_disp_plots/main.cpp, line 145"
+// The counts of four amplitude classes with edges 0, 1, 2, 3, 4
+BarChart bar;
+bar.set_title("Amplitude histogram");
+bar.set_bars({"0 to 1", "1 to 2", "2 to 3", "3 to 4"}, {5, 20, 10, 15});
+bar.set_x_label("Amplitude");
+bar.set_y_label("Count");
+const QImage barImage = renderFigure(bar);
+// Plot height 300 - 40 - 100 = 160 px and the tallest bar (20 counts) fills it, so heights follow the counts
+QList<int> heights;
+for (int b = 0; b < 4; ++b) {
+    int h = 0;
+    for (int py = 0; py < barImage.height(); ++py) {
+        h += close(barImage.pixel(60 + 80 * b + 40, py), steelBlue, 2);
+````
+
 ### [ex_fs](../../examples/viz/ex_fs.mdx)
 
 FreeSurfer library: surfaces, curvature, parcellations, labels and an atlas volume.

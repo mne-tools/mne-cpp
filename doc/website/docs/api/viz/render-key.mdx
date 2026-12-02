@@ -21,7 +21,7 @@ The renderer drops the GPU copies of a renderable once its key is destroyed. A c
 
 ```cpp title="src/examples/ex_disp3d_scene/main.cpp"
 // What a renderer uploads: CPU streams with generations, cached under the renderable's key
-const GpuStream patchGeometry = patch.geometryStream();
+const GPUStream patchGeometry = patch.geometryStream();
 const InstancedStreams glyphStreams = dipoleGlyphs.streams();
 const RenderKey& patchKey = patch.renderKey();
 ```
@@ -72,7 +72,7 @@ Disp3D scene data: sensor-to-surface interpolation, electrodes, MRI slices, vide
 
 ````cpp title="src/examples/ex_disp3d_scene/main.cpp, line 426"
 // What a renderer uploads: CPU streams with generations, cached under the renderable's key
-const GpuStream patchGeometry = patch.geometryStream();
+const GPUStream patchGeometry = patch.geometryStream();
 const InstancedStreams glyphStreams = dipoleGlyphs.streams();
 const RenderKey& patchKey = patch.renderKey();
 ok &= expect(patchGeometry.bytes == 4 * sizeof(VertexData) && glyphStreams.instanceCount == 2 && patchKey.id() != nullptr,

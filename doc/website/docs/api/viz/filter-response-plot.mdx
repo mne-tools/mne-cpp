@@ -204,7 +204,7 @@ ok &= expect(std::abs(response.magnitude_db()[120] + 3.0103) < 1e-3 && !response
 ok &= expect(figure.commands.size() == 2 && svg && png && std::filesystem::file_size(dir / "plot.svg") > 0,
              "a figure was recorded and a line plot written as SVG and PNG");
 ok &= expect(to_svg(figure).find("Hello scene") != std::string::npos, "the figure's text is in its SVG document");
-ok &= expect(to_raster(figure).pixel(60, 45) == Rgb{70, 130, 180}, "the figure's rectangle is filled in its image");
+ok &= expect(to_raster(figure).pixel(60, 45) == RGB{70, 130, 180}, "the figure's rectangle is filled in its image");
 ````
 
 ## Authors of this file

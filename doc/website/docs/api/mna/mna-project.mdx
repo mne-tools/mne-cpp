@@ -45,7 +45,7 @@ Creates an empty project of the current schema version, created and modified now
 
 **Returns:**
 
-- *[JsonObject](/docs/api/base/json-object)* — The project as a JSON object, dates as ISO 8601 text.
+- *[JSONObject](/docs/api/base/json-object)* — The project as a JSON object, dates as ISO 8601 text.
 
 ---
 
@@ -53,7 +53,7 @@ Creates an empty project of the current schema version, created and modified now
 
 **Returns:**
 
-- *[CborMap](/docs/api/base/cbor-map)* — The project as a CBOR map, dates as tag 0 (ISO 8601 with milliseconds).
+- *[CBORMap](/docs/api/base/cbor-map)* — The project as a CBOR map, dates as tag 0 (ISO 8601 with milliseconds).
 
 ---
 
@@ -76,7 +76,7 @@ Creates an empty project of the current schema version, created and modified now
 
 **Parameters:**
 
-- **json** : *const [JsonObject](/docs/api/base/json-object) &*
+- **json** : *const [JSONObject](/docs/api/base/json-object) &*
   A project as written by `to_json()`.
 
 **Returns:**
@@ -89,7 +89,7 @@ Creates an empty project of the current schema version, created and modified now
 
 **Parameters:**
 
-- **cbor** : *const [CborMap](/docs/api/base/cbor-map) &*
+- **cbor** : *const [CBORMap](/docs/api/base/cbor-map) &*
   A project as written by `to_cbor()`.
 
 **Returns:**

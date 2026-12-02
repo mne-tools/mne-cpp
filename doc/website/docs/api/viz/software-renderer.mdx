@@ -15,7 +15,7 @@ sidebar_position: 76
 class mne::viz::SoftwareRenderer
 ```
 
-Executes a [`GpuFrame`](/docs/api/viz/gpu-frame) on the CPU.
+Executes a [`GPUFrame`](/docs/api/viz/gpu-frame) on the CPU.
 
 Triangles are rasterized with perspective-correct varyings, near- and far-plane clipping, depth testing and face culling; lines and points are one pixel wide, as on the GPU backends. Figure textures are rasterized with `to_raster()`. The shaders of the views in mne_scene are registered on construction; `set_shader()` adds others. Draws whose shader is unknown are skipped.
 
@@ -62,10 +62,10 @@ Renders a frame.
 
 **Parameters:**
 
-- **frame** : *const [GpuFrame](/docs/api/viz/gpu-frame) &*
+- **frame** : *const [GPUFrame](/docs/api/viz/gpu-frame) &*
   Passes and draws.
 
-- **resources** : *const [GpuResources](/docs/api/viz/gpu-resources) &*
+- **resources** : *const [GPUResources](/docs/api/viz/gpu-resources) &*
   Buffers, textures and pipelines the frame refers to.
 
 **Returns:**

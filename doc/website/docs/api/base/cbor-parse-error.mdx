@@ -1,18 +1,18 @@
 ---
 id: cbor-parse-error
-title: "mne::CborParseError"
-sidebar_label: CborParseError
+title: "mne::CBORParseError"
+sidebar_label: CBORParseError
 sidebar_position: 85
 ---
 
-# CborParseError
+# CBORParseError
 
 **Namespace:** `mne` &nbsp;·&nbsp; **Library:** Base Library &nbsp;·&nbsp; **Source:** [`base/cbor.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/base/cbor.h)
 
 `#include <mne/base/cbor.h>`
 
 ```cpp
-struct mne::CborParseError
+struct mne::CBORParseError
 ```
 
 Reports where and why decoding CBOR failed, like QCborParserError.
@@ -23,13 +23,13 @@ Reports where and why decoding CBOR failed, like QCborParserError.
 //       header["payload"] = QByteArray(raw, 3);
 //       QByteArray encoded = QCborValue(header).toCbor();
 //       QCborValue decoded = QCborValue::fromCbor(encoded, &error);
-CborMap header{{"sfreq", 600}, {"device", "neuromag"}};
+CBORMap header{{"sfreq", 600}, {"device", "neuromag"}};
 header["payload"] = CborByteArray{std::byte{1}, std::byte{2}, std::byte{3}}; // binary stays binary
-const CborByteArray encoded = CborValue(header).to_cbor();                   // same bytes as QCborValue::toCbor()
-CborParseError cborError;
-const CborValue decoded = CborValue::from_cbor(encoded, &cborError);
+const CborByteArray encoded = CBORValue(header).to_cbor();                   // same bytes as QCborValue::toCbor()
+CBORParseError cborError;
+const CBORValue decoded = CBORValue::from_cbor(encoded, &cborError);
 const std::int64_t sfreq = decoded["sfreq"].to_integer();
-const JsonValue asJson = decoded.to_json_value(); // byte strings become base64url text
+const JSONValue asJson = decoded.to_json_value(); // byte strings become base64url text
 ```
 
 ---
@@ -57,15 +57,15 @@ const JsonValue asJson = decoded.to_json_value(); // byte strings become base64u
 Base library: logging, byte streams, string and path helpers, JSON, CBOR, SHA-256, processes, the thread pool and the circular buffer.
 
 ````cpp title="src/examples/ex_base/main.cpp, line 309"
-CborMap header{{"sfreq", 600}, {"device", "neuromag"}};
+CBORMap header{{"sfreq", 600}, {"device", "neuromag"}};
 header["payload"] = CborByteArray{std::byte{1}, std::byte{2}, std::byte{3}}; // binary stays binary
-const CborByteArray encoded = CborValue(header).to_cbor();                   // same bytes as QCborValue::toCbor()
-CborParseError cborError;
-const CborValue decoded = CborValue::from_cbor(encoded, &cborError);
+const CborByteArray encoded = CBORValue(header).to_cbor();                   // same bytes as QCborValue::toCbor()
+CBORParseError cborError;
+const CBORValue decoded = CBORValue::from_cbor(encoded, &cborError);
 const std::int64_t sfreq = decoded["sfreq"].to_integer();
-const JsonValue asJson = decoded.to_json_value(); // byte strings become base64url text
-ok &= expect(cborError.error == CborParseError::NoError && sfreq == 600 && decoded["payload"].to_byte_array().size() == 3 && asJson["payload"].to_string() == "AQID",
-             "CborValue encoded and decoded a header with a byte string");
+const JSONValue asJson = decoded.to_json_value(); // byte strings become base64url text
+ok &= expect(cborError.error == CBORParseError::NoError && sfreq == 600 && decoded["payload"].to_byte_array().size() == 3 && asJson["payload"].to_string() == "AQID",
+             "CBORValue encoded and decoded a header with a byte string");
 ````
 
 ## Authors of this file

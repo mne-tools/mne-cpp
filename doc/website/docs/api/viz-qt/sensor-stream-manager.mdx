@@ -1,18 +1,18 @@
 ---
-id: rt-sensor-stream-manager
-title: "mne::viz::qt::RtSensorStreamManager"
-sidebar_label: RtSensorStreamManager
+id: sensor-stream-manager
+title: "mne::viz::qt::SensorStreamManager"
+sidebar_label: SensorStreamManager
 sidebar_position: 102
 ---
 
-# RtSensorStreamManager
+# SensorStreamManager
 
-**Namespace:** `mne::viz::qt` &nbsp;·&nbsp; **Library:** Visualization: Qt Backend &nbsp;·&nbsp; **Source:** [`viz/backends/qt/3d/scene/rtsensorstreammanager.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/viz/backends/qt/3d/scene/rtsensorstreammanager.h)
+**Namespace:** `mne::viz::qt` &nbsp;·&nbsp; **Library:** Visualization: Qt Backend &nbsp;·&nbsp; **Source:** [`viz/backends/qt/3d/scene/sensor_stream_manager.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/viz/backends/qt/3d/scene/sensor_stream_manager.h)
 
-`#include <mne/viz/backends/qt/rtsensorstreammanager.h>`
+`#include <mne/viz/backends/qt/sensor_stream_manager.h>`
 
 ```cpp
-class mne::viz::qt::RtSensorStreamManager
+class mne::viz::qt::SensorStreamManager
 ```
 
 Qt face of [`SensorStreamSession`](/docs/api/viz/sensor-stream-session) as a QObject: the same API, with the results as signals on this object's thread.
@@ -21,8 +21,8 @@ Qt face of [`SensorStreamSession`](/docs/api/viz/sensor-stream-session) as a QOb
 
 ```mermaid
 classDiagram
-    QObject <|-- RtSensorStreamManager
-    SensorStreamSession <|-- RtSensorStreamManager
+    QObject <|-- SensorStreamManager
+    SensorStreamSession <|-- SensorStreamManager
     click SensorStreamSession href "../../viz/sensor-stream-session/"
 ```
 
@@ -30,7 +30,7 @@ classDiagram
 
 ## Public Methods
 
-### RtSensorStreamManager(parent)
+### SensorStreamManager(parent)
 
 Constructor.
 
@@ -41,7 +41,7 @@ Constructor.
 
 ---
 
-### ~RtSensorStreamManager()
+### ~SensorStreamManager()
 
 Destructor.
 

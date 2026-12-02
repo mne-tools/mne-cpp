@@ -1,36 +1,36 @@
 ---
 id: fiff-stream
-title: "mne::FiffStream"
-sidebar_label: FiffStream
+title: "mne::FIFFStream"
+sidebar_label: FIFFStream
 sidebar_position: 1
 ---
 
-# FiffStream
+# FIFFStream
 
 **Namespace:** `mne` &nbsp;·&nbsp; **Library:** IO Library &nbsp;·&nbsp; **Source:** [`io/fiff/fiff_stream.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/io/fiff/fiff_stream.h)
 
 :::info[Python equivalent]
-`mne.io.fiff.FiffStream` in MNE-Python.
+`mne.io.fiff.FIFFStream` in MNE-Python.
 :::
 
 `#include <mne/io/fiff_stream.h>`
 
-<Connections topics={["fiff-io"]} context="api" current="FiffStream" />
+<Connections topics={["fiff-io"]} context="api" current="FIFFStream" />
 
 ```cpp
-class mne::FiffStream
+class mne::FIFFStream
 ```
 
 FIFF tag-stream reader/writer: exposes typed read_* / write_* methods for every FIFF block and record kind.
 
-Reads or writes one byte stream. Builds the FIFF directory and [`FiffDirNode`](/docs/api/io/fiff-dir-node) block tree on `open` and exposes typed loaders / emitters for every structured record (id, channel info, coord trans, named matrix, dig point, projector, CTF comp, raw segment, evoked, covariance). The on-disk format is the Elekta/Neuromag FIFF specification — files emitted here round-trip through `mne.io.fiff` in MNE-Python without modification.
+Reads or writes one byte stream. Builds the FIFF directory and [`FIFFDirNode`](/docs/api/io/fiff-dir-node) block tree on `open` and exposes typed loaders / emitters for every structured record (id, channel info, coord trans, named matrix, dig point, projector, CTF comp, raw segment, evoked, covariance). The on-disk format is the Elekta/Neuromag FIFF specification — files emitted here round-trip through `mne.io.fiff` in MNE-Python without modification.
 
 ```cpp title="src/examples/ex_fiff_api/main.cpp"
-FiffStream stream(QString(dir + "/sample_audvis-ave.fif").toStdU16String());
+FIFFStream stream(QString(dir + "/sample_audvis-ave.fif").toStdU16String());
 const bool opened = stream.open();
-const std::vector<std::shared_ptr<FiffDirNode>> measNodes = stream.dirtree()->dir_tree_find(FIFFB_MEAS_INFO);
-const std::optional<FiffTag> nchan = measNodes.front()->find_tag(stream, FIFF_NCHAN); // raw tag access
-const FiffId fileId = stream.id();
+const std::vector<std::shared_ptr<FIFFDirNode>> measNodes = stream.dirtree()->dir_tree_find(FIFFB_MEAS_INFO);
+const std::optional<FIFFTag> nchan = measNodes.front()->find_tag(stream, FIFF_NCHAN); // raw tag access
+const FIFFId fileId = stream.id();
 stream.close();
 ```
 
@@ -38,7 +38,7 @@ stream.close();
 
 ## Public Methods
 
-### FiffStream(path)
+### FIFFStream(path)
 
 Constructs a fiff stream that reads a file; `open()` opens it and reads its directory.
 
@@ -49,7 +49,7 @@ Constructs a fiff stream that reads a file; `open()` opens it and reads its dire
 
 ---
 
-### FiffStream(bytes, name)
+### FIFFStream(bytes, name)
 
 Constructs a fiff stream on a byte stream, e.g.
 
@@ -65,11 +65,11 @@ bytes in memory.
 
 ---
 
-### ~FiffStream()
+### ~FIFFStream()
 
 ---
 
-### FiffStream()
+### FIFFStream()
 
 ---
 
@@ -77,7 +77,7 @@ bytes in memory.
 
 ---
 
-### FiffStream()
+### FIFFStream()
 
 ---
 
@@ -146,7 +146,7 @@ Returns the file identifier.
 
 **Returns:**
 
-- *[FiffId](/docs/api/io/fiff-id)* — The file identifier.
+- *[FIFFId](/docs/api/io/fiff-id)* — The file identifier.
 
 ---
 
@@ -156,7 +156,7 @@ Returns the directory compiled into a tree dir is set when `open()` was called.
 
 **Returns:**
 
-- *std::vector&lt; [FiffDirEntry](/docs/api/io/fiff-dir-entry) &gt; &* — the directory.
+- *std::vector&lt; [FIFFDirEntry](/docs/api/io/fiff-dir-entry) &gt; &* — the directory.
 
 ---
 
@@ -166,7 +166,7 @@ Returns the directory compiled into a tree dir is set when `open()` was called.
 
 **Returns:**
 
-- *const std::vector&lt; [FiffDirEntry](/docs/api/io/fiff-dir-entry) &gt; &* — the directory.
+- *const std::vector&lt; [FIFFDirEntry](/docs/api/io/fiff-dir-entry) &gt; &* — the directory.
 
 ---
 
@@ -186,7 +186,7 @@ Returns the directory compiled into a tree tree is set when `open()` was called.
 
 **Returns:**
 
-- *const std::shared_ptr&lt; [FiffDirNode](/docs/api/io/fiff-dir-node) &gt; &* — the compiled directory.
+- *const std::shared_ptr&lt; [FIFFDirNode](/docs/api/io/fiff-dir-node) &gt; &* — the compiled directory.
 
 ---
 
@@ -226,7 +226,7 @@ Helper to get all evoked entries.
 
 **Parameters:**
 
-- **evoked_node** : *const std::vector&lt; std::shared_ptr&lt; [FiffDirNode](/docs/api/io/fiff-dir-node) &gt; &gt; &*
+- **evoked_node** : *const std::vector&lt; std::shared_ptr&lt; [FIFFDirNode](/docs/api/io/fiff-dir-node) &gt; &gt; &*
   evoked tree nodes.
 
 - **comments** : *StringList &*
@@ -272,7 +272,7 @@ Builds the block tree of a directory from the block that starts at an entry.
 
 **Parameters:**
 
-- **dentry** : *const std::vector&lt; [FiffDirEntry](/docs/api/io/fiff-dir-entry) &gt; &*
+- **dentry** : *const std::vector&lt; [FIFFDirEntry](/docs/api/io/fiff-dir-entry) &gt; &*
   The directory.
 
 - **current** : *std::ptrdiff_t*
@@ -280,7 +280,7 @@ Builds the block tree of a directory from the block that starts at an entry.
 
 **Returns:**
 
-- *std::shared_ptr&lt; [FiffDirNode](/docs/api/io/fiff-dir-node) &gt;* — The block, or null if a tag cannot be read.
+- *std::shared_ptr&lt; [FIFFDirNode](/docs/api/io/fiff-dir-node) &gt;* — The block, or null if a tag cannot be read.
 
 ---
 
@@ -288,11 +288,11 @@ Builds the block tree of a directory from the block that starts at an entry.
 
 fiff_read_bad_channels
 
-Reads the bad channel list from a node if it exists Note: In difference to mne-matlab this is not a static function. This is a method of the [`FiffDirNode`](/docs/api/io/fiff-dir-node) class, that's why a tree object doesn't need to be handed to the function.
+Reads the bad channel list from a node if it exists Note: In difference to mne-matlab this is not a static function. This is a method of the [`FIFFDirNode`](/docs/api/io/fiff-dir-node) class, that's why a tree object doesn't need to be handed to the function.
 
 **Parameters:**
 
-- **p_Node** : *const std::shared_ptr&lt; [FiffDirNode](/docs/api/io/fiff-dir-node) &gt; &*
+- **p_Node** : *const std::shared_ptr&lt; [FIFFDirNode](/docs/api/io/fiff-dir-node) &gt; &*
   The node of interest.
 
 **Returns:**
@@ -318,7 +318,7 @@ Reads the first MNE-Python annotations block (FIFFB_MNE_ANNOTATIONS) below `p_No
 
 **Parameters:**
 
-- **p_Node** : *const std::shared_ptr&lt; [FiffDirNode](/docs/api/io/fiff-dir-node) &gt; &*
+- **p_Node** : *const std::shared_ptr&lt; [FIFFDirNode](/docs/api/io/fiff-dir-node) &gt; &*
   The node to search, e.g. `dirtree()`.
 
 - **annotations** : *[Annotations](/docs/api/core/annotations) &*
@@ -396,7 +396,7 @@ Reads a covariance matrix from a fiff file
 
 **Parameters:**
 
-- **p_Node** : *const std::shared_ptr&lt; [FiffDirNode](/docs/api/io/fiff-dir-node) &gt; &*
+- **p_Node** : *const std::shared_ptr&lt; [FIFFDirNode](/docs/api/io/fiff-dir-node) &gt; &*
   look for the matrix in here.
 
 - **cov_kind** : *fiff_int_t*
@@ -419,7 +419,7 @@ Read the CTF software compensation data from the given node
 
 **Parameters:**
 
-- **p_Node** : *const std::shared_ptr&lt; [FiffDirNode](/docs/api/io/fiff-dir-node) &gt; &*
+- **p_Node** : *const std::shared_ptr&lt; [FIFFDirNode](/docs/api/io/fiff-dir-node) &gt; &*
   The node of interest.
 
 - **p_Chs** : *const std::vector&lt; [ChannelInfo](/docs/api/core/channel-info) &gt; &*
@@ -437,7 +437,7 @@ Reads the digitizer data below a node, as MNE-C's load_digitizer_data (digitizer
 
 **Parameters:**
 
-- **node** : *const std::shared_ptr&lt; [FiffDirNode](/docs/api/io/fiff-dir-node) &gt; &*
+- **node** : *const std::shared_ptr&lt; [FIFFDirNode](/docs/api/io/fiff-dir-node) &gt; &*
   The node.
 
 **Returns:**
@@ -454,13 +454,13 @@ Read the measurement info Source is assumed to be an open fiff file.
 
 **Parameters:**
 
-- **p_Node** : *const std::shared_ptr&lt; [FiffDirNode](/docs/api/io/fiff-dir-node) &gt; &*
+- **p_Node** : *const std::shared_ptr&lt; [FIFFDirNode](/docs/api/io/fiff-dir-node) &gt; &*
   The node of interest.
 
 - **p_Info** : *[Info](/docs/api/core/info) &*
   The read measurement info.
 
-- **p_NodeInfo** : *std::shared_ptr&lt; [FiffDirNode](/docs/api/io/fiff-dir-node) &gt; &*
+- **p_NodeInfo** : *std::shared_ptr&lt; [FIFFDirNode](/docs/api/io/fiff-dir-node) &gt; &*
   The to measurement corresponding fiff_dir_node.
 
 **Returns:**
@@ -477,7 +477,7 @@ Read light measurement info from forward operator.
 
 **Parameters:**
 
-- **p_Node** : *const std::shared_ptr&lt; [FiffDirNode](/docs/api/io/fiff-dir-node) &gt; &*
+- **p_Node** : *const std::shared_ptr&lt; [FIFFDirNode](/docs/api/io/fiff-dir-node) &gt; &*
   The node of interest.
 
 - **p_InfoForward** : *[InfoBase](/docs/api/core/info-base) &*
@@ -497,7 +497,7 @@ Reads a named matrix.
 
 **Parameters:**
 
-- **p_Node** : *const std::shared_ptr&lt; [FiffDirNode](/docs/api/io/fiff-dir-node) &gt; &*
+- **p_Node** : *const std::shared_ptr&lt; [FIFFDirNode](/docs/api/io/fiff-dir-node) &gt; &*
   The node of interest.
 
 - **matkind** : *fiff_int_t*
@@ -518,7 +518,7 @@ Read the SSP data under a given directory node.
 
 **Parameters:**
 
-- **p_Node** : *const std::shared_ptr&lt; [FiffDirNode](/docs/api/io/fiff-dir-node) &gt; &*
+- **p_Node** : *const std::shared_ptr&lt; [FIFFDirNode](/docs/api/io/fiff-dir-node) &gt; &*
   The node of interest.
 
 **Returns:**
@@ -533,7 +533,7 @@ Reads the payload of a tag whose header `read_tag_info()` has read.
 
 **Parameters:**
 
-- **tag** : *[FiffTag](/docs/api/io/fiff-tag) &*
+- **tag** : *[FIFFTag](/docs/api/io/fiff-tag) &*
   The tag; its payload is filled in, in host byte order.
 
 - **pos** : *fiff_long_t*
@@ -556,7 +556,7 @@ Reads the header of the tag at the current position.
 
 **Returns:**
 
-- *std::optional&lt; [FiffTag](/docs/api/io/fiff-tag) &gt;* — The tag with its size but without payload, or nothing if the stream ends.
+- *std::optional&lt; [FIFFTag](/docs/api/io/fiff-tag) &gt;* — The tag with its size but without payload, or nothing if the stream ends.
 
 ---
 
@@ -571,7 +571,7 @@ Reads one tag, with its payload in host byte order.
 
 **Returns:**
 
-- *std::optional&lt; [FiffTag](/docs/api/io/fiff-tag) &gt;* — The tag, or nothing if it cannot be read.
+- *std::optional&lt; [FIFFTag](/docs/api/io/fiff-tag) &gt;* — The tag, or nothing if it cannot be read.
 
 ---
 
@@ -596,7 +596,7 @@ Writes one tag; its payload is taken in host byte order, as `read_tag()` returns
 
 **Parameters:**
 
-- **tag** : *const [FiffTag](/docs/api/io/fiff-tag) &*
+- **tag** : *const [FIFFTag](/docs/api/io/fiff-tag) &*
   The tag.
 
 - **pos** : *fiff_long_t*
@@ -729,7 +729,7 @@ Writes a list of dir entries to a fif file, as a FIFFT_DIR_ENTRY_STRUCT Returns 
 
 **Parameters:**
 
-- **dir** : *const std::vector&lt; [FiffDirEntry](/docs/api/io/fiff-dir-entry) &gt; &*
+- **dir** : *const std::vector&lt; [FIFFDirEntry](/docs/api/io/fiff-dir-entry) &gt; &*
   The dir entries to write.
 
 - **pos** : *fiff_long_t*
@@ -771,7 +771,7 @@ Writes fiff id If the id argument is missing it will be generated here.
 - **kind** : *fiff_int_t*
   The tag kind.
 
-- **id** : *const [FiffId](/docs/api/io/fiff-id) &*
+- **id** : *const [FIFFId](/docs/api/io/fiff-id) &*
   The id to write.
 
 **Returns:**
@@ -1094,7 +1094,7 @@ Opens a FIFF file for reading and reads its tag directory.
 
 **Returns:**
 
-- *[Expected](/docs/api/base/expected)&lt; [FiffStream](/docs/api/io/fiff-stream) &gt;* — The open stream, or why the file cannot be opened or is not a FIFF file.
+- *[Expected](/docs/api/base/expected)&lt; [FIFFStream](/docs/api/io/fiff-stream) &gt;* — The open stream, or why the file cannot be opened or is not a FIFF file.
 
 ---
 
@@ -1128,7 +1128,7 @@ in memory.
 
 **Returns:**
 
-- *std::unique_ptr&lt; [FiffStream](/docs/api/io/fiff-stream) &gt;* — The stream, or nullptr if `bytes` is null.
+- *std::unique_ptr&lt; [FIFFStream](/docs/api/io/fiff-stream) &gt;* — The stream, or nullptr if `bytes` is null.
 
 ---
 
@@ -1143,7 +1143,7 @@ Creates or truncates a FIFF file and writes the compulsory header tags.
 
 **Returns:**
 
-- *std::unique_ptr&lt; [FiffStream](/docs/api/io/fiff-stream) &gt;* — The stream, or nullptr if the file cannot be created.
+- *std::unique_ptr&lt; [FIFFStream](/docs/api/io/fiff-stream) &gt;* — The stream, or nullptr if the file cannot be created.
 
 ---
 
@@ -1158,7 +1158,7 @@ Opens an existing FIFF file for update, as MNE-C's fiff_open_update: tags can be
 
 **Returns:**
 
-- *std::unique_ptr&lt; [FiffStream](/docs/api/io/fiff-stream) &gt;* — The stream, or nullptr if the file does not exist or is not a FIFF file.
+- *std::unique_ptr&lt; [FIFFStream](/docs/api/io/fiff-stream) &gt;* — The stream, or nullptr if the file does not exist or is not a FIFF file.
 
 ---
 
@@ -1190,7 +1190,7 @@ function [fid,cals] = fiff_start_writing_raw(name,info,sel)
 
 **Returns:**
 
-- *std::unique_ptr&lt; [FiffStream](/docs/api/io/fiff-stream) &gt;* — the started fiff file, or null if the file cannot be created.
+- *std::unique_ptr&lt; [FIFFStream](/docs/api/io/fiff-stream) &gt;* — the started fiff file, or null if the file cannot be created.
 
 ---
 
@@ -1222,7 +1222,7 @@ in memory.
 
 **Returns:**
 
-- *std::unique_ptr&lt; [FiffStream](/docs/api/io/fiff-stream) &gt;* — the started stream, or null if `bytes` is null.
+- *std::unique_ptr&lt; [FIFFStream](/docs/api/io/fiff-stream) &gt;* — the started stream, or null if `bytes` is null.
 
 ---
 
@@ -1260,14 +1260,14 @@ Opens the source file, locates the FIFFB_PROCESSING_HISTORY block, reads all tag
 FIFF library: measurement info, channels, digitizer, transforms, projectors, covariance, events, annotations, evoked sets and the low-level file structure.
 
 ````cpp title="src/examples/ex_fiff_api/main.cpp, line 350"
-FiffStream stream(QString(dir + "/sample_audvis-ave.fif").toStdU16String());
+FIFFStream stream(QString(dir + "/sample_audvis-ave.fif").toStdU16String());
 const bool opened = stream.open();
-const std::vector<std::shared_ptr<FiffDirNode>> measNodes = stream.dirtree()->dir_tree_find(FIFFB_MEAS_INFO);
-const std::optional<FiffTag> nchan = measNodes.front()->find_tag(stream, FIFF_NCHAN); // raw tag access
-const FiffId fileId = stream.id();
+const std::vector<std::shared_ptr<FIFFDirNode>> measNodes = stream.dirtree()->dir_tree_find(FIFFB_MEAS_INFO);
+const std::optional<FIFFTag> nchan = measNodes.front()->find_tag(stream, FIFF_NCHAN); // raw tag access
+const FIFFId fileId = stream.id();
 stream.close();
 ok &= expect(opened && measNodes.size() == 1 && nchan && *nchan->to_int() == 376 && !fileId.empty() && fileId.version > 0,
-             "FiffStream/FiffDirNode/FiffTag/FiffId: the FIFF_NCHAN tag of the measurement block reads 376");
+             "FIFFStream/FIFFDirNode/FIFFTag/FIFFId: the FIFF_NCHAN tag of the measurement block reads 376");
 ````
 
 ### [ex_fiff_sniffer](../../examples/io/ex_fiff_sniffer.mdx)
@@ -1278,9 +1278,9 @@ Read a FIFF file from a memory buffer with a chosen byte order and summarise its
  * @param[in] stream   The opened stream.
  * @param[in] info     Its measurement info.
  */
-void write_byte_order_figure(FiffStream& stream, const Info& info)
+void write_byte_order_figure(FIFFStream& stream, const Info& info)
 {
-    const std::vector<std::shared_ptr<FiffDirNode>> blocks = stream.dirtree()->dir_tree_find(FIFFB_RAW_DATA);
+    const std::vector<std::shared_ptr<FIFFDirNode>> blocks = stream.dirtree()->dir_tree_find(FIFFB_RAW_DATA);
     if (blocks.empty() || info.nchan <= 0 || info.sfreq <= 0.0) {
         return;
     }
@@ -1296,14 +1296,14 @@ void write_byte_order_figure(FiffStream& stream, const Info& info)
 FIFF library: fixed-length epochs, CTF compensation, the file directory and raw buffers, and handing recordings to another application.
 
 ````cpp title="src/examples/ex_fiff_structure/main.cpp, line 128"
-FiffStream stream(rawPath.toStdU16String());
+FIFFStream stream(rawPath.toStdU16String());
 ok &= stream.open();
-const std::vector<FiffDirEntry>& directory = stream.dir(); // every tag (kind, type, size, position) + a kind -1 end
-const FiffTime created = stream.id().time;                 // seconds and microseconds since 1970
+const std::vector<FIFFDirEntry>& directory = stream.dir(); // every tag (kind, type, size, position) + a kind -1 end
+const FIFFTime created = stream.id().time;                 // seconds and microseconds since 1970
 stream.close();
 // mne fiff_open: 640 entries; file_id secs 1411146352, usecs 0
-ok &= expect(directory.size() == 641 && directory.back().kind == -1 && created.secs == 1411146352 && created.usecs == 0 && FiffTime::storage_size() == 8 && FiffDirEntry::storage_size() == 16,
-             "FiffDirEntry/FiffTime: the 640 tags of mne fiff_open plus the end entry; the file id was written at 1411146352 s");
+ok &= expect(directory.size() == 641 && directory.back().kind == -1 && created.secs == 1411146352 && created.usecs == 0 && FIFFTime::storage_size() == 8 && FIFFDirEntry::storage_size() == 16,
+             "FIFFDirEntry/FIFFTime: the 640 tags of mne fiff_open plus the end entry; the file id was written at 1411146352 s");
 ````
 
 Also used in [ex_read_write_raw](../../examples/viz/ex_read_write_raw.mdx).

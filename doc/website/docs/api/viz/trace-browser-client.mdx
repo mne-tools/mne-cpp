@@ -851,12 +851,12 @@ Describes the next frame.
 
 **Parameters:**
 
-- **target** : *const [GpuFrameTarget](/docs/api/viz/gpu-frame-target) &*
+- **target** : *const [GPUFrameTarget](/docs/api/viz/gpu-frame-target) &*
   Pixel size and clip-space correction of the host's render target.
 
 **Returns:**
 
-- *[GpuFrame](/docs/api/viz/gpu-frame)* — The frame, referring to `resources()`.
+- *[GPUFrame](/docs/api/viz/gpu-frame)* — The frame, referring to `resources()`.
 
 ---
 
@@ -864,7 +864,7 @@ Describes the next frame.
 
 **Returns:**
 
-- *const [GpuResources](/docs/api/viz/gpu-resources) &* — Buffers, textures and pipelines the frames refer to.
+- *const [GPUResources](/docs/api/viz/gpu-resources) &* — Buffers, textures and pipelines the frames refer to.
 
 ---
 
@@ -910,7 +910,7 @@ callbacks.channel_bad_toggled = [this](int channel, bool bad) {
     m_model.setChannelBad(channel, bad);
 };
 m_browser.set_callbacks(std::move(callbacks));
-m_view = new SurfaceView;
+m_view = new RenderSurfaceView;
 m_view->setClient(&m_browser);
 connect(&m_model, &ChannelDataModel::dataChanged, this, [this] { m_browser.data_changed(); });
 connect(&m_model, &ChannelDataModel::metaChanged, this, [this] { m_browser.data_changed(); });

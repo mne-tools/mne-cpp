@@ -1,21 +1,21 @@
 ---
 id: rgb
-title: "mne::Rgb"
-sidebar_label: Rgb
+title: "mne::RGB"
+sidebar_label: RGB
 sidebar_position: 93
 ---
 
-# Rgb
+# RGB
 
 **Namespace:** `mne` &nbsp;·&nbsp; **Library:** Base Library &nbsp;·&nbsp; **Source:** [`base/raster_image.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/base/raster_image.h)
 
 `#include <mne/base/raster_image.h>`
 
 ```cpp
-struct mne::Rgb
+struct mne::RGB
 ```
 
-An 8-bit RGB colour.
+An 8-bit [`RGB`](/docs/api/base/rgb) colour.
 
 ```cpp title="src/examples/ex_base/main.cpp"
 // Qt:   QImage image(64, 48, QImage::Format_RGB32); QPainter p(&image); p.drawPolygon(...); image.save("frame.png");
@@ -41,13 +41,13 @@ const std::vector<std::uint8_t> png = frame.encode_png(); // or frame.save_png(p
 Load the pial, inflated, original and white FreeSurfer surfaces of a subject and show them in 3D.
 
 ````cpp title="src/examples/ex_fs_surface/main.cpp, line 111"
-    RasterImage figure(views[0].width + views[1].width, views[0].height, Rgb{255, 255, 255});
+    RasterImage figure(views[0].width + views[1].width, views[0].height, RGB{255, 255, 255});
     for (std::size_t i = 0; i < views.size(); ++i) {
         const int left = static_cast<int>(i) * views[0].width;
         for (int y = 0; y < views[i].height; ++y) {
             for (int x = 0; x < views[i].width; ++x) {
                 const Color c = views[i].pixel(x, y);
-                figure.set_pixel(left + x, y, Rgb{c.r, c.g, c.b});
+                figure.set_pixel(left + x, y, RGB{c.r, c.g, c.b});
             }
         }
     }
@@ -64,7 +64,7 @@ Base library: logging, byte streams, string and path helpers, JSON, CBOR, SHA-25
 ````cpp title="src/examples/ex_base/main.cpp, line 347"
 frame.draw_text(2, 47, "t = 12.5 ms", {255, 255, 255});
 const std::vector<std::uint8_t> png = frame.encode_png(); // or frame.save_png(path)
-ok &= expect(frame.pixel(32, 30) == Rgb{255, 128, 0} && png.size() > 8 && png[1] == 'P', "RasterImage filled a triangle and encoded a PNG");
+ok &= expect(frame.pixel(32, 30) == RGB{255, 128, 0} && png.size() > 8 && png[1] == 'P', "RasterImage filled a triangle and encoded a PNG");
 ````
 
 ## Authors of this file

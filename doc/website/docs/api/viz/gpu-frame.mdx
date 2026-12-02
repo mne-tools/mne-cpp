@@ -1,23 +1,23 @@
 ---
 id: gpu-frame
-title: "mne::viz::GpuFrame"
-sidebar_label: GpuFrame
+title: "mne::viz::GPUFrame"
+sidebar_label: GPUFrame
 sidebar_position: 64
 ---
 
-# GpuFrame
+# GPUFrame
 
 **Namespace:** `mne::viz` &nbsp;·&nbsp; **Library:** Visualization Library &nbsp;·&nbsp; **Source:** [`viz/gpu/gpu_frame.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/viz/gpu/gpu_frame.h)
 
 `#include <mne/viz/gpu_frame.h>`
 
 ```cpp
-struct mne::viz::GpuFrame
+struct mne::viz::GPUFrame
 ```
 
 Everything drawn in one frame.
 
-[`Clip`](/docs/api/viz/clip) space is that of OpenGL: x and y from -1 to 1 with y up, depth from -1 (near) to 1 (far). A backend with another convention tells the producer through `GpuFrameTarget::clip_correction`, which the producer applies to its projections, as the shaders take the final positions from their uniforms.
+[`Clip`](/docs/api/viz/clip) space is that of OpenGL: x and y from -1 to 1 with y up, depth from -1 (near) to 1 (far). A backend with another convention tells the producer through `GPUFrameTarget::clip_correction`, which the producer applies to its projections, as the shaders take the final positions from their uniforms.
 
 ---
 

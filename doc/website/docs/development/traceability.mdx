@@ -8,19 +8,19 @@ sidebar_label: Traceability
 
 # Class-to-test traceability
 
-531 of 669 public classes name the test that covers them in [`doc/api_registry.json`](https://github.com/mne-tools/mne-cpp/blob/staging/doc/api_registry.json). CI checks that every named test exists and that no library's count falls below its floor in `scripts/compliance/traceability_policy.json`. Libraries in the acquisition, processing and file path are marked safety-relevant and come first.
+531 of 663 public classes name the test that covers them in [`doc/api_registry.json`](https://github.com/mne-tools/mne-cpp/blob/staging/doc/api_registry.json). CI checks that every named test exists and that no library's count falls below its floor in `scripts/compliance/traceability_policy.json`. Libraries in the acquisition, processing and file path are marked safety-relevant and come first.
 
 | Library | Safety-relevant | Classes | With a test | Share |
 |---|---|---:|---:|---:|
 | acq | yes | 55 | 55 | 100 % |
 | base | yes | 30 | 30 | 100 % |
 | channels | yes | 14 | 13 | 93 % |
-| core | yes | 28 | 12 | 43 % |
+| core | yes | 30 | 12 | 40 % |
 | dsp | yes | 54 | 52 | 96 % |
 | engine | yes | 14 | 14 | 100 % |
 | fwd | yes | 29 | 7 | 24 % |
 | inv | yes | 60 | 30 | 50 % |
-| io | yes | 25 | 8 | 32 % |
+| io | yes | 20 | 8 | 40 % |
 | lsl | yes | 4 | 4 | 100 % |
 | math | yes | 10 | 10 | 100 % |
 | network | yes | 4 | 4 | 100 % |
@@ -33,21 +33,21 @@ sidebar_label: Traceability
 | mri | no | 8 | 0 | 0 % |
 | pybridge | no | 3 | 3 | 100 % |
 | viz | no | 196 | 187 | 95 % |
-| viz_qt | no | 65 | 53 | 82 % |
+| viz_qt | no | 62 | 53 | 85 % |
 | viz_sdl | no | 1 | 0 | 0 % |
 
 ## Classes without a named test
 
 - **channels**: `LayoutPort`
-- **core**: `Annotation`, `AverageCategory`, `AverageDescription`, `ChannelInfo`, `ChannelPosition`, `Compensation`, `DigPoint`, `DigPointSet`, `DigitizerData`, `Events`, `EvokedSet`, `InfoBase`, `InfoId`, `NamedMatrix`, `RejectionParams`, `TransformSet`
+- **core**: `Annotation`, `AverageCategory`, `AverageDescription`, `ChannelInfo`, `ChannelPosition`, `Compensation`, `CovDefinition`, `CovDescription`, `DigPoint`, `DigPointSet`, `DigitizerData`, `Events`, `EvokedSet`, `InfoBase`, `InfoId`, `NamedMatrix`, `RejectionParams`, `TransformSet`
 - **dsp**: `BadChannelDetectorParams`, `MaxwellFilterParams`
 - **fwd**: `BEMCoilSolution`, `BEMSurface`, `EEGSphereLayer`, `EEGSphereModelSet`, `FieldMap`, `ForwardClusterInfo`, `ForwardCompensator`, `ForwardSolverSettings`, `FwdCTFCompData`, `FwdCTFCompDataSet`, `FwdNamedMatrix`, `MeshSurface`, `MeshTriangle`, `MorphMap`, `NearestSource`, `SensorCoil`, `SensorCoilSet`, `SourcePatch`, `SourceSpaceHemisphere`, `SourceSpaces`, `SurfaceOrVolume`, `SurfaceProjector`
 - **inv**: `DipoleFitSettings`, `DipoleForward`, `DipoleGuessGrid`, `ECD`, `FocalDipole`, `HPICoilFit`, `HPIDipoleFitter`, `HPISensorSetCreator`, `HPISignalModel`, `InvChSelection`, `InvCovMatrix`, `InvDeriv`, `InvDerivSet`, `InvEvent`, `InvEventList`, `InvFilterDef`, `InvMeasData`, `InvMeasDataSet`, `InvNamedVector`, `InvRawBufDef`, `InvRawData`, `InvRawInfo`, `InvSparseNamedMatrix`, `MUSICDipole`, `MUSICDipolePair`, `PowellRAPMUSIC`, `SSSInfo`, `SourceConnectivity`, `SourceCoupling`, `SourceTokenizeOptions`
-- **io**: `BrainVisionChannelInfo`, `BrainVisionMarker`, `CovDefinition`, `CovDescription`, `DescriptionParser`, `FIFFDataRef`, `FIFFDirEntry`, `FIFFDirNode`, `FIFFFileSharer`, `FIFFFile`, `FIFFId`, `FIFFRawDir`, `FIFFSparseMatrix`, `FIFFTag`, `FIFFTime`, `FilterSettings`, `ProcessingSettings`
+- **io**: `BrainVisionChannelInfo`, `BrainVisionMarker`, `FIFFDataRef`, `FIFFDirEntry`, `FIFFDirNode`, `FIFFFile`, `FIFFFileSharer`, `FIFFId`, `FIFFRawDir`, `FIFFSparseMatrix`, `FIFFTag`, `FIFFTime`
 - **bids**: `BIDSChannel`, `BIDSCoordinateSystem`, `BIDSDatasetDescription`, `BIDSElectrode`, `BIDSEvent`, `BIDSTSVFile`
 - **connectivity**: `Coherency`, `ConnectivityData`, `ConnectivityMetric`, `Correlation`, `CrossCorrelation`, `DebiasedSquaredWeightedPhaseLagIndex`, `ImagCoherence`, `MVARModel`, `UnbiasedSquaredPhaseLagIndex`, `WeightedPhaseLagIndex`
 - **fs**: `AtlasLookup`, `FreeSurferAnnotationSet`, `FreeSurferColorTable`, `FreeSurferSurfaceSet`
 - **mri**: `CORFIFFWriter`, `FreeSurferCORReader`, `MGHReader`, `MRISlice`, `MRISliceImage`, `MRISlicer`, `MRIVolume`, `NIfTIReader`
-- **viz**: `ElectrodeObject`, `GeometryInfo`, `Interpolation`, `PickResult`, `SensorInterpolationMatrixWorker`, `SourceDataWorker`, `SourceInterpolationMatrixWorker`, `SceneLayer`, `VertexData`
-- **viz_qt**: `AbstractTreeItem`, `ChannelDisplayInfo`, `DraggableFramelessWidget`, `Graph`, `LiveMarker`, `MultiViewWindow`, `MultimodalScene`, `Plot`, `ScaleControl`, `SensorTreeItem`, `TimeRulerEventMark`, `TimeRulerReferenceMark`
+- **viz**: `ElectrodeObject`, `GeometryInfo`, `MeshInterpolation`, `PickResult`, `SceneLayer`, `SensorInterpolationMatrixWorker`, `SourceDataWorker`, `SourceInterpolationMatrixWorker`, `VertexData`
+- **viz_qt**: `AbstractTreeItem`, `ChannelDisplayInfo`, `DraggableFramelessWidget`, `LiveMarker`, `MultiViewWindow`, `ScaleControl`, `SensorTreeItem`, `TimeRulerEventMark`, `TimeRulerReferenceMark`
 - **viz_sdl**: `SDLHost`

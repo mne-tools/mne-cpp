@@ -54,7 +54,7 @@ Writes the matrix as a `FIFFB_MNE_NAMED_MATRIX` block (MNE-C `mne_write_sparse_n
 
 **Parameters:**
 
-- **stream** : *[FiffStream](/docs/api/io/fiff-stream) &*
+- **stream** : *[FIFFStream](/docs/api/io/fiff-stream) &*
   A FIFF stream open for writing.
 
 - **kind** : *int*
@@ -86,10 +86,10 @@ Reads a sparse named matrix (MNE-C `mne_read_sparse_named_matrix`).
 
 **Parameters:**
 
-- **stream** : *[FiffStream](/docs/api/io/fiff-stream) &*
+- **stream** : *[FIFFStream](/docs/api/io/fiff-stream) &*
   An open FIFF stream.
 
-- **node** : *const std::shared_ptr&lt; [FiffDirNode](/docs/api/io/fiff-dir-node) &gt; &*
+- **node** : *const std::shared_ptr&lt; [FIFFDirNode](/docs/api/io/fiff-dir-node) &gt; &*
   A `FIFFB_MNE_NAMED_MATRIX` block, or a block whose direct children contain one.
 
 - **kind** : *int*
@@ -114,7 +114,7 @@ Reads a sparse named matrix (MNE-C `mne_read_sparse_named_matrix`).
 
 MNE library: BEM surfaces, surface projection, ICP, source spaces and epochs.
 
-````cpp title="src/examples/ex_mne_api/main.cpp, line 673"
+````cpp title="src/examples/ex_mne_api/main.cpp, line 660"
 // The derived channel is the difference of its inputs, read in one pass
 ok &= expect(derivations->count() == 2 && fromFif->count() == 2 && usable == 1 && mneRaw->deriv_matched->deriv_data->nrow() == 1 && segment.row(0).isApprox(segment.row(1) - segment.row(2), 1e-6f),
              "InvDerivSet/InvDeriv/InvSparseNamedMatrix: MNE-C montage file, matched to the recording and read by InvRawData");

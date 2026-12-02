@@ -1,18 +1,18 @@
 ---
 id: sha256
-title: "mne::Sha256"
-sidebar_label: Sha256
+title: "mne::SHA256"
+sidebar_label: SHA256
 sidebar_position: 86
 ---
 
-# Sha256
+# SHA256
 
 **Namespace:** `mne` &nbsp;·&nbsp; **Library:** Base Library &nbsp;·&nbsp; **Source:** [`base/sha256.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/base/sha256.h)
 
 `#include <mne/base/sha256.h>`
 
 ```cpp
-class mne::Sha256
+class mne::SHA256
 ```
 
 Computes SHA-256 digests in one call or incrementally, e.g.
@@ -23,8 +23,8 @@ Use `to_hex()` from `string_utils.h` for the hex text QCryptographicHash::hash(.
 
 ```cpp title="src/examples/ex_base/main.cpp"
 // Qt:   QCryptographicHash::hash(text.toUtf8(), QCryptographicHash::Sha256).toHex()
-const std::string fingerprint = to_hex(Sha256::hash("abc"));
-Sha256 incremental; // or feed a large file block by block
+const std::string fingerprint = to_hex(SHA256::hash("abc"));
+SHA256 incremental; // or feed a large file block by block
 incremental.update("a").update("bc");
 ```
 
@@ -43,7 +43,7 @@ Appends bytes to the hashed message.
 
 **Returns:**
 
-- *[Sha256](/docs/api/base/sha256) &* — This hash, to chain calls.
+- *[SHA256](/docs/api/base/sha256) &* — This hash, to chain calls.
 
 ---
 
@@ -58,7 +58,7 @@ Appends text, as its bytes, to the hashed message.
 
 **Returns:**
 
-- *[Sha256](/docs/api/base/sha256) &* — This hash, to chain calls.
+- *[SHA256](/docs/api/base/sha256) &* — This hash, to chain calls.
 
 ---
 
@@ -118,11 +118,11 @@ Base library: logging, byte streams, string and path helpers, JSON, CBOR, SHA-25
 
 ````cpp title="src/examples/ex_base/main.cpp, line 334"
 // Qt:   QCryptographicHash::hash(text.toUtf8(), QCryptographicHash::Sha256).toHex()
-const std::string fingerprint = to_hex(Sha256::hash("abc"));
-Sha256 incremental; // or feed a large file block by block
+const std::string fingerprint = to_hex(SHA256::hash("abc"));
+SHA256 incremental; // or feed a large file block by block
 incremental.update("a").update("bc");
-ok &= expect(fingerprint == "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad" && incremental.digest() == Sha256::hash("abc"),
-             "Sha256 hashed a message in one call and incrementally");
+ok &= expect(fingerprint == "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad" && incremental.digest() == SHA256::hash("abc"),
+             "SHA256 hashed a message in one call and incrementally");
 ````
 
 ## Authors of this file

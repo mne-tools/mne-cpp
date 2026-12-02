@@ -80,10 +80,10 @@ Base library: logging, byte streams, string and path helpers, JSON, CBOR, SHA-25
 ````cpp title="src/examples/ex_base/main.cpp, line 289"
 // Qt:   QXmlStreamReader xml(&file);
 //       while (!xml.atEnd()) if (xml.readNext() == QXmlStreamReader::StartElement && xml.name() == u"sensor") ...
-const Expected<XmlElement> layout = parse_xml(R"(<sensors><sensor id="1"><name>Fp1</name><x>-27.5</x></sensor></sensors>)");
+const Expected<XMLElement> layout = parse_xml(R"(<sensors><sensor id="1"><name>Fp1</name><x>-27.5</x></sensor></sensors>)");
 std::string firstSensor;
 if (layout) {
-    for (const XmlElement& sensor : layout->children) // XmlElement::child() finds the first one by local name
+    for (const XMLElement& sensor : layout->children) // XMLElement::child() finds the first one by local name
         if (sensor.local_name() == "sensor" && sensor.child("name"))
             firstSensor = firstSensor.empty() ? sensor.child("name")->text : firstSensor;
 } else {

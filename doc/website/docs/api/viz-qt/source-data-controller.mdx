@@ -1,0 +1,56 @@
+---
+id: source-data-controller
+title: "mne::viz::qt::SourceDataController"
+sidebar_label: SourceDataController
+sidebar_position: 103
+---
+
+# SourceDataController
+
+**Namespace:** `mne::viz::qt` &nbsp;·&nbsp; **Library:** Visualization: Qt Backend &nbsp;·&nbsp; **Source:** [`viz/backends/qt/3d/workers/source_data_controller.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/viz/backends/qt/3d/workers/source_data_controller.h)
+
+`#include <mne/viz/backends/qt/source_data_controller.h>`
+
+```cpp
+class mne::viz::qt::SourceDataController
+```
+
+Qt face of [`SourceStream`](/docs/api/viz/source-stream) as a QObject: the same API, with the results as signals on this object's thread.
+
+The streaming and interpolation threads of the stream hand their results over to this object's thread, so slots connected to the signals may touch the GUI.
+
+### Inheritance
+
+```mermaid
+classDiagram
+    QObject <|-- SourceDataController
+    SourceStream <|-- SourceDataController
+    click SourceStream href "../../viz/source-stream/"
+```
+
+---
+
+## Public Methods
+
+### SourceDataController(parent)
+
+Constructor.
+
+**Parameters:**
+
+- **parent** : *QObject **
+  Parent QObject.
+
+---
+
+### ~SourceDataController()
+
+Destructor.
+
+Stops the threads of the stream before the signals go away.
+
+---
+
+## Authors of this file
+
+- Christoph Dinh &lt;christoph.dinh@mne-cpp.org&gt;

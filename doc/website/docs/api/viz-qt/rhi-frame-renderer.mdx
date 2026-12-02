@@ -15,7 +15,7 @@ sidebar_position: 124
 class mne::viz::qt::RhiFrameRenderer
 ```
 
-Executes [`GpuFrame`](/docs/api/viz/gpu-frame) descriptions with QRhi.
+Executes [`GPUFrame`](/docs/api/viz/gpu-frame) descriptions with QRhi.
 
 Use one renderer per QRhi and resource store; call `releaseResources()` before the QRhi goes away.
 
@@ -78,10 +78,10 @@ Passes after the first that clear no colour continue the previous QRhi pass; the
 - **cb** : *QRhiCommandBuffer **
   [`Command`](/docs/api/viz/command) buffer of the current frame.
 
-- **frame** : *const [GpuFrame](/docs/api/viz/gpu-frame) &*
+- **frame** : *const [GPUFrame](/docs/api/viz/gpu-frame) &*
   Passes and draws.
 
-- **resources** : *const [GpuResources](/docs/api/viz/gpu-resources) &*
+- **resources** : *const [GPUResources](/docs/api/viz/gpu-resources) &*
   Buffers, textures and pipelines the frame refers to.
 
 ---
@@ -92,10 +92,10 @@ Compares the draws of a frame with the reflection of their shaders: every unifor
 
 **Parameters:**
 
-- **frame** : *const [GpuFrame](/docs/api/viz/gpu-frame) &*
+- **frame** : *const [GPUFrame](/docs/api/viz/gpu-frame) &*
   Passes and draws.
 
-- **resources** : *const [GpuResources](/docs/api/viz/gpu-resources) &*
+- **resources** : *const [GPUResources](/docs/api/viz/gpu-resources) &*
   Pipelines the frame refers to.
 
 **Returns:**
@@ -140,13 +140,13 @@ Releases every QRhi object.
 
 **Returns:**
 
-- *[GpuFrameTarget](/docs/api/viz/gpu-frame-target)* — What a producer needs to know about the target, with QRhi's clip-space correction.
+- *[GPUFrameTarget](/docs/api/viz/gpu-frame-target)* — What a producer needs to know about the target, with QRhi's clip-space correction.
 
 ---
 
 ## Example
 
-No example of its own: QRhi backend of viz::GpuFrame used by qt::SurfaceView and the brain view; exercised by test_viz_qt_surface_view.
+No example of its own: QRhi backend of viz::GPUFrame used by qt::RenderSurfaceView and the brain view; exercised by test_viz_qt_render_surface_view.
 
 ## Authors of this file
 

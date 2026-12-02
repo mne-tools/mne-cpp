@@ -163,7 +163,7 @@ Trace view in an SDL3 window, without Qt: mne_scene's view and software renderer
  *
  * @return The number of frames drawn.
  */
-int run_average_layout(sdl::SdlHost& host, const TextMetrics& metrics)
+int run_average_layout(sdl::SDLHost& host, const TextMetrics& metrics)
 {
     constexpr int kSensors = 16;
     constexpr int kSamples = 300;

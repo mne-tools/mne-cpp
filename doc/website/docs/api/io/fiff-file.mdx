@@ -1,18 +1,18 @@
 ---
-id: fiff-io
-title: "mne::FiffIO"
-sidebar_label: FiffIO
+id: fiff-file
+title: "mne::FIFFFile"
+sidebar_label: FIFFFile
 sidebar_position: 32
 ---
 
-# FiffIO
+# FIFFFile
 
-**Namespace:** `mne` &nbsp;·&nbsp; **Library:** IO Library &nbsp;·&nbsp; **Source:** [`io/fiff/fiff_io.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/io/fiff/fiff_io.h)
+**Namespace:** `mne` &nbsp;·&nbsp; **Library:** IO Library &nbsp;·&nbsp; **Source:** [`io/fiff/fiff_file.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/io/fiff/fiff_file.h)
 
-`#include <mne/io/fiff_io.h>`
+`#include <mne/io/fiff_file.h>`
 
 ```cpp
-class mne::FiffIO
+class mne::FIFFFile
 ```
 
 One-call FIFF reader/writer: opens a file, dispatches to the right specialized loader and returns ready-to-use mne_io containers.
@@ -20,18 +20,18 @@ One-call FIFF reader/writer: opens a file, dispatches to the right specialized l
 Sniffs the FIFF block tree, dispatches [`Raw`](/docs/api/core/raw) / [`EvokedSet`](/docs/api/core/evoked-set) loaders as appropriate, and returns shared pointers so the resulting objects can be freely passed across the rest of the pipeline. Front-end parity with `mne.io.read_raw_fif` and ``mne.read_evokeds``.
 
 ```cpp title="src/examples/ex_fiff_api/main.cpp"
-FiffIO io(QString(dir + "/sample_audvis-ave.fif").toStdU16String()); // detects what the file holds (raw, evoked, fwd, ...)
+FIFFFile io(QString(dir + "/sample_audvis-ave.fif").toStdU16String()); // detects what the file holds (raw, evoked, fwd, ...)
 ```
 
 ---
 
 ## Public Methods
 
-### FiffIO()
+### FIFFFile()
 
 ---
 
-### FiffIO(path)
+### FIFFFile(path)
 
 Reads the raw and evoked data of a file.
 
@@ -42,7 +42,7 @@ Reads the raw and evoked data of a file.
 
 ---
 
-### FiffIO(paths)
+### FIFFFile(paths)
 
 Reads the raw and evoked data of several files.
 
@@ -136,7 +136,7 @@ Reads the measurement info of a file.
 - **info** : *[Info](/docs/api/core/info) &*
   The measurement info.
 
-- **dirTree** : *std::shared_ptr&lt; [FiffDirNode](/docs/api/io/fiff-dir-node) &gt; &*
+- **dirTree** : *std::shared_ptr&lt; [FIFFDirNode](/docs/api/io/fiff-dir-node) &gt; &*
   The node of the measurement info.
 
 **Returns:**
@@ -159,16 +159,16 @@ Reads the measurement info of a file.
 FIFF library: measurement info, channels, digitizer, transforms, projectors, covariance, events, annotations, evoked sets and the low-level file structure.
 
 ````cpp title="src/examples/ex_fiff_api/main.cpp, line 401"
-FiffIO io(QString(dir + "/sample_audvis-ave.fif").toStdU16String()); // detects what the file holds (raw, evoked, fwd, ...)
-ok &= expect(io.evoked.size() == 4 && io.raw.empty(), "FiffIO finds the 4 evoked sets in an -ave.fif file");
+FIFFFile io(QString(dir + "/sample_audvis-ave.fif").toStdU16String()); // detects what the file holds (raw, evoked, fwd, ...)
+ok &= expect(io.evoked.size() == 4 && io.raw.empty(), "FIFFFile finds the 4 evoked sets in an -ave.fif file");
 ````
 
 ### [ex_fiff_io](../../examples/viz/ex_fiff_io.mdx)
 
-Read the data sets of a FIFF file through the generic FiffIO interface and write its raw data back to disk.
+Read the data sets of a FIFF file through the generic FIFFFile interface and write its raw data back to disk.
 
 ````cpp title="src/examples/ex_fiff_io/main.cpp, line 250"
-FiffIO p_fiffIO(files);
+FIFFFile p_fiffIO(files);
 ````
 
 ### [ex_fiff_sniffer](../../examples/io/ex_fiff_sniffer.mdx)
@@ -176,7 +176,7 @@ FiffIO p_fiffIO(files);
 Read a FIFF file from a memory buffer with a chosen byte order and summarise its contents.
 
 ````cpp title="src/examples/ex_fiff_sniffer/main.cpp, line 400"
-mne::FiffIO p_fiffIO(parser.value(inputOption).toStdU16String());
+mne::FIFFFile p_fiffIO(parser.value(inputOption).toStdU16String());
 ````
 
 ## Authors of this file

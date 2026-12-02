@@ -15,7 +15,7 @@ sidebar_position: 82
 class mne::viz::BrainFrameBuilder
 ```
 
-Describes the frames of the brain view as [`GpuFrame`](/docs/api/viz/gpu-frame) for any backend.
+Describes the frames of the brain view as [`GPUFrame`](/docs/api/viz/gpu-frame) for any backend.
 
 A frame is begun with `begin()`, filled pane by pane with surfaces, instanced glyphs and the screen overlay in drawing order, and taken with `finish()`. Meshes are identified by a key of the caller; their streams are copied into `resources()` when their generation changes, and dropped when a frame does not draw them for a while or on `release()`.
 
@@ -35,7 +35,7 @@ Starts a frame.
 
 **Parameters:**
 
-- **target** : *const [GpuFrameTarget](/docs/api/viz/gpu-frame-target) &*
+- **target** : *const [GPUFrameTarget](/docs/api/viz/gpu-frame-target) &*
   Size and pixel ratio of the target.
 
 - **clear** : *[Color](/docs/api/viz/color)*
@@ -61,7 +61,7 @@ Draws a surface; holographic and x-ray surfaces draw their back faces first.
 - **uniforms** : *const [BrainSurfaceUniforms](/docs/api/viz/brain-surface-uniforms) &*
   Shader parameters.
 
-- **viewport** : *const [GpuRect](/docs/api/viz/gpu-rect) &*
+- **viewport** : *const [GPURect](/docs/api/viz/gpu-rect) &*
   Pane in target pixels.
 
 **Returns:**
@@ -88,7 +88,7 @@ Draws instanced glyphs.
 - **uniforms** : *const [BrainInstanceUniforms](/docs/api/viz/brain-instance-uniforms) &*
   Shader parameters.
 
-- **viewport** : *const [GpuRect](/docs/api/viz/gpu-rect) &*
+- **viewport** : *const [GPURect](/docs/api/viz/gpu-rect) &*
   Pane in target pixels.
 
 **Returns:**
@@ -115,7 +115,7 @@ Draws an MRI slice: a textured quad whose dark voxels are discarded, blended beh
 - **uniforms** : *const [BrainSliceUniforms](/docs/api/viz/brain-slice-uniforms) &*
   Shader parameters.
 
-- **viewport** : *const [GpuRect](/docs/api/viz/gpu-rect) &*
+- **viewport** : *const [GPURect](/docs/api/viz/gpu-rect) &*
   Pane in target pixels.
 
 **Returns:**
@@ -145,7 +145,7 @@ Draws a video frame as a round disk facing the camera, over everything drawn bef
 - **uniforms** : *const [BrainVideoBillboardUniforms](/docs/api/viz/brain-video-billboard-uniforms) &*
   Shader parameters.
 
-- **viewport** : *const [GpuRect](/docs/api/viz/gpu-rect) &*
+- **viewport** : *const [GPURect](/docs/api/viz/gpu-rect) &*
   Pane in target pixels.
 
 **Returns:**
@@ -178,7 +178,7 @@ Projects a video frame onto a surface as a decal; with a depth frame the decal f
 - **uniforms** : *const [BrainVideoDecalUniforms](/docs/api/viz/brain-video-decal-uniforms) &*
   Shader parameters.
 
-- **viewport** : *const [GpuRect](/docs/api/viz/gpu-rect) &*
+- **viewport** : *const [GPURect](/docs/api/viz/gpu-rect) &*
   Pane in target pixels.
 
 **Returns:**
@@ -219,7 +219,7 @@ Ends the frame and drops the buffers of meshes undrawn for kUnusedFrames frames.
 
 **Returns:**
 
-- *[GpuFrame](/docs/api/viz/gpu-frame)* — The frame, referring to `resources()`.
+- *[GPUFrame](/docs/api/viz/gpu-frame)* — The frame, referring to `resources()`.
 
 ---
 
@@ -246,7 +246,7 @@ Drops the buffers of a mesh and the textures of that key.
 
 **Returns:**
 
-- *const [GpuResources](/docs/api/viz/gpu-resources) &* — The buffers, textures and pipelines of the frames.
+- *const [GPUResources](/docs/api/viz/gpu-resources) &* — The buffers, textures and pipelines of the frames.
 
 ---
 

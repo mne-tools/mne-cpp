@@ -15,13 +15,13 @@ sidebar_position: 45
 class mne::viz::qt::Plot
 ```
 
-MATLAB-style line plot for an Eigen vector, derived from [`Graph`](/docs/api/viz-qt/graph).
+MATLAB-style line plot for an Eigen vector, derived from [`AxesWidget`](/docs/api/viz-qt/axes-widget).
 
 Draws an [`VectorPlot`](/docs/api/viz/vector-plot), which renders without Qt as well. ``updateData()`` replaces the visible curve in place.
 
 ```cpp title="src/examples/ex_disp_plots/main.cpp"
 VectorXd samples = VectorXd::LinSpaced(50, -1.0, 1.0);
-Plot plot(samples); // Plot is a Graph with title and axis labels
+Plot plot(samples); // Plot is an AxesWidget with title and axis labels
 plot.setTitle("ramp");
 plot.setXLabel("sample");
 plot.setYLabel("value");
@@ -31,8 +31,8 @@ plot.setYLabel("value");
 
 ```mermaid
 classDiagram
-    Graph <|-- Plot
-    click Graph href "../../viz-qt/graph/"
+    AxesWidget <|-- Plot
+    click AxesWidget href "../../viz-qt/axes-widget/"
 ```
 
 ---

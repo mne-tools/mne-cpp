@@ -1,18 +1,18 @@
 ---
 id: cbor-value
-title: "mne::CborValue"
-sidebar_label: CborValue
+title: "mne::CBORValue"
+sidebar_label: CBORValue
 sidebar_position: 82
 ---
 
-# CborValue
+# CBORValue
 
 **Namespace:** `mne` &nbsp;·&nbsp; **Library:** Base Library &nbsp;·&nbsp; **Source:** [`base/cbor.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/base/cbor.h)
 
 `#include <mne/base/cbor.h>`
 
 ```cpp
-class mne::CborValue
+class mne::CBORValue
 ```
 
 A CBOR value: an integer, a byte string, text, an array, a map, a tagged value, a boolean, null, undefined or a double, like QCborValue.
@@ -23,32 +23,32 @@ A CBOR value: an integer, a byte string, text, an array, a map, a tagged value, 
 //       header["payload"] = QByteArray(raw, 3);
 //       QByteArray encoded = QCborValue(header).toCbor();
 //       QCborValue decoded = QCborValue::fromCbor(encoded, &error);
-CborMap header{{"sfreq", 600}, {"device", "neuromag"}};
+CBORMap header{{"sfreq", 600}, {"device", "neuromag"}};
 header["payload"] = CborByteArray{std::byte{1}, std::byte{2}, std::byte{3}}; // binary stays binary
-const CborByteArray encoded = CborValue(header).to_cbor();                   // same bytes as QCborValue::toCbor()
-CborParseError cborError;
-const CborValue decoded = CborValue::from_cbor(encoded, &cborError);
+const CborByteArray encoded = CBORValue(header).to_cbor();                   // same bytes as QCborValue::toCbor()
+CBORParseError cborError;
+const CBORValue decoded = CBORValue::from_cbor(encoded, &cborError);
 const std::int64_t sfreq = decoded["sfreq"].to_integer();
-const JsonValue asJson = decoded.to_json_value(); // byte strings become base64url text
+const JSONValue asJson = decoded.to_json_value(); // byte strings become base64url text
 ```
 
 ---
 
 ## Public Methods
 
-### CborValue()
+### CBORValue()
 
 Constructs undefined.
 
 ---
 
-### CborValue()
+### CBORValue()
 
 Constructs null.
 
 ---
 
-### CborValue(value)
+### CBORValue(value)
 
 **Parameters:**
 
@@ -57,7 +57,7 @@ Constructs null.
 
 ---
 
-### CborValue(value)
+### CBORValue(value)
 
 **Parameters:**
 
@@ -66,7 +66,7 @@ Constructs null.
 
 ---
 
-### CborValue(value)
+### CBORValue(value)
 
 **Parameters:**
 
@@ -75,7 +75,7 @@ Constructs null.
 
 ---
 
-### CborValue(value)
+### CBORValue(value)
 
 **Parameters:**
 
@@ -84,7 +84,7 @@ Constructs null.
 
 ---
 
-### CborValue(value)
+### CBORValue(value)
 
 **Parameters:**
 
@@ -93,7 +93,7 @@ Constructs null.
 
 ---
 
-### CborValue(value)
+### CBORValue(value)
 
 **Parameters:**
 
@@ -102,7 +102,7 @@ Constructs null.
 
 ---
 
-### CborValue(value)
+### CBORValue(value)
 
 **Parameters:**
 
@@ -111,25 +111,25 @@ Constructs null.
 
 ---
 
-### CborValue(value)
+### CBORValue(value)
 
 **Parameters:**
 
-- **value** : *[CborArray](/docs/api/base/cbor-array)*
+- **value** : *[CBORArray](/docs/api/base/cbor-array)*
   An array, moved in.
 
 ---
 
-### CborValue(value)
+### CBORValue(value)
 
 **Parameters:**
 
-- **value** : *[CborMap](/docs/api/base/cbor-map)*
+- **value** : *[CBORMap](/docs/api/base/cbor-map)*
   A map, moved in.
 
 ---
 
-### CborValue()
+### CBORValue()
 
 Pointers other than text would silently become booleans.
 
@@ -287,7 +287,7 @@ Pointers other than text would silently become booleans.
 
 **Returns:**
 
-- *const [CborArray](/docs/api/base/cbor-array) &* — The array, or an empty array if the value is not one.
+- *const [CBORArray](/docs/api/base/cbor-array) &* — The array, or an empty array if the value is not one.
 
 ---
 
@@ -295,7 +295,7 @@ Pointers other than text would silently become booleans.
 
 **Returns:**
 
-- *const [CborMap](/docs/api/base/cbor-map) &* — The map, or an empty map if the value is not one.
+- *const [CBORMap](/docs/api/base/cbor-map) &* — The map, or an empty map if the value is not one.
 
 ---
 
@@ -316,7 +316,7 @@ Pointers other than text would silently become booleans.
 
 **Returns:**
 
-- *const [CborValue](/docs/api/base/cbor-value) &* — The tagged value, or an undefined value if the value is not tagged.
+- *const [CBORValue](/docs/api/base/cbor-value) &* — The tagged value, or an undefined value if the value is not tagged.
 
 ---
 
@@ -329,7 +329,7 @@ Pointers other than text would silently become booleans.
 
 **Returns:**
 
-- *const [CborValue](/docs/api/base/cbor-value) &* — The member called `key` if the value is a map with one, else undefined.
+- *const [CBORValue](/docs/api/base/cbor-value) &* — The member called `key` if the value is a map with one, else undefined.
 
 ---
 
@@ -342,7 +342,7 @@ Pointers other than text would silently become booleans.
 
 **Returns:**
 
-- *const [CborValue](/docs/api/base/cbor-value) &* — The element at `i` if the value is an array that long, else undefined.
+- *const [CBORValue](/docs/api/base/cbor-value) &* — The element at `i` if the value is an array that long, else undefined.
 
 ---
 
@@ -350,7 +350,7 @@ Pointers other than text would silently become booleans.
 
 **Parameters:**
 
-- **other** : *const [CborValue](/docs/api/base/cbor-value) &*
+- **other** : *const [CBORValue](/docs/api/base/cbor-value) &*
   Another value.
 
 **Returns:**
@@ -363,7 +363,7 @@ Pointers other than text would silently become booleans.
 
 **Returns:**
 
-- *[JsonValue](/docs/api/base/json-value)* — The value as JSON, like QCborValue::toJsonValue(): byte strings become base64url text without padding (base64 for tag 22, hex for tag 23), other tagged values the value they tag, undefined and non-finite doubles null.
+- *[JSONValue](/docs/api/base/json-value)* — The value as JSON, like QCborValue::toJsonValue(): byte strings become base64url text without padding (base64 for tag 22, hex for tag 23), other tagged values the value they tag, undefined and non-finite doubles null.
 
 ---
 
@@ -384,12 +384,12 @@ Pointers other than text would silently become booleans.
 - **tag** : *std::uint64_t*
   The tag number, e.g. 0 for a date-time string.
 
-- **value** : *[CborValue](/docs/api/base/cbor-value)*
+- **value** : *[CBORValue](/docs/api/base/cbor-value)*
   The tagged value.
 
 **Returns:**
 
-- *[CborValue](/docs/api/base/cbor-value)* — The tagged value, like QCborValue(QCborTag, QCborValue).
+- *[CBORValue](/docs/api/base/cbor-value)* — The tagged value, like QCborValue(QCborTag, QCborValue).
 
 ---
 
@@ -397,12 +397,12 @@ Pointers other than text would silently become booleans.
 
 **Parameters:**
 
-- **value** : *const [JsonValue](/docs/api/base/json-value) &*
+- **value** : *const [JSONValue](/docs/api/base/json-value) &*
   A JSON value.
 
 **Returns:**
 
-- *[CborValue](/docs/api/base/cbor-value)* — The same value as CBOR, like QCborValue::fromJsonValue(): JSON integers become integers, other numbers doubles, and an undefined JSON value becomes undefined.
+- *[CBORValue](/docs/api/base/cbor-value)* — The same value as CBOR, like QCborValue::fromJsonValue(): JSON integers become integers, other numbers doubles, and an undefined JSON value becomes undefined.
 
 ---
 
@@ -413,12 +413,12 @@ Pointers other than text would silently become booleans.
 - **data** : *std::span&lt; const std::byte &gt;*
   Exactly one encoded value.
 
-- **error** : *[CborParseError](/docs/api/base/cbor-parse-error) **
+- **error** : *[CBORParseError](/docs/api/base/cbor-parse-error) **
   Receives the outcome if not null.
 
 **Returns:**
 
-- *[CborValue](/docs/api/base/cbor-value)* — The decoded value, or undefined on error.
+- *[CBORValue](/docs/api/base/cbor-value)* — The decoded value, or undefined on error.
 
 ---
 
@@ -426,7 +426,7 @@ Pointers other than text would silently become booleans.
 
 **Returns:**
 
-- *const [CborValue](/docs/api/base/cbor-value) &* — The shared undefined value that lookups return when nothing is found.
+- *const [CBORValue](/docs/api/base/cbor-value) &* — The shared undefined value that lookups return when nothing is found.
 
 ---
 
@@ -444,15 +444,15 @@ Base library: logging, byte streams, string and path helpers, JSON, CBOR, SHA-25
 
 ````cpp title="src/examples/ex_base/main.cpp, line 308"
 //       QCborValue decoded = QCborValue::fromCbor(encoded, &error);
-CborMap header{{"sfreq", 600}, {"device", "neuromag"}};
+CBORMap header{{"sfreq", 600}, {"device", "neuromag"}};
 header["payload"] = CborByteArray{std::byte{1}, std::byte{2}, std::byte{3}}; // binary stays binary
-const CborByteArray encoded = CborValue(header).to_cbor();                   // same bytes as QCborValue::toCbor()
-CborParseError cborError;
-const CborValue decoded = CborValue::from_cbor(encoded, &cborError);
+const CborByteArray encoded = CBORValue(header).to_cbor();                   // same bytes as QCborValue::toCbor()
+CBORParseError cborError;
+const CBORValue decoded = CBORValue::from_cbor(encoded, &cborError);
 const std::int64_t sfreq = decoded["sfreq"].to_integer();
-const JsonValue asJson = decoded.to_json_value(); // byte strings become base64url text
-ok &= expect(cborError.error == CborParseError::NoError && sfreq == 600 && decoded["payload"].to_byte_array().size() == 3 && asJson["payload"].to_string() == "AQID",
-             "CborValue encoded and decoded a header with a byte string");
+const JSONValue asJson = decoded.to_json_value(); // byte strings become base64url text
+ok &= expect(cborError.error == CBORParseError::NoError && sfreq == 600 && decoded["payload"].to_byte_array().size() == 3 && asJson["payload"].to_string() == "AQID",
+             "CBORValue encoded and decoded a header with a byte string");
 ````
 
 ## Authors of this file

@@ -1,0 +1,69 @@
+---
+id: cov-description
+title: "mne::CovDescription"
+sidebar_label: CovDescription
+sidebar_position: 60
+---
+
+# CovDescription
+
+**Namespace:** `mne` &nbsp;·&nbsp; **Library:** Core Library &nbsp;·&nbsp; **Source:** [`core/covariance_description.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/core/covariance_description.h)
+
+`#include <mne/core/covariance_description.h>`
+
+```cpp
+struct mne::CovDescription
+```
+
+[`Covariance`](/docs/api/core/covariance) matrix computation specification.
+
+Ported from covDataRec (MNE-C browser_types.h).
+
+```cpp title="src/examples/ex_mne_api/main.cpp"
+// An MNE-C covariance description (mne_process_raw --cov): pre-stimulus data of events 1 and 2
+CovDescription covariance;
+covariance.rej.megGradReject = covariance.rej.megMagReject = covariance.rej.eogReject = 0.0f; // EEG limit only
+covariance.rej.eegReject = 14.230782369752743e-9f;
+CovDefinition preStim;
+preStim.events = {1, 2};
+preStim.tmin = -0.2f;
+preStim.tmax = 0.0f;
+covariance.defs.push_back(preStim);
+const Covariance noiseCov = Covariance::compute_from_epochs(raw, events.events, {1, 2}, preStim.tmin, preStim.tmax, preStim.bmin, preStim.bmax, preStim.doBaseline,
+                                                            covariance.removeSampleMean, preStim.ignore, preStim.delay, &covariance.rej);
+```
+
+---
+
+## Example
+
+- Start here: [ex_mne_api](../../examples/inv/ex_mne_api.mdx) — MNE library: BEM surfaces, surface projection, ICP, source spaces and epochs.
+- Full source: [`src/examples/ex_mne_api/main.cpp`](https://github.com/mne-tools/mne-cpp/tree/staging/src/examples/ex_mne_api/main.cpp)
+- Build target: `ex_mne_api` (runs under CTest)
+
+## Used in examples
+
+### [ex_mne_api](../../examples/inv/ex_mne_api.mdx)
+
+MNE library: BEM surfaces, surface projection, ICP, source spaces and epochs.
+
+````cpp title="src/examples/ex_mne_api/main.cpp, line 557"
+// An MNE-C covariance description (mne_process_raw --cov): pre-stimulus data of events 1 and 2
+CovDescription covariance;
+covariance.rej.megGradReject = covariance.rej.megMagReject = covariance.rej.eogReject = 0.0f; // EEG limit only
+covariance.rej.eegReject = 14.230782369752743e-9f;
+CovDefinition preStim;
+preStim.events = {1, 2};
+preStim.tmin = -0.2f;
+preStim.tmax = 0.0f;
+covariance.defs.push_back(preStim);
+const Covariance noiseCov = Covariance::compute_from_epochs(raw, events.events, {1, 2}, preStim.tmin, preStim.tmax, preStim.bmin, preStim.bmax, preStim.doBaseline,
+                                                            covariance.removeSampleMean, preStim.ignore, preStim.delay, &covariance.rej);
+// mne.compute_covariance(mne.Epochs(event_id=[1, 2], tmin=-0.2, tmax=0, baseline=None, reject=dict(eeg=14.23e-9)),
+// keep_sample_mean=False, rank="full"): 6 of 12 epochs kept, nfree 365, C[EEG001, EEG001] = 8.784207369943824e-18
+````
+
+## Authors of this file
+
+- Matti Hamalainen &lt;msh@nmr.mgh.harvard.edu&gt;
+- Christoph Dinh &lt;christoph.dinh@mne-cpp.org&gt;

@@ -21,7 +21,7 @@ class mne::Annotations
 
 Container for [`Annotation`](/docs/api/core/annotation) entries with FIFF, JSON and CSV serializers.
 
-Read and written under `FIFFB_MNE_ANNOTATIONS` by `FiffStream::read_annotations()` and `FiffStream::write_annotations()`, so the annotation list travels with the FIFF file. The JSON and CSV files let the same annotations be consumed by BIDS sidecars and by external scoring tools that do not understand FIFF.
+Read and written under `FIFFB_MNE_ANNOTATIONS` by `FIFFStream::read_annotations()` and `FIFFStream::write_annotations()`, so the annotation list travels with the FIFF file. The JSON and CSV files let the same annotations be consumed by BIDS sidecars and by external scoring tools that do not understand FIFF.
 
 ```cpp title="src/examples/ex_fiff_api/main.cpp"
 MatrixXi firstThree = events.events.topRows(3);

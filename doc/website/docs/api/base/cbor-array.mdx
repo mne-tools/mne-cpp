@@ -1,18 +1,18 @@
 ---
 id: cbor-array
-title: "mne::CborArray"
-sidebar_label: CborArray
+title: "mne::CBORArray"
+sidebar_label: CBORArray
 sidebar_position: 83
 ---
 
-# CborArray
+# CBORArray
 
 **Namespace:** `mne` &nbsp;·&nbsp; **Library:** Base Library &nbsp;·&nbsp; **Source:** [`base/cbor.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/base/cbor.h)
 
 `#include <mne/base/cbor.h>`
 
 ```cpp
-class mne::CborArray
+class mne::CBORArray
 ```
 
 An ordered list of CBOR values, like QCborArray.
@@ -25,29 +25,29 @@ Indexing out of range is safe: the const accessors return an undefined value.
 //       header["payload"] = QByteArray(raw, 3);
 //       QByteArray encoded = QCborValue(header).toCbor();
 //       QCborValue decoded = QCborValue::fromCbor(encoded, &error);
-CborMap header{{"sfreq", 600}, {"device", "neuromag"}};
+CBORMap header{{"sfreq", 600}, {"device", "neuromag"}};
 header["payload"] = CborByteArray{std::byte{1}, std::byte{2}, std::byte{3}}; // binary stays binary
-const CborByteArray encoded = CborValue(header).to_cbor();                   // same bytes as QCborValue::toCbor()
-CborParseError cborError;
-const CborValue decoded = CborValue::from_cbor(encoded, &cborError);
+const CborByteArray encoded = CBORValue(header).to_cbor();                   // same bytes as QCborValue::toCbor()
+CBORParseError cborError;
+const CBORValue decoded = CBORValue::from_cbor(encoded, &cborError);
 const std::int64_t sfreq = decoded["sfreq"].to_integer();
-const JsonValue asJson = decoded.to_json_value(); // byte strings become base64url text
+const JSONValue asJson = decoded.to_json_value(); // byte strings become base64url text
 ```
 
 ---
 
 ## Public Methods
 
-### CborArray()
+### CBORArray()
 
 ---
 
-### CborArray(values)
+### CBORArray(values)
 
 **Parameters:**
 
-- **values** : *std::initializer_list&lt; [CborValue](/docs/api/base/cbor-value) &gt;*
-  The elements, e.g. [`CborArray`](/docs/api/base/cbor-array)\{1, "two", `CborByteArray`\{\}\}.
+- **values** : *std::initializer_list&lt; [CBORValue](/docs/api/base/cbor-value) &gt;*
+  The elements, e.g. [`CBORArray`](/docs/api/base/cbor-array)\{1, "two", `CborByteArray`\{\}\}.
 
 ---
 
@@ -76,7 +76,7 @@ const JsonValue asJson = decoded.to_json_value(); // byte strings become base64u
 
 **Returns:**
 
-- *const [CborValue](/docs/api/base/cbor-value) &* — The element at `i`, or an undefined value if out of range.
+- *const [CBORValue](/docs/api/base/cbor-value) &* — The element at `i`, or an undefined value if out of range.
 
 ---
 
@@ -89,7 +89,7 @@ const JsonValue asJson = decoded.to_json_value(); // byte strings become base64u
 
 **Returns:**
 
-- *const [CborValue](/docs/api/base/cbor-value) &* — The element at `i`, or an undefined value if out of range.
+- *const [CBORValue](/docs/api/base/cbor-value) &* — The element at `i`, or an undefined value if out of range.
 
 ---
 
@@ -97,7 +97,7 @@ const JsonValue asJson = decoded.to_json_value(); // byte strings become base64u
 
 **Parameters:**
 
-- **value** : *[CborValue](/docs/api/base/cbor-value)*
+- **value** : *[CBORValue](/docs/api/base/cbor-value)*
   Appended at the end.
 
 ---
@@ -131,7 +131,7 @@ const JsonValue asJson = decoded.to_json_value(); // byte strings become base64u
 
 **Parameters:**
 
-- **other** : *const CborArray &*
+- **other** : *const CBORArray &*
   Another array.
 
 **Returns:**
@@ -144,7 +144,7 @@ const JsonValue asJson = decoded.to_json_value(); // byte strings become base64u
 
 **Returns:**
 
-- *[JsonArray](/docs/api/base/json-array)* — The elements as JSON, converted as `CborValue::to_json_value()` does.
+- *[JSONArray](/docs/api/base/json-array)* — The elements as JSON, converted as `CBORValue::to_json_value()` does.
 
 ---
 
@@ -154,12 +154,12 @@ const JsonValue asJson = decoded.to_json_value(); // byte strings become base64u
 
 **Parameters:**
 
-- **array** : *const [JsonArray](/docs/api/base/json-array) &*
+- **array** : *const [JSONArray](/docs/api/base/json-array) &*
   A JSON array.
 
 **Returns:**
 
-- *CborArray* — The same elements as CBOR, like QCborArray::fromJsonArray().
+- *CBORArray* — The same elements as CBOR, like QCborArray::fromJsonArray().
 
 ---
 
@@ -172,7 +172,7 @@ const JsonValue asJson = decoded.to_json_value(); // byte strings become base64u
 
 **Returns:**
 
-- *CborArray* — An array of those strings, like QCborArray::fromStringList().
+- *CBORArray* — An array of those strings, like QCborArray::fromStringList().
 
 ---
 

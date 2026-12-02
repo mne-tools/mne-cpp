@@ -302,7 +302,7 @@ if (mne::filterFile(parser.value(outputOption).toStdU16String(),
 
 Disp plots: colour maps, bar and spline histograms, line plots, image and time-frequency maps.
 
-````cpp title="src/examples/ex_disp_plots/main.cpp, line 231"
+````cpp title="src/examples/ex_disp_plots/main.cpp, line 250"
 // Band pass 1-40 Hz at 250 Hz, 256 taps; frequencies are normed to the Nyquist frequency of 125 Hz
 const FilterKernel bandPass("BPF_1_40", FilterKernel::filter_type_index("BPF"), 256, 20.5 / 125.0, 39.0 / 125.0,
                             5.0 / 125.0, 250.0, FilterKernel::design_method_index("Cosine"));

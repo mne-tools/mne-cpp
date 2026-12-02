@@ -321,7 +321,7 @@ Read a forward solution and show its source space with the FreeSurfer parcellati
  */
 bool writeSourceSpaceFigure(FreeSurferSurfaceSet& surfaces, FreeSurferAnnotationSet& annotations, const std::string& atlas, const std::filesystem::path& fwdPath)
 {
-    const SourceSpaces sourceSpace = DataLoader::loadSourceSpace(fwdPath);
+    const SourceSpaces sourceSpace = BrainDataLoader::loadSourceSpace(fwdPath);
     if (sourceSpace.size() < 2 || surfaces.size() < 2) {
         return false;
     }

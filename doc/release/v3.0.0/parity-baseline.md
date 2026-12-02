@@ -110,11 +110,11 @@ Tolerance is the range of comparison thresholds the test asserts (`exact` when i
 | `mne.inverse_sparse.gamma_map` | `GammaMAP` | equivalent | `test_inv_sparse` | exact |
 | `mne.inverse_sparse.mixed_norm` | `MxNE` | equivalent | `test_inv_sparse` | exact |
 | `mne.io.Raw` | `Raw` | equivalent | `test_fiff_raw_formats_python` | 1e-12 to 1e-06 |
-| `mne.io.fiff.FiffStream` | `FiffStream` | equivalent | `test_fiff_raw_io` | exact |
+| `mne.io.fiff.FIFFStream` | `FIFFStream` | equivalent | `test_fiff_raw_io` | exact |
 | `mne.io.read_info` | `read_info` | equivalent | `test_io_read_raw` | 1e-15 to 1e-06 |
-| `mne.io.read_raw_bdf` | `read_raw_bdf (EdfReader) / mne_edf2fiff (CLI)` | equivalent | `test_io_read_raw` | 1e-15 to 1e-06 |
+| `mne.io.read_raw_bdf` | `read_raw_bdf (EDFReader) / mne_edf2fiff (CLI)` | equivalent | `test_io_read_raw` | 1e-15 to 1e-06 |
 | `mne.io.read_raw_brainvision` | `read_raw_brainvision (BrainVisionReader) / mne_brain_vision2fiff (CLI)` | equivalent | `test_io_read_raw` | 1e-15 to 1e-06 |
-| `mne.io.read_raw_edf` | `read_raw_edf (EdfReader) / mne_edf2fiff (CLI)` | equivalent | `test_io_read_raw` | 1e-15 to 1e-06 |
+| `mne.io.read_raw_edf` | `read_raw_edf (EDFReader) / mne_edf2fiff (CLI)` | equivalent | `test_io_read_raw` | 1e-15 to 1e-06 |
 | `mne.io.read_raw_eximia` | `mne_eximia2fiff (CLI)` | equivalent | `test_tool_data_pipeline` | 1e-07 to 1e-06 |
 | `mne.io.read_raw_fif` | `read_raw_fif` | equivalent | `test_fiff_raw_formats_python` | 1e-12 to 1e-06 |
 | `mne.make_bem_solution` | `mne_setup_forward_model (CLI)` | equivalent | `test_fwd_bem_driver_python` | 1e-06 to 0.02 |

@@ -46,7 +46,7 @@ const MnaProvenance& provenance = checks.provenance; // versions, host, input SH
 
 **Returns:**
 
-- *[JsonObject](/docs/api/base/json-object)* — The verification as a JSON object, empty if nothing is set.
+- *[JSONObject](/docs/api/base/json-object)* — The verification as a JSON object, empty if nothing is set.
 
 ---
 
@@ -54,7 +54,7 @@ const MnaProvenance& provenance = checks.provenance; // versions, host, input SH
 
 **Returns:**
 
-- *[CborMap](/docs/api/base/cbor-map)* — The verification as a CBOR map, empty if nothing is set.
+- *[CBORMap](/docs/api/base/cbor-map)* — The verification as a CBOR map, empty if nothing is set.
 
 ---
 
@@ -64,7 +64,7 @@ const MnaProvenance& provenance = checks.provenance; // versions, host, input SH
 
 **Parameters:**
 
-- **json** : *const [JsonObject](/docs/api/base/json-object) &*
+- **json** : *const [JSONObject](/docs/api/base/json-object) &*
   A verification as written by `to_json()`.
 
 **Returns:**
@@ -77,7 +77,7 @@ const MnaProvenance& provenance = checks.provenance; // versions, host, input SH
 
 **Parameters:**
 
-- **cbor** : *const [CborMap](/docs/api/base/cbor-map) &*
+- **cbor** : *const [CBORMap](/docs/api/base/cbor-map) &*
   A verification as written by `to_cbor()`.
 
 **Returns:**

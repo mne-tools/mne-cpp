@@ -47,7 +47,7 @@ const std::array<PointF, 3> triangle = {{{4.0, 40.0}, {60.0, 40.0}, {32.0, 4.0}}
 frame.fill_polygon(triangle, {255, 128, 0}); // anti-aliased edges
 frame.draw_text(2, 47, "t = 12.5 ms", {255, 255, 255});
 const std::vector<std::uint8_t> png = frame.encode_png(); // or frame.save_png(path)
-ok &= expect(frame.pixel(32, 30) == Rgb{255, 128, 0} && png.size() > 8 && png[1] == 'P', "RasterImage filled a triangle and encoded a PNG");
+ok &= expect(frame.pixel(32, 30) == RGB{255, 128, 0} && png.size() > 8 && png[1] == 'P', "RasterImage filled a triangle and encoded a PNG");
 ````
 
 ## Authors of this file

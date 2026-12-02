@@ -1,21 +1,21 @@
 ---
-id: rt-source-stream
-title: "mne::viz::RtSourceStream"
-sidebar_label: RtSourceStream
+id: source-stream
+title: "mne::viz::SourceStream"
+sidebar_label: SourceStream
 sidebar_position: 135
 ---
 
-# RtSourceStream
+# SourceStream
 
-**Namespace:** `mne::viz` &nbsp;·&nbsp; **Library:** Visualization Library &nbsp;·&nbsp; **Source:** [`viz/brain/realtime/rtsourcestream.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/viz/brain/realtime/rtsourcestream.h)
+**Namespace:** `mne::viz` &nbsp;·&nbsp; **Library:** Visualization Library &nbsp;·&nbsp; **Source:** [`viz/brain/streams/source_stream.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/viz/brain/streams/source_stream.h)
 
-`#include <mne/viz/rtsourcestream.h>`
+`#include <mne/viz/source_stream.h>`
 
 ```cpp
-class mne::viz::RtSourceStream
+class mne::viz::SourceStream
 ```
 
-[`RtSourceStream`](/docs/api/viz/rt-source-stream) orchestrates real-time source estimate streaming.
+[`SourceStream`](/docs/api/viz/source-stream) orchestrates real-time source estimate streaming.
 
 It manages a background data worker thread, an optional background interpolation matrix worker thread, and a timer that drives the data flow.
 
@@ -55,15 +55,15 @@ Controller for real-time source estimate streaming.
 
 ```mermaid
 classDiagram
-    RtSourceStream <|-- RtSourceDataController
-    click RtSourceDataController href "../../viz-qt/rt-source-data-controller/"
+    SourceStream <|-- SourceDataController
+    click SourceDataController href "../../viz-qt/source-data-controller/"
 ```
 
 ---
 
 ## Public Methods
 
-### RtSourceStream()
+### SourceStream()
 
 Constructor.
 
@@ -71,7 +71,7 @@ Creates the worker and background thread.
 
 ---
 
-### ~RtSourceStream()
+### ~SourceStream()
 
 Destructor.
 

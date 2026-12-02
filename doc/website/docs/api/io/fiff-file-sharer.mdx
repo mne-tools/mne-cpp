@@ -1,18 +1,18 @@
 ---
 id: fiff-file-sharer
-title: "mne::FiffFileSharer"
-sidebar_label: FiffFileSharer
+title: "mne::FIFFFileSharer"
+sidebar_label: FIFFFileSharer
 sidebar_position: 23
 ---
 
-# FiffFileSharer
+# FIFFFileSharer
 
 **Namespace:** `mne` &nbsp;·&nbsp; **Library:** IO Library &nbsp;·&nbsp; **Source:** [`io/fiff/fiff_file_sharer.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/io/fiff/fiff_file_sharer.h)
 
 `#include <mne/io/fiff_file_sharer.h>`
 
 ```cpp
-class mne::FiffFileSharer
+class mne::FIFFFileSharer
 ```
 
 Copies FIFF recordings into a shared directory and lists the ones a consumer has not seen yet.
@@ -20,9 +20,9 @@ Copies FIFF recordings into a shared directory and lists the ones a consumer has
 ```cpp title="src/examples/ex_fiff_structure/main.cpp"
 // Hand a finished recording to another application through a shared directory.
 const std::filesystem::path shared = std::filesystem::path(tmp.path().toStdU16String()) / "shared";
-FiffFileSharer consumer(shared);
+FIFFFileSharer consumer(shared);
 consumer.clear();
-FiffFileSharer producer(shared);
+FIFFFileSharer producer(shared);
 producer.copy_realtime_file(rawPath.toStdU16String()).value();           // shared/realtime_file0_raw.fif
 const std::vector<std::filesystem::path> arrived = consumer.new_files(); // call it when a watcher reports a change
 ```
@@ -31,7 +31,7 @@ const std::vector<std::filesystem::path> arrived = consumer.new_files(); // call
 
 ## Public Methods
 
-### FiffFileSharer(directory)
+### FIFFFileSharer(directory)
 
 **Parameters:**
 
@@ -101,14 +101,14 @@ FIFF library: fixed-length epochs, CTF compensation, the file directory and raw 
 ````cpp title="src/examples/ex_fiff_structure/main.cpp, line 158"
 // Hand a finished recording to another application through a shared directory.
 const std::filesystem::path shared = std::filesystem::path(tmp.path().toStdU16String()) / "shared";
-FiffFileSharer consumer(shared);
+FIFFFileSharer consumer(shared);
 consumer.clear();
-FiffFileSharer producer(shared);
+FIFFFileSharer producer(shared);
 producer.copy_realtime_file(rawPath.toStdU16String()).value();           // shared/realtime_file0_raw.fif
 const std::vector<std::filesystem::path> arrived = consumer.new_files(); // call it when a watcher reports a change
 const Raw sharedRaw = read_raw_fif(arrived.empty() ? shared : arrived.front()).value();
 ok &= expect(arrived.size() == 1 && sharedRaw.last_samp - sharedRaw.first_samp + 1 == 6007,
-             "FiffFileSharer: the consumer gets the shared recording and it reads back with all 6007 samples");
+             "FIFFFileSharer: the consumer gets the shared recording and it reads back with all 6007 samples");
 ````
 
 ## Authors of this file

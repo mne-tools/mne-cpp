@@ -7,9 +7,9 @@ sidebar_position: 13
 
 # ChannelInfoModel
 
-**Namespace:** `mne::viz::qt` &nbsp;·&nbsp; **Library:** Visualization: Qt Backend &nbsp;·&nbsp; **Source:** [`viz/backends/qt/viewers/helpers/channelinfomodel.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/viz/backends/qt/viewers/helpers/channelinfomodel.h)
+**Namespace:** `mne::viz::qt` &nbsp;·&nbsp; **Library:** Visualization: Qt Backend &nbsp;·&nbsp; **Source:** [`viz/backends/qt/viewers/helpers/channel_info_model.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/viz/backends/qt/viewers/helpers/channel_info_model.h)
 
-`#include <mne/viz/backends/qt/channelinfomodel.h>`
+`#include <mne/viz/backends/qt/channel_info_model.h>`
 
 ```cpp
 class mne::viz::qt::ChannelInfoModel
@@ -98,7 +98,7 @@ Updates the fiff info.
 
 **Parameters:**
 
-- **assignedOperators** : *const QMultiMap&lt; int, std::shared_ptr&lt; [MNEOperator](/docs/api/viz-qt/mne-operator) &gt; &gt; &*
+- **assignedOperators** : *const QMultiMap&lt; int, std::shared_ptr&lt; [PreprocessingOperator](/docs/api/viz-qt/preprocessing-operator) &gt; &gt; &*
   the filter operators which are currently active.
 
 ---

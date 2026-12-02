@@ -15,7 +15,7 @@ sidebar_position: 92
 class mne::RasterImage
 ```
 
-An RGB image in memory that fills polygons, draws text and writes PNG files.
+An [`RGB`](/docs/api/base/rgb) image in memory that fills polygons, draws text and writes PNG files.
 
 Polygons are filled with the non-zero winding rule and anti-aliased by 4 x 4 supersampling, so their edges blend with what is underneath like QPainter's anti-aliased drawing.
 
@@ -44,7 +44,7 @@ Creates an image filled with one colour.
 - **height** : *int*
   Height in pixels; negative values count as 0.
 
-- **background** : *[Rgb](/docs/api/base/rgb)*
+- **background** : *[RGB](/docs/api/base/rgb)*
   Colour of every pixel.
 
 ---
@@ -77,7 +77,7 @@ Creates an image filled with one colour.
 
 **Returns:**
 
-- *[Rgb](/docs/api/base/rgb)* — The colour of the pixel, or black outside the image.
+- *[RGB](/docs/api/base/rgb)* — The colour of the pixel, or black outside the image.
 
 ---
 
@@ -93,7 +93,7 @@ Sets one pixel; pixels outside the image are ignored.
 - **y** : *int*
   Row.
 
-- **color** : *[Rgb](/docs/api/base/rgb)*
+- **color** : *[RGB](/docs/api/base/rgb)*
   New colour.
 
 ---
@@ -104,7 +104,7 @@ Sets every pixel to `color`.
 
 **Parameters:**
 
-- **color** : *[Rgb](/docs/api/base/rgb)*
+- **color** : *[RGB](/docs/api/base/rgb)*
   New colour.
 
 ---
@@ -120,7 +120,7 @@ Parts outside the image are clipped.
 - **points** : *std::span&lt; const [PointF](/docs/api/base/point-f) &gt;*
   Corners in order; fewer than three fill nothing.
 
-- **color** : *[Rgb](/docs/api/base/rgb)*
+- **color** : *[RGB](/docs/api/base/rgb)*
   Fill colour.
 
 - **opacity** : *int*
@@ -137,7 +137,7 @@ Fills the area enclosed by several polygons at once, anti-aliased, with the non-
 - **polygons** : *std::span&lt; const std::vector&lt; [PointF](/docs/api/base/point-f) &gt; &gt;*
   Polygons, each with its corners in order; those with fewer than three are skipped.
 
-- **color** : *[Rgb](/docs/api/base/rgb)*
+- **color** : *[RGB](/docs/api/base/rgb)*
   Fill colour.
 
 - **opacity** : *int*
@@ -157,7 +157,7 @@ Mixes a colour into one pixel; pixels outside the image are ignored.
 - **y** : *int*
   Row.
 
-- **color** : *[Rgb](/docs/api/base/rgb)*
+- **color** : *[RGB](/docs/api/base/rgb)*
   Colour to mix in.
 
 - **alpha** : *int*
@@ -182,7 +182,7 @@ The font covers digits, letters (upper-case letters are drawn as lower-case ones
 - **text** : *std::string_view*
   ASCII text.
 
-- **color** : *[Rgb](/docs/api/base/rgb)*
+- **color** : *[RGB](/docs/api/base/rgb)*
   Text colour.
 
 - **scale** : *int*
@@ -200,14 +200,14 @@ The font covers digits, letters (upper-case letters are drawn as lower-case ones
 
 ### save_png(path, text)
 
-Writes the image as an 8-bit RGB PNG file.
+Writes the image as an 8-bit [`RGB`](/docs/api/base/rgb) PNG file.
 
 **Parameters:**
 
 - **path** : *const std::filesystem::path &*
   Output file.
 
-- **text** : *const std::vector&lt; [PngText](/docs/api/base/png-text) &gt; &*
+- **text** : *const std::vector&lt; [PNGText](/docs/api/base/png-text) &gt; &*
   Text chunks written before the image data, as `encode_png()` does.
 
 **Returns:**
@@ -218,13 +218,13 @@ Writes the image as an 8-bit RGB PNG file.
 
 ### encode_png(text)
 
-Encodes the image as an 8-bit RGB PNG file.
+Encodes the image as an 8-bit [`RGB`](/docs/api/base/rgb) PNG file.
 
 Each text chunk is written before the image data, as tEXt when its value is Latin-1 (including ASCII) and as uncompressed iTXt in UTF-8 otherwise; chunks whose keyword is empty, longer than 79 characters or not Latin-1 are left out.
 
 **Parameters:**
 
-- **text** : *const std::vector&lt; [PngText](/docs/api/base/png-text) &gt; &*
+- **text** : *const std::vector&lt; [PNGText](/docs/api/base/png-text) &gt; &*
   Text chunks, e.g. \{\{"Description", caption\}\}; none by default.
 
 **Returns:**
@@ -246,13 +246,13 @@ Reads the text chunks of a PNG file: tEXt, zTXt and iTXt (compressed or not), in
 
 **Returns:**
 
-- *std::vector&lt; [PngText](/docs/api/base/png-text) &gt;* — The chunks with keyword and value in UTF-8; none for a file that is no PNG, and damaged chunks are skipped.
+- *std::vector&lt; [PNGText](/docs/api/base/png-text) &gt;* — The chunks with keyword and value in UTF-8; none for a file that is no PNG, and damaged chunks are skipped.
 
 ---
 
 ### decode_png(png)
 
-Decodes a PNG file of 8-bit RGB or RGBA pixels without interlacing, e.g.
+Decodes a PNG file of 8-bit [`RGB`](/docs/api/base/rgb) or RGBA pixels without interlacing, e.g.
 
 one written by `encode_png()`; an alpha channel is dropped.
 
@@ -301,7 +301,7 @@ const std::array<PointF, 3> triangle = {{{4.0, 40.0}, {60.0, 40.0}, {32.0, 4.0}}
 frame.fill_polygon(triangle, {255, 128, 0}); // anti-aliased edges
 frame.draw_text(2, 47, "t = 12.5 ms", {255, 255, 255});
 const std::vector<std::uint8_t> png = frame.encode_png(); // or frame.save_png(path)
-ok &= expect(frame.pixel(32, 30) == Rgb{255, 128, 0} && png.size() > 8 && png[1] == 'P', "RasterImage filled a triangle and encoded a PNG");
+ok &= expect(frame.pixel(32, 30) == RGB{255, 128, 0} && png.size() > 8 && png[1] == 'P', "RasterImage filled a triangle and encoded a PNG");
 ````
 
 ### [ex_fs_surface](../../examples/fs/ex_fs_surface.mdx)
@@ -309,13 +309,13 @@ ok &= expect(frame.pixel(32, 30) == Rgb{255, 128, 0} && png.size() > 8 && png[1]
 Load the pial, inflated, original and white FreeSurfer surfaces of a subject and show them in 3D.
 
 ````cpp title="src/examples/ex_fs_surface/main.cpp, line 111"
-    RasterImage figure(views[0].width + views[1].width, views[0].height, Rgb{255, 255, 255});
+    RasterImage figure(views[0].width + views[1].width, views[0].height, RGB{255, 255, 255});
     for (std::size_t i = 0; i < views.size(); ++i) {
         const int left = static_cast<int>(i) * views[0].width;
         for (int y = 0; y < views[i].height; ++y) {
             for (int x = 0; x < views[i].width; ++x) {
                 const Color c = views[i].pixel(x, y);
-                figure.set_pixel(left + x, y, Rgb{c.r, c.g, c.b});
+                figure.set_pixel(left + x, y, RGB{c.r, c.g, c.b});
             }
         }
     }

@@ -1,18 +1,18 @@
 ---
 id: fiff-time
-title: "mne::FiffTime"
-sidebar_label: FiffTime
+title: "mne::FIFFTime"
+sidebar_label: FIFFTime
 sidebar_position: 30
 ---
 
-# FiffTime
+# FIFFTime
 
 **Namespace:** `mne` &nbsp;·&nbsp; **Library:** IO Library &nbsp;·&nbsp; **Source:** [`io/fiff/fiff_time.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/io/fiff/fiff_time.h)
 
 `#include <mne/io/fiff_time.h>`
 
 ```cpp
-class mne::FiffTime
+class mne::FIFFTime
 ```
 
 FIFF time stamp: Unix seconds plus a microsecond fraction matching the on-disk `fiffTimeRec` record.
@@ -20,10 +20,10 @@ FIFF time stamp: Unix seconds plus a microsecond fraction matching the on-disk `
 [`Layout`](/docs/api/channels/layout) is two 32-bit fields (secs, usecs) — the exact representation used by `FIFF_MEAS_DATE` and the per-buffer timestamps embedded in raw data blocks, so an instance can be streamed in and out without per-field marshalling.
 
 ```cpp title="src/examples/ex_fiff_structure/main.cpp"
-FiffStream stream(rawPath.toStdU16String());
+FIFFStream stream(rawPath.toStdU16String());
 ok &= stream.open();
-const std::vector<FiffDirEntry>& directory = stream.dir(); // every tag (kind, type, size, position) + a kind -1 end
-const FiffTime created = stream.id().time;                 // seconds and microseconds since 1970
+const std::vector<FIFFDirEntry>& directory = stream.dir(); // every tag (kind, type, size, position) + a kind -1 end
+const FIFFTime created = stream.id().time;                 // seconds and microseconds since 1970
 stream.close();
 ```
 
@@ -31,7 +31,7 @@ stream.close();
 
 ## Public Methods
 
-### FiffTime()
+### FIFFTime()
 
 Default constructor.
 
@@ -39,7 +39,7 @@ Initializes both fields to zero.
 
 ---
 
-### FiffTime(p_secs, p_usecs)
+### FIFFTime(p_secs, p_usecs)
 
 Parameterized constructor.
 
@@ -53,9 +53,9 @@ Parameterized constructor.
 
 ---
 
-### ~FiffTime()
+### ~FIFFTime()
 
-Destroys the [`FiffTime`](/docs/api/io/fiff-time).
+Destroys the [`FIFFTime`](/docs/api/io/fiff-time).
 
 ---
 
@@ -85,14 +85,14 @@ Size of the old struct (fiffTimeRec) 2*int = 2*4 = 8.
 FIFF library: fixed-length epochs, CTF compensation, the file directory and raw buffers, and handing recordings to another application.
 
 ````cpp title="src/examples/ex_fiff_structure/main.cpp, line 128"
-FiffStream stream(rawPath.toStdU16String());
+FIFFStream stream(rawPath.toStdU16String());
 ok &= stream.open();
-const std::vector<FiffDirEntry>& directory = stream.dir(); // every tag (kind, type, size, position) + a kind -1 end
-const FiffTime created = stream.id().time;                 // seconds and microseconds since 1970
+const std::vector<FIFFDirEntry>& directory = stream.dir(); // every tag (kind, type, size, position) + a kind -1 end
+const FIFFTime created = stream.id().time;                 // seconds and microseconds since 1970
 stream.close();
 // mne fiff_open: 640 entries; file_id secs 1411146352, usecs 0
-ok &= expect(directory.size() == 641 && directory.back().kind == -1 && created.secs == 1411146352 && created.usecs == 0 && FiffTime::storage_size() == 8 && FiffDirEntry::storage_size() == 16,
-             "FiffDirEntry/FiffTime: the 640 tags of mne fiff_open plus the end entry; the file id was written at 1411146352 s");
+ok &= expect(directory.size() == 641 && directory.back().kind == -1 && created.secs == 1411146352 && created.usecs == 0 && FIFFTime::storage_size() == 8 && FIFFDirEntry::storage_size() == 16,
+             "FIFFDirEntry/FIFFTime: the 640 tags of mne fiff_open plus the end entry; the file id was written at 1411146352 s");
 ````
 
 ## Authors of this file

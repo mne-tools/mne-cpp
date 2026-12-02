@@ -14,7 +14,7 @@
   },
   "gates": {
     "G1_test_integrity": {
-      "registered": 312,
+      "registered": 311,
       "conditional": 10,
       "unregistered": 3,
       "without_labels": 0,
@@ -64,6 +64,7 @@
           "test_core_projection_python",
           "test_core_transform",
           "test_core_transform_ops",
+          "test_description_parser",
           "test_dipole_fit_python",
           "test_dsp_artifact_detector",
           "test_dsp_average_tfr",
@@ -95,10 +96,10 @@
           "test_inv_cov_python",
           "test_inv_raw_data_python",
           "test_inv_raw_proj_comp",
-          "test_io_description_parser",
           "test_io_read_raw",
           "test_lcmv_python",
           "test_math_multitaper",
+          "test_mesh_interpolation",
           "test_ml_csp",
           "test_ml_model_trainer",
           "test_ml_spoc",
@@ -107,9 +108,12 @@
           "test_mri_volume",
           "test_nifti_reader",
           "test_rap_music_truth",
+          "test_source_streaming",
           "test_source_token",
           "test_stats_cluster_permutation_test",
-          "test_stats_covariance_estimator"
+          "test_stats_covariance_estimator",
+          "test_viz_qt_render_surface_view",
+          "test_viz_raw_stream_browser"
         ],
         "macos-26-qt-min": [
           "test_acq_acquisition_device",
@@ -139,6 +143,7 @@
           "test_core_projection_python",
           "test_core_transform",
           "test_core_transform_ops",
+          "test_description_parser",
           "test_dipole_fit_python",
           "test_dsp_artifact_detector",
           "test_dsp_average_tfr",
@@ -170,10 +175,10 @@
           "test_inv_cov_python",
           "test_inv_raw_data_python",
           "test_inv_raw_proj_comp",
-          "test_io_description_parser",
           "test_io_read_raw",
           "test_lcmv_python",
           "test_math_multitaper",
+          "test_mesh_interpolation",
           "test_ml_csp",
           "test_ml_model_trainer",
           "test_ml_spoc",
@@ -182,9 +187,12 @@
           "test_mri_volume",
           "test_nifti_reader",
           "test_rap_music_truth",
+          "test_source_streaming",
           "test_source_token",
           "test_stats_cluster_permutation_test",
-          "test_stats_covariance_estimator"
+          "test_stats_covariance_estimator",
+          "test_viz_qt_render_surface_view",
+          "test_viz_raw_stream_browser"
         ],
         "ubuntu-24.04": [
           "test_acq_acquisition_device",
@@ -214,6 +222,7 @@
           "test_core_projection_python",
           "test_core_transform",
           "test_core_transform_ops",
+          "test_description_parser",
           "test_dipole_fit_python",
           "test_dsp_artifact_detector",
           "test_dsp_average_tfr",
@@ -245,10 +254,10 @@
           "test_inv_cov_python",
           "test_inv_raw_data_python",
           "test_inv_raw_proj_comp",
-          "test_io_description_parser",
           "test_io_read_raw",
           "test_lcmv_python",
           "test_math_multitaper",
+          "test_mesh_interpolation",
           "test_ml_csp",
           "test_ml_model_trainer",
           "test_ml_spoc",
@@ -257,9 +266,12 @@
           "test_mri_volume",
           "test_nifti_reader",
           "test_rap_music_truth",
+          "test_source_streaming",
           "test_source_token",
           "test_stats_cluster_permutation_test",
-          "test_stats_covariance_estimator"
+          "test_stats_covariance_estimator",
+          "test_viz_qt_render_surface_view",
+          "test_viz_raw_stream_browser"
         ],
         "ubuntu-24.04-qt-min": [
           "test_acq_acquisition_device",
@@ -289,6 +301,7 @@
           "test_core_projection_python",
           "test_core_transform",
           "test_core_transform_ops",
+          "test_description_parser",
           "test_dipole_fit_python",
           "test_dsp_artifact_detector",
           "test_dsp_average_tfr",
@@ -320,10 +333,10 @@
           "test_inv_cov_python",
           "test_inv_raw_data_python",
           "test_inv_raw_proj_comp",
-          "test_io_description_parser",
           "test_io_read_raw",
           "test_lcmv_python",
           "test_math_multitaper",
+          "test_mesh_interpolation",
           "test_ml_csp",
           "test_ml_model_trainer",
           "test_ml_spoc",
@@ -332,9 +345,12 @@
           "test_mri_volume",
           "test_nifti_reader",
           "test_rap_music_truth",
+          "test_source_streaming",
           "test_source_token",
           "test_stats_cluster_permutation_test",
-          "test_stats_covariance_estimator"
+          "test_stats_covariance_estimator",
+          "test_viz_qt_render_surface_view",
+          "test_viz_raw_stream_browser"
         ],
         "windows-2025-vs2026": [
           "test_acq_acquisition_device",
@@ -364,6 +380,7 @@
           "test_core_projection_python",
           "test_core_transform",
           "test_core_transform_ops",
+          "test_description_parser",
           "test_dipole_fit_python",
           "test_dsp_artifact_detector",
           "test_dsp_average_tfr",
@@ -395,10 +412,10 @@
           "test_inv_cov_python",
           "test_inv_raw_data_python",
           "test_inv_raw_proj_comp",
-          "test_io_description_parser",
           "test_io_read_raw",
           "test_lcmv_python",
           "test_math_multitaper",
+          "test_mesh_interpolation",
           "test_ml_csp",
           "test_ml_model_trainer",
           "test_ml_spoc",
@@ -407,9 +424,12 @@
           "test_mri_volume",
           "test_nifti_reader",
           "test_rap_music_truth",
+          "test_source_streaming",
           "test_source_token",
           "test_stats_cluster_permutation_test",
-          "test_stats_covariance_estimator"
+          "test_stats_covariance_estimator",
+          "test_viz_qt_render_surface_view",
+          "test_viz_raw_stream_browser"
         ],
         "windows-2025-vs2026-qt-min": [
           "test_acq_acquisition_device",
@@ -439,6 +459,7 @@
           "test_core_projection_python",
           "test_core_transform",
           "test_core_transform_ops",
+          "test_description_parser",
           "test_dipole_fit_python",
           "test_dsp_artifact_detector",
           "test_dsp_average_tfr",
@@ -470,10 +491,10 @@
           "test_inv_cov_python",
           "test_inv_raw_data_python",
           "test_inv_raw_proj_comp",
-          "test_io_description_parser",
           "test_io_read_raw",
           "test_lcmv_python",
           "test_math_multitaper",
+          "test_mesh_interpolation",
           "test_ml_csp",
           "test_ml_model_trainer",
           "test_ml_spoc",
@@ -482,9 +503,12 @@
           "test_mri_volume",
           "test_nifti_reader",
           "test_rap_music_truth",
+          "test_source_streaming",
           "test_source_token",
           "test_stats_cluster_permutation_test",
-          "test_stats_covariance_estimator"
+          "test_stats_covariance_estimator",
+          "test_viz_qt_render_surface_view",
+          "test_viz_raw_stream_browser"
         ]
       },
       "ci_failures": 0,
@@ -508,12 +532,12 @@
       }
     },
     "G3_api_documentation": {
-      "public_api_units": 672,
+      "public_api_units": 666,
       "exported_not_registered": 3,
-      "example_eligible": 454,
-      "eligible_backed_percent": 99.34,
-      "snippets": 487,
-      "registered_test_percent": 79.37
+      "example_eligible": 450,
+      "eligible_backed_percent": 99.33,
+      "snippets": 481,
+      "registered_test_percent": 80.09
     },
     "G4_screenshots": {
       "referenced_images": 19,
@@ -567,7 +591,7 @@
         "qt_by_design": [
           "viz/backends/qt"
         ],
-        "tokens_by_design": 3125,
+        "tokens_by_design": 3046,
         "with_qt_outside_design": []
       },
       "tools": {

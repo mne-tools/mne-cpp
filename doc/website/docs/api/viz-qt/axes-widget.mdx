@@ -1,27 +1,27 @@
 ---
-id: graph
-title: "mne::viz::qt::Graph"
-sidebar_label: Graph
+id: axes-widget
+title: "mne::viz::qt::AxesWidget"
+sidebar_label: AxesWidget
 sidebar_position: 33
 ---
 
-# Graph
+# AxesWidget
 
-**Namespace:** `mne::viz::qt` &nbsp;·&nbsp; **Library:** Visualization: Qt Backend &nbsp;·&nbsp; **Source:** [`viz/backends/qt/plots/graph.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/viz/backends/qt/plots/graph.h)
+**Namespace:** `mne::viz::qt` &nbsp;·&nbsp; **Library:** Visualization: Qt Backend &nbsp;·&nbsp; **Source:** [`viz/backends/qt/plots/axes_widget.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/viz/backends/qt/plots/axes_widget.h)
 
-`#include <mne/viz/backends/qt/graph.h>`
+`#include <mne/viz/backends/qt/axes_widget.h>`
 
 ```cpp
-class mne::viz::qt::Graph
+class mne::viz::qt::AxesWidget
 ```
 
 Common base widget providing title, axis labels and resize handling for mne_disp's QPainter plots.
 
-Subclasses such as [`Plot`](/docs/api/viz-qt/plot) and [`ImageSc`](/docs/api/viz-qt/image-sc) paint inside the content rectangle that [`Graph`](/docs/api/viz-qt/graph) leaves free after stamping the title bar at the top and the x / y axis labels on the bottom and left margins.
+Subclasses such as [`Plot`](/docs/api/viz-qt/plot) and [`HeatmapPlot`](/docs/api/viz-qt/heatmap-plot) paint inside the content rectangle that [`AxesWidget`](/docs/api/viz-qt/axes-widget) leaves free after stamping the title bar at the top and the x / y axis labels on the bottom and left margins.
 
 ```cpp title="src/examples/ex_disp_plots/main.cpp"
 VectorXd samples = VectorXd::LinSpaced(50, -1.0, 1.0);
-Plot plot(samples); // Plot is a Graph with title and axis labels
+Plot plot(samples); // Plot is an AxesWidget with title and axis labels
 plot.setTitle("ramp");
 plot.setXLabel("sample");
 plot.setYLabel("value");
@@ -31,10 +31,10 @@ plot.setYLabel("value");
 
 ```mermaid
 classDiagram
-    QWidget <|-- Graph
-    Graph <|-- ImageSc
-    click ImageSc href "../../viz-qt/image-sc/"
-    Graph <|-- Plot
+    QWidget <|-- AxesWidget
+    AxesWidget <|-- HeatmapPlot
+    click HeatmapPlot href "../../viz-qt/heatmap-plot/"
+    AxesWidget <|-- Plot
     click Plot href "../../viz-qt/plot/"
 ```
 
@@ -42,7 +42,7 @@ classDiagram
 
 ## Public Methods
 
-### Graph(parent)
+### AxesWidget(parent)
 
 The constructor.
 

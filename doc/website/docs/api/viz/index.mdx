@@ -14,9 +14,9 @@ sidebar_position: 0
 |---|---|
 | `figures/` | Figures as display lists (`Canvas`, line, bar, butterfly, image, spline and vector plots, sensor and average layouts, ticks, colour maps), rendered to SVG (`SvgRenderer`) or images (`RasterRenderer`) |
 | `views/` | The logic of the interactive views: `TraceView` with its buffers, geometry, markers and animation, the brain view's `OrbitCamera`, picking, pane layout, interaction and overlay, and toolkit-neutral input events |
-| `gpu/` | `GpuFrame`, a backend-neutral description of a GPU frame (buffers, pipelines, draw calls); `TraceFrameBuilder` and `BrainFrameBuilder` produce it and the built-in `SoftwareRenderer` executes it headless |
+| `gpu/` | `GPUFrame`, a backend-neutral description of a GPU frame (buffers, pipelines, draw calls); `TraceFrameBuilder` and `BrainFrameBuilder` produce it and the built-in `SoftwareRenderer` executes it headless |
 | `forms/` | `SettingsForm`, the description of a settings panel from which a backend builds its widgets |
-| `models/` | View models: `ChannelTable`, `SpectrumTable`, `BidsTree`, evoked conditions |
+| `models/` | View models: `ChannelTable`, `SpectrumTable`, `BIDSTree`, evoked conditions |
 
 ```mermaid
 flowchart LR

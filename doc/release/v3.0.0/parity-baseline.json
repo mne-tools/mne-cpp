@@ -175,8 +175,8 @@
   "claims": [
     {
       "source": "classes",
-      "mne_cpp": "FiffStream",
-      "python": "mne.io.fiff.FiffStream",
+      "mne_cpp": "FIFFStream",
+      "python": "mne.io.fiff.FIFFStream",
       "claimed": "implemented",
       "equivalence": "equivalent",
       "test": "test_fiff_raw_io",
@@ -2192,7 +2192,7 @@
     },
     {
       "source": "parity",
-      "mne_cpp": "read_raw_bdf (EdfReader) / mne_edf2fiff (CLI)",
+      "mne_cpp": "read_raw_bdf (EDFReader) / mne_edf2fiff (CLI)",
       "python": "mne.io.read_raw_bdf",
       "claimed": "implemented",
       "equivalence": "equivalent",
@@ -2222,7 +2222,7 @@
     },
     {
       "source": "parity",
-      "mne_cpp": "read_raw_edf (EdfReader) / mne_edf2fiff (CLI)",
+      "mne_cpp": "read_raw_edf (EDFReader) / mne_edf2fiff (CLI)",
       "python": "mne.io.read_raw_edf",
       "claimed": "implemented",
       "equivalence": "equivalent",

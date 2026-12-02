@@ -1,18 +1,18 @@
 ---
 id: cbor-map
-title: "mne::CborMap"
-sidebar_label: CborMap
+title: "mne::CBORMap"
+sidebar_label: CBORMap
 sidebar_position: 84
 ---
 
-# CborMap
+# CBORMap
 
 **Namespace:** `mne` &nbsp;·&nbsp; **Library:** Base Library &nbsp;·&nbsp; **Source:** [`base/cbor.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/base/cbor.h)
 
 `#include <mne/base/cbor.h>`
 
 ```cpp
-class mne::CborMap
+class mne::CBORMap
 ```
 
 A CBOR map from text keys to values, like QCborMap; keys keep their insertion order.
@@ -25,29 +25,29 @@ Looking up a missing key with a const accessor returns an undefined value.
 //       header["payload"] = QByteArray(raw, 3);
 //       QByteArray encoded = QCborValue(header).toCbor();
 //       QCborValue decoded = QCborValue::fromCbor(encoded, &error);
-CborMap header{{"sfreq", 600}, {"device", "neuromag"}};
+CBORMap header{{"sfreq", 600}, {"device", "neuromag"}};
 header["payload"] = CborByteArray{std::byte{1}, std::byte{2}, std::byte{3}}; // binary stays binary
-const CborByteArray encoded = CborValue(header).to_cbor();                   // same bytes as QCborValue::toCbor()
-CborParseError cborError;
-const CborValue decoded = CborValue::from_cbor(encoded, &cborError);
+const CborByteArray encoded = CBORValue(header).to_cbor();                   // same bytes as QCborValue::toCbor()
+CBORParseError cborError;
+const CBORValue decoded = CBORValue::from_cbor(encoded, &cborError);
 const std::int64_t sfreq = decoded["sfreq"].to_integer();
-const JsonValue asJson = decoded.to_json_value(); // byte strings become base64url text
+const JSONValue asJson = decoded.to_json_value(); // byte strings become base64url text
 ```
 
 ---
 
 ## Public Methods
 
-### CborMap()
+### CBORMap()
 
 ---
 
-### CborMap(members)
+### CBORMap(members)
 
 **Parameters:**
 
 - **members** : *std::initializer_list&lt; value_type &gt;*
-  The members in order, e.g. [`CborMap`](/docs/api/base/cbor-map)\{\{"name", "x"\}, \{"size", 3\}\}.
+  The members in order, e.g. [`CBORMap`](/docs/api/base/cbor-map)\{\{"name", "x"\}, \{"size", 3\}\}.
 
 ---
 
@@ -89,7 +89,7 @@ const JsonValue asJson = decoded.to_json_value(); // byte strings become base64u
 
 **Returns:**
 
-- *const [CborValue](/docs/api/base/cbor-value) &* — The value of the first member with that key, or an undefined value.
+- *const [CBORValue](/docs/api/base/cbor-value) &* — The value of the first member with that key, or an undefined value.
 
 ---
 
@@ -102,7 +102,7 @@ const JsonValue asJson = decoded.to_json_value(); // byte strings become base64u
 
 **Returns:**
 
-- *const [CborValue](/docs/api/base/cbor-value) &* — The value of the first member with that key, or an undefined value.
+- *const [CBORValue](/docs/api/base/cbor-value) &* — The value of the first member with that key, or an undefined value.
 
 ---
 
@@ -115,7 +115,7 @@ const JsonValue asJson = decoded.to_json_value(); // byte strings become base64u
 
 **Returns:**
 
-- *[CborValue](/docs/api/base/cbor-value) &* — The value of the member with that key, appended as undefined if missing.
+- *[CBORValue](/docs/api/base/cbor-value) &* — The value of the member with that key, appended as undefined if missing.
 
 ---
 
@@ -126,7 +126,7 @@ const JsonValue asJson = decoded.to_json_value(); // byte strings become base64u
 - **key** : *std::string_view*
   A key.
 
-- **value** : *[CborValue](/docs/api/base/cbor-value)*
+- **value** : *[CBORValue](/docs/api/base/cbor-value)*
   Replaces the value of the member with that key, or is appended with it.
 
 ---
@@ -140,7 +140,7 @@ Appends a member without looking for one with the same key, which makes building
 - **key** : *std::string*
   A key not yet in the map.
 
-- **value** : *[CborValue](/docs/api/base/cbor-value)*
+- **value** : *[CBORValue](/docs/api/base/cbor-value)*
   Its value.
 
 ---
@@ -191,7 +191,7 @@ Appends a member without looking for one with the same key, which makes building
 
 **Parameters:**
 
-- **other** : *const CborMap &*
+- **other** : *const CBORMap &*
   Another map.
 
 **Returns:**
@@ -209,7 +209,7 @@ Appends a member without looking for one with the same key, which makes building
 
 **Returns:**
 
-- *[JsonObject](/docs/api/base/json-object)* — The members as JSON, converted as `CborValue::to_json_value()` does; later duplicate keys win.
+- *[JSONObject](/docs/api/base/json-object)* — The members as JSON, converted as `CBORValue::to_json_value()` does; later duplicate keys win.
 
 ---
 
@@ -219,12 +219,12 @@ Appends a member without looking for one with the same key, which makes building
 
 **Parameters:**
 
-- **object** : *const [JsonObject](/docs/api/base/json-object) &*
+- **object** : *const [JSONObject](/docs/api/base/json-object) &*
   A JSON object.
 
 **Returns:**
 
-- *CborMap* — The same members as CBOR, like QCborMap::fromJsonObject().
+- *CBORMap* — The same members as CBOR, like QCborMap::fromJsonObject().
 
 ---
 
@@ -244,15 +244,15 @@ Base library: logging, byte streams, string and path helpers, JSON, CBOR, SHA-25
 //       header["payload"] = QByteArray(raw, 3);
 //       QByteArray encoded = QCborValue(header).toCbor();
 //       QCborValue decoded = QCborValue::fromCbor(encoded, &error);
-CborMap header{{"sfreq", 600}, {"device", "neuromag"}};
+CBORMap header{{"sfreq", 600}, {"device", "neuromag"}};
 header["payload"] = CborByteArray{std::byte{1}, std::byte{2}, std::byte{3}}; // binary stays binary
-const CborByteArray encoded = CborValue(header).to_cbor();                   // same bytes as QCborValue::toCbor()
-CborParseError cborError;
-const CborValue decoded = CborValue::from_cbor(encoded, &cborError);
+const CborByteArray encoded = CBORValue(header).to_cbor();                   // same bytes as QCborValue::toCbor()
+CBORParseError cborError;
+const CBORValue decoded = CBORValue::from_cbor(encoded, &cborError);
 const std::int64_t sfreq = decoded["sfreq"].to_integer();
-const JsonValue asJson = decoded.to_json_value(); // byte strings become base64url text
-ok &= expect(cborError.error == CborParseError::NoError && sfreq == 600 && decoded["payload"].to_byte_array().size() == 3 && asJson["payload"].to_string() == "AQID",
-             "CborValue encoded and decoded a header with a byte string");
+const JSONValue asJson = decoded.to_json_value(); // byte strings become base64url text
+ok &= expect(cborError.error == CBORParseError::NoError && sfreq == 600 && decoded["payload"].to_byte_array().size() == 3 && asJson["payload"].to_string() == "AQID",
+             "CBORValue encoded and decoded a header with a byte string");
 ````
 
 ## Authors of this file

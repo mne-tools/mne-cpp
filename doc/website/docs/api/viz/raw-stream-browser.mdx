@@ -1,26 +1,26 @@
 ---
-id: rt-raw-browser
-title: "mne::viz::RtRawBrowser"
-sidebar_label: RtRawBrowser
+id: raw-stream-browser
+title: "mne::viz::RawStreamBrowser"
+sidebar_label: RawStreamBrowser
 sidebar_position: 206
 ---
 
-# RtRawBrowser
+# RawStreamBrowser
 
-**Namespace:** `mne::viz` &nbsp;·&nbsp; **Library:** Visualization Library &nbsp;·&nbsp; **Source:** [`viz/host/rt_raw_browser.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/viz/host/rt_raw_browser.h)
+**Namespace:** `mne::viz` &nbsp;·&nbsp; **Library:** Visualization Library &nbsp;·&nbsp; **Source:** [`viz/host/raw_stream_browser.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/viz/host/raw_stream_browser.h)
 
-`#include <mne/viz/rt_raw_browser.h>`
+`#include <mne/viz/raw_stream_browser.h>`
 
 ```cpp
-class mne::viz::RtRawBrowser
+class mne::viz::RawStreamBrowser
 ```
 
 The real-time raw-data view: a [`SweepTraceSource`](/docs/api/viz/sweep-trace-source) shown by a [`TraceBrowserClient`](/docs/api/viz/trace-browser-client) in sweep mode.
 
-The browser shows the fixed window of the sweep with its time axis locked, the sweep cursor where new samples overwrite the previous sweep, dashed time spacers and the detected trigger flanks as event lines in the colour of their value. A double click on a trace freezes or thaws the display, a click on a channel label marks the channel bad or good. Host the `client()` in any Surface, e.g. [`SurfaceView`](/docs/api/viz-qt/surface-view).
+The browser shows the fixed window of the sweep with its time axis locked, the sweep cursor where new samples overwrite the previous sweep, dashed time spacers and the detected trigger flanks as event lines in the colour of their value. A double click on a trace freezes or thaws the display, a click on a channel label marks the channel bad or good. Host the `client()` in any Surface, e.g. [`RenderSurfaceView`](/docs/api/viz-qt/render-surface-view).
 
 ```cpp
-RtRawBrowser browser;
+RawStreamBrowser browser;
 browser.init(info);                         // the channels and sampling frequency
 surfaceView->setClient(&browser.client());
 browser.add_data(blocks);                   // for every new block
@@ -30,13 +30,13 @@ browser.add_data(blocks);                   // for every new block
 
 ## Public Methods
 
-### RtRawBrowser()
+### RawStreamBrowser()
 
 Creates the view without channels: a 10 s window, 16 channel rows and a time spacer every second.
 
 ---
 
-### RtRawBrowser()
+### RawStreamBrowser()
 
 ---
 
@@ -353,7 +353,7 @@ for a screenshot.
 
 ## Example
 
-No example of its own: Real-time raw browser of mne_scan's display widget, hosted in qt::SurfaceView; covered by test_viz_rt_sweep and test_viz_qt_viewers2.
+No example of its own: Real-time raw browser of mne_scan's display widget, hosted in qt::RenderSurfaceView; covered by test_viz_raw_stream_browser and test_viz_qt_viewers2.
 
 ## Authors of this file
 

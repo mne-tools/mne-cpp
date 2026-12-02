@@ -1,18 +1,18 @@
 ---
-id: t-fplot
-title: "mne::viz::qt::TFplot"
-sidebar_label: TFplot
+id: time-frequency-plot
+title: "mne::viz::qt::TimeFrequencyPlot"
+sidebar_label: TimeFrequencyPlot
 sidebar_position: 60
 ---
 
-# TFplot
+# TimeFrequencyPlot
 
-**Namespace:** `mne::viz::qt` &nbsp;·&nbsp; **Library:** Visualization: Qt Backend &nbsp;·&nbsp; **Source:** [`viz/backends/qt/plots/tfplot.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/viz/backends/qt/plots/tfplot.h)
+**Namespace:** `mne::viz::qt` &nbsp;·&nbsp; **Library:** Visualization: Qt Backend &nbsp;·&nbsp; **Source:** [`viz/backends/qt/plots/time_frequency_plot.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/viz/backends/qt/plots/time_frequency_plot.h)
 
-`#include <mne/viz/backends/qt/tfplot.h>`
+`#include <mne/viz/backends/qt/time_frequency_plot.h>`
 
 ```cpp
-class mne::viz::qt::TFplot
+class mne::viz::qt::TimeFrequencyPlot
 ```
 
 Time-frequency power image of a spectrogram: time in seconds, frequency in Hz, normalized power.
@@ -22,22 +22,22 @@ Row k of the spectrogram is the FFT bin at k * sample_rate / N Hz, where N, the 
 ```cpp title="src/examples/ex_disp_plots/main.cpp"
 MatrixXd tf = MatrixXd::Zero(50, 100);  // 100 samples at 100 Hz: 50 frequency rows of 1 Hz x 100 times
 tf.middleRows(20, 10).setConstant(1.0); // power in the 20-29 Hz bins
-TFplot tfPlot(tf, 100.0, 0.0, 50.0, Jet);
+TimeFrequencyPlot tfPlot(tf, 100.0, 0.0, 50.0, Jet);
 ```
 
 ### Inheritance
 
 ```mermaid
 classDiagram
-    ImageSc <|-- TFplot
-    click ImageSc href "../../viz-qt/image-sc/"
+    HeatmapPlot <|-- TimeFrequencyPlot
+    click HeatmapPlot href "../../viz-qt/heatmap-plot/"
 ```
 
 ---
 
 ## Public Methods
 
-### TFplot(tf_matrix, sample_rate, lower_frq, upper_frq, cmap, tmin)
+### TimeFrequencyPlot(tf_matrix, sample_rate, lower_frq, upper_frq, cmap, tmin)
 
 Plots the frequency bins from `lower_frq` to `upper_frq`.
 
@@ -63,7 +63,7 @@ Plots the frequency bins from `lower_frq` to `upper_frq`.
 
 ---
 
-### TFplot(tf_matrix, sample_rate, cmap, tmin)
+### TimeFrequencyPlot(tf_matrix, sample_rate, cmap, tmin)
 
 Plots all frequency bins.
 

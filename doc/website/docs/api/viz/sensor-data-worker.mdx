@@ -1,25 +1,25 @@
 ---
-id: rt-sensor-data-worker
-title: "mne::viz::RtSensorDataWorker"
-sidebar_label: RtSensorDataWorker
+id: sensor-data-worker
+title: "mne::viz::SensorDataWorker"
+sidebar_label: SensorDataWorker
 sidebar_position: 129
 ---
 
-# RtSensorDataWorker
+# SensorDataWorker
 
-**Namespace:** `mne::viz` &nbsp;·&nbsp; **Library:** Visualization Library &nbsp;·&nbsp; **Source:** [`viz/brain/realtime/rtsensordataworker.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/viz/brain/realtime/rtsensordataworker.h)
+**Namespace:** `mne::viz` &nbsp;·&nbsp; **Library:** Visualization Library &nbsp;·&nbsp; **Source:** [`viz/brain/streams/sensor_data_worker.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/viz/brain/streams/sensor_data_worker.h)
 
-`#include <mne/viz/rtsensordataworker.h>`
+`#include <mne/viz/sensor_data_worker.h>`
 
 ```cpp
-class mne::viz::RtSensorDataWorker
+class mne::viz::SensorDataWorker
 ```
 
-[`RtSensorDataWorker`](/docs/api/viz/rt-sensor-data-worker) processes incoming sensor measurement data in a background thread.
+[`SensorDataWorker`](/docs/api/viz/sensor-data-worker) processes incoming sensor measurement data in a background thread.
 
 It manages a data queue, performs averaging, applies a dense mapping matrix (MEG or EEG sensor → surface vertex), normalises values symmetrically, and converts them to per-vertex ABGR colours for rendering.
 
-This worker is driven by a timer in the [RtSensorDataController](/docs/api/viz-qt/rt-sensor-data-controller) and follows the same architecture as [`RtSourceDataWorker`](/docs/api/viz/rt-source-data-worker), adapted for dense sensor-to-surface mapping instead of sparse source interpolation.
+This worker is driven by a timer in the [SensorDataController](/docs/api/viz-qt/sensor-data-controller) and follows the same architecture as [`SourceDataWorker`](/docs/api/viz/source-data-worker), adapted for dense sensor-to-surface mapping instead of sparse source interpolation.
 
 Background worker for real-time sensor data streaming.
 
@@ -27,7 +27,7 @@ Background worker for real-time sensor data streaming.
 
 ## Public Methods
 
-### RtSensorDataWorker()
+### SensorDataWorker()
 
 Constructor.
 

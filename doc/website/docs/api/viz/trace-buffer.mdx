@@ -339,7 +339,7 @@ No example of its own: Sample store and channel resolution of the raw-data trace
 
 ### [ex_fiff_io](../../examples/viz/ex_fiff_io.mdx)
 
-Read the data sets of a FIFF file through the generic FiffIO interface and write its raw data back to disk.
+Read the data sets of a FIFF file through the generic FIFFFile interface and write its raw data back to disk.
 
 ````cpp title="src/examples/ex_fiff_io/main.cpp, line 106"
  *
@@ -381,7 +381,7 @@ viz::TraceBuffer::ChannelSpec trace_channel(const ChannelInfo& ch, bool bad)
 
 ### [ex_read_write_raw](../../examples/viz/ex_read_write_raw.mdx)
 
-Copy a raw FIFF recording buffer by buffer into a new file with FiffStream.
+Copy a raw FIFF recording buffer by buffer into a new file with FIFFStream.
 
 ````cpp title="src/examples/ex_read_write_raw/main.cpp, line 97"
  *

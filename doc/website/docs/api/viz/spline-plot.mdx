@@ -143,6 +143,45 @@ Sets the three thresholds and shows them.
 
 ---
 
+### place_thresholds(first, second, third)
+
+Places the three thresholds at the given x values sorted into left &lt;= middle &lt;= right; if one of them lies outside [`min_x()`, `max_x()`], at 1 %, 50 % and 99 % of the axis span instead.
+
+Does nothing without classes.
+
+**Parameters:**
+
+- **first** : *double*
+  First x value.
+
+- **second** : *double*
+  Second x value.
+
+- **third** : *double*
+  Third x value.
+
+---
+
+### move_threshold(which, x)
+
+Moves one threshold to the x value `x`, e.g.
+
+where the user clicked (see `pixel_to_data_x()`): the left one only left of the middle and right ones, the middle one only between the left and right ones, the right one only right of the left and middle ones. Ignored without classes or for `x` outside [`min_x()`, `max_x()`].
+
+**Parameters:**
+
+- **which** : *SplineThreshold*
+  The threshold to move.
+
+- **x** : *double*
+  Its new x value.
+
+**Returns:**
+
+- *bool* — Whether the threshold moved.
+
+---
+
 ### has_thresholds()
 
 **Returns:**
@@ -278,6 +317,45 @@ Draws the plot into the rectangle (0, 0, width, height) of `canvas`.
 - Start here: [ex_scene](../../examples/viz/ex_scene.mdx) — Scene library: draw a figure on a Canvas, plot a line chart, and write both as SVG and PNG without Qt.
 - Full source: [`src/examples/ex_scene/main.cpp`](https://github.com/mne-tools/mne-cpp/tree/staging/src/examples/ex_scene/main.cpp)
 - Build target: `ex_scene` (runs under CTest)
+
+## Used in examples
+
+### [ex_disp_plots](../../examples/viz_qt/ex_disp_plots.mdx)
+
+Disp plots: colour maps, bar and spline histograms, line plots, image and time-frequency maps.
+
+````cpp title="src/examples/ex_disp_plots/main.cpp, line 166"
+// The same histogram through its class marks (centre, count), three vertical marker lines
+SplinePlot spline;
+spline.set_title("Amplitude spline");
+spline.set_classes({{0.5, 5}, {1.5, 20}, {2.5, 10}, {3.5, 15}}, 0.0, 4.0);
+spline.place_thresholds(1.0, 2.0, 3.0);
+spline.set_x_label("Amplitude");
+spline.set_y_label("Count");
+const QImage splineImage = renderFigure(spline);
+ok &= expect(countColor(splineImage, steelBlue, 30) > 50, "SplinePlot draws its curve");
+````
+
+### [ex_histogram](../../examples/inv/ex_histogram.mdx)
+
+Histogram of the source amplitudes of a clustered MNE, dSPM or sLORETA estimate of the sample evoked response.
+
+````cpp title="src/examples/ex_histogram/main.cpp, line 219"
+// The histogram as a curve through its class marks (centre, count)
+QElapsedTimer myTimerHistogram;
+myTimerHistogram.start();
+SplinePlot histogram;
+histogram.set_title(QString("%1 of %2 clustered sources at 100 ms").arg(method).arg(sourceEstimateData.size()).toStdString());
+const int classes = std::min(static_cast<int>(resultFrequency.size()), static_cast<int>(resultClassLimit.size()) - 1);
+std::vector<viz::Point> classMarks;
+classMarks.reserve(classes);
+for (int c = 0; c < classes; ++c) {
+    classMarks.push_back({(resultClassLimit(c) + resultClassLimit(c + 1)) / 2.0, static_cast<double>(resultFrequency(c))});
+}
+histogram.set_classes(std::move(classMarks), resultClassLimit(0), resultClassLimit(classes));
+histogram.set_x_label(method.toStdString());
+histogram.set_y_label("Sources");
+````
 
 ## Authors of this file
 

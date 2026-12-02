@@ -1,18 +1,18 @@
 ---
-id: image-sc
-title: "mne::viz::qt::ImageSc"
-sidebar_label: ImageSc
+id: heatmap-plot
+title: "mne::viz::qt::HeatmapPlot"
+sidebar_label: HeatmapPlot
 sidebar_position: 35
 ---
 
-# ImageSc
+# HeatmapPlot
 
-**Namespace:** `mne::viz::qt` &nbsp;·&nbsp; **Library:** Visualization: Qt Backend &nbsp;·&nbsp; **Source:** [`viz/backends/qt/plots/imagesc.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/viz/backends/qt/plots/imagesc.h)
+**Namespace:** `mne::viz::qt` &nbsp;·&nbsp; **Library:** Visualization: Qt Backend &nbsp;·&nbsp; **Source:** [`viz/backends/qt/plots/heatmap_plot.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/viz/backends/qt/plots/heatmap_plot.h)
 
-`#include <mne/viz/backends/qt/imagesc.h>`
+`#include <mne/viz/backends/qt/heatmap_plot.h>`
 
 ```cpp
-class mne::viz::qt::ImageSc
+class mne::viz::qt::HeatmapPlot
 ```
 
 False-colour heat-map QWidget visualising an Eigen matrix with selectable colour map.
@@ -26,7 +26,7 @@ for (int r = 0; r < ramp.rows(); ++r) {
         ramp(r, c) = c; // rises left to right
     }
 }
-ImageSc image(ramp); // min..max mapped to 0..1, "Hot" by default
+HeatmapPlot image(ramp); // min..max mapped to 0..1, "Hot" by default
 image.setColorMap("Viridis");
 image.setTitle("ramp");
 image.setExtent(0.0, 0.7, 4.0, 1.0); // columns at 0 .. 0.7 s, rows 1 .. 4 from the top
@@ -39,17 +39,17 @@ image.setColorbarLabel("Value");
 
 ```mermaid
 classDiagram
-    Graph <|-- ImageSc
-    click Graph href "../../viz-qt/graph/"
-    ImageSc <|-- TFplot
-    click TFplot href "../../viz-qt/t-fplot/"
+    AxesWidget <|-- HeatmapPlot
+    click AxesWidget href "../../viz-qt/axes-widget/"
+    HeatmapPlot <|-- TimeFrequencyPlot
+    click TimeFrequencyPlot href "../../viz-qt/time-frequency-plot/"
 ```
 
 ---
 
 ## Public Methods
 
-### ImageSc(parent)
+### HeatmapPlot(parent)
 
 Creates the scaled image view.
 
@@ -60,7 +60,7 @@ Creates the scaled image view.
 
 ---
 
-### ImageSc(p_dMat, parent)
+### HeatmapPlot(p_dMat, parent)
 
 Creates the scaled image view with a given double matrix.
 
@@ -74,7 +74,7 @@ Creates the scaled image view with a given double matrix.
 
 ---
 
-### ImageSc(p_fMat, parent)
+### HeatmapPlot(p_fMat, parent)
 
 Creates the scaled image view with a given float matrix.
 
@@ -88,7 +88,7 @@ Creates the scaled image view with a given float matrix.
 
 ---
 
-### ImageSc(p_iMat, parent)
+### HeatmapPlot(p_iMat, parent)
 
 Creates the scaled image view with a given integer matrix.
 
@@ -102,15 +102,15 @@ Creates the scaled image view with a given integer matrix.
 
 ---
 
-### ~ImageSc()
+### ~HeatmapPlot()
 
-Destructs the [`ImageSc`](/docs/api/viz-qt/image-sc) object.
+Destructs the [`HeatmapPlot`](/docs/api/viz-qt/heatmap-plot) object.
 
 ---
 
 ### init()
 
-Initializes the [`ImageSc`](/docs/api/viz-qt/image-sc) object.
+Initializes the [`HeatmapPlot`](/docs/api/viz-qt/heatmap-plot) object.
 
 ---
 

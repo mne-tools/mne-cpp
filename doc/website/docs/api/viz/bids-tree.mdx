@@ -1,23 +1,23 @@
 ---
 id: bids-tree
-title: "mne::viz::BidsTree"
-sidebar_label: BidsTree
+title: "mne::viz::BIDSTree"
+sidebar_label: BIDSTree
 sidebar_position: 5
 ---
 
-# BidsTree
+# BIDSTree
 
 **Namespace:** `mne::viz` &nbsp;·&nbsp; **Library:** Visualization Library &nbsp;·&nbsp; **Source:** [`viz/models/bids_tree.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/viz/models/bids_tree.h)
 
 `#include <mne/viz/bids_tree.h>`
 
 ```cpp
-class mne::viz::BidsTree
+class mne::viz::BIDSTree
 ```
 
 Subjects, sessions, data-type folders and data items of a BIDS browser.
 
-Nodes are addressed by ids that stay valid until the node is removed. The item types use the values of the BIDS_* constants of [`BidsViewModel`](/docs/api/viz-qt/bids-view-model) (subject 1, session 2, folder 3, functional 10, anatomical 11, behavioral 12, iEEG 13, average 20, event 21, dipole 22, electrodes 23, coordinate system 24, unknown 99).
+Nodes are addressed by ids that stay valid until the node is removed. The item types use the values of the BIDS_* constants of [`BIDSViewModel`](/docs/api/viz-qt/bids-view-model) (subject 1, session 2, folder 3, functional 10, anatomical 11, behavioral 12, iEEG 13, average 20, event 21, dipole 22, electrodes 23, coordinate system 24, unknown 99).
 
 ---
 
@@ -271,7 +271,7 @@ after the user edited it.
 
 ## Example
 
-No example of its own: View model of the BIDS browser; mirrored by viz::qt::BidsViewModel and exercised by test_viz_viewmodels, it has no standalone use without a view.
+No example of its own: View model of the BIDS browser; mirrored by viz::qt::BIDSViewModel and exercised by test_viz_viewmodels, it has no standalone use without a view.
 
 ## Authors of this file
 

@@ -81,7 +81,7 @@ schema.attributes.push_back({.name = "low_freq", .type = mne::OperationAttribute
 | `name` | `std::string` | Attribute key |
 | `type` | `OperationAttributeType` | Expected value type: `String`, `Double`, `Float`, `Int`, `Bool` |
 | `required` | `bool` | Must be set? |
-| `default_value` | `JsonValue` | Default when not set; undefined if there is none |
+| `default_value` | `JSONValue` | Default when not set; undefined if there is none |
 | `description` | `std::string` | Human-readable description |
 
 ### OperationRegistry
@@ -94,7 +94,7 @@ Singleton catalog of all registered operations:
 auto& registry = mne::OperationRegistry::instance();
 registry.register_op(schema);
 registry.register_op_func("dsp.band_pass_filter",
-                          [](const mne::MnaValues& inputs, const mne::JsonObject& attributes) {
+                          [](const mne::MnaValues& inputs, const mne::JSONObject& attributes) {
                               mne::MnaValues outputs;
                               // ... std::any_cast the inputs, compute, fill outputs
                               return outputs;

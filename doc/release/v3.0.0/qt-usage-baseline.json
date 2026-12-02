@@ -7,19 +7,19 @@
   ],
   "kept": {
     "viz/backends/qt": {
-      "Generic surface host (trace browser)": "SurfaceView (kit/surfaceview.h) hosts any Qt-free viz::SurfaceClient in a QRhiWidget (events, ticks, tooltips, RhiFrameRenderer), so the raw data browsers can drop their Qt label, ruler and overview widgets for viz::TraceBrowserClient; it raises the viz/backends/qt ceilings once (tokens 4060 -> 4145, public header includes 113 -> 114); removing ChannelDataView with its label, ruler-free overview and RHI view widgets then lowered them to 3535 tokens, and removing RtFiffRawView with its table model and delegate to 3127.",
-      "SvgWriter (QPaintEngine)": "Replaces QSvgGenerator so the vector export of widgets needs Qt Gui only; dropping the Qt Svg module raised the disp ceilings once (tokens 6025 -> 6159, public header includes 110 -> 112).",
+      "Generic surface host (trace browser)": "RenderSurfaceView (kit/render_surface_view.h) hosts any Qt-free viz::RenderSurfaceClient in a QRhiWidget (events, ticks, tooltips, RhiFrameRenderer), so the raw data browsers can drop their Qt label, ruler and overview widgets for viz::TraceBrowserClient; it raises the viz/backends/qt ceilings once (tokens 4060 -> 4145, public header includes 113 -> 114); removing ChannelDataView with its label, ruler-free overview and RHI view widgets then lowered them to 3535 tokens, and removing RtFiffRawView with its table model and delegate to 3127.",
+      "SVGWriter (QPaintEngine)": "Replaces QSvgGenerator so the vector export of widgets needs Qt Gui only; dropping the Qt Svg module raised the disp ceilings once (tokens 6025 -> 6159, public header includes 110 -> 112).",
       "QWindow hosts and scene viewports (phase 3)": "ChannelWindow (QWindow + QRhi swap chain) next to the ChannelRhiView QRhiWidget host, and SceneViewport replacing the QGraphicsView scenes, raised the disp ceilings once (tokens 4846 -> 4885, public header includes 82 -> 89); the QRhiWidget hosts go with phase 4.",
       "Qt input translation shared with the brain view": "toScenePointerEvent() and toSceneWheelEvent() (plots/helpers/sceneinput.h), which ChannelRhiRenderer and disp3D's BrainViewCore share instead of each translating Qt events, raised the disp ceilings once (tokens 4543 -> 4549); the brain view's camera, input, layout and overlay moving to mne_scene lowered disp3D from 1961 to 1807 tokens.",
-      "QRhi backend of the GPU frame description": "RhiFrameRenderer (plots/helpers/rhiframerenderer.h) executes the Qt-free scene::GpuFrame of any view with QRhi: pipelines, buffers, textures and shader reflection checks in one place instead of in each renderer. ChannelRhiRenderer lost its own QRhi code to it, net raising the disp ceilings once (tokens 4529 -> 4546); the brain view moving onto it lowers disp3D.",
+      "QRhi backend of the GPU frame description": "RhiFrameRenderer (plots/helpers/rhiframerenderer.h) executes the Qt-free scene::GPUFrame of any view with QRhi: pipelines, buffers, textures and shader reflection checks in one place instead of in each renderer. ChannelRhiRenderer lost its own QRhi code to it, net raising the disp ceilings once (tokens 4529 -> 4546); the brain view moving onto it lowers disp3D.",
       "Generic settings panel builder": "SettingsPanel (kit/settingspanel.h) builds the Qt Widgets of any Qt-free scene::SettingsForm, so a new toolkit needs one builder instead of a hand-written view per panel; the builder raised the disp ceilings once (tokens 4546 -> 4601); the covariance, spectrum, averaging, filter, artifact and time-frequency settings views ported onto it lowered them again (tokens 4601 -> 4519). The SPHARA, minimum norm, connectivity and trigger detection settings views followed (viz/backends/qt tokens 5793 -> 5743).",
-      "Qt adapters of the Qt-free view models": "ChannelInfoModel, FrequencySpectrumModel and BidsViewModel became adapters of mne_viewmodels (ChannelTable, SpectrumTable, BidsTree), and RtFiffRawViewModel and EvokedSetModel hand their SSP, compensator, SPHARA, filtering and trigger detection to mne_dsp (RtRawDisplay, DisplayCorrection). The adapters convert between the view models and QVariant, QStandardItem and QModelIndex, which raised the 'other' category once (1315 -> 1329) while the total fell (tokens 4519 -> 4403).",
+      "Qt adapters of the Qt-free view models": "ChannelInfoModel, FrequencySpectrumModel and BIDSViewModel became adapters of mne_viewmodels (ChannelTable, SpectrumTable, BIDSTree), and RtFiffRawViewModel and EvokedSetModel hand their SSP, compensator, SPHARA, filtering and trigger detection to mne_dsp (RtRawDisplay, DisplayCorrection). The adapters convert between the view models and QVariant, QStandardItem and QModelIndex, which raised the 'other' category once (1315 -> 1329) while the total fell (tokens 4519 -> 4403).",
       "BrainWindow host and GPU overlay (phase 3)": "BrainWindow (QWindow + QRhi swap chain), the forwarding BrainView host and the overlay painted into the GPU pass instead of child QLabels raised the disp3D ceilings once (tokens 1633 -> 1961); the QRhiWidget host goes with phase 4.",
       "One Qt backend library": "mne_disp and mne_disp3D merged into mne_viz_qt (src/libs/mne/viz/backends/qt), the Qt backend of mne_viz; their ceilings add up (tokens 4403 + 1807 -> 6208, public header includes 87 + 73 -> 159), minus the two export headers that became one.",
       "QSettings adapter of viz::SettingsStore": "QtSettingsStore (qtsettingsstore.h) converts between viz::SettingValue and QVariant so the brain view's per-pane state (SubView, ViewVisibilityProfile) could leave the backend for mne_viz; the QVariant/QMetaType switch raised objects_signals once (657 -> 667) while the move lowered tokens (5942 -> 5922) and public header includes (150 -> 145).",
       "Queued hand-over of Qt-free worker callbacks": "The real-time controllers and SourceEstimateManager hand the std::function callbacks of the workers that moved to viz/brain/realtime over to their own thread with QMetaObject::invokeMethod(..., Qt::QueuedConnection), as the queued signal connections did before; this raised the global category once (950 -> 954) while the move lowered tokens (5857 -> 5805) and public header includes (140 -> 135).",
       "Qt dispatcher of viz::Dispatcher": "qtdispatcher.h (queuedDispatcher) posts the tasks of Qt-free brain view models to a QObject's event loop, so SourceEstimateSession and SensorStreamSession could leave the backend; the public header raised public header includes once (135 -> 137) and objects_signals (620 -> 621).",
-      "Mipmapped textures of the GPU frame description": "RhiFrameRenderer generating mipmaps for GpuTexture::mipmaps (the depth frame of the video decal) raised the viz/backends/qt ceilings once (tokens 5774 -> 5785, gui 1711 -> 1722); BrainViewCore moving onto BrainFrameBuilder and RhiFrameRenderer lowers them again.",
+      "Mipmapped textures of the GPU frame description": "RhiFrameRenderer generating mipmaps for GPUTexture::mipmaps (the depth frame of the video decal) raised the viz/backends/qt ceilings once (tokens 5774 -> 5785, gui 1711 -> 1722); BrainViewCore moving onto BrainFrameBuilder and RhiFrameRenderer lowers them again.",
       "Brain view on the GPU frame description": "BrainViewCore records its frames from viz::BrainFrameComposer through RhiFrameRenderer and owns the depth target over the QRhiWidget texture, raising the viz/backends/qt ceilings once (tokens 5785 -> 5793); the superseded BrainRenderer stays as deprecated public API, and its removal lowers them by its QRhi code.",
       "Generic panel host": "PanelWidget (kit/panelwidget.h) shows any toolkit-free viz::Panel, and SettingsPanel gained the colour button, colour dialog and toned read-only texts of the new Info and Color fields, raising the gui category once (1725 -> 1733); the compensator and projector views replaced by viz::CompensatorPanel and viz::ProjectorsPanel lowered the total (tokens 5743 -> 5722), the forward settings view replaced by viz::ForwardPanel further (5722 -> 5686), and every further view ported to a panel lowers it again.",
       "One look for every backend": "qttheme.h (themeStyleSheet(), applyTheme()) gives Qt panels the viz::Theme of the toolkit-free FormView and registers the bundled Source Sans 3 / Source Code Pro with QFontDatabase, and SettingsPanel lays rows out like FormView (labels left, editors right) with toned status chips, raising the viz/backends/qt ceilings once (tokens 5686 -> 5720, public header includes 133 -> 134)."
@@ -53,7 +53,7 @@
       "viz",
       "viz/backends/sdl"
     ],
-    "tokens": 3125,
+    "tokens": 3046,
     "gui_outside_design": []
   },
   "libraries": {
@@ -118,7 +118,7 @@
       "by_category": {},
       "public_header_includes": 0,
       "q_object": 0,
-      "files": 47,
+      "files": 48,
       "modules": []
     },
     "dsp": {
@@ -166,7 +166,7 @@
       "by_category": {},
       "public_header_includes": 0,
       "q_object": 0,
-      "files": 53,
+      "files": 49,
       "modules": []
     },
     "lsl": {
@@ -242,20 +242,20 @@
       "modules": []
     },
     "viz/backends/qt": {
-      "tokens": 3125,
+      "tokens": 3046,
       "by_category": {
         "containers": 11,
         "files": 33,
-        "global": 428,
-        "gui": 1303,
-        "objects_signals": 262,
-        "other": 783,
-        "strings": 300,
+        "global": 424,
+        "gui": 1279,
+        "objects_signals": 258,
+        "other": 752,
+        "strings": 284,
         "time": 5
       },
-      "public_header_includes": 87,
-      "q_object": 34,
-      "files": 124,
+      "public_header_includes": 83,
+      "q_object": 32,
+      "files": 118,
       "modules": [
         "Core",
         "Gui",
@@ -286,7 +286,7 @@
       "ui_replaceable_tokens": 0,
       "ui_files": 2,
       "non_ui_files": 0,
-      "files": 156
+      "files": 158
     },
     "units": {
       "acquisition/mne_acq": {
@@ -1021,7 +1021,7 @@
         "by_category": {},
         "non_ui_tokens": 0,
         "ui_replaceable_tokens": 0,
-        "files": 3,
+        "files": 5,
         "ui_files": 0,
         "non_ui_files": 0,
         "modules": []

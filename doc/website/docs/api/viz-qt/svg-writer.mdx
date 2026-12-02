@@ -1,18 +1,18 @@
 ---
 id: svg-writer
-title: "mne::viz::qt::SvgWriter"
-sidebar_label: SvgWriter
+title: "mne::viz::qt::SVGWriter"
+sidebar_label: SVGWriter
 sidebar_position: 38
 ---
 
-# SvgWriter
+# SVGWriter
 
-**Namespace:** `mne::viz::qt` &nbsp;·&nbsp; **Library:** Visualization: Qt Backend &nbsp;·&nbsp; **Source:** [`viz/backends/qt/plots/helpers/svgwriter.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/viz/backends/qt/plots/helpers/svgwriter.h)
+**Namespace:** `mne::viz::qt` &nbsp;·&nbsp; **Library:** Visualization: Qt Backend &nbsp;·&nbsp; **Source:** [`viz/backends/qt/plots/helpers/svg_writer.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/viz/backends/qt/plots/helpers/svg_writer.h)
 
-`#include <mne/viz/backends/qt/svgwriter.h>`
+`#include <mne/viz/backends/qt/svg_writer.h>`
 
 ```cpp
-class mne::viz::qt::SvgWriter
+class mne::viz::qt::SVGWriter
 ```
 
 Paint device that writes an SVG 1.1 document.
@@ -21,7 +21,7 @@ Paint on it with a single QPainter; render widgets with QWidget::render(QPainter
 
 ```cpp title="src/examples/ex_disp_plots/main.cpp"
 QBuffer svgBuffer; // or svg.setFileName("line_plot.svg")
-SvgWriter svg;
+SVGWriter svg;
 svg.setOutputDevice(&svgBuffer);
 svg.setSize(line.size());
 svg.setTitle("LinePlot");
@@ -34,26 +34,26 @@ svgPainter.end();
 
 ```mermaid
 classDiagram
-    QPaintDevice <|-- SvgWriter
+    QPaintDevice <|-- SVGWriter
 ```
 
 ---
 
 ## Public Methods
 
-### SvgWriter()
+### SVGWriter()
 
 Constructs a writer with neither a file name nor an output device.
 
 ---
 
-### ~SvgWriter()
+### ~SVGWriter()
 
 Destroys the writer.
 
 ---
 
-### SvgWriter()
+### SVGWriter()
 
 ---
 

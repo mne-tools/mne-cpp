@@ -1,18 +1,18 @@
 ---
 id: gpu-stream
-title: "mne::viz::GpuStream"
-sidebar_label: GpuStream
+title: "mne::viz::GPUStream"
+sidebar_label: GPUStream
 sidebar_position: 114
 ---
 
-# GpuStream
+# GPUStream
 
 **Namespace:** `mne::viz` &nbsp;·&nbsp; **Library:** Visualization Library &nbsp;·&nbsp; **Source:** [`viz/brain/rendertypes.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/viz/brain/rendertypes.h)
 
 `#include <mne/viz/rendertypes.h>`
 
 ```cpp
-struct mne::viz::GpuStream
+struct mne::viz::GPUStream
 ```
 
 CPU-side contents of one GPU buffer of a renderable.
@@ -21,7 +21,7 @@ Renderables own only CPU data; the renderer keeps the GPU copies and uploads a s
 
 ```cpp title="src/examples/ex_disp3d_scene/main.cpp"
 // What a renderer uploads: CPU streams with generations, cached under the renderable's key
-const GpuStream patchGeometry = patch.geometryStream();
+const GPUStream patchGeometry = patch.geometryStream();
 const InstancedStreams glyphStreams = dipoleGlyphs.streams();
 const RenderKey& patchKey = patch.renderKey();
 ```
@@ -42,7 +42,7 @@ Disp3D scene data: sensor-to-surface interpolation, electrodes, MRI slices, vide
 
 ````cpp title="src/examples/ex_disp3d_scene/main.cpp, line 426"
 // What a renderer uploads: CPU streams with generations, cached under the renderable's key
-const GpuStream patchGeometry = patch.geometryStream();
+const GPUStream patchGeometry = patch.geometryStream();
 const InstancedStreams glyphStreams = dipoleGlyphs.streams();
 const RenderKey& patchKey = patch.renderKey();
 ok &= expect(patchGeometry.bytes == 4 * sizeof(VertexData) && glyphStreams.instanceCount == 2 && patchKey.id() != nullptr,

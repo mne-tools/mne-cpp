@@ -3,25 +3,25 @@
   "generated_by": "scripts/quality/audit_api_evidence.py",
   "policy": "scripts/quality/api_evidence_policy.json",
   "summary": {
-    "exported_classes": 510,
+    "exported_classes": 504,
     "exported_free_functions": 271,
-    "registered_classes": 669,
+    "registered_classes": 663,
     "exported_not_registered": 3,
     "registered_function_modules": 13,
     "registered_header_only": 149,
     "registered_stale": 0,
     "registered_with_test": 531,
     "registered_test_unresolved": 0,
-    "registered_with_example": 452,
+    "registered_with_example": 448,
     "registered_example_not_built": 0,
     "registered_with_python_equiv": 107,
     "registered_without_api_page": 0,
-    "with_snippet": 487,
-    "public_api_units": 672,
-    "example_eligible": 454,
-    "example_exempt": 218,
-    "eligible_backed_by_registry_example": 451,
-    "eligible_used_by_some_example": 380,
+    "with_snippet": 481,
+    "public_api_units": 666,
+    "example_eligible": 450,
+    "example_exempt": 216,
+    "eligible_backed_by_registry_example": 447,
+    "eligible_used_by_some_example": 379,
     "examples_on_disk": 82,
     "examples_built": 82
   },
@@ -72,13 +72,13 @@
       "with_snippet": 21
     },
     "core": {
-      "public": 28,
-      "registered": 28,
+      "public": 30,
+      "registered": 30,
       "with_test": 12,
-      "eligible": 26,
-      "eligible_with_registry_example": 26,
-      "eligible_used_by_example": 21,
-      "with_snippet": 27
+      "eligible": 28,
+      "eligible_with_registry_example": 28,
+      "eligible_used_by_example": 23,
+      "with_snippet": 29
     },
     "dsp": {
       "public": 54,
@@ -126,13 +126,13 @@
       "with_snippet": 58
     },
     "io": {
-      "public": 25,
-      "registered": 25,
+      "public": 20,
+      "registered": 20,
       "with_test": 8,
-      "eligible": 22,
-      "eligible_with_registry_example": 22,
-      "eligible_used_by_example": 20,
-      "with_snippet": 24
+      "eligible": 19,
+      "eligible_with_registry_example": 19,
+      "eligible_used_by_example": 19,
+      "with_snippet": 19
     },
     "lsl": {
       "public": 4,
@@ -207,13 +207,13 @@
       "with_snippet": 8
     },
     "viz": {
-      "public": 262,
-      "registered": 262,
+      "public": 259,
+      "registered": 259,
       "with_test": 240,
-      "eligible": 80,
-      "eligible_with_registry_example": 80,
-      "eligible_used_by_example": 67,
-      "with_snippet": 96
+      "eligible": 77,
+      "eligible_with_registry_example": 77,
+      "eligible_used_by_example": 65,
+      "with_snippet": 93
     }
   },
   "exported_free_functions": [
@@ -463,7 +463,7 @@
       "library": "base"
     },
     {
-      "name": "CborArray",
+      "name": "CBORArray",
       "header": "base/cbor.h",
       "library": "base"
     },
@@ -528,7 +528,7 @@
       "library": "base"
     },
     {
-      "name": "CborMap",
+      "name": "CBORMap",
       "header": "base/cbor.h",
       "library": "base"
     },
@@ -628,7 +628,7 @@
       "library": "base"
     },
     {
-      "name": "JsonObject",
+      "name": "JSONObject",
       "header": "base/json.h",
       "library": "base"
     },
@@ -678,57 +678,57 @@
       "library": "base"
     },
     {
-      "name": "JsonValue",
+      "name": "JSONValue",
       "header": "base/json.h",
       "library": "base"
     },
     {
-      "name": "JsonValue",
+      "name": "JSONValue",
       "header": "base/json.h",
       "library": "base"
     },
     {
-      "name": "JsonValue",
+      "name": "JSONValue",
       "header": "base/json.h",
       "library": "base"
     },
     {
-      "name": "JsonValue",
+      "name": "JSONValue",
       "header": "base/json.h",
       "library": "base"
     },
     {
-      "name": "JsonValue",
+      "name": "JSONValue",
       "header": "base/json.h",
       "library": "base"
     },
     {
-      "name": "JsonValue",
+      "name": "JSONValue",
       "header": "base/json.h",
       "library": "base"
     },
     {
-      "name": "JsonValue",
+      "name": "JSONValue",
       "header": "base/json.h",
       "library": "base"
     },
     {
-      "name": "JsonValue",
+      "name": "JSONValue",
       "header": "base/json.h",
       "library": "base"
     },
     {
-      "name": "JsonValue",
+      "name": "JSONValue",
       "header": "base/json.h",
       "library": "base"
     },
     {
-      "name": "JsonValue",
+      "name": "JSONValue",
       "header": "base/json.h",
       "library": "base"
     },
     {
-      "name": "JsonValue",
+      "name": "JSONValue",
       "header": "base/json.h",
       "library": "base"
     },
@@ -2981,7 +2981,7 @@
       "exempt_reason": null
     },
     {
-      "name": "CborArray",
+      "name": "CBORArray",
       "header": "base/cbor.h",
       "library": "base",
       "kind": "header-only",
@@ -3007,7 +3007,7 @@
       "exempt_reason": null
     },
     {
-      "name": "CborMap",
+      "name": "CBORMap",
       "header": "base/cbor.h",
       "library": "base",
       "kind": "header-only",
@@ -3033,7 +3033,7 @@
       "exempt_reason": null
     },
     {
-      "name": "CborParseError",
+      "name": "CBORParseError",
       "header": "base/cbor.h",
       "library": "base",
       "kind": "exported-class",
@@ -3059,7 +3059,7 @@
       "exempt_reason": null
     },
     {
-      "name": "CborValue",
+      "name": "CBORValue",
       "header": "base/cbor.h",
       "library": "base",
       "kind": "exported-class",
@@ -3200,7 +3200,7 @@
       "exempt_reason": null
     },
     {
-      "name": "JsonArray",
+      "name": "JSONArray",
       "header": "base/json.h",
       "library": "base",
       "kind": "header-only",
@@ -3227,7 +3227,7 @@
       "exempt_reason": null
     },
     {
-      "name": "JsonDocument",
+      "name": "JSONDocument",
       "header": "base/json.h",
       "library": "base",
       "kind": "exported-class",
@@ -3254,7 +3254,7 @@
       "exempt_reason": null
     },
     {
-      "name": "JsonObject",
+      "name": "JSONObject",
       "header": "base/json.h",
       "library": "base",
       "kind": "exported-class",
@@ -3281,7 +3281,7 @@
       "exempt_reason": null
     },
     {
-      "name": "JsonParseError",
+      "name": "JSONParseError",
       "header": "base/json.h",
       "library": "base",
       "kind": "exported-class",
@@ -3308,7 +3308,7 @@
       "exempt_reason": null
     },
     {
-      "name": "JsonValue",
+      "name": "JSONValue",
       "header": "base/json.h",
       "library": "base",
       "kind": "header-only",
@@ -3335,7 +3335,7 @@
       "exempt_reason": null
     },
     {
-      "name": "JsonHandler",
+      "name": "JSONHandler",
       "header": "base/json_stream_parser.h",
       "library": "base",
       "kind": "exported-class",
@@ -3359,7 +3359,7 @@
       "exempt_reason": null
     },
     {
-      "name": "JsonStreamParser",
+      "name": "JSONStreamParser",
       "header": "base/json_stream_parser.h",
       "library": "base",
       "kind": "exported-class",
@@ -3565,7 +3565,7 @@
       "exempt_reason": null
     },
     {
-      "name": "PngText",
+      "name": "PNGText",
       "header": "base/raster_image.h",
       "library": "base",
       "kind": "header-only",
@@ -3617,6 +3617,32 @@
       "exempt_reason": null
     },
     {
+      "name": "RGB",
+      "header": "base/raster_image.h",
+      "library": "base",
+      "kind": "header-only",
+      "exported": false,
+      "registered": true,
+      "registry_status": "documented",
+      "test": "test_base_raster_image",
+      "test_resolves": true,
+      "example": "ex_base",
+      "example_state": "built",
+      "including_examples": [
+        "ex_base"
+      ],
+      "snippets": [
+        "ex_base/main.cpp#raster_image_usage",
+        "ex_base/main.cpp#raster_image_usage",
+        "ex_scene/main.cpp#figure_writer_usage",
+        "ex_base/main.cpp#raster_image_usage"
+      ],
+      "api_page": "doc/website/docs/api/base/rgb.mdx",
+      "python_equiv": null,
+      "example_eligible": true,
+      "exempt_reason": null
+    },
+    {
       "name": "RasterImage",
       "header": "base/raster_image.h",
       "library": "base",
@@ -3643,33 +3669,7 @@
       "exempt_reason": null
     },
     {
-      "name": "Rgb",
-      "header": "base/raster_image.h",
-      "library": "base",
-      "kind": "header-only",
-      "exported": false,
-      "registered": true,
-      "registry_status": "documented",
-      "test": "test_base_raster_image",
-      "test_resolves": true,
-      "example": "ex_base",
-      "example_state": "built",
-      "including_examples": [
-        "ex_base"
-      ],
-      "snippets": [
-        "ex_base/main.cpp#raster_image_usage",
-        "ex_base/main.cpp#raster_image_usage",
-        "ex_scene/main.cpp#figure_writer_usage",
-        "ex_base/main.cpp#raster_image_usage"
-      ],
-      "api_page": "doc/website/docs/api/base/rgb.mdx",
-      "python_equiv": null,
-      "example_eligible": true,
-      "exempt_reason": null
-    },
-    {
-      "name": "Sha256",
+      "name": "SHA256",
       "header": "base/sha256.h",
       "library": "base",
       "kind": "exported-class",
@@ -3715,7 +3715,7 @@
       "exempt_reason": null
     },
     {
-      "name": "XmlElement",
+      "name": "XMLElement",
       "header": "base/xml.h",
       "library": "base",
       "kind": "exported-class",
@@ -4845,9 +4845,9 @@
       "example_state": "built",
       "including_examples": [],
       "snippets": [
-        "ex_mne_api/main.cpp#mne_description_parser_usage",
-        "ex_mne_api/main.cpp#mne_description_parser_usage",
-        "ex_mne_api/main.cpp#mne_description_parser_usage"
+        "ex_mne_api/main.cpp#mne_average_description_usage",
+        "ex_mne_api/main.cpp#mne_average_description_usage",
+        "ex_mne_api/main.cpp#mne_average_description_usage"
       ],
       "api_page": "doc/website/docs/api/core/average-category.mdx",
       "python_equiv": null,
@@ -4868,9 +4868,9 @@
       "example_state": "built",
       "including_examples": [],
       "snippets": [
-        "ex_mne_api/main.cpp#mne_description_parser_usage",
-        "ex_mne_api/main.cpp#mne_description_parser_usage",
-        "ex_mne_api/main.cpp#mne_description_parser_usage"
+        "ex_mne_api/main.cpp#mne_average_description_usage",
+        "ex_mne_api/main.cpp#mne_average_description_usage",
+        "ex_mne_api/main.cpp#mne_average_description_usage"
       ],
       "api_page": "doc/website/docs/api/core/average-description.mdx",
       "python_equiv": null,
@@ -4891,9 +4891,9 @@
       "example_state": "built",
       "including_examples": [],
       "snippets": [
-        "ex_mne_api/main.cpp#mne_description_parser_usage",
-        "ex_mne_api/main.cpp#mne_description_parser_usage",
-        "ex_mne_api/main.cpp#mne_description_parser_usage"
+        "ex_mne_api/main.cpp#mne_average_description_usage",
+        "ex_mne_api/main.cpp#mne_average_description_usage",
+        "ex_mne_api/main.cpp#mne_average_description_usage"
       ],
       "api_page": "doc/website/docs/api/core/rejection-params.mdx",
       "python_equiv": null,
@@ -4996,6 +4996,54 @@
       ],
       "api_page": "doc/website/docs/api/core/covariance.mdx",
       "python_equiv": "mne.Covariance",
+      "example_eligible": true,
+      "exempt_reason": null
+    },
+    {
+      "name": "CovDefinition",
+      "header": "core/covariance_description.h",
+      "library": "core",
+      "kind": "exported-class",
+      "exported": true,
+      "registered": true,
+      "registry_status": "documented",
+      "test": null,
+      "test_resolves": false,
+      "example": "ex_mne_api",
+      "example_state": "built",
+      "including_examples": [
+        "ex_mne_api"
+      ],
+      "snippets": [
+        "ex_mne_api/main.cpp#mne_cov_description_usage",
+        "ex_mne_api/main.cpp#mne_cov_description_usage"
+      ],
+      "api_page": "doc/website/docs/api/core/cov-definition.mdx",
+      "python_equiv": null,
+      "example_eligible": true,
+      "exempt_reason": null
+    },
+    {
+      "name": "CovDescription",
+      "header": "core/covariance_description.h",
+      "library": "core",
+      "kind": "exported-class",
+      "exported": true,
+      "registered": true,
+      "registry_status": "documented",
+      "test": null,
+      "test_resolves": false,
+      "example": "ex_mne_api",
+      "example_state": "built",
+      "including_examples": [
+        "ex_mne_api"
+      ],
+      "snippets": [
+        "ex_mne_api/main.cpp#mne_cov_description_usage",
+        "ex_mne_api/main.cpp#mne_cov_description_usage"
+      ],
+      "api_page": "doc/website/docs/api/core/cov-description.mdx",
+      "python_equiv": null,
       "example_eligible": true,
       "exempt_reason": null
     },
@@ -9627,30 +9675,7 @@
       "exempt_reason": null
     },
     {
-      "name": "DescriptionParser",
-      "header": "io/description_parser.h",
-      "library": "io",
-      "kind": "exported-class",
-      "exported": true,
-      "registered": true,
-      "registry_status": "documented",
-      "test": null,
-      "test_resolves": false,
-      "example": "ex_mne_api",
-      "example_state": "built",
-      "including_examples": [
-        "ex_mne_api"
-      ],
-      "snippets": [
-        "ex_mne_api/main.cpp#mne_description_parser_usage"
-      ],
-      "api_page": "doc/website/docs/api/io/description-parser.mdx",
-      "python_equiv": null,
-      "example_eligible": true,
-      "exempt_reason": null
-    },
-    {
-      "name": "EdfChannelInfo",
+      "name": "EDFChannelInfo",
       "header": "io/edf/edf_reader.h",
       "library": "io",
       "kind": "exported-class",
@@ -9674,7 +9699,7 @@
       "exempt_reason": null
     },
     {
-      "name": "EdfReader",
+      "name": "EDFReader",
       "header": "io/edf/edf_reader.h",
       "library": "io",
       "kind": "exported-class",
@@ -9698,7 +9723,7 @@
       "exempt_reason": null
     },
     {
-      "name": "FiffDataRef",
+      "name": "FIFFDataRef",
       "header": "io/fiff/fiff_data_ref.h",
       "library": "io",
       "kind": "exported-class",
@@ -9721,7 +9746,7 @@
       "exempt_reason": null
     },
     {
-      "name": "FiffDirEntry",
+      "name": "FIFFDirEntry",
       "header": "io/fiff/fiff_dir_entry.h",
       "library": "io",
       "kind": "header-only",
@@ -9745,7 +9770,7 @@
       "exempt_reason": null
     },
     {
-      "name": "FiffDirNode",
+      "name": "FIFFDirNode",
       "header": "io/fiff/fiff_dir_node.h",
       "library": "io",
       "kind": "exported-class",
@@ -9769,7 +9794,7 @@
       "exempt_reason": null
     },
     {
-      "name": "FiffExplain",
+      "name": "FIFFExplain",
       "header": "io/fiff/fiff_explain.h",
       "library": "io",
       "kind": "exported-class",
@@ -9792,7 +9817,32 @@
       "exempt_reason": null
     },
     {
-      "name": "FiffFileSharer",
+      "name": "FIFFFile",
+      "header": "io/fiff/fiff_file.h",
+      "library": "io",
+      "kind": "exported-class",
+      "exported": true,
+      "registered": true,
+      "registry_status": "documented",
+      "test": null,
+      "test_resolves": false,
+      "example": "ex_fiff_api",
+      "example_state": "built",
+      "including_examples": [
+        "ex_fiff_api",
+        "ex_fiff_io",
+        "ex_fiff_sniffer"
+      ],
+      "snippets": [
+        "ex_fiff_api/main.cpp#fiff_io_usage"
+      ],
+      "api_page": "doc/website/docs/api/io/fiff-file.mdx",
+      "python_equiv": null,
+      "example_eligible": true,
+      "exempt_reason": null
+    },
+    {
+      "name": "FIFFFileSharer",
       "header": "io/fiff/fiff_file_sharer.h",
       "library": "io",
       "kind": "exported-class",
@@ -9815,7 +9865,7 @@
       "exempt_reason": null
     },
     {
-      "name": "FiffId",
+      "name": "FIFFId",
       "header": "io/fiff/fiff_id.h",
       "library": "io",
       "kind": "exported-class",
@@ -9839,32 +9889,7 @@
       "exempt_reason": null
     },
     {
-      "name": "FiffIO",
-      "header": "io/fiff/fiff_io.h",
-      "library": "io",
-      "kind": "exported-class",
-      "exported": true,
-      "registered": true,
-      "registry_status": "documented",
-      "test": null,
-      "test_resolves": false,
-      "example": "ex_fiff_api",
-      "example_state": "built",
-      "including_examples": [
-        "ex_fiff_api",
-        "ex_fiff_io",
-        "ex_fiff_sniffer"
-      ],
-      "snippets": [
-        "ex_fiff_api/main.cpp#fiff_io_usage"
-      ],
-      "api_page": "doc/website/docs/api/io/fiff-io.mdx",
-      "python_equiv": null,
-      "example_eligible": true,
-      "exempt_reason": null
-    },
-    {
-      "name": "FiffRawDir",
+      "name": "FIFFRawDir",
       "header": "io/fiff/fiff_raw_dir.h",
       "library": "io",
       "kind": "exported-class",
@@ -9887,7 +9912,7 @@
       "exempt_reason": null
     },
     {
-      "name": "FiffRawSource",
+      "name": "FIFFRawSource",
       "header": "io/fiff/fiff_raw_io.h",
       "library": "io",
       "kind": "exported-class",
@@ -9936,7 +9961,7 @@
       "exempt_reason": "registry: The RawSource that read_raw_fif() gives Raw: the FIFF stream and its data-buffer directory; callers read segments through Raw::read_raw_segment()."
     },
     {
-      "name": "FiffSparseMatrix",
+      "name": "FIFFSparseMatrix",
       "header": "io/fiff/fiff_sparse_matrix.h",
       "library": "io",
       "kind": "exported-class",
@@ -9959,7 +9984,7 @@
       "exempt_reason": null
     },
     {
-      "name": "FiffStream",
+      "name": "FIFFStream",
       "header": "io/fiff/fiff_stream.h",
       "library": "io",
       "kind": "exported-class",
@@ -9980,12 +10005,12 @@
         "ex_fiff_api/main.cpp#fiff_stream_usage"
       ],
       "api_page": "doc/website/docs/api/io/fiff-stream.mdx",
-      "python_equiv": "mne.io.fiff.FiffStream",
+      "python_equiv": "mne.io.fiff.FIFFStream",
       "example_eligible": true,
       "exempt_reason": null
     },
     {
-      "name": "FiffTag",
+      "name": "FIFFTag",
       "header": "io/fiff/fiff_tag.h",
       "library": "io",
       "kind": "exported-class",
@@ -10008,7 +10033,7 @@
       "exempt_reason": null
     },
     {
-      "name": "FiffTime",
+      "name": "FIFFTime",
       "header": "io/fiff/fiff_time.h",
       "library": "io",
       "kind": "exported-class",
@@ -10029,94 +10054,6 @@
       "python_equiv": null,
       "example_eligible": true,
       "exempt_reason": null
-    },
-    {
-      "name": "CovDefinition",
-      "header": "io/process_description.h",
-      "library": "io",
-      "kind": "exported-class",
-      "exported": true,
-      "registered": true,
-      "registry_status": "documented",
-      "test": null,
-      "test_resolves": false,
-      "example": "ex_mne_api",
-      "example_state": "built",
-      "including_examples": [],
-      "snippets": [
-        "ex_mne_api/main.cpp#mne_cov_description_usage",
-        "ex_mne_api/main.cpp#mne_cov_description_usage"
-      ],
-      "api_page": "doc/website/docs/api/io/cov-definition.mdx",
-      "python_equiv": null,
-      "example_eligible": true,
-      "exempt_reason": null
-    },
-    {
-      "name": "CovDescription",
-      "header": "io/process_description.h",
-      "library": "io",
-      "kind": "exported-class",
-      "exported": true,
-      "registered": true,
-      "registry_status": "documented",
-      "test": null,
-      "test_resolves": false,
-      "example": "ex_mne_api",
-      "example_state": "built",
-      "including_examples": [],
-      "snippets": [
-        "ex_mne_api/main.cpp#mne_cov_description_usage",
-        "ex_mne_api/main.cpp#mne_cov_description_usage"
-      ],
-      "api_page": "doc/website/docs/api/io/cov-description.mdx",
-      "python_equiv": null,
-      "example_eligible": true,
-      "exempt_reason": null
-    },
-    {
-      "name": "FilterSettings",
-      "header": "io/process_description.h",
-      "library": "io",
-      "kind": "exported-class",
-      "exported": true,
-      "registered": true,
-      "registry_status": "documented",
-      "test": null,
-      "test_resolves": false,
-      "example": null,
-      "example_state": "none",
-      "including_examples": [],
-      "snippets": [
-        "ex_mne_api/main.cpp#mne_cov_description_usage",
-        "ex_mne_api/main.cpp#mne_cov_description_usage"
-      ],
-      "api_page": "doc/website/docs/api/io/filter-settings.mdx",
-      "python_equiv": null,
-      "example_eligible": false,
-      "exempt_reason": "name suffix 'Settings': Plain parameter record consumed by an algorithm class; shown inside that class's example."
-    },
-    {
-      "name": "ProcessingSettings",
-      "header": "io/process_description.h",
-      "library": "io",
-      "kind": "exported-class",
-      "exported": true,
-      "registered": true,
-      "registry_status": "documented",
-      "test": null,
-      "test_resolves": false,
-      "example": null,
-      "example_state": "none",
-      "including_examples": [],
-      "snippets": [
-        "ex_mne_api/main.cpp#mne_cov_description_usage",
-        "ex_mne_api/main.cpp#mne_cov_description_usage"
-      ],
-      "api_page": "doc/website/docs/api/io/processing-settings.mdx",
-      "python_equiv": null,
-      "example_eligible": false,
-      "exempt_reason": "name suffix 'Settings': Plain parameter record consumed by an algorithm class; shown inside that class's example."
     },
     {
       "name": "RawReader",
@@ -11729,8 +11666,8 @@
       "exempt_reason": "header prefix 'viz/backends/qt/3d/model/': Scene-graph item owned and driven by BrainView; not constructed directly by library users."
     },
     {
-      "name": "BemTreeItem",
-      "header": "viz/backends/qt/3d/model/items/bemtreeitem.h",
+      "name": "BEMTreeItem",
+      "header": "viz/backends/qt/3d/model/items/bem_tree_item.h",
       "library": "viz",
       "kind": "exported-class",
       "exported": true,
@@ -11943,8 +11880,8 @@
       "exported": true,
       "registered": true,
       "registry_status": "documented",
-      "test": null,
-      "test_resolves": false,
+      "test": "test_multimodal_scene",
+      "test_resolves": true,
       "example": "ex_disp3d_scene",
       "example_state": "built",
       "including_examples": [
@@ -11959,8 +11896,8 @@
       "exempt_reason": null
     },
     {
-      "name": "RtSensorStreamManager",
-      "header": "viz/backends/qt/3d/scene/rtsensorstreammanager.h",
+      "name": "SensorStreamManager",
+      "header": "viz/backends/qt/3d/scene/sensor_stream_manager.h",
       "library": "viz",
       "kind": "exported-class",
       "exported": true,
@@ -11972,7 +11909,7 @@
       "example_state": "none",
       "including_examples": [],
       "snippets": [],
-      "api_page": "doc/website/docs/api/viz-qt/rt-sensor-stream-manager.mdx",
+      "api_page": "doc/website/docs/api/viz-qt/sensor-stream-manager.mdx",
       "python_equiv": null,
       "example_eligible": false,
       "exempt_reason": "registry: Real-time sensor streaming state owned privately by BrainView; exercised through BrainView's streaming API (test_viz_qt_brainview, test_sensor_streaming)."
@@ -12159,8 +12096,8 @@
       "exempt_reason": null
     },
     {
-      "name": "RtSensorDataController",
-      "header": "viz/backends/qt/3d/workers/rtsensordatacontroller.h",
+      "name": "SensorDataController",
+      "header": "viz/backends/qt/3d/workers/sensor_data_controller.h",
       "library": "viz",
       "kind": "exported-class",
       "exported": true,
@@ -12172,26 +12109,26 @@
       "example_state": "none",
       "including_examples": [],
       "snippets": [],
-      "api_page": "doc/website/docs/api/viz-qt/rt-sensor-data-controller.mdx",
+      "api_page": "doc/website/docs/api/viz-qt/sensor-data-controller.mdx",
       "python_equiv": null,
       "example_eligible": false,
       "exempt_reason": "header prefix 'viz/backends/qt/3d/workers/': Real-time controller owned by a view; its behaviour is exercised through the owning view."
     },
     {
-      "name": "RtSourceDataController",
-      "header": "viz/backends/qt/3d/workers/rtsourcedatacontroller.h",
+      "name": "SourceDataController",
+      "header": "viz/backends/qt/3d/workers/source_data_controller.h",
       "library": "viz",
       "kind": "exported-class",
       "exported": true,
       "registered": true,
       "registry_status": "documented",
-      "test": "test_rt_source_streaming",
+      "test": "test_source_streaming",
       "test_resolves": true,
       "example": null,
       "example_state": "none",
       "including_examples": [],
       "snippets": [],
-      "api_page": "doc/website/docs/api/viz-qt/rt-source-data-controller.mdx",
+      "api_page": "doc/website/docs/api/viz-qt/source-data-controller.mdx",
       "python_equiv": null,
       "example_eligible": false,
       "exempt_reason": "header prefix 'viz/backends/qt/3d/workers/': Real-time controller owned by a view; its behaviour is exercised through the owning view."
@@ -12257,6 +12194,27 @@
       "exempt_reason": "registry: Qt host of the toolkit-free viz::Panel classes, created by the MNE Scan plugins; exercised by test_viz_qt_viewers."
     },
     {
+      "name": "RenderSurfaceView",
+      "header": "viz/backends/qt/kit/render_surface_view.h",
+      "library": "viz",
+      "kind": "exported-class",
+      "exported": true,
+      "registered": true,
+      "registry_status": "documented",
+      "test": "test_viz_qt_render_surface_view",
+      "test_resolves": true,
+      "example": null,
+      "example_state": "none",
+      "including_examples": [
+        "ex_acq_devices"
+      ],
+      "snippets": [],
+      "api_page": "doc/website/docs/api/viz-qt/render-surface-view.mdx",
+      "python_equiv": null,
+      "example_eligible": false,
+      "exempt_reason": "registry: Qt host of any viz::RenderSurfaceClient; exercised by test_viz_qt_render_surface_view and used by the raw data browsers."
+    },
+    {
       "name": "SceneViewport",
       "header": "viz/backends/qt/kit/sceneviewport.h",
       "library": "viz",
@@ -12295,29 +12253,8 @@
       "exempt_reason": "registry: Qt Widgets builder of viz::SettingsForm used inside the settings views; exercised by test_viz_qt_viewers."
     },
     {
-      "name": "SurfaceView",
-      "header": "viz/backends/qt/kit/surfaceview.h",
-      "library": "viz",
-      "kind": "exported-class",
-      "exported": true,
-      "registered": true,
-      "registry_status": "documented",
-      "test": "test_viz_qt_surface_view",
-      "test_resolves": true,
-      "example": null,
-      "example_state": "none",
-      "including_examples": [
-        "ex_acq_devices"
-      ],
-      "snippets": [],
-      "api_page": "doc/website/docs/api/viz-qt/surface-view.mdx",
-      "python_equiv": null,
-      "example_eligible": false,
-      "exempt_reason": "registry: Qt host of any viz::RenderSurfaceClient; exercised by test_viz_qt_surface_view and used by the raw data browsers."
-    },
-    {
-      "name": "Bar",
-      "header": "viz/backends/qt/plots/bar.h",
+      "name": "AxesWidget",
+      "header": "viz/backends/qt/plots/axes_widget.h",
       "library": "viz",
       "kind": "exported-class",
       "exported": true,
@@ -12328,13 +12265,12 @@
       "example": "ex_disp_plots",
       "example_state": "built",
       "including_examples": [
-        "ex_disp_plots",
-        "ex_histogram"
+        "ex_disp_plots"
       ],
       "snippets": [
-        "ex_disp_plots/main.cpp#bar_usage"
+        "ex_disp_plots/main.cpp#plot_usage"
       ],
-      "api_page": "doc/website/docs/api/viz-qt/bar.mdx",
+      "api_page": "doc/website/docs/api/viz-qt/axes-widget.mdx",
       "python_equiv": null,
       "example_eligible": true,
       "exempt_reason": null
@@ -12363,47 +12299,29 @@
       "exempt_reason": null
     },
     {
-      "name": "Graph",
-      "header": "viz/backends/qt/plots/graph.h",
+      "name": "HeatmapPlot",
+      "header": "viz/backends/qt/plots/heatmap_plot.h",
       "library": "viz",
       "kind": "exported-class",
       "exported": true,
       "registered": true,
       "registry_status": "documented",
-      "test": null,
-      "test_resolves": false,
-      "example": "ex_disp_plots",
-      "example_state": "built",
-      "including_examples": [
-        "ex_disp_plots"
-      ],
-      "snippets": [
-        "ex_disp_plots/main.cpp#plot_usage"
-      ],
-      "api_page": "doc/website/docs/api/viz-qt/graph.mdx",
-      "python_equiv": null,
-      "example_eligible": true,
-      "exempt_reason": null
-    },
-    {
-      "name": "ColorMap",
-      "header": "viz/backends/qt/plots/helpers/colormap.h",
-      "library": "viz",
-      "kind": "exported-class",
-      "exported": true,
-      "registered": true,
-      "registry_status": "documented",
-      "test": "test_viz_qt_colormap",
+      "test": "test_viz_qt_plots",
       "test_resolves": true,
       "example": "ex_disp_plots",
       "example_state": "built",
       "including_examples": [
-        "ex_disp_plots"
+        "ex_connectivity",
+        "ex_connectivity_metrics",
+        "ex_disp",
+        "ex_disp_plots",
+        "ex_dsp_spectral",
+        "ex_read_epochs"
       ],
       "snippets": [
-        "ex_disp_plots/main.cpp#colormap_usage"
+        "ex_disp_plots/main.cpp#image_sc_usage"
       ],
-      "api_page": "doc/website/docs/api/viz-qt/color-map.mdx",
+      "api_page": "doc/website/docs/api/viz-qt/heatmap-plot.mdx",
       "python_equiv": null,
       "example_eligible": true,
       "exempt_reason": null
@@ -12455,7 +12373,7 @@
       "exported": true,
       "registered": true,
       "registry_status": "documented",
-      "test": "test_viz_qt_surface_view",
+      "test": "test_viz_qt_render_surface_view",
       "test_resolves": true,
       "example": null,
       "example_state": "none",
@@ -12464,7 +12382,7 @@
       "api_page": "doc/website/docs/api/viz-qt/rhi-frame-renderer.mdx",
       "python_equiv": null,
       "example_eligible": false,
-      "exempt_reason": "registry: QRhi backend of viz::GpuFrame used by qt::SurfaceView and the brain view; exercised by test_viz_qt_surface_view."
+      "exempt_reason": "registry: QRhi backend of viz::GPUFrame used by qt::RenderSurfaceView and the brain view; exercised by test_viz_qt_render_surface_view."
     },
     {
       "name": "QtTextMetrics",
@@ -12478,7 +12396,10 @@
       "test_resolves": true,
       "example": null,
       "example_state": "none",
-      "including_examples": [],
+      "including_examples": [
+        "ex_disp_plots",
+        "ex_histogram"
+      ],
       "snippets": [],
       "api_page": "doc/website/docs/api/viz-qt/qt-text-metrics.mdx",
       "python_equiv": null,
@@ -12486,8 +12407,8 @@
       "exempt_reason": "registry: Measures text for the plot widgets' QPainter backend inside their paintEvent(); not called by applications."
     },
     {
-      "name": "SvgWriter",
-      "header": "viz/backends/qt/plots/helpers/svgwriter.h",
+      "name": "SVGWriter",
+      "header": "viz/backends/qt/plots/helpers/svg_writer.h",
       "library": "viz",
       "kind": "exported-class",
       "exported": true,
@@ -12504,34 +12425,6 @@
         "ex_disp_plots/main.cpp#svg_export"
       ],
       "api_page": "doc/website/docs/api/viz-qt/svg-writer.mdx",
-      "python_equiv": null,
-      "example_eligible": true,
-      "exempt_reason": null
-    },
-    {
-      "name": "ImageSc",
-      "header": "viz/backends/qt/plots/imagesc.h",
-      "library": "viz",
-      "kind": "exported-class",
-      "exported": true,
-      "registered": true,
-      "registry_status": "documented",
-      "test": "test_viz_qt_plots",
-      "test_resolves": true,
-      "example": "ex_disp_plots",
-      "example_state": "built",
-      "including_examples": [
-        "ex_connectivity",
-        "ex_connectivity_metrics",
-        "ex_disp",
-        "ex_disp_plots",
-        "ex_dsp_spectral",
-        "ex_read_epochs"
-      ],
-      "snippets": [
-        "ex_disp_plots/main.cpp#image_sc_usage"
-      ],
-      "api_page": "doc/website/docs/api/viz-qt/image-sc.mdx",
       "python_equiv": null,
       "example_eligible": true,
       "exempt_reason": null
@@ -12578,8 +12471,8 @@
       "exported": true,
       "registered": true,
       "registry_status": "documented",
-      "test": null,
-      "test_resolves": false,
+      "test": "test_viz_qt_plots",
+      "test_resolves": true,
       "example": "ex_disp_plots",
       "example_state": "built",
       "including_examples": [
@@ -12596,32 +12489,8 @@
       "exempt_reason": null
     },
     {
-      "name": "Spline",
-      "header": "viz/backends/qt/plots/spline.h",
-      "library": "viz",
-      "kind": "exported-class",
-      "exported": true,
-      "registered": true,
-      "registry_status": "documented",
-      "test": "test_viz_qt_plots",
-      "test_resolves": true,
-      "example": "ex_disp_plots",
-      "example_state": "built",
-      "including_examples": [
-        "ex_disp_plots",
-        "ex_histogram"
-      ],
-      "snippets": [
-        "ex_disp_plots/main.cpp#spline_usage"
-      ],
-      "api_page": "doc/website/docs/api/viz-qt/spline.mdx",
-      "python_equiv": null,
-      "example_eligible": true,
-      "exempt_reason": null
-    },
-    {
-      "name": "TFplot",
-      "header": "viz/backends/qt/plots/tfplot.h",
+      "name": "TimeFrequencyPlot",
+      "header": "viz/backends/qt/plots/time_frequency_plot.h",
       "library": "viz",
       "kind": "exported-class",
       "exported": true,
@@ -12640,7 +12509,7 @@
       "snippets": [
         "ex_disp_plots/main.cpp#tf_plot_usage"
       ],
-      "api_page": "doc/website/docs/api/viz-qt/t-fplot.mdx",
+      "api_page": "doc/website/docs/api/viz-qt/time-frequency-plot.mdx",
       "python_equiv": null,
       "example_eligible": true,
       "exempt_reason": null
@@ -12684,8 +12553,8 @@
       "exempt_reason": "header prefix 'viz/backends/qt/viewers/': Qt widget or view; evidenced by a screenshot scenario and GUI test (G4), not by a compiled console example."
     },
     {
-      "name": "BidsViewModel",
-      "header": "viz/backends/qt/viewers/helpers/bidsviewmodel.h",
+      "name": "BIDSViewModel",
+      "header": "viz/backends/qt/viewers/helpers/bids_view_model.h",
       "library": "viz",
       "kind": "exported-class",
       "exported": true,
@@ -12698,6 +12567,25 @@
       "including_examples": [],
       "snippets": [],
       "api_page": "doc/website/docs/api/viz-qt/bids-view-model.mdx",
+      "python_equiv": null,
+      "example_eligible": false,
+      "exempt_reason": "header prefix 'viz/backends/qt/viewers/': Qt widget or view; evidenced by a screenshot scenario and GUI test (G4), not by a compiled console example."
+    },
+    {
+      "name": "ChannelInfoModel",
+      "header": "viz/backends/qt/viewers/helpers/channel_info_model.h",
+      "library": "viz",
+      "kind": "exported-class",
+      "exported": true,
+      "registered": true,
+      "registry_status": "documented",
+      "test": "test_viz_qt_viewers2",
+      "test_resolves": true,
+      "example": null,
+      "example_state": "none",
+      "including_examples": [],
+      "snippets": [],
+      "api_page": "doc/website/docs/api/viz-qt/channel-info-model.mdx",
       "python_equiv": null,
       "example_eligible": false,
       "exempt_reason": "header prefix 'viz/backends/qt/viewers/': Qt widget or view; evidenced by a screenshot scenario and GUI test (G4), not by a compiled console example."
@@ -12745,25 +12633,6 @@
       "exempt_reason": "header prefix 'viz/backends/qt/viewers/': Qt widget or view; evidenced by a screenshot scenario and GUI test (G4), not by a compiled console example."
     },
     {
-      "name": "ChannelInfoModel",
-      "header": "viz/backends/qt/viewers/helpers/channelinfomodel.h",
-      "library": "viz",
-      "kind": "exported-class",
-      "exported": true,
-      "registered": true,
-      "registry_status": "documented",
-      "test": "test_viz_qt_viewers2",
-      "test_resolves": true,
-      "example": null,
-      "example_state": "none",
-      "including_examples": [],
-      "snippets": [],
-      "api_page": "doc/website/docs/api/viz-qt/channel-info-model.mdx",
-      "python_equiv": null,
-      "example_eligible": false,
-      "exempt_reason": "header prefix 'viz/backends/qt/viewers/': Qt widget or view; evidenced by a screenshot scenario and GUI test (G4), not by a compiled console example."
-    },
-    {
       "name": "DraggableFramelessWidget",
       "header": "viz/backends/qt/viewers/helpers/draggableframelesswidget.h",
       "library": "viz",
@@ -12784,7 +12653,7 @@
     },
     {
       "name": "EvokedSetModel",
-      "header": "viz/backends/qt/viewers/helpers/evokedsetmodel.h",
+      "header": "viz/backends/qt/viewers/helpers/evoked_set_model.h",
       "library": "viz",
       "kind": "exported-class",
       "exported": true,
@@ -12802,8 +12671,8 @@
       "exempt_reason": "header prefix 'viz/backends/qt/viewers/': Qt widget or view; evidenced by a screenshot scenario and GUI test (G4), not by a compiled console example."
     },
     {
-      "name": "MNEOperator",
-      "header": "viz/backends/qt/viewers/helpers/mneoperator.h",
+      "name": "PreprocessingOperator",
+      "header": "viz/backends/qt/viewers/helpers/preprocessing_operator.h",
       "library": "viz",
       "kind": "exported-class",
       "exported": true,
@@ -12815,7 +12684,7 @@
       "example_state": "none",
       "including_examples": [],
       "snippets": [],
-      "api_page": "doc/website/docs/api/viz-qt/mne-operator.mdx",
+      "api_page": "doc/website/docs/api/viz-qt/preprocessing-operator.mdx",
       "python_equiv": null,
       "example_eligible": false,
       "exempt_reason": "header prefix 'viz/backends/qt/viewers/': Qt widget or view; evidenced by a screenshot scenario and GUI test (G4), not by a compiled console example."
@@ -12992,7 +12861,7 @@
       "exempt_reason": "header prefix 'viz/backends/qt/viewers/': Qt widget or view; evidenced by a screenshot scenario and GUI test (G4), not by a compiled console example."
     },
     {
-      "name": "SdlHost",
+      "name": "SDLHost",
       "header": "viz/backends/sdl/sdl_host.h",
       "library": "viz",
       "kind": "exported-class",
@@ -13010,6 +12879,30 @@
         "ex_scene_sdl/main.cpp#sdl_host_usage"
       ],
       "api_page": "doc/website/docs/api/viz-sdl/sdl-host.mdx",
+      "python_equiv": null,
+      "example_eligible": true,
+      "exempt_reason": null
+    },
+    {
+      "name": "BrainDataLoader",
+      "header": "viz/brain/brain_data_loader.h",
+      "library": "viz",
+      "kind": "exported-class",
+      "exported": true,
+      "registered": true,
+      "registry_status": "documented",
+      "test": "test_viz_qt_headless",
+      "test_resolves": true,
+      "example": "ex_disp3d_scene",
+      "example_state": "built",
+      "including_examples": [
+        "ex_disp3d_scene",
+        "ex_read_fwd_disp_3D"
+      ],
+      "snippets": [
+        "ex_disp3d_scene/main.cpp#data_loader_usage"
+      ],
+      "api_page": "doc/website/docs/api/viz/brain-data-loader.mdx",
       "python_equiv": null,
       "example_eligible": true,
       "exempt_reason": null
@@ -13265,30 +13158,6 @@
       "exempt_reason": null
     },
     {
-      "name": "DataLoader",
-      "header": "viz/brain/dataloader.h",
-      "library": "viz",
-      "kind": "exported-class",
-      "exported": true,
-      "registered": true,
-      "registry_status": "documented",
-      "test": "test_viz_qt_headless",
-      "test_resolves": true,
-      "example": "ex_disp3d_scene",
-      "example_state": "built",
-      "including_examples": [
-        "ex_disp3d_scene",
-        "ex_read_fwd_disp_3D"
-      ],
-      "snippets": [
-        "ex_disp3d_scene/main.cpp#data_loader_usage"
-      ],
-      "api_page": "doc/website/docs/api/viz/data-loader.mdx",
-      "python_equiv": null,
-      "example_eligible": true,
-      "exempt_reason": null
-    },
-    {
       "name": "DipoleObject",
       "header": "viz/brain/dipoleobject.h",
       "library": "viz",
@@ -13366,8 +13235,8 @@
       "exempt_reason": null
     },
     {
-      "name": "Interpolation",
-      "header": "viz/brain/interpolation.h",
+      "name": "MeshInterpolation",
+      "header": "viz/brain/mesh_interpolation.h",
       "library": "viz",
       "kind": "exported-class",
       "exported": true,
@@ -13384,7 +13253,7 @@
       "snippets": [
         "ex_disp3d_scene/main.cpp#interpolation_usage"
       ],
-      "api_page": "doc/website/docs/api/viz/interpolation.mdx",
+      "api_page": "doc/website/docs/api/viz/mesh-interpolation.mdx",
       "python_equiv": null,
       "example_eligible": true,
       "exempt_reason": null
@@ -13491,178 +13360,7 @@
       "exempt_reason": null
     },
     {
-      "name": "PeriodicTask",
-      "header": "viz/brain/realtime/periodictask.h",
-      "library": "viz",
-      "kind": "exported-class",
-      "exported": true,
-      "registered": true,
-      "registry_status": "documented",
-      "test": "test_sensor_streaming",
-      "test_resolves": true,
-      "example": null,
-      "example_state": "none",
-      "including_examples": [],
-      "snippets": [],
-      "api_page": "doc/website/docs/api/viz/periodic-task.mdx",
-      "python_equiv": null,
-      "example_eligible": false,
-      "exempt_reason": "header prefix 'viz/brain/realtime/': Background worker owned by a real-time controller of the brain view; its behaviour is exercised through the controller and its tests."
-    },
-    {
-      "name": "RtSensorDataWorker",
-      "header": "viz/brain/realtime/rtsensordataworker.h",
-      "library": "viz",
-      "kind": "exported-class",
-      "exported": true,
-      "registered": true,
-      "registry_status": "documented",
-      "test": "test_sensor_streaming",
-      "test_resolves": true,
-      "example": null,
-      "example_state": "none",
-      "including_examples": [],
-      "snippets": [],
-      "api_page": "doc/website/docs/api/viz/rt-sensor-data-worker.mdx",
-      "python_equiv": null,
-      "example_eligible": false,
-      "exempt_reason": "header prefix 'viz/brain/realtime/': Background worker owned by a real-time controller of the brain view; its behaviour is exercised through the controller and its tests."
-    },
-    {
-      "name": "RtSensorInterpolationMatWorker",
-      "header": "viz/brain/realtime/rtsensorinterpolationmatworker.h",
-      "library": "viz",
-      "kind": "exported-class",
-      "exported": true,
-      "registered": true,
-      "registry_status": "documented",
-      "test": null,
-      "test_resolves": false,
-      "example": null,
-      "example_state": "none",
-      "including_examples": [],
-      "snippets": [],
-      "api_page": "doc/website/docs/api/viz/rt-sensor-interpolation-mat-worker.mdx",
-      "python_equiv": null,
-      "example_eligible": false,
-      "exempt_reason": "header prefix 'viz/brain/realtime/': Background worker owned by a real-time controller of the brain view; its behaviour is exercised through the controller and its tests."
-    },
-    {
-      "name": "RtSensorStream",
-      "header": "viz/brain/realtime/rtsensorstream.h",
-      "library": "viz",
-      "kind": "exported-class",
-      "exported": true,
-      "registered": true,
-      "registry_status": "documented",
-      "test": "test_sensor_streaming",
-      "test_resolves": true,
-      "example": null,
-      "example_state": "none",
-      "including_examples": [],
-      "snippets": [],
-      "api_page": "doc/website/docs/api/viz/rt-sensor-stream.mdx",
-      "python_equiv": null,
-      "example_eligible": false,
-      "exempt_reason": "header prefix 'viz/brain/realtime/': Background worker owned by a real-time controller of the brain view; its behaviour is exercised through the controller and its tests."
-    },
-    {
-      "name": "RtSourceDataWorker",
-      "header": "viz/brain/realtime/rtsourcedataworker.h",
-      "library": "viz",
-      "kind": "exported-class",
-      "exported": true,
-      "registered": true,
-      "registry_status": "documented",
-      "test": null,
-      "test_resolves": false,
-      "example": null,
-      "example_state": "none",
-      "including_examples": [],
-      "snippets": [],
-      "api_page": "doc/website/docs/api/viz/rt-source-data-worker.mdx",
-      "python_equiv": null,
-      "example_eligible": false,
-      "exempt_reason": "header prefix 'viz/brain/realtime/': Background worker owned by a real-time controller of the brain view; its behaviour is exercised through the controller and its tests."
-    },
-    {
-      "name": "RtSourceInterpolationMatWorker",
-      "header": "viz/brain/realtime/rtsourceinterpolationmatworker.h",
-      "library": "viz",
-      "kind": "exported-class",
-      "exported": true,
-      "registered": true,
-      "registry_status": "documented",
-      "test": null,
-      "test_resolves": false,
-      "example": null,
-      "example_state": "none",
-      "including_examples": [],
-      "snippets": [],
-      "api_page": "doc/website/docs/api/viz/rt-source-interpolation-mat-worker.mdx",
-      "python_equiv": null,
-      "example_eligible": false,
-      "exempt_reason": "header prefix 'viz/brain/realtime/': Background worker owned by a real-time controller of the brain view; its behaviour is exercised through the controller and its tests."
-    },
-    {
-      "name": "RtSourceStream",
-      "header": "viz/brain/realtime/rtsourcestream.h",
-      "library": "viz",
-      "kind": "exported-class",
-      "exported": true,
-      "registered": true,
-      "registry_status": "documented",
-      "test": "test_rt_source_streaming",
-      "test_resolves": true,
-      "example": null,
-      "example_state": "none",
-      "including_examples": [],
-      "snippets": [],
-      "api_page": "doc/website/docs/api/viz/rt-source-stream.mdx",
-      "python_equiv": null,
-      "example_eligible": false,
-      "exempt_reason": "header prefix 'viz/brain/realtime/': Background worker owned by a real-time controller of the brain view; its behaviour is exercised through the controller and its tests."
-    },
-    {
-      "name": "SensorStreamSession",
-      "header": "viz/brain/realtime/sensorstreamsession.h",
-      "library": "viz",
-      "kind": "exported-class",
-      "exported": true,
-      "registered": true,
-      "registry_status": "documented",
-      "test": "test_viz_qt_brainview",
-      "test_resolves": true,
-      "example": null,
-      "example_state": "none",
-      "including_examples": [],
-      "snippets": [],
-      "api_page": "doc/website/docs/api/viz/sensor-stream-session.mdx",
-      "python_equiv": null,
-      "example_eligible": false,
-      "exempt_reason": "header prefix 'viz/brain/realtime/': Background worker owned by a real-time controller of the brain view; its behaviour is exercised through the controller and its tests."
-    },
-    {
-      "name": "StcLoadingWorker",
-      "header": "viz/brain/realtime/stcloadingworker.h",
-      "library": "viz",
-      "kind": "exported-class",
-      "exported": true,
-      "registered": true,
-      "registry_status": "documented",
-      "test": "test_viz_qt_brainview",
-      "test_resolves": true,
-      "example": null,
-      "example_state": "none",
-      "including_examples": [],
-      "snippets": [],
-      "api_page": "doc/website/docs/api/viz/stc-loading-worker.mdx",
-      "python_equiv": null,
-      "example_eligible": false,
-      "exempt_reason": "header prefix 'viz/brain/realtime/': Background worker owned by a real-time controller of the brain view; its behaviour is exercised through the controller and its tests."
-    },
-    {
-      "name": "GpuStream",
+      "name": "GPUStream",
       "header": "viz/brain/rendertypes.h",
       "library": "viz",
       "kind": "header-only",
@@ -13849,6 +13547,177 @@
       "exempt_reason": "registry: Model of the brain view that loads .stc files on a thread and streams them; BrainView owns it through qt::SourceEstimateManager, exercised by test_viz_qt_brainview."
     },
     {
+      "name": "PeriodicTask",
+      "header": "viz/brain/streams/periodictask.h",
+      "library": "viz",
+      "kind": "exported-class",
+      "exported": true,
+      "registered": true,
+      "registry_status": "documented",
+      "test": "test_sensor_streaming",
+      "test_resolves": true,
+      "example": null,
+      "example_state": "none",
+      "including_examples": [],
+      "snippets": [],
+      "api_page": "doc/website/docs/api/viz/periodic-task.mdx",
+      "python_equiv": null,
+      "example_eligible": false,
+      "exempt_reason": "header prefix 'viz/brain/streams/': Background worker owned by a real-time controller of the brain view; its behaviour is exercised through the controller and its tests."
+    },
+    {
+      "name": "SensorDataWorker",
+      "header": "viz/brain/streams/sensor_data_worker.h",
+      "library": "viz",
+      "kind": "exported-class",
+      "exported": true,
+      "registered": true,
+      "registry_status": "documented",
+      "test": "test_sensor_streaming",
+      "test_resolves": true,
+      "example": null,
+      "example_state": "none",
+      "including_examples": [],
+      "snippets": [],
+      "api_page": "doc/website/docs/api/viz/sensor-data-worker.mdx",
+      "python_equiv": null,
+      "example_eligible": false,
+      "exempt_reason": "header prefix 'viz/brain/streams/': Background worker owned by a real-time controller of the brain view; its behaviour is exercised through the controller and its tests."
+    },
+    {
+      "name": "SensorInterpolationMatrixWorker",
+      "header": "viz/brain/streams/sensor_interpolation_matrix_worker.h",
+      "library": "viz",
+      "kind": "exported-class",
+      "exported": true,
+      "registered": true,
+      "registry_status": "documented",
+      "test": null,
+      "test_resolves": false,
+      "example": null,
+      "example_state": "none",
+      "including_examples": [],
+      "snippets": [],
+      "api_page": "doc/website/docs/api/viz/sensor-interpolation-matrix-worker.mdx",
+      "python_equiv": null,
+      "example_eligible": false,
+      "exempt_reason": "header prefix 'viz/brain/streams/': Background worker owned by a real-time controller of the brain view; its behaviour is exercised through the controller and its tests."
+    },
+    {
+      "name": "SensorStream",
+      "header": "viz/brain/streams/sensor_stream.h",
+      "library": "viz",
+      "kind": "exported-class",
+      "exported": true,
+      "registered": true,
+      "registry_status": "documented",
+      "test": "test_sensor_streaming",
+      "test_resolves": true,
+      "example": null,
+      "example_state": "none",
+      "including_examples": [],
+      "snippets": [],
+      "api_page": "doc/website/docs/api/viz/sensor-stream.mdx",
+      "python_equiv": null,
+      "example_eligible": false,
+      "exempt_reason": "header prefix 'viz/brain/streams/': Background worker owned by a real-time controller of the brain view; its behaviour is exercised through the controller and its tests."
+    },
+    {
+      "name": "SensorStreamSession",
+      "header": "viz/brain/streams/sensorstreamsession.h",
+      "library": "viz",
+      "kind": "exported-class",
+      "exported": true,
+      "registered": true,
+      "registry_status": "documented",
+      "test": "test_viz_qt_brainview",
+      "test_resolves": true,
+      "example": null,
+      "example_state": "none",
+      "including_examples": [],
+      "snippets": [],
+      "api_page": "doc/website/docs/api/viz/sensor-stream-session.mdx",
+      "python_equiv": null,
+      "example_eligible": false,
+      "exempt_reason": "header prefix 'viz/brain/streams/': Background worker owned by a real-time controller of the brain view; its behaviour is exercised through the controller and its tests."
+    },
+    {
+      "name": "SourceDataWorker",
+      "header": "viz/brain/streams/source_data_worker.h",
+      "library": "viz",
+      "kind": "exported-class",
+      "exported": true,
+      "registered": true,
+      "registry_status": "documented",
+      "test": null,
+      "test_resolves": false,
+      "example": null,
+      "example_state": "none",
+      "including_examples": [],
+      "snippets": [],
+      "api_page": "doc/website/docs/api/viz/source-data-worker.mdx",
+      "python_equiv": null,
+      "example_eligible": false,
+      "exempt_reason": "header prefix 'viz/brain/streams/': Background worker owned by a real-time controller of the brain view; its behaviour is exercised through the controller and its tests."
+    },
+    {
+      "name": "SourceInterpolationMatrixWorker",
+      "header": "viz/brain/streams/source_interpolation_matrix_worker.h",
+      "library": "viz",
+      "kind": "exported-class",
+      "exported": true,
+      "registered": true,
+      "registry_status": "documented",
+      "test": null,
+      "test_resolves": false,
+      "example": null,
+      "example_state": "none",
+      "including_examples": [],
+      "snippets": [],
+      "api_page": "doc/website/docs/api/viz/source-interpolation-matrix-worker.mdx",
+      "python_equiv": null,
+      "example_eligible": false,
+      "exempt_reason": "header prefix 'viz/brain/streams/': Background worker owned by a real-time controller of the brain view; its behaviour is exercised through the controller and its tests."
+    },
+    {
+      "name": "SourceStream",
+      "header": "viz/brain/streams/source_stream.h",
+      "library": "viz",
+      "kind": "exported-class",
+      "exported": true,
+      "registered": true,
+      "registry_status": "documented",
+      "test": "test_source_streaming",
+      "test_resolves": true,
+      "example": null,
+      "example_state": "none",
+      "including_examples": [],
+      "snippets": [],
+      "api_page": "doc/website/docs/api/viz/source-stream.mdx",
+      "python_equiv": null,
+      "example_eligible": false,
+      "exempt_reason": "header prefix 'viz/brain/streams/': Background worker owned by a real-time controller of the brain view; its behaviour is exercised through the controller and its tests."
+    },
+    {
+      "name": "STCLoadingWorker",
+      "header": "viz/brain/streams/stc_loading_worker.h",
+      "library": "viz",
+      "kind": "exported-class",
+      "exported": true,
+      "registered": true,
+      "registry_status": "documented",
+      "test": "test_viz_qt_brainview",
+      "test_resolves": true,
+      "example": null,
+      "example_state": "none",
+      "including_examples": [],
+      "snippets": [],
+      "api_page": "doc/website/docs/api/viz/stc-loading-worker.mdx",
+      "python_equiv": null,
+      "example_eligible": false,
+      "exempt_reason": "header prefix 'viz/brain/streams/': Background worker owned by a real-time controller of the brain view; its behaviour is exercised through the controller and its tests."
+    },
+    {
       "name": "SubView",
       "header": "viz/brain/viewstate.h",
       "library": "viz",
@@ -13972,6 +13841,7 @@
       "example": "ex_scene",
       "example_state": "built",
       "including_examples": [
+        "ex_disp_plots",
         "ex_fs"
       ],
       "snippets": [
@@ -14053,6 +13923,7 @@
         "ex_decoding",
         "ex_disp3d_scene",
         "ex_disp_3D",
+        "ex_disp_plots",
         "ex_dsp_artifacts",
         "ex_dsp_maxwell",
         "ex_fiff_api",
@@ -14062,6 +13933,7 @@
         "ex_find_evoked",
         "ex_fs",
         "ex_fwd_api",
+        "ex_histogram",
         "ex_ieeg",
         "ex_interpolation",
         "ex_inv_api",
@@ -15086,7 +14958,10 @@
       "test_resolves": true,
       "example": "ex_scene",
       "example_state": "built",
-      "including_examples": [],
+      "including_examples": [
+        "ex_disp_plots",
+        "ex_histogram"
+      ],
       "snippets": [
         "ex_scene/main.cpp#scene_usage"
       ],
@@ -15191,7 +15066,7 @@
       "exempt_reason": "registry: Outline value type set on Canvas; shown in the ex_scene snippet."
     },
     {
-      "name": "SvgOptions",
+      "name": "SVGOptions",
       "header": "viz/figures/svg_renderer.h",
       "library": "viz",
       "kind": "header-only",
@@ -15660,7 +15535,7 @@
       "exempt_reason": "registry: Plain uniform-block value type of the video decal shaders, written by the brain view per draw."
     },
     {
-      "name": "GpuStreamView",
+      "name": "GPUStreamView",
       "header": "viz/gpu/brain_frame.h",
       "library": "viz",
       "kind": "header-only",
@@ -15679,7 +15554,7 @@
       "exempt_reason": "registry: Value type pairing mesh bytes with their generation, passed to BrainFrameBuilder."
     },
     {
-      "name": "GpuBuffer",
+      "name": "GPUBuffer",
       "header": "viz/gpu/gpu_frame.h",
       "library": "viz",
       "kind": "header-only",
@@ -15695,10 +15570,10 @@
       "api_page": "doc/website/docs/api/viz/gpu-buffer.mdx",
       "python_equiv": null,
       "example_eligible": false,
-      "exempt_reason": "registry: Value type of buffer contents stored in GpuResources."
+      "exempt_reason": "registry: Value type of buffer contents stored in GPUResources."
     },
     {
-      "name": "GpuDraw",
+      "name": "GPUDraw",
       "header": "viz/gpu/gpu_frame.h",
       "library": "viz",
       "kind": "header-only",
@@ -15714,10 +15589,10 @@
       "api_page": "doc/website/docs/api/viz/gpu-draw.mdx",
       "python_equiv": null,
       "example_eligible": false,
-      "exempt_reason": "registry: Value type of one draw call inside a GpuPass."
+      "exempt_reason": "registry: Value type of one draw call inside a GPUPass."
     },
     {
-      "name": "GpuFrame",
+      "name": "GPUFrame",
       "header": "viz/gpu/gpu_frame.h",
       "library": "viz",
       "kind": "header-only",
@@ -15736,7 +15611,7 @@
       "exempt_reason": "registry: Value type of one frame's passes and draws, built by TraceFrameBuilder and executed by SoftwareRenderer or viz::qt::RhiFrameRenderer."
     },
     {
-      "name": "GpuFrameTarget",
+      "name": "GPUFrameTarget",
       "header": "viz/gpu/gpu_frame.h",
       "library": "viz",
       "kind": "header-only",
@@ -15755,7 +15630,7 @@
       "exempt_reason": "registry: Value type of the target size, pixel ratio and clip-space correction a backend hands to a frame producer."
     },
     {
-      "name": "GpuPass",
+      "name": "GPUPass",
       "header": "viz/gpu/gpu_frame.h",
       "library": "viz",
       "kind": "header-only",
@@ -15771,10 +15646,10 @@
       "api_page": "doc/website/docs/api/viz/gpu-pass.mdx",
       "python_equiv": null,
       "example_eligible": false,
-      "exempt_reason": "registry: Value type of a render pass inside a GpuFrame."
+      "exempt_reason": "registry: Value type of a render pass inside a GPUFrame."
     },
     {
-      "name": "GpuPipeline",
+      "name": "GPUPipeline",
       "header": "viz/gpu/gpu_frame.h",
       "library": "viz",
       "kind": "header-only",
@@ -15790,10 +15665,10 @@
       "api_page": "doc/website/docs/api/viz/gpu-pipeline.mdx",
       "python_equiv": null,
       "example_eligible": false,
-      "exempt_reason": "registry: Value type of a pipeline description stored in GpuResources."
+      "exempt_reason": "registry: Value type of a pipeline description stored in GPUResources."
     },
     {
-      "name": "GpuRect",
+      "name": "GPURect",
       "header": "viz/gpu/gpu_frame.h",
       "library": "viz",
       "kind": "header-only",
@@ -15809,10 +15684,10 @@
       "api_page": "doc/website/docs/api/viz/gpu-rect.mdx",
       "python_equiv": null,
       "example_eligible": false,
-      "exempt_reason": "registry: Value type of a viewport or scissor rectangle of a GpuDraw."
+      "exempt_reason": "registry: Value type of a viewport or scissor rectangle of a GPUDraw."
     },
     {
-      "name": "GpuResources",
+      "name": "GPUResources",
       "header": "viz/gpu/gpu_frame.h",
       "library": "viz",
       "kind": "exported-class",
@@ -15831,7 +15706,7 @@
       "exempt_reason": "registry: Store of buffers, textures and pipelines filled by frame producers such as TraceFrameBuilder; exercised by test_viz_gpu_frame."
     },
     {
-      "name": "GpuTexture",
+      "name": "GPUTexture",
       "header": "viz/gpu/gpu_frame.h",
       "library": "viz",
       "kind": "header-only",
@@ -15847,10 +15722,10 @@
       "api_page": "doc/website/docs/api/viz/gpu-texture.mdx",
       "python_equiv": null,
       "example_eligible": false,
-      "exempt_reason": "registry: Value type of texture contents stored in GpuResources."
+      "exempt_reason": "registry: Value type of texture contents stored in GPUResources."
     },
     {
-      "name": "GpuTextureBinding",
+      "name": "GPUTextureBinding",
       "header": "viz/gpu/gpu_frame.h",
       "library": "viz",
       "kind": "header-only",
@@ -15866,10 +15741,10 @@
       "api_page": "doc/website/docs/api/viz/gpu-texture-binding.mdx",
       "python_equiv": null,
       "example_eligible": false,
-      "exempt_reason": "registry: Value type binding a texture to a sampler of a GpuDraw."
+      "exempt_reason": "registry: Value type binding a texture to a sampler of a GPUDraw."
     },
     {
-      "name": "GpuUniformBlock",
+      "name": "GPUUniformBlock",
       "header": "viz/gpu/gpu_frame.h",
       "library": "viz",
       "kind": "header-only",
@@ -15885,10 +15760,10 @@
       "api_page": "doc/website/docs/api/viz/gpu-uniform-block.mdx",
       "python_equiv": null,
       "example_eligible": false,
-      "exempt_reason": "registry: Value type of the bytes of one uniform block of a GpuDraw."
+      "exempt_reason": "registry: Value type of the bytes of one uniform block of a GPUDraw."
     },
     {
-      "name": "GpuVertexAttribute",
+      "name": "GPUVertexAttribute",
       "header": "viz/gpu/gpu_frame.h",
       "library": "viz",
       "kind": "header-only",
@@ -15904,10 +15779,10 @@
       "api_page": "doc/website/docs/api/viz/gpu-vertex-attribute.mdx",
       "python_equiv": null,
       "example_eligible": false,
-      "exempt_reason": "registry: Value type of one vertex attribute of a GpuPipeline."
+      "exempt_reason": "registry: Value type of one vertex attribute of a GPUPipeline."
     },
     {
-      "name": "GpuVertexBinding",
+      "name": "GPUVertexBinding",
       "header": "viz/gpu/gpu_frame.h",
       "library": "viz",
       "kind": "header-only",
@@ -15923,7 +15798,7 @@
       "api_page": "doc/website/docs/api/viz/gpu-vertex-binding.mdx",
       "python_equiv": null,
       "example_eligible": false,
-      "exempt_reason": "registry: Value type of one vertex buffer layout of a GpuPipeline."
+      "exempt_reason": "registry: Value type of one vertex buffer layout of a GPUPipeline."
     },
     {
       "name": "SoftwareBindings",
@@ -16040,6 +15915,25 @@
       "exempt_reason": "registry: Plain uniform-block value type of the trace overlay shader, written by TraceFrameBuilder."
     },
     {
+      "name": "RawStreamBrowser",
+      "header": "viz/host/raw_stream_browser.h",
+      "library": "viz",
+      "kind": "exported-class",
+      "exported": true,
+      "registered": true,
+      "registry_status": "documented",
+      "test": "test_viz_raw_stream_browser",
+      "test_resolves": true,
+      "example": null,
+      "example_state": "none",
+      "including_examples": [],
+      "snippets": [],
+      "api_page": "doc/website/docs/api/viz/raw-stream-browser.mdx",
+      "python_equiv": null,
+      "example_eligible": false,
+      "exempt_reason": "registry: Real-time raw browser of mne_scan's display widget, hosted in qt::RenderSurfaceView; covered by test_viz_raw_stream_browser and test_viz_qt_viewers2."
+    },
+    {
       "name": "RenderSurface",
       "header": "viz/host/render_surface.h",
       "library": "viz",
@@ -16056,7 +15950,7 @@
       "api_page": "doc/website/docs/api/viz/render-surface.mdx",
       "python_equiv": null,
       "example_eligible": false,
-      "exempt_reason": "registry: Interface a backend implements to host a view; mne::viz::sdl::SdlHost implements it and ex_scene_sdl uses it."
+      "exempt_reason": "registry: Interface a backend implements to host a view; mne::viz::sdl::SDLHost implements it and ex_scene_sdl uses it."
     },
     {
       "name": "RenderSurfaceClient",
@@ -16095,25 +15989,6 @@
       "python_equiv": null,
       "example_eligible": false,
       "exempt_reason": "registry: Size value of RenderSurface; passed by every backend to RenderSurfaceClient::resize()."
-    },
-    {
-      "name": "RtRawBrowser",
-      "header": "viz/host/rt_raw_browser.h",
-      "library": "viz",
-      "kind": "exported-class",
-      "exported": true,
-      "registered": true,
-      "registry_status": "documented",
-      "test": "test_viz_rt_sweep",
-      "test_resolves": true,
-      "example": null,
-      "example_state": "none",
-      "including_examples": [],
-      "snippets": [],
-      "api_page": "doc/website/docs/api/viz/rt-raw-browser.mdx",
-      "python_equiv": null,
-      "example_eligible": false,
-      "exempt_reason": "registry: Real-time raw browser of mne_scan's display widget, hosted in qt::SurfaceView; covered by test_viz_rt_sweep and test_viz_qt_viewers2."
     },
     {
       "name": "MemorySettingsStore",
@@ -16213,7 +16088,7 @@
       "exempt_reason": null
     },
     {
-      "name": "BidsTree",
+      "name": "BIDSTree",
       "header": "viz/models/bids_tree.h",
       "library": "viz",
       "kind": "exported-class",
@@ -16229,7 +16104,7 @@
       "api_page": "doc/website/docs/api/viz/bids-tree.mdx",
       "python_equiv": null,
       "example_eligible": false,
-      "exempt_reason": "registry: View model of the BIDS browser; mirrored by viz::qt::BidsViewModel and exercised by test_viz_viewmodels, it has no standalone use without a view."
+      "exempt_reason": "registry: View model of the BIDS browser; mirrored by viz::qt::BIDSViewModel and exercised by test_viz_viewmodels, it has no standalone use without a view."
     },
     {
       "name": "ChannelTable",
@@ -16288,7 +16163,7 @@
       "api_page": "doc/website/docs/api/viz/item-tree.mdx",
       "python_equiv": null,
       "example_eligible": false,
-      "exempt_reason": "registry: Tree model of panels such as BidsPanel, shown by ItemTreeView and FormView; covered by test_viz_form_view."
+      "exempt_reason": "registry: Tree model of panels such as BIDSPanel, shown by ItemTreeView and FormView; covered by test_viz_form_view."
     },
     {
       "name": "SpectrumTable",
@@ -16317,7 +16192,7 @@
       "exported": true,
       "registered": true,
       "registry_status": "documented",
-      "test": "test_viz_rt_sweep",
+      "test": "test_viz_raw_stream_browser",
       "test_resolves": true,
       "example": null,
       "example_state": "none",
@@ -16326,7 +16201,7 @@
       "api_page": "doc/website/docs/api/viz/sweep-trace-source.mdx",
       "python_equiv": null,
       "example_eligible": false,
-      "exempt_reason": "registry: Live-stream source of RtRawBrowser for mne_scan's real-time raw display; covered by test_viz_rt_sweep."
+      "exempt_reason": "registry: Live-stream source of RawStreamBrowser for mne_scan's real-time raw display; covered by test_viz_raw_stream_browser."
     },
     {
       "name": "ApplyToPanel",
@@ -16453,7 +16328,7 @@
       "exempt_reason": "registry: Tool panel of an MNE Scan and MNE Analyze plugin, shown by the backends' panel hosts; works like CompensatorPanel, whose example shows the pattern."
     },
     {
-      "name": "BidsPanel",
+      "name": "BIDSPanel",
       "header": "viz/panels/bids_panel.h",
       "library": "viz",
       "kind": "exported-class",
@@ -16739,7 +16614,7 @@
       "exempt_reason": "registry: Tool panel of the MNE Scan forward plugin, shown by the backends' panel hosts; works like CompensatorPanel, whose example shows the pattern."
     },
     {
-      "name": "HpiPanel",
+      "name": "HPIPanel",
       "header": "viz/panels/hpi_panel.h",
       "library": "viz",
       "kind": "exported-class",
@@ -16918,7 +16793,7 @@
       "exempt_reason": null
     },
     {
-      "name": "SpharaPanel",
+      "name": "SPHARAPanel",
       "header": "viz/panels/sphara_panel.h",
       "library": "viz",
       "kind": "exported-class",

@@ -1,30 +1,30 @@
 ---
 id: fiff-id
-title: "mne::FiffId"
-sidebar_label: FiffId
+title: "mne::FIFFId"
+sidebar_label: FIFFId
 sidebar_position: 24
 ---
 
-# FiffId
+# FIFFId
 
 **Namespace:** `mne` &nbsp;·&nbsp; **Library:** IO Library &nbsp;·&nbsp; **Source:** [`io/fiff/fiff_id.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/io/fiff/fiff_id.h)
 
 `#include <mne/io/fiff_id.h>`
 
 ```cpp
-class mne::FiffId
+class mne::FIFFId
 ```
 
 128-bit FIFF identifier: hardware machine ID plus creation time, stamped on every file and block.
 
-On-disk layout is a 20-byte record (version + 2x4-byte machine ID + 8-byte [`FiffTime`](/docs/api/io/fiff-time)). The `machid` is filled from the host MAC address by ``FiffStream::write_id`` when generating new identifiers, matching the Neuromag acquisition stack so file lineage stays reconstructible.
+On-disk layout is a 20-byte record (version + 2x4-byte machine ID + 8-byte [`FIFFTime`](/docs/api/io/fiff-time)). The `machid` is filled from the host MAC address by ``FIFFStream::write_id`` when generating new identifiers, matching the Neuromag acquisition stack so file lineage stays reconstructible.
 
 ```cpp title="src/examples/ex_fiff_api/main.cpp"
-FiffStream stream(QString(dir + "/sample_audvis-ave.fif").toStdU16String());
+FIFFStream stream(QString(dir + "/sample_audvis-ave.fif").toStdU16String());
 const bool opened = stream.open();
-const std::vector<std::shared_ptr<FiffDirNode>> measNodes = stream.dirtree()->dir_tree_find(FIFFB_MEAS_INFO);
-const std::optional<FiffTag> nchan = measNodes.front()->find_tag(stream, FIFF_NCHAN); // raw tag access
-const FiffId fileId = stream.id();
+const std::vector<std::shared_ptr<FIFFDirNode>> measNodes = stream.dirtree()->dir_tree_find(FIFFB_MEAS_INFO);
+const std::optional<FIFFTag> nchan = measNodes.front()->find_tag(stream, FIFF_NCHAN); // raw tag access
+const FIFFId fileId = stream.id();
 stream.close();
 ```
 
@@ -32,24 +32,24 @@ stream.close();
 
 ## Public Methods
 
-### FiffId()
+### FIFFId()
 
 Default Constructor.
 
 ---
 
-### FiffId(p_FiffId)
+### FIFFId(p_FiffId)
 
 Copy constructor.
 
 **Parameters:**
 
-- **p_FiffId** : *const FiffId &*
+- **p_FiffId** : *const FIFFId &*
   Universially unique identifier which should be copied.
 
 ---
 
-### FiffId(id)
+### FIFFId(id)
 
 Constructs the FIFF ID of the identifier of a measurement or file in the measurement info.
 
@@ -76,16 +76,16 @@ Every member has value semantics, so the compiler-generated member-wise assignme
 
 **Parameters:**
 
-- **other** : *const [FiffId](/docs/api/io/fiff-id) &*
+- **other** : *const [FIFFId](/docs/api/io/fiff-id) &*
   Object to assign from.
 
 **Returns:**
 
-- *[FiffId](/docs/api/io/fiff-id) &* — reference to this object.
+- *[FIFFId](/docs/api/io/fiff-id) &* — reference to this object.
 
 ---
 
-### ~FiffId()
+### ~FIFFId()
 
 Destroys the universially unique identifier.
 
@@ -143,7 +143,7 @@ Constructs a (hopefully) unique file id.
 
 **Returns:**
 
-- *[FiffId](/docs/api/io/fiff-id)* — A new unique [`FiffId`](/docs/api/io/fiff-id).
+- *[FIFFId](/docs/api/io/fiff-id)* — A new unique [`FIFFId`](/docs/api/io/fiff-id).
 
 ---
 
@@ -164,11 +164,11 @@ Returns the machine ID consisting of a two integer number.
 
 ### getDefault()
 
-Returns a default [`FiffId`](/docs/api/io/fiff-id) object to be used as a mutable placeholder for a default instance of the class.
+Returns a default [`FIFFId`](/docs/api/io/fiff-id) object to be used as a mutable placeholder for a default instance of the class.
 
 **Returns:**
 
-- *[FiffId](/docs/api/io/fiff-id) &* — Reference to the default [`FiffId`](/docs/api/io/fiff-id) instance.
+- *[FIFFId](/docs/api/io/fiff-id) &* — Reference to the default [`FIFFId`](/docs/api/io/fiff-id) instance.
 
 ---
 
@@ -197,12 +197,12 @@ FIFF library: measurement info, channels, digitizer, transforms, projectors, cov
 
 ````cpp title="src/examples/ex_fiff_api/main.cpp, line 351"
 const bool opened = stream.open();
-const std::vector<std::shared_ptr<FiffDirNode>> measNodes = stream.dirtree()->dir_tree_find(FIFFB_MEAS_INFO);
-const std::optional<FiffTag> nchan = measNodes.front()->find_tag(stream, FIFF_NCHAN); // raw tag access
-const FiffId fileId = stream.id();
+const std::vector<std::shared_ptr<FIFFDirNode>> measNodes = stream.dirtree()->dir_tree_find(FIFFB_MEAS_INFO);
+const std::optional<FIFFTag> nchan = measNodes.front()->find_tag(stream, FIFF_NCHAN); // raw tag access
+const FIFFId fileId = stream.id();
 stream.close();
 ok &= expect(opened && measNodes.size() == 1 && nchan && *nchan->to_int() == 376 && !fileId.empty() && fileId.version > 0,
-             "FiffStream/FiffDirNode/FiffTag/FiffId: the FIFF_NCHAN tag of the measurement block reads 376");
+             "FIFFStream/FIFFDirNode/FIFFTag/FIFFId: the FIFF_NCHAN tag of the measurement block reads 376");
 ````
 
 ## Authors of this file

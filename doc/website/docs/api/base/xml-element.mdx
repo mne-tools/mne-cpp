@@ -1,18 +1,18 @@
 ---
 id: xml-element
-title: "mne::XmlElement"
-sidebar_label: XmlElement
+title: "mne::XMLElement"
+sidebar_label: XMLElement
 sidebar_position: 89
 ---
 
-# XmlElement
+# XMLElement
 
 **Namespace:** `mne` &nbsp;·&nbsp; **Library:** Base Library &nbsp;·&nbsp; **Source:** [`base/xml.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/base/xml.h)
 
 `#include <mne/base/xml.h>`
 
 ```cpp
-struct mne::XmlElement
+struct mne::XMLElement
 ```
 
 One element of an XML document with its attributes, text and child elements.
@@ -20,10 +20,10 @@ One element of an XML document with its attributes, text and child elements.
 ```cpp title="src/examples/ex_base/main.cpp"
 // Qt:   QXmlStreamReader xml(&file);
 //       while (!xml.atEnd()) if (xml.readNext() == QXmlStreamReader::StartElement && xml.name() == u"sensor") ...
-const Expected<XmlElement> layout = parse_xml(R"(<sensors><sensor id="1"><name>Fp1</name><x>-27.5</x></sensor></sensors>)");
+const Expected<XMLElement> layout = parse_xml(R"(<sensors><sensor id="1"><name>Fp1</name><x>-27.5</x></sensor></sensors>)");
 std::string firstSensor;
 if (layout) {
-    for (const XmlElement& sensor : layout->children) // XmlElement::child() finds the first one by local name
+    for (const XMLElement& sensor : layout->children) // XMLElement::child() finds the first one by local name
         if (sensor.local_name() == "sensor" && sensor.child("name"))
             firstSensor = firstSensor.empty() ? sensor.child("name")->text : firstSensor;
 } else {
@@ -65,7 +65,7 @@ if (layout) {
 
 **Returns:**
 
-- *const [XmlElement](/docs/api/base/xml-element) ** — The first child element with that local name, nullptr if there is none.
+- *const [XMLElement](/docs/api/base/xml-element) ** — The first child element with that local name, nullptr if there is none.
 
 ---
 
@@ -84,10 +84,10 @@ Base library: logging, byte streams, string and path helpers, JSON, CBOR, SHA-25
 ````cpp title="src/examples/ex_base/main.cpp, line 289"
 // Qt:   QXmlStreamReader xml(&file);
 //       while (!xml.atEnd()) if (xml.readNext() == QXmlStreamReader::StartElement && xml.name() == u"sensor") ...
-const Expected<XmlElement> layout = parse_xml(R"(<sensors><sensor id="1"><name>Fp1</name><x>-27.5</x></sensor></sensors>)");
+const Expected<XMLElement> layout = parse_xml(R"(<sensors><sensor id="1"><name>Fp1</name><x>-27.5</x></sensor></sensors>)");
 std::string firstSensor;
 if (layout) {
-    for (const XmlElement& sensor : layout->children) // XmlElement::child() finds the first one by local name
+    for (const XMLElement& sensor : layout->children) // XMLElement::child() finds the first one by local name
         if (sensor.local_name() == "sensor" && sensor.child("name"))
             firstSensor = firstSensor.empty() ? sensor.child("name")->text : firstSensor;
 } else {

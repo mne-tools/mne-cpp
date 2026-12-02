@@ -1,28 +1,28 @@
 ---
 id: json-handler
-title: "mne::JsonHandler"
-sidebar_label: JsonHandler
+title: "mne::JSONHandler"
+sidebar_label: JSONHandler
 sidebar_position: 81
 ---
 
-# JsonHandler
+# JSONHandler
 
 **Namespace:** `mne` &nbsp;·&nbsp; **Library:** Base Library &nbsp;·&nbsp; **Source:** [`base/json_stream_parser.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/base/json_stream_parser.h)
 
 `#include <mne/base/json_stream_parser.h>`
 
 ```cpp
-class mne::JsonHandler
+class mne::JSONHandler
 ```
 
-Receives the tokens of a JSON stream from [`JsonStreamParser`](/docs/api/base/json-stream-parser), in document order, without a DOM.
+Receives the tokens of a JSON stream from [`JSONStreamParser`](/docs/api/base/json-stream-parser), in document order, without a DOM.
 
-Override the callbacks of interest; the others do nothing. Strings and keys are views that are valid only during the call: they point into the chunk passed to `JsonStreamParser::feed()` when the token was complete and unescaped in it, and into a reused buffer otherwise, so no callback allocates. Callbacks must not call feed(), finish() or reset() of the parser that calls them.
+Override the callbacks of interest; the others do nothing. Strings and keys are views that are valid only during the call: they point into the chunk passed to `JSONStreamParser::feed()` when the token was complete and unescaped in it, and into a reused buffer otherwise, so no callback allocates. Callbacks must not call feed(), finish() or reset() of the parser that calls them.
 
 ```cpp title="src/examples/ex_base/main.cpp"
-JsonStreamParser stream; // NDJSON from a socket, split anywhere
+JSONStreamParser stream; // NDJSON from a socket, split anywhere
 std::vector<double> latencies;
-stream.set_document_callback([&](JsonDocument&& event) { latencies.push_back(event["latency"].to_double()); });
+stream.set_document_callback([&](JSONDocument&& event) { latencies.push_back(event["latency"].to_double()); });
 for (const std::string_view packet : {"{\"latency\":1.5}\n{\"lat", "ency\":2", ".25}\n{\"latency\":3}"}) {
     if (!stream.feed(packet)) { // malformed input: report and resynchronize
         Log::warning("bad JSON at byte {}: {}", stream.error().offset, stream.error().error_string());
@@ -35,7 +35,7 @@ for (const std::string_view packet : {"{\"latency\":1.5}\n{\"lat", "ency\":2", "
 
 ## Public Methods
 
-### ~JsonHandler()
+### ~JSONHandler()
 
 ---
 

@@ -1,21 +1,21 @@
 ---
-id: rt-sensor-interpolation-mat-worker
-title: "mne::viz::RtSensorInterpolationMatWorker"
-sidebar_label: RtSensorInterpolationMatWorker
+id: sensor-interpolation-matrix-worker
+title: "mne::viz::SensorInterpolationMatrixWorker"
+sidebar_label: SensorInterpolationMatrixWorker
 sidebar_position: 130
 ---
 
-# RtSensorInterpolationMatWorker
+# SensorInterpolationMatrixWorker
 
-**Namespace:** `mne::viz` &nbsp;·&nbsp; **Library:** Visualization Library &nbsp;·&nbsp; **Source:** [`viz/brain/realtime/rtsensorinterpolationmatworker.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/viz/brain/realtime/rtsensorinterpolationmatworker.h)
+**Namespace:** `mne::viz` &nbsp;·&nbsp; **Library:** Visualization Library &nbsp;·&nbsp; **Source:** [`viz/brain/streams/sensor_interpolation_matrix_worker.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/viz/brain/streams/sensor_interpolation_matrix_worker.h)
 
-`#include <mne/viz/rtsensorinterpolationmatworker.h>`
+`#include <mne/viz/sensor_interpolation_matrix_worker.h>`
 
 ```cpp
-class mne::viz::RtSensorInterpolationMatWorker
+class mne::viz::SensorInterpolationMatrixWorker
 ```
 
-[`RtSensorInterpolationMatWorker`](/docs/api/viz/rt-sensor-interpolation-mat-worker) computes dense sensor-to-surface field-mapping matrices in a background thread.
+[`SensorInterpolationMatrixWorker`](/docs/api/viz/sensor-interpolation-matrix-worker) computes dense sensor-to-surface field-mapping matrices in a background thread.
 
 This worker encapsulates the expensive `mne::FieldMap::computeMegMapping()` and computeEegMapping() calls that were previously performed synchronously on the main thread inside [BrainView](/docs/api/viz-qt/brain-view)::buildSensorFieldMapping().
 
@@ -29,7 +29,7 @@ Background worker for computing sensor field mapping matrices.
 
 ## Public Methods
 
-### RtSensorInterpolationMatWorker()
+### SensorInterpolationMatrixWorker()
 
 Constructor.
 

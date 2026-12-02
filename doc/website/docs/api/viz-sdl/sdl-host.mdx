@@ -1,24 +1,24 @@
 ---
 id: sdl-host
-title: "mne::viz::sdl::SdlHost"
-sidebar_label: SdlHost
+title: "mne::viz::sdl::SDLHost"
+sidebar_label: SDLHost
 sidebar_position: 1
 ---
 
-# SdlHost
+# SDLHost
 
 **Namespace:** `mne::viz::sdl` &nbsp;·&nbsp; **Library:** Visualization: SDL Backend &nbsp;·&nbsp; **Source:** [`viz/backends/sdl/sdl_host.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/viz/backends/sdl/sdl_host.h)
 
 `#include <mne/viz/backends/sdl/sdl_host.h>`
 
 ```cpp
-class mne::viz::sdl::SdlHost
+class mne::viz::sdl::SDLHost
 ```
 
 An SDL3 window that hosts a SurfaceClient.
 
 ```cpp title="src/examples/ex_scene_sdl/main.cpp"
-sdl::SdlHost host(options);
+sdl::SDLHost host(options);
 if (!host.is_open()) {
     std::fprintf(stderr, "Cannot open the window: %s\n", host.error().c_str());
     return 1;
@@ -31,7 +31,7 @@ const FontTextMetrics metrics(options.fonts);
 
 ```mermaid
 classDiagram
-    RenderSurface <|-- SdlHost
+    RenderSurface <|-- SDLHost
     click RenderSurface href "../../viz/render-surface/"
 ```
 
@@ -39,7 +39,7 @@ classDiagram
 
 ## Public Methods
 
-### SdlHost(options)
+### SDLHost(options)
 
 Initialises SDL's video subsystem and opens the window.
 
@@ -52,13 +52,13 @@ Check `is_open()` afterwards.
 
 ---
 
-### ~SdlHost()
+### ~SDLHost()
 
 Closes the window and shuts SDL down.
 
 ---
 
-### SdlHost()
+### SDLHost()
 
 ---
 

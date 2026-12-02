@@ -1,18 +1,18 @@
 ---
 id: json-array
-title: "mne::JsonArray"
-sidebar_label: JsonArray
+title: "mne::JSONArray"
+sidebar_label: JSONArray
 sidebar_position: 78
 ---
 
-# JsonArray
+# JSONArray
 
 **Namespace:** `mne` &nbsp;·&nbsp; **Library:** Base Library &nbsp;·&nbsp; **Source:** [`base/json.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/base/json.h)
 
 `#include <mne/base/json.h>`
 
 ```cpp
-class mne::JsonArray
+class mne::JSONArray
 ```
 
 An ordered list of JSON values, like QJsonArray.
@@ -25,28 +25,28 @@ Indexing out of range is safe: the const accessors return an undefined value, an
 //       int rate = cfg.value("sfreq").toInt(1000);
 //       cfg["channels"] = QJsonArray{"MEG 0113", "EEG 001"};
 //       QByteArray out = QJsonDocument(cfg).toJson(QJsonDocument::Compact);
-JsonParseError parseError;
-JsonObject cfg = JsonDocument::from_json(R"({"sfreq": 600, "device": "neuromag"})", &parseError).object();
+JSONParseError parseError;
+JSONObject cfg = JSONDocument::from_json(R"({"sfreq": 600, "device": "neuromag"})", &parseError).object();
 const int rate = cfg.value("sfreq").to_int(1000);       // safe fallback on a missing key or wrong type
 const bool hasGain = !cfg.value("gain").is_undefined(); // missing keys are undefined; non-const [] inserts, as in Qt
-cfg["channels"] = JsonArray{"MEG 0113", "EEG 001"};
-const std::string out = JsonDocument(cfg).to_json(JsonDocument::Compact); // keys sorted, like Qt
+cfg["channels"] = JSONArray{"MEG 0113", "EEG 001"};
+const std::string out = JSONDocument(cfg).to_json(JSONDocument::Compact); // keys sorted, like Qt
 ```
 
 ---
 
 ## Public Methods
 
-### JsonArray()
+### JSONArray()
 
 ---
 
-### JsonArray(values)
+### JSONArray(values)
 
 **Parameters:**
 
-- **values** : *std::initializer_list&lt; [JsonValue](/docs/api/base/json-value) &gt;*
-  The elements, e.g. [`JsonArray`](/docs/api/base/json-array)\{1, 2.5, "three"\}.
+- **values** : *std::initializer_list&lt; [JSONValue](/docs/api/base/json-value) &gt;*
+  The elements, e.g. [`JSONArray`](/docs/api/base/json-array)\{1, 2.5, "three"\}.
 
 ---
 
@@ -91,7 +91,7 @@ const std::string out = JsonDocument(cfg).to_json(JsonDocument::Compact); // key
 
 **Returns:**
 
-- *const [JsonValue](/docs/api/base/json-value) &* — The element at `i`, or an undefined value if `i` is out of range.
+- *const [JSONValue](/docs/api/base/json-value) &* — The element at `i`, or an undefined value if `i` is out of range.
 
 ---
 
@@ -104,7 +104,7 @@ const std::string out = JsonDocument(cfg).to_json(JsonDocument::Compact); // key
 
 **Returns:**
 
-- *const [JsonValue](/docs/api/base/json-value) &* — The element at `i`, or an undefined value if `i` is out of range.
+- *const [JSONValue](/docs/api/base/json-value) &* — The element at `i`, or an undefined value if `i` is out of range.
 
 ---
 
@@ -117,7 +117,7 @@ const std::string out = JsonDocument(cfg).to_json(JsonDocument::Compact); // key
 
 **Returns:**
 
-- *[JsonValue](/docs/api/base/json-value) &* — The element at `i` to be changed in place; out of range, a scratch value whose changes are dropped.
+- *[JSONValue](/docs/api/base/json-value) &* — The element at `i` to be changed in place; out of range, a scratch value whose changes are dropped.
 
 ---
 
@@ -125,7 +125,7 @@ const std::string out = JsonDocument(cfg).to_json(JsonDocument::Compact); // key
 
 **Returns:**
 
-- *const [JsonValue](/docs/api/base/json-value) &* — The first element, or an undefined value if the array is empty.
+- *const [JSONValue](/docs/api/base/json-value) &* — The first element, or an undefined value if the array is empty.
 
 ---
 
@@ -133,7 +133,7 @@ const std::string out = JsonDocument(cfg).to_json(JsonDocument::Compact); // key
 
 **Returns:**
 
-- *const [JsonValue](/docs/api/base/json-value) &* — The last element, or an undefined value if the array is empty.
+- *const [JSONValue](/docs/api/base/json-value) &* — The last element, or an undefined value if the array is empty.
 
 ---
 
@@ -141,7 +141,7 @@ const std::string out = JsonDocument(cfg).to_json(JsonDocument::Compact); // key
 
 **Parameters:**
 
-- **value** : *[JsonValue](/docs/api/base/json-value)*
+- **value** : *[JSONValue](/docs/api/base/json-value)*
   Element added at the end.
 
 ---
@@ -150,7 +150,7 @@ const std::string out = JsonDocument(cfg).to_json(JsonDocument::Compact); // key
 
 **Parameters:**
 
-- **value** : *[JsonValue](/docs/api/base/json-value)*
+- **value** : *[JSONValue](/docs/api/base/json-value)*
   Element added at the end, for generic code.
 
 ---
@@ -159,7 +159,7 @@ const std::string out = JsonDocument(cfg).to_json(JsonDocument::Compact); // key
 
 **Parameters:**
 
-- **value** : *[JsonValue](/docs/api/base/json-value)*
+- **value** : *[JSONValue](/docs/api/base/json-value)*
   Element added at the front.
 
 ---
@@ -171,7 +171,7 @@ const std::string out = JsonDocument(cfg).to_json(JsonDocument::Compact); // key
 - **i** : *std::size_t*
   Index the new element gets; clamped to `size()`.
 
-- **value** : *[JsonValue](/docs/api/base/json-value)*
+- **value** : *[JSONValue](/docs/api/base/json-value)*
   The new element.
 
 ---
@@ -183,7 +183,7 @@ const std::string out = JsonDocument(cfg).to_json(JsonDocument::Compact); // key
 - **i** : *std::size_t*
   Index of the element to replace; nothing happens if it is out of range.
 
-- **value** : *[JsonValue](/docs/api/base/json-value)*
+- **value** : *[JSONValue](/docs/api/base/json-value)*
   The new element.
 
 ---
@@ -218,7 +218,7 @@ Removes the last element, if any.
 
 **Returns:**
 
-- *[JsonValue](/docs/api/base/json-value)* — The removed element, or an undefined value if `i` is out of range.
+- *[JSONValue](/docs/api/base/json-value)* — The removed element, or an undefined value if `i` is out of range.
 
 ---
 
@@ -226,7 +226,7 @@ Removes the last element, if any.
 
 **Parameters:**
 
-- **value** : *const [JsonValue](/docs/api/base/json-value) &*
+- **value** : *const [JSONValue](/docs/api/base/json-value) &*
   A value.
 
 **Returns:**
@@ -254,12 +254,12 @@ Removes all elements.
 
 **Parameters:**
 
-- **value** : *[JsonValue](/docs/api/base/json-value)*
+- **value** : *[JSONValue](/docs/api/base/json-value)*
   Element added at the end.
 
 **Returns:**
 
-- *JsonArray &* — This array.
+- *JSONArray &* — This array.
 
 ---
 
@@ -267,12 +267,12 @@ Removes all elements.
 
 **Parameters:**
 
-- **value** : *[JsonValue](/docs/api/base/json-value)*
+- **value** : *[JSONValue](/docs/api/base/json-value)*
   Element added at the end.
 
 **Returns:**
 
-- *JsonArray &* — This array.
+- *JSONArray &* — This array.
 
 ---
 
@@ -304,7 +304,7 @@ Removes all elements.
 
 **Parameters:**
 
-- **other** : *const JsonArray &*
+- **other** : *const JSONArray &*
   Another array.
 
 **Returns:**
@@ -332,7 +332,7 @@ Removes all elements.
 
 **Returns:**
 
-- *JsonArray* — An array of those strings, like QJsonArray::fromStringList().
+- *JSONArray* — An array of those strings, like QJsonArray::fromStringList().
 
 ---
 
@@ -349,13 +349,13 @@ Removes all elements.
 Base library: logging, byte streams, string and path helpers, JSON, CBOR, SHA-256, processes, the thread pool and the circular buffer.
 
 ````cpp title="src/examples/ex_base/main.cpp, line 279"
-JsonObject cfg = JsonDocument::from_json(R"({"sfreq": 600, "device": "neuromag"})", &parseError).object();
+JSONObject cfg = JSONDocument::from_json(R"({"sfreq": 600, "device": "neuromag"})", &parseError).object();
 const int rate = cfg.value("sfreq").to_int(1000);       // safe fallback on a missing key or wrong type
 const bool hasGain = !cfg.value("gain").is_undefined(); // missing keys are undefined; non-const [] inserts, as in Qt
-cfg["channels"] = JsonArray{"MEG 0113", "EEG 001"};
-const std::string out = JsonDocument(cfg).to_json(JsonDocument::Compact); // keys sorted, like Qt
-ok &= expect(parseError.error == JsonParseError::NoError && rate == 600 && !hasGain && out == R"({"channels":["MEG 0113","EEG 001"],"device":"neuromag","sfreq":600})",
-             "JsonDocument parsed, edited and wrote the configuration");
+cfg["channels"] = JSONArray{"MEG 0113", "EEG 001"};
+const std::string out = JSONDocument(cfg).to_json(JSONDocument::Compact); // keys sorted, like Qt
+ok &= expect(parseError.error == JSONParseError::NoError && rate == 600 && !hasGain && out == R"({"channels":["MEG 0113","EEG 001"],"device":"neuromag","sfreq":600})",
+             "JSONDocument parsed, edited and wrote the configuration");
 ````
 
 ## Authors of this file

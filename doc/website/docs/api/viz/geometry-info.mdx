@@ -65,7 +65,7 @@ scdc Calculates surface constrained distances on a mesh.
 
 scdcInterpolationMat Computes geodesic distances (SCDC) and builds the sparse interpolation matrix in a single pass, without allocating a dense nVertices x nSources distance table.
 
-Produces identical results to `scdc()` + `Interpolation::createInterpolationMat()` but uses dramatically less memory (sparse representation only stores entries within cancelDist).
+Produces identical results to `scdc()` + `MeshInterpolation::createInterpolationMat()` but uses dramatically less memory (sparse representation only stores entries within cancelDist).
 
 **Parameters:**
 
@@ -79,7 +79,7 @@ Produces identical results to `scdc()` + `Interpolation::createInterpolationMat(
   Source vertex indices.
 
 - **interpolationFunction** : *double(*)(double)*
-  Weight function (e.g. `Interpolation::cubic`).
+  Weight function (e.g. `MeshInterpolation::cubic`).
 
 - **dCancelDist** : *double*
   Maximum geodesic distance for interpolation.

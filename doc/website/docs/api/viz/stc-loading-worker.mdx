@@ -1,21 +1,21 @@
 ---
 id: stc-loading-worker
-title: "mne::viz::StcLoadingWorker"
-sidebar_label: StcLoadingWorker
+title: "mne::viz::STCLoadingWorker"
+sidebar_label: STCLoadingWorker
 sidebar_position: 133
 ---
 
-# StcLoadingWorker
+# STCLoadingWorker
 
-**Namespace:** `mne::viz` &nbsp;·&nbsp; **Library:** Visualization Library &nbsp;·&nbsp; **Source:** [`viz/brain/realtime/stcloadingworker.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/viz/brain/realtime/stcloadingworker.h)
+**Namespace:** `mne::viz` &nbsp;·&nbsp; **Library:** Visualization Library &nbsp;·&nbsp; **Source:** [`viz/brain/streams/stc_loading_worker.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/viz/brain/streams/stc_loading_worker.h)
 
-`#include <mne/viz/stcloadingworker.h>`
+`#include <mne/viz/stc_loading_worker.h>`
 
 ```cpp
-class mne::viz::StcLoadingWorker
+class mne::viz::STCLoadingWorker
 ```
 
-[`StcLoadingWorker`](/docs/api/viz/stc-loading-worker) performs source estimate loading and interpolation matrix computation in a background thread to avoid blocking the UI.
+[`STCLoadingWorker`](/docs/api/viz/stc-loading-worker) performs source estimate loading and interpolation matrix computation in a background thread to avoid blocking the UI.
 
 Background worker that loads source estimate (STC) files and emits loaded data for visualization.
 
@@ -23,7 +23,7 @@ Background worker that loads source estimate (STC) files and emits loaded data f
 
 ## Public Methods
 
-### StcLoadingWorker(lhPath, rhPath, lhSurface, rhSurface, cancelDist)
+### STCLoadingWorker(lhPath, rhPath, lhSurface, rhSurface, cancelDist)
 
 Constructor.
 
@@ -46,7 +46,7 @@ Constructor.
 
 ---
 
-### ~StcLoadingWorker()
+### ~STCLoadingWorker()
 
 Destructor.
 

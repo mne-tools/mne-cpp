@@ -1,18 +1,18 @@
 ---
 id: hpi-panel
-title: "mne::viz::HpiPanel"
-sidebar_label: HpiPanel
+title: "mne::viz::HPIPanel"
+sidebar_label: HPIPanel
 sidebar_position: 186
 ---
 
-# HpiPanel
+# HPIPanel
 
 **Namespace:** `mne::viz` &nbsp;·&nbsp; **Library:** Visualization Library &nbsp;·&nbsp; **Source:** [`viz/panels/hpi_panel.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/viz/panels/hpi_panel.h)
 
 `#include <mne/viz/hpi_panel.h>`
 
 ```cpp
-class mne::viz::HpiPanel
+class mne::viz::HPIPanel
 ```
 
 Tool panel of the HPI fitting: the digitizers with the HPI coils, the coil frequencies (typed or from a preset), the fitting options, and the fit errors, goodness of fit and head movement.
@@ -23,7 +23,7 @@ The coil frequencies are a comma-separated list in Hz; "none" marks a coil witho
 
 ```mermaid
 classDiagram
-    Panel <|-- HpiPanel
+    Panel <|-- HPIPanel
     click Panel href "../../viz/panel/"
 ```
 
@@ -31,13 +31,13 @@ classDiagram
 
 ## Public Methods
 
-### HpiPanel()
+### HPIPanel()
 
 Creates the panel with the Neuromag VectorView presets and four coils at 293, 307, 314 and 321 Hz.
 
 ---
 
-### ~HpiPanel()
+### ~HPIPanel()
 
 ---
 

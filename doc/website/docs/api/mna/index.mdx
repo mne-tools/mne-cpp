@@ -75,7 +75,7 @@ project.description = "dSPM source localization";
 | `modified` | `std::optional<UtcTime>` | Last modification timestamp |
 | `subjects` | `std::vector<MnaSubject>` | Subjects in the project |
 | `pipeline` | `std::vector<MnaNode>` | Processing pipeline nodes |
-| `extras` | `JsonObject` | Unknown keys, kept for a lossless round trip |
+| `extras` | `JSONObject` | Unknown keys, kept for a lossless round trip |
 
 | Method | Description |
 |---|---|
@@ -203,7 +203,7 @@ node.outputs.push_back({.name = "filtered_raw", .data_kind = mne::MnaDataKind::F
 |---|---|---|
 | `id` | `std::string` | Unique node identifier |
 | `op_type` | `std::string` | Operation type (looked up in `OperationRegistry`) |
-| `attributes` | `JsonObject` | Operation parameters |
+| `attributes` | `JSONObject` | Operation parameters |
 | `inputs` | `std::vector<MnaPort>` | Input ports |
 | `outputs` | `std::vector<MnaPort>` | Output ports |
 | `exec_mode` | `MnaNodeExecMode` | Execution mode (`Batch`, `Stream`, `Ipc`, `Script`) |
@@ -315,7 +315,7 @@ Outcome of evaluating a single check:
 | `passed` | `bool` | Whether the check passed |
 | `severity` | `std::string` | Echoed from the check |
 | `message` | `std::string` | Output or error message |
-| `actual_value` | `JsonValue` | The evaluated expression result |
+| `actual_value` | `JSONValue` | The evaluated expression result |
 | `evaluated_at` | `std::optional<UtcTime>` | When the check was evaluated |
 
 ### MnaProvenance
@@ -323,7 +323,7 @@ Outcome of evaluating a single check:
 | Member | Type | Description |
 |---|---|---|
 | `input_hashes` | `std::map<std::string, std::string>` | Port name → SHA-256 of the input |
-| `resolved_attributes` | `JsonObject` | Attributes after parameter-tree evaluation |
+| `resolved_attributes` | `JSONObject` | Attributes after parameter-tree evaluation |
 | `mne_cpp_version`, `compiler_info`, `os_info`, `host_name` | `std::string` | Build and host of the run |
 | `external_tool_version` | `std::string` | Tool version for `Ipc`/`Script` nodes |
 | `started_at`, `finished_at` | `std::optional<UtcTime>` | Run start and end |

@@ -1,18 +1,18 @@
 ---
 id: fiff-data-ref
-title: "mne::FiffDataRef"
-sidebar_label: FiffDataRef
+title: "mne::FIFFDataRef"
+sidebar_label: FIFFDataRef
 sidebar_position: 16
 ---
 
-# FiffDataRef
+# FIFFDataRef
 
 **Namespace:** `mne` &nbsp;·&nbsp; **Library:** IO Library &nbsp;·&nbsp; **Source:** [`io/fiff/fiff_data_ref.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/io/fiff/fiff_data_ref.h)
 
 `#include <mne/io/fiff_data_ref.h>`
 
 ```cpp
-class mne::FiffDataRef
+class mne::FIFFDataRef
 ```
 
 External data reference: type, endian, byte size and offset into an external FIFF payload file.
@@ -21,7 +21,7 @@ Mirrors the original `fiffDataRefRec` exactly: a 24-byte record made of two `std
 
 ```cpp title="src/examples/ex_fiff_structure/main.cpp"
 // A reference to data in an external file: 2 x 32-bit type and byte order, 2 x 64-bit size and offset.
-FiffDataRef reference;
+FIFFDataRef reference;
 reference.size = 3LL << 31; // beyond 2 GiB
 reference.offset = 1024;
 ```
@@ -30,7 +30,7 @@ reference.offset = 1024;
 
 ## Public Methods
 
-### FiffDataRef()
+### FIFFDataRef()
 
 Default constructor.
 
@@ -38,9 +38,9 @@ Initializes all fields to zero.
 
 ---
 
-### ~FiffDataRef()
+### ~FIFFDataRef()
 
-Destroys the [`FiffDataRef`](/docs/api/io/fiff-data-ref).
+Destroys the [`FIFFDataRef`](/docs/api/io/fiff-data-ref).
 
 ---
 
@@ -71,10 +71,10 @@ FIFF library: fixed-length epochs, CTF compensation, the file directory and raw 
 
 ````cpp title="src/examples/ex_fiff_structure/main.cpp, line 139"
 // A reference to data in an external file: 2 x 32-bit type and byte order, 2 x 64-bit size and offset.
-FiffDataRef reference;
+FIFFDataRef reference;
 reference.size = 3LL << 31; // beyond 2 GiB
 reference.offset = 1024;
-ok &= expect(FiffDataRef::storage_size() == 24 && reference.size > std::numeric_limits<qint32>::max(), "FiffDataRef: 24-byte record with 64-bit size and offset");
+ok &= expect(FIFFDataRef::storage_size() == 24 && reference.size > std::numeric_limits<qint32>::max(), "FIFFDataRef: 24-byte record with 64-bit size and offset");
 ````
 
 ## Authors of this file

@@ -47,7 +47,7 @@ report.code = "print({{in}})";
 
 **Returns:**
 
-- *[JsonObject](/docs/api/base/json-object)* — The reference as a JSON object, embedded data as base64.
+- *[JSONObject](/docs/api/base/json-object)* — The reference as a JSON object, embedded data as base64.
 
 ---
 
@@ -55,7 +55,7 @@ report.code = "print({{in}})";
 
 **Returns:**
 
-- *[CborMap](/docs/api/base/cbor-map)* — The reference as a CBOR map, embedded data as a byte string.
+- *[CBORMap](/docs/api/base/cbor-map)* — The reference as a CBOR map, embedded data as a byte string.
 
 ---
 
@@ -95,7 +95,7 @@ Writes the embedded data to a file and turns this into a reference to it: clears
 
 **Parameters:**
 
-- **json** : *const [JsonObject](/docs/api/base/json-object) &*
+- **json** : *const [JSONObject](/docs/api/base/json-object) &*
   A reference as written by `to_json()`.
 
 **Returns:**
@@ -108,7 +108,7 @@ Writes the embedded data to a file and turns this into a reference to it: clears
 
 **Parameters:**
 
-- **cbor** : *const [CborMap](/docs/api/base/cbor-map) &*
+- **cbor** : *const [CBORMap](/docs/api/base/cbor-map) &*
   A reference as written by `to_cbor()`.
 
 **Returns:**

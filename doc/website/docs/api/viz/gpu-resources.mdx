@@ -1,18 +1,18 @@
 ---
 id: gpu-resources
-title: "mne::viz::GpuResources"
-sidebar_label: GpuResources
+title: "mne::viz::GPUResources"
+sidebar_label: GPUResources
 sidebar_position: 63
 ---
 
-# GpuResources
+# GPUResources
 
 **Namespace:** `mne::viz` &nbsp;·&nbsp; **Library:** Visualization Library &nbsp;·&nbsp; **Source:** [`viz/gpu/gpu_frame.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/viz/gpu/gpu_frame.h)
 
 `#include <mne/viz/gpu_frame.h>`
 
 ```cpp
-class mne::viz::GpuResources
+class mne::viz::GPUResources
 ```
 
 Buffers, textures and pipelines a view keeps across frames.
@@ -29,7 +29,7 @@ Adds an empty buffer.
 
 **Parameters:**
 
-- **usage** : *GpuBufferUsage*
+- **usage** : *GPUBufferUsage*
   What the buffer holds.
 
 **Returns:**
@@ -72,7 +72,7 @@ Adds a texture.
 
 **Parameters:**
 
-- **texture** : *[GpuTexture](/docs/api/viz/gpu-texture)*
+- **texture** : *[GPUTexture](/docs/api/viz/gpu-texture)*
   Texture; the store sets its revision.
 
 **Returns:**
@@ -104,7 +104,7 @@ Adds a pipeline.
 
 **Parameters:**
 
-- **pipeline** : *[GpuPipeline](/docs/api/viz/gpu-pipeline)*
+- **pipeline** : *[GPUPipeline](/docs/api/viz/gpu-pipeline)*
   Description.
 
 **Returns:**
@@ -133,7 +133,7 @@ Releases a buffer, texture or pipeline; its handle becomes invalid.
 
 **Returns:**
 
-- *const [GpuBuffer](/docs/api/viz/gpu-buffer) ** — The buffer, or nullptr if `handle` is no buffer of this store.
+- *const [GPUBuffer](/docs/api/viz/gpu-buffer) ** — The buffer, or nullptr if `handle` is no buffer of this store.
 
 ---
 
@@ -146,7 +146,7 @@ Releases a buffer, texture or pipeline; its handle becomes invalid.
 
 **Returns:**
 
-- *const [GpuTexture](/docs/api/viz/gpu-texture) ** — The texture, or nullptr if `handle` is no texture of this store.
+- *const [GPUTexture](/docs/api/viz/gpu-texture) ** — The texture, or nullptr if `handle` is no texture of this store.
 
 ---
 
@@ -159,7 +159,7 @@ Releases a buffer, texture or pipeline; its handle becomes invalid.
 
 **Returns:**
 
-- *const [GpuPipeline](/docs/api/viz/gpu-pipeline) ** — The pipeline, or nullptr if `handle` is no pipeline of this store.
+- *const [GPUPipeline](/docs/api/viz/gpu-pipeline) ** — The pipeline, or nullptr if `handle` is no pipeline of this store.
 
 ---
 
