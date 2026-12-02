@@ -318,6 +318,84 @@ Concatenate multiple epoch sets into a single list.
 
 ---
 
+### extractEpochs(matData, eventSamples, dSFreq, dTmin, dTmax, baseline, dReject, eventCodes)
+
+Cut epochs locked to events out of continuous data, as `mne.Epochs(raw, events, tmin, tmax, baseline,
+reject)` does for one data matrix.
+
+For each event sample index the function:
+Cuts a window [tmin, tmax] around the event.
+
+
+Applies mean baseline correction over the baseline window (if one is given and lies in the epoch).
+
+
+Marks the epoch for rejection if any channel has peak-to-peak &gt; dReject (and dReject &gt; 0).
+
+[`Epochs`](/docs/api/core/epochs) whose window extends outside the data boundaries are silently skipped.
+
+**Parameters:**
+
+- **matData** : *const Eigen::MatrixXd &*
+  Continuous raw data (n_channels × n_samples), calibrated (SI units).
+
+- **eventSamples** : *const std::vector&lt; int &gt; &*
+  0-based sample indices of events.
+
+- **dSFreq** : *double*
+  Sampling frequency in Hz.
+
+- **dTmin** : *double*
+  Epoch start relative to the event in seconds (negative = pre-stimulus).
+
+- **dTmax** : *double*
+  Epoch end relative to the event in seconds.
+
+- **baseline** : *const std::optional&lt; std::pair&lt; double, double &gt; &gt; &*
+  Baseline window (start, end) in seconds relative to the event, or none to skip the baseline correction.
+
+- **dReject** : *double*
+  Peak-to-peak amplitude rejection threshold (SI units, e.g. V or T); 0 = no rejection.
+
+- **eventCodes** : *const std::vector&lt; int &gt; &*
+  Optional per-event integer codes stored in `EpochData::event` (1 otherwise). Must be empty or the same length as eventSamples.
+
+**Returns:**
+
+- *std::vector&lt; [EpochData](/docs/api/core/epoch-data) &gt;* — One [`EpochData`](/docs/api/core/epoch-data) per valid event. Rejected epochs are included with `EpochData::bReject` == true so callers can choose whether to exclude them.
+
+---
+
+### averageData(epochs)
+
+The grand average (ERP/ERF) data of all epochs not marked for rejection.
+
+**Parameters:**
+
+- **epochs** : *const std::vector&lt; [EpochData](/docs/api/core/epoch-data) &gt; &*
+  [`Epochs`](/docs/api/core/epochs), e.g. from `extractEpochs()`.
+
+**Returns:**
+
+- *Eigen::MatrixXd* — Mean data matrix (n_channels × n_epoch_samples), or an empty matrix if there are no good epochs.
+
+---
+
+### rejectMarked(epochs)
+
+The epochs that are not marked for rejection.
+
+**Parameters:**
+
+- **epochs** : *const std::vector&lt; [EpochData](/docs/api/core/epoch-data) &gt; &*
+  Input epochs.
+
+**Returns:**
+
+- *std::vector&lt; [EpochData](/docs/api/core/epoch-data) &gt;* — The epochs with bReject == false.
+
+---
+
 ### averageEpochs(epochs, dSFreq, comment)
 
 Compute the average (evoked response) across epochs.
@@ -386,6 +464,25 @@ ok &= expect(evoked.nave == 6 && near(evoked.data.topRows(306).norm(), 6.0801191
              "Epochs::average matches mne Epochs.average");
 ````
 
+### [ex_dsp_preprocessing](../../examples/viz/ex_dsp_preprocessing.mdx)
+
+Preprocessing tools of the dsp library on synthetic data with a known ground truth.
+
+````cpp title="src/examples/ex_dsp_preprocessing/main.cpp, line 216"
+constexpr double kTmin = -0.1;
+const std::vector<EpochData> epochs = Epochs::extractEpochs(raw, events, kSFreq, kTmin, 0.4, std::pair(kTmin, 0.0), 0.0, codes);
+std::vector<EpochData> targets;
+for (const EpochData& epoch : epochs) {
+    if (epoch.event == 1) {
+        targets.push_back(epoch);
+    }
+}
+const MatrixXd evoked = Epochs::averageData(Epochs::rejectMarked(targets));
+// Samples 25 + 25 after the event, i.e. 50 samples after the epoch start at -0.1 s (25 samples)
+ok &= expect(epochs.size() == 40 && evoked.cols() == 126 && std::fabs(evoked(0, 25 + 50) - 2.0) < 0.15 && std::fabs(evoked(3, 25 + 50)) < 0.15,
+             std::format("40 epochs of 126 samples; evoked peak {:g} on channel 0 (2.0), {:g} on channel 3 (0)", evoked(0, 75), evoked(3, 75)));
+````
+
 ### [ex_fiff_structure](../../examples/viz/ex_fiff_structure.mdx)
 
 FIFF library: fixed-length epochs, CTF compensation, the file directory and raw buffers, and handing recordings to another application.
@@ -401,18 +498,7 @@ ok &= expect(epochs.size() == 13 && epochs[0].data.cols() == 601 && std::lround(
              "Epochs/EpochData: 13 fixed-length epochs like mne.make_fixed_length_epochs, averaged over 13");
 ````
 
-### [ex_connectivity](../../examples/connectivity/ex_connectivity.mdx)
-
-Sensor- or source-level functional connectivity of averaged MEG/EEG data with a selectable metric, shown as a 3D network.
-
-````cpp title="src/examples/ex_connectivity/connectivitysettingsmanager.h, line 114"
-std::shared_ptr<TFplot> m_pTfPlot;
-Eigen::MatrixXd m_matEvoked;
-Eigen::MatrixXd m_matEvokedSource;
-mne::Epochs epochs;
-````
-
-Also used in [ex_read_epochs](../../examples/core/ex_read_epochs.mdx), [ex_averaging](../../examples/core/ex_averaging.mdx), [ex_clustered_inverse_mne_raw](../../examples/inv/ex_clustered_inverse_mne_raw.mdx), [ex_clustered_inverse_pwl_rap_music_raw](../../examples/inv/ex_clustered_inverse_pwl_rap_music_raw.mdx), [ex_clustered_inverse_rap_music_raw](../../examples/inv/ex_clustered_inverse_rap_music_raw.mdx), [ex_connectivity_comparison](../../examples/connectivity/ex_connectivity_comparison.mdx), [ex_inverse_mne_raw](../../examples/inv/ex_inverse_mne_raw.mdx).
+Also used in [ex_connectivity](../../examples/connectivity/ex_connectivity.mdx), [ex_read_epochs](../../examples/core/ex_read_epochs.mdx), [ex_averaging](../../examples/core/ex_averaging.mdx), [ex_clustered_inverse_mne_raw](../../examples/inv/ex_clustered_inverse_mne_raw.mdx), [ex_clustered_inverse_pwl_rap_music_raw](../../examples/inv/ex_clustered_inverse_pwl_rap_music_raw.mdx), [ex_clustered_inverse_rap_music_raw](../../examples/inv/ex_clustered_inverse_rap_music_raw.mdx), [ex_connectivity_comparison](../../examples/connectivity/ex_connectivity_comparison.mdx), [ex_inverse_mne_raw](../../examples/inv/ex_inverse_mne_raw.mdx).
 
 ## Authors of this file
 

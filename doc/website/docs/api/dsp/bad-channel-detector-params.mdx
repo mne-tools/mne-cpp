@@ -1,0 +1,37 @@
+---
+id: bad-channel-detector-params
+title: "mne::BadChannelDetectorParams"
+sidebar_label: BadChannelDetectorParams
+sidebar_position: 81
+---
+
+# BadChannelDetectorParams
+
+**Namespace:** `mne` &nbsp;·&nbsp; **Library:** DSP Library &nbsp;·&nbsp; **Source:** [`dsp/artifacts/bad_channel_detector.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/dsp/artifacts/bad_channel_detector.h)
+
+`#include <mne/dsp/bad_channel_detector.h>`
+
+```cpp
+struct mne::BadChannelDetectorParams
+```
+
+Bad-channel detection parameters (defined outside class to avoid Clang/GCC default-argument issues with nested structs).
+
+```cpp title="src/examples/ex_dsp_artifacts/main.cpp"
+BadChannelDetector::Params badParams;
+badParams.dFlatThreshold = 1e-9; // EEG in volts
+const std::vector<int> flat = BadChannelDetector::detectFlat(data.topRows(kEeg), badParams.dFlatThreshold);
+const std::vector<int> bad = BadChannelDetector::detect(data.topRows(kEeg), badParams);
+```
+
+---
+
+## Example
+
+- Start here: [ex_dsp_artifacts](../../examples/viz/ex_dsp_artifacts.mdx) — Artifact detection and repair with the dsp library on a recording with planted defects.
+- Full source: [`src/examples/ex_dsp_artifacts/main.cpp`](https://github.com/mne-tools/mne-cpp/tree/staging/src/examples/ex_dsp_artifacts/main.cpp)
+- Build target: `ex_dsp_artifacts` (runs under CTest)
+
+## Authors of this file
+
+- Christoph Dinh &lt;christoph.dinh@mne-cpp.org&gt;

@@ -1,18 +1,18 @@
 ---
 id: iir-biquad
-title: "mne::IirBiquad"
-sidebar_label: IirBiquad
+title: "mne::IIRBiquad"
+sidebar_label: IIRBiquad
 sidebar_position: 53
 ---
 
-# IirBiquad
+# IIRBiquad
 
-**Namespace:** `mne` &nbsp;·&nbsp; **Library:** DSP Library &nbsp;·&nbsp; **Source:** [`dsp/iirfilter.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/dsp/iirfilter.h)
+**Namespace:** `mne` &nbsp;·&nbsp; **Library:** DSP Library &nbsp;·&nbsp; **Source:** [`dsp/filter/iir_filter.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/dsp/filter/iir_filter.h)
 
-`#include <mne/dsp/iirfilter.h>`
+`#include <mne/dsp/iir_filter.h>`
 
 ```cpp
-struct mne::IirBiquad
+struct mne::IIRBiquad
 ```
 
 Coefficients of one second-order IIR section (biquad).
@@ -25,8 +25,8 @@ H(z) = (b0 + b1*z^-1 + b2*z^-2) / (1 + a1*z^-1 + a2*z^-2)
  Note: a0 is normalised to 1. For first-order sections set b2 = a2 = 0.
 
 ```cpp title="src/examples/ex_dsp_spectral/main.cpp"
-const std::vector<IirBiquad> sos = IirFilter::designButterworth(4, IirFilter::LowPass, 30.0, 0.0, kSFreq);
-const RowVectorXd lowPassed = IirFilter::applyZeroPhase(signal, sos); // forward-backward, no phase shift
+const std::vector<IIRBiquad> sos = IIRFilter::designButterworth(4, IIRFilter::LowPass, 30.0, 0.0, kSFreq);
+const RowVectorXd lowPassed = IIRFilter::applyZeroPhase(signal, sos); // forward-backward, no phase shift
 ```
 
 ---
@@ -43,12 +43,12 @@ const RowVectorXd lowPassed = IirFilter::applyZeroPhase(signal, sos); // forward
 
 Spectral and filtering tools of the dsp library on signals with known content.
 
-````cpp title="src/examples/ex_dsp_spectral/main.cpp, line 105"
-double gainAt(const std::vector<IirBiquad>& sos, double freq)
+````cpp title="src/examples/ex_dsp_spectral/main.cpp, line 104"
+double gainAt(const std::vector<IIRBiquad>& sos, double freq)
 {
     const std::complex<double> z = std::polar(1.0, -2.0 * kPi * freq / kSFreq); // z^-1
     std::complex<double> h(1.0, 0.0);
-    for (const IirBiquad& s : sos) {
+    for (const IIRBiquad& s : sos) {
         h *= (s.b0 + s.b1 * z + s.b2 * z * z) / (1.0 + s.a1 * z + s.a2 * z * z);
     }
     return std::abs(h);

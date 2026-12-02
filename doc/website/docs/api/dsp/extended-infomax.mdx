@@ -7,7 +7,7 @@ sidebar_position: 6
 
 # ExtendedInfomax
 
-**Namespace:** `mne` &nbsp;·&nbsp; **Library:** DSP Library &nbsp;·&nbsp; **Source:** [`dsp/extended_infomax.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/dsp/extended_infomax.h)
+**Namespace:** `mne` &nbsp;·&nbsp; **Library:** DSP Library &nbsp;·&nbsp; **Source:** [`dsp/ica/extended_infomax.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/dsp/ica/extended_infomax.h)
 
 :::info[Python equivalent]
 `mne.preprocessing.ICA (infomax)` in MNE-Python.
@@ -24,8 +24,8 @@ Extended Infomax [`ICA`](/docs/api/dsp/ica) (Lee et al., 1999).
 Performs Independent Component Analysis using the extended infomax algorithm, which can separate both super-Gaussian and sub-Gaussian sources.
 
 ```cpp title="src/examples/ex_dsp_preprocessing/main.cpp"
-const MatrixXd centered = mixed.colwise() - mixed.rowwise().mean();                            // infomax expects zero-mean data
-const InfomaxResult infomax = ExtendedInfomax::compute(centered, 3, 500, 0.1, 1e-7, true, 42); // the 0.001 default is too slow here
+const MatrixXd centered = mixed.colwise() - mixed.rowwise().mean();                  // infomax expects zero-mean data
+const ICA infomax = ExtendedInfomax::compute(centered, 3, 500, 0.1, 1e-7, true, 42); // the 0.001 default is too slow here
 ```
 
 ---
@@ -61,7 +61,7 @@ Compute [`ICA`](/docs/api/dsp/ica) decomposition using the extended infomax algo
 
 **Returns:**
 
-- *[InfomaxResult](/docs/api/dsp/infomax-result)* — [`InfomaxResult`](/docs/api/dsp/infomax-result) containing unmixing/mixing matrices and sources.
+- *[ICA](/docs/api/dsp/ica)* — The fitted [`ICA`](/docs/api/dsp/ica) with unmixing/mixing matrices, sources, iterations and convergence.
 
 ---
 
@@ -77,10 +77,10 @@ Compute [`ICA`](/docs/api/dsp/ica) decomposition using the extended infomax algo
 
 Preprocessing tools of the dsp library on synthetic data with a known ground truth.
 
-````cpp title="src/examples/ex_dsp_preprocessing/main.cpp, line 187"
-const MatrixXd centered = mixed.colwise() - mixed.rowwise().mean();                            // infomax expects zero-mean data
-const InfomaxResult infomax = ExtendedInfomax::compute(centered, 3, 500, 0.1, 1e-7, true, 42); // the 0.001 default is too slow here
-ok &= expect(infomax.converged && worstRecovery(infomax.matSources, sources) > 0.99,
+````cpp title="src/examples/ex_dsp_preprocessing/main.cpp, line 186"
+const MatrixXd centered = mixed.colwise() - mixed.rowwise().mean();                  // infomax expects zero-mean data
+const ICA infomax = ExtendedInfomax::compute(centered, 3, 500, 0.1, 1e-7, true, 42); // the 0.001 default is too slow here
+ok &= expect(infomax.bConverged && worstRecovery(infomax.matSources, sources) > 0.99,
              std::format("extended Infomax recovers the sub-Gaussian sources (worst |r| {:g})", worstRecovery(infomax.matSources, sources)));
 ````
 

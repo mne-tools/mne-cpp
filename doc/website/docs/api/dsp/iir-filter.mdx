@@ -1,22 +1,22 @@
 ---
 id: iir-filter
-title: "mne::IirFilter"
-sidebar_label: IirFilter
+title: "mne::IIRFilter"
+sidebar_label: IIRFilter
 sidebar_position: 3
 ---
 
-# IirFilter
+# IIRFilter
 
-**Namespace:** `mne` &nbsp;·&nbsp; **Library:** DSP Library &nbsp;·&nbsp; **Source:** [`dsp/iirfilter.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/dsp/iirfilter.h)
+**Namespace:** `mne` &nbsp;·&nbsp; **Library:** DSP Library &nbsp;·&nbsp; **Source:** [`dsp/filter/iir_filter.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/dsp/filter/iir_filter.h)
 
 :::info[Python equivalent]
 `mne.filter.filter_data (method='iir')` in MNE-Python.
 :::
 
-`#include <mne/dsp/iirfilter.h>`
+`#include <mne/dsp/iir_filter.h>`
 
 ```cpp
-class mne::IirFilter
+class mne::IIRFilter
 ```
 
 Butterworth IIR filter design and application using second-order sections.
@@ -24,8 +24,8 @@ Butterworth IIR filter design and application using second-order sections.
 All filter types (LP, HP, BP, BS) are supported via the classical analogue-prototype → bilinear-transform design route with pre-warped cutoff frequencies. The resulting biquad cascade is numerically stable for high filter orders.
 
 ```cpp title="src/examples/ex_dsp_spectral/main.cpp"
-const std::vector<IirBiquad> sos = IirFilter::designButterworth(4, IirFilter::LowPass, 30.0, 0.0, kSFreq);
-const RowVectorXd lowPassed = IirFilter::applyZeroPhase(signal, sos); // forward-backward, no phase shift
+const std::vector<IIRBiquad> sos = IIRFilter::designButterworth(4, IIRFilter::LowPass, 30.0, 0.0, kSFreq);
+const RowVectorXd lowPassed = IIRFilter::applyZeroPhase(signal, sos); // forward-backward, no phase shift
 ```
 
 ---
@@ -55,7 +55,7 @@ Design a Butterworth filter as a cascade of second-order sections.
 
 **Returns:**
 
-- *std::vector&lt; [IirBiquad](/docs/api/dsp/iir-biquad) &gt;* — QVector of [`IirBiquad`](/docs/api/dsp/iir-biquad) sections (multiply their transfer functions to get H(z)).
+- *std::vector&lt; [IIRBiquad](/docs/api/dsp/iir-biquad) &gt;* — QVector of [`IIRBiquad`](/docs/api/dsp/iir-biquad) sections (multiply their transfer functions to get H(z)).
 
 ---
 
@@ -68,7 +68,7 @@ Apply a biquad cascade to one data row (causal, single-pass).
 - **vecData** : *const Eigen::RowVectorXd &*
   Input row vector.
 
-- **sos** : *const std::vector&lt; [IirBiquad](/docs/api/dsp/iir-biquad) &gt; &*
+- **sos** : *const std::vector&lt; [IIRBiquad](/docs/api/dsp/iir-biquad) &gt; &*
   Second-order sections from `designButterworth()`.
 
 **Returns:**
@@ -88,7 +88,7 @@ The effective order is doubled and there is no phase distortion.
 - **vecData** : *const Eigen::RowVectorXd &*
   Input row vector.
 
-- **sos** : *const std::vector&lt; [IirBiquad](/docs/api/dsp/iir-biquad) &gt; &*
+- **sos** : *const std::vector&lt; [IIRBiquad](/docs/api/dsp/iir-biquad) &gt; &*
   Second-order sections from `designButterworth()`.
 
 **Returns:**
@@ -106,7 +106,7 @@ Apply zero-phase filtering to every row of a matrix (each row = one channel).
 - **matData** : *const Eigen::MatrixXd &*
   Input matrix (n_channels x n_samples).
 
-- **sos** : *const std::vector&lt; [IirBiquad](/docs/api/dsp/iir-biquad) &gt; &*
+- **sos** : *const std::vector&lt; [IIRBiquad](/docs/api/dsp/iir-biquad) &gt; &*
   Second-order sections from `designButterworth()`.
 
 **Returns:**
@@ -119,11 +119,11 @@ Apply zero-phase filtering to every row of a matrix (each row = one channel).
 
 Runs one section in place, continuing from its transposed direct-form II state.
 
-The kernel of `applySos()` and [`IirStreamFilter`](/docs/api/dsp/iir-stream-filter), so both give identical results.
+The kernel of `applySos()` and [`IIRStreamFilter`](/docs/api/dsp/iir-stream-filter), so both give identical results.
 
 **Parameters:**
 
-- **bq** : *const [IirBiquad](/docs/api/dsp/iir-biquad) &*
+- **bq** : *const [IIRBiquad](/docs/api/dsp/iir-biquad) &*
   The section.
 
 - **data** : *double **
@@ -155,9 +155,9 @@ The kernel of `applySos()` and [`IirStreamFilter`](/docs/api/dsp/iir-stream-filt
 
 Spectral and filtering tools of the dsp library on signals with known content.
 
-````cpp title="src/examples/ex_dsp_spectral/main.cpp, line 200"
-const std::vector<IirBiquad> sos = IirFilter::designButterworth(4, IirFilter::LowPass, 30.0, 0.0, kSFreq);
-const RowVectorXd lowPassed = IirFilter::applyZeroPhase(signal, sos); // forward-backward, no phase shift
+````cpp title="src/examples/ex_dsp_spectral/main.cpp, line 199"
+const std::vector<IIRBiquad> sos = IIRFilter::designButterworth(4, IIRFilter::LowPass, 30.0, 0.0, kSFreq);
+const RowVectorXd lowPassed = IIRFilter::applyZeroPhase(signal, sos); // forward-backward, no phase shift
 // scipy.signal.butter(4, 30, 'low', fs=200, output='sos') and sosfreqz: |H| = 0.99996, 0.70711, 0.01878
 ok &= expect(sos.size() == 2 && std::fabs(gainAt(sos, 10.0) - 0.9999564172449813) < 1e-9 && std::fabs(gainAt(sos, 30.0) - 0.7071067811865477) < 1e-9 && std::fabs(gainAt(sos, 60.0) - 0.018777212012474308) < 1e-9,
              "Butterworth gain at 10/30/60 Hz = scipy");

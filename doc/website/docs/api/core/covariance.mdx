@@ -239,15 +239,15 @@ ok &= expect(cov.dim == 366 && cov.nfree == 15972 && cov.bads.size() == 2 && cov
              "Covariance: 366 channels, 15972 degrees of freedom, C[0,0] matches mne.read_cov");
 ````
 
-### [ex_dsp_rt](../../examples/dsp/ex_dsp_rt.mdx)
+### [ex_dsp_rt](../../examples/engine/ex_dsp_rt.mdx)
 
-DSP real-time workers: averaging, covariance, noise spectrum, connectivity, HPI fitting and inverse operators.
+Engine stream nodes: averaging, covariance, noise spectrum, connectivity, HPI fitting and inverse operators.
 
 ````cpp title="src/examples/ex_dsp_rt/main.cpp, line 182"
 const Covariance cov = rtCov.covariance().value_or(Covariance());
 // regularize() adds 0.1 x mean MEG variance to the diagonal; the off-diagonal term is untouched
 ok &= expect(cov.dim == 2 && cov.names == StringList{"MEG 0111", "MEG 0121"} && cov.nfree == 4000 && std::fabs(cov.data(0, 1) - numpyCov(0, 1)) < 1e-6 * std::fabs(numpyCov(0, 1)),
-             std::format("RtCov: covariance of 4000 samples matches numpy.cov off the diagonal ({:.6g})", cov.data(0, 1)));
+             std::format("CovarianceStream: covariance of 4000 samples matches numpy.cov off the diagonal ({:.6g})", cov.data(0, 1)));
 ````
 
 ### [ex_inv_api](../../examples/inv/ex_inv_api.mdx)

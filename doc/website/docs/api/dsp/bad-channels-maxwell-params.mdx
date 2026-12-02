@@ -7,7 +7,7 @@ sidebar_position: 46
 
 # BadChannelsMaxwellParams
 
-**Namespace:** `mne` &nbsp;·&nbsp; **Library:** DSP Library &nbsp;·&nbsp; **Source:** [`dsp/bad_channels_maxwell.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/dsp/bad_channels_maxwell.h)
+**Namespace:** `mne` &nbsp;·&nbsp; **Library:** DSP Library &nbsp;·&nbsp; **Source:** [`dsp/sss/bad_channels_maxwell.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/dsp/sss/bad_channels_maxwell.h)
 
 `#include <mne/dsp/bad_channels_maxwell.h>`
 
@@ -23,7 +23,7 @@ broken.row(meg[40]).array() += 2e-7; // a sensor with a constant offset the mult
 BadChannelsMaxwellParams badParams;
 badParams.origin = params.origin;
 badParams.dZThreshold = 50.0; // robust z-score of the reconstruction residual
-const BadChannelsMaxwellResult bads = findBadChannelsMaxwell(broken, info, badParams);
+const BadChannelsMaxwell bads = BadChannelsMaxwell::find(broken, info, badParams);
 ```
 
 ---
@@ -47,11 +47,11 @@ broken.row(meg[40]).array() += 2e-7; // a sensor with a constant offset the mult
 BadChannelsMaxwellParams badParams;
 badParams.origin = params.origin;
 badParams.dZThreshold = 50.0; // robust z-score of the reconstruction residual
-const BadChannelsMaxwellResult bads = findBadChannelsMaxwell(broken, info, badParams);
+const BadChannelsMaxwell bads = BadChannelsMaxwell::find(broken, info, badParams);
 int worst = 0;
 bads.zScores.maxCoeff(&worst);
 ok &= expect(worst == 40 && std::ranges::contains(bads.badIndices, meg[40]) && std::ranges::contains(bads.badChannels, info.ch_names[meg[40]]),
-             std::format("findBadChannelsMaxwell ranks {} worst (z = {:.0f}), flagged: {}", info.ch_names[meg[worst]], bads.zScores(worst), mne::join(bads.badChannels, ", ")));
+             std::format("BadChannelsMaxwell::find ranks {} worst (z = {:.0f}), flagged: {}", info.ch_names[meg[worst]], bads.zScores(worst), mne::join(bads.badChannels, ", ")));
 ````
 
 ## Authors of this file

@@ -20,43 +20,49 @@ Reads ANT/ASA .elc files, which hold the electrode positions of an EEG cap.
 Reads ANT/ASA .elc electrode files.
 
 ```cpp title="src/examples/ex_channels/main.cpp"
-// ANT .elc electrode file: names, 3-D positions and their unit
-const std::optional<ElectrodeLayout> cap = ASAElectrodeReader::read_elc(dir / "cap.elc");
+// ANT .elc electrode file: names and 3-D positions, converted from the file's unit to metres
+const std::optional<DigMontage> cap = ASAElectrodeReader::read_elc(dir / "cap.elc");
 ```
 
 ---
 
 ## Static Methods
 
-### read_elc(path)
+### read_elc(path, positions_2d)
 
-Reads an .elc file.
+Reads an .elc file, as mne.channels.read_custom_montage(head_size=None) does.
 
 **Parameters:**
 
 - **path** : *const std::filesystem::path &*
   The .elc file.
 
+- **positions_2d** : *std::vector&lt; Eigen::Vector2d &gt; **
+  If given, set to the 2-D positions of the Positions2D block, in the file's unit and in the order of the electrodes; empty if the file has none.
+
 **Returns:**
 
-- *std::optional&lt; [ElectrodeLayout](/docs/api/channels/electrode-layout) &gt;* — The electrodes, or no value if the file has no .elc extension, cannot be opened or is malformed.
+- *std::optional&lt; [DigMontage](/docs/api/channels/dig-montage) &gt;* — The electrodes in metres in the frame of the file, every position an EEG electrode (Nz, LPA and RPA included), or no value if the file has no .elc extension, cannot be opened or is malformed.
 
 ---
 
-### parse_elc(text)
+### parse_elc(text, positions_2d)
 
 Parses the text of an .elc file.
 
-Position lines are `"name : x y z"` or plain `"x y z"`; the names of a Labels block take precedence. Lines starting with `#` are comments.
+Position lines are `"name : x y z"` or plain `"x y z"`; the names of a Labels block take precedence. Lines starting with `#` are comments. The positions are in the unit of the UnitPosition line (m, cm or mm; mm if there is none).
 
 **Parameters:**
 
 - **text** : *std::string_view*
   The file contents.
 
+- **positions_2d** : *std::vector&lt; Eigen::Vector2d &gt; **
+  If given, set to the 2-D positions of the Positions2D block, in the file's unit.
+
 **Returns:**
 
-- *std::optional&lt; [ElectrodeLayout](/docs/api/channels/electrode-layout) &gt;* — The electrodes, or no value if there are none or names and positions do not pair up.
+- *std::optional&lt; [DigMontage](/docs/api/channels/dig-montage) &gt;* — The electrodes in metres, or no value if there are none, the unit is unknown or names and positions do not pair up.
 
 ---
 
@@ -72,12 +78,13 @@ Position lines are `"name : x y z"` or plain `"x y z"`; the names of a Labels bl
 
 Channels library: montages, layouts and selections.
 
-````cpp title="src/examples/ex_channels/main.cpp, line 325"
+````cpp title="src/examples/ex_channels/main.cpp, line 321"
                                   "Labels\nFp1\tCz\n";
-// ANT .elc electrode file: names, 3-D positions and their unit
-const std::optional<ElectrodeLayout> cap = ASAElectrodeReader::read_elc(dir / "cap.elc");
-ok &= expect(cap && cap->names == StringList({"Fp1", "Cz"}) && cap->unit == "mm" && cap->positions_3d.size() == 2 && cap->positions_3d[1] == Vector3d(0.0, 0.0, 87.0),
-             "ASAElectrodeReader reads the electrode names, positions and unit of an .elc file");
+// ANT .elc electrode file: names and 3-D positions, converted from the file's unit to metres
+const std::optional<DigMontage> cap = ASAElectrodeReader::read_elc(dir / "cap.elc");
+ok &= expect(cap && cap->ch_names == StringList({"Fp1", "Cz"}) && electrode_positions(*cap).size() == 2 &&
+                 (electrode_positions(*cap)[1] - Vector3d(0.0, 0.0, 0.087)).norm() < 1e-7,
+             "ASAElectrodeReader reads the electrode names and positions of an .elc file in metres");
 ````
 
 ### [ex_make_layout](../../examples/viz/ex_make_layout.mdx)
@@ -86,8 +93,8 @@ Project the 3D sensor positions of a FIFF file onto a 2D channel layout.
 
 ````cpp title="src/examples/ex_make_layout/main.cpp, line 101"
     if (const auto cap = ASAElectrodeReader::read_elc(input)) {
-        positions = cap->positions_3d;
-        names = cap->names;
+        positions = electrode_positions(*cap);
+        names = cap->ch_names;
     }
 } else {
     std::println(stderr, "Input file type not supported: {}", input.string());

@@ -1,13 +1,13 @@
 ---
 id: picard-ica
-title: "mne::PicardIca"
-sidebar_label: PicardIca
+title: "mne::PicardICA"
+sidebar_label: PicardICA
 sidebar_position: 5
 ---
 
-# PicardIca
+# PicardICA
 
-**Namespace:** `mne` &nbsp;·&nbsp; **Library:** DSP Library &nbsp;·&nbsp; **Source:** [`dsp/picard_ica.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/dsp/picard_ica.h)
+**Namespace:** `mne` &nbsp;·&nbsp; **Library:** DSP Library &nbsp;·&nbsp; **Source:** [`dsp/ica/picard_ica.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/dsp/ica/picard_ica.h)
 
 :::info[Python equivalent]
 `mne.preprocessing.ICA (picard)` in MNE-Python.
@@ -16,7 +16,7 @@ sidebar_position: 5
 `#include <mne/dsp/picard_ica.h>`
 
 ```cpp
-class mne::PicardIca
+class mne::PicardICA
 ```
 
 Independent Component Analysis using the Picard algorithm.
@@ -24,7 +24,7 @@ Independent Component Analysis using the Picard algorithm.
 Picard uses a preconditioned L-BFGS strategy to minimise the mutual information of the components. Compared to FastICA it typically converges in fewer iterations and handles badly conditioned data more robustly.
 
 ```cpp title="src/examples/ex_dsp_preprocessing/main.cpp"
-const IcaResult picard = PicardIca::run(mixed, 3);
+const ICA picard = PicardICA::run(mixed, 3);
 ```
 
 ---
@@ -57,7 +57,7 @@ Run the Picard [`ICA`](/docs/api/dsp/ica) algorithm.
 
 **Returns:**
 
-- *[IcaResult](/docs/api/dsp/ica-result)* — [`IcaResult`](/docs/api/dsp/ica-result) with mixing/unmixing matrices and source time series.
+- *[ICA](/docs/api/dsp/ica)* — The fitted [`ICA`](/docs/api/dsp/ica) with mixing/unmixing matrices and source time series.
 
 ---
 
@@ -73,8 +73,8 @@ Run the Picard [`ICA`](/docs/api/dsp/ica) algorithm.
 
 Preprocessing tools of the dsp library on synthetic data with a known ground truth.
 
-````cpp title="src/examples/ex_dsp_preprocessing/main.cpp, line 182"
-const IcaResult picard = PicardIca::run(mixed, 3);
+````cpp title="src/examples/ex_dsp_preprocessing/main.cpp, line 181"
+const ICA picard = PicardICA::run(mixed, 3);
 ok &= expect(worstRecovery(picard.matSources, sources) > 0.99, std::format("Picard recovers all sources (worst |r| {:g})", worstRecovery(picard.matSources, sources)));
 ````
 

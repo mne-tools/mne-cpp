@@ -1,0 +1,142 @@
+---
+id: evoked-stream
+title: "mne::EvokedStream"
+sidebar_label: EvokedStream
+sidebar_position: 30
+---
+
+# EvokedStream
+
+**Namespace:** `mne` &nbsp;·&nbsp; **Library:** Engine Library &nbsp;·&nbsp; **Source:** [`engine/nodes/evoked_stream.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/engine/nodes/evoked_stream.h)
+
+`#include <mne/engine/evoked_stream.h>`
+
+<Connections topics={["real-time"]} context="api" current="EvokedStream" />
+
+```cpp
+class mne::EvokedStream
+```
+
+Streaming stimulus-locked averaging.
+
+An onset is a sample at which the stim channel reaches the trigger threshold from below; its value rounded to an integer is the event code. Like `mne.Epochs`, an epoch whose pre-stimulus part lies before the first sample is dropped, and an epoch exceeding a peak-to-peak limit is rejected.
+
+Moving mean of the newest epochs of every event code, updated with each block.
+
+```cpp title="src/examples/ex_dsp_rt/main.cpp"
+// 20 samples before and 80 from each onset on stim row 2, the mean of the newest 10 epochs per event code
+EvokedStream averaging(info, {.pre_stim = 20, .post_stim = 80, .trigger_channel = 2, .averages = 10});
+std::vector<RowVectorXd> running; // MEG0111 of the average after each block
+for (const MatrixXd& block : blocks) {
+    for (const int code : averaging.update(block)) {
+        std::println("event {}: {} epochs averaged", code, averaging.evoked().evoked.front().nave);
+        running.push_back(averaging.evoked().evoked.front().data.row(0));
+    }
+}
+```
+
+---
+
+## Public Methods
+
+### EvokedStream(info, settings)
+
+**Parameters:**
+
+- **info** : *std::shared_ptr&lt; const [Info](/docs/api/core/info) &gt;*
+  Measurement info of the data.
+
+- **settings** : *Settings*
+  Epoch definition, window length, baseline and rejection.
+
+---
+
+### update(block)
+
+Cuts the epochs of the onsets in the block and averages those that are complete.
+
+**Parameters:**
+
+- **block** : *Eigen::MatrixXd*
+  All channels of the measurement info by samples.
+
+**Returns:**
+
+- *std::vector&lt; int &gt;* — The ascending event codes whose evoked response changed.
+
+---
+
+### evoked()
+
+**Returns:**
+
+- *const [EvokedSet](/docs/api/core/evoked-set) &* — The evoked response of every event code seen so far, its comment the event code.
+
+---
+
+### settings()
+
+**Returns:**
+
+- *const Settings &* — The current settings, with the epoch length and the averages raised to their minimum.
+
+---
+
+### set_settings(settings)
+
+Applies new settings.
+
+Another epoch definition drops all epochs; another window length, baseline or rejection keeps the averaged epochs and updates the evoked responses at once.
+
+**Parameters:**
+
+- **settings** : *Settings*
+  The new settings.
+
+---
+
+### reset()
+
+Drops all epochs and evoked responses and starts a new stream.
+
+---
+
+## Example
+
+- Start here: [ex_dsp_rt](../../examples/engine/ex_dsp_rt.mdx) — Engine stream nodes: averaging, covariance, noise spectrum, connectivity, HPI fitting and inverse operators.
+- Full source: [`src/examples/ex_dsp_rt/main.cpp`](https://github.com/mne-tools/mne-cpp/tree/staging/src/examples/ex_dsp_rt/main.cpp)
+- Build target: `ex_dsp_rt` (runs under CTest)
+- Data: [mne-cpp-test-data](https://github.com/mne-tools/mne-cpp-test-data)
+
+## Used in examples
+
+### [ex_dsp_rt](../../examples/engine/ex_dsp_rt.mdx)
+
+Engine stream nodes: averaging, covariance, noise spectrum, connectivity, HPI fitting and inverse operators.
+
+````cpp title="src/examples/ex_dsp_rt/main.cpp, line 147"
+// 20 samples before and 80 from each onset on stim row 2, the mean of the newest 10 epochs per event code
+EvokedStream averaging(info, {.pre_stim = 20, .post_stim = 80, .trigger_channel = 2, .averages = 10});
+std::vector<RowVectorXd> running; // MEG0111 of the average after each block
+for (const MatrixXd& block : blocks) {
+    for (const int code : averaging.update(block)) {
+        std::println("event {}: {} epochs averaged", code, averaging.evoked().evoked.front().nave);
+        running.push_back(averaging.evoked().evoked.front().data.row(0));
+    }
+}
+// Average of k = 1..4 is 2.5 after the trigger and 0 before it; MEG0121 stays at -2
+bool avgOk = averaging.evoked().evoked.size() == 1;
+if (avgOk) {
+    const Evoked& evoked = averaging.evoked().evoked.front();
+````
+
+## Authors of this file
+
+- Christoph Dinh &lt;christoph.dinh@mne-cpp.org&gt;
+- Matti Hamalainen &lt;msh@nmr.mgh.harvard.edu&gt;
+- Lorenz Esch &lt;lorenz.esch@tu-ilmenau.de&gt;
+- Juan GPC &lt;jgarciaprieto@mgh.harvard.edu&gt;
+- Gabriel Motta &lt;gabrielbenmotta@gmail.com&gt;
+- Felix Arndt &lt;Felix.Arndt@tu-ilmenau.de&gt;
+- Lars Debor &lt;Lars.Debor@tu-ilmenau.de&gt;
+- Limin Sun &lt;limin.sun@childrens.harvard.edu&gt;

@@ -1,0 +1,126 @@
+---
+id: maxwell-filter
+title: "mne::MaxwellFilter"
+sidebar_label: MaxwellFilter
+sidebar_position: 7
+---
+
+# MaxwellFilter
+
+**Namespace:** `mne` &nbsp;·&nbsp; **Library:** DSP Library &nbsp;·&nbsp; **Source:** [`dsp/sss/maxwell_filter.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/dsp/sss/maxwell_filter.h)
+
+:::info[Python equivalent]
+`mne.preprocessing.maxwell_filter` in MNE-Python.
+:::
+
+`#include <mne/dsp/maxwell_filter.h>`
+
+```cpp
+class mne::MaxwellFilter
+```
+
+Implements Signal Space Separation (SSS) and temporal SSS (tSSS) for MEG data.
+
+```cpp title="src/examples/ex_dsp_maxwell/main.cpp"
+MaxwellFilter::Params params; // internal order 8, external order 3
+params.origin = Vector3d(0.0, 0.0, 0.04);
+const MaxwellFilter::Basis basis = MaxwellFilter::computeBasis(info, params); // geometry only, reusable for every buffer
+```
+
+```cpp title="src/examples/ex_dsp_maxwell/main.cpp"
+const MatrixXd cleaned = MaxwellFilter::apply(data, basis); // MEG rows replaced by their internal-space reconstruction
+```
+
+SSS::applyTemporal additionally removes near-field artefacts (tSSS).
+
+---
+
+## Static Methods
+
+### computeBasis(fiffInfo, params)
+
+Build the SSS spherical-harmonic basis from MEG sensor geometry.
+
+Only channels with kind == FIFFV_MEG_CH or FIFFV_REF_MEG_CH are used. Sensor positions and normals are taken from `ChannelInfo::chpos` (coil-centre single-point model).
+
+**Parameters:**
+
+- **fiffInfo** : *const [Info](/docs/api/core/info) &*
+  Measurement info containing channel positions.
+
+- **params** : *const Params &*
+  SSS configuration (order, origin, regularisation).
+
+**Returns:**
+
+- *Basis* — `Basis` struct containing all projectors needed for SSS and tSSS.
+
+---
+
+### apply(matData, basis)
+
+Apply SSS to MEG data — suppress external (environmental) interference.
+
+**Parameters:**
+
+- **matData** : *const Eigen::MatrixXd &*
+  Full sensor data (n_channels × n_samples). Non-MEG channels are passed through unchanged.
+
+- **basis** : *const Basis &*
+  Precomputed basis from `computeBasis()`.
+
+**Returns:**
+
+- *Eigen::MatrixXd* — SSS-cleaned data (n_channels × n_samples).
+
+---
+
+### applyTemporal(matData, basis, iBufferLength, dCorrLimit)
+
+Apply temporal SSS (tSSS) — additionally suppress near-field artefacts.
+
+tSSS processes the data in sliding windows and removes the temporal subspace of the external expansion that exceeds `dCorrLimit` (relative to the dominant singular value).
+
+**Parameters:**
+
+- **matData** : *const Eigen::MatrixXd &*
+  Full sensor data (n_channels × n_samples).
+
+- **basis** : *const Basis &*
+  Precomputed basis from `computeBasis()`.
+
+- **iBufferLength** : *int*
+  Window length in samples (default 10000 ≈ 10 s at 1 kHz).
+
+- **dCorrLimit** : *double*
+  [`Correlation`](/docs/api/connectivity/correlation) threshold [0, 1]; singular vectors of the external subspace whose normalised value exceeds this are removed from the internal expansion (default 0.98).
+
+**Returns:**
+
+- *Eigen::MatrixXd* — tSSS-cleaned data (n_channels × n_samples).
+
+---
+
+## Example
+
+- Start here: [ex_dsp_maxwell](../../examples/viz/ex_dsp_maxwell.mdx) — DSP Maxwell filtering: SSS, bad-channel detection, movement compensation, fine calibration and cHPI removal.
+- Full source: [`src/examples/ex_dsp_maxwell/main.cpp`](https://github.com/mne-tools/mne-cpp/tree/staging/src/examples/ex_dsp_maxwell/main.cpp)
+- Build target: `ex_dsp_maxwell` (runs under CTest)
+- Data: [mne-cpp-test-data](https://github.com/mne-tools/mne-cpp-test-data)
+
+## Used in examples
+
+### [ex_dsp_maxwell](../../examples/viz/ex_dsp_maxwell.mdx)
+
+DSP Maxwell filtering: SSS, bad-channel detection, movement compensation, fine calibration and cHPI removal.
+
+````cpp title="src/examples/ex_dsp_maxwell/main.cpp, line 223"
+MaxwellFilter::Params params; // internal order 8, external order 3
+params.origin = Vector3d(0.0, 0.0, 0.04);
+const MaxwellFilter::Basis basis = MaxwellFilter::computeBasis(info, params); // geometry only, reusable for every buffer
+const std::vector<int>& meg = basis.megChannelIdx;
+````
+
+## Authors of this file
+
+- Christoph Dinh &lt;christoph.dinh@mne-cpp.org&gt;

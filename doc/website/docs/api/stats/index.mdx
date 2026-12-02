@@ -32,7 +32,7 @@ Dependencies: `mne_base`, `mne_math`, `mne_io`, Qt6::Core, Eigen3.
 
 | Enum | Values | Description |
 |---|---|---|
-| `Tail` | `Left`, `Right`, `Both` | Tail type for statistical tests |
+| `TestTail` | `Left`, `Right`, `Both` | Tail type for statistical tests |
 
 ---
 
@@ -45,7 +45,7 @@ Parametric t-tests: one-sample, paired, and independent two-sample.
 
 // One-sample t-test (each column tested against mu=0)
 Eigen::MatrixXd data(30, 100);  // 30 subjects × 100 time points
-auto result = mne::TTest::oneSample(data, 0.0, mne::Tail::Both);
+auto result = mne::TTest::oneSample(data, 0.0, mne::TestTail::Both);
 // result.matTstat: 1 × 100 t-statistics
 // result.matPval:  1 × 100 p-values
 // result.degreesOfFreedom: 29
@@ -160,7 +160,7 @@ for (int c = 0; c < result.vecClusterPvals.size(); ++c) {
 | `nPermutations` | `int` | `1024` | Number of random permutations |
 | `clusterAlpha` | `double` | `0.05` | Alpha level for initial thresholding |
 | `pThreshold` | `double` | `0.05` | p-value threshold for reporting |
-| `tail` | `Tail` | `Both` | Tail type |
+| `tail` | `TestTail` | `Both` | Tail type |
 
 ### Results
 

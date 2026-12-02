@@ -32,7 +32,7 @@ for (int t = 0; t < chpi.cols(); ++t) {
     chpi(meg[0], t) = std::sin(2.0 * kPi * 10.0 * t / sFreq) + std::sin(2.0 * kPi * 83.0 * t / sFreq);
 }
 const std::vector<double> coilFreqs{83.0};
-FilterChpiParams chpiParams; // +-2 Hz order-4 notches on the MEG channels only
+FilterCHPIParams chpiParams; // +-2 Hz order-4 notches on the MEG channels only
 filterChpi(chpi, info, sFreq, coilFreqs, chpiParams);
 ```
 
@@ -43,7 +43,7 @@ filterChpi(chpi, info, sFreq, coilFreqs, chpiParams);
 ### filterChpi(data, info, sfreq, hpiFreqs, params)
 
 ```cpp
-void filterChpi(Eigen::MatrixXd & data, const [Info](/docs/api/core/info) & info, double sfreq, const std::vector< double > & hpiFreqs, const [FilterChpiParams](/docs/api/dsp/filter-chpi-params) & params);
+void filterChpi(Eigen::MatrixXd & data, const [Info](/docs/api/core/info) & info, double sfreq, const std::vector< double > & hpiFreqs, const [FilterCHPIParams](/docs/api/dsp/filter-chpi-params) & params);
 ```
 
 Remove cHPI excitation signals from MEG data by notch filtering.
@@ -64,7 +64,7 @@ Applies a zero-phase Butterworth band-stop (notch) filter at each specified cHPI
 - **hpiFreqs** : *const std::vector&lt; double &gt; &*
   List of cHPI excitation frequencies in Hz. Typical Elekta/MEGIN system: \{83, 143, 203, 263, 293\}.
 
-- **params** : *const [FilterChpiParams](/docs/api/dsp/filter-chpi-params) &*
+- **params** : *const [FilterCHPIParams](/docs/api/dsp/filter-chpi-params) &*
   Filtering parameters.
 
 ---
@@ -72,7 +72,7 @@ Applies a zero-phase Butterworth band-stop (notch) filter at each specified cHPI
 ### filterChpi(data, info, sfreq, params)
 
 ```cpp
-void filterChpi(Eigen::MatrixXd & data, const [Info](/docs/api/core/info) & info, double sfreq, const [FilterChpiParams](/docs/api/dsp/filter-chpi-params) & params);
+void filterChpi(Eigen::MatrixXd & data, const [Info](/docs/api/core/info) & info, double sfreq, const [FilterCHPIParams](/docs/api/dsp/filter-chpi-params) & params);
 ```
 
 Removes the excitation frequencies of the HPI coils in the measurement info.
@@ -90,7 +90,7 @@ Without HPI coil frequencies in the info, a warning is logged and the data stays
 - **sfreq** : *double*
   Sampling frequency in Hz.
 
-- **params** : *const [FilterChpiParams](/docs/api/dsp/filter-chpi-params) &*
+- **params** : *const [FilterCHPIParams](/docs/api/dsp/filter-chpi-params) &*
   Filtering parameters.
 
 ---

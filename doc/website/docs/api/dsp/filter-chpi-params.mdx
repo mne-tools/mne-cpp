@@ -1,18 +1,18 @@
 ---
 id: filter-chpi-params
-title: "mne::FilterChpiParams"
-sidebar_label: FilterChpiParams
+title: "mne::FilterCHPIParams"
+sidebar_label: FilterCHPIParams
 sidebar_position: 49
 ---
 
-# FilterChpiParams
+# FilterCHPIParams
 
-**Namespace:** `mne` &nbsp;·&nbsp; **Library:** DSP Library &nbsp;·&nbsp; **Source:** [`dsp/filter_chpi.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/dsp/filter_chpi.h)
+**Namespace:** `mne` &nbsp;·&nbsp; **Library:** DSP Library &nbsp;·&nbsp; **Source:** [`dsp/filter/filter_chpi.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/dsp/filter/filter_chpi.h)
 
 `#include <mne/dsp/filter_chpi.h>`
 
 ```cpp
-struct mne::FilterChpiParams
+struct mne::FilterCHPIParams
 ```
 
 Parameters for cHPI notch filtering.
@@ -24,7 +24,7 @@ for (int t = 0; t < chpi.cols(); ++t) {
     chpi(meg[0], t) = std::sin(2.0 * kPi * 10.0 * t / sFreq) + std::sin(2.0 * kPi * 83.0 * t / sFreq);
 }
 const std::vector<double> coilFreqs{83.0};
-FilterChpiParams chpiParams; // +-2 Hz order-4 notches on the MEG channels only
+FilterCHPIParams chpiParams; // +-2 Hz order-4 notches on the MEG channels only
 filterChpi(chpi, info, sFreq, coilFreqs, chpiParams);
 ```
 
@@ -45,7 +45,7 @@ DSP Maxwell filtering: SSS, bad-channel detection, movement compensation, fine c
 
 ````cpp title="src/examples/ex_dsp_maxwell/main.cpp, line 304"
 const std::vector<double> coilFreqs{83.0};
-FilterChpiParams chpiParams; // +-2 Hz order-4 notches on the MEG channels only
+FilterCHPIParams chpiParams; // +-2 Hz order-4 notches on the MEG channels only
 filterChpi(chpi, info, sFreq, coilFreqs, chpiParams);
 double at10 = 0.0;
 double at83 = 0.0;

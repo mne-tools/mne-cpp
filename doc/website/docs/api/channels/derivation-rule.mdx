@@ -35,11 +35,32 @@ const auto [averageData, averageNames] = ChannelDerivation::apply(raw, names, av
 
 ## Used in examples
 
+### [ex_ieeg](../../examples/viz/ex_ieeg.mdx)
+
+IEEG library: group sEEG contacts into a lead, derive a bipolar montage and paint contact values onto a surface.
+
+````cpp title="src/examples/ex_ieeg/main.cpp, line 173"
+ * @param[in] pairs          The bipolar derivations.
+ * @param[in] amplitude      Amplitude of the 6 Hz oscillation of each contact, in the order of the contacts.
+ */
+void writeBipolarFigure(const IEEGImplantation& implantation, const std::vector<DerivationRule>& pairs, const Eigen::VectorXd& amplitude)
+{
+    using namespace mne::viz;
+    // One second at 500 Hz: each contact's own 6 Hz oscillation plus a common 1.5 Hz reference signal
+    constexpr int kSamples = 500;
+    constexpr double kRate = 500.0;
+    const auto contacts = static_cast<Eigen::Index>(implantation.contacts().size());
+    Eigen::MatrixXd monopolar(contacts, kSamples);
+    std::vector<double> times;
+    times.reserve(kSamples);
+    for (int n = 0; n < kSamples; ++n) {
+````
+
 ### [ex_dsp_preprocessing](../../examples/viz/ex_dsp_preprocessing.mdx)
 
 Preprocessing tools of the dsp library on synthetic data with a known ground truth.
 
-````cpp title="src/examples/ex_dsp_preprocessing/main.cpp, line 244"
+````cpp title="src/examples/ex_dsp_preprocessing/main.cpp, line 239"
 const StringList names = {"LH1", "LH2", "LH3", "RA1"};
 const std::vector<DerivationRule> bipolar = ChannelDerivation::buildBipolar(names); // LH1-LH2, LH2-LH3
 const std::vector<DerivationRule> average = ChannelDerivation::buildCommonAverage(names);

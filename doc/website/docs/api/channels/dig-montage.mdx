@@ -34,6 +34,18 @@ const auto montage = read_dig_dat(datPath); // mne::Expected, like mne.channels.
 
 ## Used in examples
 
+### [ex_channels](../../examples/channels/ex_channels.mdx)
+
+Channels library: montages, layouts and selections.
+
+````cpp title="src/examples/ex_channels/main.cpp, line 259"
+const DigMontage montage1020 = make_standard_montage("standard_1020").value(); // mne's standard_1005 positions, metres, MNI frame
+const std::vector<Vector3d> positions = electrode_positions(montage1020);      // one per name of montage1020.ch_names
+const Vector3d cz = positions[static_cast<std::size_t>(index_of(montage1020.ch_names, "Cz"))];
+ok &= expect(montage1020.ch_names.size() == 21 && montage1020.dig.size() == 24 && (cz - Vector3d(0.0004009, -0.009167, 0.100244)).norm() < 1e-7,
+             std::format("10-20 montage: {} electrodes and 3 fiducials, Cz at (0.4, -9.2, 100.2) mm", montage1020.ch_names.size()));
+````
+
 ### [ex_fiff_api](../../examples/viz/ex_fiff_api.mdx)
 
 FIFF library: measurement info, channels, digitizer, transforms, projectors, covariance, events, annotations, evoked sets and the low-level file structure.

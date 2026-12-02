@@ -17,7 +17,7 @@ class mne::viz::SweepTraceSource
 
 The streamed raw data of a real-time sweep view: corrected, filtered and written into a sweeping window.
 
-Every incoming block is corrected with the SSP projectors and the CTF compensator, optionally reduced with SPHARA and filtered ([`RtRawDisplay`](/docs/api/dsp/rt-raw-display)), then written into a [`SweepBuffer`](/docs/api/viz/sweep-buffer) whose columns are the samples the view shows: new samples overwrite the previous sweep from the left. Trigger flanks on one stimulus channel are detected and kept as columns of the current and the previous sweep. Freezing keeps showing a copy while data go on streaming.
+Every incoming block is corrected with the SSP projectors and the CTF compensator, optionally reduced with SPHARA and filtered ([`RawDisplayBuffer`](/docs/api/engine/raw-display-buffer)), then written into a [`SweepBuffer`](/docs/api/viz/sweep-buffer) whose columns are the samples the view shows: new samples overwrite the previous sweep from the left. Trigger flanks on one stimulus channel are detected and kept as columns of the current and the previous sweep. Freezing keeps showing a copy while data go on streaming.
 
 As a [`TraceSource`](/docs/api/viz/trace-source) the channels are those of the [`Info`](/docs/api/core/info), the samples are the columns 0 .. `window()` - 1 and the values those of the displayed layer (filtered while a filter is active, the frozen copy while frozen).
 
@@ -337,7 +337,7 @@ Marks a channel bad or good in the info and recomputes the projection without th
 
 **Returns:**
 
-- *const [RtRawDisplay](/docs/api/dsp/rt-raw-display) &* — The block processing: correction, SPHARA, filters and trigger detection.
+- *const [RawDisplayBuffer](/docs/api/engine/raw-display-buffer) &* — The block processing: correction, SPHARA, filters and trigger detection.
 
 ---
 

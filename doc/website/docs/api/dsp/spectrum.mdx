@@ -1,0 +1,193 @@
+---
+id: spectrum
+title: "mne::Spectrum"
+sidebar_label: Spectrum
+sidebar_position: 20
+---
+
+# Spectrum
+
+**Namespace:** `mne` &nbsp;·&nbsp; **Library:** DSP Library &nbsp;·&nbsp; **Source:** [`dsp/tfr/spectrum.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/dsp/tfr/spectrum.h)
+
+:::info[Python equivalent]
+`mne.time_frequency.psd_welch` in MNE-Python.
+:::
+
+`#include <mne/dsp/spectrum.h>`
+
+<Connections topics={["spectral-analysis"]} context="api" current="Spectrum" />
+
+```cpp
+class mne::Spectrum
+```
+
+Power spectral density of channels (channels x frequencies), as mne.time_frequency.Spectrum, estimated by `welch()` or `multitaper()`.
+
+`welch()` divides each channel into overlapping windowed segments, computes the FFT of each segment, and averages the squared magnitudes; `multitaper()` averages the periodograms of the data tapered with [`DPSS`](/docs/api/dsp/dpss) tapers, weighted by their concentrations. Both give a one-sided PSD normalised so that integrating over frequency recovers the mean signal power.
+
+```cpp title="src/examples/ex_dsp_analysis/main.cpp"
+const Spectrum welch = Spectrum::welch(tones, sFreq, 250, 0.5, Spectrum::Hann); // 1 Hz bins, 50 % overlap
+// welch.matPsd: n_channels x 126 one-sided PSD (unit^2/Hz); welch.vecFreqs: 0 ... 125 Hz
+```
+
+---
+
+## Static Methods
+
+### welch(matData, dSFreq, iNfft, dOverlap, window, vecPicks, bRemoveDc)
+
+Compute Welch PSD for every (selected) channel of a data matrix.
+
+**Parameters:**
+
+- **matData** : *const Eigen::MatrixXd &*
+  Data matrix (n_channels × n_samples).
+
+- **dSFreq** : *double*
+  Sampling frequency in Hz.
+
+- **iNfft** : *int*
+  FFT length / segment length in samples (default 256).
+
+- **dOverlap** : *double*
+  Fractional overlap between adjacent segments, in [0, 1) (default 0.5).
+
+- **window** : *WindowType*
+  Window function (default Hann).
+
+- **vecPicks** : *const Eigen::RowVectorXi &*
+  Channel row indices to process; empty = all channels.
+
+- **bRemoveDc** : *bool*
+  Subtract each segment's mean first (remove_dc of mne.time_frequency.psd_array_welch).
+
+**Returns:**
+
+- *[Spectrum](/docs/api/dsp/spectrum)* — The [`Spectrum`](/docs/api/dsp/spectrum) with matPsd (n_picks × iNfft/2+1) and vecFreqs.
+
+---
+
+### welchVector(vecData, dSFreq, iNfft, dOverlap, window, bRemoveDc)
+
+Compute Welch PSD for a single channel row vector.
+
+**Parameters:**
+
+- **vecData** : *const Eigen::RowVectorXd &*
+  Single-channel data (1 × n_samples row vector).
+
+- **dSFreq** : *double*
+  Sampling frequency in Hz.
+
+- **iNfft** : *int*
+  FFT / segment length in samples.
+
+- **dOverlap** : *double*
+  Fractional segment overlap in [0, 1).
+
+- **window** : *WindowType*
+  Window function (periodic, as scipy's get_window).
+
+- **bRemoveDc** : *bool*
+  Subtract each segment's mean first (remove_dc of mne.time_frequency.psd_array_welch).
+
+**Returns:**
+
+- *Eigen::RowVectorXd* — One-sided PSD row vector of length iNfft/2+1.
+
+---
+
+### freqAxis(iNfft, dSFreq)
+
+Build the frequency axis for a given FFT length and sampling frequency.
+
+**Parameters:**
+
+- **iNfft** : *int*
+  FFT length.
+
+- **dSFreq** : *double*
+  Sampling frequency in Hz.
+
+**Returns:**
+
+- *Eigen::RowVectorXd* — Row vector of length iNfft/2+1 with frequencies in Hz.
+
+---
+
+### multitaper(matData, sfreq, halfBandwidth, nTapers, nFft)
+
+Compute the multitaper PSD of every channel of a data matrix, as mne.time_frequency.psd_array_multitaper.
+
+**Parameters:**
+
+- **matData** : *const Eigen::MatrixXd &*
+  Data matrix (n_channels × n_times).
+
+- **sfreq** : *double*
+  Sampling frequency in Hz.
+
+- **halfBandwidth** : *double*
+  Half-bandwidth parameter (NW); default 4.0.
+
+- **nTapers** : *int*
+  Number of [`DPSS`](/docs/api/dsp/dpss) tapers; -1 → as MNE-Python: those of the first floor(2*halfBandwidth) with concentration &gt; 0.9.
+
+- **nFft** : *int*
+  FFT length; -1 → n_times.
+
+**Returns:**
+
+- *[Spectrum](/docs/api/dsp/spectrum)* — The [`Spectrum`](/docs/api/dsp/spectrum) with matPsd (n_channels × nFft/2+1) and vecFreqs.
+
+---
+
+## Example
+
+- Start here: [ex_dsp_analysis](../../examples/dsp/ex_dsp_analysis.mdx) — DSP library: Welch PSD, FIR filtering, peak finding, envelope correlation, SPHARA and simulation.
+- Full source: [`src/examples/ex_dsp_analysis/main.cpp`](https://github.com/mne-tools/mne-cpp/tree/staging/src/examples/ex_dsp_analysis/main.cpp)
+- Build target: `ex_dsp_analysis` (runs under CTest)
+
+## Used in examples
+
+### [ex_dsp_analysis](../../examples/dsp/ex_dsp_analysis.mdx)
+
+DSP library: Welch PSD, FIR filtering, peak finding, envelope correlation, SPHARA and simulation.
+
+````cpp title="src/examples/ex_dsp_analysis/main.cpp, line 140"
+const Spectrum welch = Spectrum::welch(tones, sFreq, 250, 0.5, Spectrum::Hann); // 1 Hz bins, 50 % overlap
+// welch.matPsd: n_channels x 126 one-sided PSD (unit^2/Hz); welch.vecFreqs: 0 ... 125 Hz
+// mne.time_frequency.psd_array_welch(x, 250, n_fft=250, n_overlap=125, window="hann")
+ok &= expect(welch.vecFreqs.size() == 126 && std::fabs(welch.matPsd(0, 10) - 0.3333333333333334) < 1e-9 && std::fabs(welch.matPsd(0, 40) - 0.08333333333333323) < 1e-9 && std::fabs(welch.matPsd.sum() - 0.6250000000000001) < 1e-9,
+             std::format("Spectrum::welch: P(10 Hz) = {:g}, P(40 Hz) = {:g} match mne psd_array_welch", welch.matPsd(0, 10), welch.matPsd(0, 40)));
+````
+
+### [ex_dsp_spectral](../../examples/dsp/ex_dsp_spectral.mdx)
+
+Spectral and filtering tools of the dsp library on signals with known content.
+
+````cpp title="src/examples/ex_dsp_spectral/main.cpp, line 141"
+const Spectrum psd = Spectrum::multitaper(signal, kSFreq, 2.0); // NW = 2, i.e. +-1 Hz resolution
+const double binWidth = psd.vecFreqs(1) - psd.vecFreqs(0);
+const double power = psd.matPsd.row(0).sum() * binWidth; // one-sided PSD integrates to the variance
+// mne.time_frequency.psd_array_multitaper(bandwidth=4 Hz, adaptive=False): 20 Hz 0.31659, 55 Hz 0.079135
+const double psd20 = psd.matPsd(0, 40);
+const double psd55 = psd.matPsd(0, 110);
+ok &= expect(frequencyOfMax(psd.matPsd.row(0), psd.vecFreqs) == 20.0 && std::fabs(psd20 - 0.316593412495819) < 1e-3 && std::fabs(psd55 - 0.07913494397010905) < 1e-3 && std::fabs(power - 0.625) < 0.01,
+             std::format("multitaper PSD at 20/55 Hz {:g}/{:g} = mne, integral {:g}", psd20, psd55, power));
+````
+
+### [ex_connectivity](../../examples/connectivity/ex_connectivity.mdx)
+
+Sensor- or source-level functional connectivity of averaged MEG/EEG data with a selectable metric, shown as a 3D network.
+
+````cpp title="src/examples/ex_connectivity/connectivitysettingsmanager.h, line 257"
+        m_pSpectrumPlot->setTitle(QString("Spectrum of conn used signal for trial %1 and row %2").arg(QString::number(iTrialNumber)).arg(QString::number(iRowNumber)));
+        m_pSpectrumPlot->show();
+    }
+}
+````
+
+## Authors of this file
+
+- Christoph Dinh &lt;christoph.dinh@mne-cpp.org&gt;

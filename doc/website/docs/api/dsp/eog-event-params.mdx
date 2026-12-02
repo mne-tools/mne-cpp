@@ -1,0 +1,54 @@
+---
+id: eog-event-params
+title: "mne::EOGEventParams"
+sidebar_label: EOGEventParams
+sidebar_position: 79
+---
+
+# EOGEventParams
+
+**Namespace:** `mne` &nbsp;·&nbsp; **Library:** DSP Library &nbsp;·&nbsp; **Source:** [`dsp/artifacts/artifact_detector.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/dsp/artifacts/artifact_detector.h)
+
+`#include <mne/dsp/artifact_detector.h>`
+
+```cpp
+struct mne::EOGEventParams
+```
+
+EOG blink / saccade detection parameters (defined outside class to avoid Clang/GCC default-argument issues with nested structs).
+
+```cpp title="src/examples/ex_dsp_artifacts/main.cpp"
+ECGEventParams ecg;                                                                   // mne find_ecg_events defaults: 5-35 Hz, automatic QRS threshold
+EOGEventParams eog;                                                                   // mne find_eog_events defaults: 1-10 Hz, automatic peak threshold
+const std::vector<int> beats = ArtifactDetector::detectEcg(data, info, kSFreq, ecg);  // R-peak samples on the ECG channel
+const std::vector<int> blinks = ArtifactDetector::detectEog(data, info, kSFreq, eog); // blink peaks on the EOG channel
+```
+
+---
+
+## Example
+
+- Start here: [ex_dsp_artifacts](../../examples/viz/ex_dsp_artifacts.mdx) — Artifact detection and repair with the dsp library on a recording with planted defects.
+- Full source: [`src/examples/ex_dsp_artifacts/main.cpp`](https://github.com/mne-tools/mne-cpp/tree/staging/src/examples/ex_dsp_artifacts/main.cpp)
+- Build target: `ex_dsp_artifacts` (runs under CTest)
+
+## Used in examples
+
+### [ex_dsp_artifacts](../../examples/viz/ex_dsp_artifacts.mdx)
+
+Artifact detection and repair with the dsp library on a recording with planted defects.
+
+````cpp title="src/examples/ex_dsp_artifacts/main.cpp, line 245"
+ECGEventParams ecg;                                                                   // mne find_ecg_events defaults: 5-35 Hz, automatic QRS threshold
+EOGEventParams eog;                                                                   // mne find_eog_events defaults: 1-10 Hz, automatic peak threshold
+const std::vector<int> beats = ArtifactDetector::detectEcg(data, info, kSFreq, ecg);  // R-peak samples on the ECG channel
+const std::vector<int> blinks = ArtifactDetector::detectEog(data, info, kSFreq, eog); // blink peaks on the EOG channel
+ok &= expect(beats.size() == 12 && std::abs(beats[0] - 100) <= 2 && std::abs(beats[1] - beats[0] - 200) <= 2,
+             std::format("ECG: {} beats, first at sample {} (12 beats every 200 samples from 100)", beats.size(), beats.empty() ? -1 : beats[0]));
+ok &= expect(blinks.size() == 3 && std::abs(blinks[1] - (1100 + 25)) <= 15,
+             std::format("EOG: {} blinks, second at sample {} (3 blinks around 325, 1125, 1925)", blinks.size(), blinks.size() > 1 ? blinks[1] : -1));
+````
+
+## Authors of this file
+
+- Christoph Dinh &lt;christoph.dinh@mne-cpp.org&gt;

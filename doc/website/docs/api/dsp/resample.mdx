@@ -7,7 +7,7 @@ sidebar_position: 24
 
 # Resample
 
-**Namespace:** `mne` &nbsp;·&nbsp; **Library:** DSP Library &nbsp;·&nbsp; **Source:** [`dsp/resample.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/dsp/resample.h)
+**Namespace:** `mne` &nbsp;·&nbsp; **Library:** DSP Library &nbsp;·&nbsp; **Source:** [`dsp/filter/resample.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/dsp/filter/resample.h)
 
 :::info[Python equivalent]
 `mne.filter.resample` in MNE-Python.
@@ -94,7 +94,7 @@ The ratio is reduced to its lowest terms p/q via GCD, then a polyphase Hamming-w
 
 Spectral and filtering tools of the dsp library on signals with known content.
 
-````cpp title="src/examples/ex_dsp_spectral/main.cpp, line 188"
+````cpp title="src/examples/ex_dsp_spectral/main.cpp, line 187"
 const RowVectorXd downsampled = Resample::resample(signal, 100.0, kSFreq); // 200 Hz -> 100 Hz
 // 55 Hz is above the new Nyquist (50 Hz) and must be removed; the 20 Hz sine stays
 RowVectorXd expected20(downsampled.size());

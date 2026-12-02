@@ -20,7 +20,7 @@ Backend-agnostic inference interface: load, predict, save plus model/task descri
 ```cpp title="src/examples/ex_ml/main.cpp"
 std::unique_ptr<InferenceModel> model = std::make_unique<ONNXModel>();
 const bool loaded = model->load(MNE_EX_ML_DATA_DIR "/affine_softmax.onnx");
-const Tensor probabilities = model->predict(batch); // shape {2, 2}, one row per sample
+const InferenceTensor probabilities = model->predict(batch); // shape {2, 2}, one row per sample
 const std::string classes = static_cast<ONNXModel&>(*model).metadata("classes");
 ```
 
@@ -48,12 +48,12 @@ Run inference on the given input tensor.
 
 **Parameters:**
 
-- **input** : *const [Tensor](/docs/api/ml/tensor) &*
+- **input** : *const [InferenceTensor](/docs/api/ml/inference-tensor) &*
   The input data.
 
 **Returns:**
 
-- *[Tensor](/docs/api/ml/tensor)* — The prediction result.
+- *[InferenceTensor](/docs/api/ml/inference-tensor)* — The prediction result.
 
 ---
 
@@ -119,7 +119,7 @@ ML library: tensors, ONNX inference through the InferenceModel interface, and th
 #ifdef MNE_USE_ONNXRUNTIME
     std::unique_ptr<InferenceModel> model = std::make_unique<ONNXModel>();
     const bool loaded = model->load(MNE_EX_ML_DATA_DIR "/affine_softmax.onnx");
-    const Tensor probabilities = model->predict(batch); // shape {2, 2}, one row per sample
+    const InferenceTensor probabilities = model->predict(batch); // shape {2, 2}, one row per sample
     const std::string classes = static_cast<ONNXModel&>(*model).metadata("classes");
     // NumPy: softmax(x @ W + b) = [[0.6681878, 0.33181223], [0.00235232, 0.9976477]]
     Matrix2f expected;

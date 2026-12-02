@@ -1,0 +1,37 @@
+---
+id: maxwell-filter-params
+title: "mne::MaxwellFilterParams"
+sidebar_label: MaxwellFilterParams
+sidebar_position: 61
+---
+
+# MaxwellFilterParams
+
+**Namespace:** `mne` &nbsp;·&nbsp; **Library:** DSP Library &nbsp;·&nbsp; **Source:** [`dsp/sss/maxwell_filter.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/dsp/sss/maxwell_filter.h)
+
+`#include <mne/dsp/maxwell_filter.h>`
+
+```cpp
+struct mne::MaxwellFilterParams
+```
+
+Configuration parameters for SSS/tSSS (defined outside class to work around a Clang default-argument/nested-struct limitation).
+
+```cpp title="src/examples/ex_dsp_maxwell/main.cpp"
+MaxwellFilter::Params params; // internal order 8, external order 3
+params.origin = Vector3d(0.0, 0.0, 0.04);
+const MaxwellFilter::Basis basis = MaxwellFilter::computeBasis(info, params); // geometry only, reusable for every buffer
+```
+
+---
+
+## Example
+
+- Start here: [ex_dsp_maxwell](../../examples/viz/ex_dsp_maxwell.mdx) — DSP Maxwell filtering: SSS, bad-channel detection, movement compensation, fine calibration and cHPI removal.
+- Full source: [`src/examples/ex_dsp_maxwell/main.cpp`](https://github.com/mne-tools/mne-cpp/tree/staging/src/examples/ex_dsp_maxwell/main.cpp)
+- Build target: `ex_dsp_maxwell` (runs under CTest)
+- Data: [mne-cpp-test-data](https://github.com/mne-tools/mne-cpp-test-data)
+
+## Authors of this file
+
+- Christoph Dinh &lt;christoph.dinh@mne-cpp.org&gt;

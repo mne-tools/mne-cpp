@@ -127,7 +127,7 @@ Searches the tree under the given node for a FIFFB_RAW_DATA block. If none is fo
 
 Finds the MaxShield raw data block in the FIFF directory tree.
 
-Searches the tree under the given node for a FIFFB_SMSH_RAW_DATA block, which contains [SSS](/docs/api/dsp/sss)/MaxShield processed raw data.
+Searches the tree under the given node for a FIFFB_SMSH_RAW_DATA block, which contains SSS/MaxShield processed raw data.
 
 **Parameters:**
 
@@ -235,7 +235,7 @@ Opens the specified FIFF file, locates the raw data block (or MaxShield data blo
   Path to the FIFF file to load.
 
 - **allow_maxshield** : *int*
-  If non-zero, fall back to MaxShield ([`SSS`](/docs/api/dsp/sss)) data when no standard raw data block is found.
+  If non-zero, fall back to MaxShield (SSS) data when no standard raw data block is found.
 
 - **infop** : *std::unique_ptr&lt; [InvRawInfo](/docs/api/inv/inv-raw-info) &gt; &*
   Pointer to receive the newly allocated [`InvRawInfo`](/docs/api/inv/inv-raw-info) structure. Only valid on success.

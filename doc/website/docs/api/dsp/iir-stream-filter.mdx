@@ -1,31 +1,31 @@
 ---
 id: iir-stream-filter
-title: "mne::IirStreamFilter"
-sidebar_label: IirStreamFilter
+title: "mne::IIRStreamFilter"
+sidebar_label: IIRStreamFilter
 sidebar_position: 66
 ---
 
-# IirStreamFilter
+# IIRStreamFilter
 
-**Namespace:** `mne` &nbsp;·&nbsp; **Library:** DSP Library &nbsp;·&nbsp; **Source:** [`dsp/iirfilter.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/dsp/iirfilter.h)
+**Namespace:** `mne` &nbsp;·&nbsp; **Library:** DSP Library &nbsp;·&nbsp; **Source:** [`dsp/filter/iir_filter.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/dsp/filter/iir_filter.h)
 
 :::info[Python equivalent]
 [`scipy.signal.sosfilt with zi`](https://docs.scipy.org/doc/scipy/reference/generated/scipy.signal.sosfilt.html) in MNE-Python.
 :::
 
-`#include <mne/dsp/iirfilter.h>`
+`#include <mne/dsp/iir_filter.h>`
 
 ```cpp
-class mne::IirStreamFilter
+class mne::IIRStreamFilter
 ```
 
 Causal second-order-section filter that keeps its state between blocks.
 
-For filtering acquired data block by block (e.g. decoded from an mne_acq view): the output over any split into blocks is bit-identical to `IirFilter::applySos()` over the whole recording, so online and offline results agree exactly. One state per channel and section, allocated once.
+For filtering acquired data block by block (e.g. decoded from an mne_acq view): the output over any split into blocks is bit-identical to `IIRFilter::applySos()` over the whole recording, so online and offline results agree exactly. One state per channel and section, allocated once.
 
 ```cpp title="src/examples/ex_dsp_spectral/main.cpp"
 // Online: the same low-pass, causal, applied to blocks as they arrive (e.g. from an acquisition stream).
-IirStreamFilter online(sos, 1);
+IIRStreamFilter online(sos, 1);
 MatrixXd stream = signal;
 for (Index at = 0; at < stream.cols(); at += 37) {
     online.process(stream.middleCols(at, std::min<Index>(37, stream.cols() - at)));
@@ -36,12 +36,12 @@ for (Index at = 0; at < stream.cols(); at += 37) {
 
 ## Public Methods
 
-### IirStreamFilter(sos, channels)
+### IIRStreamFilter(sos, channels)
 
 **Parameters:**
 
-- **sos** : *const std::vector&lt; [IirBiquad](/docs/api/dsp/iir-biquad) &gt; &*
-  Second-order sections, e.g. from `IirFilter::designButterworth()`; empty passes data through.
+- **sos** : *const std::vector&lt; [IIRBiquad](/docs/api/dsp/iir-biquad) &gt; &*
+  Second-order sections, e.g. from `IIRFilter::designButterworth()`; empty passes data through.
 
 - **channels** : *int*
   Rows of every block.
@@ -89,14 +89,14 @@ Returns every channel to rest (zero state), as before the first block.
 
 Spectral and filtering tools of the dsp library on signals with known content.
 
-````cpp title="src/examples/ex_dsp_spectral/main.cpp, line 216"
+````cpp title="src/examples/ex_dsp_spectral/main.cpp, line 215"
 // Online: the same low-pass, causal, applied to blocks as they arrive (e.g. from an acquisition stream).
-IirStreamFilter online(sos, 1);
+IIRStreamFilter online(sos, 1);
 MatrixXd stream = signal;
 for (Index at = 0; at < stream.cols(); at += 37) {
     online.process(stream.middleCols(at, std::min<Index>(37, stream.cols() - at)));
 }
-ok &= expect(stream.row(0) == IirFilter::applySos(signal, sos), "block-wise streaming filter = one pass, bit for bit");
+ok &= expect(stream.row(0) == IIRFilter::applySos(signal, sos), "block-wise streaming filter = one pass, bit for bit");
 ````
 
 ## Authors of this file

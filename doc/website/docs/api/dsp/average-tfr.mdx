@@ -1,0 +1,173 @@
+---
+id: average-tfr
+title: "mne::AverageTFR"
+sidebar_label: AverageTFR
+sidebar_position: 22
+---
+
+# AverageTFR
+
+**Namespace:** `mne` &nbsp;·&nbsp; **Library:** DSP Library &nbsp;·&nbsp; **Source:** [`dsp/tfr/average_tfr.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/dsp/tfr/average_tfr.h)
+
+:::info[Python equivalent]
+`mne.time_frequency.tfr_morlet` in MNE-Python.
+:::
+
+`#include <mne/dsp/average_tfr.h>`
+
+<Connections topics={["spectral-analysis"]} context="api" current="AverageTFR" />
+
+```cpp
+class mne::AverageTFR
+```
+
+Time-frequency power of channels (channels x frequencies x times), as mne.time_frequency.AverageTFR, computed by `morlet()`, `multitaper()` or `multitaperSlidingWindow()`.
+
+`morlet()` convolves each channel (via FFT) with a complex Morlet wavelet per centre frequency f whose time-domain standard deviation is σ_t = nCycles / (2π·f); the power at every sample is |convolution|².
+
+```cpp title="src/examples/ex_dsp_spectral/main.cpp"
+RowVectorXd morletFreqs(3);
+morletFreqs << 20.0, 35.0, 55.0;
+const AverageTFR morlet = AverageTFR::morlet(signal, kSFreq, morletFreqs, 7.0);
+```
+
+---
+
+## Static Methods
+
+### morlet(matData, dSFreq, freqs, dNCycles, vecPicks)
+
+Compute the Morlet power of every (selected) channel of a data matrix, as mne.time_frequency.tfr_array_morlet(..., output="power") for one epoch.
+
+**Parameters:**
+
+- **matData** : *const Eigen::MatrixXd &*
+  Data matrix (n_channels × n_samples); a single channel is a 1 × n_samples row.
+
+- **dSFreq** : *double*
+  Sampling frequency in Hz.
+
+- **freqs** : *const Eigen::RowVectorXd &*
+  Centre frequencies in Hz.
+
+- **dNCycles** : *double*
+  Number of wavelet cycles (controls time–frequency trade-off; default 7).
+
+- **vecPicks** : *const Eigen::RowVectorXi &*
+  Channel row indices; empty = all channels.
+
+**Returns:**
+
+- *[AverageTFR](/docs/api/dsp/average-tfr)* — The [`AverageTFR`](/docs/api/dsp/average-tfr): per selected channel n_freqs × n_samples, vecTimes = sample times.
+
+---
+
+### multitaper(matData, sfreq, freqs, nCycles, timeBandwidth, zeroMean)
+
+Compute multitaper power at every sample with frequency-specific [`DPSS`](/docs/api/dsp/dpss) wavelets, as mne.time_frequency.tfr_array_multitaper(..., output="power") does for one epoch.
+
+**Parameters:**
+
+- **matData** : *const Eigen::MatrixXd &*
+  Data matrix (n_channels × n_times).
+
+- **sfreq** : *double*
+  Sampling frequency in Hz.
+
+- **freqs** : *const Eigen::RowVectorXd &*
+  Frequencies of interest in Hz.
+
+- **nCycles** : *double*
+  Number of cycles in each wavelet (default 7).
+
+- **timeBandwidth** : *double*
+  Time-bandwidth product; floor(timeBandwidth - 1) tapers (default 4).
+
+- **zeroMean** : *bool*
+  Make each wavelet zero mean (default true).
+
+**Returns:**
+
+- *[AverageTFR](/docs/api/dsp/average-tfr)* — The [`AverageTFR`](/docs/api/dsp/average-tfr): per channel n_freqs × n_times, vecTimes = sample times.
+
+---
+
+### multitaperSlidingWindow(matData, sfreq, windowSize, stepSize, halfBandwidth, nTapers)
+
+Compute a sliding-window multitaper TFR for every channel of a data matrix: the multitaper PSD of consecutive overlapping windows.
+
+**Parameters:**
+
+- **matData** : *const Eigen::MatrixXd &*
+  Data matrix (n_channels × n_times).
+
+- **sfreq** : *double*
+  Sampling frequency in Hz.
+
+- **windowSize** : *int*
+  Analysis window length in samples (default 256).
+
+- **stepSize** : *int*
+  Step size in samples; -1 → windowSize / 2.
+
+- **halfBandwidth** : *double*
+  Half-bandwidth parameter (NW); default 4.0.
+
+- **nTapers** : *int*
+  Number of [`DPSS`](/docs/api/dsp/dpss) tapers; -1 → floor(2*halfBandwidth - 1).
+
+**Returns:**
+
+- *[AverageTFR](/docs/api/dsp/average-tfr)* — The [`AverageTFR`](/docs/api/dsp/average-tfr): per channel n_freqs × n_windows, vecTimes = window centres.
+
+---
+
+### morletWavelet(dFreq, dSFreq, dNCycles, halfLen, bZeroMean)
+
+Build a complex Morlet wavelet for a given frequency, as mne.time_frequency.morlet does: sampled out to 5 σ_t on either side of a sample at t = 0 and scaled to norm √2.
+
+**Parameters:**
+
+- **dFreq** : *double*
+  Centre frequency in Hz.
+
+- **dSFreq** : *double*
+  Sampling frequency in Hz.
+
+- **dNCycles** : *double*
+  Number of cycles.
+
+- **halfLen** : *int &*
+  Half-length of the returned wavelet in samples.
+
+- **bZeroMean** : *bool*
+  Subtract the admissibility offset (zero_mean in MNE-Python).
+
+**Returns:**
+
+- *Eigen::VectorXcd* — Complex wavelet column vector of length 2·halfLen+1.
+
+---
+
+## Example
+
+- Start here: [ex_dsp_spectral](../../examples/dsp/ex_dsp_spectral.mdx) — Spectral and filtering tools of the dsp library on signals with known content.
+- Full source: [`src/examples/ex_dsp_spectral/main.cpp`](https://github.com/mne-tools/mne-cpp/tree/staging/src/examples/ex_dsp_spectral/main.cpp)
+- Build target: `ex_dsp_spectral` (runs under CTest)
+
+## Used in examples
+
+### [ex_dsp_spectral](../../examples/dsp/ex_dsp_spectral.mdx)
+
+Spectral and filtering tools of the dsp library on signals with known content.
+
+````cpp title="src/examples/ex_dsp_spectral/main.cpp, line 152"
+const AverageTFR tfr = AverageTFR::multitaperSlidingWindow(signal, kSFreq, 128, 32); // 128-sample windows, 32-sample hop
+const RowVectorXd tfrMean = tfr.tfrData[0].rowwise().mean().transpose();
+ok &= expect(std::fabs(frequencyOfMax(tfrMean, tfr.vecFreqs) - 20.0) < 2.0 && tfr.vecTimes.size() == tfr.tfrData[0].cols(),
+             std::format("multitaper TFR: {} windows, strongest band near 20 Hz", tfr.vecTimes.size()));
+````
+
+## Authors of this file
+
+- Christoph Dinh &lt;christoph.dinh@mne-cpp.org&gt;

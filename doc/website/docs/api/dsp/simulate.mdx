@@ -35,7 +35,7 @@ waveforms << 1.0, 2.0, 3.0, 4.0,
     -1.0, 0.0, 1.0, 0.0;
 const mne::InvSourceEstimate stc = simulateStcFromWaveforms(waveforms, (VectorXi(2) << 101, 104).finished(), vertices, 0.0f, 0.01f);
 
-SimulateStcParams gaussians; // one Gaussian bump per active vertex, seeded
+SimulateSTCParams gaussians; // one Gaussian bump per active vertex, seeded
 gaussians.sfreq = 200.0f;
 gaussians.duration = 0.5f;
 const mne::InvSourceEstimate random = simulateStc((VectorXi(1) << 102).finished(), vertices, gaussians);
@@ -48,7 +48,7 @@ const mne::InvSourceEstimate random = simulateStc((VectorXi(1) << 102).finished(
 ### simulateStc(activeVertices, allVertices, params)
 
 ```cpp
-[InvSourceEstimate](/docs/api/inv/inv-source-estimate) simulateStc(const Eigen::VectorXi & activeVertices, const Eigen::VectorXi & allVertices, const [SimulateStcParams](/docs/api/dsp/simulate-stc-params) & params);
+[InvSourceEstimate](/docs/api/inv/inv-source-estimate) simulateStc(const Eigen::VectorXi & activeVertices, const Eigen::VectorXi & allVertices, const [SimulateSTCParams](/docs/api/dsp/simulate-stc-params) & params);
 ```
 
 Create a synthetic source time course.
@@ -63,7 +63,7 @@ Generates an [`InvSourceEstimate`](/docs/api/inv/inv-source-estimate) with Gauss
 - **allVertices** : *const Eigen::VectorXi &*
   Full vertex index vector for the source space.
 
-- **params** : *const [SimulateStcParams](/docs/api/dsp/simulate-stc-params) &*
+- **params** : *const [SimulateSTCParams](/docs/api/dsp/simulate-stc-params) &*
   Simulation parameters (sfreq, tmin, duration).
 
 **Returns:**

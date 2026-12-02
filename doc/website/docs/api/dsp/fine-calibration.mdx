@@ -7,7 +7,7 @@ sidebar_position: 16
 
 # FineCalibration
 
-**Namespace:** `mne` &nbsp;·&nbsp; **Library:** DSP Library &nbsp;·&nbsp; **Source:** [`dsp/fine_calibration.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/dsp/fine_calibration.h)
+**Namespace:** `mne` &nbsp;·&nbsp; **Library:** DSP Library &nbsp;·&nbsp; **Source:** [`dsp/sss/fine_calibration.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/dsp/sss/fine_calibration.h)
 
 :::info[Python equivalent]
 `mne.preprocessing.read_fine_calibration` in MNE-Python.
@@ -19,13 +19,13 @@ sidebar_position: 16
 class mne::FineCalibration
 ```
 
-Fine calibration data for [`SSS`](/docs/api/dsp/sss).
+Fine calibration data for SSS.
 
 A fine calibration file (.dat) has one line per MEG sensor, as read and written by mne.preprocessing.read_fine_calibration / write_fine_calibration: channel_number position(3) x_axis(3) y_axis(3) z_axis(3) imbalance(1 or 3)
 
 ```cpp title="src/examples/ex_dsp_maxwell/main.cpp"
 FineCalibration calibration;
-FineCalEntry magnetometer;
+FineCalibrationEntry magnetometer;
 magnetometer.chNumber = 111; // numbers ending in 1 are magnetometers
 magnetometer.position = Vector3d(-0.1066, 0.0464, -0.0604);
 magnetometer.imbalance = VectorXd::Constant(1, 0.996645); // calibration factor
@@ -64,7 +64,7 @@ Get the calibration entries.
 
 **Returns:**
 
-- *const std::vector&lt; [FineCalEntry](/docs/api/dsp/fine-cal-entry) &gt; &* — Const reference to the list of per-channel calibration entries.
+- *const std::vector&lt; [FineCalibrationEntry](/docs/api/dsp/fine-calibration-entry) &gt; &* — Const reference to the list of per-channel calibration entries.
 
 ---
 
@@ -97,7 +97,7 @@ Check if empty.
 
 **Returns:**
 
-- *const [FineCalEntry](/docs/api/dsp/fine-cal-entry) ** — The entry of that channel, or nullptr.
+- *const [FineCalibrationEntry](/docs/api/dsp/fine-calibration-entry) ** — The entry of that channel, or nullptr.
 
 ---
 
@@ -107,7 +107,7 @@ Add an entry.
 
 **Parameters:**
 
-- **entry** : *const [FineCalEntry](/docs/api/dsp/fine-cal-entry) &*
+- **entry** : *const [FineCalibrationEntry](/docs/api/dsp/fine-calibration-entry) &*
   Calibration entry appended to the end of the list.
 
 ---
@@ -166,7 +166,7 @@ DSP Maxwell filtering: SSS, bad-channel detection, movement compensation, fine c
 
 ````cpp title="src/examples/ex_dsp_maxwell/main.cpp, line 285"
 FineCalibration calibration;
-FineCalEntry magnetometer;
+FineCalibrationEntry magnetometer;
 magnetometer.chNumber = 111; // numbers ending in 1 are magnetometers
 magnetometer.position = Vector3d(-0.1066, 0.0464, -0.0604);
 magnetometer.imbalance = VectorXd::Constant(1, 0.996645); // calibration factor

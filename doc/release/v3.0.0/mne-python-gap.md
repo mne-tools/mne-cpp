@@ -112,15 +112,15 @@ Every parity figure exposes its denominator (in-scope = implemented + partial + 
 
 | Python API | Status | MNE-CPP | Notes |
 |---|---|---|---|
-| `mne.preprocessing.EOGRegression` | partial | mne::EogRegression | matrix input; no Epochs/Evoked, picks argument, proj handling or saving |
+| `mne.preprocessing.EOGRegression` | partial | mne::EOGRegression | matrix input; no Epochs/Evoked, picks argument, proj handling or saving |
 | `mne.preprocessing.ICA` | partial | mne::ICA::run/excludeComponents, ExtendedInfomax | stateless functions; no info-aware object or save |
-| `mne.preprocessing.create_ecg_epochs` | partial | detectEcg, EpochExtractor::extract | no combined detect+epoch helper |
-| `mne.preprocessing.create_eog_epochs` | partial | detectEog, EpochExtractor::extract | no combined detect+epoch helper |
-| `mne.preprocessing.find_bad_channels_maxwell` | partial | mne::findBadChannelsMaxwell | robust z-score of the whole-recording SSS residual, not mne's chunk-wise limit/min_count; no flat channels |
+| `mne.preprocessing.create_ecg_epochs` | partial | detectEcg, Epochs::extractEpochs | no combined detect+epoch helper |
+| `mne.preprocessing.create_eog_epochs` | partial | detectEog, Epochs::extractEpochs | no combined detect+epoch helper |
+| `mne.preprocessing.find_bad_channels_maxwell` | partial | mne::BadChannelsMaxwell::find | robust z-score of the whole-recording SSS residual, not mne's chunk-wise limit/min_count; no flat channels |
 | `mne.preprocessing.ica_find_ecg_events` | partial | detectEcg | needs an Info ECG channel; no ICA-source input |
 | `mne.preprocessing.ica_find_eog_events` | partial | detectEog | needs an Info EOG channel; no ICA-source input |
 | `mne.preprocessing.maxwell_filter` | partial | SSS/tSSS (mne) | no movement compensation |
-| `mne.preprocessing.regress_artifact` | partial | mne::EogRegression::fitApply | matrix input; no betas input or output |
+| `mne.preprocessing.regress_artifact` | partial | mne::EOGRegression::fitApply | matrix input; no betas input or output |
 | `mne.preprocessing.annotate_break` | missing | — | break annotation not ported |
 | `mne.preprocessing.annotate_movement` | missing | — | movement annotation not ported |
 | `mne.preprocessing.annotate_nan` | missing | — | NaN annotation not ported |
@@ -148,9 +148,9 @@ Every parity figure exposes its denominator (in-scope = implemented + partial + 
 | `mne.channels.compute_dev_head_t` | partial | mne::fitMatchedPoints | rigid point fit; no montage-HPI extraction |
 | `mne.channels.find_ch_adjacency` | partial | mne::Adjacency::fromChannelPositions | distance threshold (3x median nearest neighbour), not mne's Delaunay or system templates |
 | `mne.channels.generate_2d_layout` | partial | mne::LayoutMaker::make_layout | projects 3-D points; no direct 2-D input |
-| `mne.channels.make_dig_montage` | partial | DigPointSet(std::vector<DigPoint>) | no name→position mapping |
-| `mne.channels.make_standard_montage` | partial | mne::StandardMontage::montage | standard_1005 (and its 10-20/10-10 subsets) from mne's bundled table; the other kinds (biosemi, easycap, GSN-HydroCel, ...) and fiducials are not bundled |
-| `mne.channels.read_custom_montage` | partial | mne::ASAElectrodeReader::read_elc | .elc only; no .sfp/.loc/.bvef |
+| `mne.channels.make_dig_montage` | partial | mne::make_dig_montage | EEG electrodes and the three fiducials; no hpi or hsp arguments |
+| `mne.channels.make_standard_montage` | partial | mne::make_standard_montage | standard_1005 (and its 10-20/10-10 subsets) from mne's bundled table, with Nz, LPA and RPA as the cardinal points; the other kinds (biosemi, easycap, GSN-HydroCel, ...) are not bundled |
+| `mne.channels.read_custom_montage` | partial | mne::ASAElectrodeReader::read_elc | .elc only (as head_size=None, Nz/LPA/RPA stay electrodes); no .sfp/.loc/.bvef |
 | `mne.channels.read_vectorview_selection` | partial | mne::ChannelSelectionFile::read_sel | reads .sel; no name filter or space fixing |
 | `mne.read_vectorview_selection` | partial | ChannelSelectionFile::read_sel | reads .sel; no name filter or space fixing |
 | `mne.channels.compute_native_head_t` | missing | — | native->head transform not ported |
@@ -254,28 +254,28 @@ Every parity figure exposes its denominator (in-scope = implemented + partial + 
 
 | Python API | Status | MNE-CPP | Notes |
 |---|---|---|---|
-| `mne.time_frequency.AverageTFR` | partial | MorletTfrResult, MultitaperTfrResult | result struct only; no info/average/IO |
-| `mne.time_frequency.AverageTFRArray` | partial | MorletTfrResult | result struct only |
-| `mne.time_frequency.BaseTFR` | partial | MultitaperTfrResult | no common TFR base class |
-| `mne.time_frequency.CrossSpectralDensity` | partial | mne::CsdResult | no channel names/pick/IO |
-| `mne.time_frequency.RawTFR` | partial | MorletTfr::computeMultiChannel | result struct only |
-| `mne.time_frequency.RawTFRArray` | partial | MorletTfrResult | result struct only |
-| `mne.time_frequency.Spectrum` | partial | mne::WelchPsdResult, MultitaperPsdResult | PSD and frequencies only; no Info, plotting or I/O |
-| `mne.time_frequency.SpectrumArray` | partial | mne::WelchPsdResult, MultitaperPsdResult | PSD and frequencies only; no Info, plotting or I/O |
-| `mne.time_frequency.csd_array_fourier` | partial | Csd::computeFourier | 2-D input; no averaging over epochs |
-| `mne.time_frequency.csd_array_morlet` | partial | Csd::computeMorlet | 2-D input; no averaging over epochs |
-| `mne.time_frequency.csd_array_multitaper` | partial | Csd::computeMultitaper | 2-D input; no averaging over epochs |
-| `mne.time_frequency.csd_fourier` | partial | Csd::computeFourier | matrix input; no Epochs object |
-| `mne.time_frequency.csd_morlet` | partial | Csd::computeMorlet | matrix input; no Epochs object |
-| `mne.time_frequency.csd_multitaper` | partial | Csd::computeMultitaper | matrix input; no Epochs object |
-| `mne.time_frequency.morlet` | partial | MorletTfr::buildWavelet | one frequency per call; no sigma |
-| `mne.time_frequency.psd_array_multitaper` | partial | mne::MultitaperPsd::compute | normalization='full' only, no adaptive weights or fmin/fmax |
-| `mne.time_frequency.psd_array_welch` | partial | mne::WelchPsd::compute | overlap as a fraction, n_per_seg = n_fft, mean average only, no fmin/fmax |
+| `mne.time_frequency.AverageTFR` | partial | AverageTFR | result struct only; no info/average/IO |
+| `mne.time_frequency.AverageTFRArray` | partial | AverageTFR | result struct only |
+| `mne.time_frequency.BaseTFR` | partial | AverageTFR | no common TFR base class |
+| `mne.time_frequency.CrossSpectralDensity` | partial | mne::CrossSpectralDensity | no channel names/pick/IO |
+| `mne.time_frequency.RawTFR` | partial | AverageTFR::morlet | result struct only |
+| `mne.time_frequency.RawTFRArray` | partial | AverageTFR | result struct only |
+| `mne.time_frequency.Spectrum` | partial | mne::Spectrum, Spectrum | PSD and frequencies only; no Info, plotting or I/O |
+| `mne.time_frequency.SpectrumArray` | partial | mne::Spectrum, Spectrum | PSD and frequencies only; no Info, plotting or I/O |
+| `mne.time_frequency.csd_array_fourier` | partial | CrossSpectralDensity::fourier | 2-D input; no averaging over epochs |
+| `mne.time_frequency.csd_array_morlet` | partial | CrossSpectralDensity::morlet | 2-D input; no averaging over epochs |
+| `mne.time_frequency.csd_array_multitaper` | partial | CrossSpectralDensity::multitaper | 2-D input; no averaging over epochs |
+| `mne.time_frequency.csd_fourier` | partial | CrossSpectralDensity::fourier | matrix input; no Epochs object |
+| `mne.time_frequency.csd_morlet` | partial | CrossSpectralDensity::morlet | matrix input; no Epochs object |
+| `mne.time_frequency.csd_multitaper` | partial | CrossSpectralDensity::multitaper | matrix input; no Epochs object |
+| `mne.time_frequency.morlet` | partial | AverageTFR::morletWavelet | one frequency per call; no sigma |
+| `mne.time_frequency.psd_array_multitaper` | partial | mne::Spectrum::multitaper | normalization='full' only, no adaptive weights or fmin/fmax |
+| `mne.time_frequency.psd_array_welch` | partial | mne::Spectrum::welch | overlap as a fraction, n_per_seg = n_fft, mean average only, no fmin/fmax |
 | `mne.time_frequency.stft` | partial | Spectrogram::make_spectrogram | Gaussian-window magnitude only; no complex output/istft |
-| `mne.time_frequency.tfr_array_morlet` | partial | MorletTfr::computeMultiChannel | power only; single epoch; no complex/ITC |
-| `mne.time_frequency.tfr_array_multitaper` | partial | mne::MultitaperTfr::computeArray | power for one epoch; no complex/ITC/decim |
-| `mne.time_frequency.tfr_morlet` | partial | MorletTfr::compute | no Epochs input, averaging or ITC |
-| `mne.time_frequency.tfr_multitaper` | partial | mne::MultitaperTfr::computeArray | matrix input; no Epochs/Evoked, averaging or ITC |
+| `mne.time_frequency.tfr_array_morlet` | partial | AverageTFR::morlet | power only; single epoch; no complex/ITC |
+| `mne.time_frequency.tfr_array_multitaper` | partial | mne::AverageTFR::multitaper | power for one epoch; no complex/ITC/decim |
+| `mne.time_frequency.tfr_morlet` | partial | AverageTFR::morlet | no Epochs input, averaging or ITC |
+| `mne.time_frequency.tfr_multitaper` | partial | mne::AverageTFR::multitaper | matrix input; no Epochs/Evoked, averaging or ITC |
 | `mne.time_frequency.EpochsSpectrum` | missing | — | no per-epoch spectrum container |
 | `mne.time_frequency.EpochsSpectrumArray` | missing | — | no per-epoch spectrum container |
 | `mne.time_frequency.EpochsTFR` | missing | — | no per-epoch TFR container |
@@ -298,10 +298,10 @@ Every parity figure exposes its denominator (in-scope = implemented + partial + 
 
 | Python API | Status | MNE-CPP | Notes |
 |---|---|---|---|
-| `mne.decoding.FilterEstimator` | partial | FirFilter::filterData | filters exist; no transformer wrapper |
+| `mne.decoding.FilterEstimator` | partial | FIRFilter::filterData | filters exist; no transformer wrapper |
 | `mne.decoding.SpatialFilter` | partial | CSP::filters/patterns | no shared base class; each decoder has its own filters/patterns |
-| `mne.decoding.TemporalFilter` | partial | FirFilter::filterData | no transformer wrapper |
-| `mne.decoding.TimeFrequency` | partial | MorletTfr::computeMultiChannel | no transformer; power only |
+| `mne.decoding.TemporalFilter` | partial | FIRFilter::filterData | no transformer wrapper |
+| `mne.decoding.TimeFrequency` | partial | AverageTFR::morlet | no transformer; power only |
 | `mne.decoding.EMS` | missing | — | eigenvector method |
 | `mne.decoding.GeneralizingEstimator` | missing | — | temporal generalization wrapper |
 | `mne.decoding.LinearModel` | missing | — | no coef→patterns (Haufe) wrapper |

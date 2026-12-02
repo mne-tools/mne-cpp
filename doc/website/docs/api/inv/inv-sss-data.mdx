@@ -15,9 +15,9 @@ sidebar_position: 76
 class mne::InvSssData
 ```
 
-Implements MNE [`SSS`](/docs/api/dsp/sss) Data (Replaces *mneSssData,mneSssDataRec struct of MNE-C mne_types.h).
+Implements MNE SSS Data (Replaces *mneSssData,mneSssDataRec struct of MNE-C mne_types.h).
 
-Container for Signal Space Separation ([SSS](/docs/api/dsp/sss)/Maxwell filtering) expansion coefficients and metadata.
+Container for Signal Space Separation (SSS/Maxwell filtering) expansion coefficients and metadata.
 
 ```cpp title="src/examples/ex_mne_api/main.cpp"
 auto sss = InvSssData::read(sssPath.toStdU16String()); // the SSS block written by mne.preprocessing.maxwell_filter
@@ -29,7 +29,7 @@ auto sss = InvSssData::read(sssPath.toStdU16String()); // the SSS block written 
 
 ### InvSssData()
 
-Constructs the MNE [`SSS`](/docs/api/dsp/sss) Data.
+Constructs the MNE SSS Data.
 
 ---
 
@@ -42,26 +42,26 @@ Refactored: mne_dup_sss_data (mne_sss_data.c)
 **Parameters:**
 
 - **p_MneSssData** : *const InvSssData &*
-  MNE [`SSS`](/docs/api/dsp/sss) Data which should be copied.
+  MNE SSS Data which should be copied.
 
 ---
 
 ### ~InvSssData()
 
-Destroys the MNE [`SSS`](/docs/api/dsp/sss) Data description.
+Destroys the MNE SSS Data description.
 
 ---
 
 ### print(out)
 
-Output the [`SSS`](/docs/api/dsp/sss) information for debugging purposes.
+Output the SSS information for debugging purposes.
 
 Refactored: mne_print_sss_data (mne_sss_data.c)
 
 **Parameters:**
 
 - **out** : *std::ostream &*
-  The stream to write the [`SSS`](/docs/api/dsp/sss) diagnostics to.
+  The stream to write the SSS diagnostics to.
 
 ---
 
@@ -69,22 +69,22 @@ Refactored: mne_print_sss_data (mne_sss_data.c)
 
 ### read(name)
 
-Read [`SSS`](/docs/api/dsp/sss) data from anywhere in a file Refactored: mne_read (mne_sss_data.c).
+Read SSS data from anywhere in a file Refactored: mne_read (mne_sss_data.c).
 
 **Parameters:**
 
 - **name** : *const std::filesystem::path &*
-  Name of the file to read the [`SSS`](/docs/api/dsp/sss) data from.
+  Name of the file to read the SSS data from.
 
 **Returns:**
 
-- *std::unique_ptr&lt; [InvSssData](/docs/api/inv/inv-sss-data) &gt;* — The read [`SSS`](/docs/api/dsp/sss) data.
+- *std::unique_ptr&lt; [InvSssData](/docs/api/inv/inv-sss-data) &gt;* — The read SSS data.
 
 ---
 
 ### read_from_node(stream, start)
 
-Read the [`SSS`](/docs/api/dsp/sss) data from the given node of an open fiff stream Refactored: mne_read_from_node (mne_sss_data.c).
+Read the SSS data from the given node of an open fiff stream Refactored: mne_read_from_node (mne_sss_data.c).
 
 **Parameters:**
 
@@ -92,11 +92,11 @@ Read the [`SSS`](/docs/api/dsp/sss) data from the given node of an open fiff str
   The open fiff stream.
 
 - **start** : *const std::shared_ptr&lt; [FiffDirNode](/docs/api/io/fiff-dir-node) &gt; &*
-  The node/tree to read the [`SSS`](/docs/api/dsp/sss) data from.
+  The node/tree to read the SSS data from.
 
 **Returns:**
 
-- *std::unique_ptr&lt; [InvSssData](/docs/api/inv/inv-sss-data) &gt;* — The read [`SSS`](/docs/api/dsp/sss) data.
+- *std::unique_ptr&lt; [InvSssData](/docs/api/inv/inv-sss-data) &gt;* — The read SSS data.
 
 ---
 

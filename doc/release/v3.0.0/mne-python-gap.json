@@ -1653,7 +1653,7 @@
       "kind": "function",
       "domain": "preprocessing",
       "status": "implemented",
-      "mne_cpp": "ArtifactDetect::computeProjEcg",
+      "mne_cpp": "ArtifactDetector::computeProjEcg",
       "note": "average=True, meg='separate', FIR filter; raw_event, avg_ref and IIR options are not ported.",
       "evidence": "parity-record",
       "equivalence": "equivalent"
@@ -1665,7 +1665,7 @@
       "kind": "function",
       "domain": "preprocessing",
       "status": "implemented",
-      "mne_cpp": "ArtifactDetect::computeProjEog",
+      "mne_cpp": "ArtifactDetector::computeProjEog",
       "note": "average=True, meg='separate', FIR filter; raw_event, avg_ref and IIR options are not ported.",
       "evidence": "parity-record",
       "equivalence": "equivalent"
@@ -1689,7 +1689,7 @@
       "kind": "function",
       "domain": "preprocessing",
       "status": "implemented",
-      "mne_cpp": "ArtifactDetect::detectEcg",
+      "mne_cpp": "ArtifactDetector::detectEcg",
       "note": "",
       "evidence": "parity-record",
       "equivalence": "equivalent"
@@ -1701,7 +1701,7 @@
       "kind": "function",
       "domain": "preprocessing",
       "status": "implemented",
-      "mne_cpp": "ArtifactDetect::detectEog",
+      "mne_cpp": "ArtifactDetector::detectEog",
       "note": "",
       "evidence": "parity-record",
       "equivalence": "equivalent"
@@ -1773,7 +1773,7 @@
       "kind": "class",
       "domain": "preprocessing",
       "status": "partial",
-      "mne_cpp": "mne::EogRegression",
+      "mne_cpp": "mne::EOGRegression",
       "note": "matrix input; no Epochs/Evoked, picks argument, proj handling or saving",
       "evidence": "parity-record",
       "equivalence": ""
@@ -1797,7 +1797,7 @@
       "kind": "function",
       "domain": "preprocessing",
       "status": "partial",
-      "mne_cpp": "detectEcg, EpochExtractor::extract",
+      "mne_cpp": "detectEcg, Epochs::extractEpochs",
       "note": "no combined detect+epoch helper",
       "evidence": "parity-record",
       "equivalence": ""
@@ -1809,7 +1809,7 @@
       "kind": "function",
       "domain": "preprocessing",
       "status": "partial",
-      "mne_cpp": "detectEog, EpochExtractor::extract",
+      "mne_cpp": "detectEog, Epochs::extractEpochs",
       "note": "no combined detect+epoch helper",
       "evidence": "parity-record",
       "equivalence": ""
@@ -1821,7 +1821,7 @@
       "kind": "function",
       "domain": "preprocessing",
       "status": "partial",
-      "mne_cpp": "mne::findBadChannelsMaxwell",
+      "mne_cpp": "mne::BadChannelsMaxwell::find",
       "note": "robust z-score of the whole-recording SSS residual, not mne's chunk-wise limit/min_count; no flat channels",
       "evidence": "parity-record",
       "equivalence": ""
@@ -1869,7 +1869,7 @@
       "kind": "function",
       "domain": "preprocessing",
       "status": "partial",
-      "mne_cpp": "mne::EogRegression::fitApply",
+      "mne_cpp": "mne::EOGRegression::fitApply",
       "note": "matrix input; no betas input or output",
       "evidence": "parity-record",
       "equivalence": ""
@@ -2337,8 +2337,8 @@
       "kind": "function",
       "domain": "channels",
       "status": "partial",
-      "mne_cpp": "DigPointSet(std::vector<DigPoint>)",
-      "note": "no name→position mapping",
+      "mne_cpp": "mne::make_dig_montage",
+      "note": "EEG electrodes and the three fiducials; no hpi or hsp arguments",
       "evidence": "parity-record",
       "equivalence": ""
     },
@@ -2349,8 +2349,8 @@
       "kind": "function",
       "domain": "channels",
       "status": "partial",
-      "mne_cpp": "mne::StandardMontage::montage",
-      "note": "standard_1005 (and its 10-20/10-10 subsets) from mne's bundled table; the other kinds (biosemi, easycap, GSN-HydroCel, ...) and fiducials are not bundled",
+      "mne_cpp": "mne::make_standard_montage",
+      "note": "standard_1005 (and its 10-20/10-10 subsets) from mne's bundled table, with Nz, LPA and RPA as the cardinal points; the other kinds (biosemi, easycap, GSN-HydroCel, ...) are not bundled",
       "evidence": "parity-record",
       "equivalence": ""
     },
@@ -2362,7 +2362,7 @@
       "domain": "channels",
       "status": "partial",
       "mne_cpp": "mne::ASAElectrodeReader::read_elc",
-      "note": ".elc only; no .sfp/.loc/.bvef",
+      "note": ".elc only (as head_size=None, Nz/LPA/RPA stay electrodes); no .sfp/.loc/.bvef",
       "evidence": "parity-record",
       "equivalence": ""
     },
@@ -2805,7 +2805,7 @@
       "kind": "function",
       "domain": "cov",
       "status": "implemented",
-      "mne_cpp": "CovarianceEstimator / RtCov",
+      "mne_cpp": "CovarianceEstimator / CovarianceStream",
       "note": "epochs covariance",
       "evidence": "parity-record",
       "equivalence": ""
@@ -4341,7 +4341,7 @@
       "kind": "function",
       "domain": "time_frequency",
       "status": "implemented",
-      "mne_cpp": "mne::Dpss::compute",
+      "mne_cpp": "mne::DPSS::compute",
       "note": "",
       "evidence": "parity-record",
       "equivalence": "equivalent"
@@ -4365,7 +4365,7 @@
       "kind": "class",
       "domain": "time_frequency",
       "status": "partial",
-      "mne_cpp": "MorletTfrResult, MultitaperTfrResult",
+      "mne_cpp": "AverageTFR",
       "note": "result struct only; no info/average/IO",
       "evidence": "parity-record",
       "equivalence": ""
@@ -4377,7 +4377,7 @@
       "kind": "class",
       "domain": "time_frequency",
       "status": "partial",
-      "mne_cpp": "MorletTfrResult",
+      "mne_cpp": "AverageTFR",
       "note": "result struct only",
       "evidence": "parity-record",
       "equivalence": ""
@@ -4389,7 +4389,7 @@
       "kind": "class",
       "domain": "time_frequency",
       "status": "partial",
-      "mne_cpp": "MultitaperTfrResult",
+      "mne_cpp": "AverageTFR",
       "note": "no common TFR base class",
       "evidence": "parity-record",
       "equivalence": ""
@@ -4401,7 +4401,7 @@
       "kind": "class",
       "domain": "time_frequency",
       "status": "partial",
-      "mne_cpp": "mne::CsdResult",
+      "mne_cpp": "mne::CrossSpectralDensity",
       "note": "no channel names/pick/IO",
       "evidence": "parity-record",
       "equivalence": ""
@@ -4413,7 +4413,7 @@
       "kind": "class",
       "domain": "time_frequency",
       "status": "partial",
-      "mne_cpp": "MorletTfr::computeMultiChannel",
+      "mne_cpp": "AverageTFR::morlet",
       "note": "result struct only",
       "evidence": "parity-record",
       "equivalence": ""
@@ -4425,7 +4425,7 @@
       "kind": "class",
       "domain": "time_frequency",
       "status": "partial",
-      "mne_cpp": "MorletTfrResult",
+      "mne_cpp": "AverageTFR",
       "note": "result struct only",
       "evidence": "parity-record",
       "equivalence": ""
@@ -4437,7 +4437,7 @@
       "kind": "class",
       "domain": "time_frequency",
       "status": "partial",
-      "mne_cpp": "mne::WelchPsdResult, MultitaperPsdResult",
+      "mne_cpp": "mne::Spectrum, Spectrum",
       "note": "PSD and frequencies only; no Info, plotting or I/O",
       "evidence": "parity-record",
       "equivalence": ""
@@ -4449,7 +4449,7 @@
       "kind": "class",
       "domain": "time_frequency",
       "status": "partial",
-      "mne_cpp": "mne::WelchPsdResult, MultitaperPsdResult",
+      "mne_cpp": "mne::Spectrum, Spectrum",
       "note": "PSD and frequencies only; no Info, plotting or I/O",
       "evidence": "parity-record",
       "equivalence": ""
@@ -4461,7 +4461,7 @@
       "kind": "function",
       "domain": "time_frequency",
       "status": "partial",
-      "mne_cpp": "Csd::computeFourier",
+      "mne_cpp": "CrossSpectralDensity::fourier",
       "note": "2-D input; no averaging over epochs",
       "evidence": "parity-record",
       "equivalence": ""
@@ -4473,7 +4473,7 @@
       "kind": "function",
       "domain": "time_frequency",
       "status": "partial",
-      "mne_cpp": "Csd::computeMorlet",
+      "mne_cpp": "CrossSpectralDensity::morlet",
       "note": "2-D input; no averaging over epochs",
       "evidence": "parity-record",
       "equivalence": ""
@@ -4485,7 +4485,7 @@
       "kind": "function",
       "domain": "time_frequency",
       "status": "partial",
-      "mne_cpp": "Csd::computeMultitaper",
+      "mne_cpp": "CrossSpectralDensity::multitaper",
       "note": "2-D input; no averaging over epochs",
       "evidence": "parity-record",
       "equivalence": ""
@@ -4497,7 +4497,7 @@
       "kind": "function",
       "domain": "time_frequency",
       "status": "partial",
-      "mne_cpp": "Csd::computeFourier",
+      "mne_cpp": "CrossSpectralDensity::fourier",
       "note": "matrix input; no Epochs object",
       "evidence": "parity-record",
       "equivalence": ""
@@ -4509,7 +4509,7 @@
       "kind": "function",
       "domain": "time_frequency",
       "status": "partial",
-      "mne_cpp": "Csd::computeMorlet",
+      "mne_cpp": "CrossSpectralDensity::morlet",
       "note": "matrix input; no Epochs object",
       "evidence": "parity-record",
       "equivalence": ""
@@ -4521,7 +4521,7 @@
       "kind": "function",
       "domain": "time_frequency",
       "status": "partial",
-      "mne_cpp": "Csd::computeMultitaper",
+      "mne_cpp": "CrossSpectralDensity::multitaper",
       "note": "matrix input; no Epochs object",
       "evidence": "parity-record",
       "equivalence": ""
@@ -4533,7 +4533,7 @@
       "kind": "function",
       "domain": "time_frequency",
       "status": "partial",
-      "mne_cpp": "MorletTfr::buildWavelet",
+      "mne_cpp": "AverageTFR::morletWavelet",
       "note": "one frequency per call; no sigma",
       "evidence": "parity-record",
       "equivalence": ""
@@ -4545,7 +4545,7 @@
       "kind": "function",
       "domain": "time_frequency",
       "status": "partial",
-      "mne_cpp": "mne::MultitaperPsd::compute",
+      "mne_cpp": "mne::Spectrum::multitaper",
       "note": "normalization='full' only, no adaptive weights or fmin/fmax",
       "evidence": "parity-record",
       "equivalence": ""
@@ -4557,7 +4557,7 @@
       "kind": "function",
       "domain": "time_frequency",
       "status": "partial",
-      "mne_cpp": "mne::WelchPsd::compute",
+      "mne_cpp": "mne::Spectrum::welch",
       "note": "overlap as a fraction, n_per_seg = n_fft, mean average only, no fmin/fmax",
       "evidence": "parity-record",
       "equivalence": ""
@@ -4581,7 +4581,7 @@
       "kind": "function",
       "domain": "time_frequency",
       "status": "partial",
-      "mne_cpp": "MorletTfr::computeMultiChannel",
+      "mne_cpp": "AverageTFR::morlet",
       "note": "power only; single epoch; no complex/ITC",
       "evidence": "parity-record",
       "equivalence": ""
@@ -4593,7 +4593,7 @@
       "kind": "function",
       "domain": "time_frequency",
       "status": "partial",
-      "mne_cpp": "mne::MultitaperTfr::computeArray",
+      "mne_cpp": "mne::AverageTFR::multitaper",
       "note": "power for one epoch; no complex/ITC/decim",
       "evidence": "parity-record",
       "equivalence": ""
@@ -4605,7 +4605,7 @@
       "kind": "function",
       "domain": "time_frequency",
       "status": "partial",
-      "mne_cpp": "MorletTfr::compute",
+      "mne_cpp": "AverageTFR::morlet",
       "note": "no Epochs input, averaging or ITC",
       "evidence": "parity-record",
       "equivalence": ""
@@ -4617,7 +4617,7 @@
       "kind": "function",
       "domain": "time_frequency",
       "status": "partial",
-      "mne_cpp": "mne::MultitaperTfr::computeArray",
+      "mne_cpp": "mne::AverageTFR::multitaper",
       "note": "matrix input; no Epochs/Evoked, averaging or ITC",
       "evidence": "parity-record",
       "equivalence": ""
@@ -4881,7 +4881,7 @@
       "kind": "class",
       "domain": "decoding",
       "status": "partial",
-      "mne_cpp": "FirFilter::filterData",
+      "mne_cpp": "FIRFilter::filterData",
       "note": "filters exist; no transformer wrapper",
       "evidence": "parity-record",
       "equivalence": ""
@@ -4905,7 +4905,7 @@
       "kind": "class",
       "domain": "decoding",
       "status": "partial",
-      "mne_cpp": "FirFilter::filterData",
+      "mne_cpp": "FIRFilter::filterData",
       "note": "no transformer wrapper",
       "evidence": "parity-record",
       "equivalence": ""
@@ -4917,7 +4917,7 @@
       "kind": "class",
       "domain": "decoding",
       "status": "partial",
-      "mne_cpp": "MorletTfr::computeMultiChannel",
+      "mne_cpp": "AverageTFR::morlet",
       "note": "no transformer; power only",
       "evidence": "parity-record",
       "equivalence": ""

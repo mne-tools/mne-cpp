@@ -1,0 +1,139 @@
+---
+id: bad-channel-detector
+title: "mne::BadChannelDetector"
+sidebar_label: BadChannelDetector
+sidebar_position: 68
+---
+
+# BadChannelDetector
+
+**Namespace:** `mne` &nbsp;·&nbsp; **Library:** DSP Library &nbsp;·&nbsp; **Source:** [`dsp/artifacts/bad_channel_detector.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/dsp/artifacts/bad_channel_detector.h)
+
+`#include <mne/dsp/bad_channel_detector.h>`
+
+```cpp
+class mne::BadChannelDetector
+```
+
+Automated detection of bad MEG/EEG channels using flat, variance, and correlation criteria.
+
+```cpp title="src/examples/ex_dsp_artifacts/main.cpp"
+BadChannelDetector::Params badParams;
+badParams.dFlatThreshold = 1e-9; // EEG in volts
+const std::vector<int> flat = BadChannelDetector::detectFlat(data.topRows(kEeg), badParams.dFlatThreshold);
+const std::vector<int> bad = BadChannelDetector::detect(data.topRows(kEeg), badParams);
+```
+
+---
+
+## Static Methods
+
+### detect(matData, params)
+
+Run all three detectors and return the union of bad channel row indices.
+
+The order of the returned indices is ascending and each index appears at most once.
+
+**Parameters:**
+
+- **matData** : *const Eigen::MatrixXd &*
+  Data matrix (n_channels × n_samples), calibrated (SI units).
+
+- **params** : *const Params &*
+  Detection parameters.
+
+**Returns:**
+
+- *std::vector&lt; int &gt;* — Sorted list of bad channel row indices (0-based).
+
+---
+
+### detectFlat(matData, dThreshold)
+
+Detect flat (dead) channels.
+
+A channel is flat if its peak-to-peak amplitude over the whole segment is &lt; `dThreshold`.
+
+**Parameters:**
+
+- **matData** : *const Eigen::MatrixXd &*
+  Data matrix (n_channels × n_samples).
+
+- **dThreshold** : *double*
+  Minimum peak-to-peak amplitude (SI units). Default 1e-13 T (0.1 fT).
+
+**Returns:**
+
+- *std::vector&lt; int &gt;* — Row indices of flat channels.
+
+---
+
+### detectHighVariance(matData, dZThresh)
+
+Detect high-variance (noisy) channels.
+
+Computes the per-channel standard deviation, then flags any channel whose z-score (relative to the median and MAD across channels) exceeds `dZThresh`. Using the median/MAD makes the test robust to a few very bad channels.
+
+**Parameters:**
+
+- **matData** : *const Eigen::MatrixXd &*
+  Data matrix (n_channels × n_samples).
+
+- **dZThresh** : *double*
+  Z-score threshold (default 4.0).
+
+**Returns:**
+
+- *std::vector&lt; int &gt;* — Row indices of high-variance channels.
+
+---
+
+### detectLowCorrelation(matData, dCorrThresh, iNeighbours)
+
+Detect low-correlation (isolated) channels.
+
+For each channel, computes the mean absolute Pearson correlation with its `iNeighbours` nearest channels on each side of the channel list. A channel is flagged if this mean falls below `dCorrThresh`.
+
+This detector is most useful for sensor arrays where physically close channels share common signal; it is less meaningful for widely-spaced EEG reference montages.
+
+**Parameters:**
+
+- **matData** : *const Eigen::MatrixXd &*
+  Data matrix (n_channels × n_samples).
+
+- **dCorrThresh** : *double*
+  Minimum acceptable mean absolute correlation (default 0.4).
+
+- **iNeighbours** : *int*
+  Channels on each side (default 5).
+
+**Returns:**
+
+- *std::vector&lt; int &gt;* — Row indices of low-correlation channels.
+
+---
+
+## Example
+
+- Start here: [ex_dsp_artifacts](../../examples/viz/ex_dsp_artifacts.mdx) — Artifact detection and repair with the dsp library on a recording with planted defects.
+- Full source: [`src/examples/ex_dsp_artifacts/main.cpp`](https://github.com/mne-tools/mne-cpp/tree/staging/src/examples/ex_dsp_artifacts/main.cpp)
+- Build target: `ex_dsp_artifacts` (runs under CTest)
+
+## Used in examples
+
+### [ex_dsp_artifacts](../../examples/viz/ex_dsp_artifacts.mdx)
+
+Artifact detection and repair with the dsp library on a recording with planted defects.
+
+````cpp title="src/examples/ex_dsp_artifacts/main.cpp, line 256"
+BadChannelDetector::Params badParams;
+badParams.dFlatThreshold = 1e-9; // EEG in volts
+const std::vector<int> flat = BadChannelDetector::detectFlat(data.topRows(kEeg), badParams.dFlatThreshold);
+const std::vector<int> bad = BadChannelDetector::detect(data.topRows(kEeg), badParams);
+ok &= expect(flat == std::vector<int>({2}) && std::ranges::contains(bad, 2) && std::ranges::contains(bad, 5),
+             std::format("BadChannelDetector: flat {}, bad {} (flat 2, noisy 5)", flat.size() == 1 ? flat[0] : -1, bad.size()));
+````
+
+## Authors of this file
+
+- Christoph Dinh &lt;christoph.dinh@mne-cpp.org&gt;

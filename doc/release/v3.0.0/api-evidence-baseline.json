@@ -3,25 +3,25 @@
   "generated_by": "scripts/quality/audit_api_evidence.py",
   "policy": "scripts/quality/api_evidence_policy.json",
   "summary": {
-    "exported_classes": 549,
-    "exported_free_functions": 275,
-    "registered_classes": 724,
+    "exported_classes": 530,
+    "exported_free_functions": 274,
+    "registered_classes": 704,
     "exported_not_registered": 2,
-    "registered_function_modules": 15,
+    "registered_function_modules": 14,
     "registered_header_only": 162,
     "registered_stale": 0,
-    "registered_with_test": 479,
+    "registered_with_test": 521,
     "registered_test_unresolved": 0,
-    "registered_with_example": 484,
+    "registered_with_example": 464,
     "registered_example_not_built": 0,
-    "registered_with_python_equiv": 110,
+    "registered_with_python_equiv": 108,
     "registered_without_api_page": 0,
-    "with_snippet": 529,
-    "public_api_units": 726,
-    "example_eligible": 485,
+    "with_snippet": 509,
+    "public_api_units": 706,
+    "example_eligible": 465,
     "example_exempt": 241,
-    "eligible_backed_by_registry_example": 483,
-    "eligible_used_by_some_example": 410,
+    "eligible_backed_by_registry_example": 463,
+    "eligible_used_by_some_example": 390,
     "examples_on_disk": 82,
     "examples_built": 82
   },
@@ -54,13 +54,13 @@
       "with_snippet": 8
     },
     "channels": {
-      "public": 19,
-      "registered": 19,
-      "with_test": 17,
-      "eligible": 19,
-      "eligible_with_registry_example": 19,
-      "eligible_used_by_example": 17,
-      "with_snippet": 19
+      "public": 14,
+      "registered": 14,
+      "with_test": 13,
+      "eligible": 14,
+      "eligible_with_registry_example": 14,
+      "eligible_used_by_example": 12,
+      "with_snippet": 14
     },
     "connectivity": {
       "public": 21,
@@ -81,13 +81,22 @@
       "with_snippet": 27
     },
     "dsp": {
-      "public": 77,
-      "registered": 77,
-      "with_test": 36,
-      "eligible": 75,
-      "eligible_with_registry_example": 75,
-      "eligible_used_by_example": 75,
-      "with_snippet": 75
+      "public": 54,
+      "registered": 54,
+      "with_test": 52,
+      "eligible": 54,
+      "eligible_with_registry_example": 54,
+      "eligible_used_by_example": 54,
+      "with_snippet": 54
+    },
+    "engine": {
+      "public": 14,
+      "registered": 14,
+      "with_test": 14,
+      "eligible": 12,
+      "eligible_with_registry_example": 12,
+      "eligible_used_by_example": 12,
+      "with_snippet": 12
     },
     "fs": {
       "public": 8,
@@ -153,13 +162,13 @@
       "with_snippet": 8
     },
     "mna": {
-      "public": 22,
-      "registered": 22,
-      "with_test": 0,
-      "eligible": 22,
-      "eligible_with_registry_example": 22,
-      "eligible_used_by_example": 14,
-      "with_snippet": 22
+      "public": 16,
+      "registered": 16,
+      "with_test": 16,
+      "eligible": 16,
+      "eligible_with_registry_example": 16,
+      "eligible_used_by_example": 8,
+      "with_snippet": 16
     },
     "mri": {
       "public": 8,
@@ -940,37 +949,37 @@
     },
     {
       "name": "annotateMusclZscore",
-      "header": "dsp/annotate_artifact.h",
+      "header": "dsp/artifacts/annotate_artifact.h",
       "library": "dsp"
     },
     {
       "name": "annotateAmplitude",
-      "header": "dsp/annotate_artifact.h",
+      "header": "dsp/artifacts/annotate_artifact.h",
       "library": "dsp"
     },
     {
       "name": "findBadChannelsLof",
-      "header": "dsp/bad_channels_lof.h",
+      "header": "dsp/artifacts/bad_channels_lof.h",
       "library": "dsp"
     },
     {
       "name": "computeLofScores",
-      "header": "dsp/bad_channels_lof.h",
-      "library": "dsp"
-    },
-    {
-      "name": "findBadChannelsMaxwell",
-      "header": "dsp/bad_channels_maxwell.h",
+      "header": "dsp/artifacts/bad_channels_lof.h",
       "library": "dsp"
     },
     {
       "name": "computeElectricalDistance",
-      "header": "dsp/bridged_electrodes.h",
+      "header": "dsp/artifacts/bridged_electrodes.h",
       "library": "dsp"
     },
     {
       "name": "computeBridgedElectrodes",
-      "header": "dsp/bridged_electrodes.h",
+      "header": "dsp/artifacts/bridged_electrodes.h",
+      "library": "dsp"
+    },
+    {
+      "name": "fixStimArtifact",
+      "header": "dsp/artifacts/stim_artifact.h",
       "library": "dsp"
     },
     {
@@ -990,12 +999,42 @@
     },
     {
       "name": "filterChpi",
-      "header": "dsp/filter_chpi.h",
+      "header": "dsp/filter/filter_chpi.h",
       "library": "dsp"
     },
     {
       "name": "filterChpi",
-      "header": "dsp/filter_chpi.h",
+      "header": "dsp/filter/filter_chpi.h",
+      "library": "dsp"
+    },
+    {
+      "name": "filterFile",
+      "header": "dsp/filter/overlap_add_filter.h",
+      "library": "dsp"
+    },
+    {
+      "name": "filterFile",
+      "header": "dsp/filter/overlap_add_filter.h",
+      "library": "dsp"
+    },
+    {
+      "name": "filterData",
+      "header": "dsp/filter/overlap_add_filter.h",
+      "library": "dsp"
+    },
+    {
+      "name": "filterData",
+      "header": "dsp/filter/overlap_add_filter.h",
+      "library": "dsp"
+    },
+    {
+      "name": "filterDataBlock",
+      "header": "dsp/filter/overlap_add_filter.h",
+      "library": "dsp"
+    },
+    {
+      "name": "computeFilteredAverage",
+      "header": "dsp/filter/overlap_add_filter.h",
       "library": "dsp"
     },
     {
@@ -1011,61 +1050,6 @@
     {
       "name": "peakFinderMne",
       "header": "dsp/peak_finder.h",
-      "library": "dsp"
-    },
-    {
-      "name": "to_event_matrix",
-      "header": "dsp/rt/rt_detect_trigger.h",
-      "library": "dsp"
-    },
-    {
-      "name": "detect_trigger_flanks_max",
-      "header": "dsp/rt/rt_detect_trigger.h",
-      "library": "dsp"
-    },
-    {
-      "name": "detect_trigger_flanks_max",
-      "header": "dsp/rt/rt_detect_trigger.h",
-      "library": "dsp"
-    },
-    {
-      "name": "detect_trigger_flanks_grad",
-      "header": "dsp/rt/rt_detect_trigger.h",
-      "library": "dsp"
-    },
-    {
-      "name": "detect_trigger_flanks_grad",
-      "header": "dsp/rt/rt_detect_trigger.h",
-      "library": "dsp"
-    },
-    {
-      "name": "filterFile",
-      "header": "dsp/rt/rt_filter.h",
-      "library": "dsp"
-    },
-    {
-      "name": "filterFile",
-      "header": "dsp/rt/rt_filter.h",
-      "library": "dsp"
-    },
-    {
-      "name": "filterData",
-      "header": "dsp/rt/rt_filter.h",
-      "library": "dsp"
-    },
-    {
-      "name": "filterData",
-      "header": "dsp/rt/rt_filter.h",
-      "library": "dsp"
-    },
-    {
-      "name": "filterDataBlock",
-      "header": "dsp/rt/rt_filter.h",
-      "library": "dsp"
-    },
-    {
-      "name": "computeFilteredAverage",
-      "header": "dsp/rt/rt_filter.h",
       "library": "dsp"
     },
     {
@@ -1094,8 +1078,28 @@
       "library": "dsp"
     },
     {
-      "name": "fixStimArtifact",
-      "header": "dsp/stim_artifact.h",
+      "name": "to_event_matrix",
+      "header": "dsp/trigger_edge.h",
+      "library": "dsp"
+    },
+    {
+      "name": "detect_trigger_flanks_max",
+      "header": "dsp/trigger_edge.h",
+      "library": "dsp"
+    },
+    {
+      "name": "detect_trigger_flanks_max",
+      "header": "dsp/trigger_edge.h",
+      "library": "dsp"
+    },
+    {
+      "name": "detect_trigger_flanks_grad",
+      "header": "dsp/trigger_edge.h",
+      "library": "dsp"
+    },
+    {
+      "name": "detect_trigger_flanks_grad",
+      "header": "dsp/trigger_edge.h",
       "library": "dsp"
     },
     {
@@ -3981,35 +3985,9 @@
         "ex_make_layout"
       ],
       "snippets": [
-        "ex_channels/main.cpp#asa_electrode_reader_usage",
         "ex_channels/main.cpp#asa_electrode_reader_usage"
       ],
       "api_page": "doc/website/docs/api/channels/asa-electrode-reader.mdx",
-      "python_equiv": null,
-      "example_eligible": true,
-      "exempt_reason": null
-    },
-    {
-      "name": "ElectrodeLayout",
-      "header": "channels/asa_electrode_reader.h",
-      "library": "channels",
-      "kind": "exported-class",
-      "exported": true,
-      "registered": true,
-      "registry_status": "documented",
-      "test": "test_channels_layout_selection",
-      "test_resolves": true,
-      "example": "ex_channels",
-      "example_state": "built",
-      "including_examples": [
-        "ex_channels",
-        "ex_make_layout"
-      ],
-      "snippets": [
-        "ex_channels/main.cpp#asa_electrode_reader_usage",
-        "ex_channels/main.cpp#asa_electrode_reader_usage"
-      ],
-      "api_page": "doc/website/docs/api/channels/electrode-layout.mdx",
       "python_equiv": null,
       "example_eligible": true,
       "exempt_reason": null
@@ -4027,7 +4005,8 @@
       "example": "ex_dsp_preprocessing",
       "example_state": "built",
       "including_examples": [
-        "ex_dsp_preprocessing"
+        "ex_dsp_preprocessing",
+        "ex_ieeg"
       ],
       "snippets": [
         "ex_dsp_preprocessing/main.cpp#channel_derivation_usage",
@@ -4051,7 +4030,8 @@
       "example": "ex_dsp_preprocessing",
       "example_state": "built",
       "including_examples": [
-        "ex_dsp_preprocessing"
+        "ex_dsp_preprocessing",
+        "ex_ieeg"
       ],
       "snippets": [
         "ex_dsp_preprocessing/main.cpp#channel_derivation_usage",
@@ -4119,6 +4099,7 @@
       "example": "ex_fiff_api",
       "example_state": "built",
       "including_examples": [
+        "ex_channels",
         "ex_fiff_api"
       ],
       "snippets": [
@@ -4208,54 +4189,6 @@
       "exempt_reason": null
     },
     {
-      "name": "IeegBipolarPair",
-      "header": "channels/ieeg/ieeg_reference.h",
-      "library": "channels",
-      "kind": "exported-class",
-      "exported": true,
-      "registered": true,
-      "registry_status": "documented",
-      "test": "test_channels_ieeg",
-      "test_resolves": true,
-      "example": "ex_ieeg",
-      "example_state": "built",
-      "including_examples": [
-        "ex_ieeg"
-      ],
-      "snippets": [
-        "ex_ieeg/main.cpp#ieeg_reference_usage",
-        "ex_ieeg/main.cpp#ieeg_reference_usage"
-      ],
-      "api_page": "doc/website/docs/api/channels/ieeg-bipolar-pair.mdx",
-      "python_equiv": null,
-      "example_eligible": true,
-      "exempt_reason": null
-    },
-    {
-      "name": "IeegReference",
-      "header": "channels/ieeg/ieeg_reference.h",
-      "library": "channels",
-      "kind": "exported-class",
-      "exported": true,
-      "registered": true,
-      "registry_status": "documented",
-      "test": "test_channels_ieeg",
-      "test_resolves": true,
-      "example": "ex_ieeg",
-      "example_state": "built",
-      "including_examples": [
-        "ex_ieeg"
-      ],
-      "snippets": [
-        "ex_ieeg/main.cpp#ieeg_reference_usage",
-        "ex_ieeg/main.cpp#ieeg_reference_usage"
-      ],
-      "api_page": "doc/website/docs/api/channels/ieeg-reference.mdx",
-      "python_equiv": "mne.set_bipolar_reference",
-      "example_eligible": true,
-      "exempt_reason": null
-    },
-    {
       "name": "IEEGSurfaceMap",
       "header": "channels/ieeg/ieeg_surface_map.h",
       "library": "channels",
@@ -4286,8 +4219,8 @@
       "exported": true,
       "registered": true,
       "registry_status": "documented",
-      "test": null,
-      "test_resolves": false,
+      "test": "test_channels_layout_selection",
+      "test_resolves": true,
       "example": "ex_mne_api",
       "example_state": "built",
       "including_examples": [
@@ -4369,54 +4302,6 @@
       ],
       "api_page": "doc/website/docs/api/channels/layout-port.mdx",
       "python_equiv": null,
-      "example_eligible": true,
-      "exempt_reason": null
-    },
-    {
-      "name": "ElectrodePosition",
-      "header": "channels/standard_montage.h",
-      "library": "channels",
-      "kind": "exported-class",
-      "exported": true,
-      "registered": true,
-      "registry_status": "documented",
-      "test": "test_channels_standard_montage",
-      "test_resolves": true,
-      "example": "ex_channels",
-      "example_state": "built",
-      "including_examples": [
-        "ex_channels"
-      ],
-      "snippets": [
-        "ex_channels/main.cpp#standard_montage_usage",
-        "ex_channels/main.cpp#standard_montage_usage"
-      ],
-      "api_page": "doc/website/docs/api/channels/electrode-position.mdx",
-      "python_equiv": null,
-      "example_eligible": true,
-      "exempt_reason": null
-    },
-    {
-      "name": "StandardMontage",
-      "header": "channels/standard_montage.h",
-      "library": "channels",
-      "kind": "exported-class",
-      "exported": true,
-      "registered": true,
-      "registry_status": "done",
-      "test": "test_channels_standard_montage",
-      "test_resolves": true,
-      "example": "ex_channels",
-      "example_state": "built",
-      "including_examples": [
-        "ex_channels"
-      ],
-      "snippets": [
-        "ex_channels/main.cpp#standard_montage_usage",
-        "ex_channels/main.cpp#standard_montage_usage"
-      ],
-      "api_page": "doc/website/docs/api/channels/standard-montage.mdx",
-      "python_equiv": "mne.channels.make_standard_montage",
       "example_eligible": true,
       "exempt_reason": null
     },
@@ -5669,14 +5554,14 @@
     },
     {
       "name": "AnnotateAmplitudeParams",
-      "header": "dsp/annotate_artifact.h",
+      "header": "dsp/artifacts/annotate_artifact.h",
       "library": "dsp",
       "kind": "exported-class",
       "exported": true,
       "registered": true,
       "registry_status": "documented",
-      "test": null,
-      "test_resolves": false,
+      "test": "test_dsp_annotate_artifact",
+      "test_resolves": true,
       "example": "ex_dsp_artifacts",
       "example_state": "built",
       "including_examples": [
@@ -5695,7 +5580,7 @@
     },
     {
       "name": "AnnotateArtifact",
-      "header": "dsp/annotate_artifact.h",
+      "header": "dsp/artifacts/annotate_artifact.h",
       "library": "dsp",
       "kind": "function-module",
       "exported": false,
@@ -5720,15 +5605,15 @@
       "exempt_reason": null
     },
     {
-      "name": "AnnotateMusclParams",
-      "header": "dsp/annotate_artifact.h",
+      "name": "AnnotateMuscleZscoreParams",
+      "header": "dsp/artifacts/annotate_artifact.h",
       "library": "dsp",
       "kind": "exported-class",
       "exported": true,
       "registered": true,
       "registry_status": "documented",
-      "test": null,
-      "test_resolves": false,
+      "test": "test_dsp_annotate_artifact",
+      "test_resolves": true,
       "example": "ex_dsp_artifacts",
       "example_state": "built",
       "including_examples": [
@@ -5740,98 +5625,20 @@
         "ex_dsp_artifacts/main.cpp#annotate_muscle_zscore_usage",
         "ex_dsp_artifacts/main.cpp#annotate_amplitude_usage"
       ],
-      "api_page": "doc/website/docs/api/dsp/annotate-muscl-params.mdx",
+      "api_page": "doc/website/docs/api/dsp/annotate-muscle-zscore-params.mdx",
       "python_equiv": null,
       "example_eligible": true,
       "exempt_reason": null
     },
     {
-      "name": "ArtifactDetect",
-      "header": "dsp/artifact_detect.h",
+      "name": "ArtifactDetector",
+      "header": "dsp/artifacts/artifact_detector.h",
       "library": "dsp",
       "kind": "exported-class",
       "exported": true,
       "registered": true,
       "registry_status": "documented",
-      "test": null,
-      "test_resolves": false,
-      "example": "ex_dsp_artifacts",
-      "example_state": "built",
-      "including_examples": [
-        "ex_dsp_artifacts"
-      ],
-      "snippets": [
-        "ex_dsp_artifacts/main.cpp#artifact_detect_usage",
-        "ex_dsp_artifacts/main.cpp#artifact_detect_usage",
-        "ex_dsp_artifacts/main.cpp#artifact_detect_usage",
-        "ex_dsp_artifacts/main.cpp#artifact_detect_usage"
-      ],
-      "api_page": "doc/website/docs/api/dsp/artifact-detect.mdx",
-      "python_equiv": null,
-      "example_eligible": true,
-      "exempt_reason": null
-    },
-    {
-      "name": "ArtifactDetectEcgParams",
-      "header": "dsp/artifact_detect.h",
-      "library": "dsp",
-      "kind": "exported-class",
-      "exported": true,
-      "registered": true,
-      "registry_status": "documented",
-      "test": null,
-      "test_resolves": false,
-      "example": "ex_dsp_artifacts",
-      "example_state": "built",
-      "including_examples": [
-        "ex_dsp_artifacts"
-      ],
-      "snippets": [
-        "ex_dsp_artifacts/main.cpp#artifact_detect_usage",
-        "ex_dsp_artifacts/main.cpp#artifact_detect_usage",
-        "ex_dsp_artifacts/main.cpp#artifact_detect_usage",
-        "ex_dsp_artifacts/main.cpp#artifact_detect_usage"
-      ],
-      "api_page": "doc/website/docs/api/dsp/artifact-detect-ecg-params.mdx",
-      "python_equiv": null,
-      "example_eligible": true,
-      "exempt_reason": null
-    },
-    {
-      "name": "ArtifactDetectEogParams",
-      "header": "dsp/artifact_detect.h",
-      "library": "dsp",
-      "kind": "exported-class",
-      "exported": true,
-      "registered": true,
-      "registry_status": "documented",
-      "test": null,
-      "test_resolves": false,
-      "example": "ex_dsp_artifacts",
-      "example_state": "built",
-      "including_examples": [
-        "ex_dsp_artifacts"
-      ],
-      "snippets": [
-        "ex_dsp_artifacts/main.cpp#artifact_detect_usage",
-        "ex_dsp_artifacts/main.cpp#artifact_detect_usage",
-        "ex_dsp_artifacts/main.cpp#artifact_detect_usage",
-        "ex_dsp_artifacts/main.cpp#artifact_detect_usage"
-      ],
-      "api_page": "doc/website/docs/api/dsp/artifact-detect-eog-params.mdx",
-      "python_equiv": null,
-      "example_eligible": true,
-      "exempt_reason": null
-    },
-    {
-      "name": "ArtifactDetectProjParams",
-      "header": "dsp/artifact_detect.h",
-      "library": "dsp",
-      "kind": "exported-class",
-      "exported": true,
-      "registered": true,
-      "registry_status": "documented",
-      "test": "test_dsp_artifact_detect",
+      "test": "test_dsp_artifact_detector",
       "test_resolves": true,
       "example": "ex_dsp_artifacts",
       "example_state": "built",
@@ -5844,38 +5651,116 @@
         "ex_dsp_artifacts/main.cpp#artifact_detect_usage",
         "ex_dsp_artifacts/main.cpp#artifact_detect_usage"
       ],
-      "api_page": "doc/website/docs/api/dsp/artifact-detect-proj-params.mdx",
-      "python_equiv": "mne.preprocessing.compute_proj_ecg",
-      "example_eligible": true,
-      "exempt_reason": null
-    },
-    {
-      "name": "BadChannelDetect",
-      "header": "dsp/bad_channel_detect.h",
-      "library": "dsp",
-      "kind": "exported-class",
-      "exported": true,
-      "registered": true,
-      "registry_status": "documented",
-      "test": null,
-      "test_resolves": false,
-      "example": "ex_dsp_artifacts",
-      "example_state": "built",
-      "including_examples": [
-        "ex_dsp_artifacts"
-      ],
-      "snippets": [
-        "ex_dsp_artifacts/main.cpp#bad_channel_detect_usage",
-        "ex_dsp_artifacts/main.cpp#bad_channel_detect_usage"
-      ],
-      "api_page": "doc/website/docs/api/dsp/bad-channel-detect.mdx",
+      "api_page": "doc/website/docs/api/dsp/artifact-detector.mdx",
       "python_equiv": null,
       "example_eligible": true,
       "exempt_reason": null
     },
     {
-      "name": "BadChannelDetectParams",
-      "header": "dsp/bad_channel_detect.h",
+      "name": "ArtifactProjectionParams",
+      "header": "dsp/artifacts/artifact_detector.h",
+      "library": "dsp",
+      "kind": "exported-class",
+      "exported": true,
+      "registered": true,
+      "registry_status": "documented",
+      "test": "test_dsp_artifact_detector",
+      "test_resolves": true,
+      "example": "ex_dsp_artifacts",
+      "example_state": "built",
+      "including_examples": [
+        "ex_dsp_artifacts"
+      ],
+      "snippets": [
+        "ex_dsp_artifacts/main.cpp#artifact_detect_usage",
+        "ex_dsp_artifacts/main.cpp#artifact_detect_usage",
+        "ex_dsp_artifacts/main.cpp#artifact_detect_usage",
+        "ex_dsp_artifacts/main.cpp#artifact_detect_usage"
+      ],
+      "api_page": "doc/website/docs/api/dsp/artifact-projection-params.mdx",
+      "python_equiv": "mne.preprocessing.compute_proj_ecg",
+      "example_eligible": true,
+      "exempt_reason": null
+    },
+    {
+      "name": "ECGEventParams",
+      "header": "dsp/artifacts/artifact_detector.h",
+      "library": "dsp",
+      "kind": "exported-class",
+      "exported": true,
+      "registered": true,
+      "registry_status": "documented",
+      "test": "test_dsp_artifact_detector",
+      "test_resolves": true,
+      "example": "ex_dsp_artifacts",
+      "example_state": "built",
+      "including_examples": [
+        "ex_dsp_artifacts"
+      ],
+      "snippets": [
+        "ex_dsp_artifacts/main.cpp#artifact_detect_usage",
+        "ex_dsp_artifacts/main.cpp#artifact_detect_usage",
+        "ex_dsp_artifacts/main.cpp#artifact_detect_usage",
+        "ex_dsp_artifacts/main.cpp#artifact_detect_usage"
+      ],
+      "api_page": "doc/website/docs/api/dsp/ecg-event-params.mdx",
+      "python_equiv": null,
+      "example_eligible": true,
+      "exempt_reason": null
+    },
+    {
+      "name": "EOGEventParams",
+      "header": "dsp/artifacts/artifact_detector.h",
+      "library": "dsp",
+      "kind": "exported-class",
+      "exported": true,
+      "registered": true,
+      "registry_status": "documented",
+      "test": "test_dsp_artifact_detector",
+      "test_resolves": true,
+      "example": "ex_dsp_artifacts",
+      "example_state": "built",
+      "including_examples": [
+        "ex_dsp_artifacts"
+      ],
+      "snippets": [
+        "ex_dsp_artifacts/main.cpp#artifact_detect_usage",
+        "ex_dsp_artifacts/main.cpp#artifact_detect_usage",
+        "ex_dsp_artifacts/main.cpp#artifact_detect_usage",
+        "ex_dsp_artifacts/main.cpp#artifact_detect_usage"
+      ],
+      "api_page": "doc/website/docs/api/dsp/eog-event-params.mdx",
+      "python_equiv": null,
+      "example_eligible": true,
+      "exempt_reason": null
+    },
+    {
+      "name": "BadChannelDetector",
+      "header": "dsp/artifacts/bad_channel_detector.h",
+      "library": "dsp",
+      "kind": "exported-class",
+      "exported": true,
+      "registered": true,
+      "registry_status": "documented",
+      "test": "test_dsp_bad_channel_detector",
+      "test_resolves": true,
+      "example": "ex_dsp_artifacts",
+      "example_state": "built",
+      "including_examples": [
+        "ex_dsp_artifacts"
+      ],
+      "snippets": [
+        "ex_dsp_artifacts/main.cpp#bad_channel_detect_usage",
+        "ex_dsp_artifacts/main.cpp#bad_channel_detect_usage"
+      ],
+      "api_page": "doc/website/docs/api/dsp/bad-channel-detector.mdx",
+      "python_equiv": null,
+      "example_eligible": true,
+      "exempt_reason": null
+    },
+    {
+      "name": "BadChannelDetectorParams",
+      "header": "dsp/artifacts/bad_channel_detector.h",
       "library": "dsp",
       "kind": "exported-class",
       "exported": true,
@@ -5892,14 +5777,38 @@
         "ex_dsp_artifacts/main.cpp#bad_channel_detect_usage",
         "ex_dsp_artifacts/main.cpp#bad_channel_detect_usage"
       ],
-      "api_page": "doc/website/docs/api/dsp/bad-channel-detect-params.mdx",
+      "api_page": "doc/website/docs/api/dsp/bad-channel-detector-params.mdx",
+      "python_equiv": null,
+      "example_eligible": true,
+      "exempt_reason": null
+    },
+    {
+      "name": "BadChannelsLOFParams",
+      "header": "dsp/artifacts/bad_channels_lof.h",
+      "library": "dsp",
+      "kind": "exported-class",
+      "exported": true,
+      "registered": true,
+      "registry_status": "documented",
+      "test": "test_dsp_bad_channels_lof",
+      "test_resolves": true,
+      "example": "ex_dsp_artifacts",
+      "example_state": "built",
+      "including_examples": [
+        "ex_dsp_artifacts"
+      ],
+      "snippets": [
+        "ex_dsp_artifacts/main.cpp#find_bad_channels_lof_usage",
+        "ex_dsp_artifacts/main.cpp#find_bad_channels_lof_usage"
+      ],
+      "api_page": "doc/website/docs/api/dsp/bad-channels-lof-params.mdx",
       "python_equiv": null,
       "example_eligible": true,
       "exempt_reason": null
     },
     {
       "name": "BadChannelsLof",
-      "header": "dsp/bad_channels_lof.h",
+      "header": "dsp/artifacts/bad_channels_lof.h",
       "library": "dsp",
       "kind": "function-module",
       "exported": false,
@@ -5922,114 +5831,15 @@
       "exempt_reason": null
     },
     {
-      "name": "LofBadChannelParams",
-      "header": "dsp/bad_channels_lof.h",
-      "library": "dsp",
-      "kind": "exported-class",
-      "exported": true,
-      "registered": true,
-      "registry_status": "documented",
-      "test": null,
-      "test_resolves": false,
-      "example": "ex_dsp_artifacts",
-      "example_state": "built",
-      "including_examples": [
-        "ex_dsp_artifacts"
-      ],
-      "snippets": [
-        "ex_dsp_artifacts/main.cpp#find_bad_channels_lof_usage",
-        "ex_dsp_artifacts/main.cpp#find_bad_channels_lof_usage"
-      ],
-      "api_page": "doc/website/docs/api/dsp/lof-bad-channel-params.mdx",
-      "python_equiv": null,
-      "example_eligible": true,
-      "exempt_reason": null
-    },
-    {
-      "name": "BadChannelsMaxwell",
-      "header": "dsp/bad_channels_maxwell.h",
-      "library": "dsp",
-      "kind": "function-module",
-      "exported": false,
-      "registered": true,
-      "registry_status": "done",
-      "test": "test_dsp_bad_channels_maxwell",
-      "test_resolves": true,
-      "example": "ex_dsp_maxwell",
-      "example_state": "built",
-      "including_examples": [
-        "ex_dsp_maxwell"
-      ],
-      "snippets": [
-        "ex_dsp_maxwell/main.cpp#bad_channels_maxwell_usage",
-        "ex_dsp_maxwell/main.cpp#bad_channels_maxwell_usage",
-        "ex_dsp_maxwell/main.cpp#bad_channels_maxwell_usage"
-      ],
-      "api_page": "doc/website/docs/api/dsp/bad-channels-maxwell.mdx",
-      "python_equiv": "mne.preprocessing.find_bad_channels_maxwell",
-      "example_eligible": true,
-      "exempt_reason": null
-    },
-    {
-      "name": "BadChannelsMaxwellParams",
-      "header": "dsp/bad_channels_maxwell.h",
-      "library": "dsp",
-      "kind": "exported-class",
-      "exported": true,
-      "registered": true,
-      "registry_status": "documented",
-      "test": null,
-      "test_resolves": false,
-      "example": "ex_dsp_maxwell",
-      "example_state": "built",
-      "including_examples": [
-        "ex_dsp_maxwell"
-      ],
-      "snippets": [
-        "ex_dsp_maxwell/main.cpp#bad_channels_maxwell_usage",
-        "ex_dsp_maxwell/main.cpp#bad_channels_maxwell_usage",
-        "ex_dsp_maxwell/main.cpp#bad_channels_maxwell_usage"
-      ],
-      "api_page": "doc/website/docs/api/dsp/bad-channels-maxwell-params.mdx",
-      "python_equiv": null,
-      "example_eligible": true,
-      "exempt_reason": null
-    },
-    {
-      "name": "BadChannelsMaxwellResult",
-      "header": "dsp/bad_channels_maxwell.h",
-      "library": "dsp",
-      "kind": "exported-class",
-      "exported": true,
-      "registered": true,
-      "registry_status": "documented",
-      "test": null,
-      "test_resolves": false,
-      "example": "ex_dsp_maxwell",
-      "example_state": "built",
-      "including_examples": [
-        "ex_dsp_maxwell"
-      ],
-      "snippets": [
-        "ex_dsp_maxwell/main.cpp#bad_channels_maxwell_usage",
-        "ex_dsp_maxwell/main.cpp#bad_channels_maxwell_usage",
-        "ex_dsp_maxwell/main.cpp#bad_channels_maxwell_usage"
-      ],
-      "api_page": "doc/website/docs/api/dsp/bad-channels-maxwell-result.mdx",
-      "python_equiv": null,
-      "example_eligible": true,
-      "exempt_reason": null
-    },
-    {
       "name": "BridgedElectrodeParams",
-      "header": "dsp/bridged_electrodes.h",
+      "header": "dsp/artifacts/bridged_electrodes.h",
       "library": "dsp",
       "kind": "exported-class",
       "exported": true,
       "registered": true,
       "registry_status": "documented",
-      "test": null,
-      "test_resolves": false,
+      "test": "test_dsp_bridged_electrodes",
+      "test_resolves": true,
       "example": "ex_dsp_artifacts",
       "example_state": "built",
       "including_examples": [
@@ -6046,7 +5856,7 @@
     },
     {
       "name": "BridgedElectrodes",
-      "header": "dsp/bridged_electrodes.h",
+      "header": "dsp/artifacts/bridged_electrodes.h",
       "library": "dsp",
       "kind": "function-module",
       "exported": false,
@@ -6069,140 +5879,48 @@
       "exempt_reason": null
     },
     {
-      "name": "CosineFilter",
-      "header": "dsp/cosinefilter.h",
+      "name": "EOGRegression",
+      "header": "dsp/artifacts/eog_regression.h",
       "library": "dsp",
       "kind": "exported-class",
       "exported": true,
       "registered": true,
-      "registry_status": "documented",
-      "test": null,
-      "test_resolves": false,
-      "example": "ex_dsp_filter",
-      "example_state": "built",
-      "including_examples": [
-        "ex_dsp_filter"
-      ],
-      "snippets": [
-        "ex_dsp_filter/main.cpp#cosine_filter_design"
-      ],
-      "api_page": "doc/website/docs/api/dsp/cosine-filter.mdx",
-      "python_equiv": null,
-      "example_eligible": true,
-      "exempt_reason": null
-    },
-    {
-      "name": "Csd",
-      "header": "dsp/csd.h",
-      "library": "dsp",
-      "kind": "exported-class",
-      "exported": true,
-      "registered": true,
-      "registry_status": "documented",
-      "test": null,
-      "test_resolves": false,
-      "example": "ex_dsp_spectral",
-      "example_state": "built",
-      "including_examples": [
-        "ex_dsp_spectral"
-      ],
-      "snippets": [
-        "ex_dsp_spectral/main.cpp#csd_compute",
-        "ex_dsp_spectral/main.cpp#csd_compute"
-      ],
-      "api_page": "doc/website/docs/api/dsp/csd.mdx",
-      "python_equiv": null,
-      "example_eligible": true,
-      "exempt_reason": null
-    },
-    {
-      "name": "CsdResult",
-      "header": "dsp/csd.h",
-      "library": "dsp",
-      "kind": "exported-class",
-      "exported": true,
-      "registered": true,
-      "registry_status": "documented",
-      "test": null,
-      "test_resolves": false,
-      "example": "ex_dsp_spectral",
-      "example_state": "built",
-      "including_examples": [
-        "ex_dsp_spectral"
-      ],
-      "snippets": [
-        "ex_dsp_spectral/main.cpp#csd_compute",
-        "ex_dsp_spectral/main.cpp#csd_compute"
-      ],
-      "api_page": "doc/website/docs/api/dsp/csd-result.mdx",
-      "python_equiv": null,
-      "example_eligible": true,
-      "exempt_reason": null
-    },
-    {
-      "name": "DisplayCorrection",
-      "header": "dsp/display_correction.h",
-      "library": "dsp",
-      "kind": "exported-class",
-      "exported": true,
-      "registered": true,
-      "registry_status": "documented",
-      "test": "test_dsp_rt_raw_display",
+      "registry_status": "done",
+      "test": "test_dsp_eog_regression",
       "test_resolves": true,
-      "example": null,
-      "example_state": "none",
-      "including_examples": [],
-      "snippets": [],
-      "api_page": "doc/website/docs/api/dsp/display-correction.mdx",
-      "python_equiv": null,
-      "example_eligible": false,
-      "exempt_reason": "registry: SSP and compensator of the viewers; applied by viz::qt::RtFiffRawViewModel and viz::qt::EvokedSetModel and exercised by test_dsp_rt_raw_display, it has no standalone use without a viewer."
-    },
-    {
-      "name": "Dpss",
-      "header": "dsp/dpss.h",
-      "library": "dsp",
-      "kind": "exported-class",
-      "exported": true,
-      "registered": true,
-      "registry_status": "documented",
-      "test": null,
-      "test_resolves": false,
-      "example": "ex_dsp_spectral",
+      "example": "ex_dsp_artifacts",
       "example_state": "built",
       "including_examples": [
-        "ex_dsp_spectral"
+        "ex_dsp_artifacts"
       ],
       "snippets": [
-        "ex_dsp_spectral/main.cpp#dpss_compute",
-        "ex_dsp_spectral/main.cpp#dpss_compute"
+        "ex_dsp_artifacts/main.cpp#eog_regression_usage"
       ],
-      "api_page": "doc/website/docs/api/dsp/dpss.mdx",
-      "python_equiv": null,
+      "api_page": "doc/website/docs/api/dsp/eog-regression.mdx",
+      "python_equiv": "mne.preprocessing.EOGRegression",
       "example_eligible": true,
       "exempt_reason": null
     },
     {
-      "name": "DpssResult",
-      "header": "dsp/dpss.h",
+      "name": "StimArtifact",
+      "header": "dsp/artifacts/stim_artifact.h",
       "library": "dsp",
-      "kind": "exported-class",
-      "exported": true,
+      "kind": "function-module",
+      "exported": false,
       "registered": true,
-      "registry_status": "documented",
-      "test": null,
-      "test_resolves": false,
-      "example": "ex_dsp_spectral",
+      "registry_status": "done",
+      "test": "test_dsp_stim_artifact",
+      "test_resolves": true,
+      "example": "ex_dsp_artifacts",
       "example_state": "built",
       "including_examples": [
-        "ex_dsp_spectral"
+        "ex_dsp_artifacts"
       ],
       "snippets": [
-        "ex_dsp_spectral/main.cpp#dpss_compute",
-        "ex_dsp_spectral/main.cpp#dpss_compute"
+        "ex_dsp_artifacts/main.cpp#fix_stim_artifact_usage"
       ],
-      "api_page": "doc/website/docs/api/dsp/dpss-result.mdx",
-      "python_equiv": null,
+      "api_page": "doc/website/docs/api/dsp/stim-artifact.mdx",
+      "python_equiv": "mne.preprocessing.fix_stim_artifact",
       "example_eligible": true,
       "exempt_reason": null
     },
@@ -6230,127 +5948,55 @@
       "exempt_reason": null
     },
     {
-      "name": "EogRegression",
-      "header": "dsp/eog_regression.h",
-      "library": "dsp",
-      "kind": "exported-class",
-      "exported": true,
-      "registered": true,
-      "registry_status": "done",
-      "test": "test_dsp_eog_regression",
-      "test_resolves": true,
-      "example": "ex_dsp_artifacts",
-      "example_state": "built",
-      "including_examples": [
-        "ex_dsp_artifacts"
-      ],
-      "snippets": [
-        "ex_dsp_artifacts/main.cpp#eog_regression_usage"
-      ],
-      "api_page": "doc/website/docs/api/dsp/eog-regression.mdx",
-      "python_equiv": "mne.preprocessing.EOGRegression",
-      "example_eligible": true,
-      "exempt_reason": null
-    },
-    {
-      "name": "EpochExtractor",
-      "header": "dsp/epoch_extractor.h",
+      "name": "CosineFilter",
+      "header": "dsp/filter/cosine_filter.h",
       "library": "dsp",
       "kind": "exported-class",
       "exported": true,
       "registered": true,
       "registry_status": "documented",
-      "test": null,
-      "test_resolves": false,
-      "example": "ex_dsp_preprocessing",
+      "test": "test_filter_kernel",
+      "test_resolves": true,
+      "example": "ex_dsp_filter",
       "example_state": "built",
       "including_examples": [
-        "ex_dsp_preprocessing"
+        "ex_dsp_filter"
       ],
       "snippets": [
-        "ex_dsp_preprocessing/main.cpp#epoch_extractor_usage",
-        "ex_dsp_preprocessing/main.cpp#epoch_extractor_usage"
+        "ex_dsp_filter/main.cpp#cosine_filter_design"
       ],
-      "api_page": "doc/website/docs/api/dsp/epoch-extractor.mdx",
+      "api_page": "doc/website/docs/api/dsp/cosine-filter.mdx",
       "python_equiv": null,
       "example_eligible": true,
       "exempt_reason": null
     },
     {
-      "name": "EpochExtractorParams",
-      "header": "dsp/epoch_extractor.h",
+      "name": "FilterCHPIParams",
+      "header": "dsp/filter/filter_chpi.h",
       "library": "dsp",
       "kind": "exported-class",
       "exported": true,
       "registered": true,
       "registry_status": "documented",
-      "test": null,
-      "test_resolves": false,
-      "example": "ex_dsp_preprocessing",
-      "example_state": "built",
-      "including_examples": [
-        "ex_dsp_preprocessing"
-      ],
-      "snippets": [
-        "ex_dsp_preprocessing/main.cpp#epoch_extractor_usage",
-        "ex_dsp_preprocessing/main.cpp#epoch_extractor_usage"
-      ],
-      "api_page": "doc/website/docs/api/dsp/epoch-extractor-params.mdx",
-      "python_equiv": null,
-      "example_eligible": true,
-      "exempt_reason": null
-    },
-    {
-      "name": "ExtendedInfomax",
-      "header": "dsp/extended_infomax.h",
-      "library": "dsp",
-      "kind": "exported-class",
-      "exported": true,
-      "registered": true,
-      "registry_status": "done",
-      "test": "test_dsp_infomax",
+      "test": "test_dsp_filter_chpi",
       "test_resolves": true,
-      "example": "ex_dsp_preprocessing",
+      "example": "ex_dsp_maxwell",
       "example_state": "built",
       "including_examples": [
-        "ex_dsp_preprocessing"
+        "ex_dsp_maxwell"
       ],
       "snippets": [
-        "ex_dsp_preprocessing/main.cpp#extended_infomax_compute",
-        "ex_dsp_preprocessing/main.cpp#extended_infomax_compute"
+        "ex_dsp_maxwell/main.cpp#filter_chpi_usage",
+        "ex_dsp_maxwell/main.cpp#filter_chpi_usage"
       ],
-      "api_page": "doc/website/docs/api/dsp/extended-infomax.mdx",
-      "python_equiv": "mne.preprocessing.ICA (infomax)",
-      "example_eligible": true,
-      "exempt_reason": null
-    },
-    {
-      "name": "InfomaxResult",
-      "header": "dsp/extended_infomax.h",
-      "library": "dsp",
-      "kind": "exported-class",
-      "exported": true,
-      "registered": true,
-      "registry_status": "documented",
-      "test": null,
-      "test_resolves": false,
-      "example": "ex_dsp_preprocessing",
-      "example_state": "built",
-      "including_examples": [
-        "ex_dsp_preprocessing"
-      ],
-      "snippets": [
-        "ex_dsp_preprocessing/main.cpp#extended_infomax_compute",
-        "ex_dsp_preprocessing/main.cpp#extended_infomax_compute"
-      ],
-      "api_page": "doc/website/docs/api/dsp/infomax-result.mdx",
+      "api_page": "doc/website/docs/api/dsp/filter-chpi-params.mdx",
       "python_equiv": null,
       "example_eligible": true,
       "exempt_reason": null
     },
     {
       "name": "FilterChpi",
-      "header": "dsp/filter_chpi.h",
+      "header": "dsp/filter/filter_chpi.h",
       "library": "dsp",
       "kind": "function-module",
       "exported": false,
@@ -6373,55 +6019,8 @@
       "exempt_reason": null
     },
     {
-      "name": "FilterChpiParams",
-      "header": "dsp/filter_chpi.h",
-      "library": "dsp",
-      "kind": "exported-class",
-      "exported": true,
-      "registered": true,
-      "registry_status": "documented",
-      "test": null,
-      "test_resolves": false,
-      "example": "ex_dsp_maxwell",
-      "example_state": "built",
-      "including_examples": [
-        "ex_dsp_maxwell"
-      ],
-      "snippets": [
-        "ex_dsp_maxwell/main.cpp#filter_chpi_usage",
-        "ex_dsp_maxwell/main.cpp#filter_chpi_usage"
-      ],
-      "api_page": "doc/website/docs/api/dsp/filter-chpi-params.mdx",
-      "python_equiv": null,
-      "example_eligible": true,
-      "exempt_reason": null
-    },
-    {
-      "name": "FilterIO",
-      "header": "dsp/filterio.h",
-      "library": "dsp",
-      "kind": "exported-class",
-      "exported": true,
-      "registered": true,
-      "registry_status": "documented",
-      "test": "test_dsp_filterio",
-      "test_resolves": true,
-      "example": "ex_dsp_filter",
-      "example_state": "built",
-      "including_examples": [
-        "ex_dsp_filter"
-      ],
-      "snippets": [
-        "ex_dsp_filter/main.cpp#filter_io_round_trip"
-      ],
-      "api_page": "doc/website/docs/api/dsp/filter-io.mdx",
-      "python_equiv": null,
-      "example_eligible": true,
-      "exempt_reason": null
-    },
-    {
       "name": "FilterKernel",
-      "header": "dsp/filterkernel.h",
+      "header": "dsp/filter/filter_kernel.h",
       "library": "dsp",
       "kind": "exported-class",
       "exported": true,
@@ -6448,14 +6047,14 @@
     },
     {
       "name": "FilterParameter",
-      "header": "dsp/filterkernel.h",
+      "header": "dsp/filter/filter_kernel.h",
       "library": "dsp",
       "kind": "exported-class",
       "exported": true,
       "registered": true,
       "registry_status": "documented",
-      "test": null,
-      "test_resolves": false,
+      "test": "test_filter_kernel",
+      "test_resolves": true,
       "example": "ex_dsp_filter",
       "example_state": "built",
       "including_examples": [
@@ -6474,62 +6073,37 @@
       "exempt_reason": null
     },
     {
-      "name": "FineCalEntry",
-      "header": "dsp/fine_calibration.h",
+      "name": "FilterKernelFile",
+      "header": "dsp/filter/filter_kernel_file.h",
       "library": "dsp",
       "kind": "exported-class",
       "exported": true,
       "registered": true,
       "registry_status": "documented",
-      "test": null,
-      "test_resolves": false,
-      "example": "ex_dsp_maxwell",
+      "test": "test_dsp_filter_kernel_file",
+      "test_resolves": true,
+      "example": "ex_dsp_filter",
       "example_state": "built",
       "including_examples": [
-        "ex_dsp_maxwell"
+        "ex_dsp_filter"
       ],
       "snippets": [
-        "ex_dsp_maxwell/main.cpp#fine_calibration_usage",
-        "ex_dsp_maxwell/main.cpp#fine_calibration_usage"
+        "ex_dsp_filter/main.cpp#filter_io_round_trip"
       ],
-      "api_page": "doc/website/docs/api/dsp/fine-cal-entry.mdx",
+      "api_page": "doc/website/docs/api/dsp/filter-kernel-file.mdx",
       "python_equiv": null,
       "example_eligible": true,
       "exempt_reason": null
     },
     {
-      "name": "FineCalibration",
-      "header": "dsp/fine_calibration.h",
+      "name": "FIRFilter",
+      "header": "dsp/filter/fir_filter.h",
       "library": "dsp",
       "kind": "exported-class",
       "exported": true,
       "registered": true,
       "registry_status": "done",
-      "test": "test_fine_calibration",
-      "test_resolves": true,
-      "example": "ex_dsp_maxwell",
-      "example_state": "built",
-      "including_examples": [
-        "ex_dsp_maxwell"
-      ],
-      "snippets": [
-        "ex_dsp_maxwell/main.cpp#fine_calibration_usage",
-        "ex_dsp_maxwell/main.cpp#fine_calibration_usage"
-      ],
-      "api_page": "doc/website/docs/api/dsp/fine-calibration.mdx",
-      "python_equiv": "mne.preprocessing.read_fine_calibration",
-      "example_eligible": true,
-      "exempt_reason": null
-    },
-    {
-      "name": "FirFilter",
-      "header": "dsp/firfilter.h",
-      "library": "dsp",
-      "kind": "exported-class",
-      "exported": true,
-      "registered": true,
-      "registry_status": "done",
-      "test": "test_dsp_firfilter",
+      "test": "test_dsp_fir_filter",
       "test_resolves": true,
       "example": "ex_dsp_analysis",
       "example_state": "built",
@@ -6547,63 +6121,15 @@
       "exempt_reason": null
     },
     {
-      "name": "ICA",
-      "header": "dsp/ica.h",
+      "name": "IIRBiquad",
+      "header": "dsp/filter/iir_filter.h",
       "library": "dsp",
       "kind": "exported-class",
       "exported": true,
       "registered": true,
-      "registry_status": "done",
-      "test": "test_dsp_ica",
+      "registry_status": "documented",
+      "test": "test_dsp_iir_filter",
       "test_resolves": true,
-      "example": "ex_dsp_preprocessing",
-      "example_state": "built",
-      "including_examples": [
-        "ex_dsp_preprocessing"
-      ],
-      "snippets": [
-        "ex_dsp_preprocessing/main.cpp#ica_run",
-        "ex_dsp_preprocessing/main.cpp#ica_run"
-      ],
-      "api_page": "doc/website/docs/api/dsp/ica.mdx",
-      "python_equiv": "mne.preprocessing.ICA (fastica)",
-      "example_eligible": true,
-      "exempt_reason": null
-    },
-    {
-      "name": "IcaResult",
-      "header": "dsp/ica.h",
-      "library": "dsp",
-      "kind": "exported-class",
-      "exported": true,
-      "registered": true,
-      "registry_status": "documented",
-      "test": null,
-      "test_resolves": false,
-      "example": "ex_dsp_preprocessing",
-      "example_state": "built",
-      "including_examples": [
-        "ex_dsp_preprocessing"
-      ],
-      "snippets": [
-        "ex_dsp_preprocessing/main.cpp#ica_run",
-        "ex_dsp_preprocessing/main.cpp#ica_run"
-      ],
-      "api_page": "doc/website/docs/api/dsp/ica-result.mdx",
-      "python_equiv": null,
-      "example_eligible": true,
-      "exempt_reason": null
-    },
-    {
-      "name": "IirBiquad",
-      "header": "dsp/iirfilter.h",
-      "library": "dsp",
-      "kind": "exported-class",
-      "exported": true,
-      "registered": true,
-      "registry_status": "documented",
-      "test": null,
-      "test_resolves": false,
       "example": "ex_dsp_spectral",
       "example_state": "built",
       "including_examples": [
@@ -6620,14 +6146,14 @@
       "exempt_reason": null
     },
     {
-      "name": "IirFilter",
-      "header": "dsp/iirfilter.h",
+      "name": "IIRFilter",
+      "header": "dsp/filter/iir_filter.h",
       "library": "dsp",
       "kind": "exported-class",
       "exported": true,
       "registered": true,
       "registry_status": "done",
-      "test": "test_dsp_iirfilter",
+      "test": "test_dsp_iir_filter",
       "test_resolves": true,
       "example": "ex_dsp_spectral",
       "example_state": "built",
@@ -6645,14 +6171,14 @@
       "exempt_reason": null
     },
     {
-      "name": "IirStreamFilter",
-      "header": "dsp/iirfilter.h",
+      "name": "IIRStreamFilter",
+      "header": "dsp/filter/iir_filter.h",
       "library": "dsp",
       "kind": "exported-class",
       "exported": true,
       "registered": true,
       "registry_status": "done",
-      "test": "test_dsp_iirfilter",
+      "test": "test_dsp_iir_filter",
       "test_resolves": true,
       "example": "ex_dsp_spectral",
       "example_state": "built",
@@ -6670,234 +6196,39 @@
       "exempt_reason": null
     },
     {
-      "name": "HeadPosEntry",
-      "header": "dsp/maxwell_movement_comp.h",
+      "name": "OverlapAddFilter",
+      "header": "dsp/filter/overlap_add_filter.h",
       "library": "dsp",
       "kind": "exported-class",
       "exported": true,
       "registered": true,
       "registry_status": "documented",
-      "test": null,
-      "test_resolves": false,
-      "example": "ex_dsp_maxwell",
-      "example_state": "built",
-      "including_examples": [
-        "ex_dsp_maxwell"
-      ],
-      "snippets": [
-        "ex_dsp_maxwell/main.cpp#maxwell_movement_comp_usage",
-        "ex_dsp_maxwell/main.cpp#maxwell_movement_comp_usage",
-        "ex_dsp_maxwell/main.cpp#maxwell_movement_comp_usage"
-      ],
-      "api_page": "doc/website/docs/api/dsp/head-pos-entry.mdx",
-      "python_equiv": null,
-      "example_eligible": true,
-      "exempt_reason": null
-    },
-    {
-      "name": "MaxwellMoveCompParams",
-      "header": "dsp/maxwell_movement_comp.h",
-      "library": "dsp",
-      "kind": "exported-class",
-      "exported": true,
-      "registered": true,
-      "registry_status": "documented",
-      "test": null,
-      "test_resolves": false,
-      "example": "ex_dsp_maxwell",
-      "example_state": "built",
-      "including_examples": [
-        "ex_dsp_maxwell"
-      ],
-      "snippets": [
-        "ex_dsp_maxwell/main.cpp#maxwell_movement_comp_usage",
-        "ex_dsp_maxwell/main.cpp#maxwell_movement_comp_usage",
-        "ex_dsp_maxwell/main.cpp#maxwell_movement_comp_usage"
-      ],
-      "api_page": "doc/website/docs/api/dsp/maxwell-move-comp-params.mdx",
-      "python_equiv": null,
-      "example_eligible": true,
-      "exempt_reason": null
-    },
-    {
-      "name": "MaxwellMovementComp",
-      "header": "dsp/maxwell_movement_comp.h",
-      "library": "dsp",
-      "kind": "exported-class",
-      "exported": true,
-      "registered": true,
-      "registry_status": "done",
-      "test": "test_maxwell_movement_comp",
+      "test": "test_dsp_rt_extended",
       "test_resolves": true,
-      "example": "ex_dsp_maxwell",
+      "example": "ex_dsp_filter",
       "example_state": "built",
       "including_examples": [
-        "ex_dsp_maxwell"
+        "ex_dsp_filter",
+        "ex_filtering"
       ],
       "snippets": [
-        "ex_dsp_maxwell/main.cpp#maxwell_movement_comp_usage",
-        "ex_dsp_maxwell/main.cpp#maxwell_movement_comp_usage",
-        "ex_dsp_maxwell/main.cpp#maxwell_movement_comp_usage"
+        "ex_dsp_filter/main.cpp#filter_overlap_add_usage"
       ],
-      "api_page": "doc/website/docs/api/dsp/maxwell-movement-comp.mdx",
-      "python_equiv": "mne.preprocessing.maxwell_filter (head_pos)",
-      "example_eligible": true,
-      "exempt_reason": null
-    },
-    {
-      "name": "MorletTfr",
-      "header": "dsp/morlet_tfr.h",
-      "library": "dsp",
-      "kind": "exported-class",
-      "exported": true,
-      "registered": true,
-      "registry_status": "done",
-      "test": "test_dsp_morlet_tfr",
-      "test_resolves": true,
-      "example": "ex_dsp_spectral",
-      "example_state": "built",
-      "including_examples": [
-        "ex_dsp_spectral"
-      ],
-      "snippets": [
-        "ex_dsp_spectral/main.cpp#morlet_tfr_compute",
-        "ex_dsp_spectral/main.cpp#morlet_tfr_compute"
-      ],
-      "api_page": "doc/website/docs/api/dsp/morlet-tfr.mdx",
-      "python_equiv": "mne.time_frequency.tfr_morlet",
-      "example_eligible": true,
-      "exempt_reason": null
-    },
-    {
-      "name": "MorletTfrResult",
-      "header": "dsp/morlet_tfr.h",
-      "library": "dsp",
-      "kind": "exported-class",
-      "exported": true,
-      "registered": true,
-      "registry_status": "documented",
-      "test": null,
-      "test_resolves": false,
-      "example": "ex_dsp_spectral",
-      "example_state": "built",
-      "including_examples": [
-        "ex_dsp_spectral"
-      ],
-      "snippets": [
-        "ex_dsp_spectral/main.cpp#morlet_tfr_compute",
-        "ex_dsp_spectral/main.cpp#morlet_tfr_compute"
-      ],
-      "api_page": "doc/website/docs/api/dsp/morlet-tfr-result.mdx",
-      "python_equiv": null,
-      "example_eligible": true,
-      "exempt_reason": null
-    },
-    {
-      "name": "MultitaperPsd",
-      "header": "dsp/multitaper_psd.h",
-      "library": "dsp",
-      "kind": "exported-class",
-      "exported": true,
-      "registered": true,
-      "registry_status": "done",
-      "test": "test_dsp_multitaper",
-      "test_resolves": true,
-      "example": "ex_dsp_spectral",
-      "example_state": "built",
-      "including_examples": [
-        "ex_dsp_spectral"
-      ],
-      "snippets": [
-        "ex_dsp_spectral/main.cpp#multitaper_psd_compute",
-        "ex_dsp_spectral/main.cpp#multitaper_psd_compute"
-      ],
-      "api_page": "doc/website/docs/api/dsp/multitaper-psd.mdx",
-      "python_equiv": "mne.time_frequency.psd_array_multitaper",
-      "example_eligible": true,
-      "exempt_reason": null
-    },
-    {
-      "name": "MultitaperPsdResult",
-      "header": "dsp/multitaper_psd.h",
-      "library": "dsp",
-      "kind": "exported-class",
-      "exported": true,
-      "registered": true,
-      "registry_status": "documented",
-      "test": null,
-      "test_resolves": false,
-      "example": "ex_dsp_spectral",
-      "example_state": "built",
-      "including_examples": [
-        "ex_dsp_spectral"
-      ],
-      "snippets": [
-        "ex_dsp_spectral/main.cpp#multitaper_psd_compute",
-        "ex_dsp_spectral/main.cpp#multitaper_psd_compute"
-      ],
-      "api_page": "doc/website/docs/api/dsp/multitaper-psd-result.mdx",
-      "python_equiv": null,
-      "example_eligible": true,
-      "exempt_reason": null
-    },
-    {
-      "name": "MultitaperTfr",
-      "header": "dsp/multitaper_tfr.h",
-      "library": "dsp",
-      "kind": "exported-class",
-      "exported": true,
-      "registered": true,
-      "registry_status": "done",
-      "test": "test_dsp_multitaper",
-      "test_resolves": true,
-      "example": "ex_dsp_spectral",
-      "example_state": "built",
-      "including_examples": [
-        "ex_dsp_spectral"
-      ],
-      "snippets": [
-        "ex_dsp_spectral/main.cpp#multitaper_tfr_compute",
-        "ex_dsp_spectral/main.cpp#multitaper_tfr_compute"
-      ],
-      "api_page": "doc/website/docs/api/dsp/multitaper-tfr.mdx",
-      "python_equiv": "mne.time_frequency.tfr_multitaper",
-      "example_eligible": true,
-      "exempt_reason": null
-    },
-    {
-      "name": "MultitaperTfrResult",
-      "header": "dsp/multitaper_tfr.h",
-      "library": "dsp",
-      "kind": "exported-class",
-      "exported": true,
-      "registered": true,
-      "registry_status": "documented",
-      "test": null,
-      "test_resolves": false,
-      "example": "ex_dsp_spectral",
-      "example_state": "built",
-      "including_examples": [
-        "ex_dsp_spectral"
-      ],
-      "snippets": [
-        "ex_dsp_spectral/main.cpp#multitaper_tfr_compute",
-        "ex_dsp_spectral/main.cpp#multitaper_tfr_compute"
-      ],
-      "api_page": "doc/website/docs/api/dsp/multitaper-tfr-result.mdx",
+      "api_page": "doc/website/docs/api/dsp/overlap-add-filter.mdx",
       "python_equiv": null,
       "example_eligible": true,
       "exempt_reason": null
     },
     {
       "name": "ParksMcClellan",
-      "header": "dsp/parksmcclellan.h",
+      "header": "dsp/filter/parks_mcclellan.h",
       "library": "dsp",
       "kind": "exported-class",
       "exported": true,
       "registered": true,
       "registry_status": "documented",
-      "test": null,
-      "test_resolves": false,
+      "test": "test_dsp_rt_extended",
+      "test_resolves": true,
       "example": "ex_dsp_filter",
       "example_state": "built",
       "including_examples": [
@@ -6908,6 +6239,98 @@
       ],
       "api_page": "doc/website/docs/api/dsp/parks-mc-clellan.mdx",
       "python_equiv": null,
+      "example_eligible": true,
+      "exempt_reason": null
+    },
+    {
+      "name": "Resample",
+      "header": "dsp/filter/resample.h",
+      "library": "dsp",
+      "kind": "exported-class",
+      "exported": true,
+      "registered": true,
+      "registry_status": "done",
+      "test": "test_dsp_resample",
+      "test_resolves": true,
+      "example": "ex_dsp_spectral",
+      "example_state": "built",
+      "including_examples": [
+        "ex_dsp_spectral"
+      ],
+      "snippets": [
+        "ex_dsp_spectral/main.cpp#resample_usage"
+      ],
+      "api_page": "doc/website/docs/api/dsp/resample.mdx",
+      "python_equiv": "mne.filter.resample",
+      "example_eligible": true,
+      "exempt_reason": null
+    },
+    {
+      "name": "ExtendedInfomax",
+      "header": "dsp/ica/extended_infomax.h",
+      "library": "dsp",
+      "kind": "exported-class",
+      "exported": true,
+      "registered": true,
+      "registry_status": "done",
+      "test": "test_dsp_infomax",
+      "test_resolves": true,
+      "example": "ex_dsp_preprocessing",
+      "example_state": "built",
+      "including_examples": [
+        "ex_dsp_preprocessing"
+      ],
+      "snippets": [
+        "ex_dsp_preprocessing/main.cpp#extended_infomax_compute"
+      ],
+      "api_page": "doc/website/docs/api/dsp/extended-infomax.mdx",
+      "python_equiv": "mne.preprocessing.ICA (infomax)",
+      "example_eligible": true,
+      "exempt_reason": null
+    },
+    {
+      "name": "ICA",
+      "header": "dsp/ica/ica.h",
+      "library": "dsp",
+      "kind": "exported-class",
+      "exported": true,
+      "registered": true,
+      "registry_status": "done",
+      "test": "test_dsp_ica",
+      "test_resolves": true,
+      "example": "ex_dsp_preprocessing",
+      "example_state": "built",
+      "including_examples": [
+        "ex_dsp_preprocessing"
+      ],
+      "snippets": [
+        "ex_dsp_preprocessing/main.cpp#ica_run"
+      ],
+      "api_page": "doc/website/docs/api/dsp/ica.mdx",
+      "python_equiv": "mne.preprocessing.ICA (fastica)",
+      "example_eligible": true,
+      "exempt_reason": null
+    },
+    {
+      "name": "PicardICA",
+      "header": "dsp/ica/picard_ica.h",
+      "library": "dsp",
+      "kind": "exported-class",
+      "exported": true,
+      "registered": true,
+      "registry_status": "done",
+      "test": "test_picard_ica",
+      "test_resolves": true,
+      "example": "ex_dsp_preprocessing",
+      "example_state": "built",
+      "including_examples": [
+        "ex_dsp_preprocessing"
+      ],
+      "snippets": [
+        "ex_dsp_preprocessing/main.cpp#picard_ica_run"
+      ],
+      "api_page": "doc/website/docs/api/dsp/picard-ica.mdx",
+      "python_equiv": "mne.preprocessing.ICA (picard)",
       "example_eligible": true,
       "exempt_reason": null
     },
@@ -6944,8 +6367,8 @@
       "exported": true,
       "registered": true,
       "registry_status": "documented",
-      "test": null,
-      "test_resolves": false,
+      "test": "test_dsp_peak_finder",
+      "test_resolves": true,
       "example": "ex_dsp_analysis",
       "example_state": "built",
       "including_examples": [
@@ -6960,256 +6383,6 @@
       "python_equiv": null,
       "example_eligible": true,
       "exempt_reason": null
-    },
-    {
-      "name": "PicardIca",
-      "header": "dsp/picard_ica.h",
-      "library": "dsp",
-      "kind": "exported-class",
-      "exported": true,
-      "registered": true,
-      "registry_status": "done",
-      "test": "test_picard_ica",
-      "test_resolves": true,
-      "example": "ex_dsp_preprocessing",
-      "example_state": "built",
-      "including_examples": [
-        "ex_dsp_preprocessing"
-      ],
-      "snippets": [
-        "ex_dsp_preprocessing/main.cpp#picard_ica_run"
-      ],
-      "api_page": "doc/website/docs/api/dsp/picard-ica.mdx",
-      "python_equiv": "mne.preprocessing.ICA (picard)",
-      "example_eligible": true,
-      "exempt_reason": null
-    },
-    {
-      "name": "Resample",
-      "header": "dsp/resample.h",
-      "library": "dsp",
-      "kind": "exported-class",
-      "exported": true,
-      "registered": true,
-      "registry_status": "done",
-      "test": "test_dsp_resample",
-      "test_resolves": true,
-      "example": "ex_dsp_spectral",
-      "example_state": "built",
-      "including_examples": [
-        "ex_dsp_spectral"
-      ],
-      "snippets": [
-        "ex_dsp_spectral/main.cpp#resample_usage"
-      ],
-      "api_page": "doc/website/docs/api/dsp/resample.mdx",
-      "python_equiv": "mne.filter.resample",
-      "example_eligible": true,
-      "exempt_reason": null
-    },
-    {
-      "name": "RtAveraging",
-      "header": "dsp/rt/rt_averaging.h",
-      "library": "dsp",
-      "kind": "exported-class",
-      "exported": true,
-      "registered": true,
-      "registry_status": "documented",
-      "test": null,
-      "test_resolves": false,
-      "example": "ex_dsp_rt",
-      "example_state": "built",
-      "including_examples": [
-        "ex_dsp_rt"
-      ],
-      "snippets": [
-        "ex_dsp_rt/main.cpp#rt_averaging_usage"
-      ],
-      "api_page": "doc/website/docs/api/dsp/rt-averaging.mdx",
-      "python_equiv": null,
-      "example_eligible": true,
-      "exempt_reason": null
-    },
-    {
-      "name": "RtConnectivity",
-      "header": "dsp/rt/rt_connectivity.h",
-      "library": "dsp",
-      "kind": "exported-class",
-      "exported": true,
-      "registered": true,
-      "registry_status": "documented",
-      "test": "test_inv_rt_library",
-      "test_resolves": true,
-      "example": "ex_dsp_rt",
-      "example_state": "built",
-      "including_examples": [
-        "ex_dsp_rt"
-      ],
-      "snippets": [
-        "ex_dsp_rt/main.cpp#rt_connectivity_usage"
-      ],
-      "api_page": "doc/website/docs/api/dsp/rt-connectivity.mdx",
-      "python_equiv": null,
-      "example_eligible": true,
-      "exempt_reason": null
-    },
-    {
-      "name": "RtCov",
-      "header": "dsp/rt/rt_cov.h",
-      "library": "dsp",
-      "kind": "exported-class",
-      "exported": true,
-      "registered": true,
-      "registry_status": "documented",
-      "test": null,
-      "test_resolves": false,
-      "example": "ex_dsp_rt",
-      "example_state": "built",
-      "including_examples": [
-        "ex_dsp_rt"
-      ],
-      "snippets": [
-        "ex_dsp_rt/main.cpp#rt_cov_usage"
-      ],
-      "api_page": "doc/website/docs/api/dsp/rt-cov.mdx",
-      "python_equiv": null,
-      "example_eligible": true,
-      "exempt_reason": null
-    },
-    {
-      "name": "TriggerFlank",
-      "header": "dsp/rt/rt_detect_trigger.h",
-      "library": "dsp",
-      "kind": "exported-class",
-      "exported": true,
-      "registered": true,
-      "registry_status": "documented",
-      "test": null,
-      "test_resolves": false,
-      "example": "ex_dsp_filter",
-      "example_state": "built",
-      "including_examples": [
-        "ex_dsp_filter"
-      ],
-      "snippets": [
-        "ex_dsp_filter/main.cpp#trigger_detection_usage"
-      ],
-      "api_page": "doc/website/docs/api/dsp/trigger-flank.mdx",
-      "python_equiv": null,
-      "example_eligible": true,
-      "exempt_reason": null
-    },
-    {
-      "name": "FilterOverlapAdd",
-      "header": "dsp/rt/rt_filter.h",
-      "library": "dsp",
-      "kind": "exported-class",
-      "exported": true,
-      "registered": true,
-      "registry_status": "documented",
-      "test": null,
-      "test_resolves": false,
-      "example": "ex_dsp_filter",
-      "example_state": "built",
-      "including_examples": [
-        "ex_dsp_filter",
-        "ex_filtering"
-      ],
-      "snippets": [
-        "ex_dsp_filter/main.cpp#filter_overlap_add_usage"
-      ],
-      "api_page": "doc/website/docs/api/dsp/filter-overlap-add.mdx",
-      "python_equiv": null,
-      "example_eligible": true,
-      "exempt_reason": null
-    },
-    {
-      "name": "RtHpi",
-      "header": "dsp/rt/rt_hpi.h",
-      "library": "dsp",
-      "kind": "exported-class",
-      "exported": true,
-      "registered": true,
-      "registry_status": "documented",
-      "test": "test_inv_rt_library",
-      "test_resolves": true,
-      "example": "ex_dsp_rt",
-      "example_state": "built",
-      "including_examples": [
-        "ex_dsp_rt"
-      ],
-      "snippets": [
-        "ex_dsp_rt/main.cpp#rt_hpi_usage"
-      ],
-      "api_page": "doc/website/docs/api/dsp/rt-hpi.mdx",
-      "python_equiv": "mne.chpi.compute_head_pos",
-      "example_eligible": true,
-      "exempt_reason": null
-    },
-    {
-      "name": "RtInvOp",
-      "header": "dsp/rt/rt_inv_op.h",
-      "library": "dsp",
-      "kind": "exported-class",
-      "exported": true,
-      "registered": true,
-      "registry_status": "documented",
-      "test": "test_inv_rt_library",
-      "test_resolves": true,
-      "example": "ex_dsp_rt",
-      "example_state": "built",
-      "including_examples": [
-        "ex_dsp_rt"
-      ],
-      "snippets": [
-        "ex_dsp_rt/main.cpp#rt_inv_op_usage"
-      ],
-      "api_page": "doc/website/docs/api/dsp/rt-inv-op.mdx",
-      "python_equiv": null,
-      "example_eligible": true,
-      "exempt_reason": null
-    },
-    {
-      "name": "RtNoise",
-      "header": "dsp/rt/rt_noise.h",
-      "library": "dsp",
-      "kind": "exported-class",
-      "exported": true,
-      "registered": true,
-      "registry_status": "documented",
-      "test": null,
-      "test_resolves": false,
-      "example": "ex_dsp_rt",
-      "example_state": "built",
-      "including_examples": [
-        "ex_dsp_rt"
-      ],
-      "snippets": [
-        "ex_dsp_rt/main.cpp#rt_noise_usage"
-      ],
-      "api_page": "doc/website/docs/api/dsp/rt-noise.mdx",
-      "python_equiv": null,
-      "example_eligible": true,
-      "exempt_reason": null
-    },
-    {
-      "name": "RtRawDisplay",
-      "header": "dsp/rt/rt_raw_display.h",
-      "library": "dsp",
-      "kind": "exported-class",
-      "exported": true,
-      "registered": true,
-      "registry_status": "documented",
-      "test": "test_dsp_rt_raw_display",
-      "test_resolves": true,
-      "example": null,
-      "example_state": "none",
-      "including_examples": [],
-      "snippets": [],
-      "api_page": "doc/website/docs/api/dsp/rt-raw-display.mdx",
-      "python_equiv": null,
-      "example_eligible": false,
-      "exempt_reason": "registry: Display pre-processing of the real-time raw view; driven by viz::qt::RtFiffRawViewModel and exercised by test_dsp_rt_raw_display, it has no standalone use without a real-time host."
     },
     {
       "name": "Simulate",
@@ -7236,15 +6409,15 @@
       "exempt_reason": null
     },
     {
-      "name": "SimulateStcParams",
+      "name": "SimulateSTCParams",
       "header": "dsp/simulate.h",
       "library": "dsp",
       "kind": "exported-class",
       "exported": true,
       "registered": true,
       "registry_status": "documented",
-      "test": null,
-      "test_resolves": false,
+      "test": "test_dsp_simulate",
+      "test_resolves": true,
       "example": "ex_dsp_analysis",
       "example_state": "built",
       "including_examples": [
@@ -7255,32 +6428,6 @@
         "ex_dsp_analysis/main.cpp#simulate_stc_usage"
       ],
       "api_page": "doc/website/docs/api/dsp/simulate-stc-params.mdx",
-      "python_equiv": null,
-      "example_eligible": true,
-      "exempt_reason": null
-    },
-    {
-      "name": "Spectrogram",
-      "header": "dsp/spectrogram.h",
-      "library": "dsp",
-      "kind": "exported-class",
-      "exported": true,
-      "registered": true,
-      "registry_status": "documented",
-      "test": "test_dsp_spectrogram",
-      "test_resolves": true,
-      "example": "ex_dsp_spectral",
-      "example_state": "built",
-      "including_examples": [
-        "ex_connectivity",
-        "ex_disp",
-        "ex_dsp_spectral",
-        "ex_tf_plot"
-      ],
-      "snippets": [
-        "ex_dsp_spectral/main.cpp#spectrogram_make"
-      ],
-      "api_page": "doc/website/docs/api/dsp/spectrogram.mdx",
       "python_equiv": null,
       "example_eligible": true,
       "exempt_reason": null
@@ -7309,14 +6456,112 @@
       "exempt_reason": null
     },
     {
-      "name": "SSS",
-      "header": "dsp/sss.h",
+      "name": "BadChannelsMaxwell",
+      "header": "dsp/sss/bad_channels_maxwell.h",
       "library": "dsp",
       "kind": "exported-class",
       "exported": true,
       "registered": true,
       "registry_status": "done",
-      "test": "test_dsp_sss",
+      "test": "test_dsp_bad_channels_maxwell",
+      "test_resolves": true,
+      "example": "ex_dsp_maxwell",
+      "example_state": "built",
+      "including_examples": [
+        "ex_dsp_maxwell"
+      ],
+      "snippets": [
+        "ex_dsp_maxwell/main.cpp#bad_channels_maxwell_usage",
+        "ex_dsp_maxwell/main.cpp#bad_channels_maxwell_usage",
+        "ex_dsp_maxwell/main.cpp#bad_channels_maxwell_usage"
+      ],
+      "api_page": "doc/website/docs/api/dsp/bad-channels-maxwell.mdx",
+      "python_equiv": "mne.preprocessing.find_bad_channels_maxwell",
+      "example_eligible": true,
+      "exempt_reason": null
+    },
+    {
+      "name": "BadChannelsMaxwellParams",
+      "header": "dsp/sss/bad_channels_maxwell.h",
+      "library": "dsp",
+      "kind": "exported-class",
+      "exported": true,
+      "registered": true,
+      "registry_status": "documented",
+      "test": "test_dsp_bad_channels_maxwell",
+      "test_resolves": true,
+      "example": "ex_dsp_maxwell",
+      "example_state": "built",
+      "including_examples": [
+        "ex_dsp_maxwell"
+      ],
+      "snippets": [
+        "ex_dsp_maxwell/main.cpp#bad_channels_maxwell_usage",
+        "ex_dsp_maxwell/main.cpp#bad_channels_maxwell_usage",
+        "ex_dsp_maxwell/main.cpp#bad_channels_maxwell_usage"
+      ],
+      "api_page": "doc/website/docs/api/dsp/bad-channels-maxwell-params.mdx",
+      "python_equiv": null,
+      "example_eligible": true,
+      "exempt_reason": null
+    },
+    {
+      "name": "FineCalibration",
+      "header": "dsp/sss/fine_calibration.h",
+      "library": "dsp",
+      "kind": "exported-class",
+      "exported": true,
+      "registered": true,
+      "registry_status": "done",
+      "test": "test_fine_calibration",
+      "test_resolves": true,
+      "example": "ex_dsp_maxwell",
+      "example_state": "built",
+      "including_examples": [
+        "ex_dsp_maxwell"
+      ],
+      "snippets": [
+        "ex_dsp_maxwell/main.cpp#fine_calibration_usage",
+        "ex_dsp_maxwell/main.cpp#fine_calibration_usage"
+      ],
+      "api_page": "doc/website/docs/api/dsp/fine-calibration.mdx",
+      "python_equiv": "mne.preprocessing.read_fine_calibration",
+      "example_eligible": true,
+      "exempt_reason": null
+    },
+    {
+      "name": "FineCalibrationEntry",
+      "header": "dsp/sss/fine_calibration.h",
+      "library": "dsp",
+      "kind": "exported-class",
+      "exported": true,
+      "registered": true,
+      "registry_status": "documented",
+      "test": "test_fine_calibration",
+      "test_resolves": true,
+      "example": "ex_dsp_maxwell",
+      "example_state": "built",
+      "including_examples": [
+        "ex_dsp_maxwell"
+      ],
+      "snippets": [
+        "ex_dsp_maxwell/main.cpp#fine_calibration_usage",
+        "ex_dsp_maxwell/main.cpp#fine_calibration_usage"
+      ],
+      "api_page": "doc/website/docs/api/dsp/fine-calibration-entry.mdx",
+      "python_equiv": null,
+      "example_eligible": true,
+      "exempt_reason": null
+    },
+    {
+      "name": "MaxwellFilter",
+      "header": "dsp/sss/maxwell_filter.h",
+      "library": "dsp",
+      "kind": "exported-class",
+      "exported": true,
+      "registered": true,
+      "registry_status": "done",
+      "test": "test_dsp_maxwell_filter",
       "test_resolves": true,
       "example": "ex_dsp_maxwell",
       "example_state": "built",
@@ -7328,14 +6573,14 @@
         "ex_dsp_maxwell/main.cpp#sss_usage",
         "ex_dsp_maxwell/main.cpp#sss_apply"
       ],
-      "api_page": "doc/website/docs/api/dsp/sss.mdx",
+      "api_page": "doc/website/docs/api/dsp/maxwell-filter.mdx",
       "python_equiv": "mne.preprocessing.maxwell_filter",
       "example_eligible": true,
       "exempt_reason": null
     },
     {
-      "name": "SSSParams",
-      "header": "dsp/sss.h",
+      "name": "MaxwellFilterParams",
+      "header": "dsp/sss/maxwell_filter.h",
       "library": "dsp",
       "kind": "exported-class",
       "exported": true,
@@ -7353,31 +6598,83 @@
         "ex_dsp_maxwell/main.cpp#sss_usage",
         "ex_dsp_maxwell/main.cpp#sss_apply"
       ],
-      "api_page": "doc/website/docs/api/dsp/sss-params.mdx",
+      "api_page": "doc/website/docs/api/dsp/maxwell-filter-params.mdx",
       "python_equiv": null,
       "example_eligible": true,
       "exempt_reason": null
     },
     {
-      "name": "StimArtifact",
-      "header": "dsp/stim_artifact.h",
+      "name": "HeadPosition",
+      "header": "dsp/sss/movement_compensation.h",
       "library": "dsp",
-      "kind": "function-module",
-      "exported": false,
+      "kind": "exported-class",
+      "exported": true,
       "registered": true,
-      "registry_status": "done",
-      "test": "test_dsp_stim_artifact",
+      "registry_status": "documented",
+      "test": "test_dsp_movement_compensation",
       "test_resolves": true,
-      "example": "ex_dsp_artifacts",
+      "example": "ex_dsp_maxwell",
       "example_state": "built",
       "including_examples": [
-        "ex_dsp_artifacts"
+        "ex_dsp_maxwell"
       ],
       "snippets": [
-        "ex_dsp_artifacts/main.cpp#fix_stim_artifact_usage"
+        "ex_dsp_maxwell/main.cpp#maxwell_movement_comp_usage",
+        "ex_dsp_maxwell/main.cpp#maxwell_movement_comp_usage",
+        "ex_dsp_maxwell/main.cpp#maxwell_movement_comp_usage"
       ],
-      "api_page": "doc/website/docs/api/dsp/stim-artifact.mdx",
-      "python_equiv": "mne.preprocessing.fix_stim_artifact",
+      "api_page": "doc/website/docs/api/dsp/head-position.mdx",
+      "python_equiv": null,
+      "example_eligible": true,
+      "exempt_reason": null
+    },
+    {
+      "name": "MovementCompensation",
+      "header": "dsp/sss/movement_compensation.h",
+      "library": "dsp",
+      "kind": "exported-class",
+      "exported": true,
+      "registered": true,
+      "registry_status": "done",
+      "test": "test_dsp_movement_compensation",
+      "test_resolves": true,
+      "example": "ex_dsp_maxwell",
+      "example_state": "built",
+      "including_examples": [
+        "ex_dsp_maxwell"
+      ],
+      "snippets": [
+        "ex_dsp_maxwell/main.cpp#maxwell_movement_comp_usage",
+        "ex_dsp_maxwell/main.cpp#maxwell_movement_comp_usage",
+        "ex_dsp_maxwell/main.cpp#maxwell_movement_comp_usage"
+      ],
+      "api_page": "doc/website/docs/api/dsp/movement-compensation.mdx",
+      "python_equiv": "mne.preprocessing.maxwell_filter (head_pos)",
+      "example_eligible": true,
+      "exempt_reason": null
+    },
+    {
+      "name": "MovementCompensationParams",
+      "header": "dsp/sss/movement_compensation.h",
+      "library": "dsp",
+      "kind": "exported-class",
+      "exported": true,
+      "registered": true,
+      "registry_status": "documented",
+      "test": "test_dsp_movement_compensation",
+      "test_resolves": true,
+      "example": "ex_dsp_maxwell",
+      "example_state": "built",
+      "including_examples": [
+        "ex_dsp_maxwell"
+      ],
+      "snippets": [
+        "ex_dsp_maxwell/main.cpp#maxwell_movement_comp_usage",
+        "ex_dsp_maxwell/main.cpp#maxwell_movement_comp_usage",
+        "ex_dsp_maxwell/main.cpp#maxwell_movement_comp_usage"
+      ],
+      "api_page": "doc/website/docs/api/dsp/movement-compensation-params.mdx",
+      "python_equiv": null,
       "example_eligible": true,
       "exempt_reason": null
     },
@@ -7397,7 +6694,6 @@
         "ex_dsp_preprocessing"
       ],
       "snippets": [
-        "ex_dsp_preprocessing/main.cpp#surface_laplacian_compute",
         "ex_dsp_preprocessing/main.cpp#surface_laplacian_compute"
       ],
       "api_page": "doc/website/docs/api/dsp/surface-laplacian.mdx",
@@ -7406,73 +6702,143 @@
       "exempt_reason": null
     },
     {
-      "name": "SurfaceLaplacianResult",
-      "header": "dsp/surface_laplacian.h",
-      "library": "dsp",
-      "kind": "exported-class",
-      "exported": true,
-      "registered": true,
-      "registry_status": "documented",
-      "test": null,
-      "test_resolves": false,
-      "example": "ex_dsp_preprocessing",
-      "example_state": "built",
-      "including_examples": [
-        "ex_dsp_preprocessing"
-      ],
-      "snippets": [
-        "ex_dsp_preprocessing/main.cpp#surface_laplacian_compute",
-        "ex_dsp_preprocessing/main.cpp#surface_laplacian_compute"
-      ],
-      "api_page": "doc/website/docs/api/dsp/surface-laplacian-result.mdx",
-      "python_equiv": null,
-      "example_eligible": true,
-      "exempt_reason": null
-    },
-    {
-      "name": "WelchPsd",
-      "header": "dsp/welch_psd.h",
+      "name": "AverageTFR",
+      "header": "dsp/tfr/average_tfr.h",
       "library": "dsp",
       "kind": "exported-class",
       "exported": true,
       "registered": true,
       "registry_status": "done",
-      "test": "test_dsp_welch_psd",
+      "test": "test_dsp_average_tfr",
       "test_resolves": true,
-      "example": "ex_dsp_analysis",
+      "example": "ex_dsp_spectral",
       "example_state": "built",
       "including_examples": [
-        "ex_dsp_analysis"
+        "ex_dsp_spectral"
       ],
       "snippets": [
-        "ex_dsp_analysis/main.cpp#welch_psd_compute",
-        "ex_dsp_analysis/main.cpp#welch_psd_compute"
+        "ex_dsp_spectral/main.cpp#morlet_tfr_compute"
       ],
-      "api_page": "doc/website/docs/api/dsp/welch-psd.mdx",
-      "python_equiv": "mne.time_frequency.psd_welch",
+      "api_page": "doc/website/docs/api/dsp/average-tfr.mdx",
+      "python_equiv": "mne.time_frequency.tfr_morlet",
       "example_eligible": true,
       "exempt_reason": null
     },
     {
-      "name": "WelchPsdResult",
-      "header": "dsp/welch_psd.h",
+      "name": "CrossSpectralDensity",
+      "header": "dsp/tfr/cross_spectral_density.h",
       "library": "dsp",
       "kind": "exported-class",
       "exported": true,
       "registered": true,
       "registry_status": "documented",
-      "test": null,
-      "test_resolves": false,
+      "test": "test_dsp_cross_spectral_density",
+      "test_resolves": true,
+      "example": "ex_dsp_spectral",
+      "example_state": "built",
+      "including_examples": [
+        "ex_dsp_spectral"
+      ],
+      "snippets": [
+        "ex_dsp_spectral/main.cpp#csd_compute"
+      ],
+      "api_page": "doc/website/docs/api/dsp/cross-spectral-density.mdx",
+      "python_equiv": "mne.time_frequency.CrossSpectralDensity",
+      "example_eligible": true,
+      "exempt_reason": null
+    },
+    {
+      "name": "DPSS",
+      "header": "dsp/tfr/dpss.h",
+      "library": "dsp",
+      "kind": "exported-class",
+      "exported": true,
+      "registered": true,
+      "registry_status": "documented",
+      "test": "test_dsp_multitaper",
+      "test_resolves": true,
+      "example": "ex_dsp_spectral",
+      "example_state": "built",
+      "including_examples": [
+        "ex_dsp_spectral"
+      ],
+      "snippets": [
+        "ex_dsp_spectral/main.cpp#dpss_compute"
+      ],
+      "api_page": "doc/website/docs/api/dsp/dpss.mdx",
+      "python_equiv": "mne.time_frequency.dpss_windows",
+      "example_eligible": true,
+      "exempt_reason": null
+    },
+    {
+      "name": "Spectrogram",
+      "header": "dsp/tfr/spectrogram.h",
+      "library": "dsp",
+      "kind": "exported-class",
+      "exported": true,
+      "registered": true,
+      "registry_status": "documented",
+      "test": "test_dsp_spectrogram",
+      "test_resolves": true,
+      "example": "ex_dsp_spectral",
+      "example_state": "built",
+      "including_examples": [
+        "ex_connectivity",
+        "ex_disp",
+        "ex_dsp_spectral",
+        "ex_tf_plot"
+      ],
+      "snippets": [
+        "ex_dsp_spectral/main.cpp#spectrogram_make"
+      ],
+      "api_page": "doc/website/docs/api/dsp/spectrogram.mdx",
+      "python_equiv": null,
+      "example_eligible": true,
+      "exempt_reason": null
+    },
+    {
+      "name": "Spectrum",
+      "header": "dsp/tfr/spectrum.h",
+      "library": "dsp",
+      "kind": "exported-class",
+      "exported": true,
+      "registered": true,
+      "registry_status": "done",
+      "test": "test_dsp_spectrum",
+      "test_resolves": true,
       "example": "ex_dsp_analysis",
       "example_state": "built",
       "including_examples": [
-        "ex_dsp_analysis"
+        "ex_dsp_analysis",
+        "ex_dsp_spectral"
       ],
       "snippets": [
-        "ex_dsp_analysis/main.cpp#welch_psd_compute",
         "ex_dsp_analysis/main.cpp#welch_psd_compute"
       ],
-      "api_page": "doc/website/docs/api/dsp/welch-psd-result.mdx",
+      "api_page": "doc/website/docs/api/dsp/spectrum.mdx",
+      "python_equiv": "mne.time_frequency.psd_welch",
+      "example_eligible": true,
+      "exempt_reason": null
+    },
+    {
+      "name": "TriggerEdge",
+      "header": "dsp/trigger_edge.h",
+      "library": "dsp",
+      "kind": "exported-class",
+      "exported": true,
+      "registered": true,
+      "registry_status": "documented",
+      "test": "test_dsp_rt_extended",
+      "test_resolves": true,
+      "example": "ex_dsp_filter",
+      "example_state": "built",
+      "including_examples": [
+        "ex_dsp_filter"
+      ],
+      "snippets": [
+        "ex_dsp_filter/main.cpp#trigger_detection_usage"
+      ],
+      "api_page": "doc/website/docs/api/dsp/trigger-edge.mdx",
       "python_equiv": null,
       "example_eligible": true,
       "exempt_reason": null
@@ -7493,7 +6859,6 @@
         "ex_dsp_preprocessing"
       ],
       "snippets": [
-        "ex_dsp_preprocessing/main.cpp#xdawn_fit",
         "ex_dsp_preprocessing/main.cpp#xdawn_fit"
       ],
       "api_page": "doc/website/docs/api/dsp/xdawn.mdx",
@@ -7502,25 +6867,321 @@
       "exempt_reason": null
     },
     {
-      "name": "XdawnResult",
-      "header": "dsp/xdawn.h",
-      "library": "dsp",
+      "name": "GraphExecutor",
+      "header": "engine/graph_executor.h",
+      "library": "engine",
       "kind": "exported-class",
       "exported": true,
       "registered": true,
       "registry_status": "documented",
-      "test": null,
-      "test_resolves": false,
-      "example": "ex_dsp_preprocessing",
+      "test": "test_mna_graph_execution",
+      "test_resolves": true,
+      "example": "ex_mna",
       "example_state": "built",
       "including_examples": [
-        "ex_dsp_preprocessing"
+        "ex_mna"
       ],
       "snippets": [
-        "ex_dsp_preprocessing/main.cpp#xdawn_fit",
-        "ex_dsp_preprocessing/main.cpp#xdawn_fit"
+        "ex_mna/main.cpp#mna_graph_execute"
       ],
-      "api_page": "doc/website/docs/api/dsp/xdawn-result.mdx",
+      "api_page": "doc/website/docs/api/engine/graph-executor.mdx",
+      "python_equiv": null,
+      "example_eligible": true,
+      "exempt_reason": null
+    },
+    {
+      "name": "ConnectivityStream",
+      "header": "engine/nodes/connectivity_stream.h",
+      "library": "engine",
+      "kind": "exported-class",
+      "exported": true,
+      "registered": true,
+      "registry_status": "documented",
+      "test": "test_inv_rt_library",
+      "test_resolves": true,
+      "example": "ex_dsp_rt",
+      "example_state": "built",
+      "including_examples": [
+        "ex_dsp_rt"
+      ],
+      "snippets": [
+        "ex_dsp_rt/main.cpp#rt_connectivity_usage"
+      ],
+      "api_page": "doc/website/docs/api/engine/connectivity-stream.mdx",
+      "python_equiv": null,
+      "example_eligible": true,
+      "exempt_reason": null
+    },
+    {
+      "name": "CovarianceStream",
+      "header": "engine/nodes/covariance_stream.h",
+      "library": "engine",
+      "kind": "exported-class",
+      "exported": true,
+      "registered": true,
+      "registry_status": "documented",
+      "test": "test_engine_covariance_stream",
+      "test_resolves": true,
+      "example": "ex_dsp_rt",
+      "example_state": "built",
+      "including_examples": [
+        "ex_dsp_rt"
+      ],
+      "snippets": [
+        "ex_dsp_rt/main.cpp#rt_cov_usage"
+      ],
+      "api_page": "doc/website/docs/api/engine/covariance-stream.mdx",
+      "python_equiv": null,
+      "example_eligible": true,
+      "exempt_reason": null
+    },
+    {
+      "name": "DisplayCorrection",
+      "header": "engine/nodes/display_correction.h",
+      "library": "engine",
+      "kind": "exported-class",
+      "exported": true,
+      "registered": true,
+      "registry_status": "documented",
+      "test": "test_engine_raw_display_buffer",
+      "test_resolves": true,
+      "example": null,
+      "example_state": "none",
+      "including_examples": [],
+      "snippets": [],
+      "api_page": "doc/website/docs/api/engine/display-correction.mdx",
+      "python_equiv": null,
+      "example_eligible": false,
+      "exempt_reason": "registry: SSP and compensator of the viewers; applied by viz::qt::RtFiffRawViewModel and viz::qt::EvokedSetModel and exercised by test_engine_raw_display_buffer, it has no standalone use without a viewer."
+    },
+    {
+      "name": "EvokedStream",
+      "header": "engine/nodes/evoked_stream.h",
+      "library": "engine",
+      "kind": "exported-class",
+      "exported": true,
+      "registered": true,
+      "registry_status": "documented",
+      "test": "test_engine_evoked_stream",
+      "test_resolves": true,
+      "example": "ex_dsp_rt",
+      "example_state": "built",
+      "including_examples": [
+        "ex_dsp_rt"
+      ],
+      "snippets": [
+        "ex_dsp_rt/main.cpp#rt_averaging_usage"
+      ],
+      "api_page": "doc/website/docs/api/engine/evoked-stream.mdx",
+      "python_equiv": null,
+      "example_eligible": true,
+      "exempt_reason": null
+    },
+    {
+      "name": "HeadPositionStream",
+      "header": "engine/nodes/head_position_stream.h",
+      "library": "engine",
+      "kind": "exported-class",
+      "exported": true,
+      "registered": true,
+      "registry_status": "documented",
+      "test": "test_inv_rt_library",
+      "test_resolves": true,
+      "example": "ex_dsp_rt",
+      "example_state": "built",
+      "including_examples": [
+        "ex_dsp_rt"
+      ],
+      "snippets": [
+        "ex_dsp_rt/main.cpp#rt_hpi_usage"
+      ],
+      "api_page": "doc/website/docs/api/engine/head-position-stream.mdx",
+      "python_equiv": "mne.chpi.compute_head_pos",
+      "example_eligible": true,
+      "exempt_reason": null
+    },
+    {
+      "name": "NoisePSDStream",
+      "header": "engine/nodes/noise_psd_stream.h",
+      "library": "engine",
+      "kind": "exported-class",
+      "exported": true,
+      "registered": true,
+      "registry_status": "documented",
+      "test": "test_inv_rt_library",
+      "test_resolves": true,
+      "example": "ex_dsp_rt",
+      "example_state": "built",
+      "including_examples": [
+        "ex_dsp_rt"
+      ],
+      "snippets": [
+        "ex_dsp_rt/main.cpp#rt_noise_usage"
+      ],
+      "api_page": "doc/website/docs/api/engine/noise-psd-stream.mdx",
+      "python_equiv": null,
+      "example_eligible": true,
+      "exempt_reason": null
+    },
+    {
+      "name": "RawDisplayBuffer",
+      "header": "engine/nodes/raw_display_buffer.h",
+      "library": "engine",
+      "kind": "exported-class",
+      "exported": true,
+      "registered": true,
+      "registry_status": "documented",
+      "test": "test_engine_raw_display_buffer",
+      "test_resolves": true,
+      "example": null,
+      "example_state": "none",
+      "including_examples": [],
+      "snippets": [],
+      "api_page": "doc/website/docs/api/engine/raw-display-buffer.mdx",
+      "python_equiv": null,
+      "example_eligible": false,
+      "exempt_reason": "registry: Display pre-processing of the real-time raw view; driven by viz::qt::RtFiffRawViewModel and exercised by test_engine_raw_display_buffer, it has no standalone use without a real-time host."
+    },
+    {
+      "name": "SourceEstimateStream",
+      "header": "engine/nodes/source_estimate_stream.h",
+      "library": "engine",
+      "kind": "exported-class",
+      "exported": true,
+      "registered": true,
+      "registry_status": "documented",
+      "test": "test_inv_rt_library",
+      "test_resolves": true,
+      "example": "ex_dsp_rt",
+      "example_state": "built",
+      "including_examples": [
+        "ex_dsp_rt"
+      ],
+      "snippets": [
+        "ex_dsp_rt/main.cpp#rt_inv_op_usage"
+      ],
+      "api_page": "doc/website/docs/api/engine/source-estimate-stream.mdx",
+      "python_equiv": null,
+      "example_eligible": true,
+      "exempt_reason": null
+    },
+    {
+      "name": "OperationRegistry",
+      "header": "engine/operation_registry.h",
+      "library": "engine",
+      "kind": "exported-class",
+      "exported": true,
+      "registered": true,
+      "registry_status": "documented",
+      "test": "test_engine_registry_loader",
+      "test_resolves": true,
+      "example": "ex_mna",
+      "example_state": "built",
+      "including_examples": [
+        "ex_mna"
+      ],
+      "snippets": [
+        "ex_mna/main.cpp#mna_registry_loader_usage"
+      ],
+      "api_page": "doc/website/docs/api/engine/operation-registry.mdx",
+      "python_equiv": null,
+      "example_eligible": true,
+      "exempt_reason": null
+    },
+    {
+      "name": "OperationSchema",
+      "header": "engine/operation_schema.h",
+      "library": "engine",
+      "kind": "exported-class",
+      "exported": true,
+      "registered": true,
+      "registry_status": "documented",
+      "test": "test_mna_serialization",
+      "test_resolves": true,
+      "example": "ex_mna",
+      "example_state": "built",
+      "including_examples": [
+        "ex_mna"
+      ],
+      "snippets": [
+        "ex_mna/main.cpp#mna_op_schema_validate",
+        "ex_mna/main.cpp#mna_op_schema_validate",
+        "ex_mna/main.cpp#mna_op_schema_validate"
+      ],
+      "api_page": "doc/website/docs/api/engine/operation-schema.mdx",
+      "python_equiv": null,
+      "example_eligible": true,
+      "exempt_reason": null
+    },
+    {
+      "name": "OperationSchemaAttribute",
+      "header": "engine/operation_schema.h",
+      "library": "engine",
+      "kind": "exported-class",
+      "exported": true,
+      "registered": true,
+      "registry_status": "documented",
+      "test": "test_mna_serialization",
+      "test_resolves": true,
+      "example": "ex_mna",
+      "example_state": "built",
+      "including_examples": [
+        "ex_mna"
+      ],
+      "snippets": [
+        "ex_mna/main.cpp#mna_op_schema_validate",
+        "ex_mna/main.cpp#mna_op_schema_validate",
+        "ex_mna/main.cpp#mna_op_schema_validate"
+      ],
+      "api_page": "doc/website/docs/api/engine/operation-schema-attribute.mdx",
+      "python_equiv": null,
+      "example_eligible": true,
+      "exempt_reason": null
+    },
+    {
+      "name": "OperationSchemaPort",
+      "header": "engine/operation_schema.h",
+      "library": "engine",
+      "kind": "exported-class",
+      "exported": true,
+      "registered": true,
+      "registry_status": "documented",
+      "test": "test_mna_serialization",
+      "test_resolves": true,
+      "example": "ex_mna",
+      "example_state": "built",
+      "including_examples": [
+        "ex_mna"
+      ],
+      "snippets": [
+        "ex_mna/main.cpp#mna_op_schema_validate",
+        "ex_mna/main.cpp#mna_op_schema_validate",
+        "ex_mna/main.cpp#mna_op_schema_validate"
+      ],
+      "api_page": "doc/website/docs/api/engine/operation-schema-port.mdx",
+      "python_equiv": null,
+      "example_eligible": true,
+      "exempt_reason": null
+    },
+    {
+      "name": "RegistryLoader",
+      "header": "engine/registry_loader.h",
+      "library": "engine",
+      "kind": "exported-class",
+      "exported": true,
+      "registered": true,
+      "registry_status": "documented",
+      "test": "test_engine_registry_loader",
+      "test_resolves": true,
+      "example": "ex_mna",
+      "example_state": "built",
+      "including_examples": [
+        "ex_mna"
+      ],
+      "snippets": [
+        "ex_mna/main.cpp#mna_registry_loader_usage"
+      ],
+      "api_page": "doc/website/docs/api/engine/registry-loader.mdx",
       "python_equiv": null,
       "example_eligible": true,
       "exempt_reason": null
@@ -11785,6 +11446,29 @@
       "exempt_reason": null
     },
     {
+      "name": "InferenceTensor",
+      "header": "ml/inference_tensor.h",
+      "library": "ml",
+      "kind": "exported-class",
+      "exported": true,
+      "registered": true,
+      "registry_status": "done",
+      "test": "test_ml_models",
+      "test_resolves": true,
+      "example": "ex_ml",
+      "example_state": "built",
+      "including_examples": [
+        "ex_ml"
+      ],
+      "snippets": [
+        "ex_ml/main.cpp#tensor_usage"
+      ],
+      "api_page": "doc/website/docs/api/ml/inference-tensor.mdx",
+      "python_equiv": null,
+      "example_eligible": true,
+      "exempt_reason": null
+    },
+    {
       "name": "ModelTrainer",
       "header": "ml/model_trainer.h",
       "library": "ml",
@@ -11808,24 +11492,24 @@
       "exempt_reason": null
     },
     {
-      "name": "Tensor",
-      "header": "ml/tensor.h",
-      "library": "ml",
+      "name": "MnaFile",
+      "header": "mna/mna_file.h",
+      "library": "mna",
       "kind": "exported-class",
       "exported": true,
       "registered": true,
-      "registry_status": "done",
-      "test": "test_ml_models",
+      "registry_status": "documented",
+      "test": "test_mna_file",
       "test_resolves": true,
-      "example": "ex_ml",
+      "example": "ex_mna",
       "example_state": "built",
       "including_examples": [
-        "ex_ml"
+        "ex_mna"
       ],
       "snippets": [
-        "ex_ml/main.cpp#tensor_usage"
+        "ex_mna/main.cpp#mna_project_save"
       ],
-      "api_page": "doc/website/docs/api/ml/tensor.mdx",
+      "api_page": "doc/website/docs/api/mna/mna-file.mdx",
       "python_equiv": null,
       "example_eligible": true,
       "exempt_reason": null
@@ -11838,8 +11522,8 @@
       "exported": true,
       "registered": true,
       "registry_status": "documented",
-      "test": null,
-      "test_resolves": false,
+      "test": "test_mna_serialization",
+      "test_resolves": true,
       "example": "ex_mna",
       "example_state": "built",
       "including_examples": [],
@@ -11859,8 +11543,8 @@
       "exported": true,
       "registered": true,
       "registry_status": "documented",
-      "test": null,
-      "test_resolves": false,
+      "test": "test_mna_graph_execution",
+      "test_resolves": true,
       "example": "ex_mna",
       "example_state": "built",
       "including_examples": [
@@ -11875,52 +11559,6 @@
       "exempt_reason": null
     },
     {
-      "name": "MnaGraphExecutor",
-      "header": "mna/mna_graph_executor.h",
-      "library": "mna",
-      "kind": "exported-class",
-      "exported": true,
-      "registered": true,
-      "registry_status": "documented",
-      "test": null,
-      "test_resolves": false,
-      "example": "ex_mna",
-      "example_state": "built",
-      "including_examples": [
-        "ex_mna"
-      ],
-      "snippets": [
-        "ex_mna/main.cpp#mna_graph_execute"
-      ],
-      "api_page": "doc/website/docs/api/mna/mna-graph-executor.mdx",
-      "python_equiv": null,
-      "example_eligible": true,
-      "exempt_reason": null
-    },
-    {
-      "name": "MnaIO",
-      "header": "mna/mna_io.h",
-      "library": "mna",
-      "kind": "exported-class",
-      "exported": true,
-      "registered": true,
-      "registry_status": "documented",
-      "test": null,
-      "test_resolves": false,
-      "example": "ex_mna",
-      "example_state": "built",
-      "including_examples": [
-        "ex_mna"
-      ],
-      "snippets": [
-        "ex_mna/main.cpp#mna_project_save"
-      ],
-      "api_page": "doc/website/docs/api/mna/mna-io.mdx",
-      "python_equiv": null,
-      "example_eligible": true,
-      "exempt_reason": null
-    },
-    {
       "name": "MnaNode",
       "header": "mna/mna_node.h",
       "library": "mna",
@@ -11928,8 +11566,8 @@
       "exported": true,
       "registered": true,
       "registry_status": "documented",
-      "test": null,
-      "test_resolves": false,
+      "test": "test_mna_serialization",
+      "test_resolves": true,
       "example": "ex_mna",
       "example_state": "built",
       "including_examples": [],
@@ -11942,104 +11580,6 @@
       "exempt_reason": null
     },
     {
-      "name": "MnaOpRegistry",
-      "header": "mna/mna_op_registry.h",
-      "library": "mna",
-      "kind": "exported-class",
-      "exported": true,
-      "registered": true,
-      "registry_status": "documented",
-      "test": null,
-      "test_resolves": false,
-      "example": "ex_mna",
-      "example_state": "built",
-      "including_examples": [
-        "ex_mna"
-      ],
-      "snippets": [
-        "ex_mna/main.cpp#mna_registry_loader_usage"
-      ],
-      "api_page": "doc/website/docs/api/mna/mna-op-registry.mdx",
-      "python_equiv": null,
-      "example_eligible": true,
-      "exempt_reason": null
-    },
-    {
-      "name": "MnaOpSchema",
-      "header": "mna/mna_op_schema.h",
-      "library": "mna",
-      "kind": "exported-class",
-      "exported": true,
-      "registered": true,
-      "registry_status": "documented",
-      "test": null,
-      "test_resolves": false,
-      "example": "ex_mna",
-      "example_state": "built",
-      "including_examples": [
-        "ex_mna"
-      ],
-      "snippets": [
-        "ex_mna/main.cpp#mna_op_schema_validate",
-        "ex_mna/main.cpp#mna_op_schema_validate",
-        "ex_mna/main.cpp#mna_op_schema_validate"
-      ],
-      "api_page": "doc/website/docs/api/mna/mna-op-schema.mdx",
-      "python_equiv": null,
-      "example_eligible": true,
-      "exempt_reason": null
-    },
-    {
-      "name": "MnaOpSchemaAttr",
-      "header": "mna/mna_op_schema.h",
-      "library": "mna",
-      "kind": "exported-class",
-      "exported": true,
-      "registered": true,
-      "registry_status": "documented",
-      "test": null,
-      "test_resolves": false,
-      "example": "ex_mna",
-      "example_state": "built",
-      "including_examples": [
-        "ex_mna"
-      ],
-      "snippets": [
-        "ex_mna/main.cpp#mna_op_schema_validate",
-        "ex_mna/main.cpp#mna_op_schema_validate",
-        "ex_mna/main.cpp#mna_op_schema_validate"
-      ],
-      "api_page": "doc/website/docs/api/mna/mna-op-schema-attr.mdx",
-      "python_equiv": null,
-      "example_eligible": true,
-      "exempt_reason": null
-    },
-    {
-      "name": "MnaOpSchemaPort",
-      "header": "mna/mna_op_schema.h",
-      "library": "mna",
-      "kind": "exported-class",
-      "exported": true,
-      "registered": true,
-      "registry_status": "documented",
-      "test": null,
-      "test_resolves": false,
-      "example": "ex_mna",
-      "example_state": "built",
-      "including_examples": [
-        "ex_mna"
-      ],
-      "snippets": [
-        "ex_mna/main.cpp#mna_op_schema_validate",
-        "ex_mna/main.cpp#mna_op_schema_validate",
-        "ex_mna/main.cpp#mna_op_schema_validate"
-      ],
-      "api_page": "doc/website/docs/api/mna/mna-op-schema-port.mdx",
-      "python_equiv": null,
-      "example_eligible": true,
-      "exempt_reason": null
-    },
-    {
       "name": "MnaParamBinding",
       "header": "mna/mna_param_binding.h",
       "library": "mna",
@@ -12047,8 +11587,8 @@
       "exported": true,
       "registered": true,
       "registry_status": "documented",
-      "test": null,
-      "test_resolves": false,
+      "test": "test_mna_serialization",
+      "test_resolves": true,
       "example": "ex_mna",
       "example_state": "built",
       "including_examples": [],
@@ -12068,8 +11608,8 @@
       "exported": true,
       "registered": true,
       "registry_status": "documented",
-      "test": null,
-      "test_resolves": false,
+      "test": "test_mna_serialization",
+      "test_resolves": true,
       "example": "ex_mna",
       "example_state": "built",
       "including_examples": [
@@ -12091,8 +11631,8 @@
       "exported": true,
       "registered": true,
       "registry_status": "documented",
-      "test": null,
-      "test_resolves": false,
+      "test": "test_mna_serialization",
+      "test_resolves": true,
       "example": "ex_mna",
       "example_state": "built",
       "including_examples": [],
@@ -12112,8 +11652,8 @@
       "exported": true,
       "registered": true,
       "registry_status": "documented",
-      "test": null,
-      "test_resolves": false,
+      "test": "test_mna_serialization",
+      "test_resolves": true,
       "example": "ex_mna",
       "example_state": "built",
       "including_examples": [
@@ -12135,8 +11675,8 @@
       "exported": true,
       "registered": true,
       "registry_status": "documented",
-      "test": null,
-      "test_resolves": false,
+      "test": "test_mna_serialization",
+      "test_resolves": true,
       "example": "ex_mna",
       "example_state": "built",
       "including_examples": [],
@@ -12149,29 +11689,6 @@
       "exempt_reason": null
     },
     {
-      "name": "MnaRegistryLoader",
-      "header": "mna/mna_registry_loader.h",
-      "library": "mna",
-      "kind": "exported-class",
-      "exported": true,
-      "registered": true,
-      "registry_status": "documented",
-      "test": null,
-      "test_resolves": false,
-      "example": "ex_mna",
-      "example_state": "built",
-      "including_examples": [
-        "ex_mna"
-      ],
-      "snippets": [
-        "ex_mna/main.cpp#mna_registry_loader_usage"
-      ],
-      "api_page": "doc/website/docs/api/mna/mna-registry-loader.mdx",
-      "python_equiv": null,
-      "example_eligible": true,
-      "exempt_reason": null
-    },
-    {
       "name": "MnaScript",
       "header": "mna/mna_script.h",
       "library": "mna",
@@ -12179,8 +11696,8 @@
       "exported": true,
       "registered": true,
       "registry_status": "documented",
-      "test": null,
-      "test_resolves": false,
+      "test": "test_mna_serialization",
+      "test_resolves": true,
       "example": "ex_mna",
       "example_state": "built",
       "including_examples": [],
@@ -12200,8 +11717,8 @@
       "exported": true,
       "registered": true,
       "registry_status": "documented",
-      "test": null,
-      "test_resolves": false,
+      "test": "test_mna_serialization",
+      "test_resolves": true,
       "example": "ex_mna",
       "example_state": "built",
       "including_examples": [],
@@ -12221,8 +11738,8 @@
       "exported": true,
       "registered": true,
       "registry_status": "documented",
-      "test": null,
-      "test_resolves": false,
+      "test": "test_mna_serialization",
+      "test_resolves": true,
       "example": "ex_mna",
       "example_state": "built",
       "including_examples": [],
@@ -12242,8 +11759,8 @@
       "exported": true,
       "registered": true,
       "registry_status": "documented",
-      "test": null,
-      "test_resolves": false,
+      "test": "test_mna_serialization",
+      "test_resolves": true,
       "example": "ex_mna",
       "example_state": "built",
       "including_examples": [
@@ -12268,8 +11785,8 @@
       "exported": true,
       "registered": true,
       "registry_status": "documented",
-      "test": null,
-      "test_resolves": false,
+      "test": "test_mna_serialization",
+      "test_resolves": true,
       "example": "ex_mna",
       "example_state": "built",
       "including_examples": [
@@ -12294,8 +11811,8 @@
       "exported": true,
       "registered": true,
       "registry_status": "documented",
-      "test": null,
-      "test_resolves": false,
+      "test": "test_mna_serialization",
+      "test_resolves": true,
       "example": "ex_mna",
       "example_state": "built",
       "including_examples": [
@@ -12320,8 +11837,8 @@
       "exported": true,
       "registered": true,
       "registry_status": "documented",
-      "test": null,
-      "test_resolves": false,
+      "test": "test_mna_serialization",
+      "test_resolves": true,
       "example": "ex_mna",
       "example_state": "built",
       "including_examples": [

@@ -17,7 +17,7 @@ struct mne::AcqBitField
 
 A digital line carried inside the sample word of an integer stream, sample-synchronous with the analog value (marker outputs of AWG cards, T/R switch and blanking lines, recorded sync markers).
 
-Packing follows the hardware (Spectrum SPCM_XMODE_DIGOUTSRC_BIT15..BIT12 for output, SPC_DIGMODE for input): the lines occupy the top `AcqChannelInfo::digitalBits` bits of the channel's word, allocated from bit 15 downwards; the analog value is the remaining low bits in two's complement, i.e. the full-scale value shifted right by digitalBits. `decode()`/encode() undo/apply that shift, so `AcqChannelInfo::scale` stays the full-word scale; `decodeBits()`/encodeBits() touch only the fields. For complex int16 the field lives in the I component.
+Packing follows the hardware ([`Spectrum`](/docs/api/dsp/spectrum) SPCM_XMODE_DIGOUTSRC_BIT15..BIT12 for output, SPC_DIGMODE for input): the lines occupy the top `AcqChannelInfo::digitalBits` bits of the channel's word, allocated from bit 15 downwards; the analog value is the remaining low bits in two's complement, i.e. the full-scale value shifted right by digitalBits. `decode()`/encode() undo/apply that shift, so `AcqChannelInfo::scale` stays the full-word scale; `decodeBits()`/encodeBits() touch only the fields. For complex int16 the field lives in the I component.
 
 ---
 

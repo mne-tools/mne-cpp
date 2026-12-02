@@ -1,0 +1,166 @@
+---
+id: graph-executor
+title: "mne::GraphExecutor"
+sidebar_label: GraphExecutor
+sidebar_position: 2
+---
+
+# GraphExecutor
+
+**Namespace:** `mne` &nbsp;·&nbsp; **Library:** Engine Library &nbsp;·&nbsp; **Source:** [`engine/graph_executor.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/engine/graph_executor.h)
+
+`#include <mne/engine/graph_executor.h>`
+
+```cpp
+class mne::GraphExecutor
+```
+
+Executes a computational graph by traversing nodes in topological order and invoking registered operation functions, external programs (IPC nodes) or interpreters (Script nodes).
+
+Results are stored as "nodeId::portName"; graph inputs as "graph::portName". Checks and parameter bindings see the scalar values among them (numbers, booleans, text); \{\{name\}\} placeholders in IPC arguments and scripts are replaced by the text of a node input or attribute.
+
+Stateless batch and stream-mode runner for an [`MnaGraph`](/docs/api/mna/mna-graph).
+
+```cpp title="src/examples/ex_mna/main.cpp"
+GraphExecutor::Context ctx = GraphExecutor::execute(graph);
+const double first = number(ctx.results, "shift::out"); // "nodeId::port"
+const double gainAfterFirst = graph.param_tree.param("scale/gain").to_double();
+
+graph.node("source").attributes["value"] = 1.0;
+graph.node("source").dirty = true; // only source and its downstream nodes run again
+GraphExecutor::execute_incremental(graph, ctx);
+const double second = number(ctx.results, "shift::out");
+```
+
+---
+
+## Static Methods
+
+### validate(graph)
+
+Checks a graph before it runs: its structure (`MnaGraph::validate()`) and every node against the schema of its op type in the [`OperationRegistry`](/docs/api/engine/operation-registry) (`OperationRegistry::validate()`).
+
+**Parameters:**
+
+- **graph** : *const [MnaGraph](/docs/api/mna/mna-graph) &*
+  The graph.
+
+**Returns:**
+
+- *StringList* — The problems found; empty if the graph can run.
+
+---
+
+### execute(graph, graph_inputs)
+
+Executes the full graph in topological order.
+
+**Parameters:**
+
+- **graph** : *[MnaGraph](/docs/api/mna/mna-graph) &*
+  The graph; parameter bindings and node verification are updated.
+
+- **graph_inputs** : *const MnaValues &*
+  Named inputs fed into graph-level input ports.
+
+**Returns:**
+
+- *Context* — The execution context with all results.
+
+---
+
+### execute_incremental(graph, context)
+
+Executes only dirty nodes and their downstream dependents.
+
+**Parameters:**
+
+- **graph** : *[MnaGraph](/docs/api/mna/mna-graph) &*
+  The graph.
+
+- **context** : *Context &*
+  Prior results; updated with the new ones.
+
+---
+
+### execute_node(node, inputs)
+
+Executes a single node.
+
+**Parameters:**
+
+- **node** : *const [MnaNode](/docs/api/mna/mna-node) &*
+  The node.
+
+- **inputs** : *const MnaValues &*
+  Input values keyed by port name.
+
+**Returns:**
+
+- *MnaValues* — Output values keyed by port name; IPC and Script nodes give "stdout", "stderr" (std::string) and "exit_code" (int, -1 if the program did not run to completion).
+
+---
+
+### set_progress_callback(callback)
+
+**Parameters:**
+
+- **callback** : *ProgressCallback*
+  Progress callback; an empty callback disables reporting.
+
+---
+
+### start_stream(graph, factory)
+
+Starts stream-mode execution: validates the graph, sorts it, applies the parameter tree and creates a live plugin per node.
+
+Wiring the plugins together is up to the host application.
+
+**Parameters:**
+
+- **graph** : *[MnaGraph](/docs/api/mna/mna-graph) &*
+  The pipeline graph.
+
+- **factory** : *const PluginFactory &*
+  Creates the live plugin of an op type.
+
+**Returns:**
+
+- *StreamContext* — The stream context; running tells whether startup succeeded.
+
+---
+
+### stop_stream(context)
+
+Stops a running stream, releasing the plugins in reverse topological order.
+
+**Parameters:**
+
+- **context** : *StreamContext &*
+  The stream context.
+
+---
+
+## Example
+
+- Start here: [ex_mna](../../examples/viz/ex_mna.mdx) — MNA library: register operations, build and run a graph, bind parameters and save a project.
+- Full source: [`src/examples/ex_mna/main.cpp`](https://github.com/mne-tools/mne-cpp/tree/staging/src/examples/ex_mna/main.cpp)
+- Build target: `ex_mna` (runs under CTest)
+
+## Used in examples
+
+### [ex_mna](../../examples/viz/ex_mna.mdx)
+
+MNA library: register operations, build and run a graph, bind parameters and save a project.
+
+````cpp title="src/examples/ex_mna/main.cpp, line 155"
+const OperationSchemaAttribute& affineGain = registry.schema("ex_affine").attributes.front(); // "gain", double, default 1
+ok &= expect(problems.empty() && unsetProblems.size() == 1 && affineIn.name == "in" && affineIn.required && affineGain.name == "gain" &&
+                 affineGain.default_value.to_double() == 1.0 && GraphExecutor::validate(graph).empty() &&
+                 graph.topological_sort() == StringList{"source", "scale", "shift"},
+             "OperationSchema accepts the wired node and rejects a missing required attribute; graph order source -> scale -> shift");
+````
+
+## Authors of this file
+
+- Christoph Dinh &lt;christoph.dinh@mne-cpp.org&gt;

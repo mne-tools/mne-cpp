@@ -25,31 +25,31 @@
     "lock_mismatch": []
   },
   "summary": {
-    "claims": 373,
+    "claims": 371,
     "by_evidence": {
-      "cross-validated-static": 183,
+      "cross-validated-static": 186,
       "cross-validated-live": 1,
-      "tested": 187,
+      "tested": 182,
       "unverified": 2
     },
     "by_claim": {
-      "equivalent": 139,
+      "equivalent": 136,
       "exceeds": 0,
-      "implemented": 139,
+      "implemented": 140,
       "partial": 95
     },
     "equivalence_without_static_evidence": [],
     "by_source": {
       "classes": {
-        "cross-validated-static": 37,
+        "cross-validated-static": 36,
         "cross-validated-live": 0,
-        "tested": 71,
+        "tested": 70,
         "unverified": 2
       },
       "parity": {
-        "cross-validated-static": 146,
+        "cross-validated-static": 150,
         "cross-validated-live": 1,
-        "tested": 116,
+        "tested": 112,
         "unverified": 0
       }
     },
@@ -68,15 +68,15 @@
         "test_core_projection_python",
         "test_core_transform",
         "test_dsp_annotate_artifact",
-        "test_dsp_artifact_detect",
-        "test_dsp_csd",
+        "test_dsp_artifact_detector",
+        "test_dsp_average_tfr",
+        "test_dsp_cross_spectral_density",
         "test_dsp_eeg_reference",
         "test_dsp_eog_regression",
-        "test_dsp_firfilter",
-        "test_dsp_morlet_tfr",
+        "test_dsp_fir_filter",
         "test_dsp_multitaper",
         "test_dsp_simulate",
-        "test_dsp_welch_psd",
+        "test_dsp_spectrum",
         "test_edf2fiff_rwr",
         "test_epochs",
         "test_field_map",
@@ -536,21 +536,21 @@
     },
     {
       "source": "classes",
-      "mne_cpp": "FirFilter",
+      "mne_cpp": "FIRFilter",
       "python": "mne.filter.filter_data",
       "claimed": "implemented",
       "equivalence": "equivalent",
-      "test": "test_dsp_firfilter",
+      "test": "test_dsp_fir_filter",
       "evidence": "cross-validated-static",
       "tolerance": "1e-10 to 1e-08"
     },
     {
       "source": "classes",
-      "mne_cpp": "IirFilter",
+      "mne_cpp": "IIRFilter",
       "python": "mne.filter.filter_data (method='iir')",
       "claimed": "implemented",
       "equivalence": null,
-      "test": "test_dsp_iirfilter",
+      "test": "test_dsp_iir_filter",
       "evidence": "tested"
     },
     {
@@ -564,7 +564,7 @@
     },
     {
       "source": "classes",
-      "mne_cpp": "PicardIca",
+      "mne_cpp": "PicardICA",
       "python": "mne.preprocessing.ICA (picard)",
       "claimed": "implemented",
       "equivalence": null,
@@ -582,11 +582,11 @@
     },
     {
       "source": "classes",
-      "mne_cpp": "SSS",
+      "mne_cpp": "MaxwellFilter",
       "python": "mne.preprocessing.maxwell_filter",
       "claimed": "implemented",
       "equivalence": null,
-      "test": "test_dsp_sss",
+      "test": "test_dsp_maxwell_filter",
       "evidence": "tested"
     },
     {
@@ -609,7 +609,7 @@
     },
     {
       "source": "classes",
-      "mne_cpp": "EogRegression",
+      "mne_cpp": "EOGRegression",
       "python": "mne.preprocessing.EOGRegression",
       "claimed": "implemented",
       "equivalence": "equivalent",
@@ -675,11 +675,11 @@
     },
     {
       "source": "classes",
-      "mne_cpp": "MaxwellMovementComp",
+      "mne_cpp": "MovementCompensation",
       "python": "mne.preprocessing.maxwell_filter (head_pos)",
       "claimed": "implemented",
       "equivalence": null,
-      "test": "test_maxwell_movement_comp",
+      "test": "test_dsp_movement_compensation",
       "evidence": "tested"
     },
     {
@@ -703,42 +703,22 @@
     },
     {
       "source": "classes",
-      "mne_cpp": "WelchPsd",
+      "mne_cpp": "Spectrum",
       "python": "mne.time_frequency.psd_welch",
       "claimed": "implemented",
       "equivalence": null,
-      "test": "test_dsp_welch_psd",
+      "test": "test_dsp_spectrum",
       "evidence": "tested"
     },
     {
       "source": "classes",
-      "mne_cpp": "MultitaperPsd",
-      "python": "mne.time_frequency.psd_array_multitaper",
-      "claimed": "implemented",
-      "equivalence": "equivalent",
-      "test": "test_dsp_multitaper",
-      "evidence": "cross-validated-static",
-      "tolerance": "1e-06"
-    },
-    {
-      "source": "classes",
-      "mne_cpp": "MorletTfr",
+      "mne_cpp": "AverageTFR",
       "python": "mne.time_frequency.tfr_morlet",
       "claimed": "implemented",
       "equivalence": "equivalent",
-      "test": "test_dsp_morlet_tfr",
+      "test": "test_dsp_average_tfr",
       "evidence": "cross-validated-static",
       "tolerance": "1e-10 to 0.1"
-    },
-    {
-      "source": "classes",
-      "mne_cpp": "MultitaperTfr",
-      "python": "mne.time_frequency.tfr_multitaper",
-      "claimed": "implemented",
-      "equivalence": "equivalent",
-      "test": "test_dsp_multitaper",
-      "evidence": "cross-validated-static",
-      "tolerance": "1e-06"
     },
     {
       "source": "classes",
@@ -999,16 +979,6 @@
     },
     {
       "source": "classes",
-      "mne_cpp": "StandardMontage",
-      "python": "mne.channels.make_standard_montage",
-      "claimed": "implemented",
-      "equivalence": "equivalent",
-      "test": "test_channels_standard_montage",
-      "evidence": "cross-validated-static",
-      "tolerance": "1e-12 to 0.005"
-    },
-    {
-      "source": "classes",
       "mne_cpp": "Report",
       "python": "mne.Report",
       "claimed": "implemented",
@@ -1036,7 +1006,7 @@
     },
     {
       "source": "classes",
-      "mne_cpp": "RtHpi",
+      "mne_cpp": "HeadPositionStream",
       "python": "mne.chpi.compute_head_pos",
       "claimed": "implemented",
       "equivalence": null,
@@ -1092,6 +1062,26 @@
     },
     {
       "source": "classes",
+      "mne_cpp": "CrossSpectralDensity",
+      "python": "mne.time_frequency.CrossSpectralDensity",
+      "claimed": "implemented",
+      "equivalence": null,
+      "test": "test_dsp_cross_spectral_density",
+      "evidence": "cross-validated-static",
+      "tolerance": "1e-10 to 1e-06"
+    },
+    {
+      "source": "classes",
+      "mne_cpp": "DPSS",
+      "python": "mne.time_frequency.dpss_windows",
+      "claimed": "implemented",
+      "equivalence": null,
+      "test": "test_dsp_multitaper",
+      "evidence": "cross-validated-static",
+      "tolerance": "1e-06"
+    },
+    {
+      "source": "classes",
       "mne_cpp": "MatrixIo",
       "python": "numpy.savetxt / numpy.loadtxt",
       "claimed": "implemented",
@@ -1129,15 +1119,6 @@
     },
     {
       "source": "classes",
-      "mne_cpp": "IeegReference",
-      "python": "mne.set_bipolar_reference",
-      "claimed": "implemented",
-      "equivalence": null,
-      "test": "test_channels_ieeg",
-      "evidence": "tested"
-    },
-    {
-      "source": "classes",
       "mne_cpp": "IEEGSurfaceMap",
       "python": "mne.stc_near_sensors",
       "claimed": "implemented",
@@ -1147,21 +1128,21 @@
     },
     {
       "source": "classes",
-      "mne_cpp": "ArtifactDetectProjParams",
+      "mne_cpp": "ArtifactProjectionParams",
       "python": "mne.preprocessing.compute_proj_ecg",
       "claimed": "implemented",
       "equivalence": "equivalent",
-      "test": "test_dsp_artifact_detect",
+      "test": "test_dsp_artifact_detector",
       "evidence": "cross-validated-static",
       "tolerance": "1e-05"
     },
     {
       "source": "classes",
-      "mne_cpp": "IirStreamFilter",
+      "mne_cpp": "IIRStreamFilter",
       "python": "scipy.signal.sosfilt with zi",
       "claimed": "implemented",
       "equivalence": null,
-      "test": "test_dsp_iirfilter",
+      "test": "test_dsp_iir_filter",
       "evidence": "tested"
     },
     {
@@ -1495,12 +1476,13 @@
     },
     {
       "source": "parity",
-      "mne_cpp": "DigPointSet(std::vector<DigPoint>)",
+      "mne_cpp": "mne::make_dig_montage",
       "python": "mne.channels.make_dig_montage",
       "claimed": "partial",
       "equivalence": null,
-      "test": "test_core_dig_point_python",
-      "evidence": "tested"
+      "test": "test_channels_standard_montage",
+      "evidence": "cross-validated-static",
+      "tolerance": "1e-07 to 0.005"
     },
     {
       "source": "parity",
@@ -1513,13 +1495,13 @@
     },
     {
       "source": "parity",
-      "mne_cpp": "mne::StandardMontage::montage",
+      "mne_cpp": "mne::make_standard_montage",
       "python": "mne.channels.make_standard_montage",
       "claimed": "partial",
       "equivalence": null,
       "test": "test_channels_standard_montage",
       "evidence": "cross-validated-static",
-      "tolerance": "1e-12 to 0.005"
+      "tolerance": "1e-07 to 0.005"
     },
     {
       "source": "parity",
@@ -1658,7 +1640,7 @@
     },
     {
       "source": "parity",
-      "mne_cpp": "CovarianceEstimator / RtCov",
+      "mne_cpp": "CovarianceEstimator / CovarianceStream",
       "python": "mne.compute_covariance",
       "claimed": "implemented",
       "equivalence": null,
@@ -1808,7 +1790,7 @@
     },
     {
       "source": "parity",
-      "mne_cpp": "FirFilter::filterData",
+      "mne_cpp": "FIRFilter::filterData",
       "python": "mne.decoding.FilterEstimator",
       "claimed": "partial",
       "equivalence": null,
@@ -1844,7 +1826,7 @@
     },
     {
       "source": "parity",
-      "mne_cpp": "FirFilter::filterData",
+      "mne_cpp": "FIRFilter::filterData",
       "python": "mne.decoding.TemporalFilter",
       "claimed": "partial",
       "equivalence": null,
@@ -1853,11 +1835,11 @@
     },
     {
       "source": "parity",
-      "mne_cpp": "MorletTfr::computeMultiChannel",
+      "mne_cpp": "AverageTFR::morlet",
       "python": "mne.decoding.TimeFrequency",
       "claimed": "partial",
       "equivalence": null,
-      "test": "test_dsp_morlet_tfr",
+      "test": "test_dsp_average_tfr",
       "evidence": "tested"
     },
     {
@@ -2642,7 +2624,7 @@
     },
     {
       "source": "parity",
-      "mne_cpp": "mne::EogRegression",
+      "mne_cpp": "mne::EOGRegression",
       "python": "mne.preprocessing.EOGRegression",
       "claimed": "partial",
       "equivalence": null,
@@ -2695,46 +2677,46 @@
       "python": "mne.preprocessing.compute_maxwell_basis",
       "claimed": "implemented",
       "equivalence": null,
-      "test": "test_dsp_sss",
+      "test": "test_dsp_maxwell_filter",
       "evidence": "tested"
     },
     {
       "source": "parity",
-      "mne_cpp": "ArtifactDetect::computeProjEcg",
+      "mne_cpp": "ArtifactDetector::computeProjEcg",
       "python": "mne.preprocessing.compute_proj_ecg",
       "claimed": "implemented",
       "equivalence": "equivalent",
-      "test": "test_dsp_artifact_detect",
+      "test": "test_dsp_artifact_detector",
       "evidence": "cross-validated-static",
       "tolerance": "1e-05"
     },
     {
       "source": "parity",
-      "mne_cpp": "ArtifactDetect::computeProjEog",
+      "mne_cpp": "ArtifactDetector::computeProjEog",
       "python": "mne.preprocessing.compute_proj_eog",
       "claimed": "implemented",
       "equivalence": "equivalent",
-      "test": "test_dsp_artifact_detect",
+      "test": "test_dsp_artifact_detector",
       "evidence": "cross-validated-static",
       "tolerance": "1e-05"
     },
     {
       "source": "parity",
-      "mne_cpp": "detectEcg, EpochExtractor::extract",
+      "mne_cpp": "detectEcg, Epochs::extractEpochs",
       "python": "mne.preprocessing.create_ecg_epochs",
       "claimed": "partial",
       "equivalence": null,
-      "test": "test_dsp_artifact_detect",
+      "test": "test_dsp_artifact_detector",
       "evidence": "cross-validated-static",
       "tolerance": "1e-05"
     },
     {
       "source": "parity",
-      "mne_cpp": "detectEog, EpochExtractor::extract",
+      "mne_cpp": "detectEog, Epochs::extractEpochs",
       "python": "mne.preprocessing.create_eog_epochs",
       "claimed": "partial",
       "equivalence": null,
-      "test": "test_dsp_artifact_detect",
+      "test": "test_dsp_artifact_detector",
       "evidence": "cross-validated-static",
       "tolerance": "1e-05"
     },
@@ -2749,7 +2731,7 @@
     },
     {
       "source": "parity",
-      "mne_cpp": "mne::findBadChannelsMaxwell",
+      "mne_cpp": "mne::BadChannelsMaxwell::find",
       "python": "mne.preprocessing.find_bad_channels_maxwell",
       "claimed": "partial",
       "equivalence": null,
@@ -2758,21 +2740,21 @@
     },
     {
       "source": "parity",
-      "mne_cpp": "ArtifactDetect::detectEcg",
+      "mne_cpp": "ArtifactDetector::detectEcg",
       "python": "mne.preprocessing.find_ecg_events",
       "claimed": "implemented",
       "equivalence": "equivalent",
-      "test": "test_dsp_artifact_detect",
+      "test": "test_dsp_artifact_detector",
       "evidence": "cross-validated-static",
       "tolerance": "1e-05"
     },
     {
       "source": "parity",
-      "mne_cpp": "ArtifactDetect::detectEog",
+      "mne_cpp": "ArtifactDetector::detectEog",
       "python": "mne.preprocessing.find_eog_events",
       "claimed": "implemented",
       "equivalence": "equivalent",
-      "test": "test_dsp_artifact_detect",
+      "test": "test_dsp_artifact_detector",
       "evidence": "cross-validated-static",
       "tolerance": "1e-05"
     },
@@ -2782,7 +2764,7 @@
       "python": "mne.preprocessing.ica_find_ecg_events",
       "claimed": "partial",
       "equivalence": null,
-      "test": "test_dsp_artifact_detect",
+      "test": "test_dsp_artifact_detector",
       "evidence": "cross-validated-static",
       "tolerance": "1e-05"
     },
@@ -2792,7 +2774,7 @@
       "python": "mne.preprocessing.ica_find_eog_events",
       "claimed": "partial",
       "equivalence": null,
-      "test": "test_dsp_artifact_detect",
+      "test": "test_dsp_artifact_detector",
       "evidence": "cross-validated-static",
       "tolerance": "1e-05"
     },
@@ -2811,7 +2793,7 @@
       "python": "mne.preprocessing.maxwell_filter",
       "claimed": "partial",
       "equivalence": null,
-      "test": "test_dsp_sss",
+      "test": "test_dsp_maxwell_filter",
       "evidence": "tested"
     },
     {
@@ -2820,13 +2802,13 @@
       "python": "mne.preprocessing.peak_finder",
       "claimed": "implemented",
       "equivalence": "equivalent",
-      "test": "test_dsp_artifact_detect",
+      "test": "test_dsp_artifact_detector",
       "evidence": "cross-validated-static",
       "tolerance": "1e-05"
     },
     {
       "source": "parity",
-      "mne_cpp": "mne::EogRegression::fitApply",
+      "mne_cpp": "mne::EOGRegression::fitApply",
       "python": "mne.preprocessing.regress_artifact",
       "claimed": "partial",
       "equivalence": null,
@@ -3334,25 +3316,26 @@
     },
     {
       "source": "parity",
-      "mne_cpp": "MorletTfrResult, MultitaperTfrResult",
+      "mne_cpp": "AverageTFR",
       "python": "mne.time_frequency.AverageTFR",
       "claimed": "partial",
       "equivalence": null,
-      "test": "test_dsp_morlet_tfr",
-      "evidence": "tested"
+      "test": "test_dsp_average_tfr",
+      "evidence": "cross-validated-static",
+      "tolerance": "1e-10 to 0.1"
     },
     {
       "source": "parity",
-      "mne_cpp": "MorletTfrResult",
+      "mne_cpp": "AverageTFR",
       "python": "mne.time_frequency.AverageTFRArray",
       "claimed": "partial",
       "equivalence": null,
-      "test": "test_dsp_morlet_tfr",
+      "test": "test_dsp_average_tfr",
       "evidence": "tested"
     },
     {
       "source": "parity",
-      "mne_cpp": "MultitaperTfrResult",
+      "mne_cpp": "AverageTFR",
       "python": "mne.time_frequency.BaseTFR",
       "claimed": "partial",
       "equivalence": null,
@@ -3361,112 +3344,114 @@
     },
     {
       "source": "parity",
-      "mne_cpp": "mne::CsdResult",
+      "mne_cpp": "mne::CrossSpectralDensity",
       "python": "mne.time_frequency.CrossSpectralDensity",
       "claimed": "partial",
       "equivalence": null,
-      "test": "test_dsp_csd",
-      "evidence": "tested"
+      "test": "test_dsp_cross_spectral_density",
+      "evidence": "cross-validated-static",
+      "tolerance": "1e-10 to 1e-06"
     },
     {
       "source": "parity",
-      "mne_cpp": "MorletTfr::computeMultiChannel",
+      "mne_cpp": "AverageTFR::morlet",
       "python": "mne.time_frequency.RawTFR",
       "claimed": "partial",
       "equivalence": null,
-      "test": "test_dsp_morlet_tfr",
+      "test": "test_dsp_average_tfr",
       "evidence": "tested"
     },
     {
       "source": "parity",
-      "mne_cpp": "MorletTfrResult",
+      "mne_cpp": "AverageTFR",
       "python": "mne.time_frequency.RawTFRArray",
       "claimed": "partial",
       "equivalence": null,
-      "test": "test_dsp_morlet_tfr",
+      "test": "test_dsp_average_tfr",
       "evidence": "tested"
     },
     {
       "source": "parity",
-      "mne_cpp": "mne::WelchPsdResult, MultitaperPsdResult",
+      "mne_cpp": "mne::Spectrum, Spectrum",
       "python": "mne.time_frequency.Spectrum",
       "claimed": "partial",
       "equivalence": null,
-      "test": "test_dsp_welch_psd",
-      "evidence": "tested"
+      "test": "test_dsp_spectrum",
+      "evidence": "cross-validated-static",
+      "tolerance": "1e-10 to 0.1"
     },
     {
       "source": "parity",
-      "mne_cpp": "mne::WelchPsdResult, MultitaperPsdResult",
+      "mne_cpp": "mne::Spectrum, Spectrum",
       "python": "mne.time_frequency.SpectrumArray",
       "claimed": "partial",
       "equivalence": null,
-      "test": "test_dsp_welch_psd",
+      "test": "test_dsp_spectrum",
       "evidence": "tested"
     },
     {
       "source": "parity",
-      "mne_cpp": "Csd::computeFourier",
+      "mne_cpp": "CrossSpectralDensity::fourier",
       "python": "mne.time_frequency.csd_array_fourier",
       "claimed": "partial",
       "equivalence": null,
-      "test": "test_dsp_csd",
+      "test": "test_dsp_cross_spectral_density",
       "evidence": "cross-validated-static",
       "tolerance": "1e-10 to 1e-06"
     },
     {
       "source": "parity",
-      "mne_cpp": "Csd::computeMorlet",
+      "mne_cpp": "CrossSpectralDensity::morlet",
       "python": "mne.time_frequency.csd_array_morlet",
       "claimed": "partial",
       "equivalence": null,
-      "test": "test_dsp_csd",
+      "test": "test_dsp_cross_spectral_density",
       "evidence": "cross-validated-static",
       "tolerance": "1e-10 to 1e-06"
     },
     {
       "source": "parity",
-      "mne_cpp": "Csd::computeMultitaper",
+      "mne_cpp": "CrossSpectralDensity::multitaper",
       "python": "mne.time_frequency.csd_array_multitaper",
       "claimed": "partial",
       "equivalence": null,
-      "test": "test_dsp_csd",
+      "test": "test_dsp_cross_spectral_density",
       "evidence": "cross-validated-static",
       "tolerance": "1e-10 to 1e-06"
     },
     {
       "source": "parity",
-      "mne_cpp": "Csd::computeFourier",
+      "mne_cpp": "CrossSpectralDensity::fourier",
       "python": "mne.time_frequency.csd_fourier",
       "claimed": "partial",
       "equivalence": null,
-      "test": "test_dsp_csd",
+      "test": "test_dsp_cross_spectral_density",
       "evidence": "cross-validated-static",
       "tolerance": "1e-10 to 1e-06"
     },
     {
       "source": "parity",
-      "mne_cpp": "Csd::computeMorlet",
+      "mne_cpp": "CrossSpectralDensity::morlet",
       "python": "mne.time_frequency.csd_morlet",
       "claimed": "partial",
       "equivalence": null,
-      "test": "test_dsp_csd",
+      "test": "test_dsp_cross_spectral_density",
       "evidence": "cross-validated-static",
       "tolerance": "1e-10 to 1e-06"
     },
     {
       "source": "parity",
-      "mne_cpp": "Csd::computeMultitaper",
+      "mne_cpp": "CrossSpectralDensity::multitaper",
       "python": "mne.time_frequency.csd_multitaper",
       "claimed": "partial",
       "equivalence": null,
-      "test": "test_dsp_csd",
+      "test": "test_dsp_cross_spectral_density",
       "evidence": "cross-validated-static",
       "tolerance": "1e-10 to 1e-06"
     },
     {
       "source": "parity",
-      "mne_cpp": "mne::Dpss::compute",
+      "mne_cpp": "mne::DPSS::compute",
       "python": "mne.time_frequency.dpss_windows",
       "claimed": "implemented",
       "equivalence": "equivalent",
@@ -3476,17 +3461,17 @@
     },
     {
       "source": "parity",
-      "mne_cpp": "MorletTfr::buildWavelet",
+      "mne_cpp": "AverageTFR::morletWavelet",
       "python": "mne.time_frequency.morlet",
       "claimed": "partial",
       "equivalence": null,
-      "test": "test_dsp_morlet_tfr",
+      "test": "test_dsp_average_tfr",
       "evidence": "cross-validated-static",
       "tolerance": "1e-10 to 0.1"
     },
     {
       "source": "parity",
-      "mne_cpp": "mne::MultitaperPsd::compute",
+      "mne_cpp": "mne::Spectrum::multitaper",
       "python": "mne.time_frequency.psd_array_multitaper",
       "claimed": "partial",
       "equivalence": null,
@@ -3496,11 +3481,11 @@
     },
     {
       "source": "parity",
-      "mne_cpp": "mne::WelchPsd::compute",
+      "mne_cpp": "mne::Spectrum::welch",
       "python": "mne.time_frequency.psd_array_welch",
       "claimed": "partial",
       "equivalence": null,
-      "test": "test_dsp_welch_psd",
+      "test": "test_dsp_spectrum",
       "evidence": "cross-validated-static",
       "tolerance": "1e-10 to 0.1"
     },
@@ -3525,17 +3510,17 @@
     },
     {
       "source": "parity",
-      "mne_cpp": "MorletTfr::computeMultiChannel",
+      "mne_cpp": "AverageTFR::morlet",
       "python": "mne.time_frequency.tfr_array_morlet",
       "claimed": "partial",
       "equivalence": null,
-      "test": "test_dsp_morlet_tfr",
+      "test": "test_dsp_average_tfr",
       "evidence": "cross-validated-static",
       "tolerance": "1e-10 to 0.1"
     },
     {
       "source": "parity",
-      "mne_cpp": "mne::MultitaperTfr::computeArray",
+      "mne_cpp": "mne::AverageTFR::multitaper",
       "python": "mne.time_frequency.tfr_array_multitaper",
       "claimed": "partial",
       "equivalence": null,
@@ -3545,17 +3530,17 @@
     },
     {
       "source": "parity",
-      "mne_cpp": "MorletTfr::compute",
+      "mne_cpp": "AverageTFR::morlet",
       "python": "mne.time_frequency.tfr_morlet",
       "claimed": "partial",
       "equivalence": null,
-      "test": "test_dsp_morlet_tfr",
+      "test": "test_dsp_average_tfr",
       "evidence": "cross-validated-static",
       "tolerance": "1e-10 to 0.1"
     },
     {
       "source": "parity",
-      "mne_cpp": "mne::MultitaperTfr::computeArray",
+      "mne_cpp": "mne::AverageTFR::multitaper",
       "python": "mne.time_frequency.tfr_multitaper",
       "claimed": "partial",
       "equivalence": null,

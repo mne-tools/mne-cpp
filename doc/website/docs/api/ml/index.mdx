@@ -22,7 +22,7 @@ Dependencies: `mne_base`, `mne_math`, `mne_pybridge` (except on WebAssembly), Qt
 |---|---|---|
 | `InferenceModel` | `ml/inference_model.h` | Abstract base class for all ML models |
 | `ONNXModel` | `ml/backends/onnx/onnx_model.h` | ONNX Runtime backed model for neural network inference |
-| `Tensor` | `ml/tensor.h` | N-dimensional row-major float32 tensor with zero-copy semantics |
+| `InferenceTensor` | `ml/inference_tensor.h` | N-dimensional row-major float32 tensor with zero-copy semantics |
 | `ModelTrainer` | `ml/model_trainer.h` | Python training script launcher (not available in WASM builds) |
 | `CSP` | `ml/decoding/csp.h` | Common Spatial Patterns (`mne.decoding.CSP`) |
 | `SPoC` | `ml/decoding/spoc.h` | Source Power Comodulation (`mne.decoding.SPoC`) |
@@ -48,7 +48,7 @@ class InferenceModel {
 public:
     typedef QSharedPointer<InferenceModel> SPtr;
 
-    virtual Tensor predict(const Tensor& input) const = 0;
+    virtual InferenceTensor predict(const InferenceTensor& input) const = 0;
     virtual bool save(const QString& path) const = 0;
     virtual bool load(const QString& path) = 0;
     virtual QString modelType() const = 0;
@@ -79,10 +79,10 @@ if (model.load("cmne_lstm.onnx")) {
 
     // Prepare input tensor: [batch, sequence_length, features]
     std::vector<float> data(1 * 20 * 204, 0.0f);
-    mne::Tensor input(std::move(data), {1, 20, 204});
+    mne::InferenceTensor input(std::move(data), {1, 20, 204});
 
     // Run inference
-    mne::Tensor output = model.predict(input);
+    mne::InferenceTensor output = model.predict(input);
     qDebug() << "Output shape:" << output.shape();
 }
 ```
@@ -102,24 +102,24 @@ When built without `USE_ONNXRUNTIME`, all methods throw `std::runtime_error`. Th
 
 ---
 
-## Tensor
+## InferenceTensor
 
 N-dimensional tensor with contiguous row-major (C-order) float32 storage. Data is held in a reference-counted buffer, making copy, reshape, and slice O(1). Storage layout is row-major to match ONNX Runtime, PyTorch, and NumPy conventions.
 
 ```cpp
-#include <mne/ml/tensor.h>
+#include <mne/ml/inference_tensor.h>
 
 // From moved buffer
 std::vector<float> buf(1 * 20 * 204, 0.0f);
-mne::Tensor t1(std::move(buf), {1, 20, 204});
+mne::InferenceTensor t1(std::move(buf), {1, 20, 204});
 
 // From Eigen matrix (copied + transposed to row-major)
 Eigen::MatrixXf mat(100, 50);
-mne::Tensor t2(mat);
+mne::InferenceTensor t2(mat);
 
 // From raw pointer
 float* ptr = ...;
-mne::Tensor t3(ptr, {10, 20});
+mne::InferenceTensor t3(ptr, {10, 20});
 
 // Access shape
 std::vector<int64_t> shape = t1.shape();  // {1, 20, 204}
@@ -140,10 +140,10 @@ auto eigenMap = t2.matrix();  // RowMajorMatrixMap
 
 | Constructor | Description |
 |---|---|
-| `Tensor()` | Empty 0-element tensor |
-| `Tensor(data&&, shape)` | From moved `std::vector<float>` buffer and shape |
-| `Tensor(ptr, shape)` | Copy from raw pointer and shape |
-| `Tensor(MatrixXf)` | From Eigen column-major matrix (copied to row-major) |
+| `InferenceTensor()` | Empty 0-element tensor |
+| `InferenceTensor(data&&, shape)` | From moved `std::vector<float>` buffer and shape |
+| `InferenceTensor(ptr, shape)` | Copy from raw pointer and shape |
+| `InferenceTensor(MatrixXf)` | From Eigen column-major matrix (copied to row-major) |
 
 ---
 
@@ -183,7 +183,7 @@ CMNE is implemented by `mne::InvCMNE` in the inverse library: it z-scores the dS
 | MNE-CPP (mne_ml) | Python Equivalent |
 |---|---|
 | `ONNXModel` | `onnxruntime.InferenceSession` |
-| `Tensor` | `numpy.ndarray` / `torch.Tensor` |
+| `InferenceTensor` | `numpy.ndarray` / `torch.Tensor` |
 | `ModelTrainer` | Direct Python execution (no equivalent needed) |
 
 ## See Also

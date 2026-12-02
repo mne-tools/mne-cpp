@@ -19,7 +19,7 @@ class mne::ConnectivityData
 
 Mutable container that aggregates the inputs and intermediate spectral results required by every metric implementation in `mne_connectivity`.
 
-Each call to `mne::ConnectivityData::append` "append" adds one trial; the trial matrices live in `m_trialData`, while DPSS tapered spectra, cross-spectral densities and their imaginary-part derivatives are filled in lazily by whichever metric runs first. Cross-trial sums accumulate in `m_intermediateSumData` so that a second metric run on the same data set reuses those sums and skips the FFT pass entirely. Node positions can be derived from a [`Info`](/docs/api/core/info) (sensor space) or from a forward solution + [`FreeSurferSurfaceSet`](/docs/api/fs/free-surfer-surface-set) (source space) and are propagated into the resulting [`ConnectivityNetwork`](/docs/api/connectivity/connectivity-network) nodes.
+Each call to `mne::ConnectivityData::append` "append" adds one trial; the trial matrices live in `m_trialData`, while [`DPSS`](/docs/api/dsp/dpss) tapered spectra, cross-spectral densities and their imaginary-part derivatives are filled in lazily by whichever metric runs first. Cross-trial sums accumulate in `m_intermediateSumData` so that a second metric run on the same data set reuses those sums and skips the FFT pass entirely. Node positions can be derived from a [`Info`](/docs/api/core/info) (sensor space) or from a forward solution + [`FreeSurferSurfaceSet`](/docs/api/fs/free-surfer-surface-set) (source space) and are propagated into the resulting [`ConnectivityNetwork`](/docs/api/connectivity/connectivity-network) nodes.
 
 Aggregates trial data, spectral cache and node geometry shared by all `mne_connectivity` metrics.
 
@@ -243,9 +243,9 @@ double timeMethod(ConnectivityData& settings, const Info& info, const MatrixXd& 
     std::vector<double> runs;
 ````
 
-### [ex_dsp_rt](../../examples/dsp/ex_dsp_rt.mdx)
+### [ex_dsp_rt](../../examples/engine/ex_dsp_rt.mdx)
 
-DSP real-time workers: averaging, covariance, noise spectrum, connectivity, HPI fitting and inverse operators.
+Engine stream nodes: averaging, covariance, noise spectrum, connectivity, HPI fitting and inverse operators.
 
 ````cpp title="src/examples/ex_dsp_rt/main.cpp, line 211"
 // ---------------------------------------------------------------------------------------------------------

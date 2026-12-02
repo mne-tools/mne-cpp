@@ -1,40 +1,40 @@
 ---
 id: fir-filter
-title: "mne::FirFilter"
-sidebar_label: FirFilter
+title: "mne::FIRFilter"
+sidebar_label: FIRFilter
 sidebar_position: 2
 ---
 
-# FirFilter
+# FIRFilter
 
-**Namespace:** `mne` &nbsp;·&nbsp; **Library:** DSP Library &nbsp;·&nbsp; **Source:** [`dsp/firfilter.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/dsp/firfilter.h)
+**Namespace:** `mne` &nbsp;·&nbsp; **Library:** DSP Library &nbsp;·&nbsp; **Source:** [`dsp/filter/fir_filter.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/dsp/filter/fir_filter.h)
 
 :::info[Python equivalent]
 `mne.filter.filter_data` in MNE-Python.
 :::
 
-`#include <mne/dsp/firfilter.h>`
+`#include <mne/dsp/fir_filter.h>`
 
-<Connections topics={["filtering"]} context="api" current="FirFilter" />
+<Connections topics={["filtering"]} context="api" current="FIRFilter" />
 
 ```cpp
-class mne::FirFilter
+class mne::FIRFilter
 ```
 
 Discoverable façade over the [`FilterKernel`](/docs/api/dsp/filter-kernel) FIR-filter engine.
 
-Mirrors the [`IirFilter`](/docs/api/dsp/iir-filter) API:
+Mirrors the [`IIRFilter`](/docs/api/dsp/iir-filter) API:
 
 ```cpp title="src/examples/ex_dsp_analysis/main.cpp"
-FilterKernel lowPass = FirFilter::design(256, FirFilter::LowPass, 20.0, 0.0, sFreq, 5.0); // order, type, cutoff(s), Hz, transition
-const RowVectorXd smooth = FirFilter::applyZeroPhase(tones, lowPass);
+FilterKernel lowPass = FIRFilter::design(256, FIRFilter::LowPass, 20.0, 0.0, sFreq, 5.0); // order, type, cutoff(s), Hz, transition
+const RowVectorXd smooth = FIRFilter::applyZeroPhase(tones, lowPass);
 ```
 
 designMne / filterData reproduce mne.filter.create_filter / filter_data:
 
 ```cpp title="src/examples/ex_dsp_analysis/main.cpp"
-const RowVectorXd mneKernel = FirFilter::designMne(sFreq, -1.0, 20.0);   // mne.filter.create_filter defaults: 165 taps
-const MatrixXd mneLow = FirFilter::filterData(tones, sFreq, -1.0, 20.0); // mne.filter.filter_data(x, 250, None, 20)
+const RowVectorXd mneKernel = FIRFilter::designMne(sFreq, -1.0, 20.0);   // mne.filter.create_filter defaults: 165 taps
+const MatrixXd mneLow = FIRFilter::filterData(tones, sFreq, -1.0, 20.0); // mne.filter.filter_data(x, 250, None, 20)
 ```
 
 ---
@@ -246,12 +246,12 @@ Band-pass every row like `mne.filter.filter_data`(x, sfreq, l_freq, h_freq, None
 DSP library: Welch PSD, FIR filtering, peak finding, envelope correlation, SPHARA and simulation.
 
 ````cpp title="src/examples/ex_dsp_analysis/main.cpp, line 148"
-FilterKernel lowPass = FirFilter::design(256, FirFilter::LowPass, 20.0, 0.0, sFreq, 5.0); // order, type, cutoff(s), Hz, transition
-const RowVectorXd smooth = FirFilter::applyZeroPhase(tones, lowPass);
+FilterKernel lowPass = FIRFilter::design(256, FIRFilter::LowPass, 20.0, 0.0, sFreq, 5.0); // order, type, cutoff(s), Hz, transition
+const RowVectorXd smooth = FIRFilter::applyZeroPhase(tones, lowPass);
 const double kept = toneAmplitude(smooth.segment(250, 500), 10.0, sFreq);
 const double removed = toneAmplitude(smooth.segment(250, 500), 40.0, sFreq);
 ok &= expect(smooth.size() == tones.size() && std::fabs(kept - 1.0) < 0.02 && removed < 0.01,
-             std::format("FirFilter 20 Hz low-pass keeps 10 Hz ({:.4f}) and removes 40 Hz ({:.4f})", kept, removed));
+             std::format("FIRFilter 20 Hz low-pass keeps 10 Hz ({:.4f}) and removes 40 Hz ({:.4f})", kept, removed));
 ````
 
 ### [ex_acq_oddball](../../examples/acq/ex_acq_oddball.mdx)
@@ -260,7 +260,7 @@ Recover the P300 from a streaming oddball session by trigger-locked averaging.
 
 ````cpp title="src/examples/ex_acq_oddball/main.cpp, line 294"
 // ERPs live below 30 Hz: low-pass like mne.filter.filter_data, then correct the baseline.
-const Eigen::MatrixXd filtered = FirFilter::filterData(raw, info->sfreq, -1.0, kLowPassHz);
+const Eigen::MatrixXd filtered = FIRFilter::filterData(raw, info->sfreq, -1.0, kLowPassHz);
 for (std::size_t e = 0; e < eeg.size(); ++e) {
     const auto row = static_cast<Eigen::Index>(e);
     const double baseline = filtered.row(row).head(static_cast<Eigen::Index>(pre)).mean();

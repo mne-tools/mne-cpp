@@ -48,6 +48,23 @@ Channels are grouped by shaft prefix (all leading alphabetic characters and apos
 
 ---
 
+### buildBipolar(implantation)
+
+Build bipolar derivation rules along the leads of an sEEG / ECoG implantation, as mne.set_bipolar_reference with the pairs of neighbouring contacts.
+
+Each contact is paired with its next neighbour on the same lead: along a depth lead or strip, and along the rows and then the columns of a grid with a known shape. The contact earlier along the lead is the anode (weight +1), so a depth lead gives LA1-LA2, LA2-LA3, … Contacts more than 15 mm apart are not paired: they are not neighbours on one lead.
+
+**Parameters:**
+
+- **implantation** : *const [IEEGImplantation](/docs/api/channels/ieeg-implantation) &*
+  Contacts and leads.
+
+**Returns:**
+
+- *std::vector&lt; [DerivationRule](/docs/api/channels/derivation-rule) &gt;* — Vector of [`DerivationRule`](/docs/api/channels/derivation-rule) named "anode-cathode", lead by lead.
+
+---
+
 ### buildCommonAverage(channelNames)
 
 Build common-average reference derivation rules.
@@ -137,7 +154,7 @@ Write derivation rules in MNE-C derivation text syntax, readable by readDefiniti
 
 Preprocessing tools of the dsp library on synthetic data with a known ground truth.
 
-````cpp title="src/examples/ex_dsp_preprocessing/main.cpp, line 244"
+````cpp title="src/examples/ex_dsp_preprocessing/main.cpp, line 239"
 const StringList names = {"LH1", "LH2", "LH3", "RA1"};
 const std::vector<DerivationRule> bipolar = ChannelDerivation::buildBipolar(names); // LH1-LH2, LH2-LH3
 const std::vector<DerivationRule> average = ChannelDerivation::buildCommonAverage(names);
@@ -145,6 +162,14 @@ const auto [bipolarData, bipolarNames] = ChannelDerivation::apply(raw, names, bi
 const auto [averageData, averageNames] = ChannelDerivation::apply(raw, names, average);
 ok &= expect(bipolarNames == StringList({"LH1-LH2", "LH2-LH3"}) && (bipolarData.row(0) - (raw.row(0) - raw.row(1))).cwiseAbs().maxCoeff() < 1e-12 && averageData.colwise().sum().cwiseAbs().maxCoeff() < 1e-12,
              "bipolar = LH1 - LH2, LH2 - LH3; average reference sums to zero");
+````
+
+### [ex_ieeg](../../examples/viz/ex_ieeg.mdx)
+
+IEEG library: group sEEG contacts into a lead, derive a bipolar montage and paint contact values onto a surface.
+
+````cpp title="src/examples/ex_ieeg/main.cpp, line 198"
+const Eigen::MatrixXd bipolar = ChannelDerivation::apply(monopolar, names, pairs).first;
 ````
 
 ## Authors of this file

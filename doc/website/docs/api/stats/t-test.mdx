@@ -25,7 +25,7 @@ One-sample, paired and independent two-sample Student t-tests with exact p-value
 const TTest oneSample = TTest::oneSample(a);        // H0: column mean = 0
 const TTest paired = TTest::paired(a, b);           // H0: mean(a - b) = 0
 const TTest independent = TTest::independent(a, b); // pooled variance, df = 10
-const TTest rightTail = TTest::oneSample(a, 0.0, Tail::Right);
+const TTest rightTail = TTest::oneSample(a, 0.0, TestTail::Right);
 ```
 
 ---
@@ -46,8 +46,8 @@ Each column of data is tested against mu.
 - **mu** : *double*
   Hypothesized mean (default 0.0).
 
-- **tail** : *Tail*
-  `Tail` type for the test.
+- **tail** : *TestTail*
+  Tail type for the test.
 
 **Returns:**
 
@@ -69,8 +69,8 @@ Tests dataA - dataB against 0.
 - **dataB** : *const Eigen::MatrixXd &*
   Matrix of observations for condition B (same dimensions as dataA).
 
-- **tail** : *Tail*
-  `Tail` type for the test.
+- **tail** : *TestTail*
+  Tail type for the test.
 
 **Returns:**
 
@@ -90,8 +90,8 @@ Independent two-sample t-test.
 - **dataB** : *const Eigen::MatrixXd &*
   Matrix of observations for group B (same number of columns as dataA).
 
-- **tail** : *Tail*
-  `Tail` type for the test.
+- **tail** : *TestTail*
+  Tail type for the test.
 
 **Returns:**
 
@@ -113,8 +113,8 @@ Every column is tested against 0; the p-values compare each t with the distribut
 - **nPermutations** : *int*
   Number of permutations including the observed data; when it exceeds the number of distinct sign flips, all of them are used (exact test).
 
-- **tail** : *Tail*
-  `Tail` type for the test.
+- **tail** : *TestTail*
+  Tail type for the test.
 
 - **seed** : *unsigned int*
   Seed for the random subset of sign flips.
@@ -182,7 +182,7 @@ Statistics library on small literal data sets with known answers.
 const TTest oneSample = TTest::oneSample(a);        // H0: column mean = 0
 const TTest paired = TTest::paired(a, b);           // H0: mean(a - b) = 0
 const TTest independent = TTest::independent(a, b); // pooled variance, df = 10
-const TTest rightTail = TTest::oneSample(a, 0.0, Tail::Right);
+const TTest rightTail = TTest::oneSample(a, 0.0, TestTail::Right);
 // scipy.stats.ttest_1samp / ttest_rel / ttest_ind
 ok &= expectRow(oneSample.matTstat, {10.285912696499036, 0.24544034683690788, -0.12327841818038444}, 1e-10, "one-sample t = scipy");
 ok &= expectRow(oneSample.matPval, {0.00014930867649425364, 0.8158714843641037, 0.9066888237538449}, 1e-10, "one-sample p = scipy");

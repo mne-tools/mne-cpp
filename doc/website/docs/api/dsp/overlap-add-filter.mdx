@@ -1,0 +1,155 @@
+---
+id: overlap-add-filter
+title: "mne::OverlapAddFilter"
+sidebar_label: OverlapAddFilter
+sidebar_position: 29
+---
+
+# OverlapAddFilter
+
+**Namespace:** `mne` &nbsp;·&nbsp; **Library:** DSP Library &nbsp;·&nbsp; **Source:** [`dsp/filter/overlap_add_filter.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/dsp/filter/overlap_add_filter.h)
+
+`#include <mne/dsp/overlap_add_filter.h>`
+
+```cpp
+class mne::OverlapAddFilter
+```
+
+Filtering with FFT convolution and the overlap add method for continuous data streams.
+
+This class will hold all needed information about the last block in order to overlap it with the current one.
+
+Applies FIR filtering via FFT-based overlap-add convolution for continuous data streams.
+
+```cpp title="src/examples/ex_dsp_filter/main.cpp"
+OverlapAddFilter overlapAdd; // keeps the filter tail between calls
+const int block = 1000;
+MatrixXd streamed(2, n);
+for (int start = 0; start < n; start += block) {
+    streamed.middleCols(start, block) = overlapAdd.calculate(data.middleCols(start, block), lowPass);
+}
+```
+
+---
+
+## Public Methods
+
+### calculate(matData, type, dCenterfreq, dBandwidth, dTransition, dSFreq, iOrder, designMethod, vecPicks, bFilterEnd, bUseThreads, bKeepOverhead)
+
+Creates a user designed filter kernel and filters the raw input data.
+
+**Parameters:**
+
+- **matData** : *const Eigen::MatrixXd &*
+  The data which is to be filtered.
+
+- **type** : *int*
+  The type of the filter: LPF, HPF, BPF, NOTCH (from enum FilterType).
+
+- **dCenterfreq** : *double*
+  The center of the frequency.
+
+- **dBandwidth** : *double*
+  The filter bandwidth. Ignored if FilterType is set to LPF,HPF. If NOTCH/BPF: bandwidth of stop-/passband.
+
+- **dTransition** : *double*
+  The transition band determines the width of the filter slopes (steepness).
+
+- **dSFreq** : *double*
+  The input data sampling frequency.
+
+- **iOrder** : *int*
+  Represents the order of the filter, the higher the higher is the stopband attenuation. Default is 1024 taps.
+
+- **designMethod** : *int*
+  The design method to use. Choose between Cosine and Tschebyscheff. Default is set to Cosine.
+
+- **vecPicks** : *const Eigen::RowVectorXi &*
+  Channel indexes to filter. Default is filter all channels.
+
+- **bFilterEnd** : *bool*
+  Whether to perform the overlap add in the beginning or end of the data. Default is set to true (end of data).
+
+- **bUseThreads** : *bool*
+  Whether to use multiple threads. Default is set to true.
+
+- **bKeepOverhead** : *bool*
+  Whether to keep the delayed part of the data after filtering. Default is set to false .
+
+**Returns:**
+
+- *Eigen::MatrixXd* — The filtered data in form of a matrix.
+
+---
+
+### calculate(matData, filterKernel, vecPicks, bFilterEnd, bUseThreads, bKeepOverhead)
+
+Calculates the filtered version of the raw input data based on a given list filters.
+
+**Parameters:**
+
+- **matData** : *const Eigen::MatrixXd &*
+  The data which is to be filtered.
+
+- **filterKernel** : *const [FilterKernel](/docs/api/dsp/filter-kernel) &*
+  The list of filter kernels to use.
+
+- **vecPicks** : *const Eigen::RowVectorXi &*
+  Channel indexes to filter. Default is filter all channels.
+
+- **bFilterEnd** : *bool*
+  Whether to perform the overlap add in the beginning or end of the data. Default is set to true (end of data).
+
+- **bUseThreads** : *bool*
+  Whether to use multiple threads. Default is set to true.
+
+- **bKeepOverhead** : *bool*
+  Whether to keep the delayed part of the data after filtering. Default is set to false .
+
+**Returns:**
+
+- *Eigen::MatrixXd* — The filtered data in form of a matrix.
+
+---
+
+### reset()
+
+Reset the stored overlap matrices.
+
+---
+
+## Example
+
+- Start here: [ex_dsp_filter](../../examples/dsp/ex_dsp_filter.mdx) — FIR filter design, application and storage with the dsp library.
+- Full source: [`src/examples/ex_dsp_filter/main.cpp`](https://github.com/mne-tools/mne-cpp/tree/staging/src/examples/ex_dsp_filter/main.cpp)
+- Build target: `ex_dsp_filter` (runs under CTest)
+
+## Used in examples
+
+### [ex_dsp_filter](../../examples/dsp/ex_dsp_filter.mdx)
+
+FIR filter design, application and storage with the dsp library.
+
+````cpp title="src/examples/ex_dsp_filter/main.cpp, line 161"
+OverlapAddFilter overlapAdd; // keeps the filter tail between calls
+const int block = 1000;
+MatrixXd streamed(2, n);
+for (int start = 0; start < n; start += block) {
+    streamed.middleCols(start, block) = overlapAdd.calculate(data.middleCols(start, block), lowPass);
+}
+// Streaming output is delayed by half the filter length; compare the steady state with the causal tone
+const int delay = lowPass.filter_order() / 2;
+RowVectorXd delayedTone(n);
+for (int t = 0; t < n; ++t) {
+    delayedTone(t) = std::sin(2.0 * kPi * 10.0 * (t - delay) / kSFreq);
+}
+const double streamErr = (streamed.row(0) - delayedTone).segment(1000, n - 1500).cwiseAbs().maxCoeff();
+````
+
+## Authors of this file
+
+- Lorenz Esch &lt;lorenz.esch@tu-ilmenau.de&gt;
+- Ruben Doerfel &lt;doerfelruben@aol.com&gt;
+- Christoph Dinh &lt;christoph.dinh@mne-cpp.org&gt;
+- Juan GPC &lt;jgarciaprieto@mgh.harvard.edu&gt;
+- Gabriel Motta &lt;gabrielbenmotta@gmail.com&gt;

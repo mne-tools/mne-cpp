@@ -31,7 +31,7 @@ positive.severity = "error";     // a failed "error" check stops the run
 checks.checks.push_back(positive);
 graph.node("source").attributes["value"] = -2.0;
 graph.node("source").dirty = true;
-MnaGraphExecutor::execute_incremental(graph, ctx);
+GraphExecutor::execute_incremental(graph, ctx);
 const MnaVerificationResult& verdict = checks.post_results.front();
 const MnaProvenance& provenance = checks.provenance; // versions, host, input SHA-256, timing
 ```
@@ -99,7 +99,7 @@ MNA library: register operations, build and run a graph, bind parameters and sav
 ````cpp title="src/examples/ex_mna/main.cpp, line 196"
 graph.node("source").attributes["value"] = -2.0;
 graph.node("source").dirty = true;
-MnaGraphExecutor::execute_incremental(graph, ctx);
+GraphExecutor::execute_incremental(graph, ctx);
 const MnaVerificationResult& verdict = checks.post_results.front();
 const MnaProvenance& provenance = checks.provenance; // versions, host, input SHA-256, timing
 // gain is 2 again, so shift::out = 2 * -2 + 0.5 = -3.5 fails the check

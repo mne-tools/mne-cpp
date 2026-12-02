@@ -19,7 +19,7 @@ sidebar_position: 18
 class mne::SurfaceLaplacian
 ```
 
-[Surface](/docs/api/viz/surface) Laplacian / Current Source Density (CSD) transformation.
+[Surface](/docs/api/viz/surface) Laplacian / Current Source Density (CSD) transformation, as mne.preprocessing.compute_current_source_density: computed by `compute()`, then holding the transformed data and the transformation matrix.
 
 Computes a reference-free spatial Laplacian of EEG data using spherical spline interpolation (Perrin et al. 1989). This improves spatial resolution by acting as a high-pass spatial filter that enhances local sources and attenuates volume-conducted far-field activity.
 
@@ -39,20 +39,20 @@ for (int k = 0; k < 8; ++k) {
         eeg(k, t) = std::sin(t * (k + 1) * 0.3);
     }
 }
-const SurfaceLaplacianResult csd = SurfaceLaplacian::compute(eeg, electrodes, 1e-5, 4, 50, 0.09);
+const SurfaceLaplacian csd = SurfaceLaplacian::compute(eeg, electrodes, 1e-5, 4, 50, 0.09);
 ```
 
 ---
 
 ## Static Methods
 
-### compute(matData, matPositions, dLambda2, iStiffness, iNLegendreTerms, dSphereRadius)
+### compute(matInput, matPositions, dLambda2, iStiffness, iNLegendreTerms, dSphereRadius)
 
 Compute the surface Laplacian (CSD) transformation.
 
 **Parameters:**
 
-- **matData** : *const Eigen::MatrixXd &*
+- **matInput** : *const Eigen::MatrixXd &*
   EEG data matrix (n_channels × n_times).
 
 - **matPositions** : *const Eigen::MatrixX3d &*
@@ -72,7 +72,7 @@ Compute the surface Laplacian (CSD) transformation.
 
 **Returns:**
 
-- *[SurfaceLaplacianResult](/docs/api/dsp/surface-laplacian-result)* — [`SurfaceLaplacianResult`](/docs/api/dsp/surface-laplacian-result) with transformed data and transform matrix.
+- *[SurfaceLaplacian](/docs/api/dsp/surface-laplacian)* — The [`SurfaceLaplacian`](/docs/api/dsp/surface-laplacian) with transformed data and transform matrix.
 
 ---
 
@@ -115,8 +115,8 @@ Compute only the CSD transformation matrix (without applying to data).
 
 Preprocessing tools of the dsp library on synthetic data with a known ground truth.
 
-````cpp title="src/examples/ex_dsp_preprocessing/main.cpp, line 269"
-const SurfaceLaplacianResult csd = SurfaceLaplacian::compute(eeg, electrodes, 1e-5, 4, 50, 0.09);
+````cpp title="src/examples/ex_dsp_preprocessing/main.cpp, line 264"
+const SurfaceLaplacian csd = SurfaceLaplacian::compute(eeg, electrodes, 1e-5, 4, 50, 0.09);
 // mne.preprocessing.compute_current_source_density(sphere=(0, 0, 0, 0.09), lambda2=1e-5, stiffness=4), sample 3
 VectorXd mneCsd(8);
 mneCsd << 984.4089021671608, 1280.7679646395302, 457.7070056428769, -775.4476983026417,

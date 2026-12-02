@@ -222,7 +222,7 @@ Draws the plot into the rectangle (0, 0, width, height) of `canvas`.
 
 Preprocessing tools of the dsp library on synthetic data with a known ground truth.
 
-````cpp title="src/examples/ex_dsp_preprocessing/main.cpp, line 292"
+````cpp title="src/examples/ex_dsp_preprocessing/main.cpp, line 287"
         viz::LineChart chart;
         chart.set_title(methods[method].first + ": " + sourceNames[source]);
         if (source == 2) {
@@ -257,15 +257,15 @@ positionChart.set_y_label("mm");
 place(figure, positionChart.render(kWidth, kHeight, metrics, font), 0.0, 0.0);
 ````
 
-### [ex_dsp_rt](../../examples/dsp/ex_dsp_rt.mdx)
+### [ex_dsp_rt](../../examples/engine/ex_dsp_rt.mdx)
 
-DSP real-time workers: averaging, covariance, noise spectrum, connectivity, HPI fitting and inverse operators.
+Engine stream nodes: averaging, covariance, noise spectrum, connectivity, HPI fitting and inverse operators.
 
 ````cpp title="src/examples/ex_dsp_rt/main.cpp, line 308"
 const RowVectorXf& times = averaging.evoked().evoked.front().times;
 const std::vector<double> seconds(times.data(), times.data() + times.size());
 viz::LineChart averages;
-averages.set_title("RtAveraging: MEG 0111 after each block");
+averages.set_title("EvokedStream: MEG 0111 after each block");
 averages.set_x_label("time relative to the trigger (s)");
 averages.set_y_label("average");
 std::string levels;

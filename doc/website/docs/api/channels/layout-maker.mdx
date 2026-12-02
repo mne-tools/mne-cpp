@@ -21,12 +21,7 @@ Makes 2-D channel layouts from 3-D sensor positions.
 
 ```cpp title="src/examples/ex_channels/main.cpp"
 // Azimuthal equidistant projection around the fitted sphere: Cz lands near the centre, the nose points up
-std::vector<Vector3d> positions;
-StringList names;
-for (const ElectrodePosition& electrode : montage1020) {
-    positions.push_back(electrode.pos);
-    names.push_back(electrode.name);
-}
+const StringList& names = montage1020.ch_names;
 const LayoutOptions options{.radius = 20.0, .box_width = 5.0, .box_height = 4.0};
 const auto layout = LayoutMaker::make_layout(positions, options);
 if (layout)
@@ -91,7 +86,9 @@ Writes channel boxes as an MNE-C .lout file.
 
 Channels library: montages, layouts and selections.
 
-````cpp title="src/examples/ex_channels/main.cpp, line 273"
+````cpp title="src/examples/ex_channels/main.cpp, line 267"
+// Azimuthal equidistant projection around the fitted sphere: Cz lands near the centre, the nose points up
+const StringList& names = montage1020.ch_names;
 const LayoutOptions options{.radius = 20.0, .box_width = 5.0, .box_height = 4.0};
 const auto layout = LayoutMaker::make_layout(positions, options);
 if (layout)
@@ -103,7 +100,6 @@ if (layout) {
     // Box corners: the box of an electrode at (x, y) starts at (x - w/2, y - h/2)
     const Vector2d czCentre = box("Cz") + Vector2d(2.5, 2.0);
     ok &= expect(czCentre.norm() < 1.0 && box("Fp1").y() > box("Cz").y() && box("O1").y() < box("Cz").y() && box("Fp1").x() < box("Cz").x() && box("T8").x() > box("Cz").x(),
-                 std::format("LayoutMaker: Cz at ({:g}, {:g}), Fp1 front-left, O1 back, T8 right", czCentre.x(), czCentre.y()));
 ````
 
 ### [ex_make_layout](../../examples/viz/ex_make_layout.mdx)

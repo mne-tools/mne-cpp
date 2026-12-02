@@ -1,0 +1,103 @@
+---
+id: mna-file
+title: "mne::MnaFile"
+sidebar_label: MnaFile
+sidebar_position: 3
+---
+
+# MnaFile
+
+**Namespace:** `mne` &nbsp;·&nbsp; **Library:** MNA Library &nbsp;·&nbsp; **Source:** [`mna/mna_file.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/mna/mna_file.h)
+
+`#include <mne/mna/mna_file.h>`
+
+```cpp
+class mne::MnaFile
+```
+
+Reads and writes MNA projects: .mna files hold indented JSON, .mnx files the magic bytes "MNX1" and CBOR.
+
+Files of another major schema version are rejected.
+
+Reader and writer for .mna (JSON) and .mnx (CBOR) project containers.
+
+```cpp title="src/examples/ex_mna/main.cpp"
+MnaProject project;
+project.name = "ex_mna";
+project.subjects.push_back(subject);
+project.pipeline = graph.nodes();
+const std::filesystem::path jsonPath = dir / "pipeline.mna"; // UTF-8 JSON
+const std::filesystem::path cborPath = dir / "pipeline.mnx"; // CBOR with an "MNX1" magic
+const bool saved = project.write(jsonPath) && project.write(cborPath);
+const Expected<MnaProject> fromJson = MnaProject::read(jsonPath); // or why it cannot be read
+const Expected<MnaProject> fromCbor = MnaProject::read(cborPath);
+```
+
+---
+
+## Static Methods
+
+### read(path)
+
+**Parameters:**
+
+- **path** : *const std::filesystem::path &*
+  A .mna or .mnx file.
+
+**Returns:**
+
+- *[Expected](/docs/api/base/expected)&lt; [MnaProject](/docs/api/mna/mna-project) &gt;* — The project, or why it cannot be read.
+
+---
+
+### write(project, path)
+
+**Parameters:**
+
+- **project** : *const [MnaProject](/docs/api/mna/mna-project) &*
+  The project.
+
+- **path** : *const std::filesystem::path &*
+  A .mna or .mnx file.
+
+**Returns:**
+
+- *[Expected](/docs/api/base/expected)&lt; void &gt;* — Nothing, or why it cannot be written.
+
+---
+
+### to_mnx(project)
+
+**Parameters:**
+
+- **project** : *const [MnaProject](/docs/api/mna/mna-project) &*
+  The project.
+
+**Returns:**
+
+- *std::vector&lt; std::byte &gt;* — The bytes of a .mnx file, e.g. to offer as a download.
+
+---
+
+## Example
+
+- Start here: [ex_mna](../../examples/viz/ex_mna.mdx) — MNA library: register operations, build and run a graph, bind parameters and save a project.
+- Full source: [`src/examples/ex_mna/main.cpp`](https://github.com/mne-tools/mne-cpp/tree/staging/src/examples/ex_mna/main.cpp)
+- Build target: `ex_mna` (runs under CTest)
+
+## Used in examples
+
+### [ex_mna](../../examples/viz/ex_mna.mdx)
+
+MNA library: register operations, build and run a graph, bind parameters and save a project.
+
+````cpp title="src/examples/ex_mna/main.cpp, line 240"
+    fromJson->pipeline[2].verification.post_results.front().message == verdict.message && report.language == "python" &&
+    fromJson->pipeline.size() == 3 && fromCbor->pipeline.size() == 3 && fromCbor->pipeline[1].inputs[0].source_node_id == "source" &&
+    fromJson->pipeline[1].attributes["gain"].to_double() == 2.0,
+"MnaFile round-trips the 3-node pipeline through .mna and .mnx");
+````
+
+## Authors of this file
+
+- Christoph Dinh &lt;christoph.dinh@mne-cpp.org&gt;

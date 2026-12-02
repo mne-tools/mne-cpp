@@ -35,7 +35,7 @@ const Annotations flatSpans = annotateAmplitude(loose, info, kSFreq, amplitude, 
 ```
 
 ```cpp title="src/examples/ex_dsp_artifacts/main.cpp"
-AnnotateMusclParams muscle; // mne defaults: z > 4 in the 110-140 Hz envelope, gaps < 0.1 s filled
+AnnotateMuscleZscoreParams muscle; // mne defaults: z > 4 in the 110-140 Hz envelope, gaps < 0.1 s filled
 const Annotations emgBad = annotateMusclZscore(emgData, info.pick_info(RowVectorXi::LinSpaced(kEeg, 0, kEeg - 1)), emgSFreq, muscle);
 ```
 
@@ -46,7 +46,7 @@ const Annotations emgBad = annotateMusclZscore(emgData, info.pick_info(RowVector
 ### annotateMusclZscore(data, info, sfreq, params, scores)
 
 ```cpp
-[Annotations](/docs/api/core/annotations) annotateMusclZscore(const Eigen::MatrixXd & data, const [Info](/docs/api/core/info) & info, double sfreq, const [AnnotateMusclParams](/docs/api/dsp/annotate-muscl-params) & params, Eigen::RowVectorXd * scores);
+[Annotations](/docs/api/core/annotations) annotateMusclZscore(const Eigen::MatrixXd & data, const [Info](/docs/api/core/info) & info, double sfreq, const [AnnotateMuscleZscoreParams](/docs/api/dsp/annotate-muscle-zscore-params) & params, Eigen::RowVectorXd * scores);
 ```
 
 Detect muscle artifacts via high-frequency z-score and annotate bad segments.
@@ -55,7 +55,7 @@ Algorithm of `mne.preprocessing.annotate_muscle_zscore` with ch_type None:
 Pick the magnetometers, else the gradiometers, else the EEG channels.
 
 
-Band-pass them with mne's default FIR filter (`FirFilter::filterData`).
+Band-pass them with mne's default FIR filter (`FIRFilter::filterData`).
 
 
 Take the Hilbert envelope (FFT length padded to the next 5-smooth size).
@@ -80,7 +80,7 @@ Mark samples above the threshold; good stretches shorter than dMinLengthGood bec
 - **sfreq** : *double*
   Sampling frequency in Hz.
 
-- **params** : *const [AnnotateMusclParams](/docs/api/dsp/annotate-muscl-params) &*
+- **params** : *const [AnnotateMuscleZscoreParams](/docs/api/dsp/annotate-muscle-zscore-params) &*
   Detection parameters.
 
 - **scores** : *Eigen::RowVectorXd **

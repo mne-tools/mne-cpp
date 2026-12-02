@@ -7,7 +7,7 @@ sidebar_position: 3
 
 # File List
 
-All 596 documented header and source files in the MNE-CPP library tree, grouped by library directory.
+All 593 documented header and source files in the MNE-CPP library tree, grouped by library directory.
 
 ### Acquisition Library (`acq/`)
 
@@ -107,12 +107,10 @@ All 596 documented header and source files in the MNE-CPP library tree, grouped 
 | [`channels_global.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/channels/channels_global.h) | `channels/channels_global.h` |
 | [`dig_montage.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/channels/dig_montage.h) | `channels/dig_montage.h` |
 | [`ieeg_implantation.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/channels/ieeg/ieeg_implantation.h) | `channels/ieeg/ieeg_implantation.h` |
-| [`ieeg_reference.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/channels/ieeg/ieeg_reference.h) | `channels/ieeg/ieeg_reference.h` |
 | [`ieeg_surface_map.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/channels/ieeg/ieeg_surface_map.h) | `channels/ieeg/ieeg_surface_map.h` |
 | [`layout.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/channels/layout.h) | `channels/layout.h` |
 | [`layout_maker.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/channels/layout_maker.h) | `channels/layout_maker.h` |
 | [`layout_port.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/channels/layout_port.h) | `channels/layout_port.h` |
-| [`standard_montage.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/channels/standard_montage.h) | `channels/standard_montage.h` |
 
 ### Connectivity Library (`connectivity/`)
 
@@ -177,53 +175,61 @@ All 596 documented header and source files in the MNE-CPP library tree, grouped 
 
 | File | Path |
 |------|------|
-| [`annotate_artifact.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/dsp/annotate_artifact.h) | `dsp/annotate_artifact.h` |
-| [`artifact_detect.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/dsp/artifact_detect.h) | `dsp/artifact_detect.h` |
-| [`bad_channel_detect.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/dsp/bad_channel_detect.h) | `dsp/bad_channel_detect.h` |
-| [`bad_channels_lof.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/dsp/bad_channels_lof.h) | `dsp/bad_channels_lof.h` |
-| [`bad_channels_maxwell.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/dsp/bad_channels_maxwell.h) | `dsp/bad_channels_maxwell.h` |
-| [`bridged_electrodes.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/dsp/bridged_electrodes.h) | `dsp/bridged_electrodes.h` |
-| [`cosinefilter.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/dsp/cosinefilter.h) | `dsp/cosinefilter.h` |
-| [`csd.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/dsp/csd.h) | `dsp/csd.h` |
-| [`display_correction.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/dsp/display_correction.h) | `dsp/display_correction.h` |
-| [`dpss.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/dsp/dpss.h) | `dsp/dpss.h` |
+| [`annotate_artifact.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/dsp/artifacts/annotate_artifact.h) | `dsp/artifacts/annotate_artifact.h` |
+| [`artifact_detector.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/dsp/artifacts/artifact_detector.h) | `dsp/artifacts/artifact_detector.h` |
+| [`bad_channel_detector.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/dsp/artifacts/bad_channel_detector.h) | `dsp/artifacts/bad_channel_detector.h` |
+| [`bad_channels_lof.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/dsp/artifacts/bad_channels_lof.h) | `dsp/artifacts/bad_channels_lof.h` |
+| [`bridged_electrodes.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/dsp/artifacts/bridged_electrodes.h) | `dsp/artifacts/bridged_electrodes.h` |
+| [`eog_regression.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/dsp/artifacts/eog_regression.h) | `dsp/artifacts/eog_regression.h` |
+| [`stim_artifact.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/dsp/artifacts/stim_artifact.h) | `dsp/artifacts/stim_artifact.h` |
 | [`dsp_global.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/dsp/dsp_global.h) | `dsp/dsp_global.h` |
 | [`eeg_reference.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/dsp/eeg_reference.h) | `dsp/eeg_reference.h` |
-| [`eog_regression.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/dsp/eog_regression.h) | `dsp/eog_regression.h` |
-| [`epoch_extractor.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/dsp/epoch_extractor.h) | `dsp/epoch_extractor.h` |
-| [`extended_infomax.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/dsp/extended_infomax.h) | `dsp/extended_infomax.h` |
-| [`filter_chpi.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/dsp/filter_chpi.h) | `dsp/filter_chpi.h` |
-| [`filterio.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/dsp/filterio.h) | `dsp/filterio.h` |
-| [`filterkernel.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/dsp/filterkernel.h) | `dsp/filterkernel.h` |
-| [`fine_calibration.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/dsp/fine_calibration.h) | `dsp/fine_calibration.h` |
-| [`firfilter.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/dsp/firfilter.h) | `dsp/firfilter.h` |
-| [`ica.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/dsp/ica.h) | `dsp/ica.h` |
-| [`iirfilter.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/dsp/iirfilter.h) | `dsp/iirfilter.h` |
-| [`maxwell_movement_comp.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/dsp/maxwell_movement_comp.h) | `dsp/maxwell_movement_comp.h` |
-| [`morlet_tfr.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/dsp/morlet_tfr.h) | `dsp/morlet_tfr.h` |
-| [`multitaper_psd.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/dsp/multitaper_psd.h) | `dsp/multitaper_psd.h` |
-| [`multitaper_tfr.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/dsp/multitaper_tfr.h) | `dsp/multitaper_tfr.h` |
-| [`parksmcclellan.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/dsp/parksmcclellan.h) | `dsp/parksmcclellan.h` |
+| [`cosine_filter.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/dsp/filter/cosine_filter.h) | `dsp/filter/cosine_filter.h` |
+| [`filter_chpi.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/dsp/filter/filter_chpi.h) | `dsp/filter/filter_chpi.h` |
+| [`filter_kernel.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/dsp/filter/filter_kernel.h) | `dsp/filter/filter_kernel.h` |
+| [`filter_kernel_file.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/dsp/filter/filter_kernel_file.h) | `dsp/filter/filter_kernel_file.h` |
+| [`fir_filter.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/dsp/filter/fir_filter.h) | `dsp/filter/fir_filter.h` |
+| [`iir_filter.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/dsp/filter/iir_filter.h) | `dsp/filter/iir_filter.h` |
+| [`overlap_add_filter.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/dsp/filter/overlap_add_filter.h) | `dsp/filter/overlap_add_filter.h` |
+| [`parks_mcclellan.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/dsp/filter/parks_mcclellan.h) | `dsp/filter/parks_mcclellan.h` |
+| [`resample.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/dsp/filter/resample.h) | `dsp/filter/resample.h` |
+| [`extended_infomax.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/dsp/ica/extended_infomax.h) | `dsp/ica/extended_infomax.h` |
+| [`ica.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/dsp/ica/ica.h) | `dsp/ica/ica.h` |
+| [`picard_ica.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/dsp/ica/picard_ica.h) | `dsp/ica/picard_ica.h` |
 | [`peak_finder.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/dsp/peak_finder.h) | `dsp/peak_finder.h` |
-| [`picard_ica.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/dsp/picard_ica.h) | `dsp/picard_ica.h` |
-| [`resample.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/dsp/resample.h) | `dsp/resample.h` |
-| [`rt_averaging.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/dsp/rt/rt_averaging.h) | `dsp/rt/rt_averaging.h` |
-| [`rt_connectivity.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/dsp/rt/rt_connectivity.h) | `dsp/rt/rt_connectivity.h` |
-| [`rt_cov.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/dsp/rt/rt_cov.h) | `dsp/rt/rt_cov.h` |
-| [`rt_detect_trigger.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/dsp/rt/rt_detect_trigger.h) | `dsp/rt/rt_detect_trigger.h` |
-| [`rt_filter.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/dsp/rt/rt_filter.h) | `dsp/rt/rt_filter.h` |
-| [`rt_hpi.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/dsp/rt/rt_hpi.h) | `dsp/rt/rt_hpi.h` |
-| [`rt_inv_op.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/dsp/rt/rt_inv_op.h) | `dsp/rt/rt_inv_op.h` |
-| [`rt_noise.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/dsp/rt/rt_noise.h) | `dsp/rt/rt_noise.h` |
-| [`rt_raw_display.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/dsp/rt/rt_raw_display.h) | `dsp/rt/rt_raw_display.h` |
 | [`simulate.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/dsp/simulate.h) | `dsp/simulate.h` |
-| [`spectrogram.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/dsp/spectrogram.h) | `dsp/spectrogram.h` |
 | [`sphara.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/dsp/sphara.h) | `dsp/sphara.h` |
-| [`sss.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/dsp/sss.h) | `dsp/sss.h` |
-| [`stim_artifact.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/dsp/stim_artifact.h) | `dsp/stim_artifact.h` |
+| [`bad_channels_maxwell.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/dsp/sss/bad_channels_maxwell.h) | `dsp/sss/bad_channels_maxwell.h` |
+| [`fine_calibration.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/dsp/sss/fine_calibration.h) | `dsp/sss/fine_calibration.h` |
+| [`maxwell_filter.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/dsp/sss/maxwell_filter.h) | `dsp/sss/maxwell_filter.h` |
+| [`movement_compensation.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/dsp/sss/movement_compensation.h) | `dsp/sss/movement_compensation.h` |
 | [`surface_laplacian.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/dsp/surface_laplacian.h) | `dsp/surface_laplacian.h` |
-| [`welch_psd.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/dsp/welch_psd.h) | `dsp/welch_psd.h` |
+| [`average_tfr.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/dsp/tfr/average_tfr.h) | `dsp/tfr/average_tfr.h` |
+| [`cross_spectral_density.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/dsp/tfr/cross_spectral_density.h) | `dsp/tfr/cross_spectral_density.h` |
+| [`dpss.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/dsp/tfr/dpss.h) | `dsp/tfr/dpss.h` |
+| [`spectrogram.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/dsp/tfr/spectrogram.h) | `dsp/tfr/spectrogram.h` |
+| [`spectrum.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/dsp/tfr/spectrum.h) | `dsp/tfr/spectrum.h` |
+| [`trigger_edge.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/dsp/trigger_edge.h) | `dsp/trigger_edge.h` |
 | [`xdawn.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/dsp/xdawn.h) | `dsp/xdawn.h` |
+
+### Engine Library (`engine/`)
+
+| File | Path |
+|------|------|
+| [`engine.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/engine/engine.h) | `engine/engine.h` |
+| [`engine_global.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/engine/engine_global.h) | `engine/engine_global.h` |
+| [`graph_executor.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/engine/graph_executor.h) | `engine/graph_executor.h` |
+| [`connectivity_stream.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/engine/nodes/connectivity_stream.h) | `engine/nodes/connectivity_stream.h` |
+| [`covariance_stream.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/engine/nodes/covariance_stream.h) | `engine/nodes/covariance_stream.h` |
+| [`display_correction.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/engine/nodes/display_correction.h) | `engine/nodes/display_correction.h` |
+| [`evoked_stream.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/engine/nodes/evoked_stream.h) | `engine/nodes/evoked_stream.h` |
+| [`head_position_stream.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/engine/nodes/head_position_stream.h) | `engine/nodes/head_position_stream.h` |
+| [`noise_psd_stream.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/engine/nodes/noise_psd_stream.h) | `engine/nodes/noise_psd_stream.h` |
+| [`raw_display_buffer.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/engine/nodes/raw_display_buffer.h) | `engine/nodes/raw_display_buffer.h` |
+| [`source_estimate_stream.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/engine/nodes/source_estimate_stream.h) | `engine/nodes/source_estimate_stream.h` |
+| [`operation_registry.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/engine/operation_registry.h) | `engine/operation_registry.h` |
+| [`operation_schema.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/engine/operation_schema.h) | `engine/operation_schema.h` |
+| [`registry_loader.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/engine/registry_loader.h) | `engine/registry_loader.h` |
 
 ### FreeSurfer Library (`fs/`)
 
@@ -432,30 +438,26 @@ All 596 documented header and source files in the MNE-CPP library tree, grouped 
 | [`spoc.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/ml/decoding/spoc.h) | `ml/decoding/spoc.h` |
 | [`ssd.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/ml/decoding/ssd.h) | `ml/decoding/ssd.h` |
 | [`inference_model.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/ml/inference_model.h) | `ml/inference_model.h` |
+| [`inference_tensor.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/ml/inference_tensor.h) | `ml/inference_tensor.h` |
 | [`ml_global.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/ml/ml_global.h) | `ml/ml_global.h` |
 | [`ml_types.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/ml/ml_types.h) | `ml/ml_types.h` |
 | [`model_trainer.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/ml/model_trainer.h) | `ml/model_trainer.h` |
-| [`tensor.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/ml/tensor.h) | `ml/tensor.h` |
 
 ### MNA Library (`mna/`)
 
 | File | Path |
 |------|------|
 | [`mna_codec.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/mna/mna_codec.h) | `mna/mna_codec.h` |
+| [`mna_file.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/mna/mna_file.h) | `mna/mna_file.h` |
 | [`mna_file_ref.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/mna/mna_file_ref.h) | `mna/mna_file_ref.h` |
 | [`mna_global.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/mna/mna_global.h) | `mna/mna_global.h` |
 | [`mna_graph.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/mna/mna_graph.h) | `mna/mna_graph.h` |
-| [`mna_graph_executor.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/mna/mna_graph_executor.h) | `mna/mna_graph_executor.h` |
-| [`mna_io.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/mna/mna_io.h) | `mna/mna_io.h` |
 | [`mna_node.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/mna/mna_node.h) | `mna/mna_node.h` |
-| [`mna_op_registry.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/mna/mna_op_registry.h) | `mna/mna_op_registry.h` |
-| [`mna_op_schema.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/mna/mna_op_schema.h) | `mna/mna_op_schema.h` |
 | [`mna_param_binding.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/mna/mna_param_binding.h) | `mna/mna_param_binding.h` |
 | [`mna_param_tree.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/mna/mna_param_tree.h) | `mna/mna_param_tree.h` |
 | [`mna_port.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/mna/mna_port.h) | `mna/mna_port.h` |
 | [`mna_project.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/mna/mna_project.h) | `mna/mna_project.h` |
 | [`mna_recording.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/mna/mna_recording.h) | `mna/mna_recording.h` |
-| [`mna_registry_loader.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/mna/mna_registry_loader.h) | `mna/mna_registry_loader.h` |
 | [`mna_script.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/mna/mna_script.h) | `mna/mna_script.h` |
 | [`mna_session.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/mna/mna_session.h) | `mna/mna_session.h` |
 | [`mna_subject.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/mna/mna_subject.h) | `mna/mna_subject.h` |

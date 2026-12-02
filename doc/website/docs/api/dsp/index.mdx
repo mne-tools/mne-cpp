@@ -8,7 +8,7 @@ sidebar_position: 0
 # DSP Library
 
 **Namespace:** `mne` &nbsp;·&nbsp; **Source:** `src/libs/mne/dsp`
-The DSP library provides digital signal processing algorithms for MEG/EEG data, covering both offline batch processing and real-time streaming scenarios. All classes reside in the `mne_dsp` namespace and depend only on Qt and Eigen.
+The DSP library provides the signal processing algorithms of MNE-CPP for MEG/EEG data, as MNE-Python's `mne.filter`, `mne.time_frequency` and `mne.preprocessing`. All classes are in the namespace `mne` and use the standard library and Eigen only. The main algorithms are at the root of `<mne/dsp/...>`; their parts are in the subfolders `filter/`, `artifacts/`, `ica/`, `tfr/` and `sss/`. An algorithm that is fitted holds its result, as `mne.preprocessing.ICA` does: `ICA`, `Xdawn`, `SurfaceLaplacian`, `DPSS`; results that are data are MNE-Python's data classes `Spectrum`, `AverageTFR` and `CrossSpectralDensity`. The computations on live data (`EvokedStream`, `CovarianceStream`, ...) are nodes of [`mne_engine`](/docs/api/engine/).
 
 <Connections topic="spectral-analysis" context="manual" />
 
@@ -16,86 +16,84 @@ The DSP library provides digital signal processing algorithms for MEG/EEG data, 
 
 The tables below list every algorithm implemented in MNE-CPP's DSP library, with references to the corresponding MNE-Python and MNE-C (v2.7) implementations where applicable.
 
-### Filtering
+### Filtering (`dsp/filter`)
 
 | Class | Description | MNE-Python | MNE-C |
 |---|---|---|---|
 | `FilterKernel` | FIR filter kernel design (Parks-McClellan or cosine window) | `mne.filter.create_filter` | `mne_process_raw --filtersize` |
-| `FirFilter` | Discoverable FIR filter engine — lowpass, highpass, bandpass, bandstop | `mne.filter.filter_data` | `mne_process_raw --highpass/--lowpass` |
-| `IirFilter` | Butterworth IIR filter via second-order sections (biquads) | `mne.filter.construct_iir_filter` | — |
+| `FIRFilter` | Discoverable FIR filter engine — lowpass, highpass, bandpass, bandstop | `mne.filter.filter_data` | `mne_process_raw --highpass/--lowpass` |
+| `IIRFilter` | Butterworth IIR filter via second-order sections (`IIRBiquad`) | `mne.filter.construct_iir_filter` | — |
+| `IIRStreamFilter` | The same second-order sections block by block, bit-identical to the whole recording | — | — |
 | `CosineFilter` | Frequency-domain cosine filter response | `mne.filter.design_mne_c_filter` | `libmne` cosine filter |
 | `ParksMcClellan` | Parks-McClellan equiripple FIR design (Remez exchange) | `scipy.signal.remez` (via `create_filter`) | — |
-| `FilterIO` | Read/write filter coefficients to text files | — | — |
+| `FilterKernelFile` | Read/write filter coefficients to text files | — | — |
+| `OverlapAddFilter` | FIR filtering via FFT overlap-add convolution, also block by block | `mne.io.Raw.filter` | `mne_process_raw` |
 | `Resample` | Polyphase anti-aliased rational resampling | `mne.filter.resample` | — |
+| `filterChpi()` | Removes the cHPI coil frequencies and line noise | `mne.chpi.filter_chpi` | — |
 
-### Time-Frequency Analysis
+### Time-Frequency Analysis (`dsp/tfr`)
 
 | Class | Description | MNE-Python | MNE-C |
 |---|---|---|---|
-| `WelchPsd` | Welch's averaged-periodogram PSD estimator | `mne.time_frequency.psd_array_welch` | — |
+| `Spectrum` | Power spectral density by Welch's method or multitapers | `mne.time_frequency.Spectrum` (`psd_array_welch`, `psd_array_multitaper`) | — |
+| `AverageTFR` | Time-frequency power by Morlet wavelets or multitapers, channels x frequencies x times | `mne.time_frequency.AverageTFR` (`tfr_array_morlet`, `tfr_array_multitaper`) | — |
+| `CrossSpectralDensity` | Cross-spectral density by multitapers, Fourier segments or Morlet wavelets | `mne.time_frequency.CrossSpectralDensity` (`csd_multitaper`, `csd_fourier`, `csd_morlet`) | — |
+| `DPSS` | Slepian tapers and their concentrations | `mne.time_frequency.dpss_windows` | — |
 | `Spectrogram` | Short-time Fourier transform spectrogram | `mne.time_frequency.stft` | — |
-| `MorletTfr` | Complex Morlet wavelet time-frequency representation | `mne.time_frequency.tfr_array_morlet` | — |
 
-### Spatial Filtering & Decomposition
+### Spatial Filtering & Decomposition (`dsp/ica`, `dsp/sss`)
 
 | Class | Description | MNE-Python | MNE-C |
 |---|---|---|---|
-| `ICA` | Independent Component Analysis (FastICA, deflationary, logcosh) | `mne.preprocessing.ICA` (FastICA, Infomax, Picard) | — |
+| `ICA` | Independent Component Analysis, fitted by FastICA, `ExtendedInfomax` or `PicardICA` | `mne.preprocessing.ICA` (FastICA, Infomax, Picard) | — |
 | `Xdawn` | xDAWN spatial filter for event-related response enhancement | `mne.preprocessing.Xdawn` | — |
-| `SSS` | Signal Space Separation (SSS) and temporal SSS (tSSS) | `mne.preprocessing.maxwell_filter` | — |
+| `MaxwellFilter` | Signal Space Separation (SSS) and temporal SSS (tSSS) | `mne.preprocessing.maxwell_filter` | — |
+| `MovementCompensation` | SSS with the head positions of a recording (`HeadPosition`) | `mne.preprocessing.maxwell_filter(head_pos=)` | — |
+| `FineCalibration` | Reads and applies a fine-calibration file | `mne.preprocessing.read_fine_calibration` | — |
+| `SurfaceLaplacian` | Current source density by spherical splines | `mne.preprocessing.compute_current_source_density` | — |
 | `makeSpharaProjector()` | SPHARA (Surface Partial Harmonic Analysis) spatial projector | — | — |
 
-### Artifact & Bad-Channel Detection
+### Artifact & Bad-Channel Detection (`dsp/artifacts`, `dsp/sss`)
 
 | Class | Description | MNE-Python | MNE-C |
 |---|---|---|---|
-| `BadChannelDetect` | Automated bad channel detection (flat, variance, correlation) | `mne.preprocessing.find_bad_channels_maxwell` | — |
-| `ArtifactDetect` | ECG R-peak and EOG blink/saccade event detection | `mne.preprocessing.find_ecg_events`, `find_eog_events` | — |
+| `BadChannelDetector` | Automated bad channel detection (flat, variance, correlation) | — | — |
+| `BadChannelsMaxwell` | Bad MEG channels from SSS reconstruction residuals | `mne.preprocessing.find_bad_channels_maxwell` | — |
+| `findBadChannelsLof()` | Bad channels by the local outlier factor | `mne.preprocessing.find_bad_channels_lof` | — |
+| `ArtifactDetector` | ECG R-peak and EOG blink/saccade event detection (`ECGEventParams`, `EOGEventParams`) and their SSP projectors | `mne.preprocessing.find_ecg_events`, `find_eog_events`, `compute_proj_ecg` | — |
+| `EOGRegression` | EOG artifact removal by linear regression | `mne.preprocessing.EOGRegression` | — |
+| `annotateMusclZscore()`, `annotateAmplitude()` | Annotations of muscle activity and of flat or saturated segments | `mne.preprocessing.annotate_muscle_zscore`, `annotate_amplitude` | — |
+| `computeBridgedElectrodes()` | Pairs of bridged EEG electrodes | `mne.preprocessing.compute_bridged_electrodes` | — |
+| `fixStimArtifact()` | Removes the stimulation artifact around events | `mne.preprocessing.fix_stim_artifact` | — |
 
-### Epoch & Event Processing
-
-| Class | Description | MNE-Python | MNE-C |
-|---|---|---|---|
-| `EpochExtractor` | Segment continuous data into fixed-length event-locked epochs | `mne.Epochs` | `mne_process_raw` (averaging mode) |
-| `detectTriggerFlanksMax()` | Detect trigger flanks using max-coefficient method | `mne.find_events` | `mne_process_raw --trigger` |
-| `detectTriggerFlanksGrad()` | Detect trigger flanks using gradient method | `mne.find_events` | `mne_process_raw --trigger` |
-
-### Real-Time Processing
-
-These classes are designed for streaming data and run in background threads:
+### Events
 
 | Class | Description | MNE-Python | MNE-C |
 |---|---|---|---|
-| `FilterOverlapAdd` | Real-time FIR filtering via FFT overlap-add convolution | `mne.io.Raw.filter` (batch) | `mne_process_raw` |
-| `RtAveraging` | Streaming moving average of the newest epochs per event code | `mne.Evoked` (offline) | `mne_process_raw --ave` |
-| `RtCov` | Streaming noise covariance that forgets old samples with a half-life | `mne.compute_raw_covariance` | `mne_process_raw --cov` |
-| `RtInvOp` | Streaming MNE / dSPM / sLORETA that follows each new noise covariance | `mne.minimum_norm.apply_inverse_raw` | `mne_inverse_operator` |
-| `RtHpi` | Head position from the HPI coils, fitted over a sliding window from the last good position | `mne.chpi.compute_head_pos` | — |
-| `RtNoise` | Real-time noise PSD estimation | `mne.time_frequency.psd_array_welch` | — |
-| `RtConnectivity` | Connectivity networks over a sliding window of trials, one trial's spectra per update | `mne_connectivity` (offline) | — |
+| `TriggerEdge` | A trigger edge found on a stimulus channel, also block by block | `mne.find_events` | `mne_process_raw --trigger` |
+| `detect_trigger_flanks_max()` | Detect trigger edges using the max-coefficient method | `mne.find_events` | `mne_process_raw --trigger` |
+| `detect_trigger_flanks_grad()` | Detect trigger edges using the gradient method | `mne.find_events` | `mne_process_raw --trigger` |
+
+Cutting continuous data into epochs is `Epochs::extractEpochs()` in `mne_core`.
 
 ## Usage Example
 
 ```cpp
-#include <mne/dsp/firfilter.h>
-#include <mne/dsp/welch_psd.h>
-#include <mne/dsp/ica.h>
+#include <mne/dsp/filter/fir_filter.h>
+#include <mne/dsp/tfr/spectrum.h>
+#include <mne/dsp/ica/ica.h>
 
 using namespace mne;
 
 // Design and apply a 1–40 Hz band-pass FIR filter
-FirFilter filter;
-Eigen::MatrixXd filtered = filter.apply(data, sFreq, 1.0, 40.0,
-                                         FirFilter::BPF, "hamming");
+const Eigen::MatrixXd filtered = FIRFilter::filterData(data, sFreq, 1.0, 40.0);
 
-// Compute Welch PSD
-auto [psd, freqs] = WelchPsd::compute(filtered, sFreq,
-                                       /*nfft=*/1024, /*noverlap=*/512);
+// Welch PSD with 1024-sample segments
+const Spectrum psd = Spectrum::welch(filtered, sFreq, /*iNfft=*/1024);
 
-// Run ICA decomposition
-ICA ica;
-ica.fit(filtered, /*nComponents=*/20);
-Eigen::MatrixXd cleaned = ica.apply(filtered, /*exclude=*/{0, 3});
+// Fit FastICA, then remove components 0 and 3
+const ICA ica = ICA::run(filtered, /*nComponents=*/20);
+const Eigen::MatrixXd cleaned = ica.excludeComponents(filtered, {0, 3});
 ```
 
 ## Doxygen Reference
@@ -106,5 +104,6 @@ For method signatures, inheritance diagrams, and source-level documentation see 
 
 - [Library API Overview](/docs/api) — All MNE-CPP libraries
 - [Connectivity Library](/docs/api/connectivity/) — Functional connectivity metrics
+- [Engine Library](/docs/api/engine/) — Stream nodes on live data and the execution of MNA graphs
 - [Visualization: Qt Backend](/docs/api/viz-qt/) — 3D visualization
 - [MNE-Python API](https://mne.tools/stable/python_reference.html) — Full Python API reference for comparison

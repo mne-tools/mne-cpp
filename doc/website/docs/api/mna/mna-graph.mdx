@@ -25,15 +25,15 @@ MnaNode source;
 source.id = "source";
 source.op_type = "ex_constant";
 source.attributes["value"] = 3.0;
-source.outputs.push_back(port("out", MnaPortDir::Output)); // name, data kind, direction
+source.outputs.push_back(port("out", MnaPortDirection::Output)); // name, data kind, direction
 graph.add_node(source);
 
 for (const char* id : {"scale", "shift"}) {
     MnaNode node;
     node.id = id;
     node.op_type = "ex_affine";
-    node.inputs.push_back(port("in", MnaPortDir::Input));
-    node.outputs.push_back(port("out", MnaPortDir::Output));
+    node.inputs.push_back(port("in", MnaPortDirection::Input));
+    node.outputs.push_back(port("out", MnaPortDirection::Output));
     graph.add_node(std::move(node));
 }
 graph.node("scale").attributes["gain"] = 2.0;
@@ -170,11 +170,13 @@ Connects an output port of one node to an input port of another by setting the s
 
 ### validate()
 
-Checks acyclicity, port connections, data-kind compatibility, op schema compliance and required attributes.
+Checks the structure of the graph: every source node exists, there is no cycle and the data kinds of the two ends of every edge agree.
+
+The operation schemas of the nodes are checked by `GraphExecutor::validate()` in mne_engine.
 
 **Returns:**
 
-- *StringList* — The problems found; empty if the graph is valid.
+- *StringList* — The problems found; empty if the structure is valid.
 
 ---
 
@@ -282,7 +284,7 @@ MnaNode source;
 source.id = "source";
 source.op_type = "ex_constant";
 source.attributes["value"] = 3.0;
-source.outputs.push_back(port("out", MnaPortDir::Output)); // name, data kind, direction
+source.outputs.push_back(port("out", MnaPortDirection::Output)); // name, data kind, direction
 graph.add_node(source);
 ````
 

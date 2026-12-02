@@ -7,7 +7,7 @@ sidebar_position: 77
 
 # Spectrogram
 
-**Namespace:** `mne` &nbsp;·&nbsp; **Library:** DSP Library &nbsp;·&nbsp; **Source:** [`dsp/spectrogram.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/dsp/spectrogram.h)
+**Namespace:** `mne` &nbsp;·&nbsp; **Library:** DSP Library &nbsp;·&nbsp; **Source:** [`dsp/tfr/spectrogram.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/dsp/tfr/spectrogram.h)
 
 `#include <mne/dsp/spectrogram.h>`
 
@@ -65,7 +65,7 @@ TFplot tfplot(dataSpectrum, raw.info.sfreq, 0, 100, ColorMaps::Jet, times(0, 0))
 
 Spectral and filtering tools of the dsp library on signals with known content.
 
-````cpp title="src/examples/ex_dsp_spectral/main.cpp, line 170"
+````cpp title="src/examples/ex_dsp_spectral/main.cpp, line 169"
 const MatrixXd spectrogram = Spectrogram::make_spectrogram(signal.transpose(), 64); // frequency bins x samples
 ok &= expect(spectrogram.cols() == n && spectrogram.rows() > 0 && spectrogram.allFinite(),
              std::format("spectrogram is {} x {} and finite", spectrogram.rows(), spectrogram.cols()));

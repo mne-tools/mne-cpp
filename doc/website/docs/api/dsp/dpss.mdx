@@ -1,26 +1,26 @@
 ---
 id: dpss
-title: "mne::Dpss"
-sidebar_label: Dpss
+title: "mne::DPSS"
+sidebar_label: DPSS
 sidebar_position: 72
 ---
 
-# Dpss
+# DPSS
 
-**Namespace:** `mne` &nbsp;·&nbsp; **Library:** DSP Library &nbsp;·&nbsp; **Source:** [`dsp/dpss.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/dsp/dpss.h)
+**Namespace:** `mne` &nbsp;·&nbsp; **Library:** DSP Library &nbsp;·&nbsp; **Source:** [`dsp/tfr/dpss.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/dsp/tfr/dpss.h)
 
 `#include <mne/dsp/dpss.h>`
 
 ```cpp
-class mne::Dpss
+class mne::DPSS
 ```
 
-Discrete Prolate Spheroidal Sequences (Slepian tapers).
+Discrete Prolate Spheroidal Sequences (Slepian tapers), as mne.time_frequency.dpss_windows: computed by `compute()` and then holding the tapers and their concentration ratios.
 
-Computes DPSS tapers via the tridiagonal eigenvalue formulation. These tapers are used by the multitaper spectral estimator to achieve optimal spectral concentration within a given half-bandwidth.
+Computes [`DPSS`](/docs/api/dsp/dpss) tapers via the tridiagonal eigenvalue formulation. These tapers are used by the multitaper spectral estimator to achieve optimal spectral concentration within a given half-bandwidth.
 
 ```cpp title="src/examples/ex_dsp_spectral/main.cpp"
-const DpssResult dpss = Dpss::compute(64, 2.5, 4); // N = 64 samples, NW = 2.5, 4 tapers
+const DPSS dpss = DPSS::compute(64, 2.5, 4); // N = 64 samples, NW = 2.5, 4 tapers
 ```
 
 ---
@@ -29,7 +29,7 @@ const DpssResult dpss = Dpss::compute(64, 2.5, 4); // N = 64 samples, NW = 2.5, 
 
 ### compute(nSamples, halfBandwidth, nTapers, sym, lowBias)
 
-Compute DPSS tapers for a given window length and half-bandwidth.
+Compute [`DPSS`](/docs/api/dsp/dpss) tapers for a given window length and half-bandwidth.
 
 **Parameters:**
 
@@ -50,7 +50,7 @@ Compute DPSS tapers for a given window length and half-bandwidth.
 
 **Returns:**
 
-- *[DpssResult](/docs/api/dsp/dpss-result)* — [`DpssResult`](/docs/api/dsp/dpss-result) with matTapers (nTapers × N) and vecEigenvalues.
+- *[DPSS](/docs/api/dsp/dpss)* — The [`DPSS`](/docs/api/dsp/dpss) with matTapers (nTapers × N) and vecEigenvalues.
 
 ---
 
@@ -66,8 +66,8 @@ Compute DPSS tapers for a given window length and half-bandwidth.
 
 Spectral and filtering tools of the dsp library on signals with known content.
 
-````cpp title="src/examples/ex_dsp_spectral/main.cpp, line 133"
-const DpssResult dpss = Dpss::compute(64, 2.5, 4); // N = 64 samples, NW = 2.5, 4 tapers
+````cpp title="src/examples/ex_dsp_spectral/main.cpp, line 132"
+const DPSS dpss = DPSS::compute(64, 2.5, 4); // N = 64 samples, NW = 2.5, 4 tapers
 // scipy.signal.windows.dpss(64, 2.5, 4, return_ratios=True)
 const double dpssErr = maxError(dpss.vecEigenvalues, {0.9999972774351693, 0.9998465484588153, 0.9962668597877571, 0.9524259615013084});
 ok &= expect(dpss.matTapers.rows() == 4 && dpssErr < 1e-8, std::format("DPSS concentration ratios = scipy (max error {:g})", dpssErr));

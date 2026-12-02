@@ -1,13 +1,13 @@
 ---
 id: eog-regression
-title: "mne::EogRegression"
-sidebar_label: EogRegression
+title: "mne::EOGRegression"
+sidebar_label: EOGRegression
 sidebar_position: 10
 ---
 
-# EogRegression
+# EOGRegression
 
-**Namespace:** `mne` &nbsp;·&nbsp; **Library:** DSP Library &nbsp;·&nbsp; **Source:** [`dsp/eog_regression.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/dsp/eog_regression.h)
+**Namespace:** `mne` &nbsp;·&nbsp; **Library:** DSP Library &nbsp;·&nbsp; **Source:** [`dsp/artifacts/eog_regression.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/dsp/artifacts/eog_regression.h)
 
 :::info[Python equivalent]
 `mne.preprocessing.EOGRegression` in MNE-Python.
@@ -16,7 +16,7 @@ sidebar_position: 10
 `#include <mne/dsp/eog_regression.h>`
 
 ```cpp
-class mne::EogRegression
+class mne::EOGRegression
 ```
 
 Remove EOG artifacts via linear regression.
@@ -25,7 +25,7 @@ As mne.preprocessing.EOGRegression: fits data_ch = beta * EOG + residual on time
 
 ```cpp title="src/examples/ex_dsp_artifacts/main.cpp"
 MatrixXd cleaned = data;
-EogRegression regression;
+EOGRegression regression;
 regression.fit(cleaned, info); // EOG channels are found by kind
 regression.apply(cleaned, info);
 ```
@@ -34,9 +34,9 @@ regression.apply(cleaned, info);
 
 ## Public Methods
 
-### EogRegression()
+### EOGRegression()
 
-Constructs a default [`EogRegression`](/docs/api/dsp/eog-regression) object.
+Constructs a default [`EOGRegression`](/docs/api/dsp/eog-regression) object.
 
 ---
 
@@ -128,7 +128,7 @@ Artifact detection and repair with the dsp library on a recording with planted d
 
 ````cpp title="src/examples/ex_dsp_artifacts/main.cpp, line 288"
 MatrixXd cleaned = data;
-EogRegression regression;
+EOGRegression regression;
 regression.fit(cleaned, info); // EOG channels are found by kind
 regression.apply(cleaned, info);
 // Deflection around the second blink peak against the channel mean; averaging 21 samples keeps the noise small

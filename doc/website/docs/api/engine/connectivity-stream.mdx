@@ -1,0 +1,130 @@
+---
+id: connectivity-stream
+title: "mne::ConnectivityStream"
+sidebar_label: ConnectivityStream
+sidebar_position: 32
+---
+
+# ConnectivityStream
+
+**Namespace:** `mne` &nbsp;·&nbsp; **Library:** Engine Library &nbsp;·&nbsp; **Source:** [`engine/nodes/connectivity_stream.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/engine/nodes/connectivity_stream.h)
+
+`#include <mne/engine/connectivity_stream.h>`
+
+<Connections topics={["real-time"]} context="api" current="ConnectivityStream" />
+
+```cpp
+class mne::ConnectivityStream
+```
+
+Connectivity networks of the newest trials of a stream, updated trial by trial.
+
+The networks equal those `mne::compute_connectivity` computes from the trials in the window.
+
+```cpp title="src/examples/ex_dsp_rt/main.cpp"
+ConnectivityStream rtConnectivity(settings, 5); // networks of the five newest trials
+std::vector<ConnectivityNetwork> networks;
+for (const MatrixXd& trial : trials) {
+    networks = rtConnectivity.update(trial); // spectra of this trial only; the oldest one drops out
+}
+```
+
+---
+
+## Public Methods
+
+### ConnectivityStream(settings, trials)
+
+**Parameters:**
+
+- **settings** : *[ConnectivityData](/docs/api/connectivity/connectivity-data)*
+  Methods, sampling rate, FFT size, window type, frequency bins and node positions; trials it already holds start the window.
+
+- **trials** : *int*
+  Number of newest trials the networks are estimated from; 0 keeps every trial.
+
+---
+
+### update(trial)
+
+Adds a trial, drops the oldest ones beyond the window, and estimates the networks.
+
+A trial of another size than those in the window starts the window over.
+
+**Parameters:**
+
+- **trial** : *const Eigen::MatrixXd &*
+  Channels by samples.
+
+**Returns:**
+
+- *std::vector&lt; [ConnectivityNetwork](/docs/api/connectivity/connectivity-network) &gt;* — One network per method of the settings.
+
+---
+
+### networks()
+
+**Returns:**
+
+- *std::vector&lt; [ConnectivityNetwork](/docs/api/connectivity/connectivity-network) &gt;* — The networks of the trials in the window, e.g. after the methods changed; none for an empty window.
+
+---
+
+### set_trial_count(trials)
+
+**Parameters:**
+
+- **trials** : *int*
+  Number of newest trials the networks are estimated from; 0 keeps every trial.
+
+---
+
+### settings()
+
+**Returns:**
+
+- *[ConnectivityData](/docs/api/connectivity/connectivity-data) &* — The settings with the trials of the window, to change the methods, frequency bins or window type; the kept spectra stay valid for a change of methods.
+
+---
+
+### reset()
+
+Forgets every trial.
+
+---
+
+## Example
+
+- Start here: [ex_dsp_rt](../../examples/engine/ex_dsp_rt.mdx) — Engine stream nodes: averaging, covariance, noise spectrum, connectivity, HPI fitting and inverse operators.
+- Full source: [`src/examples/ex_dsp_rt/main.cpp`](https://github.com/mne-tools/mne-cpp/tree/staging/src/examples/ex_dsp_rt/main.cpp)
+- Build target: `ex_dsp_rt` (runs under CTest)
+- Data: [mne-cpp-test-data](https://github.com/mne-tools/mne-cpp-test-data)
+
+## Used in examples
+
+### [ex_dsp_rt](../../examples/engine/ex_dsp_rt.mdx)
+
+Engine stream nodes: averaging, covariance, noise spectrum, connectivity, HPI fitting and inverse operators.
+
+````cpp title="src/examples/ex_dsp_rt/main.cpp, line 231"
+ConnectivityStream rtConnectivity(settings, 5); // networks of the five newest trials
+std::vector<ConnectivityNetwork> networks;
+for (const MatrixXd& trial : trials) {
+    networks = rtConnectivity.update(trial); // spectra of this trial only; the oldest one drops out
+}
+ConnectivityData newest = settings;
+newest.append(std::span(trials).last(5));
+const MatrixXd offline = compute_connectivity(newest).front().connectivity_matrix();
+const MatrixXd online = networks.front().connectivity_matrix();
+ok &= expect(online.isApprox(offline),
+             std::format("ConnectivityStream equals compute_connectivity of the newest trials (coherence {:.3f})", online(0, 1)));
+````
+
+## Authors of this file
+
+- Lorenz Esch &lt;lorenz.esch@tu-ilmenau.de&gt;
+- Matti Hamalainen &lt;msh@nmr.mgh.harvard.edu&gt;
+- Christoph Dinh &lt;christoph.dinh@mne-cpp.org&gt;
+- Juan GPC &lt;jgarciaprieto@mgh.harvard.edu&gt;
+- Andreas Griesshammer &lt;ag@fieldlineinc.com&gt;
+- Gabriel Motta &lt;gabrielbenmotta@gmail.com&gt;

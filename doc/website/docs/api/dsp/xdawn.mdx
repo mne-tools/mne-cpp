@@ -19,44 +19,18 @@ sidebar_position: 25
 class mne::Xdawn
 ```
 
-Event-related response enhancement with xDAWN spatial filtering.
+Event-related response enhancement with xDAWN spatial filtering, as mne.preprocessing.Xdawn: fitted by `fit()`, then holding the filters, patterns and covariances, and applied with `apply()`, `denoise()` and `denoiseEpochs()`.
 
 ```cpp title="src/examples/ex_dsp_preprocessing/main.cpp"
-const XdawnResult xdawn = Xdawn::fit(epochs, 1, 1); // enhance the response to event code 1
-const MatrixXd component = Xdawn::apply(epochs[0].data, xdawn);
+const Xdawn xdawn = Xdawn::fit(epochs, 1, 1); // enhance the response to event code 1
+const MatrixXd component = xdawn.apply(epochs[0].data);
 ```
 
 ---
 
-## Static Methods
+## Public Methods
 
-### fit(epochs, iTargetEvent, nComponents, dReg)
-
-Fit xDAWN spatial filters for a target event code.
-
-Uses non-rejected epochs only. The target signal covariance is estimated from the average of epochs whose `EpochData::event` equals `iTargetEvent`. The noise covariance is estimated from residuals around the class-wise average for each event type.
-
-**Parameters:**
-
-- **epochs** : *const std::vector&lt; [EpochData](/docs/api/core/epoch-data) &gt; &*
-  Input epochs.
-
-- **iTargetEvent** : *int*
-  Event code whose ERP/ERF should be enhanced.
-
-- **nComponents** : *int*
-  Number of xDAWN components to retain.
-
-- **dReg** : *double*
-  Relative diagonal regularisation added to the noise covariance.
-
-**Returns:**
-
-- *[XdawnResult](/docs/api/dsp/xdawn-result)* — [`XdawnResult`](/docs/api/dsp/xdawn-result) containing filters, patterns, and covariances.
-
----
-
-### apply(matEpoch, result)
+### apply(matEpoch)
 
 Project one epoch into xDAWN component space.
 
@@ -65,16 +39,13 @@ Project one epoch into xDAWN component space.
 - **matEpoch** : *const Eigen::MatrixXd &*
   Epoch data (n_channels x n_samples).
 
-- **result** : *const [XdawnResult](/docs/api/dsp/xdawn-result) &*
-  Result from `fit()`.
-
 **Returns:**
 
 - *Eigen::MatrixXd* — Component activations (n_components x n_samples).
 
 ---
 
-### denoise(matEpoch, result, nComponents)
+### denoise(matEpoch, nComponents)
 
 Reconstruct one epoch from the first `nComponents` xDAWN components.
 
@@ -85,9 +56,6 @@ If `nComponents` &lt;= 0 or exceeds the fitted dimensionality, all fitted compon
 - **matEpoch** : *const Eigen::MatrixXd &*
   Epoch data (n_channels x n_samples).
 
-- **result** : *const [XdawnResult](/docs/api/dsp/xdawn-result) &*
-  Result from `fit()`.
-
 - **nComponents** : *int*
   Number of leading xDAWN components to keep.
 
@@ -97,7 +65,7 @@ If `nComponents` &lt;= 0 or exceeds the fitted dimensionality, all fitted compon
 
 ---
 
-### denoiseEpochs(epochs, result, nComponents)
+### denoiseEpochs(epochs, nComponents)
 
 Apply `denoise()` to all epochs in the vector, preserving metadata.
 
@@ -106,15 +74,40 @@ Apply `denoise()` to all epochs in the vector, preserving metadata.
 - **epochs** : *std::vector&lt; [EpochData](/docs/api/core/epoch-data) &gt;*
   Input epochs.
 
-- **result** : *const [XdawnResult](/docs/api/dsp/xdawn-result) &*
-  Result from `fit()`.
-
 - **nComponents** : *int*
   Number of leading xDAWN components to keep.
 
 **Returns:**
 
 - *std::vector&lt; [EpochData](/docs/api/core/epoch-data) &gt;* — Copy of the input epochs with denoised epoch matrices.
+
+---
+
+## Static Methods
+
+### fit(epochs, targetEvent, nComponents, dReg)
+
+Fit xDAWN spatial filters for a target event code.
+
+Uses non-rejected epochs only. The target signal covariance is estimated from the average of epochs whose `EpochData::event` equals `targetEvent`. The noise covariance is estimated from residuals around the class-wise average for each event type.
+
+**Parameters:**
+
+- **epochs** : *const std::vector&lt; [EpochData](/docs/api/core/epoch-data) &gt; &*
+  Input epochs.
+
+- **targetEvent** : *int*
+  Event code whose ERP/ERF should be enhanced.
+
+- **nComponents** : *int*
+  Number of xDAWN components to retain.
+
+- **dReg** : *double*
+  Relative diagonal regularisation added to the noise covariance.
+
+**Returns:**
+
+- *[Xdawn](/docs/api/dsp/xdawn)* — The fitted [`Xdawn`](/docs/api/dsp/xdawn) with filters, patterns, and covariances.
 
 ---
 
@@ -130,9 +123,9 @@ Apply `denoise()` to all epochs in the vector, preserving metadata.
 
 Preprocessing tools of the dsp library on synthetic data with a known ground truth.
 
-````cpp title="src/examples/ex_dsp_preprocessing/main.cpp, line 236"
-const XdawnResult xdawn = Xdawn::fit(epochs, 1, 1); // enhance the response to event code 1
-const MatrixXd component = Xdawn::apply(epochs[0].data, xdawn);
+````cpp title="src/examples/ex_dsp_preprocessing/main.cpp, line 231"
+const Xdawn xdawn = Xdawn::fit(epochs, 1, 1); // enhance the response to event code 1
+const MatrixXd component = xdawn.apply(epochs[0].data);
 const VectorXd pattern = xdawn.matPatterns.col(0) / xdawn.matPatterns.col(0).cwiseAbs().maxCoeff();
 ok &= expect(xdawn.bValid && component.rows() == 1 && std::fabs(std::fabs(pattern(1) / pattern(0)) - 0.5) < 0.1 && std::fabs(pattern(2)) < 0.15,
              std::format("xDAWN pattern ratio ch1/ch0 {:g} (0.5), ch2 {:g} (0)", pattern(1) / pattern(0), pattern(2)));

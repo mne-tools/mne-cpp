@@ -17,7 +17,7 @@ class mne::InvCovMatrix
 
 [`Covariance`](/docs/api/core/covariance) matrix storage.
 
-Stores a noise or source covariance matrix in dense (packed lower-triangle), diagonal, or sparse form together with its eigendecomposition and associated metadata (projection operator, [`SSS`](/docs/api/dsp/sss) info, channel classification, bad channels).
+Stores a noise or source covariance matrix in dense (packed lower-triangle), diagonal, or sparse form together with its eigendecomposition and associated metadata (projection operator, SSS info, channel classification, bad channels).
 
 ```cpp title="src/examples/ex_mne_api/main.cpp"
 // Whiten one time point of the evoked response with the projected noise covariance
@@ -84,7 +84,7 @@ Destructor.
 
 ### dup()
 
-Create a deep copy of this covariance matrix including data, channel classes, bad channel list, projection, and [`SSS`](/docs/api/dsp/sss) info.
+Create a deep copy of this covariance matrix including data, channel classes, bad channel list, projection, and SSS info.
 
 **Returns:**
 

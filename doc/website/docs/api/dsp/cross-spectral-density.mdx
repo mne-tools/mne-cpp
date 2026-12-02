@@ -1,0 +1,141 @@
+---
+id: cross-spectral-density
+title: "mne::CrossSpectralDensity"
+sidebar_label: CrossSpectralDensity
+sidebar_position: 71
+---
+
+# CrossSpectralDensity
+
+**Namespace:** `mne` &nbsp;·&nbsp; **Library:** DSP Library &nbsp;·&nbsp; **Source:** [`dsp/tfr/cross_spectral_density.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/dsp/tfr/cross_spectral_density.h)
+
+`#include <mne/dsp/cross_spectral_density.h>`
+
+```cpp
+class mne::CrossSpectralDensity
+```
+
+Cross-spectral density between channels, as mne.time_frequency.CrossSpectralDensity: estimated by `multitaper()` ([`DPSS`](/docs/api/dsp/dpss) tapers, csd_multitaper), `fourier()` (Welch-style segments, csd_fourier) or `morlet()` (Morlet wavelets, csd_morlet), and then holding one CSD matrix per frequency and their mean.
+
+```cpp title="src/examples/ex_dsp_spectral/main.cpp"
+MatrixXd twoChannels(2, n);
+twoChannels.row(0) = signal;
+for (int t = 0; t < n; ++t) {
+    twoChannels(1, t) = std::cos(2.0 * kPi * 20.0 * t / kSFreq); // 20 Hz, 90 degrees ahead of channel 0
+}
+const CrossSpectralDensity csd = CrossSpectralDensity::multitaper(twoChannels, kSFreq, 18.0, 22.0, 2.0);
+const std::complex<double> cross = csd.matCsd(0, 1);
+```
+
+---
+
+## Static Methods
+
+### multitaper(matData, sfreq, fmin, fmax, halfBandwidth, nTapers)
+
+Compute CSD using multitaper ([`DPSS`](/docs/api/dsp/dpss)) spectral estimation.
+
+**Parameters:**
+
+- **matData** : *const Eigen::MatrixXd &*
+  Data matrix (n_channels × n_samples).
+
+- **sfreq** : *double*
+  Sampling frequency in Hz.
+
+- **fmin** : *double*
+  Minimum frequency of interest in Hz (default 0).
+
+- **fmax** : *double*
+  Maximum frequency in Hz; -1 → Nyquist (default -1).
+
+- **halfBandwidth** : *double*
+  Half-bandwidth parameter (NW) for [`DPSS`](/docs/api/dsp/dpss) tapers (default 4).
+
+- **nTapers** : *int*
+  Number of tapers; -1 → as MNE-Python: those of the first floor(2*halfBandwidth) with concentration &gt; 0.9 (default -1).
+
+**Returns:**
+
+- *[CrossSpectralDensity](/docs/api/dsp/cross-spectral-density)* — The [`CrossSpectralDensity`](/docs/api/dsp/cross-spectral-density) with per-frequency and mean CSD matrices.
+
+---
+
+### fourier(matData, sfreq, fmin, fmax, nFft, overlap)
+
+Compute CSD using Welch-style Fourier segmented estimation.
+
+Each segment is treated like an epoch of mne.time_frequency.csd_array_fourier (demeaned, Hann window, same scaling); DC is never returned.
+
+**Parameters:**
+
+- **matData** : *const Eigen::MatrixXd &*
+  Data matrix (n_channels × n_samples).
+
+- **sfreq** : *double*
+  Sampling frequency in Hz.
+
+- **fmin** : *double*
+  Minimum frequency of interest in Hz (default 0).
+
+- **fmax** : *double*
+  Maximum frequency in Hz; -1 → Nyquist (default -1).
+
+- **nFft** : *int*
+  FFT / segment length in samples (default 256).
+
+- **overlap** : *double*
+  Fractional overlap between adjacent segments, in [0, 1) (default 0.5).
+
+**Returns:**
+
+- *[CrossSpectralDensity](/docs/api/dsp/cross-spectral-density)* — The [`CrossSpectralDensity`](/docs/api/dsp/cross-spectral-density) with per-frequency and mean CSD matrices.
+
+---
+
+### morlet(matData, sfreq, frequencies, nCycles)
+
+Compute CSD using Morlet wavelet convolution, scaled like mne.time_frequency.csd_array_morlet.
+
+**Parameters:**
+
+- **matData** : *const Eigen::MatrixXd &*
+  Data matrix (n_channels × n_samples).
+
+- **sfreq** : *double*
+  Sampling frequency in Hz.
+
+- **frequencies** : *const Eigen::RowVectorXd &*
+  Target frequencies in Hz.
+
+- **nCycles** : *int*
+  Number of cycles in the Morlet wavelet (default 7).
+
+**Returns:**
+
+- *[CrossSpectralDensity](/docs/api/dsp/cross-spectral-density)* — The [`CrossSpectralDensity`](/docs/api/dsp/cross-spectral-density) with one CSD matrix per target frequency.
+
+---
+
+## Example
+
+- Start here: [ex_dsp_spectral](../../examples/dsp/ex_dsp_spectral.mdx) — Spectral and filtering tools of the dsp library on signals with known content.
+- Full source: [`src/examples/ex_dsp_spectral/main.cpp`](https://github.com/mne-tools/mne-cpp/tree/staging/src/examples/ex_dsp_spectral/main.cpp)
+- Build target: `ex_dsp_spectral` (runs under CTest)
+
+## Used in examples
+
+### [ex_dsp_spectral](../../examples/dsp/ex_dsp_spectral.mdx)
+
+Spectral and filtering tools of the dsp library on signals with known content.
+
+````cpp title="src/examples/ex_dsp_spectral/main.cpp, line 180"
+const CrossSpectralDensity csd = CrossSpectralDensity::multitaper(twoChannels, kSFreq, 18.0, 22.0, 2.0);
+const std::complex<double> cross = csd.matCsd(0, 1);
+ok &= expect(csd.matCsd.rows() == 2 && std::fabs(std::fabs(std::arg(cross)) - kPi / 2.0) < 0.1,
+             std::format("CSD phase between sine and cosine at 20 Hz: {:g} rad (pi/2)", std::arg(cross)));
+````
+
+## Authors of this file
+
+- Christoph Dinh &lt;christoph.dinh@mne-cpp.org&gt;

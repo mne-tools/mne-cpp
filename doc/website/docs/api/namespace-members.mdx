@@ -7,7 +7,7 @@ sidebar_position: 6
 
 # Namespace Members
 
-Index of 431 namespace-level symbols (functions, typedefs, enums, variables) across all public namespaces.
+Index of 433 namespace-level symbols (functions, typedefs, enums, variables) across all public namespaces.
 
 - **Accuracy** `[enum]` in [mne](/docs/api/core/)
 - **acq_build_date_time** `[fn]` in [mne](/docs/api/core/)
@@ -123,6 +123,7 @@ Index of 431 namespace-level symbols (functions, typedefs, enums, variables) acr
 - **discard3DPointOutliers** `[fn]` in [mne](/docs/api/core/) — Discard outliers compared to a given 3D surface.
 - **EdgeDirection** `[enum]` in [mne](/docs/api/core/) — Selects which incident edges of a node count.
 - **EdgeSet** `[enum]` in [mne](/docs/api/core/) — Selects all edges or only those passing the threshold.
+- **electrode_positions** `[fn]` in [mne](/docs/api/core/) — The positions of the EEG electrodes of a montage, as the "ch_pos" of mne.channels.DigMontage.get_positions().
 - **encode** `[fn]` in [mne](/docs/api/core/) — Encodes `in` into the reserved space of `view` (an output stream, or an input ring written by a backend that receives physical values).
 - **encode** `[fn]` in [mne](/docs/api/core/) — Encodes `in` into the reserved space of `view` (an output stream, or an input ring written by a backend that receives physical values).
 - **encode** `[fn]` in [mne](/docs/api/core/) — Encodes `in` into the reserved space of `view` (an output stream, or an input ring written by a backend that receives physical values).    For real formats the imaginary part must be 0, otherwise the element counts as clipped.
@@ -164,11 +165,9 @@ Index of 431 namespace-level symbols (functions, typedefs, enums, variables) acr
 - **filterFile** `[fn]` in [mne](/docs/api/core/) — Creates a user designed filter kernel, filters data from an input file and writes the filtered data to a file.
 - **filterFile** `[fn]` in [mne](/docs/api/core/) — Filters data from an input file based on an existing filter kernel and writes the filtered data to a file.
 - **findBadChannelsLof** `[fn]` in [mne](/docs/api/core/) — Detect bad channels using Local Outlier Factor (LOF).
-- **findBadChannelsMaxwell** `[fn]` in [mne](/docs/api/core/) — Detect bad MEG channels using [`SSS`](/docs/api/dsp/sss) reconstruction residuals.
 - **fitMatchedPoints** `[fn]` in [mne](/docs/api/core/) — Corresponding point set registration using quaternions.
 - **fitUser** `[type]` in [mne](/docs/api/core/)
 - **fixStimArtifact** `[fn]` in [mne](/docs/api/core/) — Repair stimulus artifacts by interpolating or zeroing data around events.
-- **FlankDirection** `[enum]` in [mne](/docs/api/core/) — Which flanks the gradient detector finds.
 - **format_iso8601** `[fn]` in [mne](/docs/api/core/)
 - **format_number** `[fn]` in [mne](/docs/api/core/)
 - **from_base64** `[fn]` in [mne](/docs/api/core/)
@@ -221,6 +220,8 @@ Index of 431 namespace-level symbols (functions, typedefs, enums, variables) acr
 - **local_clock** `[fn]` in [mne](/docs/api/core/) — Seconds of the monotonic clock LSL timestamps refer to, as liblsl's lsl_local_clock().
 - **local_outlier_factor** `[fn]` in [mne](/docs/api/core/) — Local Outlier Factor of every sample, as scikit-learn's `LocalOutlierFactor` computes it.
 - **LSLChannelFormat** `[enum]` in [mne](/docs/api/core/) — Data format of a channel (mirroring the values used in the original LSL protocol).
+- **make_dig_montage** `[fn]` in [mne](/docs/api/core/) — Makes a montage of named EEG electrodes, as mne.channels.make_dig_montage(ch_pos=..., nasion=..., lpa=..., rpa=..., coord_frame="unknown") does.
+- **make_standard_montage** `[fn]` in [mne](/docs/api/core/) — Makes a standard EEG montage of MNE-Python's standard_1005 positions, as mne.channels.make_standard_montage does.
 - **makeSpharaProjector** `[fn]` in [mne](/docs/api/core/) — Constructs a SPHARA operator.
 - **map** `[fn]` in [mne](/docs/api/core/) — Maps part `i` of `view` as a channels x samples matrix of the native type, without copy.
 - **mapRangeExact** `[fn]` in [mne](/docs/api/core/) — The samples of `to` whose instants lie in the time span of samples [`first`, `end`) of `from`, e.g.
@@ -234,12 +235,11 @@ Index of 431 namespace-level symbols (functions, typedefs, enums, variables) acr
 - **MGH_TAG_MGH_XFORM** `[var]` in [mne](/docs/api/core/) — MGH Talairach transform tag (contains path to .xfm file).
 - **MGH_TAG_OLD_MGH_XFORM** `[var]` in [mne](/docs/api/core/) — Old MGH transform tag.
 - **MGH_TAG_OLD_SURF_GEOM** `[var]` in [mne](/docs/api/core/) — Old surface geometry tag.
-- **MnaAttrType** `[enum]` in [mne](/docs/api/core/) — Value type of an operation attribute, as named in op registries.
 - **MnaContainerFormat** `[enum]` in [mne](/docs/api/core/) — Supported container formats.
 - **MnaDataKind** `[enum]` in [mne](/docs/api/core/) — Describes the kind of data flowing through a graph port.
 - **MnaFileRole** `[enum]` in [mne](/docs/api/core/) — Describes the role a file plays within an MNA project.
 - **MnaNodeExecMode** `[enum]` in [mne](/docs/api/core/) — Execution mode for a graph node.
-- **MnaPortDir** `[enum]` in [mne](/docs/api/core/) — Direction of a port on a graph node.
+- **MnaPortDirection** `[enum]` in [mne](/docs/api/core/) — Direction of a port on a graph node.
 - **MnaValues** `[type]` in [mne](/docs/api/core/) — Run-time values flowing between graph nodes, keyed by port name (or "nodeId::portName" in an execution context).
 - **MNE_4DV_COMP1** `[var]` in [mne](/docs/api/core/) — 4D Neuroimaging 1st-order compensation.
 - **MNE_CH_SELECTION_FILE** `[var]` in [mne](/docs/api/core/) — Loaded from file.
@@ -273,13 +273,14 @@ Index of 431 namespace-level symbols (functions, typedefs, enums, variables) acr
 - **MRI_MGH_VERSION** `[var]` in [mne](/docs/api/core/) — Current MGH file format version.
 - **MRI_NO_FRAMES** `[var]` in [mne](/docs/api/core/) — Do not load data at all.
 - **MRI_SHORT** `[var]` in [mne](/docs/api/core/) — Signed 16-bit short.
-- **MRI_TENSOR** `[var]` in [mne](/docs/api/core/) — [`Tensor`](/docs/api/ml/tensor) (unused in practice).
+- **MRI_TENSOR** `[var]` in [mne](/docs/api/core/) — Tensor (unused in practice).
 - **MRI_UCHAR** `[var]` in [mne](/docs/api/core/) — Unsigned char (8-bit).
 - **names_from_json** `[fn]` in [mne](/docs/api/core/)
 - **names_to_json** `[fn]` in [mne](/docs/api/core/)
 - **NOT_TRANSPOSED** `[var]` in [mne](/docs/api/core/) — Defines NOT_TRANSPOSED.
 - **oas_covariance** `[fn]` in [mne](/docs/api/core/) — Oracle Approximating Shrinkage of Chen, Wiesel, Eldar & Hero (2010), with scikit-learn's correction of the coefficient, as scikit-learn's `OAS`(assume_centered=True) computes it.
 - **open_raw** `[fn]` in [mne](/docs/api/core/) — Opens a file with a reader and returns its raw data, read lazily through a [`RawReaderSource`](/docs/api/io/raw-reader-source).
+- **OperationAttributeType** `[enum]` in [mne](/docs/api/core/) — Value type of an operation attribute, as named in op registries.
 - **operator!=** `[fn]` in [mne](/docs/api/core/) — Compares two [`FiffTime`](/docs/api/io/fiff-time) instances for inequality.
 - **operator&lt;&lt;** `[fn]` in [mne](/docs/api/core/)
 - **operator&lt;&lt;** `[fn]` in [mne](/docs/api/core/)
@@ -399,7 +400,7 @@ Index of 431 namespace-level symbols (functions, typedefs, enums, variables) acr
 - **swap_long** `[fn]` in [mne](/docs/api/core/) — Swap a 64-bit long.
 - **swap_longp** `[fn]` in [mne](/docs/api/core/) — Swap a 64-bit long in place.
 - **swap_short** `[fn]` in [mne](/docs/api/core/) — Swap a 16-bit short.
-- **Tail** `[enum]` in [mne](/docs/api/core/) — `Tail` type for statistical tests.
+- **TestTail** `[enum]` in [mne](/docs/api/core/) — Tail type for statistical tests.
 - **tie_away_from_zero** `[fn]` in [mne](/docs/api/core/) — Moves a decimal tie to the neighbouring double away from zero.
 - **to_base64** `[fn]` in [mne](/docs/api/core/)
 - **to_big_endian** `[fn]` in [mne](/docs/api/core/)
@@ -416,6 +417,7 @@ Index of 431 namespace-level symbols (functions, typedefs, enums, variables) acr
 - **tokenIds** `[fn]` in [mne](/docs/api/core/) — Extract just the integer token IDs from a token sequence (discarding continuous values).
 - **tokenize** `[fn]` in [mne](/docs/api/core/) — Serialise an [`InvSourceEstimate`](/docs/api/inv/inv-source-estimate) into a flat token sequence.
 - **tokenValues** `[fn]` in [mne](/docs/api/core/) — Extract just the continuous values from a token sequence (discarding IDs).
+- **TriggerEdgeDirection** `[enum]` in [mne](/docs/api/core/) — Which flanks the gradient detector finds.
 - **trimmed** `[fn]` in [mne](/docs/api/core/)
 - **UtcTime** `[type]` in [mne](/docs/api/core/) — A UTC time point with millisecond resolution, e.g.
 - **utf8_from_path** `[fn]` in [mne](/docs/api/core/)
