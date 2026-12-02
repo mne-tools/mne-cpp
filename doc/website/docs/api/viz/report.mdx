@@ -1,33 +1,33 @@
 ---
-id: report-class
-title: "mne::Report"
+id: report
+title: "mne::viz::Report"
 sidebar_label: Report
-sidebar_position: 2
+sidebar_position: 212
 ---
 
 # Report
 
-**Namespace:** `mne` &nbsp;·&nbsp; **Library:** Report Library &nbsp;·&nbsp; **Source:** [`report/report.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/report/report.h)
+**Namespace:** `mne::viz` &nbsp;·&nbsp; **Library:** Visualization Library &nbsp;·&nbsp; **Source:** [`viz/report/report.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/viz/report/report.h)
 
 :::info[Python equivalent]
 `mne.Report` in MNE-Python.
 :::
 
-`#include <mne/report/report.h>`
+`#include <mne/viz/report.h>`
 
 ```cpp
-class mne::Report
+class mne::viz::Report
 ```
 
 Simple HTML report builder for MEG/EEG analysis results.
 
 ```cpp title="src/examples/ex_report/main.cpp"
-Report report("Auditory evoked responses, sub-01");
+viz::Report report("Auditory evoked responses, sub-01");
 report.add_key_value("Data", {{"Raw file", "sample_audvis_raw.fif"}, {"Channels", "306 MEG, 60 EEG"}});
 report.add_table("Inverse", {"Parameter", "Value"}, {{"Method", "dSPM"}, {"SNR", "3"}, {"Depth", "0.8"}});
 report.add_text("Notes", "Bad channels MEG 2443 and EEG 053 were excluded.");
 const viz::DisplayList evoked = evokedFigure();
-report.add_image("Evoked response", viz::to_svg(evoked), ImageFormat::Svg, "MEG 1332, 0 to 400 ms"); // or add_image_file("...", "plot.png")
+report.add_image("Evoked response", viz::to_svg(evoked), viz::ReportImageFormat::Svg, "MEG 1332, 0 to 400 ms"); // or add_image_file("...", "plot.png")
 report.add_code("Pipeline", "mne_process_raw --raw sample_audvis_raw.fif --lowpass 40");
 const std::string html = report.to_html();
 report.save(path); // one self-contained page: open it in any browser
@@ -44,7 +44,7 @@ Constructs an empty report.
 **Parameters:**
 
 - **title** : *std::string*
-  [`Report`](/docs/api/report/report-class) title, used for the HTML page title and the main heading.
+  [`Report`](/docs/api/viz/report) title, used for the HTML page title and the main heading.
 
 ---
 
@@ -119,7 +119,7 @@ Adds a figure, embedded in the page.
 - **data** : *std::string_view*
   Encoded image, e.g. the bytes of a PNG file or the text of an SVG document.
 
-- **format** : *ImageFormat*
+- **format** : *ReportImageFormat*
   Encoding of `data`.
 
 - **caption** : *std::string_view*
@@ -137,7 +137,7 @@ Adds a figure from a .png, .jpg, .jpeg or .svg file (case-insensitive extension)
   Section heading, also the image's alternative text.
 
 - **path** : *const std::filesystem::path &*
-  Image file.
+  [`Image`](/docs/api/viz/image) file.
 
 - **caption** : *std::string_view*
   Text shown below the figure; none if empty.
@@ -189,23 +189,23 @@ Writes `to_html` to a file.
 
 ## Example
 
-- Start here: [ex_report](../../examples/report/ex_report.mdx) — Report library: summarise an analysis run, figures included, as a self-contained HTML page.
+- Start here: [ex_report](../../examples/viz/ex_report.mdx) — Report: summarise an analysis run, figures included, as a self-contained HTML page.
 - Full source: [`src/examples/ex_report/main.cpp`](https://github.com/mne-tools/mne-cpp/tree/staging/src/examples/ex_report/main.cpp)
 - Build target: `ex_report` (runs under CTest)
 
 ## Used in examples
 
-### [ex_report](../../examples/report/ex_report.mdx)
+### [ex_report](../../examples/viz/ex_report.mdx)
 
-Report library: summarise an analysis run, figures included, as a self-contained HTML page.
+Report: summarise an analysis run, figures included, as a self-contained HTML page.
 
 ````cpp title="src/examples/ex_report/main.cpp, line 100"
-Report report("Auditory evoked responses, sub-01");
+viz::Report report("Auditory evoked responses, sub-01");
 report.add_key_value("Data", {{"Raw file", "sample_audvis_raw.fif"}, {"Channels", "306 MEG, 60 EEG"}});
 report.add_table("Inverse", {"Parameter", "Value"}, {{"Method", "dSPM"}, {"SNR", "3"}, {"Depth", "0.8"}});
 report.add_text("Notes", "Bad channels MEG 2443 and EEG 053 were excluded.");
 const viz::DisplayList evoked = evokedFigure();
-report.add_image("Evoked response", viz::to_svg(evoked), ImageFormat::Svg, "MEG 1332, 0 to 400 ms"); // or add_image_file("...", "plot.png")
+report.add_image("Evoked response", viz::to_svg(evoked), viz::ReportImageFormat::Svg, "MEG 1332, 0 to 400 ms"); // or add_image_file("...", "plot.png")
 report.add_code("Pipeline", "mne_process_raw --raw sample_audvis_raw.fif --lowpass 40");
 const std::string html = report.to_html();
 report.save(path); // one self-contained page: open it in any browser

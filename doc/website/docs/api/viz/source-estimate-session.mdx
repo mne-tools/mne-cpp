@@ -71,7 +71,7 @@ Start async STC file loading on a background thread.
   Path to right-hemisphere STC file.
 
 - **surfaces** : *const std::map&lt; std::string, std::shared_ptr&lt; [BrainSurface](/docs/api/viz/brain-surface) &gt; &gt; &*
-  [`FsSurface`](/docs/api/fs/fs-surface) map for finding lh/rh brain surfaces.
+  [`FreeSurferSurface`](/docs/api/fs/free-surfer-surface) map for finding lh/rh brain surfaces.
 
 - **activeSurfaceType** : *const std::string &*
   Active surface type name (e.g. "pial").
@@ -114,7 +114,7 @@ Set the current STC time-point and apply colours to matching surfaces.
   Time-point index.
 
 - **surfaces** : *const std::map&lt; std::string, std::shared_ptr&lt; [BrainSurface](/docs/api/viz/brain-surface) &gt; &gt; &*
-  [`FsSurface`](/docs/api/fs/fs-surface) map.
+  [`FreeSurferSurface`](/docs/api/fs/free-surfer-surface) map.
 
 - **singleView** : *const [SubView](/docs/api/viz/sub-view) &*
   Single-view state (for active surface type).
@@ -206,7 +206,7 @@ Feeds all STC time-points into the streaming queue and begins the interpolation 
 **Parameters:**
 
 - **surfaces** : *const std::map&lt; std::string, std::shared_ptr&lt; [BrainSurface](/docs/api/viz/brain-surface) &gt; &gt; &*
-  [`FsSurface`](/docs/api/fs/fs-surface) map (for colour application).
+  [`FreeSurferSurface`](/docs/api/fs/free-surfer-surface) map (for colour application).
 
 - **singleView** : *const [SubView](/docs/api/viz/sub-view) &*
   Single-view state.

@@ -113,7 +113,7 @@ Adds an Int field.
   Field key.
 
 - **label** : *const std::string &*
-  Label.
+  [`Label`](/docs/api/fs/label).
 
 - **value** : *int*
   Default value.
@@ -149,7 +149,7 @@ Adds a Double field.
   Field key.
 
 - **label** : *const std::string &*
-  Label.
+  [`Label`](/docs/api/fs/label).
 
 - **value** : *double*
   Default value.
@@ -188,7 +188,7 @@ Adds a Choice field.
   Field key.
 
 - **label** : *const std::string &*
-  Label.
+  [`Label`](/docs/api/fs/label).
 
 - **choices** : *std::vector&lt; [SettingChoice](/docs/api/viz/setting-choice) &gt;*
   Options.
@@ -215,7 +215,7 @@ Adds a Text field.
   Field key.
 
 - **label** : *const std::string &*
-  Label.
+  [`Label`](/docs/api/fs/label).
 
 - **value** : *const std::string &*
   Default text.
@@ -280,7 +280,7 @@ Adds a Custom field the host fills with its own widget.
   Field key.
 
 - **label** : *const std::string &*
-  Label in front of the widget; empty for none.
+  [`Label`](/docs/api/fs/label) in front of the widget; empty for none.
 
 - **group** : *const std::string &*
   Group title; empty for none.
@@ -303,7 +303,7 @@ a status line; it is not persisted.
   Field key.
 
 - **label** : *const std::string &*
-  Label in front of the text; empty for none.
+  [`Label`](/docs/api/fs/label) in front of the text; empty for none.
 
 - **text** : *const std::string &*
   Initial text.
@@ -327,7 +327,7 @@ Adds a Path field: a file chosen with a dialog or typed.
   Field key.
 
 - **label** : *const std::string &*
-  Label in front of the editor.
+  [`Label`](/docs/api/fs/label) in front of the editor.
 
 - **value** : *const std::string &*
   Initial path.
@@ -354,7 +354,7 @@ Adds a Directory field: a directory chosen with a dialog or typed.
   Field key.
 
 - **label** : *const std::string &*
-  Label in front of the editor.
+  [`Label`](/docs/api/fs/label) in front of the editor.
 
 - **value** : *const std::string &*
   Initial directory.
@@ -378,7 +378,7 @@ Adds a [`Color`](/docs/api/viz/color) field.
   Field key.
 
 - **label** : *const std::string &*
-  Label in front of the colour button.
+  [`Label`](/docs/api/fs/label) in front of the colour button.
 
 - **value** : *const std::string &*
   Initial colour, "#rrggbb" or "#rrggbbaa".

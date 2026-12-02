@@ -204,7 +204,7 @@ Compute the MEG/EEG forward solution of the sample subject from its BEM, source 
 
 ````cpp title="src/examples/ex_compute_forward/main.cpp, line 276"
     const FwdHemisphere* hemisphere = fwd.src.hemisphereAt(h);
-    const FsSurface surface("sample", h, "inflated", subjectsDir);
+    const FreeSurferSurface surface("sample", h, "inflated", subjectsDir);
     if (!hemisphere || surface.rr().rows() != hemisphere->np) {
         Log::warning("Cannot show the sensitivity: no inflated surface of 'sample' in {}", subjectsDir.string());
         return;

@@ -1,25 +1,25 @@
 ---
 id: udp-datagram
-title: "mne::UdpDatagram"
-sidebar_label: UdpDatagram
+title: "mne::UDPDatagram"
+sidebar_label: UDPDatagram
 sidebar_position: 5
 ---
 
-# UdpDatagram
+# UDPDatagram
 
 **Namespace:** `mne` &nbsp;·&nbsp; **Library:** Network Library &nbsp;·&nbsp; **Source:** [`network/udp_socket.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/network/udp_socket.h)
 
 `#include <mne/network/udp_socket.h>`
 
 ```cpp
-struct mne::UdpDatagram
+struct mne::UDPDatagram
 ```
 
-Size and sender of a datagram received with `UdpSocket::receive_from()`.
+Size and sender of a datagram received with `UDPSocket::receive_from()`.
 
 ```cpp title="src/examples/ex_network/main.cpp"
-auto service = UdpSocket::bind("127.0.0.1", 0);
-auto asking = UdpSocket::bind("127.0.0.1", 0);
+auto service = UDPSocket::bind("127.0.0.1", 0);
+auto asking = UDPSocket::bind("127.0.0.1", 0);
 std::string answer;
 if (service && asking && !asking->send_to(std::as_bytes(std::span(std::string_view("?"))), "127.0.0.1", service->port())) {
     std::array<std::byte, 64> query{};

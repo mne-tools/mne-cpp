@@ -1,28 +1,28 @@
 ---
 id: mri-slicer
-title: "mne::MriSlicer"
-sidebar_label: MriSlicer
+title: "mne::MRISlicer"
+sidebar_label: MRISlicer
 sidebar_position: 5
 ---
 
-# MriSlicer
+# MRISlicer
 
 **Namespace:** `mne` &nbsp;·&nbsp; **Library:** MRI Library &nbsp;·&nbsp; **Source:** [`mri/mri_slicer.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/mri/mri_slicer.h)
 
 `#include <mne/mri/mri_slicer.h>`
 
 ```cpp
-class mne::MriSlicer
+class mne::MRISlicer
 ```
 
-Orthogonal-plane resampler (axial / coronal / sagittal) from [`MriVolData`](/docs/api/mri/mri-vol-data) to [`MriSliceImage`](/docs/api/mri/mri-slice-image).
+Orthogonal-plane resampler (axial / coronal / sagittal) from [`MRIVolume`](/docs/api/mri/mri-volume) to [`MRISliceImage`](/docs/api/mri/mri-slice-image).
 
 Pure `static` methods  no instance state is owned. For a given orientation and slice index, samples the source volume at the matching row/column/depth plane, normalises voxel intensities into 8-bit grayscale via the volume's percentile-clipped window, and emits the result with the slice→RAS transform the viewer needs to draw rulers and crosshairs in millimetres.
 
 ```cpp title="src/examples/ex_mri/main.cpp"
 const Vector3f ras(0.001f, -0.0005f, -0.002f); // metres; voxel (2,3,1)
-const Vector3i voxel = MriSlicer::rasToVoxel(vox2ras, ras);
-const std::vector<MriSliceImage> planes = MriSlicer::extractOrthogonal(voxels, mgh.dims(), vox2ras, ras); // axial, coronal, sagittal
+const Vector3i voxel = MRISlicer::rasToVoxel(vox2ras, ras);
+const std::vector<MRISliceImage> planes = MRISlicer::extractOrthogonal(voxels, mgh.dims(), vox2ras, ras); // axial, coronal, sagittal
 ```
 
 ---
@@ -52,7 +52,7 @@ Extract a 2D slice from a 3D volume stored as a flat array.
 
 **Returns:**
 
-- *[MriSliceImage](/docs/api/mri/mri-slice-image)* — The extracted slice image.
+- *[MRISliceImage](/docs/api/mri/mri-slice-image)* — The extracted slice image.
 
 ---
 
@@ -138,7 +138,7 @@ Extract all three orthogonal slices at a given RAS point.
 
 **Returns:**
 
-- *std::vector&lt; [MriSliceImage](/docs/api/mri/mri-slice-image) &gt;* — Vector of three [`MriSliceImage`](/docs/api/mri/mri-slice-image) (axial, coronal, sagittal).
+- *std::vector&lt; [MRISliceImage](/docs/api/mri/mri-slice-image) &gt;* — Vector of three [`MRISliceImage`](/docs/api/mri/mri-slice-image) (axial, coronal, sagittal).
 
 ---
 
@@ -180,11 +180,11 @@ Convert voxel index to RAS coordinate.
 
 ### extractSlice(vol, orientation, sliceIndex)
 
-Extract a 2D slice from an [`MriVolData`](/docs/api/mri/mri-vol-data) volume.
+Extract a 2D slice from an [`MRIVolume`](/docs/api/mri/mri-volume) volume.
 
 **Parameters:**
 
-- **vol** : *const [MriVolData](/docs/api/mri/mri-vol-data) &*
+- **vol** : *const [MRIVolume](/docs/api/mri/mri-volume) &*
   Loaded MRI volume.
 
 - **orientation** : *SliceOrientation*
@@ -195,7 +195,7 @@ Extract a 2D slice from an [`MriVolData`](/docs/api/mri/mri-vol-data) volume.
 
 **Returns:**
 
-- *[MriSliceImage](/docs/api/mri/mri-slice-image)* — The extracted slice image.
+- *[MRISliceImage](/docs/api/mri/mri-slice-image)* — The extracted slice image.
 
 ---
 
@@ -205,7 +205,7 @@ Return the voxel axis used as the fixed slicing axis for an anatomical orientati
 
 **Parameters:**
 
-- **vol** : *const [MriVolData](/docs/api/mri/mri-vol-data) &*
+- **vol** : *const [MRIVolume](/docs/api/mri/mri-volume) &*
   Loaded MRI volume whose vox2ras-tkr transform defines the axes.
 
 - **orientation** : *SliceOrientation*
@@ -223,7 +223,7 @@ Return the volume dimension used by an anatomical slice orientation.
 
 **Parameters:**
 
-- **vol** : *const [MriVolData](/docs/api/mri/mri-vol-data) &*
+- **vol** : *const [MRIVolume](/docs/api/mri/mri-volume) &*
   Loaded MRI volume.
 
 - **orientation** : *SliceOrientation*
@@ -241,7 +241,7 @@ Return the slice index for an anatomical orientation from a voxel coordinate.
 
 **Parameters:**
 
-- **vol** : *const [MriVolData](/docs/api/mri/mri-vol-data) &*
+- **vol** : *const [MRIVolume](/docs/api/mri/mri-volume) &*
   Loaded MRI volume.
 
 - **orientation** : *SliceOrientation*
@@ -262,7 +262,7 @@ Extract all three orthogonal slices at a given RAS point.
 
 **Parameters:**
 
-- **vol** : *const [MriVolData](/docs/api/mri/mri-vol-data) &*
+- **vol** : *const [MRIVolume](/docs/api/mri/mri-volume) &*
   Loaded MRI volume.
 
 - **rasPoint** : *const Eigen::Vector3f &*
@@ -270,7 +270,7 @@ Extract all three orthogonal slices at a given RAS point.
 
 **Returns:**
 
-- *std::vector&lt; [MriSliceImage](/docs/api/mri/mri-slice-image) &gt;* — Vector of three [`MriSliceImage`](/docs/api/mri/mri-slice-image) (axial, coronal, sagittal).
+- *std::vector&lt; [MRISliceImage](/docs/api/mri/mri-slice-image) &gt;* — Vector of three [`MRISliceImage`](/docs/api/mri/mri-slice-image) (axial, coronal, sagittal).
 
 ---
 
@@ -280,7 +280,7 @@ Convert RAS coordinate to voxel index using a volume's transform.
 
 **Parameters:**
 
-- **vol** : *const [MriVolData](/docs/api/mri/mri-vol-data) &*
+- **vol** : *const [MRIVolume](/docs/api/mri/mri-volume) &*
   Loaded MRI volume.
 
 - **rasPoint** : *const Eigen::Vector3f &*
@@ -298,7 +298,7 @@ Convert voxel index to RAS coordinate using a volume's transform.
 
 **Parameters:**
 
-- **vol** : *const [MriVolData](/docs/api/mri/mri-vol-data) &*
+- **vol** : *const [MRIVolume](/docs/api/mri/mri-volume) &*
   Loaded MRI volume.
 
 - **voxel** : *const Eigen::Vector3i &*
@@ -323,11 +323,11 @@ Convert voxel index to RAS coordinate using a volume's transform.
 MRI library: MGH/MGZ and NIfTI volumes, voxel/RAS transforms, slicing and COR sets.
 
 ````cpp title="src/examples/ex_mri/main.cpp, line 110"
-const std::vector<MriSliceImage> planes = MriSlicer::extractOrthogonal(voxels, dims, vox2ras, ras);
+const std::vector<MRISliceImage> planes = MRISlicer::extractOrthogonal(voxels, dims, vox2ras, ras);
 if (planes.size() != 3) {
     return;
 }
-const Vector3i cursorVoxel = MriSlicer::rasToVoxel(vox2ras, ras);
+const Vector3i cursorVoxel = MRISlicer::rasToVoxel(vox2ras, ras);
 // Horizontal and vertical RAS axis per plane: axial R/A, coronal R/S, sagittal A/S
 constexpr std::array<std::array<int, 2>, 3> axes{{{0, 1}, {0, 2}, {1, 2}}};
 constexpr std::array<const char*, 3> titles{"axial", "coronal", "sagittal"};

@@ -1,32 +1,32 @@
 ---
-id: mri-mgh-io
-title: "mne::MriMghIO"
-sidebar_label: MriMghIO
+id: mgh-reader
+title: "mne::MGHReader"
+sidebar_label: MGHReader
 sidebar_position: 3
 ---
 
-# MriMghIO
+# MGHReader
 
-**Namespace:** `mne` &nbsp;·&nbsp; **Library:** MRI Library &nbsp;·&nbsp; **Source:** [`mri/mri_mgh_io.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/mri/mri_mgh_io.h)
+**Namespace:** `mne` &nbsp;·&nbsp; **Library:** MRI Library &nbsp;·&nbsp; **Source:** [`mri/mgh_reader.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/mri/mgh_reader.h)
 
-`#include <mne/mri/mri_mgh_io.h>`
+`#include <mne/mri/mgh_reader.h>`
 
 ```cpp
-class mne::MriMghIO
+class mne::MGHReader
 ```
 
 Stateless decoder for FreeSurfer MGH and MGZ volume containers.
 
-Parses the 284-byte big-endian header, decodes the column-major voxel buffer for every supported MRI type (uchar, int, float, short) and reads the optional tag footer (scan parameters, `talairach.xfm` path) into an [`MriVolData`](/docs/api/mri/mri-vol-data). .mgz inputs are inflated in-memory through zlib's `MAX_WBITS+16` gunzip mode before parsing, so callers never need to know whether they are looking at the compressed or uncompressed variant.
+Parses the 284-byte big-endian header, decodes the column-major voxel buffer for every supported MRI type (uchar, int, float, short) and reads the optional tag footer (scan parameters, `talairach.xfm` path) into an [`MRIVolume`](/docs/api/mri/mri-volume). .mgz inputs are inflated in-memory through zlib's `MAX_WBITS+16` gunzip mode before parsing, so callers never need to know whether they are looking at the compressed or uncompressed variant.
 
 Format reference: [https://surfer.nmr.mgh.harvard.edu/fswiki/FsTutorial/MghFormat](https://surfer.nmr.mgh.harvard.edu/fswiki/FsTutorial/MghFormat)
 
 Ported from `make_mgh_cor_set()` in MNE C `mne_make_cor_set` by Matti Hamalainen.
 
 ```cpp title="src/examples/ex_mri/main.cpp"
-MriVolData mgh;
+MRIVolume mgh;
 std::vector<mne::Transform> extraTransforms; // e.g. Talairach, if the footer names one
-MriMghIO::read((dataDir + "/gradient.mgz").toStdString(), mgh, extraTransforms);
+MGHReader::read((dataDir + "/gradient.mgz").toStdString(), mgh, extraTransforms);
 const Matrix4f vox2ras = mgh.computeVox2Ras();            // scanner RAS, metres
 const std::vector<float> voxels = mgh.voxelDataAsFloat(); // x fastest
 ```
@@ -39,7 +39,7 @@ const std::vector<float> voxels = mgh.voxelDataAsFloat(); // x fastest
 
 Reads a FreeSurfer MGH or MGZ file.
 
-Parses the header geometry (dimensions, voxel sizes, direction cosines, center RAS), reads voxel data into per-slice [`MriSlice`](/docs/api/mri/mri-slice) structures, and extracts footer tags including the Talairach .xfm path.
+Parses the header geometry (dimensions, voxel sizes, direction cosines, center RAS), reads voxel data into per-slice [`MRISlice`](/docs/api/mri/mri-slice) structures, and extracts footer tags including the Talairach .xfm path.
 
 For .mgz files, automatic gzip decompression is performed via zlib.
 
@@ -48,8 +48,8 @@ For .mgz files, automatic gzip decompression is performed via zlib.
 - **mgzFile** : *const std::string &*
   Path to the .mgz or .mgh file.
 
-- **volData** : *[MriVolData](/docs/api/mri/mri-vol-data) &*
-  [`MriVolData`](/docs/api/mri/mri-vol-data) structure to populate.
+- **volData** : *[MRIVolume](/docs/api/mri/mri-volume) &*
+  [`MRIVolume`](/docs/api/mri/mri-volume) structure to populate.
 
 - **additionalTrans** : *std::vector&lt; [Transform](/docs/api/core/transform) &gt; &*
   Surface RAS -&gt; RAS and, if the footer names a talairach.xfm, the Talairach chain of [`TransformSet`](/docs/api/core/transform-set).
@@ -79,9 +79,9 @@ For .mgz files, automatic gzip decompression is performed via zlib.
 MRI library: MGH/MGZ and NIfTI volumes, voxel/RAS transforms, slicing and COR sets.
 
 ````cpp title="src/examples/ex_mri/main.cpp, line 234"
-MriVolData mgh;
+MRIVolume mgh;
 std::vector<mne::Transform> extraTransforms; // e.g. Talairach, if the footer names one
-MriMghIO::read((dataDir + "/gradient.mgz").toStdString(), mgh, extraTransforms);
+MGHReader::read((dataDir + "/gradient.mgz").toStdString(), mgh, extraTransforms);
 const Matrix4f vox2ras = mgh.computeVox2Ras();            // scanner RAS, metres
 const std::vector<float> voxels = mgh.voxelDataAsFloat(); // x fastest
 Matrix4f vox2rasMm = vox2ras;

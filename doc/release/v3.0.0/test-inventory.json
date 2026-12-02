@@ -32,6 +32,7 @@
         "failures": 0,
         "skipped": 0,
         "registered_not_executed": [
+          "test_atlas_lookup",
           "test_channels_channel_derivation",
           "test_connectivity_amplitude_envelope_correlation",
           "test_connectivity_network",
@@ -64,6 +65,8 @@
           "test_ml_model_trainer",
           "test_ml_spoc",
           "test_ml_ssd",
+          "test_mri_volume",
+          "test_nifti_reader",
           "test_stats_cluster_permutation_test",
           "test_stats_covariance_estimator"
         ],
@@ -127,6 +130,7 @@
           "test_fiff_evoked_python",
           "test_fiff_info",
           "test_fiff_proj_python",
+          "test_fs_atlas_lookup",
           "test_math_spectral",
           "test_ml_decoding_csp",
           "test_ml_decoding_spoc",
@@ -144,6 +148,8 @@
           "test_mne_raw_proj_comp",
           "test_mne_source_space_ops_python",
           "test_mne_source_space_python",
+          "test_mri_nifti_io",
+          "test_mri_vol_data",
           "test_stats_cluster",
           "test_stats_cov_estimators"
         ]
@@ -153,6 +159,7 @@
         "failures": 0,
         "skipped": 0,
         "registered_not_executed": [
+          "test_atlas_lookup",
           "test_channels_channel_derivation",
           "test_connectivity_amplitude_envelope_correlation",
           "test_connectivity_network",
@@ -185,6 +192,8 @@
           "test_ml_model_trainer",
           "test_ml_spoc",
           "test_ml_ssd",
+          "test_mri_volume",
+          "test_nifti_reader",
           "test_stats_cluster_permutation_test",
           "test_stats_covariance_estimator"
         ],
@@ -248,6 +257,7 @@
           "test_fiff_evoked_python",
           "test_fiff_info",
           "test_fiff_proj_python",
+          "test_fs_atlas_lookup",
           "test_math_spectral",
           "test_ml_decoding_csp",
           "test_ml_decoding_spoc",
@@ -265,6 +275,8 @@
           "test_mne_raw_proj_comp",
           "test_mne_source_space_ops_python",
           "test_mne_source_space_python",
+          "test_mri_nifti_io",
+          "test_mri_vol_data",
           "test_stats_cluster",
           "test_stats_cov_estimators"
         ]
@@ -274,6 +286,7 @@
         "failures": 0,
         "skipped": 0,
         "registered_not_executed": [
+          "test_atlas_lookup",
           "test_channels_channel_derivation",
           "test_connectivity_amplitude_envelope_correlation",
           "test_connectivity_network",
@@ -306,6 +319,8 @@
           "test_ml_model_trainer",
           "test_ml_spoc",
           "test_ml_ssd",
+          "test_mri_volume",
+          "test_nifti_reader",
           "test_stats_cluster_permutation_test",
           "test_stats_covariance_estimator"
         ],
@@ -369,6 +384,7 @@
           "test_fiff_evoked_python",
           "test_fiff_info",
           "test_fiff_proj_python",
+          "test_fs_atlas_lookup",
           "test_math_spectral",
           "test_ml_decoding_csp",
           "test_ml_decoding_spoc",
@@ -386,6 +402,8 @@
           "test_mne_raw_proj_comp",
           "test_mne_source_space_ops_python",
           "test_mne_source_space_python",
+          "test_mri_nifti_io",
+          "test_mri_vol_data",
           "test_stats_cluster",
           "test_stats_cov_estimators"
         ]
@@ -395,6 +413,7 @@
         "failures": 0,
         "skipped": 0,
         "registered_not_executed": [
+          "test_atlas_lookup",
           "test_channels_channel_derivation",
           "test_connectivity_amplitude_envelope_correlation",
           "test_connectivity_network",
@@ -427,6 +446,8 @@
           "test_ml_model_trainer",
           "test_ml_spoc",
           "test_ml_ssd",
+          "test_mri_volume",
+          "test_nifti_reader",
           "test_stats_cluster_permutation_test",
           "test_stats_covariance_estimator"
         ],
@@ -490,6 +511,7 @@
           "test_fiff_evoked_python",
           "test_fiff_info",
           "test_fiff_proj_python",
+          "test_fs_atlas_lookup",
           "test_math_spectral",
           "test_ml_decoding_csp",
           "test_ml_decoding_spoc",
@@ -507,6 +529,8 @@
           "test_mne_raw_proj_comp",
           "test_mne_source_space_ops_python",
           "test_mne_source_space_python",
+          "test_mri_nifti_io",
+          "test_mri_vol_data",
           "test_stats_cluster",
           "test_stats_cov_estimators"
         ]
@@ -516,6 +540,7 @@
         "failures": 0,
         "skipped": 0,
         "registered_not_executed": [
+          "test_atlas_lookup",
           "test_channels_channel_derivation",
           "test_connectivity_amplitude_envelope_correlation",
           "test_connectivity_network",
@@ -548,6 +573,8 @@
           "test_ml_model_trainer",
           "test_ml_spoc",
           "test_ml_ssd",
+          "test_mri_volume",
+          "test_nifti_reader",
           "test_stats_cluster_permutation_test",
           "test_stats_covariance_estimator"
         ],
@@ -611,6 +638,7 @@
           "test_fiff_evoked_python",
           "test_fiff_info",
           "test_fiff_proj_python",
+          "test_fs_atlas_lookup",
           "test_math_spectral",
           "test_ml_decoding_csp",
           "test_ml_decoding_spoc",
@@ -628,6 +656,8 @@
           "test_mne_raw_proj_comp",
           "test_mne_source_space_ops_python",
           "test_mne_source_space_python",
+          "test_mri_nifti_io",
+          "test_mri_vol_data",
           "test_stats_cluster",
           "test_stats_cov_estimators"
         ]
@@ -637,6 +667,7 @@
         "failures": 0,
         "skipped": 0,
         "registered_not_executed": [
+          "test_atlas_lookup",
           "test_channels_channel_derivation",
           "test_connectivity_amplitude_envelope_correlation",
           "test_connectivity_network",
@@ -669,6 +700,8 @@
           "test_ml_model_trainer",
           "test_ml_spoc",
           "test_ml_ssd",
+          "test_mri_volume",
+          "test_nifti_reader",
           "test_stats_cluster_permutation_test",
           "test_stats_covariance_estimator"
         ],
@@ -732,6 +765,7 @@
           "test_fiff_evoked_python",
           "test_fiff_info",
           "test_fiff_proj_python",
+          "test_fs_atlas_lookup",
           "test_math_spectral",
           "test_ml_decoding_csp",
           "test_ml_decoding_spoc",
@@ -749,6 +783,8 @@
           "test_mne_raw_proj_comp",
           "test_mne_source_space_ops_python",
           "test_mne_source_space_python",
+          "test_mri_nifti_io",
+          "test_mri_vol_data",
           "test_stats_cluster",
           "test_stats_cov_estimators"
         ]
@@ -1572,6 +1608,41 @@
       "registry_classes": []
     },
     {
+      "name": "test_atlas_lookup",
+      "cmake": "src/tests/test_atlas_lookup/CMakeLists.txt",
+      "registration": {
+        "state": "unconditional",
+        "via": "src/tests/CMakeLists.txt",
+        "conditions": [],
+        "early_return_guard": null,
+        "unregistered_reason": null
+      },
+      "add_test_names": [
+        "test_atlas_lookup"
+      ],
+      "labels": [
+        "integration"
+      ],
+      "timeout": 60,
+      "requirements": [
+        "sample-data",
+        "test-data"
+      ],
+      "gui": false,
+      "qskip_sites": 0,
+      "spawns_processes": false,
+      "ci_excluded_on": [],
+      "ci": {
+        "macos-26": "absent",
+        "macos-26-qt-min": "absent",
+        "ubuntu-24.04": "absent",
+        "ubuntu-24.04-qt-min": "absent",
+        "windows-2025-vs2026": "absent",
+        "windows-2025-vs2026-qt-min": "absent"
+      },
+      "registry_classes": []
+    },
+    {
       "name": "test_base_byte_stream",
       "cmake": "src/tests/test_base_byte_stream/CMakeLists.txt",
       "registration": {
@@ -2065,7 +2136,7 @@
       },
       "registry_classes": [
         "BIDSPath",
-        "BidsRawData",
+        "BIDSRawData",
         "BrainVisionReader",
         "EdfChannelInfo",
         "EdfReader"
@@ -5075,7 +5146,7 @@
         "windows-2025-vs2026-qt-min": "run"
       },
       "registry_classes": [
-        "FsSurface"
+        "FreeSurferSurface"
       ]
     },
     {
@@ -5113,44 +5184,9 @@
         "windows-2025-vs2026-qt-min": "run"
       },
       "registry_classes": [
-        "FsAnnotation",
-        "FsLabel"
+        "FreeSurferAnnotation",
+        "Label"
       ]
-    },
-    {
-      "name": "test_fs_atlas_lookup",
-      "cmake": "src/tests/test_fs_atlas_lookup/CMakeLists.txt",
-      "registration": {
-        "state": "unconditional",
-        "via": "src/tests/CMakeLists.txt",
-        "conditions": [],
-        "early_return_guard": null,
-        "unregistered_reason": null
-      },
-      "add_test_names": [
-        "test_fs_atlas_lookup"
-      ],
-      "labels": [
-        "integration"
-      ],
-      "timeout": 60,
-      "requirements": [
-        "sample-data",
-        "test-data"
-      ],
-      "gui": false,
-      "qskip_sites": 0,
-      "spawns_processes": false,
-      "ci_excluded_on": [],
-      "ci": {
-        "macos-26": "run",
-        "macos-26-qt-min": "run",
-        "ubuntu-24.04": "run",
-        "ubuntu-24.04-qt-min": "run",
-        "windows-2025-vs2026": "run",
-        "windows-2025-vs2026-qt-min": "run"
-      },
-      "registry_classes": []
     },
     {
       "name": "test_fs_io",
@@ -6838,7 +6874,7 @@
         "windows-2025-vs2026-qt-min": "run"
       },
       "registry_classes": [
-        "FsLabelUtils"
+        "LabelUtils"
       ]
     },
     {
@@ -6872,10 +6908,10 @@
         "windows-2025-vs2026-qt-min": "run"
       },
       "registry_classes": [
-        "channel_description",
-        "stream_info",
-        "stream_inlet",
-        "stream_outlet"
+        "LSLChannelDescription",
+        "LSLStreamInfo",
+        "LSLStreamInlet",
+        "LSLStreamOutlet"
       ]
     },
     {
@@ -8772,38 +8808,6 @@
       "registry_classes": []
     },
     {
-      "name": "test_mri_nifti_io",
-      "cmake": "src/tests/test_mri_nifti_io/CMakeLists.txt",
-      "registration": {
-        "state": "unconditional",
-        "via": "src/tests/CMakeLists.txt",
-        "conditions": [],
-        "early_return_guard": null,
-        "unregistered_reason": null
-      },
-      "add_test_names": [
-        "test_mri_nifti_io"
-      ],
-      "labels": [
-        "unit"
-      ],
-      "timeout": 60,
-      "requirements": [],
-      "gui": false,
-      "qskip_sites": 0,
-      "spawns_processes": false,
-      "ci_excluded_on": [],
-      "ci": {
-        "macos-26": "run",
-        "macos-26-qt-min": "run",
-        "ubuntu-24.04": "run",
-        "ubuntu-24.04-qt-min": "run",
-        "windows-2025-vs2026": "run",
-        "windows-2025-vs2026-qt-min": "run"
-      },
-      "registry_classes": []
-    },
-    {
       "name": "test_mri_slicer",
       "cmake": "src/tests/test_mri_slicer/CMakeLists.txt",
       "registration": {
@@ -8870,8 +8874,8 @@
       "registry_classes": []
     },
     {
-      "name": "test_mri_vol_data",
-      "cmake": "src/tests/test_mri_vol_data/CMakeLists.txt",
+      "name": "test_mri_volume",
+      "cmake": "src/tests/test_mri_volume/CMakeLists.txt",
       "registration": {
         "state": "unconditional",
         "via": "src/tests/CMakeLists.txt",
@@ -8880,7 +8884,7 @@
         "unregistered_reason": null
       },
       "add_test_names": [
-        "test_mri_vol_data"
+        "test_mri_volume"
       ],
       "labels": [
         "unit"
@@ -8892,12 +8896,12 @@
       "spawns_processes": false,
       "ci_excluded_on": [],
       "ci": {
-        "macos-26": "run",
-        "macos-26-qt-min": "run",
-        "ubuntu-24.04": "run",
-        "ubuntu-24.04-qt-min": "run",
-        "windows-2025-vs2026": "run",
-        "windows-2025-vs2026-qt-min": "run"
+        "macos-26": "absent",
+        "macos-26-qt-min": "absent",
+        "ubuntu-24.04": "absent",
+        "ubuntu-24.04-qt-min": "absent",
+        "windows-2025-vs2026": "absent",
+        "windows-2025-vs2026-qt-min": "absent"
       },
       "registry_classes": []
     },
@@ -8967,10 +8971,10 @@
       },
       "registry_classes": [
         "SerialPort",
-        "TcpServer",
-        "TcpSocket",
-        "UdpDatagram",
-        "UdpSocket"
+        "TCPServer",
+        "TCPSocket",
+        "UDPDatagram",
+        "UDPSocket"
       ]
     },
     {
@@ -9002,6 +9006,38 @@
         "ubuntu-24.04-qt-min": "run",
         "windows-2025-vs2026": "run",
         "windows-2025-vs2026-qt-min": "run"
+      },
+      "registry_classes": []
+    },
+    {
+      "name": "test_nifti_reader",
+      "cmake": "src/tests/test_nifti_reader/CMakeLists.txt",
+      "registration": {
+        "state": "unconditional",
+        "via": "src/tests/CMakeLists.txt",
+        "conditions": [],
+        "early_return_guard": null,
+        "unregistered_reason": null
+      },
+      "add_test_names": [
+        "test_nifti_reader"
+      ],
+      "labels": [
+        "unit"
+      ],
+      "timeout": 60,
+      "requirements": [],
+      "gui": false,
+      "qskip_sites": 0,
+      "spawns_processes": false,
+      "ci_excluded_on": [],
+      "ci": {
+        "macos-26": "absent",
+        "macos-26-qt-min": "absent",
+        "ubuntu-24.04": "absent",
+        "ubuntu-24.04-qt-min": "absent",
+        "windows-2025-vs2026": "absent",
+        "windows-2025-vs2026-qt-min": "absent"
       },
       "registry_classes": []
     },
@@ -9140,8 +9176,7 @@
       "registry_classes": [
         "PythonRunner",
         "PythonRunnerConfig",
-        "PythonRunnerResult",
-        "PythonTestHelper"
+        "PythonRunnerResult"
       ]
     },
     {

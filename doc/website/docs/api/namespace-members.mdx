@@ -7,7 +7,7 @@ sidebar_position: 6
 
 # Namespace Members
 
-Index of 434 namespace-level symbols (functions, typedefs, enums, variables) across all public namespaces.
+Index of 431 namespace-level symbols (functions, typedefs, enums, variables) across all public namespaces.
 
 - **Accuracy** `[enum]` in [mne](/docs/api/core/)
 - **acq_build_date_time** `[fn]` in [mne](/docs/api/core/)
@@ -51,7 +51,6 @@ Index of 434 namespace-level symbols (functions, typedefs, enums, variables) acr
 - **apply_forward** `[fn]` in [mne](/docs/api/core/) — Project a source estimate to the sensors, as `mne.apply_forward`.
 - **apply_inverse_epochs** `[fn]` in [mne](/docs/api/core/) — Apply inverse operator to each epoch in a list.
 - **apply_inverse_raw** `[fn]` in [mne](/docs/api/core/) — Apply inverse operator to raw data.
-- **base64_encode** `[fn]` in [mne](/docs/api/core/) — Encodes bytes as base64 (RFC 4648, with padding), as used in data URIs.
 - **BeamformerInversion** `[enum]` in [mne](/docs/api/core/) — Method for inverting the beamformer denominator matrix G^H Cm^\{-1\} G.
 - **BeamformerPickOri** `[enum]` in [mne](/docs/api/core/) — Orientation picking mode for beamformer filters.
 - **BeamformerWeightNorm** `[enum]` in [mne](/docs/api/core/) — Weight normalization strategy for beamformer spatial filters.
@@ -72,7 +71,7 @@ Index of 434 namespace-level symbols (functions, typedefs, enums, variables) acr
 - **BIDS_IEEG_EXTENSIONS** `[var]` in [mne](/docs/api/core/) — Supported raw data file extensions for iEEG in BIDS, lowercase with the leading dot.
 - **bids_lookup** `[fn]` in [mne](/docs/api/core/) — Looks a key up in one of the mapping tables above.
 - **BIDS_TYPE_TO_FIFF_KIND** `[var]` in [mne](/docs/api/core/) — FIFF channel kind of each BIDS channel type read from channels.tsv.
-- **BidsTsvRow** `[type]` in [mne](/docs/api/core/) — Represents a single row of a BIDS TSV file as a column-name → value map.
+- **BIDSTSVRow** `[type]` in [mne](/docs/api/core/) — Represents a single row of a BIDS TSV file as a column-name → value map.
 - **BIG_TIME** `[var]` in [mne](/docs/api/core/)
 - **BrainVisionBinaryFormat** `[enum]` in [mne](/docs/api/core/) — Binary format enumeration for BrainVision data files.
 - **BrainVisionOrientation** `[enum]` in [mne](/docs/api/core/) — Data orientation enumeration.
@@ -84,7 +83,6 @@ Index of 434 namespace-level symbols (functions, typedefs, enums, variables) acr
 - **bytesPerSample** `[fn]` in [mne](/docs/api/core/)
 - **CborByteArray** `[type]` in [mne](/docs/api/core/) — A CBOR byte string.
 - **channel_index** `[fn]` in [mne](/docs/api/core/)
-- **ChannelFormat** `[enum]` in [mne](/docs/api/core/) — Data format of a channel (mirroring the values used in the original LSL protocol).
 - **Compression** `[enum]` in [mne](/docs/api/core/) — How the bytes of a file are stored.
 - **compute_connectivity** `[fn]` in [mne](/docs/api/core/) — Computes every connectivity method the settings ask for, as mne_connectivity.spectral_connectivity_epochs does for its spectral methods.
 - **compute_source_band_power** `[fn]` in [mne](/docs/api/core/) — Compute band power for source estimate.
@@ -200,12 +198,10 @@ Index of 434 namespace-level symbols (functions, typedefs, enums, variables) acr
 - **HardwareAddress** `[type]` in [mne](/docs/api/core/) — A 48-bit hardware (MAC) address, most significant byte first.
 - **has_channel** `[fn]` in [mne](/docs/api/core/)
 - **host_name** `[fn]` in [mne](/docs/api/core/)
-- **html_escape** `[fn]` in [mne](/docs/api/core/) — Escapes the characters that are special in HTML text and attribute values: & &lt; &gt; " '.
 - **ICAComponentLabel** `[enum]` in [mne](/docs/api/core/) — Categorical label assigned to a single [`ICA`](/docs/api/dsp/ica) component.
 - **IEEGLeadType** `[enum]` in [mne](/docs/api/core/) — Kind of lead a contact sits on.
 - **IEEGSurfaceMapMode** `[enum]` in [mne](/docs/api/core/) — How the weights of contacts near one vertex combine; the modes of MNE-Python's stc_near_sensors.
 - **iequals** `[fn]` in [mne](/docs/api/core/)
-- **ImageFormat** `[enum]` in [mne](/docs/api/core/) — Encoding of an embedded figure.
 - **index_of** `[fn]` in [mne](/docs/api/core/)
 - **InvEstimateMethod** `[enum]` in [mne](/docs/api/core/) — Enumerates the inverse estimation method that produced a source estimate.
 - **InvOrientationType** `[enum]` in [mne](/docs/api/core/) — Enumerates the orientation constraint used during source estimation.
@@ -224,6 +220,7 @@ Index of 434 namespace-level symbols (functions, typedefs, enums, variables) acr
 - **list_serial_ports** `[fn]` in [mne](/docs/api/core/)
 - **local_clock** `[fn]` in [mne](/docs/api/core/) — Seconds of the monotonic clock LSL timestamps refer to, as liblsl's lsl_local_clock().
 - **local_outlier_factor** `[fn]` in [mne](/docs/api/core/) — Local Outlier Factor of every sample, as scikit-learn's `LocalOutlierFactor` computes it.
+- **LSLChannelFormat** `[enum]` in [mne](/docs/api/core/) — Data format of a channel (mirroring the values used in the original LSL protocol).
 - **makeSpharaProjector** `[fn]` in [mne](/docs/api/core/) — Constructs a SPHARA operator.
 - **map** `[fn]` in [mne](/docs/api/core/) — Maps part `i` of `view` as a channels x samples matrix of the native type, without copy.
 - **mapRangeExact** `[fn]` in [mne](/docs/api/core/) — The samples of `to` whose instants lie in the time span of samples [`first`, `end`) of `from`, e.g.
@@ -262,7 +259,7 @@ Index of 434 namespace-level symbols (functions, typedefs, enums, variables) acr
 - **MNE_DEFAULT_TRIGGER_CH** `[var]` in [mne](/docs/api/core/) — Default digital trigger channel name.
 - **MNE_ENV_TRIGGER_CH** `[var]` in [mne](/docs/api/core/) — Environment variable overriding the trigger channel name; a C string for getenv().
 - **MNE_SOURCE_SPACE_DISCRETE** `[var]` in [mne](/docs/api/core/) — Discrete point set.
-- **MNE_SOURCE_SPACE_SURFACE** `[var]` in [mne](/docs/api/core/) — FsSurface-based source space.
+- **MNE_SOURCE_SPACE_SURFACE** `[var]` in [mne](/docs/api/core/) — FreeSurferSurface-based source space.
 - **MNE_SOURCE_SPACE_UNKNOWN** `[var]` in [mne](/docs/api/core/) — Type not yet determined.
 - **MNE_SOURCE_SPACE_VOLUME** `[var]` in [mne](/docs/api/core/) — Volumetric (3-D grid) source space.
 - **ModelTask** `[enum]` in [mne](/docs/api/core/) — ML task categories.

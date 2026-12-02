@@ -165,7 +165,7 @@ Restrict the forward solution to selected parcellation labels and localize dipol
  * @return Whether the figures were written.
  */
 bool writeWindowFigures(const InvPwlRapMusic& rapMusic, const Eigen::MatrixXd& data, Eigen::Index window, float tmin, float tstep, const FwdSolution& fwd,
-                        FsSurfaceSet& surfaces, const std::string& what, bool markScanned = false)
+                        FreeSurferSurfaceSet& surfaces, const std::string& what, bool markScanned = false)
 {
     if (window <= 0 || data.cols() < window) {
         return false;
@@ -186,7 +186,7 @@ Localize dipole pairs in single trials of a raw recording with Powell RAP-MUSIC 
  * @return Whether the figures were written.
  */
 bool writeWindowFigures(const InvPwlRapMusic& rapMusic, const Eigen::MatrixXd& data, Eigen::Index window, float tmin, float tstep, const FwdSolution& fwd,
-                        FsSurfaceSet& surfaces, const std::string& what, bool markScanned = false)
+                        FreeSurferSurfaceSet& surfaces, const std::string& what, bool markScanned = false)
 {
     if (window <= 0 || data.cols() < window) {
         return false;

@@ -388,14 +388,14 @@ const apiSidebar: SidebarsConfig['apiSidebar'] = [
       collapsed: true,
       link: {type: 'doc', id: 'api/fs/index'},
       items: [
-        'api/fs/fs-surface',
-        'api/fs/fs-annotation',
-        'api/fs/fs-label',
-        'api/fs/fs-label-utils',
-        'api/fs/fs-annotation-set',
-        'api/fs/fs-atlas-lookup',
-        'api/fs/fs-colortable',
-        'api/fs/fs-surface-set'
+        'api/fs/free-surfer-surface',
+        'api/fs/free-surfer-annotation',
+        'api/fs/label',
+        'api/fs/label-utils',
+        'api/fs/free-surfer-annotation-set',
+        'api/fs/atlas-lookup',
+        'api/fs/free-surfer-color-table',
+        'api/fs/free-surfer-surface-set'
       ],
     },
     {
@@ -424,12 +424,12 @@ const apiSidebar: SidebarsConfig['apiSidebar'] = [
       collapsed: true,
       link: {type: 'doc', id: 'api/mri/index'},
       items: [
-        'api/mri/mri-cor-fif-io',
-        'api/mri/mri-cor-io',
-        'api/mri/mri-mgh-io',
-        'api/mri/mri-nifti-io',
+        'api/mri/corfiff-writer',
+        'api/mri/free-surfer-cor-reader',
+        'api/mri/mgh-reader',
+        'api/mri/n-if-ti-reader',
         'api/mri/mri-slicer',
-        'api/mri/mri-vol-data',
+        'api/mri/mri-volume',
         'api/mri/mri-slice',
         'api/mri/mri-slice-image'
       ],
@@ -443,7 +443,7 @@ const apiSidebar: SidebarsConfig['apiSidebar'] = [
       items: [
         'api/bids/bids-path',
         'api/bids/bids-raw-data',
-        'api/bids/bids-tsv',
+        'api/bids/bidstsv-file',
         'api/bids/bids-channel',
         'api/bids/bids-coordinate-system',
         'api/bids/bids-dataset-description',
@@ -526,19 +526,8 @@ const apiSidebar: SidebarsConfig['apiSidebar'] = [
       link: {type: 'doc', id: 'api/pybridge/index'},
       items: [
         'api/pybridge/python-runner',
-        'api/pybridge/python-test-helper',
         'api/pybridge/python-runner-config',
         'api/pybridge/python-runner-result'
-      ],
-    },
-    {
-      type: 'category',
-      label: "Report Library",
-      collapsible: true,
-      collapsed: true,
-      link: {type: 'doc', id: 'api/report/index'},
-      items: [
-        'api/report/report-class'
       ],
     },
     {
@@ -561,10 +550,10 @@ const apiSidebar: SidebarsConfig['apiSidebar'] = [
       collapsed: true,
       link: {type: 'doc', id: 'api/lsl/index'},
       items: [
-        'api/lsl/stream_info',
-        'api/lsl/stream_inlet',
-        'api/lsl/stream_outlet',
-        'api/lsl/channel_description'
+        'api/lsl/lsl-stream-info',
+        'api/lsl/lsl-stream-inlet',
+        'api/lsl/lsl-stream-outlet',
+        'api/lsl/lsl-channel-description'
       ],
     },
     {
@@ -799,7 +788,8 @@ const apiSidebar: SidebarsConfig['apiSidebar'] = [
         'api/viz/topo-map-figure',
         'api/viz/topo-interpolator-options',
         'api/viz/figure-writer',
-        'api/viz/brain-snapshot'
+        'api/viz/brain-snapshot',
+        'api/viz/report'
       ],
     },
     {

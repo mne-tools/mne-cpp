@@ -17,7 +17,7 @@ class mne::FwdMshDisplaySurface
 
 Replaces *mshDisplaySurface, mshDisplaySurfaceRec struct (analyze_types.c).
 
-The MNE Msh Display [`FsSurface`](/docs/api/fs/fs-surface) class holds information about a surface to be rendered.
+The MNE Msh Display [`FreeSurferSurface`](/docs/api/fs/free-surfer-surface) class holds information about a surface to be rendered.
 
 ```cpp title="src/examples/ex_mne_api/main.cpp"
 // Total solid angle seen from a point: 4 pi inside a closed surface, 0 outside
@@ -195,7 +195,7 @@ Compute and store the axis-aligned bounding box and field-of-view radius by iter
 **Parameters:**
 
 - **tag** : *const std::string &*
-  [`FsSurface`](/docs/api/fs/fs-surface) name tag (used for debug logging).
+  [`FreeSurferSurface`](/docs/api/fs/free-surfer-surface) name tag (used for debug logging).
 
 ---
 
@@ -208,7 +208,7 @@ Inflated, sphere, and white surfaces use overlay mode; others use none.
 **Parameters:**
 
 - **name** : *const std::string &*
-  [`FsSurface`](/docs/api/fs/fs-surface) type name.
+  Surface type name.
 
 ---
 

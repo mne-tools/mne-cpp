@@ -1,24 +1,24 @@
 ---
 id: tcp-socket
-title: "mne::TcpSocket"
-sidebar_label: TcpSocket
+title: "mne::TCPSocket"
+sidebar_label: TCPSocket
 sidebar_position: 2
 ---
 
-# TcpSocket
+# TCPSocket
 
 **Namespace:** `mne` &nbsp;·&nbsp; **Library:** Network Library &nbsp;·&nbsp; **Source:** [`network/tcp_socket.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/network/tcp_socket.h)
 
 `#include <mne/network/tcp_socket.h>`
 
 ```cpp
-class mne::TcpSocket
+class mne::TCPSocket
 ```
 
 A connected TCP socket; move-only, closed on destruction.
 
 ```cpp title="src/examples/ex_network/main.cpp"
-auto server = TcpSocket::connect("127.0.0.1", 1, 500ms);
+auto server = TCPSocket::connect("127.0.0.1", 1, 500ms);
 if (!server) {
     std::println("no server: {}", server.error().message());
 }
@@ -28,15 +28,15 @@ if (!server) {
 
 ## Public Methods
 
-### TcpSocket()
+### TCPSocket()
 
 ---
 
-### ~TcpSocket()
+### ~TCPSocket()
 
 ---
 
-### TcpSocket(other)
+### TCPSocket(other)
 
 ---
 
@@ -44,7 +44,7 @@ if (!server) {
 
 ---
 
-### TcpSocket()
+### TCPSocket()
 
 ---
 
@@ -152,7 +152,7 @@ Closes the connection; nothing happens if there is none.
 
 **Returns:**
 
-- *std::expected&lt; TcpSocket, std::error_code &gt;* — The connection, or why there is none: host_unreachable for an unknown host, timed_out if nothing answers, the system's error otherwise (e.g. connection_refused).
+- *std::expected&lt; TCPSocket, std::error_code &gt;* — The connection, or why there is none: host_unreachable for an unknown host, timed_out if nothing answers, the system's error otherwise (e.g. connection_refused).
 
 ---
 
@@ -170,8 +170,8 @@ Network library: receive datagrams and talk to a TCP server with timeouts.
 
 ````cpp title="src/examples/ex_network/main.cpp, line 140"
 std::println("TCP: serve a client and answer what it sends");
-auto listening = TcpServer::listen("127.0.0.1", 0); // 0: the system chooses the port
-auto client = TcpSocket::connect("127.0.0.1", listening ? listening->port() : 0, 500ms);
+auto listening = TCPServer::listen("127.0.0.1", 0); // 0: the system chooses the port
+auto client = TCPSocket::connect("127.0.0.1", listening ? listening->port() : 0, 500ms);
 auto connection = listening ? listening->accept(500ms) : std::unexpected(listening.error());
 std::size_t request = 0;
 if (client && connection && !client->write(std::as_bytes(std::span(std::string_view("hello"))))) {

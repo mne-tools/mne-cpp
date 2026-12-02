@@ -86,7 +86,7 @@ Sensor- or source-level functional connectivity of averaged MEG/EEG data with a 
  *
  * @return The image, at twice the size.
  */
-std::shared_ptr<const Image> renderNetwork(const ConnectivityNetwork& network, FsSurfaceSet* surfaces, double threshold, int width, int height)
+std::shared_ptr<const Image> renderNetwork(const ConnectivityNetwork& network, FreeSurferSurfaceSet* surfaces, double threshold, int width, int height)
 {
     NetworkObject glyphs;
     glyphs.load(network);
@@ -107,7 +107,7 @@ Compare connectivity metrics side by side on the same averaged sensor- or source
  *
  * @return The image, at twice the size.
  */
-std::shared_ptr<const Image> renderNetwork(const ConnectivityNetwork& network, FsSurfaceSet* surfaces, double threshold, int width, int height)
+std::shared_ptr<const Image> renderNetwork(const ConnectivityNetwork& network, FreeSurferSurfaceSet* surfaces, double threshold, int width, int height)
 {
     NetworkObject glyphs;
     glyphs.load(network);

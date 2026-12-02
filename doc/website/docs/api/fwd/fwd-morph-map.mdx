@@ -21,10 +21,10 @@ Morph map of one hemisphere from one subject to another.
 // Morph map between the registered spheres of two subjects: every vertex of "large" is a
 // barycentric blend of the three corners of the "small" triangle it falls into.
 const QString subjectsDir = QStringLiteral(MNE_MORPH_SUBJECTS_DIR);
-FsSurface smallSphere;
-FsSurface largeSphere;
-FsSurface::read((subjectsDir + "/small/surf/lh.sphere.reg").toStdU16String(), smallSphere, false);
-FsSurface::read((subjectsDir + "/large/surf/lh.sphere.reg").toStdU16String(), largeSphere, false);
+FreeSurferSurface smallSphere;
+FreeSurferSurface largeSphere;
+FreeSurferSurface::read((subjectsDir + "/small/surf/lh.sphere.reg").toStdU16String(), smallSphere, false);
+FreeSurferSurface::read((subjectsDir + "/large/surf/lh.sphere.reg").toStdU16String(), largeSphere, false);
 FwdMorphMap smallToLarge = FwdMorphMap::compute(smallSphere.rr(), smallSphere.tris(), largeSphere.rr());
 smallToLarge.from_subj = "small";
 smallToLarge.to_subj = "large";
@@ -157,9 +157,9 @@ Writes maps as `FIFFB_MNE_MORPH_MAP` blocks (MNE-C `mne_save_morph_map_matrices`
 MNE library: BEM surfaces, surface projection, ICP, source spaces and epochs.
 
 ````cpp title="src/examples/ex_mne_api/main.cpp, line 697"
-FsSurface largeSphere;
-FsSurface::read((subjectsDir + "/small/surf/lh.sphere.reg").toStdU16String(), smallSphere, false);
-FsSurface::read((subjectsDir + "/large/surf/lh.sphere.reg").toStdU16String(), largeSphere, false);
+FreeSurferSurface largeSphere;
+FreeSurferSurface::read((subjectsDir + "/small/surf/lh.sphere.reg").toStdU16String(), smallSphere, false);
+FreeSurferSurface::read((subjectsDir + "/large/surf/lh.sphere.reg").toStdU16String(), largeSphere, false);
 FwdMorphMap smallToLarge = FwdMorphMap::compute(smallSphere.rr(), smallSphere.tris(), largeSphere.rr());
 smallToLarge.from_subj = "small";
 smallToLarge.to_subj = "large";

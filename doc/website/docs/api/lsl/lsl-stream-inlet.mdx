@@ -1,26 +1,26 @@
 ---
-id: stream_inlet
-title: "mne::stream_inlet"
-sidebar_label: stream_inlet
+id: lsl-stream-inlet
+title: "mne::LSLStreamInlet"
+sidebar_label: LSLStreamInlet
 sidebar_position: 2
 ---
 
-# stream_inlet
+# LSLStreamInlet
 
 **Namespace:** `mne` &nbsp;·&nbsp; **Library:** LSL Library &nbsp;·&nbsp; **Source:** [`lsl/lsl_stream_inlet.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/lsl/lsl_stream_inlet.h)
 
 `#include <mne/lsl/lsl_stream_inlet.h>`
 
 ```cpp
-class mne::stream_inlet
+class mne::LSLStreamInlet
 ```
 
 Client-side LSL endpoint: connects to a resolved outlet over TCP and exposes pulled samples as float or double chunks.
 
 ```cpp title="src/examples/ex_lsl/main.cpp"
-stream_info source = outlet.info(); // normally an entry of resolve_stream("name", "ex_lsl_eeg")
+LSLStreamInfo source = outlet.info(); // normally an entry of resolve_stream("name", "ex_lsl_eeg")
 source.set_data_host("127.0.0.1");
-stream_inlet inlet(source);
+LSLStreamInlet inlet(source);
 inlet.open_stream();
 QElapsedTimer clock;
 clock.start();
@@ -42,25 +42,25 @@ inlet.close_stream();
 ```
 
 ```cpp title="src/examples/ex_lsl/main.cpp"
-const std::vector<stream_info> found = resolve_stream("name", "ex_lsl_eeg", 1.5); // multicast discovery
+const std::vector<LSLStreamInfo> found = resolve_stream("name", "ex_lsl_eeg", 1.5); // multicast discovery
 ```
 
 ---
 
 ## Public Methods
 
-### stream_inlet(info)
+### LSLStreamInlet(info)
 
-Construct a new [`stream_inlet`](/docs/api/lsl/stream_inlet) from a resolved [`stream_info`](/docs/api/lsl/stream_info).
+Construct a new [`LSLStreamInlet`](/docs/api/lsl/lsl-stream-inlet) from a resolved [`LSLStreamInfo`](/docs/api/lsl/lsl-stream-info).
 
 **Parameters:**
 
-- **info** : *const [stream_info](/docs/api/lsl/stream_info) &*
-  A [`stream_info`](/docs/api/lsl/stream_info) object (typically obtained from resolve_streams).
+- **info** : *const [LSLStreamInfo](/docs/api/lsl/lsl-stream-info) &*
+  A [`LSLStreamInfo`](/docs/api/lsl/lsl-stream-info) object (typically obtained from resolve_streams).
 
 ---
 
-### ~stream_inlet()
+### ~LSLStreamInlet()
 
 Destructor.
 
@@ -156,7 +156,7 @@ Pull a chunk of double data with the timestamp of every sample.
 
 ### info(timeout)
 
-The full info of the stream, as liblsl's `stream_inlet::info()`: fetched from the outlet once (fullinfo request), then cached.
+The full info of the stream, as liblsl's stream_inlet::info(): fetched from the outlet once (fullinfo request), then cached.
 
 Unlike the info from discovery it carries the channel description.
 
@@ -167,7 +167,7 @@ Unlike the info from discovery it carries the channel description.
 
 **Returns:**
 
-- *[stream_info](/docs/api/lsl/stream_info)* — The stream info with its channel description.
+- *[LSLStreamInfo](/docs/api/lsl/lsl-stream-info)* — The stream info with its channel description.
 
 ---
 
@@ -201,14 +201,14 @@ It sends at least 8 probes and goes on, up to 64, until one returns within 1 ms,
 LSL library: publish a stream, discover it and receive its samples over loopback.
 
 ````cpp title="src/examples/ex_lsl/main.cpp, line 94"
-stream_info labelledSource = labelled.info();
+LSLStreamInfo labelledSource = labelled.info();
 labelledSource.set_data_host("127.0.0.1");
-stream_inlet labelledInlet(labelledSource);
-const stream_info full = labelledInlet.info(); // the full info, fetched from the outlet once
+LSLStreamInlet labelledInlet(labelledSource);
+const LSLStreamInfo full = labelledInlet.info(); // the full info, fetched from the outlet once
 ok &= expect(full.channels().size() == 2 && full.channels()[0].label == "Fz" && full.channels()[1].unit == "microvolts",
-             "channel_description: labels and units travel with the stream's full info");
+             "LSLChannelDescription: labels and units travel with the stream's full info");
 ok &= expect(outlet.info().name() == "ex_lsl_eeg" && outlet.info().channel_count() == 3 && outlet.info().nominal_srate() == 250.0 && outlet.info().data_port() > 0 && !outlet.info().uid().empty(),
-             std::format("stream_info: 3 channels at 250 Hz, served on port {}", outlet.info().data_port()));
+             std::format("LSLStreamInfo: 3 channels at 250 Hz, served on port {}", outlet.info().data_port()));
 ````
 
 ## Authors of this file

@@ -1,29 +1,29 @@
 ---
-id: mri-cor-fif-io
-title: "mne::MriCorFifIO"
-sidebar_label: MriCorFifIO
+id: corfiff-writer
+title: "mne::CORFIFFWriter"
+sidebar_label: CORFIFFWriter
 sidebar_position: 1
 ---
 
-# MriCorFifIO
+# CORFIFFWriter
 
-**Namespace:** `mne` &nbsp;·&nbsp; **Library:** MRI Library &nbsp;·&nbsp; **Source:** [`mri/mri_cor_fif_io.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/mri/mri_cor_fif_io.h)
+**Namespace:** `mne` &nbsp;·&nbsp; **Library:** MRI Library &nbsp;·&nbsp; **Source:** [`mri/cor_fiff_writer.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/mri/cor_fiff_writer.h)
 
-`#include <mne/mri/mri_cor_fif_io.h>`
+`#include <mne/mri/cor_fiff_writer.h>`
 
 ```cpp
-class mne::MriCorFifIO
+class mne::CORFIFFWriter
 ```
 
-Stateless serialiser that turns an [`MriVolData`](/docs/api/mri/mri-vol-data) into a FIFF MRI set (COR.fif).
+Stateless serialiser that turns an [`MRIVolume`](/docs/api/mri/mri-volume) into a FIFF MRI set (COR.fif).
 
-Writes MRI slice data  whether originally loaded from a FreeSurfer COR tree, an MGH/MGZ volume, or a NIfTI file  into the FIFF block hierarchy (`FIFFB_MRI` / `FIFFB_MRI_SET` / `FIFFB_MRI_SLICE`) understood by every downstream MNE C / MNE-Python step that needs an MRI volume in source-space coordinates. The class exposes only `static` methods so callers can use it without owning any state; the input [`MriVolData`](/docs/api/mri/mri-vol-data) is consumed verbatim.
+Writes MRI slice data  whether originally loaded from a FreeSurfer COR tree, an MGH/MGZ volume, or a NIfTI file  into the FIFF block hierarchy (`FIFFB_MRI` / `FIFFB_MRI_SET` / `FIFFB_MRI_SLICE`) understood by every downstream MNE C / MNE-Python step that needs an MRI volume in source-space coordinates. The class exposes only `static` methods so callers can use it without owning any state; the input [`MRIVolume`](/docs/api/mri/mri-volume) is consumed verbatim.
 
 Ported from `save_slices()` / `write_slice()` in MNE C `write_mri_set.c` by Matti Hamalainen.
 
 ```cpp title="src/examples/ex_mri/main.cpp"
 const QString corFif = dir.filePath("COR.fif");
-MriCorFifIO::write(corFif.toStdString(), corSlices, extraTransforms);
+CORFIFFWriter::write(corFif.toStdString(), corSlices, extraTransforms);
 ```
 
 ---
@@ -39,8 +39,8 @@ Writes COR.fif file from slice data.
 - **fileName** : *const std::string &*
   Output FIFF file path.
 
-- **slices** : *const std::vector&lt; [MriSlice](/docs/api/mri/mri-slice) &gt; &*
-  Vector of [`MriSlice`](/docs/api/mri/mri-slice) structures to write.
+- **slices** : *const std::vector&lt; [MRISlice](/docs/api/mri/mri-slice) &gt; &*
+  Vector of [`MRISlice`](/docs/api/mri/mri-slice) structures to write.
 
 - **additionalTrans** : *const std::vector&lt; [Transform](/docs/api/core/transform) &gt; &*
   Additional coordinate transforms (Talairach etc.).
@@ -65,7 +65,7 @@ MRI library: MGH/MGZ and NIfTI volumes, voxel/RAS transforms, slicing and COR se
 
 ````cpp title="src/examples/ex_mri/main.cpp, line 288"
 const QString corFif = dir.filePath("COR.fif");
-MriCorFifIO::write(corFif.toStdString(), corSlices, extraTransforms);
+CORFIFFWriter::write(corFif.toStdString(), corSlices, extraTransforms);
 ok &= expect(QFile(corFif).size() > 256 * 256 * 256, std::format("COR.fif written ({} bytes)", QFile(corFif).size()));
 ````
 

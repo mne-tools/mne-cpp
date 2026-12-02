@@ -1257,7 +1257,7 @@
       "kind": "function",
       "domain": "core",
       "status": "implemented",
-      "mne_cpp": "FsLabelUtils::stcToLabel",
+      "mne_cpp": "LabelUtils::stcToLabel",
       "note": "stc->label limited",
       "evidence": "parity-record",
       "equivalence": ""
@@ -1341,7 +1341,7 @@
       "kind": "function",
       "domain": "core",
       "status": "partial",
-      "mne_cpp": "mne::FsAtlasLookup::load",
+      "mne_cpp": "mne::AtlasLookup::load",
       "note": "loads aseg; no listing of present labels",
       "evidence": "parity-record",
       "equivalence": ""
@@ -1365,7 +1365,7 @@
       "kind": "function",
       "domain": "core",
       "status": "partial",
-      "mne_cpp": "FsLabelUtils::growCircularLabel",
+      "mne_cpp": "LabelUtils::growCircularLabel",
       "note": "one seed set per call; no overlap=False or colors",
       "evidence": "parity-record",
       "equivalence": ""
@@ -1413,7 +1413,7 @@
       "kind": "function",
       "domain": "core",
       "status": "partial",
-      "mne_cpp": "FsLabelUtils::labelsToStc",
+      "mne_cpp": "LabelUtils::labelsToStc",
       "note": "binary mask only; no per-label values",
       "evidence": "parity-record",
       "equivalence": ""
@@ -1437,7 +1437,7 @@
       "kind": "function",
       "domain": "core",
       "status": "partial",
-      "mne_cpp": "FsAtlasLookup::initLookupTable",
+      "mne_cpp": "AtlasLookup::initLookupTable",
       "note": "hard-coded subset; no LUT file parser",
       "evidence": "parity-record",
       "equivalence": ""
@@ -1486,7 +1486,7 @@
       "domain": "core",
       "status": "partial",
       "mne_cpp": "writeLabel",
-      "note": "tool-private writer; FsLabel has no write",
+      "note": "tool-private writer; Label has no write",
       "evidence": "parity-record",
       "equivalence": ""
     },
@@ -1498,7 +1498,7 @@
       "domain": "core",
       "status": "missing",
       "mne_cpp": "",
-      "note": "FsLabel is deliberately single-hemisphere (src/libs/mne/fs/fs_label.h:170)",
+      "note": "Label is deliberately single-hemisphere (src/libs/mne/fs/label.h:170)",
       "evidence": "parity-record",
       "equivalence": ""
     },
@@ -4077,7 +4077,7 @@
       "kind": "function",
       "domain": "source_space",
       "status": "implemented",
-      "mne_cpp": "FsSurface",
+      "mne_cpp": "FreeSurferSurface",
       "note": "",
       "evidence": "registry-class",
       "equivalence": ""
@@ -4234,7 +4234,7 @@
       "domain": "source_space",
       "status": "partial",
       "mne_cpp": "mne_flash_bem, mne_setup_forward_model (tool-private FreeSurfer writers)",
-      "note": "tool-private FreeSurfer writers; no FsSurface write",
+      "note": "tool-private FreeSurfer writers; no FreeSurferSurface write",
       "evidence": "parity-record",
       "equivalence": ""
     },

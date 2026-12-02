@@ -26,8 +26,8 @@ MNE-style inverse operator.
 Encapsulates the SVD decomposition of the whitened and weighted lead-field matrix together with noise and source covariance, priors, and the source space. Supports reading/writing FIFF files, preparation for application (regularisation, whitening, noise normalisation), and gain-matrix clustering.
 
 ```cpp title="src/examples/ex_inv_api/main.cpp"
-FsLabel v1;
-FsLabel::read((data + "/subjects/sample/label/lh.V1.label").toStdU16String(), v1);
+Label v1;
+Label::read((data + "/subjects/sample/label/lh.V1.label").toStdU16String(), v1);
 const std::filesystem::path fwdPath = (data + "/Result/ref-sample_audvis-meg-eeg-oct-6-fwd.fif").toStdU16String();
 const FwdSolution fwd = FwdSolution(fwdPath).pick_regions({v1}); // 70 sources x 3 orientations
 const Covariance noiseCov = read_cov((data + "/MEG/sample/sample_audvis-cov.fif").toStdString()).value();
@@ -105,7 +105,7 @@ Applies eigenfield/eigenlead decomposition, regularisation, whitening, projectio
 
 **Parameters:**
 
-- **label** : *const [FsLabel](/docs/api/fs/fs-label) &*
+- **label** : *const [Label](/docs/api/fs/label) &*
   Cortical label restricting the source space (empty for all sources).
 
 - **method** : *const std::string &*
@@ -152,7 +152,7 @@ Groups source-space points within each parcellation label using [`KMeans`](/docs
 
 **Parameters:**
 
-- **annotationSet** : *const [FsAnnotationSet](/docs/api/fs/fs-annotation-set) &*
+- **annotationSet** : *const [FreeSurferAnnotationSet](/docs/api/fs/free-surfer-annotation-set) &*
   [`Annotation`](/docs/api/core/annotation) set for left and right hemisphere.
 
 - **clusterSize** : *std::int32_t*

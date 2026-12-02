@@ -20,7 +20,7 @@ The [`RawReader`](/docs/api/io/raw-reader) class provides a common interface for
 Subclasses implement format-specific parsing and expose the data uniformly in the data model of mne_core ([`Info`](/docs/api/core/info), [`Raw`](/docs/api/core/raw)).
 
 ```cpp title="src/examples/ex_bids/main.cpp"
-std::unique_ptr<RawReader> edf = BidsRawData::create_reader(".edf"); // or construct EdfReader directly
+std::unique_ptr<RawReader> edf = BIDSRawData::create_reader(".edf"); // or construct EdfReader directly
 const bool edfOpen = edf->open(BIDSPath(root, "02", "01", "rest", "eeg", "eeg", ".edf").file_path());
 const mne::Info edfInfo = edf->info();
 const MatrixXf edfHead = edf->read_raw_segment(0, 201);
@@ -154,7 +154,7 @@ Read a segment of raw data.
 BIDS library: paths, sidecar TSVs, BrainVision/EDF readers and a raw-data round trip.
 
 ````cpp title="src/examples/ex_bids/main.cpp, line 191"
-std::unique_ptr<RawReader> edf = BidsRawData::create_reader(".edf"); // or construct EdfReader directly
+std::unique_ptr<RawReader> edf = BIDSRawData::create_reader(".edf"); // or construct EdfReader directly
 const bool edfOpen = edf->open(BIDSPath(root, "02", "01", "rest", "eeg", "eeg", ".edf").file_path());
 const mne::Info edfInfo = edf->info();
 const MatrixXf edfHead = edf->read_raw_segment(0, 201);

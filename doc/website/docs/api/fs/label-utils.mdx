@@ -1,31 +1,31 @@
 ---
-id: fs-label-utils
-title: "mne::FsLabelUtils"
-sidebar_label: FsLabelUtils
+id: label-utils
+title: "mne::LabelUtils"
+sidebar_label: LabelUtils
 sidebar_position: 4
 ---
 
-# FsLabelUtils
+# LabelUtils
 
-**Namespace:** `mne` &nbsp;·&nbsp; **Library:** FreeSurfer Library &nbsp;·&nbsp; **Source:** [`fs/fs_label_utils.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/fs/fs_label_utils.h)
+**Namespace:** `mne` &nbsp;·&nbsp; **Library:** FreeSurfer Library &nbsp;·&nbsp; **Source:** [`fs/label_utils.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/fs/label_utils.h)
 
 :::info[Python equivalent]
 `mne.grow_labels / mne.split_label / mne.stc_to_label` in MNE-Python.
 :::
 
-`#include <mne/fs/fs_label_utils.h>`
+`#include <mne/fs/label_utils.h>`
 
 ```cpp
-class mne::FsLabelUtils
+class mne::LabelUtils
 ```
 
-Stateless utilities that grow, split and convert [`FsLabel`](/docs/api/fs/fs-label) objects on a FreeSurfer triangular surface.
+Stateless utilities that grow, split and convert [`Label`](/docs/api/fs/label) objects on a FreeSurfer triangular surface.
 
-All operations take an [`FsSurface`](/docs/api/fs/fs-surface) as the topology source and treat its triangle faces as the vertex adjacency graph. The helpers are static because labels carry their own state and the surface is supplied per call, mirroring the function-based API used by MNE-Python.
+All operations take an [`FreeSurferSurface`](/docs/api/fs/free-surfer-surface) as the topology source and treat its triangle faces as the vertex adjacency graph. The helpers are static because labels carry their own state and the surface is supplied per call, mirroring the function-based API used by MNE-Python.
 
 ```cpp title="src/examples/ex_fs/main.cpp"
-const FsLabel grown = FsLabelUtils::growLabel(v1, white, 1); // add the one-ring neighbours
-const std::vector<FsLabel> parts = FsLabelUtils::splitLabel(v1, white);
+const Label grown = LabelUtils::growLabel(v1, white, 1); // add the one-ring neighbours
+const std::vector<Label> parts = LabelUtils::splitLabel(v1, white);
 ```
 
 ---
@@ -40,10 +40,10 @@ Starting from the seed vertices in the label, expands outward by nSteps along su
 
 **Parameters:**
 
-- **label** : *const [FsLabel](/docs/api/fs/fs-label) &*
+- **label** : *const [Label](/docs/api/fs/label) &*
   The seed label to grow from.
 
-- **surface** : *const [FsSurface](/docs/api/fs/fs-surface) &*
+- **surface** : *const [FreeSurferSurface](/docs/api/fs/free-surfer-surface) &*
   The surface providing vertex adjacency.
 
 - **nSteps** : *int*
@@ -51,7 +51,7 @@ Starting from the seed vertices in the label, expands outward by nSteps along su
 
 **Returns:**
 
-- *[FsLabel](/docs/api/fs/fs-label)* — Grown label containing original + expanded vertices.
+- *[Label](/docs/api/fs/label)* — Grown label containing original + expanded vertices.
 
 ---
 
@@ -63,7 +63,7 @@ Vertices within `extentMm` geodesic distance along the mesh edges are included, 
 
 **Parameters:**
 
-- **surface** : *const [FsSurface](/docs/api/fs/fs-surface) &*
+- **surface** : *const [FreeSurferSurface](/docs/api/fs/free-surfer-surface) &*
   Surface of the hemisphere.
 
 - **seeds** : *std::span&lt; const int &gt;*
@@ -76,11 +76,11 @@ Vertices within `extentMm` geodesic distance along the mesh edges are included, 
   Hemisphere (0 = lh, 1 = rh).
 
 - **name** : *const std::string &*
-  Label name; "-lh" / "-rh" is appended unless present.
+  [`Label`](/docs/api/fs/label) name; "-lh" / "-rh" is appended unless present.
 
 **Returns:**
 
-- *[FsLabel](/docs/api/fs/fs-label)* — The grown label, vertices ascending.
+- *[Label](/docs/api/fs/label)* — The grown label, vertices ascending.
 
 ---
 
@@ -88,19 +88,19 @@ Vertices within `extentMm` geodesic distance along the mesh edges are included, 
 
 Split a label into connected components.
 
-Like mne Label.split("contiguous"): the parts keep the label's positions and values, come largest first and are named &lt;name&gt;_div&lt;i&gt;, before a trailing -lh / -rh.
+Like mne [Label](/docs/api/fs/label).split("contiguous"): the parts keep the label's positions and values, come largest first and are named &lt;name&gt;_div&lt;i&gt;, before a trailing -lh / -rh.
 
 **Parameters:**
 
-- **label** : *const [FsLabel](/docs/api/fs/fs-label) &*
+- **label** : *const [Label](/docs/api/fs/label) &*
   The label to split.
 
-- **surface** : *const [FsSurface](/docs/api/fs/fs-surface) &*
+- **surface** : *const [FreeSurferSurface](/docs/api/fs/free-surfer-surface) &*
   The surface providing vertex adjacency (empty: every vertex is its own part).
 
 **Returns:**
 
-- *std::vector&lt; [FsLabel](/docs/api/fs/fs-label) &gt;* — List of sub-labels (connected components).
+- *std::vector&lt; [Label](/docs/api/fs/label) &gt;* — List of sub-labels (connected components).
 
 ---
 
@@ -118,7 +118,7 @@ Vertices whose absolute value exceeds the threshold at any time point are groupe
 - **vertices** : *const Eigen::VectorXi &*
   Vertex indices in the source estimate.
 
-- **surface** : *const [FsSurface](/docs/api/fs/fs-surface) &*
+- **surface** : *const [FreeSurferSurface](/docs/api/fs/free-surfer-surface) &*
   The surface providing positions and adjacency.
 
 - **dThreshold** : *double*
@@ -129,7 +129,7 @@ Vertices whose absolute value exceeds the threshold at any time point are groupe
 
 **Returns:**
 
-- *std::vector&lt; [FsLabel](/docs/api/fs/fs-label) &gt;* — List of labels (connected components above threshold).
+- *std::vector&lt; [Label](/docs/api/fs/label) &gt;* — List of labels (connected components above threshold).
 
 ---
 
@@ -141,7 +141,7 @@ Creates a matrix of ones for vertices inside the labels, zeros otherwise.
 
 **Parameters:**
 
-- **labels** : *std::span&lt; const [FsLabel](/docs/api/fs/fs-label) &gt;*
+- **labels** : *std::span&lt; const [Label](/docs/api/fs/label) &gt;*
   Labels to convert.
 
 - **stcVertices** : *const Eigen::VectorXi &*
@@ -188,11 +188,11 @@ Build adjacency list from surface triangle mesh.
 FreeSurfer library: surfaces, curvature, parcellations, labels and an atlas volume.
 
 ````cpp title="src/examples/ex_fs/main.cpp, line 283"
-const FsLabel grown = FsLabelUtils::growLabel(v1, white, 1); // add the one-ring neighbours
-const std::vector<FsLabel> parts = FsLabelUtils::splitLabel(v1, white);
+const Label grown = LabelUtils::growLabel(v1, white, 1); // add the one-ring neighbours
+const std::vector<Label> parts = LabelUtils::splitLabel(v1, white);
 // Closed form on the mesh graph (scipy.sparse.csgraph): one ring adds 447 vertices; components of 5635, 2 and 1
 QList<int> sizes;
-for (const FsLabel& part : parts) {
+for (const Label& part : parts) {
     sizes.append(part.vertices.size());
 }
 std::sort(sizes.begin(), sizes.end(), std::greater<int>());

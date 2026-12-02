@@ -25,7 +25,7 @@ InvOperator prepared = inverse.prepare_inverse_operator(evoked.nave, lambda2, fa
 MatrixXd surfaceKernel;
 SparseMatrix<double> noNormals;
 std::vector<VectorXi> kernelVertices;
-prepared.assemble_kernel(FsLabel(), "MNE", false, surfaceKernel, noNormals, kernelVertices);
+prepared.assemble_kernel(Label(), "MNE", false, surfaceKernel, noNormals, kernelVertices);
 prepared.getKernel() = surfaceKernel;
 const MatrixXd corticalMap = InvCorticalMap::makeCorticalMap(fwd, prepared, evoked.info);
 ```
@@ -78,7 +78,7 @@ Inverse library: minimum-norm estimates, resolution matrices, label time courses
 
 ````cpp title="src/examples/ex_inv_api/main.cpp, line 415"
 std::vector<VectorXi> kernelVertices;
-prepared.assemble_kernel(FsLabel(), "MNE", false, surfaceKernel, noNormals, kernelVertices);
+prepared.assemble_kernel(Label(), "MNE", false, surfaceKernel, noNormals, kernelVertices);
 prepared.getKernel() = surfaceKernel;
 const MatrixXd corticalMap = InvCorticalMap::makeCorticalMap(fwd, prepared, evoked.info);
 // mne K (Cartesian) times the Cartesian gain, the same product in one basis: trace 26.1330, Frobenius norm 6.13353

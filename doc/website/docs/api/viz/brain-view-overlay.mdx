@@ -79,7 +79,7 @@ The overlay keeps the text and geometry of its items in logical pixels; `update_
 
 **Returns:**
 
-- *const Label ** — The item, or nullptr for a viewport out of range.
+- *const [Label](/docs/api/fs/label) ** — The item, or nullptr for a viewport out of range.
 
 ---
 
@@ -90,7 +90,7 @@ Sets the text of a label; the next `update_layout()` sizes it.
 **Parameters:**
 
 - **item** : *Item*
-  `Label`.
+  [`Label`](/docs/api/fs/label).
 
 - **text** : *std::string*
   Text.
@@ -120,7 +120,7 @@ Shows the hovered region, or hides the region label for an empty name (keeping t
 **Parameters:**
 
 - **item** : *Item*
-  `Label`.
+  [`Label`](/docs/api/fs/label).
 
 - **selected** : *bool*
   Whether a pane name is selected.

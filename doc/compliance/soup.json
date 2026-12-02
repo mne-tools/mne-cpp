@@ -50,7 +50,7 @@
       "used_by": "base (gzip streams), fiff and mri (compressed FIFF and NIfTI)",
       "purpose": "Reading and writing gzip-compressed files.",
       "risk": "Corrupted data when reading or writing compressed files.",
-      "mitigation": "gzip's CRC-32 and length trailer reject corrupted streams; round trips of gzip streams (test_base_byte_stream) and .nii.gz files (test_mri_nifti_io).",
+      "mitigation": "gzip's CRC-32 and length trailer reject corrupted streams; round trips of gzip streams (test_base_byte_stream) and .nii.gz files (test_nifti_reader).",
       "safety_relevant": true,
       "version": "1.4"
     },

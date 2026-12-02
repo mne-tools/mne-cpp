@@ -3,25 +3,25 @@
   "generated_by": "scripts/quality/audit_api_evidence.py",
   "policy": "scripts/quality/api_evidence_policy.json",
   "summary": {
-    "exported_classes": 550,
+    "exported_classes": 549,
     "exported_free_functions": 275,
-    "registered_classes": 725,
+    "registered_classes": 724,
     "exported_not_registered": 2,
     "registered_function_modules": 15,
     "registered_header_only": 162,
     "registered_stale": 0,
-    "registered_with_test": 480,
+    "registered_with_test": 479,
     "registered_test_unresolved": 0,
-    "registered_with_example": 485,
+    "registered_with_example": 484,
     "registered_example_not_built": 0,
     "registered_with_python_equiv": 110,
     "registered_without_api_page": 0,
-    "with_snippet": 530,
-    "public_api_units": 727,
-    "example_eligible": 486,
+    "with_snippet": 529,
+    "public_api_units": 726,
+    "example_eligible": 485,
     "example_exempt": 241,
-    "eligible_backed_by_registry_example": 484,
-    "eligible_used_by_some_example": 411,
+    "eligible_backed_by_registry_example": 483,
+    "eligible_used_by_some_example": 410,
     "examples_on_disk": 82,
     "examples_built": 82
   },
@@ -180,22 +180,13 @@
       "with_snippet": 4
     },
     "pybridge": {
-      "public": 4,
-      "registered": 4,
-      "with_test": 4,
-      "eligible": 4,
-      "eligible_with_registry_example": 4,
-      "eligible_used_by_example": 4,
-      "with_snippet": 4
-    },
-    "report": {
-      "public": 1,
-      "registered": 1,
-      "with_test": 1,
-      "eligible": 1,
-      "eligible_with_registry_example": 1,
-      "eligible_used_by_example": 1,
-      "with_snippet": 1
+      "public": 3,
+      "registered": 3,
+      "with_test": 3,
+      "eligible": 3,
+      "eligible_with_registry_example": 3,
+      "eligible_used_by_example": 3,
+      "with_snippet": 3
     },
     "stats": {
       "public": 9,
@@ -207,13 +198,13 @@
       "with_snippet": 9
     },
     "viz": {
-      "public": 261,
-      "registered": 261,
-      "with_test": 239,
-      "eligible": 79,
-      "eligible_with_registry_example": 79,
-      "eligible_used_by_example": 66,
-      "with_snippet": 95
+      "public": 262,
+      "registered": 262,
+      "with_test": 240,
+      "eligible": 80,
+      "eligible_with_registry_example": 80,
+      "eligible_used_by_example": 67,
+      "with_snippet": 96
     }
   },
   "exported_free_functions": [
@@ -1273,16 +1264,6 @@
       "library": "pybridge"
     },
     {
-      "name": "html_escape",
-      "header": "report/report.h",
-      "library": "report"
-    },
-    {
-      "name": "base64_encode",
-      "header": "report/report.h",
-      "library": "report"
-    },
-    {
       "name": "themeStyleSheet",
       "header": "viz/backends/qt/kit/qttheme.h",
       "library": "viz"
@@ -1490,6 +1471,16 @@
     {
       "name": "pre_stimulus_samples",
       "header": "viz/models/evoked_conditions.h",
+      "library": "viz"
+    },
+    {
+      "name": "html_escape",
+      "header": "viz/report/report.h",
+      "library": "viz"
+    },
+    {
+      "name": "base64_encode",
+      "header": "viz/report/report.h",
       "library": "viz"
     },
     {
@@ -3789,7 +3780,7 @@
       "exempt_reason": null
     },
     {
-      "name": "BidsChannel",
+      "name": "BIDSChannel",
       "header": "bids/bids_channel.h",
       "library": "bids",
       "kind": "exported-class",
@@ -3812,7 +3803,7 @@
       "exempt_reason": null
     },
     {
-      "name": "BidsCoordinateSystem",
+      "name": "BIDSCoordinateSystem",
       "header": "bids/bids_coordinate_system.h",
       "library": "bids",
       "kind": "exported-class",
@@ -3835,7 +3826,7 @@
       "exempt_reason": null
     },
     {
-      "name": "BidsDatasetDescription",
+      "name": "BIDSDatasetDescription",
       "header": "bids/bids_dataset_description.h",
       "library": "bids",
       "kind": "exported-class",
@@ -3858,7 +3849,7 @@
       "exempt_reason": null
     },
     {
-      "name": "BidsElectrode",
+      "name": "BIDSElectrode",
       "header": "bids/bids_electrode.h",
       "library": "bids",
       "kind": "exported-class",
@@ -3881,7 +3872,7 @@
       "exempt_reason": null
     },
     {
-      "name": "BidsEvent",
+      "name": "BIDSEvent",
       "header": "bids/bids_event.h",
       "library": "bids",
       "kind": "exported-class",
@@ -3927,7 +3918,7 @@
       "exempt_reason": null
     },
     {
-      "name": "BidsRawData",
+      "name": "BIDSRawData",
       "header": "bids/bids_raw_data.h",
       "library": "bids",
       "kind": "exported-class",
@@ -3951,8 +3942,8 @@
       "exempt_reason": null
     },
     {
-      "name": "BidsTsv",
-      "header": "bids/bids_tsv.h",
+      "name": "BIDSTSVFile",
+      "header": "bids/bids_tsv_file.h",
       "library": "bids",
       "kind": "exported-class",
       "exported": true,
@@ -3966,9 +3957,9 @@
         "ex_bids"
       ],
       "snippets": [
-        "ex_bids/main.cpp#bids_tsv_read"
+        "ex_bids/main.cpp#bids_tsv_file_read"
       ],
-      "api_page": "doc/website/docs/api/bids/bids-tsv.mdx",
+      "api_page": "doc/website/docs/api/bids/bidstsv-file.mdx",
       "python_equiv": null,
       "example_eligible": true,
       "exempt_reason": null
@@ -7535,8 +7526,31 @@
       "exempt_reason": null
     },
     {
-      "name": "FsAnnotation",
-      "header": "fs/fs_annotation.h",
+      "name": "AtlasLookup",
+      "header": "fs/atlas_lookup.h",
+      "library": "fs",
+      "kind": "exported-class",
+      "exported": true,
+      "registered": true,
+      "registry_status": "documented",
+      "test": null,
+      "test_resolves": false,
+      "example": "ex_fs",
+      "example_state": "built",
+      "including_examples": [
+        "ex_fs"
+      ],
+      "snippets": [
+        "ex_fs/main.cpp#fs_atlas_lookup_usage"
+      ],
+      "api_page": "doc/website/docs/api/fs/atlas-lookup.mdx",
+      "python_equiv": null,
+      "example_eligible": true,
+      "exempt_reason": null
+    },
+    {
+      "name": "FreeSurferAnnotation",
+      "header": "fs/freesurfer_annotation.h",
       "library": "fs",
       "kind": "exported-class",
       "exported": true,
@@ -7552,14 +7566,14 @@
       "snippets": [
         "ex_fs/main.cpp#fs_annotation_read"
       ],
-      "api_page": "doc/website/docs/api/fs/fs-annotation.mdx",
+      "api_page": "doc/website/docs/api/fs/free-surfer-annotation.mdx",
       "python_equiv": "mne.read_annot",
       "example_eligible": true,
       "exempt_reason": null
     },
     {
-      "name": "FsAnnotationSet",
-      "header": "fs/fs_annotationset.h",
+      "name": "FreeSurferAnnotationSet",
+      "header": "fs/freesurfer_annotation_set.h",
       "library": "fs",
       "kind": "exported-class",
       "exported": true,
@@ -7592,37 +7606,14 @@
       "snippets": [
         "ex_fs/main.cpp#fs_annotation_set_read"
       ],
-      "api_page": "doc/website/docs/api/fs/fs-annotation-set.mdx",
+      "api_page": "doc/website/docs/api/fs/free-surfer-annotation-set.mdx",
       "python_equiv": null,
       "example_eligible": true,
       "exempt_reason": null
     },
     {
-      "name": "FsAtlasLookup",
-      "header": "fs/fs_atlas_lookup.h",
-      "library": "fs",
-      "kind": "exported-class",
-      "exported": true,
-      "registered": true,
-      "registry_status": "documented",
-      "test": null,
-      "test_resolves": false,
-      "example": "ex_fs",
-      "example_state": "built",
-      "including_examples": [
-        "ex_fs"
-      ],
-      "snippets": [
-        "ex_fs/main.cpp#fs_atlas_lookup_usage"
-      ],
-      "api_page": "doc/website/docs/api/fs/fs-atlas-lookup.mdx",
-      "python_equiv": null,
-      "example_eligible": true,
-      "exempt_reason": null
-    },
-    {
-      "name": "FsColortable",
-      "header": "fs/fs_colortable.h",
+      "name": "FreeSurferColorTable",
+      "header": "fs/freesurfer_color_table.h",
       "library": "fs",
       "kind": "exported-class",
       "exported": true,
@@ -7638,75 +7629,14 @@
       "snippets": [
         "ex_fs/main.cpp#fs_annotation_read"
       ],
-      "api_page": "doc/website/docs/api/fs/fs-colortable.mdx",
+      "api_page": "doc/website/docs/api/fs/free-surfer-color-table.mdx",
       "python_equiv": null,
       "example_eligible": true,
       "exempt_reason": null
     },
     {
-      "name": "FsLabel",
-      "header": "fs/fs_label.h",
-      "library": "fs",
-      "kind": "exported-class",
-      "exported": true,
-      "registered": true,
-      "registry_status": "done",
-      "test": "test_fs_annotation_labels",
-      "test_resolves": true,
-      "example": "ex_fs",
-      "example_state": "built",
-      "including_examples": [
-        "ex_clustered_inverse_mne",
-        "ex_clustered_inverse_mne_raw",
-        "ex_clustered_inverse_pwl_rap_music_raw",
-        "ex_clustered_inverse_rap_music_raw",
-        "ex_connectivity",
-        "ex_connectivity_comparison",
-        "ex_fs",
-        "ex_histogram",
-        "ex_inv_api",
-        "ex_inv_beamformer",
-        "ex_inverse_cmne",
-        "ex_inverse_mne_raw",
-        "ex_inverse_pwl_rap_music",
-        "ex_inverse_rap_music",
-        "ex_roi_clustered_inverse_pwl_rap_music",
-        "ex_st_clustered_inverse_pwl_rap_music"
-      ],
-      "snippets": [
-        "ex_fs/main.cpp#fs_label_read"
-      ],
-      "api_page": "doc/website/docs/api/fs/fs-label.mdx",
-      "python_equiv": "mne.read_label",
-      "example_eligible": true,
-      "exempt_reason": null
-    },
-    {
-      "name": "FsLabelUtils",
-      "header": "fs/fs_label_utils.h",
-      "library": "fs",
-      "kind": "exported-class",
-      "exported": true,
-      "registered": true,
-      "registry_status": "done",
-      "test": "test_label_utils",
-      "test_resolves": true,
-      "example": "ex_fs",
-      "example_state": "built",
-      "including_examples": [
-        "ex_fs"
-      ],
-      "snippets": [
-        "ex_fs/main.cpp#fs_label_utils_usage"
-      ],
-      "api_page": "doc/website/docs/api/fs/fs-label-utils.mdx",
-      "python_equiv": "mne.grow_labels / mne.split_label / mne.stc_to_label",
-      "example_eligible": true,
-      "exempt_reason": null
-    },
-    {
-      "name": "FsSurface",
-      "header": "fs/fs_surface.h",
+      "name": "FreeSurferSurface",
+      "header": "fs/freesurfer_surface.h",
       "library": "fs",
       "kind": "exported-class",
       "exported": true,
@@ -7737,14 +7667,14 @@
       "snippets": [
         "ex_fs/main.cpp#fs_surface_read"
       ],
-      "api_page": "doc/website/docs/api/fs/fs-surface.mdx",
+      "api_page": "doc/website/docs/api/fs/free-surfer-surface.mdx",
       "python_equiv": "mne.read_surface",
       "example_eligible": true,
       "exempt_reason": null
     },
     {
-      "name": "FsSurfaceSet",
-      "header": "fs/fs_surfaceset.h",
+      "name": "FreeSurferSurfaceSet",
+      "header": "fs/freesurfer_surface_set.h",
       "library": "fs",
       "kind": "exported-class",
       "exported": true,
@@ -7775,8 +7705,69 @@
       "snippets": [
         "ex_fs/main.cpp#fs_surface_set_read"
       ],
-      "api_page": "doc/website/docs/api/fs/fs-surface-set.mdx",
+      "api_page": "doc/website/docs/api/fs/free-surfer-surface-set.mdx",
       "python_equiv": null,
+      "example_eligible": true,
+      "exempt_reason": null
+    },
+    {
+      "name": "Label",
+      "header": "fs/label.h",
+      "library": "fs",
+      "kind": "exported-class",
+      "exported": true,
+      "registered": true,
+      "registry_status": "done",
+      "test": "test_fs_annotation_labels",
+      "test_resolves": true,
+      "example": "ex_fs",
+      "example_state": "built",
+      "including_examples": [
+        "ex_clustered_inverse_mne",
+        "ex_clustered_inverse_mne_raw",
+        "ex_clustered_inverse_pwl_rap_music_raw",
+        "ex_clustered_inverse_rap_music_raw",
+        "ex_connectivity",
+        "ex_connectivity_comparison",
+        "ex_fs",
+        "ex_histogram",
+        "ex_inv_api",
+        "ex_inv_beamformer",
+        "ex_inverse_cmne",
+        "ex_inverse_mne_raw",
+        "ex_inverse_pwl_rap_music",
+        "ex_inverse_rap_music",
+        "ex_roi_clustered_inverse_pwl_rap_music",
+        "ex_st_clustered_inverse_pwl_rap_music"
+      ],
+      "snippets": [
+        "ex_fs/main.cpp#fs_label_read"
+      ],
+      "api_page": "doc/website/docs/api/fs/label.mdx",
+      "python_equiv": "mne.read_label",
+      "example_eligible": true,
+      "exempt_reason": null
+    },
+    {
+      "name": "LabelUtils",
+      "header": "fs/label_utils.h",
+      "library": "fs",
+      "kind": "exported-class",
+      "exported": true,
+      "registered": true,
+      "registry_status": "done",
+      "test": "test_label_utils",
+      "test_resolves": true,
+      "example": "ex_fs",
+      "example_state": "built",
+      "including_examples": [
+        "ex_fs"
+      ],
+      "snippets": [
+        "ex_fs/main.cpp#fs_label_utils_usage"
+      ],
+      "api_page": "doc/website/docs/api/fs/label-utils.mdx",
+      "python_equiv": "mne.grow_labels / mne.split_label / mne.stc_to_label",
       "example_eligible": true,
       "exempt_reason": null
     },
@@ -11321,7 +11312,7 @@
       "exempt_reason": null
     },
     {
-      "name": "channel_description",
+      "name": "LSLChannelDescription",
       "header": "lsl/lsl_stream_info.h",
       "library": "lsl",
       "kind": "header-only",
@@ -11339,13 +11330,13 @@
         "ex_lsl/main.cpp#lsl_channel_description_usage",
         "ex_lsl/main.cpp#lsl_stream_outlet_usage"
       ],
-      "api_page": "doc/website/docs/api/lsl/channel_description.mdx",
+      "api_page": "doc/website/docs/api/lsl/lsl-channel-description.mdx",
       "python_equiv": null,
       "example_eligible": true,
       "exempt_reason": null
     },
     {
-      "name": "stream_info",
+      "name": "LSLStreamInfo",
       "header": "lsl/lsl_stream_info.h",
       "library": "lsl",
       "kind": "exported-class",
@@ -11363,13 +11354,13 @@
         "ex_lsl/main.cpp#lsl_channel_description_usage",
         "ex_lsl/main.cpp#lsl_stream_outlet_usage"
       ],
-      "api_page": "doc/website/docs/api/lsl/stream_info.mdx",
+      "api_page": "doc/website/docs/api/lsl/lsl-stream-info.mdx",
       "python_equiv": null,
       "example_eligible": true,
       "exempt_reason": null
     },
     {
-      "name": "stream_inlet",
+      "name": "LSLStreamInlet",
       "header": "lsl/lsl_stream_inlet.h",
       "library": "lsl",
       "kind": "exported-class",
@@ -11387,13 +11378,13 @@
         "ex_lsl/main.cpp#lsl_stream_inlet_usage",
         "ex_lsl/main.cpp#lsl_resolve_stream_usage"
       ],
-      "api_page": "doc/website/docs/api/lsl/stream_inlet.mdx",
+      "api_page": "doc/website/docs/api/lsl/lsl-stream-inlet.mdx",
       "python_equiv": null,
       "example_eligible": true,
       "exempt_reason": null
     },
     {
-      "name": "stream_outlet",
+      "name": "LSLStreamOutlet",
       "header": "lsl/lsl_stream_outlet.h",
       "library": "lsl",
       "kind": "exported-class",
@@ -11410,7 +11401,7 @@
       "snippets": [
         "ex_lsl/main.cpp#lsl_stream_outlet_usage"
       ],
-      "api_page": "doc/website/docs/api/lsl/stream_outlet.mdx",
+      "api_page": "doc/website/docs/api/lsl/lsl-stream-outlet.mdx",
       "python_equiv": null,
       "example_eligible": true,
       "exempt_reason": null
@@ -11526,6 +11517,7 @@
         "ex_hpiFit",
         "ex_inv_hpi",
         "ex_math",
+        "ex_pybridge",
         "ex_read_fwd"
       ],
       "snippets": [
@@ -12347,8 +12339,8 @@
       "exempt_reason": null
     },
     {
-      "name": "MriCorFifIO",
-      "header": "mri/mri_cor_fif_io.h",
+      "name": "CORFIFFWriter",
+      "header": "mri/cor_fiff_writer.h",
       "library": "mri",
       "kind": "exported-class",
       "exported": true,
@@ -12362,16 +12354,16 @@
         "ex_mri"
       ],
       "snippets": [
-        "ex_mri/main.cpp#mri_cor_fif_io_write"
+        "ex_mri/main.cpp#cor_fiff_writer_write"
       ],
-      "api_page": "doc/website/docs/api/mri/mri-cor-fif-io.mdx",
+      "api_page": "doc/website/docs/api/mri/corfiff-writer.mdx",
       "python_equiv": null,
       "example_eligible": true,
       "exempt_reason": null
     },
     {
-      "name": "MriCorIO",
-      "header": "mri/mri_cor_io.h",
+      "name": "FreeSurferCORReader",
+      "header": "mri/freesurfer_cor_reader.h",
       "library": "mri",
       "kind": "exported-class",
       "exported": true,
@@ -12385,16 +12377,16 @@
         "ex_mri"
       ],
       "snippets": [
-        "ex_mri/main.cpp#mri_cor_io_read"
+        "ex_mri/main.cpp#freesurfer_cor_reader_read"
       ],
-      "api_page": "doc/website/docs/api/mri/mri-cor-io.mdx",
+      "api_page": "doc/website/docs/api/mri/free-surfer-cor-reader.mdx",
       "python_equiv": null,
       "example_eligible": true,
       "exempt_reason": null
     },
     {
-      "name": "MriMghIO",
-      "header": "mri/mri_mgh_io.h",
+      "name": "MGHReader",
+      "header": "mri/mgh_reader.h",
       "library": "mri",
       "kind": "exported-class",
       "exported": true,
@@ -12408,38 +12400,15 @@
         "ex_mri"
       ],
       "snippets": [
-        "ex_mri/main.cpp#mri_mgh_io_read"
+        "ex_mri/main.cpp#mgh_reader_read"
       ],
-      "api_page": "doc/website/docs/api/mri/mri-mgh-io.mdx",
+      "api_page": "doc/website/docs/api/mri/mgh-reader.mdx",
       "python_equiv": null,
       "example_eligible": true,
       "exempt_reason": null
     },
     {
-      "name": "MriNiftiIO",
-      "header": "mri/mri_nifti_io.h",
-      "library": "mri",
-      "kind": "exported-class",
-      "exported": true,
-      "registered": true,
-      "registry_status": "documented",
-      "test": null,
-      "test_resolves": false,
-      "example": "ex_mri",
-      "example_state": "built",
-      "including_examples": [
-        "ex_mri"
-      ],
-      "snippets": [
-        "ex_mri/main.cpp#mri_nifti_io_read"
-      ],
-      "api_page": "doc/website/docs/api/mri/mri-nifti-io.mdx",
-      "python_equiv": null,
-      "example_eligible": true,
-      "exempt_reason": null
-    },
-    {
-      "name": "MriSliceImage",
+      "name": "MRISliceImage",
       "header": "mri/mri_slicer.h",
       "library": "mri",
       "kind": "exported-class",
@@ -12463,7 +12432,7 @@
       "exempt_reason": null
     },
     {
-      "name": "MriSlicer",
+      "name": "MRISlicer",
       "header": "mri/mri_slicer.h",
       "library": "mri",
       "kind": "exported-class",
@@ -12487,8 +12456,8 @@
       "exempt_reason": null
     },
     {
-      "name": "MriSlice",
-      "header": "mri/mri_vol_data.h",
+      "name": "MRISlice",
+      "header": "mri/mri_volume.h",
       "library": "mri",
       "kind": "exported-class",
       "exported": true,
@@ -12502,8 +12471,8 @@
         "ex_mri"
       ],
       "snippets": [
-        "ex_mri/main.cpp#mri_cor_io_read",
-        "ex_mri/main.cpp#mri_vol_data_read"
+        "ex_mri/main.cpp#freesurfer_cor_reader_read",
+        "ex_mri/main.cpp#mri_volume_read"
       ],
       "api_page": "doc/website/docs/api/mri/mri-slice.mdx",
       "python_equiv": null,
@@ -12511,8 +12480,8 @@
       "exempt_reason": null
     },
     {
-      "name": "MriVolData",
-      "header": "mri/mri_vol_data.h",
+      "name": "MRIVolume",
+      "header": "mri/mri_volume.h",
       "library": "mri",
       "kind": "exported-class",
       "exported": true,
@@ -12526,16 +12495,39 @@
         "ex_mri"
       ],
       "snippets": [
-        "ex_mri/main.cpp#mri_cor_io_read",
-        "ex_mri/main.cpp#mri_vol_data_read"
+        "ex_mri/main.cpp#freesurfer_cor_reader_read",
+        "ex_mri/main.cpp#mri_volume_read"
       ],
-      "api_page": "doc/website/docs/api/mri/mri-vol-data.mdx",
+      "api_page": "doc/website/docs/api/mri/mri-volume.mdx",
       "python_equiv": null,
       "example_eligible": true,
       "exempt_reason": null
     },
     {
-      "name": "TcpServer",
+      "name": "NIfTIReader",
+      "header": "mri/nifti_reader.h",
+      "library": "mri",
+      "kind": "exported-class",
+      "exported": true,
+      "registered": true,
+      "registry_status": "documented",
+      "test": null,
+      "test_resolves": false,
+      "example": "ex_mri",
+      "example_state": "built",
+      "including_examples": [
+        "ex_mri"
+      ],
+      "snippets": [
+        "ex_mri/main.cpp#nifti_reader_read"
+      ],
+      "api_page": "doc/website/docs/api/mri/n-if-ti-reader.mdx",
+      "python_equiv": null,
+      "example_eligible": true,
+      "exempt_reason": null
+    },
+    {
+      "name": "TCPServer",
       "header": "network/tcp_server.h",
       "library": "network",
       "kind": "exported-class",
@@ -12558,7 +12550,7 @@
       "exempt_reason": null
     },
     {
-      "name": "TcpSocket",
+      "name": "TCPSocket",
       "header": "network/tcp_socket.h",
       "library": "network",
       "kind": "exported-class",
@@ -12581,7 +12573,7 @@
       "exempt_reason": null
     },
     {
-      "name": "UdpDatagram",
+      "name": "UDPDatagram",
       "header": "network/udp_socket.h",
       "library": "network",
       "kind": "header-only",
@@ -12605,7 +12597,7 @@
       "exempt_reason": null
     },
     {
-      "name": "UdpSocket",
+      "name": "UDPSocket",
       "header": "network/udp_socket.h",
       "library": "network",
       "kind": "exported-class",
@@ -12700,52 +12692,6 @@
       ],
       "api_page": "doc/website/docs/api/pybridge/python-runner-result.mdx",
       "python_equiv": null,
-      "example_eligible": true,
-      "exempt_reason": null
-    },
-    {
-      "name": "PythonTestHelper",
-      "header": "pybridge/python_test_helper.h",
-      "library": "pybridge",
-      "kind": "exported-class",
-      "exported": true,
-      "registered": true,
-      "registry_status": "documented",
-      "test": "test_pybridge_python_runner",
-      "test_resolves": true,
-      "example": "ex_pybridge",
-      "example_state": "built",
-      "including_examples": [
-        "ex_pybridge"
-      ],
-      "snippets": [
-        "ex_pybridge/main.cpp#python_test_helper_usage"
-      ],
-      "api_page": "doc/website/docs/api/pybridge/python-test-helper.mdx",
-      "python_equiv": null,
-      "example_eligible": true,
-      "exempt_reason": null
-    },
-    {
-      "name": "Report",
-      "header": "report/report.h",
-      "library": "report",
-      "kind": "exported-class",
-      "exported": true,
-      "registered": true,
-      "registry_status": "done",
-      "test": "test_report",
-      "test_resolves": true,
-      "example": "ex_report",
-      "example_state": "built",
-      "including_examples": [
-        "ex_report"
-      ],
-      "snippets": [
-        "ex_report/main.cpp#report_usage"
-      ],
-      "api_page": "doc/website/docs/api/report/report-class.mdx",
-      "python_equiv": "mne.Report",
       "example_eligible": true,
       "exempt_reason": null
     },
@@ -18337,6 +18283,29 @@
       "python_equiv": null,
       "example_eligible": false,
       "exempt_reason": "registry: Tool panel of an MNE Scan and MNE Analyze plugin, shown by the backends' panel hosts; works like CompensatorPanel, whose example shows the pattern."
+    },
+    {
+      "name": "Report",
+      "header": "viz/report/report.h",
+      "library": "viz",
+      "kind": "exported-class",
+      "exported": true,
+      "registered": true,
+      "registry_status": "done",
+      "test": "test_report",
+      "test_resolves": true,
+      "example": "ex_report",
+      "example_state": "built",
+      "including_examples": [
+        "ex_report"
+      ],
+      "snippets": [
+        "ex_report/main.cpp#report_usage"
+      ],
+      "api_page": "doc/website/docs/api/viz/report.mdx",
+      "python_equiv": "mne.Report",
+      "example_eligible": true,
+      "exempt_reason": null
     },
     {
       "name": "BrainViewInteraction",

@@ -26,8 +26,8 @@ Forward solution: leadfield matrix mapping source-space dipoles to sensor measur
 In-memory representation of an `-fwd.fif` forward solution.
 
 ```cpp title="src/examples/ex_inv_api/main.cpp"
-FsLabel v1;
-FsLabel::read((data + "/subjects/sample/label/lh.V1.label").toStdU16String(), v1);
+Label v1;
+Label::read((data + "/subjects/sample/label/lh.V1.label").toStdU16String(), v1);
 const std::filesystem::path fwdPath = (data + "/Result/ref-sample_audvis-meg-eeg-oct-6-fwd.fif").toStdU16String();
 const FwdSolution fwd = FwdSolution(fwdPath).pick_regions({v1}); // 70 sources x 3 orientations
 const Covariance noiseCov = read_cov((data + "/MEG/sample/sample_audvis-cov.fif").toStdString()).value();
@@ -88,8 +88,8 @@ The clustering is done by using the provided annotations
 
 **Parameters:**
 
-- **p_AnnotationSet** : *const [FsAnnotationSet](/docs/api/fs/fs-annotation-set) &*
-  [`FsAnnotation`](/docs/api/fs/fs-annotation) set containing the annotation of left & right hemisphere.
+- **p_AnnotationSet** : *const [FreeSurferAnnotationSet](/docs/api/fs/free-surfer-annotation-set) &*
+  [`FreeSurferAnnotation`](/docs/api/fs/free-surfer-annotation) set containing the annotation of left & right hemisphere.
 
 - **p_iClusterSize** : *std::int32_t*
   Maximal cluster size per roi.
@@ -183,7 +183,7 @@ Reduces a forward solution to selected regions.
 
 **Parameters:**
 
-- **p_qListLabels** : *const std::vector&lt; [FsLabel](/docs/api/fs/fs-label) &gt; &*
+- **p_qListLabels** : *const std::vector&lt; [Label](/docs/api/fs/label) &gt; &*
   ROIs.
 
 **Returns:**
@@ -311,10 +311,10 @@ Returns the positions of the specified sources based on their beloning labels.
 
 **Parameters:**
 
-- **lPickedLabels** : *const std::vector&lt; [FsLabel](/docs/api/fs/fs-label) &gt; &*
+- **lPickedLabels** : *const std::vector&lt; [Label](/docs/api/fs/label) &gt; &*
   The stream to which the MNE forward solution should be assigned to.
 
-- **tSurfSetInflated** : *const [FsSurfaceSet](/docs/api/fs/fs-surface-set) &*
+- **tSurfSetInflated** : *const [FreeSurferSurfaceSet](/docs/api/fs/free-surfer-surface-set) &*
   The surface used to pick the source from, based on their index specified bzy this forward solution.
 
 **Returns:**
@@ -426,7 +426,7 @@ Restrict the forward solution to selected parcellation labels and localize dipol
  *
  * @return Whether the figure was written.
  */
-bool writeDipolePairFigure(const std::vector<InvDipolePair<double>>& pairs, const FwdSolution& fwd, FsSurfaceSet& surfaces, const std::string& what,
+bool writeDipolePairFigure(const std::vector<InvDipolePair<double>>& pairs, const FwdSolution& fwd, FreeSurferSurfaceSet& surfaces, const std::string& what,
                            bool markScanned = false)
 {
     // The dipoles on their vertices, the moments turned from the coordinate frame of the forward solution into MRI coordinates
@@ -444,8 +444,8 @@ bool writeDipolePairFigure(const std::vector<InvDipolePair<double>>& pairs, cons
 Inverse library: minimum-norm estimates, resolution matrices, label time courses, sparse solvers and source-estimate I/O.
 
 ````cpp title="src/examples/ex_inv_api/main.cpp, line 372"
-FsLabel v1;
-FsLabel::read((data + "/subjects/sample/label/lh.V1.label").toStdU16String(), v1);
+Label v1;
+Label::read((data + "/subjects/sample/label/lh.V1.label").toStdU16String(), v1);
 const std::filesystem::path fwdPath = (data + "/Result/ref-sample_audvis-meg-eeg-oct-6-fwd.fif").toStdU16String();
 const FwdSolution fwd = FwdSolution(fwdPath).pick_regions({v1}); // 70 sources x 3 orientations
 const Covariance noiseCov = read_cov((data + "/MEG/sample/sample_audvis-cov.fif").toStdString()).value();
@@ -460,7 +460,7 @@ Localize dipole pairs in single trials of a raw recording with Powell RAP-MUSIC 
  *
  * @return Whether the figure was written.
  */
-bool writeDipolePairFigure(const std::vector<InvDipolePair<double>>& pairs, const FwdSolution& fwd, FsSurfaceSet& surfaces, const std::string& what,
+bool writeDipolePairFigure(const std::vector<InvDipolePair<double>>& pairs, const FwdSolution& fwd, FreeSurferSurfaceSet& surfaces, const std::string& what,
                            bool markScanned = false)
 {
     // The dipoles on their vertices, the moments turned from the coordinate frame of the forward solution into MRI coordinates

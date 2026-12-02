@@ -44,10 +44,10 @@ Compute MEG sensor-to-surface mapping matrix.
   MEG coils (already transformed to target coordinate frame).
 
 - **vertices** : *const Eigen::MatrixX3f &*
-  [`FsSurface`](/docs/api/fs/fs-surface) vertex positions (nvert × 3).
+  [`FreeSurferSurface`](/docs/api/fs/free-surfer-surface) vertex positions (nvert × 3).
 
 - **normals** : *const Eigen::MatrixX3f &*
-  [`FsSurface`](/docs/api/fs/fs-surface) vertex normals (nvert × 3).
+  [`FreeSurferSurface`](/docs/api/fs/free-surfer-surface) vertex normals (nvert × 3).
 
 - **origin** : *const Eigen::Vector3f &*
   [`Sphere`](/docs/api/math/sphere) origin in the target coordinate frame.
@@ -74,10 +74,10 @@ Compute MEG sensor-to-surface mapping matrix with SSP projection.
   MEG coils (already transformed to target coordinate frame).
 
 - **vertices** : *const Eigen::MatrixX3f &*
-  [`FsSurface`](/docs/api/fs/fs-surface) vertex positions (nvert × 3).
+  [`FreeSurferSurface`](/docs/api/fs/free-surfer-surface) vertex positions (nvert × 3).
 
 - **normals** : *const Eigen::MatrixX3f &*
-  [`FsSurface`](/docs/api/fs/fs-surface) vertex normals (nvert × 3).
+  [`FreeSurferSurface`](/docs/api/fs/free-surfer-surface) vertex normals (nvert × 3).
 
 - **origin** : *const Eigen::Vector3f &*
   [`Sphere`](/docs/api/math/sphere) origin in the target coordinate frame.
@@ -112,7 +112,7 @@ The effective integration radius is intrad * 0.7, matching MNE-Python's internal
   EEG electrodes (already transformed to target coordinate frame).
 
 - **vertices** : *const Eigen::MatrixX3f &*
-  [`FsSurface`](/docs/api/fs/fs-surface) vertex positions (nvert × 3).
+  [`FreeSurferSurface`](/docs/api/fs/free-surfer-surface) vertex positions (nvert × 3).
 
 - **origin** : *const Eigen::Vector3f &*
   [`Sphere`](/docs/api/math/sphere) origin in the target coordinate frame.
@@ -139,7 +139,7 @@ Compute EEG electrode-to-surface mapping matrix with SSP projection and average 
   EEG electrodes (already transformed to target coordinate frame).
 
 - **vertices** : *const Eigen::MatrixX3f &*
-  [`FsSurface`](/docs/api/fs/fs-surface) vertex positions (nvert × 3).
+  [`FreeSurferSurface`](/docs/api/fs/free-surfer-surface) vertex positions (nvert × 3).
 
 - **origin** : *const Eigen::Vector3f &*
   [`Sphere`](/docs/api/math/sphere) origin in the target coordinate frame.

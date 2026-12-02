@@ -52,7 +52,7 @@ All Eigen containers are left at size zero; scalar members are set to safe defau
 
 Destroys the BEM model.
 
-[`FsSurface`](/docs/api/fs/fs-surface) ownership is released automatically via std::unique_ptr. The solution matrix is freed by `fwd_bem_free_solution()`.
+[`FreeSurferSurface`](/docs/api/fs/free-surfer-surface) ownership is released automatically via std::unique_ptr. The solution matrix is freed by `fwd_bem_free_solution()`.
 
 ---
 
@@ -71,7 +71,7 @@ Find a surface of the given kind in this BEM model.
 **Parameters:**
 
 - **kind** : *int*
-  [`FsSurface`](/docs/api/fs/fs-surface) ID to look for.
+  [`FreeSurferSurface`](/docs/api/fs/free-surfer-surface) ID to look for.
 
 **Returns:**
 
@@ -611,7 +611,7 @@ Load BEM surfaces of specified kinds from a FIFF file.
   Path to the BEM FIFF file.
 
 - **kinds** : *const std::vector&lt; int &gt; &*
-  [`FsSurface`](/docs/api/fs/fs-surface) IDs to load (e.g. FIFFV_BEM_SURF_ID_BRAIN).
+  [`FreeSurferSurface`](/docs/api/fs/free-surfer-surface) IDs to load (e.g. FIFFV_BEM_SURF_ID_BRAIN).
 
 **Returns:**
 

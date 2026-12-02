@@ -1,18 +1,18 @@
 ---
-id: bids-tsv
-title: "mne::BidsTsv"
-sidebar_label: BidsTsv
+id: bidstsv-file
+title: "mne::BIDSTSVFile"
+sidebar_label: BIDSTSVFile
 sidebar_position: 4
 ---
 
-# BidsTsv
+# BIDSTSVFile
 
-**Namespace:** `mne` &nbsp;·&nbsp; **Library:** BIDS Library &nbsp;·&nbsp; **Source:** [`bids/bids_tsv.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/bids/bids_tsv.h)
+**Namespace:** `mne` &nbsp;·&nbsp; **Library:** BIDS Library &nbsp;·&nbsp; **Source:** [`bids/bids_tsv_file.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/bids/bids_tsv_file.h)
 
-`#include <mne/bids/bids_tsv.h>`
+`#include <mne/bids/bids_tsv_file.h>`
 
 ```cpp
-class mne::BidsTsv
+class mne::BIDSTSVFile
 ```
 
 Generic BIDS TSV file reader/writer.
@@ -23,13 +23,13 @@ BIDS TSV files are tab-separated value files with:
 - "n/a" for missing values.
 - UTF-8 encoding, LF line endings.
 
-Domain-specific TSV I/O (channels, electrodes, events) is handled by [`BidsChannel`](/docs/api/bids/bids-channel), [`BidsElectrode`](/docs/api/bids/bids-electrode), and [`BidsEvent`](/docs/api/bids/bids-event) respectively.
+Domain-specific TSV I/O (channels, electrodes, events) is handled by [`BIDSChannel`](/docs/api/bids/bids-channel), [`BIDSElectrode`](/docs/api/bids/bids-electrode), and [`BIDSEvent`](/docs/api/bids/bids-event) respectively.
 
 Generic BIDS TSV file I/O.
 
 ```cpp title="src/examples/ex_bids/main.cpp"
 std::vector<std::string> headers;
-const std::vector<BidsTsvRow> rows = BidsTsv::read_tsv(ieeg.events_tsv_path().file_path(), headers);
+const std::vector<BIDSTSVRow> rows = BIDSTSVFile::read_tsv(ieeg.events_tsv_path().file_path(), headers);
 // each row maps column name -> cell text, e.g. rows[1].at("trial_type") == "response"
 ```
 
@@ -51,7 +51,7 @@ Reads a TSV file into an ordered list of row maps.
 
 **Returns:**
 
-- *std::vector&lt; BidsTsvRow &gt;* — List of rows, each row a map of column-name → value; empty if the file cannot be read.
+- *std::vector&lt; BIDSTSVRow &gt;* — List of rows, each row a map of column-name → value; empty if the file cannot be read.
 
 ---
 
@@ -67,7 +67,7 @@ Writes rows to a TSV file, writing "n/a" for empty and missing values.
 - **headers** : *std::span&lt; const std::string &gt;*
   Column names (determines column order).
 
-- **rows** : *std::span&lt; const BidsTsvRow &gt;*
+- **rows** : *std::span&lt; const BIDSTSVRow &gt;*
   Data rows.
 
 **Returns:**
@@ -80,7 +80,7 @@ Writes rows to a TSV file, writing "n/a" for empty and missing values.
 
 **Parameters:**
 
-- **row** : *const BidsTsvRow &*
+- **row** : *const BIDSTSVRow &*
   A row.
 
 - **column** : *std::string_view*
@@ -110,10 +110,10 @@ BIDS library: paths, sidecar TSVs, BrainVision/EDF readers and a raw-data round 
 
 ````cpp title="src/examples/ex_bids/main.cpp, line 156"
 std::vector<std::string> headers;
-const std::vector<BidsTsvRow> rows = BidsTsv::read_tsv(ieeg.events_tsv_path().file_path(), headers);
+const std::vector<BIDSTSVRow> rows = BIDSTSVFile::read_tsv(ieeg.events_tsv_path().file_path(), headers);
 // each row maps column name -> cell text, e.g. rows[1].at("trial_type") == "response"
 ok &= expect(headers == std::vector<std::string>{"onset", "duration", "sample", "value", "trial_type"} && rows.size() == 4 && rows[1].at("trial_type") == "response" && rows[3].at("onset") == "5.250000",
-             "BidsTsv reads the 5 event columns and 4 rows");
+             "BIDSTSVFile reads the 5 event columns and 4 rows");
 ````
 
 ## Authors of this file

@@ -21,7 +21,7 @@ This worker encapsulates the expensive `GeometryInfo::scdc()` (geodesic distance
 
 The worker for each hemisphere stores:
 
-- [`FsSurface`](/docs/api/fs/fs-surface) vertex positions and neighbor topology
+- [`FreeSurferSurface`](/docs/api/fs/free-surfer-surface) vertex positions and neighbor topology
 - Source vertex indices (from the STC file)
 - Cancel distance and interpolation function
 
@@ -123,7 +123,7 @@ Required for AnnotationBased visualization.
 - **vecLabelIds** : *const Eigen::VectorXi &*
   Per-vertex label IDs for the surface.
 
-- **lLabels** : *const std::vector&lt; [FsLabel](/docs/api/fs/fs-label) &gt; &*
+- **lLabels** : *const std::vector&lt; [Label](/docs/api/fs/label) &gt; &*
   List of FreeSurfer Labels.
 
 - **vecVertNo** : *const Eigen::VectorXi &*
@@ -140,7 +140,7 @@ Set annotation info for the right hemisphere.
 - **vecLabelIds** : *const Eigen::VectorXi &*
   Per-vertex label IDs for the surface.
 
-- **lLabels** : *const std::vector&lt; [FsLabel](/docs/api/fs/fs-label) &gt; &*
+- **lLabels** : *const std::vector&lt; [Label](/docs/api/fs/label) &gt; &*
   List of FreeSurfer Labels.
 
 - **vecVertNo** : *const Eigen::VectorXi &*

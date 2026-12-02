@@ -38,17 +38,17 @@ const PythonRunnerResult run = python.run_code("import sys\nprint('[progress] 50
 
 Python bridge: run a script with arguments and progress reporting, and read a matrix NumPy prints.
 
-````cpp title="src/examples/ex_pybridge/main.cpp, line 83"
-PythonRunner python; // "python3" from PATH; a timeout or venv is set via PythonRunnerConfig
-std::vector<std::string> progress;
-python.set_progress_callback([&](float pct, std::string_view message) { progress.push_back(std::format("{} {}", pct, message)); });
-const PythonRunnerResult run = python.run_code("import sys\nprint('[progress] 50% half')\nprint(sum(map(int, sys.argv[1:])))", {"2", "3"});
-PythonTestHelper helper;                                                                    // oracle access for tests
-const std::optional<MatrixXd> fromNumpy = helper.eval_matrix("print('1 2'); print('3 4')"); // one line per row
-if (python.is_python_available()) {
-    ok &= expect(run.success && run.std_out.ends_with("5") && progress == std::vector<std::string>{"50 half"},
-                 "PythonRunner passes arguments and parses [progress] lines");
-    ok &= expect(fromNumpy && *fromNumpy == (Matrix2d() << 1, 2, 3, 4).finished(), "PythonTestHelper reads a matrix");
+````cpp title="src/examples/ex_pybridge/main.cpp, line 69"
+// A matrix a successful run printed, one row per line, or nothing
+std::optional<MatrixXd> matrix_from(const PythonRunnerResult& result)
+{
+    std::istringstream stream(result.std_out);
+    MatrixXd matrix;
+    if (!result.success || !mne::read_matrix(matrix, stream) || matrix.size() == 0) {
+        return std::nullopt;
+    }
+    return matrix;
+}
 ````
 
 ## Authors of this file

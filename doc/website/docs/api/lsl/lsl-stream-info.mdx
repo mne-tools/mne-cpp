@@ -1,42 +1,42 @@
 ---
-id: stream_info
-title: "mne::stream_info"
-sidebar_label: stream_info
+id: lsl-stream-info
+title: "mne::LSLStreamInfo"
+sidebar_label: LSLStreamInfo
 sidebar_position: 1
 ---
 
-# stream_info
+# LSLStreamInfo
 
 **Namespace:** `mne` &nbsp;·&nbsp; **Library:** LSL Library &nbsp;·&nbsp; **Source:** [`lsl/lsl_stream_info.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/lsl/lsl_stream_info.h)
 
 `#include <mne/lsl/lsl_stream_info.h>`
 
 ```cpp
-class mne::stream_info
+class mne::LSLStreamInfo
 ```
 
-Value-type descriptor of a single LSL stream: semantic metadata plus transport endpoint, API-compatible with liblsl's [`stream_info`](/docs/api/lsl/stream_info).
+Value-type descriptor of a single LSL stream: semantic metadata plus transport endpoint, with the API of liblsl's stream_info.
 
 ```cpp title="src/examples/ex_lsl/main.cpp"
-stream_info info("ex_lsl_eeg", "EEG", 3, 250.0, ChannelFormat::Float32, "ex_lsl"); // name, type, channels, Hz
-stream_outlet outlet(info);                                                        // starts serving immediately
+LSLStreamInfo info("ex_lsl_eeg", "EEG", 3, 250.0, LSLChannelFormat::Float32, "ex_lsl"); // name, type, channels, Hz
+LSLStreamOutlet outlet(info);                                                           // starts serving immediately
 ```
 
 ---
 
 ## Public Methods
 
-### stream_info()
+### LSLStreamInfo()
 
 Default constructor.
 
-Creates an empty / invalid [`stream_info`](/docs/api/lsl/stream_info).
+Creates an empty / invalid [`LSLStreamInfo`](/docs/api/lsl/lsl-stream-info).
 
 ---
 
-### stream_info(name, type, channel_count, nominal_srate, channel_format, source_id)
+### LSLStreamInfo(name, type, channel_count, nominal_srate, channel_format, source_id)
 
-Construct a new [`stream_info`](/docs/api/lsl/stream_info) object.
+Construct a new [`LSLStreamInfo`](/docs/api/lsl/lsl-stream-info) object.
 
 **Parameters:**
 
@@ -52,7 +52,7 @@ Construct a new [`stream_info`](/docs/api/lsl/stream_info) object.
 - **nominal_srate** : *double*
   The nominal sampling rate (Hz). Use 0.0 for irregular streams.
 
-- **channel_format** : *ChannelFormat*
+- **channel_format** : *LSLChannelFormat*
   Data format of a channel (default: cf_float32).
 
 - **source_id** : *const std::string &*
@@ -60,14 +60,14 @@ Construct a new [`stream_info`](/docs/api/lsl/stream_info) object.
 
 ---
 
-### stream_info(other)
+### LSLStreamInfo(other)
 
 Copy constructor.
 
 **Parameters:**
 
-- **other** : *const stream_info &*
-  [`stream_info`](/docs/api/lsl/stream_info) to copy.
+- **other** : *const LSLStreamInfo &*
+  [`LSLStreamInfo`](/docs/api/lsl/lsl-stream-info) to copy.
 
 ---
 
@@ -77,12 +77,12 @@ Copy assignment operator.
 
 **Parameters:**
 
-- **other** : *const [stream_info](/docs/api/lsl/stream_info) &*
-  [`stream_info`](/docs/api/lsl/stream_info) to copy.
+- **other** : *const [LSLStreamInfo](/docs/api/lsl/lsl-stream-info) &*
+  [`LSLStreamInfo`](/docs/api/lsl/lsl-stream-info) to copy.
 
 **Returns:**
 
-- *[stream_info](/docs/api/lsl/stream_info) &* — Reference to this object.
+- *[LSLStreamInfo](/docs/api/lsl/lsl-stream-info) &* — Reference to this object.
 
 ---
 
@@ -99,8 +99,8 @@ Copy assignment operator.
 LSL library: publish a stream, discover it and receive its samples over loopback.
 
 ````cpp title="src/examples/ex_lsl/main.cpp, line 85"
-stream_info info("ex_lsl_eeg", "EEG", 3, 250.0, ChannelFormat::Float32, "ex_lsl"); // name, type, channels, Hz
-stream_outlet outlet(info);                                                        // starts serving immediately
+LSLStreamInfo info("ex_lsl_eeg", "EEG", 3, 250.0, LSLChannelFormat::Float32, "ex_lsl"); // name, type, channels, Hz
+LSLStreamOutlet outlet(info);                                                           // starts serving immediately
 ````
 
 ## Authors of this file

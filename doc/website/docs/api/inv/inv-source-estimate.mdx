@@ -28,8 +28,8 @@ Carries the dense (n_sources × n_times) data matrix plus vertex indices, time o
 Source-space inverse-solution container with dense grid plus optional focal-dipole, coupling and connectivity layers.
 
 ```cpp title="src/examples/ex_inv_api/main.cpp"
-FsLabel v1;
-FsLabel::read((data + "/subjects/sample/label/lh.V1.label").toStdU16String(), v1);
+Label v1;
+Label::read((data + "/subjects/sample/label/lh.V1.label").toStdU16String(), v1);
 const std::filesystem::path fwdPath = (data + "/Result/ref-sample_audvis-meg-eeg-oct-6-fwd.fif").toStdU16String();
 const FwdSolution fwd = FwdSolution(fwdPath).pick_regions({v1}); // 70 sources x 3 orientations
 const Covariance noiseCov = read_cov((data + "/MEG/sample/sample_audvis-cov.fif").toStdString()).value();
@@ -188,7 +188,7 @@ Resets to an empty estimate.
 
 **Parameters:**
 
-- **labels** : *std::span&lt; const [FsLabel](/docs/api/fs/fs-label) &gt;*
+- **labels** : *std::span&lt; const [Label](/docs/api/fs/label) &gt;*
   The labels.
 
 - **clustered** : *bool*
@@ -291,7 +291,7 @@ Inverse library: minimum-norm estimates, resolution matrices, label time courses
  */
 void write_dspm_figure(const InvSourceEstimate& stc, const MatrixXd& peakMax, const std::filesystem::path& subjectsDir)
 {
-    const FsSurface white("sample", 0, "white", subjectsDir);
+    const FreeSurferSurface white("sample", 0, "white", subjectsDir);
     if (white.rr().rows() == 0 || stc.vertices.size() == 0 || stc.vertices.maxCoeff() >= white.rr().rows() || peakMax.cols() != stc.data.cols()) {
         Log::warning("Cannot show the dSPM estimate: no white surface of 'sample' in {}", subjectsDir.string());
         return;
@@ -321,7 +321,7 @@ Average a raw recording and compute an MNE, dSPM or sLORETA estimate with a parc
  *
  * @return Whether the figures were written.
  */
-bool writeSourceEstimateFigures(const InvSourceEstimate& stc, const FwdSourceSpaces& src, FsSurfaceSet& surfaces, const std::string& method, const std::string& what)
+bool writeSourceEstimateFigures(const InvSourceEstimate& stc, const FwdSourceSpaces& src, FreeSurferSurfaceSet& surfaces, const std::string& method, const std::string& what)
 {
     if (stc.data.size() == 0 || stc.times.size() != stc.data.cols() || src.size() == 0) {
         return false;

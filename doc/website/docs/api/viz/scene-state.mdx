@@ -20,7 +20,7 @@ Host-app-agnostic controller that owns the ordered renderable set and dispatches
 Responsibilities:
 
 - Maintain an ordered registry of [`SceneLayer`](/docs/api/viz/scene-layer) payloads keyed by id.
-- [`Report`](/docs/api/report/report-class) to `setLayersChangedCallback()` whenever a layer is added, removed, or its visibility/opacity flips, so the renderer can rebuild its draw list.
+- [`Report`](/docs/api/viz/report) to `setLayersChangedCallback()` whenever a layer is added, removed, or its visibility/opacity flips, so the renderer can rebuild its draw list.
 - Maintain a shared timeline (current time index) that data overlays across modalities consume; reports changes to `setTimeSampleChangedCallback()`.
 - Maintain the most recent [`PickResult`](/docs/api/viz/pick-result) and report it to `setPickedCallback()` when a layer producer reports a hit; consumers (Pick dock, status bar, MRI ortho viewer) subscribe to that signal.
 
@@ -250,7 +250,7 @@ The values are clamped to fmin &lt;= fmid &lt;= fmax. Reports to `setOverlayThre
 
 ### reportPick(pick)
 
-[`Report`](/docs/api/report/report-class) a pick result from a layer's renderer or hit-tester.
+[`Report`](/docs/api/viz/report) a pick result from a layer's renderer or hit-tester.
 
 Reports it to `setPickedCallback()`. Used by both real ray-cast picking and synthetic picks (e.g. wizard "show this contact" navigation).
 

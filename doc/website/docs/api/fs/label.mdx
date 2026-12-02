@@ -1,44 +1,44 @@
 ---
-id: fs-label
-title: "mne::FsLabel"
-sidebar_label: FsLabel
+id: label
+title: "mne::Label"
+sidebar_label: Label
 sidebar_position: 3
 ---
 
-# FsLabel
+# Label
 
-**Namespace:** `mne` &nbsp;·&nbsp; **Library:** FreeSurfer Library &nbsp;·&nbsp; **Source:** [`fs/fs_label.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/fs/fs_label.h)
+**Namespace:** `mne` &nbsp;·&nbsp; **Library:** FreeSurfer Library &nbsp;·&nbsp; **Source:** [`fs/label.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/fs/label.h)
 
 :::info[Python equivalent]
 `mne.read_label` in MNE-Python.
 :::
 
-`#include <mne/fs/fs_label.h>`
+`#include <mne/fs/label.h>`
 
 ```cpp
-class mne::FsLabel
+class mne::Label
 ```
 
 A FreeSurfer/MNE surface label: per-vertex indices, Tk-RAS positions and scalar values for one hemisphere.
 
-Wraps the parsed contents of a .label file or an in-memory label constructed programmatically (e.g. by thresholding a source estimate via `FsLabelUtils::stcToLabel`). Vertex indices reference the matching [`FsSurface`](/docs/api/fs/fs-surface) for the same subject and hemisphere; positions are the Tk-surface RAS coordinates copied from that surface; values are the per-vertex scalar payload (statistic, time, weight). Hemisphere is encoded with the FreeSurfer convention \{0 = lh, 1 = rh\}.
+Wraps the parsed contents of a .label file or an in-memory label constructed programmatically (e.g. by thresholding a source estimate via `LabelUtils::stcToLabel`). Vertex indices reference the matching [`FreeSurferSurface`](/docs/api/fs/free-surfer-surface) for the same subject and hemisphere; positions are the Tk-surface RAS coordinates copied from that surface; values are the per-vertex scalar payload (statistic, time, weight). Hemisphere is encoded with the FreeSurfer convention \{0 = lh, 1 = rh\}.
 
 ```cpp title="src/examples/ex_fs/main.cpp"
-FsLabel v1;
-FsLabel::read((subjectsDir + "/sample/label/lh.V1.label").toStdU16String(), v1);
+Label v1;
+Label::read((subjectsDir + "/sample/label/lh.V1.label").toStdU16String(), v1);
 ```
 
 ---
 
 ## Public Methods
 
-### FsLabel()
+### Label()
 
 Default constructor.
 
 ---
 
-### FsLabel(p_vertices, p_pos, p_values, p_hemi, p_name, p_id)
+### Label(p_vertices, p_pos, p_values, p_hemi, p_name, p_id)
 
 Constructs a label.
 
@@ -64,25 +64,25 @@ Constructs a label.
 
 ---
 
-### ~FsLabel()
+### ~Label()
 
-Destroys the [`FsLabel`](/docs/api/fs/fs-label) class.
+Destroys the [`Label`](/docs/api/fs/label) class.
 
 ---
 
 ### clear()
 
-Initializes the [`FsLabel`](/docs/api/fs/fs-label).
+Initializes the [`Label`](/docs/api/fs/label).
 
 ---
 
 ### empty()
 
-True if [`FsLabel`](/docs/api/fs/fs-label) is empty.
+True if [`Label`](/docs/api/fs/label) is empty.
 
 **Returns:**
 
-- *bool* — true if [`FsLabel`](/docs/api/fs/fs-label) is empty, false otherwise.
+- *bool* — true if [`Label`](/docs/api/fs/label) is empty, false otherwise.
 
 ---
 
@@ -92,7 +92,7 @@ Select tris for this label from a given surface file.
 
 **Parameters:**
 
-- **p_Surface** : *const [FsSurface](/docs/api/fs/fs-surface) &*
+- **p_Surface** : *const [FreeSurferSurface](/docs/api/fs/free-surfer-surface) &*
   to generate the label tris from.
 
 **Returns:**
@@ -122,14 +122,14 @@ Select tris for this label from a given tri matrix.
 
 mne_read_label_file
 
-Reads a [`FsLabel`](/docs/api/fs/fs-label) from a FreeSurfer label file. This is based on the FreeSurfer read_label routine SUBJECTS_DIR environment variable is not consulted for the standard location
+Reads a [`Label`](/docs/api/fs/label) from a FreeSurfer label file. This is based on the FreeSurfer read_label routine SUBJECTS_DIR environment variable is not consulted for the standard location
 
 **Parameters:**
 
 - **p_sFileName** : *const std::filesystem::path &*
   label file name.
 
-- **p_Label** : *[FsLabel](/docs/api/fs/fs-label) &*
+- **p_Label** : *[Label](/docs/api/fs/label) &*
   read label.
 
 **Returns:**
@@ -152,9 +152,9 @@ Reads a [`FsLabel`](/docs/api/fs/fs-label) from a FreeSurfer label file. This is
 FreeSurfer library: surfaces, curvature, parcellations, labels and an atlas volume.
 
 ````cpp title="src/examples/ex_fs/main.cpp, line 253"
-FsAnnotation aparc("sample", 0, "aparc", subjectsDir.toStdU16String());
-FsColortable& colors = aparc.getColortable();
-std::vector<FsLabel> regions;
+FreeSurferAnnotation aparc("sample", 0, "aparc", subjectsDir.toStdU16String());
+FreeSurferColorTable& colors = aparc.getColortable();
+std::vector<Label> regions;
 std::vector<RowVector4i> regionColors;
 aparc.toLabels(white, regions, regionColors);
 int precentral = -1;
@@ -172,8 +172,8 @@ ok &= expect(colors.getNames().size() == 36 && regions.size() == 34 && precentra
 Inverse library: minimum-norm estimates, resolution matrices, label time courses, sparse solvers and source-estimate I/O.
 
 ````cpp title="src/examples/ex_inv_api/main.cpp, line 372"
-FsLabel v1;
-FsLabel::read((data + "/subjects/sample/label/lh.V1.label").toStdU16String(), v1);
+Label v1;
+Label::read((data + "/subjects/sample/label/lh.V1.label").toStdU16String(), v1);
 const std::filesystem::path fwdPath = (data + "/Result/ref-sample_audvis-meg-eeg-oct-6-fwd.fif").toStdU16String();
 const FwdSolution fwd = FwdSolution(fwdPath).pick_regions({v1}); // 70 sources x 3 orientations
 const Covariance noiseCov = read_cov((data + "/MEG/sample/sample_audvis-cov.fif").toStdString()).value();
@@ -185,8 +185,8 @@ const Evoked evoked = read_evoked((data + "/MEG/sample/sample_audvis-ave.fif").t
 Inverse library: LCMV and DICS beamformers and the RAP-MUSIC family of dipole scanners.
 
 ````cpp title="src/examples/ex_inv_beamformer/main.cpp, line 355"
-FsLabel v1;
-FsLabel::read((data + "/subjects/sample/label/lh.V1.label").toStdU16String(), v1);
+Label v1;
+Label::read((data + "/subjects/sample/label/lh.V1.label").toStdU16String(), v1);
 FwdSolution fwd = FwdSolution(QString(data + "/Result/ref-sample_audvis-meg-eeg-oct-6-fwd.fif").toStdU16String()).pick_regions({v1}).pick_channels(good);
 Evoked evoked = sample.pick_channels(good);
 const Info info = evoked.info;

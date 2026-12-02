@@ -916,7 +916,7 @@
     },
     {
       "source": "classes",
-      "mne_cpp": "FsSurface",
+      "mne_cpp": "FreeSurferSurface",
       "python": "mne.read_surface",
       "claimed": "implemented",
       "equivalence": null,
@@ -925,7 +925,7 @@
     },
     {
       "source": "classes",
-      "mne_cpp": "FsAnnotation",
+      "mne_cpp": "FreeSurferAnnotation",
       "python": "mne.read_annot",
       "claimed": "implemented",
       "equivalence": null,
@@ -934,7 +934,7 @@
     },
     {
       "source": "classes",
-      "mne_cpp": "FsLabel",
+      "mne_cpp": "Label",
       "python": "mne.read_label",
       "claimed": "implemented",
       "equivalence": null,
@@ -943,7 +943,7 @@
     },
     {
       "source": "classes",
-      "mne_cpp": "FsLabelUtils",
+      "mne_cpp": "LabelUtils",
       "python": "mne.grow_labels / mne.split_label / mne.stc_to_label",
       "claimed": "implemented",
       "equivalence": null,
@@ -989,7 +989,7 @@
     },
     {
       "source": "classes",
-      "mne_cpp": "BidsRawData",
+      "mne_cpp": "BIDSRawData",
       "python": "mne_bids.read_raw_bids",
       "claimed": "implemented",
       "equivalence": "equivalent",
@@ -2045,11 +2045,11 @@
     },
     {
       "source": "parity",
-      "mne_cpp": "mne::FsAtlasLookup::load",
+      "mne_cpp": "mne::AtlasLookup::load",
       "python": "mne.get_volume_labels_from_aseg",
       "claimed": "partial",
       "equivalence": null,
-      "test": "test_fs_atlas_lookup",
+      "test": "test_atlas_lookup",
       "evidence": "tested"
     },
     {
@@ -2083,7 +2083,7 @@
     },
     {
       "source": "parity",
-      "mne_cpp": "FsLabelUtils::growCircularLabel",
+      "mne_cpp": "LabelUtils::growCircularLabel",
       "python": "mne.grow_labels",
       "claimed": "partial",
       "equivalence": null,
@@ -2322,7 +2322,7 @@
     },
     {
       "source": "parity",
-      "mne_cpp": "FsLabelUtils::labelsToStc",
+      "mne_cpp": "LabelUtils::labelsToStc",
       "python": "mne.labels_to_stc",
       "claimed": "partial",
       "equivalence": null,
@@ -2929,11 +2929,11 @@
     },
     {
       "source": "parity",
-      "mne_cpp": "FsAtlasLookup::initLookupTable",
+      "mne_cpp": "AtlasLookup::initLookupTable",
       "python": "mne.read_freesurfer_lut",
       "claimed": "partial",
       "equivalence": null,
-      "test": "test_fs_atlas_lookup",
+      "test": "test_atlas_lookup",
       "evidence": "tested"
     },
     {
@@ -3325,7 +3325,7 @@
     },
     {
       "source": "parity",
-      "mne_cpp": "FsLabelUtils::stcToLabel",
+      "mne_cpp": "LabelUtils::stcToLabel",
       "python": "mne.stc_to_label",
       "claimed": "implemented",
       "equivalence": null,

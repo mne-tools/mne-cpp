@@ -1,24 +1,24 @@
 ---
 id: udp-socket
-title: "mne::UdpSocket"
-sidebar_label: UdpSocket
+title: "mne::UDPSocket"
+sidebar_label: UDPSocket
 sidebar_position: 3
 ---
 
-# UdpSocket
+# UDPSocket
 
 **Namespace:** `mne` &nbsp;·&nbsp; **Library:** Network Library &nbsp;·&nbsp; **Source:** [`network/udp_socket.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/network/udp_socket.h)
 
 `#include <mne/network/udp_socket.h>`
 
 ```cpp
-class mne::UdpSocket
+class mne::UDPSocket
 ```
 
 A bound UDP socket; move-only, closed on destruction.
 
 ```cpp title="src/examples/ex_network/main.cpp"
-auto udp = UdpSocket::bind("127.0.0.1", 0); // 0: the system chooses the port
+auto udp = UDPSocket::bind("127.0.0.1", 0); // 0: the system chooses the port
 if (!udp) {
     std::println("cannot receive: {}", udp.error().message());
     return EXIT_FAILURE;
@@ -32,15 +32,15 @@ const auto size = udp->receive(datagram, 1s);
 
 ## Public Methods
 
-### UdpSocket()
+### UDPSocket()
 
 ---
 
-### ~UdpSocket()
+### ~UDPSocket()
 
 ---
 
-### UdpSocket(other)
+### UDPSocket(other)
 
 ---
 
@@ -48,7 +48,7 @@ const auto size = udp->receive(datagram, 1s);
 
 ---
 
-### UdpSocket()
+### UDPSocket()
 
 ---
 
@@ -129,7 +129,7 @@ to answer it.
 
 **Returns:**
 
-- *std::expected&lt; [UdpDatagram](/docs/api/network/udp-datagram), std::error_code &gt;* — Size and sender of the next datagram, timed_out if none arrived, or the system's error.
+- *std::expected&lt; [UDPDatagram](/docs/api/network/udp-datagram), std::error_code &gt;* — Size and sender of the next datagram, timed_out if none arrived, or the system's error.
 
 ---
 
@@ -173,7 +173,7 @@ To a multicast group it leaves through the interface of the default route, or th
 
 **Returns:**
 
-- *std::expected&lt; UdpSocket, std::error_code &gt;* — The bound socket, invalid_argument for an address that is no IPv4 address, or the system's error (e.g. address_in_use).
+- *std::expected&lt; UDPSocket, std::error_code &gt;* — The bound socket, invalid_argument for an address that is no IPv4 address, or the system's error (e.g. address_in_use).
 
 ---
 
@@ -191,7 +191,7 @@ Network library: receive datagrams and talk to a TCP server with timeouts.
 
 ````cpp title="src/examples/ex_network/main.cpp, line 126"
 std::println("UDP: a device sends datagrams to a port");
-auto udp = UdpSocket::bind("127.0.0.1", 0); // 0: the system chooses the port
+auto udp = UDPSocket::bind("127.0.0.1", 0); // 0: the system chooses the port
 if (!udp) {
     std::println("cannot receive: {}", udp.error().message());
     return EXIT_FAILURE;

@@ -1,27 +1,27 @@
 ---
 id: tcp-server
-title: "mne::TcpServer"
-sidebar_label: TcpServer
+title: "mne::TCPServer"
+sidebar_label: TCPServer
 sidebar_position: 4
 ---
 
-# TcpServer
+# TCPServer
 
 **Namespace:** `mne` &nbsp;·&nbsp; **Library:** Network Library &nbsp;·&nbsp; **Source:** [`network/tcp_server.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/network/tcp_server.h)
 
 `#include <mne/network/tcp_server.h>`
 
 ```cpp
-class mne::TcpServer
+class mne::TCPServer
 ```
 
 A listening TCP socket; move-only, closed on destruction.
 
-Accepted connections are [`TcpSocket`](/docs/api/network/tcp-socket) objects.
+Accepted connections are [`TCPSocket`](/docs/api/network/tcp-socket) objects.
 
 ```cpp title="src/examples/ex_network/main.cpp"
-auto listening = TcpServer::listen("127.0.0.1", 0); // 0: the system chooses the port
-auto client = TcpSocket::connect("127.0.0.1", listening ? listening->port() : 0, 500ms);
+auto listening = TCPServer::listen("127.0.0.1", 0); // 0: the system chooses the port
+auto client = TCPSocket::connect("127.0.0.1", listening ? listening->port() : 0, 500ms);
 auto connection = listening ? listening->accept(500ms) : std::unexpected(listening.error());
 std::size_t request = 0;
 if (client && connection && !client->write(std::as_bytes(std::span(std::string_view("hello"))))) {
@@ -35,15 +35,15 @@ if (client && connection && !client->write(std::as_bytes(std::span(std::string_v
 
 ## Public Methods
 
-### TcpServer()
+### TCPServer()
 
 ---
 
-### ~TcpServer()
+### ~TCPServer()
 
 ---
 
-### TcpServer(other)
+### TCPServer(other)
 
 ---
 
@@ -51,7 +51,7 @@ if (client && connection && !client->write(std::as_bytes(std::span(std::string_v
 
 ---
 
-### TcpServer()
+### TCPServer()
 
 ---
 
@@ -76,7 +76,7 @@ if (client && connection && !client->write(std::as_bytes(std::span(std::string_v
 
 **Returns:**
 
-- *std::expected&lt; [TcpSocket](/docs/api/network/tcp-socket), std::error_code &gt;* — The next connection, timed_out if none came, or the system's error.
+- *std::expected&lt; [TCPSocket](/docs/api/network/tcp-socket), std::error_code &gt;* — The next connection, timed_out if none came, or the system's error.
 
 ---
 
@@ -94,7 +94,7 @@ if (client && connection && !client->write(std::as_bytes(std::span(std::string_v
 
 **Returns:**
 
-- *std::expected&lt; TcpServer, std::error_code &gt;* — The listening socket, invalid_argument for an address that is no IPv4 address, or the system's error (e.g. address_in_use).
+- *std::expected&lt; TCPServer, std::error_code &gt;* — The listening socket, invalid_argument for an address that is no IPv4 address, or the system's error (e.g. address_in_use).
 
 ---
 
@@ -112,8 +112,8 @@ Network library: receive datagrams and talk to a TCP server with timeouts.
 
 ````cpp title="src/examples/ex_network/main.cpp, line 140"
 std::println("TCP: serve a client and answer what it sends");
-auto listening = TcpServer::listen("127.0.0.1", 0); // 0: the system chooses the port
-auto client = TcpSocket::connect("127.0.0.1", listening ? listening->port() : 0, 500ms);
+auto listening = TCPServer::listen("127.0.0.1", 0); // 0: the system chooses the port
+auto client = TCPSocket::connect("127.0.0.1", listening ? listening->port() : 0, 500ms);
 auto connection = listening ? listening->accept(500ms) : std::unexpected(listening.error());
 std::size_t request = 0;
 if (client && connection && !client->write(std::as_bytes(std::span(std::string_view("hello"))))) {

@@ -198,4 +198,4 @@ Tolerance is the range of comparison thresholds the test asserts (`exact` when i
 | `mne.write_proj` | `Projection::write` | equivalent | `test_fiff_stream_python` | 1e-07 to 1e-05 |
 | `mne.write_trans` | `write_trans` | equivalent | `test_core_transform` | 1e-07 to 1e-06 |
 | `mne_bids.BIDSPath` | `BIDSPath` | equivalent | `test_bids` | 1e-07 to 0.001 |
-| `mne_bids.read_raw_bids` | `BidsRawData` | equivalent | `test_bids` | 1e-07 to 0.001 |
+| `mne_bids.read_raw_bids` | `BIDSRawData` | equivalent | `test_bids` | 1e-07 to 0.001 |

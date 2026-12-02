@@ -1,45 +1,45 @@
 ---
-id: stream_outlet
-title: "mne::stream_outlet"
-sidebar_label: stream_outlet
+id: lsl-stream-outlet
+title: "mne::LSLStreamOutlet"
+sidebar_label: LSLStreamOutlet
 sidebar_position: 3
 ---
 
-# stream_outlet
+# LSLStreamOutlet
 
 **Namespace:** `mne` &nbsp;·&nbsp; **Library:** LSL Library &nbsp;·&nbsp; **Source:** [`lsl/lsl_stream_outlet.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/lsl/lsl_stream_outlet.h)
 
 `#include <mne/lsl/lsl_stream_outlet.h>`
 
 ```cpp
-class mne::stream_outlet
+class mne::LSLStreamOutlet
 ```
 
 Server-side LSL endpoint: binds a TCP data server, answers LSL discovery queries, and fans samples out to every connected inlet.
 
 ```cpp title="src/examples/ex_lsl/main.cpp"
-stream_info info("ex_lsl_eeg", "EEG", 3, 250.0, ChannelFormat::Float32, "ex_lsl"); // name, type, channels, Hz
-stream_outlet outlet(info);                                                        // starts serving immediately
+LSLStreamInfo info("ex_lsl_eeg", "EEG", 3, 250.0, LSLChannelFormat::Float32, "ex_lsl"); // name, type, channels, Hz
+LSLStreamOutlet outlet(info);                                                           // starts serving immediately
 ```
 
 ---
 
 ## Public Methods
 
-### stream_outlet(info)
+### LSLStreamOutlet(info)
 
-Construct a [`stream_outlet`](/docs/api/lsl/stream_outlet) for the given [`stream_info`](/docs/api/lsl/stream_info).
+Construct a [`LSLStreamOutlet`](/docs/api/lsl/lsl-stream-outlet) for the given [`LSLStreamInfo`](/docs/api/lsl/lsl-stream-info).
 
 This immediately starts the TCP data server and the UDP query responders.
 
 **Parameters:**
 
-- **info** : *const [stream_info](/docs/api/lsl/stream_info) &*
-  The [`stream_info`](/docs/api/lsl/stream_info) describing this outlet's stream.
+- **info** : *const [LSLStreamInfo](/docs/api/lsl/lsl-stream-info) &*
+  The [`LSLStreamInfo`](/docs/api/lsl/lsl-stream-info) describing this outlet's stream.
 
 ---
 
-### ~stream_outlet()
+### ~LSLStreamOutlet()
 
 Destructor.
 
@@ -104,11 +104,11 @@ Push a chunk of samples of any numeric type, as liblsl's push_chunk&lt;T&gt;; fl
 
 ### info()
 
-Get the [`stream_info`](/docs/api/lsl/stream_info) associated with this outlet (including the assigned data port).
+Get the [`LSLStreamInfo`](/docs/api/lsl/lsl-stream-info) associated with this outlet (including the assigned data port).
 
 **Returns:**
 
-- *[stream_info](/docs/api/lsl/stream_info)* — The [`stream_info`](/docs/api/lsl/stream_info) for this outlet.
+- *[LSLStreamInfo](/docs/api/lsl/lsl-stream-info)* — The [`LSLStreamInfo`](/docs/api/lsl/lsl-stream-info) for this outlet.
 
 ---
 
@@ -135,8 +135,8 @@ Check whether any consumers are currently connected.
 LSL library: publish a stream, discover it and receive its samples over loopback.
 
 ````cpp title="src/examples/ex_lsl/main.cpp, line 85"
-stream_info info("ex_lsl_eeg", "EEG", 3, 250.0, ChannelFormat::Float32, "ex_lsl"); // name, type, channels, Hz
-stream_outlet outlet(info);                                                        // starts serving immediately
+LSLStreamInfo info("ex_lsl_eeg", "EEG", 3, 250.0, LSLChannelFormat::Float32, "ex_lsl"); // name, type, channels, Hz
+LSLStreamOutlet outlet(info);                                                           // starts serving immediately
 ````
 
 ## Authors of this file

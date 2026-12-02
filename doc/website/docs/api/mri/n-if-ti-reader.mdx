@@ -1,27 +1,27 @@
 ---
-id: mri-nifti-io
-title: "mne::MriNiftiIO"
-sidebar_label: MriNiftiIO
+id: n-if-ti-reader
+title: "mne::NIfTIReader"
+sidebar_label: NIfTIReader
 sidebar_position: 4
 ---
 
-# MriNiftiIO
+# NIfTIReader
 
-**Namespace:** `mne` &nbsp;·&nbsp; **Library:** MRI Library &nbsp;·&nbsp; **Source:** [`mri/mri_nifti_io.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/mri/mri_nifti_io.h)
+**Namespace:** `mne` &nbsp;·&nbsp; **Library:** MRI Library &nbsp;·&nbsp; **Source:** [`mri/nifti_reader.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/mri/nifti_reader.h)
 
-`#include <mne/mri/mri_nifti_io.h>`
+`#include <mne/mri/nifti_reader.h>`
 
 ```cpp
-class mne::MriNiftiIO
+class mne::NIfTIReader
 ```
 
 Stateless decoder for NIfTI-1 single-file volumes (.nii and .nii.gz).
 
-Parses the 348-byte fixed-size header, expands any voxel-type / endianness combination NIfTI-1 supports into the canonical 16-bit unsigned slice buffer produced by [`MriMghIO`](/docs/api/mri/mri-mgh-io), and resolves voxel→RAS via the `sform/qform/pixdim` priority chain. The class is a pure namespace of `static` methods so callers can use it without owning any state; the populated [`MriVolData`](/docs/api/mri/mri-vol-data) carries the result.
+Parses the 348-byte fixed-size header, expands any voxel-type / endianness combination NIfTI-1 supports into the canonical 16-bit unsigned slice buffer produced by [`MGHReader`](/docs/api/mri/mgh-reader), and resolves voxel→RAS via the `sform/qform/pixdim` priority chain. The class is a pure namespace of `static` methods so callers can use it without owning any state; the populated [`MRIVolume`](/docs/api/mri/mri-volume) carries the result.
 
 ```cpp title="src/examples/ex_mri/main.cpp"
-MriVolData direct;
-MriNiftiIO::read((dataDir + "/gradient.nii.gz").toStdString(), direct);
+MRIVolume direct;
+NIfTIReader::read((dataDir + "/gradient.nii.gz").toStdString(), direct);
 ```
 
 ---
@@ -32,14 +32,14 @@ MriNiftiIO::read((dataDir + "/gradient.nii.gz").toStdString(), direct);
 
 Reads a NIfTI-1 single-file volume.
 
-For .nii.gz inputs the file is decompressed in memory via zlib (re-using the same `MAX_WBITS+16` strategy as [`MriMghIO`](/docs/api/mri/mri-mgh-io)).
+For .nii.gz inputs the file is decompressed in memory via zlib (re-using the same `MAX_WBITS+16` strategy as [`MGHReader`](/docs/api/mri/mgh-reader)).
 
 **Parameters:**
 
 - **niiFile** : *const std::string &*
   Path to the .nii or .nii.gz file.
 
-- **volData** : *[MriVolData](/docs/api/mri/mri-vol-data) &*
+- **volData** : *[MRIVolume](/docs/api/mri/mri-volume) &*
   Volume to populate.
 
 - **verbose** : *bool*
@@ -84,9 +84,9 @@ Exposed for direct use by tests; `read` calls it transparently when the input pa
 MRI library: MGH/MGZ and NIfTI volumes, voxel/RAS transforms, slicing and COR sets.
 
 ````cpp title="src/examples/ex_mri/main.cpp, line 255"
-MriVolData direct;
-MriNiftiIO::read((dataDir + "/gradient.nii.gz").toStdString(), direct);
-ok &= expect(direct.voxelDataAsFloat() == voxels, "MriNiftiIO::read equals MriVolData::read");
+MRIVolume direct;
+NIfTIReader::read((dataDir + "/gradient.nii.gz").toStdString(), direct);
+ok &= expect(direct.voxelDataAsFloat() == voxels, "NIfTIReader::read equals MRIVolume::read");
 ````
 
 ## Authors of this file

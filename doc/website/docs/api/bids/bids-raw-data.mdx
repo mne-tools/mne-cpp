@@ -1,11 +1,11 @@
 ---
 id: bids-raw-data
-title: "mne::BidsRawData"
-sidebar_label: BidsRawData
+title: "mne::BIDSRawData"
+sidebar_label: BIDSRawData
 sidebar_position: 2
 ---
 
-# BidsRawData
+# BIDSRawData
 
 **Namespace:** `mne` &nbsp;·&nbsp; **Library:** BIDS Library &nbsp;·&nbsp; **Source:** [`bids/bids_raw_data.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/bids/bids_raw_data.h)
 
@@ -16,12 +16,12 @@ sidebar_position: 2
 `#include <mne/bids/bids_raw_data.h>`
 
 ```cpp
-class mne::BidsRawData
+class mne::BIDSRawData
 ```
 
 Central container for a BIDS raw dataset, bundling electrophysiological data with all associated sidecar metadata.
 
-[`BidsRawData`](/docs/api/bids/bids-raw-data) is the primary data object of the BIDS library, analogous to [`Raw`](/docs/api/core/raw) for the FIFF library. It owns both the data and the I/O logic:
+[`BIDSRawData`](/docs/api/bids/bids-raw-data) is the primary data object of the BIDS library, analogous to [`Raw`](/docs/api/core/raw) for the FIFF library. It owns both the data and the I/O logic:
 
 - **`read()`** — static factory that loads a BIDS dataset from disk.
 - **`write()`** — member that writes the current dataset to a BIDS directory.
@@ -29,36 +29,36 @@ Central container for a BIDS raw dataset, bundling electrophysiological data wit
 Sidecar and coordinate-system fields that are derivable from [`Info`](/docs/api/core/info) (sampling frequency, channel counts) are computed on write and applied to [`Info`](/docs/api/core/info) on read. Only fields carrying independent information are stored as explicit members.
 
 ```cpp title="src/examples/ex_bids/main.cpp"
-BidsRawData data = BidsRawData::read(ieeg); // raw data plus channels, events, electrodes and sidecar metadata
+BIDSRawData data = BIDSRawData::read(ieeg); // raw data plus channels, events, electrodes and sidecar metadata
 ```
 
 ```cpp title="src/examples/ex_bids/main.cpp"
 QTemporaryDir out;
-BidsRawData::WriteOptions options;
+BIDSRawData::WriteOptions options;
 options.datasetName = "ex_bids";
 const BIDSPath written = data.write(BIDSPath(mne::path_from_utf8(out.path().toStdString()), "01", "01", "rest", "ieeg", "ieeg", ".vhdr"), vhdr, options);
-const BidsRawData readBack = BidsRawData::read(written);
+const BIDSRawData readBack = BIDSRawData::read(written);
 ```
 
 ---
 
 ## Public Methods
 
-### BidsRawData()
+### BIDSRawData()
 
 Default constructor.
 
-Creates an empty, invalid [`BidsRawData`](/docs/api/bids/bids-raw-data).
+Creates an empty, invalid [`BIDSRawData`](/docs/api/bids/bids-raw-data).
 
 ---
 
-### ~BidsRawData()
+### ~BIDSRawData()
 
 Destructor.
 
 ---
 
-### BidsRawData(other)
+### BIDSRawData(other)
 
 ---
 
@@ -66,7 +66,7 @@ Destructor.
 
 ---
 
-### BidsRawData()
+### BIDSRawData()
 
 ---
 
@@ -191,7 +191,7 @@ The [`BIDSPath`](/docs/api/bids/bids-path) must have at minimum: root, subject, 
 
 **Returns:**
 
-- *[BidsRawData](/docs/api/bids/bids-raw-data)* — Populated [`BidsRawData`](/docs/api/bids/bids-raw-data). Check `is_valid()` to determine success.
+- *[BIDSRawData](/docs/api/bids/bids-raw-data)* — Populated [`BIDSRawData`](/docs/api/bids/bids-raw-data). Check `is_valid()` to determine success.
 
 ---
 
@@ -224,7 +224,7 @@ Create the appropriate format reader for a given file extension.
 BIDS library: paths, sidecar TSVs, BrainVision/EDF readers and a raw-data round trip.
 
 ````cpp title="src/examples/ex_bids/main.cpp, line 191"
-std::unique_ptr<RawReader> edf = BidsRawData::create_reader(".edf"); // or construct EdfReader directly
+std::unique_ptr<RawReader> edf = BIDSRawData::create_reader(".edf"); // or construct EdfReader directly
 const bool edfOpen = edf->open(BIDSPath(root, "02", "01", "rest", "eeg", "eeg", ".edf").file_path());
 const mne::Info edfInfo = edf->info();
 const MatrixXf edfHead = edf->read_raw_segment(0, 201);

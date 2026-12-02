@@ -1,23 +1,23 @@
 ---
-id: mri-vol-data
-title: "mne::MriVolData"
-sidebar_label: MriVolData
+id: mri-volume
+title: "mne::MRIVolume"
+sidebar_label: MRIVolume
 sidebar_position: 6
 ---
 
-# MriVolData
+# MRIVolume
 
-**Namespace:** `mne` &nbsp;·&nbsp; **Library:** MRI Library &nbsp;·&nbsp; **Source:** [`mri/mri_vol_data.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/mri/mri_vol_data.h)
+**Namespace:** `mne` &nbsp;·&nbsp; **Library:** MRI Library &nbsp;·&nbsp; **Source:** [`mri/mri_volume.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/mri/mri_volume.h)
 
-`#include <mne/mri/mri_vol_data.h>`
+`#include <mne/mri/mri_volume.h>`
 
 ```cpp
-class mne::MriVolData
+class mne::MRIVolume
 ```
 
-Format-agnostic 3D MRI volume: header geometry, voxel buffer (as a vector of [`MriSlice`](/docs/api/mri/mri-slice)), scan parameters and provenance.
+Format-agnostic 3D MRI volume: header geometry, voxel buffer (as a vector of [`MRISlice`](/docs/api/mri/mri-slice)), scan parameters and provenance.
 
-The volume is the single in-memory representation every consumer in mne-cpp operates on, regardless of whether it was loaded from MGH/MGZ, NIfTI-1 or a FreeSurfer COR directory. Storage is decomposed into a vector of [`MriSlice`](/docs/api/mri/mri-slice) so the COR.fif writer can serialise without an intermediate copy, while the slice viewer and the BEM coregistration step both index it through the same (column, row, slice) coordinate.
+The volume is the single in-memory representation every consumer in mne-cpp operates on, regardless of whether it was loaded from MGH/MGZ, NIfTI-1 or a FreeSurfer COR directory. Storage is decomposed into a vector of [`MRISlice`](/docs/api/mri/mri-slice) so the COR.fif writer can serialise without an intermediate copy, while the slice viewer and the BEM coregistration step both index it through the same (column, row, slice) coordinate.
 
 The header captures FreeSurfer's MGH conventions: voxel sizes (`spacingX/Y/Z`), direction cosines (`Mdc`, column-major), centre RAS (`c_ras`) and voxel data type (`MRI_UCHAR` / `MRI_INT` / `MRI_FLOAT` / `MRI_SHORT`). Optional scan parameters (TR, flip angle, TE, TI, FoV) and tags (Talairach transform path, provenance) round out the structure. The ``read()`` entry point dispatches on the file extension so callers do not need to branch on format.
 
@@ -26,7 +26,7 @@ Format reference: [https://surfer.nmr.mgh.harvard.edu/fswiki/FsTutorial/MghForma
 Ported from `mneMRIdataRec` in MNE C (`mne_types_mne-c.h`) by Matti Hamalainen.
 
 ```cpp title="src/examples/ex_mri/main.cpp"
-MriVolData nifti;
+MRIVolume nifti;
 nifti.read((dataDir + "/gradient.nii.gz").toStdString()); // the suffix selects the NIfTI reader
 ```
 
@@ -34,7 +34,7 @@ nifti.read((dataDir + "/gradient.nii.gz").toStdString()); // the suffix selects 
 
 ## Public Methods
 
-### MriVolData()
+### MRIVolume()
 
 Default constructor.
 
@@ -44,7 +44,7 @@ Default constructor.
 
 Convenience loader: reads an MGH/MGZ file and populates this volume.
 
-Wraps `MriMghIO::read()` so callers don't need to manage a separate additionalTrans vector. Mirrors MNE-Python's `nib.load(path)` one-liner.
+Wraps `MGHReader::read()` so callers don't need to manage a separate additionalTrans vector. Mirrors MNE-Python's `nib.load(path)` one-liner.
 
 **Parameters:**
 
@@ -148,9 +148,9 @@ Identical to `computeVox2Ras()` but forces c_ras = (0,0,0), producing the coordi
 MRI library: MGH/MGZ and NIfTI volumes, voxel/RAS transforms, slicing and COR sets.
 
 ````cpp title="src/examples/ex_mri/main.cpp, line 234"
-MriVolData mgh;
+MRIVolume mgh;
 std::vector<mne::Transform> extraTransforms; // e.g. Talairach, if the footer names one
-MriMghIO::read((dataDir + "/gradient.mgz").toStdString(), mgh, extraTransforms);
+MGHReader::read((dataDir + "/gradient.mgz").toStdString(), mgh, extraTransforms);
 const Matrix4f vox2ras = mgh.computeVox2Ras();            // scanner RAS, metres
 const std::vector<float> voxels = mgh.voxelDataAsFloat(); // x fastest
 Matrix4f vox2rasMm = vox2ras;

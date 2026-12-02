@@ -1,18 +1,18 @@
 ---
-id: fs-atlas-lookup
-title: "mne::FsAtlasLookup"
-sidebar_label: FsAtlasLookup
+id: atlas-lookup
+title: "mne::AtlasLookup"
+sidebar_label: AtlasLookup
 sidebar_position: 6
 ---
 
-# FsAtlasLookup
+# AtlasLookup
 
-**Namespace:** `mne` &nbsp;·&nbsp; **Library:** FreeSurfer Library &nbsp;·&nbsp; **Source:** [`fs/fs_atlas_lookup.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/fs/fs_atlas_lookup.h)
+**Namespace:** `mne` &nbsp;·&nbsp; **Library:** FreeSurfer Library &nbsp;·&nbsp; **Source:** [`fs/atlas_lookup.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/fs/atlas_lookup.h)
 
-`#include <mne/fs/fs_atlas_lookup.h>`
+`#include <mne/fs/atlas_lookup.h>`
 
 ```cpp
-class mne::FsAtlasLookup
+class mne::AtlasLookup
 ```
 
 RAS-point → anatomical-region resolver backed by a FreeSurfer volumetric parcellation.
@@ -23,7 +23,7 @@ Owns the parcellation voxel grid, its inverse RAS-to-voxel affine, and a label-i
 QTemporaryDir dir;
 const QString atlasPath = dir.filePath("atlas.mgh"); // normally aparc+aseg.mgz
 writeAtlas(atlasPath);
-FsAtlasLookup atlas;
+AtlasLookup atlas;
 atlas.load(atlasPath.toStdU16String());
 const std::vector<Vector3f> points{Vector3f(-4.0f, -4.0f, -4.0f), Vector3f(2.0f, 0.0f, -2.0f), Vector3f(0.0f, 0.0f, 0.0f)};
 const std::vector<std::string> regionsAt = atlas.labels_for_positions(points);
@@ -105,7 +105,7 @@ FreeSurfer library: surfaces, curvature, parcellations, labels and an atlas volu
 QTemporaryDir dir;
 const QString atlasPath = dir.filePath("atlas.mgh"); // normally aparc+aseg.mgz
 writeAtlas(atlasPath);
-FsAtlasLookup atlas;
+AtlasLookup atlas;
 atlas.load(atlasPath.toStdU16String());
 const std::vector<Vector3f> points{Vector3f(-4.0f, -4.0f, -4.0f), Vector3f(2.0f, 0.0f, -2.0f), Vector3f(0.0f, 0.0f, 0.0f)};
 const std::vector<std::string> regionsAt = atlas.labels_for_positions(points);

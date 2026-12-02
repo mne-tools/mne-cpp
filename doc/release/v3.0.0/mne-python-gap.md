@@ -90,20 +90,20 @@ Every parity figure exposes its denominator (in-scope = implemented + partial + 
 |---|---|---|---|
 | `mne.compute_proj_raw` | partial | mne::Projection::compute_from_raw | event-locked epochs only; no continuous segmenting |
 | `mne.compute_rank` | partial | mne::Linalg::rank | matrix rank; no per-type/info/SSP handling |
-| `mne.get_volume_labels_from_aseg` | partial | mne::FsAtlasLookup::load | loads aseg; no listing of present labels |
+| `mne.get_volume_labels_from_aseg` | partial | mne::AtlasLookup::load | loads aseg; no listing of present labels |
 | `mne.grand_average` | partial | EvokedSet::computeGrandAverage | Evoked only, drop_bads=True path; interpolate_bads and AverageTFR/Spectrum inputs are not supported. |
-| `mne.grow_labels` | partial | FsLabelUtils::growCircularLabel | one seed set per call; no overlap=False or colors |
+| `mne.grow_labels` | partial | LabelUtils::growCircularLabel | one seed set per call; no overlap=False or colors |
 | `mne.head_to_mni` | partial | mne (partial) | MNI transform limited |
 | `mne.head_to_mri` | partial | Transform::apply_inverse_trans (head -> MRI) x 1000 | kind='mri' only; kind='ras' and unscale are not ported. |
 | `mne.label_sign_flip` | partial | InvLabelTimeCourse::computeSignFlip | signs from data SVD, not source normals |
-| `mne.labels_to_stc` | partial | FsLabelUtils::labelsToStc | binary mask only; no per-label values |
+| `mne.labels_to_stc` | partial | LabelUtils::labelsToStc | binary mask only; no per-label values |
 | `mne.pick_types` | partial | InfoBase::pick_types | only meg/eeg/stim flags; no eog/ecg/seeg… |
-| `mne.read_freesurfer_lut` | partial | FsAtlasLookup::initLookupTable | hard-coded subset; no LUT file parser |
+| `mne.read_freesurfer_lut` | partial | AtlasLookup::initLookupTable | hard-coded subset; no LUT file parser |
 | `mne.sensitivity_map` | partial | mne_sensitivity_map (CLI) | only norm/svd modes |
 | `mne.split_label` | partial | mne (partial) | split limited |
 | `mne.vertex_to_mni` | partial | TransformSet::headToMni | head points only; no vertex/surface-RAS input |
-| `mne.write_label` | partial | writeLabel | tool-private writer; FsLabel has no write |
-| `mne.BiHemiLabel` | missing | — | FsLabel is deliberately single-hemisphere (src/libs/mne/fs/fs_label.h:170) |
+| `mne.write_label` | partial | writeLabel | tool-private writer; Label has no write |
+| `mne.BiHemiLabel` | missing | — | Label is deliberately single-hemisphere (src/libs/mne/fs/label.h:170) |
 | `mne.random_parcellation` | missing | — | random parcellation not ported |
 | `mne.read_lta` | missing | — | FreeSurfer LTA transform reader not ported |
 | `mne.write_labels_to_annot` | missing | — | no .annot writer |
@@ -240,7 +240,7 @@ Every parity figure exposes its denominator (in-scope = implemented + partial + 
 | `mne.compute_source_morph` | partial | mne::SourceMorph::compute, FwdMorphMap::compute | nearest-neighbour surface only; no smoothing/volume |
 | `mne.decimate_surface` | partial | FwdBemSurface::makeScalpSurfaces | FwdBemSurface input only; vertex (not triangle) target |
 | `mne.get_head_surf` | partial | FwdBem(QIODevice&) | readable via FwdBem; no subject/path lookup |
-| `mne.write_surface` | partial | mne_flash_bem, mne_setup_forward_model (tool-private FreeSurfer writers) | tool-private FreeSurfer writers; no FsSurface write |
+| `mne.write_surface` | partial | mne_flash_bem, mne_setup_forward_model (tool-private FreeSurfer writers) | tool-private FreeSurfer writers; no FreeSurferSurface write |
 | `mne.add_source_space_distances` | missing | — | geodesic src distances not ported |
 | `mne.dig_mri_distances` | missing | — | dig<->MRI distance QA not ported |
 | `mne.get_volume_labels_from_src` | missing | — |  |

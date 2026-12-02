@@ -34,8 +34,8 @@ References:
 Minimum norm estimation
 
 ```cpp title="src/examples/ex_inv_api/main.cpp"
-FsLabel v1;
-FsLabel::read((data + "/subjects/sample/label/lh.V1.label").toStdU16String(), v1);
+Label v1;
+Label::read((data + "/subjects/sample/label/lh.V1.label").toStdU16String(), v1);
 const std::filesystem::path fwdPath = (data + "/Result/ref-sample_audvis-meg-eeg-oct-6-fwd.fif").toStdU16String();
 const FwdSolution fwd = FwdSolution(fwdPath).pick_regions({v1}); // 70 sources x 3 orientations
 const Covariance noiseCov = read_cov((data + "/MEG/sample/sample_audvis-cov.fif").toStdString()).value();

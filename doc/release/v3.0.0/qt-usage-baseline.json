@@ -26,7 +26,7 @@
     }
   },
   "summary": {
-    "libraries": 25,
+    "libraries": 24,
     "qt_free": [
       "acq",
       "acq/fiff",
@@ -48,7 +48,6 @@
       "mri",
       "network",
       "pybridge",
-      "report",
       "stats",
       "viz",
       "viz/backends/sdl"
@@ -214,14 +213,6 @@
       "by_category": {},
       "public_header_includes": 0,
       "q_object": 0,
-      "files": 5,
-      "modules": []
-    },
-    "report": {
-      "tokens": 0,
-      "by_category": {},
-      "public_header_includes": 0,
-      "q_object": 0,
       "files": 3,
       "modules": []
     },
@@ -238,7 +229,7 @@
       "by_category": {},
       "public_header_includes": 0,
       "q_object": 0,
-      "files": 251,
+      "files": 253,
       "modules": []
     },
     "viz/backends/qt": {

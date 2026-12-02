@@ -15,7 +15,7 @@ sidebar_position: 40
 class mne::FwdSurface
 ```
 
-Implements the MNE [`FsSurface`](/docs/api/fs/fs-surface) (Replaces typedef mneSurfaceOrVolume mneSurface; struct of MNE-C mne_types.h).
+Implements the MNE [`FreeSurferSurface`](/docs/api/fs/free-surfer-surface) (Replaces typedef mneSurfaceOrVolume mneSurface; struct of MNE-C mne_types.h).
 
 Lightweight triangulated surface (vertices, triangles, normals).
 
@@ -50,13 +50,13 @@ classDiagram
 
 ### FwdSurface()
 
-Constructs the MNE [`FsSurface`](/docs/api/fs/fs-surface).
+Constructs the MNE [`FreeSurferSurface`](/docs/api/fs/free-surfer-surface).
 
 ---
 
 ### ~FwdSurface()
 
-Destroys the MNE [`FsSurface`](/docs/api/fs/fs-surface).
+Destroys the MNE [`FreeSurferSurface`](/docs/api/fs/free-surfer-surface).
 
 ---
 
@@ -300,7 +300,7 @@ Read a BEM surface from a FIFF file (excess-neighbor checking enabled).
   Path to the BEM FIFF file.
 
 - **which** : *int*
-  [`FsSurface`](/docs/api/fs/fs-surface) ID to load (-1 loads the first found).
+  [`FreeSurferSurface`](/docs/api/fs/free-surfer-surface) ID to load (-1 loads the first found).
 
 - **add_geometry** : *bool*
   If true, compute full geometry info.
@@ -321,7 +321,7 @@ Read a BEM surface from a FIFF file (excess-neighbor checking enabled).
   Path to the BEM FIFF file.
 
 - **which** : *int*
-  [`FsSurface`](/docs/api/fs/fs-surface) ID to load (-1 loads the first found).
+  [`FreeSurferSurface`](/docs/api/fs/free-surfer-surface) ID to load (-1 loads the first found).
 
 - **add_geometry** : *bool*
   If true, compute full geometry info.
@@ -345,7 +345,7 @@ Read a BEM surface from a FIFF file (excess-neighbor checking disabled).
   Path to the BEM FIFF file.
 
 - **which** : *int*
-  [`FsSurface`](/docs/api/fs/fs-surface) ID to load (-1 loads the first found).
+  [`FreeSurferSurface`](/docs/api/fs/free-surfer-surface) ID to load (-1 loads the first found).
 
 - **add_geometry** : *bool*
   If true, compute full geometry info.
@@ -366,7 +366,7 @@ Read a BEM surface from a FIFF file.
   Path to the BEM FIFF file.
 
 - **which** : *int*
-  [`FsSurface`](/docs/api/fs/fs-surface) ID to load (-1 loads the first found).
+  [`FreeSurferSurface`](/docs/api/fs/free-surfer-surface) ID to load (-1 loads the first found).
 
 - **add_geometry** : *bool*
   If true, compute full geometry info.

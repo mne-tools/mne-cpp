@@ -1,0 +1,368 @@
+---
+id: free-surfer-annotation
+title: "mne::FreeSurferAnnotation"
+sidebar_label: FreeSurferAnnotation
+sidebar_position: 2
+---
+
+# FreeSurferAnnotation
+
+**Namespace:** `mne` &nbsp;·&nbsp; **Library:** FreeSurfer Library &nbsp;·&nbsp; **Source:** [`fs/freesurfer_annotation.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/fs/freesurfer_annotation.h)
+
+:::info[Python equivalent]
+`mne.read_annot` in MNE-Python.
+:::
+
+`#include <mne/fs/freesurfer_annotation.h>`
+
+```cpp
+class mne::FreeSurferAnnotation
+```
+
+Single-hemisphere FreeSurfer parcellation: vertex → region label plus embedded colortable.
+
+Holds the parsed contents of one .annot file: the dense per-vertex label assignment, the explicit vertex index list it was authored against, and the [`FreeSurferColorTable`](/docs/api/fs/free-surfer-color-table) describing the colour and name of every region. Indexing is aligned with the matching [`FreeSurferSurface`](/docs/api/fs/free-surfer-surface) for the same subject + hemisphere, so `label`[v] is the region of surface vertex `v`.
+
+```cpp title="src/examples/ex_fs/main.cpp"
+FreeSurferAnnotation aparc("sample", 0, "aparc", subjectsDir.toStdU16String());
+FreeSurferColorTable& colors = aparc.getColortable();
+std::vector<Label> regions;
+std::vector<RowVector4i> regionColors;
+aparc.toLabels(white, regions, regionColors);
+```
+
+---
+
+## Public Methods
+
+### FreeSurferAnnotation()
+
+Default constructor.
+
+---
+
+### FreeSurferAnnotation(p_sFileName)
+
+Construts the annotation by reading it of the given file.
+
+**Parameters:**
+
+- **p_sFileName** : *const std::filesystem::path &*
+  [`Annotation`](/docs/api/core/annotation) file.
+
+---
+
+### FreeSurferAnnotation(subject_id, hemi, surf, subjects_dir)
+
+Construts the annotation by reading it of the given file.
+
+**Parameters:**
+
+- **subject_id** : *const std::string &*
+  Name of subject.
+
+- **hemi** : *std::int32_t*
+  Which hemisphere to load \{0 -&gt; lh, 1 -&gt; rh\}.
+
+- **surf** : *const std::string &*
+  Name of the atlas to load (eg. aparc.a2009s, aparc, aparc.DKTatlas40, BA, BA.thresh, ...).
+
+- **subjects_dir** : *const std::filesystem::path &*
+  Subjects directory.
+
+---
+
+### FreeSurferAnnotation(path, hemi, surf)
+
+Construts the annotation by reading it of the given file.
+
+**Parameters:**
+
+- **path** : *const std::filesystem::path &*
+  path to surface directory.
+
+- **hemi** : *std::int32_t*
+  Which hemisphere to load \{0 -&gt; lh, 1 -&gt; rh\}.
+
+- **surf** : *const std::string &*
+  Name of the atlas to load (eg. aparc.a2009s, aparc, aparc.DKTatlas40, BA, BA.thresh, ...).
+
+---
+
+### ~FreeSurferAnnotation()
+
+Destroys the annotation.
+
+---
+
+### clear()
+
+Initializes the [`FreeSurferAnnotation`](/docs/api/fs/free-surfer-annotation).
+
+---
+
+### empty()
+
+Returns whether [`FreeSurferAnnotation`](/docs/api/fs/free-surfer-annotation) is empty.
+
+**Returns:**
+
+- *bool* — true if is empty, false otherwise.
+
+---
+
+### hemi()
+
+Returns the hemisphere id (0 = lh; 1 = rh).
+
+**Returns:**
+
+- *std::int32_t* — hemisphere id.
+
+---
+
+### getVertices()
+
+Returns the vertix indeces.
+
+**Returns:**
+
+- *Eigen::VectorXi &* — vertix indeces.
+
+---
+
+### getVertices()
+
+Returns the vertix indeces.
+
+**Returns:**
+
+- *const Eigen::VectorXi* — vertix indeces.
+
+---
+
+### getLabelIds()
+
+Returns the vertix labels.
+
+**Returns:**
+
+- *Eigen::VectorXi &* — vertix labels.
+
+---
+
+### getLabelIds()
+
+Returns the vertix labels.
+
+**Returns:**
+
+- *const Eigen::VectorXi* — vertix labels.
+
+---
+
+### getColortable()
+
+Returns the coloratable containing the label based nomenclature.
+
+**Returns:**
+
+- *[FreeSurferColorTable](/docs/api/fs/free-surfer-color-table) &* — colortable.
+
+---
+
+### getColortable()
+
+Returns the coloratable containing the label based nomenclature.
+
+**Returns:**
+
+- *const [FreeSurferColorTable](/docs/api/fs/free-surfer-color-table)* — colortable.
+
+---
+
+### toLabels(p_surf, p_qListLabels, p_qListLabelRGBAs, lLabelPicks)
+
+python labels_from_parc
+
+Converts annotation to a label list and colortable, like mne.read_labels_from_annot: one label per region with vertices, named "&lt;region&gt;-lh|rh", values 1, sorted by name.
+
+**Parameters:**
+
+- **p_surf** : *const [FreeSurferSurface](/docs/api/fs/free-surfer-surface) &*
+  the surface to read the vertex positions from.
+
+- **p_qListLabels** : *std::vector&lt; [Label](/docs/api/fs/label) &gt; &*
+  the converted labels are appended to a given list. Stored data are not affected.
+
+- **p_qListLabelRGBAs** : *std::vector&lt; Eigen::RowVector4i &gt; &*
+  the converted label RGBAs are appended to a given list. Stored data are not affected.
+
+- **lLabelPicks** : *const mne::StringList &*
+  the label names which should be picked.
+
+**Returns:**
+
+- *bool* — true if successful, false otherwise.
+
+---
+
+### filePath()
+
+annotation file path
+
+**Returns:**
+
+- *const std::string &* — the surf file path.
+
+---
+
+### fileName()
+
+annotation file name
+
+**Returns:**
+
+- *const std::string &* — the surf file name.
+
+---
+
+## Static Methods
+
+### read(subject_id, hemi, atlas, subjects_dir, p_Annotation)
+
+Reads a FreeSurfer annotation file.
+
+**Parameters:**
+
+- **subject_id** : *const std::string &*
+  Name of subject.
+
+- **hemi** : *std::int32_t*
+  Which hemisphere to load \{0 -&gt; lh, 1 -&gt; rh\}.
+
+- **atlas** : *const std::string &*
+  Name of the atlas to load (eg. aparc.a2009s, aparc, aparc.DKTatlas40, BA, BA.thresh, ...).
+
+- **subjects_dir** : *const std::filesystem::path &*
+  Subjects directory.
+
+- **p_Annotation** : *[FreeSurferAnnotation](/docs/api/fs/free-surfer-annotation) &*
+  The read annotation.
+
+**Returns:**
+
+- *bool* — true if read sucessful, false otherwise.
+
+---
+
+### read(path, hemi, atlas, p_Annotation)
+
+Reads a FreeSurfer annotation file.
+
+**Parameters:**
+
+- **path** : *const std::filesystem::path &*
+  path to label directory.
+
+- **hemi** : *std::int32_t*
+  Which hemisphere to load \{0 -&gt; lh, 1 -&gt; rh\}.
+
+- **atlas** : *const std::string &*
+  Name of the atlas to load (eg. aparc.a2009s, aparc, aparc.DKTatlas40, BA, BA.thresh, ...).
+
+- **p_Annotation** : *[FreeSurferAnnotation](/docs/api/fs/free-surfer-annotation) &*
+  The read annotation.
+
+**Returns:**
+
+- *bool* — true if read sucessful, false otherwise.
+
+---
+
+### read(p_sFileName, p_Annotation)
+
+Reads an annotation of a file.
+
+**Parameters:**
+
+- **p_sFileName** : *const std::filesystem::path &*
+  [`Annotation`](/docs/api/core/annotation) file.
+
+- **p_Annotation** : *[FreeSurferAnnotation](/docs/api/fs/free-surfer-annotation) &*
+  the read annotation.
+
+**Returns:**
+
+- *bool* — true if successful, false otherwise.
+
+---
+
+## Example
+
+- Start here: [ex_fs](../../examples/viz/ex_fs.mdx) — FreeSurfer library: surfaces, curvature, parcellations, labels and an atlas volume.
+- Full source: [`src/examples/ex_fs/main.cpp`](https://github.com/mne-tools/mne-cpp/tree/staging/src/examples/ex_fs/main.cpp)
+- Build target: `ex_fs` (runs under CTest)
+- Data: [mne-cpp-test-data](https://github.com/mne-tools/mne-cpp-test-data)
+
+## Used in examples
+
+### [ex_connectivity](../../examples/connectivity/ex_connectivity.mdx)
+
+Sensor- or source-level functional connectivity of averaged MEG/EEG data with a selectable metric, shown as a 3D network.
+
+````cpp title="src/examples/ex_connectivity/main.cpp, line 257"
+QCommandLineOption subjectOption("subject", "Selected subject <subject>.", "subject", "sample");
+QCommandLineOption subjectPathOption("subjectPath", "Selected subject path <subjectPath>.", "subjectPath", QCoreApplication::applicationDirPath() + "/../resources/data/MNE-sample-data/subjects");
+QCommandLineOption covFileOption("cov", "Path to the covariance <file>.", "file", QCoreApplication::applicationDirPath() + "/../resources/data/MNE-sample-data/MEG/sample/sample_audvis-cov.fif");
+QCommandLineOption annotOption("annotType", "FreeSurferAnnotation <type> (for source level usage only).", "type", "aparc.a2009s");
+````
+
+### [ex_connectivity_comparison](../../examples/connectivity/ex_connectivity_comparison.mdx)
+
+Compare connectivity metrics side by side on the same averaged sensor- or source-level data.
+
+````cpp title="src/examples/ex_connectivity_comparison/main.cpp, line 271"
+QCommandLineOption annotOption("annotType", "FreeSurferAnnotation <type> (for source level usage only).", "type", "aparc.a2009s");
+QCommandLineOption sourceLocOption("doSourceLoc", "Do source localization (for source level usage only).", "doSourceLoc", "true");
+QCommandLineOption clustOption("doClust", "Do clustering of source space (for source level usage only).", "doClust", "true");
+QCommandLineOption sourceLocMethodOption("sourceLocMethod", "Inverse estimation <method> (for source level usage only), i.e., 'MNE', 'dSPM' or 'sLORETA'.", "method", "dSPM");
+QCommandLineOption snrOption("snr", "The SNR <value> used for computation (for source level usage only).", "value", "1.0");
+QCommandLineOption evokedIndexOption("aveIdx", "The average <index> to choose from the average file.", "index", "3");
+QCommandLineOption coilTypeOption("coilType", "The coil <type> (for sensor level usage only), i.e. 'grad' or 'mag'.", "type", "grad");
+QCommandLineOption chTypeOption("chType", "The channel <type> (for sensor level usage only), i.e. 'eeg' or 'meg'.", "type", "meg");
+QCommandLineOption tMinOption("tmin", "The time minimum value for averaging in seconds relativ to the trigger onset.", "value", "-0.1");
+QCommandLineOption tMaxOption("tmax", "The time maximum value for averaging in seconds relativ to the trigger onset.", "value", "0.4");
+QCommandLineOption eventsFileOption("eve", "Path to the event <file>.", "file", QCoreApplication::applicationDirPath() + "/../resources/data/MNE-sample-data/MEG/sample/sample_audvis_raw-eve.fif");
+QCommandLineOption rawFileOption("fileIn", "Path to the raw <file>.", "file", QCoreApplication::applicationDirPath() + "/../resources/data/MNE-sample-data/MEG/sample/sample_audvis_raw.fif");
+QCommandLineOption subjectOption("subj", "Selected <subject> (for source level usage only).", "subject", "sample");
+QCommandLineOption subjectPathOption("subjDir", "Selected <subjectPath> (for source level usage only).", "subjectPath", QCoreApplication::applicationDirPath() + "/../resources/data/MNE-sample-data/subjects");
+````
+
+### [ex_fs](../../examples/viz/ex_fs.mdx)
+
+FreeSurfer library: surfaces, curvature, parcellations, labels and an atlas volume.
+
+````cpp title="src/examples/ex_fs/main.cpp, line 253"
+FreeSurferAnnotation aparc("sample", 0, "aparc", subjectsDir.toStdU16String());
+FreeSurferColorTable& colors = aparc.getColortable();
+std::vector<Label> regions;
+std::vector<RowVector4i> regionColors;
+aparc.toLabels(white, regions, regionColors);
+int precentral = -1;
+for (int i = 0; i < std::ssize(regions); ++i) {
+    if (regions[i].name == "precentral-lh") {
+        precentral = i;
+    }
+}
+// nibabel.freesurfer.read_annot: 36 table entries; mne.read_labels_from_annot: 34 labels, precentral-lh 9505 vertices
+ok &= expect(colors.getNames().size() == 36 && regions.size() == 34 && precentral >= 0 && regions[precentral].vertices.size() == 9505,
+````
+
+## Authors of this file
+
+- Christoph Dinh &lt;christoph.dinh@mne-cpp.org&gt;
+- Matti Hamalainen &lt;msh@nmr.mgh.harvard.edu&gt;
+- Gabriel Motta &lt;gabrielbenmotta@gmail.com&gt;
+- Juan GPC &lt;jgarciaprieto@mgh.harvard.edu&gt;
+- Lorenz Esch &lt;lorenz.esch@tu-ilmenau.de&gt;

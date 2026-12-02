@@ -71,26 +71,42 @@ viz::DisplayList trace_panel(const std::string& title, const MatrixXd& data, dou
     const double traceHeight = std::floor(height - top - 2 * line - 18);
 ````
 
-### [ex_dsp_maxwell](../../examples/viz/ex_dsp_maxwell.mdx)
+### [ex_clustered_inverse_mne](../../examples/inv/ex_clustered_inverse_mne.mdx)
 
-DSP Maxwell filtering: SSS, bad-channel detection, movement compensation, fine calibration and cHPI removal.
+Cluster the forward solution by cortical parcellation and compute an MNE, dSPM or sLORETA estimate of an evoked response.
 
-````cpp title="src/examples/ex_dsp_maxwell/main.cpp, line 125"
- * per-second bands, with the channel names on the left, a title above and the time in seconds below.
- */
-viz::DisplayList trace_panel(const std::string& title, const MatrixXd& data, double sfreq, const std::vector<viz::TraceBuffer::ChannelSpec>& channels,
-                             const std::vector<viz::TraceView::Annotation>& spans, const viz::TraceMarkers& markers, double width,
-                             double height, const viz::TextMetrics& metrics, const viz::Font& font)
-{
-    const double line = metrics.height(font);
-    double nameWidth = 0.0;
-    for (const viz::TraceBuffer::ChannelSpec& channel : channels) {
-        nameWidth = std::max(nameWidth, metrics.advance(font, channel.name) + 16.0);
-    }
-    const double top = 2 * line + 8;
-    const double traceWidth = std::floor(width - nameWidth - 16);
-    const double traceHeight = std::floor(height - top - 2 * line - 18);
+````cpp title="src/examples/ex_clustered_inverse_mne/main.cpp, line 379"
+QCommandLineOption invFileOption("invOut", "Path to inverse <file>, which is to be written.", "file", "");
+QCommandLineOption stcFileOption("stcOut", "Path to stc <file>, which is to be written.", "file", "");
+QCommandLineOption surfOption("surfType", "Surface type <type>.", "type", "orig");
+QCommandLineOption annotOption("annotType", "Annotation type <type>.", "type", "aparc.a2009s");
+QCommandLineOption hemiOption("hemi", "Selected hemisphere <hemi>.", "hemi", "2");
+QCommandLineOption subjectOption("subject", "Selected subject <subject>.", "subject", "sample");
+QCommandLineOption subjectPathOption("subjectPath", "Selected subject path <subjectPath>.", "subjectPath", QCoreApplication::applicationDirPath() + "/../resources/data/MNE-sample-data/subjects");
 ````
+
+### [ex_clustered_inverse_mne_raw](../../examples/inv/ex_clustered_inverse_mne_raw.mdx)
+
+Average a raw recording and compute an MNE, dSPM or sLORETA estimate with a parcellation-clustered forward solution.
+
+````cpp title="src/examples/ex_clustered_inverse_mne_raw/main.cpp, line 388"
+QCommandLineOption inputOption("fileIn", "The input file <in>.", "in", QCoreApplication::applicationDirPath() + "/../resources/data/MNE-sample-data/MEG/sample/sample_audvis_raw.fif");
+QCommandLineOption surfOption("surfType", "Surface type <type>.", "type", "inflated");
+QCommandLineOption annotOption("annotType", "Annotation type <type>.", "type", "aparc.a2009s");
+QCommandLineOption subjectOption("subject", "Selected subject <subject>.", "subject", "sample");
+QCommandLineOption subjectPathOption("subjectPath", "Selected subject path <subjectPath>.", "subjectPath", QCoreApplication::applicationDirPath() + "/../resources/data/MNE-sample-data/subjects");
+QCommandLineOption fwdOption("fwd", "Path to forwad solution <file>.", "file", QCoreApplication::applicationDirPath() + "/../resources/data/MNE-sample-data/MEG/sample/sample_audvis-meg-eeg-oct-6-fwd.fif");
+QCommandLineOption covFileOption("cov", "Path to the covariance <file>.", "file", QCoreApplication::applicationDirPath() + "/../resources/data/MNE-sample-data/MEG/sample/sample_audvis-cov.fif");
+QCommandLineOption evokedIndexOption("aveIdx", "The average <index> to choose from the average file.", "index", "1");
+QCommandLineOption eventsFileOption("eve", "Path to the event <file>.", "file", QCoreApplication::applicationDirPath() + "/../resources/data/MNE-sample-data/MEG/sample/sample_audvis_raw-eve.fif");
+QCommandLineOption hemiOption("hemi", "Selected hemisphere <hemi>.", "hemi", "2");
+QCommandLineOption methodOption("method", "Inverse estimation <method>, i.e., 'MNE', 'dSPM' or 'sLORETA'.", "method", "dSPM"); //"MNE" | "dSPM" | "sLORETA"
+QCommandLineOption snrOption("snr", "The SNR value used for computation <snr>.", "snr", "1.0");                                //3.0;//0.1;//3.0;
+QCommandLineOption invFileOutOption("invOut", "Path to inverse <file>, which is to be written.", "file", "");
+QCommandLineOption stcFileOutOption("stcOut", "Path to stc <file>, which is to be written.", "file", "");
+````
+
+Also used in [ex_clustered_inverse_pwl_rap_music_raw](../../examples/inv/ex_clustered_inverse_pwl_rap_music_raw.mdx), [ex_clustered_inverse_rap_music_raw](../../examples/inv/ex_clustered_inverse_rap_music_raw.mdx), [ex_disp_3D](../../examples/viz_qt/ex_disp_3D.mdx), [ex_dsp_maxwell](../../examples/viz/ex_dsp_maxwell.mdx), [ex_inverse_mne_raw](../../examples/inv/ex_inverse_mne_raw.mdx), [ex_inverse_pwl_rap_music](../../examples/inv/ex_inverse_pwl_rap_music.mdx), [ex_inverse_rap_music](../../examples/inv/ex_inverse_rap_music.mdx), [ex_roi_clustered_inverse_pwl_rap_music](../../examples/inv/ex_roi_clustered_inverse_pwl_rap_music.mdx), [ex_st_clustered_inverse_pwl_rap_music](../../examples/inv/ex_st_clustered_inverse_pwl_rap_music.mdx).
 
 ## Authors of this file
 

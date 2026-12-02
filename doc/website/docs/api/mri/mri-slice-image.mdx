@@ -1,28 +1,28 @@
 ---
 id: mri-slice-image
-title: "mne::MriSliceImage"
-sidebar_label: MriSliceImage
+title: "mne::MRISliceImage"
+sidebar_label: MRISliceImage
 sidebar_position: 8
 ---
 
-# MriSliceImage
+# MRISliceImage
 
 **Namespace:** `mne` &nbsp;·&nbsp; **Library:** MRI Library &nbsp;·&nbsp; **Source:** [`mri/mri_slicer.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/mri/mri_slicer.h)
 
 `#include <mne/mri/mri_slicer.h>`
 
 ```cpp
-struct mne::MriSliceImage
+struct mne::MRISliceImage
 ```
 
-Single 2D MRI cross-section produced by [`MriSlicer`](/docs/api/mri/mri-slicer) (pixel buffer + RAS metadata).
+Single 2D MRI cross-section produced by [`MRISlicer`](/docs/api/mri/mri-slicer) (pixel buffer + RAS metadata).
 
-Carries one orthogonal-plane sample of a 3D [`MriVolData`](/docs/api/mri/mri-vol-data) ready for upload to the slice viewer: a normalised 8-bit grayscale pixel buffer, the in-volume slice index it was sampled at, and the bookkeeping the widget needs to map mouse picks back to RAS millimetres.
+Carries one orthogonal-plane sample of a 3D [`MRIVolume`](/docs/api/mri/mri-volume) ready for upload to the slice viewer: a normalised 8-bit grayscale pixel buffer, the in-volume slice index it was sampled at, and the bookkeeping the widget needs to map mouse picks back to RAS millimetres.
 
 ```cpp title="src/examples/ex_mri/main.cpp"
 const Vector3f ras(0.001f, -0.0005f, -0.002f); // metres; voxel (2,3,1)
-const Vector3i voxel = MriSlicer::rasToVoxel(vox2ras, ras);
-const std::vector<MriSliceImage> planes = MriSlicer::extractOrthogonal(voxels, mgh.dims(), vox2ras, ras); // axial, coronal, sagittal
+const Vector3i voxel = MRISlicer::rasToVoxel(vox2ras, ras);
+const std::vector<MRISliceImage> planes = MRISlicer::extractOrthogonal(voxels, mgh.dims(), vox2ras, ras); // axial, coronal, sagittal
 ```
 
 ---
@@ -40,11 +40,11 @@ const std::vector<MriSliceImage> planes = MriSlicer::extractOrthogonal(voxels, m
 MRI library: MGH/MGZ and NIfTI volumes, voxel/RAS transforms, slicing and COR sets.
 
 ````cpp title="src/examples/ex_mri/main.cpp, line 110"
-const std::vector<MriSliceImage> planes = MriSlicer::extractOrthogonal(voxels, dims, vox2ras, ras);
+const std::vector<MRISliceImage> planes = MRISlicer::extractOrthogonal(voxels, dims, vox2ras, ras);
 if (planes.size() != 3) {
     return;
 }
-const Vector3i cursorVoxel = MriSlicer::rasToVoxel(vox2ras, ras);
+const Vector3i cursorVoxel = MRISlicer::rasToVoxel(vox2ras, ras);
 // Horizontal and vertical RAS axis per plane: axial R/A, coronal R/S, sagittal A/S
 constexpr std::array<std::array<int, 2>, 3> axes{{{0, 1}, {0, 2}, {1, 2}}};
 constexpr std::array<const char*, 3> titles{"axial", "coronal", "sagittal"};

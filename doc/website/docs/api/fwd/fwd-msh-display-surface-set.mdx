@@ -19,7 +19,7 @@ Replaces *mshDisplaySurfaceSet, mshDisplaySurfaceSetRec struct (analyze_types.c)
 
 Note that another implementation can be found in movie_types.h
 
-The MNE Msh Display [`FsSurface`](/docs/api/fs/fs-surface) Set class holds information about a set of surfaces to be rendered.
+The MNE Msh Display [`FreeSurferSurface`](/docs/api/fs/free-surfer-surface) Set class holds information about a set of surfaces to be rendered.
 
 ```cpp title="src/examples/ex_mne_api/main.cpp"
 // Total solid angle seen from a point: 4 pi inside a closed surface, 0 outside
@@ -140,7 +140,7 @@ Load left and right hemisphere FreeSurfer surfaces (with curvature) from the sub
   Subject name.
 
 - **surf** : *const std::string &*
-  [`FsSurface`](/docs/api/fs/fs-surface) type name (e.g. "inflated", "white").
+  Surface type name (e.g. "inflated", "white").
 
 - **subjects_dir** : *const std::filesystem::path &*
   Path to the FreeSurfer subjects directory.
