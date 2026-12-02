@@ -124,6 +124,16 @@ jobs:
     - name: Audit dependency architecture
       run: python3 scripts/quality/audit_dependencies.py --check
 
+    # D30: class names are unique across the SDK and carry no library abbreviation; the listed
+    # prefix offenders may only become fewer (class_name_policy.json, T13.8).
+    - name: Check class names
+      run: python3 scripts/quality/check_duplicate_symbols.py --classes
+
+    # D31: every library class is reached from a tool, an application or an example; the listed
+    # unreached classes may only become fewer (reachability_policy.json, T13.10).
+    - name: Check that library classes are reached
+      run: python3 scripts/quality/audit_reachability.py --check
+
     # Gate G5: retired debt (NULL, typedef struct, console I/O) stays at zero; the rest may only shrink.
     - name: Check maintainability ceilings
       run: python3 scripts/quality/audit_maintainability.py --ceilings

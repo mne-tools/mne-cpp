@@ -567,6 +567,7 @@ aliases; replace the old spelling as below.
   space with a warning for a negative index instead of reading outside the
   list; `InvRawInfo::load` reports "No raw data in this file." instead of
   crashing on a file without a raw or MaxShield block.
+- Class names are checked in CI: every name is defined once across the SDK and carries no library abbreviation (`check_duplicate_symbols.py --classes`, D30), and `audit_reachability.py` reports library classes that no tool, application or example reaches (D31); both hold a ratchet list that the renames of T13.8 and T13.10 shrink.
 - The coverage gate also holds every library, application, MNE Scan plugin
   and tool to a floor of its own (`unit_floors` in `coverage_policy.json`,
   whole percents seeded from the last coverage run); a unit without a floor

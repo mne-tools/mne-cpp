@@ -70,6 +70,9 @@ without aliases or forwarding headers, and the release notes list every change.
   example, or by library code that is. Code that nothing reaches is deleted if it has
   no value of its own; code that has value is made reachable instead (a tool, an
   application feature, an example), not kept as an unused API.
+  `scripts/quality/audit_reachability.py` reports the classes nothing reaches; the
+  ones still unreached are listed with a reason in
+  `scripts/quality/reachability_policy.json`, and the list may only shrink.
 - **Every library has an umbrella header**, `<mne/inv/inv.h>`, as `acq` and `lsl`
   already do.
 - **No new granular libraries.** 3.0 adds two: `core`, the data model taken out of
@@ -214,8 +217,10 @@ Smaller fixes that make the libraries read as one:
 - **One style for free functions,** snake case as in `base`:
   `register_brainamp_scheme()` next to `register_gusbamp_scheme()`.
 - **Names by meaning** (see the principles), library by library together with its
-  inner structure, so each library is touched once; the class-name uniqueness check
-  extends `check_duplicate_symbols.py`.
+  inner structure, so each library is touched once. `check_duplicate_symbols.py
+  --classes` checks in CI that every class name is defined in one header only and
+  starts with no library abbreviation; the classes that still do are listed in
+  `scripts/quality/class_name_policy.json`, and the list may only shrink.
 - **One inner structure:** the main API of a library flat at its root, its parts as
   named subfolders: `fwd/bem`, `fwd/source_space`, `fwd/surface`, `fwd/compute`;
   `dsp/filter`, `dsp/artifacts`, `dsp/ica`, `dsp/tfr`, `dsp/sss`.

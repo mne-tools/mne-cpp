@@ -1,0 +1,78 @@
+{
+  "$comment": "Policy for scripts/quality/audit_reachability.py (D31, T13.10). Every library class is used by a tool, an application or an example, or by library code that is; tests are not roots. 'roots' are the directories whose sources are the roots; 'registry_suffixes' name the registry classes through which self-registering code (a namespace-scope Registrar object in a .cpp) is reached. 'unreached' lists today's unreached classes with a reason; --check fails on an unreached class that is not listed and on a stale entry (the class is reached now or gone). Each T13.10 package deletes a listed class without value of its own or makes it reachable (a tool, an application feature, an example) and deletes its entry. Seeded from the tree of 2 Dec 2026.",
+  "roots": [
+    "src/tools",
+    "src/apps",
+    "src/examples"
+  ],
+  "registry_suffixes": [
+    "Registry"
+  ],
+  "unreached": [
+    {
+      "name": "AcqSampleRange",
+      "header": "src/libs/mne/acq/acq_timebase.h",
+      "reason": "T13.10 pending"
+    },
+    {
+      "name": "MlBackend",
+      "header": "src/libs/mne/ml/ml_types.h",
+      "reason": "T13.10 pending"
+    },
+    {
+      "name": "MlDataType",
+      "header": "src/libs/mne/ml/ml_types.h",
+      "reason": "T13.10 pending"
+    },
+    {
+      "name": "MnaContainerFormat",
+      "header": "src/libs/mne/mna/mna_types.h",
+      "reason": "T13.10 pending"
+    },
+    {
+      "name": "StatsCorrection",
+      "header": "src/libs/mne/stats/stats_types.h",
+      "reason": "T13.10 pending"
+    },
+    {
+      "name": "TimeFrequencyPanel",
+      "header": "src/libs/mne/viz/panels/time_frequency_panel.h",
+      "reason": "T13.10 pending"
+    },
+    {
+      "name": "CameraResult",
+      "header": "src/libs/mne/viz/backends/qt/3d/input/cameracontroller.h",
+      "reason": "T13.10 pending"
+    },
+    {
+      "name": "CameraController",
+      "header": "src/libs/mne/viz/backends/qt/3d/input/cameracontroller.h",
+      "reason": "T13.10 pending"
+    },
+    {
+      "name": "BrainRenderer",
+      "header": "src/libs/mne/viz/backends/qt/3d/view/brainrenderer.h",
+      "reason": "T13.10 pending"
+    },
+    {
+      "name": "BrainWindow",
+      "header": "src/libs/mne/viz/backends/qt/3d/view/brainwindow.h",
+      "reason": "T13.10 pending"
+    },
+    {
+      "name": "RtSensorDataController",
+      "header": "src/libs/mne/viz/backends/qt/3d/workers/rtsensordatacontroller.h",
+      "reason": "T13.10 pending"
+    },
+    {
+      "name": "RtSourceDataController",
+      "header": "src/libs/mne/viz/backends/qt/3d/workers/rtsourcedatacontroller.h",
+      "reason": "T13.10 pending"
+    },
+    {
+      "name": "ScaleControl",
+      "header": "src/libs/mne/viz/backends/qt/viewers/helpers/scalecontrol.h",
+      "reason": "T13.10 pending"
+    }
+  ]
+}

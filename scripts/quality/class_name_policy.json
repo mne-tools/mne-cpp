@@ -1,0 +1,1070 @@
+{
+  "$comment": "Policy for scripts/quality/check_duplicate_symbols.py --classes (D30, T13.8). A class is named for what it is, in the words of the field, never with a library abbreviation; prefixes only for the real names of formats, standards and tools. 'library_abbreviations' are matched as CamelCase prefixes (InvOperator, also the all-capitals form MNEOperator; not Inverse or Fiff). Mri is the name of the modality and is not listed; Ml is listed because it is also the library's abbreviation. 'prefix_offenders' lists today's offenders (name, header); the list may only shrink: every rename of T13.8 deletes its entry, and an entry whose class is gone or renamed is stale and fails the check (--classes --update drops stale entries). Seeded from the tree of 2 Dec 2026.",
+  "library_abbreviations": [
+    "Inv",
+    "Fwd",
+    "Dsp",
+    "Stats",
+    "Sts",
+    "Mna",
+    "Fs",
+    "Ml",
+    "Conn",
+    "Acq",
+    "Viz",
+    "Math",
+    "Base",
+    "Net",
+    "Com",
+    "Py",
+    "Rt",
+    "Mne",
+    "Io"
+  ],
+  "real_names": [
+    "Fiff",
+    "Edf",
+    "BrainVision",
+    "Bids",
+    "Lsl",
+    "FreeSurfer"
+  ],
+  "prefix_offenders": [
+    {
+      "name": "AcqBackend",
+      "header": "src/libs/mne/acq/acq_backend.h"
+    },
+    {
+      "name": "AcqDeviceDescription",
+      "header": "src/libs/mne/acq/acq_backend.h"
+    },
+    {
+      "name": "AcqImpedance",
+      "header": "src/libs/mne/acq/acq_backend.h"
+    },
+    {
+      "name": "AcqBlockView",
+      "header": "src/libs/mne/acq/acq_block_view.h"
+    },
+    {
+      "name": "AcqEvent",
+      "header": "src/libs/mne/acq/acq_block_view.h"
+    },
+    {
+      "name": "AcqPart",
+      "header": "src/libs/mne/acq/acq_block_view.h"
+    },
+    {
+      "name": "AcqSegmentHeader",
+      "header": "src/libs/mne/acq/acq_block_view.h"
+    },
+    {
+      "name": "AcqSpanPair",
+      "header": "src/libs/mne/acq/acq_block_view.h"
+    },
+    {
+      "name": "AcqViewBase",
+      "header": "src/libs/mne/acq/acq_block_view.h"
+    },
+    {
+      "name": "AcqWriteView",
+      "header": "src/libs/mne/acq/acq_block_view.h"
+    },
+    {
+      "name": "AcqClockModel",
+      "header": "src/libs/mne/acq/acq_clock_model.h"
+    },
+    {
+      "name": "AcqClockSource",
+      "header": "src/libs/mne/acq/acq_clock_model.h"
+    },
+    {
+      "name": "AcqControlEvent",
+      "header": "src/libs/mne/acq/acq_control.h"
+    },
+    {
+      "name": "AcqControlEventKind",
+      "header": "src/libs/mne/acq/acq_control.h"
+    },
+    {
+      "name": "AcqControlInfo",
+      "header": "src/libs/mne/acq/acq_control.h"
+    },
+    {
+      "name": "AcqControlKind",
+      "header": "src/libs/mne/acq/acq_control.h"
+    },
+    {
+      "name": "AcqSeverity",
+      "header": "src/libs/mne/acq/acq_control.h"
+    },
+    {
+      "name": "AcqValueType",
+      "header": "src/libs/mne/acq/acq_control.h"
+    },
+    {
+      "name": "AcqChannelRange",
+      "header": "src/libs/mne/acq/acq_convert.h"
+    },
+    {
+      "name": "AcqConvertOptions",
+      "header": "src/libs/mne/acq/acq_convert.h"
+    },
+    {
+      "name": "AcqEncodeResult",
+      "header": "src/libs/mne/acq/acq_convert.h"
+    },
+    {
+      "name": "AcqMatrixRef",
+      "header": "src/libs/mne/acq/acq_convert.h"
+    },
+    {
+      "name": "AcqScaling",
+      "header": "src/libs/mne/acq/acq_convert.h"
+    },
+    {
+      "name": "AcqDevice",
+      "header": "src/libs/mne/acq/acq_device.h"
+    },
+    {
+      "name": "AcqDeviceState",
+      "header": "src/libs/mne/acq/acq_device.h"
+    },
+    {
+      "name": "AcqDeviceStats",
+      "header": "src/libs/mne/acq/acq_device.h"
+    },
+    {
+      "name": "AcqDeviceRegistry",
+      "header": "src/libs/mne/acq/acq_device_registry.h"
+    },
+    {
+      "name": "AcqDiscoveredDevice",
+      "header": "src/libs/mne/acq/acq_device_registry.h"
+    },
+    {
+      "name": "AcqParameterInfo",
+      "header": "src/libs/mne/acq/acq_device_registry.h"
+    },
+    {
+      "name": "AcqSchemeInfo",
+      "header": "src/libs/mne/acq/acq_device_registry.h"
+    },
+    {
+      "name": "AcqUri",
+      "header": "src/libs/mne/acq/acq_device_registry.h"
+    },
+    {
+      "name": "AcqError",
+      "header": "src/libs/mne/acq/acq_error.h"
+    },
+    {
+      "name": "AcqErrorCode",
+      "header": "src/libs/mne/acq/acq_error.h"
+    },
+    {
+      "name": "AcqErrorInfo",
+      "header": "src/libs/mne/acq/acq_error.h"
+    },
+    {
+      "name": "AcqExpected",
+      "header": "src/libs/mne/acq/acq_error.h"
+    },
+    {
+      "name": "AcqMemoryKind",
+      "header": "src/libs/mne/acq/acq_memory.h"
+    },
+    {
+      "name": "AcqMemoryLocation",
+      "header": "src/libs/mne/acq/acq_memory.h"
+    },
+    {
+      "name": "AcqReadResult",
+      "header": "src/libs/mne/acq/acq_reader.h"
+    },
+    {
+      "name": "AcqReader",
+      "header": "src/libs/mne/acq/acq_reader.h"
+    },
+    {
+      "name": "AcqReaderOptions",
+      "header": "src/libs/mne/acq/acq_reader.h"
+    },
+    {
+      "name": "AcqReaderStats",
+      "header": "src/libs/mne/acq/acq_reader.h"
+    },
+    {
+      "name": "AcqViewLease",
+      "header": "src/libs/mne/acq/acq_reader.h"
+    },
+    {
+      "name": "AcqWait",
+      "header": "src/libs/mne/acq/acq_reader.h"
+    },
+    {
+      "name": "AcqComplexInt16",
+      "header": "src/libs/mne/acq/acq_sample_format.h"
+    },
+    {
+      "name": "AcqInt24",
+      "header": "src/libs/mne/acq/acq_sample_format.h"
+    },
+    {
+      "name": "AcqLayout",
+      "header": "src/libs/mne/acq/acq_sample_format.h"
+    },
+    {
+      "name": "AcqSampleFormat",
+      "header": "src/libs/mne/acq/acq_sample_format.h"
+    },
+    {
+      "name": "AcqExternalBuffer",
+      "header": "src/libs/mne/acq/acq_stream.h"
+    },
+    {
+      "name": "AcqStream",
+      "header": "src/libs/mne/acq/acq_stream.h"
+    },
+    {
+      "name": "AcqStreamOptions",
+      "header": "src/libs/mne/acq/acq_stream.h"
+    },
+    {
+      "name": "AcqStreamStats",
+      "header": "src/libs/mne/acq/acq_stream.h"
+    },
+    {
+      "name": "AcqWriter",
+      "header": "src/libs/mne/acq/acq_stream.h"
+    },
+    {
+      "name": "AcqBitField",
+      "header": "src/libs/mne/acq/acq_stream_info.h"
+    },
+    {
+      "name": "AcqChannelInfo",
+      "header": "src/libs/mne/acq/acq_stream_info.h"
+    },
+    {
+      "name": "AcqChannelKind",
+      "header": "src/libs/mne/acq/acq_stream_info.h"
+    },
+    {
+      "name": "AcqDirection",
+      "header": "src/libs/mne/acq/acq_stream_info.h"
+    },
+    {
+      "name": "AcqExtension",
+      "header": "src/libs/mne/acq/acq_stream_info.h"
+    },
+    {
+      "name": "AcqFiffChannel",
+      "header": "src/libs/mne/acq/acq_stream_info.h"
+    },
+    {
+      "name": "AcqSegmentation",
+      "header": "src/libs/mne/acq/acq_stream_info.h"
+    },
+    {
+      "name": "AcqStreamInfo",
+      "header": "src/libs/mne/acq/acq_stream_info.h"
+    },
+    {
+      "name": "AcqUnderrunFill",
+      "header": "src/libs/mne/acq/acq_stream_info.h"
+    },
+    {
+      "name": "AcqUnit",
+      "header": "src/libs/mne/acq/acq_stream_info.h"
+    },
+    {
+      "name": "AcqThreadPolicy",
+      "header": "src/libs/mne/acq/acq_thread.h"
+    },
+    {
+      "name": "AcqThreadPriority",
+      "header": "src/libs/mne/acq/acq_thread.h"
+    },
+    {
+      "name": "AcqLockState",
+      "header": "src/libs/mne/acq/acq_timebase.h"
+    },
+    {
+      "name": "AcqRounding",
+      "header": "src/libs/mne/acq/acq_timebase.h"
+    },
+    {
+      "name": "AcqSampleRange",
+      "header": "src/libs/mne/acq/acq_timebase.h"
+    },
+    {
+      "name": "AcqSyncMarker",
+      "header": "src/libs/mne/acq/acq_timebase.h"
+    },
+    {
+      "name": "AcqTimebase",
+      "header": "src/libs/mne/acq/acq_timebase.h"
+    },
+    {
+      "name": "AcqBidsPath",
+      "header": "src/libs/mne/acq/fiff/acq_recorder.h"
+    },
+    {
+      "name": "AcqRecorder",
+      "header": "src/libs/mne/acq/fiff/acq_recorder.h"
+    },
+    {
+      "name": "AcqRecorderOptions",
+      "header": "src/libs/mne/acq/fiff/acq_recorder.h"
+    },
+    {
+      "name": "AcqRecorderStats",
+      "header": "src/libs/mne/acq/fiff/acq_recorder.h"
+    },
+    {
+      "name": "RtAveraging",
+      "header": "src/libs/mne/dsp/rt/rt_averaging.h"
+    },
+    {
+      "name": "RtConnectivity",
+      "header": "src/libs/mne/dsp/rt/rt_connectivity.h"
+    },
+    {
+      "name": "RtCov",
+      "header": "src/libs/mne/dsp/rt/rt_cov.h"
+    },
+    {
+      "name": "RtHpi",
+      "header": "src/libs/mne/dsp/rt/rt_hpi.h"
+    },
+    {
+      "name": "RtInvOp",
+      "header": "src/libs/mne/dsp/rt/rt_inv_op.h"
+    },
+    {
+      "name": "RtNoise",
+      "header": "src/libs/mne/dsp/rt/rt_noise.h"
+    },
+    {
+      "name": "RtRawDisplay",
+      "header": "src/libs/mne/dsp/rt/rt_raw_display.h"
+    },
+    {
+      "name": "FsAnnotation",
+      "header": "src/libs/mne/fs/fs_annotation.h"
+    },
+    {
+      "name": "FsAnnotationSet",
+      "header": "src/libs/mne/fs/fs_annotationset.h"
+    },
+    {
+      "name": "FsAtlasLookup",
+      "header": "src/libs/mne/fs/fs_atlas_lookup.h"
+    },
+    {
+      "name": "FsColortable",
+      "header": "src/libs/mne/fs/fs_colortable.h"
+    },
+    {
+      "name": "FsLabel",
+      "header": "src/libs/mne/fs/fs_label.h"
+    },
+    {
+      "name": "FsLabelUtils",
+      "header": "src/libs/mne/fs/fs_label_utils.h"
+    },
+    {
+      "name": "FsSurface",
+      "header": "src/libs/mne/fs/fs_surface.h"
+    },
+    {
+      "name": "FsSurfaceSet",
+      "header": "src/libs/mne/fs/fs_surfaceset.h"
+    },
+    {
+      "name": "FwdBem",
+      "header": "src/libs/mne/fwd/fwd_bem.h"
+    },
+    {
+      "name": "FwdBemModel",
+      "header": "src/libs/mne/fwd/fwd_bem_model.h"
+    },
+    {
+      "name": "FwdBemSolution",
+      "header": "src/libs/mne/fwd/fwd_bem_solution.h"
+    },
+    {
+      "name": "FwdBemSurface",
+      "header": "src/libs/mne/fwd/fwd_bem_surface.h"
+    },
+    {
+      "name": "FwdClusterInfo",
+      "header": "src/libs/mne/fwd/fwd_cluster_info.h"
+    },
+    {
+      "name": "FwdCoil",
+      "header": "src/libs/mne/fwd/fwd_coil.h"
+    },
+    {
+      "name": "FwdCoilSet",
+      "header": "src/libs/mne/fwd/fwd_coil_set.h"
+    },
+    {
+      "name": "FwdCompData",
+      "header": "src/libs/mne/fwd/fwd_comp_data.h"
+    },
+    {
+      "name": "FwdCTFCompData",
+      "header": "src/libs/mne/fwd/fwd_ctf_comp_data.h"
+    },
+    {
+      "name": "FwdCTFCompDataSet",
+      "header": "src/libs/mne/fwd/fwd_ctf_comp_data_set.h"
+    },
+    {
+      "name": "FwdEegSphereLayer",
+      "header": "src/libs/mne/fwd/fwd_eeg_sphere_layer.h"
+    },
+    {
+      "name": "FwdEegSphereModel",
+      "header": "src/libs/mne/fwd/fwd_eeg_sphere_model.h"
+    },
+    {
+      "name": "FwdEegSphereModelSet",
+      "header": "src/libs/mne/fwd/fwd_eeg_sphere_model_set.h"
+    },
+    {
+      "name": "FwdFieldMap",
+      "header": "src/libs/mne/fwd/fwd_field_map.h"
+    },
+    {
+      "name": "FwdFilterThreadArg",
+      "header": "src/libs/mne/fwd/fwd_filter_thread_arg.h"
+    },
+    {
+      "name": "FwdHemisphere",
+      "header": "src/libs/mne/fwd/fwd_hemisphere.h"
+    },
+    {
+      "name": "FwdMghTag",
+      "header": "src/libs/mne/fwd/fwd_mgh_tag.h"
+    },
+    {
+      "name": "FwdMghTagGroup",
+      "header": "src/libs/mne/fwd/fwd_mgh_tag_group.h"
+    },
+    {
+      "name": "FwdMorphMap",
+      "header": "src/libs/mne/fwd/fwd_morph_map.h"
+    },
+    {
+      "name": "FwdMshColorScaleDef",
+      "header": "src/libs/mne/fwd/fwd_msh_color_scale_def.h"
+    },
+    {
+      "name": "FwdMshDisplaySurface",
+      "header": "src/libs/mne/fwd/fwd_msh_display_surface.h"
+    },
+    {
+      "name": "FwdMshDisplaySurfaceSet",
+      "header": "src/libs/mne/fwd/fwd_msh_display_surface_set.h"
+    },
+    {
+      "name": "FwdMshEyes",
+      "header": "src/libs/mne/fwd/fwd_msh_eyes.h"
+    },
+    {
+      "name": "FwdMshLight",
+      "header": "src/libs/mne/fwd/fwd_msh_light.h"
+    },
+    {
+      "name": "FwdMshLightSet",
+      "header": "src/libs/mne/fwd/fwd_msh_light_set.h"
+    },
+    {
+      "name": "FwdMshPicked",
+      "header": "src/libs/mne/fwd/fwd_msh_picked.h"
+    },
+    {
+      "name": "FwdNamedMatrix",
+      "header": "src/libs/mne/fwd/fwd_named_matrix.h"
+    },
+    {
+      "name": "FwdNearest",
+      "header": "src/libs/mne/fwd/fwd_nearest.h"
+    },
+    {
+      "name": "FwdPatchInfo",
+      "header": "src/libs/mne/fwd/fwd_patch_info.h"
+    },
+    {
+      "name": "FwdProjData",
+      "header": "src/libs/mne/fwd/fwd_proj_data.h"
+    },
+    {
+      "name": "FwdProjectToSurface",
+      "header": "src/libs/mne/fwd/fwd_project_to_surface.h"
+    },
+    {
+      "name": "FwdRegionData",
+      "header": "src/libs/mne/fwd/fwd_solution.h"
+    },
+    {
+      "name": "FwdRegionDataOut",
+      "header": "src/libs/mne/fwd/fwd_solution.h"
+    },
+    {
+      "name": "FwdSolution",
+      "header": "src/libs/mne/fwd/fwd_solution.h"
+    },
+    {
+      "name": "FwdSourceSpace",
+      "header": "src/libs/mne/fwd/fwd_source_space.h"
+    },
+    {
+      "name": "FwdSourceSpaces",
+      "header": "src/libs/mne/fwd/fwd_source_spaces.h"
+    },
+    {
+      "name": "FwdSurface",
+      "header": "src/libs/mne/fwd/fwd_surface.h"
+    },
+    {
+      "name": "FwdSurfaceOrVolume",
+      "header": "src/libs/mne/fwd/fwd_surface_or_volume.h"
+    },
+    {
+      "name": "FwdSurfacePatch",
+      "header": "src/libs/mne/fwd/fwd_surface_patch.h"
+    },
+    {
+      "name": "FwdThreadArg",
+      "header": "src/libs/mne/fwd/fwd_thread_arg.h"
+    },
+    {
+      "name": "FwdTriangle",
+      "header": "src/libs/mne/fwd/fwd_triangle.h"
+    },
+    {
+      "name": "FwdVolGeom",
+      "header": "src/libs/mne/fwd/fwd_vol_geom.h"
+    },
+    {
+      "name": "InvBeamformer",
+      "header": "src/libs/mne/inv/beamformer/inv_beamformer.h"
+    },
+    {
+      "name": "InvBeamformerCompute",
+      "header": "src/libs/mne/inv/beamformer/inv_beamformer_compute.h"
+    },
+    {
+      "name": "InvDICS",
+      "header": "src/libs/mne/inv/beamformer/inv_dics.h"
+    },
+    {
+      "name": "InvLCMV",
+      "header": "src/libs/mne/inv/beamformer/inv_lcmv.h"
+    },
+    {
+      "name": "InvDipoleFit",
+      "header": "src/libs/mne/inv/dipole_fit/inv_dipole_fit.h"
+    },
+    {
+      "name": "InvDipoleFitData",
+      "header": "src/libs/mne/inv/dipole_fit/inv_dipole_fit_data.h"
+    },
+    {
+      "name": "InvDipoleFitSettings",
+      "header": "src/libs/mne/inv/dipole_fit/inv_dipole_fit_settings.h"
+    },
+    {
+      "name": "InvDipoleForward",
+      "header": "src/libs/mne/inv/dipole_fit/inv_dipole_forward.h"
+    },
+    {
+      "name": "InvEcd",
+      "header": "src/libs/mne/inv/dipole_fit/inv_ecd.h"
+    },
+    {
+      "name": "InvEcdSet",
+      "header": "src/libs/mne/inv/dipole_fit/inv_ecd_set.h"
+    },
+    {
+      "name": "InvGuessData",
+      "header": "src/libs/mne/inv/dipole_fit/inv_guess_data.h"
+    },
+    {
+      "name": "InvHpiDataUpdater",
+      "header": "src/libs/mne/inv/hpi/inv_hpi_data_updater.h"
+    },
+    {
+      "name": "InvHpiFit",
+      "header": "src/libs/mne/inv/hpi/inv_hpi_fit.h"
+    },
+    {
+      "name": "InvHpiFitData",
+      "header": "src/libs/mne/inv/hpi/inv_hpi_fit_data.h"
+    },
+    {
+      "name": "InvHpiModelParameters",
+      "header": "src/libs/mne/inv/hpi/inv_hpi_model_parameters.h"
+    },
+    {
+      "name": "InvSensorSet",
+      "header": "src/libs/mne/inv/hpi/inv_sensor_set.h"
+    },
+    {
+      "name": "InvSensorSetCreator",
+      "header": "src/libs/mne/inv/hpi/inv_sensor_set.h"
+    },
+    {
+      "name": "InvSignalModel",
+      "header": "src/libs/mne/inv/hpi/inv_signal_model.h"
+    },
+    {
+      "name": "InvChSelection",
+      "header": "src/libs/mne/inv/inv_ch_selection.h"
+    },
+    {
+      "name": "InvConnectivity",
+      "header": "src/libs/mne/inv/inv_connectivity.h"
+    },
+    {
+      "name": "InvCorticalMap",
+      "header": "src/libs/mne/inv/inv_cortical_map.h"
+    },
+    {
+      "name": "InvCovMatrix",
+      "header": "src/libs/mne/inv/inv_cov_matrix.h"
+    },
+    {
+      "name": "InvDeriv",
+      "header": "src/libs/mne/inv/inv_deriv.h"
+    },
+    {
+      "name": "InvDerivSet",
+      "header": "src/libs/mne/inv/inv_deriv_set.h"
+    },
+    {
+      "name": "InvEvent",
+      "header": "src/libs/mne/inv/inv_event.h"
+    },
+    {
+      "name": "InvEventList",
+      "header": "src/libs/mne/inv/inv_event_list.h"
+    },
+    {
+      "name": "InvFilterDef",
+      "header": "src/libs/mne/inv/inv_filter_def.h"
+    },
+    {
+      "name": "InvFocalDipole",
+      "header": "src/libs/mne/inv/inv_focal_dipole.h"
+    },
+    {
+      "name": "InvLabelTimeCourse",
+      "header": "src/libs/mne/inv/inv_label_time_course.h"
+    },
+    {
+      "name": "InvMeasData",
+      "header": "src/libs/mne/inv/inv_meas_data.h"
+    },
+    {
+      "name": "InvMeasDataSet",
+      "header": "src/libs/mne/inv/inv_meas_data_set.h"
+    },
+    {
+      "name": "InvMneData",
+      "header": "src/libs/mne/inv/inv_mne_data.h"
+    },
+    {
+      "name": "InvNamedVector",
+      "header": "src/libs/mne/inv/inv_named_vector.h"
+    },
+    {
+      "name": "InvOperator",
+      "header": "src/libs/mne/inv/inv_operator.h"
+    },
+    {
+      "name": "InvRegionMT",
+      "header": "src/libs/mne/inv/inv_operator.h"
+    },
+    {
+      "name": "InvRegionMTOut",
+      "header": "src/libs/mne/inv/inv_operator.h"
+    },
+    {
+      "name": "InvProjOp",
+      "header": "src/libs/mne/inv/inv_proj_op.h"
+    },
+    {
+      "name": "InvRawBufDef",
+      "header": "src/libs/mne/inv/inv_raw_buf_def.h"
+    },
+    {
+      "name": "InvRawData",
+      "header": "src/libs/mne/inv/inv_raw_data.h"
+    },
+    {
+      "name": "InvRawInfo",
+      "header": "src/libs/mne/inv/inv_raw_info.h"
+    },
+    {
+      "name": "InvResolutionMatrix",
+      "header": "src/libs/mne/inv/inv_resolution_matrix.h"
+    },
+    {
+      "name": "InvSourceCoupling",
+      "header": "src/libs/mne/inv/inv_source_coupling.h"
+    },
+    {
+      "name": "InvSourceEstimate",
+      "header": "src/libs/mne/inv/inv_source_estimate.h"
+    },
+    {
+      "name": "InvSourceEstimateIO",
+      "header": "src/libs/mne/inv/inv_source_estimate_io.h"
+    },
+    {
+      "name": "InvSparseNamedMatrix",
+      "header": "src/libs/mne/inv/inv_sparse_named_matrix.h"
+    },
+    {
+      "name": "InvSssData",
+      "header": "src/libs/mne/inv/inv_sss_data.h"
+    },
+    {
+      "name": "InvToken",
+      "header": "src/libs/mne/inv/inv_token.h"
+    },
+    {
+      "name": "InvTokenId",
+      "header": "src/libs/mne/inv/inv_token.h"
+    },
+    {
+      "name": "InvTokenizeOptions",
+      "header": "src/libs/mne/inv/inv_token.h"
+    },
+    {
+      "name": "InvEstimateMethod",
+      "header": "src/libs/mne/inv/inv_types.h"
+    },
+    {
+      "name": "InvOrientationType",
+      "header": "src/libs/mne/inv/inv_types.h"
+    },
+    {
+      "name": "InvSourceSpaceType",
+      "header": "src/libs/mne/inv/inv_types.h"
+    },
+    {
+      "name": "InvVectorSourceEstimate",
+      "header": "src/libs/mne/inv/inv_vector_source_estimate.h"
+    },
+    {
+      "name": "InvVolumeSourceEstimate",
+      "header": "src/libs/mne/inv/inv_volume_source_estimate.h"
+    },
+    {
+      "name": "InvCMNE",
+      "header": "src/libs/mne/inv/minimum_norm/inv_cmne.h"
+    },
+    {
+      "name": "InvCMNEResult",
+      "header": "src/libs/mne/inv/minimum_norm/inv_cmne.h"
+    },
+    {
+      "name": "InvCMNESettings",
+      "header": "src/libs/mne/inv/minimum_norm/inv_cmne_settings.h"
+    },
+    {
+      "name": "InvMinimumNorm",
+      "header": "src/libs/mne/inv/minimum_norm/inv_minimum_norm.h"
+    },
+    {
+      "name": "InvDipole",
+      "header": "src/libs/mne/inv/rap_music/inv_dipole.h"
+    },
+    {
+      "name": "InvDipolePair",
+      "header": "src/libs/mne/inv/rap_music/inv_dipole.h"
+    },
+    {
+      "name": "InvPwlRapMusic",
+      "header": "src/libs/mne/inv/rap_music/inv_pwl_rap_music.h"
+    },
+    {
+      "name": "InvRapMusic",
+      "header": "src/libs/mne/inv/rap_music/inv_rap_music.h"
+    },
+    {
+      "name": "InvTrapMusic",
+      "header": "src/libs/mne/inv/rap_music/inv_trap_music.h"
+    },
+    {
+      "name": "InvGammaMap",
+      "header": "src/libs/mne/inv/sparse/inv_gamma_map.h"
+    },
+    {
+      "name": "InvGammaMapResult",
+      "header": "src/libs/mne/inv/sparse/inv_gamma_map.h"
+    },
+    {
+      "name": "InvMxne",
+      "header": "src/libs/mne/inv/sparse/inv_mxne.h"
+    },
+    {
+      "name": "InvMxneResult",
+      "header": "src/libs/mne/inv/sparse/inv_mxne.h"
+    },
+    {
+      "name": "InvTfMxne",
+      "header": "src/libs/mne/inv/sparse/inv_tf_mxne.h"
+    },
+    {
+      "name": "InvTfMxneParams",
+      "header": "src/libs/mne/inv/sparse/inv_tf_mxne.h"
+    },
+    {
+      "name": "InvTfMxneResult",
+      "header": "src/libs/mne/inv/sparse/inv_tf_mxne.h"
+    },
+    {
+      "name": "MlIcaLabel",
+      "header": "src/libs/mne/ml/decoding/decoding_ica_label.h"
+    },
+    {
+      "name": "MlModel",
+      "header": "src/libs/mne/ml/ml_model.h"
+    },
+    {
+      "name": "MlOnnxModel",
+      "header": "src/libs/mne/ml/ml_onnx_model.h"
+    },
+    {
+      "name": "MlTensor",
+      "header": "src/libs/mne/ml/ml_tensor.h"
+    },
+    {
+      "name": "MLTrainer",
+      "header": "src/libs/mne/ml/ml_trainer.h"
+    },
+    {
+      "name": "MlBackend",
+      "header": "src/libs/mne/ml/ml_types.h"
+    },
+    {
+      "name": "MlDataType",
+      "header": "src/libs/mne/ml/ml_types.h"
+    },
+    {
+      "name": "MlTaskType",
+      "header": "src/libs/mne/ml/ml_types.h"
+    },
+    {
+      "name": "MnaFileRef",
+      "header": "src/libs/mne/mna/mna_file_ref.h"
+    },
+    {
+      "name": "MnaGraph",
+      "header": "src/libs/mne/mna/mna_graph.h"
+    },
+    {
+      "name": "MnaGraphExecutor",
+      "header": "src/libs/mne/mna/mna_graph_executor.h"
+    },
+    {
+      "name": "MnaIO",
+      "header": "src/libs/mne/mna/mna_io.h"
+    },
+    {
+      "name": "MnaNode",
+      "header": "src/libs/mne/mna/mna_node.h"
+    },
+    {
+      "name": "MnaOpRegistry",
+      "header": "src/libs/mne/mna/mna_op_registry.h"
+    },
+    {
+      "name": "MnaAttrType",
+      "header": "src/libs/mne/mna/mna_op_schema.h"
+    },
+    {
+      "name": "MnaOpSchema",
+      "header": "src/libs/mne/mna/mna_op_schema.h"
+    },
+    {
+      "name": "MnaOpSchemaAttr",
+      "header": "src/libs/mne/mna/mna_op_schema.h"
+    },
+    {
+      "name": "MnaOpSchemaPort",
+      "header": "src/libs/mne/mna/mna_op_schema.h"
+    },
+    {
+      "name": "MnaParamBinding",
+      "header": "src/libs/mne/mna/mna_param_binding.h"
+    },
+    {
+      "name": "MnaParamTree",
+      "header": "src/libs/mne/mna/mna_param_tree.h"
+    },
+    {
+      "name": "MnaPort",
+      "header": "src/libs/mne/mna/mna_port.h"
+    },
+    {
+      "name": "MnaProject",
+      "header": "src/libs/mne/mna/mna_project.h"
+    },
+    {
+      "name": "MnaRecording",
+      "header": "src/libs/mne/mna/mna_recording.h"
+    },
+    {
+      "name": "MnaRegistryLoader",
+      "header": "src/libs/mne/mna/mna_registry_loader.h"
+    },
+    {
+      "name": "MnaScript",
+      "header": "src/libs/mne/mna/mna_script.h"
+    },
+    {
+      "name": "MnaSession",
+      "header": "src/libs/mne/mna/mna_session.h"
+    },
+    {
+      "name": "MnaSubject",
+      "header": "src/libs/mne/mna/mna_subject.h"
+    },
+    {
+      "name": "MnaContainerFormat",
+      "header": "src/libs/mne/mna/mna_types.h"
+    },
+    {
+      "name": "MnaDataKind",
+      "header": "src/libs/mne/mna/mna_types.h"
+    },
+    {
+      "name": "MnaFileRole",
+      "header": "src/libs/mne/mna/mna_types.h"
+    },
+    {
+      "name": "MnaNodeExecMode",
+      "header": "src/libs/mne/mna/mna_types.h"
+    },
+    {
+      "name": "MnaPortDir",
+      "header": "src/libs/mne/mna/mna_types.h"
+    },
+    {
+      "name": "MnaProvenance",
+      "header": "src/libs/mne/mna/mna_verification.h"
+    },
+    {
+      "name": "MnaVerification",
+      "header": "src/libs/mne/mna/mna_verification.h"
+    },
+    {
+      "name": "MnaVerificationCheck",
+      "header": "src/libs/mne/mna/mna_verification.h"
+    },
+    {
+      "name": "MnaVerificationResult",
+      "header": "src/libs/mne/mna/mna_verification.h"
+    },
+    {
+      "name": "StatsAdjacency",
+      "header": "src/libs/mne/stats/stats_adjacency.h"
+    },
+    {
+      "name": "StatsCluster",
+      "header": "src/libs/mne/stats/stats_cluster.h"
+    },
+    {
+      "name": "StatsClusterResult",
+      "header": "src/libs/mne/stats/stats_cluster.h"
+    },
+    {
+      "name": "StatsMcCorrection",
+      "header": "src/libs/mne/stats/stats_correction.h"
+    },
+    {
+      "name": "StatsCovEstimators",
+      "header": "src/libs/mne/stats/stats_cov_estimators.h"
+    },
+    {
+      "name": "StatsFtest",
+      "header": "src/libs/mne/stats/stats_ftest.h"
+    },
+    {
+      "name": "StatsFtestResult",
+      "header": "src/libs/mne/stats/stats_ftest.h"
+    },
+    {
+      "name": "StatsSourceMetrics",
+      "header": "src/libs/mne/stats/stats_source_metrics.h"
+    },
+    {
+      "name": "StatsTtest",
+      "header": "src/libs/mne/stats/stats_ttest.h"
+    },
+    {
+      "name": "StatsTtestResult",
+      "header": "src/libs/mne/stats/stats_ttest.h"
+    },
+    {
+      "name": "StatsCorrection",
+      "header": "src/libs/mne/stats/stats_types.h"
+    },
+    {
+      "name": "StatsTailType",
+      "header": "src/libs/mne/stats/stats_types.h"
+    },
+    {
+      "name": "RtSensorDataWorker",
+      "header": "src/libs/mne/viz/brain/realtime/rtsensordataworker.h"
+    },
+    {
+      "name": "RtSensorInterpolationMatWorker",
+      "header": "src/libs/mne/viz/brain/realtime/rtsensorinterpolationmatworker.h"
+    },
+    {
+      "name": "RtSensorStream",
+      "header": "src/libs/mne/viz/brain/realtime/rtsensorstream.h"
+    },
+    {
+      "name": "RtSourceDataWorker",
+      "header": "src/libs/mne/viz/brain/realtime/rtsourcedataworker.h"
+    },
+    {
+      "name": "RtSourceInterpolationMatWorker",
+      "header": "src/libs/mne/viz/brain/realtime/rtsourceinterpolationmatworker.h"
+    },
+    {
+      "name": "RtSourceStream",
+      "header": "src/libs/mne/viz/brain/realtime/rtsourcestream.h"
+    },
+    {
+      "name": "RtRawBrowser",
+      "header": "src/libs/mne/viz/host/rt_raw_browser.h"
+    },
+    {
+      "name": "RtSensorStreamManager",
+      "header": "src/libs/mne/viz/backends/qt/3d/scene/rtsensorstreammanager.h"
+    },
+    {
+      "name": "RtSensorDataController",
+      "header": "src/libs/mne/viz/backends/qt/3d/workers/rtsensordatacontroller.h"
+    },
+    {
+      "name": "RtSourceDataController",
+      "header": "src/libs/mne/viz/backends/qt/3d/workers/rtsourcedatacontroller.h"
+    },
+    {
+      "name": "MNEOperator",
+      "header": "src/libs/mne/viz/backends/qt/viewers/helpers/mneoperator.h"
+    }
+  ]
+}
