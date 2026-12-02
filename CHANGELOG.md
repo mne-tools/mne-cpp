@@ -386,6 +386,57 @@ its operation schema (unregistered op types, schema violations, unconnected requ
 | `<mne/dsp/rt/rt_raw_display.h>`, `RtRawDisplay` | `<mne/engine/nodes/raw_display_buffer.h>`, `RawDisplayBuffer` |
 | `<mne/dsp/display_correction.h>`, `DisplayCorrection` | `<mne/engine/nodes/display_correction.h>`, `DisplayCorrection` |
 
+### acq (T13.8, names by meaning)
+
+The acquisition library drops the library prefix `Acq` (D30): a device opened from a URI is an `AcquisitionDevice`,
+its samples flow through a `SampleStream` with one `StreamWriter` and any number of `StreamReader`s, read and written
+as `SampleBlock` and `SampleBlockWriter` views, described by a `StreamInfo` and timed by a `StreamTimebase` and a
+`ClockModel`; errors are a `StreamError` (`StreamExpected`, without exceptions; `base` `Error` throws), and the
+recorder is the `FIFFRecorder`. Device brands are written as their makers do (`BabyMEG`, `TMSi`, `GUSBamp`,
+`NeuromagDACQ`, `FieldTripBuffer`). Headers are the snake case of their main class; `<mne/acq/acq.h>` and the export
+headers keep their names. `AcqBidsPath` is gone: `FIFFRecorder::start()` takes a `BIDSPath` (`mne_acq_fiff` now links
+`mne_bids` publicly), the dataset name moves to `FIFFRecorderOptions::datasetName`, and a split entity is rejected
+because the recorder numbers split parts itself. Member functions, URI schemes and parameters, error-code names,
+documentation anchors (`acq-errors#...`) and the files written are unchanged.
+
+| Before | Now |
+|---|---|
+| `<mne/acq/acq_backend.h>`, `AcqBackend`, `AcqDeviceDescription`, `AcqImpedance` | `<mne/acq/device_backend.h>`, `DeviceBackend`, `DeviceDescription`, `ElectrodeImpedance` |
+| `<mne/acq/acq_block_view.h>`, `AcqBlockView`, `AcqEvent`, `AcqPart`, `AcqSegmentHeader`, `AcqSpanPair`, `AcqViewBase`, `AcqWriteView`, `AcqBlockPart`, `AcqWritePart` | `<mne/acq/sample_block.h>`, `SampleBlock`, `StreamEvent`, `SampleBlockPart`, `SegmentHeader`, `SpanPair`, `SampleBlockBase`, `SampleBlockWriter`, `SampleBlockReadPart`, `SampleBlockWritePart` |
+| `<mne/acq/acq_clock_model.h>`, `AcqClockModel`, `AcqClockSource` | `<mne/acq/clock_model.h>`, `ClockModel`, `ClockSource` |
+| `<mne/acq/acq_control.h>`, `AcqControlEvent`, `AcqControlInfo`, `AcqControlKind`, `AcqValueType`, `AcqControlWhen`, `AcqControlEventKind`, `AcqSeverity`, `AcqValue` | `<mne/acq/device_control.h>`, `DeviceControlEvent`, `DeviceControlInfo`, `DeviceControlKind`, `ControlValueType`, `ControlWhen`, `DeviceControlEventKind`, `ControlSeverity`, `ControlValue` |
+| `<mne/acq/acq_convert.h>`, `AcqChannelRange`, `AcqConvertOptions`, `AcqEncodeResult`, `AcqMatrixRef`, `AcqScaling` | `<mne/acq/sample_convert.h>`, `ChannelRange`, `SampleConvertOptions`, `SampleEncodeResult`, `StridedMatrixRef`, `SampleScaling` |
+| `<mne/acq/acq_device.h>`, `AcqDevice`, `AcqDeviceStats`, `AcqDeviceState` | `<mne/acq/acquisition_device.h>`, `AcquisitionDevice`, `DeviceStats`, `DeviceState` |
+| `<mne/acq/acq_device_registry.h>`, `AcqDeviceRegistry`, `AcqDiscoveredDevice`, `AcqParameterInfo`, `AcqSchemeInfo`, `AcqUri` | `<mne/acq/device_registry.h>`, `DeviceRegistry`, `DiscoveredDevice`, `DeviceParameterInfo`, `DeviceSchemeInfo`, `DeviceURI` |
+| `<mne/acq/acq_dlpack.h>`, `toDLPack()` | `<mne/acq/dlpack_export.h>`, `toDLPack()` |
+| `<mne/acq/acq_eigen.h>`, `AcqEigenMap` | `<mne/acq/eigen_adapters.h>`, `EigenSampleMap` |
+| `<mne/acq/acq_error.h>`, `AcqError`, `AcqErrorCode`, `AcqErrorInfo`, `AcqExpected` | `<mne/acq/stream_error.h>`, `StreamError`, `StreamErrorCode`, `StreamErrorInfo`, `StreamExpected` |
+| `<mne/acq/acq_memory.h>`, `AcqMemoryLocation`, `AcqMemoryKind` | `<mne/acq/ring_memory_location.h>`, `RingMemoryLocation`, `RingMemoryKind` |
+| `<mne/acq/acq_reader.h>`, `AcqReadResult`, `AcqReader`, `AcqReaderOptions`, `AcqReaderStats`, `AcqViewLease`, `AcqWait` | `<mne/acq/stream_reader.h>`, `StreamReadResult`, `StreamReader`, `StreamReaderOptions`, `StreamReaderStats`, `SampleBlockLease`, `WaitMode` |
+| `<mne/acq/acq_sample_format.h>`, `AcqComplexInt16`, `AcqInt24`, `AcqSampleFormat`, `AcqLayout`, `AcqSampleTraits` | `<mne/acq/sample_format.h>`, `ComplexInt16`, `Int24`, `SampleFormat`, `SampleLayout`, `SampleTraits` |
+| `<mne/acq/acq_stream.h>`, `AcqExternalBuffer`, `AcqStream`, `AcqStreamOptions`, `AcqStreamStats`, `AcqWriter` | `<mne/acq/sample_stream.h>`, `ExternalRingBuffer`, `SampleStream`, `SampleStreamOptions`, `SampleStreamStats`, `StreamWriter` |
+| `<mne/acq/acq_stream_info.h>`, `AcqBitField`, `AcqChannelInfo`, `AcqExtension`, `AcqFiffChannel`, `AcqSegmentation`, `AcqStreamInfo`, `AcqDirection`, `AcqUnderrunFill`, `AcqChannelKind`, `AcqUnit` | `<mne/acq/stream_info.h>`, `SampleBitField`, `StreamChannelInfo`, `StreamExtension`, `FIFFChannelExtension`, `StreamSegmentation`, `StreamInfo`, `StreamDirection`, `UnderrunFill`, `StreamChannelKind`, `StreamUnit` |
+| `<mne/acq/acq_thread.h>`, `AcqThreadPolicy`, `AcqThreadPriority` | `<mne/acq/thread_policy.h>`, `ThreadPolicy`, `ThreadPriority` |
+| `<mne/acq/acq_timebase.h>`, `AcqSampleRange`, `AcqSyncMarker`, `AcqTimebase`, `AcqLockState`, `AcqRounding` | `<mne/acq/stream_timebase.h>`, `SampleRange`, `SyncMarker`, `StreamTimebase`, `ClockLockState`, `SampleRounding` |
+| `<mne/acq/devices/acq_devices.h>`, `register_*_scheme()` | `<mne/acq/devices/device_schemes.h>`, `register_*_scheme()` |
+| `<mne/acq/devices/polhemus/acquired_points.h>`, `AcquiredPoints`, `PointKind` | `<mne/acq/devices/polhemus/digitized_point_set.h>`, `DigitizedPointSet`, `DigitizedPointKind` |
+| `<mne/acq/fiff/acq_fiff.h>`, `fromInfo()`, `toInfo()` | `<mne/acq/fiff/stream_info_conversion.h>`, `fromInfo()`, `toInfo()` |
+| `<mne/acq/fiff/acq_fiff_replay.h>`, `registerFiffScheme()` | `<mne/acq/fiff/fiff_replay_backend.h>`, `registerFiffScheme()` |
+| `<mne/acq/fiff/acq_recorder.h>`, `AcqRecorder`, `AcqRecorderOptions`, `AcqRecorderStats`, `AcqBidsPath` | `<mne/acq/fiff/fiff_recorder.h>`, `FIFFRecorder`, `FIFFRecorderOptions`, `FIFFRecorderStats`, `BIDSPath` (`<mne/bids/bids_path.h>`) |
+| `<mne/acq/lsl/acq_lsl.h>`, `registerLslScheme()` | `<mne/acq/lsl/lsl_backend.h>`, `registerLslScheme()` |
+
+The enumerators of `ControlWhen` follow it: `AcqWhenOpened`, `AcqWhenRunning`, `AcqWhenStopped`, `AcqWhenAlways` are
+`ControlWhenOpened`, `ControlWhenRunning`, `ControlWhenStopped`, `ControlWhenAlways`.
+
+Not installed (`detail`, device transports): `AcqBackend::Impl` -> `DeviceBackend::Impl`, `AcqControlQueue` ->
+`ControlQueue`, `AcqStreamCore` -> `SampleStreamCore`, `AcqSharedLibrary` -> `SharedLibrary`, `AcqFiffKind`/`AcqFiffUnit`
+-> `FIFFKindCode`/`FIFFUnitCode`, `AcqDirectFile`/`AcqAlignedBuffer` -> `DirectFile`/`AlignedBuffer`; `BabyMeg*` ->
+`BabyMEG*`, `FtBuffer*`/`FtMessage` -> `FieldTripBuffer*`/`FieldTripBufferMessage`, `Gusbamp*` -> `GUSBamp*`, `Tmsi*` ->
+`TMSi*`, `NeuromagDacq` -> `NeuromagDACQ`. Tests: `test_acq_convert`, `test_acq_device`, `test_acq_dlpack`,
+`test_acq_error`, `test_acq_recorder`, `test_acq_stream`, `test_acq_thread`, `test_acq_timebase` are now
+`test_acq_sample_convert`, `test_acq_acquisition_device`, `test_acq_dlpack_export`, `test_acq_stream_error`,
+`test_acq_fiff_recorder`, `test_acq_sample_stream`, `test_acq_thread_policy`, `test_acq_stream_timebase`.
+
 Visualization is one toolkit-free library with backends, the way MNE-Python
 has `mne.viz` and its backends:
 
