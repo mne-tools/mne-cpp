@@ -18,7 +18,7 @@
     "acq": 53,
     "base": 29,
     "bids": 2,
-    "channels": 14,
+    "channels": 17,
     "connectivity": 6,
     "core": 11,
     "dsp": 35,
@@ -32,10 +32,9 @@
     "mna": 0,
     "network": 4,
     "mri": 0,
-    "pybridge": 4,
-    "report": 1,
+    "pybridge": 3,
     "stats": 8,
-    "viz": 181,
+    "viz": 187,
     "viz_qt": 53,
     "viz_sdl": 0
   }
