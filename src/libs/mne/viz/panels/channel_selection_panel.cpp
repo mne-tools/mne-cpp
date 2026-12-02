@@ -18,8 +18,8 @@
 #include "../models/channel_table.h"
 #include "../models/item_list.h"
 #include <mne/base/string_utils.h>
-#include <mne/channels/layoutmaker.h>
-#include <mne/channels/selectionio.h>
+#include <mne/channels/layout_maker.h>
+#include <mne/channels/channel_selection_file.h>
 #include <mne/io/fiff/fiff_constants.h>
 #include <mne/core/info.h>
 #include <mne/channels/layout.h>
@@ -257,10 +257,10 @@ bool ChannelSelectionPanel::load_selection_groups(const std::string& file)
     std::optional<std::vector<mne::ChannelSelection>> read;
     if (!file.empty()) {
         if (has_extension(path, ".sel")) {
-            read = mne::SelectionIO::read_sel(path);
+            read = mne::ChannelSelectionFile::read_sel(path);
         }
         if (has_extension(path, ".mon")) {
-            if (auto group = mne::SelectionIO::read_mon(path)) {
+            if (auto group = mne::ChannelSelectionFile::read_mon(path)) {
                 read = std::vector<mne::ChannelSelection>{std::move(*group)};
             }
         }
@@ -286,10 +286,10 @@ bool ChannelSelectionPanel::save_selection_groups(const std::filesystem::path& p
         }
     }
     if (has_extension(path, ".sel")) {
-        return mne::SelectionIO::write_sel(path, groups);
+        return mne::ChannelSelectionFile::write_sel(path, groups);
     }
     if (has_extension(path, ".mon")) {
-        return mne::SelectionIO::write_mon(path.parent_path(), groups);
+        return mne::ChannelSelectionFile::write_mon(path.parent_path(), groups);
     }
     return false;
 }

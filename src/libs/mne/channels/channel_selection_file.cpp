@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: BSD-3-Clause
  * Copyright (c) 2014-2026 MNE-CPP Authors
  *
- * @file     selectionio.cpp
+ * @file     channel_selection_file.cpp
  * @author   Lorenz Esch <lorenz.esch@tu-ilmenau.de>;
  *           Christoph Dinh <christoph.dinh@mne-cpp.org>;
  *           Matti Hamalainen <msh@nmr.mgh.harvard.edu>;
@@ -11,14 +11,14 @@
  *           Andreas Griesshammer <ag@fieldlineinc.com>
  * @since    0.1.0
  * @date     October 2014
- * @brief    Implementation of the MNE @c .sel and Brainstorm @c .mon parsers declared in @ref selectionio.h.
+ * @brief    Implementation of the MNE @c .sel and Brainstorm @c .mon parsers declared in @ref channel_selection_file.h.
  */
 
 //=============================================================================================================
 // INCLUDES
 //=============================================================================================================
 
-#include "selectionio.h"
+#include "channel_selection_file.h"
 
 #include <mne/base/log.h>
 
@@ -58,7 +58,7 @@ std::string_view without_cr(std::string_view line)
 // DEFINE MEMBER METHODS
 //=============================================================================================================
 
-std::optional<std::vector<ChannelSelection>> SelectionIO::read_sel(const std::filesystem::path& path)
+std::optional<std::vector<ChannelSelection>> ChannelSelectionFile::read_sel(const std::filesystem::path& path)
 {
     if (!has_extension(path, ".sel"))
         return std::nullopt;
@@ -81,7 +81,7 @@ std::optional<std::vector<ChannelSelection>> SelectionIO::read_sel(const std::fi
 
 //=============================================================================================================
 
-std::optional<ChannelSelection> SelectionIO::read_mon(const std::filesystem::path& path)
+std::optional<ChannelSelection> ChannelSelectionFile::read_mon(const std::filesystem::path& path)
 {
     if (!has_extension(path, ".mon"))
         return std::nullopt;
@@ -104,7 +104,7 @@ std::optional<ChannelSelection> SelectionIO::read_mon(const std::filesystem::pat
 
 //=============================================================================================================
 
-bool SelectionIO::write_sel(const std::filesystem::path& path, std::span<const ChannelSelection> groups)
+bool ChannelSelectionFile::write_sel(const std::filesystem::path& path, std::span<const ChannelSelection> groups)
 {
     if (!has_extension(path, ".sel"))
         return false;
@@ -124,7 +124,7 @@ bool SelectionIO::write_sel(const std::filesystem::path& path, std::span<const C
 
 //=============================================================================================================
 
-bool SelectionIO::write_mon(const std::filesystem::path& directory, std::span<const ChannelSelection> groups)
+bool ChannelSelectionFile::write_mon(const std::filesystem::path& directory, std::span<const ChannelSelection> groups)
 {
     for (const ChannelSelection& group : groups) {
         // The group name becomes a file name, so it must not reach outside the directory

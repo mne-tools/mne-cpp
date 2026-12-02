@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: BSD-3-Clause
  * Copyright (c) 2014-2026 MNE-CPP Authors
  *
- * @file     layoutmaker.cpp
+ * @file     layout_maker.cpp
  * @author   Matti Hamalainen <msh@nmr.mgh.harvard.edu>;
  *           Lorenz Esch <lorenz.esch@tu-ilmenau.de>;
  *           Christoph Dinh <christoph.dinh@mne-cpp.org>;
@@ -21,7 +21,7 @@
 // INCLUDES
 //=============================================================================================================
 
-#include "layoutmaker.h"
+#include "layout_maker.h"
 
 #include <mne/base/log.h>
 #include <mne/math/sphere.h>

@@ -33,10 +33,10 @@ using namespace mne;
 // DEFINE MEMBER METHODS
 //=============================================================================================================
 
-Eigen::SparseMatrix<double> IeegSurfaceMap::weights(const Eigen::MatrixX3f& contacts,
+Eigen::SparseMatrix<double> IEEGSurfaceMap::weights(const Eigen::MatrixX3f& contacts,
                                                     const Eigen::MatrixX3f& vertices,
                                                     double distance,
-                                                    IeegSurfaceMapMode mode,
+                                                    IEEGSurfaceMapMode mode,
                                                     bool project)
 {
     const Eigen::Index nVert = vertices.rows();
@@ -71,18 +71,18 @@ Eigen::SparseMatrix<double> IeegSurfaceMap::weights(const Eigen::MatrixX3f& cont
         auto& list = near[size_t(v)];
         if (list.empty())
             continue;
-        if (mode == IeegSurfaceMapMode::Single || mode == IeegSurfaceMapMode::Nearest) {
+        if (mode == IEEGSurfaceMapMode::Single || mode == IEEGSurfaceMapMode::Nearest) {
             // The nearest contact has the largest weight; the first one wins a tie, as numpy's argmax
             auto best = list.begin();
             for (auto it = list.begin(); it != list.end(); ++it) {
                 if (it->second > best->second)
                     best = it;
             }
-            entries.emplace_back(v, best->first, mode == IeegSurfaceMapMode::Single ? best->second : 1.0);
+            entries.emplace_back(v, best->first, mode == IEEGSurfaceMapMode::Single ? best->second : 1.0);
             continue;
         }
         double norm = 1.0;
-        if (mode == IeegSurfaceMapMode::Weighted) {
+        if (mode == IEEGSurfaceMapMode::Weighted) {
             double sum = 0.0;
             for (const auto& [c, weight] : list)
                 sum += weight;

@@ -51,7 +51,6 @@
 #include "fiff/fiff_id.h"
 #include "fiff/fiff_info_io.h"
 #include "fiff/fiff_io.h"
-#include "fiff/fiff_montage_io.h"
 #include "fiff/fiff_raw_dir.h"
 #include "fiff/fiff_raw_io.h"
 #include "fiff/fiff_sparse_matrix.h"

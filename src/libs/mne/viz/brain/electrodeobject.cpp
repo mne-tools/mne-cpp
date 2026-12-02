@@ -150,7 +150,7 @@ ElectrodeObject::~ElectrodeObject() = default;
 
 //=============================================================================================================
 
-void ElectrodeObject::setImplantation(const mne::IeegImplantation& implantation)
+void ElectrodeObject::setImplantation(const mne::IEEGImplantation& implantation)
 {
     m_implantation = implantation;
     const int contactCount = int(m_implantation.contacts().size());
@@ -246,13 +246,13 @@ std::vector<uint32_t> ElectrodeObject::surfaceColors(const Eigen::MatrixX3f& ver
         if (it == m_contactValues.end())
             continue;
         const int lead = leadOf(c);
-        const bool isDepth = lead < 0 || leads[lead].type == mne::IeegLeadType::Depth;
+        const bool isDepth = lead < 0 || leads[lead].type == mne::IEEGLeadType::Depth;
         (isDepth ? depth : subdural).row(c) = contacts[c].position.transpose();
         value(c) = it->second;
         hasValue(c) = 1.0;
     }
-    const Eigen::SparseMatrix<double> weights = mne::IeegSurfaceMap::weights(subdural, vertices, distance, mne::IeegSurfaceMapMode::Sum, true) +
-        mne::IeegSurfaceMap::weights(depth, vertices, distance, mne::IeegSurfaceMapMode::Sum, false);
+    const Eigen::SparseMatrix<double> weights = mne::IEEGSurfaceMap::weights(subdural, vertices, distance, mne::IEEGSurfaceMapMode::Sum, true) +
+        mne::IEEGSurfaceMap::weights(depth, vertices, distance, mne::IEEGSurfaceMapMode::Sum, false);
     const Eigen::VectorXd weighted = weights * value;
     const Eigen::VectorXd reach = weights * hasValue;
 
@@ -311,7 +311,7 @@ Color ElectrodeObject::leadColor(int index)
 float ElectrodeObject::contactRadius(int contact) const
 {
     const int lead = leadOf(contact);
-    const bool depth = lead < 0 || m_implantation.leads()[lead].type == mne::IeegLeadType::Depth;
+    const bool depth = lead < 0 || m_implantation.leads()[lead].type == mne::IEEGLeadType::Depth;
     return depth ? kDepthContactRadius : kSubduralContactRadius;
 }
 
@@ -357,13 +357,13 @@ void ElectrodeObject::buildBodies()
 
     const auto& leads = m_implantation.leads();
     for (int l = 0; l < int(leads.size()); ++l) {
-        const mne::IeegLead& lead = leads[l];
+        const mne::IEEGLead& lead = leads[l];
         const auto& order = lead.contacts;
         if (order.size() < 2)
             continue;
         // The body is darker than the contacts so these stand out along it
         const Color body = darker(leadColor(l), 150);
-        if (lead.type == mne::IeegLeadType::Depth) {
+        if (lead.type == mne::IEEGLeadType::Depth) {
             const Eigen::Vector3f& tip = pos(order.front());
             const Eigen::Vector3f& tail = pos(order.back());
             const Eigen::Vector3f dir = (tail - tip).normalized();
@@ -371,7 +371,7 @@ void ElectrodeObject::buildBodies()
             continue;
         }
         // Strips and grids: ties between neighbours along rows, and down columns for a grid of known shape
-        const int cols = (lead.type == mne::IeegLeadType::Grid && lead.cols > 0) ? lead.cols : int(order.size());
+        const int cols = (lead.type == mne::IEEGLeadType::Grid && lead.cols > 0) ? lead.cols : int(order.size());
         auto tie = [&](int i, int j) {
             if ((pos(order[i]) - pos(order[j])).norm() <= kMaxTieLength)
                 addCylinder(pos(order[i]), pos(order[j]), kTieRadius, body);
@@ -412,7 +412,7 @@ int ElectrodeObject::intersect(const Eigen::Vector3f& rayOrigin, const Eigen::Ve
 
 //=============================================================================================================
 
-const mne::IeegContact* ElectrodeObject::contactAt(int index) const
+const mne::IEEGContact* ElectrodeObject::contactAt(int index) const
 {
     return (index >= 0 && index < int(m_implantation.contacts().size())) ? &m_implantation.contacts()[index] : nullptr;
 }
@@ -421,13 +421,13 @@ const mne::IeegContact* ElectrodeObject::contactAt(int index) const
 
 std::string ElectrodeObject::contactLabel(int index) const
 {
-    const mne::IeegContact* contact = contactAt(index);
+    const mne::IEEGContact* contact = contactAt(index);
     const int lead = leadOf(index);
     if (!contact || lead < 0)
         return std::string();
-    const mne::IeegLead& l = m_implantation.leads()[lead];
-    const std::string_view kind = l.type == mne::IeegLeadType::Depth ? "depth lead"
-        : l.type == mne::IeegLeadType::Strip                         ? "strip"
+    const mne::IEEGLead& l = m_implantation.leads()[lead];
+    const std::string_view kind = l.type == mne::IEEGLeadType::Depth ? "depth lead"
+        : l.type == mne::IEEGLeadType::Strip                         ? "strip"
                                                                      : "grid";
     return std::format("{} ({} {})", contact->name, kind, l.name);
 }

@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: BSD-3-Clause
  * Copyright (c) 2026 MNE-CPP Authors
  *
- * @file     test_dsp_channel_derivation.cpp
+ * @file     test_channels_channel_derivation.cpp
  * @author   Christoph Dinh <christoph.dinh@mne-cpp.org>
  * @since    2.2.0
  * @date     April, 2026
@@ -14,13 +14,14 @@
 // INCLUDES
 //=============================================================================================================
 
-#include <mne/dsp/channel_derivation.h>
+#include <mne/channels/channel_derivation.h>
 
 //=============================================================================================================
 // QT INCLUDES
 //=============================================================================================================
 
 #include <QtTest>
+#include <QFile>
 #include <QObject>
 #include <QTemporaryDir>
 
@@ -31,6 +32,13 @@
 #include <Eigen/Core>
 
 //=============================================================================================================
+// STL INCLUDES
+//=============================================================================================================
+
+#include <map>
+#include <string>
+
+//=============================================================================================================
 // USED NAMESPACES
 //=============================================================================================================
 
@@ -39,11 +47,11 @@ using namespace Eigen;
 
 //=============================================================================================================
 /**
- * DECLARE CLASS TestDspChannelDerivation
+ * DECLARE CLASS TestChannelsChannelDerivation
  *
- * @brief The TestDspChannelDerivation class provides tests for channel derivation computations.
+ * @brief The TestChannelsChannelDerivation class provides tests for channel derivation computations.
  */
-class TestDspChannelDerivation : public QObject
+class TestChannelsChannelDerivation : public QObject
 {
     Q_OBJECT
 
@@ -66,6 +74,7 @@ private slots:
 
     // File I/O
     void testWriteReadDefinitionFile();
+    void testReadDefinitionText();
 
     void cleanupTestCase();
 
@@ -75,14 +84,14 @@ private:
 
 //=============================================================================================================
 
-void TestDspChannelDerivation::initTestCase()
+void TestChannelsChannelDerivation::initTestCase()
 {
     QVERIFY(m_tempDir.isValid());
 }
 
 //=============================================================================================================
 
-void TestDspChannelDerivation::testBuildBipolar()
+void TestChannelsChannelDerivation::testBuildBipolar()
 {
     StringList channels = {"EEG01", "EEG02", "EEG03", "EEG04"};
     std::vector<DerivationRule> rules = ChannelDerivation::buildBipolar(channels);
@@ -103,7 +112,7 @@ void TestDspChannelDerivation::testBuildBipolar()
 
 //=============================================================================================================
 
-void TestDspChannelDerivation::testBipolarApply()
+void TestChannelsChannelDerivation::testBipolarApply()
 {
     StringList channels = {"C1", "C2", "C3"};
     int nSamples = 100;
@@ -130,7 +139,7 @@ void TestDspChannelDerivation::testBipolarApply()
 
 //=============================================================================================================
 
-void TestDspChannelDerivation::testBipolarNaming()
+void TestChannelsChannelDerivation::testBipolarNaming()
 {
     StringList channels = {"Fp1", "Fp2", "F3"};
     std::vector<DerivationRule> rules = ChannelDerivation::buildBipolar(channels);
@@ -151,7 +160,7 @@ void TestDspChannelDerivation::testBipolarNaming()
 
 //=============================================================================================================
 
-void TestDspChannelDerivation::testBuildCommonAverage()
+void TestChannelsChannelDerivation::testBuildCommonAverage()
 {
     StringList channels = {"C1", "C2", "C3", "C4"};
     std::vector<DerivationRule> rules = ChannelDerivation::buildCommonAverage(channels);
@@ -167,7 +176,7 @@ void TestDspChannelDerivation::testBuildCommonAverage()
 
 //=============================================================================================================
 
-void TestDspChannelDerivation::testCommonAverageApply()
+void TestChannelsChannelDerivation::testCommonAverageApply()
 {
     StringList channels = {"C1", "C2", "C3"};
     int nSamples = 50;
@@ -188,7 +197,7 @@ void TestDspChannelDerivation::testCommonAverageApply()
 
 //=============================================================================================================
 
-void TestDspChannelDerivation::testCommonAverageZeroMean()
+void TestChannelsChannelDerivation::testCommonAverageZeroMean()
 {
     StringList channels = {"C1", "C2", "C3", "C4"};
     int nSamples = 100;
@@ -207,7 +216,7 @@ void TestDspChannelDerivation::testCommonAverageZeroMean()
 
 //=============================================================================================================
 
-void TestDspChannelDerivation::testApplyCustomRules()
+void TestChannelsChannelDerivation::testApplyCustomRules()
 {
     StringList channels = {"A", "B", "C"};
     int nSamples = 10;
@@ -238,7 +247,7 @@ void TestDspChannelDerivation::testApplyCustomRules()
 
 //=============================================================================================================
 
-void TestDspChannelDerivation::testApplyOutputDimensions()
+void TestChannelsChannelDerivation::testApplyOutputDimensions()
 {
     StringList channels = {"C1", "C2", "C3"};
     int nSamples = 50;
@@ -264,7 +273,7 @@ void TestDspChannelDerivation::testApplyOutputDimensions()
 
 //=============================================================================================================
 
-void TestDspChannelDerivation::testWriteReadDefinitionFile()
+void TestChannelsChannelDerivation::testWriteReadDefinitionFile()
 {
     DerivationRule r1;
     r1.outputName = "Bipolar1";
@@ -291,7 +300,38 @@ void TestDspChannelDerivation::testWriteReadDefinitionFile()
 
 //=============================================================================================================
 
-void TestDspChannelDerivation::cleanupTestCase()
+void TestChannelsChannelDerivation::testReadDefinitionText()
+{
+    // MNE-C syntax: weights, quoted names with spaces, comments; zero coefficients and empty derivations are dropped.
+    const QString path = m_tempDir.filePath("mne_c_derivations.txt");
+    {
+        QFile file(path);
+        QVERIFY(file.open(QIODevice::WriteOnly | QIODevice::Text));
+        file.write("# comment\n"
+                   "\"C3-avg\" = 0.75 * \"EEG 003\" - 0.1 * C4 + 0 * Cz\n"
+                   "\"zero\" = 0 * Pz\n"
+                   "\"sum\" = C4 + C4\n");
+    }
+    const std::vector<DerivationRule> rules = ChannelDerivation::readDefinitionFile(path.toStdU16String());
+    QCOMPARE(rules.size(), 2);
+    QCOMPARE(rules[0].outputName, std::string("C3-avg"));
+    QCOMPARE(rules[0].inputWeights, (std::map<std::string, double>{{"EEG 003", 0.75}, {"C4", -0.1}}));
+    QCOMPARE(rules[1].outputName, std::string("sum"));
+    QCOMPARE(rules[1].inputWeights, (std::map<std::string, double>{{"C4", 2.0}}));
+
+    const QString bad = m_tempDir.filePath("bad_derivations.txt");
+    {
+        QFile file(bad);
+        QVERIFY(file.open(QIODevice::WriteOnly | QIODevice::Text));
+        file.write("= \"A\"\n");
+    }
+    QVERIFY(ChannelDerivation::readDefinitionFile(bad.toStdU16String()).empty());
+    QVERIFY(ChannelDerivation::readDefinitionFile(m_tempDir.filePath("missing.txt").toStdU16String()).empty());
+}
+
+//=============================================================================================================
+
+void TestChannelsChannelDerivation::cleanupTestCase()
 {
 }
 
@@ -299,5 +339,5 @@ void TestDspChannelDerivation::cleanupTestCase()
 // MAIN
 //=============================================================================================================
 
-QTEST_GUILESS_MAIN(TestDspChannelDerivation)
-#include "test_dsp_channel_derivation.moc"
+QTEST_GUILESS_MAIN(TestChannelsChannelDerivation)
+#include "test_channels_channel_derivation.moc"

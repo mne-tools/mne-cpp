@@ -141,6 +141,7 @@ A library depends only on libraries in lower levels, as today:
 |---|---|---|
 | `acq_devices`, `acq_polhemus` into `acq` | `base`, `network` | Foundation only; in 2.x `acq` was built without `mne_base` |
 | `ieeg` into `channels` | none | Its BIDS reader moves to `bids`, so `channels` stays on `base` and `math` |
+| `DigMontage` and the digitizer readers (from `core` and `io`), `ChannelDerivation` (from `dsp`) into `channels` | `core` | `DigMontage` holds `core`'s digitizer points; `channels` (level 3) stays below `inv`, which can converge its MNE-C derivations onto `ChannelDerivation` |
 | `decoding` into `ml` | `math`, `pybridge` | Foundation only; ONNX Runtime stays out, in `ml_onnx` |
 | Data structures of `fiff` and `mne` into `core` | none | They need only `base` and `math`; `io` depends on `core`, and code that only processes data no longer links any file format |
 | EDF and BrainVision readers from `bids` into `io` | none | They need only `core`; `bids` depends on `io` |

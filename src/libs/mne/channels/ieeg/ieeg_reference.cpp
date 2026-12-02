@@ -34,9 +34,9 @@ using namespace mne;
 // DEFINE MEMBER METHODS
 //=============================================================================================================
 
-std::vector<IeegBipolarPair> IeegReference::bipolarPairs(const IeegImplantation& implantation)
+std::vector<IeegBipolarPair> IeegReference::bipolarPairs(const IEEGImplantation& implantation)
 {
-    const std::vector<IeegContact>& contacts = implantation.contacts();
+    const std::vector<IEEGContact>& contacts = implantation.contacts();
     std::vector<IeegBipolarPair> pairs;
     auto add = [&](int anode, int cathode) {
         const Eigen::Vector3f& a = contacts[std::size_t(anode)].position;
@@ -46,10 +46,10 @@ std::vector<IeegBipolarPair> IeegReference::bipolarPairs(const IeegImplantation&
         pairs.push_back({anode, cathode, contacts[std::size_t(anode)].name + '-' + contacts[std::size_t(cathode)].name, (a + c) * 0.5f});
     };
 
-    for (const IeegLead& lead : implantation.leads()) {
+    for (const IEEGLead& lead : implantation.leads()) {
         const std::vector<int>& order = lead.contacts;
         const int count = static_cast<int>(order.size());
-        const bool grid = lead.type == IeegLeadType::Grid && std::int64_t{lead.rows} * lead.cols == count && lead.cols > 0;
+        const bool grid = lead.type == IEEGLeadType::Grid && std::int64_t{lead.rows} * lead.cols == count && lead.cols > 0;
         const int cols = grid ? lead.cols : count;
         // Along each row (the whole lead for depth leads and strips)
         for (int k = 0; k + 1 < count; ++k) {

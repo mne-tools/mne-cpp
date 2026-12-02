@@ -45,9 +45,9 @@ using namespace mne;
 namespace
 {
 
-IeegContact contact(const QString& name, float xMm, float yMm, float zMm, const QString& lead = QString())
+IEEGContact contact(const QString& name, float xMm, float yMm, float zMm, const QString& lead = QString())
 {
-    IeegContact c;
+    IEEGContact c;
     c.name = name.toStdString();
     c.position = Eigen::Vector3f(xMm, yMm, zMm) * 0.001f;
     c.lead = lead.toStdString();
@@ -102,17 +102,17 @@ void TestChannelsIeeg::readsBidsUnitsAndDeclarations()
     writeFile(dir.filePath(QStringLiteral("sub-01_ses-02_coordsystem.json")),
               R"({"iEEGCoordinateSystem": "Other", "iEEGCoordinateUnits": "cm"})");
     std::string error;
-    IeegImplantation implantation = read_implantation_bids(tsv.toStdString(), &error);
+    IEEGImplantation implantation = read_implantation_bids(tsv.toStdString(), &error);
     QVERIFY2(error.empty(), error.c_str());
     QVERIFY(!implantation.isScannerRas());
     QVERIFY(implantation.contacts()[1].position.isApprox(Eigen::Vector3f(0.0f, 0.0f, 0.01f))); // cm -> m
-    const std::vector<IeegLead>& leads = implantation.leads();
+    const std::vector<IEEGLead>& leads = implantation.leads();
     QCOMPARE(leads.size(), 3);
-    QCOMPARE(leads[0].type, IeegLeadType::Depth); // seeg, although 10 mm apart
-    QCOMPARE(leads[1].type, IeegLeadType::Grid);  // declared by type; 3x1 does not fit two contacts
+    QCOMPARE(leads[0].type, IEEGLeadType::Depth); // seeg, although 10 mm apart
+    QCOMPARE(leads[1].type, IEEGLeadType::Grid);  // declared by type; 3x1 does not fit two contacts
     QCOMPARE(leads[1].rows, 0);
     QCOMPARE(leads[2].name, std::string("D"));
-    QCOMPARE(leads[2].type, IeegLeadType::Depth);
+    QCOMPARE(leads[2].type, IEEGLeadType::Depth);
 
     writeFile(dir.filePath(QStringLiteral("sub-01_ses-02_coordsystem.json")),
               R"({"iEEGCoordinateSystem": "ScanRAS", "iEEGCoordinateUnits": "m"})");
@@ -130,28 +130,28 @@ void TestChannelsIeeg::readsBidsUnitsAndDeclarations()
 
 void TestChannelsIeeg::handlesDegenerateInput()
 {
-    IeegImplantation implantation({contact("A1", 0, 0, 0), contact("A2", 0, 0, 3), contact("A3", 0, 0, 6), contact("A4", 0, 0, 9)});
-    QVERIFY(!implantation.setLeadType("nope", IeegLeadType::Grid));
-    QVERIFY(implantation.setLeadType("A", IeegLeadType::Grid, 2, 2));
+    IEEGImplantation implantation({contact("A1", 0, 0, 0), contact("A2", 0, 0, 3), contact("A3", 0, 0, 6), contact("A4", 0, 0, 9)});
+    QVERIFY(!implantation.setLeadType("nope", IEEGLeadType::Grid));
+    QVERIFY(implantation.setLeadType("A", IEEGLeadType::Grid, 2, 2));
     QCOMPARE(implantation.leads()[0].rows, 2);
     // A shape that does not fit the contacts is dropped, so the lead is paired as a single row
-    QVERIFY(implantation.setLeadType("A", IeegLeadType::Grid, 3, 2));
+    QVERIFY(implantation.setLeadType("A", IEEGLeadType::Grid, 3, 2));
     QCOMPARE(implantation.leads()[0].cols, 0);
     // 4 x 1073741825 wraps to 4 in 32-bit int arithmetic; it must not pass as a 4-contact grid
-    QVERIFY(implantation.setLeadType("A", IeegLeadType::Grid, 4, 1073741825));
+    QVERIFY(implantation.setLeadType("A", IEEGLeadType::Grid, 4, 1073741825));
     QCOMPARE(implantation.leads()[0].cols, 0);
     QCOMPARE(IeegReference::bipolarPairs(implantation).size(), 3);
-    QCOMPARE(IeegReference::bipolarPairs(IeegImplantation()).size(), 0);
+    QCOMPARE(IeegReference::bipolarPairs(IEEGImplantation()).size(), 0);
     QCOMPARE(IeegReference::bipolarMatrix({}, 4).rows(), Eigen::Index(0));
 
     Eigen::MatrixX3f vertices = Eigen::MatrixX3f::Zero(2, 3);
     vertices(1, 0) = 0.001f;
     const Eigen::MatrixX3f contacts = Eigen::MatrixX3f::Zero(1, 3);
-    QCOMPARE(IeegSurfaceMap::weights(contacts, Eigen::MatrixX3f(0, 3), 0.005, IeegSurfaceMapMode::Sum, false).nonZeros(), Eigen::Index(0));
-    QCOMPARE(IeegSurfaceMap::weights(Eigen::MatrixX3f(0, 3), vertices, 0.005, IeegSurfaceMapMode::Sum, false).nonZeros(), Eigen::Index(0));
-    QCOMPARE(IeegSurfaceMap::weights(contacts, vertices, 0.0, IeegSurfaceMapMode::Sum, false).nonZeros(), Eigen::Index(0));
+    QCOMPARE(IEEGSurfaceMap::weights(contacts, Eigen::MatrixX3f(0, 3), 0.005, IEEGSurfaceMapMode::Sum, false).nonZeros(), Eigen::Index(0));
+    QCOMPARE(IEEGSurfaceMap::weights(Eigen::MatrixX3f(0, 3), vertices, 0.005, IEEGSurfaceMapMode::Sum, false).nonZeros(), Eigen::Index(0));
+    QCOMPARE(IEEGSurfaceMap::weights(contacts, vertices, 0.0, IEEGSurfaceMapMode::Sum, false).nonZeros(), Eigen::Index(0));
     // A vertex exactly at the reach gets weight 0 and is left out; normalising cannot divide by zero
-    const Eigen::MatrixXd w = IeegSurfaceMap::weights(contacts, vertices, 0.001, IeegSurfaceMapMode::Weighted, false);
+    const Eigen::MatrixXd w = IEEGSurfaceMap::weights(contacts, vertices, 0.001, IEEGSurfaceMapMode::Weighted, false);
     QCOMPARE(w(0, 0), 1.0);
     QCOMPARE(w(1, 0), 0.0);
 }
@@ -161,7 +161,7 @@ void TestChannelsIeeg::handlesDegenerateInput()
 void TestChannelsIeeg::groupsContactsIntoLeads()
 {
     // File order is not lead order; numbers order a lead, A' never merges with A
-    const IeegImplantation implantation({contact("LA10", 0, 0, 31.5),
+    const IEEGImplantation implantation({contact("LA10", 0, 0, 31.5),
                                          contact("LA1", 0, 0, 0),
                                          contact("A'1", -30, 0, 0),
                                          contact("LA2", 0, 0, 3.5),
@@ -170,13 +170,13 @@ void TestChannelsIeeg::groupsContactsIntoLeads()
                                          contact("REF", 0, 50, 0)},
                                         "ACPC");
     QCOMPARE(implantation.coordinateSystem(), std::string("ACPC"));
-    const std::vector<IeegLead>& leads = implantation.leads();
+    const std::vector<IEEGLead>& leads = implantation.leads();
     QCOMPARE(leads.size(), 4);
     QCOMPARE(leads[0].name, std::string("LA"));
     QCOMPARE(leads[0].contacts, std::vector<int>({1, 3, 0}));
-    QCOMPARE(leads[0].type, IeegLeadType::Depth); // 3.5 mm apart
+    QCOMPARE(leads[0].type, IEEGLeadType::Depth); // 3.5 mm apart
     QCOMPARE(leads[1].name, std::string("A'"));
-    QCOMPARE(leads[1].type, IeegLeadType::Strip); // 10 mm apart
+    QCOMPARE(leads[1].type, IEEGLeadType::Strip); // 10 mm apart
     QCOMPARE(leads[2].name, std::string("A"));
     QCOMPARE(leads[3].name, std::string("REF")); // no number: the name is the lead
     QCOMPARE(implantation.contacts()[0].lead, std::string("LA"));
@@ -185,7 +185,7 @@ void TestChannelsIeeg::groupsContactsIntoLeads()
     QCOMPARE(implantation.positions().row(0), Eigen::RowVector3f(0.0f, 0.0f, 0.0315f));
 
     // Separators between the lead name and the number are not part of the lead
-    const IeegImplantation separated({contact("LB_1", 0, 0, 0), contact("LB-2", 0, 0, 3), contact("LB 3", 0, 0, 6), contact("7", 9, 0, 0)});
+    const IEEGImplantation separated({contact("LB_1", 0, 0, 0), contact("LB-2", 0, 0, 3), contact("LB 3", 0, 0, 6), contact("7", 9, 0, 0)});
     QCOMPARE(separated.leads().size(), std::size_t{2});
     QCOMPARE(separated.leads()[0].name, std::string("LB"));
     QCOMPARE(separated.leads()[0].contacts, std::vector<int>({0, 1, 2}));
@@ -224,7 +224,7 @@ void TestChannelsIeeg::readsBidsElectrodes()
 
     writeFile(dir.filePath(QStringLiteral("sub-01_ses-01_coordsystem.json")),
               R"({"iEEGCoordinateSystem": "ACPC", "iEEGCoordinateUnits": "mm"})");
-    const IeegImplantation implantation = read_implantation_bids(tsv.toStdString(), &error);
+    const IEEGImplantation implantation = read_implantation_bids(tsv.toStdString(), &error);
     QCOMPARE(implantation.contacts().size(), 8);
     QCOMPARE(implantation.coordinateSystem(), std::string("ACPC"));
     QVERIFY(implantation.contacts()[1].position.isApprox(Eigen::Vector3f(0.01f, 0.0f, 0.0f))); // mm -> m
@@ -233,19 +233,19 @@ void TestChannelsIeeg::readsBidsElectrodes()
     QVERIFY(implantation.isScannerRas());
     Eigen::Matrix4f scannerToSurface = Eigen::Matrix4f::Identity();
     scannerToSurface.block<3, 1>(0, 3) = Eigen::Vector3f(-0.005f, 0.02f, 0.0f);
-    const IeegImplantation surfaceRas = implantation.transformed(scannerToSurface, "surface RAS");
+    const IEEGImplantation surfaceRas = implantation.transformed(scannerToSurface, "surface RAS");
     QVERIFY(!surfaceRas.isScannerRas());
     QVERIFY(surfaceRas.contacts()[1].position.isApprox(Eigen::Vector3f(0.005f, 0.02f, 0.0f)));
     QCOMPARE(surfaceRas.leads().size(), implantation.leads().size());
-    const std::vector<IeegLead>& leads = implantation.leads();
+    const std::vector<IEEGLead>& leads = implantation.leads();
     QCOMPARE(leads.size(), 3);
     QCOMPARE(leads[0].name, std::string("GridA"));
-    QCOMPARE(leads[0].type, IeegLeadType::Grid);
+    QCOMPARE(leads[0].type, IEEGLeadType::Grid);
     QCOMPARE(leads[0].rows, 2);
     QCOMPARE(leads[0].cols, 2);
-    QCOMPARE(leads[1].type, IeegLeadType::Strip); // declared, although 3 mm apart
+    QCOMPARE(leads[1].type, IEEGLeadType::Strip); // declared, although 3 mm apart
     QCOMPARE(leads[2].name, std::string("LA"));
-    QCOMPARE(leads[2].type, IeegLeadType::Depth);
+    QCOMPARE(leads[2].type, IEEGLeadType::Depth);
 
     // A grid of known shape is paired along its rows, then down its columns
     QStringList names;
@@ -259,14 +259,14 @@ void TestChannelsIeeg::readsBidsElectrodes()
 void TestChannelsIeeg::bipolarPairsFollowLeads()
 {
     // A depth lead whose last contact is too far for a neighbour, and six grid contacts of unknown shape
-    std::vector<IeegContact> contacts = {contact("LA1", 0, 0, 0), contact("LA2", 0, 0, 3.5), contact("LA3", 0, 0, 7),
+    std::vector<IEEGContact> contacts = {contact("LA1", 0, 0, 0), contact("LA2", 0, 0, 3.5), contact("LA3", 0, 0, 7),
                                          contact("LA4", 0, 0, 40)};
     for (int r = 0; r < 2; ++r) {
         for (int c = 0; c < 3; ++c)
             contacts.push_back(contact(QStringLiteral("G%1").arg(r * 3 + c + 1), 50.0f + 10.0f * float(c), 10.0f * float(r), 0, QStringLiteral("G")));
     }
-    IeegImplantation implantation(contacts);
-    QCOMPARE(implantation.leads()[1].type, IeegLeadType::Strip); // no declared shape: one row
+    IEEGImplantation implantation(contacts);
+    QCOMPARE(implantation.leads()[1].type, IEEGLeadType::Strip); // no declared shape: one row
 
     // Without a known shape the grid is paired as one row: G3-G4 spans 22 mm and is dropped
     std::vector<IeegBipolarPair> pairs = IeegReference::bipolarPairs(implantation);
@@ -290,7 +290,7 @@ void TestChannelsIeeg::bipolarPairsFollowLeads()
     // It equals the sensor-space derivation on the same pairs, which appends the bipolar rows last
     Info info;
     StringList anodes, cathodes;
-    for (const IeegContact& c : contacts) {
+    for (const IEEGContact& c : contacts) {
         ChannelInfo ch;
         ch.ch_name = c.name;
         ch.kind = FIFFV_SEEG_CH;
@@ -325,7 +325,7 @@ void TestChannelsIeeg::surfaceMapMatchesStcNearSensors()
     };
 
     // Sum, without projection: w = 1 - d / reach within reach, as MNE-Python
-    Eigen::MatrixXd w = IeegSurfaceMap::weights(contacts, vertices, reach, IeegSurfaceMapMode::Sum, false);
+    Eigen::MatrixXd w = IEEGSurfaceMap::weights(contacts, vertices, reach, IEEGSurfaceMapMode::Sum, false);
     QCOMPARE(w.rows(), Eigen::Index(6));
     QCOMPARE(w.cols(), Eigen::Index(3));
     QVERIFY(near(w(0, 0), 0.84) && near(w(1, 0), 0.76) && near(w(2, 0), 0.36) && near(w(3, 0), 0.0));
@@ -333,17 +333,17 @@ void TestChannelsIeeg::surfaceMapMatchesStcNearSensors()
     QCOMPARE(w.col(2).norm(), 0.0); // no position: empty column
 
     // Weighted: the weights of vertex 2 (0.36 and 0.2) are normalised to sum to 1
-    w = IeegSurfaceMap::weights(contacts, vertices, reach, IeegSurfaceMapMode::Weighted, false);
+    w = IEEGSurfaceMap::weights(contacts, vertices, reach, IEEGSurfaceMapMode::Weighted, false);
     QVERIFY(near(w(2, 0), 0.36 / 0.56) && near(w(2, 1), 0.2 / 0.56) && near(w(4, 1), 1.0));
 
     // Single and nearest keep the nearest contact only
-    w = IeegSurfaceMap::weights(contacts, vertices, reach, IeegSurfaceMapMode::Single, false);
+    w = IEEGSurfaceMap::weights(contacts, vertices, reach, IEEGSurfaceMapMode::Single, false);
     QVERIFY(near(w(2, 0), 0.36) && near(w(2, 1), 0.0));
-    w = IeegSurfaceMap::weights(contacts, vertices, reach, IeegSurfaceMapMode::Nearest, false);
+    w = IEEGSurfaceMap::weights(contacts, vertices, reach, IEEGSurfaceMapMode::Nearest, false);
     QVERIFY(near(w(2, 0), 1.0) && near(w(2, 1), 0.0) && near(w(5, 1), 1.0));
 
     // Projection snaps contact 0 to vertex 0
-    w = IeegSurfaceMap::weights(contacts, vertices, reach, IeegSurfaceMapMode::Sum, true);
+    w = IEEGSurfaceMap::weights(contacts, vertices, reach, IEEGSurfaceMapMode::Sum, true);
     QVERIFY(near(w(0, 0), 1.0) && near(w(1, 0), 0.6) && near(w(2, 0), 0.2));
 }
 

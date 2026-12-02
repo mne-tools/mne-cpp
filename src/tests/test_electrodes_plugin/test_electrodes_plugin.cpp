@@ -45,14 +45,14 @@ using namespace mne;
 
 namespace
 {
-IeegImplantation oneLead(int nContacts)
+IEEGImplantation oneLead(int nContacts)
 {
-    std::vector<IeegContact> contacts(nContacts);
+    std::vector<IEEGContact> contacts(nContacts);
     for (int i = 0; i < nContacts; ++i) {
         contacts[i].name = "LA" + std::to_string(i);
         contacts[i].position = Eigen::Vector3f(0.0f, 0.0f, float(i) * 0.005f);
     }
-    return IeegImplantation(contacts);
+    return IEEGImplantation(contacts);
 }
 
 // Minimal 2x2x2 uchar MGH volume, 1 mm voxels, centred at cRas (mm)
@@ -150,12 +150,12 @@ void TestElectrodesPlugin::csvLoadGroupsByArrayLabel()
     QCOMPARE(plugin.source(), ElectrodeSource::Csv);
     QCOMPARE(plugin.sourcePath(), file.fileName());
 
-    const std::vector<IeegLead>& leads = plugin.electrodeObject()->implantation().leads();
+    const std::vector<IEEGLead>& leads = plugin.electrodeObject()->implantation().leads();
     QCOMPARE(leads.size(), 2);
     QCOMPARE(leads[0].name, std::string("LA"));
-    QCOMPARE(leads[0].type, IeegLeadType::Depth);
+    QCOMPARE(leads[0].type, IEEGLeadType::Depth);
     QCOMPARE(leads[1].name, std::string("GRID"));
-    QCOMPARE(leads[1].type, IeegLeadType::Grid);
+    QCOMPARE(leads[1].type, IEEGLeadType::Grid);
     QCOMPARE(leads[1].contacts.size(), 3);
 }
 
@@ -237,19 +237,19 @@ void TestElectrodesPlugin::bidsLoadGroupsLeadsByName()
     QCOMPARE(plugin.source(), ElectrodeSource::Bids);
     QCOMPARE(plugin.contactCount(), 7);
 
-    const IeegImplantation& implantation = plugin.electrodeObject()->implantation();
-    const std::vector<IeegLead>& leads = implantation.leads();
+    const IEEGImplantation& implantation = plugin.electrodeObject()->implantation();
+    const std::vector<IEEGLead>& leads = implantation.leads();
     QCOMPARE(leads.size(), 4);
     QCOMPARE(leads[0].name, std::string("LA"));
     QCOMPARE(implantation.contacts()[leads[0].contacts[1]].name, std::string("LA2"));
-    const IeegContact& la10 = implantation.contacts()[leads[0].contacts[2]];
+    const IEEGContact& la10 = implantation.contacts()[leads[0].contacts[2]];
     QCOMPARE(la10.name, std::string("LA10"));
     QVERIFY(la10.position.isApprox(Eigen::Vector3f(0.0f, 0.0f, 0.0315f)));
-    QCOMPARE(leads[0].type, IeegLeadType::Depth); // contacts 3.5 mm apart
+    QCOMPARE(leads[0].type, IEEGLeadType::Depth); // contacts 3.5 mm apart
     QCOMPARE(leads[1].name, std::string("A'"));
-    QCOMPARE(leads[1].type, IeegLeadType::Strip); // 10 mm apart
+    QCOMPARE(leads[1].type, IEEGLeadType::Strip); // 10 mm apart
     QCOMPARE(leads[2].name, std::string("A"));
-    QCOMPARE(leads[3].type, IeegLeadType::Grid);
+    QCOMPARE(leads[3].type, IEEGLeadType::Grid);
 }
 
 //=============================================================================================================
@@ -280,7 +280,7 @@ void TestElectrodesPlugin::bidsLoadConvertsScannerRas()
     QVERIFY(writeMgh(t1, Eigen::Vector3f(10.0f, 20.0f, 30.0f)));
     QVERIFY(plugin.loadBids(tsv, t1));
     QVERIFY(plugin.lastError().isEmpty());
-    const IeegImplantation& implantation = plugin.electrodeObject()->implantation();
+    const IEEGImplantation& implantation = plugin.electrodeObject()->implantation();
     QCOMPARE(implantation.coordinateSystem(), std::string("surface RAS"));
     QVERIFY(implantation.contacts()[0].position.isZero(1e-6f));
     QVERIFY(implantation.contacts()[1].position.isApprox(Eigen::Vector3f(0.0f, 0.0f, 0.0035f)));

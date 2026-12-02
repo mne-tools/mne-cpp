@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: BSD-3-Clause
  * Copyright (c) 2014-2026 MNE-CPP Authors
  *
- * @file     layoutmaker.h
+ * @file     layout_maker.h
  * @author   Matti Hamalainen <msh@nmr.mgh.harvard.edu>;
  *           Lorenz Esch <lorenz.esch@tu-ilmenau.de>;
  *           Christoph Dinh <christoph.dinh@mne-cpp.org>;
@@ -14,7 +14,7 @@
  * @brief    Generator that projects 3-D electrode positions onto a 2-D @c .lout topographic layout.
  *
  * @ref mne::LayoutMaker is the counterpart of
- * @ref mne::LayoutLoader "LayoutLoader": given the 3-D coordinates of an
+ * @ref mne::ASAElectrodeReader "ASAElectrodeReader": given the 3-D coordinates of an
  * EEG cap (typically captured with the Polhemus digitizer or
  * loaded from a vendor @c .elc file) it produces the 2-D
  * channel layout used by every topographic widget in
@@ -28,8 +28,8 @@
  * caps whose left/right convention differs from MNE's defaults.
  */
 
-#ifndef CHANNELS_LAYOUTMAKER_H
-#define CHANNELS_LAYOUTMAKER_H
+#ifndef CHANNELS_LAYOUT_MAKER_H
+#define CHANNELS_LAYOUT_MAKER_H
 
 //=============================================================================================================
 // INCLUDES
@@ -118,4 +118,4 @@ public:
 
 } // namespace mne
 
-#endif // CHANNELS_LAYOUTMAKER_H
+#endif // CHANNELS_LAYOUT_MAKER_H

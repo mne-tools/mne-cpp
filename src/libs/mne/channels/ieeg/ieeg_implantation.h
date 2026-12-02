@@ -48,7 +48,7 @@ namespace mne
 /**
  * @brief Kind of lead a contact sits on.
  */
-enum class IeegLeadType
+enum class IEEGLeadType
 {
     Depth, /**< Stereotactic depth lead (sEEG): contacts in a line inside the brain. */
     Strip, /**< Subdural strip (ECoG): one row of contacts on the cortex. */
@@ -61,7 +61,7 @@ enum class IeegLeadType
  *
  * @snippet ex_ieeg/main.cpp ieeg_implantation_usage
  */
-struct CHANNELSSHARED_EXPORT IeegContact
+struct CHANNELSSHARED_EXPORT IEEGContact
 {
     std::string name;                                   /**< Contact (channel) name, e.g. "LA3". */
     Eigen::Vector3f position = Eigen::Vector3f::Zero(); /**< Position in metres, in the frame of the implantation. */
@@ -74,10 +74,10 @@ struct CHANNELSSHARED_EXPORT IeegContact
  *
  * @snippet ex_ieeg/main.cpp ieeg_implantation_usage
  */
-struct CHANNELSSHARED_EXPORT IeegLead
+struct CHANNELSSHARED_EXPORT IEEGLead
 {
     std::string name;                        /**< Lead name, e.g. "LA" or "GridA". */
-    IeegLeadType type = IeegLeadType::Depth; /**< Lead type. */
+    IEEGLeadType type = IEEGLeadType::Depth; /**< Lead type. */
     std::vector<int> contacts;               /**< Contact indices in order along the lead, contact 1 first. */
     int rows = 0;                            /**< Grid shape when known (rows x cols == contact count), else 0. */
     int cols = 0;                            /**< Grid shape when known, else 0. */
@@ -89,13 +89,13 @@ struct CHANNELSSHARED_EXPORT IeegLead
  *
  * @snippet ex_ieeg/main.cpp ieeg_implantation_usage
  */
-class CHANNELSSHARED_EXPORT IeegImplantation
+class CHANNELSSHARED_EXPORT IEEGImplantation
 {
 public:
     /** Leads whose closest neighbouring contacts are nearer than this are depth leads. */
     static constexpr float kMaxDepthSpacing = 0.006f;
 
-    IeegImplantation() = default;
+    IEEGImplantation() = default;
 
     //=========================================================================================================
     /**
@@ -110,16 +110,16 @@ public:
      * @param[in] contacts          Contacts, positions in metres.
      * @param[in] coordinateSystem  Name of the frame of the positions, e.g. "ACPC".
      */
-    explicit IeegImplantation(const std::vector<IeegContact>& contacts, const std::string& coordinateSystem = {});
+    explicit IEEGImplantation(const std::vector<IEEGContact>& contacts, const std::string& coordinateSystem = {});
 
     /** @return All contacts. */
-    const std::vector<IeegContact>& contacts() const
+    const std::vector<IEEGContact>& contacts() const
     {
         return m_contacts;
     }
 
     /** @return All leads, in order of their first contact. */
-    const std::vector<IeegLead>& leads() const
+    const std::vector<IEEGLead>& leads() const
     {
         return m_leads;
     }
@@ -145,7 +145,7 @@ public:
      * @param[in] cols  Grid columns, or 0 when unknown.
      * @return False when there is no such lead. A shape that does not match the contact count is dropped.
      */
-    bool setLeadType(const std::string& lead, IeegLeadType type, int rows = 0, int cols = 0);
+    bool setLeadType(const std::string& lead, IEEGLeadType type, int rows = 0, int cols = 0);
 
     /**
      * @param[in] name  Contact name.
@@ -168,11 +168,11 @@ public:
      * @param[in] frame  Name of the new frame.
      * @return A copy with every position transformed; leads are unchanged.
      */
-    IeegImplantation transformed(const Eigen::Matrix4f& trans, const std::string& frame) const;
+    IEEGImplantation transformed(const Eigen::Matrix4f& trans, const std::string& frame) const;
 
 private:
-    std::vector<IeegContact> m_contacts;
-    std::vector<IeegLead> m_leads;
+    std::vector<IEEGContact> m_contacts;
+    std::vector<IEEGLead> m_leads;
     std::string m_coordinateSystem;
 };
 

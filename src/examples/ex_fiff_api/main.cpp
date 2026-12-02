@@ -29,7 +29,7 @@
 #include <mne/core/transform_set.h>
 #include <mne/core/covariance.h>
 #include <mne/io/fiff/fiff_cov_io.h>
-#include <mne/io/fiff/fiff_montage_io.h>
+#include <mne/channels/dig_montage.h>
 #include <mne/core/dig_point_set.h>
 #include <mne/core/digitizer_data.h>
 #include <mne/io/fiff/fiff_dir_node.h>

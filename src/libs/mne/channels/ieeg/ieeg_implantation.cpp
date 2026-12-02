@@ -82,20 +82,20 @@ NameParts splitName(const std::string& name)
 // DEFINE MEMBER METHODS
 //=============================================================================================================
 
-IeegImplantation::IeegImplantation(const std::vector<IeegContact>& contacts, const std::string& coordinateSystem)
+IEEGImplantation::IEEGImplantation(const std::vector<IEEGContact>& contacts, const std::string& coordinateSystem)
 : m_contacts(contacts)
 , m_coordinateSystem(coordinateSystem)
 {
     std::unordered_map<std::string, std::size_t> leadIndex;
     std::vector<std::vector<std::pair<int, int>>> members; // per lead: (number along the lead, contact index)
     for (std::size_t i = 0; i < m_contacts.size(); ++i) {
-        IeegContact& contact = m_contacts[i];
+        IEEGContact& contact = m_contacts[i];
         const NameParts parts = splitName(contact.name);
         if (contact.lead.empty())
             contact.lead = (parts.numbered && !parts.prefix.empty()) ? parts.prefix : contact.name;
         auto [it, inserted] = leadIndex.try_emplace(contact.lead, m_leads.size());
         if (inserted) {
-            IeegLead lead;
+            IEEGLead lead;
             lead.name = contact.lead;
             m_leads.push_back(lead);
             members.emplace_back();
@@ -113,15 +113,15 @@ IeegImplantation::IeegImplantation(const std::vector<IeegContact>& contacts, con
             if (k > 0)
                 spacing = std::min(spacing, (m_contacts[std::size_t(lead[k].second)].position - m_contacts[std::size_t(lead[k - 1].second)].position).norm());
         }
-        m_leads[l].type = spacing < kMaxDepthSpacing ? IeegLeadType::Depth : IeegLeadType::Strip;
+        m_leads[l].type = spacing < kMaxDepthSpacing ? IEEGLeadType::Depth : IEEGLeadType::Strip;
     }
 }
 
 //=============================================================================================================
 
-bool IeegImplantation::setLeadType(const std::string& lead, IeegLeadType type, int rows, int cols)
+bool IEEGImplantation::setLeadType(const std::string& lead, IEEGLeadType type, int rows, int cols)
 {
-    for (IeegLead& l : m_leads) {
+    for (IEEGLead& l : m_leads) {
         if (l.name != lead)
             continue;
         l.type = type;
@@ -135,25 +135,25 @@ bool IeegImplantation::setLeadType(const std::string& lead, IeegLeadType type, i
 
 //=============================================================================================================
 
-int IeegImplantation::index_of(const std::string& name) const
+int IEEGImplantation::index_of(const std::string& name) const
 {
-    const auto it = std::find_if(m_contacts.begin(), m_contacts.end(), [&](const IeegContact& c) { return c.name == name; });
+    const auto it = std::find_if(m_contacts.begin(), m_contacts.end(), [&](const IEEGContact& c) { return c.name == name; });
     return it == m_contacts.end() ? -1 : static_cast<int>(it - m_contacts.begin());
 }
 
 //=============================================================================================================
 
-bool IeegImplantation::isScannerRas() const
+bool IEEGImplantation::isScannerRas() const
 {
     return mne::iequals(m_coordinateSystem, "ACPC") || mne::iequals(m_coordinateSystem, "ScanRAS");
 }
 
 //=============================================================================================================
 
-IeegImplantation IeegImplantation::transformed(const Eigen::Matrix4f& trans, const std::string& frame) const
+IEEGImplantation IEEGImplantation::transformed(const Eigen::Matrix4f& trans, const std::string& frame) const
 {
-    IeegImplantation result = *this;
-    for (IeegContact& contact : result.m_contacts)
+    IEEGImplantation result = *this;
+    for (IEEGContact& contact : result.m_contacts)
         contact.position = trans.topLeftCorner<3, 3>() * contact.position + trans.topRightCorner<3, 1>();
     result.m_coordinateSystem = frame;
     return result;
@@ -161,7 +161,7 @@ IeegImplantation IeegImplantation::transformed(const Eigen::Matrix4f& trans, con
 
 //=============================================================================================================
 
-Eigen::MatrixX3f IeegImplantation::positions() const
+Eigen::MatrixX3f IEEGImplantation::positions() const
 {
     Eigen::MatrixX3f rr(Eigen::Index(m_contacts.size()), 3);
     for (std::size_t i = 0; i < m_contacts.size(); ++i)

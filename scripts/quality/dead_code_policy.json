@@ -79,8 +79,8 @@
     },
     "src/libs/mne/inv": {
       "markers": 15,
-      "code_lines": 97,
-      "code_blocks": 45
+      "code_lines": 96,
+      "code_blocks": 44
     },
     "src/libs/mne/lsl": {
       "markers": 0,

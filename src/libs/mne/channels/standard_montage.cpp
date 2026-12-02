@@ -16,7 +16,7 @@
 
 #include "standard_montage.h"
 
-#include "layoutloader.h"
+#include "asa_electrode_reader.h"
 #include <mne/base/log.h>
 
 //=============================================================================================================
@@ -50,7 +50,7 @@ const std::vector<ElectrodePosition>& standard1005Table()
 {
     static const std::vector<ElectrodePosition> table = [] {
         std::vector<ElectrodePosition> positions;
-        const auto layout = LayoutLoader::parse_elc(standard1005Elc);
+        const auto layout = ASAElectrodeReader::parse_elc(standard1005Elc);
         if (!layout) {
             Log::warning("[StandardMontage] the built-in standard_1005 table is malformed");
             return positions;

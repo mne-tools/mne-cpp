@@ -438,7 +438,7 @@ void BrainViewCore::setupInteraction()
     };
     effects.clicked = [this](viz::Point pos) {
         castRay(toQPoint(pos));
-        if (const mne::IeegContact* contact = m_electrodes ? m_electrodes->contactAt(m_electrodes->hoveredContact()) : nullptr) {
+        if (const mne::IEEGContact* contact = m_electrodes ? m_electrodes->contactAt(m_electrodes->hoveredContact()) : nullptr) {
             emit electrodeContactClicked(QString::fromStdString(contact->name), QVector3D(contact->position.x(), contact->position.y(), contact->position.z()));
         } else if (m_hasIntersection) {
             emit surfacePointClicked(m_lastIntersectionPoint);

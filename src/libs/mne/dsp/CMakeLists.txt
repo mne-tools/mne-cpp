@@ -38,7 +38,6 @@ set(SOURCES
   dpss.cpp
   multitaper_psd.cpp
   multitaper_tfr.cpp
-  channel_derivation.cpp
   csd.cpp
   extended_infomax.cpp
   stim_artifact.cpp
@@ -90,7 +89,6 @@ set(HEADERS
   dpss.h
   multitaper_psd.h
   multitaper_tfr.h
-  channel_derivation.h
   csd.h
   extended_infomax.h
   stim_artifact.h

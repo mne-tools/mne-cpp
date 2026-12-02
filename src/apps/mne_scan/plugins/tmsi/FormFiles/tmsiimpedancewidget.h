@@ -23,7 +23,7 @@
 #include "../tmsielectrodeitem.h"
 #include "../tmsiimpedancescene.h"
 #include "../../../../../libs/mne/viz/backends/qt/plots/helpers/colormap.h"
-#include <mne/channels/layoutloader.h>
+#include <mne/channels/asa_electrode_reader.h>
 #include <scMeas/realtimemultisamplearray.h>
 
 //=============================================================================================================

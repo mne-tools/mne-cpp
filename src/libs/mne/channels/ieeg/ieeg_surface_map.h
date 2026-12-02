@@ -41,7 +41,7 @@ namespace mne
 /**
  * @brief How the weights of contacts near one vertex combine; the modes of MNE-Python's stc_near_sensors.
  */
-enum class IeegSurfaceMapMode
+enum class IEEGSurfaceMapMode
 {
     Sum,     /**< Sum of the weights of all contacts within reach. */
     Single,  /**< Weight of the nearest contact only. */
@@ -55,7 +55,7 @@ enum class IeegSurfaceMapMode
  *
  * @snippet ex_ieeg/main.cpp ieeg_surface_map_usage
  */
-class CHANNELSSHARED_EXPORT IeegSurfaceMap
+class CHANNELSSHARED_EXPORT IEEGSurfaceMap
 {
 public:
     //=========================================================================================================
@@ -76,7 +76,7 @@ public:
     static Eigen::SparseMatrix<double> weights(const Eigen::MatrixX3f& contacts,
                                                const Eigen::MatrixX3f& vertices,
                                                double distance = 0.01,
-                                               IeegSurfaceMapMode mode = IeegSurfaceMapMode::Sum,
+                                               IEEGSurfaceMapMode mode = IEEGSurfaceMapMode::Sum,
                                                bool project = true);
 };
 

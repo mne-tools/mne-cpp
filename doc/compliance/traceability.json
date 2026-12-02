@@ -32,8 +32,8 @@
       "missing_tests": []
     },
     "channels": {
-      "classes": 16,
-      "tested": 14,
+      "classes": 19,
+      "tested": 17,
       "untested": [
         "Layout",
         "LayoutPort"
@@ -62,8 +62,8 @@
       "missing_tests": []
     },
     "core": {
-      "classes": 29,
-      "tested": 13,
+      "classes": 28,
+      "tested": 12,
       "untested": [
         "Annotation",
         "AverageCategory",
@@ -85,7 +85,7 @@
       "missing_tests": []
     },
     "dsp": {
-      "classes": 80,
+      "classes": 78,
       "tested": 35,
       "untested": [
         "AnnotateAmplitudeParams",
@@ -98,11 +98,9 @@
         "BadChannelsMaxwellParams",
         "BadChannelsMaxwellResult",
         "BridgedElectrodeParams",
-        "ChannelDerivation",
         "CosineFilter",
         "Csd",
         "CsdResult",
-        "DerivationRule",
         "Dpss",
         "DpssResult",
         "EpochExtractor",

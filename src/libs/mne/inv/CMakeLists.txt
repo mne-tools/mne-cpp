@@ -135,6 +135,7 @@ set(MNE_LIBS_REQUIRED
     mne_base
     mne_math
     mne_io
+    mne_channels
     mne_fs
     mne_fwd
     mne_ml

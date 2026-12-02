@@ -3,22 +3,23 @@
  * SPDX-License-Identifier: BSD-3-Clause
  * Copyright (c) 2026 MNE-CPP Authors
  *
- * @file     fiff_montage_io.h
+ * @file     dig_montage.h
  * @author   Christoph Dinh <christoph.dinh@mne-cpp.org>
  * @since    3.0.0
  * @date     November 2026
- * @brief    Reading digitizer points with the names of their EEG electrodes from the digitizer formats of mne.channels.
+ * @brief    Digitizer points with the names of their EEG electrodes, as mne.channels.DigMontage, and the
+ *           digitizer file readers of mne.channels.
  */
 
-#ifndef IO_FIFF_MONTAGE_IO_H
-#define IO_FIFF_MONTAGE_IO_H
+#ifndef CHANNELS_DIG_MONTAGE_H
+#define CHANNELS_DIG_MONTAGE_H
 
 //=============================================================================================================
 // INCLUDES
 //=============================================================================================================
 
-#include <mne/io/io_global.h>
-#include <mne/core/dig_montage.h>
+#include "channels_global.h"
+#include <mne/core/dig_point_set.h>
 #include <mne/base/error.h>
 
 //=============================================================================================================
@@ -46,6 +47,24 @@ namespace mne
 
 //=============================================================================================================
 /**
+ * @brief Digitizer points with the names of their EEG electrodes, like mne.channels.DigMontage.
+ *
+ * The points come in the order of mne.channels.make_dig_montage: the cardinal points (LPA, nasion,
+ * RPA), HPI coils, head shape points, then the EEG electrodes. Electrodes are numbered by the last
+ * three characters of their names when all of those are numbers, and 1..n otherwise; a repeated
+ * name keeps its first place and its last position. All points are in digitizer coordinates
+ * (FIFFV_COORD_UNKNOWN) and in metres.
+ *
+ * @snippet ex_fiff_api/main.cpp fiff_dig_montage_usage
+ */
+struct DigMontage
+{
+    DigPointSet dig;                   /**< The digitizer points. */
+    std::vector<std::string> ch_names; /**< Names of the EEG electrodes, in the order of their points. */
+};
+
+//=============================================================================================================
+/**
  * Reads a Polhemus Isotrak file, as mne.channels.read_dig_polhemus_isotrak does.
  *
  * The three fiducials become the cardinal points. The remaining points become HPI coils for an
@@ -60,9 +79,9 @@ namespace mne
  *
  * @since 3.0.0
  */
-[[nodiscard]] IOSHARED_EXPORT mne::Expected<DigMontage> read_dig_polhemus_isotrak(const std::filesystem::path& path,
-                                                                                  std::span<const std::string> ch_names = {},
-                                                                                  std::string_view unit = "m");
+[[nodiscard]] CHANNELSSHARED_EXPORT mne::Expected<DigMontage> read_dig_polhemus_isotrak(const std::filesystem::path& path,
+                                                                                        std::span<const std::string> ch_names = {},
+                                                                                        std::string_view unit = "m");
 
 //=============================================================================================================
 /**
@@ -77,9 +96,9 @@ namespace mne
  *
  * @since 3.0.0
  */
-[[nodiscard]] IOSHARED_EXPORT mne::Expected<Eigen::MatrixX3d> read_polhemus_fastscan(const std::filesystem::path& path,
-                                                                                     std::string_view unit = "mm",
-                                                                                     bool require_header = true);
+[[nodiscard]] CHANNELSSHARED_EXPORT mne::Expected<Eigen::MatrixX3d> read_polhemus_fastscan(const std::filesystem::path& path,
+                                                                                           std::string_view unit = "mm",
+                                                                                           bool require_header = true);
 
 //=============================================================================================================
 /**
@@ -93,7 +112,7 @@ namespace mne
  *
  * @since 3.0.0
  */
-[[nodiscard]] IOSHARED_EXPORT mne::Expected<DigMontage> read_dig_captrak(const std::filesystem::path& path);
+[[nodiscard]] CHANNELSSHARED_EXPORT mne::Expected<DigMontage> read_dig_captrak(const std::filesystem::path& path);
 
 //=============================================================================================================
 /**
@@ -111,7 +130,7 @@ namespace mne
  *
  * @since 3.0.0
  */
-[[nodiscard]] IOSHARED_EXPORT mne::Expected<DigMontage> read_dig_egi(const std::filesystem::path& path);
+[[nodiscard]] CHANNELSSHARED_EXPORT mne::Expected<DigMontage> read_dig_egi(const std::filesystem::path& path);
 
 //=============================================================================================================
 /**
@@ -128,10 +147,10 @@ namespace mne
  *
  * @since 3.0.0
  */
-[[nodiscard]] IOSHARED_EXPORT mne::Expected<DigMontage> read_dig_localite(const std::filesystem::path& path,
-                                                                          std::string_view nasion = {},
-                                                                          std::string_view lpa = {},
-                                                                          std::string_view rpa = {});
+[[nodiscard]] CHANNELSSHARED_EXPORT mne::Expected<DigMontage> read_dig_localite(const std::filesystem::path& path,
+                                                                                std::string_view nasion = {},
+                                                                                std::string_view lpa = {},
+                                                                                std::string_view rpa = {});
 
 //=============================================================================================================
 /**
@@ -146,9 +165,8 @@ namespace mne
  *
  * @since 3.0.0
  */
-[[nodiscard]] IOSHARED_EXPORT mne::Expected<DigMontage> read_dig_dat(const std::filesystem::path& path);
-
+[[nodiscard]] CHANNELSSHARED_EXPORT mne::Expected<DigMontage> read_dig_dat(const std::filesystem::path& path);
 
 } // namespace mne
 
-#endif // IO_FIFF_MONTAGE_IO_H
+#endif // CHANNELS_DIG_MONTAGE_H

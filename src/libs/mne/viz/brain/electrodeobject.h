@@ -9,7 +9,7 @@
  * @date     April 2026
  * @brief    Renderable view of an sEEG / ECoG implantation: contact spheres and lead bodies.
  *
- * ElectrodeObject draws an @ref mne::IeegImplantation. It provides two instanced streams for
+ * ElectrodeObject draws an @ref mne::IEEGImplantation. It provides two instanced streams for
  * the renderer: one sphere per contact, and the lead bodies (one cylinder along each depth lead,
  * thin ties between neighbouring strip and grid contacts). Depth leads and subdural arrays thus
  * differ by shape, while colour tells one lead from another.
@@ -83,12 +83,12 @@ public:
      *
      * @param[in] implantation  Contacts and leads, positions in the frame of the surfaces.
      */
-    void setImplantation(const mne::IeegImplantation& implantation);
+    void setImplantation(const mne::IEEGImplantation& implantation);
 
     /**
      * @return The drawn implantation.
      */
-    const mne::IeegImplantation& implantation() const
+    const mne::IEEGImplantation& implantation() const
     {
         return m_implantation;
     }
@@ -173,7 +173,7 @@ public:
      * @param[in] index  Contact index.
      * @return The contact, or nullptr when out of range.
      */
-    const mne::IeegContact* contactAt(int index) const;
+    const mne::IEEGContact* contactAt(int index) const;
 
     /**
      * @param[in] index  Contact index.
@@ -237,7 +237,7 @@ private:
     void buildContactInstances();
     float contactRadius(int contact) const;
 
-    mne::IeegImplantation m_implantation;
+    mne::IEEGImplantation m_implantation;
     std::vector<int> m_leadOfContact;                  /**< Lead index per contact. */
     std::vector<std::optional<Color>> m_contactColors; /**< Per contact; none uses the lead colour. */
     std::map<std::string, float> m_contactValues;

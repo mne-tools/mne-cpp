@@ -45,7 +45,7 @@
 namespace mne
 {
 
-class IeegImplantation;
+class IEEGImplantation;
 
 //=============================================================================================================
 /**
@@ -82,7 +82,7 @@ public:
      * @param[in] implantation  Contacts and leads.
      * @return The derivations, lead by lead.
      */
-    static std::vector<IeegBipolarPair> bipolarPairs(const IeegImplantation& implantation);
+    static std::vector<IeegBipolarPair> bipolarPairs(const IEEGImplantation& implantation);
 
     //=========================================================================================================
     /**

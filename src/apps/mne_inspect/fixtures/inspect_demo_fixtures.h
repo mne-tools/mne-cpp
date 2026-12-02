@@ -37,7 +37,7 @@ namespace MNEINSPECT
  *
  * @return One depth lead "LA" with four contacts at z = 0, 0.01, 0.02, 0.03 m.
  */
-mne::IeegImplantation demoOneDepthStrip();
+mne::IEEGImplantation demoOneDepthStrip();
 
 //=============================================================================================================
 /**
@@ -50,7 +50,7 @@ mne::IeegImplantation demoOneDepthStrip();
  * @return Four leads: "LA" (depth), "RA" (depth), "LG" (strip of 6),
  *         "RG" (4×4 grid).
  */
-mne::IeegImplantation demoFourArrayMontage();
+mne::IEEGImplantation demoFourArrayMontage();
 
 //=============================================================================================================
 /**

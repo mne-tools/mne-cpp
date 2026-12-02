@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: BSD-3-Clause
  * Copyright (c) 2026 MNE-CPP Authors
  *
- * @file     fiff_montage_io.cpp
+ * @file     dig_montage.cpp
  * @author   Christoph Dinh <christoph.dinh@mne-cpp.org>
  * @since    3.0.0
  * @date     November 2026
@@ -14,9 +14,9 @@
 // INCLUDES
 //=============================================================================================================
 
-#include "fiff_montage_io.h"
+#include "dig_montage.h"
 
-#include "fiff_constants.h"
+#include <mne/core/constants.h>
 #include <mne/core/dig_point.h>
 #include <mne/base/xml.h>
 #include <mne/base/log.h>

@@ -19,6 +19,7 @@
 
 #include "inv_deriv_set.h"
 
+#include <mne/channels/channel_derivation.h>
 #include <mne/core/channel_name.h>
 #include <mne/base/log.h>
 #include <mne/base/string_utils.h>
@@ -34,9 +35,7 @@
 #include <vector>
 #include <utility>
 #include <algorithm>
-#include <cctype>
 #include <cmath>
-#include <fstream>
 #include <optional>
 
 //=============================================================================================================
@@ -54,45 +53,6 @@ namespace
 
 // Coefficients smaller than this are zero (MNE-C ZERO_THRESH and the mne_make_derivations default).
 constexpr double kZero = 1e-6;
-
-//=============================================================================================================
-/**
- * Splits MNE-C derivation text into tokens: white space separates, a token starting with a
- * double quote runs to the next double quote, and a line starting with # is skipped.
- */
-StringList tokenize(std::istream& in)
-{
-    StringList tokens;
-    const auto isSpace = [](char c) {
-        return std::isspace(static_cast<unsigned char>(c)) != 0;
-    };
-    std::string line;
-    while (std::getline(in, line)) {
-        if (mne::trimmed(line).starts_with('#')) {
-            continue;
-        }
-        std::size_t k = 0;
-        while (k < line.size()) {
-            if (isSpace(line[k])) {
-                ++k;
-                continue;
-            }
-            if (line[k] == '"') {
-                const std::size_t end = std::min(line.find('"', k + 1), line.size());
-                tokens.emplace_back(line, k + 1, end - k - 1);
-                k = end + 1;
-                continue;
-            }
-            std::size_t end = k + 1;
-            while (end < line.size() && !isSpace(line[end])) {
-                ++end;
-            }
-            tokens.emplace_back(line, k, end - k);
-            k = end;
-        }
-    }
-    return tokens;
-}
 
 //=============================================================================================================
 
@@ -166,70 +126,17 @@ std::optional<InvDerivSet> InvDerivSet::read(const std::filesystem::path& path)
 
 std::optional<InvDerivSet> InvDerivSet::readText(const std::filesystem::path& path)
 {
-    std::ifstream file(path);
-    if (!file) {
-        mne::Log::warning("InvDerivSet::readText - Cannot open {}", mne::utf8_from_path(path));
+    std::vector<DerivationRule> rules = ChannelDerivation::readDefinitionFile(path);
+    if (rules.empty()) {
         return std::nullopt;
     }
-    const StringList tokens = tokenize(file);
-
-    // A channel token right after another channel token (or first) names a new derivation;
-    // otherwise it is an input whose weight comes from the preceding =, +, - or number.
-    enum class Kind
-    {
-        Channel,
-        Equal,
-        Plus,
-        Minus,
-        Mult,
-        Number
-    };
     std::vector<Definition> definitions;
-    Kind prev = Kind::Channel;
-    bool havePrev = false;
-    double number = 0.0;
-    for (const std::string& token : tokens) {
-        const std::optional<double> parsed = mne::to_double(token);
-        const bool isNumber = parsed.has_value();
-        const double value = parsed.value_or(0.0);
-        const Kind kind = token == "=" ? Kind::Equal : token == "+" ? Kind::Plus
-            : token == "-"                                          ? Kind::Minus
-            : token == "*"                                          ? Kind::Mult
-            : isNumber                                              ? Kind::Number
-                                                                    : Kind::Channel;
-        if (kind == Kind::Mult) {
-            continue;
-        }
-        if (kind == Kind::Channel && (!havePrev || prev == Kind::Channel)) {
-            definitions.push_back({token, {}});
-        } else if (kind == Kind::Equal) {
-            if (definitions.empty() || !definitions.back().second.empty()) {
-                mne::Log::warning("InvDerivSet::readText - Misplaced equal sign in {}", mne::utf8_from_path(path));
-                return std::nullopt;
-            }
-        } else if (kind == Kind::Channel) {
-            const double weight = prev == Kind::Minus ? -1.0 : prev == Kind::Number ? number
-                                                                                    : 1.0;
-            if (definitions.empty()) {
-                mne::Log::warning("InvDerivSet::readText - Misplaced channel name in {}", mne::utf8_from_path(path));
-                return std::nullopt;
-            }
-            definitions.back().second[token] += weight;
-        } else if (kind == Kind::Number) {
-            number = prev == Kind::Minus ? -value : value;
-        }
-        prev = kind;
-        havePrev = true;
-    }
-    if (definitions.empty()) {
-        mne::Log::warning("InvDerivSet::readText - No derivations in {}", mne::utf8_from_path(path));
-        return std::nullopt;
+    definitions.reserve(rules.size());
+    for (DerivationRule& rule : rules) {
+        definitions.emplace_back(std::move(rule.outputName), std::move(rule.inputWeights));
     }
     InvDerivSet set;
     set.derivs.push_back(makeDeriv(definitions, mne::utf8_from_path(path), {}));
-    if (set.derivs.front()->deriv_data->nrow() == 0) {
-        return std::nullopt;
-    }
     return set;
 }
 

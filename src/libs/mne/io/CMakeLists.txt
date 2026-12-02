@@ -13,7 +13,6 @@ set(SOURCES
     fiff/fiff_evoked_file.h
     fiff/fiff_annotations_json.h
     fiff/fiff_io.cpp
-    fiff/fiff_montage_io.cpp
     fiff/fiff_dir_node.cpp
     fiff/fiff_explain.cpp
     fiff/fiff_sparse_matrix.cpp
@@ -47,7 +46,6 @@ set(HEADERS
     fiff/fiff_raw_dir.h
     fiff/fiff_stream.h
     fiff/fiff_io.h
-    fiff/fiff_montage_io.h
     fiff/fiff_dir_node.h
     fiff/fiff_sparse_matrix.h
     fiff/fiff_file_sharer.h

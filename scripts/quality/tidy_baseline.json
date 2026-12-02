@@ -757,14 +757,14 @@
     "src/libs/mne/io/brainvision/brainvision_reader.cpp": {
       "performance-unnecessary-copy-initialization": 1
     },
-    "src/libs/mne/channels/layoutloader.cpp": {
+    "src/libs/mne/channels/asa_electrode_reader.cpp": {
       "performance-faster-string-find": 1
     },
-    "src/libs/mne/channels/layoutmaker.cpp": {
+    "src/libs/mne/channels/layout_maker.cpp": {
       "bugprone-reserved-identifier": 1,
       "clang-analyzer-deadcode.DeadStores": 8
     },
-    "src/libs/mne/channels/selectionio.cpp": {
+    "src/libs/mne/channels/channel_selection_file.cpp": {
       "performance-faster-string-find": 1,
       "performance-unnecessary-copy-initialization": 2,
       "performance-unnecessary-value-param": 4

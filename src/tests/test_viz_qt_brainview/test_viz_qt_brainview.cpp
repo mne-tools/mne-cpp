@@ -1545,13 +1545,13 @@ void TestVizQtBrainview::brainRenderer_nullRhi()
     NetworkObject networkObject;
     networkObject.load(network, "Jet");
     networkObject.setThreshold(0.0);
-    std::vector<mne::IeegContact> lead(3);
+    std::vector<mne::IEEGContact> lead(3);
     for (int i = 0; i < 3; ++i) {
         lead[i].name = "LA" + std::to_string(i + 1);
         lead[i].position = Eigen::Vector3f(0.0f, 0.0f, 0.0035f * float(i));
     }
     ElectrodeObject electrodes;
-    electrodes.setImplantation(mne::IeegImplantation(lead));
+    electrodes.setImplantation(mne::IEEGImplantation(lead));
     PolylineObject path;
     path.setPoints({Eigen::Vector3f(0.0f, 0.0f, 0.0f), Eigen::Vector3f(0.01f, 0.0f, 0.0f), Eigen::Vector3f(0.01f, 0.01f, 0.0f)});
     QImage mri(4, 3, QImage::Format_Grayscale8);
@@ -2788,11 +2788,11 @@ void TestVizQtBrainview::brainView_clickVersusDrag()
     QCOMPARE(doubleClicked.size(), 1);
 
     // Contact values paint the white surface of their hemisphere; an empty map clears them
-    std::vector<mne::IeegContact> grid(1);
+    std::vector<mne::IEEGContact> grid(1);
     grid[0].name = "G1";
     grid[0].position = lh.rr().row(0).transpose();
     ElectrodeObject electrodes;
-    electrodes.setImplantation(mne::IeegImplantation(grid));
+    electrodes.setImplantation(mne::IEEGImplantation(grid));
     view.setElectrodeValues({{"G1", 1.0f}}); // no electrodes yet: ignored
     view.setElectrodes(&electrodes);
     view.setElectrodeValues({{"G1", 1.0f}});

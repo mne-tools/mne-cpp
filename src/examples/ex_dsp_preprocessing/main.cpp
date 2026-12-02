@@ -22,7 +22,7 @@
 // INCLUDES
 //=============================================================================================================
 
-#include <mne/dsp/channel_derivation.h>
+#include <mne/channels/channel_derivation.h>
 #include <mne/dsp/epoch_extractor.h>
 #include <mne/dsp/extended_infomax.h>
 #include <mne/dsp/ica.h>

@@ -18,10 +18,10 @@
 // INCLUDES
 //=============================================================================================================
 
-#include <mne/channels/layoutloader.h>
-#include <mne/channels/layoutmaker.h>
+#include <mne/channels/asa_electrode_reader.h>
+#include <mne/channels/layout_maker.h>
 #include <mne/channels/standard_montage.h>
-#include <mne/channels/selectionio.h>
+#include <mne/channels/channel_selection_file.h>
 #include <mne/viz/figures/canvas.h>
 #include <mne/viz/figures/display_list.h>
 #include <mne/viz/figures/figure_writer.h>
@@ -247,13 +247,13 @@ int main()
     std::filesystem::create_directories(dir);
     bool ok = true;
 
-    //! [selection_io_usage]
+    //! [channel_selection_file_usage]
     // MNE .sel: one "name:ch1|ch2|..." group per line, read back in file order
     const std::vector<ChannelSelection> selections{{"Left-temporal", {"MEG 0111", "MEG 0112", "MEG 0113"}}, {"Vertex", {"MEG 0711"}}};
-    SelectionIO::write_sel(dir / "groups.sel", selections);
-    const auto reread = SelectionIO::read_sel(dir / "groups.sel");
-    //! [selection_io_usage]
-    ok &= expect(reread && *reread == selections, "SelectionIO .sel round trip");
+    ChannelSelectionFile::write_sel(dir / "groups.sel", selections);
+    const auto reread = ChannelSelectionFile::read_sel(dir / "groups.sel");
+    //! [channel_selection_file_usage]
+    ok &= expect(reread && *reread == selections, "ChannelSelectionFile .sel round trip");
 
     //! [standard_montage_usage]
     const std::vector<ElectrodePosition> montage1020 = StandardMontage::montage(StandardMontage::System::Standard_1020);
@@ -323,12 +323,12 @@ int main()
 
     std::ofstream(dir / "cap.elc") << "NumberPositions=\t2\nUnitPosition\tmm\nPositions\nFp1 :\t-29.4\t83.9\t-7.0\nCz :\t0.0\t0.0\t87.0\n"
                                       "Labels\nFp1\tCz\n";
-    //! [layout_loader_usage]
+    //! [asa_electrode_reader_usage]
     // ANT .elc electrode file: names, 3-D positions and their unit
-    const std::optional<ElectrodeLayout> cap = LayoutLoader::read_elc(dir / "cap.elc");
-    //! [layout_loader_usage]
+    const std::optional<ElectrodeLayout> cap = ASAElectrodeReader::read_elc(dir / "cap.elc");
+    //! [asa_electrode_reader_usage]
     ok &= expect(cap && cap->names == StringList({"Fp1", "Cz"}) && cap->unit == "mm" && cap->positions_3d.size() == 2 && cap->positions_3d[1] == Vector3d(0.0, 0.0, 87.0),
-                 "LayoutLoader reads the electrode names, positions and unit of an .elc file");
+                 "ASAElectrodeReader reads the electrode names, positions and unit of an .elc file");
 
     std::filesystem::remove_all(dir);
     std::println("{}", ok ? "All channels checks passed." : "channels checks FAILED.");

@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: BSD-3-Clause
  * Copyright (c) 2014-2026 MNE-CPP Authors
  *
- * @file     layoutloader.h
+ * @file     asa_electrode_reader.h
  * @author   Lorenz Esch <lorenz.esch@tu-ilmenau.de>;
  *           Christoph Dinh <christoph.dinh@mne-cpp.org>;
  *           Juan GPC <jgarciaprieto@mgh.harvard.edu>;
@@ -17,8 +17,8 @@
  * layouts are read by @ref mne::Layout.
  */
 
-#ifndef CHANNELS_LAYOUTLOADER_H
-#define CHANNELS_LAYOUTLOADER_H
+#ifndef CHANNELS_ASA_ELECTRODE_READER_H
+#define CHANNELS_ASA_ELECTRODE_READER_H
 
 //=============================================================================================================
 // INCLUDES
@@ -54,7 +54,7 @@ namespace mne
 /**
  * @brief The electrodes of an @c .elc file, in file order.
  *
- * @snippet ex_channels/main.cpp layout_loader_usage
+ * @snippet ex_channels/main.cpp asa_electrode_reader_usage
  */
 struct CHANNELSSHARED_EXPORT ElectrodeLayout
 {
@@ -70,9 +70,9 @@ struct CHANNELSSHARED_EXPORT ElectrodeLayout
  *
  * @brief Reads ANT/ASA .elc electrode files.
  *
- * @snippet ex_channels/main.cpp layout_loader_usage
+ * @snippet ex_channels/main.cpp asa_electrode_reader_usage
  */
-class CHANNELSSHARED_EXPORT LayoutLoader
+class CHANNELSSHARED_EXPORT ASAElectrodeReader
 {
 public:
     //=========================================================================================================
@@ -101,4 +101,4 @@ public:
 
 } // namespace mne
 
-#endif // CHANNELS_LAYOUTLOADER_H
+#endif // CHANNELS_ASA_ELECTRODE_READER_H

@@ -25,8 +25,8 @@
 #include "../eegosports.h"
 #include <mne/base/string_utils.h>
 #include <mne/viz/backends/qt/plots/helpers/svgwriter.h>
-#include <mne/channels/layoutloader.h>
-#include <mne/channels/layoutmaker.h>
+#include <mne/channels/asa_electrode_reader.h>
+#include <mne/channels/layout_maker.h>
 
 //=============================================================================================================
 // QT INCLUDES
@@ -160,7 +160,7 @@ void EEGoSportsImpedanceWidget::initGraphicScene()
     m_qGScene->clear();
 
     // Load standard layout file
-    const auto layout = mne::LayoutLoader::read_elc(mne::path_from_utf8((layoutDirectory() + "standard_waveguard66.elc").toStdString()));
+    const auto layout = mne::ASAElectrodeReader::read_elc(mne::path_from_utf8((layoutDirectory() + "standard_waveguard66.elc").toStdString()));
     if (!layout) {
         mne::Log::debug("Error: Reading elc file.");
         return;
@@ -269,7 +269,7 @@ void EEGoSportsImpedanceWidget::loadLayout()
                                                         tr("ELC layout file (*.elc)"));
 
     // Load standard layout file
-    const auto layout = mne::LayoutLoader::read_elc(mne::path_from_utf8(sElcFilePath.toStdString()));
+    const auto layout = mne::ASAElectrodeReader::read_elc(mne::path_from_utf8(sElcFilePath.toStdString()));
     if (!layout) {
         mne::Log::debug("Error: Reading elc file.");
         return;

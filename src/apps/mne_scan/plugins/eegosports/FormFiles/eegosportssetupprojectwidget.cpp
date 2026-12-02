@@ -22,7 +22,7 @@
 #include "ui_eegosportssetupprojectwidget.h"
 #include "../eegosports.h"
 
-#include <mne/channels/layoutloader.h>
+#include <mne/channels/asa_electrode_reader.h>
 
 //=============================================================================================================
 // QT INCLUDES
@@ -178,7 +178,7 @@ void EEGoSportsSetupProjectWidget::onCardinalComboBoxChanged()
 
 void EEGoSportsSetupProjectWidget::updateCardinalComboBoxes(const QString& sPath)
 {
-    const auto layout = LayoutLoader::read_elc(mne::path_from_utf8(sPath.toStdString()));
+    const auto layout = ASAElectrodeReader::read_elc(mne::path_from_utf8(sPath.toStdString()));
     if (!layout) {
         Log::critical("Unable to read elc file.");
         return;

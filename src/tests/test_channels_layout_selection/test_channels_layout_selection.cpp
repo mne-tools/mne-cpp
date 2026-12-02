@@ -7,7 +7,7 @@
  * @author   Christoph Dinh <christoph.dinh@mne-cpp.org>
  * @since    2.0.0
  * @date     March, 2026
- * @brief    Tests for LayoutLoader, LayoutMaker, and SelectionIO — file I/O
+ * @brief    Tests for ASAElectrodeReader, LayoutMaker, and ChannelSelectionFile — file I/O
  *           for 2D/3D electrode layouts and channel selection groups.
  */
 
@@ -16,9 +16,9 @@
 //=============================================================================================================
 
 #include <mne/channels/layout.h>
-#include <mne/channels/layoutloader.h>
-#include <mne/channels/layoutmaker.h>
-#include <mne/channels/selectionio.h>
+#include <mne/channels/asa_electrode_reader.h>
+#include <mne/channels/layout_maker.h>
+#include <mne/channels/channel_selection_file.h>
 #include <mne/base/log.h>
 
 #include "../common/scoped_log_capture.h"
@@ -85,7 +85,7 @@ std::vector<Vector3d> equator()
 
 //=============================================================================================================
 /**
- * @brief Tests for LayoutLoader, LayoutMaker, and SelectionIO.
+ * @brief Tests for ASAElectrodeReader, LayoutMaker, and ChannelSelectionFile.
  */
 class TestChannelsLayoutSelection : public QObject
 {
@@ -94,7 +94,7 @@ class TestChannelsLayoutSelection : public QObject
 private slots:
     void initTestCase();
 
-    // LayoutLoader
+    // ASAElectrodeReader
     void testReadElcNamedPositions();
     void testReadElcLabelsAndPlainPositions();
     void testReadElcResourceFile();
@@ -107,7 +107,7 @@ private slots:
     void testMakeLayoutRejects();
     void testWriteLout();
 
-    // SelectionIO
+    // ChannelSelectionFile
     void testSelRoundTrip();
     void testReadSelSkipsComments();
     void testReadSelRejects();
@@ -139,23 +139,23 @@ fs::path TestChannelsLayoutSelection::tempPath(std::string_view name) const
 }
 
 //=============================================================================================================
-// LayoutLoader
+// ASAElectrodeReader
 //=============================================================================================================
 
 void TestChannelsLayoutSelection::testReadElcNamedPositions()
 {
     // ANT layout: "name : x y z" lines, the Labels block (upper case) wins over the prefixes
-    const auto layout = LayoutLoader::parse_elc("# comment\n"
-                                                "NumberPositions=\t2\n"
-                                                "UnitPosition\tmm\n"
-                                                "Positions\n"
-                                                "Fp1:\t94.9\t30.7\t14.0\n"
-                                                "Cz :\t0.0\t0.0\t87.0\n"
-                                                "Labels\n"
-                                                "FP1\tCZ\n"
-                                                "Positions2D\n"
-                                                "Fp1: 82.7\t29.37\n"
-                                                "Cz : 0\t0\n");
+    const auto layout = ASAElectrodeReader::parse_elc("# comment\n"
+                                                      "NumberPositions=\t2\n"
+                                                      "UnitPosition\tmm\n"
+                                                      "Positions\n"
+                                                      "Fp1:\t94.9\t30.7\t14.0\n"
+                                                      "Cz :\t0.0\t0.0\t87.0\n"
+                                                      "Labels\n"
+                                                      "FP1\tCZ\n"
+                                                      "Positions2D\n"
+                                                      "Fp1: 82.7\t29.37\n"
+                                                      "Cz : 0\t0\n");
     QVERIFY(layout);
     QCOMPARE(layout->names, StringList({"FP1", "CZ"}));
     QCOMPARE(layout->unit, std::string("mm"));
@@ -166,7 +166,7 @@ void TestChannelsLayoutSelection::testReadElcNamedPositions()
     QVERIFY((layout->positions_2d[0] - Vector2d(82.7, 29.37)).norm() < 1e-12);
 
     // Without a Labels block the names come from the position lines
-    const auto unlabelled = LayoutLoader::parse_elc("Positions\nFp1 : 1 2 3\nCz : 4 5 6\n");
+    const auto unlabelled = ASAElectrodeReader::parse_elc("Positions\nFp1 : 1 2 3\nCz : 4 5 6\n");
     QVERIFY(unlabelled);
     QCOMPARE(unlabelled->names, StringList({"Fp1", "Cz"}));
 }
@@ -178,7 +178,7 @@ void TestChannelsLayoutSelection::testReadElcLabelsAndPlainPositions()
     // MNE-Python layout: plain "x y z" lines, then one label per line, Windows line ends
     const fs::path path = tempPath("plain.ELC");
     write_text(path, "ReferenceLabel\tavg\r\nUnitPosition\tm\r\nPositions\r\n1 2 3\r\n4 5 6\r\nLabels\r\nA1\r\nA2\r\n");
-    const auto layout = LayoutLoader::read_elc(path);
+    const auto layout = ASAElectrodeReader::read_elc(path);
     QVERIFY(layout);
     QCOMPARE(layout->names, StringList({"A1", "A2"}));
     QCOMPARE(layout->unit, std::string("m"));
@@ -194,7 +194,7 @@ void TestChannelsLayoutSelection::testReadElcResourceFile()
     if (!fs::exists(path))
         QSKIP("ELC file not available");
 
-    const auto layout = LayoutLoader::read_elc(path);
+    const auto layout = ASAElectrodeReader::read_elc(path);
     QVERIFY(layout);
     QCOMPARE(layout->names.size(), std::size_t(64));
     QCOMPARE(layout->positions_3d.size(), std::size_t(64));
@@ -208,7 +208,7 @@ void TestChannelsLayoutSelection::testReadElcResourceFile()
         if (entry.path().extension() != ".elc")
             continue;
         ++files;
-        const auto cap = LayoutLoader::read_elc(entry.path());
+        const auto cap = ASAElectrodeReader::read_elc(entry.path());
         QVERIFY2(cap, entry.path().string().c_str());
         QVERIFY2(cap->positions_2d.empty() || cap->positions_2d.size() == cap->positions_3d.size(), entry.path().string().c_str());
     }
@@ -219,14 +219,14 @@ void TestChannelsLayoutSelection::testReadElcResourceFile()
 
 void TestChannelsLayoutSelection::testReadElcRejects()
 {
-    QVERIFY(!LayoutLoader::read_elc("/nonexistent.elc"));
+    QVERIFY(!ASAElectrodeReader::read_elc("/nonexistent.elc"));
     const fs::path wrongExtension = tempPath("cap.txt");
     write_text(wrongExtension, "Positions\nCz : 0 0 1\n");
-    QVERIFY(!LayoutLoader::read_elc(wrongExtension));
+    QVERIFY(!ASAElectrodeReader::read_elc(wrongExtension));
 
-    QVERIFY(!LayoutLoader::parse_elc(""));
-    QVERIFY(!LayoutLoader::parse_elc("Positions\nCz : 0 zero 1\n"));
-    QVERIFY(!LayoutLoader::parse_elc("Positions\n0 0 1\n1 0 0\nLabels\nCz\n"));
+    QVERIFY(!ASAElectrodeReader::parse_elc(""));
+    QVERIFY(!ASAElectrodeReader::parse_elc("Positions\nCz : 0 zero 1\n"));
+    QVERIFY(!ASAElectrodeReader::parse_elc("Positions\n0 0 1\n1 0 0\nLabels\nCz\n"));
 }
 
 //=============================================================================================================
@@ -297,7 +297,7 @@ void TestChannelsLayoutSelection::testWriteLout()
 }
 
 //=============================================================================================================
-// SelectionIO
+// ChannelSelectionFile
 //=============================================================================================================
 
 void TestChannelsLayoutSelection::testSelRoundTrip()
@@ -307,8 +307,8 @@ void TestChannelsLayoutSelection::testSelRoundTrip()
                                                {"Left-temporal", {"MEG 0111", "MEG 0121", "MEG 0131"}},
                                                {"Empty", {}}};
     const fs::path path = tempPath("groups.sel");
-    QVERIFY(SelectionIO::write_sel(path, groups));
-    const auto read = SelectionIO::read_sel(path);
+    QVERIFY(ChannelSelectionFile::write_sel(path, groups));
+    const auto read = ChannelSelectionFile::read_sel(path);
     QVERIFY(read);
     QVERIFY(*read == groups);
 }
@@ -319,7 +319,7 @@ void TestChannelsLayoutSelection::testReadSelSkipsComments()
 {
     const fs::path path = tempPath("mne_browse_raw.sel");
     write_text(path, "%\r\n% Vectorview: comment with a colon\r\n\r\nVertex:MEG 0711|MEG 0712|\r\n");
-    const auto read = SelectionIO::read_sel(path);
+    const auto read = ChannelSelectionFile::read_sel(path);
     QVERIFY(read);
     QCOMPARE(read->size(), std::size_t(1));
     QVERIFY(read->front() == ChannelSelection({"Vertex", {"MEG 0711", "MEG 0712"}}));
@@ -329,11 +329,11 @@ void TestChannelsLayoutSelection::testReadSelSkipsComments()
 
 void TestChannelsLayoutSelection::testReadSelRejects()
 {
-    QVERIFY(!SelectionIO::read_sel("/nonexistent.sel"));
+    QVERIFY(!ChannelSelectionFile::read_sel("/nonexistent.sel"));
     const fs::path wrongExtension = tempPath("groups.txt");
     write_text(wrongExtension, "Vertex:MEG 0711|\n");
-    QVERIFY(!SelectionIO::read_sel(wrongExtension));
-    QVERIFY(!SelectionIO::write_sel(wrongExtension, {}));
+    QVERIFY(!ChannelSelectionFile::read_sel(wrongExtension));
+    QVERIFY(!ChannelSelectionFile::write_sel(wrongExtension, {}));
 }
 
 //=============================================================================================================
@@ -342,14 +342,14 @@ void TestChannelsLayoutSelection::testMonRoundTrip()
 {
     const std::vector<ChannelSelection> groups{{"Frontal", {"Fp1", "Fp2"}}, {"Occipital", {"O1"}}};
     const fs::path directory = tempPath("");
-    QVERIFY(SelectionIO::write_mon(directory, groups));
+    QVERIFY(ChannelSelectionFile::write_mon(directory, groups));
     QCOMPARE(read_text(directory / "Frontal.mon"), std::string("Frontal\nFp1 : Fp1\nFp2 : Fp2\n"));
 
-    const auto occipital = SelectionIO::read_mon(directory / "Occipital.mon");
+    const auto occipital = ChannelSelectionFile::read_mon(directory / "Occipital.mon");
     QVERIFY(occipital);
     QVERIFY(*occipital == groups[1]);
-    QVERIFY(!SelectionIO::read_mon(directory / "Missing.mon"));
-    QVERIFY(!SelectionIO::read_mon(directory / "groups.sel"));
+    QVERIFY(!ChannelSelectionFile::read_mon(directory / "Missing.mon"));
+    QVERIFY(!ChannelSelectionFile::read_mon(directory / "groups.sel"));
 }
 
 //=============================================================================================================
@@ -359,9 +359,9 @@ void TestChannelsLayoutSelection::testWriteMonRejectsPathNames()
     // A group name is a file name; it must not escape the target directory
     const fs::path directory = tempPath("mon");
     fs::create_directories(directory);
-    QVERIFY(!SelectionIO::write_mon(directory, std::vector<ChannelSelection>{{"../escape", {"Cz"}}}));
+    QVERIFY(!ChannelSelectionFile::write_mon(directory, std::vector<ChannelSelection>{{"../escape", {"Cz"}}}));
     QVERIFY(!fs::exists(tempPath("escape.mon")));
-    QVERIFY(!SelectionIO::write_mon(directory, std::vector<ChannelSelection>{{"", {"Cz"}}}));
+    QVERIFY(!ChannelSelectionFile::write_mon(directory, std::vector<ChannelSelection>{{"", {"Cz"}}}));
 }
 
 //=============================================================================================================
@@ -369,8 +369,8 @@ void TestChannelsLayoutSelection::testWriteMonRejectsPathNames()
 void TestChannelsLayoutSelection::testWriteSelectionsToMissingDirectory()
 {
     const std::vector<ChannelSelection> groups{{"Vertex", {"MEG 0711"}}};
-    QVERIFY(!SelectionIO::write_sel(tempPath("missing/groups.sel"), groups));
-    QVERIFY(!SelectionIO::write_mon(tempPath("missing"), groups));
+    QVERIFY(!ChannelSelectionFile::write_sel(tempPath("missing/groups.sel"), groups));
+    QVERIFY(!ChannelSelectionFile::write_mon(tempPath("missing"), groups));
     QVERIFY(!fs::exists(tempPath("missing")));
 }
 

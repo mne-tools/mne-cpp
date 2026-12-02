@@ -8,7 +8,7 @@
  * @since    2.3.0
  * @date     May, 2026
  * @brief    ElectrodesPlugin — mne_inspect plugin that loads an sEEG / ECoG
- *           implantation from BIDS, FIFF or CSV into an mne::IeegImplantation,
+ *           implantation from BIDS, FIFF or CSV into an mne::IEEGImplantation,
  *           draws it through mne::viz::ElectrodeObject, and publishes the
  *           selection through MultimodalScene.
  *
@@ -75,7 +75,7 @@ enum class ElectrodeSource
  *   - Load sEEG / ECoG contact positions from BIDS iEEG (`*_electrodes.tsv`),
  *     FIFF (`DigPointSet`) or CSV (`label,x,y,z[,lead,type]`).
  *   - Group contacts into the depth leads, strips and grids of an
- *     `mne::IeegImplantation`.
+ *     `mne::IEEGImplantation`.
  *   - Hand the resulting `mne::viz::ElectrodeObject` to the host through
  *     @ref electrodeObject() and register it as a `SceneLayerKind::Electrode`
  *     layer when @ref attachScene() has been called.
@@ -177,7 +177,7 @@ public:
     /**
      * Replace the implantation directly, e.g. one built in code.
      */
-    void setImplantation(const mne::IeegImplantation& implantation);
+    void setImplantation(const mne::IEEGImplantation& implantation);
 
     //=========================================================================================================
     /**
@@ -290,7 +290,7 @@ signals:
 
 private:
     void publishToScene();
-    void rebuild(const mne::IeegImplantation& implantation);
+    void rebuild(const mne::IEEGImplantation& implantation);
 
     std::unique_ptr<mne::viz::ElectrodeObject> m_object;
     mne::viz::qt::MultimodalScene* m_scene = nullptr;

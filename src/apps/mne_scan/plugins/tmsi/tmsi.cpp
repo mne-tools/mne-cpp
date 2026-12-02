@@ -23,7 +23,7 @@
 #include <mne/acq/fiff/acq_fiff.h>
 #include <mne/base/string_utils.h>
 #include <mne/base/thread_pool.h>
-#include <mne/channels/layoutloader.h>
+#include <mne/channels/asa_electrode_reader.h>
 #include <mne/io/io.h>
 #include <scMeas/realtimemultisamplearray.h>
 
@@ -148,7 +148,7 @@ std::string TMSI::uri() const
 void TMSI::applyElectrodeLayout(Info& info) const
 {
     // Only works for ANT Neuro Waveguard Duke caps
-    const auto layout = mne::LayoutLoader::read_elc(mne::path_from_utf8(m_sElcFilePath.toStdString()));
+    const auto layout = mne::ASAElectrodeReader::read_elc(mne::path_from_utf8(m_sElcFilePath.toStdString()));
     if (!layout) {
         Log::warning("[TMSI] Cannot read the electrode positions in {}", m_sElcFilePath.toStdString());
         return;

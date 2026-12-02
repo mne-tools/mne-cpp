@@ -361,13 +361,13 @@ int main(int argc, char* argv[])
                  std::format("Interpolation: sensors kept, vertex 5 = {:g}, vertex 3 = {:g}", atVertices(5), atVertices(3)));
 
     //! [electrode_object_usage]
-    std::vector<IeegContact> shaft(4); // LH1..LH4, 3.5 mm apart: grouped into the sEEG depth lead "LH"
+    std::vector<IEEGContact> shaft(4); // LH1..LH4, 3.5 mm apart: grouped into the sEEG depth lead "LH"
     for (int k = 0; k < 4; ++k) {
         shaft[k].name = "LH" + std::to_string(k + 1);
         shaft[k].position = Eigen::Vector3f(0.010f + 0.0035f * float(k), -0.020f, 0.005f); // surface RAS, metres
     }
     ElectrodeObject electrodes; // a view of the implantation, drawn by BrainView::setElectrodes()
-    electrodes.setImplantation(IeegImplantation(shaft));
+    electrodes.setImplantation(IEEGImplantation(shaft));
     electrodes.selectContact("LH3");
     float contactDistance = 0.0f;
     const int pickedContact = electrodes.intersect(Vector3f(0.017f, -0.020f, 1.0f), Vector3f(0.0f, 0.0f, -1.0f), contactDistance);
@@ -442,7 +442,7 @@ int main(int argc, char* argv[])
     PickResult contactPick;
     contactPick.kind = PickKind::ElectrodeContact;
     contactPick.sourceId = "seeg_LH";
-    const IeegContact& first = electrodes.implantation().contacts().front();
+    const IEEGContact& first = electrodes.implantation().contacts().front();
     contactPick.world = first.position;
     contactPick.label = first.name;
     contactPick.value = 3.5f;

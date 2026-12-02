@@ -105,13 +105,13 @@ void place(viz::DisplayList& figure, const viz::DisplayList& panel, double x, do
  * @param[in] data           Value of each contact, in the order of the implantation's contacts.
  * @param[in] reach          Reach of each contact in metres.
  */
-void writeSurfaceFigure(const IeegImplantation& implantation, const Eigen::VectorXd& data, double reach)
+void writeSurfaceFigure(const IEEGImplantation& implantation, const Eigen::VectorXd& data, double reach)
 {
     using namespace mne::viz;
     std::shared_ptr<BrainSurface> cortex = MeshFactory::createSphere(Eigen::Vector3f::Zero(), 0.029f, Color{200, 190, 180}, 5);
     cortex->setTissueType(BrainSurface::TissueBrain);
     const Eigen::MatrixX3f vertices = cortex->vertexPositions();
-    const Eigen::SparseMatrix<double> weights = IeegSurfaceMap::weights(implantation.positions(), vertices, reach, IeegSurfaceMapMode::Sum, false);
+    const Eigen::SparseMatrix<double> weights = IEEGSurfaceMap::weights(implantation.positions(), vertices, reach, IEEGSurfaceMapMode::Sum, false);
     const Eigen::VectorXd painted = weights * data;
     const double top = std::max(painted.maxCoeff(), data.maxCoeff());
     std::vector<std::uint32_t> colors(static_cast<std::size_t>(painted.size()), 0u);
@@ -173,7 +173,7 @@ void writeSurfaceFigure(const IeegImplantation& implantation, const Eigen::Vecto
  * @param[in] pairs          The bipolar pairs.
  * @param[in] amplitude      Amplitude of the 6 Hz oscillation of each contact, in the order of the contacts.
  */
-void writeBipolarFigure(const IeegImplantation& implantation, const std::vector<IeegBipolarPair>& pairs, const Eigen::VectorXd& amplitude)
+void writeBipolarFigure(const IEEGImplantation& implantation, const std::vector<IeegBipolarPair>& pairs, const Eigen::VectorXd& amplitude)
 {
     using namespace mne::viz;
     // One second at 500 Hz: each contact's own 6 Hz oscillation plus a common 1.5 Hz reference signal
@@ -247,19 +247,19 @@ int main(int argc, char* argv[])
 
     //! [ieeg_implantation_usage]
     // Contacts of one depth lead, 3.5 mm apart, in metres; the lead comes from the names
-    std::vector<IeegContact> contacts;
+    std::vector<IEEGContact> contacts;
     for (int k : {3, 1, 2}) {
-        IeegContact contact;
+        IEEGContact contact;
         contact.name = "LA" + std::to_string(k);
         contact.position = Eigen::Vector3f(-0.03f, 0.0f, 0.0035f * float(k - 1));
         contacts.push_back(contact);
     }
-    const IeegImplantation implantation(contacts, "ACPC");
-    const IeegLead& lead = implantation.leads().front(); // contacts ordered LA1, LA2, LA3
+    const IEEGImplantation implantation(contacts, "ACPC");
+    const IEEGLead& lead = implantation.leads().front(); // contacts ordered LA1, LA2, LA3
     // read_implantation_bids("sub-01_electrodes.tsv") (mne_bids) reads the same from BIDS iEEG
     //! [ieeg_implantation_usage]
-    ok &= expect(implantation.leads().size() == 1 && lead.name == "LA" && lead.type == IeegLeadType::Depth && lead.contacts == std::vector<int>({1, 2, 0}),
-                 "IeegImplantation: one depth lead LA, ordered by contact number");
+    ok &= expect(implantation.leads().size() == 1 && lead.name == "LA" && lead.type == IEEGLeadType::Depth && lead.contacts == std::vector<int>({1, 2, 0}),
+                 "IEEGImplantation: one depth lead LA, ordered by contact number");
 
     //! [ieeg_reference_usage]
     const std::vector<IeegBipolarPair> pairs = IeegReference::bipolarPairs(implantation); // LA1-LA2, LA2-LA3
@@ -275,13 +275,13 @@ int main(int argc, char* argv[])
     // Depth contacts lie inside the brain, so they are not projected onto the surface first.
     Eigen::MatrixX3f vertices(2, 3);
     vertices << -0.03f, 0.0f, 0.0f, -0.03f, 0.0f, 0.02f;
-    const Eigen::SparseMatrix<double> weights = IeegSurfaceMap::weights(implantation.positions(), vertices, 0.01,
-                                                                        IeegSurfaceMapMode::Sum, false);
+    const Eigen::SparseMatrix<double> weights = IEEGSurfaceMap::weights(implantation.positions(), vertices, 0.01,
+                                                                        IEEGSurfaceMapMode::Sum, false);
     const Eigen::MatrixXd vertexData = weights * data; // vertices x samples
     //! [ieeg_surface_map_usage]
     // Vertex 0 is at LA1 (weight 1), LA2 3.5 mm (0.65) and LA3 7 mm (0.3) away; vertex 1 is beyond reach
     ok &= expect(std::fabs(vertexData(0, 0) - (10.0 + 0.65 * 15.0 + 0.3 * 30.0)) < 1e-4 && vertexData(1, 0) == 0.0,
-                 std::format("IeegSurfaceMap: vertex 0 = {:g}, vertex 1 = {:g}", vertexData(0, 0), vertexData(1, 0)));
+                 std::format("IEEGSurfaceMap: vertex 0 = {:g}, vertex 1 = {:g}", vertexData(0, 0), vertexData(1, 0)));
 
     if (viz::FigureWriter::enabled()) {
         writeSurfaceFigure(implantation, data.col(0), 0.01);

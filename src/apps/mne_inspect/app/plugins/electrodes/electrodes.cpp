@@ -67,14 +67,14 @@ using namespace mne;
 namespace
 {
 
-mne::IeegLeadType parseLeadType(const QString& raw)
+mne::IEEGLeadType parseLeadType(const QString& raw)
 {
     const QString s = raw.trimmed().toLower();
     if (s == QLatin1String("strip"))
-        return mne::IeegLeadType::Strip;
+        return mne::IEEGLeadType::Strip;
     if (s == QLatin1String("grid"))
-        return mne::IeegLeadType::Grid;
-    return mne::IeegLeadType::Depth;
+        return mne::IEEGLeadType::Grid;
+    return mne::IEEGLeadType::Depth;
 }
 
 } // anonymous namespace
@@ -131,7 +131,7 @@ QString ElectrodesPlugin::highlightNearest(const QVector3D& worldPosition)
     const Eigen::Vector3f target(worldPosition.x(), worldPosition.y(), worldPosition.z());
     QString bestName;
     float bestDistSq = std::numeric_limits<float>::max();
-    for (const mne::IeegContact& c : m_object->implantation().contacts()) {
+    for (const mne::IEEGContact& c : m_object->implantation().contacts()) {
         const float d = (c.position - target).squaredNorm();
         if (d < bestDistSq) {
             bestDistSq = d;
@@ -156,7 +156,7 @@ void ElectrodesPlugin::clearSelection()
 
 //=============================================================================================================
 
-void ElectrodesPlugin::setImplantation(const mne::IeegImplantation& implantation)
+void ElectrodesPlugin::setImplantation(const mne::IEEGImplantation& implantation)
 {
     rebuild(implantation);
     m_source = ElectrodeSource::None;
@@ -181,18 +181,18 @@ bool ElectrodesPlugin::loadFiff(const QString& path)
 
     // All points form one lead named after the file
     const QString lead = QFileInfo(path).baseName();
-    std::vector<mne::IeegContact> contacts;
+    std::vector<mne::IEEGContact> contacts;
     contacts.reserve(std::size_t(picked.size()));
     for (qint32 i = 0; i < std::ssize(picked); ++i) {
         const DigPoint& dp = picked[i];
-        mne::IeegContact contact;
+        mne::IEEGContact contact;
         contact.name = QStringLiteral("%1_%2").arg(lead).arg(dp.ident).toStdString();
         contact.position = Eigen::Vector3f(dp.r[0], dp.r[1], dp.r[2]);
         contact.lead = lead.toStdString();
         contacts.push_back(contact);
     }
 
-    rebuild(mne::IeegImplantation(contacts));
+    rebuild(mne::IEEGImplantation(contacts));
     m_source = ElectrodeSource::Fiff;
     m_sourcePath = path;
     return true;
@@ -211,8 +211,8 @@ bool ElectrodesPlugin::loadCsv(const QString& path)
     QTextStream in(&file);
     const QString fallbackLabel = QFileInfo(path).baseName();
 
-    std::vector<mne::IeegContact> contacts;
-    QHash<QString, mne::IeegLeadType> declared;
+    std::vector<mne::IEEGContact> contacts;
+    QHash<QString, mne::IEEGLeadType> declared;
     QHash<QString, int> leadSize;
 
     while (!in.atEnd()) {
@@ -247,12 +247,12 @@ bool ElectrodesPlugin::loadCsv(const QString& path)
             : fallbackLabel;
         // The first non-depth declaration for a lead wins
         if (parts.size() >= 6) {
-            const mne::IeegLeadType type = parseLeadType(parts[5]);
-            if (!declared.contains(lead) || declared.value(lead) == mne::IeegLeadType::Depth)
+            const mne::IEEGLeadType type = parseLeadType(parts[5]);
+            if (!declared.contains(lead) || declared.value(lead) == mne::IEEGLeadType::Depth)
                 declared.insert(lead, type);
         }
 
-        mne::IeegContact contact;
+        mne::IEEGContact contact;
         contact.name = (name.isEmpty() ? QStringLiteral("%1_%2").arg(lead).arg(leadSize.value(lead)) : name).toStdString();
         contact.position = Eigen::Vector3f(x, y, z);
         contact.lead = lead.toStdString();
@@ -265,7 +265,7 @@ bool ElectrodesPlugin::loadCsv(const QString& path)
         return false;
     }
 
-    mne::IeegImplantation implantation(contacts);
+    mne::IEEGImplantation implantation(contacts);
     for (auto it = declared.cbegin(); it != declared.cend(); ++it)
         implantation.setLeadType(it.key().toStdString(), it.value());
     rebuild(implantation);
@@ -279,7 +279,7 @@ bool ElectrodesPlugin::loadCsv(const QString& path)
 bool ElectrodesPlugin::loadBids(const QString& path, const QString& t1Path)
 {
     std::string error;
-    mne::IeegImplantation implantation = mne::read_implantation_bids(path.toStdString(), &error);
+    mne::IEEGImplantation implantation = mne::read_implantation_bids(path.toStdString(), &error);
     m_lastError = QString::fromStdString(error);
     if (implantation.empty()) {
         Log::warning("ElectrodesPlugin::loadBids: {}", m_lastError.toStdString());
@@ -382,7 +382,7 @@ bool ElectrodesPlugin::loadValues(const QString& path)
     }
 
     QMap<QString, float> matched;
-    for (const mne::IeegContact& contact : m_object->implantation().contacts()) {
+    for (const mne::IEEGContact& contact : m_object->implantation().contacts()) {
         const auto it = values.constFind(QString::fromStdString(contact.name));
         if (it != values.cend())
             matched.insert(QString::fromStdString(contact.name), it.value());
@@ -401,7 +401,7 @@ bool ElectrodesPlugin::loadValues(const QString& path)
 void ElectrodesPlugin::setValues(const QMap<QString, float>& values)
 {
     m_values.clear();
-    for (const mne::IeegContact& contact : m_object->implantation().contacts()) {
+    for (const mne::IEEGContact& contact : m_object->implantation().contacts()) {
         const auto it = values.constFind(QString::fromStdString(contact.name));
         if (it != values.cend())
             m_values.insert(QString::fromStdString(contact.name), it.value());
@@ -411,7 +411,7 @@ void ElectrodesPlugin::setValues(const QMap<QString, float>& values)
 
 //=============================================================================================================
 
-void ElectrodesPlugin::rebuild(const mne::IeegImplantation& implantation)
+void ElectrodesPlugin::rebuild(const mne::IEEGImplantation& implantation)
 {
     m_object->setImplantation(implantation);
     publishToScene();

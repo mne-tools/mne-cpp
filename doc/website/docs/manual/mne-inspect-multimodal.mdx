@@ -105,7 +105,7 @@ subject.
 | BIDS `*_electrodes.tsv` | The companion `*_coordsystem.json` gives the frame and units. `ACPC` / `ScanRAS` positions are scanner RAS of the T1 and are moved onto the surfaces with the subject's `mri/T1.mgz`; without it the file is refused. |
 | CSV (`name,x,y,z[,lead,type]`) | Coordinates are assumed to be in the frame of the currently loaded MRI. |
 
-The loader produces an `IeegImplantation`: contacts grouped into leads by
+The loader produces an `IEEGImplantation`: contacts grouped into leads by
 name (`LA1`, `LA2`, … form lead `LA`) and classified as depth (sEEG),
 strip or grid (ECoG), from a declared type or from the contact spacing.
 The implantation is shown as one `SceneLayer` of kind `Electrode`; the
@@ -185,7 +185,7 @@ MRI slices) is rendered before translucent overlays. The available
 | `MriSlice` | One orthogonal MRI slice (axial / coronal / sagittal). |
 | `Sensor` | MEG / EEG sensor positions. |
 | `Helmet` | MEG helmet shell. |
-| `Electrode` | sEEG depth leads, ECoG strips and grids of an `IeegImplantation`. |
+| `Electrode` | sEEG depth leads, ECoG strips and grids of an `IEEGImplantation`. |
 | `Dipole` | Dipole renderable. |
 | `SourceOverlay` | Source-estimate activation overlay attached to a `BrainSurface`. |
 | `Network` | Connectivity network graph. |

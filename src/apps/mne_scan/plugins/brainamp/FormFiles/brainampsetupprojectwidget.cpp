@@ -24,8 +24,8 @@
 
 #include "ui_brainampsetupprojectwidget.h"
 
-#include <mne/channels/layoutloader.h>
-#include <mne/channels/layoutmaker.h>
+#include <mne/channels/asa_electrode_reader.h>
+#include <mne/channels/layout_maker.h>
 
 //=============================================================================================================
 // QT INCLUDES
@@ -171,7 +171,7 @@ void BrainAMPSetupProjectWidget::onCardinalComboBoxChanged()
 
 void BrainAMPSetupProjectWidget::updateCardinalComboBoxes(const QString& sPath)
 {
-    const auto layout = LayoutLoader::read_elc(mne::path_from_utf8(sPath.toStdString()));
+    const auto layout = ASAElectrodeReader::read_elc(mne::path_from_utf8(sPath.toStdString()));
     if (!layout) {
         Log::debug("Error: Reading elc file.");
         return;

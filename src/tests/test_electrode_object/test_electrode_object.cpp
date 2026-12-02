@@ -8,7 +8,7 @@
  * @since    2.2.0
  * @date     April, 2026
  * @brief    Tests for ElectrodeObject — sEEG / ECoG electrode geometry and data overlay.
- *           Tests the view of an IeegImplantation: selection, value overlay, bounding box.
+ *           Tests the view of an IEEGImplantation: selection, value overlay, bounding box.
  */
 
 //=============================================================================================================
@@ -34,23 +34,23 @@ using namespace mne;
 
 namespace
 {
-IeegContact makeContact(const QString& name, const Eigen::Vector3f& position)
+IEEGContact makeContact(const QString& name, const Eigen::Vector3f& position)
 {
-    IeegContact contact;
+    IEEGContact contact;
     contact.name = name.toStdString();
     contact.position = position;
     return contact;
 }
 
 // nLeads depth leads "S<l>_C<c>" with 3.5 mm spacing, 2 cm apart
-IeegImplantation createTestImplantation(int nLeads, int contactsPerLead)
+IEEGImplantation createTestImplantation(int nLeads, int contactsPerLead)
 {
-    std::vector<IeegContact> contacts;
+    std::vector<IEEGContact> contacts;
     for (int l = 0; l < nLeads; ++l) {
         for (int c = 0; c < contactsPerLead; ++c)
             contacts.push_back(makeContact(QString("S%1_C%2").arg(l).arg(c), Eigen::Vector3f(l * 0.02f, 0.0f, c * 0.0035f)));
     }
-    return IeegImplantation(contacts);
+    return IEEGImplantation(contacts);
 }
 } // namespace
 
@@ -168,13 +168,13 @@ void TestElectrodeObject::testContactValues()
 void TestElectrodeObject::testBoundingBox()
 {
     ElectrodeObject obj;
-    const IeegImplantation implantation = createTestImplantation(2, 5);
+    const IEEGImplantation implantation = createTestImplantation(2, 5);
     obj.setImplantation(implantation);
 
     const Eigen::Vector3f bbMin = obj.boundingBoxMin();
     const Eigen::Vector3f bbMax = obj.boundingBoxMax();
     const float pad = ElectrodeObject::kDepthContactRadius - 1e-6f;
-    for (const IeegContact& contact : implantation.contacts()) {
+    for (const IEEGContact& contact : implantation.contacts()) {
         for (int k = 0; k < 3; ++k) {
             QVERIFY(bbMin[k] <= contact.position[k] - pad);
             QVERIFY(bbMax[k] >= contact.position[k] + pad);
@@ -188,7 +188,7 @@ void TestElectrodeObject::testSingleContact()
 {
     // A lead with a single contact has no body
     ElectrodeObject obj;
-    obj.setImplantation(IeegImplantation({makeContact("X1", Eigen::Vector3f(0.01f, 0.02f, 0.03f))}));
+    obj.setImplantation(IEEGImplantation({makeContact("X1", Eigen::Vector3f(0.01f, 0.02f, 0.03f))}));
     QCOMPARE(obj.totalContactCount(), 1);
     QCOMPARE(obj.contactStreams().instanceCount, 1);
     QCOMPARE(obj.bodyStreams().instanceCount, 0);
@@ -199,7 +199,7 @@ void TestElectrodeObject::testSingleContact()
 void TestElectrodeObject::testGeometryGeneration()
 {
     // A depth lead, a strip and a 2 x 2 grid, in metres
-    std::vector<IeegContact> contacts;
+    std::vector<IEEGContact> contacts;
     contacts.reserve(12);
     for (int i = 0; i < 4; ++i)
         contacts.push_back(makeContact(QString("LA%1").arg(i + 1), Eigen::Vector3f(0.0f, 0.0f, 0.0035f * float(i))));
@@ -211,8 +211,8 @@ void TestElectrodeObject::testGeometryGeneration()
     }
     // A gap too wide for one array is not tied
     contacts[7].position.x() = 0.2f;
-    IeegImplantation implantation(contacts);
-    QVERIFY(implantation.setLeadType("GR", IeegLeadType::Grid, 2, 2));
+    IEEGImplantation implantation(contacts);
+    QVERIFY(implantation.setLeadType("GR", IEEGLeadType::Grid, 2, 2));
 
     ElectrodeObject obj;
     obj.setImplantation(implantation);

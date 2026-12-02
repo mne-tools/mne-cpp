@@ -7,7 +7,7 @@
  * @author   Christoph Dinh <christoph.dinh@mne-cpp.org>
  * @since    3.0.0
  * @date     November 2026
- * @brief    Reading of BIDS iEEG electrodes and their coordinate system into an IeegImplantation.
+ * @brief    Reading of BIDS iEEG electrodes and their coordinate system into an IEEGImplantation.
  */
 
 //=============================================================================================================
@@ -125,7 +125,7 @@ void setError(std::string* error, std::string message)
 // DEFINE GLOBAL METHODS
 //=============================================================================================================
 
-IeegImplantation mne::read_implantation_bids(const std::string& electrodesTsv, std::string* error)
+IEEGImplantation mne::read_implantation_bids(const std::string& electrodesTsv, std::string* error)
 {
     const std::filesystem::path tsvPath = mne::path_from_utf8(electrodesTsv);
     const std::string tsvName = mne::utf8_from_path(tsvPath.filename());
@@ -163,7 +163,7 @@ IeegImplantation mne::read_implantation_bids(const std::string& electrodesTsv, s
         return {};
     }
 
-    std::vector<IeegContact> contacts;
+    std::vector<IEEGContact> contacts;
     std::unordered_map<std::string, std::string> declaredTypes;
     std::unordered_map<std::string, std::string> declaredDimensions;
     for (const mne::BidsElectrode& e : mne::BidsElectrode::read_tsv(mne::path_from_utf8(electrodesTsv))) {
@@ -172,7 +172,7 @@ IeegImplantation mne::read_implantation_bids(const std::string& electrodesTsv, s
         const std::optional<float> z = toCoordinate(e.z);
         if (!x || !y || !z)
             continue;
-        IeegContact contact;
+        IEEGContact contact;
         contact.name = e.name;
         contact.position = Eigen::Vector3f(*x, *y, *z) * scale;
         contact.lead = e.group;
@@ -193,9 +193,9 @@ IeegImplantation mne::read_implantation_bids(const std::string& electrodesTsv, s
         const auto it = map.find(key);
         return it == map.end() ? std::string() : it->second;
     };
-    IeegImplantation implantation(contacts, coordSystem.system);
+    IEEGImplantation implantation(contacts, coordSystem.system);
     for (std::size_t l = 0; l < implantation.leads().size(); ++l) {
-        const IeegLead lead = implantation.leads()[l];
+        const IEEGLead lead = implantation.leads()[l];
         // A declaration on any contact of the lead applies to the lead
         std::string type = lookup(declaredTypes, lead.name);
         std::string shape = lookup(declaredDimensions, lead.name);
@@ -209,13 +209,13 @@ IeegImplantation mne::read_implantation_bids(const std::string& electrodesTsv, s
         const std::optional<std::pair<int, int>> dimension = parseDimension(shape);
         const int rows = dimension ? dimension->first : 0;
         const int cols = dimension ? dimension->second : 0;
-        IeegLeadType leadType = (rows > 1 && cols > 1 && std::int64_t{rows} * cols == std::int64_t(lead.contacts.size())) ? IeegLeadType::Grid : lead.type;
+        IEEGLeadType leadType = (rows > 1 && cols > 1 && std::int64_t{rows} * cols == std::int64_t(lead.contacts.size())) ? IEEGLeadType::Grid : lead.type;
         if (type.find("depth") != std::string::npos || type.find("seeg") != std::string::npos)
-            leadType = IeegLeadType::Depth;
+            leadType = IEEGLeadType::Depth;
         else if (type.find("strip") != std::string::npos)
-            leadType = IeegLeadType::Strip;
+            leadType = IEEGLeadType::Strip;
         else if (type.find("grid") != std::string::npos)
-            leadType = IeegLeadType::Grid;
+            leadType = IEEGLeadType::Grid;
         implantation.setLeadType(lead.name, leadType, rows, cols);
     }
     return implantation;

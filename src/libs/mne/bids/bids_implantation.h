@@ -42,7 +42,7 @@ namespace mne
  * shares the longest name prefix; without one the file is refused, since the units are then
  * unknown. Contacts without coordinates are skipped. The `group` column assigns leads and
  * the `dimension` column ("[4x8]") the grid shape; a `type` naming depth, strip or grid sets
- * the lead type. Otherwise names and spacing decide, as in the IeegImplantation constructor.
+ * the lead type. Otherwise names and spacing decide, as in the IEEGImplantation constructor.
  *
  * @param[in]  electrodesTsv  Path to the *_electrodes.tsv file.
  * @param[out] error          Optional: why the file was refused.
@@ -50,7 +50,7 @@ namespace mne
  *
  * @since 3.0.0
  */
-BIDSSHARED_EXPORT IeegImplantation read_implantation_bids(const std::string& electrodesTsv, std::string* error = nullptr);
+BIDSSHARED_EXPORT IEEGImplantation read_implantation_bids(const std::string& electrodesTsv, std::string* error = nullptr);
 
 } // namespace mne
 

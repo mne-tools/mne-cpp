@@ -8,27 +8,32 @@ project(mne_channels
 )
 
 set(SOURCES
-  layoutloader.cpp
-  layoutmaker.cpp
-  selectionio.cpp
+  asa_electrode_reader.cpp
+  channel_derivation.cpp
+  channel_selection_file.cpp
+  dig_montage.cpp
+  layout.cpp
+  layout_maker.cpp
   standard_montage.cpp
   ieeg/ieeg_implantation.cpp
   ieeg/ieeg_reference.cpp
   ieeg/ieeg_surface_map.cpp
-    layout.cpp
 )
 
 set(HEADERS
   channels_global.h
-  layoutloader.h
-  layoutmaker.h
-  selectionio.h
+  asa_electrode_reader.h
+  channel_derivation.h
+  channel_selection.h
+  channel_selection_file.h
+  dig_montage.h
+  layout.h
+  layout_maker.h
+  layout_port.h
   standard_montage.h
   ieeg/ieeg_implantation.h
   ieeg/ieeg_reference.h
   ieeg/ieeg_surface_map.h
-    layout.h
-    layout_port.h
 )
 
 add_library(${PROJECT_NAME} ${SOURCES} ${HEADERS})
@@ -47,6 +52,7 @@ target_include_directories(${PROJECT_NAME} PRIVATE "${CMAKE_CURRENT_BINARY_DIR}"
 target_link_libraries(${PROJECT_NAME}
   PUBLIC
     mne_base
+    mne_core
     Eigen3::Eigen
   PRIVATE
     mne_math)

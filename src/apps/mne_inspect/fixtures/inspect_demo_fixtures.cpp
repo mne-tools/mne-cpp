@@ -21,9 +21,9 @@
 
 #include <cmath>
 
-using mne::IeegContact;
-using mne::IeegImplantation;
-using mne::IeegLeadType;
+using mne::IEEGContact;
+using mne::IEEGImplantation;
+using mne::IEEGLeadType;
 using mne::MriSlice;
 using mne::MriVolData;
 
@@ -33,16 +33,16 @@ namespace MNEINSPECT
 namespace
 {
 
-IeegContact makeContact(const QString& name, const QString& lead, const Eigen::Vector3f& position)
+IEEGContact makeContact(const QString& name, const QString& lead, const Eigen::Vector3f& position)
 {
-    IeegContact c;
+    IEEGContact c;
     c.name = name.toStdString();
     c.lead = lead.toStdString();
     c.position = position;
     return c;
 }
 
-void addLine(std::vector<IeegContact>& contacts, const QString& lead, const Eigen::Vector3f& origin,
+void addLine(std::vector<IEEGContact>& contacts, const QString& lead, const Eigen::Vector3f& origin,
              const Eigen::Vector3f& step, int nContacts, int firstNumber)
 {
     for (int i = 0; i < nContacts; ++i)
@@ -51,18 +51,18 @@ void addLine(std::vector<IeegContact>& contacts, const QString& lead, const Eige
 
 } // namespace
 
-IeegImplantation demoOneDepthStrip()
+IEEGImplantation demoOneDepthStrip()
 {
-    std::vector<IeegContact> contacts;
+    std::vector<IEEGContact> contacts;
     addLine(contacts, QStringLiteral("LA"), Eigen::Vector3f::Zero(), Eigen::Vector3f(0.0f, 0.0f, 0.01f), 4, 0);
-    IeegImplantation implantation(contacts);
-    implantation.setLeadType("LA", IeegLeadType::Depth);
+    IEEGImplantation implantation(contacts);
+    implantation.setLeadType("LA", IEEGLeadType::Depth);
     return implantation;
 }
 
-IeegImplantation demoFourArrayMontage()
+IEEGImplantation demoFourArrayMontage()
 {
-    std::vector<IeegContact> contacts;
+    std::vector<IEEGContact> contacts;
     addLine(contacts, QStringLiteral("LA"), Eigen::Vector3f(-0.035f, 0.010f, 0.0f), Eigen::Vector3f(0.0f, 0.0f, 0.005f), 6, 0);
     addLine(contacts, QStringLiteral("RA"), Eigen::Vector3f(0.035f, 0.010f, 0.0f), Eigen::Vector3f(0.0f, 0.0f, 0.005f), 6, 0);
     addLine(contacts, QStringLiteral("LG"), Eigen::Vector3f(-0.020f, -0.020f, 0.030f), Eigen::Vector3f(0.008f, 0.0f, 0.0f), 6, 1);
@@ -71,9 +71,9 @@ IeegImplantation demoFourArrayMontage()
             contacts.push_back(makeContact(QStringLiteral("RG%1").arg(r * 4 + c + 1), QStringLiteral("RG"),
                                            Eigen::Vector3f(0.010f + 0.006f * float(c), -0.020f + 0.006f * float(r), 0.030f)));
     }
-    IeegImplantation implantation(contacts);
-    implantation.setLeadType("LG", IeegLeadType::Strip);
-    implantation.setLeadType("RG", IeegLeadType::Grid, 4, 4);
+    IEEGImplantation implantation(contacts);
+    implantation.setLeadType("LG", IEEGLeadType::Strip);
+    implantation.setLeadType("RG", IEEGLeadType::Grid, 4, 4);
     return implantation;
 }
 

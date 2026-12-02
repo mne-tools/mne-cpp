@@ -24,7 +24,7 @@
 #include "../Utils/types.h"
 #include "../Models/averagemodel.h"
 #include "../Delegates/averagedelegate.h"
-#include <mne/channels/layoutloader.h>
+#include <mne/channels/asa_electrode_reader.h>
 #include <mne/viz/backends/qt/viewers/helpers/selectionitem.h>
 #include <mne/viz/figures/average_layout_figure.h>
 

@@ -41,7 +41,6 @@ set(HEADERS
     transform_set.h
     dig_point.h
     dig_point_set.h
-    dig_montage.h
     digitizer_data.h
     compensation.h
     projection.h

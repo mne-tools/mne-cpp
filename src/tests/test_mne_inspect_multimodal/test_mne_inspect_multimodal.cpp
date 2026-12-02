@@ -64,7 +64,7 @@ private slots:
     void pickCorticalVertexFormatsReadout();
 
 private:
-    static mne::IeegImplantation sampleImplantation();
+    static mne::IEEGImplantation sampleImplantation();
 };
 
 //=============================================================================================================
@@ -76,7 +76,7 @@ void TestMneInspectMultimodal::initTestCase()
 
 //=============================================================================================================
 
-mne::IeegImplantation TestMneInspectMultimodal::sampleImplantation()
+mne::IEEGImplantation TestMneInspectMultimodal::sampleImplantation()
 {
     // Delegate to the shared demo fixture so test scenes and doc-shot
     // renders stay byte-identical.

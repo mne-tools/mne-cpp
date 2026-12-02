@@ -22,14 +22,14 @@
  * processing (averaging, source localisation) sees a coherent montage.
  */
 
-#ifndef CHANNEL_DERIVATION_H
-#define CHANNEL_DERIVATION_H
+#ifndef CHANNELS_CHANNEL_DERIVATION_H
+#define CHANNELS_CHANNEL_DERIVATION_H
 
 //=============================================================================================================
 // INCLUDES
 //=============================================================================================================
 
-#include "dsp_global.h"
+#include "channels_global.h"
 #include <mne/base/string_utils.h>
 
 //=============================================================================================================
@@ -61,7 +61,7 @@ namespace mne
  *
  * @snippet ex_dsp_preprocessing/main.cpp channel_derivation_usage
  */
-struct DSPSHARED_EXPORT DerivationRule
+struct CHANNELSSHARED_EXPORT DerivationRule
 {
     std::string outputName;                     ///< Name of the derived output channel.
     std::map<std::string, double> inputWeights; ///< Map of input channel name → weight.
@@ -77,7 +77,7 @@ struct DSPSHARED_EXPORT DerivationRule
  *
  * @snippet ex_dsp_preprocessing/main.cpp channel_derivation_usage
  */
-class DSPSHARED_EXPORT ChannelDerivation
+class CHANNELSSHARED_EXPORT ChannelDerivation
 {
 public:
     /**
@@ -121,7 +121,7 @@ public:
         const std::vector<DerivationRule>& rules);
 
     /**
-     * @brief Read derivation rules from an MNE-C derivation text file (mne::InvDerivSet::readText).
+     * @brief Read derivation rules from an MNE-C derivation text file (the input of mne_make_derivations).
      *
      * @code
      * # comment
@@ -130,6 +130,9 @@ public:
      * @endcode
      *
      * @param[in] path   Path to the definition file.
+     *
+     * Coefficients of at most 1e-6 in magnitude are dropped, and so are the derivations left without inputs, as
+     * mne_make_derivations does.
      *
      * @return Vector of parsed DerivationRule. Empty on error.
      */
@@ -148,4 +151,4 @@ public:
 
 } // namespace mne
 
-#endif // CHANNEL_DERIVATION_H
+#endif // CHANNELS_CHANNEL_DERIVATION_H

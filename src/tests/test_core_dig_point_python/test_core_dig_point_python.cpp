@@ -40,7 +40,7 @@
 // INCLUDES
 //=============================================================================================================
 
-#include <mne/io/fiff/fiff_montage_io.h>
+#include <mne/channels/dig_montage.h>
 #include <mne/core/dig_point_set.h>
 #include <mne/core/dig_point.h>
 #include <mne/io/fiff/fiff_constants.h>

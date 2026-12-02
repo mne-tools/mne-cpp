@@ -19,8 +19,8 @@
 //=============================================================================================================
 
 #include <mne/base/string_utils.h>
-#include <mne/channels/layoutloader.h>
-#include <mne/channels/layoutmaker.h>
+#include <mne/channels/asa_electrode_reader.h>
+#include <mne/channels/layout_maker.h>
 #include <mne/io/io.h>
 
 #include <mne/viz/figures/canvas.h>
@@ -98,7 +98,7 @@ int main(int argc, char* argv[])
             }
         }
     } else if (extension == ".elc") {
-        if (const auto cap = LayoutLoader::read_elc(input)) {
+        if (const auto cap = ASAElectrodeReader::read_elc(input)) {
             positions = cap->positions_3d;
             names = cap->names;
         }

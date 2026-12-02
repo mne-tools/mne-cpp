@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: BSD-3-Clause
  * Copyright (c) 2014-2026 MNE-CPP Authors
  *
- * @file     selectionio.h
+ * @file     channel_selection_file.h
  * @author   Lorenz Esch <lorenz.esch@tu-ilmenau.de>;
  *           Christoph Dinh <christoph.dinh@mne-cpp.org>;
  *           Matti Hamalainen <msh@nmr.mgh.harvard.edu>;
@@ -14,7 +14,7 @@
  * @date     October 2014
  * @brief    Reader / writer for MNE @c .sel channel-selection files and Brainstorm @c .mon montage files.
  *
- * @ref mne::SelectionIO converts between two text-based
+ * @ref mne::ChannelSelectionFile converts between two text-based
  * grouping formats that mne-cpp's GUI tools and command-line
  * pipelines hand back and forth with sibling toolchains:
  *
@@ -28,15 +28,15 @@
  * Groups keep their file order through a read/write round trip.
  */
 
-#ifndef CHANNELS_SELECTIONIO_H
-#define CHANNELS_SELECTIONIO_H
+#ifndef CHANNELS_CHANNEL_SELECTION_FILE_H
+#define CHANNELS_CHANNEL_SELECTION_FILE_H
 
 //=============================================================================================================
 // INCLUDES
 //=============================================================================================================
 
 #include "channels_global.h"
-#include <mne/base/string_utils.h>
+#include "channel_selection.h"
 
 //=============================================================================================================
 // STL INCLUDES
@@ -45,7 +45,6 @@
 #include <filesystem>
 #include <optional>
 #include <span>
-#include <string>
 #include <vector>
 
 //=============================================================================================================
@@ -57,27 +56,13 @@ namespace mne
 
 //=============================================================================================================
 /**
- * @brief A named group of channels.
- *
- * @snippet ex_channels/main.cpp selection_io_usage
- */
-struct CHANNELSSHARED_EXPORT ChannelSelection
-{
-    std::string name;         /**< Group name, e.g. "Left-temporal". */
-    mne::StringList channels; /**< Channel names, in file order. */
-
-    bool operator==(const ChannelSelection&) const = default;
-};
-
-//=============================================================================================================
-/**
  * Reads and writes channel selection groups.
  *
  * @brief Reader/writer for MNE .sel channel-selection files and Brainstorm .mon montage files.
  *
- * @snippet ex_channels/main.cpp selection_io_usage
+ * @snippet ex_channels/main.cpp channel_selection_file_usage
  */
-class CHANNELSSHARED_EXPORT SelectionIO
+class CHANNELSSHARED_EXPORT ChannelSelectionFile
 {
 public:
     //=========================================================================================================
@@ -125,4 +110,4 @@ public:
 
 } // namespace mne
 
-#endif // CHANNELS_SELECTIONIO_H
+#endif // CHANNELS_CHANNEL_SELECTION_FILE_H

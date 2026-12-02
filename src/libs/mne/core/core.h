@@ -31,7 +31,6 @@
 #include "constants.h"
 #include "covariance.h"
 #include "core_global.h"
-#include "dig_montage.h"
 #include "dig_point.h"
 #include "dig_point_set.h"
 #include "digitizer_data.h"

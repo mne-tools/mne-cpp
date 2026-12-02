@@ -24,7 +24,7 @@
 #include <mne/acq/devices/acq_devices.h>
 #include <mne/acq/fiff/acq_fiff.h>
 #include <mne/base/string_utils.h>
-#include <mne/channels/layoutloader.h>
+#include <mne/channels/asa_electrode_reader.h>
 #include <mne/io/io.h>
 #include <scMeas/realtimemultisamplearray.h>
 
@@ -70,7 +70,7 @@ namespace
 /** The positions of an .elc file in metres, turned by 90 degrees into RAS. */
 std::optional<mne::ElectrodeLayout> readLayout(const QString& path)
 {
-    auto layout = mne::LayoutLoader::read_elc(mne::path_from_utf8(path.toStdString()));
+    auto layout = mne::ASAElectrodeReader::read_elc(mne::path_from_utf8(path.toStdString()));
     if (layout) {
         const Matrix3d rotation = AngleAxisd(std::numbers::pi / 2, Vector3d::UnitZ()).toRotationMatrix();
         for (Vector3d& r : layout->positions_3d) {

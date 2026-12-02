@@ -759,7 +759,8 @@
       "libraries": [
         "viz",
         "dsp",
-        "core"
+        "core",
+        "channels"
       ],
       "tasks": [
         "preprocessing"
@@ -850,7 +851,8 @@
       "libraries": [
         "viz",
         "io",
-        "core"
+        "core",
+        "channels"
       ],
       "tasks": [
         "io"

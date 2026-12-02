@@ -4676,8 +4676,8 @@
     },
     {
       "name": "DigMontage",
-      "module": "core",
-      "header": "core/dig_montage.h",
+      "module": "channels",
+      "header": "channels/dig_montage.h",
       "origin": "mne-python",
       "mne_c_tool": null,
       "mne_python": "mne.channels.DigMontage",
@@ -6881,13 +6881,13 @@
     },
     {
       "name": "ChannelDerivation",
-      "module": "dsp",
-      "header": "dsp/channel_derivation.h",
+      "module": "channels",
+      "header": "channels/channel_derivation.h",
       "origin": "mne-c + custom",
       "mne_c_tool": null,
       "mne_python": null,
       "sklearn": null,
-      "test": null,
+      "test": "test_channels_channel_derivation",
       "example": "ex_dsp_preprocessing",
       "example_snippet": [
         "ex_dsp_preprocessing/main.cpp#channel_derivation_usage"
@@ -7215,9 +7215,9 @@
       "example_exempt_reason": "Name and matrix pair passed to write_mat_file(); shown in the MatFile example and exercised by test_math_matrix_io."
     },
     {
-      "name": "LayoutLoader",
+      "name": "ASAElectrodeReader",
       "module": "channels",
-      "header": "channels/layoutloader.h",
+      "header": "channels/asa_electrode_reader.h",
       "origin": "mne-c + custom",
       "mne_c_tool": null,
       "mne_python": null,
@@ -7225,7 +7225,7 @@
       "test": "test_channels_layout_selection",
       "example": "ex_channels",
       "example_snippet": [
-        "ex_channels/main.cpp#layout_loader_usage"
+        "ex_channels/main.cpp#asa_electrode_reader_usage"
       ],
       "example_mode": "run",
       "status": "documented",
@@ -7238,7 +7238,7 @@
     {
       "name": "ElectrodeLayout",
       "module": "channels",
-      "header": "channels/layoutloader.h",
+      "header": "channels/asa_electrode_reader.h",
       "origin": "mne-c + custom",
       "mne_c_tool": null,
       "mne_python": null,
@@ -7246,7 +7246,7 @@
       "test": "test_channels_layout_selection",
       "example": "ex_channels",
       "example_snippet": [
-        "ex_channels/main.cpp#layout_loader_usage"
+        "ex_channels/main.cpp#asa_electrode_reader_usage"
       ],
       "example_mode": "run",
       "status": "documented",
@@ -7259,7 +7259,7 @@
     {
       "name": "LayoutMaker",
       "module": "channels",
-      "header": "channels/layoutmaker.h",
+      "header": "channels/layout_maker.h",
       "origin": "mne-c + custom",
       "mne_c_tool": null,
       "mne_python": null,
@@ -7280,7 +7280,7 @@
     {
       "name": "LayoutOptions",
       "module": "channels",
-      "header": "channels/layoutmaker.h",
+      "header": "channels/layout_maker.h",
       "origin": "mne-c + custom",
       "mne_c_tool": null,
       "mne_python": null,
@@ -8014,9 +8014,9 @@
       "python_url": null
     },
     {
-      "name": "SelectionIO",
+      "name": "ChannelSelectionFile",
       "module": "channels",
-      "header": "channels/selectionio.h",
+      "header": "channels/channel_selection_file.h",
       "origin": "mne-c + custom",
       "mne_c_tool": null,
       "mne_python": null,
@@ -8024,7 +8024,7 @@
       "test": "test_channels_layout_selection",
       "example": "ex_channels",
       "example_snippet": [
-        "ex_channels/main.cpp#selection_io_usage"
+        "ex_channels/main.cpp#channel_selection_file_usage"
       ],
       "example_mode": "run",
       "status": "documented",
@@ -8037,7 +8037,7 @@
     {
       "name": "ChannelSelection",
       "module": "channels",
-      "header": "channels/selectionio.h",
+      "header": "channels/channel_selection.h",
       "origin": "mne-c + custom",
       "mne_c_tool": null,
       "mne_python": null,
@@ -8045,7 +8045,7 @@
       "test": "test_channels_layout_selection",
       "example": "ex_channels",
       "example_snippet": [
-        "ex_channels/main.cpp#selection_io_usage"
+        "ex_channels/main.cpp#channel_selection_file_usage"
       ],
       "example_mode": "run",
       "status": "documented",
@@ -8856,7 +8856,7 @@
       "python_url": null
     },
     {
-      "name": "IeegImplantation",
+      "name": "IEEGImplantation",
       "module": "channels",
       "header": "channels/ieeg/ieeg_implantation.h",
       "origin": "mne-python",
@@ -8877,7 +8877,7 @@
       "example_mode": "run"
     },
     {
-      "name": "IeegContact",
+      "name": "IEEGContact",
       "module": "channels",
       "header": "channels/ieeg/ieeg_implantation.h",
       "origin": "custom",
@@ -8898,7 +8898,7 @@
       "example_mode": "run"
     },
     {
-      "name": "IeegLead",
+      "name": "IEEGLead",
       "module": "channels",
       "header": "channels/ieeg/ieeg_implantation.h",
       "origin": "custom",
@@ -8961,7 +8961,7 @@
       "example_mode": "run"
     },
     {
-      "name": "IeegSurfaceMap",
+      "name": "IEEGSurfaceMap",
       "module": "channels",
       "header": "channels/ieeg/ieeg_surface_map.h",
       "origin": "mne-python",
@@ -10550,13 +10550,13 @@
     },
     {
       "name": "DerivationRule",
-      "module": "dsp",
-      "header": "dsp/channel_derivation.h",
+      "module": "channels",
+      "header": "channels/channel_derivation.h",
       "origin": "mne-c + custom",
       "mne_c_tool": null,
       "mne_python": null,
       "sklearn": null,
-      "test": null,
+      "test": "test_channels_channel_derivation",
       "example": "ex_dsp_preprocessing",
       "example_snippet": [
         "ex_dsp_preprocessing/main.cpp#channel_derivation_usage"
@@ -15827,7 +15827,7 @@
         "status": "partial",
         "mne_cpp": "mne::ChannelDerivation::apply",
         "note": "weighted sums only; no median/std",
-        "test": "test_dsp_channel_derivation"
+        "test": "test_channels_channel_derivation"
       },
       {
         "python": "mne.channels.compute_dev_head_t",
@@ -15929,7 +15929,7 @@
       {
         "python": "mne.channels.read_custom_montage",
         "status": "partial",
-        "mne_cpp": "mne::LayoutLoader::read_elc",
+        "mne_cpp": "mne::ASAElectrodeReader::read_elc",
         "note": ".elc only; no .sfp/.loc/.bvef",
         "test": "test_channels_layout_selection"
       },
@@ -16012,7 +16012,7 @@
       {
         "python": "mne.channels.read_vectorview_selection",
         "status": "partial",
-        "mne_cpp": "mne::SelectionIO::read_sel",
+        "mne_cpp": "mne::ChannelSelectionFile::read_sel",
         "note": "reads .sel; no name filter or space fixing",
         "test": "test_channels_layout_selection"
       },
@@ -17655,7 +17655,7 @@
       {
         "python": "mne.read_vectorview_selection",
         "status": "partial",
-        "mne_cpp": "SelectionIO::read_sel",
+        "mne_cpp": "ChannelSelectionFile::read_sel",
         "note": "reads .sel; no name filter or space fixing",
         "test": "test_channels_layout_selection"
       },
@@ -18023,7 +18023,7 @@
       {
         "python": "mne.stc_near_sensors",
         "status": "partial",
-        "mne_cpp": "IeegSurfaceMap::weights",
+        "mne_cpp": "IEEGSurfaceMap::weights",
         "note": "surface weights only; the caller multiplies them with the contact data",
         "test": "test_channels_ieeg"
       },

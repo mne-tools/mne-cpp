@@ -3,20 +3,20 @@
  * SPDX-License-Identifier: BSD-3-Clause
  * Copyright (c) 2014-2026 MNE-CPP Authors
  *
- * @file     layoutloader.cpp
+ * @file     asa_electrode_reader.cpp
  * @author   Lorenz Esch <lorenz.esch@tu-ilmenau.de>;
  *           Christoph Dinh <christoph.dinh@mne-cpp.org>;
  *           Gabriel Motta <gabrielbenmotta@gmail.com>
  * @since    0.1.0
  * @date     September 2014
- * @brief    Implementation of the @c .elc reader declared in @ref layoutloader.h.
+ * @brief    Implementation of the @c .elc reader declared in @ref asa_electrode_reader.h.
  */
 
 //=============================================================================================================
 // INCLUDES
 //=============================================================================================================
 
-#include "layoutloader.h"
+#include "asa_electrode_reader.h"
 
 #include <mne/base/log.h>
 
@@ -73,7 +73,7 @@ std::optional<std::vector<double>> coordinates(std::string_view line, std::strin
 // DEFINE MEMBER METHODS
 //=============================================================================================================
 
-std::optional<ElectrodeLayout> LayoutLoader::read_elc(const std::filesystem::path& path)
+std::optional<ElectrodeLayout> ASAElectrodeReader::read_elc(const std::filesystem::path& path)
 {
     if (to_lower(path.extension().string()) != ".elc")
         return std::nullopt;
@@ -90,7 +90,7 @@ std::optional<ElectrodeLayout> LayoutLoader::read_elc(const std::filesystem::pat
 
 //=============================================================================================================
 
-std::optional<ElectrodeLayout> LayoutLoader::parse_elc(std::string_view text)
+std::optional<ElectrodeLayout> ASAElectrodeReader::parse_elc(std::string_view text)
 {
     ElectrodeLayout layout;
     StringList prefixNames;
