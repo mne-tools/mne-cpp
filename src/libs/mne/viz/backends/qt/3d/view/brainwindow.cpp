@@ -306,8 +306,9 @@ void BrainWindow::initRhi()
 
 void BrainWindow::resizeSwapChain()
 {
-    // Also resizes the depth-stencil buffer
-    m_hasSwapChain = m_pGpu->swapChain && m_pGpu->swapChain->createOrResize();
+    // Also resizes the depth-stencil buffer. A surface without pixels (minimised, or a platform that gives the
+    // native API no drawable, such as offscreen with Metal) has nothing to render into.
+    m_hasSwapChain = m_pGpu->swapChain && !m_pGpu->swapChain->surfacePixelSize().isEmpty() && m_pGpu->swapChain->createOrResize();
 }
 
 //=============================================================================================================

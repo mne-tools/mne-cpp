@@ -181,6 +181,13 @@ private slots:
 
     //=========================================================================================================
     /**
+     * Verifies that BrainWindow on the platform's graphics API records no frame into a surface without pixels,
+     * as the offscreen platform gives Metal, instead of recording into a missing drawable.
+     */
+    void window_platformRhiWithoutSurface();
+
+    //=========================================================================================================
+    /**
      * Verifies that wheel and drag events sent to BrainWindow reach the core's camera.
      */
     void window_forwardsInput();
@@ -427,6 +434,23 @@ void TestVizQtBrainWindow::window_swapChainOnNullRhi()
     QTRY_VERIFY(window.frameCount() > frames);
     QVERIFY(window.hasSwapChain());
 
+    window.hide();
+}
+
+//=============================================================================================================
+
+void TestVizQtBrainWindow::window_platformRhiWithoutSurface()
+{
+    BrainWindow window(BrainWindow::GraphicsApi::Platform);
+    window.resize(320, 240);
+    window.show();
+    QTest::qWait(300);
+    // Frames, if any, go into a swap chain with pixels; a grab of a window that cannot render is null
+    QVERIFY(!window.hasSwapChain() || !window.swapChain()->surfacePixelSize().isEmpty());
+    if (!window.hasSwapChain()) {
+        QCOMPARE(window.frameCount(), 0);
+        QVERIFY(window.grabFrame().isNull());
+    }
     window.hide();
 }
 
