@@ -3225,7 +3225,7 @@
       "equivalence": "equivalent"
     },
     {
-      "name": "BidsRawData",
+      "name": "BIDSRawData",
       "module": "bids",
       "header": "bids/bids_raw_data.h",
       "origin": "mne-bids",
@@ -3342,9 +3342,9 @@
       ]
     },
     {
-      "name": "BidsTsv",
+      "name": "BIDSTSVFile",
       "module": "bids",
-      "header": "bids/bids_tsv.h",
+      "header": "bids/bids_tsv_file.h",
       "origin": "mne-bids",
       "mne_c_tool": null,
       "mne_python": null,
@@ -3352,7 +3352,7 @@
       "test": null,
       "example": "ex_bids",
       "example_snippet": [
-        "ex_bids/main.cpp#bids_tsv_read"
+        "ex_bids/main.cpp#bids_tsv_file_read"
       ],
       "example_mode": "run",
       "status": "documented",
@@ -8667,7 +8667,7 @@
       "python_url": null
     },
     {
-      "name": "BidsChannel",
+      "name": "BIDSChannel",
       "module": "bids",
       "header": "bids/bids_channel.h",
       "origin": "mne-bids",
@@ -8688,7 +8688,7 @@
       "python_url": null
     },
     {
-      "name": "BidsCoordinateSystem",
+      "name": "BIDSCoordinateSystem",
       "module": "bids",
       "header": "bids/bids_coordinate_system.h",
       "origin": "mne-bids",
@@ -8709,7 +8709,7 @@
       "python_url": null
     },
     {
-      "name": "BidsDatasetDescription",
+      "name": "BIDSDatasetDescription",
       "module": "bids",
       "header": "bids/bids_dataset_description.h",
       "origin": "mne-bids",
@@ -8730,7 +8730,7 @@
       "python_url": null
     },
     {
-      "name": "BidsElectrode",
+      "name": "BIDSElectrode",
       "module": "bids",
       "header": "bids/bids_electrode.h",
       "origin": "mne-bids",
@@ -8751,7 +8751,7 @@
       "python_url": null
     },
     {
-      "name": "BidsEvent",
+      "name": "BIDSEvent",
       "module": "bids",
       "header": "bids/bids_event.h",
       "origin": "mne-bids",

@@ -7,7 +7,7 @@
  * @author   Christoph Dinh <christoph.dinh@mne-cpp.org>
  * @since    2.1.0
  * @date     March 2026
- * @brief    Implementation of @ref mne::BidsChannel — TSV read/write for the BIDS ``_channels.tsv`` sidecar.
+ * @brief    Implementation of @ref mne::BIDSChannel — TSV read/write for the BIDS ``_channels.tsv`` sidecar.
  */
 
 //=============================================================================================================
@@ -15,7 +15,7 @@
 //=============================================================================================================
 
 #include "bids_channel.h"
-#include "bids_tsv.h"
+#include "bids_tsv_file.h"
 
 //=============================================================================================================
 // USED NAMESPACES
@@ -41,25 +41,25 @@ std::string naToEmpty(std::string_view s)
 // STATIC METHODS
 //=============================================================================================================
 
-std::vector<BidsChannel> BidsChannel::read_tsv(const std::filesystem::path& path)
+std::vector<BIDSChannel> BIDSChannel::read_tsv(const std::filesystem::path& path)
 {
     std::vector<std::string> headers;
-    const std::vector<BidsTsvRow> rawRows = BidsTsv::read_tsv(path, headers);
+    const std::vector<BIDSTSVRow> rawRows = BIDSTSVFile::read_tsv(path, headers);
 
-    std::vector<BidsChannel> channels;
+    std::vector<BIDSChannel> channels;
     channels.reserve(rawRows.size());
 
-    for (const BidsTsvRow& row : rawRows) {
-        BidsChannel ch;
-        ch.name = BidsTsv::value(row, "name");
-        ch.type = BidsTsv::value(row, "type");
-        ch.units = BidsTsv::value(row, "units");
-        ch.samplingFreq = naToEmpty(BidsTsv::value(row, "sampling_frequency"));
-        ch.lowCutoff = naToEmpty(BidsTsv::value(row, "low_cutoff"));
-        ch.highCutoff = naToEmpty(BidsTsv::value(row, "high_cutoff"));
-        ch.notch = naToEmpty(BidsTsv::value(row, "notch"));
-        ch.status = naToEmpty(BidsTsv::value(row, "status"));
-        ch.description = naToEmpty(BidsTsv::value(row, "description"));
+    for (const BIDSTSVRow& row : rawRows) {
+        BIDSChannel ch;
+        ch.name = BIDSTSVFile::value(row, "name");
+        ch.type = BIDSTSVFile::value(row, "type");
+        ch.units = BIDSTSVFile::value(row, "units");
+        ch.samplingFreq = naToEmpty(BIDSTSVFile::value(row, "sampling_frequency"));
+        ch.lowCutoff = naToEmpty(BIDSTSVFile::value(row, "low_cutoff"));
+        ch.highCutoff = naToEmpty(BIDSTSVFile::value(row, "high_cutoff"));
+        ch.notch = naToEmpty(BIDSTSVFile::value(row, "notch"));
+        ch.status = naToEmpty(BIDSTSVFile::value(row, "status"));
+        ch.description = naToEmpty(BIDSTSVFile::value(row, "description"));
         channels.push_back(std::move(ch));
     }
 
@@ -68,16 +68,16 @@ std::vector<BidsChannel> BidsChannel::read_tsv(const std::filesystem::path& path
 
 //=============================================================================================================
 
-bool BidsChannel::write_tsv(const std::filesystem::path& path,
-                            std::span<const BidsChannel> channels)
+bool BIDSChannel::write_tsv(const std::filesystem::path& path,
+                            std::span<const BIDSChannel> channels)
 {
     const std::vector<std::string> headers{"name", "type", "units", "sampling_frequency", "low_cutoff",
                                            "high_cutoff", "notch", "status", "description"};
 
-    std::vector<BidsTsvRow> rows;
+    std::vector<BIDSTSVRow> rows;
     rows.reserve(channels.size());
 
-    for (const BidsChannel& ch : channels) {
+    for (const BIDSChannel& ch : channels) {
         rows.push_back({{"name", ch.name},
                         {"type", ch.type},
                         {"units", ch.units},
@@ -89,5 +89,5 @@ bool BidsChannel::write_tsv(const std::filesystem::path& path,
                         {"description", ch.description}});
     }
 
-    return BidsTsv::write_tsv(path, headers, rows);
+    return BIDSTSVFile::write_tsv(path, headers, rows);
 }

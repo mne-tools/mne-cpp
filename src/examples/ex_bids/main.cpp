@@ -26,7 +26,7 @@
 #include <mne/bids/bids_event.h>
 #include <mne/bids/bids_path.h>
 #include <mne/bids/bids_raw_data.h>
-#include <mne/bids/bids_tsv.h>
+#include <mne/bids/bids_tsv_file.h>
 #include <mne/io/raw_reader.h>
 #include <mne/io/brainvision/brainvision_reader.h>
 #include <mne/io/edf/edf_reader.h>
@@ -152,20 +152,20 @@ int main(int argc, char* argv[])
     ok &= expect(ieeg.exists() && ieeg.basename() == "sub-01_ses-01_task-rest_ieeg.vhdr" && channelsTsv.filename() == "sub-01_ses-01_task-rest_channels.tsv",
                  "BIDSPath builds the entity filename and its channels.tsv sidecar");
 
-    //! [bids_tsv_read]
+    //! [bids_tsv_file_read]
     std::vector<std::string> headers;
-    const std::vector<BidsTsvRow> rows = BidsTsv::read_tsv(ieeg.events_tsv_path().file_path(), headers);
+    const std::vector<BIDSTSVRow> rows = BIDSTSVFile::read_tsv(ieeg.events_tsv_path().file_path(), headers);
     // each row maps column name -> cell text, e.g. rows[1].at("trial_type") == "response"
-    //! [bids_tsv_read]
+    //! [bids_tsv_file_read]
     ok &= expect(headers == std::vector<std::string>{"onset", "duration", "sample", "value", "trial_type"} && rows.size() == 4 && rows[1].at("trial_type") == "response" && rows[3].at("onset") == "5.250000",
-                 "BidsTsv reads the 5 event columns and 4 rows");
+                 "BIDSTSVFile reads the 5 event columns and 4 rows");
 
     //! [bids_sidecar_records]
-    const BidsDatasetDescription description = BidsDatasetDescription::read(root / "dataset_description.json");
-    const std::vector<BidsChannel> channels = BidsChannel::read_tsv(channelsTsv);                  // one row per channel
-    const std::vector<BidsEvent> events = BidsEvent::read_tsv(ieeg.events_tsv_path().file_path()); // onset, duration, sample, value, trial_type
-    const std::vector<BidsElectrode> electrodes = BidsElectrode::read_tsv(ieeg.electrodes_tsv_path().file_path());
-    const BidsCoordinateSystem coords = BidsCoordinateSystem::read_json(ieeg.coordsystem_json_path().file_path());
+    const BIDSDatasetDescription description = BIDSDatasetDescription::read(root / "dataset_description.json");
+    const std::vector<BIDSChannel> channels = BIDSChannel::read_tsv(channelsTsv);                  // one row per channel
+    const std::vector<BIDSEvent> events = BIDSEvent::read_tsv(ieeg.events_tsv_path().file_path()); // onset, duration, sample, value, trial_type
+    const std::vector<BIDSElectrode> electrodes = BIDSElectrode::read_tsv(ieeg.electrodes_tsv_path().file_path());
+    const BIDSCoordinateSystem coords = BIDSCoordinateSystem::read_json(ieeg.coordsystem_json_path().file_path());
     //! [bids_sidecar_records]
     ok &= expect(description.name == "MNE-CPP Test Dataset" && description.bidsVersion == "1.9.0" && channels.size() == 32 && channels[0].name == "FP1" && channels[0].units == "\xC2\xB5V" && events.size() == 4 && events[3].sample == 5250 && events[3].value == 3 && events[3].trialType == "feedback" && electrodes.size() == 10 && electrodes[0].name == "FP1" && electrodes[0].x == "-0.0254" && coords.system == "ACPC" && coords.units == "m",
                  "dataset_description, channels/events/electrodes.tsv and coordsystem.json read as written");
@@ -188,7 +188,7 @@ int main(int argc, char* argv[])
                  std::format("BrainVision metadata: {} channels, {} markers, S253 at sample {} (mne 0.486 s)", bvChannels.size(), markers.size(), markers[1].position));
 
     //! [edf_reader_usage]
-    std::unique_ptr<RawReader> edf = BidsRawData::create_reader(".edf"); // or construct EdfReader directly
+    std::unique_ptr<RawReader> edf = BIDSRawData::create_reader(".edf"); // or construct EdfReader directly
     const bool edfOpen = edf->open(BIDSPath(root, "02", "01", "rest", "eeg", "eeg", ".edf").file_path());
     const mne::Info edfInfo = edf->info();
     const MatrixXf edfHead = edf->read_raw_segment(0, 201);
@@ -215,22 +215,22 @@ int main(int argc, char* argv[])
                  std::format("read_raw: {} channels, (3,200) = {:.8g} match mne", edfRaw ? edfRaw->info.nchan : 0, edfRead ? edfSamples(3, 200) : 0.0));
 
     //! [bids_raw_data_read]
-    BidsRawData data = BidsRawData::read(ieeg); // raw data plus channels, events, electrodes and sidecar metadata
+    BIDSRawData data = BIDSRawData::read(ieeg); // raw data plus channels, events, electrodes and sidecar metadata
     //! [bids_raw_data_read]
     ok &= expect(data.is_valid() && data.raw.info.nchan == 32 && data.raw.info.bads == std::vector<std::string>{"P4"} && data.events.size() == 4 && data.electrodes.size() == 10 && data.ieegReference == "Cz" && data.eventIdMap.at("feedback") == 3,
-                 "BidsRawData applies channels.tsv (bad P4), events.tsv, electrodes.tsv and the sidecar");
+                 "BIDSRawData applies channels.tsv (bad P4), events.tsv, electrodes.tsv and the sidecar");
 
     //! [bids_raw_data_write]
     QTemporaryDir out;
-    BidsRawData::WriteOptions options;
+    BIDSRawData::WriteOptions options;
     options.datasetName = "ex_bids";
     const BIDSPath written = data.write(BIDSPath(mne::path_from_utf8(out.path().toStdString()), "01", "01", "rest", "ieeg", "ieeg", ".vhdr"), vhdr, options);
-    const BidsRawData readBack = BidsRawData::read(written);
+    const BIDSRawData readBack = BIDSRawData::read(written);
     //! [bids_raw_data_write]
     // every EEG channel gets an electrodes.tsv row; the 10 measured positions must come back under the same names
     int samePositions = 0;
-    for (const BidsElectrode& before : data.electrodes) {
-        for (const BidsElectrode& after : readBack.electrodes) {
+    for (const BIDSElectrode& before : data.electrodes) {
+        for (const BIDSElectrode& after : readBack.electrodes) {
             samePositions += after.name == before.name && std::fabs(*mne::to_double(after.x) - *mne::to_double(before.x)) + std::fabs(*mne::to_double(after.y) - *mne::to_double(before.y)) + std::fabs(*mne::to_double(after.z) - *mne::to_double(before.z)) < 1e-6;
         }
     }
@@ -238,10 +238,10 @@ int main(int argc, char* argv[])
                  std::format("write() then read() keeps bads, events and {}/10 electrode positions", samePositions));
 
     // The same round trip for the EDF recording of sub-02; both copies must give back the samples of the originals
-    const BidsRawData edfData = BidsRawData::read(BIDSPath(root, "02", "01", "rest", "eeg", "eeg", ".edf"));
+    const BIDSRawData edfData = BIDSRawData::read(BIDSPath(root, "02", "01", "rest", "eeg", "eeg", ".edf"));
     const BIDSPath edfWritten = edfData.write(BIDSPath(mne::path_from_utf8(out.path().toStdString()), "02", "01", "rest", "eeg", "eeg", ".edf"),
                                               BIDSPath(root, "02", "01", "rest", "eeg", "eeg", ".edf").file_path(), options);
-    const BidsRawData edfReadBack = BidsRawData::read(edfWritten);
+    const BIDSRawData edfReadBack = BIDSRawData::read(edfWritten);
     const MatrixXf bvOriginal = brainVision.read_raw_segment(0, 2000); // 2 s
     const MatrixXf bvCopy = readBack.reader ? readBack.reader->read_raw_segment(0, 2000) : MatrixXf();
     const MatrixXf edfOriginal = edf->read_raw_segment(0, 512); // 4 s
@@ -275,7 +275,7 @@ int main(int argc, char* argv[])
         }
         viz::FigureWriter::save(figure, "round_trip",
                                 "Three channels of the BrainVision iEEG (left, sub-01) and EDF EEG (right, sub-02) recordings: the "
-                                "original file (blue) and the copy read back after BidsRawData::write (red dashed) lie on top of each other.");
+                                "original file (blue) and the copy read back after BIDSRawData::write (red dashed) lie on top of each other.");
     }
     //! [bids_round_trip_figure]
 

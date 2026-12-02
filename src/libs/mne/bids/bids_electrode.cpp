@@ -7,7 +7,7 @@
  * @author   Christoph Dinh <christoph.dinh@mne-cpp.org>
  * @since    2.1.0
  * @date     March 2026
- * @brief    Implementation of @ref mne::BidsElectrode — TSV I/O and FIFF digitizer-point conversion for ``_electrodes.tsv``.
+ * @brief    Implementation of @ref mne::BIDSElectrode — TSV I/O and FIFF digitizer-point conversion for ``_electrodes.tsv``.
  */
 
 //=============================================================================================================
@@ -16,7 +16,7 @@
 
 #include "bids_electrode.h"
 
-#include "bids_tsv.h"
+#include "bids_tsv_file.h"
 #include <mne/core/constants.h>
 #include <mne/base/string_utils.h>
 
@@ -50,26 +50,26 @@ std::string naToEmpty(std::string_view s)
 // STATIC METHODS
 //=============================================================================================================
 
-std::vector<BidsElectrode> BidsElectrode::read_tsv(const std::filesystem::path& path)
+std::vector<BIDSElectrode> BIDSElectrode::read_tsv(const std::filesystem::path& path)
 {
     std::vector<std::string> headers;
-    const std::vector<BidsTsvRow> rawRows = BidsTsv::read_tsv(path, headers);
+    const std::vector<BIDSTSVRow> rawRows = BIDSTSVFile::read_tsv(path, headers);
 
-    std::vector<BidsElectrode> electrodes;
+    std::vector<BIDSElectrode> electrodes;
     electrodes.reserve(rawRows.size());
 
-    for (const BidsTsvRow& row : rawRows) {
-        BidsElectrode elec;
-        elec.name = BidsTsv::value(row, "name");
-        elec.x = BidsTsv::value(row, "x", "n/a");
-        elec.y = BidsTsv::value(row, "y", "n/a");
-        elec.z = BidsTsv::value(row, "z", "n/a");
-        elec.size = naToEmpty(BidsTsv::value(row, "size"));
-        elec.type = naToEmpty(BidsTsv::value(row, "type"));
-        elec.material = naToEmpty(BidsTsv::value(row, "material"));
-        elec.impedance = naToEmpty(BidsTsv::value(row, "impedance"));
-        elec.group = naToEmpty(BidsTsv::value(row, "group"));
-        elec.dimension = naToEmpty(BidsTsv::value(row, "dimension"));
+    for (const BIDSTSVRow& row : rawRows) {
+        BIDSElectrode elec;
+        elec.name = BIDSTSVFile::value(row, "name");
+        elec.x = BIDSTSVFile::value(row, "x", "n/a");
+        elec.y = BIDSTSVFile::value(row, "y", "n/a");
+        elec.z = BIDSTSVFile::value(row, "z", "n/a");
+        elec.size = naToEmpty(BIDSTSVFile::value(row, "size"));
+        elec.type = naToEmpty(BIDSTSVFile::value(row, "type"));
+        elec.material = naToEmpty(BIDSTSVFile::value(row, "material"));
+        elec.impedance = naToEmpty(BIDSTSVFile::value(row, "impedance"));
+        elec.group = naToEmpty(BIDSTSVFile::value(row, "group"));
+        elec.dimension = naToEmpty(BIDSTSVFile::value(row, "dimension"));
         electrodes.push_back(std::move(elec));
     }
 
@@ -78,16 +78,16 @@ std::vector<BidsElectrode> BidsElectrode::read_tsv(const std::filesystem::path& 
 
 //=============================================================================================================
 
-bool BidsElectrode::write_tsv(const std::filesystem::path& path,
-                              std::span<const BidsElectrode> electrodes)
+bool BIDSElectrode::write_tsv(const std::filesystem::path& path,
+                              std::span<const BIDSElectrode> electrodes)
 {
     const std::vector<std::string> headers{"name", "x", "y", "z", "size",
                                            "type", "material", "impedance", "group", "dimension"};
 
-    std::vector<BidsTsvRow> rows;
+    std::vector<BIDSTSVRow> rows;
     rows.reserve(electrodes.size());
 
-    for (const BidsElectrode& elec : electrodes) {
+    for (const BIDSElectrode& elec : electrodes) {
         rows.push_back({{"name", elec.name},
                         {"x", elec.x},
                         {"y", elec.y},
@@ -100,13 +100,13 @@ bool BidsElectrode::write_tsv(const std::filesystem::path& path,
                         {"dimension", elec.dimension}});
     }
 
-    return BidsTsv::write_tsv(path, headers, rows);
+    return BIDSTSVFile::write_tsv(path, headers, rows);
 }
 
 //=============================================================================================================
 
-mne::DigPointSet BidsElectrode::to_fiff_dig_points(
-    std::span<const BidsElectrode> electrodes,
+mne::DigPointSet BIDSElectrode::to_fiff_dig_points(
+    std::span<const BIDSElectrode> electrodes,
     const mne::Transform& trans)
 {
     DigPointSet digSet;
@@ -114,7 +114,7 @@ mne::DigPointSet BidsElectrode::to_fiff_dig_points(
 
     const bool hasTransform = !trans.empty();
 
-    for (const BidsElectrode& elec : electrodes) {
+    for (const BIDSElectrode& elec : electrodes) {
         // Skip electrodes with "n/a" coordinates
         const std::optional<double> x = mne::to_double(elec.x);
         const std::optional<double> y = mne::to_double(elec.y);

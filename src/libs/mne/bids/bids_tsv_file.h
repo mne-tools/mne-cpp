@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: BSD-3-Clause
  * Copyright (c) 2026 MNE-CPP Authors
  *
- * @file     bids_tsv.h
+ * @file     bids_tsv_file.h
  * @author   Christoph Dinh <christoph.dinh@mne-cpp.org>
  * @since    2.1.0
  * @date     March 2026
@@ -13,16 +13,16 @@
  * mandatory header row defines the column names, values are separated
  * by single literal tabs, missing values are encoded as the three-byte
  * string @c n/a, and the file MUST be UTF-8 encoded with LF (no CR)
- * line terminators. @ref mne::BidsTsv implements that dialect once via
- * @ref mne::BidsTsv::read_tsv "BidsTsv::read_tsv" / @ref mne::BidsTsv::write_tsv "BidsTsv::write_tsv" so the domain-specific
- * wrappers @ref mne::BidsChannel, @ref mne::BidsElectrode and @ref mne::BidsEvent do
+ * line terminators. @ref mne::BIDSTSVFile implements that dialect once via
+ * @ref mne::BIDSTSVFile::read_tsv "BIDSTSVFile::read_tsv" / @ref mne::BIDSTSVFile::write_tsv "BIDSTSVFile::write_tsv" so the domain-specific
+ * wrappers @ref mne::BIDSChannel, @ref mne::BIDSElectrode and @ref mne::BIDSEvent do
  * not each re-derive it. Rows are returned as ordered
- * column-name → value maps (@ref mne::BidsTsvRow "BidsTsvRow"), preserving the header
+ * column-name → value maps (@ref mne::BIDSTSVRow "BIDSTSVRow"), preserving the header
  * ordering for round-trip-stable writes.
  */
 
-#ifndef BIDS_TSV_H
-#define BIDS_TSV_H
+#ifndef BIDS_TSV_FILE_H
+#define BIDS_TSV_FILE_H
 
 //=============================================================================================================
 // INCLUDES
@@ -53,7 +53,7 @@ namespace mne
 /**
  * Represents a single row of a BIDS TSV file as a column-name → value map.
  */
-using BidsTsvRow = std::map<std::string, std::string, std::less<>>;
+using BIDSTSVRow = std::map<std::string, std::string, std::less<>>;
 
 //=============================================================================================================
 /**
@@ -65,13 +65,13 @@ using BidsTsvRow = std::map<std::string, std::string, std::less<>>;
  * - UTF-8 encoding, LF line endings.
  *
  * Domain-specific TSV I/O (channels, electrodes, events) is handled by
- * BidsChannel, BidsElectrode, and BidsEvent respectively.
+ * BIDSChannel, BIDSElectrode, and BIDSEvent respectively.
  *
  * @brief Generic BIDS TSV file I/O.
  *
- * @snippet ex_bids/main.cpp bids_tsv_read
+ * @snippet ex_bids/main.cpp bids_tsv_file_read
  */
-class BIDSSHARED_EXPORT BidsTsv
+class BIDSSHARED_EXPORT BIDSTSVFile
 {
 public:
     /**
@@ -81,7 +81,7 @@ public:
      * @param[out] headers  Column names from the header row.
      * @return List of rows, each row a map of column-name → value; empty if the file cannot be read.
      */
-    static std::vector<BidsTsvRow> read_tsv(const std::filesystem::path& path,
+    static std::vector<BIDSTSVRow> read_tsv(const std::filesystem::path& path,
                                             std::vector<std::string>& headers);
 
     /**
@@ -94,7 +94,7 @@ public:
      */
     static bool write_tsv(const std::filesystem::path& path,
                           std::span<const std::string> headers,
-                          std::span<const BidsTsvRow> rows);
+                          std::span<const BIDSTSVRow> rows);
 
     /**
      * @param[in] row        A row.
@@ -102,9 +102,9 @@ public:
      * @param[in] fallback   Value if the row has no such column.
      * @return The value of @p column, valid while @p row is unchanged.
      */
-    static std::string_view value(const BidsTsvRow& row, std::string_view column, std::string_view fallback = {});
+    static std::string_view value(const BIDSTSVRow& row, std::string_view column, std::string_view fallback = {});
 };
 
 } // namespace mne
 
-#endif // BIDS_TSV_H
+#endif // BIDS_TSV_FILE_H

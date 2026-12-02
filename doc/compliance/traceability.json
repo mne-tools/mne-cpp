@@ -22,12 +22,12 @@
       "classes": 8,
       "tested": 2,
       "untested": [
-        "BidsChannel",
-        "BidsCoordinateSystem",
-        "BidsDatasetDescription",
-        "BidsElectrode",
-        "BidsEvent",
-        "BidsTsv"
+        "BIDSChannel",
+        "BIDSCoordinateSystem",
+        "BIDSDatasetDescription",
+        "BIDSElectrode",
+        "BIDSEvent",
+        "BIDSTSVFile"
       ],
       "missing_tests": []
     },

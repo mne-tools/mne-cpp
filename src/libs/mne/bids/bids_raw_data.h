@@ -9,9 +9,9 @@
  * @date     March 2026
  * @brief    Central container for a BIDS raw recording — the BIDS-side analogue of @c mne::Raw, bundling raw signal I/O with every electrophysiology sidecar.
  *
- * @ref mne::BidsRawData is the top-level object exposed by mne_bids: a single
- * @ref mne::BidsRawData::read "BidsRawData::read" call walks a @ref mne::BIDSPath, picks the right
- * format reader via @ref mne::BidsRawData::create_reader "BidsRawData::create_reader", parses the raw data
+ * @ref mne::BIDSRawData is the top-level object exposed by mne_bids: a single
+ * @ref mne::BIDSRawData::read "BIDSRawData::read" call walks a @ref mne::BIDSPath, picks the right
+ * format reader via @ref mne::BIDSRawData::create_reader "BIDSRawData::create_reader", parses the raw data
  * into a fully-populated @c mne::Raw, and then merges every
  * sidecar BIDS defines for an electrophysiology recording —
  * @c _channels.tsv (channel types, units, bad-channel marking),
@@ -20,7 +20,7 @@
  * `_<datatype>.json` sidecar (line frequency, manufacturer, reference
  * electrode, recording type) — into the resulting in-memory record.
  *
- * @ref mne::BidsRawData::write "BidsRawData::write" reverses the process: it materialises the
+ * @ref mne::BIDSRawData::write "BIDSRawData::write" reverses the process: it materialises the
  * `sub-XX/[ses-YY/]<datatype>/` tree, optionally copies the source
  * raw file in, regenerates every TSV/JSON sidecar from the in-memory
  * state, and emits the mandatory @c dataset_description.json at the
@@ -70,7 +70,7 @@ namespace mne
  * @brief Central container for a BIDS raw dataset, bundling electrophysiological
  *        data with all associated sidecar metadata.
  *
- * BidsRawData is the primary data object of the BIDS library, analogous to
+ * BIDSRawData is the primary data object of the BIDS library, analogous to
  * Raw for the FIFF library.  It owns both the data and the I/O logic:
  *
  * - **read()** — static factory that loads a BIDS dataset from disk.
@@ -85,7 +85,7 @@ namespace mne
  *
  * @snippet ex_bids/main.cpp bids_raw_data_write
  */
-class BIDSSHARED_EXPORT BidsRawData
+class BIDSSHARED_EXPORT BIDSRawData
 {
 public:
     //=========================================================================================================
@@ -102,21 +102,21 @@ public:
 
     //=========================================================================================================
     /**
-     * Default constructor. Creates an empty, invalid BidsRawData.
+     * Default constructor. Creates an empty, invalid BIDSRawData.
      */
-    BidsRawData() = default;
+    BIDSRawData() = default;
 
     //=========================================================================================================
     /**
      * Destructor.
      */
-    ~BidsRawData() = default;
+    ~BIDSRawData() = default;
 
     // Move-only: the reader holds exclusive ownership of the open file.
-    BidsRawData(BidsRawData&& other) noexcept;
-    BidsRawData& operator=(BidsRawData&& other) noexcept;
-    BidsRawData(const BidsRawData&) = delete;
-    BidsRawData& operator=(const BidsRawData&) = delete;
+    BIDSRawData(BIDSRawData&& other) noexcept;
+    BIDSRawData& operator=(BIDSRawData&& other) noexcept;
+    BIDSRawData(const BIDSRawData&) = delete;
+    BIDSRawData& operator=(const BIDSRawData&) = delete;
 
     //=========================================================================================================
     // I/O — read
@@ -136,9 +136,9 @@ public:
      *
      * @param[in] bidsPath  Fully specified BIDSPath pointing to the raw data file.
      *
-     * @return Populated BidsRawData.  Check is_valid() to determine success.
+     * @return Populated BIDSRawData.  Check is_valid() to determine success.
      */
-    static BidsRawData read(const BIDSPath& bidsPath);
+    static BIDSRawData read(const BIDSPath& bidsPath);
 
     //=========================================================================================================
     // I/O — write
@@ -228,10 +228,10 @@ public:
     //=========================================================================================================
 
     mne::Raw raw;                          /**< Raw data with fully populated Info. */
-    std::vector<BidsEvent> events;         /**< Events from *_events.tsv. */
+    std::vector<BIDSEvent> events;         /**< Events from *_events.tsv. */
     std::map<std::string, int> eventIdMap; /**< trial_type string → numeric value mapping. */
-    std::vector<BidsElectrode> electrodes; /**< Electrode positions from *_electrodes.tsv. */
-    BidsCoordinateSystem coordinateSystem; /**< Coordinate system from *_coordsystem.json. */
+    std::vector<BIDSElectrode> electrodes; /**< Electrode positions from *_electrodes.tsv. */
+    BIDSCoordinateSystem coordinateSystem; /**< Coordinate system from *_coordsystem.json. */
     std::unique_ptr<RawReader> reader;     /**< The underlying format reader (keeps file open). */
 
     //=========================================================================================================

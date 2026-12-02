@@ -152,7 +152,7 @@ IEEGImplantation mne::read_implantation_bids(const std::string& electrodesTsv, s
         setError(error, "no *_coordsystem.json next to " + electrodesTsv + ", so the units are unknown");
         return {};
     }
-    const mne::BidsCoordinateSystem coordSystem = mne::BidsCoordinateSystem::read_json(mne::path_from_utf8(coordPath));
+    const mne::BIDSCoordinateSystem coordSystem = mne::BIDSCoordinateSystem::read_json(mne::path_from_utf8(coordPath));
     const std::string& units = coordSystem.units;
     const float scale = units == "m" ? 1.0f
         : units == "cm"              ? 0.01f
@@ -166,7 +166,7 @@ IEEGImplantation mne::read_implantation_bids(const std::string& electrodesTsv, s
     std::vector<IEEGContact> contacts;
     std::unordered_map<std::string, std::string> declaredTypes;
     std::unordered_map<std::string, std::string> declaredDimensions;
-    for (const mne::BidsElectrode& e : mne::BidsElectrode::read_tsv(mne::path_from_utf8(electrodesTsv))) {
+    for (const mne::BIDSElectrode& e : mne::BIDSElectrode::read_tsv(mne::path_from_utf8(electrodesTsv))) {
         const std::optional<float> x = toCoordinate(e.x);
         const std::optional<float> y = toCoordinate(e.y);
         const std::optional<float> z = toCoordinate(e.z);

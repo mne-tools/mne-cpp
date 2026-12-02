@@ -15,8 +15,8 @@
  * five orthogonal concerns: BIDS datatype strings (@c meg, @c eeg,
  * @c ieeg, @c anat, …), per-modality raw-data file extension
  * whitelists, bidirectional FIFF-kind ↔ BIDS channel-type maps used by
- * @ref mne::BidsChannel and @ref mne::BidsRawData, coordinate-system name ↔
- * @c FIFFV_COORD_* maps used by @ref mne::BidsCoordinateSystem, and the
+ * @ref mne::BIDSChannel and @ref mne::BIDSRawData, coordinate-system name ↔
+ * @c FIFFV_COORD_* maps used by @ref mne::BIDSCoordinateSystem, and the
  * canonical entity order (@c sub, @c ses, @c task, @c acq, @c run, …)
  * consumed by @ref mne::BIDSPath when it serialises a filename.
  *

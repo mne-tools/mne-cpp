@@ -44,11 +44,11 @@ using namespace Eigen;
 
 //=============================================================================================================
 /**
- * DECLARE CLASS TestBidsCoordinateSystem
+ * DECLARE CLASS TestBIDSCoordinateSystem
  *
  * @brief Tests for BIDS coordinate system JSON parsing and transform conversion.
  */
-class TestBidsCoordinateSystem : public QObject
+class TestBIDSCoordinateSystem : public QObject
 {
     Q_OBJECT
 
@@ -71,17 +71,17 @@ private:
 
 //=============================================================================================================
 
-void TestBidsCoordinateSystem::initTestCase()
+void TestBIDSCoordinateSystem::initTestCase()
 {
     QVERIFY(m_tempDir.isValid());
 }
 
 //=============================================================================================================
 
-void TestBidsCoordinateSystem::testReadJsonValid()
+void TestBIDSCoordinateSystem::testReadJsonValid()
 {
     QString path = writeSampleCoordSystemJson(m_tempDir.path());
-    BidsCoordinateSystem cs = BidsCoordinateSystem::read_json(path.toStdString());
+    BIDSCoordinateSystem cs = BIDSCoordinateSystem::read_json(path.toStdString());
 
     QCOMPARE(cs.system, std::string("Other"));
     QCOMPARE(cs.units, std::string("mm"));
@@ -90,10 +90,10 @@ void TestBidsCoordinateSystem::testReadJsonValid()
 
 //=============================================================================================================
 
-void TestBidsCoordinateSystem::testWriteJsonRoundTrip()
+void TestBIDSCoordinateSystem::testWriteJsonRoundTrip()
 {
     // Create a coordinate system, write it, read it back
-    BidsCoordinateSystem cs;
+    BIDSCoordinateSystem cs;
     cs.system = "MNI152NLin2009aSym";
     cs.units = "mm";
     cs.description = "Test coordinate system";
@@ -104,9 +104,9 @@ void TestBidsCoordinateSystem::testWriteJsonRoundTrip()
     cs.transform(0, 0) = 0.1; // not exact in binary: must still come back bit for bit
 
     const std::filesystem::path outPath = m_tempDir.filePath("test_coordsystem.json").toStdString();
-    QVERIFY(BidsCoordinateSystem::write_json(outPath, cs));
+    QVERIFY(BIDSCoordinateSystem::write_json(outPath, cs));
 
-    BidsCoordinateSystem csRead = BidsCoordinateSystem::read_json(outPath);
+    BIDSCoordinateSystem csRead = BIDSCoordinateSystem::read_json(outPath);
     QCOMPARE(csRead.system, cs.system);
     QCOMPARE(csRead.units, cs.units);
     QCOMPARE(csRead.description, cs.description);
@@ -117,9 +117,9 @@ void TestBidsCoordinateSystem::testWriteJsonRoundTrip()
 
 //=============================================================================================================
 
-void TestBidsCoordinateSystem::testToTransform()
+void TestBIDSCoordinateSystem::testToTransform()
 {
-    BidsCoordinateSystem cs;
+    BIDSCoordinateSystem cs;
     cs.system = "Other";
     cs.units = "mm";
     cs.transform = Matrix4d::Identity();
@@ -135,10 +135,10 @@ void TestBidsCoordinateSystem::testToTransform()
 
 //=============================================================================================================
 
-void TestBidsCoordinateSystem::testTransformValues()
+void TestBIDSCoordinateSystem::testTransformValues()
 {
     // Verify actual transform matrix values are preserved
-    BidsCoordinateSystem cs;
+    BIDSCoordinateSystem cs;
     cs.system = "Other";
     cs.units = "mm";
     cs.transform = Matrix4d::Identity();
@@ -166,9 +166,9 @@ void TestBidsCoordinateSystem::testTransformValues()
 
 //=============================================================================================================
 
-void TestBidsCoordinateSystem::testIdentityTransform()
+void TestBIDSCoordinateSystem::testIdentityTransform()
 {
-    BidsCoordinateSystem cs;
+    BIDSCoordinateSystem cs;
     cs.system = "Other";
     cs.units = "m";
     cs.transform = Matrix4d::Identity();
@@ -180,23 +180,23 @@ void TestBidsCoordinateSystem::testIdentityTransform()
 
 //=============================================================================================================
 
-void TestBidsCoordinateSystem::testReadNonexistentFile()
+void TestBIDSCoordinateSystem::testReadNonexistentFile()
 {
     // Reading a nonexistent file should not crash — return default/empty struct
-    BidsCoordinateSystem cs = BidsCoordinateSystem::read_json("/nonexistent/path/coordsystem.json");
+    BIDSCoordinateSystem cs = BIDSCoordinateSystem::read_json("/nonexistent/path/coordsystem.json");
     // Should have empty/default values, not crash
     QVERIFY(cs.system.empty());
 }
 
 //=============================================================================================================
 
-void TestBidsCoordinateSystem::cleanupTestCase()
+void TestBIDSCoordinateSystem::cleanupTestCase()
 {
 }
 
 //=============================================================================================================
 
-QString TestBidsCoordinateSystem::writeSampleCoordSystemJson(const QString& dir) const
+QString TestBIDSCoordinateSystem::writeSampleCoordSystemJson(const QString& dir) const
 {
     QJsonObject obj;
     obj["iEEGCoordinateSystem"] = "Other";
@@ -227,5 +227,5 @@ QString TestBidsCoordinateSystem::writeSampleCoordSystemJson(const QString& dir)
 
 //=============================================================================================================
 
-QTEST_GUILESS_MAIN(TestBidsCoordinateSystem)
+QTEST_GUILESS_MAIN(TestBIDSCoordinateSystem)
 #include "test_bids_coordinate_system.moc"

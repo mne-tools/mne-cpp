@@ -964,14 +964,14 @@ struct AcqRecorder::Impl
 
     AcqError writeSidecars()
     {
-        mne::BidsRawData data;
+        mne::BIDSRawData data;
         data.raw.info = fiffInfo;
         data.raw.first_samp = static_cast<fiff_int_t>(firstSample - origin);
         data.raw.last_samp = static_cast<fiff_int_t>(firstSample - origin + statSamples.load() - 1);
         data.recordingType = "continuous";
         data.manufacturerModelName = options.device.device;
         for (const RecordedEvent& e : events) {
-            mne::BidsEvent event;
+            mne::BIDSEvent event;
             event.sample = static_cast<int>(e.sample - firstSample);
             event.onset = static_cast<float>(static_cast<double>(event.sample) / sfreq);
             event.duration = static_cast<float>(static_cast<double>(e.duration) / sfreq);
@@ -984,7 +984,7 @@ struct AcqRecorder::Impl
         }
         mne::BIDSPath path(mne::path_from_utf8(bids->root), bids->subject, bids->session, bids->task, "meg", "meg", ".fif");
         path.set_run(bids->run);
-        mne::BidsRawData::WriteOptions write;
+        mne::BIDSRawData::WriteOptions write;
         write.overwrite = true;
         write.copyData = false;
         write.datasetName = bids->datasetName;

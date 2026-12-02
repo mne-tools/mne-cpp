@@ -13,10 +13,10 @@
  * with REQUIRED @c name and @c x / @c y / @c z coordinates plus
  * optional @c size / @c type / @c material / @c impedance metadata.
  * Coordinates are interpreted in the frame named by the sibling
- * @c _coordsystem.json (see @ref mne::BidsCoordinateSystem) using the unit
+ * @c _coordsystem.json (see @ref mne::BIDSCoordinateSystem) using the unit
  * declared there.
  *
- * @ref mne::BidsElectrode::to_fiff_dig_points "BidsElectrode::to_fiff_dig_points" converts a list of records into a
+ * @ref mne::BIDSElectrode::to_fiff_dig_points "BIDSElectrode::to_fiff_dig_points" converts a list of records into a
  * @c mne::DigPointSet of EEG digitizer points so the rest of
  * MNE-CPP — channel registration, forward modelling, 3-D rendering —
  * can consume BIDS electrodes through the same interface it uses for
@@ -62,7 +62,7 @@ namespace mne
  *
  * @snippet ex_bids/main.cpp bids_sidecar_records
  */
-struct BIDSSHARED_EXPORT BidsElectrode
+struct BIDSSHARED_EXPORT BIDSElectrode
 {
     std::string name;      /**< Electrode name (REQUIRED). */
     std::string x;         /**< X coordinate or "n/a" (REQUIRED). */
@@ -80,7 +80,7 @@ struct BIDSSHARED_EXPORT BidsElectrode
      * @param[in] path       Path to the electrodes.tsv file.
      * @return List of electrode records.
      */
-    static std::vector<BidsElectrode> read_tsv(const std::filesystem::path& path);
+    static std::vector<BIDSElectrode> read_tsv(const std::filesystem::path& path);
 
     /**
      * @brief Write a BIDS *_electrodes.tsv file.
@@ -89,7 +89,7 @@ struct BIDSSHARED_EXPORT BidsElectrode
      * @return true on success.
      */
     static bool write_tsv(const std::filesystem::path& path,
-                          std::span<const BidsElectrode> electrodes);
+                          std::span<const BIDSElectrode> electrodes);
 
     /**
      * @brief Convert a list of BIDS electrodes to a FIFF digitizer point set.
@@ -108,7 +108,7 @@ struct BIDSSHARED_EXPORT BidsElectrode
      * @return DigPointSet with one point per valid electrode.
      */
     static mne::DigPointSet to_fiff_dig_points(
-        std::span<const BidsElectrode> electrodes,
+        std::span<const BIDSElectrode> electrodes,
         const mne::Transform& trans = mne::Transform());
 };
 

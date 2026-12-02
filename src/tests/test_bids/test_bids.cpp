@@ -27,7 +27,7 @@
 #include <mne/bids/bids_coordinate_system.h>
 #include <mne/bids/bids_dataset_description.h>
 #include <mne/bids/bids_raw_data.h>
-#include <mne/bids/bids_tsv.h>
+#include <mne/bids/bids_tsv_file.h>
 #include <mne/bids/bids_global.h>
 #include <mne/io/brainvision/brainvision_reader.h>
 #include <mne/io/edf/edf_reader.h>
@@ -86,8 +86,8 @@ mne::JsonObject readJsonObject(const std::filesystem::path& path)
  * Tests cover:
  *   - BIDSPath construction and path generation
  *   - Round-trip I/O for channels, electrodes, events, coordinate systems, dataset_description
- *   - BidsRawData::read() with real BrainVision and EDF test data
- *   - BidsRawData::write() round-trip
+ *   - BIDSRawData::read() with real BrainVision and EDF test data
+ *   - BIDSRawData::write() round-trip
  */
 class TestBids : public QObject
 {
@@ -128,13 +128,13 @@ private slots:
     void testDatasetDescriptionWriteRoundTrip();
     void testSidecarsReportUnreadableFiles();
 
-    // BidsRawData::read — BrainVision (sub-01)
+    // BIDSRawData::read — BrainVision (sub-01)
     void testReadBrainVision();
 
-    // BidsRawData::read — EDF (sub-02)
+    // BIDSRawData::read — EDF (sub-02)
     void testReadEdf();
 
-    // BidsRawData::write round-trip
+    // BIDSRawData::write round-trip
     void testWriteRoundTrip();
 
     // BrainVisionReader against mne.io.read_raw_brainvision
@@ -234,7 +234,7 @@ void TestBids::testPathSidecarDerivation()
 void TestBids::testChannelsReadTsv()
 {
     BIDSPath path(bidsRoot(), "01", "01", "rest", "ieeg", "ieeg", ".vhdr");
-    std::vector<BidsChannel> channels = BidsChannel::read_tsv(path.channels_tsv_path().file_path());
+    std::vector<BIDSChannel> channels = BIDSChannel::read_tsv(path.channels_tsv_path().file_path());
 
     // BrainVision test.vhdr has 32 channels
     QCOMPARE(channels.size(), std::size_t{32});
@@ -259,16 +259,16 @@ void TestBids::testChannelsWriteRoundTrip()
 {
     // Read original
     BIDSPath path(bidsRoot(), "01", "01", "rest", "ieeg", "ieeg", ".vhdr");
-    std::vector<BidsChannel> original = BidsChannel::read_tsv(path.channels_tsv_path().file_path());
+    std::vector<BIDSChannel> original = BIDSChannel::read_tsv(path.channels_tsv_path().file_path());
 
     // Write to temp
     QTemporaryDir tmpDir;
     QVERIFY(tmpDir.isValid());
     const std::filesystem::path tmpPath = stdpath(tmpDir.path()) / "channels.tsv";
-    QVERIFY(BidsChannel::write_tsv(tmpPath, original));
+    QVERIFY(BIDSChannel::write_tsv(tmpPath, original));
 
     // Read back
-    std::vector<BidsChannel> roundTripped = BidsChannel::read_tsv(tmpPath);
+    std::vector<BIDSChannel> roundTripped = BIDSChannel::read_tsv(tmpPath);
     QCOMPARE(roundTripped.size(), original.size());
 
     for (std::size_t i = 0; i < original.size(); ++i) {
@@ -286,7 +286,7 @@ void TestBids::testChannelsWriteRoundTrip()
 void TestBids::testElectrodesReadTsv()
 {
     BIDSPath path(bidsRoot(), "01", "01", "rest", "ieeg", "ieeg", ".vhdr");
-    std::vector<BidsElectrode> electrodes = BidsElectrode::read_tsv(path.electrodes_tsv_path().file_path());
+    std::vector<BIDSElectrode> electrodes = BIDSElectrode::read_tsv(path.electrodes_tsv_path().file_path());
 
     QCOMPARE(electrodes.size(), std::size_t{10});
 
@@ -302,7 +302,7 @@ void TestBids::testElectrodesReadTsv()
     // As digitizer points: n/a positions are skipped; without a transform the frame is unknown,
     // with one the points are moved into its target frame
     electrodes[1].y = "n/a";
-    const mne::DigPointSet plain = BidsElectrode::to_fiff_dig_points(electrodes);
+    const mne::DigPointSet plain = BIDSElectrode::to_fiff_dig_points(electrodes);
     QCOMPARE(plain.size(), std::size_t{9});
     QCOMPARE(plain[1].ident, 2);
     QCOMPARE(plain[0].kind, FIFFV_POINT_EEG);
@@ -312,7 +312,7 @@ void TestBids::testElectrodesReadTsv()
     shift.from = FIFFV_COORD_MRI;
     shift.to = FIFFV_COORD_HEAD;
     shift.trans(0, 3) = 0.5f;
-    const mne::DigPointSet moved = BidsElectrode::to_fiff_dig_points(electrodes, shift);
+    const mne::DigPointSet moved = BIDSElectrode::to_fiff_dig_points(electrodes, shift);
     QCOMPARE(moved[0].coord_frame, FIFFV_COORD_HEAD);
     QCOMPARE(moved[0].r[0], x + 0.5f);
 }
@@ -320,7 +320,7 @@ void TestBids::testElectrodesReadTsv()
 void TestBids::testElectrodesWriteRoundTrip()
 {
     BIDSPath path(bidsRoot(), "01", "01", "rest", "ieeg", "ieeg", ".vhdr");
-    std::vector<BidsElectrode> original = BidsElectrode::read_tsv(path.electrodes_tsv_path().file_path());
+    std::vector<BIDSElectrode> original = BIDSElectrode::read_tsv(path.electrodes_tsv_path().file_path());
     QVERIFY(original.size() > 1 && original[0].group.empty());
     original[0].group = "GridA";
     original[0].dimension = "[4x8]";
@@ -328,9 +328,9 @@ void TestBids::testElectrodesWriteRoundTrip()
     QTemporaryDir tmpDir;
     QVERIFY(tmpDir.isValid());
     const std::filesystem::path tmpPath = stdpath(tmpDir.path()) / "electrodes.tsv";
-    QVERIFY(BidsElectrode::write_tsv(tmpPath, original));
+    QVERIFY(BIDSElectrode::write_tsv(tmpPath, original));
 
-    std::vector<BidsElectrode> roundTripped = BidsElectrode::read_tsv(tmpPath);
+    std::vector<BIDSElectrode> roundTripped = BIDSElectrode::read_tsv(tmpPath);
     QCOMPARE(roundTripped.size(), original.size());
 
     for (std::size_t i = 0; i < original.size(); ++i) {
@@ -350,7 +350,7 @@ void TestBids::testElectrodesWriteRoundTrip()
 void TestBids::testEventsReadTsv()
 {
     BIDSPath path(bidsRoot(), "01", "01", "rest", "ieeg", "ieeg", ".vhdr");
-    std::vector<BidsEvent> events = BidsEvent::read_tsv(path.events_tsv_path().file_path());
+    std::vector<BIDSEvent> events = BIDSEvent::read_tsv(path.events_tsv_path().file_path());
 
     QCOMPARE(events.size(), std::size_t{4});
 
@@ -369,14 +369,14 @@ void TestBids::testEventsReadTsv()
 void TestBids::testEventsWriteRoundTrip()
 {
     BIDSPath path(bidsRoot(), "01", "01", "rest", "ieeg", "ieeg", ".vhdr");
-    std::vector<BidsEvent> original = BidsEvent::read_tsv(path.events_tsv_path().file_path());
+    std::vector<BIDSEvent> original = BIDSEvent::read_tsv(path.events_tsv_path().file_path());
 
     QTemporaryDir tmpDir;
     QVERIFY(tmpDir.isValid());
     const std::filesystem::path tmpPath = stdpath(tmpDir.path()) / "events.tsv";
-    QVERIFY(BidsEvent::write_tsv(tmpPath, original));
+    QVERIFY(BIDSEvent::write_tsv(tmpPath, original));
 
-    std::vector<BidsEvent> roundTripped = BidsEvent::read_tsv(tmpPath);
+    std::vector<BIDSEvent> roundTripped = BIDSEvent::read_tsv(tmpPath);
     QCOMPARE(roundTripped.size(), original.size());
 
     for (std::size_t i = 0; i < original.size(); ++i) {
@@ -394,7 +394,7 @@ void TestBids::testEventsWriteRoundTrip()
 void TestBids::testCoordinateSystemReadJson()
 {
     BIDSPath path(bidsRoot(), "01", "01", "rest", "ieeg", "ieeg", ".vhdr");
-    BidsCoordinateSystem cs = BidsCoordinateSystem::read_json(path.coordsystem_json_path().file_path());
+    BIDSCoordinateSystem cs = BIDSCoordinateSystem::read_json(path.coordsystem_json_path().file_path());
 
     QCOMPARE(cs.system, std::string("ACPC"));
     QCOMPARE(cs.units, std::string("m"));
@@ -403,14 +403,14 @@ void TestBids::testCoordinateSystemReadJson()
 void TestBids::testCoordinateSystemWriteRoundTrip()
 {
     BIDSPath path(bidsRoot(), "01", "01", "rest", "ieeg", "ieeg", ".vhdr");
-    BidsCoordinateSystem original = BidsCoordinateSystem::read_json(path.coordsystem_json_path().file_path());
+    BIDSCoordinateSystem original = BIDSCoordinateSystem::read_json(path.coordsystem_json_path().file_path());
 
     QTemporaryDir tmpDir;
     QVERIFY(tmpDir.isValid());
     const std::filesystem::path tmpPath = stdpath(tmpDir.path()) / "coordsystem.json";
-    QVERIFY(BidsCoordinateSystem::write_json(tmpPath, original));
+    QVERIFY(BIDSCoordinateSystem::write_json(tmpPath, original));
 
-    BidsCoordinateSystem roundTripped = BidsCoordinateSystem::read_json(tmpPath);
+    BIDSCoordinateSystem roundTripped = BIDSCoordinateSystem::read_json(tmpPath);
     QCOMPARE(roundTripped.system, original.system);
     QCOMPARE(roundTripped.units, original.units);
 }
@@ -421,7 +421,7 @@ void TestBids::testCoordinateSystemWriteRoundTrip()
 
 void TestBids::testDatasetDescriptionRead()
 {
-    BidsDatasetDescription desc = BidsDatasetDescription::read(bidsRoot() / "dataset_description.json");
+    BIDSDatasetDescription desc = BIDSDatasetDescription::read(bidsRoot() / "dataset_description.json");
 
     QCOMPARE(desc.name, std::string("MNE-CPP Test Dataset"));
     QCOMPARE(desc.bidsVersion, std::string("1.9.0"));
@@ -431,14 +431,14 @@ void TestBids::testDatasetDescriptionRead()
 
 void TestBids::testDatasetDescriptionWriteRoundTrip()
 {
-    BidsDatasetDescription original = BidsDatasetDescription::read(bidsRoot() / "dataset_description.json");
+    BIDSDatasetDescription original = BIDSDatasetDescription::read(bidsRoot() / "dataset_description.json");
 
     QTemporaryDir tmpDir;
     QVERIFY(tmpDir.isValid());
     const std::filesystem::path tmpPath = stdpath(tmpDir.path()) / "dataset_description.json";
-    QVERIFY(BidsDatasetDescription::write(tmpPath, original));
+    QVERIFY(BIDSDatasetDescription::write(tmpPath, original));
 
-    BidsDatasetDescription roundTripped = BidsDatasetDescription::read(tmpPath);
+    BIDSDatasetDescription roundTripped = BIDSDatasetDescription::read(tmpPath);
     QCOMPARE(roundTripped.name, original.name);
     QCOMPARE(roundTripped.bidsVersion, original.bidsVersion);
     QCOMPARE(roundTripped.datasetType, original.datasetType);
@@ -461,56 +461,56 @@ void TestBids::testSidecarsReportUnreadableFiles()
 
     {
         ScopedLogCapture capture;
-        QVERIFY(BidsDatasetDescription::read(missing).name.empty());
+        QVERIFY(BIDSDatasetDescription::read(missing).name.empty());
         QVERIFY2(capture.contains(mne::Log::Level::Warning, "Cannot open"), capture.dump().c_str());
     }
     {
         ScopedLogCapture capture;
-        QVERIFY(BidsDatasetDescription::read(malformed).name.empty());
+        QVERIFY(BIDSDatasetDescription::read(malformed).name.empty());
         QVERIFY2(capture.contains(mne::Log::Level::Warning, "Parse error"), capture.dump().c_str());
     }
     {
         ScopedLogCapture capture;
-        BidsDatasetDescription desc;
+        BIDSDatasetDescription desc;
         desc.name = "x";
         desc.bidsVersion = "1.9.0";
-        QVERIFY(!BidsDatasetDescription::write(unwritable, desc));
+        QVERIFY(!BIDSDatasetDescription::write(unwritable, desc));
         QVERIFY2(capture.contains(mne::Log::Level::Warning, "for writing"), capture.dump().c_str());
     }
     {
         ScopedLogCapture capture;
-        QVERIFY(BidsCoordinateSystem::read_json(missing).system.empty());
+        QVERIFY(BIDSCoordinateSystem::read_json(missing).system.empty());
         QVERIFY2(capture.contains(mne::Log::Level::Warning, "Cannot open"), capture.dump().c_str());
     }
     {
         ScopedLogCapture capture;
-        QVERIFY(BidsCoordinateSystem::read_json(malformed).system.empty());
+        QVERIFY(BIDSCoordinateSystem::read_json(malformed).system.empty());
         QVERIFY2(capture.contains(mne::Log::Level::Warning, "Parse error"), capture.dump().c_str());
     }
     {
         ScopedLogCapture capture;
-        QVERIFY(!BidsCoordinateSystem::write_json(unwritable, BidsCoordinateSystem{}));
+        QVERIFY(!BIDSCoordinateSystem::write_json(unwritable, BIDSCoordinateSystem{}));
         QVERIFY2(capture.contains(mne::Log::Level::Warning, "for writing"), capture.dump().c_str());
     }
     {
         ScopedLogCapture capture;
         std::vector<std::string> headers{"stale"};
-        QVERIFY(BidsTsv::read_tsv(dir / "missing.tsv", headers).empty());
+        QVERIFY(BIDSTSVFile::read_tsv(dir / "missing.tsv", headers).empty());
         QVERIFY(headers.empty());
         QVERIFY2(capture.contains(mne::Log::Level::Warning, "Cannot open"), capture.dump().c_str());
     }
 }
 
 //=============================================================================================================
-// BidsRawData::read — BrainVision (sub-01)
+// BIDSRawData::read — BrainVision (sub-01)
 //=============================================================================================================
 
 void TestBids::testReadBrainVision()
 {
     BIDSPath path(bidsRoot(), "01", "01", "rest", "ieeg", "ieeg", ".vhdr");
-    BidsRawData data = BidsRawData::read(path);
+    BIDSRawData data = BIDSRawData::read(path);
 
-    QVERIFY2(data.is_valid(), "BidsRawData::read failed for BrainVision file");
+    QVERIFY2(data.is_valid(), "BIDSRawData::read failed for BrainVision file");
 
     // Channel count: 32 channels from BrainVision test.vhdr
     QCOMPARE(data.raw.info.nchan, 32);
@@ -562,15 +562,15 @@ void TestBids::testReadBrainVision()
 }
 
 //=============================================================================================================
-// BidsRawData::read — EDF (sub-02)
+// BIDSRawData::read — EDF (sub-02)
 //=============================================================================================================
 
 void TestBids::testReadEdf()
 {
     BIDSPath path(bidsRoot(), "02", "01", "rest", "eeg", "eeg", ".edf");
-    BidsRawData data = BidsRawData::read(path);
+    BIDSRawData data = BIDSRawData::read(path);
 
-    QVERIFY2(data.is_valid(), "BidsRawData::read failed for EDF file");
+    QVERIFY2(data.is_valid(), "BIDSRawData::read failed for EDF file");
 
     // Channel count: 25 channels in the EDF
     QCOMPARE(data.raw.info.nchan, 25);
@@ -590,7 +590,7 @@ void TestBids::testReadEdf()
     QVERIFY(data.reader != nullptr);
 
     // Reference values produced by mne.io.read_raw_edf(...).get_data() (mne 1.11); mne.io.read_raw dispatches
-    // to the same reader and returns identical samples, as BidsRawData::create_reader does by extension.
+    // to the same reader and returns identical samples, as BIDSRawData::create_reader does by extension.
     QCOMPARE(data.reader->sample_count(), 1228L);
     // mne.io.read_raw_edf: meas_date 2015-06-02 10:41:57 UTC
     QCOMPARE(data.raw.info.meas_date[0], 1433241717);
@@ -703,14 +703,14 @@ void TestBids::testReadEdf()
 }
 
 //=============================================================================================================
-// BidsRawData::write round-trip
+// BIDSRawData::write round-trip
 //=============================================================================================================
 
 void TestBids::testWriteRoundTrip()
 {
     // Read original BrainVision dataset
     BIDSPath srcPath(bidsRoot(), "01", "01", "rest", "ieeg", "ieeg", ".vhdr");
-    BidsRawData original = BidsRawData::read(srcPath);
+    BIDSRawData original = BIDSRawData::read(srcPath);
     QVERIFY(original.is_valid());
 
     // Write to a temporary BIDS directory
@@ -719,7 +719,7 @@ void TestBids::testWriteRoundTrip()
 
     BIDSPath dstPath(stdpath(tmpDir.path()), "01", "01", "rest", "ieeg", "ieeg", ".vhdr");
 
-    BidsRawData::WriteOptions opts;
+    BIDSRawData::WriteOptions opts;
     opts.overwrite = true;
     opts.copyData = true;
     opts.datasetName = "TestRoundTrip";
@@ -735,7 +735,7 @@ void TestBids::testWriteRoundTrip()
     QVERIFY(dstPath.sidecar_json_path().exists());
 
     // Read back from the written location
-    BidsRawData readBack = BidsRawData::read(dstPath);
+    BIDSRawData readBack = BIDSRawData::read(dstPath);
     QVERIFY2(readBack.is_valid(), "Failed to read back written BIDS dataset");
 
     // Verify round-trip fidelity
@@ -745,20 +745,20 @@ void TestBids::testWriteRoundTrip()
     QCOMPARE(readBack.raw.info.bads.size(), original.raw.info.bads.size());
 
     // Electrode positions stay attached to their names (Cz is the 17th channel but the 9th electrode)
-    for (const BidsElectrode& before : original.electrodes) {
+    for (const BIDSElectrode& before : original.electrodes) {
         auto after = std::find_if(readBack.electrodes.cbegin(), readBack.electrodes.cend(),
-                                  [&](const BidsElectrode& e) { return e.name == before.name; });
+                                  [&](const BIDSElectrode& e) { return e.name == before.name; });
         QVERIFY2(after != readBack.electrodes.cend() && std::abs(*mne::to_double(after->z) - *mne::to_double(before.z)) < 1e-6, before.name.c_str());
     }
 
     // Without overwrite, existing sidecars are left alone and the write is refused
-    BidsRawData::WriteOptions keep;
+    BIDSRawData::WriteOptions keep;
     keep.copyData = false;
     QVERIFY(original.write(dstPath, {}, keep) == BIDSPath());
 
     // Incomplete paths and an empty recording are refused before anything is written
     QTemporaryDir refusedDir;
-    BidsRawData empty;
+    BIDSRawData empty;
     QVERIFY(empty.write(BIDSPath(stdpath(refusedDir.path()), "01", "01", "rest", "ieeg", "ieeg", ".vhdr"), {}, opts) == BIDSPath());
     QVERIFY(original.write(BIDSPath({}, "01", "01", "rest", "ieeg", "ieeg", ".vhdr"), {}, opts) == BIDSPath());
     QVERIFY(original.write(BIDSPath(stdpath(refusedDir.path()), {}, "01", "rest", "ieeg", "ieeg", ".vhdr"), {}, opts) == BIDSPath());
@@ -768,7 +768,7 @@ void TestBids::testWriteRoundTrip()
 
     // EDF: copied as a single file; events without a trial type get theirs from the event id map
     BIDSPath edfSrc(bidsRoot(), "02", "01", "rest", "eeg", "eeg", ".edf");
-    BidsRawData edf = BidsRawData::read(edfSrc);
+    BIDSRawData edf = BIDSRawData::read(edfSrc);
     QVERIFY(edf.is_valid());
     edf.events[1].trialType.clear();
     edf.eventIdMap.insert_or_assign("visual", edf.events[1].value);
@@ -777,7 +777,7 @@ void TestBids::testWriteRoundTrip()
     QCOMPARE(std::filesystem::file_size(edfDst.file_path()), std::filesystem::file_size(edfSrc.file_path()));
     // mne-bids writes raw.times[-1]: 1227 / 128 Hz
     QCOMPARE(readJsonObject(edfDst.sidecar_json_path().file_path()).value("RecordingDuration").to_double(), 9.5859375);
-    BidsRawData edfBack = BidsRawData::read(edfDst);
+    BIDSRawData edfBack = BIDSRawData::read(edfDst);
     QVERIFY(edfBack.is_valid());
     QCOMPARE(edfBack.raw.info.nchan, 25);
     QCOMPARE(edfBack.events.size(), std::size_t{3});
@@ -799,7 +799,7 @@ void TestBids::testWriteRoundTrip()
     QVERIFY(channelsTsv.open(QIODevice::WriteOnly | QIODevice::Truncate));
     channelsTsv.write(rows.join('\n').toUtf8());
     channelsTsv.close();
-    BidsRawData units = BidsRawData::read(edfDst);
+    BIDSRawData units = BIDSRawData::read(edfDst);
     QVERIFY(units.is_valid());
     QCOMPARE(units.raw.info.chs[0].unit, FIFF_UNIT_CEL);
     QCOMPARE(units.raw.info.chs[1].unit, FIFF_UNIT_MHO);
@@ -1054,7 +1054,7 @@ void TestBids::testBrainVisionReaderVariants()
 void TestBids::testWriteSidecarsPerDatatype()
 {
     // MEG, EEG and iEEG sidecars carry their own REQUIRED keys (BIDS 1.9; mne-bids writes the same for MEG).
-    BidsRawData data;
+    BIDSRawData data;
     mne::Info& info = data.raw.info;
     info.sfreq = 1000.0f;
     info.linefreq = -1.0f; // unknown
@@ -1073,7 +1073,7 @@ void TestBids::testWriteSidecarsPerDatatype()
     data.raw.last_samp = 2999;
     QTemporaryDir dir;
     QVERIFY(dir.isValid());
-    BidsRawData::WriteOptions opts;
+    BIDSRawData::WriteOptions opts;
     opts.copyData = false;
     const auto sidecar = [](const BIDSPath& path) {
         return readJsonObject(path.file_path());
@@ -1125,7 +1125,7 @@ void TestBids::testWriteSidecarsPerDatatype()
 void TestBids::testWriteFromInfoAndReadRejects()
 {
     // Sidecars written from an in-memory recording: one channel of every BIDS type, filters and metadata
-    BidsRawData data;
+    BIDSRawData data;
     mne::Info& info = data.raw.info;
     info.sfreq = 256.0f;
     info.highpass = 0.5f;
@@ -1163,11 +1163,11 @@ void TestBids::testWriteFromInfoAndReadRejects()
 
     QTemporaryDir dir;
     const BIDSPath path(stdpath(dir.path()), "05", "01", "rest", "ieeg", "ieeg", ".vhdr");
-    BidsRawData::WriteOptions opts;
+    BIDSRawData::WriteOptions opts;
     opts.copyData = false;
     QVERIFY(data.write(path, {}, opts) == path);
 
-    const std::vector<BidsChannel> channels = BidsChannel::read_tsv(path.channels_tsv_path().file_path());
+    const std::vector<BIDSChannel> channels = BIDSChannel::read_tsv(path.channels_tsv_path().file_path());
     QCOMPARE(channels.size(), chans.size());
     const QStringList types{"EEG", "ECOG", "SEEG", "DBS", "EOG", "ECG", "EMG", "MISC", "RESP", "TRIG", "MEGMAG", "MISC"};
     for (std::size_t i = 0; i < channels.size(); ++i)
@@ -1176,12 +1176,12 @@ void TestBids::testWriteFromInfoAndReadRejects()
     QCOMPARE(channels[0].highCutoff, std::string("100"));
     QCOMPARE(channels[4].status, std::string("bad"));
 
-    const std::vector<BidsElectrode> electrodes = BidsElectrode::read_tsv(path.electrodes_tsv_path().file_path());
+    const std::vector<BIDSElectrode> electrodes = BIDSElectrode::read_tsv(path.electrodes_tsv_path().file_path());
     QCOMPARE(electrodes.size(), std::size_t{4});
     QCOMPARE(electrodes[0].x, std::string("0.1"));
     QCOMPARE(electrodes[1].z, std::string("0.125"));
     QCOMPARE(electrodes[2].x, std::string("n/a"));
-    QCOMPARE(BidsCoordinateSystem::read_json(path.coordsystem_json_path().file_path()).system, std::string("CapTrak"));
+    QCOMPARE(BIDSCoordinateSystem::read_json(path.coordsystem_json_path().file_path()).system, std::string("CapTrak"));
 
     const mne::JsonObject json = readJsonObject(path.sidecar_json_path().file_path());
     for (const char* key : {"ECOGChannelCount", "SEEGChannelCount", "DBSChannelCount", "EEGChannelCount", "EOGChannelCount",
@@ -1194,15 +1194,15 @@ void TestBids::testWriteFromInfoAndReadRejects()
     QCOMPARE(json.value("PowerLineFrequency").to_double(), 60.0);
 
     // Reading needs a complete path, an existing raw file of a known format that opens
-    QVERIFY(!BidsRawData::read(BIDSPath({}, "05", "01", "rest", "ieeg", "ieeg", ".vhdr")).is_valid());
-    QVERIFY(!BidsRawData::read(BIDSPath(stdpath(dir.path()), {}, "01", "rest", "ieeg", "ieeg", ".vhdr")).is_valid());
-    QVERIFY(!BidsRawData::read(BIDSPath(stdpath(dir.path()), "05", "01", "rest", "ieeg", "ieeg", {})).is_valid());
-    QVERIFY(!BidsRawData::read(path).is_valid());
+    QVERIFY(!BIDSRawData::read(BIDSPath({}, "05", "01", "rest", "ieeg", "ieeg", ".vhdr")).is_valid());
+    QVERIFY(!BIDSRawData::read(BIDSPath(stdpath(dir.path()), {}, "01", "rest", "ieeg", "ieeg", ".vhdr")).is_valid());
+    QVERIFY(!BIDSRawData::read(BIDSPath(stdpath(dir.path()), "05", "01", "rest", "ieeg", "ieeg", {})).is_valid());
+    QVERIFY(!BIDSRawData::read(path).is_valid());
     const BIDSPath odd(stdpath(dir.path()), "05", "01", "rest", "ieeg", "ieeg", ".xyz");
     QVERIFY(mne::write_text_file(odd.file_path(), {}).has_value());
-    QVERIFY(!BidsRawData::read(odd).is_valid());
+    QVERIFY(!BIDSRawData::read(odd).is_valid());
     QVERIFY(mne::write_text_file(path.file_path(), {}).has_value());
-    QVERIFY(!BidsRawData::read(path).is_valid());
+    QVERIFY(!BIDSRawData::read(path).is_valid());
 
     // An EDF stored with an upper-case extension is found from the lower-case path
     const BIDSPath edfSrc(bidsRoot(), "02", "01", "rest", "eeg", "eeg", ".edf");
@@ -1211,7 +1211,7 @@ void TestBids::testWriteFromInfoAndReadRejects()
     QVERIFY(QFile::copy(edfSrc.file_path(), upper.file_path()));
     BIDSPath lower = upper;
     lower.set_extension(".edf");
-    const BidsRawData found = BidsRawData::read(lower);
+    const BIDSRawData found = BIDSRawData::read(lower);
     QVERIFY(found.is_valid());
     QCOMPARE(found.raw.info.nchan, 25);
 }

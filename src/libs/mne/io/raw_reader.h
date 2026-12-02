@@ -13,7 +13,7 @@
  * (BrainVision @c .vhdr triplets and @c .edf are by far the most common
  * for iEEG; @c .set and @c .nwb are also permitted in BIDS). @ref
  * mne::RawReader is the polymorphic interface every concrete reader
- * implements so its users (@ref mne::BidsRawData among them) can drive
+ * implements so its users (@ref mne::BIDSRawData among them) can drive
  * them uniformly: @ref mne::RawReader::open "open" parses the format-specific header,
  * @ref mne::RawReader::info "info" emits a populated @c mne::Info, @ref
  * mne::RawReader::read_raw_segment "read_raw_segment" returns a calibrated @c (n_channels × n_samples)

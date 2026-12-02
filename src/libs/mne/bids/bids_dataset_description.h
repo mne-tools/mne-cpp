@@ -12,7 +12,7 @@
  * Every BIDS validator refuses to walk a tree that does not have a
  * @c dataset_description.json at the root, so this is also the first
  * file mne-cpp writes when exporting a dataset and the last sanity
- * check performed on import. @ref mne::BidsDatasetDescription captures the
+ * check performed on import. @ref mne::BIDSDatasetDescription captures the
  * two REQUIRED fields (@c Name and @c BIDSVersion) plus the two most
  * commonly populated recommended fields (@c DatasetType,
  * @c License); additional recommended/optional fields can be added
@@ -58,7 +58,7 @@ namespace mne
  *
  * @snippet ex_bids/main.cpp bids_sidecar_records
  */
-struct BIDSSHARED_EXPORT BidsDatasetDescription
+struct BIDSSHARED_EXPORT BIDSDatasetDescription
 {
     std::string name;        /**< Human-readable dataset name (REQUIRED). */
     std::string bidsVersion; /**< BIDS specification version, e.g. "1.9.0" (REQUIRED). */
@@ -70,7 +70,7 @@ struct BIDSSHARED_EXPORT BidsDatasetDescription
      * @param[in] path       Path to dataset_description.json.
      * @return Populated description, or default if file cannot be read.
      */
-    static BidsDatasetDescription read(const std::filesystem::path& path);
+    static BIDSDatasetDescription read(const std::filesystem::path& path);
 
     /**
      * @brief Write a dataset_description.json file.
@@ -79,7 +79,7 @@ struct BIDSSHARED_EXPORT BidsDatasetDescription
      * @return true on success.
      */
     static bool write(const std::filesystem::path& path,
-                      const BidsDatasetDescription& desc);
+                      const BIDSDatasetDescription& desc);
 };
 
 } // namespace mne

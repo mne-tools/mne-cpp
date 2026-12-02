@@ -7,7 +7,7 @@
  * @author   Christoph Dinh <christoph.dinh@mne-cpp.org>
  * @since    2.1.0
  * @date     March 2026
- * @brief    Implementation of @ref mne::BidsEvent — TSV I/O for the BIDS ``_events.tsv`` annotation sidecar.
+ * @brief    Implementation of @ref mne::BIDSEvent — TSV I/O for the BIDS ``_events.tsv`` annotation sidecar.
  */
 
 //=============================================================================================================
@@ -16,7 +16,7 @@
 
 #include "bids_event.h"
 
-#include "bids_tsv.h"
+#include "bids_tsv_file.h"
 #include <mne/base/string_utils.h>
 
 //=============================================================================================================
@@ -36,10 +36,10 @@ using namespace mne;
 // STATIC METHODS
 //=============================================================================================================
 
-std::vector<BidsEvent> BidsEvent::read_tsv(const std::filesystem::path& path)
+std::vector<BIDSEvent> BIDSEvent::read_tsv(const std::filesystem::path& path)
 {
     std::vector<std::string> headers;
-    const std::vector<BidsTsvRow> rawRows = BidsTsv::read_tsv(path, headers);
+    const std::vector<BIDSTSVRow> rawRows = BIDSTSVFile::read_tsv(path, headers);
 
     const bool hasOnset = std::ranges::contains(headers, "onset");
     const bool hasDuration = std::ranges::contains(headers, "duration");
@@ -47,27 +47,27 @@ std::vector<BidsEvent> BidsEvent::read_tsv(const std::filesystem::path& path)
     const bool hasValue = std::ranges::contains(headers, "value");
     const bool hasTrialType = std::ranges::contains(headers, "trial_type");
 
-    std::vector<BidsEvent> events;
+    std::vector<BIDSEvent> events;
     events.reserve(rawRows.size());
 
-    for (const BidsTsvRow& row : rawRows) {
-        BidsEvent ev;
+    for (const BIDSTSVRow& row : rawRows) {
+        BIDSEvent ev;
 
         // "n/a" and other non-numbers read as 0
         if (hasOnset)
-            ev.onset = static_cast<float>(mne::to_double(BidsTsv::value(row, "onset", "0")).value_or(0.0));
+            ev.onset = static_cast<float>(mne::to_double(BIDSTSVFile::value(row, "onset", "0")).value_or(0.0));
 
         if (hasDuration)
-            ev.duration = static_cast<float>(mne::to_double(BidsTsv::value(row, "duration", "0")).value_or(0.0));
+            ev.duration = static_cast<float>(mne::to_double(BIDSTSVFile::value(row, "duration", "0")).value_or(0.0));
 
         if (hasSample)
-            ev.sample = mne::to_int(BidsTsv::value(row, "sample", "0")).value_or(0);
+            ev.sample = mne::to_int(BIDSTSVFile::value(row, "sample", "0")).value_or(0);
 
         if (hasValue)
-            ev.value = mne::to_int(BidsTsv::value(row, "value", "0")).value_or(0);
+            ev.value = mne::to_int(BIDSTSVFile::value(row, "value", "0")).value_or(0);
 
         if (hasTrialType) {
-            const std::string_view trialType = BidsTsv::value(row, "trial_type");
+            const std::string_view trialType = BIDSTSVFile::value(row, "trial_type");
             if (trialType != "n/a")
                 ev.trialType = trialType;
         }
@@ -80,15 +80,15 @@ std::vector<BidsEvent> BidsEvent::read_tsv(const std::filesystem::path& path)
 
 //=============================================================================================================
 
-bool BidsEvent::write_tsv(const std::filesystem::path& path,
-                          std::span<const BidsEvent> events)
+bool BIDSEvent::write_tsv(const std::filesystem::path& path,
+                          std::span<const BIDSEvent> events)
 {
     const std::vector<std::string> headers{"onset", "duration", "trial_type", "value", "sample"};
 
-    std::vector<BidsTsvRow> rows;
+    std::vector<BIDSTSVRow> rows;
     rows.reserve(events.size());
 
-    for (const BidsEvent& ev : events) {
+    for (const BIDSEvent& ev : events) {
         rows.push_back({{"onset", std::format("{:.6f}", static_cast<double>(ev.onset))},
                         {"duration", std::format("{:.6f}", static_cast<double>(ev.duration))},
                         {"trial_type", ev.trialType.empty() ? std::string("n/a") : ev.trialType},
@@ -96,5 +96,5 @@ bool BidsEvent::write_tsv(const std::filesystem::path& path,
                         {"sample", std::to_string(ev.sample)}});
     }
 
-    return BidsTsv::write_tsv(path, headers, rows);
+    return BIDSTSVFile::write_tsv(path, headers, rows);
 }

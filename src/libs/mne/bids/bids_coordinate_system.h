@@ -15,11 +15,11 @@
  * the unit of the @c x/@c y/@c z columns in the matching
  * @c _electrodes.tsv (@c m, @c mm or @c cm) and an optional 4×4 affine
  * linking that frame to an associated anatomical image. @ref
- * mne::BidsCoordinateSystem is the value object that captures those fields
+ * mne::BIDSCoordinateSystem is the value object that captures those fields
  * plus the recommended free-text description / processing-description /
  * @c IntendedFor pointer.
  *
- * @ref mne::BidsCoordinateSystem::to_fiff_coord_trans "BidsCoordinateSystem::to_fiff_coord_trans" bridges the parsed affine
+ * @ref mne::BIDSCoordinateSystem::to_fiff_coord_trans "BIDSCoordinateSystem::to_fiff_coord_trans" bridges the parsed affine
  * into a @c mne::Transform so downstream MNE-CPP code (forward
  * solution, source localisation, visualisation) can treat a BIDS
  * dataset's coordinate metadata exactly like a FIFF MRI↔head transform.
@@ -70,7 +70,7 @@ namespace mne
  *
  * @snippet ex_bids/main.cpp bids_sidecar_records
  */
-struct BIDSSHARED_EXPORT BidsCoordinateSystem
+struct BIDSSHARED_EXPORT BIDSCoordinateSystem
 {
     std::string system;                /**< e.g. "ACPC", "MNI305", "Other" (REQUIRED for iEEG). */
     std::string units;                 /**< "m", "mm", or "cm" (REQUIRED for iEEG). */
@@ -84,7 +84,7 @@ struct BIDSSHARED_EXPORT BidsCoordinateSystem
      * @param[in] path       Path to the coordsystem.json file.
      * @return Populated coordinate system, or default if file cannot be read.
      */
-    static BidsCoordinateSystem read_json(const std::filesystem::path& path);
+    static BIDSCoordinateSystem read_json(const std::filesystem::path& path);
 
     /**
      * @brief Write a BIDS *_coordsystem.json file.
@@ -94,7 +94,7 @@ struct BIDSSHARED_EXPORT BidsCoordinateSystem
      * @return true on success.
      */
     static bool write_json(const std::filesystem::path& path,
-                           const BidsCoordinateSystem& cs,
+                           const BIDSCoordinateSystem& cs,
                            std::string_view sModality = "iEEG");
 
     /**

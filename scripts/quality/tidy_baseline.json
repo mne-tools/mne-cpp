@@ -751,7 +751,7 @@
     "src/libs/mne/bids/bids_electrode.cpp": {
       "bugprone-throwing-static-initialization": 1
     },
-    "src/libs/mne/bids/bids_tsv.cpp": {
+    "src/libs/mne/bids/bids_tsv_file.cpp": {
       "bugprone-throwing-static-initialization": 1
     },
     "src/libs/mne/io/brainvision/brainvision_reader.cpp": {

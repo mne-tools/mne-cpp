@@ -12,10 +12,10 @@
  * BIDS mandates that every electrophysiology recording (MEG, EEG, iEEG)
  * ship a sibling @c _channels.tsv with one row per channel describing
  * @c name, @c type and @c units (REQUIRED) plus optional sampling /
- * filter / status / description columns. @ref mne::BidsChannel is the in-memory
- * row record and the static @ref mne::BidsChannel::read_tsv "BidsChannel::read_tsv" /
- * @ref mne::BidsChannel::write_tsv "BidsChannel::write_tsv" functions perform the TSV round-trip via
- * @ref mne::BidsTsv. The BIDS channel-type vocabulary (@c MEGMAG, @c EEG,
+ * filter / status / description columns. @ref mne::BIDSChannel is the in-memory
+ * row record and the static @ref mne::BIDSChannel::read_tsv "BIDSChannel::read_tsv" /
+ * @ref mne::BIDSChannel::write_tsv "BIDSChannel::write_tsv" functions perform the TSV round-trip via
+ * @ref mne::BIDSTSVFile. The BIDS channel-type vocabulary (@c MEGMAG, @c EEG,
  * @c ECOG, @c SEEG, @c DBS, @c TRIG, …) maps to FIFF channel kinds
  * through the tables in @ref bids_const.h, so a channel record read
  * from a BIDS dataset can be merged into a @c mne::Info without
@@ -55,7 +55,7 @@ namespace mne
  *
  * @snippet ex_bids/main.cpp bids_sidecar_records
  */
-struct BIDSSHARED_EXPORT BidsChannel
+struct BIDSSHARED_EXPORT BIDSChannel
 {
     std::string name;         /**< Channel name (REQUIRED). */
     std::string type;         /**< BIDS channel type: EEG, ECOG, SEEG, DBS, TRIG, etc. (REQUIRED). */
@@ -72,7 +72,7 @@ struct BIDSSHARED_EXPORT BidsChannel
      * @param[in] path       Path to the channels.tsv file.
      * @return List of channel records.
      */
-    static std::vector<BidsChannel> read_tsv(const std::filesystem::path& path);
+    static std::vector<BIDSChannel> read_tsv(const std::filesystem::path& path);
 
     /**
      * @brief Write a BIDS *_channels.tsv file.
@@ -81,7 +81,7 @@ struct BIDSSHARED_EXPORT BidsChannel
      * @return true on success.
      */
     static bool write_tsv(const std::filesystem::path& path,
-                          std::span<const BidsChannel> channels);
+                          std::span<const BIDSChannel> channels);
 };
 
 } // namespace mne

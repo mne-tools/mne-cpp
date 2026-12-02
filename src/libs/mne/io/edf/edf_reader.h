@@ -21,7 +21,7 @@
  * converts the on-disk integers back into the channel's physical unit
  * (volts, microvolts, degrees Celsius, …).
  *
- * The same parser feeds @ref mne::BidsRawData and the @c mne_edf2fiff
+ * The same parser feeds @ref mne::BIDSRawData and the @c mne_edf2fiff
  * converter. Each channel is scaled from its physical dimension
  * (µV, mV) into SI units, as in mne read_raw_edf, so voltages emerge
  * in volts, matching the MNE-CPP @c mne_io convention. A "Status" or

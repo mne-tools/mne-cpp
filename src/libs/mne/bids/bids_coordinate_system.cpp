@@ -7,7 +7,7 @@
  * @author   Christoph Dinh <christoph.dinh@mne-cpp.org>
  * @since    2.1.0
  * @date     March 2026
- * @brief    Implementation of @ref mne::BidsCoordinateSystem — JSON I/O and @c Transform bridge for ``_coordsystem.json``.
+ * @brief    Implementation of @ref mne::BIDSCoordinateSystem — JSON I/O and @c Transform bridge for ``_coordsystem.json``.
  */
 
 //=============================================================================================================
@@ -37,21 +37,21 @@ using namespace mne;
 // STATIC METHODS
 //=============================================================================================================
 
-BidsCoordinateSystem BidsCoordinateSystem::read_json(const std::filesystem::path& path)
+BIDSCoordinateSystem BIDSCoordinateSystem::read_json(const std::filesystem::path& path)
 {
-    BidsCoordinateSystem cs;
+    BIDSCoordinateSystem cs;
     cs.transform = Eigen::Matrix4d::Identity();
 
     const mne::Expected<std::string> text = mne::read_text_file(path);
     if (!text) {
-        mne::Log::warning("[BidsCoordinateSystem::read_json] Cannot open {}", mne::utf8_from_path(path));
+        mne::Log::warning("[BIDSCoordinateSystem::read_json] Cannot open {}", mne::utf8_from_path(path));
         return cs;
     }
 
     mne::JsonParseError error;
     const mne::JsonDocument doc = mne::JsonDocument::from_json(*text, &error);
     if (error.error != mne::JsonParseError::NoError) {
-        mne::Log::warning("[BidsCoordinateSystem::read_json] Parse error in {} : {}", mne::utf8_from_path(path), error.error_string());
+        mne::Log::warning("[BIDSCoordinateSystem::read_json] Parse error in {} : {}", mne::utf8_from_path(path), error.error_string());
         return cs;
     }
 
@@ -98,8 +98,8 @@ BidsCoordinateSystem BidsCoordinateSystem::read_json(const std::filesystem::path
 
 //=============================================================================================================
 
-bool BidsCoordinateSystem::write_json(const std::filesystem::path& path,
-                                      const BidsCoordinateSystem& cs,
+bool BIDSCoordinateSystem::write_json(const std::filesystem::path& path,
+                                      const BIDSCoordinateSystem& cs,
                                       std::string_view sModality)
 {
     const std::string modality(sModality);
@@ -128,7 +128,7 @@ bool BidsCoordinateSystem::write_json(const std::filesystem::path& path,
     }
 
     if (!mne::write_text_file(path, mne::JsonDocument(std::move(json)).to_json())) {
-        mne::Log::warning("[BidsCoordinateSystem::write_json] Cannot open {} for writing", mne::utf8_from_path(path));
+        mne::Log::warning("[BIDSCoordinateSystem::write_json] Cannot open {} for writing", mne::utf8_from_path(path));
         return false;
     }
     return true;
@@ -136,7 +136,7 @@ bool BidsCoordinateSystem::write_json(const std::filesystem::path& path,
 
 //=============================================================================================================
 
-mne::Transform BidsCoordinateSystem::to_fiff_coord_trans(int fromFrame, int toFrame) const
+mne::Transform BIDSCoordinateSystem::to_fiff_coord_trans(int fromFrame, int toFrame) const
 {
     Eigen::Matrix4f matTrans = transform.cast<float>();
     return mne::Transform(fromFrame, toFrame, matTrans);

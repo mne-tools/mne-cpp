@@ -9,7 +9,7 @@ project(mne_bids
 
 set(SOURCES
   bids_path.cpp
-  bids_tsv.cpp
+  bids_tsv_file.cpp
   bids_channel.cpp
   bids_electrode.cpp
   bids_coordinate_system.cpp
@@ -27,7 +27,7 @@ set(HEADERS
   bids_electrode.h
   bids_coordinate_system.h
   bids_path.h
-  bids_tsv.h
+  bids_tsv_file.h
   bids_dataset_description.h
   bids_raw_data.h
   bids_implantation.h

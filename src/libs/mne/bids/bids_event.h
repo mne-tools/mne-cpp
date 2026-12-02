@@ -14,10 +14,10 @@
  * @c duration (seconds) and a recommended @c trial_type label;
  * mne-cpp additionally tracks the original 0-based @c sample index and
  * the numeric trigger @c value so the record can round-trip back into
- * FIFF @c stim-channel land without re-deriving them. @ref mne::BidsEvent is
- * the per-row value object and the static @ref mne::BidsEvent::read_tsv "BidsEvent::read_tsv" /
- * @ref mne::BidsEvent::write_tsv "BidsEvent::write_tsv" functions perform the TSV round-trip via
- * @ref mne::BidsTsv. Missing / @c n/a fields default to zero / empty so
+ * FIFF @c stim-channel land without re-deriving them. @ref mne::BIDSEvent is
+ * the per-row value object and the static @ref mne::BIDSEvent::read_tsv "BIDSEvent::read_tsv" /
+ * @ref mne::BIDSEvent::write_tsv "BIDSEvent::write_tsv" functions perform the TSV round-trip via
+ * @ref mne::BIDSTSVFile. Missing / @c n/a fields default to zero / empty so
  * partially-populated event files still round-trip.
  *
  * Spec: https://bids-specification.readthedocs.io/en/stable/modality-agnostic-files.html#tasks
@@ -57,7 +57,7 @@ namespace mne
  *
  * @snippet ex_bids/main.cpp bids_sidecar_records
  */
-struct BIDSSHARED_EXPORT BidsEvent
+struct BIDSSHARED_EXPORT BIDSEvent
 {
     float onset{0.0f};     /**< Onset in seconds from the start of the recording. */
     float duration{0.0f};  /**< Duration of the event in seconds. */
@@ -74,7 +74,7 @@ struct BIDSSHARED_EXPORT BidsEvent
      * @param[in] path       Path to the events.tsv file.
      * @return List of events.
      */
-    static std::vector<BidsEvent> read_tsv(const std::filesystem::path& path);
+    static std::vector<BIDSEvent> read_tsv(const std::filesystem::path& path);
 
     /**
      * @brief Write a BIDS *_events.tsv file.
@@ -84,7 +84,7 @@ struct BIDSSHARED_EXPORT BidsEvent
      * @return true on success.
      */
     static bool write_tsv(const std::filesystem::path& path,
-                          std::span<const BidsEvent> events);
+                          std::span<const BIDSEvent> events);
 };
 
 } // namespace mne
